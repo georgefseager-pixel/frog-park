@@ -584,7 +584,90 @@ function statue() {
   return p;
 }
 
-const MAKERS = { bench, dew, ring, owl, chimes, statue, flowers, lantern, house, stump, larder, farm, reeds, nursery, graveyard, well, herbs, clinic, hedge, snare, guard, tower, bell, hut };
+// ---- from Reed Marsh and Pebble Hill ----
+
+// A giant reed bed: a wide dark paddy of reeds as tall as a house, with a plank to walk along.
+function bigreeds() {
+  const p = [];
+  p.push(box(144, 3.6, 92, 0, 1.8, 0, 0x7a5f41));
+  p.push(box(130, 1.2, 80, 0, 3.7, 0, 0x5fb4b8));
+  for (const [x, z] of [[-72, -46], [72, -46], [-72, 46], [72, 46]]) p.push(cyl(5.5, 6, 11, x, 5.5, z, 0x8a5d39, 9));
+  const stalk = (x, z, h, lean, turn) => {
+    p.push({ g: new THREE.CylinderGeometry(1.4, 2.1, h, 6).translate(0, h / 2, 0), m: mat(x, 3, z, 1, 1, 1, lean, turn), color: 0x5b9d4d });
+    p.push({ g: new THREE.CapsuleGeometry(4.2, 15, 3, 8).translate(0, h - 14, 0), m: mat(x, 3, z, 1, 1, 1, lean, turn), color: 0x7d4a2a });
+    p.push({ g: new THREE.SphereGeometry(1, 6, 5), m: mat(x + 7 * Math.sin(turn), 20, z + 7 * Math.cos(turn), 2.4, 19, 1.2, 0.4, turn), color: 0x6cb555 });
+  };
+  [[-56, -26, 88], [-34, -30, 74], [-12, -24, 94], [12, -30, 80], [36, -26, 92], [56, -28, 72], [-46, 4, 70], [-22, 0, 82], [4, 2, 68], [28, -2, 78], [52, 4, 66], [-58, 27, 52], [58, 28, 50]]
+    .forEach(([x, z, h], i) => stalk(x, z, h, 0.03 + (i % 4) * 0.035, i * 1.9));
+  // The plank along the front, and a bundle of cut reeds on it.
+  p.push(box(100, 3, 13, 0, 6, 30, 0xb98a55));
+  for (let i = 0; i < 5; i++) p.push(cyl(2.2, 2.6, 34, -20 + (i % 3) * 4.5, 10 + Math.floor(i / 3) * 4, 30 + (i % 2) * 2, 0x9ab85c, 6, 0, 0, Math.PI / 2));
+  return p;
+}
+
+// A quarry: a sandy hollow with a face of stone at the back, heaps of pebbles and a barrow.
+function quarry() {
+  const p = [];
+  const stone = [0xb9b4a6, 0xcfc9b9, 0xa7a294];
+  p.push(cyl(1, 1, 2.4, 0, 1.2, 4, 0xd9c79a, 26));
+  p.at(-1).m = mat(0, 1.2, 4, 71, 1, 44);
+  for (const [x, z, r, h, i] of [[-52, -28, 21, 0.95, 0], [-26, -34, 25, 1.15, 1], [4, -35, 23, 0.95, 2], [32, -33, 25, 1.2, 0], [57, -26, 19, 0.85, 1]]) {
+    p.push({ g: new THREE.DodecahedronGeometry(r, 0), m: mat(x, r * h * 0.5, z, 1, h, 0.8, 0, x * 0.3), color: stone[i] });
+  }
+  // Heaps of sorted pebbles.
+  for (const [cx, cz, c] of [[-40, 18, 0xe3dccb], [44, 20, 0xc4c2ba]]) {
+    for (let i = 0; i < 10; i++) {
+      const a = i * 2.4, d = i < 7 ? 11 : 4;
+      p.push(lump(5.4, cx + Math.cos(a) * d, i < 7 ? 4 : 10.5, cz + Math.sin(a) * d * 0.8, 1.1, 0.8, 1, i % 3 ? c : 0xb0aa9b));
+    }
+  }
+  // The barrow: a leaf-green tub on one wheel.
+  p.push(box(24, 9, 16, 2, 12, 14, 0x5fa668, 0.3));
+  p.push(cyl(5.5, 5.5, 3, 15, 5.5, 10, 0x8a5d39, 14, Math.PI / 2, 0.3));
+  for (const s of [-1, 1]) p.push(box(20, 2.4, 2.4, -16, 12, 20 + s * 6, 0x9a6a3e, 0.3));
+  for (const [x, z] of [[-3, 13], [4, 17], [7, 11]]) p.push(lump(4.6, x, 18, z, 1, 0.8, 1, 0xe3dccb));
+  return p;
+}
+
+// A stone cottage: round pebbled walls, a mossy thatched roof and a fat chimney.
+function cottage() {
+  const p = [];
+  p.push(cyl(38, 41, 42, 0, 21, 0, 0xcfc8b8, 26));
+  // Cobbles set in the wall, in staggered rows.
+  for (let row = 0; row < 4; row++) for (let i = 0; i < 14; i++) {
+    const a = ((i + (row % 2) / 2) / 14) * TAU, y = 6 + row * 10.5, r = 41 - y * 0.07;
+    if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.34) continue; // the doorway
+    p.push(lump(7.2, Math.sin(a) * r, y, Math.cos(a) * r, 0.95, 0.62, 0.95, [0xb8b2a4, 0xe0d9c9, 0xa9a497, 0xd2c6ae][(i * 3 + row) % 4]));
+  }
+  p.push({ g: new THREE.ConeGeometry(55, 40, 26), m: mat(0, 61, 0), color: 0xd0a650 });
+  p.push({ g: new THREE.ConeGeometry(38, 29, 24), m: mat(0, 69, 0), color: 0xe0b962 });
+  p.push(cyl(55, 52, 5, 0, 42, 0, 0xb98d40, 26));
+  for (const [a, d, r] of [[0.9, 34, 9], [2.6, 38, 11], [4.1, 30, 8], [5.4, 40, 10]]) p.push(lump(r, Math.sin(a) * d, 81 - d * 0.72, Math.cos(a) * d, 1.2, 0.4, 1, 0x79b35a));
+  doorway(p, 39.5, 21, 33, 0x4f8f6a);
+  p.push(lump(13, 0, 0.5, 51, 1, 0.22, 0.6, 0xb8b2a4));
+  porthole(p, 0.85, 40, 25, 7, 0xe8e1d0);
+  porthole(p, -0.85, 40, 25, 7, 0xe8e1d0);
+  p.push(cyl(7.5, 8.5, 34, -26, 70, -12, 0xb8b2a4, 10));
+  p.push(cyl(9.5, 9.5, 4, -26, 87, -12, 0xd8d1c0, 10));
+  return p;
+}
+
+// One square of dry-stone wall.
+function wall() {
+  const p = [], c = [0xb8b2a4, 0xdad3c3, 0xa39e92, 0xcabfa8];
+  for (let row = 0; row < 3; row++) for (let i = 0; i < 4; i++) for (const z of [-7, 7]) {
+    p.push(lump(9 - row * 0.7, -20 + i * 13 + (row % 2) * 5 - 2, 6 + row * 9, z * (1 - row * 0.2), 1, 0.72, 1, c[(i + row * 2 + (z > 0 ? 1 : 0)) % 4]));
+  }
+  for (let i = 0; i < 3; i++) p.push(lump(10, -16 + i * 16, 29, 0, 1, 0.5, 0.95, c[(i + 1) % 4]));
+  return p;
+}
+
+// Three flat stones, as they lie on the ground.
+function stones() {
+  return [[-10, -11, 11, 0xd8d3c6], [12, -4, 10, 0xc3bfb4], [-4, 13, 11.5, 0xcdc6b4]].map(([x, z, r, c]) => cyl(r * 0.92, r, 3, x, 1.5, z, c, 9));
+}
+
+const MAKERS = { bigreeds, quarry, cottage, wall, stones, bench, dew, ring, owl, chimes, statue, flowers, lantern, house, stump, larder, farm, reeds, nursery, graveyard, well, herbs, clinic, hedge, snare, guard, tower, bell, hut };
 const geos = new Map();
 
 // The joined-up model for a kind of building. Material 0 is paint, 1 is window glass.
@@ -943,7 +1026,7 @@ export class BuildingView {
       if (this.shake > 0) { this.shake -= dt; this.model.position.x = Math.sin(t * 60) * 2.5 * Math.min(1, b.wear / hp + 0.3); }
       else this.model.position.x = 0;
       // A chewed hedge gets thinner.
-      if (b.kind === 'hedge') this.model.scale.multiplyScalar(1 - 0.45 * Math.min(1, b.wear / hp));
+      if (KINDS[b.kind].fence) this.model.scale.multiplyScalar(1 - 0.45 * Math.min(1, b.wear / hp));
     } else { this.model.position.x = 0; this.lastWear = 0; }
     // A sprung snare's loop is pulled tight.
     if (b.kind === 'snare') this.model.scale.x *= b.built && !b.armed ? 0.45 : 1;

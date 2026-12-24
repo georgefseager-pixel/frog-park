@@ -1,7 +1,7 @@
 // Draws the meadow in 3D: ground, ponds, lily pads, scenery, frogs and effects.
 // Meadow positions (x across, y towards the camera, z up) become scene positions (x, z, y).
 import * as THREE from '../lib/three.module.min.js';
-import { W, H, WATER_Z, POND_DEPTH, PAD_Z, pondEdge, pondAt } from './world.js';
+import { AREAS, W, H, WATER_Z, POND_DEPTH, PAD_Z, pondEdge, pondAt, areaAt, spanOf } from './world.js';
 import { FOV } from './camera.js';
 import { merge, mat, ball, flat, outline } from './geo.js';
 import { FrogView } from './frog.js';
@@ -16,10 +16,12 @@ import { seasonOf } from './seasons.js';
 import { RabbitView } from './rabbit.js';
 import { RABBITS } from './rabbits.js';
 import { murkOf } from './water.js';
+import { trails } from './valley.js';
+import { paintAreas, paintDetails, paintTrails, onTrail, pineGeos, rockGeo, moundGeo, TrailView, StonesView, gapLabel } from './valleyview.js';
 
 const TAU = Math.PI * 2;
-// The painted part of the ground. Beyond it the ground is plain dark green.
-const TX0 = -300, TX1 = W + 300, TY0 = -400, TY1 = H + 300;
+// The painted part of the ground reaches this far past the open land. Beyond it the ground is plain dark green.
+const TX = 300, TY0 = -400, TY1 = H + 300;
 const POND_STEPS = 96;
 
 const lambert = (o) => new THREE.MeshLambertMaterial(o);
@@ -99,10 +101,7 @@ export class Renderer {
     this.scenery = [];
 
     this.buildSky();
-    this.buildGround();
-    this.buildPonds();
-    this.buildPads();
-    this.buildScenery();
+    this.buildLand();
     this.buildFrogs();
     this.buildTown();
     this.buildEffects();
@@ -111,6 +110,43 @@ export class Renderer {
   }
 
   // ---- building the scene ----
+
+  // The land itself: made again whenever the town opens a new area, or a trail comes into view.
+  buildLand() {
+    const again = !!this.land, keep = this.rng;
+    if (again) {
+      this.scene.remove(this.land);
+      for (const t of this.trails) t.dispose();
+      this.land.traverse((o) => {
+        o.geometry?.dispose();
+        if (o.isInstancedMesh) o.dispose();
+        if (o.material) { o.material.map?.dispose(); o.material.dispose(); }
+      });
+      // Drawn from the same dice each time, so that the old ground looks just as it did.
+      this.rng = makeRng(20240607);
+    }
+    this.land = new THREE.Group();
+    this.scene.add(this.land);
+    this.scenery = [];
+    this.landKey = this.landIs();
+    this.trailIds = trails(this.sim);
+    this.cam.span = spanOf(this.sim.world);
+    this.buildGround();
+    this.buildPonds();
+    this.buildPads();
+    this.buildScenery();
+    this.tagBox = document.getElementById('tags');
+    this.trails = this.trailIds.map((id) => new TrailView(this, id));
+    this.stones = new StonesView(this.land);
+    if (again) {
+      this.rng = keep;
+      this.buildingCount = -1; // so the grass under the buildings is cleared again
+      this.fitGrid();
+      this.weather.attach(this.seasonal);
+    }
+  }
+
+  landIs() { return `${this.sim.world.rev}:${trails(this.sim).join()}`; }
 
   // Nothing above the meadow is ever seen directly, but glossy things reflect it:
   // a pale sky with a couple of bright patches, like a toy under studio lights.
@@ -142,13 +178,29 @@ export class Renderer {
   }
 
   buildGround() {
-    const world = this.sim.world, rng = this.rng;
-    const cw = 1024, ch = 1600;
+    const world = this.sim.world, rng = this.rng, { x0, x1 } = this.cam.span;
+    // Little flecks, so the grass is not one flat colour.
+    const flecks = [];
+    for (let i = 0; i < 2600; i++) flecks.push([rng.range(10, W - 10), rng.range(10, H - 10), rng.chance(0.5)]);
+    // One painted sheet for each open area, those at the ends reaching out into the woods.
+    const cols = world.open.map((id) => AREAS[id].col);
+    this.grounds = cols.map((col) => {
+      const lo = col * W - (col === cols[0] ? TX : 0), hi = (col + 1) * W + (col === cols.at(-1) ? TX : 0);
+      return this.groundTile(lo, hi, x0, x1, flecks);
+    });
+    // The parts of the scene that change with the seasons and the weather.
+    this.seasonal = { grounds: this.grounds, leaves: [], tufts: [], reeds: [], flowers: [], ice: [], pads: [], water: null };
+  }
+
+  // The ground from `lo` to `hi` across, painted in one picture. The land runs from x0 to x1.
+  groundTile(lo, hi, x0, x1, flecks) {
+    const world = this.sim.world;
+    const cw = Math.round((1024 * (hi - lo)) / (W + TX * 2)), ch = 1600;
     const c = canvasOf(cw, ch);
     const g = c.getContext('2d');
     g.fillStyle = '#2f6f43';
     g.fillRect(0, 0, cw, ch);
-    g.setTransform(cw / (TX1 - TX0), 0, 0, ch / (TY1 - TY0), (-TX0 * cw) / (TX1 - TX0), (-TY0 * ch) / (TY1 - TY0));
+    g.setTransform(cw / (hi - lo), 0, 0, ch / (TY1 - TY0), (-lo * cw) / (hi - lo), (-TY0 * ch) / (TY1 - TY0));
 
     // The meadow, fading softly into the darker woods around it.
     const soft = (color, grow, blur) => {
@@ -156,17 +208,20 @@ export class Renderer {
       g.shadowColor = color;
       g.shadowBlur = blur;
       g.beginPath();
-      if (g.roundRect) g.roundRect(-grow, -grow, W + grow * 2, H + grow * 2, 120 + grow);
-      else g.rect(-grow, -grow, W + grow * 2, H + grow * 2);
+      if (g.roundRect) g.roundRect(x0 - grow, -grow, x1 - x0 + grow * 2, H + grow * 2, 120 + grow);
+      else g.rect(x0 - grow, -grow, x1 - x0 + grow * 2, H + grow * 2);
       g.fill();
       g.shadowBlur = 0;
     };
     soft('#3d8a49', 130, 50);
     soft('#58a94f', 40, 40);
     soft('#74c556', -30, 34);
+    paintAreas(g, world);
+    const near = (x, r) => x > lo - r && x < hi + r;
 
     // Lighter and darker patches.
     for (const p of world.patches) {
+      if (!near(p.x, p.rx * 1.3)) continue;
       g.save();
       g.translate(p.x, p.y);
       g.scale(p.rx * 1.3, p.ry * 1.9);
@@ -177,18 +232,20 @@ export class Renderer {
       g.fillRect(-1, -1, 2, 2);
       g.restore();
     }
-    // Little flecks, so the grass is not one flat colour.
     g.lineCap = 'round';
     g.lineWidth = 1.7;
-    for (let i = 0; i < 2600; i++) {
-      const x = rng.range(10, W - 10), y = rng.range(10, H - 10);
-      g.strokeStyle = rng.chance(0.5) ? 'rgba(215,250,150,0.22)' : 'rgba(60,150,66,0.2)';
+    for (const id of world.open) for (const [fx, y, pale] of flecks) {
+      const x = fx + AREAS[id].col * W;
+      if (!near(x, 4)) continue;
+      g.strokeStyle = pale ? 'rgba(215,250,150,0.22)' : 'rgba(60,150,66,0.2)';
       g.beginPath();
       g.moveTo(x - 2.4, y - 3);
       g.lineTo(x, y);
       g.lineTo(x + 2.4, y - 3);
       g.stroke();
     }
+    paintDetails(g, world);
+    paintTrails(g, this.trailIds);
     // Soft shadows under the scenery.
     const shade = (x, y, r, a) => {
       const grad = g.createRadialGradient(x, y, 0, x, y, r);
@@ -199,15 +256,18 @@ export class Renderer {
       g.fillRect(x - r, y - r, r * 2, r * 2);
     };
     for (const p of world.props) {
-      if (p.type === 'tree') shade(p.x + 6, p.y + 4, 50 * p.s, 0.4);
+      if (!near(p.x, 60) || onTrail(this.trailIds, p.x, p.y)) continue;
+      if (p.type === 'tree' || p.type === 'pine') shade(p.x + 6, p.y + 4, 50 * p.s, 0.4);
       else if (p.type === 'bush') shade(p.x + 3, p.y + 2, 28 * p.s, 0.36);
       else if (p.type === 'mushroom') shade(p.x + 1, p.y + 1, 10 * p.s, 0.34);
       else if (p.type === 'pebble') shade(p.x + 1, p.y + 1, 9 * p.s, 0.3);
+      else if (p.type === 'rock') shade(p.x + 2, p.y + 3, 30 * p.s, 0.34);
       else if (p.type === 'reed') shade(p.x, p.y, 9, 0.22);
     }
     // A sandy rim around each pond.
     g.lineJoin = 'round';
     for (const p of world.ponds) {
+      if (!near(p.cx, p.rx * 1.4)) continue;
       const pts = pondPoints(p, 1);
       g.beginPath();
       pts.forEach((q, i) => (i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)));
@@ -222,21 +282,16 @@ export class Renderer {
     const map = textureOf(c);
     map.anisotropy = Math.min(8, this.gl.capabilities.getMaxAnisotropy());
 
-    const far = 3200;
-    const shape = new THREE.Shape([
-      new THREE.Vector2(-far, -far), new THREE.Vector2(W + far, -far),
-      new THREE.Vector2(W + far, H + far), new THREE.Vector2(-far, H + far),
-    ]);
-    for (const p of world.ponds) shape.holes.push(new THREE.Path(pondPoints(p, 1).map((q) => new THREE.Vector2(q.x, q.y))));
+    // Where this is the end of the land, the plain ground goes on far beyond the picture.
+    const far = 3200, l = lo < x0 ? lo - far : lo, r = hi > x1 ? hi + far : hi;
+    const shape = new THREE.Shape([[l, -far], [r, -far], [r, H + far], [l, H + far]].map(([x, y]) => new THREE.Vector2(x, y)));
+    for (const p of world.ponds) if (p.cx > lo && p.cx < hi) shape.holes.push(new THREE.Path(pondPoints(p, 1).map((q) => new THREE.Vector2(q.x, q.y))));
     const geo = flat(shape, 0);
     const pos = geo.attributes.position, uv = geo.attributes.uv;
-    for (let i = 0; i < pos.count; i++) {
-      uv.setXY(i, (pos.getX(i) - TX0) / (TX1 - TX0), 1 - (pos.getZ(i) - TY0) / (TY1 - TY0));
-    }
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) - lo) / (hi - lo), 1 - (pos.getZ(i) - TY0) / (TY1 - TY0));
     const ground = new THREE.Mesh(geo, lambert({ map }));
-    this.scene.add(ground);
-    // The parts of the scene that change with the seasons and the weather.
-    this.seasonal = { ground, leaves: [], tufts: [], reeds: [], flowers: [], ice: [], pads: [], water: null };
+    this.land.add(ground);
+    return ground;
   }
 
   buildPonds() {
@@ -288,8 +343,8 @@ export class Renderer {
       bank.setAttribute('color', new THREE.BufferAttribute(col, 3));
       bank.setIndex(idx);
       bank.computeVertexNormals();
-      this.scene.add(new THREE.Mesh(bank, bankMat));
-      this.scene.add(new THREE.Mesh(flat(outline(low), -POND_DEPTH), bedMat));
+      this.land.add(new THREE.Mesh(bank, bankMat));
+      this.land.add(new THREE.Mesh(flat(outline(low), -POND_DEPTH), bedMat));
 
       const water = flat(outline(top), WATER_Z);
       const wp = water.attributes.position, uv = water.attributes.uv;
@@ -298,11 +353,11 @@ export class Renderer {
       this.seasonal.water.push(mine);
       const mesh = new THREE.Mesh(water, mine);
       mesh.renderOrder = 1;
-      this.scene.add(mesh);
+      this.land.add(mesh);
 
       // Rafts of green scum that spread out from the banks as the water gets dirty.
       const spots = [], srng = makeRng(77 + p.id);
-      const many = p.id === 0 ? 46 : 16;
+      const many = p.id === 0 ? 46 : p.id === 2 ? 34 : 16;
       for (let i = 0; i < many; i++) {
         const u = i / many, e = pondEdge(p, srng.range(0, TAU), 0.93 - u * 0.62 + srng.range(-0.05, 0.05));
         spots.push({ x: e.x, y: e.y, r: srng.range(9, 24) * (p.id === 0 ? 1 : 0.7), rot: srng.range(0, TAU), from: 0.14 + u * 0.7 });
@@ -313,7 +368,7 @@ export class Renderer {
       raft.renderOrder = 1.5;
       raft.frustumCulled = false;
       raft.visible = false;
-      this.scene.add(raft);
+      this.land.add(raft);
       this.scum.push({ raft, spots, shown: -1 });
 
       // The ice that covers it in winter.
@@ -323,7 +378,7 @@ export class Renderer {
       const ice = new THREE.Mesh(sheet, iceMat);
       ice.renderOrder = 1;
       ice.visible = false;
-      this.scene.add(ice);
+      this.land.add(ice);
       this.seasonal.ice.push(ice);
     }
   }
@@ -380,14 +435,19 @@ export class Renderer {
       }
       group.rotation.y = pad.rot;
       group.position.set(pad.x, PAD_Z, pad.y);
-      this.scene.add(group);
+      this.land.add(group);
       this.seasonal.pads.push(group);
       return group;
     });
   }
 
-  // Many copies of one model, each with its own place, size and tint.
-  instances(geo, material, items) {
+  // Many copies of one model, each with its own place, size and tint. Each area has a
+  // batch of its own, so that those out of sight are not drawn. Returns the batches.
+  instances(geo, material, all) {
+    return this.sim.world.open.map((id) => this.batch(geo, material, all.filter((it) => (it.area || 'home') === id))).filter(Boolean);
+  }
+
+  batch(geo, material, items) {
     if (!items.length) return null;
     const mesh = new THREE.InstancedMesh(geo, material, items.length);
     const o = new THREE.Object3D(), c = new THREE.Color();
@@ -399,14 +459,14 @@ export class Renderer {
       mesh.setMatrixAt(i, o.matrix);
       if (it.color !== undefined) mesh.setColorAt(i, c.set(it.color));
     });
-    this.scene.add(mesh);
+    this.land.add(mesh);
     this.scenery.push({ mesh, items });
     return mesh;
   }
 
   // Hides the grass tufts, flowers and pebbles where a building stands, and puts them back if it goes.
   clearGround() {
-    const small = new Set(['tuft', 'flower', 'mushroom', 'pebble']);
+    const small = new Set(['tuft', 'flower', 'mushroom', 'pebble', 'rock', 'reed']);
     const o = this.scratch || new THREE.Object3D();
     const town = this.sim.town;
     for (const { mesh, items } of this.scenery) {
@@ -429,27 +489,39 @@ export class Renderer {
   }
 
   buildScenery() {
-    const rng = this.rng;
-    const by = { tuft: [], flower: [], mushroom: [], pebble: [], reed: [], bush: [], tree: [] };
+    const rng = this.rng, { x0, x1 } = this.cam.span, ids = this.trailIds;
+    const by = { tuft: [], flower: [], mushroom: [], pebble: [], reed: [], bush: [], tree: [], pine: [], rock: [], mound: [] };
     for (const p of this.sim.world.props) {
       // Trees along the near edge would hide the meadow behind them, so they become bushes.
-      const type = p.type === 'tree' && p.y > H - 110 ? 'bush' : p.type;
+      const type = (p.type === 'tree' || p.type === 'pine') && p.y > H - 110 ? 'bush' : p.type;
+      if ((type === 'tree' || type === 'bush') && onTrail(ids, p.x, p.y)) continue;
       by[type].push({ ...p, rot: p.seed * TAU });
     }
     // More woods beyond the fence of bushes, so the view never runs out of scenery.
+    // Behind Pebble Hill are pines, and bare round hills.
+    const wood = (p) => {
+      if (onTrail(ids, p.x, p.y)) return;
+      p.area = areaAt(clamp(p.x, x0 + 1, x1 - 1));
+      by[p.area === 'hill' ? 'pine' : 'tree'].push(p);
+    };
     for (let y = -70; y > -450; y -= 120) {
-      for (let x = -380; x < W + 380; x += 120) by.tree.push({ x: x + rng.range(-28, 28), y: y + rng.range(-24, 24), s: rng.range(1, 1.45), seed: rng() });
+      for (let x = x0 - 380; x < x1 + 380; x += 120) wood({ x: x + rng.range(-28, 28), y: y + rng.range(-24, 24), s: rng.range(1, 1.45), seed: rng() });
     }
     for (const side of [-1, 1]) {
       for (let col = 0; col < 3; col++) {
         for (let y = -40; y < H + 60; y += 120) {
-          const x = side < 0 ? -95 - col * 120 : W + 95 + col * 120;
-          by.tree.push({ x: x + rng.range(-28, 28), y: y + rng.range(-26, 26), s: rng.range(0.95, 1.3), seed: rng() });
+          const x = side < 0 ? x0 - 95 - col * 120 : x1 + 95 + col * 120;
+          wood({ x: x + rng.range(-28, 28), y: y + rng.range(-26, 26), s: rng.range(0.95, 1.3), seed: rng() });
         }
       }
     }
-    for (let x = -300; x < W + 300; x += 60) {
-      by.bush.push({ x: x + rng.range(-14, 14), y: H + 46 + rng.range(-10, 10), s: rng.range(1, 1.4), seed: rng() });
+    for (let x = x0 - 300; x < x1 + 300; x += 60) {
+      by.bush.push({ area: areaAt(clamp(x, x0 + 1, x1 - 1)), x: x + rng.range(-14, 14), y: H + 46 + rng.range(-10, 10), s: rng.range(1, 1.4), seed: rng() });
+    }
+
+    if (this.sim.world.open.includes('hill')) {
+      const hx = AREAS.hill.col * W;
+      for (const [x, y, s, tall] of [[hx + 260, -330, 330, 0.62], [hx + 760, -400, 420, 0.7], [hx + W + 420, 180, 330, 0.7], [hx + W + 470, 820, 400, 0.6], [hx + W + 430, 1480, 340, 0.66]]) by.mound.push({ x, y, s, tall, area: 'hill', seed: (x % 97) / 97, h: -14 });
     }
 
     const green = (it, a, b) => new THREE.Color(a).lerp(new THREE.Color(b), it.seed);
@@ -468,8 +540,8 @@ export class Renderer {
       petals.push({ g: new THREE.SphereGeometry(1, 6, 4), m: mat(Math.sin(a) * 2.6, 10.6, Math.cos(a) * 2.6, 2.3, 1.1, 2.3) });
     }
     const petalColors = [0xffffff, 0xff9ec4, 0xffd84a, 0xb9a2ff];
-    S.flowers.push(this.instances(merge(petals), lambert({}), by.flower.map((p) => ({ ...p, color: petalColors[p.color] }))));
-    S.flowers.push(this.instances(merge([
+    S.flowers.push(...this.instances(merge(petals), lambert({}), by.flower.map((p) => ({ ...p, color: petalColors[p.color] }))));
+    S.flowers.push(...this.instances(merge([
       { g: new THREE.CylinderGeometry(0.6, 0.7, 10, 5), m: mat(0, 5, 0), color: 0x4f9d47 },
       ball(1.9, 0, 11.1, 0, 1, 0.8, 1, { color: 0xffb93c, w: 8, h: 6 }),
       { g: new THREE.SphereGeometry(1, 6, 5), m: mat(2.6, 3.4, 0, 2.6, 0.5, 1.3, 0, 0, 0.4), color: 0x58ad4c },
@@ -506,6 +578,15 @@ export class Renderer {
     this.instances(new THREE.CylinderGeometry(6.5, 9.5, 50, 8).translate(0, 25, 0), lambert({ color: 0x9a6a3e }), by.tree);
     this.instances(merge([ball(37, 0, 78, 0, 1, 0.92, 1, lump), ball(25, -24, 62, 8, 1, 0.9, 1, lump), ball(25, 23, 60, -7, 1, 0.9, 1, lump), ball(22, 2, 58, 22, 1, 0.9, 1, lump)]),
       keep(S.leaves, lambert({})), by.tree.map((p) => ({ ...p, color: green(p, 0x38924a, 0x53b257) })));
+
+    // Pebble Hill's pines, boulders and far-off hills.
+    if (by.pine.length) {
+      const pine = pineGeos();
+      this.instances(pine.trunk, lambert({ color: 0x8a5d39 }), by.pine);
+      this.instances(pine.leaves, lambert({}), by.pine.map((p) => ({ ...p, color: green(p, 0x2f7d55, 0x4a9a62) })));
+      this.instances(rockGeo(), lambert({}), by.rock.map((p) => ({ ...p, color: green(p, 0xb4afa2, 0xd9d3c2) })));
+      this.instances(moundGeo(), keep(S.tufts, lambert({})), by.mound.map((p) => ({ ...p, color: green(p, 0x8fbf62, 0xa9cc72) })));
+    }
   }
 
   buildFrogs() {
@@ -521,7 +602,6 @@ export class Renderer {
     this.shadowMap = shadowMap;
     const shadowGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 
-    this.tagBox = document.getElementById('tags');
     this.shadowGeo = shadowGeo;
     // Only frogs still about are drawn; the long gone cost nothing.
     this.frogs = this.sim.frogs.filter((f) => f.state !== 'gone').map((f) => this.frogView(f));
@@ -589,9 +669,8 @@ export class Renderer {
     g.strokeRect(0, 0, 64, 64);
     const map = textureOf(c);
     map.wrapS = map.wrapT = THREE.RepeatWrapping;
-    map.repeat.set(W / CELL, H / CELL);
     this.grid = new THREE.Mesh(new THREE.PlaneGeometry(W, H).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0.22, depthWrite: false }));
-    this.grid.position.set(W / 2, 0.5, H / 2);
+    this.fitGrid();
     this.grid.renderOrder = 2;
     this.grid.visible = false;
     this.scene.add(this.grid);
@@ -619,13 +698,28 @@ export class Renderer {
     }
   }
 
+  // Stretches the grid of squares over all the open land.
+  fitGrid() {
+    const { x0, x1 } = this.cam.span;
+    this.grid.scale.x = (x1 - x0) / W;
+    this.grid.position.set((x0 + x1) / 2, 0.5, H / 2);
+    this.grid.material.map.repeat.set((x1 - x0) / CELL, H / CELL);
+  }
+
+  // Fireflies and butterflies are few, so each keeps to whichever area is being looked at.
+  // Returns how far to shift one that would be at `x` in the home meadow.
+  nearView(x) {
+    const { x0, x1 } = this.cam.span;
+    return clamp(Math.round((this.cam.x - x) / W), x0 / W, x1 / W - 1) * W;
+  }
+
   // A frog's work clothes: a hat for its job, or a hard hat while it helps build,
   // and a tool in its hand while it is at work.
   outfit(f) {
     const town = this.sim.town;
     const job = f.job !== null ? town.buildings.find((b) => b.id === f.job) : null;
     const building = (f.act && f.act.type === 'build') || (f.errand && f.errand.type === 'build');
-    const HATS = { farm: 'straw', reeds: 'bucket', nursery: 'bonnet', graveyard: 'top', clinic: 'nurse', herbs: 'leaf', guard: 'acorn', tower: 'feather', hut: 'sou' };
+    const HATS = { farm: 'straw', reeds: 'bucket', nursery: 'bonnet', graveyard: 'top', clinic: 'nurse', herbs: 'leaf', guard: 'acorn', tower: 'feather', hut: 'sou', quarry: 'hard', bigreeds: 'bucket' };
     const hat = f.dead ? null : job ? HATS[job.kind] || 'bucket' : building ? 'hard' : null;
     // A frog that is leaving town carries its bundle on a stick.
     let tool = f.dead ? null : f.away ? 'bundle' : f.state === 'act' && f.act ? f.act.tool || null : null;
@@ -688,8 +782,11 @@ export class Renderer {
       this.clearGround();
     }
 
-    if (label && under) {
-      const v = this.bviews.get(under.id);
+    // Over a gap in the trees: what going through it would mean.
+    const gap = held && !under ? gapLabel(sim, held) : null;
+    if (gap) label = gap.text;
+    if (label && (under || gap)) {
+      const v = gap || this.bviews.get(under.id);
       const p = cam.toScreen(v.x, v.y, 0);
       this.hoverTag.textContent = label;
       this.hoverTag.style.transform = `translate(${p.x.toFixed(1)}px, ${(p.y + 44).toFixed(1)}px) translate(-50%, 0)`;
@@ -723,7 +820,7 @@ export class Renderer {
       ff.sp.visible = on;
       if (!on) return;
       const a = t * 0.31 * ff.rate + ff.phase, c = t * 0.23 * ff.rate + ff.phase * 1.3;
-      ff.sp.position.set(ff.x + Math.sin(a) * 60 + Math.sin(c * 2.7) * 14, 28 + Math.sin(c * 1.9 + i) * 14, ff.y + Math.cos(c) * 50);
+      ff.sp.position.set(ff.x + this.nearView(ff.x) + Math.sin(a) * 60 + Math.sin(c * 2.7) * 14, 28 + Math.sin(c * 1.9 + i) * 14, ff.y + Math.cos(c) * 50);
       const blink = 0.5 + 0.5 * Math.sin(t * 2.2 * ff.rate + ff.phase * 3);
       ff.sp.material.opacity = (n - 0.35) * 1.5 * (0.25 + 0.75 * blink * blink);
       ff.sp.scale.setScalar(9 + blink * 4);
@@ -1041,6 +1138,9 @@ export class Renderer {
     this.camera.far = dist * 3 + 2500;
     this.camera.updateProjectionMatrix();
 
+    if (this.landIs() !== this.landKey) this.buildLand();
+    for (const tr of this.trails) tr.update(t);
+    this.stones.update(this.sim.town);
     this.waterMap.offset.set(t * 0.011, t * 0.006);
     this.syncScum();
     this.light(t);
@@ -1078,7 +1178,10 @@ export class Renderer {
       v.view.setDetail(!!this.farAway);
       const f = v.f, view = v.view;
       // A frog tucked up indoors (or in its grave) is not drawn at all.
-      const indoors = f.state === 'inside' || f.state === 'gone';
+      // Nor is one well off the edge of the screen: with a hundred and fifty frogs, that is most of them.
+      const at = cam.toScreen(f.x, f.y, f.z), edge = 60 + 90 * cam.zoom;
+      const indoors = f.state === 'inside' || f.state === 'gone' || f.state === 'trip'
+        || (f !== this.sim.held && (at.x < -edge || at.x > cam.vw + edge || at.y < -edge || at.y > cam.vh + edge * 1.6));
       view.group.visible = !indoors;
       v.shadow.visible = !indoors;
       if (indoors) {
@@ -1119,7 +1222,7 @@ export class Renderer {
       }
 
       if (v.tag) {
-        if (v.name !== f.name) { v.name = f.name; v.tag.textContent = f.name; }
+        if (v.name !== f.name || v.fav !== !!f.fav) { v.name = f.name; v.fav = !!f.fav; v.tag.textContent = f.name; v.tag.classList.toggle('fav', v.fav); }
         // What it most needs, as a little sign over its head.
         // Or, while it is with another frog, what they are up to.
         const w = f.dead || f.state === 'held' || f.state === 'air' ? null
@@ -1135,13 +1238,14 @@ export class Renderer {
         }
         if (w) {
           const p = cam.toScreen(view.topX, view.topY, view.topZ + 4);
-          v.mark.style.transform = `translate(${p.x.toFixed(1)}px, ${(p.y - (f.tag > 0 ? 26 : 0)).toFixed(1)}px) translate(-50%, -100%)`;
+          v.mark.style.transform = `translate(${p.x.toFixed(1)}px, ${(p.y - (f.tag > 0 || (f.fav && cam.zoom > 0.55) ? 26 : 0)).toFixed(1)}px) translate(-50%, -100%)`;
         }
-        const show = f.tag > 0;
+        // A favourite's name always shows, unless the view is far out.
+        const always = f.fav && !f.dead && cam.zoom > 0.55, show = f.tag > 0 || always;
         if (show) {
           const p = cam.toScreen(view.topX, view.topY, view.topZ + 5);
           v.tag.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
-          v.tag.style.opacity = Math.min(1, f.tag * 3).toFixed(2);
+          v.tag.style.opacity = always ? '1' : Math.min(1, f.tag * 3).toFixed(2);
         }
         if (show !== v.shown) {
           v.tag.style.display = show ? 'block' : 'none';
@@ -1155,7 +1259,7 @@ export class Renderer {
     const held = this.sim.held;
     const chosen = !held && this.chosenFrog !== null ? this.sim.frogs[this.chosenFrog] : null;
     const onBuilding = held && buildingAt(this.sim.town, held.hx, held.hy);
-    this.ring.visible = (!!held && !onBuilding) || (!!chosen && chosen.state !== 'inside' && chosen.state !== 'gone');
+    this.ring.visible = (!!held && !onBuilding) || (!!chosen && !['inside', 'gone', 'trip'].includes(chosen.state));
     if (held) {
       const over = pondAt(world, held.hx, held.hy);
       const size = 17 * held.size * (1 + Math.sin(t * 7) * 0.06);
@@ -1296,7 +1400,7 @@ export class Renderer {
   stepButterflies(t) {
     for (const b of this.butterflies) {
       const a = t * 0.23 + b.phase, c = t * 0.31 + b.phase * 1.7;
-      const x = b.cx + Math.sin(a) * 150 + Math.sin(c * 2.3) * 30;
+      const x = b.cx + this.nearView(b.cx) + Math.sin(a) * 150 + Math.sin(c * 2.3) * 30;
       const y = b.cy + Math.sin(c) * 190 + Math.cos(a * 2.1) * 30;
       const dx = Math.cos(a) * 150 * 0.23, dy = Math.cos(c) * 190 * 0.31;
       b.group.position.set(x, 46 + Math.sin(t * 2.3 + b.phase) * 9, y);

@@ -10,7 +10,8 @@ import { UI } from './ui.js';
 import { KINDS, dayFrac, NIGHT_AT, canPlace, squareFor, rect, buildingById, unlocked, sizeFor, SIZES } from './town.js';
 import { ILLS } from './health.js';
 import { weatherNow, seasonOf } from './seasons.js';
-import { pondAt } from './world.js';
+import { AREAS, pondAt } from './world.js';
+import { gapAt, areaName, trails } from './valley.js';
 import { pondName } from './water.js';
 import { RABBITS } from './rabbits.js';
 import { Title, summary } from './title.js';
@@ -129,17 +130,23 @@ function recheck() {
   const check = canPlace(sim.town, sim.world, plan.kind, plan.cx, plan.cy);
   plan.ok = check.ok;
   plan.why = check.why || '';
+  plan.lift = !!check.lift;
   plan.checked = true;
 }
 function startPlacing(kind) {
   ui.close();
   const k = KINDS[kind];
   if (!unlocked(sim.town, kind)) {
-    ui.toast(`${k.name}s come when the town grows into a ${SIZES[sizeFor(kind)].name.toLowerCase()}`);
+    ui.toast(k.from && !sim.town.open.includes(k.from) ? `That comes once the way into ${AREAS[k.from].name} is open` : `${k.name}s come when the town grows into a ${SIZES[sizeFor(kind)].name.toLowerCase()}`);
     return;
   }
   if (sim.town.reeds < k.cost) {
     ui.toast(`A ${k.name.toLowerCase()} needs ${k.cost} reeds`);
+    return;
+  }
+  // (Stepping stones can always be taken up again, even with no pebbles left.)
+  if (k.stone && sim.town.pebbles < k.stone && !(k.paving && Object.keys(sim.town.stones).length)) {
+    ui.toast(`${k.name}${k.paving ? '' : 's'} need ${k.stone} ${k.stone === 1 ? 'pebble' : 'pebbles each'}. ${sim.town.pebbles ? `The town has ${sim.town.pebbles}` : 'Quarriers dig them up on Pebble Hill'}`);
     return;
   }
   plan = { kind, cx: 0, cy: 0, ok: false, why: '', checked: false };
@@ -154,17 +161,20 @@ function stopPlacing() {
   ui.placing(null);
 }
 
-let lastHedge = null;
-// Carries on the row in the direction of the last two hedges, or finds any free square beside this one.
-function nextHedge(cx, cy, prev) {
+// Hedges, walls and stepping stones are laid one square after another.
+const inRows = (kind) => !!KINDS[kind].fence || !!KINDS[kind].paving;
+const canAfford = (kind) => sim.town.reeds >= KINDS[kind].cost && sim.town.pebbles >= (KINDS[kind].stone || 0);
+let lastSquare = null;
+// Carries on the row in the direction of the last two, or finds any free square beside this one.
+function nextSquare(kind, cx, cy, prev) {
   const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]];
   if (prev && Math.abs(prev.cx - cx) + Math.abs(prev.cy - cy) === 1) dirs.unshift([cx - prev.cx, cy - prev.cy]);
-  startPlacing('hedge');
+  startPlacing(kind);
   if (!plan) return;
   for (const [dx, dy] of dirs) {
     plan.cx = cx + dx; plan.cy = cy + dy;
     recheck();
-    if (plan.ok) return;
+    if (plan.ok && !plan.lift) return;
   }
   plan.cx = cx + dirs[0][0]; plan.cy = cy + dirs[0][1];
   recheck();
@@ -191,9 +201,9 @@ const act = {
     const b = sim.place(kind, cx, cy);
     stopPlacing();
     if (b) did('build');
-    // Hedges come in rows: offer the next square along straight away.
-    if (b && kind === 'hedge' && sim.town.reeds >= KINDS.hedge.cost) nextHedge(cx, cy, lastHedge);
-    lastHedge = b && kind === 'hedge' ? { cx, cy } : null;
+    // Offer the next square along straight away.
+    if (b && inRows(kind) && canAfford(kind)) nextSquare(kind, cx, cy, lastSquare);
+    lastSquare = b && inRows(kind) ? { cx, cy } : null;
   },
   placeCancel: () => stopPlacing(),
   rename: (id) => {
@@ -206,6 +216,23 @@ const act = {
     if (name && cleanName(name)) { sim.name = cleanName(name); saveSoon = 0.5; ui.refresh(); }
   },
   quitJob: (id) => { sim.quitJob(sim.frogs[id]); saveSoon = 0.5; },
+  cam: () => cam,
+  goTo: (x, y) => { cam.vx = cam.vy = 0; lookAt(x, y); },
+  favourite: (id) => {
+    const f = sim.frogs[id];
+    f.fav = !f.fav;
+    sound.unlock();
+    if (f.fav) { sound.sparkle(); ui.toast(`${f.name} is a favourite now. You will hear its news first`, [f]); }
+    saveSoon = 0.5;
+  },
+  renameArea: (id) => {
+    const name = window.prompt('A name for this neighbourhood', areaName(sim, id));
+    if (name === null) return;
+    const clean = cleanName(name);
+    if (clean && clean !== AREAS[id].name) sim.valley.names[id] = clean; else delete sim.valley.names[id];
+    saveSoon = 0.5;
+  },
+  openArea: (id) => { sound.unlock(); if (sim.openArea(id)) { ui.close(); lookAt(AREAS[id].gap.x, AREAS[id].gap.y); } },
   find: (id) => { const f = sim.frogs[id]; lookAt(f.x, f.y); },
   remove: (id) => { sim.remove(id); },
   growTown: () => { sound.unlock(); sim.growTown(); },
@@ -359,6 +386,9 @@ function setHint(text) {
 
 // ---- touch ----
 
+// A tap on or near one of the signposts at the edge of the meadow.
+const signAt = (p) => gapAt(sim, p.x, p.y) || trails(sim).find((id) => { const g = AREAS[id].gap; return Math.abs(p.x - g.x) < 90 && p.y > g.y - 130 && p.y < g.y + 50; });
+
 const input = new Input(canvas, sim, cam, {
   onFirstTouch: () => sound.unlock(),
   onGrab: () => { did('grab'); glide = null; },
@@ -384,6 +414,7 @@ const input = new Input(canvas, sim, cam, {
     const pond = b ? null : pondAt(sim.world, world.x, world.y);
     if (b) ui.show({ type: 'building', id: b.id });
     else if (pond) ui.show({ type: 'pond', id: pond.id });
+    else if (signAt(world)) ui.show({ type: 'map' });
     else ui.close();
   },
 });
@@ -523,7 +554,7 @@ function handle(e) {
       break;
     case 'produce':
       sound.plip();
-      renderer.pop(e.x, e.y, 34, `+1 ${icon(e.what === 'flies' ? 'i-fly' : e.what === 'herbs' ? 'i-herb' : 'i-reed')}`);
+      renderer.pop(e.x, e.y, 34, `+1 ${icon({ flies: 'i-fly', herbs: 'i-herb', pebbles: 'i-pebble' }[e.what] || 'i-reed')}`);
       break;
     case 'dusk':
       ui.toast('Night is falling. Frogs head to bed');
@@ -571,11 +602,11 @@ function handle(e) {
     case 'friends':
       sound.sparkle();
       renderer.hearts(e.x, e.y);
-      ui.toast(`${sim.frogs[e.a].name} and ${sim.frogs[e.b].name} are friends now`, [sim.frogs[e.a], sim.frogs[e.b]]);
+      ui.toast(`${sim.frogs[e.a].name} and ${sim.frogs[e.b].name} are friends now`, [sim.frogs[e.a], sim.frogs[e.b]], true);
       saveSoon = 0.5;
       break;
     case 'fallout':
-      ui.toast(`${sim.frogs[e.a].name} and ${sim.frogs[e.b].name} have fallen out`, [sim.frogs[e.a], sim.frogs[e.b]]);
+      ui.toast(`${sim.frogs[e.a].name} and ${sim.frogs[e.b].name} have fallen out`, [sim.frogs[e.a], sim.frogs[e.b]], true);
       saveSoon = 0.5;
       break;
     case 'social':
@@ -587,7 +618,7 @@ function handle(e) {
       sound.chime(1.2);
       renderer.hearts(e.x, e.y);
       setTimeout(() => renderer.hearts(e.x, e.y), 400);
-      ui.toast(`${a.name} and ${b.name} are in love`, [a, b]);
+      ui.toast(`${a.name} and ${b.name} are in love`, [a, b], true);
       saveSoon = 0.5;
       break;
     }
@@ -614,7 +645,7 @@ function handle(e) {
       const [a, b] = [sim.frogs[e.a], sim.frogs[e.b]];
       sound.plip();
       renderer.hearts(e.x, e.y);
-      ui.toast(`${a.name} and ${b.name} laid ${e.n === 1 ? 'an egg' : `${e.n} eggs`}`, [a, b]);
+      ui.toast(`${a.name} and ${b.name} laid ${e.n === 1 ? 'an egg' : `${e.n} eggs`}`, [a, b], true);
       saveSoon = 0.5;
       break;
     }
@@ -626,19 +657,19 @@ function handle(e) {
       sound.chime(1.4);
       renderer.splash(e.x, e.y, 0.4, true);
       renderer.stars(e.x, e.y);
-      ui.toast(f.rare ? `A ${f.rare} froglet! Say hello to ${f.name}` : `A froglet has hatched: ${f.name}`, [f]);
+      ui.toast(f.rare ? `A ${f.rare} froglet! Say hello to ${f.name}` : `A froglet has hatched: ${f.name}`, [f], !f.rare);
       saveSoon = 0.5;
       break;
     }
     case 'grownup': {
       const f = sim.frogs[e.id];
       sound.sparkle();
-      ui.toast(`${f.name} is all grown up`, [f]);
+      ui.toast(`${f.name} is all grown up`, [f], true);
       saveSoon = 0.5;
       break;
     }
     case 'elder':
-      ui.toast(`${sim.frogs[e.id].name} is getting on a bit`, [sim.frogs[e.id]]);
+      ui.toast(`${sim.frogs[e.id].name} is getting on a bit`, [sim.frogs[e.id]], true);
       break;
     case 'starving':
       sound.wobble();
@@ -652,7 +683,7 @@ function handle(e) {
       ui.toast(`${f.name} ${{
         hunger: 'has starved', cold: 'froze in the night', dry: 'has dried out', sniffles: 'has died of the sniffles',
         tummy: 'has died of a bad tummy', rot: 'has died of pond rot', cough: 'has died of the hopping cough',
-        lightning: 'was struck by lightning', toss: 'did not survive being thrown', rabbit: 'was stomped by a rabbit',
+        trip: 'has died of its wounds from exploring', lightning: 'was struck by lightning', toss: 'did not survive being thrown', rabbit: 'was stomped by a rabbit',
       }[e.cause] || 'has died of old age'}`, [f]);
       save();
       break;
@@ -689,7 +720,7 @@ function handle(e) {
     case 'newcomer': {
       const f = sim.frogs[e.id];
       sound.chime();
-      ui.toast(`A stranger called ${f.name} has wandered into town`, [f]);
+      ui.toast(f.marsh ? `A marsh frog called ${f.name} has waded into town` : `A stranger called ${f.name} has wandered into town`, [f]);
       saveSoon = 0.5;
       break;
     }
@@ -730,7 +761,7 @@ function handle(e) {
       const f = sim.frogs[e.id];
       sound.sneeze(f.pitch || 1);
       renderer.puff(e.x, e.y);
-      ui.toast(`${f.name} has ${ILLS[e.kind].name}`, [f]);
+      ui.toast(`${f.name} has ${ILLS[e.kind].name}`, [f], true);
       saveSoon = 0.5;
       break;
     }
@@ -738,7 +769,7 @@ function handle(e) {
       const f = sim.frogs[e.id];
       sound.sparkle();
       renderer.stars(e.x, e.y);
-      ui.toast(`${f.name} is over ${ILLS[e.kind].name}`, [f]);
+      ui.toast(`${f.name} is over ${ILLS[e.kind].name}`, [f], true);
       saveSoon = 0.5;
       break;
     }
@@ -765,7 +796,7 @@ function handle(e) {
     case 'discharged': {
       const f = sim.frogs[e.id];
       sound.chime(1.3);
-      ui.toast(`${f.name} is well again and leaves the clinic`, [f]);
+      ui.toast(`${f.name} is well again and leaves the clinic`, [f], true);
       saveSoon = 0.5;
       break;
     }
@@ -804,6 +835,60 @@ function handle(e) {
       save();
       break;
 
+    // ---- the valley ----
+    case 'gap': {
+      const f = sim.frogs[e.id];
+      if (e.what === 'no') { sound.wobble(); ui.toast(`${f.name} stays: ${e.why[0].toLowerCase()}${e.why.slice(1)}`, [f]); }
+      else if (e.what === 'clear') { sound.sparkle(); ui.toast(`${f.name} helps clear the way`, [f]); }
+      break;
+    }
+    case 'setoff':
+      sound.chime(1.2);
+      renderer.leaves(e.x, e.y, 10);
+      ui.toast(`${sim.frogs[e.id].name} sets off to explore ${AREAS[e.area].name}. Back in a day or two`, [sim.frogs[e.id]]);
+      save();
+      break;
+    case 'explored': {
+      const f = sim.frogs[e.id];
+      sound.chime(e.hurt ? 0.8 : 1.3);
+      renderer.leaves(e.x, e.y, 10);
+      if (!e.hurt) renderer.stars(e.x, e.y);
+      buzz(20);
+      // Its tale, unless the player is in the middle of something.
+      if (!ui.open && !plan && !sim.held && !sim.raid?.warned) ui.show({ ...e, type: 'tale' });
+      else ui.toast(`${f.name} is back from ${AREAS[e.area].name}${e.hurt ? ', hurt' : e.find ? ` with ${e.find.n} ${e.find.what}` : e.friend !== null ? ' with a friend' : ''}`, [f]);
+      save();
+      break;
+    }
+    case 'lost':
+      sound.ghost();
+      ui.toast(`${sim.frogs[e.id].name} went exploring, and never came back`, [sim.frogs[e.id]]);
+      save();
+      break;
+    case 'clearing':
+      sound.chime(1.1);
+      ui.toast(`The frogs start clearing the way into ${AREAS[e.area].name}. Drop some here to help`);
+      save();
+      break;
+    case 'opened':
+      sound.chime(1.2); sound.chime(1.6);
+      buzz([20, 40, 20, 40, 30]);
+      ui.toast(`The way into ${AREAS[e.area].name} is open! New things to build`);
+      if (!plan && !sim.held) lookAt(e.x + (AREAS[e.area].side === 'west' ? -220 : 220), e.y + 40);
+      save();
+      break;
+    case 'moved': {
+      const f = sim.frogs[e.id], mate = e.with !== null ? sim.frogs[e.with] : null;
+      ui.toast(mate ? `${f.name} and ${mate.name} have moved nearer to work` : `${f.name} has moved nearer to work`, mate ? [f, mate] : [f], true);
+      saveSoon = 0.5;
+      break;
+    }
+    case 'paved':
+      sound.tock();
+      renderer.dust(e.x, e.y, 0.3);
+      saveSoon = 0.5;
+      break;
+
     // ---- rabbits ----
     case 'rationing':
       sound.wobble();
@@ -817,8 +902,8 @@ function handle(e) {
       sound.drum(0.7);
       buzz([20, 80, 20]);
       ui.toast(e.told
-        ? `The lookout spots ${kindList(e.kinds)} gathering to the ${e.side}. They will raid ${e.day === sim.town.day ? 'this evening' : 'tomorrow evening'}`
-        : `Thumping in the woods... rabbits will raid ${e.day === sim.town.day ? 'this evening' : 'tomorrow evening'}`);
+        ? `The lookout spots ${kindList(e.kinds)} gathering to ${e.from}. They will raid ${e.day === sim.town.day ? 'this evening' : 'tomorrow evening'}`
+        : e.mist ? 'The marsh mist stirs... rabbits will raid this evening!' : `Thumping in the woods... rabbits will raid ${e.day === sim.town.day ? 'this evening' : 'tomorrow evening'}`);
       save();
       break;
     case 'thump':
@@ -828,7 +913,7 @@ function handle(e) {
       sound.drum(1);
       sound.squeal(0.9);
       buzz([30, 60, 30]);
-      ui.toast(e.n === 1 && e.kinds[0] === 'scout' ? `A rabbit scout is sniffing round from the ${e.side}! Flick it away` : `Rabbit raid from the ${e.side}! Flick them, toss frogs at them, ring the bell`);
+      ui.toast(e.n === 1 && e.kinds[0] === 'scout' ? `A rabbit scout is sniffing round from ${e.from}! Flick it away` : `Rabbit raid from ${e.from}! Flick them, toss frogs at them, ring the bell`);
       break;
     case 'grew': {
       sound.chime(1.2); sound.chime(1.5);

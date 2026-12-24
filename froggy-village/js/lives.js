@@ -373,6 +373,7 @@ const LINES = {
 const ENDINGS = {
   hunger: ' Went hungry.', cold: ' Caught cold.', dry: ' Missed the rain.', lightning: ' Went out with a bang.', toss: ' Flew once too often.',
   sniffles: ' Atchoo.', tummy: ' It was the fly.', rot: ' Mind the water.', cough: ' Coughed its last.',
+  trip: ' Went over the hedge.',
 };
 export function epitaph(f) {
   const t = f.traits[f.id % f.traits.length];

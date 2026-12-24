@@ -62,6 +62,7 @@ export const DEATHS = {
   cough: () => '{0} died of the hopping cough.',
   lightning: () => '{0} was struck by lightning.',
   toss: () => '{0} did not survive being thrown.',
+  trip: () => '{0} never got over its wounds from exploring.',
   rabbit: () => '{0} was stomped by a rabbit.',
 };
 
@@ -162,7 +163,7 @@ export const patientsOf = (b) => b.patients || [];
 export const wardFree = (b) => patientsOf(b).length < WARD;
 export const needsCare = (f) => !!f.ill || f.health < 0.5;
 export function nurseOf(sim, b) {
-  for (const id of b.workers) { const n = sim.frogs[id]; if (n && !n.dead && !n.ill) return n; }
+  for (const id of b.workers) { const n = sim.frogs[id]; if (n && !n.dead && !n.ill && n.state !== 'trip') return n; }
   return null;
 }
 
