@@ -1,6 +1,8 @@
-# Superhero roguelike: the plan
+# Collateral: the plan
 
-*Working title: **Cape & Consequence**. More names at the end. Nothing here is final until it has been played.*
+*Working title. A superhero roguelike. Nothing here is final until it has been played.*
+
+**Status:** Phase 1 is playable at https://georgefseager-pixel.github.io/frog-park/hero/ and waiting for feedback on feel.
 
 ## 1. The game in one page
 
@@ -74,7 +76,7 @@ Gunpoint encourages experiments by making death nearly free. A roguelike makes d
 6. **The front page.** A headline, a few facts, and your reputation moving.
 7. **Choose a power.** One of three.
 
-**Time.** The game runs in real time. While you are aiming a leap or a power it slows to roughly a sixth of normal speed, so a thumb on glass can be precise. You can pause at any moment to look around, but you can't give orders while paused. *Phase 1 tests this.*
+**Time.** The game runs in real time. While you are aiming a leap or a power it slows right to a crawl (3% of normal speed), for as long as you like, so you have time to think. You can pause at any moment to look around, but you can't give orders while paused. *Phase 1 tests this.*
 
 ## 4. Controls on a phone
 
@@ -324,7 +326,7 @@ Final art is decided in Phase 7, once we know the game is good. Everything is dr
 ### Where things live
 
 - Source: `hero/` on this working branch.
-- Playable game: a `hero/` folder on the `gh-pages` branch, at `georgefseager-pixel.github.io/frog-park/hero/` once Phase 1 is published. It isn't there yet.
+- Playable game: a `hero/` folder on the `gh-pages` branch, at `georgefseager-pixel.github.io/frog-park/hero/`.
 - **`main` is never touched:** no commits, merges or pull requests to it.
 - `gh-pages` also holds your other games. Publishing changes only the `hero/` folder.
 
@@ -336,10 +338,10 @@ Automated rule tests, a scripted playthrough at phone size, a frame-rate check, 
 
 Each phase ends with something to play and a question to answer. If the answer is no, we fix that before building on top of it.
 
-### Phase 0: Agree the plan *(now)*
-This document. **Done when** you're happy with it, or have said what to change.
+### Phase 0: Agree the plan *(done)*
+This document.
 
-### Phase 1: The Leap
+### Phase 1: The Leap *(playable, awaiting feedback)*
 **Question: is it fun to move and pounce, with nothing else in the game?**
 
 - One hand-made four-storey building
@@ -429,18 +431,17 @@ This document. **Done when** you're happy with it, or have said what to change.
 | Being good is simply the best choice | Every reputation has real costs. We compare win rates by style |
 | It grows forever | Phases 1 to 5 are the game. Phase 6 onwards is optional extra |
 
-## 17. Questions for you
+## 17. Decisions
 
-I'll use the default if you have no opinion.
+**Settled:** landscape; one wound, then death; time slows to a crawl while aiming, without limit; working title Collateral.
 
-1. **Landscape or portrait?** *Default: landscape.*
-2. **How harsh?** *Default: one wound, then death.* The alternative is one hit and you're dead.
-3. **Slow-motion while aiming?** *Default: yes, without limit.* The alternative is full real time, like Gunpoint.
-4. **How bloody?** *Default: stylised, with dark silhouettes and little gore.* Brutality shown through impact and sound.
-5. **Tone?** *Default: serious danger, dry humour,* mostly in the papers and what guards say.
-6. **Hero?** *Default: one masked figure you can recolour,* with other heroes later.
+**Still open** (the default stands unless you say otherwise):
 
-**Names to react to:** Cape & Consequence · Front Page Hero · Second Storey · Above the Fold · Nightfall Edition · Collateral. My pick is **Above the Fold**: it's the top half of a newspaper's front page, and it sounds like someone on a rooftop. None has been checked for existing use.
+1. **How bloody?** *Default: stylised, with dark silhouettes and little gore.* Brutality shown through impact and sound.
+2. **Tone?** *Default: serious danger, dry humour,* mostly in the papers and what guards say.
+3. **Hero?** *Default: one masked figure you can recolour,* with other heroes later.
+
+Collateral has not been checked for existing use. That needs doing before any store release.
 
 ## Sources
 

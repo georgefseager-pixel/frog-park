@@ -1,0 +1,25 @@
+import type { Cmd } from './sim';
+import { DEFAULTS, T, type Tuning } from './tuning';
+/** A whole attempt: every input, squeezed by run-length, plus any tuning that differed from the defaults. */
+export interface Replay { v: 1; n: number; tune: Partial<Tuning>; cmds: [number, ...unknown[]][] }
+export class Recorder {
+  private runs: [number, number, number][] = []; private marks: [number, ...unknown[]][] = []; n = 0;
+  push(c: Cmd) {
+    const a = Math.round(c.mx * 20), b = Math.round(c.my * 20), l = this.runs[this.runs.length - 1];
+    if (l && l[1] === a && l[2] === b) l[0]++; else this.runs.push([1, a, b]);
+    if (c.leap) this.marks.push([this.n, 'l', ...c.leap]); if (c.use) this.marks.push([this.n, 'u', ...c.use]); if (c.hit) this.marks.push([this.n, 'h']);
+    this.n++;
+  }
+  save(): string {
+    const tune: Partial<Tuning> = {}; for (const k of Object.keys(DEFAULTS) as (keyof Tuning)[]) if (T[k] !== DEFAULTS[k]) tune[k] = T[k];
+    return JSON.stringify({ v: 1, n: this.n, tune, runs: this.runs, marks: this.marks });
+  }
+}
+/** Inputs are rounded before use, so what is recorded is exactly what was played. */
+export const quantise = (c: Cmd): Cmd => ({ ...c, mx: Math.round(c.mx * 20) / 20, my: Math.round(c.my * 20) / 20 });
+export function load(s: string): { cmds: Cmd[]; tune: Partial<Tuning> } {
+  const d = JSON.parse(s) as { n: number; tune: Partial<Tuning>; runs: [number, number, number][]; marks: [number, string, ...unknown[]][] };
+  const cmds: Cmd[] = []; for (const [n, a, b] of d.runs) for (let i = 0; i < n; i++) cmds.push({ mx: a / 20, my: b / 20 });
+  for (const [i, k, ...r] of d.marks) { if (k === 'l') cmds[i].leap = r as [number, number]; if (k === 'u') cmds[i].use = r as Cmd['use']; if (k === 'h') cmds[i].hit = true; }
+  return { cmds, tune: d.tune };
+}

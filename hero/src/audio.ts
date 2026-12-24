@@ -1,0 +1,63 @@
+/** All sound is made in code. Nothing to download. */
+export class Sound {
+  private c: AudioContext | null = null; private out!: GainNode; private nb!: AudioBuffer; private layers: GainNode[] = []; private low!: BiquadFilterNode; vol = 0.8; private beat = 0; private next = 0; private tension = 0;
+  unlock() {
+    if (this.c) { if (this.c.state !== 'running') void this.c.resume(); return; }
+    const A = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext; if (!A) return;
+    const c = (this.c = new A()); const comp = c.createDynamicsCompressor(); this.low = c.createBiquadFilter(); this.low.type = 'lowpass'; this.low.frequency.value = 18000; this.out = c.createGain(); this.out.gain.value = this.vol; this.out.connect(this.low).connect(comp).connect(c.destination);
+    this.nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = this.nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const hum = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); hum.buffer = this.nb; hum.loop = true; f.type = 'lowpass'; f.frequency.value = 170; g.gain.value = 0.16; hum.connect(f).connect(g).connect(this.out); hum.start();
+    for (let i = 0; i < 2; i++) { const l = c.createGain(); l.gain.value = 0; l.connect(this.out); this.layers.push(l); } this.next = c.currentTime + 0.1; void c.resume();
+  }
+  setVol(v: number) { this.vol = v; if (this.c) this.out.gain.setTargetAtTime(v, this.c.currentTime, 0.02); }
+  hush(on: boolean) { if (this.c) { if (on) void this.c.suspend(); else void this.c.resume(); } }
+  slow(on: boolean) { if (this.c) this.low.frequency.setTargetAtTime(on ? 620 : 18000, this.c.currentTime, on ? 0.05 : 0.02); }
+  private n(dur: number, type: BiquadFilterType, f0: number, f1: number, gain: number, q = 1, at = 0) {
+    const c = this.c; if (!c) return; const t = c.currentTime + at, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.nb; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); s.connect(f).connect(g).connect(this.out); s.start(t, Math.random()); s.stop(t + dur + 0.02);
+  }
+  private o(type: OscillatorType, f0: number, f1: number, dur: number, gain: number, at = 0, to?: AudioNode) {
+    const c = this.c; if (!c) return; const t = c.currentTime + at, s = c.createOscillator(), g = c.createGain(); s.type = type; s.frequency.setValueAtTime(f0, t); s.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(0.0008, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); s.connect(g).connect(to ?? this.out); s.start(t); s.stop(t + dur + 0.02);
+  }
+  play(k: string, v = 0) {
+    if (!this.c || this.c.state !== 'running') return; const r = Math.random();
+    switch (k) {
+      case 'step': this.n(0.05, 'lowpass', 500 + r * 150, 200, 0.07); break;
+      case 'run': this.n(0.07, 'lowpass', 900 + r * 200, 200, 0.17); this.o('sine', 95, 60, 0.06, 0.12); break;
+      case 'leap': this.n(0.3, 'bandpass', 420, 1500, 0.35, 0.9); this.o('sine', 130, 260, 0.13, 0.16); break;
+      case 'land': this.n(0.1, 'lowpass', 700, 120, 0.18 + Math.min(0.5, v * 0.05)); this.o('sine', 100, 42, 0.14, 0.2 + Math.min(0.6, v * 0.06)); break;
+      case 'glass': this.n(0.05, 'highpass', 2500, 5000, 0.8); this.n(0.5, 'highpass', 4200, 7000, 0.4); for (let i = 0; i < 12; i++) { const f = 2200 + Math.random() * 4600; this.o('sine', f, f * 0.98, 0.07 + Math.random() * 0.16, 0.055, 0.02 + Math.random() * 0.75); } break;
+      case 'pounce': this.o('sine', 150, 34, 0.32, 0.95); this.n(0.14, 'lowpass', 1500, 180, 0.75); this.n(0.05, 'bandpass', 2600, 900, 0.4, 2); break;
+      case 'punch': this.o('sine', 170 - r * 30, 48, 0.12, 0.65); this.n(0.07, 'bandpass', 1500 + r * 500, 420, 0.65, 1.2); if (v > 1) this.n(0.1, 'lowpass', 900, 200, 0.3, 4, 0.02); break;
+      case 'swing': case 'grab': this.n(0.12, 'bandpass', 800, 1700, 0.2); break;
+      case 'ko': this.o('sine', 110, 50, 0.2, 0.35, 0.05); break;
+      case 'sleep': this.n(0.22, 'lowpass', 420, 120, 0.2); break;
+      case 'kill': case 'crush': case 'shotdead': this.o('triangle', 82, 26, 0.5, 0.75); this.n(0.16, 'lowpass', 900, 100, 0.6); break;
+      case 'shot': this.n(0.035, 'highpass', 1500, 800, 1); this.n(0.42, 'lowpass', 4200, 150, 1); this.o('square', 190, 34, 0.17, 0.5); this.n(1.1, 'lowpass', 700, 70, 0.25, 1, 0.06); break;
+      case 'thump': this.o('sine', 85, 34, 0.24, 0.7); this.n(0.12, 'lowpass', 500, 90, 0.5); break;
+      case 'door': this.n(0.09, 'bandpass', 380, 240, 0.32, 3); this.n(0.03, 'highpass', 1800, 1500, 0.12, 1, 0.06); break;
+      case 'burst': this.n(0.22, 'lowpass', 2200, 160, 0.95); this.o('square', 120, 40, 0.14, 0.4); break;
+      case 'switch': this.n(0.014, 'highpass', 2600, 2200, 0.42); this.o('square', 60, 58, 0.05, 0.05, 0.015); break;
+      case 'slide': this.n(0.4, 'bandpass', 700, 1200, 0.12, 3); break;
+      case 'cling': this.n(0.06, 'lowpass', 900, 300, 0.25); break;
+      case 'curious': this.o('triangle', 392, 392, 0.12, 0.12); this.o('triangle', 523, 523, 0.18, 0.12, 0.1); break;
+      case 'spotted': this.o('sawtooth', 494, 488, 0.12, 0.17); this.o('sawtooth', 740, 730, 0.3, 0.17, 0.07); break;
+      case 'blood': this.o('sine', 210, 48, 0.25, 0.6); this.n(0.16, 'bandpass', 700, 220, 0.6); break;
+      case 'death': this.o('sine', 98, 28, 1.3, 0.8); break;
+      case 'clear': [196, 247, 294, 392].forEach((f, i) => this.o('triangle', f, f, 0.8, 0.17, 0.25 + i * 0.1)); break;
+      case 'tap': this.n(0.02, 'highpass', 1500, 1200, 0.2); break;
+    }
+  }
+  /** Bass creeps in with suspicion, drums with danger. */
+  music(tension: number) {
+    const c = this.c; if (!c || c.state !== 'running') return; this.tension += (tension - this.tension) * 0.03; const t = c.currentTime;
+    this.layers[0].gain.setTargetAtTime(0.35 + Math.min(1, this.tension) * 0.5, t, 0.2); this.layers[1].gain.setTargetAtTime(Math.max(0, this.tension - 0.75) * 1.4, t, 0.12);
+    if (this.next < t - 0.5) this.next = t;
+    while (this.next < t + 0.15) {
+      const at = this.next - t, b = this.beat++ % 32, bar = Math.floor(b / 8), root = [55, 55, 65.4, 49][bar];
+      if (b % 8 === 0) { this.o('triangle', root, root, 1.3, 0.34, at, this.layers[0]); this.o('sine', root * 3, root * 3, 1.5, 0.05, at, this.layers[0]); }
+      if (b % 8 === 5) this.o('triangle', root * 1.5, root * 1.5, 0.3, 0.22, at, this.layers[0]); if (b === 14 || b === 27) this.o('sine', root * 7.2, root * 7.12, 1.1, 0.045, at, this.layers[0]);
+      if (b % 4 === 0) this.o('sine', 125, 38, 0.2, 0.85, at, this.layers[1]); this.o('sawtooth', root * (b % 3 ? 2 : 4), root * 2, 0.09, 0.12, at, this.layers[1]);
+      this.next += 0.235;
+    }
+  }
+}

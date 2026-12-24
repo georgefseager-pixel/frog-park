@@ -1,0 +1,653 @@
+import { H, type Level, type Rect } from './level';
+import { clamp, segBox, toward } from './geom';
+import { T } from './tuning';
+
+export const DT = 1 / 60;
+export const HW = 0.29; // half width of a body
+
+export type HeroState = 'ground' | 'air' | 'cling' | 'climb' | 'stairs' | 'mantle' | 'pin' | 'strike' | 'choke' | 'dead';
+export type GuardState = 'calm' | 'curious' | 'search' | 'fight' | 'stun' | 'pinned' | 'held' | 'ko' | 'dead';
+export type TargetKind = 'door' | 'switch' | 'pane' | 'guard';
+export interface Target { kind: TargetKind; id: number; x: number; y: number; label: string }
+export interface Cmd { mx: number; my: number; leap?: [number, number]; use?: [TargetKind, number]; hit?: boolean }
+
+export interface Hero {
+  x: number; y: number; px: number; py: number; vx: number; vy: number; h: number; f: number;
+  st: HeroState; t: number; coyote: number; peak: number; side: number; stair: number; sdir: number;
+  pipe: number; mx0: number; my0: number; mx1: number; my1: number; g: number; hits: number;
+  wounds: number; inv: number; step: number; leapt: boolean; push: number; still: number;
+}
+export interface Guard {
+  id: number; x: number; y: number; px: number; py: number; vx: number; vy: number; f: number;
+  st: GuardState; t: number; hp: number; aware: number; seen: boolean; wary: number;
+  a: number; b: number; goal: number; wait: number; waitT: number; homeY: number;
+  tx: number; ty: number; urge: number; job: 'none' | 'light' | 'body'; jobId: number; delay: number;
+  aimT: number; adx: number; ady: number; cd: number; lx: number; ly: number;
+  stair: number; sdir: number; found: boolean; moving: boolean; doorT: number;
+}
+export interface PaneS { st: 0 | 1 | 2 }
+export interface DoorS { open: boolean; dir: number; auto: number }
+export type Ev =
+  | { k: 'noise'; x: number; y: number; r: number; what: string }
+  | { k: 'glass'; x: number; y: number; vx: number; vy: number; id: number }
+  | { k: 'shot'; x: number; y: number; x2: number; y2: number; g: number; hit: boolean }
+  | { k: 'say'; g: number; text: string }
+  | { k: 'fx'; name: string; x: number; y: number; v?: number; g?: number };
+
+export interface World {
+  tick: number; seed: number; lv: Level; hero: Hero; guards: Guard[]; panes: PaneS[]; doors: DoorS[]; lights: boolean[];
+  ev: Ev[]; ghost: boolean; over: 0 | 1 | 2;
+  stats: { spotted: number; shots: number; noise: number; glass: number; friendly: number };
+}
+
+export function newWorld(lv: Level): World {
+  return {
+    tick: 0, seed: 7, lv, ev: [], ghost: false, over: 0,
+    hero: {
+      x: lv.start.x, y: lv.start.y, px: lv.start.x, py: lv.start.y, vx: 0, vy: 0, h: 1.7, f: 1, st: 'ground', t: 0, coyote: 0,
+      peak: lv.start.y, side: 0, stair: -1, sdir: 0, pipe: -1, mx0: 0, my0: 0, mx1: 0, my1: 0, g: -1, hits: 0,
+      wounds: 0, inv: 0, step: 0, leapt: false, push: 0, still: 0,
+    },
+    guards: lv.guards.map((d, id) => ({
+      id, x: d.x, y: d.y, px: d.x, py: d.y, vx: 0, vy: 0, f: d.f, st: 'calm', t: 0, hp: 2, aware: 0, seen: false, wary: 0,
+      a: d.a, b: d.b, goal: d.f > 0 ? 1 : 0, wait: d.wait, waitT: d.wait * (0.5 + 0.17 * id), homeY: d.y, tx: d.x, ty: d.y, urge: 0, job: 'none', jobId: -1,
+      delay: 0, aimT: 0, adx: d.f, ady: 0, cd: 0, lx: 0, ly: 0, stair: -1, sdir: 0, found: false, moving: false, doorT: 0,
+    })),
+    panes: lv.panes.map(() => ({ st: 0 })), doors: lv.doors.map(() => ({ open: false, dir: 1, auto: 0 })),
+    lights: lv.rooms.map((r) => r.on),
+    stats: { spotted: 0, shots: 0, noise: 0, glass: 0, friendly: 0 },
+  };
+}
+
+export function cloneWorld(w: World): World {
+  return {
+    ...w, ev: [], ghost: true, hero: { ...w.hero }, guards: w.guards.map((g) => ({ ...g })), panes: w.panes.map((p) => ({ ...p })),
+    doors: w.doors.map((d) => ({ ...d })), lights: w.lights.slice(), stats: { ...w.stats },
+  };
+}
+
+// ---------------------------------------------------------------- the building
+
+const doorBox = (w: World, i: number): Rect => {
+  const d = w.lv.doors[i]; return { x0: d.x - 0.08, x1: d.x + 0.08, y0: d.y - d.h, y1: d.y };
+};
+const overlap = (a: Rect, x0: number, y0: number, x1: number, y1: number) => a.x0 < x1 && a.x1 > x0 && a.y0 < y1 && a.y1 > y0;
+
+type Hit = { box: Rect; kind: 's' | 'p' | 'd'; id: number };
+/** First solid thing touching this body-shaped box. */
+function touching(w: World, x: number, y: number, h: number): Hit | null {
+  const x0 = x - HW, x1 = x + HW, y0 = y - h, y1 = y, e = 1e-4;
+  for (const s of w.lv.solids) if (overlap(s, x0 + e, y0 + e, x1 - e, y1 - e)) return { box: s, kind: 's', id: 0 };
+  for (let i = 0; i < w.panes.length; i++) if (w.panes[i].st === 0 && overlap(w.lv.panes[i], x0 + e, y0 + e, x1 - e, y1 - e)) return { box: w.lv.panes[i], kind: 'p', id: i };
+  for (let i = 0; i < w.doors.length; i++) if (!w.doors[i].open) { const b = doorBox(w, i); if (overlap(b, x0 + e, y0 + e, x1 - e, y1 - e)) return { box: b, kind: 'd', id: i }; }
+  return null;
+}
+const free = (w: World, x: number, y: number, h: number) => !touching(w, x, y, h);
+const grounded = (w: World, x: number, y: number) => !!touching(w, x, y + 0.03, 0.03);
+
+/** Can a line pass? Glass lets it through; walls, floors and closed doors don't. */
+export function clear(w: World, x: number, y: number, x2: number, y2: number): boolean {
+  const dx = x2 - x, dy = y2 - y;
+  for (const s of w.lv.solids) if (segBox(x, y, dx, dy, s) <= 1) return false;
+  for (let i = 0; i < w.doors.length; i++) if (!w.doors[i].open && segBox(x, y, dx, dy, doorBox(w, i)) <= 1) return false;
+  return true;
+}
+/** How far a sight line gets, 0..1. */
+export function reach(w: World, x: number, y: number, dx: number, dy: number): number {
+  let t = 1;
+  for (const s of w.lv.solids) t = Math.min(t, segBox(x, y, dx, dy, s));
+  for (let i = 0; i < w.doors.length; i++) if (!w.doors[i].open) t = Math.min(t, segBox(x, y, dx, dy, doorBox(w, i)));
+  return t;
+}
+export function roomAt(lv: Level, x: number, y: number): number {
+  for (let i = 0; i < lv.rooms.length; i++) { const r = lv.rooms[i]; if (x >= r.x0 - 0.15 && x <= r.x1 + 0.15 && y > r.y0 - 0.3 && y <= r.y1 + 0.05) return i; }
+  return -1;
+}
+export type Light = 'lit' | 'dim' | 'dark';
+export function lightAt(w: World, x: number, y: number): Light {
+  const r = roomAt(w.lv, x, y - 0.8); return r < 0 ? 'dim' : w.lights[r] ? 'lit' : 'dark';
+}
+export const sightRange = (l: Light) => (l === 'lit' ? T.seeLit : l === 'dim' ? T.seeDim : T.seeDark);
+
+// ---------------------------------------------------------------- sound
+
+const fx = (w: World, name: string, x: number, y: number, v?: number, g?: number) => { w.ev.push({ k: 'fx', name, x, y, v, g }); };
+const say = (w: World, g: Guard, text: string) => { w.ev.push({ k: 'say', g: g.id, text }); };
+
+/** Make a noise. Each wall or closed door in the way costs 3 metres, each floor 3.5. */
+function noise(w: World, x: number, y: number, r: number, what: string, from = -1) {
+  if (r <= 0) return;
+  w.ev.push({ k: 'noise', x, y, r, what });
+  if (from < 0 && r > w.stats.noise) w.stats.noise = r;
+  for (const g of w.guards) {
+    if (g.id === from || !upright(g)) continue;
+    const gx = g.x, gy = g.y - 1.4; let d = Math.hypot(gx - x, gy - y);
+    if (d > r) continue;
+    if (r < 40) {
+      const sy = y - 0.6;
+      for (const s of w.lv.solids) if (segBox(x, sy, gx - x, gy - sy, s) <= 1) d += s.x1 - s.x0 > 1 ? 3.5 : 3;
+      for (let i = 0; i < w.doors.length; i++) if (!w.doors[i].open && segBox(x, sy, gx - x, gy - sy, doorBox(w, i)) <= 1) d += 3;
+      if (d > r) continue;
+    }
+    hear(w, g, x, y, r, what);
+  }
+}
+
+function hear(w: World, g: Guard, x: number, y: number, r: number, what: string) {
+  if (g.st === 'fight') { if (!g.seen) { g.lx = x; g.ly = y; } return; }
+  if (g.st === 'stun') return;
+  g.tx = x; g.ty = y; g.job = 'none';
+  if (r >= 9) {
+    if (g.st !== 'search') say(w, g, what === 'shot' ? 'Shots fired!' : what === 'glass' ? 'The window!' : 'What was that?!');
+    g.st = 'search'; g.t = 0; g.urge = 1; g.delay = 0.35; g.wary = 1;
+  } else if (g.st === 'calm' || g.st === 'curious') {
+    if (g.st === 'calm') { say(w, g, 'Hm?'); fx(w, 'curious', g.x, g.y, 0, g.id); g.delay = 0.55; }
+    g.st = 'curious'; g.t = 0; g.urge = 0;
+  } else { g.t = Math.min(g.t, 3); }
+}
+
+export const upright = (g: Guard) => g.st !== 'ko' && g.st !== 'dead' && g.st !== 'pinned' && g.st !== 'held';
+export const down = (g: Guard) => g.st === 'ko' || g.st === 'dead';
+
+// ---------------------------------------------------------------- moving a body
+
+interface Body { x: number; y: number; vx: number; vy: number }
+interface MoveOut { wall: number; floor: boolean; ceil: boolean; hit: Hit | null; speed: number }
+
+function smash(w: World, b: Body, hit: Hit, speedX: number, speedY: number): boolean {
+  if (hit.kind === 'p') {
+    const s = w.lv.panes[hit.id].flat ? Math.abs(speedY) : Math.abs(speedX);
+    if (s < T.glassSpeed) return false;
+    breakPane(w, hit.id, b.x, b.y - 0.6, b.vx, b.vy); b.vx *= 0.93; return true;
+  }
+  if (hit.kind === 'd') {
+    if (Math.abs(speedX) < T.doorSpeed) return false;
+    const d = w.doors[hit.id]; d.open = true; d.dir = Math.sign(speedX); d.auto = 0;
+    const L = w.lv.doors[hit.id]; fx(w, 'burst', L.x, L.y - 1.1, d.dir); noise(w, L.x, L.y, 12, 'door');
+    for (const g of w.guards) if (upright(g) && Math.abs(g.y - L.y) < 1 && (g.x - L.x) * d.dir > -0.2 && Math.abs(g.x - L.x) < 1.3) { knockOut(w, g, false); g.vx = d.dir * 5; }
+    b.vx *= 0.85; return true;
+  }
+  return false;
+}
+function breakPane(w: World, id: number, x: number, y: number, vx: number, vy: number) {
+  if (w.panes[id].st === 2) return;
+  w.panes[id].st = 2; w.stats.glass++;
+  w.ev.push({ k: 'glass', x, y, vx, vy, id }); noise(w, x, y, 12, 'glass');
+}
+
+function move(w: World, b: Body, h: number, canSmash: boolean): MoveOut {
+  const out: MoveOut = { wall: 0, floor: false, ceil: false, hit: null, speed: Math.hypot(b.vx, b.vy) };
+  const dx = b.vx * DT;
+  if (dx) {
+    b.x += dx;
+    for (let n = 0; n < 4; n++) {
+      const t = touching(w, b.x, b.y, h); if (!t) break;
+      if (canSmash && smash(w, b, t, b.vx, 0)) continue;
+      const lip = b.y - t.box.y0;
+      if (lip > 0 && lip <= 0.42 && free(w, b.x, t.box.y0 - 0.001, h)) { b.y = t.box.y0 - 0.001; continue; }
+      out.wall = Math.sign(dx); out.hit = t;
+      b.x = dx > 0 ? t.box.x0 - HW : t.box.x1 + HW; b.vx = 0; break;
+    }
+  }
+  const dy = b.vy * DT; b.y += dy;
+  for (let n = 0; n < 4; n++) {
+    const t = touching(w, b.x, b.y, h); if (!t) break;
+    if (canSmash && smash(w, b, t, 0, b.vy)) continue;
+    if (t.kind === 'd') { b.x = b.x < (t.box.x0 + t.box.x1) / 2 ? t.box.x0 - HW : t.box.x1 + HW; continue; } // a door shut on you: step aside
+    if (dy >= 0) { b.y = t.box.y0; out.floor = true; } else { b.y = t.box.y1 + h; out.ceil = true; }
+    b.vy = 0; break;
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- the hero
+
+/** What the hero could use from here, nearest first. */
+export function targets(w: World): Target[] {
+  const h = w.hero, out: Target[] = [];
+  if (h.st === 'pin' || h.st === 'dead' || h.st === 'choke' || h.st === 'strike' || h.st === 'mantle' || h.st === 'stairs' || h.st === 'air') return out;
+  const cy = h.y - 0.9;
+  if (h.st === 'ground') for (const g of w.guards) {
+    if (!upright(g) || Math.abs(g.y - h.y) > 0.6 || Math.abs(g.x - h.x) > 1.5 || !clear(w, h.x, cy, g.x, g.y - 0.9)) continue;
+    out.push({ kind: 'guard', id: g.id, x: g.x, y: g.y - 2.15, label: silentOk(h, g) ? 'Take down' : 'Strike' });
+  }
+  w.lv.doors.forEach((d, i) => {
+    if (Math.abs(d.x - h.x) < 1.3 && cy > d.y - d.h - 0.4 && cy < d.y + 0.2 && Math.abs(d.x - h.x) > HW + 0.1)
+      out.push({ kind: 'door', id: i, x: d.x, y: d.y - 1.2, label: w.doors[i].open ? 'Close' : 'Open' });
+  });
+  w.lv.rooms.forEach((r, i) => { if (Math.abs(r.sw - h.x) < 0.9 && Math.abs(r.y1 - h.y) < 0.6) out.push({ kind: 'switch', id: i, x: r.sw, y: r.y1 - 1.35, label: w.lights[i] ? 'Lights off' : 'Lights on' }); });
+  w.lv.panes.forEach((p, i) => {
+    if (w.panes[i].st !== 0) return;
+    const px = clamp(h.x, p.x0, p.x1), py = clamp(cy, p.y0, p.y1);
+    if (Math.hypot(px - h.x, py - cy) < 1.35) out.push({ kind: 'pane', id: i, x: px, y: p.flat ? p.y0 - 0.1 : (p.y0 + p.y1) / 2, label: 'Slide open' });
+  });
+  return out.sort((a, b) => (a.kind === 'guard' ? -10 : 0) + Math.abs(a.x - h.x) - (b.kind === 'guard' ? -10 : 0) - Math.abs(b.x - h.x));
+}
+const silentOk = (h: Hero, g: Guard) => (h.x - g.x) * g.f < 0 && g.st !== 'fight' && g.st !== 'stun';
+export const canLeap = (h: Hero) => h.st === 'ground' || h.st === 'cling' || h.st === 'climb' || h.st === 'pin' || (h.st === 'air' && h.coyote > 0);
+
+/** The leap a push of (dx,dy) with this much power turns into, for where the hero is now. */
+export function leapVel(w: World, dx: number, dy: number, power: number): [number, number] {
+  const h = w.hero, m = Math.hypot(dx, dy) || 1;
+  const s = (T.leapMin + (T.leapMax - T.leapMin) * clamp(power, 0, 1)) * (h.wounds ? T.woundLeap : 1);
+  let vx = (dx / m) * s, vy = (dy / m) * s;
+  if (h.st === 'cling') { if (vx * h.side > -2.5) vx = -h.side * 2.5; }
+  else if (h.st !== 'climb' && vy > -1.5) vy = -1.5;
+  return [vx, vy];
+}
+
+function hurt(w: World, dir: number) {
+  const h = w.hero; if (h.inv > 0 || h.st === 'dead') return;
+  h.wounds++; h.inv = 0.9; fx(w, 'blood', h.x, h.y - 1, dir);
+  if (h.wounds >= 2) {
+    if (h.st === 'choke' || h.st === 'pin') letGo(w);
+    h.st = 'dead'; h.t = 0; h.vx = dir * 3; h.vy = -3; h.h = 0.6; w.over = 1; fx(w, 'death', h.x, h.y, dir);
+  } else fx(w, 'wound', h.x, h.y, dir);
+}
+function letGo(w: World) {
+  const h = w.hero, g = w.guards[h.g]; h.g = -1;
+  if (g && (g.st === 'pinned' || g.st === 'held')) { g.st = 'stun'; g.t = 1.1; g.vx = 0; }
+}
+function knockOut(w: World, g: Guard, quiet: boolean) {
+  g.st = 'ko'; g.t = 0; g.found = false; g.stair = -1; g.aimT = 0; g.aware = 0; fx(w, quiet ? 'sleep' : 'ko', g.x, g.y - 0.5, 0, g.id); checkWin(w);
+}
+function kill(w: World, g: Guard, why: string) {
+  if (g.st === 'dead') return; g.st = 'dead'; g.t = 0; g.found = false; g.stair = -1; g.aware = 0; fx(w, why, g.x, g.y - 0.4, 0, g.id); checkWin(w);
+}
+function checkWin(w: World) { if (!w.over && w.guards.every(down)) { w.over = 2; fx(w, 'clear', w.hero.x, w.hero.y); } }
+
+function toAir(h: Hero, keepPeak = false) { h.st = 'air'; h.t = 0; h.h = 1.1; if (!keepPeak) h.peak = h.y; }
+function land(w: World, drop: number) {
+  const h = w.hero; h.st = 'ground'; h.t = 0; h.leapt = h.leapt && Math.abs(h.vx) > 0.5;
+  h.h = free(w, h.x, h.y - 0.001, 1.7) ? 1.7 : 1.1;
+  const r = landNoise(drop); fx(w, 'land', h.x, h.y, drop); noise(w, h.x, h.y, r, 'thud');
+}
+export const landNoise = (drop: number) => (drop < H + 0.6 ? 0 : drop < 2 * H + 0.6 ? 5 : 10);
+
+function tryMantle(w: World, dir: number, reachUp: number): boolean {
+  const h = w.hero, x = h.x + dir * 0.75;
+  for (let up = 0; up <= reachUp; up += 0.1) {
+    const y = h.y - up;
+    if (free(w, x, y - 0.001, 1.65)) {
+      // settle on to the ledge below
+      let fy = y; for (let k = 0; k < 5 && !grounded(w, x, fy); k++) fy += 0.1;
+      if (!grounded(w, x, fy)) return false;
+      const t = touching(w, x, fy + 0.03, 0.03); if (t) fy = t.box.y0;
+      if (!free(w, x, fy - 0.001, 1.65) || fy > h.y + 0.3) return false;
+      h.mx0 = h.x; h.my0 = h.y; h.mx1 = x; h.my1 = fy; h.st = 'mantle'; h.t = 0; h.f = dir; h.vx = h.vy = 0; return true;
+    }
+  }
+  return false;
+}
+const wallBeside = (w: World, h: Hero, dir: number) => {
+  // enough wall to hold on to: check at chest and knee
+  const a = touching(w, h.x + dir * 0.06, h.y - 0.75, 0.3), b = touching(w, h.x + dir * 0.06, h.y - 0.1, 0.3);
+  return !!(a || b);
+};
+const stairAt = (w: World, x: number, y: number, up: boolean) =>
+  w.lv.stairs.findIndex((s) => Math.abs((up ? s.y0 : s.y1) - y) < 0.3 && Math.abs((up ? s.x0 : s.x1) - x) < 0.95);
+const pipeAt = (w: World, x: number, y: number) => w.lv.pipes.findIndex((p) => Math.abs(p.x - x) < 0.55 && y > p.y0 + 0.3 && y <= p.y1 + 0.1);
+export const stairsNear = (w: World) => ({ up: w.hero.st === 'ground' && stairAt(w, w.hero.x, w.hero.y, true) >= 0, down: w.hero.st === 'ground' && stairAt(w, w.hero.x, w.hero.y, false) >= 0 });
+
+function pounceCheck(w: World): boolean {
+  const h = w.hero; if (Math.hypot(h.vx, h.vy) < T.pounceSpeed) return false;
+  for (const g of w.guards) {
+    if (!upright(g) || Math.abs(g.x - h.x) > HW * 2 + 0.12 || h.y < g.y - 1.85 || h.y - h.h > g.y) continue;
+    if (g.stair >= 0) { g.stair = -1; }
+    if (!clear(w, h.x, h.y - 0.5, g.x, g.y - 0.9)) continue;
+    h.st = 'pin'; h.t = 0; h.g = g.id; h.hits = 0; h.h = 0.8; h.vx *= 0.85; h.vy *= 0.6; h.leapt = false; h.peak = Math.min(h.peak, h.y);
+    if (free(w, g.x, h.y, 0.8)) h.x = g.x;
+    g.st = 'pinned'; g.aimT = 0; g.t = 0; h.f = Math.sign(h.vx) || h.f;
+    fx(w, 'pounce', g.x, g.y - 0.9, Math.hypot(h.vx, h.vy), g.id); noise(w, g.x, g.y, 4, 'scuffle');
+    return true;
+  }
+  return false;
+}
+
+function stepHero(w: World, c: Cmd) {
+  const h = w.hero; h.t += DT; if (h.inv > 0) h.inv -= DT; if (h.coyote > 0) h.coyote -= DT;
+  const mx = Math.abs(c.mx) < 0.15 ? 0 : c.mx, dir = Math.sign(mx);
+
+  if (c.leap && canLeap(h)) {
+    if (h.st === 'pin') letGo(w);
+    const stood = h.st === 'ground' || h.st === 'pin'; h.vx = c.leap[0]; h.vy = c.leap[1];
+    toAir(h); h.leapt = true; h.coyote = 0; h.pipe = -1; if (Math.abs(h.vx) > 0.3) h.f = Math.sign(h.vx);
+    if (stood) h.y -= 0.002; fx(w, 'leap', h.x, h.y, Math.hypot(h.vx, h.vy));
+  }
+  if (c.use) use(w, c.use[0], c.use[1]);
+
+  switch (h.st) {
+    case 'ground': {
+      const a = Math.abs(mx), sp = a <= 0.6 ? T.walk * (a / 0.6) : T.walk + (T.run - T.walk) * ((a - 0.6) / 0.4);
+      const want = dir * sp * (h.wounds ? 0.88 : 1);
+      if (dir) { h.f = dir; h.vx = toward(h.vx, want, T.accel * DT); h.leapt = false; } else h.vx = toward(h.vx, 0, (h.leapt ? T.slide : T.accel) * DT);
+      if (h.h < 1.7 && free(w, h.x, h.y - 0.001, 1.7)) h.h = 1.7;
+      if (Math.abs(c.my) > 0.55 && Math.abs(c.my) > a * 0.8) {
+        const s = stairAt(w, h.x, h.y, c.my < 0);
+        if (s >= 0) { h.st = 'stairs'; h.stair = s; h.sdir = c.my < 0 ? 1 : -1; h.t = c.my < 0 ? 0 : 1; h.vx = 0; h.mx0 = h.x; h.push = 1; break; }
+        const p = c.my < 0 ? pipeAt(w, h.x, h.y) : w.lv.pipes.findIndex((q) => Math.abs(q.x - h.x) < 0.7 && Math.abs(q.y0 - h.y) < 0.2);
+        if (p >= 0) { h.st = 'climb'; h.pipe = p; h.vx = h.vy = 0; if (c.my > 0) { h.y += 0.4; } h.peak = h.y; break; }
+      }
+      const ox = h.x; h.vy = 0;
+      if (h.leapt && !dir && h.vx && !grounded(w, h.x + h.vx * DT + Math.sign(h.vx) * -HW * 0.6, h.y)) h.vx = 0; // a slide stops at an edge
+      const m = move(w, h, h.h, false);
+      if (m.wall && dir === m.wall && m.hit?.kind === 'd') { h.push += DT; if (h.push > 0.12) openDoor(w, m.hit.id, dir, 4); } else h.push = 0;
+      if (h.leapt && pounceCheck(w)) break;
+      const d = Math.abs(h.x - ox); h.step += d;
+      if (h.step > (Math.abs(h.vx) > T.walk * 1.3 ? 1.35 : 0.8)) { h.step = 0; const run = Math.abs(h.vx) > T.walk * 1.3; fx(w, run ? 'run' : 'step', h.x, h.y); if (run) noise(w, h.x, h.y, 4, 'steps'); }
+      if (!grounded(w, h.x, h.y)) { toAir(h); h.coyote = T.coyote; h.leapt = false; }
+      break;
+    }
+    case 'air': {
+      if (h.leapt === false && dir) h.vx = toward(h.vx, dir * 3, 14 * DT);
+      h.vy = Math.min(h.vy + T.gravity * DT, 26);
+      const vx = h.vx, m = move(w, h, h.h, true);
+      if (h.y < h.peak) h.peak = h.y;
+      if (pounceCheck(w)) break;
+      if (m.floor) { land(w, h.y - h.peak); break; }
+      if (c.my < -0.4) { const p = pipeAt(w, h.x, h.y); if (p >= 0 && h.t > 0.15) { h.st = 'climb'; h.pipe = p; h.vx = h.vy = 0; h.t = 0; break; } }
+      if (m.wall) {
+        const wasFast = Math.abs(vx) > 2;
+        if (tryMantle(w, m.wall, 0.9)) break;
+        if (wallBeside(w, h, m.wall) && (wasFast || dir === m.wall)) { h.st = 'cling'; h.side = m.wall; h.vx = h.vy = 0; h.t = 0; h.f = m.wall; h.peak = h.y; h.still = 0; h.h = 1.4; if (!free(w, h.x, h.y, 1.4)) h.h = 1.1; fx(w, 'cling', h.x + m.wall * 0.3, h.y - 0.8); }
+      }
+      break;
+    }
+    case 'cling': {
+      h.still += DT; h.peak = h.y;
+      const at = (dir === h.side && Math.abs(mx) > 0.4) || c.my < -0.4;
+      if (at && h.t > 0.12 && tryMantle(w, h.side, 1.75)) break;
+      if (dir === -h.side && Math.abs(mx) > 0.7 && h.t > 0.2) { toAir(h); h.vx = -h.side * 1.5; h.leapt = false; break; }
+      const v = c.my > 0.4 ? 5 : h.still > T.clingHold ? T.clingSlip : 0;
+      if (v) { h.vx = 0; h.vy = v; const m = move(w, h, h.h, false); h.vy = 0; if (m.floor) { land(w, 0); break; } }
+      if (!wallBeside(w, h, h.side)) { if (!tryMantle(w, h.side, 1.4)) { toAir(h); h.leapt = false; } }
+      break;
+    }
+    case 'climb': {
+      const p = w.lv.pipes[h.pipe]; h.x = toward(h.x, p.x - p.side * 0.02, 4 * DT); h.y += Math.abs(c.my) > 0.2 ? Math.sign(c.my) * T.climb * DT : 0; h.f = p.side; h.peak = h.y;
+      if (h.y <= p.y0 + 0.9 && c.my < 0) { h.mx0 = h.x; h.my0 = h.y; h.mx1 = p.x + p.side * 0.8; h.my1 = p.y0; h.st = 'mantle'; h.t = 0; h.f = p.side; break; }
+      if (h.y >= p.y1) { h.y = p.y1; land(w, 0); }
+      break;
+    }
+    case 'stairs': {
+      const s = w.lv.stairs[h.stair]; if (Math.abs(c.my) > 0.4) h.sdir = c.my < 0 ? 1 : -1;
+      const k = clamp(h.push - DT / 0.12, 0, 1); h.push = k; // ease from where we stood on to the first step
+      h.t = h.t - DT + (h.sdir * DT) / T.stairTime;
+      const t = clamp(h.t, 0, 1), sx = s.x0 + (s.x1 - s.x0) * t; h.x = sx + (h.mx0 - sx) * k; h.y = s.y0 + (s.y1 - s.y0) * t; h.f = Math.sign(s.x1 - s.x0) * h.sdir; h.vx = h.f * 2.5;
+      if (h.t >= 1 || h.t <= 0) { h.st = 'ground'; h.vx = 0; h.y = h.t >= 1 ? s.y1 : s.y0; h.stair = -1; h.push = 0; h.leapt = false; h.t = 0; }
+      h.peak = h.y; break;
+    }
+    case 'mantle': {
+      const t = clamp(h.t / 0.24, 0, 1), up = Math.min(1, t * 1.7), ac = Math.max(0, (t - 0.4) / 0.6);
+      h.x = h.mx0 + (h.mx1 - h.mx0) * ac; h.y = h.my0 + (h.my1 - h.my0) * up;
+      if (t >= 1) { h.x = h.mx1; h.y = h.my1; h.st = 'ground'; h.t = 0; h.leapt = false; h.h = 1.65; h.vx = 0; } break;
+    }
+    case 'pin': {
+      const g = w.guards[h.g];
+      const fell = !grounded(w, h.x, h.y); if (fell || h.vy < 0) h.vy = Math.min(h.vy + T.gravity * DT, 26);
+      const vx0 = h.vx, m = move(w, h, h.h, true); if (h.y < h.peak) h.peak = h.y;
+      if (m.wall && Math.abs(vx0) > 6) { fx(w, 'thump', h.x + m.wall * 0.3, h.y - 0.6); }
+      if (m.floor) {
+        const drop = h.y - h.peak;
+        if (drop > 0.5 && fell) { fx(w, 'thump', h.x, h.y); noise(w, h.x, h.y, Math.max(4, landNoise(drop)), 'thud'); if (drop > 2 * H - 0.8) { kill(w, g, 'crush'); } }
+        h.peak = h.y; h.vx = toward(h.vx, 0, 26 * DT);
+      }
+      if (!fell && !m.floor) h.vx = toward(h.vx, 0, 26 * DT);
+      g.x = h.x; g.y = h.y; g.vx = g.vy = 0;
+      if ((c.hit || c.use) && h.still <= 0) {
+        h.still = T.punchGap; h.hits++; fx(w, 'punch', h.x + h.f * 0.3, h.y - 0.4, h.hits, g.id); noise(w, h.x, h.y, 2, 'punch');
+        if (g.st === 'pinned') knockOut(w, g, false); else if (g.st === 'ko' && h.hits >= 4) kill(w, g, 'kill');
+      }
+      h.still -= DT;
+      const calm = Math.abs(h.vx) < 1 && !fell;
+      if (calm && dir && Math.abs(mx) > 0.3 && h.t > 0.15) { letGo(w); h.st = 'ground'; h.t = 0; h.h = 1.1; break; }
+      if (g.st === 'pinned' && h.t > T.struggle) { letGo(w); g.t = 0.5; toAir(h); h.vx = -h.f * 3; h.vy = -3; h.leapt = true; fx(w, 'thump', h.x, h.y); }
+      break;
+    }
+    case 'strike': {
+      const g = w.guards[h.g]; h.vx = toward(h.vx, 0, 40 * DT); move(w, h, h.h, false);
+      if (h.push > 0 && h.t >= 0.1) {
+        h.push = 0; if (upright(g) && Math.abs(g.x - h.x) < 1.8 && Math.abs(g.y - h.y) < 1) {
+          g.hp--; fx(w, 'punch', g.x - h.f * 0.2, g.y - 1.45, 1, g.id); noise(w, g.x, g.y, 6, 'scuffle', g.id);
+          if (g.hp <= 0) { knockOut(w, g, false); g.vx = h.f * 3; } else { g.st = 'stun'; g.t = 0.75; g.aimT = 0; g.vx = h.f * 2.2; g.f = -h.f; }
+        }
+      }
+      if (h.t > 0.26) { h.st = 'ground'; h.t = 0; h.g = -1; } break;
+    }
+    case 'choke': {
+      const g = w.guards[h.g]; h.vx = 0;
+      if (g.st !== 'held') { h.st = 'ground'; h.g = -1; break; }
+      if (h.t >= T.chokeTime) { knockOut(w, g, true); noise(w, h.x, h.y, 1, 'thud'); h.st = 'ground'; h.t = 0; h.g = -1; } break;
+    }
+    case 'dead': {
+      h.vy = Math.min(h.vy + T.gravity * DT, 26); const m = move(w, h, 0.5, false); if (m.floor) h.vx = toward(h.vx, 0, 12 * DT); break;
+    }
+  }
+  h.x = clamp(h.x, w.lv.bounds.x0 + 0.5, w.lv.bounds.x1 - 0.5);
+}
+
+function openDoor(w: World, i: number, dir: number, loud: number) {
+  const d = w.doors[i], L = w.lv.doors[i]; if (d.open) return; d.open = true; d.dir = dir || 1; d.auto = 0; w.hero.push = 0;
+  fx(w, 'door', L.x, L.y - 1); noise(w, L.x, L.y, loud, 'door');
+}
+function use(w: World, kind: TargetKind, id: number) {
+  const h = w.hero; if (!targets(w).some((t) => t.kind === kind && t.id === id)) return;
+  if (kind === 'door') {
+    const d = w.doors[id], L = w.lv.doors[id];
+    if (!d.open) openDoor(w, id, Math.sign(L.x - h.x), 1.5);
+    else if (!w.guards.some((g) => Math.abs(g.x - L.x) < 0.45 && Math.abs(g.y - L.y) < 1)) { d.open = false; fx(w, 'door', L.x, L.y - 1); }
+  } else if (kind === 'switch') { w.lights[id] = !w.lights[id]; const r = w.lv.rooms[id]; fx(w, 'switch', r.sw, r.y1 - 1.3); if (!w.lights[id]) lightsOut(w, id); }
+  else if (kind === 'pane') { w.panes[id].st = 1; const p = w.lv.panes[id]; fx(w, 'slide', p.x0, (p.y0 + p.y1) / 2); noise(w, p.x0, p.y1, 1, 'slide'); }
+  else {
+    const g = w.guards[id]; h.f = Math.sign(g.x - h.x) || h.f; h.g = id; h.t = 0;
+    if (silentOk(h, g)) { h.st = 'choke'; g.st = 'held'; g.t = 0; g.vx = 0; g.aimT = 0; h.f = g.f; const x = g.x - g.f * 0.42; if (free(w, x, h.y - 0.001, h.h)) h.x = x; fx(w, 'grab', g.x, g.y - 1.3); }
+    else { h.st = 'strike'; h.push = 1; h.vx = h.f * 3; fx(w, 'swing', h.x, h.y - 1.2); }
+  }
+}
+
+// ---------------------------------------------------------------- the gunmen
+
+function lightsOut(w: World, room: number) {
+  const r = w.lv.rooms[room]; let asked = false;
+  for (const g of w.guards) if ((g.st === 'calm' || g.st === 'curious') && roomAt(w.lv, g.x, g.y - 0.8) === room) {
+    g.job = 'light'; g.jobId = room; g.st = 'curious'; g.t = 0; g.tx = r.sw; g.ty = r.y1; g.urge = 0; g.delay = 0.8;
+    if (!asked) say(w, g, g.wary ? 'Lights again?' : 'Lights?'); g.wary = Math.max(g.wary, 0.5); asked = true;
+  }
+}
+
+const spanOf = (w: World, x: number, y: number) => {
+  let best = -1, bd = 1e9;
+  w.lv.spans.forEach((s, i) => { const d = Math.abs(clamp(x, s.x0, s.x1) - x) + (s.y >= y - 0.5 ? s.y - y : (y - s.y) * 4); if (d < bd) { bd = d; best = i; } });
+  return best;
+};
+/** Next stair to take to get from one floor span to another; -1 if none is needed or possible. */
+function route(w: World, from: number, to: number): { stair: number; dir: number } | null {
+  if (from === to) return null;
+  const at = (x: number, y: number) => w.lv.spans.findIndex((s) => Math.abs(s.y - y) < 0.2 && x >= s.x0 - 0.3 && x <= s.x1 + 0.3);
+  const q: { n: number; first: { stair: number; dir: number } | null }[] = [{ n: from, first: null }], seen = new Set([from]);
+  while (q.length) {
+    const c = q.shift()!;
+    for (let i = 0; i < w.lv.stairs.length; i++) {
+      const s = w.lv.stairs[i], a = at(s.x0, s.y0), b = at(s.x1, s.y1);
+      for (const [p, n, d] of [[a, b, 1], [b, a, -1]] as const) if (p === c.n && n >= 0 && !seen.has(n)) {
+        const first = c.first ?? { stair: i, dir: d }; if (n === to) return first; seen.add(n); q.push({ n, first });
+      }
+    }
+  }
+  return null;
+}
+
+/** Walk towards a place, using doors and stairs. True on arrival (or as near as possible). */
+function goTo(w: World, g: Guard, tx: number, ty: number, speed: number, near = 0.25): boolean {
+  const from = spanOf(w, g.x, g.y), to = spanOf(w, tx, ty), sp = w.lv.spans[from];
+  let gx = clamp(tx, w.lv.spans[to].x0, w.lv.spans[to].x1); const r = route(w, from, to);
+  if (from !== to) { if (r) { const s = w.lv.stairs[r.stair]; gx = r.dir > 0 ? s.x0 : s.x1; near = 0.12; } else gx = clamp(tx, sp.x0, sp.x1); }
+  const d = gx - g.x;
+  if (Math.abs(d) <= near) {
+    g.vx = 0; if (from !== to && r) { g.stair = r.stair; g.sdir = r.dir; g.t = 0; g.x = gx; return false; } return true;
+  }
+  g.f = Math.sign(d); g.moving = true;
+  for (let i = 0; i < w.doors.length; i++) {
+    const D = w.lv.doors[i]; if (Math.abs(D.y - g.y) > 0.5 || (D.x - g.x) * g.f < 0 || Math.abs(D.x - g.x) > 0.75) continue;
+    if (!w.doors[i].open) { g.vx = 0; g.doorT += DT; if (g.doorT > 0.28) { g.doorT = 0; w.doors[i].open = true; w.doors[i].dir = g.f; w.doors[i].auto = 1.3; fx(w, 'door', D.x, D.y - 1); } return false; }
+    if (w.doors[i].auto > 0) w.doors[i].auto = 1.3;
+  }
+  g.vx = g.f * speed; return false;
+}
+
+/** 2 = sees clearly, 1 = a glimpse at the edge of sight. */
+export function sees(w: World, g: Guard): 0 | 1 | 2 {
+  const h = w.hero; if (h.st === 'dead') return 0;
+  const ex = g.x + g.f * 0.1, ey = g.y - 1.55, hx = h.x, hy = h.y - h.h * 0.55, dx = hx - ex, dy = hy - ey, d = Math.hypot(dx, dy);
+  let range = sightRange(lightAt(w, h.x, h.y)); if (g.st === 'fight') range *= 1.45;
+  if (d > range) return 0;
+  const front = dx * g.f, ang = Math.abs(dy) / Math.max(0.01, front), alert = g.st === 'fight' || g.st === 'search';
+  if (d < 0.9 && g.st === 'fight') return clear(w, ex, ey, hx, hy) ? 2 : 0;
+  if (front <= 0 || ang > (alert ? 1.3 : 1.0)) return 0;
+  if (!clear(w, ex, ey, hx, hy) && !clear(w, ex, ey, hx, h.y - h.h + 0.15)) return 0;
+  return ang > (alert ? 1.1 : 0.7) || (d > range * 0.9 && !alert) ? 1 : 2;
+}
+
+function friendInWay(w: World, g: Guard): boolean {
+  const h = w.hero, dx = h.x - g.x, dy = h.y - h.h * 0.55 - (g.y - 1.4);
+  return w.guards.some((o) => o !== g && upright(o) && segBox(g.x, g.y - 1.4, dx, dy, { x0: o.x - 0.3, x1: o.x + 0.3, y0: o.y - 1.75, y1: o.y }) < 1);
+}
+function shoot(w: World, g: Guard) {
+  const x = g.x + g.adx * 0.55, y = g.y - 1.4 + g.ady * 0.55, L = 40, dx = g.adx * L, dy = g.ady * L;
+  let t = Math.min(1, reach(w, x, y, dx, dy)), who = -2;
+  const h = w.hero, hb: Rect = { x0: h.x - HW, x1: h.x + HW, y0: h.y - h.h, y1: h.y };
+  if (h.st !== 'dead') { const k = segBox(x, y, dx, dy, hb); if (k < t) { t = k; who = -1; } }
+  for (const o of w.guards) if (o !== g && o.st !== 'dead' && o.st !== 'ko') {
+    const k = segBox(x, y, dx, dy, { x0: o.x - 0.25, x1: o.x + 0.25, y0: o.y - (o.st === 'pinned' ? 0.35 : 1.7), y1: o.y }); if (k < t) { t = k; who = o.id; }
+  }
+  w.lv.panes.forEach((p, i) => { if (w.panes[i].st !== 2 && segBox(x, y, dx, dy, p) < t) breakPane(w, i, (p.x0 + p.x1) / 2, y, g.adx * 6, 0); });
+  w.stats.shots++; w.ev.push({ k: 'shot', x, y, x2: x + dx * t, y2: y + dy * t, g: g.id, hit: who !== -2 });
+  if (who === -1) hurt(w, Math.sign(g.adx)); else if (who >= 0) { const o = w.guards[who]; if (o.st === 'pinned' || o.st === 'held') letGo(w); o.vx = Math.sign(g.adx) * 2.5; w.stats.friendly++; kill(w, o, 'shotdead'); say(w, g, 'Oh no.'); }
+  noise(w, g.x, g.y, 60, 'shot', g.id);
+}
+
+function spot(w: World, g: Guard) {
+  if (g.st !== 'fight') { w.stats.spotted++; say(w, g, g.wary ? 'There!' : 'Hey!'); fx(w, 'spotted', g.x, g.y - 2, 0, g.id); noise(w, g.x, g.y, 8, 'shout', g.id); }
+  g.st = 'fight'; g.t = 0; g.aware = 1; g.aimT = 0; g.cd = 0; g.job = 'none'; g.wary = 1; g.lx = w.hero.x; g.ly = w.hero.y; g.vx = 0;
+}
+
+function stepGuard(w: World, g: Guard) {
+  const h = w.hero; g.moving = false;
+  if (g.st === 'pinned') { g.seen = false; return; }
+  if (g.st === 'held') { g.seen = false; g.t += DT; return; }
+  if (g.st === 'ko' || g.st === 'dead') {
+    if (w.hero.g === g.id && h.st === 'pin') return;
+    g.vx = toward(g.vx, 0, 9 * DT); g.vy = Math.min(g.vy + T.gravity * DT, 26); const y0 = g.y; move(w, g, 0.4, false); if (g.y - y0 > 0.4 && g.st === 'ko') { /* falling */ } return;
+  }
+  if (g.stair >= 0) {
+    const s = w.lv.stairs[g.stair]; g.moving = true; g.t += DT / (g.st === 'calm' || g.st === 'curious' ? 1.7 : 0.95);
+    const t = g.sdir > 0 ? Math.min(1, g.t) : Math.max(0, 1 - g.t); g.x = s.x0 + (s.x1 - s.x0) * t; g.y = s.y0 + (s.y1 - s.y0) * t; g.f = Math.sign(s.x1 - s.x0) * g.sdir;
+    if (g.t >= 1) { g.stair = -1; g.t = 0; }
+    if (sees(w, g) === 2) { g.aware += DT / 0.4; if (g.aware >= 1) { g.aware = 1; g.lx = h.x; g.ly = h.y; if (g.stair < 0) spot(w, g); } }
+    return;
+  }
+  const look = sees(w, g); g.seen = look === 2;
+  if (g.st !== 'fight' && g.st !== 'stun') {
+    if (look) {
+      const d = Math.hypot(h.x - g.x, h.y - g.y), full = T.noticeNear + (T.noticeFar - T.noticeNear) * clamp((d - 1.5) / 8, 0, 1);
+      const before = g.aware; g.aware += (DT / full) * (g.st === 'search' ? 1.6 : g.wary ? 1.25 : 1); if (look === 1) g.aware = Math.min(g.aware, Math.max(before, 0.6));
+      if (g.aware >= 0.5 && before < 0.5 && (g.st === 'calm' || g.st === 'curious')) { if (g.st === 'calm') say(w, g, 'Who\u2019s there?'); g.st = 'curious'; g.job = 'none'; g.t = 0; g.tx = h.x; g.ty = h.y; g.urge = 0; g.delay = 0.7; }
+      if (g.aware >= 1) spot(w, g);
+    } else g.aware = Math.max(0, g.aware - DT * 0.45);
+    // bodies
+    if (g.job !== 'body') for (const b of w.guards) {
+      if (!down(b) || b.found || Math.abs(b.y - g.y) > 1.6) continue; const dx = b.x - g.x, l = lightAt(w, b.x, b.y);
+      if (dx * g.f > -0.3 && Math.abs(dx) < (l === 'dark' ? 1.3 : 8) && clear(w, g.x, g.y - 1.5, b.x, b.y - 0.3)) {
+        b.found = true; g.job = 'body'; g.jobId = b.id; g.st = 'search'; g.t = 0; g.delay = 0.4; g.urge = 1; g.wary = 1; g.tx = b.x; g.ty = b.y; say(w, g, 'Man down!'); noise(w, g.x, g.y, 7, 'shout', g.id); break;
+      }
+    }
+  }
+  switch (g.st) {
+    case 'calm': {
+      const gx = g.goal ? g.b : g.a;
+      if (g.waitT > 0) { g.waitT -= DT; g.vx = 0; if (g.waitT <= 0) g.goal ^= 1; }
+      else if (goTo(w, g, gx, g.homeY, T.guardWalk)) g.waitT = g.wait;
+      break;
+    }
+    case 'curious': {
+      g.t += DT; g.vx = 0;
+      if (g.delay > 0) { g.delay -= DT; if (g.delay < 0.35 && Math.abs(g.tx - g.x) > 0.2) g.f = Math.sign(g.tx - g.x); g.t = 0; break; }
+      if (g.job === 'light') {
+        if (w.lights[g.jobId]) { g.job = 'none'; g.st = 'calm'; g.waitT = 0.6; break; }
+        if (goTo(w, g, g.tx, g.ty, T.guardWalk * 1.15, 0.3)) { w.lights[g.jobId] = true; const r = w.lv.rooms[g.jobId]; fx(w, 'switch', r.sw, r.y1 - 1.3); g.job = 'none'; g.st = 'calm'; g.waitT = 1.2; }
+        break;
+      }
+      if (g.waitT < 100) { if (goTo(w, g, g.tx, g.ty, T.guardWalk * 1.3, 0.9) || g.t > 9) { g.waitT = 100; g.t = 0; } }
+      else { if (Math.floor(g.t / 0.9) % 2 === 1 && Math.floor((g.t - DT) / 0.9) % 2 === 0) g.f = -g.f; if (g.t > 2.6) { g.st = 'calm'; g.waitT = 0.3; say(w, g, 'Nothing.'); } }
+      break;
+    }
+    case 'search': {
+      g.t += DT; g.vx = 0;
+      if (g.delay > 0) { g.delay -= DT; if (g.delay < 0.2 && Math.abs(g.tx - g.x) > 0.2) g.f = Math.sign(g.tx - g.x); break; }
+      if (g.job === 'body') {
+        const b = w.guards[g.jobId]; if (!down(b)) { g.job = 'none'; break; }
+        if (goTo(w, g, b.x, b.y, T.guardRun, 0.7)) { g.cd += DT; if (b.st === 'dead') { say(w, g, 'He\u2019s dead.'); g.job = 'none'; g.urge = 0; g.t = 0; g.cd = 0; } else if (g.cd > 2) { g.cd = 0; b.st = 'search'; b.t = 0; b.hp = 2; b.found = false; b.wary = 1; b.job = 'none'; b.tx = b.x; b.ty = b.y; b.urge = 0; b.delay = 0.8; say(w, b, 'My head\u2026'); g.job = 'none'; g.urge = 0; g.t = 0; } }
+        break;
+      }
+      if (g.urge) { if (goTo(w, g, g.tx, g.ty, T.guardRun, 0.8) || g.t > 12) { g.urge = 0; g.t = 0; } }
+      else {
+        const p = Math.floor(g.t / 1.7), side = (p + g.id) % 2 ? 1 : -1;
+        if (g.t % 1.7 < 0.95) goTo(w, g, g.tx + side * 3, g.y, T.guardWalk * 1.4); else g.f = side;
+        if (g.t > 9) { g.st = 'calm'; g.waitT = 0.4; g.aware = 0; say(w, g, 'Lost him.'); }
+      }
+      break;
+    }
+    case 'fight': {
+      g.vx = 0; if (g.cd > 0) g.cd -= DT;
+      if (h.st === 'dead') { g.aimT = 0; g.t += DT; if (g.t > 2) { g.st = 'calm'; g.waitT = 2; g.aware = 0; } break; }
+      const need = T.aimRaise + T.aimSteady;
+      if (look || (g.aimT > need - T.aimLock)) {
+        g.t = 0; if (look) { g.lx = h.x; g.ly = h.y; if (Math.abs(h.x - g.x) > 0.15) g.f = Math.sign(h.x - g.x); }
+        if (g.cd <= 0 && g.aimT < need - T.aimLock && friendInWay(w, g)) g.aimT = Math.min(g.aimT, T.aimRaise); // won't fire through a friend, until he has already committed
+        else if (g.cd <= 0) {
+          g.aimT += DT;
+          if (g.aimT < need - T.aimLock) { const dx = h.x - g.x, dy = h.y - h.h * 0.55 - (g.y - 1.4), m = Math.hypot(dx, dy) || 1; g.adx = dx / m; g.ady = dy / m; }
+          if (g.aimT >= need) { shoot(w, g); g.aimT = 0; g.cd = T.reload; }
+        }
+      } else {
+        g.aimT = Math.max(0, g.aimT - DT * 2); g.t += DT;
+        if (goTo(w, g, g.lx, g.ly, T.guardRun, 0.5) || g.t > 8) { g.st = 'search'; g.t = 0; g.urge = 0; g.delay = 0.3; g.tx = g.x; g.ty = g.y; g.aware = 0.5; say(w, g, 'Where\u2019d he go?'); }
+      }
+      break;
+    }
+    case 'stun': { g.t -= DT; g.vx = toward(g.vx, 0, 8 * DT); if (g.t <= 0) spot(w, g); break; }
+  }
+  if (g.st !== 'curious' && g.waitT >= 100) g.waitT = 0.3;
+  g.vy = Math.min(g.vy + T.gravity * DT, 26); move(w, g, 1.7, false);
+}
+
+// ---------------------------------------------------------------- one sixtieth of a second
+
+export function step(w: World, c: Cmd) {
+  w.tick++; w.ev.length = 0;
+  w.hero.px = w.hero.x; w.hero.py = w.hero.y; for (const g of w.guards) { g.px = g.x; g.py = g.y; }
+  stepHero(w, c);
+  for (const g of w.guards) stepGuard(w, g);
+  w.doors.forEach((d, i) => {
+    if (d.auto <= 0 || !d.open) return; d.auto -= DT; const L = w.lv.doors[i];
+    if (d.auto <= 0) { const busy = [w.hero, ...w.guards].some((b) => Math.abs(b.x - L.x) < 0.5 && b.y > L.y - 2.4 && b.y < L.y + 0.4); if (busy) d.auto = 0.4; else { d.open = false; fx(w, 'door', L.x, L.y - 1); } }
+  });
+}
+
+export interface Forecast {
+  pts: [number, number][]; end: 'land' | 'pin' | 'cling' | 'mantle' | 'fall' | 'dead'; guard: number;
+  noises: { x: number; y: number; r: number }[]; x: number; y: number; vel: [number, number];
+}
+/** Where will this leap really go? Runs the actual game forward on a copy, so it cannot disagree with it. */
+export function forecast(w: World, vel: [number, number]): Forecast {
+  const c = cloneWorld(w), out: Forecast = { pts: [[c.hero.x, c.hero.y - 0.7]], end: 'fall', guard: -1, noises: [], x: 0, y: 0, vel };
+  step(c, { mx: 0, my: 0, leap: vel });
+  for (let i = 0; i < 150; i++) {
+    out.pts.push([c.hero.x, c.hero.y - (c.hero.st === 'ground' ? 0.3 : 0.55)]);
+    for (const e of c.ev) if (e.k === 'noise' && (e.what === 'glass' || e.what === 'thud' || e.what === 'door' || e.what === 'scuffle')) out.noises.push({ x: e.x, y: e.y, r: e.r });
+    const s = c.hero.st;
+    if (s !== 'air' && !(s === 'ground' && c.hero.leapt && Math.abs(c.hero.vx) > 0.5)) { out.end = s === 'pin' ? 'pin' : s === 'cling' ? 'cling' : s === 'mantle' ? 'mantle' : s === 'dead' ? 'dead' : 'land'; out.guard = c.hero.g; if (s === 'mantle') { c.hero.x = c.hero.mx1; c.hero.y = c.hero.my1; } break; }
+    step(c, { mx: 0, my: 0 });
+  }
+  out.x = c.hero.x; out.y = c.hero.y; return out;
+}

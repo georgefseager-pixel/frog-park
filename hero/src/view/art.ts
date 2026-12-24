@@ -1,0 +1,118 @@
+import { Container, Graphics, Sprite, Texture } from 'pixi.js';
+import type { Level, Room } from '../sim/level';
+/** Pixels per metre before the camera zooms. */
+export const S = 48;
+export const C = { ink: 0x070b18, slab: 0x0d1426, edge: 0x24345c, mint: 0x2ff3d0, danger: 0xff3b4e, warn: 0xffc24a, paper: 0xf1ead9 };
+
+function canvasTex(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): Texture {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); return Texture.from(c);
+}
+export const glowTex = () => canvasTex(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.38)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
+const beamTex = () => canvasTex(64, 128, (c) => { const g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(24, 0); c.lineTo(40, 0); c.lineTo(64, 128); c.lineTo(0, 128); c.fill(); });
+const spillTex = () => canvasTex(128, 64, (c) => { const g = c.createLinearGradient(0, 0, 128, 0); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(0, 10); c.lineTo(128, 0); c.lineTo(128, 64); c.lineTo(0, 46); c.fill(); });
+
+const PAL: Record<string, [number, number, number]> = { // wall, wainscot, detail
+  lobby: [0xb9793f, 0x8a5230, 0xd79a55], store: [0x8b8069, 0x6c6250, 0xa39678], bay: [0x7f8a7a, 0x5f6a5e, 0xa3ad98], office: [0xc79a5b, 0x9a7040, 0xe0b878],
+  gallery: [0xd3b48a, 0xab8a63, 0xefd6ae], bed: [0xa5647a, 0x7c4860, 0xc58496], pent: [0xc9824c, 0x8f5331, 0xe6a869],
+};
+export function sky(lv: Level): { root: Container; far: Container; mid: Container } {
+  const root = new Container(), far = new Container(), mid = new Container();
+  const bg = new Sprite(canvasTex(8, 512, (c) => { const g = c.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#060a1a'); g.addColorStop(0.5, '#101c3d'); g.addColorStop(0.82, '#25356a'); g.addColorStop(1, '#46508a'); c.fillStyle = g; c.fillRect(0, 0, 8, 512); }));
+  bg.position.set(-70 * S, -34 * S); bg.width = 180 * S; bg.height = 36 * S; root.addChild(bg);
+  let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const st = new Graphics(); for (let i = 0; i < 90; i++) st.circle((-50 + r() * 130) * S, (-32 + r() * 18) * S, 0.6 + r() * 1.2).fill({ color: 0xcfe0ff, alpha: 0.2 + r() * 0.5 }); far.addChild(st);
+  const moon = new Sprite(glowTex()); moon.anchor.set(0.5); moon.position.set(5 * S, -20.6 * S); moon.scale.set(7); moon.alpha = 0.35; moon.tint = 0xbcd0ff; far.addChild(moon);
+  far.addChild(new Graphics().circle(5 * S, -20.6 * S, 1.6 * S).fill(0xe9eefc).circle(4.4 * S, -21 * S, 0.3 * S).fill(0xd3dbf2).circle(5.6 * S, -20.1 * S, 0.45 * S).fill(0xd3dbf2));
+  const city = (c: Container, col: number, base: number, hMin: number, hMax: number, win: number) => {
+    const g = new Graphics();
+    for (let x = -60; x < 90;) { const w = 3 + r() * 5, h = hMin + r() * (hMax - hMin); g.rect(x * S, (base - h) * S, w * S, (h + 6) * S).fill(col);
+      if (r() < 0.35) g.rect((x + w / 2) * S, (base - h - 1.6) * S, 0.08 * S, 1.6 * S).fill(col); if (r() < 0.3) g.rect((x + w * 0.2) * S, (base - h - 0.7) * S, w * 0.35 * S, 0.7 * S).fill(col);
+      for (let yy = 0.8; yy < h - 1; yy += 1.1) for (let xx = 0.5; xx < w - 0.6; xx += 0.85) if (r() < 0.13) g.rect((x + xx) * S, (base - h + yy) * S, 0.3 * S, 0.45 * S).fill({ color: 0xffcf7a, alpha: win * (0.4 + r() * 0.6) });
+      x += w + (r() < 0.3 ? 1.5 : 0.1); }
+    c.addChild(g);
+  };
+  city(far, 0x1b2a55, 0, 9, 21, 0.35); city(mid, 0x121c3d, 0, 5, 15, 0.55); root.addChild(far, mid); void lv; return { root, far, mid };
+}
+
+export interface RoomArt { room: Room; lit: Container; dark: Graphics; level: number; spill: Sprite[]; bulb: Graphics }
+export function rooms(lv: Level): { back: Container; dark: Container; glow: Container; list: RoomArt[] } {
+  const back = new Container(), dark = new Container(), glow = new Container(), list: RoomArt[] = [], gt = glowTex(), bt = beamTex(), sp = spillTex();
+  for (const r of lv.rooms) {
+    const [wall, low, det] = PAL[r.style], w = r.x1 - r.x0, h = r.y1 - r.y0, g = new Graphics();
+    g.rect(r.x0 * S, r.y0 * S, w * S, h * S).fill(wall);
+    if (r.style === 'store' || r.style === 'bay') { for (let y = 0.25, k = 0; y < h; y += 0.28, k++) { g.rect(r.x0 * S, (r.y0 + y) * S, w * S, 1).fill({ color: low, alpha: 0.7 }); for (let x = (k % 2) * 0.35; x < w; x += 0.7) g.rect((r.x0 + x) * S, (r.y0 + y) * S, 1, 0.28 * S).fill({ color: low, alpha: 0.7 }); } }
+    else { for (let x = 0.4; x < w; x += 0.8) g.rect((r.x0 + x) * S, r.y0 * S, 0.34 * S, h * S).fill({ color: det, alpha: 0.13 }); g.rect(r.x0 * S, (r.y1 - 0.95) * S, w * S, 0.95 * S).fill(low); g.rect(r.x0 * S, (r.y1 - 1) * S, w * S, 0.07 * S).fill(det); g.rect(r.x0 * S, (r.y1 - 0.12) * S, w * S, 0.12 * S).fill({ color: 0x2a1a18, alpha: 0.5 }); }
+    g.rect(r.x0 * S, r.y0 * S, w * S, 0.3 * S).fill({ color: 0x1a0f18, alpha: 0.22 });
+    back.addChild(g);
+    // lamps
+    const lit = new Container(), n = Math.max(1, Math.round(w / 4.4)), bulb = new Graphics();
+    for (let i = 0; i < n; i++) {
+      const x = r.x0 + (w * (i + 0.5)) / n, wire = new Graphics().rect((x - 0.015) * S, r.y0 * S, 0.03 * S, 0.35 * S).fill(0x1a1420).poly([(x - 0.3) * S, (r.y0 + 0.5) * S, (x - 0.1) * S, (r.y0 + 0.33) * S, (x + 0.1) * S, (r.y0 + 0.33) * S, (x + 0.3) * S, (r.y0 + 0.5) * S]).fill(0x241a2a); back.addChild(wire);
+      bulb.ellipse(x * S, (r.y0 + 0.51) * S, 0.2 * S, 0.05 * S).fill(0xfff3cf);
+      const b = new Sprite(bt); b.anchor.set(0.5, 0); b.position.set(x * S, (r.y0 + 0.5) * S); b.width = 4.4 * S; b.height = (h - 0.5) * S; b.tint = 0xffd993; b.alpha = 0.5; b.blendMode = 'add';
+      const q = new Sprite(gt); q.anchor.set(0.5); q.position.set(x * S, (r.y0 + 0.6) * S); q.width = q.height = 3.6 * S; q.tint = 0xffc56e; q.alpha = 0.5; q.blendMode = 'add'; lit.addChild(b, q);
+    }
+    const mask = new Graphics().rect(r.x0 * S, r.y0 * S, w * S, h * S).fill(0xffffff); lit.addChild(mask); lit.mask = mask; glow.addChild(lit, bulb);
+    const d = new Graphics().rect((r.x0 - 0.01) * S, r.y0 * S, (w + 0.02) * S, h * S).fill(0x0a1024); dark.addChild(d);
+    const spill: Sprite[] = [];
+    for (const p of lv.panes) if (!p.flat && Math.abs(p.y1 - (r.y1 - 0.3)) < 0.1 && (Math.abs(p.x1 - r.x0) < 0.4 || Math.abs(p.x0 - r.x1) < 0.4)) {
+      const left = p.x0 < 1, s = new Sprite(sp); s.anchor.set(0, 0.35); s.position.set((left ? 0 : p.x1 + 0.1) * S, ((p.y0 + p.y1) / 2) * S); s.width = 4.6 * S; s.height = 4 * S; if (left) s.scale.x *= -1; s.tint = 0xffbe68; s.blendMode = 'add'; glow.addChild(s); spill.push(s);
+    }
+    list.push({ room: r, lit, dark: d, level: r.on ? 1 : 0, spill, bulb });
+  }
+  return { back, dark, glow, list };
+}
+
+export function props(lv: Level): Graphics {
+  const g = new Graphics(), R = (x: number, y: number, w: number, h: number, c: number, a = 1) => g.rect(x * S, y * S, w * S, h * S).fill({ color: c, alpha: a });
+  for (const p of lv.props) {
+    const x = p.x, y = p.y;
+    if (p.k === 'desk') { R(x - 0.8, y - 0.78, 1.6, 0.08, 0x4a2c25); R(x - 0.7, y - 0.7, 0.45, 0.7, 0x3a2220); R(x + 0.62, y - 0.7, 0.08, 0.7, 0x3a2220); R(x - 0.15, y - 1.2, 0.55, 0.36, 0x1c2030); R(x - 0.11, y - 1.16, 0.47, 0.28, 0x7fb4c4, 0.8); R(x + 0.08, y - 0.86, 0.08, 0.08, 0x1c2030); }
+    if (p.k === 'plant') { R(x - 0.2, y - 0.42, 0.4, 0.42, 0x6b3a2a); for (let i = -3; i <= 3; i++) g.moveTo(x * S, (y - 0.4) * S).quadraticCurveTo((x + i * 0.1) * S, (y - 1.1) * S, (x + i * 0.2) * S, (y - 1.25 + Math.abs(i) * 0.12) * S).stroke({ width: 0.09 * S, color: i % 2 ? 0x2f5d4c : 0x3d7560, cap: 'round' }); }
+    if (p.k === 'crates') { const b = (a: number, c: number, s: number) => { R(a, c - s, s, s, 0x7a5636); g.rect((a + 0.06) * S, (c - s + 0.06) * S, (s - 0.12) * S, (s - 0.12) * S).stroke({ width: 3, color: 0x553a24 }).moveTo((a + 0.08) * S, (c - 0.08) * S).lineTo((a + s - 0.08) * S, (c - s + 0.08) * S).stroke({ width: 3, color: 0x553a24 }); }; b(x - 0.8, y, 0.85); b(x + 0.1, y, 0.7); b(x - 0.5, y - 0.85, 0.65); }
+    if (p.k === 'van') { g.roundRect((x - 1.9) * S, (y - 1.95) * S, 3 * S, 1.6 * S, 8).fill(0x3b4a5e); g.poly([(x + 1.05) * S, (y - 1.75) * S, (x + 1.55) * S, (y - 1.7) * S, (x + 1.95) * S, (y - 1.05) * S, (x + 1.95) * S, (y - 0.35) * S, (x + 1.05) * S, (y - 0.35) * S]).fill(0x46586f); R(x + 1.15, y - 1.55, 0.45, 0.5, 0x9ec4cf, 0.8); R(x - 1.9, y - 0.85, 3.8, 0.1, 0x2a3646); for (const q of [-1.15, 1.25]) g.circle((x + q) * S, (y - 0.33) * S, 0.33 * S).fill(0x12141c).circle((x + q) * S, (y - 0.33) * S, 0.14 * S).fill(0x6b7585); }
+    if (p.k === 'shelf') { R(x - 0.7, y - 2.1, 1.4, 2.1, 0x33291f); for (let i = 0; i < 4; i++) { R(x - 0.62, y - 2.02 + i * 0.5, 1.24, 0.42, 0x1d1713); for (let k = 0; k < 6; k++) R(x - 0.58 + k * 0.2, y - 1.92 + i * 0.5 + (k % 3) * 0.03, 0.15, 0.32 - (k % 3) * 0.03, [0x7a5a3c, 0x59664d, 0x7c4638, 0x4b5a6d][(i + k) % 4]); } }
+    if (p.k === 'art') { R(x - 0.65, y - 2.35, 1.3, 1, 0xc99a4e); R(x - 0.57, y - 2.27, 1.14, 0.84, [0x31496b, 0x6d3346, 0x3d5a4a][Math.round(x) % 3]); g.circle((x - 0.15) * S, (y - 1.9) * S, 0.2 * S).fill({ color: 0xf1ead9, alpha: 0.75 }); g.poly([(x - 0.57) * S, (y - 1.43) * S, (x + 0.1) * S, (y - 1.95) * S, (x + 0.57) * S, (y - 1.43) * S]).fill({ color: 0x141a2c, alpha: 0.7 }); }
+    if (p.k === 'statue') { R(x - 0.35, y - 0.8, 0.7, 0.8, 0xb8a58a); R(x - 0.42, y - 0.86, 0.84, 0.1, 0xd0bfa3); g.ellipse(x * S, (y - 1.25) * S, 0.22 * S, 0.4 * S).fill(0xe6d9c3).circle((x + 0.03) * S, (y - 1.75) * S, 0.17 * S).fill(0xe6d9c3); }
+    if (p.k === 'bed') { R(x - 1.3, y - 0.5, 2.6, 0.32, 0xe0cdc4); R(x - 1.3, y - 0.22, 2.6, 0.14, 0x4a2a33); R(x - 1.36, y - 1, 0.12, 1, 0x4a2a33); g.roundRect((x - 1.15) * S, (y - 0.72) * S, 0.6 * S, 0.26 * S, 6).fill(0xf3e6de); R(x - 0.4, y - 0.56, 1.7, 0.36, 0x6d3b55); }
+    if (p.k === 'sofa') { g.roundRect((x - 1.1) * S, (y - 0.95) * S, 2.2 * S, 0.7 * S, 10).fill(0x51303c); g.roundRect((x - 1.25) * S, (y - 0.62) * S, 2.5 * S, 0.45 * S, 8).fill(0x643c49); R(x - 1.05, y - 0.18, 0.1, 0.18, 0x22161c); R(x + 0.95, y - 0.18, 0.1, 0.18, 0x22161c); }
+    if (p.k === 'safe') { R(x - 0.55, y - 1.2, 1.1, 1.2, 0x39424f); g.rect((x - 0.46) * S, (y - 1.11) * S, 0.92 * S, 1.02 * S).stroke({ width: 3, color: 0x5a6675 }).circle(x * S, (y - 0.6) * S, 0.18 * S).stroke({ width: 4, color: 0xb8c0cc }).circle(x * S, (y - 0.6) * S, 0.05 * S).fill(0xb8c0cc); }
+  }
+  return g;
+}
+/** Stair flights sit behind the action, seen through an opening in the floor above. */
+export function stairs(lv: Level): Graphics {
+  const g = new Graphics();
+  for (const s of lv.stairs) {
+    const n = 11, a = Math.min(s.x0, s.x1) - 0.45, b = Math.max(s.x0, s.x1) + 0.45, d = Math.sign(s.x1 - s.x0);
+    g.rect(a * S, (s.y1 - 0.0) * S, (b - a) * S, 3.4 * S).fill({ color: 0x140d18, alpha: 0.34 });
+    g.moveTo((s.x0 - d * 0.1) * S, (s.y0 - 0.05) * S).lineTo((s.x1 + d * 0.1) * S, (s.y1 + 0.12) * S).stroke({ width: 0.14 * S, color: 0x2a1c26 });
+    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = s.x0 + (s.x1 - s.x0) * t, y = s.y0 + (s.y1 - s.y0) * ((i + 1) / n); g.rect((x - 0.15) * S, y * S, 0.3 * S, 0.07 * S).fill(0x4d3540); }
+    g.moveTo((s.x0) * S, (s.y0 - 0.95) * S).lineTo((s.x1) * S, (s.y1 - 0.95) * S).stroke({ width: 0.05 * S, color: 0x38262f }); for (let i = 0; i <= 5; i++) { const t = i / 5; g.rect((s.x0 + (s.x1 - s.x0) * t) * S - 1, (s.y0 + (s.y1 - s.y0) * t - 0.95) * S, 2, 0.95 * S).fill(0x38262f); }
+  }
+  return g;
+}
+/** Walls, floors, street and neighbours: near-black, with a moonlit edge. */
+export function shell(lv: Level): Graphics {
+  const g = new Graphics(), B = lv.building;
+  for (const s of lv.solids) {
+    const out = s.x1 <= -5.9 || s.x0 >= 36, ground = s.x0 < -30;
+    if (out) {
+      g.rect(s.x0 * S, s.y0 * S, (s.x1 - s.x0) * S, (s.y1 - s.y0) * S).fill(0x0b1122);
+      let k = 3; for (let y = s.y0 + 0.9; y < s.y1 - 1.2; y += 1.7) for (let x = s.x0 + 1; x < s.x1 - 1; x += 1.9) { k = (k * 31 + 7) % 97; g.rect(x * S, y * S, 0.8 * S, 1 * S).fill(k % 7 === 0 ? { color: 0xffbe68, alpha: 0.55 } : 0x141d38); }
+      g.rect(s.x0 * S, s.y0 * S, (s.x1 - s.x0) * S, 0.09 * S).fill(0x41578f); if (s.x1 < 0) g.rect((s.x1 - 0.06) * S, s.y0 * S, 0.06 * S, (s.y1 - s.y0) * S).fill(0x24345c);
+      continue;
+    }
+    if (ground) { g.rect(s.x0 * S, 0, 110 * S, 14 * S).fill(0x080c1a).rect(s.x0 * S, 0, 110 * S, 0.08 * S).fill(0x33457a); continue; }
+    g.rect(s.x0 * S, s.y0 * S, (s.x1 - s.x0) * S, (s.y1 - s.y0) * S).fill(C.slab);
+  }
+  for (const s of lv.solids) if (s.x0 >= 0 && s.x1 <= 29.1 && s.x1 - s.x0 > 2) g.rect(s.x0 * S, s.y0 * S, (s.x1 - s.x0) * S, 0.05 * S).fill(s.y0 <= B.y0 ? 0x6f8cd0 : 0x33426b);
+  g.rect(0, B.y0 * S, 0.05 * S, (B.y1 - B.y0) * S).fill(0x4a62a0);
+  // the hut on the roof, the skip, balcony rails, drainpipes, cornice
+  g.rect(20.5 * S, (B.y0 - 2.4) * S, 3.5 * S, 0.06 * S).fill(0x6f8cd0).rect(21.8 * S, (B.y0 - 1.95) * S, 0.9 * S, 1.95 * S).fill(0x182240);
+  g.rect(31.5 * S, -1.3 * S, 2.5 * S, 0.08 * S).fill(0x4d8a78).rect(31.5 * S, -1.2 * S, 2.5 * S, 1.2 * S).fill(0x16352f);
+  for (const y of [-6.8, -10.2]) { for (let x = 26.2; x < 29; x += 0.28) g.rect(x * S, (y - 0.95) * S, 2, 0.95 * S).fill(0x3a4b7c); g.rect(26 * S, (y - 1) * S, 3 * S, 0.06 * S).fill(0x5a70ac); }
+  for (const p of lv.pipes) { g.rect((p.x + p.side * 0.12 - 0.06) * S, p.y0 * S, 0.12 * S, (p.y1 - p.y0) * S).fill(0x35467a); for (let y = p.y0 + 0.6; y < p.y1; y += 1.5) g.rect((p.x + p.side * 0.12 - 0.11) * S, y * S, 0.22 * S, 0.09 * S).fill(0x5a70ac); }
+  g.rect(-0.12 * S, (B.y0 - 0.12) * S, 13.1 * S, 0.14 * S).fill(0x1b2850).rect(16 * S, (B.y0 - 0.12) * S, 10.12 * S, 0.14 * S).fill(0x1b2850);
+  return g;
+}

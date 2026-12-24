@@ -1,0 +1,259 @@
+import { Application, Container, Graphics, Sprite, Text } from 'pixi.js';
+import type { Level } from '../sim/level';
+import { clamp, lerp } from '../sim/geom';
+import { T } from '../sim/tuning';
+import { down, lightAt, reach, sightRange, type Ev, type Forecast, type Guard, type World } from '../sim/sim';
+import { C, S, glowTex, props, rooms, shell, sky, stairs, type RoomArt } from './art';
+import { drawFigure, easePose, pose, walkPose, type Pose, type Skin } from './figure';
+
+interface Bit { k: 'glass' | 'dust' | 'drop' | 'spark' | 'wood'; x: number; y: number; vx: number; vy: number; t: number; max: number; s: number; r: number; vr: number; floor: number }
+interface Ring { x: number; y: number; r: number; t: number; what: string }
+export interface Prompt { key: string; x: number; y: number; label: string; hot: boolean }
+interface Rig { p: Pose; ph: number; cone: number; tilt: number }
+
+const mix = (a: number, b: number, t: number) => { const f = (s: number) => Math.round(lerp((a >> s) & 255, (b >> s) & 255, t)) << s; return f(16) | f(8) | f(0); };
+
+export class Scene {
+  world = new Container(); ui = new Container();
+  private far; private mid; private roomArt: RoomArt[]; private stains = new Graphics(); private fixtures = new Graphics(); private cones = new Graphics(); private guardsG = new Graphics();
+  private heroG = new Graphics(); private fxG = new Graphics(); private aimG = new Graphics(); private uiG = new Graphics(); private flash: Sprite;
+  private bits: Bit[] = []; private rings: Ring[] = []; private shots: { x: number; y: number; x2: number; y2: number; t: number }[] = []; private stars: { x: number; y: number; t: number; big: number }[] = [];
+  private says = new Map<number, { t: number; txt: Text }>(); private texts: Text[] = [];
+  private rigs: Rig[] = []; private hero: Rig = { p: pose(), ph: 0, cone: 0, tilt: 0 }; private cape: { x: number; y: number; ox: number; oy: number }[] = []; private capeAcc = 0; private heroLight = 0.5; private punch = 0; private squash = 0;
+  cam = { x: 0, y: 0, z: 1, panX: 0, panY: 0, zoom: 1, sx: 0, sy: 0 }; private lastHero = [0, 0]; w = 100; h = 100; private flashLife = 0; private time = 0;
+
+  constructor(private app: Application, private lv: Level) {
+    const s = sky(lv), r = rooms(lv); this.far = s.far; this.mid = s.mid; this.roomArt = r.list;
+    this.flash = new Sprite(glowTex()); this.flash.anchor.set(0.5); this.flash.blendMode = 'add'; this.flash.alpha = 0;
+    this.world.addChild(s.root, r.back, props(lv), stairs(lv), r.glow, this.cones, shell(lv), this.fixtures, this.stains, this.guardsG, r.dark, this.heroG, this.fxG, this.flash, this.aimG);
+    this.ui.addChild(this.uiG); app.stage.addChild(this.world, this.ui);
+  }
+  reset(w: World) {
+    this.bits = []; this.rings = []; this.shots = []; this.stars = []; this.stains.clear(); for (const s of this.says.values()) s.txt.destroy(); this.says.clear();
+    this.rigs = w.guards.map(() => ({ p: pose(), ph: 0, cone: 1, tilt: 0 })); this.hero = { p: pose(), ph: 0, cone: 0, tilt: 0 }; this.cape = [];
+    for (let i = 0; i < 9; i++) this.cape.push({ x: w.hero.x - i * 0.08, y: w.hero.y - 1.4 + i * 0.12, ox: w.hero.x - i * 0.08, oy: w.hero.y - 1.4 + i * 0.12 });
+    this.lastHero = [w.hero.x, w.hero.y]; this.cam.panX = this.cam.panY = 0; w.lv.rooms.forEach((r, i) => (this.roomArt[i].level = r.on ? 1 : 0)); void this.lv;
+  }
+  snap(w: World) { this.cam.x = w.hero.x + 6; this.cam.y = w.hero.y - 0.5; }
+  title = false;
+  toScreen(x: number, y: number): [number, number] { const k = this.world.scale.x * S; return [x * k + this.world.x, y * k + this.world.y]; }
+
+  private burst(k: Bit['k'], n: number, x: number, y: number, vx: number, vy: number, spread: number, size: number, life: number, floor: number) {
+    for (let i = 0; i < n && this.bits.length < 260; i++) this.bits.push({ k, x, y, vx: vx * (0.3 + Math.random() * 0.8) + (Math.random() - 0.5) * spread, vy: vy * (0.3 + Math.random() * 0.7) + (Math.random() - 0.7) * spread, t: 0, max: life * (0.6 + Math.random() * 0.7), s: size * (0.5 + Math.random()), r: Math.random() * 6, vr: (Math.random() - 0.5) * 16, floor });
+  }
+  private floorUnder(x: number, y: number) { let f = 0; for (const s of this.lv.solids) if (x > s.x0 && x < s.x1 && s.y0 >= y - 0.05 && s.y0 < f) f = s.y0; return f; }
+  shake(x: number, y: number) { this.cam.sx += x * T.shake; this.cam.sy += y * T.shake; }
+
+  event(w: World, e: Ev) {
+    if (e.k === 'noise') { if (e.r < 40) this.rings.push({ x: e.x, y: e.y, r: e.r, t: 0, what: e.what }); else this.rings.push({ x: e.x, y: e.y - 1.4, r: 26, t: 0, what: 'shot' }); }
+    else if (e.k === 'glass') {
+      const p = this.lv.panes[e.id];
+      for (let i = 0; i < 46; i++) { const x = p.flat ? lerp(p.x0, p.x1, Math.random()) : p.x0, y = p.flat ? p.y0 : lerp(p.y0, p.y1, Math.random()), near = Math.exp(-Math.hypot(x - e.x, y - e.y)); this.bits.push({ k: 'glass', x, y, vx: e.vx * (0.15 + near * Math.random() * 0.9) + (Math.random() - 0.5) * 3, vy: e.vy * 0.4 * near + (Math.random() - 0.6) * 3, t: 0, max: 1.6 + Math.random(), s: 0.05 + Math.random() * 0.12, r: Math.random() * 6, vr: (Math.random() - 0.5) * 18, floor: this.floorUnder(x + Math.sign(e.vx) * 0.6, p.flat ? p.y1 : y) }); }
+      this.shake(Math.sign(e.vx) * 0.12, 0.04);
+    } else if (e.k === 'shot') { this.shots.push({ x: e.x, y: e.y, x2: e.x2, y2: e.y2, t: 0 }); this.flash.position.set(e.x * S, e.y * S); this.flash.tint = 0xffe0a0; this.flash.scale.set(3.4); this.flashLife = 1; this.burst('spark', 6, e.x2, e.y2, Math.sign(e.x - e.x2) * 3, -1, 3, 0.05, 0.3, this.floorUnder(e.x2, e.y2)); this.shake(Math.sign(e.x2 - e.x) * 0.1, 0); }
+    else if (e.k === 'say') { this.says.get(e.g)?.txt.destroy(); const txt = new Text({ text: e.text, style: { fontFamily: 'Barlow Condensed', fontWeight: '700', fontSize: 17, fill: 0x141a2c }, resolution: 3 }); txt.anchor.set(0.5, 0.5); this.ui.addChild(txt); this.says.set(e.g, { t: 0, txt }); }
+    else {
+      const f = this.floorUnder(e.x, e.y), v = e.v ?? 0;
+      if (e.name === 'land') { this.squash = Math.min(1, 0.35 + v * 0.1); this.burst('dust', 5 + Math.round(v * 2), e.x, e.y - 0.05, 0, -0.4, 2.6, 0.1, 0.4, f); this.shake(0, Math.min(0.16, v * 0.018)); }
+      if (e.name === 'leap') this.burst('dust', 7, e.x, e.y - 0.05, 0, -0.3, 2.4, 0.1, 0.35, f);
+      if (e.name === 'pounce') { this.stars.push({ x: e.x, y: e.y, t: 0, big: 1 }); this.shake(Math.sign(w.hero.vx) * 0.22, 0.06); }
+      if (e.name === 'punch') { this.punch = 1; this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.42 }); this.shake(0.05, 0.05); if (v > 1) this.burst('drop', 3 + v, e.x, e.y, 0, -1.5, 3, 0.045, 0.7, f); }
+      if (e.name === 'kill' || e.name === 'crush' || e.name === 'shotdead') { this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.8 }); this.burst('drop', 16, e.x, e.y, 0, -2.5, 5, 0.055, 0.9, f); this.shake(0.12, 0.14); this.pool(e.x, f, 0.55); }
+      if (e.name === 'blood') { this.burst('drop', 9, e.x, e.y, v * 4, -1, 2.5, 0.05, 0.8, f); }
+      if (e.name === 'thump') { this.burst('dust', 8, e.x, e.y, 0, -0.5, 3, 0.12, 0.45, f); this.shake(0.05, 0.14); }
+      if (e.name === 'burst') { this.burst('wood', 14, e.x, e.y, v * 7, -1, 4, 0.09, 1, f); this.shake(v * 0.16, 0.04); }
+      if (e.name === 'swing') this.punch = 1;
+    }
+  }
+  private pool(x: number, y: number, r: number) { this.stains.ellipse(x * S, (y + 0.02) * S, r * S, 0.045 * S).fill({ color: 0x5a0f1c, alpha: 0.9 }); }
+
+  private bodyPose(w: World, g: Guard, r: Rig): Pose {
+    const near = w.hero.g === g.id && w.hero.st === 'pin';
+    if (g.st === 'pinned' || (near && down(g))) { const j = near ? this.punch * 0.12 : 0; return pose({ rot: 1.5, neck: [0.03, 1.4], head: [0.1 + j, 1.6 - j], hl: [0.35, 1.5], hr: [0.42, 1.15], fl: [0.18, 0.12], fr: [0.3, 0.3] }); }
+    if (g.st === 'ko') return pose({ rot: 1.52, hl: [0.05, 0.85], hr: [0.24, 1.75], fl: [0.02, 0.05], fr: [0.2, 0.16], head: [0.08, 1.6] });
+    if (g.st === 'dead') return pose({ rot: 1.56, hl: [-0.04, 1.8], hr: [0.12, 1.0], fl: [0, 0], fr: [0.06, 0.12], head: [-0.02, 1.62] });
+    if (g.st === 'held') return pose({ hip: [-0.08, 0.76], neck: [-0.16, 1.26], head: [-0.1, 1.44], hl: [0.02, 1.36], hr: [0.08, 1.38], fl: [0.16, 0], fr: [0.3, 0.04] });
+    if (g.st === 'stun') return pose({ hip: [-0.12, 0.8], neck: [-0.3, 1.28], head: [-0.36, 1.46], hl: [0.08, 1.25], hr: [0.06, 1.05], fl: [-0.3, 0], fr: [0.2, 0.05] });
+    const v = Math.abs(g.vx), run = clamp((v - 1.6) / 1.6, 0, 1), p = g.moving || g.stair >= 0 ? walkPose(r.ph, run) : pose({ neck: [0.02, 1.41 + Math.sin(this.time * 1.9 + g.id) * 0.008] });
+    if (g.st === 'fight') { const a = clamp(g.aimT / T.aimRaise, 0, 1), k = Math.max(a, g.cd > 0 ? 0.75 : 0.35), up = g.ady; p.hr = [lerp(0.34, 0.6, k), lerp(1.0, 1.36 - up * 0.45, k)]; p.hl = [lerp(0.2, 0.42, k), lerp(0.95, 1.28 - up * 0.32, k)]; }
+    else if (g.st === 'search') { p.hr = [0.42, 1.12]; p.hl = [0.3, 1.08]; }
+    return p;
+  }
+  private heroPose(w: World, aim: Forecast | null): Pose {
+    const h = w.hero, t = this.time, r = this.hero;
+    switch (h.st) {
+      case 'air': {
+        const a = Math.atan2(-h.vy, Math.abs(h.vx) + 0.01), v = Math.hypot(h.vx, h.vy);
+        if (h.leapt && v > 4) { const k = clamp(a, -0.9, 1.25); return pose({ hip: [-0.1, 0.62], neck: [0.2, 1.08], head: [0.38, 1.22], hr: [0.76, 1.3], hl: [0.1, 0.72], fl: [-0.62, 0.32], fr: [-0.24, 0.24], rot: (k - 0.35) * 0.62 }); }
+        return pose({ hip: [0, 0.72], neck: [0.06, 1.22], head: [0.12, 1.42], hl: [-0.38, 1.42], hr: [0.42, 1.5], fl: [-0.24, 0.2], fr: [0.26, 0.34] });
+      }
+      case 'cling': return pose({ hip: [-0.12, 0.62], neck: [-0.02, 1.13], head: [0, 1.33], hr: [0.27, 1.5], hl: [0.27, 1.12], fl: [0.24, 0.12], fr: [0.24, 0.42] });
+      case 'climb': { const a = Math.sin(h.y * 4.2); return pose({ hip: [-0.16, 0.7], neck: [-0.04, 1.22], head: [0, 1.42], hr: [0.17, 1.4 + a * 0.22], hl: [0.17, 1.4 - a * 0.22], fl: [0.15, 0.25 + a * 0.18], fr: [0.15, 0.25 - a * 0.18] }); }
+      case 'mantle': return pose({ hip: [0, 0.6], neck: [0.2, 1.02], head: [0.3, 1.2], hr: [0.42, 0.62], hl: [0.36, 0.56], fl: [-0.2, 0.05], fr: [0.3, 0.3] });
+      case 'pin': { const q = this.punch; return pose({ hip: [-0.02, 0.5], neck: [0.18 + q * 0.1, 0.98 - q * 0.08], head: [0.28 + q * 0.12, 1.16 - q * 0.1], hr: q > 0.45 ? [0.52, 0.34] : [-0.05, 1.28], hl: [0.42, 0.42], fl: [-0.34, 0.02], fr: [0.3, 0.05] }); }
+      case 'strike': return pose({ hip: [0.08, 0.8], neck: [0.26, 1.3], head: [0.32, 1.5], hr: this.punch > 0.4 ? [0.78, 1.42] : [0.1, 1.2], hl: [0.16, 1.16], fl: [-0.34, 0], fr: [0.36, 0] });
+      case 'choke': return pose({ hip: [-0.06, 0.82], neck: [0.03, 1.34], head: [0.0, 1.55], hr: [0.46, 1.36], hl: [0.36, 1.26], fl: [-0.28, 0], fr: [0.12, 0] });
+      case 'dead': return pose({ rot: 1.55, hl: [0.1, 1.75], hr: [0.2, 0.8], fl: [0, 0], fr: [0.16, 0.2] });
+    }
+    const v = Math.abs(h.vx);
+    if (h.leapt && v > 1) return pose({ hip: [-0.18, 0.42], neck: [-0.12, 0.92], head: [0, 1.1], hl: [-0.42, 0.22], hr: [0.2, 0.98], fl: [0.1, 0.02], fr: [0.52, 0.04] });
+    if (aim) { const u = Math.sign(aim.vel[0]) * h.f || 1; return pose({ hip: [-0.1 * u, 0.55], neck: [0.14 * u, 0.98], head: [0.24 * u, 1.16], hl: [-0.4 * u, 0.7], hr: [0.3 * u, 0.24], fl: [-0.32, 0], fr: [0.28, 0] }); }
+    if (v > 0.2 || h.st === 'stairs') return walkPose(r.ph, clamp((v - 2.4) / 3.2, 0, 1), h.wounds ? 0.1 : 0.02);
+    const b = Math.sin(t * 2.2) * 0.012, k = h.wounds ? 0.1 : 0; return pose({ hip: [0, 0.87 - this.squash * 0.35 - k * 0.4], neck: [0.03 + k + this.squash * 0.12, 1.41 + b - this.squash * 0.42 - k], head: [0.07 + k * 1.3 + this.squash * 0.18, 1.61 + b - this.squash * 0.48 - k], hr: k ? [0.13, 0.95] : [0.17, 0.84 - this.squash * 0.4], fl: [-0.16 - this.squash * 0.1, 0], fr: [0.15 + this.squash * 0.1, 0] });
+  }
+
+  draw(w: World, al: number, dt: number, gdt: number, o: { aim: Forecast | null; prompts: Prompt[]; slow: number }) {
+    this.time += gdt + dt * 0.05; const h = w.hero, hx = lerp(h.px, h.x, al), hy = lerp(h.py, h.y, al); this.punch = Math.max(0, this.punch - gdt * 7); this.squash = Math.max(0, this.squash - gdt * 5);
+    this.camera(w, hx, hy, dt, o.aim);
+    const ease = 1 - Math.exp(-(gdt * 20 + dt * 1.2)), light = lightAt(w, hx, hy);
+    this.heroLight = lerp(this.heroLight, light === 'lit' ? 1 : light === 'dim' ? 0.5 : 0, 1 - Math.exp(-dt * 9));
+    // rooms fade between lit and dark
+    this.roomArt.forEach((r, i) => { r.level = lerp(r.level, w.lights[i] ? 1 : 0, 1 - Math.exp(-dt * 16)); r.lit.alpha = r.bulb.alpha = r.level; r.dark.alpha = (1 - r.level) * 0.8; for (const s of r.spill) s.alpha = r.level * 0.24; });
+    this.drawFixtures(w); this.drawGuards(w, al, gdt, dt, ease); this.drawHero(w, hx, hy, gdt, dt, ease, o.aim); this.drawFx(gdt); this.drawAim(w, o); this.drawUi(w, al, dt, o.prompts);
+    this.flashLife = Math.max(0, this.flashLife - gdt * 14 - dt * 2); this.flash.alpha = this.flashLife;
+  }
+
+  private camera(w: World, hx: number, hy: number, dt: number, aim: Forecast | null) {
+    const c = this.cam, h = w.hero, moved = Math.hypot(hx - this.lastHero[0], hy - this.lastHero[1]); this.lastHero = [hx, hy];
+    if (moved > 0.01 && !aim) { const k = Math.exp(-dt * 4); c.panX *= k; c.panY *= k; }
+    let tx = hx + h.f * 1.6 + h.vx * 0.12, ty = hy - 1.4 + clamp(h.vy, -8, 14) * 0.08, z = 1;
+    if (aim) { tx = lerp(hx, aim.x, 0.5); ty = lerp(hy - 1.2, aim.y - 1, 0.45); z = clamp(Math.hypot(aim.x - hx, (aim.y - hy) * 1.6) / 11, 1, 1.35); }
+    const vh = this.title ? 15.6 : 9.2 * c.zoom * z, k = this.h / (vh * S), vw = this.w / (k * S), b = this.lv.bounds;
+    tx += c.panX; ty += c.panY; if (this.title) { tx = c.x = -1.5; ty = c.y = -6.2; } const e = 1 - Math.exp(-dt * (aim ? 6 : 7));
+    c.x = lerp(c.x, tx, e); c.y = lerp(c.y, ty, e); c.z = lerp(c.z || k, k, 1 - Math.exp(-dt * 8));
+    c.x = vw > b.x1 - b.x0 ? (b.x0 + b.x1) / 2 : clamp(c.x, b.x0 + vw / 2, b.x1 - vw / 2); c.y = Math.min(c.y, 1.7 - vh / 2 + 0.6);
+    const d = Math.exp(-dt * 16); c.sx *= -d; c.sy *= -d;
+    this.world.scale.set(c.z); this.world.position.set(this.w / 2 - (c.x + c.sx) * S * c.z, this.h / 2 - (c.y + c.sy) * S * c.z);
+    this.far.x = (c.x - 10) * S * 0.78; this.far.y = (c.y + 8) * S * 0.6; this.mid.x = (c.x - 10) * S * 0.5; this.mid.y = (c.y + 8) * S * 0.35;
+  }
+
+  private drawFixtures(w: World) {
+    const g = this.fixtures.clear(), R = (x: number, y: number, a: number, b: number, col: number, al = 1) => g.rect(x * S, y * S, a * S, b * S).fill({ color: col, alpha: al });
+    w.lv.panes.forEach((p, i) => {
+      const s = w.panes[i].st, L = p.x1 - p.x0, H = p.y1 - p.y0;
+      if (p.flat) { R(p.x0, p.y0 + 0.12, L, 0.08, 0x24345c, s === 2 ? 0.4 : 1); if (s === 0) { R(p.x0, p.y0, L, 0.12, 0xa9d4ff, 0.5); R(p.x0 + L * 0.2, p.y0, L * 0.2, 0.04, 0xffffff, 0.8); } if (s === 1) R(p.x0, p.y0, L * 0.12, 0.12, 0xa9d4ff, 0.6); return; }
+      R(p.x0 - 0.1, p.y0 - 0.05, 0.3, 0.06, 0x3a4b7c); R(p.x0 - 0.16, p.y1, 0.42, 0.07, 0x5a70ac);
+      if (s === 0) { R(p.x0, p.y0, L, H, 0xa9d4ff, 0.42); R(p.x0 + 0.02, p.y0 + 0.2, 0.03, H * 0.4, 0xffffff, 0.75); R(p.x0 - 0.03, p.y0 + H / 2, 0.16, 0.05, 0x3a4b7c); }
+      if (s === 1) { R(p.x0, p.y0, L, H * 0.2, 0xa9d4ff, 0.6); }
+      if (s === 2) for (const [a, b, c] of [[0, 0.25, 0], [0.04, 0.14, 0], [0, 0.18, 1], [0.05, 0.3, 1]]) g.poly([(p.x0 + a) * S, (c ? p.y1 : p.y0) * S, (p.x1) * S, (c ? p.y1 : p.y0) * S, (p.x0 + 0.05) * S, (c ? p.y1 - b : p.y0 + b) * S]).fill({ color: 0xcfe8ff, alpha: 0.75 });
+    });
+    w.lv.doors.forEach((d, i) => {
+      const s = w.doors[i], y = d.y - d.h;
+      if (!s.open) { R(d.x - 0.15, y, 0.3, d.h, 0x0d1426); R(d.x - 0.08, y, 0.16, d.h, 0x8a5434); R(d.x - 0.08, y, 0.04, d.h, 0xb4754a); R(d.x - 0.13, d.y - 1.08, 0.26, 0.07, 0xe9c476); }
+      else { const a = d.x + s.dir * 0.08, b = d.x + s.dir * 0.78; g.poly([a * S, y * S, b * S, (y + 0.1) * S, b * S, (d.y + 0.03) * S, a * S, d.y * S]).fill({ color: 0x7a4a30, alpha: 0.92 }).stroke({ width: 2, color: 0x4a2c1f }); g.circle((b - s.dir * 0.12) * S, (d.y - 1.04) * S, 0.05 * S).fill(0xe9c476); }
+    });
+    w.lv.rooms.forEach((r, i) => { R(r.sw - 0.07, r.y1 - 1.42, 0.14, 0.2, 0xe9e2d0); R(r.sw - 0.025, r.y1 - (w.lights[i] ? 1.4 : 1.33), 0.05, 0.08, w.lights[i] ? 0xffb43a : 0x4a5674); });
+  }
+
+  private drawGuards(w: World, al: number, gdt: number, dt: number, ease: number) {
+    const g = this.guardsG.clear(), cg = this.cones.clear();
+    for (const e of w.guards) {
+      const r = this.rigs[e.id], x = lerp(e.px, e.x, al), y = lerp(e.py, e.y, al); r.ph += (Math.abs(e.x - e.px) * (gdt * 60)) * (Math.abs(e.vx) > 2 ? 3.1 : 4.2);
+      easePose(r.p, this.bodyPose(w, e, r), down(e) || e.st === 'pinned' ? 1 - Math.exp(-(gdt * 16 + dt * 0.4)) : ease);
+      const awake = !down(e) && e.st !== 'pinned' && e.st !== 'held' && e.st !== 'stun';
+      r.cone = lerp(r.cone, awake ? (e.st === 'fight' ? 1.45 : 1) : 0, 1 - Math.exp(-dt * 7));
+      if (r.cone > 0.05 && w.hero.st !== 'dead') {
+        const ex = x + e.f * 0.1, ey = y - 1.55, pts = [ex * S, ey * S], n = 15, a0 = e.st === 'fight' || e.st === 'search' ? 0.83 : 0.61;
+        for (let i = 0; i < n; i++) { const a = lerp(-a0, a0, i / (n - 1)), ux = Math.cos(a) * e.f, uy = Math.sin(a), max = T.seeLit * r.cone, t = reach(w, ex, ey, ux * max, uy * max) * max; let d = 0; while (d < t && d < sightRange(lightAt(w, ex + ux * d, ey + uy * d + 0.8)) * r.cone) d += 0.25; d = Math.min(d, t); pts.push((ex + ux * d) * S, (ey + uy * d) * S); } // where he could really see you, given the light there
+        const col = e.st === 'fight' ? C.danger : e.st === 'calm' ? 0xfff4d6 : C.warn; cg.poly(pts).fill({ color: col, alpha: e.st === 'calm' ? 0.11 : 0.2 }).stroke({ width: 1.5, color: col, alpha: 0.28 });
+      }
+      const skin: Skin = { near: 0x2a2236, far: 0x1c1728, body: 0x352a42, head: 0xd9a07c, hero: false, bulk: 1.12 };
+      const d = drawFigure(g, x, y, e.f, r.p, skin, S), lie = Math.abs(r.p.rot) > 0.7;
+      // flat cap and coat tails
+      const c = Math.cos(r.p.rot), s = Math.sin(r.p.rot), at = (ax: number, ay: number): [number, number] => [d.head[0] + (ax * c - ay * s) * e.f * S, d.head[1] - (ax * s + ay * c) * S];
+      const cap = [at(-0.15, 0.02), at(-0.13, 0.13), at(0.05, 0.16), at(0.13, 0.06), at(0.24, 0.03), at(0.24, 0.0)]; g.poly(cap.flat()).fill(0x18131f);
+      if (!lie) { g.poly([d.hip[0] - 0.17 * S, d.hip[1] - 0.12 * S, d.hip[0] + 0.17 * S, d.hip[1] - 0.12 * S, d.hip[0] + 0.21 * S - e.vx * 1.2, d.hip[1] + 0.26 * S, d.hip[0] - 0.21 * S - e.vx * 1.2, d.hip[1] + 0.26 * S]).fill(0x352a42); }
+      if (!down(e) && e.st !== 'pinned' && e.st !== 'held') { // the gun
+        const ready = e.st === 'fight' || e.st === 'search', ax = e.st === 'fight' && e.aimT > 0.05 ? e.adx : ready ? e.f : e.f * 0.3, ay = e.st === 'fight' && e.aimT > 0.05 ? e.ady : ready ? 0.15 : 0.95, m = Math.hypot(ax, ay), ux = ax / m, uy = ay / m, X = d.hand[0], Y = d.hand[1];
+        g.moveTo(X - ux * 0.05 * S, Y - uy * 0.05 * S).lineTo(X + ux * 0.27 * S, Y + uy * 0.27 * S).stroke({ width: 0.085 * S, color: 0x0b0d14, cap: 'butt' }); g.moveTo(X, Y).lineTo(X - ux * 0.05 * S - uy * e.f * -0.1 * S, Y + 0.12 * S).stroke({ width: 0.07 * S, color: 0x0b0d14 });
+      } else if (down(e) && !lie) { /* mid-fall */ }
+      if (e.st === 'fight' && e.aimT > 0.02) {
+        const ox = x + e.adx * 0.55, oy = y - 1.4 + e.ady * 0.55, t = reach(w, ox, oy, e.adx * 30, e.ady * 30), k = clamp(e.aimT / (T.aimRaise + T.aimSteady), 0, 1), lock = e.aimT > T.aimRaise + T.aimSteady - T.aimLock;
+        cg.moveTo(ox * S, oy * S).lineTo((ox + e.adx * 30 * t) * S, (oy + e.ady * 30 * t) * S).stroke({ width: lock ? 5 : 1 + k * 2.5, color: lock ? 0xffffff : C.danger, alpha: 0.3 + k * 0.7 });
+      }
+    }
+  }
+
+  private drawHero(w: World, x: number, y: number, gdt: number, dt: number, ease: number, aim: Forecast | null) {
+    const g = this.heroG.clear(), h = w.hero, r = this.hero, L = this.heroLight; r.ph += Math.abs(h.x - h.px) * (gdt * 60) * (Math.abs(h.vx) > 4 ? 2.55 : 3.7);
+    const target = this.heroPose(w, aim); easePose(r.p, target, h.st === 'pin' || h.st === 'strike' ? 1 - Math.exp(-(gdt * 38 + dt)) : h.st === 'air' ? 1 - Math.exp(-(gdt * 26 + dt)) : aim ? 1 - Math.exp(-dt * 16) : ease);
+    const f = aim && Math.abs(aim.vel[0]) > 0.4 && h.st === 'ground' ? h.f : h.f, cape = mix(0x0f6a5d, C.mint, L), shade = mix(0x0a4a42, 0x18b79d, L);
+    const dead = h.st === 'dead', c0 = Math.cos(r.p.rot), s0 = Math.sin(r.p.rot), nx = r.p.neck[0] - 0.05, ny = r.p.neck[1] - 0.02 - 0.12, ax = x + (nx * c0 - ny * s0) * f, ay = y - (0.12 + nx * s0 + ny * c0);
+    // the cape is a chain that trails from the shoulders
+    this.capeAcc += gdt + dt * 0.05; const pts = this.cape, floor = h.st === 'ground' || h.st === 'pin' || dead ? y - 0.02 : 1e9;
+    for (let n = 0; this.capeAcc > 1 / 90 && n < 8; n++) {
+      this.capeAcc -= 1 / 90; const wind = -0.5 - Math.sin(this.time * 1.7) * 0.8;
+      pts.forEach((p, i) => { if (!i) return; const vx = (p.x - p.ox) * 0.955, vy = (p.y - p.oy) * 0.955; p.ox = p.x; p.oy = p.y; p.x += vx + (wind + Math.sin(this.time * 5 + i) * 0.8 - f * 1.2) / 8100; p.y += vy + 13 / 8100; });
+      pts[0].x = ax; pts[0].y = ay;
+      for (let it = 0; it < 4; it++) for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.001, q = (d - 0.135) / d; if (i === 1) { b.x -= dx * q; b.y -= dy * q; } else { a.x += dx * q * 0.5; a.y += dy * q * 0.5; b.x -= dx * q * 0.5; b.y -= dy * q * 0.5; } if (b.y > floor) b.y = floor; if (h.st !== 'air' && (b.x - ax) * f > -0.06 && !dead) b.x = lerp(b.x, ax - f * 0.06, 0.5); }
+    }
+    const ox = ax - pts[0].x, oy = ay - pts[0].y, l: number[] = [], q: number[] = [], mid: number[] = [];
+    pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, m = Math.hypot(dx, dy) || 1, wd = 0.07 + i * 0.03 + Math.sin(this.time * 6 - i * 0.9) * 0.012 * i * 0.6, k = 1 - i / pts.length, X = (p.x + ox * k) * S, Y = (p.y + oy * k) * S; l.push(X + (dy / m) * wd * S, Y - (dx / m) * wd * S); q.unshift(X - (dy / m) * wd * S, Y + (dx / m) * wd * S); mid.push(X, Y); });
+    g.poly([...l, ...q]).fill(cape).stroke({ width: 2, color: cape, join: 'round' });
+    g.moveTo(mid[0], mid[1]); for (let i = 2; i < mid.length; i += 2) g.lineTo(mid[i], mid[i + 1]); g.stroke({ width: 0.07 * S, color: shade, alpha: 0.7, join: 'round' });
+    const blink = h.inv > 0 && Math.floor(this.time * 18) % 2 === 0 && !dead, base = blink ? 0xffffff : mix(0x18244a, 0x2b3c70, L);
+    const d = drawFigure(g, x, y, f, r.p, { near: base, far: mix(0x0a1126, 0x1b2850, L), body: blink ? 0xffffff : mix(0x1c2a56, 0x324781, L), head: base, hero: true, bulk: 1 }, S);
+    // cowl and eye
+    const at = (ax2: number, ay2: number): [number, number] => [d.head[0] + (ax2 * c0 - ay2 * s0) * f * S, d.head[1] - (ax2 * s0 + ay2 * c0) * S], e0 = at(0.03, 0.03), e1 = at(0.12, 0.045);
+    if (!dead) g.moveTo(...e0).lineTo(...e1).stroke({ width: 0.045 * S, color: mix(0xaefcee, 0xffffff, L), cap: 'round' });
+    g.poly([...at(-0.12, 0.05), ...at(-0.15, 0.24), ...at(-0.02, 0.12)]).fill(base);
+    // belt line in the cape's colour
+    const b0 = [d.hip[0] - 0.1 * S, d.hip[1] - 0.06 * S], b1 = [d.hip[0] + 0.1 * S, d.hip[1] - 0.06 * S]; if (Math.abs(r.p.rot) < 0.6) g.moveTo(b0[0], b0[1]).lineTo(b1[0], b1[1]).stroke({ width: 0.05 * S, color: cape });
+    if (h.wounds && !dead && Math.random() < gdt * 1.6) this.burst('drop', 1, x, y - 0.9, 0, 0, 0.6, 0.045, 0.9, this.floorUnder(x, y));
+  }
+
+  private drawFx(dt: number) {
+    const g = this.fxG.clear();
+    for (const b of this.bits) {
+      b.t += dt; b.vy += (b.k === 'dust' ? 1 : 20) * dt; if (b.k === 'dust') { b.vx *= Math.exp(-dt * 6); b.vy *= Math.exp(-dt * 6); } b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * dt;
+      if (b.y > b.floor - 0.02 && b.k !== 'dust') { b.y = b.floor - 0.02; if (b.k === 'drop') { b.t = b.max; this.stains.ellipse(b.x * S, (b.floor + 0.015) * S, b.s * 2 * S, b.s * 0.5 * S).fill({ color: 0x5a0f1c, alpha: 0.8 }); continue; } b.vy *= -0.32; b.vx *= 0.55; b.vr *= 0.4; }
+      const k = 1 - b.t / b.max; if (k <= 0) continue; const X = b.x * S, Y = b.y * S, s = b.s * S;
+      if (b.k === 'dust') g.circle(X, Y, s * (1.6 - k * 0.7)).fill({ color: 0xb9c3dc, alpha: k * 0.35 });
+      else if (b.k === 'drop') g.circle(X, Y, s).fill(0x7a1526);
+      else if (b.k === 'spark') g.moveTo(X, Y).lineTo(X - b.vx * 0.02 * S, Y - b.vy * 0.02 * S).stroke({ width: 2, color: 0xffd98a, alpha: k });
+      else { const c = Math.cos(b.r) * s, n = Math.sin(b.r) * s; g.poly([X + c, Y + n, X - n * 0.7, Y + c * 0.7, X - c * 0.6, Y - n * 0.6]).fill({ color: b.k === 'wood' ? 0x9a6340 : Math.sin(b.r * 2) > 0.5 ? 0xffffff : 0xa9d4ff, alpha: Math.min(1, k * 2) * 0.9 }); }
+    }
+    this.bits = this.bits.filter((b) => b.t < b.max);
+    for (const r of this.rings) { r.t += dt * (r.r > 20 ? 1.7 : 2.4); const k = 1 - Math.pow(1 - Math.min(1, r.t), 3), loud = r.r >= 9; if (r.t < 1) g.circle(r.x * S, r.y * S, r.r * k * S).stroke({ width: loud ? 4 : 2, color: r.what === 'shot' ? C.danger : loud ? C.warn : 0xcfe0ff, alpha: (1 - r.t) * (loud ? 0.75 : 0.45) }); }
+    this.rings = this.rings.filter((r) => r.t < 1);
+    for (const s of this.shots) { s.t += dt * 7; const k = 1 - s.t; if (k > 0) { const q = clamp(s.t * 1.6, 0, 0.9); g.moveTo(lerp(s.x, s.x2, q) * S, lerp(s.y, s.y2, q) * S).lineTo(s.x2 * S, s.y2 * S).stroke({ width: 6 * k, color: 0xffedc2, alpha: k }); } }
+    this.shots = this.shots.filter((s) => s.t < 1);
+    for (const s of this.stars) { // a comic-book impact star, held through the freeze
+      const n = 11, k = 1 - s.t, R = s.big * (1.05 + s.t * 0.6), p: number[] = [], p2: number[] = []; for (let i = 0; i < n * 2; i++) { const a = (i / (n * 2)) * 6.283 + s.x, q = i % 2 ? 0.42 : 1 - ((i * 7) % 5) * 0.09; p.push((s.x + Math.cos(a) * R * q) * S, (s.y + Math.sin(a) * R * q) * S); p2.push((s.x + Math.cos(a) * R * q * 0.6) * S, (s.y + Math.sin(a) * R * q * 0.6) * S); }
+      g.poly(p).fill({ color: 0xffffff, alpha: k * 0.95 }).poly(p2).fill({ color: C.mint, alpha: k }); s.t += dt * 8; }
+    this.stars = this.stars.filter((s) => s.t < 1);
+  }
+
+  private drawAim(w: World, o: { aim: Forecast | null; slow: number }) {
+    const g = this.aimG.clear(), a = o.aim; if (!a) return; const col = a.end === 'dead' ? C.danger : C.mint;
+    let acc = 0; const n = a.pts.length;
+    for (let i = 1; i < n; i++) { const [x0, y0] = a.pts[i - 1], [x1, y1] = a.pts[i]; acc += Math.hypot(x1 - x0, y1 - y0); if (acc > 0.34) { acc = 0; const k = 1 - (i / n) * 0.45; g.circle(x1 * S, y1 * S, 0.075 * S * k + 1).fill({ color: 0x061512, alpha: 0.55 }).circle(x1 * S, y1 * S, 0.06 * S * k + 0.6).fill(col); } }
+    for (const r of a.noises) if (r.r > 1) { g.circle(r.x * S, r.y * S, r.r * S).fill({ color: C.warn, alpha: 0.045 }).stroke({ width: 2.5, color: C.warn, alpha: 0.55 }); }
+    if (a.end === 'pin' && a.guard >= 0) { const X = a.x * S, Y = (a.y - 0.75) * S, R = 0.95 * S, q = Math.sin(performance.now() / 90) * 3; for (let i = 0; i < 4; i++) { const t = i * 1.571 + 0.785; g.moveTo(X + Math.cos(t - 0.45) * (R + q), Y + Math.sin(t - 0.45) * (R + q)).arc(X, Y, R + q, t - 0.45, t + 0.45).stroke({ width: 5, color: C.mint }); } }
+    else if (a.end === 'cling' || a.end === 'mantle') g.circle(a.x * S, (a.y - 0.7) * S, 0.24 * S).stroke({ width: 4, color: col });
+    else if (a.end === 'land') g.ellipse(a.x * S, a.y * S, 0.42 * S, 0.09 * S).stroke({ width: 4, color: col });
+    void w;
+  }
+
+  private label(i: number): Text { while (this.texts.length <= i) { const t = new Text({ text: '', style: { fontFamily: 'Barlow Condensed', fontWeight: '700', fontSize: 15, fill: 0xffffff, stroke: { color: 0x070b18, width: 4, join: 'round' } }, resolution: 3 }); t.anchor.set(0.5, 0); this.texts.push(t); this.ui.addChild(t); } return this.texts[i]; }
+  private drawUi(w: World, al: number, dt: number, prompts: Prompt[]) {
+    const g = this.uiG.clear();
+    for (const e of w.guards) {
+      if (down(e) || e.st === 'pinned' || e.st === 'held') continue; const [x, y] = this.toScreen(lerp(e.px, e.x, al), lerp(e.py, e.y, al) - 2.05);
+      if (e.st === 'fight') { g.poly([x - 5, y - 22, x + 5, y - 22, x + 2.5, y - 7, x - 2.5, y - 7]).fill(C.danger).circle(x, y - 1, 3).fill(C.danger); }
+      else if (e.aware > 0.03) { g.circle(x, y - 10, 10).fill({ color: 0x070b18, alpha: 0.75 }); const a = clamp(e.aware, 0, 1); g.moveTo(x, y - 10).arc(x, y - 10, 9, -1.571, -1.571 + a * 6.283).lineTo(x, y - 10).fill(a > 0.6 ? C.danger : C.warn); }
+    }
+    for (const [id, s] of this.says) {
+      s.t += dt; const e = w.guards[id]; if (s.t > 1.7 || (down(e) && s.t > 0.2)) { s.txt.destroy(); this.says.delete(id); continue; }
+      const [x0, y0] = this.toScreen(lerp(e.px, e.x, al), lerp(e.py, e.y, al) - 2.05), W = s.txt.width / 2 + 9, x = clamp(x0, W + 4, this.w - W - 4), y = Math.max(20, y0 - 44), k = Math.min(1, s.t * 12); s.txt.position.set(x, y); s.txt.scale.set(k);
+      g.roundRect(x - W * k, y - 13 * k, W * 2 * k, 26 * k, 7).fill(C.paper).poly([x0 - 6, y + 12 * k, x0 + 6, y + 12 * k, x0, y + 21 * k]).fill(C.paper);
+    }
+    for (const t of this.texts) t.visible = false;
+    prompts.forEach((p, i) => {
+      const [x, y] = this.toScreen(p.x, p.y), t = this.label(i), r = p.hot ? 17 : 13; g.circle(x, y, r + 2).fill({ color: 0x070b18, alpha: 0.7 }).circle(x, y, r).stroke({ width: 3, color: C.mint });
+      if (p.key === 'up' || p.key === 'down') { const s = p.key === 'up' ? -1 : 1; g.poly([x - 7, y - 4 * s, x + 7, y - 4 * s, x, y + 6 * s]).fill(C.mint); } else g.circle(x, y, p.hot ? 7 : 4.5).fill(C.mint);
+      t.visible = true; t.text = p.label; t.position.set(x, y + r + 2);
+    });
+  }
+  resize(w: number, h: number) { this.w = w; this.h = h; this.app.renderer.resize(w, h); this.cam.z = 0; }
+}

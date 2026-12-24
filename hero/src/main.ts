@@ -1,0 +1,190 @@
+import './style.css';
+import { Application } from 'pixi.js';
+import { mercer } from './sim/level';
+import { canLeap, forecast, leapVel, newWorld, stairsNear, step, targets, DT, type Cmd, type Forecast, type Target, type World } from './sim/sim';
+import { DEFAULTS, T, type Tuning } from './sim/tuning';
+import { load, quantise, Recorder } from './sim/replay';
+import { Scene, type Prompt } from './view/scene';
+import { Input, type Aim } from './input';
+import { Sound } from './audio';
+import { FEATS, headline, tally } from './headline';
+
+const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
+const mem = { get<X>(k: string, d: X): X { try { const v = localStorage.getItem('collateral.' + k); return v ? { ...d, ...JSON.parse(v) } : d; } catch { return d; } }, set(k: string, v: unknown) { try { localStorage.setItem('collateral.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
+const opts = mem.get('opts', { sling: false, assist: true, vol: 0.8 }), feats = mem.get<Record<string, boolean>>('feats', {});
+Object.assign(T, mem.get<Partial<Tuning>>('tune', {}));
+const VERSION = '0.1';
+
+type Mode = 'title' | 'play' | 'paused' | 'dead' | 'won' | 'replay';
+const lv = mercer(), root = $('app'), panel = $('panel'), hint = $('hint'), men = $('men'), snd = new Sound(); snd.vol = opts.vol;
+let w: World = newWorld(lv), mode: Mode = 'title', rec = new Recorder(), lastRec = '', film: Cmd[] = [], filmI = 0, after: Mode = 'title', realTune: Tuning | null = null;
+let acc = 0, scale = 1, freeze = 0, pend: { leap?: Aim; age: number; use?: Target; hit?: boolean } = { age: 0 }, autoMy = 0, autoT = 0, over = 0, pounces = 0, quiet = 0, falls = 0, taught = new Set<string>(), aimKey = '', aimF: Forecast | null = null;
+
+const app = new Application();
+await app.init({ background: 0x070b18, antialias: true, resolution: Math.min(window.devicePixelRatio || 1, 2), autoDensity: true, preference: 'webgl', autoStart: false, powerPreference: 'high-performance' });
+await Promise.all(['400 20px Anton', '700 20px "Barlow Condensed"', '500 20px "Barlow Condensed"'].map((f) => document.fonts.load(f))).catch(() => {});
+$('stage').appendChild(app.canvas);
+const scene = new Scene(app, lv), input = new Input($('stage'), opts); scene.reset(w);
+
+function layout() {
+  const W = window.innerWidth, H = window.innerHeight, turn = H > W, a = turn ? H : W, b = turn ? W : H; // a phone held upright gets the game sideways anyway
+  root.style.width = a + 'px'; root.style.height = b + 'px'; root.style.transform = turn ? `translateX(${W}px) rotate(90deg)` : ''; root.classList.toggle('turn', turn);
+  input.rotated = turn; input.width = a; scene.resize(a, b); scene.snap(w);
+}
+window.addEventListener('resize', layout); layout();
+
+// ---------------------------------------------------------------- aiming
+
+function velOf(a: Aim): [number, number] { return leapVel(w, a.dx, a.dy, a.power); }
+/** The forecast for this aim, nudged on to a gunman if one is only a hair away. What is drawn is what you get. */
+function look(a: Aim): Forecast {
+  const key = [w.tick, a.dx.toFixed(1), a.dy.toFixed(1), a.power.toFixed(2)].join(); if (aimF && key === aimKey) return aimF;
+  const v = velOf(a); let f = forecast(w, v);
+  if (opts.assist && f.end !== 'pin') for (const [da, dp] of [[0.045, 1], [-0.045, 1], [0.09, 1], [-0.09, 1], [0, 0.94], [0, 1.05]]) {
+    const c = Math.cos(da), s = Math.sin(da), q = forecast(w, [(v[0] * c - v[1] * s) * dp, (v[0] * s + v[1] * c) * dp]); if (q.end === 'pin') { f = q; break; }
+  }
+  aimKey = key; return (aimF = f);
+}
+const usable = (): Target[] => (mode === 'play' && w.hero.st !== 'pin' ? targets(w) : []);
+function prompts(): Prompt[] {
+  if (mode !== 'play' || input.aim) return []; if (w.hero.st === 'pin') { const g = w.guards[w.hero.g]; return !g ? [] : [{ key: 'pin', x: w.hero.x, y: w.hero.y - 2.1, label: g.st === 'pinned' ? 'Knock out' : g.st === 'ko' ? 'He\u2019s out. Keep hitting to kill' : 'Dead', hot: g.st === 'pinned' }]; }
+  const p: Prompt[] = usable().slice(0, 4).map((t, i) => ({ key: t.kind + ':' + t.id, x: t.x, y: t.y, label: t.label, hot: i === 0 })), s = stairsNear(w);
+  if (s.up) p.push({ key: 'up', x: w.hero.x + 0.5, y: w.hero.y - 2.5, label: 'Up', hot: false }); if (s.down) p.push({ key: 'down', x: w.hero.x - 0.5, y: w.hero.y - 2.5, label: 'Down', hot: false }); return p;
+}
+let shown: Prompt[] = [];
+const near = (x: number, y: number, R: number) => { let b: Prompt | null = null, d = R; for (const p of shown) { const [a, c] = scene.toScreen(p.x, p.y), q = Math.hypot(a - x, c - y); if (q < d) { d = q; b = p; } } return b; };
+input.overPrompt = (x, y) => !!near(x, y, 26) || w.hero.st === 'pin'; input.heroAt = () => scene.toScreen(w.hero.x, w.hero.y - 0.8);
+input.onPinch = (dx, dy, z) => { const k = scene.world.scale.x * 48; scene.cam.panX = Math.max(-26, Math.min(26, scene.cam.panX - dx / k)); scene.cam.panY = Math.max(-14, Math.min(12, scene.cam.panY - dy / k)); scene.cam.zoom = Math.max(0.65, Math.min(2.3, scene.cam.zoom * z)); };
+input.onLeap = (a) => { if (mode === 'play') { pend.leap = a; pend.age = 0; } };
+const choose = (p: Prompt | undefined) => { if (!p) return; if (p.key === 'up' || p.key === 'down') { autoMy = p.key === 'up' ? -1 : 1; autoT = 8; return; } const t = usable().find((q) => q.kind + ':' + q.id === p.key); if (t) pend.use = t; };
+input.onTap = (x, y) => {
+  if (mode === 'replay') return endFilm(); if (mode !== 'play') return; if (w.hero.st === 'pin') { pend.hit = true; return; }
+  const p = near(x, y, 58); if (p) choose(p); else if (input.last === 'touch') choose(shown.find((q) => q.key.startsWith('guard')));
+};
+input.onKey = (k) => {
+  if (k === 'pause') { if (mode === 'play') pause(); else if (mode === 'paused') resume(); else if (mode === 'replay') endFilm(); return; }
+  if (k === 'restart') { if (mode === 'play' || mode === 'dead' || mode === 'won') start(); return; }
+  if (mode === 'title' || mode === 'won') { if (k === 'hop') start(); return; } if (mode === 'dead') { if (over > 0.4) start(); return; } if (mode === 'replay') return endFilm(); if (mode !== 'play') return;
+  if (k === 'use') { if (w.hero.st === 'pin') pend.hit = true; else choose(shown[0]); }
+  if (k === 'hop') { if (input.aim) return; const d = Math.abs(input.mx) > 0.2 ? Math.sign(input.mx) : 0; pend.leap = { dx: d * 0.75, dy: -1, power: 0.62 }; pend.age = 0; }
+};
+for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown']) window.addEventListener(e, () => snd.unlock(), { passive: true });
+
+// ---------------------------------------------------------------- the clock
+
+function handle() {
+  for (const e of w.ev) {
+    scene.event(w, e); if (e.k === 'glass') snd.play('glass'); if (e.k === 'shot') snd.play('shot');
+    if (e.k === 'fx') {
+      snd.play(e.name, e.v); const n = e.name;
+      if (n === 'pounce') { freeze = T.hitstopPounce; pounces++; buzz(35); } if (n === 'kill' || n === 'crush') { freeze = T.hitstopKill; buzz(60); } if (n === 'punch') { freeze = Math.max(freeze, 0.035); buzz(15); } if (n === 'sleep') quiet++; if (n === 'crush') falls++;
+      if (n === 'wound') { freeze = 0.12; buzz(120); } if (n === 'death') { freeze = 0.2; buzz(260); } if (n === 'land' && (e.v ?? 0) > 4) buzz(12);
+    }
+  }
+}
+const buzz = (ms: number) => { if (mode === 'play') try { navigator.vibrate?.(ms); } catch { /* unsupported */ } };
+function tick() {
+  if (mode === 'replay') { const c = film[filmI++]; if (!c) { if (filmI > film.length + 70) endFilm(); return void step(w, { mx: 0, my: 0 }); } step(w, c); handle(); return; }
+  let c: Cmd = { mx: 0, my: 0 };
+  if (mode === 'play') {
+    c = { mx: input.aim ? 0 : input.mx, my: autoT > 0 ? autoMy : input.my }; if (autoT > 0) { autoT--; if (w.hero.st === 'stairs') autoT = 0; }
+    if (pend.leap) { if (canLeap(w.hero)) { const f = look(pend.leap); c.leap = f.vel; pend.leap = undefined; aimF = null; teach('leap'); } else if ((pend.age += DT) > 0.13) pend.leap = undefined; }
+    if (pend.use) { c.use = [pend.use.kind, pend.use.id]; pend.use = undefined; } if (pend.hit) { c.hit = true; pend.hit = undefined; }
+    c = quantise(c); rec.push(c);
+  }
+  step(w, c); if (mode !== 'title') handle();
+}
+let prev = performance.now(), frames = 0, worst = 0;
+function frame(now: number) {
+  requestAnimationFrame(frame); const dt = Math.min(0.05, (now - prev) / 1000); if (frames++ > 30) worst = Math.max(worst, now - prev); prev = now;
+  input.enabled = mode === 'play' || mode === 'replay'; input.poll();
+  const still = mode === 'paused', live = mode === 'play', slow = live && !!input.aim && canLeap(w.hero) && !pend.leap; let g = 0;
+  scale = slow ? Math.max(T.slowmo, scale - dt * 14) : mode === 'dead' ? Math.min(1, scale + dt) : 1; snd.slow(slow);
+  if (freeze > 0) freeze -= dt;
+  else if (!still) { g = dt * scale; if (pend.leap && acc < DT) acc = DT; acc += g; let n = 0; while (acc >= DT && n++ < 5) { acc -= DT; tick(); if (freeze > 0) { acc = 0; break; } } if (n >= 5) acc = 0; }
+  const aim = live && input.aim && canLeap(w.hero) ? look(input.aim) : null; shown = prompts();
+  scene.draw(w, freeze > 0 ? 1 : Math.min(1, acc / DT), dt, g, { aim, prompts: shown, slow: slow ? 1 : 0 }); app.renderer.render(app.stage);
+  $('slow').style.opacity = slow ? '1' : '0'; hud(); teachStep(dt);
+  if (mode !== 'title') snd.music(w.hero.st === 'dead' ? 0 : w.guards.some((q) => q.st === 'fight') ? 1.6 : w.guards.some((q) => q.st === 'search') ? 1 : w.guards.some((q) => q.st === 'curious') ? 0.6 : 0.2);
+  if (live && w.over) { over = 0; lastRec = rec.save(); mode = w.over === 1 ? 'dead' : 'won'; input.clear(); if (mode === 'dead') { scale = 0.25; hint.hidden = true; } }
+  else if (mode === 'dead' || mode === 'won') { const b = over; over += dt; if (mode === 'dead' && b < 0.5 && over >= 0.5) showDead(); if (mode === 'won' && b < 1.5 && over >= 1.5) showPaper(); }
+}
+
+let hudKey = '';
+function hud() {
+  const k = w.guards.map((g) => (g.st === 'ko' ? 'k' : g.st === 'dead' ? 'd' : '.')).join('') + w.hero.wounds + mode; const s = input.stick, kn = $('knob'); kn.hidden = !s; if (s) { kn.style.left = s.x + 'px'; kn.style.top = s.y + 'px'; (kn.firstElementChild as HTMLElement).style.transform = `translate(${Math.max(-48, Math.min(48, s.dx))}px,${Math.max(-48, Math.min(48, s.dy))}px)`; }
+  if (k === hudKey) return; hudKey = k; men.innerHTML = w.guards.map((g) => `<i class="${g.st === 'ko' ? 'ko' : g.st === 'dead' ? 'dead' : ''}"></i>`).join(''); $('wound').hidden = w.hero.wounds !== 1 || mode !== 'play'; $('hud').hidden = mode === 'title'; $('bpause').hidden = mode !== 'play' && mode !== 'replay';
+}
+
+// ---------------------------------------------------------------- teaching, a line at a time
+
+let hintT = 0; const teach = (k: string) => { taught.add(k); };
+function teachStep(dt: number) {
+  if (mode === 'replay') { hint.hidden = false; hint.innerHTML = 'Replay. Tap to stop'; return; } if (mode !== 'play') { if (mode !== 'paused') hint.hidden = true; return; } hintT += dt; const h = w.hero, tch = input.last === 'touch', pad = input.last === 'pad'; let s = '';
+  if (Math.abs(h.x - lv.start.x) > 1.5) teach('walk'); if (w.guards.some((g) => g.st === 'ko' || g.st === 'dead')) { teach('hit'); }
+  if (!taught.has('walk')) s = tch ? '<b>Slide your left thumb</b> to walk. Further to run' : pad ? '<b>Left stick</b> to move' : '<b>A and D</b> to walk. Hold Shift to run';
+  else if (!taught.has('leap')) s = tch ? '<b>Drag on the right</b> to aim a leap. Let go to jump, or drag back to cancel' : pad ? '<b>Right stick</b> to aim, <b>right trigger</b> to leap' : '<b>Hold the mouse button</b> to aim a leap. Let go to jump';
+  else if (h.st === 'pin' && !taught.has('hit')) s = tch ? '<b>Tap</b> to knock him out' : pad ? '<b>X</b> to knock him out' : '<b>Click</b> to knock him out';
+  else if (!taught.has('hit') && hintT < 45) s = 'Leap <b>into a gunman</b> to flatten him. Windows won\u2019t stop you';
+  else if (taught.has('hit') && !taught.has('sneak') && hintT < 90 && w.guards.some((g) => g.st === 'calm' && Math.abs(g.y - h.y) < 0.5 && Math.abs(g.x - h.x) < 9 && (h.x - g.x) * g.f < 0)) s = 'His back is turned. <b>Walk up quietly</b> and take him down';
+  if (quiet) teach('sneak'); if (hint.innerHTML !== s) hint.innerHTML = s; hint.hidden = !s;
+}
+
+// ---------------------------------------------------------------- screens
+
+function show(html: string, shade: boolean, bind: Record<string, () => void> = {}) {
+  panel.innerHTML = html; panel.className = 'on' + (shade ? ' shade' : ''); for (const [k, f] of Object.entries(bind)) panel.querySelector<HTMLElement>(`[data-k=${k}]`)?.addEventListener('click', (e) => { e.stopPropagation(); snd.play('tap'); f(); });
+}
+const hide = () => { panel.className = ''; panel.innerHTML = ''; };
+function begin(m: Mode) { w = newWorld(lv); scene.reset(w); scene.snap(w); acc = 0; scale = 1; freeze = 0; pend = { age: 0 }; autoT = 0; pounces = quiet = falls = 0; aimF = null; over = 0; mode = m; input.clear(); hide(); scene.title = m === 'title'; }
+function start() { if (realTune) { Object.assign(T, realTune); realTune = null; } rec = new Recorder(); hintT = 0; begin('play'); }
+function title() { begin('title'); show(`<div class="title"><h1>Collateral</h1><p>Six gunmen at 14 Mercer Street. Go in however you like.</p><div class="row"><button class="b" data-k="go">Go in</button><button class="b q" data-k="set">Settings</button></div><small>Prototype ${VERSION}: the leap</small></div>`, false, { go: start, set: () => settings(title) }); }
+function pause() { mode = 'paused'; input.clear(); snd.slow(false); show('<div class="card" style="max-width:380px"><h2>Paused</h2><div class="row" style="flex-direction:column;align-items:stretch"><button class="b" data-k="on">Carry on</button><button class="b q" data-k="re">Start again</button><button class="b q" data-k="set">Settings</button></div></div>', true, { on: resume, re: start, set: () => settings(pause) }); }
+function resume() { hide(); mode = 'play'; }
+function showDead() {
+  const l = ['He saw you coming.', 'Capes are not bulletproof.', 'Somebody heard that.', 'Next time, from behind.', 'The city will need another one.'][w.tick % 5];
+  show(`<div class="dead"><h2>Dead</h2><p>${l}</p><div class="row"><button class="b" data-k="re">Again</button><button class="b q" data-k="film">See what happened</button></div></div>`, false, { re: start, film: () => play(lastRec, 'dead') });
+}
+function showPaper() {
+  const t = tally(w, pounces, quiet, falls), [a, b] = headline(t), got = FEATS.filter(([, , f]) => f(t)).map(([k]) => k), fresh = got.filter((k) => !feats[k]); got.forEach((k) => (feats[k] = true)); mem.set('feats', feats); const s = Math.round(t.time);
+  show(`<div class="paper"><div class="mast"><b>The Morning Ledger</b><span>Late city edition</span></div><h2>${a}</h2><p>${b}</p><div class="facts"><span><b>${t.ko}</b> knocked out</span><span><b>${t.dead}</b> killed</span><span><b>${t.windows}</b> ${t.windows === 1 ? 'window' : 'windows'}</span><span>Spotted <b>${t.spotted}</b> ${t.spotted === 1 ? 'time' : 'times'}</span><span><b>${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}</b></span></div><div class="feats">${FEATS.map(([k, n]) => `<span class="${fresh.includes(k) ? 'new' : feats[k] ? 'had' : ''}">${n}</span>`).join('')}</div><div class="row"><button class="b" data-k="re">Again</button><button class="b q" data-k="film">Watch it back</button></div></div>`, true, { re: start, film: () => play(lastRec, 'won') });
+}
+function play(s: string, back: Mode) { const d = load(s); realTune ??= { ...T }; Object.assign(T, DEFAULTS, d.tune); film = d.cmds; filmI = 0; after = back; begin('replay'); }
+function endFilm() { if (realTune) { Object.assign(T, realTune); realTune = null; } if (after === 'title') return title(); const back = after; mode = back; over = 9; hint.hidden = true; if (back === 'dead') showDead(); else { filmToEnd(); showPaper(); } }
+function filmToEnd() { while (filmI < film.length) { step(w, film[filmI++]); handle(); } freeze = 0; }
+
+const NAMES: Partial<Record<keyof Tuning, [string, number, number]>> = {
+  leapMax: ['Leap strength', 9, 18], gravity: ['Gravity', 12, 36], slowmo: ['Speed while aiming', 0, 0.3], run: ['Run speed', 4, 10], walk: ['Walk speed', 1.5, 5], slide: ['Slide grip', 10, 80], hitstopPounce: ['Pounce freeze', 0, 0.2], hitstopKill: ['Kill freeze', 0, 0.3], shake: ['Camera shake', 0, 2],
+  noticeNear: ['Notice time, near', 0.1, 1.5], noticeFar: ['Notice time, far', 0.2, 2.5], aimSteady: ['Gunman aim time', 0.15, 1.2], reload: ['Gunman reload', 0.3, 2], seeLit: ['Sight in the light', 5, 16], seeDim: ['Sight outdoors', 2, 10], guardRun: ['Gunman run speed', 2, 6],
+};
+function settings(back: () => void) {
+  const rows = (Object.entries(NAMES) as [keyof Tuning, [string, number, number]][]).map(([k, [n, a, b]]) => `<label class="set"><span>${n}</span><input type="range" data-t="${k}" min="${a}" max="${b}" step="${(b - a) / 100}" value="${T[k]}"><output>${+T[k].toFixed(2)}</output></label>`).join('');
+  show(`<div class="card"><div class="head"><h2>Settings</h2><button class="b" data-k="ok">Done</button></div>
+<label class="set"><span>Sound</span><input type="range" id="svol" min="0" max="1" step="0.05" value="${opts.vol}"></label>
+<label class="set"><span>Aim help (nudges near misses on to gunmen)</span><input type="checkbox" id="sas" ${opts.assist ? 'checked' : ''}></label>
+<label class="set"><span>Slingshot aiming (drag backwards)</span><input type="checkbox" id="ssl" ${opts.sling ? 'checked' : ''}></label>
+<details><summary>Controls</summary><div class="keys">Touch: left thumb moves, right thumb drags to aim, tap to use. Two fingers on the right side zoom and look around.<br>Keyboard and mouse: A/D walk, Shift run, W/S stairs and drainpipes, hold and release the mouse to leap, E use or hit, Space hop, wheel zoom, R restart, Esc pause.<br>Controller: left stick moves, right stick aims, right trigger leaps, X use or hit, A hop.</div></details>
+<details><summary>Tuning: change how it feels</summary>${rows}<div class="row"><button class="b q" data-k="def">Put it all back</button></div></details>
+<details><summary>Replays</summary><div class="row"><button class="b q" data-k="share" ${lastRec ? '' : 'disabled'}>Share last attempt</button></div></details></div>`, true, {
+    ok: back, def: () => { Object.assign(T, DEFAULTS); mem.set('tune', {}); settings(back); }, share: () => void share(),
+  });
+  panel.querySelectorAll('details').forEach((d) => d.addEventListener('toggle', () => { if (d.open) d.scrollIntoView({ block: 'nearest' }); }));
+  panel.querySelectorAll<HTMLInputElement>('[data-t]').forEach((i) => i.addEventListener('input', () => { const k = i.dataset.t as keyof Tuning; T[k] = +i.value; (i.nextElementSibling as HTMLElement).textContent = String(+T[k].toFixed(2)); const d: Partial<Tuning> = {}; for (const q of Object.keys(DEFAULTS) as (keyof Tuning)[]) if (T[q] !== DEFAULTS[q]) d[q] = T[q]; mem.set('tune', d); }));
+  $<HTMLInputElement>('svol').oninput = (e) => { opts.vol = +(e.target as HTMLInputElement).value; snd.setVol(opts.vol); mem.set('opts', opts); }; $<HTMLInputElement>('sas').onchange = (e) => { opts.assist = (e.target as HTMLInputElement).checked; mem.set('opts', opts); }; $<HTMLInputElement>('ssl').onchange = (e) => { opts.sling = (e.target as HTMLInputElement).checked; mem.set('opts', opts); };
+}
+async function share() {
+  if (!lastRec) return; const f = new File([lastRec], 'collateral-replay.json', { type: 'application/json' });
+  try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], title: 'Collateral replay' }); return; } } catch (e) { if ((e as Error).name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+$('bpause').addEventListener('click', () => (mode === 'replay' ? endFilm() : pause()));
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'play') pause(); snd.hush(true); } else { snd.hush(false); prev = performance.now(); } });
+// on a turned screen the browser would scroll along the wrong axis, so do it by hand
+let drag: { el: HTMLElement; y: number; id: number } | null = null; const ly = (e: PointerEvent) => window.innerWidth - e.clientX;
+panel.addEventListener('pointerdown', (e) => { const el = (e.target as HTMLElement).closest<HTMLElement>('.card,.paper'); if (input.rotated && el && !(e.target as HTMLElement).closest('input')) drag = { el, y: ly(e), id: e.pointerId }; });
+window.addEventListener('pointermove', (e) => { if (drag && e.pointerId === drag.id) { drag.el.scrollTop -= ly(e) - drag.y; drag.y = ly(e); } });
+for (const k of ['pointerup', 'pointercancel']) window.addEventListener(k, () => (drag = null));
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+
+title(); requestAnimationFrame(frame);
+Object.assign(window, { __game: { get w() { return w; }, get mode() { return mode; }, get worst() { const v = worst; worst = 0; return v; }, get frames() { return frames; }, scene, input, T, play: (s: string) => play(s, 'title'), rec: () => rec.save(), forecast, leapVel } });
