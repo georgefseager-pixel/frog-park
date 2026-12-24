@@ -60,10 +60,16 @@ export const NEWS = { id: 'hat-and-retro', title: 'New in the pond!', chapters: 
 
 // The DLCs: extra sets of chapters, each with its own part of the menu, under everything else and above Completed.
 // Until `live` is true a DLC is nowhere in the game (not the menu, the sticker book, the ranks or the title screen)
-// unless "Show DLC stages" is switched on in Debug. To put one live: set live to true, give NEWS its chapters, and
-// raise the ranks for the experience it adds (js/ranks.js).
+// unless "Show DLC stages" is switched on in Debug, which also plays its announcement. To put one live: set live to
+// true (a game already under way then gets the announcement by itself, once, when it next starts) and raise the
+// ranks for the experience it adds (js/ranks.js).
 export const DLC = [
-  { id: 'exotic', name: 'Exotic Frogs', live: false },
+  {
+    id: 'exotic', name: 'Exotic Frogs', live: false,
+    // the announcement (showDlc in ui.js): what is heard from inside the crate before it is opened, and at each pull on the lid
+    inside: ['Psst! Is anybody out there?', 'Is my Frorge in here?', 'Who is standing on my foot bones?', 'Zibbit?', 'Blub blub blub.', 'Are there any carrots out there?'],
+    pulls: ['Ooh! It moved! Pull harder!', 'I can see daylight! Once more!'],
+  },
 ];
 
 export const CHAPTERS = [
@@ -659,5 +665,32 @@ export const CHAPTERS = [
     tight: ['Blub! Blub! Blub! Blub!', 'Blub-blub-blub-blub-blub?!', 'BLUB?!'],
     cheer: ['Blub!', 'Blubby!', 'Blub blub!'],
     done: ['Blub. Blub blub, blub blub blub blub. Blub? BLUB! Blub blub blub, blub blub... blub. Blub blub blub blub blub. Blub.'],
+  },
+  {
+    id: 'toadsie', dlc: 'exotic', name: 'Toadsie', theme: 'Date night', tint: '#d9588a', rung: 18,
+    stars: 6, extras: ['links', 'mystery', 'timer', 'lock', 'wall', 'nap', 'closed', 'rainbow'], skin: { mystery: 'cloche', timer: 'bubble', wall: 'cloud' },
+    look: { bg: 'linear-gradient(170deg, #ffd9e6, #f79bbd 55%, #a8487a)', accent: '#b8325c', accentInk: '#fff', motifs: ['heart', 'specs'] },
+    moods: ['neutral', 'happy', 'sad'],
+    hello: ["I can't wait to see my Frorge!", 'Have you seen my Frorge? Green, gorgeous, lovely glasses.', 'Oh, hello! I was just thinking about my Frorge. I usually am.', 'It is date night with my Frorge! Come and help me get ready.'],
+    win: ['Wait until I tell my Frorge about this!', 'You did it! That deserves a cuddle. Frorge gives the best ones.', 'Oh, my heart did a little hop!', 'All gone! I saved one crumb for my Frorge.', 'Frorge said you were clever, and my Frorge is always right. Nearly always.'],
+    lose: ["Never mind, lovely. Everything is better after a cuddle.", "Shall we try again? I'll hold your hand.", 'Even my Frorge needs two goes sometimes. Do not say I told you.', 'Oh, I love a trier. I love my Frorge more, but I do love a trier.'],
+    start: ['This one is for my Frorge!', 'Quick, before my Frorge gets here!', 'Glasses on, hearts ready!'],
+    tight: ['Ooh, it is getting cosy! Cosy is for me and my Frorge!', 'One pad left! My heart is going boing!', 'Careful! I want my Frorge to hold my hand!'],
+    cheer: ['Mwah!', 'My Frorge would love that!', 'Oh, you sweetheart!'],
+    done: ["Every last bite! Do you know what my favourite thing in the whole pond is? It isn't the snacks, and it isn't the sunshine. It's hearing my Frorge come home. Thank you for the best date night ever. Now, where is my cuddle?"],
+  },
+  {
+    id: 'frorge', dlc: 'exotic', name: 'Frorge', theme: 'A trip for two', tint: '#4f9a58', rung: 21,
+    stars: 7, extras: ['links', 'mystery', 'lock', 'timer', 'wall', 'nap', 'closed', 'rainbow'], skin: { mystery: 'present', timer: 'bubble', wall: 'cloud' },
+    look: { bg: 'linear-gradient(170deg, #bfe8f5, #9ad58a 50%, #c98a4e)', accent: '#c0503a', accentInk: '#fff', motifs: ['gelato', 'column'] },
+    moods: ['neutral', 'happy', 'sad'],
+    hello: ['You remind me of my Toadsie!', 'Have you met my Toadsie? Pink, beautiful, best laugh in the pond.', "I'm taking my Toadsie on a trip! I have packed four kinds of snacks.", 'Toadsie? Is that you? Oh! You have the same lovely smile.'],
+    win: ['Clever AND lovely! You really do remind me of my Toadsie!', 'I am telling my Toadsie about that the moment I get home!', 'That was the second best thing I have seen today. The first was my Toadsie.', 'I have got butterflies! No, do not eat them. They are for Toadsie.', 'Brilliant! That was almost as good as a Toadsie cuddle.'],
+    lose: ['My Toadsie always says one more go. And my Toadsie is always right.', "That was a hard one. Would a hug help? It works on my Toadsie.", 'Oh well! I would lose a hundred times for one smile from my Toadsie.', 'Do not worry. I once got lost on the way to Toadsie. We share a lily pad.'],
+    start: ['For my Toadsie!', 'Let us win this one for Toadsie!', 'Toadsie is watching. Look impressive!'],
+    tight: ['It is as snug as me and Toadsie on one lily pad!', 'Steady! What would my Toadsie do?', 'One pad left! Toadsie, hold my hand!'],
+    cheer: ['Toadsie would love that!', 'Gorgeous! Like my Toadsie.', 'Smooch!'],
+    // George's own words, to the person Toadsie is modelled on: not to be edited
+    done: ["The trip's all done, but our adventures are just starting! I would cross every pond in the world to share a snack with my Toadsie. She is the thing that makes me RIBBIT each morning. And tomorrow? We love all over again."],
   },
 ];

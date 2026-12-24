@@ -233,9 +233,97 @@ header #btnMusic { flex: 0 0 44px; }
 #news .row { position: relative; }
 #newsGo { flex-grow: 1.7; font-size: 18px; }
 #newsBurst { position: absolute; left: 50%; top: 46%; pointer-events: none; }
-#newsBurst i { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; background: center / contain no-repeat; image-rendering: pixelated; opacity: 0; animation: burst 1.9s cubic-bezier(.1, .7, .4, 1) both; }
+#newsBurst i, #dlcBurst i { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; background: center / contain no-repeat; image-rendering: pixelated; opacity: 0; animation: burst 1.9s cubic-bezier(.1, .7, .4, 1) both; }
 @keyframes burst { 0% { opacity: 0; transform: scale(.3); } 8%, 72% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(var(--k)) rotate(var(--turn)); } }
 @media (prefers-reduced-motion: reduce) { #news, #news * , .rays::before { animation: none !important; } }
+/* A new DLC: a crate from the jungle. Everything on the stage is measured in hundredths of its width (--w). */
+#dlc { --w: min(92vw, 420px, 56vh); --u: calc(var(--w) / 100); z-index: 7; padding: max(10px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom)); overflow: hidden; animation: dim .3s;
+  background: radial-gradient(circle at 50% 46%, #ffc46b, #f58a5b 22%, #e0609a 46%, #7a5bd0 76%, #4a35a0); }
+.dlcRays { position: absolute; left: 50%; top: 46%; width: 200vmax; height: 200vmax; margin: -100vmax 0 0 -100vmax; animation: turn 60s linear infinite;
+  background: repeating-conic-gradient(rgba(255, 255, 255, .17) 0 9deg, transparent 9deg 18deg); -webkit-mask-image: radial-gradient(#000 10%, transparent 52%); mask-image: radial-gradient(#000 10%, transparent 52%); }
+.jungle img { position: absolute; width: min(36vw, 190px); pointer-events: none; }
+.jungle .tl { left: -18px; top: -14px; --flip: -1; }
+.jungle .tr { right: -18px; top: -14px; --flip: 1; }
+.jungle .bl { left: -22px; bottom: -16px; --flip: 1; }
+.jungle .br { right: -22px; bottom: -16px; --flip: -1; }
+.jungle .tl { transform-origin: 50% 0; } .jungle .tr { transform-origin: 50% 0; } .jungle .bl, .jungle .br { transform-origin: 50% 100%; }
+.jungle img { animation: sway 5s ease-in-out infinite alternate; }
+.jungle .tr, .jungle .bl { animation-delay: -2.3s; }
+@keyframes sway { from { transform: scaleX(var(--flip)) rotate(-2.5deg); } to { transform: scaleX(var(--flip)) rotate(2.5deg); } }
+.dlcIn { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 400px; text-align: center; }
+#dlcTitle { position: relative; display: grid; place-items: center; height: clamp(58px, 12vh, 104px); margin: 0; }
+#dlcTitle .ribbon { margin: 0; font-size: 27px; animation: pop .45s .15s both; }
+#dlcTitle .big { font-size: clamp(38px, 12.4vw, 56px); font-weight: 900; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
+#dlcTitle .big i { display: inline-block; font-style: normal; color: #ffe14d; transform: rotate(var(--lean)); animation: letter .5s cubic-bezier(.3, 1.5, .5, 1) calc(.55s + var(--k) * .05s) both;
+  text-shadow: 2px 0 #3a2470, -2px 0 #3a2470, 0 2px #3a2470, 0 -2px #3a2470, 2px 2px #3a2470, -2px 2px #3a2470, 2px -2px #3a2470, -2px -2px #3a2470, 3px 0 #3a2470, -3px 0 #3a2470, 0 -3px #3a2470, 0 4px #3a2470, 2px 5px #3a2470, -2px 5px #3a2470, 0 7px #3a2470; }
+#dlcTitle .big i:nth-of-type(3n+2) { color: #b7f06a; } #dlcTitle .big i:nth-of-type(3n) { color: #ff9fd0; }
+@keyframes letter { from { transform: translateY(-55vh) rotate(50deg); } to { transform: rotate(var(--lean)); } }
+#dlcTitle .dlcStamp { top: calc(50% - 50px); right: -14px; padding: 5px 9px 6px; font-size: 16px; --slant: 9deg; animation: stamped .32s cubic-bezier(.3, 0, .6, 1) 1.75s both; }
+#dlcStage { position: relative; flex: 0 0 auto; width: var(--w); height: calc(var(--u) * 84); margin-bottom: 14px; }
+/* the crate: big while it is shut, and smaller once there are frogs all round it */
+#dlcBox { position: absolute; z-index: 3; left: 22%; bottom: 0; width: 56%; height: calc(var(--u) * 35.2); min-height: 0; padding: 0; background: none; box-shadow: none; transform: scale(1.42); transform-origin: 50% 100%; transition: transform .45s cubic-bezier(.3, 1.5, .5, 1);
+  animation: crateDown .75s both; }
+#dlcBox:active { box-shadow: none; }
+#dlcBox .crate { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+#dlcBox .lid { position: absolute; left: -1%; bottom: 91%; width: 102%; transition: transform .25s cubic-bezier(.3, 1.8, .5, 1); }
+#dlcBox .gap { position: absolute; left: 6%; right: 6%; bottom: 95%; height: 0; border-radius: 6px 6px 0 0; background: #2a1420; overflow: hidden; transition: height .25s; }
+#dlcBox .gap .peep { left: 50%; top: 4px; }
+#dlc[data-pulls="1"] .lid { transform: translateY(-9%) rotate(-3deg); } #dlc[data-pulls="1"] .gap { height: 5%; }
+#dlc[data-pulls="2"] .lid { transform: translateY(-46%) rotate(4deg); } #dlc[data-pulls="2"] .gap { height: 15%; }
+#dlcBox.rattle { animation: rattle .5s; } #dlcBox.jolt { animation: jolt .4s; }
+@keyframes crateDown { 0% { transform: translateY(-110vh) scale(1.42) rotate(-8deg); } 55% { transform: scale(1.42); } 66% { transform: scale(1.56, 1.24); } 82% { transform: scale(1.38, 1.48); } 100% { transform: scale(1.42); } }
+@keyframes rattle { 0%, 100% { transform: scale(1.42); } 20% { transform: scale(1.42) rotate(-2deg) translateX(-2px); } 40% { transform: scale(1.42) rotate(2deg) translate(2px, -3px); } 60% { transform: scale(1.42) rotate(-1.5deg); } 80% { transform: scale(1.42) rotate(1deg); } }
+@keyframes jolt { 0%, 100% { transform: scale(1.42); } 30% { transform: scale(1.36, 1.54); } 55% { transform: scale(1.5, 1.33); } 78% { transform: scale(1.4, 1.45); } }
+.peep { position: absolute; display: flex; gap: 1px; transform: translate(-50%, -50%); }
+.peep i { position: relative; width: calc(var(--u) * 2.5); height: calc(var(--u) * 2.9); border-radius: 50%; background: #fff; animation: blink 3.4s infinite; }
+.peep i::after { content: ""; position: absolute; left: 32%; top: 28%; width: 48%; height: 48%; border-radius: 50%; background: #1c1020; animation: glance 4.2s infinite; }
+.peep.one { left: 23.8%; top: 29.3%; } .peep.two { left: 50%; top: 29.3%; } .peep.three { left: 76.3%; top: 29.3%; }
+.peep.two i, .peep.two i::after { animation-delay: -1.2s; } .peep.three i, .peep.three i::after { animation-delay: -2.3s; }
+#dlcBox .gap .peep { transform: translate(-50%, 0); } #dlcBox .gap .peep i { width: calc(var(--u) * 3.6); height: calc(var(--u) * 4); }
+@keyframes blink { 0%, 44%, 52%, 100% { transform: none; } 48% { transform: scaleY(.08); } }
+@keyframes glance { 0%, 30% { transform: translateX(-35%); } 38%, 68% { transform: translateX(35%); } 76%, 100% { transform: translateX(-35%); } }
+#dlcBox .tag { position: absolute; left: 12.5%; top: 48%; width: 53%; height: 33%; padding: calc(var(--u) * 1.1) 0 0 calc(var(--u) * 1.4); border-radius: 3px; background: #fff6df; box-shadow: 0 1px 0 rgba(60, 30, 10, .5), 0 0 0 1px rgba(60, 30, 10, .25); transform: rotate(-2.5deg);
+  text-align: left; font-size: calc(var(--u) * 2.3); line-height: 1.35; font-weight: 700; color: #7a6250; white-space: nowrap; }
+#dlcBox .tag b { display: block; font-size: calc(var(--u) * 3.3); color: #4a3020; }
+#dlcBox .tag img { position: absolute; right: 4%; top: 13%; height: 70%; padding: 1px; background: #fff; outline: 1.5px dotted #d9b98c; }
+#dlcBox .ink { position: absolute; left: 67.5%; top: 50%; width: 20%; padding: 2% 0; border: 1.5px solid #8e2a2a; border-radius: 4px; color: #8e2a2a; font-size: calc(var(--u) * 2.4); font-weight: 800; line-height: 1.1; text-transform: uppercase; transform: rotate(7deg); opacity: .85; }
+#dlcStage .straw { position: absolute; z-index: 2; left: 23%; bottom: calc(var(--u) * 32); width: 54%; visibility: hidden; }
+/* a frog leaps out of the crate: sideways at a steady speed, up and down as a thrown thing goes, and lands with a squash */
+.dlcFrog { position: absolute; z-index: var(--z); left: calc(var(--u) * (var(--x) - 18.5)); bottom: calc(var(--u) * var(--y)); width: 37%; height: calc(var(--u) * 37); min-height: 0; padding: 0; background: none; box-shadow: none; visibility: hidden; }
+.dlcFrog:active { transform: none; box-shadow: none; }
+.dlcFrog span, .dlcFrog img { display: block; width: 100%; height: 100%; }
+.dlcFrog img { filter: drop-shadow(0 3px 0 rgba(58, 36, 112, .3)); transform-origin: 50% 94%; }
+#dlc.open .dlcFrog { visibility: visible; animation: leapX .85s linear var(--at) both; }
+#dlc.open .dlcFrog span { animation: leapY .85s var(--at) both; }
+#dlc.open .dlcFrog img { animation: land .4s calc(var(--at) + .85s), bob 1.7s ease-in-out calc(var(--at) + 1.3s + var(--beat)) infinite; }
+#dlc.open .dlcFrog.high img { animation: land .4s calc(var(--at) + .85s), bounce 1.3s calc(var(--at) + 1.3s + var(--beat)) infinite; }
+#dlc.open .dlcFrog img.natters { animation: natter .5s ease-in-out 3; }
+#dlc.open .dlcFrog.talks { z-index: 5; }
+@keyframes leapX { 0% { z-index: 1; transform: translateX(calc(var(--u) * (50 - var(--x)))) scale(.3); } 45% { z-index: 1; } 46% { z-index: var(--z); } 100% { z-index: var(--z); transform: none; } }
+@keyframes leapY { 0% { transform: translateY(calc(var(--u) * (var(--y) + 4))); animation-timing-function: cubic-bezier(.2, .7, .5, 1); } 50% { transform: translateY(calc(var(--u) * -1 * var(--up))); animation-timing-function: cubic-bezier(.5, 0, .8, .4); } 100% { transform: none; } }
+@keyframes land { 0% { transform: none; } 30% { transform: scale(1.14, .82); } 65% { transform: scale(.95, 1.06); } 100% { transform: none; } }
+@keyframes bob { 50% { transform: scale(1.02, .97); } }
+@keyframes bounce { 0%, 100% { transform: none; animation-timing-function: ease-out; } 50% { transform: translateY(-9%); animation-timing-function: ease-in; } }
+#dlc.open #dlcBox { transform: none; animation: none; }
+#dlc.open .lid { animation: lidOff 1s cubic-bezier(.2, .6, .6, 1) both; }
+#dlc.open .gap, #dlc.open .peep { display: none; }
+#dlc.open .straw { visibility: visible; animation: pop .3s .1s both; }
+@keyframes lidOff { from { transform: translateY(-46%) rotate(4deg); opacity: 1; } 85% { opacity: 1; } to { transform: translate(55vw, -105vh) rotate(620deg); opacity: 0; } }
+#dlc::after { content: ""; position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+#dlc.open::after { animation: flash .5s ease-out; }
+@keyframes flash { from { opacity: .9; } }
+#dlcBurst { position: absolute; left: 50%; top: 52%; pointer-events: none; }
+#dlcSay { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 340px; min-height: 62px; margin: 0 0 10px; text-wrap: balance; }
+#dlcSay::before { left: var(--tail, 50%); }
+#dlcSay.says { animation: pop .3s both; }
+#dlcSay:empty { visibility: hidden; }
+#dlcNote { display: grid; align-content: center; min-height: 44px; margin: 0 0 10px; font-size: 18px; color: #fff; text-shadow: 0 2px 0 rgba(58, 36, 112, .55), 0 0 10px rgba(58, 36, 112, .4); }
+#dlcNote small { font-size: 14px; }
+#dlc .row { width: 100%; max-width: 330px; }
+#dlcGo { flex-grow: 1.8; font-size: 19px; animation: throb 1.5s ease-in-out infinite; }
+@keyframes throb { 50% { transform: scale(1.035); } }
+@media (max-height: 620px) { #dlcSay { min-height: 54px; font-size: 14.5px; margin-bottom: 4px; } #dlcNote { min-height: 38px; font-size: 16px; margin-bottom: 6px; } #dlcNote small { font-size: 12.5px; } }
+@media (prefers-reduced-motion: reduce) { #dlc, #dlc *, #dlc::after { animation: none !important; transition: none !important; } #dlc.open .lid, #dlcBurst { display: none; } .jungle img { transform: scaleX(var(--flip)); } }
 /* the title screen is the pond and nothing else: the level waiting behind it must not show through */
 #splash { background: #8fd8e8 url(art/pond.jpg) center bottom / cover no-repeat; }
 .card p { margin: 0 0 16px; color: #8d7ba8; }
@@ -574,7 +662,10 @@ svg.lock .hole { fill: rgba(0, 0, 0, .35); }
 /* a finished DLC chapter wears the tag from its DLC's bar, on the other corner */
 .dlcStamp { position: absolute; top: 5px; right: 3px; z-index: 3; padding: 3px 6px 4px; border: 2px solid #1a1038; border-radius: 8px; font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: .08em; line-height: 1;
   color: #1a1038; background: linear-gradient(180deg, #fff27a, #ffb32e); transform: rotate(9deg); box-shadow: 0 0 0 2px #fff, 0 3px 5px rgba(40, 20, 80, .4); }
-@media (max-width: 359px) { .dlcStamp { padding: 2px 5px 3px; font-size: 10px; } .frogCard.locked i { padding: 2px 7px; font-size: 11px; white-space: nowrap; } }
+@media (max-width: 359px) { .dlcStamp { padding: 2px 5px 3px; font-size: 10px; } }
+.frogCard.locked i { white-space: nowrap; }
+.frogCard.locked i:has(.at) { padding: 2px 8px; font-size: 11.5px; }
+@media (max-width: 385px) { .frogCard.locked i .at { display: none; } } /* a narrow card has room for the padlock and the rank only */
 .newStamp { position: absolute; top: 7px; left: 3px; z-index: 1; padding: 3px 9px 4px; border-radius: 9px; font-style: normal; font-weight: 800; font-size: 13px; letter-spacing: .08em; line-height: 1;
   color: #fff; background: #f0365c; border: 2px solid #fff; box-shadow: 0 2px 0 rgba(74, 59, 99, .35); transform: rotate(-14deg); pointer-events: none; }
 
