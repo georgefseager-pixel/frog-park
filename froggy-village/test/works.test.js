@@ -15,6 +15,8 @@ const run = (s, secs, each) => { for (let i = 0; i < secs * 60; i++) { s.update(
 const rich = (s) => { for (const g of ['reeds', 'pebbles', 'rope', 'bricks', 'pies', 'herbs', 'tonic']) s.town[g] = 200; };
 const froglet = (s, f) => { f.born = s.town.day - 2.1; f.stage = 'froglet'; };
 
+import { keeps } from '../js/goods.js';
+
 test('every deed a size asks for exists, and nothing asks for something that comes later', () => {
   const comes = (kind) => SIZES.findIndex((z) => z.unlocks.includes(kind));
   SIZES.forEach((z, i) => { for (const id of z.deeds || []) { assert.ok(DEEDS[id], id); if (KINDS[id]) assert.ok(comes(id) < i, id); } });
@@ -142,4 +144,13 @@ test('the stores can hold what every size and stage asks for', () => {
   const s = town(); for (let i = 0; i < 3; i++) { const b = put(s, 'store', 2, 14 + i * 3); b.level = 3; }
   for (const k of ['windmill', 'lighthouse', 'fountain']) for (const st of stagesOf(k).slice(1)) for (const [g, n] of Object.entries(st.cost)) assert.ok(capacity(s.town, g) >= n, `${k} ${g}`);
   assert.ok(spot(s.town.buildings[0], 'door'));
+});
+
+test('the kiln leaves the pebbles that the next great work needs', () => {
+  const s = town();
+  s.town.size = 4;
+  assert.equal(keeps(s, 'pebbles'), 0);
+  s.town.size = 6;
+  for (let i = 0; i < 3; i++) put(s, 'store', 2 + i * 4, 22);
+  assert.equal(keeps(s, 'pebbles'), KINDS.lighthouse.stone);
 });

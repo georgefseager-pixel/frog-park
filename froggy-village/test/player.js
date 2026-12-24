@@ -128,6 +128,7 @@ function goodsWants(sim) {
   const t = sim.town, n = living(sim).length;
   for (const [k, many] of WORKSHOPS) if (n >= many && unlocked(t, k) && !t.buildings.some((b) => b.kind === k)) return k;
   if (n >= 60 && t.rope < 20 && unlocked(t, 'ropewalk') && t.buildings.filter((b) => b.kind === 'ropewalk').length < Math.ceil(n / 50)) return 'ropewalk';
+  for (const k of ['quarry', 'kiln']) if (t.size >= 5 && n >= 60 && t.bricks < 40 && unlocked(t, k) && t.buildings.filter((b) => b.kind === k).length < 2) return k;
   // Big plans need room for the goods.
   if (t.size >= 4 && n >= 30 && t.buildings.filter((b) => b.kind === 'store').length < Math.min(3, t.size - 2)) return 'store';
   return null;
