@@ -1039,7 +1039,8 @@ function showMenu() {
   for (const d of DLCS) {
     const set = CHAPTERS.filter((ch) => ch.dlc === d.id && !fullyDone(ch));
     if (!set.length) continue;
-    bar('dlc', `<span>DLC - ${d.name}</span>`);
+    // its frogs peek up from behind the bar
+    bar('dlc', `<i class="peek">${CHAPTERS.filter((ch) => ch.dlc === d.id).map((ch, k) => `<img src="${face(ch, 'neutral')}" alt="" style="--k:${k}">`).join('')}</i><span><b>DLC</b><u> - </u>${d.name}</span>`);
     for (const ch of set) card(ch, false);
   }
   const fin = CHAPTERS.filter(fullyDone);
