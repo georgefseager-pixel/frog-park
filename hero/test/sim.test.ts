@@ -79,7 +79,7 @@ describe('gunmen', () => {
     const w = put(solo(2, 3), 4, F[1]); Object.assign(w.guards[2], { x: 9, f: -1, st: 'fight', aware: 1, aimT: 0.65, adx: -1, ady: 0 }); Object.assign(w.guards[3], { x: 2, y: F[1], py: F[1], f: 1, waitT: 9 }); put(w, 14, F[1]); step(w, N); run(w, 0.3); expect(down(w.guards[3])).toBe(true);
   });
   it('hold their fire while a friend is in the way', () => {
-    const w = put(solo(2, 3), 2, F[1]); Object.assign(w.guards[2], { x: 9, f: -1, st: 'fight', aware: 1 }); Object.assign(w.guards[3], { x: 6, y: F[1], py: F[1], homeY: F[1], a: 6, b: 6, f: 1, waitT: 99 }); for (let i = 0; i < 90; i++) { w.hero.inv = 1; step(w, N); } expect(down(w.guards[3])).toBe(false); expect(w.stats.shots).toBe(0);
+    const w = put(solo(2, 3), 2, F[1]); Object.assign(w.guards[2], { x: 9, f: -1, st: 'fight', aware: 1 }); Object.assign(w.guards[3], { x: 6, y: F[1], py: F[1], top: F[1], homeY: F[1], a: 6, b: 6, f: 1, waitT: 99 }); for (let i = 0; i < 90; i++) { w.hero.inv = 1; step(w, N); } expect(down(w.guards[3])).toBe(false); expect(w.stats.shots).toBe(0);
   });
   it('come upstairs to a gunshot', () => { const w = put(solo(0), 20, F[4]); const g = w.guards[0]; Object.assign(g, { st: 'search', urge: 1, tx: 12, ty: F[3], t: 0, delay: 0 }); let top = 0; for (let i = 0; i < 60 * 25; i++) { step(w, N); top = Math.min(top, g.y); } expect(top).toBeCloseTo(F[3], 1); });
 });

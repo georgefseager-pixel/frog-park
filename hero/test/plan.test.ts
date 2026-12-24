@@ -29,7 +29,9 @@ describe('hostages', () => {
 
 describe('the hostage-taker', () => {
   const siege = () => { const w = put(only('bank', 1), 9, 0); Object.assign(w.guards[1], { f: -1, waitT: 99, x: 14 }); return w; };
-  it('gives you a long, visible warning, then does it', () => { const w = siege(); let began = 0, died = 0; for (let i = 0; i < 1200 && !died; i++) { step(w, N); if (!began && w.guards[1].st === 'threat') began = i; if (w.hostages.some((q) => q.st === 'dead')) died = i; } expect(began).toBeGreaterThan(0); expect((died - began) / 60).toBeGreaterThan(5); expect(w.hero.wounds).toBe(0); });
+  it('gives you a long, visible warning, then does it', () => { const w = siege(); let began = 0, died = 0; for (let i = 0; i < 1200 && !died; i++) { step(w, N); if (!began && w.guards[1].st === 'threat') began = i; if (w.hostages.some((q) => q.st === 'dead')) died = i; } expect(began).toBeGreaterThan(0); expect((died - began) / 60).toBeGreaterThan(3); expect((died - began) / 60).toBeLessThan(6); expect(w.hero.wounds).toBe(0); });
+  it('keeps his eyes on you while he goes to the hostage, whichever side they are on', () => { const w = siege(); w.guards[1].x = 11; w.hostages[0].st = 'safe'; let t = 0, faced = true; for (; t < 900 && w.hostages[1].st !== 'dead'; t++) { step(w, N); const g = w.guards[1]; if (g.st === 'threat' && g.f !== -1) faced = false; if (t > 90) expect(g.st).toBe('threat'); } expect(faced).toBe(true); expect(t / 60).toBeLessThan(8); });
+  it('stops counting while he cannot see or hear you', () => { const w = siege(); while (w.guards[1].st !== 'threat') step(w, N); run(w, 2.5); put(w, -10, -5.5); run(w, 2); expect(w.guards[1].t).toBeGreaterThan(0.5); expect(w.guards[1].st).toBe('threat'); });
   it('calms down if you get out of sight and stay quiet', () => { const w = siege(); run(w, 2.5); expect(w.guards[1].st).toBe('threat'); put(w, -10, -5.5); run(w, 12); expect(w.guards[1].st).toBe('calm'); expect(w.hostages.every((q) => q.st === 'held')).toBe(true); });
   it('can be dropped on through the skylight', () => {
     const w = put(only('bank', 1), 4, F[2]); Object.assign(w.guards[1], { waitT: 99 }); let v: [number, number] | null = null; for (let x = 3; x < 7.6 && !v; x += 0.5) for (let a = (put(w, x, F[2]), 5); a < 175 && !v; a += 3) for (let p = 0.2; p <= 1; p += 0.1) { const q = leapVel(w, Math.cos(a * Math.PI / 180), -Math.sin(a * Math.PI / 180), p), f = forecast(w, q); if (f.end === 'pin') { v = q; break; } }
@@ -49,5 +51,18 @@ describe('the others', () => {
   it('sliding down the lift shaft is silent; falling down it is not', () => {
     const fall = only('bank'), slide = only('bank'); for (const w of [fall, slide]) { w.over = 2; put(w, 29, F[2] + 2.2); w.hero.st = 'air'; w.hero.peak = w.hero.y; } run(fall, 2); expect(fall.stats.noise).toBeGreaterThanOrEqual(10); expect(fall.hero.y).toBeCloseTo(H);
     put(slide, 27.6 + 0.29, F[2] + 1.6); Object.assign(slide.hero, { st: 'cling', side: -1, f: -1, h: 1.4 }); run(slide, 5, { mx: 0, my: 1 }); expect(slide.hero.y).toBeCloseTo(H); expect(slide.stats.noise).toBe(0);
+  });
+});
+
+describe('ledges', () => {
+  const edge = (y: number, x: number, st: 'ko' | 'pinned' | 'stun') => { const w = put(only('mercer', 3), -10, -8.3); Object.assign(w.guards[3], { x, y, top: y, st, t: 1 }); if (st === 'pinned') { put(w, x, y); Object.assign(w.hero, { st: 'pin', g: 3, h: 0.8 }); } return w; };
+  it('a man with his middle over the edge goes over, and a storey is enough to kill', () => {
+    for (const st of ['ko', 'pinned', 'stun'] as const) { const w = edge(F[2], 29.15, st); run(w, 1.6); expect(w.guards[3].st, st).toBe('dead'); expect(w.guards[3].y, st).toBeCloseTo(0); }
+    const w = edge(F[2], 13.1, 'ko'); run(w, 1.5); expect(w.guards[3].st).toBe('dead'); expect(w.guards[3].y).toBeCloseTo(F[1]); // the hole in the gallery floor
+  });
+  it('a man with his middle on the ledge stays there, alive', () => { for (const st of ['ko', 'pinned'] as const) { const w = edge(F[2], 28.85, st); run(w, 1); expect(w.guards[3].st).toBe(st); expect(w.guards[3].y).toBeCloseTo(F[2]); } });
+  it('a short drop, or being knocked down on the stairs, does not kill', () => {
+    const w = edge(-1.3, 34.1, 'ko'); run(w, 1); expect(w.guards[3].y).toBeCloseTo(0); expect(w.guards[3].st).toBe('ko');
+    const v = put(only('mercer', 2), 6.4, F[1]); Object.assign(v.guards[2], { x: 6.8, y: -3.2, stair: 0, sdir: 1, t: 0.94 }); v.hero.vx = 6; v.hero.vy = -1; v.hero.st = 'air'; run(v, 1.2); expect(v.guards[2].st).not.toBe('dead');
   });
 });

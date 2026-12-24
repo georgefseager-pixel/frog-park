@@ -25,7 +25,7 @@ export interface Guard extends Walker {
   a: number; b: number; goal: number; wait: number; waitT: number; homeY: number;
   tx: number; ty: number; urge: number; job: 'none' | 'light' | 'body' | 'door' | 'grab'; jobId: number; delay: number;
   aimT: number; adx: number; ady: number; cd: number; lx: number; ly: number;
-  found: boolean; radioed: boolean; hold: number; quietT: number;
+  found: boolean; top: number; radioed: boolean; hold: number; quietT: number;
 }
 export interface PaneS { st: 0 | 1 | 2; noted: boolean }
 export interface DoorS { open: boolean; dir: number; auto: number }
@@ -54,7 +54,7 @@ export function newWorld(lv: Level): World {
     guards: lv.guards.map((d, id) => ({
       id, kind: d.kind, x: d.x, y: d.y, px: d.x, py: d.y, vx: 0, vy: 0, f: d.f, st: 'calm', t: 0, hp: d.kind === 'shot' ? 3 : 2, aware: 0, seen: false, wary: 0,
       a: d.a, b: d.b, goal: d.f > 0 ? 1 : 0, wait: d.wait, waitT: d.wait * (0.5 + 0.17 * id), homeY: d.y, tx: d.x, ty: d.y, urge: 0, job: 'none', jobId: -1,
-      delay: 0, aimT: 0, adx: d.f, ady: 0, cd: 0, lx: 0, ly: 0, stair: -1, sdir: 0, found: false, moving: false, doorT: 0, radioed: false, hold: -1, quietT: 0,
+      delay: 0, aimT: 0, adx: d.f, ady: 0, cd: 0, lx: 0, ly: 0, stair: -1, sdir: 0, found: false, moving: false, doorT: 0, top: d.y, radioed: false, hold: -1, quietT: 0,
     })),
     panes: lv.panes.map(() => ({ st: 0, noted: false })), doors: lv.doors.map(() => ({ open: false, dir: 1, auto: 0 })),
     lights: lv.rooms.map((r) => r.on),
@@ -87,6 +87,18 @@ function touching(w: World, x: number, y: number, h: number): Hit | null {
 }
 const free = (w: World, x: number, y: number, h: number) => !touching(w, x, y, h);
 const grounded = (w: World, x: number, y: number) => !!touching(w, x, y + 0.03, 0.03);
+
+/** Is there floor under this exact point? */
+const under = (w: World, x: number, y: number) => w.lv.solids.some((b) => x > b.x0 && x < b.x1 && y + 0.03 > b.y0 && y < b.y1) || w.lv.panes.some((p, i) => p.flat && w.panes[i].st !== 2 && x > p.x0 && x < p.x1 && y + 0.12 > p.y0 && y < p.y1);
+/** Someone off his feet with his middle over an edge goes over it. */
+function tip(w: World, b: Body, y = b.y) {
+  if (!grounded(w, b.x, y) || under(w, b.x, y)) return; const l = under(w, b.x - HW, y), r = under(w, b.x + HW, y); if (l === r) return;
+  const d = l ? 1 : -1; b.vx = d * Math.max(d * b.vx, 1.8);
+}
+/** A fall of about a storey or more kills a man, whether you rode him down or not. */
+function fallen(w: World, g: Guard) {
+  const drop = g.y - g.top; g.top = g.y; if (drop < 1) return; if (upright(g) || down(g)) { fx(w, 'thump', g.x, g.y); noise(w, g.x, g.y, 6, 'thud', g.id); } if (drop >= T.deadlyFall) kill(w, g, 'crush');
+}
 
 /** Can a line pass? Glass lets it through; walls, floors and closed doors don't. */
 export function clear(w: World, x: number, y: number, x2: number, y2: number): boolean {
@@ -261,6 +273,7 @@ function letGo(w: World) {
   if (g && (g.st === 'pinned' || g.st === 'held')) { g.st = 'stun'; g.t = 1.1; g.vx = 0; }
 }
 function knockOut(w: World, g: Guard, quiet: boolean) {
+  if (g.stair >= 0) g.top = w.lv.stairs[g.stair].y0;
   g.st = 'ko'; g.t = 0; g.found = false; g.stair = -1; g.aimT = 0; g.aware = 0; fx(w, quiet ? 'sleep' : 'ko', g.x, g.y - 0.5, 0, g.id); checkWin(w);
 }
 function kill(w: World, g: Guard, why: string) {
@@ -306,7 +319,7 @@ function pounceCheck(w: World): boolean {
   const h = w.hero; if (Math.hypot(h.vx, h.vy) < T.pounceSpeed) return false;
   for (const g of w.guards) {
     if (!upright(g) || Math.abs(g.x - h.x) > HW * 2 + 0.12 || h.y < g.y - 1.85 || h.y - h.h > g.y) continue;
-    if (g.stair >= 0) { g.stair = -1; }
+    if (g.stair >= 0) { g.top = w.lv.stairs[g.stair].y0; g.stair = -1; } // off the stairs isn't off a ledge
     if (!clear(w, h.x, h.y - 0.5, g.x, g.y - 0.9)) continue;
     h.st = 'pin'; h.t = 0; h.g = g.id; h.hits = 0; h.h = 0.8; h.vx *= 0.85; h.vy *= 0.6; h.leapt = false; h.peak = Math.min(h.peak, h.y);
     if (free(w, g.x, h.y, 0.8)) h.x = g.x;
@@ -401,7 +414,7 @@ function stepHero(w: World, c: Cmd) {
     case 'pin': {
       const g = w.guards[h.g];
       const fell = !grounded(w, h.x, h.y); if (fell || h.vy < 0) h.vy = Math.min(h.vy + T.gravity * DT, 26);
-      const vx0 = h.vx, m = move(w, h, h.h, true); if (h.y < h.peak) h.peak = h.y;
+      tip(w, h); const vx0 = h.vx, m = move(w, h, h.h, true); if (h.y < h.peak) h.peak = h.y;
       if (m.wall && Math.abs(vx0) > 6) { fx(w, 'thump', h.x + m.wall * 0.3, h.y - 0.6); }
       if (m.floor) {
         const drop = h.y - h.peak;
@@ -409,7 +422,7 @@ function stepHero(w: World, c: Cmd) {
         h.peak = h.y; h.vx = toward(h.vx, 0, 26 * DT);
       }
       if (!fell && !m.floor) h.vx = toward(h.vx, 0, 26 * DT);
-      g.x = h.x; g.y = h.y; g.vx = g.vy = 0;
+      g.x = h.x; g.y = h.y; g.vx = g.vy = 0; if (m.floor) fallen(w, g);
       if ((c.hit || c.use) && h.still <= 0) {
         h.still = T.punchGap; h.hits++; fx(w, 'punch', h.x + h.f * 0.3, h.y - 0.4, h.hits, g.id); noise(w, h.x, h.y, 2, 'punch');
         if (g.st === 'pinned') knockOut(w, g, false); else if (g.st === 'ko' && h.hits >= 4) kill(w, g, 'kill');
@@ -523,8 +536,9 @@ function goTo(w: World, g: Walker, tx: number, ty: number, speed: number, near =
 export function sees(w: World, g: Guard): 0 | 1 | 2 {
   const h = w.hero; if (h.st === 'dead') return 0;
   const ex = g.x + g.f * 0.1, ey = g.y - 1.55, hx = h.x, hy = h.y - h.h * 0.55, dx = hx - ex, dy = hy - ey, d = Math.hypot(dx, dy);
-  let range = sightRange(lightAt(w, h.x, h.y), g.kind); if (g.st === 'fight') range *= 1.45;
+  let range = sightRange(lightAt(w, h.x, h.y), g.kind); if (g.st === 'fight' || g.st === 'threat') range *= 1.45;
   if (d > range) return 0;
+  if (g.st === 'threat' && g.quietT < 1) return clear(w, g.x, ey, hx, hy) || clear(w, g.x, ey, hx, h.y - h.h + 0.15) ? 2 : 0; // he keeps his eyes on you whichever way he's walking
   const front = dx * g.f, ang = Math.abs(dy) / Math.max(0.01, front), alert = g.st === 'fight' || g.st === 'search';
   if (d < 0.9 && g.st === 'fight') return clear(w, ex, ey, hx, hy) ? 2 : 0;
   if (front <= 0 || ang > (alert ? 1.3 : 1.0)) return 0;
@@ -607,12 +621,12 @@ function stepGuard(w: World, g: Guard) {
   if (g.st === 'held') { g.seen = false; g.t += DT; return; }
   if (g.st === 'ko' || g.st === 'dead') {
     if (w.hero.g === g.id && h.st === 'pin') return;
-    g.vx = toward(g.vx, 0, 9 * DT); g.vy = Math.min(g.vy + T.gravity * DT, 26); const y0 = g.y; move(w, g, 0.4, false); if (g.y - y0 > 0.4 && g.st === 'ko') { /* falling */ } return;
+    g.vx = toward(g.vx, 0, 9 * DT); g.vy = Math.min(g.vy + T.gravity * DT, 26); tip(w, g); if (move(w, g, 0.4, false).floor) fallen(w, g); return;
   }
   if (g.stair >= 0) {
     const s = w.lv.stairs[g.stair]; g.moving = true; g.t += DT / (g.st === 'calm' || g.st === 'curious' ? 1.7 : 0.95);
     const t = g.sdir > 0 ? Math.min(1, g.t) : Math.max(0, 1 - g.t); g.x = s.x0 + (s.x1 - s.x0) * t; g.y = s.y0 + (s.y1 - s.y0) * t; g.f = Math.sign(s.x1 - s.x0) * g.sdir;
-    if (g.t >= 1) { g.stair = -1; g.t = 0; }
+    g.top = g.y; if (g.t >= 1) { g.stair = -1; g.t = 0; }
     if (sees(w, g) === 2) { g.aware += DT / 0.4; if (g.aware >= 1) { g.aware = 1; g.lx = h.x; g.ly = h.y; if (g.stair < 0) spot(w, g); } }
     return;
   }
@@ -714,17 +728,17 @@ function stepGuard(w: World, g: Guard) {
     case 'threat': {
       const q = w.hostages[g.hold]; g.vx = 0; g.quietT += DT; if (look) g.quietT = 0;
       if (h.st === 'dead') { g.st = 'calm'; g.waitT = 2; break; }
-      if (!q || q.st !== 'held' || Math.abs(q.x - g.x) > 6) { const n = heldNear(w, g); if (n) { g.hold = n.id; g.t = Math.max(g.t, 5); } else { g.st = 'search'; g.t = 0; g.urge = 0; g.delay = 0; g.tx = g.x; g.ty = g.y; g.aware = 0.5; } break; }
-      if (Math.abs(q.x - g.x) > 0.75) goTo(w, g, q.x + Math.sign(g.x - q.x) * 0.55, g.y, T.guardRun, 0.15); else if (look) g.f = Math.sign(h.x - g.x) || g.f;
-      if (g.quietT < 3) g.t -= DT * (look ? 1.35 : 1); else g.t = Math.min(T.threat, g.t + DT); // keep out of sight and stay quiet, and he calms down
-      if (g.quietT > 7) { g.st = 'calm'; g.waitT = 1; g.aware = 0; say(w, g, 'Gone. OK. OK.'); break; }
-      if (g.t <= 0) { fx(w, 'execute', g.x, g.y - 1.4); w.stats.shots++; w.ev.push({ k: 'shot', x: g.x, y: g.y - 1.2, x2: q.x, y2: q.y - 0.7, g: g.id, hit: true }); killHostage(w, q); noise(w, g.x, g.y, 60, 'shot', g.id); g.t = 7; say(w, g, 'I told you!'); }
+      if (!q || q.st !== 'held' || Math.abs(q.x - g.x) > 6) { const n = heldNear(w, g); if (n) { g.hold = n.id; g.t = Math.max(g.t, 3); } else { g.st = 'search'; g.t = 0; g.urge = 0; g.delay = 0; g.tx = g.x; g.ty = g.y; g.aware = 0.5; } break; }
+      if (Math.abs(q.x - g.x) > 0.75) goTo(w, g, q.x + Math.sign(g.x - q.x) * 0.55, g.y, T.guardRun, 0.15); if (look) g.f = Math.sign(h.x - g.x) || g.f; // backs towards them, facing you
+      if (g.quietT < 1) g.t -= DT; else if (g.quietT > 2.5) g.t = Math.min(T.threat, g.t + DT); // out of sight and quiet: he stops counting, then calms down
+      if (g.quietT > 6) { g.st = 'calm'; g.waitT = 1; g.aware = 0; say(w, g, 'Gone. OK. OK.'); break; }
+      if (g.t <= 0 && Math.abs(q.x - g.x) < 1.2) { fx(w, 'execute', g.x, g.y - 1.4); w.stats.shots++; w.ev.push({ k: 'shot', x: g.x, y: g.y - 1.2, x2: q.x, y2: q.y - 0.7, g: g.id, hit: true }); killHostage(w, q); noise(w, g.x, g.y, 60, 'shot', g.id); g.t = 3; say(w, g, 'I told you!'); }
       break;
     }
     case 'stun': { g.t -= DT; g.vx = toward(g.vx, 0, 8 * DT); if (g.t <= 0) spot(w, g); break; }
   }
   if (g.st !== 'curious' && g.waitT >= 100) g.waitT = 0.3;
-  g.vy = Math.min(g.vy + T.gravity * DT, 26); move(w, g, 1.7, false);
+  g.vy = Math.min(g.vy + T.gravity * DT, 26); if (g.st === 'stun') tip(w, g); if (move(w, g, 1.7, false).floor && g.stair < 0) fallen(w, g);
 }
 
 // ---------------------------------------------------------------- one sixtieth of a second

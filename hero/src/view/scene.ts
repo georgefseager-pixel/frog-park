@@ -177,7 +177,7 @@ export class Scene {
     const g = this.guardsG.clear(), cg = this.cones.clear();
     for (const q of w.hostages) {
       if (q.st === 'safe') continue; const r = this.folk[q.id], x = lerp(q.px, q.x, al), y = lerp(q.py, q.y, al); r.ph += Math.abs(q.x - q.px) * gdt * 60 * 2.9; easePose(r.p, this.folkPose(q, r), ease);
-      const col = [0xc4d6f2, 0xf0c9c0, 0xd6e8c4, 0xe8dcb8][q.id % 4], d = drawFigure(g, x, y, q.f, r.p, { near: mix(col, 0x3a4468, 0.45), far: mix(col, 0x2a3252, 0.65), body: col, head: 0xe2ad88, hero: false, bulk: 0.92 }, S);
+      const col = [0xc4d6f2, 0xf0c9c0, 0xd6e8c4, 0xe8dcb8][q.id % 4], d = drawFigure(g, x + q.f * 0.75 * Math.sin(r.p.rot), y, q.f, r.p, { near: mix(col, 0x3a4468, 0.45), far: mix(col, 0x2a3252, 0.65), body: col, head: 0xe2ad88, hero: false, bulk: 0.92 }, S);
       const c = Math.cos(r.p.rot), s = Math.sin(r.p.rot), at = (a: number, b: number) => [d.head[0] + (a * c - b * s) * q.f * S, d.head[1] - (a * s + b * c) * S]; g.poly([at(-0.15, -0.08), at(-0.15, 0.08), at(-0.04, 0.16), at(0.11, 0.1), at(0.04, 0.05), at(-0.07, 0)].flat()).fill([0x4a2c1f, 0x1f1a22, 0x8a5a30, 0x6b6470][q.id % 4]);
       if (q.st === 'held') g.moveTo(d.hip[0] - q.f * 0.2 * S, d.hip[1] - 0.12 * S).lineTo(d.hip[0] - q.f * 0.08 * S, d.hip[1] - 0.02 * S).stroke({ width: 5, color: 0xf1ead9 });
     }
@@ -191,7 +191,7 @@ export class Scene {
         for (let i = 0; i < n; i++) { const a = lerp(-a0, a0, i / (n - 1)), ux = Math.cos(a) * e.f, uy = Math.sin(a), max = (e.kind === 'look' ? 11 : T.seeLit) * r.cone, t = reach(w, ex, ey, ux * max, uy * max) * max; let d = 0; while (d < t && d < sightRange(lightAt(w, ex + ux * d, ey + uy * d + 0.8), e.kind) * r.cone) d += 0.25; d = Math.min(d, t); pts.push((ex + ux * d) * S, (ey + uy * d) * S); } // where he could really see you, given the light there
         const col = e.st === 'fight' || e.st === 'threat' ? C.danger : e.st === 'calm' ? 0xfff4d6 : C.warn; cg.poly(pts).fill({ color: col, alpha: e.st === 'calm' ? 0.11 : 0.2 }).stroke({ width: 1.5, color: col, alpha: 0.28 });
       }
-      const K = LOOKS[e.kind], d = drawFigure(g, x, y, e.f, r.p, K.skin, S), lie = Math.abs(r.p.rot) > 0.7, c = Math.cos(r.p.rot), s = Math.sin(r.p.rot);
+      const K = LOOKS[e.kind], d = drawFigure(g, x + e.f * 0.75 * Math.sin(r.p.rot), y, e.f, r.p, K.skin, S), lie = Math.abs(r.p.rot) > 0.7, c = Math.cos(r.p.rot), s = Math.sin(r.p.rot);
       const at = (ax: number, ay: number): [number, number] => [d.head[0] + (ax * c - ay * s) * e.f * S, d.head[1] - (ax * s + ay * c) * S];
       if (K.hat) g.poly(K.hat.flatMap(([a, b]) => at(a, b))).fill(K.hatCol);
       if (K.coat && !lie) { const h = K.coat; g.poly([d.hip[0] - 0.17 * S, d.hip[1] - 0.12 * S, d.hip[0] + 0.17 * S, d.hip[1] - 0.12 * S, d.hip[0] + 0.22 * S - e.vx * 1.2, d.hip[1] + h * S, d.hip[0] - 0.22 * S - e.vx * 1.2, d.hip[1] + h * S]).fill(K.skin.body); }

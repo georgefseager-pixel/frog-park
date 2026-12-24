@@ -14,7 +14,7 @@ const mem = { get<X>(k: string, d: X): X { try { const v = localStorage.getItem(
 const opts = mem.get('opts', { sling: false, assist: true, vol: 0.8 }), feats = mem.get<Record<string, boolean>>('feats', {});
 for (const k of Object.keys(feats)) if (!k.includes('.')) { feats['mercer.' + k] = true; delete feats[k]; } // from when there was one building
 Object.assign(T, mem.get<Partial<Tuning>>('tune', {}));
-const VERSION = '0.2';
+const VERSION = '0.2.1';
 
 type Mode = 'title' | 'plan' | 'play' | 'paused' | 'dead' | 'won' | 'replay';
 let lv: Level = LEVELS.mercer(); const root = $('app'), panel = $('panel'), hint = $('hint'), row = $('men'), snd = new Sound(); snd.vol = opts.vol;
@@ -173,7 +173,7 @@ function filmToEnd() { while (filmI < film.length) { step(w, film[filmI++]); han
 
 const NAMES: Partial<Record<keyof Tuning, [string, number, number]>> = {
   leapMax: ['Leap strength', 9, 18], gravity: ['Gravity', 12, 36], slowmo: ['Speed while aiming', 0, 0.3], run: ['Run speed', 4, 10], walk: ['Walk speed', 1.5, 5], slide: ['Slide grip', 10, 80], hitstopPounce: ['Pounce freeze', 0, 0.2], hitstopKill: ['Kill freeze', 0, 0.3], shake: ['Camera shake', 0, 2],
-  noticeNear: ['Notice time, near', 0.1, 1.5], noticeFar: ['Notice time, far', 0.2, 2.5], aimSteady: ['Gunman aim time', 0.15, 1.2], reload: ['Gunman reload', 0.3, 2], seeLit: ['Sight in the light', 5, 16], seeDim: ['Sight outdoors', 2, 10], guardRun: ['Gunman run speed', 2, 6],
+  threat: ['Hostage countdown', 2, 12], deadlyFall: ['Fall that kills a man, metres', 1.5, 8], noticeNear: ['Notice time, near', 0.1, 1.5], noticeFar: ['Notice time, far', 0.2, 2.5], aimSteady: ['Gunman aim time', 0.15, 1.2], reload: ['Gunman reload', 0.3, 2], seeLit: ['Sight in the light', 5, 16], seeDim: ['Sight outdoors', 2, 10], guardRun: ['Gunman run speed', 2, 6],
 };
 function settings(back: () => void) {
   const rows = (Object.entries(NAMES) as [keyof Tuning, [string, number, number]][]).map(([k, [n, a, b]]) => `<label class="set"><span>${n}</span><input type="range" data-t="${k}" min="${a}" max="${b}" step="${(b - a) / 100}" value="${T[k]}"><output>${+T[k].toFixed(2)}</output></label>`).join('');
