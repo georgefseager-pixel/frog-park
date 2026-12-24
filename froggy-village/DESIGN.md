@@ -543,6 +543,30 @@ The game is built in seven steps, and each step ends with something playable on 
 - **The past is light.** A frog long buried is kept as a name, face, family, traits, dates and epitaph. Only frogs still about are looked at each moment, so 600 graves cost no speed.
 - **The long test.** `node test/long.mjs 1,2,3,4 200` plays towns with a careful player and fails if one collapses, or drops below 10 frogs after day 40. It takes several minutes, so it is not part of `npm test`.
 
+## The valley
+
+Added in Stage 2 of the roadmap. A town is made of areas, each 20 by 36 squares. Home Meadow is the first, unchanged, so a town that has not explored plays exactly as it did before. The rules are in `js/valley.js` and the shape of the land in `js/world.js`.
+
+**Exploring.** From a hamlet on, a signpost stands at the gap in the trees on each side. Drop a grown, healthy frog there and it is gone for a day or two. It may bring back goods, a friend or only a story; it may come back hurt; now and then it never comes back. The first explorer always comes home unhurt. Nobody goes in winter or during a raid, or when the town has too few grown frogs to spare one.
+
+**Opening an area.** Once an area has been seen, the map offers to clear the way: 70 reeds and 20 flies for the first, 90 and 35 for the second. Up to six frogs do the work, and any you drop at the gap join in.
+
+| | Reed Marsh | Pebble Hill |
+| --- | --- | --- |
+| **Only here** | Giant reed bed (twice as fast) | Pebble quarry (works all winter) |
+| **Brings** | Marsh frogs in eight colours of their own, drawn by a free bed in the marsh | Pebbles, for stone cottages (four beds, very tough), dry-stone walls and stepping stones, which can be built anywhere |
+| **The catch** | Mud slows frogs and rabbits, though not marsh frogs. Mist hides a raid until the day it comes, unless a lookout stands there | No pond, and skin dries faster, so it needs wells |
+
+**Getting about.** The map button shows the whole valley; tap to jump. Stepping stones make frogs quicker, and they go a little out of their way to use them. Each morning a few frogs who live far from their work move nearer if there is a bed, couples together.
+
+**Neighbourhoods.** Each area has a name you can change, its own houses (red, teal or golden caps) and a card on the map with its frogs, couples, beds and what it is short of.
+
+**Favourites.** The star on a frog's card. A favourite's name always shows, and its news always reaches you. In a big town small news about other frogs is left to the chronicle.
+
+**Raids** come from any open side, no more often than before. Each watchtower minds its own area, except that Pebble Hill also sees over Home Meadow.
+
+**Keeping it quick.** All frogs are drawn in shared batches, one for each body part (`js/crowd.js`), and scenery in thirds of an area. A town of 150 frogs in three areas takes 268 draw calls at the usual zoom, where a 42-frog town took 630 before. The rules take about 0.7 thousandths of a second a step on the test machine, down from 2.
+
 ## What comes next
 
 The plan for growing this into a long game (a bigger valley, more to make, frogs with wishes) is in [ROADMAP.md](ROADMAP.md).

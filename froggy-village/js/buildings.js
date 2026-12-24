@@ -3,6 +3,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { merge, mat, ball } from './geo.js';
 import { KINDS, CELL, rect, bedsOf } from './town.js';
+import { areaAt } from './world.js';
 import { today, EGG_DAYS, plotSpot } from './lives.js';
 import { paintFace } from './faces.js';
 import { lookKey } from './coats.js';
@@ -34,18 +35,26 @@ function doorway(parts, r, w, h, color, knob = 0xffd84a) {
   parts.push(lump(1.9, w * 0.26, h * 0.42, r + 3.4, 1, 1, 1, knob));
 }
 
-function house() {
-  const p = [];
-  const cream = 0xfff0d2, red = 0xe8574a;
+// Each neighbourhood builds its mushroom houses its own way: red caps in the meadow, mossy
+// teal ones in the marsh, and golden ones with a warm stone wall up on the hill.
+const CAPS = {
+  home: { wall: 0xfff0d2, cap: 0xe8574a, gill: 0xffdfb8, dot: 0xfffaf0, door: 0x9a6a3e },
+  marsh: { wall: 0xe6efd8, cap: 0x3f9c97, gill: 0xc3e0c4, dot: 0xe3f7dc, door: 0x5d6f4a, moss: 0x79b35a },
+  hill: { wall: 0xe4dccb, cap: 0xeda23c, gill: 0xf7dca6, dot: 0xfff6dc, door: 0x7a5a86 },
+};
+function house(area = 'home') {
+  const p = [], look = CAPS[area];
+  const cream = look.wall, red = look.cap;
   p.push(cyl(29, 35, 50, 0, 25, 0, cream, 22));
-  p.push(cyl(55, 49, 6, 0, 43, 0, 0xffdfb8, 26));
+  p.push(cyl(55, 49, 6, 0, 43, 0, look.gill, 26));
   p.push(dome(56, 46, 0, 45, 0, red, 28));
   // White spots, half sunk into the cap.
   for (const [a, up, r] of [[0.5, 0.55, 8.5], [2.0, 0.42, 7], [3.5, 0.6, 9], [5.0, 0.4, 7.5], [1.2, 0.86, 6.5], [4.2, 0.9, 6], [5.9, 0.72, 6.5], [2.9, 0.2, 5.5], [0.0, 0.22, 5.5]]) {
     const out = Math.sqrt(1 - up * up) * 0.95;
-    p.push(ball(r, Math.sin(a) * 56 * out, 45 + 46 * up * 0.95, Math.cos(a) * 56 * out, 1, 0.8, 1, { color: 0xfffaf0, w: 10, h: 7 }));
+    p.push(ball(r, Math.sin(a) * 56 * out, 45 + 46 * up * 0.95, Math.cos(a) * 56 * out, 1, 0.8, 1, { color: look.dot, w: 10, h: 7 }));
   }
-  doorway(p, 31.5, 20, 34, 0x9a6a3e);
+  if (look.moss) for (const [a, d, r] of [[0.2, 30, 11], [2.4, 26, 13], [4.6, 34, 10]]) p.push(lump(r, Math.sin(a) * d, 89 - d * 0.3, Math.cos(a) * d, 1.2, 0.35, 1, look.moss));
+  doorway(p, 31.5, 20, 34, look.door);
   p.push(lump(13, 0, 0.5, 44, 1, 0.22, 0.7, 0xcfc6b4));
   porthole(p, 0.95, 31, 30, 6.5, 0xd9b98a);
   porthole(p, -0.95, 31, 30, 6.5, 0xd9b98a);
@@ -671,12 +680,14 @@ const MAKERS = { bigreeds, quarry, cottage, wall, stones, bench, dew, ring, owl,
 const geos = new Map();
 
 // The joined-up model for a kind of building. Material 0 is paint, 1 is window glass.
-export function modelGeo(kind) {
-  if (!geos.has(kind)) {
-    const parts = MAKERS[kind]().map((p) => ({ ...p, group: p.group ?? 0 }));
-    geos.set(kind, merge(parts));
+// `area`: a house looks different in each part of the valley.
+export function modelGeo(kind, area = 'home') {
+  const key = kind === 'house' ? `${kind}-${area}` : kind;
+  if (!geos.has(key)) {
+    const parts = MAKERS[kind](area).map((p) => ({ ...p, group: p.group ?? 0 }));
+    geos.set(key, merge(parts));
   }
-  return geos.get(kind);
+  return geos.get(key);
 }
 
 let shared = null;
@@ -868,7 +879,7 @@ export class BuildingView {
     this.group = new THREE.Group();
     this.group.position.set(r.mx, 0, r.my);
 
-    this.model = new THREE.Mesh(modelGeo(b.kind), [S.paint, S.glass]);
+    this.model = new THREE.Mesh(modelGeo(b.kind, areaAt(r.mx)), [S.paint, S.glass]);
     this.group.add(this.model);
 
     // Bare earth and corner stakes while it is being built.
@@ -913,7 +924,7 @@ export class BuildingView {
     }
     if (b.kind === 'house') {
       // A big house has a little mushroom annexe round the side.
-      this.annexe = new THREE.Mesh(modelGeo('house'), [S.paint, S.glass]);
+      this.annexe = new THREE.Mesh(modelGeo('house', areaAt(r.mx)), [S.paint, S.glass]);
       this.annexe.scale.setScalar(0.5);
       this.annexe.scale.setScalar(0.55);
       this.annexe.position.set(50, 0, 22);

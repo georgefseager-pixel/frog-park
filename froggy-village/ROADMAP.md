@@ -60,7 +60,7 @@ That last point keeps growth a real decision: more land is always more to defend
 
 Each stage is several releases, and every release is playable. Sizes are relative to each other.
 
-### Stage 1. Towns that last (small)
+### Stage 1. Towns that last (small): done, 24 December 2026
 
 Old towns must be worth keeping before there is more to put in them.
 
@@ -71,7 +71,7 @@ Old towns must be worth keeping before there is more to put in them.
 
 *Done when:* careful towns reach day 200, and any collapse has a cause the player was warned about.
 
-### Stage 2. The valley opens (large)
+### Stage 2. The valley opens (large): built, waiting for a real-phone test
 
 - **A bigger world underneath.** Map size is fixed throughout the code: drawing, path-finding, rabbits, weather and camera. It has to become something each town has, drawn a piece at a time so phones stay smooth.
 - **Getting about:** a map button to jump anywhere, paths that speed frogs up, and frogs choosing homes near their work.
@@ -82,6 +82,8 @@ Old towns must be worth keeping before there is more to put in them.
 - **Raids from any open side**, with watchtowers covering their own area.
 
 *Done when:* a town from today's game opens, explores and settles both areas, and the biggest town still runs smoothly on a real mid-range phone.
+
+*Where it stands:* everything above is built, with one change. Off-screen frogs do not think less often: speeding up the rules made it unnecessary, and every frog still lives a full life wherever you are looking. Old towns open, explore and settle both areas in the tests. The real-phone test is still to do. How it all works is in DESIGN.md, under "The valley".
 
 ### Stage 3. A town worth filling (large)
 

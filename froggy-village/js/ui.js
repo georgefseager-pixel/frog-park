@@ -730,6 +730,8 @@ export class UI {
       b.querySelector('b').textContent = v;
       b.classList.toggle('on', v === 'Stop the bell');
     });
+    // Messages start below the banner, however many lines it has.
+    set('raidH', `${this.raidLine()}|${bell}`, () => $('toasts').style.setProperty('--raid', `${$('raid').offsetHeight || 40}px`));
     set('speed', speed, (v) => { for (const b of document.querySelectorAll('#speed button')) b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === v)); });
   }
 

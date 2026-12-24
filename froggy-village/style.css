@@ -236,6 +236,12 @@ svg { display: block; }
   #stores.four .store { gap: 1px; font-size: 13.5px; }
   #stores.four .store svg { width: 17px; height: 17px; }
 }
+/* The smallest phones: four counters go two by two. */
+@container stage (max-width: 350px) {
+  #stores.four { display: grid; grid-template-columns: auto auto; gap: 0 9px; padding: 0 13px; align-content: center; }
+  #stores.four .store { gap: 3px; font-size: 13px; line-height: 1.25; }
+  #stores.four .store svg { width: 15px; height: 15px; }
+}
 @container stage (max-width: 400px) {
   #hud { gap: 6px; }
   #clock { gap: 5px; padding: 0 10px 0 7px; }
@@ -371,7 +377,7 @@ body.placing #map-btn, body.sheet #map-btn { display: none; }
 #raid[hidden] { display: none; }
 #raid > svg { flex: none; width: 24px; height: 24px; }
 #raid > span { flex: 1; line-height: 1.25; }
-#raid:not([hidden]) ~ #toasts { top: calc(env(safe-area-inset-top, 0px) + 152px); }
+#raid:not([hidden]) ~ #toasts { top: calc(env(safe-area-inset-top, 0px) + 112px + var(--raid, 40px)); }
 @keyframes alarm { 50% { background: #d85a4c; } }
 #bell-btn {
   flex: none;

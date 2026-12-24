@@ -1,6 +1,6 @@
 // The map of the valley: a little painted plan of every area, with a card for each one.
 // Tapping the map goes there. It reads the simulation and holds no game rules.
-import { AREAS, AREA_IDS, W, H, pondEdge } from './world.js';
+import { AREAS, AREA_IDS, areaAt, W, H, pondEdge } from './world.js';
 import { KINDS, rect } from './town.js';
 import { neighbourhoods, trails, openBlock, priceOf, isOpen, crewSize, CREW } from './valley.js';
 import { active } from './rabbits.js';
@@ -15,6 +15,7 @@ const OFFERS = {
   marsh: 'Giant reeds that grow twice as fast, wild herbs, two ponds, and marsh frogs in colours of their own. But mud slows everyone down, and mist hides the rabbits until the day they come.',
   hill: 'Pebbles, for stone cottages, tough walls and quick stepping stones, and a long view from a watchtower. But it is dry, with no pond, so it will need wells.',
 };
+const CAP = { marsh: '#3f9c97', hill: '#eda23c' };
 const ROOF = { house: '#e8574a', cottage: '#d9a94a', stump: '#a8774b', larder: '#d98652', clinic: '#7fcfb2', nursery: '#6fc6dd', well: '#6fc6dd', hut: '#e0b862', farm: '#a5793f', reeds: '#7fae5a', bigreeds: '#5f9d5a', herbs: '#58a94f', graveyard: '#5f9a58', quarry: '#b8b2a4', wall: '#a9a497', hedge: '#3f8f3a', guard: '#d8c08a', tower: '#9a6a3e' };
 
 function land(sim, id) {
@@ -43,7 +44,7 @@ function plan(sim, cam) {
   for (const k of Object.keys(sim.town.stones)) { const [x, y] = k.split(','); s += `<rect x="${x * 5 + 1.2}" y="${y * 5 + 1.2}" width="2.6" height="2.6" rx="1.2" fill="#e4dfd0"/>`; }
   for (const b of sim.town.buildings) {
     const r = rect(b), k = KINDS[b.kind];
-    s += `<rect x="${n1(r.x0 + 6)}" y="${n1(r.y0 + 6)}" width="${n1(k.w * 50 - 12)}" height="${n1(k.h * 50 - 12)}" rx="${k.solid ? 3.5 : 1.4}" fill="${ROOF[b.kind] || '#f2b8d0'}" ${b.built ? '' : 'opacity="0.5"'} stroke="rgba(60,50,30,0.35)" stroke-width="0.6"/>`;
+    s += `<rect x="${n1(r.x0 + 6)}" y="${n1(r.y0 + 6)}" width="${n1(k.w * 50 - 12)}" height="${n1(k.h * 50 - 12)}" rx="${k.solid ? 3.5 : 1.4}" fill="${(b.kind === 'house' && CAP[areaAt(r.mx)]) || ROOF[b.kind] || '#f2b8d0'}" ${b.built ? '' : 'opacity="0.5"'} stroke="rgba(60,50,30,0.35)" stroke-width="0.6"/>`;
   }
   for (const id of trails(sim)) {
     const g = AREAS[id].gap, out = AREAS[id].side === 'west' ? -1 : 1;
