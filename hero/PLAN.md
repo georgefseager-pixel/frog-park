@@ -30,17 +30,28 @@ Gunpoint (Tom Francis, 2013) is a side-view stealth puzzle game about breaking i
 |---|---|---|
 | You aim a jump with the mouse, see the arc, and let go | You commit to an exact, slightly absurd leap, and it does what it promised | **Drag to aim a leap** with a true arc. Where the line ends is where you land |
 | Leaping into a guard knocks him down and pins him | Moving and attacking are the same act | **The pounce** is the basic takedown, through a window if you like |
-| Guards kill with a shot, and you can flatten them just as fast | Everything rests on who acts first | The same lethality on both sides, with a little more warning |
+| One shot kills you, almost as soon as you're seen, and you can flatten guards just as fast | Everything rests on who acts first | The same lethality on both sides, with a little more warning |
+| Long falls don't hurt you | You can be bold, and jump first | **Falling never wounds you.** A big drop is just loud |
 | The cutaway shows the whole building | You can plan, because you can see | You see the *shape* of the building. What is *inside* must be found out |
 | Crosslink lets you rewire switches, doors and cameras | You invent the solution, and guards walk into it | **Powers do this job**, along with doors, lights, glass and alarms that all affect each other |
 | Guards follow simple, readable rules | You can predict them, and so manipulate them | Simple rules, always shown on screen |
 | Death offers you a restart from seconds ago | Experiments are cheap, so you try silly things | **We can't copy this.** See below |
 
-Francis has said he wanted to avoid treating the player as stupid, and not to worry about players out-thinking his levels. We adopt both: if a power combination breaks a building open, that is a reward, not a bug.
+Francis has said he wanted to start from "What if the player is smarter than me?" We adopt that: if a power combination breaks a building open, that is a reward, not a bug.
+
+### What Francis learned the hard way, and we get for free
+
+His development blog changed this plan in five places.
+
+1. **Extra routes alone are worthless.** He tried making "a building, not a level", with at least two routes to everything, and said it might be the worst level he'd ever made. Players took the easiest route and the rest was noise. What worked was **one clear, difficult, expected way in, plus the means to reject it**. So every building of ours has an obvious front-door problem, and your powers are how you refuse it.
+2. **Style goals create routes.** Optional requests such as "don't hurt anyone" made the same level play differently without designing anything new. Our reputation system does this job, and callers can make requests too.
+3. **Things must affect each other.** His list for exciting, unscripted play: things can change state in more interesting ways than alive or dead; they affect *each other*, not just you; the direct path is a true obstacle; and some things clearly matter.
+4. **Let the jump adapt to the hand.** Testers aimed with small movements and never found their full leap. He made the game quietly rescale to however far away each player began. On a phone, where thumbs vary, we need the same idea.
+5. **The prediction must be honest.** He fought mismatches between the drawn arc and the real jump. We build both from the same code from day one.
 
 ### The one real conflict
 
-Gunpoint encourages experiments by making death nearly free. A roguelike makes death expensive. Combine them carelessly and players will creep around doing the safest thing, which kills the ingenuity we want. So ingenuity has to be affordable in other ways:
+Gunpoint encourages experiments by making death nearly free. A roguelike makes death expensive. Combine them carelessly and players will creep around doing the safest thing, which kills the ingenuity we want. The lead designer of Mark of the Ninja warned of exactly this: players afraid of losing progress repeat whatever boring thing works. So ingenuity has to be affordable in other ways:
 
 - **Trouble comes in steps.** A mistake normally means suspicion, then a search, then guns. You get a moment to rescue the plan.
 - **One hit wounds, the next kills.** Being wounded is serious: you leave a blood trail and can't make a full leap. It is not yet the end.
@@ -50,7 +61,7 @@ Gunpoint encourages experiments by making death nearly free. A roguelike makes d
 
 ### Two other influences
 
-- **Mark of the Ninja:** noise is drawn as an expanding ring, and if it touches a guard, he heard it. Hidden or visible is a clear yes or no.
+- **Mark of the Ninja:** hidden or visible is a clear yes or no, and you see how far a noise will carry *before* you make it. Aiming stops time with no limit (they tried a meter and called it "horrible"). Its designer also found that a 2D space works best at about one screen plus half to three-quarters of a screen in any direction. Beyond that, people get lost. That sets our building size.
 - **Invisible, Inc.:** generated stealth levels. Its makers wanted players to learn the *systems*, not the levels. Uneven generated difficulty was also a common complaint, which is why our generator gets a checker (section 9).
 
 ## 3. A mission, start to finish
@@ -78,6 +89,7 @@ Landscape, two thumbs, no permanent on-screen joystick. Sight lines and gunfire 
 | Pinch / two-finger drag | Zoom from close-up to the whole building / look around |
 
 - The aim line starts from your hero, not your thumb, so your hand never covers the target.
+- The leap learns your thumb: it rescales to the length of your own drags, so everyone can reach full power comfortably.
 - Touch targets are at least 48 px. Left-handed mirroring comes in Phase 2.
 - Keyboard and mouse, and a controller, work from the start, so it can be tested on a computer.
 
@@ -91,7 +103,7 @@ This is the part to be fussiest about. Starting values, all adjustable from a hi
 | Leap | One storey up, or about 7 m across, unpowered |
 | Late and early jump allowance | 100 ms each |
 | Input to visible response | Within two frames |
-| Falling | Safe to two storeys, a loud stumble from three, a wound from four |
+| Falling | Never wounds you. Silent from one storey, a thud from two, very loud from three or more |
 | Freeze on impact | 70 ms for a pounce, 110 ms for a kill |
 | Camera kick | Small, in the direction of the hit, gone in 200 ms, can be turned off |
 
@@ -120,7 +132,8 @@ Other rules:
 ### What they can see and hear
 
 - **Sight:** a visible cone, blocked by walls, closed doors and darkness. Noticing you takes 0.35 to 0.9 seconds depending on distance and light, shown filling above their head.
-- **Sound:** every noise draws a ring. Closed doors and floors shrink it.
+- **Glimpses:** at the very edge of their sight they come to look, and don't raise the alarm.
+- **Sound:** every noise draws a ring, and the ring is previewed while you aim. Closed doors and floors shrink it.
 
 | Noise | Reach in the open |
 |---|---|
@@ -205,18 +218,20 @@ A hostage never dies without a warning you could have acted on.
 Random rooms don't make a good stealth level, so buildings are assembled by rules and then *checked*.
 
 1. **Pick a type:** apartment block, bank, office, warehouse, hospital, penthouse, police station.
-2. **Shape it:** storeys, width, roof, balconies, neighbouring buildings.
+2. **Shape it:** storeys, width, roof, balconies, neighbouring buildings. Small enough to hold in your head: about one and a half phone screens across at normal zoom, three to six storeys.
 3. **Fill it with rooms** that make sense for the type. Rooms come from hand-made pieces with variations, which keeps them looking designed.
 4. **Connect it:** stairs, lift, doors, vents, ladders, weak walls.
-5. **Place the problem:** objective first, then the people guarding it.
+5. **Place the problem:** objective first, then **one obvious, well-defended way to it**. This is what the building expects you to do.
 6. **Give people reasons:** guards have posts, patrols, smoke breaks and conversations.
-7. **Add opportunities:** light switches, a fuse box, a phone, a chandelier.
+7. **Add ways to refuse:** a dark balcony, a weak ceiling, a fuse box, a phone, a chandelier. Each has its own price in risk, noise, time or lives, so none is simply the easy way.
 8. **Check it.** If it fails, throw it away and build another.
 
 **The checker requires that:**
 
 - The objective can be reached and escaped from **with no powers at all**.
-- There are at least two properly different ways in.
+- The expected route is real, readable from outside, and hard to just walk through.
+- At least two alternatives exist, each with a different price, and none beats the rest on every count.
+- Every room has a reason to be there: a threat, a tool, information or a route.
 - Each guard can be approached unseen at some point in his routine.
 - No one can see where you start.
 - Something useful can be learned from outside.
@@ -232,6 +247,7 @@ A run is **one night**, dusk to dawn: nine buildings in three acts, with a villa
 
 - Between buildings the city map offers **two crimes. You can only stop one.** The other happens without you and makes page four.
 - Act 1 is street crime. Act 2 is organised, with radios and cameras. Act 3 is about *you*: hunters, traps and whoever you've angered.
+- Callers sometimes make a request: "Nobody dies", "Don't let them see you", "Make an example of him". Honouring it earns extra reputation.
 - Wounds carry over. Resting costs you a chance to stop a crime.
 - Death ends the run with an obituary, written according to how you lived.
 - Permanent progress unlocks **variety** (powers in the pool, building types, starting heroes, costumes), never raw strength.
@@ -301,6 +317,7 @@ Final art is decided in Phase 7, once we know the game is good. Everything is dr
 | Movement and collision | Our own, small | Bought-in physics engines feel floaty. We need exact |
 | Rules and drawing | Fully separate, fixed 60 steps per second, seeded randomness | Lets us replay any run, test without a screen and use automatic players |
 | Tuning | Values in data files, with a hidden in-game panel | Feel can be adjusted on the phone itself |
+| Replays | Every attempt can be saved as a tiny file and played back | You can send me the exact moment something felt wrong. Francis did this with his testers |
 
 **Targets:** 60 frames per second on a mid-range phone, under 3 seconds to start, first download under 5 MB, works offline.
 
@@ -331,7 +348,7 @@ This document. **Done when** you're happy with it, or have said what to change.
 - One gunman type: sees, hears, aims, shoots
 - Pounce, silent takedown, knock out or kill
 - One wound, then death, with an instant restart
-- Touch, keyboard and controller, plus the tuning panel
+- Touch, keyboard and controller, plus the tuning panel and replays
 - First proper version of the look, cape included
 
 *Not yet:* powers, generation, hidden rooms, reputation.
@@ -361,7 +378,7 @@ This document. **Done when** you're happy with it, or have said what to change.
 ### Phase 4: The City Builds Itself
 **Question: are generated buildings nearly as good as the hand-made ones?**
 
-- Generator for apartment block, bank and warehouse
+- Generator for apartment block, bank and warehouse, each with an expected route and ways to refuse it
 - The checker, the automatic player and the danger score
 - Seeds you can share
 
@@ -405,6 +422,7 @@ This document. **Done when** you're happy with it, or have said what to change.
 |---|---|
 | Precise leaps are fiddly on a touchscreen | Phase 1 is mostly about this: slowed time, offset aim, gentle snapping to windows and ledges |
 | Permanent death makes people play too safely | The measures in section 2. If they aren't enough, add one second chance per act |
+| Alternate routes turn out to be noise, as they first did in Gunpoint | One clear expected way in, and a different price on every alternative. We prove it by hand in Phase 2 before generating anything |
 | Generated buildings feel samey or unfair | Hand-made rooms, the checker, and a phase of its own |
 | Too much information on a small screen | Show detail only near you or when aiming. Test at real phone size |
 | One power combination beats everything | Buildings and enemies that counter it in Act 3. Fun first, balance second |
@@ -426,11 +444,16 @@ I'll use the default if you have no opinion.
 
 ## Sources
 
+**Read in full**
+- [Level Design Is Hard, Choice Is Weird, Tom Francis](https://www.pentadact.com/2011-11-20-gunpoint-is-delayed-level-design-is-hard-choice-is-weird/): alternate routes, choice, play style incentives
+- [Tiny Design, Tom Francis](https://www.pentadact.com/2015-06-05-tiny-design/): the self-adjusting jump
+- [Gunpoint: The Mechanic, Tom Francis](https://www.pentadact.com/2011-01-10-gunpoint-the-mechanic/): Crosslink, replays, what makes play exciting
+- [The Gunpoint review, Kotaku](https://kotaku.com/gunpoint-the-kotaku-review-511051656)
 - [Gunpoint, Wikipedia](https://en.wikipedia.org/wiki/Gunpoint_(video_game))
-- [Road to the IGF: Tom Francis' Gunpoint, Game Developer](https://gamedeveloper.com/business/road-to-the-igf-tom-francis-i-gunpoint-i-)
-- [How reviewing games for 9 years helped design Gunpoint, Game Developer](https://gamedeveloper.com/design/video-how-reviewing-games-for-9-years-helped-design-i-gunpoint-i-)
-- [Mark of the Ninja's five stealth design rules, Game Developer](https://gamedeveloper.com/design/-i-mark-of-the-ninja-i-s-five-stealth-design-rules)
+- [Mark of the Ninja's five stealth design rules, Game Developer](https://www.gamedeveloper.com/design/-i-mark-of-the-ninja-i-s-five-stealth-design-rules)
+
+**Search summaries only**
 - [Invisible, Inc. programmer on procedurally generated stages, Shacknews](https://shacknews.com/article/89531/invisible-inc-programmer-discusses-design-stealth-and-procedurally-generated-stages)
 - [Invisible, Inc.: adjusting difficulty for procedural generation, Shacknews](https://www.shacknews.com/article/82772/invisible-inc-adjusting-difficulty-for-procedural-generation)
 
-*These were read as search summaries, not in full. Details of how Gunpoint's leap, pounce and restarts work come from general knowledge of the game.*
+The one detail that comes from my general knowledge of Gunpoint is that a pounced guard is pinned under you.
