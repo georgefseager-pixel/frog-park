@@ -14,7 +14,7 @@
 //   tiny  7 x 8, frobbit 7 x 10, reverse 7 x 9: for crowds and for far away
 //
 // opts (all optional):
-//   mood: 'calm' | 'happy' | 'sad'
+//   mood: 'calm' | 'happy' | 'sad' | 'kiss' (puckered lips; big only)
 //   part: 'all' | 'head'           head = the head (and Frobbit's ears) only. For 'reverse': the fish half, no legs
 //   arms: 'down' | 'up' | 'none'   'none' draws no arms, so that you can draw your own (arms are 3 wide at big,
 //                                  2 wide at mid, outlined). 'reverse' has fins: up and down work, none leaves them off
@@ -79,6 +79,8 @@ function face(l, L, g, isBig, mood) {
     if (isBig) l.rect(x - w, my - 1, x + w, my - 1, 'K').px('K', [x - w, my], [x + w, my], [x - w + 1, my + 1], [x + w - 1, my + 1]).rect(x - w + 1, my, x + w - 1, my, 'R').rect(x - w + 2, my + 1, x + w - 2, my + 1, 'M').rect(x - w + 2, my + 2, x + w - 2, my + 2, 'K');
     else l.rect(x - w, my - 1, x + w, my - 1, 'K').px('K', [x - w, my], [x + w, my]).rect(x - w + 1, my, x + w - 1, my, 'R').rect(x - w + 1, my + 1, x + w - 1, my + 1, 'K');
     if (L.teeth) l.rect(x - (isBig ? 1 : 0), my, x + (isBig ? 1 : 0), my, 'W');
+  } else if (mood === 'kiss' && isBig) { // a proper pucker
+    l.rows(x - 3, y + 10, ['.KK.KK.', 'KRRKRRK', 'KRWRRRK', '.KUUUK.', '..KKK..']);
   } else if (mood === 'sad') {
     l.rect(x - w + 1, my, x + w - 1, my, 'K').px('K', [x - w, my + 1], [x + w, my + 1]);
     if (L.stitched && isBig) l.px('K', [x - 2, my - 1], [x, my - 1], [x + 2, my - 1], [x - 2, my + 1], [x, my + 1], [x + 2, my + 1]);
