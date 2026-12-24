@@ -311,8 +311,8 @@ function knockOut(w: World, g: Guard, quiet: boolean) {
 function kill(w: World, g: Guard, why: string) {
   if (g.st === 'dead') return; g.st = 'dead'; g.t = 0; g.found = false; g.stair = -1; g.aware = 0; fx(w, why, g.x, g.y - 0.4, 0, g.id); checkWin(w);
 }
-/** Everyone is down and free. The round goes on until the player says so. */
-function checkWin(w: World) { if (!w.over && !w.cleared && w.guards.every(down) && !w.hostages.some((q) => q.st === 'held')) { w.cleared = w.tick; fx(w, 'clear', w.hero.x, w.hero.y); } }
+/** Everyone is down. Hostages still tied up are safe now, so they don't hold things up. The round goes on until the player says so. */
+function checkWin(w: World) { if (!w.over && !w.cleared && w.guards.every(down)) { w.cleared = w.tick; fx(w, 'clear', w.hero.x, w.hero.y); } }
 
 function toAir(h: Hero, keepPeak = false) { h.st = 'air'; h.t = 0; h.h = 1.1; if (!keepPeak) h.peak = h.y; }
 function land(w: World, drop: number) {

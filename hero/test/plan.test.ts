@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LEVELS, F, H, type Level } from '../src/sim/level';
+import { tally } from '../src/headline';
 import { down, forecast, leapVel, newWorld, step, targets, type Cmd, type World } from '../src/sim/sim';
 const N: Cmd = { mx: 0, my: 0 };
 const run = (w: World, s: number, c: Cmd = N, each?: () => void) => { const said: string[] = []; for (let i = 0; i < s * 60; i++) { step(w, c); each?.(); for (const e of w.ev) said.push(e.k === 'say' ? e.text : e.k === 'fx' ? e.name : e.k); } return said; };
@@ -24,6 +25,7 @@ describe('hostages', () => {
   it('are put back by a gunman who catches them', () => { const w = put(only('flats', 3), 30, -6.5); w.hostages[2].st = 'free'; w.hostages[2].y = F[3]; w.hostages[2].x = 11; Object.assign(w.guards[3], { x: 7.6, f: 1, waitT: 5 }); const s = run(w, 6); expect(s).toContain('Hey! Sit down!'); expect(w.hostages[2].st).toBe('held'); });
   it('the building is finished once nobody is standing and everyone is free', () => { const w = put(only('flats', 6), 12.9, F[4]); w.hostages.forEach((q) => (q.st = 'safe')); Object.assign(w.guards[6], { x: 13.8, f: 1, waitT: 9 }); step(w, { ...N, use: ['guard', 6] }); run(w, 3); expect(w.cleared).toBeGreaterThan(0); expect(w.over).toBe(0); // it waits for you
     expect(targets(w).some((t) => t.label === 'Finish off')).toBe(true); step(w, { ...N, use: ['finish', 6] }); for (let i = 0; i < 4; i++) { run(w, 0.3); step(w, { ...N, hit: true }); } expect(w.guards[6].st).toBe('dead'); step(w, { ...N, use: ['exit', -1] }); expect(w.over).toBe(2); });
+  it('nobody left standing is enough: hostages still tied up count as saved', () => { const w = put(only('bank', 5), 16.2, F[0] + H); Object.assign(w.guards[5], { x: 17, f: 1, waitT: 9 }); step(w, { ...N, use: ['guard', 5] }); run(w, 1); expect(w.cleared).toBeGreaterThan(0); expect(w.hostages.every((q) => q.st === 'held')).toBe(true); step(w, { ...N, use: ['exit', -1] }); expect(w.over).toBe(2); const t = tally(w, 0, 0, 0); expect([t.saved, t.held, t.lost]).toEqual([3, 0, 0]); });
   it('you can leave at any time', () => { const w = put(only('bank', 0), -14.5, -5.5); expect(targets(w)[0].label).toBe('Leave'); step(w, { ...N, use: ['exit', 0] }); expect(w.over).toBe(3); });
 });
 
