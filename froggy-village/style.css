@@ -572,6 +572,15 @@ h2 .face.big { width: 1.25em; height: 1.25em; vertical-align: -0.22em; margin-ri
 .who-btn:active { transform: translateY(1px); }
 .btn.small { padding: 5px 10px 6px; font-size: 12px; white-space: nowrap; }
 .rows small.lvl { font-size: 11px; opacity: 0.6; white-space: nowrap; }
+.checkup { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; font-size: 13.5px; font-weight: 700; line-height: 1.35; }
+.checkup li { display: flex; gap: 9px; align-items: flex-start; padding: 8px 10px; border-radius: 14px; background: rgba(110, 190, 90, 0.16); }
+.checkup li.short { background: rgba(255, 176, 64, 0.26); }
+.checkup i { flex: none; width: 20px; height: 20px; border-radius: 50%; background: #5cb84a; color: #fff; font-style: normal; font-weight: 900; font-size: 14px; display: grid; place-items: center; }
+.checkup li.short i { background: #ef8f2a; }
+.checkup i svg { width: 14px; height: 14px; }
+.checkup b { font-weight: 900; }
+.murk { color: #2f8fb8; }
+.murk.bad { color: #6b7d1c; }
 .rows dt.small { font-size: 12px; opacity: 1; }
 .rows dd.epitaph, #sheet p.epitaph { font-style: italic; font-weight: 700; opacity: 0.8; }
 

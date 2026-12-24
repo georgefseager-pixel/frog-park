@@ -255,7 +255,7 @@ test('a frog that stays miserable packs a bundle and leaves; a cheered-up one st
   const types = [];
   const collect = () => { for (const e of sim.drainEvents()) if (['restless', 'leaving', 'stayed', 'left'].includes(e.type)) types.push(`${e.type}:${e.id}`); };
   let cheer = false;
-  for (let i = 0; i < 2.2 * DAY * 60 && !glum.dead; i++) {
+  for (let i = 0; i < 2.2 * DAY * 60 && !(glum.dead && types.includes(`stayed:${saved.id}`)); i++) {
     glum.mood = 0.02;
     if (!cheer) saved.mood = 0.02;
     if (saved.away) cheer = true;

@@ -9,7 +9,7 @@ import {
   GRAVITY, UNIT, TORSO_Z, HEAD, HIPR, makeRag, ragPose, ragStep, ragThrow, ragBounceUp, ragLift, ragFace, torsoFrame, bodyVelocity, INV_MASS, N,
 } from './ragdoll.js';
 import {
-  KINDS, DAY, NIGHT_AT, WORK_TO, isBedtime, makeTown, addBuilding, buildingAt, buildingById, wallAt, canPlace, capacity, rect, spot, dayFrac, findPath, bedsOf,
+  KINDS, DAY, NIGHT_AT, holds, WORK_TO, isBedtime, makeTown, addBuilding, buildingAt, buildingById, wallAt, canPlace, capacity, rect, spot, dayFrac, findPath, bedsOf,
 } from './town.js';
 import { newLife, plan, arrive, updateAct, updateInside, updateNeeds, isStarving, asleep, ROUGH_SLEEP } from './life.js';
 import { newCoat } from './coats.js';
@@ -22,6 +22,7 @@ import { seasonOf, isWinter, rollWeather, weatherNow } from './seasons.js';
 import {
   updateHealth, nightToll, afterDip, isFrail, hurt, needsCare, wardFree, admit, discharge, patientsOf,
 } from './health.js';
+import { murkOf, isMurky } from './water.js';
 import {
   newRaids, makeRaidRng, raidTick, raidDawn, saveRaids, restoreRaids, thrownAt, chaseTick, alarm, raidOn, flick, pokeRabbit, ringBell, raidNow, holdRabbit, carryRabbit, letGoRabbit,
 } from './rabbits.js';
@@ -54,7 +55,8 @@ export class Sim {
     this.name = cleanName(name);
     this.rng = makeRng(seed);
     this.world = makeWorld(makeRng(seed ^ 0x9e3779b9));
-    this.frogs = [];
+    this.frogs = []; // every frog there has ever been, by number
+    this.here = [];  // the ones still about: alive, or lying where they fell
     this.events = [];
     this.time = 0;
     this.held = null;
@@ -166,7 +168,9 @@ export class Sim {
     if (!f.grownSize) f.grownSize = f.size;
     if (!f.stage) f.stage = stageOf(this, f);
     f.rag = makeRag(f);
+    if (!this.frogs.length) this.here = [];
     this.frogs.push(f);
+    this.here.push(f);
     return f;
   }
 
@@ -294,7 +298,7 @@ export class Sim {
     return growTown(this);
   }
 
-  // A mushroom house made big enough for four.
+  // A mushroom house made big enough for four, or a larder with more jars.
   enlarge(id) {
     return enlarge(this, buildingById(this.town, id));
   }
@@ -320,8 +324,14 @@ export class Sim {
 
   // ---- the simulation tick ----
 
+  // Long-gone frogs are kept for their families' sake, but take no part in the day.
+  forget() {
+    if (this.here.some((f) => f.state === 'gone')) this.here = this.here.filter((f) => f.state !== 'gone');
+  }
+
   update(dt) {
     this.time += dt;
+    this.forget();
     this.tick(dt);
     updateLives(this, dt);
     updateHealth(this, dt);
@@ -332,7 +342,7 @@ export class Sim {
       pad.bobV += (-90 * pad.bob - 7 * pad.bobV) * dt;
       pad.bob += pad.bobV * dt;
     }
-    for (const f of this.frogs) this.updateFrog(f, dt);
+    for (const f of this.here) this.updateFrog(f, dt);
     this.collide();
     this.separate();
   }
@@ -356,7 +366,7 @@ export class Sim {
       }
       // Flies with no larder to keep them go off overnight.
       let kept = 0;
-      for (const b of town.buildings) if (b.built && b.kind === 'larder') kept += KINDS.larder.flies;
+      for (const b of town.buildings) if (b.built && b.kind === 'larder') kept += holds(b, 'flies');
       const spoiled = Math.ceil(Math.max(0, town.flies - kept) * 0.25);
       town.flies -= spoiled;
       this.emit('dawn', { day: town.day, spoiled });
@@ -376,7 +386,7 @@ export class Sim {
     const world = this.world;
     if (world.frozen === frozen) return;
     if (frozen) {
-      for (const f of this.frogs) {
+      for (const f of this.here) {
         if (f.dead) continue;
         if (f.state === 'pad') this.leavePad(f);
         else if (f.state !== 'swim') continue;
@@ -388,7 +398,7 @@ export class Sim {
       this.emit('freeze', {});
     } else {
       world.frozen = false;
-      for (const f of this.frogs) {
+      for (const f of this.here) {
         const p = pondAt(world, f.x, f.y);
         if (!p) continue;
         if (f.dead) { if (f.state === 'dead') ashore(this, f); continue; }
@@ -520,6 +530,11 @@ export class Sim {
       // Frogs like water: sometimes head for a pond.
       const p = rng.chance(0.8) ? this.world.ponds[0] : this.world.ponds[1];
       target = pondEdge(p, rng.range(0, TAU), rng.range(0.2, 0.8));
+      // Murky water puts most of them off, and a frog with pond rot stays out: they stop on the bank.
+      if (!this.world.frozen && (f.ill?.kind === 'rot' || (isMurky(this.town, p.id) && rng.chance(0.7)))) {
+        const e = pondEdge(p, this.shoreAngle(f, p, pondAngle(p, f.x, f.y), 0), 1.25);
+        target = this.clearSpot(e.x, e.y);
+      }
     } else {
       // As the day winds down, frogs drift back towards the stump.
       const stump = dayFrac(this.town) >= WORK_TO ? this.town.buildings.find((b) => b.kind === 'stump') : null;
@@ -648,7 +663,7 @@ export class Sim {
     f.hop = null;
     f.act = null;
     f.dirGoal = rng.range(-0.5, 0.5);
-    afterDip(this, f);
+    afterDip(this, f, pond);
     // In the water on the way to bed on a lily pad: straight out to it.
     if (f.bedPad >= 0) {
       const pad = this.world.pads[f.bedPad];
@@ -665,7 +680,7 @@ export class Sim {
     if (this.world.frozen) return -1;
     let best = -1, bestD = Infinity;
     this.world.pads.forEach((pad, i) => {
-      if (pad.occupant !== null || this.frogs.some((o) => o !== f && (o.bedPad === i || (o.state === 'swim' && o.padGoal === i)))) return;
+      if (pad.occupant !== null || this.here.some((o) => o !== f && (o.bedPad === i || (o.state === 'swim' && o.padGoal === i)))) return;
       const d = Math.hypot(pad.x - f.x, pad.y - f.y) + this.rng.range(0, 150);
       if (d < bestD) { best = i; bestD = d; }
     });
@@ -739,7 +754,7 @@ export class Sim {
     if (!f.swimTarget) {
       f.swimPause -= dt;
       if (f.swimPause > 0) return;
-      const free = this.world.pads.map((pad, i) => (pad.occupant === null && !this.frogs.some((o) => o.bedPad === i) ? i : -1)).filter((i) => i >= 0);
+      const free = this.world.pads.map((pad, i) => (pad.occupant === null && !this.here.some((o) => o.bedPad === i) ? i : -1)).filter((i) => i >= 0);
       if (p.id === 0 && free.length && rng.chance(0.35)) {
         f.padGoal = rng.pick(free);
         const pad = this.world.pads[f.padGoal];
@@ -1142,7 +1157,7 @@ export class Sim {
   // Throwing a body about upsets every frog that sees it.
   horrify(body) {
     const seen = [];
-    for (const o of this.frogs) {
+    for (const o of this.here) {
       if (o.dead || o.state === 'inside' || Math.hypot(o.x - body.x, o.y - body.y) > 300) continue;
       o.mood = Math.max(0, o.mood - 0.08);
       seen.push(o.id);
@@ -1183,7 +1198,7 @@ export class Sim {
   // Set down beside another frog, the two of them get together straight away.
   introduce(f) {
     let best = null, bestD = 62;
-    for (const o of this.frogs) {
+    for (const o of this.here) {
       if (o === f || o.dead || asleep(o) || o.invite || o.bedPad >= 0) continue;
       const standing = o.state === 'idle' || (o.state === 'hop' && !o.errand && f.z < 1);
       if (!standing) continue;
@@ -1255,7 +1270,7 @@ export class Sim {
     b.wear = 0;
     if (KINDS[b.kind].trap) { b.armed = true; b.holding = null; }
     this.refreshBoxes();
-    for (const f of this.frogs) {
+    for (const f of this.here) {
       if (f.site === b.id) f.site = null;
       // Anyone standing where the walls have just gone up steps outside.
       if (KINDS[b.kind].solid && f.state !== 'held' && f.state !== 'air' && f.state !== 'inside' && wallAt(this.town, f.x, f.y, 6) === b) {
@@ -1276,7 +1291,7 @@ export class Sim {
     const b = buildingById(town, id);
     if (!b || b.kind === 'stump') return false;
     const r = rect(b);
-    for (const f of this.frogs) {
+    for (const f of this.here) {
       if (f.job === id) f.job = null;
       if (f.site === id) f.site = null;
       if (f.nest === id) f.nest = null;
@@ -1335,7 +1350,7 @@ export class Sim {
   // What dropping this frog on this building would do, without doing it.
   wouldAccept(f, b) {
     const k = KINDS[b.kind];
-    if (f.dead) return b.built && k.plots ? (freePlot(b) >= 0 ? 'bury' : 'full') : 'none';
+    if (f.dead) return b.built && k.plots ? (freePlot(b, this) >= 0 ? 'bury' : 'full') : 'none';
     // The clinic takes in the sick and the weak of any age; a well frog dropped there is its nurse.
     if (b.built && k.ward && needsCare(f)) return f.ward === b.id ? 'same' : wardFree(b) ? 'treat' : 'full';
     if (!grown(f) && (!b.built || k.jobs || k.beds)) return 'young';
@@ -1415,10 +1430,10 @@ export class Sim {
       v: 1, seed: this.seed, level: this.level, name: this.name, rng: this.rng.getState(), luck: this.luck.getState(), time: this.time,
       town: {
         day: t.day, clock: t.clock, flies: t.flies, reeds: t.reeds, herbs: t.herbs, nextId: t.nextId, size: t.size,
-        weather: { ...t.weather }, dry: t.dry, taint: t.taint,
+        weather: { ...t.weather }, dry: t.dry, murk: this.world.ponds.map((p) => murkOf(t, p.id)), warned: [...(t.warned || [])], gaveUp: t.gaveUp,
         buildings: t.buildings.map(copyBuilding),
       },
-      frogs: this.frogs.map((f) => ({
+      frogs: this.frogs.map((f) => (f.state === 'gone' ? remember(f) : {
         id: f.id, name: f.name, hue: f.hue, sat: f.sat, light: f.light, pattern: f.pattern, mark: f.mark, belly: f.belly, size: f.size, pitch: f.pitch,
         x: f.x, y: f.y, dir: f.dir, inside: f.state === 'inside',
         food: f.food, rest: f.rest, mood: f.mood, fun: f.fun, job: f.job, home: f.home, site: f.site, rough: f.rough,
@@ -1429,12 +1444,20 @@ export class Sim {
         nest: f.nest, carrying: null, carrier: null,
         wet: f.wet, health: f.health, ill: f.ill && { ...f.ill }, ward: f.ward, immune: [...f.immune], snifT: f.snifT, glumT: f.glumT, away: f.away, hurtBy: f.hurtBy, harm: f.harm && { ...f.harm },
       })),
-      bonds: { ...this.bonds },
+      bonds: this.liveBonds(),
       chronicle: this.chronicle.map((c) => ({ ...c, ids: [...c.ids] })),
       nextEgg: this.nextEgg,
       rabbits: saveRaids(this),
       progress: saveProgress(this),
     };
+  }
+
+  // How the frogs still about feel about each other: what they thought of the gone goes with them.
+  liveBonds() {
+    const out = {};
+    const about = (id) => { const f = this.frogs[id]; return f && f.state !== 'gone'; };
+    for (const k of Object.keys(this.bonds)) if (k.split(/\D+/).every((id) => about(+id))) out[k] = this.bonds[k];
+    return out;
   }
 
   restore(data) {
@@ -1444,7 +1467,7 @@ export class Sim {
     Object.assign(t, {
       day: data.town.day, clock: data.town.clock, flies: data.town.flies, reeds: data.town.reeds, nextId: data.town.nextId,
       herbs: data.town.herbs || 0, weather: data.town.weather ? { ...data.town.weather } : { kind: 'clear', from: 0, to: 0 },
-      dry: data.town.dry || 0, taint: data.town.taint || 0, size: data.town.size,
+      dry: data.town.dry || 0, murk: [...(data.town.murk || [])], warned: [...(data.town.warned || [])], gaveUp: data.town.gaveUp, size: data.town.size,
       buildings: data.town.buildings.map(copyBuilding),
     });
     this.chronicle = (data.chronicle || []).map((c) => ({ ...c, ids: [...c.ids] }));
@@ -1465,6 +1488,7 @@ export class Sim {
       if (inside && buildingById(t, f.ward ?? f.home ?? f.nest)) f.state = 'inside';
       if (f.dead) { f.state = gone ? 'gone' : 'dead'; f.stage = 'dead'; }
     }
+    this.forget();
     restoreProgress(this, data.progress);
     this.rng.setState(data.rng);
   }
@@ -1494,7 +1518,7 @@ export class Sim {
   }
 
   collide() {
-    const fs = this.frogs;
+    const fs = this.here;
     for (const f of fs) f.propped = null;
     for (let i = 0; i < fs.length; i++) {
       for (let j = i + 1; j < fs.length; j++) {
@@ -1661,7 +1685,7 @@ export class Sim {
   // through each other, on the grass or in the water. A frog that is working gives way
   // less, and one sitting on a lily pad not at all.
   separate() {
-    const fs = this.frogs;
+    const fs = this.here;
     const give = (f) => (f.state === 'pad' ? 0 : f.state === 'act' ? 0.25 : 1);
     for (let i = 0; i < fs.length; i++) {
       const a = fs[i];
@@ -1719,9 +1743,21 @@ export class Sim {
 
   // Is a spot already taken by another frog's body?
   crowded(f, x, y) {
-    return this.frogs.some((o) => o !== f && WALKING.has(o.state) && o.state !== 'hop'
+    return this.here.some((o) => o !== f && WALKING.has(o.state) && o.state !== 'hop'
       && Math.hypot(o.x - x, o.y - y) < this.bodyRadius(o) + this.bodyRadius(f) * 0.8);
   }
+}
+
+// All that is kept of a frog laid to rest or gone for good: who it was, how it looked,
+// its family, and how it went. The rest of its record is dropped, so old towns stay small.
+function remember(f) {
+  const r = (n) => Math.round(n * 100) / 100;
+  return {
+    id: f.id, name: f.name, hue: r(f.hue), sat: r(f.sat), light: r(f.light), pattern: f.pattern, mark: f.mark && f.mark.map(r), belly: f.belly && f.belly.map(r),
+    size: r(f.size), grownSize: r(f.grownSize), x: r(f.x), y: r(f.y), born: r(f.born), traits: [...f.traits],
+    parents: [...f.parents], partner: f.partner, kids: [...f.kids], gen: f.gen, rare: f.rare,
+    dead: { ...f.dead }, grave: f.grave && { ...f.grave }, gone: true,
+  };
 }
 
 // A building's own record, with its lists copied.

@@ -10,8 +10,9 @@ import {
 import {
   KINDS, dayFrac, isBedtime, isWorkTime, isLunch, WORK_TO, rect, spot, buildingById, capacity, wallAt, bedsOf,
 } from './town.js';
-import { pondEdge, pondAngle } from './world.js';
+import { pondEdge, pondAngle, pondAt } from './world.js';
 import { season, inDrought } from './seasons.js';
+import { keeperSpot, skim } from './water.js';
 import { defend, rabbitErrand, guardAct, haulRabbit, alarm, raidOn, isLookout } from './rabbits.js';
 import {
   healthWork, healthMood, afterMeal, waterFor, wardTick, depart, wayOut, THIRSTY, PARCHED,
@@ -20,6 +21,8 @@ import {
 const HUNGRY = 0.55;     // a frog goes to eat when its food drops below this (a glutton sooner)
 const MEAL = 0.45;       // how much one fly fills it up
 const STARVING = 0.06;
+const SCRAPS = 0.09;     // how much a beetle grubbed up from the grass fills it
+const FORAGE_GAP = [18, 34]; // seconds between one rummage and the next
 const FOOD_TIME = 360;   // seconds from full to empty
 const REST_TIME = 230;   // seconds awake from fresh to worn out
 const BED_SLEEP = 50;    // seconds asleep in a bed to be fresh again
@@ -129,7 +132,7 @@ const near = (f, list) => {
 // How many frogs are already building, or on their way to build, at this site.
 function buildersAt(sim, b, except) {
   let n = 0;
-  for (const o of sim.frogs) {
+  for (const o of sim.here) {
     if (o === except) continue;
     if ((o.errand && o.errand.type === 'build' && o.errand.b === b.id) || (o.state === 'act' && o.act.type === 'build' && o.act.b === b.id)) n++;
   }
@@ -140,7 +143,7 @@ function buildersAt(sim, b, except) {
 // they take over from a volunteer if they have to, and past that squeeze in at the back.
 function freeBuildSlot(sim, b, f) {
   const used = new Map();
-  for (const o of sim.frogs) {
+  for (const o of sim.here) {
     if (o === f) continue;
     if (o.errand && o.errand.type === 'build' && o.errand.b === b.id) used.set(o.errand.slot, o);
     if (o.state === 'act' && o.act.type === 'build' && o.act.b === b.id) used.set(o.act.slot, o);
@@ -225,6 +228,14 @@ export function plan(sim, f) {
     if (store) { go(sim, f, 'eat', store, spot(store, 'door', f.id % 6)); return true; }
   }
 
+  // Starving, with nothing in the store: it rummages in the grass for whatever it can find.
+  // It is a poor living, and hardest on the old and the young, but it buys the town time.
+  if (f.food < STARVING && town.flies <= 0 && f.carrying === null && !raidOn(sim) && (f.forageT || 0) <= sim.time) {
+    f.forageT = sim.time + rng.range(...FORAGE_GAP);
+    const a = rng.range(0, Math.PI * 2), at = sim.clearSpot(f.x + Math.cos(a) * 60, f.y + Math.sin(a) * 60);
+    if (!pondAt(sim.world, at.x, at.y) || sim.world.frozen) { go(sim, f, 'forage', null, at); return true; }
+  }
+
   const job = f.job !== null ? buildingById(town, f.job) : null;
   // Sent to a building site by the player: stay on it until it is finished.
   if (f.site !== null) {
@@ -250,8 +261,9 @@ export function plan(sim, f) {
   // The undertaker fetches any body lying about and carries it to the graveyard.
   if (job && job.built && job.kind === 'graveyard' && (undertake(sim, f, job) || (!isBedtime(town) && !raidOn(sim) && haulRabbit(sim, f)))) return true;
   // In its own time: eggs to lay, or a grave to visit.
-  // A farm or herb garden has nothing to do in the dead of winter.
-  const idleJob = job && job.built && KINDS[job.kind].makes && season(town)[KINDS[job.kind].makes] === 0;
+  // A farm or herb garden has nothing to do in the dead of winter,
+  // and a pond keeper nothing to skim off the ice.
+  const idleJob = job && job.built && (KINDS[job.kind].keeps ? sim.world.frozen : KINDS[job.kind].makes && season(town)[KINDS[job.kind].makes] === 0);
   const lunch = isLunch(town);
   const spare = !isWorkTime(town) || !job || !job.built || idleJob || f.breakT > 0 || lunch;
   // A dip, when there is time for one. (In a drought the muddy pond is only worth it when parched.)
@@ -284,6 +296,11 @@ export function plan(sim, f) {
     // On a break: free to wander and see friends for a little while.
     if (job && job.built && (f.breakT > 0 || idleJob || lunch)) return false;
     if (job && job.built) {
+      if (KINDS[job.kind].keeps) {
+        const at = keeperSpot(sim);
+        go(sim, f, 'work', job, at, undefined, { pond: at.pond });
+        return true;
+      }
       const slot = Math.max(0, job.workers.indexOf(f.id));
       go(sim, f, 'work', job, spot(job, 'work', slot));
       return true;
@@ -345,10 +362,12 @@ export function arrive(sim, f) {
     case 'eat':
       if (b && sim.town.flies > 0) return stay({ type: 'eat', t: 2.4 });
       break;
+    case 'forage':
+      return stay({ type: 'forage', t: sim.rng.range(4, 6) });
     case 'work':
       // A lookout climbs up into its watchtower.
       if (b && b.built && f.job === b.id && KINDS[b.kind].post) { f.post = b.id; return sim.goInside(f, b); }
-      if (b && b.built && f.job === b.id) return stay({ type: 'work', b: b.id, slot: Math.max(0, b.workers.indexOf(f.id)), tool: KINDS[b.kind].tool || (KINDS[b.kind].makes === 'flies' ? 'net' : 'sickle') });
+      if (b && b.built && f.job === b.id) return stay({ type: 'work', b: b.id, slot: Math.max(0, b.workers.indexOf(f.id)), tool: KINDS[b.kind].tool || (KINDS[b.kind].makes === 'flies' ? 'net' : 'sickle'), pond: e.pond });
       break;
     case 'build':
       if (b && !b.built) return stay({ type: 'build', b: b.id, slot: e.slot, tool: 'hammer' });
@@ -422,6 +441,16 @@ export function updateAct(sim, f, dt) {
         afterMeal(sim, f);
       }
       break;
+    case 'forage': {
+      if ((a.t -= dt) > 0) return;
+      const luck = f.stage === 'adult' ? (has(f, 'hardy') || has(f, 'hardworker') ? 0.5 : 0.35) : 0.2;
+      if (sim.rng.chance(luck)) {
+        f.food = Math.min(1, f.food + SCRAPS);
+        f.sqV += 1.2;
+        sim.emit('forage', { id: f.id, x: f.x, y: f.y });
+      }
+      break;
+    }
     case 'drink':
       if ((a.t -= dt) > 0) return;
       f.wet = Math.min(1, f.wet + 0.8);
@@ -440,6 +469,17 @@ export function updateAct(sim, f, dt) {
       const rate = season(town).work * (k.makes ? season(town)[k.makes] ?? 1 : 1);
       if (rate <= 0) break;
       b.make += (dt * workRate(f, b.kind) * rate) / k.every;
+      if (k.keeps) {
+        // A few sweeps of the net, then along the bank to the next spot.
+        if (a.pond === undefined || sim.world.frozen) break;
+        if (b.make < 1) return;
+        b.make -= 1;
+        f.sqV += 0.8;
+        skim(sim, a.pond);
+        sim.emit('skim', { id: f.id, x: f.x, y: f.y });
+        if ((a.sweeps = (a.sweeps || 0) + 1) >= 5) break;
+        return;
+      }
       if (!k.makes) {
         // A minder feeds the tadpoles a fly each; an undertaker tidies the graves.
         if (b.make >= 1) {
@@ -549,17 +589,17 @@ function undertake(sim, f, yard) {
   if (isBedtime(sim.town)) return false;
   if (f.carrying !== null) {
     const body = sim.frogs[f.carrying];
-    if (body && body.carrier === f.id && freePlot(yard) >= 0) {
-      const p = plotSpot(yard, freePlot(yard));
+    if (body && body.carrier === f.id && freePlot(yard, sim) >= 0) {
+      const p = plotSpot(yard, freePlot(yard, sim));
       go(sim, f, 'bury', yard, { x: p.x, y: p.y + 20, face: p });
       return true;
     }
     if (body && body.carrier === f.id) return false; // nowhere to put it: it stays in its arms
     f.carrying = null;
   }
-  if (freePlot(yard) < 0) return false;
+  if (freePlot(yard, sim) < 0) return false;
   let best = null, bestD = Infinity;
-  for (const o of sim.frogs) {
+  for (const o of sim.here) {
     if (o.state !== 'dead' || o.carrier !== null || (o.claim !== null && o.claim !== f.id && sim.frogs[o.claim]?.errand?.body === o.id)) continue;
     const d = Math.hypot(o.x - f.x, o.y - f.y);
     if (d < bestD) { best = o; bestD = d; }

@@ -68,7 +68,7 @@ export class Input {
   frogAt(sx, sy) {
     const cam = this.cam;
     let best = null, bestD = Infinity;
-    for (const f of this.sim.frogs) {
+    for (const f of this.sim.here) {
       if (f.state === 'inside' || f.state === 'gone') continue;
       const p = f.rag.pos;
       const reach = Math.max(30, 24 * f.size * UNIT * cam.zoom);

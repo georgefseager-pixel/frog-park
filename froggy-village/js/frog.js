@@ -222,6 +222,7 @@ const HAT_AT = {
   leaf: mat(0, 12.2, -7.2, 1.05, 1.2, 1.05, -0.7),
   acorn: mat(0, 12, -7, 1.05, 1.15, 1.05, -0.7),
   feather: mat(0, 12.2, -7, 1.05, 1.15, 1.05, -0.7),
+  sou: mat(0, 12.2, -7, 1.06, 1.18, 1.06, -0.7),
 };
 function hatGeo(kind) {
   const p = [];
@@ -274,6 +275,11 @@ function hatGeo(kind) {
       p.push(ball(1.4, Math.sin(a) * 6, 3.2 + (i % 2) * 1.5, Math.cos(a) * 6, 1, 0.7, 1, { color: 0x86592f }));
     }
     p.push(cylP(0.8, 1.1, 3, 0, 7.6, 0, 0x5e3f22, 0, 0, 0.2, 6));
+  } else if (kind === 'sou') {
+    // A pond keeper's yellow sou'wester, longer at the back.
+    p.push(ball(7, 0, 0.8, 0, 1, 0.92, 1, { color: 0xffce3d, w: 20, h: 12 }));
+    p.push(cylP(9.2, 11, 1.4, 0, 0.7, -1.6, 0xffc22a, 0.08, 0, 0, 26));
+    p.push({ g: new THREE.BoxGeometry(1.2, 1, 13), m: mat(0, 6.8, 0, 1, 1, 1), color: 0xffe07a });
   } else if (kind === 'feather') {
     // A lookout's cap, with a tall feather to be seen by.
     p.push(cylP(7.2, 7.8, 3.6, 0, 1.8, 0, 0x3f78c4, 0, 0, 0, 22));
@@ -373,7 +379,7 @@ function getShared() {
     white: flush(new THREE.MeshBasicMaterial({ color: 0xffffff }), -6),
     mouthMat: flush(std(0x4a2f3a, 0.45)),
     tongueMat: std(0xff7d95, 0.32),
-    hats: { straw: hatGeo('straw'), bucket: hatGeo('bucket'), hard: hatGeo('hard'), top: hatGeo('top'), bonnet: hatGeo('bonnet'), nurse: hatGeo('nurse'), leaf: hatGeo('leaf'), acorn: hatGeo('acorn'), feather: hatGeo('feather') },
+    hats: { straw: hatGeo('straw'), bucket: hatGeo('bucket'), hard: hatGeo('hard'), top: hatGeo('top'), bonnet: hatGeo('bonnet'), nurse: hatGeo('nurse'), leaf: hatGeo('leaf'), acorn: hatGeo('acorn'), feather: hatGeo('feather'), sou: hatGeo('sou') },
     thermo: thermoGeo(surf),
     pinkEye: flush(std(0xe0607a, 0.1)),
     tools: { net: toolGeo('net'), sickle: toolGeo('sickle'), hammer: toolGeo('hammer'), bundle: toolGeo('bundle'), spear: toolGeo('spear') },

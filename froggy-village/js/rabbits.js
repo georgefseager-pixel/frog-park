@@ -69,7 +69,7 @@ const inMeadow = (x, y, pad = 0) => x > BOUNDS.minX - pad && x < BOUNDS.maxX + p
 export const raidOn = (sim) => !!sim.raid && sim.raid.stage === 'on';
 // The bell has been rung, and the frogs are hiding.
 export const alarm = (sim) => !!sim.raid && !!sim.raid.bell;
-const living = (sim) => sim.frogs.filter((f) => !f.dead && f.state !== 'gone');
+const living = (sim) => sim.here.filter((f) => !f.dead && f.state !== 'gone');
 const builtOf = (sim, kind) => sim.town.buildings.filter((b) => b.built && b.kind === kind);
 export const rabbitById = (sim, id) => sim.rabbits.find((r) => r.id === id) || null;
 
@@ -83,7 +83,7 @@ export const isGuard = (sim, f) => jobKind(sim, f) === 'guard' && grown(f);
 export const isLookout = (sim, f) => jobKind(sim, f) === 'tower' && grown(f);
 // Someone up the watchtower, keeping an eye on the woods.
 export function lookoutOn(sim) {
-  return sim.frogs.some((f) => !f.dead && f.state !== 'gone' && !f.away && f.ward === null && isLookout(sim, f));
+  return sim.here.some((f) => !f.dead && f.state !== 'gone' && !f.away && f.ward === null && isLookout(sim, f));
 }
 export const hasBell = (sim) => builtOf(sim, 'bell').length > 0;
 
@@ -203,7 +203,7 @@ function arriveRaid(sim) {
   });
   raid.spawned = raid.kinds.length;
   // Guards and lookouts are roused from their beds.
-  for (const f of sim.frogs) {
+  for (const f of sim.here) {
     if (f.dead || f.state === 'gone' || f.ward !== null || f.away) continue;
     if (!isGuard(sim, f) && !isLookout(sim, f)) continue;
     if (f.state === 'inside') sim.comeOut(f, buildingById(sim.town, f.home ?? f.nest));
@@ -447,7 +447,7 @@ function think(sim, r, K) {
     if (!prey) {
       r.prey = null;
       let best = null, bestD = K.aggro;
-      for (const f of sim.frogs) {
+      for (const f of sim.here) {
         if (!stompable(f) || (f.id === r.spare && r.spareT > 0)) continue;
         const d = Math.hypot(f.x - r.x, f.y - r.y);
         if (d < bestD) { best = f; bestD = d; }
@@ -463,7 +463,7 @@ function think(sim, r, K) {
     let best = null, bestD = 320;
     for (const b of town.buildings) {
       if (!b.built || !KINDS[b.kind].beds) continue;
-      if (!sim.frogs.some((f) => f.state === 'inside' && (f.shelter === b.id || f.home === b.id || f.nest === b.id))) continue;
+      if (!sim.here.some((f) => f.state === 'inside' && (f.shelter === b.id || f.home === b.id || f.nest === b.id))) continue;
       const c = rect(b);
       const d = Math.hypot(c.mx - r.x, c.my - r.y);
       if (d < bestD) { best = b; bestD = d; }
@@ -498,7 +498,7 @@ function think(sim, r, K) {
   // Nothing to steal: a rabbit that stomps goes looking for frogs instead, for a while.
   if (K.stomp > 0 && r.age < GIVE_UP * 0.6) {
     let best = null, bestD = Infinity;
-    for (const f of sim.frogs) {
+    for (const f of sim.here) {
       if (!stompable(f)) continue;
       const d = Math.hypot(f.x - r.x, f.y - r.y);
       if (d < bestD) { best = f; bestD = d; }
@@ -587,7 +587,7 @@ function stomping(sim, r, dt) {
   r.stompT = STOMP_GAP;
   const K = RABBITS[r.kind];
   let hit = null;
-  for (const f of sim.frogs) {
+  for (const f of sim.here) {
     if (!stompable(f)) continue;
     if (Math.hypot(f.x - r.x, f.y - r.y) < 16 + 8 * K.size) { hit = f; break; }
   }
@@ -706,7 +706,7 @@ export function wreck(sim, b) {
   b.wear = 0;
   b.make = 0;
   if (KINDS[b.kind].trap) { b.armed = false; b.holding = null; }
-  for (const f of sim.frogs) {
+  for (const f of sim.here) {
     if (f.dead) continue;
     const here = f.home === b.id || f.nest === b.id || f.shelter === b.id || f.post === b.id || f.ward === b.id;
     if (f.state === 'inside' && here) {
@@ -857,7 +857,7 @@ function separate(sim) {
 function fearTick(sim) {
   const threats = sim.rabbits.filter((r) => active(r) && r.state !== 'air' && !r.leaving && inMeadow(r.x, r.y, 60));
   if (!threats.length) return;
-  for (const f of sim.frogs) {
+  for (const f of sim.here) {
     if (f.dead || f.state === 'gone' || f.state === 'inside' || f.state === 'held' || f.state === 'air' || f.state === 'swim' || f.state === 'pad') continue;
     if (f.stage === 'egg' || f.stage === 'tadpole') continue;
     if (isGuard(sim, f) && f.health > GUARD_HURT) continue;
@@ -948,7 +948,7 @@ function shelterFor(sim, f, reach = Infinity, ok = () => true) {
   let best = null, bestD = reach;
   for (const b of town.buildings) {
     if (!b.built || !KINDS[b.kind].beds) continue;
-    const inside = sim.frogs.filter((o) => !o.dead && (o.shelter === b.id || (o.state === 'inside' && (o.home === b.id || o.nest === b.id)) || (o.errand && o.errand.type === 'shelter' && o.errand.b === b.id))).length;
+    const inside = sim.here.filter((o) => !o.dead && (o.shelter === b.id || (o.state === 'inside' && (o.home === b.id || o.nest === b.id)) || (o.errand && o.errand.type === 'shelter' && o.errand.b === b.id))).length;
     if (inside >= bedsOf(b) + SHELTER) continue;
     const c = rect(b);
     const d = Math.hypot(c.mx - f.x, c.my - f.y);
@@ -1090,7 +1090,7 @@ function killRabbit(sim, r) {
 function towers(sim, dt) {
   for (const b of sim.town.buildings) {
     if (!b.built || b.kind !== 'tower') continue;
-    if (!sim.frogs.some((f) => f.state === 'inside' && f.post === b.id)) continue;
+    if (!sim.here.some((f) => f.state === 'inside' && f.post === b.id)) continue;
     if ((b.pebT = (b.pebT || 0) - dt) > 0) continue;
     const c = rect(b);
     let best = null, bestD = TOWER_REACH;
@@ -1117,7 +1117,7 @@ export function ringBell(sim, on = true) {
   const bell = builtOf(sim, 'bell')[0];
   const c = rect(bell);
   if (on) {
-    for (const f of sim.frogs) {
+    for (const f of sim.here) {
       if (f.dead || f.away || f.ward !== null || isGuard(sim, f) || isLookout(sim, f)) continue;
       if (f.carrying !== null && f.carrying !== undefined) continue;
       if (f.state === 'idle') f.t = Math.min(f.t, 0.1 + sim.raidRng.range(0, 0.4));

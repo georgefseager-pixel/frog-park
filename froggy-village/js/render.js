@@ -7,7 +7,7 @@ import { merge, mat, ball, flat, outline } from './geo.js';
 import { FrogView } from './frog.js';
 import { makeRng, clamp } from './rng.js';
 import { UNIT } from './ragdoll.js';
-import { KINDS, CELL, DAY, rect, buildingAt, bedsOf } from './town.js';
+import { KINDS, CELL, DAY, rect, buildingAt, bedsOf, storeFull } from './town.js';
 import { worry } from './life.js';
 import { lookKey } from './coats.js';
 import { BuildingView, Ghost, setNight } from './buildings.js';
@@ -15,6 +15,7 @@ import { WeatherView, iceMaterial, ICE_Z } from './weather.js';
 import { seasonOf } from './seasons.js';
 import { RabbitView } from './rabbit.js';
 import { RABBITS } from './rabbits.js';
+import { murkOf } from './water.js';
 
 const TAU = Math.PI * 2;
 // The painted part of the ground. Beyond it the ground is plain dark green.
@@ -264,7 +265,8 @@ export class Renderer {
     const waterMat = new THREE.MeshStandardMaterial({
       map: this.waterMap, transparent: true, opacity: 0.8, roughness: 0.16, depthWrite: false, envMapIntensity: 0.5,
     });
-    this.seasonal.water = waterMat;
+    this.seasonal.water = []; // one for each pond, as each gets dirty by itself
+    this.scum = [];
     const iceMat = iceMaterial();
     const bankMat = lambert({ vertexColors: true, side: THREE.DoubleSide });
     const bedMat = lambert({ color: 0x2b8f9e });
@@ -292,9 +294,27 @@ export class Renderer {
       const water = flat(outline(top), WATER_Z);
       const wp = water.attributes.position, uv = water.attributes.uv;
       for (let i = 0; i < wp.count; i++) uv.setXY(i, wp.getX(i) / 240, wp.getZ(i) / 240);
-      const mesh = new THREE.Mesh(water, waterMat);
+      const mine = waterMat.clone();
+      this.seasonal.water.push(mine);
+      const mesh = new THREE.Mesh(water, mine);
       mesh.renderOrder = 1;
       this.scene.add(mesh);
+
+      // Rafts of green scum that spread out from the banks as the water gets dirty.
+      const spots = [], srng = makeRng(77 + p.id);
+      const many = p.id === 0 ? 46 : 16;
+      for (let i = 0; i < many; i++) {
+        const u = i / many, e = pondEdge(p, srng.range(0, TAU), 0.93 - u * 0.62 + srng.range(-0.05, 0.05));
+        spots.push({ x: e.x, y: e.y, r: srng.range(9, 24) * (p.id === 0 ? 1 : 0.7), rot: srng.range(0, TAU), from: 0.14 + u * 0.7 });
+      }
+      const blob = new THREE.Shape();
+      for (let i = 0; i <= 40; i++) { const a = (i / 40) * TAU, r = 1 + 0.12 * Math.sin(a * 3 + 1) + 0.05 * Math.sin(a * 5); blob[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
+      const raft = new THREE.InstancedMesh(flat(blob, 0), lambert({ color: 0x9dc04a, transparent: true, opacity: 0.86, depthWrite: false }), many);
+      raft.renderOrder = 1.5;
+      raft.frustumCulled = false;
+      raft.visible = false;
+      this.scene.add(raft);
+      this.scum.push({ raft, spots, shown: -1 });
 
       // The ice that covers it in winter.
       const sheet = flat(outline(top), ICE_Z);
@@ -306,6 +326,23 @@ export class Renderer {
       this.scene.add(ice);
       this.seasonal.ice.push(ice);
     }
+  }
+
+  // Spreads or clears the scum on each pond to match how dirty the water is.
+  syncScum() {
+    this.scum.forEach((s, i) => {
+      const murk = this.sim.world.frozen ? 0 : murkOf(this.sim.town, i);
+      if (Math.abs(murk - s.shown) < 0.01) return;
+      s.shown = murk;
+      s.raft.visible = murk > 0.14;
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+      s.spots.forEach((o, k) => {
+        const grow = Math.max(0.0001, Math.min(1, (murk - o.from) * 5)) * o.r;
+        m.compose(new THREE.Vector3(o.x, WATER_Z + 0.25 + k * 0.004, o.y), q.setFromAxisAngle(up, o.rot), new THREE.Vector3(grow, 1, grow * 0.8));
+        s.raft.setMatrixAt(k, m);
+      });
+      s.raft.instanceMatrix.needsUpdate = true;
+    });
   }
 
   buildPads() {
@@ -486,7 +523,9 @@ export class Renderer {
 
     this.tagBox = document.getElementById('tags');
     this.shadowGeo = shadowGeo;
-    this.frogs = this.sim.frogs.map((f) => this.frogView(f));
+    // Only frogs still about are drawn; the long gone cost nothing.
+    this.frogs = this.sim.frogs.filter((f) => f.state !== 'gone').map((f) => this.frogView(f));
+    this.frogCount = this.sim.frogs.length;
 
     // A ring on the ground showing where a carried frog will come down.
     this.ring = new THREE.Mesh(
@@ -523,6 +562,16 @@ export class Renderer {
       }
       return { f, view, shadow, tag, shown: false, mark, worry: null, name: f.name, look: Renderer.lookOf(f) };
     }
+  }
+
+  // A frog laid to rest or gone for good: its body, shadow and labels are cleared away.
+  dropView(v) {
+    v.view.dispose(this.scene);
+    this.scene.remove(v.shadow);
+    v.shadow.material.dispose();
+    v.tag?.remove();
+    v.mark?.remove();
+    return false;
   }
 
   // ---- the town ----
@@ -576,7 +625,7 @@ export class Renderer {
     const town = this.sim.town;
     const job = f.job !== null ? town.buildings.find((b) => b.id === f.job) : null;
     const building = (f.act && f.act.type === 'build') || (f.errand && f.errand.type === 'build');
-    const HATS = { farm: 'straw', reeds: 'bucket', nursery: 'bonnet', graveyard: 'top', clinic: 'nurse', herbs: 'leaf', guard: 'acorn', tower: 'feather' };
+    const HATS = { farm: 'straw', reeds: 'bucket', nursery: 'bonnet', graveyard: 'top', clinic: 'nurse', herbs: 'leaf', guard: 'acorn', tower: 'feather', hut: 'sou' };
     const hat = f.dead ? null : job ? HATS[job.kind] || 'bucket' : building ? 'hard' : null;
     // A frog that is leaving town carries its bundle on a stick.
     let tool = f.dead ? null : f.away ? 'bundle' : f.state === 'act' && f.act ? f.act.tool || null : null;
@@ -613,15 +662,15 @@ export class Renderer {
           label = what === 'treat' ? `Treat here: ${KINDS[b.kind].ward - (b.patients || []).length} free` : what === 'bury' ? 'Lay to rest' : what === 'young' ? 'Too young' : what === 'build' ? 'Help build' : what === 'job' ? `${k.job}: ${k.jobs - b.workers.length} free` : what === 'home' ? `Move in: ${bedsOf(b) - b.residents.length} free` : what === 'same' ? (held.ward === b.id ? 'Being treated here' : k.jobs ? 'Works here' : 'Lives here') : what === 'full' ? 'Full' : null;
         } else if (what === 'build' || what === 'job' || what === 'home' || what === 'bury' || what === 'treat') glow = 1;
       } else if (this.chosenBuilding === b.id) glow = 3;
-      b.busy = sim.frogs.some((f) => f.state === 'act' && f.act.type === 'build' && f.act.b === b.id);
+      b.busy = sim.here.some((f) => f.state === 'act' && f.act.type === 'build' && f.act.b === b.id);
       v.update(b, t, dt, glow, b.residents.map((id) => sim.frogs[id]).filter(Boolean), sim);
 
       // A little sign over it: how far along the building work is, who is asleep inside, a full store.
       let text = '';
       if (!b.built) text = `<i class="bar"><b style="width:${Math.round(b.progress * 100)}%"></b></i>`;
-      else if (sim.frogs.some((f) => f.state === 'inside' && f.ward === b.id)) text = '<span class="care">+</span>';
-      else if (sim.frogs.some((f) => f.state === 'inside' && f.ward === null && (f.home === b.id || f.nest === b.id))) text = '<span class="zzz">z<small>z</small><small>z</small></span>';
-      else if (b.stalled && b.workers.length) text = '<span class="full">Store full</span>';
+      else if (sim.here.some((f) => f.state === 'inside' && f.ward === b.id)) text = '<span class="care">+</span>';
+      else if (sim.here.some((f) => f.state === 'inside' && f.ward === null && (f.home === b.id || f.nest === b.id))) text = '<span class="zzz">z<small>z</small><small>z</small></span>';
+      else if (b.workers.length && storeFull(this.sim.town, b)) text = '<span class="full">Store full</span>';
       if (text !== v.markText) { v.mark.innerHTML = text; v.markText = text; v.mark.style.display = text ? 'block' : 'none'; }
       if (text) {
         const p = cam.toScreen(v.x, v.y, (b.built ? v.tall : 34) + 14);
@@ -993,6 +1042,7 @@ export class Renderer {
     this.camera.updateProjectionMatrix();
 
     this.waterMap.offset.set(t * 0.011, t * 0.006);
+    this.syncScum();
     this.light(t);
     this.weather.update(t, dt);
     // Butterflies keep out of the rain and the cold.
@@ -1007,10 +1057,13 @@ export class Renderer {
     });
 
     // Frogs hatched since the last frame, and frogs whose look has changed.
-    while (this.frogs.length < this.sim.frogs.length) this.frogs.push(this.frogView(this.sim.frogs[this.frogs.length]));
+    while (this.frogCount < this.sim.frogs.length) this.frogs.push(this.frogView(this.sim.frogs[this.frogCount++]));
+    if (this.frogs.some((v) => v.f.state === 'gone')) {
+      this.frogs = this.frogs.filter((v) => v.f.state !== 'gone' || this.dropView(v));
+    }
     for (let i = 0; i < this.frogs.length; i++) {
       const v = this.frogs[i];
-      if (v.f.state === 'gone' || Renderer.lookOf(v.f) === v.look) continue;
+      if (Renderer.lookOf(v.f) === v.look) continue;
       v.view.dispose(this.scene);
       const fresh = new FrogView(v.f, this.scene);
       v.view = fresh;

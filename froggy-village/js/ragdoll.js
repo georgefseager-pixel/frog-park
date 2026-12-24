@@ -105,6 +105,12 @@ function localPose(f) {
       const m = Math.sin(t * 14);
       set(HANDL, -6, 11, 34 + m * 1.5); set(HANDR, 6, 11, 34 - m * 1.5);
       local[HEAD * 3 + 2] += m * 1.2;
+    } else if (kind === 'forage') {
+      // Bent right over, rummaging in the grass with both hands.
+      const m = t * 9;
+      set(HEAD, 0, 9, 31 + Math.sin(m * 0.5));
+      set(SHL, -9, 5, 19); set(SHR, 9, 5, 19);
+      set(HANDL, -7 + Math.sin(m) * 3, 17, 4 + Math.max(0, Math.sin(m)) * 5); set(HANDR, 7 + Math.sin(m + 2) * 3, 17, 4 + Math.max(0, Math.sin(m + 2)) * 5);
     } else if (kind === 'social') {
       lift += socialPose(f, t, set);
     } else if (kind === 'mourn') {

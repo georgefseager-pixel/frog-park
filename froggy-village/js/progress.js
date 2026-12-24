@@ -61,7 +61,7 @@ export function restoreProgress(sim, data) {
   sim.progress.quiet = true;
 }
 
-export const living = (sim) => sim.frogs.filter((f) => !f.dead && f.state !== 'gone' && !f.away);
+export const living = (sim) => sim.here.filter((f) => !f.dead && f.state !== 'gone' && !f.away);
 
 // ---- growing the town ----
 
@@ -90,21 +90,21 @@ export function growTown(sim) {
   return true;
 }
 
-// A mushroom house made big enough for four.
+// A mushroom house made big enough for four, or a larder with more jars.
 export function enlargeBlock(sim, b) {
-  if (!b || b.kind !== 'house' || !b.built) return 'Only a finished house';
+  if (!b || !ENLARGE[b.kind] || !b.built) return 'Only a finished house or larder';
   if (b.big) return 'Already big';
-  if (!unlocked(sim.town, 'bighouse')) return 'Bigger houses come with a village';
-  if (sim.town.reeds < ENLARGE.cost) return `Needs ${ENLARGE.cost} reeds`;
+  if (!unlocked(sim.town, 'bighouse')) return 'Bigger houses and larders come with a village';
+  if (sim.town.reeds < ENLARGE[b.kind].cost) return `Needs ${ENLARGE[b.kind].cost} reeds`;
   return '';
 }
 
 export function enlarge(sim, b) {
   if (enlargeBlock(sim, b)) return false;
-  sim.town.reeds -= ENLARGE.cost;
+  sim.town.reeds -= ENLARGE[b.kind].cost;
   b.big = true;
   const c = rect(b);
-  sim.emit('enlarged', { b: b.id, x: c.mx, y: c.my });
+  sim.emit('enlarged', { b: b.id, kind: b.kind, x: c.mx, y: c.my });
   return true;
 }
 
@@ -224,7 +224,7 @@ function collapse(sim) {
     b.workers = [];
     b.residents = [];
   }
-  for (const f of sim.frogs) {
+  for (const f of sim.here) {
     if (f.dead) continue;
     f.job = null; f.home = null; f.site = null;
     if (f.state === 'inside') sim.comeOut(f, null);
@@ -240,7 +240,7 @@ function refound(sim) {
   for (const f of [a, b]) { f.mood = 0.75; f.food = 0.8; }
   pairUp(sim, a, b);
   // They take in any froglets they find.
-  const young = sim.frogs.filter((f) => !f.dead && f.state !== 'gone' && !grown(f));
+  const young = sim.here.filter((f) => !f.dead && f.state !== 'gone' && !grown(f));
   for (const f of young) {
     f.parents = [a.id, b.id];
     a.kids = [...(a.kids || []), f.id];
@@ -263,9 +263,9 @@ export function progressTick(sim, dt) {
   const P = sim.progress;
   if ((P.t -= dt) > 0) return;
   P.t = 1;
-  for (const f of sim.frogs) if (!f.dead && f.state !== 'gone') note(sim, f);
+  for (const f of sim.here) if (!f.dead && f.state !== 'gone') note(sim, f);
   checks(sim);
-  if (!P.collapsed && sim.frogs.length && !sim.frogs.some((f) => !f.dead && f.state !== 'gone' && !f.away && grown(f))) collapse(sim);
+  if (!P.collapsed && sim.frogs.length && !sim.here.some((f) => !f.dead && f.state !== 'gone' && !f.away && grown(f))) collapse(sim);
   else if (P.collapsed && sim.town.day >= P.collapsed.day + REFOUND_DAYS && dayFrac(sim.town) > 0.05 && dayFrac(sim.town) < 0.5) refound(sim);
   P.quiet = false;
 }

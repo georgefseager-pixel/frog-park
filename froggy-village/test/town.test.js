@@ -222,8 +222,8 @@ test('frogs eat when hungry, and go hungry when there is nothing to eat', () => 
   for (const f of sim.frogs) { f.food = 0.2; f.mood = 0.7; }
   t.clock = 0.05 * DAY;
   run(sim, 110);
-  assert.ok(sim.frogs.every((f) => f.food < 0.05), 'they are starving');
-  assert.ok(sim.frogs.every((f) => f.mood < 0.45), `moods: ${sim.frogs.map((f) => f.mood.toFixed(2))}`);
+  assert.ok(sim.frogs.every((f) => f.food < 0.2), 'they are starving, but for a scrap or two');
+  assert.ok(sim.frogs.every((f) => f.mood < 0.55), `moods: ${sim.frogs.map((f) => f.mood.toFixed(2))}`);
   assertSane(sim);
 });
 
