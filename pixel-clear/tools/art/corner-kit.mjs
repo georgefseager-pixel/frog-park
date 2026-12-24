@@ -23,7 +23,7 @@ const LOOK = {
   pengin: { skin: 'G', lo: 'D', w: [13, 7], h: [28, 15], e: [6, 3], ey: [18, 10], top: 0.9 },
   neko: { skin: 'W', lo: 'S', w: [15, 8], h: [23, 12], e: [6, 3], ey: [11, 6], top: 0.92 },
   tonkatsu: { skin: 'O', lo: 'N', w: [14, 7.6], h: [25, 14], e: [7, 4], ey: [13, 7], top: 0.96 },
-  ebi: { skin: 'Y', lo: 'O', w: [10, 5.4], h: [25, 13], e: [5, 3], ey: [14, 8], top: 0.92 },
+  ebi: { skin: 'Y', lo: 'O', w: [10, 6], h: [25, 14], e: [5, 3], ey: [14, 8], top: 0.96 },
   bigpengin: { skin: 'G', lo: 'D', w: [15, 9], h: [37, 22], e: [6, 3], ey: [25, 16], top: 0.84 },
   blob: { skin: 'Y', lo: 'O', w: [6, 4], h: [14, 8], e: [3, 2], ey: [8, 4], top: 1 },
 };
@@ -67,8 +67,8 @@ function face(l, who, L, k, mood) {
     if (open) l.px('K', [x - 1, my], [x, my + (isBig ? 1 : 0)], [x + 1, my]); else if (wob) l.px('K', [x - 1, my + 1], [x, my], [x + 1, my + 1]);
   } else {
     if (who === 'neko') { l.rect(x - (isBig ? 1 : 0), y + 2, x + (isBig ? 1 : 0), y + 2, 'M'); if (isBig) for (const s of [-1, 1]) l.px('K', [x + s * 11, y + 2], [x + s * 12, y + 2], [x + s * 11, y + 5], [x + s * 12, y + 5]); }
-    const my = y + (who === 'neko' ? 4 : 3);
-    if (open) { if (isBig) l.rows(x - 2, my, ['KKKKK', 'KRRRK', '.KKK.']); else l.px('K', [x - 1, my - 1], [x + 1, my - 1], [x, my]); }
+    const my = y + (who === 'neko' || (open && !isBig) ? 4 : 3);
+    if (open) { if (isBig) l.rows(x - 2, my, ['KKKKK', 'KRRRK', '.KKK.']); else if (who === 'ebi') l.px('K', [x, my]); else l.px('K', [x - 1, my - 1], [x + 1, my - 1], [x, my]); }
     else if (wob) l.px('K', [x - 1, my + 1], [x, my], [x + 1, my + 1]);
     else l.rect(x - (isBig ? 1 : 0), my, x + (isBig ? 1 : 0), my, 'K');
   }
@@ -106,7 +106,7 @@ function make(who, k, o = {}) {
     out.draw(e);
   }
   const b = egg(wl(), w, h, L.top, L.skin);
-  if (crumbs) { const was = b.clone(); b.where((x, y) => was.g[y][x] !== null && (was.get(x - 1, y) === null || was.get(x + 1, y) === null) && y % 4 === 1 && y > top + 2, '.'); }
+  if (crumbs && (isBig || who !== 'ebi')) { const was = b.clone(); b.where((x, y) => was.g[y][x] !== null && (was.get(x - 1, y) === null || was.get(x + 1, y) === null) && y % 4 === 1 && y > top + 2, '.'); }
   b.outline().edge(L.skin, L.lo, 'br', { against: 'K' });
   const on = (test, c) => b.where((x, y) => b.g[y][x] !== null && b.g[y][x] !== 'K' && test(x, y), c);
   if (who === 'pengin') on((x, y) => ((x - CX) / (w * 0.6)) ** 2 + ((y - FY) / (h * 0.44)) ** 2 <= 1, 'W');
