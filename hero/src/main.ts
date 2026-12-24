@@ -14,7 +14,7 @@ const mem = { get<X>(k: string, d: X): X { try { const v = localStorage.getItem(
 const opts = mem.get('opts', { sling: false, assist: true, vol: 0.8 }), feats = mem.get<Record<string, boolean>>('feats', {});
 for (const k of Object.keys(feats)) if (!k.includes('.')) { feats['mercer.' + k] = true; delete feats[k]; } // from when there was one building
 Object.assign(T, mem.get<Partial<Tuning>>('tune', {}));
-const VERSION = '0.3.2';
+const VERSION = '0.3.3';
 
 type Mode = 'title' | 'plan' | 'play' | 'paused' | 'dead' | 'won' | 'replay';
 let lv: Level = LEVELS.mercer(); const root = $('app'), panel = $('panel'), hint = $('hint'), row = $('men'), snd = new Sound(); snd.vol = opts.vol;
@@ -77,7 +77,7 @@ input.onKey = (k) => {
   if (k === 'use') { if (w.hero.st === 'pin') pend.hit = true; else choose(shown[0]); }
   if (k === 'hop') { if (input.aim) return; const d = Math.abs(input.mx) > 0.2 ? Math.sign(input.mx) : 0; pend.leap = { dx: d * 0.75, dy: -1, power: 0.62 }; pend.age = 0; }
 };
-for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown']) window.addEventListener(e, () => snd.unlock(), { passive: true });
+for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(e, () => snd.unlock(), { passive: true, capture: true });
 
 // ---------------------------------------------------------------- the clock
 
@@ -139,12 +139,12 @@ function teachStep(dt: number) {
   else if (!taught.has('hit') && hintT < 45) s = 'Leap <b>into a man</b> to flatten him. Windows won\u2019t stop you';
   else if (taught.has('hit') && !taught.has('sneak') && hintT < 90 && w.guards.some((g) => g.st === 'calm' && Math.abs(g.y - h.y) < 0.5 && Math.abs(g.x - h.x) < 9 && (h.x - g.x) * g.f < 0)) s = 'His back is turned. <b>Walk up quietly</b> and take him down';
   const th = w.guards.find((g) => g.st === 'threat'), ra = w.guards.some((g) => g.kind === 'look' && g.st === 'fight' && !g.radioed);
-  const yi = w.guards.some((g) => g.st === 'yield'), bat = w.guards.some((g) => g.kind === 'thug' && g.st === 'fight' && g.seen && !g.knows);
+  const yi = w.guards.some((g) => g.st === 'yield'), bat = w.guards.some((g) => g.kind === 'thug' && g.st === 'fight' && g.seen && !g.knows && !g.desperate);
   if (h.gun && taught.has('walk') && h.st !== 'pin') s = '';
   if (h.gun && !taught.has('shoot')) s = tch ? '<b>Drag on the right</b> to aim the pistol, let go to fire. The <b>whole building</b> will hear it' : pad ? '<b>Right stick</b> to aim, <b>right trigger</b> to fire. The <b>whole building</b> will hear it' : '<b>Hold the mouse button</b> to aim the pistol, let go to fire. The <b>whole building</b> will hear it';
   if (h.gun && h.rounds <= 0 && h.st !== 'pin' && !w.guards.some((g) => g.knows)) s = 'Empty. They don\u2019t know that yet, so <b>don\u2019t pull the trigger</b> in front of anyone';
   if (bat && !h.gun && !taught.has('yield')) s = tch ? 'He\u2019s only got a bat. <b>Draw your pistol</b> before he reaches you' : `He\u2019s only got a bat. <b>${pad ? 'LB' : 'Q'}</b> to draw your pistol before he reaches you`;
-  if (yi) s = 'He\u2019s given up. Keep the pistol out, walk over and <b>tie him up</b>';
+  if (yi) s = 'He\u2019s given up. Walk over and <b>tie him up</b>. Fire the pistol and he\u2019ll fight instead';
   if (w.cleared) s = w.guards.some((g) => g.st === 'ko') ? `All clear. <b>Finish</b> when you\u2019re ready. Anyone still breathing is at your mercy` : 'All clear. <b>Finish</b> when you\u2019re ready';
   else if (th) s = 'He\u2019ll shoot when it runs out. <b>Take him down</b>, or <b>get out of sight</b> and he\u2019ll calm down';
   else if (ra) s = 'He\u2019s calling it in. <b>Stop him</b> before he finishes';
@@ -225,4 +225,4 @@ document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && e.ca
 window.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 
 title(); requestAnimationFrame(frame);
-Object.assign(window, { __game: { get w() { return w; }, get mode() { return mode; }, get worst() { const v = worst; worst = 0; return v; }, get frames() { return frames; }, get scene() { return scene; }, input, job, T, play: (s: string) => play(s, 'title'), rec: () => rec.save(), forecast, leapVel } });
+Object.assign(window, { __game: { get w() { return w; }, get mode() { return mode; }, get worst() { const v = worst; worst = 0; return v; }, get frames() { return frames; }, get scene() { return scene; }, input, snd, job, T, play: (s: string) => play(s, 'title'), rec: () => rec.save(), forecast, leapVel } });

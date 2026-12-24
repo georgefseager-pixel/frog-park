@@ -110,7 +110,7 @@ export class Scene {
   /** Which way the drawn pistol points: where you're aiming, else at whoever you're holding up, else ahead and low. */
   private gunDir(w: World, gun: Shot | null): [number, number] | null {
     const h = w.hero; if (!h.gun || !['ground', 'air', 'cling', 'pin', 'stairs'].includes(h.st)) return null; let x = h.f, y = 0.55;
-    if (gun) { x = gun.x2 - gun.x; y = gun.y2 - gun.y; } else { const g = w.guards.find((q) => (q.st === 'yield' || (q.kind === 'thug' && q.st === 'fight' && !q.knows)) && covered(w, q)); if (g && Math.abs(g.x - h.x) > 0.3) { x = g.x - h.x; y = g.y - 1.1 - (h.y - h.h * 0.8); } else if (this.recoil > 0.02) { [x, y] = this.lastShot; } }
+    if (gun) { x = gun.x2 - gun.x; y = gun.y2 - gun.y; } else { const g = w.guards.find((q) => (q.st === 'yield' || (q.kind === 'thug' && q.st === 'fight' && !q.knows && !q.desperate)) && covered(w, q)); if (g && Math.abs(g.x - h.x) > 0.3) { x = g.x - h.x; y = g.y - 1.1 - (h.y - h.h * 0.8); } else if (this.recoil > 0.02) { [x, y] = this.lastShot; } }
     const m = Math.hypot(x, y) || 1; return [x / m, y / m];
   }
   private recoil = 0; private lastShot: [number, number] = [1, 0];

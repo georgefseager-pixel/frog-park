@@ -38,6 +38,14 @@ describe('holding someone up', () => {
     const w = put(only('flats', 1, 4), 5.9, F[1]); w.hero.gun = true; w.hero.rounds = 0; Object.assign(w.guards[1], { x: 1.6, f: 1, waitT: 99 }); Object.assign(w.guards[4], { x: 1, y: F[1], top: F[1], homeY: F[1], a: 1, b: 1, f: -1, st: 'search', tx: 1, ty: F[1], delay: 9 }); w.guards[0].st = 'calm'; w.guards[0].waitT = 99; run(w, 1.2); step(w, { ...N, shoot: [-1, 0] }); expect([1, 4, 0].map((i) => w.guards[i].knows)).toEqual([true, true, false]);
   });
   it('a click nobody sees gives nothing away', () => { const w = thug(); w.hero.rounds = 0; w.guards[1].f = -1; step(w, { ...N, shoot: [-1, 0] }); expect(w.guards[1].knows).toBe(false); w.guards[1].f = 1; run(w, 3); expect(w.guards[1].st).toBe('yield'); });
+  it('firing ends every surrender, and nobody who saw it gives up again', () => {
+    const w = put(only('flats', 1, 4), 5.9, F[1]); w.hero.gun = true; Object.assign(w.guards[1], { x: 1.6, f: 1, waitT: 99 }); Object.assign(w.guards[4], { x: 2.6, y: F[1], top: F[1], homeY: F[1], a: 2.6, b: 2.6, f: 1, waitT: 99 }); run(w, 2); expect([1, 4].map((i) => w.guards[i].st)).toEqual(['yield', 'yield']);
+    step(w, { ...N, shoot: [-1, 0] }); expect(w.guards[4].st).toBe('dead'); expect(w.guards[1].st).toBe('fight'); w.hero.inv = 9; for (let i = 0; i < 200; i++) { step(w, N); expect(w.guards[1].st).not.toBe('yield'); }
+  });
+  it('a warning shot does it too, but a man who only heard shooting can still give up', () => {
+    const w = thug(); run(w, 2); step(w, { ...N, shoot: [1, 0.1] }); expect(w.guards[1].st).toBe('fight');
+    const v = put(only('flats', 1), 5.9, F[3]); v.hero.gun = true; Object.assign(v.guards[1], { x: 1.6, f: 1, waitT: 99 }); step(v, { ...N, shoot: [-1, 0] }); expect(v.guards[1].desperate).toBe(false); put(v, 5.9, F[1]); Object.assign(v.guards[1], { x: 1.6, y: F[1], f: 1, st: 'calm', waitT: 99, stair: -1 }); run(v, 2); expect(v.guards[1].st).toBe('yield');
+  });
   it('stops working if you put the gun away or walk off', () => { const w = thug(); run(w, 2); step(w, { ...N, draw: true }); run(w, 1); expect(w.guards[1].st).toBe('yield'); run(w, 1.2); expect(w.guards[1].st).toBe('fight'); });
   it('drawing on a man already charging works, unless he is on top of you', () => {
     const w = thug(false); while (w.guards[1].st !== 'fight') step(w, N); step(w, { ...N, draw: true }); run(w, 0.1); expect(w.guards[1].st).toBe('yield');

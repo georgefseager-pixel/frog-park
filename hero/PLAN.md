@@ -165,6 +165,7 @@ So the uncertainty comes from people, not from walls:
 
 - **Holding someone up.** A man with a bat who sees it from a few metres away gives up instead of charging. He can't tell if it's empty, so you can bluff, until you pull the trigger and it clicks: anyone watching then knows, tells the men near him, and won't fall for it again. Walk over and tie him up, or don't.
 - He picks the bat back up if you put the pistol away or leave him alone for a couple of seconds. Too close, and he takes his chances.
+- Fire at anyone, and every man with his hands up decides he's next and fights. Anyone who saw you shoot won't surrender at all after that. Men who only heard it still might.
 - Friends untie him if they find him. Men with guns never give up: they shoot.
 
 **Killing is something your thumb does.** When someone is pinned, the first tap knocks them out. Keep hitting and they die. There is no menu and no "are you sure?". Shoving people out of high windows, taking a gun or bringing down a ceiling also counts, and the game remembers all of it.

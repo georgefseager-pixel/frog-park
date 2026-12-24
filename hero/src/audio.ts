@@ -1,8 +1,11 @@
 /** All sound is made in code. Nothing to download. */
 export class Sound {
   private c: AudioContext | null = null; private out!: GainNode; private nb!: AudioBuffer; private layers: GainNode[] = []; private low!: BiquadFilterNode; vol = 0.8; private beat = 0; private next = 0; private tension = 0;
+  private stale = false;
+  /** Called on every touch. Phones often won't restart audio after you've been in another tab, or say they have and stay silent, so the first touch back starts afresh. */
   unlock() {
-    if (this.c) { if (this.c.state !== 'running') void this.c.resume(); return; }
+    if (this.c && this.stale) { const old = this.c; this.c = null; this.layers = []; this.stale = false; try { void old.close().catch(() => {}); } catch { /* already closed */ } }
+    if (this.c) { if (this.c.state !== 'running') void this.c.resume().catch(() => {}); return; }
     const A = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext; if (!A) return;
     const c = (this.c = new A()); const comp = c.createDynamicsCompressor(); this.low = c.createBiquadFilter(); this.low.type = 'lowpass'; this.low.frequency.value = 18000; this.out = c.createGain(); this.out.gain.value = this.vol; this.out.connect(this.low).connect(comp).connect(c.destination);
     this.nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = this.nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -10,7 +13,8 @@ export class Sound {
     for (let i = 0; i < 2; i++) { const l = c.createGain(); l.gain.value = 0; l.connect(this.out); this.layers.push(l); } this.next = c.currentTime + 0.1; void c.resume();
   }
   setVol(v: number) { this.vol = v; if (this.c) this.out.gain.setTargetAtTime(v, this.c.currentTime, 0.02); }
-  hush(on: boolean) { if (this.c) { if (on) void this.c.suspend(); else void this.c.resume(); } }
+  hush(on: boolean) { if (!this.c) return; if (on) { this.stale = true; void this.c.suspend().catch(() => {}); } else void this.c.resume().catch(() => {}); }
+  get state() { return this.c?.state ?? 'none'; }
   slow(on: boolean) { if (this.c) this.low.frequency.setTargetAtTime(on ? 620 : 18000, this.c.currentTime, on ? 0.05 : 0.02); }
   private n(dur: number, type: BiquadFilterType, f0: number, f1: number, gain: number, q = 1, at = 0) {
     const c = this.c; if (!c) return; const t = c.currentTime + at, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.nb; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); s.connect(f).connect(g).connect(this.out); s.start(t, Math.random()); s.stop(t + dur + 0.02);
