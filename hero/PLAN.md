@@ -1,0 +1,436 @@
+# Superhero roguelike: the plan
+
+*Working title: **Cape & Consequence**. More names at the end. Nothing here is final until it has been played.*
+
+## 1. The game in one page
+
+You are a new superhero in a bad city. Each mission is a building, cut open so you can see into it from the side, with criminals, hostages and a problem inside. You look it over, choose a way in, and carry out a plan that takes seconds and can go wrong in one.
+
+You start with fists, a good jump and no powers. After each building you choose one new power, so your options widen as the buildings get nastier. How you behave becomes who you are: the papers write about it, and criminals, hostages and police react to it.
+
+**What the player should be saying**
+
+- Before: "If I go in by the balcony, I can drop on the one with the shotgun before the other turns round."
+- During: "No no no, he heard the glass. New plan."
+- After: "MASKED MENACE LEAVES NINE DEAD, HOSTAGES 'GRATEFUL, I SUPPOSE'."
+
+**Five pillars.** Every feature must serve at least one, and none may break one.
+
+1. **The plan is the game.** Working out the approach is as much fun as doing it.
+2. **Crisp and brutal.** Instant controls, decisive hits, short fights. You can die fast, and so can they.
+3. **You always know why.** Every death and every alert can be traced to something you could have seen, heard or guessed.
+4. **Powers are verbs, not numbers.** A new power gives you a new way to solve a building.
+5. **The city remembers.** Killing, mercy, stealth and failure all change what happens next. Failing is a story, not a game over.
+
+## 2. What we take from Gunpoint
+
+Gunpoint (Tom Francis, 2013) is a side-view stealth puzzle game about breaking into buildings.
+
+| What Gunpoint does | Why it feels good | What we do |
+|---|---|---|
+| You aim a jump with the mouse, see the arc, and let go | You commit to an exact, slightly absurd leap, and it does what it promised | **Drag to aim a leap** with a true arc. Where the line ends is where you land |
+| Leaping into a guard knocks him down and pins him | Moving and attacking are the same act | **The pounce** is the basic takedown, through a window if you like |
+| Guards kill with a shot, and you can flatten them just as fast | Everything rests on who acts first | The same lethality on both sides, with a little more warning |
+| The cutaway shows the whole building | You can plan, because you can see | You see the *shape* of the building. What is *inside* must be found out |
+| Crosslink lets you rewire switches, doors and cameras | You invent the solution, and guards walk into it | **Powers do this job**, along with doors, lights, glass and alarms that all affect each other |
+| Guards follow simple, readable rules | You can predict them, and so manipulate them | Simple rules, always shown on screen |
+| Death offers you a restart from seconds ago | Experiments are cheap, so you try silly things | **We can't copy this.** See below |
+
+Francis has said he wanted to avoid treating the player as stupid, and not to worry about players out-thinking his levels. We adopt both: if a power combination breaks a building open, that is a reward, not a bug.
+
+### The one real conflict
+
+Gunpoint encourages experiments by making death nearly free. A roguelike makes death expensive. Combine them carelessly and players will creep around doing the safest thing, which kills the ingenuity we want. So ingenuity has to be affordable in other ways:
+
+- **Trouble comes in steps.** A mistake normally means suspicion, then a search, then guns. You get a moment to rescue the plan.
+- **One hit wounds, the next kills.** Being wounded is serious: you leave a blood trail and can't make a full leap. It is not yet the end.
+- **You can always leave.** Get out of the building and the mission ends as a failure, the run goes on, and the paper is unkind.
+- **Missions are short** (3 to 5 minutes) and a full run is about 40.
+- **Practice is free.** A rooftop training building lets you try any power you have discovered, with no stakes.
+
+### Two other influences
+
+- **Mark of the Ninja:** noise is drawn as an expanding ring, and if it touches a guard, he heard it. Hidden or visible is a clear yes or no.
+- **Invisible, Inc.:** generated stealth levels. Its makers wanted players to learn the *systems*, not the levels. Uneven generated difficulty was also a common complaint, which is why our generator gets a checker (section 9).
+
+## 3. A mission, start to finish
+
+1. **The call.** One line of briefing: "Four gunmen, two hostages, third floor. Police are ten minutes out."
+2. **Case it.** You begin outside, unseen, with no clock running. Pan and zoom, look through windows, climb the outside, listen.
+3. **Go in.** Door, window, balcony, roof, vent, or a wall you no longer respect.
+4. **Adapt.** The part you didn't know about.
+5. **Finish or flee.** Meet the objective and get out, or cut your losses.
+6. **The front page.** A headline, a few facts, and your reputation moving.
+7. **Choose a power.** One of three.
+
+**Time.** The game runs in real time. While you are aiming a leap or a power it slows to roughly a sixth of normal speed, so a thumb on glass can be precise. You can pause at any moment to look around, but you can't give orders while paused. *Phase 1 tests this.*
+
+## 4. Controls on a phone
+
+Landscape, two thumbs, no permanent on-screen joystick. Sight lines and gunfire are horizontal, so landscape shows more of what matters.
+
+| Do this | To do this |
+|---|---|
+| Hold the left side and slide | Walk. Slide further to run, which is louder |
+| Drag anywhere on the right side, then release | Aim and leap. Pull back into the centre to cancel |
+| Tap a highlighted thing | Use it: open a door, listen, flip a switch, free a hostage, take someone down |
+| Tap a power, then drag or tap a target | Use a power. At most three active powers, on the right edge |
+| Pinch / two-finger drag | Zoom from close-up to the whole building / look around |
+
+- The aim line starts from your hero, not your thumb, so your hand never covers the target.
+- Touch targets are at least 48 px. Left-handed mirroring comes in Phase 2.
+- Keyboard and mouse, and a controller, work from the start, so it can be tested on a computer.
+
+## 5. Movement and feel
+
+This is the part to be fussiest about. Starting values, all adjustable from a hidden tuning panel:
+
+| Thing | Starting value |
+|---|---|
+| Walk / run | 3.2 / 6 metres per second, full speed within 80 ms |
+| Leap | One storey up, or about 7 m across, unpowered |
+| Late and early jump allowance | 100 ms each |
+| Input to visible response | Within two frames |
+| Falling | Safe to two storeys, a loud stumble from three, a wound from four |
+| Freeze on impact | 70 ms for a pounce, 110 ms for a kill |
+| Camera kick | Small, in the direction of the hit, gone in 200 ms, can be turned off |
+
+**The signature moment** is the window pounce: slow-motion aim, release, full-speed flight, glass bursting inward, a tiny freeze on contact, the guard going over with you on top, then silence with glass still falling. If that isn't a joy to do twenty times in a row, we don't move on.
+
+Other rules:
+
+- The leap prediction uses the same code as the leap. It can never lie.
+- You cling to walls and ledges automatically on contact.
+- Every action has a wind-up you can read and a recovery you can feel, and the hero's are always shorter than the enemies'.
+- Sound carries half of it: thuds, glass, muffled voices, a room going quiet.
+
+## 6. Stealth and information
+
+### What you can see
+
+| State | How it looks |
+|---|---|
+| **Unknown** | The room's outline only, dark |
+| **Heard** | Still dark, with ripples and symbols: footsteps, voices, a TV, crying |
+| **Seen** | Fully drawn while in your view, including through windows |
+| **Remembered** | Dimmed, with a ghost where you last saw each person |
+
+**Listening** is a proper action. Stay at a door, wall or floor for about two seconds and you learn roughly how many people there are, whether they are moving, and whether any are hostages. You never get exact positions. X-ray vision is exciting *because* you spent the early buildings with an ear to the door.
+
+### What they can see and hear
+
+- **Sight:** a visible cone, blocked by walls, closed doors and darkness. Noticing you takes 0.35 to 0.9 seconds depending on distance and light, shown filling above their head.
+- **Sound:** every noise draws a ring. Closed doors and floors shrink it.
+
+| Noise | Reach in the open |
+|---|---|
+| Sneaking, silent takedown | None, or 1 m |
+| Running, opening a door | 4 m |
+| Scuffle, body falling | 6 m |
+| Glass breaking, door kicked in | 12 m |
+| Gunshot, explosion | The whole building |
+
+### How guards think
+
+`Calm → Curious → Searching → Fighting → Shaken → Calm-ish`
+
+- They notice bodies, broken glass, open doors, lights going off and colleagues who don't answer.
+- They speak their thoughts in short bubbles ("Lights again?"), which gives you information and jokes at once.
+- After an alert they never fully relax: they pair up, or watch the way you came in.
+- **Aiming takes time.** A gunman raises, steadies (0.45 s, with a visible line) and fires. That gap is yours: hit the lights, break the line, or be on top of him.
+
+## 7. Combat, killing and mercy
+
+- **From behind, unseen:** a silent takedown.
+- **Pounce:** pins the target, with some noise.
+- **From the front:** you may win against one, will probably be wounded by two, and will die to three.
+
+**Killing is something your thumb does.** When someone is pinned, the first tap knocks them out. Keep hitting and they die. There is no menu and no "are you sure?". Shoving people out of high windows, taking a gun or bringing down a ceiling also counts, and the game remembers all of it.
+
+Both choices have a real cost:
+
+| | Knock out | Kill |
+|---|---|---|
+| Good | Reputation, surrenders, police goodwill | Permanent, fast, frightening |
+| Bad | They wake after about 60 seconds unless tied up (2 s), or if a friend finds them | Blood and bodies alarm people. The city turns on you |
+
+### People in the building
+
+| Who | What they add |
+|---|---|
+| **Thug** (bat or knife) | Teaches the basics |
+| **Gunman** | Punishes being seen |
+| **Shotgunner** | Owns a room, slow to reload |
+| **Lookout** | Watches windows and the roof, carries a radio |
+| **Heavy** | Can't be pounced from the front |
+| **Hostage-taker** | Threatens a hostage when alarmed, giving a visible countdown |
+| **Technician** | Cameras, alarms, repairs the lights |
+| **Hunter** | Late game. Specialises in people like you |
+| **Hostages** | May freeze, run, scream or help, depending on your reputation |
+| **Police** | Arrive late or after a loud alert. Ally, nuisance or threat |
+
+A hostage never dies without a warning you could have acted on.
+
+## 8. Powers
+
+**The test for a power:** does it open a route, reveal something, change how people behave, or change the building? If it only makes a number bigger, it isn't a power. Endurance is the one exception, because you asked for it and because it lets a loud style survive.
+
+| Power | What it lets you do | The catch | Upgrade ideas |
+|---|---|---|---|
+| **Flight** | Reach balconies and the roof, hover at windows | Short charge, refills on solid ground; the lookout can see you | Longer; carry a hostage |
+| **X-ray vision** | See through walls near you | You stand still while looking; lead-lined rooms | Spots weapons and wires |
+| **Super hearing** | Every noise shows through walls, no doors needed | A gunshot dazes you | Hear what they plan to do next |
+| **Super strength** | Smash walls and floors, throw furniture and people | Very loud, easy to kill by accident | Quiet lift; throw further |
+| **Shadow step** | Jump between two dark places | Needs darkness | Bring someone with you |
+| **Telekinesis** | Pull guns, flip switches, close doors from afar | One light object, needs a view | Heavier; two at once |
+| **Tough skin** | Survive another hit | Blocked shots are still loud | Bullets bounce back |
+| **Wall crawl** | Walk on walls and ceilings, drop on people | Slow, and you can't fight up there | Silent; hang people up |
+| **Freeze breath** | Hold a person, door or alarm still | Short range; frozen people can shatter | Ice bridge |
+| **Electric touch** | Kill the lights on a floor, stun through metal | Alerts the technician | Choose which circuits |
+| **Mind nudge** | One guard goes to look at something | Once per guard | He opens a door for you |
+| **Ventriloquism** | Put a voice in another room | The searchers are then alert | Copy the boss's voice |
+| **Time stutter** | Go back three seconds | Once per building | Twice |
+| **Fear** | Lone enemies run or drop their gun | Hostages panic too | Works better with a dark reputation |
+| **Healing** | Recover from a wound between fights | Slow, must be hidden | Heal a hostage |
+| **Decoy** | Leave a copy of yourself in a window | Lasts four seconds | It can throw a punch |
+
+*Time stutter* is a wink at Gunpoint's restarts, turned into something you have to find.
+
+**Combinations are the payoff.** Electric touch makes the darkness that shadow step needs. Ventriloquism gathers three men under the ceiling that strength brings down. X-ray and telekinesis pull a gun through an open door. Powers act on shared things (light, noise, doors, bodies), so combinations appear without being scripted one by one.
+
+**Choosing.** You're offered three, from different families (move, sense, control, force, endure), including at least one that suits a power you already have. You hold three active powers and any number of passive ones. Duplicates become upgrades. Reputation tilts the offers slightly and never locks anything out.
+
+## 9. Generated buildings
+
+Random rooms don't make a good stealth level, so buildings are assembled by rules and then *checked*.
+
+1. **Pick a type:** apartment block, bank, office, warehouse, hospital, penthouse, police station.
+2. **Shape it:** storeys, width, roof, balconies, neighbouring buildings.
+3. **Fill it with rooms** that make sense for the type. Rooms come from hand-made pieces with variations, which keeps them looking designed.
+4. **Connect it:** stairs, lift, doors, vents, ladders, weak walls.
+5. **Place the problem:** objective first, then the people guarding it.
+6. **Give people reasons:** guards have posts, patrols, smoke breaks and conversations.
+7. **Add opportunities:** light switches, a fuse box, a phone, a chandelier.
+8. **Check it.** If it fails, throw it away and build another.
+
+**The checker requires that:**
+
+- The objective can be reached and escaped from **with no powers at all**.
+- There are at least two properly different ways in.
+- Each guard can be approached unseen at some point in his routine.
+- No one can see where you start.
+- Something useful can be learned from outside.
+- The danger score fits this point in the run.
+
+A simple automatic player also runs hundreds of buildings and reports the ones that are impossible, trivial or too long. Every building has a seed, so any bad one can be reproduced exactly.
+
+**Mission types:** hostage rescue, robbery in progress, bomb, capture a boss alive, steal evidence, protect a witness, prison break, and later a trap set for you.
+
+## 10. The run
+
+A run is **one night**, dusk to dawn: nine buildings in three acts, with a villain at the end of each act.
+
+- Between buildings the city map offers **two crimes. You can only stop one.** The other happens without you and makes page four.
+- Act 1 is street crime. Act 2 is organised, with radios and cameras. Act 3 is about *you*: hunters, traps and whoever you've angered.
+- Wounds carry over. Resting costs you a chance to stop a crime.
+- Death ends the run with an obituary, written according to how you lived.
+- Permanent progress unlocks **variety** (powers in the pool, building types, starting heroes, costumes), never raw strength.
+
+## 11. Reputation
+
+Three measures, moved by what people *witness or find*. A guard who never saw you can't describe you.
+
+- **Mercy ↔ Brutality:** do they live?
+- **Shadow ↔ Spectacle:** are you a rumour or a show?
+- **Public trust:** do you actually save people?
+
+| You become | How | It helps | It hurts |
+|---|---|---|---|
+| **The Paragon** | Merciful, seen, trusted | Some criminals surrender or hold fire. Hostages follow you. Police help | Criminals take hostages more, knowing you'll care |
+| **The Dark Legend** | Merciful or not, unseen | Lone enemies panic, waste shots and flee | They stay in pairs, keep the lights on and startle easily. Hostages are scared of you too |
+| **The Executioner** | Brutal | Fear makes weak enemies break. Bosses take you seriously | Nobody surrenders, police shoot, hostages run from you |
+| **The Menace** | Untrusted, whatever your style | Criminals underestimate you, or offer work | Police arrive sooner, fewer tips, worse press |
+| **The Unknown** | No strong pattern | Nobody has prepared for you | No benefits |
+
+Rules that keep it fair:
+
+- Every reputation is a **viable way to win**, with its own advantages and problems.
+- Effects show on screen when they happen ("He recognises you. He's hesitating."). Hidden bonuses would feel like luck.
+- "Sometimes enemies don't shoot" is decided when a guard appears and is visible in his body language. It is never a silent dice roll at the trigger.
+- You can change. Redemption and downfall both make good headlines.
+- **Failing the objective never ends the run.** It costs trust, and the consequence turns up later.
+
+## 12. The front page
+
+The game logs what happened (who died, who saw you, how you got in, what broke, how long it took), picks the most newsworthy fact, and fills in a hand-written headline to match your reputation. No AI is used while playing, so it works offline.
+
+- *Clean, unseen rescue:* **HOSTAGES FREED BY "NOBODY"** / Six gunmen found tied up, embarrassed
+- *All saved, many dead:* **RESCUED, IF THAT'S THE WORD** / Survivors request counselling, new carpet
+- *Hostage lost:* **TOO LATE** / City asks who it has been cheering for
+- *Through a window:* **HERO SAVES BANK, NOT WINDOWS** / Glazier "delighted"
+- *Fled:* **CAPED FIGURE SEEN LEAVING QUICKLY**
+- *Brutal streak:* **WHO WILL SAVE US FROM OUR SAVIOUR?**
+- *Dark legend:* **"IT WAS IN THE CEILING," SAYS MAN WHO CONFESSED TO EVERYTHING**
+- *The crime you skipped:* **MEANWHILE, ACROSS TOWN**
+
+Target: at least 60 headlines by Phase 5 and 200 by release, no repeats within a run, and a shareable image of the page.
+
+## 13. Look and sound
+
+**Placeholder art drawn in code, but designed.** The restrictions make it look deliberate:
+
+- Night-time city, ink-blue and near black. Interiors are pools of warm light, and light is also a game rule, so what looks dark *is* dark.
+- Flat shapes, strong silhouettes, no outlines or facial detail. You know a shotgunner by his shape.
+- The hero is the only saturated colour on screen, with a cape that moves properly. The cape also shows momentum.
+- Danger is always one colour, and never shown by colour alone.
+- Characters are jointed figures animated in code, so running, clinging, tumbling and falling blend together.
+- Comic touches used sparingly: a halftone front page, a panel-style freeze on a great takedown.
+- Your costume shifts gradually with your reputation.
+
+**Sound:** effects are generated in code at first. Music has layers that follow tension, from distant city noise to bass to drums. Silence is part of it.
+
+Final art is decided in Phase 7, once we know the game is good. Everything is drawn through one layer, so art can be replaced without touching the rules.
+
+## 14. How it's built
+
+| Choice | Decision | Why |
+|---|---|---|
+| Platform | Web game, playable from a link, installable to the home screen | You can play each version straight away. It can be wrapped for the app stores later |
+| Language | TypeScript, built with Vite | Catches mistakes early, and the repo already uses this for the pet game |
+| Drawing | PixiJS (WebGL) | Fast 2D with lighting on phones |
+| Movement and collision | Our own, small | Bought-in physics engines feel floaty. We need exact |
+| Rules and drawing | Fully separate, fixed 60 steps per second, seeded randomness | Lets us replay any run, test without a screen and use automatic players |
+| Tuning | Values in data files, with a hidden in-game panel | Feel can be adjusted on the phone itself |
+
+**Targets:** 60 frames per second on a mid-range phone, under 3 seconds to start, first download under 5 MB, works offline.
+
+### Where things live
+
+- Source: `hero/` on this working branch.
+- Playable game: a `hero/` folder on the `gh-pages` branch, at `georgefseager-pixel.github.io/frog-park/hero/` once Phase 1 is published. It isn't there yet.
+- **`main` is never touched:** no commits, merges or pull requests to it.
+- `gh-pages` also holds your other games. Publishing changes only the `hero/` folder.
+
+### Checks before you get a link
+
+Automated rule tests, a scripted playthrough at phone size, a frame-rate check, and a look at the live page itself. You'll get the link with a short note: what's new, what to try, and what I'm unsure about.
+
+## 15. The phases
+
+Each phase ends with something to play and a question to answer. If the answer is no, we fix that before building on top of it.
+
+### Phase 0: Agree the plan *(now)*
+This document. **Done when** you're happy with it, or have said what to change.
+
+### Phase 1: The Leap
+**Question: is it fun to move and pounce, with nothing else in the game?**
+
+- One hand-made four-storey building
+- Walk, run, aimed leap, cling, climb, fall
+- Breakable windows, doors, light switches
+- One gunman type: sees, hears, aims, shoots
+- Pounce, silent takedown, knock out or kill
+- One wound, then death, with an instant restart
+- Touch, keyboard and controller, plus the tuning panel
+- First proper version of the look, cape included
+
+*Not yet:* powers, generation, hidden rooms, reputation.
+**Done when** you replay it without being asked, and you never feel the controls killed you.
+
+### Phase 2: The Plan
+**Question: is it satisfying to scout a building, make a plan and see it through?**
+
+- Unknown, heard, seen and remembered rooms, with listening
+- Noise rings and the full range of guard behaviour
+- Hostages, hostage-taker, lookout, thug, shotgunner
+- Casing from outside, zoom, retreat
+- Three hand-made buildings, each solvable in several ways
+- A first handful of headlines, because they're cheap and add a lot
+
+**Done when** two attempts at the same building go differently, and every death has an obvious cause.
+
+### Phase 3: The Powers
+**Question: does one new power make you see the same building differently?**
+
+- Eight powers: flight, X-ray, strength, shadow step, telekinesis, tough skin, electric touch, ventriloquism
+- Choosing one of three; three active slots; the training rooftop
+- The three Phase 2 buildings, replayed with random powers
+
+**Done when** each power has opened a solution we hadn't planned, and no single one is always the right pick.
+
+### Phase 4: The City Builds Itself
+**Question: are generated buildings nearly as good as the hand-made ones?**
+
+- Generator for apartment block, bank and warehouse
+- The checker, the automatic player and the danger score
+- Seeds you can share
+
+**Done when** 1,000 buildings in a row pass the checker, and in a blind mix you can't reliably pick out the hand-made ones. *This is the riskiest phase.* The fallback is larger hand-made sections with varied contents.
+
+### Phase 5: The Night
+**Question: do you want another run straight after dying?**
+
+- Full nine-building run with map, two-crime choice and wounds that carry over
+- Reputation with all its effects, and police
+- 60 or more headlines, and obituaries
+- One villain, saving mid-run, unlocks
+
+**Done when** a merciful run and a brutal run feel like different games. **This is the first complete version.**
+
+### Phase 6: More of Everything
+**Question: is run twenty still surprising?**
+
+- The remaining powers, with upgrades and combinations
+- The remaining enemies, buildings and mission types
+- Three villains, each a building-sized puzzle and not just a big health bar
+- Different starting heroes, and a daily seed
+
+### Phase 7: Look and Sound
+**Question: would someone stop scrolling for this?**
+
+- Choose final art from two or three real in-game tests: refined code art, pixel art or illustrated
+- Final animation, music, sound and front page design
+
+### Phase 8: Ready for Strangers
+**Question: can someone who's never heard of it have a good first ten minutes?**
+
+- Teaching through the first building, without walls of text
+- Difficulty tuning from real play
+- Colour-blind, reduced motion, text size, left-handed and assist options
+- Performance on older phones, store packaging if you want it, final name and icon
+
+## 16. What could go wrong
+
+| Risk | What we do about it |
+|---|---|
+| Precise leaps are fiddly on a touchscreen | Phase 1 is mostly about this: slowed time, offset aim, gentle snapping to windows and ledges |
+| Permanent death makes people play too safely | The measures in section 2. If they aren't enough, add one second chance per act |
+| Generated buildings feel samey or unfair | Hand-made rooms, the checker, and a phase of its own |
+| Too much information on a small screen | Show detail only near you or when aiming. Test at real phone size |
+| One power combination beats everything | Buildings and enemies that counter it in Act 3. Fun first, balance second |
+| Being good is simply the best choice | Every reputation has real costs. We compare win rates by style |
+| It grows forever | Phases 1 to 5 are the game. Phase 6 onwards is optional extra |
+
+## 17. Questions for you
+
+I'll use the default if you have no opinion.
+
+1. **Landscape or portrait?** *Default: landscape.*
+2. **How harsh?** *Default: one wound, then death.* The alternative is one hit and you're dead.
+3. **Slow-motion while aiming?** *Default: yes, without limit.* The alternative is full real time, like Gunpoint.
+4. **How bloody?** *Default: stylised, with dark silhouettes and little gore.* Brutality shown through impact and sound.
+5. **Tone?** *Default: serious danger, dry humour,* mostly in the papers and what guards say.
+6. **Hero?** *Default: one masked figure you can recolour,* with other heroes later.
+
+**Names to react to:** Cape & Consequence · Front Page Hero · Second Storey · Above the Fold · Nightfall Edition · Collateral. My pick is **Above the Fold**: it's the top half of a newspaper's front page, and it sounds like someone on a rooftop. None has been checked for existing use.
+
+## Sources
+
+- [Gunpoint, Wikipedia](https://en.wikipedia.org/wiki/Gunpoint_(video_game))
+- [Road to the IGF: Tom Francis' Gunpoint, Game Developer](https://gamedeveloper.com/business/road-to-the-igf-tom-francis-i-gunpoint-i-)
+- [How reviewing games for 9 years helped design Gunpoint, Game Developer](https://gamedeveloper.com/design/video-how-reviewing-games-for-9-years-helped-design-i-gunpoint-i-)
+- [Mark of the Ninja's five stealth design rules, Game Developer](https://gamedeveloper.com/design/-i-mark-of-the-ninja-i-s-five-stealth-design-rules)
+- [Invisible, Inc. programmer on procedurally generated stages, Shacknews](https://shacknews.com/article/89531/invisible-inc-programmer-discusses-design-stealth-and-procedurally-generated-stages)
+- [Invisible, Inc.: adjusting difficulty for procedural generation, Shacknews](https://www.shacknews.com/article/82772/invisible-inc-adjusting-difficulty-for-procedural-generation)
+
+*These were read as search summaries, not in full. Details of how Gunpoint's leap, pounce and restarts work come from general knowledge of the game.*
