@@ -40,8 +40,8 @@ test('the camp grows into a hamlet once it has the frogs and the reeds, and new 
   assert.ok(grew[0].unlocks.includes('well'));
   assert.ok(unlocked(sim.town, 'well') && unlocked(sim.town, 'guard'));
   assert.ok(sim.chronicle.some((c) => c.kind === 'grow'));
-  // Every buildable kind opens up at some size.
-  for (const k of Object.keys(KINDS).filter((k) => k !== 'stump')) assert.ok(SIZES.some((z) => z.unlocks.includes(k)), `${k} never unlocks`);
+  // Every buildable kind opens up at some size, or comes with one of the valley's other areas.
+  for (const k of Object.keys(KINDS).filter((k) => k !== 'stump' && !KINDS[k].from)) assert.ok(SIZES.some((z) => z.unlocks.includes(k)), `${k} never unlocks`);
 });
 
 test('a village can make a house big enough for four', () => {

@@ -2,14 +2,15 @@
 // and alarm bell that stand against them. Nothing here draws or touches the page.
 import { levelOf } from './levels.js';
 import { makeRng, clamp } from './rng.js';
-import { BOUNDS, W, H, pondDepth, pondEdge, pondAngle } from './world.js';
+import { AREAS, W, H, BOUNDS, inMud, pondDepth, pondEdge, pondAngle } from './world.js';
 import {
-  KINDS, CELL, COLS, ROWS, dayFrac, rect, spot, buildingById, capacity, isWorkTime, isLunch, bedsOf,
+  KINDS, CELL, dayFrac, gridOf, search, rect, spot, buildingById, capacity, isWorkTime, isLunch, bedsOf,
 } from './town.js';
 import { die, grown, record, ashore } from './lives.js';
 import { has } from './social.js';
 import { seasonOf } from './seasons.js';
 import { raidLimit, forTheTaking } from './stores.js';
+import { raidFrom, lookoutSees, misty } from './valley.js';
 
 // size: how big next to a frog.  hp: how much harm it takes to kill.  hop / dur / rest: a
 // bound's length, how long it is in the air, and the pause between bounds.  load: the flies
@@ -40,6 +41,7 @@ export const FIRST_SCOUT = 12;   // the first autumn: a lone scout, as a lesson
 export const FIRST_RAID = 17;    // the first winter: the first real raid
 export const ARRIVE = 0.66;      // rabbits come out of the woods in the evening
 const WARN_AT = 0.75;            // without a lookout, the thumping starts the evening before
+const MIST_AT = 0.45;            // and out of the marsh mist, only on the day
 const FEAR = 150;                // how close a rabbit gets before a frog runs for it
 const SHELTER = 3;               // extra frogs a house takes in during a raid, beyond its beds
 const NERVE = 0.35;              // a rabbit this badly hurt drops its loot and runs
@@ -67,7 +69,7 @@ export function newRaids() {
 
 // A rabbit that is up and about in the raid: one that can still do harm, or be harmed.
 export const active = (r) => r.state !== 'dead' && r.state !== 'gone' && r.state !== 'watch' && r.state !== 'wait';
-const inMeadow = (x, y, pad = 0) => x > BOUNDS.minX - pad && x < BOUNDS.maxX + pad && y > BOUNDS.minY - pad && y < BOUNDS.maxY + pad;
+const inMeadow = (sim, x, y, pad = 0) => { const b = sim.world.bounds; return x > b.minX - pad && x < b.maxX + pad && y > b.minY - pad && y < b.maxY + pad; };
 export const raidOn = (sim) => !!sim.raid && sim.raid.stage === 'on';
 // The bell has been rung, and the frogs are hiding.
 export const alarm = (sim) => !!sim.raid && !!sim.raid.bell;
@@ -84,8 +86,9 @@ function jobKind(sim, f) {
 export const isGuard = (sim, f) => jobKind(sim, f) === 'guard' && grown(f);
 export const isLookout = (sim, f) => jobKind(sim, f) === 'tower' && grown(f);
 // Someone up the watchtower, keeping an eye on the woods.
-export function lookoutOn(sim) {
-  return sim.here.some((f) => !f.dead && f.state !== 'gone' && !f.away && f.ward === null && isLookout(sim, f));
+export function lookoutOn(sim, raid = null) {
+  const on = sim.here.filter((f) => !f.dead && f.state !== 'gone' && !f.away && f.ward === null && isLookout(sim, f));
+  return raid ? lookoutSees(sim, raid, on) : on.length > 0;
 }
 export const hasBell = (sim) => builtOf(sim, 'bell').length > 0;
 
@@ -109,7 +112,8 @@ function roster(sim) {
   let size = 2 + Math.floor(pop / 9) + Math.floor(town.flies / 60);
   if (n === 1) size = Math.min(size, 3);
   const L = levelOf(sim);
-  size = clamp(Math.round(size * L.raid), L.fewest, L.most);
+  // More land, more ways in: each area opened lets a couple more through.
+  size = clamp(Math.round(size * L.raid), L.fewest, L.most + 2 * (sim.world.open.length - 1));
   const hedges = builtOf(sim, 'hedge').length;
   const kinds = [];
   for (let i = 0; i < size; i++) {
@@ -126,13 +130,13 @@ function roster(sim) {
 function planRaid(sim, day) {
   const rr = sim.raidRng;
   // They come from the woods on the side the town's food is nearest, give or take.
-  const side = rr.pick(['west', 'east', 'north']);
+  const { side, area } = rr.pick(raidEdges(sim.world));
   const kinds = roster(sim);
   sim.raid = {
-    id: sim.raids.id++, day, side, kinds, stage: 'coming', warned: false, told: false, bell: false,
+    id: sim.raids.id++, day, side, area, kinds, stage: 'coming', warned: false, told: false, bell: false,
     stolen: 0, lost: [], dead: 0, routed: 0, spawned: 0, thumpT: 2, fearT: 0, shots: [], broken: false,
   };
-  if (lookoutOn(sim)) warn(sim);
+  if (lookoutOn(sim, sim.raid)) warn(sim);
 }
 
 // For testing: a raid right now, sized for the town as it is (never just the lone scout).
@@ -157,22 +161,31 @@ function warn(sim) {
   if (!raid.warned) {
     raid.warned = true;
     // The scout, which peeps out of the woods now and then to look the town over.
-    const p = edgePoint(raid.side, 0.5, 50);
+    const p = edgePoint(sim, raid, 0.5, 50);
     const r = newRabbit(sim, 'scout', p.x, p.y, 'watch');
     r.hidden = true;
     r.peek = { phase: 'hide', t: 1 };
     sim.rabbits.push(r);
   }
-  const told = lookoutOn(sim);
+  const told = lookoutOn(sim, raid);
   if (told) raid.told = true;
-  sim.emit('raidWarn', { side: raid.side, n: raid.kinds.length, kinds: [...raid.kinds], told: raid.told, day: raid.day });
+  sim.emit('raidWarn', { side: raid.side, n: raid.kinds.length, kinds: [...raid.kinds], told: raid.told, day: raid.day, from: raidFrom(sim, raid), mist: misty(sim, raid) });
 }
 
-// A point at the edge of the meadow on one side, `u` of the way along it, `out` beyond it.
-function edgePoint(side, u, out) {
-  if (side === 'west') return { x: BOUNDS.minX - out, y: BOUNDS.minY + 120 + u * (BOUNDS.maxY - BOUNDS.minY - 240) };
-  if (side === 'east') return { x: BOUNDS.maxX + out, y: BOUNDS.minY + 120 + u * (BOUNDS.maxY - BOUNDS.minY - 240) };
-  return { x: BOUNDS.minX + 80 + u * (BOUNDS.maxX - BOUNDS.minX - 160), y: BOUNDS.minY - out };
+// The open sides of the land that rabbits can come from: the west and the east end of it, and
+// the north of every area.
+export function raidEdges(world) {
+  const open = world.open;
+  return [{ side: 'west', area: open[0] }, { side: 'east', area: open.at(-1) }, ...open.map((area) => ({ side: 'north', area }))];
+}
+
+// A point at the edge of the meadow on the side a raid is coming from, `u` of the way along it, `out` beyond it.
+function edgePoint(sim, raid, u, out) {
+  const b = sim.world.bounds;
+  if (raid.side === 'west') return { x: b.minX - out, y: b.minY + 120 + u * (b.maxY - b.minY - 240) };
+  if (raid.side === 'east') return { x: b.maxX + out, y: b.minY + 120 + u * (b.maxY - b.minY - 240) };
+  const x0 = AREAS[raid.area || 'home'].col * W;
+  return { x: x0 + BOUNDS.minX + 80 + u * (BOUNDS.maxX - BOUNDS.minX - 160), y: b.minY - out };
 }
 
 // The middle of the town: where the buildings are.
@@ -198,10 +211,11 @@ function arriveRaid(sim) {
   // The scout slips back into the woods.
   sim.rabbits = sim.rabbits.filter((r) => !(r.state === 'watch' && r.hidden));
   const mid = townMiddle(sim);
-  const along = raid.side === 'north' ? (mid.x - BOUNDS.minX - 80) / (BOUNDS.maxX - BOUNDS.minX - 160) : (mid.y - BOUNDS.minY - 120) / (BOUNDS.maxY - BOUNDS.minY - 240);
+  const ends = [edgePoint(sim, raid, 0, 0), edgePoint(sim, raid, 1, 0)];
+  const along = raid.side === 'north' ? (mid.x - ends[0].x) / (ends[1].x - ends[0].x) : (mid.y - ends[0].y) / (ends[1].y - ends[0].y);
   raid.kinds.forEach((kind, i) => {
     const u = clamp(along + (i - (raid.kinds.length - 1) / 2) * 0.07 + sim.raidRng.range(-0.03, 0.03), 0, 1);
-    const p = edgePoint(raid.side, u, 50);
+    const p = edgePoint(sim, raid, u, 50);
     const r = newRabbit(sim, kind, p.x, p.y, 'wait');
     r.t = i * 2.2 + sim.raidRng.range(0, 1);
     r.dir = raid.side === 'west' ? Math.PI / 2 : raid.side === 'east' ? -Math.PI / 2 : 0;
@@ -215,7 +229,7 @@ function arriveRaid(sim) {
     if (f.state === 'inside') sim.comeOut(f, buildingById(sim.town, f.home ?? f.nest));
     else if (f.state === 'act' && f.act.type === 'sleep') sim.idle(f, 0.1);
   }
-  sim.emit('raid', { side: raid.side, n: raid.kinds.length, kinds: [...raid.kinds] });
+  sim.emit('raid', { from: raidFrom(sim, raid), side: raid.side, n: raid.kinds.length, kinds: [...raid.kinds] });
 }
 
 // The raid is over: count up what it cost, and plan the next one.
@@ -231,7 +245,7 @@ function endRaid(sim) {
   sim.raids.next = sim.raids.n === 1 ? Math.max(FIRST_RAID, town.day + 3) : town.day + Math.max(2, Math.round(gap + sim.raidRng.range(-1, 1)));
   const lost = raid.lost.filter((id) => sim.frogs[id]);
   const scout = n === 1 && raid.kinds[0] === 'scout';
-  let text = scout ? 'A rabbit scout came sniffing round the town' : `${n} rabbits raided the town from the ${raid.side}`;
+  let text = scout ? 'A rabbit scout came sniffing round the town' : `${n} rabbits raided the town from ${raidFrom(sim, raid)}`;
   const bits = [];
   if (raid.stolen) bits.push(`${raid.stolen} flies stolen`);
   if (raid.dead) bits.push(`${raid.dead} rabbit${raid.dead > 1 ? 's' : ''} killed`);
@@ -253,11 +267,13 @@ export function raidTick(sim, dt) {
   }
   if (raid && raid.stage === 'coming') {
     const frac = dayFrac(town);
-    if (!raid.warned && ((town.day === raid.day - 1 && frac >= WARN_AT) || town.day >= raid.day)) warn(sim);
-    else if (raid.warned && !raid.told && lookoutOn(sim)) warn(sim);
+    // (The marsh mist hides them until a few hours before, unless a lookout there is watching.)
+    const due = misty(sim, raid) ? town.day >= raid.day && frac >= MIST_AT : (town.day === raid.day - 1 && frac >= WARN_AT) || town.day >= raid.day;
+    if (!raid.warned && (due || (misty(sim, raid) && lookoutOn(sim, raid)))) warn(sim);
+    else if (raid.warned && !raid.told && lookoutOn(sim, raid)) warn(sim);
     if (raid.warned && (raid.thumpT -= dt) <= 0) {
       raid.thumpT = sim.raidRng.range(3, 7);
-      const p = edgePoint(raid.side, 0.5, 40);
+      const p = edgePoint(sim, raid, 0.5, 40);
       sim.emit('thump', { x: p.x, y: p.y, loud: town.day >= raid.day ? 0.8 : 0.4 });
     }
     if (town.day > raid.day || (town.day === raid.day && frac >= ARRIVE)) arriveRaid(sim);
@@ -379,9 +395,9 @@ function scoutTick(sim, r, dt) {
     if ((k.t -= dt) > 0) return;
     // Out it comes, at a fresh spot with nothing in the way.
     for (let i = 0; i < 8; i++) {
-      const u = sim.raidRng.range(0.15, 0.85), seat = edgePoint(sim.raid.side, u, -30);
+      const u = sim.raidRng.range(0.15, 0.85), seat = edgePoint(sim, sim.raid, u, -30);
       if (blockerAt(sim, seat.x, seat.y, 'wall') || blockerAt(sim, seat.x, seat.y, 'hedge') || isWet(sim, seat.x, seat.y)) continue;
-      const from = edgePoint(sim.raid.side, u, 50);
+      const from = edgePoint(sim, sim.raid, u, 50);
       r.x = from.x; r.y = from.y;
       k.seat = seat;
       k.phase = 'in';
@@ -401,7 +417,7 @@ function scoutTick(sim, r, dt) {
     return;
   }
   // On its way out to its seat, or back into the trees.
-  const to = k.phase === 'in' ? k.seat : woodsBy(r);
+  const to = k.phase === 'in' ? k.seat : woodsBy(sim, r);
   const dx = to.x - r.x, dy = to.y - r.y, d = Math.hypot(dx, dy);
   if (d < 4) {
     if (k.phase === 'in') { k.phase = 'sit'; k.t = sim.raidRng.range(7, 12); r.t = 1.5; } else { k.phase = 'hide'; k.t = sim.raidRng.range(16, 32); r.hidden = true; }
@@ -414,7 +430,8 @@ function scoutTick(sim, r, dt) {
 }
 
 // The nearest bit of wood to a rabbit at the edge of the meadow.
-function woodsBy(r) {
+function woodsBy(sim, r) {
+  const BOUNDS = sim.world.bounds;
   const west = r.x - BOUNDS.minX, east = BOUNDS.maxX - r.x, north = r.y - BOUNDS.minY;
   if (north <= west && north <= east) return { x: r.x, y: BOUNDS.minY - 50 };
   return west < east ? { x: BOUNDS.minX - 50, y: r.y } : { x: BOUNDS.maxX + 50, y: r.y };
@@ -432,7 +449,7 @@ function spook(sim, r) {
 
 // Just come down from a bound: into a snare, or out of the meadow and away.
 function landed(sim, r) {
-  if (r.leaving && !inMeadow(r.x, r.y, 30)) {
+  if (r.leaving && !inMeadow(sim, r.x, r.y, 30)) {
     r.state = 'gone';
     return true;
   }
@@ -487,6 +504,9 @@ function bound(sim, r, K) {
   if (len < 4) len = Math.min(K.hop, 20);
   // An owl totem nearby puts it on edge: it takes shorter hops.
   if (nearOwl(sim, r)) len *= 0.72;
+  // So does thick mud, for a rabbit.
+  const bogged = inMud(sim.world, r.x, r.y);
+  if (bogged) len *= 0.7;
   const tx = r.x + ux * len, ty = r.y + uy * len;
   // A hedge in the way: chew through it, or (a digger) tunnel under it.
   const hedge = blockerAt(sim, tx, ty, 'hedge');
@@ -499,7 +519,7 @@ function bound(sim, r, K) {
   }
   if (isWet(sim, tx, ty)) { r.path = null; len *= 0.3; }
   const chasing = !!goal.prey;
-  const wait = (chasing ? K.rest * 0.5 : K.rest) * sim.raidRng.range(0.8, 1.2);
+  const wait = (bogged ? 1.6 : 1) * (chasing ? K.rest * 0.5 : K.rest) * sim.raidRng.range(0.8, 1.2);
   r.hop = { sx: r.x, sy: r.y, tx: r.x + ux * len, ty: r.y + uy * len, t: -wait, dur: K.dur, h: 18 + K.size * 8 };
   r.dig = !!(hedge && K.digs);
   r.dir = Math.atan2(ux, uy);
@@ -587,9 +607,17 @@ function think(sim, r, K) {
   return null;
 }
 
+// Keeps a rabbit from straying further than the first trees round the meadow.
+function inWoods(sim, p) {
+  const b = sim.world.bounds;
+  p.x = clamp(p.x, b.minX - 68, b.maxX + 68);
+  p.y = clamp(p.y, 10, H - 10);
+  return p;
+}
+
 // Back the way it came, or to the nearest edge of the meadow.
 function homeward(sim, r) {
-  const side = sim.raid ? sim.raid.side : 'north';
+  const side = sim.raid ? sim.raid.side : 'north', BOUNDS = sim.world.bounds;
   const near = [
     { x: BOUNDS.minX - 70, y: r.y, d: r.x - BOUNDS.minX },
     { x: BOUNDS.maxX + 70, y: r.y, d: BOUNDS.maxX - r.x },
@@ -598,7 +626,7 @@ function homeward(sim, r) {
   const back = side === 'west' ? near[0] : side === 'east' ? near[1] : near[2];
   const nearest = near.reduce((a, b) => (b.d < a.d ? b : a));
   const way = back.d < nearest.d + 250 ? back : nearest;
-  return { x: clamp(way.x, 10, W - 10), y: clamp(way.y, 10, H - 10) };
+  return inWoods(sim, { x: way.x, y: way.y });
 }
 
 export function runOff(sim, r, why) {
@@ -834,60 +862,28 @@ function isWet(sim, x, y, margin = -0.08) {
 // through them), and through hedges only where going round would be a long way.
 function route(sim, r, to) {
   const K = RABBITS[r.kind];
-  const n = COLS * ROWS;
-  const cost = new Float32Array(n).fill(1);
-  for (let i = 0; i < n; i++) {
-    const x = ((i % COLS) + 0.5) * CELL, y = (Math.floor(i / COLS) + 0.5) * CELL;
-    if (isWet(sim, x, y, -0.12)) cost[i] = Infinity;
-  }
+  const grid = gridOf(sim.world), { ox, cols, rows } = grid;
+  const cost = new Float32Array(grid.n).fill(1);
+  for (let i = 0; i < grid.n; i++) if (isWet(sim, grid.x(i), grid.y(i), -0.12)) cost[i] = Infinity;
   for (const b of sim.town.buildings) {
     if (!b.built) continue;
     const k = KINDS[b.kind];
     let c = 1;
-    if (k.fence) c = K.digs ? 1.5 : K.smash ? 2 : 2 + 8 / K.chew;
+    if (k.fence) c = K.digs ? 1.5 : K.smash ? 2 : 2 + (k.tough || 8) / K.chew;
     else if (k.solid) c = K.smash && b.kind !== 'stump' ? 9 : Infinity;
     if (c === 1) continue;
     for (let i = 0; i < k.w; i++) for (let j = 0; j < k.h; j++) {
-      const cx = b.cx + i, cy = b.cy + j;
-      if (cx >= 0 && cy >= 0 && cx < COLS && cy < ROWS) cost[cy * COLS + cx] = c;
+      const cx = b.cx + i - ox, cy = b.cy + j;
+      if (cx >= 0 && cy >= 0 && cx < cols && cy < rows) cost[cy * cols + cx] = c;
     }
   }
-  const cellOf = (p) => [clamp(Math.floor(p.x / CELL), 0, COLS - 1), clamp(Math.floor(p.y / CELL), 0, ROWS - 1)];
-  const [sx, sy] = cellOf(r), [tx, ty] = cellOf(to);
-  const start = sy * COLS + sx, goal = ty * COLS + tx;
+  const start = grid.at(r.x, r.y), goal = grid.at(to.x, to.y);
   cost[start] = 1;
   if (cost[goal] === Infinity) cost[goal] = 1;
-  const g = new Float32Array(n).fill(Infinity);
-  const prev = new Int32Array(n).fill(-1);
-  const open = [start];
-  g[start] = 0;
-  const h = (i) => Math.hypot((i % COLS) - tx, Math.floor(i / COLS) - ty);
-  while (open.length) {
-    let bi = 0;
-    for (let i = 1; i < open.length; i++) if (g[open[i]] + h(open[i]) < g[open[bi]] + h(open[bi])) bi = i;
-    const cur = open.splice(bi, 1)[0];
-    if (cur === goal) break;
-    const cx = cur % COLS, cy = Math.floor(cur / COLS);
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        if (!dx && !dy) continue;
-        const nx = cx + dx, ny = cy + dy;
-        if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
-        const ni = ny * COLS + nx;
-        if (cost[ni] === Infinity) continue;
-        if (dx && dy && (cost[cy * COLS + nx] > 1 || cost[ny * COLS + cx] > 1)) continue;
-        const c = g[cur] + (dx && dy ? 1.414 : 1) * cost[ni];
-        if (c < g[ni]) {
-          if (g[ni] === Infinity) open.push(ni);
-          g[ni] = c;
-          prev[ni] = cur;
-        }
-      }
-    }
-  }
+  const prev = search(grid, start, goal, cost, (i) => cost[i] > 1);
   if (prev[goal] < 0) return [{ x: to.x, y: to.y }];
   const cells = [];
-  for (let i = goal; i !== start && i >= 0; i = prev[i]) cells.push({ x: ((i % COLS) + 0.5) * CELL, y: (Math.floor(i / COLS) + 0.5) * CELL });
+  for (let i = goal; i !== start && i >= 0; i = prev[i]) cells.push({ x: grid.x(i), y: grid.y(i) });
   cells.reverse();
   cells[cells.length - 1] = { x: to.x, y: to.y };
   // Cut the corners where the way is plainly open.
@@ -934,7 +930,7 @@ function separate(sim) {
 // Frogs that see a rabbit coming run for it: into the water if it is near, into a house
 // if there is room, or just away.
 function fearTick(sim) {
-  const threats = sim.rabbits.filter((r) => active(r) && r.state !== 'air' && !r.leaving && inMeadow(r.x, r.y, 60));
+  const threats = sim.rabbits.filter((r) => active(r) && r.state !== 'air' && !r.leaving && inMeadow(sim, r.x, r.y, 60));
   if (!threats.length) return;
   for (const f of sim.here) {
     if (f.dead || f.state === 'gone' || f.state === 'inside' || f.state === 'held' || f.state === 'air' || f.state === 'swim' || f.state === 'pad') continue;
@@ -1004,7 +1000,7 @@ function flee(sim, f, r) {
 // Sends a frog off on an errand (the same as the town's own errands).
 function send(sim, f, type, b, at, extra = null) {
   // Rabbits stand in the woods past the edge, where a frog cannot hop: go to the edge instead.
-  at = { ...at, x: clamp(at.x, BOUNDS.minX, BOUNDS.maxX), y: clamp(at.y, BOUNDS.minY, BOUNDS.maxY) };
+  at = sim.clampToMeadow({ ...at });
   f.errand = { type, b: b ? b.id : null, x: at.x, y: at.y, face: at.face || null, ...extra };
   f.errandT = 0;
   f.dodge = 0;
@@ -1102,7 +1098,7 @@ function quarry(sim, f) {
   const c = post ? rect(post) : { mx: f.x, my: f.y };
   let best = null, bestD = Infinity;
   for (const r of sim.rabbits) {
-    if (!active(r) || r.state === 'air' || !inMeadow(r.x, r.y, 40)) continue;
+    if (!active(r) || r.state === 'air' || !inMeadow(sim, r.x, r.y, 40)) continue;
     if (Math.hypot(r.x - c.mx, r.y - c.my) > GUARD_REACH) continue;
     // The ones already running away are let go, unless they are close.
     const d = Math.hypot(r.x - f.x, r.y - f.y) * (r.leaving ? 2.5 : 1);
@@ -1174,7 +1170,7 @@ function towers(sim, dt) {
     const c = rect(b);
     let best = null, bestD = TOWER_REACH;
     for (const r of sim.rabbits) {
-      if (!active(r) || r.state === 'air' || !inMeadow(r.x, r.y, 30)) continue;
+      if (!active(r) || r.state === 'air' || !inMeadow(sim, r.x, r.y, 30)) continue;
       const d = Math.hypot(r.x - c.mx, r.y - c.my);
       if (d < bestD) { best = r; bestD = d; }
     }
@@ -1280,9 +1276,8 @@ function fly(sim, r, dt) {
   if (r.z > 0) return;
   r.z = 0;
   r.spin = 0;
-  r.x = clamp(r.x, 10, W - 10);
-  r.y = clamp(r.y, 10, H - 10);
-  const out = !inMeadow(r.x, r.y, 10);
+  inWoods(sim, r);
+  const out = !inMeadow(sim, r.x, r.y, 10);
   sim.emit('rabbitLand', { r: r.id, x: r.x, y: r.y, out });
   if (a.dead) {
     r.air = null;
@@ -1376,8 +1371,8 @@ export function holdRabbit(sim, id) {
 export function carryRabbit(sim, id, x, y, z) {
   const r = rabbitById(sim, id);
   if (!r || !r.held) return;
-  r.x = clamp(x, 10, W - 10);
-  r.y = clamp(y, 10, H - 10);
+  r.x = x; r.y = y;
+  inWoods(sim, r);
   r.z = z;
 }
 
@@ -1395,14 +1390,14 @@ export function haulRabbit(sim, f) {
   if (f.hauling !== null && f.hauling !== undefined) {
     const r = rabbitById(sim, f.hauling);
     if (r && r.state === 'dead' && r.carrier === f.id) {
-      send(sim, f, 'dump', null, sim.clampToMeadow(edgeNear(f)));
+      send(sim, f, 'dump', null, sim.clampToMeadow(edgeNear(sim, f)));
       return true;
     }
     f.hauling = null;
   }
   let best = null, bestD = Infinity;
   for (const r of sim.rabbits) {
-    if (r.state !== 'dead' || r.held || r.carrier !== null || !inMeadow(r.x, r.y)) continue;
+    if (r.state !== 'dead' || r.held || r.carrier !== null || !inMeadow(sim, r.x, r.y)) continue;
     if (r.claim !== null && r.claim !== f.id && sim.frogs[r.claim] && !sim.frogs[r.claim].dead) continue;
     const d = Math.hypot(r.x - f.x, r.y - f.y);
     if (d < bestD) { best = r; bestD = d; }
@@ -1413,7 +1408,8 @@ export function haulRabbit(sim, f) {
   return true;
 }
 
-function edgeNear(f) {
+function edgeNear(sim, f) {
+  const BOUNDS = sim.world.bounds;
   const opts = [
     { x: BOUNDS.minX + 4, y: f.y, d: f.x - BOUNDS.minX },
     { x: BOUNDS.maxX - 4, y: f.y, d: BOUNDS.maxX - f.x },

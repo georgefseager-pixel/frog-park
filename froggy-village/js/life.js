@@ -10,10 +10,11 @@ import {
 import {
   KINDS, dayFrac, isBedtime, isWorkTime, isLunch, WORK_TO, rect, spot, buildingById, capacity, wallAt, bedsOf,
 } from './town.js';
-import { pondEdge, pondAngle, pondAt } from './world.js';
+import { AREAS, pondEdge, pondAngle, pondAt } from './world.js';
 import { season, inDrought } from './seasons.js';
 import { keeperSpot, skim } from './water.js';
 import { RATION } from './stores.js';
+import { setOff, clearingSpot, clearTick, selfAdmit, gatherAt, soil } from './valley.js';
 import { defend, rabbitErrand, guardAct, haulRabbit, alarm, raidOn, isLookout } from './rabbits.js';
 import {
   healthWork, healthMood, afterMeal, waterFor, wardTick, depart, wayOut, THIRSTY, PARCHED,
@@ -172,11 +173,15 @@ export function plan(sim, f) {
   const rng = sim.rng;
 
   // Had enough: off to the edge of the meadow with a bundle, and away.
-  if (f.away) { go(sim, f, 'leave', null, wayOut(f)); return true; }
+  if (f.away) { go(sim, f, 'leave', null, wayOut(sim, f)); return true; }
 
   // Rabbits: guards and lookouts to their posts, and everyone into hiding if the bell has rung.
   if (sim.raid && defend(sim, f)) return true;
 
+  // Sent exploring: off through the gap in the trees.
+  if (f.trail) { go(sim, f, 'explore', null, AREAS[f.trail].gap); return true; }
+
+  if (f.ill) selfAdmit(sim, f);
   // A patient makes its way to its bed in the clinic.
   if (f.ward !== null) {
     const clinic = buildingById(town, f.ward);
@@ -206,7 +211,7 @@ export function plan(sim, f) {
       const pad = sim.freePad(f);
       if (pad >= 0) { sim.sleepOnPad(f, pad); return true; }
     }
-    const stump = town.buildings.find((b) => b.kind === 'stump');
+    const stump = gatherAt(sim, f);
     if (stump) {
       const r = rect(stump);
       if (Math.hypot(f.x - r.mx, f.y - (r.y1 + 60)) > 150) {
@@ -246,6 +251,13 @@ export function plan(sim, f) {
       const slot = freeBuildSlot(sim, site, f);
       if (slot >= 0) { go(sim, f, 'build', site, spot(site, 'build', slot), slot); return true; }
     } else f.site = null;
+  }
+
+  // Sent to clear the way into a new area: at it until dusk.
+  if (f.clearing) {
+    const at = clearingSpot(sim, f);
+    if (at) { go(sim, f, 'clear', null, at, at.slot); return true; }
+    f.clearing = false;
   }
 
   // Its workplace knocked down by rabbits: it helps put it back up.
@@ -299,7 +311,7 @@ export function plan(sim, f) {
     if (job && job.built && (f.breakT > 0 || idleJob || lunch)) return false;
     if (job && job.built) {
       if (KINDS[job.kind].keeps) {
-        const at = keeperSpot(sim);
+        const at = keeperSpot(sim, job);
         go(sim, f, 'work', job, at, undefined, { pond: at.pond });
         return true;
       }
@@ -316,6 +328,9 @@ export function plan(sim, f) {
         const slot = freeBuildSlot(sim, site, f);
         if (slot >= 0) { go(sim, f, 'build', site, spot(site, 'build', slot), slot); return true; }
       }
+      // Or at clearing the way into the next bit of the valley.
+      const at = sim.valley.opening ? clearingSpot(sim, f) : null;
+      if (at) { go(sim, f, 'clear', null, at, at.slot); return true; }
     }
   }
   return false;
@@ -382,6 +397,10 @@ export function arrive(sim, f) {
       break;
     case 'leave':
       return depart(sim, f);
+    case 'explore':
+      return setOff(sim, f);
+    case 'clear':
+      return stay({ type: 'clear', slot: e.slot, tool: 'sickle' });
     case 'ward':
       if (b && b.built && f.ward === b.id) return sim.goInside(f, b);
       f.ward = null;
@@ -468,7 +487,7 @@ export function updateAct(sim, f, dt) {
       if ((a.stint -= dt) <= 0) { f.breakT = sim.rng.range(10, 16); break; }
       f.skill[b.kind] = (f.skill[b.kind] || 0) + dt * learn(f);
       // The seasons set how fast things grow, and winter slows all work.
-      const rate = season(town).work * (k.makes ? season(town)[k.makes] ?? 1 : 1);
+      const rate = season(town).work * (k.makes ? season(town)[k.makes] ?? 1 : 1) * soil(b);
       if (rate <= 0) break;
       b.make += (dt * workRate(f, b.kind) * rate) / k.every;
       if (k.keeps) {
@@ -515,6 +534,9 @@ export function updateAct(sim, f, dt) {
       if (b.progress >= 1) sim.finish(b);
       return;
     }
+    case 'clear':
+      if (clearTick(sim, f, dt)) return;
+      break;
     case 'lay':
       if ((a.t -= dt) > 0) return;
       layEggs(sim, f, b);

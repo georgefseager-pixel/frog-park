@@ -3,10 +3,11 @@
 import { clamp } from './rng.js';
 import { season } from './seasons.js';
 import { DEATHS, catchIll } from './health.js';
-import { BOUNDS, pondAt, pondAngle, pondEdge } from './world.js';
+import { pondAt, pondAngle, pondEdge } from './world.js';
 import { KINDS, DAY, dayFrac, rect, buildingById, bedCount, bedsOf } from './town.js';
 import { TRAITS, OPPOSITE, has, liking, changeLiking, pickTraits } from './social.js';
-import { newCoat, colours } from './coats.js';
+import { newCoat, colours, COATS, MARSH_COATS } from './coats.js';
+import { fromMarsh } from './valley.js';
 import { makeRag, ragPose } from './ragdoll.js';
 
 // Ages in days: an egg hatches into a tadpole after a day, the tadpole leaves the
@@ -233,7 +234,7 @@ export function inherit(sim, a, b) {
     ...look, traits: [t1, t2],
     size: clamp(((a.grownSize ?? a.size) + (b.grownSize ?? b.size)) / 2 + rng.range(-0.05, 0.05), 0.88, 1.14),
     pitch: clamp((a.pitch + b.pitch) / 2 + rng.range(-0.08, 0.08), 0.8, 1.3),
-    gen: Math.max(a.gen || 1, b.gen || 1) + 1,
+    gen: Math.max(a.gen || 1, b.gen || 1) + 1, marsh: a.marsh || b.marsh || undefined,
   };
 }
 
@@ -433,8 +434,7 @@ export function ashore(sim, f) {
     const at = sim.clearSpot(e.x, e.y);
     f.x = at.x; f.y = at.y;
   }
-  f.x = clamp(f.x, BOUNDS.minX, BOUNDS.maxX);
-  f.y = clamp(f.y, BOUNDS.minY, BOUNDS.maxY);
+  sim.clampToMeadow(f);
 }
 
 const CARRY_STATES = new Set(['idle', 'hop', 'swim']);
@@ -528,8 +528,8 @@ export function maybeNewcomer(sim) {
   if (bedCount(sim.town) - adults < 1 || mood < 0.55 || tooCrowded(sim)) return null;
   // Newcomers come mostly in spring, and never in winter.
   if (!sim.luck.chance(season(sim.town).arrive)) return null;
-  const f = wanderer(sim);
-  record(sim, 'arrive', [f.id], '{0} wandered into town.');
+  const f = wanderer(sim, undefined, { marsh: fromMarsh(sim) });
+  record(sim, 'arrive', [f.id], f.marsh ? '{0} waded in out of the marsh.' : '{0} wandered into town.');
   sim.emit('newcomer', { id: f.id, x: f.x, y: f.y });
   // Now and then a stranger brings the hopping cough with it (never in the first days).
   if (sim.town.day > 8) catchIll(sim, f, 'cough', 0.12);
@@ -537,16 +537,18 @@ export function maybeNewcomer(sim) {
 }
 
 // A grown frog from somewhere else, arriving at the bottom of the meadow.
-export function wanderer(sim, x) {
+// `marsh` makes it one of the marsh frogs, in colours of their own; `at` says where it turns up.
+export function wanderer(sim, x, { marsh = false, at: from = null } = {}) {
   const rng = sim.rng;
-  const { coat, ...look } = newCoat(rng);
-  const at = sim.clearSpot(x ?? rng.range(BOUNDS.minX + 60, BOUNDS.maxX - 60), BOUNDS.maxY - 30);
+  const { coat, ...look } = newCoat(rng, [], marsh ? MARSH_COATS : COATS);
+  const b = sim.world.bounds;
+  const at = from ? sim.clearSpot(from.x + 20, from.y + 26) : marsh ? sim.clearSpot(b.minX + 20, rng.range(b.minY + 200, b.maxY - 200)) : sim.clearSpot(x ?? rng.range(b.minX + 60, b.maxX - 60), b.maxY - 30);
   const size = rng.range(0.92, 1.1);
   const f = sim.addFrog({
     id: sim.frogs.length, name: freshName(sim), ...look, size, grownSize: size, pitch: rng.range(0.82, 1.25),
     x: at.x, y: at.y, dir: Math.PI, t: 1, blink: 2, age: 0, traits: pickTraits(sim.traitRng),
     food: 0.6, rest: 0.8, mood: 0.65, fun: 0, job: null, home: null, site: null, rough: false, skill: {},
-    born: sim.town.day - rng.int(12, 22), lifespan: rng.range(...LIFESPAN), gen: 1,
+    born: sim.town.day - rng.int(12, 22), lifespan: rng.range(...LIFESPAN), gen: 1, marsh,
   });
   f.stage = stageOf(sim, f);
   f.tag = 4;

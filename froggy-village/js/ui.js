@@ -34,6 +34,7 @@ const BADGE = {
   raid: ['b-guard', 'raid'], winter: ['i-snow', 'season'], village: ['b-lantern', 'town'], gens: ['i-gens', 'life'],
   rare: ['i-gem', 'book'], colours: ['i-rainbow', 'book'], old: ['i-cake', 'life'], town: ['i-crown', 'town'],
   golden: ['gold', 'book'], fifty: ['50', 'life'], pretty: ['b-flowers', 'town'],
+  explorer: ['i-leave', 'season'], marsh: ['b-reeds', 'town'], hill: ['i-pebble', 'town'], crowd: ['75', 'life'],
 };
 const FAMILIES = [['green', 'Greens'], ['warm', 'Yellows and oranges'], ['red', 'Reds and pinks'], ['purple', 'Purples'], ['blue', 'Blues'], ['plain', 'Browns, greys and white']];
 const SEASON_ICON = { spring: 'i-sprout', summer: 'i-sun', autumn: 'i-leaf', winter: 'i-snow' };

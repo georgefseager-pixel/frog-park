@@ -1,6 +1,6 @@
 // The town: its clock, its stores of flies and reeds, and the buildings on the grid.
 // Nothing here draws or touches the page.
-import { BOUNDS, pondDepth } from './world.js';
+import { AREAS, areaAt, pondDepth, spanOf } from './world.js';
 
 export const CELL = 50;     // buildings sit on a grid of squares this big
 export const DAY = 240;     // seconds in one day
@@ -13,7 +13,7 @@ export const WORK_FROM = 0.03, WORK_TO = 0.64, BED_AT = 0.735;
 // solid: frogs walk round it and bounce off it.  tall: how high it stands.
 export const KINDS = {
   stump: {
-    name: 'Town stump', w: 2, h: 2, cost: 0, work: 0, solid: true, tall: 92, flies: 15, reeds: 40, herbs: 4,
+    name: 'Town stump', w: 2, h: 2, cost: 0, work: 0, solid: true, tall: 92, flies: 15, reeds: 40, herbs: 4, pebbles: 10,
     about: 'The heart of the town. Holds a few flies and the reed pile.',
   },
   house: {
@@ -109,6 +109,28 @@ export const KINDS = {
     name: 'Pond hut', w: 1, h: 1, cost: 6, work: 18, solid: true, tall: 56, jobs: 1, every: 9, job: 'Pond keeper', tool: 'net', keeps: true, hp: 16,
     about: 'A pond keeper goes round the banks from here and skims the ponds clean. Dirty water gives frogs pond rot.',
   },
+  // ---- from Reed Marsh and Pebble Hill ----
+  // from: only once that area is open.  only: can only stand in that area.  stone: pebbles to place.
+  bigreeds: {
+    name: 'Giant reed bed', w: 3, h: 2, cost: 12, work: 34, solid: false, tall: 30, jobs: 2, makes: 'reeds', every: 6.5, job: 'Reed cutter', reeds: 40, from: 'marsh', only: 'marsh',
+    about: 'Reeds as tall as a house grow twice as fast, and it stacks 40 of them. Only in Reed Marsh.',
+  },
+  quarry: {
+    name: 'Pebble quarry', w: 3, h: 2, cost: 14, work: 36, solid: false, tall: 20, jobs: 2, makes: 'pebbles', every: 16, job: 'Quarrier', tool: 'hammer', pebbles: 40, from: 'hill', only: 'hill',
+    about: 'Two quarriers dig up pebbles, winter and summer. Only on Pebble Hill.',
+  },
+  cottage: {
+    name: 'Stone cottage', w: 2, h: 2, cost: 12, stone: 14, work: 60, solid: true, tall: 92, beds: 4, hp: 95, from: 'hill',
+    about: 'Beds for four frogs behind thick stone walls. Even a bruiser struggles to knock it down.',
+  },
+  wall: {
+    name: 'Pebble wall', w: 1, h: 1, cost: 0, stone: 3, work: 9, solid: false, tall: 30, hp: 26, tough: 26, fence: true, from: 'hill',
+    about: 'Much tougher than a hedge. Frogs hop over it; rabbits would rather go round.',
+  },
+  stones: {
+    name: 'Stepping stones', w: 1, h: 1, cost: 0, stone: 1, work: 0, solid: false, tall: 3, paving: true, from: 'hill',
+    about: 'Frogs hop along them half as fast again, even over mud. Lay them in a row.',
+  },
   bell: {
     name: 'Alarm bell', w: 1, h: 1, cost: 5, work: 14, solid: true, tall: 74, hp: 16, alarm: true,
     about: 'Ring it when rabbits come, and the frogs hide in the houses and the ponds.',
@@ -116,6 +138,7 @@ export const KINDS = {
 };
 // The order they appear in the build menu.
 export const BUILDABLE = ['farm', 'reeds', 'house', 'larder', 'nursery', 'graveyard', 'well', 'hut', 'herbs', 'clinic', 'hedge', 'snare', 'guard', 'bell', 'tower',
+  'bigreeds', 'quarry', 'cottage', 'wall', 'stones',
   'bench', 'flowers', 'dew', 'ring', 'owl', 'chimes', 'statue', 'lantern'];
 
 // The town grows in sizes. Each needs so many frogs, and reeds to grow the stump;
@@ -136,7 +159,9 @@ export function sizeFor(kind) {
   const i = SIZES.findIndex((z) => z.unlocks.includes(kind));
   return i < 0 ? 0 : i;
 }
-export const unlocked = (town, kind) => (town.size ?? 0) >= sizeFor(kind);
+export const unlocked = (town, kind) => (town.size ?? 0) >= sizeFor(kind) && (!KINDS[kind]?.from || !!town.open?.includes(KINDS[kind].from));
+// What has to happen before this can be built, for the build menu: '' if nothing.
+export const comesWith = (town, kind) => (unlocked(town, kind) ? '' : KINDS[kind]?.from && !town.open?.includes(KINDS[kind].from) ? AREAS[KINDS[kind].from].name : SIZES[sizeFor(kind)].name);
 // The size the town could grow into next, or null at the top.
 export const nextSize = (town) => SIZES[(town.size ?? 0) + 1] || null;
 
@@ -144,7 +169,7 @@ export const nextSize = (town) => SIZES[(town.size ?? 0) + 1] || null;
 export const bedsOf = (b) => (KINDS[b.kind].beds ? (b.big ? ENLARGE.house.beds : KINDS[b.kind].beds) : 0);
 
 export function makeTown() {
-  return { day: 1, clock: 0.06 * DAY, flies: 12, reeds: 40, herbs: 0, size: 0, buildings: [], nextId: 1, weather: { kind: 'clear', from: 0, to: 0 }, dry: 0, murk: [0, 0], warned: [] };
+  return { day: 1, clock: 0.06 * DAY, flies: 12, reeds: 40, herbs: 0, pebbles: 0, open: [], stones: {}, size: 0, buildings: [], nextId: 1, weather: { kind: 'clear', from: 0, to: 0 }, dry: 0, murk: [0, 0], warned: [] };
 }
 
 // How far through the day it is: 0 is dawn, NIGHT_AT is nightfall.
@@ -241,7 +266,7 @@ const inPond = (world, x, y) => world.ponds.some((p) => pondDepth(p, x, y) > -0.
 
 // Can anything be built on this grid square at all? It must be inside the meadow and on dry land.
 export function squareIsLand(world, cx, cy) {
-  const x0 = cx * CELL, y0 = cy * CELL;
+  const x0 = cx * CELL, y0 = cy * CELL, BOUNDS = world.bounds;
   if (x0 < BOUNDS.minX + 10 || x0 + CELL > BOUNDS.maxX - 10 || y0 < BOUNDS.minY + 10 || y0 + CELL > BOUNDS.maxY - 30) return false;
   for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1], [0.5, 0.5]]) {
     if (inPond(world, x0 + u * CELL, y0 + v * CELL)) return false;
@@ -268,11 +293,13 @@ function taken(town, skip = null) {
 export function canPlace(town, world, kind, cx, cy) {
   const k = KINDS[kind];
   if (!k) return { ok: false, why: 'Unknown building' };
-  if (!unlocked(town, kind)) return { ok: false, why: `Unlocks when the town is a ${SIZES[sizeFor(kind)].name.toLowerCase()}` };
+  if (!unlocked(town, kind)) return { ok: false, why: k.from && !town.open?.includes(k.from) ? `Comes with ${AREAS[k.from].name}` : `Unlocks when the town is a ${SIZES[sizeFor(kind)].name.toLowerCase()}` };
+  if (k.paving) return canPave(town, world, k, cx, cy);
   const map = taken(town);
   for (let i = 0; i < k.w; i++) {
     for (let j = 0; j < k.h; j++) {
       if (!squareIsLand(world, cx + i, cy + j)) return { ok: false, why: inPond(world, (cx + i + 0.5) * CELL, (cy + j + 0.5) * CELL) ? 'Too wet here' : 'Outside the meadow' };
+      if (k.only && areaAt((cx + i + 0.5) * CELL) !== k.only) return { ok: false, why: `Only in ${AREAS[k.only].name}` };
       if (map.has(`${cx + i},${cy + j}`)) return { ok: false, why: map.get(`${cx + i},${cy + j}`) === 'b' ? 'Something is already here' : 'That would block a door' };
     }
     if (k.solid) {
@@ -282,6 +309,17 @@ export function canPlace(town, world, kind, cx, cy) {
     }
   }
   if (town.reeds < k.cost) return { ok: false, why: `Needs ${k.cost} reeds` };
+  if (k.stone && (town.pebbles || 0) < k.stone) return { ok: false, why: `Needs ${k.stone} pebbles` };
+  return { ok: true, why: '' };
+}
+
+// Stepping stones go anywhere on land that no building covers, doorsteps included. On a
+// square that has them already, they are taken up again.
+function canPave(town, world, k, cx, cy) {
+  if (town.stones?.[stoneKey(cx, cy)]) return { ok: true, why: 'Take these stones up', lift: true };
+  if (!squareIsLand(world, cx, cy)) return { ok: false, why: inPond(world, (cx + 0.5) * CELL, (cy + 0.5) * CELL) ? 'Too wet here' : 'Outside the meadow' };
+  if (buildingAt(town, (cx + 0.5) * CELL, (cy + 0.5) * CELL)) return { ok: false, why: 'Something is already here' };
+  if ((town.pebbles || 0) < k.stone) return { ok: false, why: `Needs ${k.stone} pebble` };
   return { ok: true, why: '' };
 }
 
@@ -300,7 +338,112 @@ export function addBuilding(town, kind, cx, cy, built = false) {
 
 // ---- finding the way ----
 
+// The squares of the home meadow. A town with more areas open has more columns: see gridOf.
 export const COLS = 20, ROWS = 36;
+const grids = new WeakMap();
+// The grid the open land sits on: its first column, and how many columns and rows there are.
+// `edge` marks squares past the edge of the meadow, and `wet` the ones that are pond.
+export function gridOf(world) {
+  let g = grids.get(world);
+  if (g && g.rev === world.rev) return g;
+  const span = spanOf(world), ox = Math.round(span.x0 / CELL), cols = Math.round((span.x1 - span.x0) / CELL), rows = ROWS;
+  g = { rev: world.rev, ox, cols, rows, n: cols * rows, edge: new Uint8Array(cols * rows), wet: new Uint8Array(cols * rows), mud: null, walls: new Map() };
+  g.x = (i) => ((i % cols) + ox + 0.5) * CELL;
+  g.y = (i) => (Math.floor(i / cols) + 0.5) * CELL;
+  g.at = (x, y) => clampInt(Math.floor(y / CELL), 0, rows - 1) * cols + clampInt(Math.floor(x / CELL) - ox, 0, cols - 1);
+  if (world.mud.length) g.mud = new Uint8Array(g.n);
+  const b = world.bounds;
+  for (let i = 0; i < g.n; i++) {
+    const x = g.x(i), y = g.y(i);
+    // A square whose middle is past the edge of the meadow is a last resort: the strip left
+    // between a building and the edge is too narrow for frogs to pass each other in, but a
+    // frog chased into it still has to be able to get out (and a body there fetched).
+    if (x < b.minX || x > b.maxX || y < b.minY - 10 || y > b.maxY + 10) g.edge[i] = 2;
+    g.wet[i] = world.ponds.some((p) => pondDepth(p, x, y) > -0.1) ? 1 : 0;
+    if (g.mud) g.mud[i] = world.mud.some((m) => ((x - m.x) / m.rx) ** 2 + ((y - m.y) / m.ry) ** 2 < 1) ? 1 : 0;
+  }
+  grids.set(world, g);
+  return g;
+}
+
+// The cheapest way over a grid from one square to another. `cost` is what each square costs to
+// enter (Infinity: never), `solid` says which ones cannot be cut past at a corner, and `least`
+// is the lowest cost any square has. Returns where each square was reached from, or -1.
+export function search(g, start, goal, cost, solid, least = 1) {
+  const { cols, rows, n } = g;
+  const from = new Int32Array(n).fill(-1), sum = new Float32Array(n).fill(Infinity), score = new Float64Array(n);
+  const order = new Int32Array(n), done = new Uint8Array(n);
+  const tx = goal % cols, ty = Math.floor(goal / cols);
+  const guess = (i) => Math.hypot((i % cols) - tx, Math.floor(i / cols) - ty) * least;
+  // A heap of squares still to look at, the most promising on top; the one seen first wins a tie.
+  const heapS = [], heapI = [];
+  const before = (s1, i1, s2, i2) => s1 < s2 || (s1 === s2 && order[i1] < order[i2]);
+  const push = (s, i) => {
+    let k = heapS.length;
+    heapS.push(s); heapI.push(i);
+    while (k > 0) {
+      const up = (k - 1) >> 1;
+      if (!before(s, i, heapS[up], heapI[up])) break;
+      heapS[k] = heapS[up]; heapI[k] = heapI[up]; k = up;
+    }
+    heapS[k] = s; heapI[k] = i;
+  };
+  const pop = () => {
+    const top = heapI[0], s = heapS.pop(), i = heapI.pop(), len = heapS.length;
+    if (len) {
+      let k = 0;
+      for (;;) {
+        let c = 2 * k + 1;
+        if (c >= len) break;
+        if (c + 1 < len && before(heapS[c + 1], heapI[c + 1], heapS[c], heapI[c])) c++;
+        if (!before(heapS[c], heapI[c], s, i)) break;
+        heapS[k] = heapS[c]; heapI[k] = heapI[c]; k = c;
+      }
+      heapS[k] = s; heapI[k] = i;
+    }
+    return top;
+  };
+  let seen = 1;
+  sum[start] = 0;
+  score[start] = guess(start);
+  push(score[start], start);
+  while (heapS.length) {
+    const cur = pop();
+    if (done[cur]) continue;
+    done[cur] = 1;
+    if (cur === goal) break;
+    const cx = cur % cols, cy = Math.floor(cur / cols);
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const nx = cx + dx, ny = cy + dy;
+        if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+        const ni = ny * cols + nx;
+        if (cost[ni] === Infinity) continue;
+        // No squeezing diagonally between two buildings.
+        if (dx && dy && (solid(cy * cols + nx) || solid(ny * cols + cx))) continue;
+        const c = sum[cur] + (dx && dy ? 1.414 : 1) * cost[ni];
+        if (c < sum[ni]) {
+          if (sum[ni] === Infinity) order[ni] = seen++;
+          sum[ni] = c;
+          score[ni] = sum[ni] + guess(ni);
+          from[ni] = cur;
+          if (!done[ni]) push(score[ni], ni);
+        }
+      }
+    }
+  }
+  from.sum = sum;
+  return from;
+}
+
+// ---- stepping stones ----
+
+// Squares laid with stepping stones, which frogs hop along faster.
+export const stoneKey = (cx, cy) => `${cx},${cy}`;
+export const stonesAt = (town, x, y) => !!town.stones && town.stones[stoneKey(Math.floor(x / CELL), Math.floor(y / CELL))] === 1;
+const ON_STONES = 0.64;  // what a square of stones costs to cross, next to grass
+const IN_MUD = 1.75;
 
 // Is the straight line between two points clear of walls?
 export function clearWay(town, ax, ay, bx, by, pad = 14) {
@@ -327,6 +470,9 @@ const nearWater = (p, x, y, edge) => {
   return pondDepth(p, x, y) > edge;
 };
 
+// Whether c carries straight on from a through b.
+const inLine = (a, b, c) => Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) < 2;
+
 function dryWay(world, ax, ay, bx, by) {
   if (world.frozen) return true;
   const d = Math.hypot(bx - ax, by - ay);
@@ -338,116 +484,79 @@ function dryWay(world, ax, ay, bx, by) {
   return true;
 }
 
+// Something that changes whenever a building is put up, finished, or taken away.
+function wallsMark(town) {
+  let h = town.buildings.length;
+  for (const b of town.buildings) h = (Math.imul(h, 31) + b.id * 4 + (b.built ? 1 : 0) + b.cx * 977 + b.cy * 7919) | 0;
+  return h;
+}
+
 // Which solid buildings come near each square, so a line of sight only checks those.
-function wallIndex(town, pad) {
-  const cells = Array.from({ length: COLS * ROWS }, () => null);
+function wallIndex(town, g, pad) {
+  const mark = wallsMark(town), had = g.walls.get(pad);
+  if (had && had.town === town && had.mark === mark) return had.test;
+  const cells = Array.from({ length: g.n }, () => null);
   for (const b of town.buildings) {
     if (!b.built || !KINDS[b.kind].solid) continue;
     const r = rect(b);
-    const x0 = clampInt(Math.floor((r.x0 - pad) / CELL), 0, COLS - 1), x1 = clampInt(Math.floor((r.x1 + pad) / CELL), 0, COLS - 1);
-    const y0 = clampInt(Math.floor((r.y0 - pad) / CELL), 0, ROWS - 1), y1 = clampInt(Math.floor((r.y1 + pad) / CELL), 0, ROWS - 1);
-    for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) (cells[cy * COLS + cx] ||= []).push(r);
+    const x0 = clampInt(Math.floor((r.x0 - pad) / CELL) - g.ox, 0, g.cols - 1), x1 = clampInt(Math.floor((r.x1 + pad) / CELL) - g.ox, 0, g.cols - 1);
+    const y0 = clampInt(Math.floor((r.y0 - pad) / CELL), 0, g.rows - 1), y1 = clampInt(Math.floor((r.y1 + pad) / CELL), 0, g.rows - 1);
+    for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) (cells[cy * g.cols + cx] ||= []).push(r);
   }
-  return (x, y) => {
-    const list = cells[clampInt(Math.floor(y / CELL), 0, ROWS - 1) * COLS + clampInt(Math.floor(x / CELL), 0, COLS - 1)];
+  const test = (x, y) => {
+    const list = cells[g.at(x, y)];
     if (list) for (const r of list) if (x > r.x0 - pad && x < r.x1 + pad && y > r.y0 - pad && y < r.y1 + pad) return true;
     return false;
   };
-}
-
-// Squares that never change: the meadow's edge, and which squares are pond. Worked out once.
-const edgeGrid = (() => {
-  const g = new Uint8Array(COLS * ROWS);
-  for (let cy = 0; cy < ROWS; cy++) {
-    for (let cx = 0; cx < COLS; cx++) {
-      const x = (cx + 0.5) * CELL, y = (cy + 0.5) * CELL;
-      // A square whose middle is past the edge of the meadow is a last resort: the strip left
-      // between a building and the edge is too narrow for frogs to pass each other in, but a
-      // frog chased into it still has to be able to get out (and a body there fetched).
-      if (x < BOUNDS.minX || x > BOUNDS.maxX || y < BOUNDS.minY - 10 || y > BOUNDS.maxY + 10) g[cy * COLS + cx] = 2;
-    }
-  }
-  return g;
-})();
-const wetGrids = new WeakMap();
-function wetGrid(world) {
-  let g = wetGrids.get(world);
-  if (!g) {
-    g = new Uint8Array(COLS * ROWS);
-    for (let i = 0; i < g.length; i++) {
-      const x = ((i % COLS) + 0.5) * CELL, y = (Math.floor(i / COLS) + 0.5) * CELL;
-      g[i] = world.ponds.some((p) => pondDepth(p, x, y) > -0.1) ? 1 : 0;
-    }
-    wetGrids.set(world, g);
-  }
-  return g;
+  g.walls.set(pad, { town, mark, test });
+  return test;
 }
 
 export function findPath(town, world, from, to) {
   // Frogs on their way somewhere dry go round the ponds rather than swim across them.
   const wetGoal = !world.frozen && world.ponds.some((p) => pondDepth(p, to.x, to.y) > -0.15);
   // The same test as clearWay, against only the buildings near each point.
-  const wall = wallIndex(town, 14);
+  const g = gridOf(world), BOUNDS = world.bounds;
+  const wall = wallIndex(town, g, 14);
   const clear = (ax, ay, bx, by) => {
     const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 10));
     for (let i = 1; i < n; i++) { const u = i / n; if (wall(ax + (bx - ax) * u, ay + (by - ay) * u)) return false; }
     return true;
   };
   const open_ = (a, b) => clear(a.x, a.y, b.x, b.y) && (wetGoal || dryWay(world, a.x, a.y, b.x, b.y));
-  if (open_(from, to)) return [{ x: to.x, y: to.y }];
-  const cellOf = (p) => [clampInt(Math.floor(p.x / CELL), 0, COLS - 1), clampInt(Math.floor(p.y / CELL), 0, ROWS - 1)];
-  const blocked = edgeGrid.slice();
+  // Stepping stones are worth going a little out of the way for, on any journey of some length.
+  const stones = town.stones && Object.keys(town.stones).length && Math.hypot(to.x - from.x, to.y - from.y) > 150 ? town.stones : null;
+  const straight = open_(from, to);
+  if (straight && !stones) return [{ x: to.x, y: to.y }];
+  const start = g.at(from.x, from.y), goal = g.at(to.x, to.y);
+  // Swimming is slow, so water counts as further than grass.
+  const wetCost = world.frozen ? 1 : wetGoal ? 2.2 : 12;
+  const cost = new Float64Array(g.n);
+  const mud = world.frozen ? null : g.mud;
+  const bare = (i) => (g.wet[i] ? wetCost : mud && mud[i] ? IN_MUD : 1);
+  for (let i = 0; i < g.n; i++) cost[i] = bare(i) * (g.edge[i] ? 10 : 1);
+  if (stones) {
+    for (const k of Object.keys(stones)) {
+      const [cx, cy] = k.split(',').map(Number);
+      if (cx >= g.ox && cx < g.ox + g.cols && cy >= 0 && cy < g.rows) cost[cy * g.cols + cx - g.ox] = ON_STONES;
+    }
+  }
   for (const b of town.buildings) {
     if (!b.built || !KINDS[b.kind].solid) continue;
     const k = KINDS[b.kind];
-    for (let i = 0; i < k.w; i++) for (let j = 0; j < k.h; j++) blocked[(b.cy + j) * COLS + b.cx + i] = 1;
+    for (let i = 0; i < k.w; i++) for (let j = 0; j < k.h; j++) cost[(b.cy + j) * g.cols + b.cx + i - g.ox] = Infinity;
   }
-  const [sx, sy] = cellOf(from), [tx, ty] = cellOf(to);
-  const start = sy * COLS + sx, goal = ty * COLS + tx;
-  blocked[start] = 0; blocked[goal] = 0;
-  // Swimming is slow, so water counts as further than grass.
-  const wetCost = world.frozen ? 1 : wetGoal ? 2.2 : 12;
-  const wetMap = wetGrid(world);
-  const wet = (i) => (wetMap[i] ? wetCost : 1);
-
-  const cost = new Float32Array(COLS * ROWS).fill(Infinity);
-  const prev = new Int32Array(COLS * ROWS).fill(-1);
-  const open = [start];
-  cost[start] = 0;
-  const guess = (i) => Math.hypot((i % COLS) - tx, Math.floor(i / COLS) - ty);
-  // Each square's cost so far plus its straight-line distance on, kept rather than worked out
-  // again for every comparison.
-  const score = new Float64Array(COLS * ROWS);
-  score[start] = guess(start);
-  while (open.length) {
-    let bi = 0;
-    for (let i = 1; i < open.length; i++) if (score[open[i]] < score[open[bi]]) bi = i;
-    const cur = open.splice(bi, 1)[0];
-    if (cur === goal) break;
-    const cx = cur % COLS, cy = Math.floor(cur / COLS);
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        if (!dx && !dy) continue;
-        const nx = cx + dx, ny = cy + dy;
-        if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
-        const ni = ny * COLS + nx;
-        if (blocked[ni] === 1) continue;
-        // No squeezing diagonally between two buildings.
-        if (dx && dy && (blocked[cy * COLS + nx] === 1 || blocked[ny * COLS + cx] === 1)) continue;
-        const c = cost[cur] + (dx && dy ? 1.414 : 1) * wet(ni) * (blocked[ni] ? 10 : 1);
-        if (c < cost[ni]) {
-          if (cost[ni] === Infinity) open.push(ni);
-          cost[ni] = c;
-          score[ni] = cost[ni] + guess(ni);
-          prev[ni] = cur;
-        }
-      }
-    }
-  }
+  for (const i of [start, goal]) if (cost[i] !== ON_STONES) cost[i] = bare(i);
+  const prev = search(g, start, goal, cost, (i) => cost[i] === Infinity, stones ? ON_STONES : 1);
   if (prev[goal] < 0 && goal !== start) return [];
   const cells = [];
   for (let i = goal; i !== start && i >= 0; i = prev[i]) {
-    cells.push({ x: clampInt(((i % COLS) + 0.5) * CELL, BOUNDS.minX, BOUNDS.maxX), y: clampInt((Math.floor(i / COLS) + 0.5) * CELL, BOUNDS.minY, BOUNDS.maxY) });
+    cells.push({ x: clampInt(g.x(i), BOUNDS.minX, BOUNDS.maxX), y: clampInt(g.y(i), BOUNDS.minY, BOUNDS.maxY), stone: !!stones && cost[i] === ON_STONES });
+  }
+  if (stones) {
+    // Straight there, unless the stones would really be quicker.
+    const on = cells.filter((c) => c.stone).length;
+    if (straight && (on < 3 || prev.sum[goal] * CELL > Math.hypot(to.x - from.x, to.y - from.y) * 0.94)) return [{ x: to.x, y: to.y }];
   }
   cells.reverse();
   cells[cells.length - 1] = { x: to.x, y: to.y };
@@ -456,8 +565,16 @@ export function findPath(town, world, from, to) {
   let at = from, i = 0;
   while (i < cells.length) {
     let far = i;
-    for (let j = cells.length - 1; j > i; j--) if (open_(at, cells[j])) { far = j; break; }
-    path.push(cells[far]);
+    // Along the stones it keeps to them; over the grass it cuts across to the next of them.
+    let end = cells.length - 1;
+    if (stones) {
+      if (cells[i].stone) {
+        while (far < end && cells[far + 1].stone && inLine(at, cells[i], cells[far + 1])) far++;
+        end = far;
+      } else { const n = cells.findIndex((c, k) => k > i && c.stone); if (n > 0) end = n; }
+    }
+    for (let j = end; j > i; j--) if (j > far && open_(at, cells[j])) { far = j; break; }
+    path.push({ x: cells[far].x, y: cells[far].y });
     at = cells[far];
     i = far + 1;
   }

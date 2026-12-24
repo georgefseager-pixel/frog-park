@@ -38,6 +38,7 @@ const FILES = [
   'js/stores.js',
   'js/town.js',
   'js/ui.js',
+  'js/valley.js',
   'js/water.js',
   'js/weather.js',
   'js/world.js',

@@ -1,7 +1,7 @@
 // The water in the ponds: it gets dirty as frogs use it, clears by itself, and can be
 // kept clean by pond keepers. Dirty water gives frogs pond rot. Nothing here draws.
-import { DAY } from './town.js';
-import { pondEdge } from './world.js';
+import { DAY, rect } from './town.js';
+import { areaAt, pondEdge } from './world.js';
 import { inDrought, raining } from './seasons.js';
 
 // How dirty a pond is runs from 0 (clear) to 1 (foul), kept in town.murk by pond number.
@@ -14,13 +14,13 @@ const SETTLED = 0.22;       // and it has to clear to this before it counts as c
 const WORST = 0.045;        // the chance of pond rot from one dip in the foulest water
 const DROUGHT_ROT = 0.006;  // and from the mud of a drought, however clean
 
-export const POND_NAMES = ['The big pond', 'The little pond'];
+export const POND_NAMES = ['The big pond', 'The little pond', 'Heron Water', 'The marsh pool'];
 export const pondName = (id) => POND_NAMES[id] || 'The pond';
 export const murkOf = (town, id) => (town.murk && town.murk[id]) || 0;
 export const murkWord = (m) => (m < 0.12 ? 'Clear' : m < MURKY ? 'A little cloudy' : m < 0.75 ? 'Murky' : 'Foul');
 export const isMurky = (town, id) => murkOf(town, id) >= MURKY;
 
-const smallness = (p) => (p.id === 0 ? 1 : 2);
+const smallness = (p) => (p.id === 0 ? 1 : p.id === 2 ? 1.3 : 2);
 
 function stir(sim, p, by) {
   const town = sim.town, before = murkOf(town, p.id);
@@ -58,11 +58,14 @@ export function skim(sim, pondId) {
   if (p) stir(sim, p, -SKIM * smallness(p));
 }
 
-// Where a keeper goes next: a clear bit of bank on the dirtiest pond.
-export function keeperSpot(sim) {
-  const town = sim.town;
-  let p = sim.world.ponds[0];
-  for (const o of sim.world.ponds) if (murkOf(town, o.id) > murkOf(town, p.id) + 0.05) p = o;
+// Where a keeper goes next: a clear bit of bank on the dirtiest pond. In a town of several
+// areas, each keeper minds the ponds in its own (or if there are none there, all of them).
+export function keeperSpot(sim, hut = null) {
+  const town = sim.town, all = sim.world.ponds;
+  const own = hut && sim.world.open.length > 1 ? all.filter((o) => areaAt(o.cx) === areaAt(rect(hut).mx)) : all;
+  const ponds = own.length ? own : all;
+  let p = ponds[0];
+  for (const o of ponds) if (murkOf(town, o.id) > murkOf(town, p.id) + 0.05) p = o;
   const a = sim.shoreAngle(null, p, sim.rng.range(0, Math.PI * 2), 0);
   const at = pondEdge(p, a, p.id === 0 ? 1.09 : 1.2);
   return { x: at.x, y: at.y, face: { x: p.cx, y: p.cy }, pond: p.id };
