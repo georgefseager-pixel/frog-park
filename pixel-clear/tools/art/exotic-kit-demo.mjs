@@ -3,7 +3,7 @@
 import { scene } from './draw.mjs';
 import { big, mid, tiny, stand } from './exotic-kit.mjs';
 
-const BG = { skelefrog: ['P', 'V'], froglien: ['V', 'P'], frobbit: ['C', 'G'], reverse: ['O', 'Y'] };
+const BG = { skelefrog: ['P', 'V'], froglien: ['V', 'P'], frobbit: ['C', 'G'], reverse: ['O', 'Y'], toadsie: ['C', 'G'], frorge: ['O', 'A'] };
 const one = (who, opts) => () => { const s = scene(44, 44, BG[who][0]); s.band(39, 43, BG[who][1]); return stand(s, big(who, opts), 22, 42); };
 const few = (who) => () => {
   const s = scene(44, 44, BG[who][0]); s.band(39, 43, BG[who][1]);

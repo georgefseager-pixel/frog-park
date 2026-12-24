@@ -1,14 +1,16 @@
-// The Exotic Frogs kit: Skelefrog, Froglien, Frobbit and Reverse Mermiggle, drawn the same way every time,
-// at three sizes. Used by the four chapters of the Exotic Frogs DLC.
+// The Exotic Frogs kit: Skelefrog, Froglien, Frobbit, Reverse Mermiggle, Toadsie and Frorge, drawn the same way every time,
+// at three sizes. Used by the six chapters of the Exotic Frogs DLC.
 //
 //   import { big, mid, tiny, stand } from './exotic-kit.mjs';
 //   s.draw(big('froglien', { mood: 'happy' }), 4, 2);   // top left corner at (4, 2)
 //   stand(s, mid('frobbit', { arms: 'up' }), 18, 33);   // or: middle of the head on x = 18, feet on row 33
 //
-// who: 'skelefrog' | 'froglien' | 'frobbit' | 'reverse'
+// who: 'skelefrog' | 'froglien' | 'frobbit' | 'reverse' | 'toadsie' | 'frorge'
 // Sizes, wide x tall, standing: see the sheet (exotic-kit-demo) or call sizeOf(who, 'mid', opts).
 //   big   skelefrog 29 x 31, froglien 29 x 31, frobbit 29 x 41 (ears), reverse 27 x 38
 //   mid   skelefrog 17 x 17, froglien 17 x 17, frobbit 17 x 23 (ears), reverse 17 x 21
+//   toadsie: big 33 x 36 (head only 33 x 26), mid 19 x 19 (head 19 x 14), tiny 7 x 8
+//   frorge: big 27 x 35, 31 wide with arms up (head only 25 x 24), mid 13 x 19, 17 wide with arms up (head 13 x 13), tiny 7 x 8
 //   tiny  7 x 8, frobbit 7 x 10, reverse 7 x 9: for crowds and for far away
 //
 // opts (all optional):
@@ -20,7 +22,8 @@
 //   flip: true                     mirror left to right
 //
 // Each call returns a NEW Layer, outlined, shaded and see-through round it, with .cx (the column of the middle of
-// the head). Always use these for the four of them, so that they are the same creature in all thirty pictures.
+// the head). Always use these for the six of them, so that they are the same creature in all thirty pictures.
+// Toadsie (pink, wine red bob, round rose-gold glasses) and Frorge (green, brown quiff, black-topped glasses) are a couple.
 // Skelefrog is white with sand shading: never put him on a white or sand background.
 
 import { Layer, layer } from './draw.mjs';
@@ -32,6 +35,8 @@ const LOOK = {
   skelefrog: { skin: 'W', lo: 'A', torso: 'V', eyes: 'socket', stitched: true },
   froglien: { skin: 'G', lo: 'D', hi: 'Y', eyes: 'alien', slim: true },
   frobbit: { skin: 'A', lo: 'N', ears: true, teeth: true, tail: true, belly: 'W' },
+  toadsie: { skin: 'M', lo: 'R', eyes: 'lens', cheek: 'R', hair: 'bob', specs: 'round' },
+  frorge: { skin: 'G', lo: 'D', eyes: 'lens', hair: 'quiff', specs: 'brow' },
 };
 const GEO = {
   big: { rx: 11.4, ry: 6.5, hcy: 11, bdx: 6, bcy: 4, br: 4.5, chin: 18, tw: 8, tb: 26, my: 12, mw: 4 },
@@ -47,6 +52,7 @@ function skin(l, L) {
 const EYES = {
   big: {
     dot: { at: [-2, -2], rows: ['.KKK.', 'KWWKK', 'KWKKK', 'KKKKK', '.KKK.'] },
+    lens: { at: [-2, -2], rows: ['.KKK.', 'KKWKK', 'KWKKK', 'KKKKK', '.KKK.'] },
     socket: { at: [-3, -2], rows: ['..KKK..', '.KWWKK.', '.KWKKK.', 'KKKKKKK', '.KKKKK.', '..KKK..'], right: ['..KKK..', '.KWWKK.', '.KWKKK.', 'KKKKKKK', '.KKKKK.', '..KKK..'] },
     alien: { at: [-4, -2], rows: ['.KKKK...', 'KKWWKK..', 'KWWKKKK.', 'KKKKKKKK', '.KKKKKKK', '..KKKKKK', '...KKKK.'], right: ['...KKKK.', '..KWWKKK', '.KWWKKKK', 'KKKKKKKK', 'KKKKKKK.', 'KKKKKK..', '.KKKK...'], rx: -3 },
   },
@@ -58,15 +64,15 @@ const EYES = {
 };
 
 function face(l, L, g, isBig, mood) {
-  const e = EYES[isBig ? 'big' : 'mid'][L.eyes || 'dot'], x = CX, y = HY;
+  const E = EYES[isBig ? 'big' : 'mid'], e = E[L.eyes] || E.dot, x = CX, y = HY;
   l.rows(x - g.bdx + e.at[0], y + g.bcy + e.at[1], e.rows);
   l.rows(x + g.bdx + (e.rx ?? e.at[0]), y + g.bcy + e.at[1], e.right || e.rows);
-  if (mood === 'sad' && isBig) for (const s of [-1, 1]) { // the outer top corner of each eye droops
+  if (mood === 'sad' && isBig && !L.specs) for (const s of [-1, 1]) { // the outer top corner of each eye droops
     const lid = L.skin === 'W' ? 'S' : L.lo;
     l.swap('K', lid, (xx, yy) => s * (xx - x) > 0 && yy > y + 1 && yy < y + 9 && Math.abs(xx - x) >= 2 && s * (xx - x - s * g.bdx) - (yy - y - g.bcy) >= (L.eyes === 'alien' ? 3 : 2) && yy < y + g.bcy + 1);
   }
-  if (isBig) for (const s of [-1, 1]) l.rect(x + s * 9 - 1, y + 12, x + s * 9 + 1, y + 13, 'M').swap('M', 'M');
-  else for (const s of [-1, 1]) l.set(x + s * 5, y + 6, 'M');
+  if (isBig) for (const s of [-1, 1]) l.rect(x + s * 9 - 1, y + 12, x + s * 9 + 1, y + 13, L.cheek || 'M');
+  else for (const s of [-1, 1]) l.set(x + s * 5, y + 6, L.cheek || 'M');
   if (isBig) l.px(L.skin === 'W' ? 'K' : L.lo, [x - 1, y + 9], [x + 1, y + 9]);
   const my = y + g.my, w = g.mw;
   if (mood === 'happy') {
@@ -76,13 +82,52 @@ function face(l, L, g, isBig, mood) {
   } else if (mood === 'sad') {
     l.rect(x - w + 1, my, x + w - 1, my, 'K').px('K', [x - w, my + 1], [x + w, my + 1]);
     if (L.stitched && isBig) l.px('K', [x - 2, my - 1], [x, my - 1], [x + 2, my - 1], [x - 2, my + 1], [x, my + 1], [x + 2, my + 1]);
-    if (isBig) l.px('C', [x - g.bdx - 1, y + g.bcy + 5], [x - g.bdx - 1, y + g.bcy + 6], [x - g.bdx, y + g.bcy + 6]); else l.px('C', [x - 4, y + 5]);
+    if (isBig && L.specs) l.px('C', [x - 8, y + 10], [x - 8, y + 11], [x - 7, y + 11], [x - 8, y + 12], [x - 7, y + 12]);
+    else if (isBig) l.px('C', [x - g.bdx - 1, y + g.bcy + 5], [x - g.bdx - 1, y + g.bcy + 6], [x - g.bdx, y + g.bcy + 6]); else l.px('C', [x - 4, y + 5]);
   } else {
     const ww = isBig && (L.stitched || L.teeth) ? w + 1 : w;
     l.px('K', [x - ww, my], [x + ww, my]).rect(x - ww + 1, my + 1, x + ww - 1, my + 1, 'K');
     if (L.stitched && isBig) l.px('K', [x - 3, my], [x - 3, my + 2], [x, my], [x, my + 2], [x + 3, my], [x + 3, my + 2]);
     if (L.teeth) { if (isBig) l.rect(x - 1, my + 2, x + 1, my + 2, 'W').set(x, my + 2, 'S').px('K', [x - 2, my + 2], [x + 2, my + 2], [x - 1, my + 3], [x, my + 3], [x + 1, my + 3]); else l.set(x, my + 1, 'W'); }
   }
+}
+
+// The couple's glasses. Toadsie: big round frames, pale rose gold. Frorge: a bold black upper rim and a thin silver lower one.
+function specs(l, L, g, isBig) {
+  const x = CX, y = HY + g.bcy, round = L.specs === 'round';
+  if (isBig) {
+    for (const s of [-1, 1]) {
+      const c = x + s * g.bdx, d = (xx, yy) => Math.hypot(xx - c, yy - y);
+      if (round) l.where((xx, yy) => d(xx, yy) <= 5.6 && d(xx, yy) > 4.6, 'K').where((xx, yy) => d(xx, yy) <= 4.6 && d(xx, yy) > 3.5, 'A');
+      l.where((xx, yy) => d(xx, yy) <= 3.5 && (l.g[yy][xx] === null || 'MGUDR'.includes(l.g[yy][xx])), 'W');
+      if (!round) l.where((xx, yy) => d(xx, yy) <= 4.4 && d(xx, yy) > 3.5 && yy > y - 2, 'S').rect(c - 4, y - 3, c + 4, y - 3, 'K').px('K', [c - 4, y - 2], [c + 4, y - 2], [c + s * 5, y - 3]);
+    }
+    if (round) l.rect(x - 1, y - 1, x + 1, y - 1, 'A').rect(x - 1, y - 2, x + 1, y - 2, 'K'); else l.rect(x - 1, y - 2, x + 1, y - 2, 'K');
+  } else {
+    if (round) for (const s of [-1, 1]) l.px('A', [x + s * 2, y - 1], [x + s * 2, y], [x + s * 2, y + 1], [x + s * 5, y - 1], [x + s * 5, y], [x + s * 5, y + 1], [x + s * 3, y + 2], [x + s * 4, y + 2]);
+    else for (const s of [-1, 1]) l.px('K', [x + s * 2, y - 1], [x + s * 5, y - 1]).px('S', [x + s * 3, y + 2], [x + s * 4, y + 2]);
+    l.rect(x - 1, y, x + 1, y, round ? 'A' : 'K');
+  }
+}
+
+// Their hair. Toadsie's wine red bob: the back goes behind the head, the fringe in front of it. Frorge's short brown quiff.
+function hairBack(L, isBig) {
+  const l = wl(), x = CX, y = HY;
+  if (L.hair !== 'bob') return l;
+  if (isBig) { l.ell(x, y + 6, 13.4, 8.6, 'U'); for (const s of [-1, 1]) l.ell(x + s * 11.5, y + 13, 3.6, 5.2, 'U').ell(x + s * 13.5, y + 16.5, 2.4, 2, 'U'); }
+  else { l.ell(x, y + 3, 6.6, 4.4, 'U'); for (const s of [-1, 1]) l.rect(Math.min(x + s * 5, x + s * 7), y + 3, Math.max(x + s * 5, x + s * 7), y + 9, 'U').set(x + s * 8, y + 9, 'U'); }
+  l.outline();
+  if (isBig) for (const s of [-1, 1]) l.px('R', [x + s * 13, y + 9], [x + s * 13, y + 10], [x + s * 13, y + 11], [x + s * 13, y + 12]); // a shine down each side
+  return l;
+}
+function hairFront(L, isBig) {
+  const l = wl(), x = CX, y = HY;
+  if (L.hair === 'bob') {
+    if (isBig) l.rows(x - 11, y - 6, ['......KKKKKKKKKKK......', '....KKUUUUUUUUUUUKK....', '...KUUURRRUUUURRUUUK...', '..KUUURUUUUUUUUURUUUK..', '..KUURUUUUUUUUUUUUUUK..', '.KUUUUUUUUUUUUUUUUUUUK.', '.KUUUUUUUUUUUUUUUUUUUK.', 'KUUUUUUUUUUUUUUUUUUUUUK', 'KUUUUUUKUUUKUUUKUUUUUUK', 'KUUUKKK.KUK.KUK.KKKUUUK', 'KUUK.....K...K.....KUUK', 'KUK.................KUK']);
+    else l.rows(x - 6, y - 3, ['..KKKKKKKKK..', '.KUUUUUUUUUK.', '.KURRUUURRUK.', 'KUUUUUUUUUUUK', 'KUK..KUK..KUK']);
+  } else if (isBig) l.rows(x - 6, y - 5, ['.....KKKKK...', '...KKNNNNNKK.', '..KNNONNNONNK', '.KNNONNNONNNK', '.KNONNNONNNK.', 'KNNNNNONNNNK.', 'KNNKKNNNNKNK.', '.KK..KNNK.K..', '......KK.....']);
+  else l.rows(x - 3, y - 3, ['..KKKK.', '.KNNONK', 'KNONNNK', 'KNNNNK.', '.KKNK..']);
+  return l;
 }
 
 // Frobbit's ears, behind his head: up, or flopped down at the sides when he is sad.
@@ -150,6 +195,8 @@ const TINY = {
   skelefrog: { head: 3, rows: ['WW.WW', 'KKWKK', 'MWkWM', 'VWWWV', 'WVWVW', 'WW.WW'] },
   froglien: { head: 3, rows: ['GG.GG', 'KKGKK', 'GKkKG', '.GGG.', 'GGDGG', 'GG.GG'] },
   frobbit: { head: 5, rows: ['A...A', 'M...M', 'AA.AA', 'WKAWK', 'MAkAM', 'AWWWA', 'AWWWA', 'AA.AA'] },
+  toadsie: { head: 4, rows: ['.UUU.', 'UUUUU', 'UKMKU', 'UMkMU', 'UMMMU', 'MM.MM'] },
+  frorge: { head: 4, rows: ['.NNN.', 'GG.GG', 'KKKKK', 'GWkGW', '.GGG.', 'GG.GG'] },
   reverse: { head: 5, rows: ['..M..', '.CCC.', 'CWKCC', 'CCCBC', 'CBCCC', '.WMW.', '.GGG.', 'GG.GG'] },
 };
 
@@ -234,6 +281,7 @@ function make(who, size, o = {}) {
   if (who === 'reverse') return crop(reverse(isBig, o), o.flip);
   const L = LOOK[who], g = GEO[size], mood = o.mood || 'calm', out = wl();
   if (!L) throw new Error(`exotic-kit: nobody called "${who}"`);
+  if (L.hair) out.draw(hairBack(L, isBig)); // behind her body as well, so that raised arms show in front of it
   if (o.part !== 'head') {
     if (L.tail) out.draw(isBig ? wl().circ(CX + 10, HY + 25, 2.6, 'W').outline().edge('W', 'S', 'br', { against: 'K' }) : wl().rect(CX + 5, HY + 12, CX + 6, HY + 13, 'W').outline());
     const pose = o.arms || 'down';
@@ -241,7 +289,11 @@ function make(who, size, o = {}) {
     if (pose !== 'none') for (const s of [-1, 1]) out.draw(arm(L, g, isBig, s, pose));
   }
   if (L.ears) out.draw(ears(isBig, mood));
-  out.draw(head(L, g, isBig, mood));
+  const h = head(L, g, isBig, mood);
+  if (L.hair) h.draw(hairFront(L, isBig));
+  if (L.specs) specs(h, L, g, isBig); // the glasses go on last, over the fringe
+  out.draw(h);
+  if (L.hair === 'quiff') out.draw(hairFront(L, isBig)); // (his hair stands up in front of the rims)
   return crop(out, o.flip);
 }
 
