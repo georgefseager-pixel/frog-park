@@ -183,3 +183,20 @@ test('one raid cannot empty a full larder', () => {
   assert.equal(sim.raid, null, 'they go home');
   assert.ok(sim.town.flies > 80, `only ${sim.town.flies} left`);
 });
+
+test('the cough goes no faster through a crowd than from one frog to the next', () => {
+  // One coughing frog standing in a tight crowd of thirty, for a minute, in several towns.
+  let caught = 0;
+  for (let seed = 20; seed < 26; seed++) {
+    const sim = new Sim(seed), like = sim.save().frogs[1];
+    for (let i = 0; i < 25; i++) sim.addFrog({ ...like, id: sim.frogs.length, name: `Crowd ${i}`, partner: null, kids: [], job: null, home: null });
+    sim.town.flies = 15;
+    sim.frogs[0].ill = { kind: 'cough', t: 0, cure: 0, dosed: false };
+    for (let i = 0; i < 60 * 60; i++) {
+      for (const f of sim.frogs) if (f.state === 'idle') { f.x = 300 + (f.id % 6) * 8; f.y = 500 + Math.floor(f.id / 6) * 8; }
+      sim.update(1 / 60);
+    }
+    caught += sim.frogs.filter((f) => f.ill?.kind === 'cough').length - 1;
+  }
+  assert.ok(caught <= 9, `${caught} caught it in six minutes`);
+});

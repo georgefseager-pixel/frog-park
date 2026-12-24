@@ -21,6 +21,7 @@ const COLD_NIGHT = 0.32;   // health lost sleeping out for one winter night
 const NIGHT_SECONDS = 0.3 * DAY;
 const MEND = 0.35;         // health won back in a day when nothing is wrong
 const GLUM = 0.15;         // mood at rock bottom
+const CROWD = 1;           // how many neighbours' worth of catching one sick frog does at most
 const LEAVE_GAP = 0.35;    // days between one miserable frog giving up on the town and the next
 const LEAVE_DAYS = 1;      // days at rock bottom before a frog leaves town
 export const WARD = 2;     // beds in a clinic
@@ -44,7 +45,7 @@ export const ILLS = {
     tip: 'From murky water. It will not get better without the clinic. A pond keeper keeps the water clean.',
   },
   cough: {
-    name: 'hopping cough', title: 'Hopping cough', work: 0.5, drain: 0.2, frail: 0.42, days: 3.5, cure: 0.8, herb: true, reach: 80, catching: 0.005, house: 0.4,
+    name: 'hopping cough', title: 'Hopping cough', work: 0.5, drain: 0.2, frail: 0.3, days: 3.5, cure: 0.8, herb: true, reach: 80, catching: 0.005, house: 0.4,
     tip: 'Catching, and hard on the old and the very young. Keep it away from the others and get it to the clinic.',
   },
 };
@@ -288,7 +289,7 @@ export function updateHealth(sim, dt) {
       f.ill.t += step;
       const frail = f.stage === 'elder' || f.stage === 'froglet';
       const nursed = f.ward !== null && inside;
-      const ease = nursed ? (nurseOf(sim, buildingById(town, f.ward) || { workers: [] }) ? 0.3 : 0.7) : 1;
+      const ease = nursed ? (nurseOf(sim, buildingById(town, f.ward) || { workers: [] }) ? 0.3 : 0.7) : inside ? 0.8 : 1; // a warm bed helps a little
       if (!held) hurt(f, (step * (frail && ill.frail ? ill.frail : ill.drain) * ease) / DAY, f.ill.kind);
       // A day in its own bed sees off the sniffles.
       if (f.ill.kind === 'sniffles' && inside && !nursed) {
@@ -306,11 +307,11 @@ export function updateHealth(sim, dt) {
       }
       // Catching illnesses pass to frogs standing close by.
       if (f.ill && ill.reach && !inside) {
-        for (const o of sim.here) {
-          if (o === f || o.dead || o.ill || o.state === 'inside') continue;
-          if (Math.abs(o.x - f.x) > ill.reach || Math.abs(o.y - f.y) > ill.reach) continue;
-          catchIll(sim, o, f.ill.kind, ill.catching * step);
-        }
+        // However packed the town, one frog passes it on no faster than to one neighbour at a time:
+        // otherwise a crowd of forty all falls ill in a day, with nobody left to feed it.
+        const close = sim.here.filter((o) => o !== f && !o.dead && o.state !== 'inside' && Math.abs(o.x - f.x) <= ill.reach && Math.abs(o.y - f.y) <= ill.reach);
+        const each = ill.catching * step * Math.min(1, CROWD / close.length);
+        for (const o of close) if (!o.ill) catchIll(sim, o, f.ill.kind, each);
       }
     } else if (f.wet > 0.001 && f.food > 0.25 && !chilled) {
       f.health = Math.min(1, f.health + ((step * MEND) / DAY) * (inside ? 2 : 1));
