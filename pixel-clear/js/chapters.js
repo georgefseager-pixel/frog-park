@@ -70,6 +70,7 @@ export const DLC = [
     inside: ['Psst! Is anybody out there?', 'Is my Frorge in here?', 'Who is standing on my foot bones?', 'Zibbit?', 'Blub blub blub.', 'Are there any carrots out there?'],
     pulls: ['Ooh! It moved! Pull harder!', 'I can see daylight! Once more!'],
   },
+  { id: 'rabbits', name: 'Here Be Rabbits', live: false }, // rabbits invade the pond: they do the eating too (`model`). No announcement of its own yet.
 ];
 
 export const CHAPTERS = [
@@ -692,5 +693,20 @@ export const CHAPTERS = [
     cheer: ['Toadsie would love that!', 'Gorgeous! Like my Toadsie.', 'Smooch!'],
     // George's own words, to the person Toadsie is modelled on: not to be edited
     done: ["The trip's all done, but our adventures are just starting! I would cross every pond in the world to share a snack with my Toadsie. She is the thing that makes me RIBBIT each morning. And tomorrow? We love all over again."],
+  },
+  {
+    // Rae only ever yells RAE. `faces`: she has six moods, and these are the ones for each occasion.
+    id: 'rae', dlc: 'rabbits', model: 'rabbit', name: 'Rae Rabbit', theme: 'Bedroom rampage', tint: '#b8764a', rung: 13.5,
+    stars: 4, extras: ['links', 'nap', 'timer', 'mystery', 'closed', 'wall'], skin: { mystery: 'present', timer: 'blanket', wall: 'blanket' },
+    look: { bg: 'linear-gradient(170deg, #ffd9b8, #ee9a7c 52%, #6d5a9c)', accent: '#d63a3a', accentInk: '#fff', motifs: ['lop', 'pillow'] },
+    moods: ['neutral', 'happy', 'sad', 'angry', 'smug', 'shock'],
+    faces: { hello: ['neutral', 'smug', 'angry'], start: ['angry'], tight: ['shock'], cheer: ['happy', 'smug'], win: ['happy', 'smug'], lose: ['sad', 'angry'] },
+    hello: ['RAE!', 'RAE? RAE RAE RAE!', 'RAE. RAE. RAE. RAE!', 'RAAAAAAAE!'],
+    win: ['RAE RAE RAE RAE!', 'RAAAAE! RAE!', 'RAE-RAE-RAE-RAE-RAE!', 'RAE! RAAAAAAAAAE!', 'RAE. (RAE!)'],
+    lose: ['RAE!! RAE!! RAE!!', 'RAAAAAAAAAAAAE!', '...rae.', 'RAE? RAE! RAE!!!', 'RAE RAE RAE RAE RAE RAE!'],
+    start: ['RAE!', 'RAE RAE!', 'RAE? RAE!'],
+    tight: ['RAE?!', 'RAE! RAE! RAE!', 'RAAAE?'],
+    cheer: ['RAE!', 'RAE RAE!', 'Rae.'],
+    done: ['RAE! RAE RAE RAE! RAE, RAE RAE, RAE RAE RAE RAE RAE. RAE? RAE! RAE RAE... RAE. ...rae. RAAAAAAAAAAAAAAAAAE!'],
   },
 ];

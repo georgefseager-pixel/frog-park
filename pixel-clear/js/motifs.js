@@ -22,6 +22,8 @@ export const MOTIFS = {
   bunny: ['.W...W.', '.WM.MW.', '.WW.WW.', 'WWWWWWW', 'WKWWWKW', 'WWWMWWW', '.WWWWW.'],
   upfish: ['..M..', '.CCC.', 'CKCCC', 'CCCBC', 'CBCCC', '.CCC.', '.G.G.', 'GG.GG'],
   specs: ['.MMM...MMM.', 'M...M.M...M', 'M.W..M..W.M', 'M...M.M...M', '.MMM...MMM.'],
+  lop: ['..NNNNN..', '.NNNNNNN.', 'NNKNNNKNN', 'NMNNMNNMN', 'NM.NNN.MN', 'N.KKRKK.N', '..KRRRK..', '..KKRKK..'],
+  pillow: ['WW...WW', '.WWWWW.', '.WWCWW.', '.WCCCW.', '.WWCWW.', '.WWWWW.', 'WW...WW'],
   gelato: ['..MMM..', '.MMWMM.', 'WWMMMWW', 'WWWWWWW', '.OAOAO.', '..AOA..', '..OAO..', '...O...'],
   column: ['WWWWWWW', '.WWWWW.', '.WSWSW.', '.WSWSW.', '.WSWSW.', '.WSWSW.', '.WWWWW.', 'WWWWWWW'],
   webfoot: ['G.G.G', 'GGGGG', '.GGG.', '..G..', '..G..'],
