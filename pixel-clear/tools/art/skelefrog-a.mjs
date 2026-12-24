@@ -136,30 +136,22 @@ export const pictures = [
 
   ['dinosaur eggs', () => {
     const s = scene(S, S, 'O').circ(13.5, 10, 13, 'Y');
-    const egg = (cx, cy, rx, ry, c) => {
+    const egg = (cx, cy, rx, ry, c, lo) => {
       const e = part().where((x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / (y < cy ? ry * 1.15 : ry * 0.9)) ** 2 <= 1, c).outline();
-      return e.shade(c, c === 'C' ? 'B' : 'N', { against: 'K' });
+      return e.shade(c, lo, { against: 'K' });
     };
-    const l = egg(5.5, 15, 4.2, 6, 'A').px('N', [5, 11], [3, 14], [6, 14], [4, 17]).px('W', [4, 10], [3, 11], [3, 12]);
-    const r = egg(21.5, 15, 4.2, 6, 'A').px('N', [22, 11], [20, 13], [23, 14], [21, 17]).px('W', [20, 10], [19, 11], [19, 12]);
-    const m = egg(13.5, 17, 5.6, 7.6, 'C').px('B', [10, 18], [15, 19], [12, 21], [17, 17], [16, 22], [10, 22]);
-    m.rect(0, 0, 27, 12, '.').rows(8, 10, ['...KKKKKK...', '.KKKKKKKKKK.', 'KCKKKCCKKKBK', 'KCCKCCCCKCBK']).px('K', [12, 15], [13, 16], [12, 17], [13, 18]).px('W', [9, 14], [9, 15], [9, 16], [9, 17]);
-    const hand = part().rows(8, 1, [
-      'W....WW....W',
-      'WW...WW...WW',
-      '.WW..WW..WW.',
-      '..WWWWWWWW..',
-      '...WWWWWW...',
-      '.....WW.....',
-      '....WWWW....',
-      '.....WW.....',
-      '.....WW.....',
-      '.....WW.....',
-    ]).outline();
-    hand.shade('W', 'S', { sides: 'r', against: 'K' });
+    const l = egg(5, 16, 4.2, 5.6, 'A', 'N').px('N', [4, 12], [2, 15], [5, 15], [3, 18]).px('W', [3, 11], [2, 12], [2, 13]);
+    const r = egg(22, 16, 4.2, 5.6, 'A', 'N').px('N', [23, 12], [21, 15], [24, 15], [22, 18]).px('W', [21, 11], [20, 12], [20, 13]);
+    // The middle egg has lost its top; the baby looks out over the zigzag edge with a bit of shell on its head.
+    const baby = part().ell(13.5, 8.8, 6.8, 5.8, 'G').rect(9, 10, 18, 17, 'G').outline().shade('G', 'D', { against: 'K' });
+    baby.rows(8, 7, ['.KK.', 'KWWK', 'KWKK', '.KK.']).rows(16, 7, ['.KK.', 'KWWK', 'KWKK', '.KK.']).rows(12, 11, ['K..K', '.KK.']).px('O', [8, 11], [9, 11], [18, 11], [19, 11]);
+    const cap = part().rows(9, 1, ['...WWWW...', '.WWWWWWWW.', 'WWWWWWWWWW', '.W..WW..W.']).outline();
+    cap.shade('W', 'C', { sides: 'r', against: 'K' }).px('C', [12, 2], [15, 3]);
+    const m = egg(13.5, 17, 6.2, 7.6, 'W', 'C').rect(0, 0, 27, 15, '.');
+    m.rows(7, 14, ['.K...KK...K..', 'KWK.KWWK.KWK.K', 'KWWKWWWWKWWWKK']).px('C', [10, 18], [14, 18], [12, 21], [17, 20], [15, 22]);
     const nest = part().where((x, y) => y >= 24 - 5 * ((x - 13.5) / 13) ** 2 && y <= 29 - 7 * ((x - 13.5) / 13) ** 4 && x > 0 && x < 27, 'N').outline();
     for (const [a, b, c, d] of [[2, 21, 6, 24], [3, 25, 8, 26], [8, 24, 13, 26], [14, 26, 19, 24], [19, 26, 24, 25], [21, 24, 25, 21]]) nest.line(a, b, c, d, 'A');
-    return s.draw(l).draw(r).draw(m).draw(hand.rect(0, 11, 27, 27, '.')).draw(nest);
+    return s.draw(l).draw(r).draw(baby).draw(cap).draw(m).draw(nest);
   }],
 
   ['dog with an enormous bone', () => {
@@ -214,36 +206,23 @@ export const pictures = [
   }],
 
   ['mammoth skull', () => {
-    const s = scene(S, S, 'C').dots('W', 5, 5, { x0: 1, y0: 1 }).band(24, 27, 'B').band(24, 24, 'K');
-    const t = part(), p = [[10, 17], [9.5, 30], [-4.5, 29], [3.6, 6]];
-    for (let i = 0; i <= 90; i++) {
-      const u = i / 90, v = 1 - u, at = (k) => v ** 3 * p[0][k] + 3 * v * v * u * p[1][k] + 3 * v * u * u * p[2][k] + u ** 3 * p[3][k];
-      t.where((x, y) => Math.hypot(x - at(0), y - at(1)) <= 2 - 1.3 * u, 'W');
-    }
-    t.mirror(13.5).outline().shade('W', 'S', { sides: 'b', against: 'K' });
-    const sk = part().rows(7, 1, [
-      '..AAAA.',
-      '.AAAAAA',
-      '.AAAAAA',
-      'AAAAAAA',
-      'AAAAAAA',
-      'AAAAAAA',
-      'AAAAAAA',
-      'AAAAAAA',
-      'AAAAAAA',
-      'AAAAAAA',
-      'AAAAAAA',
-      'AAAAAAA',
-      '.AAAAAA',
-      '.AAAAA.',
-      '.AAAAA.',
-      '.AAAAA.',
-      '.AAAAA.',
-      '.AAAAA.',
-    ]).mirror(13.5).outline();
-    sk.shade('A', 'N', { against: 'K' });
-    sk.rows(7, 9, ['KKKK', 'KWKK', 'KKKK', '.KK.']).rows(17, 9, ['KKKK', 'KWKK', 'KKKK', '.KK.']).rows(11, 5, ['.KKKK.', 'KKKKKK', 'KKKKKK', '.K..K.']).px('N', [9, 14], [10, 14], [11, 14], [16, 14], [17, 14], [18, 14], [13, 9], [14, 9], [13, 10], [14, 10]).px('W', [8, 4], [9, 3], [8, 5]);
-    return s.draw(t).draw(sk);
+    const s = scene(S, S, 'P').band(23, 27, 'V').band(23, 23, 'K');
+    const stand = part().rect(19, 17, 21, 25, 'N').rrect(14, 25, 26, 26, 1, 'N').outline();
+    stand.rect(18, 25, 23, 25, 'Y');
+    const jaw = part().poly([[23, 13], [25, 15], [23, 20], [16, 21], [15, 19], [19, 18]], 'A').outline().shade('A', 'N', { against: 'K' });
+    // One long tusk: down out of the front of the skull, along the bottom and back up into a hook.
+    const t = part(), run = (c, r0, r1) => {
+      for (let i = 0; i <= 120; i++) {
+        const u = i / 120, v = 1 - u, at = (k) => v ** 3 * c[0][k] + 3 * v * v * u * c[1][k] + 3 * v * u * u * c[2][k] + u ** 3 * c[3][k];
+        t.where((x, y) => Math.hypot(x - at(0), y - at(1)) <= r0 + (r1 - r0) * u, 'W');
+      }
+    };
+    run([[14, 14], [13, 31.5], [-6, 29.5], [3, 8]], 2.4, 1.2);
+    run([[3, 8], [4, 4.6], [7.4, 4], [8.8, 7]], 1.2, 0.4);
+    t.outline().shade('W', 'S', { against: 'K' });
+    const sk = part().ell(19, 7, 6.8, 6.4, 'A').poly([[13, 6], [12, 12], [10.6, 17], [16, 18], [19, 15], [25, 15], [25, 8]], 'A').outline().shade('A', 'N', { against: 'K' });
+    sk.rows(14, 7, ['.KKK.', 'KWWKK', 'KWKKK', 'KKKKK', '.KKK.']).rows(21, 11, ['KK.', 'KKK']).rows(12, 13, ['KK', '.K']).px('W', [15, 3], [16, 2], [17, 2], [14, 4]);
+    return s.draw(stand).draw(jaw).draw(t).draw(sk);
   }],
 
   ['x-ray of a hand', () => {
@@ -328,16 +307,15 @@ export const pictures = [
 
   ['giant footprint', () => {
     const s = scene(S, S, 'N');
-    s.px('A', [2, 17], [3, 17], [4, 17], [1, 21], [2, 21], [25, 18], [26, 18], [7, 3], [8, 3], [18, 4], [19, 4], [20, 4], [0, 14], [24, 22]);
     const f = part();
-    for (const [x, y, tx, ty] of [[5, 11.5, 1.5, 7.5], [13.5, 6.5, 13.5, 1], [22, 11.5, 25.5, 7.5]]) { taper(f, 13.5, 19, x, y, 2.6, 2.3, 'U'); taper(f, x, y, tx, ty, 2, 0.3, 'U'); }
-    f.ell(13.5, 20.5, 6.6, 5, 'U').outline();
-    f.edge('U', 'K', 't', { against: 'K' });
+    for (const [x, y] of [[4.6, 10.6], [13.5, 8], [22.4, 10.6]]) taper(f, 13.5, 19, x, y, 1.4, 3.6, 'K');
+    f.ell(13.5, 20, 7, 6, 'K');
+    // A deep hole, dark inside: only the far wall catches a little light, and there is rainwater in the heel.
+    f.edge('K', 'U', 'br', { against: '.' }).rows(8, 18, ['..BBBB.....', '.BWWWBBB...', 'BWWBBBBBBB.', 'BWBBBBBBCCB', '.BBBBCCCCB.', '...CCCCB...']);
+    f.rect(13, 0, 14, 2, 'K').rows(1, 2, ['KK.', 'KKK', '.KK']).rows(24, 2, ['.KK', 'KKK', 'KK.']);
     const rim = f.clone(); rim.where((x, y) => rim.get(x, y) !== null, 'A');
-    s.draw(rim, 1, 1).draw(f);
-    for (const [x, y] of [[0, 25], [23, 25], [0, 0], [23, 0]]) s.rows(x, y, ['.G.G.', 'GGDGG', 'GDGGD']);
-    const sn = part().rows(9, 18, ['Y..Y......', 'Y..Y.OOO..', 'YYYYOOOOO.', 'YKYOONNOO.', '.YYYYYYYYY']).outline();
-    s.px('W', [20, 22], [21, 22], [23, 22], [24, 22], [26, 22], [27, 22]);
-    return s.draw(sn);
+    s.draw(rim, 1, 1).draw(rim, 0, 1).draw(f);
+    const fern = part().rows(0, 21, ['..G....', 'G.GG.G.', 'GGDG.G.', '.GDGG..', 'G.DGDG.', 'GGDDDG.', '.GDDDGG']);
+    return s.draw(fern).draw(fern.clone().flipX());
   }],
 ];
