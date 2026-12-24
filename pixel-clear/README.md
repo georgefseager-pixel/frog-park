@@ -68,8 +68,12 @@ How a twist looks in a chapter is that chapter's `skin` in `js/chapters.js`.
   top right corner brings it back. The words are his: leave them exactly as they are.
 - DLCs (`DLC` in `chapters.js`): extra sets of chapters, marked `dlc: '<id>'`, in their own part of the menu above Completed.
   A DLC with `live: false` is left out of the game altogether, unless "Show DLC stages" is on in Debug. The first is
-  Exotic Frogs (Skelefrog, Froglien, Frobbit, Reverse Mermiggle, Toadsie, Frorge). To put one live: `live: true`, name its chapters in
-  `NEWS`, and raise the ranks for the experience it adds.
+  Exotic Frogs (Skelefrog, Froglien, Frobbit, Reverse Mermiggle, Toadsie, Frorge). To put one live: `live: true`,
+  and raise the ranks for the experience it adds.
+- The DLC announcement (`#dlc`, `showDlc` in `ui.js`; the crate's artwork is in `art/dlc`, cut by `tools/cut_crate.py`): a
+  crate lands, three pulls take its lid off, and the frogs jump out. While a DLC is not live it plays every time "Show
+  DLC stages" is switched on in Debug. Once the DLC is live, a game already under way gets it once by itself, over the title
+  screen (saved in `told`), before any `NEWS`. Its voices are `inside` and `pulls` in `DLC`.
 - The update pop-up (`#news`, `showNews` in `ui.js`, told what to show by `NEWS` in `chapters.js`): a game already under
   way is told once, over the title screen, which chapters an update has added. To announce the next ones, give `NEWS`
   a new `id` and their ids (one, two or three of them). A game that starts fresh never sees it, and it waits behind the letter.
