@@ -161,30 +161,31 @@ export const pictures = [
   }],
   ['bubble blaster', () => {
     const s = scene(S, S, 'Y');
-    s.where((x, y) => { const a = (Math.atan2(y - 13.2, x - 23.1) + Math.PI) / Math.PI; return (a * 8 + 0.2) % 1 < 0.38; }, 'O');
-    const bubble = (x, y, r) => {
+    s.band(23, 31, 'O');
+    for (const [x, y] of [[16, 3], [14, 28]]) s.twinkle(x, y, 'W');
+    s.px('W', [30, 17], [1, 3], [20, 6], [1, 20], [11, 26], [30, 30], [18, 30]);
+    // the trigger guard, the trigger, then the handle
+    s.draw(part().stroke([[15, 16], [15, 17], [15, 18], [15, 19], [15, 20], [14, 21], [13, 22], [12, 22], [11, 22], [10, 22], [9, 22]], 'S').outline());
+    s.px('K', [12, 17], [12, 18], [12, 19], [11, 19]);
+    s.draw(part().poly([[5, 15], [10, 15], [7, 28], [2, 28]], 'B').outline().shade('B', 'V').px('C', [5, 18], [5, 19], [6, 18]).px('V', [5, 21], [6, 21], [7, 21], [4, 24], [5, 24], [6, 24]));
+    // the fin on top
+    s.draw(part().rows(3, 1, ['BB.....', 'BCB....', 'BCBB...', '.BCBV..', '.BBBBV.', '..BBBBV']).outline());
+    // the barrel: two discs getting smaller, and a round tip
+    s.draw(part().rect(12, 10, 21, 12, 'R').outline());
+    s.draw(part().rrect(14, 6, 15, 16, 1, 'W').outline().edge('W', 'S', 'b', { depth: 4 }));
+    s.draw(part().rrect(17, 8, 18, 14, 0, 'W').outline().edge('W', 'S', 'b', { depth: 3 }));
+    s.draw(part().rows(20, 9, ['.RR.', 'RRRR', 'RRRU', 'RRUU', '.UU.']).outline().px('W', [21, 10]));
+    // the fat round body
+    const gun = part().ell(7, 11, 5.9, 5.6, 'R').outline().shade('R', 'U', { depth: 2 }).glint(4, 8, 'W', 3);
+    s.draw(gun.rows(6, 9, ['..Y..', '.YYY.', 'YYYYY', '.YYY.', '..Y..']));
+    // the bubbles
+    const bubble = (x, y, r, shine) => {
       const b = part().circ(x, y, r, 'C').outline('B');
-      b.glint(Math.round(x - r * 0.55), Math.round(y - r * 0.55), 'W', r > 2 ? 3 : 1);
-      s.draw(b);
+      s.draw(b.px('W', ...shine));
     };
-    // the trigger and the grip
-    s.draw(part().rows(13, 18, ['SSS', '.SS', '.SS', 'SS.', 'S..']).outline());
-    s.draw(part().poly([[4, 16], [11, 16], [9, 29], [2, 29]], 'B').outline().shade('B', 'V', { depth: 2 }).px('V', [5, 23], [6, 23], [7, 23], [4, 26], [5, 26], [6, 26]).px('C', [5, 20], [6, 20], [5, 21]));
-    // the tail fin
-    s.draw(part().poly([[1, 2], [5, 2], [9, 8], [2, 10]], 'B').outline().shade('B', 'V').px('C', [2, 3], [3, 3], [2, 4]));
-    // barrel, two collars and the round tip, then the fat body
-    s.draw(part().rect(12, 10, 21, 14, 'R').outline().shade('R', 'U', { depth: 2 }));
-    s.draw(part().circ(22.5, 12, 1.9, 'Y').outline().shade('Y'));
-    s.draw(part().rrect(19, 8, 19, 16, 0, 'W').outline().edge('W', 'S', 'b', { depth: 3 }));
-    s.draw(part().rrect(15, 6, 16, 18, 1, 'W').outline().edge('W', 'S', 'b', { depth: 4 }));
-    const gun = part().ell(7, 12, 6.5, 6, 'R').outline().shade('R', 'U', { depth: 2 }).glint(3, 9, 'W', 3);
-    gun.rows(6, 10, ['..Y..', '.YYY.', 'YYYYY', '.YYY.', '..Y..']);
-    s.draw(gun);
-    // what comes out of it: a ring, and bubbles
-    const ring = part().ell(28, 12, 2.6, 6.6, 'C').ell(28, 12, 0.7, 4.1, '.');
-    ring.outline('B').px('W', [26, 9], [26, 10], [26, 11], [27, 7]);
-    s.draw(ring);
-    bubble(22, 3.5, 2.6); bubble(20.5, 22.5, 2.6); bubble(27, 26.5, 3.6); bubble(15.5, 28.5, 1.2);
+    bubble(28, 13, 1.5, [[27, 12]]);
+    bubble(26, 4, 2.4, [[25, 3], [26, 3], [25, 4]]);
+    bubble(24.5, 23.5, 5, [[22, 21], [23, 20], [22, 20], [21, 22], [27, 26]]);
     return s;
   }],
   ['space helmet', () => {
