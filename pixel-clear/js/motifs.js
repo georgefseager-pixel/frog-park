@@ -15,7 +15,7 @@ export const MOTIFS = {
   froghat: ['.GG...GG.', 'GWWGGGWWG', 'GWKGGGKWG', '.GGGGGGG.', '..KKKKK..', '..GGGGG..', 'GGGGGGGGG', '.DDDDDDD.'],
   spade: ['...K...', '..KKK..', '.KKKKK.', 'KKKKKKK', 'KK.K.KK', '...K...', '..KKK..'],
   tealbow: ['CC...CC', 'CCC.CCC', 'CCCBCCC', 'CCC.CCC', 'CC...CC'],
-  frogskull: ['WW...WW', 'WKW.WKW', 'WWWWWWW', 'WWKWKWW', '.WWWWW.', '.K.K.K.'],
+  ribs: ['.WW.WW.', 'W..W..W', '.WWWWW.', 'W..W..W', '.WWWWW.', '...W...', '..WWW..'],
   ufo: ['...CCC...', '..CCWCC..', 'SSSSSSSSS', 'SYSYSYSYS', '.SSSSSSS.'],
   planet: ['..OOO...', '.OOWOO.Y', 'OOOOOOYY', 'OOOOYYO.', 'YYYYOOO.', 'Y.OOOO..'],
   carrot: ['.G.G.G.', '..GGG..', '.OOOOO.', '.OOWOO.', '..OOO..', '..OOO..', '...O...'],

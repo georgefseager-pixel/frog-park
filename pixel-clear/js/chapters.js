@@ -611,7 +611,7 @@ export const CHAPTERS = [
   {
     id: 'skelefrog', dlc: 'exotic', name: 'Skelefrog', theme: 'Museum after dark', tint: '#7d74a3', rung: 5.5,
     stars: 2, extras: ['timer', 'mystery', 'links', 'lock'], skin: { timer: 'cage' },
-    look: { bg: 'linear-gradient(170deg, #8579b8, #40365f)', accent: '#f3e3bd', accentInk: '#4a3b63', motifs: ['frogskull', 'bone'] },
+    look: { bg: 'linear-gradient(170deg, #8579b8, #40365f)', accent: '#f3e3bd', accentInk: '#4a3b63', motifs: ['ribs', 'bone'] },
     moods: ['neutral', 'happy', 'sad'],
     hello: ['Bone-jour! I felt it in my bones that you would come.', 'You look humerus. We will get along!', 'Tibia honest, I was hoping it would be you.', 'Welcome! I would give you a hand, but I only have the bones for two.'],
     win: ['Rib-bit! Get it? RIB-bit!', 'That was a skele-ton of fun!', 'You were bone to do this!', 'Bone-afide brilliant! I am spine-lessly jealous.', 'Oh, that really tickled my funny bone!'],

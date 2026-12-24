@@ -66,6 +66,10 @@ How a twist looks in a chapter is that chapter's `skin` in `js/chapters.js`.
 - The letter (`#letter` in `index.html`, shown from `ui.js`): George's note to Rosie comes up over the title screen on
   every visit until its "I Love You" button is pressed (saved as `loved`); after that the heart in the title screen's
   top right corner brings it back. The words are his: leave them exactly as they are.
+- DLCs (`DLC` in `chapters.js`): extra sets of chapters, marked `dlc: '<id>'`, in their own part of the menu above Completed.
+  A DLC with `live: false` is left out of the game altogether, unless "Show DLC stages" is on in Debug. The first is
+  Exotic Frogs (Skelefrog, Froglien, Frobbit, Reverse Mermiggle). To put one live: `live: true`, name its chapters in
+  `NEWS`, and raise the ranks for the experience it adds.
 - The update pop-up (`#news`, `showNews` in `ui.js`, told what to show by `NEWS` in `chapters.js`): a game already under
   way is told once, over the title screen, which chapters an update has added. To announce the next ones, give `NEWS`
   a new `id` and their ids (one, two or three of them). A game that starts fresh never sees it, and it waits behind the letter.

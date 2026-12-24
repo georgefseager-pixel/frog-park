@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { createState, tap, whyNot, legalTaps, validateLevel, analyse, exposed, freeSlots } from '../js/rules.js';
 import { LEVEL_COUNT, LEVEL_SIGS } from '../js/levels/index.js';
-import { CHAPTERS } from '../js/chapters.js';
+import { CHAPTERS, DLC } from '../js/chapters.js';
 import { RANKS, XP_FOR, BEYOND, rankAt, gateFor } from '../js/ranks.js';
 import { composer, SCALE, CHORDS, BPM } from '../js/music.js';
 import { PAGES, PROPS, RATIO, BASE, SIZES, FULL, stickerSrc, tidy, onSticker } from '../js/book.js';
@@ -416,7 +416,7 @@ test('levels use only the twists their chapter lists, and each chapter opens wit
 });
 
 test('chapters get harder down the menu', () => {
-  const full = CHAPTERS.filter((ch) => SHIPPED[ch.id].length === 30);
+  const main = CHAPTERS.filter((ch) => !ch.dlc), full = main.filter((ch) => SHIPPED[ch.id].length === 30);
   // Gecko is listed before Fraggle (the villain closes the single frogs), but Gecko's levels are the harder of the
   // two and were left as they are: for this check the pair stand in the order of their levels.
   const g = full.findIndex((ch) => ch.id === 'gecko');
@@ -434,6 +434,13 @@ test('chapters get harder down the menu', () => {
     const level = full[i].rung != null && full[i].rung === full[i - 1].rung;
     assert.ok(now < before + (level ? 0.08 : 0.02), `${full[i].id} ${now.toFixed(2)} vs ${full[i - 1].id} ${before.toFixed(2)}`);
   }
+  // a DLC's chapters are of any difficulty: each must be about as hard as the chapters with as many stars
+  for (const ch of CHAPTERS.filter((c) => c.dlc && SHIPPED[c.id].length === 30)) {
+    const peers = full.map((c, i) => (c.stars === ch.stars ? ease[i] + plan[i] : null)).filter((v) => v !== null);
+    const now = mean(ch, (m) => m.ease) + mean(ch, (m) => m.plan ?? 1);
+    assert.ok(now > Math.min(...peers) - 0.05 && now < Math.max(...peers) + 0.05, `${ch.id} ${now.toFixed(2)}, others of its difficulty ${peers.map((v) => v.toFixed(2)).join(' ')}`);
+    ease.push(mean(ch, (m) => m.ease)); plan.push(mean(ch, (m) => m.plan ?? 1)); full.push(ch); // and it answers to the same limits below
+  }
   full.forEach((ch, i) => {
     // One and two star chapters already need thought (the player knows this
     // kind of game) but always fall to planning; five star ones do not.
@@ -444,11 +451,19 @@ test('chapters get harder down the menu', () => {
     if (ch.stars >= 6) assert.ok(plan[i] < 0.5, `${ch.id}: the skull chapter must be the hardest by a clear step; the planner wins ${(plan[i] * 100).toFixed(0)}%`);
   });
   // and the pictures never shrink
-  const shipped = CHAPTERS.filter((ch) => SHIPPED[ch.id].length);
+  const shipped = main.filter((ch) => SHIPPED[ch.id].length);
   const sizes = shipped.map((ch) => SHIPPED[ch.id][0].picture.length);
   for (let i = 1; i < sizes.length; i++) assert.ok(sizes[i] >= sizes[i - 1]);
   // the stars on the menu never go down either
-  for (let i = 1; i < CHAPTERS.length; i++) assert.ok(CHAPTERS[i].stars >= CHAPTERS[i - 1].stars);
+  for (let i = 1; i < main.length; i++) assert.ok(main[i].stars >= main[i - 1].stars);
+});
+
+test('the chapters of a DLC stand together at the end of the list, gentlest first, and name a DLC there is', () => {
+  const at = CHAPTERS.findIndex((ch) => ch.dlc);
+  if (at < 0) return;
+  assert.ok(CHAPTERS.slice(at).every((ch) => ch.dlc), 'no ordinary chapter after a DLC one');
+  for (const ch of CHAPTERS.slice(at)) assert.ok(DLC.some((d) => d.id === ch.dlc), `${ch.id}: no DLC called ${ch.dlc}`);
+  for (const d of DLC) { const stars = CHAPTERS.filter((ch) => ch.dlc === d.id).map((ch) => ch.stars); assert.deepEqual(stars, [...stars].sort((a, b) => a - b), d.id); }
 });
 
 test('every frog has several things to say at each moment', () => {
@@ -467,9 +482,10 @@ test('ranks: every difficulty has a gate, and each gate can be reached from what
   assert.equal(RANKS[0].xp, 0);
   for (let i = 1; i < RANKS.length; i++) assert.ok(RANKS[i].xp > RANKS[i - 1].xp, `${RANKS[i].name} must need more than ${RANKS[i - 1].name}`);
   assert.equal(new Set(RANKS.map((r) => r.id)).size, RANKS.length);
-  const worth = (stars) => CHAPTERS.filter((ch) => ch.stars === stars).length * 30 * XP_FOR[stars];
+  const inGame = CHAPTERS.filter((ch) => !ch.dlc || DLC.find((d) => d.id === ch.dlc).live); // a DLC still under wraps earns nothing
+  const worth = (stars) => inGame.filter((ch) => ch.stars === stars).length * 30 * XP_FOR[stars];
   let open = 0, total = 0;
-  for (const stars of [...new Set(CHAPTERS.map((ch) => ch.stars))].sort()) {
+  for (const stars of [...new Set(inGame.map((ch) => ch.stars))].sort()) {
     const gate = RANKS[gateFor(stars)];
     assert.equal(gate.opens, stars, `no rank opens the ${stars}-star chapters`);
     assert.ok(XP_FOR[stars] > 0, `${stars}-star levels must be worth something`);
