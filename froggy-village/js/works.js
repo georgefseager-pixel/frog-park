@@ -1,7 +1,7 @@
 // The great works: a windmill, a lighthouse and a fountain that the whole town builds in
 // stages over many days, and the deeds by which a town earns its later sizes.
 // Nothing here draws or touches the page.
-import { KINDS, SIZES, rect, tierOf, UPGRADES, bedsOf, canPay, shortOf, pay, buildingById } from './town.js';
+import { KINDS, SIZES, rect, tierOf, UPGRADES, bedsOf, canPay, shortOf, mealsIn, pay, buildingById } from './town.js';
 import { areaAt } from './world.js';
 import { seasonOf, SEASON_DAYS, dayOfSeason } from './seasons.js';
 import { record } from './lives.js';
@@ -58,7 +58,7 @@ const bedsIn = (town, area) => town.buildings.reduce((n, b) => n + (b.built && a
 // Each says how far along the town is: [now, wanted]. Once done, a deed stays done.
 const count = (P, k) => P.count[k] || 0;
 export const DEEDS = {
-  winter: { name: 'Come through a winter with 10 pies to spare, and nobody starved', at: (sim, P) => [count(P, 'sparePies'), 10] },
+  winter: { name: 'Come through a winter with 50 meals to spare, and nobody starved', at: (sim, P) => [count(P, 'spare'), 50] },
   valley: { name: 'Clear a way out of the meadow', at: (sim) => [sim.town.open.length - 1, 1] },
   better: { name: 'Improve 8 buildings to level 2', at: (sim) => [levelled(sim.town, 2), 8] },
   both: { name: 'Beds for 6 frogs in Reed Marsh, and for 6 on Pebble Hill', at: (sim) => [Math.min(6, bedsIn(sim.town, 'marsh')) + Math.min(6, bedsIn(sim.town, 'hill')), 12] },
@@ -68,7 +68,7 @@ export const DEEDS = {
   bravely: { name: 'See off 8 rabbits or more in one raid, and lose nobody', at: (sim, P) => [count(P, 'bigRaid'), 8] },
   feasts: { name: 'Hold 4 feasts', at: (sim, P) => [count(P, 'feasts'), 4] },
   lighthouse: { name: 'Finish the lighthouse', at: (sim) => [finished(sim.town, 'lighthouse') ? 1 : 0, 1] },
-  plenty: { name: 'Come through a winter with 40 pies to spare, and nobody starved', at: (sim, P) => [count(P, 'sparePies'), 40] },
+  plenty: { name: 'Come through a winter with 300 meals to spare, and nobody starved', at: (sim, P) => [count(P, 'spare'), 300] },
   grand: { name: 'Bring 15 buildings to level 3', at: (sim) => [levelled(sim.town, 3), 15] },
 };
 
@@ -84,10 +84,10 @@ export function deedsFor(sim, size) {
 // Keeps count of what the deeds need, and marks the ones that are done.
 export function deedTick(sim) {
   const P = sim.progress, town = sim.town;
-  // The first morning of spring: how many pies are left from the winter?
+  // The first morning of spring: how much food is left from the winter?
   if (town.day > SEASON_DAYS * 4 && seasonOf(town.day) === 'spring' && dayOfSeason(town.day) === 1 && P.count.springDay !== town.day) {
     P.count.springDay = town.day;
-    if (!(P.count.starvedDay > town.day - SEASON_DAYS - 1)) P.count.sparePies = Math.max(count(P, 'sparePies'), town.pies || 0);
+    if (!(P.count.starvedDay > town.day - SEASON_DAYS - 1)) P.count.spare = Math.max(count(P, 'spare'), mealsIn(town));
   }
   if (town.size < 3) return;
   for (let s = 4; s < SIZES.length; s++) {

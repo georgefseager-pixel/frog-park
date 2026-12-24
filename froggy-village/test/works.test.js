@@ -24,7 +24,7 @@ test('every deed a size asks for exists, and nothing asks for something that com
 test('past a town, growing takes deeds and goods, not frogs', () => {
   const s = town(3, 3); rich(s);
   assert.match(growBlock(s), /3 deeds/);
-  s.progress.count.sparePies = 12;
+  s.progress.count.spare = 60;
   s.town.open = ['home', 'marsh'];
   for (let i = 0; i < 8; i++) { const b = put(s, 'bench', i, 25); b.kind = 'farm'; b.level = 2; }
   assert.equal(deedsFor(s, SIZES[4]).filter((d) => !d.done).length, 0);
@@ -35,13 +35,13 @@ test('past a town, growing takes deeds and goods, not frogs', () => {
   assert.equal(s.town.rope, rope - sizeCost(SIZES[4]).rope);
 });
 
-test('pies left on the first day of spring count, unless somebody starved', () => {
-  for (const [starved, want] of [[false, 14], [true, undefined]]) {
+test('food left on the first day of spring count, unless somebody starved', () => {
+  for (const [starved, want] of [[false, true], [true, false]]) {
     const s = town(3, 3); s.town.day = 20; s.town.clock = 0.98 * DAY; s.town.pies = 14; s.town.flies = 200;
     if (starved) s.progress.count.starvedDay = 18;
     run(s, 12);
     assert.equal(s.town.day, 21);
-    assert.equal(s.progress.count.sparePies, want);
+    assert.equal(s.progress.count.spare >= 50, want);
   }
 });
 

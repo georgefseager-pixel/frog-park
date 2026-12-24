@@ -25,7 +25,7 @@ function wanted(sim) {
   // With winter a week off, food for everyone comes before spare beds and the rest.
   const farmsBuilding = t.buildings.some((b) => b.kind === 'farm' && !b.built);
   if (ok('farm') && !isWinter(t) && daysToWinter(t.day) <= 8 && !farmsBuilding && count(t, 'farm') < Math.ceil(frogs.length / 4)) return 'farm';
-  if (ok('house') && bedCount(t) + 2 * t.buildings.filter((b) => b.kind === 'house' && !b.built).length < adults + 2) return 'house';
+  if (ok('house') && bedCount(t) < 130 && bedCount(t) + 2 * t.buildings.filter((b) => b.kind === 'house' && !b.built).length < adults + 2) return 'house';
   if (ok('larder') && !count(t, 'larder')) return 'larder';
   if (ok('nursery') && !count(t, 'nursery')) return 'nursery';
   if (ok('graveyard') && !count(t, 'graveyard') && t.day >= 3) return 'graveyard';
@@ -127,6 +127,7 @@ const WORKSHOPS = [['ropewalk', 16], ['store', 20], ['kitchen', 26], ['kiln', 26
 function goodsWants(sim) {
   const t = sim.town, n = living(sim).length;
   for (const [k, many] of WORKSHOPS) if (n >= many && unlocked(t, k) && !t.buildings.some((b) => b.kind === k)) return k;
+  if (n >= 60 && t.rope < 20 && unlocked(t, 'ropewalk') && t.buildings.filter((b) => b.kind === 'ropewalk').length < Math.ceil(n / 50)) return 'ropewalk';
   // Big plans need room for the goods.
   if (t.size >= 4 && n >= 30 && t.buildings.filter((b) => b.kind === 'store').length < Math.min(3, t.size - 2)) return 'store';
   return null;

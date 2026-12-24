@@ -73,6 +73,8 @@ export const PAGES = {
   guard: { name: 'Guard', face: 'guard', kinds: ['hedge', 'snare', 'guard', 'bell', 'tower', 'wall'] },
   pretty: { name: 'Pretty', face: 'arch', kinds: ['stones', ...BUILDABLE.filter((k) => KINDS[k].deco && !KINDS[k].great)] },
 };
+// Added after many towns had begun: those towns see them marked as new.
+const LATER = ['picket', 'pinwheels', 'lilytub', 'arch', 'topiary', 'hammock', 'fairylights', 'gnome'];
 // A building's picture, taken from its model.
 const pic = (kind) => `<img class="pic" src="${picture(kind)}" alt="">`;
 const icon = (name, cls = '') => `<svg class="${cls}"><use href="#${name}"/></svg>`;
@@ -224,7 +226,7 @@ export class UI {
 
   show(what) {
     if (what.type === 'build') {
-      this.seen ||= new Set(this.sim.progress.seen || BUILDABLE.filter((k) => unlocked(this.sim.town, k)));
+      this.seen ||= new Set(this.sim.progress.seen || BUILDABLE.filter((k) => unlocked(this.sim.town, k) && !LATER.includes(k)));
       const need = [...this.wanted()][0];
       this.page = need ? Object.keys(PAGES).find((id) => PAGES[id].kinds.includes(need)) : this.page || 'gather';
     }
