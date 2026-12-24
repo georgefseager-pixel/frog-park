@@ -51,6 +51,18 @@ export const COATS = [
   { name: 'Snow', fam: 'plain', h: 55, s: 30, l: 91 },
 ];
 
+// The colours of marsh frogs, never seen in a town until the marsh is open.
+export const MARSH_COATS = [
+  { name: 'Duckweed', fam: 'marsh', h: 78, s: 82, l: 40 },
+  { name: 'Bulrush', fam: 'marsh', h: 18, s: 58, l: 30 },
+  { name: 'Kingfisher', fam: 'marsh', h: 194, s: 92, l: 42 },
+  { name: 'Marigold', fam: 'marsh', h: 38, s: 98, l: 50 },
+  { name: 'Mallow', fam: 'marsh', h: 312, s: 66, l: 58 },
+  { name: 'Heron', fam: 'marsh', h: 216, s: 24, l: 34 },
+  { name: 'Firefly', fam: 'marsh', h: 66, s: 95, l: 58 },
+  { name: 'Dragonfly', fam: 'marsh', h: 168, s: 88, l: 36 },
+];
+
 // Markings that stand out from the skin, as poison-dart frogs have.
 const BOLD = [
   [225, 30, 20], // inky blue-black
@@ -70,10 +82,10 @@ const hueGap = (a, b) => { const d = Math.abs((((a - b) % 360) + 360) % 360); re
 
 // A new frog's colours. `taken` holds coats already in use, to spread the first settlers
 // across the families: no more than two from one family while others are unused.
-export function newCoat(rng, taken = []) {
+export function newCoat(rng, taken = [], coats = COATS) {
   const count = (fam) => taken.filter((c) => c.fam === fam).length;
-  let pool = COATS.filter((c) => !taken.includes(c) && count(c.fam) < 2);
-  if (!pool.length) pool = COATS;
+  let pool = coats.filter((c) => !taken.includes(c) && count(c.fam) < 2);
+  if (!pool.length) pool = coats;
   const coat = rng.pick(pool);
   const skin = [coat.h + rng.range(-5, 5), coat.s, coat.l];
   const pattern = rng.pick(PATTERNS);

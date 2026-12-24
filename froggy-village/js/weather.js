@@ -29,21 +29,17 @@ const BOX = 520; // half the width of the box of rain or snow that follows the c
 const lerp = (a, b, k) => a + (b - a) * k;
 
 export class WeatherView {
-  // parts: { ground, leaves: [materials], tufts: [materials], reeds: [materials], flowers: [meshes], water, ice: [meshes], pads: [groups] }
+  // parts: { grounds: [meshes], leaves: [materials], tufts: [materials], reeds: [materials], flowers: [meshes], water, ice: [meshes], pads: [groups] }
   constructor(renderer, parts) {
     this.r = renderer;
-    this.parts = parts;
     const scene = renderer.scene;
     this.now = { ground: [1, 1, 1], leaves: [1, 1, 1], tuft: [1, 1, 1], reed: [1, 1, 1], snow: 0 };
     this.gloom = 0; this.fogK = 0; this.fall = 0; this.kind = 'rain'; this.flash = 0; this.dry = 0; this.frost = 0;
     this.first = true;
 
     // Snow lying on the meadow: a white sheet just above the grass that fades in.
-    this.snow = new THREE.Mesh(parts.ground.geometry, new THREE.MeshLambertMaterial({ color: 0xf4f8ff, transparent: true, opacity: 0, depthWrite: false }));
-    this.snow.position.y = 0.12;
-    this.snow.renderOrder = 0;
-    this.snow.visible = false;
-    scene.add(this.snow);
+    this.snowMat = new THREE.MeshLambertMaterial({ color: 0xf4f8ff, transparent: true, opacity: 0, depthWrite: false });
+    this.attach(parts);
 
     // Rain and snow: points in a box round the camera that fall and wrap round.
     const streak = document.createElement('canvas');
@@ -112,6 +108,18 @@ export class WeatherView {
     this.murk = []; // how dirty each pond looks just now
   }
 
+  // Takes charge of the land's changing parts, now and whenever the land is made again.
+  attach(parts) {
+    this.parts = parts;
+    this.first = true;
+    if (this.snow) this.r.scene.remove(this.snow);
+    this.snow = new THREE.Group();
+    this.snow.position.y = 0.12;
+    this.snow.visible = false;
+    for (const g of parts.grounds) this.snow.add(new THREE.Mesh(g.geometry, this.snowMat));
+    this.r.scene.add(this.snow);
+  }
+
   // Lightning comes down at (x, y) in the meadow.
   strike(x, y) {
     this.bolt.position.set(x, 0, y);
@@ -141,14 +149,14 @@ export class WeatherView {
     this.frost = lerp(this.frost, sim.world.frozen ? 1 : 0, kq);
 
     const n = this.now;
-    parts.ground.material.color.setRGB(...n.ground);
+    for (const g of parts.grounds) g.material.color.setRGB(...n.ground);
     for (const m of parts.leaves) m.color.setRGB(...n.leaves);
     for (const m of parts.tufts) m.color.setRGB(...n.tuft);
     for (const m of parts.reeds) m.color.setRGB(...n.reed);
     const bloom = season === 'spring' || season === 'summer';
     for (const mesh of parts.flowers) mesh.visible = bloom;
     this.snow.visible = n.snow > 0.01;
-    this.snow.material.opacity = n.snow;
+    this.snowMat.opacity = n.snow;
 
     // Water: muddy in a drought, green when it is dirty, and under ice in winter.
     parts.water.forEach((w, i) => {
@@ -209,7 +217,8 @@ export class WeatherView {
       p.needsUpdate = true;
       // Rings on the ponds where the rain comes down.
       if (!snow && !sim.world.frozen && dt > 0 && Math.random() < this.fall * dt * 14) {
-        const pond = sim.world.ponds[Math.random() < 0.8 ? 0 : 1];
+        const near = sim.world.ponds.filter((p) => Math.abs(p.cx - cx) < 900);
+        const pond = near.length ? near[Math.random() < 0.7 ? 0 : Math.floor(Math.random() * near.length)] : sim.world.ponds[0];
         const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * 0.8;
         r.ripple(pond.cx + Math.cos(a) * pond.rx * d, pond.cy + Math.sin(a) * pond.ry * d, 0.25);
       }

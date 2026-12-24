@@ -232,6 +232,15 @@ svg { display: block; }
   #stores.three .store { gap: 2px; font-size: 15px; }
   #stores.three .store b { min-width: 0; }
   #stores.three .store svg { width: 20px; height: 20px; }
+  #stores.four { gap: 5px; padding: 0 8px; }
+  #stores.four .store { gap: 1px; font-size: 13.5px; }
+  #stores.four .store svg { width: 17px; height: 17px; }
+}
+/* The smallest phones: four counters go two by two. */
+@container stage (max-width: 350px) {
+  #stores.four { display: grid; grid-template-columns: auto auto; gap: 0 9px; padding: 0 13px; align-content: center; }
+  #stores.four .store { gap: 3px; font-size: 13px; line-height: 1.25; }
+  #stores.four .store svg { width: 15px; height: 15px; }
 }
 @container stage (max-width: 400px) {
   #hud { gap: 6px; }
@@ -308,6 +317,18 @@ button:focus-visible { outline: 3px solid #ffd84a; outline-offset: 2px; }
   box-shadow: 0 3px 0 #c9962e, inset 0 1px 0 #fff7dc;
 }
 
+/* The map sits above the hammer, with a dot when there is a new area to open. */
+#map-btn {
+  position: absolute;
+  right: calc(env(safe-area-inset-right, 0px) + 21px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 92px);
+  width: 48px;
+  height: 48px;
+}
+#map-btn svg { width: 29px; height: 29px; }
+#map-btn.news::after { content: ''; position: absolute; top: 1px; right: 1px; width: 12px; height: 12px; border: 2px solid #fffef6; border-radius: 50%; background: #ef5f4f; }
+body.placing #map-btn, body.sheet #map-btn { display: none; }
+
 /* Pause, play, double speed. */
 #speed {
   position: absolute;
@@ -356,7 +377,7 @@ button:focus-visible { outline: 3px solid #ffd84a; outline-offset: 2px; }
 #raid[hidden] { display: none; }
 #raid > svg { flex: none; width: 24px; height: 24px; }
 #raid > span { flex: 1; line-height: 1.25; }
-#raid:not([hidden]) ~ #toasts { top: calc(env(safe-area-inset-top, 0px) + 152px); }
+#raid:not([hidden]) ~ #toasts { top: calc(env(safe-area-inset-top, 0px) + 112px + var(--raid, 40px)); }
 @keyframes alarm { 50% { background: #d85a4c; } }
 #bell-btn {
   flex: none;
@@ -411,6 +432,11 @@ button:focus-visible { outline: 3px solid #ffd84a; outline-offset: 2px; }
   85% { opacity: 1; }
   to { opacity: 0; }
 }
+
+/* News of a favourite. */
+.toast.fav { background: linear-gradient(#fff6cf, #ffe99a); animation-duration: 5s; }
+.toast.fav > svg { display: inline-block; width: 16px; height: 16px; margin-right: 4px; vertical-align: -3px; }
+.tag.fav::before { content: '\2605'; margin-right: 3px; color: #ffd84a; }
 
 /* Centred in the room left beside the build button. */
 #hint {
@@ -982,3 +1008,32 @@ body.leaving #stage { opacity: 0; transition: opacity 0.2s; pointer-events: none
 @keyframes update-in { from { translate: -50% -30px; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #update { animation: none; } }
 @container stage (max-width: 360px) { #update img { display: none; } #update { padding-left: 14px; } }
+
+/* ---- the valley map ---- */
+#valley-map { display: block; width: 100%; height: auto; max-height: 48vh; margin: 0 0 4px; border-radius: 16px; background: #5f9a62; box-shadow: inset 0 0 0 3px #fff8dc; cursor: pointer; touch-action: manipulation; }
+#valley-map .q { font: 900 54px ui-rounded, system-ui, sans-serif; text-anchor: middle; fill: #fffef6; opacity: 0.85; }
+#map-frogs { pointer-events: none; }
+.area { margin: 0 0 10px; padding: 11px 13px 12px; border-radius: 16px; background: #f1efda; }
+.area.a-home { background: #e7f5dc; }
+.area.a-marsh { background: #dcefe2; }
+.area.a-hill { background: #f4efcf; }
+.ahead { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+.ahead b { flex: 1; min-width: 0; font-size: 16px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sheet .round.tiny { width: 30px; height: 30px; background: rgba(255, 255, 255, 0.7); }
+#sheet .round.tiny svg { width: 16px; height: 16px; }
+#sheet .area p { margin: 0 0 8px; font-size: 13.5px; }
+#sheet .area p.need { margin: 7px 0 0; color: #b4582c; }
+.area .bar { display: block; height: 13px; margin-bottom: 9px; padding: 2.500px; border-radius: 999px; background: #fffef6; }
+.area .bar b { display: block; height: 100%; min-width: 8px; border-radius: 999px; background: #ffb93c; }
+.area .chips svg { width: 15px; height: 15px; }
+#sheet .round.star svg { filter: grayscale(1) opacity(0.45); }
+#sheet .round.star.on { background: #fff1b8; }
+#sheet .round.star.on svg { filter: none; }
+.tale { display: flex; align-items: center; gap: 10px; margin: 2px 0 10px; padding: 12px; border-radius: 16px; background: #f1efda; }
+.tale.a-marsh { background: linear-gradient(135deg, #dcefe2, #cfe9ee); }
+.tale.a-hill { background: linear-gradient(135deg, #f6f0cd, #eef3d2); }
+#sheet .tale + .chips { margin: -2px 0 12px; }
+.tale img { flex: none; width: 58px; height: 58px; }
+.tale img + img { margin-left: -18px; }
+#sheet .tale p { margin: 0; font-size: 15px; }
+.fam-marsh { --pg: #e0f1e6; --tape: #7fc4a0; }

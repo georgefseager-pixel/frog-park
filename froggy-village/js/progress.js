@@ -2,7 +2,7 @@
 // it passes, the frog book of every colour it has seen, and falling quiet and being
 // founded again if every grown frog is lost. Nothing here draws or touches the page.
 import { KINDS, SIZES, ENLARGE, nextSize, unlocked, rect, dayFrac } from './town.js';
-import { COATS, PATTERNS } from './coats.js';
+import { COATS, MARSH_COATS, PATTERNS } from './coats.js';
 import { grown, record, RARE, wanderer, pairUp } from './lives.js';
 
 // The milestones, in about the order a town meets them.
@@ -26,6 +26,10 @@ export const MILESTONES = [
   { id: 'golden', name: 'Pure gold', about: 'Raise a golden frog.' },
   { id: 'fifty', name: 'Fifty frogs', about: 'Fifty frogs have called the town home.' },
   { id: 'pretty', name: 'Pretty as a picture', about: 'Have five decorations in the town.' },
+  { id: 'explorer', name: 'Over the hedge', about: 'A frog comes home from exploring the valley.' },
+  { id: 'marsh', name: 'Into the marsh', about: 'Clear the way into Reed Marsh.' },
+  { id: 'hill', name: 'On the hill', about: 'Clear the way onto Pebble Hill.' },
+  { id: 'crowd', name: 'Standing room only', about: 'Seventy-five frogs live in the town at once.' },
 ];
 const ORDINAL = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
 const REFOUND_DAYS = 2; // how long a quiet town waits for new frogs
@@ -134,7 +138,7 @@ const gap = (a, b) => { const d = Math.abs((((a - b) % 360) + 360) % 360); retur
 // The named colour nearest a frog's skin.
 export function coatName(f) {
   let best = COATS[0], bestD = Infinity;
-  for (const c of COATS) {
+  for (const c of f.marsh ? [...MARSH_COATS, ...COATS] : COATS) {
     const d = (gap(c.h, f.hue) / 2) ** 2 * (Math.min(c.s, f.sat) / 60) + (c.s - f.sat) ** 2 * 0.15 + (c.l - f.light) ** 2;
     if (d < bestD) { best = c; bestD = d; }
   }
@@ -156,7 +160,8 @@ function note(sim, f) {
 
 export const bookCount = (sim) => {
   const B = sim.progress.book;
-  return { coats: Object.keys(B.coats).length, patterns: Object.keys(B.patterns).length, rare: Object.keys(B.rare).length };
+  const marsh = MARSH_COATS.filter((c) => B.coats[c.name]).length;
+  return { marsh, coats: Object.keys(B.coats).length - marsh, patterns: Object.keys(B.patterns).length, rare: Object.keys(B.rare).length };
 };
 export const BOOK_SIZE = { coats: COATS.length, patterns: PATTERNS.length, rare: Object.keys(RARE).length };
 
@@ -189,6 +194,8 @@ export function progressEvent(sim, type, e) {
   } else if (type === 'rabbitDead') hit(sim, 'rabbit');
   else if (type === 'raidOver' && !e.scout && e.lost === 0) hit(sim, 'raid');
   else if (type === 'death' && e.cause === 'old') hit(sim, 'old');
+  else if (type === 'explored') hit(sim, 'explorer');
+  else if (type === 'opened') hit(sim, e.area);
 }
 
 function checks(sim) {
@@ -199,6 +206,7 @@ function checks(sim) {
   for (let i = 1; i <= town.size; i++) hit(sim, SIZES[i].name.toLowerCase());
   if (town.day >= 21 && alive.length) hit(sim, 'winter');
   if (sim.frogs.length >= 50) hit(sim, 'fifty');
+  if (alive.length >= 75) hit(sim, 'crowd');
   if (decorations(town) >= 5) hit(sim, 'pretty');
   if (bookCount(sim).coats >= 20) hit(sim, 'colours');
   if (alive.some((f) => f.rare === 'golden' && grown(f))) hit(sim, 'golden');
@@ -265,7 +273,7 @@ export function progressTick(sim, dt) {
   P.t = 1;
   for (const f of sim.here) if (!f.dead && f.state !== 'gone') note(sim, f);
   checks(sim);
-  if (!P.collapsed && sim.frogs.length && !sim.here.some((f) => !f.dead && f.state !== 'gone' && !f.away && grown(f))) collapse(sim);
+  if (!P.collapsed && sim.frogs.length && !sim.valley.trips.length && !sim.here.some((f) => !f.dead && f.state !== 'gone' && !f.away && grown(f))) collapse(sim);
   else if (P.collapsed && sim.town.day >= P.collapsed.day + REFOUND_DAYS && dayFrac(sim.town) > 0.05 && dayFrac(sim.town) < 0.5) refound(sim);
   P.quiet = false;
 }

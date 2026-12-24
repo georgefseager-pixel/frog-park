@@ -15,6 +15,7 @@ export class Camera {
   constructor() {
     this.x = 500; // the spot on the ground in the middle of the screen
     this.y = 610;
+    this.span = { x0: 0, x1: W }; // the land it may look at: wider once more areas are open
     this.zoom = 1; // screen pixels per meadow unit, at that spot
     this.vw = 1;
     this.vh = 1;
@@ -95,8 +96,9 @@ export class Camera {
   clamp() {
     this.zoom = clamp(this.zoom, this.minZoom, this.maxZoom);
     const hw = this.vw / 2 / this.zoom;
-    const loX = hw - PAD_X, hiX = W - hw + PAD_X;
-    this.x = loX >= hiX ? W / 2 : clamp(this.x, loX, hiX);
+    const { x0, x1 } = this.span;
+    const loX = x0 + hw - PAD_X, hiX = x1 - hw + PAD_X;
+    this.x = loX >= hiX ? (x0 + x1) / 2 : clamp(this.x, loX, hiX);
     const loY = this.top1 / this.zoom - PAD_TOP, hiY = H + PAD_BOTTOM - this.bottom1 / this.zoom;
     this.y = loY >= hiY ? (loY + hiY) / 2 : clamp(this.y, loY, hiY);
   }

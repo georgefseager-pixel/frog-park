@@ -2,12 +2,12 @@
 // miserable that they pack a bundle and go. Nothing here draws or touches the page.
 import { levelOf } from './levels.js';
 import { clamp } from './rng.js';
-import { BOUNDS } from './world.js';
 import { DAY, KINDS, buildingById, rect } from './town.js';
 import {
   season, seasonOf, raining, snowing, inDrought, isWinter, weatherNow,
 } from './seasons.js';
 import { has } from './social.js';
+import { AREAS, areaAt } from './world.js';
 import { die, record, grown, ageOf, today } from './lives.js';
 import { dip, waterTick, isMurky } from './water.js';
 import { rationTick } from './stores.js';
@@ -62,6 +62,7 @@ export const DEATHS = {
   cough: () => '{0} died of the hopping cough.',
   lightning: () => '{0} was struck by lightning.',
   toss: () => '{0} did not survive being thrown.',
+  trip: () => '{0} never got over its wounds from exploring.',
   rabbit: () => '{0} was stomped by a rabbit.',
 };
 
@@ -162,7 +163,7 @@ export const patientsOf = (b) => b.patients || [];
 export const wardFree = (b) => patientsOf(b).length < WARD;
 export const needsCare = (f) => !!f.ill || f.health < 0.5;
 export function nurseOf(sim, b) {
-  for (const id of b.workers) { const n = sim.frogs[id]; if (n && !n.dead && !n.ill) return n; }
+  for (const id of b.workers) { const n = sim.frogs[id]; if (n && !n.dead && !n.ill && n.state !== 'trip') return n; }
   return null;
 }
 
@@ -213,12 +214,13 @@ export function wardTick(sim, f, b, dt) {
 // ---- leaving town ----
 
 // The frog has reached the edge of the meadow with its bundle, and is gone.
-export function depart(sim, f) {
+// `cause` is 'left' for a frog that has had enough, or 'lost' for one that never came back from exploring.
+export function depart(sim, f, cause = 'left', words = '{0} packed a bundle and left town.') {
   if (f.carrying !== null) { const body = sim.frogs[f.carrying]; if (body) { body.carrier = null; body.claim = null; } f.carrying = null; }
   sim.quitJob(f);
   sim.leaveHome(f);
   f.site = null; f.nest = null; f.bedPad = -1; f.padNap = false; f.away = false;
-  f.dead = { day: sim.town.day, cause: 'left', age: Math.floor(ageOf(sim, f)) };
+  f.dead = { day: sim.town.day, cause, age: Math.floor(ageOf(sim, f)) };
   f.stage = 'dead';
   f.state = 'gone';
   f.act = null; f.errand = null; f.hop = null; f.target = null; f.path = null; f.invite = null;
@@ -226,12 +228,12 @@ export function depart(sim, f) {
     const p = sim.frogs[f.partner];
     if (p && !p.dead && p.partner === f.id) { p.partner = null; p.widowed = f.id; p.grief = Math.max(p.grief || 0, 1.5); p.mourning = null; }
   }
-  record(sim, 'left', [f.id], '{0} packed a bundle and left town.');
-  sim.emit('left', { id: f.id, x: f.x, y: f.y });
+  record(sim, cause, [f.id], words);
+  sim.emit(cause, { id: f.id, x: f.x, y: f.y });
 }
 
 // Where a leaving frog heads for: the bottom of the meadow, straight below it.
-export const wayOut = (f) => ({ x: clamp(f.x, BOUNDS.minX + 40, BOUNDS.maxX - 40), y: BOUNDS.maxY });
+export const wayOut = (sim, f) => { const b = sim.world.bounds; return { x: clamp(f.x, b.minX + 40, b.maxX - 40), y: b.maxY }; };
 
 // ---- every second ----
 
@@ -266,7 +268,7 @@ export function updateHealth(sim, dt) {
     else if (wetting && !inside) f.wet = Math.min(1, f.wet + step / 20);
     else if (snow && !inside) f.wet = Math.min(1, f.wet + step / 120);
     else if (!held) {
-      const rate = s.dry * (sky === 'heat' ? 2.2 : 1) * (drought ? 1.4 : 1) * (sleeping ? 0.5 : 1) * (inside ? 0.5 : 1) * (f.near?.dew !== undefined ? 0.7 : 1);
+      const rate = s.dry * (sky === 'heat' ? 2.2 : 1) * (drought ? 1.4 : 1) * (sleeping ? 0.5 : 1) * (inside ? 0.5 : 1) * (f.near?.dew !== undefined ? 0.7 : 1) * (AREAS[areaAt(f.x)].dry || 1);
       f.wet = Math.max(0, f.wet - (step / WET_TIME) * rate);
     }
     if (f.wet <= 0.001) {
@@ -348,7 +350,8 @@ export function updateHealth(sim, dt) {
   if (sky === 'storm') {
     if ((sim.boltT = (sim.boltT ?? luck.range(3, 8)) - step) <= 0) {
       sim.boltT = luck.range(7, 14);
-      strike(sim, luck.range(BOUNDS.minX, BOUNDS.maxX), luck.range(BOUNDS.minY, BOUNDS.maxY));
+      const b = sim.world.bounds;
+      strike(sim, luck.range(b.minX, b.maxX), luck.range(b.minY, b.maxY));
     }
   } else sim.boltT = undefined;
 }

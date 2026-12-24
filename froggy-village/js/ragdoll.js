@@ -322,6 +322,15 @@ export function ragPose(f, dt) {
   }
 }
 
+// Puts the points straight into the pose, at rest.
+export function ragSnap(f) {
+  const { pos, vel, goal, prevGoal } = f.rag;
+  poseTargets(f, goal);
+  prevGoal.set(goal);
+  pos.set(goal);
+  vel.fill(0);
+}
+
 function rod(p, a, b, len, k, wa, wb) {
   const ax = a * 3, bx = b * 3;
   const dx = p[bx] - p[ax], dy = p[bx + 1] - p[ax + 1], dz = p[bx + 2] - p[ax + 2];

@@ -3,19 +3,19 @@
 // Nothing in here draws or touches the page, so it can run in a test.
 import { makeRng, clamp, lerp } from './rng.js';
 import {
-  BOUNDS, PAD_Z, makeWorld, pondAt, pondDepth, pondAngle, pondEdge, padAt, clampToBounds, groundAt,
+  PAD_Z, makeWorld, pondAt, pondDepth, pondAngle, pondEdge, padAt, clampToBounds, groundAt, inMud,
 } from './world.js';
 import {
-  GRAVITY, UNIT, TORSO_Z, HEAD, HIPR, makeRag, ragPose, ragStep, ragThrow, ragBounceUp, ragLift, ragFace, torsoFrame, bodyVelocity, INV_MASS, N,
+  GRAVITY, UNIT, TORSO_Z, HEAD, HIPR, makeRag, ragPose, ragSnap, ragStep, ragThrow, ragBounceUp, ragLift, ragFace, torsoFrame, bodyVelocity, INV_MASS, N,
 } from './ragdoll.js';
 import {
-  KINDS, DAY, NIGHT_AT, holds, WORK_TO, isBedtime, makeTown, addBuilding, buildingAt, buildingById, wallAt, canPlace, capacity, rect, spot, dayFrac, findPath, bedsOf,
+  KINDS, DAY, NIGHT_AT, holds, WORK_TO, isBedtime, makeTown, addBuilding, buildingAt, buildingById, wallAt, canPlace, capacity, rect, spot, dayFrac, findPath, bedsOf, stoneKey, stonesAt,
 } from './town.js';
 import { newLife, plan, arrive, updateAct, updateInside, updateNeeds, isStarving, asleep, ROUGH_SLEEP } from './life.js';
 import { newCoat } from './coats.js';
 import { newProgress, saveProgress, restoreProgress, progressTick, progressEvent, growTown, enlarge } from './progress.js';
 import {
-  NAMES, LIFESPAN, updateLives, updateBody, maybeNewcomer, record, stageOf, grown, canPair, bury, freePlot, ashore, dropBody, die,
+  NAMES, LIFESPAN, updateLives, updateBody, maybeNewcomer, marshNewcomer, record, stageOf, grown, canPair, bury, freePlot, ashore, dropBody, die,
 } from './lives.js';
 import { pickTraits, maybeSocialise, stillWaiting, invite, has, bondTick } from './social.js';
 import { seasonOf, isWinter, rollWeather, weatherNow } from './seasons.js';
@@ -27,6 +27,7 @@ import {
   newRaids, makeRaidRng, raidTick, raidDawn, saveRaids, restoreRaids, thrownAt, chaseTick, alarm, raidOn, flick, pokeRabbit, ringBell, raidNow, holdRabbit, carryRabbit, letGoRabbit,
 } from './rabbits.js';
 import { isLevel, levelOf, cleanName } from './levels.js';
+import { newValley, saveValley, restoreValley, valleyTick, dropAtGap, inGap, startOpening, settleNearWork, gatherAt } from './valley.js';
 
 // How much of the finger's speed a tossed frog keeps, and the fastest it can leave.
 const TOSS_SCALE = 0.41;
@@ -79,6 +80,8 @@ export class Sim {
     this.rabbits = [];
     // Milestones, the frog book and how many times the town has been founded.
     this.progress = newProgress();
+    // The rest of the valley: who is out exploring it, and which areas have been opened.
+    this.valley = newValley();
     if (saved) {
       this.restore(saved);
     } else {
@@ -161,6 +164,9 @@ export class Sim {
       // Its health: how damp its skin is, how well it is, what it has caught, and whether it means to leave.
       wet: 0.85, health: 1, ill: null, ward: null, immune: [], snifT: 0, cold: false, outT: 0, hurtBy: null, harm: null, glumT: 0, away: false,
       // Rabbits: how frightened it is, where it is hiding, its post in a watchtower, a body it is dragging away.
+      // The valley: marsh frogs are at home in mud, `trail` is where it is off to explore, `clearing` that it
+      // was sent to clear the way, `trips` how often it has been out, and `fav` that the player follows it.
+      marsh: false, trail: null, clearing: false, trips: 0, fav: false,
       scared: 0, fright: 0, shelter: null, post: null, hauling: null, hitRabbit: null, flat: 0,
       ...own,
     };
@@ -183,7 +189,7 @@ export class Sim {
   // Take hold of a frog by one of its body points, and carry that point to (x, y, z).
   grab(id, x, y, z, grip = HEAD) {
     const f = this.frogs[id];
-    if (!f || this.held || f.state === 'inside' || f.state === 'gone') return false;
+    if (!f || this.held || f.state === 'inside' || f.state === 'gone' || f.state === 'trip') return false;
     if (f.dead) {
       // Someone's body: the undertaker carrying it lets go.
       dropBody(this, f);
@@ -192,6 +198,7 @@ export class Sim {
       this.emit('pickupBody', { id, x: f.x, y: f.y });
       return true;
     }
+    this.supple(f);
     this.leavePad(f);
     f.act = null; f.errand = null; f.path = null;
     f.state = 'held';
@@ -210,8 +217,9 @@ export class Sim {
   moveHeld(x, y, z) {
     const f = this.held;
     if (!f) return;
-    f.hx = clamp(x, BOUNDS.minX, BOUNDS.maxX);
-    f.hy = clamp(y, BOUNDS.minY, BOUNDS.maxY);
+    const b = this.world.bounds;
+    f.hx = clamp(x, b.minX, b.maxX);
+    f.hy = clamp(y, b.minY, b.maxY);
     if (z !== undefined) f.hz = z;
   }
 
@@ -242,8 +250,10 @@ export class Sim {
       if (f.dead) this.horrify(f);
     } else {
       // Let go over a building: the frog is given to it (a job, a bed, a site to work on).
-      const b = tap ? null : buildingAt(this.town, f.hx, f.hy);
+      // Or at the gap in the trees: it is off to explore, or to help clear the way.
+      const b = tap || inGap(this, f.hx, f.hy) ? null : buildingAt(this.town, f.hx, f.hy);
       if (b) this.useBuilding(f, b);
+      else if (!tap) dropAtGap(this, f, f.hx, f.hy);
       f.vz = 0;
       f.hard = false;
       if (f.state === 'gone') return;
@@ -325,8 +335,9 @@ export class Sim {
   // ---- the simulation tick ----
 
   // Long-gone frogs are kept for their families' sake, but take no part in the day.
+  // Nor do the ones away exploring, until they are back.
   forget() {
-    if (this.here.some((f) => f.state === 'gone')) this.here = this.here.filter((f) => f.state !== 'gone');
+    if (this.here.some((f) => f.state === 'gone' || f.state === 'trip')) this.here = this.here.filter((f) => f.state !== 'gone' && f.state !== 'trip');
   }
 
   update(dt) {
@@ -337,6 +348,7 @@ export class Sim {
     updateHealth(this, dt);
     bondTick(this, dt);
     raidTick(this, dt);
+    valleyTick(this);
     progressTick(this, dt);
     for (const pad of this.world.pads) {
       pad.bobV += (-90 * pad.bob - 7 * pad.bobV) * dt;
@@ -371,7 +383,8 @@ export class Sim {
       town.flies -= spoiled;
       this.emit('dawn', { day: town.day, spoiled });
       raidDawn(this);
-      maybeNewcomer(this);
+      settleNearWork(this);
+      if (!marshNewcomer(this)) maybeNewcomer(this);
     }
     const sky = weatherNow(town);
     if (sky !== this.sky) {
@@ -461,7 +474,24 @@ export class Sim {
       case 'act': updateAct(this, f, dt); break;
       case 'inside': updateInside(this, f, dt); return;
     }
-    if (f.state !== 'held' && f.state !== 'air') ragPose(f, dt);
+    if (f.state === 'held' || f.state === 'air') return;
+    // Out of sight, and with nothing flying about that could hit it, a frog's body need not
+    // wobble: it is put back in its pose when it is next wanted.
+    if (this.view && !this.flying && this.offView(f)) { f.stiff = true; return; }
+    this.supple(f);
+    ragPose(f, dt);
+  }
+
+  // `view` is the part of the meadow on screen (set by the renderer; the rules never need it).
+  offView(f) {
+    const v = this.view;
+    return f.x < v.x0 || f.x > v.x1 || f.y < v.y0 || f.y > v.y1;
+  }
+
+  supple(f) {
+    if (!f.stiff) return;
+    f.stiff = false;
+    ragSnap(f);
   }
 
   decide(f) {
@@ -517,6 +547,16 @@ export class Sim {
     this.emit('croak', { id: f.id, x: f.x, y: f.y, pitch: f.pitch });
   }
 
+  // Which pond a frog out for a stroll makes for: mostly the big one, or in a bigger town
+  // one that is not too far away.
+  pondToVisit(f) {
+    const { ponds, open } = this.world;
+    if (open.length === 1) return this.rng.chance(0.8) ? ponds[0] : ponds[1];
+    const far = (p) => Math.hypot(p.cx - f.x, p.cy - f.y) - p.rx;
+    const near = ponds.filter((p) => far(p) < 520);
+    return near.length ? this.rng.pick(near) : ponds.reduce((a, b) => (far(b) < far(a) ? b : a));
+  }
+
   startWander(f) {
     const rng = this.rng;
     let target = null;
@@ -528,7 +568,7 @@ export class Sim {
       target = deco.kind === 'ring' ? { x: c.mx + rng.range(-25, 25), y: c.my + rng.range(-20, 20) } : { x: c.mx + rng.range(-14, 14), y: c.my + 16 };
     } else if (rng.chance(0.22)) {
       // Frogs like water: sometimes head for a pond.
-      const p = rng.chance(0.8) ? this.world.ponds[0] : this.world.ponds[1];
+      const p = this.pondToVisit(f);
       target = pondEdge(p, rng.range(0, TAU), rng.range(0.2, 0.8));
       // Murky water puts most of them off, and a frog with pond rot stays out: they stop on the bank.
       if (!this.world.frozen && (f.ill?.kind === 'rot' || (isMurky(this.town, p.id) && rng.chance(0.7)))) {
@@ -537,24 +577,24 @@ export class Sim {
       }
     } else {
       // As the day winds down, frogs drift back towards the stump.
-      const stump = dayFrac(this.town) >= WORK_TO ? this.town.buildings.find((b) => b.kind === 'stump') : null;
+      const stump = dayFrac(this.town) >= WORK_TO ? gatherAt(this, f) : null;
       const from = stump && rng.chance(0.7) ? { x: rect(stump).mx, y: rect(stump).y1 + 70 } : f;
       const reach = from === f ? 300 : 150;
       for (let i = 0; i < 8 && !target; i++) {
         const a = rng.range(0, TAU), d = rng.range(from === f ? 80 : 20, reach);
         const x = from.x + Math.cos(a) * d, y = from.y + Math.sin(a) * d * 0.8;
-        if (x > BOUNDS.minX && x < BOUNDS.maxX && y > BOUNDS.minY && y < BOUNDS.maxY && !wallAt(this.town, x, y, 22)) target = { x, y };
+        if (this.onMeadow(x, y) && !wallAt(this.town, x, y, 22)) target = { x, y };
       }
-      if (!target) target = { x: lerp(f.x, 500, 0.3), y: lerp(f.y, 900, 0.3) };
+      if (!target) target = { x: lerp(f.x, Math.floor(f.x / 1000) * 1000 + 500, 0.3), y: lerp(f.y, 900, 0.3) };
     }
-    f.target = clampToBounds(target);
+    f.target = this.clampToMeadow(target);
     f.path = null;
     this.nextHop(f);
   }
 
   nextHop(f, delay) {
     const rng = this.rng;
-    if (f.errand && !this.onMeadow(f.errand.x, f.errand.y)) clampToBounds(f.errand);
+    if (f.errand && !this.onMeadow(f.errand.x, f.errand.y)) this.clampToMeadow(f.errand);
     if (f.errand) {
       // On an errand the frog keeps heading for its spot, whatever knocked it off course.
       const left = Math.hypot(f.errand.x - f.x, f.errand.y - f.y);
@@ -563,7 +603,7 @@ export class Sim {
       if (!f.target || f.target.x !== f.errand.x || f.target.y !== f.errand.y) { f.target = { x: f.errand.x, y: f.errand.y }; f.path = null; }
     }
     // Nowhere past the edge of the meadow can be reached: aim for the edge instead.
-    if (f.target && !this.onMeadow(f.target.x, f.target.y)) { f.target = clampToBounds({ x: f.target.x, y: f.target.y }); f.path = null; }
+    if (f.target && !this.onMeadow(f.target.x, f.target.y)) { f.target = this.clampToMeadow({ x: f.target.x, y: f.target.y }); f.path = null; }
     const togo = Math.hypot(f.target.x - f.x, f.target.y - f.y);
     if (togo < 10 || (togo < 34 && this.crowded(f, f.target.x, f.target.y))) {
       // Arrived: turn back to face the camera.
@@ -599,7 +639,10 @@ export class Sim {
     // A starving frog drags its feet.
     // A frightened frog (or a guard charging a rabbit) hardly stops between hops.
     const hurry = f.scared > 0 || (f.errand && f.errand.type === 'fight') ? 0.35 : 1;
-    const wait = (delay ?? rng.range(0.14, 0.34)) * hurry * (isStarving(f) ? 2.2 : 1) * (f.stage === 'elder' ? 1.5 : 1);
+    // Stepping stones make for quick, long hops; mud for slow, short ones (marsh frogs are used to it).
+    const quick = stonesAt(this.town, f.x, f.y), slow = !quick && !f.marsh && inMud(this.world, f.x, f.y);
+    if (quick) len = Math.min(d, len * 1.25); else if (slow) len *= 0.75;
+    const wait = (quick ? 0.45 : slow ? 2 : 1) * (delay ?? rng.range(0.14, 0.34)) * hurry * (isStarving(f) ? 2.2 : 1) * (f.stage === 'elder' ? 1.5 : 1);
     f.hop = {
       sx: f.x, sy: f.y, tx: f.x + ux * len, ty: f.y + uy * len,
       t: -wait, dur: f.stage === 'elder' ? 0.44 : 0.34, h: rng.range(20, 30) * (f.stage === 'elder' ? 0.7 : 1), crouched: false,
@@ -667,7 +710,7 @@ export class Sim {
     // In the water on the way to bed on a lily pad: straight out to it.
     if (f.bedPad >= 0) {
       const pad = this.world.pads[f.bedPad];
-      if (pond === this.world.ponds[0] && pad.occupant === null) {
+      if (pond.id === pad.pond && pad.occupant === null) {
         f.padGoal = f.bedPad; f.swimTarget = { x: pad.x, y: pad.y }; f.swimPause = 0; f.t = 999;
       } else {
         f.bedPad = -1;
@@ -684,7 +727,7 @@ export class Sim {
       const d = Math.hypot(pad.x - f.x, pad.y - f.y) + this.rng.range(0, 150);
       if (d < bestD) { best = i; bestD = d; }
     });
-    return best;
+    return bestD > 900 && this.world.open.length > 1 ? -1 : best;
   }
 
   // Off to bed on a lily pad: hop to the pond, swim out, climb on and curl up.
@@ -740,7 +783,7 @@ export class Sim {
     }
 
     if (f.leaving && pondDepth(p, f.x, f.y) < 0.05) {
-      const out = clampToBounds(pondEdge(p, this.shoreAngle(f, p, pondAngle(p, f.x, f.y), 0), 1.3));
+      const out = this.clampToMeadow(pondEdge(p, this.shoreAngle(f, p, pondAngle(p, f.x, f.y), 0), 1.3));
       f.leaving = false;
       f.pond = null;
       f.swimTarget = null;
@@ -754,8 +797,8 @@ export class Sim {
     if (!f.swimTarget) {
       f.swimPause -= dt;
       if (f.swimPause > 0) return;
-      const free = this.world.pads.map((pad, i) => (pad.occupant === null && !this.here.some((o) => o.bedPad === i) ? i : -1)).filter((i) => i >= 0);
-      if (p.id === 0 && free.length && rng.chance(0.35)) {
+      const free = this.world.pads.map((pad, i) => (pad.occupant === null && pad.pond === p.id && !this.here.some((o) => o.bedPad === i) ? i : -1)).filter((i) => i >= 0);
+      if (free.length && rng.chance(0.35)) {
         f.padGoal = rng.pick(free);
         const pad = this.world.pads[f.padGoal];
         f.swimTarget = { x: pad.x, y: pad.y };
@@ -968,8 +1011,9 @@ export class Sim {
   // Keeps the frog's standing spot under the middle of its ragdoll body.
   syncRoot(f) {
     const t = torsoFrame(f.rag.pos);
-    f.x = clamp(t.cx, BOUNDS.minX, BOUNDS.maxX);
-    f.y = clamp(t.cy, BOUNDS.minY, BOUNDS.maxY);
+    const b = this.world.bounds;
+    f.x = clamp(t.cx, b.minX, b.maxX);
+    f.y = clamp(t.cy, b.minY, b.maxY);
     f.z = Math.max(0, t.cz - TORSO_Z * UNIT * f.size);
     return t;
   }
@@ -986,7 +1030,7 @@ export class Sim {
     // grass does not fling it up and over the finger.
     f.airT += dt;
     ragStep(f.rag, dt, {
-      pin: { i: f.grip, x: f.hx, y: f.hy, z: f.hz }, ground: this.ground, bounds: BOUNDS, boxes: this.boxes, drag: f.airT < 0.35 ? 0.86 : 0.985,
+      pin: { i: f.grip, x: f.hx, y: f.hy, z: f.hz }, ground: this.ground, bounds: this.world.bounds, boxes: this.boxes, drag: f.airT < 0.35 ? 0.86 : 0.985,
     });
     this.syncRoot(f);
     f.tag = 0.6;
@@ -994,7 +1038,7 @@ export class Sim {
 
   updateAir(f, dt) {
     const fall = -bodyVelocity(f.rag).z; // how fast the body as a whole is coming down
-    const res = ragStep(f.rag, dt, { ground: this.ground, bounds: BOUNDS, boxes: this.boxes });
+    const res = ragStep(f.rag, dt, { ground: this.ground, bounds: this.world.bounds, boxes: this.boxes });
     const t = this.syncRoot(f);
     f.airT += dt;
     const v = bodyVelocity(f.rag);
@@ -1011,7 +1055,7 @@ export class Sim {
         this.laidOut(f);
         return;
       }
-      const pi = pond.id === 0 ? padAt(this.world, t.cx, t.cy, 0.95) : -1;
+      const pi = pond.id !== 1 ? padAt(this.world, t.cx, t.cy, 0.95) : -1;
       if (pi >= 0 && this.world.pads[pi].occupant === null && speed < 260) {
         this.mountPad(f, pi, clamp(impact * 0.004, 0.6, 3));
         f.limp = 0.6;
@@ -1179,7 +1223,7 @@ export class Sim {
       return;
     }
     if (pond) {
-      const pi = pond.id === 0 ? padAt(this.world, f.x, f.y, 0.95) : -1;
+      const pi = pond.id !== 1 ? padAt(this.world, f.x, f.y, 0.95) : -1;
       if (pi >= 0 && this.world.pads[pi].occupant === null) {
         this.mountPad(f, pi, 1.5);
         return;
@@ -1216,11 +1260,12 @@ export class Sim {
 
   // Inside the meadow's edges.
   onMeadow(x, y) {
-    return x >= BOUNDS.minX && x <= BOUNDS.maxX && y >= BOUNDS.minY && y <= BOUNDS.maxY;
+    const b = this.world.bounds;
+    return x >= b.minX && x <= b.maxX && y >= b.minY && y <= b.maxY;
   }
 
   clampToMeadow(p) {
-    return clampToBounds(p);
+    return clampToBounds(p, this.world.bounds);
   }
 
   // ---- the town ----
@@ -1239,26 +1284,46 @@ export class Sim {
 
   // The nearest place to (x, y) that is inside the meadow and not inside a building.
   clearSpot(x, y) {
-    const pt = clampToBounds({ x, y });
+    const pt = this.clampToMeadow({ x, y });
     const b = wallAt(this.town, pt.x, pt.y, 14);
     if (!b) return pt;
     const r = rect(b);
     // Out through the front if there is room, otherwise the nearest side.
     const front = { x: clamp(pt.x, r.x0, r.x1), y: r.y1 + 18 };
-    if (front.y < BOUNDS.maxY && !wallAt(this.town, front.x, front.y, 14)) return front;
-    return clampToBounds({ x: pt.x < r.mx ? r.x0 - 18 : r.x1 + 18, y: pt.y });
+    if (front.y < this.world.bounds.maxY && !wallAt(this.town, front.x, front.y, 14)) return front;
+    return this.clampToMeadow({ x: pt.x < r.mx ? r.x0 - 18 : r.x1 + 18, y: pt.y });
   }
 
   // Marks out a new building. It costs its reeds at once and then has to be built.
   place(kind, cx, cy) {
     const check = canPlace(this.town, this.world, kind, cx, cy);
     if (!check.ok) return null;
-    this.town.reeds -= KINDS[kind].cost;
+    const town = this.town, k = KINDS[kind];
+    if (k.paving) return this.pave(cx, cy, !!check.lift);
+    town.reeds -= k.cost;
+    if (k.stone) town.pebbles -= k.stone;
+    // Any stepping stones underneath are gathered up.
+    for (let i = 0; i < k.w; i++) for (let j = 0; j < k.h; j++) if (town.stones[stoneKey(cx + i, cy + j)]) this.pave(cx + i, cy + j, true);
     const b = addBuilding(this.town, kind, cx, cy, KINDS[kind].work === 0);
     const r = rect(b);
     this.emit('placed', { b: b.id, kind, x: r.mx, y: r.my });
     if (b.built) this.finish(b);
     return b;
+  }
+
+  // Lays stepping stones on a square, or takes them up. No work: whoever is passing drops them in.
+  pave(cx, cy, lift) {
+    const town = this.town, key = stoneKey(cx, cy), cost = KINDS.stones.stone;
+    if (lift) { delete town.stones[key]; town.pebbles = Math.min(capacity(town, 'pebbles'), town.pebbles + cost); } else { town.stones[key] = 1; town.pebbles -= cost; }
+    town.stoneRev = (town.stoneRev || 0) + 1;
+    for (const f of this.here) f.path = null;
+    this.emit('paved', { cx, cy, lift, x: (cx + 0.5) * 50, y: (cy + 0.5) * 50 });
+    return { paved: true, cx, cy };
+  }
+
+  // Pays for the way into a new area, and sets the frogs to clearing it.
+  openArea(area) {
+    return startOpening(this, area);
   }
 
   // The last of the work is done.
@@ -1309,6 +1374,8 @@ export class Sim {
     town.reeds = Math.min(capacity(town, 'reeds'), town.reeds + back);
     town.flies = Math.min(capacity(town, 'flies'), town.flies);
     town.herbs = Math.min(capacity(town, 'herbs'), town.herbs);
+    if (KINDS[b.kind].stone) town.pebbles += b.built || b.ruin ? Math.floor(KINDS[b.kind].stone / 2) : KINDS[b.kind].stone;
+    town.pebbles = Math.min(capacity(town, 'pebbles'), town.pebbles);
     this.refreshBoxes();
     this.emit('removed', { b: id, kind: b.kind, x: r.mx, y: r.my });
     return true;
@@ -1431,6 +1498,7 @@ export class Sim {
       town: {
         day: t.day, clock: t.clock, flies: t.flies, reeds: t.reeds, herbs: t.herbs, nextId: t.nextId, size: t.size,
         weather: { ...t.weather }, dry: t.dry, murk: this.world.ponds.map((p) => murkOf(t, p.id)), warned: [...(t.warned || [])], gaveUp: t.gaveUp, thrift: !!t.thrift,
+        pebbles: t.pebbles || undefined, stones: Object.keys(t.stones).length ? Object.keys(t.stones) : undefined,
         buildings: t.buildings.map(copyBuilding),
       },
       frogs: this.frogs.map((f) => (f.state === 'gone' ? remember(f) : {
@@ -1443,12 +1511,14 @@ export class Sim {
         gone: f.state === 'gone', grief: f.grief, mourning: f.mourning, visitDay: f.visitDay, starve: f.starve, layT: f.layT,
         nest: f.nest, carrying: null, carrier: null,
         wet: f.wet, health: f.health, ill: f.ill && { ...f.ill }, ward: f.ward, immune: [...f.immune], snifT: f.snifT, glumT: f.glumT, away: f.away, hurtBy: f.hurtBy, harm: f.harm && { ...f.harm },
+        marsh: f.marsh || undefined, fav: f.fav || undefined, trips: f.trips || undefined,
       })),
       bonds: this.liveBonds(),
       chronicle: this.chronicle.map((c) => ({ ...c, ids: [...c.ids] })),
       nextEgg: this.nextEgg,
       rabbits: saveRaids(this),
       progress: saveProgress(this),
+      valley: saveValley(this),
     };
   }
 
@@ -1467,9 +1537,10 @@ export class Sim {
     Object.assign(t, {
       day: data.town.day, clock: data.town.clock, flies: data.town.flies, reeds: data.town.reeds, nextId: data.town.nextId,
       herbs: data.town.herbs || 0, weather: data.town.weather ? { ...data.town.weather } : { kind: 'clear', from: 0, to: 0 },
-      dry: data.town.dry || 0, murk: [...(data.town.murk || [])], warned: [...(data.town.warned || [])], gaveUp: data.town.gaveUp, thrift: !!data.town.thrift, size: data.town.size,
+      dry: data.town.dry || 0, murk: [...(data.town.murk || [])], warned: [...(data.town.warned || [])], gaveUp: data.town.gaveUp, thrift: !!data.town.thrift, pebbles: data.town.pebbles || 0, stones: Object.fromEntries((data.town.stones || []).map((k) => [k, 1])), size: data.town.size,
       buildings: data.town.buildings.map(copyBuilding),
     });
+    restoreValley(this, data.valley);
     this.chronicle = (data.chronicle || []).map((c) => ({ ...c, ids: [...c.ids] }));
     this.nextEgg = data.nextEgg || 1;
     this.time = data.time || 0;
@@ -1487,6 +1558,7 @@ export class Sim {
       if (f.ward !== null && !patientsOf(buildingById(t, f.ward) || {}).includes(f.id)) f.ward = null;
       if (inside && buildingById(t, f.ward ?? f.home ?? f.nest)) f.state = 'inside';
       if (f.dead) { f.state = gone ? 'gone' : 'dead'; f.stage = 'dead'; }
+      else if (this.valley.trips.some((t) => t.f === f.id)) f.state = 'trip';
     }
     this.forget();
     restoreProgress(this, data.progress);
@@ -1497,7 +1569,7 @@ export class Sim {
 
   // Which frogs have bodies out in the meadow or the water that others can hit.
   touchable(f) {
-    return f.state !== 'inside' && f.state !== 'dead' && f.state !== 'gone';
+    return f.state !== 'inside' && f.state !== 'dead' && f.state !== 'gone' && f.state !== 'trip';
   }
 
   // A frog that is a loose ragdoll, flying, flopping or dangling from the finger.
@@ -1507,6 +1579,7 @@ export class Sim {
 
   // Turns a frog that was standing about (or dropping) into a tumbling ragdoll.
   loosen(f) {
+    this.supple(f);
     this.leavePad(f);
     f.state = 'air';
     f.hop = null; f.target = null;
@@ -1519,7 +1592,10 @@ export class Sim {
 
   collide() {
     const fs = this.here;
-    for (const f of fs) f.propped = null;
+    this.flying = false;
+    for (const f of fs) { f.propped = null; if (f.state === 'air' || f.state === 'held' || f.state === 'drop') this.flying = true; }
+    if (!this.flying) return; // nobody to bump into anybody
+    for (const f of fs) this.supple(f);
     for (let i = 0; i < fs.length; i++) {
       for (let j = i + 1; j < fs.length; j++) {
         const a = fs[i], b = fs[j];
@@ -1556,8 +1632,9 @@ export class Sim {
           else if (!onTop) {
             // Just leaning on it: the standing frog shuffles out of the way.
             const push = Math.min(c.depth * 0.5, 2.5), h = Math.hypot(nx, ny) || 1;
-            still.x = clamp(still.x + (nx / h) * push, BOUNDS.minX, BOUNDS.maxX);
-            still.y = clamp(still.y + (ny / h) * push, BOUNDS.minY, BOUNDS.maxY);
+            still.x += (nx / h) * push;
+            still.y += (ny / h) * push;
+            this.clampToMeadow(still);
           }
         }
         this.resolve(a, b);
@@ -1687,12 +1764,19 @@ export class Sim {
   separate() {
     const fs = this.here;
     const give = (f) => (f.state === 'pad' ? 0 : f.state === 'act' ? 0.25 : 1);
-    for (let i = 0; i < fs.length; i++) {
-      const a = fs[i];
-      if (!WALKING.has(a.state)) continue;
-      for (let j = i + 1; j < fs.length; j++) {
+    // Every pair is looked at many times a second, so the figures needed are laid out side by
+    // side first. (`xs` and `ys` are kept up to date as frogs are moved.)
+    const n = fs.length;
+    if (!this.near || this.near.length < n * 3) this.near = new Float64Array(n * 3 + 96);
+    const q = this.near;
+    for (let i = 0; i < n; i++) { const f = fs[i]; q[i * 3] = f.x; q[i * 3 + 1] = f.y; q[i * 3 + 2] = WALKING.has(f.state) ? this.bodyRadius(f) : -1e9; }
+    for (let i = 0; i < n; i++) {
+      const a = fs[i], ar = q[i * 3 + 2];
+      if (ar < 0) continue;
+      for (let j = i + 1; j < n; j++) {
+        const room = ar + q[j * 3 + 2];
+        if (Math.abs(q[j * 3] - q[i * 3]) > room || Math.abs(q[j * 3 + 1] - q[i * 3 + 1]) > room) continue;
         const b = fs[j];
-        if (!WALKING.has(b.state)) continue;
         // Two frogs doing something together (a hug, leapfrog) may come close.
         if (a.state === 'act' && a.act && a.act.type === 'social' && a.act.with === b.id) continue;
         const r = this.bodyRadius(a) + this.bodyRadius(b);
@@ -1719,6 +1803,7 @@ export class Sim {
           const slide = (r - d) * 0.35 * (o.state === 'pad' ? 1.5 : 1);
           this.shove(m, ny * side * slide, -nx * side * slide);
         }
+        q[i * 3] = a.x; q[i * 3 + 1] = a.y; q[j * 3] = b.x; q[j * 3 + 1] = b.y;
       }
     }
   }
@@ -1727,7 +1812,7 @@ export class Sim {
   // off the meadow or (for a swimmer) out of its pond.
   shove(f, dx, dy) {
     if (!dx && !dy) return;
-    const x = clamp(f.x + dx, BOUNDS.minX, BOUNDS.maxX), y = clamp(f.y + dy, BOUNDS.minY, BOUNDS.maxY);
+    const { x, y } = this.clampToMeadow({ x: f.x + dx, y: f.y + dy });
     if (f.state === 'swim') {
       if (f.pond && !f.leaving && pondDepth(f.pond, x, y) < 0.04) return;
     } else if (wallAt(this.town, x, y, 8) && !wallAt(this.town, f.x, f.y, 8)) {
@@ -1755,7 +1840,7 @@ function remember(f) {
   return {
     id: f.id, name: f.name, hue: r(f.hue), sat: r(f.sat), light: r(f.light), pattern: f.pattern, mark: f.mark && f.mark.map(r), belly: f.belly && f.belly.map(r),
     size: r(f.size), grownSize: r(f.grownSize), x: r(f.x), y: r(f.y), born: r(f.born), traits: [...f.traits],
-    parents: [...f.parents], partner: f.partner, kids: [...f.kids], gen: f.gen, rare: f.rare,
+    parents: [...f.parents], partner: f.partner, kids: [...f.kids], gen: f.gen, rare: f.rare, marsh: f.marsh || undefined, fav: f.fav || undefined, trips: f.trips || undefined,
     dead: { ...f.dead }, grave: f.grave && { ...f.grave }, gone: true,
   };
 }
