@@ -684,6 +684,7 @@ export const CHAPTERS = [
     start: ['For my Toadsie!', 'Let us win this one for Toadsie!', 'Toadsie is watching. Look impressive!'],
     tight: ['It is as snug as me and Toadsie on one lily pad!', 'Steady! What would my Toadsie do?', 'One pad left! Toadsie, hold my hand!'],
     cheer: ['Toadsie would love that!', 'Gorgeous! Like my Toadsie.', 'Smooch!'],
-    done: ["That is the whole trip, and every bite was better because you were there. I would cross every pond in the world to share a snack with my Toadsie. You are my favourite place to be. I love you, Toadsie. Same again tomorrow?"],
+    // George's own words, to the person Toadsie is modelled on: not to be edited
+    done: ["The trip's all done, but our adventures are just starting! I would cross every pond in the world to share a snack with my Toadsie. She is the thing that makes me RIBBIT each morning. And tomorrow? We love all over again."],
   },
 ];
