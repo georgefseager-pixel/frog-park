@@ -29,6 +29,8 @@ export const MOTIFS = {
   snout: ['..MMMMM..', '.MMMMMMM.', 'MMNMMMNMM', 'MMNMMMNMM', '.MMMMMMM.', '..MMMMM..'],
   cabbage: ['..GGG..', '.GWGWG.', 'GGWWWGG', 'GWGWGWG', 'DGGWGGD', '.DDDDD.'],
   tailfins: ['.RR.RR.', 'RRR.RRR', 'RRR.RRR', 'RRRRRRR', '.RRRRR.', '..YYY..'],
+  littlefins: ['..RR.RR..', '..RRRRR..', '..YYYYY..', '.YYYYYYY.', 'YYKYYYKYY', 'YMYYKYYMY', 'YYYYYYYYY', '.YYYYYYY.'],
+  rattle: ['.CCC...', 'CCWCC..', 'CWCCC..', 'CCCCC..', '.CCCM..', '....MM.', '.....MM'],
   brolly: ['...C...', '.CCWCC.', 'CCWCWCC', 'C..N..C', '...N...', '...N.N.', '...NNN.'],
   ticket: ['OOOOOOOOO', 'OYYYYYYYO', '.YOOOOOY.', '.YOOOOOY.', 'OYYYYYYYO', 'OOOOOOOOO'],
   joystick: ['..RRR..', '..RWR..', '..RRR..', '...S...', '...S...', '.BBBBB.', 'BBBBBBB'],

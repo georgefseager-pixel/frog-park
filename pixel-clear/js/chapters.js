@@ -703,6 +703,19 @@ export const CHAPTERS = [
   },
   // Life in the Corner: small shy plushies who say everything in brackets, mostly about small things they are doing.
   {
+    id: 'littleebi', dlc: 'corner', offstage: true, name: 'Little Ebi', theme: 'First little things', tint: '#e58b6b', rung: 5.5, // (offstage: she is not in the announcement)
+    stars: 2, extras: ['timer', 'mystery', 'links', 'lock'], skin: { mystery: 'leaf', timer: 'bubble' },
+    look: { bg: 'linear-gradient(170deg, #fff6cf, #ffd9b8 52%, #f7a99a)', accent: '#e0705a', accentInk: '#fff', motifs: ['littlefins', 'rattle'] },
+    moods: ['neutral', 'happy', 'sad'],
+    hello: ['(Is very small. Is waving, though.)', '(Peeks over the edge of the page.)', '(Has learned to stand up! Sits down again.)', '(Holds up a crumb. It is for you.)'],
+    win: ['(Claps. Misses. Claps again.)', '(Does a wiggle. Falls over. Wiggles there.)', '(Would like to do it again! And again!)', '(Shows everybody. Shows the wall, too.)'],
+    lose: ['(Lip wobble.)', '(Needs a nap, and possibly a biscuit.)', '(Hides behind her own hands.)', '(Dropped it. Looks at it. Looks at you.)'],
+    start: ['(Ready! Ready for what?)', '(One foot. Then the other foot.)', '(Points at everything.)'],
+    tight: ['(Holds on to your finger.)', '(Eep.)', '(That is more than she can count. She can count to one.)'],
+    cheer: ['(Tiny hop.)', '(Eee!)', '(Bounces, a bit.)'],
+    done: ['(Did a whole big thing, all by herself! Well, you helped. You helped a lot. Falls asleep holding your finger, and does not let go.)'],
+  },
+  {
     id: 'pengin', dlc: 'corner', name: 'Pengin', theme: 'Quiet hobbies', tint: '#7fa886', rung: 9.5,
     stars: 3, extras: ["mystery", "links", "timer", "closed", "nap"], skin: { mystery: 'leaf', timer: 'blanket', wall: 'cloud' },
     look: { bg: 'linear-gradient(170deg, #dcebd2, #a9cfae 52%, #6f9a96)', accent: '#d99a2b', accentInk: '#fff', motifs: ["pencil", "leaflet"] },
