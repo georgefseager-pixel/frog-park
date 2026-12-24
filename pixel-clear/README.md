@@ -69,7 +69,9 @@ How a twist looks in a chapter is that chapter's `skin` in `js/chapters.js`.
 - DLCs (`DLC` in `chapters.js`): extra sets of chapters, marked `dlc: '<id>'`, in their own part of the menu above Completed.
   A DLC with `live: false` is left out of the game altogether, unless "Show DLC stages" is on in Debug. The first is
   Exotic Frogs (Skelefrog, Froglien, Frobbit, Reverse Mermiggle, Toadsie, Frorge). To put one live: `live: true`,
-  and raise the ranks for the experience it adds. The second, Here Be Rabbits, has one chapter so far (Rae Rabbit).
+  and raise the ranks for the experience it adds. The second is Life in the Corner (Pengin, Neko,
+  Tonkatsu, Ebi, Big Pengin, On the Bookshelf): `tools/art/corner-kit.mjs` draws the plushies in every level picture, and
+  their lines are all in brackets. The third, Here Be Rabbits, has one chapter so far (Rae Rabbit).
 - Other creatures in place of the frogs: a chapter's `model` (`MODELS` in `ui.js`) names the sheet of the creature that
   does the eating. `rabbit` is `art/rabbits.png`, cut from `tools/art-src/rabbits-source.png` by `tools/cut_art.py`. A sheet
   is four green frames like the frogs' (waiting, eating, asleep, full), so it is recoloured the same way; `mouth` is where the
