@@ -35,6 +35,7 @@ const FILES = [
   'js/seasons.js',
   'js/sim.js',
   'js/social.js',
+  'js/stores.js',
   'js/town.js',
   'js/ui.js',
   'js/water.js',

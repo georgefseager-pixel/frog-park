@@ -9,6 +9,7 @@ import {
 import { die, grown, record, ashore } from './lives.js';
 import { has } from './social.js';
 import { seasonOf } from './seasons.js';
+import { raidLimit, forTheTaking } from './stores.js';
 
 // size: how big next to a frog.  hp: how much harm it takes to kill.  hop / dur / rest: a
 // bound's length, how long it is in the air, and the pause between bounds.  load: the flies
@@ -54,6 +55,7 @@ const PEBBLE_HARM = 0.8;
 const TOWER_REACH = 330;
 const SNARE_REACH = 24;
 const GRAVITY = 1500;
+const SPOOK = 85;                // a frog this near sends the scout back to the woods
 const BODY_DAYS = 3;             // a rabbit body nobody clears away is gone in this many days
 
 export const rabbitRadius = (r) => 12 * RABBITS[r.kind].size;
@@ -154,9 +156,12 @@ function warn(sim) {
   const raid = sim.raid;
   if (!raid.warned) {
     raid.warned = true;
-    // The scout on the hill, watching the town from the edge of the woods.
-    const p = edgePoint(raid.side, 0.5, -26);
-    sim.rabbits.push(newRabbit(sim, 'scout', p.x, p.y, 'watch'));
+    // The scout, which peeps out of the woods now and then to look the town over.
+    const p = edgePoint(raid.side, 0.5, 50);
+    const r = newRabbit(sim, 'scout', p.x, p.y, 'watch');
+    r.hidden = true;
+    r.peek = { phase: 'hide', t: 1 };
+    sim.rabbits.push(r);
   }
   const told = lookoutOn(sim);
   if (told) raid.told = true;
@@ -189,8 +194,9 @@ function newRabbit(sim, kind, x, y, state = 'run') {
 function arriveRaid(sim) {
   const raid = sim.raid;
   raid.stage = 'on';
-  // The scout on the hill slips back into the woods.
-  sim.rabbits = sim.rabbits.filter((r) => r.state !== 'watch');
+  raid.most = raidLimit(sim.town, levelOf(sim));
+  // The scout slips back into the woods.
+  sim.rabbits = sim.rabbits.filter((r) => !(r.state === 'watch' && r.hidden));
   const mid = townMiddle(sim);
   const along = raid.side === 'north' ? (mid.x - BOUNDS.minX - 80) / (BOUNDS.maxX - BOUNDS.minX - 160) : (mid.y - BOUNDS.minY - 120) / (BOUNDS.maxY - BOUNDS.minY - 240);
   raid.kinds.forEach((kind, i) => {
@@ -300,13 +306,7 @@ function rabbitTick(sim, r, dt) {
   if (r.hitT > 0) r.hitT -= dt;
   if (r.state === 'dead') { dragged(sim, r); return; }
   if (r.state === 'air') { fly(sim, r, dt); return; }
-  if (r.state === 'watch') {
-    // Sitting up on the hill, now and then thumping a foot.
-    r.t -= dt;
-    if (r.t <= 0) { r.t = sim.raidRng.range(2, 5); r.thump = 0.5; }
-    if (r.thump > 0) r.thump -= dt;
-    return;
-  }
+  if (r.state === 'watch') { scoutTick(sim, r, dt); return; }
   if (r.state === 'wait') {
     if ((r.t -= dt) <= 0) r.state = 'run';
     return;
@@ -352,6 +352,82 @@ function rabbitTick(sim, r, dt) {
     if (landed(sim, r)) return;
   }
   bound(sim, r, K);
+}
+
+// The scout before a raid: it hops out of the woods, sits up and looks the town over,
+// thumps a foot, and hops back in, to peep out somewhere else a little later. It never stays
+// once there is no raid to scout for, and a fright sends it off for good.
+function scoutTick(sim, r, dt) {
+  const K = RABBITS.scout;
+  const wanted = !!sim.raid && sim.raid.stage === 'coming' && !r.scared;
+  // (A scout from an older save has no plan yet, and is sitting out in the open.)
+  const k = (r.peek ||= { phase: 'sit', t: 5 });
+  if (r.thump > 0) r.thump -= dt;
+  if (r.hop) {
+    const h = r.hop;
+    if ((h.t += dt) < 0) return;
+    const u = Math.min(1, h.t / h.dur);
+    r.x = h.sx + (h.tx - h.sx) * u;
+    r.y = h.sy + (h.ty - h.sy) * u;
+    r.z = 4 * h.h * u * (1 - u);
+    if (u < 1) return;
+    r.z = 0;
+    r.hop = null;
+  }
+  if (k.phase === 'hide') {
+    if (!wanted) { r.state = 'gone'; return; }
+    if ((k.t -= dt) > 0) return;
+    // Out it comes, at a fresh spot with nothing in the way.
+    for (let i = 0; i < 8; i++) {
+      const u = sim.raidRng.range(0.15, 0.85), seat = edgePoint(sim.raid.side, u, -30);
+      if (blockerAt(sim, seat.x, seat.y, 'wall') || blockerAt(sim, seat.x, seat.y, 'hedge') || isWet(sim, seat.x, seat.y)) continue;
+      const from = edgePoint(sim.raid.side, u, 50);
+      r.x = from.x; r.y = from.y;
+      k.seat = seat;
+      k.phase = 'in';
+      r.hidden = false;
+      return;
+    }
+    k.t = 10;
+    return;
+  }
+  if (k.phase === 'sit') {
+    const mid = townMiddle(sim);
+    r.dir = Math.atan2(mid.x - r.x, mid.y - r.y);
+    k.t -= dt;
+    if ((r.t -= dt) <= 0) { r.t = sim.raidRng.range(2, 4); r.thump = 0.5; }
+    const near = sim.here.some((f) => !f.dead && f.state !== 'inside' && Math.hypot(f.x - r.x, f.y - r.y) < SPOOK);
+    if (k.t <= 0 || near || !wanted) k.phase = 'out';
+    return;
+  }
+  // On its way out to its seat, or back into the trees.
+  const to = k.phase === 'in' ? k.seat : woodsBy(r);
+  const dx = to.x - r.x, dy = to.y - r.y, d = Math.hypot(dx, dy);
+  if (d < 4) {
+    if (k.phase === 'in') { k.phase = 'sit'; k.t = sim.raidRng.range(7, 12); r.t = 1.5; } else { k.phase = 'hide'; k.t = sim.raidRng.range(16, 32); r.hidden = true; }
+    return;
+  }
+  if (k.phase === 'in' && !wanted) { k.phase = 'out'; return; }
+  const len = Math.min(d, K.hop * (r.scared ? 0.9 : 0.55));
+  r.dir = Math.atan2(dx, dy);
+  r.hop = { sx: r.x, sy: r.y, tx: r.x + (dx / d) * len, ty: r.y + (dy / d) * len, t: -(r.scared ? 0.03 : 0.16), dur: K.dur, h: r.scared ? 30 : 20 };
+}
+
+// The nearest bit of wood to a rabbit at the edge of the meadow.
+function woodsBy(r) {
+  const west = r.x - BOUNDS.minX, east = BOUNDS.maxX - r.x, north = r.y - BOUNDS.minY;
+  if (north <= west && north <= east) return { x: r.x, y: BOUNDS.minY - 50 };
+  return west < east ? { x: BOUNDS.minX - 50, y: r.y } : { x: BOUNDS.maxX + 50, y: r.y };
+}
+
+// A tap, a swipe or a thrown frog: the scout leaps up and bolts, and does not come back.
+function spook(sim, r) {
+  if (r.hidden || r.scared) return false;
+  r.scared = true;
+  r.hop = null; r.z = 0;
+  r.peek = { phase: 'out', t: 0 };
+  sim.emit('scoutOff', { r: r.id, x: r.x, y: r.y });
+  return true;
 }
 
 // Just come down from a bound: into a snare, or out of the meadow and away.
@@ -471,9 +547,12 @@ function think(sim, r, K) {
     if (best) { const c = rect(best); return { x: c.mx, y: c.y1 + 14, smash: true, b: best.id }; }
   }
   // Food: the larder or the stump while there are flies in them, or else the crops in the bug farms.
+  // Once the raid has all it can carry between them, the rest go home too.
+  const spoils = forTheTaking(sim);
+  if (town.flies > 0 && !spoils) { r.leaving = true; return homeward(sim, r); }
   if (r.load < K.load) {
     let best = null, bestD = Infinity, crop = false;
-    if (town.flies > 0) {
+    if (spoils > 0) {
       for (const b of town.buildings) {
         if (!b.built || !KINDS[b.kind].flies) continue;
         const c = rect(b);
@@ -654,7 +733,7 @@ function looting(sim, r, dt) {
   let n;
   if (crop) n = 1;
   else {
-    n = Math.min(1, town.flies, K.load - r.load);
+    n = Math.min(1, forTheTaking(sim), K.load - r.load);
     town.flies -= n;
     if (sim.raid) sim.raid.stolen += n;
   }
@@ -662,7 +741,7 @@ function looting(sim, r, dt) {
     r.load += n;
     sim.emit('steal', { r: r.id, x: r.x, y: r.y, n, crop });
   }
-  if (r.load >= K.load || (!crop && town.flies <= 0)) {
+  if (r.load >= K.load || (!crop && forTheTaking(sim) <= 0)) {
     r.state = 'run';
     r.chew = null;
     if (r.load >= K.load) { r.leaving = true; r.path = null; }
@@ -1136,6 +1215,7 @@ export function pokeRabbit(sim, id) {
   const r = rabbitById(sim, id);
   if (!r) return false;
   r.tag = 2;
+  if (r.state === 'watch') return spook(sim, r);
   if (!active(r) || r.state === 'air' || r.state === 'snared') return false;
   if (r.pokeT > 0 || r.state === 'stun') { sim.emit('shrugRabbit', { r: r.id, x: r.x, y: r.y }); return false; }
   stun(sim, r, r.kind === 'bruiser' ? 1.1 : 1.6);
@@ -1154,7 +1234,8 @@ function stun(sim, r, t) {
 // are the finger's speed over the ground.
 export function flick(sim, id, vx, vy) {
   const r = rabbitById(sim, id);
-  if (!r || r.state === 'gone' || r.state === 'air' || r.state === 'watch' || r.state === 'wait') return false;
+  if (r && r.state === 'watch') return spook(sim, r);
+  if (!r || r.state === 'gone' || r.state === 'air' || r.state === 'wait') return false;
   const K = RABBITS[r.kind];
   if (r.state !== 'dead' && !K.flicks) {
     // Far too heavy: it barely rocks.
@@ -1247,11 +1328,12 @@ function paddling(sim, r, dt) {
 export function thrownAt(sim, f, x, y, z, speed) {
   if (!sim.rabbits.length || speed < 150 || f.hitRabbit) return false;
   for (const r of sim.rabbits) {
-    if (!active(r) || r.state === 'air') continue;
+    if ((!active(r) && (r.state !== 'watch' || r.hidden)) || r.state === 'air') continue;
     const reach = rabbitRadius(r) + 14;
     if (Math.abs(r.x - x) > reach || Math.abs(r.y - y) > reach || z > 26 * RABBITS[r.kind].size) continue;
     if (Math.hypot(r.x - x, r.y - y) > reach) continue;
     f.hitRabbit = r.id;
+    if (r.state === 'watch') { spook(sim, r); return true; }
     if (r.state !== 'snared') stun(sim, r, r.kind === 'bruiser' ? 1.2 : 2.4);
     hurtRabbit(sim, r, 0.6, null);
     sim.emit('bonkRabbit', { id: f.id, r: r.id, x: r.x, y: r.y });
@@ -1422,6 +1504,7 @@ export function saveRaids(sim) {
     rabbits: sim.rabbits.filter((r) => r.state !== 'gone').map((r) => ({
       id: r.id, kind: r.kind, x: r.x, y: r.y, dir: r.dir, hp: r.hp, load: r.load, flicks: r.flicks, leaving: r.leaving, routed: r.routed, age: r.age,
       state: r.state === 'dead' || r.state === 'watch' || r.state === 'wait' ? r.state : r.state === 'air' && r.air?.dead ? 'dead' : 'run', t: r.t, dead: r.dead,
+      ...(r.state === 'watch' ? { hidden: !!r.hidden, scared: !!r.scared, peek: r.peek && { ...r.peek } } : {}),
     })),
     rr: sim.raidRng.getState(),
   };

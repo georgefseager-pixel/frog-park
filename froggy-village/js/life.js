@@ -13,6 +13,7 @@ import {
 import { pondEdge, pondAngle, pondAt } from './world.js';
 import { season, inDrought } from './seasons.js';
 import { keeperSpot, skim } from './water.js';
+import { RATION } from './stores.js';
 import { defend, rabbitErrand, guardAct, haulRabbit, alarm, raidOn, isLookout } from './rabbits.js';
 import {
   healthWork, healthMood, afterMeal, waterFor, wardTick, depart, wayOut, THIRSTY, PARCHED,
@@ -79,7 +80,7 @@ export function worry(f) {
 
 export function updateNeeds(sim, f, dt) {
   const sleeping = asleep(f);
-  f.food = Math.max(0, f.food - (dt / FOOD_TIME) * (sleeping ? 0.5 : 1) * (has(f, 'glutton') ? 1.15 : 1) * season(sim.town).hunger * levelOf(sim).hunger);
+  f.food = Math.max(0, f.food - (dt / FOOD_TIME) * (sleeping ? 0.5 : 1) * (has(f, 'glutton') ? 1.15 : 1) * season(sim.town).hunger * levelOf(sim).hunger * (sim.town.thrift ? RATION : 1));
   if (!sleeping) f.rest = Math.max(0, f.rest - dt / REST_TIME);
   if (f.fun > 0) f.fun = Math.max(0, f.fun - dt / 120);
   if (f.breakT > 0) f.breakT -= dt;
@@ -93,6 +94,7 @@ export function updateNeeds(sim, f, dt) {
   // Easy-going frogs are easier to please, and gluttons love a full larder.
   if (has(f, 'lazy')) want += 0.05;
   if (has(f, 'glutton') && sim.town.flies >= 10) want += 0.05;
+  if (sim.town.thrift) want -= 0.06; // short rations
   // Other frogs' company: cheerful ones lift it, grumpy ones drag it down.
   if ((f.companyT = (f.companyT || 0) - dt) <= 0) { f.companyT = 1; f.company = company(sim, f); f.near = decoNear(sim, f); f.deco = f.near.mood; }
   want += (f.company || 0) + (f.deco || 0);

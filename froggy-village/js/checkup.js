@@ -3,7 +3,8 @@
 // Nothing here draws or touches the page.
 import { KINDS, unlocked, bedCount, capacity } from './town.js';
 import { grown, freePlot } from './lives.js';
-import { seasonOf } from './seasons.js';
+import { seasonOf, daysToWinter } from './seasons.js';
+import { winterNeed, daysToSpring } from './stores.js';
 import { isMurky, pondName } from './water.js';
 
 // How many frogs one of each can look after.
@@ -33,11 +34,16 @@ export function checkup(sim) {
 
   if (seasonOf(town.day) !== 'winter') provide('food', 'Food', 'farm', Math.max(1, Math.ceil(n / FROGS_PER.farm)), 'Enough bug farms for everyone.', 'More mouths than the farms can feed.');
 
-  // Nothing flies in winter: a frog eats four or five flies before spring, and rabbits help themselves.
+  // Nothing flies in winter: a frog eats four or five flies before spring, and rabbits help
+  // themselves. First there must be room for them all, and then the flies themselves.
   if (town.day > 6) {
-    const want = Math.ceil(n * 5.5), room = capacity(town, 'flies');
+    const room = capacity(town, 'flies'), want = Math.ceil(n * 5.5), away = daysToWinter(town.day);
+    const need = winterNeed(n, away ? undefined : daysToSpring(town)), have = `${some(town.flies, 'fly', 'flies')} for ${some(n, 'frog')}`;
     const small = unlocked(town, 'bighouse') && town.buildings.some((b) => b.kind === 'larder' && b.built && !b.big);
-    add('stores', 'Winter stores', room >= want, room >= want ? `Room for ${room} flies, which is enough.` : `Room for ${room} flies, but ${n} frogs need about ${want} to see out a winter. ${small ? 'Make a larder bigger' : 'Build another larder'}.`);
+    if (!away) add('stores', 'Winter stores', town.flies >= need, town.flies >= need ? `${have}, which should last till spring.` : `Only ${have}, who need about ${need} to reach spring. Everyone is eating less to make them last.`);
+    else if (room < want) add('stores', 'Winter stores', false, `Room for ${room} flies, but ${n} frogs need about ${want} to see out a winter. ${small ? 'Make a larder bigger' : 'Build another larder'}.`);
+    else if (away <= 3 && town.flies < need) add('stores', 'Winter stores', false, `Winter is near, with only ${have}. They need about ${need}: put every spare frog on the bug farms, and guard the larders.`);
+    else add('stores', 'Winter stores', true, `Room for ${room} flies, and ${town.flies} in store.`);
   }
 
   if (unlocked(town, 'hut')) {

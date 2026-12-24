@@ -805,6 +805,14 @@ function handle(e) {
       break;
 
     // ---- rabbits ----
+    case 'rationing':
+      sound.wobble();
+      ui.toast('The flies will not last till spring, so the frogs are eating less');
+      break;
+    case 'scoutOff':
+      sound.boing();
+      ui.toast('The rabbit scout bolts back into the woods');
+      break;
     case 'raidWarn':
       sound.drum(0.7);
       buzz([20, 80, 20]);

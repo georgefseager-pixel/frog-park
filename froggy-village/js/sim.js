@@ -1430,7 +1430,7 @@ export class Sim {
       v: 1, seed: this.seed, level: this.level, name: this.name, rng: this.rng.getState(), luck: this.luck.getState(), time: this.time,
       town: {
         day: t.day, clock: t.clock, flies: t.flies, reeds: t.reeds, herbs: t.herbs, nextId: t.nextId, size: t.size,
-        weather: { ...t.weather }, dry: t.dry, murk: this.world.ponds.map((p) => murkOf(t, p.id)), warned: [...(t.warned || [])], gaveUp: t.gaveUp,
+        weather: { ...t.weather }, dry: t.dry, murk: this.world.ponds.map((p) => murkOf(t, p.id)), warned: [...(t.warned || [])], gaveUp: t.gaveUp, thrift: !!t.thrift,
         buildings: t.buildings.map(copyBuilding),
       },
       frogs: this.frogs.map((f) => (f.state === 'gone' ? remember(f) : {
@@ -1467,7 +1467,7 @@ export class Sim {
     Object.assign(t, {
       day: data.town.day, clock: data.town.clock, flies: data.town.flies, reeds: data.town.reeds, nextId: data.town.nextId,
       herbs: data.town.herbs || 0, weather: data.town.weather ? { ...data.town.weather } : { kind: 'clear', from: 0, to: 0 },
-      dry: data.town.dry || 0, murk: [...(data.town.murk || [])], warned: [...(data.town.warned || [])], gaveUp: data.town.gaveUp, size: data.town.size,
+      dry: data.town.dry || 0, murk: [...(data.town.murk || [])], warned: [...(data.town.warned || [])], gaveUp: data.town.gaveUp, thrift: !!data.town.thrift, size: data.town.size,
       buildings: data.town.buildings.map(copyBuilding),
     });
     this.chronicle = (data.chronicle || []).map((c) => ({ ...c, ids: [...c.ids] }));

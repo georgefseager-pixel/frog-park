@@ -10,6 +10,7 @@ import {
 import { has } from './social.js';
 import { die, record, grown, ageOf, today } from './lives.js';
 import { dip, waterTick, isMurky } from './water.js';
+import { rationTick } from './stores.js';
 
 const WET_TIME = 400;      // seconds from soaked to bone dry, in spring, awake
 const SOAK_TIME = 6;       // seconds in the pond to be soaked again
@@ -244,6 +245,7 @@ export function updateHealth(sim, dt) {
   const s = season(town), sky = weatherNow(town);
   const wetting = raining(town), snow = snowing(town), drought = inDrought(town), winter = isWinter(town);
   waterTick(sim, step);
+  rationTick(sim);
   const now = today(town);
   // Bodies left lying for a day start to spread sickness.
   const foul = sim.here.filter((o) => o.state === 'dead' && now - (o.dead.at ?? o.dead.day) >= 1);

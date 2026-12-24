@@ -261,3 +261,61 @@ test('a dead rabbit can be picked up, carried, dropped, thrown out or sunk in a 
   assert.ok(runUntil(sim, 3, () => b.state !== 'air'));
   assert.equal(b.state, 'gone');
 });
+
+// ---- the scout before a raid ----
+
+// A town warned this evening of a raid tomorrow, with its frogs kept away from the edges.
+function scouted(seed) {
+  const sim = new Sim(seed);
+  sim.town.day = 8; sim.town.clock = 0.76 * DAY;
+  sim.raids.n = 1; sim.raids.next = 9;
+  sim.update(DT);
+  assert.ok(sim.raid && sim.raid.warned, 'the warning should have come');
+  return { sim, scout: sim.rabbits.find((r) => r.state === 'watch') };
+}
+
+test('the scout comes and goes, and never just stands there', () => {
+  for (const seed of [4, 5, 6]) {
+    const { sim, scout } = scouted(seed);
+    assert.ok(scout.hidden, 'it starts in the woods');
+    let still = 0, longest = 0, x = 0, y = 0, visits = 0, was = true;
+    while (sim.raid && sim.raid.stage === 'coming') {
+      sim.update(DT);
+      if (was && !scout.hidden) visits++;
+      was = scout.hidden;
+      still = scout.hidden || scout.x !== x || scout.y !== y ? 0 : still + DT;
+      x = scout.x; y = scout.y;
+      longest = Math.max(longest, still);
+    }
+    assert.ok(visits >= 3, `seed ${seed}: it peeped out ${visits} times`);
+    assert.ok(longest < 13, `seed ${seed}: it sat still for ${longest.toFixed(1)} seconds`);
+    run(sim, 6);
+    assert.ok(!sim.rabbits.some((r) => r.state === 'watch'), 'and it is off once the raid is on');
+  }
+});
+
+test('a tap, a swipe or a thrown frog sends the scout packing', () => {
+  for (const [i, scare] of [(sim, r) => sim.pokeRabbit(r.id), (sim, r) => sim.flickRabbit(r.id, 900, 0)].entries()) {
+    const { sim, scout } = scouted(4 + i);
+    assert.equal(scare(sim, scout), false, 'it cannot be reached in the woods');
+    assert.ok(runUntil(sim, 60, () => scout.peek.phase === 'sit'));
+    sim.drainEvents();
+    assert.ok(scare(sim, scout));
+    assert.ok(sim.drainEvents().some((e) => e.type === 'scoutOff'));
+    assert.ok(runUntil(sim, 5, () => scout.state === 'gone'), 'it should bolt');
+  }
+});
+
+test('no raid, no scout: one left over from a fallen town or an older save goes home', () => {
+  const { sim, scout } = scouted(7);
+  assert.ok(runUntil(sim, 60, () => scout.peek.phase === 'sit'));
+  const data = JSON.parse(JSON.stringify(sim.save()));
+  const again = new Sim(7, data);
+  assert.equal(again.rabbits.find((r) => r.state === 'watch').peek.phase, 'sit', 'a save keeps it where it was');
+  // As older versions left it: out in the open with no plan, and the raid called off.
+  data.rabbits.raid = null;
+  data.rabbits.raids.off = true;
+  for (const r of data.rabbits.rabbits) { delete r.peek; delete r.hidden; delete r.scared; }
+  const old = new Sim(7, data), r = old.rabbits.find((q) => q.state === 'watch');
+  assert.ok(runUntil(old, 10, () => r.state === 'gone'), 'it should go home');
+});

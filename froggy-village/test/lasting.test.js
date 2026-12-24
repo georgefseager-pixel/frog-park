@@ -5,6 +5,8 @@ import { Sim } from '../js/sim.js';
 import { KINDS, DAY, addBuilding, capacity, storeFull } from '../js/town.js';
 import { murkOf, dip, waterTick, skim, MURKY } from '../js/water.js';
 import { checkup } from '../js/checkup.js';
+import { rationTick, forTheTaking } from '../js/stores.js';
+import { raidNow } from '../js/rabbits.js';
 import { die, bury, freePlot, GRAVE_DAYS } from '../js/lives.js';
 
 const run = (sim, secs) => { for (let i = 0; i < secs * 60; i++) sim.update(1 / 60); };
@@ -145,4 +147,39 @@ test('a town with nothing to eat dwindles rather than dying in a day', () => {
   assert.ok(lost.length >= 4, 'hunger still costs the town dear');
   assert.ok(lost[0] > 2, `the first lost after ${lost[0].toFixed(1)} days`);
   assert.ok(lost[3] - lost[0] > 0.9, `four gone within ${(lost[3] - lost[0]).toFixed(2)} days`);
+});
+
+test('a town that will run out before spring goes on short rations, and says so once', () => {
+  const sim = new Sim(11);
+  put(sim, 'larder', 3, 3);
+  sim.town.day = 17; sim.town.clock = 0.1 * DAY;
+  sim.town.flies = 55; rationTick(sim);
+  assert.equal(sim.town.thrift, false);
+  sim.town.flies = 10; rationTick(sim); rationTick(sim);
+  assert.equal(sim.town.thrift, true);
+  assert.equal(types(sim).filter((t) => t === 'rationing').length, 1);
+  assert.match(checkup(sim).find((c) => c.id === 'stores').text, /Only 10 flies for 6 frogs/);
+  sim.town.day = 21; rationTick(sim);
+  assert.equal(sim.town.thrift, false, 'spring ends it');
+});
+
+test('the stump warns of an empty larder before winter, however big it is', () => {
+  const sim = new Sim(11);
+  put(sim, 'larder', 3, 3); put(sim, 'larder', 6, 3);
+  sim.town.day = 14; sim.town.flies = 5;
+  assert.match(checkup(sim).find((c) => c.id === 'stores').text, /Winter is near, with only 5 flies/);
+});
+
+test('one raid cannot empty a full larder', () => {
+  const sim = new Sim(12);
+  sim.town.size = 2; sim.town.day = 12;
+  for (const x of [3, 6, 9]) put(sim, 'larder', x, 3);
+  sim.town.flies = 120;
+  raidNow(sim);
+  assert.equal(sim.raid.most, 30);
+  sim.raid.stolen = 30;
+  assert.equal(forTheTaking(sim), 0);
+  for (let i = 0; i < 120 && sim.raid; i++) run(sim, 1);
+  assert.equal(sim.raid, null, 'they go home');
+  assert.ok(sim.town.flies > 80, `only ${sim.town.flies} left`);
 });

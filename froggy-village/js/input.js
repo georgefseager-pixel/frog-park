@@ -85,7 +85,7 @@ export class Input {
     const cam = this.cam;
     let best = null, bestD = Infinity;
     for (const r of this.sim.rabbits) {
-      if (r.state === 'gone' || r.state === 'wait' || r.state === 'watch' || r.state === 'air') continue;
+      if (r.state === 'gone' || r.state === 'wait' || r.hidden || r.state === 'air') continue;
       const size = RABBITS[r.kind].size;
       const body = cam.toScreen(r.x, r.y, r.z + 14 * size);
       const reach = Math.max(34, 20 * size * cam.zoom);
