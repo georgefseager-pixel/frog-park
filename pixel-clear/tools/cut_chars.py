@@ -73,6 +73,8 @@ SHEETS = {
     'yours-corner': (2, 2, ['pengin-neutral', 'neko-neutral', None, 'tonkatsu-neutral']),
     'made-corner-moods': (3, 2, ['pengin-happy', 'neko-happy', 'tonkatsu-happy', 'pengin-sad', 'neko-sad', 'tonkatsu-sad']),
     'made-corner-ebi-bigpengin': (3, 2, ['ebi-neutral', 'ebi-happy', 'ebi-sad', 'bigpengin-neutral', 'bigpengin-happy', 'bigpengin-sad']),
+    # Little Ebi, the baby, with Ebi's own stickers as the model
+    'made-corner-little': (3, 1, ['littleebi-neutral', 'littleebi-happy', 'littleebi-sad']),
     # all of them on their shelf. In the moods' sheet the blob's blank face, the happy Ebi's fins and the happy Tonkatsu's
     # mouth were mended by hand before it was saved here.
     'made-shelf-calm': (1, 1, ['bookshelf-neutral']),

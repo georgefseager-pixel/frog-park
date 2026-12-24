@@ -5,7 +5,8 @@
 //   stand(s, mid('pengin', { arms: 'up' }), 18, 33);  // or: middle on x = 18, feet on row 33
 //
 // who: 'pengin' (green penguin, white tummy) | 'neko' (cream cat, patches) | 'tonkatsu' (round crumbed cutlet, pig snout)
-//      'ebi' (pale yellow, two coral tail fins on her head) | 'bigpengin' (tall, visor, striped waistcoat, hugs the blob) | 'blob'
+//      'ebi' (pale yellow, two coral tail fins on her head) | 'littleebi' (her baby version: small, round, tiny fins)
+//      | 'bigpengin' (tall, visor, striped waistcoat, hugs the blob) | 'blob'
 // Sizes: call sizeOf(who, 'big' | 'mid' | 'tiny', opts), or see the sheet (corner-kit-demo).
 // opts (all optional):
 //   mood: 'calm' | 'happy' | 'sad' | 'asleep'    the blob's face NEVER changes, whatever happens: that is the joke
@@ -24,6 +25,7 @@ const LOOK = {
   neko: { skin: 'W', lo: 'S', w: [15, 8], h: [23, 12], e: [6, 3], ey: [11, 6], top: 0.92 },
   tonkatsu: { skin: 'O', lo: 'N', w: [14, 7.6], h: [25, 14], e: [7, 4], ey: [13, 7], top: 0.96 },
   ebi: { skin: 'Y', lo: 'O', w: [10, 6], h: [25, 14], e: [5, 3], ey: [14, 8], top: 0.96 },
+  littleebi: { skin: 'Y', lo: 'O', w: [9.6, 6.4], h: [16, 11], e: [5, 3], ey: [10, 6], top: 1 },
   bigpengin: { skin: 'G', lo: 'D', w: [15, 9], h: [37, 22], e: [6, 3], ey: [25, 16], top: 0.84 },
   blob: { skin: 'Y', lo: 'O', w: [6, 4], h: [14, 8], e: [3, 2], ey: [8, 4], top: 1 },
 };
@@ -68,7 +70,7 @@ function face(l, who, L, k, mood) {
   } else {
     if (who === 'neko') { l.rect(x - (isBig ? 1 : 0), y + 2, x + (isBig ? 1 : 0), y + 2, 'M'); if (isBig) for (const s of [-1, 1]) l.px('K', [x + s * 11, y + 2], [x + s * 12, y + 2], [x + s * 11, y + 5], [x + s * 12, y + 5]); }
     const my = y + (who === 'neko' || (open && !isBig) ? 4 : 3);
-    if (open) { if (isBig) l.rows(x - 2, my, ['KKKKK', 'KRRRK', '.KKK.']); else if (who === 'ebi') l.px('K', [x, my]); else l.px('K', [x - 1, my - 1], [x + 1, my - 1], [x, my]); }
+    if (open) { if (isBig) l.rows(x - 2, my, ['KKKKK', 'KRRRK', '.KKK.']); else if (/ebi/.test(who)) l.px('K', [x, my]); else l.px('K', [x - 1, my - 1], [x + 1, my - 1], [x, my]); }
     else if (wob) l.px('K', [x - 1, my + 1], [x, my], [x + 1, my + 1]);
     else l.rect(x - (isBig ? 1 : 0), my, x + (isBig ? 1 : 0), my, 'K');
   }
@@ -77,12 +79,14 @@ function face(l, who, L, k, mood) {
 }
 
 // Two stubby arms: curved lines on the front (in), or little paws raised beside the body (up).
-function arms(out, L, k, pose, ink) {
+function arms(out, who, L, k, pose, ink) {
   const isBig = k === 0, w = L.w[k], base = FY - L.ey[k];
   for (const s of [-1, 1]) {
     const a = wl();
-    if (pose === 'up') { const x = CX + s * (w + (isBig ? 1 : 0.5)), y = base + (isBig ? 5 : 3); a.ell(x, y, isBig ? 2.6 : 1.4, isBig ? 3.4 : 1.6, L.skin).outline(ink).edge(L.skin, L.lo, 'b', { against: ink }); }
-    else if (isBig) a.ell(CX + s * 4.6, base + 9.4, 2.7, 2.2, L.skin).outline(ink); else a.rect(CX + s * 2 - (s < 0 ? 1 : 0), base + 5, CX + s * 2 + (s > 0 ? 1 : 0), base + 5, ink);
+    if (pose === 'up' && who === 'littleebi' && isBig) a.ell(CX + s * 10, base + 3, 2, 2.6, L.skin).outline(ink);
+    else if (pose === 'up' && who === 'littleebi') a.rect(CX + s * 8 - (s < 0 ? 1 : 0), base + 1, CX + s * 8 + (s > 0 ? 1 : 0), base + 2, L.skin).outline(ink);
+    else if (pose === 'up') { const x = CX + s * (w + (isBig ? 1 : 0.5)), y = base + (isBig ? 5 : 3); a.ell(x, y, isBig ? 2.6 : 1.4, isBig ? 3.4 : 1.6, L.skin).outline(ink).edge(L.skin, L.lo, 'b', { against: ink }); }
+    else if (isBig) a.ell(CX + s * (who === 'littleebi' ? 3.6 : 4.6), base + (who === 'littleebi' ? 7 : 9.4), who === 'littleebi' ? 2.2 : 2.7, who === 'littleebi' ? 1.6 : 2.2, L.skin).outline(ink); else a.rect(CX + s * 2 - (s < 0 ? 1 : 0), base + 5, CX + s * 2 + (s > 0 ? 1 : 0), base + 5, ink);
     out.draw(a);
   }
 }
@@ -90,7 +94,7 @@ function arms(out, L, k, pose, ink) {
 function make(who, k, o = {}) {
   const L = LOOK[who]; if (!L) throw new Error(`corner-kit: nobody called "${who}"`);
   const isBig = k === 0, w = L.w[k], h = L.h[k], out = wl(), mood = o.mood || 'calm', pose = o.arms || (mood === 'happy' ? 'up' : 'in'), top = FY - h + 1;
-  const crumbs = who === 'tonkatsu' || who === 'ebi';
+  const crumbs = who === 'tonkatsu' || who === 'ebi' || who === 'littleebi';
   if (who === 'ebi') { // her tail fins, like two ears
     for (const s of [-1, 1]) {
       const f = wl(), sad = mood === 'sad';
@@ -99,6 +103,12 @@ function make(who, k, o = {}) {
       out.draw(f);
     }
   }
+  if (who === 'littleebi') for (const s of [-1, 1]) { // the same, but only just grown
+    const f = wl(), sad = mood === 'sad';
+    if (isBig) { if (sad) f.ell(CX + s * 4.5, top, 3.4, 1.8, 'R'); else f.ell(CX + s * 2.6, top - 1.5, 2, 3.6, 'R'); } else if (sad) f.rect(CX + Math.min(s, s * 4), top, CX + Math.max(s, s * 4), top, 'R'); else f.rect(CX + Math.min(s, s * 2), top - 2, CX + Math.max(s, s * 2), top + 1, 'R');
+    f.outline(); if (isBig) f.edge('R', 'U', 'r', { against: 'K' }).px('O', sad ? [CX + s * 4, top - 1] : [CX + s * 2, top - 3]);
+    out.draw(f);
+  }
   if (who === 'neko') for (const s of [-1, 1]) {
     const c = s < 0 ? 'W' : 'N', e = wl();
     if (isBig) e.poly([[CX + s * 5, top + 4], [CX + s * 10, top - 5], [CX + s * 13, top + 7]], c).outline().poly([[CX + s * 8, top + 1], [CX + s * 10, top - 2], [CX + s * 11, top + 2]], 'M');
@@ -106,7 +116,7 @@ function make(who, k, o = {}) {
     out.draw(e);
   }
   const b = egg(wl(), w, h, L.top, L.skin);
-  if (crumbs && (isBig || who !== 'ebi')) { const was = b.clone(); b.where((x, y) => was.g[y][x] !== null && (was.get(x - 1, y) === null || was.get(x + 1, y) === null) && y % 4 === 1 && y > top + 2, '.'); }
+  if (crumbs && (isBig || !/ebi/.test(who))) { const was = b.clone(); b.where((x, y) => was.g[y][x] !== null && (was.get(x - 1, y) === null || was.get(x + 1, y) === null) && y % 4 === 1 && y > top + 2, '.'); }
   b.outline().edge(L.skin, L.lo, 'br', { against: 'K' });
   const on = (test, c) => b.where((x, y) => b.g[y][x] !== null && b.g[y][x] !== 'K' && test(x, y), c);
   if (who === 'pengin') on((x, y) => ((x - CX) / (w * 0.6)) ** 2 + ((y - FY) / (h * 0.44)) ** 2 <= 1, 'W');
@@ -137,13 +147,14 @@ function make(who, k, o = {}) {
       out.draw(vb);
       for (const s of [-1, 1]) out.draw((isBig ? wl().ell(CX + s * 8, FY - 11, 3.4, 2.4, 'G') : wl().rect(CX + s * 5 - 1, FY - 6, CX + s * 5 + 1, FY - 5, 'G')).outline());
     }
-  } else if (pose !== 'none' && who !== 'blob') arms(out, L, k, pose, isBig || pose === 'up' ? (who === 'neko' && pose !== 'up' ? 'S' : 'K') : L.lo);
+  } else if (pose !== 'none' && who !== 'blob') arms(out, who, L, k, pose, isBig || pose === 'up' ? (who === 'neko' && pose !== 'up' ? 'S' : 'K') : L.lo);
   return crop(out, o.flip);
 }
 
 const TINY = {
   pengin: ['.GGGG.', 'GGGGGG', 'GKYYKG', 'GGWWGG', 'GWWWWG', '.Y..Y.'], neko: ['W...N.', 'WW.NN.', 'WWWWNN', 'WKWKWW', 'WWMWWN', '.WWNNN'],
   tonkatsu: ['.OOOO.', 'OOOOOO', 'OKMMKO', 'OOMMOO', 'NOOOON', '.NNNN.'], ebi: ['R.R.', 'RRR.', 'YYYY', 'YKYK', 'YYYY', 'YYYY', 'O..O'],
+  littleebi: ['R..R.', 'RRRR.', '.YYY.', 'YYYYY', 'YKYKY', 'YYYYY'],
   bigpengin: ['..GGGG..', 'WWWWWWW.', 'RRRRGGG.', 'GKGYGKG.', 'RWGGGWR.', 'RWYYYWR.', 'RWYYYWR.', '.GGGGG..', '.Y...Y..'], blob: ['.YY.', 'YYYY', 'KYYK', 'YYYY'],
 };
 function crop(l, flip) {

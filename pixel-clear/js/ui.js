@@ -4,13 +4,13 @@
 // has to wait for the others.
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
-import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=64';
-import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE, NEWS, DLC } from './chapters.js?v=64';
-import { MOTIFS, INK } from './motifs.js?v=64';
-import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=64';
-import { Music } from './music.js?v=64';
-import { makeBook } from './book.js?v=64';
-import { createState, tap, whyNot, freeSlots, canEat, analyse, exposed, ANY } from './rules.js?v=64';
+import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=65';
+import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE, NEWS, DLC } from './chapters.js?v=65';
+import { MOTIFS, INK } from './motifs.js?v=65';
+import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=65';
+import { Music } from './music.js?v=65';
+import { makeBook } from './book.js?v=65';
+import { createState, tap, whyNot, freeSlots, canEat, analyse, exposed, ANY } from './rules.js?v=65';
 
 // A chapter is in the game once its levels are made. One that is still being
 // drawn (listed in chapters.js, with no levels yet) does not appear anywhere.
@@ -1577,7 +1577,7 @@ function dlcSpeak(text, at = 50) {
   again($('dlcSay'), 'says');
 }
 function showDlc(d, rehearse = false) {
-  const chapters = CHAPTERS.filter((ch) => ch.dlc === d.id), list = chapters.filter((ch) => !ch.banner), box = $('dlc'), crate = d.show.scene === 'crate'; // (a banner is all of them again)
+  const chapters = CHAPTERS.filter((ch) => ch.dlc === d.id), list = chapters.filter((ch) => !ch.banner && !ch.offstage), box = $('dlc'), crate = d.show.scene === 'crate'; // (a banner is all of them again)
   if (!list.length) return;
   dlcNow = { d, chapters, list, rehearse, pulls: 0, said: list.map(() => 0), spots: DLC_SPOTS[d.show.scene] };
   box.className = 'sheet ' + d.show.scene;

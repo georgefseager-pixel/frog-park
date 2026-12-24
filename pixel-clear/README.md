@@ -69,7 +69,7 @@ How a twist looks in a chapter is that chapter's `skin` in `js/chapters.js`.
 - DLCs (`DLC` in `chapters.js`): extra sets of chapters, marked `dlc: '<id>'`, in their own part of the menu above Completed.
   A DLC with `live: false` is left out of the game altogether, unless "Show DLC stages" is on in Debug. The first is
   Exotic Frogs (Skelefrog, Froglien, Frobbit, Reverse Mermiggle, Toadsie, Frorge). To put one live: `live: true`,
-  and raise the ranks for the experience it adds. The second is Life in the Corner (Pengin, Neko,
+  and raise the ranks for the experience it adds. The second is Life in the Corner (Little Ebi, Pengin, Neko,
   Tonkatsu, Ebi, Big Pengin, On the Bookshelf): `tools/art/corner-kit.mjs` draws the plushies in every level picture, and
   their lines are all in brackets. The third, Here Be Rabbits, has one chapter so far (Rae Rabbit).
 - Other creatures in place of the frogs: a chapter's `model` (`MODELS` in `ui.js`) names the sheet of the creature that
@@ -83,7 +83,7 @@ How a twist looks in a chapter is that chapter's `skin` in `js/chapters.js`.
 - The DLC announcement (`#dlc`, `showDlc` in `ui.js`; the crate's artwork is in `art/dlc`, cut by `tools/cut_crate.py`): a
   crate lands, three pulls take its lid off, and the frogs jump out. Life in the Corner has a scene of its own, all in
   CSS: a bookcase, three pulls that move the books, and the shy friends behind them. `show` in `DLC` picks the scene and
-  its words. In Debug they play one after the other, the newest first. While a DLC is not live it plays every time "Show
+  its words; a chapter marked `offstage` (Little Ebi) is counted there but does not appear. In Debug they play one after the other, the newest first. While a DLC is not live it plays every time "Show
   DLC stages" is switched on in Debug. Once the DLC is live, a game already under way gets it once by itself, over the title
   screen (saved in `told`), before any `NEWS`. Its voices are `inside` and `pulls` in `DLC`; a DLC without them has no
   announcement.
