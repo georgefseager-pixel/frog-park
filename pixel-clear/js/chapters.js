@@ -38,6 +38,7 @@
 //           rung from their place in this list, leaving the later ones out.
 //           Gecko comes before Fraggle on the menu (the villain closes the single
 //           frogs) although his levels, on rung 17, are the harder of the two.
+//   dlc     the chapter belongs to a DLC (see DLC below) and is listed in that DLC's own part of the menu
 //   hello   said on the chapter screen
 //   win, lose          said on the end cards
 //   done               said once, when the last of the chapter's levels is finished
@@ -56,6 +57,14 @@ export const FINALE = [
 // What the last update added. A game already under way is told once, when it next starts (see showNews in ui.js).
 // For the next update: a new id, and the one, two or three chapters that are new.
 export const NEWS = { id: 'hat-and-retro', title: 'New in the pond!', chapters: ['froghat', 'retro'] };
+
+// The DLCs: extra sets of chapters, each with its own part of the menu, under everything else and above Completed.
+// Until `live` is true a DLC is nowhere in the game (not the menu, the sticker book, the ranks or the title screen)
+// unless "Show DLC stages" is switched on in Debug. To put one live: set live to true, give NEWS its chapters, and
+// raise the ranks for the experience it adds (js/ranks.js).
+export const DLC = [
+  { id: 'exotic', name: 'Exotic Frogs', live: false },
+];
 
 export const CHAPTERS = [
   {
@@ -596,5 +605,59 @@ export const CHAPTERS = [
     ],
     cheer: ['Bravo! · HEHEHE!', 'Ho ho! · Ribbit!', 'Rad! · Champion!', 'Sparkly! · Mwaha!', 'Lovely! · Yum yum!', 'I love Christmas! · Naturally.'],
     done: ['You fed every last one of us. All nineteen, and the dumpling. Nobody has ever done that. Friggle says thank you, most sincerely. · HEHEHE! · Ribbit ribbit! · I love Christmas! · Duuude. · Mwahaha... fine. Thank you. · (a very tight group hug)'],
+  },
+
+  // ---- DLC: Exotic Frogs ----
+  {
+    id: 'skelefrog', dlc: 'exotic', name: 'Skelefrog', theme: 'Museum after dark', tint: '#7d74a3', rung: 5.5,
+    stars: 2, extras: ['timer', 'mystery', 'links', 'lock'], skin: { timer: 'cage' },
+    look: { bg: 'linear-gradient(170deg, #8579b8, #40365f)', accent: '#f3e3bd', accentInk: '#4a3b63', motifs: ['frogskull', 'bone'] },
+    moods: ['neutral', 'happy', 'sad'],
+    hello: ['Bone-jour! I felt it in my bones that you would come.', 'You look humerus. We will get along!', 'Tibia honest, I was hoping it would be you.', 'Welcome! I would give you a hand, but I only have the bones for two.'],
+    win: ['Rib-bit! Get it? RIB-bit!', 'That was a skele-ton of fun!', 'You were bone to do this!', 'Bone-afide brilliant! I am spine-lessly jealous.', 'Oh, that really tickled my funny bone!'],
+    lose: ['I have no body to blame but myself.', 'No bones about it, that was a tricky one.', 'Ah! We marrow-ly missed it.', 'Never mind! You have the backbone to try again. I have only the backbone.'],
+    start: ['Let us bone up on this one!', 'Break a leg! Not one of mine, please.', 'I can feel this one in my bones.'],
+    tight: ['Careful! We are down to the bare bones!', 'This is making my knees rattle!', 'One pad left! It sends a shiver down my spine!'],
+    cheer: ['Femur-nomenal!', 'Skele-fantastic!', 'Hip hip! I have two, you know.'],
+    done: ['You have worked your fingers to the bone! Tibia honest, you are the best friend a bag of bones could ask for. I love you with all my ribs. That is where my heart would go.'],
+  },
+  {
+    id: 'froglien', dlc: 'exotic', name: 'Froglien', theme: 'Take me to your lily pad', tint: '#6a55c9', rung: 9.5,
+    stars: 3, extras: ['mystery', 'links', 'timer', 'closed', 'nap'], skin: { mystery: 'disguise', timer: 'bubble' },
+    look: { bg: 'linear-gradient(170deg, #2c2f7a, #6a3fb0 60%, #2f9e72)', accent: '#a5e84a', accentInk: '#2b2d3a', motifs: ['ufo', 'planet'] },
+    moods: ['neutral', 'happy', 'sad'],
+    hello: ['Zibbit! Greetings, Earth person. I come in peace. And for snacks.', 'Take me to your lily pad!', 'I have travelled nine million light years. May I use your pond?', 'Zibbit! Your planet is very round. Well done.'],
+    win: ['Zibbit! I shall tell my whole planet about you.', 'Out of this world! That is where I am from.', 'Excellent work, Earth person. You may keep your planet.', 'My scanner says you are extremely clever. It also says you are ticklish.', 'I have given you a star. A real one. It is quite large.'],
+    lose: ['Zibbit... We have lost contact with the snacks.', 'Do not worry, Earth person. Gravity is very hard.', 'On my planet, this counts as winning.', 'Shall I turn back time? I am told that button says "Try again".'],
+    start: ['Three, two, one... zibbit!', 'Commencing snack collection.', 'Tongue warm. Engines warm. Ready!'],
+    tight: ['Alert! The landing pads are nearly full!', 'We are running out of space! Not the outside kind.', 'Zibbit! Zibbit! That is my alarm noise.'],
+    cheer: ['Zibbit!', 'Stellar!', 'We have lift-off!'],
+    done: ['Zibbit! Mission complete. I was told to study your planet and come straight home. But I have seen the pond, and I have met you, and I would like to stay. Please do not tell my captain. I am the captain.'],
+  },
+  {
+    id: 'frobbit', dlc: 'exotic', name: 'Frobbit', theme: 'Hop to it!', tint: '#d98a3d', rung: 13.5,
+    stars: 4, extras: ['closed', 'links', 'mystery', 'timer', 'nap', 'wall'], skin: { mystery: 'leaf', timer: 'blanket', wall: 'cloud' },
+    look: { bg: 'linear-gradient(170deg, #ffe3b3, #f2ad62 55%, #86b956)', accent: '#ee7f2b', accentInk: '#fff', motifs: ['carrot', 'bunny'] },
+    moods: ['neutral', 'happy', 'sad'],
+    hello: ['Hop on in! Mind the carrots.', 'Hello, hello! I was just about to hop. I am always just about to hop.', 'My ears went up as soon as I heard you coming!', 'Do you like carrots? I like carrots. Let us be friends!'],
+    win: ['Boing! Boing! BOING! Sorry. I am very happy.', 'That deserves a carrot. No, TWO carrots!', 'Some bunny is very clever, and it is you!', 'I did a binky! That is a happy hop with a wiggle in it.', 'Hoppy days! You did it!'],
+    lose: ['Oh, fluff. My ears have gone all floppy.', 'Thump thump! That is me stamping my foot. Again!', 'Have a nibble of carrot, and hop back on.', 'Every big hop starts with a little crouch. Shall we go again?'],
+    start: ['Ears up, tail down, and... hop!', 'Nose twitching. Toes ready!', 'Last one to the carrots is a slowcoach!'],
+    tight: ['My nose is twitching. That is never a good sign!', 'It is getting snug in this burrow!', 'Careful! There is only room for one more hop!'],
+    cheer: ['Boing!', 'Crunch! Lovely.', 'Hop hop hooray!'],
+    done: ['Every carrot, every crumb, all gone! Half of me wants to ribbit, half of me wants to thump my foot, and ALL of me wants to give you a cuddle. You are my favourite some-bunny in the whole warren. Boing!'],
+  },
+  {
+    id: 'reverse', dlc: 'exotic', name: 'Reverse Mermiggle', theme: 'The wrong way round', tint: '#2f9d93', rung: 17,
+    stars: 5, extras: ['timer', 'mystery', 'wall', 'links', 'closed', 'lock', 'rainbow'], skin: { timer: 'bubble', mystery: 'tophat', wall: 'jelly' },
+    look: { bg: 'linear-gradient(170deg, #a9dd6c, #4cc0ae 55%, #1f8f9b)', accent: '#f27f97', accentInk: '#fff', motifs: ['upfish', 'webfoot'] },
+    moods: ['neutral', 'happy', 'sad'],
+    hello: ['Blub.', 'Blub blub?', 'Blub! Blub blub blub.', 'Blub blub... blub.'],
+    win: ['BLUB! BLUB! BLUB!', 'Blub-a-blub-blub!', 'Blub blub blubbity blub!', 'Blubbbbbb!', 'Blub blub BLUB blub!'],
+    lose: ['Bluuuuub...', 'Blub. Blub. Blub.', 'Blu... blub.', 'Blub blub blub? Blub.'],
+    start: ['Blub blub, blub!', 'Blub? Blub!', 'Blub, blub, BLUB!'],
+    tight: ['Blub! Blub! Blub! Blub!', 'Blub-blub-blub-blub-blub?!', 'BLUB?!'],
+    cheer: ['Blub!', 'Blubby!', 'Blub blub!'],
+    done: ['Blub. Blub blub, blub blub blub blub. Blub? BLUB! Blub blub blub, blub blub... blub. Blub blub blub blub blub. Blub.'],
   },
 ];

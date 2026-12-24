@@ -404,6 +404,8 @@ header #btnMusic { flex: 0 0 44px; }
 .grade small { font-size: 13px; font-weight: 600; opacity: .95; }
 .grade.g1 { --bar: #5cbf6a; } .grade.g2 { --bar: #37b3a8; } .grade.g3 { --bar: #5a9be0; } .grade.g4 { --bar: #9a78dc; } .grade.g5 { --bar: #e0609a; }
 .grade.fin { --bar: #b89a52; margin-top: 14px; }
+.grade.dlc { --bar: #e0752f; margin-top: 14px; background-image: linear-gradient(100deg, #7a5bd0, #e0609a 55%, #f0a03a); }
+#splash.passing .card, #splash.passing #splashHeart { visibility: hidden; } /* on the way straight back to the menu (Debug) */
 .frogCard.fin i { background: #46b85e; }
 
 /* the send-off for a finished chapter */

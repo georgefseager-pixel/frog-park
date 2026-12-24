@@ -5,7 +5,7 @@
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
 import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=58';
-import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE, NEWS } from './chapters.js?v=58';
+import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE, NEWS, DLC } from './chapters.js?v=58';
 import { MOTIFS, INK } from './motifs.js?v=58';
 import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=58';
 import { Music } from './music.js?v=58';
@@ -14,9 +14,12 @@ import { createState, tap, whyNot, freeSlots, canEat, analyse, exposed, ANY } fr
 
 // A chapter is in the game once its levels are made. One that is still being
 // drawn (listed in chapters.js, with no levels yet) does not appear anywhere.
-const CHAPTERS = EVERY_CHAPTER.filter((ch) => LEVEL_COUNT[ch.id]);
-
+// Neither does a DLC that is not live yet, unless Debug is showing it (which is settled once, as the page loads).
 const KEY = 'froggy-feast:v1';
+const DLC_SHOWN = (() => { try { return !!JSON.parse(localStorage.getItem(KEY)).debug.dlc; } catch (e) { return false; } })();
+const DLCS = DLC.filter((d) => d.live || DLC_SHOWN);
+const CHAPTERS = EVERY_CHAPTER.filter((ch) => LEVEL_COUNT[ch.id] && (!ch.dlc || DLCS.some((d) => d.id === ch.dlc)));
+
 const SPEEDS = [1, 2, 4];
 const VISIBLE = 3; // boxes shown per column: the front one and the next two. The rest stay hidden.
 const PACE = 0.6;     // how fast the eating runs at 1x. Everything below is timed for a pace of 1; smaller is slower
@@ -1017,7 +1020,7 @@ function showMenu() {
     else if (ch.wide) b.style.setProperty('--wide', ch.wide); // several frogs side by side: drawn bigger, out towards the card's edges
     if (ch.tall) { b.classList.add('tall'); b.style.setProperty('--tall', ch.tall); } // too tall for his card: his head pokes out of the top
     b.innerHTML = `<span class="art" style="background:${wallpaper(ch)}"><img src="${face(ch, 'neutral')}" alt=""></span>` +
-      `<b>${ch.name}</b><span>${ch.theme}</span>${fin ? starsHTML(ch) : ''}<i>${shut ? LOCK + ' Locked' : `${fin ? '✓ ' : ''}${doneIn(ch)} / ${LEVELS_PER_CHAPTER}`}</i>` +
+      `<b>${ch.name}</b><span>${ch.theme}</span>${fin || ch.dlc ? starsHTML(ch) : ''}<i>${shut ? `${LOCK} ${ch.dlc ? 'Opens at ' + RANKS[gateFor(ch.stars)].name : 'Locked'}` : `${fin ? '✓ ' : ''}${doneIn(ch)} / ${LEVELS_PER_CHAPTER}`}</i>` +
       (fresh ? '<em class="newStamp">NEW</em>' : '');
     b.addEventListener('click', () => {
       if (!locked(ch)) return showChapter(ch);
@@ -1026,10 +1029,17 @@ function showMenu() {
     box.append(b);
   };
   for (let stars = 1; stars < GRADES.length; stars++) {
-    const set = CHAPTERS.filter((ch) => ch.stars === stars && !fullyDone(ch));
+    const set = CHAPTERS.filter((ch) => !ch.dlc && ch.stars === stars && !fullyDone(ch));
     if (!set.length) continue;
     const gate = RANKS[gateFor(stars)];
     bar('g' + stars, `<span>${GRADES[stars]}</span>${!store.debug.unlock && rankNow() < gateFor(stars) ? `<small>${LOCK} Opens at ${gate.name}</small>` : ''}${starsHTML({ stars })}`);
+    for (const ch of set) card(ch, false);
+  }
+  // The DLCs, under all of that: chapters of any difficulty, so each card shows its own (and, while it is locked, the rank that opens it).
+  for (const d of DLCS) {
+    const set = CHAPTERS.filter((ch) => ch.dlc === d.id && !fullyDone(ch));
+    if (!set.length) continue;
+    bar('dlc', `<span>DLC - ${d.name}</span>`);
     for (const ch of set) card(ch, false);
   }
   const fin = CHAPTERS.filter(fullyDone);
@@ -1313,15 +1323,22 @@ $('profile').addEventListener('click', showRanks);
 // on top of the real progress and never change it, so "Undo changes" puts
 // everything back exactly as it was: what has really been won, and no more.
 const DEBUG_WORD = 'scrumbly';
+const BACK = 'froggy-feast:back';
 function drawDebug() {
   $('debugUnlock').setAttribute('aria-pressed', !!store.debug.unlock);
   $('debugBeat').setAttribute('aria-pressed', !!store.debug.beaten);
-  $('debugUndo').disabled = !store.debug.unlock && !store.debug.beaten;
-  $('debugNote').textContent = store.debug.beaten ? 'Every level counts as beaten.' : store.debug.unlock ? 'Every frog and level is open.' : 'Nothing is switched on.';
+  $('debugDlc').setAttribute('aria-pressed', !!store.debug.dlc);
+  $('debugDlc').textContent = store.debug.dlc ? 'Hide DLC stages' : 'Show DLC stages';
+  $('debugDlc').hidden = DLC.every((d) => d.live);
+  $('debugUndo').disabled = !store.debug.unlock && !store.debug.beaten && !store.debug.dlc;
+  $('debugNote').textContent = [store.debug.beaten ? 'Every level counts as beaten.' : store.debug.unlock ? 'Every frog and level is open.' : '', store.debug.dlc ? 'The DLC stages are showing.' : ''].filter(Boolean).join(' ') || 'Nothing is switched on.';
 }
 function setDebug(change) {
   store.debug = { ...store.debug, ...change };
-  saveStore(); drawDebug(); showMenu();
+  saveStore();
+  // which chapters there are is settled as the page loads: load it again, and come straight back to the menu
+  if (!!store.debug.dlc !== DLC_SHOWN) { try { sessionStorage.setItem(BACK, store.debug.dlc ? 'dlc' : 'menu'); } catch (e) { /* then it starts at the title */ } return location.reload(); }
+  drawDebug(); showMenu();
 }
 $('btnDebug').addEventListener('click', () => {
   $('debugForm').hidden = false; $('debugTools').hidden = true; $('debugWrong').hidden = true;
@@ -1340,7 +1357,8 @@ $('debugForm').addEventListener('submit', (e) => {
 });
 $('debugUnlock').addEventListener('click', () => setDebug({ unlock: true }));
 $('debugBeat').addEventListener('click', () => setDebug({ beaten: true }));
-$('debugUndo').addEventListener('click', () => setDebug({ unlock: false, beaten: false }));
+$('debugUndo').addEventListener('click', () => setDebug({ unlock: false, beaten: false, dlc: false }));
+$('debugDlc').addEventListener('click', () => setDebug({ dlc: !store.debug.dlc }));
 $('debugEndings').addEventListener('click', () => { $('debugCard').hidden = true; tourParty(0); });
 $('tourStop').addEventListener('click', () => { touring++; showMenu(); });
 for (const id of ['debugCancel', 'debugClose']) $(id).addEventListener('click', () => { $('debugCard').hidden = true; });
@@ -1497,7 +1515,9 @@ function closeNews(ch) {
 $('newsLater').addEventListener('click', () => closeNews());
 $('newsGo').addEventListener('click', () => closeNews(CHAPTERS.find((c) => c.id === NEWS.chapters[0])));
 
-if (!store.loved) showLetter(); else showNews();
+let back = null; // set when Debug has just loaded the page again
+try { back = sessionStorage.getItem(BACK); sessionStorage.removeItem(BACK); } catch (e) { /* no session storage */ }
+if (back) $('splash').classList.add('passing'); else if (!store.loved) showLetter(); else showNews();
 
 // Music: low-key, made in code (music.js), and on unless she has switched it off. A browser
 // lets no sound start before the first touch, so every touch offers to start it, and it
@@ -1552,4 +1572,11 @@ $('btnSpeed').textContent = store.speed + 'x';
 const [lastChapter, lastN] = (store.levelId || '').split('-');
 play(CHAPTER[lastChapter] && !locked(CHAPTER[lastChapter]) ? CHAPTER[lastChapter] : CHAPTERS[0], +lastN || 1, store.state)
   .then((ok) => ok || play(CHAPTERS.find((c) => LEVEL_COUNT[c.id]), 1))
+  .then(() => {
+    if (!back) return;
+    $('splash').hidden = true;
+    showMenu();
+    const at = $('frogs').querySelector('.grade.dlc');
+    if (back === 'dlc' && at) at.scrollIntoView({ block: 'start' });
+  })
   .then(() => requestAnimationFrame((t) => { lastT = t; requestAnimationFrame(frame); }));
