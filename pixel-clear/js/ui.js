@@ -1020,7 +1020,7 @@ function showMenu() {
     else if (ch.wide) b.style.setProperty('--wide', ch.wide); // several frogs side by side: drawn bigger, out towards the card's edges
     if (ch.tall) { b.classList.add('tall'); b.style.setProperty('--tall', ch.tall); } // too tall for his card: his head pokes out of the top
     b.innerHTML = `<span class="art" style="background:${wallpaper(ch)}"><img src="${face(ch, 'neutral')}" alt=""></span>` +
-      `<b>${ch.name}</b><span>${ch.theme}</span>${fin || ch.dlc ? starsHTML(ch) : ''}<i>${shut ? `${LOCK} ${ch.dlc ? 'Opens at ' + RANKS[gateFor(ch.stars)].name : 'Locked'}` : `${fin ? '✓ ' : ''}${doneIn(ch)} / ${LEVELS_PER_CHAPTER}`}</i>` +
+      `<b>${ch.name}</b><span>${ch.theme}</span>${fin || ch.dlc ? starsHTML(ch) : ''}<i>${shut ? `${LOCK} ${ch.dlc ? `<span class="at">Opens at </span>${RANKS[gateFor(ch.stars)].name}` : 'Locked'}` : `${fin ? '✓ ' : ''}${doneIn(ch)} / ${LEVELS_PER_CHAPTER}`}</i>` +
       (fresh ? '<em class="newStamp">NEW</em>' : '') + (fin && ch.dlc ? '<em class="dlcStamp">DLC</em>' : ''); // (among the other finished chapters, a DLC's are told apart by a stamp)
     b.addEventListener('click', () => {
       if (!locked(ch)) return showChapter(ch);
