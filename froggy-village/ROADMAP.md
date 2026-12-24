@@ -85,13 +85,15 @@ Old towns must be worth keeping before there is more to put in them.
 
 *Where it stands:* everything above is built, with one change. Off-screen frogs do not think less often: speeding up the rules made it unnecessary, and every frog still lives a full life wherever you are looking. Old towns open, explore and settle both areas in the tests. The real-phone test is still to do. How it all works is in DESIGN.md, under "The valley".
 
-### Stage 3. A town worth filling (large)
+### Stage 3. A town worth filling (large): built
 
 - **Goods made from goods.** Four raw goods (flies, reeds, herbs, pebbles) make a few finished ones: fly pies, rope, bricks, tonics. Better buildings need them.
 - **The missing buildings:** school and teacher, bandstand, fly café, diving board, storehouse, gates.
 - **Three levels for every building**, each looking different, so a small town can improve without spreading.
 - **Four more town sizes**, earned by deeds rather than frog numbers, such as "feed everyone through a winter with pies to spare".
 - **Great works:** a bridge, a lighthouse, a giant frog fountain. The whole town builds them over many days, in stages you can see.
+
+*Where it stands:* everything above is built. Two changes along the way: a windmill took the place of the bridge, and gates were dropped because frogs already hop over hedges and walls. Ten more decorations and a build menu with pages were added on request. See "A town worth filling" in DESIGN.md.
 
 *Done when:* no good sits at its limit for long, and something new opens at least every second session for the first 15 hours.
 

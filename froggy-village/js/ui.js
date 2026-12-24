@@ -1,6 +1,6 @@
 // The buttons, counters and cards drawn over the game. This reads the simulation
 // and asks `act` (in main.js) to change things; it holds no game rules of its own.
-import { KINDS, BUILDABLE, capacity, bedCount, dayFrac, NIGHT_AT, buildingById, bedsOf, jobsOf, wardOf, broodOf, hpOf, nameOf, tierOf, SIZES, UPGRADES, GOODS, MADE, costOf, costWords, canPay, upgradeCost, refundOf, levelUnlock, mealsIn, nextSize, unlocked, comesWith, sizeFor, rect, holds, storeFull } from './town.js';
+import { KINDS, BUILDABLE, capacity, bedCount, dayFrac, NIGHT_AT, buildingById, bedsOf, jobsOf, wardOf, broodOf, hpOf, nameOf, tierOf, SIZES, UPGRADES, GOODS, MADE, costOf, costWords, canPay, upgradeCost, refundOf, levelUnlock, mealsIn, nextSize, unlocked, comesWith, sizeFor, sizeCost, rect, holds, storeFull } from './town.js';
 import { enlargeBlock, waitingFor, feastBlock, feastPies, keeps } from './goods.js';
 import { murkOf, murkWord, pondName, MURKY } from './water.js';
 import { checkup } from './checkup.js';
@@ -19,6 +19,9 @@ import { ILLS, isIll, needsCare, patientsOf, THIRSTY } from './health.js';
 import { RABBITS, active, hasBell } from './rabbits.js';
 import { SEASON, SEASONS, WEATHER, seasonOf, weatherNow, daysToWinter, inDrought, dayOfSeason, SEASON_DAYS, yearOf } from './seasons.js';
 import { levelOf } from './levels.js';
+import { picture } from './pictures.js';
+import { deedsFor, stagesOf, isWaiting, stageBlock } from './works.js';
+import { pupilsOf, seatsOf, teacherOf } from './outings.js';
 
 const cap1 = (s) => s[0].toUpperCase() + s.slice(1);
 // How each ending reads on a card.
@@ -39,6 +42,9 @@ const BADGE = {
   rare: ['i-gem', 'book'], colours: ['i-rainbow', 'book'], old: ['i-cake', 'life'], town: ['i-crown', 'town'],
   golden: ['gold', 'book'], fifty: ['50', 'life'], pretty: ['b-flowers', 'town'],
   explorer: ['i-leave', 'season'], marsh: ['b-reeds', 'town'], hill: ['i-pebble', 'town'], crowd: ['75', 'life'],
+  made: ['i-rope', 'town'], feast: ['i-pie', 'season'], finest: ['i-up', 'book'], 'market town': ['=band', 'town'], taught: ['=school', 'life'],
+  borough: ['=cafe', 'town'], windmill: ['=windmill', 'town'], city: ['i-crown', 'book'], dive: ['=board', 'season'],
+  lighthouse: ['=lighthouse', 'raid'], capital: ['i-crown', 'town'], fountain: ['=fountain', 'book'],
 };
 const FAMILIES = [['green', 'Greens'], ['warm', 'Yellows and oranges'], ['red', 'Reds and pinks'], ['purple', 'Purples'], ['blue', 'Blues'], ['plain', 'Browns, greys and white']];
 const SEASON_ICON = { spring: 'i-sprout', summer: 'i-sun', autumn: 'i-leaf', winter: 'i-snow' };
@@ -47,17 +53,28 @@ const KIND_LOOK = {
   found: ['i-flag', 'town'], arrive: ['i-door', 'town'], grow: ['b-stump', 'town'], milestone: ['i-star', 'gold'], quiet: ['i-moon', 'sad'],
   love: ['i-heart', 'life'], eggs: ['i-egg', 'life'], birth: ['i-tadpole', 'life'], grown: ['i-sprout', 'life'],
   death: ['i-grave', 'sad'], grave: ['i-grave', 'sad'], lost: ['i-grave', 'sad'], left: ['i-leave', 'sad'], raid: ['i-rabbit', 'raid'],
-  trip: ['i-boot', 'gold'], feast: ['i-pie', 'gold'], area: ['i-map', 'gold'],
+  trip: ['i-boot', 'gold'], feast: ['i-pie', 'gold'], area: ['i-map', 'gold'], work: ['i-hammer', 'gold'],
 };
 const CHRON_FILTERS = {
   all: ['All', null],
   favs: ['Favourites', null],
   family: ['Family', ['love', 'eggs', 'birth', 'grown']],
-  town: ['Town', ['found', 'arrive', 'grow', 'milestone', 'quiet', 'feast']],
+  town: ['Town', ['found', 'arrive', 'grow', 'milestone', 'quiet', 'feast', 'work']],
   sad: ['Farewells', ['death', 'grave', 'lost', 'left']],
   valley: ['Exploring', ['trip', 'area']],
   raids: ['Raids', ['raid']],
 };
+// The pages of the build menu, and the building whose picture stands for each.
+export const PAGES = {
+  gather: { name: 'Gather', face: 'farm', kinds: ['farm', 'reeds', 'herbs', 'bigreeds', 'quarry'] },
+  make: { name: 'Make', face: 'store', kinds: ['larder', 'store', 'ropewalk', 'kitchen', 'still', 'kiln'] },
+  live: { name: 'Homes', face: 'house', kinds: ['house', 'cottage', 'nursery', 'well', 'hut', 'clinic', 'graveyard'] },
+  town: { name: 'Town', face: 'windmill', kinds: ['school', 'band', 'cafe', 'board', 'windmill', 'lighthouse', 'fountain'] },
+  guard: { name: 'Guard', face: 'guard', kinds: ['hedge', 'snare', 'guard', 'bell', 'tower', 'wall'] },
+  pretty: { name: 'Pretty', face: 'arch', kinds: ['stones', ...BUILDABLE.filter((k) => KINDS[k].deco && !KINDS[k].great)] },
+};
+// A building's picture, taken from its model.
+const pic = (kind) => `<img class="pic" src="${picture(kind)}" alt="">`;
 const icon = (name, cls = '') => `<svg class="${cls}"><use href="#${name}"/></svg>`;
 // A price as little pictures and numbers. What the town is short of shows in red.
 const price = (town, cost) => Object.entries(cost).map(([g, n]) => `<i class="${(town[g] || 0) < n ? 'short' : ''}">${icon(GOODS[g].icon)}${n}</i>`).join('');
@@ -68,6 +85,11 @@ function meter(v) {
   return `<i class="meter ${v < 0.25 ? 'low' : v < 0.5 ? 'mid' : ''}"><b style="width:${pct}%"></b></i>`;
 }
 
+// Going somewhere for the fun of it: on the way, and there.
+const OUT = {
+  lesson: ['Off to school', 'At a lesson'], play: ['Off to play in the band', 'Playing in the band'],
+  listen: ['Off to hear the band', 'Listening to the band'], dive: ['Off to the diving board', 'On the diving board'],
+};
 // What a frog is up to, in a few words.
 export function doing(sim, f) {
   const at = (id) => { const b = buildingById(sim.town, id); return b ? KINDS[b.kind] : null; };
@@ -95,15 +117,17 @@ export function doing(sim, f) {
       if (f.act.type === 'lay') return 'Laying eggs';
       if (f.act.type === 'mourn') return 'Standing by a grave';
       if (f.act.type === 'drink') return 'Splashing itself at the well';
+      if (OUT[f.act.type]) return OUT[f.act.type][1];
       if (at(f.act.b)?.job === 'Nurse') return 'Looking after the patients';
       if (at(f.act.b)?.job === 'Herbalist') return 'Tending the herbs';
       if (at(f.act.b)?.job === 'Nursery minder') return 'Feeding the tadpoles';
       if (at(f.act.b)?.job === 'Undertaker') return 'Tending the graves';
-      return { flies: 'Catching bugs', pebbles: 'Digging up pebbles', rope: 'Twisting rope', pies: 'Baking pies', bricks: 'Firing bricks', tonic: 'Brewing tonic' }[at(f.act.b)?.makes] || 'Cutting reeds';
+      return { flies: 'Catching bugs', pebbles: 'Digging up pebbles', rope: 'Twisting rope', pies: 'Baking pies', bricks: 'Firing bricks', tonic: 'Brewing tonic' }[at(f.act.b)?.makes] || { Teacher: 'Teaching a lesson', Cook: 'Cooking at the café' }[at(f.act.b)?.job] || 'Cutting reeds';
     default:
   }
   if (f.errand) {
     if (f.errand.type === 'social') return socialWords(sim, f);
+    if (OUT[f.errand.type]) return OUT[f.errand.type][0];
     return {
       eat: 'Off to eat', work: 'Off to work', build: 'Off to help build', bed: 'Off to bed', rough: 'Looking for somewhere to sleep',
       lay: 'Off to the nursery pond to lay eggs', mourn: 'Off to visit a grave', fetch: 'Off to fetch the departed',
@@ -178,6 +202,8 @@ export class UI {
       case 'milestones': this.show({ type: 'milestones' }); return;
       case 'book': this.show({ type: 'book' }); return;
       case 'help': this.show({ type: 'help' }); return;
+      case 'page': this.look(); this.page = arg; this.sheet.scrollTop = 0; break;
+      case 'stage': this.act.payStage(o.id); break;
       case 'chron': this.chronFilter = arg; this.fresh(); break;
       case 'grow': this.act.growTown(); break;
       case 'enlarge': this.act.enlarge(o.id); break;
@@ -189,7 +215,19 @@ export class UI {
     this.refresh();
   }
 
+  // Remembers which buildings have been looked at, so that only new ones are marked.
+  look() {
+    const town = this.sim.town, kinds = PAGES[this.page]?.kinds || [];
+    for (const k of kinds) if (unlocked(town, k)) this.seen.add(k);
+    this.sim.progress.seen = [...this.seen];
+  }
+
   show(what) {
+    if (what.type === 'build') {
+      this.seen ||= new Set(this.sim.progress.seen || BUILDABLE.filter((k) => unlocked(this.sim.town, k)));
+      const need = [...this.wanted()][0];
+      this.page = need ? Object.keys(PAGES).find((id) => PAGES[id].kinds.includes(need)) : this.page || 'gather';
+    }
     this.open = what;
     this.confirm = null;
     this.html = '';
@@ -199,6 +237,7 @@ export class UI {
     void this.sheet.offsetWidth;
     this.sheet.style.animation = '';
     this.sheet.classList.toggle('tall', ['milestones', 'book', 'chronicle', 'map'].includes(what.type));
+    this.sheet.classList.toggle('build', what.type === 'build');
     this.sheet.scrollTop = 0;
     this.fresh();
     document.body.classList.add('sheet');
@@ -215,6 +254,7 @@ export class UI {
 
   close() {
     if (!this.open) return;
+    if (this.open.type === 'build') this.look();
     this.open = null;
     this.sheet.hidden = true;
     document.body.classList.remove('sheet');
@@ -251,28 +291,42 @@ export class UI {
     return `<header><h2>${pic}${esc(title)}</h2>${extra}<button class="round" type="button" data-do="close" aria-label="Close">${icon('i-close')}</button></header>`;
   }
 
+  // The build menu: one page for each sort of building. What the town needs now is marked, and
+  // so is anything that has not been looked at since it was unlocked.
   buildMenu() {
-    const town = this.sim.town;
-    // What can be built now comes first; the rest wait, greyed out, for the town to grow.
-    const open = BUILDABLE.filter((kind) => unlocked(town, kind));
-    const shut = BUILDABLE.filter((kind) => !unlocked(town, kind)).sort((a, b) => !!KINDS[a].from - !!KINDS[b].from || sizeFor(a) - sizeFor(b));
-    // Decorations get a section of their own, after the working buildings.
-    const deco = (kind) => !!KINDS[kind].deco;
-    const order = [...open.filter((k) => !deco(k)), ...shut.filter((k) => !deco(k)), 'DECO', ...open.filter(deco), ...shut.filter(deco)];
-    const cards = order.map((kind) => {
-      if (kind === 'DECO') return '<h3 class="cards-head">Decorations</h3>';
-      const k = KINDS[kind];
-      if (!unlocked(town, kind)) {
-        return `<button class="card locked" type="button" data-do="pick" data-arg="${kind}">
-          ${icon(`b-${kind}`, 'pic')}<b>${k.name}</b><span class="cost lock">${comesWith(town, kind)}</span><small>${k.from ? `Comes when the way into ${AREAS[k.from].name} is open.` : `Comes when the town grows into a ${SIZES[sizeFor(kind)].name.toLowerCase()}.`}</small></button>`;
-      }
-      const cost = costOf(kind), poor = !canPay(town, cost);
-      return `<button class="card ${poor ? 'poor' : ''}" type="button" data-do="pick" data-arg="${kind}">
-        ${icon(`b-${kind}`, 'pic')}<b>${k.name}</b><span class="cost">${price(town, cost)}</span><small>${k.about}</small></button>`;
+    const sim = this.sim, town = sim.town, need = this.wanted();
+    const page = PAGES[this.page] ? this.page : 'gather', kinds = PAGES[page].kinds;
+    const fresh = (kind) => unlocked(town, kind) && this.seen && !this.seen.has(kind);
+    const tabs = Object.entries(PAGES).map(([id, p]) => {
+      const dot = p.kinds.some((k) => need.has(k)) ? '<i class="dot need">!</i>' : p.kinds.some(fresh) ? '<i class="dot"></i>' : '';
+      return `<button type="button" role="tab" data-do="page" data-arg="${id}" aria-selected="${id === page}">${pic(p.face)}<span>${p.name}</span>${dot}</button>`;
     }).join('');
-    const next = nextSize(town);
-    const grow = next ? `<p class="sub">${SIZES[town.size].name}. ${growBlock(this.sim) ? `Grows into a ${next.name.toLowerCase()} at ${next.frogs} frogs: tap the town stump.` : `Ready to grow into a ${next.name.toLowerCase()}! Tap the town stump.`}</p>` : '';
-    return `${this.head('Build')}${grow}<div class="cards">${cards}</div>`;
+    const mine = (kind) => (KINDS[kind].paving ? Object.keys(town.stones || {}).length : town.buildings.filter((b) => b.kind === kind).length);
+    const open = kinds.filter((k) => unlocked(town, k)), shut = kinds.filter((k) => !open.includes(k));
+    // Needed first, then new, then the rest in their usual order.
+    const rank = (k) => (need.has(k) ? 0 : fresh(k) ? 1 : 2);
+    const tiles = open.map((k, i) => [k, i]).sort(([a, i], [b, j]) => rank(a) - rank(b) || i - j).map(([kind]) => {
+      const k = KINDS[kind], cost = costOf(kind), n = mine(kind), one = k.great && n > 0;
+      const mark = one ? '' : need.has(kind) ? '<em class="need">Needed</em>' : fresh(kind) ? '<em>New</em>' : '';
+      return `<button class="tile ${one ? 'have' : canPay(town, cost) ? '' : 'poor'}" type="button" data-do="pick" data-arg="${kind}" ${one ? 'disabled' : ''}>
+        ${mark}${n ? `<i class="n">${n}</i>` : ''}${pic(kind)}<b>${k.name}</b><span class="cost">${one ? 'Built' : price(town, cost)}</span></button>`;
+    }).join('');
+    // What is still to come: the next few in shadow, and how to get them.
+    const when = (k) => (KINDS[k].from && !town.open.includes(KINDS[k].from) ? 50 + sizeFor(k) : sizeFor(k));
+    const later = shut.sort((a, b) => when(a) - when(b)).map((kind) => `<button class="tile shut" type="button" data-do="pick" data-arg="${kind}">${pic(kind)}<b>${KINDS[kind].name}</b><span class="cost lock">${comesWith(town, kind)}</span></button>`).join('');
+    return `${this.head('Build')}<div class="tabs" role="tablist">${tabs}</div>
+      ${tiles ? `<div class="tiles">${tiles}</div>` : ''}${later ? `<h3>Still to come</h3><div class="tiles">${later}</div>` : ''}`;
+  }
+
+  // Every kind the build menu shows a picture of, the faces of its pages first.
+  get pictured() { return [...Object.values(PAGES).map((p) => p.face), ...Object.values(PAGES).flatMap((p) => p.kinds)]; }
+
+  // The buildings that the line at the bottom of the screen is asking for.
+  wanted() {
+    const line = this.advice() || '', at = line.search(/\bbuild\b/i);
+    if (at < 0) return new Set();
+    const ask = line.slice(at).toLowerCase();
+    return new Set(BUILDABLE.filter((k) => unlocked(this.sim.town, k) && !KINDS[k].deco && (k === 'house' ? /\bhouses?\b/.test(ask) : ask.includes(KINDS[k].name.toLowerCase()))));
   }
 
   menu() {
@@ -325,7 +379,9 @@ export class UI {
         ${row('Seasons', 'Five days each. Nothing grows in winter and the ponds freeze, so stock up in autumn.')}
         ${row('Rabbits', 'They raid for flies, from the first winter. Guards, hedges, snares and a bell help.')}
         ${row('The valley', 'Drop a frog at a signpost at the edge of the meadow to send it exploring. Tap the map to see what it found, and to clear the way into a new area.')}
-        ${row('Growing', 'Tap the stump to see what the town is short of, and to grow the camp into a hamlet, a village and a town, for new buildings.')}
+        ${row('Growing', 'Tap the stump to see what the town is short of, and to grow it for new buildings. The first sizes need more frogs. From a market town on, each size asks for deeds instead.')}
+        ${row('Great works', 'A windmill, a lighthouse and a giant frog fountain. The whole town builds them in stages. Tap one to hand over the goods for its next stage.')}
+        ${row('Days out', 'Froglets learn at the school, and frogs with a free evening hear the band, eat at the café or leap off the diving board.')}
       </dl>
       <p class="note">The line at the bottom of the screen always says what the town needs next.</p>`;
   }
@@ -473,11 +529,12 @@ export class UI {
 
   // A round medal with a little picture of what the milestone is about.
   medal(m, got) {
-    const pic = BADGE[m.id][0];
+    const art = BADGE[m.id][0];
     let inner;
-    if (pic === 'gold') inner = `<img src="${faceIcon({ ...RARE.golden, pattern: 'plain' })}" alt="">`;
-    else if (/^\d+$/.test(pic)) inner = `<em>${pic}</em>`;
-    else inner = icon(pic);
+    if (art[0] === '=') inner = `<img src="${picture(art.slice(1))}" alt="">`;
+    else if (art === 'gold') inner = `<img src="${faceIcon({ ...RARE.golden, pattern: 'plain' })}" alt="">`;
+    else if (/^\d+$/.test(art)) inner = `<em>${art}</em>`;
+    else inner = icon(art);
     return `<span class="medal">${inner}${got ? icon('i-check', 'won') : '<i class="lock">?</i>'}</span>`;
   }
 
@@ -610,17 +667,17 @@ export class UI {
       if (b.kind === 'stump') {
         const next = nextSize(town);
         rows.push(`<dt>Town</dt><dd class="wide">${SIZES[town.size].name}, ${livingFrogs(this.sim).length} frogs</dd>`);
-        if (next) rows.push(`<dt>Next</dt><dd class="wide">${next.name} at ${next.frogs} frogs, for ${next.cost} reeds. Brings ${next.unlocks.map((u) => (u === 'bighouse' ? 'better buildings' : u === 'finest' ? 'the finest buildings' : KINDS[u].name.toLowerCase())).join(', ')}, and room for more</dd>`);
+        if (next) rows.push(`<dt>Next</dt><dd class="wide">${next.name}. Brings ${next.unlocks.map((u) => (u === 'bighouse' ? 'better buildings' : u === 'finest' ? 'the finest buildings' : KINDS[u].name.toLowerCase())).join(', ')}, and room for more</dd>`);
       }
       if (k.beds) rows.push(`<dt>Lives here</dt><dd class="wide">${names(b.residents)} (${b.residents.length} of ${bedsOf(b)})</dd>`);
-      if (k.flies) rows.push(`<dt>Flies</dt><dd class="wide">Holds ${holds(b, 'flies')}. The town has ${town.flies} of ${capacity(town, 'flies')}</dd>`);
+      if (k.flies && b.kind !== 'stump') rows.push(`<dt>Flies</dt><dd class="wide">Holds ${holds(b, 'flies')}. The town has ${town.flies} of ${capacity(town, 'flies')}</dd>`);
       if (k.uses) {
         rows.push(`<dt>Makes</dt><dd class="wide recipe">${price(town, k.uses)}<em>&rarr;</em><i>${icon(GOODS[k.makes].icon)}${k.yields || 1}</i></dd>`);
         rows.push(`<dt>This batch</dt><dd class="wide">${meter(b.batch ? Math.max(0.03, Math.min(1, b.make)) : 0).replace('low', '').replace('mid', '')}</dd>`);
       }
-      for (const g of Object.keys(GOODS)) {
+      if (b.kind !== 'stump') for (const g of Object.keys(GOODS)) {
         const n = g === 'flies' ? 0 : holds(b, g);
-        if (n && (b.kind !== 'stump' || g === 'reeds' || town[g] > 0)) rows.push(`<dt>${GOODS[g].name}</dt><dd class="wide">Holds ${n}. The town has ${town[g] || 0} of ${capacity(town, g)}</dd>`);
+        if (n) rows.push(`<dt>${GOODS[g].name}</dt><dd class="wide">Holds ${n}. The town has ${town[g] || 0} of ${capacity(town, g)}</dd>`);
       }
       if (k.ward) {
         const inn = patientsOf(b).map((id) => sim.frogs[id]);
@@ -641,9 +698,29 @@ export class UI {
         for (const g of graves) rows.push(`<dt class="small">${this.link(g)}</dt><dd class="wide epitaph">Day ${g.dead.day}, aged ${g.dead.age}. ${esc(epitaph(g))}</dd>`);
       }
     }
+    const S = stagesOf(b.kind);
+    if (S && !b.built) {
+      rows.length = 0;
+      const n = S.length, now = b.stage || 1;
+      rows.push(`<dt>Stages</dt><dd class="wide"><ol class="stages">${S.map((s, i) => {
+        const got = b.progress * n >= i + 1 - 1e-6;
+        return `<li class="${got ? 'ok' : i < now ? 'on' : ''}">${got ? icon('i-check') : `<i>${i + 1}</i>`}${cap1(s.name)}${i < now && !got ? meter(Math.max(0.03, b.progress * n - i)).replace('low', '').replace('mid', '') : ''}</li>`;
+      }).join('')}</ol></dd>`);
+      const crew = sim.here.filter((f) => f.site === b.id).length;
+      if (!isWaiting(b)) rows.push(`<dt>Builders</dt><dd class="wide">${crew || 'nobody just now'}</dd>`);
+    }
+    if (b.built && b.kind === 'school') {
+      const list = pupilsOf(sim, b);
+      rows.push(`<dt>Pupils</dt><dd class="wide">${list.length ? this.links(list, 5) : 'nobody just now'} (room for ${seatsOf(b)})</dd>`);
+    }
     let tip = '';
     const winter = seasonOf(town.day) === 'winter';
     if (!b.built && b.ruin) tip = `Wrecked by rabbits. Frogs with no job${k.jobs ? ', and its own workers,' : ''} will rebuild it. Drop a frog here to send it to help.`;
+    else if (S && isWaiting(b)) tip = 'The work has stopped until the town hands over the goods for the next stage.';
+    else if (S && !b.built) tip = 'Every frog with no job lends a hand, up to twelve at once. Drop a frog here to send it to help.';
+    else if (b.kind === 'school' && !teacherOf(sim, b)) tip = 'Drop a grown frog here to be the teacher.';
+    else if (b.kind === 'school') tip = 'Froglets come in the daytime. One that finishes school starts every job a level higher.';
+    else if (b.kind === 'cafe' && !b.workers.length) tip = 'Drop a frog here to be the cook.';
     else if (!b.built) tip = 'Frogs with no job build it. Drop a frog here to send it to help.';
     else if (k.keeps) tip = !b.workers.length ? 'Drop a frog here to be the pond keeper.' : winter ? 'The ponds are frozen, so the keeper has nothing to skim until spring.' : 'The keeper goes to whichever pond is dirtiest. Tap a pond to see how clean it is.';
     else if (b.kind === 'guard' && b.workers.length < jobs) tip = 'Drop a frog here to make it a guard. Brave frogs fight best.';
@@ -678,7 +755,15 @@ export class UI {
     let extra = '';
     if (b.kind === 'stump' && nextSize(town)) {
       const why = growBlock(this.sim), next = nextSize(town);
-      extra = `<button class="btn wide ${why ? '' : 'go'}" type="button" data-do="grow" ${why ? 'disabled' : ''}>Grow into a ${next.name.toLowerCase()} (${next.cost} reeds)</button>${why ? `<p class="sub">${why}.</p>` : ''}`;
+      const n = livingFrogs(sim).length, goals = deedsFor(sim, next);
+      if (next.frogs) goals.unshift({ name: `Have ${next.frogs} frogs`, now: Math.min(n, next.frogs), want: next.frogs, done: n >= next.frogs });
+      extra = `<div class="better"><b>${icon('i-up')}To become a ${next.name.toLowerCase()}</b>
+        <ul class="deeds">${goals.map((d) => `<li class="${d.done ? 'ok' : ''}"><i>${d.done ? icon('i-check') : ''}</i><span>${d.name}</span>${d.done || d.want === 1 ? '' : `<em>${d.now}/${d.want}</em>`}</li>`).join('')}</ul>
+        <button class="btn wide ${why ? '' : 'go'}" type="button" data-do="grow" ${why ? 'disabled' : ''}>Grow the town<span class="cost">${price(town, sizeCost(next))}</span></button></div>`;
+    }
+    if (S && isWaiting(b)) {
+      const why = stageBlock(sim, b), s = S[b.stage || 1];
+      extra = `<div class="better"><b>${icon('i-hammer')}Next: the ${s.name}</b><button class="btn wide ${why ? '' : 'go'}" type="button" data-do="stage" ${why ? 'disabled' : ''}>Hand over the goods<span class="cost">${price(town, s.cost)}</span></button></div>`;
     }
     // Three levels: what the next one brings, and what it costs.
     const U = UPGRADES[b.kind], tier = tierOf(b);
@@ -690,7 +775,7 @@ export class UI {
           + (open ? `<button class="btn wide ${why ? '' : 'go'}" type="button" data-do="enlarge" ${why ? 'disabled' : ''}>Improve<span class="cost">${price(town, cost)}</span></button>` : `<small>${why}.</small>`) + '</div>';
       }
     }
-    if (b.kind === 'stump' && !tip) tip = nextSize(town) ? 'When the town has enough frogs, grow the stump to unlock new buildings and store more.' : 'The town is as big as it gets.';
+    if (b.kind === 'stump' && !tip) tip = nextSize(town) ? '' : 'The capital of the whole valley. No town has ever been bigger.';
     const back = costWords(refundOf(b)) || 'nothing';
     const remove = b.kind === 'stump' ? '' : `<button class="btn wide ${this.confirm === 'remove' ? 'warn' : ''}" type="button" data-do="remove">${this.confirm === 'remove' ? 'Really remove it?' : `Remove (gives back ${back})`}</button>`;
     const title = nameOf(b), stars = U && b.built ? `<span class="tier" title="Level ${tier}">${[1, 2, 3].map((n) => icon('i-star', n <= tier ? '' : 'off')).join('')}</span>` : '';
@@ -827,7 +912,7 @@ export class UI {
     this.last.place = key;
     $('place-name').textContent = `${k.name} · ${costWords(costOf(plan.kind))}`;
     const why = $('place-why');
-    why.textContent = plan.ok ? plan.why || 'Drag it into place, then tap the tick' : plan.why;
+    why.textContent = plan.ok ? plan.why || k.about : plan.why;
     why.classList.toggle('bad', !plan.ok);
     $('place-ok').disabled = !plan.ok;
   }
@@ -847,7 +932,7 @@ export class UI {
     const beds = bedCount(town) + town.buildings.filter((b) => b.kind === 'house' && !b.built).length * 2;
     const need = sim.here.filter((f) => !f.dead && grown(f)).length - beds;
     // A plan that nobody is building, because every frog has a job.
-    const stalled = town.buildings.find((b) => !b.built && b.kind !== 'stump' && !sim.here.some((f) => f.site === b.id || (!f.dead && grown(f) && f.job === null && !f.ill)));
+    const stalled = town.buildings.find((b) => !b.built && !isWaiting(b) && b.kind !== 'stump' && !sim.here.some((f) => f.site === b.id || (!f.dead && grown(f) && f.job === null && !f.ill)));
     if (stalled) return `Nobody is building the ${KINDS[stalled.kind].name.toLowerCase()}: drop a frog on it to help`;
     const reedRoom = town.buildings.some((b) => b.kind === 'reeds' && b.built && b.workers.length < KINDS.reeds.jobs);
     if (need > 0 && town.reeds < KINDS.house.cost) return `${need === 1 ? 'One frog has' : `${need} frogs have`} no bed, and a house needs ${KINDS.house.cost} reeds. ${reedRoom ? 'Put more frogs on the reed bed' : 'Wait for the reed cutters'}`;
@@ -921,9 +1006,11 @@ export class UI {
     // The first goals, taught by doing.
     if (!P.milestones.couple && sim.time > 150) return 'Set one frog down beside another to introduce them. Happy frogs fall in love';
     if (!P.milestones.eggs && has('nursery') && sim.here.some((f) => !f.dead && f.partner !== null)) return 'Happy, well-fed couples lay eggs in the nursery pond';
+    const wait = town.buildings.find((b) => isWaiting(b) && !stageBlock(sim, b));
+    if (wait) return `The ${KINDS[wait.kind].name.toLowerCase()} is ready for its next stage: tap it`;
     const n = livingFrogs(sim).length;
     if (next && n < next.frogs && next.frogs - n <= 3) return `${next.frogs - n} more ${next.frogs - n === 1 ? 'frog' : 'frogs'} and the ${SIZES[town.size].name.toLowerCase()} can grow into a ${next.name.toLowerCase()}`;
-    if (next && n >= next.frogs && town.reeds < next.cost) return `Save up ${next.cost} reeds to grow into a ${next.name.toLowerCase()}`;
+    if (next && n >= next.frogs && !deedsFor(sim, next).some((d) => !d.done)) return `Save up ${costWords(sizeCost(next))} to grow into a ${next.name.toLowerCase()}`;
     // Goods made from goods, and better buildings.
     if (can('ropewalk') && !has('ropewalk', false) && town.reeds >= costOf('ropewalk').reeds) return 'Build a rope walk: with rope, buildings can be improved';
     const bench = town.buildings.find((b) => KINDS[b.kind].uses && b.built && !b.workers.length);
@@ -951,6 +1038,11 @@ export class UI {
     }
     // Reeds to spare and nothing pretty yet: decorations cheer the frogs up.
     if (town.size >= 1 && town.reeds >= 25 && !town.buildings.some((b) => KINDS[b.kind].deco)) return 'Reeds to spare? Decorations in the build menu cheer the frogs up';
+    // Then whatever comes next in the town's own story.
+    const free = ['school', 'windmill', 'lighthouse', 'fountain', 'band', 'cafe', 'board'].find((k) => can(k) && !has(k, false) && canPay(town, costOf(k)));
+    if (free) return `Build a ${KINDS[free].name.toLowerCase()}`;
+    const deed = next?.deeds && deedsFor(sim, next).find((d) => !d.done);
+    if (deed) return `To become a ${next.name.toLowerCase()}: ${deed.name[0].toLowerCase()}${deed.name.slice(1)}`;
     return null;
   }
 }

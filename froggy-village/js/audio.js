@@ -204,6 +204,16 @@ export class Sound {
     [784, 988, 1175, 1568].forEach((f, i) => this.tone({ type: 'triangle', f0: f * high, dur: 0.22, vol: 0.07, at: i * 0.09 }));
   }
 
+  // One beat of the frogs' own little tune: a plucked bass, and a reedy melody over it.
+  band(n, vol = 1) {
+    if (!this.ready || vol <= 0.05) return;
+    const tune = [392, 440, 523, 0, 587, 523, 440, 523, 392, 330, 392, 0, 440, 392, 330, 294];
+    const f = tune[n % tune.length], bass = [131, 196, 175, 196][(n >> 1) % 4];
+    if (f) this.tone({ type: 'triangle', f0: f, dur: 0.24, vol: 0.09 * vol, vibrato: 5, vibRate: 7 });
+    if (n % 2 === 0) this.tone({ type: 'sine', f0: bass, dur: 0.2, vol: 0.12 * vol });
+    else this.hiss({ f0: 5200, f1: 3800, dur: 0.05, vol: 0.05 * vol });
+  }
+
   // A rabbit drumming its foot on the ground, far off: two soft low beats.
   drum(vol = 1) {
     if (!this.ready || vol <= 0.02) return;

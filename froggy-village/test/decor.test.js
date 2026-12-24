@@ -9,7 +9,7 @@ import { updateHealth } from '../js/health.js';
 import { nearOwl } from '../js/rabbits.js';
 
 const DT = 1 / 60;
-const NEW = ['bench', 'dew', 'ring', 'owl', 'chimes', 'statue'];
+const NEW = ['bench', 'dew', 'ring', 'owl', 'chimes', 'statue', 'picket', 'pinwheels', 'lilytub', 'arch', 'topiary', 'hammock', 'fairylights', 'gnome', 'sundial', 'blossom'];
 const built = (sim, kind, cx, cy) => { const b = addBuilding(sim.town, kind, cx, cy, true); sim.refreshBoxes(); return b; };
 const at = (f, b) => { const c = rect(b); f.x = c.mx; f.y = c.my + 10; };
 
@@ -124,4 +124,20 @@ test('five decorations make a picture-pretty town', () => {
   assert.equal(decorations(sim.town), 5);
   for (let i = 0; i < 90; i++) sim.update(DT);
   assert.ok(sim.progress.milestones.pretty);
+});
+
+test('three pickets count as one decoration, and a fence is not five of them', () => {
+  const sim = new Sim(3), f = sim.frogs[0];
+  const a = built(sim, 'picket', 3, 3); at(f, a);
+  assert.equal(decoNear(sim, f).mood, 0);
+  built(sim, 'picket', 4, 3); built(sim, 'picket', 5, 3);
+  assert.equal(decoNear(sim, f).mood, 0.08);
+  assert.equal(decorations(sim.town), 0);
+});
+
+test('a hammock is as good a rest as a bench', () => {
+  const sim = new Sim(5), f = sim.frogs[0], b = built(sim, 'hammock', 4, 3);
+  f.state = 'idle'; f.sit = true; f.rest = 0.5; at(f, b);
+  for (let i = 0; i < 300; i++) updateNeeds(sim, f, DT);
+  assert.ok(f.rest > 0.5);
 });

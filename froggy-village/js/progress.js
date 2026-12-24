@@ -2,6 +2,8 @@
 // it passes, the frog book of every colour it has seen, and falling quiet and being
 // founded again if every grown frog is lost. Nothing here draws or touches the page.
 import { KINDS, SIZES, nextSize, unlocked, rect, dayFrac } from './town.js';
+import { canPay, shortOf, pay, sizeCost } from './town.js';
+import { deedsFor, deedTick, deedEvent } from './works.js';
 import { COATS, MARSH_COATS, PATTERNS } from './coats.js';
 import { grown, record, RARE, wanderer, pairUp } from './lives.js';
 
@@ -29,13 +31,25 @@ export const MILESTONES = [
   { id: 'explorer', name: 'Over the hedge', about: 'A frog comes home from exploring the valley.' },
   { id: 'marsh', name: 'Into the marsh', about: 'Clear the way into Reed Marsh.' },
   { id: 'hill', name: 'On the hill', about: 'Clear the way onto Pebble Hill.' },
+  { id: 'made', name: 'Made by hand', about: 'Make rope, a pie, a brick or a tonic.' },
+  { id: 'feast', name: 'Pies for everyone', about: 'Hold a feast.' },
+  { id: 'finest', name: 'Nothing but the best', about: 'Bring a building to level three.' },
+  { id: 'market town', name: 'Market day', about: 'Become a market town.' },
+  { id: 'taught', name: 'Top of the class', about: 'A froglet finishes school.' },
+  { id: 'borough', name: 'A proud borough', about: 'Become a borough.' },
+  { id: 'windmill', name: 'Wind in the sails', about: 'Finish the windmill.' },
+  { id: 'city', name: 'City lights', about: 'Become a city.' },
+  { id: 'dive', name: 'Belly flop', about: 'A frog leaps from the diving board.' },
+  { id: 'lighthouse', name: 'A light in the dark', about: 'Finish the lighthouse.' },
+  { id: 'capital', name: 'Capital of the valley', about: 'Become the capital.' },
+  { id: 'fountain', name: 'The great frog', about: 'Finish the giant frog fountain.' },
   { id: 'crowd', name: 'Standing room only', about: 'Seventy-five frogs live in the town at once.' },
 ];
 const ORDINAL = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
 const REFOUND_DAYS = 2; // how long a quiet town waits for new frogs
 
 export function newProgress() {
-  return { milestones: {}, book: { coats: {}, patterns: {}, rare: {} }, foundings: 1, collapsed: null, quiet: true, t: 0 };
+  return { milestones: {}, book: { coats: {}, patterns: {}, rare: {} }, foundings: 1, collapsed: null, quiet: true, t: 0, deeds: {}, count: {} };
 }
 
 export function saveProgress(sim) {
@@ -44,6 +58,7 @@ export function saveProgress(sim) {
     milestones: { ...P.milestones },
     book: { coats: { ...P.book.coats }, patterns: { ...P.book.patterns }, rare: { ...P.book.rare } },
     foundings: P.foundings, collapsed: P.collapsed && { ...P.collapsed },
+    ...(Object.keys(P.deeds).length ? { deeds: { ...P.deeds } } : {}), ...(Object.keys(P.count).length ? { count: { ...P.count } } : {}), ...(P.seen ? { seen: [...P.seen] } : {}),
   };
 }
 
@@ -54,12 +69,15 @@ export function restoreProgress(sim, data) {
     P.milestones = { ...data.milestones };
     P.book = { coats: { ...B.coats }, patterns: { ...B.patterns }, rare: { ...B.rare } };
     P.foundings = data.foundings || 1;
+    P.deeds = { ...data.deeds };
+    P.count = { ...data.count };
+    if (Array.isArray(data.seen)) P.seen = data.seen.filter((k) => KINDS[k]);
     P.collapsed = data.collapsed ? { ...data.collapsed } : null;
   }
   // A town saved before towns had sizes is as big as its frogs make it.
   if (sim.town.size === undefined || sim.town.size === null) {
     const n = living(sim).length;
-    sim.town.size = Math.max(0, SIZES.findLastIndex((z) => z.frogs <= n));
+    sim.town.size = Math.max(0, SIZES.findLastIndex((z) => !z.deeds && z.frogs <= n));
   }
   // The first look round after loading fills in anything already done, without fuss.
   sim.progress.quiet = true;
@@ -75,8 +93,9 @@ export function growBlock(sim) {
   if (!next) return 'The town is as big as it gets';
   const n = living(sim).length;
   if (n < next.frogs) return `Needs ${next.frogs} frogs (the town has ${n})`;
-  if (sim.town.reeds < next.cost) return `Needs ${next.cost} reeds`;
-  return '';
+  const left = deedsFor(sim, next).filter((d) => !d.done).length;
+  if (left) return `${left} ${left === 1 ? 'deed' : 'deeds'} still to do`;
+  return canPay(sim.town, sizeCost(next)) ? '' : shortOf(sim.town, sizeCost(next));
 }
 
 export function growTown(sim) {
@@ -84,7 +103,7 @@ export function growTown(sim) {
   const town = sim.town;
   const was = SIZES[town.size].name;
   const next = nextSize(town);
-  town.reeds -= next.cost;
+  pay(town, sizeCost(next));
   town.size++;
   record(sim, 'grow', [], `The ${was.toLowerCase()} grew into a ${next.name.toLowerCase()}.`);
   const stump = town.buildings.find((b) => b.kind === 'stump');
@@ -110,11 +129,13 @@ export function decoNear(sim, f) {
     if (d < (k.reach || 160)) n += k.weight || 1;
     if (k.near && d < k.near) near[b.kind] = b.id;
   }
+  // (A few pickets make one decoration.)
+  n = Math.floor(n + 0.01);
   near.mood = n === 0 ? 0 : n === 1 ? 0.08 : n < 4 ? 0.12 : 0.15;
   return near;
 }
 export const decoMood = (sim, f) => decoNear(sim, f).mood;
-export const decorations = (town) => town.buildings.filter((b) => b.built && KINDS[b.kind].deco).length;
+export const decorations = (town) => town.buildings.filter((b) => b.built && KINDS[b.kind].deco && !KINDS[b.kind].row).length;
 
 // ---- the frog book ----
 
@@ -165,6 +186,7 @@ function hit(sim, id) {
 // What happens in the town that counts towards a milestone.
 export function progressEvent(sim, type, e) {
   if (!sim.progress) return;
+  deedEvent(sim, type, e);
   if (type === 'built' && e.kind === 'house') hit(sim, 'home');
   else if (type === 'couple') hit(sim, 'couple');
   else if (type === 'eggs') hit(sim, 'eggs');
@@ -180,9 +202,16 @@ export function progressEvent(sim, type, e) {
   else if (type === 'death' && e.cause === 'old') hit(sim, 'old');
   else if (type === 'explored') hit(sim, 'explorer');
   else if (type === 'opened') hit(sim, e.area);
+  else if (type === 'taught') hit(sim, 'taught');
+  else if (type === 'feast') hit(sim, 'feast');
+  else if (type === 'dive') hit(sim, 'dive');
+  else if (type === 'enlarged' && e.level === 3) hit(sim, 'finest');
+  if (type === 'built' && KINDS[e.kind].great) hit(sim, e.kind);
+  if (type === 'produce' && KINDS.store.holds[e.what]) hit(sim, 'made');
 }
 
 function checks(sim) {
+  deedTick(sim);
   const town = sim.town;
   const alive = living(sim);
   if (town.buildings.some((b) => b.built && b.kind === 'farm' && b.workers.length)) hit(sim, 'farm');
@@ -209,7 +238,7 @@ function collapse(sim) {
   sim.rabbits = sim.rabbits.filter((r) => r.state === 'dead');
   // The buildings fall into ruin, all but the stump and the graveyard.
   for (const b of town.buildings) {
-    if (b.kind === 'stump' || b.kind === 'graveyard' || !b.built && !b.ruin) continue;
+    if (b.kind === 'stump' || b.kind === 'graveyard' || KINDS[b.kind].great || !b.built && !b.ruin) continue;
     b.built = false;
     b.ruin = true;
     b.progress = Math.min(b.progress, KINDS[b.kind].fence ? 0.3 : 0.45);

@@ -15,6 +15,7 @@ import { newLife, plan, arrive, updateAct, updateInside, updateNeeds, isStarving
 import { newCoat } from './coats.js';
 import { newProgress, saveProgress, restoreProgress, progressTick, progressEvent, growTown, enlarge } from './progress.js';
 import { feast } from './goods.js';
+import { nextStage, isWaiting } from './works.js';
 import {
   NAMES, LIFESPAN, updateLives, updateBody, maybeNewcomer, marshNewcomer, record, stageOf, grown, canPair, bury, freePlot, ashore, dropBody, die,
 } from './lives.js';
@@ -515,7 +516,7 @@ export class Sim {
       return;
     }
     // By a bench, frogs would rather sit than wander.
-    const bench = f.near?.bench !== undefined;
+    const bench = (f.near?.bench ?? f.near?.hammock) !== undefined;
     const r = rng();
     if (r < (bench ? 0.25 : 0.6)) {
       this.startWander(f);
@@ -563,7 +564,7 @@ export class Sim {
     let target = null;
     // Now and then a frog heads for a bench or a fairy ring it can see.
     // (Chance is only drawn when there is one, so towns without them play out as before.)
-    const deco = this.nearestOf(f, ['bench', 'ring'], 320);
+    const deco = this.nearestOf(f, ['bench', 'ring', 'hammock'], 320);
     if (deco && rng.chance(0.25)) {
       const c = rect(deco);
       target = deco.kind === 'ring' ? { x: c.mx + rng.range(-25, 25), y: c.my + rng.range(-20, 20) } : { x: c.mx + rng.range(-14, 14), y: c.my + 16 };
@@ -669,8 +670,9 @@ export class Sim {
       f.sqV += 2.4;
       const p = pondAt(this.world, f.x, f.y);
       if (p) {
-        this.emit('splash', { x: f.x, y: f.y, strength: 0.3, small: true });
-        this.enterSwim(f, p, 0);
+        // Off the diving board: a proper splash, and a very pleased frog.
+        if (h.dive) { f.fun = Math.min(1, f.fun + h.dive); f.wet = 1; f.joy = 2; this.emit('splash', { id: f.id, x: f.x, y: f.y, strength: 1, small: false }); } else this.emit('splash', { x: f.x, y: f.y, strength: 0.3, small: true });
+        this.enterSwim(f, p, h.dive ? 0.5 : 0);
       } else {
         f.landFail = 0;
         this.nextHop(f);
@@ -1326,6 +1328,11 @@ export class Sim {
     return feast(this);
   }
 
+  // Pays for the next stage of a great work.
+  payStage(id) {
+    return nextStage(this, id);
+  }
+
   // Pays for the way into a new area, and sets the frogs to clearing it.
   openArea(area) {
     return startOpening(this, area);
@@ -1426,7 +1433,7 @@ export class Sim {
     // The clinic takes in the sick and the weak of any age; a well frog dropped there is its nurse.
     if (b.built && k.ward && needsCare(f)) return f.ward === b.id ? 'same' : wardFree(b) ? 'treat' : 'full';
     if (!grown(f) && (!b.built || k.jobs || k.beds)) return 'young';
-    if (!b.built) return 'build';
+    if (!b.built) return isWaiting(b) ? 'none' : 'build';
     if (k.jobs) return f.job === b.id ? 'same' : b.workers.length >= jobsOf(b) ? 'full' : 'job';
     if (k.beds) return f.home === b.id ? 'same' : b.residents.length >= bedsOf(b) ? 'full' : 'home';
     return 'none';
@@ -1513,7 +1520,7 @@ export class Sim {
         skill: { ...f.skill }, born: f.born, traits: [...f.traits],
         lifespan: f.lifespan, parents: [...f.parents], partner: f.partner, widowed: f.widowed, kids: [...f.kids], gen: f.gen,
         grownSize: f.grownSize, rare: f.rare, dead: f.dead && { ...f.dead }, grave: f.grave && { ...f.grave },
-        gone: f.state === 'gone', grief: f.grief, mourning: f.mourning, visitDay: f.visitDay, starve: f.starve, layT: f.layT,
+        gone: f.state === 'gone', grief: f.grief, mourning: f.mourning, visitDay: f.visitDay, starve: f.starve, layT: f.layT, school: f.school || undefined, taught: f.taught || undefined,
         nest: f.nest, carrying: null, carrier: null,
         wet: f.wet, health: f.health, ill: f.ill && { ...f.ill }, ward: f.ward, immune: [...f.immune], snifT: f.snifT, glumT: f.glumT, away: f.away, hurtBy: f.hurtBy, harm: f.harm && { ...f.harm },
         marsh: f.marsh || undefined, fav: f.fav || undefined, trips: f.trips || undefined,

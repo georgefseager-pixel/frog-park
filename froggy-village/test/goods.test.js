@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { Sim } from '../js/sim.js';
 import {
   KINDS, GOODS, MADE, UPGRADES, SIZES, addBuilding, capacity, costOf, upgradeCost, refundOf, bedsOf, jobsOf, wardOf, broodOf, tierOf, speedOf, hpOf, nameOf, DAY,
+  holds,
 } from '../js/town.js';
 import { enlargeBlock, feastBlock, feastPies, waitingFor, keeps } from '../js/goods.js';
 import { catchIll } from '../js/health.js';
@@ -25,7 +26,12 @@ test('every good has somewhere to come from, somewhere to go, and a price in goo
     b.level = 3; assert.equal(upgradeCost(b), null);
   }
   // Nothing needs a good that cannot be made before it is needed.
-  for (const kind in KINDS) for (const g in KINDS[kind].needs || {}) assert.ok(capacityAlone(g) >= KINDS[kind].needs[g], `${kind} can be paid for from the stump`);
+  for (const kind in KINDS) for (const g in KINDS[kind].needs || {}) if (!KINDS[kind].great) assert.ok(capacityAlone(g) >= KINDS[kind].needs[g], `${kind} can be paid for from the stump`);
+  // Great works take storehouses too: two of the best are enough for any stage.
+  const best = { kind: 'store', built: true, level: 3 };
+  for (const kind in KINDS) for (const s of [{ cost: costOf(kind) }, ...(KINDS[kind].stages || [])]) {
+    for (const g in s.cost || {}) assert.ok((capacityAlone(g) || 0) + 2 * holds(best, g) >= s.cost[g], `${kind}: ${s.cost[g]} ${g} fits in the stores`);
+  }
 });
 const capacityAlone = (g) => KINDS.stump[g];
 

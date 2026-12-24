@@ -2,8 +2,12 @@
 // joined into a single mesh; windows are a second material so they can light up at night.
 import * as THREE from '../lib/three.module.min.js';
 import { TAU, merge, mat, ball, cyl, box, dome, lump, porthole, doorway } from './geo.js';
+import { school, band, cafe, board, GREAT, sails, scaffold, grandStump } from './landmarks.js';
+import { picket, arch, topiary, pinwheels, pinwheel, PINWHEELS, hammock, sundial, lilytub, blossom, fairylights, bulbs, gnome } from './pretty.js';
+import { seasonOf } from './seasons.js';
+import { boardOf, BOARD_HIGH } from './outings.js';
 import { ropewalk, kitchen, still, kiln, store, dressing } from './workshops.js';
-import { KINDS, CELL, UPGRADES, rect, bedsOf, tierOf, hpOf } from './town.js';
+import { KINDS, CELL, UPGRADES, rect, bedsOf, tierOf, hpOf, dayFrac, NIGHT_AT } from './town.js';
 import { areaAt } from './world.js';
 import { today, EGG_DAYS, plotSpot } from './lives.js';
 import { paintFace } from './faces.js';
@@ -368,6 +372,7 @@ export function bellGeo() {
 // What the stump gains as the town grows: bunting for a hamlet, a mushroom turret for a
 // village, and a golden star on top for a town.
 function stumpTier(n) {
+  if (n > 3) return grandStump(n);
   const p = [];
   if (n === 1) {
     // Bunting from the flagpole down to the sprouting twig and round to the back.
@@ -650,7 +655,9 @@ function stones() {
   return [[-10, -11, 11, 0xd8d3c6], [12, -4, 10, 0xc3bfb4], [-4, 13, 11.5, 0xcdc6b4]].map(([x, z, r, c]) => cyl(r * 0.92, r, 3, x, 1.5, z, c, 9));
 }
 
-const MAKERS = { ropewalk, kitchen, still, kiln, store, bigreeds, quarry, cottage, wall, stones, bench, dew, ring, owl, chimes, statue, flowers, lantern, house, stump, larder, farm, reeds, nursery, graveyard, well, herbs, clinic, hedge, snare, guard, tower, bell, hut };
+// A great work, whole: all its stages together (for the see-through plan before it is begun).
+const whole = (kind) => () => [...GREAT[kind]().flatMap((s) => s.parts), ...(kind === 'windmill' ? sails().map((p) => ({ ...p, m: new THREE.Matrix4().makeTranslation(0, 128, 54).multiply(p.m) })) : [])];
+const MAKERS = { picket: () => picket(), arch, topiary, pinwheels: () => pinwheels(), hammock, sundial, lilytub, blossom: () => blossom(), fairylights: () => fairylights(), gnome, school, band, cafe, board: () => board(), windmill: whole('windmill'), lighthouse: whole('lighthouse'), fountain: whole('fountain'), ropewalk, kitchen, still, kiln, store, bigreeds, quarry, cottage, wall, stones, bench, dew, ring, owl, chimes, statue, flowers, lantern, house, stump, larder, farm, reeds, nursery, graveyard, well, herbs, clinic, hedge, snare, guard, tower, bell, hut };
 const geos = new Map();
 
 // The joined-up model for a kind of building. Material 0 is paint, 1 is window glass.
@@ -664,6 +671,26 @@ export function modelGeo(kind, area = 'home') {
   return geos.get(key);
 }
 
+// Everything a menu's picture of a building shows: the model, and the parts of it that move.
+export function portraitOf(kind) {
+  const list = [{ geo: modelGeo(kind) }];
+  if (kind === 'pinwheels') PINWHEELS.forEach((at, i) => list.push({ geo: kept(`pinwheel${i}`, () => plain(pinwheel(i))), at: at.slice(0, 3) }));
+  if (kind === 'bell') list.push({ geo: bellGeo(), at: [0, 56, 0] });
+  if (kind === 'chimes') list.push({ geo: chimeGeo(), at: [15, 57, 0] });
+  if (kind === 'fairylights') list.push({ geo: kept('bulbs', () => plain(bulbs())) });
+  return list;
+}
+
+// Which sides of a picket fence have more fence beside them: see picket().
+const links = (town, b) => [[1, 0, 1], [0, 1, 2], [-1, 0, 4], [0, -1, 8]].reduce((n, [dx, dy, bit]) => n + (town.buildings.some((o) => o.kind === b.kind && o.cx === b.cx + dx && o.cy === b.cy + dy) ? bit : 0), 0);
+const dropM = new THREE.Matrix4();
+const plain = (parts) => merge(parts.map((p) => ({ ...p, group: p.group ?? 0 })));
+const kept = (key, make) => { if (!geos.has(key)) geos.set(key, make()); return geos.get(key); };
+export const stageGeos = (kind) => kept(`${kind}/stages`, () => GREAT[kind]().map(({ base, top, parts }) => ({ base, top, geo: plain(parts) })));
+const sailGeo = () => kept('sails', () => plain(sails()));
+const scaffoldGeo = (r) => kept(`scaffold${r}`, () => plain(scaffold(r)));
+const boardGeo = (tier) => kept(`board${tier}`, () => plain(board(BOARD_HIGH[tier - 1])));
+
 // The finery of an improved building, as one mesh.
 export function fineryGeo(kind, tier) {
   const key = `${kind}+${tier}`;
@@ -673,6 +700,7 @@ export function fineryGeo(kind, tier) {
 // Where the little annexes stand: x, z, size, turn. The first half come with level two.
 const ANNEXES = {
   house: [[50, 22, 0.55, 0.5], [-50, 14, 0.5, -0.5]],
+  board: [],
   cottage: [[48, 24, 0.5, 0.5], [-49, 18, 0.46, -0.5]],
   larder: [[-39, 24, 0.46, -0.5], [40, 20, 0.4, 0.5], [-24, 42, 0.32, -0.3], [28, 40, 0.3, 0.3]],
 };
@@ -693,6 +721,7 @@ function materials() {
     paint: new THREE.MeshLambertMaterial({ vertexColors: true }),
     glass: new THREE.MeshBasicMaterial({ color: 0x55657a }),
     earth: new THREE.MeshLambertMaterial({ color: 0xb89465 }),
+    bulb: new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0 }),
     stake: new THREE.MeshLambertMaterial({ color: 0xc79a5e }),
     frame,
     flat: new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
@@ -707,6 +736,7 @@ const dayGlass = new THREE.Color(0x55657a), nightGlass = new THREE.Color(0xffd66
 let nightNow = 0;
 export function setNight(night) {
   nightNow = night;
+  materials().bulb.emissiveIntensity = 0.12 + 0.55 * night;
   materials().glass.color.copy(dayGlass).lerp(nightGlass, night);
 }
 
@@ -902,13 +932,33 @@ export class BuildingView {
     if (k.beds) this.sign = new Sign(this.group, -this.w / 2 + 8, this.d / 2 + 4);
 
     if (b.kind === 'stump') {
-      this.tiers = [1, 2, 3].map((n) => {
+      this.tiers = [1, 2, 3, 4, 5, 6, 7].map((n) => {
         const m = new THREE.Mesh(tierGeo(n), [S.paint, S.glass]);
         m.visible = false;
         this.model.add(m);
         return m;
       });
     }
+    if (b.kind === 'pinwheels') {
+      this.spin = PINWHEELS.map(([x, y, z], i) => {
+        const m = new THREE.Mesh(kept(`pinwheel${i}`, () => plain(pinwheel(i))), S.paint);
+        m.position.set(x, y, z);
+        this.model.add(m);
+        return m;
+      });
+    }
+    if (b.kind === 'fairylights') {
+      this.bulbs = new THREE.Mesh(kept('bulbs', () => plain(bulbs())), S.bulb);
+      this.model.add(this.bulbs);
+    }
+    if (b.kind === 'sundial') {
+      // The shadow of the hand, creeping round the face.
+      this.hand = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 12).rotateX(-Math.PI / 2).translate(0, 0, -6), new THREE.MeshBasicMaterial({ color: 0x5a5348, transparent: true, opacity: 0.55, depthWrite: false }));
+      this.hand.position.set(0, 27.9, 0);
+      this.model.add(this.hand);
+    }
+    if (k.great) this.makeStages(b.kind);
+    if (k.bank) this.model.visible = false;
     // The finery of the second and third levels, made when it is first needed.
     if (UPGRADES[b.kind]) this.finery = [null, null];
     if (b.kind === 'lantern') {
@@ -986,6 +1036,29 @@ export class BuildingView {
       this.finery.forEach((m, i) => { if (m) m.visible = b.built && i === tier - 2; });
       if (KINDS[b.kind].solid) s *= [1, 1.06, 1.12][tier - 1];
     }
+    if (this.spin) {
+      const gust = sim && sim.sky && sim.sky !== 'clear' ? 7 : 2.4;
+      this.spin.forEach((m, i) => { m.rotation.z -= dt * gust * (1 + 0.3 * Math.sin(t * 0.7 + i * 2 + this.x)); });
+    }
+    if (this.hand && sim) {
+      const u = dayFrac(sim.town) / NIGHT_AT;
+      this.hand.visible = b.built && u < 1 && (!sim.sky || sim.sky === 'clear');
+      this.hand.rotation.y = 1.9 - 3.8 * u;
+      this.hand.scale.z = 0.75 + 0.5 * Math.abs(u - 0.5);
+    }
+    // The gnome has always turned a little by morning.
+    if (b.kind === 'gnome' && sim) this.model.rotation.y = Math.sin(sim.town.day * 2.4 + b.id) * 0.9;
+    // A blossom tree dresses for the season, and pickets join up with their neighbours.
+    if (sim && (b.kind === 'blossom' || b.kind === 'picket')) {
+      const look = b.kind === 'blossom' ? seasonOf(sim.town.day) : this.n !== sim.town.buildings.length ? links(sim.town, b) : this.looks;
+      this.n = sim.town.buildings.length;
+      if (look !== this.looks) {
+        this.looks = look;
+        this.model.geometry = kept(`${b.kind}/${look}`, () => plain(b.kind === 'blossom' ? blossom(look) : picket(look)));
+      }
+    }
+    if (this.stages) s = this.showStages(b, t, dt);
+    if (KINDS[b.kind].bank && sim) this.showBoard(b, sim);
     if (this.tiers && sim) {
       const size = sim.town.size || 0;
       if (this.size !== undefined && size > this.size) this.pop = 0.5;
@@ -993,7 +1066,7 @@ export class BuildingView {
       this.tiers.forEach((m, i) => { m.visible = i + 1 <= size; });
       // Bunting only until the turret grows: the turret has its own flags.
       if (size >= 2) this.tiers[0].visible = false;
-      s *= 1 + 0.05 * size;
+      s *= 1 + 0.05 * Math.min(size, 3) + 0.03 * Math.max(0, size - 3);
     }
     this.model.scale.set(s, s * (b.built ? 1 : 0.9 + 0.1 * Math.sin(t * 9) * (b.busy ? 1 : 0)), s);
     // Knocked down by rabbits: the wreck lies askew. A building being battered shakes.
@@ -1049,6 +1122,102 @@ export class BuildingView {
       }
       p.needsUpdate = true;
     }
+  }
+
+  // ---- great works ----
+
+  // One mesh for each stage, and whatever turns, shines or splashes when it is done.
+  makeStages(kind) {
+    const S = materials();
+    this.group.remove(this.model);
+    this.model = new THREE.Group();
+    this.group.add(this.model);
+    this.stages = stageGeos(kind).map(({ base, top, geo }) => {
+      const m = new THREE.Mesh(geo, [S.paint, S.glass]);
+      m.visible = false;
+      this.model.add(m);
+      return { m, base, top };
+    });
+    this.frame = new THREE.Mesh(scaffoldGeo(this.w * 0.47), S.paint);
+    this.model.add(this.frame);
+    if (kind === 'windmill') {
+      this.sails = new THREE.Mesh(sailGeo(), S.paint);
+      this.sails.position.set(0, 128, 54);
+      this.model.add(this.sails);
+    } else if (kind === 'lighthouse') {
+      // Two long soft beams, sweeping round at night.
+      this.beam = new THREE.Group();
+      this.beam.position.y = 194;
+      const g = new THREE.CylinderGeometry(9, 74, 520, 14, 1, true).rotateX(Math.PI / 2).translate(0, 0, -270);
+      // The light fades away with distance.
+      const far = g.attributes.position, tint = new Float32Array(far.count * 3);
+      for (let i = 0; i < far.count; i++) tint.fill(far.getZ(i) < -300 ? 0 : 1, i * 3, i * 3 + 3);
+      g.setAttribute('color', new THREE.BufferAttribute(tint, 3));
+      this.beamMat = new THREE.MeshBasicMaterial({ color: 0xffeaa0, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+      for (const turn of [0, Math.PI]) { const m = new THREE.Mesh(g, this.beamMat); m.rotation.y = turn; this.beam.add(m); }
+      this.beam.rotation.x = 0;
+      this.model.add(this.beam);
+    } else {
+      // Drops of water, thrown up from the frog's mouth and the rim of the basin.
+      this.drops = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 5), new THREE.MeshLambertMaterial({ color: 0xd4f4ff, emissive: 0x3a8fb0, transparent: true, opacity: 0.85 }), 84);
+      this.drops.frustumCulled = false;
+      this.model.add(this.drops);
+    }
+  }
+
+  // Each stage rises from the one below as the work goes on. Returns the size of it all.
+  showStages(b, t, dt) {
+    const n = this.stages.length, done = b.built ? n : b.progress * n;
+    let top = 24;
+    this.stages.forEach((st, i) => {
+      const u = Math.max(0, Math.min(1, done - i));
+      st.m.visible = u > 0.01;
+      const k = 0.08 + 0.92 * u;
+      st.m.scale.set(u < 1 ? 0.96 + 0.04 * u : 1, k, u < 1 ? 0.96 + 0.04 * u : 1);
+      st.m.position.y = st.base * (1 - k);
+      if (u > 0.01) top = Math.max(top, st.base + (st.top - st.base) * u);
+    });
+    this.high = top;
+    this.frame.visible = !b.built;
+    this.frame.scale.y = (top + 16) / 108;
+    if (this.sails) {
+      const u = Math.max(0, Math.min(1, done - (n - 1)));
+      this.sails.visible = u > 0.02;
+      this.sails.scale.setScalar(Math.max(0.05, u));
+      if (b.built) this.sails.rotation.z -= dt * 0.7;
+    }
+    if (this.beam) {
+      this.beam.visible = b.built && nightNow > 0.05;
+      this.beamMat.opacity = 0.2 * nightNow;
+      this.beam.rotation.y = t * 0.55;
+    }
+    if (this.drops) {
+      this.drops.visible = b.built;
+      if (b.built) {
+        const M = dropM;
+        for (let i = 0; i < 84; i++) {
+          const big = i < 36, a = big ? ((i % 3) - 1) * 0.36 : (((i - 36) % 8) / 8) * TAU + 0.2, u = (t * (big ? 0.62 : 0.8) + (big ? Math.floor(i / 3) / 12 : Math.floor((i - 36) / 8) / 6)) % 1;
+          // From the frog's mouth out over the basin, or from the rim in towards the plinth.
+          const r = big ? 34 + u * 40 : 78 - u * 26, y = big ? 98 + 34 * u - 122 * u * u : 18 + 4 * 26 * u * (1 - u) - 6 * u;
+          const s = (big ? 3 : 2.1) * (0.75 + 0.25 * Math.sin(i * 7.3 + t * 9));
+          M.makeScale(s, s * 1.25, s).setPosition(Math.sin(a) * r, y, Math.cos(a) * r);
+          this.drops.setMatrixAt(i, M);
+        }
+        this.drops.instanceMatrix.needsUpdate = true;
+      }
+    }
+    return b.built && this.pop > 0 ? 1 + Math.sin((1 - this.pop / 0.5) * Math.PI) * 0.06 : 1;
+  }
+
+  // The diving board faces the water, and grows taller with each level.
+  showBoard(b, sim) {
+    const tier = tierOf(b);
+    if (this.boardTier !== tier) {
+      this.boardTier = tier;
+      this.model.geometry = boardGeo(tier);
+    }
+    if (!this.boardTo) { const B = boardOf(sim.world, b); this.boardTo = B; this.model.visible = true; }
+    if (this.boardTo) this.model.rotation.y = this.boardTo.dir;
   }
 
   // Homes and stores gain little copies of themselves round the sides; the rest are dressed up.
@@ -1180,6 +1349,7 @@ export class Ghost {
     const k = KINDS[g.kind];
     const w = k.w * CELL, d = k.h * CELL;
     this.model.geometry = modelGeo(g.kind);
+    this.model.rotation.y = g.dir || 0;
     this.group.position.set(g.cx * CELL + w / 2, 0, g.cy * CELL + d / 2);
     const color = g.ok ? 0x9dff8a : 0xff7a6b;
     this.material.color.set(color);

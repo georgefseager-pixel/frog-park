@@ -1,6 +1,6 @@
 // A simple stand-in for a careful player, for the long tests: it builds what the town
 // needs as reeds allow and gives every grown frog with nothing to do a job.
-import { KINDS, UPGRADES, COLS, ROWS, canPlace, bedCount, rect, unlocked, capacity, jobsOf, tierOf, upgradeCost, costOf, canPay } from '../js/town.js';
+import { KINDS, UPGRADES, COLS, ROWS, canPlace, bedCount, rect, unlocked, capacity, jobsOf, tierOf, upgradeCost, costOf, canPay, sizeCost, nextSize } from '../js/town.js';
 import { growBlock, living } from '../js/progress.js';
 import { enlargeBlock } from '../js/goods.js';
 import { grown, freePlot } from '../js/lives.js';
@@ -8,6 +8,7 @@ import { daysToWinter, isWinter } from '../js/seasons.js';
 import { wardFree } from '../js/health.js';
 import { checkup } from '../js/checkup.js';
 import { AREAS, areaAt } from '../js/world.js';
+import { deedsFor, isWaiting, isGreat, stagesOf } from '../js/works.js';
 import { trails, atGap, openBlock, priceOf, crewSize, neighbourhoods } from '../js/valley.js';
 
 const count = (t, kind) => t.buildings.filter((b) => b.kind === kind).length;
@@ -101,7 +102,13 @@ function valleyStep(sim) {
 }
 const canPlaceCottage = (sim) => unlocked(sim.town, 'cottage') && sim.town.pebbles >= KINDS.cottage.stone;
 // Putting reeds by for the way into the next area.
-const saving = (sim) => sim.town.size >= 2 && !sim.valley.opening && trails(sim).some((id) => sim.valley.seen[id]) && capacity(sim.town, 'reeds') >= priceOf(sim).reeds && daysToWinter(sim.town.day) > 5 && !isWinter(sim.town);
+// The same for a bigger town once its deeds are done, and for the next stage of a great work.
+const grand = (sim) => {
+  const t = sim.town, size = nextSize(t);
+  if (daysToWinter(t.day) <= 3 || isWinter(t)) return false;
+  return t.buildings.some(isWaiting) || (t.size >= 3 && size && !deedsFor(sim, size).some((d) => !d.done));
+};
+const saving = (sim) => grand(sim) || sim.town.size >= 2 && !sim.valley.opening && trails(sim).some((id) => sim.valley.seen[id]) && capacity(sim.town, 'reeds') >= priceOf(sim).reeds && daysToWinter(sim.town.day) > 5 && !isWinter(sim.town);
 function valleyWants(sim) {
   const t = sim.town, open = sim.world.open;
   if (open.length === 1) return null;
@@ -116,10 +123,12 @@ function valleyWants(sim) {
 }
 
 // Workshops, a storehouse, better buildings and feasts, for a town with frogs to spare.
-const WORKSHOPS = [['ropewalk', 16], ['store', 20], ['kitchen', 26], ['kiln', 26], ['still', 34]];
+const WORKSHOPS = [['ropewalk', 16], ['store', 20], ['kitchen', 26], ['kiln', 26], ['still', 34], ['school', 24], ['band', 24], ['cafe', 30], ['windmill', 30], ['board', 30], ['lighthouse', 30], ['fountain', 30]];
 function goodsWants(sim) {
   const t = sim.town, n = living(sim).length;
   for (const [k, many] of WORKSHOPS) if (n >= many && unlocked(t, k) && !t.buildings.some((b) => b.kind === k)) return k;
+  // Big plans need room for the goods.
+  if (t.size >= 4 && n >= 30 && t.buildings.filter((b) => b.kind === 'store').length < Math.min(3, t.size - 2)) return 'store';
   return null;
 }
 // What a player would improve first: what the town is shortest of.
@@ -128,13 +137,19 @@ function improve(sim) {
   const t = sim.town;
   const all = t.buildings.filter((b) => b.built && UPGRADES[b.kind] && !enlargeBlock(sim, b)).sort((a, b) => tierOf(a) - tierOf(b) || FIRST.indexOf(a.kind) - FIRST.indexOf(b.kind));
   // Workshops come before finery: their rope is put by.
-  const next = goodsWants(sim), rope = next ? costOf(next).rope || 0 : 0;
-  const pick = all.find((b) => t.rope - (upgradeCost(b).rope || 0) >= rope);
+  // So do the next stage of a great work, and growing the town once its deeds are done.
+  const next = goodsWants(sim), put = {};
+  const by = (cost) => { for (const g in cost || {}) if (g !== 'reeds') put[g] = Math.max(put[g] || 0, cost[g]); };
+  if (next) by(costOf(next));
+  for (const b of t.buildings) if (isGreat(b) && !b.built && (b.stage || 1) < stagesOf(b.kind).length) by(stagesOf(b.kind)[b.stage || 1].cost);
+  const size = nextSize(t);
+  if (size && !deedsFor(sim, size).some((d) => !d.done)) by(sizeCost(size));
+  const pick = all.find((b) => Object.entries(upgradeCost(b)).every(([g, n]) => t[g] - n >= (put[g] || 0)));
   if (pick) sim.enlarge(pick.id);
 }
 
 export function playerStep(sim, valley = false) {
-  if (valley) { valleyStep(sim); if (!saving(sim) && sim.town.reeds >= 30) improve(sim); if (isWinter(sim.town) || sim.town.pies > 60) sim.feast(); }
+  if (valley) { valleyStep(sim); if (!saving(sim) && sim.town.reeds >= 30) improve(sim); if (isWinter(sim.town) || sim.town.pies > 60) sim.feast(); for (const b of sim.town.buildings) if (isWaiting(b)) sim.payStage(b.id); }
   const t = sim.town;
   // The rabbits are here: ring the bell.
   if (sim.raid && sim.raid.stage === 'on' && !sim.raid.bell) sim.ringBell(true);
@@ -167,11 +182,11 @@ export function playerStep(sim, valley = false) {
     }
   }
   // Plans nobody is building: send two frogs over, as a player would drop them there.
-  for (const site of t.buildings.filter((b) => !b.built)) {
+  for (const site of t.buildings.filter((b) => !b.built && !isWaiting(b))) {
     const free = (f) => !f.dead && grown(f) && !f.ill && f.site === null && f.ward === null && f.state !== 'inside' && f.state !== 'held' && f.state !== 'air';
     let hands = sim.frogs.filter((f) => f.site === site.id).length;
     for (const f of sim.frogs.filter(free).sort((x, y) => (x.job === null ? 0 : 1) - (y.job === null ? 0 : 1))) {
-      if (hands >= 2) break;
+      if (hands >= (isGreat(site) ? 6 : 2)) break;
       if (sim.useBuilding(f, site, true) === 'build') hands++;
     }
   }
@@ -189,7 +204,7 @@ export function playerStep(sim, valley = false) {
     || b.kind === 'hut'
     || (b.kind === 'clinic' && (b.patients || []).length)));
   if (valley && t.reeds > 25 && t.flies > living(sim).length) urgent.push(...t.buildings.filter((b) => b.built && KINDS[b.kind].uses && !b.workers.length && t[KINDS[b.kind].makes] < capacity(t, KINDS[b.kind].makes)));
-  if (valley) urgent.push(...t.buildings.filter((b) => b.built && b.kind === 'quarry' && !b.workers.length));
+  if (valley) urgent.push(...t.buildings.filter((b) => b.built && ['quarry', 'school', 'cafe'].includes(b.kind) && !b.workers.length));
   // Guards that have fallen are replaced.
   if (t.day >= 10) urgent.push(...t.buildings.filter((b) => b.built && b.kind === 'guard' && b.workers.length < jobsOf(b)));
   for (const b of urgent) {
@@ -198,7 +213,7 @@ export function playerStep(sim, valley = false) {
     if (spare) sim.useBuilding(spare, b, true);
   }
   // Jobs: undertaker and nursery minder first, then food, then reeds.
-  const order = ['graveyard', 'nursery', 'hut', 'farm', 'guard', ...(valley ? ['ropewalk', 'kitchen', 'kiln', 'still'] : []), 'reeds', 'bigreeds', 'quarry', 'clinic', 'herbs', 'tower'];
+  const order = ['graveyard', 'nursery', 'hut', 'farm', 'guard', ...(valley ? ['ropewalk', 'kitchen', 'kiln', 'still', 'school', 'cafe'] : []), 'reeds', 'bigreeds', 'quarry', 'clinic', 'herbs', 'tower'];
   for (const f of sim.frogs) {
     if (f.dead || !grown(f) || f.job !== null || f.ill || f.ward !== null || f.state === 'inside' || f.state === 'held' || f.state === 'air') continue;
     for (const k of order) {

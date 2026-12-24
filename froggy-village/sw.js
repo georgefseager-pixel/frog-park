@@ -2,12 +2,17 @@
 // fresh when the network is there; the copies kept here are only used when the phone is
 // offline. Bump VERSION whenever the game changes: a new VERSION is how a phone with the
 // game on its home screen learns there is an update, and the game then offers to switch.
-const VERSION = 'froggy-16';
+const VERSION = 'froggy-17';
 const FILES = [
   './',
   'index.html',
   'style.css',
   'manifest.webmanifest',
+  'js/landmarks.js',
+  'js/outings.js',
+  'js/pictures.js',
+  'js/pretty.js',
+  'js/works.js',
   'lib/three.core.min.js',
   'lib/three.module.min.js',
   'js/audio.js',

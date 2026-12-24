@@ -2,6 +2,7 @@
 // the trees, opening an area, and looking after a town that sprawls over several of them.
 // Nothing here draws or touches the page.
 import { makeRng } from './rng.js';
+import { finished } from './works.js';
 import { AREAS, AREA_IDS, openArea, areaAt } from './world.js';
 import { KINDS, isWorkTime, isLunch, isBedtime, rect, bedsOf, buildingById, capacity, mealsIn } from './town.js';
 import { grown, today, record, wanderer, tooCrowded, ageOf } from './lives.js';
@@ -148,7 +149,7 @@ function comeHome(sim, trip) {
   const old = f.stage === 'elder' || ageOf(sim, f) >= f.lifespan;
   const tough = (has(f, 'hardy') ? 0.6 : 1) * (has(f, 'clumsy') ? 1.5 : 1) * (old ? 1.8 : 1) * levelOf(sim).ill;
   // The very first explorer always comes home.
-  if (!trip.first && rng.chance(0.045 * tough)) {
+  if (!trip.first && rng.chance(0.045 * tough) && !lit(sim)) {
     f.x = gap.x; f.y = gap.y;
     depart(sim, f, 'lost', `{0} went to explore ${place}, and never came back.`);
     return;
@@ -374,14 +375,16 @@ export function raidFrom(sim, raid) {
 // Whether a lookout can see this raid gathering. In a town of one meadow any lookout can.
 // In a bigger one each watchtower minds its own area, but from Pebble Hill you see over
 // everything except the marsh and its mist.
+const lit = (sim) => finished(sim.town, 'lighthouse');
 export function lookoutSees(sim, raid, onDuty) {
+  if (lit(sim)) return true;
   if (!sprawls(sim) || !raid.area) return onDuty.length > 0;
   return onDuty.some((f) => {
     const b = buildingById(sim.town, f.job), at = b && areaOfBuilding(b);
     return at === raid.area || (at === 'hill' && raid.area !== 'marsh');
   });
 }
-export const misty = (sim, raid) => sprawls(sim) && raid.area === 'marsh';
+export const misty = (sim, raid) => sprawls(sim) && raid.area === 'marsh' && !lit(sim);
 
 // ---- each moment ----
 

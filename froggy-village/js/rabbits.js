@@ -796,6 +796,7 @@ function chewing(sim, r, dt) {
 export function wear(sim, b, amount) {
   if (!b.built) return true;
   if (b.kind === 'stump') return false;
+  if (KINDS[b.kind].great) return true; // far too well built: it gives up
   b.wear = (b.wear || 0) + amount;
   if (b.wear < buildingHp(b)) return false;
   wreck(sim, b);

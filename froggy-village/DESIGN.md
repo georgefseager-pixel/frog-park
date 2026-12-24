@@ -567,6 +567,25 @@ Added in Stage 2 of the roadmap. A town is made of areas, each 20 by 36 squares.
 
 **Keeping it quick.** All frogs are drawn in shared batches, one for each body part (`js/crowd.js`), and scenery in thirds of an area. A town of 150 frogs in three areas takes 268 draw calls at the usual zoom, where a 42-frog town took 630 before. The rules take about 0.7 thousandths of a second a step on the test machine, down from 2.
 
+## A town worth filling
+
+Added in Stage 3 of the roadmap. Prices and numbers live in `js/town.js`; the rules are in `js/goods.js` (goods and levels), `js/outings.js` (school, band, café, diving board) and `js/works.js` (great works and deeds).
+
+- **Goods made from goods.** Flies, reeds, herbs and pebbles are gathered. A rope walk twists reeds into rope, a pie kitchen bakes flies and herbs into pies that never go off, a kiln on Pebble Hill fires pebbles into bricks, and a still brews tonic, which cures three times as fast. A workshop always leaves the town enough of what it uses. A storehouse holds more of everything, and pies can be spent on a feast.
+- **Three levels.** Every working building can be improved twice where it stands. Each level looks grander, works better and is harder to knock down. Hedges, snares, walls and decorations have no levels.
+- **Four more sizes.** Market town, Borough, City and Capital are earned by deeds, listed with progress on the stump's card: a winter with pies to spare, five froglets taught, a big raid beaten with nobody lost, and so on.
+- **Days out.** A froglet that finishes school does every job a level better for life. In the evening frogs play in the band or sit and listen, a cook's meals fill a frog further, and brave frogs leap off the diving board.
+- **Great works.** A windmill, then a lighthouse, then a giant frog fountain. Up to twelve frogs build at once, and the work stops after each stage until the town hands over the goods for the next. Rabbits cannot damage them. The windmill speeds up every workshop, the lighthouse sees every raid coming and brings every explorer home, and the fountain keeps frogs damp and ponds clean.
+- **Left out.** Gates, because frogs already hop over hedges and walls. The bridge became the windmill: frogs would have needed to walk above water that they can also swim in, for little gain.
+
+### Eighteen decorations
+
+There are now eighteen decorations. The later ten are a picket fence that joins up, pinwheels that spin faster in bad weather, a lily tub, a rose arch, a frog topiary, a hammock to rest by, fairy lights that glow at night, a garden gnome that is never quite where it was, a sundial that tells the time, and a blossom tree that changes with the seasons. Three pickets count as one decoration.
+
+### The build menu
+
+Six pages: Gather, Make, Homes, Town, Guard and Pretty. The pictures are taken of the real models (`js/pictures.js`), so a new building needs no icon drawn. Each tile shows the price and how many the town has. Whatever the hint line is asking for is marked Needed, and the menu opens on that page. New buildings are marked until their page has been looked at, and buildings still to come are shown in shadow with the size or place that brings them.
+
 ## What comes next
 
 The plan for growing this into a long game (a bigger valley, more to make, frogs with wishes) is in [ROADMAP.md](ROADMAP.md).
