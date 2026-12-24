@@ -1021,7 +1021,7 @@ function showMenu() {
     if (ch.tall) { b.classList.add('tall'); b.style.setProperty('--tall', ch.tall); } // too tall for his card: his head pokes out of the top
     b.innerHTML = `<span class="art" style="background:${wallpaper(ch)}"><img src="${face(ch, 'neutral')}" alt=""></span>` +
       `<b>${ch.name}</b><span>${ch.theme}</span>${fin || ch.dlc ? starsHTML(ch) : ''}<i>${shut ? `${LOCK} ${ch.dlc ? 'Opens at ' + RANKS[gateFor(ch.stars)].name : 'Locked'}` : `${fin ? '✓ ' : ''}${doneIn(ch)} / ${LEVELS_PER_CHAPTER}`}</i>` +
-      (fresh ? '<em class="newStamp">NEW</em>' : '');
+      (fresh ? '<em class="newStamp">NEW</em>' : '') + (fin && ch.dlc ? '<em class="dlcStamp">DLC</em>' : ''); // (among the other finished chapters, a DLC's are told apart by a stamp)
     b.addEventListener('click', () => {
       if (!locked(ch)) return showChapter(ch);
       b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); // not yet: a shake of the head
@@ -1039,8 +1039,7 @@ function showMenu() {
   for (const d of DLCS) {
     const set = CHAPTERS.filter((ch) => ch.dlc === d.id && !fullyDone(ch));
     if (!set.length) continue;
-    // its frogs peek up from behind the bar
-    bar('dlc', `<i class="peek">${CHAPTERS.filter((ch) => ch.dlc === d.id).map((ch, k) => `<img src="${face(ch, 'neutral')}" alt="" style="--k:${k}">`).join('')}</i><span><b>DLC</b><u> - </u>${d.name}</span>`);
+    bar('dlc', `<span><b>DLC</b><u> - </u>${d.name}</span>`);
     for (const ch of set) card(ch, false);
   }
   const fin = CHAPTERS.filter(fullyDone);
@@ -1578,6 +1577,6 @@ play(CHAPTER[lastChapter] && !locked(CHAPTER[lastChapter]) ? CHAPTER[lastChapter
     $('splash').hidden = true;
     showMenu();
     const at = $('frogs').querySelector('.grade.dlc');
-    if (back === 'dlc' && at) at.scrollIntoView({ block: 'start' });
+    if (back === 'dlc' && at) $('menu').firstElementChild.scrollTop += at.getBoundingClientRect().top - 12; // (scrollIntoView would push the whole page up as well)
   })
   .then(() => requestAnimationFrame((t) => { lastT = t; requestAnimationFrame(frame); }));
