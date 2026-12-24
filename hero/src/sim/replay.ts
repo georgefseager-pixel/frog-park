@@ -7,7 +7,7 @@ export class Recorder {
   push(c: Cmd) {
     const a = Math.round(c.mx * 20), b = Math.round(c.my * 20), l = this.runs[this.runs.length - 1];
     if (l && l[1] === a && l[2] === b) l[0]++; else this.runs.push([1, a, b]);
-    if (c.leap) this.marks.push([this.n, 'l', ...c.leap]); if (c.use) this.marks.push([this.n, 'u', ...c.use]); if (c.hit) this.marks.push([this.n, 'h']);
+    if (c.leap) this.marks.push([this.n, 'l', ...c.leap]); if (c.use) this.marks.push([this.n, 'u', ...c.use]); if (c.hit) this.marks.push([this.n, 'h']); if (c.draw) this.marks.push([this.n, 'g']); if (c.shoot) this.marks.push([this.n, 's', ...c.shoot]);
     this.n++;
   }
   save(): string {
@@ -20,6 +20,6 @@ export const quantise = (c: Cmd): Cmd => ({ ...c, mx: Math.round(c.mx * 20) / 20
 export function load(s: string): { lv: string; cmds: Cmd[]; tune: Partial<Tuning> } {
   const d = JSON.parse(s) as { lv?: string; n: number; tune: Partial<Tuning>; runs: [number, number, number][]; marks: [number, string, ...unknown[]][] };
   const cmds: Cmd[] = []; for (const [n, a, b] of d.runs) for (let i = 0; i < n; i++) cmds.push({ mx: a / 20, my: b / 20 });
-  for (const [i, k, ...r] of d.marks) { if (k === 'l') cmds[i].leap = r as [number, number]; if (k === 'u') cmds[i].use = r as Cmd['use']; if (k === 'h') cmds[i].hit = true; }
+  for (const [i, k, ...r] of d.marks) { if (k === 'l') cmds[i].leap = r as [number, number]; if (k === 'u') cmds[i].use = r as Cmd['use']; if (k === 'h') cmds[i].hit = true; if (k === 'g') cmds[i].draw = true; if (k === 's') cmds[i].shoot = r as [number, number]; }
   return { lv: d.lv ?? 'mercer', cmds, tune: d.tune };
 }

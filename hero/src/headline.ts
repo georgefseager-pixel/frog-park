@@ -1,5 +1,5 @@
 import type { World } from './sim/sim';
-export interface Tally { id: string; men: number; time: number; ko: number; dead: number; up: number; pounces: number; quiet: number; windows: number; spotted: number; shots: number; friendly: number; noise: number; wounded: boolean; falls: number; held: number; saved: number; lost: number; hostages: number; left: boolean }
+export interface Tally { id: string; men: number; time: number; ko: number; dead: number; up: number; pounces: number; quiet: number; windows: number; spotted: number; shots: number; friendly: number; noise: number; wounded: boolean; falls: number; tied: number; fired: number; oops: number; held: number; saved: number; lost: number; hostages: number; left: boolean }
 type Feat = [string, string, (t: Tally) => boolean];
 const ALL: Feat[] = [
   ['saved', 'Every hostage saved', (t) => t.saved === t.hostages], ['mercy', 'Nobody dies', (t) => t.dead + t.lost === 0], ['unseen', 'Never spotted', (t) => t.spotted === 0], ['hush', 'No glass broken', (t) => t.windows === 0],
@@ -7,20 +7,21 @@ const ALL: Feat[] = [
 ];
 export const featsFor = (hostages: number) => ALL.filter(([k]) => hostages > 0 || k !== 'saved');
 export function tally(w: World, pounces: number, quiet: number, falls: number): Tally {
-  const G = (s: string) => w.guards.filter((g) => g.st === s).length, H = (...s: string[]) => w.hostages.filter((q) => s.includes(q.st)).length, ko = G('ko'), dead = G('dead');
+  const G = (s: string) => w.guards.filter((g) => g.st === s).length, H = (...s: string[]) => w.hostages.filter((q) => s.includes(q.st)).length, tied = w.guards.filter((g) => g.st === 'ko' && g.tied).length, ko = G('ko') - tied, dead = G('dead');
   // the clock runs from the moment you go in to the moment it was over: watching first is free
-  return { id: w.lv.id, men: w.guards.length, time: w.entered ? Math.max(0, (w.cleared || w.tick) - w.entered) / 60 : 0, ko, dead, up: w.guards.length - ko - dead, pounces, quiet, falls, windows: w.stats.glass, spotted: w.stats.spotted, shots: w.stats.shots, friendly: w.stats.friendly, noise: w.stats.noise, wounded: w.hero.wounds > 0, held: H('held'), saved: H('free', 'safe'), lost: H('dead'), hostages: w.hostages.length, left: w.over === 3 };
+  return { id: w.lv.id, men: w.guards.length, time: w.entered ? Math.max(0, (w.cleared || w.tick) - w.entered) / 60 : 0, ko, dead, tied, fired: w.stats.fired, oops: w.stats.oops, up: w.guards.length - ko - tied - dead, pounces, quiet, falls, windows: w.stats.glass, spotted: w.stats.spotted, shots: w.stats.shots, friendly: w.stats.friendly, noise: w.stats.noise, wounded: w.hero.wounds > 0, held: H('held'), saved: H('free', 'safe'), lost: H('dead'), hostages: w.hostages.length, left: w.over === 3 };
 }
 const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'], num = (n: number) => NUM[n] ?? String(n), few = (n: number) => num(n).toLowerCase();
 const PLACE: Record<string, [string, string]> = { mercer: ['Mercer Street', 'gunmen'], bank: ['Halcyon Savings', 'robbers'], flats: ['Calloway Flats', 'gang members'] };
 /** The most newsworthy true thing wins. */
 export function headline(t: Tally): [string, string] {
   const [at, them] = PLACE[t.id], Them = them[0].toUpperCase() + them.slice(1);
+  if (t.oops > 0) return ['Hero shoots hostage', t.saved ? `${num(t.saved)} others freed at ${at}, none of them near him` : `Police at ${at} now looking for two sorts of criminal`];
   if (t.left) {
     if (t.lost > 0) return [`Hero leaves, ${few(t.lost)} ${t.lost === 1 ? 'hostage does' : 'hostages do'} not`, `Crowd outside ${at} falls silent, then doesn\u2019t`];
     if (t.saved > 0 && t.held === 0) return ['Hostages out, hero out, gang still in', `Police inherit ${few(t.up)} ${them} and a difficult evening`];
     if (t.saved > 0) return [`${num(t.saved)} freed, ${few(t.held)} left behind`, 'Families ask how the choice was made'];
-    if (!t.spotted && !t.ko && !t.dead) return ['Hero looks at building, goes home', 'Witnesses describe \u201ca lot of crouching\u201d'];
+    if (!t.spotted && !t.ko && !t.tied && !t.dead) return ['Hero looks at building, goes home', 'Witnesses describe \u201ca lot of crouching\u201d'];
     if (t.wounded) return ['Hero shot, limps off', `${Them} described as \u201cpleased with themselves\u201d`];
     return ['Caped figure leaves job half done', `${num(t.up)} ${them} still inside ${at}, now annoyed`];
   }
@@ -28,7 +29,10 @@ export function headline(t: Tally): [string, string] {
   if (t.lost > 0) return [t.dead === t.men ? 'Bloodbath takes hostage with it' : `${num(t.lost)} ${t.lost === 1 ? 'hostage' : 'hostages'} dead at ${at}`, t.dead > 2 ? 'Mayor asks which side the cape is on' : 'Hero \u201cdid his best\u201d, says nobody we spoke to'];
   if (t.dead === t.men) return ['Nobody left to arrest', t.hostages ? 'Freed hostages thank hero, ask to sit further away from him' : `Police describe scene at ${at} as \u201cquiet, now\u201d`];
   if (t.spotted === 0 && t.dead === 0 && t.windows === 0) return [`${num(t.men)} ${them} asleep, nobody saw a thing`, 'Building manager reports everything exactly where he left it'];
+  if (t.tied > 1 && t.dead === 0) return [`${num(t.tied)} ${them} found gift-wrapped`, 'Police “touched”'];
   if (t.friendly > 0) return [`${Them} shoot each other, blame shadow`, 'Survivors insist somebody else was definitely there'];
+  if (t.fired > 0 && t.dead > 1) return ['Caped figure has a gun now', 'City unsure whether to feel safer'];
+  if (t.fired === 0 && t.tied > 0 && t.dead === 0) return ['Never fired a shot', `${num(t.tied)} surrendered to a man who may have been bluffing`];
   if (t.falls > 0) return ['Man falls from building, had help', 'Pedestrians advised to look up'];
   if (t.dead >= t.men / 2) return [t.hostages ? 'Rescued, and rather shaken' : `Hero? ${num(t.men)} went in, some came out`, t.hostages ? 'Hostages \u201cgrateful, mostly\u201d after watching him work' : 'City asks who exactly it has been cheering for'];
   if (t.hostages && t.dead === 0) return [`All ${few(t.hostages)} hostages walk free`, `Nobody killed at ${at}. Reporter forced to write something nice`];

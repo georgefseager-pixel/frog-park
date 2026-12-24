@@ -9,7 +9,7 @@ export const DEFAULTS = {
   seeLit: 11, seeDim: 5, seeDark: 1.9, noticeNear: 0.35, noticeFar: 0.9,
   aimRaise: 0.25, aimSteady: 0.45, aimLock: 0.1, reload: 0.85,
   guardWalk: 1.3, guardRun: 3.3,
-  thugRun: 4.4, thugSwing: 0.4, shotRange: 7, shotSteady: 0.65, shotReload: 1.9, lookSees: 9.5, radio: 1.5, threat: 4.5, deadlyFall: 3, untie: 0.7,
+  thugRun: 4.4, thugSwing: 0.4, shotRange: 7, shotSteady: 0.65, shotReload: 1.9, lookSees: 9.5, radio: 1.5, rounds: 6, gunGap: 0.3, holdUp: 2.4, holdUpMax: 10, nerve: 1.8, tie: 0.8, threat: 4.5, deadlyFall: 3, untie: 0.7,
 };
 export type Tuning = typeof DEFAULTS;
 export const T: Tuning = { ...DEFAULTS };

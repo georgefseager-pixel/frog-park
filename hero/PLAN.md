@@ -161,6 +161,12 @@ So the uncertainty comes from people, not from walls:
 - **Pounce:** pins the target, with some noise.
 - **From the front:** you may win against one, will probably be wounded by two, and will die to three.
 
+**The pistol.** An unlock in the finished game, always available for now. A button draws it; while it's out, the leap drag aims it instead, with the same slow-motion and an honest line that turns red if a hostage is in the way. One shot kills. The price is that the whole building hears it, and there are six rounds a job.
+
+- **Holding someone up.** A man with a bat who sees it from a few metres away gives up instead of charging. He doesn't know whether it's loaded. Walk over and tie him up, or don't.
+- He picks the bat back up if you put the pistol away or leave him alone for a couple of seconds. Too close, and he takes his chances.
+- Friends untie him if they find him. Men with guns never give up: they shoot.
+
 **Killing is something your thumb does.** When someone is pinned, the first tap knocks them out. Keep hitting and they die. There is no menu and no "are you sure?". Shoving people out of high windows, taking a gun or bringing down a ceiling also counts, and the game remembers all of it.
 
 Both choices have a real cost:

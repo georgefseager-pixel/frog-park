@@ -2,7 +2,7 @@ import { Application, Container, Graphics, Sprite, Text } from 'pixi.js';
 import type { Kind, Level } from '../sim/level';
 import { clamp, lerp } from '../sim/geom';
 import { T } from '../sim/tuning';
-import { down, lightAt, reach, sightRange, type Ev, type Forecast, type Guard, type Hostage, type World } from '../sim/sim';
+import { down, lightAt, reach, covered, sightRange, type Ev, type Forecast, type Guard, type Hostage, type Shot, type World } from '../sim/sim';
 import { C, S, glowTex, props, rooms, shell, sky, stairs, type RoomArt } from './art';
 import { drawFigure, easePose, pose, walkPose, type Pose, type Skin } from './figure';
 
@@ -64,7 +64,7 @@ export class Scene {
       const p = this.lv.panes[e.id];
       for (let i = 0; i < 46; i++) { const x = p.flat ? lerp(p.x0, p.x1, Math.random()) : p.x0, y = p.flat ? p.y0 : lerp(p.y0, p.y1, Math.random()), near = Math.exp(-Math.hypot(x - e.x, y - e.y)); this.bits.push({ k: 'glass', x, y, vx: e.vx * (0.15 + near * Math.random() * 0.9) + (Math.random() - 0.5) * 3, vy: e.vy * 0.4 * near + (Math.random() - 0.6) * 3, t: 0, max: 1.6 + Math.random(), s: 0.05 + Math.random() * 0.12, r: Math.random() * 6, vr: (Math.random() - 0.5) * 18, floor: this.floorUnder(x + Math.sign(e.vx) * 0.6, p.flat ? p.y1 : y) }); }
       this.shake(Math.sign(e.vx) * 0.12, 0.04);
-    } else if (e.k === 'shot') { this.shots.push({ x: e.x, y: e.y, x2: e.x2, y2: e.y2, t: 0 }); this.flash.position.set(e.x * S, e.y * S); this.flash.tint = 0xffe0a0; this.flash.scale.set(3.4); this.flashLife = 1; this.burst('spark', 6, e.x2, e.y2, Math.sign(e.x - e.x2) * 3, -1, 3, 0.05, 0.3, this.floorUnder(e.x2, e.y2)); this.shake(Math.sign(e.x2 - e.x) * 0.1, 0); }
+    } else if (e.k === 'shot') { if (e.g < 0) { this.recoil = 1; const m = Math.hypot(e.x2 - e.x, e.y2 - e.y) || 1; this.lastShot = [(e.x2 - e.x) / m, (e.y2 - e.y) / m]; } this.shots.push({ x: e.x, y: e.y, x2: e.x2, y2: e.y2, t: 0 }); this.flash.position.set(e.x * S, e.y * S); this.flash.tint = 0xffe0a0; this.flash.scale.set(3.4); this.flashLife = 1; this.burst('spark', 6, e.x2, e.y2, Math.sign(e.x - e.x2) * 3, -1, 3, 0.05, 0.3, this.floorUnder(e.x2, e.y2)); this.shake(Math.sign(e.x2 - e.x) * 0.1, 0); }
     else if (e.k === 'say') { this.says.get(e.g)?.txt.destroy(); const txt = new Text({ text: e.text, style: { fontFamily: 'Barlow Condensed', fontWeight: '700', fontSize: 17, fill: 0x141a2c }, resolution: 3 }); txt.anchor.set(0.5, 0.5); this.ui.addChild(txt); this.says.set(e.g, { t: 0, txt }); }
     else {
       const f = this.floorUnder(e.x, e.y), v = e.v ?? 0;
@@ -85,6 +85,8 @@ export class Scene {
   private bodyPose(w: World, g: Guard, r: Rig): Pose {
     const near = w.hero.g === g.id && w.hero.st === 'pin';
     if (g.st === 'pinned' || (near && down(g))) { const j = near ? this.punch * 0.12 : 0; return pose({ rot: 1.5, neck: [0.03, 1.4], head: [0.1 + j, 1.6 - j], hl: [0.35, 1.5], hr: [0.42, 1.15], fl: [0.18, 0.12], fr: [0.3, 0.3] }); }
+    if (g.st === 'ko' && g.tied) return pose({ hip: [-0.12, 0.34], neck: [0.02, 0.82], head: [0.12, 0.96], hl: [-0.28, 0.42], hr: [-0.26, 0.38], fl: [-0.42, 0], fr: [-0.38, 0.02] });
+    if (g.st === 'yield') { const s = Math.sin(this.time * 11) * 0.01; return pose({ neck: [-0.04, 1.4], head: [-0.03, 1.6], hl: [-0.3, 1.86 + s], hr: [0.28, 1.88 - s], fl: [-0.18, 0], fr: [0.16, 0] }); }
     if (g.st === 'ko') return pose({ rot: 1.52, hl: [0.05, 0.85], hr: [0.24, 1.75], fl: [0.02, 0.05], fr: [0.2, 0.16], head: [0.08, 1.6] });
     if (g.st === 'dead') return pose({ rot: 1.56, hl: [-0.04, 1.8], hr: [0.12, 1.0], fl: [0, 0], fr: [0.06, 0.12], head: [-0.02, 1.62] });
     if (g.st === 'held') return pose({ hip: [-0.08, 0.76], neck: [-0.16, 1.26], head: [-0.1, 1.44], hl: [0.02, 1.36], hr: [0.08, 1.38], fl: [0.16, 0], fr: [0.3, 0.04] });
@@ -105,6 +107,13 @@ export class Scene {
     if (q.hide) return pose({ hip: [-0.1, 0.4], neck: [0.12, 0.8], head: [0.2, 0.92], hl: [0.26, 1.0], hr: [0.2, 1.06], fl: [-0.2, 0], fr: [0.18, 0] });
     return q.moving ? walkPose(r.ph, 1) : pose();
   }
+  /** Which way the drawn pistol points: where you're aiming, else at whoever you're holding up, else ahead and low. */
+  private gunDir(w: World, gun: Shot | null): [number, number] | null {
+    const h = w.hero; if (!h.gun || !['ground', 'air', 'cling', 'pin', 'stairs'].includes(h.st)) return null; let x = h.f, y = 0.55;
+    if (gun) { x = gun.x2 - gun.x; y = gun.y2 - gun.y; } else { const g = w.guards.find((q) => (q.st === 'yield' || (q.kind === 'thug' && q.st === 'fight')) && covered(w, q)); if (g && Math.abs(g.x - h.x) > 0.3) { x = g.x - h.x; y = g.y - 1.1 - (h.y - h.h * 0.8); } else if (this.recoil > 0.02) { [x, y] = this.lastShot; } }
+    const m = Math.hypot(x, y) || 1; return [x / m, y / m];
+  }
+  private recoil = 0; private lastShot: [number, number] = [1, 0];
   private heroPose(w: World, aim: Forecast | null): Pose {
     const h = w.hero, t = this.time, r = this.hero;
     switch (h.st) {
@@ -119,7 +128,7 @@ export class Scene {
       case 'pin': { const q = this.punch; return pose({ hip: [-0.02, 0.5], neck: [0.18 + q * 0.1, 0.98 - q * 0.08], head: [0.28 + q * 0.12, 1.16 - q * 0.1], hr: q > 0.45 ? [0.52, 0.34] : [-0.05, 1.28], hl: [0.42, 0.42], fl: [-0.34, 0.02], fr: [0.3, 0.05] }); }
       case 'strike': return pose({ hip: [0.08, 0.8], neck: [0.26, 1.3], head: [0.32, 1.5], hr: this.punch > 0.4 ? [0.78, 1.42] : [0.1, 1.2], hl: [0.16, 1.16], fl: [-0.34, 0], fr: [0.36, 0] });
       case 'choke': return pose({ hip: [-0.06, 0.82], neck: [0.03, 1.34], head: [0.0, 1.55], hr: [0.46, 1.36], hl: [0.36, 1.26], fl: [-0.28, 0], fr: [0.12, 0] });
-      case 'untie': return pose({ hip: [-0.1, 0.42], neck: [0.12, 0.9], head: [0.22, 1.08], hr: [0.42, 0.45 + Math.sin(t * 22) * 0.04], hl: [0.4, 0.5 - Math.sin(t * 22) * 0.04], fl: [-0.36, 0], fr: [0.24, 0] });
+      case 'tie': case 'untie': return pose({ hip: [-0.1, 0.42], neck: [0.12, 0.9], head: [0.22, 1.08], hr: [0.42, 0.45 + Math.sin(t * 22) * 0.04], hl: [0.4, 0.5 - Math.sin(t * 22) * 0.04], fl: [-0.36, 0], fr: [0.24, 0] });
       case 'dead': return pose({ rot: 1.55, hl: [0.1, 1.75], hr: [0.2, 0.8], fl: [0, 0], fr: [0.16, 0.2] });
     }
     const v = Math.abs(h.vx);
@@ -129,14 +138,14 @@ export class Scene {
     const b = Math.sin(t * 2.2) * 0.012, k = h.wounds ? 0.1 : 0; return pose({ hip: [0, 0.87 - this.squash * 0.35 - k * 0.4], neck: [0.03 + k + this.squash * 0.12, 1.41 + b - this.squash * 0.42 - k], head: [0.07 + k * 1.3 + this.squash * 0.18, 1.61 + b - this.squash * 0.48 - k], hr: k ? [0.13, 0.95] : [0.17, 0.84 - this.squash * 0.4], fl: [-0.16 - this.squash * 0.1, 0], fr: [0.15 + this.squash * 0.1, 0] });
   }
 
-  draw(w: World, al: number, dt: number, gdt: number, o: { aim: Forecast | null; prompts: Prompt[]; slow: number }) {
+  draw(w: World, al: number, dt: number, gdt: number, o: { aim: Forecast | null; gun?: Shot | null; prompts: Prompt[]; slow: number }) {
     this.time += gdt + dt * 0.05; const h = w.hero, hx = lerp(h.px, h.x, al), hy = lerp(h.py, h.y, al); this.punch = Math.max(0, this.punch - gdt * 7); this.squash = Math.max(0, this.squash - gdt * 5);
     this.camera(w, hx, hy, dt, o.aim);
     const ease = 1 - Math.exp(-(gdt * 20 + dt * 1.2)), light = lightAt(w, hx, hy);
     this.heroLight = lerp(this.heroLight, light === 'lit' ? 1 : light === 'dim' ? 0.5 : 0, 1 - Math.exp(-dt * 9));
     // rooms fade between lit and dark
     this.roomArt.forEach((r, i) => { r.level = lerp(r.level, w.lights[i] ? 1 : 0, 1 - Math.exp(-dt * 16)); r.lit.alpha = r.bulb.alpha = r.level; r.dark.alpha = (1 - r.level) * 0.8; for (const s of r.spill) s.alpha = r.level * 0.24; });
-    this.drawFixtures(w); this.drawGuards(w, al, gdt, dt, ease); this.drawHero(w, hx, hy, gdt, dt, ease, o.aim); this.drawFx(gdt); this.drawAim(w, o); this.drawUi(w, al, dt, o.prompts); this.drawPlan(w);
+    this.drawFixtures(w); this.drawGuards(w, al, gdt, dt, ease); this.drawHero(w, hx, hy, gdt, dt, ease, o.aim, o.gun ?? null); this.drawFx(gdt); this.drawAim(w, o); if (o.gun) this.drawShot(w, o.gun); this.drawUi(w, al, dt, o.prompts); this.drawPlan(w);
     this.flashLife = Math.max(0, this.flashLife - gdt * 14 - dt * 2); this.flash.alpha = this.flashLife;
   }
 
@@ -184,7 +193,7 @@ export class Scene {
     for (const e of w.guards) {
       const r = this.rigs[e.id], x = lerp(e.px, e.x, al), y = lerp(e.py, e.y, al); r.ph += (Math.abs(e.x - e.px) * (gdt * 60)) * (Math.abs(e.vx) > 2 ? 3.1 : 4.2);
       easePose(r.p, this.bodyPose(w, e, r), down(e) || e.st === 'pinned' ? 1 - Math.exp(-(gdt * 16 + dt * 0.4)) : ease);
-      const awake = !down(e) && e.st !== 'pinned' && e.st !== 'held' && e.st !== 'stun';
+      const awake = !down(e) && e.st !== 'pinned' && e.st !== 'held' && e.st !== 'stun' && e.st !== 'yield';
       r.cone = lerp(r.cone, awake ? (e.st === 'fight' ? 1.45 : 1) : 0, 1 - Math.exp(-dt * 7));
       if (r.cone > 0.05 && w.hero.st !== 'dead') {
         const ex = x + e.f * 0.1, ey = y - 1.55, pts = [ex * S, ey * S], n = 15, a0 = e.st === 'fight' || e.st === 'search' ? 0.83 : 0.61;
@@ -196,7 +205,9 @@ export class Scene {
       if (K.hat) g.poly(K.hat.flatMap(([a, b]) => at(a, b))).fill(K.hatCol);
       if (K.coat && !lie) { const h = K.coat; g.poly([d.hip[0] - 0.17 * S, d.hip[1] - 0.12 * S, d.hip[0] + 0.17 * S, d.hip[1] - 0.12 * S, d.hip[0] + 0.22 * S - e.vx * 1.2, d.hip[1] + h * S, d.hip[0] - 0.22 * S - e.vx * 1.2, d.hip[1] + h * S]).fill(K.skin.body); }
       if (e.kind === 'look' && !lie) { g.moveTo(d.hip[0] - e.f * 0.16 * S, d.hip[1] - 0.05 * S).lineTo(d.hip[0] - e.f * 0.2 * S, d.hip[1] - 0.75 * S).stroke({ width: 2, color: 0xaebbd9 }); if (e.st === 'calm' && !e.moving) g.rect(d.head[0] + (e.f > 0 ? 0.08 : -0.26) * S, d.head[1] - 0.06 * S, 0.18 * S, 0.09 * S).fill(0x0b0d14); }
-      if (!down(e) && e.st !== 'pinned' && e.st !== 'held') {
+      if (e.st === 'yield') g.moveTo((x + e.f * 0.45) * S, (y - 0.05) * S).lineTo((x + e.f * 1.05) * S, (y - 0.05) * S).stroke({ width: 0.1 * S, color: 0xc08a52, cap: 'round' });
+      if (e.st === 'ko' && e.tied) g.moveTo(d.hip[0] - e.f * 0.22 * S, d.hip[1] - 0.12 * S).lineTo(d.hip[0] - e.f * 0.08 * S, d.hip[1] - 0.02 * S).stroke({ width: 5, color: C.mint });
+      if (!down(e) && e.st !== 'pinned' && e.st !== 'held' && e.st !== 'yield') {
         const aiming = e.st === 'fight' && e.aimT > 0.05 && e.kind !== 'thug' && !(e.kind === 'look' && !e.radioed), ready = e.st === 'fight' || e.st === 'search' || e.st === 'threat', X = d.hand[0], Y = d.hand[1];
         let ux = aiming ? e.adx : ready ? e.f : e.f * 0.3, uy = aiming ? e.ady : ready ? 0.15 : 0.95;
         if (e.kind === 'thug') { const k = e.st === 'fight' && e.aimT > 0 ? e.aimT / T.thugSwing : -1; ux = k < 0 ? e.f * 0.35 : k < 0.8 ? -e.f * 0.5 : e.f; uy = k < 0 ? 0.9 : k < 0.8 ? -0.85 : 0.3; }
@@ -217,10 +228,12 @@ export class Scene {
     }
   }
 
-  private drawHero(w: World, x: number, y: number, gdt: number, dt: number, ease: number, aim: Forecast | null) {
+  private drawHero(w: World, x: number, y: number, gdt: number, dt: number, ease: number, aim: Forecast | null, gun: Shot | null) {
     const g = this.heroG.clear(), h = w.hero, r = this.hero, L = this.heroLight; r.ph += Math.abs(h.x - h.px) * (gdt * 60) * (Math.abs(h.vx) > 4 ? 2.55 : 3.7);
-    const target = this.heroPose(w, aim); easePose(r.p, target, h.st === 'pin' || h.st === 'strike' ? 1 - Math.exp(-(gdt * 38 + dt)) : h.st === 'air' ? 1 - Math.exp(-(gdt * 26 + dt)) : aim ? 1 - Math.exp(-dt * 16) : ease);
-    const f = aim && Math.abs(aim.vel[0]) > 0.4 && h.st === 'ground' ? h.f : h.f, cape = mix(0x0f6a5d, C.mint, L), shade = mix(0x0a4a42, 0x18b79d, L);
+    const gd = this.gunDir(w, gun), side = gd && Math.abs(gd[0]) > 0.15 ? Math.sign(gd[0]) : h.f; let target = this.heroPose(w, aim); this.recoil = Math.max(0, this.recoil - gdt * 5);
+    if (gd) { if (h.st === 'air') target = pose({ hip: [0, 0.66], neck: [0.04, 1.18], head: [0.1, 1.38], hl: [-0.36, 1.0], fl: [-0.26, 0.12], fr: [0.3, 0.34] }); const k = 0.54 - this.recoil * 0.14; target = { ...target, hr: [target.neck[0] + Math.abs(gd[0]) * k * (Math.sign(gd[0]) === side ? 1 : -1), target.neck[1] - 0.07 - gd[1] * k + this.recoil * 0.08] }; if (gun || this.recoil > 0) r.p.hr = [...target.hr]; }
+    easePose(r.p, target, h.st === 'pin' || h.st === 'strike' ? 1 - Math.exp(-(gdt * 38 + dt)) : h.st === 'air' ? 1 - Math.exp(-(gdt * 26 + dt)) : aim ? 1 - Math.exp(-dt * 16) : ease);
+    const f = gd && h.st !== 'cling' ? side : h.f, cape = mix(0x0f6a5d, C.mint, L), shade = mix(0x0a4a42, 0x18b79d, L);
     const dead = h.st === 'dead', c0 = Math.cos(r.p.rot), s0 = Math.sin(r.p.rot), nx = r.p.neck[0] - 0.05, ny = r.p.neck[1] - 0.02 - 0.12, ax = x + (nx * c0 - ny * s0) * f, ay = y - (0.12 + nx * s0 + ny * c0);
     // the cape is a chain that trails from the shoulders
     this.capeAcc += gdt + dt * 0.05; const pts = this.cape, floor = h.st === 'ground' || h.st === 'pin' || dead ? y - 0.02 : 1e9;
@@ -236,6 +249,7 @@ export class Scene {
     g.moveTo(mid[0], mid[1]); for (let i = 2; i < mid.length; i += 2) g.lineTo(mid[i], mid[i + 1]); g.stroke({ width: 0.07 * S, color: shade, alpha: 0.7, join: 'round' });
     const blink = h.inv > 0 && Math.floor(this.time * 18) % 2 === 0 && !dead, base = blink ? 0xffffff : mix(0x18244a, 0x2b3c70, L);
     const d = drawFigure(g, x, y, f, r.p, { near: base, far: mix(0x0a1126, 0x1b2850, L), body: blink ? 0xffffff : mix(0x1c2a56, 0x324781, L), head: base, hero: true, bulk: 1 }, S);
+    if (gd) { const [X, Y] = d.hand, [ux, uy] = gd, col = 0x05070e, s = ux < 0 ? -1 : 1; g.moveTo(X - ux * 0.05 * S, Y - uy * 0.05 * S).lineTo(X + ux * 0.27 * S, Y + uy * 0.27 * S).stroke({ width: 0.1 * S, color: 0x9fb0d8 }).moveTo(X, Y).lineTo(X - ux * 0.03 * S - uy * 0.13 * S * s, Y - uy * 0.03 * S + ux * 0.13 * S * s).stroke({ width: 0.08 * S, color: col }); g.moveTo(X - ux * 0.03 * S, Y - uy * 0.03 * S).lineTo(X + ux * 0.25 * S, Y + uy * 0.25 * S).stroke({ width: 0.05 * S, color: col }); }
     // cowl and eye
     const at = (ax2: number, ay2: number): [number, number] => [d.head[0] + (ax2 * c0 - ay2 * s0) * f * S, d.head[1] - (ax2 * s0 + ay2 * c0) * S], e0 = at(0.03, 0.03), e1 = at(0.12, 0.045);
     if (!dead) g.moveTo(...e0).lineTo(...e1).stroke({ width: 0.045 * S, color: mix(0xaefcee, 0xffffff, L), cap: 'round' });
@@ -267,6 +281,13 @@ export class Scene {
     this.stars = this.stars.filter((s) => s.t < 1);
   }
 
+  private drawShot(w: World, s: Shot) {
+    const g = this.aimG, dx = s.x2 - s.x, dy = s.y2 - s.y, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, bad = s.hostage >= 0, col = bad ? C.danger : s.guard >= 0 ? 0xffffff : C.mint;
+    for (let d = 0.95; d < L; d += 0.42) { const e = Math.min(L, d + 0.24); g.moveTo((s.x + ux * d) * S, (s.y + uy * d) * S).lineTo((s.x + ux * e) * S, (s.y + uy * e) * S); } g.stroke({ width: 3.5, color: col, alpha: 0.9 });
+    const X = s.x2 * S, Y = s.y2 * S; if (s.guard < 0 && !bad) { g.circle(X, Y, 5).fill(col); return; }
+    g.circle(X, Y, 15).stroke({ width: 4, color: col }); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g.moveTo(X + a * 9, Y + b * 9).lineTo(X + a * 22, Y + b * 22); g.stroke({ width: 4, color: col });
+    if (bad) { const q = w.hostages[s.hostage]; g.circle(q.x * S, (q.y - 0.55) * S, 0.85 * S).stroke({ width: 5, color: C.danger }); }
+  }
   private drawAim(w: World, o: { aim: Forecast | null; slow: number }) {
     const g = this.aimG.clear(), a = o.aim; if (!a) return; const col = a.end === 'dead' ? C.danger : C.mint;
     let acc = 0; const n = a.pts.length;
@@ -296,6 +317,7 @@ export class Scene {
     w.lv.exits.forEach((q) => { if (this.title) return; const [x, y] = this.toScreen(q.x, q.y - 0.1), k = w.cleared ? 1 : 0.45; g.poly([x - 26, y - 34, x + 14, y - 34, x + 26, y - 23, x + 14, y - 12, x - 26, y - 12]).fill({ color: 0x0f6a5d, alpha: k }); const t = this.tag(4 + w.lv.exits.indexOf(q)); t.visible = true; t.alpha = Math.min(1, k + 0.2); t.text = 'OUT'; t.position.set(x - 2, y - 23); });
     for (const e of w.guards) {
       if (down(e) || e.st === 'pinned' || e.st === 'held') continue; const [x, y] = this.toScreen(lerp(e.px, e.x, al), lerp(e.py, e.y, al) - 2.05);
+      if (e.st === 'yield') { const k = 1 - clamp(e.quietT / T.nerve, 0, 1); if (k < 1) g.circle(x, y - 14, 13).fill({ color: 0x070b18, alpha: 0.85 }).moveTo(x, y - 24).arc(x, y - 14, 10, -1.571, -1.571 + k * 6.283).stroke({ width: 4, color: C.warn }); continue; }
       if (e.st === 'threat') { const k = clamp(e.t / T.threat, 0, 1), R = 17 + (k < 0.4 ? Math.sin(performance.now() / 70) * 2 : 0); g.circle(x, y - 14, R + 3).fill({ color: 0x070b18, alpha: 0.85 }).moveTo(x, y - 14 - R).arc(x, y - 14, R, -1.571, -1.571 + k * 6.283).stroke({ width: 5, color: C.danger }); const t = this.tag(0); t.visible = true; t.text = String(Math.ceil(e.t)); t.position.set(x, y - 14); continue; }
       if (e.kind === 'look' && e.st === 'fight' && !e.radioed) { const k = clamp(e.aimT / T.radio, 0, 1); g.roundRect(x - 22, y - 16, 44, 9, 4).fill({ color: 0x070b18, alpha: 0.85 }).roundRect(x - 20, y - 14, 40 * k, 5, 2).fill(C.danger); for (let i = 1; i < 4; i++) g.moveTo(x + Math.cos(-0.9) * i * 5 + 14, y - 22 + Math.sin(-0.9) * i * 5).arc(x + 14, y - 22, i * 5, -0.9, 0.3).stroke({ width: 2, color: C.danger, alpha: k * 3 > i - 1 ? 1 : 0.3 }); continue; }
       if (e.st === 'fight') { g.poly([x - 5, y - 22, x + 5, y - 22, x + 2.5, y - 7, x - 2.5, y - 7]).fill(C.danger).circle(x, y - 1, 3).fill(C.danger); }
