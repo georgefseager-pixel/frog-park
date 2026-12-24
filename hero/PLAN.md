@@ -69,7 +69,7 @@ Gunpoint encourages experiments by making death nearly free. A roguelike makes d
 ## 3. A mission, start to finish
 
 1. **The call.** One line of briefing: "Four gunmen, two hostages, third floor. Police are ten minutes out."
-2. **Case it.** You begin outside, unseen, with no clock running. Pan and zoom, look through windows, climb the outside, listen.
+2. **Case it.** You begin outside, unseen, with no clock running. Look around and through windows, climb drainpipes, listen.
 3. **Go in.** Door, window, balcony, roof, vent, or a wall you no longer respect.
 4. **Adapt.** The part you didn't know about.
 5. **Finish or flee.** Meet the objective and get out, or cut your losses.
@@ -88,7 +88,7 @@ Landscape, two thumbs, no permanent on-screen joystick. Sight lines and gunfire 
 | Drag anywhere on the right side, then release | Aim and leap. Pull back into the centre to cancel |
 | Tap a highlighted thing | Use it: open a door, listen, flip a switch, free a hostage, take someone down |
 | Tap a power, then drag or tap a target | Use a power. At most three active powers, on the right edge |
-| Pinch / two-finger drag | Zoom from close-up to the whole building / look around |
+| Two-finger drag on the right | Look around. There is no zoom, because thumbs trigger it by accident |
 
 - The aim line starts from your hero, not your thumb, so your hand never covers the target.
 - The leap learns your thumb: it rescales to the length of your own drags, so everyone can reach full power comfortably.
@@ -114,7 +114,7 @@ This is the part to be fussiest about. Starting values, all adjustable from a hi
 Other rules:
 
 - The leap prediction uses the same code as the leap. It can never lie.
-- You cling to walls and ledges automatically on contact.
+- You cling to walls and ledges automatically on contact and hold on until you choose to slide down or leap away. You can't climb a bare wall: that would make flight pointless. Drainpipes are the exception.
 - Every action has a wind-up you can read and a recovery you can feel, and the hero's are always shorter than the enemies'.
 - Sound carries half of it: thuds, glass, muffled voices, a room going quiet.
 
@@ -362,7 +362,7 @@ This document.
 - Unknown, heard, seen and remembered rooms, with listening
 - Noise rings and the full range of guard behaviour
 - Hostages, hostage-taker, lookout, thug, shotgunner
-- Casing from outside, zoom, retreat
+- Casing from outside, looking around, retreat
 - Three hand-made buildings, each solvable in several ways
 - A first handful of headlines, because they're cheap and add a lot
 

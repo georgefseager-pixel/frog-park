@@ -1,18 +1,18 @@
 import { clamp } from './sim/geom';
 export interface Aim { dx: number; dy: number; power: number }
-interface Ptr { id: number; x0: number; y0: number; x: number; y: number; t: number; role: 'stick' | 'aim' | 'pinch' | 'mouse'; live: boolean; peak: number }
+interface Ptr { id: number; x0: number; y0: number; x: number; y: number; t: number; role: 'stick' | 'aim' | 'look' | 'mouse'; live: boolean; peak: number }
 export interface Opts { sling: boolean; assist: boolean }
 
 /** Turns fingers, mouse, keys and pads into the same few intentions. */
 export class Input {
   mx = 0; my = 0; aim: Aim | null = null; onLeap: (a: Aim) => void = () => {}; onTap: (x: number, y: number) => void = () => {}; onKey: (k: 'use' | 'pause' | 'restart' | 'hop') => void = () => {};
-  onPinch: (dx: number, dy: number, zoom: number) => void = () => {}; heroAt: () => [number, number] = () => [0, 0]; overPrompt: (x: number, y: number) => boolean = () => false;
+  onLook: (dx: number, dy: number) => void = () => {}; heroAt: () => [number, number] = () => [0, 0]; overPrompt: (x: number, y: number) => boolean = () => false;
   last: 'touch' | 'mouse' | 'pad' = 'touch'; stick: { x: number; y: number; dx: number; dy: number } | null = null; drag: { x: number; y: number; x2: number; y2: number } | null = null;
-  private ptrs = new Map<number, Ptr>(); private keys = new Set<string>(); private lens: number[] = [115, 115, 115]; private mouseMax = 160; private padAim = false; private padPrev: boolean[] = []; width = 100; private pinch = 0; rotated = false; enabled = false;
+  private ptrs = new Map<number, Ptr>(); private keys = new Set<string>(); private lens: number[] = [115, 115, 115]; private mouseMax = 160; private padAim = false; private padPrev: boolean[] = []; width = 100; rotated = false; enabled = false;
 
   constructor(el: HTMLElement, private opts: Opts) {
     el.addEventListener('pointerdown', (e) => this.down(e)); window.addEventListener('pointermove', (e) => this.move(e)); window.addEventListener('pointerup', (e) => this.up(e, false)); window.addEventListener('pointercancel', (e) => this.up(e, true));
-    el.addEventListener('contextmenu', (e) => { e.preventDefault(); if (this.aim) this.cancel(); }); el.addEventListener('wheel', (e) => { e.preventDefault(); this.onPinch(0, 0, Math.exp(e.deltaY * 0.0012)); }, { passive: false });
+    el.addEventListener('contextmenu', (e) => { e.preventDefault(); if (this.aim) this.cancel(); });
     window.addEventListener('keydown', (e) => { if (e.target instanceof HTMLTextAreaElement) return; if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); if (e.repeat) return; this.keys.add(e.code); if (e.code === 'Escape' || e.code === 'KeyP') this.onKey('pause'); if (e.code === 'KeyR') this.onKey('restart'); if (e.code === 'KeyE' || e.code === 'KeyF') this.onKey('use'); if (e.code === 'Space') this.onKey('hop'); });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code)); window.addEventListener('blur', () => this.clear());
   }
@@ -23,9 +23,9 @@ export class Input {
     if (!this.enabled) return; const [x, y] = this.at(e), now = performance.now(), p: Ptr = { id: e.pointerId, x0: x, y0: y, x, y, t: now, role: 'aim', live: false, peak: 0 };
     if (e.pointerType === 'mouse') { this.last = 'mouse'; if (e.button !== 0) return; p.role = 'mouse'; const [hx, hy] = this.heroAt(); this.mouseMax = clamp(Math.hypot(x - hx, y - hy), 90, 420); this.ptrs.set(p.id, p); return; }
     this.last = 'touch'; e.preventDefault(); const all = [...this.ptrs.values()];
-    if (all.some((q) => q.role === 'pinch')) return;
-    const mate = all.find((q) => (q.role === 'aim' && x > this.width * 0.4 && !q.live) || (now - q.t < 110 && !q.live && Math.hypot(q.x - q.x0, q.y - q.y0) < 12));
-    if (mate) { mate.role = p.role = 'pinch'; this.aim = null; this.drag = null; this.stick = null; this.pinch = 0; }
+    if (all.some((q) => q.role === 'look')) return;
+    const mate = all.find((q) => (q.role === 'aim' && x > this.width * 0.4 && !q.live));
+    if (mate) { mate.role = p.role = 'look'; this.aim = null; this.drag = null; this.stick = null; }
     else if (x < this.width * 0.4 && !all.some((q) => q.role === 'stick')) p.role = 'stick'; else if (all.some((q) => q.role === 'aim')) return;
     this.ptrs.set(p.id, p);
   }
@@ -35,7 +35,7 @@ export class Input {
     if (p.role === 'stick') { if (d > 8) p.live = true; if (d > 74) { p.x0 = x - (dx / d) * 74; p.y0 = y - (dy / d) * 74; } }
     else if (p.role === 'aim') { if (d > 14) p.live = true; p.peak = Math.max(p.peak, d); }
     else if (p.role === 'mouse') { if (d > 8) p.live = true; }
-    else { const [a, b] = [...this.ptrs.values()].filter((q) => q.role === 'pinch'); if (a && b) { const s = Math.hypot(a.x - b.x, a.y - b.y); this.onPinch((x - ox) / 2, (y - oy) / 2, this.pinch ? this.pinch / Math.max(30, s) : 1); this.pinch = Math.max(30, s); } }
+    else this.onLook((x - ox) / 2, (y - oy) / 2);
   }
   private up(e: PointerEvent, cancelled: boolean) {
     const p = this.ptrs.get(e.pointerId); if (!p) return; this.ptrs.delete(e.pointerId); const quick = performance.now() - p.t < 320;
@@ -43,7 +43,7 @@ export class Input {
       const a = this.aim; this.aim = null; this.drag = null;
       if (p.live && a && !cancelled) { if (p.role === 'aim') { this.lens.push(p.peak); if (this.lens.length > 6) this.lens.shift(); } this.onLeap(a); } else if (!p.live && quick && !cancelled) this.onTap(p.x, p.y);
     } else if (p.role === 'stick') { this.stick = null; if (!p.live && quick && !cancelled) this.onTap(p.x, p.y); }
-    else for (const q of this.ptrs.values()) if (q.role === 'pinch') { q.live = false; q.t = -1e9; q.role = 'aim'; q.x0 = q.x; q.y0 = q.y; }
+    else for (const q of this.ptrs.values()) if (q.role === 'look') { q.live = false; q.t = -1e9; q.role = 'aim'; q.x0 = q.x; q.y0 = q.y; }
   }
   /** Full power sits at the length this thumb naturally drags. */
   private full() { return clamp(Math.max(...this.lens) * 0.92, 72, 165); }

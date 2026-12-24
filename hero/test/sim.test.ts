@@ -36,6 +36,15 @@ describe('moving', () => {
     }
   });
   it('falling never wounds you, but a big drop is loud', () => { const w = put(solo(), -7, -8.3); const s = run(w, 3, { mx: 0.5, my: 0 }); expect(s).toContain('land'); expect(w.hero.wounds).toBe(0); expect(w.stats.noise).toBeGreaterThanOrEqual(5); });
+  it('holds a wall until you choose to slide, and never climbs it', () => {
+    const w = put(solo(), -0.31, -5); Object.assign(w.hero, { st: 'cling', side: 1, f: 1, h: 1.4 }); w.lv.panes.forEach((_, i) => (w.panes[i].st = 0));
+    run(w, 10); expect(w.hero.st).toBe('cling'); expect(w.hero.y).toBe(-5); run(w, 1, { mx: 0, my: -1 }); expect(w.hero.y).toBe(-5);
+    run(w, 0.4, { mx: 0, my: 1 }); expect(w.hero.y).toBeGreaterThan(-4); run(w, 2, { mx: 0, my: 1 }); expect(w.hero.st).toBe('ground'); expect(w.hero.wounds).toBe(0);
+  });
+  it('slides from brick over glass and past the sill to the street', () => {
+    const w = put(solo(), -0.19, -5); Object.assign(w.hero, { st: 'cling', side: 1, f: 1, h: 1.4 }); run(w, 3, { mx: 0, my: 1 }); expect(w.hero.st).toBe('ground'); expect(w.hero.y).toBeCloseTo(0);
+    const r = put(solo(), -0.29, F[3] - 0.2); Object.assign(r.hero, { st: 'cling', side: 1, f: 1, h: 1.4 }); for (let i = 0; i < 60; i++) { step(r, { mx: 0, my: 1 }); expect(r.hero.st).toBe('cling'); }
+  });
   it('stairs, the drainpipe and windows all lead somewhere', () => {
     let w = put(solo(), 4.4, 0); run(w, 1, { mx: 0, my: -1 }); expect(w.hero.y).toBeCloseTo(F[1]);
     w = put(solo(), 29.2, 0); run(w, 5, { mx: 0, my: -1 }); expect(w.hero.y).toBeCloseTo(F[3], 1);

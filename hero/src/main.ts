@@ -13,7 +13,7 @@ const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as 
 const mem = { get<X>(k: string, d: X): X { try { const v = localStorage.getItem('collateral.' + k); return v ? { ...d, ...JSON.parse(v) } : d; } catch { return d; } }, set(k: string, v: unknown) { try { localStorage.setItem('collateral.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
 const opts = mem.get('opts', { sling: false, assist: true, vol: 0.8 }), feats = mem.get<Record<string, boolean>>('feats', {});
 Object.assign(T, mem.get<Partial<Tuning>>('tune', {}));
-const VERSION = '0.1.1';
+const VERSION = '0.1.2';
 
 type Mode = 'title' | 'play' | 'paused' | 'dead' | 'won' | 'replay';
 const lv = mercer(), root = $('app'), panel = $('panel'), hint = $('hint'), men = $('men'), snd = new Sound(); snd.vol = opts.vol;
@@ -54,7 +54,7 @@ function prompts(): Prompt[] {
 let shown: Prompt[] = [];
 const near = (x: number, y: number, R: number) => { let b: Prompt | null = null, d = R; for (const p of shown) { const [a, c] = scene.toScreen(p.x, p.y), q = Math.hypot(a - x, c - y); if (q < d) { d = q; b = p; } } return b; };
 input.overPrompt = (x, y) => !!near(x, y, 26) || w.hero.st === 'pin'; input.heroAt = () => scene.toScreen(w.hero.x, w.hero.y - 0.8);
-input.onPinch = (dx, dy, z) => { const k = scene.world.scale.x * 48; scene.cam.panX = Math.max(-26, Math.min(26, scene.cam.panX - dx / k)); scene.cam.panY = Math.max(-14, Math.min(12, scene.cam.panY - dy / k)); scene.cam.zoom = Math.max(0.65, Math.min(2.3, scene.cam.zoom * z)); };
+input.onLook = (dx, dy) => { const k = scene.world.scale.x * 48; scene.cam.panX = Math.max(-26, Math.min(26, scene.cam.panX - dx / k)); scene.cam.panY = Math.max(-14, Math.min(12, scene.cam.panY - dy / k)); };
 input.onLeap = (a) => { if (mode === 'play') { pend.leap = a; pend.age = 0; } };
 const choose = (p: Prompt | undefined) => { if (!p) return; if (p.key === 'up' || p.key === 'down') { autoMy = p.key === 'up' ? -1 : 1; autoT = 8; return; } const t = usable().find((q) => q.kind + ':' + q.id === p.key); if (t) pend.use = t; };
 input.onTap = (x, y) => {
@@ -127,6 +127,7 @@ function teachStep(dt: number) {
   else if (h.st === 'pin' && !taught.has('hit')) s = tch ? '<b>Tap</b> to knock him out' : pad ? '<b>X</b> to knock him out' : '<b>Click</b> to knock him out';
   else if (!taught.has('hit') && hintT < 45) s = 'Leap <b>into a gunman</b> to flatten him. Windows won\u2019t stop you';
   else if (taught.has('hit') && !taught.has('sneak') && hintT < 90 && w.guards.some((g) => g.st === 'calm' && Math.abs(g.y - h.y) < 0.5 && Math.abs(g.x - h.x) < 9 && (h.x - g.x) * g.f < 0)) s = 'His back is turned. <b>Walk up quietly</b> and take him down';
+  if (h.st === 'cling' && h.y > h.py) teach('slide'); if (h.st === 'cling' && !taught.has('slide') && hintT > 1) s = tch ? 'You\u2019ll hold on here. <b>Pull down</b> to slide, or leap away' : pad ? 'You\u2019ll hold on here. <b>Left stick down</b> to slide' : 'You\u2019ll hold on here. <b>S</b> to slide down';
   if (quiet) teach('sneak'); if (hint.innerHTML !== s) hint.innerHTML = s; hint.hidden = !s;
 }
 
@@ -163,7 +164,7 @@ function settings(back: () => void) {
 <label class="set"><span>Sound</span><input type="range" id="svol" min="0" max="1" step="0.05" value="${opts.vol}"></label>
 <label class="set"><span>Aim help (nudges near misses on to gunmen)</span><input type="checkbox" id="sas" ${opts.assist ? 'checked' : ''}></label>
 <label class="set"><span>Slingshot aiming (drag backwards)</span><input type="checkbox" id="ssl" ${opts.sling ? 'checked' : ''}></label>
-<details><summary>Controls</summary><div class="keys">Touch: left thumb moves, right thumb drags to aim, tap to use. Two fingers on the right side zoom and look around.<br>Keyboard and mouse: A/D walk, Shift run, W/S stairs and drainpipes, hold and release the mouse to leap, E use or hit, Space hop, wheel zoom, R restart, Esc pause.<br>Controller: left stick moves, right stick aims, right trigger leaps, X use or hit, A hop.</div></details>
+<details><summary>Controls</summary><div class="keys">Touch: left thumb moves, right thumb drags to aim, tap to use. Two fingers on the right side look around. On a wall, pull down to slide.<br>Keyboard and mouse: A/D walk, Shift run, W/S stairs and drainpipes, S slide down a wall, hold and release the mouse to leap, E use or hit, Space hop, R restart, Esc pause.<br>Controller: left stick moves, right stick aims, right trigger leaps, X use or hit, A hop.</div></details>
 <details><summary>Tuning: change how it feels</summary>${rows}<div class="row"><button class="b q" data-k="def">Put it all back</button></div></details>
 <details><summary>Replays</summary><div class="row"><button class="b q" data-k="share" ${lastRec ? '' : 'disabled'}>Share last attempt</button></div></details></div>`, true, {
     ok: back, def: () => { Object.assign(T, DEFAULTS); mem.set('tune', {}); settings(back); }, share: () => void share(),
@@ -184,7 +185,11 @@ let drag: { el: HTMLElement; y: number; id: number } | null = null; const ly = (
 panel.addEventListener('pointerdown', (e) => { const el = (e.target as HTMLElement).closest<HTMLElement>('.card,.paper'); if (input.rotated && el && !(e.target as HTMLElement).closest('input')) drag = { el, y: ly(e), id: e.pointerId }; });
 window.addEventListener('pointermove', (e) => { if (drag && e.pointerId === drag.id) { drag.el.scrollTop -= ly(e) - drag.y; drag.y = ly(e); } });
 for (const k of ['pointerup', 'pointercancel']) window.addEventListener(k, () => (drag = null));
-document.addEventListener('gesturestart', (e) => e.preventDefault());
+// no zooming the page: pinch, double tap or trackpad
+for (const k of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(k, (e) => e.preventDefault(), { passive: false });
+$('stage').addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+window.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 
 title(); requestAnimationFrame(frame);
 Object.assign(window, { __game: { get w() { return w; }, get mode() { return mode; }, get worst() { const v = worst; worst = 0; return v; }, get frames() { return frames; }, scene, input, T, play: (s: string) => play(s, 'title'), rec: () => rec.save(), forecast, leapVel } });

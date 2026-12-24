@@ -2,7 +2,7 @@
 export const DEFAULTS = {
   walk: 3.0, run: 6.0, accel: 75, slide: 34,
   gravity: 22, leapMin: 4, leapMax: 13.2, woundLeap: 0.82,
-  coyote: 0.1, clingHold: 1.2, clingSlip: 0.7, climb: 3.2, stairTime: 0.75,
+  coyote: 0.1, wallSlide: 4.5, climb: 3.2, stairTime: 0.75,
   glassSpeed: 5, doorSpeed: 7.5, pounceSpeed: 4,
   chokeTime: 0.55, punchGap: 0.15, struggle: 4,
   slowmo: 0.03, hitstopPounce: 0.07, hitstopKill: 0.11, shake: 1,

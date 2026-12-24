@@ -20,7 +20,7 @@ export class Scene {
   private bits: Bit[] = []; private rings: Ring[] = []; private shots: { x: number; y: number; x2: number; y2: number; t: number }[] = []; private stars: { x: number; y: number; t: number; big: number }[] = [];
   private says = new Map<number, { t: number; txt: Text }>(); private texts: Text[] = [];
   private rigs: Rig[] = []; private hero: Rig = { p: pose(), ph: 0, cone: 0, tilt: 0 }; private cape: { x: number; y: number; ox: number; oy: number }[] = []; private capeAcc = 0; private heroLight = 0.5; private punch = 0; private squash = 0;
-  cam = { x: 0, y: 0, z: 1, panX: 0, panY: 0, zoom: 1, sx: 0, sy: 0 }; private lastHero = [0, 0]; w = 100; h = 100; private flashLife = 0; private time = 0;
+  cam = { x: 0, y: 0, z: 1, panX: 0, panY: 0, sx: 0, sy: 0 }; private lastHero = [0, 0]; w = 100; h = 100; private flashLife = 0; private time = 0;
 
   constructor(private app: Application, private lv: Level) {
     const s = sky(lv), r = rooms(lv); this.far = s.far; this.mid = s.mid; this.roomArt = r.list;
@@ -118,7 +118,7 @@ export class Scene {
     if (moved > 0.01 && !aim) { const k = Math.exp(-dt * 4); c.panX *= k; c.panY *= k; }
     let tx = hx + h.f * 1.6 + h.vx * 0.12, ty = hy - 1.4 + clamp(h.vy, -8, 14) * 0.08, z = 1;
     if (aim) { tx = lerp(hx, aim.x, 0.5); ty = lerp(hy - 1.2, aim.y - 1, 0.45); z = clamp(Math.hypot(aim.x - hx, (aim.y - hy) * 1.6) / 11, 1, 1.35); }
-    const vh = this.title ? 15.6 : 9.2 * c.zoom * z, k = this.h / (vh * S), vw = this.w / (k * S), b = this.lv.bounds;
+    const vh = this.title ? 15.6 : 9.2 * z, k = this.h / (vh * S), vw = this.w / (k * S), b = this.lv.bounds;
     tx += c.panX; ty += c.panY; if (this.title) { tx = c.x = -1.5; ty = c.y = -6.2; } const e = 1 - Math.exp(-dt * (aim ? 6 : 7));
     c.x = lerp(c.x, tx, e); c.y = lerp(c.y, ty, e); c.z = lerp(c.z || k, k, 1 - Math.exp(-dt * 8));
     c.x = vw > b.x1 - b.x0 ? (b.x0 + b.x1) / 2 : clamp(c.x, b.x0 + vw / 2, b.x1 - vw / 2); c.y = Math.min(c.y, 1.7 - vh / 2 + 0.6);

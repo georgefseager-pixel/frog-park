@@ -281,7 +281,7 @@ function tryMantle(w: World, dir: number, reachUp: number): boolean {
 }
 const wallBeside = (w: World, h: Hero, dir: number) => {
   // enough wall to hold on to: check at chest and knee
-  const a = touching(w, h.x + dir * 0.06, h.y - 0.75, 0.3), b = touching(w, h.x + dir * 0.06, h.y - 0.1, 0.3);
+  const a = touching(w, h.x + dir * 0.14, h.y - 0.75, 0.3), b = touching(w, h.x + dir * 0.14, h.y - 0.1, 0.3);
   return !!(a || b);
 };
 const stairAt = (w: World, x: number, y: number, up: boolean) =>
@@ -354,12 +354,15 @@ function stepHero(w: World, c: Cmd) {
       break;
     }
     case 'cling': {
-      h.still += DT; h.peak = h.y;
+      h.peak = h.y;
       const at = (dir === h.side && Math.abs(mx) > 0.4) || c.my < -0.4;
       if (at && h.t > 0.12 && tryMantle(w, h.side, 1.75)) break;
       if (dir === -h.side && Math.abs(mx) > 0.7 && h.t > 0.2) { toAir(h); h.vx = -h.side * 1.5; h.leapt = false; break; }
-      const v = c.my > 0.4 ? 5 : h.still > T.clingHold ? T.clingSlip : 0;
-      if (v) { h.vx = 0; h.vy = v; const m = move(w, h, h.h, false); h.vy = 0; if (m.floor) { land(w, 0); break; } }
+      const v = c.my > 0.4 ? T.wallSlide : 0; // you hold on until you choose to slide
+      if (v) {
+        h.vx = 0; h.vy = v; let m = move(w, h, h.h, false); const out = h.x - h.side * 0.13;
+        if (m.floor && free(w, out, h.y + 0.05, h.h)) { h.x = out; h.vy = v; m = move(w, h, h.h, false); } // over a window sill and carry on down
+        h.vy = 0; if (m.floor) { land(w, 0); break; } }
       if (!wallBeside(w, h, h.side)) { if (!tryMantle(w, h.side, 1.4)) { toAir(h); h.leapt = false; } }
       break;
     }
