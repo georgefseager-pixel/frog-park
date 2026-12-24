@@ -1635,8 +1635,8 @@ function dlcTalk(k) {
   again(frogs[k].querySelector('img'), 'natters');
   dlcTimer = setTimeout(() => dlcTalk((k + 1) % list.length), 3600);
 }
-function toDlc() {
-  const at = $('frogs').querySelector('.grade.dlc');
+function toDlc(d) { // the menu, at this DLC's section (or at the first there is)
+  const at = $('frogs').querySelector(d ? `.grade.dlc.${d.id}` : '.grade.dlc');
   if (at) $('menu').firstElementChild.scrollTop += at.getBoundingClientRect().top - 12; // (scrollIntoView would push the whole page up as well)
 }
 function closeDlc(go) {
@@ -1647,7 +1647,7 @@ function closeDlc(go) {
   if (!go) return;
   $('splash').hidden = true;
   showMenu();
-  toDlc();
+  toDlc(dlcNow && dlcNow.d);
 }
 $('dlcBox').addEventListener('click', pullLid);
 $('dlcGo').addEventListener('click', () => ($('dlc').classList.contains('open') ? closeDlc(true) : pullLid()));
