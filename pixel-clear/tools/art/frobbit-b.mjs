@@ -23,11 +23,6 @@ const capsule = (l, x0, y0, x1, y1, r, c) => l.where((x, y) => {
   return Math.hypot(x - x0 - t * dx, y - y0 - t * dy) <= r;
 }, c);
 
-// A soft crescent of shadow on the bottom right of a round thing: recolours the
-// `base` cells that fall outside an ellipse nudged `off` pixels up and left.
-const crescent = (l, base, to, cx, cy, rx, ry, off = 2) =>
-  l.swap(base, to, (x, y) => ((x - cx + off) / rx) ** 2 + ((y - cy + off) / ry) ** 2 > 1);
-
 // Paints the cells of layer `d` on to `l`, but only where `l` is already filled with something other than the outline.
 const decal = (l, d) => {
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (d.get(x, y) !== null && l.get(x, y) !== null && l.get(x, y) !== 'K') l.set(x, y, d.get(x, y));
@@ -131,32 +126,47 @@ export const pictures = [
     choc.px('A', [11, 3], [11, 4], [11, 5], [11, 6], [11, 12], [12, 11], [10, 13]);
     choc.rect(13, 12, 14, 15, 'K').rect(21, 12, 22, 15, 'K').px('W', [13, 12], [13, 13], [14, 12], [21, 12], [21, 13], [22, 12]);
     choc.rect(17, 15, 18, 15, 'M').px('K', [17, 16], [18, 16], [16, 17], [19, 17], [15, 16], [20, 16]).px('M', [11, 16], [12, 16], [23, 16], [24, 16]);
-    const foil = part().ell(17.5, 27, 8.8, 6.6, 'C').rows(7, 19, ['C.C..............C.C', 'CCCC.C...CC...C.CCCC', '.CCCCCC.CCCC.CCCCCC.', '..CCCCCCCCCCCCCCCC..']).shift(0, 0).outline();
+    const foil = part().ell(17.5, 27, 8.8, 6.6, 'C').rows(7, 19, ['C.C..............C.C', 'CCCC.C...CC...C.CCCC', '.CCCCCC.CCCC.CCCCCC.', '..CCCCCCCCCCCCCCCC..']).outline();
     foil.shade('C', 'B', { against: 'K' }).where((x, y) => foil.get(x, y) === 'B' && y < 23 && x < 24, 'C').px('B', [23, 27], [24, 27], [24, 26], [24, 25], [24, 28]);
     foil.px('W', [10, 23], [11, 23], [10, 24], [9, 26], [9, 27], [10, 29], [11, 30], [12, 31], [21, 30], [22, 29], [20, 31]).px('B', [11, 29], [12, 30], [13, 31], [22, 30], [21, 31]);
     const feet = part().ell(10.5, 32, 4, 2.1, 'C').ell(24.5, 32, 4, 2.1, 'C').outline().shade('C', 'B').px('W', [8, 31], [9, 31], [22, 31], [23, 31]);
     const bow = part().rows(12, 21, ['RR.......RR', 'RRRR.R.RRRR', 'RRRRRRRRRRR', 'RRRR.R.RRRR', 'RR.......RR']).outline();
     bow.shade('R', 'U').rect(17, 22, 17, 24, 'R');
     const bell = part().rows(15, 25, ['.YYY.', 'YYYYY', 'YYYYY', 'YYYYY']).outline().px('W', [16, 26], [16, 27]).px('N', [19, 26], [19, 27], [19, 28], [18, 28]).px('K', [17, 28]);
-    s.draw(choc).draw(foil).draw(feet).draw(bow.shift(0, 0)).draw(bell);
+    s.draw(choc).draw(foil).draw(feet).draw(bow).draw(bell);
     s.rect(28, 4, 29, 5, 'N').rect(31, 8, 32, 8, 'N').px('N', [28, 10], [30, 13], [27, 1], [31, 2]);
     return s;
   }],
 
   ['pogo stick', () => {
-    const s = scene(S, S, 'D');
-    for (const [x, y] of [[1, 3], [8, 1], [28, 4], [33, 10], [3, 13], [30, 21], [1, 25], [23, 1], [30, 15], [6, 11], [27, 10], [4, 23]]) s.px('G', [x, y], [x + 1, y], [x + 1, y + 1], [x + 2, y + 1], [x + 2, y]);
-    for (const [x, y] of [[4, 7], [32, 2], [33, 13], [32, 25], [3, 18]]) s.px('M', [x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]).px('Y', [x, y]);
-    s.band(30, 35, 'A').band(29, 29, 'K').band(30, 30, 'G').px('N', [2, 32], [3, 32], [8, 34], [9, 34], [30, 32], [31, 32], [27, 34], [33, 34], [5, 35]);
-    s.rect(12, 34, 22, 34, 'N').rect(14, 33, 20, 35, 'N');
-    const pogo = part().rect(9, 22, 25, 22, 'R').rect(15, 23, 19, 24, 'R').rect(15, 25, 19, 30, 'S').rect(16, 31, 18, 32, 'R').outline();
-    for (const y of [26, 28, 30]) pogo.rect(15, y, 19, y, 'K').px('S', [14, y - 1], [20, y - 1]).px('K', [13, y - 1], [21, y - 1]).px('W', [15, y - 1], [16, y - 1]).set(14, y, '.').set(20, y, '.');
-    pogo.shade('R', 'U', { against: 'K', sides: 'r' });
-    const fro = mid('frobbit', { mood: 'happy', arms: 'none' });
-    const bar = part().rect(6, 17, 28, 17, 'S').rect(6, 16, 8, 18, 'R').rect(26, 16, 28, 18, 'R').rect(10, 16, 13, 18, 'A').rect(21, 16, 24, 18, 'A').outline();
-    bar.shade('A', 'N', { sides: 'b' }).rect(14, 15, 20, 16, '.').rect(14, 18, 20, 19, '.').px('M', [6, 16], [26, 16]).px('A', [13, 17], [21, 17]);
-    s.draw(pogo).draw(fro, 11, 0).draw(bar).rect(17, 18, 17, 21, 'S').rect(14, 17, 20, 17, 'S');
-    s.rect(11, 26, 11, 30, 'W').rect(23, 26, 23, 30, 'W').rect(8, 24, 8, 27, 'W').rect(26, 24, 26, 27, 'W');
+    const s = scene(S, S, 'C');
+    // pale sky, a low hedge and a garden path
+    s.cloud(5, 19, 9, 'W').cloud(30, 4, 10, 'W');
+    for (const [x, r] of [[1, 3.4], [7, 3], [13, 3.4], [19, 3], [25, 3.4], [31, 3], [36, 3.4]]) s.circ(x, 26, r, 'G');
+    s.band(25, 28, 'G').band(28, 28, 'D').band(29, 35, 'A');
+    for (const [x, y] of [[1, 25], [5, 26], [23, 25], [30, 26]]) s.px('D', [x, y], [x + 1, y + 1], [x + 2, y]);
+    // curved bounce marks under it, and a puff of dust to each side
+    s.rect(11, 33, 15, 33, 'N').px('N', [10, 32], [16, 32]).rect(10, 35, 16, 35, 'N').px('N', [8, 33], [9, 34], [17, 34], [18, 33]);
+    s.draw(part().rows(0, 28, ['..WW...', '.WWWWW.', 'WWWWWWW', 'WWWWSSS']).outline('N')).draw(part().rows(20, 28, ['..WWW...', '.WWWWWW.', 'WWWWWWWW', 'WWWWWSSS']).outline('N'));
+    s.px('N', [32, 31], [33, 31], [27, 34], [28, 34], [3, 34], [4, 34], [34, 34]);
+    // ribbons fluttering from the grips
+    s.rows(0, 2, ['..OOO...', '.OOOOO.O', 'OO..OOOO', 'O....ROO']).rows(1, 6, ['.......O', '.OOO..OO', 'OOOOOOOR', 'OO..OOR.', 'O.......']);
+    s.rows(30, 9, ['OO..', 'ROO.', '.ROO', '..OO', '..OO', '.OOO', 'OOO.', 'OO..', 'OO..', 'ROO.', '.ROO', '...O']);
+    // a bar that steps down one pixel in every five, for the lean of the whole stick
+    const bar = (x0, x1, y, h, c, from = x0) => { const l = part(); for (let x = x0; x <= x1; x++) for (let i = 0; i < h; i++) l.set(x, y + Math.floor((x - from) / 5) + i, c); return l; };
+    // the round rubber foot, then the spring, one fat coil at a time
+    s.draw(part().ell(13, 28, 3.2, 2.6, 'U').outline().px('R', [11, 28], [11, 27], [12, 27]));
+    for (let i = 2; i >= 0; i--) {
+      const l = part(), x = 9 + i, y = 24 - i * 3;
+      l.rect(x + 1, y, x + 4, y + 1, 'S').rect(x + 5, y + 1, x + 8, y + 2, 'S');
+      s.draw(l.outline().px('W', [x + 1, y], [x + 2, y], [x + 3, y]));
+    }
+    const tube = part();
+    for (let y = 5; y <= 15; y++) { const x = 17 - Math.floor((y - 3) / 4); tube.rect(x, y, x + 4, y, 'Y').rect(x + 4, y, x + 4, y, 'O').px(y > 7 && y < 12 ? 'W' : 'Y', [x + 1, y]); }
+    s.draw(tube.outline());
+    s.draw(bar(8, 22, 14, 2, 'R').outline().shade('R', 'U', { against: 'K', sides: 'b' }));
+    s.draw(bar(9, 28, 3, 2, 'R').outline());
+    s.draw(bar(9, 12, 2, 4, 'U', 8).outline().px('R', [10, 3], [11, 3])).draw(bar(26, 29, 2, 4, 'U', 11).outline().px('R', [27, 6], [28, 6]));
     return s;
   }],
 
@@ -191,7 +201,7 @@ export const pictures = [
     for (const [a, b, c] of [[[2, 35], [4, 24], [1, 18]], [[33, 35], [31, 24], [35, 16]], [[29, 35], [29, 28], [27, 23]], [[12, 35], [12, 30], [14, 25]]]) s.curve(a, b, c, 'R', 2);
     // the blade of grass he sits on
     const blade = part().curve([-2, 32], [18, 24], [38, 34], 'D', 4.4).outline(); blade.curve([-2, 32], [18, 24], [38, 34], 'G');
-    blade.circ(29, 29, 1.2, 'C').px('W', [28, 28]);
+    blade.circ(29, 29, 1.2, 'C').px('W', [28, 28]).circ(14, 28, 1.2, 'C').px('W', [13, 27]);
     const hop = part();
     rell(hop, 15, 20, 11, 3.2, -14, 'G'); rell(hop, 22, 17.5, 4.6, 4.4, -14, 'G'); rell(hop, 27.5, 14.5, 4.3, 5, -10, 'G');
     hop.outline().shade('G', 'D', { against: 'K' });
@@ -304,9 +314,9 @@ export const pictures = [
   ['hopping over puddles', () => {
     const s = scene(S, S, 'S');
     // rain clouds and rain
-    s.where((x, y) => y > 25 + 0.01 * (x - 17.5) ** 2, 'G').px('D', [1, 33], [2, 34], [3, 33], [33, 33], [34, 34], [32, 34], [1, 28], [2, 29], [34, 28], [33, 29], [10, 27], [25, 27], [11, 28], [24, 28]);
-    const cloud = (cx, y, w) => s.draw(part().cloud(cx, y, w, 'V').outline().px('B', [Math.round(cx) - 3, y - 4], [Math.round(cx) - 2, y - 5], [Math.round(cx) - 1, y - 6], [Math.round(cx), y - 6]));
-    cloud(5.5, 8, 11); cloud(30, 8, 11);
+    s.where((x, y) => y > 25 + 0.01 * (x - 17.5) ** 2, 'G');
+    const cloud = (x, y) => s.draw(part().rows(x, y, ['...BBB.....', '..BVVVV.BV.', '.BVVVVVBVVV', 'BVVVVVVVVVV', 'VVVVVVVVVVV', '.VVV.VVVVV.']).outline());
+    cloud(0, 2); cloud(24, 3);
     for (const [x, y] of [[2, 11], [6, 13], [3, 18], [31, 11], [34, 15], [29, 17], [33, 21], [7, 19], [27, 12], [9, 11]]) s.px('B', [x, y], [x, y + 1], [x - 1, y + 2]);
     // the puddle and its splashes
     s.draw(part().ell(17.5, 31.5, 14.5, 2.9, 'C').outline('B')).draw(part().ell(17.5, 31.5, 7, 1.1, 'B'));
@@ -323,17 +333,57 @@ export const pictures = [
 
   ['burrow bedroom', () => {
     const s = scene(S, S, 'N');
-    // grass, earth and stones; the room is a rounded hollow
+    // grass and earth; the room is a rounded hollow with a rug-coloured floor
     s.band(0, 1, 'G').px('G', [2, 2], [7, 2], [8, 2], [14, 2], [21, 2], [22, 2], [29, 2], [34, 2]);
-    const room = part().rrect(2, 6, 33, 33, 6, 'A').outline(); room.rect(3, 29, 32, 33, 'O');
-    s.draw(room);
-    // roots
-    for (const [a, b, c] of [[[9, 2], [8, 7], [11, 10]], [[27, 2], [28, 6], [25, 9]], [[31, 3], [31, 8], [33, 11]]]) s.curve(a, b, c, 'K', 2.6);
-    // the bed: headboard, pillow, patchwork
-    const bed = part().rrect(3, 16, 7, 31, 2, 'N').rect(29, 23, 31, 31, 'N').rect(4, 27, 30, 29, 'N').outline();
-    s.draw(bed);
-    const quilt = part().rrect(8, 20, 29, 28, 2, 'R').outline();
-    s.draw(quilt);
-    return s;
+    const room = part().rrect(2, 5, 33, 33, 5, 'A');
+    room.where((x, y) => room.get(x, y) !== null && y >= 30, 'O').swap('A', 'Y', (x, y) => Math.hypot(x - 18.5, y - 11.5) < 7.6);
+    s.draw(room.outline());
+    // roots poking through the ceiling and the wall
+    s.curve([5, 3], [6, 6], [5, 9], 'N', 1.7).curve([5, 8], [3, 10], [4, 14], 'N').curve([7, 6], [9, 7], [10, 9], 'N').curve([25, 3], [27, 6], [26, 8], 'N', 1.4).curve([31, 3], [30, 7], [32, 11], 'N', 1.4).curve([13, 4], [13, 6], [12, 7], 'N');
+    // the lantern on its hook
+    s.rect(18, 5, 18, 6, 'K').rows(15, 7, ['..KKK..', '.KRRRK.', 'KRRRRRK', 'KWYOYYK', 'KWOWOYK', 'KYYOYYK', 'KKKKKKK', '.KRRRK.', '..KKK..']);
+    // a shelf of carrots
+    s.rect(23, 18, 33, 19, 'N').rect(23, 20, 33, 20, 'K').rect(22, 17, 33, 17, 'K').px('K', [22, 18], [22, 19]);
+    s.rows(23, 9, ['.G.G.G.G.G', '.GG..GG.GG', 'KKKKKKKKKK', 'KOOKOOKOOK', 'KORKORKORK', 'KOOKOOKOOK', 'KOOKOOKOOK', '.KK.KK.KK.']).px('Y', [24, 12], [27, 12], [30, 12]);
+    // the bed: headboard, pillow, a sleeper, patchwork
+    s.draw(part().rrect(4, 18, 6, 32, 1, 'N').rrect(29, 23, 31, 32, 1, 'N').rect(6, 29, 29, 30, 'N').outline().rect(4, 19, 4, 31, 'A').rect(29, 24, 29, 31, 'A'));
+    s.draw(part().rrect(7, 19, 17, 28, 2, 'M').outline());
+    const bun = part(); capsule(bun, 10, 18, 9, 13, 1, 'W'); capsule(bun, 14, 18, 15, 13.6, 1, 'W'); bun.ell(12, 21.5, 4.6, 3.8, 'W').outline().line(10, 17, 9, 14, 'M').line(14, 17, 15, 14, 'M');
+    bun.px('K', [9, 21], [10, 21], [14, 21], [15, 21], [12, 23]).px('M', [12, 22], [9, 23], [15, 23]);
+    s.draw(bun);
+    const quilt = part().rect(8, 26, 27, 31, '#').rect(18, 24, 27, 26, '#').outline();
+    for (let y = 24; y <= 31; y++) for (let x = 8; x <= 27; x++) if (quilt.get(x, y) === '#') { const i = Math.floor((x - 8) / 4), j = Math.floor((y - 24) / 4); quilt.set(x, y, ['R', 'W', 'B', 'Y', 'G'][(i + j * 2) % 5]); }
+    return s.draw(quilt);
+  }],
+
+  ['leapfrog', () => {
+    const s = scene(S, S, 'P');
+    s.circ(4, 5, 4.4, 'Y').cloud(30, 8, 11, 'M').cloud(4, 15, 8, 'M');
+    s.poly([[0, 22], [8, 19], [20, 23], [35, 17], [35, 28], [0, 28]], 'V').band(28, 35, 'D').px('G', [1, 30], [2, 31], [3, 30], [32, 30], [33, 31], [34, 30], [1, 34], [2, 34], [33, 34], [34, 34]);
+    // Frobbit's legs, flung out either side of the frog
+    const legs = part(); capsule(legs, 13, 19.5, 6, 21, 1.5, 'A'); capsule(legs, 6, 21, 3.5, 24, 1.3, 'A'); legs.rect(1, 24, 4, 25, 'A').outline().mirror(17); legs.shade('A', 'N', { against: 'K' });
+    s.draw(legs).draw(mid('frobbit', { mood: 'happy', arms: 'up' }), 9, 0);
+    // the green frog, crouching and laughing
+    const back = part().ell(8.5, 32, 4.3, 2.6, 'G').ell(26.5, 32, 4.3, 2.6, 'G').outline().shade('G', 'D', { against: 'K' });
+    const frog = part().ell(17.5, 28, 8.6, 5, 'G').circ(11.5, 22.5, 3.3, 'G').circ(23.5, 22.5, 3.3, 'G').rect(12, 30, 23, 33, 'G').rect(13, 22, 22, 26, 'G').outline();
+    frog.shade('G', 'D', { against: 'K' }).rows(10, 21, ['.KK.', 'KWKK', 'KKKK', '.KK.']).rows(22, 21, ['.KK.', 'KWKK', 'KKKK', '.KK.']);
+    frog.rect(13, 26, 22, 26, 'K').rect(13, 27, 22, 28, 'R').px('K', [12, 26], [23, 26], [12, 27], [23, 27], [13, 28], [22, 28]).rect(14, 29, 21, 29, 'K').rect(16, 28, 19, 28, 'M').px('M', [10, 27], [10, 28], [25, 27], [25, 28]);
+    frog.rect(17, 32, 18, 33, 'K');
+    return s.draw(back).draw(frog);
+  }],
+
+  ['frobbit and the perfect carrot', () => {
+    const s = scene(S, S, 'B');
+    s.where((x, y) => { const a = Math.atan2(y - 18, x - 17.5); return ((Math.floor((a / Math.PI) * 9 + 18.25)) % 2) === 0; }, 'C');
+    // shoulders, then his happy face
+    const body = part().rrect(4, 29, 20, 40, 4, 'A').outline().shade('A', 'N', { against: 'K' }); body.ell(12, 37, 5, 5, 'W');
+    s.draw(body).draw(big('frobbit', { part: 'head', mood: 'happy' }), 0, 0);
+    // the perfect carrot, held up close
+    const leaves = part().rows(25, 1, ['....GG....', '.G..GG..G.', 'GGG.GG.GGG', 'GGG.GG.GGG', '.GGGGGGGG.', '..GGGGGG..', '...GGGG...', '...GGGG...']).outline().shade('G', 'D');
+    const carrot = part().ell(29.5, 13, 5, 4.5, 'O').poly([[24.6, 13], [34.4, 13], [31, 34], [28, 34]], 'O').outline().shade('O', 'R', { against: 'K', depth: 2 });
+    carrot.rect(26, 12, 26, 17, 'Y').px('Y', [27, 11]).rect(25, 19, 27, 19, 'R').rect(29, 16, 31, 16, 'R').rect(28, 23, 30, 23, 'R');
+    s.draw(leaves).draw(carrot);
+    const paw = part(); capsule(paw, 20, 33, 28, 29, 1.6, 'A'); paw.outline().shade('A', 'N', { against: 'K' }).px('N', [28, 28], [28, 30]);
+    return s.draw(paw);
   }],
 ];
