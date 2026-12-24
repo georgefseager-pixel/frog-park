@@ -59,5 +59,5 @@ h1{font:400 min(27vh,15vw)/.95 Anton,Impact,sans-serif;margin:0 0 4px;letter-spa
 .feats span{font-size:16px;font-weight:500;padding:2px 9px;border:1.5px solid #b5ab95;border-radius:99px;color:#6d6552}
 .feats span.had{border-color:#16130f;color:#16130f}.feats span.new{background:#16130f;color:var(--paper);border-color:#16130f}
 .paper .b{background:#16130f;color:var(--paper)}.paper .b.q{background:transparent;box-shadow:inset 0 0 0 2px #16130f;color:#16130f}
-.dead{text-align:center;pointer-events:none;background:radial-gradient(ellipse at center,rgba(5,8,20,.92) 30%,rgba(5,8,20,0) 72%);padding:40px 130px}.dead h2{font:400 min(22vh,96px)/1 Anton,Impact,sans-serif;margin:0;color:var(--red)}.dead p{font-size:22px;margin:6px 0 14px;font-weight:500}.dead .row{justify-content:center;pointer-events:auto}
+.died{text-align:center;pointer-events:none;background:radial-gradient(ellipse at center,rgba(5,8,20,.92) 30%,rgba(5,8,20,0) 72%);padding:40px 130px}.died h2{font:400 min(22vh,96px)/1 Anton,Impact,sans-serif;margin:0;color:var(--red)}.died p{font-size:22px;margin:6px 0 14px;font-weight:500}.died .row{justify-content:center;pointer-events:auto}
 @media (prefers-reduced-motion:reduce){.paper{animation:none}}

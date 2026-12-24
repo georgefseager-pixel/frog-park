@@ -13,7 +13,7 @@ const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as 
 const mem = { get<X>(k: string, d: X): X { try { const v = localStorage.getItem('collateral.' + k); return v ? { ...d, ...JSON.parse(v) } : d; } catch { return d; } }, set(k: string, v: unknown) { try { localStorage.setItem('collateral.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
 const opts = mem.get('opts', { sling: false, assist: true, vol: 0.8 }), feats = mem.get<Record<string, boolean>>('feats', {});
 Object.assign(T, mem.get<Partial<Tuning>>('tune', {}));
-const VERSION = '0.1';
+const VERSION = '0.1.1';
 
 type Mode = 'title' | 'play' | 'paused' | 'dead' | 'won' | 'replay';
 const lv = mercer(), root = $('app'), panel = $('panel'), hint = $('hint'), men = $('men'), snd = new Sound(); snd.vol = opts.vol;
@@ -143,7 +143,7 @@ function pause() { mode = 'paused'; input.clear(); snd.slow(false); show('<div c
 function resume() { hide(); mode = 'play'; }
 function showDead() {
   const l = ['He saw you coming.', 'Capes are not bulletproof.', 'Somebody heard that.', 'Next time, from behind.', 'The city will need another one.'][w.tick % 5];
-  show(`<div class="dead"><h2>Dead</h2><p>${l}</p><div class="row"><button class="b" data-k="re">Again</button><button class="b q" data-k="film">See what happened</button></div></div>`, false, { re: start, film: () => play(lastRec, 'dead') });
+  show(`<div class="died"><h2>Dead</h2><p>${l}</p><div class="row"><button class="b" data-k="re">Again</button><button class="b q" data-k="film">See what happened</button></div></div>`, false, { re: start, film: () => play(lastRec, 'dead') });
 }
 function showPaper() {
   const t = tally(w, pounces, quiet, falls), [a, b] = headline(t), got = FEATS.filter(([, , f]) => f(t)).map(([k]) => k), fresh = got.filter((k) => !feats[k]); got.forEach((k) => (feats[k] = true)); mem.set('feats', feats); const s = Math.round(t.time);
