@@ -40,24 +40,41 @@ const ctx = el.pic.getContext('2d');
 // eating, asleep, happy). It is recoloured here for each box colour: every
 // green pixel becomes the same shade of the new colour, and the eyes, cheeks
 // and mouth are left as painted.
-const sheet = new Image();
-const tinted = {};       // colour -> url of the recoloured sheet
-let sheetData = null;
-sheet.onload = () => {
-  const c = document.createElement('canvas');
-  c.width = sheet.width; c.height = sheet.height;
-  c.getContext('2d').drawImage(sheet, 0, 0);
-  sheetData = c.getContext('2d').getImageData(0, 0, c.width, c.height);
-  if (state) render();
-  if (tipsUp && !$('tipCard').hidden) showTips(tipsUp.map((t) => t.again()), true); // its frogs were stand-ins until now
+//
+// A chapter may have other creatures in place of the frogs (`model` in chapters.js), on a sheet of the same kind:
+// four green frames in a row. mouth: the middle of its open mouth, in parts of a box's width and height, where the
+// tongue starts. A sheet is fetched when a chapter first needs it.
+const MODELS = {
+  frog: { src: 'art/frogs.png', mouth: [0.49, 0.375], look: '' },
+  rabbit: { src: 'art/rabbits.png', mouth: [0.505, 0.485], look: ' rabbit' }, // (its frames are taller than a box, by its ears: see .spr.rabbit)
 };
-sheet.src = 'art/frogs.png';
+const sheets = {};       // model -> its sheet's pixels, once it is here
+const tinted = {};       // model and colour -> url of the recoloured sheet
+function fetchModel(model) {
+  if (model in sheets) return;
+  sheets[model] = null;
+  const sheet = new Image();
+  sheet.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = sheet.width; c.height = sheet.height;
+    c.getContext('2d').drawImage(sheet, 0, 0);
+    sheets[model] = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+    if (state) render();
+    if (tipsUp && !$('tipCard').hidden) showTips(tipsUp.map((t) => t.again()), true); // its frogs were stand-ins until now
+  };
+  sheet.src = MODELS[model].src;
+}
+fetchModel('frog');
+const modelOf = (ch) => (ch && ch.model) || 'frog';
+// What the game says about frogs, said about the creatures of this chapter.
+const worded = (ch, text) => (modelOf(ch) === 'frog' ? text : text.replace(/frog/g, modelOf(ch)).replace(/Frog/g, modelOf(ch).replace(/^./, (c) => c.toUpperCase())));
 
 const SKIN_LIGHT = 0.47; // lightness of the plain green skin in the art
 const RAINBOW = 'rainbow'; // in place of a colour: the frog that eats everything
 const BANDS = [[229, 72, 77], [245, 147, 58], [243, 211, 74], [70, 184, 94], [63, 116, 224], [166, 107, 240]];
-function tint(hex) {
-  if (tinted[hex]) return tinted[hex];
+function tint(hex, model) {
+  const key = model + hex, sheetData = sheets[model];
+  if (tinted[key]) return tinted[key];
   const v = hex === RAINBOW ? 0 : parseInt(hex.slice(1), 16);
   let target = [v >> 16, (v >> 8) & 255, v & 255];
   const out = new ImageData(new Uint8ClampedArray(sheetData.data), sheetData.width, sheetData.height), d = out.data;
@@ -80,10 +97,13 @@ function tint(hex) {
   const c = document.createElement('canvas');
   c.width = out.width; c.height = out.height;
   c.getContext('2d').putImageData(out, 0, 0);
-  return (tinted[hex] = c.toDataURL());
+  return (tinted[key] = c.toDataURL());
 }
 // Until the art has loaded (or if it fails to), the code-drawn frog below stands in.
-const frogHTML = (hex) => (sheetData ? `<i class="spr" style="background-image:url(${tint(hex)})"></i>` : FROG);
+const frogHTML = (hex, model = modelOf(tipsOf || chapter)) => {
+  fetchModel(model);
+  return sheets[model] ? `<i class="spr${MODELS[model].look}" style="background-image:url(${tint(hex, model)})"></i>` : FROG;
+};
 // A box's colour: its treats' colour, or the rainbow.
 const hueOf = (b) => (b.c === ANY ? RAINBOW : level.palette[b.c]);
 const inkOf = (b) => (b.c === ANY ? '#ff8fc0' : level.palette[b.c]);
@@ -138,6 +158,7 @@ let store = loadStore();
 let level = null, state = null;
 let levels = [];         // every level of the chapter being played
 let chapter = null;      // the frog whose chapter the level belongs to
+let tipsOf = null;       // while the twists of a chapter are being put into words: that chapter
 let view = null;          // what is on screen: lags behind state while events replay
 let mystery = {};        // box id -> true while it is shown as "?" (until it reaches the front)
 let tieOf = {};          // box id -> which link it is half of (its number in the level's list)
@@ -231,6 +252,8 @@ function loadLevels(ch) {
 }
 const doneIn = (ch) => (store.debug.beaten ? LEVEL_COUNT[ch.id] || 0 : Object.keys(store.done).filter((id) => id.startsWith(ch.id + '-') && isDone(id)).length);
 const face = (ch, mood) => `art/who/${ch.id}-${ch.moods.includes(mood) ? mood : 'neutral'}.webp`;
+// A frog with more than the three moods says (faces, in chapters.js) which of them go with an occasion.
+const faceFor = (ch, when, mood) => face(ch, ch.faces && ch.faces[when] ? pick(ch.faces[when]) : mood);
 // The sticker with everybody in it is wide, with empty bands above and below it in its square file:
 // where a frog's picture is shown large, it gets a wide frame that trims them (style.css, .face.banner).
 function wideFace(img, ch) {
@@ -296,7 +319,7 @@ function thumb(l) {
 // top bar. It never takes a tap and never covers the puzzle, and the frog
 // stays quiet for a while afterwards unless `now` is set.
 let saidAt = -1e9, sayTimer = 0;
-function say(lines, now) {
+function say(lines, now, when) {
   const t = performance.now();
   if (!lines || sheetOpen() || (!now && t - saidAt < 9000)) return;
   saidAt = t;
@@ -306,10 +329,17 @@ function say(lines, now) {
   box.style.height = r.height + 'px';
   box.firstElementChild.textContent = pick(lines);
   box.classList.add('on');
+  const img = $('btnLevels').querySelector('img');
+  if (img && chapter.faces) img.src = faceFor(chapter, when, 'neutral'); // (one with moods to spare pulls a face to go with it)
   clearTimeout(sayTimer);
-  sayTimer = setTimeout(() => box.classList.remove('on'), 2600);
+  sayTimer = setTimeout(hush, 2600);
 }
-const hush = () => { clearTimeout(sayTimer); $('say').classList.remove('on'); };
+function hush() {
+  clearTimeout(sayTimer);
+  $('say').classList.remove('on');
+  const img = $('btnLevels').querySelector('img');
+  if (img && chapter && chapter.faces) img.src = face(chapter, 'neutral');
+}
 
 // view.slots are places on screen, not the rules' slots: a box that has already
 // finished in the rules keeps its place here until its replay is done.
@@ -367,7 +397,7 @@ function startLevel(l, saved) {
   });
   saveStore();
   layout();
-  if (!newTips()) setTimeout(() => { if (level === l) say(chapter.start, true); }, 500);
+  if (!newTips()) setTimeout(() => { if (level === l) say(chapter.start, true, 'start'); }, 500);
 }
 
 // Explains any twist of this level that has not been explained before. Only
@@ -413,7 +443,7 @@ function onTap(col) {
   }
   saveStore();
   render();
-  if (!warned && state.status === 'play' && freeSlots(state) === 1) { warned = true; say(chapter.tight, true); }
+  if (!warned && state.status === 'play' && freeSlots(state) === 1) { warned = true; say(chapter.tight, true, 'tight'); }
 }
 
 // A treat has left the picture on screen. Counts it, and lets go of whatever
@@ -545,7 +575,7 @@ function frame(t) {
     } else if (t >= v.freeAt) {
       v.q.shift(); view.slots[k] = null; dirty.row = dirty.links = true;
       hopAway(k, v.id);
-      if (state.status === 'play' && Math.random() < 0.35) say(chapter.cheer);
+      if (state.status === 'play' && Math.random() < 0.35) say(chapter.cheer, false, 'cheer');
     }
   });
   // Treats owed by a frog that has already left go by themselves, and like any other only once
@@ -582,7 +612,8 @@ function measure() {
 // Puts a meal's tongue in its frog's mouth.
 function aim(m) {
   const to = el.slots.children[m.k].getBoundingClientRect();
-  m.mx = to.left + to.width * 0.49; m.my = to.top + to.height * 0.375; // the middle of the open mouth
+  const [x, y] = MODELS[modelOf(chapter)].mouth;
+  m.mx = to.left + to.width * x; m.my = to.top + to.height * y; // the middle of the open mouth
   tongues[m.k].style.left = m.mx + 'px'; tongues[m.k].style.top = m.my + 'px';
 }
 
@@ -948,8 +979,10 @@ const TIPS = {
 };
 const SKINS = { mystery: 'leaf', timer: 'bubble', wall: 'ice' }; // the look a twist has where the chapter does not give it one
 function tipFor(ch, x) {
+  tipsOf = ch; // (the frogs in the little pictures are this chapter's)
   const skin = SKINS[x] ? ch.skin[x] || SKINS[x] : '', [name, text, demo] = TIPS[x](skin);
-  return { name, text, demo, key: skin ? `${x}:${skin}` : x, again: () => tipFor(ch, x) };
+  tipsOf = null;
+  return { name: worded(ch, name), text: worded(ch, text), demo, key: skin ? `${x}:${skin}` : x, again: () => tipFor(ch, x) };
 }
 
 let tipsUp = null; // what the card is showing, so it can be drawn again when the painted frogs arrive
@@ -978,13 +1011,13 @@ function showEnd() {
   $('endXpFill').style.width = now.part * 100 + '%';
   $('endXpNote').textContent = `${PLAYER} the ${now.rank.name}`;
   $('endBand').style.background = wallpaper(chapter);
-  $('endFace').src = face(chapter, won ? 'happy' : 'sad');
+  $('endFace').src = faceFor(chapter, won ? 'win' : 'lose', won ? 'happy' : 'sad');
   wideFace($('endFace'), chapter);
   $('endSay').textContent = pick(won ? chapter.win : chapter.lose);
   $('endTitle').textContent = won ? 'Yum! All gobbled up!' : 'Oh no, no room!';
   $('endText').textContent = won
     ? `Every treat eaten in ${state.taps} hops.`
-    : `${state.pixels} treats left and ${freeSlots(state) ? 'no frog can hop' : 'every lily pad is taken'}.`;
+    : `${state.pixels} treats left and ${freeSlots(state) ? worded(chapter, 'no frog can hop') : 'every lily pad is taken'}.`;
   $('endRetry').textContent = won ? 'Play again' : 'Try again';
   $('endNext').hidden = !won;
   $('endNext').textContent = !next ? 'More frogs' : next.n === level.n + 1 ? 'Next level' : `Level ${next.n}`;
@@ -1039,7 +1072,7 @@ function showMenu() {
   for (const d of DLCS) {
     const set = CHAPTERS.filter((ch) => ch.dlc === d.id && !fullyDone(ch));
     if (!set.length) continue;
-    bar('dlc', `<span><b>DLC</b><u> - </u>${d.name}</span>`);
+    bar('dlc ' + d.id, `<span><b>DLC</b><u> - </u>${d.name}</span>`);
     for (const ch of set) card(ch, false);
   }
   const fin = CHAPTERS.filter(fullyDone);
@@ -1230,7 +1263,8 @@ function showChapter(ch) {
   $('chParty').hidden = true;
   const playing = ch === chapter && state && state.status === 'play';
   $('chapterCard').style.background = wallpaper(ch);
-  $('chFace').src = face(ch, 'neutral');
+  $('chFace').src = faceFor(ch, 'hello', 'neutral');
+  fetchModel(modelOf(ch));
   $('chFace').classList.toggle('small', !!ch.small);
   $('chFace').classList.toggle('big', !!ch.big);
   wideFace($('chFace'), ch);
@@ -1242,7 +1276,7 @@ function showChapter(ch) {
   for (const x of ch.extras) {
     const tip = tipFor(ch, x), b = document.createElement('button');
     b.textContent = tip.name;
-    b.addEventListener('click', () => showTips([tip]));
+    b.addEventListener('click', () => showTips([tipFor(ch, x)])); // (made afresh: its creature's picture may have arrived since)
     chips.append(b);
   }
   const list = $('levelList'), play = $('chPlay');
@@ -1514,7 +1548,7 @@ function closeNews(ch) {
 }
 // One announcement a visit: a DLC that has gone live and has not been told of yet, or else the last update's new chapters.
 function whatsNew() {
-  const d = DLC.find((x) => x.live && !(store.told || []).includes(x.id) && CHAPTERS.some((ch) => ch.dlc === x.id));
+  const d = DLC.find((x) => x.live && x.inside && !(store.told || []).includes(x.id) && CHAPTERS.some((ch) => ch.dlc === x.id));
   if (d) showDlc(d); else showNews();
 }
 
@@ -1683,6 +1717,6 @@ play(CHAPTER[lastChapter] && !locked(CHAPTER[lastChapter]) ? CHAPTER[lastChapter
     $('splash').hidden = true;
     showMenu();
     const at = $('frogs').querySelector('.grade.dlc');
-    if (back === 'dlc' && at) { toDlc(); showDlc(DLC.find((d) => !d.live), true); } // (Debug plays the announcement every time)
+    if (back === 'dlc' && at) { toDlc(); showDlc(DLC.find((d) => !d.live && d.inside), true); } // (Debug plays the announcement every time)
   })
   .then(() => requestAnimationFrame((t) => { lastT = t; requestAnimationFrame(frame); }));

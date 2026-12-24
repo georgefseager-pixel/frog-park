@@ -1,6 +1,7 @@
 """Cuts the generated source art in tools/art-src into the files the game uses.
 Makes no network calls. Run: python3 pixel-clear/tools/cut_art.py
-  frogs-source.png -> art/frogs.png (4 frames in a row: idle, eating, asleep, happy)
+  frogs-source.png   -> art/frogs.png   (4 frames in a row: idle, eating, asleep, happy)
+  rabbits-source.png -> art/rabbits.png (the same four, a little taller for the ears, on the same scale as the frogs)
 The app icons are made by make_icon.py."""
 import os
 from collections import deque
@@ -50,7 +51,26 @@ def frames():
         out.append(cell)
     return out
 
+RH = 238  # a rabbit's frame: as wide as a frog's, and taller by its ears
+
+def rabbits():
+    src = Image.open(os.path.join(SRC, 'rabbits-source.png'))
+    h, scale, out = src.width // 2, 0.537, []  # (the scale the frogs are cut at)
+    for y in (0, h):
+        for x in (0, h):
+            c = cut_out(src.crop((x, y, x + h, y + h))); b = c.getchannel('A').point(lambda v: 255 if v > 128 else 0).getbbox()
+            xs = [i for i in range(h) if sum(c.getpixel((i, b[3] - k))[3] > 128 for k in range(4, 20)) > 8]; mid = (xs[0] + xs[-1]) / 2  # the feet stay put from frame to frame
+            f = c.resize((round(h * scale), round(h * scale)), Image.LANCZOS)
+            cell = Image.new('RGBA', (FW, RH)); cell.paste(f, (FW // 2 - round(mid * scale), RH - 2 - round(b[3] * scale)), f)
+            out.append(cell)
+    return out
+
 if __name__ == '__main__':
+    rs = rabbits()
+    sheet = Image.new('RGBA', (FW * 4, RH))
+    for i, f in enumerate(rs): sheet.alpha_composite(f, (i * FW, 0))
+    sheet.save(os.path.join(OUT, 'rabbits.png'), optimize=True)
+    print('rabbits.png', sheet.size, os.path.getsize(os.path.join(OUT, 'rabbits.png')))
     fs = frames()
     sheet = Image.new('RGBA', (FW * 4, FH))
     for i, f in enumerate(fs): sheet.alpha_composite(f, (i * FW, 0))
