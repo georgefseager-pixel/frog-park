@@ -91,8 +91,8 @@ export function adapt(r: Run, l: Log): City | '' {
 export function renown(r: Run): [string, string] {
   const n = r.done.filter((d) => !d.rest), dead = n.reduce((a, d) => a + d.dead, 0), saved = n.reduce((a, d) => a + d.saved, 0), lost = n.reduce((a, d) => a + d.lost, 0), left = n.filter((d) => d.left).length;
   if (left === n.length) return n.length ? ['The Passer-by', 'You were definitely there, for a while.'] : ['The New One', 'Nobody had learned the name yet.'];
-  if (lost > saved) return ['The Liability', 'People have started asking you not to help.']; if (band(r.rep) === 2 && dead) return ['The Beloved', dead < 4 ? 'They forgave you the odd one. There\u2019s a mural.' : 'They\u2019d forgive you anything. There\u2019s a mural.']; if (dead + lost === 0) return ['The Good Neighbour', 'Nobody died. Nobody can quite believe it.']; if (dead >= n.length * 4 || band(r.rep) === -2) return ['The Executioner', 'The streets are quiet. So is everyone who mentions you.'];
-  if (left > n.length / 2) return ['The Passer-by', 'You were definitely there, for a while.']; if (saved > 5) return ['The Rescuer', `${saved} people went home because of you.`]; return ['The Vigilante', 'Half the city wants your autograph. The other half wants your address.'];
+  if (lost > saved) return ['The Liability', 'People have started asking you not to help.']; if (band(r.rep) === 2 && dead) return ['The Beloved', dead < 4 ? 'They forgave you the odd one. There\u2019s a mural.' : 'They\u2019d forgive you anything. There\u2019s a mural.']; if (dead + lost === 0) return ['The Good Neighbour', 'You’ve been asked to judge the cakes at the fete.']; if (dead >= n.length * 4 || band(r.rep) === -2) return ['The Executioner', 'Crime is right down, and so is the population.'];
+  if (left > n.length / 2) return ['The Passer-by', 'You were definitely there, for a while.']; if (saved > 5) return ['The Rescuer', `${saved} people owe you a drink.`]; return ['The Vigilante', 'Half the city wants your autograph. The other half wants your address.'];
 }
 /** The odds of being taken alive, the once. */
 export const TAKEN = 0.2;

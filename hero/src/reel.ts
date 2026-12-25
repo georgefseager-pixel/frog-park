@@ -45,7 +45,7 @@ export class Scout {
       if (e.name === 'clonk' && g) add(24, 'clonk', 'He\u2019d worn a helmet', e.x, e.y);
       if (e.name === 'item' && w.lv.goal?.k === 'bomb' && w.fuse > 0 && w.fuse < 12) add(74, 'fuse', `${Math.max(1, Math.ceil(w.fuse))} ${Math.ceil(w.fuse) <= 1 ? 'second' : 'seconds'} left`, e.x, e.y);
       if (e.name === 'leave' && w.lv.goal?.k !== 'clear' && w.done && w.guards.some((q) => q.st === 'fight')) add(34, 'away', 'Gone', e.x, e.y - 0.9);
-      if (e.name === 'death') add(1000, 'death', w.boom ? 'He nearly made it' : 'And that was that', e.x, e.y - 0.8);
+      if (e.name === 'death') add(1000, 'death', w.boom ? 'He nearly made it' : 'Could have gone better', e.x, e.y - 0.8);
     }
     if (h.tumble > 0 && !this.tumbling) add(54, 'stairs', 'Mind the stairs'); this.tumbling = h.tumble > 0;
     w.guards.forEach((g, i) => {
@@ -83,7 +83,7 @@ export class Scout {
   }
 }
 /** For when it happens twice in one week. */
-const MORE: Record<string, string> = { 'Straight through the window': 'Another window', 'Straight through the wall': 'Another wall', 'Out of the window': 'And him', 'Out of the window. Both of them': 'Both of them. Again', 'Through the skylight': 'Another skylight', 'In through the window': 'And him', 'From above': 'Above again', 'From a very great height': 'Not much lower', 'Mind the stairs': 'And those stairs', Strike: 'Strike two', 'Going down': 'Also going down', 'Two down': 'Another two', 'Three down': 'Another three', 'Four down': 'Another four', 'Two at once': 'Two more', 'Three at once': 'Three more', 'Too slow': 'Also too slow', Evening: 'Evening, again' };
+const MORE: Record<string, string> = { 'Straight through the window': 'Another window', 'Straight through the wall': 'Another wall', 'Out of the window': 'And him', 'Out of the window. Both of them': 'And those two', 'Through the skylight': 'Another skylight', 'In through the window': 'And him', 'From above': 'Above again', 'From a very great height': 'Not much lower', 'Mind the stairs': 'And those stairs', Strike: 'Strike two', 'Going down': 'Also going down', 'Two down': 'Another two', 'Three down': 'Another three', 'Four down': 'Another four', 'Two at once': 'Two more', 'Three at once': 'Three more', 'Too slow': 'Also too slow', Evening: 'Evening, again' };
 /** The week in a minute or so: the best few, not all alike, not all from one night, in the order they happened. */
 export function pick(r: Reel, n = 6): Clip[] {
   const out: Clip[] = [], left = r.clips.slice(), worth = (c: Clip) => c.v * 0.6 ** out.filter((o) => o.kind === c.kind).length * 0.75 ** out.filter((o) => o.call === c.call).length;

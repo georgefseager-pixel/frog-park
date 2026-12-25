@@ -83,7 +83,7 @@ function* stories(t: Tally): Generator<[string, string]> {
   if (t.crushed > 0) yield [t.crushed === 1 ? 'Ton of bricks lands on man' : `Ton of bricks lands on ${few(t.crushed)} men`, 'Crane driver was at home in bed'];
   if (t.soaked > 1) yield [`${men(t.soaked)} drown at ${at}`, 'None of them had planned to swim'];
   if (t.sort === 'train' && t.lost === 0) yield t.time < 80 ? ['Train robbery over by next stop', 'Passengers asked if this was normal'] : ['Hero rides train without ticket', `${t.dead ? 'Fine has been waived' : `${Them} were travelling without one too`}`];
-  if (t.sort === 'road' && t.lost === 0) yield t.time < 90 ? ['Hijack over before next exit', 'Traffic never slowed down'] : ['Man seen running along lorries', `${Them} were on them too. They aren’t now`];
+  if (t.sort === 'road' && t.lost === 0) yield t.time < 90 ? ['Hijack over before next exit', 'Traffic never slowed down'] : ['Man seen running along lorries', `${Them} now being collected from the verge`];
   if (t.sort === 'fair' && t.lost === 0) yield [`Hero clears ${at}`, 'Rides ran throughout. No refunds']; if (t.sort === 'docks' && t.lost === 0 && !t.spotted) yield [`${Them} caught at ${at}`, 'Only clue was a wet footprint']; if (t.sort === 'site' && t.lost === 0 && t.spotted > 1) yield [`Gang beaten at ${at}`, 'He was the only one there without a hard hat'];
   if (t.shattered > 0) yield ['Man frozen solid, then smashed', `Police at ${at} ask for a dustpan`];
   if (t.burnt > 1) yield [`Hero’s eyes burn ${low(men(t.burnt))}`, 'Public advised not to stare back'];
@@ -100,7 +100,7 @@ function* stories(t: Tally): Generator<[string, string]> {
   if (t.hostages && t.dead === 0) yield [t.hostages === 1 ? 'Hostage freed unharmed' : `${t.hostages === 2 ? 'Both' : `All ${few(t.hostages)}`} hostages freed unharmed`, `Nobody killed at ${at}, gang included`];
   if (t.spotted === 0) yield ['Gang beaten by someone they never saw', `${Them} from ${at} ask to sleep with the light on`];
   if (t.volts > 1) yield [`Hero electrocutes ${them}`, `Lights still flickering at ${at}`];
-  if (t.flown > 6) yield ['Flying man seen over city', `Landed at ${at}. Gang wishes he hadn’t`];
+  if (t.flown > 6) yield ['Flying man seen over city', `Landed at ${at}. Air traffic control has questions`];
   if (t.windows >= 4) yield [`Hero breaks ${few(t.windows)} windows`, `Also stops ${low(men(t.men))}`];
   if (t.time < 60) yield [`${at} siege over in under a minute`, 'Our reporter was still parking'];
   if (t.wounded && t.dead === 0) yield ['Hero hurt, still spares gang', `Nobody killed at ${at}`];

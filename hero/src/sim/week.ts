@@ -39,7 +39,7 @@ export function meanwhile(l: Pick<Level, 'goal' | 'place' | 'name'>, used: strin
   const g = l.goal!, k = g.k === 'lord' ? 'clear' : g.k, all = ELSEWHERE[k]!.map((f) => f(l.place ?? l.name, g.what)), i = n % all.length, turn = [...all.slice(i), ...all.slice(0, i)];
   return turn.find(([a], q) => !used.some((u) => u === a || ELSEWHERE[k]![(i + q) % all.length]('\u0001', '\u0002')[1] === u)) ?? turn[0];
 }
-const SICK: Story[] = [['Hero takes day off', 'Crime does not'], ['No sign of hero', 'Pharmacy reports large sale of bandages'], ['Hero “resting”, says someone', 'City had a bad night']];
+const SICK: Story[] = [['Hero takes day off', 'Crime works through lunch'], ['No sign of hero', 'Pharmacy reports large sale of bandages'], ['Hero “resting”, says someone', 'City had a bad night']];
 export const rested = (r: Run): Story => SICK[r.done.filter((d) => d.rest).length % SICK.length];
 /** How it ended. */
 export type Cause = 'tunnel' | 'road' | 'load' | 'shot' | 'police' | 'bomb' | 'fall' | 'foe' | 'taker';
@@ -56,15 +56,15 @@ export function obituary(r: Run, why: Cause, had: string[] = []): Story {
   if (why === 'police') l.push(b === 2 ? ['Police shoot city’s favourite', 'Station gets a lot of angry cake'] : ['Police shoot hero', 'Resisting arrest, says the report'], ...(n > 3 ? [['Officers end week-long hunt', 'He was in a cape. It took a week'] as Story] : []));
   const F = FOES[r.foe]; if (why === 'foe') l.push(F.obit, [`Hero dies at ${F.place}`, r.foe === 'lord' ? 'Landlord bills estate for the window' : 'Flowers already ordered, dated Monday'], [`He got as far as ${F.what}`, 'Nobody else has']);
   if (n === 0) l.push(['Unknown man in cape found dead', 'Police checking local parties'], ['Man in costume dies on first night', 'Neighbours “thought he was a waiter”']);
-  if (is('untouched')) l.push(['Untouchable man touched', 'Once was enough']); if (is('last')) l.push(['Last chance taken', 'The city had stopped looking up']); if (is('swift')) l.push(['Hero makes his last stop', 'He was early']); if (is('ghost')) l.push(['Hero seen at last', 'He looked surprised too']); if (is('quitter')) l.push([left === n ? 'Hero dies on the one day he stayed' : 'Hero should have left early', 'Friends say it was out of character']);
-  if (is('butcher')) l.push(['Hostages hold small party', 'Killer in cape is dead']); if (is('copkiller')) l.push(['Cop killer dead', 'Officers finish on time for once']); if (is('home') && !lost) l.push(['He got everyone home but himself', `${saved} people at the graveside`]);
+  if (is('untouched')) l.push(['Untouchable man touched', 'Tailor inconsolable']); if (is('last')) l.push(['Last chance taken', 'Replacement already interviewed']); if (is('swift')) l.push(['Hero makes his last stop', 'He was early']); if (is('ghost')) l.push(['Hero seen at last', 'He looked surprised too']); if (is('quitter')) l.push([left === n ? 'Hero dies on the one day he stayed' : 'Hero should have left early', 'Friends say it was out of character']);
+  if (is('butcher')) l.push(['Hostages hold small party', 'Killer in cape is dead']); if (is('copkiller')) l.push(['Cop killer dead', 'Officers finish on time for once']); if (is('home') && !lost) l.push(['He never lost a hostage', `${saved} people at the graveside`]);
   if (lost > saved) l.push(['Hero dead, hostages safer', `He lost ${word(lost)} and saved ${saved ? word(saved) : 'none'}`]); if (left > 1 && left >= n / 2) l.push(['Hero leaves for the last time', 'He was usually quicker']);
   if (b === 2) l.push(['City in mourning', 'Mural to be finished by the weekend'], ['Thousands line street for hero', 'Shops shut. So did the gangs, out of respect']);
   if (b === -2) l.push(['Nightmare over', 'Parents tell children it’s safe to sleep'], ['Feared vigilante dead', 'Undertakers lose best customer']);
   if (n && !dead && !lost) l.push(['He never killed anyone', 'Somebody didn’t return the favour'], ['Kindest man in a mask, dead', `${n === 1 ? 'One call' : `${word(n)[0].toUpperCase() + word(n).slice(1)} calls`}, no bodies until his`]);
   if (dead > 9) l.push([`${dead} dead, then him`, 'Cemetery asks for a week off']); if (saved > 4) l.push([`He saved ${word(saved)} people`, 'They’ve clubbed together for a statue']);
   if (r.kit.includes('side')) l.push(r.lostPal ? ['Hero dead, new sidekick unharmed', 'He\u2019d been told it was usually the other way round'] : ['Hero dead, sidekick promoted', 'He\u2019ll be fourteen in March']); else if (r.lostPal) l.push(['Hero joins sidekick', 'They were always close']); if (r.origin === 'none') l.push(['Man with no powers dead', 'Doctors say he was \u201cjust a man\u201d']);
-  l.push(['Hero dead', n ? `He answered ${word(n)} ${n === 1 ? 'call' : 'calls'} before this one` : 'It was his first night'], ['Hero dies, crime sends flowers', 'Card read “Sorry. Not sorry.”'], ['City looking for new hero', 'Cape provided. Some repairs needed']);
+  l.push(['Hero dead', n ? `He answered ${word(n)} ${n === 1 ? 'call' : 'calls'} before this one` : 'It was his first night'], ['Hero dies, crime sends flowers', 'Card signed by everyone'], ['City looking for new hero', 'Cape provided. Some repairs needed']);
   return l.find(([a]) => !had.includes(a)) ?? l[0];
 }
 /** What he leaves behind. */

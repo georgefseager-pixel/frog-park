@@ -9,7 +9,7 @@ export const ORIGINS: Record<Origin, { name: string; line: string; limit: string
   beast: { name: 'Animal', line: 'Something bit you.', limit: 'Quick. Up close.' },
   skill: { name: 'Trained', line: 'Nineteen years up a mountain.', limit: 'Beat a man to earn a move.' },
   none: { name: 'Nothing', line: 'Someone has to do it.', limit: 'No powers. No wildcards.' },
-  any: { name: 'Wildcard', line: 'Nobody knows. Least of all you.', limit: 'Anything can turn up.' },
+  any: { name: 'Wildcard', line: 'Nobody knows, including you.', limit: 'Anything can turn up.' },
 };
 export const ALL_ORIGINS = Object.keys(ORIGINS) as Origin[];
 /** The ones with powers of their own. */
@@ -20,7 +20,7 @@ export type Family = 'move' | 'sense' | 'control' | 'force' | 'endure';
 export interface Power { from: Origin; name: string; family: Family; use: 'aim' | 'tap' | 'keep'; does: string; catch: string; how: string; suits: PowerId[]; big?: boolean; lethal?: string }
 export const POWERS: Record<PowerId, Power> = {
   laser: { from: 'alien', lethal: 'Lethal', name: 'Heat vision', family: 'force', use: 'aim', big: true, does: 'Burn whoever is in the line.', catch: '', how: '<b>Drag</b> to aim', suits: ['hide', 'speed'] },
-  speed: { from: 'rad', name: 'Super speed', family: 'move', use: 'tap', big: true, does: 'The world crawls. You don\u2019t.', catch: '', how: '<b>Move</b>', suits: ['laser', 'blast'] },
+  speed: { from: 'rad', name: 'Super speed', family: 'move', use: 'tap', big: true, does: 'Everyone else slows to a crawl.', catch: '', how: '<b>Move</b>', suits: ['laser', 'blast'] },
   ice: { from: 'alien', lethal: 'Lethal', name: 'Freeze breath', family: 'control', use: 'aim', big: true, does: 'Freeze a man solid. Hit him and he shatters.', catch: '', how: '<b>Drag</b> to breathe. <b>Hit</b> to shatter', suits: ['force', 'blast'] },
   blast: { from: 'rad', name: 'Energy blast', family: 'force', use: 'aim', big: true, does: 'Hurl whoever is in front of you.', catch: 'Loud', how: '<b>Drag</b> to blast', suits: ['ice', 'voice'] },
   field: { from: 'rad', name: 'Force field', family: 'endure', use: 'tap', big: true, does: 'Nothing hurts you for four seconds.', catch: '', how: '', suits: ['voice', 'volt'] },
@@ -36,7 +36,7 @@ export const POWERS: Record<PowerId, Power> = {
   smoke: { from: 'gadget', name: 'Smoke bombs', family: 'sense', use: 'aim', big: true, does: 'Nobody sees through it.', catch: '', how: '<b>Drag</b> to throw', suits: ['hook', 'blade'] },
   blade: { from: 'gadget', name: 'Throwing blades', family: 'force', use: 'aim', big: true, does: 'Drop a man who hasn\u2019t seen you. Stun one who has.', catch: '', how: '<b>Drag</b> to throw', suits: ['smoke', 'hook'] },
   glide: { from: 'gadget', name: 'Glide', family: 'move', use: 'aim', big: true, does: 'Leap in a straight line, a long way. The first man you hit is out.', catch: '', how: '<b>Drag</b> to glide. Works in mid-air', suits: ['hook', 'smoke'] },
-  bomb: { lethal: 'Lethal', from: 'gadget', name: 'Remote charge', family: 'control', use: 'tap', does: 'Leave it. Walk away. Boom.', catch: 'Loud', how: '<b>Tap again</b> to set it off', suits: ['hook', 'voice'] },
+  bomb: { lethal: 'Lethal', from: 'gadget', name: 'Remote charge', family: 'control', use: 'tap', does: 'Leave it somewhere, then set it off.', catch: 'Loud', how: '<b>Tap again</b> to set it off', suits: ['hook', 'voice'] },
   phase: { from: 'rad', name: 'Phasing', family: 'move', use: 'tap', big: true, does: 'Walk through walls. Bullets go through you.', catch: '', how: '', suits: ['volt', 'blast'] },
   mind: { lethal: 'Lethal', from: 'occult', name: 'Possession', family: 'control', use: 'aim', big: true, does: 'Turn a man on his friends.', catch: '', how: '<b>Drag</b> to a man', suits: ['hide', 'voice'] },
   rewind: { from: 'rad', name: 'Rewind', family: 'endure', use: 'tap', big: true, does: 'Take back the last three seconds.', catch: '', how: 'Everything goes back, <b>wounds too</b>', suits: ['speed', 'phase'] },

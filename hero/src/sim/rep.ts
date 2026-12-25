@@ -4,10 +4,10 @@ export type Band = -2 | -1 | 0 | 1 | 2;
 export const band = (rep: number): Band => (rep <= -50 ? -2 : rep <= -20 ? -1 : rep < 20 ? 0 : rep < 50 ? 1 : 2);
 const LONE = 'Lone thugs surrender on sight', SCREAM = 'Hostages scream', CALM = 'Untie hostages faster', BLUFF = 'Nobody surrenders';
 export const BANDS: Record<Band, { name: string; line: string; good: string[]; bad: string[]; police: string }> = {
-  [-2]: { name: 'Feared', line: 'People cross the road. So do criminals.', good: [LONE, 'Gunmen aim slower'], bad: [SCREAM, 'Hostage-takers shoot sooner'], police: 'Police shoot on sight' },
-  [-1]: { name: 'Dangerous', line: 'Glad you\u2019re out there. Out there.', good: [LONE], bad: [SCREAM], police: 'Police try to arrest you' },
+  [-2]: { name: 'Feared', line: 'Criminals cross the road to avoid you.', good: [LONE, 'Gunmen aim slower'], bad: [SCREAM, 'Hostage-takers shoot sooner'], police: 'Police shoot on sight' },
+  [-1]: { name: 'Dangerous', line: 'People wave, but only from indoors.', good: [LONE], bad: [SCREAM], police: 'Police try to arrest you' },
   0: { name: 'Unknown', line: 'Who?', good: [], bad: [], police: 'Police judge you by what they see' },
-  1: { name: 'Trusted', line: 'People leave a light on for you.', good: [CALM], bad: [BLUFF], police: 'Police look the other way' },
+  1: { name: 'Trusted', line: 'You get the odd free coffee.', good: [CALM], bad: [BLUFF], police: 'Police look the other way' },
   2: { name: 'Loved', line: 'There\u2019s a mural.', good: [CALM, 'Hostage-takers hesitate', 'Four rewards to choose from', 'Wounds heal overnight'], bad: [BLUFF], police: 'Police are on your side' },
 };
 /** The middle, once the city has already had an opinion of you. */

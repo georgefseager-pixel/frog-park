@@ -781,6 +781,12 @@ Things to find out by playing:
 - "From the top" in the tutorial left the pause menu up.
 - `test/thrown.test.ts` throws everybody in six buildings about and checks nobody gets lost, sinks or twitches.
 
+**Added in 0.28.0: one way off the motorway, a menu hero with somewhere to be, and plainer jokes**
+- **Leaving the motorway works like leaving the train.** The way out is off the back of the last vehicle, and only there. The convoy drives off without him and the city behind him stops moving. This replaces 0.26.0's "off the back of any big one": he could end up standing against the car behind. Coming off anywhere else is still a fall and a wound, job done or not.
+- **Hostages on the motorway** jump off the back of whatever they're on, out to the near side, bounce, and get left behind waving. They no longer ride in the cab.
+- **The hero behind the main menu** picks one man and goes and gets him. He knows which stairs lead there, climbs what's in his way, only leaps when it gets him closer, and gives up on a man he isn't reaching. If he's still stuck, it cuts to a new place. Back-and-forth fell from 47% of what you watch to about 4%. `test/demo.test.ts` keeps it there.
+- **Copy rule:** no echoing sentence pairs ("X. Again.", "They did A. You did B.") and no portentous subtitles. If a line would work under any game's logo, it goes. A joke needs a thing in it: cake, a tailor, a vicar.
+
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**
 
