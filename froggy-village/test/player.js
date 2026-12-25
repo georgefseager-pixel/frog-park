@@ -55,6 +55,13 @@ function wanted(sim) {
   return null;
 }
 
+// Anywhere at all that it is allowed, the borders between areas included.
+function anySpot(sim, kind) {
+  const xs = sim.world.open.map((id) => AREAS[id].col * COLS);
+  for (let cy = 1; cy < ROWS - 2; cy++) for (let cx = Math.min(...xs); cx < Math.max(...xs) + COLS; cx++) if (canPlace(sim.town, sim.world, kind, cx, cy).ok) return { cx, cy };
+  return null;
+}
+
 // The free square nearest the middle of the meadow above the pond. A town that has spread
 // tries the emptiest of its areas first.
 function findSpot(sim, kind, gap = 1) {
@@ -158,7 +165,8 @@ export function playerStep(sim, valley = false) {
     sim.triedBig = t.day;
     for (const k of ['windmill', 'board', 'lighthouse', 'fountain']) {
       if (!unlocked(t, k) || t.buildings.some((b) => b.kind === k) || !canPay(t, costOf(k))) continue;
-      const at = findSpot(sim, k);
+      // Squeezed in between the others if need be.
+      const at = findSpot(sim, k) || anySpot(sim, k);
       if (at) { sim.place(k, at.cx, at.cy); break; }
     }
   }
