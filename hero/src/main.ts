@@ -5,6 +5,7 @@ import { goalLine, JOBS, LEVELS, regroup, twist, type Level, type Twist } from '
 import { AMMO, FOCUS, trained, SETS, ORIGINS, POWERS, ALL_POWERS, slotted, SLOTS, type PowerId } from './sim/powers';
 import { carry, FULL, fromOf, isUp, lethalOf, UPS } from './sim/ups';
 import { isCode, levelOf, newCode, PLACES } from './sim/gen';
+import { bag, Understudy, venue } from './demo';
 import { OUTSIDE, type Outside } from './sim/out';
 import { bridgeAt } from './sim/road';
 import { sunk, tunnelAt, windy } from './sim/place';
@@ -45,7 +46,7 @@ const night = mem.get<{ kit: PowerId[]; ups: string[]; rep: Band; titles: TitleI
 /** The real thing, saved after every call. */
 let run: Run = mem.get<Run>('run', newRun()), real = false, booked = false, wasRep = 0; run.kit = run.kit.filter((k) => k in POWERS); run.ups = run.ups.filter(isUp); run.offer = run.offer.filter((k) => k in POWERS || isUp(k) || isBoon(k)); run.city = run.city.filter((c) => c in CITY); run.next = run.next.filter(isCode); run.names = recall(run.names); run.seen ||= band(run.rep) !== 0 || !!run.told || run.done.length >= 3; run.knows ??= []; if (!isFoeId(run.foe)) run.foe = 'lord'; run.due ??= []; if (run.cell && !isJail(run.cell.id.split('-')[0])) run.cell = null; run.asks ??= []; if (run.next.length > 2 || (run.next.length > 0 && (run.done.length >= CALLS - 1) !== run.next[0].startsWith(run.foe))) run.next = []; if (!run.origin && run.kit[0]) run.origin = POWERS[run.kit[0]].from; if (!run.kit.length) run.offer = run.origin ? run.offer : [];
 const saveRun = () => mem.set('run', run), gear = (): [PowerId[], string[], City[], number, TitleId[], number] => (tut.on ? [tutKit, [], [], 0, [], 0] : lv.id === 'road' ? [[], [], [], 0, [], 0] : real ? [run.kit.slice(), run.ups.slice(), run.city.slice(), band(run.rep), carried(run.names), run.hurt ? 1 : 0] : [night.kit.slice(), night.ups.slice(), [], night.rep, night.titles.slice(), 0]);
-const VERSION = '0.25.3';
+const VERSION = '0.25.4';
 /** What stays with you between weeks. Anyone who played before there was anything to unlock keeps every origin they had. */
 let prog = mem.get<Prog>('prog', { ...newProg(), far: localStorageHas('run') ? 4 : 0 }); prog.beat ??= (prog as Prog & { lord?: boolean }).lord ? ['lord'] : []; prog.foe ??= ''; prog.used ??= ['gadget', 'alien', 'rad', 'occult']; prog.four ??= []; prog.miles ??= []; for (const f of prog.beat as FoeId[]) if (!prog.miles.includes(f)) { prog.miles.push(f); prog.looks.push(MILES[f].look); } prog.tried ??= []; const keepProg = () => mem.set('prog', prog); keepProg();
 const dressed = mem.get<{ id: LookId }>('worn', { id: 'rags' }); worn.id = dressed.id in LOOKS && prog.looks.includes(dressed.id) ? dressed.id : 'rags';
@@ -185,7 +186,7 @@ function tick() {
     if (pend.use) { c.use = [pend.use.kind, pend.use.id]; pend.use = undefined; } if (pend.hit) { c.hit = true; pend.hit = undefined; }
     if (bot) Object.assign(c, bot(w)); c = quantise(c); if (!tut.on) rec.push(c);
   }
-  const on = mode === 'play' || mode === 'plan'; step(w, c); if (tut.on) tut.after(w); if (on && real) eyes.see(w, rec.n - 1); if (mode !== 'title') handle(); const th = w.guards.find((g) => g.st === 'threat'), n = th ? Math.ceil(th.t) : 0; if (n !== count) { if (n && count && mode === 'play') snd.play('tick'); count = n; } if (mode === 'plan' && w.stats.spotted) go();
+  if (mode === 'title' && under) c = under.think(w); const on = mode === 'play' || mode === 'plan'; step(w, c); if (mode === 'title' && under) { for (const e of w.ev) scene.event(w, e); under.mind(w); } if (tut.on) tut.after(w); if (on && real) eyes.see(w, rec.n - 1); if (mode !== 'title') handle(); const th = w.guards.find((g) => g.st === 'threat'), n = th ? Math.ceil(th.t) : 0; if (n !== count) { if (n && count && mode === 'play') snd.play('tick'); count = n; } if (mode === 'plan' && w.stats.spotted) go();
 }
 let count = 0, liveT = 0; /** Something else at the controls, for testing. */ let bot: ((w: World) => Partial<Cmd>) | null = null;
 let prev = performance.now(), frames = 0, worst = 0;
@@ -204,6 +205,7 @@ function frame(now: number) {
   if ((chopT -= dt) <= 0 && scene.out.chop > 0.02 && mode !== 'paused') { chopT = 0.095; snd.play('chop', scene.out.chop); }
   scene.plan = mode === 'plan'; $('slow').style.opacity = slow ? '1' : '0'; hud(); teachStep(dt);
   if ((liveT += dt) > 4 && real && (mode === 'play' || mode === 'plan')) { liveT = 0; saveLive(); }
+  if (under && mode === 'title' && under.done > (w.over === 1 ? 1.8 : 1.2)) { stage.style.opacity = '0'; if (under.done > (w.over === 1 ? 2.3 : 1.7)) raise(); }
   if (mode !== 'title') snd.music(w.hero.st === 'dead' ? 0 : w.guards.some((q) => (q.st === 'fight' && !(q.cop && mood(w) >= 0)) || q.st === 'threat') ? 1.6 : w.guards.some((q) => q.st === 'search') ? 1 : w.guards.some((q) => q.st === 'curious') ? 0.6 : 0.2);
   if (live && w.over && w.lv.training) { if (tut.on) tut.again(); else practice(); return; }
   if (live && w.over) { over = 0; if (!tut.on) lastRec = rec.save(); mode = w.over === 1 ? 'dead' : 'won'; saveLive(); input.clear(); if (mode === 'dead') { scale = 0.25; hint.hidden = true; scene.blame(w); } }
@@ -275,7 +277,10 @@ function show(html: string, shade: boolean, bind: Record<string, () => void> = {
   panel.innerHTML = html; panel.className = 'on' + (shade ? ' shade' : ''); for (const [k, f] of Object.entries(bind)) panel.querySelector<HTMLElement>(`[data-k="${k}"]`)?.addEventListener('click', (e) => { e.stopPropagation(); snd.play('tap'); f(); }); fit();
 }
 const hide = () => { panel.className = ''; panel.innerHTML = ''; };
-function begin(m: Mode, g = gear()) { noteT = 0; brokeT = 0; $('broke').hidden = true; snd.club = !!lv.music && m !== 'title'; w = newWorld(lv, ...g); scene.reset(w); scene.snap(w); acc = 0; scale = 1; freeze = 0; pend = { age: 0 }; autoT = 0; pounces = quiet = falls = 0; aimF = null; over = 0; mode = m; input.clear(); hide(); scene.title = m === 'title'; }
+/** Somebody else having a go at it behind the menu. When he's dead, or done, or stuck, there's another. */
+let under: Understudy | null = null; const calmly = matchMedia('(prefers-reduced-motion:reduce)').matches, stage = $('stage');
+function raise() { use(venue()); w = newWorld(lv, bag(), [], [], 0, [], 1); scene.reset(w); scene.title = scene.demo = true; scene.snap(w); acc = 0; under = new Understudy(); stage.style.opacity = ''; }
+function begin(m: Mode, g = gear()) { under = null; scene.demo = false; stage.style.opacity = ''; noteT = 0; brokeT = 0; $('broke').hidden = true; snd.club = !!lv.music && m !== 'title'; w = newWorld(lv, ...g); scene.reset(w); scene.snap(w); acc = 0; scale = 1; freeze = 0; pend = { age: 0 }; autoT = 0; pounces = quiet = falls = 0; aimF = null; over = 0; mode = m; input.clear(); hide(); scene.title = m === 'title'; }
 function start() { if (realTune) { Object.assign(T, realTune); realTune = null; } booked = false; { const [k, u, c, r, n, h] = gear(); rec = new Recorder(lv.id, k, u, c, which.endsWith('+'), r, n, h, bent); } hintT = 0; eyes = new Scout(); begin('play'); }
 /** Look the whole building over first, with everyone going about their business. */
 function enter() { start(); mode = 'plan'; brief(); }
@@ -415,7 +420,7 @@ function go() { hide(); mode = 'play'; }
 function finish() { if (mode === 'play' && calm(w)) pend.use = { kind: 'exit', id: -1, x: 0, y: 0, label: '' }; }
 const men = (id: string) => { const l = LEVELS[id](), f = featsFor(l.hostages.length), n = f.filter(([k]) => feats[`${id}.${k}`]).length; return `<button data-k="${id}"><b>${l.name}</b>${l.brief}<i>${n ? `${n} of ${f.length} done` : 'New'}</i></button>`; };
 function title() {
-  real = false; begin('title'); const n = run.on ? run.done.length : 0;
+  real = false; if (mode !== 'title' || !under) { begin('title'); if (!calmly) raise(); } const n = run.on ? run.done.length : 0;
   show(`<div class="title"><h1>Collateral</h1><p>${run.on && run.kit.length ? `${DAYS[Math.min(n, CALLS - 1)]}. Call ${Math.min(n + 1, CALLS)} of ${CALLS}` : 'Be the Hero. Die Trying.'}</p><div class="row main"><button class="b" data-k="night">${run.on && run.kit.length ? 'Carry on' : 'Start the week'}</button><button class="b q" data-k="prac">Practice</button><button class="b q" data-k="book">Powers</button><button class="b q" data-k="tut">Tutorial</button><button class="b q" data-k="miles">Milestones</button><button class="b q" data-k="wear">Costumes</button><button class="b q" data-k="set">Settings</button></div><small>Prototype ${VERSION}: Wildcard</small></div>`, false, { night: tonight, prac: practice, tut: () => tut.start(), book: () => den('book'), miles: () => den('miles'), wear: () => den('wear'), set: () => settings(title) });
 }
 /** What you've done, what you can wear and what you could be. */
@@ -557,6 +562,6 @@ const tut = new Tutor({
   step: (c) => { step(w, c); handle(); }, over: (go) => { for (const k of ['walk', 'leap', 'hit', 'sneak', 'free']) taught.add(k); seenTut(); if (!run.on && !prog.beat.includes('lord')) { prog.grudge = true; keepProg(); } use('mercer'); if (go) tonight(); else title(); },
 });
 const seenTut = () => mem.set('tut', { seen: true });
-function welcome() { begin('title'); show('<div class="first"><h2>First night?</h2><div class="row"><button class="b" data-k="tut">Play tutorial</button><button class="b q" data-k="skip">Skip</button></div></div>', false, { tut: () => tut.start(), skip: () => { seenTut(); title(); } }); }
+function welcome() { begin('title'); if (!calmly) raise(); show('<div class="first"><h2>First night?</h2><div class="row"><button class="b" data-k="tut">Play tutorial</button><button class="b q" data-k="skip">Skip</button></div></div>', false, { tut: () => tut.start(), skip: () => { seenTut(); title(); } }); }
 if (!localStorageHas('tut') && !run.on && !prog.far && !prog.weeks && !Object.keys(feats).length) welcome(); else title(); requestAnimationFrame(frame);
 Object.assign(window, { __game: { tut, targets, set bot(f: typeof bot) { bot = f; }, cards: [...Object.keys(POWERS), ...Object.keys(UPS), ...Object.keys(BOONS)], get w() { return w; }, get mode() { return mode; }, get worst() { const v = worst; worst = 0; return v; }, get frames() { return frames; }, get scene() { return scene; }, input, snd, job, night, get run() { return run; }, saveRun, tonight, answer, ending, looks: ALL_LOOKS, wear: (l: LookId) => { worn.id = l; }, enter, pickSlot, T, play: (s: string) => play(s, 'title'), rec: () => rec.save(), get reel() { return reel; }, premiere, get film() { return on && { i: on.i, card: on.card, n: filmI, hit: on.hit }; }, eyes: () => eyes, forecast, leapVel } });

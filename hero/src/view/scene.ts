@@ -96,7 +96,7 @@ export class Scene {
     for (let i = 0; i < 9; i++) this.cape.push({ x: w.hero.x - i * 0.08, y: w.hero.y - 1.4 + i * 0.12, ox: w.hero.x - i * 0.08, oy: w.hero.y - 1.4 + i * 0.12 });
     this.lastHero = [w.hero.x, w.hero.y]; this.cam.panX = this.cam.panY = 0; w.lv.rooms.forEach((r, i) => (this.roomArt[i].level = r.on ? 1 : 0)); void this.lv;
   }
-  snap(w: World) { this.cam.x = this.lv.training ? w.hero.x + 1.5 : w.hero.x + (w.hero.x < (this.lv.building.x0 + this.lv.building.x1) / 2 ? 6 : -6); this.cam.y = w.hero.y - 0.5; }
+  snap(w: World) { if (this.demo) { const vw = (12.5 * this.w) / this.h; this.cam.x = w.hero.x - vw * 0.27; this.cam.y = w.hero.y - 1 + 12.5 * 0.17; return; } this.cam.x = this.lv.training ? w.hero.x + 1.5 : w.hero.x + (w.hero.x < (this.lv.building.x0 + this.lv.building.x1) / 2 ? 6 : -6); this.cam.y = w.hero.y - 0.5; }
   /** The film crew: look here, this closely, 0 to 1. */
   cine: { x: number; y: number; k: number } | null = null;
   /** Straight to the next shot. */
@@ -104,7 +104,7 @@ export class Scene {
   /** Somebody else is directing: where to look, how he's standing, and anything extra to draw behind and in front of him. */
   act: { cam?: { x: number; y: number; z: number }; pose?: Pose; back?: (g: Graphics, S: number) => void; draw?: (g: Graphics, hand: [number, number], S: number) => void; /** Light, laid over everything. */ glow?: (g: Graphics, S: number) => void } | null = null; private actB = new Graphics(); private actG = new Graphics(); private actL = new Graphics();
   /** Nobody needs telling they can see you. */ bare = false; /** Something worth getting in the picture. */ view: { x: number; y: number; z: number } | null = null;
-  title = false; private helmed = new Set<number>();
+  title = false; /** Behind the menu, somebody's playing. */ demo = false; private helmed = new Set<number>();
   toScreen(x: number, y: number): [number, number] { const k = this.world.scale.x * S; return [x * k + this.world.x, y * k + this.world.y]; }
 
   private burst(k: Bit['k'], n: number, x: number, y: number, vx: number, vy: number, spread: number, size: number, life: number, floor: number) {
@@ -386,10 +386,10 @@ case 'hang': return hangPose(h.x * h.f);
     if (this.cine) { const q = this.cine; tx = lerp(hx + h.vx * 0.1, q.x, 0.25 + q.k * 0.4) + Math.sin(this.time * 0.6) * 0.12; ty = lerp(hy - 1.1, q.y, 0.25 + q.k * 0.4); z = lerp(0.86, 0.5, q.k); }
     if (this.killer) { const q = this.killer; q.t += dt; const k = clamp((q.t - 0.45) / 0.9, 0, 1), s = k * k * (3 - 2 * k) * (q.far ? 1 : 0.5); tx = lerp(hx, q.x, s); ty = lerp(hy - 1, q.y - 0.2, s); z = lerp(1, 0.85, s); c.panX = c.panY = 0; }
     const B = this.lv.building, bar = 104, L = Math.min(B.x0 - 3.5, this.lv.start.x - 1.6), Rt = Math.max(B.x1 + 3.5, this.lv.start.x + 1.6), fit = Math.max(((B.y1 + this.lv.deep - B.y0 + (this.lv.out ? 7.5 : 5)) * this.h) / (this.h - bar), ((Rt - L) * this.h) / this.w); // the briefing sits along the bottom
-    const vh = this.plan ? fit : this.title ? Math.max(15.6, B.y1 + this.lv.deep - B.y0 + 2) : 9.2 * z, k = this.h / (vh * S), vw = this.w / (k * S), b = this.lv.bounds;
-    tx += c.panX; ty += c.panY; if (this.title) { tx = c.x = -1.5; ty = c.y = (B.y0 + this.lv.deep) / 2 + 0.6; } if (this.plan) { tx = (L + Rt) / 2; ty = this.lv.deep + 0.5 + (bar / this.h) * fit - fit / 2; } const e = 1 - Math.exp(-dt * (aim ? 6 : 7));
+    const vh = this.plan ? fit : this.demo ? 12.5 : this.title ? Math.max(15.6, B.y1 + this.lv.deep - B.y0 + 2) : 9.2 * z, k = this.h / (vh * S), vw = this.w / (k * S), b = this.lv.bounds;
+    tx += c.panX; ty += c.panY; if (this.demo) { tx = hx - vw * 0.27 + h.vx * 0.15; ty = hy - 1 + vh * 0.17; } else if (this.title) { tx = c.x = -1.5; ty = c.y = (B.y0 + this.lv.deep) / 2 + 0.6; } if (this.plan) { tx = (L + Rt) / 2; ty = this.lv.deep + 0.5 + (bar / this.h) * fit - fit / 2; } const e = 1 - Math.exp(-dt * (aim ? 6 : this.demo ? 4.5 : 7));
     c.x = lerp(c.x, tx, e); c.y = lerp(c.y, ty, e); c.z = lerp(c.z || k, k, 1 - Math.exp(-dt * 8));
-    if (!w.place?.left) c.x = vw > b.x1 - b.x0 ? (b.x0 + b.x1) / 2 : clamp(c.x, b.x0 + vw / 2, b.x1 - vw / 2); c.y = this.plan || this.act?.cam ? c.y : Math.min(c.y, this.lv.deep + 2.3 - vh / 2);
+    if (!w.place?.left && !this.demo) c.x = vw > b.x1 - b.x0 ? (b.x0 + b.x1) / 2 : clamp(c.x, b.x0 + vw / 2, b.x1 - vw / 2); c.y = this.plan || this.demo || this.act?.cam ? c.y : Math.min(c.y, this.lv.deep + 2.3 - vh / 2);
     const d = Math.exp(-dt * 16); c.sx *= -d; c.sy *= -d;
     this.world.scale.set(c.z); this.world.position.set(this.w / 2 - (c.x + c.sx) * S * c.z, this.h / 2 - (c.y + c.sy) * S * c.z);
     const go = this.out.slide * S; this.far.x = (c.x - 10) * S * 0.78 - go * 0.22; this.far.y = (c.y + 8) * S * 0.6; this.mid.x = (c.x - 10) * S * 0.5 - go * 0.5; this.mid.y = (c.y + 8) * S * 0.35;

@@ -754,6 +754,9 @@ Things to find out by playing:
 **Added in 0.25.3**
 - Held upright, the game turns itself on its side, but the menus were still measuring the phone: the milestones, costumes and powers menu stacked itself into two short strips with the bottom out of reach, and big headings and pictures came out too large everywhere. Everything now measures the game instead, so upright and sideways are the same to the pixel.
 
+**Added in 0.25.4**
+- Somebody else has a go at it behind the main menu: any building or outdoor place, three powers picked out of a hat, your costume, and not much skill (`src/demo.ts`). He starts wounded, so about half the time it kills him. When he's dead, finished or stuck, it fades out and there's another. Silent, and switched off for anyone whose phone asks for less movement.
+
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**
 
