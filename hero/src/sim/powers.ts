@@ -2,13 +2,13 @@ export type PowerId = 'wet' | 'sink' | 'row' | 'sense' | 'box' | 'huff' | 'herd'
 /** Where it all came from. You pick one at the start, and most of what you're offered comes from it. */
 export type Origin = 'gadget' | 'alien' | 'rad' | 'occult' | 'beast' | 'skill' | 'none' | 'any';
 export const ORIGINS: Record<Origin, { name: string; line: string; limit: string }> = {
-  gadget: { name: 'Gadgets', line: 'No powers. Lots of pockets.', limit: 'Quiet. Always the right tool.' },
-  alien: { name: 'Alien', line: 'Not from around here.', limit: 'Strong. Loud.' },
-  rad: { name: 'Radiation', line: 'There was an accident.', limit: 'Fierce. Burns out.' },
+  gadget: { name: 'Gadgets', line: 'No powers, lots of pockets.', limit: 'Quiet, with a tool for most things.' },
+  alien: { name: 'Alien', line: 'Not from around here.', limit: 'Strong, but loud.' },
+  rad: { name: 'Radiation', line: 'There was an accident.', limit: 'Fierce, but it runs out.' },
   occult: { name: 'Occult', line: 'You read the wrong book.', limit: 'Beat a man in the dark to win a use back, twice a call.' },
-  beast: { name: 'Animal', line: 'Something bit you.', limit: 'Quick. Up close.' },
+  beast: { name: 'Animal', line: 'Something bit you.', limit: 'Quick, once you’re close.' },
   skill: { name: 'Trained', line: 'Nineteen years up a mountain.', limit: 'Beat a man to earn a move.' },
-  none: { name: 'Nothing', line: 'Someone has to do it.', limit: 'No powers. No wildcards.' },
+  none: { name: 'Nothing', line: 'Someone has to do it.', limit: 'No powers, and no wildcards.' },
   any: { name: 'Wildcard', line: 'Nobody knows, including you.', limit: 'Anything can turn up.' },
 };
 export const ALL_ORIGINS = Object.keys(ORIGINS) as Origin[];
