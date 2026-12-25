@@ -1,6 +1,6 @@
-import { H } from './sim/level';
+import { H, type Pane } from './sim/level';
 import { FOES } from './sim/foes';
-import { down, upright, type Guard, type World } from './sim/sim';
+import { down, roomAt, upright, type Guard, type World } from './sim/sim';
 /** The week's best moments. This watches every call as it's played and marks anything worth seeing twice; the film itself is just the recording, played back. */
 export interface Hit { n: number; v: number; x: number; y: number; /** Which man to keep an eye on afterwards. */ who?: number }
 export interface Beat extends Hit { kind: string; line: string; /** Which way he was going. */ f?: number }
@@ -25,7 +25,7 @@ export class Scout {
     for (const e of w.ev) {
       if (e.k === 'glass') {
         this.glass.push({ n, x: e.x, y: e.y }); const out = w.guards.find((g) => !g.cop && (g.flung > 0 || g.st === 'ko' || g.st === 'pinned' || g.st === 'dead') && Math.hypot(g.x - e.x, g.y - 0.9 - e.y) < 1.7 && Math.abs(g.vx) + Math.abs(g.vy) > 2.5);
-        if (out) add(h.st === 'pin' && h.g === out.id ? 78 : 72, 'window', h.st === 'pin' && h.g === out.id ? 'Out of the window. Both of them' : 'Out of the window', e.x, e.y, out.id); else if (h.leapt && Math.hypot(h.x - e.x, h.y - 0.9 - e.y) < 2) add(22, 'glass', 'He didn\u2019t knock', e.x, e.y);
+        if (out) { const p = w.lv.panes[e.id]; this.through.push({ n, i: out.id, p, d: Math.sign(p.flat ? (p.y0 + p.y1) / 2 - out.py + 0.8 : (p.x0 + p.x1) / 2 - out.px) || 1, both: h.st === 'pin' && h.g === out.id, was: roomAt(w.lv, out.px, out.py - 0.8) }); } if (h.leapt && Math.hypot(h.x - e.x, h.y - 0.9 - e.y) < 2) add(22, 'glass', 'He didn\u2019t knock', e.x, e.y);
       }
       if (e.k === 'shot' && e.g >= 0 && h.st === 'air' && Math.hypot(h.vx, h.vy) > 5) { const dx = e.x2 - e.x, dy = e.y2 - e.y, t = Math.max(0, Math.min(1, ((h.x - e.x) * dx + (h.y - 0.9 - e.y) * dy) / (dx * dx + dy * dy || 1))); if (!e.hit && Math.hypot(e.x + dx * t - h.x, e.y + dy * t - h.y + 0.9) < 0.95) add(33, 'missed', 'Missed'); }
       if (e.k !== 'fx') continue; const g = e.g !== undefined ? w.guards[e.g] : undefined;
@@ -54,7 +54,7 @@ export class Scout {
         if (g.boss && w.lv.goal?.v && w.guards.every((q) => !q.boss || down(q))) add(95, 'villain', `Goodnight, ${FOES[w.lv.goal.v].name}`, x, y, i);
         else if (b.st === 'threat') add(b.t < 1.6 ? 90 : 66, 'saved', b.t < 1.6 ? 'With a second to spare' : 'Nobody touches the hostages', x, y, i);
         else if (b.st === 'fight' && b.aim > 0.35) add(34, 'aim', 'Too slow', x, y, i);
-        if (n - this.box < 60) add(52, 'boom', 'Boom', x, y); if (c > 1) add(10 + c * 17, 'many', MANY[c] ? `${MANY[c]} ${n - this.falls[0].n < 24 ? 'at once' : 'down'}` : 'All of them', x, y, i); else add(12, 'one', g.st === 'dead' ? 'Lights out' : 'Night night', x, y, i);
+        if (n - this.box < 60) add(52, 'boom', 'Boom', x, y, i); if (c > 1) add(10 + c * 17, 'many', MANY[c] ? `${MANY[c]} ${n - this.falls[0].n < 24 ? 'at once' : 'down'}` : 'All of them', x, y, i); else add(12, 'one', g.st === 'dead' ? 'Lights out' : 'Night night', x, y, i);
         if (h.wounds > 0 && w.cleared === w.tick) add(44, 'last', 'Still standing', x, y, i);
       }
       const a = this.flying[i], sp = Math.hypot(g.vx, g.vy); if (!a) { if (g.flung > 0 && sp > 7 && g.st !== 'away' && g.gone <= 0) this.flying[i] = { n, x: g.x, y: g.y }; }
@@ -64,9 +64,11 @@ export class Scout {
       if (b && g.st === 'yield' && b.st !== 'yield') add(20, 'yield', 'He\u2019d rather not', g.x, g.y - 0.9);
       const o = b ?? (this.was[i] = { st: g.st, aim: 0, t: 0, top: 0, fight: false }); o.st = g.st; o.aim = upright(g) ? g.aimT : 0; o.t = g.t;
     });
+    // the glass going isn't enough: he has to go with it
+    this.through = this.through.filter((q) => { const g = w.guards[q.i], p = q.p, c = [(p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2]; if (g.st === 'away' || g.gone > 0 || (p.flat ? g.y - 0.8 - c[1] : g.x - c[0]) * q.d < 0.4) return n - q.n < 30 && g.st !== 'away'; const now = roomAt(w.lv, g.x, g.y - 0.8); this.add(q.n, q.both ? 78 : 72, 'window', (p.flat ? (q.was < 0 ? 'Through the skylight' : 'Through the floor') : now < 0 ? 'Out of the window' : q.was < 0 ? 'In through the window' : 'Through the glass') + (q.both ? '. Both of them' : ''), r(c[0]), r(p.flat ? c[1] : g.y - 0.9), q.i); return false; });
     for (const q of w.hostages) if (q.st === 'dead' && !this.dead.has(q.id)) { this.dead.add(q.id); add(-200, 'lost', ''); }
   }
-  private dead = new Set<number>(); private up = false;
+  private dead = new Set<number>(); private up = false; /** Whoever's on his way through a window. */ private through: { n: number; i: number; p: Pane; d: number; both: boolean; was: number }[] = [];
   /** The best of it: moments close together are one moment, and better for it. */
   cut(call: number, keep = 3): Clip[] {
     const l: Beat[][] = []; for (const b of this.beats.slice().sort((a, b) => a.n - b.n)) { const k = l[l.length - 1]; if (k && b.n - k[k.length - 1].n < TOGETHER && b.n - k[0].n < LONGEST - LEAD - TAIL) k.push(b); else l.push([b]); }
@@ -81,7 +83,7 @@ export class Scout {
   }
 }
 /** For when it happens twice in one week. */
-const MORE: Record<string, string> = { 'Straight through the window': 'Another window', 'Straight through the wall': 'Another wall', 'Out of the window': 'And him', 'From above': 'Above again', 'From a very great height': 'Not much lower', 'Mind the stairs': 'And those stairs', Strike: 'Strike two', 'Going down': 'Also going down', 'Two down': 'Another two', 'Three down': 'Another three', 'Four down': 'Another four', 'Two at once': 'Two more', 'Three at once': 'Three more', 'Too slow': 'Also too slow', Evening: 'Evening, again' };
+const MORE: Record<string, string> = { 'Straight through the window': 'Another window', 'Straight through the wall': 'Another wall', 'Out of the window': 'And him', 'Out of the window. Both of them': 'Both of them. Again', 'Through the skylight': 'Another skylight', 'In through the window': 'And him', 'From above': 'Above again', 'From a very great height': 'Not much lower', 'Mind the stairs': 'And those stairs', Strike: 'Strike two', 'Going down': 'Also going down', 'Two down': 'Another two', 'Three down': 'Another three', 'Four down': 'Another four', 'Two at once': 'Two more', 'Three at once': 'Three more', 'Too slow': 'Also too slow', Evening: 'Evening, again' };
 /** The week in a minute or so: the best few, not all alike, not all from one night, in the order they happened. */
 export function pick(r: Reel, n = 6): Clip[] {
   const out: Clip[] = [], left = r.clips.slice(), worth = (c: Clip) => c.v * 0.6 ** out.filter((o) => o.kind === c.kind).length * 0.75 ** out.filter((o) => o.call === c.call).length;
@@ -91,7 +93,7 @@ export function pick(r: Reel, n = 6): Clip[] {
 const ease = (q: number) => { q = Math.max(0, Math.min(1, q)); return q * q * (3 - 2 * q); }, mix = (a: number, b: number, k: number) => a + (b - a) * k;
 /** How fast time goes `d` ticks from somebody being hit: it winds down as it comes, all but stops, and lets go again. `big` is nothing to one. */
 function dip(d: number, big: number): number {
-  const lead = 10 + 26 * big, slow = mix(0.62, 0.3, big), stop = mix(0.42, 0.085, big), after = mix(0.55, 0.22, big), hold = 3 + 13 * big, out = hold + 12 + 14 * big;
+  const lead = 10 + 26 * big, slow = mix(0.62, 0.3, big), stop = mix(0.42, 0.085, big), after = mix(0.55, 0.28, big), hold = 3 + 13 * big, out = hold + 12 + 14 * big;
   return d < -lead || d > out ? 1 : d < -3 ? mix(slow, 1, ease((-3 - d) / (lead - 3))) : d < 0 ? mix(stop, slow, -d / 3) : d < 3 ? stop : d < 7 ? mix(stop, after, (d - 3) / 4) : d < hold ? after : mix(after, 1, ease((d - hold) / (out - hold)));
 }
 /** How fast the film runs, 1 for as it happened: down to a crawl for the moment itself, and a hitch for everything else that lands. The second look at it is slower on the way in. */
@@ -109,7 +111,7 @@ export const TALL = 9.2, SHOWN = 0.76; const keep = (c: number, at: number, r: n
 export const lean = (a: number, asp: number): number => Math.cos(a) + Math.max(asp, 1 / asp) * Math.abs(Math.sin(a));
 /** What's in the picture: him and whoever's about to get it, then the two of them, then whoever's left in the air. `man` finds somebody, `asp` is how wide the picture is for its height. */
 export function frame(c: Clip, n: number, h: Spot, man: (i: number) => Spot | null, asp: number, again = false): Framing {
-  const d = n - c.n, dead = c.kind === 'death', m = c.who === undefined || dead ? null : man(c.who), near = Math.hypot(c.x - h.x, c.y - h.y + 0.9), k = close(c, n) * (d < 0 ? ease((again ? 1.9 : 1.3) - near / 7) : 1);
+  const d = n - c.n, dead = c.kind === 'death', m = c.who === undefined || dead ? null : man(c.who), near = Math.hypot(c.x - h.x, c.y - h.y + 0.9), apart = c.kind === 'bowl' || c.kind === 'window' ? 0 : ease((near - 2.2) / 3.2), k = close(c, n) * (d < 0 ? ease((again ? 1.9 : 1.3) - near / 7) : 1) * (1 - apart); // done from across the room, it needs the room
   const tilt = (again ? -0.07 : 0.045) * (c.f ?? 1) * ease(d < 0 ? 1 + d / 30 : 1 - (d - 22) / 46) * (c.v >= 55 || again ? 1 : 0.5), big = lean(tilt, asp);
   // everybody who ought to be in it, and how much
   const off = m && d > 0 ? ease((d - 2) / 16) * ease((Math.hypot(m.x - h.x, m.y - h.y) - 0.8) / 1.8) : 0, l = [{ x: h.x, y: h.y - 0.95, u: 1 - off * (0.7 + 0.3 * ease((m ? Math.hypot(m.x - h.x, m.y - h.y) - 4 : 0) / 5)) }];
