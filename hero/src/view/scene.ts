@@ -304,7 +304,7 @@ export class Scene {
   private gdt2 = 0; private casting: CastView | null = null;
   private folkPose(w: World, q: Hostage, r: Rig): Pose {
     if (q.st === 'held') { const t = Math.sin(this.time * 9 + q.id * 2) * 0.008; return pose({ hip: [-0.12, 0.34], neck: [-0.02 + t, 0.84], head: [0.05 + t, 1.0], hl: [-0.26, 0.42], hr: [-0.24, 0.38], fl: [-0.42, 0], fr: [-0.38, 0.02] }); }
-    if (q.st === 'safe' && w.lv.out?.road) return pose({ hr: [0.3, 1.8], hl: [-0.2, 0.8] }); if (q.st === 'safe' && w.lv.out?.rail) { if (q.y < 1.15) return pose({ hip: [0, 0.72], neck: [0.06, 1.22], head: [0.12, 1.42], hl: [-0.38, 1.5], hr: [0.42, 1.56], fl: [-0.24, 0.2], fr: [0.26, 0.34] }); return q.t < 1.2 ? pose({ rot: q.out * 9, hip: [0, 0.5], neck: [0.2, 0.9], head: [0.3, 1.02], hl: [0.4, 0.6], hr: [0.42, 0.5], fl: [0.2, 0.25], fr: [0.3, 0.12] }) : pose({ hr: [0.3, 1.8], hl: [-0.2, 0.8] }); }
+    if (q.st === 'safe' && (w.lv.out?.road || w.lv.out?.rail)) { if (!q.t) return pose({ hip: [0, 0.72], neck: [0.06, 1.22], head: [0.12, 1.42], hl: [-0.38, 1.5], hr: [0.42, 1.56], fl: [-0.24, 0.2], fr: [0.26, 0.34] }); return q.t < 1.2 ? pose({ rot: q.out * 9, hip: [0, 0.5], neck: [0.2, 0.9], head: [0.3, 1.02], hl: [0.4, 0.6], hr: [0.42, 0.5], fl: [0.2, 0.25], fr: [0.3, 0.12] }) : pose({ hr: [0.3, 1.8], hl: [-0.2, 0.8] }); }
     if (q.hide) return pose({ hip: [-0.1, 0.4], neck: [0.12, 0.8], head: [0.2, 0.92], hl: [0.26, 1.0], hr: [0.2, 1.06], fl: [-0.2, 0], fr: [0.18, 0] });
     return q.stair >= 0 ? onSlope(walkPose(r.ph, 0.6), this.rise(w, q.stair, this.round(r, q.f))) : q.moving ? walkPose(r.ph, pace(r.v)) : pose();
   }

@@ -10,7 +10,7 @@ const PAINT: [number, number][] = [[0xc23b4e, 0x8f2a3b], [0x3f7fd0, 0x2c5c9c], [
 const SAYS: Record<Rig['k'], string[]> = { lorry: ['HOW’S MY DRIVING?', 'THIS VEHICLE IS REVERSING', 'IF YOU CAN READ THIS, GET OFF'], bus: ['SORRY, NOT IN SERVICE', 'EXPRESS. STOPS FOR NOBODY'], open: ['SEE THE CITY FROM ABOVE', 'SIGHTS NOT INCLUDED'], bank: ['NO MONEY LEFT IN THIS VEHICLE OVERNIGHT'], flat: ['WIDE LOAD', 'LONG VEHICLE. TALL, TOO'] };
 /** The motorway going past, and everything that's on it with you. Vehicles are measured up from the tarmac. */
 export class RoadArt {
-  private run = 0; private t = 0; private sway: number[] = [];
+  /** How far down the road it's got. */ run = 0; private t = 0; private sway: number[] = [];
   private wheel(d: Draw, x: number, r: number, a: number) { d.c(x, -r, r, TYRE).o(x, -r, r * 0.62, 0.05, RIM); for (let i = 0; i < 3; i++) { const b = a + (i * Math.PI) / 3, q = r * 0.55; d.l([x - Math.cos(b) * q, -r - Math.sin(b) * q, x + Math.cos(b) * q, -r + Math.sin(b) * q], 0.04, 0x5a70ac); } }
   /** What doesn't change about the big ones: chassis, cab and load. */
   fixed(l: Level, d: Draw): Text[] {

@@ -265,7 +265,7 @@ function teachStep(dt: number) {
   const law = w.cops; if (law && law.eta > 0 && !law.here && !taught.has('called')) { s = `Somebody heard that. <b>Police ${lv.police?.air ? 'helicopter ' : ''}on the way</b>`; if (law.eta < T.police - 5) teach('called'); } if (law && law.cuff > 0.05) s = 'You\u2019re being arrested. <b>Get away</b>';
   if (w.fuse && !w.done && w.fuse > 46) s = 'They\u2019ve seen you. <b>The clock\u2019s running</b>';
   if (w.cleared) s = law && (law.more > 0 || w.guards.some((g) => g.cop && g.rope)) ? 'More police. <b>By helicopter</b>' : 'All clear';
-  else if (w.done) s = lv.out?.rail || lv.out?.road ? 'Job done. <b>Jump off</b>' : 'Job done. <b>Get out</b>';
+  else if (w.done) s = lv.out?.rail || lv.out?.road ? 'Job done. <b>Jump off the back</b>' : 'Job done. <b>Get out</b>';
   else if (th) s = w.cops?.in && w.guards.some((g) => g.cop && upright(g) && Math.hypot(g.x - th.x, g.y - th.y) < 11) ? 'He\u2019s seen the police. <b>Take him down</b>' : '<b>Take him down</b> or <b>get out of sight</b>';
   else if (ra) s = 'He\u2019s calling for help. <b>Stop him</b>';
   else if (taught.has('leap') && w.hostages.length && !taught.has('free') && w.hostages.some((q) => q.st === 'held' && Math.abs(q.y - h.y) < 0.6 && Math.abs(q.x - h.x) < 5)) s = '<b>Untie them</b>';

@@ -12,7 +12,7 @@ import type { City } from './run';
 import { alarm, anger, brawl, cops0, crooks, minded, mood, police, posts, stepCop, vest, witness, type Cops } from './police';
 import { T } from './tuning';
 import { aimed, closeBy, extras, work } from './extras';
-import { adrift, bouncy, cable, dropLoad, ducking, floats, freeze, haven, heading, homeward, leapOff, place0, plunge, powerless, snip, soaked, stirs, sunk, swept, wet, type PlaceS } from './place';
+import { adrift, alight, bouncy, cable, dropLoad, ducking, floats, freeze, haven, heading, homeward, leapOff, place0, plunge, powerless, snip, soaked, stirs, sunk, swept, wet, type PlaceS } from './place';
 import { crew0, hitPal, inWay, mobbed, pal0, palsNear, stepDrone, stepPal, type Drone, type Pal } from './pal';
 
 export const DT = 1 / 60;
@@ -1476,7 +1476,7 @@ function stepHostage(w: World, q: Hostage) {
     else {
       // won't run past anyone still standing: they duck and wait for you to deal with him
       q.hide = w.guards.some((g) => upright(g) && !g.cop && g.st !== 'yield' && Math.abs(g.y - q.y) < 0.6 && Math.abs(g.x - q.x) < 5 && clear(w, q.x, q.y - 0.8, g.x, g.y - 0.8)); if (q.hide) q.wait = 0.4;
-      else if (goTo(w, q, haven(w, q.x).x, haven(w, q.x).y, 4)) { q.st = 'safe'; q.vx = 0; fx(w, 'safe', q.x, q.y - 1.4, 0, q.id); }
+      else if (goTo(w, q, alight(w, q.x).x, alight(w, q.x).y, 4)) { q.st = 'safe'; q.vx = 0; fx(w, 'safe', q.x, q.y - 1.4, 0, q.id); }
     }
   }
   q.vy = Math.min(q.vy + T.gravity * DT, 26); move(w, q, 1.6, false);

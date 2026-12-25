@@ -12,7 +12,7 @@ const HUE = [0xff5c5c, 0xffd34d, 0x4fd6ff, 0x7dff9a, 0xff8ae0];
 /** Everything out of doors that moves, floats, swings or goes past. */
 export class Outside {
   private road = new RoadArt(); back = new Container(); win = new Graphics(); mid = new Graphics(); front = new Graphics();
-  private b = new Graphics(); private still = new Graphics(); private run = 0; private off = 0; /** How far the ground's gone by since you left the train. */ slide = 0; private t = 0; private hang = 0; private heli: { x: number; y: number; v: number } | null = null; /** How loud the helicopter is, 0 to 1. */ chop = 0; /** Nobody's out of it till he's below this. */ hatch = -99;
+  private b = new Graphics(); private still = new Graphics(); private run = 0; private off = 0; /** How far the ground's gone by since you got off. */ slide = 0; private t = 0; private hang = 0; private heli: { x: number; y: number; v: number } | null = null; /** How loud the helicopter is, 0 to 1. */ chop = 0; /** Nobody's out of it till he's below this. */ hatch = -99;
   /** How high the water is there, this instant. */ swell(sea: number, x: number) { return sea + Math.sin(x * 1.3 + this.t * 1.6) * 0.05 + Math.sin(x * 0.6 - this.t) * 0.04; }
   constructor(private lv: Level) { this.back.addChild(this.b, this.still); if (lv.out) { this.fixed(); this.board(); } if (lv.out?.road) this.back.addChild(...this.road.fixed(lv, new Draw(this.still))); }
   /** The name, on a board by the way in. */
@@ -33,7 +33,7 @@ export class Outside {
   /** `cx`: where the camera is. */
   draw(w: World, dt: number, gdt: number, cx = 0, half = 34) {
     const o = w.lv.out, p = w.place; if (!o || !p) { if (w.cops) { this.t += gdt; this.copter(w, new Draw(this.front.clear()), gdt); } return; } this.t += gdt; const M = new Draw(this.mid.clear()), F = new Draw(this.front.clear()), K = new Draw(this.b.clear()), W = new Draw(this.win.clear()), B = w.lv.building; void dt;
-    if (o.road) this.road.draw(w.lv, w, gdt, cx, half, K, M, F, W);
+    if (o.road) { this.road.draw(w.lv, w, gdt, cx, half, K, M, F, W); if (!p.left) this.off = this.road.run; this.slide = this.road.run - this.off; }
     if (o.rail) {
       const r = o.rail, f = r.f, stop = w.hero.stop > 0; if (!stop) this.run += gdt * SPEED * pace(w.lv, p.t); if (!p.left) this.off = this.run; this.slide = f * (this.run - this.off);
       // things far off move less past the camera, whether that's the train going or you leaving it
