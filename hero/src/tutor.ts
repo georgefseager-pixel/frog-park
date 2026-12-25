@@ -3,7 +3,7 @@ import type { Sound } from './audio';
 import { worn, type LookId } from './looks';
 import type { PowerId } from './sim/powers';
 import { cloneWorld, down, DT, upright, type Cmd, type World } from './sim/sim';
-import { amble, BOSS, doom, ENDS, flat, GANG, HOME, hush, JUMP, marks, RIFLES, SLIPS, splendid, spring, STAGES, street, TRAP, type Slip, type Tip } from './sim/tutor';
+import { amble, BOSS, doom, ENDS, flat, GANG, HOME, hush, JUMP, marks, RIFLES, SLIPS, sky, splendid, spring, STAGES, street, TRAP, type Slip, type Tip } from './sim/tutor';
 import type { Level } from './sim/level';
 import { pose, type Pose } from './view/figure';
 import type { Scene } from './view/scene';
@@ -23,12 +23,12 @@ type Save = { w: World; i: number };
 /** One night as the city's greatest hero, and then somebody else's. */
 export class Tutor {
   on = false; private phase: Phase = ''; private i = 0; private n = 0; private t = 0; private saidT = 0; private won = 0; private line = -1; private walks: Walk[] = []; private was: LookId = 'rags'; private sprung = 0; private shut = 0; private acc = 0; private wail = 0; private v = 1;
-  private save: Save | null = null; private back = false; private slipT = 0; private told = new Map<Slip, number>(); private still = 0; private leapY = 0; private flying = false; private watch = new Map<number, string>(); private shotT = 0; private shotN = 0; private left = 3; private last = ''; private laid = 0;
+  private save: Save | null = null; private back = false; private slipT = 0; private told = new Map<Slip, number>(); private still = 0; private leapY = 0; private flying = false; private watch = new Map<number, string>(); private shotT = 0; private shotN = 0; private left = 3; private last = ''; private rear = -99; private laid = 0;
   constructor(private h: Host) {
     $('cut').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if ((e.target as HTMLElement).id === 'cskip') this.skip(); else if (!(e.target as HTMLElement).closest('button')) this.tap(); });
   }
   /** What the hero's wearing isn't up to you tonight. */
-  start() { this.was = worn.id; this.on = true; worn.id = 'splendid'; this.h.load(street(), []); this.save = null; this.told.clear(); this.cut('open'); this.enter(0); this.phase = 'play'; this.h.mode('play'); this.keep(); }
+  start() { this.was = worn.id; this.on = true; worn.id = 'splendid'; this.h.load(street(), []); this.save = null; this.told.clear(); this.cut('open'); this.enter(0); this.phase = 'play'; this.h.mode('play'); this.rear = -99; this.keep(); }
   skip() { this.end(false); }
   get scripted() { return this.phase === 'trap' || this.phase === 'home' || this.phase === 'leap' || this.phase === 'name'; }
   /** How far between one tick and the next to draw it. Slowed right down, there's a long way between them. */
@@ -47,7 +47,7 @@ export class Tutor {
   private keep() { this.save = { w: cloneWorld(this.h.w()), i: this.i }; this.back = false; }
   /** Let me tell that bit again. */
   again(why: Slip = 'dead') { if (!this.save || this.phase !== 'play') return; this.phase = 'redo'; this.t = 0; this.h.mode('scene'); this.cut('wink'); this.quip(why, true); }
-  private restore() { const s = this.save!, i = s.i; this.h.put(cloneWorld(s.w)); this.i = i; this.n = 0; this.won = 0; this.still = 0; this.watch.clear(); }
+  private restore() { const s = this.save!, i = s.i; this.h.put(cloneWorld(s.w)); this.rear = -99; this.i = i; this.n = 0; this.won = 0; this.still = 0; this.watch.clear(); }
   private quip(k: Slip, now = false) { if (!now && (this.slipT > 0 || (this.saidT > 0 && this.saidT !== Infinity && this.saidT > 1.6))) return; const n = this.told.get(k) ?? 0, l = SLIPS[k]; this.told.set(k, n + 1); this.say(l[n % l.length]); this.slipT = 6; }
   /** Anywhere on the screen, or any button that would normally do something. */
   tap() { if (this.t < 0.35) return; if (this.phase === 'trap' && this.line >= 0 && TRAP[this.line].s) this.next(); }
@@ -68,6 +68,8 @@ export class Tutor {
   after(w: World) {
     if (this.phase === 'doomed') return doom(w, (w.tick - this.sprung) * DT); if (this.phase !== 'play') return; const S = STAGES[this.i], h = w.hero, over = this.n >= S.steps.length, gate = over ? STAGES[this.i + 1]?.gate ?? 1e9 : S.gate; splendid(w); hush(w, this.i); this.h.scene().view = S.id === 'eyes' && !over && h.x > 100.5 && h.y < -12 ? { x: 111.6, y: -12.2, z: 1.6 } : null;
     if (h.x > gate && h.st !== 'pin') { h.x = gate; h.vx = Math.min(0, h.vx); if (h.st === 'air' || h.st === 'fly' || Math.abs(h.x - h.px) < 0.02) this.quip('gate'); }
+    this.rear = Math.max(this.rear, Math.min(S.back ?? -99, h.x)); if (h.x < this.rear && h.st !== 'pin') { h.x = this.rear; h.vx = Math.max(0, h.vx); this.quip('back'); }
+    const top = sky(h.x); if (h.y < top && (h.st === 'fly' || h.st === 'air')) { h.y = Math.min(top, h.y + 6 * DT); h.vy = Math.max(0, h.vy); this.quip('sky'); } if (w.ev.some((e) => e.k === 'fx' && e.name === 'flyend')) this.quip('spent', true);
     for (const i of S.men) { const g = w.guards[i], was = this.watch.get(i); if (was !== undefined && was !== g.st) { if (g.st === 'threat') this.quip('threat', true); else if (g.st === 'fight' && was !== 'stun' && (S.id === 'quiet' || S.id === 'held')) this.quip('seen', true); } this.watch.set(i, g.st); }
     for (const e of w.ev) if (e.k === 'fx' && e.name === 'blocked' && h.field <= 0) this.quip('hurt');
     if (h.st === 'air') { if (!this.flying) { this.flying = true; this.leapY = h.y; } this.leapY = Math.min(this.leapY, h.y); } else if (this.flying) {

@@ -1,12 +1,12 @@
 import { Builder, H, WALL, type GuardDef, type Kind, type Level } from './level';
-import { clear, DT, down, fx, hurt, targets, upright, type Guard, type World } from './sim';
+import { clear, DT, down, FLY, fx, hurt, targets, upright, type Guard, type World } from './sim';
 import { AMMO, type PowerId } from './powers';
 /** The tutorial: one night with Captain Splendid, who has never lost. It's one long street, and he does it all in one go. */
 
 /** Touch, then controller, then keyboard; one string if they're all the same. */
 export type Tip = string | [string, string, string];
 export interface Step { /** What he's telling himself. */ say?: string; tip: Tip | ((w: World) => Tip); done: (w: World) => boolean }
-export interface Stage { id: string; kit: PowerId[]; /** Has he got here yet? */ from: (w: World) => boolean; /** He won't go past this till it's done. */ gate: number; /** Who's in it. */ men: number[]; steps: Step[]; /** Pleased with himself. */ out: string; /** How to get to the next one. */ go?: Tip }
+export interface Stage { id: string; kit: PowerId[]; /** Has he got here yet? */ from: (w: World) => boolean; /** He won't go past this till it's done. */ gate: number; /** Nor back past here, once he's come this far. */ back?: number; /** Who's in it. */ men: number[]; steps: Step[]; /** Pleased with himself. */ out: string; /** How to get to the next one. */ go?: Tip }
 
 const g = (kind: Kind, x: number, y: number, f: number, a = x, b = x, wait = 99): GuardDef => ({ kind, x, y, f, a, b, wait }), F1 = -H, F2 = -2 * H, F3 = -3 * H;
 const base = (b: Builder, id: string, name: string, o: Partial<Level> & Pick<Level, 'start' | 'bounds' | 'building' | 'spans' | 'guards'>): Level => ({ ...b, id, name, place: name, brief: '', call: '', deep: 0, training: true, sealed: true, stairs: [], pipes: [], hostages: [], safe: { x: o.start.x, y: o.start.y }, exits: [], props: [], ...o });
@@ -84,25 +84,29 @@ export const STAGES: Stage[] = [
     { say: 'A hostage! They must be thrilled it\u2019s me.', tip: ['Tap <b>Up</b> to take the stairs', '<b>Stick up</b> to take the stairs', '<b>W</b> to take the stairs'], done: (w) => w.hero.y < F2 + 0.3 || gone(w, 3) },
     { say: 'He has a hostage. I have cheekbones.', tip: (w) => (pinned(w) ? HIT : w.guards[3].st === 'threat' ? 'He\u2019ll shoot! <b>Take him down</b>, or <b>get out of sight</b>' : at(w, 'Don\u2019t let him see you. <b>Creep up</b>')), done: (w) => gone(w, 3) },
     { tip: ['Tap <b>Untie</b>', '<b>X</b> to untie them', '<b>E</b> to untie them'], done: (w) => w.hostages[0].st !== 'held' }] },
-  { id: 'tower', kit: ['fly'], from: (w) => w.hero.x > 61.8, gate: 87, men: [4], out: 'I could have walked. I choose not to.', go: 'On to the next roof', steps: [
+  { id: 'tower', kit: ['fly'], from: (w) => w.hero.x > 61.8, gate: 87, back: 46, men: [4], out: 'I could have walked. I choose not to.', go: 'On to the next roof', steps: [
     { say: 'Too tall to leap. For other people.', tip: tap('Flight'), done: (w) => w.hero.st === 'fly' },
     { tip: (w) => (w.hero.st === 'fly' ? ['<b>Left thumb</b> to fly. Up to the roof', '<b>Left stick</b> to fly. Up to the roof', '<b>W A S D</b> to fly. Up to the roof'] : tap('Flight')), done: (w) => (w.hero.y < PIKE + 0.2 && w.hero.x > 70) || gone(w, 4) },
     { say: 'He\u2019s guarding the roof. From whom? Me? Good luck to him.', tip: (w) => (pinned(w) ? HIT : at(w, w.hero.st === 'fly' ? ['Land behind him. Tap <b>Flight</b> to stop', 'Land behind him. <b>Left trigger</b> to stop', 'Land behind him. <b>1</b> to stop'] : '<b>Take him down</b>')), done: (w) => gone(w, 4) }] },
-  { id: 'might', kit: ['fly', 'force'], from: (w) => w.hero.x > 87.6 && w.hero.st !== 'fly' && w.hero.st !== 'air', gate: 105.4, men: [5, 6], out: 'I barely touched them. That\u2019s the tragedy.', steps: [
+  { id: 'might', kit: ['fly', 'force'], from: (w) => w.hero.x > 87.6 && w.hero.st !== 'fly' && w.hero.st !== 'air', gate: 105.4, back: 66, men: [5, 6], out: 'I barely touched them. That\u2019s the tragedy.', steps: [
     { say: 'Did I mention I\u2019m strong? I\u2019m extraordinarily strong.', tip: tap('Super strength', '2'), done: (w) => w.hero.tool === 'force' || gone(w, 5) },
     { tip: (w) => (w.hero.tool !== 'force' ? tap('Super strength', '2') : at(w, 'Walk up to him', 'Strike')), done: (w) => gone(w, 5) || gone(w, 6) },
     { say: 'Now, this one flies.', tip: (w) => (pinned(w) ? (w.hero.tool === 'force' ? ['<b>Drag on the right</b> to throw him', '<b>Right stick</b>, <b>right trigger</b> to throw him', '<b>Hold the mouse</b> to throw him'] : tap('Super strength', '2')) : '<b>Leap into him</b>, then throw him'), done: (w) => all(w, [5, 6]) }] },
-  { id: 'eyes', kit: ['fly', 'laser'], from: () => true, gate: 105.6, men: [7, 8, 9], out: 'They\u2019ll be fine.', go: ['Tap <b>Flight</b>. Over to the car park', '<b>Flight</b>. Over to the car park', '<b>Flight</b>. Over to the car park'], steps: [
+  { id: 'eyes', kit: ['fly', 'laser'], from: () => true, gate: 105.6, back: 88, men: [7, 8, 9], out: 'They\u2019ll be fine.', go: ['Tap <b>Flight</b>. Over to the car park', '<b>Flight</b>. Over to the car park', '<b>Flight</b>. Over to the car park'], steps: [
     { say: 'Three men across the way. I could go over there. Or I could look at them.', tip: tap('Heat vision', '2'), done: (w) => w.hero.tool === 'laser' || all(w, [7, 8, 9]) },
     { tip: (w) => (w.hero.y > GYM + 0.5 || w.hero.x < 103.6 ? 'Up to the <b>edge</b> of the roof' : w.hero.tool !== 'laser' ? tap('Heat vision', '2') : ['<b>Drag on the right</b> to aim, let go to burn', '<b>Right stick</b> to aim, <b>right trigger</b> to burn', '<b>Hold the mouse</b> to aim, let go to burn']), done: (w) => all(w, [7, 8, 9]) }] },
-  { id: 'field', kit: ['fly', 'field'], from: (w) => w.hero.x > 126, gate: 150.6, men: [10, 11, 12], out: 'Nothing hurts me. Nothing ever has. I can\u2019t imagine it ever will.', steps: [
+  { id: 'field', kit: ['fly', 'field'], from: (w) => w.hero.x > 126, gate: 150.6, back: 122, men: [10, 11, 12], out: 'Nothing hurts me. Nothing ever has. I can\u2019t imagine it ever will.', steps: [
     { say: 'They\u2019ve brought guns. To me. It\u2019s almost sweet.', tip: tap('Force field', '2'), done: (w) => w.hero.field > 0 || all(w, [10, 11, 12]) },
     { say: 'Keep shooting! It tickles.', tip: (w) => (pinned(w) ? HIT : w.hero.field > 0 ? at(w, 'Bullets bounce off. <b>Take them down</b>') : tap('Force field', '2')), done: (w) => all(w, [10, 11, 12]) }] },
-  { id: 'alley', kit: ['fly', 'laser', 'field'], from: () => true, gate: ENDS.r - 1, men: [], out: '', steps: [
+  { id: 'alley', kit: ['fly', 'laser', 'field'], from: () => true, gate: ENDS.r - 1, back: 128, men: [], out: '', steps: [
     { say: 'A cry for help, down a dark alley. The best kind.', tip: ['Tap <b>Flight</b>. Down into <b>the alley</b>', '<b>Flight</b>. Down into <b>the alley</b>', '<b>Flight</b>. Down into <b>the alley</b>'], done: (w) => w.hero.x > ENDS.l && w.hero.y > -6 },
     { say: 'Alone, in an alley, at this hour? How lucky that I exist.', tip: ['<b>Untie</b> them', '<b>Untie</b> them', '<b>Untie</b> them'], done: (w) => w.hostages[1].st !== 'held' }] },
 ];
-export type Slip = 'seen' | 'fell' | 'missed' | 'wide' | 'hurt' | 'gate' | 'idle' | 'dead' | 'lost' | 'threat';
+/** As high as he goes: a bit over the tallest roof he's near. */
+export const sky = (x: number) => PIKE - 5.5 + 3 * Math.max(0, Math.min(1, (x - 88) / 24));
+/** How long he can stay up (coming down is free), and how long his feet have to touch the floor before he can do it again. */
+export const ALOFT = 9, REST = 0.8;
+export type Slip = 'back' | 'sky' | 'spent' | 'seen' | 'fell' | 'missed' | 'wide' | 'hurt' | 'gate' | 'idle' | 'dead' | 'lost' | 'threat';
 /** What he says when it doesn't go to plan. It was the plan. */
 export const SLIPS: Record<Slip, string[]> = {
   seen: ['He\u2019s seen me. Lucky man.', 'Subtlety is overrated. I\u2019ve always said so.', 'Yes, it\u2019s really me.'],
@@ -111,14 +115,17 @@ export const SLIPS: Record<Slip, string[]> = {
   wide: ['A warning shot.', 'I missed on purpose. It\u2019s sporting.', 'That wall had it coming.'],
   hurt: ['That was a new cape.', 'Ow. I mean: ha!', 'I let him have that one.'],
   gate: ['Leave them standing? Me?', 'I never leave a job half done.', 'Not yet. They\u2019d miss me.'],
+  back: ['I don\u2019t go backwards. I\u2019m a hero.', 'I\u2019ve saved that bit already.'],
+  sky: ['Any higher and they can\u2019t see me.', 'The sky\u2019s the limit. This is it.'],
+  spent: ['I land now and then. It keeps me humble.', 'I\u2019m not tired. I\u2019m visiting the ground.'],
   idle: ['I\u2019m giving them a head start.', 'Take it in. I would.', 'Any minute now.'],
   threat: ['Easy. Nobody\u2019s shooting anybody. Except possibly me.', 'He\u2019s counting. How clever.'],
   dead: ['No. That\u2019s not how it happened.', 'I don\u2019t remember it like that.', 'Let me tell that bit again.'],
   lost: ['No. Nobody dies when I\u2019m telling it.', 'Everyone lived. I was there.'],
 };
-/** He never tires, never runs out and never lands badly. Tonight. */
+/** He never runs out and never lands badly. Tonight. Even he has to come down now and then, though. */
 export function splendid(w: World) {
-  const h = w.hero; h.fuel = 1; h.peak = Math.max(h.peak, h.y - 4.5); for (const k of h.kit) if (AMMO[k]) h.ammo[k] = AMMO[k]!; if (h.field > 0) h.field = Math.max(h.field, 3); for (const k of ['field', 'fly', 'laser'] as const) if ((h.wait[k] ?? 0) > 0.35) h.wait[k] = 0.35;
+  const h = w.hero; h.fuel = Math.min(1, h.fuel + (h.st === 'fly' ? DT / FLY - (h.vy > 1 ? 0 : DT / ALOFT) : h.st === 'ground' || h.st === 'stairs' ? DT / REST : 0)); h.peak = Math.max(h.peak, h.y - 4.5); for (const k of h.kit) if (AMMO[k]) h.ammo[k] = AMMO[k]!; if (h.field > 0) h.field = Math.max(h.field, 3); for (const k of ['field', 'fly', 'laser'] as const) if ((h.wait[k] ?? 0) > 0.35) h.wait[k] = 0.35;
 }
 /** Nobody further up the street has heard a thing. */
 export function hush(w: World, i: number) {

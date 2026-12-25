@@ -936,7 +936,9 @@ function won(w: World, g: Guard) {
 export function checkWin(w: World) { if (!w.over && !w.cleared && crooks(w).every((g) => down(g) || g.risen)) { w.cleared = w.tick; fx(w, 'clear', w.hero.x, w.hero.y); } }
 
 /** How long you can stay up, the way you've grown it. */
-const flyTime = (w: World) => (has(w, 'fly.owl') ? 6 : has(w, 'fly.far') ? T.flyTime : 2.2);
+/** Seconds in the air, to begin with. */
+export const FLY = 2.2;
+const flyTime = (w: World) => (has(w, 'fly.owl') ? 6 : has(w, 'fly.far') ? T.flyTime : FLY);
 /** Gliding on to someone who has no idea. */
 function swoop(w: World) {
   const h = w.hero; for (const g of w.guards) if (upright(g) && !['fight', 'threat', 'stun'].includes(g.st) && g.stair < 0 && Math.abs(g.x - h.x) < HW * 2 + 0.2 && h.y > g.y - 2.1 && h.y - h.h < g.y && clear(w, h.x, h.y - 0.5, g.x, g.y - 0.9)) knockOut(w, g, true);
@@ -1097,6 +1099,7 @@ function stepHero(w: World, c: Cmd) {
       const m0 = Math.hypot(c.mx, c.my), k = m0 > 1 ? 1 / m0 : 1, fs = has(w, 'fly.ram') || (h.tool === 'force' && has(w, 'x.super')) ? T.flySpeed : 4.6, wx = c.mx * k * fs, wy = (Math.abs(c.my) < 0.15 ? 0 : c.my) * k * fs; h.h = 1.4; h.peak = h.y; w.stats.flown += DT;
       h.vx = toward(h.vx, wx, 26 * DT); h.vy = toward(h.vy, wy, 26 * DT); if (dir) h.f = dir;
       h.mighty = h.tool === 'force' && has(w, 'x.super') ? 9 : 0; if (has(w, 'fly.ram') || h.mighty) ramCheck(w, T.ramSpeed); if (has(w, 'fly.swoop')) swoop(w); const m = move(w, h, h.h, Math.hypot(h.vx, h.vy) > T.glassSpeed); if (m.wall && dir === m.wall && m.hit?.kind === 'd') { h.push += DT; if (h.push > 0.12) openDoor(w, m.hit.id, dir, 4); } else h.push = 0;
+      if (h.y < w.lv.bounds.y0 + 3 && h.vy < 0) { h.y = Math.max(h.y, Math.min(h.py, w.lv.bounds.y0 + 3)); h.vy = 0; }
       h.fuel -= DT / flyTime(w); if (m.floor && c.my > 0.3) { land(w, 0); h.leapt = false; break; }
       if (h.fuel <= 0) { h.fuel = 0; toAir(h); h.leapt = false; fx(w, 'flyend', h.x, h.y - 0.8); } break;
     }

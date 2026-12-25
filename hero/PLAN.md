@@ -740,6 +740,11 @@ Things to find out by playing:
 - **Hostage Killer is for good**, like Cop Killer.
 - **Winning uses back is capped.** The Occult in the dark, Sunbather, Stalker and Elbow grease each work twice a call.
 
+**Added in 0.25.1: flight has limits**
+
+- **The tutorial.** Captain Splendid flies for nine seconds at a time, shown on the button, and gets it back by standing still for a moment. There's a ceiling just over the rooftops, and he can't fly back past where he's been. He has an excuse for all three.
+- **The week.** Flight stops at the top of the picture instead of carrying on out of sight.
+
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**
 
