@@ -26,9 +26,9 @@ const skyTex = once(() => canvasTex(8, 512, (c) => { const g = c.createLinearGra
 export function sky(lv: Level): { root: Container; far: Container; mid: Container } {
   const root = new Container(), far = new Container(), mid = new Container();
   const bg = new Sprite(skyTex());
-  bg.position.set(-70 * S, -34 * S); bg.width = 180 * S; bg.height = 36 * S; root.addChild(bg);
+  const wide = Math.max(180, lv.building.x1 + 150); bg.position.set(-70 * S, -34 * S); bg.width = wide * S; bg.height = 36 * S; root.addChild(bg);
   let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const st = new Graphics(); for (let i = 0; i < 90; i++) st.circle((-50 + r() * 130) * S, (-32 + r() * 18) * S, 0.6 + r() * 1.2).fill({ color: 0xcfe0ff, alpha: 0.2 + r() * 0.5 }); far.addChild(st);
+  const st = new Graphics(); for (let i = 0; i < wide / 2; i++) st.circle((-50 + r() * (wide - 50)) * S, (-32 + r() * 18) * S, 0.6 + r() * 1.2).fill({ color: 0xcfe0ff, alpha: 0.2 + r() * 0.5 }); far.addChild(st);
   const moon = new Sprite(glowTex()); moon.anchor.set(0.5); moon.position.set(5 * S, -20.6 * S); moon.scale.set(7); moon.alpha = 0.35; moon.tint = 0xbcd0ff; far.addChild(moon);
   far.addChild(new Graphics().circle(5 * S, -20.6 * S, 1.6 * S).fill(0xe9eefc).circle(4.4 * S, -21 * S, 0.3 * S).fill(0xd3dbf2).circle(5.6 * S, -20.1 * S, 0.45 * S).fill(0xd3dbf2));
   const city = (c: Container, col: number, base: number, hMin: number, hMax: number, win: number) => {

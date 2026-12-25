@@ -7,8 +7,8 @@ import { newRun, rewards } from '../src/sim/run';
 import { UPS } from '../src/sim/ups';
 import { fresh, showOff } from '../src/sim/week';
 import { tally, type Tally } from '../src/headline';
-import { AIMS, breathTo, doorstep, TAPS } from '../src/sim/wonders';
-import { cloneWorld, down, newWorld, step, type Cmd, type World } from '../src/sim/sim';
+import { AIMS, breathTo, justABox, TAPS } from '../src/sim/wonders';
+import { cloneWorld, sees, down, newWorld, step, type Cmd, type World } from '../src/sim/sim';
 import { MORE } from './more';
 const N: Cmd = { mx: 0, my: 0 }, run = (w: World, s: number, c: Partial<Cmd> = {}) => { const f: string[] = []; for (let i = 0; i < s * 60; i++) { step(w, { ...N, ...c }); for (const e of w.ev) if (e.k === 'fx') f.push(e.name); } return f; };
 type Man = [number, number, Record<string, unknown>?];
@@ -27,10 +27,11 @@ describe('the powers you show off for', () => {
     const d = at(['sense'], [], 14, [[3, 19, HOT]]); while (!(d.hero.dread > 0)) step(d, N); const x = d.hero.x; run(d, 1, { mx: 1 }); expect(d.hero.x - x).toBeGreaterThan(3); expect(d.stats.shots + d.stats.fired).toBe(0); // you still move at your own pace
     const e = at(['sense'], [], 14, [[3, 19, HOT]]); run(e, 12); expect(e.hero.st).toBe('dead'); // once is once
   });
-  up('pizza.long pizza.hot', () => {
-    const go = (u: string[]) => { const w = newWorld(LEVELS.mercer(), ['pizza'], u); w.hero.hid = 999; step(w, N); tap(w, 'pizza'); return w; }, a = go([]), d = doorstep(a); expect(a.guards.filter((g) => g.drill > 0).length).toBeGreaterThan(3); expect(a.hero.ammo.pizza).toBe(0); run(a, 11); expect(a.guards.filter((g) => g.drill > 0 && Math.abs(g.x - d.x) < 3.2 && Math.abs(g.y - d.y) < 0.2).length).toBeGreaterThan(2); expect(a.guards.some((g) => g.bare)).toBe(false); run(a, 14); expect([a.pizza, a.guards.some((g) => g.drill > 0)]).toEqual([null, false]);
-    expect(Math.max(...go(['pizza.long']).guards.map((g) => g.drill))).toBeGreaterThan(30); expect(go(['pizza.hot']).guards.some((g) => g.bare)).toBe(true);
-    for (const s of ['bank', 'house', 'tower', 'depot', 'flats', 'club', 'museum', 'hospital', 'train', 'site', 'docks', 'fair']) { const l = generate(`${s}-pz-2`), w = newWorld(l, ['pizza'], []), q = doorstep(w); w.hero.hid = 999; step(w, N); tap(w, 'pizza'); expect(l.solids.some((b) => q.x > b.x0 && q.x < b.x1 && Math.abs(b.y0 - q.y) < 0.05), s).toBe(true); }
+  up('box.run box.burst', () => {
+    const go = (u: string[], d = 5, o: object = {}) => at(['box'], u, 14, [[3, 14 + d, { f: -1, ...o }]]), seen = (w: World) => sees(w, w.guards[3]); const a = go([]); expect(seen(a)).toBe(2); tap(a, 'box'); run(a, 0.3); expect([a.hero.box, a.hero.ammo.box, seen(a), justABox(a)]).toEqual([true, 2, 0, true]); run(a, 6); expect(a.stats.spotted).toBe(0); expect(a.guards[3].st).not.toBe('fight');
+    const b = go([]); tap(b, 'box'); const x = b.hero.x; run(b, 1, { mx: 1 }); expect(b.hero.x - x).toBeGreaterThan(0.8); expect(b.hero.x - x).toBeLessThan(1.7); expect(b.guards[3].aware + +(b.guards[3].st === 'fight')).toBeGreaterThan(0.2); // it moved
+    const c = go(['box.run'], 12); tap(c, 'box'); const x2 = c.hero.x; run(c, 1, { mx: -1 }); expect(x2 - c.hero.x).toBeGreaterThan(2.5); const d = go([], 5, { st: 'fight', seen: true, aware: 1, lx: 14, ly: 0 }); tap(d, 'box'); run(d, 0.1); expect(seen(d)).toBe(2); // he watched you get in
+    const e = (u: string[]) => { const w = go(u, 1.4, { f: 1 }); tap(w, 'box'); run(w, 0.6); tap(w, 'box'); run(w, 0.2); expect([w.hero.box, w.hero.ammo.box]).toEqual([false, 2]); return w.guards[3].st; }; expect(e([])).not.toBe('stun'); expect(e(['box.burst'])).toBe('stun'); const l = go([]); tap(l, 'box'); run(l, 0.3); step(l, { ...N, leap: [-4, -6] }); run(l, 0.05); expect(l.hero.box).toBe(false);
   });
   up('huff.both huff.wall', () => {
     const go = (u: string[]) => { const w = tap(at(['huff'], u, 14, [[3, 18], [4, 12.5], [2, 29]]), 'huff'); run(w, 0.3); return w; }, a = go([]); expect(st(at(['huff'], [], 14, [[4, 12.5]]), 4)).toBe('calm'); expect([st(a), st(a, 4), st(a, 2) === 'ko', a.hero.ammo.huff]).toEqual(['ko', 'fight', true, 1]); expect(a.guards[3].x).toBeGreaterThan(20); expect(st(go(['huff.both']), 4)).toBe('ko'); void go(['huff.wall']);

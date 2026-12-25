@@ -5,21 +5,26 @@ import type { PowerId } from './powers';
 import { aimed, work } from './extras';
 import { T } from './tuning';
 /** The powers you only learn by showing off. */
-export const TAPS: PowerId[] = ['pizza', 'huff', 'herd', 'pact', 'row', 'wet'], AIMS: PowerId[] = ['hole', 'rang', 'breath', 'sink'];
+export const TAPS: PowerId[] = ['box', 'huff', 'herd', 'pact', 'row', 'wet'], AIMS: PowerId[] = ['hole', 'rang', 'breath', 'sink'];
 const DT = 1 / 60;
 const fair = (w: World, g: Guard) => upright(g) && !g.risen && g.stair < 0 && g.gone <= 0 && !shielded(w, g) && !(g.cop && mood(w) >= 0);
 const nope = (w: World) => fx(w, 'empty', w.hero.x, w.hero.y - 1);
 const wallBetween = (w: World, x: number, y: number, X: number) => w.lv.solids.some((s) => s.y1 > y - 1 && s.y0 < y - 0.3 && s.x0 < Math.max(x, X) && s.x1 > Math.min(x, X));
-/** The way people come in: where a man with twelve pizzas would knock. */
-export function doorstep(w: World): { x: number; y: number } {
-  const B = w.lv.building, s = w.lv.safe, on = Math.sign(s.x - (B.x0 + B.x1) / 2) || 1, l = w.lv.doors.filter((d) => Math.abs(d.y) < 0.1).sort((a, b) => (b.x - a.x) * on); return l.length ? { x: l[0].x - on * 1.4, y: l[0].y } : { x: s.x, y: s.y };
+/** Out of the box, one way or another. */
+export function unbox(w: World) {
+  const h = w.hero; if (!h.box) return; h.box = false; fx(w, 'unbox', h.x, h.y - 0.5, h.f); if (!has(w, 'box.burst')) return;
+  for (const g of w.guards) if (fair(w, g) && Math.abs(g.y - h.y) < 1 && Math.abs(g.x - h.x) < 2 && !wallBetween(w, h.x, h.y, g.x)) { fx(w, 'punch', g.x, g.y - 1, 1, g.id); stun(g, 4); g.vx = (Math.sign(g.x - h.x) || 1) * 3; }
+}
+/** To anybody looking, it's a box: as long as it isn't going anywhere, and he didn't watch you get in. */
+export const justABox = (w: World, g?: Guard) => w.hero.box && Math.abs(w.hero.vx) < 0.12 && !(g && g.seen && (g.st === 'fight' || g.st === 'threat'));
+const WHAT = ['Just a box.', 'Who left that there?', 'It\u2019s a box.', 'Empty, probably.'];
+export function stepBox(w: World) {
+  const h = w.hero; if (!h.box) return; if (h.st !== 'ground' || h.roll > 0 || h.rush > 0 || h.haste > 0 || h.tiny > 0 || h.giant > 0 || h.suit > 0 || h.gun) return unbox(w);
+  if (!justABox(w)) return; const g = w.guards.find((o) => upright(o) && o.st === 'curious' && Math.abs(o.x - h.x) < 2.6 && Math.abs(o.y - h.y) < 0.6 && (h.x - o.x) * o.f > 0 && w.tick - o.told > 300); if (g) { g.told = w.tick; g.f = Math.sign(h.x - g.x) || g.f; g.aware = 0; say(w, g, WHAT[(g.id + Math.floor(w.tick / 300)) % 4]); }
 }
 export function wonder(w: World, k: PowerId) {
   const h = w.hero; if (!ready(h, k) || ['pin', 'choke', 'stairs', 'mantle', 'zip', 'dead', 'strike'].includes(h.st)) return nope(w);
-  if (k === 'pizza') {
-    const l = w.guards.filter((g) => upright(g) && !g.boss && !g.cop && !g.risen && g.mind <= 0 && g.gone <= 0 && ['calm', 'curious', 'search'].includes(g.st)); if (!l.length) return nope(w); h.wait.pizza = 1; w.pizza = doorstep(w); fx(w, k, h.x, h.y - 1.6); fx(w, 'bell', w.pizza.x, w.pizza.y - 1.4);
-    l.forEach((g, i) => { g.drill = T.pizzaTime * (has(w, 'pizza.long') ? 2 : 1) + i * 0.2; g.job = 'none'; g.urge = 0; if (has(w, 'pizza.hot') && armed(g)) disarm(w, g); }); say(w, l[0], 'Pizza\u2019s here!'); return;
-  }
+  if (k === 'box') { if (h.st !== 'ground' || !under(w, h.x, h.y) || !free(w, h.x, h.y - 0.01, 1)) return nope(w); h.box = true; h.wait.box = 0.5; h.vx = 0; h.gun = false; h.guise = h.hid = 0; h.tool = null; fx(w, k, h.x, h.y - 0.5, h.f); return; }
   if (k === 'pact') {
     const free1 = has(w, 'pact.free') && !w.stats.spotted, l = w.guards.filter((g) => fair(w, g) && (has(w, 'pact.all') || Math.abs(g.y - h.y) < 1.6)); if (!l.length || (h.wounds && !free1)) return nope(w); h.wait.pact = 1; fx(w, k, h.x, h.y - 1, has(w, 'pact.all') ? 26 : 14); if (!free1) { h.wounds = 1; fx(w, 'blood', h.x, h.y - 1, h.f); }
     for (const g of l) { fx(w, 'taken', g.x, g.y - 1, 0, g.id); knockOut(w, g, true); } return;

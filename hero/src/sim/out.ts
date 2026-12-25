@@ -1,22 +1,23 @@
 
 import { Builder, H, WALL, type Goal, type GoalKind, type GuardDef, type Kind, type Level, type Pipe, type Span, type Spot, type Stair } from './level';
-/** Four places without much of a roof: a moving train, a building site, the docks and a funfair. */
-export type Outside = 'train' | 'site' | 'docks' | 'fair';
-export const OUTSIDE: Outside[] = ['train', 'site', 'docks', 'fair'];
+import { PARTS, ROUND, SHIFT, TAR, type Big, type Cargo, type Ride, type Rig, type Vehicle } from './road';
+/** Five places without much of a roof: a moving train, a building site, the docks, a funfair and a motorway. */
+export type Outside = 'train' | 'site' | 'docks' | 'fair' | 'road';
+export const OUTSIDE: Outside[] = ['train', 'site', 'docks', 'fair', 'road'];
 export const isOutside = (s: string): s is Outside => (OUTSIDE as string[]).includes(s);
 interface R { (): number; in: (a: number, b: number) => number; of: <X>(l: readonly X[]) => X; yes: (p: number) => boolean }
 type Deco = [name: string, style: string, lit: number, props: string[]];
 /** Rooms with no walls: you can see the sky. */
 export const OPEN = new Set(['raw', 'deck', 'yard', 'midway', 'wagon']);
 const near = (v: number) => Math.round(v * 10) / 10, WEIGH: Record<Kind, number> = { thug: 1, gun: 1.5, look: 1.5, shot: 2, taker: 2, snipe: 2 }, BUDGET = [7, 9, 10.5, 12, 13.5, 15];
-const GOALS: Record<Outside, GoalKind[]> = { train: ['steal', 'boss', 'free', 'bomb', 'clear'], site: ['boss', 'bomb', 'free', 'clear'], docks: ['steal', 'boss', 'free', 'steal', 'clear'], fair: ['free', 'boss', 'bomb', 'clear'] };
-const LOOT: Record<Outside, string[]> = { train: ['mail', 'diamonds', 'briefcase'], site: ['wages'], docks: ['cargo', 'idol'], fair: ['takings'] };
+const GOALS: Record<Outside, GoalKind[]> = { train: ['steal', 'boss', 'free', 'bomb', 'clear'], site: ['boss', 'bomb', 'free', 'clear'], docks: ['steal', 'boss', 'free', 'steal', 'clear'], fair: ['free', 'boss', 'bomb', 'clear'], road: ['steal', 'steal', 'free', 'boss', 'bomb', 'clear'] };
+const LOOT: Record<Outside, string[]> = { train: ['mail', 'diamonds', 'briefcase'], site: ['wages'], docks: ['cargo', 'idol'], fair: ['takings'], road: ['bank\u2019s money', 'gold'] };
 const BOSSES = ['Big Sal', 'The Accountant', 'Mother Quill', 'Tommy Teeth', 'The Dentist', 'Uncle Benny', 'Lady Wick', 'Two-Times', 'The Upholsterer', 'Nice Dave', 'Aunt Agatha', 'Mister Pike'];
-const THEM: Record<Outside, string> = { train: 'train robbers', site: 'gunmen', docks: 'smugglers', fair: 'gangsters' };
+const THEM: Record<Outside, string> = { train: 'train robbers', site: 'gunmen', docks: 'smugglers', fair: 'gangsters', road: 'hijackers' };
 const STREET = ['Larkin', 'Dorsey', 'Penhallow', 'Quill', 'Ashby', 'Marlowe', 'Tanner', 'Bellweather', 'Cutter', 'Sable', 'Finch', 'Harrow', 'Osprey', 'Vesper', 'Lantern', 'Orchard', 'Pike', 'Garnet', 'Hollis', 'Wick'];
 const WIDE: Record<string, number> = { bed: 1.4, sofa: 1.3, table: 1.2, reception: 1.4, bench: 1.1, boxes: 1, crates: 1, bar: 1.7, mixer: 0.8, bricks: 0.9, stall: 1.3, seats2: 1.5, bunks: 1.3, engine: 1.6, coffin: 0.7, benches: 2, cannon: 1.2, containerbox: 1.2, wheelhouse: 0.9, casks: 1.1, booth: 1.4, mailbags: 1, luggage: 0.8, poles2: 0.9, net: 0.9, cards: 1.1, banquet: 2 }, UP = new Set(['art', 'clock', 'disco', 'bunting']);
 /** Somewhere a man can walk up and down. `far`: how deep in it is; `solo`: he can't leave it, so only a lookout goes there. */
-interface Area { y: number; x0: number; x1: number; room: number; men: number; far: number; solo?: boolean; keep?: boolean }
+interface Area { y: number; x0: number; x1: number; room: number; men: number; far: number; solo?: boolean; keep?: boolean; /** Where the passengers are. */ folk?: boolean }
 class Yard extends Builder {
   spans: Span[] = []; props: Level['props'] = []; pipes: Pipe[] = []; stairs: Stair[] = []; areas: Area[] = []; guards: GuardDef[] = []; hostages: Spot[] = []; items: Spot[] = [];
   constructor(public r: R) { super(); }
@@ -42,7 +43,7 @@ function cast(b: Yard, kind: Outside, step: number): Goal {
   if (k === 'steal' && deep[0]) { b.items.push({ x: near(r.in(deep[0].x0 + 1.2, deep[0].x1 - 1.2)), y: deep[0].y }); b.post('gun', deep[0]); }
   if (k === 'bomb') { const n = step ? 3 : 2, use: Area[] = []; for (const a of deep) if (use.length < n && !use.some((q) => Math.abs(q.y - a.y) < 1 && Math.min(Math.abs(q.x1 - a.x0), Math.abs(a.x1 - q.x0)) < 1)) use.push(a); for (const a of deep) if (use.length < n && !use.includes(a)) use.push(a); for (const a of use) { b.items.push({ x: near(r.in(a.x0 + 1.2, a.x1 - 1.2)), y: a.y }); if (!a.men) b.post(r.yes(0.6) ? 'gun' : 'thug', a); } }
   if (k === 'free' || (k !== 'bomb' && r.yes(0.4))) {
-    const main = deep.find((a) => !a.men) ?? deep[0], hold = (a: Area, n: number) => { const m = near(r.in(a.x0 + 1.3, Math.max(a.x0 + 1.3, a.x1 - 1.3 - (n - 1) * 1.7))); for (let i = 0; i < n; i++) b.hostages.push({ x: near(Math.min(a.x1 - 0.8, m + i * 1.7)), y: a.y }); return m + (n - 1) * 0.85; };
+    const main = deep.find((a) => a.folk && !a.men) ?? deep.find((a) => !a.men) ?? deep[0], hold = (a: Area, n: number) => { const m = near(r.in(a.x0 + 1.3, Math.max(a.x0 + 1.3, a.x1 - 1.3 - (n - 1) * 1.7))); for (let i = 0; i < n; i++) b.hostages.push({ x: near(Math.min(a.x1 - 0.8, m + i * 1.7)), y: a.y }); return m + (n - 1) * 0.85; };
     if (main) { const m = hold(main, step ? r.of([1, 2, 2]) : r.of([1, 2])); light(main); b.post(step ? 'taker' : 'gun', main, m - 1.2, m + 1.2, 4); const rest = room.filter((a) => a !== main && a.x1 - a.x0 > 4 && !b.items.some((q) => q.y === a.y && q.x > a.x0 && q.x < a.x1)); if (k === 'free' && rest.length && r.yes(0.7)) { const a = r.of(rest); hold(a, 1); if (!a.men) b.post(r.yes(0.6) ? 'gun' : 'thug', a); } }
   }
   for (const a of b.areas) if (a.solo && r.yes(late ? 0.8 : 0.55) && cost() + 1.5 <= budget) b.post('look', a, a.x0 + 0.8, a.x1 - 0.8, r.in(2.6, 3.6));
@@ -53,7 +54,7 @@ function cast(b: Yard, kind: Outside, step: number): Goal {
 }
 function level(b: Yard, kind: Outside, step: number, code: string, goal: Goal, name: string, place: string, o: Pick<Level, 'deep' | 'safe' | 'exits' | 'start' | 'bounds' | 'building' | 'out'> & { police?: Level['police'] }): Level {
   const n = b.guards.length, k = b.hostages.length, low = (v: number) => (NUM[v] ?? String(v)).toLowerCase(), brief = `${NUM[n] ?? n} men${k ? `, ${low(k)} ${k === 1 ? 'hostage' : 'hostages'}` : ''}.`;
-  const tip: Record<Outside, string> = { train: 'Mind the tunnels.', site: 'Mind the edges.', docks: 'Nobody looks in the water. None of them can swim.', fair: 'The music covers a lot.' };
+  const tip: Record<Outside, string> = { train: 'Mind the tunnels.', site: 'Mind the edges.', docks: 'Nobody looks in the water. None of them can swim.', fair: 'The music covers a lot.', road: 'Stay off the road.' };
   return { id: code, name, place, them: THEM[kind], sort: kind, danger: step, goal, items: b.items, brief: brief + (o.police?.here ? ' Police outside.' : ''), call: `${brief} ${tip[kind]}`, solids: b.solids, panes: b.panes, doors: b.doors, rooms: b.rooms, balconies: b.balconies, stairs: b.stairs, spans: b.spans, pipes: b.pipes, guards: b.guards, hostages: b.hostages, props: b.props, ...(kind === 'fair' ? { music: true } : {}), ...o };
 }
 // ---------------------------------------------------------------- the train
@@ -148,8 +149,48 @@ function fair(r: R, step: number, code: string): Level {
   const goal = cast(b, 'fair', step), S = r.of(STREET), name = r.of([`${S} Funfair`, `${S} Pleasure Gardens`, `${S}\u2019s Travelling Fair`]), here = step > 0 && r.yes(goal.k === 'free' ? 0.6 : 0.2);
   return level(b, 'fair', step, code, goal, name, name, { deep: 0, safe: { x: -4.6, y: 0 }, exits: [{ x: -14.4, y: -hl }, { x: near(rx - 1.4), y: 0 }], start: { x: near(-r.in(9.8, 11)), y: -hl }, bounds: { x0: -19, y0: -24, x1: rx + 13, y1: 3 }, building: { x0: 0, y0: -2 * H, x1: W, y1: 0 }, police: { x: -5, here }, out });
 }
+// ---------------------------------------------------------------- the motorway
+
+const HAUL: Deco[] = [['Removals', 'store', 0.5, ['wardrobe', 'sofa', 'piano']], ['Meat lorry', 'cold', 0.5, ['carcass', 'carcass', 'carcass']], ['Museum loans', 'store', 0.5, ['statue', 'mummy', 'vase']], ['Racing team', 'bay', 0.8, ['bench', 'tyres', 'tyres']], ['Parcels', 'store', 0.4, ['crates', 'shelf', 'crates']], ['Band on tour', 'club', 0.7, ['speaker', 'dj', 'speaker']], ['Wine merchant', 'cave', 0.4, ['casks', 'wine', 'casks']], ['Mobile library', 'library', 0.7, ['bookcase', 'cards', 'bookcase']]];
+/** What fits on a flatbed: how wide, and what you can stand on, from its left and the deck. */
+const LOADS: Record<Cargo, { w: number; box: [number, number, number, number][]; /** Room for a lookout up there. */ up?: [number, number, number] }> = {
+  digger: { w: 5.8, box: [[0, 2.8, -1.7, 0], [0.9, 2.6, -3.1, -1.7], [4.7, 5.8, -0.9, 0]] }, pipes: { w: 4.5, box: [[0, 4.5, -1.5, 0], [0.75, 3.75, -2.8, -1.5], [1.5, 3, -4.1, -2.8]] }, head: { w: 4.2, box: [[0, 4.2, -2.5, 0], [1.6, 2.6, -3.3, -2.5]] }, boat: { w: 6.4, box: [[0, 6.4, -1.8, 0], [1.2, 3, -3.2, -1.8]] },
+  house: { w: 6.2, box: [], up: [-3.4, 0, 6.2] }, box: { w: 6, box: [], up: [-3.4, 0, 6] },
+};
+/** One of the small ones, somewhere in this gap, never still for long. */
+function drifter(r: R, k: Ride, x: number): Vehicle {
+  const goes: [number, number][] = []; let s = r.yes(0.5) ? 1 : -1, t = r.in(2, 6); while (t < ROUND - SHIFT - 1) { goes.push([near(t), near(s * r.in(1, 1.7))]); s = -s; t += SHIFT + r.in(3.4, 7); } goes[goes.length - 1][1] = 0; if (goes.length > 1 && Math.abs(goes[goes.length - 2][1]) < 0.9) goes[goes.length - 2][1] = 1.2; return { k, x: near(x), L: PARTS[k].L, hue: Math.floor(r() * 6), parts: PARTS[k].parts, goes };
+}
+function motorway(r: R, step: number, code: string): Level {
+  const b = new Yard(r), rigs: Rig[] = [], cars: Vehicle[] = [{ k: 'tow', x: 0, L: 7.4, hue: 0, parts: PARTS.tow.parts, goes: [] }], haul = HAUL.slice().sort(() => r() - 0.5), bus: Big = r.yes(0.3) ? 'open' : 'bus', all: Big[] = (['lorry', bus, 'flat'] as Big[]).sort(() => r() - 0.5), line: Big[] = [...all.slice(0, step > 2 ? 3 : 2), 'bank'], tops: number[] = [], ride = (): Ride => r.of(['hatch', 'hatch', 'van', 'pickup'] as const); let x = 7.4; b.span(0.05, 0.3, 5);
+  const cab = (k: Big, a: number, c: number, len: number, h: number, top: number, inn: number, cargo?: Rig['cargo']) => { const x0 = near(c + 0.35), x1 = near(x0 + len); b.box('cab', x0, h, x1, 0.8); rigs.push({ k, x0: near(a - 1.3), body: c, x1, top, hue: Math.floor(r() * 6), cab: { x: near(inn), y: 0 }, cargo }); x = x1; };
+  line.forEach((k, i) => {
+    const wait = i === 0 || (i === line.length - 1) || !(step > 2 && i === 2) || r.yes(0.5); if (wait) { const m = ride(), g = near(r.in(2.9, 3.2)); cars.push(drifter(r, m, x + g)); x += g * 2 + PARTS[m].L; } else x += near(r.in(3.6, 4.4));
+    const a = near(x + 1.3), far = k === 'bank' ? 9 : i + 1; b.balcony(near(a - 1.3), a, 0); // something to stand on at the back
+    if (k === 'lorry' || k === 'bank') {
+      const L = near(k === 'bank' ? r.in(9.4, 10.6) : r.in(11.4, 13.4)), c = near(a + L), turn = r.yes(0.5), s = near(a + r.in(1.9, 2.6)), hatch = near(c - r.in(4, 4.4)), split = near(a + r.in(6.1, 6.6)), two = L > 12 && r.yes(0.6);
+      b.slab(a, c, 0); b.door(a, 0); b.wall(near(c - WALL), 0); b.flight(turn ? s : s + 2.6, 0, turn ? s + 2.6 : s, -H); b.slab(a, hatch, -H); b.slab(near(hatch + 2.2), c, -H); b.skylight(hatch, near(hatch + 2.2), -H); b.pipes.push({ x: near(a - 0.31), y0: -H, y1: 0, side: 1 });
+      if (k === 'bank') b.put(['Money truck', 'steel', 0.9, ['cash', 'boxes', 'cash', 'safe']], 0, a + WALL, c - WALL, far); else if (two) { b.door(split, 0); b.put(haul[0], 0, a + WALL, split, far); b.put(haul[1], 0, split + WALL, c - WALL, far + 0.4); } else b.put(haul[0], 0, a + WALL, c - WALL, far);
+      b.span(0, a - 1.1, c - 0.6); b.span(-H, a + 0.4, hatch - 0.3); b.areas.push({ y: -H, x0: near(a + 0.4), x1: near(hatch - 0.3), room: -1, men: 0, far: 0.3 }); tops.push(-H); cab(k, a, c, k === 'bank' ? 2.3 : 2.6, near(-r.in(1.7, 2.1)), -H, c - 0.9);
+    } else if (k === 'bus' || k === 'open') {
+      const L = near(r.in(12, 13.4)), c = near(a + L), m = near(c - 2.4), turn = r.yes(0.5), s = near(a + r.in(1.9, 3.2)); b.slab(a, c, 0); b.door(a, 0); b.wall(near(m - WALL), 0); b.box('cab', m, -H + 0.3, c, 0.8); b.flight(turn ? s : s + 2.6, 0, turn ? s + 2.6 : s, -H); b.slab(a, c, -H);
+      b.put(['Lower deck', 'coach', 0.8, ['seats2', 'seats2']], 0, a + WALL, m - WALL, far); b.span(0, a - 1.1, m - 0.6);
+      if (k === 'bus') { b.window(a, -H); b.window(near(c - WALL), -H); b.put(['Upper deck', 'coach', 0.7, ['seats2', 'seats2', 'seats2']], -H, a + WALL, c - WALL, far + 0.7); const u = near(a + r.in(5.6, 7)), t2 = r.yes(0.5); b.flight(t2 ? u : u + 2.6, -H, t2 ? u + 2.6 : u, -2 * H); const o = near(c - 3.4); b.slab(a, o, -2 * H); b.slab(near(o + 2.2), c, -2 * H); b.skylight(o, near(o + 2.2), -2 * H); b.span(-2 * H, a + 0.4, o - 0.3); b.areas.push({ y: -2 * H, x0: near(a + 0.4), x1: near(o - 0.3), room: -1, men: 0, far: 0.2, solo: true }); tops.push(-2 * H); }
+      else { b.put(['Open top', 'deck', 0.6, ['seats2', 'seats2', 'seats2']], -H, a, c, far + 0.7, H, [a + 0.3, c - 0.3]); tops.push(-H * 1.75); }
+      b.areas.slice(-3).forEach((q) => { if (q.room >= 0 && q.x0 >= a - 0.1) q.folk = true; }); b.span(-H, a + 0.6, c - 0.6); b.pipes.push({ x: near(a - 0.31), y0: k === 'bus' ? -2 * H : -H, y1: 0, side: 1 }); rigs.push({ k, x0: near(a - 1.3), body: c, x1: c, top: k === 'bus' ? -2 * H : -H, hue: Math.floor(r() * 6), cab: { x: near(m - 0.9), y: 0 } }); x = c;
+    } else {
+      const q = r.of(['digger', 'pipes', 'head', 'boat', 'house', 'box'] as const), D = LOADS[q], L = near(D.w + r.in(9.4, 10.6)), c = near(a + L), u = near(a + (L - D.w) * r.in(0.46, 0.54)), v = near(u + D.w); b.slab(a, c, 0);
+      if (D.up) { b.door(u, 0); b.door(near(v - WALL), 0); b.slab(u, v, -H); b.put(q === 'house' ? ['Half a house', r.of(['bed', 'kitchen', 'nursery']), 0.6, r.of([['bed', 'art'], ['table', 'art'], ['sofa', 'tv']])] : ['Container', 'container', 0.4, r.of([['crates', 'crates'], ['boxes', 'crates']])], 0, u + WALL, v - WALL, far + 0.3); b.span(0, a - 1.1, c - 0.3); b.span(-H, u + 0.3, v - 0.3); b.areas.push({ y: -H, x0: near(u + 0.3), x1: near(v - 0.3), room: -1, men: 0, far: 0.1, solo: true }); tops.push(-H); }
+      else { for (const [p, z, y0, y1] of D.box) b.box('cargo', near(u + p), y0, near(u + z), y1); b.span(0, a - 1.1, u - 0.3); b.span(0, v + 0.3, c - 0.3); tops.push(Math.min(...D.box.map((o) => o[2]))); }
+      b.put(['Low loader', 'wagon', 0.5, ['crates']], 0, a, u, far - 0.2, H, [a + 0.2, u - 0.4]); b.put(['Low loader', 'wagon', 0.5, []], 0, v, c, far, H, [v + 0.4, c - 0.2]); cab(k, a, c, 2.6, near(-r.in(1.6, 1.9)), Math.min(-2, tops[tops.length - 1]), c - 0.8, { k: q, x: u, w: D.w });
+    }
+  });
+  const W = x, top = Math.min(...tops); b.box('ground', -170, TAR, W + 170, 12); const goal = cast(b, 'road', step), bridges: number[] = []; for (let t = near(r.in(20, 28)); t < 900; t = near(t + r.in(24, 34))) bridges.push(t);
+  const S = r.of(STREET), name = r.of([`${S} Bypass`, `${S} Expressway`, `${S} Ring Road`]);
+  return level(b, 'road', step, code, goal, `The ${name}`, `the ${name}`, { deep: 1.2, safe: { x: rigs[0].cab.x, y: 0 }, exits: [{ x: 0.7, y: 0.05 }], start: { x: 3.1, y: 0.05 }, bounds: { x0: -14, y0: Math.min(top, -2 * H) - 12, x1: W + 14, y1: 4 }, building: { x0: 0, y0: top, x1: W, y1: 0 }, police: { x: rigs[0].x0 + 3, here: false, air: true }, out: { road: { cars, rigs, bridges, ceil: near(top - 1.05) } } });
+}
 type Outdoors = NonNullable<Level['out']>;
-export const outdoors = (kind: Outside, r: R, step: number, code: string): Level => ({ train, site, docks, fair })[kind](r, step, code);
+export const outdoors = (kind: Outside, r: R, step: number, code: string): Level => ({ train, site, docks, fair, road: motorway })[kind](r, step, code);
 /** The other way round. The rest of the building is turned over elsewhere. */
 export function turned(o: Outdoors, W: number): Outdoors {
   const X = (x: number) => near(W - x), B = <T extends { x0: number; x1: number }>(q: T): T => ({ ...q, x0: X(q.x1), x1: X(q.x0) });
@@ -157,7 +198,8 @@ export function turned(o: Outdoors, W: number): Outdoors {
 }
 /** Anything wrong with it that can be told by looking. */
 export function flaws(l: Level): string[] {
-  const out: string[] = [], at = (x: number, y: number) => l.spans.findIndex((s) => Math.abs(s.y - y) < 0.2 && x >= s.x0 - 0.3 && x <= s.x1 + 0.3), seen = new Set([at(l.safe.x, l.safe.y)]); if (seen.has(-1)) out.push('nowhere safe');
+  const out: string[] = [], at = (x: number, y: number) => l.spans.findIndex((s) => Math.abs(s.y - y) < 0.2 && x >= s.x0 - 0.3 && x <= s.x1 + 0.3), seen = new Set([at(l.safe.x, l.safe.y)]); if (l.out?.road) l.spans.forEach((s, i) => { if (Math.abs(s.y) < 0.1) seen.add(i); }); // from one to the next you jump
+  if (seen.has(-1)) out.push('nowhere safe');
   for (let more = true; more; ) { more = false; for (const s of l.stairs) { const a = at(s.x0, s.y0), b = at(s.x1, s.y1); if (a < 0 || b < 0) return ['stairs lead nowhere']; if (seen.has(a) !== seen.has(b)) { seen.add(a).add(b); more = true; } } }
   l.guards.forEach((g) => { if (at(g.x, g.y) < 0 || (g.kind !== 'look' && g.kind !== 'snipe' && !seen.has(at(g.x, g.y)))) out.push('a man you can\u2019t reach'); if (g.b - g.a < 1 || at(g.a, g.y) !== at(g.b, g.y)) out.push('a beat that can\u2019t be walked'); if (Math.abs(g.y - l.start.y) < 2.4 && Math.min(Math.abs(g.a - l.start.x), Math.abs(g.b - l.start.x), Math.abs(g.x - l.start.x)) < 10) out.push('start in view'); });
   for (const q of [...l.hostages, ...(l.items ?? [])]) if (!seen.has(at(q.x, q.y))) out.push('a job you can\u2019t reach'); const k = l.goal!.k, n = l.items!.length; if ((k === 'steal' && n !== 1) || (k === 'bomb' && n < 2) || (k === 'boss' && l.goal!.boss === undefined) || (k === 'free' && !l.hostages.length)) out.push('nothing to do');

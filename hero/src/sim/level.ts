@@ -1,7 +1,7 @@
-import { road, type Road } from './road';
+import type { Road } from './road';
 import { FOES, type FoeId } from './foes';
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
-export interface Solid extends Rect { k: 'ground' | 'out' | 'slab' | 'wall' | 'hut' | 'skip' | 'jib' | 'hull' | 'engine' | 'car' | 'load'; /** On the road: which of them it's part of. */ n?: number }
+export interface Solid extends Rect { k: 'ground' | 'out' | 'slab' | 'wall' | 'hut' | 'skip' | 'jib' | 'hull' | 'engine' | 'car' | 'load' | 'cab' | 'cargo'; /** On the road: which of them it's part of. */ n?: number }
 export interface Room extends Rect { name: string; on: boolean; sw: number; style: string }
 export interface Pane extends Rect { flat: boolean }
 export interface DoorDef { x: number; y: number; h: number }
@@ -140,7 +140,7 @@ export function roof(): Level {
     props: [p('crates', 3, 0), p('shelf', 5.6, 0), p('desk', 14.4, 0), p('crates', 20, 0), p('sofa', 4, F[1]), p('art', 10, F[1]), p('bed', 20.6, F[1]), p('plant', 15.2, F[1])],
   };
 }
-export const LEVELS: Record<string, () => Level> = { mercer, bank, flats, roof, road };
+export const LEVELS: Record<string, () => Level> = { mercer, bank, flats, roof };
 export const JOBS = ['mercer', 'bank', 'flats'];
 
 /** The second visit: they've regrouped, with two more men in the rooms that were empty. */
@@ -153,7 +153,7 @@ export function regroup(l: Level): Level {
 const inside = (l: Level, x: number, y: number) => l.rooms.some((r) => x >= r.x0 - 0.1 && x <= r.x1 + 0.1 && y - 0.8 > r.y0 - 0.3 && y - 0.8 <= r.y1);
 /** Give a man on a roof a rifle, and the two ends of it to look over. A long roof he only keeps the near end of. */
 export function perch(l: Level, q: GuardDef): boolean {
-  if (inside(l, q.x, q.y) || q.y > -2 || l.out?.rail) return false; const s = l.spans.find((o) => Math.abs(o.y - q.y) < 0.1 && q.x >= o.x0 - 0.1 && q.x <= o.x1 + 0.1); if (!s || s.x1 - s.x0 < 3) return false;
+  if (inside(l, q.x, q.y) || q.y > -2 || l.out?.rail || l.out?.road) return false; const s = l.spans.find((o) => Math.abs(o.y - q.y) < 0.1 && q.x >= o.x0 - 0.1 && q.x <= o.x1 + 0.1); if (!s || s.x1 - s.x0 < 3) return false;
   const near = l.start.x < (l.building.x0 + l.building.x1) / 2 ? -1 : 1, len = Math.min(s.x1 - s.x0 - 0.8, 9); q.kind = 'snipe'; q.wait = 6.5; q.a = near < 0 ? s.x0 + 0.4 : s.x1 - 0.4 - len; q.b = q.a + len; q.x = near < 0 ? q.b - 1 : q.a + 1; q.f = near; return true;
 }
 /** What changed in a building because of what you did earlier in the week. */

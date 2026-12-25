@@ -15,7 +15,7 @@ const SEEN = ['There. In the', 'Found him. Try the', 'He\u2019s in the', 'Wipe y
 export function cameras(w: World) {
   if (!lordly(w) || w.over) return; const h = w.hero, room = roomAt(w.lv, h.x, h.y - 0.8);
   if (w.eye < 0) { w.eye = Math.min(0, w.eye + DT); return; }
-  if (room !== w.eyeRoom || !watched(w, room) || h.hid > 0) { w.eyeRoom = room; w.eye = 0; return; }
+  if (room !== w.eyeRoom || !watched(w, room) || h.hid > 0 || h.box) { w.eyeRoom = room; w.eye = 0; return; }
   const a = w.eye; w.eye += (DT / T.eye) * (w.lights[room] ? 1 : 0.5); if (a < 0.6 && w.eye >= 0.6) fx(w, 'eye', h.x, h.y - 1.5);
   if (w.eye < 1) return; w.eye = -3; const L = lord(w); if (w.blown[room] <= 0) w.lights[room] = true; w.called++;
   if (upright(L)) say(w, L, `${SEEN[w.called % SEEN.length]} ${w.lv.rooms[room].name.toLowerCase()}.`); fx(w, 'caught', h.x, h.y - 1.5); noise(w, h.x, h.y, 13, 'camera');

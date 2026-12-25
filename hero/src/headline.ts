@@ -83,6 +83,7 @@ function* stories(t: Tally): Generator<[string, string]> {
   if (t.crushed > 0) yield [t.crushed === 1 ? 'Ton of bricks lands on man' : `Ton of bricks lands on ${few(t.crushed)} men`, 'Crane driver was at home in bed'];
   if (t.soaked > 1) yield [`${men(t.soaked)} drown at ${at}`, 'None of them had planned to swim'];
   if (t.sort === 'train' && t.lost === 0) yield t.time < 80 ? ['Train robbery over by next stop', 'Passengers asked if this was normal'] : ['Hero rides train without ticket', `${t.dead ? 'Fine has been waived' : `${Them} were travelling without one too`}`];
+  if (t.sort === 'road' && t.lost === 0) yield t.time < 90 ? ['Hijack over before next exit', 'Traffic never slowed down'] : ['Man seen running along lorries', `${Them} were on them too. They aren’t now`];
   if (t.sort === 'fair' && t.lost === 0) yield [`Hero clears ${at}`, 'Rides ran throughout. No refunds']; if (t.sort === 'docks' && t.lost === 0 && !t.spotted) yield [`${Them} caught at ${at}`, 'Only clue was a wet footprint']; if (t.sort === 'site' && t.lost === 0 && t.spotted > 1) yield [`Gang beaten at ${at}`, 'He was the only one there without a hard hat'];
   if (t.shattered > 0) yield ['Man frozen solid, then smashed', `Police at ${at} ask for a dustpan`];
   if (t.burnt > 1) yield [`Hero’s eyes burn ${low(men(t.burnt))}`, 'Public advised not to stare back'];

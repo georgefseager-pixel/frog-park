@@ -1,5 +1,5 @@
 import { rearOf, traffic } from './road';
-import { AIMS, scores, sinks, stepWonders, TAPS, wonder, wonderCast } from './wonders';
+import { AIMS, scores, sinks, justABox, stepBox, stepWonders, TAPS, unbox, wonder, wonderCast } from './wonders';
 import { awake, dodge, foe, fooled, pop, vile, villainy, type Vile } from './foe';
 import { cameras, cut, repel, shielded } from './lord';
 import { steady, threatTime } from './rep';
@@ -12,7 +12,7 @@ import type { City } from './run';
 import { alarm, anger, brawl, cops0, crooks, minded, mood, police, posts, stepCop, vest, witness, type Cops } from './police';
 import { T } from './tuning';
 import { aimed, closeBy, extras, work } from './extras';
-import { adrift, bouncy, cable, dropLoad, ducking, floats, freeze, homeward, leapOff, place0, plunge, powerless, snip, soaked, stirs, sunk, swept, wet, type PlaceS } from './place';
+import { adrift, bouncy, cable, dropLoad, ducking, floats, freeze, haven, heading, homeward, leapOff, place0, plunge, powerless, snip, soaked, stirs, sunk, swept, wet, type PlaceS } from './place';
 import { crew0, hitPal, inWay, mobbed, pal0, palsNear, stepDrone, stepPal, type Drone, type Pal } from './pal';
 
 export const DT = 1 / 60;
@@ -32,7 +32,7 @@ export interface Hero {
   wounds: number; inv: number; step: number; leapt: boolean; push: number; still: number;
   gun: boolean; rounds: number; gunCd: number;
   kit: PowerId[]; tool: PowerId | null; wait: Partial<Record<PowerId, number>>; fuel: number; mighty: number; skin: number;
-  up: number; grip: number; haste: number; /** Your neck's prickling: the world's slow and you aren't. */ dread: number; hid: number; field: number; phase: number; hush: number; /** Seconds of nobody else having any. */ stop: number; /** Seconds of lying there. */ sham: number; /** Seconds of holding a pan up; it's a clipboard, not a uniform. */ pan: number; clip: boolean; /** Seconds of sticking to things; just let go of a ceiling; springing at someone who won't get up. */ crawl: number; hung: boolean; maul: boolean | 'spring'; /** Seconds of a counter, a disguise and a roll, and moves in hand. */ par: number; guise: number; roll: number; focus: number; /** Uses won back so far this call. */ earned: number; /** How many of them came from a man in the dark, one in the light, one from behind, and by hand. */ fedDark: number; fedSun: number; fedBack: number; fedHand: number; /** Wings out; the way down you wanted, while there's still a ledge under you; head down. */ glide: number; dive: number; rush: number; /** How far there is left to fall down the stairs with him, 1 to 0. */ tumble: number; /** How long you've been walking off the edge of the map. */ edge: number; /** Armour on and what's left of it; twelve feet tall; three inches tall. */ suit: number; plate: number; giant: number; tiny: number; ammo: Partial<Record<PowerId, number>>;
+  up: number; grip: number; haste: number; /** Your neck's prickling: the world's slow and you aren't. */ dread: number; hid: number; /** In a cardboard box. */ box: boolean; field: number; phase: number; hush: number; /** Seconds of nobody else having any. */ stop: number; /** Seconds of lying there. */ sham: number; /** Seconds of holding a pan up; it's a clipboard, not a uniform. */ pan: number; clip: boolean; /** Seconds of sticking to things; just let go of a ceiling; springing at someone who won't get up. */ crawl: number; hung: boolean; maul: boolean | 'spring'; /** Seconds of a counter, a disguise and a roll, and moves in hand. */ par: number; guise: number; roll: number; focus: number; /** Uses won back so far this call. */ earned: number; /** How many of them came from a man in the dark, one in the light, one from behind, and by hand. */ fedDark: number; fedSun: number; fedBack: number; fedHand: number; /** Wings out; the way down you wanted, while there's still a ledge under you; head down. */ glide: number; dive: number; rush: number; /** How far there is left to fall down the stairs with him, 1 to 0. */ tumble: number; /** How long you've been walking off the edge of the map. */ edge: number; /** Armour on and what's left of it; twelve feet tall; three inches tall. */ suit: number; plate: number; giant: number; tiny: number; ammo: Partial<Record<PowerId, number>>;
 }
 /** Anyone who walks the building by its doors and stairs. */
 export interface Walker { id: number; x: number; y: number; px: number; py: number; vx: number; vy: number; f: number; t: number; stair: number; sdir: number; /** How far along the flight he is, 0 to 1, the way he's headed. */ go: number; moving: boolean; doorT: number }
@@ -63,7 +63,7 @@ export interface World {
   /** Locked up: until someone looks in; who that is; whether they know. */ check: number; checker: number; loose: boolean;
   /** Out of doors: what it's up to, and everything solid that moves. */ place: PlaceS | null; cars: Solid[];
   tick: number; seed: number; lv: Level; ups: string[]; city: City[]; rep: number; titles: TitleId[]; broke: TitleId[]; items: boolean[]; /** Bombs with ice on. */ iced: number[]; done: number; fuse: number; boom: boolean; eye: number; eyeRoom: number; called: number; carried: number; v: Vile; decoy: { x: number; y: number; f: number; t: number } | null; /** On its way. */ wolf: { x: number; y: number; f: number; id: number; n: number; t: number } | null; /** What's been left on the floor. */ snares: { x: number; y: number }[]; /** Staircases nobody fancies just now, in seconds. */ ambush: number[]; /** What they've already noticed is missing: things, then hostages from 10. */ lost: boolean[]; mark: { x: number; y: number } | null; past: World[]; smoke: Puff[]; charge: { x: number; y: number } | null; cops: Cops | null; hero: Hero; guards: Guard[]; hostages: Hostage[]; entered: number; cleared: number; panes: PaneS[]; doors: DoorS[]; lights: boolean[]; blown: number[]; holes: Rect[];
-  /** You've been inside. */ went: boolean; /** Signs, and how many more it's good for. */ wet: { x: number; y: number; n: number }[]; /** The ones you learn by showing off. */ pizza: { x: number; y: number } | null; hole: { x: number; y: number; t: number } | null; herd: { x: number; y: number; f: number; t: number; back: boolean }[]; cut: { t: number; ids: number[] } | null; /** When people went down, lately. */ downs: number[];
+  /** You've been inside. */ went: boolean; /** Signs, and how many more it's good for. */ wet: { x: number; y: number; n: number }[]; /** The ones you learn by showing off. */ hole: { x: number; y: number; t: number } | null; herd: { x: number; y: number; f: number; t: number; back: boolean }[]; cut: { t: number; ids: number[] } | null; /** When people went down, lately. */ downs: number[];
   /** Once you've left, which way: you keep going until you're out of the picture. */ gone: number;
   ev: Ev[]; ghost: boolean; over: 0 | 1 | 2 | 3;
   stats: { leaps: number; plunge: number; crushed: number; soaked: number; spotted: number; shots: number; noise: number; glass: number; friendly: number; fired: number; oops: number; walls: number; volts: number; flown: number; voices: number; disarmed: number; thrown: number; burnt: number; shattered: number; rammed: number; returned: number; untied: number; executed: number; brawl: number; burst: number; puppets: number; copDown: number; copKill: number; copLost: number; copFreed: number; police: number; arrests: number; felled: number; pulled: number; turned: number; /** Powers used, most men down in three seconds, men down while you were hurt, and men out of windows. */ used: number; flurry: number; hurtful: number; outed: number };
@@ -81,11 +81,11 @@ export function newWorld(lv: Level, kit: PowerId[] = [], ups: string[] = FULL, c
   if (lv.extra) city = [...new Set([...city, ...lv.extra])]; const man = (d: Level['guards'][0], id: number) => recruit(lv, city, d, id);
   const w: World = {
     place: place0(lv), cars: lv.out?.road ? traffic(lv.out.road, 0) : [], check: lv.jail ? T.checkIn : 0, checker: -1, loose: false,
-    pal: kit.includes('side') ? pal0(lv.start.x, lv.start.y, ups) : null, crew: [], awed: false, lead: 0, drone: null, gone: 0, went: false, pizza: null, hole: null, herd: [], wet: [], cut: null, downs: [], tick: 0, seed: 7, ups, city, rep, titles, broke: [], items: (lv.items ?? []).map(() => false), done: 0, fuse: 0, boom: false, eye: 0, eyeRoom: -1, called: 0, carried: wounds, v: vile(), decoy: null, wolf: null, snares: [], ambush: lv.stairs.map(() => -9), lost: [], mark: null, past: [], smoke: [], charge: null, cops: cops0(lv), entered: 0, cleared: 0, lv, ev: [], ghost: false, over: 0,
+    pal: kit.includes('side') ? pal0(lv.start.x, lv.start.y, ups) : null, crew: [], awed: false, lead: 0, drone: null, gone: 0, went: false, hole: null, herd: [], wet: [], cut: null, downs: [], tick: 0, seed: 7, ups, city, rep, titles, broke: [], items: (lv.items ?? []).map(() => false), done: 0, fuse: 0, boom: false, eye: 0, eyeRoom: -1, called: 0, carried: wounds, v: vile(), decoy: null, wolf: null, snares: [], ambush: lv.stairs.map(() => -9), lost: [], mark: null, past: [], smoke: [], charge: null, cops: cops0(lv), entered: 0, cleared: 0, lv, ev: [], ghost: false, over: 0,
     hero: {
       x: lv.start.x, y: lv.start.y, px: lv.start.x, py: lv.start.y, vx: 0, vy: 0, h: lv.jail ? 1.3 : 1.7, f: lv.jail && lv.start.x > (lv.building.x0 + lv.building.x1) / 2 ? -1 : 1, st: lv.jail ? 'bound' : 'ground', t: 0, coyote: 0, tie: 0, pull: 0,
       peak: lv.start.y, side: 0, stair: -1, sdir: 0, pipe: -1, mx0: 0, my0: 0, mx1: 0, my1: 0, g: -1, hits: 0,
-      wounds, inv: 0, step: 0, leapt: false, push: 0, gun: false, rounds: T.rounds, gunCd: 0, kit, tool: null, wait: {}, fuel: 1, mighty: 0, up: 0, grip: -1, haste: 0, dread: 0, hid: 0, field: 0, phase: 0, hush: 0, stop: 0, sham: 0, pan: 0, clip: false, crawl: 0, hung: false, maul: false, par: 0, guise: 0, roll: 0, focus: FOCUS.start, earned: 0, fedDark: 0, fedSun: 0, fedBack: 0, fedHand: 0, glide: 0, dive: 0, rush: 0, tumble: 0, edge: 0, suit: 0, plate: 0, giant: 0, tiny: 0, ammo: Object.fromEntries(Object.keys(AMMO).map((k) => [k, carry(k as PowerId, ups)])), skin: kit.includes('skin') ? 1 : 0, still: 0,
+      wounds, inv: 0, step: 0, leapt: false, push: 0, gun: false, rounds: T.rounds, gunCd: 0, kit, tool: null, wait: {}, fuel: 1, mighty: 0, up: 0, grip: -1, haste: 0, dread: 0, hid: 0, box: false, field: 0, phase: 0, hush: 0, stop: 0, sham: 0, pan: 0, clip: false, crawl: 0, hung: false, maul: false, par: 0, guise: 0, roll: 0, focus: FOCUS.start, earned: 0, fedDark: 0, fedSun: 0, fedBack: 0, fedHand: 0, glide: 0, dive: 0, rush: 0, tumble: 0, edge: 0, suit: 0, plate: 0, giant: 0, tiny: 0, ammo: Object.fromEntries(Object.keys(AMMO).map((k) => [k, carry(k as PowerId, ups)])), skin: kit.includes('skin') ? 1 : 0, still: 0,
     },
     hostages: lv.hostages.map((d, id) => ({ id, x: d.x, y: d.y, px: d.x, py: d.y, vx: 0, vy: 0, f: id % 2 ? 1 : -1, t: 0, stair: -1, sdir: 0, go: 0, moving: false, doorT: 0, st: 'held', wait: 0, hide: false, out: 0 })), iced: [],
     guards: [...lv.guards.map(man), ...posts(lv).map((d, i): Guard => ({ ...man(d, lv.guards.length + i), helm: false, cop: true, vest: true, ...(lv.police!.here ? {} : { st: 'away' as const, y: 900, py: 900 }) }))],
@@ -145,6 +145,7 @@ const BOARD = 9;
 export function clear(w: World, x: number, y: number, x2: number, y2: number): boolean {
   const dx = x2 - x, dy = y2 - y;
   for (const s of w.lv.solids) if (segBox(x, y, dx, dy, s) <= 1) return false;
+  if (w.lv.out?.road) for (const s of w.cars) if (segBox(x, y, dx, dy, s) <= 1) return false;
   for (let i = 0; i < w.doors.length; i++) if (!w.doors[i].open && segBox(x, y, dx, dy, doorBox(w, i)) <= 1) return false;
   if (w.city.length) for (let i = 0; i < w.panes.length; i++) if (boarded(w, i) && segBox(x, y, dx, dy, w.lv.panes[i]) <= 1) return false;
   return true;
@@ -152,7 +153,7 @@ export function clear(w: World, x: number, y: number, x2: number, y2: number): b
 /** How far a sight line gets, 0..1. */
 export function reach(w: World, x: number, y: number, dx: number, dy: number): number {
   let t = 1;
-  for (const s of w.lv.solids) t = Math.min(t, segBox(x, y, dx, dy, s));
+  for (const s of w.lv.solids) t = Math.min(t, segBox(x, y, dx, dy, s)); if (w.lv.out?.road) for (const s of w.cars) t = Math.min(t, segBox(x, y, dx, dy, s));
   for (let i = 0; i < w.doors.length; i++) if (!w.doors[i].open) t = Math.min(t, segBox(x, y, dx, dy, doorBox(w, i)));
   if (w.city.length) for (let i = 0; i < w.panes.length; i++) if (boarded(w, i)) t = Math.min(t, segBox(x, y, dx, dy, w.lv.panes[i]));
   return t;
@@ -329,7 +330,7 @@ export function targets(w: World): Target[] {
     for (const g of w.guards) if (g.st === 'ko' && !g.cop && Math.abs(g.y - h.y) < 0.6 && Math.abs(g.x - h.x) < 1.1) out.push({ kind: 'finish', id: g.id, x: g.x, y: g.y - 0.9, label: 'Finish off' });
     for (const q of w.hostages) if (q.st === 'held' && Math.abs(q.y - h.y) < 0.6 && Math.abs(q.x - h.x) < 1.2) out.push({ kind: 'hostage', id: q.id, x: q.x, y: q.y - 1.5, label: 'Untie' });
     w.lv.items?.forEach((q, i) => { if (!w.items[i] && Math.abs(q.y - h.y) < 0.6 && Math.abs(q.x - h.x) < 1.2) out.push({ kind: 'item', id: i, x: q.x, y: q.y - 1.5, label: w.lv.goal?.k === 'bomb' ? 'Defuse' : w.lv.goal?.k === 'lord' && i < (w.lv.goal.proof ?? 99) ? 'Cut it' : 'Take it' }); });
-    if (mayLeave(w)) w.lv.exits.forEach((q, i) => { if (Math.abs(q.x - h.x) < 1.1 && Math.abs(q.y - h.y) < 0.6) out.push({ kind: 'exit', id: i, x: q.x, y: q.y - 2.2, label: w.lv.out?.rail ? 'Jump off' : 'Leave' }); });
+    if (mayLeave(w)) w.lv.exits.forEach((q, i) => { if (Math.abs(q.x - h.x) < 1.1 && Math.abs(q.y - h.y) < 0.6) out.push({ kind: 'exit', id: i, x: q.x, y: q.y - 2.2, label: w.lv.out?.rail || w.lv.out?.road ? 'Jump off' : 'Leave' }); });
   }
   { const g = ankles(w); if (g) out.push({ kind: 'pull', id: g.id, x: g.x, y: g.y - 2.15, label: dropAt(w, h.x, g.y + 0.3) + 0.3 >= T.deadlyFall ? 'Pull him to his death' : 'Pull him down' }); }
   w.lv.doors.forEach((d, i) => {
@@ -487,7 +488,7 @@ function marvel(w: World, k: PowerId) {
     const g = w.guards.filter((o) => upright(o) && o.stair < 0 && !shielded(w, o) && !(o.cop && mood(w) >= 0) && (o.x - h.x) * h.f > -0.2 && Math.abs(o.x - h.x) < 1.7 && Math.abs(o.y - h.y) < 0.6 && clear(w, h.x, h.y - 0.9, o.x, o.y - 0.9)).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; if (g) { g.vx = h.f * 3; fx(w, 'clonk', g.x, g.y - 1.7, 0, g.id); noise(w, g.x, g.y, 7, 'clang'); knockOut(w, g, false); } return;
   }
   if (k === 'drill') {
-    const l = w.guards.filter((g) => upright(g) && !g.boss && !g.cop && !g.risen && g.mind <= 0 && g.gone <= 0 && ['calm', 'curious', 'search'].includes(g.st)); if (!l.length) return no(); h.wait.drill = T.drillWait; w.pizza = null; fx(w, k, h.x, h.y - 1.6);
+    const l = w.guards.filter((g) => upright(g) && !g.boss && !g.cop && !g.risen && g.mind <= 0 && g.gone <= 0 && ['calm', 'curious', 'search'].includes(g.st)); if (!l.length) return no(); h.wait.drill = T.drillWait; fx(w, k, h.x, h.y - 1.6);
     l.forEach((g, i) => { g.drill = T.drillTime * (has(w, 'drill.long') ? 2 : 1) + i * 0.4; g.job = 'none'; g.urge = 0; if (has(w, 'drill.guns') && armed(g)) disarm(w, g); }); say(w, l[0], 'Is that a drill?'); return;
   }
   if (k === 'clip') { if (h.guise > 0) return no(); h.guise = T.clipTime * (has(w, 'clip.long') ? 2 : 1); h.clip = true; h.gun = false; h.wait.clip = h.guise + T.clipWait; fx(w, k, h.x, h.y - 1); return; }
@@ -600,7 +601,7 @@ function pickPower(w: World, k: PowerId) {
     if (h.st === 'fly') { toAir(h); h.leapt = false; return; } if (h.fuel < 0.12 || !['ground', 'air', 'cling', 'climb', 'hang', 'swim'].includes(h.st)) return no(); if (!has(w, 'fly.owl')) noise(w, h.x, h.y, 6, 'whoosh');
     if (h.st === 'ground') h.y -= 0.02; h.st = 'fly'; h.t = 0; h.pipe = -1; h.vx *= 0.5; h.vy = -1; h.h = 1.4; if (!free(w, h.x, h.y, 1.4)) h.h = 1.1; fx(w, 'fly', h.x, h.y - 0.5); return;
   }
-  if (k === 'skin' || k === 'sense') return;
+  if (k === 'skin' || k === 'sense') return; if (k === 'box' && h.box) return unbox(w);
   if (k === 'bomb') {
     if (w.charge) { const c = w.charge; w.charge = null; blow(w, c.x, c.y); return; } if (!h.ammo.bomb || !['ground', 'cling', 'climb', 'stairs'].includes(h.st)) return no();
     h.ammo.bomb--; w.charge = { x: h.x + (h.st === 'cling' ? h.side * 0.25 : 0), y: h.y - (h.st === 'cling' ? 0.8 : 0.12) }; fx(w, 'plant', w.charge.x, w.charge.y); return;
@@ -838,7 +839,7 @@ export function covered(w: World, g: Guard): boolean {
 }
 /** He's on his own, he can see you, and he has read the papers. */
 function dreads(w: World, g: Guard): boolean {
-  const h = w.hero; return h.st !== 'dead' && h.hid <= 0 && Math.hypot(h.x - g.x, h.y - g.y) < 8 && clear(w, g.x, g.y - 1.5, h.x, h.y - h.h * 0.6) && !w.guards.some((o) => o !== g && !o.cop && upright(o) && o.st !== 'yield' && Math.abs(o.y - g.y) < 1 && Math.abs(o.x - g.x) < 7 && clear(w, g.x, g.y - 1.4, o.x, o.y - 1.4));
+  const h = w.hero; return h.st !== 'dead' && h.hid <= 0 && !h.box && Math.hypot(h.x - g.x, h.y - g.y) < 8 && clear(w, g.x, g.y - 1.5, h.x, h.y - h.h * 0.6) && !w.guards.some((o) => o !== g && !o.cop && upright(o) && o.st !== 'yield' && Math.abs(o.y - g.y) < 1 && Math.abs(o.x - g.x) < 7 && clear(w, g.x, g.y - 1.4, o.x, o.y - 1.4));
 }
 /** A bat is no use at this range, and he knows it. */
 function giveUp(w: World, g: Guard): boolean {
@@ -867,7 +868,7 @@ export function hurt(w: World, dir: number, n = 1) {
   if (h.suit > 0) { h.inv = 0.5; if (--h.plate <= 0) { h.suit = 0; fx(w, 'unhide', h.x, h.y - 1); } fx(w, 'blocked', h.x, h.y - 1, dir); noise(w, h.x, h.y, 8, 'clang'); return; }
   if (h.pan > 0 && dir * h.f < 0) { h.pan = 0; h.inv = 0.7; fx(w, 'clonk', h.x + h.f * 0.4, h.y - 1.1); noise(w, h.x, h.y, 8, 'clang'); return; }
   if (h.skin > 0) { h.skin--; h.inv = 0.9; fx(w, 'blocked', h.x, h.y - 1, dir); noise(w, h.x, h.y, 12, 'clang'); return; }
-  h.guise = 0; if (h.sham > 0) { h.sham = 0; h.h = 1.7; } h.wounds += n; if (h.st === 'untie' || h.st === 'work' || h.st === 'tie') h.st = 'ground'; h.inv = 0.9; fx(w, 'blood', h.x, h.y - 1, dir);
+  h.guise = 0; unbox(w); if (h.sham > 0) { h.sham = 0; h.h = 1.7; } h.wounds += n; if (h.st === 'untie' || h.st === 'work' || h.st === 'tie') h.st = 'ground'; h.inv = 0.9; fx(w, 'blood', h.x, h.y - 1, dir);
   if (h.wounds >= 2 && h.kit.includes('regrow') && has(w, 'regrow.last') && h.ammo.regrow) { h.ammo.regrow--; regrow(w); h.inv = 1.6; return; }
   if (h.wounds >= 2) {
     if (h.st === 'choke' || h.st === 'pin') letGo(w);
@@ -919,7 +920,7 @@ export function knockOut(w: World, g: Guard, quiet: boolean, mine = true) {
 /** In a police station they're all police. */
 export const law = (w: World) => w.lv.jail === 'cells';
 /** Striking gives you away, unless you've got good at it. */
-const reveal = (w: World) => { if (!has(w, 'x.boo')) w.hero.hid = 0; if (w.hero.guise > 0) { w.hero.guise = 0; fx(w, 'unhide', w.hero.x, w.hero.y - 1); } };
+const reveal = (w: World) => { unbox(w); if (!has(w, 'x.boo')) w.hero.hid = 0; if (w.hero.guise > 0) { w.hero.guise = 0; fx(w, 'unhide', w.hero.x, w.hero.y - 1); } };
 /** A title goes the moment you break it, not when the paper comes out. */
 export function lose(w: World, t: TitleId) { if (w.titles.includes(t)) { w.titles = w.titles.filter((q) => q !== t); w.broke = [...w.broke, t]; fx(w, 'broke', w.hero.x, w.hero.y - 1, w.broke.length - 1); } }
 export function kill(w: World, g: Guard, why: string, mine = true) {
@@ -1047,9 +1048,9 @@ function stepHero(w: World, c: Cmd) {
         if (h.rush <= 0) h.vx = h.f * 3; if (!grounded(w, h.x, h.y)) { h.rush = 0; toAir(h); h.leapt = false; } break;
       }
       if (h.roll > 0) { h.roll -= DT; h.h = 1.1; h.vx = h.f * T.rollSpeed; h.leapt = false; const m = move(w, h, 1.1, true); if (m.wall && m.hit?.kind === 'd') openDoor(w, m.hit.id, h.f, 4); if (has(w, 'roll.trip')) for (const g of w.guards) if (upright(g) && g.st !== 'stun' && g.stair < 0 && !(g.cop && mood(w) >= 0) && Math.abs(g.x - h.x) < 0.7 && Math.abs(g.y - h.y) < 1) { fx(w, 'punch', g.x, g.y - 0.6, 1, g.id); stun(g, 3); } if (h.roll <= 0) h.vx = h.f * 3; if (!grounded(w, h.x, h.y)) { h.roll = 0; toAir(h); h.leapt = false; } break; }
-      const want = dir * sp * (h.haste > 0 ? T.speedRun : 1) * (h.wounds ? 0.88 : 1);
+      const want = dir * (h.box && !has(w, 'box.run') ? Math.min(sp, T.boxWalk) : sp) * (h.haste > 0 ? T.speedRun : 1) * (h.wounds ? 0.88 : 1);
       if (dir) { h.f = dir; h.vx = toward(h.vx, want, T.accel * DT); h.leapt = false; } else h.vx = toward(h.vx, 0, (h.leapt ? T.slide : T.accel) * DT);
-      if (h.tiny > 0) h.h = 0.5; else if (h.h < 1.7 && free(w, h.x, h.y - 0.001, 1.7)) h.h = 1.7;
+      if (h.tiny > 0) h.h = 0.5; else if (h.box) h.h = 1; else if (h.h < 1.7 && free(w, h.x, h.y - 0.001, 1.7)) h.h = 1.7;
       if (Math.abs(c.my) > 0.55 && Math.abs(c.my) > a * 0.8) {
         const s = stairAt(w, h.x, h.y, c.my < 0);
         if (s >= 0) { h.st = 'stairs'; h.stair = s; h.sdir = c.my < 0 ? 1 : -1; h.t = c.my < 0 ? 0 : 1; h.vx = 0; h.mx0 = h.x; h.push = 1; break; }
@@ -1217,7 +1218,7 @@ function stepHero(w: World, c: Cmd) {
       h.vy = Math.min(h.vy + T.gravity * DT, 26); const m = move(w, h, 0.5, false); if (m.floor) h.vx = toward(h.vx, 0, 12 * DT); break;
     }
   }
-  plunge(w); h.x = clamp(h.x, w.lv.bounds.x0 + 0.5, w.lv.bounds.x1 - 0.5); const B = w.lv.building, side = Math.sign(h.x - (B.x0 + B.x1) / 2), rim = h.x <= w.lv.bounds.x0 + 0.5 || h.x >= w.lv.bounds.x1 - 0.5, ride = !!w.lv.out?.rail, end = rim || (!ride && h.st === 'ground' && Math.abs(h.vx) < 0.2 && w.lv.exits.some((e) => Math.abs(e.y - h.y) < 0.6 && (h.x - e.x) * side > 0.2 && Math.abs(h.x - e.x) < 4)), off = end && !(ride && side === w.lv.out!.rail!.f) ? side : 0; // reach the edge of the map and you've gone. Where something stops you short of it, push
+  plunge(w); h.x = clamp(h.x, w.lv.bounds.x0 + 0.5, w.lv.bounds.x1 - 0.5); const B = w.lv.building, side = Math.sign(h.x - (B.x0 + B.x1) / 2), rim = h.x <= w.lv.bounds.x0 + 0.5 || h.x >= w.lv.bounds.x1 - 0.5, ride = !!(w.lv.out?.rail || w.lv.out?.road), end = rim || (!ride && h.st === 'ground' && Math.abs(h.vx) < 0.2 && w.lv.exits.some((e) => Math.abs(e.y - h.y) < 0.6 && (h.x - e.x) * side > 0.2 && Math.abs(h.x - e.x) < 4)), off = end && !(ride && side === heading(w.lv)) ? side : 0; // reach the edge of the map and you've gone. Where something stops you short of it, push
   if (h.edge > 0.12 && w.tick % 60 === 0 && !w.over && !w.lv.sealed && !mayLeave(w)) fx(w, 'stay', h.x, h.y, stuck(w) ? 1 : 0);
   h.edge = off && h.st !== 'dead' && (dir === off || (!grounded(w, h.x, h.y) && h.vx * off > 0.5)) ? h.edge + DT : 0; if (((rim && !ride) || h.edge > 0.12) && h.st !== 'dead' && !w.over && mayLeave(w)) { if (ride) leapOff(w, false); else { w.over = w.cleared || w.done || w.lv.jail ? 2 : 3; w.gone = side; fx(w, 'leave', h.x, h.y); } }
 }
@@ -1270,7 +1271,7 @@ function use(w: World, kind: TargetKind, id: number) {
   else if (kind === 'tie') { h.st = 'tie'; h.g = id; h.t = 0; h.vx = 0; h.f = Math.sign(w.guards[id].x - h.x) || h.f; fx(w, 'untie', h.x, h.y - 0.7); }
   else if (kind === 'finish') { const g = w.guards[id]; g.tied = false; h.st = 'pin'; h.t = 0; h.g = id; h.hits = h.kit.includes('force') ? 2 : 1; /* the super-strong only need to do it once */ h.h = 0.8; h.x = g.x; h.vx = h.vy = 0; h.still = 0.12; h.peak = h.y; }
   else if (kind === 'item') { h.st = 'work'; h.g = id; h.t = 0; h.vx = 0; h.f = Math.sign(w.lv.items![id].x - h.x) || h.f; fx(w, 'untie', h.x, h.y - 0.7); }
-  else if (kind === 'exit') { if (w.lv.out?.rail) leapOff(w); else if (!w.over) { w.over = w.cleared || w.done || w.lv.jail ? 2 : 3; w.gone = Math.sign(h.x - (w.lv.building.x0 + w.lv.building.x1) / 2) || 1; fx(w, 'leave', h.x, h.y); } }
+  else if (kind === 'exit') { if (w.lv.out?.rail || w.lv.out?.road) leapOff(w); else if (!w.over) { w.over = w.cleared || w.done || w.lv.jail ? 2 : 3; w.gone = Math.sign(h.x - (w.lv.building.x0 + w.lv.building.x1) / 2) || 1; fx(w, 'leave', h.x, h.y); } }
   else {
     const g = w.guards[id]; h.f = Math.sign(g.x - h.x) || h.f; h.g = id; h.t = 0;
     if (repel(w, g)) return;
@@ -1321,7 +1322,7 @@ function balks(w: World, g: Guard, r: { stair: number; dir: number }, d: number)
 function ambush(w: World, g: Guard) { w.lv.stairs.forEach((s, i) => { if (g.stair === i || Math.hypot(g.x - s.x0, g.y - s.y0) < 2.2 || Math.hypot(g.x - s.x1, g.y - s.y1) < 2.2) w.ambush[i] = T.ambush; }); }
 /** On the stairs he can still see, aim and swing. A mate going down in front of him tells him all he needs to know. */
 function onStairs(w: World, g: Guard): boolean {
-  const h = w.hero, hot = g.st === 'fight' || g.st === 'search', near = Math.hypot(h.x - g.x, h.y - g.y), open = h.st !== 'dead' && h.hid <= 0 && h.guise <= 0 && h.haste <= 0 && h.tiny <= 0 && !(w.decoy && fooled(w, g)) && clear(w, g.x, g.y - 1.55, h.x, h.y - h.h * 0.55), up = () => spot(w, g);
+  const h = w.hero, hot = g.st === 'fight' || g.st === 'search', near = Math.hypot(h.x - g.x, h.y - g.y), open = h.st !== 'dead' && h.hid <= 0 && !justABox(w, g) && h.guise <= 0 && h.haste <= 0 && h.tiny <= 0 && !(w.decoy && fooled(w, g)) && clear(w, g.x, g.y - 1.55, h.x, h.y - h.h * 0.55), up = () => spot(w, g);
   if (g.st === 'search' && open && near < 5 && (h.st === 'pin' || h.st === 'choke')) up();
   const look = g.st === 'fight' && open && near < 3 ? 2 : sees(w, g); g.seen = look === 2; if (g.seen && g.st !== 'fight') { g.aware = Math.min(1, g.aware + DT / (hot ? 0.15 : 0.4)); if (g.aware >= 1 && g.kind !== 'taker') up(); }
   if (g.st === 'fight' && (h.tumble > 0 || g.seen) && g.go > 0.05 && g.go < 0.95) { const s = w.lv.stairs[g.stair], low = h.tumble > 0 || Math.abs(h.y - s.y0) < Math.abs(h.y - s.y1); if (low === g.sdir > 0 && (h.tumble > 0 || Math.abs(h.y - g.y) > 1)) { g.sdir = -g.sdir; g.go = 1 - g.go; } if (h.tumble > 0) { g.lx = s.x0; g.ly = s.y0; } } // you've gone past him: back down
@@ -1362,9 +1363,9 @@ export function veiled(w: World, x: number, y: number, X: number, Y: number): bo
 /** How far up someone looks, as a slope: people going about their business don't look at ceilings. */
 export const looksUp = (g: Guard) => (g.st === 'fight' || g.st === 'threat' ? 1.3 : g.st === 'calm' ? T.upCalm : T.upWary);
 export function sees(w: World, g: Guard): 0 | 1 | 2 {
-  const h = w.hero; if (h.st === 'dead' || h.st === 'bound' || (w.lv.out && (sunk(w) || ducking(w, g))) || h.hid > 0 || h.sham > 0 || (h.roll > 0 && has(w, 'roll.far')) || (h.guise > 0 && !odd(h) && (has(w, 'guise.close') || Math.hypot(h.x - g.x, h.y - g.y) > (h.clip && !has(w, 'clip.close') ? T.clipNear : 1.7))) || (w.decoy && fooled(w, g)) || (h.haste > 0 && has(w, 'speed.blur')) || (h.st === 'fly' && has(w, 'fly.owl') && lightAt(w, h.x, h.y) !== 'lit')) return 0;
+  const h = w.hero; if (h.st === 'dead' || h.st === 'bound' || (w.lv.out && (sunk(w) || ducking(w, g))) || h.hid > 0 || h.sham > 0 || justABox(w, g) || (h.roll > 0 && has(w, 'roll.far')) || (h.guise > 0 && !odd(h) && (has(w, 'guise.close') || Math.hypot(h.x - g.x, h.y - g.y) > (h.clip && !has(w, 'clip.close') ? T.clipNear : 1.7))) || (w.decoy && fooled(w, g)) || (h.haste > 0 && has(w, 'speed.blur')) || (h.st === 'fly' && has(w, 'fly.owl') && lightAt(w, h.x, h.y) !== 'lit')) return 0;
   const ex = g.x + g.f * 0.1, ey = g.y - 1.55, hx = h.x, hy = h.y - h.h * 0.55, dx = hx - ex, dy = hy - ey, d = Math.hypot(dx, dy);
-  let range = sightRange(lightAt(w, h.x, h.y), g.kind, g.cop || torches(w) || (g.boss && foe(w) === 'major')); if (g.st === 'fight' || g.st === 'threat') range *= 1.45; if (h.tiny > 0) range *= 0.28; if (h.giant > 0) range *= 1.3;
+  let range = sightRange(lightAt(w, h.x, h.y), g.kind, g.cop || torches(w) || (g.boss && foe(w) === 'major')); if (g.st === 'fight' || g.st === 'threat') range *= 1.45; if (h.tiny > 0) range *= 0.28; if (h.box) range *= 0.7; if (h.giant > 0) range *= 1.3;
   if (d > range) return 0;
   if (w.smoke.length && veiled(w, ex, ey, hx, hy)) return 0;
   if (g.kind === 'snipe' && g.mind <= 0 && d > 3.2) { // only what the beam's on
@@ -1475,7 +1476,7 @@ function stepHostage(w: World, q: Hostage) {
     else {
       // won't run past anyone still standing: they duck and wait for you to deal with him
       q.hide = w.guards.some((g) => upright(g) && !g.cop && g.st !== 'yield' && Math.abs(g.y - q.y) < 0.6 && Math.abs(g.x - q.x) < 5 && clear(w, q.x, q.y - 0.8, g.x, g.y - 0.8)); if (q.hide) q.wait = 0.4;
-      else if (goTo(w, q, w.lv.safe.x, w.lv.safe.y, 4)) { q.st = 'safe'; q.vx = 0; fx(w, 'safe', q.x, q.y - 1.4, 0, q.id); }
+      else if (goTo(w, q, haven(w, q.x).x, haven(w, q.x).y, 4)) { q.st = 'safe'; q.vx = 0; fx(w, 'safe', q.x, q.y - 1.4, 0, q.id); }
     }
   }
   q.vy = Math.min(q.vy + T.gravity * DT, 26); move(w, q, 1.6, false);
@@ -1511,9 +1512,9 @@ function stepGuard(w: World, g: Guard) {
   const look = sees(w, g); if (mobbed(w, g, look)) { g.seen = look === 2; return weigh(w, g); } g.seen = look === 2; if (look && g.balk && g.st === 'search') spot(w, g); // just what he was waiting for
   if (g.st !== 'fight' && g.st !== 'stun' && g.st !== 'threat' && g.st !== 'yield') {
     if (look) {
-      const d = Math.hypot(h.x - g.x, h.y - g.y), full = (T.noticeNear + (T.noticeFar - T.noticeNear) * clamp((d - 1.5) / 8, 0, 1)) * (w.city.includes('grim') ? 0.7 : 1) * (w.titles.includes('ghost') ? 1.6 : 1) * (w.titles.includes('untouched') ? 0.75 : 1);
+      const d = Math.hypot(h.x - g.x, h.y - g.y), full = (T.noticeNear + (T.noticeFar - T.noticeNear) * clamp((d - 1.5) / 8, 0, 1)) * (w.city.includes('grim') ? 0.7 : 1) * (w.titles.includes('ghost') ? 1.6 : 1) * (w.titles.includes('untouched') ? 0.75 : 1) * (h.box ? 2.6 : 1); // boxes don't, usually
       const before = g.aware; g.aware += (DT / full) * (g.st === 'search' ? 1.6 : g.wary ? 1.25 : 1); if (look === 1) g.aware = Math.min(g.aware, Math.max(before, 0.6));
-      if (g.aware >= 0.5 && before < 0.5 && (g.st === 'calm' || g.st === 'curious')) { if (g.st === 'calm') say(w, g, 'Who\u2019s there?'); g.st = 'curious'; g.job = 'none'; g.t = 0; g.tx = h.x; g.ty = h.y; g.urge = 0; g.delay = 0.7; }
+      if (g.aware >= 0.5 && before < 0.5 && (g.st === 'calm' || g.st === 'curious')) { if (g.st === 'calm') say(w, g, h.box ? 'Did that box move?' : 'Who\u2019s there?'); g.st = 'curious'; g.job = 'none'; g.t = 0; g.tx = h.x; g.ty = h.y; g.urge = 0; g.delay = 0.7; }
       if (g.aware >= 1) spot(w, g);
     } else g.aware = Math.max(0, g.aware - DT * 0.45);
     if (g.st === 'calm') notice(w, g); if (g.st === 'calm' || g.st === 'curious') alarmed(w, g);
@@ -1527,7 +1528,7 @@ function stepGuard(w: World, g: Guard) {
     }
   }
   if (g.drill > 0 && g.job !== 'body' && g.job !== 'grab' && (g.st === 'calm' || g.st === 'curious' || g.st === 'search')) { // everybody out, in single file
-    g.drill -= DT; g.vx = 0; g.st = 'calm'; g.waitT = 0.4; const z = w.pizza, s = z ?? w.lv.safe, on = Math.sign(s.x - (w.lv.building.x0 + w.lv.building.x1) / 2); if (goTo(w, g, s.x + on * (z ? -(g.id % 5) * 0.6 : (g.id % 5) * 0.7), s.y, 2.6, 0.3)) { g.f = z ? on : -on; if (z && g.id % 3 === w.tick % 400) say(w, g, ['Who had anchovy?', 'I\u2019m not paying.', 'Is this all of it?'][w.tick % 3]); } if (g.drill <= 0 && !w.guards.some((o) => o.drill > 0)) { say(w, g, z ? 'Back to work.' : 'False alarm.'); w.pizza = null; } return weigh(w, g);
+    g.drill -= DT; g.vx = 0; g.st = 'calm'; g.waitT = 0.4; const s = haven(w, g.x), on = Math.sign(s.x - (w.lv.building.x0 + w.lv.building.x1) / 2); if (goTo(w, g, s.x + on * (g.id % 5) * 0.7, s.y, 2.6, 0.3)) g.f = -on; if (g.drill <= 0 && !w.guards.some((o) => o.drill > 0)) say(w, g, 'False alarm.'); return weigh(w, g);
   }
   if (g.kind === 'snipe' && marksman(w, g, look)) return weigh(w, g);
   switch (g.st) {
@@ -1702,7 +1703,7 @@ export function step(w: World, c: Cmd) {
   const h = w.hero; if (h.gunCd > 0) h.gunCd -= DT;
   for (const k of Object.keys(h.wait) as PowerId[]) if (h.wait[k]! > 0) h.wait[k] = h.wait[k]! - DT * (POWERS[k].from === 'occult' ? (lightAt(w, h.x, h.y) === 'lit' ? 0.6 : lightAt(w, h.x, h.y) === 'dark' ? 2 : 1) : 1); for (let i = 0; i < w.blown.length; i++) if (w.blown[i] > 0) w.blown[i] -= DT;
   if (h.st === 'ground' || h.st === 'stairs') h.fuel = Math.min(1, h.fuel + DT / T.flyRefill);
-  if (h.sham > 0) { const lay = T.shamTime - h.sham; h.sham = Math.max(0.001, h.sham - DT); if (h.sham <= 0.001 || (lay > 0.4 && (Math.abs(c.mx) > 0.3 || Math.abs(c.my) > 0.3 || c.leap || c.use || c.hit || c.cast || c.draw || c.shoot || (c.pick && c.pick !== 'sham')))) rise(w); else if (c.pick !== 'sham') c = { mx: 0, my: 0 }; if (h.sham > 0) h.h = 0.5; }
+  stepBox(w); if (h.sham > 0) { const lay = T.shamTime - h.sham; h.sham = Math.max(0.001, h.sham - DT); if (h.sham <= 0.001 || (lay > 0.4 && (Math.abs(c.mx) > 0.3 || Math.abs(c.my) > 0.3 || c.leap || c.use || c.hit || c.cast || c.draw || c.shoot || (c.pick && c.pick !== 'sham')))) rise(w); else if (c.pick !== 'sham') c = { mx: 0, my: 0 }; if (h.sham > 0) h.h = 0.5; }
   if (h.pan > 0 && (h.pan -= DT) <= 0) fx(w, 'unhide', h.x, h.y - 1); if (h.guise <= 0) h.clip = false;
   if (w.place && h.stop <= 0) stirs(w, !!(c.mx || c.my || c.leap || c.use || c.hit || c.pick || c.cast || c.draw || c.shoot) || w.ghost); if (w.place?.sw) c = { mx: 0, my: 0 }; if (h.st === 'bound') c = ropes(w, c); if (w.lv.jail && !w.over) checks(w);
   if (c.pick) spend(w, c.pick, () => pickPower(w, c.pick!)); if (c.cast) spend(w, h.tool, () => castPower(w, c.cast![0], c.cast![1]));

@@ -43,7 +43,7 @@ export function villainy(w: World) {
   if (v === 'major' && w.entered) hunt(w, G, T.major);
 }
 function hunt(w: World, g: Guard, every: number) {
-  const V = w.v, h = w.hero; if (!upright(g) || (V.t += DT) < every) return; V.t = 0; if (g.stair >= 0 || !['calm', 'curious', 'search'].includes(g.st) || h.hid > 0) return;
+  const V = w.v, h = w.hero; if (!upright(g) || (V.t += DT) < every) return; V.t = 0; if (g.stair >= 0 || !['calm', 'curious', 'search'].includes(g.st) || h.hid > 0 || h.box) return;
   g.st = 'search'; g.job = 'none'; g.t = 0; g.urge = 1; g.delay = 0; g.wary = 1; g.tx = h.x; g.ty = h.y; fx(w, 'track', h.x, h.y); if (w.v.n++ % 3 === 0 && foe(w) === 'major') say(w, g, ['There you are.', 'Fresh tracks.', 'Do keep moving.'][(w.v.n / 3 | 0) % 3]);
 }
 /** The copy of yourself you leave behind, and who falls for it. */

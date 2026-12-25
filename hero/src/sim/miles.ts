@@ -14,7 +14,7 @@ const named = (t: TitleId, name: string, how: string, look: string, power: Power
 const versus = (f: FoeId, name: string, look: string): Mile => ({ name, how: `Beat ${FOES[f].what}`, look, power: FOES[f].power ?? 'abduct', met: (r) => r.foe === f });
 const once = (name: string, how: string, look: string, power: PowerId, call: (t: Tally) => boolean): Mile => ({ name, how, look, power, met: () => false, call });
 export const MILES: Record<MileId, Mile> = {
-  late: once('Thirty minutes or less', 'Finish a call within 20 seconds', 'pizza', 'pizza', (t) => t.inside && t.time <= 20),
+  late: once('Thirty minutes or less', 'Finish a call within 20 seconds', 'pizza', 'box', (t) => t.inside && t.time <= 20),
   spare: once('Strike', 'Put five men down in three seconds', 'bowls', 'herd', (t) => t.flurry >= 5),
   rain: once('Raining men', 'Send three men through windows in one call', 'mac', 'huff', (t) => t.outed >= 3),
   deep: once('Going down', 'Drop a man three floors or more', 'bell', 'sink', (t) => t.plunge >= 10),

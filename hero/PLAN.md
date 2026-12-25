@@ -653,7 +653,7 @@ Things to find out by playing:
 
 | Milestone | Feat | Costume | Power |
 |---|---|---|---|
-| Thirty minutes or less | Finish a call within 20 seconds | Extra olives | Pizza (Nothing) |
+| Thirty minutes or less | Finish a call within 20 seconds | Extra olives | Cardboard box (Nothing) |
 | Strike | Five men down in three seconds | League night | Stampede (Animal) |
 | Raining men | Three men through windows in one call | Light showers | Huff and puff (Alien) |
 | Own goal | They shoot three of each other in one call | Neutral | Boomerang (Gadgets) |
@@ -736,7 +736,7 @@ Things to find out by playing:
 - **The aim allows for it.** An outline shows where the thing you'll land on will be by then.
 - **Height.** Car roofs are low, the transporter has two decks, the lorry is tall with rungs up the back. Low bridges sweep anyone off the top of the lorry.
 - **The road.** Touch it and you're rolled back to the breakdown truck to start again.
-- If it's kept: robbers cutting into the van, a fast car for the money, drivers you can knock out so that their vehicle drops back, a bus full of passengers, helicopters, powers that know about moving vehicles, and a different line-up each time. Code: `sim/road.ts`, `view/road.ts`.
+- It was kept, and rebuilt: see 0.26.0. No drivers to fight, and nothing drops back for good.
 - **Hostage Killer is for good**, like Cop Killer.
 - **Winning uses back is capped.** The Occult in the dark, Sunbather, Stalker and Elbow grease each work twice a call.
 
@@ -756,6 +756,18 @@ Things to find out by playing:
 
 **Added in 0.25.4**
 - Somebody else has a go at it behind the main menu: any building or outdoor place, three powers picked out of a hat, a different one of the costumes you've earned each time (0.25.5), and not much skill (`src/demo.ts`). He starts wounded, so about half the time it kills him. When he's dead, finished or stuck, it fades out and there's another. Silent, and switched off for anyone whose phone asks for less movement.
+
+**Added in 0.26.0: the motorway, for real, and a cardboard box**
+
+- **A fifth outdoor place.** In Practice and in the week, a different line-up every time, with any of the usual jobs. The money truck is always at the front. Code: `sim/road.ts`, `motorway()` in `sim/out.ts`, `sim/place.ts`, `view/road.ts`.
+- **The big ones have insides.** Lorries (removals, meat, a library, a band on tour) with stairs and a skylight, double-deckers with a second flight to the roof, open-top tour buses, and flatbeds carrying a digger, pipes, a stone head, a boat, a container or half a house. They all hold the same speed.
+- **The small ones between them can't make their minds up.** Hatchbacks, vans and pickups move up and drop back, lights and exhaust first. The aim shows where they'll be.
+- **Coming off.** It costs a wound and the next one behind scoops you up. Twice kills you. Gunmen who come off stay off. Low bridges clear the tallest roofs; they shout first.
+- **Leaving.** Once the job's done, off the back of any big one. Hostages get in beside the driver.
+- **Police** come by helicopter, and are winched along to whichever one you're on.
+- **The briefing travels along the road**, front to back, as there's too much of it to fit. Drag to look for yourself.
+- **Cardboard box**, instead of Pizza, which sent a dozen men to stand in one spot. Get in, stand still, and you're a box, unless he watched you get in. Move while he's looking and he'll wonder. Three uses. Upgrades: No bottom (run in it), Jack-in-the-box (climbing out floors whoever's beside it), Flat pack (one more).
+- The briefing panel no longer falls to pieces on small phones.
 
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**

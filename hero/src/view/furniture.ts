@@ -3,14 +3,14 @@ import { S } from './scale';
 /** Everything that stands in, or hangs in, a room. Each is drawn from the middle of its base, in metres. */
 type D = (d: Draw, x: number, y: number) => void;
 export class Draw {
-  constructor(public g: Graphics) {}
-  r(x: number, y: number, w: number, h: number, c: number, a = 1) { this.g.rect(x * S, y * S, w * S, h * S).fill({ color: c, alpha: a }); return this; }
-  rr(x: number, y: number, w: number, h: number, q: number, c: number, a = 1) { this.g.roundRect(x * S, y * S, w * S, h * S, q * S).fill({ color: c, alpha: a }); return this; }
-  c(x: number, y: number, r: number, c: number, a = 1) { this.g.circle(x * S, y * S, r * S).fill({ color: c, alpha: a }); return this; }
-  e(x: number, y: number, a: number, b: number, c: number, al = 1) { this.g.ellipse(x * S, y * S, a * S, b * S).fill({ color: c, alpha: al }); return this; }
-  p(l: number[], c: number, a = 1) { this.g.poly(l.map((v) => v * S)).fill({ color: c, alpha: a }); return this; }
-  l(l: number[], w: number, c: number, a = 1) { this.g.moveTo(l[0] * S, l[1] * S); for (let i = 2; i < l.length; i += 2) this.g.lineTo(l[i] * S, l[i + 1] * S); this.g.stroke({ width: w * S, color: c, alpha: a, cap: 'round', join: 'round' }); return this; }
-  o(x: number, y: number, r: number, w: number, c: number, a = 1) { this.g.circle(x * S, y * S, r * S).stroke({ width: w * S, color: c, alpha: a }); return this; }
+  /** Added to every height: some things are measured from the tarmac. */ oy = 0; constructor(public g: Graphics) {}
+  r(x: number, y: number, w: number, h: number, c: number, a = 1) { this.g.rect(x * S, (y + this.oy) * S, w * S, h * S).fill({ color: c, alpha: a }); return this; }
+  rr(x: number, y: number, w: number, h: number, q: number, c: number, a = 1) { this.g.roundRect(x * S, (y + this.oy) * S, w * S, h * S, q * S).fill({ color: c, alpha: a }); return this; }
+  c(x: number, y: number, r: number, c: number, a = 1) { this.g.circle(x * S, (y + this.oy) * S, r * S).fill({ color: c, alpha: a }); return this; }
+  e(x: number, y: number, a: number, b: number, c: number, al = 1) { this.g.ellipse(x * S, (y + this.oy) * S, a * S, b * S).fill({ color: c, alpha: al }); return this; }
+  p(l: number[], c: number, a = 1) { this.g.poly(l.map((v, i) => (i % 2 ? v + this.oy : v) * S)).fill({ color: c, alpha: a }); return this; }
+  l(l: number[], w: number, c: number, a = 1) { this.g.moveTo(l[0] * S, (l[1] + this.oy) * S); for (let i = 2; i < l.length; i += 2) this.g.lineTo(l[i] * S, (l[i + 1] + this.oy) * S); this.g.stroke({ width: w * S, color: c, alpha: a, cap: 'round', join: 'round' }); return this; }
+  o(x: number, y: number, r: number, w: number, c: number, a = 1) { this.g.circle(x * S, (y + this.oy) * S, r * S).stroke({ width: w * S, color: c, alpha: a }); return this; }
 }
 const INK = 0x1c2030, WOOD = 0x5b3423, DARK = 0x33201d, OAK = 0x7a4a2c, BRASS = 0xe9c476, STEEL = 0x6b7787, PALE = 0xd9dee6, GLASS = 0xa9d4ff, RED = 0x9c3140, CREAM = 0xf1e6d0;
 const legs = (d: Draw, x: number, y: number, w: number, h: number, c: number) => d.r(x - w / 2, y - h, 0.08, h, c).r(x + w / 2 - 0.08, y - h, 0.08, h, c);

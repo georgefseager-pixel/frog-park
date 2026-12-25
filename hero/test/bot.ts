@@ -1,4 +1,5 @@
 import { check } from './gen';
+import { onward } from '../src/demo';
 import { crooks } from '../src/sim/police';
 import { expect, it } from 'vitest';
 import { levelOf, type Sort } from '../src/sim/gen';
@@ -20,6 +21,7 @@ export function play(id: string, seed: number, late = false, tough = false, seen
       const r = route(w, spanOf(w, h.x, h.y), spanOf(w, t.x, t.y)); let x = t.x, my = 0; if (r) { const s = w.lv.stairs[r.stair]; x = r.dir > 0 ? s.x0 : s.x1; my = r.dir > 0 ? -1 : 1; if (Math.abs(x - h.x) < 0.8) { c = { mx: 0, my }; hold = 50; } }
       if (!r || Math.abs(x - h.x) >= 0.8) { hold = Math.min(hold, Math.max(4, Math.abs(x - h.x) / 3 * 60)); c = { mx: (rnd() < 0.9 ? Math.sign(x - h.x) : -Math.sign(x - h.x)) * 0.6, my: 0 }; }
     } }
+    if (w.lv.out?.road && i % 6 === 0 && !e.use && !e.leap) { const t = [...w.guards.filter((g) => !g.cop && !down(g) && g.st !== 'away'), ...w.hostages.filter((q) => q.st === 'held')].sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], q = t && onward(w, t, rnd); if (q) { e = q; c = q.leap ? { mx: 0, my: 0 } : q; hold = 8; } }
     if (h.st === 'untie') e = { mx: 0, my: 0 };
     if (quiet(w)) e.use = ['exit', -1]; else if (w.cleared) { w.over = 2; break; } // it can't find its own way out
     if (seen) e = quantise(e); step(w, e); seen?.(w, e);

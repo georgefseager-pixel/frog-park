@@ -8,6 +8,7 @@ import type { Kind, Level } from '../sim/level';
 import { clamp, lerp } from '../sim/geom';
 import { T } from '../sim/tuning';
 import { POWERS, type PowerId } from '../sim/powers';
+import { heading } from '../sim/place';
 import { rearOf } from '../sim/road';
 import { lasts, upright, raisable, boarded, boomSize, cone, torches, voiceReach, down, lightAt, merciless, reach, covered, law, sightRange, looksUp, type Ev, type Forecast, type Grab, type Guard, type Hostage, type Laser, type Line, type Puff, type Step, type Shot, type World } from '../sim/sim';
 import { mood } from '../sim/police';
@@ -17,7 +18,7 @@ import { C, S, glowTex, props, rooms, shell, sign, sky, stairs, type RoomArt } f
 import { drawFigure, pose, type Pose, type Skin, onSlope } from './figure';
 import { BALL, body, cadence, climbPose, drive, fallPose, getUp, hangPose, jolt, leapPose, mantlePose, mixPose, pace, poundPose, skidPose, strikePose, tumble, walkPose, type Body } from './motion';
 
-interface Bit { k: 'wet' | 'glass' | 'dust' | 'drop' | 'spark' | 'wood' | 'helm' | 'arm'; x: number; y: number; vx: number; vy: number; t: number; max: number; s: number; r: number; vr: number; floor: number }
+interface Bit { k: 'wet' | 'glass' | 'dust' | 'drop' | 'spark' | 'wood' | 'helm' | 'arm' | 'carton'; x: number; y: number; vx: number; vy: number; t: number; max: number; s: number; r: number; vr: number; floor: number }
 interface Ring { x: number; y: number; r: number; t: number; what: string }
 export interface Prompt { key: string; x: number; y: number; label: string; hot: boolean }
 const ARMOUR = { cape: [0x3a4458, 0x7d8aa6], shade: [0x2a3242, 0x5a6680], suit: [0x4a566e, 0xaab6cf], body: [0x566480, 0xc3cee4], top: 'visor', short: 0.5 } as Costume;
@@ -94,7 +95,7 @@ export class Scene {
     this.bits = []; this.rings = []; this.shots = []; this.stars = []; this.beams = []; this.waves = []; this.trail = []; this.stains.clear(); for (const s of this.says.values()) s.txt.destroy(); this.says.clear();
     this.helmed = new Set(w.guards.filter((q) => q.helm && !q.boss).map((q) => q.id)); this.rigs = w.guards.map(() => rig(1, 0.1)); this.hero = rig(); this.dip = this.dipV = this.slam = this.rest = 0; this.swung = this.blow = 9; this.act2 = null; this.cape = [];
     for (let i = 0; i < 9; i++) this.cape.push({ x: w.hero.x - i * 0.08, y: w.hero.y - 1.4 + i * 0.12, ox: w.hero.x - i * 0.08, oy: w.hero.y - 1.4 + i * 0.12 });
-    this.lastHero = [w.hero.x, w.hero.y]; this.cam.panX = this.cam.panY = 0; w.lv.rooms.forEach((r, i) => (this.roomArt[i].level = r.on ? 1 : 0)); void this.lv;
+    this.lastHero = [w.hero.x, w.hero.y]; this.cam.panX = this.cam.panY = this.scan = 0; w.lv.rooms.forEach((r, i) => (this.roomArt[i].level = r.on ? 1 : 0)); void this.lv;
   }
   snap(w: World) { if (this.demo) { const vw = (12.5 * this.w) / this.h; this.cam.x = w.hero.x - vw * 0.27; this.cam.y = w.hero.y - 1 + 12.5 * 0.17; return; } this.cam.x = this.lv.training ? w.hero.x + 1.5 : w.hero.x + (w.hero.x < (this.lv.building.x0 + this.lv.building.x1) / 2 ? 6 : -6); this.cam.y = w.hero.y - 0.5; }
   /** The film crew: look here, this closely, 0 to 1. */
@@ -104,7 +105,7 @@ export class Scene {
   /** Somebody else is directing: where to look, how he's standing, and anything extra to draw behind and in front of him. */
   act: { cam?: { x: number; y: number; z: number }; pose?: Pose; back?: (g: Graphics, S: number) => void; draw?: (g: Graphics, hand: [number, number], S: number) => void; /** Light, laid over everything. */ glow?: (g: Graphics, S: number) => void } | null = null; private actB = new Graphics(); private actG = new Graphics(); private actL = new Graphics();
   /** Nobody needs telling they can see you. */ bare = false; /** Something worth getting in the picture. */ view: { x: number; y: number; z: number } | null = null;
-  title = false; /** Behind the menu, somebody's playing. */ demo = false; /** What he's got on. */ lent: LookId | null = null; private helmed = new Set<number>();
+  /** How far along the road you've been shown. */ private scan = 0; title = false; /** Behind the menu, somebody's playing. */ demo = false; /** What he's got on. */ lent: LookId | null = null; private helmed = new Set<number>();
   toScreen(x: number, y: number): [number, number] { const k = this.world.scale.x * S; return [x * k + this.world.x, y * k + this.world.y]; }
 
   private burst(k: Bit['k'], n: number, x: number, y: number, vx: number, vy: number, spread: number, size: number, life: number, floor: number) {
@@ -141,6 +142,7 @@ export class Scene {
       if (e.name === 'roar') { this.rings.push({ x: e.x, y: e.y, r: v, t: 0, what: 'slam' }, { x: e.x, y: e.y, r: v * 0.65, t: 0, what: 'slam' }); this.burst('dust', 34, e.x, e.y, 0, 0, 11, 0.2, 0.6, f); this.shake(0.3, 0.2); }
       if (e.name === 'parry') { this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.8 }); this.burst('spark', 18, e.x, e.y, v * 4, -1, 6, 0.06, 0.4, f); this.shake(v * 0.12, 0.05); } if (e.name === 'back') { this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.45, col: C.mint }); this.burst('spark', 10, e.x, e.y, 0, -2, 3, 0.05, 0.6, f); } if (e.name === 'nerve' || e.name === 'earn') this.stars.push({ x: e.x, y: e.y, t: 0, big: e.name === 'nerve' ? 0.6 : 0.3, col: 0xe9eef8 });
       if (e.name === 'coin') this.burst('spark', 5, e.x, e.y, 0, 0, 3, 0.05, 0.35, f); if (e.name === 'palhit' || e.name === 'droned') this.burst('dust', 5, e.x, e.y, 0, 0, 3, 0.1, 0.3, f); if (e.name === 'drill') this.shake(0.05, 0.05); if (e.name === 'trip') this.burst('spark', 14, e.x, e.y, 0, 0, 5, 0.05, 0.5, f);
+      if (e.name === 'box') this.burst('dust', 8, e.x, e.y + 0.4, 0, 0, 2.5, 0.12, 0.35, f); if (e.name === 'unbox') { this.bits.push({ k: 'carton', x: e.x, y: e.y + 0.4, vx: -v * 1.6, vy: -5.5, t: 0, max: 3.5, s: 1, r: 0, vr: -v * 3.2, floor: f }); this.burst('dust', 6, e.x, e.y, 0, 0, 3, 0.12, 0.35, f); }
       if (e.name === 'sham') this.burst('dust', 10, e.x, e.y, 0, 0, 3, 0.13, 0.4, f); if (e.name === 'unsham') this.rings.push({ x: e.x, y: e.y, r: v, t: 0, what: 'slam' });
       if (e.name === 'stop' || e.name === 'unstop') this.rings.push({ x: e.x, y: e.y, r: e.name === 'stop' ? 16 : 7, t: 0, what: 'slam' });
       if (e.name === 'forget') { this.rings.push({ x: e.x, y: e.y, r: T.forgetReach, t: 0, what: 'slam' }); this.stars.push({ x: e.x, y: e.y, t: 0, big: 1.3, col: 0xb9a6ff }); } if (e.name === 'forgot') this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.4, col: 0xb9a6ff });
@@ -232,7 +234,7 @@ export class Scene {
   private act2: { k: 'burst' | 'stoop' | 'phone' | 'point' | 'throw' | 'eyes'; t: number } | null = null; private point: [number, number] = [1, 0]; private aiming = '';
   private did(n: string, w: World, x: number, y: number) {
     const h = w.hero; if (Math.abs(x - h.x) > 1.6 || Math.abs(y - h.y) > 2.6 || !(n in POWERS)) return; const k = n as PowerId; if (!h.kit.includes(k)) return;
-    const what = ['wet', 'snare', 'bomb', 'trip'].includes(n) ? 'stoop' : ['pizza', 'drill', 'side'].includes(n) ? 'phone' : n === 'look' ? 'point' : n === 'laser' || n === 'mind' || n === 'link' ? 'eyes' : ['roll', 'claw', 'crawl', 'pan', 'clip', 'guise', 'sham', 'bull', 'quick', 'fly', 'glide', 'lunge', 'blink', 'shadow', 'breath', 'hook', 'force', 'skin', 'sense', 'nerve', 'duel', 'talk'].includes(n) ? null : POWERS[k].use === 'aim' ? 'throw' : 'burst'; if (what) this.act2 = { k: what, t: 0 };
+    const what = ['wet', 'snare', 'bomb', 'trip'].includes(n) ? 'stoop' : ['drill', 'side'].includes(n) ? 'phone' : n === 'look' ? 'point' : n === 'laser' || n === 'mind' || n === 'link' ? 'eyes' : ['roll', 'claw', 'crawl', 'pan', 'clip', 'guise', 'sham', 'bull', 'quick', 'fly', 'glide', 'lunge', 'blink', 'shadow', 'breath', 'hook', 'force', 'skin', 'sense', 'nerve', 'duel', 'talk'].includes(n) ? null : POWERS[k].use === 'aim' ? 'throw' : 'burst'; if (what) this.act2 = { k: what, t: 0 };
   }
   /** Lay what his hands are up to over whatever the rest of him is doing. */
   private gesture(w: World, p: Pose, c: CastView | null): Pose {
@@ -252,7 +254,7 @@ export class Scene {
   private folkPose(w: World, q: Hostage, r: Rig): Pose {
     if (q.st === 'dead') return pose({ rot: 1.56, hl: [-0.04, 1.8], hr: [0.12, 1.0] });
     if (q.st === 'held') { const t = Math.sin(this.time * 9 + q.id * 2) * 0.008; return pose({ hip: [-0.12, 0.34], neck: [-0.02 + t, 0.84], head: [0.05 + t, 1.0], hl: [-0.26, 0.42], hr: [-0.24, 0.38], fl: [-0.42, 0], fr: [-0.38, 0.02] }); }
-    if (q.st === 'safe' && w.lv.out?.rail) { if (q.y < 1.15) return pose({ hip: [0, 0.72], neck: [0.06, 1.22], head: [0.12, 1.42], hl: [-0.38, 1.5], hr: [0.42, 1.56], fl: [-0.24, 0.2], fr: [0.26, 0.34] }); return q.t < 1.2 ? pose({ rot: q.out * 9, hip: [0, 0.5], neck: [0.2, 0.9], head: [0.3, 1.02], hl: [0.4, 0.6], hr: [0.42, 0.5], fl: [0.2, 0.25], fr: [0.3, 0.12] }) : pose({ hr: [0.3, 1.8], hl: [-0.2, 0.8] }); }
+    if (q.st === 'safe' && w.lv.out?.road) return pose({ hr: [0.3, 1.8], hl: [-0.2, 0.8] }); if (q.st === 'safe' && w.lv.out?.rail) { if (q.y < 1.15) return pose({ hip: [0, 0.72], neck: [0.06, 1.22], head: [0.12, 1.42], hl: [-0.38, 1.5], hr: [0.42, 1.56], fl: [-0.24, 0.2], fr: [0.26, 0.34] }); return q.t < 1.2 ? pose({ rot: q.out * 9, hip: [0, 0.5], neck: [0.2, 0.9], head: [0.3, 1.02], hl: [0.4, 0.6], hr: [0.42, 0.5], fl: [0.2, 0.25], fr: [0.3, 0.12] }) : pose({ hr: [0.3, 1.8], hl: [-0.2, 0.8] }); }
     if (q.hide) return pose({ hip: [-0.1, 0.4], neck: [0.12, 0.8], head: [0.2, 0.92], hl: [0.26, 1.0], hr: [0.2, 1.06], fl: [-0.2, 0], fr: [0.18, 0] });
     return q.stair >= 0 ? onSlope(walkPose(r.ph, 0.6), this.rise(w, q.stair, q.f)) : q.moving ? walkPose(r.ph, pace(r.v)) : pose();
   }
@@ -325,7 +327,7 @@ case 'hang': return hangPose(h.x * h.f);
     this.heroLight = lerp(this.heroLight, light === 'lit' ? 1 : light === 'dim' ? 0.5 : 0, 1 - Math.exp(-dt * 9));
     // rooms fade between lit and dark
     this.roomArt.forEach((r, i) => { r.level = lerp(r.level, w.lights[i] ? 1 : 0, 1 - Math.exp(-dt * 16)); r.lit.alpha = r.bulb.alpha = r.level; r.dark.alpha = (1 - r.level) * (r.open ? 0.45 : 0.8); for (const s of r.spill) s.alpha = r.level * 0.24; });
-    this.out.draw(w, dt, gdt, this.cam.x); while (this.rigs.length < w.guards.length) this.rigs.push(rig(1, 0.1)); this.drawFixtures(w); this.drawGuards(w, al, gdt, dt); this.drawPal(w, al, gdt, dt); this.drawHero(w, hx, hy, gdt, dt, o.aim, o.gun ?? null); this.drawFx(gdt); this.drawSmoke(w); this.drawAim(w, o); if (o.gun) this.drawShot(w, o.gun); for (const t of this.marks) t.visible = false; if (o.cast) { this.drawCast(w, o.cast); if (o.cast.plus) this.drawMarks(o.cast.plus); }
+    this.out.draw(w, dt, gdt, this.cam.x, this.w / (2 * S * (this.cam.z || 1)) + 3); while (this.rigs.length < w.guards.length) this.rigs.push(rig(1, 0.1)); this.drawFixtures(w); this.drawGuards(w, al, gdt, dt); this.drawPal(w, al, gdt, dt); this.drawHero(w, hx, hy, gdt, dt, o.aim, o.gun ?? null); this.drawFx(gdt); this.drawSmoke(w); this.drawAim(w, o); if (o.gun) this.drawShot(w, o.gun); for (const t of this.marks) t.visible = false; if (o.cast) { this.drawCast(w, o.cast); if (o.cast.plus) this.drawMarks(o.cast.plus); }
     if (w.lv !== this.lv) { this.lv = w.lv; shell(w.lv, w.holes, this.shellG); } this.drawUi(w, al, dt, o.prompts); this.drawPlan(w);
     this.flashLife = Math.max(0, this.flashLife - gdt * 14 - dt * 2); this.flash.alpha = this.flashLife;
   }
@@ -377,17 +379,17 @@ case 'hang': return hangPose(h.x * h.f);
     const c = this.cam, h = w.hero, moved = Math.hypot(hx - this.lastHero[0], hy - this.lastHero[1]); this.lastHero = [hx, hy];
     if (moved > 0.01 && !aim) { const k = Math.exp(-dt * 4); c.panX *= k; c.panY *= k; }
     let tx = hx + h.f * 1.6 + h.vx * 0.12, ty = hy - 1.4 + clamp(h.vy, -8, 14) * 0.08, z = 1;
-    if (w.lv.out?.road) { tx += w.place!.there ? -2.2 : 2.2; z = 1.18; }
-    if (aim) { tx = lerp(hx, aim.x, 0.5); ty = lerp(hy - 1.2, aim.y - 1, 0.45); z = clamp(Math.hypot(aim.x - hx, (aim.y - hy) * 1.6) / 11, w.lv.out?.road ? 1.18 : 1, 1.35); }
+    if (w.lv.out?.road) { tx += 1.2; z = 1.1; }
+    if (aim) { tx = lerp(hx, aim.x, 0.5); ty = lerp(hy - 1.2, aim.y - 1, 0.45); z = clamp(Math.hypot(aim.x - hx, (aim.y - hy) * 1.6) / 11, w.lv.out?.road ? 1.1 : 1, 1.35); }
     if (this.view) { ({ x: tx, y: ty, z } = this.view); c.panX = c.panY = 0; }
-    if (w.place?.left && h.st !== 'dead') { tx = hx + w.lv.out!.rail!.f * 4.5; ty = hy - 1.9; z = 1.35; }
+    if (w.place?.left && h.st !== 'dead') { tx = hx + heading(w.lv) * 4.5; ty = hy - 1.9; z = 1.35; }
     if (w.gone && h.st !== 'dead') { tx = c.x - w.gone * 0.12; ty = c.y; c.panX = c.panY = 0; } // let him go
     if (this.act?.cam) { ({ x: tx, y: ty, z } = this.act.cam); c.panX = c.panY = 0; }
     if (this.cine) { const q = this.cine; tx = lerp(hx + h.vx * 0.1, q.x, 0.25 + q.k * 0.4) + Math.sin(this.time * 0.6) * 0.12; ty = lerp(hy - 1.1, q.y, 0.25 + q.k * 0.4); z = lerp(0.86, 0.5, q.k); }
     if (this.killer) { const q = this.killer; q.t += dt; const k = clamp((q.t - 0.45) / 0.9, 0, 1), s = k * k * (3 - 2 * k) * (q.far ? 1 : 0.5); tx = lerp(hx, q.x, s); ty = lerp(hy - 1, q.y - 0.2, s); z = lerp(1, 0.85, s); c.panX = c.panY = 0; }
     const B = this.lv.building, bar = 104, L = Math.min(B.x0 - 3.5, this.lv.start.x - 1.6), Rt = Math.max(B.x1 + 3.5, this.lv.start.x + 1.6), fit = Math.max(((B.y1 + this.lv.deep - B.y0 + (this.lv.out ? 7.5 : 5)) * this.h) / (this.h - bar), ((Rt - L) * this.h) / this.w); // the briefing sits along the bottom
-    const vh = this.plan ? fit : this.demo ? 12.5 : this.title ? Math.max(15.6, B.y1 + this.lv.deep - B.y0 + 2) : 9.2 * z, k = this.h / (vh * S), vw = this.w / (k * S), b = this.lv.bounds;
-    tx += c.panX; ty += c.panY; if (this.demo) { tx = hx - vw * 0.27 + h.vx * 0.15; ty = hy - 1 + vh * 0.17; } else if (this.title) { tx = c.x = -1.5; ty = c.y = (B.y0 + this.lv.deep) / 2 + 0.6; } if (this.plan) { tx = (L + Rt) / 2; ty = this.lv.deep + 0.5 + (bar / this.h) * fit - fit / 2; } const e = 1 - Math.exp(-dt * (aim ? 6 : this.demo ? 4.5 : 7));
+    const vh = this.plan ? (this.lv.out?.road ? Math.min(fit, (17 * this.h) / (this.h - bar)) : fit) : this.demo ? 12.5 : this.title ? Math.max(15.6, B.y1 + this.lv.deep - B.y0 + 2) : 9.2 * z, k = this.h / (vh * S), vw = this.w / (k * S), b = this.lv.bounds;
+    tx += c.panX; ty += c.panY; if (this.demo) { tx = hx - vw * 0.27 + h.vx * 0.15; ty = hy - 1 + vh * 0.17; } else if (this.title) { tx = c.x = -1.5; ty = c.y = (B.y0 + this.lv.deep) / 2 + 0.6; } if (this.plan) { tx = (L + Rt) / 2; ty = this.lv.deep + 0.5 + (bar / this.h) * fit - fit / 2; if (this.lv.out?.road) { const vh2 = vh, far = Math.max(0, (Rt - L - vw) / 2), u = c.panX ? this.scan : (this.scan += dt); tx += far * Math.cos(Math.max(0, u - 1.2) * 0.42) + c.panX; ty = this.lv.deep + 0.5 + (bar / this.h) * vh2 - vh2 / 2; } } const e = 1 - Math.exp(-dt * (aim ? 6 : this.demo ? 4.5 : 7));
     c.x = lerp(c.x, tx, e); c.y = lerp(c.y, ty, e); c.z = lerp(c.z || k, k, 1 - Math.exp(-dt * 8));
     if (!w.place?.left && !this.demo) c.x = vw > b.x1 - b.x0 ? (b.x0 + b.x1) / 2 : clamp(c.x, b.x0 + vw / 2, b.x1 - vw / 2); c.y = this.plan || this.demo || this.act?.cam ? c.y : Math.min(c.y, this.lv.deep + 2.3 - vh / 2);
     const d = Math.exp(-dt * 16); c.sx *= -d; c.sy *= -d;
@@ -423,7 +425,7 @@ case 'hang': return hangPose(h.x * h.f);
       const c = Math.cos(r.p.rot), s = Math.sin(r.p.rot), at = (a: number, b: number) => [d.head[0] + (a * c - b * s) * F * S, d.head[1] - (a * s + b * c) * S]; g.poly([at(-0.15, -0.08), at(-0.15, 0.08), at(-0.04, 0.16), at(0.11, 0.1), at(0.04, 0.05), at(-0.07, 0)].flat()).fill([0x4a2c1f, 0x1f1a22, 0x8a5a30, 0x6b6470][q.id % 4]);
       if (q.st === 'held') g.moveTo(d.hip[0] - q.f * 0.2 * S, d.hip[1] - 0.12 * S).lineTo(d.hip[0] - q.f * 0.08 * S, d.hip[1] - 0.02 * S).stroke({ width: 5, color: 0xf1ead9 });
     }
-    this.wolf(g, w, dt); this.goats(g, w); this.boxes(g, w);
+    this.wolf(g, w, dt); this.goats(g, w);
     for (const who of w.guards) {
       const e = Object.create(who, { f: { value: this.face(this.rigs[who.id], who.f, gdt) } }) as Guard; // drawn on the way round
       if (e.gone > T.abductTime) this.light(g, e, w); if (e.st === 'away' || (e.rope && e.y - 1.2 < this.out.hatch)) continue; if (e.frog > 0 && (e.st === 'stun' || e.st === 'ko')) { this.frog(g, e, lerp(e.px, e.x, al), lerp(e.py, e.y, al)); continue; } const r = this.rigs[e.id], x = lerp(e.px, e.x, al), y = lerp(e.py, e.y, al) - (e.snag && e.st === 'ko' ? 1.95 : 0); this.stride(r, Math.abs(e.x - e.px) * (e.stair >= 0 ? 1.3 : 1), gdt); { const flat = down(e) || e.st === 'pinned', q = this.gswing.get(e.id) ?? 0; if (q > 0) this.gswing.set(e.id, q - gdt); if (flat && !r.flat) this.drop(who); if (r.was && r.was !== e.st && (e.st === 'fight' || e.st === 'curious') && !['fight', 'search', 'curious', 'stun'].includes(r.was)) { const k = e.st === 'fight' ? 1 : 0.5; jolt(r.b, 'hip', -1.5 * k, 3 * k); jolt(r.b, 'neck', -4 * k, 4 * k); jolt(r.b, 'head', -6 * k, 4 * k); } r.was = e.st; r.flat = flat; drive(r.b, r.p, this.bodyPose(w, e, r), gdt, e.st + +e.moving + (e.aimT > 0 ? 'a' : ''), flat ? 0.07 : q > 0 || e.aimT > T.thugSwing * 0.7 && e.kind === 'thug' ? 0.025 : e.st === 'stun' ? 0.06 : 0.055); }
@@ -552,8 +554,12 @@ case 'hang': return hangPose(h.x * h.f);
     for (let i = 0; i < 26; i++) { const a = i * 2.399 + this.time * 5, d = ((i * 0.137 + 1 - ((this.time * 0.9) % 1)) % 1), D = R + d * d * 3.6 * S * k, X = x + Math.cos(a + d * 2) * D, Y = y + Math.sin(a + d * 2) * D * 0.8; g.moveTo(X, Y).lineTo(x + Math.cos(a + d * 2 + 0.25) * D * 0.88, y + Math.sin(a + d * 2 + 0.25) * D * 0.7).stroke({ width: 4 * (1 - d) + 1, color: i % 3 ? 0xb48cff : 0xffd9a0, alpha: (1 - d) * k, cap: 'round' }); }
     g.circle(x, y, R * 1.5).fill({ color: 0x6a3cff, alpha: 0.18 }).ellipse(x, y, R * 1.9, R * 0.45).stroke({ width: 7 * k, color: 0xffc88a, alpha: 0.85 }).circle(x, y, R).fill(0x020208).stroke({ width: 4, color: 0xd8b8ff }).moveTo(x - R * 1.8, y + R * 0.16).quadraticCurveTo(x, y + R * 0.62, x + R * 1.8, y + R * 0.16).stroke({ width: 5 * k, color: 0xffe2b8 });
   }
-  /** Twelve of them. */
-  private boxes(g: Graphics, w: World) { const p = w.pizza; if (!p) return; for (let i = 0; i < 12; i++) { const y = p.y - i * 0.085, o = Math.sin(i * 12.9) * 0.05; g.rect((p.x + o - 0.3) * S, (y - 0.08) * S, 0.6 * S, 0.075 * S).fill(i % 2 ? 0xe9dcc0 : 0xd8c8a6).rect((p.x + o - 0.3) * S, (y - 0.025) * S, 0.6 * S, 0.02 * S).fill(0xb83a2a); } }
+  /** The box, and as much of him as shows. `q` turns a point of it into one on the screen: across from the middle, up from the floor. */
+  private carton(g: Graphics, q: (a: number, b: number) => [number, number], L: number, open = false) {
+    const c = mix(0x4a3320, 0xc99a63, L), d = mix(0x33231a, 0xa87b4a, L), t = mix(0x5a4a36, 0xe6d2a4, L), P = (c2: number, ...l: [number, number][]) => g.poly(l.flatMap(([a, b]) => q(a, b))).fill(c2); P(c, [-0.52, 0], [0.52, 0], [0.52, 0.98], [-0.52, 0.98]); P(d, [0.4, 0], [0.52, 0], [0.52, 0.98], [0.4, 0.98]); P(t, [-0.07, 0.62], [0.05, 0.62], [0.05, 0.98], [-0.07, 0.98]);
+    if (open) { P(d, [-0.52, 0.98], [-0.9, 1.22], [-0.86, 1.27], [-0.46, 0.99]); P(c, [0.52, 0.98], [0.9, 1.22], [0.86, 1.27], [0.46, 0.99]); } else P(d, [-0.54, 0.95], [0.54, 0.95], [0.54, 1], [-0.54, 1]); // this way up
+    for (const x of [-0.34, -0.17]) { P(d, [x - 0.022, 0.42], [x + 0.022, 0.42], [x + 0.022, 0.24], [x - 0.022, 0.24]); P(d, [x - 0.07, 0.25], [x + 0.07, 0.25], [x, 0.14]); }
+  }
   private frog(g: Graphics, e: World['guards'][0], x: number, y: number) {
     const t = (this.time * 0.9 + e.id * 0.37) % 1, up = e.st === 'stun' && t < 0.35 ? Math.sin(t / 0.35 * Math.PI) : 0, f = Math.sin(e.id * 5 + Math.floor(this.time * 0.9 + e.id * 0.37)) > 0 ? 1 : -1, Y = y - up * 0.4, P = (a: number, b: number) => [(x + a * f) * S, (Y - b * (1 - up * 0.12)) * S], c = e.frog < 1.5 && e.st === 'stun' && Math.sin(this.time * 25) > 0 ? 0xb8f28a : 0x5fb04a, d = 0x3f7f35;
     g.ellipse(x * S, (y + 0.01) * S, 0.3 * S, 0.05 * S).fill({ color: 0x05070e, alpha: 0.35 }); g.poly([P(-0.3, 0.02), P(-0.34, 0.2 - up * 0.2), P(-0.12, 0.3), P(0.02, 0.02)].flat()).fill(d).stroke({ width: 5, color: d, join: 'round' });
@@ -619,16 +625,18 @@ case 'hang': return hangPose(h.x * h.f);
     if (!dead && !(top && FACE.includes(top)) && !disguised) g.moveTo(...e0).lineTo(...e1).stroke({ width: (hot ? 0.075 : 0.045) * Q, color: eye, cap: 'round' });
     // belt line in the cape's colour
     const b0 = [d.hip[0] - 0.1 * Q, d.hip[1] - 0.06 * Q], b1 = [d.hip[0] + 0.1 * Q, d.hip[1] - 0.06 * Q]; if (Math.abs(r.p.rot) < 0.6) g.moveTo(b0[0], b0[1]).lineTo(b1[0], b1[1]).stroke({ width: 0.05 * Q, color: cape });
-    if (h.wounds && !dead && Math.random() < gdt * 1.6) this.burst('drop', 1, x, y - 0.9, 0, 0, 0.6, 0.045, 0.9, this.floorUnder(x, y));
+    if (h.box && !dead) { const go = Math.abs(h.vx) > 0.12, k = this.time * (Math.abs(h.vx) > 2 ? 19 : 11), hop = go ? Math.abs(Math.sin(k)) * 0.07 + 0.09 : 0, lean = go ? Math.sin(k) * 0.035 : 0; g.clear(); for (const o of go ? [0, 1] : []) g.roundRect((x + Math.sin(k + o * 3.14) * 0.2 - 0.09) * S, (y - 0.1) * S, 0.2 * S, 0.1 * S, 3).fill(mix(...wear.shade, L)); this.carton(g, (a, b) => [(x + a + b * lean * f) * S, (y - hop - b) * S], Math.max(0.25, L)); if (go || this.time % 5 < 0.9) { const X = (x + f * 0.16) * S, Y = (y - hop - 0.72) * S; g.roundRect(X - 0.15 * S, Y - 0.045 * S, 0.3 * S, 0.09 * S, 2).fill(0x0b0d14); for (const e of [-0.06, 0.07]) g.circle(X + e * S + f * 2, Y, 0.024 * S).fill(eye); } this.trail = []; }
+    if (h.wounds && !dead && !h.box && Math.random() < gdt * 1.6) this.burst('drop', 1, x, y - 0.9, 0, 0, 0.6, 0.045, 0.9, this.floorUnder(x, y));
   }
 
   private drawFx(dt: number) {
     const g = this.fxG.clear();
     for (const b of this.bits) {
       b.t += dt; b.vy += (b.k === 'dust' ? 1 : 20) * dt; if (b.k === 'dust') { b.vx *= Math.exp(-dt * 6); b.vy *= Math.exp(-dt * 6); } b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * dt;
-      if (b.y > b.floor - 0.02 && b.k !== 'dust') { b.y = b.floor - 0.02; if (b.k === 'wet') { b.t = b.max; continue; } if (b.k === 'drop') { b.t = b.max; this.stains.ellipse(b.x * S, (b.floor + 0.015) * S, b.s * 2 * S, b.s * 0.5 * S).fill({ color: 0x5a0f1c, alpha: 0.8 }); continue; } b.vy *= -0.32; b.vx *= 0.55; b.vr *= 0.4; if (b.k === 'arm') { b.vr = 0; b.r += (Math.round(b.r / Math.PI) * Math.PI - b.r) * 0.4; } }
+      if (b.y > b.floor - 0.02 && b.k !== 'dust') { b.y = b.floor - 0.02; if (b.k === 'wet') { b.t = b.max; continue; } if (b.k === 'drop') { b.t = b.max; this.stains.ellipse(b.x * S, (b.floor + 0.015) * S, b.s * 2 * S, b.s * 0.5 * S).fill({ color: 0x5a0f1c, alpha: 0.8 }); continue; } b.vy *= -0.32; b.vx *= 0.55; b.vr *= 0.4; if (b.k === 'carton') { b.vr = 0; b.r += (Math.round(b.r / 1.5708) * 1.5708 - b.r) * 0.3; } if (b.k === 'arm') { b.vr = 0; b.r += (Math.round(b.r / Math.PI) * Math.PI - b.r) * 0.4; } }
       const k = 1 - b.t / b.max; if (k <= 0) continue; const X = b.x * S, Y = b.y * S, s = b.s * S;
       if (b.k === 'arm') { const c = Math.cos(b.r), n = Math.sin(b.r), bat = b.s === 1, L = [0.13, 0.31, 0.31, 0.1, 0.31, 0.45][b.s], Q = (p: number, q: number): [number, number] => [X + (p * c - q * n) * S, Y - 0.05 * S - (p * n + q * c) * S]; g.moveTo(...Q(-L, 0)).lineTo(...Q(L, 0)).stroke({ width: (bat ? 0.1 : 0.085) * S, color: bat ? 0xc08a52 : 0x0b0d14, cap: bat ? 'round' : 'butt', alpha: Math.min(1, k * 3) }); if (!bat) g.moveTo(...Q(-L * 0.7, 0)).lineTo(...Q(-L * 0.85, -0.12)).stroke({ width: 0.07 * S, color: 0x0b0d14, alpha: Math.min(1, k * 3) }); continue; }
+      if (b.k === 'carton') { const c = Math.cos(b.r), n = Math.sin(b.r); this.carton(g, (p, q) => [X + (p * c - (q - 0.5) * n) * S, Y - 0.5 * S - (p * n + (q - 0.5) * c) * S], 0.75 * Math.min(1, k * 3), true); continue; }
       if (b.k === 'helm') { const c = Math.cos(b.r), n = Math.sin(b.r); helmet(g, (p, q) => [X + (p * c - q * n) * S, Y - 0.17 * S - (p * n + q * c) * S], b.s >> 1); continue; }
       if (b.k === 'wet') { g.circle(X, Y, s * 0.8).fill({ color: 0xbfe6ff, alpha: k * 0.9 }); continue; }
       if (b.k === 'dust') g.circle(X, Y, s * (1.6 - k * 0.7)).fill({ color: 0xb9c3dc, alpha: k * 0.35 });
@@ -714,7 +722,7 @@ case 'hang': return hangPose(h.x * h.f);
     if (a.end === 'pin' && a.guard >= 0) { const X = a.x * S, Y = (a.y - 0.75) * S, R = 0.95 * S, q = Math.sin(performance.now() / 90) * 3; for (let i = 0; i < 4; i++) { const t = i * 1.571 + 0.785; g.moveTo(X + Math.cos(t - 0.45) * (R + q), Y + Math.sin(t - 0.45) * (R + q)).arc(X, Y, R + q, t - 0.45, t + 0.45).stroke({ width: 5, color: C.mint }); } }
     else if (a.end === 'cling' || a.end === 'mantle') g.circle(a.x * S, (a.y - 0.7) * S, 0.24 * S).stroke({ width: 4, color: col });
     else if (a.end === 'land') g.ellipse(a.x * S, a.y * S, 0.42 * S, 0.09 * S).stroke({ width: 4, color: col });
-    if (a.on) { const q = w.lv.out!.road!.cars[a.on.n], X = a.on.x; if (Math.abs(X - rearOf(q, w.place!.t)) > 0.12) for (const [, x0, x1, y0, y1] of q.parts) g.roundRect((X + x0) * S, y0 * S, (x1 - x0) * S, (y1 - y0) * S, 6).fill({ color: C.mint, alpha: 0.07 }).stroke({ width: 2, color: C.mint, alpha: 0.55 }); }
+    if (a.on) { const q = w.lv.out!.road!.cars[a.on.n], X = a.on.x; if (q.goes.length && Math.abs(X - rearOf(q, w.place!.t)) > 0.12) for (const [, x0, x1, y0, y1] of q.parts) g.roundRect((X + x0) * S, y0 * S, (x1 - x0) * S, (y1 - y0) * S, 6).fill({ color: C.mint, alpha: 0.07 }).stroke({ width: 2, color: C.mint, alpha: 0.55 }); }
   }
 
   private label(i: number): Text { while (this.texts.length <= i) { const t = new Text({ text: '', style: { fontFamily: 'Barlow Condensed', fontWeight: '700', fontSize: 15, fill: 0xffffff, stroke: { color: 0x070b18, width: 4, join: 'round' } }, resolution: 3 }); t.anchor.set(0.5, 0); this.texts.push(t); this.ui.addChild(t); } return this.texts[i]; }
