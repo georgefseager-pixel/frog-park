@@ -187,3 +187,5 @@ body #app .title .tops{display:flex;gap:8px;align-items:center;width:100%;margin
 #card{position:absolute;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;opacity:0;pointer-events:none}#card.on{opacity:1}#card h2{font:400 clamp(56px,26vh,120px)/1 Anton,Impact,sans-serif;text-transform:uppercase;margin:0;animation:push 2.6s ease-out both}#card p{margin:6px 0 0;font-size:22px;color:#aeb8d4;animation:rise .4s ease-out .15s both}#card.first h2,#card.end h2{color:var(--mint)}#card.end svg{height:30vh;width:auto}#card.end h2{font-size:clamp(40px,19vh,88px)}#card.end~#bcut{display:none}@keyframes push{from{transform:scale(.9);opacity:0}12%{opacity:1}to{transform:scale(1.04)}}
 #white{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#white.on{animation:pop .45s ease-out both}@keyframes pop{from{opacity:.75}to{opacity:0}}
 #bcut{position:absolute;right:calc(14px + var(--sr));bottom:calc(12% + 12px);z-index:1}
+
+.o.none,.t.none{--ac:#c9b79a}.trio .none{background:#3a352c;border-radius:3px}.trio .none:before{height:3px;opacity:.5}

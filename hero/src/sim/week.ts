@@ -59,6 +59,7 @@ export function obituary(r: Run, why: Cause, had: string[] = []): Story {
   if (b === -2) l.push(['Nightmare over', 'Parents tell children it’s safe to sleep'], ['Feared vigilante dead', 'Undertakers lose best customer']);
   if (n && !dead && !lost) l.push(['He never killed anyone', 'Somebody didn’t return the favour'], ['Kindest man in a mask, dead', `${n === 1 ? 'One call' : `${word(n)[0].toUpperCase() + word(n).slice(1)} calls`}, no bodies until his`]);
   if (dead > 9) l.push([`${dead} dead, then him`, 'Cemetery asks for a week off']); if (saved > 4) l.push([`He saved ${word(saved)} people`, 'They’ve clubbed together for a statue']);
+  if (r.lostPal) l.push(['Hero joins sidekick', 'They were always close']); else if (r.kit.includes('side')) l.push(['Hero dead, sidekick promoted', 'He\u2019ll be fourteen in March']); if (r.origin === 'none') l.push(['Man with no powers dead', 'Doctors say he was \u201cjust a man\u201d']);
   l.push(['Hero dead', n ? `He answered ${word(n)} ${n === 1 ? 'call' : 'calls'} before this one` : 'It was his first night'], ['Hero dies, crime sends flowers', 'Card read “Sorry. Not sorry.”'], ['City looking for new hero', 'Cape provided. Some repairs needed']);
   return l.find(([a]) => !had.includes(a)) ?? l[0];
 }
@@ -88,7 +89,7 @@ export function choices(p: Prog, rnd: () => number): Origin[] {
 }
 export const fresh = (): Prog => ({ weeks: 0, beat: [], foe: '', far: 0, looks: [], miles: [], tried: [], obits: [], used: [], four: [] });
 /** Calls you have to have got through in one week before this origin turns up. */
-export const NEEDS: Record<string, number> = { gadget: 0, alien: 0, beast: 0, skill: 0, any: 2, rad: 2, occult: 4 };
+export const NEEDS: Record<string, number> = { gadget: 0, alien: 0, beast: 0, skill: 0, none: 3, any: 2, rad: 2, occult: 4 };
 export const known = (p: Prog, o: string) => p.far >= (NEEDS[o] ?? 0);
 export interface Won { looks: string[]; miles: MileId[]; origins: string[]; powers: PowerId[] }
 /** What you've learned from the people you've beaten, and how. */

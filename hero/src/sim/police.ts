@@ -77,6 +77,12 @@ export function brawl(w: World, g: Guard): boolean {
   if (g.kind === 'shot' && d > T.shotRange * 0.8) { goTo(w, g, o.x, o.y, T.guardRun * 0.7, 2); return true; }
   aimAt(w, g, o.x, o.y - 0.95, T.crookWild, mate(w, g, o.x, o.y - 0.95, o)); return true;
 }
+/** The same, against someone who isn't one of theirs or the law: your friend. */
+export function brawls(w: World, g: Guard, x: number, y: number, up: number, d: number, land: () => void) {
+  g.st = 'fight'; g.t = 0; g.wary = 1; g.job = 'none'; g.blind = 0; g.lx = x; g.ly = y; g.vx = 0; if (g.cd > 0) g.cd -= DT;
+  if (g.kind === 'thug') { if (g.aimT > 0) { g.aimT += DT; if (g.aimT >= T.thugSwing) { g.aimT = 0; g.cd = 0.9; fx(w, 'gswing', g.x, g.y - 1.2); if (d < 1.3) land(); } } else if (d < 1.1) { g.f = Math.sign(x - g.x) || g.f; if (g.cd <= 0) g.aimT = DT; } else goTo(w, g, x, y, T.thugRun, 0.8); return; }
+  if (g.kind === 'shot' && d > T.shotRange * 0.8) { goTo(w, g, x, y, T.guardRun * 0.7, 2); return; } aimAt(w, g, x, y - up, T.crookWild, mate(w, g, x, y - up));
+}
 /** Somebody else is driving him, and he's shown it. Until he does, nobody knows. The dead don't get the benefit of the doubt. */
 const turned = (g: Guard) => g.mind > 0 && (g.wild || g.risen);
 /** An officer goes down, and it wasn't you. */

@@ -4,7 +4,7 @@ import { band } from './rep';
 import { FOES, type FoeId } from './foes';
 import { carried, type TitleId } from './titles';
 /** Ways to win. Each one, the first time, is worth something to wear and a power to look out for. A win is getting to Saturday and beating whoever is there. */
-export type MileId = 'any' | 'gadget' | 'alien' | 'rad' | 'occult' | 'beast' | 'skill' | 'loved' | 'feared' | 'stay' | TitleId | FoeId;
+export type MileId = 'any' | 'gadget' | 'alien' | 'rad' | 'occult' | 'beast' | 'skill' | 'none' | 'pal' | 'loved' | 'feared' | 'stay' | TitleId | FoeId;
 export interface Mile { name: string; how: string; look: string; power: PowerId; met: (r: Run) => boolean }
 const from = (o: string) => (r: Run) => r.origin === o;
 /** Any title will do it, including the ones nobody wants. */
@@ -18,6 +18,8 @@ export const MILES: Record<MileId, Mile> = {
   occult: { name: 'Overdue book', how: 'Win with the Occult', look: 'robe', power: 'hex', met: from('occult') },
   beast: { name: 'House-trained', how: 'Win as an Animal', look: 'fur', power: 'wolf', met: from('beast') },
   skill: { name: 'Year twenty', how: 'Win Trained', look: 'gi', power: 'duel', met: from('skill') },
+  none: { name: 'Anyone could do it', how: 'Win with Nothing', look: 'plain', power: 'trip', met: from('none') },
+  pal: { name: 'Bring your kid to work', how: 'Win with your Sidekick alive', look: 'match', power: 'drone', met: (r) => r.kit.includes('side') },
   any: { name: 'Full house', how: 'Win as a Wildcard', look: 'motley', power: 'lucky', met: from('any') },
   loved: { name: 'There\u2019s a mural', how: 'Win while Loved', look: 'gold', power: 'bees', met: (r) => band(r.rep) === 2 },
   feared: { name: 'Under the bed', how: 'Win while Feared', look: 'black', power: 'raise', met: (r) => band(r.rep) === -2 },
@@ -39,7 +41,7 @@ export const MILES: Record<MileId, Mile> = {
   lord: versus('lord', 'Notice to quit', 'red'), twins: versus('twins', 'Two for one', 'pair'), surgeon: versus('surgeon', 'Second opinion', 'scrubs'), major: versus('major', 'Bigger game', 'safari'),
   overtime: versus('overtime', 'Time and a half', 'clock'), switch: versus('switch', 'Wrong coat', 'swapped'), everyman: versus('everyman', 'The real one', 'office'), hush: versus('hush', 'Quiet please', 'muffs'),
 };
-export const GROUPS: [string, MileId[]][] = [['Win a week', ['gadget', 'alien', 'rad', 'occult', 'beast', 'skill', 'any', 'loved', 'feared', 'stay']], ['Make a name', ['pacifist', 'nokill', 'nomercy', 'ghost', 'home', 'cannon', 'untouched', 'swift', 'badge', 'outlaw', 'butcher', 'quitter', 'last', 'copkiller']], ['Beat a villain', ['lord', 'twins', 'surgeon', 'major', 'overtime', 'switch', 'everyman', 'hush']]];
+export const GROUPS: [string, MileId[]][] = [['Win a week', ['gadget', 'alien', 'rad', 'occult', 'beast', 'skill', 'none', 'any', 'pal', 'loved', 'feared', 'stay']], ['Make a name', ['pacifist', 'nokill', 'nomercy', 'ghost', 'home', 'cannon', 'untouched', 'swift', 'badge', 'outlaw', 'butcher', 'quitter', 'last', 'copkiller']], ['Beat a villain', ['lord', 'twins', 'surgeon', 'major', 'overtime', 'switch', 'everyman', 'hush']]];
 export const ALL_MILES = Object.keys(MILES) as MileId[];
 /** The milestone that teaches this power, if one does. */
 export const mileOf = (p: string): MileId | undefined => ALL_MILES.find((m) => MILES[m].power === p);

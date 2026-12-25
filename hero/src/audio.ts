@@ -148,6 +148,18 @@ export class Sound {
       case 'hush': this.o('sine', 660, 60, 0.7, 0.22); this.n(0.6, 'lowpass', 2400, 90, 0.3); break;
       case 'rise': this.o('triangle', 160, 420, 0.4, 0.26); this.o('triangle', 240, 630, 0.4, 0.16, 0.08); break;
       case 'track': this.o('sine', 1150, 1130, 0.09, 0.1); break;
+      case 'stayput': this.o('triangle', 660, 440, 0.12, 0.2); break;
+      case 'heel': this.o('triangle', 440, 700, 0.1, 0.2); this.o('triangle', 440, 700, 0.1, 0.2, 0.12); break;
+      case 'palhit': this.n(0.05, 'bandpass', 1500, 900, 0.35); break;
+      case 'palgone': this.o('sine', 440, 110, 0.9, 0.4); this.o('sine', 330, 82, 1.2, 0.3, 0.15); break;
+      case 'rest': this.o('sine', 220, 165, 0.5, 0.2); this.n(0.5, 'lowpass', 500, 200, 0.2); break;
+      case 'coin': for (const [i, f] of [2300, 2700, 2500, 2900].entries()) this.o('triangle', f, f, 0.12, 0.13 / (i + 1), i * 0.1); break;
+      case 'pan': this.o('triangle', 700, 690, 0.4, 0.14); break;
+      case 'drill': for (let i = 0; i < 7; i++) this.o('square', 1180, 1180, 0.13, 0.12, i * 0.19); break;
+      case 'clip': this.n(0.04, 'bandpass', 2200, 1800, 0.35); this.n(0.03, 'bandpass', 2600, 2200, 0.3, 0.12); break;
+      case 'trip': this.o('sawtooth', 120, 30, 0.5, 0.35); this.n(0.12, 'bandpass', 900, 300, 0.6); break;
+      case 'drone': this.o('sawtooth', 90, 190, 0.5, 0.12); this.o('triangle', 180, 380, 0.5, 0.1); break;
+      case 'droned': this.o('sawtooth', 190, 60, 0.35, 0.12); break;
       case 'sham': this.o('sine', 110, 36, 0.3, 0.8); this.n(0.2, 'lowpass', 500, 80, 0.6); this.o('triangle', 392, 196, 0.7, 0.12, 0.2); break;
       case 'unsham': this.o('sawtooth', 120, 480, 0.18, 0.3); this.n(0.16, 'bandpass', 700, 2200, 0.5); break;
       case 'stop': this.o('sine', 880, 40, 0.5, 0.5); this.n(0.35, 'lowpass', 3000, 60, 0.5); this.o('square', 1500, 1500, 0.03, 0.12, 0.55); this.o('square', 1200, 1200, 0.03, 0.12, 1.05); break;

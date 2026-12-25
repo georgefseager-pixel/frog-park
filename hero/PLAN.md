@@ -557,7 +557,7 @@ This document.
 **Built early (0.12.0): milestones, two more origins, Glide.**
 
 - **Six origins, four on offer each week.** Animal is quick and up close. Trained starts with two moves and earns another for every man beaten by hand.
-- **29 milestones**, on the main menu. All of them need a won week. Ten are for how you won (each origin, Loved, Feared, never missing a call), eleven for the title you won with, wanted or not, and eight for the villain you beat. Each gives one costume and one power. The powers join the pool for later weeks, and the first new one for your origin is always offered: more choice, not more strength.
+- **34 milestones**, on the main menu. All of them need a won week. Ten are for how you won (each origin, Loved, Feared, never missing a call), eleven for the title you won with, wanted or not, and eight for the villain you beat. Each gives one costume and one power. The powers join the pool for later weeks, and the first new one for your origin is always offered: more choice, not more strength.
 - **The first costume is whatever was in the laundry.** The good ones are earned.
 - **Glide** (Gadgets): a leap that goes nearly straight, and takes out the first man in the way.
 - **People don't look up.** Calm men can't see much above head height, so a ceiling or a rooftop is safer. Men who are suspicious look higher, and men in a fight higher still.
@@ -577,6 +577,15 @@ This document.
 - **Hostages can be hit** by anyone's bullets.
 - **Quitter costs you every other title; a second walk-out is your Last Chance**: no leaving until the job is done, one fewer power on offer, for the rest of the week. Its milestone teaches Play dead.
 - **A door or a window you can open at street level on both sides** of every building.
+
+**Added in 0.14.0**
+
+- **Ordinary powers**, weaker than the real ones but handy: Sidekick, Well Rested, Loose change, Frying pan, Fire alarm, Clipboard and Trip the fuse. Any origin can be offered one now and then.
+- **Sidekick.** Follows your exact path. Does nothing until you do; then knocks out if you knock out, kills if you kill. Tap to make him wait. If he dies he's gone for the week.
+- **Nothing**, a new origin. Ordinary powers only, no wildcards.
+- **Two milestones**: win as Nothing; win with your sidekick alive.
+- **Enemies call for help.** Someone who has seen you shouts after 0.8 s and again every 4 s, heard 15 m away. A found body does the same. Someone hurrying to a noise takes friends along. Put them down before they shout and nobody comes.
+- **Windows.** You could climb through a shut window, boarded or glass. No longer. A full leap now breaks boards from any angle.
 
 Things to find out by playing:
 
