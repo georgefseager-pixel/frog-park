@@ -12,8 +12,8 @@ const n1 = (v) => (v * S).toFixed(1);
 
 // What each area has to offer, once somebody has been to look.
 const OFFERS = {
-  marsh: 'Giant reeds that grow twice as fast, wild herbs, two ponds, and marsh frogs in colours of their own. But mud slows everyone down, and mist hides the rabbits until the day they come.',
-  hill: 'Pebbles, for stone cottages, tough walls and quick stepping stones, and a long view from a watchtower. But it is dry, with no pond, so it will need wells.',
+  marsh: { good: [['i-reed', 'Fast reeds'], ['i-water', '2 ponds'], ['i-gem', 'New frogs']], bad: [['i-fog', 'Mist'], ['i-boot', 'Slow mud']] },
+  hill: { good: [['i-pebble', 'Pebbles'], ['b-tower', 'Long views']], bad: [['i-dry', 'No pond']] },
 };
 const CAP = { marsh: '#3f9c97', hill: '#eda23c' };
 const ROOF = { house: '#e8574a', cottage: '#d9a94a', stump: '#a8774b', larder: '#d98652', clinic: '#7fcfb2', nursery: '#6fc6dd', well: '#6fc6dd', hut: '#e0b862', farm: '#a5793f', reeds: '#7fae5a', bigreeds: '#5f9d5a', herbs: '#58a94f', graveyard: '#5f9a58', quarry: '#b8b2a4', wall: '#a9a497', hedge: '#3f8f3a', guard: '#d8c08a', tower: '#9a6a3e' };
@@ -71,13 +71,13 @@ export function mapDots(sim) {
 // The whole page. `ui` lends its helpers for headings, links and icons.
 export function mapPage(ui, cam, icon, esc) {
   const sim = ui.sim, town = sim.town, V = sim.valley;
-  const cards = [];
+  const cards = [], chip = (cls) => ([art, text]) => `<span class="${cls}">${icon(art)}${text}</span>`;
   const nb = neighbourhoods(sim);
   if (nb.length > 1) {
     for (const n of nb) {
       cards.push(`<div class="area open a-${n.id}">
         <div class="ahead"><b>${esc(n.name)}</b><button class="round tiny" type="button" data-do="renameArea" data-arg="${n.id}" aria-label="Rename ${esc(n.name)}">${icon('i-pencil')}</button>
-          <button class="btn small" type="button" data-do="goArea" data-arg="${n.id}">Go there</button></div>
+          <button class="btn small" type="button" data-do="goArea" data-arg="${n.id}">Go</button></div>
         <span class="chips"><span>${icon('i-gens')}${n.frogs} ${n.frogs === 1 ? 'frog' : 'frogs'}</span><span>${icon('i-heart')}${n.families} ${n.families === 1 ? 'couple' : 'couples'}</span><span>${icon('b-house')}${n.beds} beds</span></span>
         ${n.needs ? `<p class="need">${n.needs}.</p>` : ''}</div>`);
     }
@@ -87,22 +87,22 @@ export function mapPage(ui, cam, icon, esc) {
     const name = AREAS[id].name, trip = V.trips.find((t) => t.to === id), who = trip && sim.frogs[trip.f];
     const see = `<button class="btn small" type="button" data-do="goTrail" data-arg="${id}">Show me</button>`;
     let body;
-    if (!town.size) body = '<p>The woods are too thick for a little camp. Grow into a hamlet first.</p>';
+    if (!town.size) body = '<p>Become a hamlet to go further.</p>';
     else if (V.opening === id) {
       const P = priceOf(sim), k = Math.min(100, Math.round((V.work / P.work) * 100)), crew = crewSize(sim);
-      body = `<p>${crew ? `${crew} ${crew === 1 ? 'frog is' : 'frogs are'} clearing the way.` : 'Nobody is clearing the way just now.'} Frogs with no job help by themselves, and you can drop up to ${CREW} at the signpost.</p><i class="bar"><b style="width:${k}%"></b></i>${see}`;
+      body = `<i class="bar"><b style="width:${k}%"></b></i><div class="act"><p>Clearing the way: ${crew} of ${CREW} frogs</p>${see}</div>`;
     } else if (!V.seen[id]) {
-      body = who ? `<p>${named(who, esc)} is out there now, and should be back in a day or two.</p>`
-        : `<p>Nobody has ever been there. Drop a grown frog at the signpost on the ${AREAS[id].side} side to send it exploring.</p>${see}`;
+      body = who ? `<p>${named(who, esc)} is exploring. Back soon!</p>`
+        : `<div class="act"><p>Drop a frog at the ${AREAS[id].side} signpost to explore.</p>${see}</div>`;
     } else {
       const P = priceOf(sim), why = openBlock(sim, id);
-      body = `<p>${OFFERS[id]}</p>${who ? `<p>${named(who, esc)} is out there now.</p>` : ''}
-        <button class="btn wide ${why ? '' : 'go'}" type="button" data-do="openArea" data-arg="${id}" ${why ? 'disabled' : ''}>${ui.confirm === `open-${id}` ? `Really open ${name} first?` : `Clear the way (${P.reeds} reeds, ${P.flies} flies)`}</button>${why ? `<p class="need">${why}.</p>` : ''}`;
+      body = `<span class="chips">${OFFERS[id].good.map(chip('')).join('')}${OFFERS[id].bad.map(chip('warn')).join('')}</span>${who ? `<p>${named(who, esc)} is exploring.</p>` : ''}
+        <button class="btn wide ${why ? '' : 'go'}" type="button" data-do="openArea" data-arg="${id}" ${why ? 'disabled' : ''}>${ui.confirm === `open-${id}` ? `Open ${name} first?` : `Open it<span class="cost"><i class="${town.reeds < P.reeds ? 'short' : ''}">${icon('i-reed')}${P.reeds}</i><i class="${town.flies < P.flies ? 'short' : ''}">${icon('i-fly')}${P.flies}</i></span>`}</button>${/room/.test(why) ? `<p class="need">${why}.</p>` : ''}`;
     }
     cards.push(`<div class="area shut a-${id}"><div class="ahead"><b>${V.seen[id] || town.size ? name : 'Beyond the trees'}</b></div>${body}</div>`);
   }
   const favs = sim.here.filter((f) => f.fav && !f.dead);
-  const fav = `<h3>Your favourites</h3><p class="note">${favs.length ? ui.links(favs, 12) : 'Tap a frog, then the star on its card. You will hear its news first, and find it here.'}</p>`;
-  return `${plan(sim, cam)}<p class="tip">Tap the map to go there.</p>${cards.join('')}${fav}`;
+  const fav = (favs.length ? ui.folk('Favourites', favs.map((f) => [f]), 15) : '<h3>Favourites</h3><p class="note">Star a frog to find it here.</p>');
+  return `${plan(sim, cam)}<p class="tip">Tap to go there</p>${cards.join('')}${fav}`;
 }
 

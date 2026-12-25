@@ -14,223 +14,223 @@ export const WORK_FROM = 0.03, WORK_TO = 0.64, BED_AT = 0.735;
 export const KINDS = {
   stump: {
     name: 'Town stump', w: 2, h: 2, cost: 0, work: 0, solid: true, tall: 92, flies: 15, reeds: 40, herbs: 4, pebbles: 10, rope: 8, pies: 8, bricks: 8, tonic: 3,
-    about: 'The heart of the town. Holds a few flies and the reed pile.',
+    about: 'The heart of the town.',
   },
   house: {
     name: 'Mushroom house', w: 2, h: 2, cost: 10, work: 36, solid: true, tall: 96, beds: 2, hp: 30,
-    about: 'Beds for two frogs.',
+    about: 'A cosy home.',
   },
   farm: {
     name: 'Bug farm', w: 3, h: 2, cost: 8, work: 28, solid: false, tall: 14, jobs: 2, makes: 'flies', every: 17, job: 'Bug catcher', hp: 10,
-    about: 'Two bug catchers raise flies here. Flies are food.',
+    about: 'Flies to eat.',
   },
   reeds: {
     name: 'Reed bed', w: 2, h: 2, cost: 5, work: 20, solid: false, tall: 14, jobs: 2, makes: 'reeds', every: 13, job: 'Reed cutter',
-    about: 'Two reed cutters grow reeds here. Reeds are for building.',
+    about: 'Reeds to build with.',
   },
   larder: {
     name: 'Larder', w: 2, h: 2, cost: 12, work: 36, solid: true, tall: 80, flies: 40, hp: 34,
-    about: 'Keeps 40 more flies and stops them spoiling.',
+    about: 'Keeps flies fresh.',
   },
   nursery: {
     name: 'Nursery pond', w: 2, h: 2, cost: 8, work: 26, solid: false, tall: 14, jobs: 1, every: 7, job: 'Nursery minder', tool: 'net', brood: 6,
-    about: 'Couples lay their eggs here. A minder feeds the tadpoles flies until they hop out as froglets.',
+    about: 'Where couples lay their eggs.',
   },
   graveyard: {
     name: 'Graveyard', w: 3, h: 2, cost: 6, work: 24, solid: false, tall: 16, jobs: 1, every: 30, job: 'Undertaker', tool: 'sickle', plots: 8,
-    about: 'A quiet place to rest. The undertaker carries the departed here, and families come to visit.',
+    about: 'Where frogs are laid to rest.',
   },
   well: {
     name: 'Well', w: 1, h: 1, cost: 6, work: 18, solid: true, tall: 40, hp: 20,
-    about: 'Clean water close to hand, whatever the weather: in a drought, and when the ponds freeze.',
+    about: 'Clean water, even in a drought.',
   },
   herbs: {
     name: 'Herb garden', w: 2, h: 2, cost: 6, work: 22, solid: false, tall: 14, jobs: 1, makes: 'herbs', every: 34, job: 'Herbalist', tool: 'sickle',
-    about: 'A herbalist grows herbs here for the clinic. Nothing grows in winter.',
+    about: 'Herbs for the clinic.',
   },
   clinic: {
     name: 'Clinic', w: 2, h: 2, cost: 14, work: 40, solid: true, tall: 88, jobs: 1, every: 30, job: 'Nurse', tool: 'none', ward: 2, herbs: 8, hp: 30,
-    about: 'Drop a sick frog here and the nurse will treat it. Most cures take a herb.',
+    about: 'Cures sick frogs.',
   },
   // ---- against the rabbits ----
   hedge: {
     name: 'Hedge', w: 1, h: 1, cost: 2, work: 7, solid: false, tall: 34, hp: 8, fence: true,
-    about: 'A thick bramble hedge. Frogs hop over it; rabbits have to chew through. Build them in a row.',
+    about: 'Slows rabbits down.',
   },
   snare: {
     name: 'Snare', w: 1, h: 1, cost: 3, work: 8, solid: false, tall: 10, trap: true, hp: 10,
-    about: 'Catches the first rabbit that steps in it and holds it for a while. Set again each dawn.',
+    about: 'Catches one rabbit a day.',
   },
   guard: {
     name: 'Guard post', w: 2, h: 2, cost: 8, work: 24, solid: false, tall: 30, jobs: 2, every: 30, job: 'Guard', tool: 'spear', hp: 14,
-    about: 'Guards drill here with reed spears. When rabbits come, the guards fight them, day or night.',
+    about: 'Guards fight off rabbits.',
   },
   tower: {
     name: 'Watchtower', w: 1, h: 1, cost: 10, work: 30, solid: true, tall: 150, jobs: 1, every: 30, job: 'Lookout', tool: 'none', post: true, hp: 24,
-    about: 'A lookout up top spots a raid half a day sooner, sees where it will come from, and throws pebbles at rabbits.',
+    about: 'Spots raids early.',
   },
   // ---- for a bigger town ----
   flowers: {
     name: 'Flower bed', w: 1, h: 1, cost: 3, work: 8, solid: false, tall: 18, deco: true, hp: 6,
-    about: 'Pretty flowers. Frogs nearby are a little happier.',
+    about: 'Cheers up frogs nearby.',
   },
   lantern: {
     name: 'Lantern', w: 1, h: 1, cost: 5, work: 12, solid: true, tall: 70, deco: true, hp: 10,
-    about: 'A glow-worm lantern on a post. Frogs nearby are a little happier, and it lights the way at night.',
+    about: 'A warm glow at night.',
   },
   // More decorations. Each lifts the mood of frogs nearby, like the flower bed, and has a
   // little touch of its own. near: how close a frog must be for that touch.
   bench: {
     name: 'Log bench', w: 1, h: 1, cost: 3, work: 8, solid: false, tall: 20, deco: true, hp: 8, near: 80,
-    about: 'Frogs like to sit by it, and a sit here rests them a little.',
+    about: 'A nice place to sit and rest.',
   },
   dew: {
     name: 'Dew bowl', w: 1, h: 1, cost: 5, work: 12, solid: true, tall: 30, deco: true, hp: 10, near: 130,
-    about: 'A stone bowl of rain and dew. Frogs nearby dry out more slowly.',
+    about: 'Keeps skin damp nearby.',
   },
   ring: {
     name: 'Fairy ring', w: 2, h: 2, cost: 6, work: 14, solid: false, tall: 14, deco: true, hp: 8, near: 50,
-    about: 'A ring of little toadstools. Idle frogs hop in to dance, which is great fun.',
+    about: 'Frogs hop in to dance.',
   },
   owl: {
     name: 'Owl totem', w: 1, h: 1, cost: 6, work: 16, solid: true, tall: 80, deco: true, hp: 14, near: 150,
-    about: 'A carved owl on a post. Rabbits near it get nervous and take shorter hops.',
+    about: 'Makes rabbits nervous.',
   },
   chimes: {
     name: 'Wind chimes', w: 1, h: 1, cost: 4, work: 10, solid: true, tall: 64, deco: true, hp: 8, near: 150,
-    about: 'Shells and reeds that tinkle in the breeze. Frogs asleep in houses nearby rest better.',
+    about: 'Sweeter sleep nearby.',
   },
   statue: {
     name: 'Frog statue', w: 1, h: 1, cost: 12, work: 30, solid: true, tall: 70, deco: true, hp: 30, reach: 240, weight: 2,
-    about: 'A stone frog, striking a pose. Cheers up frogs from further away, and counts as two decorations.',
+    about: 'Cheers up frogs from afar.',
   },
   picket: {
     name: 'Picket fence', w: 1, h: 1, cost: 1, work: 3, solid: false, tall: 28, deco: true, hp: 4, row: true, weight: 0.34,
-    about: 'White pickets that join up as you lay them. Just for looks: anyone can hop over.',
+    about: 'Joins up as you lay it.',
   },
   pinwheels: {
     name: 'Pinwheels', w: 1, h: 1, cost: 3, work: 6, solid: false, tall: 50, deco: true, hp: 5,
-    about: 'Three bright pinwheels. The wilder the weather, the faster they whirl.',
+    about: 'They whirl in the wind.',
   },
   lilytub: {
     name: 'Lily tub', w: 1, h: 1, cost: 4, work: 8, solid: true, tall: 40, deco: true, hp: 8,
-    about: 'Half a barrel of water with lilies and bulrushes in it.',
+    about: 'A tiny pond in a barrel.',
   },
   arch: {
     name: 'Rose arch', w: 2, h: 1, cost: 6, work: 14, solid: false, tall: 70, deco: true, hp: 8,
-    about: 'An arch of climbing roses. Lovely over a path, and frogs can hop right through.',
+    about: 'Lovely over a path.',
   },
   topiary: {
     name: 'Frog topiary', w: 1, h: 1, cost: 8, work: 20, solid: true, tall: 60, deco: true, hp: 12,
-    about: 'A bush, clipped with great care into the shape of a frog.',
+    about: 'A bush, shaped like a frog.',
   },
   hammock: {
     name: 'Hammock', w: 2, h: 1, cost: 5, needs: { rope: 2 }, work: 12, solid: false, tall: 38, deco: true, hp: 8, near: 85,
-    about: 'Slung between two posts. Like a bench, a sit beside it rests a tired frog.',
+    about: 'Rests a tired frog.',
   },
   fairylights: {
     name: 'Fairy lights', w: 2, h: 1, cost: 4, needs: { rope: 1 }, work: 12, solid: false, tall: 56, deco: true, hp: 8,
-    about: 'A string of coloured bulbs that glow all night.',
+    about: 'They glow all night.',
   },
   gnome: {
     name: 'Garden gnome', w: 1, h: 1, cost: 2, needs: { bricks: 1 }, work: 10, solid: true, tall: 52, deco: true, hp: 12,
-    about: 'A small gnome, fishing. Was it facing that way yesterday?',
+    about: 'Did he just move?',
   },
   blossom: {
     name: 'Blossom tree', w: 2, h: 2, cost: 14, work: 30, solid: true, tall: 96, deco: true, hp: 30, reach: 240, weight: 2,
-    about: 'Pink in spring, green in summer, gold in autumn and white in winter. Counts as two decorations.',
+    about: 'Changes with the seasons.',
   },
   sundial: {
     name: 'Sundial', w: 1, h: 1, cost: 0, stone: 8, work: 20, solid: true, tall: 36, deco: true, hp: 20,
-    about: 'It really does tell the time, as long as the sun is out.',
+    about: 'It really tells the time.',
   },
   // One keeper looks after the water for about twenty-five frogs.
   hut: {
     name: 'Pond hut', w: 1, h: 1, cost: 6, work: 18, solid: true, tall: 56, jobs: 1, every: 9, job: 'Pond keeper', tool: 'net', keeps: true, hp: 16,
-    about: 'A pond keeper goes round the banks from here and skims the ponds clean. Dirty water gives frogs pond rot.',
+    about: 'Keeps the ponds clean.',
   },
   // ---- from Reed Marsh and Pebble Hill ----
   // from: only once that area is open.  only: can only stand in that area.  stone: pebbles to place.
   bigreeds: {
     name: 'Giant reed bed', w: 3, h: 2, cost: 12, work: 34, solid: false, tall: 30, jobs: 2, makes: 'reeds', every: 6.5, job: 'Reed cutter', reeds: 40, from: 'marsh', only: 'marsh',
-    about: 'Reeds as tall as a house grow twice as fast, and it stacks 40 of them. Only in Reed Marsh.',
+    about: 'Reeds, twice as fast.',
   },
   quarry: {
     name: 'Pebble quarry', w: 3, h: 2, cost: 14, work: 36, solid: false, tall: 20, jobs: 2, makes: 'pebbles', every: 16, job: 'Quarrier', tool: 'hammer', pebbles: 40, from: 'hill', only: 'hill',
-    about: 'Two quarriers dig up pebbles, winter and summer. Only on Pebble Hill.',
+    about: 'Pebbles, all year round.',
   },
   cottage: {
     name: 'Stone cottage', w: 2, h: 2, cost: 12, stone: 14, work: 60, solid: true, tall: 92, beds: 4, hp: 95, from: 'hill',
-    about: 'Beds for four frogs behind thick stone walls. Even a bruiser struggles to knock it down.',
+    about: 'A tough stone home.',
   },
   wall: {
     name: 'Pebble wall', w: 1, h: 1, cost: 0, stone: 3, work: 9, solid: false, tall: 30, hp: 26, tough: 26, fence: true, from: 'hill',
-    about: 'Much tougher than a hedge. Frogs hop over it; rabbits would rather go round.',
+    about: 'Tougher than a hedge.',
   },
   stones: {
     name: 'Stepping stones', w: 1, h: 1, cost: 0, stone: 1, work: 0, solid: false, tall: 3, paving: true, from: 'hill',
-    about: 'Frogs hop along them half as fast again, even over mud. Lay them in a row.',
+    about: 'Frogs hop faster on these.',
   },
   // ---- goods made from goods ----
   // uses: what each batch takes.  yields: how many it makes.  keep: what it always leaves in the store.
   ropewalk: {
     name: 'Rope walk', w: 2, h: 2, cost: 12, work: 34, solid: false, tall: 40, jobs: 1, makes: 'rope', every: 26, uses: { reeds: 4 }, job: 'Rope maker', tool: 'none', rope: 12, hp: 14,
-    about: 'A rope maker twists four reeds into a length of rope. Rope is for better buildings.',
+    about: 'Rope, for better buildings.',
   },
   store: {
     name: 'Storehouse', w: 3, h: 2, cost: 18, work: 50, solid: true, tall: 84, reeds: 60, pebbles: 40, herbs: 10, hp: 44, holds: { rope: 30, pies: 40, bricks: 30, tonic: 10 },
     needs: { rope: 4 },
-    about: 'A big barn with room for reeds, pebbles, and everything the town makes.',
+    about: 'Room for more of everything.',
   },
   kitchen: {
     name: 'Pie kitchen', w: 2, h: 2, cost: 14, work: 40, solid: false, tall: 44, jobs: 1, makes: 'pies', every: 34, uses: { flies: 4 }, yields: 2, job: 'Pie maker', tool: 'none', pies: 12, hp: 14, needs: { rope: 2 },
-    about: 'A pie maker bakes four flies into two pies. A pie fills a frog right up, never goes off, and rabbits leave it alone.',
+    about: 'Pies fill frogs up and never spoil.',
   },
   still: {
     name: 'Tonic still', w: 2, h: 2, cost: 14, work: 40, solid: false, tall: 44, jobs: 1, makes: 'tonic', every: 48, uses: { herbs: 2 }, job: 'Tonic maker', tool: 'none', tonic: 8, hp: 14, needs: { rope: 3 },
-    about: 'Two herbs make a bottle of tonic. A nurse with tonic cures any illness in a fraction of the time.',
+    about: 'Tonic cures the sick faster.',
   },
   kiln: {
     name: 'Brick kiln', w: 2, h: 2, cost: 14, work: 44, solid: false, tall: 44, jobs: 1, makes: 'bricks', every: 32, uses: { pebbles: 3, reeds: 2 }, job: 'Brick maker', tool: 'none', bricks: 12, hp: 20, needs: { rope: 3 }, from: 'hill',
-    about: 'Three pebbles, fired with two reeds, make a brick. Bricks are for the finest buildings.',
+    about: 'Bricks, for the finest buildings.',
   },
   // ---- a town worth living in ----
   school: {
     name: 'School', w: 3, h: 2, cost: 24, work: 70, solid: false, tall: 50, jobs: 1, every: 30, job: 'Teacher', tool: 'none', seats: 6, hp: 26, needs: { rope: 6 },
-    about: 'A teacher gives froglets their lessons. A frog that has been to school does every job a level better, all its life.',
+    about: 'Froglets grow up better at every job.',
   },
   band: {
     name: 'Bandstand', w: 2, h: 2, cost: 20, work: 60, solid: false, tall: 60, hear: 420, hp: 24, needs: { rope: 6 },
-    about: 'Three frogs play here every fine evening. Everyone in earshot comes to listen and sway.',
+    about: 'Music every fine evening.',
   },
   cafe: {
     name: 'Fly café', w: 3, h: 2, cost: 30, work: 80, solid: false, tall: 50, jobs: 1, every: 30, job: 'Cook', tool: 'none', hp: 26, needs: { rope: 8, bricks: 8 },
-    about: 'With a cook in the kitchen, every fly fills a frog a third further, and lunch is a treat.',
+    about: 'Every fly fills a frog up more.',
   },
   board: {
     name: 'Diving board', w: 2, h: 2, cost: 16, work: 50, solid: false, tall: 60, hp: 20, needs: { rope: 8, bricks: 4 }, bank: true,
-    about: 'Goes beside a pond. Frogs climb up, bounce, and fling themselves in. Great fun.',
+    about: 'Bounce, leap, splash!',
   },
   // ---- the great works ----
   // stages: what each needs. The first is paid when the work is begun; `work` is for all of it.
   windmill: {
     name: 'Windmill', w: 3, h: 3, cost: 40, stone: 40, work: 1500, solid: true, tall: 190, great: true,
     stages: [{ name: 'footings' }, { name: 'tower', cost: { bricks: 24, rope: 8 } }, { name: 'cap', cost: { reeds: 60, rope: 16 } }, { name: 'sails', cost: { reeds: 40, rope: 26 } }],
-    about: 'A great work. Its sails drive every workshop in the town, half as fast again.', done: 'its sails turn over the rooftops.',
+    about: 'Workshops run half as fast again.', done: 'its sails turn over the rooftops.',
   },
   lighthouse: {
     name: 'Lighthouse', w: 3, h: 3, cost: 40, stone: 60, needs: { bricks: 12 }, work: 2200, solid: true, tall: 250, great: true,
     stages: [{ name: 'footings' }, { name: 'lower tower', cost: { bricks: 36, pebbles: 40 } }, { name: 'upper tower', cost: { bricks: 40, rope: 20 } }, { name: 'gallery', cost: { reeds: 60, rope: 30 } }, { name: 'lamp', cost: { bricks: 16, herbs: 16, tonic: 4 } }],
-    about: 'A great work. Every raid is seen coming, wherever it starts, through mist and all. No explorer is ever lost again.', done: 'its light sweeps the whole valley.',
+    about: 'Sees every raid coming.', done: 'its light sweeps the whole valley.',
   },
   fountain: {
     name: 'Giant frog fountain', w: 4, h: 4, cost: 60, stone: 80, needs: { bricks: 30 }, work: 3200, solid: true, tall: 170, great: true, deco: true, reach: 480, weight: 4, near: 380,
     stages: [{ name: 'basin' }, { name: 'plinth', cost: { bricks: 50, pebbles: 60 } }, { name: 'great frog', cost: { bricks: 70, rope: 30 } }, { name: 'gilding', cost: { bricks: 40, tonic: 8 } }, { name: 'water', cost: { rope: 40, pies: 40 } }],
-    about: 'A great work. Frogs near it never dry out, every pond stays cleaner, and it is a joy to look at.', done: 'the great frog spouts, and everybody cheers.',
+    about: 'Damp skin, clean ponds, happy frogs.', done: 'the great frog spouts, and everybody cheers.',
   },
   bell: {
     name: 'Alarm bell', w: 1, h: 1, cost: 5, work: 14, solid: true, tall: 74, hp: 16, alarm: true,
-    about: 'Ring it when rabbits come, and the frogs hide in the houses and the ponds.',
+    about: 'Ring it, and frogs run and hide.',
   },
 };
 // The order they appear in the build menu.
@@ -256,14 +256,14 @@ export const SIZES = [
 
 // Everything the town keeps in store. raw: gathered; the rest are made from them.
 export const GOODS = {
-  flies: { name: 'Flies', one: 'fly', many: 'flies', icon: 'i-fly', from: 'farm', raw: true, use: 'What frogs eat.' },
-  reeds: { name: 'Reeds', one: 'reed', many: 'reeds', icon: 'i-reed', from: 'reeds', raw: true, use: 'For building almost anything.' },
-  herbs: { name: 'Herbs', one: 'herb', many: 'herbs', icon: 'i-herb', from: 'herbs', raw: true, use: 'The nurse cures the sick with them.' },
-  pebbles: { name: 'Pebbles', one: 'pebble', many: 'pebbles', icon: 'i-pebble', from: 'quarry', raw: true, use: 'For cottages, walls and stepping stones.' },
-  rope: { name: 'Rope', one: 'rope', many: 'rope', icon: 'i-rope', from: 'ropewalk', use: 'For better buildings.' },
-  pies: { name: 'Fly pies', one: 'pie', many: 'pies', icon: 'i-pie', from: 'kitchen', use: 'Winter food, and feasts. They never go off.' },
-  bricks: { name: 'Bricks', one: 'brick', many: 'bricks', icon: 'i-brick', from: 'kiln', use: 'For the finest buildings.' },
-  tonic: { name: 'Tonic', one: 'tonic', many: 'tonics', icon: 'i-tonic', from: 'still', use: 'Cures the sick in a fraction of the time.' },
+  flies: { name: 'Flies', one: 'fly', many: 'flies', icon: 'i-fly', from: 'farm', raw: true, use: 'To eat' },
+  reeds: { name: 'Reeds', one: 'reed', many: 'reeds', icon: 'i-reed', from: 'reeds', raw: true, use: 'To build with' },
+  herbs: { name: 'Herbs', one: 'herb', many: 'herbs', icon: 'i-herb', from: 'herbs', raw: true, use: 'To cure the sick' },
+  pebbles: { name: 'Pebbles', one: 'pebble', many: 'pebbles', icon: 'i-pebble', from: 'quarry', raw: true, use: 'Stone buildings' },
+  rope: { name: 'Rope', one: 'rope', many: 'rope', icon: 'i-rope', from: 'ropewalk', use: 'Better buildings' },
+  pies: { name: 'Fly pies', one: 'pie', many: 'pies', icon: 'i-pie', from: 'kitchen', use: 'Winter food, feasts' },
+  bricks: { name: 'Bricks', one: 'brick', many: 'bricks', icon: 'i-brick', from: 'kiln', use: 'Finest buildings' },
+  tonic: { name: 'Tonic', one: 'tonic', many: 'tonics', icon: 'i-tonic', from: 'still', use: 'Fast cures' },
 };
 export const MADE = Object.keys(GOODS).filter((g) => !GOODS[g].raw);
 
@@ -289,24 +289,24 @@ export function pay(town, cost) { for (const [g, n] of Object.entries(cost)) tow
 // Working buildings can be improved twice where they stand. Each list runs over the three
 // levels: `beds`, `jobs` and so on are how many; `speed` is how fast the work goes. `gains` is what
 // the second and third levels bring, for the player, and `names` what a grander one is called.
-const QUICKER = { speed: [1, 1.35, 1.75], gains: ['Work goes a third faster', 'Work goes three quarters faster'] };
+const QUICKER = { speed: [1, 1.35, 1.75], gains: ['35% faster', '75% faster'] };
 export const UPGRADES = {
   house: { beds: [2, 4, 6], names: ['Mushroom house', 'Big mushroom house', 'Grand mushroom house'], gains: ['Beds for 4', 'Beds for 6'], costs: [{ reeds: 12 }, { reeds: 20, rope: 4, bricks: 6 }] },
   cottage: { beds: [4, 6, 8], names: ['Stone cottage', 'Big stone cottage', 'Stone manor'], gains: ['Beds for 6', 'Beds for 8'] },
   larder: { flies: [40, 100, 200], names: ['Larder', 'Big larder', 'Great larder'], gains: ['Holds 100 flies', 'Holds 200 flies'], costs: [{ reeds: 16 }, { reeds: 24, rope: 5, bricks: 8 }] },
-  store: { reeds: [60, 120, 200], pebbles: [40, 80, 140], herbs: [10, 20, 30], rope: [30, 50, 80], pies: [40, 80, 140], bricks: [30, 50, 80], tonic: [10, 20, 30], names: ['Storehouse', 'Big storehouse', 'Great storehouse'], gains: ['Room for twice as much', 'Room for more than three times as much'] },
+  store: { reeds: [60, 120, 200], pebbles: [40, 80, 140], herbs: [10, 20, 30], rope: [30, 50, 80], pies: [40, 80, 140], bricks: [30, 50, 80], tonic: [10, 20, 30], names: ['Storehouse', 'Big storehouse', 'Great storehouse'], gains: ['Twice the room', 'Three times the room'] },
   farm: QUICKER, reeds: QUICKER, bigreeds: QUICKER, quarry: QUICKER, herbs: QUICKER, hut: QUICKER,
   ropewalk: QUICKER, kitchen: QUICKER, still: QUICKER, kiln: QUICKER,
-  nursery: { brood: [6, 9, 12], speed: [1, 1.35, 1.75], gains: ['Room for 9 eggs and tadpoles', 'Room for 12 eggs and tadpoles'] },
-  clinic: { ward: [2, 3, 4], herbs: [8, 14, 20], gains: ['Three sickbeds', 'Four sickbeds'] },
-  guard: { jobs: [2, 3, 4], gains: ['Room for a third guard', 'Room for a fourth guard'] },
-  tower: { speed: [1, 1.35, 1.75], gains: ['Throws pebbles a third faster', 'Throws pebbles three quarters faster'] },
-  graveyard: { ease: [0.4, 0.6, 0.85], gains: ['A visit eases more grief', 'A visit eases twice the grief'] },
-  school: { speed: [1, 1.35, 1.75], seats: [6, 9, 12], gains: ['Seats for 9, and lessons go a third faster', 'Seats for 12, and lessons go three quarters faster'] },
-  band: { reach: [420, 640, 1000], gains: ['Heard half as far again', 'Heard right across the valley'] },
-  cafe: { fill: [0.6, 0.72, 0.9], gains: ['Meals are heartier', 'One meal fills a frog right up'] },
-  board: { high: [34, 44, 56], fun: [0.4, 0.55, 0.75], gains: ['A higher board, for a bigger splash', 'The highest board in the valley'] },
-  well: { drink: [0.8, 1, 1], gains: ['A drink wets the skin right through', 'A drink also lifts the spirits'] },
+  nursery: { brood: [6, 9, 12], speed: [1, 1.35, 1.75], gains: ['Room for 9', 'Room for 12'] },
+  clinic: { ward: [2, 3, 4], herbs: [8, 14, 20], gains: ['3 sickbeds', '4 sickbeds'] },
+  guard: { jobs: [2, 3, 4], gains: ['3 guards', '4 guards'] },
+  tower: { speed: [1, 1.35, 1.75], gains: ['Throws 35% faster', 'Throws 75% faster'] },
+  graveyard: { ease: [0.4, 0.6, 0.85], gains: ['Eases more grief', 'Eases twice the grief'] },
+  school: { speed: [1, 1.35, 1.75], seats: [6, 9, 12], gains: ['9 seats, 35% faster', '12 seats, 75% faster'] },
+  band: { reach: [420, 640, 1000], gains: ['Heard further away', 'Heard everywhere'] },
+  cafe: { fill: [0.6, 0.72, 0.9], gains: ['Bigger meals', 'One meal fills a frog'] },
+  board: { high: [34, 44, 56], fun: [0.4, 0.55, 0.75], gains: ['A bigger splash', 'The biggest splash'] },
+  well: { drink: [0.8, 1, 1], gains: ['Wets skin right through', 'Cheers frogs up too'] },
 };
 export const tierOf = (b) => b.level || (b.big ? 2 : 1);
 // Something that changes with a building's level, or `base` if it does not.
@@ -495,15 +495,15 @@ export function canPlace(town, world, kind, cx, cy) {
   const k = KINDS[kind];
   if (!k) return { ok: false, why: 'Unknown building' };
   if (!unlocked(town, kind)) return { ok: false, why: k.from && !town.open?.includes(k.from) ? `Comes with ${AREAS[k.from].name}` : `Unlocks when the town is a ${SIZES[sizeFor(kind)].name.toLowerCase()}` };
-  if (k.great && town.buildings.some((b) => b.kind === kind)) return { ok: false, why: 'The town has one already' };
-  if (k.bank && !world.ponds.some((p) => nearBank(p, (cx + k.w / 2) * CELL, (cy + k.h / 2) * CELL))) return { ok: false, why: 'It goes beside a pond' };
+  if (k.great && town.buildings.some((b) => b.kind === kind)) return { ok: false, why: 'Only one per town' };
+  if (k.bank && !world.ponds.some((p) => nearBank(p, (cx + k.w / 2) * CELL, (cy + k.h / 2) * CELL))) return { ok: false, why: 'Goes beside a pond' };
   if (k.paving) return canPave(town, world, k, cx, cy);
   const map = taken(town);
   for (let i = 0; i < k.w; i++) {
     for (let j = 0; j < k.h; j++) {
       if (!squareIsLand(world, cx + i, cy + j)) return { ok: false, why: inPond(world, (cx + i + 0.5) * CELL, (cy + j + 0.5) * CELL) ? 'Too wet here' : 'Outside the meadow' };
       if (k.only && areaAt((cx + i + 0.5) * CELL) !== k.only) return { ok: false, why: `Only in ${AREAS[k.only].name}` };
-      if (map.has(`${cx + i},${cy + j}`)) return { ok: false, why: map.get(`${cx + i},${cy + j}`) === 'b' ? 'Something is already here' : 'That would block a door' };
+      if (map.has(`${cx + i},${cy + j}`)) return { ok: false, why: map.get(`${cx + i},${cy + j}`) === 'b' ? 'Something is in the way' : 'Blocks a door' };
     }
     if (k.solid) {
       // The door needs a clear square in front of it.
@@ -524,9 +524,9 @@ function nearBank(p, x, y) {
 // Stepping stones go anywhere on land that no building covers, doorsteps included. On a
 // square that has them already, they are taken up again.
 function canPave(town, world, k, cx, cy) {
-  if (town.stones?.[stoneKey(cx, cy)]) return { ok: true, why: 'Take these stones up', lift: true };
+  if (town.stones?.[stoneKey(cx, cy)]) return { ok: true, why: 'Pick these up', lift: true };
   if (!squareIsLand(world, cx, cy)) return { ok: false, why: inPond(world, (cx + 0.5) * CELL, (cy + 0.5) * CELL) ? 'Too wet here' : 'Outside the meadow' };
-  if (buildingAt(town, (cx + 0.5) * CELL, (cy + 0.5) * CELL)) return { ok: false, why: 'Something is already here' };
+  if (buildingAt(town, (cx + 0.5) * CELL, (cy + 0.5) * CELL)) return { ok: false, why: 'Something is in the way' };
   if ((town.pebbles || 0) < k.stone) return { ok: false, why: `Needs ${k.stone} pebble` };
   return { ok: true, why: '' };
 }

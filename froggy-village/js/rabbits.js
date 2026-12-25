@@ -21,19 +21,19 @@ import { raidFrom, lookoutSees, misty } from './valley.js';
 export const RABBITS = {
   scout: {
     name: 'Scout', size: 1.45, hp: 2, hop: 76, dur: 0.3, rest: 0.12, load: 5, stomp: 0, flicks: 1, chew: 0.6, aggro: 0,
-    about: 'Small and quick. Steals a little food and runs. One flick sends it packing.',
+    about: 'Gone with one flick.',
   },
   raider: {
     name: 'Raider', size: 2.15, hp: 6, hop: 66, dur: 0.36, rest: 0.24, load: 12, stomp: 1, flicks: 3, chew: 1.2, aggro: 190,
-    about: 'The usual rabbit. Steals food and stomps frogs. Guards and snares stop it, or a few flicks.',
+    about: 'Out to steal flies and stomp frogs.',
   },
   bruiser: {
     name: 'Bruiser', size: 2.9, hp: 15, hop: 60, dur: 0.46, rest: 0.4, load: 16, stomp: 1.4, flicks: 0, chew: 5, aggro: 160, smash: true,
-    about: 'Huge. Smashes hedges and houses. Too heavy to flick: a poke only stuns it. Needs guards and watchtowers.',
+    about: 'Too heavy to flick. Needs guards.',
   },
   digger: {
     name: 'Digger', size: 1.85, hp: 5, hop: 64, dur: 0.34, rest: 0.26, load: 10, stomp: 0.8, flicks: 2, chew: 1, aggro: 170, digs: true,
-    about: 'Tunnels under hedges and pops up inside the town. Keep guards inside the walls.',
+    about: 'Hedges and walls are no help.',
   },
 };
 

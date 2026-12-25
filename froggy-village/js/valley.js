@@ -199,8 +199,8 @@ export function openBlock(sim, area) {
   const V = sim.valley, town = sim.town, P = priceOf(sim);
   if (isOpen(sim, area)) return 'Already open';
   if (V.opening) return V.opening === area ? 'The frogs are clearing the way' : `Finish the way into ${AREAS[V.opening].name} first`;
-  if (!V.seen[area]) return 'Nobody has been there yet. Send a frog to explore it';
-  if (capacity(town, 'reeds') < P.reeds) return `Needs ${P.reeds} reeds, more than the town can store. Grow the town first`;
+  if (!V.seen[area]) return 'Explore it first';
+  if (capacity(town, 'reeds') < P.reeds) return `Needs room for ${P.reeds} reeds`;
   if (town.reeds < P.reeds || town.flies < P.flies) return `Needs ${P.reeds} reeds and ${P.flies} flies`;
   return '';
 }
@@ -353,12 +353,12 @@ export function neighbourhoods(sim) {
 }
 // The first thing a neighbourhood is short of, in a few words, or ''.
 function needsOf(n) {
-  if (n.id === 'home' || !n.buildings) return n.buildings ? '' : 'Nobody lives here yet. Build a house';
-  if (!n.water) return 'No water near by. Build a well';
-  if (!n.homes) return 'Nowhere to sleep. Build a house';
-  if (n.frogs >= 6 && !n.food) return 'A long walk to every meal. Build a larder';
-  if (n.frogs >= 6 && !n.guards) return 'No guards here. Rabbits can come this way';
-  if (n.frogs >= 12 && !n.care) return 'No nurse near by. Build a clinic';
+  if (n.id === 'home' || !n.buildings) return n.buildings ? '' : 'Nobody lives here yet: build a house';
+  if (!n.water) return 'No water here: build a well';
+  if (!n.homes) return 'Nowhere to sleep: build a house';
+  if (n.frogs >= 6 && !n.food) return 'No food here: build a larder';
+  if (n.frogs >= 6 && !n.guards) return 'No guards here: build a guard post';
+  if (n.frogs >= 12 && !n.care) return 'No nurse here: build a clinic';
   return '';
 }
 

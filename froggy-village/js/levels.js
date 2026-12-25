@@ -4,19 +4,19 @@
 // frail: the odds a toss kills an old or sick frog.  flies / reeds: what the camp starts with (the stump holds 15 and 40).
 export const LEVELS = {
   cosy: {
-    name: 'Cosy', blurb: 'Fewer, smaller raids. Frogs eat less and rarely fall ill. Full stores to start.',
+    name: 'Cosy', blurb: 'Small raids, healthy frogs, full stores.',
     raid: 0.6, fewest: 1, most: 5, gap: 1.5, hunger: 0.8, ill: 0.6, frail: 0.4, flies: 15, reeds: 40,
   },
   normal: {
-    name: 'Normal', blurb: 'The town as it was meant to be: some hard winters, some sad goodbyes.',
+    name: 'Normal', blurb: 'Some hard winters, some sad goodbyes.',
     raid: 1, fewest: 2, most: 7, gap: 1, hunger: 1, ill: 1, frail: 1, flies: 12, reeds: 40,
   },
   wild: {
-    name: 'Wild', blurb: 'Bigger raids, more often. Hungry frogs, catching colds, and bare stores.',
+    name: 'Wild', blurb: 'Bigger raids, hungrier frogs, bare stores.',
     raid: 1.35, fewest: 2, most: 9, gap: 0.75, hunger: 1.05, ill: 1.4, frail: 1.6, flies: 8, reeds: 28,
   },
   grim: {
-    name: 'Grim', blurb: 'For old hands. Raids from the first winter that keep coming, fevers, short rations and almost nothing to start with.',
+    name: 'Grim', blurb: 'For old hands: endless raids, fevers, bare stores.',
     raid: 1.75, fewest: 3, most: 11, gap: 0.6, hunger: 1.15, ill: 1.8, frail: 2.2, flies: 4, reeds: 22,
   },
 };

@@ -34,19 +34,19 @@ const LEAVE_DAYS = 1;      // days at rock bottom before a frog leaves town
 export const ILLS = {
   sniffles: {
     name: 'the sniffles', title: 'Sniffles', work: 0.6, drain: 0.06, days: 2.5, cure: 0.3, herb: false, reach: 60, catching: 0.0008, house: 0.12,
-    tip: 'A day in bed at home clears it up. So does the clinic.',
+    tip: 'A day in bed cures it.',
   },
   tummy: {
     name: 'a bad tummy', title: 'Bad tummy', work: 0, drain: 0.12, days: 1.5, cure: 0.3, herb: true,
-    tip: 'From a fly that had gone off. Cannot work. The clinic settles it, and a larder stops it.',
+    tip: 'Too poorly to work. Needs the clinic.',
   },
   rot: {
     name: 'pond rot', title: 'Pond rot', work: 0.7, drain: 0.2, days: 0, cure: 0.6, herb: true,
-    tip: 'From murky water. It will not get better without the clinic. A pond keeper keeps the water clean.',
+    tip: 'From dirty water. Needs the clinic.',
   },
   cough: {
     name: 'hopping cough', title: 'Hopping cough', work: 0.5, drain: 0.2, frail: 0.3, days: 3.5, cure: 0.8, herb: true, reach: 80, catching: 0.005, house: 0.4,
-    tip: 'Catching, and hard on the old and the very young. Keep it away from the others and get it to the clinic.',
+    tip: 'Catching! Needs the clinic, quick.',
   },
 };
 

@@ -67,7 +67,7 @@ export const feastPies = (sim) => Math.max(3, Math.ceil(mouths(sim) / FEAST_SHAR
 export function feastBlock(sim) {
   const town = sim.town, n = feastPies(sim);
   if (sim.raid && sim.raid.stage === 'on') return 'Not with rabbits about';
-  if (town.feast && town.day < town.feast + FEAST_GAP) { const d = town.feast + FEAST_GAP - town.day; return `The next feast can be in ${d} ${d === 1 ? 'day' : 'days'}`; }
+  if (town.feast && town.day < town.feast + FEAST_GAP) { const d = town.feast + FEAST_GAP - town.day; return `Next feast in ${d} ${d === 1 ? 'day' : 'days'}`; }
   if ((town.pies || 0) < n) return `Needs ${countOf('pies', n)}`;
   return '';
 }
@@ -97,7 +97,7 @@ export function enlargeBlock(sim, b) {
   if (!b || !UPGRADES[b.kind] || !b.built) return 'Only a finished building';
   const cost = upgradeCost(b);
   if (!cost) return 'As good as it gets';
-  if (!unlocked(sim.town, levelUnlock(tierOf(b) + 1))) return tierOf(b) === 1 ? 'Better buildings come with a village' : 'The finest buildings come with a town';
+  if (!unlocked(sim.town, levelUnlock(tierOf(b) + 1))) return tierOf(b) === 1 ? 'Comes with a village' : 'Comes with a town';
   return canPay(sim.town, cost) ? '' : shortOf(sim.town, cost);
 }
 export function enlarge(sim, b) {
