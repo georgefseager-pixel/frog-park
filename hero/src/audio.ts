@@ -101,6 +101,11 @@ export class Sound {
       case 'fuse': this.o('square', v < 11 ? 1240 : 880, v < 11 ? 1240 : 880, 0.07, 0.14); break;
       case 'title': this.o('sine', 70, 32, 0.9, 1); this.n(0.3, 'lowpass', 1800, 90, 0.8); [147, 220, 294, 370, 440].forEach((q, i) => this.o('sawtooth', q, q, 1.6, 0.07, 0.12 + i * 0.05)); [587, 880, 1175].forEach((q, i) => this.o('triangle', q, q, 1.2, 0.09, 0.5 + i * 0.09)); break;
       case 'broke': this.n(0.05, 'highpass', 2500, 5000, 0.9); this.n(0.9, 'highpass', 4200, 7000, 0.4); this.o('sine', 82, 22, 1.8, 1); [440, 415, 311, 208].forEach((q, i) => this.o('sawtooth', q, q * 0.7, 1.3, 0.1, i * 0.12)); break;
+      case 'called': [660, 660].forEach((q, i) => this.o('sine', q, q, 0.4, 0.12, i * 0.5)); this.n(0.3, 'bandpass', 1900, 1700, 0.2, 4, 0.2); break;
+      case 'siren': for (let i = 0; i < 4; i++) { this.o('triangle', 620, 940, 0.42, 0.2, i * 0.84); this.o('triangle', 940, 620, 0.42, 0.2, 0.42 + i * 0.84); } this.n(0.7, 'bandpass', 1400, 500, 0.35, 2); break;
+      case 'storm': this.n(0.2, 'bandpass', 1900, 1700, 0.35, 4); this.o('square', 880, 880, 0.07, 0.1, 0.2); break;
+      case 'cuffed': case 'nicked': for (let i = 0; i < 6; i++) this.n(0.02, 'highpass', 2800, 2400, 0.4, 1, i * 0.035); break;
+      case 'mood': if (v > 0) [523, 784].forEach((q, i) => this.o('triangle', q, q, 0.25, 0.14, i * 0.1)); else [330, 233].forEach((q, i) => this.o('sawtooth', q, q, 0.25, 0.13, i * 0.1)); break;
       case 'tap': this.n(0.02, 'highpass', 1500, 1200, 0.2); break;
     }
   }

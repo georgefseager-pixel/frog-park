@@ -137,3 +137,5 @@ body #app .title .tops{display:flex;gap:8px;align-items:center;width:100%;margin
 .also s{font-weight:700;color:#a01225;text-decoration-thickness:2px}.feats .streak{border-color:#16130f;color:#16130f}
 @media (prefers-reduced-motion:reduce){.earned *,#broke *{animation-duration:.01s}}
 .trio:not(.four):has(button:nth-child(4)) .n{font-size:18px;gap:7px}.trio:not(.four):has(button:nth-child(4)) .n svg{width:24px;height:24px}
+#goal .law{color:#8fc0ff;margin-left:4px}#goal .law.on:before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#3b7bff;margin-right:5px;animation:law 1s steps(2) infinite}@keyframes law{to{background:#ff3b4e}}.known .law{color:#8fc0ff}.known li.law:before{content:'\2605\00a0'}
+@media (prefers-reduced-motion:reduce){#goal .law.on:before{animation:none}}

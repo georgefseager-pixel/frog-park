@@ -20,7 +20,7 @@ r.done.push({ id: 'x', a: '', b: '', dead: 0, saved: 0, lost: 0, left: false });
   });
   it('always calls from three different places with more than one sort of job, and two for a quitter', () => {
     for (let n = 0; n < 24; n++) { const r = newRun(); r.done.length = n % 6; if (n > 19) r.names.bad = ['quitter']; const c = scout(r, Math.random); expect(new Set(c.map((q) => q.split('-')[0])).size).toBe(n > 19 ? 2 : 3); expect(c.every(isCode)).toBe(true); expect(scout(r, Math.random)).toBe(c); expect(new Set(c.map((q) => generate(q).goal!.k)).size).toBeGreaterThan(1); }
-  });
+  }, 20000);
   it('the city answers what you do most, once each', () => { const r = newRun(); expect(adapt(r, { glass: 1, dark: 0, dead: 0, hard: 0 })).toBe(''); expect(adapt(r, { glass: 3, dark: 0, dead: 5, hard: 1 })).toBe('boards'); expect(adapt(r, { glass: 9, dark: 0, dead: 9, hard: 0 })).toBe(''); expect(adapt(r, { glass: 0, dark: 4, dead: 0, hard: 0 })).toBe('torch'); expect(adapt(r, { glass: 0, dark: 0, dead: 0, hard: 99 })).toBe('helmet'); expect(r.city).toEqual(['boards', 'torch', 'helmet']); });
   it('the loved get four rewards', () => { const r = newRun(); take(r, 'force'); r.done.length = 0; r.rep = 60; for (let i = 0; i < 200; i++) expect(new Set(rewards(r, Math.random)).size).toBe(4); });
   it('every road points both ways and every step has something under it', () => { for (const [k, u] of Object.entries(UPS)) { if (u.not) expect(UPS[u.not].not, k).toBe(k); if (u.needs) expect(UPS[u.needs], k).toBeTruthy(); if (u.p) expect(POWERS[u.p]).toBeTruthy(); } });

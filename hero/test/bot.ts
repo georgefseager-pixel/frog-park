@@ -1,3 +1,4 @@
+import { crooks } from '../src/sim/police';
 import { expect, it } from 'vitest';
 import { levelOf, type Sort } from '../src/sim/gen';
 import { regroup } from '../src/sim/level';
@@ -12,7 +13,7 @@ export function play(id: string, seed: number, late = false) {
       const g = targets(w).find((t) => t.kind === 'guard' || t.kind === 'hostage'); if (g) e.use = [g.kind, g.id];
       else { let hit: [number, number] | null = null; for (let a = 0; a < 18 && !hit; a++) { const q = -rnd() * Math.PI, v = leapVel(w, Math.cos(q), Math.sin(q), 0.35 + rnd() * 0.65), f = forecast(w, v); if (f.end === 'pin') hit = v; } if (hit) e.leap = hit; else if (rnd() < 0.05) e.leap = leapVel(w, rnd() * 2 - 1, -rnd(), rnd()); }
     }
-    if (--hold < 0) { hold = 20 + rnd() * 60; const t = [...w.guards.filter((g) => !down(g)), ...w.hostages.filter((q) => q.st === 'held')].sort((a, b) => Math.hypot(a.x - h.x, (a.y - h.y) * 2) - Math.hypot(b.x - h.x, (b.y - h.y) * 2))[0]; if (t) {
+    if (--hold < 0) { hold = 20 + rnd() * 60; const t = [...w.guards.filter((g) => !g.cop && !down(g)), ...w.hostages.filter((q) => q.st === 'held')].sort((a, b) => Math.hypot(a.x - h.x, (a.y - h.y) * 2) - Math.hypot(b.x - h.x, (b.y - h.y) * 2))[0]; if (t) {
       const r = route(w, spanOf(w, h.x, h.y), spanOf(w, t.x, t.y)); let x = t.x, my = 0; if (r) { const s = w.lv.stairs[r.stair]; x = r.dir > 0 ? s.x0 : s.x1; my = r.dir > 0 ? -1 : 1; if (Math.abs(x - h.x) < 0.8) { c = { mx: 0, my }; hold = 50; } }
       if (!r || Math.abs(x - h.x) >= 0.8) { hold = Math.min(hold, Math.max(4, Math.abs(x - h.x) / 3 * 60)); c = { mx: (rnd() < 0.9 ? Math.sign(x - h.x) : -Math.sign(x - h.x)) * 0.6, my: 0 }; }
     } }
@@ -25,14 +26,14 @@ export function play(id: string, seed: number, late = false) {
 /** Turn it loose on buildings nobody has seen, with no powers. It should get somewhere in every one, and it shouldn't be a walkover. */
 export function roam(sort: Sort, n: number) {
   it(`${n} new buildings, ${sort}`, () => {
-    const l = Array.from({ length: n }, (_, i) => { const c = `${sort}-${(i * 7919 + 101).toString(36)}-${i % 6}`, w = play(c, i + 1); return { c, w, got: w.guards.filter(down).length / w.guards.length }; });
+    const l = Array.from({ length: n }, (_, i) => { const c = `${sort}-${(i * 7919 + 101).toString(36)}-${i % 6}`, w = play(c, i + 1); return { c, w, got: crooks(w).filter(down).length / crooks(w).length }; });
     console.log(`new ${sort}: ${l.filter((q) => q.w.over === 2).length} wins, ${l.filter((q) => q.w.over === 1).length} deaths of ${n}; ${l.map((q) => `${q.c}${q.w.over === 2 ? ' won ' + Math.round(q.w.cleared / 60) + 's' : q.w.over === 1 ? ' died' : ' ran out'} ${Math.round(q.got * 100)}%`).join(', ')}`);
     expect(l.reduce((a, q) => a + q.got, 0) / n).toBeGreaterThan(0.35); expect(l.some((q) => q.w.over !== 2 || q.w.cleared > 60 * 20)).toBe(true);
   }, 100000);
 }
 export function batch(id: string, from: number, runs = 5, late = false) {
   it(`${id}${late ? ' late in the night' : ''} can be beaten (runs from ${from})`, () => {
-    const r = Array.from({ length: runs }, (_, i) => play(id, from + i, late)), win = r.filter((w) => w.over === 2).length, dead = r.filter((w) => w.over === 1).length, n = r.reduce((a, w) => a + w.guards.filter(down).length, 0) / runs;
-    console.log(`bot ${id}${late ? ' late' : ''}: ${win} wins, ${dead} deaths, ${runs - win - dead} out of time; ${n.toFixed(1)} of ${r[0].guards.length} down; hostages ${r.reduce((a, w) => a + w.hostages.filter((q) => q.st === 'dead').length, 0)} dead ${r.reduce((a, w) => a + w.hostages.filter((q) => q.st === 'safe' || q.st === 'free').length, 0)} freed`); const q = r.find((w) => !w.over); if (q) console.log(id, 'stuck', q.hero.st, q.hero.x.toFixed(1), q.hero.y.toFixed(1), q.guards.filter((g) => !down(g)).map((g) => `${g.kind}@${g.x.toFixed(1)},${g.y.toFixed(1)}:${g.st}`).join(' '), q.hostages.map((o) => o.st).join()); expect(n).toBeGreaterThan(1.5);
+    const r = Array.from({ length: runs }, (_, i) => play(id, from + i, late)), win = r.filter((w) => w.over === 2).length, dead = r.filter((w) => w.over === 1).length, n = r.reduce((a, w) => a + crooks(w).filter(down).length, 0) / runs;
+    console.log(`bot ${id}${late ? ' late' : ''}: ${win} wins, ${dead} deaths, ${runs - win - dead} out of time; ${n.toFixed(1)} of ${crooks(r[0]).length} down; hostages ${r.reduce((a, w) => a + w.hostages.filter((q) => q.st === 'dead').length, 0)} dead ${r.reduce((a, w) => a + w.hostages.filter((q) => q.st === 'safe' || q.st === 'free').length, 0)} freed`); const q = r.find((w) => !w.over); if (q) console.log(id, 'stuck', q.hero.st, q.hero.x.toFixed(1), q.hero.y.toFixed(1), q.guards.filter((g) => !down(g)).map((g) => `${g.kind}@${g.x.toFixed(1)},${g.y.toFixed(1)}:${g.st}`).join(' '), q.hostages.map((o) => o.st).join()); expect(n).toBeGreaterThan(1.5);
   }, 60000);
 }

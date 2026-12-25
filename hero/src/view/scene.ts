@@ -4,6 +4,7 @@ import type { Kind, Level } from '../sim/level';
 import { clamp, lerp } from '../sim/geom';
 import { T } from '../sim/tuning';
 import { boarded, boomSize, cone, torches, voiceReach, down, lightAt, reach, covered, sightRange, type Ev, type Forecast, type Grab, type Guard, type Hostage, type Laser, type Line, type Puff, type Step, type Shot, type World } from '../sim/sim';
+import { mood } from '../sim/police';
 import { C, S, glowTex, props, rooms, shell, sign, sky, stairs, type RoomArt } from './art';
 import { drawFigure, easePose, pose, walkPose, type Pose, type Skin } from './figure';
 
@@ -26,6 +27,8 @@ const LOOKS: Record<Kind, Look> = {
 };
 /** The one you came for. White suit, so there's no mistaking them. */
 const BOSS: Look = { skin: sk(0xe9e4d8, 0xb9b2a4, 0xfaf6ec, 0xe0ab88, 1.3), hat: [[-0.27, 0.05], [-0.13, 0.07], [-0.12, 0.2], [0, 0.17], [0.12, 0.21], [0.14, 0.07], [0.28, 0.05], [0.26, 0], [-0.25, 0]], hatCol: 0xfaf6ec, coat: 0.34 };
+/** Police: dark blue, checked cap, bright vest. Nobody else in the building wears yellow. */
+const COP: Look = { skin: sk(0x1f3a78, 0x162a58, 0x24468f, 0xd9a07c, 1.2), hat: [[-0.17, 0.03], [-0.18, 0.13], [0.02, 0.2], [0.17, 0.12], [0.15, 0.04], [0.27, 0.0], [0.13, 0.01]], hatCol: 0x101c3c };
 /** Paint jobs: shell, shade, stripe. */
 const HELMS = [[0xd8392b, 0x8f1f1a, 0xffffff], [0x2f6fd8, 0x1b4391, 0xffd34d], [0xf0b429, 0xa87413, 0x16181f], [0x2b2f3a, 0x14161d, 0xff5a3c], [0xe8ecf2, 0x9aa6b8, 0xd8392b]];
 /** A full-face motorbike helmet, drawn around a head at the origin: x forward, y up, in metres. */
@@ -90,6 +93,7 @@ export class Scene {
       if (e.name === 'land') { this.squash = Math.min(1, 0.35 + v * 0.1); this.burst('dust', 5 + Math.round(v * 2), e.x, e.y - 0.05, 0, -0.4, 2.6, 0.1, 0.4, f); this.shake(0, Math.min(0.16, v * 0.018)); }
       if (e.name === 'boom' || e.name === 'flash') { const big = e.name === 'boom'; this.flash.position.set(e.x * S, e.y * S); this.flash.tint = big ? 0xffb060 : 0xffffff; this.flash.scale.set(big ? 9 : 14); this.flashLife = big ? 1.6 : 2.4; this.stars.push({ x: e.x, y: e.y, t: 0, big: big ? v * 0.55 : 1.4, col: big ? 0xff8a2a : 0xffffff }); if (big) { this.burst('spark', 50, e.x, e.y, 0, -3, 16, 0.08, 0.9, f); this.burst('dust', 50, e.x, e.y, 0, -1, 12, 0.4, 1.2, f); this.burst('wood', 26, e.x, e.y, 0, -4, 13, 0.14, 1.4, f); this.shake(0.5, 0.5); } }
       if (e.name === 'smoke') this.burst('dust', 30, e.x, e.y, 0, 0, 9, 0.35, 0.8, f); if (e.name === 'phase') this.burst('spark', 16, e.x, e.y, 0, 0, 5, 0.05, 0.4, f); if (e.name === 'mind') { this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.5 }); this.burst('dust', 10, e.x, e.y, 0, 0, 3, 0.14, 0.5, f); } if (e.name === 'item') this.burst('spark', 16, e.x, e.y, 0, -2, 4, 0.05, 0.6, f);
+      if (e.name === 'siren') { this.shake(0.08, 0.04); this.burst('dust', 14, e.x, e.y - 0.1, 0, -0.5, 4, 0.18, 0.6, f); } if (e.name === 'cuffed') this.burst('spark', 6, e.x, e.y, 0, -1, 2, 0.04, 0.4, f); if (e.name === 'mood') this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.45, col: v > 0 ? C.mint : v < 0 ? C.danger : 0xffc46b });
       if (e.name === 'broke') { this.shake(0.4, 0.3); this.burst('glass', 60, e.x, e.y, 0, -3, 12, 0.12, 1.4, f); }
       if (e.name === 'blast' || e.name === 'ice') { this.waves.push({ x: e.x, y: e.y, a: v, t: 0, what: e.name, R: cone(w, e.name).R, half: Math.min(Math.PI, cone(w, e.name).half) }); const c = Math.cos(v), s = Math.sin(v); if (e.name === 'blast') { this.burst('dust', 30, e.x + c, e.y + s, c * 14, s * 14, 7, 0.22, 0.6, f); this.shake(c * 0.4, s * 0.4); } else for (let i = 0; i < 4; i++) this.burst('dust', 12, e.x + c * i * 1.3, e.y + s * i * 1.3, c * 9, s * 9, 3, 0.2, 0.8, f); }
       if (e.name === 'blast2') { this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.7 }); this.shake(0.12, 0.06); }
@@ -127,6 +131,8 @@ export class Scene {
     if (g.ice > 0) return r.p;
     if (g.st === 'lift') { const q = Math.sin(this.time * 13), z = Math.cos(this.time * 11); return pose({ hip: [0, 0.88], neck: [-0.06, 1.4], head: [-0.1, 1.6], hl: [-0.42, 1.45 + q * 0.2], hr: [0.42, 1.4 + z * 0.2], fl: [-0.22 + z * 0.14, 0.12], fr: [0.2 + q * 0.16, 0.2] }); }
     if (g.st === 'stun' && g.mind <= 0) return pose({ hip: [-0.12, 0.8], neck: [-0.3, 1.28], head: [-0.36, 1.46], hl: [0.08, 1.25], hr: [0.06, 1.05], fl: [-0.3, 0], fr: [0.2, 0.05] });
+    if (g.salute > 0 && !g.moving && g.st !== 'fight') return pose({ neck: [0.0, 1.43], head: [0.02, 1.63], hr: [0.16, 1.68], hl: [-0.06, 0.84], fl: [-0.07, 0], fr: [0.08, 0] });
+    if (g.cop && g.hold > 0 && (g.job === 'cuff' || g.job === 'free') && !g.moving) return pose({ hip: [-0.1, 0.5], neck: [0.14, 0.96], head: [0.24, 1.12], hl: [0.42, 0.55], hr: [0.46, 0.45], fl: [-0.28, 0], fr: [0.2, 0] });
     if (g.st === 'threat') return pose({ neck: [0.05, 1.42], hr: [0.44, 0.98], hl: [0.36, 0.74], fl: [-0.2, 0], fr: [0.22, 0] });
     if (g.kind === 'thug' && (g.st === 'fight' || g.mind > 0) && g.aimT > 0) { const k = clamp(g.aimT / T.thugSwing, 0, 1); return pose({ hip: [0, 0.8], neck: [0.12 - k * 0.2, 1.32], head: [0.16 - k * 0.2, 1.52], hr: k < 0.8 ? [-0.3, 1.62] : [0.7, 1.05], hl: k < 0.8 ? [-0.2, 1.55] : [0.6, 1.0], fl: [-0.34, 0], fr: [0.36, 0] }); }
     if (g.kind === 'look' && g.st === 'fight' && !g.radioed) return pose({ hr: [0.16, 1.55], hl: [0.4, 1.2] });
@@ -194,6 +200,15 @@ export class Scene {
     if (h.phase > 0) { const k = h.phase < 0.6 ? 0.5 + Math.sin(this.time * 28) * 0.5 : 1; for (let i = 0; i < 3; i++) g.ellipse(h.x * S, (h.y - h.h * 0.5) * S, (0.55 + i * 0.13 + Math.sin(this.time * 9 + i) * 0.04) * S, (h.h * 0.58 + i * 0.1) * S).stroke({ width: 3 - i * 0.7, color: 0xb8ff3c, alpha: k * (0.9 - i * 0.25) }); }
     if (w.charge) { const c = w.charge, R = boomSize(w), on = Math.floor(this.time * 5) % 2 === 0; g.roundRect((c.x - 0.18) * S, (c.y - 0.12) * S, 0.36 * S, 0.22 * S, 4).fill(0x20242f).stroke({ width: 2, color: 0xffc400 }); g.circle(c.x * S, c.y * S, 0.05 * S).fill(on ? 0xff3b4e : 0x5a1520); if (on) g.circle(c.x * S, c.y * S, 0.3 * S).fill({ color: 0xff3b4e, alpha: 0.3 }); if (R.kill) g.circle(c.x * S, c.y * S, R.kill * S).fill({ color: C.danger, alpha: 0.1 }).stroke({ width: 3, color: C.danger, alpha: 0.75 }); g.circle(c.x * S, c.y * S, R.push * S).stroke({ width: 2, color: 0xffc400, alpha: 0.55 }); }
   }
+  /** The car, and its lights. Slow enough not to strobe. */
+  private drawCar(w: World, g: Graphics) {
+    const p = w.lv.police; if (!p || !w.cops?.here) { this.carIn = 0; return; } this.carIn = Math.min(1, this.carIn + 0.04); const f = Math.sign((w.lv.building.x0 + w.lv.building.x1) / 2 - p.x) || 1, x = p.x + f * 1.5 - f * (1 - this.carIn) * 3, al = this.carIn, P = (l: number[], col: number, a = 1) => g.poly(l.map((v, i) => (i % 2 ? v * S : (x + v * f) * S))).fill({ color: col, alpha: a * al });
+    P([-2.1, -0.35, -2.1, -0.85, -1.5, -0.95, -1.0, -1.45, 0.6, -1.45, 1.15, -0.92, 2.0, -0.8, 2.1, -0.35], 0xe9eef8); P([-1.3, -0.95, -0.92, -1.35, -0.2, -1.35, -0.2, -0.95], 0x18233f); P([-0.08, -0.95, -0.08, -1.35, 0.52, -1.35, 0.96, -0.95], 0x18233f);
+    for (let i = 0; i < 10; i++) P([-2.05 + i * 0.41, -0.78, -1.64 + i * 0.41, -0.78, -1.64 + i * 0.41, -0.6, -2.05 + i * 0.41, -0.6], i % 2 ? 0x2456c8 : 0xffd83a);
+    for (const q of [-1.3, 1.3]) g.circle((x + q * f) * S, -0.32 * S, 0.33 * S).fill({ color: 0x0b0d14, alpha: al }).circle((x + q * f) * S, -0.32 * S, 0.15 * S).fill({ color: 0x9aa6b8, alpha: al });
+    const on = Math.sin(this.time * 7) > 0; for (const [q, c, l] of [[-0.42, 0x3b7bff, on], [0.02, 0xff3b4e, !on]] as const) { P([q, -1.45, q + 0.36, -1.45, q + 0.32, -1.6, q + 0.04, -1.6], l ? c : 0x26304e); if (l) for (const R of [0.3, 0.6, 1, 1.5, 2.1, 2.8, 3.6]) g.circle((x + (q + 0.18) * f) * S, -1.55 * S, R * S).fill({ color: c, alpha: 0.045 * al }); }
+  }
+  private carIn = 0;
   /** What you came for, and bombs. */
   private drawItems(w: World, g: Graphics) {
     w.lv.items?.forEach((q, i) => {
@@ -235,7 +250,7 @@ export class Scene {
       if (!s.open) { R(d.x - 0.15, y, 0.3, d.h, 0x0d1426); R(d.x - 0.08, y, 0.16, d.h, 0x8a5434); R(d.x - 0.08, y, 0.04, d.h, 0xb4754a); R(d.x - 0.13, d.y - 1.08, 0.26, 0.07, 0xe9c476); }
       else { const a = d.x + s.dir * 0.08, b = d.x + s.dir * 0.78; g.poly([a * S, y * S, b * S, (y + 0.1) * S, b * S, (d.y + 0.03) * S, a * S, d.y * S]).fill({ color: 0x7a4a30, alpha: 0.92 }).stroke({ width: 2, color: 0x4a2c1f }); g.circle((b - s.dir * 0.12) * S, (d.y - 1.04) * S, 0.05 * S).fill(0xe9c476); }
     });
-    this.drawItems(w, g); w.lv.rooms.forEach((r, i) => { R(r.sw - 0.07, r.y1 - 1.42, 0.14, 0.2, 0xe9e2d0); R(r.sw - 0.025, r.y1 - (w.lights[i] ? 1.4 : 1.33), 0.05, 0.08, w.lights[i] ? 0xffb43a : 0x4a5674); });
+    this.drawCar(w, g); this.drawItems(w, g); w.lv.rooms.forEach((r, i) => { R(r.sw - 0.07, r.y1 - 1.42, 0.14, 0.2, 0xe9e2d0); R(r.sw - 0.025, r.y1 - (w.lights[i] ? 1.4 : 1.33), 0.05, 0.08, w.lights[i] ? 0xffb43a : 0x4a5674); });
   }
 
   private drawGuards(w: World, al: number, gdt: number, dt: number, ease: number) {
@@ -248,20 +263,24 @@ export class Scene {
       if (q.st === 'held') g.moveTo(d.hip[0] - q.f * 0.2 * S, d.hip[1] - 0.12 * S).lineTo(d.hip[0] - q.f * 0.08 * S, d.hip[1] - 0.02 * S).stroke({ width: 5, color: 0xf1ead9 });
     }
     for (const e of w.guards) {
-      const r = this.rigs[e.id], x = lerp(e.px, e.x, al), y = lerp(e.py, e.y, al); r.ph += (Math.abs(e.x - e.px) * (gdt * 60)) * (Math.abs(e.vx) > 2 ? 3.1 : 4.2);
+      if (e.st === 'away') continue; const r = this.rigs[e.id], x = lerp(e.px, e.x, al), y = lerp(e.py, e.y, al); r.ph += (Math.abs(e.x - e.px) * (gdt * 60)) * (Math.abs(e.vx) > 2 ? 3.1 : 4.2);
       easePose(r.p, this.bodyPose(w, e, r), down(e) || e.st === 'pinned' ? 1 - Math.exp(-(gdt * 16 + dt * 0.4)) : ease);
       const awake = !down(e) && e.st !== 'pinned' && e.st !== 'held' && e.st !== 'lift' && e.st !== 'stun' && e.st !== 'yield' && w.hero.hid <= 0;
       r.cone = lerp(r.cone, awake ? (e.st === 'fight' ? 1.45 : 1) : 0, 1 - Math.exp(-dt * 7));
       if (r.cone > 0.05 && w.hero.st !== 'dead') {
         const ex = x + e.f * 0.1, ey = y - 1.55, pts = [ex * S, ey * S], n = 15, a0 = e.st === 'fight' || e.st === 'search' ? 0.83 : 0.61;
-        for (let i = 0; i < n; i++) { const a = lerp(-a0, a0, i / (n - 1)), ux = Math.cos(a) * e.f, uy = Math.sin(a), max = (e.kind === 'look' ? 11 : T.seeLit) * r.cone, t = reach(w, ex, ey, ux * max, uy * max) * max; let d = 0; while (d < t && d < sightRange(lightAt(w, ex + ux * d, ey + uy * d + 0.8), e.kind, torches(w)) * r.cone && !w.smoke.some((q) => Math.hypot(ex + ux * d - q.x, ey + uy * d - q.y) < q.r * 0.8)) d += 0.25; d = Math.min(d, t); pts.push((ex + ux * d) * S, (ey + uy * d) * S); } // where he could really see you, given the light there
-        const col = e.st === 'fight' || e.st === 'threat' ? C.danger : e.st === 'calm' ? 0xfff4d6 : C.warn; cg.poly(pts).fill({ color: col, alpha: e.st === 'calm' ? 0.11 : 0.2 }).stroke({ width: 1.5, color: col, alpha: 0.28 });
+        for (let i = 0; i < n; i++) { const a = lerp(-a0, a0, i / (n - 1)), ux = Math.cos(a) * e.f, uy = Math.sin(a), max = (e.kind === 'look' ? 11 : T.seeLit) * r.cone, t = reach(w, ex, ey, ux * max, uy * max) * max; let d = 0; while (d < t && d < sightRange(lightAt(w, ex + ux * d, ey + uy * d + 0.8), e.kind, e.cop || torches(w)) * r.cone && !w.smoke.some((q) => Math.hypot(ex + ux * d - q.x, ey + uy * d - q.y) < q.r * 0.8)) d += 0.25; d = Math.min(d, t); pts.push((ex + ux * d) * S, (ey + uy * d) * S); } // where he could really see you, given the light there
+        const col = e.cop && (mood(w) >= 0 || e.st === 'calm') ? 0x6fb0ff : e.st === 'fight' || e.st === 'threat' ? C.danger : e.st === 'calm' ? 0xfff4d6 : C.warn; cg.poly(pts).fill({ color: col, alpha: e.st === 'calm' ? 0.11 : 0.2 }).stroke({ width: 1.5, color: col, alpha: 0.28 });
       }
-      const K = e.boss ? BOSS : LOOKS[e.look], d = drawFigure(g, x + e.f * 0.75 * Math.sin(r.p.rot), y, e.f, r.p, e.ice > 0 ? { ...K.skin, near: 0x8fd0f5, far: 0x5d9fd0, body: 0x79c0ee, head: 0xc4ebff } : K.skin, S), lie = Math.abs(r.p.rot) > 0.7, c = Math.cos(r.p.rot), s = Math.sin(r.p.rot);
+      const K = e.boss ? BOSS : e.cop ? COP : LOOKS[e.look], d = drawFigure(g, x + e.f * 0.75 * Math.sin(r.p.rot), y, e.f, r.p, e.ice > 0 ? { ...K.skin, near: 0x8fd0f5, far: 0x5d9fd0, body: 0x79c0ee, head: 0xc4ebff } : K.skin, S), lie = Math.abs(r.p.rot) > 0.7, c = Math.cos(r.p.rot), s = Math.sin(r.p.rot);
       const at = (ax: number, ay: number): [number, number] => [d.head[0] + (ax * c - ay * s) * e.f * S, d.head[1] - (ax * s + ay * c) * S];
       if (e.helm && !e.boss) helmet(g, at, e.id >> 1); else if (K.hat) g.poly(K.hat.flatMap(([a, b]) => at(a, b))).fill(K.hatCol);
       if (K.coat && !lie) { const h = K.coat; g.poly([d.hip[0] - 0.17 * S, d.hip[1] - 0.12 * S, d.hip[0] + 0.17 * S, d.hip[1] - 0.12 * S, d.hip[0] + 0.22 * S - e.vx * 1.2, d.hip[1] + h * S, d.hip[0] - 0.22 * S - e.vx * 1.2, d.hip[1] + h * S]).fill(K.skin.body); }
       if (e.boss && !lie) { g.poly([...at(-0.13, 0.09), ...at(0.14, 0.09), ...at(0.14, 0.05), ...at(-0.13, 0.05)]).fill(0xd1286a); g.poly([d.neck[0] - 0.02 * S, d.neck[1] + 0.02 * S, d.neck[0] + e.f * 0.08 * S, d.neck[1] + 0.05 * S, d.neck[0] + e.f * 0.06 * S, d.neck[1] + 0.3 * S, d.neck[0] + e.f * 0.01 * S, d.neck[1] + 0.26 * S]).fill(0xd1286a); }
+      if (e.cop) { // vest, cap band, and what they make of you
+        const V = (a: number, b: number, q: number): [number, number] => [lerp(d.hip[0], d.neck[0], b) + a * e.f * Math.cos(r.p.rot) * S, lerp(d.hip[1], d.neck[1], b) + (lie ? a * S : 0) + q]; g.poly([...V(-0.15, 0.12, 0), ...V(0.16, 0.12, 0), ...V(0.17, 0.92, 0), ...V(-0.15, 0.92, 0)]).fill(e.vest ? 0xd8f23a : 0x8a9a3a); g.poly([...V(-0.15, 0.42, 0), ...V(0.165, 0.42, 0), ...V(0.165, 0.58, 0), ...V(-0.15, 0.58, 0)]).fill(0xe9eef8);
+        for (let i = 0; i < 4; i++) g.poly([...at(-0.17 + i * 0.085, 0.03), ...at(-0.085 + i * 0.085, 0.03), ...at(-0.085 + i * 0.085, 0.075), ...at(-0.17 + i * 0.085, 0.075)]).fill(i % 2 ? 0x101c3c : 0xffffff);
+      }
       if (e.mind > 0) { const k = e.mind < 1 ? 0.5 + Math.sin(this.time * 25) * 0.5 : 1; g.ellipse(x * S, (y - 0.9) * S, (0.6 + Math.sin(this.time * 7) * 0.05) * S, 1.1 * S).fill({ color: 0xb46bff, alpha: 0.16 * k }).stroke({ width: 3, color: 0xd29bff, alpha: 0.85 * k }); for (let i = 0; i < 3; i++) { const a = this.time * 3 + i * 2.1; g.circle((x + Math.cos(a) * 0.32) * S, (y - 1.98 + Math.sin(a) * 0.1) * S, 4).fill({ color: 0xd29bff, alpha: k }); } }
       if (e.look === 'look' && !lie) { g.moveTo(d.hip[0] - e.f * 0.16 * S, d.hip[1] - 0.05 * S).lineTo(d.hip[0] - e.f * 0.2 * S, d.hip[1] - 0.75 * S).stroke({ width: 2, color: 0xaebbd9 }); if (e.st === 'calm' && !e.moving) g.rect(d.head[0] + (e.f > 0 ? 0.08 : -0.26) * S, d.head[1] - 0.06 * S, 0.18 * S, 0.09 * S).fill(0x0b0d14); }
       if (e.ice > 0) { const j = e.ice < 1.5 ? Math.sin(this.time * 60) * 0.02 : 0, P = (a: number, b: number) => [(x + a + j) * S, (y - b) * S]; g.poly([P(-0.42, 0), P(-0.5, 0.6), P(-0.36, 1.3), P(-0.2, 1.86), P(0.16, 1.92), P(0.4, 1.4), P(0.52, 0.7), P(0.4, 0)].flat()).fill({ color: 0xbfe8ff, alpha: 0.4 }).stroke({ width: 3, color: 0xffffff, alpha: 0.75 }); g.moveTo((x - 0.2 + j) * S, (y - 1.4) * S).lineTo((x - 0.3 + j) * S, (y - 0.6) * S).stroke({ width: 4, color: 0xffffff, alpha: 0.7 }); }
@@ -409,9 +428,9 @@ export class Scene {
   private drawPlan(w: World) {
     const g = this.planG.clear(); if (!this.plan) return; let i = 10; const put: [number, number, number][] = [];
     for (const e of w.guards) {
-      if (down(e)) continue; const a = w.lv.guards[e.id], still = e.st === 'calm'; void a;
+      if (down(e) || e.st === 'away') continue; const still = e.st === 'calm' && !e.cop;
       if (still) { for (let x = Math.min(e.a, e.b); x < Math.max(e.a, e.b) - 0.1; x += 0.6) g.rect(x * S, (e.homeY - 0.16) * S, 0.35 * S, 0.1 * S).fill({ color: C.warn, alpha: 0.9 }); for (const x of [e.a, e.b]) g.circle(x * S, (e.homeY - 0.11) * S, 0.14 * S).fill(C.warn); }
-      const t = this.tag(i++), [sx, sy] = this.toScreen(e.x, e.y - 2.3); t.visible = true; t.alpha = 1; t.text = e.boss ? w.lv.goal!.what : e.bare ? 'Unarmed' : KINDS[e.kind]; if (e.boss) g.circle(e.x * S, (e.y - 0.9) * S, 1.15 * S).stroke({ width: 6, color: 0xffd34d }); let ty = sy; for (let n = 0; n < 4; n++) { const hit = put.find(([a, b, c]) => Math.abs(b - ty) < 15 && Math.abs(a - sx) < (c + t.width) / 2 + 3); if (!hit) break; ty = hit[1] - 16; } put.push([sx, ty, t.width]); t.position.set(sx, ty);
+      const t = this.tag(i++), [sx, sy] = this.toScreen(e.x, e.y - 2.3); t.visible = true; t.alpha = 1; if (e.cop && e.id !== w.lv.guards.length + 1) { t.visible = false; continue; } t.text = e.boss ? w.lv.goal!.what : e.cop ? 'Police' : e.bare ? 'Unarmed' : KINDS[e.kind]; if (e.boss) g.circle(e.x * S, (e.y - 0.9) * S, 1.15 * S).stroke({ width: 6, color: 0xffd34d }); let ty = sy; for (let n = 0; n < 4; n++) { const hit = put.find(([a, b, c]) => Math.abs(b - ty) < 15 && Math.abs(a - sx) < (c + t.width) / 2 + 3); if (!hit) break; ty = hit[1] - 16; } put.push([sx, ty, t.width]); t.position.set(sx, ty);
     }
     for (const q of w.hostages) if (q.st === 'held') { g.circle(q.x * S, (q.y - 0.55) * S, 0.8 * S).fill({ color: C.mint, alpha: 0.18 }).stroke({ width: 5, color: C.mint }); }
     w.lv.items?.forEach((q, k) => { if (!w.items[k]) g.circle(q.x * S, (q.y - 0.8) * S, 1 * S).fill({ color: 0xffd34d, alpha: 0.2 }).stroke({ width: 6, color: 0xffd34d }); });
@@ -423,8 +442,9 @@ export class Scene {
     if (w.done && !w.over && !this.title && !this.plan && w.lv.goal && w.lv.goal.k !== 'clear') { const q = w.lv.exits.slice().sort((a, b) => Math.abs(a.x - w.hero.x) - Math.abs(b.x - w.hero.x))[0]; if (q) { const [x, y] = this.toScreen(q.x, q.y - 1); if (x < 20 || x > this.w - 20 || y > this.h - 10) { const X = clamp(x, 34, this.w - 34), Y = clamp(y, 90, this.h - 110), a = Math.atan2(y - Y, x - X), c = Math.cos(a), s = Math.sin(a), o = Math.sin(this.time * 6) * 4, P = (u: number, v: number) => [X + (u + o) * c - v * s, Y + (u + o) * s + v * c]; g.circle(X, Y, 25).fill({ color: 0x070b18, alpha: 0.75 }).poly([...P(15, 0), ...P(-8, -12), ...P(-3, 0), ...P(-8, 12)]).fill(C.mint); } } }
     for (const e of w.guards) {
       if (e.boss && !down(e) && !this.plan && !this.title) { const [x, y] = this.toScreen(lerp(e.px, e.x, al), lerp(e.py, e.y, al) - 2.05), up = e.st === 'calm' ? 0 : 24; g.poly([x - 10, y - 8 - up, x - 11, y - 21 - up, x - 5, y - 15 - up, x, y - 23 - up, x + 5, y - 15 - up, x + 11, y - 21 - up, x + 10, y - 8 - up]).fill(0xffd34d).stroke({ width: 2, color: 0x070b18 }); }
-      if (e.mind > 0) continue;
+      if (e.mind > 0 || e.st === 'away') continue;
       if (down(e) || e.st === 'pinned' || e.st === 'held') continue; const [x, y] = this.toScreen(lerp(e.px, e.x, al), lerp(e.py, e.y, al) - 2.05);
+      if (e.cop) { const m = mood(w), col = m > 0 ? C.mint : m === 0 ? 0xffc46b : C.danger, Y = y - 12 - (e.st === 'fight' && m < 0 ? Math.abs(Math.sin(this.time * 8)) * 4 : 0); if (this.title || this.plan || e.met === 9) continue; g.poly([x - 8, Y - 9, x, Y - 12, x + 8, Y - 9, x + 7, Y + 2, x, Y + 9, x - 7, Y + 2]).fill(col).stroke({ width: 2, color: 0x070b18 }); if (e.aware > 0.03 && e.aware < 1 && m < 0) g.moveTo(x, Y - 15).arc(x, Y, 15, -1.571, -1.571 + e.aware * 6.283).stroke({ width: 3, color: col }); continue; }
       if (e.st === 'yield') { const k = 1 - clamp(e.quietT / T.nerve, 0, 1); if (k < 1) g.circle(x, y - 14, 13).fill({ color: 0x070b18, alpha: 0.85 }).moveTo(x, y - 24).arc(x, y - 14, 10, -1.571, -1.571 + k * 6.283).stroke({ width: 4, color: C.warn }); continue; }
       if (e.st === 'threat') { const k = clamp(e.t / threatTime(w, T.threat), 0, 1), R = 17 + (k < 0.4 ? Math.sin(performance.now() / 70) * 2 : 0); g.circle(x, y - 14, R + 3).fill({ color: 0x070b18, alpha: 0.85 }).moveTo(x, y - 14 - R).arc(x, y - 14, R, -1.571, -1.571 + k * 6.283).stroke({ width: 5, color: C.danger }); const t = this.tag(0); t.visible = true; t.text = String(Math.ceil(e.t)); t.position.set(x, y - 14); continue; }
       if (e.kind === 'look' && e.st === 'fight' && !e.radioed) { const k = clamp(e.aimT / T.radio, 0, 1); g.roundRect(x - 22, y - 16, 44, 9, 4).fill({ color: 0x070b18, alpha: 0.85 }).roundRect(x - 20, y - 14, 40 * k, 5, 2).fill(C.danger); for (let i = 1; i < 4; i++) g.moveTo(x + Math.cos(-0.9) * i * 5 + 14, y - 22 + Math.sin(-0.9) * i * 5).arc(x + 14, y - 22, i * 5, -0.9, 0.3).stroke({ width: 2, color: C.danger, alpha: k * 3 > i - 1 ? 1 : 0.3 }); continue; }
@@ -437,6 +457,7 @@ export class Scene {
       const [x0, y0] = this.toScreen(lerp(e.px, e.x, al), lerp(e.py, e.y, al) - 2.05), W = s.txt.width / 2 + 9, x = clamp(x0, W + 4, this.w - W - 4), k = Math.min(1, s.t * 12); let y = Math.max(20, y0 - 44); for (let n = 0; n < 4; n++) { const hit = said.find(([a, b, c]) => Math.abs(b - y) < 28 && Math.abs(a - x) < c + W + 3); if (!hit || hit[1] - 29 < 16) break; y = hit[1] - 29; } said.push([x, y, W]); s.txt.position.set(x, y); s.txt.scale.set(k);
       g.roundRect(x - W * k, y - 13 * k, W * 2 * k, 26 * k, 7).fill(C.paper).poly([x0 - 6, y + 12 * k, x0 + 6, y + 12 * k, x0, y + 21 * k]).fill(C.paper);
     }
+    if (w.cops && w.cops.cuff > 0.02 && !this.title) { const [x, y] = this.toScreen(lerp(w.hero.px, w.hero.x, al), lerp(w.hero.py, w.hero.y, al) - 0.9); g.circle(x, y, 40).stroke({ width: 9, color: 0x070b18, alpha: 0.7 }).moveTo(x, y - 40).arc(x, y, 40, -1.571, -1.571 + w.cops.cuff * 6.283).stroke({ width: 6, color: 0x6fb0ff }); }
     for (const t of this.texts) t.visible = false;
     const named: [number, number, number][] = [];
     prompts.forEach((p, i) => {

@@ -15,6 +15,8 @@ export interface Goal { k: GoalKind; what: string; boss?: number }
 export const goalLine = (l: Level): string => { const g = l.goal; return !g || g.k === 'clear' ? 'Take them all down' : g.k === 'free' ? 'Free the hostages' : g.k === 'steal' ? `Recover the ${g.what}` : g.k === 'boss' ? `Take down ${g.what}` : 'Defuse the bombs'; };
 export interface Level {
   /** Generated buildings carry these; the hand-made ones are looked up by id. */
+  /** Every officer who might turn up, by the car at x. `here`: already outside when you arrive. */
+  police?: { x: number; here: boolean };
   place?: string; them?: string; danger?: number; goal?: Goal; items?: Spot[]; music?: boolean; sort?: string;
   id: string; name: string; brief: string; call: string; solids: Solid[]; hostages: Spot[]; safe: Spot; exits: Spot[]; deep: number; training?: boolean; balconies: { x0: number; x1: number; y: number }[]; rooms: Room[]; panes: Pane[]; doors: DoorDef[]; stairs: Stair[];
   spans: Span[]; pipes: Pipe[]; guards: GuardDef[]; start: { x: number; y: number }; bounds: Rect;
@@ -23,6 +25,8 @@ export interface Level {
 
 // Metres. y grows downwards; a floor's y is the surface you stand on.
 export const H = 3.4, SLAB = 0.3, WALL = 0.3, DOOR = 2.3;
+/** How many officers come. */
+export const SQUAD = 3;
 export const F = [0, -H, -2 * H, -3 * H, -4 * H, -5 * H];
 
 export class Builder {

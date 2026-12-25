@@ -148,12 +148,13 @@ function draft(sort: Sort, r: R, step: number, code: string): Level {
   const tips = [guards.some((g) => g.kind === 'taker') && 'The hostage-taker shoots if he sees you.', lk && 'Lookout on the roof.', sh && 'Shotgun on the door.'].filter((q): q is string => !!q), tip = r.of(tips.length ? tips : ['']), brief = `${num(men)} men${k ? `, ${low(k)} ${k === 1 ? 'hostage' : 'hostages'}` : ''}.`;
   const lv: Level = { goal, items, sort, music: sort === 'club', solids: b.solids, panes: b.panes, doors: b.doors, rooms: b.rooms, balconies: b.balconies, id: code, name, place, them: THEM[sort], danger: step, brief, call: `${brief} ${tip}`.trim(), deep: base ? H : 0,
     stairs: stairs.map(({ x0, x1, y0, y1 }) => ({ x0, x1, y0, y1 })), spans, pipes, guards, hostages, safe: { x: -4.6, y: 0 }, exits: [{ x: -14.4, y: -hl }, r.yes(0.5) ? { x: rx + 9, y: -hr } : { x: rx - 1.4, y: 0 }], start: { x: near(-r.in(9.6, 11)), y: -hl }, bounds: { x0: -19, y0: y(n) - 13, x1: rx + 13, y1: base ? 6 : 3 }, building: { x0: 0, y0: y(n), x1: W, y1: 0 }, props };
-  return r.yes(0.5) ? flip(lv, W) : lv;
+  const turned = r.yes(0.5), here = step > 0 && r.yes(aim === 'free' ? 0.65 : aim === 'bomb' ? 0.55 : aim === 'clear' && k ? 0.35 : 0); lv.police = { x: -5, here }; if (here) { lv.brief += ' Police outside.'; lv.call = lv.brief; }
+  return turned ? flip(lv, W) : lv;
 }
 /** The same building the other way round. */
 export function flip(l: Level, W: number): Level {
   const R2 = <X extends { x0: number; x1: number }>(q: X): X => ({ ...q, x0: W - q.x1, x1: W - q.x0 }), P = <X extends { x: number }>(q: X): X => ({ ...q, x: W - q.x });
-  return { ...l, solids: l.solids.map(R2) as Solid[], panes: l.panes.map(R2), rooms: l.rooms.map((q) => ({ ...R2(q), sw: W - q.sw })), balconies: l.balconies.map(R2), spans: l.spans.map(R2), doors: l.doors.map(P), props: l.props.map(P), hostages: l.hostages.map(P), items: l.items?.map(P), exits: l.exits.map(P), safe: P(l.safe), start: P(l.start), bounds: R2(l.bounds), building: R2(l.building),
+  return { ...l, solids: l.solids.map(R2) as Solid[], panes: l.panes.map(R2), rooms: l.rooms.map((q) => ({ ...R2(q), sw: W - q.sw })), balconies: l.balconies.map(R2), spans: l.spans.map(R2), doors: l.doors.map(P), props: l.props.map(P), hostages: l.hostages.map(P), items: l.items?.map(P), exits: l.exits.map(P), safe: P(l.safe), police: l.police && P(l.police), start: P(l.start), bounds: R2(l.bounds), building: R2(l.building),
     stairs: l.stairs.map((s) => ({ ...s, x0: W - s.x0, x1: W - s.x1 })), pipes: l.pipes.map((p) => ({ ...P(p), side: -p.side })), guards: l.guards.map((g) => ({ ...P(g), f: -g.f, a: W - g.b, b: W - g.a })) };
 }
 /** Everything wrong with a building that can be told just by looking. Nothing with a fault is ever used. */
