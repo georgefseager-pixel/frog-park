@@ -161,7 +161,7 @@ export function roomAt(lv: Level, x: number, y: number): number {
 }
 export type Light = 'lit' | 'dim' | 'dark';
 export function lightAt(w: World, x: number, y: number): Light {
-  const r = roomAt(w.lv, x, y - 0.8); return r < 0 ? 'dim' : w.lights[r] ? 'lit' : 'dark';
+  const r = roomAt(w.lv, x, y - 0.8); return r < 0 ? (w.lv.bright ? 'lit' : 'dim') : w.lights[r] ? 'lit' : 'dark';
 }
 /** Are their torches working? A citywide blackout takes those too. */
 export const torches = (w: World) => w.city.includes('torch') && !(has(w, 'volt.city') && w.blown.some((b) => b > 0));

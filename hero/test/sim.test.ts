@@ -29,7 +29,7 @@ describe('moving', () => {
       for (let i = 0; i < 3600; i++) {
         if (i % 17 === 0) c = { mx: rnd() * 2 - 1, my: rnd() * 2 - 1 };
         const e: Cmd = { ...c }; if (rnd() < 0.03 && canLeap(w.hero)) e.leap = leapVel(w, rnd() * 2 - 1, -rnd(), rnd()); if (rnd() < 0.05) { const t = targets(w)[0]; if (t) e.use = [t.kind, t.id]; e.hit = true; }
-        w.hero.wounds = 0; w.over = 0; step(w, e);
+        w.hero.wounds = 0; w.over = 0; w.gone = 0; step(w, e);
         const h = w.hero; if (!Number.isFinite(h.x + h.y) || h.y > 0.2) throw new Error(`lost: ${h.st} ${h.x},${h.y}`);
         if (h.st === 'ground' || h.st === 'air') for (const b of w.lv.solids) { const m = 0.06; if (h.x + 0.29 - m > b.x0 && h.x - 0.29 + m < b.x1 && h.y - m > b.y0 && h.y - h.h + m < b.y1) throw new Error(`${h.st} in wall at ${h.x},${h.y}`); }
       }

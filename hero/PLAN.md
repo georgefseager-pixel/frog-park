@@ -663,6 +663,13 @@ Things to find out by playing:
 
 - **Danger sense** (Animal, always on, no milestone needed): time slows when somebody's about to shoot you. Once a call
 
+**Added in 0.19.0**
+
+- **A tutorial, with a story.** The first time you open the game it offers the tutorial, or you can skip it. After that it's on the main menu. You are Captain Splendid, who has never lost and says so. Eight short stages: moving and leaping, sneaking and the dark, a hostage, then flight, strength, heat vision and a force field, each on its own
+- **It ends badly.** The last cry for help is a trap. The Landlord cuts off his powers and there is no way out of the alley. The paper asks who will take his place. In a flat across town, somebody in Laundry Day puts the paper down and goes out of the window
+- The Landlord is Sunday's villain in the first week after you see it, unless you've already beaten him
+- A hostage dying in the tutorial starts that stage again: "That didn’t happen."
+
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**
 

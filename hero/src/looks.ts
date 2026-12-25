@@ -1,5 +1,5 @@
 /** What you wear. You start in what you had lying about; the rest are earned, and none of them does anything. */
-export type LookId = 'rags' | 'steel' | 'blue' | 'orange' | 'robe' | 'fur' | 'gi' | 'gold' | 'black' | 'white' | 'violet' | 'mint' | 'red' | 'hearse' | 'hivis' | 'hat' | 'silk' | 'bobby' | 'cowboy' | 'sack' | 'bed' | 'riot' | 'pair' | 'scrubs' | 'safari' | 'clock' | 'swapped' | 'office' | 'muffs' | 'motley' | 'peace' | 'dash' | 'plaster' | 'plain' | 'match' | 'pizza' | 'bowls' | 'mac' | 'ref' | 'blind' | 'cardy' | 'devil';
+export type LookId = 'rags' | 'steel' | 'blue' | 'orange' | 'robe' | 'fur' | 'gi' | 'gold' | 'black' | 'white' | 'violet' | 'mint' | 'red' | 'hearse' | 'hivis' | 'hat' | 'silk' | 'bobby' | 'cowboy' | 'sack' | 'bed' | 'riot' | 'pair' | 'scrubs' | 'safari' | 'clock' | 'swapped' | 'office' | 'muffs' | 'motley' | 'peace' | 'dash' | 'plaster' | 'plain' | 'match' | 'pizza' | 'bowls' | 'mac' | 'ref' | 'blind' | 'cardy' | 'devil' | 'splendid';
 export type Shape = 'bowler' | 'topper' | 'cap' | 'hard' | 'dial' | 'parting' | 'muff' | 'helmet' | 'ranch' | 'nightcap' | 'bag' | 'riot' | 'surgery' | 'jester' | 'daisies' | 'wings' | 'wraps' | 'bobble' | 'quiff' | 'sou' | 'fold' | 'specs' | 'shade' | 'peak';
 export type Top = 'goggles' | 'cowl' | 'hood' | 'ears' | 'horns' | 'crest' | 'antenna' | 'band' | 'visor' | Shape;
 type Pt = [number, number];
@@ -36,6 +36,7 @@ export interface Look { name: string; top: Top; cape: Pair; shade: Pair; suit: P
 const p = (a: number, b: number): Pair => [a, b];
 /** Pairs are in the dark, in the light. */
 export const LOOKS: Record<LookId, Look> = {
+  splendid: { name: 'Captain Splendid', top: 'quiff', cape: p(0x8a6410, 0xffc93a), shade: p(0x6a4a08, 0xd99a1c), suit: p(0x1c2f7a, 0x3563e0), body: p(0x7d86a0, 0xf6f8ff), glove: p(0x8a6410, 0xffc93a), short: 1.12 },
   rags: { name: 'Laundry day', top: 'goggles', cape: p(0x6b6a66, 0xe6e0cf), shade: p(0x4a3238, 0xc05a5a), suit: p(0x2b2f3a, 0x59617a), body: p(0x3a3440, 0x7a6a72), glove: p(0x7a6a14, 0xf2d02e), stripe: true, short: 0.72 },
   steel: { name: 'Shed built', top: 'visor', cape: p(0x7a2a18, 0xe0562f), shade: p(0x3a4458, 0x7d8aa6), suit: p(0x3a4458, 0x8d9ab8), body: p(0x4a566e, 0xaab6cf) },
   blue: { name: 'Visitor', top: 'antenna', cape: p(0x174a80, 0x4aa8ff), shade: p(0x0f3560, 0x2a7ac9), suit: p(0x2c5a34, 0x63b56a), body: p(0x34683c, 0x76cc7c) },
@@ -79,7 +80,7 @@ export const LOOKS: Record<LookId, Look> = {
   devil: { name: 'Small print', top: 'horns', cape: p(0x5a0a10, 0xd01828), shade: p(0x3c060a, 0x92101c), suit: p(0x15161c, 0x24262f), body: p(0x5c6070, 0xf4f1ea) },
   red: { name: 'Eviction', top: 'cowl', cape: p(0x7a1420, 0xff3b4e), shade: p(0x560c16, 0xb81f30), suit: p(0x23202c, 0x3f3a4e), body: p(0x2a2635, 0x4b455d) },
 };
-export const ALL_LOOKS = Object.keys(LOOKS) as LookId[];
+export const ALL_LOOKS = (Object.keys(LOOKS) as LookId[]).filter((k) => k !== 'splendid');
 /** You can't see his eyes. */
 export const FACE: Top[] = ['goggles', 'visor', 'dial', 'riot'];
 /** The one being worn. The scene reads this every frame. */

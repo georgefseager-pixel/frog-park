@@ -29,6 +29,7 @@ import { load, quantise, Recorder } from './sim/replay';
 import { Scene, type CastView, type Marks, type Prompt } from './view/scene';
 import { Input, type Aim } from './input';
 import { Sound } from './audio';
+import { Tutor } from './tutor';
 import { featsFor, headline, tally } from './headline';
 
 const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
@@ -41,13 +42,13 @@ Object.assign(T, mem.get<Partial<Tuning>>('tune', {}));
 const night = mem.get<{ kit: PowerId[]; ups: string[]; rep: Band; titles: TitleId[] }>('night', { kit: [], ups: FULL, rep: 0, titles: [] }), keep = () => mem.set('night', night); night.kit = night.kit.filter((k) => k in POWERS); night.ups = night.ups.filter(isUp);
 /** The real thing, saved after every call. */
 let run: Run = mem.get<Run>('run', newRun()), real = false, booked = false, wasRep = 0; run.kit = run.kit.filter((k) => k in POWERS); run.ups = run.ups.filter(isUp); run.offer = run.offer.filter((k) => k in POWERS || isUp(k) || isBoon(k)); run.city = run.city.filter((c) => c in CITY); run.next = run.next.filter(isCode); run.names = recall(run.names); run.seen ||= band(run.rep) !== 0 || !!run.told || run.done.length >= 3; run.knows ??= []; if (!isFoeId(run.foe)) run.foe = 'lord'; run.due ??= []; if (run.cell && !isJail(run.cell.id.split('-')[0])) run.cell = null; run.asks ??= []; if (run.next.length > 2 || (run.next.length > 0 && (run.done.length >= CALLS - 1) !== run.next[0].startsWith(run.foe))) run.next = []; if (!run.origin && run.kit[0]) run.origin = POWERS[run.kit[0]].from; if (!run.kit.length) run.offer = run.origin ? run.offer : [];
-const saveRun = () => mem.set('run', run), gear = (): [PowerId[], string[], City[], number, TitleId[], number] => (real ? [run.kit.slice(), run.ups.slice(), run.city.slice(), band(run.rep), carried(run.names), run.hurt ? 1 : 0] : [night.kit.slice(), night.ups.slice(), [], night.rep, night.titles.slice(), 0]);
-const VERSION = '0.18.0';
+const saveRun = () => mem.set('run', run), gear = (): [PowerId[], string[], City[], number, TitleId[], number] => (tut.on ? [tutKit, [], [], 0, [], 0] : real ? [run.kit.slice(), run.ups.slice(), run.city.slice(), band(run.rep), carried(run.names), run.hurt ? 1 : 0] : [night.kit.slice(), night.ups.slice(), [], night.rep, night.titles.slice(), 0]);
+const VERSION = '0.19.0';
 /** What stays with you between weeks. Anyone who played before there was anything to unlock keeps every origin they had. */
 let prog = mem.get<Prog>('prog', { ...newProg(), far: localStorageHas('run') ? 4 : 0 }); prog.beat ??= (prog as Prog & { lord?: boolean }).lord ? ['lord'] : []; prog.foe ??= ''; prog.used ??= ['gadget', 'alien', 'rad', 'occult']; prog.four ??= []; prog.miles ??= []; for (const f of prog.beat as FoeId[]) if (!prog.miles.includes(f)) { prog.miles.push(f); prog.looks.push(MILES[f].look); } prog.tried ??= []; const keepProg = () => mem.set('prog', prog); keepProg();
 const dressed = mem.get<{ id: LookId }>('worn', { id: 'rags' }); worn.id = dressed.id in LOOKS && prog.looks.includes(dressed.id) ? dressed.id : 'rags';
 
-type Mode = 'reel' | 'title' | 'plan' | 'play' | 'paused' | 'dead' | 'won' | 'replay';
+type Mode = 'scene' | 'reel' | 'title' | 'plan' | 'play' | 'paused' | 'dead' | 'won' | 'replay';
 let lv: Level = LEVELS.mercer(); const root = $('app'), panel = $('panel'), hint = $('hint'), row = $('men'), snd = new Sound(); snd.vol = opts.vol;
 let w: World = newWorld(lv), mode: Mode = 'title', rec = new Recorder(), lastRec = '', film: Cmd[] = [], filmI = 0, after: Mode = 'title', realTune: Tuning | null = null;
 let acc = 0, scale = 1, freeze = 0, pend: { cast?: Aim; pick?: PowerId; shoot?: Aim; draw?: boolean; leap?: Aim; age: number; use?: Target; hit?: boolean } = { age: 0 }, autoMy = 0, autoT = 0, over = 0, pounces = 0, quiet = 0, falls = 0, taught = new Set<string>(), aimKey = '', aimF: Forecast | null = null;
@@ -127,7 +128,7 @@ input.onTap = (x, y) => {
   const p = near(x, y, 58); if (p) choose(p); else if (input.last === 'touch') choose(shown.find((q) => q.key.startsWith('guard') || q.key.startsWith('tie') || q.key.startsWith('hostage')));
 };
 input.onKey = (k) => {
-  if (k === 'done') { if (mode === 'plan') go(); else finish(); return; }
+  if (mode === 'scene') return void (k === 'hop' || k === 'use' ? tut.tap() : 0); if (tut.on && (k === 'done' || k === 'restart')) return; if (k === 'done') { if (mode === 'plan') go(); else finish(); return; }
   if (k === 'pause') { if (mode === 'play') pause(); else if (mode === 'paused') resume(); else if (mode === 'replay') endFilm(); return; }
   if (k === 'restart') { if (!real && (mode === 'play' || mode === 'dead' || mode === 'won')) start(); return; }
   if (mode === 'plan') { if (k === 'hop' || k === 'use') go(); return; } if (mode === 'title') return; if (mode === 'won') { if (k === 'hop') { if (real) next(); else start(); } return; } if (mode === 'dead') { if (over > 0.4 && !real) start(); return; } if (mode === 'replay') return endFilm(); if (mode !== 'play') return;
@@ -176,9 +177,9 @@ function tick() {
     if (pend.draw) { c.draw = true; pend.draw = undefined; } if (pend.shoot) { if (canShoot(w.hero)) { const s = sight(pend.shoot), m = Math.hypot(s.x2 - s.x, s.y2 - s.y) || 1; c.shoot = [(s.x2 - s.x) / m, (s.y2 - s.y) / m]; teach('shoot'); } pend.shoot = undefined; }
     if (pend.pick) { c.pick = lastPick = pend.pick; pend.pick = undefined; } if (pend.cast) { if (casting()) c.cast = castVec(pend.cast); pend.cast = undefined; }
     if (pend.use) { c.use = [pend.use.kind, pend.use.id]; pend.use = undefined; } if (pend.hit) { c.hit = true; pend.hit = undefined; }
-    c = quantise(c); rec.push(c);
+    c = quantise(c); if (!tut.on) rec.push(c);
   }
-  const on = mode === 'play' || mode === 'plan'; step(w, c); if (on && real) eyes.see(w, rec.n - 1); if (mode !== 'title') handle(); const th = w.guards.find((g) => g.st === 'threat'), n = th ? Math.ceil(th.t) : 0; if (n !== count) { if (n && count && mode === 'play') snd.play('tick'); count = n; } if (mode === 'plan' && w.stats.spotted) go();
+  const on = mode === 'play' || mode === 'plan'; step(w, c); if (tut.on) tut.after(w); if (on && real) eyes.see(w, rec.n - 1); if (mode !== 'title') handle(); const th = w.guards.find((g) => g.st === 'threat'), n = th ? Math.ceil(th.t) : 0; if (n !== count) { if (n && count && mode === 'play') snd.play('tick'); count = n; } if (mode === 'plan' && w.stats.spotted) go();
 }
 let count = 0, liveT = 0;
 let prev = performance.now(), frames = 0, worst = 0;
@@ -186,6 +187,7 @@ function frame(now: number) {
   requestAnimationFrame(frame); const dt = Math.min(0.05, (now - prev) / 1000); if (frames++ > 30) worst = Math.max(worst, now - prev); prev = now;
   input.enabled = mode === 'play' || mode === 'replay'; input.poll();
   if (mode === 'reel') return roll(dt);
+  if (mode === 'scene') { const g = tut.roll(dt); if (mode !== 'scene') return; scene.draw(w, tut.scripted ? 1 : 0, dt, g, { aim: null, gun: null, cast: null, prompts: [], slow: 0 }); app.renderer.render(app.stage); hud(); hint.hidden = true; snd.music(tut.mood); return; }
   const still = mode === 'paused', live = mode === 'play', slow = live && !!input.aim && (casting() ? !pend.cast : w.hero.gun ? canShoot(w.hero) && !pend.shoot : canLeap(w.hero) && !pend.leap); let g = 0;
   if (brokeT > 0 && mode !== 'paused' && (brokeT -= dt) <= 0) $('broke').hidden = true;
   scale = slow ? Math.max(T.slowmo, scale - dt * 14) : brokeT > 1.5 && live ? 0.08 : mode === 'dead' ? Math.min(1, scale + dt) : 1; snd.slow(slow || (live && w.hero.dread > 0));
@@ -197,8 +199,8 @@ function frame(now: number) {
   scene.plan = mode === 'plan'; $('slow').style.opacity = slow ? '1' : '0'; hud(); teachStep(dt);
   if ((liveT += dt) > 4 && real && (mode === 'play' || mode === 'plan')) { liveT = 0; saveLive(); }
   if (mode !== 'title') snd.music(w.hero.st === 'dead' ? 0 : w.guards.some((q) => (q.st === 'fight' && !(q.cop && mood(w) >= 0)) || q.st === 'threat') ? 1.6 : w.guards.some((q) => q.st === 'search') ? 1 : w.guards.some((q) => q.st === 'curious') ? 0.6 : 0.2);
-  if (live && w.over && lv.training) { practice(); return; }
-  if (live && w.over) { over = 0; lastRec = rec.save(); mode = w.over === 1 ? 'dead' : 'won'; saveLive(); input.clear(); if (mode === 'dead') { scale = 0.25; hint.hidden = true; scene.blame(w); } }
+  if (live && w.over && lv.training) { if (tut.on) tut.again(); else practice(); return; }
+  if (live && w.over) { over = 0; if (!tut.on) lastRec = rec.save(); mode = w.over === 1 ? 'dead' : 'won'; saveLive(); input.clear(); if (mode === 'dead') { scale = 0.25; hint.hidden = true; scene.blame(w); } }
   else if (mode === 'dead' || mode === 'won') { const b = over; over += dt; { const at = scene.killer?.far ? 2.7 : 0.5; if (mode === 'dead' && b < at && over >= at) showDead(); } const at = w.place?.left ? 3.5 : w.gone ? 1.8 : 1.5; if (mode === 'won' && b < at && over >= at) showPaper(); }
 }
 
@@ -214,19 +216,20 @@ function slots() {
   $('shield').toggleAttribute('hidden', mode !== 'play' || (h.skin <= 0 && h.suit <= 0));
 }
 function objective() {
-  const g = lv.goal, el = $('goal'); let s = ''; if (mode === 'play' && !lv.training) { if (w.done || w.cleared) s = lv.out?.rail ? '<b>Jump off</b>' : '<b>Get out</b>'; else if (g) { const n = w.items.length, k = w.items.filter(Boolean).length; s = g.proof !== undefined ? `Find the evidence <b>${w.items.slice(g.proof).filter(Boolean).length}/3</b> or take down ${g.what}` : powered(w) ? `Cut the power <b>${k}/${n}</b>` : `${w.fuse ? `<u class="${w.fuse < 11 ? 'hot' : ''}">${Math.ceil(w.fuse)}</u>` : ''}${goalLine(lv)}${g.k === 'bomb' ? ` ${k}/${n}` : ''}`; if (lv.jail && !w.loose && !w.over) s += `<span class="law">${w.checker < 0 ? `Next check ${Math.ceil(w.check)}` : 'Someone\u2019s coming'}</span>`; } const r = lv.out?.rail, p = w.place; if (r && p && !w.over) { const n = tunnelAt(lv, p.t, w.hero.x), q = r.stop - p.t; if (n < 6) s += `<span class="soon${n > 0 && n < 3 ? ' hot' : ''}">Tunnel${n > 0 ? ` ${Math.ceil(n)}` : ''}</span>`; else if (q > 0 && q < 40 && !w.cleared) s += `<span class="soon">Next stop ${Math.ceil(q)}</span>`; } const c = w.cops; if (c && !w.over) { if (c.eta > 0 && !c.here) s += `<span class="law">Police ${Math.ceil(c.eta)}</span>`; else if (c.in && !c.clear) s += '<span class="law on">Police inside</span>'; } } if (el.innerHTML !== s && el.dataset.s !== s) { el.innerHTML = s; el.dataset.s = s; }
+  const g = lv.goal, el = $('goal'); let s = ''; if (mode === 'play' && !lv.training && !tut.on) { if (w.done || w.cleared) s = lv.out?.rail ? '<b>Jump off</b>' : '<b>Get out</b>'; else if (g) { const n = w.items.length, k = w.items.filter(Boolean).length; s = g.proof !== undefined ? `Find the evidence <b>${w.items.slice(g.proof).filter(Boolean).length}/3</b> or take down ${g.what}` : powered(w) ? `Cut the power <b>${k}/${n}</b>` : `${w.fuse ? `<u class="${w.fuse < 11 ? 'hot' : ''}">${Math.ceil(w.fuse)}</u>` : ''}${goalLine(lv)}${g.k === 'bomb' ? ` ${k}/${n}` : ''}`; if (lv.jail && !w.loose && !w.over) s += `<span class="law">${w.checker < 0 ? `Next check ${Math.ceil(w.check)}` : 'Someone\u2019s coming'}</span>`; } const r = lv.out?.rail, p = w.place; if (r && p && !w.over) { const n = tunnelAt(lv, p.t, w.hero.x), q = r.stop - p.t; if (n < 6) s += `<span class="soon${n > 0 && n < 3 ? ' hot' : ''}">Tunnel${n > 0 ? ` ${Math.ceil(n)}` : ''}</span>`; else if (q > 0 && q < 40 && !w.cleared) s += `<span class="soon">Next stop ${Math.ceil(q)}</span>`; } const c = w.cops; if (c && !w.over) { if (c.eta > 0 && !c.here) s += `<span class="law">Police ${Math.ceil(c.eta)}</span>`; else if (c.in && !c.clear) s += '<span class="law on">Police inside</span>'; } } if (el.innerHTML !== s && el.dataset.s !== s) { el.innerHTML = s; el.dataset.s = s; }
 }
 const mini = new Mini($('mini') as HTMLCanvasElement);
 function hud() {
-  slots(); objective(); if (mode === 'play') mini.draw(w);
+  slots(); objective(); if (mode === 'play' && !tut.on) mini.draw(w);
   const men = crooks(w), k = men.map((g) => (g.st === 'ko' ? 'k' : g.st === 'dead' ? 'd' : '.')).join('') + w.hostages.map((q) => q.st).join('') + w.hero.wounds + mode + w.cleared + calm(w) + w.hero.gun + w.hero.rounds + men.map((g) => +g.tied).join(''); const s = input.stick, kn = $('knob'); kn.hidden = !s; if (s) { kn.style.left = s.x + 'px'; kn.style.top = s.y + 'px'; (kn.firstElementChild as HTMLElement).style.transform = `translate(${Math.max(-48, Math.min(48, s.dx))}px,${Math.max(-48, Math.min(48, s.dy))}px)`; }
-  if (k === hudKey) return; hudKey = k; row.innerHTML = men.map((g) => `<i class="${g.st === 'ko' ? (g.tied ? 'tied' : 'ko') : g.st === 'dead' ? 'dead' : ''}"></i>`).join('') + (w.hostages.length ? '<i class="gap"></i>' : '') + w.hostages.map((q) => `<i class="h ${q.st === 'dead' ? 'lost' : q.st === 'held' ? '' : 'free'}"></i>`).join(''); $('bgun').hidden = mode !== 'play' || !has(w, 'p.gun'); $('bgun').classList.toggle('on', w.hero.gun); $('bgun').querySelector('span')!.innerHTML = Array.from({ length: Math.round(T.rounds) }, (_, i) => `<i class="${i < w.hero.rounds ? '' : 'x'}"></i>`).join(''); $('mini').hidden = mode !== 'play' || !!lv.training; $('bdone').hidden = mode !== 'play' || !calm(w); $('wound').hidden = w.hero.wounds !== 1 || mode !== 'play'; $('hud').hidden = mode === 'title' || mode === 'reel'; $('bpause').hidden = mode !== 'play' && mode !== 'replay';
+  if (k === hudKey) return; hudKey = k; row.innerHTML = men.map((g) => `<i class="${g.st === 'ko' ? (g.tied ? 'tied' : 'ko') : g.st === 'dead' ? 'dead' : ''}"></i>`).join('') + (w.hostages.length ? '<i class="gap"></i>' : '') + w.hostages.map((q) => `<i class="h ${q.st === 'dead' ? 'lost' : q.st === 'held' ? '' : 'free'}"></i>`).join(''); $('bgun').hidden = mode !== 'play' || !has(w, 'p.gun'); $('bgun').classList.toggle('on', w.hero.gun); $('bgun').querySelector('span')!.innerHTML = Array.from({ length: Math.round(T.rounds) }, (_, i) => `<i class="${i < w.hero.rounds ? '' : 'x'}"></i>`).join(''); $('mini').hidden = mode !== 'play' || !!lv.training || tut.on; $('bdone').hidden = mode !== 'play' || tut.on || !calm(w); $('wound').hidden = w.hero.wounds !== 1 || mode !== 'play'; $('hud').hidden = mode === 'title' || mode === 'scene' || mode === 'reel'; $('bpause').hidden = mode !== 'play' && mode !== 'replay';
 }
 
 // ---------------------------------------------------------------- teaching, a line at a time
 
 let hintT = 0; const teach = (k: string) => { taught.add(k); };
 function teachStep(dt: number) {
+  if (tut.on) { const s = mode === 'play' ? tut.tip(dt) : ''; noteT = 0; if (mode !== 'paused') { if (hint.innerHTML !== s) hint.innerHTML = s; hint.hidden = !s; } return; }
   if (mode === 'replay') { hint.hidden = false; hint.innerHTML = 'Watching it back'; return; } if (mode !== 'play') { if (mode !== 'paused') hint.hidden = true; return; } hintT += dt; const h = w.hero, tch = input.last === 'touch', pad = input.last === 'pad'; let s = '';
   if (Math.abs(h.x - lv.start.x) > 1.5) teach('walk'); if (w.guards.some((g) => g.st === 'ko' || g.st === 'dead')) { teach('hit'); }
   if (!taught.has('walk')) s = tch ? '<b>Left thumb</b> to move' : pad ? '<b>Left stick</b> to move' : '<b>A and D</b> to move';
@@ -306,7 +309,7 @@ function sketch(l: Level): string {
 }
 /** Start the week, or pick it up where you left off. */
 function tonight() {
-  real = true; const live = mem.get('live', { s: '' }).s; if (live) { if (run.on) return rejoin(live); dropLive(); } if (!run.on) { run = newRun(); reel = blank(VERSION); mem.set('reel', reel); run.on = true; run.foe = prog.foe = boss(prog.beat, prog.foe, Math.random); run.knows = learned(prog); keepProg(); saveRun(); } if (run.cell) return wake(run.cell.id); begin('title');
+  real = true; const live = mem.get('live', { s: '' }).s; if (live) { if (run.on) return rejoin(live); dropLive(); } if (!run.on) { run = newRun(); reel = blank(VERSION); mem.set('reel', reel); run.on = true; run.foe = prog.foe = prog.grudge ? 'lord' : boss(prog.beat, prog.foe, Math.random); prog.grudge = false; run.knows = learned(prog); keepProg(); saveRun(); } if (run.cell) return wake(run.cell.id); begin('title');
   if (!run.origin) return pickOrigin(); if (!run.kit.length && !run.offer.length) run.offer = firsts(run.origin, Math.random, run.knows, run.knows.filter((k) => !prog.tried.includes(k)));
   if (run.names.won.length) return earned(); const mud = run.names.news.find(([t, on]) => on && TITLES[t].bad); if (mud) return branded(mud[0]); if (finished(run)) return ending(false); if (band(run.rep) !== run.told || (run.seen && band(run.rep) === 0 && !run.mixed)) return known(); if (run.offer.length) return pickOne();
   const ids = scout(run, Math.random), n = run.done.length, last = n >= CALLS - 1, shut = run.names.bad.includes('quitter') && !last ? 1 : -1, tw = band(run.rep) > 0 ? 'bait' : band(run.rep) < 0 ? 'hunt' : undefined; saveRun();
@@ -396,7 +399,7 @@ function finish() { if (mode === 'play' && calm(w)) pend.use = { kind: 'exit', i
 const men = (id: string) => { const l = LEVELS[id](), f = featsFor(l.hostages.length), n = f.filter(([k]) => feats[`${id}.${k}`]).length; return `<button data-k="${id}"><b>${l.name}</b>${l.brief}<i>${n ? `${n} of ${f.length} done` : 'New'}</i></button>`; };
 function title() {
   real = false; begin('title'); const n = run.on ? run.done.length : 0;
-  show(`<div class="title"><h1>Collateral</h1><p>${run.on && run.kit.length ? `${DAYS[Math.min(n, CALLS - 1)]}. Call ${Math.min(n + 1, CALLS)} of ${CALLS}` : 'Seven calls. One week.'}</p><div class="row main"><button class="b" data-k="night">${run.on && run.kit.length ? 'Carry on' : 'Start the week'}</button><button class="b q" data-k="prac">Practice</button><button class="b q" data-k="miles">Milestones</button><button class="b q" data-k="wear">Costumes</button><button class="b q" data-k="set">Settings</button></div><small>Prototype ${VERSION}: Wildcard</small></div>`, false, { night: tonight, prac: practice, miles: milestones, wear: wardrobe, set: () => settings(title) });
+  show(`<div class="title"><h1>Collateral</h1><p>${run.on && run.kit.length ? `${DAYS[Math.min(n, CALLS - 1)]}. Call ${Math.min(n + 1, CALLS)} of ${CALLS}` : 'Seven calls. One week.'}</p><div class="row main"><button class="b" data-k="night">${run.on && run.kit.length ? 'Carry on' : 'Start the week'}</button><button class="b q" data-k="prac">Practice</button><button class="b q" data-k="tut">Tutorial</button><button class="b q" data-k="miles">Milestones</button><button class="b q" data-k="wear">Costumes</button><button class="b q" data-k="set">Settings</button></div><small>Prototype ${VERSION}: Wildcard</small></div>`, false, { night: tonight, prac: practice, tut: () => tut.start(), miles: milestones, wear: wardrobe, set: () => settings(title) });
 }
 /** What you've earned to wear. */
 const owns = (l: LookId) => l === 'rags' || prog.looks.includes(l);
@@ -425,7 +428,7 @@ function enterCode() {
   show('<div class="card" style="max-width:460px"><h2>Building code</h2><input id="code" class="code" placeholder="bank-7k3f-2" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Building code"><p id="nocode" style="font-size:18px;margin:8px 0 12px;color:#cdd6ee"></p><div class="row"><button class="b" data-k="ok">Go there</button><button class="b q" data-k="back">Back</button></div></div>', true, { back: practice, ok: () => { const c = $<HTMLInputElement>('code').value.trim().toLowerCase(); if (isCode(c)) job(c); else $('nocode').textContent = 'No such building'; } });
 }
 function copyCode() { const b = panel.querySelector('[data-k=copy]')!; void navigator.clipboard?.writeText(lv.id).then(() => (b.textContent = 'Copied ' + lv.id), () => { /* it's on the button anyway */ }); }
-function pause() { mode = 'paused'; input.clear(); snd.slow(false); show('<div class="card" style="max-width:380px"><h2>Paused</h2><div class="row" style="flex-direction:column;align-items:stretch"><button class="b" data-k="on">Carry on</button>' + (real ? '' : '<button class="b q" data-k="re">Start again</button><button class="b q" data-k="pow">Change powers</button><button class="b q" data-k="out">Other buildings</button>') + (isCode(lv.id) ? `<button class="b q" data-k="copy">Copy code ${lv.id}</button>` : '') + '<button class="b q" data-k="set">Settings</button>' + (real ? '<button class="b q" data-k="quit">Give up the week</button>' : '') + '</div></div>', true, { on: resume, pow: () => powers(enter), re: start, out: practice, set: () => settings(pause), copy: copyCode, quit: giveUp }); }
+function pause() { mode = 'paused'; input.clear(); snd.slow(false); show('<div class="card" style="max-width:380px"><h2>Paused</h2><div class="row" style="flex-direction:column;align-items:stretch"><button class="b" data-k="on">Carry on</button>' + (tut.on ? '<button class="b q" data-k="re">From the top</button><button class="b q" data-k="bye">Skip tutorial</button>' : real ? '' : '<button class="b q" data-k="re">Start again</button><button class="b q" data-k="pow">Change powers</button><button class="b q" data-k="out">Other buildings</button>') + (isCode(lv.id) ? `<button class="b q" data-k="copy">Copy code ${lv.id}</button>` : '') + '<button class="b q" data-k="set">Settings</button>' + (real ? '<button class="b q" data-k="quit">Give up the week</button>' : '') + '</div></div>', true, { on: resume, pow: () => powers(enter), bye: () => tut.skip(), re: () => (tut.on ? tut.again() : start()), out: practice, set: () => settings(pause), copy: copyCode, quit: giveUp }); }
 function giveUp() { show('<div class="card" style="max-width:420px"><h2>Give up the week?</h2><p style="font-size:19px;margin:0 0 14px">You\u2019ll lose everything.</p><div class="row"><button class="b" data-k="no">Keep going</button><button class="b q" data-k="yes">Give up</button></div></div>', true, { no: pause, yes: () => { develop(); run.on = false; dropLive(); saveRun(); const bye = () => { run = newRun(); saveRun(); title(); }, seen = () => show('<div class="died"><h2>You gave up</h2><p>The city noticed.</p><div class="row"><button class="b" data-k="reel">Highlights</button><button class="b q" data-k="out">Main menu</button></div></div>', false, { reel: () => premiere(seen), out: bye }); if (pick(reel).length) seen(); else bye(); } }); }
 function resume() { hide(); mode = 'play'; }
 /** How it ended, noted at the time: the highlights reuse the stage. */
@@ -445,6 +448,7 @@ function fled() {
   show(`<div class="paper"><div class="mast"><b>The Morning Ledger</b><span>${DAYS[sat ? CALLS - 1 : run.done.length - 1]}, late edition</span></div><h2${a.length > 36 ? ' class="long"' : ''}>${a}</h2><p>${b}</p>${sat ? '' : across(run.done[run.done.length - 1])}<div class="judged"><b>${standing(run.rep, run.seen).name}</b>${scale5(run.rep, wasRep, false)}<span>${judged.map(([q, v]) => `${q} <b>${v > 0 ? '+' : '\u2212'}${Math.abs(v)}</b>`).join(', ')}</span></div>${stripped()}<div class="row"><button class="b" data-k="next">${sat ? 'Go back for him' : DAYS[run.done.length]}</button></div></div>`, true, { next });
 }
 function showDead() {
+  if (tut.on) return tut.dead();
   if (real && run.on && run.cell && booked) return jailed(); const f = fate(); if (f) return taken(f);
   const l = real && died.run === run ? died.line : w.cops?.shot ? 'Resisting arrest, says the report.' : ['He saw you coming.', 'Capes are not bulletproof.', 'Somebody heard that.', 'Next time, from behind.', 'The city will need another one.'][w.tick % 5];
   if (real) { if (run.on || died.run !== run) { if (run.on) develop(); died = { run, why: why(), line: l }; } run.on = false; dropLive(); saveRun(); return show(`<div class="died"><h2>Dead</h2><p>${l}</p><div class="row"><button class="b" data-k="obit">Obituary</button>${pick(reel).length ? '<button class="b q" data-k="reel">Highlights</button>' : ''}<button class="b q" data-k="film">Watch it back</button></div></div>`, false, { obit: () => ending(true), reel: () => premiere(() => { real = true; showDead(); }), film: () => play(lastRec, 'dead') }); }
@@ -535,5 +539,14 @@ document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && e.ca
 window.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 
 window.addEventListener('pagehide', saveLive);
-title(); requestAnimationFrame(frame);
-Object.assign(window, { __game: { cards: [...Object.keys(POWERS), ...Object.keys(UPS), ...Object.keys(BOONS)], get w() { return w; }, get mode() { return mode; }, get worst() { const v = worst; worst = 0; return v; }, get frames() { return frames; }, get scene() { return scene; }, input, snd, job, night, get run() { return run; }, saveRun, tonight, answer, ending, looks: ALL_LOOKS, wear: (l: LookId) => { worn.id = l; }, enter, pickSlot, T, play: (s: string) => play(s, 'title'), rec: () => rec.save(), get reel() { return reel; }, premiere, get film() { return on && { i: on.i, card: on.card, n: filmI, hit: on.hit }; }, eyes: () => eyes, forecast, leapVel } });
+/** The first time anybody opens the game, and whenever they ask again. */
+let tutKit: PowerId[] = [];
+const tut = new Tutor({
+  w: () => w, scene: () => scene, snd, by: () => input.last, busy: () => run.on, mode: (m) => { mode = m; prev = performance.now(); input.clear(); }, show, hide,
+  load: (l, kit) => { real = false; tutKit = kit; which = 'tut'; bent = []; lv = l; scene.destroy(); scene = new Scene(app, lv); hintT = 0; begin('scene'); layout(); },
+  step: (c) => { step(w, c); handle(); }, over: (go) => { for (const k of ['walk', 'leap', 'hit', 'sneak', 'free']) taught.add(k); seenTut(); if (!run.on && !prog.beat.includes('lord')) { prog.grudge = true; keepProg(); } use('mercer'); if (go) tonight(); else title(); },
+});
+const seenTut = () => mem.set('tut', { seen: true });
+function welcome() { begin('title'); show('<div class="first"><h2>First night?</h2><div class="row"><button class="b" data-k="tut">Play tutorial</button><button class="b q" data-k="skip">Skip</button></div></div>', false, { tut: () => tut.start(), skip: () => { seenTut(); title(); } }); }
+if (!localStorageHas('tut') && !run.on && !prog.far && !prog.weeks && !Object.keys(feats).length) welcome(); else title(); requestAnimationFrame(frame);
+Object.assign(window, { __game: { tut, cards: [...Object.keys(POWERS), ...Object.keys(UPS), ...Object.keys(BOONS)], get w() { return w; }, get mode() { return mode; }, get worst() { const v = worst; worst = 0; return v; }, get frames() { return frames; }, get scene() { return scene; }, input, snd, job, night, get run() { return run; }, saveRun, tonight, answer, ending, looks: ALL_LOOKS, wear: (l: LookId) => { worn.id = l; }, enter, pickSlot, T, play: (s: string) => play(s, 'title'), rec: () => rec.save(), get reel() { return reel; }, premiere, get film() { return on && { i: on.i, card: on.card, n: filmI, hit: on.hit }; }, eyes: () => eyes, forecast, leapVel } });

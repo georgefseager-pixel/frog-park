@@ -1,8 +1,10 @@
-import { Builder, H, SLAB, WALL, type GuardDef, type Kind, type Level } from './level';
+import { Builder, H, WALL, type GuardDef, type Kind, type Level } from './level';
 import { clear, down, DT, fx, hurt, upright, type Guard, type World } from './sim';
 import type { PowerId } from './powers';
 /** The tutorial: one night with Captain Splendid, who has never lost. Each stage is a small place and a few things to do in it. */
 
+/** He doesn’t get tired. */
+export const tireless = (w: World) => { if (w.hero.kit.length === 1 && w.hero.kit[0] === 'fly') w.hero.fuel = 1; };
 /** What to say on the hint line. Touch, then controller, then keyboard; one string if they're all the same. */
 export type Tip = string | [string, string, string];
 export interface Step { /** What he's telling himself. */ say?: string; tip: Tip | ((w: World) => Tip); done: (w: World) => boolean }
@@ -14,7 +16,7 @@ const p = (k: string, x: number, y: number) => ({ k, x, y });
 
 /** Two roofs, a gap you can't fall down, and a window with a man behind it. */
 function roofs(): Level {
-  const b = new Builder(); b.box('ground', -50, 0, 60, 12); b.box('out', -24, F2, -4, 0); b.box('out', -4, F2 + 1.5, -1, 0); b.box('out', -1, F2, 6.5, 0);
+  const b = new Builder(); b.box('ground', -50, 0, 60, 12); b.box('out', -24, F2, -4, 0); b.box('out', -4, -3.3, -1, 0); b.box('out', -1, -4.4, 6.5, 0);
   b.slab(10, 24, F1); b.slab(10, 24, F2); b.door(10, 0); b.wall(24 - WALL, 0); b.window(10, F1); b.wall(24 - WALL, F1);
   b.room('Shop', 0, 10 + WALL, 24 - WALL, 11, false, 'store'); b.room('Flat', F1, 10 + WALL, 24 - WALL, 11, true, 'pent');
   return base(b, 'tut-roofs', 'Eden Street', { start: { x: -13, y: F2 }, bounds: { x0: -23, y0: -24, x1: 28, y1: 3 }, building: { x0: 10, y0: F2, x1: 24, y1: 0 }, stairs: [{ x0: 19, y0: 0, x1: 21.6, y1: F1 }], spans: [{ y: 0, x0: 7, x1: 23.4 }, { y: F1, x0: 10.6, x1: 23.4 }], guards: [g('gun', 15.5, F1, 1)], props: [p('sofa', 18, F1), p('plant', 22.6, F1), p('crates', 14, 0)] });
@@ -53,7 +55,7 @@ export const marks = (): { id: number; x: number }[] => { const { l, r } = ENDS;
 /** Everyone's here, and everyone's looking at you. You get a moment. */
 export function spring(w: World) {
   for (const m of marks()) { const e = w.guards[m.id]; Object.assign(e, { x: m.x, px: m.x, vx: 0, moving: false, st: 'fight', t: 0, seen: true, wary: 1, lx: w.hero.x, ly: w.hero.y, f: Math.sign(w.hero.x - m.x) || 1, a: m.x, b: m.x, cd: 0.9 + (m.id % 4) * 0.35, aimT: 0 } satisfies Partial<Guard>); }
-  w.doors.forEach((d) => { d.open = true; }); w.hero.kit = []; w.hero.tool = null; w.hero.wounds = 0; for (const q of w.hostages) q.st = 'safe';
+  w.lv = { ...w.lv, bright: true }; w.doors.forEach((d) => { d.open = true; }); w.hero.kit = []; w.hero.tool = null; w.hero.wounds = 0; for (const q of w.hostages) q.st = 'safe';
 }
 /** He's had powers his whole life and none now. However well you do, it ends here: `t` is seconds since they came out. */
 export function doom(w: World, t: number) {
@@ -120,4 +122,3 @@ export const TRAP: Line[] = [
 export function amble(a: { x: number; px: number; vx: number; f: number; moving?: boolean }, to: number, v: number, dt: number): boolean {
   const d = to - a.x, s = Math.min(Math.abs(d), v * dt), on = Math.abs(d) > 0.02; a.x += Math.sign(d) * s; a.px = a.x - Math.sign(d) * (on ? v * DT : 0); a.vx = on ? Math.sign(d) * v : 0; if (on) a.f = Math.sign(d); if ('moving' in a) a.moving = on; return !on;
 }
-void SLAB;

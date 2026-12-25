@@ -76,7 +76,7 @@ export class Scene {
     this.out = new Outside(lv);
     const s = sky(lv), r = rooms(lv); this.far = s.far; this.mid = s.mid; this.roomArt = r.list;
     this.flash = new Sprite(glowTex()); this.flash.anchor.set(0.5); this.flash.blendMode = 'add'; this.flash.alpha = 0;
-    this.world.addChild(s.root, this.out.back, r.back, this.out.win, props(lv), stairs(lv), r.glow, this.cones, sign(lv), shell(lv, [], this.shellG), this.out.mid, this.fixtures, this.stains, this.guardsG, r.dark, this.trailG, this.decoyG, this.palG, this.heroG, this.out.front, this.fxG, this.flash, this.planG, this.aimG);
+    this.world.addChild(s.root, this.out.back, r.back, this.out.win, props(lv), stairs(lv), r.glow, this.cones, sign(lv), shell(lv, [], this.shellG), this.out.mid, this.fixtures, this.stains, this.guardsG, r.dark, this.trailG, this.decoyG, this.palG, this.actB, this.heroG, this.actG, this.out.front, this.fxG, this.flash, this.planG, this.aimG);
     this.ui.addChild(this.uiG); app.stage.addChild(this.world, this.ui);
   }
   destroy() { this.world.destroy({ children: true }); this.ui.destroy({ children: true }); }
@@ -95,6 +95,9 @@ export class Scene {
   cine: { x: number; y: number; k: number } | null = null;
   /** Straight to the next shot. */
   cutTo(x: number, y: number) { this.cam.x = x; this.cam.y = y; this.cam.z = 0; }
+  /** Somebody else is directing: where to look, how he's standing, and anything extra to draw behind and in front of him. */
+  act: { cam?: { x: number; y: number; z: number }; pose?: Pose; back?: (g: Graphics, S: number) => void; draw?: (g: Graphics, hand: [number, number], S: number) => void } | null = null; private actB = new Graphics(); private actG = new Graphics();
+  /** Nobody needs telling they can see you. */ bare = false;
   title = false; private helmed = new Set<number>();
   toScreen(x: number, y: number): [number, number] { const k = this.world.scale.x * S; return [x * k + this.world.x, y * k + this.world.y]; }
 
@@ -228,6 +231,7 @@ export class Scene {
   }
   private recoil = 0; private lastShot: [number, number] = [1, 0];
   private heroPose(w: World, aim: Forecast | null): Pose {
+    if (this.act?.pose) return this.act.pose;
     const h = w.hero, t = this.time, r = this.hero; if (h.st === 'bound') { const j = h.pull > 0 ? Math.sin(t * 26) * 0.025 : 0; return pose({ hip: [-0.02 + j, 0.52], neck: [-0.03 - j, 1.05], head: [0.03 + j * 2, 1.22], hl: [-0.2 + j, 0.62], hr: [-0.17 - j, 0.6], fl: [0.26, 0], fr: [0.34, 0] }); }
     if (w.place?.left && h.st === 'ground') return h.roll > 0 ? pose({ rot: 1.2 + (1.3 - h.roll) * 9.7, hip: [0, 0.5], neck: [0.2, 0.9], head: [0.3, 1.02], hl: [0.4, 0.6], hr: [0.42, 0.5], fl: [0.2, 0.25], fr: [0.3, 0.12] }) : pose({ neck: [-0.02, 1.42], head: [0.02, 1.62], hl: [-0.24, 0.98], hr: [0.24, 0.98], fl: [-0.18, 0], fr: [0.18, 0] });
     if (h.pan > 0 && h.st === 'ground' && Math.abs(h.vx) < 0.3) return pose({ hip: [-0.05, 0.78], neck: [0, 1.3], head: [0.03, 1.5], hr: [0.44, 1.2], hl: [0.3, 1.05], fl: [-0.24, 0], fr: [0.24, 0] });
@@ -316,13 +320,14 @@ export class Scene {
     if (aim) { tx = lerp(hx, aim.x, 0.5); ty = lerp(hy - 1.2, aim.y - 1, 0.45); z = clamp(Math.hypot(aim.x - hx, (aim.y - hy) * 1.6) / 11, 1, 1.35); }
     if (w.place?.left && h.st !== 'dead') { tx = hx + w.lv.out!.rail!.f * 4.5; ty = hy - 1.9; z = 1.35; }
     if (w.gone && h.st !== 'dead') { tx = c.x - w.gone * 0.12; ty = c.y; c.panX = c.panY = 0; } // let him go
+    if (this.act?.cam) { ({ x: tx, y: ty, z } = this.act.cam); c.panX = c.panY = 0; }
     if (this.cine) { const q = this.cine; tx = lerp(hx + h.vx * 0.1, q.x, 0.25 + q.k * 0.4) + Math.sin(this.time * 0.6) * 0.12; ty = lerp(hy - 1.1, q.y, 0.25 + q.k * 0.4); z = lerp(0.86, 0.5, q.k); }
     if (this.killer) { const q = this.killer; q.t += dt; const k = clamp((q.t - 0.45) / 0.9, 0, 1), s = k * k * (3 - 2 * k) * (q.far ? 1 : 0.5); tx = lerp(hx, q.x, s); ty = lerp(hy - 1, q.y - 0.2, s); z = lerp(1, 0.85, s); c.panX = c.panY = 0; }
     const B = this.lv.building, bar = 104, L = Math.min(B.x0 - 3.5, this.lv.start.x - 1.6), Rt = Math.max(B.x1 + 3.5, this.lv.start.x + 1.6), fit = Math.max(((B.y1 + this.lv.deep - B.y0 + (this.lv.out ? 7.5 : 5)) * this.h) / (this.h - bar), ((Rt - L) * this.h) / this.w); // the briefing sits along the bottom
     const vh = this.plan ? fit : this.title ? Math.max(15.6, B.y1 + this.lv.deep - B.y0 + 2) : 9.2 * z, k = this.h / (vh * S), vw = this.w / (k * S), b = this.lv.bounds;
     tx += c.panX; ty += c.panY; if (this.title) { tx = c.x = -1.5; ty = c.y = (B.y0 + this.lv.deep) / 2 + 0.6; } if (this.plan) { tx = (L + Rt) / 2; ty = this.lv.deep + 0.5 + (bar / this.h) * fit - fit / 2; } const e = 1 - Math.exp(-dt * (aim ? 6 : 7));
     c.x = lerp(c.x, tx, e); c.y = lerp(c.y, ty, e); c.z = lerp(c.z || k, k, 1 - Math.exp(-dt * 8));
-    if (!w.place?.left) c.x = vw > b.x1 - b.x0 ? (b.x0 + b.x1) / 2 : clamp(c.x, b.x0 + vw / 2, b.x1 - vw / 2); c.y = this.plan ? c.y : Math.min(c.y, this.lv.deep + 2.3 - vh / 2);
+    if (!w.place?.left) c.x = vw > b.x1 - b.x0 ? (b.x0 + b.x1) / 2 : clamp(c.x, b.x0 + vw / 2, b.x1 - vw / 2); c.y = this.plan || this.act?.cam ? c.y : Math.min(c.y, this.lv.deep + 2.3 - vh / 2);
     const d = Math.exp(-dt * 16); c.sx *= -d; c.sy *= -d;
     this.world.scale.set(c.z); this.world.position.set(this.w / 2 - (c.x + c.sx) * S * c.z, this.h / 2 - (c.y + c.sy) * S * c.z);
     this.far.x = (c.x - 10) * S * 0.78; this.far.y = (c.y + 8) * S * 0.6; this.mid.x = (c.x - 10) * S * 0.5; this.mid.y = (c.y + 8) * S * 0.35;
@@ -486,6 +491,7 @@ export class Scene {
     const blink = h.inv > 0 && Math.floor(this.time * 18) % 2 === 0 && !dead, base = blink ? 0xffffff : mix(...wear.suit, L);
     const disguised = h.guise > 0 && !dead, d = drawFigure(g, x / Z, y / Z, f, r.p, { near: base, far: mix(mix(...wear.suit, L), 0x05070e, 0.35), body: blink ? 0xffffff : disguised ? h.clip ? mix(0x5e6a7e, 0xe4ecf8, L) : mix(0x1b2036, 0x3a4058, L) : mix(...wear.body, L), head: disguised ? mix(0x8a6a55, 0xe0ab88, L) : base, hero: !disguised, bulk: disguised ? 1.12 : 1 }, Q);
     if (h.st === 'bound') for (const k of [0.3, 0.46, 0.62]) { const lx = lerp(d.hip[0], d.neck[0], k), ly = lerp(d.hip[1], d.neck[1], k), sl = h.tie * 0.05 * S; g.moveTo(lx - 0.24 * S, ly - 2 + sl).quadraticCurveTo(lx, ly + 5 + sl * 2, lx + 0.2 * S, ly - 2 + sl).stroke({ width: 5, color: 0xe2c38a }); }
+    this.actB.clear(); this.actG.clear(); this.act?.back?.(this.actB, S); this.act?.draw?.(this.actG, [d.hand[0], d.hand[1]], S);
     if (wear.glove && !disguised) g.circle(d.hand[0], d.hand[1], 0.075 * Q).fill(mix(...wear.glove, L));
     if (disguised && h.clip) { const [A, B] = d.head, K = (a: number, b: number) => [A + a * f * S, B - b * S]; g.poly([...K(-0.14, -0.04), ...K(-0.15, 0.1), ...K(-0.02, 0.17), ...K(0.12, 0.12), ...K(0.02, 0.07), ...K(-0.08, 0.02)]).fill(mix(0x2a1c16, 0x6a4424, L)); const [X, Y] = d.hand, t = mix(0x5a3a1c, 0xb5813f, L); g.poly([X - 2, Y - 0.27 * S, X + f * 0.24 * S, Y - 0.21 * S, X + f * 0.19 * S, Y + 0.09 * S, X - f * 0.05 * S, Y + 0.03 * S]).fill(t); g.poly([X + f * 3, Y - 0.23 * S, X + f * 0.2 * S, Y - 0.18 * S, X + f * 0.165 * S, Y + 0.05 * S, X, Y]).fill(mix(0x8a92a6, 0xffffff, L)); }
     if (h.pan > 0 && !dead) { const [X, Y] = d.hand, k = h.pan < 1.2 ? 0.5 + Math.sin(this.time * 25) * 0.4 : 1; g.moveTo(X, Y).lineTo(X + f * 5, Y - 15).stroke({ width: 5, color: 0x15181f, alpha: k }).ellipse(X + f * 8, Y - 0.38 * S, 0.09 * S, 0.23 * S).fill({ color: 0x20242e, alpha: k }).stroke({ width: 3, color: 0x7d8aa6, alpha: k }); }
@@ -629,7 +635,7 @@ export class Scene {
     g.circle(w.hero.x * S, (w.hero.y - 0.8) * S, 1.1 * S).stroke({ width: 6, color: 0xffffff });
   }
   private drawUi(w: World, al: number, dt: number, prompts: Prompt[]) {
-    const g = this.uiG.clear(); for (const t of this.tags) t.visible = false; this.cones.visible = !this.cine; if (this.cine) { for (const [, s] of this.says) s.txt.destroy(); this.says.clear(); for (const t of this.texts) t.visible = false; return; }
+    const g = this.uiG.clear(); for (const t of this.tags) t.visible = false; this.cones.visible = !this.cine && !this.act && !this.bare; if (this.cine || this.act) { for (const [, s] of this.says) s.txt.destroy(); this.says.clear(); for (const t of this.texts) t.visible = false; return; }
     w.lv.exits.forEach((q) => { if (this.title || w.place?.left || w.gone || prompts.some((p) => p.key === 'exit:' + w.lv.exits.indexOf(q))) return; const [x, y] = this.toScreen(q.x, q.y - 0.1), k = w.cleared || w.done ? 1 : 0.45, hop = w.done && !w.over ? Math.abs(Math.sin(this.time * 4)) * 9 : 0; if (hop || w.done) g.poly([x - 13, y - 62 - hop, x + 13, y - 62 - hop, x, y - 44 - hop]).fill(C.mint); g.poly([x - 26, y - 34, x + 14, y - 34, x + 26, y - 23, x + 14, y - 12, x - 26, y - 12]).fill({ color: 0x0f6a5d, alpha: k }); const t = this.tag(4 + w.lv.exits.indexOf(q)); t.visible = true; t.alpha = Math.min(1, k + 0.2); t.text = 'OUT'; t.position.set(x - 2, y - 23); });
     if (w.done && !w.over && !this.title && !this.plan && w.lv.goal && w.lv.goal.k !== 'clear') { const q = w.lv.exits.slice().sort((a, b) => Math.abs(a.x - w.hero.x) - Math.abs(b.x - w.hero.x))[0]; if (q) { const [x, y] = this.toScreen(q.x, q.y - 1); if (x < 20 || x > this.w - 20 || y > this.h - 10) { const X = clamp(x, 34, this.w - 34), Y = clamp(y, 90, this.h - 110), a = Math.atan2(y - Y, x - X), c = Math.cos(a), s = Math.sin(a), o = Math.sin(this.time * 6) * 4, P = (u: number, v: number) => [X + (u + o) * c - v * s, Y + (u + o) * s + v * c]; g.circle(X, Y, 25).fill({ color: 0x070b18, alpha: 0.75 }).poly([...P(15, 0), ...P(-8, -12), ...P(-3, 0), ...P(-8, 12)]).fill(C.mint); } } }
     for (const e of w.guards) {

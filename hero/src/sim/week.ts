@@ -85,7 +85,7 @@ export function sunday(r: Run): Story {
 
 // ---------------------------------------------------------------- what stays with you between weeks: more variety, never more strength
 
-export interface Prog { weeks: number; /** Who you've beaten, ever, and who it was last week. */ beat: FoeId[]; foe: string; far: number; looks: string[]; /** Milestones reached, and powers you've had a go with. */ miles: MileId[]; tried: PowerId[]; obits: string[]; /** Origins you've had a go at, and the four on the table. */ used: Origin[]; four: Origin[] }
+export interface Prog { weeks: number; /** Somebody's just seen what the Landlord does. He's first. */ grudge?: boolean; /** Who you've beaten, ever, and who it was last week. */ beat: FoeId[]; foe: string; far: number; looks: string[]; /** Milestones reached, and powers you've had a go with. */ miles: MileId[]; tried: PowerId[]; obits: string[]; /** Origins you've had a go at, and the four on the table. */ used: Origin[]; four: Origin[] }
 /** Four to choose from, a different four each week, with anything you've never tried at the front of the queue. */
 export function choices(p: Prog, rnd: () => number): Origin[] {
   const mix = <X>(a: X[]) => a.map((v) => ({ v, r: rnd() })).sort((a, b) => a.r - b.r).map((q) => q.v), l = ALL_ORIGINS.filter((o) => known(p, o)), a = mix(l.filter((o) => !p.used.includes(o))), b = mix(l.filter((o) => p.used.includes(o))), four = [...a, ...b].slice(0, 4); return ALL_ORIGINS.filter((o) => four.includes(o));
