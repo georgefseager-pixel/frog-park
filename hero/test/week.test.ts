@@ -25,7 +25,7 @@ describe('the last page', () => {
   it('tells a merciful week from a brutal one', () => { const end = (rep: number, boss: string, dead: number) => sunday({ ...week(5, { dead }, { rep }), done: [...week(5, { dead }).done, day({ boss })] })[0]; const l = [end(80, 'ko', 0), end(80, 'ko', 1), end(80, 'dead', 1), end(-80, 'dead', 5), end(-80, 'ko', 5), end(0, 'ko', 1), end(0, 'dead', 1), end(-30, 'dead', 3), end(30, 'ko', 1), end(0, 'calm', 1)]; expect(new Set(l).size).toBe(l.length); });
 });
 it('weeks unlock things to be, not things that win', () => {
-  let p = fresh(); expect(['gadget', 'alien', 'rad', 'occult'].map((o) => known(p, o))).toEqual([true, true, false, false]); let won; [p, won] = unlock(p, week(2, { dead: 1 }), false); expect(won).toEqual({ looks: [], origins: ['rad'], powers: [] }); [p, won] = unlock(p, week(4), false); expect(won.origins).toEqual(['occult']);
-  const w = week(6, {}, { rep: 70 }); w.done[5].boss = 'ko'; [p, won] = unlock(p, w, true); expect(won.looks.sort()).toEqual(['gold', 'orange', 'red', 'white']); expect(p.weeks).toBe(1); [p, won] = unlock(p, w, true); expect(won.looks).toEqual([]);
+  let p = fresh(); expect(['gadget', 'alien', 'rad', 'occult'].map((o) => known(p, o))).toEqual([true, true, false, false]); let won; [p, won] = unlock(p, week(2, { dead: 1 }), false); expect(won).toEqual({ miles: [], looks: [], origins: ['rad'], powers: [] }); [p, won] = unlock(p, week(4), false); expect(won.origins).toEqual(['occult']);
+  const w = week(6, {}, { rep: 70 }); w.done[5].boss = 'ko'; [p, won] = unlock(p, w, true); expect(won.miles.sort()).toEqual(['lord', 'loved', 'stay']); expect(p.weeks).toBe(1); [p, won] = unlock(p, w, true); expect(won.looks).toEqual([]);
 });
 it('a night in is news too', () => { expect(rested(week(1))[0]).not.toBe(rested(week(2, { rest: true }))[0]); });

@@ -9,7 +9,7 @@ describe('a week', () => {
   it('always has three different rewards, never both roads, never too many powers', () => {
     const seen = new Set<string>(); let fused = 0;
     let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let n = 0; n < 5000; n++) {
-      const r = newRun(); r.origin = ALL_ORIGINS[n % 4]; r.knows = ['rewind', 'swap', 'decoy', 'hush']; r.foe = 'lord'; const o = firsts(r.origin, rnd, r.knows); expect(new Set(o).size).toBe(3); expect(o.every((k) => POWERS[k].from === r.origin)).toBe(true); take(r, o[(n >> 2) % 3]);
+      const r = newRun(); r.origin = ALL_ORIGINS[n % 6]; r.knows = ['rewind', 'swap', 'decoy', 'hush']; r.foe = 'lord'; const o = firsts(r.origin, rnd, r.knows); expect(new Set(o).size).toBe(3); expect(o.every((k) => POWERS[k].from === r.origin)).toBe(true); take(r, o[Math.floor(n / 6) % 3]);
       for (let i = 0; i < CALLS; i++) {
 r.done.push({ id: 'x', a: '', b: '', dead: 0, saved: 0, lost: 0, left: false }); if (i === CALLS - 1) break;
         const q = rewards(r, rnd); expect(new Set(q).size).toBe(3); expect(q.filter((k) => { const f = fromOf(k); return f && f !== r.origin && !r.kit.includes(UPS[k]?.p as PowerId); }).length).toBeLessThanOrEqual(2); q.forEach((k) => seen.add(k)); if (i === 0) expect(q.filter((k) => UPS[k]?.p === r.kit[0]).length).toBeGreaterThanOrEqual(2); if (q.some((k) => UPS[k]?.and)) fused++;

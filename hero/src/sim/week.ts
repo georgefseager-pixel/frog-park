@@ -1,7 +1,8 @@
 import type { GoalKind, Level, Twist } from './level';
 import { FOES, teacher, type FoeId } from './foes';
-import { ALL_POWERS, type PowerId } from './powers';
+import { ALL_ORIGINS, ALL_POWERS, type Origin, type PowerId } from './powers';
 import { band } from './rep';
+import { ALL_MILES, beaten, mileOf, MILES, type MileId } from './miles';
 import type { Run } from './run';
 /** What happens to a crime you don't stop. You can see it on the card before you choose. */
 export const SKIP: Record<GoalKind, { t?: Twist; rep?: number; line: string }> = {
@@ -76,18 +77,22 @@ export function sunday(r: Run): Story {
 
 // ---------------------------------------------------------------- what stays with you between weeks: more variety, never more strength
 
-export interface Prog { weeks: number; /** Who you've beaten, ever, and who it was last week. */ beat: FoeId[]; foe: string; far: number; looks: string[]; obits: string[] }
-export const fresh = (): Prog => ({ weeks: 0, beat: [], foe: '', far: 0, looks: [], obits: [] });
+export interface Prog { weeks: number; /** Who you've beaten, ever, and who it was last week. */ beat: FoeId[]; foe: string; far: number; looks: string[]; /** Milestones reached, and powers you've had a go with. */ miles: MileId[]; tried: PowerId[]; obits: string[]; /** Origins you've had a go at, and the four on the table. */ used: Origin[]; four: Origin[] }
+/** Four to choose from, a different four each week, with anything you've never tried at the front of the queue. */
+export function choices(p: Prog, rnd: () => number): Origin[] {
+  const mix = <X>(a: X[]) => a.map((v) => ({ v, r: rnd() })).sort((a, b) => a.r - b.r).map((q) => q.v), l = ALL_ORIGINS.filter((o) => known(p, o)), a = mix(l.filter((o) => !p.used.includes(o))), b = mix(l.filter((o) => p.used.includes(o))), four = [...a, ...b].slice(0, 4); return ALL_ORIGINS.filter((o) => four.includes(o));
+}
+export const fresh = (): Prog => ({ weeks: 0, beat: [], foe: '', far: 0, looks: [], miles: [], tried: [], obits: [], used: [], four: [] });
 /** Calls you have to have got through in one week before this origin turns up. */
-export const NEEDS: Record<string, number> = { gadget: 0, alien: 0, rad: 2, occult: 4 };
+export const NEEDS: Record<string, number> = { gadget: 0, alien: 0, beast: 0, skill: 0, rad: 2, occult: 4 };
 export const known = (p: Prog, o: string) => p.far >= (NEEDS[o] ?? 0);
-export interface Won { looks: string[]; origins: string[]; powers: PowerId[] }
-/** What you've learned from the people you've beaten. */
-export const learned = (p: Pick<Prog, 'beat'>): PowerId[] => ALL_POWERS.filter((k) => p.beat.includes(teacher(k)!));
+export interface Won { looks: string[]; miles: MileId[]; origins: string[]; powers: PowerId[] }
+/** What you've learned from the people you've beaten, and how. */
+export const learned = (p: Pick<Prog, 'beat' | 'miles'>): PowerId[] => ALL_POWERS.filter((k) => p.beat.includes(teacher(k)!) || p.miles.includes(mileOf(k)!));
 /** Look at a week, finished or not, and hand over anything it has earned. */
 export function unlock(p: Prog, r: Run, over: boolean): [Prog, Won] {
-  const { dead } = sum(r), n = r.done.length, o: Prog = { ...p, far: Math.max(p.far, n), looks: p.looks.slice(), beat: p.beat.slice() }, done = over && n >= 6, last = r.done[n - 1], b = band(r.rep), got = (id: string, yes: boolean) => { if (yes && !o.looks.includes(id)) o.looks.push(id); };
+  const n = r.done.length, o: Prog = { ...p, far: Math.max(p.far, n), looks: p.looks.slice(), beat: p.beat.slice(), miles: p.miles.slice() }, done = over && n >= 6, last = r.done[n - 1], got = (id: string, yes: boolean) => { if (yes && !o.looks.includes(id)) o.looks.push(id); };
   if (done) o.weeks++; const lord = last?.boss === 'dead' || last?.boss === 'ko'; if (lord && !o.beat.includes(r.foe)) o.beat.push(r.foe);
-  got('orange', done); got('white', done && !dead); got('gold', done && b === 2); got('black', done && b === -2); got('red', lord && r.foe === 'lord'); got('violet', r.names.worn.includes('ghost')); got('blue', r.names.worn.includes('untouched'));
-  return [o, { looks: o.looks.filter((q) => !p.looks.includes(q)), origins: Object.keys(NEEDS).filter((q) => known(o, q) && !known(p, q)), powers: learned(o).filter((q) => !learned(p).includes(q)) }];
+  if (over && beaten(r)) for (const m of ALL_MILES) if (!o.miles.includes(m) && MILES[m].met(r)) { o.miles.push(m); got(MILES[m].look, true); }
+  return [o, { miles: o.miles.filter((q) => !p.miles.includes(q)), looks: o.looks.filter((q) => !p.looks.includes(q)), origins: Object.keys(NEEDS).filter((q) => known(o, q) && !known(p, q)), powers: learned(o).filter((q) => !learned(p).includes(q)) }];
 }

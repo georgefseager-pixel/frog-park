@@ -5,6 +5,7 @@ import { generate, levelOf, newCode, SORTS } from './gen';
 import { nobody, type Names } from './titles';
 import { twist, type Level, type Twist } from './level';
 import { ALL_FOES, teacher, type FoeId } from './foes';
+import { mileOf } from './miles';
 import { asksFor, SKIP, twists, type Ask } from './week';
 /** One run is a week: six calls, Monday to Saturday, each a choice of two buildings that have never been seen before. The last is whoever has been behind it all week. */
 export const CALLS = 6;
@@ -21,8 +22,10 @@ export interface Done { id: string; a: string; b: string; dead: number; saved: n
 export interface Run { on: boolean; kit: PowerId[]; ups: string[]; city: City[]; log: Log; done: Done[]; offer: string[]; next: string[]; news: City | ''; rep: number; told: number; /** Has been something other than Unknown this week. */ seen: boolean; origin: Origin | ''; names: Names; /** Still bleeding from last time. */ hurt: boolean; /** What ignoring yesterday's other crime did to today's. */ due: Twist[]; asks: (Ask | '')[]; /** Has been told they're Divisive. */ mixed: boolean; /** Who's behind it all. */ foe: FoeId; /** What you've learned from people like that. */ knows: PowerId[] }
 export const newRun = (): Run => ({ on: false, kit: [], ups: [], city: [], log: { glass: 0, dark: 0, dead: 0, hard: 0 }, done: [], offer: [], next: [], news: '', rep: 0, told: 0, seen: false, origin: '', names: nobody(), hurt: false, due: [], asks: [], mixed: false, foe: 'lord', knows: [] });
 export const isFoeId = (f: unknown): f is FoeId => (ALL_FOES as unknown[]).includes(f);
-/** Powers this hero could have: a villain's is no use to you until you've beaten them. */
-export const pool = (r: { knows: PowerId[] }): PowerId[] => ALL_POWERS.filter((k) => !teacher(k) || r.knows.includes(k));
+/** Somebody has to teach you this one, or you have to earn it. */
+export const secret = (k: string) => !!teacher(k) || !!mileOf(k);
+/** Powers this hero could have. */
+export const pool = (r: { knows: PowerId[] }): PowerId[] => ALL_POWERS.filter((k) => !secret(k) || r.knows.includes(k));
 /** From outside your origin. */
 export const wild = (r: Run, k: string): k is PowerId => k in POWERS && !!r.origin && POWERS[k as PowerId].from !== r.origin;
 export const slotsAt = (done: number) => (done >= 4 ? 3 : done >= 2 ? 2 : 1);
@@ -40,8 +43,10 @@ export const site = (r: Run, id: string): Level => twist(levelOf(id), twists(r))
 export function skip(r: Run, ids: string[]): [string, number][] {
   r.due = []; const l: [string, number][] = []; for (const id of ids) { const g = levelOf(id), q = SKIP[g.goal!.k]; if (q.t) r.due.push(q.t); if (q.rep) l.push([`Didn\u2019t come to ${g.place ?? g.name}`, q.rep]); } return l;
 }
-/** Your first power: three from where you came from, and if you've learned one of theirs it's always there. */
-export const firsts = (o: Origin, rnd: () => number, knows: PowerId[] = []): PowerId[] => shuffle(pool({ knows }).filter((k) => POWERS[k].from === o && POWERS[k].use !== 'keep'), rnd).sort((a, b) => +!!teacher(b) - +!!teacher(a) || +!!POWERS[b].big - +!!POWERS[a].big).slice(0, 3);
+/** Your first power: three from where you came from, starting with any you've earned and not yet tried. */
+export const firsts = (o: Origin, rnd: () => number, knows: PowerId[] = [], keen = knows): PowerId[] => {
+  const l = shuffle(pool({ knows }).filter((k) => POWERS[k].from === o && POWERS[k].use !== 'keep'), rnd), one = l.find((k) => keen.includes(k)), big = l.find((k) => k !== one && POWERS[k].big && !secret(k)), out = [one, big, ...l].filter((k): k is PowerId => !!k); return [...new Set(out)].slice(0, 3);
+};
 /** Rewards. An empty slot brings a new power; the rest grow what you have. Whenever there's a slot to fill, the last card is a wildcard: a power from somewhere else entirely. */
 export function rewards(r: Run, rnd: () => number, thanks = false): string[] {
   const all = band(r.rep) === 2 || thanks ? 4 : 3, empty = slotsAt(r.done.length) > slotted(r.kit).length, n = empty ? all - 1 : all, out: string[] = [], home = (k: string) => { const f = fromOf(k); return !f || f === r.origin || r.kit.includes(UPS[k]?.p as PowerId); }, away = () => out.filter((k) => !home(k)).length, add = (k?: string) => { if (k && out.length < n && !out.includes(k) && (home(k) || (!empty && !away()))) out.push(k); };

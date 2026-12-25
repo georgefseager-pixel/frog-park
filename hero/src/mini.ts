@@ -1,0 +1,24 @@
+import type { Level } from './sim/level';
+import { down, type World } from './sim/sim';
+/** The building, small: its rooms, its stairs, the way out, you and what you came for. Not who's in it: for that you have to look. */
+const K = 2;
+export class Mini {
+  private lv: Level | null = null; private back = document.createElement('canvas'); private n = 0; private s = 1; private ox = 0; private oy = 0;
+  constructor(private c: HTMLCanvasElement) { c.width = this.back.width = 124 * K; c.height = this.back.height = 70 * K; }
+  private at(x: number, y: number): [number, number] { return [this.ox + x * this.s, this.oy + y * this.s]; }
+  private build(lv: Level) {
+    this.lv = lv; const b = lv.building, y1 = b.y1 + lv.deep, { width: W, height: H } = this.c, g = this.back.getContext('2d')!; this.s = Math.min((W - 28) / (b.x1 - b.x0), (H - 16) / (y1 - b.y0)); this.ox = W - 14 - b.x1 * this.s; this.oy = 10 - b.y0 * this.s;
+    g.clearRect(0, 0, W, H); const box = (x0: number, y0: number, x1: number, y1: number, c: string) => { const [a, d] = this.at(x0, y0), [e, f] = this.at(x1, y1); g.fillStyle = c; g.fillRect(a, d, Math.max(2, e - a), Math.max(2, f - d)); };
+    box(b.x0 - 0.6, b.y0 - 0.6, b.x1 + 0.6, y1 + 0.3, 'rgba(7,11,24,.8)');
+    for (const r of lv.rooms) box(r.x0, r.y0, r.x1, r.y1, 'rgba(46,62,120,.95)');
+    g.strokeStyle = 'rgba(205,214,238,.6)'; g.lineWidth = 2; for (const t of lv.stairs) { g.beginPath(); g.moveTo(...this.at(t.x0, t.y0)); g.lineTo(...this.at(t.x1, t.y1)); g.stroke(); }
+    for (const q of lv.solids) if ((q.k === 'wall' || q.k === 'slab') && q.x1 > b.x0 - 0.5 && q.x0 < b.x1 + 0.5 && q.y0 >= b.y0 - 0.5 && q.y0 < y1 - 0.2) box(Math.max(q.x0, b.x0 - 0.3), q.y0, Math.min(q.x1, b.x1 + 0.3), Math.min(q.y1, y1), 'rgba(241,234,217,.8)');
+  }
+  draw(w: World) {
+    if (w.lv !== this.lv) this.build(w.lv); else if (this.n++ % 3) return; const g = this.c.getContext('2d')!, { width: W, height: H } = this.c; g.clearRect(0, 0, W, H); g.drawImage(this.back, 0, 0);
+    const dot = (x: number, y: number, r: number, c: string) => { let [a, b] = this.at(x, y); a = Math.max(r + 1, Math.min(W - r - 1, a)); b = Math.max(r + 1, Math.min(H - r - 1, b)); g.beginPath(); g.arc(a, b, r, 0, 7); g.fillStyle = c; g.fill(); g.lineWidth = 2; g.strokeStyle = '#070b18'; g.stroke(); };
+    if (w.done || w.cleared) for (const e of w.lv.exits) dot(e.x, e.y - 1, 5, '#2ff3d0');
+    else { w.lv.items?.forEach((q, i) => { if (!w.items[i]) dot(q.x, q.y - 1, 5, '#ffd34d'); }); for (const q of w.hostages) if (q.st === 'held') dot(q.x, q.y - 0.8, 5, '#ffd34d'); for (const q of w.guards) if (q.boss && !q.fake && !down(q) && q.st !== 'away') dot(q.x, q.y - 0.9, 5, '#ffd34d'); }
+    const h = w.hero; dot(h.x, h.y - 0.9, 7, h.wounds ? '#ff3b4e' : '#fff');
+  }
+}
