@@ -116,6 +116,16 @@ export class Sound {
       case 'parry': this.n(0.07, 'highpass', 3500, 6000, 0.5); this.o('triangle', 1250, 1180, 0.25, 0.3); this.o('sine', 110, 50, 0.16, 0.5); break;
       case 'toss': case 'roll': case 'whiff': this.n(0.18, 'bandpass', 700, 1700, 0.35); break;
       case 'guise': this.n(0.12, 'highpass', 1500, 3200, 0.3); this.n(0.14, 'highpass', 1900, 3800, 0.3, 0.14); break;
+      case 'horn': this.o('sawtooth', 311, 308, 0.9, 0.16); this.o('sawtooth', 370, 366, 0.9, 0.16); this.o('sawtooth', 466, 462, 0.9, 0.12); break;
+      case 'thrown': case 'tunnelhit': this.o('sine', 120, 30, 0.4, 0.9); this.n(0.5, 'bandpass', 600, 200, 0.7); break;
+      case 'boarding': this.o('triangle', 784, 784, 0.25, 0.16); this.o('triangle', 622, 622, 0.45, 0.16, 0.24); break;
+      case 'cable': this.o('triangle', 1900, 300, 0.3, 0.4); this.n(0.1, 'highpass', 3000, 6000, 0.6); break;
+      case 'crash': this.o('sine', 80, 20, 1.1, 1); this.n(0.8, 'lowpass', 3200, 70, 1); this.n(1, 'bandpass', 700, 250, 0.5, 1, 0.1); break;
+      case 'splash': this.n(0.5, 'lowpass', 1800, 300, 0.4 + Math.min(0.5, v * 0.05)); this.n(0.6, 'bandpass', 1200, 500, 0.3, 1, 0.1); break;
+      case 'ripple': this.n(0.18, 'bandpass', 500, 900, 0.14); break;
+      case 'drip': this.n(0.35, 'bandpass', 900, 1600, 0.3); break;
+      case 'frozen': [1500, 2100, 2900].forEach((q, i) => this.o('sine', q, q * 0.9, 0.3, 0.1, i * 0.05)); break;
+      case 'boing': this.o('sine', 110, 330, 0.25, 0.5); this.o('triangle', 160, 420, 0.3, 0.2, 0.03); break;
       case 'nerve': this.o('sine', 1500, 1450, 0.07, 0.3); this.o('sine', 190, 60, 0.25, 0.4, 0.05); break;
       case 'link': this.o('triangle', 220, 440, 0.4, 0.25); this.o('triangle', 330, 440, 0.4, 0.25, 0.08); break;
       case 'drain': this.o('sawtooth', 320, 70, 0.8, 0.22); this.n(0.7, 'bandpass', 1800, 300, 0.35); break;

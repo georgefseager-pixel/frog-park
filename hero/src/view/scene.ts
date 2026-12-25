@@ -1,3 +1,4 @@
+import { Outside } from './outdoors';
 import type { FoeId } from '../sim/foes';
 import { lordly, shielded, watched } from '../sim/lord';
 import { FACE, HATS, LOOKS as COSTUMES, worn, type Look as Costume, type Shape } from '../looks';
@@ -11,7 +12,7 @@ import { mood } from '../sim/police';
 import { C, S, glowTex, props, rooms, shell, sign, sky, stairs, type RoomArt } from './art';
 import { drawFigure, easePose, pose, walkPose, type Pose, type Skin } from './figure';
 
-interface Bit { k: 'glass' | 'dust' | 'drop' | 'spark' | 'wood' | 'helm'; x: number; y: number; vx: number; vy: number; t: number; max: number; s: number; r: number; vr: number; floor: number }
+interface Bit { k: 'wet' | 'glass' | 'dust' | 'drop' | 'spark' | 'wood' | 'helm'; x: number; y: number; vx: number; vy: number; t: number; max: number; s: number; r: number; vr: number; floor: number }
 interface Ring { x: number; y: number; r: number; t: number; what: string }
 export interface Prompt { key: string; x: number; y: number; label: string; hot: boolean }
 const ARMOUR = { cape: [0x3a4458, 0x7d8aa6], shade: [0x2a3242, 0x5a6680], suit: [0x4a566e, 0xaab6cf], body: [0x566480, 0xc3cee4], top: 'visor', short: 0.5 } as Costume;
@@ -67,14 +68,20 @@ export class Scene {
   private shellG = new Graphics(); private trailG = new Graphics(); private decoyG = new Graphics(); private palG = new Graphics(); private trail: { x: number; y: number; f: number; p: Pose; t: number }[] = []; private trailT = 0; private beams: { x: number; y: number; x2: number; y2: number; t: number; what: string }[] = []; private waves: { x: number; y: number; a: number; t: number; what: string; R: number; half: number }[] = []; private rigs: Rig[] = []; private folk: Rig[] = []; plan = false; private planG = new Graphics(); private tags: Text[] = []; private gswing = new Map<number, number>(); private hero: Rig = { p: pose(), ph: 0, cone: 0, tilt: 0, up: 0 }; private big = 1; private cape: { x: number; y: number; ox: number; oy: number }[] = []; private capeAcc = 0; private heroLight = 0.5; private punch = 0; private squash = 0;
   cam = { x: 0, y: 0, z: 1, panX: 0, panY: 0, sx: 0, sy: 0 }; private lastHero = [0, 0]; w = 100; h = 100; private flashLife = 0; private time = 0;
 
+  private out: Outside;
+  /** Whoever got you, if you never saw him. */ killer: { x: number; y: number; g: number; t: number; far: boolean } | null = null; private hit: { x: number; y: number; g: number; tick: number } | null = null;
   constructor(private app: Application, private lv: Level) {
+    this.out = new Outside(lv);
     const s = sky(lv), r = rooms(lv); this.far = s.far; this.mid = s.mid; this.roomArt = r.list;
     this.flash = new Sprite(glowTex()); this.flash.anchor.set(0.5); this.flash.blendMode = 'add'; this.flash.alpha = 0;
-    this.world.addChild(s.root, r.back, props(lv), stairs(lv), r.glow, this.cones, sign(lv), shell(lv, [], this.shellG), this.fixtures, this.stains, this.guardsG, r.dark, this.trailG, this.decoyG, this.palG, this.heroG, this.fxG, this.flash, this.planG, this.aimG);
+    this.world.addChild(s.root, this.out.back, r.back, this.out.win, props(lv), stairs(lv), r.glow, this.cones, sign(lv), shell(lv, [], this.shellG), this.out.mid, this.fixtures, this.stains, this.guardsG, r.dark, this.trailG, this.decoyG, this.palG, this.heroG, this.out.front, this.fxG, this.flash, this.planG, this.aimG);
     this.ui.addChild(this.uiG); app.stage.addChild(this.world, this.ui);
   }
   destroy() { this.world.destroy({ children: true }); this.ui.destroy({ children: true }); }
+  /** Did that come from somewhere you couldn't see? Then have a look at him. */
+  blame(w: World) { const q = this.hit; if (!q || q.tick !== w.tick) return; const [x, y] = this.toScreen(q.x, q.y); this.killer = { x: q.x, y: q.y, g: q.g, t: 0, far: x < 30 || x > this.w - 30 || y < 20 || y > this.h - 20 }; }
   reset(w: World) {
+    this.killer = this.hit = null;
     this.folk = w.hostages.map(() => ({ p: pose(), ph: 0, cone: 0, tilt: 0, up: 0 })); this.gswing.clear();
     this.bits = []; this.rings = []; this.shots = []; this.stars = []; this.beams = []; this.waves = []; this.trail = []; this.stains.clear(); for (const s of this.says.values()) s.txt.destroy(); this.says.clear();
     this.helmed = new Set(w.guards.filter((q) => q.helm && !q.boss).map((q) => q.id)); this.rigs = w.guards.map(() => ({ p: pose(), ph: 0, cone: 1, tilt: 0, up: 0.1 })); this.hero = { p: pose(), ph: 0, cone: 0, tilt: 0, up: 0 }; this.cape = [];
@@ -101,7 +108,7 @@ export class Scene {
       const p = this.lv.panes[e.id];
       for (let i = 0; i < 46; i++) { const x = p.flat ? lerp(p.x0, p.x1, Math.random()) : p.x0, y = p.flat ? p.y0 : lerp(p.y0, p.y1, Math.random()), near = Math.exp(-Math.hypot(x - e.x, y - e.y)); this.bits.push({ k: 'glass', x, y, vx: e.vx * (0.15 + near * Math.random() * 0.9) + (Math.random() - 0.5) * 3, vy: e.vy * 0.4 * near + (Math.random() - 0.6) * 3, t: 0, max: 1.6 + Math.random(), s: 0.05 + Math.random() * 0.12, r: Math.random() * 6, vr: (Math.random() - 0.5) * 18, floor: this.floorUnder(x + Math.sign(e.vx) * 0.6, p.flat ? p.y1 : y) }); }
       this.shake(Math.sign(e.vx) * 0.12, 0.04);
-    } else if (e.k === 'shot') { if (e.g < 0) { this.recoil = 1; const m = Math.hypot(e.x2 - e.x, e.y2 - e.y) || 1; this.lastShot = [(e.x2 - e.x) / m, (e.y2 - e.y) / m]; } this.shots.push({ x: e.x, y: e.y, x2: e.x2, y2: e.y2, t: 0 }); this.flash.position.set(e.x * S, e.y * S); this.flash.tint = 0xffe0a0; this.flash.scale.set(3.4); this.flashLife = 1; this.burst('spark', 6, e.x2, e.y2, Math.sign(e.x - e.x2) * 3, -1, 3, 0.05, 0.3, this.floorUnder(e.x2, e.y2)); this.shake(Math.sign(e.x2 - e.x) * 0.1, 0); }
+    } else if (e.k === 'shot') { if (e.g >= 0 && e.hit) this.hit = { x: e.x, y: e.y, g: e.g, tick: w.tick }; if (e.g < 0) { this.recoil = 1; const m = Math.hypot(e.x2 - e.x, e.y2 - e.y) || 1; this.lastShot = [(e.x2 - e.x) / m, (e.y2 - e.y) / m]; } this.shots.push({ x: e.x, y: e.y, x2: e.x2, y2: e.y2, t: 0 }); this.flash.position.set(e.x * S, e.y * S); this.flash.tint = 0xffe0a0; this.flash.scale.set(3.4); this.flashLife = 1; this.burst('spark', 6, e.x2, e.y2, Math.sign(e.x - e.x2) * 3, -1, 3, 0.05, 0.3, this.floorUnder(e.x2, e.y2)); this.shake(Math.sign(e.x2 - e.x) * 0.1, 0); }
     else if (e.k === 'beam') { this.beams.push({ x: e.x, y: e.y, x2: e.x2, y2: e.y2, t: 0, what: e.what }); if (e.what === 'line') this.burst('spark', 6, e.x2, e.y2, 0, -1, 3, 0.05, 0.3, this.floorUnder(e.x2, e.y2)); if (e.what === 'laser') { this.burst('spark', 26, e.x2, e.y2, Math.sign(e.x - e.x2) * 4, -2, 6, 0.06, 0.6, this.floorUnder(e.x2, e.y2)); this.shake(0.12, 0.05); } }
     else if (e.k === 'say') { this.says.get(e.g)?.txt.destroy(); const txt = new Text({ text: e.text, style: { fontFamily: 'Barlow Condensed', fontWeight: '700', fontSize: 17, fill: 0x141a2c }, resolution: 3 }); txt.anchor.set(0.5, 0.5); this.ui.addChild(txt); this.says.set(e.g, { t: 0, txt }); }
     else {
@@ -135,6 +142,8 @@ export class Scene {
       if (e.name === 'shielded') { this.stars.push({ x: e.x, y: e.y, t: 0, big: 1.1, col: 0xffd34d }); this.burst('spark', 26, e.x, e.y, v * 5, -1, 6, 0.06, 0.6, f); this.shake(v * 0.2, 0.1); } if (e.name === 'cut' || e.name === 'dark') { this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.9, col: 0xffd34d }); this.burst('spark', 40, e.x, e.y, 0, -1, 8, 0.06, 0.8, f); this.shake(0.2, 0.14); } if (e.name === 'caught') this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.7, col: C.danger });
       if (e.name === 'clonk') { this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.7 }); this.burst('spark', 14, e.x, e.y, 0, -1, 5, 0.05, 0.4, f); this.shake(0.12, 0.1); const m = w.guards[e.g ?? -1]; if (m && this.helmed.delete(m.id)) this.bits.push({ k: 'helm', x: m.x, y: m.y - 1.8, vx: -m.f * 3 + w.hero.vx * 0.4, vy: -7, t: 0, max: 5, s: m.id, r: 0, vr: 9 * -m.f, floor: this.floorUnder(m.x, m.y - 1) }); }
       if (e.name === 'solid') { this.burst('spark', 14, e.x, e.y, 0, 0, 4, 0.05, 0.4, f); this.shake(0, 0.14); }
+      if (e.name === 'splash') { this.burst('wet', 26, e.x, e.y, 0, -3 - v * 0.25, 3.4, 0.09, 1, e.y + 0.1); this.rings.push({ x: e.x, y: e.y, r: 2, t: 0, what: 'slam' }); } if (e.name === 'ripple' || e.name === 'drip') this.burst('wet', e.name === 'drip' ? 14 : 4, e.x, e.y, 0, -1.4, 1.6, 0.06, 0.6, e.y + 0.1); if (e.name === 'frozen') this.burst('glass', 22, e.x, e.y, 0, -2, 5, 0.1, 0.9, e.y);
+      if (e.name === 'crash') { this.burst('wood', 40, e.x, e.y, 0, -4, 9, 0.16, 1.4, e.y); this.burst('dust', 46, e.x, e.y - 0.2, 0, -1.5, 9, 0.34, 1.1, e.y); this.shake(0.4, 0.6); } if (e.name === 'cable') this.burst('spark', 24, e.x, e.y, 0, -2, 6, 0.06, 0.5, f); if (e.name === 'thrown' || e.name === 'tunnelhit') { this.shake(0.5, 0.2); this.burst('dust', 16, e.x, e.y, 0, -1, 6, 0.2, 0.6, f); } if (e.name === 'thrown') for (const q of this.cape) { q.x = q.ox = e.x; q.y = q.oy = e.y - 0.5; } if (e.name === 'boing') this.squash = 1; if (e.name === 'horn') this.shake(0.05, 0.05);
       if (e.name === 'smash') { this.burst('wood', 26, e.x, e.y, w.hero.vx * 0.6, -1.5, 6, 0.13, 1.2, v ? e.y + 3 : this.floorUnder(e.x, e.y)); this.burst('dust', 16, e.x, e.y, 0, -0.5, 5, 0.24, 0.7, f); this.shake(0.24, 0.24); }
       if (e.name === 'shadow') this.burst('dust', 18, e.x, e.y, 0, -0.6, 3, 0.2, 0.5, f); if (e.name === 'fly') this.burst('dust', 10, e.x, e.y + 0.5, 0, 1, 3, 0.12, 0.4, f);
       if (e.name === 'volt') { this.burst('spark', 34, e.x, e.y, 0, -1, 9, 0.06, 0.5, f); this.shake(0.1, 0.06); } if (e.name === 'zapped') this.burst('spark', 14, e.x, e.y, 0, -1, 4, 0.05, 0.6, f); if (e.name === 'tele') this.burst('spark', 8, e.x, e.y, 0, -0.5, 2.5, 0.05, 0.4, f);
@@ -201,6 +210,7 @@ export class Scene {
         return pose({ hip: [0, 0.72], neck: [0.06, 1.22], head: [0.12, 1.42], hl: [-0.38, 1.42], hr: [0.42, 1.5], fl: [-0.24, 0.2], fr: [0.26, 0.34] });
       }
       case 'fly': { const v = Math.hypot(h.vx, h.vy), b = Math.sin(t * 5) * 0.02; if (Math.abs(h.vx) > 2.2) return pose({ hip: [-0.12, 0.7 + b], neck: [0.26, 1.06 + b], head: [0.44, 1.2 + b], hr: [0.86, 1.26], hl: [0.02, 0.78], fl: [-0.66, 0.42], fr: [-0.42, 0.34] }); return pose({ hip: [0, 0.84 + b], neck: [0.03, 1.38 + b], head: [0.06, 1.58 + b], hl: [-0.36, 0.98 + b], hr: [0.38, v > 2 && h.vy < 0 ? 1.7 : 1.0 + b], fl: [-0.1, 0.06], fr: [0.12, 0.2] }); }
+      case 'swim': { const a = Math.sin(t * 7), go = Math.hypot(h.vx, h.vy) > 0.8, s = h.vy > 1 ? -0.5 : h.vy < -1 ? 0.5 : 0; return go ? pose({ hip: [-0.2, 0.5], neck: [0.24, 0.66], head: [0.44, 0.74], hr: [0.5 + a * 0.3, 0.6 + a * 0.2], hl: [0.1 - a * 0.3, 0.5 - a * 0.1], fl: [-0.72, 0.42 + a * 0.12], fr: [-0.72, 0.42 - a * 0.12], rot: s }) : pose({ hip: [0, 0.45], neck: [0.04, 0.95], head: [0.08, 1.13], hr: [0.42, 0.85 + a * 0.08], hl: [-0.38, 0.85 - a * 0.08], fl: [-0.12, 0.02 + a * 0.08], fr: [0.14, 0.02 - a * 0.08] }); }
       case 'zip': { const m = Math.atan2(-h.vy, Math.abs(h.vx) + 0.01); return pose({ hip: [-0.06, 0.62], neck: [0.12, 1.12], head: [0.2, 1.3], hr: [0.28 + Math.cos(m) * 0.35, 1.3 + Math.sin(m) * 0.35], hl: [-0.2, 0.8], fl: [-0.5, 0.2], fr: [-0.16, 0.3], rot: (m - 0.5) * 0.25 }); }
       case 'hang': { const a = Math.sin(this.hero.ph) * 0.16; return pose({ hip: [-0.24, 0.72], neck: [0.24, 0.74], head: [0.43, 0.62], hl: [0.12 - a, 1.08], hr: [0.46 + a, 1.08], fl: [-0.5 + a, 1.06], fr: [-0.16 - a, 1.06] }); }
       case 'cling': return pose({ hip: [-0.12, 0.62], neck: [-0.02, 1.13], head: [0, 1.33], hr: [0.27, 1.5], hl: [0.27, 1.12], fl: [0.24, 0.12], fr: [0.24, 0.42] });
@@ -225,8 +235,8 @@ export class Scene {
     const ease = 1 - Math.exp(-(gdt * 20 + dt * 1.2)), light = lightAt(w, hx, hy);
     this.heroLight = lerp(this.heroLight, light === 'lit' ? 1 : light === 'dim' ? 0.5 : 0, 1 - Math.exp(-dt * 9));
     // rooms fade between lit and dark
-    this.roomArt.forEach((r, i) => { r.level = lerp(r.level, w.lights[i] ? 1 : 0, 1 - Math.exp(-dt * 16)); r.lit.alpha = r.bulb.alpha = r.level; r.dark.alpha = (1 - r.level) * 0.8; for (const s of r.spill) s.alpha = r.level * 0.24; });
-    this.drawFixtures(w); this.drawGuards(w, al, gdt, dt, ease); this.drawPal(w, al, gdt, dt, ease); this.drawHero(w, hx, hy, gdt, dt, ease, o.aim, o.gun ?? null); this.drawFx(gdt); this.drawSmoke(w); this.drawAim(w, o); if (o.gun) this.drawShot(w, o.gun); if (o.cast) this.drawCast(w, o.cast);
+    this.roomArt.forEach((r, i) => { r.level = lerp(r.level, w.lights[i] ? 1 : 0, 1 - Math.exp(-dt * 16)); r.lit.alpha = r.bulb.alpha = r.level; r.dark.alpha = (1 - r.level) * (r.open ? 0.45 : 0.8); for (const s of r.spill) s.alpha = r.level * 0.24; });
+    this.out.draw(w, dt, gdt); while (this.rigs.length < w.guards.length) this.rigs.push({ p: pose(), ph: 0, cone: 1, tilt: 0, up: 0.1 }); this.drawFixtures(w); this.drawGuards(w, al, gdt, dt, ease); this.drawPal(w, al, gdt, dt, ease); this.drawHero(w, hx, hy, gdt, dt, ease, o.aim, o.gun ?? null); this.drawFx(gdt); this.drawSmoke(w); this.drawAim(w, o); if (o.gun) this.drawShot(w, o.gun); if (o.cast) this.drawCast(w, o.cast);
     if (w.lv !== this.lv) { this.lv = w.lv; shell(w.lv, w.holes, this.shellG); } this.drawUi(w, al, dt, o.prompts); this.drawPlan(w);
     this.flashLife = Math.max(0, this.flashLife - gdt * 14 - dt * 2); this.flash.alpha = this.flashLife;
   }
@@ -274,7 +284,8 @@ export class Scene {
     let tx = hx + h.f * 1.6 + h.vx * 0.12, ty = hy - 1.4 + clamp(h.vy, -8, 14) * 0.08, z = 1;
     if (aim) { tx = lerp(hx, aim.x, 0.5); ty = lerp(hy - 1.2, aim.y - 1, 0.45); z = clamp(Math.hypot(aim.x - hx, (aim.y - hy) * 1.6) / 11, 1, 1.35); }
     if (this.cine) { const q = this.cine; tx = lerp(hx + h.vx * 0.1, q.x, 0.25 + q.k * 0.4) + Math.sin(this.time * 0.6) * 0.12; ty = lerp(hy - 1.1, q.y, 0.25 + q.k * 0.4); z = lerp(0.86, 0.5, q.k); }
-    const B = this.lv.building, bar = 104, L = Math.min(B.x0 - 3.5, this.lv.start.x - 1.6), Rt = Math.max(B.x1 + 3.5, this.lv.start.x + 1.6), fit = Math.max(((B.y1 + this.lv.deep - B.y0 + 5) * this.h) / (this.h - bar), ((Rt - L) * this.h) / this.w); // the briefing sits along the bottom
+    if (this.killer) { const q = this.killer; q.t += dt; const k = clamp((q.t - 0.45) / 0.9, 0, 1), s = k * k * (3 - 2 * k) * (q.far ? 1 : 0.5); tx = lerp(hx, q.x, s); ty = lerp(hy - 1, q.y - 0.2, s); z = lerp(1, 0.85, s); c.panX = c.panY = 0; }
+    const B = this.lv.building, bar = 104, L = Math.min(B.x0 - 3.5, this.lv.start.x - 1.6), Rt = Math.max(B.x1 + 3.5, this.lv.start.x + 1.6), fit = Math.max(((B.y1 + this.lv.deep - B.y0 + (this.lv.out ? 7.5 : 5)) * this.h) / (this.h - bar), ((Rt - L) * this.h) / this.w); // the briefing sits along the bottom
     const vh = this.plan ? fit : this.title ? Math.max(15.6, B.y1 + this.lv.deep - B.y0 + 2) : 9.2 * z, k = this.h / (vh * S), vw = this.w / (k * S), b = this.lv.bounds;
     tx += c.panX; ty += c.panY; if (this.title) { tx = c.x = -1.5; ty = c.y = (B.y0 + this.lv.deep) / 2 + 0.6; } if (this.plan) { tx = (L + Rt) / 2; ty = this.lv.deep + 0.5 + (bar / this.h) * fit - fit / 2; } const e = 1 - Math.exp(-dt * (aim ? 6 : 7));
     c.x = lerp(c.x, tx, e); c.y = lerp(c.y, ty, e); c.z = lerp(c.z || k, k, 1 - Math.exp(-dt * 8));
@@ -460,9 +471,10 @@ export class Scene {
     const g = this.fxG.clear();
     for (const b of this.bits) {
       b.t += dt; b.vy += (b.k === 'dust' ? 1 : 20) * dt; if (b.k === 'dust') { b.vx *= Math.exp(-dt * 6); b.vy *= Math.exp(-dt * 6); } b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * dt;
-      if (b.y > b.floor - 0.02 && b.k !== 'dust') { b.y = b.floor - 0.02; if (b.k === 'drop') { b.t = b.max; this.stains.ellipse(b.x * S, (b.floor + 0.015) * S, b.s * 2 * S, b.s * 0.5 * S).fill({ color: 0x5a0f1c, alpha: 0.8 }); continue; } b.vy *= -0.32; b.vx *= 0.55; b.vr *= 0.4; }
+      if (b.y > b.floor - 0.02 && b.k !== 'dust') { b.y = b.floor - 0.02; if (b.k === 'wet') { b.t = b.max; continue; } if (b.k === 'drop') { b.t = b.max; this.stains.ellipse(b.x * S, (b.floor + 0.015) * S, b.s * 2 * S, b.s * 0.5 * S).fill({ color: 0x5a0f1c, alpha: 0.8 }); continue; } b.vy *= -0.32; b.vx *= 0.55; b.vr *= 0.4; }
       const k = 1 - b.t / b.max; if (k <= 0) continue; const X = b.x * S, Y = b.y * S, s = b.s * S;
       if (b.k === 'helm') { const c = Math.cos(b.r), n = Math.sin(b.r); helmet(g, (p, q) => [X + (p * c - q * n) * S, Y - 0.17 * S - (p * n + q * c) * S], b.s >> 1); continue; }
+      if (b.k === 'wet') { g.circle(X, Y, s * 0.8).fill({ color: 0xbfe6ff, alpha: k * 0.9 }); continue; }
       if (b.k === 'dust') g.circle(X, Y, s * (1.6 - k * 0.7)).fill({ color: 0xb9c3dc, alpha: k * 0.35 });
       else if (b.k === 'drop') g.circle(X, Y, s).fill(0x7a1526);
       else if (b.k === 'spark') g.moveTo(X, Y).lineTo(X - b.vx * 0.02 * S, Y - b.vy * 0.02 * S).stroke({ width: 2, color: 0xffd98a, alpha: k });
@@ -543,7 +555,8 @@ export class Scene {
   private tag(i: number): Text { while (this.tags.length <= i) { const t = new Text({ text: '', style: { fontFamily: 'Barlow Condensed', fontWeight: '700', fontSize: 17, fill: 0xffffff, stroke: { color: 0x070b18, width: 3, join: 'round' } }, resolution: 3 }); t.anchor.set(0.5); this.tags.push(t); this.ui.addChild(t); } return this.tags[i]; }
   /** Everything at once, frozen: who is where, and the ground each of them covers. */
   private drawPlan(w: World) {
-    const g = this.planG.clear(); if (!this.plan) return; let i = 10; const put: [number, number, number][] = [];
+    const g = this.planG.clear(); if (this.killer?.far && this.killer.t > 0.45) { const q = this.killer, h = w.hero, L = Math.hypot(h.x - q.x, h.y - 0.6 - q.y) || 1, k = clamp((q.t - 0.45) / 0.9, 0, 1), dx = (h.x - q.x) / L, dy = (h.y - 0.6 - q.y) / L, e = w.guards[q.g]; for (let a = L * (1 - k); a < L - 0.4; a += 0.7) g.moveTo((q.x + dx * (L - a)) * S, (q.y + dy * (L - a)) * S).lineTo((q.x + dx * (L - a + -0.35)) * S, (q.y + dy * (L - a - 0.35)) * S); g.stroke({ width: 5, color: C.danger, alpha: 0.8 }); if (k > 0.8 && e) g.circle(e.x * S, (e.y - 0.95) * S, (1.15 + (1 - Math.min(1, q.t - 1.2)) * 0.5) * S).stroke({ width: 6, color: C.danger }); }
+    if (!this.plan) return; let i = 10; const put: [number, number, number][] = [];
     for (const e of w.guards) {
       if (down(e) || e.st === 'away') continue; const still = e.st === 'calm' && !e.cop;
       if (still) { for (let x = Math.min(e.a, e.b); x < Math.max(e.a, e.b) - 0.1; x += 0.6) g.rect(x * S, (e.homeY - 0.16) * S, 0.35 * S, 0.1 * S).fill({ color: C.warn, alpha: 0.9 }); for (const x of [e.a, e.b]) g.circle(x * S, (e.homeY - 0.11) * S, 0.14 * S).fill(C.warn); }

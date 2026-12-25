@@ -1,6 +1,6 @@
 import { FOES, type FoeId } from './foes';
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
-export interface Solid extends Rect { k: 'ground' | 'out' | 'slab' | 'wall' | 'hut' | 'skip' }
+export interface Solid extends Rect { k: 'ground' | 'out' | 'slab' | 'wall' | 'hut' | 'skip' | 'jib' | 'hull' | 'engine' | 'car' | 'load' }
 export interface Room extends Rect { name: string; on: boolean; sw: number; style: string }
 export interface Pane extends Rect { flat: boolean }
 export interface DoorDef { x: number; y: number; h: number }
@@ -14,11 +14,17 @@ export interface Spot { x: number; y: number }
 export type GoalKind = 'clear' | 'free' | 'steal' | 'boss' | 'bomb' | 'lord' | 'out';
 export interface Goal { k: GoalKind; what: string; boss?: number; /** Which villain, and where the other one is if there are two. */ v?: FoeId; two?: number; /** For a Pacifist: from this item on, they're evidence, and finding it all will do instead. */ proof?: number }
 export const goalLine = (l: Level): string => { const g = l.goal; return g?.k === 'out' ? 'Get out' : !g || g.k === 'clear' ? 'Take them all down' : g.k === 'free' ? 'Free the hostages' : g.k === 'steal' ? `Recover the ${g.what}` : g.k === 'boss' || g.k === 'lord' ? `Take down ${g.what}${g.proof === undefined ? '' : ', or find the evidence'}` : 'Defuse the bombs'; };
+/** On the move: which way, how high the tunnels are, when they come (in seconds), and when a couple more get on. */
+export interface Rail { f: number; ceil: number; tunnels: number[]; stop: number; more: number; on: Spot; /** Where you catch hold if you come off. */ back: { pipe: number } }
+export interface Crane { x: number; w: number; h: number; y: number; jib: number; mast: number; lever: Spot }
+export interface Wheel { x: number; y: number; r: number; n: number }
+export interface Outdoors { rail?: Rail; crane?: Crane; wheel?: Wheel; /** Deep water, all with the same surface. */ sea?: number; water?: Rect[]; /** Floor that throws you back. */ bounce?: Rect[] }
 export interface Level {
   /** Generated buildings carry these; the hand-made ones are looked up by id. */
   /** Every officer who might turn up, by the car at x. `here`: already outside when you arrive. */
   police?: { x: number; here: boolean };
   /** You wake up here, tied to a chair. */ jail?: 'cells' | 'den';
+  /** Out of doors, and what's peculiar to it. */ out?: Outdoors;
   place?: string; them?: string; danger?: number; goal?: Goal; items?: Spot[]; music?: boolean; sort?: string; /** Tonight only: things the city hasn't otherwise learned to do. */ extra?: ('helmet' | 'boards' | 'torch')[];
   id: string; name: string; brief: string; call: string; solids: Solid[]; hostages: Spot[]; safe: Spot; exits: Spot[]; deep: number; training?: boolean; balconies: { x0: number; x1: number; y: number }[]; rooms: Room[]; panes: Pane[]; doors: DoorDef[]; stairs: Stair[];
   spans: Span[]; pipes: Pipe[]; guards: GuardDef[]; start: { x: number; y: number }; bounds: Rect;

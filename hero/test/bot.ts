@@ -2,6 +2,7 @@ import { check } from './gen';
 import { crooks } from '../src/sim/police';
 import { expect, it } from 'vitest';
 import { levelOf, type Sort } from '../src/sim/gen';
+import type { Outside } from '../src/sim/out';
 import { quantise } from '../src/sim/replay';
 import { regroup } from '../src/sim/level';
 import { canLeap, down, forecast, leapVel, newWorld, route, quiet, spanOf, step, targets, type Cmd, type World } from '../src/sim/sim';
@@ -26,7 +27,7 @@ export function play(id: string, seed: number, late = false, tough = false, seen
   return w;
 }
 /** Turn it loose on buildings nobody has seen, with no powers. It should get somewhere in every one, and it shouldn't be a walkover. */
-export function roam(sort: Sort, n: number) {
+export function roam(sort: Sort | Outside, n: number) {
   it(`${n} new buildings, ${sort}`, () => {
     const l = Array.from({ length: n }, (_, i) => { const c = `${sort}-${(i * 7919 + 101).toString(36)}-${i % 6}`, w = play(c, i + 1); return { c, w, got: crooks(w).filter(down).length / crooks(w).length }; });
     console.log(`new ${sort}: ${l.filter((q) => q.w.over === 2).length} wins, ${l.filter((q) => q.w.over === 1).length} deaths of ${n}; ${l.map((q) => `${q.c}${q.w.over === 2 ? ' won ' + Math.round(q.w.cleared / 60) + 's' : q.w.over === 1 ? ' died' : ' ran out'} ${Math.round(q.got * 100)}%`).join(', ')}`);

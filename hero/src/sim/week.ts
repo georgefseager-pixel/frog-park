@@ -31,7 +31,7 @@ const ELSEWHERE: Partial<Record<GoalKind, ((at: string, what: string) => Story)[
   steal: [(_, x) => [`Stolen ${x} gone for good`, 'Owner “would have liked some help”'], (at, x) => [`Thieves leave ${at} with ${x}`, 'They took a taxi'], (at, x) => [`${x[0].toUpperCase() + x.slice(1)} sold by lunchtime`, `Taken from ${at} overnight`], (at) => [`${at} raid goes perfectly`, 'For the raiders']],
   boss: [(_, x) => [`${x} walks free`, 'Seen buying drinks for everyone'], (at, x) => [`${x} opens second office`, `The first, at ${at}, is “thriving”`], (_, x) => [`${x} thanks city for its patience`, 'Nobody remembers being patient'], (at, x) => [`${x} still at ${at}`, 'Now with better guns']],
   free: [(at) => [`Hostages wait all night at ${at}`, 'Two released, one buried'], (at) => [`Gunmen kill hostage at ${at}`, 'Family ask where the hero was'], (at) => [`${at} siege ends badly`, 'Police went in at dawn, too late'], (at) => [`Ransom paid at ${at}`, 'It didn’t help']],
-  bomb: [(at) => [`Explosion destroys ${at}`, 'Heard eleven streets away'], (at) => [`${at} is now a car park`, 'It took four seconds'], (at) => [`Bombers hit ${at}`, 'Callers had asked for the hero by name'], (at) => [`Four hurt in ${at} blast`, 'Clock found stopped at midnight']],
+  bomb: [(at) => [`Explosion destroys ${at}`, 'Heard eleven streets away'], (at) => [`Not much left of ${at}`, 'It took four seconds'], (at) => [`Bombers hit ${at}`, 'Callers had asked for the hero by name'], (at) => [`Four hurt in ${at} blast`, 'Clock found stopped at midnight']],
 };
 /** Page four: what happened at the one you didn't go to. */
 export function meanwhile(l: Pick<Level, 'goal' | 'place' | 'name'>, used: string[], n: number): Story {
@@ -41,13 +41,15 @@ export function meanwhile(l: Pick<Level, 'goal' | 'place' | 'name'>, used: strin
 const SICK: Story[] = [['Hero takes day off', 'Crime does not'], ['No sign of hero', 'Pharmacy reports large sale of bandages'], ['Hero “resting”, says someone', 'City had a bad night']];
 export const rested = (r: Run): Story => SICK[r.done.filter((d) => d.rest).length % SICK.length];
 /** How it ended. */
-export type Cause = 'shot' | 'police' | 'bomb' | 'fall' | 'foe' | 'taker';
+export type Cause = 'tunnel' | 'load' | 'shot' | 'police' | 'bomb' | 'fall' | 'foe' | 'taker';
 const sum = (r: Run) => { const n = r.done.filter((d) => !d.rest), s = (f: (d: Run['done'][0]) => number) => n.reduce((a, d) => a + f(d), 0); return { n: n.length, dead: s((d) => d.dead), saved: s((d) => d.saved), lost: s((d) => d.lost), left: n.filter((d) => d.left).length }; };
 const word = (n: number) => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][n] ?? String(n);
 /** The death notice: most particular thing first, and not one you've had lately. */
 export function obituary(r: Run, why: Cause, had: string[] = []): Story {
   const { n, dead, saved, lost, left } = sum(r), l: Story[] = [], is = (t: string) => ([...r.names.worn, ...r.names.bad] as string[]).includes(t), b = band(r.rep), fly = r.kit.includes('fly');
   if (why === 'bomb') l.push(['Hero found at four addresses', 'Bomb squad: “We did ring.”'], ['Hero was still inside', 'The clock was working perfectly']);
+  if (why === 'tunnel') l.push(['Hero meets tunnel', 'The tunnel was there first'], ['Hero dies on roof of train', 'Railway: “There were seats”']);
+  if (why === 'load') l.push(['Hero flattened at building site', 'Hard hats were provided'], ['Ton of bricks lands on hero', 'He had just let go of it']);
   if (why === 'fall') l.push(fly ? ['Flying man falls', 'He knew how, say friends. He just didn’t'] : ['Hero jumps, building shorter than expected', 'Pavement unhurt'], ['Gravity stops hero', 'It had been trying all week']);
   if (why === 'police') l.push(b === 2 ? ['Police shoot city’s favourite', 'Station gets a lot of angry cake'] : ['Police shoot hero', 'Resisting arrest, says the report'], ...(n > 3 ? [['Officers end week-long hunt', 'He was in a cape. It took a week'] as Story] : []));
   const F = FOES[r.foe]; if (why === 'foe') l.push(F.obit, [`Hero dies at ${F.place}`, r.foe === 'lord' ? 'Landlord bills estate for the window' : 'Flowers already ordered, dated Monday'], [`He got as far as ${F.what}`, 'Nobody else has']);

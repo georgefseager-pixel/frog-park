@@ -2,7 +2,7 @@ import { ALL_POWERS, POWERS, slotted, type Origin, type PowerId } from './powers
 import { fromOf, open, UPS } from './ups';
 import { band } from './rep';
 import type { Jail } from './cell';
-import { generate, levelOf, newCode, SORTS } from './gen';
+import { generate, levelOf, newCode, PLACES } from './gen';
 import { nobody, type Names } from './titles';
 import { twist, type Level, type Twist } from './level';
 import { ALL_FOES, teacher, type FoeId } from './foes';
@@ -46,7 +46,7 @@ export const gentle = (k: string) => k === 'free' || k === 'steal' || k === 'bom
 /** Who's calling: two crimes of different sorts, a little more dangerous every time. You can only stop one. On Saturday there's only one that matters. And always one that needn't come to blows. */
 export function scout(r: Run, rnd: () => number): string[] {
   if (r.next.length) return r.next; const step = r.done.length; if (step >= CALLS - 1) { r.asks = ['']; return (r.next = [newCode(r.foe, CALLS - 1, rnd)]); }
-  const sorts = shuffle(SORTS, rnd).slice(0, 2), goal = (c: string) => generate(c).goal!.k; r.next = sorts.map((s) => newCode(s, step, rnd));
+  const sorts = shuffle(PLACES, rnd).slice(0, 2), goal = (c: string) => generate(c).goal!.k; r.next = sorts.map((s) => newCode(s, step, rnd));
   for (let i = 0; i < 12 && goal(r.next[0]) === goal(r.next[1]); i++) r.next[1] = newCode(sorts[1], step, rnd); // never the same job twice
   for (let i = 0; i < 60 && !r.next.some((c) => gentle(goal(c))); i++) { const c = newCode(sorts[i % 2], step, rnd); if (gentle(goal(c)) && goal(c) !== goal(r.next[1 - (i % 2)])) r.next[i % 2] = c; } if (!gentle(goal(r.next[0])) && r.names.bad.includes('quitter')) r.next.reverse(); // a Quitter only gets the first
   r.cost = {}; let one = ''; for (const c of r.next) { const l = SKIPS[goal(c)].map((q, k) => ({ q, k })).filter(({ q }) => q.line !== one && !(r.city as string[]).includes(q.t ?? '')), { q, k } = l[Math.floor(rnd() * l.length)]; r.cost[c] = k; one = q.line; } // two different prices for not going, and neither one already paid

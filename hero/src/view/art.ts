@@ -2,6 +2,7 @@ import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { steel } from '../sim/sim';
 import type { Level, Room, Rect } from '../sim/level';
 import { S } from './scale';
+import { OPEN } from '../sim/out';
 import { crown, Draw, FURNITURE } from './furniture';
 export { S };
 export const C = { ink: 0x070b18, slab: 0x0d1426, edge: 0x24345c, mint: 0x2ff3d0, danger: 0xff3b4e, warn: 0xffc24a, paper: 0xf1ead9 };
@@ -19,6 +20,7 @@ const PAL: Record<string, [number, number, number]> = { // wall, wainscot, detai
   gallery: [0xd3b48a, 0xab8a63, 0xefd6ae], bed: [0xa5647a, 0x7c4860, 0xc58496], pent: [0xc9824c, 0x8f5331, 0xe6a869],
   great: [0x4c7480, 0x2f505c, 0x6d98a2], marble: [0xcdbfa6, 0xa08a6c, 0xf0e6d2], steel: [0x77859a, 0x56637a, 0x9fadc2], kitchen: [0xd8c79c, 0x6f9a94, 0xf3ead0], tile: [0x9cc4c4, 0x6b9da0, 0xd2eaea], cold: [0x7fa3bf, 0x5a7d9c, 0xb6d3e6], server: [0x2f4268, 0x22304f, 0x4c679c],
   panel: [0x8a5536, 0x663a25, 0xb4794f], dining: [0x8f3340, 0x5d2230, 0xc05c62], library: [0x3f6650, 0x5b3423, 0x5f8a70], cave: [0x7a6458, 0x5a473f, 0x9a8272], nursery: [0xc9a7c4, 0x9f7f9f, 0xe6cbe2], sand: [0xd9b778, 0xb08a4c, 0xf0d9a4], club: [0x43265f, 0x2c1842, 0x6d3f96], ward: [0xbfdcd3, 0x7fb3a6, 0xe4f3ee],
+  raw: [0x59617a, 0x454c63, 0x79829c], deck: [0x31466e, 0x25365a, 0x5a70ac], yard: [0x31466e, 0x25365a, 0x5a70ac], midway: [0x4a3a6e, 0x382b58, 0x7a62a8], wagon: [0x31466e, 0x25365a, 0x5a70ac], coach: [0x7c4a3a, 0x54302a, 0xb0745a], container: [0x3f7060, 0x2f564a, 0x5c9482], tent: [0xb8434f, 0x8f2f3c, 0xe0cba0],
 };
 const skyTex = once(() => canvasTex(8, 512, (c) => { const g = c.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#060a1a'); g.addColorStop(0.5, '#101c3d'); g.addColorStop(0.82, '#25356a'); g.addColorStop(1, '#46508a'); c.fillStyle = g; c.fillRect(0, 0, 8, 512); }));
 export function sky(lv: Level): { root: Container; far: Container; mid: Container } {
@@ -37,16 +39,20 @@ export function sky(lv: Level): { root: Container; far: Container; mid: Containe
       x += w + (r() < 0.3 ? 1.5 : 0.1); }
     c.addChild(g);
   };
-  city(far, 0x1b2a55, 0, 9, 21, 0.35); city(mid, 0x121c3d, 0, 5, 15, 0.55); root.addChild(far, mid); void lv; return { root, far, mid };
+  if (!lv.out?.rail) { city(far, 0x1b2a55, 0, 9, 21, 0.35); city(mid, 0x121c3d, 0, 5, 15, 0.55); } root.addChild(far, mid); return { root, far, mid };
 }
 
-export interface RoomArt { room: Room; lit: Container; dark: Graphics; level: number; spill: Sprite[]; bulb: Graphics }
+export interface RoomArt { room: Room; lit: Container; dark: Graphics; level: number; spill: Sprite[]; bulb: Graphics; /** No walls: it never gets that dark. */ open: boolean }
 export function rooms(lv: Level): { back: Container; dark: Container; glow: Container; list: RoomArt[] } {
   const back = new Container(), dark = new Container(), glow = new Container(), list: RoomArt[] = [], gt = glowTex(), bt = beamTex(), sp = spillTex();
   for (const r of lv.rooms) {
     const [wall, low, det] = PAL[r.style], w = r.x1 - r.x0, h = r.y1 - r.y0, g = new Graphics();
-    g.rect(r.x0 * S, r.y0 * S, w * S, h * S).fill(wall);
-    if (r.style === 'tile' || r.style === 'kitchen' || r.style === 'cold') { const q = r.style === 'kitchen' ? 1.5 : h; if (q < h) g.rect(r.x0 * S, (r.y1 - q) * S, w * S, q * S).fill(low); for (let y = h - q; y < h; y += 0.3) g.rect(r.x0 * S, (r.y0 + y) * S, w * S, 1.5).fill({ color: det, alpha: 0.5 }); for (let x = 0; x < w; x += 0.3) g.rect((r.x0 + x) * S, (r.y1 - q) * S, 1.5, q * S).fill({ color: det, alpha: 0.5 }); }
+    const open = OPEN.has(r.style); if (!open) g.rect(r.x0 * S, r.y0 * S, w * S, h * S).fill(wall);
+    if (open) { if (r.style === 'raw') { g.rect(r.x0 * S, r.y0 * S, w * S, h * S).fill({ color: low, alpha: 0.5 }); for (let x = 0.9; x < w - 0.5; x += 3.1) g.rect((r.x0 + x) * S, r.y0 * S, 0.4 * S, h * S).fill(wall).rect((r.x0 + x) * S, r.y0 * S, 0.06 * S, h * S).fill(det); g.rect(r.x0 * S, (r.y1 - 1) * S, w * S, 0.05 * S).rect(r.x0 * S, (r.y1 - 0.55) * S, w * S, 0.05 * S).fill({ color: 0xd79b2a, alpha: 0.7 }); } else if (r.style !== 'midway' && r.style !== 'yard') { for (let x = 0.1; x < w; x += 0.9) g.rect((r.x0 + x) * S, (r.y1 - 0.9) * S, 3, 0.9 * S).fill(det); g.rect(r.x0 * S, (r.y1 - 0.92) * S, w * S, 0.06 * S).fill(det); } }
+    else if (r.style === 'coach') { g.rect(r.x0 * S, (r.y1 - 1.1) * S, w * S, 1.1 * S).fill(low).rect(r.x0 * S, (r.y1 - 1.14) * S, w * S, 0.06 * S).rect(r.x0 * S, (r.y0 + 0.36) * S, w * S, 0.05 * S).fill(0xc99a4e); }
+    else if (r.style === 'container') for (let x = 0.1; x < w; x += 0.42) g.rect((r.x0 + x) * S, r.y0 * S, 0.2 * S, h * S).fill(low).rect((r.x0 + x) * S, r.y0 * S, 0.04 * S, h * S).fill(det);
+    else if (r.style === 'tent') { const n = Math.round(w / 1.1); for (let i = 0; i < n; i += 2) g.rect((r.x0 + (i * w) / n) * S, r.y0 * S, (w / n) * S, h * S).fill(det); g.rect(r.x0 * S, (r.y1 - 0.5) * S, w * S, 0.5 * S).fill(0x3f5fa0); }
+    else if (r.style === 'tile' || r.style === 'kitchen' || r.style === 'cold') { const q = r.style === 'kitchen' ? 1.5 : h; if (q < h) g.rect(r.x0 * S, (r.y1 - q) * S, w * S, q * S).fill(low); for (let y = h - q; y < h; y += 0.3) g.rect(r.x0 * S, (r.y0 + y) * S, w * S, 1.5).fill({ color: det, alpha: 0.5 }); for (let x = 0; x < w; x += 0.3) g.rect((r.x0 + x) * S, (r.y1 - q) * S, 1.5, q * S).fill({ color: det, alpha: 0.5 }); }
     else if (r.style === 'marble' || r.style === 'great') { for (let x = 1.1; x < w - 0.3; x += 2.2) { g.rect((r.x0 + x) * S, r.y0 * S, 0.42 * S, h * S).fill(det); g.rect((r.x0 + x + 0.1) * S, r.y0 * S, 0.05 * S, h * S).fill(low, 0.4); g.rect((r.x0 + x + 0.27) * S, r.y0 * S, 0.05 * S, h * S).fill(low, 0.4); g.rect((r.x0 + x - 0.1) * S, (r.y0 + 0.25) * S, 0.62 * S, 0.16 * S).fill(low); g.rect((r.x0 + x - 0.1) * S, (r.y1 - 0.2) * S, 0.62 * S, 0.2 * S).fill(low); } g.rect(r.x0 * S, (r.y1 - 0.08) * S, w * S, 0.08 * S).fill(low); }
     else if (r.style === 'steel' || r.style === 'server') { for (let x = 0, k = 0; x < w; x += 1.4, k++) for (let y = 0; y < h; y += 1.05) { g.rect((r.x0 + x) * S, (r.y0 + y) * S, Math.min(1.36, w - x) * S, 1.01 * S).fill({ color: k % 2 ? det : low, alpha: 0.28 }); if (x + 1.3 < w) g.circle((r.x0 + x + 0.1) * S, (r.y0 + y + 0.1) * S, 2).circle((r.x0 + x + 1.26) * S, (r.y0 + y + 0.1) * S, 2).fill({ color: det, alpha: 0.8 }); } if (r.style === 'server') g.rect(r.x0 * S, (r.y1 - 0.1) * S, w * S, 0.05 * S).fill(0x52e0ff); }
     else if (r.style === 'panel' || r.style === 'library') { for (let x = 0.12; x < w - 0.5; x += 1.05) for (const [a, b] of [[0.45, h - 1.75], [h - 1.1, 0.85]]) g.rect((r.x0 + x) * S, (r.y0 + a) * S, Math.min(0.9, w - x - 0.1) * S, b * S).fill({ color: low, alpha: 0.55 }).rect((r.x0 + x + 0.05) * S, (r.y0 + a + 0.05) * S, Math.min(0.8, w - x - 0.2) * S, 2).fill({ color: det, alpha: 0.6 }); g.rect(r.x0 * S, (r.y1 - 1.22) * S, w * S, 0.07 * S).fill(det); }
@@ -57,12 +63,12 @@ export function rooms(lv: Level): { back: Container; dark: Container; glow: Cont
     else if (r.style === 'ward') { g.rect(r.x0 * S, (r.y1 - 1.15) * S, w * S, 1.15 * S).fill(low); g.rect(r.x0 * S, (r.y1 - 1.3) * S, w * S, 0.09 * S).fill(0xffffff); for (let x = 1.2; x < w - 0.6; x += 2.4) g.rect((r.x0 + x) * S, r.y0 * S, 0.03 * S, (h - 1.3) * S).fill({ color: low, alpha: 0.5 }); }
     else if (r.style === 'store' || r.style === 'bay') { for (let y = 0.25, k = 0; y < h; y += 0.28, k++) { g.rect(r.x0 * S, (r.y0 + y) * S, w * S, 1).fill({ color: low, alpha: 0.7 }); for (let x = (k % 2) * 0.35; x < w; x += 0.7) g.rect((r.x0 + x) * S, (r.y0 + y) * S, 1, 0.28 * S).fill({ color: low, alpha: 0.7 }); } }
     else { for (let x = 0.4; x < w; x += 0.8) g.rect((r.x0 + x) * S, r.y0 * S, 0.34 * S, h * S).fill({ color: det, alpha: 0.13 }); g.rect(r.x0 * S, (r.y1 - 0.95) * S, w * S, 0.95 * S).fill(low); g.rect(r.x0 * S, (r.y1 - 1) * S, w * S, 0.07 * S).fill(det); g.rect(r.x0 * S, (r.y1 - 0.12) * S, w * S, 0.12 * S).fill({ color: 0x2a1a18, alpha: 0.5 }); }
-    g.rect(r.x0 * S, r.y0 * S, w * S, 0.3 * S).fill({ color: 0x1a0f18, alpha: 0.22 });
+    if (!open) g.rect(r.x0 * S, r.y0 * S, w * S, 0.3 * S).fill({ color: 0x1a0f18, alpha: 0.22 }); if (r.style === 'midway') for (let x = 0.3, k = 0; x < w; x += 0.45, k++) g.circle((r.x0 + x) * S, (r.y0 + 0.5 + Math.abs(Math.sin(x * 0.9)) * 0.3) * S, 0.07 * S).fill([0xffd34d, 0xff5c5c, 0x4fd6ff, 0x7dff9a][k % 4]);
     back.addChild(g);
     // lamps
     const lit = new Container(), n = Math.max(1, Math.round(w / 4.4)), bulb = new Graphics();
     for (let i = 0; i < n; i++) {
-      const x = r.x0 + (w * (i + 0.5)) / n, wire = new Graphics().rect((x - 0.015) * S, r.y0 * S, 0.03 * S, 0.35 * S).fill(0x1a1420).poly([(x - 0.3) * S, (r.y0 + 0.5) * S, (x - 0.1) * S, (r.y0 + 0.33) * S, (x + 0.1) * S, (r.y0 + 0.33) * S, (x + 0.3) * S, (r.y0 + 0.5) * S]).fill(0x241a2a); back.addChild(wire);
+      const x = r.x0 + (w * (i + 0.5)) / n; if (open && r.style !== 'raw') back.addChild(new Graphics().rect((x - 0.05) * S, (r.y0 + 0.35) * S, 0.1 * S, (h - 0.35) * S).fill(0x24345c)); const wire = new Graphics().rect((x - 0.015) * S, (r.y0 + (open && r.style !== 'raw' ? 0.3 : 0)) * S, 0.03 * S, (open && r.style !== 'raw' ? 0.05 : 0.35) * S).fill(0x1a1420).poly([(x - 0.3) * S, (r.y0 + 0.5) * S, (x - 0.1) * S, (r.y0 + 0.33) * S, (x + 0.1) * S, (r.y0 + 0.33) * S, (x + 0.3) * S, (r.y0 + 0.5) * S]).fill(0x241a2a); back.addChild(wire);
       const hue = r.style === 'club' ? [0xff5fc4, 0x52e0ff, 0xb06bff][i % 3] : r.style === 'server' || r.style === 'cold' || r.style === 'ward' || r.style === 'tile' || r.style === 'steel' ? 0xd8f0ff : 0; bulb.ellipse(x * S, (r.y0 + 0.51) * S, 0.2 * S, 0.05 * S).fill(hue || 0xfff3cf);
       const b = new Sprite(bt); b.anchor.set(0.5, 0); b.position.set(x * S, (r.y0 + 0.5) * S); b.width = 4.4 * S; b.height = (h - 0.5) * S; b.tint = hue || 0xffd993; b.alpha = r.style === 'club' ? 0.8 : r.style === 'ward' || r.style === 'tile' ? 0.18 : hue ? 0.32 : 0.5; b.blendMode = 'add';
       const q = new Sprite(gt); q.anchor.set(0.5); q.position.set(x * S, (r.y0 + 0.6) * S); q.width = q.height = 3.6 * S; q.tint = hue || 0xffc56e; q.alpha = r.style === 'ward' || r.style === 'tile' ? 0.15 : hue && r.style !== 'club' ? 0.3 : 0.5; q.blendMode = 'add'; lit.addChild(b, q);
@@ -73,7 +79,7 @@ export function rooms(lv: Level): { back: Container; dark: Container; glow: Cont
     for (const p of lv.panes) if (!p.flat && p.y1 > r.y0 && p.y1 < r.y1 && (Math.abs(p.x1 - r.x0) < 0.4 || Math.abs(p.x0 - r.x1) < 0.4)) {
       const left = Math.abs(p.x1 - r.x0) < 0.4, s = new Sprite(sp); if ((left ? p.x0 - lv.building.x0 : lv.building.x1 - p.x1) > 0.5) { s.destroy(); continue; } s.anchor.set(0, 0.35); s.position.set((left ? lv.building.x0 : lv.building.x1) * S, ((p.y0 + p.y1) / 2) * S); s.width = 4.6 * S; s.height = 4 * S; if (left) s.scale.x *= -1; s.tint = 0xffbe68; s.blendMode = 'add'; glow.addChild(s); spill.push(s);
     }
-    list.push({ room: r, lit, dark: d, level: r.on ? 1 : 0, spill, bulb });
+    list.push({ room: r, lit, dark: d, level: r.on ? 1 : 0, spill, bulb, open });
   }
   return { back, dark, glow, list };
 }
@@ -101,7 +107,7 @@ export function props(lv: Level): Graphics {
 }
 /** The name over the door, lit. */
 export function sign(lv: Level): Container {
-  const c = new Container(); if (!lv.sort) return c; const B = lv.building, neon = lv.sort === 'club', col = { club: 0xff5fc4, hospital: 0xffffff, bank: 0xe9c476, museum: 0xf2c14b, house: 0xcdd6ee, depot: 0xffb43a, tower: 0x7fd4ff, flats: 0xcdd6ee }[lv.sort] ?? 0xffffff, dx = lv.sort === 'house' || lv.sort === 'flats' ? 0 : lv.sort === 'club' ? 0 : (B.x1 - B.x0) * 0.27;
+  const c = new Container(); if (!lv.sort || lv.out) return c; const B = lv.building, neon = lv.sort === 'club', col = { club: 0xff5fc4, hospital: 0xffffff, bank: 0xe9c476, museum: 0xf2c14b, house: 0xcdd6ee, depot: 0xffb43a, tower: 0x7fd4ff, flats: 0xcdd6ee }[lv.sort] ?? 0xffffff, dx = lv.sort === 'house' || lv.sort === 'flats' ? 0 : lv.sort === 'club' ? 0 : (B.x1 - B.x0) * 0.27;
   const t = new Text({ text: lv.name.toUpperCase(), style: { fontFamily: 'Anton', fontSize: neon ? 64 : lv.sort === 'house' || lv.sort === 'flats' ? 24 : 38, fill: col, letterSpacing: 3 }, resolution: 1.5 }); if (lv.sort === 'house') return c; t.anchor.set(0.5, 1); const x = (B.x0 + B.x1) / 2 + dx, k = Math.min(1, ((B.x1 - B.x0) * (dx ? 0.42 : 0.6) * S) / t.width); t.scale.set(k); const w = t.width / S, hut = lv.solids.find((s) => s.k === 'hut' && s.x0 < x + w / 2 + 0.2 && s.x1 > x - w / 2 - 0.2), y = hut ? hut.y0 - 0.15 : B.y0 - 0.75, leg = B.y0 - y; t.position.set(x * S, y * S);
   const legs = new Graphics(); for (const q of [-0.42, 0, 0.42]) legs.rect((x + q * w - 0.03) * S, y * S, 0.06 * S, leg * S).fill(0x35467a); legs.rect((x - w / 2) * S, (y - 0.02) * S, w * S, 0.05 * S).fill(0x35467a); const glow = new Sprite(glowTex()); glow.anchor.set(0.5); glow.position.set(x * S, (y - 0.5) * S); glow.width = w * 1.5 * S; glow.height = (neon ? 6 : 3.4) * S; glow.tint = col; glow.alpha = neon ? 0.45 : 0.2; glow.blendMode = 'add'; c.addChild(legs, glow, t); return c;
 }
@@ -133,7 +139,7 @@ export function shell(lv: Level, holes: Rect[] = [], g = new Graphics()): Graphi
     if (s.k === 'hut') { const m = (s.x0 + s.x1) / 2; R(s.x0, s.y0, s.x1, s.y1, C.slab); R(s.x0, s.y0, s.x1, s.y0 + 0.06, 0x6f8cd0); R(m - 0.45, Math.max(s.y0 + 0.3, s.y1 - 1.95), m + 0.45, s.y1, 0x182240); }
     if (s.k === 'skip') { R(s.x0, s.y0, s.x1, s.y1, 0x16352f); R(s.x0, s.y0, s.x1, s.y0 + 0.08, 0x4d8a78); }
   }
-  R(B.x0, B.y0, B.x0 + 0.05, B.y1, 0x4a62a0); R(B.x1 - 0.05, B.y0, B.x1, B.y1, 0x2c3c68);
+  if (!lv.out) R(B.x0, B.y0, B.x0 + 0.05, B.y1, 0x4a62a0); if (!lv.out) R(B.x1 - 0.05, B.y0, B.x1, B.y1, 0x2c3c68);
   for (const q of steel(lv)) { R(q.x0, q.y0, q.x1, q.y1, 0x3d4d78); R(q.x0, q.y0, q.x1, q.y0 + 0.05, 0x8fa6da); R(q.x0, q.y1 - 0.04, q.x1, q.y1, 0x222e52); for (let x = q.x0 + 0.15; x < q.x1; x += 0.4) g.circle(x * S, ((q.y0 + q.y1) / 2) * S, 2.2).fill(0x9db2e0); } // riveted steel: strength won't break it
   for (const b of lv.balconies) { for (let x = b.x0 + 0.1; x < b.x1; x += 0.28) g.rect(x * S, (b.y - 0.95) * S, 2, 0.95 * S).fill(0x3a4b7c); R(b.x0, b.y - 1, b.x1, b.y - 0.94, 0x5a70ac); }
   for (const p of lv.pipes) { const x = p.x + p.side * 0.12; R(x - 0.06, p.y0, x + 0.06, p.y1, 0x35467a); for (let y = p.y0 + 0.6; y < p.y1; y += 1.5) R(x - 0.11, y, x + 0.11, y + 0.09, 0x5a70ac); }

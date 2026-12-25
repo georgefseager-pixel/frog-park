@@ -596,10 +596,22 @@ This document.
 - **Break out** in Practice, to try it without being beaten first.
 - "Replay" is now "Watch it back".
 
+**Added in 0.16.0**
+
+- **Four places out of doors**, mixed in with the other eight during the week, and under Practice, Outdoors. Code: `sim/out.ts` builds them, `sim/place.ts` runs what moves, `view/outdoors.ts` draws it.
+- **Train.** Four carriages, one of them double-decked, sometimes a flat wagon. Tunnels sweep the high roof; low roofs are safe. Being hit, or coming off, costs a wound and puts you back at the rear. Men on the roof lie flat in a tunnel and see nothing. More men get on at the next stop, after 70 to 80 seconds. Once the job's done you can jump off. The clock starts with your first move.
+- **Building site.** Few walls, a hole down the middle, and a crane holding a ton of bricks over somewhere they walk. It goes through up to two floors and kills whoever is underneath. A lever drops it, or you can cut it loose while standing on it.
+- **Docks.** Containers, a ship with a hold below the waterline, and water. Dive and nobody can see you. A man knocked in is out of the fight.
+- **Funfair.** A ghost house, a big top, a big wheel you can ride and a bouncy castle that throws you back up. The music covers noise.
+- **Powers that do something special there.** Phase and shrinking get you through a tunnel. Stopping time stops the train and the wheel. Super speed keeps up with the train and runs on water. Lasers, blades and bullets cut the crane's cable; telekinesis and magnetism pull the load down. Ice makes a floor of the water. Electricity shocks everyone at the water's edge. A blackout stops the wheel and the music.
+- **Who shot you.** If the shot that kills you came from off screen, the camera follows it back to him before the Dead screen.
+- "They didn't ask for you" is now "Won't have a Quitter".
+
 Things to find out by playing:
 
 | Question | Where to look |
 |---|---|
+| Which outdoor place is best, and which is annoying? Are tunnels fair? | Practice, Outdoors |
 | Is any earned power dull, or the obvious pick every time? | Practice, Choose powers |
 | Are the bad-title milestones fun to go for? | A week as a Quitter |
 | Are stairs still too easy, or now too dangerous? | Any alarm with you upstairs |

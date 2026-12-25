@@ -11,6 +11,7 @@ export class Mini {
     g.clearRect(0, 0, W, H); const box = (x0: number, y0: number, x1: number, y1: number, c: string) => { const [a, d] = this.at(x0, y0), [e, f] = this.at(x1, y1); g.fillStyle = c; g.fillRect(a, d, Math.max(2, e - a), Math.max(2, f - d)); };
     box(b.x0 - 0.6, b.y0 - 0.6, b.x1 + 0.6, y1 + 0.3, 'rgba(7,11,24,.8)');
     for (const r of lv.rooms) box(r.x0, r.y0, r.x1, r.y1, 'rgba(46,62,120,.95)');
+    for (const q of lv.solids) if (q.k === 'hull' || q.k === 'engine') box(q.x0, q.y0, q.x1, q.y1, 'rgba(241,234,217,.8)'); for (const q of lv.out?.water ?? []) box(Math.max(b.x0, q.x0), q.y0, Math.min(b.x1, q.x1), Math.min(q.y1, y1), 'rgba(60,130,200,.55)');
     g.strokeStyle = 'rgba(205,214,238,.6)'; g.lineWidth = 2; for (const t of lv.stairs) { g.beginPath(); g.moveTo(...this.at(t.x0, t.y0)); g.lineTo(...this.at(t.x1, t.y1)); g.stroke(); }
     for (const q of lv.solids) if ((q.k === 'wall' || q.k === 'slab') && q.x1 > b.x0 - 0.5 && q.x0 < b.x1 + 0.5 && q.y0 >= b.y0 - 0.5 && q.y0 < y1 - 0.2) box(Math.max(q.x0, b.x0 - 0.3), q.y0, Math.min(q.x1, b.x1 + 0.3), Math.min(q.y1, y1), 'rgba(241,234,217,.8)');
   }
@@ -19,6 +20,6 @@ export class Mini {
     const dot = (x: number, y: number, r: number, c: string) => { let [a, b] = this.at(x, y); a = Math.max(r + 1, Math.min(W - r - 1, a)); b = Math.max(r + 1, Math.min(H - r - 1, b)); g.beginPath(); g.arc(a, b, r, 0, 7); g.fillStyle = c; g.fill(); g.lineWidth = 2; g.strokeStyle = '#070b18'; g.stroke(); };
     if (w.done || w.cleared) for (const e of w.lv.exits) dot(e.x, e.y - 1, 5, '#2ff3d0');
     else { w.lv.items?.forEach((q, i) => { if (!w.items[i]) dot(q.x, q.y - 1, 5, '#ffd34d'); }); for (const q of w.hostages) if (q.st === 'held') dot(q.x, q.y - 0.8, 5, '#ffd34d'); for (const q of w.guards) if ((q.boss || q.fake) && !down(q) && q.st !== 'away') dot(q.x, q.y - 0.9, 5, '#ffd34d'); }
-    if (w.pal?.st === 'up') dot(w.pal.x, w.pal.y - 0.7, 5, '#ffe14a'); if (w.mark) dot(w.mark.x, w.mark.y - 0.5, 5, '#b79bff'); const h = w.hero; dot(h.x, h.y - 0.9, 7, h.wounds ? '#ff3b4e' : '#fff');
+    if (w.pal?.st === 'up') dot(w.pal.x, w.pal.y - 0.7, 5, '#ffe14a'); if (w.place && w.lv.out?.crane && w.place.load < 2) dot(w.lv.out.crane.x, w.place.ly - 0.6, 5, '#ffc24a'); if (w.mark) dot(w.mark.x, w.mark.y - 0.5, 5, '#b79bff'); const h = w.hero; dot(h.x, h.y - 0.9, 7, h.wounds ? '#ff3b4e' : '#fff');
   }
 }

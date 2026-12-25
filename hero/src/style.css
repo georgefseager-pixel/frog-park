@@ -191,3 +191,4 @@ body #app .title .tops{display:flex;gap:8px;align-items:center;width:100%;margin
 .o.none,.t.none{--ac:#c9b79a}.trio .none{background:#3a352c;border-radius:3px}.trio .none:before{height:3px;opacity:.5}
 
 .trio .boon{background:#23314a;border:2px dashed #f2d36b;color:#e9eef8}.trio .boon i{color:#f2d36b}.trio .boon em{color:#f2d36b}
+#goal .soon{display:block;color:#ffc24a}#goal .soon.hot{color:#ff5c6a}
