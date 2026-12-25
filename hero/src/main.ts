@@ -2,8 +2,9 @@ import './style.css';
 import { Application } from 'pixi.js';
 import { JOBS, LEVELS, regroup, type Level } from './sim/level';
 import { POWERS, ALL_POWERS, slotted, SLOTS, type PowerId } from './sim/powers';
-import { fallsOf, FULL, isUp, lethalOf, UPS } from './sim/ups';
+import { FULL, isUp, lethalOf, UPS } from './sim/ups';
 import { isCode, levelOf, newCode, SORTS } from './sim/gen';
+import { band, BANDS, moved, verdict, type Band } from './sim/rep';
 import { adapt, CALLS, scout, CITY, newRun, origins, renown, rewards, take, type City, type Run } from './sim/run';
 import { ICONS } from './icons';
 import { cone, coneMen, has, lasts, voiceReach, laserLine, canCast, canLeap, canShoot, forecast, grabAt, grabs, hearers, ready, shadowSpot, throwForecast, leapVel, newWorld, shotLine, stairsNear, step, targets, DT, type Cmd, type Forecast, type Shot, type Target, type World } from './sim/sim';
@@ -20,11 +21,11 @@ const opts = mem.get('opts', { sling: false, assist: true, vol: 0.8 }), feats = 
 for (const k of Object.keys(feats)) if (!k.includes('.')) { feats['mercer.' + k] = true; delete feats[k]; } // from when there was one building
 Object.assign(T, mem.get<Partial<Tuning>>('tune', {}));
 /** Practice: any powers you like, everything grown, nothing at stake. */
-const night = mem.get<{ kit: PowerId[]; ups: string[] }>('night', { kit: [], ups: FULL }), keep = () => mem.set('night', night); night.kit = night.kit.filter((k) => k in POWERS); night.ups = night.ups.filter(isUp);
+const night = mem.get<{ kit: PowerId[]; ups: string[]; rep: Band }>('night', { kit: [], ups: FULL, rep: 0 }), keep = () => mem.set('night', night); night.kit = night.kit.filter((k) => k in POWERS); night.ups = night.ups.filter(isUp);
 /** The real thing, saved after every call. */
-let run: Run = mem.get<Run>('run', newRun()), real = false, booked = false; run.kit = run.kit.filter((k) => k in POWERS); run.ups = run.ups.filter(isUp); run.offer = run.offer.filter((k) => k in POWERS || isUp(k)); run.city = run.city.filter((c) => c in CITY); run.next = run.next.filter(isCode);
-const saveRun = () => mem.set('run', run), gear = (): [PowerId[], string[], City[]] => (real ? [run.kit.slice(), run.ups.slice(), run.city.slice()] : [night.kit.slice(), night.ups.slice(), []]);
-const VERSION = '0.6.0';
+let run: Run = mem.get<Run>('run', newRun()), real = false, booked = false, wasRep = 0; run.kit = run.kit.filter((k) => k in POWERS); run.ups = run.ups.filter(isUp); run.offer = run.offer.filter((k) => k in POWERS || isUp(k)); run.city = run.city.filter((c) => c in CITY); run.next = run.next.filter(isCode);
+const saveRun = () => mem.set('run', run), gear = (): [PowerId[], string[], City[], number] => (real ? [run.kit.slice(), run.ups.slice(), run.city.slice(), band(run.rep)] : [night.kit.slice(), night.ups.slice(), [], night.rep]);
+const VERSION = '0.7.0';
 
 type Mode = 'title' | 'plan' | 'play' | 'paused' | 'dead' | 'won' | 'replay';
 let lv: Level = LEVELS.mercer(); const root = $('app'), panel = $('panel'), hint = $('hint'), row = $('men'), snd = new Sound(); snd.vol = opts.vol;
@@ -169,27 +170,27 @@ function hud() {
 
 let hintT = 0; const teach = (k: string) => { taught.add(k); };
 function teachStep(dt: number) {
-  if (mode === 'replay') { hint.hidden = false; hint.innerHTML = 'Replay. Tap to stop'; return; } if (mode !== 'play') { if (mode !== 'paused') hint.hidden = true; return; } hintT += dt; const h = w.hero, tch = input.last === 'touch', pad = input.last === 'pad'; let s = '';
+  if (mode === 'replay') { hint.hidden = false; hint.innerHTML = 'Replay'; return; } if (mode !== 'play') { if (mode !== 'paused') hint.hidden = true; return; } hintT += dt; const h = w.hero, tch = input.last === 'touch', pad = input.last === 'pad'; let s = '';
   if (Math.abs(h.x - lv.start.x) > 1.5) teach('walk'); if (w.guards.some((g) => g.st === 'ko' || g.st === 'dead')) { teach('hit'); }
-  if (!taught.has('walk')) s = tch ? '<b>Slide your left thumb</b> to walk. Further to run' : pad ? '<b>Left stick</b> to move' : '<b>A and D</b> to walk. Hold Shift to run';
-  else if (!taught.has('leap')) s = tch ? '<b>Drag on the right</b> to aim a leap. Let go to jump, or drag back to cancel' : pad ? '<b>Right stick</b> to aim, <b>right trigger</b> to leap' : '<b>Hold the mouse button</b> to aim a leap. Let go to jump';
+  if (!taught.has('walk')) s = tch ? '<b>Left thumb</b> to move' : pad ? '<b>Left stick</b> to move' : '<b>A and D</b> to move';
+  else if (!taught.has('leap')) s = tch ? '<b>Drag on the right</b> to leap' : pad ? '<b>Right stick</b> to aim, <b>right trigger</b> to leap' : '<b>Hold the mouse</b> to leap';
   else if (h.st === 'pin' && !taught.has('hit')) s = tch ? '<b>Tap</b> to knock him out' : pad ? '<b>X</b> to knock him out' : '<b>Click</b> to knock him out';
-  else if (!taught.has('hit') && hintT < 45) s = 'Leap <b>into a man</b> to flatten him. Windows won\u2019t stop you';
-  else if (taught.has('hit') && !taught.has('sneak') && hintT < 90 && w.guards.some((g) => g.st === 'calm' && Math.abs(g.y - h.y) < 0.5 && Math.abs(g.x - h.x) < 9 && (h.x - g.x) * g.f < 0)) s = 'His back is turned. <b>Walk up quietly</b> and take him down';
+  else if (!taught.has('hit') && hintT < 45) s = '<b>Leap into someone</b>. Windows won\u2019t stop you';
+  else if (taught.has('hit') && !taught.has('sneak') && hintT < 90 && w.guards.some((g) => g.st === 'calm' && Math.abs(g.y - h.y) < 0.5 && Math.abs(g.x - h.x) < 9 && (h.x - g.x) * g.f < 0)) s = 'His back is turned. <b>Creep up</b>';
   const th = w.guards.find((g) => g.st === 'threat'), ra = w.guards.some((g) => g.kind === 'look' && g.st === 'fight' && !g.radioed);
   if (noteT > 0) { noteT -= dt; s = note; if (noteT <= 0) teach(noteKey); }
   const yi = w.guards.some((g) => g.st === 'yield'), bat = w.guards.some((g) => g.kind === 'thug' && g.st === 'fight' && g.seen && !g.knows && !g.desperate);
   if (h.gun && taught.has('walk') && h.st !== 'pin') s = '';
-  if (h.gun && !taught.has('shoot')) s = tch ? '<b>Drag on the right</b> to aim the pistol, let go to fire. The <b>whole building</b> will hear it' : pad ? '<b>Right stick</b> to aim, <b>right trigger</b> to fire. The <b>whole building</b> will hear it' : '<b>Hold the mouse button</b> to aim the pistol, let go to fire. The <b>whole building</b> will hear it';
-  if (h.gun && h.rounds <= 0 && h.st !== 'pin' && !w.guards.some((g) => g.knows)) s = 'Empty. They don\u2019t know that yet, so <b>don\u2019t pull the trigger</b> in front of anyone';
-  if (bat && has(w, 'p.gun') && !h.gun && !taught.has('yield')) s = tch ? 'He\u2019s only got a bat. <b>Draw your pistol</b> before he reaches you' : `He\u2019s only got a bat. <b>${pad ? 'LB' : 'Q'}</b> to draw your pistol before he reaches you`;
-  if (yi) s = 'He\u2019s given up. Walk over and <b>tie him up</b>. Fire the pistol and he\u2019ll fight instead';
-  if (w.cleared) s = w.guards.some((g) => g.st === 'ko') ? `All clear. <b>Finish</b> when you\u2019re ready. Anyone still breathing is at your mercy` : 'All clear. <b>Finish</b> when you\u2019re ready';
-  else if (th) s = 'He\u2019ll shoot when it runs out. <b>Take him down</b>, or <b>get out of sight</b> and he\u2019ll calm down';
-  else if (ra) s = 'He\u2019s calling it in. <b>Stop him</b> before he finishes';
-  else if (taught.has('leap') && w.hostages.length && !taught.has('free') && w.hostages.some((q) => q.st === 'held' && Math.abs(q.y - h.y) < 0.6 && Math.abs(q.x - h.x) < 5)) s = '<b>Untie them</b> and they\u2019ll run for it, if the way out is clear';
+  if (h.gun && !taught.has('shoot')) s = tch ? '<b>Drag on the right</b> to fire' : pad ? '<b>Right stick</b> to aim, <b>right trigger</b> to fire' : '<b>Hold the mouse</b> to fire';
+  if (h.gun && h.rounds <= 0 && h.st !== 'pin' && !w.guards.some((g) => g.knows)) s = 'Empty. <b>They don\u2019t know that</b>';
+  if (bat && w.rep <= 0 && has(w, 'p.gun') && !h.gun && !taught.has('yield')) s = tch ? 'He\u2019s only got a bat. <b>Draw your pistol</b>' : `He\u2019s only got a bat. <b>${pad ? 'LB' : 'Q'}</b> to draw your pistol`;
+  if (yi) s = '<b>Tie him up</b>';
+  if (w.cleared) s = 'All clear';
+  else if (th) s = '<b>Take him down</b> or <b>get out of sight</b>';
+  else if (ra) s = 'He\u2019s calling for help. <b>Stop him</b>';
+  else if (taught.has('leap') && w.hostages.length && !taught.has('free') && w.hostages.some((q) => q.st === 'held' && Math.abs(q.y - h.y) < 0.6 && Math.abs(q.x - h.x) < 5)) s = '<b>Untie them</b>';
   if (w.hostages.some((q) => q.st === 'free')) teach('free');
-  if (h.st === 'cling' && h.y > h.py) teach('slide'); if (h.st === 'cling' && !taught.has('slide') && hintT > 1) s = tch ? 'You\u2019ll hold on here. <b>Pull down</b> to slide, or leap away' : pad ? 'You\u2019ll hold on here. <b>Left stick down</b> to slide' : 'You\u2019ll hold on here. <b>S</b> to slide down';
+  if (h.st === 'cling' && h.y > h.py) teach('slide'); if (h.st === 'cling' && !taught.has('slide') && hintT > 1) s = tch ? '<b>Pull down</b> to slide' : pad ? '<b>Left stick down</b> to slide' : '<b>S</b> to slide';
   if (quiet) teach('sneak'); if (hint.innerHTML !== s) hint.innerHTML = s; hint.hidden = !s;
 }
 
@@ -200,7 +201,7 @@ function show(html: string, shade: boolean, bind: Record<string, () => void> = {
 }
 const hide = () => { panel.className = ''; panel.innerHTML = ''; };
 function begin(m: Mode, g = gear()) { noteT = 0; first = true; w = newWorld(lv, ...g); scene.reset(w); scene.snap(w); acc = 0; scale = 1; freeze = 0; pend = { age: 0 }; autoT = 0; pounces = quiet = falls = 0; aimF = null; over = 0; mode = m; input.clear(); hide(); scene.title = m === 'title'; }
-function start() { if (realTune) { Object.assign(T, realTune); realTune = null; } booked = false; rec = new Recorder(lv.id, ...gear(), which.endsWith('+')); hintT = 0; begin('play'); }
+function start() { if (realTune) { Object.assign(T, realTune); realTune = null; } booked = false; { const [k, u, c, r] = gear(); rec = new Recorder(lv.id, k, u, c, which.endsWith('+'), r); } hintT = 0; begin('play'); }
 /** Look the whole building over first, with everyone going about their business. */
 function enter() { start(); mode = 'plan'; brief(); }
 /** Practice. */
@@ -210,11 +211,11 @@ function job(id: string) { real = false; use(id); enter(); }
 
 /** Answer a call for real. */
 function answer(id: string) { real = true; use(id); enter(); }
-const killsBy = (k: PowerId, ups: string[]) => { const l = lethalOf(k, ups); return l ? `<u class="lethal">${l}</u>` : fallsOf(k, ups) ? '<u>Only falls kill</u>' : ''; };
+const killsBy = (k: PowerId, ups: string[]) => { const l = lethalOf(k, ups); return l ? `<u class="lethal">${l}</u>` : ''; };
 /** One choice: a new power, or something one you have can grow into. */
 function card(k: string): string {
-  if (k in POWERS) { const p = POWERS[k as PowerId]; return `<button data-k="${k}"><i>New power</i><span class="n">${ICONS[k as PowerId]}${p.name}</span><span>${p.does}</span><em>${p.catch}</em>${killsBy(k as PowerId, [])}</button>`; }
-  const u = UPS[k], icon = u.p ? ICONS[u.p] + (u.and ? ICONS[u.and] : '') : '', tag = u.and ? `${POWERS[u.p!].name} and ${POWERS[u.and].name.toLowerCase()} together` : u.p ? `Grows ${POWERS[u.p].name.toLowerCase()}` : 'New trick', after = u.lethal ? `<u class="lethal">${u.lethal}</u>` : k === 'laser.melt' || k === 'ice.hold' ? '<u>No longer lethal</u>' : '';
+  if (k in POWERS) { const p = POWERS[k as PowerId]; return `<button data-k="${k}">${run.kit.length ? '<i>New power</i>' : ''}<span class="n">${ICONS[k as PowerId]}${p.name}</span><span>${p.does}</span>${p.catch ? `<em>${p.catch}</em>` : ''}${killsBy(k as PowerId, [])}</button>`; }
+  const u = UPS[k], icon = u.p ? ICONS[u.p] + (u.and ? ICONS[u.and] : '') : '', tag = u.and ? 'Combo' : u.p ? 'Upgrade' : 'Skill', after = u.lethal ? `<u class="lethal">${u.lethal}</u>` : k === 'laser.melt' || k === 'ice.hold' ? '<u>Non-lethal</u>' : '';
   return `<button data-k="${k}"${u.and ? ' class="both"' : ''}><i>${tag}</i><span class="n">${icon}${u.name}</span><span>${u.does}</span>${u.not ? `<em>Rules out ${UPS[u.not].name}</em>` : ''}${after}</button>`;
 }
 /** What you've become so far: each power and what it has grown. */
@@ -228,79 +229,86 @@ function sketch(l: Level): string {
 /** Start the night, or pick it up where you left off. */
 function tonight() {
   real = true; if (!run.on) { run = newRun(); run.on = true; run.offer = origins(Math.random); saveRun(); } begin('title');
-  if (run.done.length >= CALLS) return ending(false); if (run.offer.length) return pickOne();
+  if (run.done.length >= CALLS) return ending(false); if (band(run.rep) !== run.told) return known(); if (run.offer.length) return pickOne();
   const ids = scout(run, Math.random), n = run.done.length + 1; saveRun();
-  show(`<div class="offer"><div class="top"><h2>Call ${n} of ${CALLS}</h2><button class="b q" data-k="back">Stop for now</button></div><p${run.city.length > 1 ? ' hidden' : ''}>${n === 1 ? 'Three calls at once. You can only answer one.' : n === CALLS ? 'Last one before dawn. Which?' : 'You can only answer one of these.'}</p>${mine()}${run.city.length ? `<div class="city">${run.city.map((k) => `<span><b>${CITY[k].name}.</b> ${CITY[k].does}</span>`).join('')}</div>` : ''}<div class="jobs${run.city.length > 1 ? ' tight' : ''}">${ids.map((id) => { const l = levelOf(id); return `<button data-k="${id}">${sketch(l)}<b>${l.name}</b>${l.brief}</button>`; }).join('')}</div></div>`, true, { back: title, ...Object.fromEntries(ids.map((id) => [id, () => answer(id)])) });
+  show(`<div class="offer"><div class="top"><h2>Call ${n} of ${CALLS}</h2><button class="who" data-k="who" aria-label="Your reputation: ${BANDS[band(run.rep)].name}">${scale5(run.rep, run.rep, false)}<b>${BANDS[band(run.rep)].name}</b></button><button class="b q" data-k="back">Menu</button></div>${n === 1 ? '<p>Pick one.</p>' : ''}${mine()}${run.city.length ? `<div class="city">${run.city.map((k) => `<span><b>${CITY[k].name}.</b> ${CITY[k].does}</span>`).join('')}</div>` : ''}<div class="jobs${run.city.length > 1 ? ' tight' : ''}">${ids.map((id) => { const l = levelOf(id); return `<button data-k="${id}">${sketch(l)}<b>${l.name}</b>${l.brief}</button>`; }).join('')}</div></div>`, true, { back: title, who: () => known(true), ...Object.fromEntries(ids.map((id) => [id, () => answer(id)])) });
+}
+/** The scale itself, with you on it. */
+const scale5 = (rep: number, from = rep, ends = true) => `<span class="scale">${ends ? '<small>Feared</small>' : ''}<i><s style="left:${50 + Math.min(rep, from) / 2}%;width:${Math.abs(rep - from) / 2}%"></s><u style="left:${50 + rep / 2}%"></u></i>${ends ? '<small>Loved</small>' : ''}</span>`;
+/** What the city thinks of you, and what that does. Shown whenever it changes its mind. */
+function known(asked = false) {
+  const k = band(run.rep), B = BANDS[k], list = [...B.good.map((q) => `<li class="good">${q}</li>`), ...B.bad.map((q) => `<li class="bad">${q}</li>`)].join('');
+  show(`<div class="card known" style="max-width:600px"><div class="head"><div><p>${asked ? 'The city calls you' : 'You are now'}</p><h2>${B.name}</h2></div><button class="b" data-k="known">Carry on</button></div>${scale5(run.rep)}<p>${B.line}</p>${list ? `<ul>${list}</ul>` : ''}</div>`, true, { known: () => { run.told = k; saveRun(); tonight(); } });
 }
 function pickOne() {
-  const a = !run.kit.length; show(`<div class="offer"><div class="top"><h2>${a ? 'What can you do?' : 'You\u2019ve earned this. Choose one'}</h2><button class="b q" data-k="back">Stop for now</button></div>${a ? '<p>It starts small. It won\u2019t stay that way.</p>' : mine()}<div class="trio">${run.offer.map(card).join('')}</div></div>`, true, { back: title, ...Object.fromEntries(run.offer.map((k) => [k, () => { take(run, k); saveRun(); tonight(); }])) });
+  const a = !run.kit.length; show(`<div class="offer"><div class="top"><h2>${a ? 'Choose a power' : 'Choose a reward'}</h2><button class="b q" data-k="back">Menu</button></div>${mine()}<div class="trio">${run.offer.map(card).join('')}</div></div>`, true, { back: title, ...Object.fromEntries(run.offer.map((k) => [k, () => { take(run, k); saveRun(); tonight(); }])) });
 }
 /** Put a finished call in the books, once: the reward, and what the city makes of it. */
 function book(t: ReturnType<typeof tally>, a: string, b: string) {
-  if (booked) return; booked = true; run.done.push({ id: t.id, a, b, dead: t.dead, saved: t.saved, lost: t.lost, left: t.left });
-  if (run.done.length < CALLS) { adapt(run, { glass: t.windows, dark: (t.spotted ? 0 : 1) + (w.lights.some((l, i) => lv.rooms[i].on && !l) ? 1 : 0), dead: t.dead, hard: Math.max(0, t.ko - quiet) + t.rammed }); run.offer = t.left ? [] : rewards(run, Math.random); run.next = []; } saveRun();
+  if (booked) return; booked = true; run.done.push({ id: t.id, a, b, dead: t.dead, saved: t.saved, lost: t.lost, left: t.left }); wasRep = run.rep; run.rep = moved(run.rep, verdict(t));
+  if (run.done.length < CALLS) { adapt(run, { glass: t.windows, dark: (t.spotted ? 0 : 1) + (w.lights.some((l, i) => lv.rooms[i].on && !l) ? 1 : 0), dead: t.dead, hard: Math.max(t.brawl, t.rammed) }); run.offer = t.left ? [] : rewards(run, Math.random); run.next = []; } saveRun();
 }
 const next = () => tonight();
 function ending(dead: boolean) {
   const [n, line] = renown(run), s = (f: (d: Run['done'][0]) => number) => run.done.reduce((a, d) => a + f(d), 0); real = true;
-  const html = `<div class="paper"><div class="mast"><b>The Morning Ledger</b><span>${dead ? 'Obituaries' : 'Dawn edition'}</span></div><h2>${dead ? `${n} is dead` : `City wakes up to ${n}`}</h2><p>${line}</p><div class="facts"><span><b>${run.done.length}</b> of ${CALLS} calls answered</span><span><b>${s((d) => d.saved)}</b> hostages saved</span><span><b>${s((d) => d.lost)}</b> lost</span><span><b>${s((d) => d.dead)}</b> killed</span></div>${run.done.length ? `<ol class="clips">${run.done.map((d) => `<li>${d.a}</li>`).join('')}</ol>` : ''}<div class="row"><button class="b" data-k="again">New night</button>${dead ? '<button class="b q" data-k="film">See what happened</button>' : ''}<button class="b q" data-k="out">Main menu</button></div></div>`;
+  const html = `<div class="paper"><div class="mast"><b>The Morning Ledger</b><span>${dead ? 'Obituaries' : 'Dawn edition'}</span></div><h2>${dead ? `${n} is dead` : `City wakes up to ${n}`}</h2><p>${line}</p><div class="facts"><span><b>${run.done.length}</b> of ${CALLS} calls answered</span><span><b>${s((d) => d.saved)}</b> hostages saved</span><span><b>${s((d) => d.lost)}</b> lost</span><span><b>${s((d) => d.dead)}</b> killed</span><span><b>${BANDS[band(run.rep)].name}</b></span></div>${run.done.length ? `<ol class="clips">${run.done.map((d) => `<li>${d.a}</li>`).join('')}</ol>` : ''}<div class="row"><button class="b" data-k="again">New night</button>${dead ? '<button class="b q" data-k="film">Replay</button>' : ''}<button class="b q" data-k="out">Main menu</button></div></div>`;
   run.on = false; saveRun(); show(html, true, { again: tonight, out: title, film: () => play(lastRec, 'dead') });
 }
 /** Practice: any powers you like, grown any way you like. */
 function powers(back: () => void) {
   const n = slotted(night.kit).length, rows = Object.keys(UPS).filter((u) => !UPS[u].p || (night.kit.includes(UPS[u].p!) && (!UPS[u].and || night.kit.includes(UPS[u].and!))));
   const again = (f: () => void) => () => { const y = panel.querySelector('.card')!.scrollTop; f(); keep(); powers(back); panel.querySelector('.card')!.scrollTop = y; };
-  show(`<div class="card" style="max-width:760px"><div class="head"><h2>Powers</h2><button class="b" data-k="ok">Done</button></div><p style="margin:0 0 10px;font-size:18px;color:#cdd6ee">Practice with any three. What they can grow into is underneath.</p><div class="grid">${ALL_POWERS.map((k) => `<button data-k="${k}" class="${night.kit.includes(k) ? 'on' : ''}">${ICONS[k]}<span><b>${POWERS[k].name}</b>${POWERS[k].does}${killsBy(k, night.ups)}</span></button>`).join('')}</div><h3>Grown</h3><div class="grid ups">${rows.map((u) => `<button data-k="${u}" class="${night.ups.includes(u) ? 'on' : ''}">${UPS[u].p ? ICONS[UPS[u].p!] : ''}<span><b>${UPS[u].name}</b>${UPS[u].does}</span></button>`).join('')}</div></div>`, true, {
-    ok: back,
+  show(`<div class="card" style="max-width:760px"><div class="head"><h2>Powers</h2><button class="b" data-k="ok">Done</button></div><p style="margin:0 0 10px;font-size:18px;color:#cdd6ee">Choose up to three.</p><div class="grid">${ALL_POWERS.map((k) => `<button data-k="${k}" class="${night.kit.includes(k) ? 'on' : ''}">${ICONS[k]}<span><b>${POWERS[k].name}</b>${POWERS[k].does}${killsBy(k, night.ups)}</span></button>`).join('')}</div><h3>Reputation</h3><div class="grid reps">${([-2, 0, 2] as Band[]).map((k) => `<button data-k="rep${k}" class="${night.rep === k ? 'on' : ''}"><span><b>${BANDS[k].name}</b></span></button>`).join('')}</div><h3>Upgrades</h3><div class="grid ups">${rows.map((u) => `<button data-k="${u}" class="${night.ups.includes(u) ? 'on' : ''}">${UPS[u].p ? ICONS[UPS[u].p!] : ''}<span><b>${UPS[u].name}</b>${UPS[u].does}</span></button>`).join('')}</div></div>`, true, {
+    ok: back, ...Object.fromEntries(([-2, 0, 2] as Band[]).map((k) => [`rep${k}`, again(() => { night.rep = k; })])),
     ...Object.fromEntries(ALL_POWERS.map((k) => [k, again(() => { const i = night.kit.indexOf(k); if (i >= 0) night.kit.splice(i, 1); else if (POWERS[k].use === 'keep' || n < SLOTS) night.kit.push(k); else night.kit[night.kit.indexOf(slotted(night.kit)[0])] = k; })])),
     ...Object.fromEntries(rows.map((u) => [u, again(() => { if (night.ups.includes(u)) night.ups = night.ups.filter((q) => q !== u && UPS[q].needs !== u); else { night.ups = night.ups.filter((q) => q !== UPS[u].not && (!UPS[u].not || UPS[q].needs !== UPS[u].not)); const need = UPS[u].needs; if (need && !night.ups.includes(need)) night.ups = [...night.ups.filter((q) => q !== UPS[need].not && UPS[q].needs !== UPS[need].not), need]; night.ups = [...night.ups, u]; } })])),
   });
 }
 function plan() { first = false; input.clear(); mode = 'plan'; brief(); }
-function brief() { show(`<div class="brief"><div><h2>${lv.name}</h2><p>${first ? lv.call : `Everything has stopped. Yellow lines are where each man walks${lv.hostages.length ? ', green rings are hostages' : ''}.`}</p></div>${!real && first ? '<button class="b q" data-k="pow">Choose powers</button>' : ''}<button class="b" data-k="go">${first ? 'Go in' : 'Back to it'}</button></div>`, false, { go, pow: () => powers(enter) }); panel.classList.add('plan'); }
+function brief() { show(`<div class="brief"><div><h2>${lv.name}</h2><p>${first ? lv.call : ''}</p></div>${!real && first ? '<button class="b q" data-k="pow">Choose powers</button>' : ''}<button class="b" data-k="go">${first ? 'Go in' : 'Back to it'}</button></div>`, false, { go, pow: () => powers(enter) }); panel.classList.add('plan'); }
 function go() { hide(); mode = 'play'; }
 function finish() { if (mode === 'play' && w.cleared && !w.over) pend.use = { kind: 'exit', id: -1, x: 0, y: 0, label: '' }; }
 const men = (id: string) => { const l = LEVELS[id](), f = featsFor(l.hostages.length), n = f.filter(([k]) => feats[`${id}.${k}`]).length; return `<button data-k="${id}"><b>${l.name}</b>${l.brief}<i>${n ? `${n} of ${f.length} done` : 'New'}</i></button>`; };
 function title() {
   real = false; begin('title'); const n = run.on ? run.done.length : 0;
-  show(`<div class="title"><h1>Collateral</h1><p>${run.on && run.kit.length ? `You\u2019re ${n ? `${n} ${n === 1 ? 'call' : 'calls'} into` : 'at the start of'} the night, with ${run.kit.map((k) => POWERS[k].name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : 'Six calls between dusk and dawn. You start with one small power. The city notices how you use it.'}</p><div class="row main"><button class="b" data-k="night">${run.on && run.kit.length ? 'Carry on' : 'Start the night'}</button><button class="b q" data-k="prac">Practice</button><button class="b q" data-k="set">Settings</button></div><small>Prototype ${VERSION}: buildings that build themselves</small></div>`, false, { night: tonight, prac: practice, set: () => settings(title) });
+  show(`<div class="title"><h1>Collateral</h1><p>${run.on && run.kit.length ? `Call ${Math.min(n + 1, CALLS)} of ${CALLS}` : 'Six calls before dawn.'}</p><div class="row main"><button class="b" data-k="night">${run.on && run.kit.length ? 'Carry on' : 'Start the night'}</button><button class="b q" data-k="prac">Practice</button><button class="b q" data-k="set">Settings</button></div><small>Prototype ${VERSION}: feared or loved</small></div>`, false, { night: tonight, prac: practice, set: () => settings(title) });
 }
 function practice() {
-  real = false; begin('title'); show(`<div class="offer"><div class="top"><h2>Practice</h2><button class="b q" data-k="back">Back</button></div><p>${night.kit.length ? 'With ' + night.kit.map((k) => POWERS[k].name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1') + '.' : 'Any building, any powers. Nothing here counts towards a night.'}</p><div class="jobs">${JOBS.map(men).join('')}</div><div class="row" style="margin-top:12px"><button class="b q" data-k="any">New building</button><button class="b q" data-k="code">Enter a code</button><button class="b q" data-k="roof">Training roof</button><button class="b q" data-k="pow">Choose powers</button></div></div>`, true, { back: title, pow: () => powers(practice), any: () => job(newCode(SORTS[Math.floor(Math.random() * SORTS.length)], Math.floor(Math.random() * 6), Math.random)), code: enterCode, ...Object.fromEntries(Object.keys(LEVELS).map((k) => [k, () => job(k)])) });
+  real = false; begin('title'); show(`<div class="offer"><div class="top"><h2>Practice</h2><button class="b q" data-k="back">Back</button></div><p>${night.kit.length ? 'With ' + night.kit.map((k) => POWERS[k].name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1') + '.' : ''}</p><div class="jobs">${JOBS.map(men).join('')}</div><div class="row" style="margin-top:12px"><button class="b q" data-k="any">New building</button><button class="b q" data-k="code">Enter a code</button><button class="b q" data-k="roof">Training roof</button><button class="b q" data-k="pow">Choose powers</button></div></div>`, true, { back: title, pow: () => powers(practice), any: () => job(newCode(SORTS[Math.floor(Math.random() * SORTS.length)], Math.floor(Math.random() * 6), Math.random)), code: enterCode, ...Object.fromEntries(Object.keys(LEVELS).map((k) => [k, () => job(k)])) });
 }
 /** Every building has a code, so a good or a broken one can be found again. */
 function enterCode() {
-  show('<div class="card" style="max-width:460px"><h2>Enter a building\u2019s code</h2><input id="code" class="code" placeholder="bank-7k3f-2" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Building code"><p id="nocode" style="font-size:18px;margin:8px 0 12px;color:#cdd6ee">You\u2019ll find it on the pause screen.</p><div class="row"><button class="b" data-k="ok">Go there</button><button class="b q" data-k="back">Back</button></div></div>', true, { back: practice, ok: () => { const c = $<HTMLInputElement>('code').value.trim().toLowerCase(); if (isCode(c)) job(c); else $('nocode').textContent = 'That isn\u2019t a building\u2019s code. They look like bank-7k3f-2.'; } });
+  show('<div class="card" style="max-width:460px"><h2>Building code</h2><input id="code" class="code" placeholder="bank-7k3f-2" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Building code"><p id="nocode" style="font-size:18px;margin:8px 0 12px;color:#cdd6ee"></p><div class="row"><button class="b" data-k="ok">Go there</button><button class="b q" data-k="back">Back</button></div></div>', true, { back: practice, ok: () => { const c = $<HTMLInputElement>('code').value.trim().toLowerCase(); if (isCode(c)) job(c); else $('nocode').textContent = 'No such building'; } });
 }
 function copyCode() { const b = panel.querySelector('[data-k=copy]')!; void navigator.clipboard?.writeText(lv.id).then(() => (b.textContent = 'Copied ' + lv.id), () => { /* it's on the button anyway */ }); }
 function pause() { mode = 'paused'; input.clear(); snd.slow(false); show('<div class="card" style="max-width:380px"><h2>Paused</h2><div class="row" style="flex-direction:column;align-items:stretch"><button class="b" data-k="on">Carry on</button>' + (real ? '' : '<button class="b q" data-k="re">Start again</button><button class="b q" data-k="pow">Change powers</button><button class="b q" data-k="out">Other buildings</button>') + (isCode(lv.id) ? `<button class="b q" data-k="copy">Copy code ${lv.id}</button>` : '') + '<button class="b q" data-k="set">Settings</button>' + (real ? '<button class="b q" data-k="quit">Give up the night</button>' : '') + '</div></div>', true, { on: resume, pow: () => powers(enter), re: start, out: practice, set: () => settings(pause), copy: copyCode, quit: giveUp }); }
-function giveUp() { show('<div class="card" style="max-width:420px"><h2>Give up the night?</h2><p style="font-size:19px;margin:0 0 14px">You\u2019ll lose your powers and start again from the first call.</p><div class="row"><button class="b" data-k="no">Keep going</button><button class="b q" data-k="yes">Give up</button></div></div>', true, { no: pause, yes: () => { run = newRun(); saveRun(); title(); } }); }
+function giveUp() { show('<div class="card" style="max-width:420px"><h2>Give up the night?</h2><p style="font-size:19px;margin:0 0 14px">You\u2019ll lose everything.</p><div class="row"><button class="b" data-k="no">Keep going</button><button class="b q" data-k="yes">Give up</button></div></div>', true, { no: pause, yes: () => { run = newRun(); saveRun(); title(); } }); }
 function resume() { hide(); mode = 'play'; }
 function showDead() {
   const l = ['He saw you coming.', 'Capes are not bulletproof.', 'Somebody heard that.', 'Next time, from behind.', 'The city will need another one.'][w.tick % 5];
-  if (real) { run.on = false; saveRun(); return show(`<div class="died"><h2>Dead</h2><p>${l}</p><div class="row"><button class="b" data-k="obit">Read the obituary</button><button class="b q" data-k="film">See what happened</button></div></div>`, false, { obit: () => ending(true), film: () => play(lastRec, 'dead') }); }
-  show(`<div class="died"><h2>Dead</h2><p>${l}</p><div class="row"><button class="b" data-k="re">Again</button><button class="b q" data-k="film">See what happened</button><button class="b q" data-k="out">Other buildings</button></div></div>`, false, { re: start, out: practice, film: () => play(lastRec, 'dead') });
+  if (real) { run.on = false; saveRun(); return show(`<div class="died"><h2>Dead</h2><p>${l}</p><div class="row"><button class="b" data-k="obit">Obituary</button><button class="b q" data-k="film">Replay</button></div></div>`, false, { obit: () => ending(true), film: () => play(lastRec, 'dead') }); }
+  show(`<div class="died"><h2>Dead</h2><p>${l}</p><div class="row"><button class="b" data-k="re">Again</button><button class="b q" data-k="film">Replay</button><button class="b q" data-k="out">Other buildings</button></div></div>`, false, { re: start, out: practice, film: () => play(lastRec, 'dead') });
 }
 function showPaper() {
   const t = tally(w, pounces, quiet, falls), [a, b] = headline(t), list = featsFor(t.hostages), id = (k: string) => `${t.id}.${k}`, got = t.left ? [] : list.filter(([, , f]) => f(t)).map(([k]) => id(k)), fresh = got.filter((k) => !feats[k]); if (!isCode(t.id)) { got.forEach((k) => (feats[k] = true)); mem.set('feats', feats); } if (real) book(t, a, b); const s = Math.round(t.time);
-  show(`<div class="paper"><div class="mast"><b>The Morning Ledger</b><span>Late city edition</span></div><h2>${a}</h2><p>${b}</p><div class="facts"><span><b>${t.ko}</b> knocked out</span>${t.tied ? `<span><b>${t.tied}</b> tied up</span>` : ''}<span><b>${t.dead}</b> killed</span>${t.hostages ? `<span><b>${t.saved} of ${t.hostages}</b> hostages saved</span>` : ''}<span><b>${t.windows}</b> ${t.windows === 1 ? 'window' : 'windows'}</span><span>Spotted <b>${t.spotted}</b> ${t.spotted === 1 ? 'time' : 'times'}</span><span><b>${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}</b></span></div>${real ? `${run.news ? `<div class="also"><b>${CITY[run.news].news}</b> ${CITY[run.news].sub}</div>` : ''}${t.left ? '<p class="earn">You left before it was finished, so there\u2019s nothing to show for it.</p>' : ''}` : ''}<div class="feats">${(real ? [] : list).map(([k, n]) => `<span class="${fresh.includes(id(k)) ? 'new' : feats[id(k)] ? 'had' : ''}">${n}</span>`).join('')}</div><div class="row">${real ? `<button class="b" data-k="next">${run.done.length >= CALLS ? 'Dawn' : t.left ? 'Next call' : 'Choose your reward'}</button>` : '<button class="b" data-k="re">Again</button>'}<button class="b q" data-k="film">Watch it back</button>${real ? '' : '<button class="b q" data-k="out">Other buildings</button>'}</div></div>`, true, { re: start, next, out: practice, film: () => play(lastRec, 'won') });
+  show(`<div class="paper"><div class="mast"><b>The Morning Ledger</b><span>Late city edition</span></div><h2>${a}</h2><p>${b}</p><div class="facts"><span><b>${t.ko}</b> knocked out</span>${t.tied ? `<span><b>${t.tied}</b> tied up</span>` : ''}<span><b>${t.dead}</b> killed</span>${t.hostages ? `<span><b>${t.saved} of ${t.hostages}</b> hostages saved</span>` : ''}<span><b>${t.windows}</b> ${t.windows === 1 ? 'window' : 'windows'}</span><span>Spotted <b>${t.spotted}</b> ${t.spotted === 1 ? 'time' : 'times'}</span><span><b>${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}</b></span></div>${real ? `<div class="judged"><b>${BANDS[band(run.rep)].name}</b>${scale5(run.rep, wasRep, false)}<span>${verdict(t).map(([q, v]) => `${q} <b>${v > 0 ? '+' : '\u2212'}${Math.abs(v)}</b>`).join(', ')}</span></div>${run.news ? `<div class="also"><b>${CITY[run.news].news}</b> ${CITY[run.news].sub}</div>` : ''}${t.left ? '<p class="earn">No reward.</p>' : ''}` : ''}<div class="feats">${(real ? [] : list).map(([k, n]) => `<span class="${fresh.includes(id(k)) ? 'new' : feats[id(k)] ? 'had' : ''}">${n}</span>`).join('')}</div><div class="row">${real ? `<button class="b" data-k="next">${run.done.length >= CALLS ? 'Dawn' : t.left ? 'Next call' : 'Choose a reward'}</button>` : '<button class="b" data-k="re">Again</button>'}<button class="b q" data-k="film">Replay</button>${real ? '' : '<button class="b q" data-k="out">Other buildings</button>'}</div></div>`, true, { re: start, next, out: practice, film: () => play(lastRec, 'won') });
 }
-function play(s: string, back: Mode) { const d = load(s); use(d.lv, d.again); realTune ??= { ...T }; Object.assign(T, DEFAULTS, d.tune); film = d.cmds; filmI = 0; after = back; begin('replay', [d.kit, d.ups, d.city]); while (filmI < film.length - 1) { const c = film[filmI]; if (c.mx || c.my || c.leap || c.use) break; step(w, c); filmI++; } scene.snap(w); } // skip the watching
+function play(s: string, back: Mode) { const d = load(s); use(d.lv, d.again); realTune ??= { ...T }; Object.assign(T, DEFAULTS, d.tune); film = d.cmds; filmI = 0; after = back; begin('replay', [d.kit, d.ups, d.city, d.rep]); while (filmI < film.length - 1) { const c = film[filmI]; if (c.mx || c.my || c.leap || c.use) break; step(w, c); filmI++; } scene.snap(w); } // skip the watching
 function endFilm() { if (realTune) { Object.assign(T, realTune); realTune = null; } if (after === 'title') return title(); const back = after; mode = back; over = 9; hint.hidden = true; if (back === 'dead') showDead(); else { filmToEnd(); showPaper(); } }
 function filmToEnd() { while (filmI < film.length) { step(w, film[filmI++]); handle(); } freeze = 0; }
 
 const NAMES: Partial<Record<keyof Tuning, [string, number, number]>> = {
   leapMax: ['Leap strength', 9, 18], gravity: ['Gravity', 12, 36], slowmo: ['Speed while aiming', 0, 0.3], run: ['Run speed', 4, 10], walk: ['Walk speed', 1.5, 5], slide: ['Slide grip', 10, 80], hitstopPounce: ['Pounce freeze', 0, 0.2], hitstopKill: ['Kill freeze', 0, 0.3], shake: ['Camera shake', 0, 2],
-  rounds: ['Pistol rounds (from the next attempt)', 0, 30], holdUp: ['Distance to hold a man up from', 1, 6], threat: ['Hostage countdown', 2, 12], deadlyFall: ['Fall that kills a man, metres', 1.5, 8], noticeNear: ['Notice time, near', 0.1, 1.5], noticeFar: ['Notice time, far', 0.2, 2.5], aimSteady: ['Gunman aim time', 0.15, 1.2], reload: ['Gunman reload', 0.3, 2], seeLit: ['Sight in the light', 5, 16], seeDim: ['Sight outdoors', 2, 10], guardRun: ['Gunman run speed', 2, 6],
+  rounds: ['Pistol rounds', 0, 30], holdUp: ['Distance to hold a man up from', 1, 6], threat: ['Hostage countdown', 2, 12], deadlyFall: ['Fall that kills a man, metres', 1.5, 8], noticeNear: ['Notice time, near', 0.1, 1.5], noticeFar: ['Notice time, far', 0.2, 2.5], aimSteady: ['Gunman aim time', 0.15, 1.2], reload: ['Gunman reload', 0.3, 2], seeLit: ['Sight in the light', 5, 16], seeDim: ['Sight outdoors', 2, 10], guardRun: ['Gunman run speed', 2, 6],
 };
 function settings(back: () => void) {
   const rows = (Object.entries(NAMES) as [keyof Tuning, [string, number, number]][]).map(([k, [n, a, b]]) => `<label class="set"><span>${n}</span><input type="range" data-t="${k}" min="${a}" max="${b}" step="${k === 'rounds' ? 1 : (b - a) / 100}" value="${T[k]}"><output>${+T[k].toFixed(2)}</output></label>`).join('');
   show(`<div class="card"><div class="head"><h2>Settings</h2><button class="b" data-k="ok">Done</button></div>
 <label class="set"><span>Sound</span><input type="range" id="svol" min="0" max="1" step="0.05" value="${opts.vol}"></label>
-<label class="set"><span>Aim help (nudges near misses on to gunmen)</span><input type="checkbox" id="sas" ${opts.assist ? 'checked' : ''}></label>
-<label class="set"><span>Slingshot aiming (drag backwards)</span><input type="checkbox" id="ssl" ${opts.sling ? 'checked' : ''}></label>
-<details><summary>Controls</summary><div class="keys">Touch: left thumb moves, right thumb drags to aim, tap to use. The pistol button draws it, then drag to aim and let go to fire. Powers sit beside it: some work at a tap, the rest change what the next drag does. Two fingers on the right side look around. On a wall, pull down to slide.<br>Keyboard and mouse: A/D walk, Shift run, W/S stairs and drainpipes, S slide down a wall, hold and release the mouse to leap, E use or hit, Space hop, Q pistol, 1 to 3 powers, M plan, Enter finish, R restart, Esc pause.<br>Controller: left stick moves, right stick aims, right trigger leaps, X use or hit, A hop, LB pistol, LT next power, Y plan, D-pad up finish.</div></details>
-<details><summary>Tuning: change how it feels</summary>${rows}<div class="row"><button class="b q" data-k="def">Put it all back</button></div></details>
+<label class="set"><span>Aim assist</span><input type="checkbox" id="sas" ${opts.assist ? 'checked' : ''}></label>
+<label class="set"><span>Pull back to aim</span><input type="checkbox" id="ssl" ${opts.sling ? 'checked' : ''}></label>
+<details><summary>Controls</summary><div class="keys"><b>Touch</b> Left thumb moves, right thumb aims, two fingers look around<br><b>Keyboard</b> A/D walk, Shift run, W/S climb, mouse leap, E use, Space hop, Q pistol, 1\u20133 powers, M plan, Enter finish, R restart, Esc pause<br><b>Controller</b> Sticks move and aim, RT leap, X use, A hop, LB pistol, LT power, Y plan, D-pad up finish</div></details>
+<details><summary>Tuning</summary>${rows}<div class="row"><button class="b q" data-k="def">Put it all back</button></div></details>
 <details><summary>Replays</summary><div class="row"><button class="b q" data-k="share" ${lastRec ? '' : 'disabled'}>Share last attempt</button></div></details></div>`, true, {
     ok: back, def: () => { Object.assign(T, DEFAULTS); mem.set('tune', {}); settings(back); }, share: () => void share(),
   });

@@ -270,19 +270,28 @@ A run is **one night**, dusk to dawn: nine buildings in three acts, with a villa
 
 ## 11. Reputation
 
-Three measures, moved by what people *witness or find*. A guard who never saw you can't describe you.
+One scale, **Feared to Loved**. You start in the middle. It's the choice between a dangerous vigilante and a hero who doesn't kill.
 
-- **Mercy ↔ Brutality:** do they live?
-- **Shadow ↔ Spectacle:** are you a rumour or a show?
-- **Public trust:** do you actually save people?
+| What you did | Moves you |
+|---|---|
+| Killed a man | 3 towards Feared |
+| Killed him when he'd surrendered, was tied up or was out cold | 2 more towards Feared |
+| Left a man alive | 2 towards Loved, or 3 if you tied him up |
+| Untied a hostage yourself | 1 towards Loved |
+| Let a hostage die | 12 towards Feared |
+| Killed a hostage yourself | 35 towards Feared |
+| Left a hostage behind | 4 towards Feared |
+| They shot each other | Nothing |
 
-| You become | How | It helps | It hurts |
+The ends are at 100. Around four calls without a death make you Loved; three brutal ones make you Feared.
+
+| You're called | From | It helps | It hurts |
 |---|---|---|---|
-| **The Paragon** | Merciful, seen, trusted | Some criminals surrender or hold fire. Hostages follow you. Police help | Criminals take hostages more, knowing you'll care |
-| **The Dark Legend** | Merciful or not, unseen | Lone enemies panic, waste shots and flee | They stay in pairs, keep the lights on and startle easily. Hostages are scared of you too |
-| **The Executioner** | Brutal | Fear makes weak enemies break. Bosses take you seriously | Nobody surrenders, police shoot, hostages run from you |
-| **The Menace** | Untrusted, whatever your style | Criminals underestimate you, or offer work | Police arrive sooner, fewer tips, worse press |
-| **The Unknown** | No strong pattern | Nobody has prepared for you | No benefits |
+| **Feared** | -50 | As Dangerous, and gunmen take longer to aim | As Dangerous, and hostage-takers give you about half as long. *Later: police shoot on sight* |
+| **Dangerous** | -20 | A lone man with a bat gives up at the sight of you | Hostages scream when untied. *Later: police try to arrest you* |
+| **Unknown** | | Nobody has prepared for you | Nothing |
+| **Trusted** | 20 | Hostages are untied in half the time | Nobody surrenders to your gun: they know you won't use it |
+| **Loved** | 50 | As Trusted, hostage-takers give you half as long again, and you choose from four rewards. *Later: police work with you* | As Trusted |
 
 Rules that keep it fair:
 
@@ -308,6 +317,8 @@ The game logs what happened (who died, who saw you, how you got in, what broke, 
 Target: at least 60 headlines by Phase 5 and 200 by release, no repeats within a run, and a shareable image of the page.
 
 ## 13. Look and sound
+
+**Words:** as few as possible. Name it, show it, one short line at most. Never explain what you'd learn by trying it, and never explain a rule on screen. A tag is one word: *Lethal*, *Loud*. Jokes belong in the newspaper.
 
 **Placeholder art drawn in code, but designed.** The restrictions make it look deliberate:
 
@@ -439,7 +450,7 @@ This document.
 **Question: do you want another run straight after dying?**
 
 - Full nine-building run with map, two-crime choice and wounds that carry over
-- Reputation with all its effects, and police
+- Police, who treat you according to your reputation (the scale itself is in, from 0.7.0)
 - 60 or more headlines, and obituaries
 - One villain, saving mid-run, unlocks
 

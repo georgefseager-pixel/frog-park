@@ -58,7 +58,7 @@ export function rooms(lv: Level): { back: Container; dark: Container; glow: Cont
     const mask = new Graphics().rect(r.x0 * S, r.y0 * S, w * S, h * S).fill(0xffffff); lit.addChild(mask); lit.mask = mask; glow.addChild(lit, bulb);
     const d = new Graphics().rect((r.x0 - 0.01) * S, r.y0 * S, (w + 0.02) * S, h * S).fill(0x0a1024); dark.addChild(d);
     const spill: Sprite[] = [];
-    for (const p of lv.panes) if (!p.flat && Math.abs(p.y1 - (r.y1 - 0.3)) < 0.1 && (Math.abs(p.x1 - r.x0) < 0.4 || Math.abs(p.x0 - r.x1) < 0.4)) {
+    for (const p of lv.panes) if (!p.flat && p.y1 > r.y0 && p.y1 < r.y1 && (Math.abs(p.x1 - r.x0) < 0.4 || Math.abs(p.x0 - r.x1) < 0.4)) {
       const left = Math.abs(p.x1 - r.x0) < 0.4, s = new Sprite(sp); if ((left ? p.x0 - lv.building.x0 : lv.building.x1 - p.x1) > 0.5) { s.destroy(); continue; } s.anchor.set(0, 0.35); s.position.set((left ? lv.building.x0 : lv.building.x1) * S, ((p.y0 + p.y1) / 2) * S); s.width = 4.6 * S; s.height = 4 * S; if (left) s.scale.x *= -1; s.tint = 0xffbe68; s.blendMode = 'add'; glow.addChild(s); spill.push(s);
     }
     list.push({ room: r, lit, dark: d, level: r.on ? 1 : 0, spill, bulb });

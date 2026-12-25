@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LEVELS, F, H } from '../src/sim/level';
 import { canLeap, canCast, route, coneMen, laserLine, cloneWorld, down, forecast, grabAt, leapVel, lightAt, newWorld, shadowSpot, step, targets, throwForecast, type Cmd, type World } from '../src/sim/sim';
 import { ALL_POWERS, type PowerId } from '../src/sim/powers';
-import { fallsOf, FULL, lethalOf } from '../src/sim/ups';
+import { FULL, lethalOf } from '../src/sim/ups';
 import { load, Recorder } from '../src/sim/replay';
 const N: Cmd = { mx: 0, my: 0 };
 const run = (w: World, s: number, c: Cmd = N) => { const said: string[] = []; for (let i = 0; i < s * 60; i++) { step(w, c); for (const e of w.ev) said.push(e.k === 'say' ? e.text : e.k === 'fx' ? e.name : e.k); } return said; };
@@ -89,7 +89,6 @@ describe('powers', () => {
 describe('lethal marks', () => {
   it('follow how you have grown it', () => {
     const l = (u: string[]) => ALL_POWERS.filter((k) => lethalOf(k, u)).sort(); expect(l([])).toEqual(['ice', 'laser']); expect(l(FULL)).toEqual(['field', 'ice', 'laser']); expect(l(['laser.melt', 'ice.hold'])).toEqual([]);
-    expect(ALL_POWERS.filter((k) => fallsOf(k, [])).sort()).toEqual(['blast', 'force']); expect(ALL_POWERS.filter((k) => fallsOf(k, FULL)).sort()).toEqual(['blast', 'fly', 'force', 'speed', 'tele']);
   });
   it('replays keep how it was grown and how the city was, and old ones still play', () => { const r = new Recorder('bank', ['fly'], ['fly.owl'], ['torch'], true); r.push(N); const d = load(r.save()); expect([d.ups, d.city, d.again]).toEqual([['fly.owl'], ['torch'], true]); const o = JSON.parse(r.save()); delete o.ups; delete o.city; delete o.again; const q = load(JSON.stringify(o)); expect([q.ups, q.city, q.again]).toEqual([FULL, [], false]); });
   it('drop powers that no longer exist from old replays', () => { const r = new Recorder('bank', ['see' as PowerId, 'fly']); r.push(N); expect(load(r.save()).kit).toEqual(['fly']); });

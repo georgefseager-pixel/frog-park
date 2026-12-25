@@ -79,7 +79,7 @@ function draft(sort: Sort, r: R, step: number, code: string): Level {
     for (let k = 0; x < x1 - 0.8 && k < 9 && order.length; k++) { const p = order[k % order.length], h = wide[p] ?? 0.8, c = x + h; if (c + h > x1 - 0.2) break; const flat = p === 'art'; if ((flat || !busy.some(([a, q]) => c + h > a && c - h < q)) && Math.abs(c - sw) > h + 0.15 && !(g && c + h > g[0] && c - h < g[1])) props.push({ k: p, x: near(c), y: y(f) }); x = c + h + r.in(0.5, 1.8); }
   };
   for (let f = lo; f < n; f++) {
-    const c = cuts(f), g = gaps.get(f), xs = f < 0 ? [bx0 - WALL, bx1] : [0, ...c, W - WALL], tall = hall > 0 && f <= 1;
+    const c = cuts(f), g = gaps.get(f), xs = f < 0 ? [bx0 - WALL, bx1] : [0, ...c, W - WALL], tall = hall > 0 && f >= 0 && f <= 1;
     if (f > 0) { if (g) { b.slab(0, g[0], y(f)); b.slab(g[1], W, y(f)); } else b.slab(0, W, y(f)); }
     if (f >= 0) c.forEach((x) => { if (tall && f === 1 && x === hall) b.window(x, y(f)); else b.door(x, y(f)); });
     for (let k = 0; k + 1 < xs.length; k++) {
@@ -126,8 +126,8 @@ function draft(sort: Sort, r: R, step: number, code: string): Level {
   b.rooms[front.room].on = true; for (const q of b.rooms.slice().sort((a, c) => c.x1 - c.x0 - (a.x1 - a.x0))) if (b.rooms.filter((o) => o.on).length < b.rooms.length * 0.45 && b.rooms.filter((o) => !o.on).length > 1 && !q.on && !(edge.includes(q) && edge.filter((o) => !o.on).length < 2)) q.on = true; // never a building that's all dark
   const [name, place] = TITLE[sort](r, r.of(STREET)), men = guards.length, k = hostages.length, lk = guards.some((g) => g.kind === 'look'), sh = guards[0].kind === 'shot';
   const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen'], num = (v: number) => NUM[v] ?? String(v), low = (v: number) => num(v).toLowerCase();
-  const who = k ? `${num(k)} ${k === 1 ? 'hostage' : 'hostages'}, ringed in green, and ${low(men)} men.` : `${num(men)} men, and nobody else inside.`, tips = [guards.some((g) => g.kind === 'taker') && 'The man in the pale coat will shoot them if he sees you.', lk && 'The lookout on the roof has a radio.', sh && 'The front door has a shotgun behind it.', gaps.size && sort === 'tower' && 'There\u2019s a hole between two of the floors.', base && 'It goes down as well as up.', !sh && 'They\u2019re expecting you at the front door.'].filter((q): q is string => !!q), tip = r.of(tips);
-  const lv: Level = { solids: b.solids, panes: b.panes, doors: b.doors, rooms: b.rooms, balconies: b.balconies, id: code, name, place, them: THEM[sort], danger: step, brief: `${num(men)} men${k ? `, ${low(k)} ${k === 1 ? 'hostage' : 'hostages'}` : ', no hostages'}.`, call: `${who} ${tip}`, deep: base ? H : 0,
+  const tips = [guards.some((g) => g.kind === 'taker') && 'The hostage-taker shoots if he sees you.', lk && 'Lookout on the roof.', sh && 'Shotgun on the door.'].filter((q): q is string => !!q), tip = r.of(tips.length ? tips : ['']), brief = `${num(men)} men${k ? `, ${low(k)} ${k === 1 ? 'hostage' : 'hostages'}` : ''}.`;
+  const lv: Level = { solids: b.solids, panes: b.panes, doors: b.doors, rooms: b.rooms, balconies: b.balconies, id: code, name, place, them: THEM[sort], danger: step, brief, call: `${brief} ${tip}`.trim(), deep: base ? H : 0,
     stairs: stairs.map(({ x0, x1, y0, y1 }) => ({ x0, x1, y0, y1 })), spans, pipes, guards, hostages, safe: { x: -4.6, y: 0 }, exits: [{ x: -14.4, y: -hl }, r.yes(0.5) ? { x: rx + 9, y: -hr } : { x: rx - 1.4, y: 0 }], start: { x: near(-r.in(9.6, 11)), y: -hl }, bounds: { x0: -19, y0: y(n) - 13, x1: rx + 13, y1: base ? 6 : 3 }, building: { x0: 0, y0: y(n), x1: W, y1: 0 }, props };
   return r.yes(0.5) ? flip(lv, W) : lv;
 }
@@ -144,6 +144,7 @@ export function faults(l: Level): string[] {
   l.spans.forEach((s, i) => { if (!seen.has(i) && s.y > B.y0 + 0.1) out.push('a floor you can\u2019t walk to'); });
   for (const g of l.guards) { if (!seen.has(at(g.x, g.y))) out.push('a man you can\u2019t reach'); if (g.b - g.a < 1 || at(g.a, g.y) !== at(g.b, g.y)) out.push('a beat that can\u2019t be walked'); if (Math.hypot(g.x - l.start.x, g.y - l.start.y) < 9.8 || Math.min(Math.abs(g.a - l.start.x), Math.abs(g.b - l.start.x)) < 9.6) out.push('start in view'); }
   for (const h of l.hostages) if (!seen.has(at(h.x, h.y))) out.push('a hostage who can\u2019t leave');
+  l.rooms.forEach((a, i) => l.rooms.forEach((b, k) => { if (k > i && Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.05 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0.05) out.push('two rooms in one place'); })); // each patch of floor answers to one switch
   for (const s of l.stairs) for (const d of l.doors) if (Math.abs(d.y - s.y0) < 0.1 && Math.abs(d.x - s.x0) < 0.6) out.push('stairs in a doorway'); else if (Math.abs(d.y - s.y1) < 0.1 && Math.abs(d.x - s.x1) < 0.6) out.push('stairs in a doorway');
   const ways = l.panes.filter((p) => p.flat || Math.abs(p.x0 - B.x0) < 0.4 || Math.abs(p.x1 - B.x1) < 0.4).length + l.balconies.length; if (ways < 3) out.push('too few ways in');
   if (l.rooms.filter((q) => !q.on).length < 1) out.push('nowhere dark'); if (l.rooms.some((q) => q.x1 - q.x0 < 3.5)) out.push('a cupboard'); if (l.guards.length < 4) out.push('too few men');

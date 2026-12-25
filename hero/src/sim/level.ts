@@ -52,7 +52,7 @@ export function mercer(): Level {
   b.room('Study', F[2], WALL, 9.7, 9.1, true, 'gallery'); b.room('Gallery', F[2], 10, W - WALL, 14, true, 'gallery');
   b.room('Bedroom', F[3], WALL, 8.2, 7.6, false, 'bed'); b.room('Penthouse', F[3], 8.5, W - WALL, 9.1, true, 'pent');
   return {
-    ...b, id: 'mercer', name: '14 Mercer Street', brief: 'Six armed men. Nobody else inside.', call: 'Six armed men inside, nobody else. Stop them however you like.', deep: 0,
+    ...b, id: 'mercer', name: '14 Mercer Street', brief: 'Six men.', call: 'Six men.', deep: 0,
     stairs: [{ x0: 4.4, y0: F[0], x1: 7, y1: F[1] }, { x0: 4.4, y0: F[1], x1: 7, y1: F[2] }, { x0: 22.6, y0: F[1], x1: 20, y1: F[2] }, { x0: 6.4, y0: F[2], x1: 3.8, y1: F[3] }],
     spans: [{ y: F[0], x0: -5.6, x1: 31.2 }, { y: F[1], x0: 0.6, x1: W - 0.6 }, { y: F[2], x0: 0.6, x1: 9.3 }, { y: F[2], x0: 13.5, x1: 28.7 }, { y: F[3], x0: 0.6, x1: 28.7 }],
     pipes: [{ x: 29.32, y0: F[3], y1: 0, side: -1 }, { x: -5.69, y0: -8.3, y1: 0, side: -1 }],
@@ -75,7 +75,7 @@ export function bank(): Level {
   b.room('Banking hall', 0, WALL, 18, 17.4, true, 'lobby', 2 * H); b.room('Back office', 0, 18.3, 27.3, 18.9, true, 'office'); b.room('Corridor', 0, 30.7, W - WALL, 31.4, true, 'bay');
   b.room('Manager', F[1], 18.3, 27.3, 26.7, true, 'pent'); b.room('Staff room', F[1], 30.7, W - WALL, 31.4, false, 'bed'); b.room('Vault', B, 8, 27.3, 26.7, true, 'store'); b.room('Lift shaft', B, 27.6, 30.4, 30, false, 'bay', 3 * H);
   return {
-    ...b, id: 'bank', name: 'Halcyon Savings', brief: 'A robbery gone wrong. Three hostages.', call: 'Three hostages, ringed in green. The man in the pale coat will shoot them if he sees you.', deep: B,
+    ...b, id: 'bank', name: 'Halcyon Savings', brief: 'Seven men, three hostages.', call: 'Seven men, three hostages. The hostage-taker shoots if he sees you.', deep: B,
     stairs: [{ x0: 1.6, y0: 0, x1: 4.2, y1: F[1] }, { x0: 20, y0: 0, x1: 22.6, y1: F[1] }, { x0: 23.2, y0: B, x1: 25.8, y1: 0 }],
     spans: [{ y: 0, x0: -5.6, x1: 27 }, { y: 0, x0: 31, x1: 40.6 }, { y: F[1], x0: 0.6, x1: 4.7 }, { y: F[1], x0: 18.6, x1: 27 }, { y: F[1], x0: 31, x1: W - 0.6 }, { y: B, x0: 8.4, x1: 30.1 }, { y: F[2], x0: 11.3, x1: 22.2 }],
     pipes: [{ x: -5.69, y0: -5.5, y1: 0, side: -1 }, { x: W + 0.31, y0: F[2], y1: 0, side: -1 }],
@@ -97,7 +97,7 @@ export function flats(): Level {
   const n = (i: number, l: [string, boolean, string], r: [string, boolean, string], hall = true) => { b.room(l[0], y(i), WALL, 6.6, 6, l[1], l[2]); b.room('Landing', y(i), 6.9, 12, 7.4, hall, 'lobby'); b.room(r[0], y(i), 12.3, W - WALL, 12.9, r[1], r[2]); };
   n(0, ['Laundry', false, 'bay'], ['Entrance', true, 'lobby']); n(1, ['Flat 1A', true, 'pent'], ['Flat 1B', false, 'bed']); n(2, ['Flat 2A', true, 'gallery'], ['Flat 2B', false, 'office']); n(3, ['Flat 3A', false, 'office'], ['Flat 3B', true, 'bed']); n(4, ['Flat 4A', true, 'pent'], ['Flat 4B', true, 'office']);
   return {
-    ...b, id: 'flats', name: 'Calloway Flats', brief: 'A gang, five floors, four hostages.', call: 'Four hostages on three floors, ringed in green. The lookout on the roof has a radio.', deep: 0,
+    ...b, id: 'flats', name: 'Calloway Flats', brief: 'Eight men, four hostages.', call: 'Eight men, four hostages. Lookout on the roof.', deep: 0,
     stairs: [0, 1, 2, 3].map((i) => ({ x0: 8.2, y0: y(i), x1: 10.8, y1: y(i + 1) })),
     spans: [{ y: 0, x0: 0.6, x1: 25.4 }, { y: y(1), x0: 0.6, x1: W - 0.6 }, { y: y(2), x0: 0.6, x1: 20.7 }, { y: y(3), x0: 0.6, x1: W - 0.6 }, { y: y(4), x0: -2.7, x1: W - 0.6 }, { y: y(5), x0: 0.4, x1: 8.1 }],
     pipes: [{ x: 21.32, y0: y(2), y1: 0, side: -1 }, { x: 25.69, y0: -6.5, y1: 0, side: 1 }, { x: -5.69, y0: -10, y1: 0, side: -1 }],
@@ -116,7 +116,7 @@ export function roof(): Level {
   b.room('Dark room', 0, WALL, 8, 7.4, false, 'store'); b.room('Long room', 0, 8.3, 16, 8.9, true, 'office'); b.room('Behind the wall', 0, 16.3, W - WALL, 23, true, 'bay');
   b.room('Lounge', F[1], WALL, 8, 7.4, true, 'pent'); b.room('Hall', F[1], 8.3, 16, 8.9, true, 'gallery'); b.room('Dark study', F[1], 16.3, W - WALL, 16.9, false, 'bed');
   return {
-    ...b, id: 'roof', name: 'The training roof', brief: 'Try anything. Nothing here can hurt you.', call: 'Try anything. Nothing here can hurt you, and nobody’s keeping score.', deep: 0, training: true,
+    ...b, id: 'roof', name: 'The training roof', brief: 'Nothing can hurt you here.', call: 'Nothing can hurt you here.', deep: 0, training: true,
     stairs: [{ x0: 10.4, y0: 0, x1: 13, y1: F[1] }], spans: [{ y: 0, x0: -5.6, x1: 15.7 }, { y: 0, x0: 16.6, x1: 29.6 }, { y: F[1], x0: 0.6, x1: W - 0.6 }], pipes: [{ x: W + 0.31, y0: F[2], y1: 0, side: -1 }, { x: -5.69, y0: -5.5, y1: 0, side: -1 }],
     guards: [g('gun', 14, 0, -1, 10, 15.2, 2.5), g('thug', 21, 0, 1, 18, 22.6, 2), g('gun', 5, F[1], -1, 2, 7.2, 2), g('shot', 13.6, F[1], 1, 11, 15, 3)],
     hostages: [], safe: { x: -4.6, y: 0 }, exits: [{ x: -14.5, y: -5.5 }], start: { x: -9, y: -5.5 }, bounds: { x0: -19, y0: -22, x1: 43, y1: 3 }, building: { x0: 0, y0: F[2], x1: W, y1: 0 },
@@ -130,5 +130,5 @@ export const JOBS = ['mercer', 'bank', 'flats'];
 export function regroup(l: Level): Level {
   const free = l.rooms.filter((r) => r.x1 - r.x0 >= 3.8 && !r.name.includes('shaft') && Math.hypot((r.x0 + r.x1) / 2 - l.start.x, r.y1 - l.start.y) > 9 && !l.guards.some((q) => Math.abs(q.y - r.y1) < 0.6 && q.x > r.x0 - 0.5 && q.x < r.x1 + 0.5)).sort((a, b) => b.x1 - b.x0 - (a.x1 - a.x0));
   const more = free.slice(0, 2).map((r, i) => g(i ? 'thug' : 'gun', (r.x0 + r.x1) / 2, r.y1, i ? -1 : 1, r.x0 + 1, r.x1 - 1, 2 + i * 0.7)), n = l.guards.length + more.length;
-  return { ...l, guards: [...l.guards, ...more], brief: `They\u2019ve regrouped. ${n} men${l.hostages.length ? `, ${l.hostages.length} hostages` : ''}.`, call: `They\u2019ve regrouped, and they\u2019ve read the papers. ${n} men this time${l.hostages.length ? ', and the hostages are ringed in green' : ''}.` };
+  return { ...l, guards: [...l.guards, ...more], brief: `They\u2019ve regrouped. ${n} men${l.hostages.length ? `, ${l.hostages.length} hostages` : ''}.`, call: `They\u2019ve regrouped. ${n} men${l.hostages.length ? `, ${l.hostages.length} hostages` : ''}.` };
 }

@@ -76,6 +76,7 @@ export class Sound {
       case 'yield': this.n(0.05, 'bandpass', 700, 400, 0.4, 3, 0.12); this.o('square', 210, 180, 0.05, 0.12, 0.12); this.n(0.04, 'bandpass', 800, 500, 0.25, 3, 0.26); break;
       case 'tied': this.n(0.12, 'bandpass', 1500, 900, 0.35, 2); break;
       case 'untie': for (let i = 0; i < 4; i++) this.n(0.07, 'bandpass', 1100 + i * 120, 700, 0.13, 2, i * 0.15); break;
+      case 'scream': this.o('sawtooth', 620, 980, 0.12, 0.09); this.o('sawtooth', 980, 540, 0.4, 0.1, 0.1); this.n(0.35, 'bandpass', 1800, 1100, 0.2, 4, 0.06); break;
       case 'freed': this.o('triangle', 392, 392, 0.2, 0.13); this.o('triangle', 587, 587, 0.35, 0.13, 0.09); break;
       case 'safe': [523, 659, 784].forEach((f, i) => this.o('triangle', f, f, 0.3, 0.1, i * 0.08)); break;
       case 'threat': this.o('sawtooth', 220, 208, 0.5, 0.2); this.o('sawtooth', 311, 294, 0.6, 0.16, 0.05); break;
