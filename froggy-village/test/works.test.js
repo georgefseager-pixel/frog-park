@@ -112,7 +112,7 @@ test('a great work goes up in stages, each paid for in turn', () => {
   const s = town(); rich(s); s.town.day = 2;
   let b = null; for (let cy = 14; cy < 30 && !b; cy++) for (let cx = 1; cx < 16 && !b; cx++) b = s.place('windmill', cx, cy);
   assert.ok(b);
-  assert.match(canPlace(s.town, s.world, 'windmill', 1, 30).why, /already/);
+  assert.match(canPlace(s.town, s.world, 'windmill', 1, 30).why, /only one/i);
   const n = stagesOf('windmill').length; KINDS.windmill.work = 120;
   try {
     for (let i = 1; i <= n; i++) {

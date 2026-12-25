@@ -132,9 +132,9 @@ test('explorers find things, get hurt now and then, and are only rarely lost', (
 
 test('clearing the way takes goods and work, and opens the area', () => {
   const sim = hamlet(5, 10);
-  assert.match(openBlock(sim, 'hill'), /explore/);
+  assert.match(openBlock(sim, 'hill'), /explore/i);
   sim.valley.seen.hill = 1; sim.valley.n = 1;
-  assert.match(openBlock(sim, 'hill'), /store/);
+  assert.match(openBlock(sim, 'hill'), /room/);
   sim.town.size = 2;
   built(sim, 'larder', 14, 28);
   built(sim, 'reeds', 14, 32);

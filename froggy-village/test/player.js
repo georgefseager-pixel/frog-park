@@ -44,7 +44,7 @@ function wanted(sim) {
   const stores = capacity(t, 'flies') + 40 * t.buildings.filter((b) => b.kind === 'larder' && !b.built).length;
   if (ok('larder') && daysToWinter(t.day) <= 9 && stores < need) return 'larder';
   // Then whatever the stump's card says the town is short of.
-  const short = checkup(sim).filter((c) => !c.ok && / Build (a|another) /.test(c.text)).map((c) => ({ water: 'hut', care: 'clinic', food: 'farm', graves: 'graveyard' })[c.id]).filter(Boolean);
+  const short = checkup(sim).filter((c) => !c.ok && /\bbuild (a|another) (?!herb)/.test(c.text)).map((c) => ({ water: 'hut', care: 'clinic', food: 'farm', graves: 'graveyard' })[c.id]).filter(Boolean);
   for (const k of ['graveyard', 'hut', 'clinic']) if (short.includes(k) && ok(k)) return k;
   if (ok('herbs') && count(t, 'herbs') < count(t, 'clinic')) return 'herbs';
   if (ok('nursery') && t.day > 20 && count(t, 'nursery') < Math.ceil(frogs.length / 25)) return 'nursery';

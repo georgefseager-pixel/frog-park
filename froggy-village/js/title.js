@@ -64,16 +64,16 @@ export class Title {
     const here = slots.find((s) => s.current && s.info);
     const row = (s) => {
       const i = s.info;
-      const what = i ? `Day ${i.day}, ${plural(i.frogs, 'frog')} <em>${LEVELS[i.level].name}</em>` : 'Empty: found a new town';
+      const what = i ? `Day ${i.day}, ${plural(i.frogs, 'frog')} <em>${LEVELS[i.level].name}</em>` : 'Start a new town';
       return `<button class="slot ${s.current && i ? 'here' : ''} ${i ? '' : 'empty'}" type="button" data-do="slot" data-slot="${s.n}">
         <b>${i?.name ? esc(i.name) : `Town ${s.n}`}</b><span>${what}</span>${s.current && i ? '<i>Playing</i>' : ''}</button>`;
     };
     return `<img src="icons/icon-192.png" alt="" width="96" height="96">
       <h2>Froggy Village</h2>
-      <p>A pocket town of glossy little frogs. Pick them up, toss them about, and look after them.</p>
-      ${here ? `<button class="btn go big" type="button" id="start" data-do="carry">${here.info.name ? `Carry on in ${esc(here.info.name)}` : `Carry on: day ${here.info.day}, ${plural(here.info.frogs, 'frog')}`}</button>` : ''}
+      <p>A pocket town of glossy little frogs.</p>
+      ${here ? `<button class="btn go big" type="button" id="start" data-do="carry">${here.info.name ? `Carry on in ${esc(here.info.name)}` : 'Carry on'}</button>` : ''}
       <div class="slots">${slots.map(row).join('')}</div>
-      <small>Sound on for the full croak. Add it to your home screen to play like an app.</small>`;
+      <small>Add it to your home screen to play like an app.</small>`;
   }
 
   levels() {
@@ -82,7 +82,7 @@ export class Title {
       <label class="naming"><span>Name your town</span>
         <span class="name-row"><input id="town-name" type="text" maxlength="24" autocomplete="off" enterkeyhint="done" value="${esc(this.placeholder)}">
         <button class="reroll" type="button" data-do="rename" aria-label="Think of another name">↻</button></span></label>
-      <p>How hard should the frogs have it?</p>
+      <p>How hard should it be?</p>
       <div class="levels">${LEVEL_IDS.map((id) => `<button class="level lv-${id}" type="button" data-do="level" data-level="${id}">
         <b>${esc(LEVELS[id].name)}</b><span>${esc(LEVELS[id].blurb)}</span></button>`).join('')}</div>
       ${this.back ? '<button class="btn wide" type="button" data-do="back">Back</button>' : ''}`;

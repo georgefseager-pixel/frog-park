@@ -626,3 +626,13 @@ A game kept on the home screen is mostly woken rather than started afresh, so it
 - **The main menu** opens with four picture buttons. A button that cannot be pressed says what is missing.
 - **Wind chimes sound like wind chimes.** Two sounds had shared the name `chime`, so they played the hatching fanfare. A test now looks for names used twice.
 - Looked at and left alone: crowds at larders and wells. Longer queues, waiting and extra places to stand were tried and measured, and none of them made the crowds smaller.
+
+## Menus at a glance (the UI pass)
+
+Every card follows the same rules, and new ones should too:
+
+- **A picture and a few words.** A building's description is one short line (a test keeps it under 42 letters). If a picture, a number or a colour says it, no sentence does.
+- **Only say what can be acted on.** A card has at most one or two tips, and only when something is wrong or can be done. "Everything is fine" is a green tick.
+- **The same pieces everywhere:** round gauges for needs, slots for workers and beds (with a dashed one for free places, and a small × to take a frog off), faces with a word under them for family and friends, chips for facts, a yellow box with the price on the button for anything to pay for.
+- **The raid banner is one line:** when, which side (the arrow), and a face and a number for each kind of rabbit once a lookout has counted them. A tap opens the raid page, with what each kind does and what defences are ready.
+- **Hints and messages** are one line on a small phone wherever possible. A hint still names the building it is about, because the build menu marks tiles as "Needed" by reading it.

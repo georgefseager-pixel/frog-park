@@ -158,7 +158,7 @@ test('a town that will run out before spring goes on short rations, and says so 
   sim.town.flies = 10; rationTick(sim); rationTick(sim);
   assert.equal(sim.town.thrift, true);
   assert.equal(types(sim).filter((t) => t === 'rationing').length, 1);
-  assert.match(checkup(sim).find((c) => c.id === 'stores').text, /Only 10 flies for 6 frogs/);
+  assert.match(checkup(sim).find((c) => c.id === 'stores').text, /till spring \(10\/\d+\)/);
   sim.town.day = 21; rationTick(sim);
   assert.equal(sim.town.thrift, false, 'spring ends it');
 });
@@ -167,7 +167,7 @@ test('the stump warns of an empty larder before winter, however big it is', () =
   const sim = new Sim(11);
   put(sim, 'larder', 3, 3); put(sim, 'larder', 6, 3);
   sim.town.day = 14; sim.town.flies = 5;
-  assert.match(checkup(sim).find((c) => c.id === 'stores').text, /Winter is near, with only 5 flies/);
+  assert.match(checkup(sim).find((c) => c.id === 'stores').text, /for winter \(5\/\d+\)/);
 });
 
 test('one raid cannot empty a full larder', () => {

@@ -58,18 +58,18 @@ const bedsIn = (town, area) => town.buildings.reduce((n, b) => n + (b.built && a
 // Each says how far along the town is: [now, wanted]. Once done, a deed stays done.
 const count = (P, k) => P.count[k] || 0;
 export const DEEDS = {
-  winter: { name: 'Come through a winter with 50 meals to spare, and nobody starved', at: (sim, P) => [count(P, 'spare'), 50] },
-  valley: { name: 'Clear a way out of the meadow', at: (sim) => [sim.town.open.length - 1, 1] },
+  winter: { name: 'End a winter with 50 meals left, nobody starved', at: (sim, P) => [count(P, 'spare'), 50] },
+  valley: { name: 'Open a new area', at: (sim) => [sim.town.open.length - 1, 1] },
   better: { name: 'Improve 8 buildings to level 2', at: (sim) => [levelled(sim.town, 2), 8] },
-  both: { name: 'Beds for 6 frogs in Reed Marsh, and for 6 on Pebble Hill', at: (sim) => [Math.min(6, bedsIn(sim.town, 'marsh')) + Math.min(6, bedsIn(sim.town, 'hill')), 12] },
-  scholars: { name: 'Teach 5 froglets at the school', at: (sim, P) => [count(P, 'taught'), 5] },
-  finest: { name: 'Bring 4 buildings to level 3', at: (sim) => [levelled(sim.town, 3), 4] },
+  both: { name: '6 beds in Reed Marsh and 6 on Pebble Hill', at: (sim) => [Math.min(6, bedsIn(sim.town, 'marsh')) + Math.min(6, bedsIn(sim.town, 'hill')), 12] },
+  scholars: { name: 'Teach 5 froglets', at: (sim, P) => [count(P, 'taught'), 5] },
+  finest: { name: 'Improve 4 buildings to level 3', at: (sim) => [levelled(sim.town, 3), 4] },
   windmill: { name: 'Finish the windmill', at: (sim) => [finished(sim.town, 'windmill') ? 1 : 0, 1] },
-  bravely: { name: 'See off 8 rabbits or more in one raid, and lose nobody', at: (sim, P) => [count(P, 'bigRaid'), 8] },
+  bravely: { name: 'Beat a raid of 8 rabbits, lose nobody', at: (sim, P) => [count(P, 'bigRaid'), 8] },
   feasts: { name: 'Hold 4 feasts', at: (sim, P) => [count(P, 'feasts'), 4] },
   lighthouse: { name: 'Finish the lighthouse', at: (sim) => [finished(sim.town, 'lighthouse') ? 1 : 0, 1] },
-  plenty: { name: 'Come through a winter with 300 meals to spare, and nobody starved', at: (sim, P) => [count(P, 'spare'), 300] },
-  grand: { name: 'Bring 15 buildings to level 3', at: (sim) => [levelled(sim.town, 3), 15] },
+  plenty: { name: 'End a winter with 300 meals left, nobody starved', at: (sim, P) => [count(P, 'spare'), 300] },
+  grand: { name: 'Improve 15 buildings to level 3', at: (sim) => [levelled(sim.town, 3), 15] },
 };
 
 // The deeds a town must do to grow into this size: { id, name, now, want, done }.

@@ -10,25 +10,25 @@ import { grown, record, RARE, wanderer, pairUp } from './lives.js';
 // The milestones, in about the order a town meets them.
 export const MILESTONES = [
   { id: 'home', name: 'A roof overhead', about: 'Build a mushroom house.' },
-  { id: 'farm', name: 'Bugs for supper', about: 'Give a frog a job at a bug farm.' },
+  { id: 'farm', name: 'Bugs for supper', about: 'Put a frog on a bug farm.' },
   { id: 'couple', name: 'Love is in the air', about: 'See two frogs fall in love.' },
-  { id: 'eggs', name: 'Frogspawn', about: 'A couple lays eggs in the nursery pond.' },
-  { id: 'hatch', name: 'Hop out', about: 'A tadpole grows legs and hops out as a froglet.' },
+  { id: 'eggs', name: 'Frogspawn', about: 'A couple lays eggs.' },
+  { id: 'hatch', name: 'Hop out', about: 'A tadpole becomes a froglet.' },
   { id: 'hamlet', name: 'A proper hamlet', about: 'Grow the camp into a hamlet.' },
   { id: 'grownup', name: 'All grown up', about: 'A frog born in the town grows up.' },
   { id: 'rabbit', name: 'Rabbit beaten', about: 'Beat a rabbit in a raid.' },
-  { id: 'raid', name: 'Not one lost', about: 'Come through a rabbit raid without losing a frog.' },
-  { id: 'winter', name: 'Spring again', about: 'Bring the town through its first winter.' },
+  { id: 'raid', name: 'Not one lost', about: 'Survive a raid without losing a frog.' },
+  { id: 'winter', name: 'Spring again', about: 'Survive the first winter.' },
   { id: 'village', name: 'A village', about: 'Grow the hamlet into a village.' },
-  { id: 'gens', name: 'Three generations', about: 'A frog, its parent and its grandparent all alive at once.' },
+  { id: 'gens', name: 'Three generations', about: 'Frog, parent and grandparent, all alive.' },
   { id: 'rare', name: 'Something special', about: 'A rare frog hatches: golden, albino or glass.' },
   { id: 'colours', name: 'A rainbow of frogs', about: 'Fill 20 colours in the frog book.' },
   { id: 'old', name: 'A long life', about: 'A frog lives to a ripe old age.' },
   { id: 'town', name: 'A town at last', about: 'Grow the village into a town.' },
   { id: 'golden', name: 'Pure gold', about: 'Raise a golden frog.' },
-  { id: 'fifty', name: 'Fifty frogs', about: 'Fifty frogs have called the town home.' },
+  { id: 'fifty', name: 'Fifty frogs', about: '50 frogs have lived here.' },
   { id: 'pretty', name: 'Pretty as a picture', about: 'Have five decorations in the town.' },
-  { id: 'explorer', name: 'Over the hedge', about: 'A frog comes home from exploring the valley.' },
+  { id: 'explorer', name: 'Over the hedge', about: 'A frog comes home from exploring.' },
   { id: 'marsh', name: 'Into the marsh', about: 'Clear the way into Reed Marsh.' },
   { id: 'hill', name: 'On the hill', about: 'Clear the way onto Pebble Hill.' },
   { id: 'made', name: 'Made by hand', about: 'Make rope, a pie, a brick or a tonic.' },
@@ -43,7 +43,7 @@ export const MILESTONES = [
   { id: 'lighthouse', name: 'A light in the dark', about: 'Finish the lighthouse.' },
   { id: 'capital', name: 'Capital of the valley', about: 'Become the capital.' },
   { id: 'fountain', name: 'The great frog', about: 'Finish the giant frog fountain.' },
-  { id: 'crowd', name: 'Standing room only', about: 'Seventy-five frogs live in the town at once.' },
+  { id: 'crowd', name: 'Standing room only', about: '75 frogs at once.' },
 ];
 const ORDINAL = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
 const REFOUND_DAYS = 2; // how long a quiet town waits for new frogs
@@ -92,7 +92,7 @@ export function growBlock(sim) {
   const next = nextSize(sim.town);
   if (!next) return 'The town is as big as it gets';
   const n = living(sim).length;
-  if (n < next.frogs) return `Needs ${next.frogs} frogs (the town has ${n})`;
+  if (n < next.frogs) return `Needs ${next.frogs} frogs`;
   const left = deedsFor(sim, next).filter((d) => !d.done).length;
   if (left) return `${left} ${left === 1 ? 'deed' : 'deeds'} still to do`;
   return canPay(sim.town, sizeCost(next)) ? '' : shortOf(sim.town, sizeCost(next));

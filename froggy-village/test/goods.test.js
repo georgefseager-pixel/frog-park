@@ -71,7 +71,7 @@ test('a feast cheers everyone up, and cannot be held again at once', () => {
   assert.ok(s.feast());
   assert.equal(s.town.pies, 8 - n);
   assert.ok(s.frogs.every((f) => f.mood > 0.5));
-  assert.match(feastBlock(s), /next feast/);
+  assert.match(feastBlock(s), /next feast/i);
 });
 
 test('buildings have three levels, paid for in goods, each better than the last', () => {
