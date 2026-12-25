@@ -1142,7 +1142,7 @@ function stepHero(w: World, c: Cmd) {
       g.x = h.x; g.y = h.y; g.vx = g.vy = 0; if (m.floor) fallen(w, g);
       if ((c.hit || c.use) && h.still <= 0) {
         h.still = T.punchGap; h.hits++; fx(w, 'punch', h.x + h.f * 0.3, h.y - 0.4, h.hits, g.id); noise(w, h.x, h.y, 2, 'punch');
-        if (g.st === 'pinned') { knockOut(w, g, false); if (down(g)) earn(w, g, 'fist'); } else if (g.st === 'ko' && h.hits >= 4) kill(w, g, 'kill');
+        if (g.st === 'pinned') { knockOut(w, g, false); if (down(g)) earn(w, g, 'fist'); } else if (g.st === 'ko' && h.hits >= (h.kit.includes('force') ? 3 : 4)) kill(w, g, 'kill');
       }
       h.still -= DT;
       const calm = Math.abs(h.vx) < 1 && !fell;
@@ -1246,7 +1246,7 @@ function use(w: World, kind: TargetKind, id: number) {
   else if (kind === 'pane') { w.panes[id].st = 1; const p = w.lv.panes[id]; fx(w, 'slide', p.x0, (p.y0 + p.y1) / 2); noise(w, p.x0, p.y1, 1, 'slide'); }
   else if (kind === 'hostage') { h.st = 'untie'; h.g = id; h.t = 0; h.vx = 0; h.f = Math.sign(w.hostages[id].x - h.x) || h.f; fx(w, 'untie', h.x, h.y - 0.7); }
   else if (kind === 'tie') { h.st = 'tie'; h.g = id; h.t = 0; h.vx = 0; h.f = Math.sign(w.guards[id].x - h.x) || h.f; fx(w, 'untie', h.x, h.y - 0.7); }
-  else if (kind === 'finish') { const g = w.guards[id]; g.tied = false; h.st = 'pin'; h.t = 0; h.g = id; h.hits = 1; h.h = 0.8; h.x = g.x; h.vx = h.vy = 0; h.still = 0.12; h.peak = h.y; }
+  else if (kind === 'finish') { const g = w.guards[id]; g.tied = false; h.st = 'pin'; h.t = 0; h.g = id; h.hits = h.kit.includes('force') ? 2 : 1; /* the super-strong only need to do it once */ h.h = 0.8; h.x = g.x; h.vx = h.vy = 0; h.still = 0.12; h.peak = h.y; }
   else if (kind === 'item') { h.st = 'work'; h.g = id; h.t = 0; h.vx = 0; h.f = Math.sign(w.lv.items![id].x - h.x) || h.f; fx(w, 'untie', h.x, h.y - 0.7); }
   else if (kind === 'exit') { if (w.lv.out?.rail) leapOff(w); else if (!w.over) { w.over = w.cleared || w.done || w.lv.jail ? 2 : 3; w.gone = Math.sign(h.x - (w.lv.building.x0 + w.lv.building.x1) / 2) || 1; fx(w, 'leave', h.x, h.y); } }
   else {
