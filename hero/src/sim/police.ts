@@ -4,7 +4,7 @@ import type { Band } from './rep';
 import { steady } from './rep';
 import { T } from './tuning';
 import { HOVER, tunnelAt, under } from './place';
-import { offStairs, floored, shrugs, checkWin, clear, DT, fx, goTo, lose, noise, puppet, roomAt, say, sees, shoot, upright, veiled, type Guard, type World, reloads, steadies } from './sim';
+import { offStairs, floored, checkWin, clear, DT, fx, goTo, lose, noise, puppet, roomAt, say, sees, shoot, upright, veiled, type Guard, type World, reloads, steadies } from './sim';
 
 /** The police, for one call. `eta` counts down to them coming in; `trust` and `heat` are what they've made of you tonight. */
 export interface Cops { here: boolean; in: boolean; eta: number; trust: number; heat: 0 | 1 | 2; cuff: number; touch: boolean; nicked: boolean; shot: boolean; clear: boolean }
@@ -73,7 +73,7 @@ export function brawl(w: World, g: Guard): boolean {
   if (g.st !== 'fight') { g.aimT = 0; g.cd = 0.25; if (g.lx !== o.x) say(w, g, o.risen ? 'He was DEAD!' : ours ? 'He\u2019s gone mad!' : g.kind === 'thug' && d > 2.5 ? 'All right! All right!' : 'Police!'); if (!ours && g.kind === 'thug' && d > 2.5) { g.st = 'yield'; g.quietT = 0; g.vx = 0; return true; } } // a bat against a gun: he gives up
   g.st = 'fight'; g.t = 0; g.wary = 1; g.job = 'none'; g.blind = 0; g.lx = o.x; g.ly = o.y; g.vx = 0; if (g.cd > 0) g.cd -= DT;
   if (g.kind === 'thug') {
-    if (g.aimT > 0) { g.aimT += DT; if (g.aimT >= T.thugSwing) { g.aimT = 0; g.cd = 0.8; fx(w, 'gswing', g.x, g.y - 1.2); if (d < 1.3) { fx(w, 'punch', o.x, o.y - 1.2, 1, o.id); if (!ours) knock(w, o); else if (!shrugs(w, o)) floored(w, o); } } }
+    if (g.aimT > 0) { g.aimT += DT; if (g.aimT >= T.thugSwing) { g.aimT = 0; g.cd = 0.8; fx(w, 'gswing', g.x, g.y - 1.2); if (d < 1.3) { fx(w, 'punch', o.x, o.y - 1.2, 1, o.id); if (!ours) knock(w, o); else floored(w, o); } } }
     else if (d < 1.1) { g.f = Math.sign(o.x - g.x) || g.f; g.aimT = DT; } else goTo(w, g, o.x, o.y, T.thugRun, 0.8); return true;
   }
   if (g.kind === 'shot' && d > T.shotRange * 0.8) { goTo(w, g, o.x, o.y, T.guardRun * 0.7, 2); return true; }

@@ -31,7 +31,7 @@ describe('names that go together', () => {
     Object.assign(w.guards[3], HOT); for (let i = 0; i < 600 && !down(w.guards[3]); i++) { w.guards[3].aimT = 0; step(w, N); } expect([w.guards[3].st, w.guards[3].tied]).toEqual(['ko', true]); expect(w.titles).toEqual(['badge', 'home', 'pacifist', 'nokill']); expect(w.stats.felled).toBe(0);
   });
   it('a vest stops the first one; the second costs you the police and the name', () => {
-    const w = at(['badge', 'home']); const p = w.crew[0]; hitPal(w, p, 1); expect([p.st, p.vest, w.titles.length]).toEqual(['up', false, 2]); run(w, 0.6); hitPal(w, p, 1); expect([p.st, w.titles]).toEqual(['dead', ['home']]); run(w, 2, { mx: 1 }); expect(w.crew[1].hold).toBe(true); // he stays with his friend
+    const w = at(['badge', 'home']); const p = w.crew[0]; hitPal(w, p, 1); expect([p.st, w.titles]).toEqual(['dead', ['home']]); run(w, 2, { mx: 1 }); expect(w.crew[1].hold).toBe(true); // he stays with his friend
   });
   it('Supervillain: they shoot to kill, and aren\u2019t anyone\u2019s survivors', () => {
     const w = at(['copkiller', 'nomercy'], 18, [[3, 24, { f: 1 }]]); w.hero.hid = 999; expect(w.crew.map((p) => p.sort)).toEqual(['hood', 'hood']); expect(crooks(w).length).toBe(LEVELS.mercer().guards.length); run(w, 1.5); expect(w.guards[3].st).toBe('calm');

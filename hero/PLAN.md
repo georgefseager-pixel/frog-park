@@ -686,6 +686,12 @@ Things to find out by playing:
 - Express takes two calls in a row under 45 seconds, down from 60
 - Kill anyone in a week and you can’t get No Kill Rule until the next one
 
+**Added in 0.21.0**
+
+- **Snipers.** One man on a roof with a rifle and a red beam. He only sees what the beam is on, but he sees it from 26 metres. The beam turns amber, then red, then white; a second and a bit after that, he fires, and one shot is enough. He's no use up close: inside two and a half metres he can't shoot. They turn up from the third call on, and some calls warn you.
+- **Anyone who fights for you goes down in one hit.** The risen used to take three. Sidekicks and the people your titles bring used to take two, and officers wore a vest. A possessed man's helmet doesn't help him any more. Hand-me-down vest is the exception: it stops one hit, of any kind.
+- **Being hit by a tunnel.** It used to put you on the ladder at the back in one frame. Now it knocks you flat, you tumble back along the roofs and off the end, and you catch the ladder. The same goes for falling on to the track. If it kills you, you go off the back.
+
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**
 

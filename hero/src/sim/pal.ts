@@ -9,11 +9,11 @@ import { T } from './tuning';
 export type Sort = 'side' | 'cop' | 'hood';
 /** A smaller hero who goes exactly where you went, and does only what you've done first. `path` is where you've been since; `off` is where he left it to deal with somebody. */
 export interface Pal { sort: Sort; /** How far back in the queue. */ slot: number; vest: boolean; adx: number; ady: number; x: number; y: number; px: number; py: number; vx: number; vy: number; f: number; st: 'up' | 'dead'; as: Hero['st']; hold: boolean; path: { x: number; y: number; s: Hero['st'] }[]; off: { x: number; y: number } | null; on: number; t: number; cd: number; hp: number; hurt: number; shown: number }
-export const pal0 = (x: number, y: number, ups: string[]): Pal => ({ sort: 'side', slot: 0, vest: false, adx: 1, ady: 0, x: x - 1.1, y, px: x - 1.1, py: y, vx: 0, vy: 0, f: 1, st: 'up', as: 'ground', hold: false, path: [], off: null, on: -1, t: 0, cd: 0, hp: ups.includes('side.tough') ? 4 : 2, hurt: 0, shown: 0 });
+export const pal0 = (x: number, y: number, ups: string[]): Pal => ({ sort: 'side', slot: 0, vest: ups.includes('side.tough'), adx: 1, ady: 0, x: x - 1.1, y, px: x - 1.1, py: y, vx: 0, vy: 0, f: 1, st: 'up', as: 'ground', hold: false, path: [], off: null, on: -1, t: 0, cd: 0, hp: 1, hurt: 0, shown: 0 });
 /** Whoever your names bring along. Nobody follows you into a cell, or into the tutorial. */
 export function crew0(w: World): Pal[] {
   if (w.lv.jail) return []; const l: Sort[] = [...(joined(w.titles, 'people') ? ['cop', 'cop'] : []), ...(joined(w.titles, 'villain') ? ['hood', 'hood'] : [])] as Sort[], h = w.hero;
-  return l.map((sort, i) => { const slot = i + (w.pal ? 1 : 0), out = [1.1 + slot * 0.8, 1.1, 0.6, 0].find((d) => under(w, h.x - d, h.y)) ?? 0, x = h.x - out; return { ...pal0(x + 1.1, h.y, []), sort, slot, vest: sort === 'cop', hp: sort === 'cop' ? 1 : 2 }; });
+  return l.map((sort, i) => { const slot = i + (w.pal ? 1 : 0), out = [1.1 + slot * 0.8, 1.1, 0.6, 0].find((d) => under(w, h.x - d, h.y)) ?? 0, x = h.x - out; return { ...pal0(x + 1.1, h.y, []), sort, slot }; });
 }
 /** Everybody with you. */
 export const team = (w: World): Pal[] => (w.pal ? [w.pal, ...w.crew] : w.crew);
@@ -84,7 +84,7 @@ function armed(w: World, p: Pal): boolean {
   if (p.on !== g.id) { p.on = g.id; p.cd = Math.max(p.cd, 0.55 + p.slot * 0.12); } p.shown = 4; p.f = Math.sign(g.x - p.x) || p.f; const dx = g.x - p.x, dy = g.y - 1.1 - (p.y - 1.4), m = Math.hypot(dx, dy) || 1; p.adx = dx / m; p.ady = dy / m;
   if (p.cd <= 0) { p.cd = 1; const k = Math.sin((w.tick * 12.9898 + p.slot * 78.233) * 1.37) * 43758.5453; gunshot(w, p.x, p.y - 1.4, p.adx, p.ady, g, k - Math.floor(k) < 0.65); } return true;
 }
-/** He's been hit. A vest stops the first one. */
+/** He's been hit, and once is enough. A vest stops the first one. */
 export function hitPal(w: World, p: Pal | null, dir: number, n = 1) {
   if (!p || p.st === 'dead' || p.hurt > 0 || w.over) return; p.hurt = 0.5; p.f = -dir || p.f; if (p.vest && n < 9) { p.vest = false; fx(w, 'blocked', p.x, p.y - 1.1, dir); return; } p.hp -= n; fx(w, 'blood', p.x, p.y - 0.8, dir);
   if (p.hp <= 0) { p.st = 'dead'; p.t = 0; p.vx = dir * 3; p.as = 'ground'; p.on = -1; fx(w, p.sort === 'side' ? 'palgone' : 'crewdown', p.x, p.y - 0.8, dir); if (p.sort === 'cop') lose(w, 'badge'); }
