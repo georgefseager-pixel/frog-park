@@ -7,7 +7,7 @@ export interface Extra { kind: 'bomb' | 'box' | 'loot' | 'rope'; id: number; x: 
 type Uses = Partial<Record<Extra['kind'], string>>;
 const USES: Partial<Record<PowerId, Uses>> = {
   ice: { bomb: 'Freeze it' }, hook: { loot: 'Reel it in' }, rang: { loot: 'Bring it back' }, web: { loot: 'Reel it in' }, tele: { loot: 'Bring it here', bomb: 'Defuse it', box: 'Switch it off', rope: 'Untie' },
-  blade: { rope: 'Cut the ropes', box: 'Cut the power' }, claw: { rope: 'Cut the ropes', box: 'Cut the power' }, laser: { box: 'Burn it out' }, volt: { box: 'Blow the fuses' },
+  quick: { rope: 'Shoot the ropes', box: 'Shoot the fuse box' }, blade: { rope: 'Cut the ropes', box: 'Cut the power' }, claw: { rope: 'Cut the ropes', box: 'Cut the power' }, laser: { box: 'Burn it out' }, volt: { box: 'Blow the fuses' },
 };
 /** Everything on this call that this power is good for. */
 export function extras(w: World, k: PowerId): Extra[] {

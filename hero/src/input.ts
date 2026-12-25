@@ -7,6 +7,7 @@ export interface Opts { sling: boolean; assist: boolean }
 export class Input {
   mx = 0; my = 0; aim: Aim | null = null; onLeap: (a: Aim) => void = () => {}; onTap: (x: number, y: number) => void = () => {}; onKey: (k: 'use' | 'pause' | 'restart' | 'hop' | 'done' | 'gun' | 'p1' | 'p2' | 'p3' | 'cycle') => void = () => {};
   onLook: (dx: number, dy: number) => void = () => {}; heroAt: () => [number, number] = () => [0, 0]; overPrompt: (x: number, y: number) => boolean = () => false;
+  /** Every touch is a tap, the moment it lands. */ taps = false; /** Somewhere a drag means something, even on the walking side. */ claim: (x: number, y: number) => boolean = () => false; /** Where the last drag began and where it's got to. */ trace: { x: number; y: number; x2: number; y2: number } | null = null;
   last: 'touch' | 'mouse' | 'pad' = 'touch'; stick: { x: number; y: number; dx: number; dy: number } | null = null; drag: { x: number; y: number; x2: number; y2: number } | null = null;
   private ptrs = new Map<number, Ptr>(); private keys = new Set<string>(); private lens: number[] = [115, 115, 115]; private mouseMax = 160; private padAim = false; private padPrev: boolean[] = []; width = 100; rotated = false; enabled = false;
 
@@ -21,12 +22,13 @@ export class Input {
   private at(e: PointerEvent): [number, number] { return this.rotated ? [e.clientY, window.innerWidth - e.clientX] : [e.clientX, e.clientY]; }
   private down(e: PointerEvent) {
     if (!this.enabled) return; const [x, y] = this.at(e), now = performance.now(), p: Ptr = { id: e.pointerId, x0: x, y0: y, x, y, t: now, role: 'aim', live: false, peak: 0 };
+    if (this.taps) { this.last = e.pointerType === 'mouse' ? 'mouse' : 'touch'; e.preventDefault(); if (!e.button) this.onTap(x, y); return; }
     if (e.pointerType === 'mouse') { this.last = 'mouse'; if (e.button !== 0) return; p.role = 'mouse'; const [hx, hy] = this.heroAt(); this.mouseMax = clamp(Math.hypot(x - hx, y - hy), 90, 420); this.ptrs.set(p.id, p); return; }
     this.last = 'touch'; e.preventDefault(); const all = [...this.ptrs.values()];
     if (all.some((q) => q.role === 'look')) return;
     const mate = all.find((q) => (q.role === 'aim' && x > this.width * 0.4 && !q.live));
     if (mate) { mate.role = p.role = 'look'; this.aim = null; this.drag = null; this.stick = null; }
-    else if (x < this.width * 0.4 && !all.some((q) => q.role === 'stick')) p.role = 'stick'; else if (all.some((q) => q.role === 'aim')) return;
+    else if (x < this.width * 0.4 && !all.some((q) => q.role === 'stick') && !this.claim(x, y)) p.role = 'stick'; else if (all.some((q) => q.role === 'aim')) return;
     this.ptrs.set(p.id, p);
   }
   private move(e: PointerEvent) {
@@ -40,7 +42,7 @@ export class Input {
   private up(e: PointerEvent, cancelled: boolean) {
     const p = this.ptrs.get(e.pointerId); if (!p) return; this.ptrs.delete(e.pointerId); const quick = performance.now() - p.t < 320;
     if (p.role === 'aim' || p.role === 'mouse') {
-      const a = this.aim; this.aim = null; this.drag = null;
+      const a = this.aim; this.aim = null; this.drag = null; this.trace = { x: p.x0, y: p.y0, x2: p.x, y2: p.y };
       if (p.live && a && !cancelled) { if (p.role === 'aim') { this.lens.push(p.peak); if (this.lens.length > 6) this.lens.shift(); } this.onLeap(a); } else if (!p.live && quick && !cancelled) this.onTap(p.x, p.y);
     } else if (p.role === 'stick') { this.stick = null; if (!p.live && quick && !cancelled) this.onTap(p.x, p.y); }
     else for (const q of this.ptrs.values()) if (q.role === 'look') { q.live = false; q.t = -1e9; q.role = 'aim'; q.x0 = q.x; q.y0 = q.y; }
@@ -53,6 +55,7 @@ export class Input {
     this.stick = null; let aiming = false;
     for (const p of this.ptrs.values()) {
       if (p.role === 'stick' && p.live) { const dx = p.x - p.x0, dy = p.y - p.y0, a = clamp(Math.abs(dx) / 66, 0, 1); mx = Math.sign(dx) * a; my = Math.abs(dy) > 24 ? clamp(dy / 52, -1, 1) : 0; this.stick = { x: p.x0, y: p.y0, dx, dy }; }
+      if ((p.role === 'aim' || p.role === 'mouse') && p.live) this.trace = { x: p.x0, y: p.y0, x2: p.x, y2: p.y };
       if (p.role === 'aim' && p.live) { const s = this.opts.sling ? -1 : 1, dx = p.x - p.x0, dy = p.y - p.y0, d = Math.hypot(dx, dy); aiming = true; this.drag = { x: p.x0, y: p.y0, x2: p.x, y2: p.y }; this.aim = d < 20 ? null : { dx: dx * s, dy: dy * s, power: clamp((d - 14) / (this.full() - 14), 0, 1) }; }
       if (p.role === 'mouse') { if (!p.live && performance.now() - p.t > 130 && p.t > 0 && !this.overPrompt(p.x, p.y)) p.live = true; if (p.live) { const [hx, hy] = this.heroAt(), dx = p.x - hx, dy = p.y - hy, d = Math.hypot(dx, dy); aiming = true; this.aim = d < 26 ? null : { dx, dy, power: clamp(d / this.mouseMax, 0, 1) }; } }
     }
