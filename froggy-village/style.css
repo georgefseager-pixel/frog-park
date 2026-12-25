@@ -238,6 +238,7 @@ svg { display: block; }
 }
 /* The smallest phones: four counters go two by two. */
 @container stage (max-width: 350px) {
+  #stores .store small { display: none; }
   #stores.three { gap: 4px; padding: 0 8px; }
   #stores.three .store { gap: 1px; font-size: 13px; }
   #stores.three .store svg { width: 16px; height: 16px; }
@@ -655,7 +656,9 @@ h2 .face.big { width: 1.25em; height: 1.25em; vertical-align: -0.22em; margin-ri
 .card.locked { opacity: 0.5; filter: grayscale(0.85); }
 .card .cost.lock { font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; }
 .btn.go { color: #fff; background: linear-gradient(#7fd067, #56b04a); box-shadow: 0 2px 0 #3c8a38, inset 0 1px 0 rgba(255, 255, 255, 0.5); }
-.btn:disabled { opacity: 0.55; }
+.btn:disabled { color: rgba(61, 107, 70, 0.62); background: rgba(255, 255, 255, 0.55); box-shadow: inset 0 0 0 1.5px rgba(61, 107, 70, 0.14); }
+.btn:disabled:active { transform: none; }
+.btn:disabled .cost { color: var(--ink); }
 #sheet h3 { margin: 12px 0 6px; font-size: 13px; font-weight: 900; opacity: 0.55; text-transform: uppercase; letter-spacing: 0.04em; }
 /* ---- settings ---- */
 .toggles { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
@@ -1114,3 +1117,49 @@ body.leaving #stage { opacity: 0; transition: opacity 0.2s; pointer-events: none
 .stages .meter { flex: 1; }
 .medal img { max-width: 100%; max-height: 100%; }
 @media (max-width: 350px) { .tile .pic { width: 66px; height: 66px; } .tabs button { font-size: 10.5px; } .tabs button .pic { width: 34px; height: 34px; } }
+
+/* ---- the main menu's four doors ---- */
+.doors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 4px; }
+.door {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 0 9px;
+  align-items: center;
+  padding: 10px 10px 11px;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  border: 0;
+  border-radius: 18px;
+  box-shadow: 0 2.500px 0 rgba(40, 80, 50, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+}
+.door:active { transform: translateY(2px); box-shadow: 0 0.500px 0 rgba(40, 80, 50, 0.16); }
+.door i { grid-row: span 2; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, 0.85); }
+.door i svg { width: 25px; height: 25px; }
+.door i img { width: 29px; height: 29px; }
+.door b { font-size: 15px; font-weight: 900; line-height: 1.15; align-self: end; white-space: nowrap; }
+.door small { font-size: 12px; font-weight: 700; opacity: 0.68; align-self: start; white-space: nowrap; }
+.d-milestones { background: #fdeebb; }
+.d-book { background: #dff2cf; }
+.d-chronicle { background: #dcecf7; }
+.d-help { background: #f6e0e8; }
+@container stage (max-width: 350px) {
+  .door { grid-template-columns: 34px 1fr; gap: 0 7px; padding: 9px 8px 10px; }
+  .door i { width: 34px; height: 34px; }
+  .door i svg { width: 21px; height: 21px; }
+  .door i img { width: 24px; height: 24px; }
+  .door b { font-size: 13.500px; }
+  .door small { font-size: 10.500px; }
+}
+
+/* Long names on a card give way, rather than running under the button beside them. */
+.rows .who-btn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+.rows dd.hand { grid-column: span 2; padding-left: 4px; }
+.rows dd.hand .who-btn { max-width: 78%; }
+.rows dd.whole { grid-column: 1 / -1; line-height: 1.4; }
+.rows dd.whole .who-btn { font-style: normal; font-weight: 800; margin-right: 3px; }
+
+/* The town waits behind the title card without its counters and buttons. */
+body:has(#title:not([hidden]):not(.gone)) :is(#hud, #speed, #build-btn, #map-btn, #hint, #tags, #raid) { opacity: 0; }
+#title .naming, #title p { color: var(--ink); }

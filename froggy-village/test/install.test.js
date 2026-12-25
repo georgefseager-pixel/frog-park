@@ -36,3 +36,17 @@ test('a new version waits to be asked for, and the game asks', () => {
   const html = readFileSync(new URL('index.html', root), 'utf8');
   for (const id of ['update', 'update-go', 'update-later']) assert.ok(html.includes(`id="${id}"`), id);
 });
+
+test('nothing in a class is written twice under one name, as the second would silently replace the first', () => {
+  for (const f of readdirSync(new URL('js/', root)).filter((n) => n.endsWith('.js'))) {
+    const seen = new Set();
+    let cls = '';
+    for (const line of read(`js/${f}`).split('\n')) {
+      cls = line.match(/^(?:export )?class (\w+)/)?.[1] || cls;
+      const name = line.match(/^ {2}(?:async )?([a-zA-Z]\w*)\(.*\) \{$/)?.[1];
+      if (!name || ['if', 'for', 'while', 'switch'].includes(name)) continue;
+      assert.ok(!seen.has(`${cls}.${name}`), `${cls}.${name} is written twice in ${f}`);
+      seen.add(`${cls}.${name}`);
+    }
+  }
+});

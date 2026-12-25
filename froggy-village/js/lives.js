@@ -1,12 +1,12 @@
 // A frog's whole life: growing up, falling in love, eggs and tadpoles, growing old,
 // dying and being remembered. Nothing here draws or touches the page.
-import { clamp } from './rng.js';
+import { clamp, makeRng } from './rng.js';
 import { season, isWinter } from './seasons.js';
 import { DEATHS, catchIll } from './health.js';
 import { pondAt, pondAngle, pondEdge, areaAt } from './world.js';
 import { KINDS, DAY, dayFrac, rect, buildingById, bedCount, bedsOf, broodOf } from './town.js';
 import { TRAITS, OPPOSITE, has, liking, changeLiking, pickTraits } from './social.js';
-import { newCoat, colours, COATS, MARSH_COATS } from './coats.js';
+import { newCoat, colours, hueGap, nearestCoat, COATS, MARSH_COATS } from './coats.js';
 import { fromMarsh } from './valley.js';
 import { makeRag, ragPose } from './ragdoll.js';
 
@@ -224,6 +224,7 @@ export function inherit(sim, a, b) {
       Object.assign(look, { hue: c.hue, sat: c.sat, light: c.light, mark: c.mark, belly: c.belly });
     } else look.rare = rng.pick(Object.keys(RARE));
   }
+  if (!look.rare && !look.mutant) keepColourful(sim, look, a.marsh || b.marsh);
   if (look.rare) {
     const r = RARE[look.rare];
     Object.assign(look, { hue: r.hue, sat: r.sat, light: r.light, mark: [...r.mark], belly: [...r.belly] });
@@ -236,6 +237,32 @@ export function inherit(sim, a, b) {
     pitch: clamp((a.pitch + b.pitch) / 2 + rng.range(-0.08, 0.08), 0.8, 1.3),
     gen: Math.max(a.gen || 1, b.gen || 1) + 1, marsh: a.marsh || b.marsh || undefined,
   };
+}
+
+// Keeps a town colourful. Left to itself, a small town's frogs would all look like cousins
+// after a dozen generations. So a baby's colour leans a little towards the nearest named
+// one, which stops it washing out; and the more frogs there are of its sort already, the
+// likelier it is to take after some long-forgotten ancestor instead. It has a dice of its
+// own, so it changes nothing but looks.
+function keepColourful(sim, look, marsh) {
+  const dice = makeRng((sim.seed * 7919 + sim.nextEgg * 104729 + 13) >>> 0 || 1);
+  const shade = shadeOf(look), tint = tintOf(look);
+  const near = nearestCoat(look, marsh);
+  look.sat += (near.s - look.sat) * 0.3;
+  look.light += (near.l - look.light) * 0.3;
+  const folk = sim.here.filter((f) => !f.dead && f.stage !== 'tadpole');
+  const like = (c) => folk.filter((f) => (f.sat < 26 || c.sat < 26 ? f.sat < 26 && c.sat < 26 : hueGap(f.hue, c.hue) < 24)).length / folk.length;
+  if (folk.length >= 12 && dice() < clamp((like(look) - 0.16) * 2.2, 0, 0.75)) {
+    const from = marsh ? [...COATS, ...MARSH_COATS] : COATS;
+    let best = null, fewest = Infinity;
+    for (let i = 0; i < 4; i++) {
+      const c = from[Math.floor(dice() * from.length)], n = like({ hue: c.h, sat: c.s });
+      if (n < fewest) { fewest = n; best = c; }
+    }
+    Object.assign(look, { hue: (best.h + dice() * 8 - 4 + 360) % 360, sat: best.s, light: best.l });
+  }
+  if (shade) look.mark = [look.hue, look.sat, look.light * 0.72];
+  if (tint) look.belly = [look.hue + 7, look.sat * 0.75, 90];
 }
 
 export function freshName(sim) {

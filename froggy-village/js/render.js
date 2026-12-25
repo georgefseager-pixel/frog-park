@@ -15,6 +15,7 @@ import { isWaiting } from './works.js';
 import { BuildingView, Ghost, setNight } from './buildings.js';
 import { WeatherView, iceMaterial, ICE_Z } from './weather.js';
 import { seasonOf } from './seasons.js';
+import { dress } from './yearlook.js';
 import { RabbitView } from './rabbit.js';
 import { RABBITS } from './rabbits.js';
 import { murkOf } from './water.js';
@@ -557,7 +558,7 @@ export class Renderer {
     ]), lambert({ vertexColors: true }), by.flower.map((p) => ({ ...p, color: p.color === 2 ? 0xfff1e0 : 0xffffff }))));
 
     // Mushrooms.
-    this.instances(new THREE.SphereGeometry(7.6, 14, 8, 0, TAU, 0, Math.PI / 2).scale(1, 0.72, 1).translate(0, 5.5, 0), lambert({}),
+    this.instances(new THREE.SphereGeometry(7.6, 14, 8, 0, TAU, 0, Math.PI / 2).scale(1, 0.72, 1).translate(0, 5.5, 0), dress(lambert({})),
       by.mushroom.map((p) => ({ ...p, color: p.color ? 0xdca561 : 0xea5a4c })));
     const dots = [{ g: new THREE.CylinderGeometry(2.5, 3.3, 7, 8), m: mat(0, 3.5, 0), color: 0xfff3da }];
     for (const [x, y, z, r] of [[0, 10.6, 0, 1.5], [4.2, 8.6, 1.5, 1.2], [-3.6, 8.9, 2.6, 1.3], [-1.4, 8.7, -4.4, 1.2], [3, 8.2, -4, 1]]) {
@@ -581,20 +582,20 @@ export class Renderer {
     // Bushes.
     const lump = { w: 8, h: 6 };
     this.instances(merge([ball(17, 0, 11, 0, 1, 0.9, 1, lump), ball(12, -14, 8, 3, 1, 0.9, 1, lump), ball(11.5, 13, 7.5, -2, 1, 0.9, 1, lump), ball(9, 3, 6, 11, 1, 0.9, 1, lump)]),
-      keep(S.leaves, lambert({})), by.bush.map((p) => ({ ...p, color: green(p, 0x3f9d4c, 0x55b558) })));
+      keep(S.leaves, dress(lambert({}), { leaves: true })), by.bush.map((p) => ({ ...p, color: green(p, 0x3f9d4c, 0x55b558) })));
 
     // Trees: a trunk and a cloud of leaves.
     this.instances(new THREE.CylinderGeometry(6.5, 9.5, 50, 8).translate(0, 25, 0), lambert({ color: 0x9a6a3e }), by.tree);
     this.instances(merge([ball(37, 0, 78, 0, 1, 0.92, 1, lump), ball(25, -24, 62, 8, 1, 0.9, 1, lump), ball(25, 23, 60, -7, 1, 0.9, 1, lump), ball(22, 2, 58, 22, 1, 0.9, 1, lump)]),
-      keep(S.leaves, lambert({})), by.tree.map((p) => ({ ...p, color: green(p, 0x38924a, 0x53b257) })));
+      keep(S.leaves, dress(lambert({}), { leaves: true })), by.tree.map((p) => ({ ...p, color: green(p, 0x38924a, 0x53b257) })));
 
     // Pebble Hill's pines, boulders and far-off hills.
     if (by.pine.length) {
       const pine = pineGeos();
       this.instances(pine.trunk, lambert({ color: 0x8a5d39 }), by.pine);
-      this.instances(pine.leaves, lambert({}), by.pine.map((p) => ({ ...p, color: green(p, 0x2f7d55, 0x4a9a62) })));
-      this.instances(rockGeo(), lambert({}), by.rock.map((p) => ({ ...p, color: green(p, 0xb4afa2, 0xd9d3c2) })));
-      this.instances(moundGeo(), keep(S.tufts, lambert({})), by.mound.map((p) => ({ ...p, color: green(p, 0x8fbf62, 0xa9cc72) })));
+      this.instances(pine.leaves, dress(lambert({})), by.pine.map((p) => ({ ...p, color: green(p, 0x2f7d55, 0x4a9a62) })));
+      this.instances(rockGeo(), dress(lambert({})), by.rock.map((p) => ({ ...p, color: green(p, 0xb4afa2, 0xd9d3c2) })));
+      this.instances(moundGeo(), keep(S.tufts, dress(lambert({}))), by.mound.map((p) => ({ ...p, color: green(p, 0x8fbf62, 0xa9cc72) })));
     }
   }
 
@@ -772,6 +773,7 @@ export class Renderer {
       if (text) {
         const p = cam.toScreen(v.x, v.y, (b.built ? v.tall : v.high ? v.high + 10 : 34) + 14);
         v.mark.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
+        this.tuck(v.mark, p, 44);
       }
     }
     for (const [id, v] of this.bviews) {
@@ -798,6 +800,13 @@ export class Renderer {
 
     this.ghost.set(this.ghostPlan, t);
     this.grid.visible = !!this.ghostPlan;
+  }
+
+  // Signs make way for the counters and buttons along the top, rather than poking out behind them.
+  tuck(el, p, half) {
+    const y = p.y - 22 - (this.roof ??= document.getElementById('hud')?.offsetTop ?? 10) + 10;
+    const under = y < 58 || (y < 102 && p.x + half > this.cam.vw - 128);
+    if (el.under !== under) { el.under = under; el.style.visibility = under ? 'hidden' : ''; }
   }
 
   // Day and night: how dark it is now, from 0 (broad day) to 1 (night).
@@ -1249,12 +1258,14 @@ export class Renderer {
         if (w) {
           const p = cam.toScreen(view.topX, view.topY, view.topZ + 4);
           v.mark.style.transform = `translate(${p.x.toFixed(1)}px, ${(p.y - (f.tag > 0 || (f.fav && cam.zoom > 0.55) ? 26 : 0)).toFixed(1)}px) translate(-50%, -100%)`;
+          this.tuck(v.mark, p, 14);
         }
         // A favourite's name always shows, unless the view is far out.
         const always = f.fav && !f.dead && cam.zoom > 0.55, show = f.tag > 0 || always;
         if (show) {
           const p = cam.toScreen(view.topX, view.topY, view.topZ + 5);
           v.tag.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
+          this.tuck(v.tag, p, 34);
           v.tag.style.opacity = always ? '1' : Math.min(1, f.tag * 3).toFixed(2);
         }
         if (show !== v.shown) {

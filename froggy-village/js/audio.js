@@ -117,7 +117,7 @@ export class Sound {
   }
 
   // Wind chimes: a few soft, high notes from a pentatonic scale, as a breeze catches them.
-  chime(vol = 1) {
+  windChime(vol = 1) {
     if (!this.ready || vol <= 0.02) return;
     const notes = [1568, 1760, 2093, 2349, 2637, 3136];
     const n = 2 + Math.floor(Math.random() * 3);

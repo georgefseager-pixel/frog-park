@@ -33,7 +33,6 @@ const HOW = {
 
 const $ = (id) => document.getElementById(id);
 
-const BACK = '<button class="round" type="button" data-do="back" aria-label="Back">&lsaquo;</button>';
 // Each milestone's medal: its picture and the colour of its kind.
 const BADGE = {
   home: ['b-house', 'town'], farm: ['b-farm', 'town'], couple: ['i-heart', 'life'], eggs: ['i-egg', 'life'],
@@ -78,6 +77,8 @@ const LATER = ['picket', 'pinwheels', 'lilytub', 'arch', 'topiary', 'hammock', '
 // A building's picture, taken from its model.
 const pic = (kind) => `<img class="pic" src="${picture(kind)}" alt="">`;
 const icon = (name, cls = '') => `<svg class="${cls}"><use href="#${name}"/></svg>`;
+const BACK = `<button class="round" type="button" data-do="back" aria-label="Back">${icon('i-back')}</button>`;
+const BOOK_FACE = { hue: 104, sat: 60, light: 47, pattern: 'freckles' }; // on the frog book's button
 // A price as little pictures and numbers. What the town is short of shows in red.
 const price = (town, cost) => Object.entries(cost).map(([g, n]) => `<i class="${(town[g] || 0) < n ? 'short' : ''}">${icon(GOODS[g].icon)}${n}</i>`).join('');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -334,12 +335,16 @@ export class UI {
   menu() {
     const muted = this.act.isMuted();
     const on = (b, label, what) => `<button class="btn toggle ${b ? 'on' : ''}" type="button" data-do="${what}" aria-pressed="${b}">${label}</button>`;
+    const got = Object.keys(this.sim.progress.milestones).filter((id) => MILESTONES.some((m) => m.id === id)).length, n = bookCount(this.sim);
+    const door = (what, pic, name, note) => `<button class="door d-${what}" type="button" data-do="${what}"><i>${pic}</i><b>${name}</b><small>${note}</small></button>`;
     return `${this.head(this.sim.name || 'Froggy Village', `<button class="round" type="button" data-do="renameTown" aria-label="Rename the town">${icon('i-pencil')}</button>`)}
       <p class="sky">${icon(`i-${this.skyIcon()}`)}${this.almanac()}</p>
-      <button class="btn wide" type="button" data-do="milestones">Milestones (${Object.keys(this.sim.progress.milestones).filter((id) => MILESTONES.some((m) => m.id === id)).length} of ${MILESTONES.length})</button>
-      <button class="btn wide" type="button" data-do="book">The frog book</button>
-      <button class="btn wide" type="button" data-do="chronicle">The town chronicle</button>
-      <button class="btn wide" type="button" data-do="help">How to play</button>
+      <nav class="doors">
+        ${door('milestones', icon('i-star'), 'Milestones', `${got} of ${MILESTONES.length}`)}
+        ${door('book', `<img src="${faceIcon(BOOK_FACE)}" alt="">`, 'Frog book', `${n.coats + n.patterns + n.rare} of ${BOOK_SIZE.coats + BOOK_SIZE.patterns + BOOK_SIZE.rare} found`)}
+        ${door('chronicle', icon('i-leaf'), 'Chronicle', 'Town history')}
+        ${door('help', icon('i-chat'), 'How to play', 'The rules')}
+      </nav>
       <h3>Settings</h3>
       <div class="toggles">${on(!muted, 'Sounds', 'sound')}${on(this.act.musicOn(), 'Music', 'music')}${this.act.canBuzz() ? on(this.act.buzzOn(), 'Buzz', 'buzz') : ''}${on(this.act.hintsOn(), 'Hints', 'hints')}</div>
       <h3>Towns</h3>
@@ -359,7 +364,7 @@ export class UI {
   // The rules in a nutshell, for a friend picking up the game.
   help() {
     const row = (what, how) => `<dt>${what}</dt><dd class="wide">${how}</dd>`;
-    return `${this.head('How to play', '<button class="round" type="button" data-do="back" aria-label="Back">&lsaquo;</button>')}
+    return `${this.head('How to play', BACK)}
       <h3>Your finger</h3>
       <dl class="rows help">
         ${row('Press a frog', 'Picks it up. Carry it about and let go to drop it.')}
@@ -661,7 +666,7 @@ export class UI {
         // Each worker, with a button to take it off the job.
         for (const id of b.workers) {
           const w = sim.frogs[id];
-          rows.push(`<dt class="small"></dt><dd>${this.link(w)} <small class="lvl">level ${skillLevel(w, b.kind)}</small></dd><dd><button class="btn small" type="button" data-do="fire" data-arg="${Number(id)}">Take off job</button></dd>`);
+          rows.push(`<dd class="hand">${this.link(w)} <small class="lvl">level ${skillLevel(w, b.kind)}</small></dd><dd><button class="btn small" type="button" data-do="fire" data-arg="${Number(id)}">Take off job</button></dd>`);
         }
       }
       if (b.wear > 0) rows.push(`<dt>Damage</dt><dd class="wide">${meter(1 - b.wear / hpOf(b))}</dd>`);
@@ -697,7 +702,7 @@ export class UI {
       if (k.plots) {
         const graves = (b.graves || []).map((id) => sim.frogs[id]).filter(Boolean);
         rows.push(`<dt>Graves</dt><dd class="wide">${graves.length} of ${plotCount(b)}${b.past ? `, and ${b.past} from long ago remembered` : ''}</dd>`);
-        for (const g of graves) rows.push(`<dt class="small">${this.link(g)}</dt><dd class="wide epitaph">Day ${g.dead.day}, aged ${g.dead.age}. ${esc(epitaph(g))}</dd>`);
+        for (const g of graves) rows.push(`<dd class="whole epitaph">${this.link(g)} Day ${g.dead.day}, aged ${g.dead.age}. ${esc(epitaph(g))}</dd>`);
       }
     }
     const S = stagesOf(b.kind);
@@ -761,11 +766,11 @@ export class UI {
       if (next.frogs) goals.unshift({ name: `Have ${next.frogs} frogs`, now: Math.min(n, next.frogs), want: next.frogs, done: n >= next.frogs });
       extra = `<div class="better"><b>${icon('i-up')}To become a ${next.name.toLowerCase()}</b>
         <ul class="deeds">${goals.map((d) => `<li class="${d.done ? 'ok' : ''}"><i>${d.done ? icon('i-check') : ''}</i><span>${d.name}</span>${d.done || d.want === 1 ? '' : `<em>${d.now}/${d.want}</em>`}</li>`).join('')}</ul>
-        <button class="btn wide ${why ? '' : 'go'}" type="button" data-do="grow" ${why ? 'disabled' : ''}>Grow the town<span class="cost">${price(town, sizeCost(next))}</span></button></div>`;
+        <button class="btn wide ${why ? '' : 'go'}" type="button" data-do="grow" ${why ? 'disabled' : ''}>Grow the town<span class="cost">${price(town, sizeCost(next))}</span></button>${why ? `<small>${why}.</small>` : ''}</div>`;
     }
     if (S && isWaiting(b)) {
       const why = stageBlock(sim, b), s = S[b.stage || 1];
-      extra = `<div class="better"><b>${icon('i-hammer')}Next: the ${s.name}</b><button class="btn wide ${why ? '' : 'go'}" type="button" data-do="stage" ${why ? 'disabled' : ''}>Hand over the goods<span class="cost">${price(town, s.cost)}</span></button></div>`;
+      extra = `<div class="better"><b>${icon('i-hammer')}Next: the ${s.name}</b><button class="btn wide ${why ? '' : 'go'}" type="button" data-do="stage" ${why ? 'disabled' : ''}>Hand over the goods<span class="cost">${price(town, s.cost)}</span></button>${why ? `<small>${why}.</small>` : ''}</div>`;
     }
     // Three levels: what the next one brings, and what it costs.
     const U = UPGRADES[b.kind], tier = tierOf(b);
@@ -774,7 +779,7 @@ export class UI {
       const why = cost && enlargeBlock(sim, b);
       if (cost) {
         extra = `<div class="better"><b>${icon('i-up')}Level ${tier + 1}</b><span>${U.gains[tier - 1]}, and it is harder to knock down.</span>`
-          + (open ? `<button class="btn wide ${why ? '' : 'go'}" type="button" data-do="enlarge" ${why ? 'disabled' : ''}>Improve<span class="cost">${price(town, cost)}</span></button>` : `<small>${why}.</small>`) + '</div>';
+          + (open ? `<button class="btn wide ${why ? '' : 'go'}" type="button" data-do="enlarge" ${why ? 'disabled' : ''}>Improve<span class="cost">${price(town, cost)}</span></button>${why ? `<small>${why}.</small>` : ''}` : `<small>${why}.</small>`) + '</div>';
       }
     }
     if (b.kind === 'stump' && !tip) tip = nextSize(town) ? '' : 'The capital of the whole valley. No town has ever been bigger.';

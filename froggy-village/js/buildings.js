@@ -5,6 +5,7 @@ import { TAU, merge, mat, ball, cyl, box, dome, lump, porthole, doorway } from '
 import { school, band, cafe, board, GREAT, sails, scaffold, grandStump } from './landmarks.js';
 import { picket, arch, topiary, pinwheels, pinwheel, PINWHEELS, hammock, sundial, lilytub, blossom, fairylights, bulbs, gnome } from './pretty.js';
 import { seasonOf } from './seasons.js';
+import { dress } from './yearlook.js';
 import { boardOf, BOARD_HIGH } from './outings.js';
 import { ropewalk, kitchen, still, kiln, store, dressing } from './workshops.js';
 import { KINDS, CELL, UPGRADES, rect, bedsOf, tierOf, hpOf, dayFrac, NIGHT_AT } from './town.js';
@@ -718,7 +719,7 @@ function materials() {
   g.stroke();
   const frame = new THREE.CanvasTexture(c);
   shared = {
-    paint: new THREE.MeshLambertMaterial({ vertexColors: true }),
+    paint: dress(new THREE.MeshLambertMaterial({ vertexColors: true }), { snow: 0.9 }),
     glass: new THREE.MeshBasicMaterial({ color: 0x55657a }),
     earth: new THREE.MeshLambertMaterial({ color: 0xb89465 }),
     bulb: new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0 }),

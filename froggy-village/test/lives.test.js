@@ -1,5 +1,6 @@
 // Lives: growing up and old, love, eggs and tadpoles, death, the graveyard and grief,
 // and a town that carries on for generations. Run without any drawing.
+import { coatName } from '../js/progress.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim } from '../js/sim.js';
@@ -156,6 +157,24 @@ test('a baby\'s colour falls between its parents\' and leans to one of them', ()
     if (k.hue > 85 && k.hue < 215) between++;
   }
   assert.ok(between / n > 0.9, `${between} of ${n} in between`);
+});
+
+test('a town keeps its colours, however many generations go by', () => {
+  const sim = new Sim(21);
+  let folk = sim.here.map((f) => Object.assign(f, { stage: 'adult' }));
+  for (let g = 0; g < 16; g++) {
+    const next = [];
+    for (let i = 0; i < 48; i++) {
+      const a = sim.rng.pick(folk), b = sim.rng.pick(folk.filter((f) => f !== a));
+      sim.nextEgg++;
+      sim.here = [...folk, ...next];
+      const k = inherit(sim, a, b);
+      next.push({ ...a, ...k, stage: 'adult', grownSize: k.size, dead: null });
+    }
+    folk = next;
+  }
+  const names = new Set(folk.map(coatName));
+  assert.ok(names.size >= 16, `only ${names.size} colours left`);
 });
 
 test('tadpoles with nobody to feed them go hungry and die', () => {

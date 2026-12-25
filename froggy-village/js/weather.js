@@ -4,14 +4,15 @@ import * as THREE from '../lib/three.module.min.js';
 import { murkOf } from './water.js';
 import { W, H, WATER_Z } from './world.js';
 import { seasonOf, weatherNow, inDrought } from './seasons.js';
+import { dials } from './yearlook.js';
 
-// What each part of the scenery is multiplied by, season by season. (Leaves are painted
-// green, so a strong red and a weak blue turns them gold, and lifting everything frosts them.)
+// What each part of the scenery is multiplied by, season by season. (Turning leaves and
+// settling snow are in yearlook.js.)
 const TINT = {
   spring: { ground: [1, 1, 1], leaves: [1.04, 1.06, 1], tuft: [1, 1, 1], reed: [1, 1, 1], snow: 0 },
   summer: { ground: [1.05, 1, 0.86], leaves: [0.92, 1, 0.88], tuft: [1.08, 1, 0.8], reed: [1, 1, 1], snow: 0 },
-  autumn: { ground: [1.34, 0.98, 0.6], leaves: [3.2, 0.98, 0.42], tuft: [1.8, 0.98, 0.5], reed: [1.7, 1.05, 0.6], snow: 0 },
-  winter: { ground: [1, 1, 1], leaves: [3.5, 1.55, 3.0], tuft: [2.3, 1.3, 2.7], reed: [1.9, 1.5, 1.9], snow: 0.9 },
+  autumn: { ground: [1.45, 0.96, 0.56], leaves: [1, 1, 1], tuft: [1.8, 0.98, 0.5], reed: [1.7, 1.05, 0.6], snow: 0 },
+  winter: { ground: [1, 1, 1], leaves: [1.5, 1.05, 1.5], tuft: [2.3, 1.3, 2.7], reed: [1.9, 1.5, 1.9], snow: 0.9 },
 };
 // How gloomy each kind of weather makes the light, and how thick the air.
 const SKY = {
@@ -24,6 +25,7 @@ const SKY = {
   snow: { gloom: 0.35, fog: 0.3, fall: 'snow', amount: 0.8 },
 };
 const DROPS = 900;
+const LEAVES = 46; // in the air at once, in autumn
 const BOX = 520; // half the width of the box of rain or snow that follows the camera
 
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -34,11 +36,11 @@ export class WeatherView {
     this.r = renderer;
     const scene = renderer.scene;
     this.now = { ground: [1, 1, 1], leaves: [1, 1, 1], tuft: [1, 1, 1], reed: [1, 1, 1], snow: 0 };
-    this.gloom = 0; this.fogK = 0; this.fall = 0; this.kind = 'rain'; this.flash = 0; this.dry = 0; this.frost = 0;
+    this.gloom = 0; this.fogK = 0; this.autumn = 0; this.fall = 0; this.kind = 'rain'; this.flash = 0; this.dry = 0; this.frost = 0;
     this.first = true;
 
     // Snow lying on the meadow: a white sheet just above the grass that fades in.
-    this.snowMat = new THREE.MeshLambertMaterial({ color: 0xf4f8ff, transparent: true, opacity: 0, depthWrite: false });
+    this.snowMat = new THREE.MeshLambertMaterial({ color: 0xe9f0fa, transparent: true, opacity: 0, depthWrite: false });
     this.attach(parts);
 
     // Rain and snow: points in a box round the camera that fall and wrap round.
@@ -80,6 +82,18 @@ export class WeatherView {
     this.points.renderOrder = 6;
     this.points.visible = false;
     scene.add(this.points);
+
+    // Autumn leaves, tumbling down.
+    const leaf = new THREE.CircleGeometry(4.4, 6).scale(0.62, 1, 1);
+    this.leafMesh = new THREE.InstancedMesh(leaf, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), LEAVES);
+    this.leafMesh.frustumCulled = false;
+    this.leafMesh.visible = false;
+    this.leaves = Array.from({ length: LEAVES }, (_, i) => {
+      this.leafMesh.setColorAt(i, new THREE.Color([0xe9a02c, 0xdf7426, 0xc4452c, 0xd9b53c][i % 4]));
+      return { x: (Math.random() * 2 - 1) * BOX, y: Math.random() * 260, z: (Math.random() * 2 - 1) * BOX, s: Math.random() };
+    });
+    this.leafPose = new THREE.Object3D();
+    scene.add(this.leafMesh);
 
     // Fog: far enough away to be invisible until the weather calls for it.
     this.fogColor = new THREE.Color(0xdfe9e4);
@@ -141,6 +155,9 @@ export class WeatherView {
     // Snow settles while it falls, even before winter has whitened everything.
     const lying = Math.max(want.snow, sky === 'snow' ? 0.9 : 0);
     this.now.snow = lerp(this.now.snow, lying, k);
+    this.autumn = lerp(this.autumn, season === 'autumn' ? 1 : 0, k);
+    dials.uSnow.value = this.now.snow;
+    dials.uAutumn.value = this.autumn;
     this.gloom = lerp(this.gloom, look.gloom, kq);
     this.fogK = lerp(this.fogK, look.fog, kq);
     this.fall = lerp(this.fall, look.fall ? look.amount : 0, kq);
@@ -222,6 +239,24 @@ export class WeatherView {
         const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * 0.8;
         r.ripple(pond.cx + Math.cos(a) * pond.rx * d, pond.cy + Math.sin(a) * pond.ry * d, 0.25);
       }
+    }
+
+    this.leafMesh.visible = this.autumn > 0.5;
+    if (this.leafMesh.visible) {
+      const o = this.leafPose, cx = r.cam.x, cz = r.cam.y;
+      this.leaves.forEach((l, i) => {
+        l.y -= (20 + 16 * l.s) * dt;
+        l.x -= (14 + Math.sin(t * 1.1 + l.s * 50) * 26) * dt;
+        l.z += Math.cos(t * 0.9 + l.s * 37) * 12 * dt;
+        if (l.y < 1) { l.y += 260; l.x = cx + (Math.random() * 2 - 1) * BOX; l.z = cz + (Math.random() * 2 - 1) * BOX; }
+        if (l.x < cx - BOX) l.x += BOX * 2; else if (l.x > cx + BOX) l.x -= BOX * 2;
+        if (l.z < cz - BOX) l.z += BOX * 2; else if (l.z > cz + BOX) l.z -= BOX * 2;
+        o.position.set(l.x, l.y, l.z);
+        o.rotation.set(t * (1 + l.s) + l.s * 20, t * 0.7 + l.s * 40, Math.sin(t + l.s * 30));
+        o.updateMatrix();
+        this.leafMesh.setMatrixAt(i, o.matrix);
+      });
+      this.leafMesh.instanceMatrix.needsUpdate = true;
     }
 
     // Lightning: a white flash over everything, and the bolt for a moment.

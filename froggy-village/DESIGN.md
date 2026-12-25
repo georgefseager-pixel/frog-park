@@ -616,3 +616,13 @@ The home-screen icon is the game's own frog: the real 3D model, with the game's 
 ## Updates on the home screen
 
 A game kept on the home screen is mostly woken rather than started afresh, so it could run an old version for days. It now looks for a new version when it opens, each time it comes back to the front, and every 20 minutes. A new version downloads in the background, then a card asks: "An update is ready! Your town is saved first", with Later and Update. Update saves the town and switches straight away; Later hides the card for half an hour, and the new version is used anyway the next time the game starts. Files are checked with the server rather than taken from the browser's own copy, so a new version is never served stale. Bump VERSION in sw.js with every release: that is how phones learn of it.
+
+## Second polish pass
+
+- **Colours last.** Mixing two parents' colours for generation after generation left old towns nearly all one shade. A baby's colour now leans a little towards the nearest named colour, and the more frogs of its sort there are already, the likelier it is to take after a forgotten ancestor instead (`keepColourful` in `lives.js`). It uses dice of its own, so nothing but looks depends on it. After twenty generations a town keeps about 25 of the named colours, where it used to keep about 15.
+- **The year shows.** `yearlook.js` dresses the scenery in the drawing itself: each tree turns its own gold, orange or red in autumn while leaves blow about, and in winter snow lies on roofs, trees, rocks and fields.
+- **Cards keep their subject in view.** If a card or the raid banner would cover the frog or building it is about, the view slides over.
+- **Signs tuck away** when they would poke out from behind the counters at the top.
+- **The main menu** opens with four picture buttons. A button that cannot be pressed says what is missing.
+- **Wind chimes sound like wind chimes.** Two sounds had shared the name `chime`, so they played the hatching fanfare. A test now looks for names used twice.
+- Looked at and left alone: crowds at larders and wells. Longer queues, waiting and extra places to stand were tried and measured, and none of them made the crowds smaller.
