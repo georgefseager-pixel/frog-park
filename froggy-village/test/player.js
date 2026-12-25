@@ -153,6 +153,15 @@ function improve(sim) {
 export function playerStep(sim, valley = false) {
   if (valley) { valleyStep(sim); if (!saving(sim) && sim.town.reeds >= 30) improve(sim); if (isWinter(sim.town) || sim.town.pies > 60) sim.feast(); for (const b of sim.town.buildings) if (isWaiting(b)) sim.payStage(b.id); }
   const t = sim.town;
+  // Great works and the diving board are begun as soon as they can be paid for, whatever else is wanted.
+  if (valley && sim.triedBig !== t.day && t.clock > 20) {
+    sim.triedBig = t.day;
+    for (const k of ['windmill', 'board', 'lighthouse', 'fountain']) {
+      if (!unlocked(t, k) || t.buildings.some((b) => b.kind === k) || !canPay(t, costOf(k))) continue;
+      const at = findSpot(sim, k);
+      if (at) { sim.place(k, at.cx, at.cy); break; }
+    }
+  }
   // The rabbits are here: ring the bell.
   if (sim.raid && sim.raid.stage === 'on' && !sim.raid.bell) sim.ringBell(true);
   // Grow the town as soon as it can, and make houses bigger when there are reeds to spare.
