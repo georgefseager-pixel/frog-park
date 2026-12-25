@@ -25,7 +25,7 @@ export class Scout {
       if (e.k !== 'fx') continue; const g = e.g !== undefined ? w.guards[e.g] : undefined;
       if (e.name === 'pounce') {
         const drop = h.y - this.top, pane = this.glass.some((q) => n - q.n < 45 && Math.hypot(q.x - e.x, q.y - e.y) < 7);
-        if (pane) add(58, 'crash', 'Straight through the window', e.x, e.y); if (n - this.wall < 45) add(70, 'wall', 'Straight through the wall', e.x, e.y);
+        if (pane) add(58 + Math.max(0, drop) * 5, 'crash', 'Straight through the window', e.x, e.y); if (n - this.wall < 45) add(70, 'wall', 'Straight through the wall', e.x, e.y);
         if (drop > 2.6) add(Math.min(68, 34 + drop * 7), 'drop', drop > 5.5 ? 'From a very great height' : 'From above', e.x, e.y);
       }
       if (e.name === 'smash') { this.wall = n; add(30, 'smash', 'That was a wall', e.x, e.y); }

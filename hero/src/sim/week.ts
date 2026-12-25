@@ -4,15 +4,19 @@ import { ALL_ORIGINS, ALL_POWERS, type Origin, type PowerId } from './powers';
 import { band } from './rep';
 import { ALL_MILES, beaten, mileOf, MILES, type MileId } from './miles';
 import type { Run } from './run';
-/** What happens to a crime you don't stop. You can see it on the card before you choose. */
-export const SKIP: Record<GoalKind, { t?: Twist; rep?: number; line: string }> = {
-  clear: { t: 'man', line: 'One more man tomorrow' }, steal: { t: 'man', line: 'One more man tomorrow' }, boss: { t: 'gun', line: 'Better armed tomorrow' }, lord: { line: '' },
-  free: { t: 'bait', line: 'Another hostage tomorrow' }, bomb: { rep: -4, line: 'You\u2019ll be blamed' },
+/** What happens if you don't stop a crime. You can see it on the card before you choose. */
+export interface Skip { t?: Twist; rep?: number; line: string }
+const MAN: Skip = { t: 'man', line: 'One more man tomorrow' }, SHOT: Skip = { t: 'shot', line: 'A shotgun tomorrow' }, EYES: Skip = { t: 'eyes', line: 'A lookout tomorrow' }, LIT: Skip = { t: 'bright', line: 'Every light on tomorrow' }, WOOD: Skip = { t: 'boards', line: 'Windows boarded tomorrow' }, HATS: Skip = { t: 'helmet', line: 'Helmets tomorrow' }, TORCH: Skip = { t: 'torch', line: 'Torches tomorrow' }, OK: Skip = { line: 'Police will manage' };
+export const SKIPS: Record<GoalKind, Skip[]> = {
+  clear: [MAN, HATS, WOOD, OK], steal: [SHOT, LIT, TORCH, MAN], boss: [{ t: 'gun', line: 'Better armed tomorrow' }, EYES, HATS, SHOT], lord: [{ line: '' }],
+  free: [{ t: 'bait', line: 'Another hostage tomorrow' }, LIT, { t: 'bait', line: 'Another hostage tomorrow' }, EYES], bomb: [{ rep: -4, line: 'You\u2019ll be blamed' }, { t: 'cut', line: 'Power cut tomorrow' }, WOOD, { t: 'cut', line: 'Power cut tomorrow' }],
 };
+/** Which of them it is for this one: picked when the calls came in. */
+export const skipOf = (l: Pick<Level, 'id' | 'goal'>, cost?: Record<string, number>): Skip => SKIPS[l.goal!.k][cost?.[l.id] ?? 0] ?? SKIPS[l.goal!.k][0];
 /** What the caller wants, besides the job. */
 export type Ask = 'spare' | 'unseen' | 'example';
 export const ASKS: Record<Ask, { says: string; line: string; rep: number }> = {
-  spare: { says: 'Nobody dies.', line: 'Nobody died', rep: 6 }, unseen: { says: 'Don\u2019t be seen.', line: 'Never seen', rep: 4 }, example: { says: 'Leave nobody alive.', line: 'As requested', rep: -6 },
+  spare: { says: 'Nobody dies.', line: 'Nobody died', rep: 6 }, unseen: { says: 'Nobody sees you.', line: 'Never seen', rep: 4 }, example: { says: 'Leave nobody alive.', line: 'As requested', rep: -6 },
 };
 /** Did you do it their way? */
 export const kept = (a: Ask | '' | undefined, t: { left: boolean; dead: number; lost: number; copKill: number; copLost: number; spotted: number; men: number }) => !!a && !t.left && (a === 'spare' ? t.dead + t.lost + t.copKill + t.copLost === 0 : a === 'unseen' ? t.spotted === 0 : t.dead === t.men);
@@ -48,7 +52,7 @@ export function obituary(r: Run, why: Cause, had: string[] = []): Story {
   if (why === 'police') l.push(b === 2 ? ['Police shoot city’s favourite', 'Station gets a lot of angry cake'] : ['Police shoot hero', 'Resisting arrest, says the report'], ...(n > 3 ? [['Officers end week-long hunt', 'He was in a cape. It took a week'] as Story] : []));
   const F = FOES[r.foe]; if (why === 'foe') l.push(F.obit, [`Hero dies at ${F.place}`, r.foe === 'lord' ? 'Landlord bills estate for the window' : 'Flowers already ordered, dated Monday'], [`He got as far as ${F.what}`, 'Nobody else has']);
   if (n === 0) l.push(['Unknown man in cape found dead', 'Police checking local parties'], ['Man in costume dies on first night', 'Neighbours “thought he was a waiter”']);
-  if (is('untouched')) l.push(['Untouchable man touched', 'Once was enough']); if (is('ghost')) l.push(['Hero seen at last', 'He looked surprised too']); if (is('quitter')) l.push([left === n ? 'Hero dies on the one day he stayed' : 'Hero should have left early', 'Friends say it was out of character']);
+  if (is('untouched')) l.push(['Untouchable man touched', 'Once was enough']); if (is('swift')) l.push(['Hero makes his last stop', 'He was early']); if (is('ghost')) l.push(['Hero seen at last', 'He looked surprised too']); if (is('quitter')) l.push([left === n ? 'Hero dies on the one day he stayed' : 'Hero should have left early', 'Friends say it was out of character']);
   if (is('butcher')) l.push(['Hostages hold small party', 'Killer in cape is dead']); if (is('copkiller')) l.push(['Cop killer dead', 'Officers finish on time for once']); if (is('home') && !lost) l.push(['He got everyone home but himself', `${saved} people at the graveside`]);
   if (lost > saved) l.push(['Hero dead, hostages safer', `He lost ${word(lost)} and saved ${saved ? word(saved) : 'none'}`]); if (left > 1 && left >= n / 2) l.push(['Hero leaves for the last time', 'He was usually quicker']);
   if (b === 2) l.push(['City in mourning', 'Mural to be finished by the weekend'], ['Thousands line street for hero', 'Shops shut. So did the gangs, out of respect']);

@@ -1,5 +1,5 @@
 import type { Level } from './level';
-import { forecast, leapVel, newWorld, roomAt } from './sim';
+import { forecast, onStreet, leapVel, newWorld, roomAt } from './sim';
 /** Rooms you can leap straight into from outside with no powers, using the real game: from the roofs, the street and the pipes. */
 export function waysIn(lv: Level, enough = 99): Set<number> {
   const out = new Set<number>(), w = newWorld(lv), B = lv.building; w.guards.forEach((g) => { g.st = 'ko'; g.x = 500; }); const at: [number, number, 'ground' | 'climb', number][] = [];
@@ -9,3 +9,5 @@ export function waysIn(lv: Level, enough = 99): Set<number> {
   for (const [x, y, st, pipe] of at) { if (out.size >= enough) break; Object.assign(w.hero, { x, y, px: x, py: y, vx: 0, vy: 0, st, pipe, peak: y, h: 1.7 }); const d = Math.sign((B.x0 + B.x1) / 2 - x); for (let a = -0.4; a < 1.4; a += 0.2) for (const p of [0.6, 1]) { const f = forecast(w, leapVel(w, d * Math.cos(a), -Math.sin(a), p)); if (f.end !== 'dead') inside(f.x, f.y); } }
   return out;
 }
+/** A door or a window you can open at street level on this side, so nobody who ends up out there is stuck. */
+export const streetWay = (lv: Level, side: -1 | 1): boolean => { const x = side < 0 ? lv.building.x0 : lv.building.x1; return lv.doors.some((d) => d.y === 0 && Math.abs(d.x - x) < 0.6) || lv.panes.some((p) => onStreet(lv, p) && Math.abs((p.x0 + p.x1) / 2 - x) < 0.6); };

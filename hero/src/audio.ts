@@ -108,6 +108,7 @@ export class Sound {
       case 'crawl': this.n(0.05, 'bandpass', 2400, 2200, 0.4); this.n(0.05, 'bandpass', 2000, 1800, 0.4, 0.09); this.n(0.05, 'bandpass', 2600, 2400, 0.4, 0.18); break;
       case 'roar': this.o('sawtooth', 130, 62, 0.95, 0.5); this.o('sawtooth', 87, 44, 1.05, 0.45); this.n(0.9, 'lowpass', 1500, 260, 0.8); break;
       case 'lunge': this.n(0.22, 'bandpass', 500, 2600, 0.4); this.o('sawtooth', 160, 90, 0.2, 0.18); break;
+      case 'back': this.o('triangle', 523, 784, 0.1, 0.2); this.o('triangle', 784, 1046, 0.16, 0.2, 0.09); break;
       case 'counter': case 'earn': this.o('sine', 660, 990, 0.12, 0.16); break;
       case 'parry': this.n(0.07, 'highpass', 3500, 6000, 0.5); this.o('triangle', 1250, 1180, 0.25, 0.3); this.o('sine', 110, 50, 0.16, 0.5); break;
       case 'toss': case 'roll': case 'whiff': this.n(0.18, 'bandpass', 700, 1700, 0.35); break;
@@ -147,6 +148,8 @@ export class Sound {
       case 'hush': this.o('sine', 660, 60, 0.7, 0.22); this.n(0.6, 'lowpass', 2400, 90, 0.3); break;
       case 'rise': this.o('triangle', 160, 420, 0.4, 0.26); this.o('triangle', 240, 630, 0.4, 0.16, 0.08); break;
       case 'track': this.o('sine', 1150, 1130, 0.09, 0.1); break;
+      case 'stop': this.o('sine', 880, 40, 0.5, 0.5); this.n(0.35, 'lowpass', 3000, 60, 0.5); this.o('square', 1500, 1500, 0.03, 0.12, 0.55); this.o('square', 1200, 1200, 0.03, 0.12, 1.05); break;
+      case 'unstop': this.o('sine', 60, 760, 0.35, 0.4); this.n(0.3, 'bandpass', 300, 2600, 0.3); break;
       case 'forget': this.o('triangle', 1760, 440, 0.9, 0.16); this.o('triangle', 1318, 330, 1.1, 0.14); this.n(0.5, 'highpass', 5000, 900, 0.18); break;
       case 'shutter': this.o('sine', 64, 30, 0.8, 1); this.n(0.12, 'lowpass', 2600, 200, 0.7); this.n(0.9, 'lowpass', 300, 60, 0.5); break;
       case 'sting': this.o('sine', 92, 24, 1.5, 1); this.n(0.5, 'lowpass', 5200, 120, 0.9); this.o('sawtooth', 73, 70, 1.3, 0.28); this.o('sawtooth', 110, 109, 1.3, 0.18); this.o('triangle', 587, 580, 1.4, 0.06, 0.05); break;

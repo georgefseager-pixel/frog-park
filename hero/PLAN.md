@@ -105,7 +105,7 @@ This is the part to be fussiest about. Starting values, all adjustable from a hi
 | Leap | One storey up, or about 7 m across, unpowered |
 | Late and early jump allowance | 100 ms each |
 | Input to visible response | Within two frames |
-| Falling | Never wounds you. Silent from one storey, a thud from two, very loud from three or more |
+| Falling | Never wounds you. Silent from one storey, a thud from two, very loud from three or more. One storey knocks a man out, two kill him |
 | Freeze on impact | 70 ms for a pounce, 110 ms for a kill |
 | Camera kick | Small, in the direction of the hit, gone in 200 ms, can be turned off |
 
@@ -569,6 +569,13 @@ This document.
 - **Wildcard**, a seventh origin, from Wednesday of your first week: anything can be offered, at every step. Winning with it earns the Mystery box, which does something super and doesn't tell you what.
 - **Stairs aren't a conveyor belt.** Men on the stairs can see, aim and swing. When one goes down at the end of a staircase the rest hang back, then come up together. Pounce on a man on the stairs and you both roll to the bottom; the aiming line shows it.
 - **Walk off the map to leave**, or push on past the way out, as well as tapping Leave.
+- **Pacifist** and **Express** titles, each with a milestone, a costume and a power (Forget me, Dead stop). A Pacifist can win Saturday with three pieces of evidence.
+- **Highlights** of the week, however it ends.
+- **Fewer uses, and upgrades for more.** Pounce goes further and floors whoever is beside him.
+- **They notice more.** A friend who's frozen, webbed or floating; a stolen thing; an empty chair. A disguise doesn't cover untying people, a gun in your hand or hanging off a wall. They shoot at where they last saw you in the dark, and at a possessed friend once he's started on them.
+- **Pull a man off a ledge** from below. One floor knocks him out, two kill him.
+- **Hostages can be hit** by anyone's bullets.
+- **A door or a window you can open at street level on both sides** of every building.
 
 Things to find out by playing:
 

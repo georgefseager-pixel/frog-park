@@ -1,4 +1,4 @@
-export type PowerId = 'fly' | 'forget' | 'shadow' | 'voice' | 'tele' | 'volt' | 'force' | 'skin' | 'laser' | 'speed' | 'ice' | 'hide' | 'blast' | 'field' | 'hook' | 'smoke' | 'blade' | 'bomb' | 'phase' | 'mind' | 'rewind' | 'swap' | 'decoy' | 'hush' | 'claw' | 'web' | 'crawl' | 'roar' | 'lunge' | 'counter' | 'toss' | 'guise' | 'nerve' | 'roll' | 'armour' | 'magnet' | 'lift' | 'abduct' | 'grow' | 'shrink' | 'raise' | 'hex' | 'wolf' | 'bees' | 'duel' | 'look' | 'glide' | 'link' | 'drain' | 'regrow' | 'bull' | 'snare' | 'talk' | 'quick' | 'melt' | 'blink' | 'recall' | 'rocket' | 'bang' | 'lucky';
+export type PowerId = 'fly' | 'forget' | 'stop' | 'shadow' | 'voice' | 'tele' | 'volt' | 'force' | 'skin' | 'laser' | 'speed' | 'ice' | 'hide' | 'blast' | 'field' | 'hook' | 'smoke' | 'blade' | 'bomb' | 'phase' | 'mind' | 'rewind' | 'swap' | 'decoy' | 'hush' | 'claw' | 'web' | 'crawl' | 'roar' | 'lunge' | 'counter' | 'toss' | 'guise' | 'nerve' | 'roll' | 'armour' | 'magnet' | 'lift' | 'abduct' | 'grow' | 'shrink' | 'raise' | 'hex' | 'wolf' | 'bees' | 'duel' | 'look' | 'glide' | 'link' | 'drain' | 'regrow' | 'bull' | 'snare' | 'talk' | 'quick' | 'melt' | 'blink' | 'recall' | 'rocket' | 'bang' | 'lucky';
 /** Where it all came from. You pick one at the start, and most of what you're offered comes from it. */
 export type Origin = 'gadget' | 'alien' | 'rad' | 'occult' | 'beast' | 'skill' | 'any';
 export const ORIGINS: Record<Origin, { name: string; line: string; limit: string }> = {
@@ -46,7 +46,7 @@ export const POWERS: Record<PowerId, Power> = {
   web: { from: 'beast', name: 'Webs', family: 'control', use: 'aim', big: true, does: 'Stick a man where he stands for eight seconds.', catch: '', how: '<b>Drag</b> to a man', suits: ['crawl', 'lunge'] },
   crawl: { from: 'beast', name: 'Wall-crawling', family: 'move', use: 'tap', big: true, does: 'Climb walls and ceilings. People rarely look up.', catch: '', how: '<b>Push up</b> to climb', suits: ['web', 'lunge'] },
   roar: { from: 'beast', name: 'Roar', family: 'control', use: 'tap', big: true, does: 'Everyone near you drops his gun and cowers.', catch: 'Loud', how: '', suits: ['claw', 'lunge'] },
-  lunge: { from: 'beast', name: 'Pounce', family: 'move', use: 'aim', big: true, does: 'Spring on a man from across the room. He\u2019s out cold.', catch: '', how: '<b>Drag</b> to a man', suits: ['claw', 'crawl'] },
+  lunge: { from: 'beast', name: 'Pounce', family: 'move', use: 'aim', big: true, does: 'Spring on a man from right across the room. It floors him and anyone beside him.', catch: '', how: '<b>Drag</b> to a man', suits: ['claw', 'crawl'] },
   counter: { from: 'skill', name: 'Counter', family: 'endure', use: 'tap', big: true, does: 'For four seconds nothing hits you, and anyone close who tries goes down.', catch: '', how: 'Let them <b>come to you</b>', suits: ['nerve', 'roll'] },
   toss: { from: 'skill', name: 'Whatever\u2019s to hand', family: 'force', use: 'aim', big: true, does: 'Throw it at a man. He drops his gun.', catch: '', how: '<b>Drag</b> to throw', suits: ['roll', 'counter'] },
   guise: { from: 'skill', name: 'Disguise', family: 'sense', use: 'tap', big: true, does: 'Wear a beaten man\u2019s clothes. Nobody looks twice from a distance.', catch: '', how: '<b>Keep your distance</b>, or stay behind them', suits: ['nerve', 'toss'] },
@@ -56,6 +56,7 @@ export const POWERS: Record<PowerId, Power> = {
   magnet: { from: 'gadget', name: 'Magnet', family: 'control', use: 'tap', big: true, does: 'Pull the gun out of every hand nearby.', catch: '', how: '', suits: ['armour', 'blade'] },
   lift: { from: 'alien', name: 'Zero gravity', family: 'control', use: 'tap', big: true, does: 'Everyone near you floats to the ceiling, then doesn\u2019t.', catch: '', how: '', suits: ['force', 'laser'] },
   abduct: { from: 'alien', name: 'Abduction', family: 'control', use: 'aim', big: true, does: 'A light comes down and takes a man away. He\u2019s back in ten seconds, none the wiser.', catch: '', how: '<b>Drag</b> to a man', suits: ['swap', 'fly'] },
+  stop: { from: 'rad', name: 'Dead stop', family: 'move', use: 'tap', big: true, does: 'Everything stops for four seconds, except you.', catch: '', how: 'Now <b>get moving</b>', suits: ['speed', 'blast'] },
   forget: { from: 'alien', name: 'Forget me', family: 'sense', use: 'tap', big: true, does: 'Everyone near you forgets they ever saw you.', catch: '', how: 'Now <b>get out of sight</b>', suits: ['abduct', 'swap'] },
   grow: { from: 'rad', name: 'Giant', family: 'force', use: 'tap', big: true, does: 'Too big for the room. Walk through men, doors and walls.', catch: 'Loud', how: '<b>Walk</b> into things', suits: ['field', 'shrink'] },
   shrink: { from: 'rad', name: 'Shrink', family: 'sense', use: 'tap', big: true, does: 'Hard to spot, and you fit under doors.', catch: '', how: '<b>Tap again</b> to grow back', suits: ['grow', 'volt'] },
@@ -82,7 +83,7 @@ export const POWERS: Record<PowerId, Power> = {
 /** Uses in a call. Anything that isn't here recharges: ways of getting about, and small tricks. Nothing that beats a man for you does. */
 export const AMMO: Partial<Record<PowerId, number>> = {
   smoke: 3, blade: 4, bomb: 2, decoy: 3, armour: 2, magnet: 2, rocket: 2, bang: 3, lucky: 3,
-  laser: 3, ice: 3, swap: 4, lift: 2, abduct: 3, forget: 3, speed: 2, blast: 4, field: 2, volt: 3, phase: 3, rewind: 2, grow: 2, shrink: 3, melt: 2,
+  laser: 3, ice: 3, swap: 4, lift: 2, abduct: 3, forget: 3, stop: 2, speed: 2, blast: 4, field: 2, volt: 3, phase: 3, rewind: 2, grow: 2, shrink: 3, melt: 2,
   hide: 3, mind: 2, hush: 3, raise: 2, hex: 3, link: 2, drain: 2, web: 4, roar: 2, lunge: 4, wolf: 2, bees: 3, regrow: 1, bull: 3,
 };
 /** Everything there is, whether or not anybody has taught it to you. */

@@ -20,6 +20,6 @@ describe('what counts', () => {
     const ids = ['mercer', 'bank-7k3f-1', 'house-aa1-2', 'depot-1q-3', 'flats-ab12-4', 'tower-7k3f-3'], r = blank('test');
     ids.forEach((id, call) => { const eyes = new Scout(), rec = new Recorder(id, [], []); play(id, call + 2, false, false, (w, c) => { rec.push(c); eyes.see(w, rec.n - 1); }); const clips = eyes.cut(call); r.calls.push({ day: call, name: levelOf(id).place ?? id, s: clips.length ? rec.save() : '' }); r.clips.push(...clips);
       const d = load(rec.save()), w = newWorld(levelOf(d.lv), d.kit, d.ups, d.city, d.rep, d.titles, d.wounds), again = new Scout(); d.cmds.forEach((c, n) => { step(w, c); again.see(w, n); }); expect(again.cut(call)).toEqual(clips); });
-    const l = pick(r); expect(l.length).toBeGreaterThan(3); console.log(l.map((c) => `${r.calls[c.call].name}: ${c.line} ${Math.round(c.v)}`).join('\n')); if (import.meta.env.VITE_REEL) console.log(`REEL${JSON.stringify(r)}`);
+    const l = pick(r); expect(l.length).toBeGreaterThan(3); console.log(l.map((c) => `${r.calls[c.call].name}: ${c.line} ${Math.round(c.v)}`).join('\n'));
   }, 60000);
 });

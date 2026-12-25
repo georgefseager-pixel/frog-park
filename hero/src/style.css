@@ -144,7 +144,7 @@ body #app .title .tops{display:flex;gap:8px;align-items:center;width:100%;margin
 
 /* the week: two crimes, one of you */
 .week{max-width:880px}.jobs.town{max-width:none;align-items:stretch;gap:0}.town .map{width:200px;flex:none;height:auto;align-self:center;background:#0b1024;border-radius:8px;overflow:hidden;margin:0 -2px}.town button{min-width:0;z-index:1}.town .cut{height:50px}.town button{padding:8px 14px 9px;gap:2px}
-.town em.ask{font-style:normal;font-weight:700;color:var(--paper);font-size:18px}.town button u{text-decoration:none;margin-top:auto;padding-top:3px;color:#ff9aa5;font-weight:700}
+.town em.ask i{font-style:normal;white-space:nowrap;font-weight:500;color:#aeb8d4;font-size:16px;margin-right:6px}.town em.ask{font-style:normal;font-weight:700;color:var(--paper);font-size:18px}.town button u{text-decoration:none;margin-top:auto;padding-top:3px;color:#ff9aa5;font-weight:700}
 .town button:disabled{opacity:.42;cursor:default}.town.last button{flex:1.2}.town.last .map{margin-left:10px;width:230px}
 .ping{transform-box:fill-box;transform-origin:center;animation:ping 1.6s ease-out infinite}@keyframes ping{from{transform:scale(.6);opacity:1}to{transform:scale(2);opacity:0}}
 .foot{display:flex;align-items:center;gap:14px;min-height:36px;margin-top:7px}.foot p{flex:1;margin:0;font-size:17px;line-height:1.15;color:#cdd6ee}.foot p b{color:var(--paper)}.foot .b{min-height:44px;font-size:18px;padding:0 16px}

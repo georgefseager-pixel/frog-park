@@ -1,6 +1,6 @@
 import { ALL_FOES, FOES, isFoe, type FoeId } from './foes';
 import { Builder, H, LEVELS, WALL, type Goal, type GoalKind, type GuardDef, type Kind, type Level, type Solid, type Span, type Spot, type Stair } from './level';
-import { waysIn } from './ways';
+import { streetWay, waysIn } from './ways';
 /** Buildings made by rule, from a code like "flats-7k3f-2": what sort, which one, and how dangerous. The same code always gives the same building. */
 export type Sort = 'flats' | 'bank' | 'depot' | 'tower' | 'house' | 'museum' | 'club' | 'hospital' | 'lord';
 /** Everywhere that isn't the Landlord's. */
@@ -112,7 +112,7 @@ function draft(sort: Sort, r: R, step: number, code: string, v?: FoeId): Level {
   }
   // ---- outside walls: windows mostly, a balcony or two, the odd blank
   const pipes: Level['pipes'] = [{ x: -5.69, y0: -hl, y1: 0, side: -1 }, { x: rx - 0.31, y0: -hr, y1: 0, side: 1 }], ends: Record<number, [number, number]> = {}; let high = [0, 0];
-  b.door(0, 0); if (sort === 'depot' || r.yes(0.65)) b.door(W - WALL, 0); else if (r.yes(0.6)) b.window(W - WALL, 0); else b.wall(W - WALL, 0);
+  b.door(0, 0); if (sort === 'depot' || r.yes(0.65)) b.door(W - WALL, 0); else { r(); b.window(W - WALL, 0); } // never a blank wall: you might be out there
   for (let f = 1; f < n; f++) { ends[f] = [0.6, W - 0.6]; for (const s of [0, 1]) { const x = s ? W - WALL : 0; if (high[s] < 2 && r.yes(0.24)) { b.door(x, y(f)); b.balcony(s ? W : -3, s ? W + 3 : 0, y(f)); ends[f][s] = s ? W + 2.7 : -2.7; high[s] = f; } else if (n > 2 && r.yes(0.14)) b.wall(x, y(f)); else b.window(x, y(f)); } }
   high.forEach((f, s) => { if (f) { if (r.yes(0.75)) pipes.push({ x: s ? W + 3.32 : -3.32, y0: y(f), y1: 0, side: s ? -1 : 1 }); } else if (r.yes(s ? 0.6 : 0.3)) pipes.push({ x: s ? W + 0.31 : -0.31, y0: y(n), y1: 0, side: s ? -1 : 1 }); });
   // ---- the roof
@@ -179,7 +179,7 @@ export function faults(l: Level): string[] {
   for (const h of l.items ?? []) if (!seen.has(at(h.x, h.y))) out.push('a job you can\u2019t reach'); { const k = l.goal?.k, n = l.items?.length ?? 0; if ((k === 'steal' && n !== 1) || (k === 'bomb' && n < 2) || (k === 'lord' && l.goal!.v !== 'lord' && (l.goal!.boss === undefined || (l.goal!.v === 'twins' && l.goal!.two === undefined) || (l.goal!.v === 'everyman' && l.guards.filter((g) => g.fake).length < 3))) || (l.goal?.v === 'lord' && (n !== 3 || l.goal!.boss === undefined || new Set(l.items!.map((q) => q.y)).size < 3 || l.items!.some((q) => q.y <= l.guards[l.goal!.boss!].y))) || (k === 'boss' && l.goal!.boss === undefined) || (k === 'free' && !l.hostages.length)) out.push('nothing to do'); }
   l.rooms.forEach((a, i) => l.rooms.forEach((b, k) => { if (k > i && Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.05 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0.05) out.push('two rooms in one place'); })); // each patch of floor answers to one switch
   for (const s of l.stairs) for (const d of l.doors) if (Math.abs(d.y - s.y0) < 0.1 && Math.abs(d.x - s.x0) < 0.6) out.push('stairs in a doorway'); else if (Math.abs(d.y - s.y1) < 0.1 && Math.abs(d.x - s.x1) < 0.6) out.push('stairs in a doorway');
-  const ways = l.panes.filter((p) => p.flat || Math.abs(p.x0 - B.x0) < 0.4 || Math.abs(p.x1 - B.x1) < 0.4).length + l.balconies.length; if (ways < 3) out.push('too few ways in');
+  const ways = l.panes.filter((p) => p.flat || Math.abs(p.x0 - B.x0) < 0.4 || Math.abs(p.x1 - B.x1) < 0.4).length + l.balconies.length; if (ways < 3) out.push('too few ways in'); if (!streetWay(l, -1) || !streetWay(l, 1)) out.push('no way back in from the street');
   if (l.rooms.filter((q) => !q.on).length < 1) out.push('nowhere dark'); if (l.rooms.some((q) => q.x1 - q.x0 < 3.5)) out.push('a cupboard'); if (l.guards.length < 4) out.push('too few men');
   if (l.danger !== undefined && Math.abs(danger(l) - allowed(l)) > 1.6) out.push('wrong danger'); if (new Set(l.guards.map((g) => g.y)).size < 2) out.push('all on one floor');
   return out;

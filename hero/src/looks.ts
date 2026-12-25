@@ -1,6 +1,6 @@
 /** What you wear. You start in what you had lying about; the rest are earned, and none of them does anything. */
-export type LookId = 'rags' | 'steel' | 'blue' | 'orange' | 'robe' | 'fur' | 'gi' | 'gold' | 'black' | 'white' | 'violet' | 'mint' | 'red' | 'hearse' | 'hivis' | 'hat' | 'silk' | 'bobby' | 'cowboy' | 'sack' | 'bed' | 'riot' | 'pair' | 'scrubs' | 'safari' | 'clock' | 'swapped' | 'office' | 'muffs' | 'motley' | 'peace';
-export type Shape = 'bowler' | 'topper' | 'cap' | 'hard' | 'dial' | 'parting' | 'muff' | 'helmet' | 'ranch' | 'nightcap' | 'bag' | 'riot' | 'surgery' | 'jester' | 'daisies';
+export type LookId = 'rags' | 'steel' | 'blue' | 'orange' | 'robe' | 'fur' | 'gi' | 'gold' | 'black' | 'white' | 'violet' | 'mint' | 'red' | 'hearse' | 'hivis' | 'hat' | 'silk' | 'bobby' | 'cowboy' | 'sack' | 'bed' | 'riot' | 'pair' | 'scrubs' | 'safari' | 'clock' | 'swapped' | 'office' | 'muffs' | 'motley' | 'peace' | 'dash';
+export type Shape = 'bowler' | 'topper' | 'cap' | 'hard' | 'dial' | 'parting' | 'muff' | 'helmet' | 'ranch' | 'nightcap' | 'bag' | 'riot' | 'surgery' | 'jester' | 'daisies' | 'wings';
 export type Top = 'goggles' | 'cowl' | 'hood' | 'ears' | 'horns' | 'crest' | 'antenna' | 'band' | 'visor' | Shape;
 type Pt = [number, number];
 const disc = (x: number, y: number, r: number): Pt[] => Array.from({ length: 14 }, (_, i) => [x + Math.cos(i * 0.449) * r, y + Math.sin(i * 0.449) * r]);
@@ -20,6 +20,7 @@ export const HATS: Record<Shape, ['c' | 'd' | 's' | number, Pt[]][]> = {
   riot: [['c', [[-0.17, -0.06], [-0.17, 0.14], [-0.05, 0.22], [0.08, 0.2], [0.14, 0.1], [0.0, 0.07], [-0.03, -0.06]]], [0x9fe6ff, [[0.02, 0.09], [0.17, 0.09], [0.18, -0.08], [0.07, -0.1]]]],
   jester: [['c', [[-0.15, 0.03], [-0.16, 0.14], [-0.3, 0.24], [-0.34, 0.1], [-0.25, 0.32], [-0.06, 0.24], [0.0, 0.1]]], ['d', [[0.0, 0.06], [-0.02, 0.22], [0.1, 0.33], [0.29, 0.26], [0.33, 0.1], [0.23, 0.18], [0.15, 0.14], [0.14, 0.06]]], [0xffd34d, disc(-0.34, 0.08, 0.045)], [0xffd34d, disc(0.33, 0.08, 0.045)]],
   daisies: [[0x6a4424, [[-0.17, -0.2], [-0.19, 0.06], [-0.1, 0.2], [0.07, 0.2], [0.14, 0.1], [0.0, 0.09], [-0.05, -0.2]]], ['d', [[-0.17, 0.05], [0.15, 0.09], [0.15, 0.13], [-0.17, 0.1]]], ...[[-0.13, 0.1], [0.0, 0.13], [0.12, 0.13]].flatMap(([x, y]): [number, Pt[]][] => [[0xffffff, disc(x, y, 0.055)], [0xffd34d, disc(x, y, 0.025)]])],
+  wings: [['c', [[-0.15, 0.03], [-0.14, 0.17], [-0.02, 0.22], [0.11, 0.17], [0.15, 0.05]]], ['d', [[-0.16, 0.02], [0.16, 0.04], [0.16, 0.08], [-0.16, 0.07]]], [0xffffff, [[-0.02, 0.08], [-0.1, 0.36], [-0.17, 0.33], [-0.24, 0.36], [-0.26, 0.24], [-0.14, 0.08]]]],
   surgery: [['c', [[-0.15, 0.03], [-0.14, 0.17], [0.0, 0.21], [0.12, 0.15], [0.14, 0.06]]], [0xf4f7ff, [[0.0, 0.0], [0.15, 0.0], [0.13, -0.11], [0.02, -0.12]]], [0xffffff, disc(0.11, 0.16, 0.05)], [0x7d8aa6, disc(0.11, 0.16, 0.025)]],
 };
 type Pair = [number, number];
@@ -57,6 +58,7 @@ export const LOOKS: Record<LookId, Look> = {
   muffs: { name: 'Do not disturb', top: 'muff', cape: p(0x54303c, 0xff9ab4), shade: p(0x3c222b, 0xd06a86), suit: p(0x16161e, 0x30303e), body: p(0x1e1e28, 0x3e3e50) },
   motley: { name: 'Patchwork', top: 'jester', cape: p(0x5a1a7a, 0xb04ae0), shade: p(0x0f6a3a, 0x2fd07a), suit: p(0x7a4a08, 0xff9a2a), body: p(0x12507a, 0x33a4ea), stripe: true },
   peace: { name: 'Summer of love', top: 'daisies', cape: p(0x7a3a10, 0xff9d3a), shade: p(0x5a1a5a, 0xc83ac0), suit: p(0x243a6a, 0x4a74c4), body: p(0x5a1a5a, 0xe05ad0), stripe: true, short: 0.7 },
+  dash: { name: 'Next day delivery', top: 'wings', cape: p(0x7a5208, 0xffb91f), shade: p(0x5a2408, 0xe0561a), suit: p(0x4a1c0a, 0xa8421a), body: p(0x6a3408, 0xf08a1c), stripe: true, short: 0.5 },
   red: { name: 'Eviction', top: 'cowl', cape: p(0x7a1420, 0xff3b4e), shade: p(0x560c16, 0xb81f30), suit: p(0x23202c, 0x3f3a4e), body: p(0x2a2635, 0x4b455d) },
 };
 export const ALL_LOOKS = Object.keys(LOOKS) as LookId[];

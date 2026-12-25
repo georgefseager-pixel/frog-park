@@ -6,7 +6,7 @@ import { nobody, type Names } from './titles';
 import { twist, type Level, type Twist } from './level';
 import { ALL_FOES, teacher, type FoeId } from './foes';
 import { mileOf } from './miles';
-import { asksFor, SKIP, twists, type Ask } from './week';
+import { asksFor, skipOf, SKIPS, twists, type Ask } from './week';
 /** One run is a week: six calls, Monday to Saturday, each a choice of two buildings that have never been seen before. The last is whoever has been behind it all week. */
 export const CALLS = 6;
 export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -19,7 +19,7 @@ export const CITY: Record<City, { name: string; does: string; news: string; sub:
 };
 export interface Log { glass: number; dark: number; dead: number; hard: number }
 export interface Done { id: string; a: string; b: string; dead: number; saved: number; lost: number; left: boolean; rest?: boolean; boss?: string; /** What you didn't go to. */ miss?: [string, string, string][]; /** Which side of the map you went. */ at?: number }
-export interface Run { on: boolean; kit: PowerId[]; ups: string[]; city: City[]; log: Log; done: Done[]; offer: string[]; next: string[]; news: City | ''; rep: number; told: number; /** Has been something other than Unknown this week. */ seen: boolean; origin: Origin | ''; names: Names; /** Still bleeding from last time. */ hurt: boolean; /** What ignoring yesterday's other crime did to today's. */ due: Twist[]; asks: (Ask | '')[]; /** Has been told they're Divisive. */ mixed: boolean; /** Who's behind it all. */ foe: FoeId; /** What you've learned from people like that. */ knows: PowerId[] }
+export interface Run { on: boolean; kit: PowerId[]; ups: string[]; city: City[]; log: Log; done: Done[]; offer: string[]; next: string[]; news: City | ''; rep: number; told: number; /** Has been something other than Unknown this week. */ seen: boolean; origin: Origin | ''; names: Names; /** Still bleeding from last time. */ hurt: boolean; /** What ignoring yesterday's other crime did to today's. */ due: Twist[]; asks: (Ask | '')[]; /** Which price goes with which call. */ cost?: Record<string, number>; /** Has been told they're Divisive. */ mixed: boolean; /** Who's behind it all. */ foe: FoeId; /** What you've learned from people like that. */ knows: PowerId[] }
 export const newRun = (): Run => ({ on: false, kit: [], ups: [], city: [], log: { glass: 0, dark: 0, dead: 0, hard: 0 }, done: [], offer: [], next: [], news: '', rep: 0, told: 0, seen: false, origin: '', names: nobody(), hurt: false, due: [], asks: [], mixed: false, foe: 'lord', knows: [] });
 export const isFoeId = (f: unknown): f is FoeId => (ALL_FOES as unknown[]).includes(f);
 /** Somebody has to teach you this one, or you have to earn it. */
@@ -38,13 +38,14 @@ export function scout(r: Run, rnd: () => number): string[] {
   const sorts = shuffle(SORTS, rnd).slice(0, 2), goal = (c: string) => generate(c).goal!.k; r.next = sorts.map((s) => newCode(s, step, rnd));
   for (let i = 0; i < 12 && goal(r.next[0]) === goal(r.next[1]); i++) r.next[1] = newCode(sorts[1], step, rnd); // never the same job twice
   for (let i = 0; i < 60 && !r.next.some((c) => gentle(goal(c))); i++) { const c = newCode(sorts[i % 2], step, rnd); if (gentle(goal(c)) && goal(c) !== goal(r.next[1 - (i % 2)])) r.next[i % 2] = c; } if (!gentle(goal(r.next[0])) && r.names.bad.includes('quitter')) r.next.reverse(); // a Quitter only gets the first
+  r.cost = {}; let one = ''; for (const c of r.next) { const l = SKIPS[goal(c)].map((q, k) => ({ q, k })).filter(({ q }) => q.line !== one && !(r.city as string[]).includes(q.t ?? '')), { q, k } = l[Math.floor(rnd() * l.length)]; r.cost[c] = k; one = q.line; } // two different prices for not going, and neither one already paid
   const a = asksFor(r), who = rnd() < 0.65 ? (rnd() < 0.5 ? 0 : 1) : -1, ask = a[Math.floor(rnd() * a.length)]; r.asks = [0, 1].map((i) => (i === who ? ask : '')); return r.next;
 }
 /** A building as it stands today, with whatever the week has done to it. */
 export const site = (r: Run, id: string): Level => twist(levelOf(id), twists(r));
 /** The crimes you didn't stop have their say. Returns what it did to your name. */
 export function skip(r: Run, ids: string[]): [string, number][] {
-  r.due = []; const l: [string, number][] = []; for (const id of ids) { const g = levelOf(id), q = SKIP[g.goal!.k]; if (q.t) r.due.push(q.t); if (q.rep) l.push([`Didn\u2019t come to ${g.place ?? g.name}`, q.rep]); } return l;
+  r.due = []; const l: [string, number][] = []; for (const id of ids) { const g = levelOf(id), q = skipOf(g, r.cost); if (q.t) r.due.push(q.t); if (q.rep) l.push([`Didn\u2019t come to ${g.place ?? g.name}`, q.rep]); } return l;
 }
 /** Your first power: three from where you came from, starting with any you've earned and not yet tried. */
 export const firsts = (o: Origin, rnd: () => number, knows: PowerId[] = [], keen = knows): PowerId[] => {

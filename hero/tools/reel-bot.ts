@@ -1,0 +1,3 @@
+// Plays a week inside the browser and hands back its highlights: browsers and Node disagree in the last decimal place, so a film has to be shot where it's shown.
+import { blank, Scout } from '../src/reel'; import { levelOf } from '../src/sim/gen'; import { Recorder } from '../src/sim/replay'; import { play } from '../test/bot';
+Object.assign(window, { __shoot: (v: string, ids: string[], seed: number) => { const r = blank(v); ids.forEach((id, call) => { const eyes = new Scout(), rec = new Recorder(id, [], []); play(id, call + seed, false, false, (w, c) => { rec.push(c); eyes.see(w, rec.n - 1); }); const clips = eyes.cut(call); r.calls.push({ day: call, name: levelOf(id).place ?? levelOf(id).name, s: rec.save() }); r.clips.push(...clips); }); return r; } });

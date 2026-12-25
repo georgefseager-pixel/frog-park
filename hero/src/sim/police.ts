@@ -3,7 +3,7 @@ import { segBox, clamp, toward } from './geom';
 import type { Band } from './rep';
 import { steady } from './rep';
 import { T } from './tuning';
-import { checkWin, clear, DT, fx, goTo, lose, noise, puppet, roomAt, say, sees, shoot, upright, veiled, type Guard, type World } from './sim';
+import { floored, shrugs, checkWin, clear, DT, fx, goTo, lose, noise, puppet, roomAt, say, sees, shoot, upright, veiled, type Guard, type World } from './sim';
 
 /** The police, for one call. `eta` counts down to them coming in; `trust` and `heat` are what they've made of you tonight. */
 export interface Cops { here: boolean; in: boolean; eta: number; trust: number; heat: 0 | 1 | 2; cuff: number; touch: boolean; nicked: boolean; shot: boolean; clear: boolean }
@@ -45,7 +45,7 @@ export function police(w: World) {
 
 const chance = (w: World, g: Guard) => { const s = Math.sin((w.tick * 12.9898 + g.id * 78.233) * 1.37) * 43758.5453; return s - Math.floor(s); };
 /** Shoulder to shoulder doesn't count as in the way. */
-const mate = (w: World, g: Guard, x: number, y: number) => w.guards.some((q) => q !== g && q.cop === g.cop && upright(q) && Math.hypot(q.x - g.x, q.y - g.y) > 0.9 && inLine(g, q, 1.75, x, y));
+const mate = (w: World, g: Guard, x: number, y: number, but?: Guard) => w.guards.some((q) => q !== g && q !== but && q.cop === g.cop && upright(q) && Math.hypot(q.x - g.x, q.y - g.y) > 0.9 && inLine(g, q, 1.75, x, y));
 /** Don't stand on top of each other. */
 function spread(w: World, g: Guard) { if (w.guards.some((o) => o !== g && o.cop === g.cop && upright(o) && o.stair < 0 && Math.abs(o.y - g.y) < 0.5 && Math.abs(o.x - g.x) < 0.65 && ((o.x - g.x) * g.f > 0.02 || (Math.abs(o.x - g.x) <= 0.02 && o.id < g.id)))) g.vx = -g.f * 1.1; }
 /** Line someone up and fire. Not everybody is a good shot. */
@@ -65,18 +65,20 @@ const inLine = (g: Guard, o: { x: number; y: number }, tall: number, x: number, 
 const standoff = (w: World, crook: Guard) => !w.cops!.in && crook.x > w.lv.building.x0 && crook.x < w.lv.building.x1;
 /** A gunman who can see an officer has something other than you to worry about. True if that's what he's doing. */
 export function brawl(w: World, g: Guard): boolean {
-  if (!w.cops?.here || standoff(w, g) || g.stair >= 0 || !['calm', 'curious', 'search', 'fight'].includes(g.st)) return false;
-  const o = nearest(g, w.guards.filter((q) => q.cop && upright(q) && q.mind <= 0 && spy(w, g, q, g.st === 'fight' || g.st === 'search'))); if (!o) return false; const d = Math.hypot(o.x - g.x, o.y - g.y), h = w.hero;
+  const law = !!w.cops?.here && !standoff(w, g); if (g.stair >= 0 || !['calm', 'curious', 'search', 'fight'].includes(g.st)) return false;
+  const o = nearest(g, w.guards.filter((q) => q !== g && upright(q) && (q.mind > 0 ? turned(q) : law && q.cop) && spy(w, g, q, g.st === 'fight' || g.st === 'search'))); if (!o) return false; const d = Math.hypot(o.x - g.x, o.y - g.y), h = w.hero, ours = o.mind > 0;
   if (g.st === 'fight' && sees(w, g) === 2 && Math.hypot(h.x - g.x, h.y - g.y) < d) return false;
-  if (g.st !== 'fight') { g.aimT = 0; g.cd = 0.25; if (g.lx !== o.x) say(w, g, g.kind === 'thug' && d > 2.5 ? 'All right! All right!' : 'Police!'); if (g.kind === 'thug' && d > 2.5) { g.st = 'yield'; g.quietT = 0; g.vx = 0; return true; } } // a bat against a gun: he gives up
-  g.st = 'fight'; g.t = 0; g.wary = 1; g.job = 'none'; g.lx = o.x; g.ly = o.y; g.vx = 0; if (g.cd > 0) g.cd -= DT;
+  if (g.st !== 'fight') { g.aimT = 0; g.cd = 0.25; if (g.lx !== o.x) say(w, g, o.risen ? 'He was DEAD!' : ours ? 'He\u2019s gone mad!' : g.kind === 'thug' && d > 2.5 ? 'All right! All right!' : 'Police!'); if (!ours && g.kind === 'thug' && d > 2.5) { g.st = 'yield'; g.quietT = 0; g.vx = 0; return true; } } // a bat against a gun: he gives up
+  g.st = 'fight'; g.t = 0; g.wary = 1; g.job = 'none'; g.blind = 0; g.lx = o.x; g.ly = o.y; g.vx = 0; if (g.cd > 0) g.cd -= DT;
   if (g.kind === 'thug') {
-    if (g.aimT > 0) { g.aimT += DT; if (g.aimT >= T.thugSwing) { g.aimT = 0; g.cd = 0.8; fx(w, 'gswing', g.x, g.y - 1.2); if (d < 1.3) { fx(w, 'punch', o.x, o.y - 1.2, 1, o.id); knock(w, o); } } }
+    if (g.aimT > 0) { g.aimT += DT; if (g.aimT >= T.thugSwing) { g.aimT = 0; g.cd = 0.8; fx(w, 'gswing', g.x, g.y - 1.2); if (d < 1.3) { fx(w, 'punch', o.x, o.y - 1.2, 1, o.id); if (!ours) knock(w, o); else if (!shrugs(w, o)) floored(w, o); } } }
     else if (d < 1.1) { g.f = Math.sign(o.x - g.x) || g.f; g.aimT = DT; } else goTo(w, g, o.x, o.y, T.thugRun, 0.8); return true;
   }
   if (g.kind === 'shot' && d > T.shotRange * 0.8) { goTo(w, g, o.x, o.y, T.guardRun * 0.7, 2); return true; }
-  aimAt(w, g, o.x, o.y - 0.95, T.crookWild, mate(w, g, o.x, o.y - 0.95)); return true;
+  aimAt(w, g, o.x, o.y - 0.95, T.crookWild, mate(w, g, o.x, o.y - 0.95, o)); return true;
 }
+/** Somebody else is driving him, and he's shown it. Until he does, nobody knows. The dead don't get the benefit of the doubt. */
+const turned = (g: Guard) => g.mind > 0 && (g.wild || g.risen);
 /** An officer goes down, and it wasn't you. */
 export function knock(w: World, o: Guard) { o.st = 'ko'; o.t = 0; o.aimT = 0; o.stair = -1; w.stats.copLost++; lose(w, 'badge'); fx(w, 'ko', o.x, o.y - 0.5, 0, o.id); }
 /** A vest stops one bullet. */
@@ -89,10 +91,10 @@ export function stepCop(w: World, g: Guard) {
   const m = mood(w), dh = Math.hypot(h.x - g.x, h.y - g.y);
   if (g.aware >= 1 && g.met !== m) { const first = g.met === 9 || m < g.met; if (first ? !w.guards.some((o) => o !== g && o.cop && o.met === m && Math.abs(o.x - g.x) < 5) : m > 0) say(w, g, first ? LINES[m][g.id % 2] : 'He\u2019s with us!'); g.met = m; if (m === 2) g.salute = 1.6; }
   if (g.salute > 0) g.salute -= DT;
-  const foe = nearest(g, w.guards.filter((o) => !o.cop && !standoff(w, o) && upright(o) && o.stair < 0 && o.st !== 'yield' && o.st !== 'stun' && o.mind <= 0 && spy(w, g, o, c.in && inside))), df = foe ? Math.hypot(foe.x - g.x, foe.y - g.y) : 99;
+  const foe = nearest(g, w.guards.filter((o) => (o.mind > 0 ? o !== g && turned(o) : !o.cop && o.st !== 'yield' && o.st !== 'stun') && !standoff(w, o) && upright(o) && o.stair < 0 && spy(w, g, o, c.in && inside))), df = foe ? Math.hypot(foe.x - g.x, foe.y - g.y) : 99;
   if (m === -2 && look === 2 && g.aware >= 1 && dh < df) { g.lx = h.x; g.ly = h.y; g.quietT = 5; g.job = 'none'; aimAt(w, g, h.x, h.y - h.h * 0.55, 0, mate(w, g, h.x, h.y - 0.9)); return; }
   if (foe) {
-    const X = foe.x, Y = foe.y - 0.95, civ = w.hostages.some((q) => (q.st === 'held' || q.st === 'free') && inLine(g, q, q.st === 'held' || q.hide ? 1.05 : 1.65, X, Y)), ours = mate(w, g, X, Y) || (m > -2 && h.st !== 'dead' && inLine(g, h, h.h, X, Y));
+    const X = foe.x, Y = foe.y - 0.95, civ = w.hostages.some((q) => (q.st === 'held' || q.st === 'free') && inLine(g, q, q.st === 'held' || q.hide ? 1.2 : 1.65, X, Y)), ours = mate(w, g, X, Y, foe) || (m > -2 && h.st !== 'dead' && inLine(g, h, h.h, X, Y));
     if (foe.st === 'threat') { // talks first. It doesn't always help: he's watching the officer now, so he keeps counting
       foe.quietT = 0; const lost = w.hostages.some((q) => q.st === 'dead'); g.hold += DT; if (!lost && g.hold < 6) { if (g.cd <= 0) { if (!w.guards.some((o) => o.cop && o.id < g.id && upright(o) && o.st === 'fight')) say(w, g, 'Let them go!'); g.cd = 2.6; } g.st = 'fight'; g.f = Math.sign(X - g.x) || g.f; if (df < 1.7) g.vx = -g.f * 1.2; else spread(w, g); g.aimT = T.aimRaise * 0.9; return; }
     } else g.hold = 0;

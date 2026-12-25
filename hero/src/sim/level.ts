@@ -18,7 +18,7 @@ export interface Level {
   /** Generated buildings carry these; the hand-made ones are looked up by id. */
   /** Every officer who might turn up, by the car at x. `here`: already outside when you arrive. */
   police?: { x: number; here: boolean };
-  place?: string; them?: string; danger?: number; goal?: Goal; items?: Spot[]; music?: boolean; sort?: string;
+  place?: string; them?: string; danger?: number; goal?: Goal; items?: Spot[]; music?: boolean; sort?: string; /** Tonight only: things the city hasn't otherwise learned to do. */ extra?: ('helmet' | 'boards' | 'torch')[];
   id: string; name: string; brief: string; call: string; solids: Solid[]; hostages: Spot[]; safe: Spot; exits: Spot[]; deep: number; training?: boolean; balconies: { x0: number; x1: number; y: number }[]; rooms: Room[]; panes: Pane[]; doors: DoorDef[]; stairs: Stair[];
   spans: Span[]; pipes: Pipe[]; guards: GuardDef[]; start: { x: number; y: number }; bounds: Rect;
   building: Rect; props: { k: string; x: number; y: number; f?: number }[];
@@ -102,7 +102,7 @@ export function flats(): Level {
   for (let i = 1; i < 5; i++) b.slab(0, W, y(i)); b.slab(0, 8.4, y(5)); b.slab(11, W, y(5)); b.skylight(8.4, 11, y(5));
   b.balcony(-3, 0, y(4)); b.balcony(W, 21, y(2)); b.box('hut', 13.4, y(5) - 1.3, 15.6, y(5));
   for (let i = 0; i < 5; i++) { b.door(6.6, y(i)); b.door(12, y(i)); }
-  b.wall(0, 0); b.window(0, y(1)); b.window(0, y(2)); b.window(0, y(3)); b.door(0, y(4)); b.door(W - WALL, 0); b.window(W - WALL, y(1)); b.door(W - WALL, y(2)); b.window(W - WALL, y(3)); b.window(W - WALL, y(4));
+  b.window(0, 0); b.window(0, y(1)); b.window(0, y(2)); b.window(0, y(3)); b.door(0, y(4)); b.door(W - WALL, 0); b.window(W - WALL, y(1)); b.door(W - WALL, y(2)); b.window(W - WALL, y(3)); b.window(W - WALL, y(4));
   const n = (i: number, l: [string, boolean, string], r: [string, boolean, string], hall = true) => { b.room(l[0], y(i), WALL, 6.6, 6, l[1], l[2]); b.room('Landing', y(i), 6.9, 12, 7.4, hall, 'lobby'); b.room(r[0], y(i), 12.3, W - WALL, 12.9, r[1], r[2]); };
   n(0, ['Laundry', false, 'bay'], ['Entrance', true, 'lobby']); n(1, ['Flat 1A', true, 'pent'], ['Flat 1B', false, 'bed']); n(2, ['Flat 2A', true, 'gallery'], ['Flat 2B', false, 'office']); n(3, ['Flat 3A', false, 'office'], ['Flat 3B', true, 'bed']); n(4, ['Flat 4A', true, 'pent'], ['Flat 4B', true, 'office']);
   return {
@@ -143,7 +143,7 @@ export function regroup(l: Level): Level {
 }
 
 /** What changed in a building because of what you did earlier in the week. */
-export type Twist = 'proof' | 'man' | 'gun' | 'bait' | 'hunt';
+export type Twist = 'proof' | 'eyes' | 'shot' | 'bright' | 'cut' | 'helmet' | 'boards' | 'torch' | 'man' | 'gun' | 'bait' | 'hunt';
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen'];
 /** Three things that would look bad in court, spread about the building. */
 function evidence(o: Level) {
@@ -159,9 +159,13 @@ export function twist(l: Level, list: Twist[]): Level {
     .map((q) => ({ ...q, men: o.guards.filter((e) => Math.abs(e.y - q.y) < 0.6 && e.x > q.x0 - 1 && e.x < q.x1 + 1).length })).sort((a, b) => a.men - b.men || b.x1 - b.x0 - (a.x1 - a.x0))[0];
   const add = (kind: Kind, near?: number) => { const q = space(); if (!q) return null; const x = near ?? (q.x0 + q.x1) / 2; o.guards.push(g(kind, x, q.y, o.guards.length % 2 ? 1 : -1, Math.max(q.x0, x - 3.5), Math.min(q.x1, x + 3.5), 2 + (o.guards.length % 3) * 0.5)); return q; };
   const arm = (from: Kind, to: Kind) => { const e = o.guards.find((q, i) => q.kind === from && i !== l.goal?.boss && i !== l.goal?.two && !q.fake); if (e) e.kind = to; else add(to); };
+  const more: string[] = [];
   for (const t of list) {
-    if (t === 'proof') evidence(o); else if (t === 'man') add('gun'); else if (t === 'gun') arm('thug', 'gun'); else if (t === 'hunt') { arm('gun', 'shot'); add('gun'); }
+    if (t === 'helmet' || t === 'boards' || t === 'torch') { o.extra = [...(o.extra ?? []), t]; more.push({ helmet: 'Helmets', boards: 'Windows boarded', torch: 'Torches' }[t]); }
+    else if (t === 'bright' || t === 'cut') { o.rooms = o.rooms.map((r) => ({ ...r, on: t === 'bright' })); more.push(t === 'bright' ? 'Every light on' : 'Power cut'); }
+    else if (t === 'eyes') add('look'); else if (t === 'shot') arm('gun', 'shot');
+    else if (t === 'proof') evidence(o); else if (t === 'man') add('gun'); else if (t === 'gun') arm('thug', 'gun'); else if (t === 'hunt') { arm('gun', 'shot'); add('gun'); }
     else { const q = space(); if (q) { const x = (q.x0 + q.x1) / 2; o.hostages.push({ x, y: q.y }); o.guards.push(g('taker', Math.min(q.x1, x + 0.7), q.y, 1, Math.max(q.x0, x - 1.1), Math.min(q.x1, x + 1.1), 4)); } }
   }
-  const n = o.guards.filter((q) => !q.fake).length, k = o.hostages.length; o.brief = `${COUNT[n] ?? n} men${k ? `, ${(COUNT[k] ?? String(k)).toLowerCase()} ${k === 1 ? 'hostage' : 'hostages'}` : ''}.${l.police?.here ? ' Police outside.' : ''}`; o.call = l.goal?.v ? FOES[l.goal.v].tip : o.brief; return o;
+  const n = o.guards.filter((q) => !q.fake).length, k = o.hostages.length; o.brief = `${COUNT[n] ?? n} men${k ? `, ${(COUNT[k] ?? String(k)).toLowerCase()} ${k === 1 ? 'hostage' : 'hostages'}` : ''}.${l.police?.here ? ' Police outside.' : ''}${more.map((q) => ` ${q}.`).join('')}`; o.call = l.goal?.v ? FOES[l.goal.v].tip : o.brief; return o;
 }

@@ -47,4 +47,4 @@ function hunt(w: World, g: Guard, every: number) {
   g.st = 'search'; g.job = 'none'; g.t = 0; g.urge = 1; g.delay = 0; g.wary = 1; g.tx = h.x; g.ty = h.y; fx(w, 'track', h.x, h.y); if (w.v.n++ % 3 === 0 && foe(w) === 'major') say(w, g, ['There you are.', 'Fresh tracks.', 'Do keep moving.'][(w.v.n / 3 | 0) % 3]);
 }
 /** The copy of yourself you leave behind, and who falls for it. */
-export function fooled(w: World, g: Guard): boolean { const d = w.decoy; return !!d && !g.fake && !g.cop && Math.hypot(d.x - g.x, d.y - g.y) < 11 && ((d.x - g.x) * g.f > 0 || g.st === 'fight') && clear(w, g.x, g.y - 1.5, d.x, d.y - 1); }
+export function fooled(w: World, g: Guard): boolean { const d = w.decoy; return !!d && !g.cop && Math.hypot(d.x - g.x, d.y - g.y) < 11 && ((d.x - g.x) * g.f > 0 || g.st === 'fight') && clear(w, g.x, g.y - 1.5, d.x, d.y - 1); }
