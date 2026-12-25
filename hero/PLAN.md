@@ -746,6 +746,11 @@ Things to find out by playing:
 - **The ending.** The paper stays on the table as he walks past it. The leap plays right out: he lands flat on his front in the street and stays there.
 - **The week.** Flight stops at the top of the picture instead of carrying on out of sight.
 
+**Added in 0.25.2**
+
+- **The eye.** Top left: shut and green while nobody has seen you on this call, open and red once somebody has.
+- **Outdoor light switches** are on a fuse box on a pole, with a cable to the lamps. Dark stretches of open ground fade out at the edges.
+
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**
 

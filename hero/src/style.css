@@ -13,6 +13,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);overscroll-
 #vig{background:radial-gradient(ellipse at 50% 50%,transparent 58%,rgba(3,5,14,.62) 100%)}
 #slow{opacity:0;transition:opacity .12s;background:radial-gradient(ellipse at 50% 50%,transparent 45%,rgba(47,243,208,.16) 100%)}
 #hud{position:absolute;inset:0;pointer-events:none}
+#eye{position:absolute;left:calc(14px + var(--sl));top:calc(13px + var(--st));width:30px;height:23px;overflow:visible;filter:drop-shadow(0 0 2px rgba(7,11,24,.9))}#eye:not([hidden])+#men{left:calc(52px + var(--sl))}
+#eye g{transform-origin:16px 12px;transition:transform .12s}#eye .s path{fill:none;stroke:var(--mint);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}#eye .o path{fill:var(--paper)}#eye .o circle{fill:var(--red)}#eye .o{transform:scaleY(0);opacity:0}#eye.seen .o{transform:none;opacity:1}#eye.seen .s{opacity:0}#eye.seen{animation:eyepop .55s cubic-bezier(.2,1.5,.4,1)}@keyframes eyepop{0%{transform:scale(1)}30%{transform:scale(1.9)}100%{transform:scale(1)}}
 #men{position:absolute;left:calc(16px + var(--sl));top:calc(14px + var(--st));display:flex;gap:4px}
 #men i{width:11px;height:20px;border-radius:6px 6px 2px 2px;background:var(--paper);box-shadow:0 0 0 2px rgba(7,11,24,.6);transition:.2s}
 #men i.ko{background:#5d6b93;transform:rotate(90deg)}#men i.dead{background:#7a1526;transform:rotate(90deg)}

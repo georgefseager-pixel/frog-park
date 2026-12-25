@@ -42,7 +42,9 @@ export function sky(lv: Level): { root: Container; far: Container; mid: Containe
   if (!lv.out?.rail && !lv.out?.road) { city(far, 0x1b2a55, 0, 9, 21, 0.35); city(mid, 0x121c3d, 0, 5, 15, 0.55); } root.addChild(far, mid); return { root, far, mid };
 }
 
-export interface RoomArt { room: Room; lit: Container; dark: Graphics; level: number; spill: Sprite[]; bulb: Graphics; /** No walls: it never gets that dark. */ open: boolean }
+/** Night coming down over a stretch of open ground: thick at the bottom, nothing at the top, soft at both ends. */
+const duskTex = once(() => canvasTex(128, 64, (c) => { const i = c.createImageData(128, 64); for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) { const a = Math.min(1, y / 26), b = Math.min(1, x / 12, (127 - x) / 12), s = (v: number) => v * v * (3 - 2 * v), q = (y * 128 + x) * 4; i.data[q] = 10; i.data[q + 1] = 16; i.data[q + 2] = 36; i.data[q + 3] = 255 * s(a) * s(b); } c.putImageData(i, 0, 0); }));
+export interface RoomArt { room: Room; lit: Container; dark: Container; level: number; spill: Sprite[]; bulb: Graphics; /** No walls: it never gets that dark. */ open: boolean }
 export function rooms(lv: Level): { back: Container; dark: Container; glow: Container; list: RoomArt[] } {
   const back = new Container(), dark = new Container(), glow = new Container(), list: RoomArt[] = [], gt = glowTex(), bt = beamTex(), sp = spillTex();
   for (const r of lv.rooms) {
@@ -73,8 +75,14 @@ export function rooms(lv: Level): { back: Container; dark: Container; glow: Cont
       const b = new Sprite(bt); b.anchor.set(0.5, 0); b.position.set(x * S, (r.y0 + 0.5) * S); b.width = 4.4 * S; b.height = (h - 0.5) * S; b.tint = hue || 0xffd993; b.alpha = r.style === 'club' ? 0.8 : r.style === 'ward' || r.style === 'tile' ? 0.18 : hue ? 0.32 : 0.5; b.blendMode = 'add';
       const q = new Sprite(gt); q.anchor.set(0.5); q.position.set(x * S, (r.y0 + 0.6) * S); q.width = q.height = 3.6 * S; q.tint = hue || 0xffc56e; q.alpha = r.style === 'ward' || r.style === 'tile' ? 0.15 : hue && r.style !== 'club' ? 0.3 : 0.5; q.blendMode = 'add'; lit.addChild(b, q);
     }
-    const mask = new Graphics().rect(r.x0 * S, r.y0 * S, w * S, h * S).fill(0xffffff); lit.addChild(mask); lit.mask = mask; glow.addChild(lit, bulb);
-    const d = new Graphics().rect((r.x0 - 0.01) * S, r.y0 * S, (w + 0.02) * S, h * S).fill(0x0a1024); dark.addChild(d);
+    const air = open && r.style !== 'raw'; if (!air) { const mask = new Graphics().rect(r.x0 * S, r.y0 * S, w * S, h * S).fill(0xffffff); lit.addChild(mask); lit.mask = mask; } glow.addChild(lit, bulb);
+    if (open) { // somewhere for the switch to be: a fuse box on a pole, and a cable from it to every lamp
+      const f = new Graphics(), X = r.sw * S, top = (r.y0 + (air ? 0.12 : 0)) * S, Y = (r.y1 - 1.32) * S, col = air ? 0x3b4d7c : 0x59617a; f.rect(X - 0.055 * S, top, 0.11 * S, (air ? h - 0.12 : h - 1.4) * S).fill(col).rect(X - 0.055 * S, top, 0.03 * S, (air ? h - 0.12 : h - 1.4) * S).fill(0x6b80b4); if (air) f.rect(X - 0.17 * S, r.y1 * S - 0.1 * S, 0.34 * S, 0.1 * S).fill(col);
+      f.roundRect(X - 0.2 * S, Y - 0.29 * S, 0.4 * S, 0.54 * S, 4).fill(0x2a3658).roundRect(X - 0.165 * S, Y - 0.255 * S, 0.33 * S, 0.47 * S, 3).fill(0x4f629a).rect(X - 0.12 * S, Y + 0.13 * S, 0.24 * S, 0.04 * S).fill(0xffc24a);
+      const l = [r.sw, ...Array.from({ length: n }, (_, i) => r.x0 + (w * (i + 0.5)) / n)].sort((a, b) => a - b); if (air) for (let i = 1; i < l.length; i++) { const a = l[i - 1] * S, b = l[i] * S, y = (r.y0 + 0.3) * S; f.moveTo(a, l[i - 1] === r.sw ? top + 4 : y).quadraticCurveTo((a + b) / 2, y + Math.min(0.5, (l[i] - l[i - 1]) * 0.1) * S, b, l[i] === r.sw ? top + 4 : y).stroke({ width: 2.5, color: 0x141c33 }); }
+      back.addChild(f);
+    }
+    let d: Container; if (air) { const q = new Sprite(duskTex()); q.position.set((r.x0 - 0.5) * S, (r.y0 - 0.6) * S); q.width = (w + 1) * S; q.height = (h + 0.6) * S; d = q; } else d = new Graphics().rect((r.x0 - 0.01) * S, r.y0 * S, (w + 0.02) * S, h * S).fill(0x0a1024); dark.addChild(d);
     const spill: Sprite[] = [];
     for (const p of lv.panes) if (!p.flat && p.y1 > r.y0 && p.y1 < r.y1 && (Math.abs(p.x1 - r.x0) < 0.4 || Math.abs(p.x0 - r.x1) < 0.4)) {
       const left = Math.abs(p.x1 - r.x0) < 0.4, s = new Sprite(sp); if ((left ? p.x0 - lv.building.x0 : lv.building.x1 - p.x1) > 0.5) { s.destroy(); continue; } s.anchor.set(0, 0.35); s.position.set((left ? lv.building.x0 : lv.building.x1) * S, ((p.y0 + p.y1) / 2) * S); s.width = 4.6 * S; s.height = 4 * S; if (left) s.scale.x *= -1; s.tint = 0xffbe68; s.blendMode = 'add'; glow.addChild(s); spill.push(s);
