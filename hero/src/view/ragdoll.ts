@@ -14,7 +14,7 @@ const BENDS: [number, number, number, number][] = [[HIP, KNEE_L, FOOT_L, 1], [HI
 const SIZE = [0.13, 0.135, 0.12, 0.05, 0.05, 0.05, 0.05, 0.07, 0.06, 0.07, 0.06], GRIP = [0.42, 0.42, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.55, 0.5, 0.55], /** How much is knocked off the top corners of things, so a heel slides up over the edge and doesn't hook on it. */ LIP = 0.14;
 export interface Box { x0: number; y0: number; x1: number; y1: number }
 /** Whatever's hard within reach of him. */
-export interface Around { boxes: Box[]; /** A flight of stairs he's on his way down. */ slope?: Box | null; /** Nothing pulling him down: floating, or in the water. */ adrift?: boolean }
+export interface Around { boxes: Box[]; /** A flight of stairs he's on his way down. */ slope?: Box | null; /** Nothing pulling him down: floating, or in the water. */ adrift?: boolean; /** How high the water is, if he's in it. */ wet?: number }
 /** Where the game says he is, and how he's going. */
 export interface Lead { x: number; y: number; vx: number; vy: number; /** He's on something. */ down: boolean; /** If not, how long till he is. */ land?: number }
 /** Somebody on top of him, going where they go. */
@@ -105,7 +105,7 @@ export class Rag {
   at(i: number): [number, number] { const k = this.asleep ? 1 : this.acc / STEP; return [this.sx[i] + (this.x[i] - this.sx[i]) * k, this.sy[i] + (this.y[i] - this.sy[i]) * k]; }
 
   private step(lead: Lead, near: Around, rider: Rider | null) {
-    const { x, y, ox, oy, sx, sy, push, f } = this, h = STEP, g = near.adrift || this.ghost ? 0 : T.gravity * this.weight * h * h, tired = rider ? 0 : clamp((this.stopped - 1) / 1.5, 0, 1), drag = near.adrift ? 0.975 : 0.9992 - tired * 0.12; // wedged somewhere awkward, he gives up twitching after a bit
+    const { x, y, ox, oy, sx, sy, push, f } = this, h = STEP, g = near.adrift || this.ghost ? 0 : T.gravity * this.weight * h * h, tired = rider ? 0 : clamp((this.stopped - 1) / 1.5, 0, 1), drag = near.wet !== undefined ? 0.94 : near.adrift ? 0.975 : 0.9992 - tired * 0.12; // wedged somewhere awkward, he gives up twitching after a bit
     this.weight += (1 - this.weight) * h * 2.4; this.struck = Math.max(0, this.struck - h);
     for (const [a, b, , k] of BONES) { // joints don't swing for nothing
       const c = 1 - Math.exp(-h * k), wa = INV[a], wb = INV[b], q = c / (wa + wb), dx = (x[b] - ox[b] - x[a] + ox[a]) * q, dy = (y[b] - oy[b] - y[a] + oy[a]) * q; ox[b] += dx * wb; oy[b] += dy * wb; ox[a] -= dx * wa; oy[a] -= dy * wa;
@@ -117,10 +117,11 @@ export class Rag {
     const [mx, my] = this.centre(); if (lead.down) this.span = 0; const dx = lead.x - mx, dy = lead.y - (lead.down ? 0.2 : this.aloft(lead, my)) - my, far = Math.hypot(dx, dy), held = lead.down && near.boxes.some((b) => mx > b.x0 && mx < b.x1 && Math.abs(b.y0 - lead.y) < 0.25);
     if (far > 7) { this.shift(dx, dy); return; } this.lost = far > 1.3 ? this.lost + h : 0; if (this.lost > 0.25) this.ghost = true; if (this.ghost && far < 0.35) this.ghost = false;
     if (!rider && !near.slope && !near.adrift && !this.ghost && Math.abs(lead.vx) > 1) { const d = lead.vx - this.speed()[0], q = Math.sign(d) * Math.max(0, Math.abs(d) - 1.5) * (1 - Math.exp(-h * 9)) * h; for (let i = 0; i < N; i++) ox[i] -= q; } // and about as fast: whatever's caught him, it didn't stop the man
-    if (this.touch && !lead.down && !rider && !this.ghost && dy > 0.5) { const q = 1 - Math.exp(-h * 16); for (const [i, b] of [[HIP, 1], [KNEE_L, 0.4], [KNEE_R, 0.4]]) { const a = (lead.x - x[i]) * q * b, c = Math.min(0.12, (lead.y - 0.2 - y[i]) * q * b); this.px[i] += a; this.py[i] += c; } } // he's lying across a hole the man's gone down: he folds, and goes down after him
     this.stopped = lead.down && Math.abs(lead.vx) < 0.5 ? this.stopped + h : 0;
-    { const slack = rider || near.adrift || near.slope || this.ghost || (lead.down && !held) ? 0 : lead.down ? 0.34 + clamp(this.stopped - 0.8, 0, 0.3) : 0.08, k = 1 - Math.exp(-h * (rider ? 22 : this.ghost ? 15 : near.slope ? 16 : lead.down ? 5 : 10)), kx = Math.max(0, Math.abs(dx) - slack) * Math.sign(dx) * k, ky = this.ghost || near.adrift ? dy * k : !lead.down ? dy * (1 - Math.exp(-h * 13)) : dy < -0.3 ? dy * k : 0; for (let i = 0; i < N; i++) { this.px[i] = kx; this.py[i] = ky; } }
+    { const slack = rider || near.adrift || near.slope || this.ghost || (lead.down && !held) ? 0 : lead.down ? 0.34 + clamp(this.stopped - 0.8, 0, 0.3) : 0.08, k = 1 - Math.exp(-h * (rider ? 22 : this.ghost ? 15 : near.slope ? 16 : lead.down ? 5 : 10)), kx = Math.max(0, Math.abs(dx) - slack) * Math.sign(dx) * k, ky = near.wet !== undefined ? 0 : this.ghost || near.adrift ? dy * k : !lead.down ? dy * (1 - Math.exp(-h * 13)) : dy < -0.3 ? dy * k : 0; for (let i = 0; i < N; i++) { this.px[i] = kx; this.py[i] = ky; } }
+    if (this.touch && !lead.down && !rider && !this.ghost && dy > 0.5) { const q = 1 - Math.exp(-h * 16); for (const [i, b] of [[HIP, 1], [KNEE_L, 0.4], [KNEE_R, 0.4]]) { const a = (lead.x - x[i]) * q * b, c = Math.min(0.12, (lead.y - 0.2 - y[i]) * q * b); this.px[i] += a; this.py[i] += c; } } // he's lying across a hole the man's gone down: he folds, and goes down after him
     for (let i = 0; i < N; i++) { this.bx[i] = x[i]; this.by[i] = y[i]; x[i] += this.px[i]; y[i] += this.py[i]; }
+    if (near.wet !== undefined) { const q = 1 - Math.exp(-h * 5); for (let i = 0; i < N; i++) { const d = (near.wet + (i < 3 ? 0 : 0.07) - y[i]) * q; y[i] += d; oy[i] += d * 0.8; } } // he goes under, and comes up again
     // whatever's left of him holds his shape
     this.tone *= Math.exp(-h / this.fade); if (this.tone > 0.01) {
       const [ux, uy] = this.up(), k = 1 - (1 - this.tone) ** 0.5; let rx = 0, ry = 0;

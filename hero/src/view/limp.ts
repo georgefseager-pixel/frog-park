@@ -10,7 +10,7 @@ export interface Blow { k: string; x: number; y: number; vx: number; vy: number 
 export interface Thing { x: number; y: number; px: number; py: number; vx: number; vy: number }
 const HALF = 0.29, P = pose;
 /** What's going on with him while he's down. */
-export interface Ways { slope?: Box | null; adrift?: boolean; /** Whoever's on top of him, and whether he's still awake to mind. */ on?: Thing | null; awake?: boolean; time?: number }
+export interface Ways { slope?: Box | null; adrift?: boolean; wet?: number; /** Whoever's on top of him, and whether he's still awake to mind. */ on?: Thing | null; awake?: boolean; time?: number }
 /** The world as it'd be if he were a grown man in it. */
 const sized = <Q extends Thing>(q: Q, z: number): Thing => (z === 1 ? q : { x: q.x / z, y: q.y / z, px: q.px / z, py: q.py / z, vx: q.vx / z, vy: q.vy / z }), fit = (b: Box, z: number): Box => (z === 1 ? b : { x0: b.x0 / z, x1: b.x1 / z, y0: b.y0 / z, y1: b.y1 / z });
 
@@ -59,7 +59,7 @@ export class Limp {
   }
   /** On by `dt`. The pose he's in goes into `p`; anything he hit on the way comes back. */
   go(w: World, b: Body, p: Pose, who: Thing, X: number, Y: number, dt: number, o: Ways = {}): Thud | null {
-    const g = this.rag!, z = this.z, q = sized(who, z), x = X / z, y = Y / z; let ly = y, rider: Rider | null = null; const m = this.blow, near: Around = g.asleep && !m && !o.on ? { boxes: [] } : { boxes: around(w, X, Y, who).map((r) => fit(r, z)), slope: o.slope && fit(o.slope, z), adrift: o.adrift };
+    const g = this.rag!, z = this.z, q = sized(who, z), x = X / z, y = Y / z; let ly = y, rider: Rider | null = null; const m = this.blow, near: Around = g.asleep && !m && !o.on ? { boxes: [] } : { boxes: around(w, X, Y, who).map((r) => fit(r, z)), slope: o.slope && fit(o.slope, z), adrift: o.adrift, wet: o.wet && o.wet / z };
     if (o.on) { // he goes down, and stays down, but nothing's pulling him up off the floor
       ly = Math.max(y, this.home); const low = clamp(1 - (ly - o.on.y) / 0.5, 0, 1), calm = clamp(1 - Math.abs(o.on.vx) / 7, 0, 1); this.hold = o.awake ? Math.min(13, this.hold + dt * 60 * low * calm) : 0; const back = this.dir * g.f < 0, l = heldDown(back, o.time ?? 0), at = o.on.x + this.dir * (0.3 - 1.33); rider = { x: o.on.x, y: o.on.y, stamp: this.stamp, hold: this.hold, pose: joints(l, at, ly, g.f) };
     } else this.hold = 0;

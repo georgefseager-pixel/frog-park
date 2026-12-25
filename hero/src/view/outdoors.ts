@@ -13,6 +13,7 @@ const HUE = [0xff5c5c, 0xffd34d, 0x4fd6ff, 0x7dff9a, 0xff8ae0];
 export class Outside {
   private road = new RoadArt(); back = new Container(); win = new Graphics(); mid = new Graphics(); front = new Graphics();
   private b = new Graphics(); private still = new Graphics(); private run = 0; private off = 0; /** How far the ground's gone by since you left the train. */ slide = 0; private t = 0; private hang = 0; private heli: { x: number; y: number; v: number } | null = null; /** How loud the helicopter is, 0 to 1. */ chop = 0; /** Nobody's out of it till he's below this. */ hatch = -99;
+  /** How high the water is there, this instant. */ swell(sea: number, x: number) { return sea + Math.sin(x * 1.3 + this.t * 1.6) * 0.05 + Math.sin(x * 0.6 - this.t) * 0.04; }
   constructor(private lv: Level) { this.back.addChild(this.b, this.still); if (lv.out) { this.fixed(); this.board(); } if (lv.out?.road) this.back.addChild(...this.road.fixed(lv, new Draw(this.still))); }
   /** The name, on a board by the way in. */
   private board() {
@@ -56,7 +57,7 @@ export class Outside {
       const L = c.lever; M.r(L.x - 0.35, L.y - 1.05, 0.7, 1.05, 0xd79b2a).r(L.x - 0.28, L.y - 0.98, 0.56, 0.4, 0x2a3048).l([L.x, L.y - 1.05, L.x + (p.load ? 0.35 : -0.3), L.y - 1.5], 0.08, 0xdfe6f2).c(L.x + (p.load ? 0.35 : -0.3), L.y - 1.52, 0.1, 0xff3b4e);
     }
     if (o.water && o.sea !== undefined) {
-      const sea = o.sea, wave = (x: number) => sea + Math.sin(x * 1.3 + this.t * 1.6) * 0.05 + Math.sin(x * 0.6 - this.t) * 0.04; for (const s of w.lv.solids) if (s.k === 'hull') { M.r(s.x0, s.y0, s.x1 - s.x0, s.y1 - s.y0, s.y0 > 2 ? 0x7a2f35 : 0x24345c); if (s.y0 < 2) M.r(s.x0, sea, s.x1 - s.x0, s.y1 - sea, 0x7a2f35); }
+      const sea = o.sea, wave = (x: number) => this.swell(sea, x); for (const s of w.lv.solids) if (s.k === 'hull') { M.r(s.x0, s.y0, s.x1 - s.x0, s.y1 - s.y0, s.y0 > 2 ? 0x7a2f35 : 0x24345c); if (s.y0 < 2) M.r(s.x0, sea, s.x1 - s.x0, s.y1 - sea, 0x7a2f35); }
       const g = this.front; for (const q of o.water) { const top = q.y0 === sea, pts: number[] = []; for (let x = q.x0; x < q.x1 + 0.01; x += 0.5) pts.push(x * S, (top ? wave(x) : q.y0) * S); pts.push(q.x1 * S, (top ? wave(q.x1) : q.y0) * S); g.poly([...pts, q.x1 * S, q.y1 * S, q.x0 * S, q.y1 * S]).fill({ color: 0x0f3a66, alpha: 0.62 }); if (top) { for (let i = 0; i < pts.length; i += 2) i ? g.lineTo(pts[i], pts[i + 1]) : g.moveTo(pts[i], pts[i + 1]); g.stroke({ width: 4, color: 0x9ad8ff, alpha: 0.85 }); for (let x = q.x0 + 0.8; x < q.x1; x += 2.1) F.r(x + Math.sin(this.t + x) * 0.4, sea + 0.35 + ((x * 3) % 1) * 0.5, 0.7, 0.04, 0x9ad8ff, 0.25); } }
       for (const q of p.ice) { const k = q.t < 3 ? 0.6 + Math.sin(this.t * 20) * 0.25 : 1; F.r(q.x0, sea - 0.1, q.x1 - q.x0, 0.36, 0xd8f4ff, 0.9 * k).r(q.x0, sea - 0.1, q.x1 - q.x0, 0.07, 0xffffff, k); for (let x = q.x0 + 0.4; x < q.x1 - 0.3; x += 0.9) F.p([x, sea + 0.26, x + 0.15, sea + 0.7, x + 0.3, sea + 0.26], 0xd8f4ff, 0.7 * k); }
     }

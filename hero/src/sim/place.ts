@@ -26,7 +26,7 @@ export function inTunnel(lv: Level, t: number): [number, number] | null {
 export const under = (w: World, x: number) => { const q = w.place && inTunnel(w.lv, w.place.t); return !!q && x > q[0] && x < q[1]; };
 /** Which way it's going, how fast, and how long till there's something overhead here. */
 export const heading = (l: Level) => l.out?.rail?.f ?? 1;
-const going = (w: World) => (w.lv.out?.rail ? SPEED * pace(w.lv, w.place!.t) : ROAD);
+export const going = (w: World) => (w.lv.out?.rail ? SPEED * pace(w.lv, w.place!.t) : ROAD);
 export const overhead = (w: World, x: number, secs: number) => { const o = w.lv.out, t = w.place?.t ?? 0; return !!o?.rail ? under(w, x) || tunnelAt(w.lv, t, x) < secs : !!o?.road && bridgeAt(w.lv, t, x) < secs; };
 /** Everybody on the roof is lying flat with his eyes shut. */
 export const ducking = (w: World, g: Guard) => w.lv.out?.road ? g.y - 1.7 < w.lv.out.road.ceil && g.rope !== true && roomAt(w.lv, g.x, g.y - 0.8) < 0 && bridgeAt(w.lv, w.place!.t, g.x) < 0.7 : !!w.lv.out?.rail && g.y < -1 && roomAt(w.lv, g.x, g.y - 0.8) < 0 && under(w, g.x);
