@@ -751,6 +751,9 @@ Things to find out by playing:
 - **The eye.** Top left: shut and green while nobody has seen you on this call, open and red once somebody has.
 - **Outdoor light switches** are on a fuse box on a pole, with a cable to the lamps. Dark stretches of open ground fade out at the edges.
 
+**Added in 0.25.3**
+- Held upright, the game turns itself on its side, but the menus were still measuring the phone: the milestones, costumes and powers menu stacked itself into two short strips with the bottom out of reach, and big headings and pictures came out too large everywhere. Everything now measures the game instead, so upright and sideways are the same to the pixel.
+
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**
 
