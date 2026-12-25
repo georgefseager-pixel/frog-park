@@ -49,7 +49,7 @@ export type Ev =
 
 export interface Puff { x: number; y: number; r: number; t: number }
 export interface World {
-  tick: number; seed: number; lv: Level; ups: string[]; city: City[]; rep: number; titles: TitleId[]; broke: TitleId | ''; items: boolean[]; done: number; fuse: number; boom: boolean; smoke: Puff[]; charge: { x: number; y: number } | null; cops: Cops | null; hero: Hero; guards: Guard[]; hostages: Hostage[]; entered: number; cleared: number; panes: PaneS[]; doors: DoorS[]; lights: boolean[]; blown: number[]; holes: Rect[];
+  tick: number; seed: number; lv: Level; ups: string[]; city: City[]; rep: number; titles: TitleId[]; broke: TitleId[]; items: boolean[]; done: number; fuse: number; boom: boolean; smoke: Puff[]; charge: { x: number; y: number } | null; cops: Cops | null; hero: Hero; guards: Guard[]; hostages: Hostage[]; entered: number; cleared: number; panes: PaneS[]; doors: DoorS[]; lights: boolean[]; blown: number[]; holes: Rect[];
   ev: Ev[]; ghost: boolean; over: 0 | 1 | 2 | 3;
   stats: { spotted: number; shots: number; noise: number; glass: number; friendly: number; fired: number; oops: number; walls: number; volts: number; flown: number; voices: number; disarmed: number; thrown: number; burnt: number; shattered: number; rammed: number; returned: number; untied: number; executed: number; brawl: number; burst: number; puppets: number; copDown: number; copKill: number; copLost: number; copFreed: number; police: number; arrests: number };
 }
@@ -63,7 +63,7 @@ export function newWorld(lv: Level, kit: PowerId[] = [], ups: string[] = FULL, c
       cop: false, vest: false, excused: false, met: 9, salute: 0, skip: '',
   });
   return {
-    tick: 0, seed: 7, ups, city, rep, titles, broke: '', items: (lv.items ?? []).map(() => false), done: 0, fuse: 0, boom: false, smoke: [], charge: null, cops: cops0(lv), entered: 0, cleared: 0, lv, ev: [], ghost: false, over: 0,
+    tick: 0, seed: 7, ups, city, rep, titles, broke: [], items: (lv.items ?? []).map(() => false), done: 0, fuse: 0, boom: false, smoke: [], charge: null, cops: cops0(lv), entered: 0, cleared: 0, lv, ev: [], ghost: false, over: 0,
     hero: {
       x: lv.start.x, y: lv.start.y, px: lv.start.x, py: lv.start.y, vx: 0, vy: 0, h: 1.7, f: 1, st: 'ground', t: 0, coyote: 0,
       peak: lv.start.y, side: 0, stair: -1, sdir: 0, pipe: -1, mx0: 0, my0: 0, mx1: 0, my1: 0, g: -1, hits: 0,
@@ -570,7 +570,7 @@ function hurt(w: World, dir: number, n = 1) {
   if (h.wounds >= 2) {
     if (h.st === 'choke' || h.st === 'pin') letGo(w);
     h.st = 'dead'; h.t = 0; h.vx = dir * 3; h.vy = -3; h.h = 0.6; w.over = 1; fx(w, 'death', h.x, h.y, dir);
-  } else fx(w, 'wound', h.x, h.y, dir);
+  } else { fx(w, 'wound', h.x, h.y, dir); lose(w, 'untouched'); }
 }
 function letGo(w: World) {
   const h = w.hero, g = w.guards[h.g]; h.g = -1; if (h.st === 'pin' || h.st === 'choke') { h.st = 'ground'; h.t = 0; }
@@ -589,7 +589,7 @@ function knockOut(w: World, g: Guard, quiet: boolean) {
 /** Striking gives you away, unless you've got good at it. */
 const reveal = (w: World) => { if (!has(w, 'x.boo')) w.hero.hid = 0; };
 /** A title goes the moment you break it, not when the paper comes out. */
-export function lose(w: World, t: TitleId) { if (w.titles.includes(t)) { w.titles = w.titles.filter((q) => q !== t); w.broke = t; fx(w, 'broke', w.hero.x, w.hero.y - 1); } }
+export function lose(w: World, t: TitleId) { if (w.titles.includes(t)) { w.titles = w.titles.filter((q) => q !== t); w.broke = [...w.broke, t]; fx(w, 'broke', w.hero.x, w.hero.y - 1, w.broke.length - 1); } }
 function kill(w: World, g: Guard, why: string, mine = true) {
   if (g.st === 'dead') return; if (g.cop) { if (mine) { if (g.st === 'ko') w.stats.copDown = Math.max(0, w.stats.copDown - 1); w.stats.copKill++; anger(w, 2); } else if (g.st !== 'ko') w.stats.copLost++; lose(w, 'badge'); } else if (mine) witness(w, w.hero.x, w.hero.y, false); if (!g.cop && why !== 'crush' && (g.st === 'ko' || g.st === 'yield')) w.stats.executed++; if (mine) { reveal(w); lose(w, 'nokill'); if (w.titles.includes('nomercy')) for (const o of w.guards) if (o !== g && upright(o) && o.stair < 0 && o.st !== 'yield' && o.st !== 'stun' && Math.hypot(o.x - g.x, o.y - g.y) < 11 && clear(w, o.x, o.y - 1.5, g.x, g.y - 0.9)) { stun(o, 1.8); fx(w, 'curious', o.x, o.y, 0, o.id); } } g.ice = g.mind = 0; g.st = 'dead'; g.t = 0; g.found = false; g.stair = -1; g.aware = 0; fx(w, why, g.x, g.y - 0.4, 0, g.id); checkWin(w);
 }
@@ -1017,7 +1017,7 @@ function stepGuard(w: World, g: Guard) {
   const look = sees(w, g); g.seen = look === 2;
   if (g.st !== 'fight' && g.st !== 'stun' && g.st !== 'threat' && g.st !== 'yield') {
     if (look) {
-      const d = Math.hypot(h.x - g.x, h.y - g.y), full = (T.noticeNear + (T.noticeFar - T.noticeNear) * clamp((d - 1.5) / 8, 0, 1)) * (w.city.includes('grim') ? 0.7 : 1) * (w.titles.includes('ghost') ? 1.6 : 1);
+      const d = Math.hypot(h.x - g.x, h.y - g.y), full = (T.noticeNear + (T.noticeFar - T.noticeNear) * clamp((d - 1.5) / 8, 0, 1)) * (w.city.includes('grim') ? 0.7 : 1) * (w.titles.includes('ghost') ? 1.6 : 1) * (w.titles.includes('untouched') ? 0.75 : 1);
       const before = g.aware; g.aware += (DT / full) * (g.st === 'search' ? 1.6 : g.wary ? 1.25 : 1); if (look === 1) g.aware = Math.min(g.aware, Math.max(before, 0.6));
       if (g.aware >= 0.5 && before < 0.5 && (g.st === 'calm' || g.st === 'curious')) { if (g.st === 'calm') say(w, g, 'Who\u2019s there?'); g.st = 'curious'; g.job = 'none'; g.t = 0; g.tx = h.x; g.ty = h.y; g.urge = 0; g.delay = 0.7; }
       if (g.aware >= 1) spot(w, g);
@@ -1103,7 +1103,7 @@ function stepGuard(w: World, g: Guard) {
         else if (g.cd <= 0) {
           g.aimT += DT;
           if (g.aimT < need - T.aimLock) { const dx = h.x - g.x, dy = h.y - h.h * 0.55 - (g.y - 1.4), m = Math.hypot(dx, dy) || 1; g.adx = dx / m; g.ady = dy / m; }
-          if (g.aimT >= need) { shoot(w, g); g.aimT = 0; g.cd = g.kind === 'shot' ? T.shotReload : T.reload; }
+          if (g.aimT >= need) { shoot(w, g); g.aimT = 0; g.cd = g.kind === 'shot' ? T.shotReload : T.reload; if (w.titles.includes('untouched') && !g.cop && w.over !== 1) { g.cd += T.rattle; say(w, g, g.id % 2 ? 'How?!' : 'I had him!'); } }
         }
       } else {
         g.aimT = Math.max(0, g.aimT - DT * 2); g.t += DT;

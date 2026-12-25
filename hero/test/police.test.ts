@@ -34,10 +34,10 @@ describe('police', () => {
     let lost = 0, killed = 0; for (let i = 0; i < 16; i++) { const w = world(generate(`${SORTS[i % 8]}-r${i}-${1 + (i % 5)}`)); noise(w, 0, 0, 60, 'shot'); let t = 0; while (t++ < 9000 && !w.cops!.clear && cops(w).some((g) => upright(g) || g.st === 'away')) step(w, N); expect(t, w.lv.id).toBeLessThan(9000); lost += w.stats.copLost; killed += w.stats.police; expect(crooks(w).filter(down).length).toBeGreaterThan(0); }
     expect(lost).toBeGreaterThan(8); expect(killed).toBeGreaterThan(20);
   }, 30000);
-  const F = (o: Partial<Feat>): Feat => ({ men: 6, dead: 0, friendly: 0, spotted: 1, hostages: 0, saved: 0, lost: 0, oops: 0, windows: 0, walls: 0, burst: 0, left: false, boom: false, broke: '', ...o });
+  const F = (o: Partial<Feat>): Feat => ({ wounded: true, men: 6, dead: 0, friendly: 0, spotted: 1, hostages: 0, saved: 0, lost: 0, oops: 0, windows: 0, walls: 0, burst: 0, left: false, boom: false, broke: [], ...o });
   it('titles', () => {
-    let n = judge(judge(nobody(), F({ cops: true, dead: 1 })), F({ cops: true, dead: 1 })); expect(n.won).toBe('badge'); n = { ...n, worn: 'badge', won: '' }; expect(judge(n, F({ cops: true, copLost: 1 })).worn).toBe('');
-    n = judge(judge(nobody(), F({ cops: true, copDown: 1, dead: 1 })), F({ cops: true, copDown: 2, dead: 1 })); expect(n.won).toBe('outlaw'); expect(judge({ ...n, worn: 'outlaw' }, F({ nicked: true, left: true })).bad).toEqual([]);
+    let n = judge(judge(nobody(), F({ cops: true, dead: 1 })), F({ cops: true, dead: 1 })); expect(n.won).toEqual(['badge']); n = { ...n, worn: ['badge'], won: [] }; expect(judge(n, F({ cops: true, copLost: 1 })).worn).toEqual([]);
+    n = judge(judge(nobody(), F({ cops: true, copDown: 1, dead: 1 })), F({ cops: true, copDown: 2, dead: 1 })); expect(n.won).toEqual(['outlaw']); expect(judge({ ...n, worn: ['outlaw'] }, F({ nicked: true, left: true })).bad).toEqual([]);
     n = judge(nobody(), F({ cops: true, copKill: 1 })); expect(n.bad).toEqual(['copkiller']); expect(judge(judge(n, F({})), F({})).bad).toEqual([]);
   });
 });

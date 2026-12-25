@@ -292,7 +292,7 @@ The ends are at 100. Around four calls without a death make you Loved; three bru
 |---|---|---|---|
 | **Feared** | -50 | As Dangerous, and gunmen take longer to aim | As Dangerous, and hostage-takers give you about half as long. Police shoot on sight |
 | **Dangerous** | -20 | A lone man with a bat gives up at the sight of you | Hostages scream when untied. Police try to arrest you |
-| **Unknown** | | Nobody has prepared for you | Police judge you by what they see you do on this call |
+| **Unknown**, or **Divisive** if they've already called you something else | | Nobody has prepared for you | Police judge you by what they see you do on this call |
 | **Trusted** | 20 | Hostages are untied in half the time | Nobody surrenders to your gun: they know you won't use it |
 | **Loved** | 50 | As Trusted, hostage-takers give you half as long again, and you choose from four rewards. Police are on your side | As Trusted |
 
@@ -461,7 +461,7 @@ This document.
 | **Radiation** | Super speed, energy blast, force field, electric touch, phasing | Fierce, slow to recharge |
 | **Occult** | Invisibility, shadow step, ventriloquism, telekinesis, possession | Recharges in the dark |
 
-- **Titles.** Do the same thing two calls running and the papers name you. Each good one has a price. You wear one at a time, and breaking it stops the game for a moment
+- **Titles.** Do the same thing two calls running (three for Untouchable) and the papers name you. Each good one has a price. You can have several at once, and breaking it stops the game for a moment
 
 | Title | You get | It costs | Until |
 |---|---|---|---|
@@ -470,6 +470,7 @@ This document.
 | Ghost | Slower to notice you | When one sees you, they all come | You're spotted twice in a call |
 | Everyone Goes Home | Untie one and the whole room goes free; hostage-takers hesitate | You can't leave while anyone is held | You lose a hostage |
 | Loose Cannon | Crash in and everyone nearby staggers | Everything you break is louder | You finish a call without breaking anything |
+| Untouchable | Gunmen who miss you hesitate before firing again | Everyone spots you sooner | You're wounded |
 | *Hostage Killer* | | Hostages scream, and fight the ropes | You save four in a row |
 | *Quitter* (one call is enough) | | One fewer call to choose from | You finish two in a row |
 

@@ -15,8 +15,8 @@ export const CITY: Record<City, { name: string; does: string; news: string; sub:
 };
 export interface Log { glass: number; dark: number; dead: number; hard: number }
 export interface Done { id: string; a: string; b: string; dead: number; saved: number; lost: number; left: boolean }
-export interface Run { on: boolean; kit: PowerId[]; ups: string[]; city: City[]; log: Log; done: Done[]; offer: string[]; next: string[]; news: City | ''; rep: number; told: number; origin: Origin | ''; names: Names }
-export const newRun = (): Run => ({ on: false, kit: [], ups: [], city: [], log: { glass: 0, dark: 0, dead: 0, hard: 0 }, done: [], offer: [], next: [], news: '', rep: 0, told: 0, origin: '', names: nobody() });
+export interface Run { on: boolean; kit: PowerId[]; ups: string[]; city: City[]; log: Log; done: Done[]; offer: string[]; next: string[]; news: City | ''; rep: number; told: number; /** Has been something other than Unknown this week. */ seen: boolean; origin: Origin | ''; names: Names }
+export const newRun = (): Run => ({ on: false, kit: [], ups: [], city: [], log: { glass: 0, dark: 0, dead: 0, hard: 0 }, done: [], offer: [], next: [], news: '', rep: 0, told: 0, seen: false, origin: '', names: nobody() });
 export const slotsAt = (done: number) => (done >= 4 ? 3 : done >= 2 ? 2 : 1);
 const shuffle = <X>(a: X[], rnd: () => number) => a.map((v) => ({ v, r: rnd() })).sort((p, q) => p.r - q.r).map((q) => q.v);
 /** Which buildings are calling now: three different sorts, a little more dangerous every time. You only get to answer one. */

@@ -10,6 +10,9 @@ export const BANDS: Record<Band, { name: string; line: string; good: string[]; b
   1: { name: 'Trusted', line: 'People leave a light on for you.', good: [CALM], bad: [BLUFF], police: 'Police look the other way' },
   2: { name: 'Loved', line: 'There\u2019s a mural.', good: [CALM, 'Hostage-takers hesitate', 'Four rewards to choose from'], bad: [BLUFF], police: 'Police are on your side' },
 };
+/** The middle, once the city has already had an opinion of you. */
+export const MIXED = { ...BANDS[0], name: 'Divisive', line: 'Depends who you ask.' };
+export const standing = (rep: number, seen: boolean) => (band(rep) === 0 && seen ? MIXED : BANDS[band(rep)]);
 export interface Deeds { dead: number; friendly: number; executed: number; ko: number; tied: number; lost: number; oops: number; saved: number; untied: number; held: number; left: boolean; police?: number; arrests?: number; copDown?: number; copKill?: number; copLost?: number }
 /** What a call does to your name, and why. Fear is quicker to earn than love. */
 export function verdict(d: Deeds): [string, number][] {
