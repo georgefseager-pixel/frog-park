@@ -769,6 +769,18 @@ Things to find out by playing:
 - **Cardboard box**, instead of Pizza, which sent a dozen men to stand in one spot. Get in, stand still, and you're a box, unless he watched you get in. Move while he's looking and he'll wonder. Three uses. Upgrades: No bottom (run in it), Jack-in-the-box (climbing out floors whoever's beside it), Flat pack (one more).
 - The briefing panel no longer falls to pieces on small phones.
 
+**Added in 0.27.0: the second animation pass, and better highlights**
+
+- **People have bodies.** Anyone who stops being in charge of himself (knocked out, shot, thrown, sat on, drowned) falls as a real body with weight in it: it folds round what hits it, goes through windows and doors after the glass and the wood have gone, bumps down stairs, slides, and ends up lying flat. The game still decides where everybody goes, tick for tick, so replays and shared codes are unaffected. Code: `view/ragdoll.ts`, `view/limp.ts`.
+- **Every hit lands.** The clock all but stops at the moment of contact, with the two of them touching, then climbs back up to speed. The camera's on springs and takes the knock. A burst goes off behind them. Hats come off, weapons fly, dust rolls out along the floor, and anyone going fast leaves lines behind him. Code: `beat.ts`, `view/impact.ts`.
+- **Nobody snaps from one pose to the next.** Every joint has a speed of its own and has to slow down before it can go the other way. He runs, turns, skids, reaches for the wall and pulls himself over ledges in one movement, and covers his face going through glass. In twenty-six recorded games, big jumps from one frame to the next went from 4.6 in a thousand to 0.7. Most of what's left is his fist landing, which should be sudden.
+- **Highlights.** The camera goes with whoever's been thrown. It winds down before the hit, holds, and lets go. The best few are shown twice, closer. It picks better things ("Strike", "Two floors", "Straight through the window"), doesn't show the same trick all week, and doesn't use the same words twice.
+- **Water.** Bodies go under, come up and float. So do hats. Guns sink.
+- Your sidekick, officers and henchmen go down when they're shot, instead of kneeling and flashing.
+- He could be invisible if you reopened a saved call while he was sat on somebody. Not now.
+- "From the top" in the tutorial left the pause menu up.
+- `test/thrown.test.ts` throws everybody in six buildings about and checks nobody gets lost, sinks or twitches.
+
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**
 
