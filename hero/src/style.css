@@ -104,3 +104,4 @@ body #app .title .tops{display:flex;gap:8px;align-items:center;width:100%;margin
 .judged{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;border-top:1px solid #16130f;padding:6px 0 8px;font-size:16px;line-height:1.2}.judged>b{font:400 19px/1 Anton,Impact,sans-serif}.judged u{background:#16130f;box-shadow:0 0 0 2px var(--paper)}
 .grid.reps{grid-template-columns:repeat(3,1fr)}.grid.reps button{min-height:44px;justify-content:center}
 #panel p:empty{display:none}
+.paper .row{position:sticky;bottom:-16px;margin:0 -20px -16px;padding:8px 20px 14px;background:var(--paper)}
