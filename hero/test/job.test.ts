@@ -37,3 +37,9 @@ describe('names, in play', () => {
   it('Everyone Goes Home will not let you leave without them', () => { const l = find('free'), w = still(l, ['home']); const e = w.lv.exits[0]; stand(w, e.x, e.y); expect(targets(w).some((t) => t.kind === 'exit')).toBe(false); expect(targets(stand(still(l), e.x, e.y)).some((t) => t.kind === 'exit')).toBe(true); });
   it('a clone shares nothing', () => { const w = still(find('bomb')), a = JSON.stringify([w.items, w.titles, w.hero.ammo]), c = cloneWorld(w); c.items[0] = true; c.hero.ammo.smoke = 0; c.titles = []; expect(JSON.stringify([w.items, w.titles, w.hero.ammo])).toBe(a); expect(w.guards.some(down)).toBe(false); });
 });
+describe('the paper', () => {
+  it('does not run the same story twice while it has another', () => {
+    const w = still(find('free')); w.guards.forEach((g, i) => { g.st = i ? 'ko' : 'dead'; }); w.hostages.forEach((q) => { q.st = 'safe'; }); w.over = 2; w.stats.shots = 9;
+    const t = tally(w, 0, 0, 0), first = headline(t), second = headline(t, [first]); expect(second[0]).not.toBe(first[0]); expect(second[1]).not.toBe(first[1]); expect(headline(t, [second])).toEqual(first);
+  });
+});

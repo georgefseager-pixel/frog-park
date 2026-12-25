@@ -259,7 +259,7 @@ A simple automatic player also runs hundreds of buildings and reports the ones t
 
 ## 10. The run
 
-A run is **one night**, dusk to dawn: nine buildings in three acts, with a villain at the end of each act.
+A run is **one week**: a call each night from Monday to Saturday, and a Sunday paper that sums you up. The full version grows to three acts, with a villain at the end of each.
 
 - Between buildings the city map offers **two crimes. You can only stop one.** The other happens without you and makes page four.
 - Act 1 is street crime. Act 2 is organised, with radios and cameras. Act 3 is about *you*: hunters, traps and whoever you've angered.
@@ -417,7 +417,7 @@ This document.
 
 **Done when** each power has opened a solution we hadn't planned, and no single one is always the right pick.
 
-### Phase 3½: A Short Night *(playable, awaiting feedback)*
+### Phase 3½: A Short Run *(playable, awaiting feedback)*
 **Question: is growing a power over a night exciting, in buildings you already know?** If not, generating more buildings won't fix it.
 
 - Six calls: each hand-made building once, then all three again with two more men in each
@@ -439,17 +439,46 @@ This document.
 - Every building has a man waiting behind the front door, and at least three rooms you can leap straight into from outside with no powers
 - The checker throws a building away if you can be seen from the start, a man can't be reached, a hostage can't get out, a man never turns round, or its danger is wrong
 - Danger is a budget (thug 1, gunman or lookout 1.5, shotgun or hostage-taker 2) that goes from 7 on the first call to 15 on the last
-- The night is now six calls, each a choice of three buildings you've never seen. A small cutaway on each card shows its shape, its lights and its hostages
+- A run is six calls, each a choice of three buildings you've never seen. A small cutaway on each card shows its shape, its lights and its hostages
 - Every building has a code, such as `bank-7k3f-2`: copy it from the pause screen, type it in under Practice. A code only means the same building until the generator changes
 - The automatic player tries new buildings with no powers. It wins most of them, early and late, so danger does not yet predict how hard a building is *for it*; people have to judge that
-- *Not yet:* weak ceilings, fuse boxes, vents, offices that lock, hospitals and police stations
+- *Not yet:* weak ceilings, fuse boxes, vents, offices that lock, police stations
 
 **Done when** 1,000 buildings in a row pass the checker (they do), and in a blind mix you can't reliably pick out the hand-made ones (needs a person). *This is the riskiest phase.* The fallback is larger hand-made sections with varied contents.
 
-### Phase 5: The Night
+### Phase 4½: Make a Name *(playable, awaiting feedback)*
+**Question: do two runs feel like two different heroes?**
+
+- **Origins.** Pick one at the start; it decides which powers you're offered, how they look, and one rule that applies to all of them. At most one reward in each offer comes from outside
+
+| Origin | Powers | The rule |
+|---|---|---|
+| **Gadgets** | Grapple, smoke, throwing blades, remote charge | Quiet, but runs out |
+| **Alien** | Heat vision, freeze breath, flight, super strength, tough skin | Strong, and louder |
+| **Radiation** | Super speed, energy blast, force field, electric touch, phasing | Fierce, slow to recharge |
+| **Occult** | Invisibility, shadow step, ventriloquism, telekinesis, possession | Recharges in the dark |
+
+- **Titles.** Do the same thing two calls running and the papers name you. Each good one has a price. You wear one at a time, and breaking it stops the game for a moment
+
+| Title | You get | It costs | Until |
+|---|---|---|---|
+| No Kill Rule | Men you knock out stay out | Gunmen aim faster | You kill someone |
+| No Mercy | Each kill stops witnesses in their tracks | Hostage-takers shoot sooner | You leave someone alive |
+| Ghost | Slower to notice you | When one sees you, they all come | You're spotted twice in a call |
+| Everyone Goes Home | Untie one and the whole room goes free; hostage-takers hesitate | You can't leave while anyone is held | You lose a hostage |
+| Loose Cannon | Crash in and everyone nearby staggers | Everything you break is louder | You finish a call without breaking anything |
+| *Hostage Killer* | | Hostages scream, and fight the ropes | You save four in a row |
+| *Quitter* (one call is enough) | | One fewer call to choose from | You finish two in a row |
+
+- **Goals.** Take them all down, free the hostages, take down a named boss, recover something, or defuse the bombs. Once it's done you can leave; the rest are optional
+- **Four more kinds of building:** townhouses, museums, clubs and hospitals. Each kind has its own rooms, furniture, colours, lit sign and roof
+
+**Done when** you can tell someone about your last run in one sentence, and it isn't the same sentence as the run before.
+
+### Phase 5: The Week
 **Question: do you want another run straight after dying?**
 
-- Full nine-building run with map, two-crime choice and wounds that carry over
+- Full run with map, two-crime choice and wounds that carry over
 - Police, who treat you according to your reputation (the scale itself is in, from 0.7.0)
 - 60 or more headlines, and obituaries
 - One villain, saving mid-run, unlocks

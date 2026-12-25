@@ -14,48 +14,51 @@ export function tally(w: World, pounces: number, quiet: number, falls: number): 
 }
 const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen'], num = (n: number) => NUM[n] ?? String(n), few = (n: number) => num(n).toLowerCase();
 const PLACE: Record<string, [string, string]> = { mercer: ['Mercer Street', 'gunmen'], bank: ['Halcyon Savings', 'robbers'], flats: ['Calloway Flats', 'gang members'] };
-/** The most newsworthy true thing wins. */
-export function headline(t: Tally): [string, string] {
+/** The most newsworthy true thing wins, unless the paper has already run it this week. */
+export function headline(t: Tally, ran: [string, string][] = []): [string, string] {
+  const all = [...stories(t)], old = ([a, b]: [string, string]) => ran.some(([x, y]) => x.slice(0, 12) === a.slice(0, 12) || y === b); return all.find((s) => !old(s)) ?? all[0];
+}
+function* stories(t: Tally): Generator<[string, string]> {
   const [at, them] = t.place ? [t.place, t.them ?? 'gunmen'] : (PLACE[t.id] ?? PLACE.mercer), Them = them[0].toUpperCase() + them.slice(1);
-  if (t.oops > 0) return ['Hero shoots hostage', t.saved ? `${num(t.saved)} others freed at ${at}, none of them near him` : `Police at ${at} now looking for two sorts of criminal`];
-  if (t.boom) return [`${at} now a hole`, 'Hero “did hear ticking”'];
+  if (t.oops > 0) return yield ['Hero shoots hostage', t.saved ? `${num(t.saved)} others freed at ${at}, none of them near him` : `Police at ${at} now looking for two sorts of criminal`];
+  if (t.boom) return yield [`${at} now a hole`, 'Hero “did hear ticking”'];
   if (t.left) {
-    if (t.lost > 0) return [`Hero leaves, ${few(t.lost)} ${t.lost === 1 ? 'hostage does' : 'hostages do'} not`, `Crowd outside ${at} falls silent, then doesn\u2019t`];
-    if (t.saved > 0 && t.held === 0) return ['Hostages out, hero out, gang still in', `Police inherit ${few(t.up)} ${them} and a difficult evening`];
-    if (t.saved > 0) return [`${num(t.saved)} freed, ${few(t.held)} left behind`, 'Families ask how the choice was made'];
-    if (!t.spotted && !t.ko && !t.tied && !t.dead) return ['Hero looks at building, goes home', 'Witnesses describe \u201ca lot of crouching\u201d'];
-    if (t.wounded) return ['Hero shot, limps off', `${Them} described as \u201cpleased with themselves\u201d`];
-    return ['Caped figure leaves job half done', `${num(t.up)} ${them} still inside ${at}, now annoyed`];
+    if (t.lost > 0) return yield [`Hero leaves, ${few(t.lost)} ${t.lost === 1 ? 'hostage does' : 'hostages do'} not`, `Crowd outside ${at} falls silent, then doesn\u2019t`];
+    if (t.saved > 0 && t.held === 0) return yield ['Hostages out, hero out, gang still in', `Police inherit ${few(t.up)} ${them} and a difficult evening`];
+    if (t.saved > 0) return yield [`${num(t.saved)} freed, ${few(t.held)} left behind`, 'Families ask how the choice was made'];
+    if (!t.spotted && !t.ko && !t.tied && !t.dead) return yield ['Hero looks at building, goes home', 'Witnesses describe \u201ca lot of crouching\u201d'];
+    if (t.wounded) return yield ['Hero shot, limps off', `${Them} described as \u201cpleased with themselves\u201d`];
+    return yield ['Caped figure leaves job half done', `${num(t.up)} ${them} still inside ${at}, now annoyed`];
   }
-  if (t.lost > 0 && t.lost === t.hostages) return ['Nobody saved', `Every hostage at ${at} is dead. So are the questions about whether he helps`];
-  if (t.lost > 0) return [t.dead === t.men ? 'Bloodbath takes hostage with it' : `${num(t.lost)} ${t.lost === 1 ? 'hostage' : 'hostages'} dead at ${at}`, t.dead > 2 ? 'Mayor asks which side the cape is on' : 'Hero \u201cdid his best\u201d, says nobody we spoke to'];
+  if (t.lost > 0 && t.lost === t.hostages) return yield ['Nobody saved', `Every hostage at ${at} is dead. So are the questions about whether he helps`];
+  if (t.lost > 0) return yield [t.dead === t.men ? 'Bloodbath takes hostage with it' : `${num(t.lost)} ${t.lost === 1 ? 'hostage' : 'hostages'} dead at ${at}`, t.dead > 2 ? 'Mayor asks which side the cape is on' : 'Hero \u201cdid his best\u201d, says nobody we spoke to'];
   if (t.up > 0) { // the job's done and some of them are still in there
-    const rest = `${num(t.up)} ${them}`; if (t.goal === 'steal') return [`Stolen ${t.what} stolen back`, `${rest} found guarding an empty shelf`]; if (t.goal === 'bomb') return [`${at} fails to explode`, 'Reporter who drove across town for it “delighted, obviously”'];
-    if (t.goal === 'boss') return t.boss === 'dead' ? [`${t.what} retires, suddenly`, `${rest} now “between managers”`] : [`${t.what} out cold`, `${rest} still waiting for instructions`]; if (t.goal === 'free') return [t.saved === 1 ? 'Hostage walks out the front' : 'Hostages walk out the front', `${rest} still guarding them, police say`];
+    const rest = `${num(t.up)} ${them}`; if (t.goal === 'steal') return yield [`Stolen ${t.what} stolen back`, `${rest} found guarding an empty shelf`]; if (t.goal === 'bomb') return yield [`${at} fails to explode`, 'Reporter who drove across town for it “delighted, obviously”'];
+    if (t.goal === 'boss') return yield t.boss === 'dead' ? [`${t.what} retires, suddenly`, `${rest} now “between managers”`] : [`${t.what} out cold`, `${rest} still waiting for instructions`]; if (t.goal === 'free') return yield [t.saved === 1 ? 'Hostage walks out the front' : 'Hostages walk out the front', `${rest} still guarding them, police say`];
   }
-  if (t.dead === t.men) return ['Nobody left to arrest', t.hostages ? 'Freed hostages thank hero, ask to sit further away from him' : `Police describe scene at ${at} as \u201cquiet, now\u201d`];
-  if (t.spotted === 0 && t.dead === 0 && t.windows === 0) return [`${num(t.men)} ${them} asleep, nobody saw a thing`, 'Building manager reports everything exactly where he left it'];
-  if (t.tied > 1 && t.dead === 0) return [`${num(t.tied)} ${them} found gift-wrapped`, 'Police “touched”'];
-  if (t.returned > 1) return ['Return to sender', `${Them} shot by their own bullets. Lawyers baffled`];
-  if (t.shattered > 0) return ['Suspect in pieces', 'Police ask for a dustpan, and quiet'];
-  if (t.burnt > 1) return ['If looks could kill', `Hero looks at ${few(t.burnt)} ${them}`];
-  if (t.rammed >= 3 && t.dead === 0) return [`${Them} fly across room, land in custody`, 'Physics teacher asks for the footage'];
-  if (t.walls >= 3) return ['Hero saves everything but the building', `Structural engineer seen weeping outside ${at}`];
-  if (t.thrown > 0 && t.dead > 0) return ['It\u2019s raining men', 'Umbrella sales up. Officials call it “coincidence”'];
-  if (t.disarmed > 1) return [`${Them} disarmed by nobody in particular`, '“It just left my hand,” says man in custody'];
-  if (t.friendly > 0) return [`${Them} shoot each other, blame shadow`, 'Survivors insist somebody else was definitely there'];
-  if (t.fired > 0 && t.dead > 1) return ['Caped figure has a gun now', 'City unsure whether to feel safer'];
-  if (t.fired === 0 && t.tied > 0 && t.dead === 0) return ['Never fired a shot', `${num(t.tied)} surrendered to a man who may have been bluffing`];
-  if (t.falls > 0) return ['Man falls from building, had help', 'Pedestrians advised to look up'];
-  if (t.dead >= t.men / 2) return [t.hostages ? 'Rescued, and rather shaken' : `Hero? ${num(t.men)} went in, some came out`, t.hostages ? 'Hostages \u201cgrateful, mostly\u201d after watching him work' : 'City asks who exactly it has been cheering for'];
-  if (t.hostages && t.dead === 0) return [`All ${few(t.hostages)} hostages walk free`, `Nobody killed at ${at}. Reporter forced to write something nice`];
-  if (t.spotted === 0) return [`Something is in the walls at ${at}`, 'Suspect confesses to everything, asks for a nightlight'];
-  if (t.volts > 1) return [`Blackout at ${at}`, 'Power company blames weather. Weather declines to comment'];
-  if (t.flown > 6) return ['It\u2019s a bird. It\u2019s a plane. It\u2019s trespassing', 'Aviation authority opens file'];
-  if (t.windows >= 4) return ['Hero saves building, not windows', 'Glazier \u201cdelighted\u201d'];
-  if (t.time < 60) return [`${at} siege over before lunch arrived`, 'Our reporter missed it. Our reporter is sorry'];
-  if (t.wounded && t.dead === 0) return ['Shot, bleeding, still wouldn\u2019t kill them', `Caped figure leaves trail of blood and ${few(t.men)} headaches`];
-  if (t.dead > 0) return [`${Them} stopped, not all of them gently`, 'Coroner and doctor share a taxi'];
-  if (t.shots > 5) return [`${Them} miss repeatedly, regret it once`, 'Residents urged to check their wallpaper'];
-  return [`Caped figure clears ${at}`, `${num(t.men)} in custody, all complaining about their necks`];
+  if (t.dead === t.men) yield ['Nobody left to arrest', t.hostages ? 'Freed hostages thank hero, ask to sit further away from him' : `Police describe scene at ${at} as \u201cquiet, now\u201d`];
+  if (t.spotted === 0 && t.dead === 0 && t.windows === 0) yield [`${num(t.men)} ${them} asleep, nobody saw a thing`, 'Building manager reports everything exactly where he left it'];
+  if (t.tied > 1 && t.dead === 0) yield [`${num(t.tied)} ${them} found gift-wrapped`, 'Police “touched”'];
+  if (t.returned > 1) yield ['Return to sender', `${Them} shot by their own bullets. Lawyers baffled`];
+  if (t.shattered > 0) yield ['Suspect in pieces', 'Police ask for a dustpan, and quiet'];
+  if (t.burnt > 1) yield ['If looks could kill', `Hero looks at ${few(t.burnt)} ${them}`];
+  if (t.rammed >= 3 && t.dead === 0) yield [`${Them} fly across room, land in custody`, 'Physics teacher asks for the footage'];
+  if (t.walls >= 3) yield ['Hero saves everything but the building', `Structural engineer seen weeping outside ${at}`];
+  if (t.thrown > 0 && t.dead > 0) yield ['It\u2019s raining men', 'Umbrella sales up. Officials call it “coincidence”'];
+  if (t.disarmed > 1) yield [`${Them} disarmed by nobody in particular`, '“It just left my hand,” says man in custody'];
+  if (t.friendly > 0) yield [`${Them} shoot each other, blame shadow`, 'Survivors insist somebody else was definitely there'];
+  if (t.fired > 0 && t.dead > 1) yield ['Caped figure has a gun now', 'City unsure whether to feel safer'];
+  if (t.fired === 0 && t.tied > 0 && t.dead === 0) yield ['Never fired a shot', `${num(t.tied)} surrendered to a man who may have been bluffing`];
+  if (t.falls > 0) yield ['Man falls from building, had help', 'Pedestrians advised to look up'];
+  if (t.dead >= t.men / 2) yield [t.hostages ? 'Rescued, and rather shaken' : `Hero? ${num(t.men)} went in, some came out`, t.hostages ? 'Hostages \u201cgrateful, mostly\u201d after watching him work' : 'City asks who exactly it has been cheering for'];
+  if (t.hostages && t.dead === 0) yield [`All ${few(t.hostages)} hostages walk free`, `Nobody killed at ${at}. Reporter forced to write something nice`];
+  if (t.spotted === 0) yield [`Something is in the walls at ${at}`, 'Suspect confesses to everything, asks for a nightlight'];
+  if (t.volts > 1) yield [`Blackout at ${at}`, 'Power company blames weather. Weather declines to comment'];
+  if (t.flown > 6) yield ['It\u2019s a bird. It\u2019s a plane. It\u2019s trespassing', 'Aviation authority opens file'];
+  if (t.windows >= 4) yield ['Hero saves building, not windows', 'Glazier \u201cdelighted\u201d'];
+  if (t.time < 60) yield [`${at} siege over before lunch arrived`, 'Our reporter missed it. Our reporter is sorry'];
+  if (t.wounded && t.dead === 0) yield ['Shot, bleeding, still wouldn\u2019t kill them', `Caped figure leaves trail of blood and ${few(t.men)} headaches`];
+  if (t.dead > 0) yield [`${Them} stopped, not all of them gently`, 'Coroner and doctor share a taxi'];
+  if (t.shots > 5) yield [`${Them} miss repeatedly, regret it once`, 'Residents urged to check their wallpaper'];
+  yield [`Caped figure clears ${at}`, `${num(t.men)} in custody, all complaining about their necks`];
 }

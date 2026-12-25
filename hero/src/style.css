@@ -74,7 +74,7 @@ body #app .title .tops{display:flex;gap:8px;align-items:center;width:100%;margin
 @keyframes slap{from{transform:rotate(-14deg) scale(1.7);opacity:0}}
 .paper .mast{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px double #16130f;padding-bottom:4px;font-size:15px;font-weight:500}
 .paper .mast b{font:400 19px/1 Anton,Impact,sans-serif}
-.paper h2{font:400 clamp(28px,9.6vh,52px)/1.02 Anton,Impact,sans-serif;margin:9px 0 4px;text-transform:uppercase;text-wrap:balance}
+.paper h2.long{font-size:clamp(23px,7.2vh,42px)}.paper h2{font:400 clamp(28px,9.6vh,52px)/1.02 Anton,Impact,sans-serif;margin:9px 0 4px;text-transform:uppercase;text-wrap:balance}
 .paper p{margin:0 0 10px;font-size:19px;font-weight:500;line-height:1.2}
 .facts{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:17px;border-top:1px solid #16130f;padding:7px 0 8px}
 .facts b{font-weight:700}
@@ -136,3 +136,4 @@ body #app .title .tops{display:flex;gap:8px;align-items:center;width:100%;margin
 @keyframes upper{12%{transform:translate(-9px,-7px) rotate(-1.5deg);color:var(--red)}to{transform:translate(-34px,-26px) rotate(-4deg);color:var(--red);opacity:0}}@keyframes lower{12%{transform:translate(9px,8px) rotate(1.5deg);color:var(--red)}to{transform:translate(50px,150px) rotate(14deg);color:var(--red);opacity:0}}@keyframes out{to{opacity:0}}#broke p{margin:10px 0 0;font-size:24px;font-weight:700;animation:rise .3s ease-out .7s both}
 .also s{font-weight:700;color:#a01225;text-decoration-thickness:2px}.feats .streak{border-color:#16130f;color:#16130f}
 @media (prefers-reduced-motion:reduce){.earned *,#broke *{animation-duration:.01s}}
+.trio:not(.four):has(button:nth-child(4)) .n{font-size:18px;gap:7px}.trio:not(.four):has(button:nth-child(4)) .n svg{width:24px;height:24px}

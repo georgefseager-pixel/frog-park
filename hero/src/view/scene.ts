@@ -431,16 +431,18 @@ export class Scene {
       if (e.st === 'fight') { g.poly([x - 5, y - 22, x + 5, y - 22, x + 2.5, y - 7, x - 2.5, y - 7]).fill(C.danger).circle(x, y - 1, 3).fill(C.danger); }
       else if (e.aware > 0.03) { g.circle(x, y - 10, 10).fill({ color: 0x070b18, alpha: 0.75 }); const a = clamp(e.aware, 0, 1); g.moveTo(x, y - 10).arc(x, y - 10, 9, -1.571, -1.571 + a * 6.283).lineTo(x, y - 10).fill(a > 0.6 ? C.danger : C.warn); }
     }
+    const said: [number, number, number][] = [];
     for (const [id, s] of this.says) {
-      s.t += dt; const e = w.guards[id]; if (s.t > 1.7 || (down(e) && s.t > 0.2)) { s.txt.destroy(); this.says.delete(id); continue; }
-      const [x0, y0] = this.toScreen(lerp(e.px, e.x, al), lerp(e.py, e.y, al) - 2.05), W = s.txt.width / 2 + 9, x = clamp(x0, W + 4, this.w - W - 4), y = Math.max(20, y0 - 44), k = Math.min(1, s.t * 12); s.txt.position.set(x, y); s.txt.scale.set(k);
+      s.txt.scale.set(1); s.t += dt; const e = w.guards[id]; if (s.t > 1.7 || (down(e) && s.t > 0.2)) { s.txt.destroy(); this.says.delete(id); continue; }
+      const [x0, y0] = this.toScreen(lerp(e.px, e.x, al), lerp(e.py, e.y, al) - 2.05), W = s.txt.width / 2 + 9, x = clamp(x0, W + 4, this.w - W - 4), k = Math.min(1, s.t * 12); let y = Math.max(20, y0 - 44); for (let n = 0; n < 4; n++) { const hit = said.find(([a, b, c]) => Math.abs(b - y) < 28 && Math.abs(a - x) < c + W + 3); if (!hit || hit[1] - 29 < 16) break; y = hit[1] - 29; } said.push([x, y, W]); s.txt.position.set(x, y); s.txt.scale.set(k);
       g.roundRect(x - W * k, y - 13 * k, W * 2 * k, 26 * k, 7).fill(C.paper).poly([x0 - 6, y + 12 * k, x0 + 6, y + 12 * k, x0, y + 21 * k]).fill(C.paper);
     }
     for (const t of this.texts) t.visible = false;
+    const named: [number, number, number][] = [];
     prompts.forEach((p, i) => {
       const [x, y] = this.toScreen(p.x, p.y), t = this.label(i), r = p.hot ? 17 : 13; g.circle(x, y, r + 2).fill({ color: 0x070b18, alpha: 0.7 }).circle(x, y, r).stroke({ width: 3, color: C.mint });
       if (p.key === 'up' || p.key === 'down') { const s = p.key === 'up' ? -1 : 1; g.poly([x - 7, y - 4 * s, x + 7, y - 4 * s, x, y + 6 * s]).fill(C.mint); } else g.circle(x, y, p.hot ? 7 : 4.5).fill(C.mint);
-      t.visible = true; t.text = p.label; t.position.set(x, y + r + 2);
+      t.visible = true; t.text = p.label; let ty = y + r + 2; for (let n = 0; n < 3; n++) { const hit = named.find(([a, b, c]) => Math.abs(b - ty) < 15 && Math.abs(a - x) < (c + t.width) / 2 + 2); if (!hit) break; ty = hit[1] + 16; } named.push([x, ty, t.width]); t.position.set(x, ty);
     });
   }
   resize(w: number, h: number) { this.w = w; this.h = h; this.app.renderer.resize(w, h); this.cam.z = 0; }
