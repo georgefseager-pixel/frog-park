@@ -1,7 +1,7 @@
 import { clear, DT, fx, noise, roomAt, say, upright, type Guard, type World } from './sim';
 import { T } from './tuning';
 /** The Landlord runs his building from three fuse boxes, one to a floor. While a floor has power its cameras are on, and while any floor has power he can't be touched. */
-export const lordly = (w: World) => w.lv.goal?.k === 'lord';
+export const lordly = (w: World) => w.lv.goal?.v === 'lord';
 export const powered = (w: World) => lordly(w) && !w.items.every(Boolean);
 export const shielded = (w: World, g: Guard) => g.boss && powered(w);
 /** Is there a working camera in this room? */

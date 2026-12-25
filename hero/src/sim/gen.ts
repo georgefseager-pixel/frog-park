@@ -1,3 +1,4 @@
+import { ALL_FOES, FOES, isFoe, type FoeId } from './foes';
 import { Builder, H, LEVELS, WALL, type Goal, type GoalKind, type GuardDef, type Kind, type Level, type Solid, type Span, type Spot, type Stair } from './level';
 import { waysIn } from './ways';
 /** Buildings made by rule, from a code like "flats-7k3f-2": what sort, which one, and how dangerous. The same code always gives the same building. */
@@ -8,9 +9,9 @@ export const SORTS: Sort[] = ['flats', 'bank', 'depot', 'tower', 'house', 'museu
 export const BUDGET = [7, 9, 10.5, 12, 13.5, 15];
 export const WEIGHT: Record<Kind, number> = { thug: 1, gun: 1.5, look: 1.5, shot: 2, taker: 2 };
 export const danger = (l: Level) => l.guards.reduce((a, g) => a + WEIGHT[g.kind], 0);
-const CODE = /^(flats|bank|depot|tower|house|museum|club|hospital|lord)-([0-9a-z]{1,6})-([0-5])$/;
+const CODE = /^(flats|bank|depot|tower|house|museum|club|hospital|lord|twins|surgeon|major|overtime|switch|everyman|hush)-([0-9a-z]{1,6})-([0-5])$/;
 export const isCode = (s: string) => CODE.test(s);
-export const newCode = (sort: Sort, step: number, rnd: () => number) => `${sort}-${Math.floor(rnd() * 36 ** 4).toString(36).padStart(4, '0')}-${Math.max(0, Math.min(BUDGET.length - 1, step))}`;
+export const newCode = (sort: Sort | FoeId, step: number, rnd: () => number) => `${sort}-${Math.floor(rnd() * 36 ** 4).toString(36).padStart(4, '0')}-${Math.max(0, Math.min(BUDGET.length - 1, step))}`;
 /** Any building, hand-made or not, by its id. */
 export const levelOf = (id: string): Level => (isCode(id) ? generate(id) : (LEVELS[id] ?? LEVELS.mercer)());
 
@@ -21,7 +22,7 @@ const near = (v: number, s = 0.1) => Math.round(v / s) * s;
 const last = new Map<string, Level>();
 export function generate(code: string): Level {
   const had = last.get(code); if (had) return had; const m = CODE.exec(code)!, seed = parseInt(m[2], 36), step = +m[3]; let lv: Level | null = null;
-  for (let k = 0; k < 60; k++) { const q = draft(m[1] as Sort, dice(seed * 977 + k * 7919 + step * 31 + (m[1] === 'lord' ? 8 : SORTS.indexOf(m[1] as Sort)) * 104729), step, code); lv = q; if (!faults(q).length && waysIn(q, 3).size >= 3) break; }
+  for (let k = 0; k < 60; k++) { const q = draft(isFoe(m[1]) ? FOES[m[1]].home : (m[1] as Sort), dice(seed * 977 + k * 7919 + step * 31 + (isFoe(m[1]) ? 8 + ALL_FOES.indexOf(m[1]) : SORTS.indexOf(m[1] as Sort)) * 104729), step, code, isFoe(m[1]) ? m[1] : undefined); lv = q; if (!faults(q).length && waysIn(q, 3).size >= 3) break; }
   if (last.size > 40) last.clear(); last.set(code, lv!); return lv!;
 }
 
@@ -55,7 +56,7 @@ interface Area { floor: number; x0: number; x1: number; room: number; men: numbe
 type Gap = [number, number];
 
 /** One attempt. The front door is always on the left here; half of them are flipped at the end. */
-function draft(sort: Sort, r: R, step: number, code: string): Level {
+function draft(sort: Sort, r: R, step: number, code: string, v?: FoeId): Level {
   const b = new Builder(), D = ROOMS[sort], late = step >= 2, y = (i: number) => (i === 0 ? 0 : -i * H);
   const [w0, w1] = { flats: [17, 21], bank: [29, 34], depot: [27, 33], tower: [20, 27], house: [19, 24], museum: [29, 35], club: [26, 31], hospital: [26, 32], lord: [25, 28] }[sort], W = near(r.in(w0, w1), 0.5);
   const n = sort === 'flats' ? (late ? r.of([4, 5]) : r.of([3, 4])) : sort === 'house' ? r.of([2, 3, 3]) : sort === 'lord' ? 4 : sort === 'hospital' ? r.of([3, 3, 4]) : sort !== 'tower' ? r.of([2, 2, 3]) : late ? r.of([4, 5]) : r.of([3, 4]);
@@ -124,7 +125,7 @@ function draft(sort: Sort, r: R, step: number, code: string): Level {
   const walk = (yy: number, a: number, c: number, holes: (Gap | null | undefined)[]) => { let l: Gap[] = [[a, c]]; for (const h of holes) if (h) l = l.flatMap(([p, q]): Gap[] => (h[1] < p || h[0] > q ? [[p, q]] : [[p, h[0] - 0.3], [h[1] + 0.3, q]])); for (const [p, q] of l) if (q - p > 0.8) spans.push({ y: yy, x0: p, x1: q }); };
   if (base) walk(H, bx0 + 0.4, bx1 - 0.4, []); walk(0, -5.6, rx - 0.4, []); for (let f = 1; f < n; f++) walk(y(f), ends[f][0], ends[f][1], [gaps.get(f)]); walk(y(n), 0.4, W - 0.4, [sky, hut]);
   // ---- the problem: who's in there, and where
-  const guards: GuardDef[] = [], hostages: Spot[] = [], cost = () => guards.reduce((a, g) => a + WEIGHT[g.kind], 0), aim = r.of(GOALS[sort]), goal: Goal = { k: aim, what: aim === 'lord' ? 'the Landlord' : aim === 'boss' ? r.of(BOSSES) : aim === 'steal' ? r.of(LOOT[sort]) : '' }, items: Spot[] = [], budget = allowed({ danger: step, goal });
+  const guards: GuardDef[] = [], hostages: Spot[] = [], cost = () => guards.reduce((a, g) => a + WEIGHT[g.kind], 0), aim = v ? 'lord' : r.of(GOALS[sort]), goal: Goal = { k: aim, ...(v ? { v } : {}), what: v ? FOES[v].what : aim === 'boss' ? r.of(BOSSES) : aim === 'steal' ? r.of(LOOT[sort]) : '' }, items: Spot[] = [], budget = allowed({ danger: step, goal });
   const post = (kind: Kind, a: Area, lo_ = a.x0 + 0.9, hi = a.x1 - 0.9, wait = r.in(1.6, 3.4)) => { a.men++; const l = Math.max(a.x0 + 0.5, lo_), h = Math.min(a.x1 - 0.5, hi), x = r.in(l, h); guards.push({ kind, x: near(x), y: y(a.floor) + (a.floor < 0 ? 0 : 0), f: r.yes(0.5) ? 1 : -1, a: near(l), b: near(h), wait: near(wait) }); };
   const front = areas.find((a) => a.floor === 0)!; post(late && r.yes(0.6) ? 'shot' : 'gun', front, front.x0 + 1.6, front.x0 + r.in(4, 5.5), r.in(3, 5)); guards[0].f = -1; // the way in they expect you to use
   const withHeld = aim === 'free' || (aim !== 'bomb' && aim !== 'lord' && r.yes(aim === 'clear' ? 0.6 : 0.35)), wide = areas.filter((a) => a.x1 - a.x0 > 4 && a !== front && !(sort === 'flats' && b.rooms[a.room].name === 'Landing'));
@@ -137,7 +138,11 @@ function draft(sort: Sort, r: R, step: number, code: string): Level {
     const far = wide.slice().sort((p, q) => Math.abs(q.floor) + (q.floor < 0 ? 1.5 : 0) + q.x1 / W * 0.4 - Math.abs(p.floor) - (p.floor < 0 ? 1.5 : 0) - p.x1 / W * 0.4), use: Area[] = aim === 'bomb' ? [] : far.slice(0, 1); if (aim === 'bomb') for (const a of far.concat(far)) if (use.length < (step ? 3 : 2) && !use.includes(a) && (!use.some((q) => q.floor === a.floor) || far.every((q) => use.some((o) => o.floor === q.floor)))) use.push(a);
     if (aim === 'boss' && use[0]) { goal.boss = guards.length; post(late ? 'shot' : 'gun', use[0], use[0].x0 + 1, use[0].x1 - 1); b.rooms[use[0].room].on = true; } else for (const a of use) { items.push({ x: near(r.in(a.x0 + 1.2, a.x1 - 1.2)), y: y(a.floor) }); if (!a.men) post(r.yes(0.6) ? 'gun' : 'thug', a); }
   }
-  if (aim === 'lord') { // him at the top, and what he runs the place with on the three floors under him
+  if (v && v !== 'lord') { // wherever's furthest from the front door; the others as far from there as they can get
+    const deep = wide.slice().sort((p, q) => Math.abs(q.floor) + q.x1 / W * 0.4 - Math.abs(p.floor) - p.x1 / W * 0.4), a = deep[0], away = (l: Area[]) => wide.filter((q) => !l.includes(q) && !q.men).sort((p, q) => Math.min(...l.map((o) => Math.abs(o.floor - q.floor) * 12 + Math.abs(o.x0 - q.x0))) - Math.min(...l.map((o) => Math.abs(o.floor - p.floor) * 12 + Math.abs(o.x0 - p.x0))))[0];
+    if (a) { goal.boss = guards.length; post(FOES[v].kind, a, a.x0 + 1, a.x1 - 1); b.rooms[a.room].on = true; const at = [a]; for (let i = 0; i < (v === 'twins' ? 1 : v === 'everyman' ? 3 : 0); i++) { const q = away(at) ?? areas.find((o) => !o.men && !at.includes(o)); if (!q) break; at.push(q); if (v === 'twins') goal.two = guards.length; post('gun', q); if (v === 'everyman') guards[guards.length - 1].fake = true; } }
+  }
+  if (v === 'lord') { // him at the top, and what he runs the place with on the three floors under him
     const top = wide.filter((a) => a.floor === n - 1).sort((p, q) => q.x1 - q.x0 - p.x1 + p.x0)[0]; if (top) { goal.boss = guards.length; post('shot', top, top.x0 + 1, top.x1 - 1); b.rooms[top.room].on = true; }
     for (let f = 0; f < n - 1; f++) { const l = areas.filter((a) => a.floor === f && a.x1 - a.x0 > 3.6).sort((p, q) => (f % 2 ? p.x0 - q.x0 : q.x0 - p.x0)), a = l[0]; if (a) { items.push({ x: near(r.in(a.x0 + 1.2, a.x1 - 1.2)), y: y(f) }); if (!a.men) post('gun', a); } }
   }
@@ -149,10 +154,11 @@ function draft(sort: Sort, r: R, step: number, code: string): Level {
   // ---- somewhere dark to work from: at least one dark room with a window or balcony on to the street
   const edge = b.rooms.filter((q) => q.y1 < -1 && (q.x0 < 0.4 || q.x1 > W - 0.4) && !hostages.some((h) => h.y === q.y1 && h.x > q.x0 && h.x < q.x1)); if (edge.length && !edge.some((q) => !q.on)) r.of(edge).on = false;
   b.rooms[front.room].on = true; for (const q of b.rooms.slice().sort((a, c) => c.x1 - c.x0 - (a.x1 - a.x0))) if (b.rooms.filter((o) => o.on).length < b.rooms.length * 0.45 && b.rooms.filter((o) => !o.on).length > 1 && !q.on && !(edge.includes(q) && edge.filter((o) => !o.on).length < 2)) q.on = true; // never a building that's all dark
-  const [name, place] = TITLE[sort](r, r.of(STREET)), men = guards.length, k = hostages.length, lk = guards.some((g) => g.kind === 'look'), sh = guards[0].kind === 'shot';
+  if (v === 'major') b.rooms.forEach((q) => { if (q !== b.rooms[front.room]) q.on = false; });
+  const [name, place] = v ? [FOES[v].place, FOES[v].place] : TITLE[sort](r, r.of(STREET)), men = guards.filter((g) => !g.fake).length, k = hostages.length, lk = guards.some((g) => g.kind === 'look'), sh = guards[0].kind === 'shot';
   const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen'], num = (v: number) => NUM[v] ?? String(v), low = (v: number) => num(v).toLowerCase();
   const tips = [guards.some((g) => g.kind === 'taker') && 'The hostage-taker shoots if he sees you.', lk && 'Lookout on the roof.', sh && 'Shotgun on the door.'].filter((q): q is string => !!q), tip = r.of(tips.length ? tips : ['']), brief = `${num(men)} men${k ? `, ${low(k)} ${k === 1 ? 'hostage' : 'hostages'}` : ''}.`;
-  const lv: Level = { goal, items, sort, music: sort === 'club', solids: b.solids, panes: b.panes, doors: b.doors, rooms: b.rooms, balconies: b.balconies, id: code, name, place, them: THEM[sort], danger: step, brief, call: `${brief} ${tip}`.trim(), deep: base ? H : 0,
+  const lv: Level = { goal, items, sort, music: sort === 'club', solids: b.solids, panes: b.panes, doors: b.doors, rooms: b.rooms, balconies: b.balconies, id: code, name, place, them: v ? FOES[v].them : THEM[sort], danger: step, brief, call: v ? FOES[v].tip : `${brief} ${tip}`.trim(), deep: base ? H : 0,
     stairs: stairs.map(({ x0, x1, y0, y1 }) => ({ x0, x1, y0, y1 })), spans, pipes, guards, hostages, safe: { x: -4.6, y: 0 }, exits: [{ x: -14.4, y: -hl }, r.yes(0.5) ? { x: rx + 9, y: -hr } : { x: rx - 1.4, y: 0 }], start: { x: near(-r.in(9.6, 11)), y: -hl }, bounds: { x0: -19, y0: y(n) - 13, x1: rx + 13, y1: base ? 6 : 3 }, building: { x0: 0, y0: y(n), x1: W, y1: 0 }, props };
   const turned = r.yes(0.5), here = step > 0 && r.yes(aim === 'free' ? 0.65 : aim === 'bomb' ? 0.55 : aim === 'clear' && k ? 0.35 : 0); lv.police = { x: -5, here }; if (here) { lv.brief += ' Police outside.'; lv.call = lv.brief; }
   return turned ? flip(lv, W) : lv;
@@ -170,7 +176,7 @@ export function faults(l: Level): string[] {
   l.spans.forEach((s, i) => { if (!seen.has(i) && s.y > B.y0 + 0.1) out.push('a floor you can\u2019t walk to'); });
   for (const g of l.guards) { if (!seen.has(at(g.x, g.y))) out.push('a man you can\u2019t reach'); if (g.b - g.a < 1 || at(g.a, g.y) !== at(g.b, g.y)) out.push('a beat that can\u2019t be walked'); if (Math.hypot(g.x - l.start.x, g.y - l.start.y) < 9.8 || Math.min(Math.abs(g.a - l.start.x), Math.abs(g.b - l.start.x)) < 9.6) out.push('start in view'); }
   for (const h of l.hostages) if (!seen.has(at(h.x, h.y))) out.push('a hostage who can\u2019t leave');
-  for (const h of l.items ?? []) if (!seen.has(at(h.x, h.y))) out.push('a job you can\u2019t reach'); { const k = l.goal?.k, n = l.items?.length ?? 0; if ((k === 'steal' && n !== 1) || (k === 'bomb' && n < 2) || (k === 'lord' && (n !== 3 || l.goal!.boss === undefined || new Set(l.items!.map((q) => q.y)).size < 3 || l.items!.some((q) => q.y <= l.guards[l.goal!.boss!].y))) || (k === 'boss' && l.goal!.boss === undefined) || (k === 'free' && !l.hostages.length)) out.push('nothing to do'); }
+  for (const h of l.items ?? []) if (!seen.has(at(h.x, h.y))) out.push('a job you can\u2019t reach'); { const k = l.goal?.k, n = l.items?.length ?? 0; if ((k === 'steal' && n !== 1) || (k === 'bomb' && n < 2) || (k === 'lord' && l.goal!.v !== 'lord' && (l.goal!.boss === undefined || (l.goal!.v === 'twins' && l.goal!.two === undefined) || (l.goal!.v === 'everyman' && l.guards.filter((g) => g.fake).length < 3))) || (l.goal?.v === 'lord' && (n !== 3 || l.goal!.boss === undefined || new Set(l.items!.map((q) => q.y)).size < 3 || l.items!.some((q) => q.y <= l.guards[l.goal!.boss!].y))) || (k === 'boss' && l.goal!.boss === undefined) || (k === 'free' && !l.hostages.length)) out.push('nothing to do'); }
   l.rooms.forEach((a, i) => l.rooms.forEach((b, k) => { if (k > i && Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.05 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0.05) out.push('two rooms in one place'); })); // each patch of floor answers to one switch
   for (const s of l.stairs) for (const d of l.doors) if (Math.abs(d.y - s.y0) < 0.1 && Math.abs(d.x - s.x0) < 0.6) out.push('stairs in a doorway'); else if (Math.abs(d.y - s.y1) < 0.1 && Math.abs(d.x - s.x1) < 0.6) out.push('stairs in a doorway');
   const ways = l.panes.filter((p) => p.flat || Math.abs(p.x0 - B.x0) < 0.4 || Math.abs(p.x1 - B.x1) < 0.4).length + l.balconies.length; if (ways < 3) out.push('too few ways in');

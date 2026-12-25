@@ -4,8 +4,9 @@ import { band } from './rep';
 import { generate, levelOf, newCode, SORTS } from './gen';
 import { nobody, type Names } from './titles';
 import { twist, type Level, type Twist } from './level';
+import { ALL_FOES, teacher, type FoeId } from './foes';
 import { asksFor, SKIP, twists, type Ask } from './week';
-/** One run is a week: six calls, Monday to Saturday, each a choice of two buildings that have never been seen before. The last is always the Landlord. */
+/** One run is a week: six calls, Monday to Saturday, each a choice of two buildings that have never been seen before. The last is whoever has been behind it all week. */
 export const CALLS = 6;
 export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export type City = 'boards' | 'torch' | 'helmet' | 'grim';
@@ -17,13 +18,18 @@ export const CITY: Record<City, { name: string; does: string; news: string; sub:
 };
 export interface Log { glass: number; dark: number; dead: number; hard: number }
 export interface Done { id: string; a: string; b: string; dead: number; saved: number; lost: number; left: boolean; rest?: boolean; boss?: string; /** What you didn't go to. */ miss?: [string, string, string][]; /** Which side of the map you went. */ at?: number }
-export interface Run { on: boolean; kit: PowerId[]; ups: string[]; city: City[]; log: Log; done: Done[]; offer: string[]; next: string[]; news: City | ''; rep: number; told: number; /** Has been something other than Unknown this week. */ seen: boolean; origin: Origin | ''; names: Names; /** Still bleeding from last time. */ hurt: boolean; /** What ignoring yesterday's other crime did to today's. */ due: Twist[]; asks: (Ask | '')[]; /** Has been told they're Divisive. */ mixed: boolean }
-export const newRun = (): Run => ({ on: false, kit: [], ups: [], city: [], log: { glass: 0, dark: 0, dead: 0, hard: 0 }, done: [], offer: [], next: [], news: '', rep: 0, told: 0, seen: false, origin: '', names: nobody(), hurt: false, due: [], asks: [], mixed: false });
+export interface Run { on: boolean; kit: PowerId[]; ups: string[]; city: City[]; log: Log; done: Done[]; offer: string[]; next: string[]; news: City | ''; rep: number; told: number; /** Has been something other than Unknown this week. */ seen: boolean; origin: Origin | ''; names: Names; /** Still bleeding from last time. */ hurt: boolean; /** What ignoring yesterday's other crime did to today's. */ due: Twist[]; asks: (Ask | '')[]; /** Has been told they're Divisive. */ mixed: boolean; /** Who's behind it all. */ foe: FoeId; /** What you've learned from people like that. */ knows: PowerId[] }
+export const newRun = (): Run => ({ on: false, kit: [], ups: [], city: [], log: { glass: 0, dark: 0, dead: 0, hard: 0 }, done: [], offer: [], next: [], news: '', rep: 0, told: 0, seen: false, origin: '', names: nobody(), hurt: false, due: [], asks: [], mixed: false, foe: 'lord', knows: [] });
+export const isFoeId = (f: unknown): f is FoeId => (ALL_FOES as unknown[]).includes(f);
+/** Powers this hero could have: a villain's is no use to you until you've beaten them. */
+export const pool = (r: { knows: PowerId[] }): PowerId[] => ALL_POWERS.filter((k) => !teacher(k) || r.knows.includes(k));
+/** From outside your origin. */
+export const wild = (r: Run, k: string): k is PowerId => k in POWERS && !!r.origin && POWERS[k as PowerId].from !== r.origin;
 export const slotsAt = (done: number) => (done >= 4 ? 3 : done >= 2 ? 2 : 1);
 const shuffle = <X>(a: X[], rnd: () => number) => a.map((v) => ({ v, r: rnd() })).sort((p, q) => p.r - q.r).map((q) => q.v);
 /** Who's calling: two crimes of different sorts, a little more dangerous every time. You can only stop one. On Saturday there's only one that matters. */
 export function scout(r: Run, rnd: () => number): string[] {
-  if (r.next.length) return r.next; const step = r.done.length; if (step >= CALLS - 1) { r.asks = ['']; return (r.next = [newCode('lord', CALLS - 1, rnd)]); }
+  if (r.next.length) return r.next; const step = r.done.length; if (step >= CALLS - 1) { r.asks = ['']; return (r.next = [newCode(r.foe, CALLS - 1, rnd)]); }
   const sorts = shuffle(SORTS, rnd).slice(0, 2), goal = (c: string) => generate(c).goal!.k; r.next = sorts.map((s) => newCode(s, step, rnd));
   for (let i = 0; i < 12 && goal(r.next[0]) === goal(r.next[1]); i++) r.next[1] = newCode(sorts[1], step, rnd); // never the same job twice
   const a = asksFor(r), who = rnd() < 0.65 ? (rnd() < 0.5 ? 0 : 1) : -1, ask = a[Math.floor(rnd() * a.length)]; r.asks = [0, 1].map((i) => (i === who ? ask : '')); return r.next;
@@ -34,17 +40,19 @@ export const site = (r: Run, id: string): Level => twist(levelOf(id), twists(r))
 export function skip(r: Run, ids: string[]): [string, number][] {
   r.due = []; const l: [string, number][] = []; for (const id of ids) { const g = levelOf(id), q = SKIP[g.goal!.k]; if (q.t) r.due.push(q.t); if (q.rep) l.push([`Didn\u2019t come to ${g.place ?? g.name}`, q.rep]); } return l;
 }
-/** Your first power: three big ones from where you came from. */
-export const firsts = (o: Origin, rnd: () => number): PowerId[] => shuffle(ALL_POWERS.filter((k) => POWERS[k].from === o && POWERS[k].use !== 'keep'), rnd).sort((a, b) => +!!POWERS[b].big - +!!POWERS[a].big).slice(0, 3);
-/** Rewards. An empty slot brings a new power; the rest grow what you have. All but one come from your origin, and that one can be anything. */
+/** Your first power: three from where you came from, and if you've learned one of theirs it's always there. */
+export const firsts = (o: Origin, rnd: () => number, knows: PowerId[] = []): PowerId[] => shuffle(pool({ knows }).filter((k) => POWERS[k].from === o && POWERS[k].use !== 'keep'), rnd).sort((a, b) => +!!teacher(b) - +!!teacher(a) || +!!POWERS[b].big - +!!POWERS[a].big).slice(0, 3);
+/** Rewards. An empty slot brings a new power; the rest grow what you have. Whenever there's a slot to fill, the last card is a wildcard: a power from somewhere else entirely. */
 export function rewards(r: Run, rnd: () => number, thanks = false): string[] {
-  const n = band(r.rep) === 2 || thanks ? 4 : 3, out: string[] = [], home = (k: string) => { const f = fromOf(k); return !f || f === r.origin || r.kit.includes(UPS[k]?.p as PowerId); }, away = () => out.filter((k) => !home(k)).length, add = (k?: string) => { if (k && out.length < n && !out.includes(k) && (home(k) || !away())) out.push(k); };
-  const ok = shuffle(Object.keys(UPS).filter((u) => open(u, r.kit, r.ups)), rnd), room = slotsAt(r.done.length) - slotted(r.kit).length, fresh = shuffle(ALL_POWERS.filter((k) => !r.kit.includes(k) && POWERS[k].use !== 'keep'), rnd), mine = fresh.filter(home), suits = (k: PowerId) => r.kit.some((h) => POWERS[h].suits.includes(k) || POWERS[k].suits.includes(h));
+  const all = band(r.rep) === 2 || thanks ? 4 : 3, empty = slotsAt(r.done.length) > slotted(r.kit).length, n = empty ? all - 1 : all, out: string[] = [], home = (k: string) => { const f = fromOf(k); return !f || f === r.origin || r.kit.includes(UPS[k]?.p as PowerId); }, away = () => out.filter((k) => !home(k)).length, add = (k?: string) => { if (k && out.length < n && !out.includes(k) && (home(k) || (!empty && !away()))) out.push(k); };
+  const ok = shuffle(Object.keys(UPS).filter((u) => open(u, r.kit, r.ups)), rnd), room = slotsAt(r.done.length) - slotted(r.kit).length, fresh = shuffle(pool(r).filter((k) => !r.kit.includes(k) && POWERS[k].use !== 'keep'), rnd), mine = fresh.filter(home), suits = (k: PowerId) => r.kit.some((h) => POWERS[h].suits.includes(k) || POWERS[k].suits.includes(h));
+  const ups = ok.filter((u) => UPS[u].p && !UPS[u].and);
   add(ok.find((u) => UPS[u].and));
-  if (room > 0) { const a = mine.find(suits) ?? mine[0]; add(a); add(rnd() < 0.5 ? fresh.find((k) => !home(k)) : mine.find((k) => k !== a)); }
-  const grow = ok.filter((u) => UPS[u].p && !UPS[u].and); // both roads together, when you've a choice of road
-  const two = grow.find((u) => UPS[u].not && grow.includes(UPS[u].not!)); if (room <= 0 && two) { add(two); add(UPS[two].not); } grow.forEach((u) => { if (!out.some((o) => UPS[o]?.p === UPS[u].p)) add(u); });
-  const extra = shuffle([...ok.filter((u) => !UPS[u].p), ...(r.kit.includes('skin') ? [] : ['skin'])], rnd); if (out.length < n) add(extra[0]); grow.forEach(add); extra.forEach(add); for (const k of [...extra, ...(room > 0 ? fresh : [])]) if (out.length < n && !out.includes(k)) out.push(k); return out;
+  if (room > 0) { const a = mine.find(suits) ?? mine[0]; add(a); if (n > 2 || !ups.length) add(mine.find((k) => k !== a)); }
+  const grow = ups; // both roads together, when you've a choice of road
+  const extra = shuffle([...ok.filter((u) => !UPS[u].p), ...(r.kit.includes('skin') || r.origin !== 'alien' ? [] : ['skin'])], rnd).sort((a, b) => +!!UPS[b]?.needs - +!!UPS[a]?.needs);
+  const two = grow.find((u) => UPS[u].not && grow.includes(UPS[u].not!)); if (room <= 0 && two) { add(two); add(UPS[two].not); if (rnd() < 0.3) add(extra[0]); } grow.forEach((u) => { if (!out.some((o) => UPS[o]?.p === UPS[u].p)) add(u); });
+  if (out.length < n) add(extra[0]); grow.forEach(add); extra.forEach(add); for (const k of [...extra, ...(room > 0 ? mine : [])]) if (out.length < n && !out.includes(k)) out.push(k); const w = empty && fresh.find((k) => wild(r, k)); if (w) out.push(w); return out;
 }
 export function take(r: Run, id: string) { if (id in POWERS) r.kit.push(id as PowerId); else r.ups.push(id); r.offer = []; }
 const LIMIT: [City, keyof Log, number][] = [['boards', 'glass', 3], ['torch', 'dark', 2], ['helmet', 'hard', 4]];

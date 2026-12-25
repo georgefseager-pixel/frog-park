@@ -125,4 +125,4 @@ function errand(w: World, g: Guard) {
 }
 /** An officer close by keeps a man's hands up. */
 export const minded = (w: World, g: Guard) => !!w.cops?.in && w.guards.some((o) => o.cop && upright(o) && o.st !== 'stun' && Math.hypot(o.x - g.x, o.y - g.y) < 14);
-export const crooks = (w: World) => w.guards.filter((g) => !g.cop);
+export const crooks = (w: World) => w.guards.filter((g) => !g.cop && !g.fake);

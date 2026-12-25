@@ -529,8 +529,30 @@ This document.
 
 - The remaining powers, with upgrades and combinations
 - The remaining enemies, buildings and mission types
-- Three villains, each a building-sized puzzle and not just a big health bar
+- ~~Three villains~~ Eight, built early (below)
 - Different starting heroes, and a daily seed
+
+**Built early (0.11.0): the villains.** One is behind each week: somebody you haven't beaten, for as long as there is one, and never the same one twice running. The papers are about them from Monday.
+
+| Villain | Where | The puzzle | Teaches you |
+|---|---|---|---|
+| The Landlord | Eden Tower | Three fuse boxes power his shield | |
+| The Proctor Twins | Their club | Drop one and the other picks him up | |
+| Doctor Again | Hospital | Her men get back up unless tied or dead | |
+| The Major | A dark house | He hunts you, and always knows where you are | |
+| Overtime | Clock museum | Goes back four seconds when you beat him | Rewind (Radiation) |
+| Switch | Removals depot | Swaps with one of her men when hit | Switch places (Alien) |
+| Mister Everyman | Office tower | Four of him. Fakes glow in the dark | Decoy (Gadgets) |
+| Hush | Private bank | Only she can hear, but what one sees they all know | Hush (Occult) |
+
+- Beat one who has a power and you know it for good: the next hero from that origin is always offered it, and anyone else can draw it as a wildcard. It adds a choice, not strength.
+- **Wildcards.** Whenever a power slot is empty, the last card is a marked Wildcard from another origin.
+- **Upgrades** lead with the power they grow, and describe what that power now does.
+
+| Still to find out | How |
+|---|---|
+| Is any villain unfair, or a pushover? | Practice, Villains |
+| Is Rewind too forgiving? | `rewindWait` in tuning |
 
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**

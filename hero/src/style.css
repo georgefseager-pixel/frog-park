@@ -158,3 +158,12 @@ body #app .title .tops{display:flex;gap:8px;align-items:center;width:100%;margin
 .line{display:flex;gap:4px 18px;flex-wrap:wrap;margin-bottom:7px}.line .mine{margin:0}.mine.foe b{color:#ffc46b}.top .b.rest{margin-right:auto}.top .of.bleed{margin-right:0}
 .away .miss{margin:0}
 .town.last .cut{height:112px}
+.trio .root{display:flex;align-items:center;gap:7px;font:700 18px/1.1 'Barlow Condensed',sans-serif;color:var(--ac);background:rgba(4,6,14,.45);margin:0 -14px 2px;padding:5px 44px 5px 14px}.trio .root svg{width:24px;height:24px}.trio .n s{text-decoration:none;color:var(--ac);margin-right:-3px}
+.trio .wild{border-radius:6px!important;clip-path:none!important;outline:3px dashed #ffd34d;outline-offset:-3px;--ac:#ffd34d;padding-top:0;background-color:#2a2208}.trio .wild:before{display:none}.trio .wild i{display:flex;justify-content:space-between;align-items:baseline;margin:0 -14px 4px;padding:7px 14px 6px;background:#ffd34d;color:#1a1406;font:400 22px/1 Anton,Impact,sans-serif;text-transform:uppercase}.trio .wild i small{font:700 16px/1 'Barlow Condensed',sans-serif;text-transform:none;position:relative;z-index:1}.trio .wild>svg:first-child{display:none}
+.mine em{font-style:normal;font-weight:700;font-size:14px;line-height:1;background:#ffd34d;color:#1a1406;border-radius:3px;padding:2px 5px}
+.trio .ic svg.no{opacity:.22}
+.lesson .big svg{width:clamp(54px,19vh,96px);height:clamp(54px,19vh,96px);fill:#ffd34d;filter:drop-shadow(0 0 18px rgba(255,211,77,.6))}.lesson h2{font-size:clamp(38px,15vh,72px)!important}
+.rogues{grid-template-columns:repeat(4,minmax(0,1fr))}.rogues button{min-height:0}.rogues i{display:flex;align-items:center;gap:6px;color:#ffd34d}.rogues i svg{width:20px;height:20px;fill:#ffd34d}.rogues u{text-decoration:none;color:var(--mint);font-weight:700}
+.trio .root{flex-wrap:wrap;gap:3px 12px}.trio .root span{display:flex;align-items:center;gap:7px;white-space:nowrap}.trio:has(button:nth-child(4)) .root{font-size:17px;padding-right:14px}
+.jobs.rogues{display:grid;gap:8px}.rogues button{font-size:16px;line-height:1.15;padding:9px 12px}
+@media (max-height:360px){.town:not(.last) .cut{height:36px}.town:not(.last) .map{width:184px}}

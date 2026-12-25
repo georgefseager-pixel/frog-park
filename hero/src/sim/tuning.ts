@@ -11,7 +11,7 @@ export const DEFAULTS = {
   guardWalk: 1.3, guardRun: 3.3,
   thugRun: 4.4, thugSwing: 0.4, shotRange: 7, shotSteady: 0.65, shotReload: 1.9, lookSees: 9.5, radio: 1.5, flySpeed: 9, flyTime: 5, flyRefill: 2, ramSpeed: 6, forceLeap: 1.35, punch: 15, liftTime: 3.5, laserWait: 4, speedTime: 4, speedWait: 10, speedRun: 1.6, speedSlow: 6, iceReach: 7, iceTime: 9, iceWait: 5, hideTime: 6, hideWait: 12, blastReach: 7.5, blastWait: 4, blastPush: 17, fieldTime: 4, fieldWait: 10, reachFar: 14, shadowWait: 2.5, voiceWait: 4, voiceLoud: 8, teleReach: 12, teleWait: 0.8, voltWait: 9, voltDark: 15, voltReach: 5, smashSpeed: 6.5, throwMax: 18, rounds: 6, gunGap: 0.3, holdUp: 2.4, holdUpMax: 10, nerve: 1.8, tie: 0.8, threat: 4.5, deadlyFall: 3, untie: 0.7,
   hookReach: 13, hookSpeed: 19, hookWait: 0.9, smokeTime: 7, smokeR: 2.4, bladeStun: 3, boomKill: 2, boomPush: 3.8, phaseTime: 2.5, phaseWait: 10, mindTime: 6, mindWait: 10, mindReach: 12, fuse: 50, defuse: 1,
-  police: 35, cuff: 1.1, copRun: 4.1, rattle: 1.3, copWild: 0.3, crookWild: 0.12, eye: 5,
+  police: 35, cuff: 1.1, copRun: 4.1, rattle: 1.3, copWild: 0.3, crookWild: 0.12, eye: 5, again: 8, twins: 12, surgeon: 14, major: 5, rewindWait: 14, swapWait: 5, hushTime: 8, hushWait: 12, decoyTime: 8,
 };
 export type Tuning = typeof DEFAULTS;
 export const T: Tuning = { ...DEFAULTS };

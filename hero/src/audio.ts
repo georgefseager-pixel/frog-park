@@ -101,6 +101,13 @@ export class Sound {
       case 'boom': this.o('sine', 120, 20, 1.3, 1); this.n(0.9, 'lowpass', 4000, 60, 1); this.n(1.6, 'lowpass', 500, 50, 0.6, 1, 0.1); this.o('sawtooth', 200, 30, 0.4, 0.5); break;
       case 'flash': this.n(0.25, 'highpass', 1500, 5000, 1); this.o('sine', 3100, 3000, 1.6, 0.09); this.o('sine', 140, 40, 0.3, 0.7); break;
       case 'phase': this.o('sine', 300, 1300, 0.45, 0.16); this.o('sine', 304, 1210, 0.5, 0.16); this.n(0.4, 'bandpass', 600, 2800, 0.18, 5); break;
+      case 'rewind': case 'rewound': if (v) break; this.o('sawtooth', 120, 1500, 0.35, 0.16); this.o('sine', 300, 2400, 0.4, 0.14); this.n(0.4, 'bandpass', 500, 5000, 0.35); break;
+      case 'swapped': this.o('sine', 1400, 300, 0.12, 0.22); this.o('sine', 300, 1400, 0.12, 0.2, 0.09); this.n(0.15, 'highpass', 3000, 5000, 0.2); break;
+      case 'pop': this.o('sine', 420, 90, 0.12, 0.4); this.n(0.18, 'bandpass', 1800, 600, 0.4); break;
+      case 'decoy': this.o('triangle', 520, 780, 0.12, 0.2); this.o('triangle', 520, 780, 0.12, 0.2, 0.13); break;
+      case 'hush': this.o('sine', 660, 60, 0.7, 0.22); this.n(0.6, 'lowpass', 2400, 90, 0.3); break;
+      case 'rise': this.o('triangle', 160, 420, 0.4, 0.26); this.o('triangle', 240, 630, 0.4, 0.16, 0.08); break;
+      case 'track': this.o('sine', 1150, 1130, 0.09, 0.1); break;
       case 'mind': this.o('sine', 720, 180, 0.7, 0.2); this.o('sine', 762, 170, 0.8, 0.2); this.o('sawtooth', 90, 70, 0.6, 0.12); break;
       case 'item': [659, 988, 1319].forEach((q, i) => this.o('triangle', q, q, 0.22, 0.16, i * 0.07)); break;
       case 'done': [294, 440, 587, 880].forEach((q, i) => this.o('triangle', q, q, 0.55, 0.15, i * 0.09)); break;

@@ -1,4 +1,6 @@
 import type { GoalKind, Level, Twist } from './level';
+import { FOES, teacher, type FoeId } from './foes';
+import { ALL_POWERS, type PowerId } from './powers';
 import { band } from './rep';
 import type { Run } from './run';
 /** What happens to a crime you don't stop. You can see it on the card before you choose. */
@@ -33,11 +35,8 @@ export function meanwhile(l: Pick<Level, 'goal' | 'place' | 'name'>, used: strin
 }
 const SICK: Story[] = [['Hero takes day off', 'Crime does not'], ['No sign of hero', 'Pharmacy reports large sale of bandages'], ['Hero “resting”, says someone', 'City had a bad night']];
 export const rested = (r: Run): Story => SICK[r.done.filter((d) => d.rest).length % SICK.length];
-/** Eden Tower, all week. */
-export const RUMOUR: Story[] = [['Mystery buyer takes Eden Street', 'All of it'], ['Rents double overnight', 'Tenants blame “the Landlord”'], ['Every gang in the city pays the same rent', 'It’s due on Saturday'], ['Landlord buys police station', 'Officers now sublet'], ['Landlord fits cameras in every room', 'He says they’re for you'], ['Landlord: “Come up. I dare you.”', 'Eden Tower, top floor']];
-
 /** How it ended. */
-export type Cause = 'shot' | 'police' | 'bomb' | 'fall' | 'lord' | 'taker';
+export type Cause = 'shot' | 'police' | 'bomb' | 'fall' | 'foe' | 'taker';
 const sum = (r: Run) => { const n = r.done.filter((d) => !d.rest), s = (f: (d: Run['done'][0]) => number) => n.reduce((a, d) => a + f(d), 0); return { n: n.length, dead: s((d) => d.dead), saved: s((d) => d.saved), lost: s((d) => d.lost), left: n.filter((d) => d.left).length }; };
 const word = (n: number) => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][n] ?? String(n);
 /** The death notice: most particular thing first, and not one you've had lately. */
@@ -46,7 +45,7 @@ export function obituary(r: Run, why: Cause, had: string[] = []): Story {
   if (why === 'bomb') l.push(['Hero found at four addresses', 'Bomb squad: “We did ring.”'], ['Hero was still inside', 'The clock was working perfectly']);
   if (why === 'fall') l.push(fly ? ['Flying man falls', 'He knew how, say friends. He just didn’t'] : ['Hero jumps, building shorter than expected', 'Pavement unhurt'], ['Gravity stops hero', 'It had been trying all week']);
   if (why === 'police') l.push(b === 2 ? ['Police shoot city’s favourite', 'Station gets a lot of angry cake'] : ['Police shoot hero', 'Resisting arrest, says the report'], ['Officers end week-long hunt', 'He was in a cape. It took a week']);
-  if (why === 'lord') l.push(['Landlord evicts hero', 'Deposit will not be returned'], ['Hero dies at Eden Tower', 'Landlord bills estate for the window'], ['He got as far as the Landlord', 'Nobody else has']);
+  const F = FOES[r.foe]; if (why === 'foe') l.push(F.obit, [`Hero dies at ${F.place}`, r.foe === 'lord' ? 'Landlord bills estate for the window' : 'Flowers already ordered, dated Monday'], [`He got as far as ${F.what}`, 'Nobody else has']);
   if (n === 0) l.push(['Unknown man in cape found dead', 'Police checking local parties'], ['Man in costume dies on first night', 'Neighbours “thought he was a waiter”']);
   if (is('untouched')) l.push(['Untouchable man touched', 'Once was enough']); if (is('ghost')) l.push(['Hero seen at last', 'He looked surprised too']); if (is('quitter')) l.push(['Hero dies on the one day he stayed', 'Friends say it was out of character']);
   if (is('butcher')) l.push(['Hostages hold small party', 'Killer in cape is dead']); if (is('copkiller')) l.push(['Cop killer dead', 'Officers finish on time for once']); if (is('home')) l.push(['He got everyone home but himself', `${saved} people at the graveside`]);
@@ -60,9 +59,15 @@ export function obituary(r: Run, why: Cause, had: string[] = []): Story {
 }
 /** What he leaves behind. */
 export function survivedBy(r: Run): string { const { dead, saved } = sum(r); return `He is survived by ${saved ? `${word(saved)} ${saved === 1 ? 'hostage' : 'hostages'}` : 'nobody he saved'}${dead ? `. ${word(dead)[0].toUpperCase() + word(dead).slice(1)} ${dead === 1 ? 'other wasn\u2019t' : 'others weren\u2019t'} so lucky` : ' and every criminal he met'}.`; }
-/** Sunday's front page, if you make it that far. `boss` is how you left the Landlord. */
+/** Sunday's front page, if you make it that far. `boss` is how you left the villain. */
 export function sunday(r: Run): Story {
   const { dead, lost } = sum(r), st = r.done[r.done.length - 1]?.boss ?? '', b = band(r.rep), gone = st === 'dead' || st === 'ko';
+  const N = FOES[r.foe].name; if (r.foe !== 'lord') {
+    if (!gone) return [`${N} still in business`, b === 2 ? 'City forgives hero anyway' : 'Open again on Monday'];
+    if (st === 'dead') return b === -2 ? [`${N} dead. City has someone worse`, 'Nobody voted for him'] : b > 0 ? [`${N} dead, nobody asks how`, 'Hero “was with us all evening”, say 400 people'] : [`${N} dead`, b < 0 ? 'Rivals leave city in a hurry' : 'City gets first quiet Sunday in years'];
+    if (!dead && !lost) return ['A whole week and nobody died', `${N} in custody, asking for a better lawyer`]; if (b === 2) return [`${N} jailed, street party today`, 'Bring a dish. He’s coming'];
+    return b < 0 ? [`${N} asked to be arrested`, 'Cell “the safest place in the city”'] : [`${N} behind bars`, b > 0 ? 'Neighbours sleep through Saturday for once' : 'Rival gangs send a card'];
+  }
   if (!gone) return b === 2 ? ['Landlord still in business', 'City forgives hero, pays rent'] : ['Landlord still in business', 'Rents up again on Monday'];
   if (st === 'dead') return b === -2 ? ['Landlord dead. City has a new one', 'Nobody voted for him'] : b > 0 ? ['Landlord dead, nobody asks how', 'Hero “was with us all evening”, say 400 people'] : b < 0 ? ['Landlord thrown out', 'He owned the window, too'] : ['Landlord dead', 'Tenants told rent is “probably cancelled”'];
   if (!dead && !lost) return ['A whole week and nobody died', 'Landlord in custody, asking who to complain to']; if (b === 2) return ['Landlord jailed, street party today', 'Bring a dish. He’s coming']; if (b < 0) return ['Landlord begs to be arrested', 'Cell “the safest place in the city”'];
@@ -71,16 +76,18 @@ export function sunday(r: Run): Story {
 
 // ---------------------------------------------------------------- what stays with you between weeks: more variety, never more strength
 
-export interface Prog { weeks: number; lord: boolean; far: number; looks: string[]; obits: string[] }
-export const fresh = (): Prog => ({ weeks: 0, lord: false, far: 0, looks: [], obits: [] });
+export interface Prog { weeks: number; /** Who you've beaten, ever, and who it was last week. */ beat: FoeId[]; foe: string; far: number; looks: string[]; obits: string[] }
+export const fresh = (): Prog => ({ weeks: 0, beat: [], foe: '', far: 0, looks: [], obits: [] });
 /** Calls you have to have got through in one week before this origin turns up. */
 export const NEEDS: Record<string, number> = { gadget: 0, alien: 0, rad: 2, occult: 4 };
 export const known = (p: Prog, o: string) => p.far >= (NEEDS[o] ?? 0);
-export interface Won { looks: string[]; origins: string[] }
+export interface Won { looks: string[]; origins: string[]; powers: PowerId[] }
+/** What you've learned from the people you've beaten. */
+export const learned = (p: Pick<Prog, 'beat'>): PowerId[] => ALL_POWERS.filter((k) => p.beat.includes(teacher(k)!));
 /** Look at a week, finished or not, and hand over anything it has earned. */
 export function unlock(p: Prog, r: Run, over: boolean): [Prog, Won] {
-  const { dead } = sum(r), n = r.done.length, o: Prog = { ...p, far: Math.max(p.far, n), looks: p.looks.slice() }, done = over && n >= 6, last = r.done[n - 1], b = band(r.rep), got = (id: string, yes: boolean) => { if (yes && !o.looks.includes(id)) o.looks.push(id); };
-  if (done) o.weeks++; const lord = last?.boss === 'dead' || last?.boss === 'ko'; if (lord) o.lord = true;
-  got('orange', done); got('white', done && !dead); got('gold', done && b === 2); got('black', done && b === -2); got('red', lord); got('violet', r.names.worn.includes('ghost')); got('blue', r.names.worn.includes('untouched'));
-  return [o, { looks: o.looks.filter((q) => !p.looks.includes(q)), origins: Object.keys(NEEDS).filter((q) => known(o, q) && !known(p, q)) }];
+  const { dead } = sum(r), n = r.done.length, o: Prog = { ...p, far: Math.max(p.far, n), looks: p.looks.slice(), beat: p.beat.slice() }, done = over && n >= 6, last = r.done[n - 1], b = band(r.rep), got = (id: string, yes: boolean) => { if (yes && !o.looks.includes(id)) o.looks.push(id); };
+  if (done) o.weeks++; const lord = last?.boss === 'dead' || last?.boss === 'ko'; if (lord && !o.beat.includes(r.foe)) o.beat.push(r.foe);
+  got('orange', done); got('white', done && !dead); got('gold', done && b === 2); got('black', done && b === -2); got('red', lord && r.foe === 'lord'); got('violet', r.names.worn.includes('ghost')); got('blue', r.names.worn.includes('untouched'));
+  return [o, { looks: o.looks.filter((q) => !p.looks.includes(q)), origins: Object.keys(NEEDS).filter((q) => known(o, q) && !known(p, q)), powers: learned(o).filter((q) => !learned(p).includes(q)) }];
 }

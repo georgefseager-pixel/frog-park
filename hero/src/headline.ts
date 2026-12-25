@@ -1,6 +1,8 @@
+import { down } from './sim/sim';
+import { FOES, type FoeId } from './sim/foes';
 import { crooks } from './sim/police';
 import type { World } from './sim/sim';
-export interface Tally { id: string; men: number; time: number; ko: number; dead: number; up: number; pounces: number; quiet: number; windows: number; spotted: number; shots: number; friendly: number; noise: number; wounded: boolean; falls: number; burnt: number; shattered: number; returned: number; rammed: number; walls: number; volts: number; flown: number; disarmed: number; thrown: number; tied: number; fired: number; oops: number; held: number; saved: number; lost: number; untied: number; executed: number; brawl: number; hostages: number; left: boolean; burst: number; boom: boolean; broke: string[]; goal: string; what: string; boss: string; police: number; arrests: number; cops: boolean; copDown: number; copKill: number; copLost: number; copFreed: number; nicked: boolean; place?: string; them?: string }
+export interface Tally { id: string; men: number; time: number; ko: number; dead: number; up: number; pounces: number; quiet: number; windows: number; spotted: number; shots: number; friendly: number; noise: number; wounded: boolean; falls: number; burnt: number; shattered: number; returned: number; rammed: number; walls: number; volts: number; flown: number; disarmed: number; thrown: number; tied: number; fired: number; oops: number; held: number; saved: number; lost: number; untied: number; executed: number; brawl: number; hostages: number; left: boolean; burst: number; boom: boolean; broke: string[]; goal: string; what: string; foe: string; boss: string; police: number; arrests: number; cops: boolean; copDown: number; copKill: number; copLost: number; copFreed: number; nicked: boolean; place?: string; them?: string }
 type Feat = [string, string, (t: Tally) => boolean];
 const ALL: Feat[] = [
   ['saved', 'Every hostage saved', (t) => t.saved === t.hostages], ['mercy', 'Nobody dies', (t) => t.dead + t.lost + t.copLost + t.copKill === 0], ['unseen', 'Never spotted', (t) => t.spotted === 0], ['hush', 'No glass broken', (t) => t.windows === 0],
@@ -11,7 +13,7 @@ export function tally(w: World, pounces: number, quiet: number, falls: number): 
   const men = crooks(w), G = (s: string) => men.filter((g) => g.st === s).length, H = (...s: string[]) => w.hostages.filter((q) => s.includes(q.st)).length, tied = men.filter((g) => g.st === 'ko' && g.tied).length, ko = G('ko') - tied, dead = G('dead');
   // the clock runs from the moment you go in to the moment it was over: watching first is free
   return { place: w.lv.place, them: w.lv.them, id: w.lv.id, men: men.length, time: w.entered ? Math.max(0, (w.cleared || w.tick) - w.entered) / 60 : 0, ko, dead, burnt: w.stats.burnt, shattered: w.stats.shattered, returned: w.stats.returned, rammed: w.stats.rammed, walls: w.stats.walls, volts: w.stats.volts, flown: w.stats.flown, disarmed: w.stats.disarmed, thrown: w.stats.thrown, tied, fired: w.stats.fired, oops: w.stats.oops, up: men.length - ko - tied - dead, pounces, quiet, falls, windows: w.stats.glass, spotted: w.stats.spotted, shots: w.stats.shots, friendly: w.stats.friendly, noise: w.stats.noise, wounded: w.hero.wounds > w.carried, held: w.cleared ? 0 : H('held'), saved: H('free', 'safe') + (w.cleared ? H('held') : 0), // with nobody left to hold them, the police can do the untying
-     lost: H('dead'), untied: w.stats.untied, burst: w.stats.burst, boom: w.boom, broke: w.broke, goal: w.lv.goal?.k ?? 'clear', what: w.lv.goal?.what ?? '', boss: w.guards.find((g) => g.boss)?.st ?? '', executed: w.stats.executed, brawl: w.stats.brawl, hostages: w.hostages.length, left: w.over === 3,
+     lost: H('dead'), untied: w.stats.untied, burst: w.stats.burst, boom: w.boom, broke: w.broke, goal: w.lv.goal?.k ?? 'clear', what: w.lv.goal?.what ?? '', foe: w.lv.goal?.v ?? '', boss: ((b) => (b.length && b.every(down) ? (b.some((g) => g.st === 'dead') ? 'dead' : 'ko') : b[0]?.st ?? ''))(w.guards.filter((g) => g.boss)), executed: w.stats.executed, brawl: w.stats.brawl, hostages: w.hostages.length, left: w.over === 3,
     police: w.stats.police, arrests: w.stats.arrests, cops: !!w.cops?.here, copDown: w.stats.copDown, copKill: w.stats.copKill, copLost: w.stats.copLost, copFreed: w.stats.copFreed, nicked: !!w.cops?.nicked };
 }
 const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen'], num = (n: number) => NUM[n] ?? String(n), few = (n: number) => num(n).toLowerCase();
@@ -31,7 +33,12 @@ function* stories(t: Tally): Generator<[string, string]> {
   if (t.copKill > 0) return yield [`Hero kills ${t.copKill === 1 ? 'police officer' : low(police(t.copKill))}`, 'Police told to shoot on sight'];
   if (t.nicked) return yield [`Hero arrested at ${at}`, t.up ? still : 'Officers ask for an autograph, then fingerprints'];
   if (t.boom) return yield [`Bomb destroys ${at}`, 'Hero was inside at the time'];
-  if (t.goal === 'lord' && (t.boss === 'dead' || t.boss === 'ko')) { // the end of the week
+  const F = FOES[t.foe as FoeId]; if (t.goal === 'lord' && t.foe !== 'lord' && F) {
+    if (t.left) return yield [F.left[0], t.saved ? `Took ${low(held(t.saved))} with him, at least` : F.left[1]];
+    if (t.boss === 'dead' && t.dead === t.men) return yield [`${F.place} is empty`, `${F.what[0].toUpperCase() + F.what.slice(1)} and everyone else there is dead`];
+    if (t.boss === 'dead') return yield F.dead; if (t.boss === 'ko') return yield t.lost ? [`${F.name} caught, ${low(held(t.lost))} dead`, still] : F.caught;
+  }
+  if (t.goal === 'lord' && t.foe === 'lord' && (t.boss === 'dead' || t.boss === 'ko')) { // the end of the week
     if (t.boss === 'dead' && t.dead === t.men) return yield ['Eden Tower is vacant', 'Everyone who worked there is dead'];
     if (t.boss === 'dead') return yield [t.dead === 1 ? 'Only the Landlord died' : 'Landlord killed in his own penthouse', t.up ? `${men(t.up)} looking for work` : 'Lights went out all over Eden Tower'];
     if (t.dead + t.lost === 0 && t.spotted === 0) return yield ['Landlord arrested, saw nothing', 'He had 30 cameras'];

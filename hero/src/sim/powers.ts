@@ -1,4 +1,4 @@
-export type PowerId = 'fly' | 'shadow' | 'voice' | 'tele' | 'volt' | 'force' | 'skin' | 'laser' | 'speed' | 'ice' | 'hide' | 'blast' | 'field' | 'hook' | 'smoke' | 'blade' | 'bomb' | 'phase' | 'mind';
+export type PowerId = 'fly' | 'shadow' | 'voice' | 'tele' | 'volt' | 'force' | 'skin' | 'laser' | 'speed' | 'ice' | 'hide' | 'blast' | 'field' | 'hook' | 'smoke' | 'blade' | 'bomb' | 'phase' | 'mind' | 'rewind' | 'swap' | 'decoy' | 'hush';
 /** Where it all came from. You pick one at the start, and most of what you're offered comes from it. */
 export type Origin = 'gadget' | 'alien' | 'rad' | 'occult';
 export const ORIGINS: Record<Origin, { name: string; line: string; limit: string }> = {
@@ -32,9 +32,14 @@ export const POWERS: Record<PowerId, Power> = {
   bomb: { lethal: 'Lethal', from: 'gadget', name: 'Remote charge', family: 'control', use: 'tap', does: 'Leave it. Walk away. Boom.', catch: 'Loud', how: '<b>Tap again</b> to set it off', suits: ['hook', 'voice'] },
   phase: { from: 'rad', name: 'Phasing', family: 'move', use: 'tap', big: true, does: 'Walk through walls. Bullets go through you.', catch: '', how: '', suits: ['volt', 'blast'] },
   mind: { lethal: 'Lethal', from: 'occult', name: 'Possession', family: 'control', use: 'aim', big: true, does: 'Turn a man on his friends.', catch: '', how: '<b>Drag</b> to a man', suits: ['hide', 'voice'] },
+  rewind: { from: 'rad', name: 'Rewind', family: 'endure', use: 'tap', big: true, does: 'Take back the last three seconds.', catch: '', how: 'Everything goes back, <b>wounds too</b>', suits: ['speed', 'phase'] },
+  swap: { from: 'alien', name: 'Switch places', family: 'move', use: 'aim', big: true, does: 'Swap places with a man you can see.', catch: '', how: '<b>Drag</b> to a man', suits: ['fly', 'force'] },
+  decoy: { from: 'gadget', name: 'Decoy', family: 'control', use: 'tap', big: true, does: 'Leave a copy of yourself for them to chase.', catch: '', how: 'Now <b>go somewhere else</b>', suits: ['smoke', 'bomb'] },
+  hush: { from: 'occult', name: 'Hush', family: 'sense', use: 'tap', big: true, does: 'Make no sound at all for eight seconds.', catch: '', how: 'Break <b>anything</b>', suits: ['hide', 'shadow'] },
 };
 /** Gadgets don't recharge: this is all you've brought. */
-export const AMMO: Partial<Record<PowerId, number>> = { smoke: 3, blade: 4, bomb: 2 };
+export const AMMO: Partial<Record<PowerId, number>> = { smoke: 3, blade: 4, bomb: 2, decoy: 3 };
+/** Everything there is, whether or not anybody has taught it to you. */
 export const ALL_POWERS = Object.keys(POWERS) as PowerId[];
 export const SLOTS = 3;
 export const slotted = (kit: PowerId[]) => kit.filter((k) => POWERS[k].use !== 'keep');

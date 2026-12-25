@@ -13,6 +13,9 @@ export const ICONS: Record<PowerId, string> = {
   bomb: i('M4 9h16v12H4zM7 12v3h6v-3zM15 12v2h2v-2zM15 16v2h2v-2zM7 17v1h6v-1zM11 5h2v3h-2zM7 2c3-2 7-2 10 0l-1 1.700c-2.500-1.500-5.500-1.500-8 0z'),
   phase: i('M9 3a3 3 0 016 0 3 3 0 01-6 0zM12 7h4v7h-1v9h-3zM11 7H8v7h1v9h2V7zM3 8h3v2H3zM1 12h5v2H1zM3 16h4v2H3zM18 8h3v2h-3zM18 12h5v2h-5zM17 16h4v2h-4z'),
   mind: i('M12 1a9 9 0 019 9c0 3-1.500 5-3 6.500V23H8v-3H5v-5l-2-1 2-4a8 8 0 017-9zM12 5a5 5 0 00-5 5h2a3 3 0 113 3v2a5 5 0 000-10zM11 8.500a1.500 1.500 0 110 3 1.500 1.500 0 010-3z'),
+  rewind: i('M11 4v7.500L22 4v16L11 12.500V20L1 12z'), swap: i('M8 1v4h14v4H8v4L1 7zM16 11v4H2v4h14v4l7-6z'),
+  decoy: i('M8 2a3 3 0 110 6 3 3 0 010-6zM4 9h8v7h-2v6H6v-6H4zM15 3h2v2h-2zM18 3h2v2h-2zM15 6h2v2h-2zM18 6h2v2h-2zM14 10h2v2h-2zM17 10h2v2h-2zM20 10h2v2h-2zM14 14h2v2h-2zM18 14h2v2h-2zM15 18h2v4h-2zM18 18h2v4h-2z'),
+  hush: i('M10.500 1h3v22h-3zM4 9h4v2H6v2h2v2H4zM20 9h-4v2h2v2h-2v2h4zM1 11h2v2H1zM21 11h2v2h-2z'),
   force: i('M3 9h3V5h3v4h1V3h3v6h1V4h3v5h1V6h3v10l-4 6H9l-6-6z'), skin: i('M12 2l9 3v7c0 5-4 8-9 10-5-2-9-5-9-10V5z'),
 };
 /** The mark of each origin. */
