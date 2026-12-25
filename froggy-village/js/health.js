@@ -281,6 +281,7 @@ export function updateHealth(sim, dt) {
       const rate = s.dry * (sky === 'heat' ? 2.2 : 1) * (drought ? 1.4 : 1) * (sleeping ? 0.5 : 1) * (inside ? 0.5 : 1) * (f.near?.dew !== undefined ? 0.7 : 1) * (AREAS[areaAt(f.x)].dry || 1);
       f.wet = Math.max(0, f.wet - (step / WET_TIME) * rate);
     }
+    if (f.near?.fountain !== undefined && f.wet < 0.6) f.wet = 0.6; // the spray
     if (f.wet <= 0.001) {
       if (!f.dryWarn) { f.dryWarn = true; sim.emit('parched', { id: f.id, x: f.x, y: f.y }); }
       if (!held) hurt(f, (step * 0.5) / DAY, 'dry');

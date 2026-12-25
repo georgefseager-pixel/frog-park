@@ -3,6 +3,7 @@
 import { DAY, rect } from './town.js';
 import { areaAt, pondEdge } from './world.js';
 import { inDrought, raining } from './seasons.js';
+import { finished } from './works.js';
 
 // How dirty a pond is runs from 0 (clear) to 1 (foul), kept in town.murk by pond number.
 const DIP = 0.006;          // what one frog's dip in the big pond adds; a smaller pond dirties sooner
@@ -48,7 +49,7 @@ export function dip(sim, f, p) {
 
 // Every so often: the water clears, faster in the rain and slower in a drought.
 export function waterTick(sim, dt) {
-  const rate = CLEARS * (sim.world.frozen ? 0.5 : raining(sim.town) ? 2 : inDrought(sim.town) ? 0.3 : 1);
+  const rate = CLEARS * (sim.world.frozen ? 0.5 : raining(sim.town) ? 2 : inDrought(sim.town) ? 0.3 : 1) * (finished(sim.town, 'fountain') ? 1.6 : 1);
   for (const p of sim.world.ponds) if (murkOf(sim.town, p.id) > 0) stir(sim, p, -rate * dt);
 }
 

@@ -16,7 +16,21 @@ export function keeps(sim, what) {
   if (what === 'flies') return Math.ceil(mouths(sim) * (isWinter(sim.town) ? 0.5 : 1));
   if (what === 'reeds') return REED_KEEP;
   if (what === 'herbs') return 3;
+  if (what === 'pebbles') return forGreatWorks(sim.town);
   return 0;
+}
+
+// The pebbles that the next great work, or its next stage, is waiting for: the kiln leaves them be.
+function forGreatWorks(town) {
+  let n = 0;
+  for (const kind in KINDS) {
+    const k = KINDS[kind];
+    if (!k.stages || !unlocked(town, kind)) continue;
+    const b = town.buildings.find((x) => x.kind === kind);
+    if (!b) n = Math.max(n, k.stone || 0);
+    else if (!b.built) n = Math.max(n, k.stages[b.stage || 1]?.cost.pebbles || 0);
+  }
+  return Math.min(n, Math.floor(capacity(town, 'pebbles') * 0.7));
 }
 
 // Why a workshop is standing still: '' if it is not, or what it is waiting for.

@@ -16,6 +16,8 @@ import { pondName } from './water.js';
 import { RABBITS } from './rabbits.js';
 import { Title, summary } from './title.js';
 import { cleanName } from './levels.js';
+import { boardOf } from './outings.js';
+import { pictureAhead } from './pictures.js';
 
 const STEP = 1 / 60;
 // Three places to keep a town. The first is where towns were saved before there were three.
@@ -160,7 +162,7 @@ function stopPlacing() {
 }
 
 // Hedges, walls and stepping stones are laid one square after another.
-const inRows = (kind) => !!KINDS[kind].fence || !!KINDS[kind].paving;
+const inRows = (kind) => !!KINDS[kind].fence || !!KINDS[kind].paving || !!KINDS[kind].row;
 const canAfford = (kind) => canPay(sim.town, costOf(kind));
 let lastSquare = null;
 // Carries on the row in the direction of the last two, or finds any free square beside this one.
@@ -234,6 +236,7 @@ const act = {
   find: (id) => { const f = sim.frogs[id]; lookAt(f.x, f.y); },
   remove: (id) => { sim.remove(id); },
   growTown: () => { sound.unlock(); sim.growTown(); },
+  payStage: (id) => { sound.unlock(); if (sim.payStage(id)) { sound.chime(1.2); saveSoon = 0.5; } },
   feast: () => { sound.unlock(); if (sim.feast()) ui.close(); },
   enlarge: (id) => { sound.unlock(); sim.enlarge(id); },
   raidNow: () => {
@@ -591,7 +594,7 @@ function handle(e) {
       if (loudness(e.x, e.y) > 0.2) sound.croak(e.pitch * 0.7, loudness(e.x, e.y) * 0.7);
       break;
     case 'boing':
-      sound.boing(e.strength);
+      if (loudness(e.x, e.y) > 0.2) sound.boing(e.strength);
       break;
     case 'shove':
       sound.thud(0.4);
@@ -914,6 +917,36 @@ function handle(e) {
       buzz([30, 60, 30]);
       ui.toast(e.n === 1 && e.kinds[0] === 'scout' ? `A rabbit scout is sniffing round from ${e.from}! Flick it away` : `Rabbit raid from ${e.from}! Flick them, toss frogs at them, ring the bell`);
       break;
+    case 'lesson':
+      if (loudness(e.x, e.y) > 0.3) renderer.pop(e.x, e.y, 46, icon('i-star'));
+      break;
+    case 'taught':
+      sound.sparkle();
+      renderer.stars(e.x, e.y);
+      ui.toast(`${sim.frogs[e.id].name} has finished school`, [sim.frogs[e.id]]);
+      saveSoon = 1;
+      break;
+    case 'band': {
+      const vol = loudness(e.x, e.y);
+      sound.band(e.n, vol);
+      if (vol > 0.2 && e.n % 2) renderer.pop(e.x, e.y, 60, icon('i-note'));
+      break;
+    }
+    case 'dive':
+      if (loudness(e.x, e.y) > 0.2) { sound.whee(420, 0.8); sound.boing(0.8); }
+      break;
+    case 'stage':
+      sound.chime(1.2); sound.sparkle();
+      buzz([20, 40, 20]);
+      renderer.stars(e.x, e.y);
+      ui.toast(`The ${KINDS[e.kind].name.toLowerCase()} has its ${e.name}! Tap it to pay for the ${e.next}`);
+      save();
+      break;
+    case 'deed':
+      sound.chime(1.3);
+      ui.toast(`A deed is done: ${e.name}`);
+      saveSoon = 0.5;
+      break;
     case 'grew': {
       sound.chime(1.2); sound.chime(1.5);
       buzz([20, 40, 20]);
@@ -1143,6 +1176,7 @@ let showSpeed = false;
 let last = performance.now();
 let acc = 0;
 let hudT = 0;
+let lastPicture = 0;
 let autoSave = 30;
 const perfEl = document.getElementById('perf');
 function frame(now) {
@@ -1173,7 +1207,7 @@ function frame(now) {
 
   if (plan) {
     if (!plan.checked || speed === 0) recheck();
-    renderer.ghostPlan = { kind: plan.kind, cx: plan.cx, cy: plan.cy, ok: plan.ok };
+    renderer.ghostPlan = { kind: plan.kind, cx: plan.cx, cy: plan.cy, ok: plan.ok, dir: KINDS[plan.kind].bank ? boardOf(sim.world, plan)?.dir : 0 };
     ui.placing(plan);
     plan.checked = false; // frogs and stores change: look again next frame
   }
@@ -1185,6 +1219,8 @@ function frame(now) {
     ui.hud(speed);
     ui.refresh();
     updateHint(0.25);
+    // The build menu's pictures are taken ahead of time, one now and then while nothing much is going on.
+    if (!titleUp && !sim.held && !plan && !ui.open && now > 6000 && now - lastPicture > 700) lastPicture = pictureAhead(ui.pictured) ? now : Infinity;
   }
   if (saveSoon > 0) { saveSoon -= dt; if (saveSoon <= 0) save(); }
   autoSave -= dt * Math.max(speed, 0.2);

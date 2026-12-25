@@ -1,6 +1,6 @@
 // The town: its clock, its stores of flies and reeds, and the buildings on the grid.
 // Nothing here draws or touches the page.
-import { AREAS, areaAt, pondDepth, spanOf } from './world.js';
+import { AREAS, areaAt, pondDepth, pondEdge, pondAngle, spanOf } from './world.js';
 
 export const CELL = 50;     // buildings sit on a grid of squares this big
 export const DAY = 240;     // seconds in one day
@@ -104,6 +104,46 @@ export const KINDS = {
     name: 'Frog statue', w: 1, h: 1, cost: 12, work: 30, solid: true, tall: 70, deco: true, hp: 30, reach: 240, weight: 2,
     about: 'A stone frog, striking a pose. Cheers up frogs from further away, and counts as two decorations.',
   },
+  picket: {
+    name: 'Picket fence', w: 1, h: 1, cost: 1, work: 3, solid: false, tall: 28, deco: true, hp: 4, row: true, weight: 0.34,
+    about: 'White pickets that join up as you lay them. Just for looks: anyone can hop over.',
+  },
+  pinwheels: {
+    name: 'Pinwheels', w: 1, h: 1, cost: 3, work: 6, solid: false, tall: 50, deco: true, hp: 5,
+    about: 'Three bright pinwheels. The wilder the weather, the faster they whirl.',
+  },
+  lilytub: {
+    name: 'Lily tub', w: 1, h: 1, cost: 4, work: 8, solid: true, tall: 40, deco: true, hp: 8,
+    about: 'Half a barrel of water with lilies and bulrushes in it.',
+  },
+  arch: {
+    name: 'Rose arch', w: 2, h: 1, cost: 6, work: 14, solid: false, tall: 70, deco: true, hp: 8,
+    about: 'An arch of climbing roses. Lovely over a path, and frogs can hop right through.',
+  },
+  topiary: {
+    name: 'Frog topiary', w: 1, h: 1, cost: 8, work: 20, solid: true, tall: 60, deco: true, hp: 12,
+    about: 'A bush, clipped with great care into the shape of a frog.',
+  },
+  hammock: {
+    name: 'Hammock', w: 2, h: 1, cost: 5, needs: { rope: 2 }, work: 12, solid: false, tall: 38, deco: true, hp: 8, near: 85,
+    about: 'Slung between two posts. Like a bench, a sit beside it rests a tired frog.',
+  },
+  fairylights: {
+    name: 'Fairy lights', w: 2, h: 1, cost: 4, needs: { rope: 1 }, work: 12, solid: false, tall: 56, deco: true, hp: 8,
+    about: 'A string of coloured bulbs that glow all night.',
+  },
+  gnome: {
+    name: 'Garden gnome', w: 1, h: 1, cost: 2, needs: { bricks: 1 }, work: 10, solid: true, tall: 52, deco: true, hp: 12,
+    about: 'A small gnome, fishing. Was it facing that way yesterday?',
+  },
+  blossom: {
+    name: 'Blossom tree', w: 2, h: 2, cost: 14, work: 30, solid: true, tall: 96, deco: true, hp: 30, reach: 240, weight: 2,
+    about: 'Pink in spring, green in summer, gold in autumn and white in winter. Counts as two decorations.',
+  },
+  sundial: {
+    name: 'Sundial', w: 1, h: 1, cost: 0, stone: 8, work: 20, solid: true, tall: 36, deco: true, hp: 20,
+    about: 'It really does tell the time, as long as the sun is out.',
+  },
   // One keeper looks after the water for about twenty-five frogs.
   hut: {
     name: 'Pond hut', w: 1, h: 1, cost: 6, work: 18, solid: true, tall: 56, jobs: 1, every: 9, job: 'Pond keeper', tool: 'net', keeps: true, hp: 16,
@@ -138,7 +178,7 @@ export const KINDS = {
     about: 'A rope maker twists four reeds into a length of rope. Rope is for better buildings.',
   },
   store: {
-    name: 'Storehouse', w: 3, h: 2, cost: 18, work: 50, solid: true, tall: 84, reeds: 60, pebbles: 40, hp: 44, holds: { rope: 30, pies: 40, bricks: 30, tonic: 10 },
+    name: 'Storehouse', w: 3, h: 2, cost: 18, work: 50, solid: true, tall: 84, reeds: 60, pebbles: 40, herbs: 10, hp: 44, holds: { rope: 30, pies: 40, bricks: 30, tonic: 10 },
     needs: { rope: 4 },
     about: 'A big barn with room for reeds, pebbles, and everything the town makes.',
   },
@@ -154,6 +194,40 @@ export const KINDS = {
     name: 'Brick kiln', w: 2, h: 2, cost: 14, work: 44, solid: false, tall: 44, jobs: 1, makes: 'bricks', every: 32, uses: { pebbles: 3, reeds: 2 }, job: 'Brick maker', tool: 'none', bricks: 12, hp: 20, needs: { rope: 3 }, from: 'hill',
     about: 'Three pebbles, fired with two reeds, make a brick. Bricks are for the finest buildings.',
   },
+  // ---- a town worth living in ----
+  school: {
+    name: 'School', w: 3, h: 2, cost: 24, work: 70, solid: false, tall: 50, jobs: 1, every: 30, job: 'Teacher', tool: 'none', seats: 6, hp: 26, needs: { rope: 6 },
+    about: 'A teacher gives froglets their lessons. A frog that has been to school does every job a level better, all its life.',
+  },
+  band: {
+    name: 'Bandstand', w: 2, h: 2, cost: 20, work: 60, solid: false, tall: 60, hear: 420, hp: 24, needs: { rope: 6 },
+    about: 'Three frogs play here every fine evening. Everyone in earshot comes to listen and sway.',
+  },
+  cafe: {
+    name: 'Fly café', w: 3, h: 2, cost: 30, work: 80, solid: false, tall: 50, jobs: 1, every: 30, job: 'Cook', tool: 'none', hp: 26, needs: { rope: 8, bricks: 8 },
+    about: 'With a cook in the kitchen, every fly fills a frog a third further, and lunch is a treat.',
+  },
+  board: {
+    name: 'Diving board', w: 2, h: 2, cost: 16, work: 50, solid: false, tall: 60, hp: 20, needs: { rope: 8, bricks: 4 }, bank: true,
+    about: 'Goes beside a pond. Frogs climb up, bounce, and fling themselves in. Great fun.',
+  },
+  // ---- the great works ----
+  // stages: what each needs. The first is paid when the work is begun; `work` is for all of it.
+  windmill: {
+    name: 'Windmill', w: 3, h: 3, cost: 40, stone: 40, work: 1500, solid: true, tall: 190, great: true,
+    stages: [{ name: 'footings' }, { name: 'tower', cost: { bricks: 24, rope: 8 } }, { name: 'cap', cost: { reeds: 60, rope: 16 } }, { name: 'sails', cost: { reeds: 40, rope: 26 } }],
+    about: 'A great work. Its sails drive every workshop in the town, half as fast again.', done: 'its sails turn over the rooftops.',
+  },
+  lighthouse: {
+    name: 'Lighthouse', w: 3, h: 3, cost: 40, stone: 60, needs: { bricks: 12 }, work: 2200, solid: true, tall: 250, great: true,
+    stages: [{ name: 'footings' }, { name: 'lower tower', cost: { bricks: 36, pebbles: 40 } }, { name: 'upper tower', cost: { bricks: 40, rope: 20 } }, { name: 'gallery', cost: { reeds: 60, rope: 30 } }, { name: 'lamp', cost: { bricks: 16, herbs: 16, tonic: 4 } }],
+    about: 'A great work. Every raid is seen coming, wherever it starts, through mist and all. No explorer is ever lost again.', done: 'its light sweeps the whole valley.',
+  },
+  fountain: {
+    name: 'Giant frog fountain', w: 4, h: 4, cost: 60, stone: 80, needs: { bricks: 30 }, work: 3200, solid: true, tall: 170, great: true, deco: true, reach: 480, weight: 4, near: 380,
+    stages: [{ name: 'basin' }, { name: 'plinth', cost: { bricks: 50, pebbles: 60 } }, { name: 'great frog', cost: { bricks: 70, rope: 30 } }, { name: 'gilding', cost: { bricks: 40, tonic: 8 } }, { name: 'water', cost: { rope: 40, pies: 40 } }],
+    about: 'A great work. Frogs near it never dry out, every pond stays cleaner, and it is a joy to look at.', done: 'the great frog spouts, and everybody cheers.',
+  },
   bell: {
     name: 'Alarm bell', w: 1, h: 1, cost: 5, work: 14, solid: true, tall: 74, hp: 16, alarm: true,
     about: 'Ring it when rabbits come, and the frogs hide in the houses and the ponds.',
@@ -162,15 +236,22 @@ export const KINDS = {
 // The order they appear in the build menu.
 export const BUILDABLE = ['farm', 'reeds', 'house', 'larder', 'nursery', 'graveyard', 'well', 'hut', 'herbs', 'clinic', 'hedge', 'snare', 'guard', 'bell', 'tower',
   'store', 'ropewalk', 'kitchen', 'still', 'bigreeds', 'quarry', 'kiln', 'cottage', 'wall', 'stones',
-  'bench', 'flowers', 'dew', 'ring', 'owl', 'chimes', 'statue', 'lantern'];
+  'school', 'band', 'cafe', 'board', 'windmill', 'lighthouse', 'fountain',
+  'bench', 'flowers', 'dew', 'ring', 'owl', 'chimes', 'statue', 'lantern',
+  'picket', 'pinwheels', 'lilytub', 'arch', 'topiary', 'hammock', 'fairylights', 'gnome', 'sundial', 'blossom'];
 
 // The town grows in sizes. Each needs so many frogs, and reeds to grow the stump;
 // each unlocks more buildings and lets the stump hold more.
 export const SIZES = [
   { name: 'Camp', frogs: 0, cost: 0, flies: 0, reeds: 0, unlocks: ['farm', 'reeds', 'house', 'larder', 'nursery', 'graveyard', 'bench'] },
-  { name: 'Hamlet', frogs: 8, cost: 20, flies: 10, reeds: 20, unlocks: ['well', 'hut', 'herbs', 'clinic', 'hedge', 'snare', 'guard', 'bell', 'tower', 'dew', 'ring', 'owl'] },
-  { name: 'Village', frogs: 14, cost: 35, flies: 20, reeds: 40, unlocks: ['ropewalk', 'store', 'flowers', 'bighouse', 'chimes', 'statue'] },
-  { name: 'Town', frogs: 24, cost: 50, flies: 35, reeds: 60, unlocks: ['kitchen', 'still', 'kiln', 'lantern', 'finest'] },
+  { name: 'Hamlet', frogs: 8, cost: 20, flies: 10, reeds: 20, unlocks: ['well', 'hut', 'herbs', 'clinic', 'hedge', 'snare', 'guard', 'bell', 'tower', 'dew', 'ring', 'owl', 'picket', 'pinwheels', 'lilytub'] },
+  { name: 'Village', frogs: 14, cost: 35, flies: 20, reeds: 40, unlocks: ['ropewalk', 'store', 'flowers', 'bighouse', 'chimes', 'statue', 'arch', 'topiary', 'hammock'] },
+  { name: 'Town', frogs: 24, cost: 50, flies: 35, reeds: 60, unlocks: ['kitchen', 'still', 'kiln', 'lantern', 'finest', 'fairylights', 'gnome'] },
+  // From here a town grows by what it has done, not by how many frogs it has. The deeds are in works.js.
+  { name: 'Market town', frogs: 0, cost: 60, needs: { rope: 10 }, flies: 50, reeds: 90, deeds: ['valley', 'better', 'winter'], unlocks: ['school', 'band', 'blossom'] },
+  { name: 'Borough', frogs: 0, cost: 80, needs: { rope: 20, bricks: 20 }, flies: 70, reeds: 130, deeds: ['scholars', 'both', 'finest'], unlocks: ['cafe', 'windmill', 'sundial'] },
+  { name: 'City', frogs: 0, cost: 100, needs: { rope: 30, bricks: 40 }, flies: 100, reeds: 180, deeds: ['windmill', 'bravely', 'feasts'], unlocks: ['board', 'lighthouse'] },
+  { name: 'Capital', frogs: 0, cost: 120, needs: { rope: 40, bricks: 60, tonic: 6 }, flies: 140, reeds: 240, deeds: ['lighthouse', 'plenty', 'grand'], unlocks: ['fountain'] },
 ];
 
 // Everything the town keeps in store. raw: gathered; the rest are made from them.
@@ -213,7 +294,7 @@ export const UPGRADES = {
   house: { beds: [2, 4, 6], names: ['Mushroom house', 'Big mushroom house', 'Grand mushroom house'], gains: ['Beds for 4', 'Beds for 6'], costs: [{ reeds: 12 }, { reeds: 20, rope: 4, bricks: 6 }] },
   cottage: { beds: [4, 6, 8], names: ['Stone cottage', 'Big stone cottage', 'Stone manor'], gains: ['Beds for 6', 'Beds for 8'] },
   larder: { flies: [40, 100, 200], names: ['Larder', 'Big larder', 'Great larder'], gains: ['Holds 100 flies', 'Holds 200 flies'], costs: [{ reeds: 16 }, { reeds: 24, rope: 5, bricks: 8 }] },
-  store: { reeds: [60, 120, 200], pebbles: [40, 80, 140], rope: [30, 50, 80], pies: [40, 80, 140], bricks: [30, 50, 80], tonic: [10, 20, 30], names: ['Storehouse', 'Big storehouse', 'Great storehouse'], gains: ['Room for twice as much', 'Room for more than three times as much'] },
+  store: { reeds: [60, 120, 200], pebbles: [40, 80, 140], herbs: [10, 20, 30], rope: [30, 50, 80], pies: [40, 80, 140], bricks: [30, 50, 80], tonic: [10, 20, 30], names: ['Storehouse', 'Big storehouse', 'Great storehouse'], gains: ['Room for twice as much', 'Room for more than three times as much'] },
   farm: QUICKER, reeds: QUICKER, bigreeds: QUICKER, quarry: QUICKER, herbs: QUICKER, hut: QUICKER,
   ropewalk: QUICKER, kitchen: QUICKER, still: QUICKER, kiln: QUICKER,
   nursery: { brood: [6, 9, 12], speed: [1, 1.35, 1.75], gains: ['Room for 9 eggs and tadpoles', 'Room for 12 eggs and tadpoles'] },
@@ -221,6 +302,10 @@ export const UPGRADES = {
   guard: { jobs: [2, 3, 4], gains: ['Room for a third guard', 'Room for a fourth guard'] },
   tower: { speed: [1, 1.35, 1.75], gains: ['Throws pebbles a third faster', 'Throws pebbles three quarters faster'] },
   graveyard: { ease: [0.4, 0.6, 0.85], gains: ['A visit eases more grief', 'A visit eases twice the grief'] },
+  school: { speed: [1, 1.35, 1.75], seats: [6, 9, 12], gains: ['Seats for 9, and lessons go a third faster', 'Seats for 12, and lessons go three quarters faster'] },
+  band: { reach: [420, 640, 1000], gains: ['Heard half as far again', 'Heard right across the valley'] },
+  cafe: { fill: [0.6, 0.72, 0.9], gains: ['Meals are heartier', 'One meal fills a frog right up'] },
+  board: { high: [34, 44, 56], fun: [0.4, 0.55, 0.75], gains: ['A higher board, for a bigger splash', 'The highest board in the valley'] },
   well: { drink: [0.8, 1, 1], gains: ['A drink wets the skin right through', 'A drink also lifts the spirits'] },
 };
 export const tierOf = (b) => b.level || (b.big ? 2 : 1);
@@ -243,9 +328,12 @@ export function upgradeCost(b) {
 export function refundOf(b) {
   const c = { ...costOf(b.kind) }, half = b.built || b.ruin ? 2 : 1;
   for (let l = 1; l < (b.level || 1); l++) for (const [g, n] of Object.entries(upgradeCost({ ...b, level: l }))) c[g] = (c[g] || 0) + n;
+  for (let s = 1; s < (b.stage || 1); s++) for (const [g, n] of Object.entries(KINDS[b.kind].stages[s].cost)) c[g] = (c[g] || 0) + n;
   for (const g of Object.keys(c)) { c[g] = Math.floor(c[g] / half); if (!c[g]) delete c[g]; }
   return c;
 }
+// What it takes to grow the stump to a size.
+export const sizeCost = (z) => ({ reeds: z.cost, ...z.needs });
 // The size a town must be before buildings can reach this level.
 export const levelUnlock = (level) => (level === 2 ? 'bighouse' : 'finest');
 // Food in store, counted in flies: a pie is worth a little over two.
@@ -296,10 +384,26 @@ export function spot(b, what, slot = 0) {
   const r = rect(b);
   // A lookout goes in at the watchtower's door and climbs up.
   if (what === 'work' && KINDS[b.kind].post) what = 'door';
+  // The teacher stands by the blackboard and the class sits in rows; the cook is behind the
+  // counter and the customers round two tables; the band stands in a row.
+  if (b.kind === 'school' && what === 'work') return { x: r.mx - 44, y: r.y0 + 34, face: { x: r.mx, y: r.y1 } };
+  if (what === 'seat') return { x: r.mx + ((slot % 4) - 1.5) * 27, y: r.my + 4 + Math.floor(slot / 4) * 19, face: { x: r.mx, y: r.y0 } };
+  if (b.kind === 'cafe' && what === 'work') return { x: r.mx, y: r.y0 + 24, face: { x: r.mx, y: r.y1 } };
+  if (b.kind === 'cafe' && what === 'table') {
+    const a = ((slot % 4) / 4) * Math.PI * 2 + Math.PI / 4, x = r.mx + (slot % 8 < 4 ? -42 : 42), y = r.my + 22;
+    return { x: x + Math.cos(a) * 27, y: y + Math.sin(a) * 20, face: { x, y } };
+  }
+  if (b.kind === 'band' && what === 'work') return { x: r.mx + [0, -26, 26][slot % 3], y: r.my + [6, 12, 12][slot % 3], face: { x: r.mx, y: r.y1 + 60 } };
   if (what === 'work') {
     // In an open plot, one worker each side, facing in.
     const left = slot % 2 === 0;
     return { x: left ? r.x0 + 24 : r.x1 - 24, y: r.my + 10 + (slot > 1 ? -26 : 0), face: { x: r.mx, y: r.my + 10 } };
+  }
+  if (what === 'build' && KINDS[b.kind].great) {
+    // Room for a crowd, all along the front and up the sides.
+    const n = 12, u = ((slot * 5) % n) / (n - 1), side = u < 0.25 ? -1 : u > 0.75 ? 1 : 0;
+    const x = side < 0 ? r.x0 - 14 : side > 0 ? r.x1 + 14 : r.x0 + ((u - 0.25) / 0.5) * (r.x1 - r.x0);
+    return { x, y: side ? r.y1 - (side < 0 ? 0.25 - u : u - 0.75) * 4 * (r.y1 - r.y0) * 0.7 : r.y1 + 14 + (slot >= n ? 18 : 0), face: { x: r.mx, y: r.my } };
   }
   if (what === 'build') {
     // Builders gather along the front and at the two sides.
@@ -391,6 +495,8 @@ export function canPlace(town, world, kind, cx, cy) {
   const k = KINDS[kind];
   if (!k) return { ok: false, why: 'Unknown building' };
   if (!unlocked(town, kind)) return { ok: false, why: k.from && !town.open?.includes(k.from) ? `Comes with ${AREAS[k.from].name}` : `Unlocks when the town is a ${SIZES[sizeFor(kind)].name.toLowerCase()}` };
+  if (k.great && town.buildings.some((b) => b.kind === kind)) return { ok: false, why: 'The town has one already' };
+  if (k.bank && !world.ponds.some((p) => nearBank(p, (cx + k.w / 2) * CELL, (cy + k.h / 2) * CELL))) return { ok: false, why: 'It goes beside a pond' };
   if (k.paving) return canPave(town, world, k, cx, cy);
   const map = taken(town);
   for (let i = 0; i < k.w; i++) {
@@ -407,6 +513,12 @@ export function canPlace(town, world, kind, cx, cy) {
   }
   const short = shortOf(town, costOf(kind));
   return { ok: !short, why: short };
+}
+
+// Close enough to a pond for a diving board to reach the water.
+function nearBank(p, x, y) {
+  const e = pondEdge(p, pondAngle(p, x, y), 1);
+  return Math.hypot(e.x - x, e.y - y) < 105;
 }
 
 // Stepping stones go anywhere on land that no building covers, doorsteps included. On a

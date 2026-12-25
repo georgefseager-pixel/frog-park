@@ -11,6 +11,7 @@ import { UNIT } from './ragdoll.js';
 import { KINDS, CELL, DAY, rect, buildingAt, bedsOf, jobsOf, wardOf, storeFull } from './town.js';
 import { worry } from './life.js';
 import { lookKey } from './coats.js';
+import { isWaiting } from './works.js';
 import { BuildingView, Ghost, setNight } from './buildings.js';
 import { WeatherView, iceMaterial, ICE_Z } from './weather.js';
 import { seasonOf } from './seasons.js';
@@ -762,13 +763,14 @@ export class Renderer {
 
       // A little sign over it: how far along the building work is, who is asleep inside, a full store.
       let text = '';
-      if (!b.built) text = `<i class="bar"><b style="width:${Math.round(b.progress * 100)}%"></b></i>`;
+      if (isWaiting(b)) text = '<span class="full">Ready for the next stage</span>';
+      else if (!b.built) text = `<i class="bar"><b style="width:${Math.round(b.progress * 100)}%"></b></i>`;
       else if (sim.here.some((f) => f.state === 'inside' && f.ward === b.id)) text = '<span class="care">+</span>';
       else if (sim.here.some((f) => f.state === 'inside' && f.ward === null && (f.home === b.id || f.nest === b.id))) text = '<span class="zzz">z<small>z</small><small>z</small></span>';
       else if (b.workers.length && storeFull(this.sim.town, b)) text = '<span class="full">Store full</span>';
       if (text !== v.markText) { v.mark.innerHTML = text; v.markText = text; v.mark.style.display = text ? 'block' : 'none'; }
       if (text) {
-        const p = cam.toScreen(v.x, v.y, (b.built ? v.tall : 34) + 14);
+        const p = cam.toScreen(v.x, v.y, (b.built ? v.tall : v.high ? v.high + 10 : 34) + 14);
         v.mark.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
       }
     }

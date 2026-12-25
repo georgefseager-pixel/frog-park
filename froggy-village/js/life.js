@@ -13,6 +13,8 @@ import {
 import { AREAS, pondEdge, pondAngle, pondAt } from './world.js';
 import { season, inDrought, isWinter } from './seasons.js';
 import { startBatch, finishBatch } from './goods.js';
+import { outing, settle, outingAct, OUTINGS, cafeFor, mealAt } from './outings.js';
+import { workOn, isWaiting, isGreat, finished } from './works.js';
 import { keeperSpot, skim } from './water.js';
 import { RATION } from './stores.js';
 import { setOff, clearingSpot, clearTick, selfAdmit, gatherAt, soil } from './valley.js';
@@ -36,6 +38,9 @@ const DOZE_GAP = [70, 110]; // seconds before the same frog dozes off again
 const LEVEL_TIME = 300;  // seconds of work to gain a skill level
 export const MAX_LEVEL = 5;
 const BUILDERS = 4;      // how many frogs can work on one building site at once
+const CREW = 12;         // and on a great work
+const crewOf = (b) => (isGreat(b) ? CREW : BUILDERS);
+const MILL = 1.5;        // how much faster workshops go with a windmill turning
 const BED_AT_SOON = 0.7;  // past this, no more casual dips: bed is coming
 
 // What each new frog starts with.
@@ -49,7 +54,7 @@ export function newLife(rng, day) {
 }
 
 export const asleep = (f) => f.state === 'inside' || (f.state === 'act' && f.act.type === 'sleep') || (f.state === 'pad' && f.padNap);
-export const skillLevel = (f, kind) => Math.min(MAX_LEVEL, 1 + Math.floor((f.skill[kind] || 0) / LEVEL_TIME));
+export const skillLevel = (f, kind) => Math.min(MAX_LEVEL, 1 + Math.floor((f.skill[kind] || 0) / LEVEL_TIME) + (f.taught ? 1 : 0));
 export const isStarving = (f) => f.food < STARVING;
 
 // How fast this frog works: happy, fed and practised frogs are quicker.
@@ -102,7 +107,7 @@ export function updateNeeds(sim, f, dt) {
   want += (f.company || 0) + (f.deco || 0);
   // Dancing in a fairy ring is fun, and a sit by a bench is restful.
   if (f.near?.ring !== undefined && f.state === 'idle') f.fun = Math.max(f.fun, 0.15);
-  if (f.near?.bench !== undefined && f.sit && f.state === 'idle') f.rest = Math.min(1, f.rest + (dt / REST_TIME) * 1.6);
+  if ((f.near?.bench ?? f.near?.hammock) !== undefined && f.sit && f.state === 'idle') f.rest = Math.min(1, f.rest + (dt / REST_TIME) * 1.6);
   // Love, grief, and the sight of a body lying about.
   want += lifeMood(sim, f);
   // Health, damp skin and the weather.
@@ -152,9 +157,11 @@ function freeBuildSlot(sim, b, f) {
     if (o.errand && o.errand.type === 'build' && o.errand.b === b.id) used.set(o.errand.slot, o);
     if (o.state === 'act' && o.act.type === 'build' && o.act.b === b.id) used.set(o.act.slot, o);
   }
-  for (let s = 0; s < BUILDERS; s++) if (!used.has(s)) return s;
+  if (isWaiting(b)) return -1;
+  const crew = crewOf(b);
+  for (let s = 0; s < crew; s++) if (!used.has(s)) return s;
   if (f.site !== b.id) return -1;
-  for (let s = 0; s < BUILDERS; s++) {
+  for (let s = 0; s < crew; s++) {
     const o = used.get(s);
     if (o.site !== b.id) {
       // The volunteer steps aside and finds something else to do.
@@ -163,7 +170,7 @@ function freeBuildSlot(sim, b, f) {
       return s;
     }
   }
-  for (let s = BUILDERS; s < 2 * BUILDERS; s++) if (!used.has(s)) return s;
+  for (let s = crew; s < 2 * crew; s++) if (!used.has(s)) return s;
   return -1;
 }
 
@@ -233,6 +240,8 @@ export function plan(sim, f) {
   // Hungry, and there is something to eat.
   if (f.food < hungerAt(f) && mealsIn(town) > 0) {
     const store = near(f, town.buildings.filter((b) => b.built && KINDS[b.kind].flies));
+    const cafe = cafeFor(sim, f, store);
+    if (cafe) { go(sim, f, 'eat', cafe, spot(cafe, 'table', f.id % 8)); return true; }
     if (store) { go(sim, f, 'eat', store, spot(store, 'door', f.id % 6)); return true; }
   }
 
@@ -248,7 +257,7 @@ export function plan(sim, f) {
   // Sent to a building site by the player: stay on it until it is finished.
   if (f.site !== null) {
     const site = buildingById(town, f.site);
-    if (site && !site.built) {
+    if (site && !site.built && !isWaiting(site)) {
       const slot = freeBuildSlot(sim, site, f);
       if (slot >= 0) { go(sim, f, 'build', site, spot(site, 'build', slot), slot); return true; }
     } else f.site = null;
@@ -300,6 +309,10 @@ export function plan(sim, f) {
     }
   }
 
+  // School, music, or the diving board.
+  const out = spare && outing(sim, f);
+  if (out) { go(sim, f, out.type, out.b, out.at, out.slot); return true; }
+
   // Lazy frogs (and elders, now and then) like a little doze in their own time.
   if (spare && wantsDoze(sim, f)) {
     f.dozeT = rng.range(...DOZE_GAP);
@@ -323,7 +336,7 @@ export function plan(sim, f) {
     if (!job && !lunch) {
       f.job = null;
       // Idle hands help: frogs with no job pitch in at the nearest building site.
-      const sites = town.buildings.filter((b) => !b.built && buildersAt(sim, b, f) < BUILDERS);
+      const sites = town.buildings.filter((b) => !b.built && !isWaiting(b) && buildersAt(sim, b, f) < crewOf(b));
       const site = near(f, sites);
       if (site) {
         const slot = freeBuildSlot(sim, site, f);
@@ -378,8 +391,13 @@ export function arrive(sim, f) {
   const stay = (act) => { sim.startAct(f, act, e.face); };
   switch (e.type) {
     case 'eat':
-      if (b && mealsIn(sim.town) > 0) return stay({ type: 'eat', t: 2.4 });
+      if (b && mealsIn(sim.town) > 0) return stay(b.kind === 'cafe' ? { type: 'eat', t: 3, cafe: b.id } : { type: 'eat', t: 2.4 });
       break;
+    case 'lesson': case 'play': case 'listen': case 'dive': {
+      const act = settle(sim, f, e, b);
+      if (act) return stay(act);
+      break;
+    }
     case 'forage':
       return stay({ type: 'forage', t: sim.rng.range(4, 6) });
     case 'work':
@@ -450,6 +468,7 @@ export function updateAct(sim, f, dt) {
   const town = sim.town, a = f.act;
   if (a.type === 'social') { updateSocial(sim, f, dt); return; }
   if (a.type === 'fight' || a.type === 'ready' || a.type === 'hide') { guardAct(sim, f, dt); return; }
+  if (OUTINGS.has(a.type)) { if (!outingAct(sim, f, dt)) { f.z = 0; sim.idle(f, sim.rng.range(0.3, 1.2)); } return; }
   const b = a.b !== undefined ? buildingById(town, a.b) : null;
   switch (a.type) {
     case 'eat':
@@ -464,10 +483,13 @@ export function updateAct(sim, f, dt) {
         sim.emit('eat', { id: f.id, pie: true, x: f.x, y: f.y });
       } else if (town.flies > 0) {
         town.flies--;
-        f.food = Math.min(1, f.food + MEAL);
+        // Cooked at the café, a fly goes further.
+        const cafe = a.cafe !== undefined && buildingById(town, a.cafe), meal = cafe && cafe.built ? mealAt(cafe) : null;
+        f.food = Math.min(1, f.food + (meal ? meal.fill : MEAL));
+        if (meal) f.fun = Math.min(1, f.fun + meal.fun);
         f.sqV += 1.2;
         sim.emit('eat', { id: f.id, x: f.x, y: f.y });
-        afterMeal(sim, f);
+        if (!meal) afterMeal(sim, f);
       }
       break;
     case 'forage': {
@@ -499,7 +521,7 @@ export function updateAct(sim, f, dt) {
       const rate = season(town).work * (k.makes ? season(town)[k.makes] ?? 1 : 1) * soil(b);
       if (rate <= 0) break;
       if (k.uses && !startBatch(sim, b)) return; // nothing to make it from: it waits at its bench
-      b.make += (dt * workRate(f, b.kind) * rate * speedOf(b)) / k.every;
+      b.make += (dt * workRate(f, b.kind) * rate * speedOf(b) * (k.uses && finished(town, 'windmill') ? MILL : 1)) / k.every;
       if (k.keeps) {
         // A few sweeps of the net, then along the bank to the next spot.
         if (a.pond === undefined || sim.world.frozen) break;
@@ -541,13 +563,12 @@ export function updateAct(sim, f, dt) {
       return;
     }
     case 'build': {
-      if (!b || b.built) break;
+      if (!b || b.built || isWaiting(b)) break;
       if (f.rest < 0.08 || isBedtime(town) || (f.food < 0.3 && mealsIn(town) > 0)) break;
       // A site the player dropped the frog on keeps it past the end of the working day, until dusk.
       if (f.site !== b.id && dayFrac(town) >= WORK_TO) break;
-      b.progress += (dt * workRate(f, 'build')) / KINDS[b.kind].work;
+      workOn(sim, b, (dt * workRate(f, 'build')) / KINDS[b.kind].work);
       f.skill.build = (f.skill.build || 0) + dt * learn(f);
-      if (b.progress >= 1) sim.finish(b);
       return;
     }
     case 'clear':
