@@ -2,10 +2,11 @@ import { check } from './gen';
 import { crooks } from '../src/sim/police';
 import { expect, it } from 'vitest';
 import { levelOf, type Sort } from '../src/sim/gen';
+import { quantise } from '../src/sim/replay';
 import { regroup } from '../src/sim/level';
-import { canLeap, down, forecast, leapVel, newWorld, route, spanOf, step, targets, type Cmd } from '../src/sim/sim';
+import { canLeap, down, forecast, leapVel, newWorld, route, quiet, spanOf, step, targets, type Cmd, type World } from '../src/sim/sim';
 /** A blunt player: pounces whenever a pounce is on, otherwise wanders towards the nearest gunman. Shows the building can be beaten, and roughly how hard it is. */
-export function play(id: string, seed: number, late = false, tough = false) {
+export function play(id: string, seed: number, late = false, tough = false, seen?: (w: World, c: Cmd) => void) {
   let s = seed * 7919 + 1; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; const w = late ? newWorld(regroup(levelOf(id)), [], [], ['boards', 'torch', 'helmet', 'grim']) : newWorld(levelOf(id)); let c: Cmd = { mx: 0, my: 0 }, hold = 0;
   for (let i = 0; i < 60 * (tough ? 200 : 110) && !w.over; i++) {
     const h = w.hero; if (tough) h.inv = 9; let e: Cmd = { ...c };
@@ -19,8 +20,8 @@ export function play(id: string, seed: number, late = false, tough = false) {
       if (!r || Math.abs(x - h.x) >= 0.8) { hold = Math.min(hold, Math.max(4, Math.abs(x - h.x) / 3 * 60)); c = { mx: (rnd() < 0.9 ? Math.sign(x - h.x) : -Math.sign(x - h.x)) * 0.6, my: 0 }; }
     } }
     if (h.st === 'untie') e = { mx: 0, my: 0 };
-    if (w.cleared) e.use = ['exit', -1];
-    step(w, e);
+    if (quiet(w)) e.use = ['exit', -1]; else if (w.cleared) { w.over = 2; break; } // it can't find its own way out
+    if (seen) e = quantise(e); step(w, e); seen?.(w, e);
   }
   return w;
 }

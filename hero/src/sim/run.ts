@@ -30,11 +30,14 @@ export const pool = (r: { knows: PowerId[] }): PowerId[] => ALL_POWERS.filter((k
 export const wild = (r: Run, k: string): k is PowerId => k in POWERS && !!r.origin && r.origin !== 'any' && POWERS[k as PowerId].from !== r.origin;
 export const slotsAt = (done: number) => (done >= 4 ? 3 : done >= 2 ? 2 : 1);
 const shuffle = <X>(a: X[], rnd: () => number) => a.map((v) => ({ v, r: rnd() })).sort((p, q) => p.r - q.r).map((q) => q.v);
-/** Who's calling: two crimes of different sorts, a little more dangerous every time. You can only stop one. On Saturday there's only one that matters. */
+/** Jobs you can do without laying a finger on anyone. */
+export const gentle = (k: string) => k === 'free' || k === 'steal' || k === 'bomb';
+/** Who's calling: two crimes of different sorts, a little more dangerous every time. You can only stop one. On Saturday there's only one that matters. And always one that needn't come to blows. */
 export function scout(r: Run, rnd: () => number): string[] {
   if (r.next.length) return r.next; const step = r.done.length; if (step >= CALLS - 1) { r.asks = ['']; return (r.next = [newCode(r.foe, CALLS - 1, rnd)]); }
   const sorts = shuffle(SORTS, rnd).slice(0, 2), goal = (c: string) => generate(c).goal!.k; r.next = sorts.map((s) => newCode(s, step, rnd));
   for (let i = 0; i < 12 && goal(r.next[0]) === goal(r.next[1]); i++) r.next[1] = newCode(sorts[1], step, rnd); // never the same job twice
+  for (let i = 0; i < 60 && !r.next.some((c) => gentle(goal(c))); i++) { const c = newCode(sorts[i % 2], step, rnd); if (gentle(goal(c)) && goal(c) !== goal(r.next[1 - (i % 2)])) r.next[i % 2] = c; } if (!gentle(goal(r.next[0])) && r.names.bad.includes('quitter')) r.next.reverse(); // a Quitter only gets the first
   const a = asksFor(r), who = rnd() < 0.65 ? (rnd() < 0.5 ? 0 : 1) : -1, ask = a[Math.floor(rnd() * a.length)]; r.asks = [0, 1].map((i) => (i === who ? ask : '')); return r.next;
 }
 /** A building as it stands today, with whatever the week has done to it. */
@@ -72,6 +75,6 @@ export function adapt(r: Run, l: Log): City | '' {
 export function renown(r: Run): [string, string] {
   const n = r.done.filter((d) => !d.rest), dead = n.reduce((a, d) => a + d.dead, 0), saved = n.reduce((a, d) => a + d.saved, 0), lost = n.reduce((a, d) => a + d.lost, 0), left = n.filter((d) => d.left).length;
   if (left === n.length) return n.length ? ['The Passer-by', 'You were definitely there, for a while.'] : ['The New One', 'Nobody had learned the name yet.'];
-  if (lost > saved) return ['The Liability', 'People have started asking you not to help.']; if (band(r.rep) === 2 && dead) return ['The Beloved', 'They forgave you the odd one. There\u2019s a mural.']; if (dead === 0) return ['The Good Neighbour', 'Nobody died. Nobody can quite believe it.']; if (dead >= n.length * 4 || band(r.rep) === -2) return ['The Executioner', 'The streets are quiet. So is everyone who mentions you.'];
+  if (lost > saved) return ['The Liability', 'People have started asking you not to help.']; if (band(r.rep) === 2 && dead) return ['The Beloved', dead < 4 ? 'They forgave you the odd one. There\u2019s a mural.' : 'They\u2019d forgive you anything. There\u2019s a mural.']; if (dead + lost === 0) return ['The Good Neighbour', 'Nobody died. Nobody can quite believe it.']; if (dead >= n.length * 4 || band(r.rep) === -2) return ['The Executioner', 'The streets are quiet. So is everyone who mentions you.'];
   if (left > n.length / 2) return ['The Passer-by', 'You were definitely there, for a while.']; if (saved > 5) return ['The Rescuer', `${saved} people went home because of you.`]; return ['The Vigilante', 'Half the city wants your autograph. The other half wants your address.'];
 }

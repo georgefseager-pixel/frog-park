@@ -25,4 +25,4 @@ export function verdict(d: Deeds): [string, number][] {
 export const moved = (rep: number, l: [string, number][]) => Math.max(-100, Math.min(100, rep + l.reduce((a, [, n]) => a + n, 0)));
 export const threatTime = (w: World, base: number) => base * (w.rep <= -2 ? 0.55 : w.rep >= 2 ? 1.5 : 1) * (w.titles.includes('home') ? 1.5 : 1) * (w.titles.includes('nomercy') ? 0.7 : 1);
 /** How long a gunman takes to line you up, against the usual. */
-export const steady = (w: World) => (w.rep <= -2 ? 1.6 : 1) * (w.titles.includes('nokill') ? 0.8 : 1);
+export const steady = (w: World) => (w.rep <= -2 ? 1.6 : 1) * (w.titles.includes('nokill') ? 0.8 : 1) * (w.titles.includes('pacifist') ? 1.4 : 1);

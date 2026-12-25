@@ -12,8 +12,8 @@ export interface GuardDef { x: number; y: number; f: number; a: number; b: numbe
 export interface Spot { x: number; y: number }
 /** What you're there for. Taking everyone down always does it too. `what` is the thing or the person. */
 export type GoalKind = 'clear' | 'free' | 'steal' | 'boss' | 'bomb' | 'lord';
-export interface Goal { k: GoalKind; what: string; boss?: number; /** Which villain, and where the other one is if there are two. */ v?: FoeId; two?: number }
-export const goalLine = (l: Level): string => { const g = l.goal; return !g || g.k === 'clear' ? 'Take them all down' : g.k === 'free' ? 'Free the hostages' : g.k === 'steal' ? `Recover the ${g.what}` : g.k === 'boss' || g.k === 'lord' ? `Take down ${g.what}` : 'Defuse the bombs'; };
+export interface Goal { k: GoalKind; what: string; boss?: number; /** Which villain, and where the other one is if there are two. */ v?: FoeId; two?: number; /** For a Pacifist: from this item on, they're evidence, and finding it all will do instead. */ proof?: number }
+export const goalLine = (l: Level): string => { const g = l.goal; return !g || g.k === 'clear' ? 'Take them all down' : g.k === 'free' ? 'Free the hostages' : g.k === 'steal' ? `Recover the ${g.what}` : g.k === 'boss' || g.k === 'lord' ? `Take down ${g.what}${g.proof === undefined ? '' : ', or find the evidence'}` : 'Defuse the bombs'; };
 export interface Level {
   /** Generated buildings carry these; the hand-made ones are looked up by id. */
   /** Every officer who might turn up, by the car at x. `here`: already outside when you arrive. */
@@ -143,8 +143,15 @@ export function regroup(l: Level): Level {
 }
 
 /** What changed in a building because of what you did earlier in the week. */
-export type Twist = 'man' | 'gun' | 'bait' | 'hunt';
+export type Twist = 'proof' | 'man' | 'gun' | 'bait' | 'hunt';
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen'];
+/** Three things that would look bad in court, spread about the building. */
+function evidence(o: Level) {
+  if (o.goal?.k !== 'lord') return; const had = o.items ?? [], b = o.goal.boss === undefined ? null : o.guards[o.goal.boss], got: Spot[] = [], gap = (a: Spot, q: Spot) => Math.hypot(a.x - q.x, (a.y - q.y) * 2.5);
+  const all = o.rooms.flatMap((r) => o.spans.filter((s) => Math.abs(s.y - r.y1) < 0.1).map((s) => ({ y: r.y1, x0: Math.max(s.x0, r.x0) + 0.9, x1: Math.min(s.x1, r.x1) - 0.9 }))).filter((q) => q.x1 - q.x0 > 1).flatMap((q) => [0.2, 0.5, 0.8].map((k): Spot => ({ x: q.x0 + (q.x1 - q.x0) * k, y: q.y })));
+  while (got.length < 3 && all.length) { const far = (q: Spot) => Math.min(gap(q, o.start) * 0.7, ...had.map((a) => gap(a, q) * 2), ...got.map((a) => gap(a, q)), b ? gap(b, q) : 99); all.sort((p, q) => far(q) - far(p)); got.push(all.shift()!); }
+  o.items = [...had, ...got]; o.goal = { ...o.goal, proof: had.length };
+}
 export function twist(l: Level, list: Twist[]): Level {
   if (!list.length) return l; const o = { ...l, guards: l.guards.map((q) => ({ ...q })), hostages: l.hostages.slice() };
   /** Floor someone can stand on that's out of sight of where you start: emptiest first, then biggest. */
@@ -153,7 +160,7 @@ export function twist(l: Level, list: Twist[]): Level {
   const add = (kind: Kind, near?: number) => { const q = space(); if (!q) return null; const x = near ?? (q.x0 + q.x1) / 2; o.guards.push(g(kind, x, q.y, o.guards.length % 2 ? 1 : -1, Math.max(q.x0, x - 3.5), Math.min(q.x1, x + 3.5), 2 + (o.guards.length % 3) * 0.5)); return q; };
   const arm = (from: Kind, to: Kind) => { const e = o.guards.find((q, i) => q.kind === from && i !== l.goal?.boss && i !== l.goal?.two && !q.fake); if (e) e.kind = to; else add(to); };
   for (const t of list) {
-    if (t === 'man') add('gun'); else if (t === 'gun') arm('thug', 'gun'); else if (t === 'hunt') { arm('gun', 'shot'); add('gun'); }
+    if (t === 'proof') evidence(o); else if (t === 'man') add('gun'); else if (t === 'gun') arm('thug', 'gun'); else if (t === 'hunt') { arm('gun', 'shot'); add('gun'); }
     else { const q = space(); if (q) { const x = (q.x0 + q.x1) / 2; o.hostages.push({ x, y: q.y }); o.guards.push(g('taker', Math.min(q.x1, x + 0.7), q.y, 1, Math.max(q.x0, x - 1.1), Math.min(q.x1, x + 1.1), 4)); } }
   }
   const n = o.guards.filter((q) => !q.fake).length, k = o.hostages.length; o.brief = `${COUNT[n] ?? n} men${k ? `, ${(COUNT[k] ?? String(k)).toLowerCase()} ${k === 1 ? 'hostage' : 'hostages'}` : ''}.${l.police?.here ? ' Police outside.' : ''}`; o.call = l.goal?.v ? FOES[l.goal.v].tip : o.brief; return o;

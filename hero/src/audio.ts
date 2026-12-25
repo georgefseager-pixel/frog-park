@@ -147,6 +147,9 @@ export class Sound {
       case 'hush': this.o('sine', 660, 60, 0.7, 0.22); this.n(0.6, 'lowpass', 2400, 90, 0.3); break;
       case 'rise': this.o('triangle', 160, 420, 0.4, 0.26); this.o('triangle', 240, 630, 0.4, 0.16, 0.08); break;
       case 'track': this.o('sine', 1150, 1130, 0.09, 0.1); break;
+      case 'forget': this.o('triangle', 1760, 440, 0.9, 0.16); this.o('triangle', 1318, 330, 1.1, 0.14); this.n(0.5, 'highpass', 5000, 900, 0.18); break;
+      case 'shutter': this.o('sine', 64, 30, 0.8, 1); this.n(0.12, 'lowpass', 2600, 200, 0.7); this.n(0.9, 'lowpass', 300, 60, 0.5); break;
+      case 'sting': this.o('sine', 92, 24, 1.5, 1); this.n(0.5, 'lowpass', 5200, 120, 0.9); this.o('sawtooth', 73, 70, 1.3, 0.28); this.o('sawtooth', 110, 109, 1.3, 0.18); this.o('triangle', 587, 580, 1.4, 0.06, 0.05); break;
       case 'mind': this.o('sine', 720, 180, 0.7, 0.2); this.o('sine', 762, 170, 0.8, 0.2); this.o('sawtooth', 90, 70, 0.6, 0.12); break;
       case 'item': [659, 988, 1319].forEach((q, i) => this.o('triangle', q, q, 0.22, 0.16, i * 0.07)); break;
       case 'done': [294, 440, 587, 880].forEach((q, i) => this.o('triangle', q, q, 0.55, 0.15, i * 0.09)); break;

@@ -2,10 +2,12 @@ import { clear, DT, fx, noise, roomAt, say, upright, type Guard, type World } fr
 import { T } from './tuning';
 /** The Landlord runs his building from three fuse boxes, one to a floor. While a floor has power its cameras are on, and while any floor has power he can't be touched. */
 export const lordly = (w: World) => w.lv.goal?.v === 'lord';
-export const powered = (w: World) => lordly(w) && !w.items.every(Boolean);
+/** The ones that are his fuse boxes, not evidence. */
+const boxes = (w: World) => w.items.slice(0, w.lv.goal?.proof);
+export const powered = (w: World) => lordly(w) && !boxes(w).every(Boolean);
 export const shielded = (w: World, g: Guard) => g.boss && powered(w);
 /** Is there a working camera in this room? */
-export const watched = (w: World, room: number) => { const r = w.lv.rooms[room]; return !!r && lordly(w) && w.lv.items!.some((q, i) => !w.items[i] && Math.abs(q.y - r.y1) < 0.6); };
+export const watched = (w: World, room: number) => { const r = w.lv.rooms[room]; return !!r && lordly(w) && w.lv.items!.some((q, i) => !w.items[i] && i < boxes(w).length && Math.abs(q.y - r.y1) < 0.6); };
 const lord = (w: World) => w.guards.find((g) => g.boss)!;
 const SEEN = ['There. In the', 'Found him. Try the', 'He\u2019s in the', 'Wipe your feet. The'];
 /** Stay too long in one room and he finds you, puts the light on and tells everyone. Dark rooms take him twice as long. */
@@ -19,7 +21,7 @@ export function cameras(w: World) {
 }
 /** One box fewer. The last one takes the lights, and the only thing keeping you off him. */
 export function cut(w: World, i: number) {
-  if (!lordly(w)) return; const q = w.lv.items![i], L = lord(w), left = w.items.filter((v) => !v).length;
+  if (!lordly(w) || i >= boxes(w).length) return; const q = w.lv.items![i], L = lord(w), left = boxes(w).filter((v) => !v).length;
   w.lv.rooms.forEach((r, k) => { if (Math.abs(r.y1 - q.y) < 0.6 || !left) w.lights[k] = false; }); w.eye = 0; fx(w, left ? 'cut' : 'dark', q.x, q.y - 1, left);
   if (upright(L)) say(w, L, left === 2 ? 'That was load-bearing.' : left === 1 ? 'You\u2019ll be billed for that.' : 'We can discuss the rent.'); noise(w, q.x, q.y, 10, 'fuse');
 }

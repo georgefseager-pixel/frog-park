@@ -22,6 +22,7 @@ export const MILES: Record<MileId, Mile> = {
   loved: { name: 'There\u2019s a mural', how: 'Win while Loved', look: 'gold', power: 'bees', met: (r) => band(r.rep) === 2 },
   feared: { name: 'Under the bed', how: 'Win while Feared', look: 'black', power: 'raise', met: (r) => band(r.rep) === -2 },
   stay: { name: 'Full attendance', how: 'Win, missing no calls', look: 'mint', power: 'magnet', met: (r) => r.done.every((d) => !d.left && !d.rest) },
+  pacifist: named('pacifist', 'Use your words', 'as a Pacifist', 'peace', 'forget'),
   nokill: named('nokill', 'Fair trial', 'with No Kill Rule', 'white', 'look'),
   nomercy: named('nomercy', 'Closed casket', 'with No Mercy', 'hearse', 'melt'),
   ghost: named('ghost', 'Who?', 'as a Ghost', 'violet', 'shrink'),
@@ -36,7 +37,7 @@ export const MILES: Record<MileId, Mile> = {
   lord: versus('lord', 'Notice to quit', 'red'), twins: versus('twins', 'Two for one', 'pair'), surgeon: versus('surgeon', 'Second opinion', 'scrubs'), major: versus('major', 'Bigger game', 'safari'),
   overtime: versus('overtime', 'Time and a half', 'clock'), switch: versus('switch', 'Wrong coat', 'swapped'), everyman: versus('everyman', 'The real one', 'office'), hush: versus('hush', 'Quiet please', 'muffs'),
 };
-export const GROUPS: [string, MileId[]][] = [['Win a week', ['gadget', 'alien', 'rad', 'occult', 'beast', 'skill', 'any', 'loved', 'feared', 'stay']], ['Make a name', ['nokill', 'nomercy', 'ghost', 'home', 'cannon', 'untouched', 'badge', 'outlaw', 'butcher', 'quitter', 'copkiller']], ['Beat a villain', ['lord', 'twins', 'surgeon', 'major', 'overtime', 'switch', 'everyman', 'hush']]];
+export const GROUPS: [string, MileId[]][] = [['Win a week', ['gadget', 'alien', 'rad', 'occult', 'beast', 'skill', 'any', 'loved', 'feared', 'stay']], ['Make a name', ['pacifist', 'nokill', 'nomercy', 'ghost', 'home', 'cannon', 'untouched', 'badge', 'outlaw', 'butcher', 'quitter', 'copkiller']], ['Beat a villain', ['lord', 'twins', 'surgeon', 'major', 'overtime', 'switch', 'everyman', 'hush']]];
 export const ALL_MILES = Object.keys(MILES) as MileId[];
 /** The milestone that teaches this power, if one does. */
 export const mileOf = (p: string): MileId | undefined => ALL_MILES.find((m) => MILES[m].power === p);

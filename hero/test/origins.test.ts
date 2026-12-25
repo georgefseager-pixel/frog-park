@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { F, LEVELS } from '../src/sim/level';
 import { ALL_ORIGINS, FOCUS, POWERS, type PowerId } from '../src/sim/powers';
+import { MORE } from './more';
 import { UPS } from '../src/sim/ups';
 import { mileOf } from '../src/sim/miles';
 import { choices, fresh } from '../src/sim/week';
@@ -28,7 +29,7 @@ describe('Animal', () => {
   });
   up('crawl.long crawl.drop', () => { expect(tap(at(['crawl'], ['crawl.long'], 16), 'crawl').hero.crawl).toBeGreaterThan(19); const go = (u: string[]) => { const w = at(['crawl'], u, 16, [[3, 18]]); tap(w, 'crawl'); step(w, { ...N, leap: leapVel(w, 0.01, -1, 0.7) }); run(w, 0.4); expect(w.hero.st).toBe('hang'); w.hero.x = 18; run(w, 0.6, { my: 1 }); return st(w); }; expect(go([])).toBe('pinned'); expect(go(['crawl.drop'])).toBe('ko'); });
   up('roar.far roar.yield', () => { const go = (u: string[]) => tap(at(['roar'], u, 14, [[3, 18], [4, 24.5]]), 'roar'); const a = go([]); expect([st(a), a.guards[3].bare, a.guards[4].bare]).toEqual(['stun', true, false]); expect(a.stats.noise).toBeGreaterThan(0); const b = go(['roar.far']); expect([b.guards[3].bare, b.guards[4].bare]).toEqual([true, true]); const c = go(['roar.yield']); expect(st(c)).toBe('yield'); run(c, 5); expect(st(c)).toBe('yield'); });
-  up('lunge.far lunge.chain', () => { const go = (u: string[], x: number, o = {}) => { const w = cast(at(['lunge'], u, 11, [[3, x, o]]), 'lunge', 5); const wait = w.hero.wait.lunge!; run(w, 1); return [st(w) === 'ko', wait > 2, w.hero.st]; }; expect(go([], 17)).toEqual([true, true, 'ground']); expect(go([], 23)[0]).toBe(false); expect(go(['lunge.far'], 23)[0]).toBe(true); expect(go(['lunge.chain'], 17)[1]).toBe(false); expect(go(['lunge.chain'], 17, HOT)[1]).toBe(true); });
+  up('lunge.far lunge.chain', () => { const go = (u: string[], x: number, o = {}) => { const w = cast(at(['lunge'], u, 11, [[3, x, o]]), 'lunge', 5); const left = w.hero.ammo.lunge!; run(w, 1); return [st(w) === 'ko', left < 4, w.hero.st]; }; expect(go([], 17)).toEqual([true, true, 'ground']); expect(go([], 23)[0]).toBe(false); expect(go(['lunge.far'], 23)[0]).toBe(true); expect(go(['lunge.chain'], 17)[1]).toBe(false); expect(go(['lunge.chain'], 17, HOT)[1]).toBe(true); });
   up('x.spider', () => { const w = at(['web', 'crawl'], ['x.spider'], 16, [[3, 19]]); tap(w, 'crawl'); step(w, { ...N, leap: leapVel(w, 0.01, -1, 0.7) }); run(w, 0.4); cast(w, 'web', 5, 2); expect([st(w), w.guards[3].found]).toEqual(['ko', true]); });
 });
 describe('Glide', () => {
@@ -51,7 +52,7 @@ describe('Trained', () => {
   up('roll.trip roll.far', () => { const go = (u: string[]) => { const w = tap(at(['roll'], u, 14, [[3, 17]]), 'roll'); w.guards[3].f = -1; const s = sees(w, w.guards[3]); run(w, 1.4); return { d: w.hero.x - 14, s, g: st(w) }; }; const a = go([]); expect(a.d).toBeGreaterThan(4); expect(a.g).not.toBe('stun'); expect(go(['roll.trip']).g).toBe('stun'); const c = go(['roll.far']); expect(c.d).toBeGreaterThan(a.d + 3); expect(c.s).toBe(0); expect(a.s).toBeGreaterThan(0); });
   up('x.flow', () => { const go = (u: string[]) => { const w = tap(at(['counter', 'nerve'], u, 14, [[3, 16, { ...HOT, f: -1, kind: 'thug' }]]), 'counter'); run(w, 3); return w.hero.focus; }; expect(go([])).toBe(1); expect(go(['x.flow'])).toBe(2); });
 });
-it('none left out', () => expect([...seen].sort()).toEqual(Object.keys(UPS).filter((u) => UPS[u].p && ['beast', 'skill'].includes(POWERS[UPS[u].p!].from) && !mileOf(UPS[u].p!) || UPS[u].p === 'glide').sort()));
+it('none left out', () => expect([...seen].sort()).toEqual(Object.keys(UPS).filter((u) => UPS[u].p && !MORE.includes(u) && ['beast', 'skill'].includes(POWERS[UPS[u].p!].from) && !mileOf(UPS[u].p!) || UPS[u].p === 'glide').sort()));
 it('always four to choose from, new ones first, and everything turns up', () => { const p = fresh(); expect(choices(p, Math.random)).toEqual(['gadget', 'alien', 'beast', 'skill']); p.far = 6; p.used = ['gadget', 'alien', 'rad', 'occult']; const all = new Set<string>(); for (let i = 0; i < 80; i++) { const c = choices(p, Math.random); expect(new Set(c).size).toBe(4); expect(c).toEqual(expect.arrayContaining(['beast', 'skill'])); c.forEach((o) => all.add(o)); } expect(all.size).toBe(7); p.used = ALL_ORIGINS.slice(); const sets = new Set<string>(); for (let i = 0; i < 200; i++) sets.add(choices(p, Math.random).join()); expect(sets.size).toBeGreaterThan(10); });
 
 it('a Wildcard can be offered anything, at every step, and still gets a full hand', () => {

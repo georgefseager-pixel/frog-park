@@ -21,7 +21,7 @@ describe('the job', () => {
   });
   it('taking everyone down always does it', () => { for (const k of ['free', 'steal', 'boss', 'bomb'] as GoalKind[]) { const w = still(find(k)); w.guards.forEach((g) => { g.st = 'ko'; g.found = true; }); w.cleared = 1; step(w, N); expect(w.done).toBeGreaterThan(0); } });
 });
-const F: Feat = { wounded: true, men: 6, dead: 0, friendly: 0, spotted: 1, hostages: 0, saved: 0, lost: 0, oops: 0, windows: 0, walls: 0, burst: 0, left: false, boom: false, broke: [] };
+const F: Feat = { felled: 1, wounded: true, men: 6, dead: 0, friendly: 0, spotted: 1, hostages: 0, saved: 0, lost: 0, oops: 0, windows: 0, walls: 0, burst: 0, left: false, boom: false, broke: [] };
 describe('names', () => {
   it('two in a row earns one, and one slip loses it', () => { let n = judge(nobody(), F); expect(n.won).toEqual([]); n = judge(n, F); expect(n.won).toEqual(['nokill']); n = wear(n, true); expect(carried(n)).toEqual(['nokill']); expect(judge(n, F).worn).toEqual(['nokill']); const b = judge(n, { ...F, dead: 1 }); expect([b.worn, b.news]).toEqual([[], [['nokill', false]]]); expect(judge(n, { ...F, dead: 1, friendly: 1 }).worn).toEqual(['nokill']); });
   it('each can be earned', () => { const how: Partial<Record<TitleId, Partial<Feat>>> = { nomercy: { dead: 6 }, ghost: { spotted: 0, dead: 1 }, home: { hostages: 2, saved: 2, dead: 1 }, cannon: { windows: 4, dead: 1 } }; for (const [t, f] of Object.entries(how)) expect(judge(judge(nobody(), { ...F, ...f }), { ...F, ...f }).won, t).toEqual([t]); });

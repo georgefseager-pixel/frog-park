@@ -1,8 +1,8 @@
-import { down } from './sim/sim';
+import { caught, down } from './sim/sim';
 import { FOES, type FoeId } from './sim/foes';
 import { crooks } from './sim/police';
 import type { World } from './sim/sim';
-export interface Tally { id: string; men: number; time: number; ko: number; dead: number; up: number; pounces: number; quiet: number; windows: number; spotted: number; shots: number; friendly: number; noise: number; wounded: boolean; falls: number; burnt: number; shattered: number; returned: number; rammed: number; walls: number; volts: number; flown: number; disarmed: number; thrown: number; tied: number; fired: number; oops: number; held: number; saved: number; lost: number; untied: number; executed: number; brawl: number; hostages: number; left: boolean; burst: number; boom: boolean; broke: string[]; goal: string; what: string; foe: string; boss: string; police: number; arrests: number; cops: boolean; copDown: number; copKill: number; copLost: number; copFreed: number; nicked: boolean; place?: string; them?: string }
+export interface Tally { felled: number; id: string; men: number; time: number; ko: number; dead: number; up: number; pounces: number; quiet: number; windows: number; spotted: number; shots: number; friendly: number; noise: number; wounded: boolean; falls: number; burnt: number; shattered: number; returned: number; rammed: number; walls: number; volts: number; flown: number; disarmed: number; thrown: number; tied: number; fired: number; oops: number; held: number; saved: number; lost: number; untied: number; executed: number; brawl: number; hostages: number; left: boolean; burst: number; boom: boolean; broke: string[]; /** Arrested on evidence, without a fight. */ proof: boolean; goal: string; what: string; foe: string; boss: string; police: number; arrests: number; cops: boolean; copDown: number; copKill: number; copLost: number; copFreed: number; nicked: boolean; place?: string; them?: string }
 type Feat = [string, string, (t: Tally) => boolean];
 const ALL: Feat[] = [
   ['saved', 'Every hostage saved', (t) => t.saved === t.hostages], ['mercy', 'Nobody dies', (t) => t.dead + t.lost + t.copLost + t.copKill === 0], ['unseen', 'Never spotted', (t) => t.spotted === 0], ['hush', 'No glass broken', (t) => t.windows === 0],
@@ -13,8 +13,8 @@ export function tally(w: World, pounces: number, quiet: number, falls: number): 
   const men = crooks(w), G = (s: string) => men.filter((g) => g.st === s).length, H = (...s: string[]) => w.hostages.filter((q) => s.includes(q.st)).length, tied = men.filter((g) => g.st === 'ko' && g.tied).length, ko = G('ko') - tied, dead = G('dead');
   // the clock runs from the moment you go in to the moment it was over: watching first is free
   return { place: w.lv.place, them: w.lv.them, id: w.lv.id, men: men.length, time: w.entered ? Math.max(0, (w.cleared || w.tick) - w.entered) / 60 : 0, ko, dead, burnt: w.stats.burnt, shattered: w.stats.shattered, returned: w.stats.returned, rammed: w.stats.rammed, walls: w.stats.walls, volts: w.stats.volts, flown: w.stats.flown, disarmed: w.stats.disarmed, thrown: w.stats.thrown, tied, fired: w.stats.fired, oops: w.stats.oops, up: men.length - ko - tied - dead, pounces, quiet, falls, windows: w.stats.glass, spotted: w.stats.spotted, shots: w.stats.shots, friendly: w.stats.friendly, noise: w.stats.noise, wounded: w.hero.wounds > w.carried, held: w.cleared ? 0 : H('held'), saved: H('free', 'safe') + (w.cleared ? H('held') : 0), // with nobody left to hold them, the police can do the untying
-     lost: H('dead'), untied: w.stats.untied, burst: w.stats.burst, boom: w.boom, broke: w.broke, goal: w.lv.goal?.k ?? 'clear', what: w.lv.goal?.what ?? '', foe: w.lv.goal?.v ?? '', boss: ((b) => (b.length && b.every(down) ? (b.some((g) => g.st === 'dead') ? 'dead' : 'ko') : b[0]?.st ?? ''))(w.guards.filter((g) => g.boss)), executed: w.stats.executed, brawl: w.stats.brawl, hostages: w.hostages.length, left: w.over === 3,
-    police: w.stats.police, arrests: w.stats.arrests, cops: !!w.cops?.here, copDown: w.stats.copDown, copKill: w.stats.copKill, copLost: w.stats.copLost, copFreed: w.stats.copFreed, nicked: !!w.cops?.nicked };
+     lost: H('dead'), untied: w.stats.untied, burst: w.stats.burst, boom: w.boom, broke: w.broke, goal: w.lv.goal?.k ?? 'clear', what: w.lv.goal?.what ?? '', foe: w.lv.goal?.v ?? '', boss: ((b) => (b.length && b.every(down) ? (b.some((g) => g.st === 'dead') ? 'dead' : 'ko') : caught(w) ? 'ko' : b[0]?.st ?? ''))(w.guards.filter((g) => g.boss)), executed: w.stats.executed, brawl: w.stats.brawl, hostages: w.hostages.length, left: w.over === 3,
+    police: w.stats.police, arrests: w.stats.arrests, cops: !!w.cops?.here, copDown: w.stats.copDown, copKill: w.stats.copKill, copLost: w.stats.copLost, copFreed: w.stats.copFreed, nicked: !!w.cops?.nicked, proof: caught(w) && w.guards.some((g) => g.boss && !down(g)), felled: w.stats.felled };
 }
 const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen'], num = (n: number) => NUM[n] ?? String(n), few = (n: number) => num(n).toLowerCase();
 const PLACE: Record<string, [string, string]> = { mercer: ['Mercer Street', 'gunmen'], bank: ['Halcyon Savings', 'robbers'], flats: ['Calloway Flats', 'gang members'] };
@@ -32,13 +32,16 @@ function* stories(t: Tally): Generator<[string, string]> {
   if (t.oops > 0) return yield [`Hero kills ${t.oops === 1 ? 'hostage' : low(held(t.oops))}`, t.saved ? `${some(t.saved, 'others')} got out of ${at} alive` : `Police want a word about ${at}`];
   if (t.copKill > 0) return yield [`Hero kills ${t.copKill === 1 ? 'police officer' : low(police(t.copKill))}`, 'Police told to shoot on sight'];
   if (t.nicked) return yield [`Hero arrested at ${at}`, t.up ? still : 'Officers ask for an autograph, then fingerprints'];
-  if (t.boom) return yield [`Bomb destroys ${at}`, 'Hero was inside at the time'];
+  if (t.boom) return yield [`Bomb destroys ${at}`, t.left ? 'Hero was outside at the time' : 'Hero was inside at the time'];
   const F = FOES[t.foe as FoeId]; if (t.goal === 'lord' && t.foe !== 'lord' && F) {
+    if (t.left && t.lost) return yield [`Hero walks out, ${low(held(t.lost))} dead`, `${F.name} still in business`];
+    if (t.proof && !t.lost) return yield [`${F.name} arrested at last`, 'Evidence handed in by “a man in a cape”'];
     if (t.left) return yield [F.left[0], t.saved ? `Took ${low(held(t.saved))} with him, at least` : F.left[1]];
     if (t.boss === 'dead' && t.dead === t.men) return yield [`${F.place} is empty`, `${F.what[0].toUpperCase() + F.what.slice(1)} and everyone else there is dead`];
     if (t.boss === 'dead') return yield F.dead; if (t.boss === 'ko') return yield t.lost ? [`${F.name} caught, ${low(held(t.lost))} dead`, still] : F.caught;
   }
   if (t.goal === 'lord' && t.foe === 'lord' && (t.boss === 'dead' || t.boss === 'ko')) { // the end of the week
+    if (t.proof && !t.lost) return yield ['Landlord’s own books get him arrested', 'He kept receipts for everything'];
     if (t.boss === 'dead' && t.dead === t.men) return yield ['Eden Tower is vacant', 'Everyone who worked there is dead'];
     if (t.boss === 'dead') return yield [t.dead === 1 ? 'Only the Landlord died' : 'Landlord killed in his own penthouse', t.up ? `${men(t.up)} looking for work` : 'Lights went out all over Eden Tower'];
     if (t.dead + t.lost === 0 && t.spotted === 0) return yield ['Landlord arrested, saw nothing', 'He had 30 cameras'];
@@ -50,25 +53,25 @@ function* stories(t: Tally): Generator<[string, string]> {
     if (t.lost > 0) return yield [`Hero walks out, ${low(held(t.lost))} dead`, still];
     if (t.saved > 0 && t.held === 0) return yield [`${held(t.saved)} saved, gang left behind`, still];
     if (t.saved > 0) return yield [`${held(t.saved)} saved, ${few(t.held)} left behind`, still];
-    if (!t.spotted && !t.ko && !t.tied && !t.dead) return yield ['Hero turns up, does nothing, leaves', `Witnesses at ${at} describe “a lot of crouching”`];
-    if (t.wounded) return yield [`Hero shot, flees ${at}`, still];
+    if (!t.spotted && !t.ko && !t.tied && !t.dead && !t.windows && !t.copDown) return yield ['Hero turns up, does nothing, leaves', `Witnesses at ${at} describe “a lot of crouching”`];
+    if (t.wounded) return yield [`Hero hurt, flees ${at}`, still];
     return yield [`Hero gives up on ${at}`, still];
   }
   if (t.lost > 0 && t.lost === t.hostages) return yield [t.lost === 1 ? `Hostage dead at ${at}` : `Every hostage dead at ${at}`, 'Rescue ends with nobody rescued'];
   if (t.lost > 0) return yield [`${held(t.lost)} dead at ${at}`, t.saved ? `${some(t.saved, 'others')} made it out alive` : `${some(t.held, 'others')} still being held`];
   if (t.copLost > 1) return yield [`${police(t.copLost)} down at ${at}`, 'Raid goes wrong after noise from inside'];
   if (t.up > 0) { // the job's done and some of them are still in there
-    if (t.goal === 'steal') { yield [`Hero recovers stolen ${t.what}`, `${men(t.up)} at ${at} yet to notice`]; return yield [`Stolen ${t.what} returned`, `Taken from ${at} under the noses of ${low(men(t.up))}`]; }
+    if (t.goal === 'steal') { yield [`Hero recovers stolen ${t.what}`, `${men(t.up)} at ${at} yet to notice`]; return yield [`Stolen ${t.what} returned`, `Taken from ${at} under the ${t.up === 1 ? 'nose' : 'noses'} of ${low(men(t.up))}`]; }
     if (t.goal === 'bomb') { yield [`Hero stops bomb attack on ${at}`, `Building still standing, ${low(men(t.up))} still in it`]; return yield [`Bombs found and defused at ${at}`, 'Reporter who came for the explosion sent home']; }
     if (t.goal === 'boss') { yield [t.boss === 'dead' ? `${t.what} killed at ${at}` : `${t.what} captured at ${at}`, `${men(t.up)} now looking for a new boss`]; return yield [t.boss === 'dead' ? `Gang boss dead: ${t.what}` : `Gang boss caught: ${t.what}`, `Hero left ${low(men(t.up))} behind to explain`]; }
     if (t.goal === 'free') { yield [t.saved === 1 ? `Hostage freed from ${at}` : `${held(t.saved)} freed from ${at}`, `${men(t.up)} left guarding an empty room`]; return yield ['Hostage rescue is a success', `Everyone got out of ${at}, except ${low(men(t.up))}`]; }
   }
-  if (t.dead === t.men) yield [`No survivors among ${them}`, t.hostages ? `All ${few(t.men)} killed at ${at}. Hostages safe, and very quiet` : `All ${few(t.men)} killed at ${at}`];
+  if (t.dead === t.men) yield [`No survivors among ${them}`, t.hostages ? `All ${few(t.men)} killed at ${at}. ${t.hostages === 1 ? 'Hostage' : 'Hostages'} safe, and very quiet` : `All ${few(t.men)} killed at ${at}`];
   if (t.copLost) yield [`Police officer down at ${at}`, 'Raid was called after noise from inside'];
-  if (t.copDown > 1) yield [`Hero knocks out ${low(police(t.copDown))}`, `Also ${low(men(t.men))}, in fairness`];
+  if (t.copDown > 1 && !t.dead) yield [`Hero knocks out ${low(police(t.copDown))}`, `Also ${low(men(t.men))}, in fairness`];
   if (t.police >= t.men / 2) yield [`Police raid leaves ${few(t.police)} dead`, `Hero was at ${at}, but police did the shooting`];
   if (t.arrests > 2) yield [`Police arrest ${low(men(t.arrests))}`, `Hero at ${at} let them take the credit`];
-  if (t.spotted === 0 && t.dead === 0 && t.windows === 0) yield [`${men(t.men)} caught, nobody saw how`, `${at} left without a scratch`];
+  if (t.spotted === 0 && t.dead === 0 && t.windows + t.walls + t.burst === 0) yield [`${men(t.men)} caught, nobody saw how`, `${at} left without a scratch`];
   if (t.tied > 1 && t.dead === 0) yield [`${men(t.tied)} left tied up for police`, 'Officers call it “thoughtful”'];
   if (t.returned > 1) yield [`${Them} shot by their own bullets`, 'Shots bounced off hero, say witnesses'];
   if (t.shattered > 0) yield ['Man frozen solid, then smashed', `Police at ${at} ask for a dustpan`];
@@ -81,14 +84,14 @@ function* stories(t: Tally): Generator<[string, string]> {
   if (t.fired > 0 && t.dead > 1) yield ['Hero now carries a gun', `${num(t.dead)} killed at ${at}`];
   if (t.fired === 0 && t.tied > 0 && t.dead === 0) yield ['Hero wins without firing a shot', `${men(t.men)} in custody, all of them alive`];
   if (t.falls > 0) yield [`Man falls to his death at ${at}`, 'Hero was standing right behind him'];
-  if (t.dead >= t.men / 2) yield [`${num(t.dead)} killed at ${at}`, t.hostages ? 'Hostages saved, but badly shaken' : 'City asks whose side the hero is on'];
+  if (t.dead >= t.men / 2) yield [`${num(t.dead)} killed at ${at}`, t.hostages ? `${t.hostages === 1 ? 'Hostage' : 'Hostages'} saved, but badly shaken` : 'City asks whose side the hero is on'];
   if (t.hostages && t.dead === 0) yield [t.hostages === 1 ? 'Hostage freed unharmed' : `${t.hostages === 2 ? 'Both' : `All ${few(t.hostages)}`} hostages freed unharmed`, `Nobody killed at ${at}, gang included`];
   if (t.spotted === 0) yield ['Gang beaten by someone they never saw', `${Them} from ${at} ask to sleep with the light on`];
   if (t.volts > 1) yield [`Hero electrocutes ${them}`, `Lights still flickering at ${at}`];
   if (t.flown > 6) yield ['Flying man seen over city', `Landed at ${at}. Gang wishes he hadn’t`];
   if (t.windows >= 4) yield [`Hero breaks ${few(t.windows)} windows`, `Also stops ${low(men(t.men))}`];
   if (t.time < 60) yield [`${at} siege over in under a minute`, 'Our reporter was still parking'];
-  if (t.wounded && t.dead === 0) yield ['Hero shot, still spares gang', `Nobody killed at ${at}`];
+  if (t.wounded && t.dead === 0) yield ['Hero hurt, still spares gang', `Nobody killed at ${at}`];
   if (t.dead > 0 && t.men > t.dead) yield [`${Them} stopped, ${few(t.dead)} killed`, `${some(t.men - t.dead, 'survivors')} in custody`];
   if (t.shots > 5 && !t.wounded && !t.friendly) yield [`Gang fires ${t.shots} shots at hero, misses`, `Residents near ${at} asked to check their walls`];
   yield [`Hero clears ${at}`, t.dead ? `${num(t.dead)} of ${few(t.men)} ${them} killed` : `${men(t.men)} in custody`];

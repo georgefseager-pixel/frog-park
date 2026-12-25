@@ -82,6 +82,10 @@ export class Scene {
     this.lastHero = [w.hero.x, w.hero.y]; this.cam.panX = this.cam.panY = 0; w.lv.rooms.forEach((r, i) => (this.roomArt[i].level = r.on ? 1 : 0)); void this.lv;
   }
   snap(w: World) { this.cam.x = w.hero.x + (w.hero.x < (this.lv.building.x0 + this.lv.building.x1) / 2 ? 6 : -6); this.cam.y = w.hero.y - 0.5; }
+  /** The film crew: look here, this closely, 0 to 1. */
+  cine: { x: number; y: number; k: number } | null = null;
+  /** Straight to the next shot. */
+  cutTo(x: number, y: number) { this.cam.x = x; this.cam.y = y; this.cam.z = 0; }
   title = false; private helmed = new Set<number>();
   toScreen(x: number, y: number): [number, number] { const k = this.world.scale.x * S; return [x * k + this.world.x, y * k + this.world.y]; }
 
@@ -117,6 +121,7 @@ export class Scene {
       if (e.name === 'claw') { for (let i = -1; i < 2; i++) this.beams.push({ x: e.x - v * 0.5, y: e.y - 0.7 + i * 0.22, x2: e.x + v * 0.7, y2: e.y + 0.4 + i * 0.22, t: 0, what: 'claw' }); this.shake(v * 0.12, 0.06); }
       if (e.name === 'roar') { this.rings.push({ x: e.x, y: e.y, r: v, t: 0, what: 'slam' }, { x: e.x, y: e.y, r: v * 0.65, t: 0, what: 'slam' }); this.burst('dust', 34, e.x, e.y, 0, 0, 11, 0.2, 0.6, f); this.shake(0.3, 0.2); }
       if (e.name === 'parry') { this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.8 }); this.burst('spark', 18, e.x, e.y, v * 4, -1, 6, 0.06, 0.4, f); this.shake(v * 0.12, 0.05); } if (e.name === 'nerve' || e.name === 'earn') this.stars.push({ x: e.x, y: e.y, t: 0, big: e.name === 'nerve' ? 0.6 : 0.3, col: 0xe9eef8 });
+      if (e.name === 'forget') { this.rings.push({ x: e.x, y: e.y, r: T.forgetReach, t: 0, what: 'slam' }); this.stars.push({ x: e.x, y: e.y, t: 0, big: 1.3, col: 0xb9a6ff }); } if (e.name === 'forgot') this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.4, col: 0xb9a6ff });
       if (e.name === 'crawl' || e.name === 'counter' || e.name === 'guise' || e.name === 'roll' || e.name === 'lunge' || e.name === 'web') this.burst('dust', 10, e.x, e.y, 0, 0, 4, 0.13, 0.4, f);
       if (e.name === 'melt') { this.flash.position.set(e.x * S, e.y * S); this.flash.tint = 0xb8ff3a; this.flash.scale.set(13); this.flashLife = 2.2; this.stars.push({ x: e.x, y: e.y, t: 0, big: v * 0.6, col: 0xb8ff3a }); this.rings.push({ x: e.x, y: e.y, r: v, t: 0, what: 'slam' }); this.shake(0.35, 0.3); } if (e.name === 'magnet' || e.name === 'lift') { this.rings.push({ x: e.x, y: e.y, r: v, t: 0, what: 'slam' }); this.shake(0.1, 0.1); }
       if (e.name === 'stomp' || e.name === 'grow') { this.burst('dust', 14, e.x, e.y, 0, 0, 5, 0.16, 0.5, f); this.shake(e.name === 'grow' ? 0.25 : 0.12, 0.18); }
@@ -133,8 +138,9 @@ export class Scene {
       if (e.name === 'blocked') { this.stars.push({ x: e.x + v * -0.3, y: e.y, t: 0, big: 0.9 }); this.burst('spark', 16, e.x, e.y, -v * 4, -1, 4, 0.06, 0.5, f); this.shake(v * 0.12, 0); } if (e.name === 'voice') this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.4 });
       if (e.name === 'leap') this.burst('dust', 7, e.x, e.y - 0.05, 0, -0.3, 2.4, 0.1, 0.35, f);
       if (e.name === 'pounce') { this.stars.push({ x: e.x, y: e.y, t: 0, big: 1 }); this.shake(Math.sign(w.hero.vx) * 0.22, 0.06); }
-      if (e.name === 'punch') { this.punch = 1; this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.42 }); this.shake(0.05, 0.05); if (v > 1) this.burst('drop', 3 + v, e.x, e.y, 0, -1.5, 3, 0.045, 0.7, f); }
-      if (e.name === 'kill' || e.name === 'crush' || e.name === 'shotdead') { this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.8 }); this.burst('drop', 16, e.x, e.y, 0, -2.5, 5, 0.055, 0.9, f); this.shake(0.12, 0.14); this.pool(e.x, f, 0.55); }
+      if (e.name === 'punch') { this.punch = 1; this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.42 }); this.shake(0.05, 0.05); }
+      // blood means dead, however it happened, and nothing else
+      if (['kill', 'crush', 'shotdead', 'burn', 'shatter'].includes(e.name)) { this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.8 }); this.burst('drop', 16, e.x, e.y, 0, -2.5, 5, 0.055, 0.9, f); this.shake(0.12, 0.14); this.pool(e.x, f, 0.55); }
       if (e.name === 'blood') { this.burst('drop', 9, e.x, e.y, v * 4, -1, 2.5, 0.05, 0.8, f); }
       if (e.name === 'thump') { this.burst('dust', 8, e.x, e.y, 0, -0.5, 3, 0.12, 0.45, f); this.shake(0.05, 0.14); }
       if (e.name === 'burst') { this.burst('wood', 14, e.x, e.y, v * 7, -1, 4, 0.09, 1, f); this.shake(v * 0.16, 0.04); }
@@ -252,7 +258,7 @@ export class Scene {
     w.lv.items?.forEach((q, i) => {
       const x = q.x, y = q.y, R = (a: number, b: number, c: number, d: number, col: number, al = 1) => g.rect((x + a) * S, (y + b) * S, c * S, d * S).fill({ color: col, alpha: al }), pulse = 0.5 + Math.sin(this.time * 4) * 0.5;
       if (w.lv.goal?.k === 'bomb') { const off = w.items[i], hot = w.fuse > 0 && !w.done; R(-0.42, -0.5, 0.84, 0.5, 0x2a2f3c); for (const k of [-0.36, -0.12, 0.12]) { R(k, -0.86, 0.22, 0.42, 0xc23b34); R(k, -0.74, 0.22, 0.05, 0xf1e6d0); } R(-0.42, -0.66, 0.84, 0.08, 0x14161d); R(-0.2, -0.4, 0.4, 0.22, 0x0b0d14); g.moveTo((x + 0.2) * S, (y - 0.3) * S).quadraticCurveTo((x + 0.55) * S, (y - 0.7) * S, (x + 0.25) * S, (y - 0.86) * S).stroke({ width: 3, color: off ? 0x55607a : 0xffc400 }); const on = !off && (hot ? Math.floor(this.time * 6) % 2 === 0 : pulse > 0.5); R(-0.15, -0.35, 0.3, 0.12, off ? 0x2ff3d0 : on ? 0xff3b4e : 0x5a1520); if (!off) g.circle(x * S, (y - 0.5) * S, (0.95 + pulse * 0.1) * S).stroke({ width: 3, color: C.danger, alpha: 0.75 }); return; }
-      if (lordly(w)) { const off = w.items[i]; R(-0.42, -1.75, 0.84, 1.15, off ? 0x2a3040 : 0x55617e); R(-0.36, -1.69, 0.72, 1.03, off ? 0x161a26 : 0x2b3550); for (let k = 0; k < 6; k++) R(-0.28 + (k % 3) * 0.2, -1.58 + Math.floor(k / 3) * 0.34, 0.13, 0.24, off ? 0x3a4258 : (Math.floor(this.time * 3) + k) % 4 ? 0xffc400 : 0xfff2b0); g.poly([0.02, -0.92, -0.1, -0.76, 0, -0.76, -0.04, -0.66, 0.1, -0.82, 0, -0.82].map((v, k) => ((k % 2 ? y : x) + v) * S)).fill(off ? 0x3a4258 : 0xffd34d); for (const k of [-0.2, 0, 0.2]) R(k - 0.03, -0.6, 0.06, 0.6, 0x1b2436); if (!off) g.roundRect((x - 0.55) * S, (y - 1.88) * S, 1.1 * S, 1.42 * S, 8).stroke({ width: 3, color: 0xffd34d, alpha: 0.35 + pulse * 0.5 }); return; }
+      if (lordly(w) && i < (w.lv.goal?.proof ?? 99)) { const off = w.items[i]; R(-0.42, -1.75, 0.84, 1.15, off ? 0x2a3040 : 0x55617e); R(-0.36, -1.69, 0.72, 1.03, off ? 0x161a26 : 0x2b3550); for (let k = 0; k < 6; k++) R(-0.28 + (k % 3) * 0.2, -1.58 + Math.floor(k / 3) * 0.34, 0.13, 0.24, off ? 0x3a4258 : (Math.floor(this.time * 3) + k) % 4 ? 0xffc400 : 0xfff2b0); g.poly([0.02, -0.92, -0.1, -0.76, 0, -0.76, -0.04, -0.66, 0.1, -0.82, 0, -0.82].map((v, k) => ((k % 2 ? y : x) + v) * S)).fill(off ? 0x3a4258 : 0xffd34d); for (const k of [-0.2, 0, 0.2]) R(k - 0.03, -0.6, 0.06, 0.6, 0x1b2436); if (!off) g.roundRect((x - 0.55) * S, (y - 1.88) * S, 1.1 * S, 1.42 * S, 8).stroke({ width: 3, color: 0xffd34d, alpha: 0.35 + pulse * 0.5 }); return; }
       R(-0.3, -0.85, 0.6, 0.85, 0x3a2f4a); R(-0.36, -0.93, 0.72, 0.1, 0xe9c476); if (w.items[i]) return; g.circle(x * S, (y - 1.22) * S, (0.62 + pulse * 0.1) * S).fill({ color: 0xffd34d, alpha: 0.2 }).circle(x * S, (y - 1.22) * S, (0.62 + pulse * 0.1) * S).stroke({ width: 3, color: 0xffd34d, alpha: 0.85 }); const it = w.lv.goal?.what ?? '';
       if (/crown|necklace|mask|idol/.test(it)) g.poly([-0.24, -0.98, -0.28, -1.38, -0.12, -1.2, 0, -1.48, 0.12, -1.2, 0.28, -1.38, 0.24, -0.98].map((v, k) => ((k % 2 ? y : x) + v) * S)).fill(0xffd34d).stroke({ width: 2, color: 0x8a5a10 }); else if (/vaccine|prototype|drive|tape/.test(it)) { R(-0.28, -1.32, 0.56, 0.38, 0xdfe6f2); R(-0.09, -1.4, 0.18, 0.09, 0x55607a); R(-0.05, -1.26, 0.1, 0.26, C.danger); R(-0.13, -1.18, 0.26, 0.1, C.danger); } else { R(-0.24, -1.42, 0.48, 0.48, 0x9c3140); R(-0.18, -1.36, 0.36, 0.05, 0xffd34d); R(-0.18, -1.26, 0.24, 0.04, 0xf1e6d0); R(0.2, -1.42, 0.04, 0.48, 0xf1e6d0); }
     });
@@ -263,6 +269,7 @@ export class Scene {
     if (moved > 0.01 && !aim) { const k = Math.exp(-dt * 4); c.panX *= k; c.panY *= k; }
     let tx = hx + h.f * 1.6 + h.vx * 0.12, ty = hy - 1.4 + clamp(h.vy, -8, 14) * 0.08, z = 1;
     if (aim) { tx = lerp(hx, aim.x, 0.5); ty = lerp(hy - 1.2, aim.y - 1, 0.45); z = clamp(Math.hypot(aim.x - hx, (aim.y - hy) * 1.6) / 11, 1, 1.35); }
+    if (this.cine) { const q = this.cine; tx = lerp(hx + h.vx * 0.1, q.x, 0.25 + q.k * 0.4) + Math.sin(this.time * 0.6) * 0.12; ty = lerp(hy - 1.1, q.y, 0.25 + q.k * 0.4); z = lerp(0.86, 0.5, q.k); }
     const B = this.lv.building, bar = 104, L = Math.min(B.x0 - 3.5, this.lv.start.x - 1.6), Rt = Math.max(B.x1 + 3.5, this.lv.start.x + 1.6), fit = Math.max(((B.y1 + this.lv.deep - B.y0 + 5) * this.h) / (this.h - bar), ((Rt - L) * this.h) / this.w); // the briefing sits along the bottom
     const vh = this.plan ? fit : this.title ? Math.max(15.6, B.y1 + this.lv.deep - B.y0 + 2) : 9.2 * z, k = this.h / (vh * S), vw = this.w / (k * S), b = this.lv.bounds;
     tx += c.panX; ty += c.panY; if (this.title) { tx = c.x = -1.5; ty = c.y = (B.y0 + this.lv.deep) / 2 + 0.6; } if (this.plan) { tx = (L + Rt) / 2; ty = this.lv.deep + 0.5 + (bar / this.h) * fit - fit / 2; } const e = 1 - Math.exp(-dt * (aim ? 6 : 7));
@@ -524,7 +531,7 @@ export class Scene {
     g.circle(w.hero.x * S, (w.hero.y - 0.8) * S, 1.1 * S).stroke({ width: 6, color: 0xffffff });
   }
   private drawUi(w: World, al: number, dt: number, prompts: Prompt[]) {
-    const g = this.uiG.clear(); for (const t of this.tags) t.visible = false;
+    const g = this.uiG.clear(); for (const t of this.tags) t.visible = false; this.cones.visible = !this.cine; if (this.cine) { for (const [, s] of this.says) s.txt.destroy(); this.says.clear(); for (const t of this.texts) t.visible = false; return; }
     w.lv.exits.forEach((q) => { if (this.title) return; const [x, y] = this.toScreen(q.x, q.y - 0.1), k = w.cleared || w.done ? 1 : 0.45, hop = w.done && !w.over ? Math.abs(Math.sin(this.time * 4)) * 9 : 0; if (hop || w.done) g.poly([x - 13, y - 62 - hop, x + 13, y - 62 - hop, x, y - 44 - hop]).fill(C.mint); g.poly([x - 26, y - 34, x + 14, y - 34, x + 26, y - 23, x + 14, y - 12, x - 26, y - 12]).fill({ color: 0x0f6a5d, alpha: k }); const t = this.tag(4 + w.lv.exits.indexOf(q)); t.visible = true; t.alpha = Math.min(1, k + 0.2); t.text = 'OUT'; t.position.set(x - 2, y - 23); });
     if (w.done && !w.over && !this.title && !this.plan && w.lv.goal && w.lv.goal.k !== 'clear') { const q = w.lv.exits.slice().sort((a, b) => Math.abs(a.x - w.hero.x) - Math.abs(b.x - w.hero.x))[0]; if (q) { const [x, y] = this.toScreen(q.x, q.y - 1); if (x < 20 || x > this.w - 20 || y > this.h - 10) { const X = clamp(x, 34, this.w - 34), Y = clamp(y, 90, this.h - 110), a = Math.atan2(y - Y, x - X), c = Math.cos(a), s = Math.sin(a), o = Math.sin(this.time * 6) * 4, P = (u: number, v: number) => [X + (u + o) * c - v * s, Y + (u + o) * s + v * c]; g.circle(X, Y, 25).fill({ color: 0x070b18, alpha: 0.75 }).poly([...P(15, 0), ...P(-8, -12), ...P(-3, 0), ...P(-8, 12)]).fill(C.mint); } } }
     for (const e of w.guards) {

@@ -1,11 +1,11 @@
-export type PowerId = 'fly' | 'shadow' | 'voice' | 'tele' | 'volt' | 'force' | 'skin' | 'laser' | 'speed' | 'ice' | 'hide' | 'blast' | 'field' | 'hook' | 'smoke' | 'blade' | 'bomb' | 'phase' | 'mind' | 'rewind' | 'swap' | 'decoy' | 'hush' | 'claw' | 'web' | 'crawl' | 'roar' | 'lunge' | 'counter' | 'toss' | 'guise' | 'nerve' | 'roll' | 'armour' | 'magnet' | 'lift' | 'abduct' | 'grow' | 'shrink' | 'raise' | 'hex' | 'wolf' | 'bees' | 'duel' | 'look' | 'glide' | 'link' | 'drain' | 'regrow' | 'bull' | 'snare' | 'talk' | 'quick' | 'melt' | 'blink' | 'recall' | 'rocket' | 'bang' | 'lucky';
+export type PowerId = 'fly' | 'forget' | 'shadow' | 'voice' | 'tele' | 'volt' | 'force' | 'skin' | 'laser' | 'speed' | 'ice' | 'hide' | 'blast' | 'field' | 'hook' | 'smoke' | 'blade' | 'bomb' | 'phase' | 'mind' | 'rewind' | 'swap' | 'decoy' | 'hush' | 'claw' | 'web' | 'crawl' | 'roar' | 'lunge' | 'counter' | 'toss' | 'guise' | 'nerve' | 'roll' | 'armour' | 'magnet' | 'lift' | 'abduct' | 'grow' | 'shrink' | 'raise' | 'hex' | 'wolf' | 'bees' | 'duel' | 'look' | 'glide' | 'link' | 'drain' | 'regrow' | 'bull' | 'snare' | 'talk' | 'quick' | 'melt' | 'blink' | 'recall' | 'rocket' | 'bang' | 'lucky';
 /** Where it all came from. You pick one at the start, and most of what you're offered comes from it. */
 export type Origin = 'gadget' | 'alien' | 'rad' | 'occult' | 'beast' | 'skill' | 'any';
 export const ORIGINS: Record<Origin, { name: string; line: string; limit: string }> = {
-  gadget: { name: 'Gadgets', line: 'No powers. Lots of pockets.', limit: 'Quiet. Runs out.' },
+  gadget: { name: 'Gadgets', line: 'No powers. Lots of pockets.', limit: 'Quiet. Always the right tool.' },
   alien: { name: 'Alien', line: 'Not from around here.', limit: 'Strong. Loud.' },
-  rad: { name: 'Radiation', line: 'There was an accident.', limit: 'Fierce. Slow to recharge.' },
-  occult: { name: 'Occult', line: 'You read the wrong book.', limit: 'Recharges in the dark.' },
+  rad: { name: 'Radiation', line: 'There was an accident.', limit: 'Fierce. Burns out.' },
+  occult: { name: 'Occult', line: 'You read the wrong book.', limit: 'Beat a man in the dark to win a use back.' },
   beast: { name: 'Animal', line: 'Something bit you.', limit: 'Quick. Up close.' },
   skill: { name: 'Trained', line: 'Nineteen years up a mountain.', limit: 'Beat a man to earn a move.' },
   any: { name: 'Wildcard', line: 'Nobody knows. Least of all you.', limit: 'Anything can turn up.' },
@@ -56,6 +56,7 @@ export const POWERS: Record<PowerId, Power> = {
   magnet: { from: 'gadget', name: 'Magnet', family: 'control', use: 'tap', big: true, does: 'Pull the gun out of every hand nearby.', catch: '', how: '', suits: ['armour', 'blade'] },
   lift: { from: 'alien', name: 'Zero gravity', family: 'control', use: 'tap', big: true, does: 'Everyone near you floats to the ceiling, then doesn\u2019t.', catch: '', how: '', suits: ['force', 'laser'] },
   abduct: { from: 'alien', name: 'Abduction', family: 'control', use: 'aim', big: true, does: 'A light comes down and takes a man away. He\u2019s back in ten seconds, none the wiser.', catch: '', how: '<b>Drag</b> to a man', suits: ['swap', 'fly'] },
+  forget: { from: 'alien', name: 'Forget me', family: 'sense', use: 'tap', big: true, does: 'Everyone near you forgets they ever saw you.', catch: '', how: 'Now <b>get out of sight</b>', suits: ['abduct', 'swap'] },
   grow: { from: 'rad', name: 'Giant', family: 'force', use: 'tap', big: true, does: 'Too big for the room. Walk through men, doors and walls.', catch: 'Loud', how: '<b>Walk</b> into things', suits: ['field', 'shrink'] },
   shrink: { from: 'rad', name: 'Shrink', family: 'sense', use: 'tap', big: true, does: 'Hard to spot, and you fit under doors.', catch: '', how: '<b>Tap again</b> to grow back', suits: ['grow', 'volt'] },
   raise: { from: 'occult', lethal: 'Lethal', name: 'Raise the dead', family: 'control', use: 'tap', big: true, does: 'A dead man gets up and fights for you.', catch: '', how: 'Stand near <b>a body</b>', suits: ['mind', 'hex'] },
@@ -70,7 +71,7 @@ export const POWERS: Record<PowerId, Power> = {
   snare: { from: 'skill', name: 'Snare', family: 'control', use: 'tap', big: true, does: 'Leave it on the floor. The next man there goes up by his ankle.', catch: '', how: 'Now <b>make a noise</b>', suits: ['look', 'toss'] },
   talk: { from: 'skill', name: 'Talk him down', family: 'control', use: 'aim', big: true, does: 'Talk a man into giving up, if he isn\u2019t fighting yet.', catch: '', how: '<b>Drag</b> to a man', suits: ['guise', 'look'] },
   quick: { from: 'skill', lethal: 'Lethal', name: 'Quick draw', family: 'force', use: 'tap', big: true, does: 'Two shots, two men.', catch: 'Loud', how: '', suits: ['roll', 'counter'] },
-  melt: { from: 'rad', lethal: 'Lethal', name: 'Meltdown', family: 'force', use: 'tap', big: true, does: 'Go critical. Every man near you dies.', catch: 'Loud', how: '', suits: ['blink', 'speed'] },
+  melt: { from: 'rad', lethal: 'Lethal', name: 'Meltdown', family: 'force', use: 'tap', big: true, does: 'Go critical. Everyone near you dies, hostages too.', catch: 'Loud', how: '', suits: ['blink', 'speed'] },
   blink: { from: 'rad', name: 'Blink', family: 'move', use: 'aim', big: true, does: 'Be somewhere else, a few metres away. Walls don\u2019t matter.', catch: '', how: '<b>Drag</b> to where you want to be', suits: ['melt', 'volt'] },
   recall: { from: 'alien', name: 'Beacon', family: 'move', use: 'tap', big: true, does: 'Leave a beacon. Tap again, from anywhere, and you\u2019re back there.', catch: '', how: '<b>Tap again</b> to go back', suits: ['force', 'ice'] },
   rocket: { from: 'gadget', lethal: 'Lethal', name: 'Rocket launcher', family: 'force', use: 'aim', big: true, does: 'Boom, over there.', catch: 'Loud', how: '<b>Drag</b> to fire. <b>Stand back</b>', suits: ['armour', 'hook'] },
@@ -78,9 +79,12 @@ export const POWERS: Record<PowerId, Power> = {
   bang: { from: 'gadget', name: 'Flashbang', family: 'control', use: 'aim', big: true, does: 'Everyone who sees it is stunned.', catch: 'Loud', how: '<b>Drag</b> to throw', suits: ['blade', 'smoke'] },
   look: { from: 'skill', name: 'Look, over there!', family: 'sense', use: 'tap', big: true, does: 'Everyone nearby turns round.', catch: '', how: 'Now <b>be quick</b>', suits: ['nerve', 'guise'] },
 };
-/** Gadgets don't recharge: this is all you've brought. */
-export const AMMO: Partial<Record<PowerId, number>> = { smoke: 3, blade: 4, bomb: 2, decoy: 3, armour: 2, magnet: 2, rocket: 2, bang: 3, lucky: 3 };
-export const carry = (k: PowerId, ups: string[]) => (AMMO[k] ?? 0) * ((k === 'rocket' || k === 'lucky') && ups.includes(`${k}.more`) ? 2 : 1);
+/** Uses in a call. Anything that isn't here recharges: ways of getting about, and small tricks. Nothing that beats a man for you does. */
+export const AMMO: Partial<Record<PowerId, number>> = {
+  smoke: 3, blade: 4, bomb: 2, decoy: 3, armour: 2, magnet: 2, rocket: 2, bang: 3, lucky: 3,
+  laser: 3, ice: 3, swap: 4, lift: 2, abduct: 3, forget: 3, speed: 2, blast: 4, field: 2, volt: 3, phase: 3, rewind: 2, grow: 2, shrink: 3, melt: 2,
+  hide: 3, mind: 2, hush: 3, raise: 2, hex: 3, link: 2, drain: 2, web: 4, roar: 2, lunge: 4, wolf: 2, bees: 3, regrow: 1, bull: 3,
+};
 /** Everything there is, whether or not anybody has taught it to you. */
 /** Trained heroes don't recharge either: they start with two moves, and beating a man by hand earns another. */
 export const FOCUS = { start: 2, max: 3 };

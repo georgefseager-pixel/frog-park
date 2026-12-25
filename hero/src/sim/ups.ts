@@ -1,6 +1,6 @@
-import { POWERS, type Origin, type PowerId } from './powers';
+import { AMMO, POWERS, type Origin, type PowerId } from './powers';
 /** What a power can grow into. `not` marks the other road; `and` marks a combination of two grown powers. No `p` means it isn't tied to a power. */
-export interface Up { from?: Origin; p?: PowerId; and?: PowerId; name: string; does: string; needs?: string; not?: string; lethal?: string }
+export interface Up { from?: Origin; p?: PowerId; and?: PowerId; name: string; does: string; needs?: string; not?: string; lethal?: string; /** More uses in a call. */ uses?: number; /** Wins uses back, so it's no good without a power that runs out. */ refill?: boolean }
 export const UPS: Record<string, Up> = {
   'force.break': { p: 'force', name: 'Wrecking ball', does: 'Leap through walls.', not: 'force.slam' },
   'force.through': { p: 'force', name: 'No ceiling', does: 'Leap through floors, too.', needs: 'force.break' },
@@ -97,6 +97,8 @@ export const UPS: Record<string, Up> = {
   'lift.long': { p: 'lift', name: 'Space walk', does: 'You float them for twice as long, all over the floor.', not: 'lift.hard' },
   'abduct.out': { p: 'abduct', name: 'Experiments', does: 'Men you abduct come back out cold.', not: 'abduct.two' },
   'abduct.two': { p: 'abduct', name: 'Group booking', does: 'The light takes everyone standing with him.', not: 'abduct.out' },
+  'forget.far': { p: 'forget', name: 'Mass amnesia', does: 'Everyone in the building forgets.', not: 'forget.gun' },
+  'forget.gun': { p: 'forget', name: 'What\u2019s this for?', does: 'They forget about their guns, too.', not: 'forget.far' },
   'grow.tough': { p: 'grow', name: 'Thick skin', does: 'Nothing hurts you while you\u2019re a giant.', not: 'grow.quake' },
   'grow.quake': { p: 'grow', name: 'Heavy feet', does: 'Your giant steps knock everyone near you over.', not: 'grow.tough' },
   'shrink.long': { p: 'shrink', name: 'Mouse hours', does: 'Stay small for twice as long.', not: 'shrink.big' },
@@ -133,10 +135,10 @@ export const UPS: Record<string, Up> = {
   'blink.hit': { p: 'blink', name: 'Behind you', does: 'Blink next to a man and he\u2019s out.', not: 'blink.far' },
   'recall.bang': { p: 'recall', name: 'Hot landing', does: 'Coming back stuns everyone near your beacon.', not: 'recall.keep' },
   'recall.keep': { p: 'recall', name: 'Return ticket', does: 'Your beacon stays. Go back as often as you like.', not: 'recall.bang' },
-  'rocket.more': { p: 'rocket', name: 'Bigger bag', does: 'You carry four rockets.', not: 'rocket.soft' },
+  'rocket.more': { p: 'rocket', name: 'Bigger bag', does: 'You carry four rockets.', uses: 2, not: 'rocket.soft' },
   'rocket.soft': { p: 'rocket', name: 'Rubber rockets', does: 'Your rockets knock men out instead.', not: 'rocket.more' },
   'lucky.two': { p: 'lucky', name: 'Double or nothing', does: 'You get two things in every box.', not: 'lucky.more' },
-  'lucky.more': { p: 'lucky', name: 'Bulk order', does: 'You carry six boxes.', not: 'lucky.two' },
+  'lucky.more': { p: 'lucky', name: 'Bulk order', does: 'You carry six boxes.', uses: 3, not: 'lucky.two' },
   'bang.wide': { p: 'bang', name: 'Very flash', does: 'Your flashbangs fill the room.', not: 'bang.guns' },
   'bang.guns': { p: 'bang', name: 'Butterfingers', does: 'Men you stun with a flashbang drop their guns.', not: 'bang.wide' },
   'x.spider': { p: 'web', and: 'crawl', name: 'Larder', does: 'Web a man from a wall or ceiling and nobody finds him.' },
@@ -144,6 +146,39 @@ export const UPS: Record<string, Up> = {
   'x.vanish': { p: 'hook', and: 'smoke', name: 'Vanishing act', does: 'Leave smoke behind when you zip.' },
   'x.live': { p: 'speed', and: 'volt', name: 'Live wire', does: 'Shock everyone you run past.' },
   'x.boo': { p: 'hide', and: 'shadow', name: 'Boogeyman', does: 'Stay invisible when you strike.' },
+  'laser.more': { p: 'laser', name: 'Good eyesight', does: 'Two more uses.', uses: 2 },
+  'ice.more': { p: 'ice', name: 'Winter coat', does: 'Two more uses.', uses: 2 },
+  'swap.more': { p: 'swap', name: 'Musical chairs', does: 'Two more uses.', uses: 2 },
+  'lift.more': { p: 'lift', name: 'Low orbit', does: 'One more use.', uses: 1 },
+  'abduct.more': { p: 'abduct', name: 'Frequent flyer', does: 'Two more uses.', uses: 2 },
+  'forget.more': { p: 'forget', name: 'Common face', does: 'Two more uses.', uses: 2 },
+  'speed.more': { p: 'speed', name: 'Marathon', does: 'One more use.', uses: 1 },
+  'blast.more': { p: 'blast', name: 'Overcharged', does: 'Two more uses.', uses: 2 },
+  'field.more': { p: 'field', name: 'Spare field', does: 'One more use.', uses: 1 },
+  'volt.more': { p: 'volt', name: 'Big battery', does: 'Two more uses.', uses: 2 },
+  'phase.more': { p: 'phase', name: 'Hardly there', does: 'Two more uses.', uses: 2 },
+  'rewind.more': { p: 'rewind', name: 'One more time', does: 'One more use.', uses: 1 },
+  'grow.more': { p: 'grow', name: 'Growth spurt', does: 'One more use.', uses: 1 },
+  'shrink.more': { p: 'shrink', name: 'Pocket size', does: 'Two more uses.', uses: 2 },
+  'melt.more': { p: 'melt', name: 'Fuel rods', does: 'One more use.', uses: 1 },
+  'hide.more': { p: 'hide', name: 'Forgettable face', does: 'Two more uses.', uses: 2 },
+  'mind.more': { p: 'mind', name: 'Open minds', does: 'One more use.', uses: 1 },
+  'hush.more': { p: 'hush', name: 'Library card', does: 'Two more uses.', uses: 2 },
+  'raise.more': { p: 'raise', name: 'Grave shift', does: 'One more use.', uses: 1 },
+  'hex.more': { p: 'hex', name: 'Pond life', does: 'Two more uses.', uses: 2 },
+  'link.more': { p: 'link', name: 'Matchmaker', does: 'One more use.', uses: 1 },
+  'drain.more': { p: 'drain', name: 'Thirsty', does: 'One more use.', uses: 1 },
+  'web.more': { p: 'web', name: 'Spinner', does: 'Two more uses.', uses: 2 },
+  'roar.more': { p: 'roar', name: 'Strong lungs', does: 'One more use.', uses: 1 },
+  'lunge.more': { p: 'lunge', name: 'Springy', does: 'Two more uses.', uses: 2 },
+  'wolf.more': { p: 'wolf', name: 'Wolf pack', does: 'One more use.', uses: 1 },
+  'bees.again': { p: 'bees', name: 'Second hive', does: 'Two more uses.', uses: 2 },
+  'regrow.more': { p: 'regrow', name: 'Healthy diet', does: 'One more use.', uses: 1 },
+  'bull.more': { p: 'bull', name: 'Seeing red', does: 'Two more uses.', uses: 2 },
+  'p.belt': { from: 'gadget', name: 'Deeper pockets', does: 'One more of every gadget.', refill: true },
+  'p.sun': { from: 'alien', name: 'Sunbather', does: 'Beat a man in the light to win a use back.', refill: true },
+  'p.rage': { from: 'rad', name: 'Unstable', does: 'Get wounded and every power wins a use back.', refill: true },
+  'p.stalk': { from: 'beast', name: 'Stalker', does: 'Take a man down from behind to win a use back.', refill: true },
   'p.gun': { from: 'gadget', name: 'Pistol', does: 'Six rounds. Loud.', lethal: 'Lethal' },
   'p.quiet': { from: 'gadget', name: 'Silencer', does: 'A quieter pistol.', needs: 'p.gun', lethal: 'Lethal' },
   'p.knots': { name: 'Quick hands', does: 'Tie and untie instantly.' },
@@ -156,9 +191,11 @@ export function lethalOf(k: PowerId, ups: string[]): string {
   const has = (u: string) => ups.includes(u); if (k === 'claw') return has('claw.pad') ? '' : 'Lethal'; if (k === 'laser') return has('laser.melt') ? '' : 'Lethal'; if (k === 'ice') return has('ice.hold') ? '' : 'Lethal'; if (k === 'field') return has('field.back') ? 'Lethal' : ''; if (k === 'blade') return has('blade.edge') ? 'Lethal' : ''; if (k === 'bomb') return has('bomb.flash') ? '' : 'Lethal'; if (k === 'mind') return has('mind.lull') ? '' : 'Lethal'; if (has(({ drain: 'drain.sip', melt: 'melt.cool', quick: 'quick.wing', rocket: 'rocket.soft' } as Partial<Record<PowerId, string>>)[k] ?? '-')) return ''; return POWERS[k].lethal ?? '';
 }
 export const fromOf = (id: string): Origin | undefined => (id in POWERS ? POWERS[id as PowerId].from : UPS[id]?.p ? POWERS[UPS[id].p!].from : UPS[id]?.from);
+/** How many times you can use it in a call, the way you've grown it. */
+export const carry = (k: PowerId, ups: string[]) => (AMMO[k] ? AMMO[k]! + ups.reduce((n, u) => n + (UPS[u]?.p === k ? UPS[u].uses ?? 0 : u === 'p.belt' && POWERS[k].from === 'gadget' ? 1 : 0), 0) : 0);
 export const isUp = (id: string) => id in UPS;
 /** Could this be offered to someone carrying these? */
 export function open(id: string, kit: PowerId[], ups: string[]): boolean {
-  const u = UPS[id]; if (!u || ups.includes(id) || (u.needs && !ups.includes(u.needs)) || (u.not && ups.includes(u.not))) return false; if (!u.p) return true;
+  const u = UPS[id]; if (!u || ups.includes(id) || (u.needs && !ups.includes(u.needs)) || (u.not && ups.includes(u.not))) return false; if (!u.p) return !u.refill || kit.some((k) => AMMO[k] && (id !== 'p.belt' || POWERS[k].from === 'gadget'));
   const grown = (k: PowerId) => kit.includes(k) && ups.some((q) => UPS[q]?.p === k && !UPS[q].and); return u.and ? grown(u.p) && grown(u.and) : kit.includes(u.p);
 }

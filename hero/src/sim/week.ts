@@ -7,7 +7,7 @@ import type { Run } from './run';
 /** What happens to a crime you don't stop. You can see it on the card before you choose. */
 export const SKIP: Record<GoalKind, { t?: Twist; rep?: number; line: string }> = {
   clear: { t: 'man', line: 'One more man tomorrow' }, steal: { t: 'man', line: 'One more man tomorrow' }, boss: { t: 'gun', line: 'Better armed tomorrow' }, lord: { line: '' },
-  free: { rep: -6, line: 'You\u2019ll be blamed' }, bomb: { rep: -6, line: 'You\u2019ll be blamed' },
+  free: { t: 'bait', line: 'Another hostage tomorrow' }, bomb: { rep: -4, line: 'You\u2019ll be blamed' },
 };
 /** What the caller wants, besides the job. */
 export type Ask = 'spare' | 'unseen' | 'example';
@@ -18,7 +18,7 @@ export const ASKS: Record<Ask, { says: string; line: string; rep: number }> = {
 export const kept = (a: Ask | '' | undefined, t: { left: boolean; dead: number; lost: number; copKill: number; copLost: number; spotted: number; men: number }) => !!a && !t.left && (a === 'spare' ? t.dead + t.lost + t.copKill + t.copLost === 0 : a === 'unseen' ? t.spotted === 0 : t.dead === t.men);
 export const asksFor = (r: Run): Ask[] => { const b = band(r.rep); return b > 0 ? ['spare', 'unseen', 'spare'] : b < 0 ? ['example', 'unseen', 'example'] : ['spare', 'unseen', 'example']; };
 /** From Friday they're ready for you in particular: people who care get hostages, people who kill get shotguns. */
-export function twists(r: Run): Twist[] { const n = r.done.length, t: Twist = band(r.rep) > 0 ? 'bait' : 'hunt', on = band(r.rep) !== 0; return [...(r.due ?? []), ...(on && n >= 4 ? [t] : []), ...(on && n >= 5 ? [t] : [])]; }
+export function twists(r: Run): Twist[] { const n = r.done.length, t: Twist = band(r.rep) > 0 ? 'bait' : 'hunt', on = band(r.rep) !== 0; return [...(r.due ?? []), ...(on && n >= 4 ? [t] : []), ...(on && n >= 5 ? [t] : []), ...(n >= 5 && r.names.worn.includes('pacifist') ? ['proof' as const] : [])]; }
 export const READY: Record<'bait' | 'hunt', string> = { bait: 'They\u2019ve taken a hostage, just for you', hunt: 'They\u2019ve hired a shotgun, just for you' };
 
 type Story = [string, string];
@@ -45,21 +45,21 @@ export function obituary(r: Run, why: Cause, had: string[] = []): Story {
   const { n, dead, saved, lost, left } = sum(r), l: Story[] = [], is = (t: string) => ([...r.names.worn, ...r.names.bad] as string[]).includes(t), b = band(r.rep), fly = r.kit.includes('fly');
   if (why === 'bomb') l.push(['Hero found at four addresses', 'Bomb squad: “We did ring.”'], ['Hero was still inside', 'The clock was working perfectly']);
   if (why === 'fall') l.push(fly ? ['Flying man falls', 'He knew how, say friends. He just didn’t'] : ['Hero jumps, building shorter than expected', 'Pavement unhurt'], ['Gravity stops hero', 'It had been trying all week']);
-  if (why === 'police') l.push(b === 2 ? ['Police shoot city’s favourite', 'Station gets a lot of angry cake'] : ['Police shoot hero', 'Resisting arrest, says the report'], ['Officers end week-long hunt', 'He was in a cape. It took a week']);
+  if (why === 'police') l.push(b === 2 ? ['Police shoot city’s favourite', 'Station gets a lot of angry cake'] : ['Police shoot hero', 'Resisting arrest, says the report'], ...(n > 3 ? [['Officers end week-long hunt', 'He was in a cape. It took a week'] as Story] : []));
   const F = FOES[r.foe]; if (why === 'foe') l.push(F.obit, [`Hero dies at ${F.place}`, r.foe === 'lord' ? 'Landlord bills estate for the window' : 'Flowers already ordered, dated Monday'], [`He got as far as ${F.what}`, 'Nobody else has']);
   if (n === 0) l.push(['Unknown man in cape found dead', 'Police checking local parties'], ['Man in costume dies on first night', 'Neighbours “thought he was a waiter”']);
-  if (is('untouched')) l.push(['Untouchable man touched', 'Once was enough']); if (is('ghost')) l.push(['Hero seen at last', 'He looked surprised too']); if (is('quitter')) l.push(['Hero dies on the one day he stayed', 'Friends say it was out of character']);
-  if (is('butcher')) l.push(['Hostages hold small party', 'Killer in cape is dead']); if (is('copkiller')) l.push(['Cop killer dead', 'Officers finish on time for once']); if (is('home')) l.push(['He got everyone home but himself', `${saved} people at the graveside`]);
-  if (lost > saved) l.push(['Hero dead, hostages safer', `He lost ${word(lost)} and saved ${word(saved)}`]); if (left > 1 && left >= n / 2) l.push(['Hero leaves for the last time', 'He was usually quicker']);
+  if (is('untouched')) l.push(['Untouchable man touched', 'Once was enough']); if (is('ghost')) l.push(['Hero seen at last', 'He looked surprised too']); if (is('quitter')) l.push([left === n ? 'Hero dies on the one day he stayed' : 'Hero should have left early', 'Friends say it was out of character']);
+  if (is('butcher')) l.push(['Hostages hold small party', 'Killer in cape is dead']); if (is('copkiller')) l.push(['Cop killer dead', 'Officers finish on time for once']); if (is('home') && !lost) l.push(['He got everyone home but himself', `${saved} people at the graveside`]);
+  if (lost > saved) l.push(['Hero dead, hostages safer', `He lost ${word(lost)} and saved ${saved ? word(saved) : 'none'}`]); if (left > 1 && left >= n / 2) l.push(['Hero leaves for the last time', 'He was usually quicker']);
   if (b === 2) l.push(['City in mourning', 'Mural to be finished by the weekend'], ['Thousands line street for hero', 'Shops shut. So did the gangs, out of respect']);
   if (b === -2) l.push(['Nightmare over', 'Parents tell children it’s safe to sleep'], ['Feared vigilante dead', 'Undertakers lose best customer']);
-  if (n && !dead) l.push(['He never killed anyone', 'Somebody didn’t return the favour'], ['Kindest man in a mask, dead', `${n === 1 ? 'One call' : `${word(n)[0].toUpperCase() + word(n).slice(1)} calls`}, no bodies until his`]);
+  if (n && !dead && !lost) l.push(['He never killed anyone', 'Somebody didn’t return the favour'], ['Kindest man in a mask, dead', `${n === 1 ? 'One call' : `${word(n)[0].toUpperCase() + word(n).slice(1)} calls`}, no bodies until his`]);
   if (dead > 9) l.push([`${dead} dead, then him`, 'Cemetery asks for a week off']); if (saved > 4) l.push([`He saved ${word(saved)} people`, 'They’ve clubbed together for a statue']);
-  l.push(['Hero dead', `He answered ${word(n)} ${n === 1 ? 'call' : 'calls'}`], ['Hero dies, crime sends flowers', 'Card read “Sorry. Not sorry.”'], ['City looking for new hero', 'Cape provided. Some repairs needed']);
+  l.push(['Hero dead', n ? `He answered ${word(n)} ${n === 1 ? 'call' : 'calls'} before this one` : 'It was his first night'], ['Hero dies, crime sends flowers', 'Card read “Sorry. Not sorry.”'], ['City looking for new hero', 'Cape provided. Some repairs needed']);
   return l.find(([a]) => !had.includes(a)) ?? l[0];
 }
 /** What he leaves behind. */
-export function survivedBy(r: Run): string { const { dead, saved } = sum(r); return `He is survived by ${saved ? `${word(saved)} ${saved === 1 ? 'hostage' : 'hostages'}` : 'nobody he saved'}${dead ? `. ${word(dead)[0].toUpperCase() + word(dead).slice(1)} ${dead === 1 ? 'other wasn\u2019t' : 'others weren\u2019t'} so lucky` : ' and every criminal he met'}.`; }
+export function survivedBy(r: Run): string { const { dead, saved } = sum(r); if (!saved) return dead ? `He leaves behind ${word(dead)} ${dead === 1 ? 'body' : 'bodies'}.` : 'He is survived by every criminal he met.'; return `He is survived by ${word(saved)} ${saved === 1 ? 'hostage' : 'hostages'}${dead ? `. ${word(dead)[0].toUpperCase() + word(dead).slice(1)} ${dead === 1 ? 'gunman wasn\u2019t' : 'gunmen weren\u2019t'} so lucky` : ' and every criminal he met'}.`; }
 /** Sunday's front page, if you make it that far. `boss` is how you left the villain. */
 export function sunday(r: Run): Story {
   const { dead, lost } = sum(r), st = r.done[r.done.length - 1]?.boss ?? '', b = band(r.rep), gone = st === 'dead' || st === 'ko';
@@ -70,9 +70,9 @@ export function sunday(r: Run): Story {
     return b < 0 ? [`${N} asked to be arrested`, 'Cell “the safest place in the city”'] : [`${N} behind bars`, b > 0 ? 'Neighbours sleep through Saturday for once' : 'Rival gangs send a card'];
   }
   if (!gone) return b === 2 ? ['Landlord still in business', 'City forgives hero, pays rent'] : ['Landlord still in business', 'Rents up again on Monday'];
-  if (st === 'dead') return b === -2 ? ['Landlord dead. City has a new one', 'Nobody voted for him'] : b > 0 ? ['Landlord dead, nobody asks how', 'Hero “was with us all evening”, say 400 people'] : b < 0 ? ['Landlord thrown out', 'He owned the window, too'] : ['Landlord dead', 'Tenants told rent is “probably cancelled”'];
+  if (st === 'dead') return b === -2 ? ['Landlord dead. City has a new one', 'Nobody voted for him'] : b > 0 ? ['Landlord dead, nobody asks how', 'Hero “was with us all evening”, say 400 people'] : b < 0 ? ['Landlord dead, rents fall', 'Tenants “too scared to celebrate”'] : ['Landlord dead', 'Tenants told rent is “probably cancelled”'];
   if (!dead && !lost) return ['A whole week and nobody died', 'Landlord in custody, asking who to complain to']; if (b === 2) return ['Landlord jailed, street party today', 'Bring a dish. He’s coming']; if (b < 0) return ['Landlord begs to be arrested', 'Cell “the safest place in the city”'];
-  return b > 0 ? ['Landlord evicted', 'Hero left him tied to his own front door'] : ['Landlord behind bars', 'Cell is small and overpriced'];
+  return b > 0 ? ['Landlord evicted', 'Tenants already measuring up the penthouse'] : ['Landlord behind bars', 'Cell is small and overpriced'];
 }
 
 // ---------------------------------------------------------------- what stays with you between weeks: more variety, never more strength
