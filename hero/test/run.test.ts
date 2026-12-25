@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { generate, isCode } from '../src/sim/gen';
-import { adapt, CALLS, scout, newRun, firsts, rewards, slotsAt, take } from '../src/sim/run';
-import { ALL_ORIGINS, POWERS, slotted, type PowerId } from '../src/sim/powers';
+import { adapt, CALLS, scout, newRun, firsts, rewards, secret, slotsAt, take } from '../src/sim/run';
+import { ALL_ORIGINS, ALL_POWERS, POWERS, slotted, type PowerId } from '../src/sim/powers';
 import { fromOf, UPS } from '../src/sim/ups';
 import { LEVELS, regroup } from '../src/sim/level';
 import { newWorld, spanOf, step } from '../src/sim/sim';
@@ -9,7 +9,7 @@ describe('a week', () => {
   it('always has three different rewards, never both roads, never too many powers', () => {
     const seen = new Set<string>(); let fused = 0;
     let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let n = 0; n < 5000; n++) {
-      const r = newRun(); r.origin = ALL_ORIGINS[n % 6]; r.knows = ['rewind', 'swap', 'decoy', 'hush']; r.foe = 'lord'; const o = firsts(r.origin, rnd, r.knows); expect(new Set(o).size).toBe(3); expect(o.every((k) => POWERS[k].from === r.origin)).toBe(true); take(r, o[Math.floor(n / 6) % 3]);
+      const r = newRun(); r.origin = ALL_ORIGINS[n % 6]; r.knows = n % 2 ? ALL_POWERS.filter(secret) : []; r.foe = 'lord'; const o = firsts(r.origin, rnd, r.knows); expect(new Set(o).size).toBe(3); expect(o.every((k) => POWERS[k].from === r.origin)).toBe(true); take(r, o[Math.floor(n / 6) % 3]);
       for (let i = 0; i < CALLS; i++) {
 r.done.push({ id: 'x', a: '', b: '', dead: 0, saved: 0, lost: 0, left: false }); if (i === CALLS - 1) break;
         const q = rewards(r, rnd); expect(new Set(q).size).toBe(3); expect(q.filter((k) => { const f = fromOf(k); return f && f !== r.origin && !r.kit.includes(UPS[k]?.p as PowerId); }).length).toBeLessThanOrEqual(2); q.forEach((k) => seen.add(k)); if (i === 0) expect(q.filter((k) => UPS[k]?.p === r.kit[0]).length).toBeGreaterThanOrEqual(2); if (q.some((k) => UPS[k]?.and)) fused++;
@@ -17,7 +17,7 @@ r.done.push({ id: 'x', a: '', b: '', dead: 0, saved: 0, lost: 0, left: false });
       }
     }
     for (const u of Object.keys(UPS)) expect(seen, u).toContain(u); expect(fused).toBeGreaterThan(10);
-  });
+  }, 30000);
   it('always offers two different jobs in two different sorts of place, and on Saturday only the Landlord', () => {
     for (let n = 0; n < 30; n++) { const r = newRun(); r.done.length = n % 6; const c = scout(r, Math.random); expect(c.every(isCode)).toBe(true); expect(scout(r, Math.random)).toBe(c); expect(r.asks.length).toBe(c.length); if (n % 6 === 5) { expect(c.length).toBe(1); expect(c[0]).toMatch(/^lord/); continue; } expect(new Set(c.map((q) => q.split('-')[0])).size).toBe(2); expect(new Set(c.map((q) => generate(q).goal!.k)).size).toBe(2); expect(r.asks.filter(Boolean).length).toBeLessThan(2); }
   }, 20000);

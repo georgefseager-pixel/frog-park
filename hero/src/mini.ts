@@ -19,6 +19,6 @@ export class Mini {
     const dot = (x: number, y: number, r: number, c: string) => { let [a, b] = this.at(x, y); a = Math.max(r + 1, Math.min(W - r - 1, a)); b = Math.max(r + 1, Math.min(H - r - 1, b)); g.beginPath(); g.arc(a, b, r, 0, 7); g.fillStyle = c; g.fill(); g.lineWidth = 2; g.strokeStyle = '#070b18'; g.stroke(); };
     if (w.done || w.cleared) for (const e of w.lv.exits) dot(e.x, e.y - 1, 5, '#2ff3d0');
     else { w.lv.items?.forEach((q, i) => { if (!w.items[i]) dot(q.x, q.y - 1, 5, '#ffd34d'); }); for (const q of w.hostages) if (q.st === 'held') dot(q.x, q.y - 0.8, 5, '#ffd34d'); for (const q of w.guards) if (q.boss && !q.fake && !down(q) && q.st !== 'away') dot(q.x, q.y - 0.9, 5, '#ffd34d'); }
-    const h = w.hero; dot(h.x, h.y - 0.9, 7, h.wounds ? '#ff3b4e' : '#fff');
+    if (w.mark) dot(w.mark.x, w.mark.y - 0.5, 5, '#b79bff'); const h = w.hero; dot(h.x, h.y - 0.9, 7, h.wounds ? '#ff3b4e' : '#fff');
   }
 }

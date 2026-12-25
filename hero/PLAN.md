@@ -130,7 +130,7 @@ So the uncertainty comes from people, not from walls:
 - **Consequences.** Before you commit you can see where the leap goes and how far the noise reaches, but not what each man will decide to do about it.
 - **Change.** Men who've been disturbed don't go back to their old beat. The plan you made is only good until someone hears something.
 
-**The plan view** opens before every job, running live. During a job it freezes everything, as often as you like.
+**The plan view** opens before every job, running live. Once you're in, a small map in the corner shows the rooms, stairs, exits, you and what you came for. It never shows who's in there: for that you have to look.
 
 ### What they can see and hear
 
@@ -553,6 +553,24 @@ This document.
 |---|---|
 | Is any villain unfair, or a pushover? | Practice, Villains |
 | Is Rewind too forgiving? | `rewindWait` in tuning |
+
+**Built early (0.12.0): milestones, two more origins, Glide.**
+
+- **Six origins, four on offer each week.** Animal is quick and up close. Trained starts with two moves and earns another for every man beaten by hand.
+- **28 milestones**, on the main menu. All of them need a won week. Nine are for how you won (each origin, Loved, Feared, never missing a call), eleven for the title you won with, wanted or not, and eight for the villain you beat. Each gives one costume and one power. The powers join the pool for later weeks, and the first new one for your origin is always offered: more choice, not more strength.
+- **The first costume is whatever was in the laundry.** The good ones are earned.
+- **Glide** (Gadgets): a leap that goes nearly straight, and takes out the first man in the way.
+- **People don't look up.** Calm men can't see much above head height, so a ceiling or a rooftop is safer. Men who are suspicious look higher, and men in a fight higher still.
+- **Leaving isn't frightening.** Walking out no longer moves your reputation, whoever you leave behind. It still costs the reward and makes you a Quitter.
+- Any wildcard now has a fair chance of being one that combines with what you carry.
+
+Things to find out by playing:
+
+| Question | Where to look |
+|---|---|
+| Is any earned power dull, or the obvious pick every time? | Practice, Choose powers |
+| Are the bad-title milestones fun to go for? | A week as a Quitter |
+| Is the small map enough without the plan button? | Any call |
 
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**

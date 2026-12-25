@@ -113,6 +113,30 @@ export const UPS: Record<string, Up> = {
   'duel.twice': { p: 'duel', name: 'Prize money', does: 'Beat the man you challenge and earn two moves.', not: 'duel.win' },
   'look.long': { p: 'look', name: 'No, over there', does: 'They look for twice as long.', not: 'look.walk' },
   'look.walk': { p: 'look', name: 'Go and see', does: 'They walk off to have a look.', not: 'look.long' },
+  'link.three': { p: 'link', name: 'All for one', does: 'You tie three men together.', not: 'link.quiet' },
+  'link.quiet': { p: 'link', name: 'Till death', does: 'Nobody finds the men you tie together.', not: 'link.three' },
+  'drain.sip': { p: 'drain', name: 'Just a sip', does: 'Men you drain only pass out.', not: 'drain.far' },
+  'drain.far': { p: 'drain', name: 'Long straw', does: 'Drain a man from across the room.', not: 'drain.sip' },
+  'regrow.last': { p: 'regrow', name: 'Nine lives', does: 'If you\u2019d die while it\u2019s ready, you grow back instead.', not: 'regrow.hide' },
+  'regrow.hide': { p: 'regrow', name: 'Scar tissue', does: 'You grow back tougher. The next hit bounces off.', not: 'regrow.last' },
+  'bull.wall': { p: 'bull', name: 'China shop', does: 'You charge through walls.', not: 'bull.far' },
+  'bull.far': { p: 'bull', name: 'Stampede', does: 'You charge twice as far.', not: 'bull.wall' },
+  'snare.pack': { p: 'snare', name: 'Trapline', does: 'You lay three in a row.', not: 'snare.hide' },
+  'snare.hide': { p: 'snare', name: 'Out of the way', does: 'Nobody finds a man in your snare.', not: 'snare.pack' },
+  'talk.two': { p: 'talk', name: 'Good speech', does: 'Everyone standing with him gives up, too.', not: 'talk.tie' },
+  'talk.tie': { p: 'talk', name: 'Very good speech', does: 'He ties himself up.', not: 'talk.two' },
+  'quick.four': { p: 'quick', name: 'Both guns', does: 'Four shots, four men.', not: 'quick.wing' },
+  'quick.wing': { p: 'quick', name: 'Trick shot', does: 'You shoot the guns out of their hands instead.', not: 'quick.four' },
+  'melt.wide': { p: 'melt', name: 'Core breach', does: 'Your meltdown reaches almost twice as far.', not: 'melt.cool' },
+  'melt.cool': { p: 'melt', name: 'Low dose', does: 'Your meltdown knocks men out instead.', not: 'melt.wide' },
+  'blink.far': { p: 'blink', name: 'Long blink', does: 'You blink half as far again.', not: 'blink.hit' },
+  'blink.hit': { p: 'blink', name: 'Behind you', does: 'Blink next to a man and he\u2019s out.', not: 'blink.far' },
+  'recall.bang': { p: 'recall', name: 'Hot landing', does: 'Coming back stuns everyone near your beacon.', not: 'recall.keep' },
+  'recall.keep': { p: 'recall', name: 'Return ticket', does: 'Your beacon stays. Go back as often as you like.', not: 'recall.bang' },
+  'rocket.more': { p: 'rocket', name: 'Bigger bag', does: 'You carry four rockets.', not: 'rocket.soft' },
+  'rocket.soft': { p: 'rocket', name: 'Rubber rockets', does: 'Your rockets knock men out instead.', not: 'rocket.more' },
+  'bang.wide': { p: 'bang', name: 'Very flash', does: 'Your flashbangs fill the room.', not: 'bang.guns' },
+  'bang.guns': { p: 'bang', name: 'Butterfingers', does: 'Men you stun with a flashbang drop their guns.', not: 'bang.wide' },
   'x.spider': { p: 'web', and: 'crawl', name: 'Larder', does: 'Web a man from a wall or ceiling and nobody finds him.' },
   'x.flow': { p: 'counter', and: 'nerve', name: 'Flow', does: 'Every counter earns you a move.' },
   'x.vanish': { p: 'hook', and: 'smoke', name: 'Vanishing act', does: 'Leave smoke behind when you zip.' },
@@ -127,7 +151,7 @@ export const UPS: Record<string, Up> = {
 export const FULL = ['force.break', 'force.through', 'force.slam', 'laser.pierce', 'fly.ram', 'fly.far', 'ice.wide', 'blast.wide', 'blast.jump', 'tele.lift', 'speed.ram', 'speed.long', 'volt.chain', 'field.back', 'x.super', 'hook.far', 'smoke.wide', 'blade.fan', 'phase.long', 'p.gun'];
 /** Does using it as meant kill, the way you've grown it? */
 export function lethalOf(k: PowerId, ups: string[]): string {
-  const has = (u: string) => ups.includes(u); if (k === 'claw') return has('claw.pad') ? '' : 'Lethal'; if (k === 'laser') return has('laser.melt') ? '' : 'Lethal'; if (k === 'ice') return has('ice.hold') ? '' : 'Lethal'; if (k === 'field') return has('field.back') ? 'Lethal' : ''; if (k === 'blade') return has('blade.edge') ? 'Lethal' : ''; if (k === 'bomb') return has('bomb.flash') ? '' : 'Lethal'; if (k === 'mind') return has('mind.lull') ? '' : 'Lethal'; return POWERS[k].lethal ?? '';
+  const has = (u: string) => ups.includes(u); if (k === 'claw') return has('claw.pad') ? '' : 'Lethal'; if (k === 'laser') return has('laser.melt') ? '' : 'Lethal'; if (k === 'ice') return has('ice.hold') ? '' : 'Lethal'; if (k === 'field') return has('field.back') ? 'Lethal' : ''; if (k === 'blade') return has('blade.edge') ? 'Lethal' : ''; if (k === 'bomb') return has('bomb.flash') ? '' : 'Lethal'; if (k === 'mind') return has('mind.lull') ? '' : 'Lethal'; if (has(({ drain: 'drain.sip', melt: 'melt.cool', quick: 'quick.wing', rocket: 'rocket.soft' } as Partial<Record<PowerId, string>>)[k] ?? '-')) return ''; return POWERS[k].lethal ?? '';
 }
 export const fromOf = (id: string): Origin | undefined => (id in POWERS ? POWERS[id as PowerId].from : UPS[id]?.p ? POWERS[UPS[id].p!].from : UPS[id]?.from);
 export const isUp = (id: string) => id in UPS;

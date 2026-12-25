@@ -47,6 +47,8 @@ export function skip(r: Run, ids: string[]): [string, number][] {
 export const firsts = (o: Origin, rnd: () => number, knows: PowerId[] = [], keen = knows): PowerId[] => {
   const l = shuffle(pool({ knows }).filter((k) => POWERS[k].from === o && POWERS[k].use !== 'keep'), rnd), one = l.find((k) => keen.includes(k)), big = l.find((k) => k !== one && POWERS[k].big && !secret(k)), out = [one, big, ...l].filter((k): k is PowerId => !!k); return [...new Set(out)].slice(0, 3);
 };
+/** Does something special with what you've got. */
+const mixes = (r: Run, k: PowerId) => Object.values(UPS).some((u) => u.and && ((u.p === k && r.kit.includes(u.and)) || (u.and === k && r.kit.includes(u.p!))));
 /** Rewards. An empty slot brings a new power; the rest grow what you have. Whenever there's a slot to fill, the last card is a wildcard: a power from somewhere else entirely. */
 export function rewards(r: Run, rnd: () => number, thanks = false): string[] {
   const all = band(r.rep) === 2 || thanks ? 4 : 3, empty = slotsAt(r.done.length) > slotted(r.kit).length, n = empty ? all - 1 : all, out: string[] = [], home = (k: string) => { const f = fromOf(k); return !f || f === r.origin || r.kit.includes(UPS[k]?.p as PowerId); }, away = () => out.filter((k) => !home(k)).length, add = (k?: string) => { if (k && out.length < n && !out.includes(k) && (home(k) || (!empty && !away()))) out.push(k); };
@@ -57,7 +59,7 @@ export function rewards(r: Run, rnd: () => number, thanks = false): string[] {
   const grow = ups; // both roads together, when you've a choice of road
   const extra = shuffle([...ok.filter((u) => !UPS[u].p), ...(r.kit.includes('skin') || r.origin !== 'alien' ? [] : ['skin'])], rnd).sort((a, b) => +!!UPS[b]?.needs - +!!UPS[a]?.needs);
   const two = grow.find((u) => UPS[u].not && grow.includes(UPS[u].not!)); if (room <= 0 && two) { add(two); add(UPS[two].not); if (rnd() < 0.3) add(extra[0]); } grow.forEach((u) => { if (!out.some((o) => UPS[o]?.p === UPS[u].p)) add(u); });
-  if (out.length < n) add(extra[0]); grow.forEach(add); extra.forEach(add); for (const k of [...extra, ...(room > 0 ? mine : [])]) if (out.length < n && !out.includes(k)) out.push(k); const w = empty && fresh.find((k) => wild(r, k)); if (w) out.push(w); return out;
+  if (out.length < n) add(extra[0]); grow.forEach(add); extra.forEach(add); for (const k of [...extra, ...(room > 0 ? mine : [])]) if (out.length < n && !out.includes(k)) out.push(k); const w = empty && ((rnd() < 0.3 && fresh.find((k) => wild(r, k) && mixes(r, k))) || fresh.find((k) => wild(r, k))); if (w) out.push(w); return out;
 }
 export function take(r: Run, id: string) { if (id in POWERS) r.kit.push(id as PowerId); else r.ups.push(id); r.offer = []; }
 const LIMIT: [City, keyof Log, number][] = [['boards', 'glass', 3], ['torch', 'dark', 2], ['helmet', 'hard', 4]];

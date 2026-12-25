@@ -88,7 +88,7 @@ describe('powers', () => {
 });
 describe('lethal marks', () => {
   it('follow how you have grown it', () => {
-    const l = (u: string[]) => ALL_POWERS.filter((k) => lethalOf(k, u)).sort(); expect(l([])).toEqual(['bomb', 'claw', 'ice', 'laser', 'mind', 'raise']); expect(l(FULL)).toEqual(['bomb', 'claw', 'field', 'ice', 'laser', 'mind', 'raise']); expect(l(['laser.melt', 'ice.hold', 'bomb.flash', 'mind.lull', 'claw.pad'])).toEqual(['raise']);
+    const l = (u: string[]) => ALL_POWERS.filter((k) => lethalOf(k, u)).sort(); expect(l([])).toEqual(['bomb', 'claw', 'ice', 'laser', 'mind', 'raise', 'drain', 'quick', 'melt', 'rocket'].sort()); expect(l(FULL)).toEqual(['bomb', 'claw', 'field', 'ice', 'laser', 'mind', 'raise', 'drain', 'quick', 'melt', 'rocket'].sort()); expect(l(['laser.melt', 'ice.hold', 'bomb.flash', 'mind.lull', 'claw.pad', 'drain.sip', 'quick.wing', 'melt.cool', 'rocket.soft'])).toEqual(['raise']);
   });
   it('replays keep how it was grown and how the city was, and old ones still play', () => { const r = new Recorder('bank', ['fly'], ['fly.owl'], ['torch'], true); r.push(N); const d = load(r.save()); expect([d.ups, d.city, d.again]).toEqual([['fly.owl'], ['torch'], true]); const o = JSON.parse(r.save()); delete o.ups; delete o.city; delete o.again; const q = load(JSON.stringify(o)); expect([q.ups, q.city, q.again]).toEqual([FULL, [], false]); });
   it('drop powers that no longer exist from old replays', () => { const r = new Recorder('bank', ['see' as PowerId, 'fly']); r.push(N); expect(load(r.save()).kit).toEqual(['fly']); });

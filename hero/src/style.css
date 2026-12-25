@@ -175,3 +175,5 @@ body #app .title .tops{display:flex;gap:8px;align-items:center;width:100%;margin
 .reach{text-align:center}.reach h2{font-size:52px;color:var(--mint)}.reach .miles{display:flex;flex-wrap:wrap;justify-content:center;margin:12px 0}.reach .mile{text-align:left;width:220px}.reach .row{justify-content:center}
 .offer .top em small{font:500 17px/1 'Barlow Condensed',sans-serif;color:#cdd6ee;margin-left:14px}
 .title .row.main .q{background:rgba(16,26,54,.92)}
+.offer h3{margin:10px 0 6px;font:400 19px/1 Anton,Impact,sans-serif;color:var(--mint)}
+.duo{display:flex;justify-content:center;align-items:center;gap:26px}.duo>svg{width:66px;height:92px}

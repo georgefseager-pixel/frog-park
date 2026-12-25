@@ -14,12 +14,12 @@ export const BANDS: Record<Band, { name: string; line: string; good: string[]; b
 export const MIXED = { ...BANDS[0], name: 'Divisive', line: 'Depends who you ask.' };
 export const standing = (rep: number, seen: boolean) => (band(rep) === 0 && seen ? MIXED : BANDS[band(rep)]);
 export interface Deeds { dead: number; friendly: number; executed: number; ko: number; tied: number; lost: number; oops: number; saved: number; untied: number; held: number; left: boolean; police?: number; arrests?: number; copDown?: number; copKill?: number; copLost?: number }
-/** What a call does to your name, and why. Fear is quicker to earn than love. */
+/** What a call does to your name, and why. Fear is quicker to earn than love. Walking away isn't frightening, so it doesn't count. */
 export function verdict(d: Deeds): [string, number][] {
   const mine = Math.max(0, d.dead - d.friendly - (d.police ?? 0)), theirs = Math.max(0, d.lost - d.oops), l: [string, number][] = [];
   if (d.oops) l.push([d.oops === 1 ? 'Hostage killed' : `${d.oops} hostages killed`, -35 * d.oops]); if (theirs) l.push([theirs === 1 ? 'Hostage lost' : `${theirs} hostages lost`, -12 * theirs]);
   const cop = (n: number | undefined, one: string, v: number) => { if (n) l.push([n === 1 ? `Officer ${one}` : `${n} officers ${one}`, v * n]); }; cop(d.copKill, 'killed', -20); cop(d.copDown, 'struck', -4); cop(d.copLost, 'lost', -5);
-  if (d.held) l.push([`${d.held} left behind`, -4 * d.held]); if (mine) l.push([`${mine} killed`, -3 * mine]); if (d.executed) l.push([`${d.executed} executed`, -2 * d.executed]);
+  if (mine) l.push([`${mine} killed`, -3 * mine]); if (d.executed) l.push([`${d.executed} executed`, -2 * d.executed]);
   const tied = Math.max(0, d.tied - (d.arrests ?? 0)); if (d.ko + tied) l.push([`${d.ko + tied} spared`, 2 * d.ko + 3 * tied]); const u = Math.min(d.untied, d.saved); if (u) l.push([`${u} untied`, u]); return l;
 }
 export const moved = (rep: number, l: [string, number][]) => Math.max(-100, Math.min(100, rep + l.reduce((a, [, n]) => a + n, 0)));

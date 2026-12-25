@@ -13,6 +13,7 @@ describe('reputation', () => {
   it('moves the way it should', () => {
     expect(sum({ dead: 5 })).toBeLessThan(0); expect(sum({ ko: 5 })).toBeGreaterThan(0); expect(sum({ dead: 1 }) + sum({ ko: 1 })).toBeLessThan(0); expect(sum({ dead: 3, friendly: 3 })).toBe(0);
     expect(sum({ lost: 1 })).toBeLessThan(sum({ dead: 3 })); expect(sum({ lost: 1, oops: 1 })).toBeLessThan(sum({ lost: 2 })); expect(sum({ saved: 2, untied: 2 })).toBe(2); expect(sum({ saved: 2, untied: 9 })).toBe(2); expect(sum({ dead: 2, executed: 2 })).toBeLessThan(sum({ dead: 2 }));
+    expect(verdict({ ...D, held: 4, left: true })).toEqual([]); // leaving isn't frightening, whoever you leave
     let good = 0, bad = 0, g = 0, b = 0; while (band(good) < 2) { good = moved(good, verdict({ ...D, ko: 5 + g++ })); } while (band(bad) > -2) bad = moved(bad, verdict({ ...D, dead: 5 + b++ })); expect([g, b]).toEqual([4, 3]); expect(moved(-95, verdict({ ...D, dead: 9 }))).toBe(-100);
   });
   it('a lone man with a bat gives up to someone feared, and only then', () => {
