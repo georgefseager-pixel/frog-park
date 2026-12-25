@@ -198,6 +198,7 @@ body #app .title .tops{display:flex;gap:8px;align-items:center;width:100%;margin
 
 /* the tutorial */
 #say{position:absolute;left:41%;bottom:calc(14px + var(--sb));transform:translateX(-50%);z-index:3;max-width:min(44%,460px);width:max-content;background:#ffe9a3;color:#16130f;border:2px solid #16130f;box-shadow:4px 4px 0 rgba(0,0,0,.55);padding:7px 13px 8px;font:700 18px/1.2 'Barlow Condensed',sans-serif;pointer-events:none;text-align:left}#say.on{animation:saidit .16s ease-out both}@keyframes saidit{from{opacity:0;transform:translate(-50%,8px)}}
+#app:has(#panel .card) #say{visibility:hidden}
 #say b{display:block;font:400 14px/1.2 Anton,Impact,sans-serif;text-transform:uppercase}#say.them{background:#f4f7ff}#say.lord{background:#2a0c14;color:#ffe3e0;border-color:#ff5a60}#say.lord b{color:#ff8a8a}
 #say.wait{left:50%;max-width:min(74%,600px);font-size:21px;padding-right:32px}#say.wait:after{content:'';position:absolute;right:11px;bottom:11px;border:7px solid transparent;border-top-color:currentColor;border-bottom:0;animation:nudge .8s ease-in-out infinite alternate}@keyframes nudge{to{transform:translateY(4px)}}
 #cut{position:absolute;inset:0;z-index:2;overflow:hidden;color:var(--paper);touch-action:none;cursor:pointer}#cut .bar{display:none;position:absolute;left:0;right:0;top:0;height:10%;background:#000;animation:barin .5s ease-out both}#cut .bar.low{top:auto;bottom:0;animation-name:barup}#cut.film .bar,#cut.name .bar{display:block}#cut.name .bar{animation:none}

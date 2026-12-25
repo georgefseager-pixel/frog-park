@@ -11,7 +11,7 @@ const BONES: [number, number, number, number][] = [[HIP, NECK, 0.53, 4], [NECK, 
 const APART: [number, number, number][] = [[HIP, HEAD, 0.65], [NECK, KNEE_L, 0.42], [NECK, KNEE_R, 0.42], [HIP, FOOT_L, 0.26], [HIP, FOOT_R, 0.26], [NECK, HAND_L, 0.14], [NECK, HAND_R, 0.14]];
 /** Knees only go one way, and elbows the other. */
 const BENDS: [number, number, number, number][] = [[HIP, KNEE_L, FOOT_L, 1], [HIP, KNEE_R, FOOT_R, 1], [NECK, ELBOW_L, HAND_L, -1], [NECK, ELBOW_R, HAND_R, -1]];
-const SIZE = [0.13, 0.135, 0.12, 0.05, 0.05, 0.05, 0.05, 0.07, 0.06, 0.07, 0.06], GRIP = [0.42, 0.42, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.55, 0.5, 0.55];
+const SIZE = [0.13, 0.135, 0.12, 0.05, 0.05, 0.05, 0.05, 0.07, 0.06, 0.07, 0.06], GRIP = [0.42, 0.42, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.55, 0.5, 0.55], /** How much is knocked off the top corners of things, so a heel slides up over the edge and doesn't hook on it. */ LIP = 0.14;
 export interface Box { x0: number; y0: number; x1: number; y1: number }
 /** Whatever's hard within reach of him. */
 export interface Around { boxes: Box[]; /** A flight of stairs he's on his way down. */ slope?: Box | null; /** Nothing pulling him down: floating, or in the water. */ adrift?: boolean }
@@ -32,7 +32,7 @@ export function joints(p: Pose, x: number, y: number, f: number, o: number[] = [
 
 export class Rag {
   x = new Float64Array(N); y = new Float64Array(N); private ox = new Float64Array(N); private oy = new Float64Array(N); private sx = new Float64Array(N); private sy = new Float64Array(N);
-  private shape = new Float64Array(N * 2); private cx = new Float64Array(N); private cy = new Float64Array(N); private push = new Float64Array(N); private fast = new Float64Array(N); private r: number[];
+  private shape = new Float64Array(N * 2); private cx = new Float64Array(N); private cy = new Float64Array(N); private push = new Float64Array(N); /** How far he's being pulled along this step, and where he was before that. */ private px = new Float64Array(N); private py = new Float64Array(N); private bx = new Float64Array(N); private by = new Float64Array(N); private fast = new Float64Array(N); private r: number[];
   /** How much he's still holding himself together, and how fast that's going. */ tone = 0; fade = 0.1;
   /** How heavily he falls: less than one and somebody's letting him down gently. */ weight = 1;
   asleep = false; age = 0; /** The hardest knock since anyone last looked. */ thud: Thud | null = null; /** Touching something. */ touch = false;
@@ -72,14 +72,16 @@ export class Rag {
     if (this.flat === null) { if (lead.down || adrift || !((lead.land ?? 0) > 0.26)) return; const w = this.turning(); this.land(Math.sign(Math.abs(w) > 1.5 ? w : Math.abs(lead.vx) > 1 ? lead.vx : a) || 1, lead.land!, 4); } const [, my] = this.centre(), v = this.speed()[1], left = lead.down ? (Math.sqrt(Math.max(0, v * v + 2 * T.gravity * Math.max(0, this.base - my - 0.2))) - v) / T.gravity : lead.land ?? 0; if (this.age > 0.06 && this.sat) { this.flat = null; return; }
     this.turn(clamp((this.flat! - this.over) / Math.max(0.09, left), -13, 13), 1 - Math.exp(-STEP * 14));
   }
-  /** Some of him that matters is on the floor. */ private sat = false;
+  /** Some of him that matters is on the floor. */ private sat = false; /** How long the man's been still: once he is, the body can lie wherever it fits. */ private stopped = 0;
   /** A knock to one part of him. */
   poke(x: number, y: number, vx: number, vy: number, reach = 0.3) { for (let i = 0; i < N; i++) { const k = Math.exp(-((this.x[i] - x) ** 2 + (this.y[i] - y) ** 2) / (reach * reach)); this.ox[i] -= vx * k * STEP; this.oy[i] -= vy * k * STEP; } this.wake(); }
+  /** He's ploughed into somebody: he keeps this much of what he had. */
+  slow(k: number) { const [u] = this.speed(); for (let i = 0; i < N; i++) this.ox[i] += u * (1 - k) * STEP; }
   /** One joint, by name. */
   knock(i: number, vx: number, vy: number) { this.ox[i] -= vx * STEP; this.oy[i] -= vy * STEP; this.wake(); }
   /** His knees go. */
   buckle(k = 1) { for (const i of [KNEE_L, KNEE_R]) this.knock(i, this.f * 2.6 * k, 0.6 * k); this.knock(HIP, -this.f * 0.9 * k, 1.3 * k); this.knock(NECK, 0, 1.3 * k); this.knock(HEAD, this.f * 0.9 * k, 1.3 * k); }
-  wake() { this.asleep = false; this.quiet = 0; }
+  wake() { this.asleep = false; this.quiet = this.stopped = 0; }
   /** Everything he's on has moved, or he's been put somewhere else entirely. */
   shift(dx: number, dy: number) { for (let i = 0; i < N; i++) { this.x[i] += dx; this.ox[i] += dx; this.sx[i] += dx; this.y[i] += dy; this.oy[i] += dy; this.sy[i] += dy; } this.lx += dx; this.ly += dy; }
 
@@ -103,17 +105,22 @@ export class Rag {
   at(i: number): [number, number] { const k = this.asleep ? 1 : this.acc / STEP; return [this.sx[i] + (this.x[i] - this.sx[i]) * k, this.sy[i] + (this.y[i] - this.sy[i]) * k]; }
 
   private step(lead: Lead, near: Around, rider: Rider | null) {
-    const { x, y, ox, oy, sx, sy, push, f } = this, h = STEP, g = near.adrift ? 0 : T.gravity * this.weight * h * h, drag = near.adrift ? 0.975 : 0.9992;
+    const { x, y, ox, oy, sx, sy, push, f } = this, h = STEP, g = near.adrift || this.ghost ? 0 : T.gravity * this.weight * h * h, tired = rider ? 0 : clamp((this.stopped - 1) / 1.5, 0, 1), drag = near.adrift ? 0.975 : 0.9992 - tired * 0.12; // wedged somewhere awkward, he gives up twitching after a bit
     this.weight += (1 - this.weight) * h * 2.4; this.struck = Math.max(0, this.struck - h);
     for (const [a, b, , k] of BONES) { // joints don't swing for nothing
       const c = 1 - Math.exp(-h * k), wa = INV[a], wb = INV[b], q = c / (wa + wb), dx = (x[b] - ox[b] - x[a] + ox[a]) * q, dy = (y[b] - oy[b] - y[a] + oy[a]) * q; ox[b] += dx * wb; oy[b] += dy * wb; ox[a] -= dx * wa; oy[a] -= dy * wa;
     }
     for (let i = 0; i < N; i++) { const vx = (x[i] - ox[i]) * drag, vy = (y[i] - oy[i]) * drag; sx[i] = ox[i] = x[i]; sy[i] = oy[i] = y[i]; x[i] += clamp(vx, -0.3, 0.3); y[i] += clamp(vy + g, -0.3, 0.3); push[i] = 0; this.fast[i] = 0; }
+    if (this.ghost) { const q = 1 - Math.exp(-h * 30), u = lead.vx * h, v = lead.down ? 0 : lead.vy * h; for (let i = 0; i < N; i++) { ox[i] += (x[i] - ox[i] - u) * q; oy[i] += (y[i] - oy[i] - v) * q; if (lead.down) { const d = (y[i] - lead.y + this.r[i]) * q; if (d > 0) { y[i] -= d; oy[i] -= d; } } } } // he's just being fetched
     if (!rider || rider.hold < 1) this.steer(lead, !!near.adrift || !!near.slope || !!rider);
     // he goes where the game says he's going
     const [mx, my] = this.centre(); if (lead.down) this.span = 0; const dx = lead.x - mx, dy = lead.y - (lead.down ? 0.2 : this.aloft(lead, my)) - my, far = Math.hypot(dx, dy), held = lead.down && near.boxes.some((b) => mx > b.x0 && mx < b.x1 && Math.abs(b.y0 - lead.y) < 0.25);
     if (far > 7) { this.shift(dx, dy); return; } this.lost = far > 1.3 ? this.lost + h : 0; if (this.lost > 0.25) this.ghost = true; if (this.ghost && far < 0.35) this.ghost = false;
-    { const slack = rider || near.adrift || near.slope || this.ghost || (lead.down && !held) ? 0 : lead.down ? 0.34 : 0.08, k = 1 - Math.exp(-h * (rider ? 22 : this.ghost ? 26 : near.slope ? 16 : lead.down ? 5 : 10)), kx = Math.max(0, Math.abs(dx) - slack) * Math.sign(dx) * k, ky = this.ghost || near.adrift ? dy * k : !lead.down ? dy * (1 - Math.exp(-h * 13)) : dy < -0.3 ? dy * k : 0; for (let i = 0; i < N; i++) { x[i] += kx; ox[i] += kx; y[i] += ky; oy[i] += ky; } }
+    if (!rider && !near.slope && !near.adrift && !this.ghost && Math.abs(lead.vx) > 1) { const d = lead.vx - this.speed()[0], q = Math.sign(d) * Math.max(0, Math.abs(d) - 1.5) * (1 - Math.exp(-h * 9)) * h; for (let i = 0; i < N; i++) ox[i] -= q; } // and about as fast: whatever's caught him, it didn't stop the man
+    if (this.touch && !lead.down && !rider && !this.ghost && dy > 0.5) { const q = 1 - Math.exp(-h * 16); for (const [i, b] of [[HIP, 1], [KNEE_L, 0.4], [KNEE_R, 0.4]]) { const a = (lead.x - x[i]) * q * b, c = Math.min(0.12, (lead.y - 0.2 - y[i]) * q * b); this.px[i] += a; this.py[i] += c; } } // he's lying across a hole the man's gone down: he folds, and goes down after him
+    this.stopped = lead.down && Math.abs(lead.vx) < 0.5 ? this.stopped + h : 0;
+    { const slack = rider || near.adrift || near.slope || this.ghost || (lead.down && !held) ? 0 : lead.down ? 0.34 + clamp(this.stopped - 0.8, 0, 0.3) : 0.08, k = 1 - Math.exp(-h * (rider ? 22 : this.ghost ? 15 : near.slope ? 16 : lead.down ? 5 : 10)), kx = Math.max(0, Math.abs(dx) - slack) * Math.sign(dx) * k, ky = this.ghost || near.adrift ? dy * k : !lead.down ? dy * (1 - Math.exp(-h * 13)) : dy < -0.3 ? dy * k : 0; for (let i = 0; i < N; i++) { this.px[i] = kx; this.py[i] = ky; } }
+    for (let i = 0; i < N; i++) { this.bx[i] = x[i]; this.by[i] = y[i]; x[i] += this.px[i]; y[i] += this.py[i]; }
     // whatever's left of him holds his shape
     this.tone *= Math.exp(-h / this.fade); if (this.tone > 0.01) {
       const [ux, uy] = this.up(), k = 1 - (1 - this.tone) ** 0.5; let rx = 0, ry = 0;
@@ -143,14 +150,16 @@ export class Rag {
       { const [ux, uy] = this.up(), wx = -uy * f, wy = ux * f; for (const k of [KNEE_L, KNEE_R]) { const d = -0.2 - ((x[k] - x[HIP]) * wx + (y[k] - y[HIP]) * wy); if (d > 0) { x[k] += wx * d * 0.5; y[k] += wy * d * 0.5; x[HIP] -= wx * d * 0.25; y[HIP] -= wy * d * 0.25; x[NECK] += wx * d * 0.12; y[NECK] += wy * d * 0.12; } } }
       if (!this.ghost) for (let i = 0; i < N; i++) { for (const b of near.boxes) this.keepOut(i, b); if (near.slope) this.keepUp(i, near.slope); }
     }
+    // being pulled along gives him no speed of his own; and where something held him back, he wasn't
+    for (let i = 0; i < N; i++) { const a = this.px[i], b = this.py[i]; ox[i] += clamp(x[i] - this.bx[i], Math.min(0, a), Math.max(0, a)); oy[i] += clamp(y[i] - this.by[i], Math.min(0, b), Math.max(0, b)); }
     // what the floor does about it: it stops him, it slows him, and it gives a little back
-    this.touch = this.sat = false; let top = 0;
+    this.touch = this.sat = false; let top = 0; const slide = lead.down && !rider && !near.slope ? lead.vx * h * 0.85 : 0;
     for (let i = 0; i < N; i++) {
-      if (!push[i]) continue; this.touch = true; const nx = this.cx[i], ny = this.cy[i]; if (i < 3 && ny < -0.6) this.sat = true; const into = this.fast[i], e = into > 0.012 ? (i < 3 ? 0.26 : 0.16) : 0; let vx = x[i] - ox[i], vy = y[i] - oy[i]; const vn = vx * nx + vy * ny; vx -= vn * nx; vy -= vn * ny; const vt = Math.hypot(vx, vy), mu = (near.slope ? 0.12 : GRIP[i]) * (this.age < 0.12 ? 0.35 : 1), k = vt > 0 ? Math.max(0, 1 - (mu * push[i]) / vt) : 0; vx = vx * k + nx * into * e; vy = vy * k + ny * into * e; ox[i] = x[i] - vx; oy[i] = y[i] - vy;
+      if (!push[i]) continue; this.touch = true; const nx = this.cx[i], ny = this.cy[i]; if (i < 3 && ny < -0.6) this.sat = true; const into = this.fast[i], e = into > 0.012 ? (i < 3 ? 0.26 : 0.16) : 0; const on = ny < -0.6 ? slide : 0; let vx = x[i] - ox[i] - on, vy = y[i] - oy[i]; const vn = vx * nx + vy * ny; vx -= vn * nx; vy -= vn * ny; const vt = Math.hypot(vx, vy), mu = (near.slope ? 0.12 : ny > -0.6 && i > 2 ? 0.1 : GRIP[i]) * (this.age < 0.12 ? 0.35 : 1), k = vt > 0 ? Math.max(0, 1 - (mu * push[i]) / vt) : 0; vx = vx * k + nx * into * e; vy = vy * k + ny * into * e; ox[i] = x[i] - vx - on; oy[i] = y[i] - vy;
       if (i < 3 && into > top) { top = into; const v = into / h; if (v > 1.6 && this.struck <= 0 && (!this.thud || v > this.thud.v)) this.thud = { wall: Math.abs(nx) > 0.7 ? -Math.sign(nx) : 0, v, x: x[i] - nx * this.r[i], y: y[i] - ny * this.r[i] }; }
     }
     if (top / h > 1.6) this.struck = 0.09;
-    let most = 0; for (let i = 0; i < N; i++) most = Math.max(most, Math.abs(x[i] - sx[i]), Math.abs(y[i] - sy[i])); this.quiet = most < 0.0016 && this.touch && lead.down ? this.quiet + h : 0; if (this.quiet > 0.35) { this.asleep = true; for (let i = 0; i < N; i++) { ox[i] = x[i]; oy[i] = y[i]; } }
+    let most = 0; for (let i = 0; i < N; i++) most = Math.max(most, Math.abs(x[i] - sx[i]), Math.abs(y[i] - sy[i])); this.quiet = most < 0.0016 + tired * 0.007 && this.touch && lead.down ? this.quiet + h : 0; if (this.quiet > 0.35 || (this.stopped > 3.2 && this.touch && !rider)) { this.asleep = true; for (let i = 0; i < N; i++) { ox[i] = x[i]; oy[i] = y[i]; } }
   }
   private from = 0; private span = 0;
   /** How high above where he'll land the middle of him should be: whatever it was when he left the ground, coming down to nothing much by the time he gets there. */
@@ -162,6 +171,7 @@ export class Rag {
   private keepOut(i: number, b: Box) {
     const r = this.r[i], px = this.x[i], py = this.y[i]; if (px <= b.x0 - r || px >= b.x1 + r || py <= b.y0 - r || py >= b.y1 + r) return;
     const a = this.sx[i], c = this.sy[i], e = 0.004; // whichever side of it he was on before, he's still on
+    if (c > b.y0 - r + e && py < b.y0 + LIP) { const s = px * 2 > b.x0 + b.x1 ? 1 : -1, X = s > 0 ? b.x1 : b.x0, out = (px - X) * s, d = r - (out + b.y0 + LIP - py) * Math.SQRT1_2; if (out > -LIP - r && d < r - out) { if (d > 0) this.hit(i, s * Math.SQRT1_2, -Math.SQRT1_2, d); return; } }
     if (c <= b.y0 - r + e) this.hit(i, 0, -1, py - (b.y0 - r)); else if (a <= b.x0 - r + e) this.hit(i, -1, 0, px - (b.x0 - r)); else if (a >= b.x1 + r - e) this.hit(i, 1, 0, b.x1 + r - px); else if (c >= b.y1 + r - e) this.hit(i, 0, 1, b.y1 + r - py);
     else { const u = py - (b.y0 - r), l = px - (b.x0 - r), q = b.x1 + r - px, w = b.y1 + r - py, m = Math.min(u, l, q, w); if (m > 0.4) return; const k = Math.min(m, 0.03); if (m === u) this.hit(i, 0, -1, k); else if (m === l) this.hit(i, -1, 0, k); else if (m === q) this.hit(i, 1, 0, k); else this.hit(i, 0, 1, k); } // he was already in it: ease him out
   }

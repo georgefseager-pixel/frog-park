@@ -1,5 +1,5 @@
 import { clamp } from '../sim/geom';
-import type { World } from '../sim/sim';
+import { boarded, type World } from '../sim/sim';
 import { T } from '../sim/tuning';
 import { pose, type Pose } from './figure';
 import { ago, follow, type Body } from './motion';
@@ -14,10 +14,10 @@ export interface Ways { slope?: Box | null; adrift?: boolean; /** Whoever's on t
 /** The world as it'd be if he were a grown man in it. */
 const sized = <Q extends Thing>(q: Q, z: number): Thing => (z === 1 ? q : { x: q.x / z, y: q.y / z, px: q.px / z, py: q.py / z, vx: q.vx / z, vy: q.vy / z }), fit = (b: Box, z: number): Box => (z === 1 ? b : { x0: b.x0 / z, x1: b.x1 / z, y0: b.y0 / z, y1: b.y1 / z });
 
-/** Everything hard near here, as things stand. */
-export function around(w: World, x: number, y: number, R = 2.3): Box[] {
-  const l: Box[] = [], near = (b: Box) => b.x1 > x - R && b.x0 < x + R && b.y1 > y - R && b.y0 < y + R; for (const s of w.lv.solids) if (near(s)) l.push(s); for (const s of w.cars) if (near(s) && !(s.k === 'car' && y - s.y0 > 0.5)) l.push(s);
-  w.lv.panes.forEach((p, i) => { if (w.panes[i].st === 0 && near(p)) l.push(p); }); w.lv.doors.forEach((d, i) => { if (w.doors[i].open) return; const b = { x0: d.x - 0.08, x1: d.x + 0.08, y0: d.y - d.h, y1: d.y }; if (near(b)) l.push(b); }); return l;
+/** Everything hard near here, as things stand. Not what `who`'s going fast enough to go straight through: his head gets there before the rest of him. */
+export function around(w: World, x: number, y: number, who: Thing | null = null, R = 2.3): Box[] {
+  const go = who && 'flung' in who && (who.flung as number) > 0 ? who : null, l: Box[] = [], near = (b: Box) => b.x1 > x - R && b.x0 < x + R && b.y1 > y - R && b.y0 < y + R; for (const s of w.lv.solids) if (near(s)) l.push(s); for (const s of w.cars) if (near(s) && !(s.k === 'car' && y - s.y0 > 0.5)) l.push(s);
+  w.lv.panes.forEach((p, i) => { if (w.panes[i].st === 0 && near(p) && !(go && Math.abs(p.flat ? go.vy : go.vx) >= T.glassSpeed && !boarded(w, i))) l.push(p); }); w.lv.doors.forEach((d, i) => { if (w.doors[i].open || (go && Math.abs(go.vx) >= T.doorSpeed)) return; const b = { x0: d.x - 0.08, x1: d.x + 0.08, y0: d.y - d.h, y1: d.y }; if (near(b)) l.push(b); }); return l;
 }
 /** How long till somebody going at `vx`, `vy` from here meets a floor, allowing for walls on the way. */
 function landing(w: World, x: number, y: number, vx: number, vy: number) {
@@ -59,12 +59,13 @@ export class Limp {
   }
   /** On by `dt`. The pose he's in goes into `p`; anything he hit on the way comes back. */
   go(w: World, b: Body, p: Pose, who: Thing, X: number, Y: number, dt: number, o: Ways = {}): Thud | null {
-    const g = this.rag!, z = this.z, q = sized(who, z), x = X / z, y = Y / z; let ly = y, rider: Rider | null = null; const m = this.blow, near: Around = g.asleep && !m && !o.on ? { boxes: [] } : { boxes: around(w, X, Y).map((r) => fit(r, z)), slope: o.slope && fit(o.slope, z), adrift: o.adrift };
+    const g = this.rag!, z = this.z, q = sized(who, z), x = X / z, y = Y / z; let ly = y, rider: Rider | null = null; const m = this.blow, near: Around = g.asleep && !m && !o.on ? { boxes: [] } : { boxes: around(w, X, Y, who).map((r) => fit(r, z)), slope: o.slope && fit(o.slope, z), adrift: o.adrift };
     if (o.on) { // he goes down, and stays down, but nothing's pulling him up off the floor
       ly = Math.max(y, this.home); const low = clamp(1 - (ly - o.on.y) / 0.5, 0, 1), calm = clamp(1 - Math.abs(o.on.vx) / 7, 0, 1); this.hold = o.awake ? Math.min(13, this.hold + dt * 60 * low * calm) : 0; const back = this.dir * g.f < 0, l = heldDown(back, o.time ?? 0), at = o.on.x + this.dir * (0.3 - 1.33); rider = { x: o.on.x, y: o.on.y, stamp: this.stamp, hold: this.hold, pose: joints(l, at, ly, g.f) };
     } else this.hold = 0;
     if (m) { this.blow = null; const s = Math.hypot(q.vx - this.lvx, q.vy - this.lvy); if (m.k === 'punch') { const [hx, hy] = g.at(HEAD); g.poke(hx, hy, m.vx * 0.6 || this.dir * 1.5, o.on ? 3.5 : -1.5, 0.35); } else if (!o.on && s > 2.5 && Math.hypot(q.vx, q.vy) > 3) g.launch(q.vx, q.vy, m.x, Math.min(m.y, y - 0.1), 0.6); else if (m.k === 'shot') g.poke(m.x, m.y, m.vx * 0.7, -1.2, 0.35); else if (m.k === 'boom') g.poke(x, y, m.vx, -4, 0.8); }
     else if (!o.on && Math.hypot(q.vx, q.vy) > Math.hypot(this.lvx, this.lvy) + 3) g.launch(q.vx, q.vy, x, y - 0.2, 0.5); // something else has sent him off
+    { const a = this.lvx, b = q.vx; if (!o.on && !m && Math.abs(a) > 4 && a * b > 0 && Math.abs(a) - Math.abs(b) > 1) g.slow(b / a); }
     this.lvx = q.vx; this.lvy = q.vy; const stairs = !!o.slope, floor = stairs || near.boxes.some((s) => x + HALF > s.x0 && x - HALF < s.x1 && Math.abs(s.y0 - ly) < 0.07) || g.asleep, lead: Lead = { x: o.on ? x - this.dir * 0.15 : x, y: ly, vx: q.vx, vy: q.vy, down: floor, land: floor ? 0 : landing(w, X, ly * z, who.vx, Math.max(who.vy, -20)) };
     { const own = (q.x - q.px) - q.vx / 60, c = floor && !o.on && !stairs && Math.abs(own) < 0.5 && Math.abs(own) > 0.004 ? own * 60 * dt : 0; if (c) g.shift(c, 0); } // the floor's moving, and he's on it
     g.go(dt, lead, near, rider); g.pose(p, x, y); follow(b, p, dt); const t = g.thud; g.thud = null; return t && { ...t, x: t.x * z, y: t.y * z };
