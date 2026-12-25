@@ -146,6 +146,7 @@ export class Scene {
 
   private bodyPose(w: World, g: Guard, r: Rig): Pose {
     const near = w.hero.g === g.id && w.hero.st === 'pin';
+    if (near && w.hero.tumble > 0) return pose({ rot: 1.5 - (1 - w.hero.tumble) * 7, hip: [0, 0.6], neck: [0.2, 1.05], head: [0.3, 1.2], hl: [0.4, 0.7], hr: [0.45, 0.5], fl: [0.25, 0.3], fr: [0.35, 0.15] });
     if (g.st === 'pinned' || (near && down(g))) { const j = near ? this.punch * 0.12 : 0; return pose({ rot: 1.5, neck: [0.03, 1.4], head: [0.1 + j, 1.6 - j], hl: [0.35, 1.5], hr: [0.42, 1.15], fl: [0.18, 0.12], fr: [0.3, 0.3] }); }
     if (g.st === 'ko' && g.snag) return pose({ rot: 3.14 + Math.sin(this.time * 2.2 + g.id) * 0.06, hl: [-0.1, 1.98], hr: [0.14, 2.02], fl: [0, 0], fr: [0.3, 0.42] });
     if (g.st === 'ko' && g.tied) return pose({ hip: [-0.12, 0.34], neck: [0.02, 0.82], head: [0.12, 0.96], hl: [-0.28, 0.42], hr: [-0.26, 0.38], fl: [-0.42, 0], fr: [-0.38, 0.02] });
@@ -195,7 +196,7 @@ export class Scene {
       case 'cling': return pose({ hip: [-0.12, 0.62], neck: [-0.02, 1.13], head: [0, 1.33], hr: [0.27, 1.5], hl: [0.27, 1.12], fl: [0.24, 0.12], fr: [0.24, 0.42] });
       case 'climb': { const a = Math.sin(h.y * 4.2); return pose({ hip: [-0.16, 0.7], neck: [-0.04, 1.22], head: [0, 1.42], hr: [0.17, 1.4 + a * 0.22], hl: [0.17, 1.4 - a * 0.22], fl: [0.15, 0.25 + a * 0.18], fr: [0.15, 0.25 - a * 0.18] }); }
       case 'mantle': return pose({ hip: [0, 0.6], neck: [0.2, 1.02], head: [0.3, 1.2], hr: [0.42, 0.62], hl: [0.36, 0.56], fl: [-0.2, 0.05], fr: [0.3, 0.3] });
-      case 'pin': { const q = this.punch; return pose({ hip: [-0.02, 0.5], neck: [0.18 + q * 0.1, 0.98 - q * 0.08], head: [0.28 + q * 0.12, 1.16 - q * 0.1], hr: q > 0.45 ? [0.52, 0.34] : [-0.05, 1.28], hl: [0.42, 0.42], fl: [-0.34, 0.02], fr: [0.3, 0.05] }); }
+      case 'pin': { const q = this.punch; if (h.tumble > 0) return pose({ rot: (1 - h.tumble) * -7, hip: [0, 0.6], neck: [0.2, 1.05], head: [0.3, 1.2], hl: [0.4, 0.7], hr: [0.45, 0.5], fl: [0.25, 0.3], fr: [0.35, 0.15] }); return pose({ hip: [-0.02, 0.5], neck: [0.18 + q * 0.1, 0.98 - q * 0.08], head: [0.28 + q * 0.12, 1.16 - q * 0.1], hr: q > 0.45 ? [0.52, 0.34] : [-0.05, 1.28], hl: [0.42, 0.42], fl: [-0.34, 0.02], fr: [0.3, 0.05] }); }
       case 'strike': return pose({ hip: [0.08, 0.8], neck: [0.26, 1.3], head: [0.32, 1.5], hr: this.punch > 0.4 ? [0.78, 1.42] : [0.1, 1.2], hl: [0.16, 1.16], fl: [-0.34, 0], fr: [0.36, 0] });
       case 'choke': return pose({ hip: [-0.06, 0.82], neck: [0.03, 1.34], head: [0.0, 1.55], hr: [0.46, 1.36], hl: [0.36, 1.26], fl: [-0.28, 0], fr: [0.12, 0] });
       case 'tie': case 'work': case 'untie': return pose({ hip: [-0.1, 0.42], neck: [0.12, 0.9], head: [0.22, 1.08], hr: [0.42, 0.45 + Math.sin(t * 22) * 0.04], hl: [0.4, 0.5 - Math.sin(t * 22) * 0.04], fl: [-0.36, 0], fr: [0.24, 0] });

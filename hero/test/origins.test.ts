@@ -4,6 +4,7 @@ import { ALL_ORIGINS, FOCUS, POWERS, type PowerId } from '../src/sim/powers';
 import { UPS } from '../src/sim/ups';
 import { mileOf } from '../src/sim/miles';
 import { choices, fresh } from '../src/sim/week';
+import { firsts, newRun, pool, rewards, take, wild } from '../src/sim/run';
 import { forecast, leapVel, newWorld, sees, step, webMen, type Cmd, type World } from '../src/sim/sim';
 const N: Cmd = { mx: 0, my: 0 }, run = (w: World, s: number, c: Partial<Cmd> = {}) => { const f: string[] = []; for (let i = 0; i < s * 60; i++) { step(w, { ...N, ...c }); for (const e of w.ev) if (e.k === 'fx') f.push(e.name); } return f; };
 /** Mercer Street's lit gallery (floor 2, x 10 to 25.7), with only the men asked for. */
@@ -51,4 +52,10 @@ describe('Trained', () => {
   up('x.flow', () => { const go = (u: string[]) => { const w = tap(at(['counter', 'nerve'], u, 14, [[3, 16, { ...HOT, f: -1, kind: 'thug' }]]), 'counter'); run(w, 3); return w.hero.focus; }; expect(go([])).toBe(1); expect(go(['x.flow'])).toBe(2); });
 });
 it('none left out', () => expect([...seen].sort()).toEqual(Object.keys(UPS).filter((u) => UPS[u].p && ['beast', 'skill'].includes(POWERS[UPS[u].p!].from) && !mileOf(UPS[u].p!) || UPS[u].p === 'glide').sort()));
-it('always four to choose from, new ones first, and everything turns up', () => { const p = fresh(); expect(choices(p, Math.random)).toEqual(['gadget', 'alien', 'beast', 'skill']); p.far = 6; p.used = ['gadget', 'alien', 'rad', 'occult']; const all = new Set<string>(); for (let i = 0; i < 80; i++) { const c = choices(p, Math.random); expect(new Set(c).size).toBe(4); expect(c).toEqual(expect.arrayContaining(['beast', 'skill'])); c.forEach((o) => all.add(o)); } expect(all.size).toBe(6); p.used = ALL_ORIGINS.slice(); const sets = new Set<string>(); for (let i = 0; i < 200; i++) sets.add(choices(p, Math.random).join()); expect(sets.size).toBeGreaterThan(10); });
+it('always four to choose from, new ones first, and everything turns up', () => { const p = fresh(); expect(choices(p, Math.random)).toEqual(['gadget', 'alien', 'beast', 'skill']); p.far = 6; p.used = ['gadget', 'alien', 'rad', 'occult']; const all = new Set<string>(); for (let i = 0; i < 80; i++) { const c = choices(p, Math.random); expect(new Set(c).size).toBe(4); expect(c).toEqual(expect.arrayContaining(['beast', 'skill'])); c.forEach((o) => all.add(o)); } expect(all.size).toBe(7); p.used = ALL_ORIGINS.slice(); const sets = new Set<string>(); for (let i = 0; i < 200; i++) sets.add(choices(p, Math.random).join()); expect(sets.size).toBeGreaterThan(10); });
+
+it('a Wildcard can be offered anything, at every step, and still gets a full hand', () => {
+  const seen = new Set<string>(), from = new Set<string>(); for (let i = 0; i < 400; i++) { const r = newRun(); r.origin = 'any'; const l = firsts('any', Math.random); expect(new Set(l).size).toBe(3); l.forEach((k) => { seen.add(k); from.add(POWERS[k].from); }); take(r, l[0]);
+    for (let n = 1; n < 6; n++) { r.done.push({ id: 'x', a: '', b: '', dead: 0, saved: 0, lost: 0, left: false }); const q = rewards(r, Math.random); expect(new Set(q).size).toBe(3); expect(q.some((k) => wild(r, k))).toBe(false); q.forEach((k) => { if (k in POWERS) seen.add(k); }); take(r, q[i % 3]); } }
+  expect(from.size).toBe(6); expect([...seen].sort()).toEqual(pool({ knows: [] }).filter((k) => POWERS[k].use !== 'keep' || seen.has(k)).sort());
+});

@@ -15,4 +15,4 @@ Play: https://georgefseager-pixel.github.io/frog-park/hero/
 - Police are in `src/sim/police.ts`: what they think of you, when they come, and what they do inside.
 - Furniture and rooftops are drawn in `src/view/furniture.ts`, and which rooms go in which kind of building is in `src/sim/gen.ts`.
 - What powers grow into is in `src/sim/ups.ts`; the week itself (calls, rewards, how the city adapts) is in `src/sim/run.ts`.
-- Powers are described in `src/sim/powers.ts` and carried out in the powers section of `src/sim/sim.ts`. `node tools/screens.cjs <url> night,fall,city,picker,powA,powB,powC,powD,powE,powF,powG,powH,powI,powK,powL,powM,powN,origins,miles,looks,foes,week,names,police,roof` tries them through the real buttons.
+- Powers are described in `src/sim/powers.ts` and carried out in the powers section of `src/sim/sim.ts`. `node tools/screens.cjs <url> night,fall,city,picker,powA,powB,powC,powD,powE,powF,powG,powH,powI,powK,powL,powM,powN,origins,miles,looks,foes,week,scrolla,scrollb,upa,upb,names,police,roof` tries them through the real buttons.

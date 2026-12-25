@@ -557,12 +557,18 @@ This document.
 **Built early (0.12.0): milestones, two more origins, Glide.**
 
 - **Six origins, four on offer each week.** Animal is quick and up close. Trained starts with two moves and earns another for every man beaten by hand.
-- **28 milestones**, on the main menu. All of them need a won week. Nine are for how you won (each origin, Loved, Feared, never missing a call), eleven for the title you won with, wanted or not, and eight for the villain you beat. Each gives one costume and one power. The powers join the pool for later weeks, and the first new one for your origin is always offered: more choice, not more strength.
+- **29 milestones**, on the main menu. All of them need a won week. Ten are for how you won (each origin, Loved, Feared, never missing a call), eleven for the title you won with, wanted or not, and eight for the villain you beat. Each gives one costume and one power. The powers join the pool for later weeks, and the first new one for your origin is always offered: more choice, not more strength.
 - **The first costume is whatever was in the laundry.** The good ones are earned.
 - **Glide** (Gadgets): a leap that goes nearly straight, and takes out the first man in the way.
 - **People don't look up.** Calm men can't see much above head height, so a ceiling or a rooftop is safer. Men who are suspicious look higher, and men in a fight higher still.
 - **Leaving isn't frightening.** Walking out no longer moves your reputation, whoever you leave behind. It still costs the reward and makes you a Quitter.
 - Any wildcard now has a fair chance of being one that combines with what you carry.
+
+**Added in 0.13.0**
+
+- **Wildcard**, a seventh origin, from Wednesday of your first week: anything can be offered, at every step. Winning with it earns the Mystery box, which does something super and doesn't tell you what.
+- **Stairs aren't a conveyor belt.** Men on the stairs can see, aim and swing. When one goes down at the end of a staircase the rest hang back, then come up together. Pounce on a man on the stairs and you both roll to the bottom; the aiming line shows it.
+- **Walk off the map to leave**, or push on past the way out, as well as tapping Leave.
 
 Things to find out by playing:
 
@@ -570,6 +576,7 @@ Things to find out by playing:
 |---|---|
 | Is any earned power dull, or the obvious pick every time? | Practice, Choose powers |
 | Are the bad-title milestones fun to go for? | A week as a Quitter |
+| Are stairs still too easy, or now too dangerous? | Any alarm with you upstairs |
 | Is the small map enough without the plan button? | Any call |
 
 ### Phase 7: Look and Sound

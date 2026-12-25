@@ -135,6 +135,8 @@ export const UPS: Record<string, Up> = {
   'recall.keep': { p: 'recall', name: 'Return ticket', does: 'Your beacon stays. Go back as often as you like.', not: 'recall.bang' },
   'rocket.more': { p: 'rocket', name: 'Bigger bag', does: 'You carry four rockets.', not: 'rocket.soft' },
   'rocket.soft': { p: 'rocket', name: 'Rubber rockets', does: 'Your rockets knock men out instead.', not: 'rocket.more' },
+  'lucky.two': { p: 'lucky', name: 'Double or nothing', does: 'You get two things in every box.', not: 'lucky.more' },
+  'lucky.more': { p: 'lucky', name: 'Bulk order', does: 'You carry six boxes.', not: 'lucky.two' },
   'bang.wide': { p: 'bang', name: 'Very flash', does: 'Your flashbangs fill the room.', not: 'bang.guns' },
   'bang.guns': { p: 'bang', name: 'Butterfingers', does: 'Men you stun with a flashbang drop their guns.', not: 'bang.wide' },
   'x.spider': { p: 'web', and: 'crawl', name: 'Larder', does: 'Web a man from a wall or ceiling and nobody finds him.' },

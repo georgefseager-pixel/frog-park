@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LEVELS, F, H, type Level } from '../src/sim/level';
+import { generate } from '../src/sim/gen';
 import { tally } from '../src/headline';
 import { down, forecast, leapVel, newWorld, step, targets, type Cmd, type World } from '../src/sim/sim';
 const N: Cmd = { mx: 0, my: 0 };
@@ -67,4 +68,10 @@ describe('ledges', () => {
     const w = edge(-1.3, 34.1, 'ko'); run(w, 1); expect(w.guards[3].y).toBeCloseTo(0); expect(w.guards[3].st).toBe('ko');
     const v = put(only('mercer', 2), 6.4, F[1]); Object.assign(v.guards[2], { x: 6.8, y: -3.2, stair: 0, sdir: 1, t: 0.94 }); v.hero.vx = 6; v.hero.vy = -1; v.hero.st = 'air'; run(v, 1.2); expect(v.guards[2].st).not.toBe('dead');
   });
+});
+
+describe('leaving', () => {
+  const off = (lv: Level, x: number, y: number, dir: number, o: Partial<World> = {}) => { const w = put(newWorld(lv), x, y); w.guards.forEach((g) => (g.waitT = 999)); Object.assign(w, o); let n = 0; while (!w.over && n++ < 60 * 8) step(w, { mx: dir, my: 0 }); return w; };
+  it('keep walking and you\u2019re gone, from every way out', () => { for (const lv of [...Object.keys(LEVELS).map((k) => LEVELS[k]()), ...['bank-7k3f-1', 'house-aa1-1', 'tower-7k3f-3', 'depot-1q-3', 'flats-ab12-3', 'club-417m-4'].map((c) => generate(c))]) for (const e of lv.exits) { const d = e.x < (lv.building.x0 + lv.building.x1) / 2 ? -1 : 1, w = off(lv, e.x, e.y, d); expect([lv.id, e.x, w.over, w.hero.st]).toEqual([lv.id, e.x, 3, 'ground']); expect(off(lv, e.x, e.y, d, { done: 1 }).over).toBe(2); } });
+  it('only if you mean it, and not while you\u2019ve promised', () => { const lv = LEVELS.bank(), w = off(lv, lv.exits[0].x, lv.exits[0].y, lv.exits[0].x < 10 ? -1 : 1, { titles: ['home'] }); expect(w.over).toBe(0); const v = put(newWorld(lv), lv.bounds.x0 + 0.5, lv.exits[0].y); run(v, 2); expect(v.over).toBe(0); });
 });

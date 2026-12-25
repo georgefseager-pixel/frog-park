@@ -84,7 +84,7 @@ export function choices(p: Prog, rnd: () => number): Origin[] {
 }
 export const fresh = (): Prog => ({ weeks: 0, beat: [], foe: '', far: 0, looks: [], miles: [], tried: [], obits: [], used: [], four: [] });
 /** Calls you have to have got through in one week before this origin turns up. */
-export const NEEDS: Record<string, number> = { gadget: 0, alien: 0, beast: 0, skill: 0, rad: 2, occult: 4 };
+export const NEEDS: Record<string, number> = { gadget: 0, alien: 0, beast: 0, skill: 0, any: 2, rad: 2, occult: 4 };
 export const known = (p: Prog, o: string) => p.far >= (NEEDS[o] ?? 0);
 export interface Won { looks: string[]; miles: MileId[]; origins: string[]; powers: PowerId[] }
 /** What you've learned from the people you've beaten, and how. */

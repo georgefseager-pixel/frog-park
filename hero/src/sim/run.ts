@@ -27,7 +27,7 @@ export const secret = (k: string) => !!teacher(k) || !!mileOf(k);
 /** Powers this hero could have. */
 export const pool = (r: { knows: PowerId[] }): PowerId[] => ALL_POWERS.filter((k) => !secret(k) || r.knows.includes(k));
 /** From outside your origin. */
-export const wild = (r: Run, k: string): k is PowerId => k in POWERS && !!r.origin && POWERS[k as PowerId].from !== r.origin;
+export const wild = (r: Run, k: string): k is PowerId => k in POWERS && !!r.origin && r.origin !== 'any' && POWERS[k as PowerId].from !== r.origin;
 export const slotsAt = (done: number) => (done >= 4 ? 3 : done >= 2 ? 2 : 1);
 const shuffle = <X>(a: X[], rnd: () => number) => a.map((v) => ({ v, r: rnd() })).sort((p, q) => p.r - q.r).map((q) => q.v);
 /** Who's calling: two crimes of different sorts, a little more dangerous every time. You can only stop one. On Saturday there's only one that matters. */
@@ -45,19 +45,19 @@ export function skip(r: Run, ids: string[]): [string, number][] {
 }
 /** Your first power: three from where you came from, starting with any you've earned and not yet tried. */
 export const firsts = (o: Origin, rnd: () => number, knows: PowerId[] = [], keen = knows): PowerId[] => {
-  const l = shuffle(pool({ knows }).filter((k) => POWERS[k].from === o && POWERS[k].use !== 'keep'), rnd), one = l.find((k) => keen.includes(k)), big = l.find((k) => k !== one && POWERS[k].big && !secret(k)), out = [one, big, ...l].filter((k): k is PowerId => !!k); return [...new Set(out)].slice(0, 3);
+  const l = shuffle(pool({ knows }).filter((k) => (o === 'any' || POWERS[k].from === o) && POWERS[k].use !== 'keep'), rnd), one = l.find((k) => keen.includes(k)), big = l.find((k) => k !== one && POWERS[k].big && !secret(k)), out = [one, big, ...l].filter((k): k is PowerId => !!k); return [...new Set(out)].slice(0, 3);
 };
 /** Does something special with what you've got. */
 const mixes = (r: Run, k: PowerId) => Object.values(UPS).some((u) => u.and && ((u.p === k && r.kit.includes(u.and)) || (u.and === k && r.kit.includes(u.p!))));
 /** Rewards. An empty slot brings a new power; the rest grow what you have. Whenever there's a slot to fill, the last card is a wildcard: a power from somewhere else entirely. */
 export function rewards(r: Run, rnd: () => number, thanks = false): string[] {
-  const all = band(r.rep) === 2 || thanks ? 4 : 3, empty = slotsAt(r.done.length) > slotted(r.kit).length, n = empty ? all - 1 : all, out: string[] = [], home = (k: string) => { const f = fromOf(k); return !f || f === r.origin || r.kit.includes(UPS[k]?.p as PowerId); }, away = () => out.filter((k) => !home(k)).length, add = (k?: string) => { if (k && out.length < n && !out.includes(k) && (home(k) || (!empty && !away()))) out.push(k); };
+  const all = band(r.rep) === 2 || thanks ? 4 : 3, empty = slotsAt(r.done.length) > slotted(r.kit).length, any = r.origin === 'any', n = empty && !any ? all - 1 : all, out: string[] = [], home = (k: string) => { const f = fromOf(k); return any || !f || f === r.origin || r.kit.includes(UPS[k]?.p as PowerId); }, away = () => out.filter((k) => !home(k)).length, add = (k?: string) => { if (k && out.length < n && !out.includes(k) && (home(k) || (!empty && !away()))) out.push(k); };
   const ok = shuffle(Object.keys(UPS).filter((u) => open(u, r.kit, r.ups)), rnd), room = slotsAt(r.done.length) - slotted(r.kit).length, fresh = shuffle(pool(r).filter((k) => !r.kit.includes(k) && POWERS[k].use !== 'keep'), rnd), mine = fresh.filter(home), suits = (k: PowerId) => r.kit.some((h) => POWERS[h].suits.includes(k) || POWERS[k].suits.includes(h));
   const ups = ok.filter((u) => UPS[u].p && !UPS[u].and);
   add(ok.find((u) => UPS[u].and));
-  if (room > 0) { const a = mine.find(suits) ?? mine[0]; add(a); if (n > 2 || !ups.length) add(mine.find((k) => k !== a)); }
+  if (room > 0) { const a = (any && rnd() < 0.3 && mine.find((k) => mixes(r, k))) || (mine.find(suits) ?? mine[0]); add(a); if (n > 2 || !ups.length) add(mine.find((k) => k !== a)); }
   const grow = ups; // both roads together, when you've a choice of road
-  const extra = shuffle([...ok.filter((u) => !UPS[u].p), ...(r.kit.includes('skin') || r.origin !== 'alien' ? [] : ['skin'])], rnd).sort((a, b) => +!!UPS[b]?.needs - +!!UPS[a]?.needs);
+  const extra = shuffle([...ok.filter((u) => !UPS[u].p), ...(r.kit.includes('skin') || (r.origin !== 'alien' && !any) ? [] : ['skin'])], rnd).sort((a, b) => +!!UPS[b]?.needs - +!!UPS[a]?.needs);
   const two = grow.find((u) => UPS[u].not && grow.includes(UPS[u].not!)); if (room <= 0 && two) { add(two); add(UPS[two].not); if (rnd() < 0.3) add(extra[0]); } grow.forEach((u) => { if (!out.some((o) => UPS[o]?.p === UPS[u].p)) add(u); });
   if (out.length < n) add(extra[0]); grow.forEach(add); extra.forEach(add); for (const k of [...extra, ...(room > 0 ? mine : [])]) if (out.length < n && !out.includes(k)) out.push(k); const w = empty && ((rnd() < 0.3 && fresh.find((k) => wild(r, k) && mixes(r, k))) || fresh.find((k) => wild(r, k))); if (w) out.push(w); return out;
 }

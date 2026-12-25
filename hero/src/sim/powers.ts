@@ -1,6 +1,6 @@
-export type PowerId = 'fly' | 'shadow' | 'voice' | 'tele' | 'volt' | 'force' | 'skin' | 'laser' | 'speed' | 'ice' | 'hide' | 'blast' | 'field' | 'hook' | 'smoke' | 'blade' | 'bomb' | 'phase' | 'mind' | 'rewind' | 'swap' | 'decoy' | 'hush' | 'claw' | 'web' | 'crawl' | 'roar' | 'lunge' | 'counter' | 'toss' | 'guise' | 'nerve' | 'roll' | 'armour' | 'magnet' | 'lift' | 'abduct' | 'grow' | 'shrink' | 'raise' | 'hex' | 'wolf' | 'bees' | 'duel' | 'look' | 'glide' | 'link' | 'drain' | 'regrow' | 'bull' | 'snare' | 'talk' | 'quick' | 'melt' | 'blink' | 'recall' | 'rocket' | 'bang';
+export type PowerId = 'fly' | 'shadow' | 'voice' | 'tele' | 'volt' | 'force' | 'skin' | 'laser' | 'speed' | 'ice' | 'hide' | 'blast' | 'field' | 'hook' | 'smoke' | 'blade' | 'bomb' | 'phase' | 'mind' | 'rewind' | 'swap' | 'decoy' | 'hush' | 'claw' | 'web' | 'crawl' | 'roar' | 'lunge' | 'counter' | 'toss' | 'guise' | 'nerve' | 'roll' | 'armour' | 'magnet' | 'lift' | 'abduct' | 'grow' | 'shrink' | 'raise' | 'hex' | 'wolf' | 'bees' | 'duel' | 'look' | 'glide' | 'link' | 'drain' | 'regrow' | 'bull' | 'snare' | 'talk' | 'quick' | 'melt' | 'blink' | 'recall' | 'rocket' | 'bang' | 'lucky';
 /** Where it all came from. You pick one at the start, and most of what you're offered comes from it. */
-export type Origin = 'gadget' | 'alien' | 'rad' | 'occult' | 'beast' | 'skill';
+export type Origin = 'gadget' | 'alien' | 'rad' | 'occult' | 'beast' | 'skill' | 'any';
 export const ORIGINS: Record<Origin, { name: string; line: string; limit: string }> = {
   gadget: { name: 'Gadgets', line: 'No powers. Lots of pockets.', limit: 'Quiet. Runs out.' },
   alien: { name: 'Alien', line: 'Not from around here.', limit: 'Strong. Loud.' },
@@ -8,8 +8,11 @@ export const ORIGINS: Record<Origin, { name: string; line: string; limit: string
   occult: { name: 'Occult', line: 'You read the wrong book.', limit: 'Recharges in the dark.' },
   beast: { name: 'Animal', line: 'Something bit you.', limit: 'Quick. Up close.' },
   skill: { name: 'Trained', line: 'Nineteen years up a mountain.', limit: 'Beat a man to earn a move.' },
+  any: { name: 'Wildcard', line: 'Nobody knows. Least of all you.', limit: 'Anything can turn up.' },
 };
 export const ALL_ORIGINS = Object.keys(ORIGINS) as Origin[];
+/** The ones with powers of their own. */
+export const SETS = ALL_ORIGINS.filter((o) => o !== 'any');
 export type Family = 'move' | 'sense' | 'control' | 'force' | 'endure';
 /** lethal: using it as meant kills. */
 /** aim: pick it, then drag. tap: works at once. keep: always on, takes no slot. */
@@ -71,12 +74,13 @@ export const POWERS: Record<PowerId, Power> = {
   blink: { from: 'rad', name: 'Blink', family: 'move', use: 'aim', big: true, does: 'Be somewhere else, a few metres away. Walls don\u2019t matter.', catch: '', how: '<b>Drag</b> to where you want to be', suits: ['melt', 'volt'] },
   recall: { from: 'alien', name: 'Beacon', family: 'move', use: 'tap', big: true, does: 'Leave a beacon. Tap again, from anywhere, and you\u2019re back there.', catch: '', how: '<b>Tap again</b> to go back', suits: ['force', 'ice'] },
   rocket: { from: 'gadget', lethal: 'Lethal', name: 'Rocket launcher', family: 'force', use: 'aim', big: true, does: 'Boom, over there.', catch: 'Loud', how: '<b>Drag</b> to fire. <b>Stand back</b>', suits: ['armour', 'hook'] },
+  lucky: { from: 'gadget', name: 'Mystery box', family: 'control', use: 'tap', big: true, does: 'Does something super. You find out what when you open it.', catch: '', how: '', suits: ['decoy', 'magnet'] },
   bang: { from: 'gadget', name: 'Flashbang', family: 'control', use: 'aim', big: true, does: 'Everyone who sees it is stunned.', catch: 'Loud', how: '<b>Drag</b> to throw', suits: ['blade', 'smoke'] },
   look: { from: 'skill', name: 'Look, over there!', family: 'sense', use: 'tap', big: true, does: 'Everyone nearby turns round.', catch: '', how: 'Now <b>be quick</b>', suits: ['nerve', 'guise'] },
 };
 /** Gadgets don't recharge: this is all you've brought. */
-export const AMMO: Partial<Record<PowerId, number>> = { smoke: 3, blade: 4, bomb: 2, decoy: 3, armour: 2, magnet: 2, rocket: 2, bang: 3 };
-export const carry = (k: PowerId, ups: string[]) => (AMMO[k] ?? 0) * (k === 'rocket' && ups.includes('rocket.more') ? 2 : 1);
+export const AMMO: Partial<Record<PowerId, number>> = { smoke: 3, blade: 4, bomb: 2, decoy: 3, armour: 2, magnet: 2, rocket: 2, bang: 3, lucky: 3 };
+export const carry = (k: PowerId, ups: string[]) => (AMMO[k] ?? 0) * ((k === 'rocket' || k === 'lucky') && ups.includes(`${k}.more`) ? 2 : 1);
 /** Everything there is, whether or not anybody has taught it to you. */
 /** Trained heroes don't recharge either: they start with two moves, and beating a man by hand earns another. */
 export const FOCUS = { start: 2, max: 3 };

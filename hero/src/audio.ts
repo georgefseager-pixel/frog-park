@@ -125,6 +125,7 @@ export class Sound {
       case 'blink': if (v) break; this.o('sine', 1700, 200, 0.12, 0.3); this.o('sine', 200, 1700, 0.12, 0.25, 0.08); break;
       case 'recall': this.o('sine', v ? 1400 : 700, v ? 500 : 1050, 0.25, 0.24); this.o('sine', 1050, 1050, 0.2, 0.12, 0.16); break;
       case 'rocket': this.n(0.5, 'bandpass', 700, 2600, 0.9); break;
+      case 'lucky': [523, 659, 784, 1047].forEach((q, i) => this.o('square', q, q, 0.07, 0.1, i * 0.06)); break;
       case 'bang': this.n(0.05, 'highpass', 3000, 3000, 0.3); break;
       case 'glide': this.n(0.9, 'bandpass', 500, 1300, 0.5); this.n(0.12, 'lowpass', 900, 200, 0.6); break;
       case 'armour': [0, 0.09, 0.18].forEach((t, i) => { this.n(0.06, 'bandpass', 1800 + i * 500, 1500, 0.55, t); this.o('square', 190 + i * 60, 170, 0.05, 0.14, t); }); break;
