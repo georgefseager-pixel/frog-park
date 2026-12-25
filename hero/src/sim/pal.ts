@@ -2,6 +2,7 @@ import { segBox, toward } from './geom';
 import { brawls, mood } from './police';
 import { shielded } from './lord';
 import { joined } from './titles';
+import { spare } from './mend';
 import { baton, clear, clout, DT, fx, gunshot, has, lose, noise, openDoor, say, under, upright, type Guard, type Hero, type World } from './sim';
 import { T } from './tuning';
 
@@ -87,7 +88,7 @@ function armed(w: World, p: Pal): boolean {
 /** He's been hit, and once is enough. A vest stops the first one. */
 export function hitPal(w: World, p: Pal | null, dir: number, n = 1) {
   if (!p || p.st === 'dead' || p.hurt > 0 || w.over) return; p.hurt = 0.5; p.f = -dir || p.f; if (p.vest && n < 9) { p.vest = false; fx(w, 'blocked', p.x, p.y - 1.1, dir); return; } p.hp -= n; fx(w, 'blood', p.x, p.y - 0.8, dir);
-  if (p.hp <= 0) { p.st = 'dead'; p.t = 0; p.vx = dir * 3; p.as = 'ground'; p.on = -1; fx(w, p.sort === 'side' ? 'palgone' : 'crewdown', p.x, p.y - 0.8, dir); if (p.sort === 'cop') lose(w, 'badge'); }
+  if (p.hp <= 0) { p.st = 'dead'; p.t = 0; p.vx = dir * 3; p.as = 'ground'; p.on = -1; if (spare(w, p === w.pal ? 'pal' : 'crew', Math.max(0, w.crew.indexOf(p)), false)) return; fx(w, p.sort === 'side' ? 'palgone' : 'crewdown', p.x, p.y - 0.8, dir); if (p.sort === 'cop') lose(w, 'badge'); }
 }
 const tall = (p: Pal) => (p.sort === 'side' ? 1.4 : 1.7), there = (p: Pal) => p.st === 'up';
 export const palBox = (p: Pal) => ({ x0: p.x - 0.22, x1: p.x + 0.22, y0: p.y - tall(p), y1: p.y });

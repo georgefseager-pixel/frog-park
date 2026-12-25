@@ -146,7 +146,7 @@ export function stepWonders(w: World) {
     if (q.t < 0.1) w.lv.panes.forEach((p, i) => { const x = (p.x0 + p.x1) / 2, y = (p.y0 + p.y1) / 2; if (w.panes[i].st !== 2 && Math.hypot(x - q.x, y - q.y) < R * 0.8 && clear(w, q.x, q.y, x + Math.sign(q.x - x) * 0.3, y)) breakPane(w, i, x, y, Math.sign(q.x - x) * 6, 0); });
     for (const g of l) {
       if (armed(g)) { disarm(w, g); q.guns++; } g.sucked = true; stun(g, 1.5); g.vx = g.vy = 0; const dx = q.x - g.x, dy = q.y + 0.9 - g.y, d = Math.hypot(dx, dy) || 1, v = Math.min(d, (2 + q.t * 11) * DT), a = q.t * 9 + g.id * 2.1, x = g.x + (dx / d) * v + (d < 1.2 ? Math.cos(a) * 0.04 : 0), y = g.y + (dy / d) * v + (d < 1.2 ? Math.sin(a) * 0.04 : 0); if (free(w, x, g.y, 0.8)) g.x = x; if (free(w, g.x, y, 0.8)) g.y = y; g.top = g.y;
-      if (d < 0.6 && !q.ate && has(w, 'hole.gone')) { q.ate = true; g.sucked = false; kill(w, g, 'kill'); if (down(g)) { g.x = g.px = -900; g.y = g.py = 900; g.found = true; } }
+      if (d < 0.6 && !q.ate && has(w, 'hole.gone')) { q.ate = true; g.sucked = false; kill(w, g, 'kill'); if (g.st === 'dead') { g.x = g.px = -900; g.y = g.py = 900; g.found = true; } }
     }
     if ((q.out && q.t >= T.holeMin) || q.t >= T.holeTime) {
       w.hole = null; fx(w, 'holed', q.x, q.y, q.out ? Math.atan2(q.out[1], q.out[0]) : undefined); noise(w, q.x, q.y, 14, 'thud'); let n = 0; const o = q.out; for (const g of w.guards) {

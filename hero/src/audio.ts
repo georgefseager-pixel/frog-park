@@ -162,6 +162,9 @@ export class Sound {
       case 'mark': this.o('square', 1320, 1320, 0.04, 0.1); this.n(0.03, 'highpass', 2400, 1800, 0.3); break;
       case 'unmark': this.o('square', 700, 620, 0.05, 0.08); break;
       case 'pinged': [1900, 2850].forEach((q, i) => this.o('triangle', q, q * 0.97, 0.25 - i * 0.08, 0.2)); break;
+      case 'dying': this.o('sine', 70, 40, 0.5, 0.8); this.o('sawtooth', 294, 147, 0.7, 0.14, 0.05); break;
+      case 'pulse': { const l = (v ?? 30) < 10 ? 0.55 : 0.32; this.o('sine', 62, 44, 0.12, l); this.o('sine', 56, 38, 0.14, l * 0.75, 0.16); break; }
+      case 'mended': [440, 554, 659, 880].forEach((q, i) => this.o('triangle', q, q, 0.35, 0.12, i * 0.09)); break;
       case 'tagged': this.o('triangle', 880, 1175, 0.05, 0.12); break;
       case 'pact': this.o('sine', 196, 98, 1.4, 0.4); this.o('triangle', 233, 116, 1.4, 0.2, 0.1); this.o('sine', 1480, 740, 0.5, 0.08); break;
       case 'hole': this.o('sine', 40, 190, 1.5, 0.8); this.n(1.5, 'bandpass', 120, 1400, 0.7, 1.5); break;
