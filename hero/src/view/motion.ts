@@ -36,13 +36,17 @@ export const body = (p: Pose): Body => ({ off: Array(N).fill(0), vel: Array(N).f
 /** Move a body on by `dt`, towards `to`. `key` names the move: change it and he flows into the new one. `half` is how long half the difference takes to go. */
 export function drive(b: Body, p: Pose, to: Pose, dt: number, key = '', half = 0.05) {
   const T = pack(to); let cut = key !== b.key; const slack = Math.max(1, (dt * 60) ** 2);
-  if (dt > 0 && !cut && !b.fresh) for (let i = 0; i < N && !cut; i++) cut = Math.abs(T[i] - b.last[i] - b.lv[i] * dt) > (i >= ROT ? 0.4 : 0.1) * slack; // it jumped, whatever it says
+  if (dt > 0 && !cut && b.fresh !== 1) for (let i = 0; i < N && !cut; i++) cut = Math.abs(T[i] - b.last[i] - b.lv[i] * dt) > (i >= ROT ? 0.4 : 0.1) * slack * (b.fresh ? 2.2 : 1); // it jumped, whatever it says
   if (cut) { for (let i = 0; i < N; i++) { b.off[i] = i === ROT ? wrap(b.at[i] - T[i]) : b.at[i] - T[i]; b.vel[i] = clamp(b.av[i], -14, 14); b.lv[i] = 0; } b.key = key; b.fresh = 2; }
   else if (dt > 0) { for (let i = 0; i < N; i++) { const v = (T[i] - b.last[i]) / dt; b.lv[i] = v; if (b.fresh === 2) b.vel[i] -= clamp(v, -14, 14); } b.fresh = 0; }
   const w = 1.68 / half, n = Math.max(1, Math.ceil(dt * w * 4)), h = dt / n;
   for (let i = 0; i < N; i++) { let x = b.off[i], v = b.vel[i]; const z = 2 * LOOSE[i] * w, was = b.at[i]; for (let k = 0; k < n; k++) { v += (-w * w * x - z * v) * h; x += v * h; } b.off[i] = x; b.vel[i] = v; b.last[i] = T[i]; const at = T[i] + x; if (dt > 0) b.av[i] = ((i === ROT ? wrap(at - was) : at - was)) / dt; b.at[i] = at; }
-  KEYS.forEach((k, i) => { p[k][0] = b.at[i * 2]; p[k][1] = b.at[i * 2 + 1]; }); p.rot = wrap(b.at[ROT]); p.tl = b.at[15]; p.tr = b.at[16]; p.piv = b.at[17]; if (Math.abs(p.rot) < 0.5) for (const k of ['hl', 'hr'] as const) if (to[k][1] >= 0.05 && p[k][1] < 0.05) p[k][1] = 0.05; // not through the floor
+  KEYS.forEach((k, i) => { p[k][0] = b.at[i * 2]; p[k][1] = b.at[i * 2 + 1]; }); p.rot = wrap(b.at[ROT]); p.el = p.er = p.kl = p.kr = undefined; p.nod = (p.nod ?? 0) * Math.exp(-dt * 10); p.tl = b.at[15]; p.tr = b.at[16]; p.piv = b.at[17]; if (Math.abs(p.rot) < 0.5) for (const k of ['hl', 'hr'] as const) if (to[k][1] >= 0.05 && p[k][1] < 0.05) p[k][1] = 0.05; // not through the floor
 }
+/** Something else is moving him: keep up with where he's got to and how fast, so that whatever he does next starts from there. */
+export function follow(b: Body, p: Pose, dt: number) { const was = [...b.at]; pack(p, b.at); if (dt > 0) for (let i = 0; i < N; i++) b.av[i] = clamp((i === ROT ? wrap(b.at[i] - was[i]) : b.at[i] - was[i]) / dt, -14, 14); b.key = ''; b.off.fill(0); b.vel.fill(0); }
+/** How he was standing, that long ago. */
+export function ago(b: Body, dt: number): Pose { const a = b.at.map((v, i) => v - b.av[i] * dt), p = pose(); KEYS.forEach((k, i) => { p[k] = [a[i * 2], a[i * 2 + 1]]; }); p.rot = a[14]; p.tl = a[15]; p.tr = a[16]; p.piv = a[17]; return p; }
 /** Knock part of him about. It springs back. */
 export function jolt(b: Body, part: (typeof KEYS)[number], vx: number, vy: number) { const i = KEYS.indexOf(part) * 2; b.vel[i] += vx; b.vel[i + 1] += vy; }
 /** Put him straight there, for the start of a scene. */
@@ -65,6 +69,12 @@ export function leapPose(vx: number, vy: number): Pose {
   const UP = P({ hip: [-0.04, 0.74], neck: [0.12, 1.25], head: [0.2, 1.43], hr: [0.38, 1.78], hl: [-0.08, 0.9], fl: [-0.6, -0.14], fr: [0.16, 0.42], tl: -1.1, tr: -0.5 }), TOP = P({ hip: [-0.06, 0.66], neck: [0.14, 1.14], head: [0.27, 1.3], hr: [0.6, 1.2], hl: [-0.4, 1.22], fl: [-0.68, 0.34], fr: [0.32, 0.42], tl: -1.1, tr: -0.2 }), DN = P({ hip: [-0.08, 0.64], neck: [0.04, 1.14], head: [0.14, 1.32], hr: [0.46, 1.42], hl: [-0.42, 1.46], fl: [-0.14, 0.14], fr: [0.32, 0.1], tl: -0.3, tr: 0.25 });
   const p = up > 0 ? mixPose(TOP, UP, up) : mixPose(TOP, DN, dn), D = P({ hip: [-0.1, 0.62], neck: [0.2, 1.08], head: [0.38, 1.22], hr: [0.76, 1.3], hl: [0.04, 0.76], fl: [-1.0, 0.26], fr: [-0.96, 0.08], tl: -1.2, tr: -1.2, rot: (clamp(a, -0.9, 1.25) - 0.35) * 0.62 }); return mixPose(p, D, flat);
 }
+/** About to hit somebody: shoulder down, arms going round him, or both feet first if he's dropping in. */
+export const tacklePose = (dn: number): Pose => mixPose(P({ hip: [-0.22, 0.62], neck: [0.1, 1.04], head: [0.17, 1.22], hr: [0.5, 1.2], hl: [0.44, 0.92], fl: [-0.86, 0.16], fr: [-0.62, -0.02], tl: -1.1, tr: -1, rot: -0.12 }), P({ hip: [-0.1, 0.62], neck: [-0.02, 1.13], head: [0.08, 1.31], hr: [0.4, 1.34], hl: [-0.36, 1.4], fl: [0.02, 0.02], fr: [0.2, -0.04], tl: 0.1, tr: 0.15 }), dn);
+/** Hands out for a wall that's coming, or for the top of it if that's `up` above his feet and in reach. */
+export const catchPose = (up: number): Pose => { const y = clamp(up, 0.75, 1.72); return P({ hip: [-0.17, 0.63], neck: [-0.02, 1.13], head: [0.05, 1.32], hr: [0.44, y], hl: [0.42, y - (up > 1.72 ? 0.32 : 0.06)], fl: [0.12, 0.14], fr: [0.34, 0.42], tl: 0.15, tr: 0.45 }); };
+/** Something's about to break: forearms up over his face, one knee in front. */
+export const bracePose = P({ hip: [-0.12, 0.62], neck: [0.1, 1.1], head: [0.17, 1.26], hr: [0.38, 1.44], hl: [0.42, 1.2], fl: [-0.62, 0.3], fr: [0.3, 0.5], tl: -1.1, tr: -0.35, rot: -0.12 });
 /** Not a leap. He didn't mean to. */
 export function fallPose(t: number, vy: number): Pose { const k = clamp(vy / 9, 0.25, 1), a = t * 12; return P({ hip: [-0.02, 0.72], neck: [0.02, 1.22], head: [0.06, 1.42], hl: [-0.36 + Math.cos(a) * 0.12 * k, 1.4 + Math.sin(a) * 0.2 * k], hr: [0.4 + Math.cos(a + 2.2) * 0.12 * k, 1.44 + Math.sin(a + 2.2) * 0.2 * k], fl: [-0.22 + Math.sin(t * 9) * 0.1 * k, 0.16], fr: [0.24 - Math.sin(t * 9) * 0.1 * k, 0.28], tl: -0.5, tr: -0.1 }); }
 /** Skidding to a stop, low, then gathering himself up as it runs out. */
@@ -76,14 +86,36 @@ export function grip(u: number): [number, number] { u -= Math.floor(u); return u
 export function climbPose(y: number): Pose { const L = (u: number, mid: number, r: number, x: number): [number, number] => { const [a, o] = grip(u); return [x - o * 0.09, mid + a * r]; }, u = -y / 0.86, s = Math.sin(u * TAU) * 0.03; return P({ hip: [-0.18 + s * 0.4, 0.68], neck: [-0.05 - s * 0.5, 1.2], head: [0.02, 1.4], hr: L(u, 1.4, 0.24, 0.17), hl: L(u + 0.5, 1.4, 0.24, 0.17), fl: L(u + 0.08, 0.27, 0.2, 0.14), fr: L(u + 0.58, 0.27, 0.2, 0.14), tl: -0.3, tr: -0.3 }); }
 /** Along the ceiling like a spider, `ph` metres so far. */
 export function hangPose(d: number): Pose { const L = (u: number, mid: number, r: number, y: number): [number, number] => { const [a, o] = grip(u); return [mid + a * r, y - o * 0.1]; }, u = d / 0.8; return P({ hip: [-0.24, 0.72 + Math.sin(u * TAU * 2) * 0.015], neck: [0.24, 0.74], head: [0.43, 0.62], hl: L(u, 0.18, 0.2, 1.08), hr: L(u + 0.5, 0.46, 0.2, 1.08), fl: L(u + 0.55, -0.46, 0.18, 1.0), fr: L(u + 0.05, -0.22, 0.18, 1.0), tl: -0.9, tr: -0.9 }); }
+/** Up off the floor, from flat on his back or flat on his face, in about 0.85 of a second. */
+export function risePose(t: number, back: boolean): Pose {
+  return back ? keys(t, [0, P({ hip: [-0.05, 0.13], neck: [-0.58, 0.16], head: [-0.76, 0.24], hl: [-0.3, 0.06], hr: [-0.16, 0.08], fl: [0.7, 0], fr: [0.52, 0], tl: 0.9, tr: 0.1 })], [0.2, P({ hip: [-0.1, 0.14], neck: [-0.44, 0.54], head: [-0.36, 0.75], hl: [-0.66, 0.05], hr: [-0.02, 0.44], fl: [0.46, 0], fr: [0.26, 0], tl: 0.2 })], [0.44, P({ hip: [-0.18, 0.34], neck: [0.02, 0.83], head: [0.15, 0.99], hl: [-0.42, 0.06], hr: [0.34, 0.5], fl: [-0.06, 0], fr: [0.2, 0], tl: -0.3 })], [0.64, RISE], [0.88, STAND])
+    : keys(t, [0, P({ hip: [0.05, 0.13], neck: [0.58, 0.15], head: [0.77, 0.2], hl: [0.5, 0.05], hr: [0.62, 0.05], fl: [-0.82, 0], fr: [-0.7, 0], tl: -1.3, tr: -1.3 })], [0.2, P({ hip: [-0.06, 0.34], neck: [0.4, 0.56], head: [0.58, 0.64], hl: [0.44, 0.04], hr: [0.5, 0.04], fl: [-0.68, 0], fr: [-0.42, 0], tl: -1.2, tr: -1.1 })], [0.44, LOW], [0.64, RISE], [0.88, STAND]);
+}
+/** Seeing stars. `v` is how fast he's going backwards, and his feet are doing what they can about it. */
+export function dazePose(t: number, ph: number, v: number): Pose {
+  const k = soft(v / 1.2), s = Math.sin(t * 4.4), c = Math.sin(t * 2.9 + 1), a = P({ hip: [-0.05 + s * 0.05, 0.83], neck: [-0.03 + s * 0.12, 1.33], head: [0.03 + s * 0.16 + c * 0.03, 1.51 - Math.abs(s) * 0.02], hr: [0.13 + s * 0.13, 1.46], hl: [-0.24 + c * 0.1, 0.86 + s * 0.05], fl: [-0.27, 0], fr: [0.23, 0] }); if (k <= 0) return a;
+  const q = walkPose(-ph, 0.3), y = q.hip[1] - 0.05; return mixPose(a, P({ ...q, hip: [-0.08, y], neck: [-0.3, y + 0.49], head: [-0.37, y + 0.67], hl: [0.24, y + 0.5], hr: [0.2, y + 0.28] }), k);
+}
+/** Coming down on somebody, knee first or feet first, `high` above the floor yet; then riding him, at `v`, till he runs out. */
+export function ridePose(high: number, v: number, drop: boolean, t: number): Pose {
+  const w = Math.sin(t * 17) * 0.02, sit = mixPose(poundPose(9, 0, t), P({ hip: [-0.14, 0.45], neck: [0.0, 0.95 + w], head: [0.1, 1.12 + w], hr: [0.42, 0.44], hl: [-0.52, 1.04 - w * 3], fl: [-0.42, 0.05], fr: [0.26, 0.12], tl: -0.8, tr: 0.2 }), soft((v - 0.8) / 4)); if (high < 0.02) return sit;
+  return mixPose(sit, drop ? P({ hip: [-0.06, 0.52], neck: [0.02, 1.03], head: [0.1, 1.21], hl: [-0.44, 1.12], hr: [0.46, 1.16], fl: [-0.1, 0], fr: [0.18, -0.04] }) : P({ hip: [-0.08, 0.48], neck: [0.11, 0.97], head: [0.23, 1.13], hr: [0.48, 0.74], hl: [0.4, 1.02], fl: [-0.66, 0.2], fr: [-0.38, -0.04], tl: -1.1, tr: -1.1 }), soft(high / 0.5));
+}
 /** Punching somebody who's standing: a different one each time. `t` is seconds in; it lands at 0.1. */
 export function strikePose(t: number, n: number, mighty: boolean): Pose {
   const G = P({ hip: [0, 0.8], neck: [0.12, 1.31], head: [0.17, 1.5], hr: [0.22, 1.2], hl: [0.32, 1.22], fl: [-0.26, 0], fr: [0.26, 0], tl: -0.2 });
   if (mighty) return keys(t, [0, P({ hip: [-0.1, 0.7], neck: [-0.08, 1.18], head: [0, 1.36], hr: [-0.42, 0.72], hl: [0.36, 1.1], fl: [-0.3, 0], fr: [0.26, 0] })], [0.1, P({ hip: [0.16, 0.84], neck: [0.3, 1.36], head: [0.3, 1.56], hr: [0.72, 1.74], hl: [-0.2, 0.98], fl: [-0.36, 0], fr: [0.36, 0], tl: -0.9 })], [0.17, P({ hip: [0.18, 0.86], neck: [0.28, 1.38], head: [0.28, 1.58], hr: [0.6, 1.9], hl: [-0.26, 0.95], fl: [-0.34, 0], fr: [0.36, 0], tl: -0.9 })], [0.3, G]);
-  if (n % 3 === 1) return keys(t, [0, P({ hip: [-0.04, 0.78], neck: [0.02, 1.28], head: [0.1, 1.47], hr: [0.3, 1.22], hl: [-0.3, 1.2], fl: [-0.28, 0], fr: [0.26, 0] })], [0.1, P({ hip: [0.12, 0.8], neck: [0.3, 1.28], head: [0.34, 1.48], hl: [0.8, 1.38], hr: [0.08, 1.18], fl: [-0.36, 0], fr: [0.36, 0], tl: -0.8 })], [0.16, P({ hip: [0.13, 0.8], neck: [0.31, 1.27], head: [0.35, 1.47], hl: [0.78, 1.3], hr: [0.06, 1.16], fl: [-0.36, 0], fr: [0.36, 0], tl: -0.8 })], [0.3, G]);
+  t -= 0.018; if (n % 3 === 0) return keys(t, [0, P({ hip: [-0.04, 0.78], neck: [0.02, 1.28], head: [0.1, 1.47], hr: [0.3, 1.22], hl: [-0.3, 1.2], fl: [-0.28, 0], fr: [0.26, 0] })], [0.1, P({ hip: [0.12, 0.8], neck: [0.3, 1.28], head: [0.34, 1.48], hl: [0.8, 1.38], hr: [0.08, 1.18], fl: [-0.36, 0], fr: [0.36, 0], tl: -0.8 })], [0.16, P({ hip: [0.13, 0.8], neck: [0.31, 1.27], head: [0.35, 1.47], hl: [0.78, 1.3], hr: [0.06, 1.16], fl: [-0.36, 0], fr: [0.36, 0], tl: -0.8 })], [0.3, G]);
   if (n % 3 === 2) return keys(t, [0, P({ hip: [-0.06, 0.8], neck: [-0.02, 1.32], head: [0.04, 1.51], hr: [0.24, 1.2], hl: [0.16, 1.1], fl: [-0.12, 0], fr: [0.2, 0.46], tr: 0.3 })], [0.1, P({ hip: [0.06, 0.88], neck: [-0.26, 1.3], head: [-0.24, 1.5], hr: [-0.42, 1.0], hl: [0.12, 1.1], fl: [-0.06, 0], fr: [0.8, 1.26], tl: -0.3, tr: 0.7 })], [0.16, P({ hip: [0.06, 0.88], neck: [-0.24, 1.3], head: [-0.22, 1.5], hr: [-0.4, 1.0], hl: [0.12, 1.1], fl: [-0.06, 0], fr: [0.74, 1.2], tl: -0.3, tr: 0.6 })], [0.32, G]);
   return keys(t, [0, P({ hip: [-0.04, 0.78], neck: [-0.02, 1.28], head: [0.06, 1.47], hr: [-0.34, 1.22], hl: [0.36, 1.24], fl: [-0.28, 0], fr: [0.26, 0] })], [0.1, P({ hip: [0.13, 0.8], neck: [0.32, 1.29], head: [0.36, 1.49], hr: [0.86, 1.42], hl: [0.1, 1.14], fl: [-0.38, 0], fr: [0.38, 0], tl: -0.85 })], [0.16, P({ hip: [0.14, 0.8], neck: [0.33, 1.28], head: [0.37, 1.48], hr: [0.82, 1.34], hl: [0.1, 1.12], fl: [-0.38, 0], fr: [0.38, 0], tl: -0.85 })], [0.3, G]);
 }
+/** With a bat: back it goes, it hangs there, and it comes over the top. `k` is how far through, and past 1 he's following it round. */
+export function batPose(k: number): Pose {
+  const G = P({ hip: [0, 0.82], neck: [0.1, 1.34], head: [0.15, 1.53], fl: [-0.3, 0], fr: [0.3, 0] }), UP = P({ hip: [-0.07, 0.8], neck: [-0.08, 1.31], head: [-0.05, 1.51], fl: [-0.34, 0], fr: [0.36, 0.02] }), HIT = P({ hip: [0.12, 0.79], neck: [0.27, 1.27], head: [0.32, 1.46], fl: [-0.38, 0], fr: [0.37, 0], tl: -0.8 }), up = soft(k / 0.45), dn = clamp((k - 0.74) / 0.26, 0, 1) ** 1.7, on = clamp(k - 1, 0, 1), p = mixPose(mixPose(G, UP, up), HIT, dn);
+  const a = lerp(lerp(0.3, 2.25, up), -0.2, dn) - on * 0.95, R = lerp(0.4, 0.55, dn), x = p.neck[0], y = p.neck[1] - 0.06; p.hr = [x + Math.cos(a) * R, y + Math.sin(a) * R]; p.hl = [x + Math.cos(a - 0.12) * (R - 0.12), y + Math.sin(a - 0.12) * (R - 0.12)]; return p;
+}
+/** Which way the bat's pointing meanwhile: radians, nothing is straight ahead and up is positive. */
+export const batAt = (k: number) => lerp(2.6, 0.1, clamp((k - 0.74) / 0.26, 0, 1) ** 1.7) - clamp(k - 1, 0, 1);
 /** Kneeling on somebody, one fist and then the other. `t` is seconds since the last blow landed; `n` counts them. */
 export function poundPose(t: number, n: number, time: number): Pose {
   const b = Math.sin(time * 5) * 0.012, near = n % 2 === 0, READY = P({ hip: [-0.06, 0.52], neck: [0.08, 1.03 + b], head: [0.18, 1.2 + b], hr: near ? [0.36, 0.9 + b] : [-0.16, 1.22 + b], hl: near ? [-0.14, 1.18 + b] : [0.36, 0.86 + b], fl: [-0.36, 0.02], fr: [0.3, 0.05], tl: -0.9 }); if (!n) return READY;

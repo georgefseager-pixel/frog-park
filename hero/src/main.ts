@@ -33,6 +33,8 @@ import { Scene, type CastView, type Marks, type Prompt } from './view/scene';
 import { Input, type Aim } from './input';
 import { Sound } from './audio';
 import { Tutor } from './tutor';
+import { Beat } from './beat';
+import { clamp } from './sim/geom';
 import { featsFor, headline, tally } from './headline';
 
 const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
@@ -54,7 +56,7 @@ const dressed = mem.get<{ id: LookId }>('worn', { id: 'rags' }); worn.id = dress
 type Mode = 'scene' | 'reel' | 'title' | 'plan' | 'play' | 'paused' | 'dead' | 'won' | 'replay';
 let lv: Level = LEVELS.mercer(); const root = $('app'), panel = $('panel'), hint = $('hint'), row = $('men'), snd = new Sound(); snd.vol = opts.vol;
 let w: World = newWorld(lv), mode: Mode = 'title', rec = new Recorder(), lastRec = '', film: Cmd[] = [], filmI = 0, after: Mode = 'title', realTune: Tuning | null = null;
-let acc = 0, scale = 1, freeze = 0, pend: { cast?: Aim; pick?: PowerId; shoot?: Aim; draw?: boolean; leap?: Aim; age: number; use?: Target; hit?: boolean } = { age: 0 }, autoMy = 0, autoT = 0, over = 0, pounces = 0, quiet = 0, falls = 0, taught = new Set<string>(), aimKey = '', aimF: Forecast | null = null;
+let acc = 0, scale = 1, pend: { cast?: Aim; pick?: PowerId; shoot?: Aim; draw?: boolean; leap?: Aim; age: number; use?: Target; hit?: boolean } = { age: 0 }, autoMy = 0, autoT = 0, over = 0, pounces = 0, quiet = 0, falls = 0, taught = new Set<string>(), aimKey = '', aimF: Forecast | null = null;
 
 const app = new Application();
 await app.init({ background: 0x070b18, antialias: true, resolution: Math.min(window.devicePixelRatio || 1, 2), autoDensity: true, preference: 'webgl', autoStart: false, powerPreference: 'high-performance' });
@@ -64,7 +66,7 @@ let scene = new Scene(app, lv); const input = new Input($('stage'), opts); scene
 
 let which = 'mercer';
 let bent: Twist[] = [];
-function use(id: string, again = false, tw: Twist[] = []) { const key = [id, ...tw].join('~') + (again ? '+' : ''); if (which === key) return; which = key; bent = tw; lv = twist(again ? regroup(levelOf(id)) : levelOf(id), tw); scene.destroy(); scene = new Scene(app, lv); w = newWorld(lv); scene.reset(w); layout(); }
+function use(id: string, again = false, tw: Twist[] = []) { const key = [id, ...tw].join('~') + (again ? '+' : ''); if (which === key) return; which = key; bent = tw; lv = twist(again ? regroup(levelOf(id)) : levelOf(id), tw); scene.destroy(); scene = new Scene(app, lv); scene.heard = heard; w = newWorld(lv); scene.reset(w); layout(); }
 function layout() {
   const W = window.innerWidth, H = window.innerHeight, turn = H > W, a = turn ? H : W, b = turn ? W : H; // a phone held upright gets the game sideways anyway
   root.style.width = a + 'px'; root.style.height = b + 'px'; root.style.transform = turn ? `translateX(${W}px) rotate(90deg)` : ''; root.classList.toggle('turn', turn);
@@ -149,20 +151,26 @@ for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) wi
 
 /** What just happened, the first few times a villain does it. */
 const TRICK: Record<string, string> = { rewound: 'He went back. <b>Hit him again</b>', swapped: 'Wrong one. <b>She swapped</b>', pop: 'A fake. <b>Fakes glow in the dark</b>', rise: 'Back on his feet' };
+const beat = new Beat(); let thumpAt = 0;
+/** Somebody's come down on the floor, or into a wall. */
+const heard = (v: number, wall: boolean) => { if (mode === 'title' || mode === 'scene') return; if (performance.now() - thumpAt > 160) snd.play(wall ? 'bodywall' : 'body', v); if (v > 6) { beat.hit(Math.min(0.055, v * 0.0042), 0.6, 0.12); buzz(Math.min(50, v * 3)); } };
+scene.heard = heard;
 function handle() {
+  let hard = false; const h = w.hero;
   for (const e of w.ev) {
     scene.event(w, e); if (e.k === 'glass') snd.play('glass'); if (e.k === 'shot') { snd.play('shot'); if (e.g === -1) buzz(45); }
     if (e.k === 'fx') {
       snd.play(e.name, e.v); const n = e.name;
-      if (n === 'pounce') { freeze = T.hitstopPounce; pounces++; buzz(35); } if (n === 'kill' || n === 'crush') { freeze = T.hitstopKill; buzz(60); } if (n === 'punch') { freeze = Math.max(freeze, 0.035); buzz(15); } if (n === 'sleep' || n === 'tied') quiet++; if (n === 'shotdead') freeze = Math.max(freeze, 0.06); if (n === 'smash') { freeze = 0.07; buzz(90); } if (n === 'blocked') { freeze = 0.1; buzz(120); } if (n === 'volt') buzz(70); if (n === 'burn' || n === 'shatter') { freeze = Math.max(freeze, 0.08); buzz(60); } if (n === 'blast' || n === 'slam') { freeze = Math.max(freeze, 0.05); buzz(80); } if (n === 'laser') { freeze = Math.max(freeze, 0.05); buzz(40); }
-      if ((ALL_POWERS as string[]).includes(n) || n === 'smash' || n === 'swapped') { const k = 'p:' + (n === 'smash' ? 'force' : n === 'swapped' ? 'swap' : n); if (noteT > 0 && noteKey.split('/')[0] === k) teach(noteKey); if (!['volt', 'speed', 'hide', 'field', 'fly', 'tele'].includes(n)) noteT = 0; } if (n === 'boom' || n === 'flash') { freeze = Math.max(freeze, 0.08); buzz(150); teach('p:bomb'); } if (n === 'broke') shatter(w.broke[e.v ?? 0]); if (n === 'shielded' || n === 'eye' || n === 'dark') { note = n === 'shielded' ? '<b>Cut the power</b> first' : n === 'eye' ? 'Camera. <b>Change rooms</b>' : 'Lights out. <b>He\u2019s all yours</b>'; noteKey = 'l:' + n; noteT = n === 'eye' ? 1.6 : 4; if (n !== 'eye') { freeze = 0.12; buzz(120); } } const trick = TRICK[n]; if (trick && lv.goal?.v && (e.g ?? -1) >= 0) { note = trick; noteKey = 'l:' + n; if (!taught.has(noteKey)) noteT = 4; freeze = Math.max(freeze, 0.09); buzz(80); } if (n === 'rewind' && !e.v) { freeze = 0.12; buzz(100); scene.reset(w); } if (n === 'melt' || n === 'quick' || n === 'snagged' || n === 'claw' || n === 'roar' || n === 'parry' || n === 'nerve') { freeze = Math.max(freeze, n === 'parry' ? 0.12 : 0.06); buzz(n === 'roar' ? 140 : 60); } if (n === 'clonk') { freeze = Math.max(freeze, 0.07); buzz(50); } if (n === 'item' || n === 'done') buzz(30);
-      if (n === 'thrown' && lv.out?.road) { note = '<b>Somebody scoops you up.</b>'; noteKey = 'spill'; noteT = 2; buzz(120); } else if (n === 'thrown') { note = '<b>You hang on.</b> Just'; noteKey = 'hang'; noteT = 2.5; buzz(200); } if (n === 'boarding') { note = '<b>More of them got on.</b>'; noteKey = 'more'; noteT = 3; buzz(80); } if (n === 'crash') { freeze = 0.08; buzz(200); }
+      const v = e.v ?? 0, near = Math.hypot(e.x - h.x, (e.y - h.y) * 1.4) < 12, stop = (t: number, low?: number, len?: number) => { if (near) beat.hit(t, low, len); }; if (near && ['pounce', 'ko', 'kill', 'crush', 'shotdead'].includes(n)) hard = true;
+      if (n === 'pounce') { const off = (w.guards[e.g ?? -1]?.flung ?? 0) > 0; stop(T.hitstopPounce * clamp(0.6 + v / 14, 0.75, 1.7), off ? 0.28 : 0.42, off ? 0.42 : 0.2); pounces++; buzz(off ? 60 : 35); } if (n === 'kill' || n === 'crush') { stop(T.hitstopKill, 0.35, 0.3); buzz(60); } if (n === 'punch') { stop(0.045, 0.5, 0.08); buzz(15); } if (n === 'ko') stop(0.08, 0.38, 0.22); if (n === 'clear' && hard) stop(0.13, 0.12, 1.15); if (n === 'sleep' || n === 'tied') quiet++; if (n === 'shotdead') stop(0.07, 0.45, 0.18); if (n === 'smash') { stop(0.08, 0.3, 0.35); buzz(90); } if (n === 'blocked') { stop(0.1); buzz(120); } if (n === 'volt') buzz(70); if (n === 'burn' || n === 'shatter') { stop(0.08); buzz(60); } if (n === 'blast' || n === 'slam') { stop(0.07, 0.35, 0.25); buzz(80); } if (n === 'laser') { stop(0.05); buzz(40); }
+      if ((ALL_POWERS as string[]).includes(n) || n === 'smash' || n === 'swapped') { const k = 'p:' + (n === 'smash' ? 'force' : n === 'swapped' ? 'swap' : n); if (noteT > 0 && noteKey.split('/')[0] === k) teach(noteKey); if (!['volt', 'speed', 'hide', 'field', 'fly', 'tele'].includes(n)) noteT = 0; } if (n === 'boom' || n === 'flash') { beat.hit(0.09, 0.3, 0.4); buzz(150); teach('p:bomb'); } if (n === 'broke') shatter(w.broke[e.v ?? 0]); if (n === 'shielded' || n === 'eye' || n === 'dark') { note = n === 'shielded' ? '<b>Cut the power</b> first' : n === 'eye' ? 'Camera. <b>Change rooms</b>' : 'Lights out. <b>He\u2019s all yours</b>'; noteKey = 'l:' + n; noteT = n === 'eye' ? 1.6 : 4; if (n !== 'eye') { beat.hit(0.12); buzz(120); } } const trick = TRICK[n]; if (trick && lv.goal?.v && (e.g ?? -1) >= 0) { note = trick; noteKey = 'l:' + n; if (!taught.has(noteKey)) noteT = 4; beat.hit(0.09); buzz(80); } if (n === 'rewind' && !e.v) { beat.hit(0.12); buzz(100); scene.reset(w); } if (n === 'melt' || n === 'quick' || n === 'snagged' || n === 'claw' || n === 'roar' || n === 'parry' || n === 'nerve') { beat.hit(n === 'parry' ? 0.12 : 0.06, 0.3, n === 'parry' ? 0.35 : 0.12); buzz(n === 'roar' ? 140 : 60); } if (n === 'clonk') { stop(0.07, 0.4, 0.15); buzz(50); } if (n === 'item' || n === 'done') buzz(30);
+      if (n === 'thrown' && lv.out?.road) { note = '<b>Somebody scoops you up.</b>'; noteKey = 'spill'; noteT = 2; buzz(120); } else if (n === 'thrown') { note = '<b>You hang on.</b> Just'; noteKey = 'hang'; noteT = 2.5; buzz(200); } if (n === 'boarding') { note = '<b>More of them got on.</b>'; noteKey = 'more'; noteT = 3; buzz(80); } if (n === 'crash') { beat.hit(0.08, 0.35, 0.3); buzz(200); } if (n === 'thump') thumpAt = performance.now();
       if (n === 'loose') { note = '<b>They know you\u2019re out.</b>'; noteKey = 'loose'; noteT = 3; buzz(150); }
       if (n === 'palgone') { note = '<b>Your sidekick is dead.</b>'; noteKey = 'pal'; noteT = 3; buzz(150); }
       if (n === 'stay') { note = e.v ? '<b>Last chance.</b> Finish the job' : '<b>Everyone goes home.</b> Get them out first'; noteKey = 'stay'; noteT = 2; }
       if (n === 'boxed') { note = `<b>${POWERS[BOX[e.v ?? 0]].name}!</b>`; noteKey = 'box'; noteT = 1.8; }
       if (n === 'draw') teach('draw'); if (n === 'yield') teach('yield'); if (n === 'crush') falls++;
-      if (n === 'execute') { freeze = 0.16; buzz(160); } if (n === 'freed') buzz(25); if (n === 'wound') { freeze = 0.12; buzz(120); } if (n === 'death') { freeze = 0.2; buzz(260); } if (n === 'land' && (e.v ?? 0) > 4) buzz(12);
+      if (n === 'execute') { beat.hit(0.16, 0.25, 0.4); buzz(160); } if (n === 'freed') buzz(25); if (n === 'wound') { beat.hit(0.12, 0.3, 0.3); buzz(120); } if (n === 'death') { beat.hit(0.2, 0.3, 0.3); buzz(260); } if (n === 'land' && v > 4) { buzz(12); if (v > 7) stop(0.03, 0.55, 0.1); }
     }
   }
 }
@@ -171,7 +179,7 @@ function handle() {
 let eyes = new Scout(), reel: Reel = (({ v, ...q }) => (v === VERSION ? { v, ...q } : blank(VERSION)))(mem.get('reel', blank(VERSION)));
 let brokeT = 0;
 let lostNow: string[] = [];
-function shatter(t?: TitleId) { if (!t || (mode !== 'play' && mode !== 'replay')) return; const gone = together([...w.titles, t]).filter((c) => !joined(w.titles, c)).map((c) => COMBOS[c].name); lostNow = [...new Set([...(brokeT > 1.5 ? lostNow : []), ...gone, TITLES[t].name])]; brokeT = 2.6; freeze = 0.22; buzz(300); const el = $('broke'), n = lostNow.join('<br>'); el.classList.toggle('two', lostNow.length > 1); el.innerHTML = `<div><b class="a">${n}</b><b class="z">${n}</b></div><p>No longer.</p>`; el.hidden = true; void el.offsetWidth; el.hidden = false; }
+function shatter(t?: TitleId) { if (!t || (mode !== 'play' && mode !== 'replay')) return; const gone = together([...w.titles, t]).filter((c) => !joined(w.titles, c)).map((c) => COMBOS[c].name); lostNow = [...new Set([...(brokeT > 1.5 ? lostNow : []), ...gone, TITLES[t].name])]; brokeT = 2.6; beat.hit(0.22); buzz(300); const el = $('broke'), n = lostNow.join('<br>'); el.classList.toggle('two', lostNow.length > 1); el.innerHTML = `<div><b class="a">${n}</b><b class="z">${n}</b></div><p>No longer.</p>`; el.hidden = true; void el.offsetWidth; el.hidden = false; }
 const buzz = (ms: number) => { if (mode === 'play') try { navigator.vibrate?.(ms); } catch { /* unsupported */ } };
 function tick() {
   if (mode === 'reel') { step(w, film[filmI++] ?? { mx: 0, my: 0 }); handle(); return; }
@@ -197,10 +205,9 @@ function frame(now: number) {
   const still = mode === 'paused', live = mode === 'play', slow = live && !!input.aim && (casting() ? !pend.cast : w.hero.gun ? canShoot(w.hero) && !pend.shoot : canLeap(w.hero) && !pend.leap); let g = 0;
   if (brokeT > 0 && mode !== 'paused' && (brokeT -= dt) <= 0) $('broke').hidden = true;
   scale = slow ? Math.max(T.slowmo, scale - dt * 14) : brokeT > 1.5 && live ? 0.08 : mode === 'dead' ? Math.min(1, scale + dt) : 1; snd.slow(slow || (live && w.hero.dread > 0));
-  if (freeze > 0) freeze -= dt;
-  else if (!still) { g = dt * scale; if ((pend.leap || pend.shoot || pend.draw || pend.cast || pend.pick) && acc < DT) acc = DT; acc += g; let n = 0; while (acc >= DT && n++ < 5) { acc -= DT; tick(); if (freeze > 0) { acc = 0; break; } } if (n >= 5) acc = 0; }
+  if (!still) { g = beat.take(dt) * scale; if (!beat.held && (pend.leap || pend.shoot || pend.draw || pend.cast || pend.pick) && acc < DT) acc = DT; acc += g; let n = 0; while (acc >= DT && n++ < 5) { acc -= DT; tick(); if (beat.held) { acc = Math.min(acc, DT * 0.1); break; } } if (n >= 5) acc = 0; }
   const thrown = live && input.aim && casting() && (w.hero.tool === 'force' || w.hero.grip >= 0) ? throwForecast(w, castVec(input.aim)) : null, aim = thrown ?? (live && input.aim && !casting() && !w.hero.gun && canLeap(w.hero) ? look(input.aim) : null), shot = live && input.aim && canShoot(w.hero) ? sight(input.aim) : null; shown = prompts();
-  scene.draw(w, freeze > 0 ? 1 : Math.min(1, acc / DT), dt, g, { aim, gun: shot, cast: castView(), prompts: shown, slow: slow ? 1 : 0 }); app.renderer.render(app.stage);
+  scene.draw(w, Math.min(1, acc / DT), dt, g, { aim, gun: shot, cast: castView(), prompts: shown, slow: slow ? 1 : 0 }); app.renderer.render(app.stage);
   if ((chopT -= dt) <= 0 && scene.out.chop > 0.02 && mode !== 'paused') { chopT = 0.095; snd.play('chop', scene.out.chop); }
   scene.plan = mode === 'plan'; $('slow').style.opacity = slow ? '1' : '0'; hud(); teachStep(dt);
   if ((liveT += dt) > 4 && real && (mode === 'play' || mode === 'plan')) { liveT = 0; saveLive(); }
@@ -279,7 +286,7 @@ const hide = () => { panel.className = ''; panel.innerHTML = ''; };
 /** Somebody else having a go at it behind the menu. When he's dead, or done, or stuck, there's another. */
 let under: Understudy | null = null, lentLast: LookId | null = null; const calmly = matchMedia('(prefers-reduced-motion:reduce)').matches, stage = $('stage');
 function raise() { use(venue()); w = newWorld(lv, bag(), [], [], 0, [], 1); scene.reset(w); scene.title = scene.demo = true; { const l = ALL_LOOKS.filter((q) => (q === 'rags' || prog.looks.includes(q)) && q !== lentLast); scene.lent = lentLast = l.length ? l[Math.floor(Math.random() * l.length)] : 'rags'; } scene.snap(w); acc = 0; under = new Understudy(); stage.style.opacity = ''; }
-function begin(m: Mode, g = gear()) { under = null; scene.demo = false; scene.lent = null; stage.style.opacity = ''; noteT = 0; brokeT = 0; $('broke').hidden = true; snd.club = !!lv.music && m !== 'title'; w = newWorld(lv, ...g); scene.reset(w); scene.snap(w); acc = 0; scale = 1; freeze = 0; pend = { age: 0 }; autoT = 0; pounces = quiet = falls = 0; aimF = null; over = 0; mode = m; input.clear(); hide(); scene.title = m === 'title'; }
+function begin(m: Mode, g = gear()) { under = null; scene.demo = false; scene.lent = null; stage.style.opacity = ''; noteT = 0; brokeT = 0; $('broke').hidden = true; snd.club = !!lv.music && m !== 'title'; w = newWorld(lv, ...g); scene.reset(w); scene.snap(w); acc = 0; scale = 1; beat.clear(); pend = { age: 0 }; autoT = 0; pounces = quiet = falls = 0; aimF = null; over = 0; mode = m; input.clear(); hide(); scene.title = m === 'title'; }
 function start() { if (realTune) { Object.assign(T, realTune); realTune = null; } booked = false; { const [k, u, c, r, n, h] = gear(); rec = new Recorder(lv.id, k, u, c, which.endsWith('+'), r, n, h, bent); } hintT = 0; eyes = new Scout(); begin('play'); }
 /** Look the whole building over first, with everyone going about their business. */
 function enter() { start(); mode = 'plan'; brief(); }
@@ -296,7 +303,7 @@ function wake(id: string) { use(id); start(); note = input.last === 'touch' ? '<
 const saveLive = () => { if (real && !booked && (mode === 'play' || mode === 'plan' || mode === 'paused' || mode === 'dead' || mode === 'won')) mem.set('live', { s: rec.save() }); }, dropLive = () => mem.set('live', { s: '' });
 function rejoin(s: string) {
   const d = load(s); real = true; use(d.lv, d.again, d.twist); begin('paused', [d.kit, d.ups, d.city, d.rep, d.titles, d.wounds]); booked = false; rec = Recorder.from(s); snd.off = true; eyes = new Scout(); let n = 0;
-  for (const c of d.cmds) { step(w, c); eyes.see(w, n++); handle(); if (w.over) break; } snd.off = false; freeze = 0; noteT = 0; scene.reset(w); scene.snap(w); if (w.over) mode = 'play'; else pause();
+  for (const c of d.cmds) { step(w, c); eyes.see(w, n++); handle(); if (w.over) break; } snd.off = false; beat.clear(); noteT = 0; scene.reset(w); scene.snap(w); if (w.over) mode = 'play'; else pause();
 }
 const killsBy = (k: PowerId, ups: string[]) => { const l = lethalOf(k, ups); return l ? `<u class="lethal">${l}</u>` : ''; };
 const uses = (n: number) => (n === 1 ? 'One use' : `${['', '', 'Two', 'Three', 'Four'][n]} uses`);
@@ -500,13 +507,13 @@ function roll(dt: number) {
   if (!c) { if (o.t > (o.i < 0 ? 1.9 : 3.6)) reelNext(); return; }
   if (o.card) {
     const t0 = performance.now(); while (filmI < c.from && performance.now() - t0 < 12) step(w, film[filmI++] ?? { mx: 0, my: 0 }); if (filmI < c.from || o.t < 1.25) return;
-    o.card = false; acc = 0; freeze = 0; scene.reset(w); scene.cutTo(w.hero.x, w.hero.y - 1); cardEl.className = ''; for (const b of rl.querySelectorAll<HTMLElement>('.bar')) { b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; }
+    o.card = false; acc = 0; beat.clear(); scene.reset(w); scene.cutTo(w.hero.x, w.hero.y - 1); cardEl.className = ''; for (const b of rl.querySelectorAll<HTMLElement>('.bar')) { b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; }
   }
-  const v = pace(c, filmI); let g = 0; snd.slow(v < 0.5); if (freeze > 0) freeze -= dt; else { g = dt * v; acc += g; while (acc >= DT) { acc -= DT; tick(); if (filmI > c.n && !o.hit) { o.hit = true; lineEl.textContent = c.line; flick(lineEl); flick($('white')); snd.play('sting'); freeze = 0.3; acc = 0; } } }
-  scene.cine = { x: c.x, y: c.y, k: close(c, filmI) }; scene.draw(w, freeze > 0 ? 1 : Math.min(1, acc / DT), dt, g, { aim: null, gun: null, cast: null, prompts: [], slow: 0 }); app.renderer.render(app.stage); if (filmI >= c.to) reelNext();
+  const v = pace(c, filmI); let g = 0; snd.slow(v < 0.5); { g = beat.take(dt) * v; acc += g; while (acc >= DT) { acc -= DT; tick(); if (filmI > c.n && !o.hit) { o.hit = true; lineEl.textContent = c.line; flick(lineEl); flick($('white')); snd.play('sting'); beat.hit(0.3); } if (beat.held) { acc = Math.min(acc, DT * 0.1); break; } } }
+  scene.cine = { x: c.x, y: c.y, k: close(c, filmI) }; scene.draw(w, Math.min(1, acc / DT), dt, g, { aim: null, gun: null, cast: null, prompts: [], slow: 0 }); app.renderer.render(app.stage); if (filmI >= c.to) reelNext();
 }
 rl.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (!on) return; if ((e.target as HTMLElement).id === 'bcut') wrap(); else if (on.t > 0.25) reelNext(); });
-function filmToEnd() { while (filmI < film.length) { step(w, film[filmI++]); handle(); } freeze = 0; }
+function filmToEnd() { while (filmI < film.length) { step(w, film[filmI++]); handle(); } beat.clear(); }
 
 const NAMES: Partial<Record<keyof Tuning, [string, number, number]>> = {
   leapMax: ['Leap strength', 9, 18], gravity: ['Gravity', 12, 36], slowmo: ['Speed while aiming', 0, 0.3], run: ['Run speed', 4, 10], walk: ['Walk speed', 1.5, 5], slide: ['Slide grip', 10, 80], hitstopPounce: ['Pounce freeze', 0, 0.2], hitstopKill: ['Kill freeze', 0, 0.3], shake: ['Camera shake', 0, 2],
@@ -556,7 +563,7 @@ window.addEventListener('pagehide', saveLive);
 let tutKit: PowerId[] = [];
 const tut = new Tutor({
   w: () => w, scene: () => scene, snd, by: () => input.last, busy: () => run.on, mode: (m) => { mode = m; prev = performance.now(); input.clear(); }, show, hide,
-  load: (l, kit) => { real = false; tutKit = kit; which = 'tut'; bent = []; lv = l; scene.destroy(); scene = new Scene(app, lv); hintT = 0; begin('scene'); layout(); },
+  load: (l, kit) => { real = false; tutKit = kit; which = 'tut'; bent = []; lv = l; scene.destroy(); scene = new Scene(app, lv); scene.heard = heard; hintT = 0; begin('scene'); layout(); },
   put: (q) => { w = q; w.ghost = false; w.ev = []; acc = 0; pend = { age: 0 }; input.clear(); scene.reset(w); scene.snap(w); },
   step: (c) => { step(w, c); handle(); }, over: (go) => { for (const k of ['walk', 'leap', 'hit', 'sneak', 'free']) taught.add(k); seenTut(); if (!run.on && !prog.beat.includes('lord')) { prog.grudge = true; keepProg(); } use('mercer'); if (go) tonight(); else title(); },
 });

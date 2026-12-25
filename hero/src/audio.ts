@@ -32,15 +32,17 @@ export class Sound {
       case 'leap': this.n(0.3, 'bandpass', 420, 1500, 0.35, 0.9); this.o('sine', 130, 260, 0.13, 0.16); break;
       case 'land': this.n(0.1, 'lowpass', 700, 120, 0.18 + Math.min(0.5, v * 0.05)); this.o('sine', 100, 42, 0.14, 0.2 + Math.min(0.6, v * 0.06)); break;
       case 'glass': this.n(0.05, 'highpass', 2500, 5000, 0.8); this.n(0.5, 'highpass', 4200, 7000, 0.4); for (let i = 0; i < 12; i++) { const f = 2200 + Math.random() * 4600; this.o('sine', f, f * 0.98, 0.07 + Math.random() * 0.16, 0.055, 0.02 + Math.random() * 0.75); } break;
-      case 'pounce': this.o('sine', 150, 34, 0.32, 0.95); this.n(0.14, 'lowpass', 1500, 180, 0.75); this.n(0.05, 'bandpass', 2600, 900, 0.4, 2); break;
+      case 'pounce': { const q = Math.min(1, v / 14); this.o('sine', 160 - q * 20, 30, 0.26 + q * 0.22, 0.7 + q * 0.4); this.n(0.1 + q * 0.09, 'lowpass', 1300 + q * 900, 150, 0.55 + q * 0.35); this.n(0.045, 'bandpass', 2600, 900, 0.4, 2); if (q > 0.8) this.n(0.5, 'lowpass', 420, 60, 0.4, 1, 0.03); break; }
       case 'punch': this.o('sine', 170 - r * 30, 48, 0.12, 0.65); this.n(0.07, 'bandpass', 1500 + r * 500, 420, 0.65, 1.2); if (v > 1) this.n(0.1, 'lowpass', 900, 200, 0.3, 4, 0.02); break;
       case 'swing': case 'grab': this.n(0.12, 'bandpass', 800, 1700, 0.2); break;
-      case 'ko': this.o('sine', 110, 50, 0.2, 0.35, 0.05); break;
+      case 'ko': this.o('sine', 128, 36, 0.3, 0.7, 0.02); this.n(0.09, 'lowpass', 1200, 160, 0.45); this.n(0.04, 'bandpass', 2300, 800, 0.3, 2); break;
       case 'sleep': this.n(0.22, 'lowpass', 420, 120, 0.2); break;
       case 'kill': case 'crush': case 'shotdead': this.o('triangle', 82, 26, 0.5, 0.75); this.n(0.16, 'lowpass', 900, 100, 0.6); break;
       case 'shot': this.n(0.035, 'highpass', 1500, 800, 1); this.n(0.42, 'lowpass', 4200, 150, 1); this.o('square', 190, 34, 0.17, 0.5); this.n(1.1, 'lowpass', 700, 70, 0.25, 1, 0.06); break;
       case 'slip': this.n(0.05, 'lowpass', 420, 120, 0.28); break;
       case 'thump': this.o('sine', 85, 34, 0.24, 0.7); this.n(0.12, 'lowpass', 500, 90, 0.5); break;
+      // somebody hitting the floor, or a wall: the harder the lower
+      case 'body': case 'bodywall': { const q = Math.min(1, v / 14); this.o('sine', 118 - q * 34, 34, 0.12 + q * 0.2, 0.1 + q * 0.8); this.n(0.07 + q * 0.08, 'lowpass', 480 + q * 700, 90, 0.08 + q * 0.6); if (k === 'bodywall') this.n(0.09, 'bandpass', 760, 260, 0.1 + q * 0.5, 1.4); break; }
       case 'door': this.n(0.09, 'bandpass', 380, 240, 0.32, 3); this.n(0.03, 'highpass', 1800, 1500, 0.12, 1, 0.06); break;
       case 'burst': this.n(0.22, 'lowpass', 2200, 160, 0.95); this.o('square', 120, 40, 0.14, 0.4); break;
       case 'switch': this.n(0.014, 'highpass', 2600, 2200, 0.42); this.o('square', 60, 58, 0.05, 0.05, 0.015); break;
