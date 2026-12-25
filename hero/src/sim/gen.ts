@@ -1,4 +1,5 @@
 import { ALL_FOES, FOES, isFoe, type FoeId } from './foes';
+import { isJail, lockup, snags, type Jail } from './cell';
 import { Builder, H, LEVELS, WALL, type Goal, type GoalKind, type GuardDef, type Kind, type Level, type Solid, type Span, type Spot, type Stair } from './level';
 import { streetWay, waysIn } from './ways';
 /** Buildings made by rule, from a code like "flats-7k3f-2": what sort, which one, and how dangerous. The same code always gives the same building. */
@@ -9,9 +10,9 @@ export const SORTS: Sort[] = ['flats', 'bank', 'depot', 'tower', 'house', 'museu
 export const BUDGET = [7, 9, 10.5, 12, 13.5, 15];
 export const WEIGHT: Record<Kind, number> = { thug: 1, gun: 1.5, look: 1.5, shot: 2, taker: 2 };
 export const danger = (l: Level) => l.guards.reduce((a, g) => a + WEIGHT[g.kind], 0);
-const CODE = /^(flats|bank|depot|tower|house|museum|club|hospital|lord|twins|surgeon|major|overtime|switch|everyman|hush)-([0-9a-z]{1,6})-([0-5])$/;
+const CODE = /^(flats|bank|depot|tower|house|museum|club|hospital|lord|twins|surgeon|major|overtime|switch|everyman|hush|cells|den)-([0-9a-z]{1,6})-([0-5])$/;
 export const isCode = (s: string) => CODE.test(s);
-export const newCode = (sort: Sort | FoeId, step: number, rnd: () => number) => `${sort}-${Math.floor(rnd() * 36 ** 4).toString(36).padStart(4, '0')}-${Math.max(0, Math.min(BUDGET.length - 1, step))}`;
+export const newCode = (sort: Sort | FoeId | Jail, step: number, rnd: () => number) => `${sort}-${Math.floor(rnd() * 36 ** 4).toString(36).padStart(4, '0')}-${Math.max(0, Math.min(BUDGET.length - 1, step))}`;
 /** Any building, hand-made or not, by its id. */
 export const levelOf = (id: string): Level => (isCode(id) ? generate(id) : (LEVELS[id] ?? LEVELS.mercer)());
 
@@ -21,7 +22,7 @@ const dice = (seed: number): R => { const r = mulberry(seed); return Object.assi
 const near = (v: number, s = 0.1) => Math.round(v / s) * s;
 const last = new Map<string, Level>();
 export function generate(code: string): Level {
-  const had = last.get(code); if (had) return had; const m = CODE.exec(code)!, seed = parseInt(m[2], 36), step = +m[3]; let lv: Level | null = null;
+  const had = last.get(code); if (had) return had; const m = CODE.exec(code)!, seed = parseInt(m[2], 36), step = +m[3]; let lv: Level | null = null; if (isJail(m[1])) { for (let k = 0; k < 60; k++) { const r = dice(seed * 1213 + k * 5381 + step * 37 + (m[1] === 'den' ? 7 : 0)), q = lockup(m[1], r, step, code); if (snags((lv = r.yes(0.5) ? flip(q, q.building.x1) : q)).length === 0) break; } last.set(code, lv!); return lv!; }
   for (let k = 0; k < 60; k++) { const q = draft(isFoe(m[1]) ? FOES[m[1]].home : (m[1] as Sort), dice(seed * 977 + k * 7919 + step * 31 + (isFoe(m[1]) ? 8 + ALL_FOES.indexOf(m[1]) : SORTS.indexOf(m[1] as Sort)) * 104729), step, code, isFoe(m[1]) ? m[1] : undefined); lv = q; if (!faults(q).length && waysIn(q, 3).size >= 3) break; }
   if (last.size > 40) last.clear(); last.set(code, lv!); return lv!;
 }

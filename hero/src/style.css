@@ -189,3 +189,5 @@ body #app .title .tops{display:flex;gap:8px;align-items:center;width:100%;margin
 #bcut{position:absolute;right:calc(14px + var(--sr));bottom:calc(12% + 12px);z-index:1}
 
 .o.none,.t.none{--ac:#c9b79a}.trio .none{background:#3a352c;border-radius:3px}.trio .none:before{height:3px;opacity:.5}
+
+.trio .boon{background:#23314a;border:2px dashed #f2d36b;color:#e9eef8}.trio .boon i{color:#f2d36b}.trio .boon em{color:#f2d36b}

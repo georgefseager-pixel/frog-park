@@ -580,12 +580,21 @@ This document.
 
 **Added in 0.14.0**
 
-- **Ordinary powers**, weaker than the real ones but handy: Sidekick, Well Rested, Loose change, Frying pan, Fire alarm, Clipboard and Trip the fuse. Any origin can be offered one now and then.
+- **Ordinary powers**, weaker than the real ones but handy: Sidekick, Loose change, Frying pan, Fire alarm, Clipboard and Fuse box. Any origin can be offered one now and then.
 - **Sidekick.** Follows your exact path. Does nothing until you do; then knocks out if you knock out, kills if you kill. Tap to make him wait. If he dies he's gone for the week.
 - **Nothing**, a new origin. Ordinary powers only, no wildcards.
 - **Two milestones**: win as Nothing; win with your sidekick alive.
 - **Enemies call for help.** Someone who has seen you shouts after 0.8 s and again every 4 s, heard 15 m away. A found body does the same. Someone hurrying to a noise takes friends along. Put them down before they shout and nobody comes.
 - **Windows.** You could climb through a shut window, boarded or glass. No longer. A full leap now breaks boards from any angle.
+
+**Added in 0.15.0**
+
+- **Captured.** Being beaten is sometimes not the end: a one in five chance, once a week. Falls and bombs still kill you. If the police got you, or arrested you, it's a police station. Otherwise it's a hideout under a launderette. An arrest always counts as your one capture; after that they let you go as before.
+- **Breaking out.** You start tied to a chair two or three floors underground, wounded unless you can heal yourself or the police like you. Move to work the ropes loose while nobody's looking, or leap to snap them, loudly. Someone looks in after 80 s. If you're gone, every light goes on. One grating, hardly any windows. Get to the street.
+- **What it costs.** The day, both calls and the reward. Being captured on Saturday gives you one more go at the villain. What you do to officers and kidnappers still counts.
+- **One-off rewards**, which take no slot. **Well Rested** heals you on the spot and only turns up when you're wounded. **Lucky Break** makes sure the next death is a capture, even the second time.
+- **Break out** in Practice, to try it without being beaten first.
+- "Replay" is now "Watch it back".
 
 Things to find out by playing:
 

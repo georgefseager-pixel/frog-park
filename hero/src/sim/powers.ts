@@ -1,4 +1,4 @@
-export type PowerId = 'fly' | 'forget' | 'stop' | 'sham' | 'side' | 'rest' | 'coin' | 'pan' | 'drill' | 'clip' | 'trip' | 'drone' | 'shadow' | 'voice' | 'tele' | 'volt' | 'force' | 'skin' | 'laser' | 'speed' | 'ice' | 'hide' | 'blast' | 'field' | 'hook' | 'smoke' | 'blade' | 'bomb' | 'phase' | 'mind' | 'rewind' | 'swap' | 'decoy' | 'hush' | 'claw' | 'web' | 'crawl' | 'roar' | 'lunge' | 'counter' | 'toss' | 'guise' | 'nerve' | 'roll' | 'armour' | 'magnet' | 'lift' | 'abduct' | 'grow' | 'shrink' | 'raise' | 'hex' | 'wolf' | 'bees' | 'duel' | 'look' | 'glide' | 'link' | 'drain' | 'regrow' | 'bull' | 'snare' | 'talk' | 'quick' | 'melt' | 'blink' | 'recall' | 'rocket' | 'bang' | 'lucky';
+export type PowerId = 'fly' | 'forget' | 'stop' | 'sham' | 'side' | 'coin' | 'pan' | 'drill' | 'clip' | 'trip' | 'drone' | 'shadow' | 'voice' | 'tele' | 'volt' | 'force' | 'skin' | 'laser' | 'speed' | 'ice' | 'hide' | 'blast' | 'field' | 'hook' | 'smoke' | 'blade' | 'bomb' | 'phase' | 'mind' | 'rewind' | 'swap' | 'decoy' | 'hush' | 'claw' | 'web' | 'crawl' | 'roar' | 'lunge' | 'counter' | 'toss' | 'guise' | 'nerve' | 'roll' | 'armour' | 'magnet' | 'lift' | 'abduct' | 'grow' | 'shrink' | 'raise' | 'hex' | 'wolf' | 'bees' | 'duel' | 'look' | 'glide' | 'link' | 'drain' | 'regrow' | 'bull' | 'snare' | 'talk' | 'quick' | 'melt' | 'blink' | 'recall' | 'rocket' | 'bang' | 'lucky';
 /** Where it all came from. You pick one at the start, and most of what you're offered comes from it. */
 export type Origin = 'gadget' | 'alien' | 'rad' | 'occult' | 'beast' | 'skill' | 'none' | 'any';
 export const ORIGINS: Record<Origin, { name: string; line: string; limit: string }> = {
@@ -57,10 +57,9 @@ export const POWERS: Record<PowerId, Power> = {
   magnet: { from: 'gadget', name: 'Magnet', family: 'control', use: 'tap', big: true, does: 'Pull the gun out of every hand nearby.', catch: '', how: '', suits: ['armour', 'blade'] },
   lift: { from: 'alien', name: 'Zero gravity', family: 'control', use: 'tap', big: true, does: 'Everyone near you floats to the ceiling, then doesn\u2019t.', catch: '', how: '', suits: ['force', 'laser'] },
   abduct: { from: 'alien', name: 'Abduction', family: 'control', use: 'aim', big: true, does: 'A light comes down and takes a man away. He\u2019s back in ten seconds, none the wiser.', catch: '', how: '<b>Drag</b> to a man', suits: ['swap', 'fly'] },
-  side: { from: 'none', name: 'Sidekick', family: 'control', use: 'tap', big: true, does: 'Follows you everywhere, and does what you do. Can die.', catch: '', how: '<b>Tap</b> to make him wait, or come', suits: ['clip', 'rest'] },
-  rest: { from: 'none', name: 'Well Rested', family: 'endure', use: 'tap', does: 'Sit down for a moment and you\u2019re not wounded any more.', catch: '', how: '', suits: ['pan', 'side'] },
+  side: { from: 'none', name: 'Sidekick', family: 'control', use: 'tap', big: true, does: 'Follows you everywhere, and does what you do. Can die.', catch: '', how: '<b>Tap</b> to make him wait, or come', suits: ['clip', 'coin'] },
   coin: { from: 'none', name: 'Loose change', family: 'control', use: 'aim', does: 'Throw a coin. They\u2019ll go and look.', catch: '', how: '<b>Drag</b> to throw', suits: ['pan', 'drill'] },
-  pan: { from: 'none', name: 'Frying pan', family: 'endure', use: 'tap', big: true, does: 'Hold it up. It stops one bullet from the front.', catch: '', how: '<b>Face them</b>', suits: ['rest', 'coin'] },
+  pan: { from: 'none', name: 'Frying pan', family: 'endure', use: 'tap', big: true, does: 'Hold it up. It stops one bullet from the front.', catch: '', how: '<b>Face them</b>', suits: ['side', 'coin'] },
   drill: { from: 'none', name: 'Fire alarm', family: 'control', use: 'tap', big: true, does: 'Everyone who isn\u2019t busy files out of the building.', catch: 'Loud', how: 'Now <b>keep out of their way</b>', suits: ['clip', 'coin'] },
   clip: { from: 'none', name: 'Clipboard', family: 'sense', use: 'tap', big: true, does: 'Look like you\u2019re meant to be here. Nobody checks unless you get close.', catch: '', how: '<b>Keep your distance</b>', suits: ['drill', 'side'] },
   trip: { from: 'none', name: 'Fuse box', family: 'control', use: 'tap', big: true, does: 'Every light in the building goes out.', catch: '', how: '', suits: ['clip', 'coin'] },
@@ -93,7 +92,7 @@ export const POWERS: Record<PowerId, Power> = {
 /** Uses in a call. Anything that isn't here recharges: ways of getting about, and small tricks. Nothing that beats a man for you does. */
 export const AMMO: Partial<Record<PowerId, number>> = {
   smoke: 3, blade: 4, bomb: 2, decoy: 3, armour: 2, magnet: 2, rocket: 2, bang: 3, lucky: 3,
-  laser: 3, ice: 3, swap: 4, lift: 2, abduct: 3, forget: 3, stop: 2, sham: 3, rest: 1, coin: 4, pan: 3, drill: 1, clip: 2, trip: 1, drone: 2, speed: 2, blast: 4, field: 2, volt: 3, phase: 3, rewind: 2, grow: 2, shrink: 3, melt: 2,
+  laser: 3, ice: 3, swap: 4, lift: 2, abduct: 3, forget: 3, stop: 2, sham: 3, coin: 4, pan: 3, drill: 1, clip: 2, trip: 1, drone: 2, speed: 2, blast: 4, field: 2, volt: 3, phase: 3, rewind: 2, grow: 2, shrink: 3, melt: 2,
   hide: 3, mind: 2, hush: 3, raise: 2, hex: 3, link: 2, drain: 2, web: 4, roar: 2, lunge: 4, wolf: 2, bees: 3, regrow: 1, bull: 3,
 };
 /** Everything there is, whether or not anybody has taught it to you. */

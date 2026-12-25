@@ -11,13 +11,14 @@ export type Kind = 'gun' | 'thug' | 'shot' | 'look' | 'taker';
 export interface GuardDef { x: number; y: number; f: number; a: number; b: number; wait: number; kind: Kind; /** One of Mister Everyman's copies. */ fake?: boolean }
 export interface Spot { x: number; y: number }
 /** What you're there for. Taking everyone down always does it too. `what` is the thing or the person. */
-export type GoalKind = 'clear' | 'free' | 'steal' | 'boss' | 'bomb' | 'lord';
+export type GoalKind = 'clear' | 'free' | 'steal' | 'boss' | 'bomb' | 'lord' | 'out';
 export interface Goal { k: GoalKind; what: string; boss?: number; /** Which villain, and where the other one is if there are two. */ v?: FoeId; two?: number; /** For a Pacifist: from this item on, they're evidence, and finding it all will do instead. */ proof?: number }
-export const goalLine = (l: Level): string => { const g = l.goal; return !g || g.k === 'clear' ? 'Take them all down' : g.k === 'free' ? 'Free the hostages' : g.k === 'steal' ? `Recover the ${g.what}` : g.k === 'boss' || g.k === 'lord' ? `Take down ${g.what}${g.proof === undefined ? '' : ', or find the evidence'}` : 'Defuse the bombs'; };
+export const goalLine = (l: Level): string => { const g = l.goal; return g?.k === 'out' ? 'Get out' : !g || g.k === 'clear' ? 'Take them all down' : g.k === 'free' ? 'Free the hostages' : g.k === 'steal' ? `Recover the ${g.what}` : g.k === 'boss' || g.k === 'lord' ? `Take down ${g.what}${g.proof === undefined ? '' : ', or find the evidence'}` : 'Defuse the bombs'; };
 export interface Level {
   /** Generated buildings carry these; the hand-made ones are looked up by id. */
   /** Every officer who might turn up, by the car at x. `here`: already outside when you arrive. */
   police?: { x: number; here: boolean };
+  /** You wake up here, tied to a chair. */ jail?: 'cells' | 'den';
   place?: string; them?: string; danger?: number; goal?: Goal; items?: Spot[]; music?: boolean; sort?: string; /** Tonight only: things the city hasn't otherwise learned to do. */ extra?: ('helmet' | 'boards' | 'torch')[];
   id: string; name: string; brief: string; call: string; solids: Solid[]; hostages: Spot[]; safe: Spot; exits: Spot[]; deep: number; training?: boolean; balconies: { x0: number; x1: number; y: number }[]; rooms: Room[]; panes: Pane[]; doors: DoorDef[]; stairs: Stair[];
   spans: Span[]; pipes: Pipe[]; guards: GuardDef[]; start: { x: number; y: number }; bounds: Rect;

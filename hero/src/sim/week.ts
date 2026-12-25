@@ -8,7 +8,7 @@ import type { Run } from './run';
 export interface Skip { t?: Twist; rep?: number; line: string }
 const MAN: Skip = { t: 'man', line: 'One more man tomorrow' }, SHOT: Skip = { t: 'shot', line: 'A shotgun tomorrow' }, EYES: Skip = { t: 'eyes', line: 'A lookout tomorrow' }, LIT: Skip = { t: 'bright', line: 'Every light on tomorrow' }, WOOD: Skip = { t: 'boards', line: 'Windows boarded tomorrow' }, HATS: Skip = { t: 'helmet', line: 'Helmets tomorrow' }, TORCH: Skip = { t: 'torch', line: 'Torches tomorrow' }, OK: Skip = { line: 'Police will manage' };
 export const SKIPS: Record<GoalKind, Skip[]> = {
-  clear: [MAN, HATS, WOOD, OK], steal: [SHOT, LIT, TORCH, MAN], boss: [{ t: 'gun', line: 'Better armed tomorrow' }, EYES, HATS, SHOT], lord: [{ line: '' }],
+  clear: [MAN, HATS, WOOD, OK], steal: [SHOT, LIT, TORCH, MAN], boss: [{ t: 'gun', line: 'Better armed tomorrow' }, EYES, HATS, SHOT], lord: [{ line: '' }], out: [{ line: '' }],
   free: [{ t: 'bait', line: 'Another hostage tomorrow' }, LIT, { t: 'bait', line: 'Another hostage tomorrow' }, EYES], bomb: [{ rep: -4, line: 'You\u2019ll be blamed' }, { t: 'cut', line: 'Power cut tomorrow' }, WOOD, { t: 'cut', line: 'Power cut tomorrow' }],
 };
 /** Which of them it is for this one: picked when the calls came in. */
@@ -26,7 +26,7 @@ export function twists(r: Run): Twist[] { const n = r.done.length, t: Twist = ba
 export const READY: Record<'bait' | 'hunt', string> = { bait: 'They\u2019ve taken a hostage, just for you', hunt: 'They\u2019ve hired a shotgun, just for you' };
 
 type Story = [string, string];
-const ELSEWHERE: Record<Exclude<GoalKind, 'lord'>, ((at: string, what: string) => Story)[]> = {
+const ELSEWHERE: Partial<Record<GoalKind, ((at: string, what: string) => Story)[]>> = {
   clear: [(at) => [`Gang takes over ${at}`, 'Neighbours told to get used to it'], (at) => [`Nobody comes to ${at}`, 'Residents waited up'], (at) => [`${at} under new management`, 'They kicked the door in, but still'], (at) => [`Police “aware” of trouble at ${at}`, 'Awareness has not helped']],
   steal: [(_, x) => [`Stolen ${x} gone for good`, 'Owner “would have liked some help”'], (at, x) => [`Thieves leave ${at} with ${x}`, 'They took a taxi'], (at, x) => [`${x[0].toUpperCase() + x.slice(1)} sold by lunchtime`, `Taken from ${at} overnight`], (at) => [`${at} raid goes perfectly`, 'For the raiders']],
   boss: [(_, x) => [`${x} walks free`, 'Seen buying drinks for everyone'], (at, x) => [`${x} opens second office`, `The first, at ${at}, is “thriving”`], (_, x) => [`${x} thanks city for its patience`, 'Nobody remembers being patient'], (at, x) => [`${x} still at ${at}`, 'Now with better guns']],
@@ -35,8 +35,8 @@ const ELSEWHERE: Record<Exclude<GoalKind, 'lord'>, ((at: string, what: string) =
 };
 /** Page four: what happened at the one you didn't go to. */
 export function meanwhile(l: Pick<Level, 'goal' | 'place' | 'name'>, used: string[], n: number): Story {
-  const g = l.goal!, k = g.k === 'lord' ? 'clear' : g.k, all = ELSEWHERE[k].map((f) => f(l.place ?? l.name, g.what)), i = n % all.length, turn = [...all.slice(i), ...all.slice(0, i)];
-  return turn.find(([a], q) => !used.some((u) => u === a || ELSEWHERE[k][(i + q) % all.length]('\u0001', '\u0002')[1] === u)) ?? turn[0];
+  const g = l.goal!, k = g.k === 'lord' ? 'clear' : g.k, all = ELSEWHERE[k]!.map((f) => f(l.place ?? l.name, g.what)), i = n % all.length, turn = [...all.slice(i), ...all.slice(0, i)];
+  return turn.find(([a], q) => !used.some((u) => u === a || ELSEWHERE[k]![(i + q) % all.length]('\u0001', '\u0002')[1] === u)) ?? turn[0];
 }
 const SICK: Story[] = [['Hero takes day off', 'Crime does not'], ['No sign of hero', 'Pharmacy reports large sale of bandages'], ['Hero “resting”, says someone', 'City had a bad night']];
 export const rested = (r: Run): Story => SICK[r.done.filter((d) => d.rest).length % SICK.length];

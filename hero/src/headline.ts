@@ -1,4 +1,4 @@
-import { caught, down } from './sim/sim';
+import { caught, down, law } from './sim/sim';
 import { FOES, type FoeId } from './sim/foes';
 import { crooks } from './sim/police';
 import type { World } from './sim/sim';
@@ -10,11 +10,11 @@ const ALL: Feat[] = [
 ];
 export const featsFor = (hostages: number) => ALL.filter(([k]) => hostages > 0 || k !== 'saved');
 export function tally(w: World, pounces: number, quiet: number, falls: number): Tally {
-  const men = crooks(w), G = (s: string) => men.filter((g) => g.st === s).length, H = (...s: string[]) => w.hostages.filter((q) => s.includes(q.st)).length, tied = men.filter((g) => g.st === 'ko' && g.tied).length, ko = G('ko') - tied, dead = G('dead');
+  const men = law(w) ? [] : crooks(w), G = (s: string) => men.filter((g) => g.st === s).length, H = (...s: string[]) => w.hostages.filter((q) => s.includes(q.st)).length, tied = men.filter((g) => g.st === 'ko' && g.tied).length, ko = G('ko') - tied, dead = G('dead');
   // the clock runs from the moment you go in to the moment it was over: watching first is free
   return { place: w.lv.place, them: w.lv.them, id: w.lv.id, men: men.length, time: w.entered ? Math.max(0, (w.cleared || w.tick) - w.entered) / 60 : 0, ko, dead, burnt: w.stats.burnt, shattered: w.stats.shattered, returned: w.stats.returned, rammed: w.stats.rammed, walls: w.stats.walls, volts: w.stats.volts, flown: w.stats.flown, disarmed: w.stats.disarmed, thrown: w.stats.thrown, tied, fired: w.stats.fired, oops: w.stats.oops, up: men.length - ko - tied - dead, pounces, quiet, falls, windows: w.stats.glass, spotted: w.stats.spotted, shots: w.stats.shots, friendly: w.stats.friendly, turned: w.stats.turned, noise: w.stats.noise, wounded: w.hero.wounds > w.carried, held: w.cleared ? 0 : H('held'), saved: H('free', 'safe') + (w.cleared ? H('held') : 0), // with nobody left to hold them, the police can do the untying
      lost: H('dead'), untied: w.stats.untied, burst: w.stats.burst, boom: w.boom, broke: w.broke, goal: w.lv.goal?.k ?? 'clear', what: w.lv.goal?.what ?? '', foe: w.lv.goal?.v ?? '', boss: ((b) => (b.length && b.every(down) ? (b.some((g) => g.st === 'dead') ? 'dead' : 'ko') : caught(w) ? 'ko' : b[0]?.st ?? ''))(w.guards.filter((g) => g.boss)), executed: w.stats.executed, brawl: w.stats.brawl, hostages: w.hostages.length, left: w.over === 3,
-    police: w.stats.police, arrests: w.stats.arrests, cops: !!w.cops?.here, copDown: w.stats.copDown, copKill: w.stats.copKill, copLost: w.stats.copLost, copFreed: w.stats.copFreed, nicked: !!w.cops?.nicked, proof: caught(w) && w.guards.some((g) => g.boss && !down(g)), felled: w.stats.felled };
+    police: w.stats.police, arrests: w.stats.arrests, cops: !!w.cops?.here || law(w), copDown: w.stats.copDown, copKill: w.stats.copKill, copLost: w.stats.copLost, copFreed: w.stats.copFreed, nicked: !!w.cops?.nicked, proof: caught(w) && w.guards.some((g) => g.boss && !down(g)), felled: w.stats.felled };
 }
 const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen'], num = (n: number) => NUM[n] ?? String(n), few = (n: number) => num(n).toLowerCase();
 const PLACE: Record<string, [string, string]> = { mercer: ['Mercer Street', 'gunmen'], bank: ['Halcyon Savings', 'robbers'], flats: ['Calloway Flats', 'gang members'] };
@@ -29,6 +29,12 @@ const low = (s: string) => s[0].toLowerCase() + s.slice(1);
 function* stories(t: Tally): Generator<[string, string]> {
   const [at, them] = t.place ? [t.place, t.them ?? 'gunmen'] : (PLACE[t.id] ?? PLACE.mercer), Them = them[0].toUpperCase() + them.slice(1);
   const men = (n: number) => some(n, them), held = (n: number) => some(n, 'hostages'), police = (n: number) => some(n, 'police officers'), still = t.up ? `${men(t.up)} still inside ${at}` : `Police now clearing up at ${at}`;
+  if (t.goal === 'out') {
+    if (t.copKill) return yield [`Hero kills ${t.copKill === 1 ? 'officer' : low(police(t.copKill))} in breakout`, 'Police told to shoot on sight'];
+    if (t.cops && !t.spotted) return yield ['Police lose prisoner', 'The chair is still there']; if (t.cops) return yield ['Hero breaks out of police station', t.copDown ? `${police(t.copDown)} off work with headaches` : 'He signed out, say officers'];
+    if (t.dead && t.dead === t.men) return yield ['Kidnappers found dead', 'Police looking for whoever they kidnapped']; if (!t.spotted) return yield ['Kidnapped hero walks home', 'Gang still guarding an empty chair'];
+    return yield ['Hero escapes gang hideout', 'It was under a launderette the whole time'];
+  }
   if (t.oops > 0) return yield [`Hero kills ${t.oops === 1 ? 'hostage' : low(held(t.oops))}`, t.saved ? `${some(t.saved, 'others')} got out of ${at} alive` : `Police want a word about ${at}`];
   if (t.copKill > 0) return yield [`Hero kills ${t.copKill === 1 ? 'police officer' : low(police(t.copKill))}`, 'Police told to shoot on sight'];
   if (t.nicked) return yield [`Hero arrested at ${at}`, t.up ? still : 'Officers ask for an autograph, then fingerprints'];
