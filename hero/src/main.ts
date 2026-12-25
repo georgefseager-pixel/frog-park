@@ -3,7 +3,8 @@ import { Application } from 'pixi.js';
 import { JOBS, LEVELS, regroup, type Level } from './sim/level';
 import { POWERS, ALL_POWERS, slotted, SLOTS, type PowerId } from './sim/powers';
 import { fallsOf, FULL, isUp, lethalOf, UPS } from './sim/ups';
-import { adapt, CALLS, calls, CITY, newRun, origins, renown, rewards, take, type City, type Run } from './sim/run';
+import { isCode, levelOf, newCode, SORTS } from './sim/gen';
+import { adapt, CALLS, scout, CITY, newRun, origins, renown, rewards, take, type City, type Run } from './sim/run';
 import { ICONS } from './icons';
 import { cone, coneMen, has, lasts, voiceReach, laserLine, canCast, canLeap, canShoot, forecast, grabAt, grabs, hearers, ready, shadowSpot, throwForecast, leapVel, newWorld, shotLine, stairsNear, step, targets, DT, type Cmd, type Forecast, type Shot, type Target, type World } from './sim/sim';
 import { DEFAULTS, T, type Tuning } from './sim/tuning';
@@ -21,9 +22,9 @@ Object.assign(T, mem.get<Partial<Tuning>>('tune', {}));
 /** Practice: any powers you like, everything grown, nothing at stake. */
 const night = mem.get<{ kit: PowerId[]; ups: string[] }>('night', { kit: [], ups: FULL }), keep = () => mem.set('night', night); night.kit = night.kit.filter((k) => k in POWERS); night.ups = night.ups.filter(isUp);
 /** The real thing, saved after every call. */
-let run: Run = mem.get<Run>('run', newRun()), real = false, booked = false; run.kit = run.kit.filter((k) => k in POWERS); run.ups = run.ups.filter(isUp); run.offer = run.offer.filter((k) => k in POWERS || isUp(k)); run.city = run.city.filter((c) => c in CITY);
+let run: Run = mem.get<Run>('run', newRun()), real = false, booked = false; run.kit = run.kit.filter((k) => k in POWERS); run.ups = run.ups.filter(isUp); run.offer = run.offer.filter((k) => k in POWERS || isUp(k)); run.city = run.city.filter((c) => c in CITY); run.next = run.next.filter(isCode);
 const saveRun = () => mem.set('run', run), gear = (): [PowerId[], string[], City[]] => (real ? [run.kit.slice(), run.ups.slice(), run.city.slice()] : [night.kit.slice(), night.ups.slice(), []]);
-const VERSION = '0.5.0';
+const VERSION = '0.6.0';
 
 type Mode = 'title' | 'plan' | 'play' | 'paused' | 'dead' | 'won' | 'replay';
 let lv: Level = LEVELS.mercer(); const root = $('app'), panel = $('panel'), hint = $('hint'), row = $('men'), snd = new Sound(); snd.vol = opts.vol;
@@ -37,7 +38,7 @@ $('stage').appendChild(app.canvas);
 let scene = new Scene(app, lv); const input = new Input($('stage'), opts); scene.reset(w);
 
 let which = 'mercer';
-function use(id: string, again = false) { const key = id + (again ? '+' : ''); if (which === key) return; which = key; lv = again ? regroup(LEVELS[id]()) : LEVELS[id](); scene.destroy(); scene = new Scene(app, lv); w = newWorld(lv); scene.reset(w); layout(); }
+function use(id: string, again = false) { const key = id + (again ? '+' : ''); if (which === key) return; which = key; lv = again ? regroup(levelOf(id)) : levelOf(id); scene.destroy(); scene = new Scene(app, lv); w = newWorld(lv); scene.reset(w); layout(); }
 function layout() {
   const W = window.innerWidth, H = window.innerHeight, turn = H > W, a = turn ? H : W, b = turn ? W : H; // a phone held upright gets the game sideways anyway
   root.style.width = a + 'px'; root.style.height = b + 'px'; root.style.transform = turn ? `translateX(${W}px) rotate(90deg)` : ''; root.classList.toggle('turn', turn);
@@ -208,7 +209,7 @@ function job(id: string) { real = false; use(id); enter(); }
 // ---------------------------------------------------------------- the night
 
 /** Answer a call for real. */
-function answer(id: string) { real = true; use(id, calls(run).again); enter(); }
+function answer(id: string) { real = true; use(id); enter(); }
 const killsBy = (k: PowerId, ups: string[]) => { const l = lethalOf(k, ups); return l ? `<u class="lethal">${l}</u>` : fallsOf(k, ups) ? '<u>Only falls kill</u>' : ''; };
 /** One choice: a new power, or something one you have can grow into. */
 function card(k: string): string {
@@ -218,12 +219,18 @@ function card(k: string): string {
 }
 /** What you've become so far: each power and what it has grown. */
 const mine = () => (run.kit.length ? `<div class="mine">${run.kit.map((k) => `<span>${ICONS[k]}<b>${POWERS[k].name}</b>${run.ups.filter((u) => UPS[u].p === k).map((u) => UPS[u].name).join(', ')}</span>`).join('')}${run.ups.filter((u) => !UPS[u].p).map((u) => `<span><b>${UPS[u].name}</b></span>`).join('')}</div>` : '');
+const TINT: Record<string, string> = { lobby: '#c98a48', store: '#8b8069', bay: '#8f9b88', office: '#d2a868', gallery: '#dcc197', bed: '#b06a80', pent: '#d18a52' };
+/** A little cutaway of the building, for its card: what's lit, and where the hostages are. */
+function sketch(l: Level): string {
+  const B = l.building, x0 = B.x0 - 3.4, y0 = B.y0 - 2, w = B.x1 - B.x0 + 6.8, h = l.deep - y0 + 0.4, q = (a: number, b: number, c: number, d: number, f: string) => `<rect x="${a.toFixed(1)}" y="${b.toFixed(1)}" width="${(c - a).toFixed(1)}" height="${(d - b).toFixed(1)}" fill="${f}"/>`;
+  return `<svg class="cut" viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" aria-hidden="true">${l.rooms.map((o) => q(o.x0, o.y0, o.x1, o.y1, o.on ? TINT[o.style] : '#1c2648')).join('')}${l.solids.filter((s) => s.k === 'slab' || s.k === 'hut').map((s) => q(s.x0, s.y0, s.x1, s.y1, '#5d76b8')).join('')}${l.hostages.map((o) => `<circle cx="${o.x}" cy="${o.y - 0.9}" r=".8" fill="#2ff3d0" stroke="#070b18" stroke-width=".3"/>`).join('')}</svg>`;
+}
 /** Start the night, or pick it up where you left off. */
 function tonight() {
   real = true; if (!run.on) { run = newRun(); run.on = true; run.offer = origins(Math.random); saveRun(); } begin('title');
   if (run.done.length >= CALLS) return ending(false); if (run.offer.length) return pickOne();
-  const c = calls(run), n = run.done.length + 1, stop = '<button class="b q" data-k="back">Stop for now</button>';
-  show(`<div class="offer"><div class="top"><h2>Call ${n} of ${CALLS}</h2>${stop}</div><p>${n === 1 ? 'Three buildings need you. Which one first?' : c.again ? 'They\u2019ve regrouped, with more men. Where first?' : 'Where next?'}</p>${mine()}${run.city.length ? `<div class="city">${run.city.map((k) => `<span><b>${CITY[k].name}.</b> ${CITY[k].does}</span>`).join('')}</div>` : ''}<div class="jobs">${c.ids.map((id) => { const l = c.again ? regroup(LEVELS[id]()) : LEVELS[id](); return `<button data-k="${id}"><b>${l.name}</b>${l.brief}</button>`; }).join('')}</div></div>`, true, { back: title, ...Object.fromEntries(c.ids.map((id) => [id, () => answer(id)])) });
+  const ids = scout(run, Math.random), n = run.done.length + 1; saveRun();
+  show(`<div class="offer"><div class="top"><h2>Call ${n} of ${CALLS}</h2><button class="b q" data-k="back">Stop for now</button></div><p${run.city.length > 1 ? ' hidden' : ''}>${n === 1 ? 'Three calls at once. You can only answer one.' : n === CALLS ? 'Last one before dawn. Which?' : 'You can only answer one of these.'}</p>${mine()}${run.city.length ? `<div class="city">${run.city.map((k) => `<span><b>${CITY[k].name}.</b> ${CITY[k].does}</span>`).join('')}</div>` : ''}<div class="jobs${run.city.length > 1 ? ' tight' : ''}">${ids.map((id) => { const l = levelOf(id); return `<button data-k="${id}">${sketch(l)}<b>${l.name}</b>${l.brief}</button>`; }).join('')}</div></div>`, true, { back: title, ...Object.fromEntries(ids.map((id) => [id, () => answer(id)])) });
 }
 function pickOne() {
   const a = !run.kit.length; show(`<div class="offer"><div class="top"><h2>${a ? 'What can you do?' : 'You\u2019ve earned this. Choose one'}</h2><button class="b q" data-k="back">Stop for now</button></div>${a ? '<p>It starts small. It won\u2019t stay that way.</p>' : mine()}<div class="trio">${run.offer.map(card).join('')}</div></div>`, true, { back: title, ...Object.fromEntries(run.offer.map((k) => [k, () => { take(run, k); saveRun(); tonight(); }])) });
@@ -231,7 +238,7 @@ function pickOne() {
 /** Put a finished call in the books, once: the reward, and what the city makes of it. */
 function book(t: ReturnType<typeof tally>, a: string, b: string) {
   if (booked) return; booked = true; run.done.push({ id: t.id, a, b, dead: t.dead, saved: t.saved, lost: t.lost, left: t.left });
-  if (run.done.length < CALLS) { adapt(run, { glass: t.windows, dark: (t.spotted ? 0 : 1) + (w.lights.some((l, i) => lv.rooms[i].on && !l) ? 1 : 0), dead: t.dead, hard: Math.max(0, t.ko - quiet) + t.rammed }); run.offer = t.left ? [] : rewards(run, Math.random); } saveRun();
+  if (run.done.length < CALLS) { adapt(run, { glass: t.windows, dark: (t.spotted ? 0 : 1) + (w.lights.some((l, i) => lv.rooms[i].on && !l) ? 1 : 0), dead: t.dead, hard: Math.max(0, t.ko - quiet) + t.rammed }); run.offer = t.left ? [] : rewards(run, Math.random); run.next = []; } saveRun();
 }
 const next = () => tonight();
 function ending(dead: boolean) {
@@ -256,12 +263,17 @@ function finish() { if (mode === 'play' && w.cleared && !w.over) pend.use = { ki
 const men = (id: string) => { const l = LEVELS[id](), f = featsFor(l.hostages.length), n = f.filter(([k]) => feats[`${id}.${k}`]).length; return `<button data-k="${id}"><b>${l.name}</b>${l.brief}<i>${n ? `${n} of ${f.length} done` : 'New'}</i></button>`; };
 function title() {
   real = false; begin('title'); const n = run.on ? run.done.length : 0;
-  show(`<div class="title"><h1>Collateral</h1><p>${run.on && run.kit.length ? `You\u2019re ${n ? `${n} ${n === 1 ? 'call' : 'calls'} into` : 'at the start of'} the night, with ${run.kit.map((k) => POWERS[k].name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : 'Six calls between dusk and dawn. You start with one small power. The city notices how you use it.'}</p><div class="row main"><button class="b" data-k="night">${run.on && run.kit.length ? 'Carry on' : 'Start the night'}</button><button class="b q" data-k="prac">Practice</button><button class="b q" data-k="set">Settings</button></div><small>Prototype ${VERSION}: the night</small></div>`, false, { night: tonight, prac: practice, set: () => settings(title) });
+  show(`<div class="title"><h1>Collateral</h1><p>${run.on && run.kit.length ? `You\u2019re ${n ? `${n} ${n === 1 ? 'call' : 'calls'} into` : 'at the start of'} the night, with ${run.kit.map((k) => POWERS[k].name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : 'Six calls between dusk and dawn. You start with one small power. The city notices how you use it.'}</p><div class="row main"><button class="b" data-k="night">${run.on && run.kit.length ? 'Carry on' : 'Start the night'}</button><button class="b q" data-k="prac">Practice</button><button class="b q" data-k="set">Settings</button></div><small>Prototype ${VERSION}: buildings that build themselves</small></div>`, false, { night: tonight, prac: practice, set: () => settings(title) });
 }
 function practice() {
-  real = false; begin('title'); show(`<div class="offer"><div class="top"><h2>Practice</h2><button class="b q" data-k="back">Back</button></div><p>${night.kit.length ? 'With ' + night.kit.map((k) => POWERS[k].name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1') + '.' : 'Any building, any powers. Nothing here counts towards a night.'}</p><div class="jobs">${JOBS.map(men).join('')}</div><div class="row" style="margin-top:12px"><button class="b q" data-k="roof">Training roof</button><button class="b q" data-k="pow">Choose powers</button></div></div>`, true, { back: title, pow: () => powers(practice), ...Object.fromEntries(Object.keys(LEVELS).map((k) => [k, () => job(k)])) });
+  real = false; begin('title'); show(`<div class="offer"><div class="top"><h2>Practice</h2><button class="b q" data-k="back">Back</button></div><p>${night.kit.length ? 'With ' + night.kit.map((k) => POWERS[k].name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1') + '.' : 'Any building, any powers. Nothing here counts towards a night.'}</p><div class="jobs">${JOBS.map(men).join('')}</div><div class="row" style="margin-top:12px"><button class="b q" data-k="any">New building</button><button class="b q" data-k="code">Enter a code</button><button class="b q" data-k="roof">Training roof</button><button class="b q" data-k="pow">Choose powers</button></div></div>`, true, { back: title, pow: () => powers(practice), any: () => job(newCode(SORTS[Math.floor(Math.random() * SORTS.length)], Math.floor(Math.random() * 6), Math.random)), code: enterCode, ...Object.fromEntries(Object.keys(LEVELS).map((k) => [k, () => job(k)])) });
 }
-function pause() { mode = 'paused'; input.clear(); snd.slow(false); show('<div class="card" style="max-width:380px"><h2>Paused</h2><div class="row" style="flex-direction:column;align-items:stretch"><button class="b" data-k="on">Carry on</button>' + (real ? '' : '<button class="b q" data-k="re">Start again</button><button class="b q" data-k="pow">Change powers</button><button class="b q" data-k="out">Other buildings</button>') + '<button class="b q" data-k="set">Settings</button>' + (real ? '<button class="b q" data-k="quit">Give up the night</button>' : '') + '</div></div>', true, { on: resume, pow: () => powers(enter), re: start, out: practice, set: () => settings(pause), quit: giveUp }); }
+/** Every building has a code, so a good or a broken one can be found again. */
+function enterCode() {
+  show('<div class="card" style="max-width:460px"><h2>Enter a building\u2019s code</h2><input id="code" class="code" placeholder="bank-7k3f-2" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Building code"><p id="nocode" style="font-size:18px;margin:8px 0 12px;color:#cdd6ee">You\u2019ll find it on the pause screen.</p><div class="row"><button class="b" data-k="ok">Go there</button><button class="b q" data-k="back">Back</button></div></div>', true, { back: practice, ok: () => { const c = $<HTMLInputElement>('code').value.trim().toLowerCase(); if (isCode(c)) job(c); else $('nocode').textContent = 'That isn\u2019t a building\u2019s code. They look like bank-7k3f-2.'; } });
+}
+function copyCode() { const b = panel.querySelector('[data-k=copy]')!; void navigator.clipboard?.writeText(lv.id).then(() => (b.textContent = 'Copied ' + lv.id), () => { /* it's on the button anyway */ }); }
+function pause() { mode = 'paused'; input.clear(); snd.slow(false); show('<div class="card" style="max-width:380px"><h2>Paused</h2><div class="row" style="flex-direction:column;align-items:stretch"><button class="b" data-k="on">Carry on</button>' + (real ? '' : '<button class="b q" data-k="re">Start again</button><button class="b q" data-k="pow">Change powers</button><button class="b q" data-k="out">Other buildings</button>') + (isCode(lv.id) ? `<button class="b q" data-k="copy">Copy code ${lv.id}</button>` : '') + '<button class="b q" data-k="set">Settings</button>' + (real ? '<button class="b q" data-k="quit">Give up the night</button>' : '') + '</div></div>', true, { on: resume, pow: () => powers(enter), re: start, out: practice, set: () => settings(pause), copy: copyCode, quit: giveUp }); }
 function giveUp() { show('<div class="card" style="max-width:420px"><h2>Give up the night?</h2><p style="font-size:19px;margin:0 0 14px">You\u2019ll lose your powers and start again from the first call.</p><div class="row"><button class="b" data-k="no">Keep going</button><button class="b q" data-k="yes">Give up</button></div></div>', true, { no: pause, yes: () => { run = newRun(); saveRun(); title(); } }); }
 function resume() { hide(); mode = 'play'; }
 function showDead() {
@@ -270,8 +282,8 @@ function showDead() {
   show(`<div class="died"><h2>Dead</h2><p>${l}</p><div class="row"><button class="b" data-k="re">Again</button><button class="b q" data-k="film">See what happened</button><button class="b q" data-k="out">Other buildings</button></div></div>`, false, { re: start, out: practice, film: () => play(lastRec, 'dead') });
 }
 function showPaper() {
-  const t = tally(w, pounces, quiet, falls), [a, b] = headline(t), list = featsFor(t.hostages), id = (k: string) => `${t.id}.${k}`, got = t.left ? [] : list.filter(([, , f]) => f(t)).map(([k]) => id(k)), fresh = got.filter((k) => !feats[k]); got.forEach((k) => (feats[k] = true)); mem.set('feats', feats); if (real) book(t, a, b); const s = Math.round(t.time);
-  show(`<div class="paper"><div class="mast"><b>The Morning Ledger</b><span>Late city edition</span></div><h2>${a}</h2><p>${b}</p><div class="facts"><span><b>${t.ko}</b> knocked out</span>${t.tied ? `<span><b>${t.tied}</b> tied up</span>` : ''}<span><b>${t.dead}</b> killed</span>${t.hostages ? `<span><b>${t.saved} of ${t.hostages}</b> hostages saved</span>` : ''}<span><b>${t.windows}</b> ${t.windows === 1 ? 'window' : 'windows'}</span><span>Spotted <b>${t.spotted}</b> ${t.spotted === 1 ? 'time' : 'times'}</span><span><b>${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}</b></span></div>${real ? `${run.news ? `<div class="also"><b>${CITY[run.news].news}</b> ${CITY[run.news].sub}</div>` : ''}${t.left ? '<p class="earn">You left before it was finished, so there\u2019s nothing to show for it.</p>' : ''}` : ''}<div class="feats">${list.filter(([k]) => !real || got.includes(id(k))).map(([k, n]) => `<span class="${fresh.includes(id(k)) ? 'new' : feats[id(k)] ? 'had' : ''}">${n}</span>`).join('')}</div><div class="row">${real ? `<button class="b" data-k="next">${run.done.length >= CALLS ? 'Dawn' : t.left ? 'Next call' : 'Choose your reward'}</button>` : '<button class="b" data-k="re">Again</button>'}<button class="b q" data-k="film">Watch it back</button>${real ? '' : '<button class="b q" data-k="out">Other buildings</button>'}</div></div>`, true, { re: start, next, out: practice, film: () => play(lastRec, 'won') });
+  const t = tally(w, pounces, quiet, falls), [a, b] = headline(t), list = featsFor(t.hostages), id = (k: string) => `${t.id}.${k}`, got = t.left ? [] : list.filter(([, , f]) => f(t)).map(([k]) => id(k)), fresh = got.filter((k) => !feats[k]); if (!isCode(t.id)) { got.forEach((k) => (feats[k] = true)); mem.set('feats', feats); } if (real) book(t, a, b); const s = Math.round(t.time);
+  show(`<div class="paper"><div class="mast"><b>The Morning Ledger</b><span>Late city edition</span></div><h2>${a}</h2><p>${b}</p><div class="facts"><span><b>${t.ko}</b> knocked out</span>${t.tied ? `<span><b>${t.tied}</b> tied up</span>` : ''}<span><b>${t.dead}</b> killed</span>${t.hostages ? `<span><b>${t.saved} of ${t.hostages}</b> hostages saved</span>` : ''}<span><b>${t.windows}</b> ${t.windows === 1 ? 'window' : 'windows'}</span><span>Spotted <b>${t.spotted}</b> ${t.spotted === 1 ? 'time' : 'times'}</span><span><b>${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}</b></span></div>${real ? `${run.news ? `<div class="also"><b>${CITY[run.news].news}</b> ${CITY[run.news].sub}</div>` : ''}${t.left ? '<p class="earn">You left before it was finished, so there\u2019s nothing to show for it.</p>' : ''}` : ''}<div class="feats">${(real ? [] : list).map(([k, n]) => `<span class="${fresh.includes(id(k)) ? 'new' : feats[id(k)] ? 'had' : ''}">${n}</span>`).join('')}</div><div class="row">${real ? `<button class="b" data-k="next">${run.done.length >= CALLS ? 'Dawn' : t.left ? 'Next call' : 'Choose your reward'}</button>` : '<button class="b" data-k="re">Again</button>'}<button class="b q" data-k="film">Watch it back</button>${real ? '' : '<button class="b q" data-k="out">Other buildings</button>'}</div></div>`, true, { re: start, next, out: practice, film: () => play(lastRec, 'won') });
 }
 function play(s: string, back: Mode) { const d = load(s); use(d.lv, d.again); realTune ??= { ...T }; Object.assign(T, DEFAULTS, d.tune); film = d.cmds; filmI = 0; after = back; begin('replay', [d.kit, d.ups, d.city]); while (filmI < film.length - 1) { const c = film[filmI]; if (c.mx || c.my || c.leap || c.use) break; step(w, c); filmI++; } scene.snap(w); } // skip the watching
 function endFilm() { if (realTune) { Object.assign(T, realTune); realTune = null; } if (after === 'title') return title(); const back = after; mode = back; over = 9; hint.hidden = true; if (back === 'dead') showDead(); else { filmToEnd(); showPaper(); } }

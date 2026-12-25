@@ -10,6 +10,8 @@ export type Kind = 'gun' | 'thug' | 'shot' | 'look' | 'taker';
 export interface GuardDef { x: number; y: number; f: number; a: number; b: number; wait: number; kind: Kind }
 export interface Spot { x: number; y: number }
 export interface Level {
+  /** Generated buildings carry these; the hand-made ones are looked up by id. */
+  place?: string; them?: string; danger?: number;
   id: string; name: string; brief: string; call: string; solids: Solid[]; hostages: Spot[]; safe: Spot; exits: Spot[]; deep: number; training?: boolean; balconies: { x0: number; x1: number; y: number }[]; rooms: Room[]; panes: Pane[]; doors: DoorDef[]; stairs: Stair[];
   spans: Span[]; pipes: Pipe[]; guards: GuardDef[]; start: { x: number; y: number }; bounds: Rect;
   building: Rect; props: { k: string; x: number; y: number; f?: number }[];
@@ -19,7 +21,7 @@ export interface Level {
 export const H = 3.4, SLAB = 0.3, WALL = 0.3, DOOR = 2.3;
 export const F = [0, -H, -2 * H, -3 * H, -4 * H, -5 * H];
 
-class Builder {
+export class Builder {
   solids: Solid[] = []; panes: Pane[] = []; doors: DoorDef[] = []; rooms: Room[] = []; balconies: { x0: number; x1: number; y: number }[] = [];
   box(k: Solid['k'], x0: number, y0: number, x1: number, y1: number) { this.solids.push({ k, x0, y0, x1, y1 }); }
   slab(x0: number, x1: number, y: number) { this.box('slab', x0, y, x1, y + SLAB); }

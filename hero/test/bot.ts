@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest';
-import { LEVELS, regroup } from '../src/sim/level';
+import { levelOf, type Sort } from '../src/sim/gen';
+import { regroup } from '../src/sim/level';
 import { canLeap, down, forecast, leapVel, newWorld, route, spanOf, step, targets, type Cmd } from '../src/sim/sim';
 /** A blunt player: pounces whenever a pounce is on, otherwise wanders towards the nearest gunman. Shows the building can be beaten, and roughly how hard it is. */
-function play(id: string, seed: number, late = false) {
-  let s = seed * 7919 + 1; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; const w = late ? newWorld(regroup(LEVELS[id]()), [], [], ['boards', 'torch', 'helmet', 'grim']) : newWorld(LEVELS[id]()); let c: Cmd = { mx: 0, my: 0 }, hold = 0;
+export function play(id: string, seed: number, late = false) {
+  let s = seed * 7919 + 1; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; const w = late ? newWorld(regroup(levelOf(id)), [], [], ['boards', 'torch', 'helmet', 'grim']) : newWorld(levelOf(id)); let c: Cmd = { mx: 0, my: 0 }, hold = 0;
   for (let i = 0; i < 60 * 110 && !w.over; i++) {
     const h = w.hero; let e: Cmd = { ...c };
     if (h.st === 'pin') e = { mx: 0, my: 0, hit: w.guards[h.g].st === 'pinned' };
@@ -20,6 +21,14 @@ function play(id: string, seed: number, late = false) {
     step(w, e);
   }
   return w;
+}
+/** Turn it loose on buildings nobody has seen, with no powers. It should get somewhere in every one, and it shouldn't be a walkover. */
+export function roam(sort: Sort, n: number) {
+  it(`${n} new buildings, ${sort}`, () => {
+    const l = Array.from({ length: n }, (_, i) => { const c = `${sort}-${(i * 7919 + 101).toString(36)}-${i % 6}`, w = play(c, i + 1); return { c, w, got: w.guards.filter(down).length / w.guards.length }; });
+    console.log(`new ${sort}: ${l.filter((q) => q.w.over === 2).length} wins, ${l.filter((q) => q.w.over === 1).length} deaths of ${n}; ${l.map((q) => `${q.c}${q.w.over === 2 ? ' won ' + Math.round(q.w.cleared / 60) + 's' : q.w.over === 1 ? ' died' : ' ran out'} ${Math.round(q.got * 100)}%`).join(', ')}`);
+    expect(l.reduce((a, q) => a + q.got, 0) / n).toBeGreaterThan(0.35); expect(l.some((q) => q.w.over !== 2 || q.w.cleared > 60 * 20)).toBe(true);
+  }, 100000);
 }
 export function batch(id: string, from: number, runs = 5, late = false) {
   it(`${id}${late ? ' late in the night' : ''} can be beaten (runs from ${from})`, () => {

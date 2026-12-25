@@ -96,3 +96,5 @@ body #app .title .tops{display:flex;gap:8px;align-items:center;width:100%;margin
 .clips{margin:0 0 12px;padding-left:22px;font-size:18px;font-weight:500;line-height:1.35}
 .card h3{font:400 22px/1 Anton,Impact,sans-serif;margin:14px 0 8px;color:var(--paper)}
 #panel.shade:has(.offer){background:rgba(5,8,20,.84)}.clips{columns:2;column-gap:28px}.clips li{break-inside:avoid}.feats:empty{display:none}
+.jobs .cut{width:100%;height:74px;display:block;margin-bottom:4px}.code{width:100%;height:50px;border:0;border-radius:6px;background:#070b18;color:var(--paper);font:700 22px/1 'Barlow Condensed',sans-serif;padding:0 14px;-webkit-user-select:text;user-select:text}
+.jobs.tight .cut{height:50px}.jobs.tight button{padding:7px 12px 9px;min-height:0}

@@ -421,14 +421,19 @@ This document.
 
 **Done when** two nights with the same first power end with noticeably different heroes.
 
-### Phase 4: The City Builds Itself
+### Phase 4: The City Builds Itself *(playable, awaiting feedback)*
 **Question: are generated buildings nearly as good as the hand-made ones?**
 
-- Generator for apartment block, bank and warehouse, each with an expected route and ways to refuse it
-- The checker, the automatic player and the danger score
-- Seeds you can share
+- Four sorts: flats, banks, depots and offices ("tower"). Each has its own shape: a central stair with a flat either side, a hall two floors high with a gallery, a hole between floors. Stairs swap sides, so the way up crosses each floor
+- Every building has a man waiting behind the front door, and at least three rooms you can leap straight into from outside with no powers
+- The checker throws a building away if you can be seen from the start, a man can't be reached, a hostage can't get out, a man never turns round, or its danger is wrong
+- Danger is a budget (thug 1, gunman or lookout 1.5, shotgun or hostage-taker 2) that goes from 7 on the first call to 15 on the last
+- The night is now six calls, each a choice of three buildings you've never seen. A small cutaway on each card shows its shape, its lights and its hostages
+- Every building has a code, such as `bank-7k3f-2`: copy it from the pause screen, type it in under Practice. A code only means the same building until the generator changes
+- The automatic player tries new buildings with no powers. It wins most of them, early and late, so danger does not yet predict how hard a building is *for it*; people have to judge that
+- *Not yet:* weak ceilings, fuse boxes, vents, offices that lock, hospitals and police stations
 
-**Done when** 1,000 buildings in a row pass the checker, and in a blind mix you can't reliably pick out the hand-made ones. *This is the riskiest phase.* The fallback is larger hand-made sections with varied contents.
+**Done when** 1,000 buildings in a row pass the checker (they do), and in a blind mix you can't reliably pick out the hand-made ones (needs a person). *This is the riskiest phase.* The fallback is larger hand-made sections with varied contents.
 
 ### Phase 5: The Night
 **Question: do you want another run straight after dying?**

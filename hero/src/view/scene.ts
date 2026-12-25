@@ -172,9 +172,9 @@ export class Scene {
     if (moved > 0.01 && !aim) { const k = Math.exp(-dt * 4); c.panX *= k; c.panY *= k; }
     let tx = hx + h.f * 1.6 + h.vx * 0.12, ty = hy - 1.4 + clamp(h.vy, -8, 14) * 0.08, z = 1;
     if (aim) { tx = lerp(hx, aim.x, 0.5); ty = lerp(hy - 1.2, aim.y - 1, 0.45); z = clamp(Math.hypot(aim.x - hx, (aim.y - hy) * 1.6) / 11, 1, 1.35); }
-    const B = this.lv.building, bar = 84, fit = Math.max(((B.y1 + this.lv.deep - B.y0 + 5) * this.h) / (this.h - bar), ((B.x1 - B.x0 + 7) * this.h) / this.w); // the briefing sits along the bottom
+    const B = this.lv.building, bar = 104, L = Math.min(B.x0 - 3.5, this.lv.start.x - 1.6), Rt = Math.max(B.x1 + 3.5, this.lv.start.x + 1.6), fit = Math.max(((B.y1 + this.lv.deep - B.y0 + 5) * this.h) / (this.h - bar), ((Rt - L) * this.h) / this.w); // the briefing sits along the bottom
     const vh = this.plan ? fit : this.title ? Math.max(15.6, B.y1 + this.lv.deep - B.y0 + 2) : 9.2 * z, k = this.h / (vh * S), vw = this.w / (k * S), b = this.lv.bounds;
-    tx += c.panX; ty += c.panY; if (this.title) { tx = c.x = -1.5; ty = c.y = (B.y0 + this.lv.deep) / 2 + 0.6; } if (this.plan) { tx = (B.x0 + B.x1) / 2; ty = this.lv.deep + 0.5 + (bar / this.h) * fit - fit / 2; } const e = 1 - Math.exp(-dt * (aim ? 6 : 7));
+    tx += c.panX; ty += c.panY; if (this.title) { tx = c.x = -1.5; ty = c.y = (B.y0 + this.lv.deep) / 2 + 0.6; } if (this.plan) { tx = (L + Rt) / 2; ty = this.lv.deep + 0.5 + (bar / this.h) * fit - fit / 2; } const e = 1 - Math.exp(-dt * (aim ? 6 : 7));
     c.x = lerp(c.x, tx, e); c.y = lerp(c.y, ty, e); c.z = lerp(c.z || k, k, 1 - Math.exp(-dt * 8));
     c.x = vw > b.x1 - b.x0 ? (b.x0 + b.x1) / 2 : clamp(c.x, b.x0 + vw / 2, b.x1 - vw / 2); c.y = this.plan ? c.y : Math.min(c.y, this.lv.deep + 2.3 - vh / 2);
     const d = Math.exp(-dt * 16); c.sx *= -d; c.sy *= -d;

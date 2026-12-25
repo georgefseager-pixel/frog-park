@@ -1,7 +1,7 @@
 import { ALL_POWERS, POWERS, slotted, type PowerId } from './powers';
 import { open, UPS } from './ups';
-import { JOBS } from './level';
-/** One night: six calls. Every building once, then all three again once the gangs have regrouped. */
+import { newCode, SORTS } from './gen';
+/** One night: six calls, each a choice of three buildings that have never been seen before. */
 export const CALLS = 6;
 export type City = 'boards' | 'torch' | 'helmet' | 'grim';
 export const CITY: Record<City, { name: string; does: string; news: string; sub: string }> = {
@@ -12,12 +12,12 @@ export const CITY: Record<City, { name: string; does: string; news: string; sub:
 };
 export interface Log { glass: number; dark: number; dead: number; hard: number }
 export interface Done { id: string; a: string; b: string; dead: number; saved: number; lost: number; left: boolean }
-export interface Run { on: boolean; kit: PowerId[]; ups: string[]; city: City[]; log: Log; done: Done[]; offer: string[]; news: City | '' }
-export const newRun = (): Run => ({ on: false, kit: [], ups: [], city: [], log: { glass: 0, dark: 0, dead: 0, hard: 0 }, done: [], offer: [], news: '' });
+export interface Run { on: boolean; kit: PowerId[]; ups: string[]; city: City[]; log: Log; done: Done[]; offer: string[]; next: string[]; news: City | '' }
+export const newRun = (): Run => ({ on: false, kit: [], ups: [], city: [], log: { glass: 0, dark: 0, dead: 0, hard: 0 }, done: [], offer: [], next: [], news: '' });
 export const slotsAt = (done: number) => (done >= 4 ? 3 : done >= 2 ? 2 : 1);
-/** Which buildings are calling now, and is this the second time round? */
-export function calls(r: Run): { ids: string[]; again: boolean } { const again = r.done.length >= JOBS.length, gone = r.done.slice(again ? JOBS.length : 0).map((d) => d.id); return { ids: JOBS.filter((j) => !gone.includes(j)), again }; }
 const shuffle = <X>(a: X[], rnd: () => number) => a.map((v) => ({ v, r: rnd() })).sort((p, q) => p.r - q.r).map((q) => q.v);
+/** Which buildings are calling now: three different sorts, a little more dangerous every time. You only get to answer one. */
+export function scout(r: Run, rnd: () => number): string[] { if (!r.next.length) r.next = shuffle(SORTS, rnd).slice(0, 3).map((s) => newCode(s, r.done.length, rnd)); return r.next; }
 /** Your first power: three big ones, no two from the same family where that's possible. */
 export function origins(rnd: () => number): PowerId[] {
   const out: PowerId[] = [], pool = shuffle(ALL_POWERS.filter((k) => POWERS[k].big || k === 'tele' || k === 'shadow'), rnd); for (const k of pool) if (out.length < 3 && !out.some((o) => POWERS[o].family === POWERS[k].family)) out.push(k); return out;

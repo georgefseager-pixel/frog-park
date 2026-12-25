@@ -1,5 +1,5 @@
 import type { World } from './sim/sim';
-export interface Tally { id: string; men: number; time: number; ko: number; dead: number; up: number; pounces: number; quiet: number; windows: number; spotted: number; shots: number; friendly: number; noise: number; wounded: boolean; falls: number; burnt: number; shattered: number; returned: number; rammed: number; walls: number; volts: number; flown: number; disarmed: number; thrown: number; tied: number; fired: number; oops: number; held: number; saved: number; lost: number; hostages: number; left: boolean }
+export interface Tally { id: string; men: number; time: number; ko: number; dead: number; up: number; pounces: number; quiet: number; windows: number; spotted: number; shots: number; friendly: number; noise: number; wounded: boolean; falls: number; burnt: number; shattered: number; returned: number; rammed: number; walls: number; volts: number; flown: number; disarmed: number; thrown: number; tied: number; fired: number; oops: number; held: number; saved: number; lost: number; hostages: number; left: boolean; place?: string; them?: string }
 type Feat = [string, string, (t: Tally) => boolean];
 const ALL: Feat[] = [
   ['saved', 'Every hostage saved', (t) => t.saved === t.hostages], ['mercy', 'Nobody dies', (t) => t.dead + t.lost === 0], ['unseen', 'Never spotted', (t) => t.spotted === 0], ['hush', 'No glass broken', (t) => t.windows === 0],
@@ -9,14 +9,14 @@ export const featsFor = (hostages: number) => ALL.filter(([k]) => hostages > 0 |
 export function tally(w: World, pounces: number, quiet: number, falls: number): Tally {
   const G = (s: string) => w.guards.filter((g) => g.st === s).length, H = (...s: string[]) => w.hostages.filter((q) => s.includes(q.st)).length, tied = w.guards.filter((g) => g.st === 'ko' && g.tied).length, ko = G('ko') - tied, dead = G('dead');
   // the clock runs from the moment you go in to the moment it was over: watching first is free
-  return { id: w.lv.id, men: w.guards.length, time: w.entered ? Math.max(0, (w.cleared || w.tick) - w.entered) / 60 : 0, ko, dead, burnt: w.stats.burnt, shattered: w.stats.shattered, returned: w.stats.returned, rammed: w.stats.rammed, walls: w.stats.walls, volts: w.stats.volts, flown: w.stats.flown, disarmed: w.stats.disarmed, thrown: w.stats.thrown, tied, fired: w.stats.fired, oops: w.stats.oops, up: w.guards.length - ko - tied - dead, pounces, quiet, falls, windows: w.stats.glass, spotted: w.stats.spotted, shots: w.stats.shots, friendly: w.stats.friendly, noise: w.stats.noise, wounded: w.hero.wounds > 0, held: w.cleared ? 0 : H('held'), saved: H('free', 'safe') + (w.cleared ? H('held') : 0), // with nobody left to hold them, the police can do the untying
+  return { place: w.lv.place, them: w.lv.them, id: w.lv.id, men: w.guards.length, time: w.entered ? Math.max(0, (w.cleared || w.tick) - w.entered) / 60 : 0, ko, dead, burnt: w.stats.burnt, shattered: w.stats.shattered, returned: w.stats.returned, rammed: w.stats.rammed, walls: w.stats.walls, volts: w.stats.volts, flown: w.stats.flown, disarmed: w.stats.disarmed, thrown: w.stats.thrown, tied, fired: w.stats.fired, oops: w.stats.oops, up: w.guards.length - ko - tied - dead, pounces, quiet, falls, windows: w.stats.glass, spotted: w.stats.spotted, shots: w.stats.shots, friendly: w.stats.friendly, noise: w.stats.noise, wounded: w.hero.wounds > 0, held: w.cleared ? 0 : H('held'), saved: H('free', 'safe') + (w.cleared ? H('held') : 0), // with nobody left to hold them, the police can do the untying
      lost: H('dead'), hostages: w.hostages.length, left: w.over === 3 };
 }
-const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'], num = (n: number) => NUM[n] ?? String(n), few = (n: number) => num(n).toLowerCase();
+const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen'], num = (n: number) => NUM[n] ?? String(n), few = (n: number) => num(n).toLowerCase();
 const PLACE: Record<string, [string, string]> = { mercer: ['Mercer Street', 'gunmen'], bank: ['Halcyon Savings', 'robbers'], flats: ['Calloway Flats', 'gang members'] };
 /** The most newsworthy true thing wins. */
 export function headline(t: Tally): [string, string] {
-  const [at, them] = PLACE[t.id], Them = them[0].toUpperCase() + them.slice(1);
+  const [at, them] = t.place ? [t.place, t.them ?? 'gunmen'] : (PLACE[t.id] ?? PLACE.mercer), Them = them[0].toUpperCase() + them.slice(1);
   if (t.oops > 0) return ['Hero shoots hostage', t.saved ? `${num(t.saved)} others freed at ${at}, none of them near him` : `Police at ${at} now looking for two sorts of criminal`];
   if (t.left) {
     if (t.lost > 0) return [`Hero leaves, ${few(t.lost)} ${t.lost === 1 ? 'hostage does' : 'hostages do'} not`, `Crowd outside ${at} falls silent, then doesn\u2019t`];
