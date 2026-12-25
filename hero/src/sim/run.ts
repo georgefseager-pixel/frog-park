@@ -72,7 +72,7 @@ export function rewards(r: Run, rnd: () => number, thanks = false): string[] {
   add(ok.find((u) => UPS[u].and));
   if (room > 0) { const a = (any && rnd() < 0.3 && mine.find((k) => mixes(r, k))) || (mine.find(suits) ?? mine[0]); add(a); const odd = !any && !alone && rnd() < 0.3 && fresh.find(plain); if (odd && out.length < n) out.push(odd); else if (n > 2 || !ups.length) add(mine.find((k) => k !== a)); }
   const grow = ups; // both roads together, when you've a choice of road
-  const extra = shuffle([...ok.filter((u) => !UPS[u].p && (!alone || home(u))), ...(r.kit.includes('skin') || (r.origin !== 'alien' && !any) ? [] : ['skin'])], rnd).sort((a, b) => +!!UPS[b]?.needs - +!!UPS[a]?.needs);
+  const extra = shuffle([...ok.filter((u) => !UPS[u].p && (!alone || home(u))), ...(['skin', 'sense'] as const).filter((k) => !r.kit.includes(k) && (any || r.origin === POWERS[k].from))], rnd).sort((a, b) => +!!UPS[b]?.needs - +!!UPS[a]?.needs);
   const two = grow.find((u) => UPS[u].not && grow.includes(UPS[u].not!)); if (room <= 0 && two) { add(two); add(UPS[two].not); if (rnd() < 0.3) add(extra[0]); } grow.forEach((u) => { if (!out.some((o) => UPS[o]?.p === UPS[u].p)) add(u); });
   if (out.length < n) add(extra[0]); grow.forEach(add); extra.forEach(add); for (const k of [...extra, ...(room > 0 ? mine : [])]) if (out.length < n && !out.includes(k)) out.push(k); const one: Boon | '' = r.hurt && rnd() < 0.6 ? 'rest' : !r.luck && rnd() < (alone ? 0.16 : 0.08) ? 'luck' : ''; if (one && out.length > 1) out[out.length - 1] = one; const w = empty && ((rnd() < 0.3 && fresh.find((k) => wild(r, k) && mixes(r, k))) || fresh.find((k) => wild(r, k))); if (w) out.push(w); return out;
 }

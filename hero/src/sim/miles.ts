@@ -2,16 +2,25 @@ import type { PowerId } from './powers';
 import type { Run } from './run';
 import { band } from './rep';
 import { FOES, type FoeId } from './foes';
+import type { Tally } from '../headline';
 import { carried, type TitleId } from './titles';
 /** Ways to win. Each one, the first time, is worth something to wear and a power to look out for. A win is getting to Sunday and beating whoever is there. */
-export type MileId = 'any' | 'gadget' | 'alien' | 'rad' | 'occult' | 'beast' | 'skill' | 'none' | 'pal' | 'loved' | 'feared' | 'stay' | TitleId | FoeId;
-export interface Mile { name: string; how: string; look: string; power: PowerId; met: (r: Run) => boolean }
+export type MileId = 'any' | 'gadget' | 'alien' | 'rad' | 'occult' | 'beast' | 'skill' | 'none' | 'pal' | 'loved' | 'feared' | 'stay' | 'late' | 'sofa' | 'goal' | 'rain' | 'spare' | 'hands' | 'limp' | TitleId | FoeId;
+export interface Mile { name: string; how: string; look: string; power: PowerId; met: (r: Run) => boolean; /** Done in one call, any call, and nothing to do with the week. */ call?: (t: Tally) => boolean }
 const from = (o: string) => (r: Run) => r.origin === o;
 /** Any title will do it, including the ones nobody wants. */
 const named = (t: TitleId, name: string, how: string, look: string, power: PowerId): Mile => ({ name, how: `Win ${how}`, look, power, met: (r) => carried(r.names).includes(t) });
 /** Beat them, and you've worked out how they did it. */
 const versus = (f: FoeId, name: string, look: string): Mile => ({ name, how: `Beat ${FOES[f].what}`, look, power: FOES[f].power ?? 'abduct', met: (r) => r.foe === f });
+const once = (name: string, how: string, look: string, power: PowerId, call: (t: Tally) => boolean): Mile => ({ name, how, look, power, met: () => false, call });
 export const MILES: Record<MileId, Mile> = {
+  late: once('Thirty minutes or less', 'Finish a call within 20 seconds', 'pizza', 'pizza', (t) => t.inside && t.time <= 20),
+  spare: once('Strike', 'Put five men down in three seconds', 'bowls', 'herd', (t) => t.flurry >= 5),
+  rain: once('Raining men', 'Send three men through windows in one call', 'mac', 'huff', (t) => t.outed >= 3),
+  goal: once('Own goal', 'Get them to shoot three of each other in one call', 'ref', 'rang', (t) => t.friendly >= 3),
+  hands: once('Look, no powers', 'Take everyone down unseen, without using a power', 'blind', 'breath', (t) => t.used === 0 && !t.fired && t.spotted === 0 && t.men >= 5 && t.up === 0),
+  sofa: once('Working from home', 'Finish a call without going inside', 'cardy', 'hole', (t) => !t.inside && t.goal !== 'out'),
+  limp: once('Walk it off', 'Put six men down in one call while hurt', 'devil', 'pact', (t) => t.hurtful >= 6),
   gadget: { name: 'Shed genius', how: 'Win with Gadgets', look: 'steel', power: 'armour', met: from('gadget') },
   alien: { name: 'Phone home', how: 'Win as an Alien', look: 'blue', power: 'lift', met: from('alien') },
   rad: { name: 'Half-life', how: 'Win with Radiation', look: 'orange', power: 'grow', met: from('rad') },
@@ -41,7 +50,7 @@ export const MILES: Record<MileId, Mile> = {
   lord: versus('lord', 'Notice to quit', 'red'), twins: versus('twins', 'Two for one', 'pair'), surgeon: versus('surgeon', 'Second opinion', 'scrubs'), major: versus('major', 'Bigger game', 'safari'),
   overtime: versus('overtime', 'Time and a half', 'clock'), switch: versus('switch', 'Wrong coat', 'swapped'), everyman: versus('everyman', 'The real one', 'office'), hush: versus('hush', 'Quiet please', 'muffs'),
 };
-export const GROUPS: [string, MileId[]][] = [['Win a week', ['gadget', 'alien', 'rad', 'occult', 'beast', 'skill', 'none', 'any', 'pal', 'loved', 'feared', 'stay']], ['Make a name', ['pacifist', 'nokill', 'nomercy', 'ghost', 'home', 'cannon', 'untouched', 'swift', 'badge', 'outlaw', 'butcher', 'quitter', 'last', 'copkiller']], ['Beat a villain', ['lord', 'twins', 'surgeon', 'major', 'overtime', 'switch', 'everyman', 'hush']]];
+export const GROUPS: [string, MileId[]][] = [['Win a week', ['gadget', 'alien', 'rad', 'occult', 'beast', 'skill', 'none', 'any', 'pal', 'loved', 'feared', 'stay']], ['Show off', ['late', 'spare', 'rain', 'goal', 'hands', 'sofa', 'limp']], ['Make a name', ['pacifist', 'nokill', 'nomercy', 'ghost', 'home', 'cannon', 'untouched', 'swift', 'badge', 'outlaw', 'butcher', 'quitter', 'last', 'copkiller']], ['Beat a villain', ['lord', 'twins', 'surgeon', 'major', 'overtime', 'switch', 'everyman', 'hush']]];
 export const ALL_MILES = Object.keys(MILES) as MileId[];
 /** The milestone that teaches this power, if one does. */
 export const mileOf = (p: string): MileId | undefined => ALL_MILES.find((m) => MILES[m].power === p);

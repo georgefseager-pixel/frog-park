@@ -1,4 +1,4 @@
-export type PowerId = 'fly' | 'forget' | 'stop' | 'sham' | 'side' | 'coin' | 'pan' | 'drill' | 'clip' | 'trip' | 'drone' | 'shadow' | 'voice' | 'tele' | 'volt' | 'force' | 'skin' | 'laser' | 'speed' | 'ice' | 'hide' | 'blast' | 'field' | 'hook' | 'smoke' | 'blade' | 'bomb' | 'phase' | 'mind' | 'rewind' | 'swap' | 'decoy' | 'hush' | 'claw' | 'web' | 'crawl' | 'roar' | 'lunge' | 'counter' | 'toss' | 'guise' | 'nerve' | 'roll' | 'armour' | 'magnet' | 'lift' | 'abduct' | 'grow' | 'shrink' | 'raise' | 'hex' | 'wolf' | 'bees' | 'duel' | 'look' | 'glide' | 'link' | 'drain' | 'regrow' | 'bull' | 'snare' | 'talk' | 'quick' | 'melt' | 'blink' | 'recall' | 'rocket' | 'bang' | 'lucky';
+export type PowerId = 'sense' | 'pizza' | 'huff' | 'herd' | 'pact' | 'hole' | 'rang' | 'breath' | 'fly' | 'forget' | 'stop' | 'sham' | 'side' | 'coin' | 'pan' | 'drill' | 'clip' | 'trip' | 'drone' | 'shadow' | 'voice' | 'tele' | 'volt' | 'force' | 'skin' | 'laser' | 'speed' | 'ice' | 'hide' | 'blast' | 'field' | 'hook' | 'smoke' | 'blade' | 'bomb' | 'phase' | 'mind' | 'rewind' | 'swap' | 'decoy' | 'hush' | 'claw' | 'web' | 'crawl' | 'roar' | 'lunge' | 'counter' | 'toss' | 'guise' | 'nerve' | 'roll' | 'armour' | 'magnet' | 'lift' | 'abduct' | 'grow' | 'shrink' | 'raise' | 'hex' | 'wolf' | 'bees' | 'duel' | 'look' | 'glide' | 'link' | 'drain' | 'regrow' | 'bull' | 'snare' | 'talk' | 'quick' | 'melt' | 'blink' | 'recall' | 'rocket' | 'bang' | 'lucky';
 /** Where it all came from. You pick one at the start, and most of what you're offered comes from it. */
 export type Origin = 'gadget' | 'alien' | 'rad' | 'occult' | 'beast' | 'skill' | 'none' | 'any';
 export const ORIGINS: Record<Origin, { name: string; line: string; limit: string }> = {
@@ -88,11 +88,20 @@ export const POWERS: Record<PowerId, Power> = {
   lucky: { from: 'gadget', name: 'Mystery box', family: 'control', use: 'tap', big: true, does: 'Does something super. You find out what when you open it.', catch: '', how: '', suits: ['decoy', 'magnet'] },
   bang: { from: 'gadget', name: 'Flashbang', family: 'control', use: 'aim', big: true, does: 'Everyone who sees it is stunned.', catch: 'Loud', how: '<b>Drag</b> to throw', suits: ['blade', 'smoke'] },
   look: { from: 'skill', name: 'Look, over there!', family: 'sense', use: 'tap', big: true, does: 'Everyone nearby turns round.', catch: '', how: 'Now <b>be quick</b>', suits: ['nerve', 'guise'] },
+  sense: { from: 'beast', name: 'Danger sense', family: 'sense', use: 'keep', does: 'Time slows when somebody\u2019s about to shoot you. Once a call.', catch: '', how: '', suits: ['lunge', 'crawl'] },
+  pizza: { from: 'none', name: 'Pizza', family: 'control', use: 'tap', big: true, does: 'Order twelve. Everyone who isn\u2019t busy goes to the door to argue about it.', catch: '', how: 'Now <b>stay away from the door</b>', suits: ['clip', 'coin'] },
+  huff: { from: 'alien', name: 'Huff and puff', family: 'force', use: 'tap', big: true, does: 'Blow everyone in front of you out of the building.', catch: 'Loud', how: '', suits: ['ice', 'fly'] },
+  herd: { from: 'beast', name: 'Stampede', family: 'force', use: 'tap', big: true, does: 'Goats. They flatten everyone on this floor.', catch: 'Loud', how: '', suits: ['wolf', 'roar'] },
+  pact: { from: 'occult', name: 'Bargain', family: 'control', use: 'tap', big: true, does: 'Everyone on this floor drops. It costs you a wound.', catch: '', how: '', suits: ['drain', 'hide'] },
+  hole: { from: 'rad', name: 'Black hole', family: 'control', use: 'aim', big: true, does: 'Everyone near it ends up in the same place.', catch: 'Loud', how: '<b>Drag</b> to place it', suits: ['blink', 'speed'] },
+  rang: { from: 'gadget', name: 'Boomerang', family: 'force', use: 'aim', big: true, does: 'Hits four men on the way round, and comes back.', catch: '', how: '<b>Drag</b> to throw', suits: ['blade', 'smoke'] },
+  breath: { from: 'skill', name: 'One breath', family: 'move', use: 'aim', big: true, does: 'Walk past everyone in front of you. A moment later, they all fall over.', catch: '', how: '<b>Drag</b> left or right', suits: ['nerve', 'roll'] },
 };
 /** Uses in a call. Anything that isn't here recharges: ways of getting about, and small tricks. Nothing that beats a man for you does. */
 export const AMMO: Partial<Record<PowerId, number>> = {
   smoke: 3, blade: 4, bomb: 2, decoy: 3, armour: 2, magnet: 2, rocket: 2, bang: 3, lucky: 3,
   laser: 2, ice: 3, swap: 4, lift: 2, abduct: 3, forget: 3, stop: 1, sham: 3, coin: 4, pan: 3, drill: 1, clip: 2, trip: 1, drone: 2, speed: 2, blast: 4, field: 2, volt: 3, phase: 3, rewind: 2, grow: 2, shrink: 3, melt: 2,
+  sense: 1, pizza: 1, huff: 2, herd: 1, pact: 1, hole: 1, rang: 2,
   hide: 3, mind: 2, hush: 3, raise: 2, hex: 3, link: 2, drain: 2, web: 4, roar: 2, lunge: 4, wolf: 2, bees: 3, regrow: 1, bull: 3,
 };
 /** Everything there is, whether or not anybody has taught it to you. */

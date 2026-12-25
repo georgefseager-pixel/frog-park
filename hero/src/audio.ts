@@ -140,6 +140,15 @@ export class Sound {
       case 'snagged': this.n(0.14, 'bandpass', 600, 3800, 0.6); this.o('triangle', 140, 520, 0.2, 0.35); break;
       case 'talk': [0, 0.13, 0.26].forEach((t, i) => this.o('triangle', 170 + (i % 2) * 40, 150, 0.1, 0.25, t)); break;
       case 'quick': this.n(0.18, 'lowpass', 5000, 300, 1); this.n(0.18, 'lowpass', 5000, 300, 1, 0.09); break;
+      case 'dread': for (let i = 0; i < 5; i++) this.o('sine', 1500 + i * 160, 1300 + i * 160, 0.13, 0.12, i * 0.05); this.o('sine', 220, 60, 1.2, 0.4, 0.1); break;
+      case 'pizza': this.o('sine', 880, 880, 0.12, 0.16); this.o('sine', 1174, 1174, 0.12, 0.16, 0.13); break;
+      case 'bell': this.o('sine', 1318, 1310, 0.7, 0.3, 0.35); this.o('sine', 1046, 1040, 0.9, 0.3, 0.7); break;
+      case 'huff': this.n(1.1, 'bandpass', 250, 1600, 1, 0.8); this.n(0.9, 'lowpass', 900, 200, 0.7, 1, 0.3); break;
+      case 'herd': this.o('sawtooth', 430, 330, 0.35, 0.16); this.o('sawtooth', 520, 400, 0.4, 0.14, 0.3); for (let i = 0; i < 26; i++) this.n(0.06, 'lowpass', 500, 120, 0.4, 1, i * 0.055); break;
+      case 'pact': this.o('sine', 196, 98, 1.4, 0.4); this.o('triangle', 233, 116, 1.4, 0.2, 0.1); this.o('sine', 1480, 740, 0.5, 0.08); break;
+      case 'hole': this.o('sine', 40, 190, 1.5, 0.8); this.n(1.5, 'bandpass', 120, 1400, 0.7, 1.5); break;
+      case 'holed': this.o('sine', 150, 28, 0.6, 0.9); this.n(0.4, 'lowpass', 1200, 100, 0.8); break;
+      case 'breath': this.n(0.35, 'bandpass', 900, 3800, 0.5, 2); this.o('sine', 2600, 2500, 0.7, 0.07, 0.2); break;
       case 'melt': this.o('sine', 60, 900, 0.18, 0.4); this.o('sine', 110, 22, 1.2, 1, 0.12); this.n(1, 'lowpass', 5000, 80, 1, 1, 0.12); break;
       case 'blink': if (v) break; this.o('sine', 1700, 200, 0.12, 0.3); this.o('sine', 200, 1700, 0.12, 0.25, 0.08); break;
       case 'recall': this.o('sine', v ? 1400 : 700, v ? 500 : 1050, 0.25, 0.24); this.o('sine', 1050, 1050, 0.2, 0.12, 0.16); break;

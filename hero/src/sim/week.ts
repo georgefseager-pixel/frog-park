@@ -2,6 +2,7 @@ import type { GoalKind, Level, Twist } from './level';
 import { FOES, teacher, type FoeId } from './foes';
 import { ALL_ORIGINS, ALL_POWERS, type Origin, type PowerId } from './powers';
 import { band } from './rep';
+import type { Tally } from '../headline';
 import { ALL_MILES, beaten, mileOf, MILES, type MileId } from './miles';
 import { CALLS, finished, type Run } from './run';
 /** What happens if you don't stop a crime. You can see it on the card before you choose. */
@@ -96,6 +97,10 @@ export const known = (p: Prog, o: string) => p.far >= (NEEDS[o] ?? 0);
 export interface Won { looks: string[]; miles: MileId[]; origins: string[]; powers: PowerId[] }
 /** What you've learned from the people you've beaten, and how. */
 export const learned = (p: Pick<Prog, 'beat' | 'miles'>): PowerId[] => ALL_POWERS.filter((k) => p.beat.includes(teacher(k)!) || p.miles.includes(mileOf(k)!));
+/** Something worth showing off, done in one call: it counts there and then, whatever becomes of the week. */
+export function showOff(p: Prog, t: Tally): [Prog, MileId[]] {
+  const l = ALL_MILES.filter((m) => !p.miles.includes(m) && MILES[m].call?.(t)); return [l.length ? { ...p, miles: [...p.miles, ...l], looks: [...p.looks, ...l.map((m) => MILES[m].look).filter((q) => !p.looks.includes(q))] } : p, l];
+}
 /** Look at a week, finished or not, and hand over anything it has earned. */
 export function unlock(p: Prog, r: Run, over: boolean): [Prog, Won] {
   const n = r.done.length, o: Prog = { ...p, far: Math.max(p.far, n), looks: p.looks.slice(), beat: p.beat.slice(), miles: p.miles.slice() }, done = over && finished(r), last = r.done[n - 1], got = (id: string, yes: boolean) => { if (yes && !o.looks.includes(id)) o.looks.push(id); };

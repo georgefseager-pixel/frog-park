@@ -57,7 +57,7 @@ function helmet(g: Graphics, at: (x: number, y: number) => [number, number], id:
   P([0.15, -0.095, 0.235, -0.09, 0.232, -0.11, 0.15, -0.115], 0x0c0f1a); g.circle(...at(-0.02, 0.055), 2).fill(0xdfe6f2);
 }
 /** What the chosen power is about to do. */
-export type CastView = { k: 'hook'; l: Line } | { k: 'smoke'; p: Puff } | { k: 'blade'; s: Shot; ids: number[] } | { k: 'mind'; id: number; x: number; y: number; also?: number[] } | { k: 'shadow'; s: Step } | { k: 'voice'; x: number; y: number; ids: number[] } | { k: 'tele'; all: Grab[]; on: Grab | null } | { k: 'laser'; l: Laser } | { k: 'ice'; a: number; R: number; half: number; ids: number[]; jump: boolean } | { k: 'blast'; a: number; R: number; half: number; ids: number[]; jump: boolean }; export type Marks = { /** Things, not men, that this would do something to. */ plus?: Extra[] };
+export type CastView = { k: 'breath'; x: number; y: number; ids: number[] } | { k: 'hook'; l: Line } | { k: 'smoke'; p: Puff } | { k: 'blade'; s: Shot; ids: number[] } | { k: 'mind'; id: number; x: number; y: number; also?: number[] } | { k: 'shadow'; s: Step } | { k: 'voice'; x: number; y: number; ids: number[] } | { k: 'tele'; all: Grab[]; on: Grab | null } | { k: 'laser'; l: Laser } | { k: 'ice'; a: number; R: number; half: number; ids: number[]; jump: boolean } | { k: 'blast'; a: number; R: number; half: number; ids: number[]; jump: boolean }; export type Marks = { /** Things, not men, that this would do something to. */ plus?: Extra[] };
 export const KINDS: Record<Kind, string> = { gun: 'Gunman', thug: 'Thug', shot: 'Shotgun', look: 'Lookout', taker: 'Hostage-taker' };
 
 export class Scene {
@@ -70,6 +70,7 @@ export class Scene {
   cam = { x: 0, y: 0, z: 1, panX: 0, panY: 0, sx: 0, sy: 0 }; private lastHero = [0, 0]; w = 100; h = 100; private flashLife = 0; private time = 0;
 
   out: Outside;
+  private dread = 0;
   /** Whoever got you, if you never saw him. */ killer: { x: number; y: number; g: number; t: number; far: boolean } | null = null; private hit: { x: number; y: number; g: number; tick: number } | null = null;
   constructor(private app: Application, private lv: Level) {
     this.out = new Outside(lv);
@@ -134,6 +135,10 @@ export class Scene {
       if (e.name === 'sham') this.burst('dust', 10, e.x, e.y, 0, 0, 3, 0.13, 0.4, f); if (e.name === 'unsham') this.rings.push({ x: e.x, y: e.y, r: v, t: 0, what: 'slam' });
       if (e.name === 'stop' || e.name === 'unstop') this.rings.push({ x: e.x, y: e.y, r: e.name === 'stop' ? 16 : 7, t: 0, what: 'slam' });
       if (e.name === 'forget') { this.rings.push({ x: e.x, y: e.y, r: T.forgetReach, t: 0, what: 'slam' }); this.stars.push({ x: e.x, y: e.y, t: 0, big: 1.3, col: 0xb9a6ff }); } if (e.name === 'forgot') this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.4, col: 0xb9a6ff });
+      if (e.name === 'dread') { this.dread = 1; this.shake(0.06, 0.06); }
+      if (e.name === 'huff') for (let i = 0; i < 46; i++) this.burst('dust', 1, e.x + v * i * 0.22, e.y + (Math.random() - 0.5) * 1.6, v * (13 + Math.random() * 9), 0, 1.5, 0.1 + Math.random() * 0.12, 0.7, f);
+      if (e.name === 'pact') { this.rings.push({ x: e.x, y: e.y, r: v, t: 0, what: 'slam' }); this.stars.push({ x: e.x, y: e.y, t: 0, big: 1.6, col: 0xff3048 }); this.shake(0.12, 0.12); } if (e.name === 'taken') this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.7, col: 0xff3048 });
+      if (e.name === 'holed') { this.rings.push({ x: e.x, y: e.y, r: 5, t: 0, what: 'slam' }); this.shake(0.25, 0.2); this.burst('spark', 24, e.x, e.y, 0, 0, 9, 0.08, 0.6, f); } if (e.name === 'herd') this.shake(0.3, 0.2);
       if (e.name === 'crawl' || e.name === 'counter' || e.name === 'guise' || e.name === 'roll' || e.name === 'lunge' || e.name === 'web') this.burst('dust', 10, e.x, e.y, 0, 0, 4, 0.13, 0.4, f);
       if (e.name === 'melt') { this.flash.position.set(e.x * S, e.y * S); this.flash.tint = 0xb8ff3a; this.flash.scale.set(13); this.flashLife = 2.2; this.stars.push({ x: e.x, y: e.y, t: 0, big: v * 0.6, col: 0xb8ff3a }); this.rings.push({ x: e.x, y: e.y, r: v, t: 0, what: 'slam' }); this.shake(0.35, 0.3); } if (e.name === 'magnet' || e.name === 'lift') { this.rings.push({ x: e.x, y: e.y, r: v, t: 0, what: 'slam' }); this.shake(0.1, 0.1); }
       if (e.name === 'stomp' || e.name === 'grow') { this.burst('dust', 14, e.x, e.y, 0, 0, 5, 0.16, 0.5, f); this.shake(e.name === 'grow' ? 0.25 : 0.12, 0.18); }
@@ -238,7 +243,7 @@ export class Scene {
       case 'hang': { const a = Math.sin(this.hero.ph) * 0.16; return pose({ hip: [-0.24, 0.72], neck: [0.24, 0.74], head: [0.43, 0.62], hl: [0.12 - a, 1.08], hr: [0.46 + a, 1.08], fl: [-0.5 + a, 1.06], fr: [-0.16 - a, 1.06] }); }
       case 'cling': return pose({ hip: [-0.12, 0.62], neck: [-0.02, 1.13], head: [0, 1.33], hr: [0.27, 1.5], hl: [0.27, 1.12], fl: [0.24, 0.12], fr: [0.24, 0.42] });
       case 'climb': { const a = Math.sin(h.y * 4.2); return pose({ hip: [-0.16, 0.7], neck: [-0.04, 1.22], head: [0, 1.42], hr: [0.17, 1.4 + a * 0.22], hl: [0.17, 1.4 - a * 0.22], fl: [0.15, 0.25 + a * 0.18], fr: [0.15, 0.25 - a * 0.18] }); }
-      case 'mantle': return pose({ hip: [0, 0.6], neck: [0.2, 1.02], head: [0.3, 1.2], hr: [0.42, 0.62], hl: [0.36, 0.56], fl: [-0.2, 0.05], fr: [0.3, 0.3] });
+      case 'mantle': if (h.t < 0.11) return pose({ hip: [0.02, 0.62], neck: [0.1, 1.14], head: [0.14, 1.34], hr: [0.4, 1.56], hl: [0.34, 1.5], fl: [-0.12, -0.02], fr: [0.2, 0.3] }); return pose({ hip: [0, 0.6], neck: [0.2, 1.02], head: [0.3, 1.2], hr: [0.42, 0.62], hl: [0.36, 0.56], fl: [-0.2, 0.05], fr: [0.3, 0.3] });
       case 'pin': { const q = this.punch; if (h.tumble > 0) return pose({ rot: (1 - h.tumble) * -7, hip: [0, 0.6], neck: [0.2, 1.05], head: [0.3, 1.2], hl: [0.4, 0.7], hr: [0.45, 0.5], fl: [0.25, 0.3], fr: [0.35, 0.15] }); return pose({ hip: [-0.02, 0.5], neck: [0.18 + q * 0.1, 0.98 - q * 0.08], head: [0.28 + q * 0.12, 1.16 - q * 0.1], hr: q > 0.45 ? [0.52, 0.34] : [-0.05, 1.28], hl: [0.42, 0.42], fl: [-0.34, 0.02], fr: [0.3, 0.05] }); }
       case 'strike': return pose({ hip: [0.08, 0.8], neck: [0.26, 1.3], head: [0.32, 1.5], hr: this.punch > 0.4 ? [0.78, 1.42] : [0.1, 1.2], hl: [0.16, 1.16], fl: [-0.34, 0], fr: [0.36, 0] });
       case 'choke': return pose({ hip: [-0.06, 0.82], neck: [0.03, 1.34], head: [0.0, 1.55], hr: [0.46, 1.36], hl: [0.36, 1.26], fl: [-0.28, 0], fr: [0.12, 0] });
@@ -266,7 +271,7 @@ export class Scene {
   }
 
   private drawSmoke(w: World) {
-    const g = this.fxG; for (const s of w.smoke) { const k = Math.min(1, s.t / 1.2), gas = w.ups.includes('smoke.gas'); for (let i = 0; i < 26; i++) { const a = i * 2.4 + this.time * (i % 2 ? 0.25 : -0.2), r = s.r * (0.12 + ((i * 37) % 60) / 85), R = s.r * (0.36 + ((i * 13) % 10) / 42) * (0.6 + k * 0.4); g.circle((s.x + Math.cos(a) * r) * S, (s.y + Math.sin(a) * r * 0.72) * S, R * S).fill({ color: gas ? [0xa6d06a, 0x86b854, 0xc4e290][i % 3] : [0xaab3c8, 0x8f9ab4, 0xc2cada][i % 3], alpha: 0.42 * k }); } }
+    const g = this.fxG; this.pit(w); for (const s of w.smoke) { const k = Math.min(1, s.t / 1.2), gas = w.ups.includes('smoke.gas'); for (let i = 0; i < 26; i++) { const a = i * 2.4 + this.time * (i % 2 ? 0.25 : -0.2), r = s.r * (0.12 + ((i * 37) % 60) / 85), R = s.r * (0.36 + ((i * 13) % 10) / 42) * (0.6 + k * 0.4); g.circle((s.x + Math.cos(a) * r) * S, (s.y + Math.sin(a) * r * 0.72) * S, R * S).fill({ color: gas ? [0xa6d06a, 0x86b854, 0xc4e290][i % 3] : [0xaab3c8, 0x8f9ab4, 0xc2cada][i % 3], alpha: 0.42 * k }); } }
     const h = w.hero; if (h.st === 'zip') g.moveTo((h.x + h.f * 0.3) * S, (h.y - 1.3) * S).lineTo(h.mx1 * S, h.my1 * S).stroke({ width: 3, color: 0xe9ecf6 });
     if (h.phase > 0) { const k = h.phase < 0.6 ? 0.5 + Math.sin(this.time * 28) * 0.5 : 1; for (let i = 0; i < 3; i++) g.ellipse(h.x * S, (h.y - h.h * 0.5) * S, (0.55 + i * 0.13 + Math.sin(this.time * 9 + i) * 0.04) * S, (h.h * 0.58 + i * 0.1) * S).stroke({ width: 3 - i * 0.7, color: 0xb8ff3c, alpha: k * (0.9 - i * 0.25) }); }
     for (const q of w.snares) { g.ellipse(q.x * S, (q.y - 0.03) * S, 0.34 * S, 0.075 * S).stroke({ width: 4, color: 0xe6c79a }); g.moveTo((q.x + 0.34) * S, (q.y - 0.03) * S).lineTo((q.x + 0.55) * S, (q.y - 0.02) * S).stroke({ width: 4, color: 0xe6c79a }); }
@@ -351,7 +356,7 @@ export class Scene {
       const c = Math.cos(r.p.rot), s = Math.sin(r.p.rot), at = (a: number, b: number) => [d.head[0] + (a * c - b * s) * F * S, d.head[1] - (a * s + b * c) * S]; g.poly([at(-0.15, -0.08), at(-0.15, 0.08), at(-0.04, 0.16), at(0.11, 0.1), at(0.04, 0.05), at(-0.07, 0)].flat()).fill([0x4a2c1f, 0x1f1a22, 0x8a5a30, 0x6b6470][q.id % 4]);
       if (q.st === 'held') g.moveTo(d.hip[0] - q.f * 0.2 * S, d.hip[1] - 0.12 * S).lineTo(d.hip[0] - q.f * 0.08 * S, d.hip[1] - 0.02 * S).stroke({ width: 5, color: 0xf1ead9 });
     }
-    this.wolf(g, w, dt);
+    this.wolf(g, w, dt); this.goats(g, w); this.boxes(g, w);
     for (const who of w.guards) {
       const e = Object.create(who, { f: { value: this.face(this.rigs[who.id], who.f, gdt) } }) as Guard; // drawn on the way round
       if (e.gone > T.abductTime) this.light(g, e, w); if (e.st === 'away' || (e.rope && e.y - 1.2 < this.out.hatch)) continue; if (e.frog > 0 && (e.st === 'stun' || e.st === 'ko')) { this.frog(g, e, lerp(e.px, e.x, al), lerp(e.py, e.y, al)); continue; } const r = this.rigs[e.id], x = lerp(e.px, e.x, al), y = lerp(e.py, e.y, al) - (e.snag && e.st === 'ko' ? 1.95 : 0); r.ph += (Math.abs(e.x - e.px) * (e.stair >= 0 ? 1.3 : 1) * (gdt * 60)) * (Math.abs(e.vx) > 2 ? 3.1 : 4.2);
@@ -431,6 +436,24 @@ export class Scene {
     g.poly([P(-0.95, 0.72), P(-0.55, 0.75), P(0.35, 0.86), P(0.5, 1.0), P(0.58, 1.16), P(0.66, 1.0), P(0.76, 0.96), P(1.02, 0.8), P(1.0, 0.7), P(0.7, 0.68), P(0.5, 0.48), P(0, 0.44), P(-0.5, 0.42), P(-0.6, 0.58)].flat()).fill({ color: c, alpha: al }).stroke({ width: 3, color: c, alpha: al, join: 'round' });
     const [ex, ey] = P(0.74, 0.88); g.circle(ex, ey, 3.5).fill({ color: 0xffd34d, alpha: al });
   }
+  /** Goats. */
+  private goats(g: Graphics, w: World) {
+    for (const b of w.herd) for (let i = 0; i < 9; i++) {
+      const u = -((i * 0.83) % 4.6) + 0.5, z = (i * 0.37) % 1, a = this.time * 21 + i * 1.7, x = b.x + b.f * u, y = b.y - Math.abs(Math.sin(a / 2)) * 0.22, s = 0.85 + z * 0.3, c = [0xe9e4d6, 0xb9a78c, 0x6d5a48][i % 3], d = [0xb8b2a2, 0x8a7a62, 0x473a2e][i % 3], P = (p: number, q: number) => [(x + p * b.f * s) * S, (y - q * s) * S], fade = b.t < 0.15 ? b.t / 0.15 : 1; if (this.hidden(w, x, b.y)) continue;
+      for (const [n, o] of [-0.3, -0.2, 0.2, 0.3].entries()) { const k = Math.sin(a + (n % 2) * 0.8 + (n > 1 ? 2.3 : 0)) * 0.22; g.moveTo(...(P(o, 0.42) as [number, number])).lineTo(...(P(o + k, 0.02) as [number, number])).stroke({ width: 0.075 * S, color: n % 2 ? c : d, cap: 'round', alpha: fade }); }
+      g.poly([P(-0.44, 0.5), P(-0.4, 0.74), P(0.24, 0.76), P(0.42, 1.0), P(0.56, 1.02), P(0.76, 0.86), P(0.72, 0.76), P(0.5, 0.74), P(0.36, 0.44), P(-0.32, 0.4)].flat()).fill({ color: c, alpha: fade }).stroke({ width: 3, color: c, join: 'round', alpha: fade });
+      g.moveTo(...(P(0.46, 1.02) as [number, number])).quadraticCurveTo(...(P(0.36, 1.26) as [number, number]), ...(P(0.2, 1.2) as [number, number])).stroke({ width: 5, color: 0x3a3026, cap: 'round', alpha: fade }).poly([P(0.62, 0.76), P(0.7, 0.76), P(0.62, 0.58)].flat()).fill({ color: d, alpha: fade }); const [ex, ey] = P(0.58, 0.92); g.circle(ex, ey, 2.4).fill(0x11131b);
+    }
+  }
+  /** Is there a wall between the front of the herd and here? The back of it hasn't come through yet. */
+  private hidden(w: World, x: number, y: number) { const b = w.herd.find((q) => Math.abs(q.y - y) < 0.1); return !!b && w.lv.solids.some((s) => s.y1 > y - 1 && s.y0 < y - 0.3 && s.x0 < Math.max(b.x, x) && s.x1 > Math.min(b.x, x)); }
+  private pit(w: World) {
+    const q = w.hole; if (!q) return; const g = this.fxG, k = Math.min(1, q.t * 5) * Math.min(1, (T.holeTime - q.t) * 9 + 0.15), R = 0.62 * k * S, x = q.x * S, y = q.y * S;
+    for (let i = 0; i < 26; i++) { const a = i * 2.399 + this.time * 5, d = ((i * 0.137 + 1 - ((this.time * 0.9) % 1)) % 1), D = R + d * d * 3.6 * S * k, X = x + Math.cos(a + d * 2) * D, Y = y + Math.sin(a + d * 2) * D * 0.8; g.moveTo(X, Y).lineTo(x + Math.cos(a + d * 2 + 0.25) * D * 0.88, y + Math.sin(a + d * 2 + 0.25) * D * 0.7).stroke({ width: 4 * (1 - d) + 1, color: i % 3 ? 0xb48cff : 0xffd9a0, alpha: (1 - d) * k, cap: 'round' }); }
+    g.circle(x, y, R * 1.5).fill({ color: 0x6a3cff, alpha: 0.18 }).ellipse(x, y, R * 1.9, R * 0.45).stroke({ width: 7 * k, color: 0xffc88a, alpha: 0.85 }).circle(x, y, R).fill(0x020208).stroke({ width: 4, color: 0xd8b8ff }).moveTo(x - R * 1.8, y + R * 0.16).quadraticCurveTo(x, y + R * 0.62, x + R * 1.8, y + R * 0.16).stroke({ width: 5 * k, color: 0xffe2b8 });
+  }
+  /** Twelve of them. */
+  private boxes(g: Graphics, w: World) { const p = w.pizza; if (!p) return; for (let i = 0; i < 12; i++) { const y = p.y - i * 0.085, o = Math.sin(i * 12.9) * 0.05; g.rect((p.x + o - 0.3) * S, (y - 0.08) * S, 0.6 * S, 0.075 * S).fill(i % 2 ? 0xe9dcc0 : 0xd8c8a6).rect((p.x + o - 0.3) * S, (y - 0.025) * S, 0.6 * S, 0.02 * S).fill(0xb83a2a); } }
   private frog(g: Graphics, e: World['guards'][0], x: number, y: number) {
     const t = (this.time * 0.9 + e.id * 0.37) % 1, up = e.st === 'stun' && t < 0.35 ? Math.sin(t / 0.35 * Math.PI) : 0, f = Math.sin(e.id * 5 + Math.floor(this.time * 0.9 + e.id * 0.37)) > 0 ? 1 : -1, Y = y - up * 0.4, P = (a: number, b: number) => [(x + a * f) * S, (Y - b * (1 - up * 0.12)) * S], c = e.frog < 1.5 && e.st === 'stun' && Math.sin(this.time * 25) > 0 ? 0xb8f28a : 0x5fb04a, d = 0x3f7f35;
     g.ellipse(x * S, (y + 0.01) * S, 0.3 * S, 0.05 * S).fill({ color: 0x05070e, alpha: 0.35 }); g.poly([P(-0.3, 0.02), P(-0.34, 0.2 - up * 0.2), P(-0.12, 0.3), P(0.02, 0.02)].flat()).fill(d).stroke({ width: 5, color: d, join: 'round' });
@@ -518,6 +541,8 @@ export class Scene {
       if (b.what === 'claw') { g.moveTo(b.x * S, b.y * S).quadraticCurveTo((b.x + b.x2) / 2 * S + (b.x2 - b.x) * 0.3 * S, (b.y + b.y2) / 2 * S - 0.2 * S, b.x2 * S, b.y2 * S).stroke({ width: 9 * k, color: 0xffffff, alpha: k, cap: 'round' }); b.t += dt * 2.5; continue; }
       if (b.what === 'web') { g.moveTo(b.x * S, b.y * S).lineTo(b.x2 * S, b.y2 * S).stroke({ width: 6 * k, color: 0xf2f6ff, alpha: k }); continue; }
       if (b.what === 'link') { g.moveTo(b.x * S, b.y * S).lineTo(b.x2 * S, b.y2 * S).stroke({ width: 14 * k, color: 0xff6f8a, alpha: k * 0.7, cap: 'round' }); continue; }
+      if (b.what === 'breath') { b.t += dt * 0.4; g.poly([b.x * S, b.y * S - 5 * k, b.x2 * S, b.y2 * S, b.x * S, b.y * S + 5 * k]).fill({ color: 0xffffff, alpha: k }); continue; }
+      if (b.what === 'rang') { b.t += dt * 3.2; const q = Math.min(1, b.t), X = lerp(b.x, b.x2, q) * S, Y = lerp(b.y, b.y2, q) * S, a = this.time * 26, P = (u: number, v: number) => [X + (u * Math.cos(a) - v * Math.sin(a)) * S, Y + (u * Math.sin(a) + v * Math.cos(a)) * S]; g.poly([P(-0.26, -0.2), P(-0.18, -0.25), P(0.08, 0), P(-0.18, 0.25), P(-0.26, 0.2), P(-0.08, 0)].flat()).fill(0xe0a050).stroke({ width: 2, color: 0x070b18 }); continue; }
       if (b.what === 'rocket') { b.t += dt * 3; g.moveTo(b.x * S, b.y * S).lineTo(b.x2 * S, b.y2 * S).stroke({ width: 16 * k, color: 0xffb070, alpha: k * 0.8, cap: 'round' }); continue; }
       if (b.what === 'hex' || b.what === 'bees' || b.what === 'drain') { b.t += dt * 1.5; for (let i = 0; i < 9; i++) { const q = Math.min(1, b.t * 1.7) * (1 - i * 0.05), X = lerp(b.x, b.x2, q) * S + Math.sin(this.time * 30 + i * 2) * 9, Y = lerp(b.y, b.y2, q) * S + Math.cos(this.time * 26 + i * 3) * 9; g.circle(X, Y, 8 - i * 0.6).fill({ color: b.what === 'drain' ? (i % 2 ? 0xff3b4e : 0x8a1020) : b.what === 'bees' ? (i % 2 ? 0xffc62e : 0x2a1c08) : i % 2 ? 0x8ee05a : 0xd29bff, alpha: k }); } continue; }
       if (b.what === 'gun') { b.t += dt; const q = Math.min(1, b.t * 1.4) ** 2, X = lerp(b.x, b.x2, q) * S, Y = lerp(b.y, b.y2, q) * S, a = b.t * 14, c = Math.cos(a) * 0.17 * S, n = Math.sin(a) * 0.17 * S; g.moveTo(X - c, Y - n).lineTo(X + c, Y + n).stroke({ width: 0.09 * S, color: 0x0b0d14 }).moveTo(X - c, Y - n).lineTo(X - c - n * 0.6, Y - n + c * 0.6).stroke({ width: 0.08 * S, color: 0x0b0d14 }); g.moveTo(X, Y).lineTo(b.x * S, b.y * S).stroke({ width: 2, color: 0x7fd4ff, alpha: 0.4 * k }); continue; }
@@ -557,6 +582,8 @@ export class Scene {
       const col = c.k === 'ice' ? 0xbfe8ff : 0xffd34d; g.moveTo(hx * S, hy * S).arc(hx * S, hy * S, c.R * S, c.a - Math.min(Math.PI, c.half), c.a + Math.min(Math.PI, c.half)).closePath().fill({ color: col, alpha: 0.16 }).stroke({ width: 3, color: col, alpha: 0.8 });
       for (const i of c.ids) { const e = w.guards[i]; g.circle(e.x * S, (e.y - 0.9) * S, 1.05 * S).stroke({ width: 5, color: col }); if (c.k === 'blast') { const A = c.half > 3 ? (e.x < hx ? Math.PI : 0) : c.a, X = (e.x + Math.cos(A) * 1.3) * S, Y = (e.y - 0.9 + Math.sin(A) * 1.3) * S, u = Math.cos(A), v = Math.sin(A); g.moveTo(X, Y).lineTo(X + u * 34, Y + v * 34).stroke({ width: 5, color: col }).poly([X + u * 48, Y + v * 48, X + u * 32 - v * 10, Y + v * 32 + u * 10, X + u * 32 + v * 10, Y + v * 32 - u * 10]).fill(col); } }
       if (c.jump) { const u = -Math.cos(c.a), v = -Math.sin(c.a); for (let i = 1; i < 4; i++) { const X = (hx + u * (0.6 + i * 0.45)) * S, Y = (hy + v * (0.6 + i * 0.45)) * S; g.moveTo(X - u * 10 - v * 14, Y - v * 10 + u * 14).lineTo(X, Y).lineTo(X - u * 10 + v * 14, Y - v * 10 - u * 14).stroke({ width: 5, color: C.mint, alpha: 1 - i * 0.2, join: 'round' }); } }
+    } else if (c.k === 'breath') {
+      const h = w.hero; g.moveTo(h.x * S, (h.y - 0.95) * S).lineTo(c.x * S, (c.y - 0.95) * S).stroke({ width: 5, color: 0xffc400, alpha: 0.8 }); dash(c.x, c.y - 0.95, 0xffc400); for (const i of c.ids) { const e = w.guards[i]; g.circle(e.x * S, (e.y - 1) * S, 0.75 * S).stroke({ width: 4, color: 0xffc400 }); }
     } else if (c.k === 'shadow') {
       const col = c.s.ok ? 0xb9a5ff : C.danger; dash(c.s.x, c.s.y - 0.8, col); if (c.s.ok) { drawFigure(g, c.s.x, c.s.y, w.hero.f, pose(), { near: 0xb9a5ff, far: 0x8d78dc, body: 0xb9a5ff, head: 0xb9a5ff, hero: true, bulk: 1 }, S); g.ellipse(c.s.x * S, c.s.y * S, 0.5 * S, 0.1 * S).stroke({ width: 4, color: col }); }
       else { const x = c.s.x * S, y = (c.s.y - 0.9) * S; g.moveTo(x - 14, y - 14).lineTo(x + 14, y + 14).moveTo(x + 14, y - 14).lineTo(x - 14, y + 14).stroke({ width: 5, color: col, cap: 'round' }); }
@@ -623,6 +650,8 @@ export class Scene {
       for (let n = 0; n < 4; n++) { const hit = said.find(([a, b, c]) => Math.abs(b - y) < 28 && Math.abs(a - x) < c + W + 3); if (!hit || hit[1] - 29 < 16) break; y = hit[1] - 29; } said.push([x, y, W]); s.txt.position.set(x, y); s.txt.scale.set(k);
       g.roundRect(x - W * k, y - 13 * k, W * 2 * k, 26 * k, 7).fill(C.paper).poly(y0 > y ? [x0 - 6, y + 12 * k, x0 + 6, y + 12 * k, x0, y + 21 * k] : [x0 - 6, y - 12 * k, x0 + 6, y - 12 * k, x0, y - 21 * k]).fill(C.paper);
     }
+    this.dread = Math.max(0, w.hero.dread > 0 ? Math.max(this.dread, 0.5) : this.dread - dt * 3);
+    if (this.dread > 0 && w.hero.st !== 'dead') { const h = w.hero, k = Math.min(1, this.dread * 2), [x, y] = this.toScreen(lerp(h.px, h.x, al), lerp(h.py, h.y, al) - h.h * 0.93); g.rect(0, 0, this.w, this.h).fill({ color: 0x3a0f5a, alpha: 0.2 * k }); for (let i = 0; i < 7; i++) { const a = -Math.PI * (0.08 + (i / 6) * 0.84), c = Math.cos(a), s = Math.sin(a), p: [number, number][] = [0, 1, 2, 3, 4].map((n) => { const d = 19 + n * 6 + Math.sin(this.time * 14 + i) * 2, o = (n % 2 ? 1 : -1) * 4; return [x + c * d - s * o, y + s * d + c * o]; }); for (const [W, C2] of [[7, 0x070b18], [3.5, 0xffd34d]]) { g.moveTo(...p[0]); for (const q of p.slice(1)) g.lineTo(...q); g.stroke({ width: W, color: C2, alpha: k, join: 'round', cap: 'round' }); } } }
     if (w.hero.st === 'bound' && w.hero.tie > 0.02) { const [x, y] = this.toScreen(w.hero.x, w.hero.y - 0.7); g.circle(x, y, 46).stroke({ width: 9, color: 0x070b18, alpha: 0.7 }).moveTo(x, y - 46).arc(x, y, 46, -1.571, -1.571 + w.hero.tie * 6.283).stroke({ width: 6, color: C.mint }); }
     if (w.cops && w.cops.cuff > 0.02 && !this.title) { const [x, y] = this.toScreen(lerp(w.hero.px, w.hero.x, al), lerp(w.hero.py, w.hero.y, al) - 0.9); g.circle(x, y, 40).stroke({ width: 9, color: 0x070b18, alpha: 0.7 }).moveTo(x, y - 40).arc(x, y, 40, -1.571, -1.571 + w.cops.cuff * 6.283).stroke({ width: 6, color: 0x6fb0ff }); }
     for (const t of this.texts) t.visible = false;

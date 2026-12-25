@@ -643,6 +643,26 @@ Things to find out by playing:
 | Are stairs still too easy, or now too dangerous? | Any alarm with you upstairs |
 | Is the small map enough without the plan button? | Any call |
 
+**Added in 0.18.0**
+
+- **Stairs.** Nobody jumps along a flight when something disturbs him, a man knocked out on the stairs slides to the bottom, and a sidekick never stops halfway up. Everybody climbs like it's a climb
+- **Animation.** People turn round instead of flipping. Guards standing about check the time, scratch or stretch. Climbing over a ledge has a reach and a push
+- **Leaving.** You run off the screen, and the camera lets you go
+- **Tidier screens.** Speech bubbles keep clear of the map and hints, and prompts no longer sit on top of each other
+- **Seven milestones for showing off** in a single call, whatever becomes of the week. Each has a costume and a new power, one for each kind of hero:
+
+| Milestone | Feat | Costume | Power |
+|---|---|---|---|
+| Thirty minutes or less | Finish a call within 20 seconds | Extra olives | Pizza (Nothing) |
+| Strike | Five men down in three seconds | League night | Stampede (Animal) |
+| Raining men | Three men through windows in one call | Light showers | Huff and puff (Alien) |
+| Own goal | They shoot three of each other in one call | Neutral | Boomerang (Gadgets) |
+| Look, no powers | Everyone down, unseen, no powers | Seen enough | One breath (Trained) |
+| Working from home | Finish a call without going inside | Back in a minute | Black hole (Radiation) |
+| Walk it off | Six men down in one call while hurt | Small print | Bargain (Occult) |
+
+- **Danger sense** (Animal, always on, no milestone needed): time slows when somebody's about to shoot you. Once a call
+
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**
 

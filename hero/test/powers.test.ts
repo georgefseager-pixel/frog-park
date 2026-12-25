@@ -77,7 +77,7 @@ describe('powers', () => {
       const w = newWorld(LEVELS[['mercer', 'bank', 'flats'][k % 3]](), ALL_POWERS.slice()); let c: Cmd = N, deep = w.lv.deep + 0.2;
       for (let i = 0; i < 3000; i++) {
         if (i % 17 === 0) c = { mx: rnd() * 2 - 1, my: rnd() * 2 - 1 }; const e: Cmd = { ...c }; if (rnd() < 0.03 && canLeap(w.hero)) e.leap = leapVel(w, rnd() * 2 - 1, rnd() * 1.6 - 1, rnd()); if (rnd() < 0.03) e.pick = ALL_POWERS[Math.floor(rnd() * ALL_POWERS.length)]; if (rnd() < 0.04) e.cast = [rnd() * 24 - 12, rnd() * 16 - 8]; if (rnd() < 0.05) { const t = targets(w)[0]; if (t && t.kind !== 'exit') e.use = [t.kind, t.id]; e.hit = true; }
-        w.hero.wounds = 0; w.over = 0; w.hero.wait = i % 50 ? w.hero.wait : {}; step(w, e); const h = w.hero;
+        w.hero.wounds = 0; w.over = 0; w.gone = 0; w.hero.wait = i % 50 ? w.hero.wait : {}; step(w, e); const h = w.hero;
         if (!Number.isFinite(h.x + h.y) || h.y > deep || Math.abs(h.x) > 60) throw new Error(`lost: ${k} ${i} ${h.st} ${h.x},${h.y}`); for (const g of [...w.guards, ...w.hostages]) if (!Number.isFinite(g.x + g.y) || g.y > deep) throw new Error(`someone lost: ${k} ${i} ${g.st} ${g.x},${g.y}`);
         if (h.st === 'ground' || h.st === 'air' || h.st === 'fly') for (const b of w.lv.solids) { const m = 0.06; if (h.x + 0.29 - m > b.x0 && h.x - 0.29 + m < b.x1 && h.y - m > b.y0 && h.y - h.h + m < b.y1) throw new Error(`${k} ${i} ${h.st} in wall at ${h.x},${h.y}`); }
       }

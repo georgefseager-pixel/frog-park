@@ -1,6 +1,6 @@
 /** What you wear. You start in what you had lying about; the rest are earned, and none of them does anything. */
-export type LookId = 'rags' | 'steel' | 'blue' | 'orange' | 'robe' | 'fur' | 'gi' | 'gold' | 'black' | 'white' | 'violet' | 'mint' | 'red' | 'hearse' | 'hivis' | 'hat' | 'silk' | 'bobby' | 'cowboy' | 'sack' | 'bed' | 'riot' | 'pair' | 'scrubs' | 'safari' | 'clock' | 'swapped' | 'office' | 'muffs' | 'motley' | 'peace' | 'dash' | 'plaster' | 'plain' | 'match';
-export type Shape = 'bowler' | 'topper' | 'cap' | 'hard' | 'dial' | 'parting' | 'muff' | 'helmet' | 'ranch' | 'nightcap' | 'bag' | 'riot' | 'surgery' | 'jester' | 'daisies' | 'wings' | 'wraps' | 'bobble' | 'quiff';
+export type LookId = 'rags' | 'steel' | 'blue' | 'orange' | 'robe' | 'fur' | 'gi' | 'gold' | 'black' | 'white' | 'violet' | 'mint' | 'red' | 'hearse' | 'hivis' | 'hat' | 'silk' | 'bobby' | 'cowboy' | 'sack' | 'bed' | 'riot' | 'pair' | 'scrubs' | 'safari' | 'clock' | 'swapped' | 'office' | 'muffs' | 'motley' | 'peace' | 'dash' | 'plaster' | 'plain' | 'match' | 'pizza' | 'bowls' | 'mac' | 'ref' | 'blind' | 'cardy' | 'devil';
+export type Shape = 'bowler' | 'topper' | 'cap' | 'hard' | 'dial' | 'parting' | 'muff' | 'helmet' | 'ranch' | 'nightcap' | 'bag' | 'riot' | 'surgery' | 'jester' | 'daisies' | 'wings' | 'wraps' | 'bobble' | 'quiff' | 'sou' | 'fold' | 'specs' | 'shade' | 'peak';
 export type Top = 'goggles' | 'cowl' | 'hood' | 'ears' | 'horns' | 'crest' | 'antenna' | 'band' | 'visor' | Shape;
 type Pt = [number, number];
 const disc = (x: number, y: number, r: number): Pt[] => Array.from({ length: 14 }, (_, i) => [x + Math.cos(i * 0.449) * r, y + Math.sin(i * 0.449) * r]);
@@ -23,6 +23,11 @@ export const HATS: Record<Shape, ['c' | 'd' | 's' | number, Pt[]][]> = {
   wings: [['c', [[-0.15, 0.03], [-0.14, 0.17], [-0.02, 0.22], [0.11, 0.17], [0.15, 0.05]]], ['d', [[-0.16, 0.02], [0.16, 0.04], [0.16, 0.08], [-0.16, 0.07]]], [0xffffff, [[-0.02, 0.08], [-0.1, 0.36], [-0.17, 0.33], [-0.24, 0.36], [-0.26, 0.24], [-0.14, 0.08]]]],
   bobble: [['c', [[-0.15, 0.03], [-0.15, 0.17], [-0.03, 0.25], [0.09, 0.2], [0.15, 0.06]]], ['d', [[-0.16, 0.02], [0.16, 0.04], [0.16, 0.1], [-0.16, 0.08]]], [0xffffff, disc(-0.04, 0.29, 0.065)]],
   quiff: [[0x2a1c16, [[-0.14, -0.06], [-0.16, 0.12], [-0.06, 0.2], [0.06, 0.2], [0.2, 0.31], [0.21, 0.17], [0.13, 0.07], [0.02, 0.1], [-0.07, 0.05]]], ['d', [[-0.02, 0.0], [0.15, 0.0], [0.15, 0.07], [-0.02, 0.07]]]],
+  sou: [['c', [[-0.15, 0.05], [-0.12, 0.2], [0.0, 0.25], [0.11, 0.19], [0.15, 0.06]]], ['d', [[-0.33, -0.08], [-0.15, 0.08], [0.15, 0.08], [0.25, 0.03], [0.15, 0.04], [-0.14, 0.03]]]],
+  fold: [[0x2a1c16, [[-0.15, -0.02], [-0.15, 0.13], [-0.04, 0.2], [0.09, 0.18], [0.14, 0.08], [0.0, 0.07]]], [0x2a1c16, [[-0.08, 0.17], [-0.12, 0.29], [-0.02, 0.29], [0.0, 0.18]]], ['c', [[-0.16, -0.03], [0.16, -0.03], [0.16, 0.06], [-0.16, 0.06]]], ['c', [[-0.15, 0.04], [-0.36, 0.0], [-0.33, -0.08], [-0.15, -0.02]]]],
+  specs: [[0x9b8a78, [[-0.16, -0.08], [-0.17, 0.12], [-0.06, 0.2], [0.08, 0.19], [0.14, 0.1], [0.0, 0.08], [-0.07, -0.06]]], [0x20242e, disc(0.09, 0.0, 0.065)], [0xdff2ff, disc(0.09, 0.0, 0.043)], [0x20242e, [[-0.1, 0.0], [0.04, 0.0], [0.04, 0.02], [-0.1, 0.02]]]],
+  shade: [[0x3a2418, [[-0.15, -0.04], [-0.15, 0.13], [-0.05, 0.2], [0.09, 0.18], [0.14, 0.08], [0.0, 0.07]]], ['c', [[-0.16, 0.05], [0.15, 0.05], [0.15, 0.11], [-0.16, 0.11]]], ['d', [[0.05, 0.05], [0.29, 0.03], [0.24, 0.1], [0.06, 0.1]]]],
+  peak: [['c', [[-0.15, 0.04], [-0.14, 0.18], [0.0, 0.22], [0.12, 0.17], [0.15, 0.06]]], ['d', [[0.05, 0.03], [0.28, 0.0], [0.24, 0.08], [0.05, 0.09]]], [0xffffff, disc(0.03, 0.14, 0.045)]],
   wraps: [[0xf4f1e8, [[-0.16, 0.0], [-0.15, 0.16], [-0.04, 0.22], [0.09, 0.19], [0.15, 0.08], [0.05, 0.05]]], [0xc9c4b4, [[-0.16, 0.05], [0.12, 0.15], [0.11, 0.17], [-0.16, 0.08]]], [0xc9c4b4, [[-0.13, 0.13], [0.15, 0.07], [0.15, 0.09], [-0.12, 0.16]]], [0xf4f1e8, [[-0.14, 0.06], [-0.3, 0.02], [-0.33, -0.08], [-0.27, -0.03], [-0.13, 0.01]]], [0xe8323f, disc(-0.02, 0.15, 0.035)]],
   surgery: [['c', [[-0.15, 0.03], [-0.14, 0.17], [0.0, 0.21], [0.12, 0.15], [0.14, 0.06]]], [0xf4f7ff, [[0.0, 0.0], [0.15, 0.0], [0.13, -0.11], [0.02, -0.12]]], [0xffffff, disc(0.11, 0.16, 0.05)], [0x7d8aa6, disc(0.11, 0.16, 0.025)]],
 };
@@ -65,6 +70,13 @@ export const LOOKS: Record<LookId, Look> = {
   plaster: { name: 'Walking wounded', top: 'wraps', cape: p(0x4a5a5c, 0xa9c4c2), shade: p(0x5c5a52, 0xe4dfd0), suit: p(0x5a5850, 0xd8d3c4), body: p(0x4a5a5c, 0x9dbab8), stripe: true, short: 0.65 },
   plain: { name: 'Day off', top: 'bobble', cape: p(0x7a2434, 0xd8465c), shade: p(0x5c6070, 0xf0ece0), suit: p(0x22304e, 0x47659c), body: p(0x4a4f5a, 0x9aa2b0), stripe: true, short: 0.22 },
   match: { name: 'Family discount', top: 'quiff', cape: p(0x7a6408, 0xffe14a), shade: p(0x12507a, 0x1f8fe0), suit: p(0x0f5a34, 0x25b868), body: p(0x7a1420, 0xf0384c), stripe: true, short: 0.6 },
+  pizza: { name: 'Extra olives', top: 'peak', cape: p(0x7a1a14, 0xe8392c), shade: p(0x0f5a34, 0x2ab25c), suit: p(0x2a3044, 0x56607e), body: p(0x7a1a14, 0xf04a3a), stripe: true, short: 0.45 },
+  bowls: { name: 'League night', top: 'shade', cape: p(0x0e5a60, 0x22b8bc), shade: p(0x6a1a50, 0xe0489c), suit: p(0x3a3024, 0x8a7458), body: p(0x0e5a60, 0x2cced0), stripe: true, short: 0.4 },
+  mac: { name: 'Light showers', top: 'sou', cape: p(0x7a6408, 0xffd91f), shade: p(0x5c4a06, 0xd8ac10), suit: p(0x12304e, 0x2a5f94), body: p(0x7a6408, 0xffe34a) },
+  ref: { name: 'Neutral', top: 'peak', cape: p(0x15161c, 0x23252e), shade: p(0x5c6070, 0xf4f7ff), suit: p(0x15161c, 0x2b2e39), body: p(0x5c6070, 0xf0f2f8), stripe: true, short: 0.5 },
+  blind: { name: 'Seen enough', top: 'fold', cape: p(0x5a0c18, 0xc8182e), shade: p(0x40080f, 0x8e1020), suit: p(0x14151c, 0x262936), body: p(0x191b24, 0x323646), short: 0.8 },
+  cardy: { name: 'Back in a minute', top: 'specs', cape: p(0x4e3a24, 0xb48a5a), shade: p(0x382a1a, 0x866440), suit: p(0x34405e, 0x7488b8), body: p(0x4e3a24, 0xc49a68), short: 0.35 },
+  devil: { name: 'Small print', top: 'horns', cape: p(0x5a0a10, 0xd01828), shade: p(0x3c060a, 0x92101c), suit: p(0x15161c, 0x24262f), body: p(0x5c6070, 0xf4f1ea) },
   red: { name: 'Eviction', top: 'cowl', cape: p(0x7a1420, 0xff3b4e), shade: p(0x560c16, 0xb81f30), suit: p(0x23202c, 0x3f3a4e), body: p(0x2a2635, 0x4b455d) },
 };
 export const ALL_LOOKS = Object.keys(LOOKS) as LookId[];
