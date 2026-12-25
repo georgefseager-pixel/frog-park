@@ -12,8 +12,8 @@ const pick = (w: World, p: PowerId) => step(w, { ...N, pick: p });
 
 describe('powers', () => {
   it('do nothing unless you have them', () => { const w = only('mercer', []); for (const p of ALL_POWERS) pick(w, p); expect(w.hero.st).toBe('ground'); expect(w.hero.tool).toBe(null); expect(w.stats.volts).toBe(0); });
-  it('flight: silent, goes up, runs out, refills on the ground', () => {
-    const w = only('mercer', ['fly']); pick(w, 'fly'); const y = w.hero.y; run(w, 1.2, { mx: 0, my: -1 }); expect(w.hero.st).toBe('fly'); expect(w.hero.y).toBeLessThan(y - 4); expect(w.stats.noise).toBe(0); run(w, 4.5); expect(w.hero.st).not.toBe('fly'); expect(w.hero.fuel).toBeLessThan(0.4); run(w, 5); expect(w.hero.fuel).toBe(1);
+  it('flight: loud to start, goes up, runs out, refills on the ground', () => {
+    const w = only('mercer', ['fly']); pick(w, 'fly'); const y = w.hero.y; run(w, 1.2, { mx: 0, my: -1 }); expect(w.hero.st).toBe('fly'); expect(w.hero.y).toBeLessThan(y - 4); expect(w.stats.noise).toBeGreaterThan(0); run(w, 4.5); expect(w.hero.st).not.toBe('fly'); expect(w.hero.fuel).toBeLessThan(0.4); run(w, 5); expect(w.hero.fuel).toBe(1);
     pick(w, 'fly'); pick(w, 'fly'); expect(w.hero.st).toBe('air');
   });
   it('flight: reaches a window and opens it, and you can leap from the air', () => { const w = only('mercer', ['fly']); put(w, -1, 0); pick(w, 'fly'); run(w, 0.95, { mx: 0, my: -1 }); run(w, 0.3, { mx: 0.4, my: 0 }); expect(canLeap(w.hero)).toBe(true); const t = targets(w).find((q) => q.kind === 'pane'); expect(t).toBeTruthy(); step(w, { ...N, use: ['pane', t!.id] }); expect(w.stats.glass).toBe(0); expect(w.panes[t!.id].st).toBe(1); });
@@ -88,7 +88,7 @@ describe('powers', () => {
 });
 describe('lethal marks', () => {
   it('follow how you have grown it', () => {
-    const l = (u: string[]) => ALL_POWERS.filter((k) => lethalOf(k, u)).sort(); expect(l([])).toEqual(['ice', 'laser']); expect(l(FULL)).toEqual(['field', 'ice', 'laser']); expect(l(['laser.melt', 'ice.hold'])).toEqual([]);
+    const l = (u: string[]) => ALL_POWERS.filter((k) => lethalOf(k, u)).sort(); expect(l([])).toEqual(['bomb', 'ice', 'laser', 'mind']); expect(l(FULL)).toEqual(['bomb', 'field', 'ice', 'laser', 'mind']); expect(l(['laser.melt', 'ice.hold', 'bomb.flash', 'mind.lull'])).toEqual([]);
   });
   it('replays keep how it was grown and how the city was, and old ones still play', () => { const r = new Recorder('bank', ['fly'], ['fly.owl'], ['torch'], true); r.push(N); const d = load(r.save()); expect([d.ups, d.city, d.again]).toEqual([['fly.owl'], ['torch'], true]); const o = JSON.parse(r.save()); delete o.ups; delete o.city; delete o.again; const q = load(JSON.stringify(o)); expect([q.ups, q.city, q.again]).toEqual([FULL, [], false]); });
   it('drop powers that no longer exist from old replays', () => { const r = new Recorder('bank', ['see' as PowerId, 'fly']); r.push(N); expect(load(r.save()).kit).toEqual(['fly']); });

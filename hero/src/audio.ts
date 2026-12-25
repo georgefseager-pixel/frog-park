@@ -1,7 +1,7 @@
 /** All sound is made in code. Nothing to download. */
 export class Sound {
   private c: AudioContext | null = null; private out!: GainNode; private nb!: AudioBuffer; private layers: GainNode[] = []; private low!: BiquadFilterNode; vol = 0.8; private beat = 0; private next = 0; private tension = 0;
-  private stale = false;
+  private stale = false; /** Somebody left the music on. */ club = false;
   /** Called on every touch. Phones often won't restart audio after you've been in another tab, or say they have and stay silent, so the first touch back starts afresh. */
   unlock() {
     if (this.c && this.stale) { const old = this.c; this.c = null; this.layers = []; this.stale = false; try { void old.close().catch(() => {}); } catch { /* already closed */ } }
@@ -86,6 +86,21 @@ export class Sound {
       case 'gswing': this.n(0.16, 'bandpass', 500, 1200, 0.32); break;
       case 'leave': this.o('triangle', 294, 196, 0.5, 0.14); break;
       case 'clear': [196, 247, 294, 392].forEach((f, i) => this.o('triangle', f, f, 0.8, 0.17, 0.25 + i * 0.1)); break;
+      case 'clonk': [310, 744, 1290].forEach((q, i) => this.o('triangle', q, q * 0.96, 0.35 - i * 0.08, 0.3)); this.n(0.05, 'lowpass', 1600, 300, 0.7); break;
+      case 'hook': this.n(0.05, 'highpass', 1800, 900, 0.5); this.n(0.35, 'bandpass', 900, 3800, 0.35, 3, 0.03); this.o('triangle', 1400, 900, 0.08, 0.2, 0.28); break;
+      case 'smoke': this.o('sine', 160, 60, 0.15, 0.5); this.n(0.9, 'bandpass', 2600, 700, 0.4, 0.7, 0.04); break;
+      case 'blade': this.n(0.14, 'highpass', 2600, 6500, 0.35); this.o('triangle', 2600, 3400, 0.09, 0.07); break;
+      case 'plant': this.n(0.04, 'bandpass', 700, 500, 0.4, 3); this.o('square', 1320, 1320, 0.05, 0.08, 0.1); this.o('square', 1760, 1760, 0.05, 0.08, 0.18); break;
+      case 'boom': this.o('sine', 120, 20, 1.3, 1); this.n(0.9, 'lowpass', 4000, 60, 1); this.n(1.6, 'lowpass', 500, 50, 0.6, 1, 0.1); this.o('sawtooth', 200, 30, 0.4, 0.5); break;
+      case 'flash': this.n(0.25, 'highpass', 1500, 5000, 1); this.o('sine', 3100, 3000, 1.6, 0.09); this.o('sine', 140, 40, 0.3, 0.7); break;
+      case 'phase': this.o('sine', 300, 1300, 0.45, 0.16); this.o('sine', 304, 1210, 0.5, 0.16); this.n(0.4, 'bandpass', 600, 2800, 0.18, 5); break;
+      case 'mind': this.o('sine', 720, 180, 0.7, 0.2); this.o('sine', 762, 170, 0.8, 0.2); this.o('sawtooth', 90, 70, 0.6, 0.12); break;
+      case 'item': [659, 988, 1319].forEach((q, i) => this.o('triangle', q, q, 0.22, 0.16, i * 0.07)); break;
+      case 'done': [294, 440, 587, 880].forEach((q, i) => this.o('triangle', q, q, 0.55, 0.15, i * 0.09)); break;
+      case 'armed': this.o('square', 620, 620, 0.18, 0.18); this.o('square', 620, 620, 0.18, 0.18, 0.28); this.o('square', 930, 930, 0.4, 0.18, 0.56); break;
+      case 'fuse': this.o('square', v < 11 ? 1240 : 880, v < 11 ? 1240 : 880, 0.07, 0.14); break;
+      case 'title': this.o('sine', 70, 32, 0.9, 1); this.n(0.3, 'lowpass', 1800, 90, 0.8); [147, 220, 294, 370, 440].forEach((q, i) => this.o('sawtooth', q, q, 1.6, 0.07, 0.12 + i * 0.05)); [587, 880, 1175].forEach((q, i) => this.o('triangle', q, q, 1.2, 0.09, 0.5 + i * 0.09)); break;
+      case 'broke': this.n(0.05, 'highpass', 2500, 5000, 0.9); this.n(0.9, 'highpass', 4200, 7000, 0.4); this.o('sine', 82, 22, 1.8, 1); [440, 415, 311, 208].forEach((q, i) => this.o('sawtooth', q, q * 0.7, 1.3, 0.1, i * 0.12)); break;
       case 'tap': this.n(0.02, 'highpass', 1500, 1200, 0.2); break;
     }
   }
@@ -98,6 +113,7 @@ export class Sound {
       const at = this.next - t, b = this.beat++ % 32, bar = Math.floor(b / 8), root = [55, 55, 65.4, 49][bar];
       if (b % 8 === 0) { this.o('triangle', root, root, 1.3, 0.34, at, this.layers[0]); this.o('sine', root * 3, root * 3, 1.5, 0.05, at, this.layers[0]); }
       if (b % 8 === 5) this.o('triangle', root * 1.5, root * 1.5, 0.3, 0.22, at, this.layers[0]); if (b === 14 || b === 27) this.o('sine', root * 7.2, root * 7.12, 1.1, 0.045, at, this.layers[0]);
+      if (this.club && b % 2 === 0) { this.o('sine', 105, 40, 0.2, 0.75, at, this.layers[0]); this.o('sawtooth', root * 2, root * 2, 0.12, 0.1, at + 0.117, this.layers[0]); }
       if (b % 4 === 0) this.o('sine', 125, 38, 0.2, 0.85, at, this.layers[1]); this.o('sawtooth', root * (b % 3 ? 2 : 4), root * 2, 0.09, 0.12, at, this.layers[1]);
       this.next += 0.235;
     }

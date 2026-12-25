@@ -1,22 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { generate, isCode } from '../src/sim/gen';
-import { adapt, CALLS, scout, newRun, origins, rewards, slotsAt, take } from '../src/sim/run';
-import { POWERS, slotted, type PowerId } from '../src/sim/powers';
-import { UPS } from '../src/sim/ups';
+import { adapt, CALLS, scout, newRun, firsts, rewards, slotsAt, take } from '../src/sim/run';
+import { ALL_ORIGINS, POWERS, slotted, type PowerId } from '../src/sim/powers';
+import { fromOf, UPS } from '../src/sim/ups';
 import { LEVELS, regroup } from '../src/sim/level';
 import { newWorld, spanOf, step } from '../src/sim/sim';
-describe('a night', () => {
+describe('a week', () => {
   it('always has three different rewards, never both roads, never too many powers', () => {
     const seen = new Set<string>(); let fused = 0;
     for (let n = 0; n < 3000; n++) {
-      const r = newRun(), o = origins(Math.random); expect(new Set(o.map((k) => POWERS[k].family)).size).toBe(3); take(r, o[n % 3]);
+      const r = newRun(); r.origin = ALL_ORIGINS[n % 4]; const o = firsts(r.origin, Math.random); expect(new Set(o).size).toBe(3); expect(o.every((k) => POWERS[k].from === r.origin)).toBe(true); take(r, o[(n >> 2) % 3]);
       for (let i = 0; i < CALLS; i++) {
-        const c = scout(r, Math.random); expect(new Set(c.map((q) => q.split('-')[0])).size).toBe(3); expect(c.every(isCode)).toBe(true); expect(scout(r, Math.random)).toBe(c); r.next = []; r.done.push({ id: c[n % 3], a: '', b: '', dead: 0, saved: 0, lost: 0, left: false }); if (i === CALLS - 1) break;
-        const q = rewards(r, Math.random); expect(new Set(q).size).toBe(3); q.forEach((k) => seen.add(k)); if (i === 0) expect(q.filter((k) => UPS[k]?.p === r.kit[0]).length).toBeGreaterThanOrEqual(2); if (q.some((k) => UPS[k]?.and)) fused++;
+r.done.push({ id: 'x', a: '', b: '', dead: 0, saved: 0, lost: 0, left: false }); if (i === CALLS - 1) break;
+        const q = rewards(r, Math.random); expect(new Set(q).size).toBe(3); expect(q.filter((k) => { const f = fromOf(k); return f && f !== r.origin && !r.kit.includes(UPS[k]?.p as PowerId); }).length).toBeLessThanOrEqual(2); q.forEach((k) => seen.add(k)); if (i === 0) expect(q.filter((k) => UPS[k]?.p === r.kit[0]).length).toBeGreaterThanOrEqual(2); if (q.some((k) => UPS[k]?.and)) fused++;
         const pick = q[Math.floor(Math.random() * 3)]; expect(r.kit.includes(pick as PowerId) || r.ups.includes(pick)).toBe(false); take(r, pick); expect(slotted(r.kit).length).toBeLessThanOrEqual(slotsAt(r.done.length)); for (const u of r.ups) { if (UPS[u].not) expect(r.ups).not.toContain(UPS[u].not); if (UPS[u].needs) expect(r.ups).toContain(UPS[u].needs); }
       }
     }
     for (const u of Object.keys(UPS)) expect(seen, u).toContain(u); expect(fused).toBeGreaterThan(10);
+  });
+  it('always calls from three different places with more than one sort of job, and two for a quitter', () => {
+    for (let n = 0; n < 24; n++) { const r = newRun(); r.done.length = n % 6; if (n > 19) r.names.bad = ['quitter']; const c = scout(r, Math.random); expect(new Set(c.map((q) => q.split('-')[0])).size).toBe(n > 19 ? 2 : 3); expect(c.every(isCode)).toBe(true); expect(scout(r, Math.random)).toBe(c); expect(new Set(c.map((q) => generate(q).goal!.k)).size).toBeGreaterThan(1); }
   });
   it('the city answers what you do most, once each', () => { const r = newRun(); expect(adapt(r, { glass: 1, dark: 0, dead: 0, hard: 0 })).toBe(''); expect(adapt(r, { glass: 3, dark: 0, dead: 5, hard: 1 })).toBe('boards'); expect(adapt(r, { glass: 9, dark: 0, dead: 9, hard: 0 })).toBe(''); expect(adapt(r, { glass: 0, dark: 4, dead: 0, hard: 0 })).toBe('torch'); expect(adapt(r, { glass: 0, dark: 0, dead: 0, hard: 99 })).toBe('helmet'); expect(r.city).toEqual(['boards', 'torch', 'helmet']); });
   it('the loved get four rewards', () => { const r = newRun(); take(r, 'force'); r.done.length = 0; r.rep = 60; for (let i = 0; i < 200; i++) expect(new Set(rewards(r, Math.random)).size).toBe(4); });

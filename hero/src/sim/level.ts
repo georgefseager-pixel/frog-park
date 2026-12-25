@@ -9,9 +9,13 @@ export interface Pipe { x: number; y0: number; y1: number; side: number }
 export type Kind = 'gun' | 'thug' | 'shot' | 'look' | 'taker';
 export interface GuardDef { x: number; y: number; f: number; a: number; b: number; wait: number; kind: Kind }
 export interface Spot { x: number; y: number }
+/** What you're there for. Taking everyone down always does it too. `what` is the thing or the person. */
+export type GoalKind = 'clear' | 'free' | 'steal' | 'boss' | 'bomb';
+export interface Goal { k: GoalKind; what: string; boss?: number }
+export const goalLine = (l: Level): string => { const g = l.goal; return !g || g.k === 'clear' ? 'Take them all down' : g.k === 'free' ? 'Free the hostages' : g.k === 'steal' ? `Recover the ${g.what}` : g.k === 'boss' ? `Take down ${g.what}` : 'Defuse the bombs'; };
 export interface Level {
   /** Generated buildings carry these; the hand-made ones are looked up by id. */
-  place?: string; them?: string; danger?: number;
+  place?: string; them?: string; danger?: number; goal?: Goal; items?: Spot[]; music?: boolean; sort?: string;
   id: string; name: string; brief: string; call: string; solids: Solid[]; hostages: Spot[]; safe: Spot; exits: Spot[]; deep: number; training?: boolean; balconies: { x0: number; x1: number; y: number }[]; rooms: Room[]; panes: Pane[]; doors: DoorDef[]; stairs: Stair[];
   spans: Span[]; pipes: Pipe[]; guards: GuardDef[]; start: { x: number; y: number }; bounds: Rect;
   building: Rect; props: { k: string; x: number; y: number; f?: number }[];

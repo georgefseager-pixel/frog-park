@@ -1,6 +1,6 @@
-import { POWERS, type PowerId } from './powers';
+import { POWERS, type Origin, type PowerId } from './powers';
 /** What a power can grow into. `not` marks the other road; `and` marks a combination of two grown powers. No `p` means it isn't tied to a power. */
-export interface Up { p?: PowerId; and?: PowerId; name: string; does: string; needs?: string; not?: string; lethal?: string }
+export interface Up { from?: Origin; p?: PowerId; and?: PowerId; name: string; does: string; needs?: string; not?: string; lethal?: string }
 export const UPS: Record<string, Up> = {
   'force.break': { p: 'force', name: 'Wrecking ball', does: 'Leap through walls.', not: 'force.slam' },
   'force.through': { p: 'force', name: 'No ceiling', does: 'And through floors.', needs: 'force.break' },
@@ -43,17 +43,37 @@ export const UPS: Record<string, Up> = {
   'x.super': { p: 'fly', and: 'force', name: 'Man of steel', does: 'Fly through walls and floors.' },
   'x.hail': { p: 'ice', and: 'blast', name: 'Hailstorm', does: 'Blast a frozen man. The shards do the rest.', lethal: 'Lethal' },
   'x.night': { p: 'shadow', and: 'volt', name: 'Nightfall', does: 'Step into lit rooms. The lights go out.' },
-  'p.gun': { name: 'Pistol', does: 'Six rounds. Loud.', lethal: 'Lethal' },
-  'p.quiet': { name: 'Silencer', does: 'A quieter pistol.', needs: 'p.gun', lethal: 'Lethal' },
+  'hook.yank': { p: 'hook', name: 'Get over here', does: 'Reel a man in. He drops his gun.', not: 'hook.far' },
+  'hook.hang': { p: 'hook', name: 'Reel him out', does: 'He doesn\u2019t get up.', needs: 'hook.yank' },
+  'hook.far': { p: 'hook', name: 'Long line', does: 'Twice as far, and faster.', not: 'hook.yank' },
+  'hook.kick': { p: 'hook', name: 'Boots first', does: 'Zip into a man to knock him out.', needs: 'hook.far' },
+  'smoke.gas': { p: 'smoke', name: 'Knockout gas', does: 'Puts them to sleep.', not: 'smoke.wide' },
+  'smoke.wide': { p: 'smoke', name: 'Pea soup', does: 'Bigger. Lasts longer.', not: 'smoke.gas' },
+  'blade.fan': { p: 'blade', name: 'Handful', does: 'Three at once.', not: 'blade.edge' },
+  'blade.back': { p: 'blade', name: 'Boomerang', does: 'Hit someone and it comes back.', needs: 'blade.fan' },
+  'blade.edge': { p: 'blade', name: 'Sharpened', does: 'Stops anyone.', not: 'blade.fan', lethal: 'Lethal' },
+  'bomb.flash': { p: 'bomb', name: 'Flashbang', does: 'Blinds them instead.', not: 'bomb.big' },
+  'bomb.big': { p: 'bomb', name: 'Demolition', does: 'Bigger. Takes the floor with it.', not: 'bomb.flash', lethal: 'Lethal' },
+  'phase.floor': { p: 'phase', name: 'Sinking feeling', does: 'Drop through floors.', not: 'phase.touch' },
+  'phase.touch': { p: 'phase', name: 'Pass through', does: 'Walk through a man to knock him out.', not: 'phase.floor' },
+  'phase.long': { p: 'phase', name: 'Half-life', does: 'Lasts twice as long.' },
+  'mind.lull': { p: 'mind', name: 'Sleepwalker', does: 'He puts himself to bed.', not: 'mind.spree' },
+  'mind.spree': { p: 'mind', name: 'Old grudges', does: 'Lasts twice as long.', not: 'mind.lull', lethal: 'Lethal' },
+  'x.vanish': { p: 'hook', and: 'smoke', name: 'Vanishing act', does: 'Leave smoke behind when you zip.' },
+  'x.live': { p: 'speed', and: 'volt', name: 'Live wire', does: 'Shock everyone you run past.' },
+  'x.boo': { p: 'hide', and: 'shadow', name: 'Boogeyman', does: 'Stay invisible when you strike.' },
+  'p.gun': { from: 'gadget', name: 'Pistol', does: 'Six rounds. Loud.', lethal: 'Lethal' },
+  'p.quiet': { from: 'gadget', name: 'Silencer', does: 'A quieter pistol.', needs: 'p.gun', lethal: 'Lethal' },
   'p.knots': { name: 'Quick hands', does: 'Tie and untie instantly.' },
   'p.legs': { name: 'Cat\u2019s feet', does: 'Land without a sound.' },
 };
 /** Everything the powers could do before they had to be grown: what practice starts with. */
-export const FULL = ['force.break', 'force.through', 'force.slam', 'laser.pierce', 'fly.ram', 'fly.far', 'ice.wide', 'blast.wide', 'blast.jump', 'tele.lift', 'speed.ram', 'speed.long', 'volt.chain', 'field.back', 'x.super', 'p.gun'];
+export const FULL = ['force.break', 'force.through', 'force.slam', 'laser.pierce', 'fly.ram', 'fly.far', 'ice.wide', 'blast.wide', 'blast.jump', 'tele.lift', 'speed.ram', 'speed.long', 'volt.chain', 'field.back', 'x.super', 'hook.far', 'smoke.wide', 'blade.fan', 'phase.long', 'p.gun'];
 /** Does using it as meant kill, the way you've grown it? */
 export function lethalOf(k: PowerId, ups: string[]): string {
-  const has = (u: string) => ups.includes(u); if (k === 'laser') return has('laser.melt') ? '' : 'Lethal'; if (k === 'ice') return has('ice.hold') ? '' : 'Lethal'; if (k === 'field') return has('field.back') ? 'Lethal' : ''; return POWERS[k].lethal ?? '';
+  const has = (u: string) => ups.includes(u); if (k === 'laser') return has('laser.melt') ? '' : 'Lethal'; if (k === 'ice') return has('ice.hold') ? '' : 'Lethal'; if (k === 'field') return has('field.back') ? 'Lethal' : ''; if (k === 'blade') return has('blade.edge') ? 'Lethal' : ''; if (k === 'bomb') return has('bomb.flash') ? '' : 'Lethal'; if (k === 'mind') return has('mind.lull') ? '' : 'Lethal'; return POWERS[k].lethal ?? '';
 }
+export const fromOf = (id: string): Origin | undefined => (id in POWERS ? POWERS[id as PowerId].from : UPS[id]?.p ? POWERS[UPS[id].p!].from : UPS[id]?.from);
 export const isUp = (id: string) => id in UPS;
 /** Could this be offered to someone carrying these? */
 export function open(id: string, kit: PowerId[], ups: string[]): boolean {

@@ -15,8 +15,10 @@ export interface Deeds { dead: number; friendly: number; executed: number; ko: n
 export function verdict(d: Deeds): [string, number][] {
   const mine = Math.max(0, d.dead - d.friendly), theirs = Math.max(0, d.lost - d.oops), l: [string, number][] = [];
   if (d.oops) l.push([d.oops === 1 ? 'Hostage killed' : `${d.oops} hostages killed`, -35 * d.oops]); if (theirs) l.push([theirs === 1 ? 'Hostage lost' : `${theirs} hostages lost`, -12 * theirs]);
-  if (d.left && d.held) l.push([`${d.held} left behind`, -4 * d.held]); if (mine) l.push([`${mine} killed`, -3 * mine]); if (d.executed) l.push([`${d.executed} executed`, -2 * d.executed]);
+  if (d.held) l.push([`${d.held} left behind`, -4 * d.held]); if (mine) l.push([`${mine} killed`, -3 * mine]); if (d.executed) l.push([`${d.executed} executed`, -2 * d.executed]);
   if (d.ko + d.tied) l.push([`${d.ko + d.tied} spared`, 2 * d.ko + 3 * d.tied]); const u = Math.min(d.untied, d.saved); if (u) l.push([`${u} untied`, u]); return l;
 }
 export const moved = (rep: number, l: [string, number][]) => Math.max(-100, Math.min(100, rep + l.reduce((a, [, n]) => a + n, 0)));
-export const threatTime = (w: World, base: number) => base * (w.rep <= -2 ? 0.55 : w.rep >= 2 ? 1.5 : 1);
+export const threatTime = (w: World, base: number) => base * (w.rep <= -2 ? 0.55 : w.rep >= 2 ? 1.5 : 1) * (w.titles.includes('home') ? 1.5 : 1) * (w.titles.includes('nomercy') ? 0.7 : 1);
+/** How long a gunman takes to line you up, against the usual. */
+export const steady = (w: World) => (w.rep <= -2 ? 1.6 : 1) * (w.titles.includes('nokill') ? 0.8 : 1);
