@@ -192,3 +192,4 @@ body #app .title .tops{display:flex;gap:8px;align-items:center;width:100%;margin
 
 .trio .boon{background:#23314a;border:2px dashed #f2d36b;color:#e9eef8}.trio .boon i{color:#f2d36b}.trio .boon em{color:#f2d36b}
 #goal .soon{display:block;color:#ffc24a}#goal .soon.hot{color:#ff5c6a}
+#slots{position:relative}#slots q{quotes:none;position:absolute;top:-4px;font:400 26px/1 Anton,Impact,sans-serif;color:#ffc400;-webkit-text-stroke:5px #070b18;paint-order:stroke fill;pointer-events:none;animation:plus 1.1s ease-out both}@keyframes plus{0%{transform:translate(-50%,20%) scale(.4);opacity:0}18%{transform:translate(-50%,-70%) scale(1.25);opacity:1}35%,70%{transform:translate(-50%,-80%);opacity:1}to{transform:translate(-50%,-150%);opacity:0}}

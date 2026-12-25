@@ -8,8 +8,8 @@ import { twist, type Level, type Twist } from './level';
 import { ALL_FOES, teacher, type FoeId } from './foes';
 import { mileOf } from './miles';
 import { asksFor, skipOf, SKIPS, twists, type Ask } from './week';
-/** One run is a week: six calls, Monday to Saturday, each a choice of two buildings that have never been seen before. The last is whoever has been behind it all week. */
-export const CALLS = 6;
+/** One run is a week: seven calls, Monday to Sunday, each a choice of two buildings that have never been seen before. The last is whoever has been behind it all week. */
+export const CALLS = 7;
 export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export type City = 'boards' | 'torch' | 'helmet' | 'grim';
 export const CITY: Record<City, { name: string; does: string; news: string; sub: string }> = {
@@ -34,7 +34,7 @@ export const isFoeId = (f: unknown): f is FoeId => (ALL_FOES as unknown[]).inclu
 /** Somebody has to teach you this one, or you have to earn it. */
 export const secret = (k: string) => !!teacher(k) || !!mileOf(k);
 /** Powers this hero could have. */
-export const pool = (r: { knows: PowerId[]; lostPal?: boolean }): PowerId[] => ALL_POWERS.filter((k) => (!secret(k) || r.knows.includes(k)) && !(k === 'side' && r.lostPal));
+export const pool = (r: { knows: PowerId[] }): PowerId[] => ALL_POWERS.filter((k) => (!secret(k) || r.knows.includes(k)));
 /** Something anybody could do. */
 export const plain = (k: string) => k in POWERS && POWERS[k as PowerId].from === 'none';
 /** From outside your origin. */
@@ -43,7 +43,7 @@ export const slotsAt = (done: number) => (done >= 4 ? 3 : done >= 2 ? 2 : 1);
 const shuffle = <X>(a: X[], rnd: () => number) => a.map((v) => ({ v, r: rnd() })).sort((p, q) => p.r - q.r).map((q) => q.v);
 /** Jobs you can do without laying a finger on anyone. */
 export const gentle = (k: string) => k === 'free' || k === 'steal' || k === 'bomb';
-/** Who's calling: two crimes of different sorts, a little more dangerous every time. You can only stop one. On Saturday there's only one that matters. And always one that needn't come to blows. */
+/** Who's calling: two crimes of different sorts, a little more dangerous every time. You can only stop one. On Sunday there's only one that matters. And always one that needn't come to blows. */
 export function scout(r: Run, rnd: () => number): string[] {
   if (r.next.length) return r.next; const step = r.done.length; if (step >= CALLS - 1) { r.asks = ['']; return (r.next = [newCode(r.foe, CALLS - 1, rnd)]); }
   const sorts = shuffle(PLACES, rnd).slice(0, 2), goal = (c: string) => generate(c).goal!.k; r.next = sorts.map((s) => newCode(s, step, rnd));
@@ -76,7 +76,9 @@ export function rewards(r: Run, rnd: () => number, thanks = false): string[] {
   const two = grow.find((u) => UPS[u].not && grow.includes(UPS[u].not!)); if (room <= 0 && two) { add(two); add(UPS[two].not); if (rnd() < 0.3) add(extra[0]); } grow.forEach((u) => { if (!out.some((o) => UPS[o]?.p === UPS[u].p)) add(u); });
   if (out.length < n) add(extra[0]); grow.forEach(add); extra.forEach(add); for (const k of [...extra, ...(room > 0 ? mine : [])]) if (out.length < n && !out.includes(k)) out.push(k); const one: Boon | '' = r.hurt && rnd() < 0.6 ? 'rest' : !r.luck && rnd() < (alone ? 0.16 : 0.08) ? 'luck' : ''; if (one && out.length > 1) out[out.length - 1] = one; const w = empty && ((rnd() < 0.3 && fresh.find((k) => wild(r, k) && mixes(r, k))) || fresh.find((k) => wild(r, k))); if (w) out.push(w); return out;
 }
-/** He didn't make it. The slot's free again, if that helps. */
+/** The week's over once whoever's behind it has been dealt with, or hasn't. */
+export const finished = (r: Run) => r.done.length >= CALLS || !!r.done[r.done.length - 1]?.boss;
+/** He didn't make it. The slot's free again, if that helps, and there's always another one. */
 export function bury(r: Run) { r.kit = r.kit.filter((k) => k !== 'side'); r.ups = r.ups.filter((u) => UPS[u].p !== 'side'); r.lostPal = true; }
 export function take(r: Run, id: string) { if (id === 'rest') r.hurt = false; else if (id === 'luck') r.luck = true; else if (id in POWERS) r.kit.push(id as PowerId); else r.ups.push(id); r.offer = []; }
 const LIMIT: [City, keyof Log, number][] = [['boards', 'glass', 3], ['torch', 'dark', 2], ['helmet', 'hard', 4]];

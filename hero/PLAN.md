@@ -259,7 +259,7 @@ A simple automatic player also runs hundreds of buildings and reports the ones t
 
 ## 10. The run
 
-A run is **one week**: a call each night from Monday to Saturday, and a Sunday paper that sums you up. The full version grows to three acts, with a villain at the end of each.
+A run is **one week**: a call each night, Monday to Sunday, with a villain on the Sunday, and a Monday paper that sums you up. The full version grows to three acts, with a villain at the end of each.
 
 - Between buildings the city map offers **two crimes. You can only stop one.** The other happens without you and makes page four.
 - Act 1 is street crime. Act 2 is organised, with radios and cameras. Act 3 is about *you*: hunters, traps and whoever you've angered.
@@ -442,7 +442,7 @@ This document.
 - Every building has a man waiting behind the front door, and at least three rooms you can leap straight into from outside with no powers
 - The checker throws a building away if you can be seen from the start, a man can't be reached, a hostage can't get out, a man never turns round, or its danger is wrong
 - Danger is a budget (thug 1, gunman or lookout 1.5, shotgun or hostage-taker 2) that goes from 7 on the first call to 15 on the last
-- A run is six calls, each a choice of two buildings you’ve never seen. A small cutaway on each card shows its shape, its lights and its hostages
+- A run is seven calls (six until 0.17.0), each a choice of two buildings you’ve never seen. A small cutaway on each card shows its shape, its lights and its hostages
 - Every building has a code, such as `bank-7k3f-2`: copy it from the pause screen, type it in under Practice. A code only means the same building until the generator changes
 - The automatic player tries new buildings with no powers. It wins most of them, early and late, so danger does not yet predict how hard a building is *for it*; people have to judge that
 - *Not yet:* weak ceilings, fuse boxes, vents, offices that lock, police stations
@@ -511,14 +511,14 @@ This document.
 - **Callers.** Two calls in three come with a request ("Nobody dies", "Don't be seen", "Leave nobody alive"), chosen to suit your reputation. Doing it their way moves your name and gives you a fourth reward to choose from.
 - **Wounds carry over.** Start the next call wounded and one more hit kills you. Resting heals it, but both crimes happen. If you're Loved, somebody patches you up overnight.
 - **They prepare for you.** From Friday, a merciful hero gets hostages taken specially, and a brutal one gets shotguns.
-- **Saturday is the Landlord.** Eden Tower grows on the map all week. He can't be touched while it has power, and its cameras find you if you stay in one room for five seconds (ten in the dark). Cut the three fuse boxes, one to a floor. The last takes the lights with it, and then he goes down like anyone else.
+- **The last night is the Landlord** (Saturday until 0.17.0, Sunday since). Eden Tower grows on the map all week. He can't be touched while it has power, and its cameras find you if you stay in one room for five seconds (ten in the dark). Cut the three fuse boxes, one to a floor. The last takes the lights with it, and then he goes down like anyone else.
 - **The last page.** Obituaries by how you died and how you lived, and Sunday front pages by what you did with the Landlord.
 - **Saved mid-call.** Close the game mid-leap and you come back mid-leap.
 - **Unlocks are variety only.** Radiation from reaching Wednesday, Occult from reaching Friday, and seven costumes for ways of living.
 
 | Still to find out | How |
 |---|---|
-| Is one hit left on Saturday too cruel? | Play it |
+| Is one hit left on the last night too cruel? | Play it |
 | Do people ever choose to rest? | Play it |
 | Is five seconds in a room the right pressure? | `eye` in tuning |
 
@@ -556,7 +556,7 @@ This document.
 
 **Built early (0.12.0): milestones, two more origins, Glide.**
 
-- **Six origins, four on offer each week.** Animal is quick and up close. Trained starts with two moves and earns another for every man beaten by hand.
+- **Six origins, four on offer each week.** Animal is quick and up close. Trained starts with two moves and earns another by beating a man by hand (since 0.17.0 only unseen, and once a call for each skill).
 - **34 milestones**, on the main menu. All of them need a won week. Ten are for how you won (each origin, Loved, Feared, never missing a call), eleven for the title you won with, wanted or not, and eight for the villain you beat. Each gives one costume and one power. The powers join the pool for later weeks, and the first new one for your origin is always offered: more choice, not more strength.
 - **The first costume is whatever was in the laundry.** The good ones are earned.
 - **Glide** (Gadgets): a leap that goes nearly straight, and takes out the first man in the way.
@@ -569,7 +569,7 @@ This document.
 - **Wildcard**, a seventh origin, from Wednesday of your first week: anything can be offered, at every step. Winning with it earns the Mystery box, which does something super and doesn't tell you what.
 - **Stairs aren't a conveyor belt.** Men on the stairs can see, aim and swing. When one goes down at the end of a staircase the rest hang back, then come up together. Pounce on a man on the stairs and you both roll to the bottom; the aiming line shows it.
 - **Walk off the map to leave**, or push on past the way out, as well as tapping Leave.
-- **Pacifist** and **Express** titles, each with a milestone, a costume and a power (Forget me, Dead stop). A Pacifist can win Saturday with three pieces of evidence.
+- **Pacifist** and **Express** titles, each with a milestone, a costume and a power (Forget me, Dead stop). A Pacifist can win the last night with three pieces of evidence.
 - **Highlights** of the week, however it ends.
 - **Fewer uses, and upgrades for more.** Pounce goes further and floors whoever is beside him.
 - **They notice more.** A friend who's frozen, webbed or floating; a stolen thing; an empty chair. A disguise doesn't cover untying people, a gun in your hand or hanging off a wall. They shoot at where they last saw you in the dark, and at a possessed friend once he's started on them.
@@ -591,7 +591,7 @@ This document.
 
 - **Captured.** Being beaten is sometimes not the end: a one in five chance, once a week. Falls and bombs still kill you. If the police got you, or arrested you, it's a police station. Otherwise it's a hideout under a launderette. An arrest always counts as your one capture; after that they let you go as before.
 - **Breaking out.** You start tied to a chair two or three floors underground, wounded unless you can heal yourself or the police like you. Move to work the ropes loose while nobody's looking, or leap to snap them, loudly. Someone looks in after 80 s. If you're gone, every light goes on. One grating, hardly any windows. Get to the street.
-- **What it costs.** The day, both calls and the reward. Being captured on Saturday gives you one more go at the villain. What you do to officers and kidnappers still counts.
+- **What it costs.** The day, both calls and the reward. Being captured on the last night gives you one more go at the villain. What you do to officers and kidnappers still counts.
 - **One-off rewards**, which take no slot. **Well Rested** heals you on the spot and only turns up when you're wounded. **Lucky Break** makes sure the next death is a capture, even the second time.
 - **Break out** in Practice, to try it without being beaten first.
 - "Replay" is now "Watch it back".
@@ -601,11 +601,37 @@ This document.
 - **Four places out of doors**, mixed in with the other eight during the week, and under Practice, Outdoors. Code: `sim/out.ts` builds them, `sim/place.ts` runs what moves, `view/outdoors.ts` draws it.
 - **Train.** Four carriages, one of them double-decked, sometimes a flat wagon. Tunnels sweep the high roof; low roofs are safe. Being hit, or coming off, costs a wound and puts you back at the rear. Men on the roof lie flat in a tunnel and see nothing. More men get on at the next stop, after 70 to 80 seconds. Once the job's done you can jump off. The clock starts with your first move.
 - **Building site.** Few walls, a hole down the middle, and a crane holding a ton of bricks over somewhere they walk. It goes through up to two floors and kills whoever is underneath. A lever drops it, or you can cut it loose while standing on it.
-- **Docks.** Containers, a ship with a hold below the waterline, and water. Dive and nobody can see you. A man knocked in is out of the fight.
+- **Docks.** Containers, a ship with a hold below the waterline, and water. Dive and nobody can see you. A man knocked in is out of the fight (since 0.17.0 he drowns).
 - **Funfair.** A ghost house, a big top, a big wheel you can ride and a bouncy castle that throws you back up. The music covers noise.
 - **Powers that do something special there.** Phase and shrinking get you through a tunnel. Stopping time stops the train and the wheel. Super speed keeps up with the train and runs on water. Lasers, blades and bullets cut the crane's cable; telekinesis and magnetism pull the load down. Ice makes a floor of the water. Electricity shocks everyone at the water's edge. A blackout stops the wheel and the music.
 - **Who shot you.** If the shot that kills you came from off screen, the camera follows it back to him before the Dead screen.
 - "They didn't ask for you" is now "Won't have a Quitter".
+
+**Added in 0.17.0**
+
+- **Seven calls.** Monday to Sunday, villain on Sunday. The third power still comes after four calls.
+- **New Sidekick.** After a funeral, a new one can turn up among the rewards. "Doesn't ask what happened to the last one."
+- **The train goes on without you.** The only way off is the back. You tumble, lose speed and watch it go; so do the people you free. Going off the front puts you under it: a wound, and you catch hold at the rear.
+- **Police by helicopter.** Loud noise on the train now brings them, as it does anywhere else. The helicopter catches up, three officers come down a rope on to the back, and it keeps pace. It won't come in with a tunnel ahead. Elsewhere the police car drives up before anyone gets out of it.
+- **Powers work on what you came for** (`sim/extras.ts`). The aim names what will happen before you let go.
+
+| Power | On | Does |
+|---|---|---|
+| Freeze breath | Bomb | Defuses it |
+| Grapple, webs | Loot, evidence | Reel it in |
+| Telekinesis | Loot, bomb, ropes, fuse box | Works it from across the room |
+| Throwing blades, claws | Ropes, fuse box | Cut it |
+| Heat vision, electric touch, explosions | Fuse box | Destroy it |
+| Fuse box, electric touch | The Landlord | No cameras where the power is out; no protection while all of it is |
+| Grapple, webs | Coming off the train | Catch it, unhurt |
+| Super speed | Bomb timer | Slows with everything else |
+| Force field, phasing | Bomb | You live through it |
+
+- **Heat vision is rationed.** Two uses, not three. Skewer costs one of them, so a beam that goes through people is one shot a call, and hand-to-hand wins don't refill it. Good eyesight adds one.
+- **Water kills.** None of them can swim. Frozen water is a floor until it thaws.
+- **A floor is enough.** Anyone who falls a whole floor is out cold, however he came to fall.
+- **Dead stop** has one use, not two.
+- **Skill powers say how they work.** Two uses, three at most. An unseen takedown wins one back, once a call for each skill: he wasn't on to you, hadn't already given up, and nobody else was watching. Any use won back shows as a +1 off that power's button.
 
 Things to find out by playing:
 

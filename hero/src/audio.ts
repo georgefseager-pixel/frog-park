@@ -69,6 +69,7 @@ export class Sound {
       case 'blast2': this.o('sine', 200, 50, 0.3, 0.6); this.n(0.25, 'bandpass', 600, 1800, 0.5); break;
       case 'field': this.o('sine', 220, 440, 0.5, 0.2); this.o('sine', 330, 660, 0.6, 0.12); break;
       case 'slam': this.o('sine', 100, 24, 0.7, 1); this.n(0.4, 'lowpass', 1400, 80, 0.9); break;
+      case 'drown': this.n(0.5, 'lowpass', 700, 160, 0.5); for (let i = 0; i < 6; i++) this.o('sine', 260 + r * 90 + i * 40, 420 + i * 60, 0.07, 0.12, 0.25 + i * 0.11); break;
       case 'burn': this.n(0.5, 'highpass', 2500, 900, 0.4); break;
       case 'pick': this.o('triangle', 440, 587, 0.08, 0.12); break;
       case 'draw': this.n(0.03, 'highpass', 1800, 2600, 0.3); this.n(0.03, 'highpass', 3000, 1900, 0.38, 1, 0.07); break;
@@ -116,6 +117,9 @@ export class Sound {
       case 'parry': this.n(0.07, 'highpass', 3500, 6000, 0.5); this.o('triangle', 1250, 1180, 0.25, 0.3); this.o('sine', 110, 50, 0.16, 0.5); break;
       case 'toss': case 'roll': case 'whiff': this.n(0.18, 'bandpass', 700, 1700, 0.35); break;
       case 'guise': this.n(0.12, 'highpass', 1500, 3200, 0.3); this.n(0.14, 'highpass', 1900, 3800, 0.3, 0.14); break;
+      case 'chop': this.n(0.07, 'lowpass', 260, 90, 0.5 * v * v, 1); this.o('sine', 62, 40, 0.07, 0.4 * v * v); break;
+      case 'ropes': this.n(0.9, 'bandpass', 900, 400, 0.18, 2); break;
+      case 'iced': this.n(0.4, 'highpass', 4000, 7000, 0.25); this.o('triangle', 1760, 2637, 0.25, 0.12); break;
       case 'horn': this.o('sawtooth', 311, 308, 0.9, 0.16); this.o('sawtooth', 370, 366, 0.9, 0.16); this.o('sawtooth', 466, 462, 0.9, 0.12); break;
       case 'thrown': case 'tunnelhit': this.o('sine', 120, 30, 0.4, 0.9); this.n(0.5, 'bandpass', 600, 200, 0.7); break;
       case 'boarding': this.o('triangle', 784, 784, 0.25, 0.16); this.o('triangle', 622, 622, 0.45, 0.16, 0.24); break;

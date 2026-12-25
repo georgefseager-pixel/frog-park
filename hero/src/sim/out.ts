@@ -53,7 +53,7 @@ function cast(b: Yard, kind: Outside, step: number): Goal {
 }
 function level(b: Yard, kind: Outside, step: number, code: string, goal: Goal, name: string, place: string, o: Pick<Level, 'deep' | 'safe' | 'exits' | 'start' | 'bounds' | 'building' | 'out'> & { police?: Level['police'] }): Level {
   const n = b.guards.length, k = b.hostages.length, low = (v: number) => (NUM[v] ?? String(v)).toLowerCase(), brief = `${NUM[n] ?? n} men${k ? `, ${low(k)} ${k === 1 ? 'hostage' : 'hostages'}` : ''}.`;
-  const tip: Record<Outside, string> = { train: 'Mind the tunnels.', site: 'Mind the edges.', docks: 'Nobody looks in the water.', fair: 'The music covers a lot.' };
+  const tip: Record<Outside, string> = { train: 'Mind the tunnels.', site: 'Mind the edges.', docks: 'Nobody looks in the water. None of them can swim.', fair: 'The music covers a lot.' };
   return { id: code, name, place, them: THEM[kind], sort: kind, danger: step, goal, items: b.items, brief: brief + (o.police?.here ? ' Police outside.' : ''), call: `${brief} ${tip[kind]}`, solids: b.solids, panes: b.panes, doors: b.doors, rooms: b.rooms, balconies: b.balconies, stairs: b.stairs, spans: b.spans, pipes: b.pipes, guards: b.guards, hostages: b.hostages, props: b.props, ...(kind === 'fair' ? { music: true } : {}), ...o };
 }
 // ---------------------------------------------------------------- the train
@@ -73,11 +73,11 @@ function train(r: R, step: number, code: string): Level {
     }
     x = c; if (i < 3) { b.slab(x, near(x + GAP), 0); x = near(x + GAP); }
   }
-  const end = x, eng = near(end + 0.9), nose = near(eng + 7), W = nose, top = Math.min(...roofs.map((q) => q[2])); b.slab(end, eng, 0); b.solids.push({ k: 'engine', x0: eng, y0: -2.9, x1: nose, y1: 0.3 }); b.span(0, -1.5, end - 0.6); b.box('ground', -60, 1.2, W + 60, 12);
+  const end = x, eng = near(end + 0.9), nose = near(eng + 7), W = nose, top = Math.min(...roofs.map((q) => q[2])); b.slab(end, eng, 0); b.solids.push({ k: 'engine', x0: eng, y0: -2.9, x1: nose, y1: 0.3 }); b.span(0, -1.5, end - 0.6); b.box('ground', -170, 1.2, W + 170, 12);
   b.pipes.push({ x: -0.31, y0: -H, y1: 0, side: 1 }); for (const [a, c, t] of roofs) if (t < -H - 1) b.pipes.push({ x: near(a - 0.31), y0: t, y1: -H, side: 1 }, { x: near(c + 0.31), y0: t, y1: -H, side: -1 });
   const goal = cast(b, 'train', step), when = near(r.in(19, 24)), tunnels = [when]; for (let t = when; t < 900; ) { t += near(r.in(27, 36)); tunnels.push(near(t)); } const stop = near(r.in(70, 80)); for (let i = 0; i < tunnels.length; i++) if (Math.abs(tunnels[i] - stop) < 11) tunnels[i] = near(stop + 11);
   const to = r.of(STREET), name = `The ${r.of(['9.15', '10.40', '11.05', 'last train', 'night mail'])} to ${to}`;
-  return level(b, 'train', step, code, goal, name, `the${name.slice(3)}`, { deep: 1.2, safe: { x: 1.6, y: 0 }, exits: [{ x: -0.9, y: 0 }, { x: near(nose - 1.2), y: -2.9 }], start: { x: 1.3, y: -H }, bounds: { x0: -14, y0: top - 12, x1: W + 14, y1: 4 }, building: { x0: 0, y0: top, x1: W, y1: 0 }, out: { rail: { f: 1, ceil: near(top - 1), tunnels, stop, more: step >= 3 ? 3 : 2, on: { x: -1.1, y: 0 }, back: { pipe: 0 } } } });
+  return level(b, 'train', step, code, goal, name, `the${name.slice(3)}`, { deep: 1.2, safe: { x: -1.1, y: 0 }, exits: [{ x: -0.9, y: 0 }], start: { x: 1.3, y: -H }, bounds: { x0: -14, y0: top - 12, x1: W + 14, y1: 4 }, building: { x0: 0, y0: top, x1: W, y1: 0 }, police: { x: -1.1, here: false, air: true }, out: { rail: { f: 1, ceil: near(top - 1), tunnels, stop, more: step >= 3 ? 3 : 2, on: { x: -1.1, y: 0 }, back: { pipe: 0 } } } });
 }
 // ---------------------------------------------------------------- the building site
 

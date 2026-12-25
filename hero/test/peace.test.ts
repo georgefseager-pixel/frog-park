@@ -22,5 +22,5 @@ describe('Pacifist', () => {
       expect([caught(w), !!w.done, quiet(w)], l.id).toEqual([true, true, false]); expect(tally(w, 0, 0, 0)).toMatchObject({ boss: 'ko', felled: 0 });
     }
   }, 30000);
-  it('only if you still are one by then', () => { const r = newRun(); r.done = Array.from({ length: 5 }, () => ({ id: 'x', a: '', b: '', dead: 0, saved: 0, lost: 0, left: false })); expect(twists(r)).not.toContain('proof'); r.names.worn = ['pacifist']; expect(twists(r)).toContain('proof'); r.done.push({ id: 'x', a: '', b: '', dead: 0, saved: 0, lost: 0, left: false, boss: 'ko' }); expect(unlock(fresh(), r, true)[1].miles).toContain('pacifist'); });
+  it('only if you still are one by then', () => { const r = newRun(); r.done = Array.from({ length: 6 }, () => ({ id: 'x', a: '', b: '', dead: 0, saved: 0, lost: 0, left: false })); expect(twists(r)).not.toContain('proof'); r.names.worn = ['pacifist']; expect(twists(r)).toContain('proof'); r.done.push({ id: 'x', a: '', b: '', dead: 0, saved: 0, lost: 0, left: false, boss: 'ko' }); expect(unlock(fresh(), r, true)[1].miles).toContain('pacifist'); });
 });

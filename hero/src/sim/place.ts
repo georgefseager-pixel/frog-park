@@ -1,13 +1,16 @@
 import type { Level, Rect, Solid } from './level';
 import { segBox } from './geom';
-import { DT, free, fx, has, hurt, HW, kill, killHostage, knockOut, letGo, noise, recruit, roomAt, say, toAir, upright, cutFloor, type Guard, type World } from './sim';
+import { DT, free, fx, has, hurt, HW, kill, killHostage, knockOut, letGo, noise, recruit, roomAt, say, toAir, upright, cutFloor, type Guard, type Hostage, type World } from './sim';
+import { toward } from './geom';
 import { T } from './tuning';
 /** What the outdoors is up to. It all stops when you stop time. */
-export interface PlaceS { /** Nothing's due until you've made a move. */ go: boolean; /** What finished you, if it wasn't a man. */ by: '' | 'tunnel' | 'load'; /** Seconds on the clock. */ t: number; /** How far round the wheel has gone. */ spin: number; /** The load: hanging, falling or in bits; how low it's got; how fast; how many floors it's been through. */ load: 0 | 1 | 2; ly: number; lv: number; hit: number; /** Water you've frozen, and for how long. */ ice: { x0: number; x1: number; t: number }[]; /** Somebody else has got on. */ on: boolean; warned: number; /** Only in a forecast: this leap ends on the track. */ off: boolean }
-export const place0 = (lv: Level): PlaceS | null => (lv.out ? { go: false, by: '', t: 0, spin: 0, load: 0, ly: lv.out.crane?.y ?? 0, lv: 0, hit: 0, ice: [], on: false, warned: -1, off: false } : null);
+export interface PlaceS { /** Nothing's due until you've made a move. */ go: boolean; /** What finished you, if it wasn't a man. */ by: '' | 'tunnel' | 'load'; /** Seconds on the clock. */ t: number; /** How far round the wheel has gone. */ spin: number; /** The load: hanging, falling or in bits; how low it's got; how fast; how many floors it's been through. */ load: 0 | 1 | 2; ly: number; lv: number; hit: number; /** Water you've frozen, and for how long. */ ice: { x0: number; x1: number; t: number }[]; /** Somebody else has got on. */ on: boolean; warned: number; /** Only in a forecast: this leap ends on the track. */ off: boolean; /** You've jumped off, and it's going on without you. */ left: boolean }
+export const place0 = (lv: Level): PlaceS | null => (lv.out ? { go: false, by: '', t: 0, spin: 0, load: 0, ly: lv.out.crane?.y ?? 0, lv: 0, hit: 0, ice: [], on: false, warned: -1, off: false, left: false } : null);
 /** The power's off, all of it. */
 export const powerless = (w: World) => w.blown.length > 0 && w.blown.every((b) => b > 0);
 // ---------------------------------------------------------------- the train
+/** Where the helicopter hangs: clear of the last roof, where you can see it. */
+export const HOVER = -8;
 export const SPEED = 26, TUNNEL = 3.2, WARN = 4;
 /** How fast it's going, 0 to 1: it slows down for the one stop. */
 export const pace = (lv: Level, t: number) => { const r = lv.out?.rail; if (!r) return 0; const d = t - r.stop; return d < -5 || d > 7 ? 1 : d < -1 ? (-1 - d) / 4 : d < 2 ? 0 : (d - 2) / 5; };
@@ -23,18 +26,41 @@ export const under = (w: World, x: number) => { const q = w.place && inTunnel(w.
 export const ducking = (w: World, g: Guard) => !!w.lv.out?.rail && g.y < -1 && roomAt(w.lv, g.x, g.y - 0.8) < 0 && under(w, g.x);
 /** Up where the wind is. */
 export const windy = (w: World) => !!w.lv.out?.rail && w.hero.y < -2 && roomAt(w.lv, w.hero.x, w.hero.y - 0.8) < 0;
-/** Off the train, or swept off it: you catch hold at the back, the worse for it. */
-function thrown(w: World, dir: number) {
-  const h = w.hero, r = w.lv.out!.rail!, was = h.wounds; if (w.ghost) { w.place!.off = true; return; } if (h.g >= 0) letGo(w); hurt(w, dir); if (h.st === 'dead') { w.place!.by = 'tunnel'; return; } const p = w.lv.pipes[r.back.pipe];
-  Object.assign(h, { st: 'climb', pipe: r.back.pipe, x: p.x - p.side * 0.02, y: -1.1, vx: 0, vy: 0, t: 0, leapt: false, glide: 0, rush: 0, roll: 0, f: p.side, h: 1.1 }); h.px = h.x; h.py = h.peak = h.y; fx(w, 'thrown', h.x, h.y - 0.8, was);
+/** Off the train, or swept off it: you catch hold at the back, the worse for it. Unless you fell, and you've got something to catch it with. */
+function thrown(w: World, dir: number, fell = false) {
+  const h = w.hero, r = w.lv.out!.rail!, was = h.wounds, p = w.lv.pipes[r.back.pipe], line = fell ? (['hook', 'web'] as const).find((k) => h.kit.includes(k) && !((h.wait[k] ?? 0) > 0)) : undefined; if (w.ghost) { w.place!.off = true; return; } if (h.g >= 0) letGo(w);
+  if (line) { h.wait[line] = line === 'hook' ? T.hookWait : T.webWait; w.ev.push({ k: 'beam', what: line === 'hook' ? 'line' : 'web', x: h.x, y: h.y - 0.8, x2: p.x, y2: -1.9 }); fx(w, line, h.x, h.y - 1); } else hurt(w, dir); if (h.st === 'dead') { w.place!.by = 'tunnel'; return; }
+  Object.assign(h, { st: 'climb', pipe: r.back.pipe, x: p.x - p.side * 0.02, y: -1.1, vx: 0, vy: 0, t: 0, leapt: false, glide: 0, rush: 0, roll: 0, f: p.side, h: 1.1 }); h.px = h.x; h.py = h.peak = h.y; if (!line) fx(w, 'thrown', h.x, h.y - 0.8, was);
 }
+/** Off the back of it, on purpose. */
+export function leapOff(w: World, jump = true) {
+  const h = w.hero, f = w.lv.out!.rail!.f; if (w.over) return; w.over = w.cleared || w.done ? 2 : 3; w.place!.left = true; if (h.g >= 0) letGo(w); Object.assign(h, { st: 'air', t: 0, pipe: -1, roll: 0, rush: 0, glide: 0, haste: 0, stop: 0, h: 1.1 }); if (jump) { h.vx = -f * 3.5; h.vy = -5.5; h.f = -f; h.y -= 0.02; } fx(w, 'leave', h.x, h.y);
+}
+/** You keep some of the train's speed for the first few rolls. */
+const drag = (t: number) => Math.min(1, t / 1.4) ** 1.5;
+/** The ground's where it always was. It's the train that's going somewhere. */
+export function adrift(w: World) {
+  const h = w.hero, f = w.lv.out!.rail!.f, dead = h.st === 'dead'; h.t += DT; h.vy = Math.min(26, h.vy + T.gravity * DT); h.x += h.vx * DT; h.y += h.vy * DT; if (h.y < 1.2) return;
+  if (h.st === 'air') { h.st = 'ground'; h.t = 0; h.roll = 1.3; fx(w, 'land', h.x, 1.2, 9); fx(w, 'thump', h.x, 1.2); } h.y = h.peak = 1.2; h.vy = 0; h.vx = toward(h.vx, 0, 5 * DT); h.x -= f * SPEED * pace(w.lv, w.place!.t) * drag(h.t) * DT;
+  if (!dead && h.roll > 0 && (h.roll -= DT) <= 0) { h.roll = 0; h.h = 1.7; h.vx = 0; h.f = f; }
+  const q = w.pal; if (q && q.st !== 'dead' && !q.off) { q.x = h.x - f * 1.1; q.y = 1.2; q.px = q.x; q.py = q.y; q.f = f; }
+}
+/** Somebody you've freed, on the way home. Off a train there's only one way down. */
+export function homeward(w: World, q: Hostage) {
+  const r = w.lv.out?.rail; q.out += DT; q.moving = true; if (q.out > 5) return; if (!r) { const f = Math.sign(w.lv.safe.x - (w.lv.building.x0 + w.lv.building.x1) / 2) || 1; q.f = f; q.x += f * 4.4 * DT; return; }
+  if (q.out <= DT * 1.5) { q.vx = -r.f * 3; q.vy = -4.6; q.f = -r.f; } q.vy = Math.min(26, q.vy + T.gravity * DT); q.x += q.vx * DT; q.y += q.vy * DT; if (q.y < 1.2) { q.t = 0; return; } q.t += DT; q.y = 1.2; q.vy = 0; q.vx = toward(q.vx, 0, 5 * DT); q.x -= r.f * SPEED * pace(w.lv, w.place!.t) * drag(q.t) * DT;
+}
+/** Out past the back of the train, not in front of it. */
+const behind = (w: World) => { const B = w.lv.building; return w.lv.out!.rail!.f > 0 ? w.hero.x < B.x0 + 0.2 : w.hero.x > B.x1 - 0.2; };
 function train(w: World, dt: number) {
   const p = w.place!, r = w.lv.out!.rail!, h = w.hero, go = pace(w.lv, p.t), n = r.tunnels.findIndex((q) => p.t < q);
   if (n >= 0 && r.tunnels[n] - p.t < WARN && p.warned !== n) { p.warned = n; fx(w, 'horn', h.x, h.y); const g = w.guards.find((o) => upright(o) && o.y < -1 && roomAt(w.lv, o.x, o.y - 0.8) < 0); if (g) say(w, g, 'Tunnel!'); }
-  if (!p.on && p.t >= r.stop) { p.on = true; if (!w.cleared && !w.over && !w.ghost) { fx(w, 'boarding', r.on.x, r.on.y); for (let i = 0; i < r.more; i++) { const x = r.on.x + r.f * i * 0.35, g = recruit(w.lv, w.city, { kind: i % 2 ? 'thug' : 'gun', x, y: 0, f: r.f, a: Math.min(w.lv.safe.x - r.f * 0.8, w.lv.safe.x + r.f * 5), b: Math.max(w.lv.safe.x - r.f * 0.8, w.lv.safe.x + r.f * 5), wait: 2 + i }, w.guards.length); Object.assign(g, { st: 'search', wary: 1, urge: 0, t: -6, delay: 0.5 + i * 0.7, tx: w.lv.safe.x + r.f * (14 + i * 9), ty: 0 }); w.guards = [...w.guards, g]; if (!i) say(w, g, 'We got your message.'); } } }
-  if (w.over || h.st === 'dead') return;
+  if (!p.on && p.t >= r.stop) { p.on = true; if (!w.cleared && !w.over && !w.ghost) { fx(w, 'boarding', r.on.x, r.on.y); const s = r.on.x + r.f * 2.7; for (let i = 0; i < r.more; i++) { const x = r.on.x + r.f * i * 0.35, g = recruit(w.lv, w.city, { kind: i % 2 ? 'thug' : 'gun', x, y: 0, f: r.f, a: Math.min(s - r.f * 0.8, s + r.f * 5), b: Math.max(s - r.f * 0.8, s + r.f * 5), wait: 2 + i }, w.guards.length); Object.assign(g, { st: 'search', wary: 1, urge: 0, t: -6, delay: 0.5 + i * 0.7, tx: s + r.f * (14 + i * 9), ty: 0 }); w.guards = [...w.guards, g]; if (!i) say(w, g, 'We got your message.'); } } }
+  // nobody who comes off it keeps up with it
+  if (go > 0.05) for (const g of w.guards) if (g.y > 1 && g.st !== 'away' && g.gone <= 0 && g.st !== 'pinned' && g.st !== 'held' && Math.abs(g.x) < 200) { if (upright(g)) knockOut(w, g, false); g.found = true; g.x -= r.f * SPEED * go * dt; }
+  if (h.st === 'dead' && h.y > 1.1 && !p.left) { p.left = true; h.vx = 0; } if (w.over || h.st === 'dead') return;
   if (h.st === 'air' && windy(w) && h.crawl <= 0) h.vx -= r.f * go * dt * (h.glide > 0 ? 9 : 3);
-  if (h.y > 1.1 && h.haste <= 0 && go > 0.3 && h.st !== 'fly') { if ((w.done || w.cleared) && !w.ghost) { w.over = 2; fx(w, 'leave', h.x, h.y); } else if (w.done || w.cleared) p.off = false; else thrown(w, -r.f); return; } // the ground's doing sixty
+  if (h.y > 1.1 && h.haste <= 0 && h.st !== 'fly' && (go > 0.3 || w.done || w.cleared)) { if ((w.done || w.cleared) && behind(w)) { if (w.ghost) p.off = false; else leapOff(w, false); } else if (go > 0.3) thrown(w, -r.f, true); return; } // the ground's doing sixty
   if (under(w, h.x) && h.y - h.h < r.ceil && h.phase <= 0 && roomAt(w.lv, h.x, h.y - 0.8) < 0 && h.y < -1.5) { const had = h.wounds, inv = h.inv; if (inv > 0) return; if (w.ghost) { p.off = true; return; } hurt(w, -r.f); if ((h.st as string) === 'dead') p.by = 'tunnel'; fx(w, 'tunnelhit', h.x, h.y - 1); if (h.wounds !== had && (h.st as string) !== 'dead') { h.wounds = had; h.inv = 0; thrown(w, -r.f); } }
 }
 // ---------------------------------------------------------------- the crane
@@ -64,10 +90,10 @@ export function plunge(w: World) {
 export function freeze(w: World, x: number, y: number, ux: number, uy: number, R: number) {
   const sea = w.lv.out?.sea; if (sea === undefined) return; for (let d = 0.2; d < R + 1.5; d += 0.2) { const X = x + ux * d, Y = y + uy * d; if (!wet(w, X, Math.max(Y, sea + 0.05)) || Y < sea - 0.3) continue; const q = open(w, X); if (!q) return; const s = { x0: Math.max(q.x0, X - 2.6), x1: Math.min(q.x1, X + 2.6), t: has(w, 'ice.deep') ? 45 : 25 }; w.place!.ice = [...w.place!.ice, s]; fx(w, 'frozen', X, sea); const h = w.hero; if (h.st === 'swim' && h.x > s.x0 - HW && h.x < s.x1 + HW && h.y < sea + 1.4) { h.y = h.peak = sea - 0.1; h.st = 'ground'; h.h = 1.7; } return; }
 }
-/** A man in the water is out of it, wherever he was going. */
+/** None of them can swim. A frog can, for as long as he's a frog; and ice isn't water. */
 export function floats(w: World, g: Guard): boolean {
   const sea = w.lv.out?.sea; if (sea === undefined || g.gone > 0 || !wet(w, g.x, g.y - 0.3)) return false; if (g.y - g.vy * DT * 2 < sea + 0.5 && g.top < sea) { fx(w, 'splash', g.x, sea, 9); noise(w, g.x, sea, 7, 'splash', g.id); } g.float = 0; g.flung = 0; g.top = sea + 0.2;
-  if (g.frog > 0) { g.y = sea + 0.3; g.vy = 0; return true; } if (upright(g) || g.st === 'pinned' || g.st === 'held') { g.helm = false; g.stair = -1; w.stats.soaked++; knockOut(w, g, true); g.found = true; } g.vx *= 0.94; g.vy = 0; g.y += (sea + 0.22 - g.y) * 0.2; const x = g.x + g.vx * DT; if (free(w, x, g.y, 0.3)) g.x = x; return true;
+  if (g.frog > 0) { g.y = sea + 0.3; g.vy = 0; return true; } if (g.st !== 'dead') { g.helm = false; g.stair = -1; g.tied = false; kill(w, g, 'drown'); if ((g.st as string) === 'dead') w.stats.soaked++; else if (upright(g)) knockOut(w, g, true); g.found = true; } g.vx *= 0.94; g.vy = 0; g.y += (sea + 0.22 - g.y) * 0.2; const x = g.x + g.vx * DT; if (free(w, x, g.y, 0.3)) g.x = x; return true;
 }
 /** Everyone standing in, on or right beside the water, if that's where you let it off. */
 export function soaked(w: World): Guard[] { const h = w.hero, l = w.lv.out?.water, sea = w.lv.out?.sea; if (!l || sea === undefined) return []; const by = (x: number, y: number) => y > sea - 1.6 && l.some((q) => q.y0 === sea && x > q.x0 - 1.6 && x < q.x1 + 1.6); return by(h.x, h.y) ? w.guards.filter((g) => upright(g) && by(g.x, g.y)) : []; }

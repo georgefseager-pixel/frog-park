@@ -3,13 +3,14 @@ import { segBox, clamp, toward } from './geom';
 import type { Band } from './rep';
 import { steady } from './rep';
 import { T } from './tuning';
+import { HOVER, tunnelAt, under } from './place';
 import { floored, shrugs, checkWin, clear, DT, fx, goTo, lose, noise, puppet, roomAt, say, sees, shoot, upright, veiled, type Guard, type World } from './sim';
 
 /** The police, for one call. `eta` counts down to them coming in; `trust` and `heat` are what they've made of you tonight. */
 export interface Cops { here: boolean; in: boolean; eta: number; trust: number; heat: 0 | 1 | 2; cuff: number; touch: boolean; nicked: boolean; shot: boolean; clear: boolean }
 export const cops0 = (lv: Level): Cops | null => (lv.police ? { here: lv.police.here, in: false, eta: 0, trust: 0, heat: 0, cuff: 0, touch: false, nicked: false, shot: false, clear: false } : null);
 /** Where the squad stands: by the car, facing the front door. */
-export const posts = (lv: Level) => { const p = lv.police; if (!p) return []; const f = Math.sign((lv.building.x0 + lv.building.x1) / 2 - p.x) || 1; return Array.from({ length: SQUAD }, (_, i) => ({ x: p.x + f * i * 0.85, y: 0, f, a: p.x, b: p.x, wait: 9, kind: 'gun' as const })); };
+export const posts = (lv: Level) => { const p = lv.police; if (!p) return []; const f = Math.sign((lv.building.x0 + lv.building.x1) / 2 - p.x) || 1; return Array.from({ length: SQUAD }, (_, i) => ({ x: p.x + (p.air ? 0 : f * i * 0.85), y: 0, f, a: p.x, b: p.x, wait: 9, kind: 'gun' as const })); };
 
 /** How they treat you right now: -2 shoot, -1 arrest, 0 undecided, 1 look away, 2 salute. Unless you're feared or have hurt one of them, what they see you do counts. */
 export function mood(w: World): Band {
@@ -35,8 +36,9 @@ export function police(w: World) {
   const c = w.cops; if (!c || w.over) return;
   if (w.cleared && c.here && !c.in && c.eta <= 0) c.eta = 2.5; // all quiet: they come in to clear up
   if (c.eta > 0 && (c.eta -= DT) <= 0) {
+    if (w.lv.police!.air && (under(w, w.lv.police!.x) || tunnelAt(w.lv, w.place!.t, w.lv.police!.x) < 5)) { c.eta = 0.5; return; } // not with a tunnel coming
     c.eta = 0; c.in = true; const l = posts(w.lv), mine = w.guards.filter((g) => g.cop);
-    if (!c.here) { c.here = true; mine.forEach((g, i) => { if (g.st === 'away') Object.assign(g, { st: 'search', x: l[i].x, y: 0, px: l[i].x, py: 0, top: 0, f: l[i].f }); }); }
+    if (!c.here) { c.here = true; mine.forEach((g, i) => { if (g.st === 'away') Object.assign(g, { st: 'search', x: l[0].x, y: 0, px: l[0].x, py: 0, top: 0, f: l[i].f }); if (w.lv.police!.air) { g.rope = true; g.y = g.py = g.top = HOVER + 0.6 - i * 2.6; } }); if (w.lv.police!.air) fx(w, 'ropes', l[0].x, HOVER); }
     mine.forEach((g, i) => { g.delay = i * 0.55; }); if (mine.some(upright)) { fx(w, 'siren', l[0].x, 0); noise(w, l[0].x, 0, w.cleared ? 4 : 16, 'siren', mine[0].id); }
   }
   c.cuff = clamp(c.cuff + (c.touch ? DT / T.cuff : -DT * 2), 0, 1); c.touch = false;

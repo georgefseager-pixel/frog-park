@@ -1,6 +1,6 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import type { Level } from '../sim/level';
-import { cars, inTunnel, pace, powerless, SPEED } from '../sim/place';
+import { cars, HOVER, inTunnel, pace, powerless, SPEED, tunnelAt, under } from '../sim/place';
 import type { World } from '../sim/sim';
 import { Draw } from './furniture';
 import { S } from './scale';
@@ -10,7 +10,7 @@ const HUE = [0xff5c5c, 0xffd34d, 0x4fd6ff, 0x7dff9a, 0xff8ae0];
 /** Everything out of doors that moves, floats, swings or goes past. */
 export class Outside {
   back = new Container(); win = new Graphics(); mid = new Graphics(); front = new Graphics();
-  private b = new Graphics(); private still = new Graphics(); private run = 0; private t = 0;
+  private b = new Graphics(); private still = new Graphics(); private run = 0; private t = 0; private heli: { x: number; y: number; v: number } | null = null; /** How loud the helicopter is, 0 to 1. */ chop = 0; /** Nobody's out of it till he's below this. */ hatch = -99;
   constructor(private lv: Level) { this.back.addChild(this.b, this.still); if (lv.out) { this.fixed(); this.board(); } }
   /** The name, on a board by the way in. */
   private board() {
@@ -30,7 +30,7 @@ export class Outside {
   draw(w: World, dt: number, gdt: number) {
     const o = w.lv.out, p = w.place; if (!o || !p) return; this.t += gdt; const M = new Draw(this.mid.clear()), F = new Draw(this.front.clear()), K = new Draw(this.b.clear()), W = new Draw(this.win.clear()), B = w.lv.building; void dt;
     if (o.rail) {
-      const r = o.rail, f = r.f, stop = w.hero.stop > 0; if (!stop) this.run += gdt * SPEED * pace(w.lv, p.t); const D = this.run, x0 = B.x0 - 40, x1 = B.x1 + 40, wrap = (i: number, gap: number, k: number) => { const L = Math.ceil((x1 - x0) / gap) * gap; let x = (i * gap - f * D * k) % L; if (x < 0) x += L; return x0 + x; };
+      const r = o.rail, f = r.f, stop = w.hero.stop > 0; if (!stop) this.run += gdt * SPEED * pace(w.lv, p.t); const D = this.run, x0 = B.x0 - (f > 0 ? 130 : 40), x1 = B.x1 + (f > 0 ? 40 : 130), wrap = (i: number, gap: number, k: number) => { const L = Math.ceil((x1 - x0) / gap) * gap; let x = (i * gap - f * D * k) % L; if (x < 0) x += L; return x0 + x; };
       // hills, then trees, then posts
       for (let i = 0; i < Math.ceil((x1 - x0) / 14); i++) { const x = wrap(i, 14, 0.12); K.e(x, 1.4, 11, 4 + (i * 7) % 5, 0x141f42); } for (let i = 0; i < Math.ceil((x1 - x0) / 5); i++) { const x = wrap(i, 5, 0.4), h = 2 + ((i * 37) % 11) * 0.2; K.p([x - 1.1, 1.3, x, 0.6 - h, x + 1.1, 1.3], 0x0f1834).p([x + 0.4, 1.3, x + 1.6, 1.3 - h * 0.7, x + 2.5, 1.3], 0x0f1834); } for (let i = 0; i < Math.ceil((x1 - x0) / 16); i++) { const x = wrap(i, 16, 1); K.r(x - 0.07, -9.8, 0.14, 11, 0x24345c).r(x - 1.1, -9.4, 2.2, 0.09, 0x24345c); }
       K.r(x0, 0.95, x1 - x0, 0.3, 0x1b2442).r(x0, 0.9, x1 - x0, 0.07, 0x8fa6da); for (let i = 0; i < Math.ceil((x1 - x0) / 1); i++) K.r(wrap(i, 1, 1), 1, 0.4, 0.2, 0x33283a);
@@ -38,8 +38,10 @@ export class Outside {
       const q = inTunnel(w.lv, p.t); if (q) { const [a, b] = q, u = B.y0 - 14; K.r(a, r.ceil - 0.2, b - a, 1.5 - r.ceil, 0x0b0f1f); for (let i = 0; i < Math.ceil((x1 - x0) / 9); i++) { const x = wrap(i, 9, 1); if (x > a + 1 && x < b - 1) K.r(x - 0.8, r.ceil + 1.1, 1.6, 0.12, 0xffc56e).e(x, r.ceil + 1.2, 1.7, 0.5, 0xffc56e, 0.15); } F.r(a, u, b - a, r.ceil - u, 0x151a2e).r(a, r.ceil - 0.3, b - a, 0.3, 0x2c3558).r(a, r.ceil, b - a, 1.2 - r.ceil, 0x04060e, 0.22); for (const [x, k] of [[a, 1], [b, -1]] as const) { F.r(x + (k > 0 ? 0 : -1), u, 1, r.ceil - u, 0x5a6172); for (let y = r.ceil - 0.6; y > u; y -= 0.6) F.r(x + (k > 0 ? 0 : -1), y, 1, 0.05, 0x3c4358); F.r(x + (k > 0 ? -0.2 : -1.2), r.ceil - 0.45, 1.4, 0.45, 0x7a8298); K.r(x + (k > 0 ? -0.1 : -0.5), r.ceil, 0.6, 1.2 - r.ceil, 0x3c4358); } }
       for (const R of w.lv.rooms) if (R.style !== 'wagon') for (let x = R.x0 + 0.8; x < R.x1 - 1.3; x += 1.9) { const y = R.y1 - 2.3; W.rr(x - 0.06, y - 0.06, 1.22, 0.97, 0.1, 0xc99a4e).rr(x, y, 1.1, 0.85, 0.08, q && x > q[0] && x < q[1] ? 0x070a14 : 0x16224a); for (let i = 0; i < Math.ceil((x1 - x0) / 7); i++) { const X = wrap(i, 7, 0.9), a = Math.max(x, X), b = Math.min(x + 1.1, X + 0.7); if (b > a) W.r(a, y + 0.35 + (i % 3) * 0.12, b - a, 0.05, 0xffcf7a, 0.8); } }
       const spin = -D * f * 2; for (const s2 of w.lv.solids) if (s2.k === 'slab' && Math.abs(s2.y0) < 0.05 && s2.x1 - s2.x0 > 4) for (const x of [s2.x0 + 1.3, s2.x0 + 2.3, s2.x1 - 2.3, s2.x1 - 1.3]) this.wheel(M, x, 0.58, 0.36, spin);
+      { const X = f > 0 ? B.x0 : B.x1; M.r(X - (f > 0 ? 0.2 : -0.08), -2.95, 0.12, 0.3, 0x4a1520); for (const [R, a] of [[0.13, 1], [0.35, 0.35], [0.8, 0.14]]) M.c(X - f * 0.16, -2.8, R, 0xff3b4e, a); }
       for (const e of w.lv.solids) if (e.k === 'engine') this.engine(M, f > 0 ? e.x0 : e.x1, f, spin, q); M.r(B.x0 + 0.3, 0.3, B.x1 - B.x0 - 7.5, 0.07, 0x33426b);
     }
+    this.copter(w, F, gdt);
     if (o.crane) {
       const c = o.crane, x0 = c.x - c.w / 2, y = p.ly; for (const j of w.lv.solids) if (j.k === 'jib') { M.r(j.x0, j.y0, j.x1 - j.x0, 0.09, 0xffc24a).r(j.x0, j.y1 - 0.09, j.x1 - j.x0, 0.09, 0xd79b2a); for (let x = j.x0; x < j.x1 - 0.3; x += 0.7) M.l([x, j.y1 - 0.05, x + 0.35, j.y0 + 0.05, x + 0.7, j.y1 - 0.05], 0.05, 0xd79b2a); const t = c.x < c.mast ? j.x1 : j.x0; M.r(t - (c.x < c.mast ? 1.1 : 0), j.y1, 1.1, 0.9, 0x5a6172); }
       if (p.load < 2) { if (!p.load) { const g = this.mid, floor = w.lv.solids.filter((s) => (s.k === 'slab' || s.k === 'ground') && s.x0 < c.x + 1 && s.x1 > c.x - 1 && s.y0 > y).sort((a, b) => a.y0 - b.y0)[0]?.y0 ?? 0; M.r(c.x - 0.045, c.jib + 0.35, 0.09, y - c.h - c.jib - 0.8, 0xdfe6f2).l([x0 + 0.2, y - c.h, c.x, y - c.h - 0.5, x0 + c.w - 0.2, y - c.h], 0.05, 0xdfe6f2).c(c.x, y - c.h - 0.5, 0.11, 0xffc24a); for (let q = y + 0.25; q < floor - 0.2; q += 0.55) for (const x of [x0, x0 + c.w]) g.rect((x - 0.025) * S, q * S, 0.05 * S, 0.27 * S).fill({ color: 0xff3b4e, alpha: 0.4 }); for (let x = x0; x < x0 + c.w - 0.1; x += 0.4) M.p([x, floor, x + 0.2, floor, x + 0.4, floor - 0.12, x + 0.2, floor - 0.12], 0xffc24a, 0.8); }
@@ -57,6 +59,19 @@ export class Outside {
       for (let i = 0; i < q.n * 2; i++) { const a = p.spin + (i / q.n) * Math.PI; K.l([q.x, q.y, q.x + Math.cos(a) * q.r, q.y + Math.sin(a) * q.r], 0.05, 0x5a70ac); } for (let i = 0; i < 36; i++) { const a = p.spin + (i / 36) * Math.PI * 2, on = !off && (i + Math.floor(this.t * 5)) % 3; K.c(q.x + Math.cos(a) * (q.r - 0.22), q.y + Math.sin(a) * (q.r - 0.22), 0.09, on ? HUE[i % 5] : 0x33426b); if (on) K.c(q.x + Math.cos(a) * (q.r - 0.22), q.y + Math.sin(a) * (q.r - 0.22), 0.24, HUE[i % 5], 0.16); } K.c(q.x, q.y, 0.45, 0xffd34d).c(q.x, q.y, 0.25, 0x9c2c4f);
       cars(w.lv, p.spin).forEach((c, i) => { const m = (c.x0 + c.x1) / 2; K.l([c.x0 + 0.15, c.y0, m, c.y0 - 2.1, c.x1 - 0.15, c.y0], 0.05, 0x8fa6da).p([c.x0 + 0.1, c.y0 - 1.95, m, c.y0 - 2.5, c.x1 - 0.1, c.y0 - 1.95], HUE[i % 5], 0.9); M.rr(c.x0, c.y0, 2.1, 0.28, 0.1, HUE[i % 5]).r(c.x0, c.y0, 2.1, 0.06, 0xffffff, 0.7); });
     }
+  }
+  /** The police, when there's no road. It catches the train up, hangs over the back while they come down, then keeps pace, and goes up and over when there's a tunnel. */
+  private copter(w: World, F: Draw, dt: number) {
+    const p = w.lv.police, c = w.cops; this.chop = 0; if (!p?.air || !c || (c.eta <= 0 && !c.here) || (c.eta > 9 && !c.here)) { this.heli = null; return; }
+    const r = w.lv.out!.rail!, f = r.f, top = w.lv.building.y0, busy = w.guards.some((g) => g.rope), k = c.here ? 0 : Math.min(1, Math.max(0, (c.eta - 0.5) / 8)), low = c.here && (under(w, p.x) || tunnelAt(w.lv, w.place!.t, p.x) < 1.8), X = w.place!.left ? w.hero.x + f * 60 : p.x - f * (c.here ? (busy ? 0 : 3) : k * k * 60), Y = low ? top - 26 : HOVER - (busy || !c.here ? 0 : 1.2) - k * 4;
+    const q = (this.heli ??= { x: X, y: Y, v: 0 }), e = 1 - Math.exp(-dt * 2.2), was = q.x; q.x += (X - q.x) * (c.here ? e : 1); q.y += (Y - q.y) * e; q.v += ((dt > 0 ? (q.x - was) / dt : 0) * 0.02 - q.v) * e; const x = q.x, y = q.y + Math.sin(this.t * 1.7) * 0.15, u = (v: number) => x + f * v; this.hatch = y; this.chop = Math.max(0, 1 - Math.hypot(x - w.hero.x, y - w.hero.y) / 45);
+    // the light it carries, on the train
+    const gx = u(1.5), gy = -4.6, sw = Math.sin(this.t * 0.7) * 2.2; F.p([u(1.9), y + 0.75, gx + sw - 1.7, gy + 2, gx + sw + 1.7, gy + 2], 0xeaf4ff, 0.13).c(u(1.9), y + 0.75, 0.14, 0xffffff);
+    if (busy) F.l([p.x, y + 0.8, p.x, -0.2], 0.045, 0xd8c79a);
+    F.p([u(-1.6), y - 0.35, u(-5.4), y - 0.75, u(-5.4), y - 0.5, u(-1.4), y + 0.35], 0x2456c8).p([u(-5.1), y - 0.7, u(-5.8), y - 1.5, u(-5.35), y - 1.5, u(-4.8), y - 0.65], 0xffd83a).e(x, y, 1.95, 0.85, 0xe9eef8).p([u(-1.8), y + 0.05, u(1.9), y + 0.05, u(1.7), y + 0.4, u(-1.5), y + 0.4], 0x2456c8).p([u(0.75), y - 0.66, u(1.5), y - 0.45, u(1.88), y - 0.02, u(0.75), y - 0.02], 0x18233f).r(Math.min(u(-0.75), u(0.5)), y - 0.55, 1.25, 0.95, busy ? 0x0b0f1f : 0x9fb4dc);
+    F.r(Math.min(u(-1.5), u(1.7)), y + 1.12, 3.2, 0.08, 0x4a5c8a).l([u(-0.8), y + 0.75, u(-1), y + 1.12], 0.06, 0x4a5c8a).l([u(0.8), y + 0.75, u(1), y + 1.12], 0.06, 0x4a5c8a).r(x - 0.06, y - 1.2, 0.12, 0.45, 0x4a5c8a);
+    const a = Math.abs(Math.sin(this.t * 17)) * 2.6 + 1.2; F.r(x - 3.9, y - 1.24, 7.8, 0.05, 0xc8d4ee, 0.35).r(x - a, y - 1.26, a * 2, 0.08, 0xc8d4ee, 0.8).c(u(-5.6), y - 1.05, 0.5, 0xc8d4ee, 0.3);
+    const on = Math.sin(this.t * 7) > 0; F.c(u(0.2), y + 0.86, 0.1, on ? 0x3b7bff : 0x26304e).c(u(-0.2), y + 0.86, 0.1, on ? 0x4a1520 : 0xff3b4e).c(u(on ? 0.2 : -0.2), y + 0.86, 0.9, on ? 0x3b7bff : 0xff3b4e, 0.14);
   }
   private wheel(d: Draw, x: number, y: number, r: number, a: number) { d.c(x, y, r, 0x141a2c).o(x, y, r - 0.04, 0.07, 0x8fa6da); for (let i = 0; i < 3; i++) { const b = a + (i * Math.PI) / 3; d.l([x - Math.cos(b) * r * 0.8, y - Math.sin(b) * r * 0.8, x + Math.cos(b) * r * 0.8, y + Math.sin(b) * r * 0.8], 0.045, 0x5a70ac); } }
   private engine(d: Draw, x: number, f: number, a: number, q: [number, number] | null) {

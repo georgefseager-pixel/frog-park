@@ -3,7 +3,7 @@ import type { Run } from './run';
 import { band } from './rep';
 import { FOES, type FoeId } from './foes';
 import { carried, type TitleId } from './titles';
-/** Ways to win. Each one, the first time, is worth something to wear and a power to look out for. A win is getting to Saturday and beating whoever is there. */
+/** Ways to win. Each one, the first time, is worth something to wear and a power to look out for. A win is getting to Sunday and beating whoever is there. */
 export type MileId = 'any' | 'gadget' | 'alien' | 'rad' | 'occult' | 'beast' | 'skill' | 'none' | 'pal' | 'loved' | 'feared' | 'stay' | TitleId | FoeId;
 export interface Mile { name: string; how: string; look: string; power: PowerId; met: (r: Run) => boolean }
 const from = (o: string) => (r: Run) => r.origin === o;
@@ -45,4 +45,4 @@ export const GROUPS: [string, MileId[]][] = [['Win a week', ['gadget', 'alien', 
 export const ALL_MILES = Object.keys(MILES) as MileId[];
 /** The milestone that teaches this power, if one does. */
 export const mileOf = (p: string): MileId | undefined => ALL_MILES.find((m) => MILES[m].power === p);
-export const beaten = (r: Run) => { const b = r.done[r.done.length - 1]?.boss; return r.done.length >= 6 && (b === 'ko' || b === 'dead'); };
+export const beaten = (r: Run) => { const b = r.done[r.done.length - 1]?.boss; return (b === 'ko' || b === 'dead'); };

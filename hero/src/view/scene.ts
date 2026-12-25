@@ -9,6 +9,7 @@ import { clamp, lerp } from '../sim/geom';
 import { T } from '../sim/tuning';
 import { boarded, boomSize, cone, torches, voiceReach, down, lightAt, reach, covered, law, sightRange, looksUp, type Ev, type Forecast, type Grab, type Guard, type Hostage, type Laser, type Line, type Puff, type Step, type Shot, type World } from '../sim/sim';
 import { mood } from '../sim/police';
+import type { Extra } from '../sim/extras';
 import { C, S, glowTex, props, rooms, shell, sign, sky, stairs, type RoomArt } from './art';
 import { drawFigure, easePose, pose, walkPose, type Pose, type Skin } from './figure';
 
@@ -56,7 +57,7 @@ function helmet(g: Graphics, at: (x: number, y: number) => [number, number], id:
   P([0.15, -0.095, 0.235, -0.09, 0.232, -0.11, 0.15, -0.115], 0x0c0f1a); g.circle(...at(-0.02, 0.055), 2).fill(0xdfe6f2);
 }
 /** What the chosen power is about to do. */
-export type CastView = { k: 'hook'; l: Line } | { k: 'smoke'; p: Puff } | { k: 'blade'; s: Shot; ids: number[] } | { k: 'mind'; id: number; x: number; y: number; also?: number[] } | { k: 'shadow'; s: Step } | { k: 'voice'; x: number; y: number; ids: number[] } | { k: 'tele'; all: Grab[]; on: Grab | null } | { k: 'laser'; l: Laser } | { k: 'ice'; a: number; R: number; half: number; ids: number[]; jump: boolean } | { k: 'blast'; a: number; R: number; half: number; ids: number[]; jump: boolean };
+export type CastView = { k: 'hook'; l: Line } | { k: 'smoke'; p: Puff } | { k: 'blade'; s: Shot; ids: number[] } | { k: 'mind'; id: number; x: number; y: number; also?: number[] } | { k: 'shadow'; s: Step } | { k: 'voice'; x: number; y: number; ids: number[] } | { k: 'tele'; all: Grab[]; on: Grab | null } | { k: 'laser'; l: Laser } | { k: 'ice'; a: number; R: number; half: number; ids: number[]; jump: boolean } | { k: 'blast'; a: number; R: number; half: number; ids: number[]; jump: boolean }; export type Marks = { /** Things, not men, that this would do something to. */ plus?: Extra[] };
 export const KINDS: Record<Kind, string> = { gun: 'Gunman', thug: 'Thug', shot: 'Shotgun', look: 'Lookout', taker: 'Hostage-taker' };
 
 export class Scene {
@@ -68,7 +69,7 @@ export class Scene {
   private shellG = new Graphics(); private trailG = new Graphics(); private decoyG = new Graphics(); private palG = new Graphics(); private trail: { x: number; y: number; f: number; p: Pose; t: number }[] = []; private trailT = 0; private beams: { x: number; y: number; x2: number; y2: number; t: number; what: string }[] = []; private waves: { x: number; y: number; a: number; t: number; what: string; R: number; half: number }[] = []; private rigs: Rig[] = []; private folk: Rig[] = []; plan = false; private planG = new Graphics(); private tags: Text[] = []; private gswing = new Map<number, number>(); private hero: Rig = { p: pose(), ph: 0, cone: 0, tilt: 0, up: 0 }; private big = 1; private cape: { x: number; y: number; ox: number; oy: number }[] = []; private capeAcc = 0; private heroLight = 0.5; private punch = 0; private squash = 0;
   cam = { x: 0, y: 0, z: 1, panX: 0, panY: 0, sx: 0, sy: 0 }; private lastHero = [0, 0]; w = 100; h = 100; private flashLife = 0; private time = 0;
 
-  private out: Outside;
+  out: Outside;
   /** Whoever got you, if you never saw him. */ killer: { x: number; y: number; g: number; t: number; far: boolean } | null = null; private hit: { x: number; y: number; g: number; tick: number } | null = null;
   constructor(private app: Application, private lv: Level) {
     this.out = new Outside(lv);
@@ -122,6 +123,7 @@ export class Scene {
       if (e.name === 'blast2') { this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.7 }); this.shake(0.12, 0.06); }
       if (e.name === 'slam') { this.burst('dust', 40, e.x, e.y - 0.05, 0, -1, 9, 0.2, 0.7, f); this.rings.push({ x: e.x, y: e.y, r: 3, t: 0, what: 'slam' }); this.shake(0.1, 0.4); }
       if (e.name === 'shatter') { this.burst('glass', 34, e.x, e.y - 0.4, 0, -2, 7, 0.13, 1.2, f); this.stars.push({ x: e.x, y: e.y - 0.5, t: 0, big: 0.8 }); this.shake(0.14, 0.1); }
+      if (e.name === 'drown') this.burst('spark', 18, e.x, e.y, 0, -2, 3, 0.07, 1.1, e.y - 0.4);
       if (e.name === 'burn') { this.burst('spark', 20, e.x, e.y - 0.7, 0, -2, 4, 0.06, 0.8, f); this.burst('dust', 10, e.x, e.y - 0.7, 0, -1.5, 1.5, 0.2, 1, f); }
       if (e.name === 'speed' || e.name === 'field' || e.name === 'hide' || e.name === 'hush' || e.name === 'decoy' || e.name === 'unhide') this.burst('dust', 12, e.x, e.y, 0, 0, 4, 0.13, 0.4, f);
       if (e.name === 'rewind' || e.name === 'rewound' || e.name === 'swapped') { const col = e.name === 'swapped' ? 0xff8a2a : 0xffd34d; this.stars.push({ x: e.x, y: e.y, t: 0, big: 1, col }); this.rings.push({ x: e.x, y: e.y, r: 2.4, t: 0, what: 'slam' }); this.burst('spark', 30, e.x, e.y, 0, 0, 8, 0.06, 0.6, f); this.shake(0.12, 0.08); }
@@ -154,6 +156,7 @@ export class Scene {
       // blood means dead, however it happened, and nothing else
       if (['kill', 'crush', 'shotdead', 'burn', 'shatter'].includes(e.name)) { this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.8 }); this.burst('drop', 16, e.x, e.y, 0, -2.5, 5, 0.055, 0.9, f); this.shake(0.12, 0.14); this.pool(e.x, f, 0.55); }
       if (e.name === 'blood') { this.burst('drop', 9, e.x, e.y, v * 4, -1, 2.5, 0.05, 0.8, f); }
+      if (e.name === 'iced') { this.burst('spark', 22, e.x, e.y, 0, -1, 5, 0.08, 0.7, f); this.burst('dust', 12, e.x, e.y, 0, -0.5, 3, 0.2, 0.6, f); }
       if (e.name === 'thump') { this.burst('dust', 8, e.x, e.y, 0, -0.5, 3, 0.12, 0.45, f); this.shake(0.05, 0.14); }
       if (e.name === 'burst') { this.burst('wood', 14, e.x, e.y, v * 7, -1, 4, 0.09, 1, f); this.shake(v * 0.16, 0.04); }
       if (e.name === 'swing') this.punch = 1; if (e.name === 'gswing') this.shake(0.04, 0);
@@ -165,6 +168,7 @@ export class Scene {
   private bodyPose(w: World, g: Guard, r: Rig): Pose {
     const near = w.hero.g === g.id && w.hero.st === 'pin';
     if (near && w.hero.tumble > 0) return pose({ rot: 1.5 - (1 - w.hero.tumble) * 7, hip: [0, 0.6], neck: [0.2, 1.05], head: [0.3, 1.2], hl: [0.4, 0.7], hr: [0.45, 0.5], fl: [0.25, 0.3], fr: [0.35, 0.15] });
+    if (g.rope) return pose({ hip: [-0.06, 0.62], neck: [0, 1.14], head: [0.03, 1.33], hr: [0.03, 1.72], hl: [0.02, 1.45], fl: [0.02, 0.18], fr: [0.1, 0.3] });
     if (g.st === 'pinned' || (near && down(g))) { const j = near ? this.punch * 0.12 : 0; return pose({ rot: 1.5, neck: [0.03, 1.4], head: [0.1 + j, 1.6 - j], hl: [0.35, 1.5], hr: [0.42, 1.15], fl: [0.18, 0.12], fr: [0.3, 0.3] }); }
     if (g.st === 'ko' && g.snag) return pose({ rot: 3.14 + Math.sin(this.time * 2.2 + g.id) * 0.06, hl: [-0.1, 1.98], hr: [0.14, 2.02], fl: [0, 0], fr: [0.3, 0.42] });
     if (g.st === 'ko' && g.tied) return pose({ hip: [-0.12, 0.34], neck: [0.02, 0.82], head: [0.12, 0.96], hl: [-0.28, 0.42], hr: [-0.26, 0.38], fl: [-0.42, 0], fr: [-0.38, 0.02] });
@@ -187,9 +191,10 @@ export class Scene {
     if (g.kind === 'shot' && g.st === 'calm') { p.hr = [0.3, 0.98]; p.hl = [0.12, 1.2]; }
     return p;
   }
-  private folkPose(q: Hostage, r: Rig): Pose {
+  private folkPose(w: World, q: Hostage, r: Rig): Pose {
     if (q.st === 'dead') return pose({ rot: 1.56, hl: [-0.04, 1.8], hr: [0.12, 1.0] });
     if (q.st === 'held') { const t = Math.sin(this.time * 9 + q.id * 2) * 0.008; return pose({ hip: [-0.12, 0.34], neck: [-0.02 + t, 0.84], head: [0.05 + t, 1.0], hl: [-0.26, 0.42], hr: [-0.24, 0.38], fl: [-0.42, 0], fr: [-0.38, 0.02] }); }
+    if (q.st === 'safe' && w.lv.out?.rail) { if (q.y < 1.15) return pose({ hip: [0, 0.72], neck: [0.06, 1.22], head: [0.12, 1.42], hl: [-0.38, 1.5], hr: [0.42, 1.56], fl: [-0.24, 0.2], fr: [0.26, 0.34] }); return q.t < 1.2 ? pose({ rot: q.out * 9, hip: [0, 0.5], neck: [0.2, 0.9], head: [0.3, 1.02], hl: [0.4, 0.6], hr: [0.42, 0.5], fl: [0.2, 0.25], fr: [0.3, 0.12] }) : pose({ hr: [0.3, 1.8], hl: [-0.2, 0.8] }); }
     if (q.hide) return pose({ hip: [-0.1, 0.4], neck: [0.12, 0.8], head: [0.2, 0.92], hl: [0.26, 1.0], hr: [0.2, 1.06], fl: [-0.2, 0], fr: [0.18, 0] });
     return q.moving ? walkPose(r.ph, 1) : pose();
   }
@@ -202,6 +207,7 @@ export class Scene {
   private recoil = 0; private lastShot: [number, number] = [1, 0];
   private heroPose(w: World, aim: Forecast | null): Pose {
     const h = w.hero, t = this.time, r = this.hero; if (h.st === 'bound') { const j = h.pull > 0 ? Math.sin(t * 26) * 0.025 : 0; return pose({ hip: [-0.02 + j, 0.52], neck: [-0.03 - j, 1.05], head: [0.03 + j * 2, 1.22], hl: [-0.2 + j, 0.62], hr: [-0.17 - j, 0.6], fl: [0.26, 0], fr: [0.34, 0] }); }
+    if (w.place?.left && h.st === 'ground') return h.roll > 0 ? pose({ rot: 1.2 + (1.3 - h.roll) * 9.7, hip: [0, 0.5], neck: [0.2, 0.9], head: [0.3, 1.02], hl: [0.4, 0.6], hr: [0.42, 0.5], fl: [0.2, 0.25], fr: [0.3, 0.12] }) : pose({ neck: [-0.02, 1.42], head: [0.02, 1.62], hl: [-0.24, 0.98], hr: [0.24, 0.98], fl: [-0.18, 0], fr: [0.18, 0] });
     if (h.pan > 0 && h.st === 'ground' && Math.abs(h.vx) < 0.3) return pose({ hip: [-0.05, 0.78], neck: [0, 1.3], head: [0.03, 1.5], hr: [0.44, 1.2], hl: [0.3, 1.05], fl: [-0.24, 0], fr: [0.24, 0] });
     switch (h.sham > 0 ? 'dead' : h.st) {
       case 'air': {
@@ -229,14 +235,14 @@ export class Scene {
     const b = Math.sin(t * 2.2) * 0.012, k = h.wounds ? 0.1 : 0; return pose({ hip: [0, 0.87 - this.squash * 0.35 - k * 0.4], neck: [0.03 + k + this.squash * 0.12, 1.41 + b - this.squash * 0.42 - k], head: [0.07 + k * 1.3 + this.squash * 0.18, 1.61 + b - this.squash * 0.48 - k], hr: k ? [0.13, 0.95] : [0.17, 0.84 - this.squash * 0.4], fl: [-0.16 - this.squash * 0.1, 0], fr: [0.15 + this.squash * 0.1, 0] });
   }
 
-  draw(w: World, al: number, dt: number, gdt: number, o: { aim: Forecast | null; gun?: Shot | null; cast?: CastView | null; prompts: Prompt[]; slow: number }) {
+  draw(w: World, al: number, dt: number, gdt: number, o: { aim: Forecast | null; gun?: Shot | null; cast?: (CastView & Marks) | null; prompts: Prompt[]; slow: number }) {
     this.time += gdt + dt * 0.05; const h = w.hero, hx = lerp(h.px, h.x, al), hy = lerp(h.py, h.y, al); this.punch = Math.max(0, this.punch - gdt * 7); this.squash = Math.max(0, this.squash - gdt * 5);
     { const c = o.cast, at = c?.k === 'shadow' ? c.s : c?.k === 'voice' ? c : c?.k === 'tele' ? c.on : c?.k === 'hook' ? { x: c.l.x2, y: c.l.y2 } : c?.k === 'smoke' ? c.p : null; if (at) { const k = Math.exp(-dt * 7); this.cam.panX *= k; this.cam.panY *= k; } this.camera(w, hx, hy, dt, o.aim ?? (at && { x: at.x, y: at.y + (c!.k === 'shadow' ? 0 : 0.9) })); }
     const ease = 1 - Math.exp(-(gdt * 20 + dt * 1.2)), light = lightAt(w, hx, hy);
     this.heroLight = lerp(this.heroLight, light === 'lit' ? 1 : light === 'dim' ? 0.5 : 0, 1 - Math.exp(-dt * 9));
     // rooms fade between lit and dark
     this.roomArt.forEach((r, i) => { r.level = lerp(r.level, w.lights[i] ? 1 : 0, 1 - Math.exp(-dt * 16)); r.lit.alpha = r.bulb.alpha = r.level; r.dark.alpha = (1 - r.level) * (r.open ? 0.45 : 0.8); for (const s of r.spill) s.alpha = r.level * 0.24; });
-    this.out.draw(w, dt, gdt); while (this.rigs.length < w.guards.length) this.rigs.push({ p: pose(), ph: 0, cone: 1, tilt: 0, up: 0.1 }); this.drawFixtures(w); this.drawGuards(w, al, gdt, dt, ease); this.drawPal(w, al, gdt, dt, ease); this.drawHero(w, hx, hy, gdt, dt, ease, o.aim, o.gun ?? null); this.drawFx(gdt); this.drawSmoke(w); this.drawAim(w, o); if (o.gun) this.drawShot(w, o.gun); if (o.cast) this.drawCast(w, o.cast);
+    this.out.draw(w, dt, gdt); while (this.rigs.length < w.guards.length) this.rigs.push({ p: pose(), ph: 0, cone: 1, tilt: 0, up: 0.1 }); this.drawFixtures(w); this.drawGuards(w, al, gdt, dt, ease); this.drawPal(w, al, gdt, dt, ease); this.drawHero(w, hx, hy, gdt, dt, ease, o.aim, o.gun ?? null); this.drawFx(gdt); this.drawSmoke(w); this.drawAim(w, o); if (o.gun) this.drawShot(w, o.gun); for (const t of this.marks) t.visible = false; if (o.cast) { this.drawCast(w, o.cast); if (o.cast.plus) this.drawMarks(o.cast.plus); }
     if (w.lv !== this.lv) { this.lv = w.lv; shell(w.lv, w.holes, this.shellG); } this.drawUi(w, al, dt, o.prompts); this.drawPlan(w);
     this.flashLife = Math.max(0, this.flashLife - gdt * 14 - dt * 2); this.flash.alpha = this.flashLife;
   }
@@ -251,13 +257,12 @@ export class Scene {
   }
   /** The car, and its lights. Slow enough not to strobe. */
   private drawCar(w: World, g: Graphics) {
-    const p = w.lv.police; if (!p || !w.cops?.here) { this.carIn = 0; return; } this.carIn = Math.min(1, this.carIn + 0.04); const f = Math.sign((w.lv.building.x0 + w.lv.building.x1) / 2 - p.x) || 1, x = p.x + f * 1.5 - f * (1 - this.carIn) * 3, al = this.carIn, P = (l: number[], col: number, a = 1) => g.poly(l.map((v, i) => (i % 2 ? v * S : (x + v * f) * S))).fill({ color: col, alpha: a * al });
+    const p = w.lv.police, C2 = w.cops; if (!p || !C2 || p.air || (!C2.here && !(C2.eta > 0 && C2.eta < 2.6))) return; const k = C2.here ? 0 : C2.eta / 2.6, f = Math.sign((w.lv.building.x0 + w.lv.building.x1) / 2 - p.x) || 1, x = p.x + f * 1.5 - f * k * k * 22, al = 1, P = (l: number[], col: number, a = 1) => g.poly(l.map((v, i) => (i % 2 ? v * S : (x + v * f) * S))).fill({ color: col, alpha: a * al });
     P([-2.1, -0.35, -2.1, -0.85, -1.5, -0.95, -1.0, -1.45, 0.6, -1.45, 1.15, -0.92, 2.0, -0.8, 2.1, -0.35], 0xe9eef8); P([-1.3, -0.95, -0.92, -1.35, -0.2, -1.35, -0.2, -0.95], 0x18233f); P([-0.08, -0.95, -0.08, -1.35, 0.52, -1.35, 0.96, -0.95], 0x18233f);
     for (let i = 0; i < 10; i++) P([-2.05 + i * 0.41, -0.78, -1.64 + i * 0.41, -0.78, -1.64 + i * 0.41, -0.6, -2.05 + i * 0.41, -0.6], i % 2 ? 0x2456c8 : 0xffd83a);
     for (const q of [-1.3, 1.3]) g.circle((x + q * f) * S, -0.32 * S, 0.33 * S).fill({ color: 0x0b0d14, alpha: al }).circle((x + q * f) * S, -0.32 * S, 0.15 * S).fill({ color: 0x9aa6b8, alpha: al });
     const on = Math.sin(this.time * 7) > 0; for (const [q, c, l] of [[-0.42, 0x3b7bff, on], [0.02, 0xff3b4e, !on]] as const) { P([q, -1.45, q + 0.36, -1.45, q + 0.32, -1.6, q + 0.04, -1.6], l ? c : 0x26304e); if (l) for (const R of [0.3, 0.6, 1, 1.5, 2.1, 2.8, 3.6]) g.circle((x + (q + 0.18) * f) * S, -1.55 * S, R * S).fill({ color: c, alpha: 0.045 * al }); }
   }
-  private carIn = 0;
   /** What you came for, and bombs. */
   /** The Landlord's cameras: one in every room on a floor that still has power. The one that's found you follows you. */
   private drawEyes(w: World, g: Graphics) {
@@ -266,6 +271,9 @@ export class Scene {
       if (me) { const L = Math.hypot(h.x - x, h.y - 0.9 - y), wd = 0.75 - k * 0.45; g.poly([x * S, y * S, (x + c * L - s * wd) * S, (y + s * L + c * wd) * S, (x + c * L + s * wd) * S, (y + s * L - c * wd) * S]).fill({ color: C.danger, alpha: 0.08 + k * 0.32 }); }
       g.rect((x - 0.05) * S, r.y0 * S, 0.1 * S, 0.22 * S).fill(0x4a5674); g.moveTo((x - c * 0.16) * S, (y - s * 0.16) * S).lineTo((x + c * 0.2) * S, (y + s * 0.2) * S).stroke({ width: 0.2 * S, color: on ? 0xdfe6f2 : 0x4a5674 }); g.circle((x + c * 0.24) * S, (y + s * 0.24) * S, 0.075 * S).fill(on ? (me && Math.floor(this.time * (3 + k * 9)) % 2 ? 0xffffff : C.danger) : 0x1b2436);
     });
+  }
+  private drawIce(w: World, g: Graphics) {
+    for (const i of w.iced) { const { x, y } = w.lv.items![i], R = (a: number, b: number, c: number, d: number, col: number, al = 1) => g.rect((x + a) * S, (y + b) * S, c * S, d * S).fill({ color: col, alpha: al }); R(-0.62, -1.05, 1.24, 1.05, 0xbfe8ff, 0.55); R(-0.62, -1.05, 1.24, 0.09, 0xffffff, 0.9); R(-0.5, -0.9, 0.1, 0.6, 0xffffff, 0.7); for (const k of [-0.5, -0.2, 0.15, 0.4]) g.poly([(x + k) * S, y * S - 2, (x + k + 0.07) * S, (y + 0.02) * S - 0.3 * S, (x + k + 0.14) * S, y * S - 2]).fill({ color: 0xffffff, alpha: 0.6 }); }
   }
   private drawItems(w: World, g: Graphics) {
     this.drawEyes(w, g);
@@ -283,13 +291,14 @@ export class Scene {
     if (moved > 0.01 && !aim) { const k = Math.exp(-dt * 4); c.panX *= k; c.panY *= k; }
     let tx = hx + h.f * 1.6 + h.vx * 0.12, ty = hy - 1.4 + clamp(h.vy, -8, 14) * 0.08, z = 1;
     if (aim) { tx = lerp(hx, aim.x, 0.5); ty = lerp(hy - 1.2, aim.y - 1, 0.45); z = clamp(Math.hypot(aim.x - hx, (aim.y - hy) * 1.6) / 11, 1, 1.35); }
+    if (w.place?.left && h.st !== 'dead') { tx = hx + w.lv.out!.rail!.f * 4.5; ty = hy - 1.9; z = 1.35; }
     if (this.cine) { const q = this.cine; tx = lerp(hx + h.vx * 0.1, q.x, 0.25 + q.k * 0.4) + Math.sin(this.time * 0.6) * 0.12; ty = lerp(hy - 1.1, q.y, 0.25 + q.k * 0.4); z = lerp(0.86, 0.5, q.k); }
     if (this.killer) { const q = this.killer; q.t += dt; const k = clamp((q.t - 0.45) / 0.9, 0, 1), s = k * k * (3 - 2 * k) * (q.far ? 1 : 0.5); tx = lerp(hx, q.x, s); ty = lerp(hy - 1, q.y - 0.2, s); z = lerp(1, 0.85, s); c.panX = c.panY = 0; }
     const B = this.lv.building, bar = 104, L = Math.min(B.x0 - 3.5, this.lv.start.x - 1.6), Rt = Math.max(B.x1 + 3.5, this.lv.start.x + 1.6), fit = Math.max(((B.y1 + this.lv.deep - B.y0 + (this.lv.out ? 7.5 : 5)) * this.h) / (this.h - bar), ((Rt - L) * this.h) / this.w); // the briefing sits along the bottom
     const vh = this.plan ? fit : this.title ? Math.max(15.6, B.y1 + this.lv.deep - B.y0 + 2) : 9.2 * z, k = this.h / (vh * S), vw = this.w / (k * S), b = this.lv.bounds;
     tx += c.panX; ty += c.panY; if (this.title) { tx = c.x = -1.5; ty = c.y = (B.y0 + this.lv.deep) / 2 + 0.6; } if (this.plan) { tx = (L + Rt) / 2; ty = this.lv.deep + 0.5 + (bar / this.h) * fit - fit / 2; } const e = 1 - Math.exp(-dt * (aim ? 6 : 7));
     c.x = lerp(c.x, tx, e); c.y = lerp(c.y, ty, e); c.z = lerp(c.z || k, k, 1 - Math.exp(-dt * 8));
-    c.x = vw > b.x1 - b.x0 ? (b.x0 + b.x1) / 2 : clamp(c.x, b.x0 + vw / 2, b.x1 - vw / 2); c.y = this.plan ? c.y : Math.min(c.y, this.lv.deep + 2.3 - vh / 2);
+    if (!w.place?.left) c.x = vw > b.x1 - b.x0 ? (b.x0 + b.x1) / 2 : clamp(c.x, b.x0 + vw / 2, b.x1 - vw / 2); c.y = this.plan ? c.y : Math.min(c.y, this.lv.deep + 2.3 - vh / 2);
     const d = Math.exp(-dt * 16); c.sx *= -d; c.sy *= -d;
     this.world.scale.set(c.z); this.world.position.set(this.w / 2 - (c.x + c.sx) * S * c.z, this.h / 2 - (c.y + c.sy) * S * c.z);
     this.far.x = (c.x - 10) * S * 0.78; this.far.y = (c.y + 8) * S * 0.6; this.mid.x = (c.x - 10) * S * 0.5; this.mid.y = (c.y + 8) * S * 0.35;
@@ -311,21 +320,21 @@ export class Scene {
       if (!s.open) { R(d.x - 0.15, y, 0.3, d.h, 0x0d1426); R(d.x - 0.08, y, 0.16, d.h, 0x8a5434); R(d.x - 0.08, y, 0.04, d.h, 0xb4754a); R(d.x - 0.13, d.y - 1.08, 0.26, 0.07, 0xe9c476); }
       else { const a = d.x + s.dir * 0.08, b = d.x + s.dir * 0.78; g.poly([a * S, y * S, b * S, (y + 0.1) * S, b * S, (d.y + 0.03) * S, a * S, d.y * S]).fill({ color: 0x7a4a30, alpha: 0.92 }).stroke({ width: 2, color: 0x4a2c1f }); g.circle((b - s.dir * 0.12) * S, (d.y - 1.04) * S, 0.05 * S).fill(0xe9c476); }
     });
-    this.drawCar(w, g); this.drawItems(w, g); w.lv.rooms.forEach((r, i) => { R(r.sw - 0.07, r.y1 - 1.42, 0.14, 0.2, 0xe9e2d0); R(r.sw - 0.025, r.y1 - (w.lights[i] ? 1.4 : 1.33), 0.05, 0.08, w.lights[i] ? 0xffb43a : 0x4a5674); });
+    this.drawCar(w, g); this.drawItems(w, g); this.drawIce(w, g); w.lv.rooms.forEach((r, i) => { R(r.sw - 0.07, r.y1 - 1.42, 0.14, 0.2, 0xe9e2d0); R(r.sw - 0.025, r.y1 - (w.lights[i] ? 1.4 : 1.33), 0.05, 0.08, w.lights[i] ? 0xffb43a : 0x4a5674); });
   }
 
   private drawGuards(w: World, al: number, gdt: number, dt: number, ease: number) {
     if (w.hero.haste > 0) { const n = Math.round(T.speedSlow); al = ((w.tick % n) + al) / n; gdt /= n; ease /= n; } // they get one step in six, so spread it out
     const g = this.guardsG.clear(), cg = this.cones.clear();
     for (const q of w.hostages) {
-      if (q.st === 'safe') continue; const r = this.folk[q.id], x = lerp(q.px, q.x, al), y = lerp(q.py, q.y, al); r.ph += Math.abs(q.x - q.px) * gdt * 60 * 2.9; easePose(r.p, this.folkPose(q, r), ease);
+      if (q.st === 'safe' && q.out > 5) continue; const r = this.folk[q.id], x = lerp(q.px, q.x, al), y = lerp(q.py, q.y, al); r.ph += Math.abs(q.x - q.px) * gdt * 60 * 2.9; easePose(r.p, this.folkPose(w, q, r), ease);
       const col = [0xc4d6f2, 0xf0c9c0, 0xd6e8c4, 0xe8dcb8][q.id % 4], d = drawFigure(g, x + q.f * 0.75 * Math.sin(r.p.rot), y, q.f, r.p, { near: mix(col, 0x3a4468, 0.45), far: mix(col, 0x2a3252, 0.65), body: col, head: 0xe2ad88, hero: false, bulk: 0.92 }, S);
       const c = Math.cos(r.p.rot), s = Math.sin(r.p.rot), at = (a: number, b: number) => [d.head[0] + (a * c - b * s) * q.f * S, d.head[1] - (a * s + b * c) * S]; g.poly([at(-0.15, -0.08), at(-0.15, 0.08), at(-0.04, 0.16), at(0.11, 0.1), at(0.04, 0.05), at(-0.07, 0)].flat()).fill([0x4a2c1f, 0x1f1a22, 0x8a5a30, 0x6b6470][q.id % 4]);
       if (q.st === 'held') g.moveTo(d.hip[0] - q.f * 0.2 * S, d.hip[1] - 0.12 * S).lineTo(d.hip[0] - q.f * 0.08 * S, d.hip[1] - 0.02 * S).stroke({ width: 5, color: 0xf1ead9 });
     }
     this.wolf(g, w, dt);
     for (const e of w.guards) {
-      if (e.gone > T.abductTime) this.light(g, e, w); if (e.st === 'away') continue; if (e.frog > 0 && (e.st === 'stun' || e.st === 'ko')) { this.frog(g, e, lerp(e.px, e.x, al), lerp(e.py, e.y, al)); continue; } const r = this.rigs[e.id], x = lerp(e.px, e.x, al), y = lerp(e.py, e.y, al) - (e.snag && e.st === 'ko' ? 1.95 : 0); r.ph += (Math.abs(e.x - e.px) * (gdt * 60)) * (Math.abs(e.vx) > 2 ? 3.1 : 4.2);
+      if (e.gone > T.abductTime) this.light(g, e, w); if (e.st === 'away' || (e.rope && e.y - 1.2 < this.out.hatch)) continue; if (e.frog > 0 && (e.st === 'stun' || e.st === 'ko')) { this.frog(g, e, lerp(e.px, e.x, al), lerp(e.py, e.y, al)); continue; } const r = this.rigs[e.id], x = lerp(e.px, e.x, al), y = lerp(e.py, e.y, al) - (e.snag && e.st === 'ko' ? 1.95 : 0); r.ph += (Math.abs(e.x - e.px) * (gdt * 60)) * (Math.abs(e.vx) > 2 ? 3.1 : 4.2);
       easePose(r.p, this.bodyPose(w, e, r), down(e) || e.st === 'pinned' ? 1 - Math.exp(-(gdt * 16 + dt * 0.4)) : ease);
       const awake = !down(e) && e.st !== 'pinned' && e.st !== 'held' && e.st !== 'lift' && e.st !== 'stun' && e.st !== 'yield' && w.hero.hid <= 0;
       r.up = lerp(r.up, Math.atan(looksUp(e)), 1 - Math.exp(-dt * 7)); r.cone = lerp(r.cone, awake ? (e.st === 'fight' ? 1.45 : 1) : 0, 1 - Math.exp(-dt * 7));
@@ -492,6 +501,7 @@ export class Scene {
       if (b.what === 'rocket') { b.t += dt * 3; g.moveTo(b.x * S, b.y * S).lineTo(b.x2 * S, b.y2 * S).stroke({ width: 16 * k, color: 0xffb070, alpha: k * 0.8, cap: 'round' }); continue; }
       if (b.what === 'hex' || b.what === 'bees' || b.what === 'drain') { b.t += dt * 1.5; for (let i = 0; i < 9; i++) { const q = Math.min(1, b.t * 1.7) * (1 - i * 0.05), X = lerp(b.x, b.x2, q) * S + Math.sin(this.time * 30 + i * 2) * 9, Y = lerp(b.y, b.y2, q) * S + Math.cos(this.time * 26 + i * 3) * 9; g.circle(X, Y, 8 - i * 0.6).fill({ color: b.what === 'drain' ? (i % 2 ? 0xff3b4e : 0x8a1020) : b.what === 'bees' ? (i % 2 ? 0xffc62e : 0x2a1c08) : i % 2 ? 0x8ee05a : 0xd29bff, alpha: k }); } continue; }
       if (b.what === 'gun') { b.t += dt; const q = Math.min(1, b.t * 1.4) ** 2, X = lerp(b.x, b.x2, q) * S, Y = lerp(b.y, b.y2, q) * S, a = b.t * 14, c = Math.cos(a) * 0.17 * S, n = Math.sin(a) * 0.17 * S; g.moveTo(X - c, Y - n).lineTo(X + c, Y + n).stroke({ width: 0.09 * S, color: 0x0b0d14 }).moveTo(X - c, Y - n).lineTo(X - c - n * 0.6, Y - n + c * 0.6).stroke({ width: 0.08 * S, color: 0x0b0d14 }); g.moveTo(X, Y).lineTo(b.x * S, b.y * S).stroke({ width: 2, color: 0x7fd4ff, alpha: 0.4 * k }); continue; }
+      if (b.what === 'loot') { b.t += dt * 1.5; const q = Math.min(1, b.t * 1.4) ** 1.5, X = lerp(b.x, b.x2, q) * S, Y = (lerp(b.y, b.y2, q) - Math.sin(q * Math.PI) * 0.5) * S; g.circle(X, Y, 0.5 * S).fill({ color: 0xffd34d, alpha: 0.25 }).roundRect(X - 0.2 * S, Y - 0.16 * S, 0.4 * S, 0.32 * S, 5).fill(0xffd34d).stroke({ width: 3, color: 0x070b18 }); continue; }
       if (b.what === 'toss') { b.t += dt * 3; const q = Math.min(1, b.t * 1.5), X = lerp(b.x, b.x2, q) * S, Y = lerp(b.y, b.y2, q) * S, a = b.t * 22, c = Math.cos(a) * 9, n = Math.sin(a) * 9; g.poly([X + c - n, Y + n + c, X - c - n, Y - n + c, X - c + n, Y - n - c, X + c + n, Y + n - c]).fill(0xffd9a0).stroke({ width: 2, color: 0x070b18 }); continue; }
       if (b.what === 'line') { g.moveTo(b.x * S, b.y * S).lineTo(b.x2 * S, b.y2 * S).stroke({ width: 3, color: 0xe9ecf6, alpha: k }); continue; }
       if (b.what === 'blade') { const q = Math.min(1, b.t * 1.5), X = lerp(b.x, b.x2, q) * S, Y = lerp(b.y, b.y2, q) * S, a0 = b.t * 30, p: number[] = []; g.moveTo(b.x * S, b.y * S).lineTo(X, Y).stroke({ width: 2, color: 0xffffff, alpha: k * 0.5 }); for (let i = 0; i < 6; i++) { const r = i % 2 ? 3 : 13; p.push(X + Math.cos(a0 + i * 1.047) * r, Y + Math.sin(a0 + i * 1.047) * r); } g.poly(p).fill(0xf2f5fb); continue; }
@@ -506,7 +516,12 @@ export class Scene {
     this.stars = this.stars.filter((s) => s.t < 1);
   }
 
-  private drawCast(w: World, c: CastView) {
+  /** What the power will do to a thing, said in words over it. */
+  private drawMarks(l: Extra[]) {
+    const g = this.aimG; l.forEach((q, i) => { g.circle(q.x * S, q.y * S, 0.85 * S).stroke({ width: 5, color: 0xffd34d }); const t = this.marks[i] ?? (this.marks[i] = new Text({ text: '', style: { fontFamily: 'Barlow Condensed', fontWeight: '700', fontSize: 19, fill: 0xffd34d, stroke: { color: 0x070b18, width: 5, join: 'round' } }, resolution: 3 })); if (!t.parent) { t.anchor.set(0.5, 1); this.ui.addChild(t); } const [x, y] = this.toScreen(q.x, q.y - 1); t.text = q.label; t.position.set(x, y); t.visible = true; });
+  }
+  private marks: Text[] = [];
+  private drawCast(w: World, c: CastView & Marks) {
     const g = this.aimG, hx = w.hero.x, hy = w.hero.y - w.hero.h * 0.6, dash = (x: number, y: number, col: number) => { const dx = x - hx, dy = y - hy, L = Math.hypot(dx, dy) || 1; for (let d = 0.6; d < L - 0.3; d += 0.5) g.moveTo((hx + (dx / L) * d) * S, (hy + (dy / L) * d) * S).lineTo((hx + (dx / L) * (d + 0.2)) * S, (hy + (dy / L) * (d + 0.2)) * S); g.stroke({ width: 3, color: col, alpha: 0.8 }); };
     if (c.k === 'hook') {
       const l = c.l, col = !l.ok ? C.danger : 0xffc400, X = l.x2 * S, Y = l.y2 * S; dash(l.x2, l.y2, col); if (l.guard >= 0) { const e = w.guards[l.guard]; g.circle(e.x * S, (e.y - 0.9) * S, 1.05 * S).stroke({ width: 5, color: col }); } else if (l.ok) g.circle(X, Y, 11).stroke({ width: 4, color: col }).circle(X, Y, 4).fill(col); else g.moveTo(X - 11, Y - 11).lineTo(X + 11, Y + 11).moveTo(X + 11, Y - 11).lineTo(X - 11, Y + 11).stroke({ width: 4, color: col });
@@ -529,7 +544,7 @@ export class Scene {
       dash(c.x, c.y, C.warn); g.circle(c.x * S, (c.y + 0) * S, voiceReach(w) * S).fill({ color: C.warn, alpha: 0.05 }).stroke({ width: 2.5, color: C.warn, alpha: 0.5 }); g.circle(c.x * S, c.y * S, 0.16 * S).fill(C.warn); for (let i = 1; i < 4; i++) g.moveTo((c.x + Math.cos(-0.7) * i * 0.2) * S, (c.y + Math.sin(-0.7) * i * 0.2) * S).arc(c.x * S, c.y * S, i * 0.2 * S, -0.7, 0.7); g.stroke({ width: 3, color: C.warn });
       for (const i of c.ids) { const e = w.guards[i]; g.circle(e.x * S, (e.y - 0.9) * S, 1.15 * S).stroke({ width: 5, color: C.warn }); }
     } else {
-      for (const q of c.all) { const on = c.on && c.on.kind === q.kind && c.on.id === q.id; g.circle(q.x * S, q.y * S, (on ? 0.42 : 0.24) * S).stroke({ width: on ? 5 : 3, color: on ? 0xffffff : 0x7fd4ff, alpha: on ? 1 : 0.75 }); } if (c.on) dash(c.on.x, c.on.y, 0xffffff);
+      for (const q of c.all) { const on = c.on && c.on.kind === q.kind && c.on.id === q.id; g.circle(q.x * S, q.y * S, (on ? 0.42 : 0.24) * S).stroke({ width: on ? 5 : 3, color: on ? 0xffffff : q.kind === 'item' || q.kind === 'rope' ? 0xffd34d : 0x7fd4ff, alpha: on ? 1 : 0.75 }); } if (c.on) dash(c.on.x, c.on.y, 0xffffff);
     }
   }
   private drawShot(w: World, s: Shot) {
@@ -568,7 +583,7 @@ export class Scene {
   }
   private drawUi(w: World, al: number, dt: number, prompts: Prompt[]) {
     const g = this.uiG.clear(); for (const t of this.tags) t.visible = false; this.cones.visible = !this.cine; if (this.cine) { for (const [, s] of this.says) s.txt.destroy(); this.says.clear(); for (const t of this.texts) t.visible = false; return; }
-    w.lv.exits.forEach((q) => { if (this.title) return; const [x, y] = this.toScreen(q.x, q.y - 0.1), k = w.cleared || w.done ? 1 : 0.45, hop = w.done && !w.over ? Math.abs(Math.sin(this.time * 4)) * 9 : 0; if (hop || w.done) g.poly([x - 13, y - 62 - hop, x + 13, y - 62 - hop, x, y - 44 - hop]).fill(C.mint); g.poly([x - 26, y - 34, x + 14, y - 34, x + 26, y - 23, x + 14, y - 12, x - 26, y - 12]).fill({ color: 0x0f6a5d, alpha: k }); const t = this.tag(4 + w.lv.exits.indexOf(q)); t.visible = true; t.alpha = Math.min(1, k + 0.2); t.text = 'OUT'; t.position.set(x - 2, y - 23); });
+    w.lv.exits.forEach((q) => { if (this.title || w.place?.left) return; const [x, y] = this.toScreen(q.x, q.y - 0.1), k = w.cleared || w.done ? 1 : 0.45, hop = w.done && !w.over ? Math.abs(Math.sin(this.time * 4)) * 9 : 0; if (hop || w.done) g.poly([x - 13, y - 62 - hop, x + 13, y - 62 - hop, x, y - 44 - hop]).fill(C.mint); g.poly([x - 26, y - 34, x + 14, y - 34, x + 26, y - 23, x + 14, y - 12, x - 26, y - 12]).fill({ color: 0x0f6a5d, alpha: k }); const t = this.tag(4 + w.lv.exits.indexOf(q)); t.visible = true; t.alpha = Math.min(1, k + 0.2); t.text = 'OUT'; t.position.set(x - 2, y - 23); });
     if (w.done && !w.over && !this.title && !this.plan && w.lv.goal && w.lv.goal.k !== 'clear') { const q = w.lv.exits.slice().sort((a, b) => Math.abs(a.x - w.hero.x) - Math.abs(b.x - w.hero.x))[0]; if (q) { const [x, y] = this.toScreen(q.x, q.y - 1); if (x < 20 || x > this.w - 20 || y > this.h - 10) { const X = clamp(x, 34, this.w - 34), Y = clamp(y, 90, this.h - 110), a = Math.atan2(y - Y, x - X), c = Math.cos(a), s = Math.sin(a), o = Math.sin(this.time * 6) * 4, P = (u: number, v: number) => [X + (u + o) * c - v * s, Y + (u + o) * s + v * c]; g.circle(X, Y, 25).fill({ color: 0x070b18, alpha: 0.75 }).poly([...P(15, 0), ...P(-8, -12), ...P(-3, 0), ...P(-8, 12)]).fill(C.mint); } } }
     for (const e of w.guards) {
       if ((e.boss || (e.fake && e.st !== 'away')) && !down(e) && !this.plan && !this.title) { const [x, y] = this.toScreen(lerp(e.px, e.x, al), lerp(e.py, e.y, al) - 2.05), up = e.st === 'calm' ? 0 : 24; g.poly([x - 10, y - 8 - up, x - 11, y - 21 - up, x - 5, y - 15 - up, x, y - 23 - up, x + 5, y - 15 - up, x + 11, y - 21 - up, x + 10, y - 8 - up]).fill(0xffd34d).stroke({ width: 2, color: 0x070b18 }); }

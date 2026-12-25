@@ -1,12 +1,12 @@
 import { AMMO, POWERS, type Origin, type PowerId } from './powers';
 /** What a power can grow into. `not` marks the other road; `and` marks a combination of two grown powers. No `p` means it isn't tied to a power. */
-export interface Up { from?: Origin; p?: PowerId; and?: PowerId; name: string; does: string; needs?: string; not?: string; lethal?: string; /** More uses in a call. */ uses?: number; /** Wins uses back, so it's no good without a power that runs out. */ refill?: boolean }
+export interface Up { from?: Origin; p?: PowerId; and?: PowerId; name: string; does: string; needs?: string; not?: string; lethal?: string; /** More uses in a call, or fewer. */ uses?: number; /** Wins uses back, so it's no good without a power that runs out. */ refill?: boolean }
 export const UPS: Record<string, Up> = {
   'force.break': { p: 'force', name: 'Wrecking ball', does: 'Leap through walls.', not: 'force.slam' },
   'force.through': { p: 'force', name: 'No ceiling', does: 'Leap through floors, too.', needs: 'force.break' },
   'force.slam': { p: 'force', name: 'Hard landing', does: 'Landing staggers everyone nearby.', not: 'force.break' },
   'force.quake': { p: 'force', name: 'Earthquake', does: 'Landing knocks them out.', needs: 'force.slam' },
-  'laser.pierce': { p: 'laser', name: 'Skewer', does: 'The beam burns everyone in the line.', not: 'laser.melt', lethal: 'Lethal' },
+  'laser.pierce': { p: 'laser', name: 'Skewer', does: 'The beam burns everyone in the line. One use fewer, and none won back.', uses: -1, not: 'laser.melt', lethal: 'Lethal' },
   'laser.cut': { p: 'laser', name: 'Cut through', does: 'The beam goes through walls.', needs: 'laser.pierce', lethal: 'Lethal' },
   'laser.melt': { p: 'laser', name: 'Meltdown', does: 'The beam melts guns, not people.', not: 'laser.pierce' },
   'laser.flash': { p: 'laser', name: 'White heat', does: 'The beam dazzles them, too.', needs: 'laser.melt' },
@@ -137,7 +137,7 @@ export const UPS: Record<string, Up> = {
   'bees.out': { p: 'bees', name: 'Stingers', does: 'He\u2019s out cold when the bees have finished.', not: 'bees.more' },
   'bees.more': { p: 'bees', name: 'Swarm', does: 'The bees go for anyone he runs past.', not: 'bees.out' },
   'duel.win': { p: 'duel', name: 'Champion', does: 'Beat the man you challenge and everyone watching surrenders.', not: 'duel.twice' },
-  'duel.twice': { p: 'duel', name: 'Prize money', does: 'Beat the man you challenge and earn two moves.', not: 'duel.win' },
+  'duel.twice': { p: 'duel', name: 'Prize money', does: 'Beat the man you challenge to win two uses back. Once a call.', not: 'duel.win' },
   'look.long': { p: 'look', name: 'No, over there', does: 'They look for twice as long.', not: 'look.walk' },
   'look.walk': { p: 'look', name: 'Go and see', does: 'They walk off to have a look.', not: 'look.long' },
   'link.three': { p: 'link', name: 'All for one', does: 'You tie three men together.', not: 'link.quiet' },
@@ -167,11 +167,11 @@ export const UPS: Record<string, Up> = {
   'bang.wide': { p: 'bang', name: 'Very flash', does: 'Your flashbangs fill the room.', not: 'bang.guns' },
   'bang.guns': { p: 'bang', name: 'Butterfingers', does: 'Men you stun with a flashbang drop their guns.', not: 'bang.wide' },
   'x.spider': { p: 'web', and: 'crawl', name: 'Larder', does: 'Web a man from a wall or ceiling and nobody finds him.' },
-  'x.flow': { p: 'counter', and: 'nerve', name: 'Flow', does: 'Every counter earns you a move.' },
+  'x.flow': { p: 'counter', and: 'nerve', name: 'Flow', does: 'A counter wins a use back. Twice a call.' },
   'x.vanish': { p: 'hook', and: 'smoke', name: 'Vanishing act', does: 'Leave smoke behind when you zip.' },
   'x.live': { p: 'speed', and: 'volt', name: 'Live wire', does: 'Shock everyone you run past.' },
   'x.boo': { p: 'hide', and: 'shadow', name: 'Boogeyman', does: 'Stay invisible when you strike.' },
-  'laser.more': { p: 'laser', name: 'Good eyesight', does: 'Two more uses.', uses: 2 },
+  'laser.more': { p: 'laser', name: 'Good eyesight', does: 'One more use.', uses: 1 },
   'ice.more': { p: 'ice', name: 'Winter coat', does: 'Two more uses.', uses: 2 },
   'swap.more': { p: 'swap', name: 'Musical chairs', does: 'Two more uses.', uses: 2 },
   'lift.more': { p: 'lift', name: 'Low orbit', does: 'One more use.', uses: 1 },

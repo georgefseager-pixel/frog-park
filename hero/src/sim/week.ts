@@ -3,7 +3,7 @@ import { FOES, teacher, type FoeId } from './foes';
 import { ALL_ORIGINS, ALL_POWERS, type Origin, type PowerId } from './powers';
 import { band } from './rep';
 import { ALL_MILES, beaten, mileOf, MILES, type MileId } from './miles';
-import type { Run } from './run';
+import { CALLS, finished, type Run } from './run';
 /** What happens if you don't stop a crime. You can see it on the card before you choose. */
 export interface Skip { t?: Twist; rep?: number; line: string }
 const MAN: Skip = { t: 'man', line: 'One more man tomorrow' }, SHOT: Skip = { t: 'shot', line: 'A shotgun tomorrow' }, EYES: Skip = { t: 'eyes', line: 'A lookout tomorrow' }, LIT: Skip = { t: 'bright', line: 'Every light on tomorrow' }, WOOD: Skip = { t: 'boards', line: 'Windows boarded tomorrow' }, HATS: Skip = { t: 'helmet', line: 'Helmets tomorrow' }, TORCH: Skip = { t: 'torch', line: 'Torches tomorrow' }, OK: Skip = { line: 'Police will manage' };
@@ -22,7 +22,7 @@ export const ASKS: Record<Ask, { says: string; line: string; rep: number }> = {
 export const kept = (a: Ask | '' | undefined, t: { left: boolean; dead: number; lost: number; copKill: number; copLost: number; spotted: number; men: number }) => !!a && !t.left && (a === 'spare' ? t.dead + t.lost + t.copKill + t.copLost === 0 : a === 'unseen' ? t.spotted === 0 : t.dead === t.men);
 export const asksFor = (r: Run): Ask[] => { const b = band(r.rep); return b > 0 ? ['spare', 'unseen', 'spare'] : b < 0 ? ['example', 'unseen', 'example'] : ['spare', 'unseen', 'example']; };
 /** From Friday they're ready for you in particular: people who care get hostages, people who kill get shotguns. */
-export function twists(r: Run): Twist[] { const n = r.done.length, t: Twist = band(r.rep) > 0 ? 'bait' : 'hunt', on = band(r.rep) !== 0; return [...(r.due ?? []), ...(on && n >= 4 ? [t] : []), ...(on && n >= 5 ? [t] : []), ...(n >= 5 && r.names.worn.includes('pacifist') ? ['proof' as const] : [])]; }
+export function twists(r: Run): Twist[] { const n = r.done.length, t: Twist = band(r.rep) > 0 ? 'bait' : 'hunt', on = band(r.rep) !== 0; return [...(r.due ?? []), ...(on && n >= 4 ? [t] : []), ...(on && n >= CALLS - 1 ? [t] : []), ...(n >= CALLS - 1 && r.names.worn.includes('pacifist') ? ['proof' as const] : [])]; }
 export const READY: Record<'bait' | 'hunt', string> = { bait: 'They\u2019ve taken a hostage, just for you', hunt: 'They\u2019ve hired a shotgun, just for you' };
 
 type Story = [string, string];
@@ -61,22 +61,22 @@ export function obituary(r: Run, why: Cause, had: string[] = []): Story {
   if (b === -2) l.push(['Nightmare over', 'Parents tell children it’s safe to sleep'], ['Feared vigilante dead', 'Undertakers lose best customer']);
   if (n && !dead && !lost) l.push(['He never killed anyone', 'Somebody didn’t return the favour'], ['Kindest man in a mask, dead', `${n === 1 ? 'One call' : `${word(n)[0].toUpperCase() + word(n).slice(1)} calls`}, no bodies until his`]);
   if (dead > 9) l.push([`${dead} dead, then him`, 'Cemetery asks for a week off']); if (saved > 4) l.push([`He saved ${word(saved)} people`, 'They’ve clubbed together for a statue']);
-  if (r.lostPal) l.push(['Hero joins sidekick', 'They were always close']); else if (r.kit.includes('side')) l.push(['Hero dead, sidekick promoted', 'He\u2019ll be fourteen in March']); if (r.origin === 'none') l.push(['Man with no powers dead', 'Doctors say he was \u201cjust a man\u201d']);
+  if (r.kit.includes('side')) l.push(r.lostPal ? ['Hero dead, new sidekick unharmed', 'He\u2019d been told it was usually the other way round'] : ['Hero dead, sidekick promoted', 'He\u2019ll be fourteen in March']); else if (r.lostPal) l.push(['Hero joins sidekick', 'They were always close']); if (r.origin === 'none') l.push(['Man with no powers dead', 'Doctors say he was \u201cjust a man\u201d']);
   l.push(['Hero dead', n ? `He answered ${word(n)} ${n === 1 ? 'call' : 'calls'} before this one` : 'It was his first night'], ['Hero dies, crime sends flowers', 'Card read “Sorry. Not sorry.”'], ['City looking for new hero', 'Cape provided. Some repairs needed']);
   return l.find(([a]) => !had.includes(a)) ?? l[0];
 }
 /** What he leaves behind. */
 export function survivedBy(r: Run): string { const { dead, saved } = sum(r); if (!saved) return dead ? `He leaves behind ${word(dead)} ${dead === 1 ? 'body' : 'bodies'}.` : 'He is survived by every criminal he met.'; return `He is survived by ${word(saved)} ${saved === 1 ? 'hostage' : 'hostages'}${dead ? `. ${word(dead)[0].toUpperCase() + word(dead).slice(1)} ${dead === 1 ? 'gunman wasn\u2019t' : 'gunmen weren\u2019t'} so lucky` : ' and every criminal he met'}.`; }
-/** Sunday's front page, if you make it that far. `boss` is how you left the villain. */
+/** Monday's front page, if you make it that far. `boss` is how you left the villain. */
 export function sunday(r: Run): Story {
   const { dead, lost } = sum(r), st = r.done[r.done.length - 1]?.boss ?? '', b = band(r.rep), gone = st === 'dead' || st === 'ko';
   const N = FOES[r.foe].name; if (r.foe !== 'lord') {
-    if (!gone) return [`${N} still in business`, b === 2 ? 'City forgives hero anyway' : 'Open again on Monday'];
-    if (st === 'dead') return b === -2 ? [`${N} dead. City has someone worse`, 'Nobody voted for him'] : b > 0 ? [`${N} dead, nobody asks how`, 'Hero “was with us all evening”, say 400 people'] : [`${N} dead`, b < 0 ? 'Rivals leave city in a hurry' : 'City gets first quiet Sunday in years'];
+    if (!gone) return [`${N} still in business`, b === 2 ? 'City forgives hero anyway' : 'Open again on Tuesday'];
+    if (st === 'dead') return b === -2 ? [`${N} dead. City has someone worse`, 'Nobody voted for him'] : b > 0 ? [`${N} dead, nobody asks how`, 'Hero “was with us all evening”, say 400 people'] : [`${N} dead`, b < 0 ? 'Rivals leave city in a hurry' : 'City gets first quiet Monday in years'];
     if (!dead && !lost) return ['A whole week and nobody died', `${N} in custody, asking for a better lawyer`]; if (b === 2) return [`${N} jailed, street party today`, 'Bring a dish. He’s coming'];
-    return b < 0 ? [`${N} asked to be arrested`, 'Cell “the safest place in the city”'] : [`${N} behind bars`, b > 0 ? 'Neighbours sleep through Saturday for once' : 'Rival gangs send a card'];
+    return b < 0 ? [`${N} asked to be arrested`, 'Cell “the safest place in the city”'] : [`${N} behind bars`, b > 0 ? 'Neighbours sleep through Sunday for once' : 'Rival gangs send a card'];
   }
-  if (!gone) return b === 2 ? ['Landlord still in business', 'City forgives hero, pays rent'] : ['Landlord still in business', 'Rents up again on Monday'];
+  if (!gone) return b === 2 ? ['Landlord still in business', 'City forgives hero, pays rent'] : ['Landlord still in business', 'Rents up again on Tuesday'];
   if (st === 'dead') return b === -2 ? ['Landlord dead. City has a new one', 'Nobody voted for him'] : b > 0 ? ['Landlord dead, nobody asks how', 'Hero “was with us all evening”, say 400 people'] : b < 0 ? ['Landlord dead, rents fall', 'Tenants “too scared to celebrate”'] : ['Landlord dead', 'Tenants told rent is “probably cancelled”'];
   if (!dead && !lost) return ['A whole week and nobody died', 'Landlord in custody, asking who to complain to']; if (b === 2) return ['Landlord jailed, street party today', 'Bring a dish. He’s coming']; if (b < 0) return ['Landlord begs to be arrested', 'Cell “the safest place in the city”'];
   return b > 0 ? ['Landlord evicted', 'Tenants already measuring up the penthouse'] : ['Landlord behind bars', 'Cell is small and overpriced'];
@@ -98,7 +98,7 @@ export interface Won { looks: string[]; miles: MileId[]; origins: string[]; powe
 export const learned = (p: Pick<Prog, 'beat' | 'miles'>): PowerId[] => ALL_POWERS.filter((k) => p.beat.includes(teacher(k)!) || p.miles.includes(mileOf(k)!));
 /** Look at a week, finished or not, and hand over anything it has earned. */
 export function unlock(p: Prog, r: Run, over: boolean): [Prog, Won] {
-  const n = r.done.length, o: Prog = { ...p, far: Math.max(p.far, n), looks: p.looks.slice(), beat: p.beat.slice(), miles: p.miles.slice() }, done = over && n >= 6, last = r.done[n - 1], got = (id: string, yes: boolean) => { if (yes && !o.looks.includes(id)) o.looks.push(id); };
+  const n = r.done.length, o: Prog = { ...p, far: Math.max(p.far, n), looks: p.looks.slice(), beat: p.beat.slice(), miles: p.miles.slice() }, done = over && finished(r), last = r.done[n - 1], got = (id: string, yes: boolean) => { if (yes && !o.looks.includes(id)) o.looks.push(id); };
   if (done) o.weeks++; const lord = last?.boss === 'dead' || last?.boss === 'ko'; if (lord && !o.beat.includes(r.foe)) o.beat.push(r.foe);
   if (over && beaten(r)) for (const m of ALL_MILES) if (!o.miles.includes(m) && MILES[m].met(r)) { o.miles.push(m); got(MILES[m].look, true); }
   return [o, { miles: o.miles.filter((q) => !p.miles.includes(q)), looks: o.looks.filter((q) => !p.looks.includes(q)), origins: Object.keys(NEEDS).filter((q) => known(o, q) && !known(p, q)), powers: learned(o).filter((q) => !learned(p).includes(q)) }];
