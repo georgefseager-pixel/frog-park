@@ -670,6 +670,22 @@ Things to find out by playing:
 - The Landlord is Sunday's villain in the first week after you see it, unless you've already beaten him
 - A hostage dying in the tutorial starts that stage again: "That didn’t happen."
 
+**Added in 0.20.0**
+- **Names that go together.** Hold two and they turn into a third, which does something neither did. You still have both, and losing either ends it
+  - Everyone Goes Home + No Mercy: **Lethal Protector**. With a hostage in the room, every hit kills
+  - Pacifist + Ghost: **Urban Legend**. The first man to see you each call freezes up, and it doesn’t count as being spotted
+  - Friend of the Force + Everyone Goes Home: **The People’s Hero**. Two officers come in with you, batons only. Hurt one and you lose Friend of the Force. Their vests stop one bullet
+  - Any two of Cop Killer, Hostage Killer and No Mercy: **Supervillain**. Two henchmen come in with you and shoot to kill
+- **Powers**, on the main menu: every power you’ve unlocked. Tap one for its upgrades and what it does with others
+- Rest today counts as walking out: Quitter, then Last Chance. On your Last Chance you can’t rest
+- The sidekick no longer jumps up and down when you pounce in mid-air. One bullet kills him, unless he has the vest. Anyone already fighting will shoot at him
+- The docks had a lookout on the ship’s bridge nobody could reach without powers. There’s a ladder now, and every building made is checked for men you can’t get to
+- Titles on the calendar are no longer green on white
+- Jump off the train and the hills stop with you, while the train carries on
+- New tagline: “Be the Hero. Die Trying.”
+- Express takes two calls in a row under 45 seconds, down from 60
+- Kill anyone in a week and you can’t get No Kill Rule until the next one
+
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**
 

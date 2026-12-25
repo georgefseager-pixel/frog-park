@@ -2,6 +2,7 @@ import type { Level, Rect, Solid } from './level';
 import { segBox } from './geom';
 import { DT, free, fx, has, hurt, HW, kill, killHostage, knockOut, letGo, noise, recruit, roomAt, say, toAir, upright, cutFloor, type Guard, type Hostage, type World } from './sim';
 import { toward } from './geom';
+import { team } from './pal';
 import { T } from './tuning';
 /** What the outdoors is up to. It all stops when you stop time. */
 export interface PlaceS { /** Nothing's due until you've made a move. */ go: boolean; /** What finished you, if it wasn't a man. */ by: '' | 'tunnel' | 'load'; /** Seconds on the clock. */ t: number; /** How far round the wheel has gone. */ spin: number; /** The load: hanging, falling or in bits; how low it's got; how fast; how many floors it's been through. */ load: 0 | 1 | 2; ly: number; lv: number; hit: number; /** Water you've frozen, and for how long. */ ice: { x0: number; x1: number; t: number }[]; /** Somebody else has got on. */ on: boolean; warned: number; /** Only in a forecast: this leap ends on the track. */ off: boolean; /** You've jumped off, and it's going on without you. */ left: boolean }
@@ -43,7 +44,7 @@ export function adrift(w: World) {
   const h = w.hero, f = w.lv.out!.rail!.f, dead = h.st === 'dead'; h.t += DT; h.vy = Math.min(26, h.vy + T.gravity * DT); h.x += h.vx * DT; h.y += h.vy * DT; if (h.y < 1.2) return;
   if (h.st === 'air') { h.st = 'ground'; h.t = 0; h.roll = 1.3; fx(w, 'land', h.x, 1.2, 9); fx(w, 'thump', h.x, 1.2); } h.y = h.peak = 1.2; h.vy = 0; h.vx = toward(h.vx, 0, 5 * DT); h.x -= f * SPEED * pace(w.lv, w.place!.t) * drag(h.t) * DT;
   if (!dead && h.roll > 0 && (h.roll -= DT) <= 0) { h.roll = 0; h.h = 1.7; h.vx = 0; h.f = f; }
-  const q = w.pal; if (q && q.st !== 'dead' && !q.off) { q.x = h.x - f * 1.1; q.y = 1.2; q.px = q.x; q.py = q.y; q.f = f; }
+  for (const q of team(w)) if (q.st !== 'dead' && !q.off) { q.x = h.x - f * (1.1 + q.slot * 0.8); q.y = 1.2; q.px = q.x; q.py = q.y; q.f = f; }
 }
 /** Somebody you've freed, on the way home. Off a train there's only one way down. */
 export function homeward(w: World, q: Hostage) {

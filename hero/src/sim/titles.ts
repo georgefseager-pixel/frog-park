@@ -22,27 +22,32 @@ export const GOOD = ALL_TITLES.filter((t) => !TITLES[t].bad);
 /** Calls in a row to earn one. */
 export const streak = (t: TitleId) => (t === 'untouched' ? 3 : 2);
 /** Seconds. The clock crawls while you're aiming, so thinking is free. */
-export const QUICK = 60;
+export const QUICK = 45;
 /** Names you can't have together. */
 const PAIRS: [TitleId, TitleId][] = [['nokill', 'nomercy'], ['pacifist', 'nomercy'], ['badge', 'outlaw']];
 export const clash = (a: TitleId, b: TitleId) => PAIRS.some((p) => a !== b && p.includes(a) && p.includes(b));
 export interface Feat { men: number; dead: number; friendly: number; spotted: number; hostages: number; saved: number; lost: number; oops: number; windows: number; walls: number; burst: number; left: boolean; boom: boolean; broke: string[]; wounded?: boolean; police?: number; cops?: boolean; copDown?: number; copKill?: number; copLost?: number; nicked?: boolean; /** People you put on the floor, one way or another. */ felled?: number; /** Seconds from going in to being done. */ time?: number }
-export type Names = { worn: TitleId[]; bad: TitleId[]; run: Partial<Record<TitleId, number>>; won: TitleId[]; news: [TitleId, boolean][]; /** Times you've walked out this week. */ quits?: number };
+export type Names = { worn: TitleId[]; bad: TitleId[]; run: Partial<Record<TitleId, number>>; won: TitleId[]; news: [TitleId, boolean][]; /** Times you've walked out this week. */ quits?: number; /** You've killed somebody this week. That's No Kill Rule gone for good. */ blood?: boolean };
 export const nobody = (): Names => ({ worn: [], bad: [], run: {}, won: [], news: [] });
 /** Saves from before 0.9.1 held one name at a time. */
 export const recall = (n?: Partial<Omit<Names, 'worn' | 'won'>> & { worn?: TitleId[] | string; won?: TitleId[] | string }): Names => { const l = (v?: TitleId[] | string) => (Array.isArray(v) ? v : v ? [v as TitleId] : []).filter((t) => t in TITLES); return { ...nobody(), ...n, worn: l(n?.worn), won: l(n?.won) }; };
+/** You walked out, or never turned up. Nobody remembers the good you did. */
+export function desert(n: Names): Names {
+  if (n.bad.includes('last')) return n; const quits = (n.quits ?? 0) + 1, t: TitleId = quits > 1 ? 'last' : 'quitter', run = { ...n.run, quitter: 0 }; for (const q of GOOD) run[q] = 0;
+  return { ...n, worn: [], bad: [...n.bad.filter((q) => q !== 'quitter'), t], run, quits, news: [...n.news, ...n.worn.map((q): [TitleId, boolean] => [q, false]), [t, true]] };
+}
 /** What a finished call does to your titles. `won` is any you've earned and not yet taken; `news` is what the paper prints: [title, gained]. */
 export function judge(n: Names, f: Feat, feared = false): Names {
-  const o: Names = { worn: n.worn.slice(), bad: n.bad.slice(), run: { ...n.run }, won: [], news: [], ...(n.quits ? { quits: n.quits } : {}) }, mine = f.dead - f.friendly - (f.police ?? 0), hurt = (f.copDown ?? 0) + (f.copKill ?? 0), wrecked = f.windows + f.walls + f.burst, quit = f.left && !f.boom && !f.nicked;
-  const kept: Record<string, boolean | null> = { pacifist: !f.felled && mine === 0, nokill: mine === 0, nomercy: f.men ? f.dead === f.men : null, ghost: f.spotted === 0, home: f.hostages ? f.lost === 0 && f.saved === f.hostages : null, cannon: wrecked >= 4, untouched: !f.wounded, swift: f.time === undefined ? null : f.time < QUICK, badge: feared ? false : f.cops ? !hurt && !f.copLost : null, outlaw: f.cops ? hurt > 0 : null }; // null: nothing to judge it by
+  const o: Names = { worn: n.worn.slice(), bad: n.bad.slice(), run: { ...n.run }, won: [], news: [], ...(n.quits ? { quits: n.quits } : {}) }, mine = f.dead - f.friendly - (f.police ?? 0), hurt = (f.copDown ?? 0) + (f.copKill ?? 0), killed = mine > 0 || !!f.copKill, wrecked = f.windows + f.walls + f.burst, quit = f.left && !f.boom && !f.nicked;
+  const kept: Record<string, boolean | null> = { pacifist: !f.felled && mine === 0, nokill: !killed && !n.blood, nomercy: f.men ? f.dead === f.men : null, ghost: f.spotted === 0, home: f.hostages ? f.lost === 0 && f.saved === f.hostages : null, cannon: wrecked >= 4, untouched: !f.wounded, swift: f.time === undefined ? null : f.time < QUICK, badge: feared ? false : f.cops ? !hurt && !f.copLost : null, outlaw: f.cops ? hurt > 0 : null }; // null: nothing to judge it by
   for (const t of GOOD) { const k = kept[t]; if (f.left) { if (t !== 'home' || f.hostages) o.run[t] = 0; } else if (k !== null) o.run[t] = k ? (o.run[t] ?? 0) + 1 : 0; }
+  if (killed || n.blood) o.blood = true;
   const off = (t: TitleId) => { o.news.push([t, false]); o.worn = o.worn.filter((q) => q !== t); o.bad = o.bad.filter((q) => q !== t); o.run[t] = 0; };
-  for (const t of n.worn) { const gone = f.broke.includes(t) || (t === 'untouched' && !!f.wounded) || (t === 'nokill' && mine > 0) || (t === 'pacifist' && !!f.felled) || (t === 'home' && f.lost > 0) || (t === 'ghost' && f.spotted > 1) || (t === 'badge' && (feared || hurt + (f.copLost ?? 0) > 0)) || (t === 'outlaw' && !!f.nicked) || (!f.left && ((t === 'nomercy' && f.dead < f.men) || (t === 'cannon' && !wrecked) || (t === 'swift' && (f.time ?? 0) >= QUICK * 2))); if (gone) off(t); }
+  for (const t of n.worn) { const gone = f.broke.includes(t) || (t === 'untouched' && !!f.wounded) || (t === 'nokill' && killed) || (t === 'pacifist' && !!f.felled) || (t === 'home' && f.lost > 0) || (t === 'ghost' && f.spotted > 1) || (t === 'badge' && (feared || hurt + (f.copLost ?? 0) > 0)) || (t === 'outlaw' && !!f.nicked) || (!f.left && ((t === 'nomercy' && f.dead < f.men) || (t === 'cannon' && !wrecked) || (t === 'swift' && (f.time ?? 0) >= 120))); if (gone) off(t); }
   if (f.oops) { if (!o.bad.includes('butcher')) { o.bad.push('butcher'); o.news.push(['butcher', true]); } o.run.butcher = 0; } else if (o.bad.includes('butcher')) { o.run.butcher = f.lost ? 0 : (o.run.butcher ?? 0) + f.saved; if (o.run.butcher >= 4) off('butcher'); }
   if (f.copKill) { if (!o.bad.includes('copkiller')) { o.bad.push('copkiller'); o.news.push(['copkiller', true]); } o.run.copkiller = 0; } else if (o.bad.includes('copkiller') && !f.left) { o.run.copkiller = hurt ? 0 : (o.run.copkiller ?? 0) + 1; if (o.run.copkiller >= 2) off('copkiller'); }
-  if (quit && !o.bad.includes('last')) { // nobody remembers the good you did
-    for (const t of o.worn.slice()) off(t); for (const t of GOOD) o.run[t] = 0; o.quits = (n.quits ?? 0) + 1; o.bad = o.bad.filter((t) => t !== 'quitter'); o.run.quitter = 0; const t = o.quits > 1 ? 'last' : 'quitter'; o.bad.push(t); o.news.push([t, true]);
-  } else if (o.bad.includes('quitter') && !f.left) { o.run.quitter = (o.run.quitter ?? 0) + 1; if (o.run.quitter >= 2) off('quitter'); }
+  if (quit && !o.bad.includes('last')) Object.assign(o, desert(o));
+  else if (o.bad.includes('quitter') && !f.left) { o.run.quitter = (o.run.quitter ?? 0) + 1; if (o.run.quitter >= 2) off('quitter'); }
   const due = GOOD.filter((t) => !o.worn.includes(t) && !o.worn.some((q) => clash(q, t)) && (o.run[t] ?? 0) >= streak(t) && !o.news.some(([q]) => q === t)).sort((a, b) => o.run[b]! - o.run[a]!); o.won = due; return o;
 }
 /** Nobody at the station wants to be seen with a man the city's afraid of. */
@@ -50,3 +55,17 @@ export const shun = (n: Names): Names => (n.worn.includes('badge') || n.run.badg
 /** Take the new title or don't. Turning one down means earning it again. */
 export function wear(n: Names, yes: boolean): Names { const [t, ...won] = n.won; return t ? { ...n, worn: yes ? [...n.worn, t] : n.worn, won, run: { ...n.run, [t]: 0 } } : n; }
 export const carried = (n: Names): TitleId[] => [...n.worn, ...n.bad];
+
+/** Two names that turn into something else when you hold both. You still have both, and losing either breaks it. */
+export type ComboId = 'protector' | 'legend' | 'people' | 'villain';
+export interface Combo { name: string; bad?: boolean; line: string; does: string; of: TitleId[] }
+export const COMBOS: Record<ComboId, Combo> = {
+  protector: { name: 'Lethal Protector', of: ['home', 'nomercy'], line: 'They all went home. Some of them in bags.', does: 'With a hostage in the room, every hit kills' },
+  legend: { name: 'Urban Legend', of: ['pacifist', 'ghost'], line: 'Everybody knows somebody who\u2019s seen you.', does: 'The first man to see you each call freezes up' },
+  people: { name: 'The People\u2019s Hero', of: ['badge', 'home'], line: 'There\u2019s a sandwich named after you.', does: 'Two officers come in with you. Batons only' },
+  villain: { name: 'Supervillain', bad: true, of: ['copkiller', 'butcher', 'nomercy'], line: 'You should probably get a chair that turns round.', does: 'Two henchmen come in with you. They shoot to kill' },
+};
+export const ALL_COMBOS = Object.keys(COMBOS) as ComboId[];
+/** Any two of its names will do. */
+export const joined = (l: TitleId[], c: ComboId) => COMBOS[c].of.filter((t) => l.includes(t)).length > 1;
+export const together = (l: TitleId[]): ComboId[] => ALL_COMBOS.filter((c) => joined(l, c));

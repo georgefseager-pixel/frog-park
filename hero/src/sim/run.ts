@@ -3,7 +3,7 @@ import { fromOf, open, UPS } from './ups';
 import { band } from './rep';
 import type { Jail } from './cell';
 import { generate, levelOf, newCode, PLACES } from './gen';
-import { nobody, type Names } from './titles';
+import { type ComboId, nobody, type Names } from './titles';
 import { twist, type Level, type Twist } from './level';
 import { ALL_FOES, teacher, type FoeId } from './foes';
 import { mileOf } from './miles';
@@ -28,7 +28,7 @@ export type Boon = keyof typeof BOONS;
 export const isBoon = (k: string): k is Boon => k in BOONS;
 /** Locked up somewhere: where, what you'd done by then, and what it did to your name. */
 export interface Held { id: string; dead: number; saved: number; lost: number; judged: [string, number][] }
-export interface Run { on: boolean; /** Been captured this week; where you are now; a Lucky Break in hand. */ held?: boolean; cell?: Held | null; luck?: boolean; kit: PowerId[]; ups: string[]; city: City[]; log: Log; done: Done[]; offer: string[]; next: string[]; news: City | ''; rep: number; told: number; /** Has been something other than Unknown this week. */ seen: boolean; origin: Origin | ''; names: Names; /** Still bleeding from last time. */ hurt: boolean; /** What ignoring yesterday's other crime did to today's. */ due: Twist[]; asks: (Ask | '')[]; /** Which price goes with which call. */ cost?: Record<string, number>; /** Has been told they're Divisive. */ mixed: boolean; /** Who's behind it all. */ foe: FoeId; /** What you've learned from people like that. */ knows: PowerId[]; /** You had a sidekick. */ lostPal?: boolean }
+export interface Run { on: boolean; /** Been captured this week; where you are now; a Lucky Break in hand. */ held?: boolean; cell?: Held | null; luck?: boolean; kit: PowerId[]; ups: string[]; city: City[]; log: Log; done: Done[]; offer: string[]; next: string[]; /** Joined names you've been told about. */ both?: ComboId[]; news: City | ''; rep: number; told: number; /** Has been something other than Unknown this week. */ seen: boolean; origin: Origin | ''; names: Names; /** Still bleeding from last time. */ hurt: boolean; /** What ignoring yesterday's other crime did to today's. */ due: Twist[]; asks: (Ask | '')[]; /** Which price goes with which call. */ cost?: Record<string, number>; /** Has been told they're Divisive. */ mixed: boolean; /** Who's behind it all. */ foe: FoeId; /** What you've learned from people like that. */ knows: PowerId[]; /** You had a sidekick. */ lostPal?: boolean }
 export const newRun = (): Run => ({ on: false, kit: [], ups: [], city: [], log: { glass: 0, dark: 0, dead: 0, hard: 0 }, done: [], offer: [], next: [], news: '', rep: 0, told: 0, seen: false, origin: '', names: nobody(), hurt: false, due: [], asks: [], mixed: false, foe: 'lord', knows: [] });
 export const isFoeId = (f: unknown): f is FoeId => (ALL_FOES as unknown[]).includes(f);
 /** Somebody has to teach you this one, or you have to earn it. */

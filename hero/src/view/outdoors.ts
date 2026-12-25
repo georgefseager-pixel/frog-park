@@ -10,7 +10,7 @@ const HUE = [0xff5c5c, 0xffd34d, 0x4fd6ff, 0x7dff9a, 0xff8ae0];
 /** Everything out of doors that moves, floats, swings or goes past. */
 export class Outside {
   back = new Container(); win = new Graphics(); mid = new Graphics(); front = new Graphics();
-  private b = new Graphics(); private still = new Graphics(); private run = 0; private t = 0; private heli: { x: number; y: number; v: number } | null = null; /** How loud the helicopter is, 0 to 1. */ chop = 0; /** Nobody's out of it till he's below this. */ hatch = -99;
+  private b = new Graphics(); private still = new Graphics(); private run = 0; private off = 0; /** How far the ground's gone by since you left the train. */ slide = 0; private t = 0; private heli: { x: number; y: number; v: number } | null = null; /** How loud the helicopter is, 0 to 1. */ chop = 0; /** Nobody's out of it till he's below this. */ hatch = -99;
   constructor(private lv: Level) { this.back.addChild(this.b, this.still); if (lv.out) { this.fixed(); this.board(); } }
   /** The name, on a board by the way in. */
   private board() {
@@ -27,10 +27,13 @@ export class Outside {
     if (o.wheel) { for (const r of l.rooms) if (r.style === 'tent') { const m = (r.x0 + r.x1) / 2, y = r.y0 - 0.3; for (let i = 0; i < 8; i++) { const a = r.x0 - 0.5 + ((r.x1 - r.x0 + 1) * i) / 8, e = r.x0 - 0.5 + ((r.x1 - r.x0 + 1) * (i + 1)) / 8; d.p([a, y, m, y - 3.2, e, y], i % 2 ? 0xd8ccb4 : 0x9c3140, 0.75); } d.r(m - 0.04, y - 4.2, 0.08, 1.1, 0x8fa6da).p([m, y - 4.2, m + 0.9, y - 3.95, m, y - 3.7], 0xffd34d); } }
     if (o.bounce) for (const q of o.bounce) { const m = (q.x0 + q.x1) / 2; d.rr(q.x0 - 0.3, -0.42, q.x1 - q.x0 + 0.6, 0.42, 0.18, 0xe0508a).rr(q.x0, -1.9, q.x1 - q.x0, 1.6, 0.3, 0x3f7fd0, 0.75); for (const x of [q.x0 - 0.05, q.x1 + 0.05]) d.rr(x - 0.42, -3, 0.84, 3, 0.3, 0xffc24a).p([x - 0.52, -2.9, x, -3.9, x + 0.52, -2.9], 0xe0508a).c(x, -2, 0.2, 0x7a1f3d); for (let x = q.x0 + 0.7; x < q.x1 - 0.5; x += 0.8) d.rr(x - 0.28, -2.25, 0.56, 0.6, 0.15, 0x3f7fd0, 0.85); void m; }
   }
-  draw(w: World, dt: number, gdt: number) {
+  /** `cx`: where the camera is. */
+  draw(w: World, dt: number, gdt: number, cx = 0) {
     const o = w.lv.out, p = w.place; if (!o || !p) return; this.t += gdt; const M = new Draw(this.mid.clear()), F = new Draw(this.front.clear()), K = new Draw(this.b.clear()), W = new Draw(this.win.clear()), B = w.lv.building; void dt;
     if (o.rail) {
-      const r = o.rail, f = r.f, stop = w.hero.stop > 0; if (!stop) this.run += gdt * SPEED * pace(w.lv, p.t); const D = this.run, x0 = B.x0 - (f > 0 ? 130 : 40), x1 = B.x1 + (f > 0 ? 40 : 130), wrap = (i: number, gap: number, k: number) => { const L = Math.ceil((x1 - x0) / gap) * gap; let x = (i * gap - f * D * k) % L; if (x < 0) x += L; return x0 + x; };
+      const r = o.rail, f = r.f, stop = w.hero.stop > 0; if (!stop) this.run += gdt * SPEED * pace(w.lv, p.t); if (!p.left) this.off = this.run; this.slide = f * (this.run - this.off);
+      // things far off move less past the camera, whether that's the train going or you leaving it
+      const D = this.run, x0 = cx - 80, x1 = cx + 80, wrap = (i: number, gap: number, k: number) => { const L = Math.ceil((x1 - x0) / gap) * gap; let x = (i * gap - f * D * k - cx * k) % L; if (x < 0) x += L; return cx + (x > L / 2 ? x - L : x); };
       // hills, then trees, then posts
       for (let i = 0; i < Math.ceil((x1 - x0) / 14); i++) { const x = wrap(i, 14, 0.12); K.e(x, 1.4, 11, 4 + (i * 7) % 5, 0x141f42); } for (let i = 0; i < Math.ceil((x1 - x0) / 5); i++) { const x = wrap(i, 5, 0.4), h = 2 + ((i * 37) % 11) * 0.2; K.p([x - 1.1, 1.3, x, 0.6 - h, x + 1.1, 1.3], 0x0f1834).p([x + 0.4, 1.3, x + 1.6, 1.3 - h * 0.7, x + 2.5, 1.3], 0x0f1834); } for (let i = 0; i < Math.ceil((x1 - x0) / 16); i++) { const x = wrap(i, 16, 1); K.r(x - 0.07, -9.8, 0.14, 11, 0x24345c).r(x - 1.1, -9.4, 2.2, 0.09, 0x24345c); }
       K.r(x0, 0.95, x1 - x0, 0.3, 0x1b2442).r(x0, 0.9, x1 - x0, 0.07, 0x8fa6da); for (let i = 0; i < Math.ceil((x1 - x0) / 1); i++) K.r(wrap(i, 1, 1), 1, 0.4, 0.2, 0x33283a);

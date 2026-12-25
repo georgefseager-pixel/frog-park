@@ -99,7 +99,7 @@ export const UPS: Record<string, Up> = {
   'abduct.two': { p: 'abduct', name: 'Group booking', does: 'The light takes everyone standing with him.', not: 'abduct.out' },
   'side.keen': { p: 'side', name: 'Shows promise', does: 'He doesn\u2019t wait for you to go first.', not: 'side.tidy' },
   'side.tidy': { p: 'side', name: 'Tidies up', does: 'He ties up everyone he puts down.', not: 'side.keen' },
-  'side.tough': { p: 'side', name: 'Hand-me-down vest', does: 'He can take twice as much.' },
+  'side.tough': { p: 'side', name: 'Hand-me-down vest', does: 'He can survive one bullet.' },
   'coin.hard': { p: 'coin', name: 'Good arm', does: 'Hit a man with it and he\u2019s stunned.', not: 'coin.loud' },
   'coin.loud': { p: 'coin', name: 'Bag of change', does: 'They hear it twice as far away, and run to it.', not: 'coin.hard' },
   'coin.more': { p: 'coin', name: 'Payday', does: 'Two more uses.', uses: 2 },
