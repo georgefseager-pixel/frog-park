@@ -7,9 +7,9 @@ import { ALL_MILES, beaten, mileOf, MILES, type MileId } from './miles';
 import { CALLS, finished, type Run } from './run';
 /** What happens if you don't stop a crime. You can see it on the card before you choose. */
 export interface Skip { t?: Twist; rep?: number; line: string }
-const MAN: Skip = { t: 'man', line: 'One more man tomorrow' }, SHOT: Skip = { t: 'shot', line: 'A shotgun tomorrow' }, EYES: Skip = { t: 'eyes', line: 'A lookout tomorrow' }, LIT: Skip = { t: 'bright', line: 'Every light on tomorrow' }, WOOD: Skip = { t: 'boards', line: 'Windows boarded tomorrow' }, HATS: Skip = { t: 'helmet', line: 'Helmets tomorrow' }, TORCH: Skip = { t: 'torch', line: 'Torches tomorrow' }, OK: Skip = { line: 'Police will manage' };
+const MAN: Skip = { t: 'man', line: 'One more man tomorrow' }, SNIPE: Skip = { t: 'snipe', line: 'A sniper tomorrow' }, SHOT: Skip = { t: 'shot', line: 'A shotgun tomorrow' }, EYES: Skip = { t: 'eyes', line: 'A lookout tomorrow' }, LIT: Skip = { t: 'bright', line: 'Every light on tomorrow' }, WOOD: Skip = { t: 'boards', line: 'Windows boarded tomorrow' }, HATS: Skip = { t: 'helmet', line: 'Helmets tomorrow' }, TORCH: Skip = { t: 'torch', line: 'Torches tomorrow' }, OK: Skip = { line: 'Police will manage' };
 export const SKIPS: Record<GoalKind, Skip[]> = {
-  clear: [MAN, HATS, WOOD, OK], steal: [SHOT, LIT, TORCH, MAN], boss: [{ t: 'gun', line: 'Better armed tomorrow' }, EYES, HATS, SHOT], lord: [{ line: '' }], out: [{ line: '' }],
+  clear: [MAN, HATS, WOOD, OK], steal: [SHOT, LIT, TORCH, MAN], boss: [{ t: 'gun', line: 'Better armed tomorrow' }, EYES, HATS, SNIPE], lord: [{ line: '' }], out: [{ line: '' }],
   free: [{ t: 'bait', line: 'Another hostage tomorrow' }, LIT, { t: 'bait', line: 'Another hostage tomorrow' }, EYES], bomb: [{ rep: -4, line: 'You\u2019ll be blamed' }, { t: 'cut', line: 'Power cut tomorrow' }, WOOD, { t: 'cut', line: 'Power cut tomorrow' }],
 };
 /** Which of them it is for this one: picked when the calls came in. */

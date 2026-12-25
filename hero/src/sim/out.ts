@@ -8,7 +8,7 @@ interface R { (): number; in: (a: number, b: number) => number; of: <X>(l: reado
 type Deco = [name: string, style: string, lit: number, props: string[]];
 /** Rooms with no walls: you can see the sky. */
 export const OPEN = new Set(['raw', 'deck', 'yard', 'midway', 'wagon']);
-const near = (v: number) => Math.round(v * 10) / 10, WEIGH: Record<Kind, number> = { thug: 1, gun: 1.5, look: 1.5, shot: 2, taker: 2 }, BUDGET = [7, 9, 10.5, 12, 13.5, 15];
+const near = (v: number) => Math.round(v * 10) / 10, WEIGH: Record<Kind, number> = { thug: 1, gun: 1.5, look: 1.5, shot: 2, taker: 2, snipe: 2 }, BUDGET = [7, 9, 10.5, 12, 13.5, 15];
 const GOALS: Record<Outside, GoalKind[]> = { train: ['steal', 'boss', 'free', 'bomb', 'clear'], site: ['boss', 'bomb', 'free', 'clear'], docks: ['steal', 'boss', 'free', 'steal', 'clear'], fair: ['free', 'boss', 'bomb', 'clear'] };
 const LOOT: Record<Outside, string[]> = { train: ['mail', 'diamonds', 'briefcase'], site: ['wages'], docks: ['cargo', 'idol'], fair: ['takings'] };
 const BOSSES = ['Big Sal', 'The Accountant', 'Mother Quill', 'Tommy Teeth', 'The Dentist', 'Uncle Benny', 'Lady Wick', 'Two-Times', 'The Upholsterer', 'Nice Dave', 'Aunt Agatha', 'Mister Pike'];

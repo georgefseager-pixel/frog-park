@@ -12,7 +12,7 @@ const IN: Record<Jail, { cell: Deco; low: Deco[]; high: Deco[]; street: Deco[] }
     street: [['Launderette', 'tile', ['washer', 'washer', 'basket', 'washer']]], high: [] },
 };
 const WIDE: Record<string, number> = { bed: 1.4, sofa: 1.3, table: 1.2, reception: 1.4, bench: 1.1, cards: 1.2, boxes: 1, cubicle: 1.2, seats: 1.2, screens: 1, boiler: 0.9, crates: 1 }, UP = new Set(['art', 'clock', 'whiteboard']);
-const near = (v: number) => Math.round(v * 10) / 10, WEIGH: Record<Kind, number> = { thug: 1, gun: 1.5, look: 1.5, shot: 2, taker: 2 };
+const near = (v: number) => Math.round(v * 10) / 10, WEIGH: Record<Kind, number> = { thug: 1, gun: 1.5, look: 1.5, shot: 2, taker: 2, snipe: 2 };
 /** How many men it takes to keep hold of you. Fewer than usual: you're hurt, and you didn't choose to be here. */
 export const watch = (step: number) => 5 + step * 1.2;
 export function lockup(kind: Jail, r: R, step: number, code: string): Level {

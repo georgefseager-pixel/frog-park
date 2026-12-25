@@ -42,7 +42,7 @@ export interface Guard extends Walker {
   /** He was on to you, or had already given up, when you laid hands on him. */ knew?: boolean;
   a: number; b: number; goal: number; wait: number; waitT: number; homeY: number;
   tx: number; ty: number; urge: number; job: 'none' | 'light' | 'body' | 'door' | 'grab' | 'cuff' | 'free' | 'sweep'; jobId: number; delay: number;
-  /** In the hole; already counted; been through a window. */ sucked: boolean; tallied: boolean; outed: 0 | 1 | 2; aimT: number; adx: number; ady: number; cd: number; lx: number; ly: number; /** Shots he'll still put into the dark where he last saw you. */ blind: number;
+  /** In the hole; already counted; been through a window. */ sucked: boolean; tallied: boolean; outed: 0 | 1 | 2; aimT: number; adx: number; ady: number; cd: number; lx: number; ly: number; /** Shots he'll still put into the dark where he last saw you. */ blind: number; /** Which way a sniper's beam points: radians below level, whichever way he's facing. */ scan: number;
   /** One of his friends has already seen the state of him. */ eyed: boolean; /** Possessed, and has started on his friends. */ wild: boolean; found: boolean; top: number; radioed: boolean; hold: number; quietT: number; tied: boolean; knows: boolean; desperate: boolean;
   cop: boolean; /** Coming down one. */ rope: boolean; vest: boolean; excused: boolean; met: number; salute: number; skip: string;
 }
@@ -73,7 +73,7 @@ export const has = (w: World, u: string) => w.ups.includes(u);
 export const recruit = (lv: Level, city: City[], d: Level['guards'][0], id: number): Guard => ({
       id, kind: d.kind, look: d.kind, bare: false, helm: lv.goal?.boss === id ? lv.goal.k === 'boss' || lv.goal.v === 'major' : city.includes('helmet') && id % 2 === 0, onto: false, flung: 0, ice: 0, web: 0, float: 0, frog: 0, bees: 0, drill: 0, call: 0, told: -9999, gone: 0, ox: 0, oy: 0, duel: 0, watch: 0, turned: 0, bond: 0, snag: false, balk: false, risen: false, mind: 0, gas: 0, boss: lv.goal?.boss === id || lv.goal?.two === id, fake: !!d.fake, x: d.x, y: d.y, px: d.x, py: d.y, vx: 0, vy: 0, f: d.f, st: 'calm', t: 0, hp: lv.goal?.boss === id ? 4 : d.kind === 'shot' ? 3 : 2, aware: 0, seen: false, wary: 0,
       a: d.a, b: d.b, goal: d.f > 0 ? 1 : 0, wait: d.wait, waitT: d.wait * (0.5 + 0.17 * id), homeY: d.y, tx: d.x, ty: d.y, urge: 0, job: 'none', jobId: -1,
-      delay: 0, sucked: false, tallied: false, outed: 0, aimT: 0, adx: d.f, ady: 0, cd: 0, blind: 0, eyed: false, wild: false, lx: 0, ly: 0, stair: -1, sdir: 0, go: 0, slip: -1, found: false, moving: false, doorT: 0, top: d.y, radioed: false, hold: -1, quietT: 0, tied: false, knows: false, desperate: false,
+      delay: 0, sucked: false, tallied: false, outed: 0, aimT: 0, adx: d.f, ady: 0, cd: 0, blind: 0, scan: 0.9, eyed: false, wild: false, lx: 0, ly: 0, stair: -1, sdir: 0, go: 0, slip: -1, found: false, moving: false, doorT: 0, top: d.y, radioed: false, hold: -1, quietT: 0, tied: false, knows: false, desperate: false,
       cop: false, rope: false, vest: false, excused: false, met: 9, salute: 0, skip: '',
 });
 export function newWorld(lv: Level, kit: PowerId[] = [], ups: string[] = FULL, city: City[] = [], rep = 0, titles: TitleId[] = [], wounds = 0): World {
@@ -166,7 +166,7 @@ export function lightAt(w: World, x: number, y: number): Light {
 }
 /** Are their torches working? A citywide blackout takes those too. */
 export const torches = (w: World) => w.city.includes('torch') && !(has(w, 'volt.city') && w.blown.some((b) => b > 0));
-export const sightRange = (l: Light, kind: Kind = 'gun', torch = false) => (l === 'lit' ? T.seeLit : l === 'dim' ? (kind === 'look' ? T.lookSees : torch ? 7 : T.seeDim) : torch ? 5 : T.seeDark);
+export const sightRange = (l: Light, kind: Kind = 'gun', torch = false) => (kind === 'snipe' ? (l === 'dark' ? 4 : T.snipeSees) : l === 'lit' ? T.seeLit : l === 'dim' ? (kind === 'look' ? T.lookSees : torch ? 7 : T.seeDim) : torch ? 5 : T.seeDark);
 
 // ---------------------------------------------------------------- sound
 
@@ -395,6 +395,8 @@ export function disarm(w: World, g: Guard) {
   if (repel(w, g)) return;
   const hot = g.st === 'fight' || g.st === 'threat'; g.kind = 'thug'; g.bare = true; g.aimT = 0; w.stats.disarmed++; say(w, g, 'My gun!'); if (!hot) { g.st = 'search'; g.job = 'none'; g.t = 0; g.urge = 0; g.delay = 1; g.tx = g.x; g.ty = g.y; g.wary = 1; } else { g.st = 'fight'; g.cd = 0.8; g.t = 0; }
 }
+/** How long he takes over it, and how long before he can do it again. */
+export const steadies = (g: Guard) => (g.kind === 'shot' ? T.shotSteady : g.kind === 'snipe' ? T.snipeSteady : T.aimSteady), reloads = (g: Guard) => (g.kind === 'shot' ? T.shotReload : g.kind === 'snipe' ? T.snipeReload : T.reload);
 export const armed = (g: Guard) => upright(g) && g.kind !== 'thug';
 /** A takedown nobody saw, him included, wins a trained hero a use back, once a call for each skill. Two upgrades stretch that. */
 const knows = (g: Guard) => g.st !== 'calm' && g.st !== 'curious' && g.st !== 'search', unseen = (w: World, g: Guard) => !g.knew && !w.guards.some((o) => o !== g && upright(o) && o.st !== 'yield' && o.st !== 'stun' && sees(w, o) === 2);
@@ -1309,9 +1311,9 @@ function onStairs(w: World, g: Guard): boolean {
     if (g.aimT <= 0 && (g.cd > 0 || near > 1.3)) return false; g.aimT += DT; if (g.aimT < T.thugSwing) return true; g.aimT = 0; g.cd = 0.7; fx(w, 'gswing', g.x, g.y - 1.2);
     if (near < 1.5) { if (h.par > 0) parry(w, g); else if (h.roll <= 0) { fx(w, 'punch', h.x, h.y - 1.2, 1); hurt(w, g.f); if (h.field > 0) ram(w, g, -g.f * 11, -4); } } return false;
   }
-  const need = T.aimRaise + (g.kind === 'shot' ? T.shotSteady : T.aimSteady) * steady(w); if (g.cd > 0) return false; if (g.aimT < need - T.aimLock && friendInWay(w, g)) { g.aimT = Math.min(g.aimT, T.aimRaise); return false; }
+  const need = T.aimRaise + steadies(g) * steady(w); if (g.cd > 0) return false; if (g.aimT < need - T.aimLock && friendInWay(w, g)) { g.aimT = Math.min(g.aimT, T.aimRaise); return false; }
   g.aimT += DT; if (g.aimT < need - T.aimLock) { const dx = h.x - g.x, dy = h.y - h.h * 0.55 - (g.y - 1.4), m = Math.hypot(dx, dy) || 1; g.adx = dx / m; g.ady = dy / m; }
-  if (g.aimT >= need) { shoot(w, g); g.aimT = 0; g.cd = g.kind === 'shot' ? T.shotReload : T.reload; } return g.sdir < 0 || g.go >= 0.78; // far enough up that you can get at him too
+  if (g.aimT >= need) { shoot(w, g); g.aimT = 0; g.cd = reloads(g); } return g.sdir < 0 || g.go >= 0.78; // far enough up that you can get at him too
 }
 /** Walk towards a place, using doors and stairs. True on arrival (or as near as possible). */
 export function goTo(w: World, g: Walker, tx: number, ty: number, speed: number, near = 0.25): boolean {
@@ -1345,6 +1347,9 @@ export function sees(w: World, g: Guard): 0 | 1 | 2 {
   let range = sightRange(lightAt(w, h.x, h.y), g.kind, g.cop || torches(w) || (g.boss && foe(w) === 'major')); if (g.st === 'fight' || g.st === 'threat') range *= 1.45; if (h.tiny > 0) range *= 0.28; if (h.giant > 0) range *= 1.3;
   if (d > range) return 0;
   if (w.smoke.length && veiled(w, ex, ey, hx, hy)) return 0;
+  if (g.kind === 'snipe' && g.mind <= 0 && d > 3.2) { // only what the beam's on
+    const X = dx * g.f; if (X <= 0 || (g.st !== 'fight' && (g.moving || Math.abs(Math.atan2(dy, X) - g.scan) > 0.05 + (h.h * 0.4) / d))) return 0; return clear(w, ex, ey, hx, hy) || clear(w, ex, ey, hx, h.y - h.h + 0.15) ? 2 : 0;
+  }
   if (g.st === 'threat' && g.quietT < 1) return clear(w, g.x, ey, hx, hy) || clear(w, g.x, ey, hx, h.y - h.h + 0.15) ? 2 : 0; // he keeps his eyes on you whichever way he's walking
   const front = dx * g.f, ang = Math.abs(dy) / Math.max(0.01, front), alert = g.st === 'fight' || g.st === 'search';
   if ((d < 0.9 || Math.hypot(dx, h.y - g.y) < 1.1) && g.st === 'fight') return clear(w, ex, ey, hx, hy) ? 2 : 0;
@@ -1358,7 +1363,7 @@ function friendInWay(w: World, g: Guard, dx = w.hero.x - g.x, dy = w.hero.y - w.
 }
 /** Lines up on the last place he saw you, if there's nothing solid and nobody he likes in between. Hostages are their own lookout. */
 function guess(w: World, g: Guard, turn: boolean): boolean {
-  const dx = g.lx - g.x, dy = g.ly - 0.95 - (g.y - 1.4), m = Math.hypot(dx, dy); if (m < 1.2 || m > (g.kind === 'shot' ? T.shotRange : 22) || g.stair >= 0 || !clear(w, g.x, g.y - 1.4, g.lx, g.ly - 0.95) || friendInWay(w, g, dx, dy)) return false;
+  const dx = g.lx - g.x, dy = g.ly - 0.95 - (g.y - 1.4), m = Math.hypot(dx, dy); if (m < 1.2 || m > (g.kind === 'shot' ? T.shotRange : g.kind === 'snipe' ? T.snipeSees : 22) || g.stair >= 0 || !clear(w, g.x, g.y - 1.4, g.lx, g.ly - 0.95) || friendInWay(w, g, dx, dy)) return false;
   if (turn) { g.adx = dx / m; g.ady = dy / m; if (Math.abs(dx) > 0.15) g.f = Math.sign(dx); } return true;
 }
 /** One line of fire. Hits the first body on it, whoever that is. */
@@ -1376,14 +1381,14 @@ function fire(w: World, g: Guard, ax: number, ay: number, L: number, heavy: bool
   else if (who === -1 && h.pan > 0 && ax * h.f < 0 && has(w, 'pan.back')) { h.pan = 0; h.inv = 0.7; fx(w, 'clonk', h.x + h.f * 0.4, h.y - 1.1); noise(w, h.x, h.y, 8, 'clang'); w.ev.push({ k: 'shot', x: x + dx * t, y: y + dy * t, x2: x, y2: y, g: g.id, hit: true }); if (g.st !== 'dead') { w.stats.returned++; g.vx = -Math.sign(ax) * 3; kill(w, g, 'shotdead'); } }
   else if (who === -1 && h.roll > 0) fx(w, 'whiff', h.x, h.y - 1);
   else if (who === -1 && h.field > 0) { fx(w, 'blocked', h.x - Math.sign(ax) * 0.9, y + dy * t, Math.sign(ax)); if (has(w, 'field.back')) { w.ev.push({ k: 'shot', x: x + dx * t, y: y + dy * t, x2: x, y2: y, g: g.id, hit: true }); if (g.st !== 'dead') { w.stats.returned++; g.vx = -Math.sign(ax) * 3; kill(w, g, 'shotdead'); } } }
-  else if (who === -1) { hurt(w, Math.sign(ax), heavy && Math.hypot(h.x - g.x, h.y - g.y) < 2.6 ? 2 : 1); if (g.cop && w.over === 1) w.cops!.shot = true; }
+  else if (who === -1) { hurt(w, Math.sign(ax), heavy && (g.kind === 'snipe' || Math.hypot(h.x - g.x, h.y - g.y) < 2.6) ? 2 : 1); if (g.cop && w.over === 1) w.cops!.shot = true; }
   else if (host >= 0) killHostage(w, w.hostages[host]);
   else if (who >= 0) { const o = w.guards[who]; if (o.fake) { pop(w, o); return; } if (o.st === 'pinned' || o.st === 'held') letGo(w); if (shrugs(w, o)) { o.vx = Math.sign(ax) * 1.5; return; } if (o.risen) return lie(w, o); if (o.cop && g.mind <= 0 && vest(w, o, Math.sign(ax))) return; o.vx = Math.sign(ax) * 2.5; if (g.cop && g.mind <= 0 && !o.cop) { w.stats.police++; if (w.titles.includes('badge')) { o.mind = 0; o.st = 'ko'; o.t = 0; o.aimT = 0; o.stair = -1; o.found = true; w.stats.police--; w.stats.arrests++; fx(w, 'ko', o.x, o.y - 0.5, 0, o.id); checkWin(w); } else kill(w, o, 'shotdead', false); } else if (o.cop && g.mind <= 0) kill(w, o, 'shotdead', false); else if (g.mind > 0) { w.stats.puppets++; kill(w, o, 'shotdead'); } else { const own = o.mind > 0; w.stats.friendly++; if (own) w.stats.turned++; kill(w, o, 'shotdead', false); say(w, g, own ? 'What was that about?' : 'Oh no.'); } }
 }
 export function shoot(w: World, g: Guard) {
   w.stats.shots++;
   if (g.kind === 'shot') for (const a of [-0.13, -0.065, 0, 0.065, 0.13]) { const c = Math.cos(a), s = Math.sin(a); fire(w, g, g.adx * c - g.ady * s, g.adx * s + g.ady * c, T.shotRange, true); }
-  else fire(w, g, g.adx, g.ady, 40, false);
+  else fire(w, g, g.adx, g.ady, 40, g.kind === 'snipe');
   noise(w, g.x, g.y, 60, 'shot', g.id);
 }
 export function killHostage(w: World, q: Hostage) {
@@ -1504,6 +1509,7 @@ function stepGuard(w: World, g: Guard) {
   if (g.drill > 0 && g.job !== 'body' && g.job !== 'grab' && (g.st === 'calm' || g.st === 'curious' || g.st === 'search')) { // everybody out, in single file
     g.drill -= DT; g.vx = 0; g.st = 'calm'; g.waitT = 0.4; const z = w.pizza, s = z ?? w.lv.safe, on = Math.sign(s.x - (w.lv.building.x0 + w.lv.building.x1) / 2); if (goTo(w, g, s.x + on * (z ? -(g.id % 5) * 0.6 : (g.id % 5) * 0.7), s.y, 2.6, 0.3)) { g.f = z ? on : -on; if (z && g.id % 3 === w.tick % 400) say(w, g, ['Who had anchovy?', 'I\u2019m not paying.', 'Is this all of it?'][w.tick % 3]); } if (g.drill <= 0 && !w.guards.some((o) => o.drill > 0)) { say(w, g, z ? 'Back to work.' : 'False alarm.'); w.pizza = null; } return weigh(w, g);
   }
+  if (g.kind === 'snipe' && marksman(w, g, look)) return weigh(w, g);
   switch (g.st) {
     case 'calm': {
       const gx = g.goal ? g.b : g.a;
@@ -1570,7 +1576,7 @@ function stepGuard(w: World, g: Guard) {
         g.t += DT; if (g.cd <= 0.3 && !(look && Math.abs(dx) < 0.8) && goTo(w, g, g.lx, g.ly, T.thugRun, 0.6) && !look || g.t > 7) { g.st = 'search'; g.t = 0; g.urge = 0; g.delay = 0.3; g.tx = g.x; g.ty = g.y; g.aware = 0.5; say(w, g, 'Come out!'); }
         break;
       }
-      const need = T.aimRaise + (g.kind === 'shot' ? T.shotSteady : T.aimSteady) * steady(w);
+      const need = T.aimRaise + steadies(g) * steady(w);
       if (g.kind === 'shot' && look && Math.hypot(h.x - g.x, h.y - g.y) > T.shotRange * 0.8 && g.aimT < need - T.aimLock) { g.lx = h.x; g.ly = h.y; goTo(w, g, h.x, h.y, T.guardRun * 0.7, 2); break; } // closes in before firing
       const blind = !look && g.blind > 0 && guess(w, g, g.aimT <= need - T.aimLock);
       if (look || (g.aimT > need - T.aimLock && !blind)) {
@@ -1579,10 +1585,10 @@ function stepGuard(w: World, g: Guard) {
         else if (g.cd <= 0) {
           g.aimT += DT;
           if (g.aimT < need - T.aimLock) { const dx = h.x - g.x, dy = h.y - h.h * 0.55 - (g.y - 1.4), m = Math.hypot(dx, dy) || 1; g.adx = dx / m; g.ady = dy / m; }
-          if (g.aimT >= need) { shoot(w, g); g.aimT = 0; g.cd = g.kind === 'shot' ? T.shotReload : T.reload; if (w.titles.includes('untouched') && !g.cop && w.over !== 1) { g.cd += T.rattle; say(w, g, g.id % 2 ? 'How?!' : 'I had him!'); } }
+          if (g.aimT >= need) { shoot(w, g); g.aimT = 0; g.cd = reloads(g); if (w.titles.includes('untouched') && !g.cop && w.over !== 1) { g.cd += T.rattle; say(w, g, g.id % 2 ? 'How?!' : 'I had him!'); } }
         }
       } else if (blind) { // gone dark, but he was right there a moment ago
-        if (g.cd <= 0) { g.aimT += DT; if (g.aimT >= need) { shoot(w, g); g.blind--; g.aimT = 0; g.cd = g.kind === 'shot' ? T.shotReload : T.reload; if (!g.blind) say(w, g, 'Did I get him?'); } }
+        if (g.cd <= 0) { g.aimT += DT; if (g.aimT >= need) { shoot(w, g); g.blind--; g.aimT = 0; g.cd = reloads(g); if (!g.blind) say(w, g, 'Did I get him?'); } }
       } else {
         g.blind = 0; g.aimT = Math.max(0, g.aimT - DT * 2); g.t += DT;
         if (goTo(w, g, g.lx, g.ly, T.guardRun * (w.titles.includes('pacifist') ? 1.25 : 1), 0.5) || g.t > 8) { g.st = 'search'; g.t = 0; g.urge = 0; g.delay = 0.3; g.tx = g.x; g.ty = g.y; g.aware = 0.5; say(w, g, 'Where\u2019d he go?'); }
@@ -1609,6 +1615,36 @@ function stepGuard(w: World, g: Guard) {
   }
   if (g.st !== 'curious' && g.waitT >= 100) g.waitT = 0.3;
   weigh(w, g);
+}
+/** The angles a sniper covers from where he's standing. Where you start isn't one of them. */
+export function arc(w: World, g: Guard): [number, number] {
+  const s = w.lv.start, X = (s.x - g.x) * g.f, lo = X > 0 ? Math.max(-0.05, Math.atan2(s.y - (g.y - 1.55), Math.max(0.1, X - 1.2)) + 0.08) : -0.05; return [lo, Math.min(1.25, Math.max(lo + 0.45, 0.95))];
+}
+/** He picks a place with a view and stays in it. Get out of the beam and he's got nothing. Get close and he's got less. */
+function marksman(w: World, g: Guard, look: number): boolean {
+  if (g.mind > 0 || !['calm', 'curious', 'search', 'fight'].includes(g.st)) return false; const h = w.hero, to = (x: number, y: number) => clamp(Math.atan2(y - (g.y - 1.55), Math.max(0.05, (x - g.x) * g.f)), -1.2, 1.4);
+  if (g.st === 'calm') {
+    if (look) { g.waitT = Math.max(g.waitT, 0.9); g.scan = toward(g.scan, to(h.x, h.y - h.h * 0.55), 0.8 * DT); return false; }
+    if (g.waitT <= 0) { g.scan = toward(g.scan, 0.95, DT); return false; } const [lo, hi] = arc(w, g), k = 0.5 + 0.5 * Math.cos((clamp(g.waitT / g.wait, 0, 1) * 2 - 1) * Math.PI); g.scan = toward(g.scan, hi + (lo - hi) * k, 0.6 * DT); return false;
+  }
+  g.vx = 0; if (g.job !== 'none') { g.job = 'none'; g.urge = 0; }
+  if (g.st !== 'fight') {
+    g.t += DT; if (look) { g.tx = h.x; g.ty = h.y; g.t = 0; } if (Math.abs(g.tx - g.x) > 0.3) g.f = Math.sign(g.tx - g.x); g.scan = toward(g.scan, to(g.tx, g.ty - 0.8), 1.3 * DT);
+    if (g.t > (g.st === 'curious' ? 3 : 6)) { say(w, g, g.st === 'curious' ? 'Nothing.' : 'Lost him.'); g.st = 'calm'; g.waitT = g.wait; g.t = g.aware = 0; } return true;
+  }
+  if (g.cd > 0) g.cd -= DT; if (h.st === 'dead') { g.aimT = 0; g.t += DT; if (g.t > 2) { g.st = 'calm'; g.waitT = 2; g.aware = 0; } return true; }
+  if (g.duel <= 0 && (g.call -= DT) <= 0) callOut(w, g);
+  if (look && Math.abs(h.x - g.x) < T.snipeNear && Math.abs(h.y - g.y) < 1.5) { // too long to swing round in here
+    g.aimT = 0; g.t = 0; g.lx = h.x; g.ly = h.y; g.f = Math.sign(h.x - g.x) || g.f; const x = g.x - g.f * 0.45; if (free(w, x, g.y - 0.05, 1.6) && under(w, x, g.y)) { g.vx = -g.f * 2.3; g.moving = true; } return true;
+  }
+  const need = T.aimRaise + T.snipeSteady * steady(w), open = g.aimT < need - T.aimLock, blind = !look && g.blind > 0 && guess(w, g, open);
+  if (look) { g.t = 0; g.lx = h.x; g.ly = h.y; g.blind = 1; if (Math.abs(h.x - g.x) > 0.15) g.f = Math.sign(h.x - g.x); if (open) { const dx = h.x - g.x, dy = h.y - h.h * 0.55 - (g.y - 1.4), m = Math.hypot(dx, dy) || 1; g.adx = dx / m; g.ady = dy / m; } }
+  g.scan = Math.atan2(g.ady, Math.max(0.05, g.adx * g.f));
+  if (look || blind || !open) {
+    if (g.cd > 0) return true; if (look && open && friendInWay(w, g)) { g.aimT = Math.min(g.aimT + DT, T.aimRaise); return true; } g.aimT += DT; if (g.aimT < need) return true;
+    shoot(w, g); if (!look) g.blind = 0; g.aimT = 0; g.cd = reloads(g); if (w.titles.includes('untouched') && !g.cop && w.over !== 1) { g.cd += T.rattle; say(w, g, 'How?!'); } return true;
+  }
+  g.aimT = Math.max(0, g.aimT - DT * 2); g.t += DT; if (g.t > 4) { g.st = 'search'; g.t = 0; g.tx = g.lx; g.ty = g.ly; g.aware = 0.4; say(w, g, 'He\u2019s down there somewhere.'); } return true;
 }
 function weigh(w: World, g: Guard) {
   if (w.lv.out?.sea !== undefined && g.stair < 0 && floats(w, g)) return;

@@ -4,7 +4,7 @@ import type { Band } from './rep';
 import { steady } from './rep';
 import { T } from './tuning';
 import { HOVER, tunnelAt, under } from './place';
-import { offStairs, floored, shrugs, checkWin, clear, DT, fx, goTo, lose, noise, puppet, roomAt, say, sees, shoot, upright, veiled, type Guard, type World } from './sim';
+import { offStairs, floored, shrugs, checkWin, clear, DT, fx, goTo, lose, noise, puppet, roomAt, say, sees, shoot, upright, veiled, type Guard, type World, reloads, steadies } from './sim';
 
 /** The police, for one call. `eta` counts down to them coming in; `trust` and `heat` are what they've made of you tonight. */
 export interface Cops { here: boolean; in: boolean; eta: number; trust: number; heat: 0 | 1 | 2; cuff: number; touch: boolean; nicked: boolean; shot: boolean; clear: boolean }
@@ -52,12 +52,12 @@ const mate = (w: World, g: Guard, x: number, y: number, but?: Guard) => w.guards
 function spread(w: World, g: Guard) { if (w.guards.some((o) => o !== g && o.cop === g.cop && upright(o) && o.stair < 0 && Math.abs(o.y - g.y) < 0.5 && Math.abs(o.x - g.x) < 0.65 && ((o.x - g.x) * g.f > 0.02 || (Math.abs(o.x - g.x) <= 0.02 && o.id < g.id)))) g.vx = -g.f * 1.1; }
 /** Line someone up and fire. Not everybody is a good shot. */
 function aimAt(w: World, g: Guard, x: number, y: number, wild: number, hold: boolean) {
-  const need = T.aimRaise + (g.kind === 'shot' ? T.shotSteady : T.aimSteady) * (wild ? 1.25 : steady(w)); g.st = 'fight'; if (Math.abs(x - g.x) > 0.15) g.f = Math.sign(x - g.x);
+  const need = T.aimRaise + steadies(g) * (wild ? 1.25 : steady(w)); g.st = 'fight'; if (Math.abs(x - g.x) > 0.15) g.f = Math.sign(x - g.x);
   spread(w, g);
   if (g.cd > 0) return;
   if (hold) { g.aimT = Math.min(g.aimT + DT, T.aimRaise); return; } g.aimT += DT;
   if (g.aimT < need - T.aimLock) { const dx = x - g.x, dy = y - (g.y - 1.4), m = Math.hypot(dx, dy) || 1; g.adx = dx / m; g.ady = dy / m; }
-  if (g.aimT < need) return; const a = (chance(w, g) - 0.5) * wild, c = Math.cos(a), s = Math.sin(a), X = g.adx, Y = g.ady; g.adx = X * c - Y * s; g.ady = X * s + Y * c; shoot(w, g); g.aimT = 0; g.cd = g.kind === 'shot' ? T.shotReload : T.reload;
+  if (g.aimT < need) return; const a = (chance(w, g) - 0.5) * wild, c = Math.cos(a), s = Math.sin(a), X = g.adx, Y = g.ady; g.adx = X * c - Y * s; g.ady = X * s + Y * c; shoot(w, g); g.aimT = 0; g.cd = reloads(g);
 }
 const spy = (w: World, g: Guard, o: { x: number; y: number }, all: boolean) => { const d = Math.hypot(o.x - g.x, o.y - g.y); return d < 11 && (all || d < 3 || (o.x - g.x) * g.f > 0) && clear(w, g.x, g.y - 1.45, o.x, o.y - 0.95) && !veiled(w, g.x, g.y - 1.45, o.x, o.y - 0.95); };
 const nearest = (g: Guard, l: Guard[]) => l.reduce<Guard | null>((a, o) => (!a || Math.hypot(o.x - g.x, o.y - g.y) < Math.hypot(a.x - g.x, a.y - g.y) ? o : a), null);

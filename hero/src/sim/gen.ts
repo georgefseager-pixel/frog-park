@@ -1,6 +1,6 @@
 import { ALL_FOES, FOES, isFoe, type FoeId } from './foes';
 import { isJail, lockup, snags, type Jail } from './cell';
-import { Builder, H, LEVELS, WALL, type Goal, type GoalKind, type GuardDef, type Kind, type Level, type Solid, type Span, type Spot, type Stair } from './level';
+import { Builder, H, LEVELS, perch, WALL, type Goal, type GoalKind, type GuardDef, type Kind, type Level, type Solid, type Span, type Spot, type Stair } from './level';
 import { flaws, isOutside, outdoors, OUTSIDE, turned as turnedOut, type Outside } from './out';
 import { streetWay, waysIn } from './ways';
 /** Buildings made by rule, from a code like "flats-7k3f-2": what sort, which one, and how dangerous. The same code always gives the same building. */
@@ -11,7 +11,7 @@ export const SORTS: Sort[] = ['flats', 'bank', 'depot', 'tower', 'house', 'museu
 export const PLACES: (Sort | Outside)[] = [...SORTS, ...OUTSIDE];
 /** Danger allowed for each call of the week. Mercer Street scores 8.5, the bank 10.5 and the flats 12. */
 export const BUDGET = [7, 9, 10.5, 12, 13.5, 15];
-export const WEIGHT: Record<Kind, number> = { thug: 1, gun: 1.5, look: 1.5, shot: 2, taker: 2 };
+export const WEIGHT: Record<Kind, number> = { thug: 1, gun: 1.5, look: 1.5, shot: 2, taker: 2, snipe: 2 };
 export const danger = (l: Level) => l.guards.reduce((a, g) => a + WEIGHT[g.kind], 0);
 const CODE = /^(flats|bank|depot|tower|house|museum|club|hospital|lord|twins|surgeon|major|overtime|switch|everyman|hush|cells|den|train|site|docks|fair)-([0-9a-z]{1,6})-([0-5])$/;
 export const isCode = (s: string) => CODE.test(s);
@@ -24,11 +24,15 @@ type R = { (): number; in(a: number, b: number): number; of<X>(l: readonly X[]):
 const dice = (seed: number): R => { const r = mulberry(seed); return Object.assign(() => r(), { in: (a: number, b: number) => a + r() * (b - a), of: <X>(l: readonly X[]) => l[Math.floor(r() * l.length)], yes: (p: number) => r() < p }); };
 const near = (v: number, s = 0.1) => Math.round(v / s) * s;
 const last = new Map<string, Level>();
+/** Late in the week, some of the lookouts have rifles. Rolled on its own so nothing else in the building moves. */
+function rifles(l: Level, seed: number, step: number): Level {
+  if (step < 2 || dice(seed * 31 + step * 7 + 5)() > (step > 3 ? 0.6 : 0.45)) return l; if (l.guards.some((g, i) => g.kind === 'look' && i !== l.goal?.boss && perch(l, g))) l.call = l.call.replace('Lookout on', 'Sniper on').replace(/ (Mind the edges|Nobody looks in the water\. None of them can swim|The music covers a lot)\./, ' Sniper up top.'); return l;
+}
 export function generate(code: string): Level {
   const had = last.get(code); if (had) return had; const m = CODE.exec(code)!, seed = parseInt(m[2], 36), step = +m[3]; let lv: Level | null = null; if (isJail(m[1])) { for (let k = 0; k < 60; k++) { const r = dice(seed * 1213 + k * 5381 + step * 37 + (m[1] === 'den' ? 7 : 0)), q = lockup(m[1], r, step, code); if (snags((lv = r.yes(0.5) ? flip(q, q.building.x1) : q)).length === 0) break; } last.set(code, lv!); return lv!; }
-  if (isOutside(m[1])) { const kind = m[1]; for (let k = 0; k < 80; k++) { const r = dice(seed * 1409 + k * 6607 + step * 41 + OUTSIDE.indexOf(kind) * 90011), q = outdoors(kind, r, step, code); if (flaws((lv = r.yes(0.5) ? flip(q, q.building.x1) : q)).length === 0) break; } if (last.size > 40) last.clear(); last.set(code, lv!); return lv!; }
+  if (isOutside(m[1])) { const kind = m[1]; for (let k = 0; k < 80; k++) { const r = dice(seed * 1409 + k * 6607 + step * 41 + OUTSIDE.indexOf(kind) * 90011), q = outdoors(kind, r, step, code); if (flaws((lv = r.yes(0.5) ? flip(q, q.building.x1) : q)).length === 0) break; } if (last.size > 40) last.clear(); last.set(code, rifles(lv!, seed, step)); return lv!; }
   for (let k = 0; k < 60; k++) { const q = draft(isFoe(m[1]) ? FOES[m[1]].home : (m[1] as Sort), dice(seed * 977 + k * 7919 + step * 31 + (isFoe(m[1]) ? 8 + ALL_FOES.indexOf(m[1]) : SORTS.indexOf(m[1] as Sort)) * 104729), step, code, isFoe(m[1]) ? m[1] : undefined); lv = q; if (!faults(q).length && waysIn(q, 3).size >= 3) break; }
-  if (last.size > 40) last.clear(); last.set(code, lv!); return lv!;
+  if (last.size > 40) last.clear(); last.set(code, isFoe(m[1]) ? lv! : rifles(lv!, seed, step)); return lv!;
 }
 
 const STREET = ['Larkin', 'Dorsey', 'Penhallow', 'Quill', 'Ashby', 'Marlowe', 'Tanner', 'Bellweather', 'Cutter', 'Sable', 'Finch', 'Harrow', 'Osprey', 'Vesper', 'Lantern', 'Orchard', 'Pike', 'Garnet', 'Hollis', 'Wick'];

@@ -7,7 +7,7 @@ export interface DoorDef { x: number; y: number; h: number }
 export interface Stair { x0: number; y0: number; x1: number; y1: number }
 export interface Span { y: number; x0: number; x1: number }
 export interface Pipe { x: number; y0: number; y1: number; side: number }
-export type Kind = 'gun' | 'thug' | 'shot' | 'look' | 'taker';
+export type Kind = 'gun' | 'thug' | 'shot' | 'look' | 'taker' | 'snipe';
 export interface GuardDef { x: number; y: number; f: number; a: number; b: number; wait: number; kind: Kind; /** One of Mister Everyman's copies. */ fake?: boolean }
 export interface Spot { x: number; y: number }
 /** What you're there for. Taking everyone down always does it too. `what` is the thing or the person. */
@@ -149,8 +149,14 @@ export function regroup(l: Level): Level {
   return { ...l, guards: [...l.guards, ...more], brief: `They\u2019ve regrouped. ${n} men${l.hostages.length ? `, ${l.hostages.length} hostages` : ''}.`, call: `They\u2019ve regrouped. ${n} men${l.hostages.length ? `, ${l.hostages.length} hostages` : ''}.` };
 }
 
+const inside = (l: Level, x: number, y: number) => l.rooms.some((r) => x >= r.x0 - 0.1 && x <= r.x1 + 0.1 && y - 0.8 > r.y0 - 0.3 && y - 0.8 <= r.y1);
+/** Give a man on a roof a rifle, and the two ends of it to look over. A long roof he only keeps the near end of. */
+export function perch(l: Level, q: GuardDef): boolean {
+  if (inside(l, q.x, q.y) || q.y > -2 || l.out?.rail) return false; const s = l.spans.find((o) => Math.abs(o.y - q.y) < 0.1 && q.x >= o.x0 - 0.1 && q.x <= o.x1 + 0.1); if (!s || s.x1 - s.x0 < 3) return false;
+  const near = l.start.x < (l.building.x0 + l.building.x1) / 2 ? -1 : 1, len = Math.min(s.x1 - s.x0 - 0.8, 9); q.kind = 'snipe'; q.wait = 6.5; q.a = near < 0 ? s.x0 + 0.4 : s.x1 - 0.4 - len; q.b = q.a + len; q.x = near < 0 ? q.b - 1 : q.a + 1; q.f = near; return true;
+}
 /** What changed in a building because of what you did earlier in the week. */
-export type Twist = 'proof' | 'eyes' | 'shot' | 'bright' | 'cut' | 'helmet' | 'boards' | 'torch' | 'man' | 'gun' | 'bait' | 'hunt';
+export type Twist = 'proof' | 'eyes' | 'shot' | 'bright' | 'cut' | 'helmet' | 'boards' | 'torch' | 'man' | 'gun' | 'bait' | 'hunt' | 'snipe';
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen'];
 /** Three things that would look bad in court, spread about the building. */
 function evidence(o: Level) {
@@ -170,7 +176,7 @@ export function twist(l: Level, list: Twist[]): Level {
   for (const t of list) {
     if (t === 'helmet' || t === 'boards' || t === 'torch') { o.extra = [...(o.extra ?? []), t]; more.push({ helmet: 'Helmets', boards: 'Windows boarded', torch: 'Torches' }[t]); }
     else if (t === 'bright' || t === 'cut') { o.rooms = o.rooms.map((r) => ({ ...r, on: t === 'bright' })); more.push(t === 'bright' ? 'Every light on' : 'Power cut'); }
-    else if (t === 'eyes') add('look'); else if (t === 'shot') arm('gun', 'shot');
+    else if (t === 'eyes') add('look'); else if (t === 'shot') arm('gun', 'shot'); else if (t === 'snipe') { const roof = l.spans.find((s) => s.y <= l.building.y0 + 0.1 && s.x1 - s.x0 > 4); if (!o.guards.some((q, i) => q.kind === 'look' && i !== l.goal?.boss && perch(l, q)) && !(roof && (o.guards.push(g('look', (roof.x0 + roof.x1) / 2, roof.y, -1, roof.x0 + 0.6, roof.x1 - 0.6, 3)), perch(l, o.guards[o.guards.length - 1])))) { if (roof) o.guards.pop(); add('snipe'); } more.push('Sniper'); }
     else if (t === 'proof') evidence(o); else if (t === 'man') add('gun'); else if (t === 'gun') arm('thug', 'gun'); else if (t === 'hunt') { arm('gun', 'shot'); add('gun'); }
     else { const q = space(); if (q) { const x = (q.x0 + q.x1) / 2; o.hostages.push({ x, y: q.y }); o.guards.push(g('taker', Math.min(q.x1, x + 0.7), q.y, 1, Math.max(q.x0, x - 1.1), Math.min(q.x1, x + 1.1), 4)); } }
   }

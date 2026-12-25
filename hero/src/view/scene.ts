@@ -31,6 +31,7 @@ const LOOKS: Record<Kind, Look> = {
   shot: { skin: sk(0x1d2a2a, 0x141d1e, 0x24383a, 0xd9a07c, 1.32), hat: [[-0.3, 0.05], [-0.13, 0.07], [-0.11, 0.22], [0.12, 0.22], [0.14, 0.07], [0.32, 0.05], [0.3, 0.01], [-0.28, 0.01]], hatCol: 0x10191a, coat: 0.58 },
   look: { skin: sk(0x24314f, 0x182138, 0x2f4169, 0xd9a07c, 0.94), hat: [[-0.14, 0], [-0.13, 0.12], [-0.02, 0.2], [0.1, 0.14], [0.14, 0.03]], hatCol: 0x55699c },
   taker: { skin: sk(0xcdbf9f, 0xa3967a, 0xe2d5b6, 0xe6b48f, 1.1), hat: [[-0.15, -0.1], [-0.15, 0.1], [-0.02, 0.17], [0.12, 0.1], [0.05, 0.05], [-0.06, 0.0], [-0.08, -0.12]], hatCol: 0x3a2119, coat: 0.5 },
+  snipe: { skin: sk(0x2f3a2c, 0x212a20, 0x3b4936, 0xd9a07c, 1), hat: [[-0.2, -0.12], [-0.17, 0.1], [-0.04, 0.2], [0.09, 0.15], [0.14, 0.05], [0.02, 0.02], [-0.04, -0.12]], hatCol: 0x2a3527, coat: 0.72 },
 };
 /** The one you came for. White suit, so there's no mistaking them. */
 const BOSS: Look = { skin: sk(0xe9e4d8, 0xb9b2a4, 0xfaf6ec, 0xe0ab88, 1.3), hat: [[-0.27, 0.05], [-0.13, 0.07], [-0.12, 0.2], [0, 0.17], [0.12, 0.21], [0.14, 0.07], [0.28, 0.05], [0.26, 0], [-0.25, 0]], hatCol: 0xfaf6ec, coat: 0.34 };
@@ -59,7 +60,7 @@ function helmet(g: Graphics, at: (x: number, y: number) => [number, number], id:
 }
 /** What the chosen power is about to do. */
 export type CastView = { k: 'breath'; x: number; y: number; ids: number[] } | { k: 'hook'; l: Line } | { k: 'smoke'; p: Puff } | { k: 'blade'; s: Shot; ids: number[] } | { k: 'mind'; id: number; x: number; y: number; also?: number[] } | { k: 'shadow'; s: Step } | { k: 'voice'; x: number; y: number; ids: number[] } | { k: 'tele'; all: Grab[]; on: Grab | null } | { k: 'laser'; l: Laser } | { k: 'ice'; a: number; R: number; half: number; ids: number[]; jump: boolean } | { k: 'blast'; a: number; R: number; half: number; ids: number[]; jump: boolean }; export type Marks = { /** Things, not men, that this would do something to. */ plus?: Extra[] };
-export const KINDS: Record<Kind, string> = { gun: 'Gunman', thug: 'Thug', shot: 'Shotgun', look: 'Lookout', taker: 'Hostage-taker' };
+export const KINDS: Record<Kind, string> = { gun: 'Gunman', thug: 'Thug', shot: 'Shotgun', look: 'Lookout', taker: 'Hostage-taker', snipe: 'Sniper' };
 
 export class Scene {
   world = new Container(); ui = new Container();
@@ -202,6 +203,7 @@ export class Scene {
     if (g.kind === 'thug') { p.hr = [p.hr[0] + 0.05, p.hr[1] + 0.1]; return p; }
     if (g.st === 'fight' || (g.mind > 0 && g.aimT > 0)) { const a = clamp(g.aimT / T.aimRaise, 0, 1), k = Math.max(a, g.cd > 0 ? 0.75 : 0.35), up = g.ady; p.hr = [lerp(0.34, 0.6, k), lerp(1.0, 1.36 - up * 0.45, k)]; p.hl = [lerp(0.2, 0.42, k), lerp(0.95, 1.28 - up * 0.32, k)]; }
     else if (g.st === 'search') { p.hr = [0.42, 1.12]; p.hl = [0.3, 1.08]; if (!g.moving) { const q = Math.sin(this.time * 2.6 + g.id) * 0.05; p.head = [p.head[0] + q, p.head[1]]; p.hr = [0.42, 1.12 + q]; } }
+    if (g.kind === 'snipe') { if (!g.moving || g.st === 'fight') { const a = g.st === 'fight' && Math.abs(g.adx) + Math.abs(g.ady) > 0 ? Math.atan2(g.ady, Math.abs(g.adx)) : g.scan, dn = clamp(a, -0.3, 1.2); p.hip = [-0.06, 0.8]; p.neck = [0.06 + dn * 0.05, 1.3]; p.head = [0.17 + dn * 0.03, 1.47 - dn * 0.05]; p.hr = [0.3, 1.24 - dn * 0.1]; p.hl = [0.62 - dn * 0.1, 1.3 - dn * 0.42]; if (!g.moving) { p.fl = [-0.28, 0]; p.fr = [0.24, 0]; } } return p; }
     if (g.kind === 'shot' && g.st === 'calm') { p.hr = [0.3, 0.98]; p.hl = [0.12, 1.2]; }
     return p;
   }
@@ -215,7 +217,7 @@ export class Scene {
   /** Standing about is a job like any other: now and then a man checks his watch, stretches or scratches. */
   private idle(g: Guard): Pose {
     const t = this.time + g.id * 3.7, n = Math.floor(t / 7.5), q = t - n * 7.5, b = Math.sin(this.time * 1.9 + g.id) * 0.008, sway = Math.sin(this.time * 0.5 + g.id * 2) * 0.025, p = pose({ hip: [sway, 0.88], neck: [0.02 + sway * 0.6, 1.41 + b], head: [0.06 + sway * 0.4, 1.61 + b] });
-    if (q > 1.5 || g.st !== 'calm' || g.kind === 'look') return p; const k = Math.sin(Math.min(1, q / 0.35, (1.5 - q) / 0.35) * Math.PI / 2);
+    if (q > 1.5 || g.st !== 'calm' || g.kind === 'look' || g.kind === 'snipe') return p; const k = Math.sin(Math.min(1, q / 0.35, (1.5 - q) / 0.35) * Math.PI / 2);
     switch ((n * 7 + g.id * 5) % 4) {
       case 0: p.hl = [lerp(p.hl[0], 0.24, k), lerp(p.hl[1], 1.2, k)]; p.head = [p.head[0] + 0.05 * k, p.head[1] - 0.04 * k]; break; // the time
       case 1: p.hl = [lerp(p.hl[0], -0.02 + Math.sin(t * 16) * 0.03, k), lerp(p.hl[1], 1.6, k)]; break; // an itch
@@ -369,7 +371,7 @@ export class Scene {
       easePose(r.p, this.bodyPose(w, e, r), down(e) || e.st === 'pinned' ? 1 - Math.exp(-(gdt * 16 + dt * 0.4)) : ease);
       const awake = !down(e) && e.st !== 'pinned' && e.st !== 'held' && e.st !== 'lift' && e.st !== 'stun' && e.st !== 'yield' && w.hero.hid <= 0;
       r.up = lerp(r.up, Math.atan(looksUp(e)), 1 - Math.exp(-dt * 7)); r.cone = lerp(r.cone, awake ? (e.st === 'fight' ? 1.45 : 1) : 0, 1 - Math.exp(-dt * 7));
-      if (r.cone > 0.05 && w.hero.st !== 'dead') {
+      if (r.cone > 0.05 && w.hero.st !== 'dead' && who.kind !== 'snipe') {
         const ex = x + e.f * 0.1, ey = y - 1.55, pts = [ex * S, ey * S], n = 15, a0 = e.st === 'fight' || e.st === 'search' ? 0.83 : 0.61;
         for (let i = 0; i < n; i++) { const a = lerp(-Math.min(a0, r.up), a0, i / (n - 1)), ux = Math.cos(a) * e.f, uy = Math.sin(a), max = (e.kind === 'look' ? 11 : T.seeLit) * r.cone, t = reach(w, ex, ey, ux * max, uy * max) * max; let d = 0; while (d < t && d < sightRange(lightAt(w, ex + ux * d, ey + uy * d + 0.8), e.kind, e.cop || torches(w)) * r.cone && !w.smoke.some((q) => Math.hypot(ex + ux * d - q.x, ey + uy * d - q.y) < q.r * 0.8)) d += 0.25; d = Math.min(d, t); pts.push((ex + ux * d) * S, (ey + uy * d) * S); } // where he could really see you, given the light there
         const col = e.cop && (mood(w) >= 0 || e.st === 'calm') ? 0x6fb0ff : e.st === 'fight' || e.st === 'threat' ? C.danger : e.st === 'calm' ? 0xfff4d6 : C.warn; cg.poly(pts).fill({ color: col, alpha: e.st === 'calm' ? 0.11 : 0.2 }).stroke({ width: 1.5, color: col, alpha: 0.28 });
@@ -402,20 +404,32 @@ export class Scene {
         let ux = aiming ? e.adx : ready ? e.f : e.f * 0.3, uy = aiming ? e.ady : ready ? 0.15 : 0.95;
         if (e.kind === 'thug') { const k = (e.st === 'fight' || e.mind > 0) && e.aimT > 0 ? e.aimT / T.thugSwing : -1; ux = k < 0 ? e.f * 0.35 : k < 0.8 ? -e.f * 0.5 : e.f; uy = k < 0 ? 0.9 : k < 0.8 ? -0.85 : 0.3; }
         if (e.kind === 'shot' && e.st === 'calm') { ux = e.f * 0.75; uy = -0.66; }
-        const m = Math.hypot(ux, uy) || 1, L = e.kind === 'thug' ? 0.62 : e.kind === 'shot' ? 0.62 : 0.27, bk = e.kind === 'shot' ? 0.32 : 0.05; ux /= m; uy /= m;
+        const gun = e.kind === 'snipe'; if (gun) { const a = e.st === 'fight' && e.adx ? Math.atan2(e.ady, Math.abs(e.adx)) : e.moving ? 0.9 : who.scan; ux = Math.cos(a) * e.f; uy = Math.sin(a); }
+        const m = Math.hypot(ux, uy) || 1, L = gun ? 0.92 : e.kind === 'thug' ? 0.62 : e.kind === 'shot' ? 0.62 : 0.27, bk = gun ? 0.3 : e.kind === 'shot' ? 0.32 : 0.05; ux /= m; uy /= m;
         g.moveTo(X - ux * bk * S, Y - uy * bk * S).lineTo(X + ux * L * S, Y + uy * L * S).stroke({ width: (e.kind === 'thug' ? 0.1 : 0.085) * S, color: e.kind === 'thug' ? 0xc08a52 : 0x0b0d14, cap: e.kind === 'thug' ? 'round' : 'butt' });
+        if (gun) g.moveTo(X + ux * 0.02 * S + uy * e.f * 0.09 * S, Y + uy * 0.02 * S - Math.abs(ux) * 0.09 * S).lineTo(X + ux * 0.26 * S + uy * e.f * 0.09 * S, Y + uy * 0.26 * S - Math.abs(ux) * 0.09 * S).stroke({ width: 0.07 * S, color: 0x3a4658 });
         if (e.kind !== 'thug') g.moveTo(X, Y).lineTo(X - ux * 0.05 * S, Y + 0.12 * S).stroke({ width: 0.07 * S, color: 0x0b0d14 });
       }
       if (e.kind === 'shot' && e.st === 'fight' && e.aimT > 0.02) { // the whole spread, so you know what to get out of
         const ox = x + e.adx * 0.55, oy = y - 1.4 + e.ady * 0.55, full = T.aimRaise + T.shotSteady * steady(w), k = clamp(e.aimT / full, 0, 1), p = [ox * S, oy * S]; for (const a of [-0.13, -0.065, 0, 0.065, 0.13]) { const ca = Math.cos(a), sa = Math.sin(a), qx = (e.adx * ca - e.ady * sa) * T.shotRange, qy = (e.adx * sa + e.ady * ca) * T.shotRange, q = reach(w, ox, oy, qx, qy); p.push((ox + qx * q) * S, (oy + qy * q) * S); }
         cg.poly(p).fill({ color: e.aimT > full - T.aimLock ? 0xffffff : C.danger, alpha: 0.12 + k * 0.45 }); continue;
       }
+      if (who.kind === 'snipe') { this.beam(w, who, cg, x, y, awake); continue; }
       if (e.kind === 'thug' || (e.kind === 'look' && !e.radioed)) continue;
       if (e.st === 'fight' && e.aimT > 0.02) {
         const ox = x + e.adx * 0.55, oy = y - 1.4 + e.ady * 0.55, t = reach(w, ox, oy, e.adx * 30, e.ady * 30), need = T.aimRaise + T.aimSteady * steady(w), k = clamp(e.aimT / need, 0, 1), lock = e.aimT > need - T.aimLock;
         cg.moveTo(ox * S, oy * S).lineTo((ox + e.adx * 30 * t) * S, (oy + e.ady * 30 * t) * S).stroke({ width: lock ? 5 : 1 + k * 2.5, color: lock ? 0xffffff : C.danger, alpha: 0.3 + k * 0.7 });
       }
     }
+  }
+
+  /** A sniper's laser: a hair while he's looking, a wire when he's found you, white just before it goes. */
+  private beam(w: World, e: Guard, g: Graphics, x: number, y: number, awake: boolean) {
+    if (!awake || (e.moving && e.st !== 'fight') || w.hero.st === 'dead') return; const hot = e.st === 'fight', a = e.scan, dx = hot && e.adx ? e.adx : Math.cos(a) * e.f, dy = hot && e.adx ? e.ady : Math.sin(a), ox = x + dx * 0.95, oy = y - 1.42 + dy * 0.95, L = T.snipeSees, t = reach(w, ox, oy, dx * L, dy * L) * L, X = (ox + dx * t) * S, Y = (oy + dy * t) * S;
+    const need = T.aimRaise + T.snipeSteady * steady(w), k = hot ? clamp(e.aimT / need, 0, 1) : 0, lock = hot && e.aimT > need - T.aimLock, col = lock ? 0xffffff : hot ? C.danger : e.st === 'calm' ? 0xff8a7a : C.warn, flick = 0.85 + Math.sin(this.time * 23 + e.id) * 0.15;
+    if (!hot) g.poly([ox * S, oy * S, X - dy * t * 0.05 * S, Y + dx * t * 0.05 * S, X + dy * t * 0.05 * S, Y - dx * t * 0.05 * S]).fill({ color: col, alpha: e.st === 'calm' ? 0.09 : 0.17 });
+    g.moveTo(ox * S, oy * S).lineTo(X, Y).stroke({ width: lock ? 6 : 2 + k * 3, color: col, alpha: (0.5 + k * 0.5) * flick }).circle(X, Y, lock ? 9 : 4 + k * 3).fill({ color: col, alpha: 0.9 * flick }).circle(X, Y, 14).fill({ color: col, alpha: 0.18 });
+    if (hot && k > 0.1) { const q = 5 + k * 9, u = ox * S, v = oy * S; g.moveTo(u - q, v).lineTo(u + q, v).moveTo(u, v - q).lineTo(u, v + q).stroke({ width: 2.5, color: 0xffffff, alpha: k }); }
   }
 
   private beast = { x: 0, k: 0 };
