@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../src/sim/level';
-import { down, newWorld, shoot, step, type Cmd, type World } from '../src/sim/sim';
+import { down, newWorld, shoot, step, throwForecast, type Cmd, type World } from '../src/sim/sim';
 import { hitPal } from '../src/sim/pal';
 import type { PowerId } from '../src/sim/powers';
 const N: Cmd = { mx: 0, my: 0 }, Y = -6.8;
@@ -16,5 +16,10 @@ describe('finishing a man off', () => {
   it('takes three punches, or one if you\u2019re super-strong; and from a pin, four or three', () => {
     const go = (kit: PowerId[], st: 'ko' | 'pinned') => { const w = pair({ mind: 0, wild: false, st, t: 0 }, { st: 'ko' }), h = w.hero; h.kit = kit; Object.assign(h, { x: 15, px: 15, y: Y, py: Y, peak: Y, st: st === 'ko' ? 'ground' : 'pin', g: st === 'ko' ? -1 : 0, hits: 0, still: 0, t: 0 }); if (st === 'ko') step(w, { ...N, use: ['finish', 0] }); let n = 0; for (let i = 0; i < 300 && w.guards[0].st !== 'dead'; i++) { step(w, { ...N, hit: i > 12 && i % 20 === 0 }); n += w.ev.filter((e) => e.k === 'fx' && e.name === 'punch').length; } return n; };
     expect([go([], 'ko'), go(['force'], 'ko'), go([], 'pinned'), go(['force'], 'pinned')]).toEqual([3, 1, 4, 3]);
+  });
+  it('you can throw a man across a room once; the second time kills him, and the line says so', () => {
+    const w = pair({ mind: 0, wild: false, st: 'pinned', t: 0 }, { st: 'ko', x: 500, px: 500 }), g = w.guards[0], h = w.hero; h.kit = ['force']; const hold = () => { Object.assign(h, { x: g.x, px: g.x, y: g.y, py: g.y, peak: g.y, vx: 0, vy: 0, st: 'pin', g: 0, hits: 1, still: 0, t: 0 }); h.tool = 'force'; }, go = () => { step(w, { ...N, cast: [5, -4] }); for (let i = 0; i < 150; i++) step(w, N); };
+    hold(); expect(throwForecast(w, [5, -4]).fatal).toBe(false); go(); expect(g.st).toBe('ko'); expect(w.stats.felled).toBe(1); hold(); expect(throwForecast(w, [5, -4]).fatal).toBe(true); expect(g.st).toBe('ko'); go(); expect(g.st).toBe('dead');
+    const p = pair({ mind: 0, wild: false, st: 'fight', t: 0, f: 1, cd: 9 }, { st: 'ko', x: 500, px: 500 }), q = p.guards[0]; Object.assign(p.hero, { x: 14.2, px: 14.2, y: Y, py: Y, peak: Y, kit: ['force'], tool: 'force', f: 1 }); step(p, { ...N, use: ['guard', 0] }); const why: string[] = []; for (let i = 0; i < 120; i++) { step(p, N); for (const e of p.ev) if (e.k === 'fx' && ['kill', 'crush', 'drown'].includes(e.name)) why.push(e.name); } expect([q.tossed, why.includes('kill')]).toEqual([1, false]);
   });
 });

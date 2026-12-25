@@ -693,6 +693,7 @@ Things to find out by playing:
 - **Being hit by a tunnel.** It used to put you on the ladder at the back in one frame. Now it knocks you flat, you tumble back along the roofs and off the end, and you catch the ladder. The same goes for falling on to the track. If it kills you, you go off the back.
 - **Fixes.** The risen count as dead in the row of men at the top. Your cape settles when you do after jumping off a train, and you no longer spin backwards as you get up.
 - **0.21.1: super strength finishes the job.** With it, Finish off takes one punch, not three, and killing a man you've pinned takes three, not four.
+- **0.21.2: nobody survives being thrown twice.** Once a man has been thrown or punched across a room, throwing him again kills him. The aiming line turns red first.
 
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**

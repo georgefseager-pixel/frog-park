@@ -651,7 +651,7 @@ export class Scene {
     if (bad) { const q = w.hostages[s.hostage]; g.circle(q.x * S, (q.y - 0.55) * S, 0.85 * S).stroke({ width: 5, color: C.danger }); }
   }
   private drawAim(w: World, o: { aim: Forecast | null; slow: number }) {
-    const g = this.aimG.clear(), a = o.aim; if (!a) return; const col = a.end === 'dead' ? C.danger : C.mint;
+    const g = this.aimG.clear(), a = o.aim; if (!a) return; const col = a.end === 'dead' || a.fatal ? C.danger : C.mint;
     let acc = 0; const n = a.pts.length;
     for (let i = 1; i < n; i++) { const [x0, y0] = a.pts[i - 1], [x1, y1] = a.pts[i]; acc += Math.hypot(x1 - x0, y1 - y0); if (acc > 0.34) { acc = 0; const k = 1 - (i / n) * 0.45; g.circle(x1 * S, y1 * S, 0.075 * S * k + 1).fill({ color: 0x061512, alpha: 0.55 }).circle(x1 * S, y1 * S, 0.06 * S * k + 0.6).fill(col); } }
     for (const r of a.noises) if (r.r > 1) { g.circle(r.x * S, r.y * S, r.r * S).fill({ color: C.warn, alpha: 0.045 }).stroke({ width: 2.5, color: C.warn, alpha: 0.55 }); }

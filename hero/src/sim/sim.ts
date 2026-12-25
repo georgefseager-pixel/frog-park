@@ -38,7 +38,7 @@ export interface Walker { id: number; x: number; y: number; px: number; py: numb
 export interface Hostage extends Walker { st: 'held' | 'free' | 'safe' | 'dead'; wait: number; hide: boolean; /** Seconds since they got out. */ out: number }
 export interface Guard extends Walker {
   /** Out cold on a flight of stairs, and on his way to the bottom of it. */ slip: number;
-  kind: Kind; look: Kind; bare: boolean; helm: boolean; onto: boolean; flung: number; ice: number; web: number; /** Off the ground; a frog; chased by bees; up in the light; in a fight, or watching one; looking over there. */ float: number; frog: number; bees: number; /** Seconds of standing outside, waiting to be counted. */ drill: number; /** Until he calls for help; when he was last fetched. */ call: number; told: number; gone: number; ox: number; oy: number; duel: number; watch: number; turned: number; /** Tied to whoever has the same number; hanging by the ankle. */ bond: number; snag: boolean; /** Won't take the stairs yet. */ balk: boolean; /** Dead, but not lying down. */ risen: boolean; mind: number; gas: number; boss: boolean; fake: boolean; st: GuardState; hp: number; aware: number; seen: boolean; wary: number;
+  kind: Kind; look: Kind; bare: boolean; helm: boolean; onto: boolean; flung: number; /** How often he's been hurled across a room. Nobody survives a second go. */ tossed: number; ice: number; web: number; /** Off the ground; a frog; chased by bees; up in the light; in a fight, or watching one; looking over there. */ float: number; frog: number; bees: number; /** Seconds of standing outside, waiting to be counted. */ drill: number; /** Until he calls for help; when he was last fetched. */ call: number; told: number; gone: number; ox: number; oy: number; duel: number; watch: number; turned: number; /** Tied to whoever has the same number; hanging by the ankle. */ bond: number; snag: boolean; /** Won't take the stairs yet. */ balk: boolean; /** Dead, but not lying down. */ risen: boolean; mind: number; gas: number; boss: boolean; fake: boolean; st: GuardState; hp: number; aware: number; seen: boolean; wary: number;
   /** He was on to you, or had already given up, when you laid hands on him. */ knew?: boolean;
   a: number; b: number; goal: number; wait: number; waitT: number; homeY: number;
   tx: number; ty: number; urge: number; job: 'none' | 'light' | 'body' | 'door' | 'grab' | 'cuff' | 'free' | 'sweep'; jobId: number; delay: number;
@@ -71,7 +71,7 @@ export interface World {
 export const has = (w: World, u: string) => w.ups.includes(u);
 /** One more of them. */
 export const recruit = (lv: Level, city: City[], d: Level['guards'][0], id: number): Guard => ({
-      id, kind: d.kind, look: d.kind, bare: false, helm: lv.goal?.boss === id ? lv.goal.k === 'boss' || lv.goal.v === 'major' : city.includes('helmet') && id % 2 === 0, onto: false, flung: 0, ice: 0, web: 0, float: 0, frog: 0, bees: 0, drill: 0, call: 0, told: -9999, gone: 0, ox: 0, oy: 0, duel: 0, watch: 0, turned: 0, bond: 0, snag: false, balk: false, risen: false, mind: 0, gas: 0, boss: lv.goal?.boss === id || lv.goal?.two === id, fake: !!d.fake, x: d.x, y: d.y, px: d.x, py: d.y, vx: 0, vy: 0, f: d.f, st: 'calm', t: 0, hp: lv.goal?.boss === id ? 4 : d.kind === 'shot' ? 3 : 2, aware: 0, seen: false, wary: 0,
+      id, kind: d.kind, look: d.kind, bare: false, helm: lv.goal?.boss === id ? lv.goal.k === 'boss' || lv.goal.v === 'major' : city.includes('helmet') && id % 2 === 0, onto: false, flung: 0, tossed: 0, ice: 0, web: 0, float: 0, frog: 0, bees: 0, drill: 0, call: 0, told: -9999, gone: 0, ox: 0, oy: 0, duel: 0, watch: 0, turned: 0, bond: 0, snag: false, balk: false, risen: false, mind: 0, gas: 0, boss: lv.goal?.boss === id || lv.goal?.two === id, fake: !!d.fake, x: d.x, y: d.y, px: d.x, py: d.y, vx: 0, vy: 0, f: d.f, st: 'calm', t: 0, hp: lv.goal?.boss === id ? 4 : d.kind === 'shot' ? 3 : 2, aware: 0, seen: false, wary: 0,
       a: d.a, b: d.b, goal: d.f > 0 ? 1 : 0, wait: d.wait, waitT: d.wait * (0.5 + 0.17 * id), homeY: d.y, tx: d.x, ty: d.y, urge: 0, job: 'none', jobId: -1,
       delay: 0, sucked: false, tallied: false, outed: 0, aimT: 0, adx: d.f, ady: 0, cd: 0, blind: 0, scan: 0.9, eyed: false, wild: false, lx: 0, ly: 0, stair: -1, sdir: 0, go: 0, slip: -1, found: false, moving: false, doorT: 0, top: d.y, radioed: false, hold: -1, quietT: 0, tied: false, knows: false, desperate: false,
       cop: false, rope: false, vest: false, excused: false, met: 9, salute: 0, skip: '',
@@ -682,7 +682,7 @@ export function grabAt(w: World, dx: number, dy: number): Grab | null {
 }
 /** Send a man flying. He takes others, glass and doors with him. */
 export function ram(w: World, g: Guard, vx: number, vy: number) {
-  if (g.st === 'held' || g.st === 'pinned') letGo(w); knockOut(w, g, false); g.y -= 0.05; g.vx = vx; g.vy = vy; g.flung = 2; g.tied = false; w.stats.rammed++;
+  if (g.st === 'held' || g.st === 'pinned') letGo(w); knockOut(w, g, false); g.y -= 0.05; g.vx = vx; g.vy = vy; g.flung = 2; g.tossed = Math.max(1, g.tossed); g.tied = false; w.stats.rammed++;
 }
 /** Flying or running flat out into someone. */
 function ramCheck(w: World, min: number) {
@@ -805,12 +805,12 @@ function castPower(w: World, dx: number, dy: number) {
     if (q.kind === 'pane') { w.panes[q.id].st = 1; fx(w, 'slide', q.x, q.y); noise(w, q.x, q.y, 1, 'slide'); }
   } else if (k === 'force' && h.st === 'pin') {
     const g = w.guards[h.g]; h.g = -1; h.st = 'ground'; h.t = 0; h.h = 1.1; h.vx = 0; if (g.st === 'pinned') knockOut(w, g, false); if (Math.abs(dx) > 0.3) h.f = Math.sign(dx);
-    if (dy < 0) g.y -= 0.05; g.vx = dx; g.vy = dy; g.flung = 2; w.stats.thrown++; fx(w, 'leap', g.x, g.y); fx(w, 'swing', h.x, h.y - 1);
+    if (dy < 0) g.y -= 0.05; g.vx = dx; g.vy = dy; g.flung = 2; g.tossed++; w.stats.thrown++; fx(w, 'leap', g.x, g.y); fx(w, 'swing', h.x, h.y - 1);
   }
 }
 /** Where a thrown man ends up. */
 export function throwForecast(w: World, vel: [number, number]): Forecast {
-  const c = cloneWorld(w), id = c.hero.st === 'pin' ? c.hero.g : c.hero.grip, g = c.guards[id], up = c.guards.map(upright), out: Forecast = { pts: [[g.x, g.y - 0.3]], end: 'land', guard: -1, noises: [], x: g.x, y: g.y, vel };
+  const c = cloneWorld(w), id = c.hero.st === 'pin' ? c.hero.g : c.hero.grip, g = c.guards[id], up = c.guards.map(upright), out: Forecast = { fatal: c.hero.st === 'pin' && g.tossed > 0 && g.st !== 'dead', pts: [[g.x, g.y - 0.3]], end: 'land', guard: -1, noises: [], x: g.x, y: g.y, vel };
   step(c, { mx: 0, my: 0, cast: vel });
   for (let i = 0; i < 130; i++) { out.pts.push([g.x, g.y - 0.3]); const o = c.guards.find((q) => q.id !== id && up[q.id] && down(q)); if (o) { out.end = 'pin'; out.guard = o.id; out.x = o.x; out.y = o.y; return out; } if (g.flung <= 0) break; step(c, { mx: 0, my: 0 }); }
   if (g.st === 'dead') out.end = 'dead'; out.x = g.x; out.y = g.y; return out;
@@ -1472,7 +1472,7 @@ function stepGuard(w: World, g: Guard) {
     if (g.flung > 0) { // a thrown man takes others with him
       g.flung -= DT; const sp = Math.hypot(g.vx, g.vy); if (!grounded(w, g.x, g.y)) g.vx += Math.sign(g.vx) * 9 * DT; if (sp > 4) for (const o of w.guards) if (o !== g && upright(o) && Math.abs(o.x - g.x) < 0.7 && g.y > o.y - 1.9 && g.y - 0.5 < o.y) { knockOut(w, o, false); if (o.st !== 'stun') o.vx = g.vx * 0.5; else o.vx = g.vx * 0.3; g.vx *= 0.6; fx(w, 'pounce', o.x, o.y - 0.9, sp, o.id); noise(w, o.x, o.y, 6, 'scuffle'); }
     }
-    { const vy = g.vy, m = move(w, g, 0.4, g.flung > 0); if (m.floor) { if (g.flung > 0 && vy > 2) { fx(w, 'thump', g.x, g.y); noise(w, g.x, g.y, 6, 'thud'); } if (Math.abs(g.vx) < 4) g.flung = 0; fallen(w, g); } } return; // still dangerous while he's skidding
+    { const vy = g.vy, m = move(w, g, 0.4, g.flung > 0); if (g.tossed > 1 && g.st === 'ko' && g.flung < 1.85 && (m.floor || m.wall)) { g.tossed = 1; kill(w, g, 'kill'); } if (m.floor) { if (g.flung > 0 && vy > 2) { fx(w, 'thump', g.x, g.y); noise(w, g.x, g.y, 6, 'thud'); } if (Math.abs(g.vx) < 4) g.flung = 0; fallen(w, g); } } return; // still dangerous while he's skidding
   }
   if (g.stair >= 0) {
     if (g.st === 'stun' && g.mind <= 0) { g.vx = g.vy = 0; g.top = g.y; g.t -= DT; if (g.ice > 0) g.ice -= DT; if (g.web > 0) g.web -= DT; if (g.frog > 0) g.frog -= DT; if (g.t <= 0) spot(w, g); return; } // he waits it out where he is
@@ -1727,6 +1727,7 @@ function mission(w: World) {
 }
 
 export interface Forecast {
+  /** Throwing him again will kill him. */ fatal?: boolean;
   pts: [number, number][]; end: 'land' | 'pin' | 'cling' | 'mantle' | 'fall' | 'dead'; guard: number;
   noises: { x: number; y: number; r: number }[]; x: number; y: number; vel: [number, number];
 }
