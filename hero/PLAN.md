@@ -787,6 +787,11 @@ Things to find out by playing:
 - **The hero behind the main menu** picks one man and goes and gets him. He knows which stairs lead there, climbs what's in his way, only leaps when it gets him closer, and gives up on a man he isn't reaching. If he's still stuck, it cuts to a new place. Back-and-forth fell from 47% of what you watch to about 4%. `test/demo.test.ts` keeps it there.
 - **Copy rule:** no echoing sentence pairs ("X. Again.", "They did A. You did B.") and no portentous subtitles. If a line would work under any game's logo, it goes. A joke needs a thing in it: cake, a tailor, a vicar.
 
+**Under discussion: powers that do it all for you**
+- `tools/mash.ts` stands him in one good spot in each of the 13 places and just presses the button. Super strength, the gold standard, beats 0% of the men that way. Stampede beats 43% with one press and 76% fully upgraded; Bargain 42% and 100%; Black hole 26% and 75%; Force field 20% and 62%; Huff and puff 36%; Quick draw 27% and 49%. Holding one direction does the same job for Giant (62%, 71%), and for the upgrades Battering ram (70%), Pass through (63%) and Battering run (53%).
+- Rule to work to: a power can start something with a whole room, or finish one man. Not both.
+- Kept at the player's request, copy rule or not: "He got everyone home but himself" and "Crime does not".
+
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**
 
