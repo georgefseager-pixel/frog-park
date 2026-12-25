@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import { F, LEVELS } from '../src/sim/level';
+import { generate, SORTS } from '../src/sim/gen';
+import { newRun, rewards } from '../src/sim/run';
+import { newWorld, step, targets, type Cmd, type World } from '../src/sim/sim';
+import { judge, nobody, type Feat, type Names } from '../src/sim/titles';
+const N: Cmd = { mx: 0, my: 0 };
+const f = (o: Partial<Feat> = {}): Feat => ({ men: 5, dead: 1, friendly: 0, spotted: 1, hostages: 0, saved: 0, lost: 0, oops: 0, windows: 1, walls: 0, burst: 0, left: false, boom: false, broke: [], wounded: true, felled: 4, time: 200, ...o }), quit = f({ left: true });
+const run = (w: World, s: number, c: Partial<Cmd> = {}) => { const said: string[] = []; for (let i = 0; i < s * 60; i++) { step(w, { ...N, ...c }); for (const e of w.ev) said.push(e.k === 'say' ? e.text : e.k === 'fx' ? e.name : ''); } return said; };
+describe('walking out', () => {
+  it('once: a Quitter, and nothing else', () => { const n = judge({ ...nobody(), worn: ['ghost', 'nokill'], run: { swift: 1 } } as Names, { ...quit, dead: 0 }); expect([n.worn, n.bad, n.run.swift]).toEqual([[], ['quitter'], 0]); expect(n.news).toEqual([['ghost', false], ['nokill', false], ['quitter', true]]); });
+  it('twice: your last chance, for good, even if you\u2019d lived the first one down', () => { let n = judge(nobody(), quit); expect(judge(n, quit).bad).toEqual(['last']); n = judge(judge(n, f()), f()); expect(n.bad).toEqual([]); n = judge(n, quit); expect(n.bad).toEqual(['last']); for (let i = 0; i < 4; i++) n = judge(n, f()); expect(n.bad).toEqual(['last']); });
+  it('what you did to hostages and officers isn\u2019t forgotten', () => { expect(judge({ ...nobody(), bad: ['butcher'] }, quit).bad).toEqual(['butcher', 'quitter']); });
+  it('being blown up or nicked isn\u2019t quitting', () => { expect(judge(nobody(), f({ left: true, boom: true })).bad).toEqual([]); expect(judge(nobody(), f({ left: true, nicked: true })).bad).toEqual([]); });
+  it('one less to choose from', () => { let a = 0, b = 0; for (let i = 0; i < 60; i++) for (const bad of [[], ['last']] as Names['bad'][]) { const r = newRun(); r.origin = 'beast'; r.kit = ['claw']; r.names.bad = bad; r.done = Array.from({ length: 2 }, () => ({ id: 'x', a: '', b: '', dead: 0, saved: 0, lost: 0, left: false })); const n = rewards(r, Math.random).length; expect(n).toBeGreaterThan(1); if (bad.length) b += n; else a += n; } expect(a - b).toBe(60); });
+});
+describe('on your last chance', () => {
+  const out = (t: string[], fix?: (w: World) => void) => { const w = newWorld(generate(`${SORTS[0]}-q1-1`), [], [], [], 0, t as never); w.guards.forEach((g) => { g.waitT = 999; }); fix?.(w); const x = w.lv.bounds.x0 + 0.6; Object.assign(w.hero, { x, px: x, vx: 0 }); const s = run(w, 2.5, { mx: -1 }); return [w.over, s.includes('stay')]; };
+  it('you can\u2019t leave till it\u2019s done', () => { expect(out([])).toEqual([3, false]); expect(out(['last'])).toEqual([0, true]); expect(out(['last'], (w) => { w.done = 1; })[0]).toBe(2); });
+  it('nor by the door', () => { const l = generate('bank-q2-1'), w = newWorld(l, [], [], [], 0, ['last']), e = l.exits[0]; w.guards.forEach((g) => { g.waitT = 999; }); Object.assign(w.hero, { x: e.x, y: e.y, px: e.x, py: e.y, st: 'ground' }); expect(targets(w).some((q) => q.kind === 'exit')).toBe(false); w.done = 1; expect(targets(w).some((q) => q.kind === 'exit')).toBe(true); });
+  it('unless there\u2019s nobody left to save', () => { let l = generate('bank-q0-1'); for (let i = 1; l.goal!.k !== 'free'; i++) l = generate(`${SORTS[i % 8]}-q${i}-1`); const w = newWorld(l, [], [], [], 0, ['last']); w.hostages.forEach((q) => { q.st = 'dead'; }); Object.assign(w.hero, { x: l.bounds.x0 + 0.6, px: l.bounds.x0 + 0.6 }); run(w, 2.5, { mx: -1 }); expect(w.over).toBe(3); });
+});
+describe('playing dead', () => {
+  const at = (ups: string[], men: [number, number, object?][]) => { const w = newWorld(LEVELS.mercer(), ['sham'], ups); w.guards.forEach((g) => { const m = men.find(([i]) => i === g.id); if (m) Object.assign(g, { kind: 'gun', x: m[1], px: m[1], y: F[2], py: F[2], top: F[2], homeY: F[2], waitT: 99, st: 'fight', aware: 1, f: 1, blind: 2, lx: 21, ly: F[2], ...m[2] }); else Object.assign(g, { st: 'away', x: 900, y: 900 }); }); w.lights = w.lights.map(() => true); Object.assign(w.hero, { x: 21, px: 21, y: F[2], py: F[2], peak: F[2], st: 'ground' }); return w; };
+  it('they stop shooting, one comes over, and up you get', () => { const w = at([], [[3, 15], [4, 14]]); step(w, { ...N, pick: 'sham' }); expect(w.hero.ammo.sham).toBe(2); expect(w.ev.some((e) => e.k === 'say' && e.text === 'Is he dead?')).toBe(true); run(w, 3); expect(w.stats.shots).toBe(0); expect(w.hero.wounds).toBe(0); expect(Math.abs(w.guards[3].x - 21)).toBeLessThan(2); expect(w.guards[4].x).toBeLessThan(17); expect(w.guards[3].st).toBe('search'); step(w, { ...N, mx: 1 }); expect([w.guards[3].st, w.hero.sham]).toEqual(['ko', 0]); expect(w.guards[4].st).not.toBe('ko'); });
+  it('the thumb you were running with doesn\u2019t get you up', () => { const w = at([], [[3, 15]]); step(w, { ...N, mx: 1, pick: 'sham' }); run(w, 0.3, { mx: 1 }); expect(w.hero.sham).toBeGreaterThan(8); });
+  it('you can\u2019t lie there all night', () => { const w = at([], [[3, 15]]); step(w, { ...N, pick: 'sham' }); run(w, 9.2); expect(w.hero.sham).toBe(0); expect(w.hero.h).toBe(1.7); expect(w.guards[3].st).toBe('ko'); });
+  it('sham.all sham.big', () => { const go = (u: string[], x: number) => { const w = at(u, [[3, 16], [4, x]]); step(w, { ...N, pick: 'sham' }); run(w, 3); step(w, { ...N, leap: [2, -5] }); return w.guards.filter((g) => g.st === 'ko').length; }; expect(go([], 15)).toBe(1); expect(go(['sham.all'], 15)).toBe(2); expect(go(['sham.big'], 17.6)).toBe(2); expect(go([], 17.6)).toBe(1); });
+});

@@ -148,6 +148,8 @@ export class Sound {
       case 'hush': this.o('sine', 660, 60, 0.7, 0.22); this.n(0.6, 'lowpass', 2400, 90, 0.3); break;
       case 'rise': this.o('triangle', 160, 420, 0.4, 0.26); this.o('triangle', 240, 630, 0.4, 0.16, 0.08); break;
       case 'track': this.o('sine', 1150, 1130, 0.09, 0.1); break;
+      case 'sham': this.o('sine', 110, 36, 0.3, 0.8); this.n(0.2, 'lowpass', 500, 80, 0.6); this.o('triangle', 392, 196, 0.7, 0.12, 0.2); break;
+      case 'unsham': this.o('sawtooth', 120, 480, 0.18, 0.3); this.n(0.16, 'bandpass', 700, 2200, 0.5); break;
       case 'stop': this.o('sine', 880, 40, 0.5, 0.5); this.n(0.35, 'lowpass', 3000, 60, 0.5); this.o('square', 1500, 1500, 0.03, 0.12, 0.55); this.o('square', 1200, 1200, 0.03, 0.12, 1.05); break;
       case 'unstop': this.o('sine', 60, 760, 0.35, 0.4); this.n(0.3, 'bandpass', 300, 2600, 0.3); break;
       case 'forget': this.o('triangle', 1760, 440, 0.9, 0.16); this.o('triangle', 1318, 330, 1.1, 0.14); this.n(0.5, 'highpass', 5000, 900, 0.18); break;

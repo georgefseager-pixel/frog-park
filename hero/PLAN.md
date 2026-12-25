@@ -575,6 +575,7 @@ This document.
 - **They notice more.** A friend who's frozen, webbed or floating; a stolen thing; an empty chair. A disguise doesn't cover untying people, a gun in your hand or hanging off a wall. They shoot at where they last saw you in the dark, and at a possessed friend once he's started on them.
 - **Pull a man off a ledge** from below. One floor knocks him out, two kill him.
 - **Hostages can be hit** by anyone's bullets.
+- **Quitter costs you every other title; a second walk-out is your Last Chance**: no leaving until the job is done, one fewer power on offer, for the rest of the week. Its milestone teaches Play dead.
 - **A door or a window you can open at street level on both sides** of every building.
 
 Things to find out by playing:

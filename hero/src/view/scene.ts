@@ -121,6 +121,7 @@ export class Scene {
       if (e.name === 'claw') { for (let i = -1; i < 2; i++) this.beams.push({ x: e.x - v * 0.5, y: e.y - 0.7 + i * 0.22, x2: e.x + v * 0.7, y2: e.y + 0.4 + i * 0.22, t: 0, what: 'claw' }); this.shake(v * 0.12, 0.06); }
       if (e.name === 'roar') { this.rings.push({ x: e.x, y: e.y, r: v, t: 0, what: 'slam' }, { x: e.x, y: e.y, r: v * 0.65, t: 0, what: 'slam' }); this.burst('dust', 34, e.x, e.y, 0, 0, 11, 0.2, 0.6, f); this.shake(0.3, 0.2); }
       if (e.name === 'parry') { this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.8 }); this.burst('spark', 18, e.x, e.y, v * 4, -1, 6, 0.06, 0.4, f); this.shake(v * 0.12, 0.05); } if (e.name === 'back') { this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.45, col: C.mint }); this.burst('spark', 10, e.x, e.y, 0, -2, 3, 0.05, 0.6, f); } if (e.name === 'nerve' || e.name === 'earn') this.stars.push({ x: e.x, y: e.y, t: 0, big: e.name === 'nerve' ? 0.6 : 0.3, col: 0xe9eef8 });
+      if (e.name === 'sham') this.burst('dust', 10, e.x, e.y, 0, 0, 3, 0.13, 0.4, f); if (e.name === 'unsham') this.rings.push({ x: e.x, y: e.y, r: v, t: 0, what: 'slam' });
       if (e.name === 'stop' || e.name === 'unstop') this.rings.push({ x: e.x, y: e.y, r: e.name === 'stop' ? 16 : 7, t: 0, what: 'slam' });
       if (e.name === 'forget') { this.rings.push({ x: e.x, y: e.y, r: T.forgetReach, t: 0, what: 'slam' }); this.stars.push({ x: e.x, y: e.y, t: 0, big: 1.3, col: 0xb9a6ff }); } if (e.name === 'forgot') this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.4, col: 0xb9a6ff });
       if (e.name === 'crawl' || e.name === 'counter' || e.name === 'guise' || e.name === 'roll' || e.name === 'lunge' || e.name === 'web') this.burst('dust', 10, e.x, e.y, 0, 0, 4, 0.13, 0.4, f);
@@ -191,7 +192,7 @@ export class Scene {
   private recoil = 0; private lastShot: [number, number] = [1, 0];
   private heroPose(w: World, aim: Forecast | null): Pose {
     const h = w.hero, t = this.time, r = this.hero;
-    switch (h.st) {
+    switch (h.sham > 0 ? 'dead' : h.st) {
       case 'air': {
         const a = Math.atan2(-h.vy, Math.abs(h.vx) + 0.01), v = Math.hypot(h.vx, h.vy);
         if (h.leapt && v > 4) { const k = clamp(a, -0.9, 1.25); return pose({ hip: [-0.1, 0.62], neck: [0.2, 1.08], head: [0.38, 1.22], hr: [0.76, 1.3], hl: [0.1, 0.72], fl: [-0.62, 0.32], fr: [-0.24, 0.24], rot: (k - 0.35) * 0.62 }); }
@@ -388,7 +389,7 @@ export class Scene {
     if (h.rush > 0 && h.st === 'ground') target = { ...target, neck: [target.neck[0] + 0.3, target.neck[1] - 0.22], head: [target.head[0] + 0.52, target.head[1] - 0.42], hl: [-0.35, 0.95], hr: [-0.3, 0.8] };
     easePose(r.p, target, h.st === 'pin' || h.st === 'strike' ? 1 - Math.exp(-(gdt * 38 + dt)) : h.st === 'air' ? 1 - Math.exp(-(gdt * 26 + dt)) : aim ? 1 - Math.exp(-dt * 16) : ease);
     const f = gd && h.st !== 'cling' ? side : h.f, Z = (this.big = lerp(this.big, h.giant > 0 ? 1.62 : h.tiny > 0 ? 0.26 : 1, 1 - Math.exp(-dt * 11))), Q = S * Z, wear: Costume = h.suit > 0 ? ARMOUR : COSTUMES[worn.id], cape = mix(...wear.cape, L), shade = mix(...wear.shade, L);
-    const dead = h.st === 'dead', c0 = Math.cos(r.p.rot), s0 = Math.sin(r.p.rot), nx = r.p.neck[0] - 0.05, ny = r.p.neck[1] - 0.02 - 0.12, ax = x + (nx * c0 - ny * s0) * f * Z, ay = y - (0.12 + nx * s0 + ny * c0) * Z;
+    const dead = h.st === 'dead' || h.sham > 0, c0 = Math.cos(r.p.rot), s0 = Math.sin(r.p.rot), nx = r.p.neck[0] - 0.05, ny = r.p.neck[1] - 0.02 - 0.12, ax = x + (nx * c0 - ny * s0) * f * Z, ay = y - (0.12 + nx * s0 + ny * c0) * Z;
     // the cape is a chain that trails from the shoulders
     this.capeAcc += gdt + dt * 0.05; const pts = this.cape, floor = h.st === 'ground' || h.st === 'pin' || dead ? y - 0.02 : 1e9;
     for (let n = 0; this.capeAcc > 1 / 90 && n < 8; n++) {
