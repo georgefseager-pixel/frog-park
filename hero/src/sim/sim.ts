@@ -184,7 +184,7 @@ function hear(w: World, g: Guard, x: number, y: number, r: number, what: string)
   if (r >= 9 && threaten(w, g)) return;
   g.tx = x; g.ty = y; g.job = 'none'; if (what === 'voice') { if (!has(w, 'voice.calm')) g.wary = 1; g.waitT = 0; }
   if (r >= 9) {
-    if (g.st !== 'search') say(w, g, what === 'shot' ? 'Shots fired!' : what === 'radio' ? 'On my way!' : what === 'siren' ? 'Police!' : what === 'glass' ? 'The window!' : 'What was that?!');
+    if (g.st !== 'search' && !w.guards.some((o) => o !== g && o.st === 'search' && o.delay > 0 && Math.hypot(o.x - g.x, o.y - g.y) < 14)) say(w, g, what === 'shot' ? 'Shots fired!' : what === 'radio' ? 'On my way!' : what === 'siren' ? 'Police!' : what === 'glass' ? 'The window!' : 'What was that?!');
     g.st = 'search'; g.t = 0; g.urge = 1; g.delay = 0.35; g.wary = 1;
   } else if (g.st === 'calm' || g.st === 'curious') {
     if (g.st === 'calm') { say(w, g, 'Hm?'); fx(w, 'curious', g.x, g.y, 0, g.id); g.delay = 0.55; }

@@ -11,6 +11,7 @@ Play: https://georgefseager-pixel.github.io/frog-park/hero/
 - To publish, run `npm run build`, then `bash tools/publish.sh <commit message file>`. It pushes this branch and puts `dist/` in the `hero/` folder of `gh-pages`. Touch nothing else there, and never touch `main`.
 - Buildings are made in `src/sim/gen.ts` from a code like `bank-7k3f-2`, and `src/sim/ways.ts` counts the rooms you can leap into. `test/gen.ts` is the checker; raise the count in `test/gen-*.test.ts` to check more. `node tools/tour.cjs <url> <codes>` photographs any of them.
 - Reputation (what moves it, what it does) is in `src/sim/rep.ts`; titles are in `src/sim/titles.ts`; origins are in `src/sim/powers.ts`.
+- Police are in `src/sim/police.ts`: what they think of you, when they come, and what they do inside.
 - Furniture and rooftops are drawn in `src/view/furniture.ts`, and which rooms go in which kind of building is in `src/sim/gen.ts`.
 - What powers grow into is in `src/sim/ups.ts`; the week itself (calls, rewards, how the city adapts) is in `src/sim/run.ts`.
-- Powers are described in `src/sim/powers.ts` and carried out in the powers section of `src/sim/sim.ts`. `node tools/screens.cjs <url> night,fall,city,picker,powA,powB,powC,powD,powE,powF,powG,powH,names,roof` tries them through the real buttons.
+- Powers are described in `src/sim/powers.ts` and carried out in the powers section of `src/sim/sim.ts`. `node tools/screens.cjs <url> night,fall,city,picker,powA,powB,powC,powD,powE,powF,powG,powH,names,police,roof` tries them through the real buttons.

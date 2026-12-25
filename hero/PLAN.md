@@ -190,7 +190,7 @@ Both choices have a real cost:
 | **Technician** | Cameras, alarms, repairs the lights |
 | **Hunter** | Late game. Specialises in people like you |
 | **Hostages** | May freeze, run, scream or help, depending on your reputation |
-| **Police** | Arrive late or after a loud alert. Ally, nuisance or threat |
+| **Police** | Outside some buildings, or on their way once it gets loud. Ally, nuisance or threat |
 
 A hostage never dies without a warning you could have acted on.
 
@@ -281,17 +281,20 @@ One scale, **Feared to Loved**. You start in the middle. It's the choice between
 | Let a hostage die | 12 towards Feared |
 | Killed a hostage yourself | 35 towards Feared |
 | Left a hostage behind | 4 towards Feared |
-| They shot each other | Nothing |
+| They shot each other, or the police shot them | Nothing |
+| Hit a police officer | 4 towards Feared |
+| Killed a police officer | 20 towards Feared |
+| An officer died in the raid | 5 towards Feared |
 
 The ends are at 100. Around four calls without a death make you Loved; three brutal ones make you Feared.
 
 | You're called | From | It helps | It hurts |
 |---|---|---|---|
-| **Feared** | -50 | As Dangerous, and gunmen take longer to aim | As Dangerous, and hostage-takers give you about half as long. *Later: police shoot on sight* |
-| **Dangerous** | -20 | A lone man with a bat gives up at the sight of you | Hostages scream when untied. *Later: police try to arrest you* |
-| **Unknown** | | Nobody has prepared for you | Nothing |
+| **Feared** | -50 | As Dangerous, and gunmen take longer to aim | As Dangerous, and hostage-takers give you about half as long. Police shoot on sight |
+| **Dangerous** | -20 | A lone man with a bat gives up at the sight of you | Hostages scream when untied. Police try to arrest you |
+| **Unknown** | | Nobody has prepared for you | Police judge you by what they see you do on this call |
 | **Trusted** | 20 | Hostages are untied in half the time | Nobody surrenders to your gun: they know you won't use it |
-| **Loved** | 50 | As Trusted, hostage-takers give you half as long again, and you choose from four rewards. *Later: police work with you* | As Trusted |
+| **Loved** | 50 | As Trusted, hostage-takers give you half as long again, and you choose from four rewards. Police are on your side | As Trusted |
 
 Rules that keep it fair:
 
@@ -475,11 +478,29 @@ This document.
 
 **Done when** you can tell someone about your last run in one sentence, and it isn't the same sentence as the run before.
 
+### Phase 4¾: The Police *(playable, awaiting feedback)*
+**Question: do you try to keep them out?**
+
+- **Outside some buildings,** mostly hostage and bomb calls: three officers and a car. It's a standoff until somebody makes a loud noise (gunfire, a blast, a smashed wall), then they go in
+- **Otherwise** a loud noise starts a 35 second countdown. A quiet job never brings them
+- **What they make of you** is shown by the badge over their heads: green leaves you alone, amber is undecided, red is after you. Loved gets a salute, Trusted a blind eye, Dangerous an arrest, Feared a bullet
+- **In the middle** they judge you by what they see you do on this call. Freeing someone or tying a man up wins them over. A killing turns them against you. Hitting an officer turns any of them against you
+- **Inside** they split up, shout before they shoot, cuff men who surrender, untie hostages and see them out. Bats surrender to them; guns don't
+- **Why you don't want them:** they set off hostage-takers, kill men you'd have spared, get shot, and if they deal with half the building you get one fewer reward. Their kills aren't yours, but they are deaths
+- **Arrest** fills a ring while an officer has hold of you. Get away and it empties. If it fills, the call is over
+
+| Title | You get | It costs | Until |
+|---|---|---|---|
+| Friend of the Force | Police take men alive | They arrive twice as fast | An officer gets hurt |
+| Above the Law | Police take twice as long to come | Every officer wants to arrest you | One does |
+| *Cop Killer* (one is enough) | | Police shoot on sight | You hurt no officers for two calls |
+
+**Done when** you've sworn at a siren.
+
 ### Phase 5: The Week
 **Question: do you want another run straight after dying?**
 
 - Full run with map, two-crime choice and wounds that carry over
-- Police, who treat you according to your reputation (the scale itself is in, from 0.7.0)
 - 60 or more headlines, and obituaries
 - One villain, saving mid-run, unlocks
 
