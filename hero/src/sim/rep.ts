@@ -8,7 +8,7 @@ export const BANDS: Record<Band, { name: string; line: string; good: string[]; b
   [-1]: { name: 'Dangerous', line: 'Glad you\u2019re out there. Out there.', good: [LONE], bad: [SCREAM], police: 'Police try to arrest you' },
   0: { name: 'Unknown', line: 'Who?', good: [], bad: [], police: 'Police judge you by what they see' },
   1: { name: 'Trusted', line: 'People leave a light on for you.', good: [CALM], bad: [BLUFF], police: 'Police look the other way' },
-  2: { name: 'Loved', line: 'There\u2019s a mural.', good: [CALM, 'Hostage-takers hesitate', 'Four rewards to choose from'], bad: [BLUFF], police: 'Police are on your side' },
+  2: { name: 'Loved', line: 'There\u2019s a mural.', good: [CALM, 'Hostage-takers hesitate', 'Four rewards to choose from', 'Wounds heal overnight'], bad: [BLUFF], police: 'Police are on your side' },
 };
 /** The middle, once the city has already had an opinion of you. */
 export const MIXED = { ...BANDS[0], name: 'Divisive', line: 'Depends who you ask.' };

@@ -1,13 +1,14 @@
 import { Builder, H, LEVELS, WALL, type Goal, type GoalKind, type GuardDef, type Kind, type Level, type Solid, type Span, type Spot, type Stair } from './level';
 import { waysIn } from './ways';
 /** Buildings made by rule, from a code like "flats-7k3f-2": what sort, which one, and how dangerous. The same code always gives the same building. */
-export type Sort = 'flats' | 'bank' | 'depot' | 'tower' | 'house' | 'museum' | 'club' | 'hospital';
+export type Sort = 'flats' | 'bank' | 'depot' | 'tower' | 'house' | 'museum' | 'club' | 'hospital' | 'lord';
+/** Everywhere that isn't the Landlord's. */
 export const SORTS: Sort[] = ['flats', 'bank', 'depot', 'tower', 'house', 'museum', 'club', 'hospital'];
 /** Danger allowed for each call of the week. Mercer Street scores 8.5, the bank 10.5 and the flats 12. */
 export const BUDGET = [7, 9, 10.5, 12, 13.5, 15];
 export const WEIGHT: Record<Kind, number> = { thug: 1, gun: 1.5, look: 1.5, shot: 2, taker: 2 };
 export const danger = (l: Level) => l.guards.reduce((a, g) => a + WEIGHT[g.kind], 0);
-const CODE = /^(flats|bank|depot|tower|house|museum|club|hospital)-([0-9a-z]{1,6})-([0-5])$/;
+const CODE = /^(flats|bank|depot|tower|house|museum|club|hospital|lord)-([0-9a-z]{1,6})-([0-5])$/;
 export const isCode = (s: string) => CODE.test(s);
 export const newCode = (sort: Sort, step: number, rnd: () => number) => `${sort}-${Math.floor(rnd() * 36 ** 4).toString(36).padStart(4, '0')}-${Math.max(0, Math.min(BUDGET.length - 1, step))}`;
 /** Any building, hand-made or not, by its id. */
@@ -20,7 +21,7 @@ const near = (v: number, s = 0.1) => Math.round(v / s) * s;
 const last = new Map<string, Level>();
 export function generate(code: string): Level {
   const had = last.get(code); if (had) return had; const m = CODE.exec(code)!, seed = parseInt(m[2], 36), step = +m[3]; let lv: Level | null = null;
-  for (let k = 0; k < 60; k++) { const q = draft(m[1] as Sort, dice(seed * 977 + k * 7919 + step * 31 + SORTS.indexOf(m[1] as Sort) * 104729), step, code); lv = q; if (!faults(q).length && waysIn(q, 3).size >= 3) break; }
+  for (let k = 0; k < 60; k++) { const q = draft(m[1] as Sort, dice(seed * 977 + k * 7919 + step * 31 + (m[1] === 'lord' ? 8 : SORTS.indexOf(m[1] as Sort)) * 104729), step, code); lv = q; if (!faults(q).length && waysIn(q, 3).size >= 3) break; }
   if (last.size > 40) last.clear(); last.set(code, lv!); return lv!;
 }
 
@@ -29,9 +30,9 @@ const TITLE: Record<Sort, (r: R, s: string) => [string, string]> = { // on the c
   flats: (r, s) => { const n = `${s} ${r.of(['Flats', 'Court', 'House', 'Buildings', 'Mansions'])}`; return [n, n]; }, bank: (r, s) => { const n = `${s} ${r.of(['Savings', 'Trust', 'Credit Union', 'Mutual', '& Sons Bank'])}`; return [n, n]; },
   depot: (r, s) => { const n = `${s} ${r.of(['Freight', 'Cold Storage', 'Depot', 'Haulage', 'Wharf'])}`; return [n, n]; }, tower: (r, s) => { const n = `${s} ${r.of(['Tower', 'Insurance', 'Holdings', '& Partners', 'Media'])}`; return [n, n]; },
   house: (r, s) => { const n = `${s} ${r.of(['Manor', 'Lodge', 'Hall', 'Grange', 'Villa'])}`; return [n, n]; }, museum: (r, s) => { const n = r.of([`${s} Museum`, `The ${s} Collection`, `${s} Institute`]); return [n, n]; },
-  club: (r, s) => { const n = r.of([`Club ${s}`, `The Blue ${s}`, `${s}\u2019s`, `The ${s} Rooms`]); return [n, n]; }, hospital: (r, s) => { const n = r.of([`St ${s}\u2019s`, `${s} General`, `${s} Infirmary`]); return [n, n]; },
+  club: (r, s) => { const n = r.of([`Club ${s}`, `The Blue ${s}`, `${s}\u2019s`, `The ${s} Rooms`]); return [n, n]; }, hospital: (r, s) => { const n = r.of([`St ${s}\u2019s`, `${s} General`, `${s} Infirmary`]); return [n, n]; }, lord: () => ['Eden Tower', 'Eden Tower'],
 };
-const THEM: Record<Sort, string> = { flats: 'gang members', bank: 'robbers', depot: 'smugglers', tower: 'gunmen', house: 'burglars', museum: 'thieves', club: 'gangsters', hospital: 'raiders' };
+const THEM: Record<Sort, string> = { flats: 'gang members', bank: 'robbers', depot: 'smugglers', tower: 'gunmen', house: 'burglars', museum: 'thieves', club: 'gangsters', hospital: 'raiders', lord: 'enforcers' };
 type Deco = [name: string, style: string, lit: number, props: string[]];
 const ROOMS: Record<Sort, { ground: Deco[]; upper: Deco[]; hall: Deco; under: Deco }> = {
   flats: { hall: ['Landing', 'lobby', 0.8, []], under: ['Cellar', 'store', 0.3, ['crates', 'bikes', 'boiler']], ground: [['Laundry', 'tile', 0.4, ['washer', 'washer', 'basket']], ['Entrance', 'lobby', 0.9, ['post', 'plant', 'bikes']], ['Bike store', 'store', 0.3, ['bikes', 'crates', 'bikes']]], upper: [['Flat', 'pent', 0.7, ['sofa', 'tv', 'plant', 'art']], ['Flat', 'bed', 0.4, ['bed', 'art', 'wardrobe']], ['Flat', 'kitchen', 0.6, ['stove', 'fridge', 'table']], ['Flat', 'gallery', 0.7, ['sofa', 'shelf', 'easel']], ['Flat', 'tile', 0.4, ['bath', 'washer', 'plant']]] },
@@ -41,12 +42,13 @@ const ROOMS: Record<Sort, { ground: Deco[]; upper: Deco[]; hall: Deco; under: De
   house: { hall: ['Entrance hall', 'panel', 0.9, ['clock', 'armour', 'art']], under: ['Wine cellar', 'cave', 0.3, ['wine', 'casks', 'wine']], ground: [['Kitchen', 'kitchen', 0.7, ['stove', 'fridge', 'table']], ['Dining room', 'dining', 0.8, ['banquet', 'art', 'cabinet']], ['Garage', 'bay', 0.4, ['van', 'tyres']]], upper: [['Library', 'library', 0.7, ['bookcase', 'fire', 'bookcase', 'globe']], ['Music room', 'dining', 0.6, ['piano', 'art', 'plant']], ['Master bedroom', 'bed', 0.4, ['bed', 'wardrobe', 'art']], ['Bathroom', 'tile', 0.4, ['bath', 'basin']], ['Study', 'library', 0.6, ['desk', 'bookcase', 'fire']], ['Nursery', 'nursery', 0.4, ['cot', 'horse', 'blocks']], ['Trophy room', 'panel', 0.5, ['trophy', 'armour', 'trophy']]] },
   museum: { hall: ['Great hall', 'great', 0.9, ['dino', 'rope', 'column', 'column']], under: ['Conservation', 'steel', 0.4, ['bench', 'crates', 'statue', 'case']], ground: [['Gift shop', 'gallery', 0.6, ['case', 'shelf', 'reception']], ['Cloakroom', 'panel', 0.4, ['wardrobe', 'lockers']], ['Arms and armour', 'panel', 0.6, ['armour', 'case', 'armour']]], upper: [['Egypt', 'sand', 0.7, ['mummy', 'column', 'vase', 'mummy']], ['Old masters', 'dining', 0.8, ['art', 'rope', 'art', 'bench2']], ['Minerals', 'server', 0.6, ['case', 'case', 'gem']], ['Sculpture', 'gallery', 0.7, ['statue', 'column', 'statue']], ['Natural history', 'library', 0.5, ['bear', 'case', 'globe']], ['Store', 'store', 0.2, ['crates', 'vase', 'crates']]] },
   club: { hall: ['Dance floor', 'club', 1, ['disco', 'speaker', 'dj', 'speaker', 'poles']], under: ['Cellar', 'cave', 0.4, ['casks', 'crates', 'casks']], ground: [['Bar', 'club', 0.9, ['bar', 'stools']], ['Cloakroom', 'panel', 0.4, ['wardrobe', 'reception']], ['Kitchen', 'kitchen', 0.6, ['stove', 'fridge', 'crates']]], upper: [['VIP lounge', 'dining', 0.8, ['booth', 'bar', 'booth']], ['Dressing room', 'nursery', 0.6, ['mirror', 'wardrobe', 'mirror']], ['Card room', 'library', 0.6, ['cards', 'bar', 'cards']], ['Counting room', 'steel', 0.5, ['cash', 'safe', 'desk']], ['Toilets', 'tile', 0.4, ['stalls', 'basin']], ['Office', 'panel', 0.6, ['desk', 'sofa', 'tank']]] },
+  lord: { hall: ['Reception', 'marble', 1, ['reception', 'statue', 'plant']], under: ['Boiler room', 'store', 0.3, ['boiler', 'crates']], ground: [['Post room', 'office', 0.5, ['shelf', 'copier', 'crates']], ['Arrears', 'store', 0.6, ['cabinet', 'cabinet', 'desk']]], upper: [['Monitoring', 'server', 0.7, ['screens', 'desk', 'servers']], ['Evictions', 'office', 0.7, ['cubicle', 'cabinet', 'cubicle']], ['Deeds', 'steel', 0.5, ['safe', 'boxes', 'cabinet']], ['Boardroom', 'panel', 0.8, ['meeting', 'art', 'clock']], ['Model city', 'gallery', 0.8, ['case', 'blocks', 'case']], ['Penthouse', 'pent', 0.9, ['desk', 'art', 'tank', 'golf']], ['Showroom', 'pent', 0.6, ['sofa', 'art', 'plant']], ['Rent room', 'steel', 0.6, ['cash', 'safe', 'desk']]] },
   hospital: { hall: ['Reception', 'ward', 1, ['reception', 'seats', 'plant']], under: ['Morgue', 'cold', 0.3, ['drawers', 'slab', 'drawers']], ground: [['Emergency', 'ward', 0.9, ['gurney', 'drip', 'gurney']], ['Pharmacy', 'ward', 0.6, ['pills', 'pills', 'reception']], ['Ambulance bay', 'bay', 0.6, ['ambulance']]], upper: [['Ward', 'ward', 0.6, ['gurney', 'drip', 'gurney', 'drip', 'gurney']], ['Theatre', 'tile', 0.8, ['optable', 'monitor', 'drip']], ['Radiology', 'server', 0.5, ['scanner', 'xray']], ['Nurses\u2019 station', 'office', 0.7, ['desk', 'cabinet', 'cooler']], ['Laboratory', 'steel', 0.5, ['lab', 'lab', 'fridge']], ['Waiting room', 'ward', 0.6, ['seats', 'tv', 'plant']], ['Linen', 'store', 0.2, ['shelf', 'basket']]] },
 };
 /** The job, by sort of place. */
-const GOALS: Record<Sort, GoalKind[]> = { flats: ['free', 'free', 'clear', 'boss'], bank: ['free', 'free', 'steal', 'clear'], depot: ['bomb', 'boss', 'steal', 'clear'], tower: ['steal', 'bomb', 'boss', 'clear'], house: ['boss', 'steal', 'free', 'clear'], museum: ['steal', 'steal', 'bomb', 'clear'], club: ['boss', 'boss', 'free', 'clear'], hospital: ['free', 'bomb', 'free', 'clear'] };
-const LOOT: Record<Sort, string[]> = { flats: ['ledger'], bank: ['bonds', 'ledger'], depot: ['manifest', 'prototype'], tower: ['hard drive', 'contract'], house: ['will', 'necklace'], museum: ['mask', 'crown', 'idol'], club: ['ledger', 'tape'], hospital: ['vaccine'] };
-const BOSSES = ['Big Sal', 'The Accountant', 'Mother Quill', 'Tommy Teeth', 'The Dentist', 'Uncle Benny', 'Lady Wick', 'Two-Times', 'The Landlord', 'Nice Dave', 'Aunt Agatha', 'Mister Pike'];
+const GOALS: Record<Sort, GoalKind[]> = { flats: ['free', 'free', 'clear', 'boss'], bank: ['free', 'free', 'steal', 'clear'], depot: ['bomb', 'boss', 'steal', 'clear'], tower: ['steal', 'bomb', 'boss', 'clear'], house: ['boss', 'steal', 'free', 'clear'], museum: ['steal', 'steal', 'bomb', 'clear'], club: ['boss', 'boss', 'free', 'clear'], hospital: ['free', 'bomb', 'free', 'clear'], lord: ['lord'] };
+const LOOT: Record<Sort, string[]> = { flats: ['ledger'], bank: ['bonds', 'ledger'], depot: ['manifest', 'prototype'], tower: ['hard drive', 'contract'], house: ['will', 'necklace'], museum: ['mask', 'crown', 'idol'], club: ['ledger', 'tape'], hospital: ['vaccine'], lord: [] };
+const BOSSES = ['Big Sal', 'The Accountant', 'Mother Quill', 'Tommy Teeth', 'The Dentist', 'Uncle Benny', 'Lady Wick', 'Two-Times', 'The Upholsterer', 'Nice Dave', 'Aunt Agatha', 'Mister Pike'];
 /** Not taking everyone on is easier, so there are a few more of them. */
 export const allowed = (l: { danger?: number; goal?: Goal }) => BUDGET[l.danger ?? 0] + (l.goal && l.goal.k !== 'clear' ? 1 : 0);
 interface Area { floor: number; x0: number; x1: number; room: number; men: number; held: number }
@@ -55,9 +57,9 @@ type Gap = [number, number];
 /** One attempt. The front door is always on the left here; half of them are flipped at the end. */
 function draft(sort: Sort, r: R, step: number, code: string): Level {
   const b = new Builder(), D = ROOMS[sort], late = step >= 2, y = (i: number) => (i === 0 ? 0 : -i * H);
-  const [w0, w1] = { flats: [17, 21], bank: [29, 34], depot: [27, 33], tower: [20, 27], house: [19, 24], museum: [29, 35], club: [26, 31], hospital: [26, 32] }[sort], W = near(r.in(w0, w1), 0.5);
-  const n = sort === 'flats' ? (late ? r.of([4, 5]) : r.of([3, 4])) : sort === 'house' ? r.of([2, 3, 3]) : sort === 'hospital' ? r.of([3, 3, 4]) : sort !== 'tower' ? r.of([2, 2, 3]) : late ? r.of([4, 5]) : r.of([3, 4]);
-  const base = r.yes({ flats: 0.25, bank: 0.85, depot: 0.4, tower: 0.25, house: 0.6, museum: 0.4, club: 0.6, hospital: 0.5 }[sort]), lo = base ? -1 : 0, bx0 = near(r.in(5, 8)), bx1 = near(W - r.in(1.5, 5));
+  const [w0, w1] = { flats: [17, 21], bank: [29, 34], depot: [27, 33], tower: [20, 27], house: [19, 24], museum: [29, 35], club: [26, 31], hospital: [26, 32], lord: [25, 28] }[sort], W = near(r.in(w0, w1), 0.5);
+  const n = sort === 'flats' ? (late ? r.of([4, 5]) : r.of([3, 4])) : sort === 'house' ? r.of([2, 3, 3]) : sort === 'lord' ? 4 : sort === 'hospital' ? r.of([3, 3, 4]) : sort !== 'tower' ? r.of([2, 2, 3]) : late ? r.of([4, 5]) : r.of([3, 4]);
+  const base = r.yes({ flats: 0.25, bank: 0.85, depot: 0.4, tower: 0.25, house: 0.6, museum: 0.4, club: 0.6, hospital: 0.5, lord: 0 }[sort]), lo = base ? -1 : 0, bx0 = near(r.in(5, 8)), bx1 = near(W - r.in(1.5, 5));
   // ---- the big shapes: a hall two floors high, or a hole between two floors
   const gaps = new Map<number, Gap>(); let hall = 0, mezz = 0;
   if (sort === 'bank' || sort === 'museum' || sort === 'club' || (sort === 'depot' && r.yes(0.85))) { mezz = near(r.in(5, 6.4)); hall = near(W * r.in(0.46, 0.6)); gaps.set(1, [mezz, hall]); }
@@ -101,7 +103,7 @@ function draft(sort: Sort, r: R, step: number, code: string): Level {
       const x0 = near(xs[k] + WALL), x1 = near(xs[k + 1]); let room = b.rooms.length;
       if (tall && k === 0 && f === 1) room = b.rooms.findIndex((q) => q.name === D.hall[0]); // the gallery round the hall is part of it
       else {
-        const d = f < 0 ? D.under : (tall && k === 0) || (sort === 'flats' && k === 1) ? D.hall : f === 0 && k === 0 && (sort === 'tower' || sort === 'house' || sort === 'hospital') ? D.hall : deco(f === 0 ? D.ground : D.upper, x1 - x0 - (stairs.some((q) => q.i === f && Math.min(q.x0, q.x1) >= x0 && Math.max(q.x0, q.x1) <= x1) ? 3.6 : 0)), sw = near(r.yes(0.5) ? x0 + 0.6 : x1 - 0.6), name = d[0] === 'Flat' ? `Flat ${f}${k ? 'B' : 'A'}` : d[0];
+        const d = f < 0 ? D.under : (tall && k === 0) || (sort === 'flats' && k === 1) ? D.hall : f === 0 && k === 0 && (sort === 'tower' || sort === 'house' || sort === 'hospital' || sort === 'lord') ? D.hall : deco(f === 0 ? D.ground : D.upper, x1 - x0 - (stairs.some((q) => q.i === f && Math.min(q.x0, q.x1) >= x0 && Math.max(q.x0, q.x1) <= x1) ? 3.6 : 0)), sw = near(r.yes(0.5) ? x0 + 0.6 : x1 - 0.6), name = d[0] === 'Flat' ? `Flat ${f}${k ? 'B' : 'A'}` : d[0];
         b.room(name, y(f), x0, x1, sw, r.yes(d[2]), d[1], tall && k === 0 ? 2 * H : H); furnish(f, x0, x1, sw, d[3]);
       }
       const parts: Gap[] = g && x0 < g[0] && x1 > g[0] ? [[x0, g[0] - 0.4], [g[1] + 0.4, x1]] : [[x0, x1]]; for (const [a, q] of parts) if (q - a > 2.4) areas.push({ floor: f, x0: a, x1: q, room, men: 0, held: 0 });
@@ -122,10 +124,10 @@ function draft(sort: Sort, r: R, step: number, code: string): Level {
   const walk = (yy: number, a: number, c: number, holes: (Gap | null | undefined)[]) => { let l: Gap[] = [[a, c]]; for (const h of holes) if (h) l = l.flatMap(([p, q]): Gap[] => (h[1] < p || h[0] > q ? [[p, q]] : [[p, h[0] - 0.3], [h[1] + 0.3, q]])); for (const [p, q] of l) if (q - p > 0.8) spans.push({ y: yy, x0: p, x1: q }); };
   if (base) walk(H, bx0 + 0.4, bx1 - 0.4, []); walk(0, -5.6, rx - 0.4, []); for (let f = 1; f < n; f++) walk(y(f), ends[f][0], ends[f][1], [gaps.get(f)]); walk(y(n), 0.4, W - 0.4, [sky, hut]);
   // ---- the problem: who's in there, and where
-  const guards: GuardDef[] = [], hostages: Spot[] = [], cost = () => guards.reduce((a, g) => a + WEIGHT[g.kind], 0), aim = r.of(GOALS[sort]), goal: Goal = { k: aim, what: aim === 'boss' ? r.of(BOSSES) : aim === 'steal' ? r.of(LOOT[sort]) : '' }, items: Spot[] = [], budget = allowed({ danger: step, goal });
+  const guards: GuardDef[] = [], hostages: Spot[] = [], cost = () => guards.reduce((a, g) => a + WEIGHT[g.kind], 0), aim = r.of(GOALS[sort]), goal: Goal = { k: aim, what: aim === 'lord' ? 'the Landlord' : aim === 'boss' ? r.of(BOSSES) : aim === 'steal' ? r.of(LOOT[sort]) : '' }, items: Spot[] = [], budget = allowed({ danger: step, goal });
   const post = (kind: Kind, a: Area, lo_ = a.x0 + 0.9, hi = a.x1 - 0.9, wait = r.in(1.6, 3.4)) => { a.men++; const l = Math.max(a.x0 + 0.5, lo_), h = Math.min(a.x1 - 0.5, hi), x = r.in(l, h); guards.push({ kind, x: near(x), y: y(a.floor) + (a.floor < 0 ? 0 : 0), f: r.yes(0.5) ? 1 : -1, a: near(l), b: near(h), wait: near(wait) }); };
   const front = areas.find((a) => a.floor === 0)!; post(late && r.yes(0.6) ? 'shot' : 'gun', front, front.x0 + 1.6, front.x0 + r.in(4, 5.5), r.in(3, 5)); guards[0].f = -1; // the way in they expect you to use
-  const withHeld = aim === 'free' || (aim !== 'bomb' && r.yes(aim === 'clear' ? 0.6 : 0.35)), wide = areas.filter((a) => a.x1 - a.x0 > 4 && a !== front && !(sort === 'flats' && b.rooms[a.room].name === 'Landing'));
+  const withHeld = aim === 'free' || (aim !== 'bomb' && aim !== 'lord' && r.yes(aim === 'clear' ? 0.6 : 0.35)), wide = areas.filter((a) => a.x1 - a.x0 > 4 && a !== front && !(sort === 'flats' && b.rooms[a.room].name === 'Landing'));
   if (withHeld) {
     const far = wide.slice().sort((p, q) => Math.abs(q.floor) + (q.floor < 0 ? 1.5 : 0) - Math.abs(p.floor) - (p.floor < 0 ? 1.5 : 0)), main = sort === 'bank' && r.yes(0.5) ? front : r.of(far.slice(0, 3)), hold = (a: Area, k: number) => { const m = a === front ? a.x1 - 3 : r.in(a.x0 + 1.4, a.x1 - 1.4 - (k - 1) * 1.7); for (let i = 0; i < k; i++) hostages.push({ x: near(Math.min(a.x1 - 0.8, m + i * 1.7)), y: y(a.floor) }); a.held += k; return m; };
     const k = r.of(step ? [1, 2, 2] : [1, 2]), m = hold(main, k); b.rooms[main.room].on = true; if (step > 0 || sort === 'bank') post('taker', main, m + (k - 1) * 0.85 - 1.1, m + (k - 1) * 0.85 + 1.1, 4); else post('gun', main);
@@ -134,6 +136,10 @@ function draft(sort: Sort, r: R, step: number, code: string): Level {
   if (aim === 'steal' || aim === 'bomb' || aim === 'boss') { // deep in the building, one to a floor where there are enough of them
     const far = wide.slice().sort((p, q) => Math.abs(q.floor) + (q.floor < 0 ? 1.5 : 0) + q.x1 / W * 0.4 - Math.abs(p.floor) - (p.floor < 0 ? 1.5 : 0) - p.x1 / W * 0.4), use: Area[] = aim === 'bomb' ? [] : far.slice(0, 1); if (aim === 'bomb') for (const a of far.concat(far)) if (use.length < (step ? 3 : 2) && !use.includes(a) && (!use.some((q) => q.floor === a.floor) || far.every((q) => use.some((o) => o.floor === q.floor)))) use.push(a);
     if (aim === 'boss' && use[0]) { goal.boss = guards.length; post(late ? 'shot' : 'gun', use[0], use[0].x0 + 1, use[0].x1 - 1); b.rooms[use[0].room].on = true; } else for (const a of use) { items.push({ x: near(r.in(a.x0 + 1.2, a.x1 - 1.2)), y: y(a.floor) }); if (!a.men) post(r.yes(0.6) ? 'gun' : 'thug', a); }
+  }
+  if (aim === 'lord') { // him at the top, and what he runs the place with on the three floors under him
+    const top = wide.filter((a) => a.floor === n - 1).sort((p, q) => q.x1 - q.x0 - p.x1 + p.x0)[0]; if (top) { goal.boss = guards.length; post('shot', top, top.x0 + 1, top.x1 - 1); b.rooms[top.room].on = true; }
+    for (let f = 0; f < n - 1; f++) { const l = areas.filter((a) => a.floor === f && a.x1 - a.x0 > 3.6).sort((p, q) => (f % 2 ? p.x0 - q.x0 : q.x0 - p.x0)), a = l[0]; if (a) { items.push({ x: near(r.in(a.x0 + 1.2, a.x1 - 1.2)), y: y(f) }); if (!a.men) post('gun', a); } }
   }
   if (hatch) { const s = spans.find((q) => q.y === y(n) && hatch.x1 >= q.x0 - 0.3 && hatch.x1 <= q.x1 + 0.3); if (s && s.x1 - s.x0 > 3) guards.push({ kind: 'look', x: near((s.x0 + s.x1) / 2), y: y(n), f: r.yes(0.5) ? 1 : -1, a: near(Math.max(1.6, s.x0 + 0.6)), b: near(s.x1 - 0.6), wait: near(r.in(2.8, 3.8)) }); }
   for (let t = 0; t < 80 && cost() < budget - 0.6; t++) { // then fill the emptiest places, biggest first
@@ -164,7 +170,7 @@ export function faults(l: Level): string[] {
   l.spans.forEach((s, i) => { if (!seen.has(i) && s.y > B.y0 + 0.1) out.push('a floor you can\u2019t walk to'); });
   for (const g of l.guards) { if (!seen.has(at(g.x, g.y))) out.push('a man you can\u2019t reach'); if (g.b - g.a < 1 || at(g.a, g.y) !== at(g.b, g.y)) out.push('a beat that can\u2019t be walked'); if (Math.hypot(g.x - l.start.x, g.y - l.start.y) < 9.8 || Math.min(Math.abs(g.a - l.start.x), Math.abs(g.b - l.start.x)) < 9.6) out.push('start in view'); }
   for (const h of l.hostages) if (!seen.has(at(h.x, h.y))) out.push('a hostage who can\u2019t leave');
-  for (const h of l.items ?? []) if (!seen.has(at(h.x, h.y))) out.push('a job you can\u2019t reach'); { const k = l.goal?.k, n = l.items?.length ?? 0; if ((k === 'steal' && n !== 1) || (k === 'bomb' && n < 2) || (k === 'boss' && l.goal!.boss === undefined) || (k === 'free' && !l.hostages.length)) out.push('nothing to do'); }
+  for (const h of l.items ?? []) if (!seen.has(at(h.x, h.y))) out.push('a job you can\u2019t reach'); { const k = l.goal?.k, n = l.items?.length ?? 0; if ((k === 'steal' && n !== 1) || (k === 'bomb' && n < 2) || (k === 'lord' && (n !== 3 || l.goal!.boss === undefined || new Set(l.items!.map((q) => q.y)).size < 3 || l.items!.some((q) => q.y <= l.guards[l.goal!.boss!].y))) || (k === 'boss' && l.goal!.boss === undefined) || (k === 'free' && !l.hostages.length)) out.push('nothing to do'); }
   l.rooms.forEach((a, i) => l.rooms.forEach((b, k) => { if (k > i && Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.05 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0.05) out.push('two rooms in one place'); })); // each patch of floor answers to one switch
   for (const s of l.stairs) for (const d of l.doors) if (Math.abs(d.y - s.y0) < 0.1 && Math.abs(d.x - s.x0) < 0.6) out.push('stairs in a doorway'); else if (Math.abs(d.y - s.y1) < 0.1 && Math.abs(d.x - s.x1) < 0.6) out.push('stairs in a doorway');
   const ways = l.panes.filter((p) => p.flat || Math.abs(p.x0 - B.x0) < 0.4 || Math.abs(p.x1 - B.x1) < 0.4).length + l.balconies.length; if (ways < 3) out.push('too few ways in');

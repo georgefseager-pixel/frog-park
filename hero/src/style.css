@@ -141,3 +141,20 @@ body #app .title .tops{display:flex;gap:8px;align-items:center;width:100%;margin
 @media (prefers-reduced-motion:reduce){#goal .law.on:before{animation:none}}
 #broke.two div{font-size:clamp(32px,13vh,60px);text-align:center}
 .known .called{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:0 20px}.known li.law:before{left:0;font-size:14px}
+
+/* the week: two crimes, one of you */
+.week{max-width:880px}.jobs.town{max-width:none;align-items:stretch;gap:0}.town .map{width:200px;flex:none;height:auto;align-self:center;background:#0b1024;border-radius:8px;overflow:hidden;margin:0 -2px}.town button{min-width:0;z-index:1}.town .cut{height:50px}.town button{padding:8px 14px 9px;gap:2px}
+.town em.ask{font-style:normal;font-weight:700;color:var(--paper);font-size:18px}.town button u{text-decoration:none;margin-top:auto;padding-top:3px;color:#ff9aa5;font-weight:700}
+.town button:disabled{opacity:.42;cursor:default}.town.last button{flex:1.2}.town.last .map{margin-left:10px;width:230px}
+.ping{transform-box:fill-box;transform-origin:center;animation:ping 1.6s ease-out infinite}@keyframes ping{from{transform:scale(.6);opacity:1}to{transform:scale(2);opacity:0}}
+.foot{display:flex;align-items:center;gap:14px;min-height:36px;margin-top:7px}.foot p{flex:1;margin:0;font-size:17px;line-height:1.15;color:#cdd6ee}.foot p b{color:var(--paper)}.foot .b{min-height:44px;font-size:18px;padding:0 16px}
+.top .of.bleed{background:var(--red);color:#fff;font-weight:700;padding:2px 9px;border-radius:3px;align-self:center;margin-bottom:0;font-size:16px}
+.away i{display:block;font-style:normal;font-size:15px;font-weight:700;color:#6d6552}.away i:empty{display:none}.away b{display:inline}.away em{font-style:normal;font-weight:700;color:#b3182a}
+.won{display:flex;flex-wrap:wrap;gap:6px 10px;padding:4px 0 10px}.won span{background:#16130f;color:var(--paper);font-size:17px;padding:5px 12px;border-radius:4px}.won b{font:400 18px/1 Anton,Impact,sans-serif;color:#ffd34d;margin-left:4px}
+.trio button:disabled{filter:grayscale(1);opacity:.5;cursor:default}
+.robe{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}.robe button{border:0;border-radius:8px;background:#16224a;color:#cdd6ee;font:500 15px/1.15 'Barlow Condensed',sans-serif;padding:10px 6px;min-height:168px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;cursor:pointer}.robe svg{width:66px;height:86px}.robe b{font:400 17px/1.05 Anton,Impact,sans-serif;color:var(--paper)}.robe .on{box-shadow:inset 0 0 0 3px var(--mint)}.robe :disabled{cursor:default}.robe :disabled svg{filter:brightness(0);opacity:.6}
+@media (max-width:700px) and (orientation:landscape){.robe{grid-template-columns:repeat(4,1fr)}}
+@media (prefers-reduced-motion:reduce){.ping{animation:none}}
+.line{display:flex;gap:4px 18px;flex-wrap:wrap;margin-bottom:7px}.line .mine{margin:0}.mine.foe b{color:#ffc46b}.top .b.rest{margin-right:auto}.top .of.bleed{margin-right:0}
+.away .miss{margin:0}
+.town.last .cut{height:112px}

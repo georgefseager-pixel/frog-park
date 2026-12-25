@@ -1,13 +1,16 @@
 import type { Cmd } from './sim';
 import { POWERS, type PowerId } from './powers';
 import type { City } from './run';
+import type { Twist } from './level';
 import { TITLES, type TitleId } from './titles';
 import { FULL, isUp } from './ups';
 import { DEFAULTS, T, type Tuning } from './tuning';
 /** A whole attempt: every input, squeezed by run-length, plus any tuning that differed from the defaults. */
 export class Recorder {
   private runs: [number, number, number][] = []; private marks: [number, ...unknown[]][] = []; n = 0;
-  constructor(private lv = 'mercer', private kit: PowerId[] = [], private ups: string[] = FULL, private city: City[] = [], private again = false, private rep = 0, private titles: TitleId[] = []) {}
+  constructor(private lv = 'mercer', private kit: PowerId[] = [], private ups: string[] = FULL, private city: City[] = [], private again = false, private rep = 0, private titles: TitleId[] = [], private wounds = 0, private twist: Twist[] = []) {}
+  /** Pick up a half-finished attempt where it stopped. */
+  static from(s: string): Recorder { const d = JSON.parse(s), r = new Recorder(d.lv, d.kit, d.ups, d.city, d.again, d.rep, d.titles, d.wounds, d.twist); r.runs = d.runs; r.marks = d.marks; r.n = d.n; return r; }
   push(c: Cmd) {
     const a = Math.round(c.mx * 20), b = Math.round(c.my * 20), l = this.runs[this.runs.length - 1];
     if (l && l[1] === a && l[2] === b) l[0]++; else this.runs.push([1, a, b]);
@@ -16,14 +19,14 @@ export class Recorder {
   }
   save(): string {
     const tune: Partial<Tuning> = {}; for (const k of Object.keys(DEFAULTS) as (keyof Tuning)[]) if (T[k] !== DEFAULTS[k]) tune[k] = T[k];
-    return JSON.stringify({ v: 4, lv: this.lv, kit: this.kit, ups: this.ups, city: this.city, again: this.again, rep: this.rep, titles: this.titles, n: this.n, tune, runs: this.runs, marks: this.marks });
+    return JSON.stringify({ v: 4, lv: this.lv, kit: this.kit, ups: this.ups, city: this.city, again: this.again, rep: this.rep, titles: this.titles, wounds: this.wounds, twist: this.twist, n: this.n, tune, runs: this.runs, marks: this.marks });
   }
 }
 /** Inputs are rounded before use, so what is recorded is exactly what was played. */
 export const quantise = (c: Cmd): Cmd => ({ ...c, mx: Math.round(c.mx * 20) / 20, my: Math.round(c.my * 20) / 20 });
-export function load(s: string): { lv: string; kit: PowerId[]; ups: string[]; city: City[]; again: boolean; rep: number; titles: TitleId[]; cmds: Cmd[]; tune: Partial<Tuning> } {
-  const d = JSON.parse(s) as { lv?: string; kit?: PowerId[]; ups?: string[]; city?: City[]; again?: boolean; rep?: number; titles?: TitleId[]; n: number; tune: Partial<Tuning>; runs: [number, number, number][]; marks: [number, string, ...unknown[]][] };
+export function load(s: string): { lv: string; kit: PowerId[]; ups: string[]; city: City[]; again: boolean; rep: number; titles: TitleId[]; wounds: number; twist: Twist[]; cmds: Cmd[]; tune: Partial<Tuning> } {
+  const d = JSON.parse(s) as { lv?: string; kit?: PowerId[]; ups?: string[]; city?: City[]; again?: boolean; rep?: number; titles?: TitleId[]; wounds?: number; twist?: Twist[]; n: number; tune: Partial<Tuning>; runs: [number, number, number][]; marks: [number, string, ...unknown[]][] };
   const cmds: Cmd[] = []; for (const [n, a, b] of d.runs) for (let i = 0; i < n; i++) cmds.push({ mx: a / 20, my: b / 20 });
   for (const [i, k, ...r] of d.marks) { if (k === 'l') cmds[i].leap = r as [number, number]; if (k === 'u') cmds[i].use = r as Cmd['use']; if (k === 'h') cmds[i].hit = true; if (k === 'g') cmds[i].draw = true; if (k === 's') cmds[i].shoot = r as [number, number]; if (k === 'p') cmds[i].pick = r[0] as PowerId; if (k === 'c') cmds[i].cast = r as [number, number]; }
-  return { lv: d.lv ?? 'mercer', kit: (d.kit ?? []).filter((k) => k in POWERS), ups: (d.ups ?? FULL).filter(isUp), city: d.city ?? [], again: !!d.again, rep: d.rep ?? 0, titles: (d.titles ?? []).filter((t) => t in TITLES), cmds, tune: d.tune };
+  return { lv: d.lv ?? 'mercer', kit: (d.kit ?? []).filter((k) => k in POWERS), ups: (d.ups ?? FULL).filter(isUp), city: d.city ?? [], again: !!d.again, rep: d.rep ?? 0, titles: (d.titles ?? []).filter((t) => t in TITLES), wounds: d.wounds ?? 0, twist: d.twist ?? [], cmds, tune: d.tune };
 }

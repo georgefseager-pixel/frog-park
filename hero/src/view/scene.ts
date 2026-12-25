@@ -1,3 +1,5 @@
+import { lordly, shielded, watched } from '../sim/lord';
+import { LOOKS as COSTUMES, worn } from '../looks';
 import { steady, threatTime } from '../sim/rep';
 import { Application, Container, Graphics, Sprite, Text } from 'pixi.js';
 import type { Kind, Level } from '../sim/level';
@@ -27,6 +29,7 @@ const LOOKS: Record<Kind, Look> = {
 };
 /** The one you came for. White suit, so there's no mistaking them. */
 const BOSS: Look = { skin: sk(0xe9e4d8, 0xb9b2a4, 0xfaf6ec, 0xe0ab88, 1.3), hat: [[-0.27, 0.05], [-0.13, 0.07], [-0.12, 0.2], [0, 0.17], [0.12, 0.21], [0.14, 0.07], [0.28, 0.05], [0.26, 0], [-0.25, 0]], hatCol: 0xfaf6ec, coat: 0.34 };
+const LORD: typeof BOSS = { ...BOSS, skin: { ...BOSS.skin, body: 0x2a2433, near: 0x1f1a28, far: 0x15121c }, hat: [[-0.25, 0.07], [-0.15, 0.09], [-0.15, 0.42], [0.16, 0.42], [0.15, 0.09], [0.26, 0.07], [0.26, 0.03], [-0.25, 0.03]], hatCol: 0x1f1a28 };
 /** Police: dark blue, checked cap, bright vest. Nobody else in the building wears yellow. */
 const COP: Look = { skin: sk(0x1f3a78, 0x162a58, 0x24468f, 0xd9a07c, 1.2), hat: [[-0.17, 0.03], [-0.18, 0.13], [0.02, 0.2], [0.17, 0.12], [0.15, 0.04], [0.27, 0.0], [0.13, 0.01]], hatCol: 0x101c3c };
 /** Paint jobs: shell, shade, stripe. */
@@ -101,6 +104,7 @@ export class Scene {
       if (e.name === 'shatter') { this.burst('glass', 34, e.x, e.y - 0.4, 0, -2, 7, 0.13, 1.2, f); this.stars.push({ x: e.x, y: e.y - 0.5, t: 0, big: 0.8 }); this.shake(0.14, 0.1); }
       if (e.name === 'burn') { this.burst('spark', 20, e.x, e.y - 0.7, 0, -2, 4, 0.06, 0.8, f); this.burst('dust', 10, e.x, e.y - 0.7, 0, -1.5, 1.5, 0.2, 1, f); }
       if (e.name === 'speed' || e.name === 'field' || e.name === 'hide' || e.name === 'unhide') this.burst('dust', 12, e.x, e.y, 0, 0, 4, 0.13, 0.4, f);
+      if (e.name === 'shielded') { this.stars.push({ x: e.x, y: e.y, t: 0, big: 1.1, col: 0xffd34d }); this.burst('spark', 26, e.x, e.y, v * 5, -1, 6, 0.06, 0.6, f); this.shake(v * 0.2, 0.1); } if (e.name === 'cut' || e.name === 'dark') { this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.9, col: 0xffd34d }); this.burst('spark', 40, e.x, e.y, 0, -1, 8, 0.06, 0.8, f); this.shake(0.2, 0.14); } if (e.name === 'caught') this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.7, col: C.danger });
       if (e.name === 'clonk') { this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.7 }); this.burst('spark', 14, e.x, e.y, 0, -1, 5, 0.05, 0.4, f); this.shake(0.12, 0.1); const m = w.guards[e.g ?? -1]; if (m && this.helmed.delete(m.id)) this.bits.push({ k: 'helm', x: m.x, y: m.y - 1.8, vx: -m.f * 3 + w.hero.vx * 0.4, vy: -7, t: 0, max: 5, s: m.id, r: 0, vr: 9 * -m.f, floor: this.floorUnder(m.x, m.y - 1) }); }
       if (e.name === 'solid') { this.burst('spark', 14, e.x, e.y, 0, 0, 4, 0.05, 0.4, f); this.shake(0, 0.14); }
       if (e.name === 'smash') { this.burst('wood', 26, e.x, e.y, w.hero.vx * 0.6, -1.5, 6, 0.13, 1.2, v ? e.y + 3 : this.floorUnder(e.x, e.y)); this.burst('dust', 16, e.x, e.y, 0, -0.5, 5, 0.24, 0.7, f); this.shake(0.24, 0.24); }
@@ -210,10 +214,20 @@ export class Scene {
   }
   private carIn = 0;
   /** What you came for, and bombs. */
+  /** The Landlord's cameras: one in every room on a floor that still has power. The one that's found you follows you. */
+  private drawEyes(w: World, g: Graphics) {
+    if (!lordly(w)) return; const h = w.hero; w.lv.rooms.forEach((r, i) => {
+      const on = watched(w, i), x = (r.x0 + r.x1) / 2, y = r.y0 + 0.24, me = on && w.eyeRoom === i && w.eye > 0, k = me ? w.eye : 0, sweep = Math.sin(this.time * 0.8 + i) * 0.7, a = me ? Math.atan2(h.y - 0.9 - y, h.x - x) : Math.PI / 2 + sweep, c = Math.cos(a), s = Math.sin(a);
+      if (me) { const L = Math.hypot(h.x - x, h.y - 0.9 - y), wd = 0.75 - k * 0.45; g.poly([x * S, y * S, (x + c * L - s * wd) * S, (y + s * L + c * wd) * S, (x + c * L + s * wd) * S, (y + s * L - c * wd) * S]).fill({ color: C.danger, alpha: 0.08 + k * 0.32 }); }
+      g.rect((x - 0.05) * S, r.y0 * S, 0.1 * S, 0.22 * S).fill(0x4a5674); g.moveTo((x - c * 0.16) * S, (y - s * 0.16) * S).lineTo((x + c * 0.2) * S, (y + s * 0.2) * S).stroke({ width: 0.2 * S, color: on ? 0xdfe6f2 : 0x4a5674 }); g.circle((x + c * 0.24) * S, (y + s * 0.24) * S, 0.075 * S).fill(on ? (me && Math.floor(this.time * (3 + k * 9)) % 2 ? 0xffffff : C.danger) : 0x1b2436);
+    });
+  }
   private drawItems(w: World, g: Graphics) {
+    this.drawEyes(w, g);
     w.lv.items?.forEach((q, i) => {
       const x = q.x, y = q.y, R = (a: number, b: number, c: number, d: number, col: number, al = 1) => g.rect((x + a) * S, (y + b) * S, c * S, d * S).fill({ color: col, alpha: al }), pulse = 0.5 + Math.sin(this.time * 4) * 0.5;
       if (w.lv.goal?.k === 'bomb') { const off = w.items[i], hot = w.fuse > 0 && !w.done; R(-0.42, -0.5, 0.84, 0.5, 0x2a2f3c); for (const k of [-0.36, -0.12, 0.12]) { R(k, -0.86, 0.22, 0.42, 0xc23b34); R(k, -0.74, 0.22, 0.05, 0xf1e6d0); } R(-0.42, -0.66, 0.84, 0.08, 0x14161d); R(-0.2, -0.4, 0.4, 0.22, 0x0b0d14); g.moveTo((x + 0.2) * S, (y - 0.3) * S).quadraticCurveTo((x + 0.55) * S, (y - 0.7) * S, (x + 0.25) * S, (y - 0.86) * S).stroke({ width: 3, color: off ? 0x55607a : 0xffc400 }); const on = !off && (hot ? Math.floor(this.time * 6) % 2 === 0 : pulse > 0.5); R(-0.15, -0.35, 0.3, 0.12, off ? 0x2ff3d0 : on ? 0xff3b4e : 0x5a1520); if (!off) g.circle(x * S, (y - 0.5) * S, (0.95 + pulse * 0.1) * S).stroke({ width: 3, color: C.danger, alpha: 0.75 }); return; }
+      if (lordly(w)) { const off = w.items[i]; R(-0.42, -1.75, 0.84, 1.15, off ? 0x2a3040 : 0x55617e); R(-0.36, -1.69, 0.72, 1.03, off ? 0x161a26 : 0x2b3550); for (let k = 0; k < 6; k++) R(-0.28 + (k % 3) * 0.2, -1.58 + Math.floor(k / 3) * 0.34, 0.13, 0.24, off ? 0x3a4258 : (Math.floor(this.time * 3) + k) % 4 ? 0xffc400 : 0xfff2b0); g.poly([0.02, -0.92, -0.1, -0.76, 0, -0.76, -0.04, -0.66, 0.1, -0.82, 0, -0.82].map((v, k) => ((k % 2 ? y : x) + v) * S)).fill(off ? 0x3a4258 : 0xffd34d); for (const k of [-0.2, 0, 0.2]) R(k - 0.03, -0.6, 0.06, 0.6, 0x1b2436); if (!off) g.roundRect((x - 0.55) * S, (y - 1.88) * S, 1.1 * S, 1.42 * S, 8).stroke({ width: 3, color: 0xffd34d, alpha: 0.35 + pulse * 0.5 }); return; }
       R(-0.3, -0.85, 0.6, 0.85, 0x3a2f4a); R(-0.36, -0.93, 0.72, 0.1, 0xe9c476); if (w.items[i]) return; g.circle(x * S, (y - 1.22) * S, (0.62 + pulse * 0.1) * S).fill({ color: 0xffd34d, alpha: 0.2 }).circle(x * S, (y - 1.22) * S, (0.62 + pulse * 0.1) * S).stroke({ width: 3, color: 0xffd34d, alpha: 0.85 }); const it = w.lv.goal?.what ?? '';
       if (/crown|necklace|mask|idol/.test(it)) g.poly([-0.24, -0.98, -0.28, -1.38, -0.12, -1.2, 0, -1.48, 0.12, -1.2, 0.28, -1.38, 0.24, -0.98].map((v, k) => ((k % 2 ? y : x) + v) * S)).fill(0xffd34d).stroke({ width: 2, color: 0x8a5a10 }); else if (/vaccine|prototype|drive|tape/.test(it)) { R(-0.28, -1.32, 0.56, 0.38, 0xdfe6f2); R(-0.09, -1.4, 0.18, 0.09, 0x55607a); R(-0.05, -1.26, 0.1, 0.26, C.danger); R(-0.13, -1.18, 0.26, 0.1, C.danger); } else { R(-0.24, -1.42, 0.48, 0.48, 0x9c3140); R(-0.18, -1.36, 0.36, 0.05, 0xffd34d); R(-0.18, -1.26, 0.24, 0.04, 0xf1e6d0); R(0.2, -1.42, 0.04, 0.48, 0xf1e6d0); }
     });
@@ -272,10 +286,12 @@ export class Scene {
         for (let i = 0; i < n; i++) { const a = lerp(-a0, a0, i / (n - 1)), ux = Math.cos(a) * e.f, uy = Math.sin(a), max = (e.kind === 'look' ? 11 : T.seeLit) * r.cone, t = reach(w, ex, ey, ux * max, uy * max) * max; let d = 0; while (d < t && d < sightRange(lightAt(w, ex + ux * d, ey + uy * d + 0.8), e.kind, e.cop || torches(w)) * r.cone && !w.smoke.some((q) => Math.hypot(ex + ux * d - q.x, ey + uy * d - q.y) < q.r * 0.8)) d += 0.25; d = Math.min(d, t); pts.push((ex + ux * d) * S, (ey + uy * d) * S); } // where he could really see you, given the light there
         const col = e.cop && (mood(w) >= 0 || e.st === 'calm') ? 0x6fb0ff : e.st === 'fight' || e.st === 'threat' ? C.danger : e.st === 'calm' ? 0xfff4d6 : C.warn; cg.poly(pts).fill({ color: col, alpha: e.st === 'calm' ? 0.11 : 0.2 }).stroke({ width: 1.5, color: col, alpha: 0.28 });
       }
-      const K = e.boss ? BOSS : e.cop ? COP : LOOKS[e.look], d = drawFigure(g, x + e.f * 0.75 * Math.sin(r.p.rot), y, e.f, r.p, e.ice > 0 ? { ...K.skin, near: 0x8fd0f5, far: 0x5d9fd0, body: 0x79c0ee, head: 0xc4ebff } : K.skin, S), lie = Math.abs(r.p.rot) > 0.7, c = Math.cos(r.p.rot), s = Math.sin(r.p.rot);
+      const K = e.boss ? (lordly(w) ? LORD : BOSS) : e.cop ? COP : LOOKS[e.look], d = drawFigure(g, x + e.f * 0.75 * Math.sin(r.p.rot), y, e.f, r.p, e.ice > 0 ? { ...K.skin, near: 0x8fd0f5, far: 0x5d9fd0, body: 0x79c0ee, head: 0xc4ebff } : K.skin, S), lie = Math.abs(r.p.rot) > 0.7, c = Math.cos(r.p.rot), s = Math.sin(r.p.rot);
       const at = (ax: number, ay: number): [number, number] => [d.head[0] + (ax * c - ay * s) * e.f * S, d.head[1] - (ax * s + ay * c) * S];
       if (e.helm && !e.boss) helmet(g, at, e.id >> 1); else if (K.hat) g.poly(K.hat.flatMap(([a, b]) => at(a, b))).fill(K.hatCol);
       if (K.coat && !lie) { const h = K.coat; g.poly([d.hip[0] - 0.17 * S, d.hip[1] - 0.12 * S, d.hip[0] + 0.17 * S, d.hip[1] - 0.12 * S, d.hip[0] + 0.22 * S - e.vx * 1.2, d.hip[1] + h * S, d.hip[0] - 0.22 * S - e.vx * 1.2, d.hip[1] + h * S]).fill(K.skin.body); }
+      if (shielded(w, e)) { const cy = (y - 0.95) * S, p = 0.5 + Math.sin(this.time * 9) * 0.2; g.ellipse(x * S, cy, 0.85 * S, 1.2 * S).fill({ color: 0xffd34d, alpha: 0.1 }).stroke({ width: 3, color: 0xffe9a0, alpha: p }); for (let i = 0; i < 3; i++) { const a0 = this.time * 2.4 + i * 2.1; g.moveTo((x + Math.cos(a0) * 0.85) * S, cy + Math.sin(a0) * 1.2 * S).lineTo((x + Math.cos(a0 + 0.3) * 0.72) * S, cy + Math.sin(a0 + 0.3) * 1.02 * S).lineTo((x + Math.cos(a0 + 0.6) * 0.86) * S, cy + Math.sin(a0 + 0.6) * 1.2 * S).stroke({ width: 3, color: 0xffffff, alpha: 0.8 }); } }
+      if (e.boss && lordly(w)) g.poly([...at(-0.17, 0.09), ...at(0.18, 0.09), ...at(0.18, 0.13), ...at(-0.17, 0.13)]).fill(0xffd34d);
       if (e.boss && !lie) { g.poly([...at(-0.13, 0.09), ...at(0.14, 0.09), ...at(0.14, 0.05), ...at(-0.13, 0.05)]).fill(0xd1286a); g.poly([d.neck[0] - 0.02 * S, d.neck[1] + 0.02 * S, d.neck[0] + e.f * 0.08 * S, d.neck[1] + 0.05 * S, d.neck[0] + e.f * 0.06 * S, d.neck[1] + 0.3 * S, d.neck[0] + e.f * 0.01 * S, d.neck[1] + 0.26 * S]).fill(0xd1286a); }
       if (e.cop) { // vest, cap band, and what they make of you
         const V = (a: number, b: number, q: number): [number, number] => [lerp(d.hip[0], d.neck[0], b) + a * e.f * Math.cos(r.p.rot) * S, lerp(d.hip[1], d.neck[1], b) + (lie ? a * S : 0) + q]; g.poly([...V(-0.15, 0.12, 0), ...V(0.16, 0.12, 0), ...V(0.17, 0.92, 0), ...V(-0.15, 0.92, 0)]).fill(e.vest ? 0xd8f23a : 0x8a9a3a); g.poly([...V(-0.15, 0.42, 0), ...V(0.165, 0.42, 0), ...V(0.165, 0.58, 0), ...V(-0.15, 0.58, 0)]).fill(0xe9eef8);
@@ -313,7 +329,7 @@ export class Scene {
     const gd = this.gunDir(w, gun), side = gd && Math.abs(gd[0]) > 0.15 ? Math.sign(gd[0]) : h.f; let target = this.heroPose(w, aim); this.recoil = Math.max(0, this.recoil - gdt * 5);
     if (gd) { if (h.st === 'air') target = pose({ hip: [0, 0.66], neck: [0.04, 1.18], head: [0.1, 1.38], hl: [-0.36, 1.0], fl: [-0.26, 0.12], fr: [0.3, 0.34] }); const k = 0.54 - this.recoil * 0.14; target = { ...target, hr: [target.neck[0] + Math.abs(gd[0]) * k * (Math.sign(gd[0]) === side ? 1 : -1), target.neck[1] - 0.07 - gd[1] * k + this.recoil * 0.08] }; if (gun || this.recoil > 0) r.p.hr = [...target.hr]; }
     easePose(r.p, target, h.st === 'pin' || h.st === 'strike' ? 1 - Math.exp(-(gdt * 38 + dt)) : h.st === 'air' ? 1 - Math.exp(-(gdt * 26 + dt)) : aim ? 1 - Math.exp(-dt * 16) : ease);
-    const f = gd && h.st !== 'cling' ? side : h.f, cape = mix(0x0f6a5d, C.mint, L), shade = mix(0x0a4a42, 0x18b79d, L);
+    const f = gd && h.st !== 'cling' ? side : h.f, wear = COSTUMES[worn.id], cape = mix(...wear.cape, L), shade = mix(...wear.shade, L);
     const dead = h.st === 'dead', c0 = Math.cos(r.p.rot), s0 = Math.sin(r.p.rot), nx = r.p.neck[0] - 0.05, ny = r.p.neck[1] - 0.02 - 0.12, ax = x + (nx * c0 - ny * s0) * f, ay = y - (0.12 + nx * s0 + ny * c0);
     // the cape is a chain that trails from the shoulders
     this.capeAcc += gdt + dt * 0.05; const pts = this.cape, floor = h.st === 'ground' || h.st === 'pin' || dead ? y - 0.02 : 1e9;
@@ -327,8 +343,8 @@ export class Scene {
     pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, m = Math.hypot(dx, dy) || 1, wd = 0.07 + i * 0.03 + Math.sin(this.time * 6 - i * 0.9) * 0.012 * i * 0.6, k = 1 - i / pts.length, X = (p.x + ox * k) * S, Y = (p.y + oy * k) * S; l.push(X + (dy / m) * wd * S, Y - (dx / m) * wd * S); q.unshift(X - (dy / m) * wd * S, Y + (dx / m) * wd * S); mid.push(X, Y); });
     g.poly([...l, ...q]).fill(cape).stroke({ width: 2, color: cape, join: 'round' });
     g.moveTo(mid[0], mid[1]); for (let i = 2; i < mid.length; i += 2) g.lineTo(mid[i], mid[i + 1]); g.stroke({ width: 0.07 * S, color: shade, alpha: 0.7, join: 'round' });
-    const blink = h.inv > 0 && Math.floor(this.time * 18) % 2 === 0 && !dead, base = blink ? 0xffffff : mix(0x18244a, 0x2b3c70, L);
-    const d = drawFigure(g, x, y, f, r.p, { near: base, far: mix(0x0a1126, 0x1b2850, L), body: blink ? 0xffffff : mix(0x1c2a56, 0x324781, L), head: base, hero: true, bulk: 1 }, S);
+    const blink = h.inv > 0 && Math.floor(this.time * 18) % 2 === 0 && !dead, base = blink ? 0xffffff : mix(...wear.suit, L);
+    const d = drawFigure(g, x, y, f, r.p, { near: base, far: mix(mix(...wear.suit, L), 0x05070e, 0.35), body: blink ? 0xffffff : mix(...wear.body, L), head: base, hero: true, bulk: 1 }, S);
     if (gd) { const [X, Y] = d.hand, [ux, uy] = gd, col = 0x05070e, s = ux < 0 ? -1 : 1; g.moveTo(X - ux * 0.05 * S, Y - uy * 0.05 * S).lineTo(X + ux * 0.27 * S, Y + uy * 0.27 * S).stroke({ width: 0.1 * S, color: 0x9fb0d8 }).moveTo(X, Y).lineTo(X - ux * 0.03 * S - uy * 0.13 * S * s, Y - uy * 0.03 * S + ux * 0.13 * S * s).stroke({ width: 0.08 * S, color: col }); g.moveTo(X - ux * 0.03 * S, Y - uy * 0.03 * S).lineTo(X + ux * 0.25 * S, Y + uy * 0.25 * S).stroke({ width: 0.05 * S, color: col }); }
     // what the powers look like on him
     this.heroG.alpha = lerp(this.heroG.alpha, h.hid > 0 && !dead ? (h.hid < 1 ? 0.45 + Math.sin(this.time * 25) * 0.2 : 0.3) : h.phase > 0 ? 0.55 : 1, 1 - Math.exp(-dt * 12));
@@ -430,7 +446,7 @@ export class Scene {
     for (const e of w.guards) {
       if (down(e) || e.st === 'away') continue; const still = e.st === 'calm' && !e.cop;
       if (still) { for (let x = Math.min(e.a, e.b); x < Math.max(e.a, e.b) - 0.1; x += 0.6) g.rect(x * S, (e.homeY - 0.16) * S, 0.35 * S, 0.1 * S).fill({ color: C.warn, alpha: 0.9 }); for (const x of [e.a, e.b]) g.circle(x * S, (e.homeY - 0.11) * S, 0.14 * S).fill(C.warn); }
-      const t = this.tag(i++), [sx, sy] = this.toScreen(e.x, e.y - 2.3); t.visible = true; t.alpha = 1; if (e.cop && e.id !== w.lv.guards.length + 1) { t.visible = false; continue; } t.text = e.boss ? w.lv.goal!.what : e.cop ? 'Police' : e.bare ? 'Unarmed' : KINDS[e.kind]; if (e.boss) g.circle(e.x * S, (e.y - 0.9) * S, 1.15 * S).stroke({ width: 6, color: 0xffd34d }); let ty = sy; for (let n = 0; n < 4; n++) { const hit = put.find(([a, b, c]) => Math.abs(b - ty) < 15 && Math.abs(a - sx) < (c + t.width) / 2 + 3); if (!hit) break; ty = hit[1] - 16; } put.push([sx, ty, t.width]); t.position.set(sx, ty);
+      const t = this.tag(i++), [sx, sy] = this.toScreen(e.x, e.y - 2.3); t.visible = true; t.alpha = 1; if (e.cop && e.id !== w.lv.guards.length + 1) { t.visible = false; continue; } t.text = e.boss ? w.lv.goal!.what.replace(/^the/, 'The') : e.cop ? 'Police' : e.bare ? 'Unarmed' : KINDS[e.kind]; if (e.boss) g.circle(e.x * S, (e.y - 0.9) * S, 1.15 * S).stroke({ width: 6, color: 0xffd34d }); let ty = sy; for (let n = 0; n < 4; n++) { const hit = put.find(([a, b, c]) => Math.abs(b - ty) < 15 && Math.abs(a - sx) < (c + t.width) / 2 + 3); if (!hit) break; ty = hit[1] - 16; } put.push([sx, ty, t.width]); t.position.set(sx, ty);
     }
     for (const q of w.hostages) if (q.st === 'held') { g.circle(q.x * S, (q.y - 0.55) * S, 0.8 * S).fill({ color: C.mint, alpha: 0.18 }).stroke({ width: 5, color: C.mint }); }
     w.lv.items?.forEach((q, k) => { if (!w.items[k]) g.circle(q.x * S, (q.y - 0.8) * S, 1 * S).fill({ color: 0xffd34d, alpha: 0.2 }).stroke({ width: 6, color: 0xffd34d }); });

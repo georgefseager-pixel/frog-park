@@ -10,9 +10,9 @@ export type Kind = 'gun' | 'thug' | 'shot' | 'look' | 'taker';
 export interface GuardDef { x: number; y: number; f: number; a: number; b: number; wait: number; kind: Kind }
 export interface Spot { x: number; y: number }
 /** What you're there for. Taking everyone down always does it too. `what` is the thing or the person. */
-export type GoalKind = 'clear' | 'free' | 'steal' | 'boss' | 'bomb';
+export type GoalKind = 'clear' | 'free' | 'steal' | 'boss' | 'bomb' | 'lord';
 export interface Goal { k: GoalKind; what: string; boss?: number }
-export const goalLine = (l: Level): string => { const g = l.goal; return !g || g.k === 'clear' ? 'Take them all down' : g.k === 'free' ? 'Free the hostages' : g.k === 'steal' ? `Recover the ${g.what}` : g.k === 'boss' ? `Take down ${g.what}` : 'Defuse the bombs'; };
+export const goalLine = (l: Level): string => { const g = l.goal; return !g || g.k === 'clear' ? 'Take them all down' : g.k === 'free' ? 'Free the hostages' : g.k === 'steal' ? `Recover the ${g.what}` : g.k === 'boss' || g.k === 'lord' ? `Take down ${g.what}` : 'Defuse the bombs'; };
 export interface Level {
   /** Generated buildings carry these; the hand-made ones are looked up by id. */
   /** Every officer who might turn up, by the car at x. `here`: already outside when you arrive. */
@@ -139,4 +139,21 @@ export function regroup(l: Level): Level {
   const free = l.rooms.filter((r) => r.x1 - r.x0 >= 3.8 && !r.name.includes('shaft') && Math.hypot((r.x0 + r.x1) / 2 - l.start.x, r.y1 - l.start.y) > 9 && !l.guards.some((q) => Math.abs(q.y - r.y1) < 0.6 && q.x > r.x0 - 0.5 && q.x < r.x1 + 0.5)).sort((a, b) => b.x1 - b.x0 - (a.x1 - a.x0));
   const more = free.slice(0, 2).map((r, i) => g(i ? 'thug' : 'gun', (r.x0 + r.x1) / 2, r.y1, i ? -1 : 1, r.x0 + 1, r.x1 - 1, 2 + i * 0.7)), n = l.guards.length + more.length;
   return { ...l, guards: [...l.guards, ...more], brief: `They\u2019ve regrouped. ${n} men${l.hostages.length ? `, ${l.hostages.length} hostages` : ''}.`, call: `They\u2019ve regrouped. ${n} men${l.hostages.length ? `, ${l.hostages.length} hostages` : ''}.` };
+}
+
+/** What changed in a building because of what you did earlier in the week. */
+export type Twist = 'man' | 'gun' | 'bait' | 'hunt';
+const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen'];
+export function twist(l: Level, list: Twist[]): Level {
+  if (!list.length) return l; const o = { ...l, guards: l.guards.map((q) => ({ ...q })), hostages: l.hostages.slice() };
+  /** Floor someone can stand on that's out of sight of where you start: emptiest first, then biggest. */
+  const space = () => l.rooms.flatMap((r) => l.spans.filter((s) => Math.abs(s.y - r.y1) < 0.1).map((s) => ({ y: r.y1, x0: Math.max(s.x0, r.x0) + 0.9, x1: Math.min(s.x1, r.x1) - 0.9 }))).filter((q) => q.x1 - q.x0 > 1.6 && Math.min(Math.abs(q.x0 - l.start.x), Math.abs(q.x1 - l.start.x)) > 9.8)
+    .map((q) => ({ ...q, men: o.guards.filter((e) => Math.abs(e.y - q.y) < 0.6 && e.x > q.x0 - 1 && e.x < q.x1 + 1).length })).sort((a, b) => a.men - b.men || b.x1 - b.x0 - (a.x1 - a.x0))[0];
+  const add = (kind: Kind, near?: number) => { const q = space(); if (!q) return null; const x = near ?? (q.x0 + q.x1) / 2; o.guards.push(g(kind, x, q.y, o.guards.length % 2 ? 1 : -1, Math.max(q.x0, x - 3.5), Math.min(q.x1, x + 3.5), 2 + (o.guards.length % 3) * 0.5)); return q; };
+  const arm = (from: Kind, to: Kind) => { const e = o.guards.find((q, i) => q.kind === from && i !== l.goal?.boss); if (e) e.kind = to; else add(to); };
+  for (const t of list) {
+    if (t === 'man') add('gun'); else if (t === 'gun') arm('thug', 'gun'); else if (t === 'hunt') { arm('gun', 'shot'); add('gun'); }
+    else { const q = space(); if (q) { const x = (q.x0 + q.x1) / 2; o.hostages.push({ x, y: q.y }); o.guards.push(g('taker', Math.min(q.x1, x + 0.7), q.y, 1, Math.max(q.x0, x - 1.1), Math.min(q.x1, x + 1.1), 4)); } }
+  }
+  const n = o.guards.length, k = o.hostages.length; o.brief = `${COUNT[n] ?? n} men${k ? `, ${(COUNT[k] ?? String(k)).toLowerCase()} ${k === 1 ? 'hostage' : 'hostages'}` : ''}.${l.police?.here ? ' Police outside.' : ''}`; o.call = o.brief; return o;
 }

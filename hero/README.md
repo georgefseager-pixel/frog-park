@@ -10,6 +10,7 @@ Play: https://georgefseager-pixel.github.io/frog-park/hero/
 - With `npx vite preview --port 4179` running, `node tools/look.cjs` plays the opening by touch and `node tools/screens.cjs` checks every screen. Pictures go to `shots/`. Both take a URL, so they can check the live page.
 - To publish, run `npm run build`, then `bash tools/publish.sh <commit message file>`. It pushes this branch and puts `dist/` in the `hero/` folder of `gh-pages`. Touch nothing else there, and never touch `main`.
 - Buildings are made in `src/sim/gen.ts` from a code like `bank-7k3f-2`, and `src/sim/ways.ts` counts the rooms you can leap into. `test/gen.ts` is the checker; raise the count in `test/gen-*.test.ts` to check more. `node tools/tour.cjs <url> <codes>` photographs any of them.
+- The week (skipped crimes, requests, obituaries, unlocks) is in `src/sim/week.ts`; the Landlord is in `src/sim/lord.ts`; costumes are in `src/looks.ts`; the map is in `src/map.ts`. His building has codes too, such as `lord-7k3f-5`.
 - Reputation (what moves it, what it does) is in `src/sim/rep.ts`; titles are in `src/sim/titles.ts`; origins are in `src/sim/powers.ts`.
 - Police are in `src/sim/police.ts`: what they think of you, when they come, and what they do inside.
 - Furniture and rooftops are drawn in `src/view/furniture.ts`, and which rooms go in which kind of building is in `src/sim/gen.ts`.

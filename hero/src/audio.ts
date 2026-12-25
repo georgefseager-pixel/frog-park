@@ -22,8 +22,10 @@ export class Sound {
   private o(type: OscillatorType, f0: number, f1: number, dur: number, gain: number, at = 0, to?: AudioNode) {
     const c = this.c; if (!c) return; const t = c.currentTime + at, s = c.createOscillator(), g = c.createGain(); s.type = type; s.frequency.setValueAtTime(f0, t); s.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(0.0008, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); s.connect(g).connect(to ?? this.out); s.start(t); s.stop(t + dur + 0.02);
   }
+  /** Catching up on a saved call: say nothing. */
+  off = false;
   play(k: string, v = 0) {
-    if (!this.c || this.c.state !== 'running') return; const r = Math.random();
+    if (this.off || !this.c || this.c.state !== 'running') return; const r = Math.random();
     switch (k) {
       case 'step': this.n(0.05, 'lowpass', 500 + r * 150, 200, 0.07); break;
       case 'run': this.n(0.07, 'lowpass', 900 + r * 200, 200, 0.17); this.o('sine', 95, 60, 0.06, 0.12); break;
@@ -86,6 +88,11 @@ export class Sound {
       case 'gswing': this.n(0.16, 'bandpass', 500, 1200, 0.32); break;
       case 'leave': this.o('triangle', 294, 196, 0.5, 0.14); break;
       case 'clear': [196, 247, 294, 392].forEach((f, i) => this.o('triangle', f, f, 0.8, 0.17, 0.25 + i * 0.1)); break;
+      case 'shielded': this.n(0.3, 'highpass', 2000, 5200, 0.6); this.o('sawtooth', 160, 70, 0.35, 0.4); this.o('triangle', 880, 860, 0.7, 0.25); break;
+      case 'cut': this.n(0.2, 'highpass', 2600, 5000, 0.6); this.o('sawtooth', 220, 40, 0.7, 0.35); break;
+      case 'dark': this.n(0.25, 'highpass', 2600, 5000, 0.6); this.o('sawtooth', 240, 28, 1.6, 0.5); this.o('sine', 70, 30, 1.4, 0.7); break;
+      case 'eye': this.o('square', 1560, 1560, 0.05, 0.08); this.o('square', 1560, 1560, 0.05, 0.08, 0.12); break;
+      case 'caught': this.o('square', 980, 980, 0.12, 0.14); this.o('square', 740, 740, 0.22, 0.14, 0.13); break;
       case 'clonk': [310, 744, 1290].forEach((q, i) => this.o('triangle', q, q * 0.96, 0.35 - i * 0.08, 0.3)); this.n(0.05, 'lowpass', 1600, 300, 0.7); break;
       case 'hook': this.n(0.05, 'highpass', 1800, 900, 0.5); this.n(0.35, 'bandpass', 900, 3800, 0.35, 3, 0.03); this.o('triangle', 1400, 900, 0.08, 0.2, 0.28); break;
       case 'smoke': this.o('sine', 160, 60, 0.15, 0.5); this.n(0.9, 'bandpass', 2600, 700, 0.4, 0.7, 0.04); break;

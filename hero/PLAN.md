@@ -292,7 +292,7 @@ The ends are at 100. Around four calls without a death make you Loved; three bru
 |---|---|---|---|
 | **Feared** | -50 | As Dangerous, and gunmen take longer to aim | As Dangerous, and hostage-takers give you about half as long. Police shoot on sight |
 | **Dangerous** | -20 | A lone man with a bat gives up at the sight of you | Hostages scream when untied. Police try to arrest you |
-| **Unknown**, or **Divisive** if they've already called you something else | | Nobody has prepared for you | Police judge you by what they see you do on this call |
+| **Unknown**, or **Divisive** if they've already called you something else or you're three calls in | | Nobody has prepared for you | Police judge you by what they see you do on this call |
 | **Trusted** | 20 | Hostages are untied in half the time | Nobody surrenders to your gun: they know you won't use it |
 | **Loved** | 50 | As Trusted, hostage-takers give you half as long again, and you choose from four rewards. Police are on your side | As Trusted |
 
@@ -442,7 +442,7 @@ This document.
 - Every building has a man waiting behind the front door, and at least three rooms you can leap straight into from outside with no powers
 - The checker throws a building away if you can be seen from the start, a man can't be reached, a hostage can't get out, a man never turns round, or its danger is wrong
 - Danger is a budget (thug 1, gunman or lookout 1.5, shotgun or hostage-taker 2) that goes from 7 on the first call to 15 on the last
-- A run is six calls, each a choice of three buildings you've never seen. A small cutaway on each card shows its shape, its lights and its hostages
+- A run is six calls, each a choice of two buildings you’ve never seen. A small cutaway on each card shows its shape, its lights and its hostages
 - Every building has a code, such as `bank-7k3f-2`: copy it from the pause screen, type it in under Practice. A code only means the same building until the generator changes
 - The automatic player tries new buildings with no powers. It wins most of them, early and late, so danger does not yet predict how hard a building is *for it*; people have to judge that
 - *Not yet:* weak ceilings, fuse boxes, vents, offices that lock, police stations
@@ -504,6 +504,23 @@ This document.
 - Full run with map, two-crime choice and wounds that carry over
 - 60 or more headlines, and obituaries
 - One villain, saving mid-run, unlocks
+
+**Built (0.10.0):**
+
+- **Two crimes, one of you.** Monday to Friday the map shows two. Each card says what happens if you don't go: one more man tomorrow, better guns tomorrow, or you get the blame. The other one plays out in the paper under "Meanwhile, across town", and turns that part of the map red.
+- **Callers.** Two calls in three come with a request ("Nobody dies", "Don't be seen", "Leave nobody alive"), chosen to suit your reputation. Doing it their way moves your name and gives you a fourth reward to choose from.
+- **Wounds carry over.** Start the next call wounded and one more hit kills you. Resting heals it, but both crimes happen. If you're Loved, somebody patches you up overnight.
+- **They prepare for you.** From Friday, a merciful hero gets hostages taken specially, and a brutal one gets shotguns.
+- **Saturday is the Landlord.** Eden Tower grows on the map all week. He can't be touched while it has power, and its cameras find you if you stay in one room for five seconds (ten in the dark). Cut the three fuse boxes, one to a floor. The last takes the lights with it, and then he goes down like anyone else.
+- **The last page.** Obituaries by how you died and how you lived, and Sunday front pages by what you did with the Landlord.
+- **Saved mid-call.** Close the game mid-leap and you come back mid-leap.
+- **Unlocks are variety only.** Radiation from reaching Wednesday, Occult from reaching Friday, and seven costumes for ways of living.
+
+| Still to find out | How |
+|---|---|
+| Is one hit left on Saturday too cruel? | Play it |
+| Do people ever choose to rest? | Play it |
+| Is five seconds in a room the right pressure? | `eye` in tuning |
 
 **Done when** a merciful run and a brutal run feel like different games. **This is the first complete version.**
 

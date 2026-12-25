@@ -10,7 +10,7 @@ export const featsFor = (hostages: number) => ALL.filter(([k]) => hostages > 0 |
 export function tally(w: World, pounces: number, quiet: number, falls: number): Tally {
   const men = crooks(w), G = (s: string) => men.filter((g) => g.st === s).length, H = (...s: string[]) => w.hostages.filter((q) => s.includes(q.st)).length, tied = men.filter((g) => g.st === 'ko' && g.tied).length, ko = G('ko') - tied, dead = G('dead');
   // the clock runs from the moment you go in to the moment it was over: watching first is free
-  return { place: w.lv.place, them: w.lv.them, id: w.lv.id, men: men.length, time: w.entered ? Math.max(0, (w.cleared || w.tick) - w.entered) / 60 : 0, ko, dead, burnt: w.stats.burnt, shattered: w.stats.shattered, returned: w.stats.returned, rammed: w.stats.rammed, walls: w.stats.walls, volts: w.stats.volts, flown: w.stats.flown, disarmed: w.stats.disarmed, thrown: w.stats.thrown, tied, fired: w.stats.fired, oops: w.stats.oops, up: men.length - ko - tied - dead, pounces, quiet, falls, windows: w.stats.glass, spotted: w.stats.spotted, shots: w.stats.shots, friendly: w.stats.friendly, noise: w.stats.noise, wounded: w.hero.wounds > 0, held: w.cleared ? 0 : H('held'), saved: H('free', 'safe') + (w.cleared ? H('held') : 0), // with nobody left to hold them, the police can do the untying
+  return { place: w.lv.place, them: w.lv.them, id: w.lv.id, men: men.length, time: w.entered ? Math.max(0, (w.cleared || w.tick) - w.entered) / 60 : 0, ko, dead, burnt: w.stats.burnt, shattered: w.stats.shattered, returned: w.stats.returned, rammed: w.stats.rammed, walls: w.stats.walls, volts: w.stats.volts, flown: w.stats.flown, disarmed: w.stats.disarmed, thrown: w.stats.thrown, tied, fired: w.stats.fired, oops: w.stats.oops, up: men.length - ko - tied - dead, pounces, quiet, falls, windows: w.stats.glass, spotted: w.stats.spotted, shots: w.stats.shots, friendly: w.stats.friendly, noise: w.stats.noise, wounded: w.hero.wounds > w.carried, held: w.cleared ? 0 : H('held'), saved: H('free', 'safe') + (w.cleared ? H('held') : 0), // with nobody left to hold them, the police can do the untying
      lost: H('dead'), untied: w.stats.untied, burst: w.stats.burst, boom: w.boom, broke: w.broke, goal: w.lv.goal?.k ?? 'clear', what: w.lv.goal?.what ?? '', boss: w.guards.find((g) => g.boss)?.st ?? '', executed: w.stats.executed, brawl: w.stats.brawl, hostages: w.hostages.length, left: w.over === 3,
     police: w.stats.police, arrests: w.stats.arrests, cops: !!w.cops?.here, copDown: w.stats.copDown, copKill: w.stats.copKill, copLost: w.stats.copLost, copFreed: w.stats.copFreed, nicked: !!w.cops?.nicked };
 }
@@ -31,6 +31,14 @@ function* stories(t: Tally): Generator<[string, string]> {
   if (t.copKill > 0) return yield [`Hero kills ${t.copKill === 1 ? 'police officer' : low(police(t.copKill))}`, 'Police told to shoot on sight'];
   if (t.nicked) return yield [`Hero arrested at ${at}`, t.up ? still : 'Officers ask for an autograph, then fingerprints'];
   if (t.boom) return yield [`Bomb destroys ${at}`, 'Hero was inside at the time'];
+  if (t.goal === 'lord' && (t.boss === 'dead' || t.boss === 'ko')) { // the end of the week
+    if (t.boss === 'dead' && t.dead === t.men) return yield ['Eden Tower is vacant', 'Everyone who worked there is dead'];
+    if (t.boss === 'dead') return yield [t.dead === 1 ? 'Only the Landlord died' : 'Landlord killed in his own penthouse', t.up ? `${men(t.up)} looking for work` : 'Lights went out all over Eden Tower'];
+    if (t.dead + t.lost === 0 && t.spotted === 0) return yield ['Landlord arrested, saw nothing', 'He had 30 cameras'];
+    if (t.dead + t.lost === 0) return yield ['Landlord led out in handcuffs', 'Nobody killed at Eden Tower. He asked for a receipt'];
+    return yield [t.lost ? `Landlord caught, ${low(held(t.lost))} dead` : 'Landlord caught at last', t.up ? `${men(t.up)} still in the building, rent unpaid` : 'Hero cut the power, then the queue'];
+  }
+  if (t.left && t.goal === 'lord') return yield ['Hero visits Landlord, leaves', t.saved ? `Took ${low(held(t.saved))} with him, at least` : 'Rents to go up on Monday'];
   if (t.left) {
     if (t.lost > 0) return yield [`Hero walks out, ${low(held(t.lost))} dead`, still];
     if (t.saved > 0 && t.held === 0) return yield [`${held(t.saved)} saved, gang left behind`, still];

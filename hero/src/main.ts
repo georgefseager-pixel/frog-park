@@ -1,12 +1,16 @@
 import './style.css';
 import { Application } from 'pixi.js';
-import { goalLine, JOBS, LEVELS, regroup, type Level } from './sim/level';
+import { goalLine, JOBS, LEVELS, regroup, twist, type Level, type Twist } from './sim/level';
 import { AMMO, ALL_ORIGINS, ORIGINS, POWERS, ALL_POWERS, slotted, SLOTS, type PowerId } from './sim/powers';
 import { FULL, fromOf, isUp, lethalOf, UPS } from './sim/ups';
 import { isCode, levelOf, newCode, SORTS } from './sim/gen';
 import { band, BANDS, moved, standing, verdict, type Band } from './sim/rep';
 import { ALL_TITLES, carried, GOOD, judge, clash, recall, streak, TITLES, wear, type TitleId } from './sim/titles';
-import { adapt, CALLS, DAYS, scout, CITY, newRun, firsts, renown, rewards, take, type City, type Run } from './sim/run';
+import { adapt, CALLS, DAYS, scout, site, skip, CITY, newRun, firsts, renown, rewards, take, type City, type Run } from './sim/run';
+import { ASKS, fresh as newProg, kept, known as open, meanwhile, NEEDS, obituary, READY, rested, RUMOUR, SKIP, sunday, survivedBy, twists, unlock, type Cause, type Prog, type Won } from './sim/week';
+import { lordly, powered } from './sim/lord';
+import { ALL_LOOKS, LOOKS, worn, type LookId } from './looks';
+import { map } from './map';
 import { ICONS, SIGILS } from './icons';
 import { bladeMen, cone, coneMen, hookLine, mindAt, smokeSpot, has, lasts, voiceReach, laserLine, canCast, canLeap, canShoot, forecast, grabAt, grabs, hearers, ready, shadowSpot, throwForecast, leapVel, newWorld, shotLine, stairsNear, step, targets, DT, type Cmd, type Forecast, type Shot, type Target, type World } from './sim/sim';
 import { crooks, mood } from './sim/police';
@@ -20,15 +24,19 @@ import { featsFor, headline, tally } from './headline';
 
 const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
 const mem = { get<X>(k: string, d: X): X { try { const v = localStorage.getItem('collateral.' + k); return v ? { ...d, ...JSON.parse(v) } : d; } catch { return d; } }, set(k: string, v: unknown) { try { localStorage.setItem('collateral.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
+const localStorageHas = (k: string) => { try { return !!localStorage.getItem('collateral.' + k); } catch { return false; } };
 const opts = mem.get('opts', { sling: false, assist: true, vol: 0.8 }), feats = mem.get<Record<string, boolean>>('feats', {});
 for (const k of Object.keys(feats)) if (!k.includes('.')) { feats['mercer.' + k] = true; delete feats[k]; } // from when there was one building
 Object.assign(T, mem.get<Partial<Tuning>>('tune', {}));
 /** Practice: any powers you like, everything grown, nothing at stake. */
 const night = mem.get<{ kit: PowerId[]; ups: string[]; rep: Band; titles: TitleId[] }>('night', { kit: [], ups: FULL, rep: 0, titles: [] }), keep = () => mem.set('night', night); night.kit = night.kit.filter((k) => k in POWERS); night.ups = night.ups.filter(isUp);
 /** The real thing, saved after every call. */
-let run: Run = mem.get<Run>('run', newRun()), real = false, booked = false, wasRep = 0; run.kit = run.kit.filter((k) => k in POWERS); run.ups = run.ups.filter(isUp); run.offer = run.offer.filter((k) => k in POWERS || isUp(k)); run.city = run.city.filter((c) => c in CITY); run.next = run.next.filter(isCode); run.names = recall(run.names); run.seen ??= band(run.rep) !== 0 || !!run.told; if (!run.origin && run.kit[0]) run.origin = POWERS[run.kit[0]].from; if (!run.kit.length) run.offer = run.origin ? run.offer : [];
-const saveRun = () => mem.set('run', run), gear = (): [PowerId[], string[], City[], number, TitleId[]] => (real ? [run.kit.slice(), run.ups.slice(), run.city.slice(), band(run.rep), carried(run.names)] : [night.kit.slice(), night.ups.slice(), [], night.rep, night.titles.slice()]);
-const VERSION = '0.9.1';
+let run: Run = mem.get<Run>('run', newRun()), real = false, booked = false, wasRep = 0; run.kit = run.kit.filter((k) => k in POWERS); run.ups = run.ups.filter(isUp); run.offer = run.offer.filter((k) => k in POWERS || isUp(k)); run.city = run.city.filter((c) => c in CITY); run.next = run.next.filter(isCode); run.names = recall(run.names); run.seen ||= band(run.rep) !== 0 || !!run.told || run.done.length >= 3; run.due ??= []; run.asks ??= []; if (run.next.length > 2 || (run.done.length >= CALLS - 1 && !run.next[0]?.startsWith('lord'))) run.next = []; if (!run.origin && run.kit[0]) run.origin = POWERS[run.kit[0]].from; if (!run.kit.length) run.offer = run.origin ? run.offer : [];
+const saveRun = () => mem.set('run', run), gear = (): [PowerId[], string[], City[], number, TitleId[], number] => (real ? [run.kit.slice(), run.ups.slice(), run.city.slice(), band(run.rep), carried(run.names), run.hurt ? 1 : 0] : [night.kit.slice(), night.ups.slice(), [], night.rep, night.titles.slice(), 0]);
+const VERSION = '0.10.0';
+/** What stays with you between weeks. Anyone who played before there was anything to unlock keeps every origin they had. */
+let prog = mem.get<Prog>('prog', { ...newProg(), far: localStorageHas('run') ? 4 : 0 }); const keepProg = () => mem.set('prog', prog); keepProg();
+const dressed = mem.get<{ id: LookId }>('worn', { id: 'mint' }); worn.id = dressed.id in LOOKS ? dressed.id : 'mint';
 
 type Mode = 'title' | 'plan' | 'play' | 'paused' | 'dead' | 'won' | 'replay';
 let lv: Level = LEVELS.mercer(); const root = $('app'), panel = $('panel'), hint = $('hint'), row = $('men'), snd = new Sound(); snd.vol = opts.vol;
@@ -42,7 +50,8 @@ $('stage').appendChild(app.canvas);
 let scene = new Scene(app, lv); const input = new Input($('stage'), opts); scene.reset(w);
 
 let which = 'mercer';
-function use(id: string, again = false) { const key = id + (again ? '+' : ''); if (which === key) return; which = key; lv = again ? regroup(levelOf(id)) : levelOf(id); scene.destroy(); scene = new Scene(app, lv); w = newWorld(lv); scene.reset(w); layout(); }
+let bent: Twist[] = [];
+function use(id: string, again = false, tw: Twist[] = []) { const key = [id, ...tw].join('~') + (again ? '+' : ''); if (which === key) return; which = key; bent = tw; lv = twist(again ? regroup(levelOf(id)) : levelOf(id), tw); scene.destroy(); scene = new Scene(app, lv); w = newWorld(lv); scene.reset(w); layout(); }
 function layout() {
   const W = window.innerWidth, H = window.innerHeight, turn = H > W, a = turn ? H : W, b = turn ? W : H; // a phone held upright gets the game sideways anyway
   root.style.width = a + 'px'; root.style.height = b + 'px'; root.style.transform = turn ? `translateX(${W}px) rotate(90deg)` : ''; root.classList.toggle('turn', turn);
@@ -120,7 +129,7 @@ function handle() {
     if (e.k === 'fx') {
       snd.play(e.name, e.v); const n = e.name;
       if (n === 'pounce') { freeze = T.hitstopPounce; pounces++; buzz(35); } if (n === 'kill' || n === 'crush') { freeze = T.hitstopKill; buzz(60); } if (n === 'punch') { freeze = Math.max(freeze, 0.035); buzz(15); } if (n === 'sleep' || n === 'tied') quiet++; if (n === 'shotdead') freeze = Math.max(freeze, 0.06); if (n === 'smash') { freeze = 0.07; buzz(90); } if (n === 'blocked') { freeze = 0.1; buzz(120); } if (n === 'volt') buzz(70); if (n === 'burn' || n === 'shatter') { freeze = Math.max(freeze, 0.08); buzz(60); } if (n === 'blast' || n === 'slam') { freeze = Math.max(freeze, 0.05); buzz(80); } if (n === 'laser') { freeze = Math.max(freeze, 0.05); buzz(40); }
-      if ((ALL_POWERS as string[]).includes(n) || n === 'smash') { const k = 'p:' + (n === 'smash' ? 'force' : n); if (noteT > 0 && noteKey.split('/')[0] === k) teach(noteKey); if (!['volt', 'speed', 'hide', 'field', 'fly', 'tele'].includes(n)) noteT = 0; } if (n === 'boom' || n === 'flash') { freeze = Math.max(freeze, 0.08); buzz(150); teach('p:bomb'); } if (n === 'broke') shatter(w.broke[e.v ?? 0]); if (n === 'clonk') { freeze = Math.max(freeze, 0.07); buzz(50); } if (n === 'item' || n === 'done') buzz(30);
+      if ((ALL_POWERS as string[]).includes(n) || n === 'smash') { const k = 'p:' + (n === 'smash' ? 'force' : n); if (noteT > 0 && noteKey.split('/')[0] === k) teach(noteKey); if (!['volt', 'speed', 'hide', 'field', 'fly', 'tele'].includes(n)) noteT = 0; } if (n === 'boom' || n === 'flash') { freeze = Math.max(freeze, 0.08); buzz(150); teach('p:bomb'); } if (n === 'broke') shatter(w.broke[e.v ?? 0]); if (n === 'shielded' || n === 'eye' || n === 'dark') { note = n === 'shielded' ? '<b>Cut the power</b> first' : n === 'eye' ? 'Camera. <b>Change rooms</b>' : 'Lights out. <b>He\u2019s all yours</b>'; noteKey = 'l:' + n; noteT = n === 'eye' ? 1.6 : 4; if (n !== 'eye') { freeze = 0.12; buzz(120); } } if (n === 'clonk') { freeze = Math.max(freeze, 0.07); buzz(50); } if (n === 'item' || n === 'done') buzz(30);
       if (n === 'draw') teach('draw'); if (n === 'yield') teach('yield'); if (n === 'crush') falls++;
       if (n === 'execute') { freeze = 0.16; buzz(160); } if (n === 'freed') buzz(25); if (n === 'wound') { freeze = 0.12; buzz(120); } if (n === 'death') { freeze = 0.2; buzz(260); } if (n === 'land' && (e.v ?? 0) > 4) buzz(12);
     }
@@ -144,7 +153,7 @@ function tick() {
   }
   step(w, c); if (mode !== 'title') handle(); const th = w.guards.find((g) => g.st === 'threat'), n = th ? Math.ceil(th.t) : 0; if (n !== count) { if (n && count && mode === 'play') snd.play('tick'); count = n; } if (mode === 'plan' && w.stats.spotted) go();
 }
-let count = 0;
+let count = 0, liveT = 0;
 let prev = performance.now(), frames = 0, worst = 0;
 function frame(now: number) {
   requestAnimationFrame(frame); const dt = Math.min(0.05, (now - prev) / 1000); if (frames++ > 30) worst = Math.max(worst, now - prev); prev = now;
@@ -157,9 +166,10 @@ function frame(now: number) {
   const thrown = live && input.aim && casting() && (w.hero.tool === 'force' || w.hero.grip >= 0) ? throwForecast(w, castVec(input.aim)) : null, aim = thrown ?? (live && input.aim && !casting() && !w.hero.gun && canLeap(w.hero) ? look(input.aim) : null), shot = live && input.aim && canShoot(w.hero) ? sight(input.aim) : null; shown = prompts();
   scene.draw(w, freeze > 0 ? 1 : Math.min(1, acc / DT), dt, g, { aim, gun: shot, cast: castView(), prompts: shown, slow: slow ? 1 : 0 }); app.renderer.render(app.stage);
   scene.plan = mode === 'plan'; $('slow').style.opacity = slow ? '1' : '0'; hud(); teachStep(dt);
+  if ((liveT += dt) > 4 && real && (mode === 'play' || mode === 'plan')) { liveT = 0; saveLive(); }
   if (mode !== 'title') snd.music(w.hero.st === 'dead' ? 0 : w.guards.some((q) => (q.st === 'fight' && !(q.cop && mood(w) >= 0)) || q.st === 'threat') ? 1.6 : w.guards.some((q) => q.st === 'search') ? 1 : w.guards.some((q) => q.st === 'curious') ? 0.6 : 0.2);
   if (live && w.over && lv.training) { practice(); return; }
-  if (live && w.over) { over = 0; lastRec = rec.save(); mode = w.over === 1 ? 'dead' : 'won'; input.clear(); if (mode === 'dead') { scale = 0.25; hint.hidden = true; } }
+  if (live && w.over) { over = 0; lastRec = rec.save(); mode = w.over === 1 ? 'dead' : 'won'; saveLive(); input.clear(); if (mode === 'dead') { scale = 0.25; hint.hidden = true; } }
   else if (mode === 'dead' || mode === 'won') { const b = over; over += dt; if (mode === 'dead' && b < 0.5 && over >= 0.5) showDead(); if (mode === 'won' && b < 1.5 && over >= 1.5) showPaper(); }
 }
 
@@ -171,7 +181,7 @@ function slots() {
   $('shield').toggleAttribute('hidden', mode !== 'play' || h.skin <= 0);
 }
 function objective() {
-  const g = lv.goal, el = $('goal'); let s = ''; if (mode === 'play' && !lv.training) { if (w.done || w.cleared) s = '<b>Get out</b>'; else if (g) { const n = w.items.length, k = w.items.filter(Boolean).length; s = `${w.fuse ? `<u class="${w.fuse < 11 ? 'hot' : ''}">${Math.ceil(w.fuse)}</u>` : ''}${goalLine(lv)}${g.k === 'bomb' ? ` ${k}/${n}` : ''}`; } const c = w.cops; if (c && !w.over) { if (c.eta > 0 && !c.here) s += `<span class="law">Police ${Math.ceil(c.eta)}</span>`; else if (c.in && !c.clear) s += '<span class="law on">Police inside</span>'; } } if (el.innerHTML !== s && el.dataset.s !== s) { el.innerHTML = s; el.dataset.s = s; }
+  const g = lv.goal, el = $('goal'); let s = ''; if (mode === 'play' && !lv.training) { if (w.done || w.cleared) s = '<b>Get out</b>'; else if (g) { const n = w.items.length, k = w.items.filter(Boolean).length; s = powered(w) ? `Cut the power <b>${k}/${n}</b>` : `${w.fuse ? `<u class="${w.fuse < 11 ? 'hot' : ''}">${Math.ceil(w.fuse)}</u>` : ''}${goalLine(lv)}${g.k === 'bomb' ? ` ${k}/${n}` : ''}`; } const c = w.cops; if (c && !w.over) { if (c.eta > 0 && !c.here) s += `<span class="law">Police ${Math.ceil(c.eta)}</span>`; else if (c.in && !c.clear) s += '<span class="law on">Police inside</span>'; } } if (el.innerHTML !== s && el.dataset.s !== s) { el.innerHTML = s; el.dataset.s = s; }
 }
 function hud() {
   slots(); objective();
@@ -217,7 +227,7 @@ function show(html: string, shade: boolean, bind: Record<string, () => void> = {
 }
 const hide = () => { panel.className = ''; panel.innerHTML = ''; };
 function begin(m: Mode, g = gear()) { noteT = 0; brokeT = 0; $('broke').hidden = true; snd.club = !!lv.music && m !== 'title'; first = true; w = newWorld(lv, ...g); scene.reset(w); scene.snap(w); acc = 0; scale = 1; freeze = 0; pend = { age: 0 }; autoT = 0; pounces = quiet = falls = 0; aimF = null; over = 0; mode = m; input.clear(); hide(); scene.title = m === 'title'; }
-function start() { if (realTune) { Object.assign(T, realTune); realTune = null; } booked = false; { const [k, u, c, r, n] = gear(); rec = new Recorder(lv.id, k, u, c, which.endsWith('+'), r, n); } hintT = 0; begin('play'); }
+function start() { if (realTune) { Object.assign(T, realTune); realTune = null; } booked = false; { const [k, u, c, r, n, h] = gear(); rec = new Recorder(lv.id, k, u, c, which.endsWith('+'), r, n, h, bent); } hintT = 0; begin('play'); }
 /** Look the whole building over first, with everyone going about their business. */
 function enter() { start(); mode = 'plan'; brief(); }
 /** Practice. */
@@ -226,7 +236,13 @@ function job(id: string) { real = false; use(id); enter(); }
 // ---------------------------------------------------------------- the week
 
 /** Answer a call for real. */
-function answer(id: string) { real = true; use(id); enter(); }
+function answer(id: string) { real = true; use(id, false, twists(run)); enter(); }
+/** Half-way through a call, saved as every move you've made so far. Closing the game mid-leap puts you back mid-leap. */
+const saveLive = () => { if (real && !booked && (mode === 'play' || mode === 'plan' || mode === 'paused' || mode === 'dead' || mode === 'won')) mem.set('live', { s: rec.save() }); }, dropLive = () => mem.set('live', { s: '' });
+function rejoin(s: string) {
+  const d = load(s); real = true; use(d.lv, d.again, d.twist); begin('paused', [d.kit, d.ups, d.city, d.rep, d.titles, d.wounds]); booked = false; rec = Recorder.from(s); snd.off = true;
+  for (const c of d.cmds) { step(w, c); handle(); if (w.over) break; } snd.off = false; freeze = 0; noteT = 0; scene.reset(w); scene.snap(w); first = false; if (w.over) mode = 'play'; else pause();
+}
 const killsBy = (k: PowerId, ups: string[]) => { const l = lethalOf(k, ups); return l ? `<u class="lethal">${l}</u>` : ''; };
 /** One choice: a new power, or something one you have can grow into. */
 function card(k: string): string {
@@ -244,11 +260,12 @@ function sketch(l: Level): string {
 }
 /** Start the week, or pick it up where you left off. */
 function tonight() {
-  real = true; if (!run.on) { run = newRun(); run.on = true; saveRun(); } begin('title');
+  real = true; const live = mem.get('live', { s: '' }).s; if (live) { if (run.on) return rejoin(live); dropLive(); } if (!run.on) { run = newRun(); run.on = true; saveRun(); } begin('title');
   if (!run.origin) return pickOrigin(); if (!run.kit.length && !run.offer.length) run.offer = firsts(run.origin, Math.random);
-  if (run.names.won.length) return earned(); const mud = run.names.news.find(([t, on]) => on && TITLES[t].bad); if (mud) return branded(mud[0]); if (run.done.length >= CALLS) return ending(false); if (band(run.rep) !== run.told) return known(); if (run.offer.length) return pickOne();
-  const ids = scout(run, Math.random), n = run.done.length + 1; saveRun();
-  show(`<div class="offer"><div class="top"><h2>${DAYS[n - 1]}</h2><small class="of">Call ${n} of ${CALLS}</small><button class="who" data-k="who" aria-label="Your reputation: ${standing(run.rep, run.seen).name}">${scale5(run.rep, run.rep, false)}<b>${standing(run.rep, run.seen).name}</b>${tags()}</button><button class="b q" data-k="back">Menu</button></div>${mine()}${run.city.length ? `<div class="city">${run.city.map((k) => `<span><b>${CITY[k].name}.</b> ${CITY[k].does}</span>`).join('')}</div>` : ''}<div class="jobs${run.city.length > 1 ? ' tight' : ''}">${ids.map((id) => { const l = levelOf(id); return `<button data-k="${id}">${sketch(l)}<b>${l.name}</b><strong>${goalLine(l)}</strong>${l.brief}</button>`; }).join('')}</div></div>`, true, { back: title, who: () => known(true), ...Object.fromEntries(ids.map((id) => [id, () => answer(id)])) });
+  if (run.names.won.length) return earned(); const mud = run.names.news.find(([t, on]) => on && TITLES[t].bad); if (mud) return branded(mud[0]); if (run.done.length >= CALLS) return ending(false); if (band(run.rep) !== run.told || (run.seen && band(run.rep) === 0 && !run.mixed)) return known(); if (run.offer.length) return pickOne();
+  const ids = scout(run, Math.random), n = run.done.length, last = n >= CALLS - 1, shut = run.names.bad.includes('quitter') && !last ? 1 : -1, tw = twists(run).find((t) => t === 'bait' || t === 'hunt') as 'bait' | 'hunt' | undefined; saveRun();
+  const card = (id: string, i: number) => { const l = site(run, id), q = run.asks[i], no = SKIP[l.goal!.k].line; return `<button data-k="${id}" ${i === shut ? 'disabled' : ''}>${sketch(l)}<b>${l.name}</b><strong>${goalLine(l)}</strong><span>${l.brief}</span>${i === shut ? '<em class="ask">They didn\u2019t ask for you</em>' : q ? `<em class="ask">\u201c${ASKS[q].says}\u201d</em>` : ''}${no ? `<u>If you don\u2019t: ${no[0].toLowerCase() + no.slice(1)}</u>` : ''}</button>`; }, r = RUMOUR[Math.min(n, 5)];
+  show(`<div class="offer week"><div class="top"><h2>${DAYS[n]}</h2>${run.hurt ? `<small class="of bleed">Wounded</small>${last ? '' : '<button class="b q rest" data-k="rest">Rest today</button>'}` : `<small class="of">${n + 1} of ${CALLS}</small>`}<button class="who" data-k="who" aria-label="Your reputation: ${standing(run.rep, run.seen).name}">${scale5(run.rep, run.rep, false)}<b>${standing(run.rep, run.seen).name}</b>${tags()}</button><button class="b q" data-k="back">Menu</button></div><div class="line">${mine()}${run.city.length ? `<div class="mine foe">${run.city.map((k) => `<span><b>${CITY[k].name}</b></span>`).join('')}</div>` : ''}</div><div class="jobs town${last ? ' last' : ''}">${card(ids[0], 0)}${map(run)}${ids[1] ? card(ids[1], 1) : ''}</div><div class="foot"><p>${tw && n >= 4 ? `<b>${last && tw === 'bait' ? 'They\u2019ve taken two hostages, just for you' : last ? 'They\u2019ve hired every shotgun in town, just for you' : READY[tw]}</b>` : `<b>${r[0]}</b> ${r[1]}.`}</p></div></div>`, true, { back: title, rest, who: () => known(true), ...Object.fromEntries(ids.filter((_, i) => i !== shut).map((id) => [id, () => answer(id)])) });
 }
 /** There's room for one name on the call sheet, so the rest are a number. Tap for the lot. */
 const tags = () => { const l = carried(run.names).sort((a, b) => +!!TITLES[b].bad - +!!TITLES[a].bad), t = l[0]; return t ? `<em class="${TITLES[t].bad ? 'bad' : ''}">${TITLES[t].name}</em>${l.length > 1 ? `<em>+${l.length - 1}</em>` : ''}` : ''; };
@@ -257,7 +274,7 @@ const scale5 = (rep: number, from = rep, ends = true) => `<span class="scale">${
 /** What the city thinks of you, and what that does. Shown whenever it changes its mind. */
 function known(asked = false) {
   const k = band(run.rep), B = standing(run.rep, run.seen), list = [...B.good.map((q) => `<li class="good">${q}</li>`), ...B.bad.map((q) => `<li class="bad">${q}</li>`), `<li class="law">${B.police}</li>`].join('');
-  show(`<div class="card known" style="max-width:600px"><div class="head"><div><p>${asked ? 'The city calls you' : 'You are now'}</p><h2>${B.name}</h2></div><button class="b" data-k="known">Carry on</button></div>${scale5(run.rep)}<p>${B.line}</p>${list ? `<ul>${list}</ul>` : ''}${asked ? `<div class="called">${carried(run.names).map((t) => `<div><h3>${TITLES[t].name}</h3>${effects(t)}<p class="ends">${TITLES[t].ends}.</p></div>`).join('')}</div>` : ''}</div>`, true, { known: () => { run.told = k; saveRun(); tonight(); } });
+  show(`<div class="card known" style="max-width:600px"><div class="head"><div><p>${asked ? 'The city calls you' : 'You are now'}</p><h2>${B.name}</h2></div><button class="b" data-k="known">Carry on</button></div>${scale5(run.rep)}<p>${B.line}</p>${list ? `<ul>${list}</ul>` : ''}${asked && run.city.length ? `<div class="city">${run.city.map((k) => `<span><b>${CITY[k].name}.</b> ${CITY[k].does}</span>`).join('')}</div>` : ''}${asked ? `<div class="called">${carried(run.names).map((t) => `<div><h3>${TITLES[t].name}</h3>${effects(t)}<p class="ends">${TITLES[t].ends}.</p></div>`).join('')}</div>` : ''}</div>`, true, { known: () => { run.told = k; if (!k && run.seen) run.mixed = true; saveRun(); tonight(); } });
 }
 const effects = (t: TitleId) => `<ul>${TITLES[t].good.map((q) => `<li class="good">${q}</li>`).join('')}${TITLES[t].cost.map((q) => `<li class="bad">${q}</li>`).join('')}</ul>`;
 /** A few good calls in a row and they start calling you something. */
@@ -273,22 +290,36 @@ function branded(t: TitleId) {
 const buzzNow = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* unsupported */ } };
 /** Who are you, then? */
 function pickOrigin() {
-  show(`<div class="offer"><div class="top"><h2>Where did it come from?</h2><button class="b q" data-k="back">Menu</button></div><div class="trio four">${ALL_ORIGINS.map((o) => `<button data-k="${o}" class="o ${o}">${SIGILS[o]}<span class="n">${ORIGINS[o].name}</span><span>${ORIGINS[o].line}</span><span class="ic">${ALL_POWERS.filter((k) => POWERS[k].from === o).map((k) => ICONS[k]).join('')}</span><em>${ORIGINS[o].limit}</em></button>`).join('')}</div></div>`, true, { back: title, ...Object.fromEntries(ALL_ORIGINS.map((o) => [o, () => { run.origin = o; run.offer = firsts(o, Math.random); saveRun(); tonight(); }])) });
+  show(`<div class="offer"><div class="top"><h2>Where did it come from?</h2><button class="b q" data-k="back">Menu</button></div><div class="trio four">${ALL_ORIGINS.map((o) => !open(prog, o) ? `<button class="o ${o}" disabled>${SIGILS[o]}<span class="n">${ORIGINS[o].name}</span><span>Get to ${DAYS[NEEDS[o]]}</span></button>` : `<button data-k="${o}" class="o ${o}">${SIGILS[o]}<span class="n">${ORIGINS[o].name}</span><span>${ORIGINS[o].line}</span><span class="ic">${ALL_POWERS.filter((k) => POWERS[k].from === o).map((k) => ICONS[k]).join('')}</span><em>${ORIGINS[o].limit}</em></button>`).join('')}</div></div>`, true, { back: title, ...Object.fromEntries(ALL_ORIGINS.map((o) => [o, () => { run.origin = o; run.offer = firsts(o, Math.random); saveRun(); tonight(); }])) });
 }
 function pickOne() {
   const a = !run.kit.length; show(`<div class="offer"><div class="top"><h2>${a ? 'Choose a power' : 'Choose a reward'}</h2><button class="b q" data-k="back">Menu</button></div>${mine()}<div class="trio">${run.offer.map(card).join('')}</div></div>`, true, { back: title, ...Object.fromEntries(run.offer.map((k) => [k, () => { take(run, k); saveRun(); tonight(); }])) });
 }
 /** They did most of it, so they get most of the thanks. */
+let judged: [string, number][] = [];
 const hogged = (t: ReturnType<typeof tally>) => !t.left && t.police + t.arrests >= t.men / 2;
 /** Put a finished call in the books, once: the reward, and what the city makes of it. */
 function book(t: ReturnType<typeof tally>, a: string, b: string) {
-  if (booked) return; booked = true; run.done.push({ id: t.id, a, b, dead: t.dead, saved: t.saved, lost: t.lost, left: t.left }); wasRep = run.rep; run.rep = moved(run.rep, verdict(t)); run.seen ||= band(run.rep) !== 0; run.names = judge(run.names, t);
-  if (run.done.length < CALLS) { adapt(run, { glass: t.windows, dark: (t.spotted ? 0 : 1) + (w.lights.some((l, i) => lv.rooms[i].on && !l) ? 1 : 0), dead: t.dead, hard: Math.max(t.brawl, t.rammed) }); run.offer = t.left ? [] : rewards(run, Math.random).slice(0, hogged(t) ? -1 : undefined); run.next = []; } saveRun();
+  if (booked) return; booked = true; dropLive(); const at = run.next.indexOf(t.id), other = at < 0 ? [] : run.next.filter((c) => c !== t.id), word = kept(run.asks[at], t); judged = verdict(t); if (word) { const q = ASKS[run.asks[at] as keyof typeof ASKS]; judged.push([q.line, q.rep]); }
+  run.done.push({ id: t.id, a, b, dead: t.dead, saved: t.saved, lost: t.lost, left: t.left, at: Math.max(0, at), ...(t.goal === 'lord' ? { boss: t.boss } : {}), miss: missed(other) }); judged.push(...skip(run, other)); wasRep = run.rep; run.rep = moved(run.rep, judged); run.seen ||= band(run.rep) !== 0 || run.done.length >= 3; run.hurt = w.hero.wounds > 0 && band(run.rep) !== 2; run.names = judge(run.names, t);
+  if (run.done.length < CALLS) { adapt(run, { glass: t.windows, dark: (t.spotted ? 0 : 1) + (w.lights.some((l, i) => lv.rooms[i].on && !l) ? 1 : 0), dead: t.dead, hard: Math.max(t.brawl, t.rammed) }); run.offer = t.left ? [] : rewards(run, Math.random, word).slice(0, hogged(t) ? -1 : undefined); run.next = []; } saveRun();
+}
+/** The papers' version of whatever you didn't go to. */
+const missed = (ids: string[]) => { const used = run.done.flatMap((d) => (d.miss ?? []).flat()); return ids.map((c, i): [string, string, string] => { const l = levelOf(c), q = SKIP[l.goal!.k]; return [...meanwhile(l, used, run.done.length * 3 + i), q.t ? q.line : '']; }); };
+const across = (d: Run['done'][0], ids = d.miss ?? []) => ids.map(([a, b, c], i) => `<div class="also away"><i>${i ? '' : 'Meanwhile, across town'}</i><b>${a}</b> ${b}.${c ? ` <em>${c}.</em>` : ''}</div>`).join('');
+/** Stay in, get stitched up, and let both of them happen. */
+function rest() {
+  const ids = run.next.slice(), [a, b] = rested(run), was = run.rep; run.done.push({ id: 'rest', a, b, dead: 0, saved: 0, lost: 0, left: false, rest: true, miss: missed(ids) }); judged = skip(run, ids); run.rep = moved(run.rep, judged); run.seen ||= band(run.rep) !== 0 || run.done.length >= 3; run.hurt = false; run.next = []; run.offer = []; run.news = ''; saveRun();
+  show(`<div class="paper"><div class="mast"><b>The Morning Ledger</b><span>${DAYS[run.done.length - 1]}, late edition</span></div><h2>${a}</h2><p>${b}</p>${across(run.done[run.done.length - 1])}<div class="judged"><b>${standing(run.rep, run.seen).name}</b>${scale5(run.rep, was, false)}<span>${judged.map(([q, v]) => `${q} <b>\u2212${Math.abs(v)}</b>`).join(', ')}</span></div><div class="row"><button class="b" data-k="next">${DAYS[run.done.length]}</button></div></div>`, true, { next: tonight });
 }
 const next = () => { run.names = { ...run.names, news: run.names.news.filter(([t, on]) => on && TITLES[t].bad) }; saveRun(); tonight(); };
+/** The last page: who you were, going by the whole week. */
+let last: { run: Run; dead: boolean; page: [string, string]; won: Won } | null = null;
+function cause(): Cause { return w.boom ? 'bomb' : w.cops?.shot ? 'police' : w.hero.wounds < 2 ? 'fall' : lordly(w) ? 'lord' : 'shot'; }
 function ending(dead: boolean) {
-  const [n, line] = renown(run), s = (f: (d: Run['done'][0]) => number) => run.done.reduce((a, d) => a + f(d), 0); real = true;
-  const html = `<div class="paper"><div class="mast"><b>The Morning Ledger</b><span>${dead ? 'Obituaries' : 'Sunday edition'}</span></div><h2>${dead ? `${n} is dead` : `City wakes up to ${n}`}</h2><p>${line}</p><div class="facts"><span><b>${run.done.length}</b> of ${CALLS} calls answered</span><span><b>${s((d) => d.saved)}</b> hostages saved</span><span><b>${s((d) => d.lost)}</b> lost</span><span><b>${s((d) => d.dead)}</b> killed</span><span><b>${standing(run.rep, run.seen).name}</b></span>${carried(run.names).map((t) => `<span><b>${TITLES[t].name}</b></span>`).join('')}</div>${run.done.length ? `<ol class="clips">${run.done.map((d) => `<li>${d.a}</li>`).join('')}</ol>` : ''}<div class="row"><button class="b" data-k="again">New week</button>${dead ? '<button class="b q" data-k="film">Replay</button>' : ''}<button class="b q" data-k="out">Main menu</button></div></div>`;
+  if (last?.run !== run || last.dead !== dead) { const page = dead ? obituary(run, cause(), prog.obits) : sunday(run), [p, won] = unlock(prog, run, !dead); if (dead) p.obits = [...p.obits, page[0]].slice(-8); prog = p; keepProg(); last = { run, dead, page, won }; }
+  const { page: [a, b], won } = last, [n, line] = renown(run), s = (f: (d: Run['done'][0]) => number) => run.done.reduce((q, d) => q + f(d), 0); real = true;
+  const html = `<div class="paper"><div class="mast"><b>The Morning Ledger</b><span>${dead ? 'Obituaries' : 'Sunday edition'}</span></div><h2${a.length > 36 ? ' class="long"' : ''}>${a}</h2><p>${b}${/[.?!\u201d]$/.test(b) ? '' : '.'}${dead ? ` ${survivedBy(run)}` : ''}</p><div class="also"><b>${n}</b> ${line}</div>${won.origins.length + won.looks.length ? `<div class="won">${won.origins.map((o) => `<span>New origin <b>${ORIGINS[o as keyof typeof ORIGINS].name}</b></span>`).join('')}${won.looks.map((l) => `<span>New costume <b>${LOOKS[l as LookId].name}</b></span>`).join('')}</div>` : ''}<div class="facts"><span><b>${run.done.filter((d) => !d.rest).length}</b> of ${CALLS} calls answered</span><span><b>${s((d) => d.saved)}</b> hostages saved</span><span><b>${s((d) => d.lost)}</b> lost</span><span><b>${s((d) => d.dead)}</b> killed</span><span><b>${standing(run.rep, run.seen).name}</b></span>${carried(run.names).map((t) => `<span><b>${TITLES[t].name}</b></span>`).join('')}</div>${run.done.length ? `<ol class="clips">${run.done.map((d) => `<li>${d.a}</li>`).join('')}</ol>` : ''}<div class="row"><button class="b" data-k="again">New week</button>${dead ? '<button class="b q" data-k="film">Replay</button>' : ''}<button class="b q" data-k="out">Main menu</button></div></div>`;
   run.on = false; saveRun(); show(html, true, { again: tonight, out: title, film: () => play(lastRec, 'dead') });
 }
 /** Practice: any powers you like, grown any way you like. */
@@ -308,7 +339,12 @@ function finish() { if (mode === 'play' && w.cleared && !w.over) pend.use = { ki
 const men = (id: string) => { const l = LEVELS[id](), f = featsFor(l.hostages.length), n = f.filter(([k]) => feats[`${id}.${k}`]).length; return `<button data-k="${id}"><b>${l.name}</b>${l.brief}<i>${n ? `${n} of ${f.length} done` : 'New'}</i></button>`; };
 function title() {
   real = false; begin('title'); const n = run.on ? run.done.length : 0;
-  show(`<div class="title"><h1>Collateral</h1><p>${run.on && run.kit.length ? `${DAYS[Math.min(n, CALLS)]}. Call ${Math.min(n + 1, CALLS)} of ${CALLS}` : 'Six calls. One week.'}</p><div class="row main"><button class="b" data-k="night">${run.on && run.kit.length ? 'Carry on' : 'Start the week'}</button><button class="b q" data-k="prac">Practice</button><button class="b q" data-k="set">Settings</button></div><small>Prototype ${VERSION}: make a name</small></div>`, false, { night: tonight, prac: practice, set: () => settings(title) });
+  show(`<div class="title"><h1>Collateral</h1><p>${run.on && run.kit.length ? `${DAYS[Math.min(n, CALLS)]}. Call ${Math.min(n + 1, CALLS)} of ${CALLS}` : 'Six calls. One week.'}</p><div class="row main"><button class="b" data-k="night">${run.on && run.kit.length ? 'Carry on' : 'Start the week'}</button><button class="b q" data-k="prac">Practice</button><button class="b q" data-k="wear">Costumes</button><button class="b q" data-k="set">Settings</button></div><small>Prototype ${VERSION}: the week</small></div>`, false, { night: tonight, prac: practice, wear: wardrobe, set: () => settings(title) });
+}
+const figure = (l: LookId) => { const q = LOOKS[l], c = (n: number) => '#' + n.toString(16).padStart(6, '0'); return `<svg viewBox="0 0 40 52" aria-hidden="true"><path d="M17 14Q4 26 3 46q8-3 13 0l6-28z" fill="${c(q.cape[1])}"/><path d="M15 14h10l-1 15 3 20h-5l-3-17-4 17h-5l5-20z" fill="${c(q.body[1])}"/><path d="M24 15l7 8-2 9-3-1 1-7-5-4z" fill="${c(q.suit[1])}"/><path d="M15 4l2 3q4-2 7 1l1 5q-5 3-9 0z" fill="${c(q.suit[1])}"/><path d="M21 9h4" stroke="#fff" stroke-width="1.600"/><path d="M15 29h9" stroke="${c(q.cape[1])}" stroke-width="2"/></svg>`; };
+/** What you've earned to wear. */
+function wardrobe() {
+  const mine = (l: LookId) => l === 'mint' || prog.looks.includes(l); show(`<div class="offer"><div class="top"><h2>Costumes</h2><button class="b q" data-k="back">Back</button></div><div class="robe">${ALL_LOOKS.map((l) => `<button data-k="${l}" class="${worn.id === l ? 'on' : ''}" ${mine(l) ? '' : 'disabled'}>${figure(l)}<b>${LOOKS[l].name}</b><span>${mine(l) ? '' : LOOKS[l].how}</span></button>`).join('')}</div></div>`, true, { back: title, ...Object.fromEntries(ALL_LOOKS.filter(mine).map((l) => [l, () => { worn.id = l; mem.set('worn', { id: l }); wardrobe(); }])) });
 }
 function practice() {
   real = false; begin('title'); show(`<div class="offer"><div class="top"><h2>Practice</h2><button class="b q" data-k="back">Back</button></div><p>${night.kit.length ? 'With ' + night.kit.map((k) => POWERS[k].name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1') + '.' : ''}</p><div class="jobs">${JOBS.map(men).join('')}</div><div class="row" style="margin-top:12px"><button class="b q" data-k="any">New building</button><button class="b q" data-k="code">Enter a code</button><button class="b q" data-k="roof">Training roof</button><button class="b q" data-k="pow">Choose powers</button></div></div>`, true, { back: title, pow: () => powers(practice), any: () => job(newCode(SORTS[Math.floor(Math.random() * SORTS.length)], Math.floor(Math.random() * 6), Math.random)), code: enterCode, ...Object.fromEntries(Object.keys(LEVELS).map((k) => [k, () => job(k)])) });
@@ -319,18 +355,18 @@ function enterCode() {
 }
 function copyCode() { const b = panel.querySelector('[data-k=copy]')!; void navigator.clipboard?.writeText(lv.id).then(() => (b.textContent = 'Copied ' + lv.id), () => { /* it's on the button anyway */ }); }
 function pause() { mode = 'paused'; input.clear(); snd.slow(false); show('<div class="card" style="max-width:380px"><h2>Paused</h2><div class="row" style="flex-direction:column;align-items:stretch"><button class="b" data-k="on">Carry on</button>' + (real ? '' : '<button class="b q" data-k="re">Start again</button><button class="b q" data-k="pow">Change powers</button><button class="b q" data-k="out">Other buildings</button>') + (isCode(lv.id) ? `<button class="b q" data-k="copy">Copy code ${lv.id}</button>` : '') + '<button class="b q" data-k="set">Settings</button>' + (real ? '<button class="b q" data-k="quit">Give up the week</button>' : '') + '</div></div>', true, { on: resume, pow: () => powers(enter), re: start, out: practice, set: () => settings(pause), copy: copyCode, quit: giveUp }); }
-function giveUp() { show('<div class="card" style="max-width:420px"><h2>Give up the week?</h2><p style="font-size:19px;margin:0 0 14px">You\u2019ll lose everything.</p><div class="row"><button class="b" data-k="no">Keep going</button><button class="b q" data-k="yes">Give up</button></div></div>', true, { no: pause, yes: () => { run = newRun(); saveRun(); title(); } }); }
+function giveUp() { show('<div class="card" style="max-width:420px"><h2>Give up the week?</h2><p style="font-size:19px;margin:0 0 14px">You\u2019ll lose everything.</p><div class="row"><button class="b" data-k="no">Keep going</button><button class="b q" data-k="yes">Give up</button></div></div>', true, { no: pause, yes: () => { run = newRun(); dropLive(); saveRun(); title(); } }); }
 function resume() { hide(); mode = 'play'; }
 function showDead() {
   const l = w.cops?.shot ? 'Resisting arrest, says the report.' : ['He saw you coming.', 'Capes are not bulletproof.', 'Somebody heard that.', 'Next time, from behind.', 'The city will need another one.'][w.tick % 5];
-  if (real) { run.on = false; saveRun(); return show(`<div class="died"><h2>Dead</h2><p>${l}</p><div class="row"><button class="b" data-k="obit">Obituary</button><button class="b q" data-k="film">Replay</button></div></div>`, false, { obit: () => ending(true), film: () => play(lastRec, 'dead') }); }
+  if (real) { run.on = false; dropLive(); saveRun(); return show(`<div class="died"><h2>Dead</h2><p>${l}</p><div class="row"><button class="b" data-k="obit">Obituary</button><button class="b q" data-k="film">Replay</button></div></div>`, false, { obit: () => ending(true), film: () => play(lastRec, 'dead') }); }
   show(`<div class="died"><h2>Dead</h2><p>${l}</p><div class="row"><button class="b" data-k="re">Again</button><button class="b q" data-k="film">Replay</button><button class="b q" data-k="out">Other buildings</button></div></div>`, false, { re: start, out: practice, film: () => play(lastRec, 'dead') });
 }
 function showPaper() {
   const t = tally(w, pounces, quiet, falls), mine = real && booked ? run.done[run.done.length - 1] : null, [a, b] = mine ? [mine.a, mine.b] : headline(t, real ? run.done.map((d): [string, string] => [d.a, d.b]) : []), list = featsFor(t.hostages), id = (k: string) => `${t.id}.${k}`, got = t.left ? [] : list.filter(([, , f]) => f(t)).map(([k]) => id(k)), fresh = got.filter((k) => !feats[k]); if (!isCode(t.id)) { got.forEach((k) => (feats[k] = true)); mem.set('feats', feats); } if (real) book(t, a, b); const s = Math.round(t.time);
-  show(`<div class="paper"><div class="mast"><b>The Morning Ledger</b><span>${real ? `${DAYS[run.done.length - 1]}, late edition` : 'Late city edition'}</span></div><h2${a.length > 36 ? ' class="long"' : ''}>${a}</h2><p>${b}</p><div class="facts"><span><b>${t.ko}</b> knocked out</span>${t.tied ? `<span><b>${t.tied}</b> tied up</span>` : ''}<span><b>${t.dead}</b> killed</span>${t.copLost + t.copKill ? `<span><b>${t.copLost + t.copKill}</b> ${t.copLost + t.copKill === 1 ? 'officer' : 'officers'} lost</span>` : ''}${t.hostages ? `<span><b>${t.saved} of ${t.hostages}</b> hostages saved</span>` : ''}<span><b>${t.windows}</b> ${t.windows === 1 ? 'window' : 'windows'}</span><span>Spotted <b>${t.spotted}</b> ${t.spotted === 1 ? 'time' : 'times'}</span><span><b>${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}</b></span></div>${real ? `<div class="judged"><b>${standing(run.rep, run.seen).name}</b>${scale5(run.rep, wasRep, false)}<span>${verdict(t).map(([q, v]) => `${q} <b>${v > 0 ? '+' : '\u2212'}${Math.abs(v)}</b>`).join(', ')}</span></div>${run.news ? `<div class="also"><b>${CITY[run.news].news}</b> ${CITY[run.news].sub}</div>` : ''}${[run.names.news.filter(([, on]) => !on).map(([q]) => q)].map((l) => (l.length ? `<div class="also"><b>${TITLES[l[0]].lost[0]}</b> ${TITLES[l[0]].lost[1]} ${l.map((q) => `<s>${TITLES[q].name}</s>`).join(' ')}</div>` : '')).join('')}${t.left ? '<p class="earn">No reward.</p>' : hogged(t) ? '<p class="earn">Police took the credit. One fewer reward.</p>' : ''}` : ''}<div class="feats">${(real ? GOOD.filter((q) => !run.names.worn.includes(q) && !run.names.won.includes(q) && !run.names.worn.some((o) => clash(o, q)) && (run.names.run[q] ?? 0) > 0 && run.names.run[q]! < streak(q)).sort((a, b) => run.names.run[b]! - run.names.run[a]!).slice(0, 3) : []).map((q) => `<span class="streak">${TITLES[q].name} <b>${run.names.run[q]} of ${streak(q)}</b></span>`).join('')}${(real ? [] : list).map(([k, n]) => `<span class="${fresh.includes(id(k)) ? 'new' : feats[id(k)] ? 'had' : ''}">${n}</span>`).join('')}</div><div class="row">${real ? `<button class="b" data-k="next">${run.done.length >= CALLS ? 'Sunday' : t.left ? 'Next call' : 'Choose a reward'}</button>` : '<button class="b" data-k="re">Again</button>'}<button class="b q" data-k="film">Replay</button>${real ? '' : '<button class="b q" data-k="out">Other buildings</button>'}</div></div>`, true, { re: start, next, out: practice, film: () => play(lastRec, 'won') });
+  show(`<div class="paper"><div class="mast"><b>The Morning Ledger</b><span>${real ? `${DAYS[run.done.length - 1]}, late edition` : 'Late city edition'}</span></div><h2${a.length > 36 ? ' class="long"' : ''}>${a}</h2><p>${b}</p><div class="facts"><span><b>${t.ko}</b> knocked out</span>${t.tied ? `<span><b>${t.tied}</b> tied up</span>` : ''}<span><b>${t.dead}</b> killed</span>${t.copLost + t.copKill ? `<span><b>${t.copLost + t.copKill}</b> ${t.copLost + t.copKill === 1 ? 'officer' : 'officers'} lost</span>` : ''}${t.hostages ? `<span><b>${t.saved} of ${t.hostages}</b> hostages saved</span>` : ''}<span><b>${t.windows}</b> ${t.windows === 1 ? 'window' : 'windows'}</span><span>Spotted <b>${t.spotted}</b> ${t.spotted === 1 ? 'time' : 'times'}</span><span><b>${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}</b></span></div>${real ? `<div class="judged"><b>${standing(run.rep, run.seen).name}</b>${scale5(run.rep, wasRep, false)}<span>${judged.map(([q, v]) => `${q} <b>${v > 0 ? '+' : '\u2212'}${Math.abs(v)}</b>`).join(', ')}</span></div>${run.news ? `<div class="also"><b>${CITY[run.news].news}</b> ${CITY[run.news].sub}</div>` : ''}${[run.names.news.filter(([, on]) => !on).map(([q]) => q)].map((l) => (l.length ? `<div class="also"><b>${TITLES[l[0]].lost[0]}</b> ${TITLES[l[0]].lost[1]} ${l.map((q) => `<s>${TITLES[q].name}</s>`).join(' ')}</div>` : '')).join('')}${across(run.done[run.done.length - 1])}${t.left ? '<p class="earn">No reward.</p>' : hogged(t) ? '<p class="earn">Police took the credit. One fewer reward.</p>' : ''}` : ''}<div class="feats">${(real ? GOOD.filter((q) => !run.names.worn.includes(q) && !run.names.won.includes(q) && !run.names.worn.some((o) => clash(o, q)) && (run.names.run[q] ?? 0) > 0 && run.names.run[q]! < streak(q)).sort((a, b) => run.names.run[b]! - run.names.run[a]!).slice(0, 3) : []).map((q) => `<span class="streak">${TITLES[q].name} <b>${run.names.run[q]} of ${streak(q)}</b></span>`).join('')}${(real ? [] : list).map(([k, n]) => `<span class="${fresh.includes(id(k)) ? 'new' : feats[id(k)] ? 'had' : ''}">${n}</span>`).join('')}</div><div class="row">${real ? `<button class="b" data-k="next">${run.done.length >= CALLS ? 'Sunday' : t.left ? 'Next call' : 'Choose a reward'}</button>` : '<button class="b" data-k="re">Again</button>'}<button class="b q" data-k="film">Replay</button>${real ? '' : '<button class="b q" data-k="out">Other buildings</button>'}</div></div>`, true, { re: start, next, out: practice, film: () => play(lastRec, 'won') });
 }
-function play(s: string, back: Mode) { const d = load(s); use(d.lv, d.again); realTune ??= { ...T }; Object.assign(T, DEFAULTS, d.tune); film = d.cmds; filmI = 0; after = back; begin('replay', [d.kit, d.ups, d.city, d.rep, d.titles]); while (filmI < film.length - 1) { const c = film[filmI]; if (c.mx || c.my || c.leap || c.use) break; step(w, c); filmI++; } scene.snap(w); } // skip the watching
+function play(s: string, back: Mode) { const d = load(s); use(d.lv, d.again, d.twist); realTune ??= { ...T }; Object.assign(T, DEFAULTS, d.tune); film = d.cmds; filmI = 0; after = back; begin('replay', [d.kit, d.ups, d.city, d.rep, d.titles, d.wounds]); while (filmI < film.length - 1) { const c = film[filmI]; if (c.mx || c.my || c.leap || c.use) break; step(w, c); filmI++; } scene.snap(w); } // skip the watching
 function endFilm() { if (realTune) { Object.assign(T, realTune); realTune = null; } if (after === 'title') return title(); const back = after; mode = back; over = 9; hint.hidden = true; if (back === 'dead') showDead(); else { filmToEnd(); showPaper(); } }
 function filmToEnd() { while (filmI < film.length) { step(w, film[filmI++]); handle(); } freeze = 0; }
 
@@ -362,7 +398,7 @@ function gun() { if (mode === 'play' && has(w, 'p.gun')) { input.cancel(); pend.
 $('bgun').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); gun(); });
 $('bplan').addEventListener('click', plan); $('bdone').addEventListener('click', finish);
 $('bpause').addEventListener('click', () => (mode === 'replay' ? endFilm() : pause()));
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'play') pause(); snd.hush(true); } else { snd.hush(false); prev = performance.now(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'play') pause(); saveLive(); snd.hush(true); } else { snd.hush(false); prev = performance.now(); } });
 // on a turned screen the browser would scroll along the wrong axis, so do it by hand
 let drag: { el: HTMLElement; y: number; id: number } | null = null; const ly = (e: PointerEvent) => window.innerWidth - e.clientX;
 panel.addEventListener('pointerdown', (e) => { const el = (e.target as HTMLElement).closest<HTMLElement>('.card,.paper,.offer'); if (input.rotated && el && !(e.target as HTMLElement).closest('input')) drag = { el, y: ly(e), id: e.pointerId }; });
@@ -374,5 +410,6 @@ $('stage').addEventListener('touchstart', (e) => e.preventDefault(), { passive: 
 document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
 window.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 
+window.addEventListener('pagehide', saveLive);
 title(); requestAnimationFrame(frame);
 Object.assign(window, { __game: { get w() { return w; }, get mode() { return mode; }, get worst() { const v = worst; worst = 0; return v; }, get frames() { return frames; }, get scene() { return scene; }, input, snd, job, night, get run() { return run; }, saveRun, tonight, answer, enter, pickSlot, T, play: (s: string) => play(s, 'title'), rec: () => rec.save(), forecast, leapVel } });
