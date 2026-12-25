@@ -33,7 +33,7 @@ export function markAt(w: World, dx: number, dy: number, all = targetsFor(w)): M
 export function draw(w: World): boolean { const h = w.hero; if (h.focus < 1 || w.bead || !targetsFor(w).length) return false; w.bead = { t: T.quickTime, marks: [], go: false, n: 0, wait: 0 }; h.gun = false; h.tool = null; fx(w, 'bead', h.x, h.y - 1.2); return true; }
 /** While it's stopped. */
 export function stepBead(w: World, tap: [number, number] | undefined, again: boolean) {
-  const b = w.bead!, h = w.hero; for (const q of [...w.guards, ...w.hostages, ...w.goats]) { q.px = q.x; q.py = q.y; }
+  const b = w.bead!, h = w.hero; for (const q of [...w.guards, ...w.hostages, ...w.goats, ...w.chairs]) { q.px = q.x; q.py = q.y; }
   if (!b.go) {
     b.t -= DT; if (tap) { const m = markAt(w, ...tap); if (m) { const had = b.marks.some((q) => same(q, m)); b.marks = had ? b.marks.filter((q) => !same(q, m)) : [...b.marks, m]; b.t = Math.max(b.t, 2.4); if (b.marks.length) b.t = Math.min(b.t, 2.4); fx(w, had ? 'unmark' : 'mark', m.x, m.y); } }
     if (!again && b.t > 0 && b.marks.length < barrels(w)) return; if (!b.marks.length) { w.bead = null; fx(w, 'unstop', h.x, h.y - 0.9); return; }

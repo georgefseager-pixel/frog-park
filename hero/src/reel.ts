@@ -41,6 +41,7 @@ export class Scout {
       if (e.name === 'crush') add(56, 'fall', 'It\u2019s a long way down', e.x, e.y, e.g);
       if (e.name === 'shatter') add(50, 'ice', 'Into a hundred pieces', e.x, e.y);
       if (e.name === 'blocked' && (h.field > 0 || h.suit > 0 || h.skin > 0)) add(26, 'blocked', 'Is that all?', e.x, e.y);
+      if (e.name === 'scoop') add(38, 'chair', 'Have a seat', e.x, e.y, e.g); if (e.name === 'boo') add(30, 'boo', 'Boo', e.x, e.y, e.g);
       if (e.name === 'parry') add(48, 'parry', 'He swung first', e.x, e.y);
       if (e.name === 'clonk' && g) add(24, 'clonk', 'He\u2019d worn a helmet', e.x, e.y);
       if (e.name === 'item' && w.lv.goal?.k === 'bomb' && w.fuse > 0 && w.fuse < 12) add(74, 'fuse', `${Math.max(1, Math.ceil(w.fuse))} ${Math.ceil(w.fuse) <= 1 ? 'second' : 'seconds'} left`, e.x, e.y);

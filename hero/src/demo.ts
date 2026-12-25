@@ -4,7 +4,7 @@ import { rigAt } from './sim/road';
 import { mood } from './sim/police';
 import { canLeap, clear, down, forecast, leapVel, roomAt, route, spanOf, targets, type Cmd, type Forecast, type World } from './sim/sim';
 /** Somebody else has a go, behind the menu. Keen, well equipped and not very good at it. */
-const NOT: PowerId[] = ['box', 'drill', 'clip', 'rewind', 'recall', 'regrow', 'sense', 'skin', 'sham', 'hide', 'side', 'trip', 'row', 'coin', 'voice', 'raise', 'guise', 'snare', 'crawl', 'bomb', 'pan', 'forget', 'hush', 'quick', 'herd', 'hole'];
+const NOT: PowerId[] = ['box', 'chair', 'soul', 'clip', 'rewind', 'recall', 'regrow', 'sense', 'skin', 'sham', 'hide', 'side', 'trip', 'row', 'coin', 'voice', 'raise', 'guise', 'snare', 'crawl', 'bomb', 'pan', 'forget', 'hush', 'quick', 'herd', 'hole'];
 const CAN = ALL_POWERS.filter((k) => !NOT.includes(k)), pick = <X>(l: readonly X[]) => l[Math.floor(Math.random() * l.length)];
 /** Somewhere to go, and what he's brought: something to throw, something to press, and one for luck. */
 export const venue = () => newCode(pick(PLACES), 2 + Math.floor(Math.random() * 4), Math.random);

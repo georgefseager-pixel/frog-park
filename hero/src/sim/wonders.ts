@@ -7,7 +7,7 @@ import { goat } from './goat';
 import { segBox } from './geom';
 import { T } from './tuning';
 /** The powers you only learn by showing off. */
-export const TAPS: PowerId[] = ['box', 'huff', 'herd', 'pact', 'wet'], AIMS: PowerId[] = ['row', 'hole', 'rang', 'breath', 'sink'];
+export const TAPS: PowerId[] = ['box', 'huff', 'herd', 'wet'], AIMS: PowerId[] = ['row', 'hole', 'rang', 'breath', 'sink'];
 const DT = 1 / 60;
 const fair = (w: World, g: Guard) => upright(g) && !g.risen && g.stair < 0 && g.gone <= 0 && !shielded(w, g) && !(g.cop && mood(w) >= 0);
 const nope = (w: World) => fx(w, 'empty', w.hero.x, w.hero.y - 1);
@@ -29,10 +29,6 @@ export const huffNear = (w: World) => T.huffNear * (has(w, 'huff.wall') ? 2 : 1)
 export function wonder(w: World, k: PowerId) {
   const h = w.hero; if (!ready(h, k) || ['pin', 'choke', 'stairs', 'mantle', 'zip', 'dead', 'strike'].includes(h.st)) return nope(w);
   if (k === 'box') { if (h.st !== 'ground' || !under(w, h.x, h.y) || !free(w, h.x, h.y - 0.01, 1)) return nope(w); h.box = true; h.wait.box = 0.5; h.vx = 0; h.gun = false; h.guise = h.hid = 0; h.tool = null; fx(w, k, h.x, h.y - 0.5, h.f); return; }
-  if (k === 'pact') {
-    const free1 = has(w, 'pact.free') && !w.stats.spotted, l = w.guards.filter((g) => fair(w, g) && (has(w, 'pact.all') || Math.abs(g.y - h.y) < 1.6)); if (!l.length || (h.wounds && !free1)) return nope(w); h.wait.pact = 1; fx(w, k, h.x, h.y - 1, has(w, 'pact.all') ? 26 : 14); if (!free1) { h.wounds = 1; fx(w, 'blood', h.x, h.y - 1, h.f); }
-    for (const g of l) { fx(w, 'taken', g.x, g.y - 1, 0, g.id); knockOut(w, g, true); } return;
-  }
   if (k === 'wet') { if (!under(w, h.x, h.y) || w.wet.some((q) => Math.abs(q.y - h.y) < 0.3 && Math.abs(q.x - h.x) < 1.2)) return nope(w); h.wait.wet = 0.6; w.wet = [...w.wet, { x: h.x, y: h.y, n: has(w, 'wet.mop') ? 99 : 3 }]; fx(w, k, h.x, h.y - 0.3); return; }
   if (k === 'huff') {
     if (!under(w, h.x, h.y)) return nope(w); h.wait.huff = 1; noise(w, h.x, h.y, 14, 'whoosh'); const ways = has(w, 'huff.both') ? [h.f, -h.f] : [h.f];

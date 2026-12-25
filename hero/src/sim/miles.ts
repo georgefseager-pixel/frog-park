@@ -22,7 +22,7 @@ export const MILES: Record<MileId, Mile> = {
   goal: once('Own goal', 'Get them to shoot three of each other in one call', 'ref', 'rang', (t) => t.friendly >= 3),
   hands: once('Look, no powers', 'Take everyone down unseen, without using a power', 'blind', 'breath', (t) => t.used === 0 && !t.fired && t.spotted === 0 && t.men >= 5 && t.up === 0),
   sofa: once('Working from home', 'Finish a call without going inside', 'cardy', 'hole', (t) => !t.inside && t.goal !== 'out'),
-  limp: once('Walk it off', 'Put six men down in one call while hurt', 'devil', 'pact', (t) => t.hurtful >= 6),
+  limp: once('Walk it off', 'Put six men down in one call while hurt', 'devil', 'soul', (t) => t.hurtful >= 6),
   gadget: { name: 'Shed genius', how: 'Win with Gadgets', look: 'steel', power: 'armour', met: from('gadget') },
   alien: { name: 'Phone home', how: 'Win as an Alien', look: 'blue', power: 'lift', met: from('alien') },
   rad: { name: 'Half-life', how: 'Win with Radiation', look: 'orange', power: 'grow', met: from('rad') },
