@@ -8,6 +8,7 @@ import type { Kind, Level } from '../sim/level';
 import { clamp, lerp } from '../sim/geom';
 import { T } from '../sim/tuning';
 import { POWERS, type PowerId } from '../sim/powers';
+import { rearOf } from '../sim/road';
 import { lasts, upright, raisable, boarded, boomSize, cone, torches, voiceReach, down, lightAt, merciless, reach, covered, law, sightRange, looksUp, type Ev, type Forecast, type Grab, type Guard, type Hostage, type Laser, type Line, type Puff, type Step, type Shot, type World } from '../sim/sim';
 import { mood } from '../sim/police';
 import type { Pal } from '../sim/pal';
@@ -376,7 +377,8 @@ case 'hang': return hangPose(h.x * h.f);
     const c = this.cam, h = w.hero, moved = Math.hypot(hx - this.lastHero[0], hy - this.lastHero[1]); this.lastHero = [hx, hy];
     if (moved > 0.01 && !aim) { const k = Math.exp(-dt * 4); c.panX *= k; c.panY *= k; }
     let tx = hx + h.f * 1.6 + h.vx * 0.12, ty = hy - 1.4 + clamp(h.vy, -8, 14) * 0.08, z = 1;
-    if (aim) { tx = lerp(hx, aim.x, 0.5); ty = lerp(hy - 1.2, aim.y - 1, 0.45); z = clamp(Math.hypot(aim.x - hx, (aim.y - hy) * 1.6) / 11, 1, 1.35); }
+    if (w.lv.out?.road) { tx += w.place!.there ? -2.2 : 2.2; z = 1.18; }
+    if (aim) { tx = lerp(hx, aim.x, 0.5); ty = lerp(hy - 1.2, aim.y - 1, 0.45); z = clamp(Math.hypot(aim.x - hx, (aim.y - hy) * 1.6) / 11, w.lv.out?.road ? 1.18 : 1, 1.35); }
     if (this.view) { ({ x: tx, y: ty, z } = this.view); c.panX = c.panY = 0; }
     if (w.place?.left && h.st !== 'dead') { tx = hx + w.lv.out!.rail!.f * 4.5; ty = hy - 1.9; z = 1.35; }
     if (w.gone && h.st !== 'dead') { tx = c.x - w.gone * 0.12; ty = c.y; c.panX = c.panY = 0; } // let him go
@@ -712,7 +714,7 @@ case 'hang': return hangPose(h.x * h.f);
     if (a.end === 'pin' && a.guard >= 0) { const X = a.x * S, Y = (a.y - 0.75) * S, R = 0.95 * S, q = Math.sin(performance.now() / 90) * 3; for (let i = 0; i < 4; i++) { const t = i * 1.571 + 0.785; g.moveTo(X + Math.cos(t - 0.45) * (R + q), Y + Math.sin(t - 0.45) * (R + q)).arc(X, Y, R + q, t - 0.45, t + 0.45).stroke({ width: 5, color: C.mint }); } }
     else if (a.end === 'cling' || a.end === 'mantle') g.circle(a.x * S, (a.y - 0.7) * S, 0.24 * S).stroke({ width: 4, color: col });
     else if (a.end === 'land') g.ellipse(a.x * S, a.y * S, 0.42 * S, 0.09 * S).stroke({ width: 4, color: col });
-    void w;
+    if (a.on) { const q = w.lv.out!.road!.cars[a.on.n], X = a.on.x; if (Math.abs(X - rearOf(q, w.place!.t)) > 0.12) for (const [, x0, x1, y0, y1] of q.parts) g.roundRect((X + x0) * S, y0 * S, (x1 - x0) * S, (y1 - y0) * S, 6).fill({ color: C.mint, alpha: 0.07 }).stroke({ width: 2, color: C.mint, alpha: 0.55 }); }
   }
 
   private label(i: number): Text { while (this.texts.length <= i) { const t = new Text({ text: '', style: { fontFamily: 'Barlow Condensed', fontWeight: '700', fontSize: 15, fill: 0xffffff, stroke: { color: 0x070b18, width: 4, join: 'round' } }, resolution: 3 }); t.anchor.set(0.5, 0); this.texts.push(t); this.ui.addChild(t); } return this.texts[i]; }

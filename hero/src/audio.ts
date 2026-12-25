@@ -122,6 +122,9 @@ export class Sound {
       case 'ropes': this.n(0.9, 'bandpass', 900, 400, 0.18, 2); break;
       case 'iced': this.n(0.4, 'highpass', 4000, 7000, 0.25); this.o('triangle', 1760, 2637, 0.25, 0.12); break;
       case 'horn': this.o('sawtooth', 311, 308, 0.9, 0.16); this.o('sawtooth', 370, 366, 0.9, 0.16); this.o('sawtooth', 466, 462, 0.9, 0.12); break;
+      case 'brakes': this.n(0.5, 'bandpass', 2600, 2100, 0.1, 9); this.n(0.3, 'highpass', 3000, 1500, 0.06, 1, 0.45); break;
+      case 'revs': this.o('sawtooth', 58, 112, 0.7, 0.13); this.o('square', 29, 56, 0.7, 0.07); break;
+      case 'there': case 'andback': [523, 659, 784].forEach((q, i) => this.o('triangle', q, q, 0.25, 0.2, i * 0.09)); break;
       case 'tunnelhit': this.o('sine', 120, 30, 0.4, 0.9); this.n(0.5, 'bandpass', 600, 200, 0.7); break;
       case 'bump': this.o('sine', 95, 40, 0.16, 0.5); this.n(0.18, 'bandpass', 1500, 500, 0.35, 1.2); break;
       case 'thrown': [420, 930, 1610].forEach((q, i) => this.o('triangle', q, q * 0.97, 0.3 - i * 0.07, 0.22)); this.n(0.06, 'lowpass', 1400, 300, 0.6); break;

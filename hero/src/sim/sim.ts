@@ -1,3 +1,4 @@
+import { rearOf, traffic } from './road';
 import { AIMS, scores, sinks, stepWonders, TAPS, wonder, wonderCast } from './wonders';
 import { awake, dodge, foe, fooled, pop, vile, villainy, type Vile } from './foe';
 import { cameras, cut, repel, shielded } from './lord';
@@ -31,7 +32,7 @@ export interface Hero {
   wounds: number; inv: number; step: number; leapt: boolean; push: number; still: number;
   gun: boolean; rounds: number; gunCd: number;
   kit: PowerId[]; tool: PowerId | null; wait: Partial<Record<PowerId, number>>; fuel: number; mighty: number; skin: number;
-  up: number; grip: number; haste: number; /** Your neck's prickling: the world's slow and you aren't. */ dread: number; hid: number; field: number; phase: number; hush: number; /** Seconds of nobody else having any. */ stop: number; /** Seconds of lying there. */ sham: number; /** Seconds of holding a pan up; it's a clipboard, not a uniform. */ pan: number; clip: boolean; /** Seconds of sticking to things; just let go of a ceiling; springing at someone who won't get up. */ crawl: number; hung: boolean; maul: boolean | 'spring'; /** Seconds of a counter, a disguise and a roll, and moves in hand. */ par: number; guise: number; roll: number; focus: number; /** Uses won back so far this call. */ earned: number; /** Wings out; the way down you wanted, while there's still a ledge under you; head down. */ glide: number; dive: number; rush: number; /** How far there is left to fall down the stairs with him, 1 to 0. */ tumble: number; /** How long you've been walking off the edge of the map. */ edge: number; /** Armour on and what's left of it; twelve feet tall; three inches tall. */ suit: number; plate: number; giant: number; tiny: number; ammo: Partial<Record<PowerId, number>>;
+  up: number; grip: number; haste: number; /** Your neck's prickling: the world's slow and you aren't. */ dread: number; hid: number; field: number; phase: number; hush: number; /** Seconds of nobody else having any. */ stop: number; /** Seconds of lying there. */ sham: number; /** Seconds of holding a pan up; it's a clipboard, not a uniform. */ pan: number; clip: boolean; /** Seconds of sticking to things; just let go of a ceiling; springing at someone who won't get up. */ crawl: number; hung: boolean; maul: boolean | 'spring'; /** Seconds of a counter, a disguise and a roll, and moves in hand. */ par: number; guise: number; roll: number; focus: number; /** Uses won back so far this call. */ earned: number; /** How many of them came from a man in the dark, one in the light, one from behind, and by hand. */ fedDark: number; fedSun: number; fedBack: number; fedHand: number; /** Wings out; the way down you wanted, while there's still a ledge under you; head down. */ glide: number; dive: number; rush: number; /** How far there is left to fall down the stairs with him, 1 to 0. */ tumble: number; /** How long you've been walking off the edge of the map. */ edge: number; /** Armour on and what's left of it; twelve feet tall; three inches tall. */ suit: number; plate: number; giant: number; tiny: number; ammo: Partial<Record<PowerId, number>>;
 }
 /** Anyone who walks the building by its doors and stairs. */
 export interface Walker { id: number; x: number; y: number; px: number; py: number; vx: number; vy: number; f: number; t: number; stair: number; sdir: number; /** How far along the flight he is, 0 to 1, the way he's headed. */ go: number; moving: boolean; doorT: number }
@@ -79,12 +80,12 @@ export const recruit = (lv: Level, city: City[], d: Level['guards'][0], id: numb
 export function newWorld(lv: Level, kit: PowerId[] = [], ups: string[] = FULL, city: City[] = [], rep = 0, titles: TitleId[] = [], wounds = 0): World {
   if (lv.extra) city = [...new Set([...city, ...lv.extra])]; const man = (d: Level['guards'][0], id: number) => recruit(lv, city, d, id);
   const w: World = {
-    place: place0(lv), cars: [], check: lv.jail ? T.checkIn : 0, checker: -1, loose: false,
+    place: place0(lv), cars: lv.out?.road ? traffic(lv.out.road, 0) : [], check: lv.jail ? T.checkIn : 0, checker: -1, loose: false,
     pal: kit.includes('side') ? pal0(lv.start.x, lv.start.y, ups) : null, crew: [], awed: false, lead: 0, drone: null, gone: 0, went: false, pizza: null, hole: null, herd: [], wet: [], cut: null, downs: [], tick: 0, seed: 7, ups, city, rep, titles, broke: [], items: (lv.items ?? []).map(() => false), done: 0, fuse: 0, boom: false, eye: 0, eyeRoom: -1, called: 0, carried: wounds, v: vile(), decoy: null, wolf: null, snares: [], ambush: lv.stairs.map(() => -9), lost: [], mark: null, past: [], smoke: [], charge: null, cops: cops0(lv), entered: 0, cleared: 0, lv, ev: [], ghost: false, over: 0,
     hero: {
       x: lv.start.x, y: lv.start.y, px: lv.start.x, py: lv.start.y, vx: 0, vy: 0, h: lv.jail ? 1.3 : 1.7, f: lv.jail && lv.start.x > (lv.building.x0 + lv.building.x1) / 2 ? -1 : 1, st: lv.jail ? 'bound' : 'ground', t: 0, coyote: 0, tie: 0, pull: 0,
       peak: lv.start.y, side: 0, stair: -1, sdir: 0, pipe: -1, mx0: 0, my0: 0, mx1: 0, my1: 0, g: -1, hits: 0,
-      wounds, inv: 0, step: 0, leapt: false, push: 0, gun: false, rounds: T.rounds, gunCd: 0, kit, tool: null, wait: {}, fuel: 1, mighty: 0, up: 0, grip: -1, haste: 0, dread: 0, hid: 0, field: 0, phase: 0, hush: 0, stop: 0, sham: 0, pan: 0, clip: false, crawl: 0, hung: false, maul: false, par: 0, guise: 0, roll: 0, focus: FOCUS.start, earned: 0, glide: 0, dive: 0, rush: 0, tumble: 0, edge: 0, suit: 0, plate: 0, giant: 0, tiny: 0, ammo: Object.fromEntries(Object.keys(AMMO).map((k) => [k, carry(k as PowerId, ups)])), skin: kit.includes('skin') ? 1 : 0, still: 0,
+      wounds, inv: 0, step: 0, leapt: false, push: 0, gun: false, rounds: T.rounds, gunCd: 0, kit, tool: null, wait: {}, fuel: 1, mighty: 0, up: 0, grip: -1, haste: 0, dread: 0, hid: 0, field: 0, phase: 0, hush: 0, stop: 0, sham: 0, pan: 0, clip: false, crawl: 0, hung: false, maul: false, par: 0, guise: 0, roll: 0, focus: FOCUS.start, earned: 0, fedDark: 0, fedSun: 0, fedBack: 0, fedHand: 0, glide: 0, dive: 0, rush: 0, tumble: 0, edge: 0, suit: 0, plate: 0, giant: 0, tiny: 0, ammo: Object.fromEntries(Object.keys(AMMO).map((k) => [k, carry(k as PowerId, ups)])), skin: kit.includes('skin') ? 1 : 0, still: 0,
     },
     hostages: lv.hostages.map((d, id) => ({ id, x: d.x, y: d.y, px: d.x, py: d.y, vx: 0, vy: 0, f: id % 2 ? 1 : -1, t: 0, stair: -1, sdir: 0, go: 0, moving: false, doorT: 0, st: 'held', wait: 0, hide: false, out: 0 })), iced: [],
     guards: [...lv.guards.map(man), ...posts(lv).map((d, i): Guard => ({ ...man(d, lv.guards.length + i), helm: false, cop: true, vest: true, ...(lv.police!.here ? {} : { st: 'away' as const, y: 900, py: 900 }) }))],
@@ -403,12 +404,14 @@ const knows = (g: Guard) => g.st !== 'calm' && g.st !== 'curious' && g.st !== 's
 const earnable = (w: World) => w.hero.kit.filter(trained).length + (has(w, 'duel.twice') ? 2 : 0) + (has(w, 'x.flow') ? 2 : 0);
 function earn(w: World, g?: Guard, how?: 'fist' | 'behind') {
   const h = w.hero; if ((!g || unseen(w, g)) && h.focus < FOCUS.max && h.earned < earnable(w)) { h.focus++; h.earned++; fx(w, 'earn', h.x, h.y - 1.8); } if (!how) return;
-  const lit = lightAt(w, h.x, h.y) === 'lit'; if (!lit) regain(w, (k) => POWERS[k].from === 'occult'); if ((lit && has(w, 'p.sun')) || has(w, 'p.grit')) regain(w); if (how === 'behind' && has(w, 'p.stalk')) regain(w);
+  const lit = lightAt(w, h.x, h.y) === 'lit'; if (!lit && h.fedDark < FED && regain(w, (k) => POWERS[k].from === 'occult')) h.fedDark++; if (lit && has(w, 'p.sun') && h.fedSun < FED && regain(w)) h.fedSun++; if (has(w, 'p.grit') && h.fedHand < FED && regain(w)) h.fedHand++; if (how === 'behind' && has(w, 'p.stalk') && h.fedBack < FED && regain(w)) h.fedBack++;
 }
+/** How many uses each way of winning them back is good for in one call. */
+export const FED = 2;
 /** Win back a use of whichever power is furthest down. */
-function regain(w: World, ok: (k: PowerId) => boolean = () => true, all = false) {
+function regain(w: World, ok: (k: PowerId) => boolean = () => true, all = false): boolean {
   const h = w.hero, left = (k: PowerId) => h.ammo[k]! / carry(k, w.ups), l = h.kit.filter((k) => AMMO[k] && ok(k) && left(k) < 1 && !(k === 'laser' && has(w, 'laser.pierce'))).sort((a, b) => left(a) - left(b)).slice(0, all ? undefined : 1);
-  for (const k of l) h.ammo[k]!++; if (l.length) fx(w, 'back', h.x, h.y - 1.8);
+  for (const k of l) h.ammo[k]!++; if (l.length) fx(w, 'back', h.x, h.y - 1.8); return l.length > 0;
 }
 /** Anything but a gadget costs a use the moment it starts its clock. Gadgets count themselves. */
 function spend(w: World, k: PowerId | null, f: () => void) {
@@ -1102,6 +1105,7 @@ function stepHero(w: World, c: Cmd) {
       const at = (dir === h.side && Math.abs(mx) > 0.4) || c.my < -0.4;
       if (at && h.t > 0.12 && tryMantle(w, h.side, 1.75)) break;
       if (dir === -h.side && Math.abs(mx) > 0.7 && h.t > 0.2) { toAir(h); h.vx = -h.side * 1.5; h.leapt = false; break; }
+      if (w.lv.out?.road && at && h.t > 0.1) { h.vx = 0; h.vy = -T.climb; move(w, h, h.h, false); h.vy = 0; } // there's something to hold on to all the way up a lorry
       if (h.crawl > 0 && h.t > 0.1 && c.my < 0.4 && (c.my < -0.3 || (dir === h.side && Math.abs(mx) > 0.4))) { // and up
         h.vx = 0; h.vy = -T.crawlSpeed * (has(w, 'crawl.long') ? 1.4 : 1); const m = move(w, h, h.h, false); h.vy = 0; if (m.ceil) { h.y -= h.h - 1.1; stick(h); break; }
       }
@@ -1743,7 +1747,7 @@ function mission(w: World) {
 
 export interface Forecast {
   /** Throwing him again will kill him. */ fatal?: boolean;
-  pts: [number, number][]; end: 'land' | 'pin' | 'cling' | 'mantle' | 'fall' | 'dead'; guard: number;
+  pts: [number, number][]; end: 'land' | 'pin' | 'cling' | 'mantle' | 'fall' | 'dead'; guard: number; /** On the road: where the thing you'll land on will be by then. */ on?: { n: number; x: number };
   noises: { x: number; y: number; r: number }[]; x: number; y: number; vel: [number, number];
 }
 /** Where will this leap really go? Runs the actual game forward on a copy, so it cannot disagree with it. */
@@ -1757,6 +1761,7 @@ export function forecast(w: World, vel: [number, number]): Forecast {
     if (s !== 'air' && !(s === 'ground' && c.hero.leapt && Math.abs(c.hero.vx) > 0.5)) { out.end = s === 'pin' ? 'pin' : s === 'cling' || s === 'climb' ? 'cling' : s === 'mantle' ? 'mantle' : s === 'dead' ? 'dead' : 'land'; out.guard = c.hero.g; if (c.hero.tumble > 0) { const q = c.lv.stairs[c.hero.stair]; out.pts.push([q.x0, q.y0 - 0.55]); c.hero.x = q.x0; c.hero.y = q.y0; } if (s === 'mantle') { c.hero.x = c.hero.mx1; c.hero.y = c.hero.my1; } break; }
     step(c, { mx: 0, my: 0 });
   }
+  if (c.lv.out?.road) { const h = c.hero, l = out.end === 'dead' ? [] : c.cars.map((s) => ({ s, d: Math.max(s.x0 - h.x, h.x - s.x1, 0) + Math.max(s.y0 - h.y, h.y - s.y1, 0) })).sort((a, b) => a.d - b.d); if (l[0]?.d < 0.6 && l[0].s.n !== undefined) out.on = { n: l[0].s.n, x: rearOf(c.lv.out.road.cars[l[0].s.n], c.place!.t) }; }
   out.x = c.hero.x; out.y = c.hero.y; return out;
 }
 /** Something big goes through the glass here. */

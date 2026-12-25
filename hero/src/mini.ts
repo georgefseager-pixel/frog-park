@@ -18,6 +18,7 @@ export class Mini {
   draw(w: World) {
     if (w.lv !== this.lv) this.build(w.lv); else if (this.n++ % 3) return; const g = this.c.getContext('2d')!, { width: W, height: H } = this.c; g.clearRect(0, 0, W, H); g.drawImage(this.back, 0, 0);
     const dot = (x: number, y: number, r: number, c: string) => { let [a, b] = this.at(x, y); a = Math.max(r + 1, Math.min(W - r - 1, a)); b = Math.max(r + 1, Math.min(H - r - 1, b)); g.beginPath(); g.arc(a, b, r, 0, 7); g.fillStyle = c; g.fill(); g.lineWidth = 2; g.strokeStyle = '#070b18'; g.stroke(); };
+    if (w.lv.out?.road) for (const q of w.cars) { const [a, d] = this.at(q.x0, q.y0), [e, f] = this.at(q.x1, q.y1); g.fillStyle = q.n === (w.place!.there ? 0 : w.lv.out.road.to) ? '#ffd34d' : 'rgba(241,234,217,.8)'; g.fillRect(a, d, e - a, Math.max(2, f - d)); }
     if (w.done || w.cleared) for (const e of w.lv.exits) dot(e.x, e.y - 1, 5, '#2ff3d0');
     else { w.lv.items?.forEach((q, i) => { if (!w.items[i]) dot(q.x, q.y - 1, 5, '#ffd34d'); }); for (const q of w.hostages) if (q.st === 'held') dot(q.x, q.y - 0.8, 5, '#ffd34d'); for (const q of w.guards) if ((q.boss || q.fake) && !down(q) && q.st !== 'away') dot(q.x, q.y - 0.9, 5, '#ffd34d'); }
     if (w.pal?.st === 'up') dot(w.pal.x, w.pal.y - 0.7, 5, '#ffe14a'); if (w.place && w.lv.out?.crane && w.place.load < 2) dot(w.lv.out.crane.x, w.place.ly - 0.6, 5, '#ffc24a'); if (w.mark) dot(w.mark.x, w.mark.y - 0.5, 5, '#b79bff'); const h = w.hero; dot(h.x, h.y - 0.9, 7, h.wounds ? '#ff3b4e' : '#fff');

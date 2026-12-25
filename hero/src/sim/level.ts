@@ -1,6 +1,7 @@
+import { road, type Road } from './road';
 import { FOES, type FoeId } from './foes';
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
-export interface Solid extends Rect { k: 'ground' | 'out' | 'slab' | 'wall' | 'hut' | 'skip' | 'jib' | 'hull' | 'engine' | 'car' | 'load' }
+export interface Solid extends Rect { k: 'ground' | 'out' | 'slab' | 'wall' | 'hut' | 'skip' | 'jib' | 'hull' | 'engine' | 'car' | 'load'; /** On the road: which of them it's part of. */ n?: number }
 export interface Room extends Rect { name: string; on: boolean; sw: number; style: string }
 export interface Pane extends Rect { flat: boolean }
 export interface DoorDef { x: number; y: number; h: number }
@@ -18,7 +19,7 @@ export const goalLine = (l: Level): string => { const g = l.goal; return g?.k ==
 export interface Rail { f: number; ceil: number; tunnels: number[]; stop: number; more: number; on: Spot; /** Where you catch hold if you come off. */ back: { pipe: number } }
 export interface Crane { x: number; w: number; h: number; y: number; jib: number; mast: number; lever: Spot }
 export interface Wheel { x: number; y: number; r: number; n: number }
-export interface Outdoors { rail?: Rail; crane?: Crane; wheel?: Wheel; /** Deep water, all with the same surface. */ sea?: number; water?: Rect[]; /** Floor that throws you back. */ bounce?: Rect[] }
+export interface Outdoors { rail?: Rail; road?: Road; crane?: Crane; wheel?: Wheel; /** Deep water, all with the same surface. */ sea?: number; water?: Rect[]; /** Floor that throws you back. */ bounce?: Rect[] }
 export interface Level {
   /** Generated buildings carry these; the hand-made ones are looked up by id. */
   /** Every officer who might turn up, by the car at x. `here`: already outside when you arrive. */
@@ -139,7 +140,7 @@ export function roof(): Level {
     props: [p('crates', 3, 0), p('shelf', 5.6, 0), p('desk', 14.4, 0), p('crates', 20, 0), p('sofa', 4, F[1]), p('art', 10, F[1]), p('bed', 20.6, F[1]), p('plant', 15.2, F[1])],
   };
 }
-export const LEVELS: Record<string, () => Level> = { mercer, bank, flats, roof };
+export const LEVELS: Record<string, () => Level> = { mercer, bank, flats, roof, road };
 export const JOBS = ['mercer', 'bank', 'flats'];
 
 /** The second visit: they've regrouped, with two more men in the rooms that were empty. */

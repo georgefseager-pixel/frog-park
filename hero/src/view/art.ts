@@ -39,7 +39,7 @@ export function sky(lv: Level): { root: Container; far: Container; mid: Containe
       x += w + (r() < 0.3 ? 1.5 : 0.1); }
     c.addChild(g);
   };
-  if (!lv.out?.rail) { city(far, 0x1b2a55, 0, 9, 21, 0.35); city(mid, 0x121c3d, 0, 5, 15, 0.55); } root.addChild(far, mid); return { root, far, mid };
+  if (!lv.out?.rail && !lv.out?.road) { city(far, 0x1b2a55, 0, 9, 21, 0.35); city(mid, 0x121c3d, 0, 5, 15, 0.55); } root.addChild(far, mid); return { root, far, mid };
 }
 
 export interface RoomArt { room: Room; lit: Container; dark: Graphics; level: number; spill: Sprite[]; bulb: Graphics; /** No walls: it never gets that dark. */ open: boolean }

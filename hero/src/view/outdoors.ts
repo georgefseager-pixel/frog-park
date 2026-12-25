@@ -4,18 +4,19 @@ import { clamp } from '../sim/geom';
 import { cars, HOVER, inTunnel, pace, powerless, SPEED, tunnelAt, under } from '../sim/place';
 import type { World } from '../sim/sim';
 import { Draw } from './furniture';
+import { RoadArt } from './road';
 import { S } from './scale';
 /** How far off the station is, in seconds at full speed. */
 const away = (d: number) => (d < -5 ? -2 + (d + 5) : d < -1 ? -((-1 - d) ** 2) / 8 : d < 2 ? 0 : d < 7 ? (d - 2) ** 2 / 10 : 2.5 + d - 7);
 const HUE = [0xff5c5c, 0xffd34d, 0x4fd6ff, 0x7dff9a, 0xff8ae0];
 /** Everything out of doors that moves, floats, swings or goes past. */
 export class Outside {
-  back = new Container(); win = new Graphics(); mid = new Graphics(); front = new Graphics();
+  private road = new RoadArt(); back = new Container(); win = new Graphics(); mid = new Graphics(); front = new Graphics();
   private b = new Graphics(); private still = new Graphics(); private run = 0; private off = 0; /** How far the ground's gone by since you left the train. */ slide = 0; private t = 0; private hang = 0; private heli: { x: number; y: number; v: number } | null = null; /** How loud the helicopter is, 0 to 1. */ chop = 0; /** Nobody's out of it till he's below this. */ hatch = -99;
   constructor(private lv: Level) { this.back.addChild(this.b, this.still); if (lv.out) { this.fixed(); this.board(); } }
   /** The name, on a board by the way in. */
   private board() {
-    const l = this.lv, o = l.out!; if (o.rail) return; const left = l.start.x < l.building.x0, x = left ? l.building.x0 - 2.9 : l.building.x1 + 2.9, t = new Text({ text: (l.place ?? l.name).toUpperCase().replace(/^THE /, ''), style: { fontFamily: 'Anton', fontSize: 34, fill: o.wheel ? 0xffd34d : o.crane ? 0x141a2c : 0xf1ead9, letterSpacing: 2 }, resolution: 2 }); t.anchor.set(0.5); const k = Math.min(1, (4 * S) / t.width); t.scale.set(k); t.position.set(x * S, -2.75 * S);
+    const l = this.lv, o = l.out!; if (o.rail || o.road) return; const left = l.start.x < l.building.x0, x = left ? l.building.x0 - 2.9 : l.building.x1 + 2.9, t = new Text({ text: (l.place ?? l.name).toUpperCase().replace(/^THE /, ''), style: { fontFamily: 'Anton', fontSize: 34, fill: o.wheel ? 0xffd34d : o.crane ? 0x141a2c : 0xf1ead9, letterSpacing: 2 }, resolution: 2 }); t.anchor.set(0.5); const k = Math.min(1, (4 * S) / t.width); t.scale.set(k); t.position.set(x * S, -2.75 * S);
     const w = t.width / S + 0.4, d = new Draw(this.still); d.r(x - w / 2 + 0.15, -2.4, 0.09, 2.4, 0x35467a).r(x + w / 2 - 0.24, -2.4, 0.09, 2.4, 0x35467a).rr(x - w / 2, -3.12, w, 0.74, 0.06, o.wheel ? 0x7a1f3d : o.crane ? 0xffc24a : 0x1f4058).rr(x - w / 2 + 0.05, -3.07, w - 0.1, 0.64, 0.05, o.wheel ? 0x9c2c4f : o.crane ? 0xffd34d : 0x2a5674); this.back.addChild(t);
   }
   private fixed() {
@@ -31,6 +32,7 @@ export class Outside {
   /** `cx`: where the camera is. */
   draw(w: World, dt: number, gdt: number, cx = 0) {
     const o = w.lv.out, p = w.place; if (!o || !p) { if (w.cops) { this.t += gdt; this.copter(w, new Draw(this.front.clear()), gdt); } return; } this.t += gdt; const M = new Draw(this.mid.clear()), F = new Draw(this.front.clear()), K = new Draw(this.b.clear()), W = new Draw(this.win.clear()), B = w.lv.building; void dt;
+    if (o.road) this.road.draw(w.lv, w, gdt, cx, K, M, F);
     if (o.rail) {
       const r = o.rail, f = r.f, stop = w.hero.stop > 0; if (!stop) this.run += gdt * SPEED * pace(w.lv, p.t); if (!p.left) this.off = this.run; this.slide = f * (this.run - this.off);
       // things far off move less past the camera, whether that's the train going or you leaving it

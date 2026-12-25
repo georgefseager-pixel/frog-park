@@ -5,7 +5,7 @@ export const ORIGINS: Record<Origin, { name: string; line: string; limit: string
   gadget: { name: 'Gadgets', line: 'No powers. Lots of pockets.', limit: 'Quiet. Always the right tool.' },
   alien: { name: 'Alien', line: 'Not from around here.', limit: 'Strong. Loud.' },
   rad: { name: 'Radiation', line: 'There was an accident.', limit: 'Fierce. Burns out.' },
-  occult: { name: 'Occult', line: 'You read the wrong book.', limit: 'Beat a man in the dark to win a use back.' },
+  occult: { name: 'Occult', line: 'You read the wrong book.', limit: 'Beat a man in the dark to win a use back, twice a call.' },
   beast: { name: 'Animal', line: 'Something bit you.', limit: 'Quick. Up close.' },
   skill: { name: 'Trained', line: 'Nineteen years up a mountain.', limit: 'Beat a man to earn a move.' },
   none: { name: 'Nothing', line: 'Someone has to do it.', limit: 'No powers. No wildcards.' },

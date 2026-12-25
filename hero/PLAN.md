@@ -471,7 +471,7 @@ This document.
 | Everyone Goes Home | Untie one and the whole room goes free; hostage-takers hesitate | You can't leave while anyone is held | You lose a hostage |
 | Loose Cannon | Crash in and everyone nearby staggers | Everything you break is louder | You finish a call without breaking anything |
 | Untouchable | Gunmen who miss you hesitate before firing again | Everyone spots you sooner | You're wounded |
-| *Hostage Killer* | | Hostages scream, and fight the ropes | You save four in a row |
+| *Hostage Killer* | | Hostages scream, and fight the ropes | Never, that week |
 | *Quitter* (one call is enough) | | One fewer call to choose from | You finish two in a row |
 
 - **Goals.** Take them all down, free the hostages, take down a named boss, recover something, or defuse the bombs. Once it's done you can leave; the rest are optional
@@ -728,6 +728,17 @@ Things to find out by playing:
 - **His powers have hands.** He points where he's aiming, throws what he throws, bends down to put things on the floor, and gets his phone out to order.
 - **Them.** They jump when they're startled, kick back when they fire, follow through when they swing, fall the way they were hit, and drop what they were holding.
 - `src/view/motion.ts` holds the moves and the blending. It's drawing only: nothing about how the game plays has changed, and old replays still work.
+
+**Added in 0.25.0: a try-out of the motorway**
+
+- **Practice, Outdoors, Motorway.** Five vehicles and nobody to fight: a breakdown truck, a hatchback, a car transporter, a lorry and a bank van. Get to the bank van, then get back. Legs only for now. It exists to answer one question: is jumping between moving traffic fun?
+- **They change places.** Each one moves up or drops back on a pattern, so gaps open and close. Brake lights or a puff of exhaust come first. You're carried by whatever you're on, and leave with its speed.
+- **The aim allows for it.** An outline shows where the thing you'll land on will be by then.
+- **Height.** Car roofs are low, the transporter has two decks, the lorry is tall with rungs up the back. Low bridges sweep anyone off the top of the lorry.
+- **The road.** Touch it and you're rolled back to the breakdown truck to start again.
+- If it's kept: robbers cutting into the van, a fast car for the money, drivers you can knock out so that their vehicle drops back, a bus full of passengers, helicopters, powers that know about moving vehicles, and a different line-up each time. Code: `sim/road.ts`, `view/road.ts`.
+- **Hostage Killer is for good**, like Cop Killer.
+- **Winning uses back is capped.** The Occult in the dark, Sunbather, Stalker and Elbow grease each work twice a call.
 
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**

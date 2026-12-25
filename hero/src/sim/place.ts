@@ -1,12 +1,13 @@
 import type { Level, Rect, Solid } from './level';
+import { bridge, mood, rearOf, traffic, type Road } from './road';
 import { segBox } from './geom';
 import { DT, free, fx, has, hurt, HW, kill, killHostage, knockOut, letGo, noise, recruit, roomAt, say, toAir, upright, cutFloor, type Guard, type Hostage, type World } from './sim';
 import { toward } from './geom';
 import { team } from './pal';
 import { T } from './tuning';
 /** What the outdoors is up to. It all stops when you stop time. */
-export interface PlaceS { /** Nothing's due until you've made a move. */ go: boolean; /** What finished you, if it wasn't a man. */ by: '' | 'tunnel' | 'load'; /** Seconds on the clock. */ t: number; /** How far round the wheel has gone. */ spin: number; /** The load: hanging, falling or in bits; how low it's got; how fast; how many floors it's been through. */ load: 0 | 1 | 2; ly: number; lv: number; hit: number; /** Water you've frozen, and for how long. */ ice: { x0: number; x1: number; t: number }[]; /** Somebody else has got on. */ on: boolean; warned: number; /** Only in a forecast: this leap ends on the track. */ off: boolean; /** You've jumped off, and it's going on without you. */ left: boolean; /** Knocked back along the train: tumbling, then grabbing for the ladder; for how long, and where the grab started. */ sw: 0 | 1 | 2; swt: number; swx: number; swy: number; swd: number }
-export const place0 = (lv: Level): PlaceS | null => (lv.out ? { go: false, by: '', t: 0, spin: 0, load: 0, ly: lv.out.crane?.y ?? 0, lv: 0, hit: 0, ice: [], on: false, warned: -1, off: false, left: false, sw: 0, swt: 0, swx: 0, swy: 0, swd: 0 } : null);
+export interface PlaceS { /** Nothing's due until you've made a move. */ go: boolean; /** What finished you, if it wasn't a man. */ by: '' | 'tunnel' | 'load'; /** Seconds on the clock. */ t: number; /** How far round the wheel has gone. */ spin: number; /** The load: hanging, falling or in bits; how low it's got; how fast; how many floors it's been through. */ load: 0 | 1 | 2; ly: number; lv: number; hit: number; /** Water you've frozen, and for how long. */ ice: { x0: number; x1: number; t: number }[]; /** Somebody else has got on. */ on: boolean; warned: number; /** Only in a forecast: this leap ends on the track. */ off: boolean; /** You've jumped off, and it's going on without you. */ left: boolean; /** Knocked back along the train: tumbling, then grabbing for the ladder; for how long, and where the grab started. */ sw: 0 | 1 | 2; swt: number; swx: number; swy: number; swd: number; /** On the road: which one you're on, how fast it's changing place, whether you've been to the front, how long that took, and how often you've come off. */ ride: number; rv: number; there: boolean; since: number; off2: number }
+export const place0 = (lv: Level): PlaceS | null => (lv.out ? { go: false, by: '', t: 0, spin: 0, load: 0, ly: lv.out.crane?.y ?? 0, lv: 0, hit: 0, ice: [], on: false, warned: -1, off: false, left: false, sw: 0, swt: 0, swx: 0, swy: 0, swd: 0, ride: -1, rv: 0, there: false, since: 0, off2: 0 } : null);
 /** The power's off, all of it. */
 export const powerless = (w: World) => w.blown.length > 0 && w.blown.every((b) => b > 0);
 // ---------------------------------------------------------------- the train
@@ -41,6 +42,7 @@ const topAt = (w: World, x: number, y: number) => w.lv.solids.reduce((a, s) => (
 function grab(w: World, secs: number) { const h = w.hero, q = w.place!; q.sw = 2; q.swt = 0; q.swd = secs; q.swx = h.x; q.swy = h.y; }
 /** Along the roofs, off the end, and one hand on the ladder. Or not. */
 export function swept(w: World) {
+  if (w.lv.out!.road) return rolled(w);
   const h = w.hero, q = w.place!, r = w.lv.out!.rail!, p = w.lv.pipes[r.back.pipe], B = w.lv.building, dir = -r.f, dead = h.st === 'dead', end = dir < 0 ? B.x0 - 0.3 : B.x1 + 0.3; q.swt += DT; h.t += DT; h.inv = Math.max(h.inv, 0.3); h.f = -dir;
   if (q.sw === 1) {
     h.x += h.vx * DT; h.vy = Math.min(20, h.vy + T.gravity * DT); h.y += h.vy * DT; const y = topAt(w, h.x, h.y);
@@ -80,6 +82,37 @@ function train(w: World, dt: number) {
   if (h.st === 'air' && windy(w) && h.crawl <= 0) h.vx -= r.f * go * dt * (h.glide > 0 ? 9 : 3);
   if (h.y > 1.1 && h.haste <= 0 && h.st !== 'fly' && (go > 0.3 || w.done || w.cleared)) { if ((w.done || w.cleared) && behind(w)) { if (w.ghost) p.off = false; else leapOff(w, false); } else if (go > 0.3) thrown(w, -r.f, true); return; } // the ground's doing sixty
   if (under(w, h.x) && h.y - h.h < r.ceil && h.phase <= 0 && roomAt(w.lv, h.x, h.y - 0.8) < 0 && h.y < -1.5) { const had = h.wounds, inv = h.inv; if (inv > 0) return; if (w.ghost) { p.off = true; return; } hurt(w, -r.f); if (h.wounds === had && (h.st as string) !== 'dead') { fx(w, 'tunnelhit', h.x, h.y - 1); return; } if ((h.st as string) !== 'dead') { h.wounds = had; h.inv = 0; } thrown(w, -r.f); }
+}
+// ---------------------------------------------------------------- the motorway
+/** What he's got hold of, or his feet on. */
+function holding(w: World, x: number): number {
+  const h = w.hero; if (h.st === 'air' || h.st === 'fly' || h.st === 'zip' || h.st === 'dead') return -1; const by = (s: Solid) => (h.st === 'cling' ? h.y > s.y0 && h.y - h.h < s.y1 && (Math.abs(x + HW - s.x0) < 0.16 || Math.abs(x - HW - s.x1) < 0.16) : h.st === 'mantle' ? h.mx1 > s.x0 - 0.1 && h.mx1 < s.x1 + 0.1 && Math.abs(h.my1 - s.y0) < 0.12 : Math.abs(h.y - s.y0) < 0.1 && x > s.x0 - HW && x < s.x1 + HW);
+  return w.cars.find(by)?.n ?? -1;
+}
+/** Everything where it is now, and him with it. */
+function motorway(w: World, r: Road, dt: number): Solid[] {
+  const p = w.place!, h = w.hero, on = p.sw ? -1 : holding(w, h.x), was = p.t - (p.go ? dt : 0), l = traffic(r, p.t);
+  if (on >= 0) { const c = r.cars[on], d = rearOf(c, p.t) - rearOf(c, was); h.x += d; h.mx0 += d; h.mx1 += d; p.rv = d / DT; } else if (p.ride >= 0 && h.st === 'air') h.vx += p.rv; // you leave with whatever it was doing
+  if (on < 0 && !p.sw && h.st !== 'dead') for (const s of l) if (s.k === 'load' && h.x + HW > s.x0 && h.x - HW < s.x1 && h.y > s.y0 + 0.12 && h.y - h.h < s.y1) { const left = Math.abs(h.x + HW - s.x0) < Math.abs(h.x - HW - s.x1), X = left ? s.x0 - HW : s.x1 + HW; if (Math.abs(X - h.x) < 0.6) h.x = X; } // it runs into you
+  p.ride = on; if (!w.ghost && p.go) r.cars.forEach((c, i) => { const m = mood(c, p.t); if (m && !mood(c, was) && Math.abs(rearOf(c, p.t) + c.L / 2 - h.x) < 22) fx(w, m < 0 ? 'brakes' : 'revs', rearOf(c, p.t) + (m < 0 ? 0 : c.L), -0.8, i); }); return l;
+}
+/** You come off it: rolled along the tarmac till the breakdown truck picks you up. */
+function spilled(w: World) {
+  const h = w.hero, p = w.place!; if (w.ghost) { p.off = true; return; } if (h.g >= 0) letGo(w); p.off2++; p.there = false; p.since = p.t; hurt(w, -1); if ((h.st as string) === 'dead') return; h.st = 'air'; Object.assign(h, { pipe: -1, t: 0, leapt: false, glide: 0, rush: 0, roll: 0, haste: 0, tool: null, h: 0.6, vx: -SWEPT, vy: -2, inv: 0 }); p.ride = -1; p.sw = 1; p.swt = 0; fx(w, 'tunnelhit', h.x, h.y - 0.4);
+}
+function rolled(w: World) {
+  const h = w.hero, q = w.place!, t = w.lv.out!.road!.cars[0], X = rearOf(t, q.t) + 2.6, Y = t.parts[0][3]; q.swt += DT; h.t += DT; h.inv = Math.max(h.inv, 0.2); h.f = 1;
+  if (q.sw === 1) {
+    h.x += h.vx * DT; h.vy = Math.min(20, h.vy + T.gravity * DT); h.y += h.vy * DT; if (h.y >= -0.32) { h.y = -0.32; if (h.vy > 1.2) fx(w, 'bump', h.x, 0, -1); h.vy = -2.4; } h.peak = h.y; if (h.x > X + 5.4 && h.x > 0) return; q.sw = 2; q.swt = 0; q.swd = 0.5; q.swx = h.x; q.swy = h.y; return;
+  }
+  const k = Math.min(1, q.swt / q.swd), e = k * k * (3 - 2 * k), x = h.x, y = h.y; h.x = q.swx + (X - q.swx) * e; h.y = q.swy + (Y - q.swy) * e - Math.sin(k * Math.PI) * 1.7; h.vx = (h.x - x) / DT; h.vy = (h.y - y) / DT; if (k < 1) return;
+  q.sw = 0; Object.assign(h, { st: 'ground', x: X, y: Y, vx: 0, vy: 0, t: 0, h: 1.1, peak: Y, inv: 0.6, leapt: false }); fx(w, 'thrown', h.x, h.y - 0.8, h.wounds);
+}
+function onRoad(w: World, r: Road) {
+  const h = w.hero, p = w.place!; if (p.sw || w.over || h.st === 'dead') return;
+  if (h.haste <= 0 && h.st !== 'fly' && h.y > -0.06 && (h.st !== 'air' || h.vy >= 0)) return spilled(w);
+  const b = bridge(w.lv, p.t); if (b !== null && p.go) { const n = r.bridges.findIndex((q) => p.t < q + 6); if (p.warned !== n && r.bridges[n] - p.t < 2.5) { p.warned = n; fx(w, 'horn', h.x, h.y); } if (Math.abs(b - h.x) < 0.9 && h.y - h.h < r.ceil && h.phase <= 0 && h.tiny <= 0) { spilled(w); return; } }
+  if (w.ghost || p.ride < 0) return; if (!p.there ? p.ride === r.to : p.ride === 0) { p.there = !p.there; const s = p.t - p.since; p.since = p.t; fx(w, p.there ? 'there' : 'andback', h.x, h.y - 1, s); }
 }
 // ---------------------------------------------------------------- the crane
 export const cable = (w: World): Rect | null => { const c = w.lv.out?.crane; return c && w.place!.load === 0 ? { x0: c.x - 0.09, x1: c.x + 0.09, y0: c.jib + 0.35, y1: w.place!.ly - c.h } : null; };
@@ -121,7 +154,7 @@ const TURN = 46;
 export function cars(lv: Level, spin: number): Solid[] { const q = lv.out?.wheel; return !q ? [] : Array.from({ length: q.n }, (_, i) => { const a = spin + (i / q.n) * Math.PI * 2, x = q.x + Math.cos(a) * q.r, y = q.y + Math.sin(a) * q.r; return { k: 'car' as const, x0: x - 1.05, x1: x + 1.05, y0: y, y1: y + 0.28 }; }); }
 // ---------------------------------------------------------------- all of it, once a tick
 export function stirs(w: World, moved = true) {
-  const p = w.place, o = w.lv.out, h = w.hero; if (!p || !o) return; const dt = h.haste > 0 ? DT / T.speedSlow : DT; p.go ||= moved; if (p.go || !o.rail) p.t += dt; const now: Solid[] = [];
+  const p = w.place, o = w.lv.out, h = w.hero; if (!p || !o) return; const dt = h.haste > 0 ? DT / T.speedSlow : DT; p.go ||= moved; if (p.go || !(o.rail || o.road)) p.t += dt; const now: Solid[] = [];
   if (o.wheel) {
     const was = w.cars; if (!powerless(w)) p.spin += (dt / TURN) * Math.PI * 2; const l = cars(w.lv, p.spin); now.push(...l);
     l.forEach((c, i) => { const q = was[i]; if (!q) return; const on = (b: { x: number; y: number }) => Math.abs(b.y - q.y0) < 0.08 && b.x > q.x0 - HW && b.x < q.x1 + HW, dx = c.x0 - q.x0; if (h.st === 'ground' && on(h)) { h.x += dx; h.y = c.y0; h.peak = h.y; } for (const g of w.guards) if (on(g) && g.stair < 0 && g.st !== 'away') { g.x += dx; g.y = g.top = c.y0; } });
@@ -131,5 +164,5 @@ export function stirs(w: World, moved = true) {
     if (p.ice.length) { p.ice = p.ice.map((q) => ({ ...q, t: q.t - dt })).filter((q) => q.t > 0); for (const q of p.ice) now.push({ k: 'load', x0: q.x0, x1: q.x1, y0: o.sea - 0.1, y1: o.sea + 0.25 }); }
     if (h.haste > 0 && open(w, h.x) && h.y < o.sea + 0.1) now.push({ k: 'car', x0: h.x - 1.2, x1: h.x + 1.2, y0: o.sea - 0.08, y1: o.sea + 0.2 }); // too quick to sink
   }
-  w.cars = now; if (o.rail) train(w, dt);
+  if (o.road) now.push(...motorway(w, o.road, dt)); w.cars = now; if (o.rail) train(w, dt); if (o.road) onRoad(w, o.road);
 }
