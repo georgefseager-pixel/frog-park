@@ -574,7 +574,7 @@ case 'hang': return hangPose(h.x * h.f);
     // the train's leaving, not him: what he's carrying and what he's kicked up stay with the ground he's on
     if (w.place?.left && !w.place.sw && h.st !== 'air') { const d = x - this.stood - h.vx * gdt; if (Math.abs(d) < 3) { for (const p of this.cape) { p.x += d; p.ox += d; } for (const b of this.bits) if (b.k !== 'arm') b.x += d; } } this.stood = x;
     // the cape is a chain that trails from the shoulders
-    this.capeAcc += gdt + dt * 0.05; const pts = this.cape, floor = h.st === 'ground' || h.st === 'pin' || dead ? y - 0.02 : 1e9;
+    this.capeAcc += gdt + dt * 0.05; const pts = this.cape, floor = r.p.rot < -1.2 ? y - 0.34 : h.st === 'ground' || h.st === 'pin' || dead ? y - 0.02 : 1e9; // face down, it's on his back
     for (let n = 0; this.capeAcc > 1 / 90 && n < 8; n++) {
       this.capeAcc -= 1 / 90; const wind = -0.5 - Math.sin(this.time * 1.7) * 0.8;
       pts.forEach((p, i) => { if (!i) return; const vx = (p.x - p.ox) * 0.955, vy = (p.y - p.oy) * 0.955; p.ox = p.x; p.oy = p.y; p.x += vx + (wind + Math.sin(this.time * 5 + i) * 0.8 - f * 1.2) / 8100; p.y += vy + 13 / 8100; });

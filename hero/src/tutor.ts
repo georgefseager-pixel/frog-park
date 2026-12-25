@@ -15,6 +15,8 @@ export interface Host {
 }
 const $ = (id: string) => document.getElementById(id)!, N: Cmd = { mx: 0, my: 0 }, lerp = (a: number, b: number, k: number) => a + (b - a) * k, clamp = (v: number) => Math.max(0, Math.min(1, v)), soft = (v: number) => { const k = clamp(v); return k * k * (3 - 2 * k); };
 const mix = (a: Pose, b: Pose, k: number): Pose => { const m = (p: [number, number], q: [number, number]): [number, number] => [lerp(p[0], q[0], k), lerp(p[1], q[1], k)]; return { hip: m(a.hip, b.hip), neck: m(a.neck, b.neck), head: m(a.head, b.head), hl: m(a.hl, b.hl), hr: m(a.hr, b.hr), fl: m(a.fl, b.fl), fr: m(a.fr, b.fr), rot: lerp(a.rot, b.rot, k) }; };
+/** On the way down, and then down. It's his first night. */
+const FALL = pose({ hip: [0, 0.8], neck: [0.12, 1.3], head: [0.2, 1.48], hl: [-0.34, 1.5], hr: [0.5, 1.5], fl: [-0.3, 0.3], fr: [0.2, 0.1] }), FLAT = pose({ rot: -1.53, hip: [-0.05, 0.88], neck: [-0.05, 1.4], head: [-0.02, 1.62], hl: [-0.08, 1.95], hr: [0, 1.12], fl: [-0.08, -0.04], fr: [-0.03, 0.02] });
 type Phase = '' | 'play' | 'redo' | 'trap' | 'doomed' | 'paper' | 'home' | 'leap' | 'name';
 type Walk = { a: Parameters<typeof amble>[0]; to: number; v: number; wait: number; then?: () => void };
 /** What he falls back on when it goes wrong. */
@@ -23,7 +25,7 @@ type Save = { w: World; i: number };
 /** One night as the city's greatest hero, and then somebody else's. */
 export class Tutor {
   on = false; private phase: Phase = ''; private i = 0; private n = 0; private t = 0; private saidT = 0; private won = 0; private line = -1; private walks: Walk[] = []; private was: LookId = 'rags'; private sprung = 0; private shut = 0; private acc = 0; private wail = 0; private v = 1;
-  private save: Save | null = null; private back = false; private slipT = 0; private told = new Map<Slip, number>(); private still = 0; private leapY = 0; private flying = false; private watch = new Map<number, string>(); private shotT = 0; private shotN = 0; private left = 3; private last = ''; private rear = -99; private laid = 0;
+  private save: Save | null = null; private back = false; private slipT = 0; private told = new Map<Slip, number>(); private still = 0; private leapY = 0; private flying = false; private watch = new Map<number, string>(); private shotT = 0; private shotN = 0; private left = 3; private last = ''; private rear = -99; private flatout = false; private laid = 0;
   constructor(private h: Host) {
     $('cut').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if ((e.target as HTMLElement).id === 'cskip') this.skip(); else if (!(e.target as HTMLElement).closest('button')) this.tap(); });
   }
@@ -114,7 +116,7 @@ export class Tutor {
   }
   /** The same front page, in somebody else's hands. */
   private flat() {
-    const card = document.querySelector<HTMLElement>('#card .paper, .paper')?.cloneNode(true) as HTMLElement | undefined; this.h.hide(); this.say(''); worn.id = 'rags'; this.h.load(flat(), []); this.phase = 'home'; this.t = 0; this.shut = 0; this.laid = 0; this.v = 1; this.wail = 1.2; const h = this.h.w().hero; h.f = 1; this.h.mode('scene'); this.cut('film quiet');
+    const card = document.querySelector<HTMLElement>('#card .paper, .paper')?.cloneNode(true) as HTMLElement | undefined; this.h.hide(); this.say(''); worn.id = 'rags'; this.h.load(flat(), []); this.phase = 'home'; this.t = 0; this.shut = 0; this.laid = 0; this.v = 1; this.flatout = false; this.wail = 1.2; const h = this.h.w().hero; h.f = 1; this.h.mode('scene'); this.cut('film quiet');
     if (card) { card.querySelector('.row')?.remove(); const box = document.createElement('div'); box.className = 'fold'; box.append(card); $('cutc').append(box); setTimeout(() => box.remove(), 1000); }
   }
   /** Reads it, looks up, gets up, leaves it on the table as he goes by, and stops at the window. Then he doesn't stop. */
@@ -126,11 +128,11 @@ export class Tutor {
     else if (!this.shut) { if (amble(h, stop, 1.9 * Math.min(1, 0.35 + (t - WALK) * 1.6) * Math.min(1, 0.25 + (stop - h.x) * 1.4), dt) || stop - h.x < 0.03) { h.vx = 0; h.px = h.x; this.shut = t; } }
     else if (t < this.shut + 1.7) { h.vx = 0; h.px = h.x; p = mix(pose({}), pose({ neck: [0.05, 1.41], head: [0.12, 1.61], hl: [-0.1, 0.82], hr: [0.16, 0.84] }), soft((t - this.shut) / 0.5)); if (t > this.shut + 1.3) p = mix(p, pose({ hip: [-0.06, 0.74], neck: [0.14, 1.22], head: [0.24, 1.4], hl: [-0.3, 0.84], hr: [0.3, 0.8], fl: [-0.26, 0], fr: [0.16, 0] }), soft((t - this.shut - 1.3) / 0.4)); }
     else if (h.x < HOME.sill - 0.05) amble(h, HOME.sill, Math.min(5.6, 2.4 + (t - this.shut - 1.7) * 12), dt);
-    else { this.phase = 'leap'; this.t = 0; this.acc = 0; this.v = 1; sc.act = { cam: sc.act?.cam, back: sc.act?.back, glow: (g, S) => this.beams(g, S, y), draw: (g, q, S) => { this.cars(g, S); this.sheet(g, S, 1, q, y); } }; this.h.step({ ...N, leap: JUMP }); return dt; }
+    else { this.phase = 'leap'; this.t = 0; this.acc = 0; this.v = 1; sc.act = { cam: sc.act?.cam, back: sc.act?.back, glow: (g, S) => this.beams(g, S, y), draw: (g, _hand, S) => this.cars(g, S) }; this.h.step({ ...N, leap: JUMP }); return dt; }
     const lay = (this.laid = Math.max(this.laid, t < WALK ? 0 : soft((h.x - (HOME.table - 0.55)) / 0.5))); if (lay > 0 && lay < 1) p = undefined;
     const e = soft(t / 4.4), o = soft((t - WALK) / 3.6), near = this.shut ? soft((t - this.shut) / 1.6) : 0; sc.act = { cam: { x: lerp(lerp(HOME.chair + 0.35, HOME.chair + 1.5, e), HOME.sill - 0.2, o) + near * 0.5, y: y - lerp(1.05, 1.5, e), z: lerp(0.34, 0.74, e) + near * 0.06 }, pose: p,
-      back: (g, S) => { const x = HOME.chair - 0.08, B = (a: number, b: number, c: number, d: number, col: number) => g.rect((x + a) * S, (y - d) * S, (c - a) * S, (d - b) * S).fill(col); B(-0.24, 0, -0.18, 0.44, 0x4a3324); B(0.18, 0, 0.24, 0.44, 0x4a3324); B(-0.26, 0.42, 0.26, 0.5, 0x6b4a2c); B(-0.28, 0.48, -0.2, 1.1, 0x6b4a2c); },
-      glow: (g, S) => this.beams(g, S, y), draw: (g, hand, S) => { this.cars(g, S); this.sheet(g, S, lay, hand, y); } };
+      back: (g, S) => { const x = HOME.chair - 0.08, B = (a: number, b: number, c: number, d: number, col: number) => g.rect((x + a) * S, (y - d) * S, (c - a) * S, (d - b) * S).fill(col); B(-0.24, 0, -0.18, 0.44, 0x4a3324); B(0.18, 0, 0.24, 0.44, 0x4a3324); B(-0.26, 0.42, 0.26, 0.5, 0x6b4a2c); B(-0.28, 0.48, -0.2, 1.1, 0x6b4a2c); if (lay > 0.85) this.sheet(g, S, lay, [0, 0], y); },
+      glow: (g, S) => this.beams(g, S, y), draw: (g, hand, S) => { this.cars(g, S); if (lay <= 0.85) this.sheet(g, S, lay, hand, y); /* once it's down, he walks past in front of it */ } };
     return dt;
   }
   /** The front page, held up, then left on the table on the way past. `lay` is how far down it's got. */
@@ -141,7 +143,7 @@ export class Tutor {
   private clock() { return this.phase === 'home' ? this.t : this.beat; } private beat = 0;
   /** Two of them, lights turning. Red comes round, then blue. */
   private lamp(i: number, red: boolean) { const a = this.clock() * 5.2 + i * 1.9 + (red ? 0 : Math.PI); return { a, k: Math.max(0, Math.cos(a)) ** 3 }; }
-  private at(i: number) { const come = this.phase === 'home' ? 1 - soft((this.t - 1.4 - i * 0.9) / 2.6) : 0; return 18.4 + i * 6.4 + come * 30; }
+  private at(i: number) { const come = this.phase === 'home' ? 1 - soft((this.t - 1.4 - i * 0.9) / 2.6) : 0; return 17 + i * 11 + come * 30; }
   /** The cars, down in the street. */
   private cars(g: Graphics, S: number) {
     for (const i of [0, 1]) { const x = this.at(i), R = (a: number, b: number, c: number, d: number, col: number, al = 1) => g.rect((x + a) * S, -d * S, (c - a) * S, (d - b) * S).fill({ color: col, alpha: al }); R(-2.1, 0.32, 2.1, 0.95, 0xe9eef8); R(-2.1, 0.5, 2.1, 0.72, 0x2456c8); g.poly([x - 1.3, -0.95, x - 0.8, -1.5, x + 0.7, -1.5, x + 1.3, -0.95].map((v) => v * S)).fill(0x18233f); for (const u of [-1.3, 1.3]) g.circle((x + u) * S, -0.33 * S, 0.34 * S).fill(0x0b0f1f).circle((x + u) * S, -0.33 * S, 0.16 * S).fill(0x5a6172); R(-0.45, 1.5, 0, 1.64, 0xff3b4e); R(0, 1.5, 0.45, 1.64, 0x3f7bff); }
@@ -160,8 +162,8 @@ export class Tutor {
   }
   /** Through it. */
   private out(w: World, dt: number) {
-    const broke = w.panes.some((p) => p.st !== 0), sc = this.h.scene(), name = this.phase === 'name', want = name ? (this.t > 6 ? 0.012 : 0.04) : broke ? 0.2 : 1; this.v += (want - this.v) * (1 - Math.exp(-dt * (broke && !name ? 14 : 2.4))); if (!broke) this.t = 0; this.h.snd.slow(broke && !name); this.beat = (this.beat || this.shut + 2.2) + dt * Math.max(0.25, this.v);
-    this.acc += dt * this.v; while (this.acc >= DT) { this.acc -= DT; this.h.step(N); } const k = this.acc / DT, x = lerp(w.hero.px, w.hero.x, k), y = lerp(w.hero.py, w.hero.y, k), was = sc.act?.cam ?? { x, y: y - 0.9, z: 0.8 }, e = 1 - Math.exp(-dt * 5); sc.act = { ...sc.act, pose: undefined, cam: { x: lerp(was.x, x + 0.9, e), y: lerp(was.y, y + (broke ? 0.7 : -0.7), e * (broke ? 0.35 : 1)), z: lerp(was.z, broke ? 1 : 0.8, e * (broke ? 0.35 : 1)) } };
+    const broke = w.panes.some((p) => p.st !== 0), sc = this.h.scene(), name = this.phase === 'name' /* he comes down beside the buttons, where you can see him */, fall = this.flatout || (name && this.t > 2.2), h = w.hero, want = this.flatout ? 1 : name ? (this.t > 2.2 ? 0.17 : 0.05) : broke ? 0.2 : 1; this.v += (want - this.v) * (1 - Math.exp(-dt * (broke && !name ? 14 : 2.4))); if (!broke) this.t = 0; this.h.snd.slow(broke && !name); this.beat = (this.beat || this.shut + 2.2) + dt * Math.max(0.25, this.v);
+    this.acc += dt * this.v; while (this.acc >= DT) { this.acc -= DT; if (this.flatout) { h.px = h.x; h.vx = h.vx < 0.05 ? 0 : h.vx * 0.86; h.x += h.vx * DT; continue; } this.h.step(N); if (broke && h.st !== 'air') { this.flatout = true; h.vx = 3.2; h.vy = 0; h.y = h.py = 0; h.f = 1; h.inv = 0; sc.shake(0.1, 0.32); this.h.snd.slow(false); this.h.snd.play('bump'); this.h.snd.play('ko'); } } const k = this.acc / DT, x = lerp(w.hero.px, w.hero.x, k), y = lerp(w.hero.py, w.hero.y, k), was = sc.act?.cam ?? { x, y: y - 0.9, z: 0.8 }, e = 1 - Math.exp(-dt * 5); sc.act = { ...sc.act, pose: this.flatout ? FLAT : broke && h.vy > 0 && y > -4.6 ? mix(FALL, { ...FLAT, hr: [0.3, 1.7], hl: [0.2, 1.8] }, soft((y + 4.6) / 4.6)) : undefined, cam: { x: lerp(was.x, x + 0.9 - (fall ? 0.33 * 9.2 * (sc.w / sc.h || 2) : 0), e), y: lerp(was.y, fall ? -2.7 : y + (broke ? 0.7 : -0.7), e * (broke ? 0.35 : 1)), z: lerp(was.z, broke ? 1 : 0.8, e * (broke ? 0.35 : 1)) } };
     if (!name && broke && this.t > 1.25) { this.phase = 'name'; this.t = 0; this.h.snd.slow(false); this.h.snd.play('sting'); this.cut('name', `<h1>Collateral</h1><div class="row"><button class="b" data-k="go">${this.h.busy() ? 'Carry on' : 'Start the week'}</button><button class="b q" data-k="menu">Main menu</button></div>`); for (const [q, go] of [['go', true], ['menu', false]] as const) $('cutc').querySelector(`[data-k=${q}]`)!.addEventListener('click', () => { this.h.snd.play('tap'); this.end(go); }); }
     return dt * this.v;
   }

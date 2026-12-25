@@ -13,7 +13,7 @@ const N: Cmd = { mx: 0, my: 0 }, snd = new Proxy({}, { get: () => () => 0 }) as 
 const dice = (s: number) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 /** The game, without the game: a tick, then a frame. */
 function game() {
-  let w = newWorld(street()), mode = 'scene'; const scene = { act: null, bare: false, snap() {} } as never as ReturnType<Host['scene']>, said = new Set<string>();
+  let w = newWorld(street()), mode = 'scene'; const scene = { act: null, bare: false, snap() {}, shake() {} } as never as ReturnType<Host['scene']>, said = new Set<string>();
   const t = new Tutor({ w: () => w, scene: () => scene, snd, by: () => 'touch', busy: () => false, load: (l, k) => { w = newWorld(l, k, []); }, put: (q) => { w = q; w.ghost = false; w.ev = []; }, mode: (m) => { mode = m; }, step: (c) => { step(w, c); w.ev.length = 0; }, show() {}, hide() {}, over() {} }), A = t as unknown as { i: number; n: number; phase: string; end(b: boolean): void };
   t.start(); let tip = '';
   const go = (c: (w: World, id: string, n: number) => Partial<Cmd>) => { if (mode === 'play') { w.ev.length = 0; step(w, { ...N, ...c(w, STAGES[A.i].id, A.n) }); t.after(w); if (w.over && w.lv.training) t.again(); tip = t.tip(DT); } else t.roll(DT); const s = page.say.hidden ? '' : page.say.innerHTML; if (s && !said.has(s)) { said.add(s); } };
@@ -60,5 +60,6 @@ describe('the tutorial', () => {
     console.log(times.map((t) => t.toFixed(1)).join(' ')); expect(Math.max(...times)).toBeLessThan(12.5); expect(Math.min(...times)).toBeGreaterThan(1);
   });
   it('and out of the window', () => { const w = newWorld(flat(), [], []); let t = 0; while (!amble(w.hero, HOME.sill, 2.1, DT) && t++ < 600); expect(w.hero.x).toBeCloseTo(HOME.sill, 1); w.hero.px = w.hero.x; step(w, { ...N, leap: JUMP }); for (let i = 0; i < 40; i++) step(w, N); expect(w.panes.some((p) => p.st !== 0)).toBe(true); expect(w.hero.x).toBeGreaterThan(HOME.pane + 1); expect(w.over).toBe(0); });
+  it('out of the window, down, and he stays down', () => { const g = game(), A = g.A as unknown as { phase: string; flatout: boolean }; g.t.jump('home'); let k = 0; while (!A.flatout && k++ < 60 * 40) g.go(() => ({})); expect(A.flatout).toBe(true); expect(A.phase).toBe('name'); for (k = 0; k < 90; k++) g.go(() => ({})); const x = g.w.hero.x; for (k = 0; k < 600; k++) g.go(() => ({})); expect(g.w.hero.x).toBe(x); expect(g.w.hero.y).toBe(0); });
   it('his costume was never yours', () => { expect(ALL_LOOKS).not.toContain('splendid'); expect(TRAP[TRAP.length - 1].w).toBe('me'); });
 });

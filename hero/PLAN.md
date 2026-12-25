@@ -743,6 +743,7 @@ Things to find out by playing:
 **Added in 0.25.1: flight has limits**
 
 - **The tutorial.** Captain Splendid flies for nine seconds at a time, shown on the button, and gets it back by standing still for a moment. There's a ceiling just over the rooftops, and he can't fly back past where he's been. He has an excuse for all three.
+- **The ending.** The paper stays on the table as he walks past it. The leap plays right out: he lands flat on his front in the street and stays there.
 - **The week.** Flight stops at the top of the picture instead of carrying on out of sight.
 
 ### Phase 7: Look and Sound
