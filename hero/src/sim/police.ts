@@ -4,7 +4,7 @@ import type { Band } from './rep';
 import { steady } from './rep';
 import { T } from './tuning';
 import { HOVER, tunnelAt, under } from './place';
-import { floored, shrugs, checkWin, clear, DT, fx, goTo, lose, noise, puppet, roomAt, say, sees, shoot, upright, veiled, type Guard, type World } from './sim';
+import { offStairs, floored, shrugs, checkWin, clear, DT, fx, goTo, lose, noise, puppet, roomAt, say, sees, shoot, upright, veiled, type Guard, type World } from './sim';
 
 /** The police, for one call. `eta` counts down to them coming in; `trust` and `heat` are what they've made of you tonight. */
 export interface Cops { here: boolean; in: boolean; eta: number; trust: number; heat: 0 | 1 | 2; cuff: number; touch: boolean; nicked: boolean; shot: boolean; clear: boolean }
@@ -88,7 +88,7 @@ export function brawls(w: World, g: Guard, x: number, y: number, up: number, d: 
 /** Somebody else is driving him, and he's shown it. Until he does, nobody knows. The dead don't get the benefit of the doubt. */
 const turned = (g: Guard) => g.mind > 0 && (g.wild || g.risen);
 /** An officer goes down, and it wasn't you. */
-export function knock(w: World, o: Guard) { o.st = 'ko'; o.t = 0; o.aimT = 0; o.stair = -1; w.stats.copLost++; lose(w, 'badge'); fx(w, 'ko', o.x, o.y - 0.5, 0, o.id); }
+export function knock(w: World, o: Guard) { offStairs(w, o); o.st = 'ko'; o.t = 0; o.aimT = 0; w.stats.copLost++; lose(w, 'badge'); fx(w, 'ko', o.x, o.y - 0.5, 0, o.id); }
 /** A vest stops one bullet. */
 export function vest(w: World, o: Guard, dir: number): boolean { if (!o.vest) return false; o.vest = false; o.excused = true; o.st = 'stun'; o.t = 0.9; o.aimT = 0; o.vx = dir * 2; fx(w, 'blocked', o.x, o.y - 1.1, dir); return true; }
 

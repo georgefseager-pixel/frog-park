@@ -110,7 +110,8 @@ function prompts(): Prompt[] {
   if (mode !== 'play' || input.aim) return []; if (w.hero.st === 'pin') { const g = w.guards[w.hero.g]; return !g || w.hero.tumble > 0 ? [] : [{ key: 'pin', x: w.hero.x, y: w.hero.y - 2.1, label: g.st === 'pinned' ? 'Knock out' : g.st === 'ko' ? 'He\u2019s out. Keep hitting to kill' : 'Dead', hot: g.st === 'pinned' }]; }
   if (casting() && input.aim) return [];
   const p: Prompt[] = usable().slice(0, 4).map((t, i) => ({ key: t.kind + ':' + t.id, x: t.x, y: t.y, label: t.label, hot: i === 0 })), s = stairsNear(w);
-  if (s.up) p.push({ key: 'up', x: w.hero.x + 0.5, y: w.hero.y - 2.5, label: 'Up', hot: false }); if (s.down) p.push({ key: 'down', x: w.hero.x - 0.5, y: w.hero.y - 2.5, label: 'Down', hot: false }); return p;
+  if (s.up) p.push({ key: 'up', x: w.hero.x + 0.5, y: w.hero.y - 2.5, label: 'Up', hot: false }); if (s.down) p.push({ key: 'down', x: w.hero.x - 0.5, y: w.hero.y - 2.5, label: 'Down', hot: false });
+  p.forEach((q, i) => { for (let n = 0; n < 4; n++) { const o = p.slice(0, i).find((r) => Math.abs(r.x - q.x) < 0.95 && Math.abs(r.y - q.y) < 0.95); if (!o) break; q.x = o.x + (q.x >= o.x ? 0.96 : -0.96); } }); return p; // each in its own space
 }
 let shown: Prompt[] = [];
 const near = (x: number, y: number, R: number) => { let b: Prompt | null = null, d = R; for (const p of shown) { const [a, c] = scene.toScreen(p.x, p.y), q = Math.hypot(a - x, c - y); if (q < d) { d = q; b = p; } } return b; };
@@ -196,7 +197,7 @@ function frame(now: number) {
   if (mode !== 'title') snd.music(w.hero.st === 'dead' ? 0 : w.guards.some((q) => (q.st === 'fight' && !(q.cop && mood(w) >= 0)) || q.st === 'threat') ? 1.6 : w.guards.some((q) => q.st === 'search') ? 1 : w.guards.some((q) => q.st === 'curious') ? 0.6 : 0.2);
   if (live && w.over && lv.training) { practice(); return; }
   if (live && w.over) { over = 0; lastRec = rec.save(); mode = w.over === 1 ? 'dead' : 'won'; saveLive(); input.clear(); if (mode === 'dead') { scale = 0.25; hint.hidden = true; scene.blame(w); } }
-  else if (mode === 'dead' || mode === 'won') { const b = over; over += dt; { const at = scene.killer?.far ? 2.7 : 0.5; if (mode === 'dead' && b < at && over >= at) showDead(); } const at = w.place?.left ? 3.5 : 1.5; if (mode === 'won' && b < at && over >= at) showPaper(); }
+  else if (mode === 'dead' || mode === 'won') { const b = over; over += dt; { const at = scene.killer?.far ? 2.7 : 0.5; if (mode === 'dead' && b < at && over >= at) showDead(); } const at = w.place?.left ? 3.5 : w.gone ? 1.8 : 1.5; if (mode === 'won' && b < at && over >= at) showPaper(); }
 }
 
 let hudKey = '', slotKey = '', chopT = 0;

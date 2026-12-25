@@ -16,6 +16,11 @@ export function walkPose(ph: number, run: number, lean = 0): Pose {
     hl: [l - a * s * 0.9 + run * 0.06, y - 0.02 + run * 0.18 + Math.abs(a) * 0.06], hr: [l + a * s * 0.9 + run * 0.06, y - 0.02 + run * 0.18 + Math.abs(a) * 0.06], rot: 0,
   };
 }
+/** On a slope: each foot finds its own step, and you lean into the climb or away from the drop. `k` is how much it rises per metre ahead of him. */
+export function onSlope(p: Pose, k: number): Pose {
+  const up = Math.max(0, k), dn = Math.max(0, -k); p.fl[1] += p.fl[0] * k; p.fr[1] += p.fr[0] * k; for (const q of [p.hip, p.neck, p.head]) q[1] -= 0.05 + dn * 0.03;
+  p.neck[0] += up * 0.1 - dn * 0.05; p.head[0] += up * 0.13 - dn * 0.02; p.hl[0] += up * 0.06; p.hr[0] += up * 0.06; return p;
+}
 export interface Skin { near: number; far: number; body: number; head: number; hero: boolean; bulk: number }
 
 /** Two-bone limb: where does the knee or elbow go? */

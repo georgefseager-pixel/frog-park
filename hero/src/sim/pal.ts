@@ -20,10 +20,18 @@ function mark(w: World, p: Pal): Guard | undefined {
 function run(w: World, p: Pal, x: number, v: number) {
   const d = x - p.x; p.f = Math.sign(d) || p.f; p.vx = p.f * Math.min(v, Math.abs(d) / DT); w.lv.doors.forEach((q, i) => { if (!w.doors[i].open && Math.abs(q.x - p.x) < 0.5 && (q.x - p.x) * p.f > -0.1 && Math.abs(q.y - p.y) < 0.6) openDoor(w, i, p.f, 3); }); p.x += p.vx * DT;
 }
+/** Another step along your path. If you've doubled back to somewhere you've been, he doesn't need to see the bit in between. */
+function retrace(w: World, p: Pal, n: Pal['path'][0]) {
+  const l = p.path, flat = n.s === 'ground' || n.s === 'stairs'; if (flat && l.length) {
+    if (p.as === n.s && !p.off && Math.abs(n.y - p.y) < 0.2 && Math.abs(n.x - p.x) < 0.25) l.length = 0;
+    else { const i = l.findIndex((q, j) => j < l.length - 6 && q.s === n.s && Math.abs(q.x - n.x) < 0.14 && Math.abs(q.y - n.y) < 0.14); if (i >= 0) l.length = i + 1; }
+  }
+  l.push(n);
+}
 export function stepPal(w: World) {
   const p = w.pal, h = w.hero; if (!p || w.ghost) return; p.px = p.x; p.py = p.y; if (p.hurt > 0) p.hurt -= DT; if (p.cd > 0) p.cd -= DT; if (p.shown > 0) p.shown -= DT; p.t += DT;
-  if (p.st === 'dead' || (p.as === 'ground' && !under(w, p.x, p.y))) { if (p.st === 'dead') p.vx = toward(p.vx, 0, 9 * DT); if (!under(w, p.x, p.y)) { p.vy = Math.min(p.vy + T.gravity * DT, 26); p.y += p.vy * DT; for (const s of w.lv.solids) if (p.x > s.x0 && p.x < s.x1 && p.y > s.y0 && p.y - p.vy * DT <= s.y0 + 0.05) { p.y = s.y0; p.vy = 0; } } else p.vy = 0; if (p.st === 'dead') return; }
-  const last = p.path[p.path.length - 1]; if (h.st !== 'dead' && (!last || Math.hypot(h.x - last.x, h.y - last.y) > 0.12 || last.s !== (SET[h.st] ?? 'air'))) p.path.push({ x: h.x, y: h.y, s: SET[h.st] ?? 'air' });
+  if (p.st === 'dead' || (p.as === 'ground' && !under(w, p.x, p.y))) { if (p.st === 'dead') p.vx = toward(p.vx, 0, 9 * DT); if (!under(w, p.x, p.y)) { p.vy = Math.min(p.vy + T.gravity * DT, 26); p.y += p.vy * DT; for (const s of w.lv.solids) if (p.x > s.x0 && p.x < s.x1 && p.y > s.y0 && p.y - p.vy * DT <= s.y0 + 0.05) { p.y = s.y0; p.vy = 0; } } else p.vy = 0; if (p.st === 'dead') return; } else p.vy = 0;
+  const last = p.path[p.path.length - 1]; if (h.st !== 'dead' && (!last || Math.hypot(h.x - last.x, h.y - last.y) > 0.12 || last.s !== (SET[h.st] ?? 'air'))) retrace(w, p, { x: h.x, y: h.y, s: SET[h.st] ?? 'air' });
   p.vx = 0; const stands = p.as === 'ground';
   if (stands && !w.over) {
     let g = p.on >= 0 && w.guards[p.on] && upright(w.guards[p.on]) && Math.abs(w.guards[p.on].y - p.y) < 0.4 && walkable(w, p.x, w.guards[p.on].x, p.y) ? w.guards[p.on] : undefined; if (!g) { g = p.cd > 0 ? undefined : mark(w, p); p.on = g ? g.id : -1; }
@@ -35,14 +43,18 @@ export function stepPal(w: World) {
     if (p.off) { if (Math.abs(p.off.y - p.y) > 0.5 || Math.abs(p.off.x - p.x) < 0.15 || !walkable(w, p.x, p.off.x, p.y)) p.off = null; else { run(w, p, p.off.x, 5); return; } }
   }
   if (p.hold) return;
+  if (stands && h.st === 'ground' && Math.abs(h.vx) < 0.3 && Math.abs(h.y - p.y) < 0.3 && Math.abs(h.x - p.x) < 0.7 && p.path.every((q) => q.s === 'ground')) p.path.length = 0;
   if (stands && !p.path.length && h.st === 'ground' && Math.abs(h.y - p.y) < 0.3 && Math.abs(h.x - p.x) < 0.7) { const d = p.x < h.x || (p.x === h.x && h.f > 0) ? -1 : 1, e = [d, -d].find((k) => walkable(w, p.x, h.x + k * 0.9, p.y)); if (e) { run(w, p, h.x + e * 0.9, 2.4); if (Math.abs(p.vx) < 0.1) p.f = h.f; } } // room for two
   // how far along your path he can go and still have somewhere to stand, without treading on your heels
   let far = 0, to = -1, all = 0; for (let i = p.path.length - 1; i >= 0; i--) { const q = p.path[i], n = p.path[i + 1]; if (n) far += Math.hypot(n.x - q.x, n.y - q.y); if (to < 0 && q.s !== 'air' && ((far >= 1.15 && !(q.s === 'stairs' && far < 2)) || (p.path[i - 1]?.s ?? p.as) === 'air')) to = i; if (to >= 0) all += n && i < to ? Math.hypot(n.x - q.x, n.y - q.y) : 0; }
+  // nobody waits halfway up a flight: if you're off it, so is he
+  if (to >= 0 && p.path[to].s === 'stairs' && h.st !== 'stairs') for (let i = to + 1; i < p.path.length; i++) if (p.path[i].s !== 'stairs') { if (p.path[i].s !== 'air') to = i; break; }
+  if (to < 0 && p.as === 'stairs' && h.st !== 'stairs') to = p.path.findIndex((q) => q.s !== 'stairs' && q.s !== 'air');
   let left = (all > 7 ? 9.5 : all > 2 ? 6.6 : 3.2) * (p.as === 'air' ? 1.6 : 1) * DT;
   for (; to >= 0 && left > 0; ) {
     const q = p.path[0], dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy); if (Math.abs(dx) > 0.01) p.f = Math.sign(dx);
     if (d > 1.6 && p.as !== 'air' && q.s !== 'air') { if (Math.abs(dy) < 0.1 && walkable(w, p.x, q.x, p.y)) { run(w, p, q.x, 6.6); return; } fx(w, 'whiff', p.x, p.y - 0.8); p.x = p.px = q.x; p.y = p.py = q.y; left = 0; }
-    else if (d > left) { w.lv.doors.forEach((o, i) => { if (!w.doors[i].open && Math.abs(o.x - p.x) < 0.45 && p.y > o.y - 2.4 && p.y < o.y + 0.3) openDoor(w, i, p.f, 2); }); p.x += (dx / d) * left; p.y += (dy / d) * left; p.vx = (dx / d) * (left / DT); p.as = q.s === 'air' || p.as === 'air' ? 'air' : q.s; break; } else { p.x = q.x; p.y = q.y; left -= d; }
+    else if (d > left) { w.lv.doors.forEach((o, i) => { if (!w.doors[i].open && Math.abs(o.x - p.x) < 0.45 && p.y > o.y - 2.4 && p.y < o.y + 0.3) openDoor(w, i, p.f, 2); }); p.x += (dx / d) * left; p.y += (dy / d) * left; p.vx = (dx / d) * (left / DT); p.as = q.s === 'air' || p.as === 'air' ? 'air' : q.s === 'ground' ? p.as : q.s; break; } else { p.x = q.x; p.y = q.y; left -= d; }
     p.as = q.s; p.path.shift(); to--;
   }
 }

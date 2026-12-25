@@ -11,13 +11,13 @@ import { boarded, boomSize, cone, torches, voiceReach, down, lightAt, reach, cov
 import { mood } from '../sim/police';
 import type { Extra } from '../sim/extras';
 import { C, S, glowTex, props, rooms, shell, sign, sky, stairs, type RoomArt } from './art';
-import { drawFigure, easePose, pose, walkPose, type Pose, type Skin } from './figure';
+import { drawFigure, easePose, pose, walkPose, type Pose, type Skin, onSlope } from './figure';
 
 interface Bit { k: 'wet' | 'glass' | 'dust' | 'drop' | 'spark' | 'wood' | 'helm'; x: number; y: number; vx: number; vy: number; t: number; max: number; s: number; r: number; vr: number; floor: number }
 interface Ring { x: number; y: number; r: number; t: number; what: string }
 export interface Prompt { key: string; x: number; y: number; label: string; hot: boolean }
 const ARMOUR = { cape: [0x3a4458, 0x7d8aa6], shade: [0x2a3242, 0x5a6680], suit: [0x4a566e, 0xaab6cf], body: [0x566480, 0xc3cee4], top: 'visor', short: 0.5 } as Costume;
-interface Rig { p: Pose; ph: number; cone: number; tilt: number; /** How far up he's looking. */ up: number }
+interface Rig { p: Pose; ph: number; cone: number; tilt: number; /** How far up he's looking. */ up: number; /** Which way he's facing, on its way there: nobody turns round in no time. */ f?: number }
 
 const mix = (a: number, b: number, t: number) => { const f = (s: number) => Math.round(lerp((a >> s) & 255, (b >> s) & 255, t)) << s; return f(16) | f(8) | f(0); };
 
@@ -157,6 +157,7 @@ export class Scene {
       if (['kill', 'crush', 'shotdead', 'burn', 'shatter'].includes(e.name)) { this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.8 }); this.burst('drop', 16, e.x, e.y, 0, -2.5, 5, 0.055, 0.9, f); this.shake(0.12, 0.14); this.pool(e.x, f, 0.55); }
       if (e.name === 'blood') { this.burst('drop', 9, e.x, e.y, v * 4, -1, 2.5, 0.05, 0.8, f); }
       if (e.name === 'iced') { this.burst('spark', 22, e.x, e.y, 0, -1, 5, 0.08, 0.7, f); this.burst('dust', 12, e.x, e.y, 0, -0.5, 3, 0.2, 0.6, f); }
+      if (e.name === 'slip') this.burst('dust', 2, e.x, e.y, 0, -0.6, 1.2, 0.07, 0.35, f);
       if (e.name === 'thump') { this.burst('dust', 8, e.x, e.y, 0, -0.5, 3, 0.12, 0.45, f); this.shake(0.05, 0.14); }
       if (e.name === 'burst') { this.burst('wood', 14, e.x, e.y, v * 7, -1, 4, 0.09, 1, f); this.shake(v * 0.16, 0.04); }
       if (e.name === 'swing') this.punch = 1; if (e.name === 'gswing') this.shake(0.04, 0);
@@ -165,6 +166,9 @@ export class Scene {
   }
   private pool(x: number, y: number, r: number) { this.stains.ellipse(x * S, (y + 0.02) * S, r * S, 0.045 * S).fill({ color: 0x5a0f1c, alpha: 0.9 }); }
 
+  /** How much the stairs rise ahead of somebody on them. */
+  private rise(w: World, i: number, f: number) { const s = w.lv.stairs[i]; return s ? clamp((s.y0 - s.y1) / (s.x1 - s.x0), -1.2, 1.2) * f : 0; }
+  private face(r: Rig, f: number, gdt: number) { r.f = Math.abs(f - (r.f ?? f)) < 0.05 ? f : lerp(r.f ?? f, f, 1 - Math.exp(-gdt * 26)); return Math.abs(r.f) < 0.12 ? 0.12 * Math.sign(r.f || f) : r.f; }
   private bodyPose(w: World, g: Guard, r: Rig): Pose {
     const near = w.hero.g === g.id && w.hero.st === 'pin';
     if (near && w.hero.tumble > 0) return pose({ rot: 1.5 - (1 - w.hero.tumble) * 7, hip: [0, 0.6], neck: [0.2, 1.05], head: [0.3, 1.2], hl: [0.4, 0.7], hr: [0.45, 0.5], fl: [0.25, 0.3], fr: [0.35, 0.15] });
@@ -173,6 +177,7 @@ export class Scene {
     if (g.st === 'ko' && g.snag) return pose({ rot: 3.14 + Math.sin(this.time * 2.2 + g.id) * 0.06, hl: [-0.1, 1.98], hr: [0.14, 2.02], fl: [0, 0], fr: [0.3, 0.42] });
     if (g.st === 'ko' && g.tied) return pose({ hip: [-0.12, 0.34], neck: [0.02, 0.82], head: [0.12, 0.96], hl: [-0.28, 0.42], hr: [-0.26, 0.38], fl: [-0.42, 0], fr: [-0.38, 0.02] });
     if (g.st === 'yield') { const s = Math.sin(this.time * 11) * 0.01; return pose({ neck: [-0.04, 1.4], head: [-0.03, 1.6], hl: [-0.3, 1.86 + s], hr: [0.28, 1.88 - s], fl: [-0.18, 0], fr: [0.16, 0] }); }
+    if (g.slip >= 0) { const m = this.rise(w, g.slip, g.f); return pose({ rot: 1.52 + Math.atan(m), hl: [0.05, 0.85], hr: [0.24, 1.75], fl: [0.02, 0.05], fr: [0.2, 0.16], head: [0.08, 1.6] }); }
     if (g.st === 'ko') return pose({ rot: 1.52, hl: [0.05, 0.85], hr: [0.24, 1.75], fl: [0.02, 0.05], fr: [0.2, 0.16], head: [0.08, 1.6] });
     if (g.st === 'dead') return pose({ rot: 1.56, hl: [-0.04, 1.8], hr: [0.12, 1.0], fl: [0, 0], fr: [0.06, 0.12], head: [-0.02, 1.62] });
     if (g.st === 'held') return pose({ hip: [-0.08, 0.76], neck: [-0.16, 1.26], head: [-0.1, 1.44], hl: [0.02, 1.36], hr: [0.08, 1.38], fl: [0.16, 0], fr: [0.3, 0.04] });
@@ -184,10 +189,10 @@ export class Scene {
     if (g.st === 'threat') return pose({ neck: [0.05, 1.42], hr: [0.44, 0.98], hl: [0.36, 0.74], fl: [-0.2, 0], fr: [0.22, 0] });
     if (g.kind === 'thug' && (g.st === 'fight' || g.mind > 0) && g.aimT > 0) { const k = clamp(g.aimT / T.thugSwing, 0, 1); return pose({ hip: [0, 0.8], neck: [0.12 - k * 0.2, 1.32], head: [0.16 - k * 0.2, 1.52], hr: k < 0.8 ? [-0.3, 1.62] : [0.7, 1.05], hl: k < 0.8 ? [-0.2, 1.55] : [0.6, 1.0], fl: [-0.34, 0], fr: [0.36, 0] }); }
     if (g.kind === 'look' && g.st === 'fight' && !g.radioed) return pose({ hr: [0.16, 1.55], hl: [0.4, 1.2] });
-    const v = Math.abs(g.vx), run = clamp((v - 1.6) / 1.6, 0, 1), p = g.moving || g.stair >= 0 ? walkPose(r.ph, run) : pose({ neck: [0.02, 1.41 + Math.sin(this.time * 1.9 + g.id) * 0.008] });
+    const v = Math.abs(g.vx), run = clamp((v - 1.6) / 1.6, 0, 1), p = g.stair >= 0 ? onSlope(walkPose(r.ph, run), this.rise(w, g.stair, g.f)) : g.moving ? walkPose(r.ph, run) : this.idle(g);
     if (g.kind === 'thug') { p.hr = [p.hr[0] + 0.05, p.hr[1] + 0.1]; return p; }
     if (g.st === 'fight' || (g.mind > 0 && g.aimT > 0)) { const a = clamp(g.aimT / T.aimRaise, 0, 1), k = Math.max(a, g.cd > 0 ? 0.75 : 0.35), up = g.ady; p.hr = [lerp(0.34, 0.6, k), lerp(1.0, 1.36 - up * 0.45, k)]; p.hl = [lerp(0.2, 0.42, k), lerp(0.95, 1.28 - up * 0.32, k)]; }
-    else if (g.st === 'search') { p.hr = [0.42, 1.12]; p.hl = [0.3, 1.08]; }
+    else if (g.st === 'search') { p.hr = [0.42, 1.12]; p.hl = [0.3, 1.08]; if (!g.moving) { const q = Math.sin(this.time * 2.6 + g.id) * 0.05; p.head = [p.head[0] + q, p.head[1]]; p.hr = [0.42, 1.12 + q]; } }
     if (g.kind === 'shot' && g.st === 'calm') { p.hr = [0.3, 0.98]; p.hl = [0.12, 1.2]; }
     return p;
   }
@@ -196,7 +201,19 @@ export class Scene {
     if (q.st === 'held') { const t = Math.sin(this.time * 9 + q.id * 2) * 0.008; return pose({ hip: [-0.12, 0.34], neck: [-0.02 + t, 0.84], head: [0.05 + t, 1.0], hl: [-0.26, 0.42], hr: [-0.24, 0.38], fl: [-0.42, 0], fr: [-0.38, 0.02] }); }
     if (q.st === 'safe' && w.lv.out?.rail) { if (q.y < 1.15) return pose({ hip: [0, 0.72], neck: [0.06, 1.22], head: [0.12, 1.42], hl: [-0.38, 1.5], hr: [0.42, 1.56], fl: [-0.24, 0.2], fr: [0.26, 0.34] }); return q.t < 1.2 ? pose({ rot: q.out * 9, hip: [0, 0.5], neck: [0.2, 0.9], head: [0.3, 1.02], hl: [0.4, 0.6], hr: [0.42, 0.5], fl: [0.2, 0.25], fr: [0.3, 0.12] }) : pose({ hr: [0.3, 1.8], hl: [-0.2, 0.8] }); }
     if (q.hide) return pose({ hip: [-0.1, 0.4], neck: [0.12, 0.8], head: [0.2, 0.92], hl: [0.26, 1.0], hr: [0.2, 1.06], fl: [-0.2, 0], fr: [0.18, 0] });
-    return q.moving ? walkPose(r.ph, 1) : pose();
+    return q.stair >= 0 ? onSlope(walkPose(r.ph, 0.8), this.rise(w, q.stair, q.f)) : q.moving ? walkPose(r.ph, 1) : pose();
+  }
+  /** Standing about is a job like any other: now and then a man checks his watch, stretches or scratches. */
+  private idle(g: Guard): Pose {
+    const t = this.time + g.id * 3.7, n = Math.floor(t / 7.5), q = t - n * 7.5, b = Math.sin(this.time * 1.9 + g.id) * 0.008, sway = Math.sin(this.time * 0.5 + g.id * 2) * 0.025, p = pose({ hip: [sway, 0.88], neck: [0.02 + sway * 0.6, 1.41 + b], head: [0.06 + sway * 0.4, 1.61 + b] });
+    if (q > 1.5 || g.st !== 'calm' || g.kind === 'look') return p; const k = Math.sin(Math.min(1, q / 0.35, (1.5 - q) / 0.35) * Math.PI / 2);
+    switch ((n * 7 + g.id * 5) % 4) {
+      case 0: p.hl = [lerp(p.hl[0], 0.24, k), lerp(p.hl[1], 1.2, k)]; p.head = [p.head[0] + 0.05 * k, p.head[1] - 0.04 * k]; break; // the time
+      case 1: p.hl = [lerp(p.hl[0], -0.02 + Math.sin(t * 16) * 0.03, k), lerp(p.hl[1], 1.6, k)]; break; // an itch
+      case 2: p.hl = [lerp(p.hl[0], -0.34, k), lerp(p.hl[1], 1.5, k)]; p.neck = [p.neck[0] - 0.05 * k, p.neck[1] + 0.02 * k]; p.head = [p.head[0] - 0.08 * k, p.head[1] + 0.01 * k]; break; // a stretch
+      default: p.fl = [p.fl[0] - 0.08 * k, 0]; p.hip = [p.hip[0] - 0.05 * k, 0.85]; p.head = [p.head[0] - 0.06 * k, p.head[1]];
+    }
+    return p;
   }
   /** Which way the drawn pistol points: where you're aiming, else at whoever you're holding up, else ahead and low. */
   private gunDir(w: World, gun: Shot | null): [number, number] | null {
@@ -231,7 +248,8 @@ export class Scene {
     const v = Math.abs(h.vx);
     if (h.leapt && v > 1) return pose({ hip: [-0.18, 0.42], neck: [-0.12, 0.92], head: [0, 1.1], hl: [-0.42, 0.22], hr: [0.2, 0.98], fl: [0.1, 0.02], fr: [0.52, 0.04] });
     if (aim) { const u = Math.sign(aim.vel[0]) * h.f || 1; return pose({ hip: [-0.1 * u, 0.55], neck: [0.14 * u, 0.98], head: [0.24 * u, 1.16], hl: [-0.4 * u, 0.7], hr: [0.3 * u, 0.24], fl: [-0.32, 0], fr: [0.28, 0] }); }
-    if (v > 0.2 || h.st === 'stairs') return walkPose(r.ph, clamp((v - 2.4) / 3.2, 0, 1), h.wounds ? 0.1 : 0.02);
+    if (h.st === 'stairs') return onSlope(walkPose(r.ph, 0.45, h.wounds ? 0.1 : 0.02), this.rise(w, h.stair, h.f));
+    if (v > 0.2) return walkPose(r.ph, clamp((v - 2.4) / 3.2, 0, 1), h.wounds ? 0.1 : 0.02);
     const b = Math.sin(t * 2.2) * 0.012, k = h.wounds ? 0.1 : 0; return pose({ hip: [0, 0.87 - this.squash * 0.35 - k * 0.4], neck: [0.03 + k + this.squash * 0.12, 1.41 + b - this.squash * 0.42 - k], head: [0.07 + k * 1.3 + this.squash * 0.18, 1.61 + b - this.squash * 0.48 - k], hr: k ? [0.13, 0.95] : [0.17, 0.84 - this.squash * 0.4], fl: [-0.16 - this.squash * 0.1, 0], fr: [0.15 + this.squash * 0.1, 0] });
   }
 
@@ -292,6 +310,7 @@ export class Scene {
     let tx = hx + h.f * 1.6 + h.vx * 0.12, ty = hy - 1.4 + clamp(h.vy, -8, 14) * 0.08, z = 1;
     if (aim) { tx = lerp(hx, aim.x, 0.5); ty = lerp(hy - 1.2, aim.y - 1, 0.45); z = clamp(Math.hypot(aim.x - hx, (aim.y - hy) * 1.6) / 11, 1, 1.35); }
     if (w.place?.left && h.st !== 'dead') { tx = hx + w.lv.out!.rail!.f * 4.5; ty = hy - 1.9; z = 1.35; }
+    if (w.gone && h.st !== 'dead') { tx = c.x - w.gone * 0.12; ty = c.y; c.panX = c.panY = 0; } // let him go
     if (this.cine) { const q = this.cine; tx = lerp(hx + h.vx * 0.1, q.x, 0.25 + q.k * 0.4) + Math.sin(this.time * 0.6) * 0.12; ty = lerp(hy - 1.1, q.y, 0.25 + q.k * 0.4); z = lerp(0.86, 0.5, q.k); }
     if (this.killer) { const q = this.killer; q.t += dt; const k = clamp((q.t - 0.45) / 0.9, 0, 1), s = k * k * (3 - 2 * k) * (q.far ? 1 : 0.5); tx = lerp(hx, q.x, s); ty = lerp(hy - 1, q.y - 0.2, s); z = lerp(1, 0.85, s); c.panX = c.panY = 0; }
     const B = this.lv.building, bar = 104, L = Math.min(B.x0 - 3.5, this.lv.start.x - 1.6), Rt = Math.max(B.x1 + 3.5, this.lv.start.x + 1.6), fit = Math.max(((B.y1 + this.lv.deep - B.y0 + (this.lv.out ? 7.5 : 5)) * this.h) / (this.h - bar), ((Rt - L) * this.h) / this.w); // the briefing sits along the bottom
@@ -327,14 +346,15 @@ export class Scene {
     if (w.hero.haste > 0) { const n = Math.round(T.speedSlow); al = ((w.tick % n) + al) / n; gdt /= n; ease /= n; } // they get one step in six, so spread it out
     const g = this.guardsG.clear(), cg = this.cones.clear();
     for (const q of w.hostages) {
-      if (q.st === 'safe' && q.out > 5) continue; const r = this.folk[q.id], x = lerp(q.px, q.x, al), y = lerp(q.py, q.y, al); r.ph += Math.abs(q.x - q.px) * gdt * 60 * 2.9; easePose(r.p, this.folkPose(w, q, r), ease);
-      const col = [0xc4d6f2, 0xf0c9c0, 0xd6e8c4, 0xe8dcb8][q.id % 4], d = drawFigure(g, x + q.f * 0.75 * Math.sin(r.p.rot), y, q.f, r.p, { near: mix(col, 0x3a4468, 0.45), far: mix(col, 0x2a3252, 0.65), body: col, head: 0xe2ad88, hero: false, bulk: 0.92 }, S);
-      const c = Math.cos(r.p.rot), s = Math.sin(r.p.rot), at = (a: number, b: number) => [d.head[0] + (a * c - b * s) * q.f * S, d.head[1] - (a * s + b * c) * S]; g.poly([at(-0.15, -0.08), at(-0.15, 0.08), at(-0.04, 0.16), at(0.11, 0.1), at(0.04, 0.05), at(-0.07, 0)].flat()).fill([0x4a2c1f, 0x1f1a22, 0x8a5a30, 0x6b6470][q.id % 4]);
+      if (q.st === 'safe' && q.out > 5) continue; const r = this.folk[q.id], F = this.face(r, q.f, gdt), x = lerp(q.px, q.x, al), y = lerp(q.py, q.y, al); r.ph += Math.abs(q.x - q.px) * gdt * 60 * 2.9; easePose(r.p, this.folkPose(w, q, r), ease);
+      const col = [0xc4d6f2, 0xf0c9c0, 0xd6e8c4, 0xe8dcb8][q.id % 4], d = drawFigure(g, x + F * 0.75 * Math.sin(r.p.rot), y, F, r.p, { near: mix(col, 0x3a4468, 0.45), far: mix(col, 0x2a3252, 0.65), body: col, head: 0xe2ad88, hero: false, bulk: 0.92 }, S);
+      const c = Math.cos(r.p.rot), s = Math.sin(r.p.rot), at = (a: number, b: number) => [d.head[0] + (a * c - b * s) * F * S, d.head[1] - (a * s + b * c) * S]; g.poly([at(-0.15, -0.08), at(-0.15, 0.08), at(-0.04, 0.16), at(0.11, 0.1), at(0.04, 0.05), at(-0.07, 0)].flat()).fill([0x4a2c1f, 0x1f1a22, 0x8a5a30, 0x6b6470][q.id % 4]);
       if (q.st === 'held') g.moveTo(d.hip[0] - q.f * 0.2 * S, d.hip[1] - 0.12 * S).lineTo(d.hip[0] - q.f * 0.08 * S, d.hip[1] - 0.02 * S).stroke({ width: 5, color: 0xf1ead9 });
     }
     this.wolf(g, w, dt);
-    for (const e of w.guards) {
-      if (e.gone > T.abductTime) this.light(g, e, w); if (e.st === 'away' || (e.rope && e.y - 1.2 < this.out.hatch)) continue; if (e.frog > 0 && (e.st === 'stun' || e.st === 'ko')) { this.frog(g, e, lerp(e.px, e.x, al), lerp(e.py, e.y, al)); continue; } const r = this.rigs[e.id], x = lerp(e.px, e.x, al), y = lerp(e.py, e.y, al) - (e.snag && e.st === 'ko' ? 1.95 : 0); r.ph += (Math.abs(e.x - e.px) * (gdt * 60)) * (Math.abs(e.vx) > 2 ? 3.1 : 4.2);
+    for (const who of w.guards) {
+      const e = Object.create(who, { f: { value: this.face(this.rigs[who.id], who.f, gdt) } }) as Guard; // drawn on the way round
+      if (e.gone > T.abductTime) this.light(g, e, w); if (e.st === 'away' || (e.rope && e.y - 1.2 < this.out.hatch)) continue; if (e.frog > 0 && (e.st === 'stun' || e.st === 'ko')) { this.frog(g, e, lerp(e.px, e.x, al), lerp(e.py, e.y, al)); continue; } const r = this.rigs[e.id], x = lerp(e.px, e.x, al), y = lerp(e.py, e.y, al) - (e.snag && e.st === 'ko' ? 1.95 : 0); r.ph += (Math.abs(e.x - e.px) * (e.stair >= 0 ? 1.3 : 1) * (gdt * 60)) * (Math.abs(e.vx) > 2 ? 3.1 : 4.2);
       easePose(r.p, this.bodyPose(w, e, r), down(e) || e.st === 'pinned' ? 1 - Math.exp(-(gdt * 16 + dt * 0.4)) : ease);
       const awake = !down(e) && e.st !== 'pinned' && e.st !== 'held' && e.st !== 'lift' && e.st !== 'stun' && e.st !== 'yield' && w.hero.hid <= 0;
       r.up = lerp(r.up, Math.atan(looksUp(e)), 1 - Math.exp(-dt * 7)); r.cone = lerp(r.cone, awake ? (e.st === 'fight' ? 1.45 : 1) : 0, 1 - Math.exp(-dt * 7));
@@ -356,7 +376,7 @@ export class Scene {
         for (let i = 0; i < 4; i++) g.poly([...at(-0.17 + i * 0.085, 0.03), ...at(-0.085 + i * 0.085, 0.03), ...at(-0.085 + i * 0.085, 0.075), ...at(-0.17 + i * 0.085, 0.075)]).fill(i % 2 ? 0x101c3c : 0xffffff);
       }
       if (e.snag && e.st === 'ko') g.moveTo(x * S, (y - 0.18) * S).lineTo(x * S, (y - 1.15) * S).stroke({ width: 4, color: 0xf1ead9 }).moveTo((x - 0.09) * S, (y - 0.2) * S).lineTo((x + 0.09) * S, (y - 0.2) * S).stroke({ width: 7, color: 0xf1ead9 });
-      if (e.bond) { const o = w.guards.find((q) => q !== e && q.bond === e.bond && q.id > e.id); if (o && o.st !== 'away') { const a = Math.sin(this.time * 5) * 0.12; g.moveTo(x * S, (y - 1.05) * S).quadraticCurveTo((x + o.x) / 2 * S, ((y + o.y) / 2 - 0.55 + a) * S, o.x * S, (o.y - 1.05) * S).stroke({ width: 5, color: 0xff6f8a, alpha: 0.8 }); } g.circle(x * S, (y - 1.05) * S, 0.09 * S).fill(0xff6f8a); }
+      if (e.bond) { const o = w.guards.find((q) => q !== who && q.bond === e.bond && q.id > e.id); if (o && o.st !== 'away') { const a = Math.sin(this.time * 5) * 0.12; g.moveTo(x * S, (y - 1.05) * S).quadraticCurveTo((x + o.x) / 2 * S, ((y + o.y) / 2 - 0.55 + a) * S, o.x * S, (o.y - 1.05) * S).stroke({ width: 5, color: 0xff6f8a, alpha: 0.8 }); } g.circle(x * S, (y - 1.05) * S, 0.09 * S).fill(0xff6f8a); }
       if (e.bees > 0) for (let i = 0; i < 13; i++) { const a = this.time * (7 + i % 4) + i * 1.7, X = (x + Math.cos(a) * (0.34 + (i % 3) * 0.13)) * S, Y = (y - 1.45 + Math.sin(a * 1.3 + i) * 0.5) * S; g.ellipse(X, Y, 5.5, 4).fill(i % 3 ? 0xffc62e : 0x2a1c08); g.ellipse(X - 1, Y - 4, 4, 2.4).fill({ color: 0xffffff, alpha: 0.65 }); }
       if (e.duel > 0 && !down(e)) g.ellipse(x * S, y * S, 0.8 * S, 0.12 * S).stroke({ width: 4, color: 0xffd34d, alpha: 0.6 + Math.sin(this.time * 8) * 0.3 });
       if (e.float > 0) g.ellipse(x * S, (y + 0.1) * S, 0.5 * S, 0.1 * S).fill({ color: 0xc9a6ff, alpha: 0.5 }).ellipse(x * S, (y - 0.9) * S, 0.62 * S, 1.1 * S).stroke({ width: 3, color: 0xc9a6ff, alpha: 0.55 });
@@ -393,9 +413,9 @@ export class Scene {
   /** Your friend: the same outfit, three sizes down, in what's left of the cloth. */
   private drawPal(w: World, al: number, gdt: number, dt: number, ease: number) {
     const g = this.palG.clear(), q = w.pal; if (w.drone) this.drawDrone(g, w, al); if (!q) return; const r = this.kid, Z = 0.8, x = lerp(q.px, q.x, al), up = q.as === 'cling' || q.as === 'climb' || q.as === 'hang', y = lerp(q.py, q.y, al) + (this.kidY = lerp(this.kidY, up && q.as !== 'hang' && Math.hypot(w.hero.x - q.x, w.hero.y - q.y) < 0.8 ? 1 : 0, 1 - Math.exp(-dt * 9))) - (q.st === 'dead' ? 0.14 : 0), t = this.time, l = lightAt(w, q.x, q.y); this.kidL = lerp(this.kidL, l === 'lit' ? 1 : l === 'dim' ? 0.5 : 0.18, 1 - Math.exp(-dt * 6)); const L = this.kidL, dead = q.st === 'dead';
-    r.ph += Math.hypot(q.x - q.px, q.y - q.py) * gdt * 60 * 3.4; const v = Math.abs(q.vx); let p = v > 0.3 ? walkPose(r.ph, clamp((v - 2) / 3, 0, 1)) : pose({ neck: [0.03, 1.42 + Math.sin(t * 2.4) * 0.012], hl: [-0.2, 0.92], hr: [0.24, 0.94] });
+    r.ph += Math.hypot(q.x - q.px, q.y - q.py) * gdt * 60 * 3.4; const v = Math.abs(q.vx); let p = v > 0.3 ? (q.as === 'stairs' ? onSlope(walkPose(r.ph, 0.5), (Math.sign(q.py - q.y) || 0) * 1) : walkPose(r.ph, clamp((v - 2) / 3, 0, 1))) : pose({ neck: [0.03, 1.42 + Math.sin(t * 2.4) * 0.012], hl: [-0.2, 0.92], hr: [0.24, 0.94] });
     if (dead) p = pose({ rot: -1.5, hl: [-0.5, 1.5], hr: [0.3, 1.7], fl: [-0.2, 0], fr: [0.2, 0.1] }); else if (q.cd > 0.45) p = pose({ hip: [0.1, 0.8], neck: [0.24, 1.3], head: [0.3, 1.5], hr: [0.8, 1.36], hl: [-0.1, 1.2], fl: [-0.32, 0], fr: [0.34, 0] }); else if (q.as === 'air') p = pose({ hip: [0, 0.66], neck: [0.1, 1.16], head: [0.18, 1.36], hl: [-0.4, 1.3], hr: [0.45, 1.3], fl: [-0.4, 0.3], fr: [0.24, 0.42] }); else if (['cling', 'climb', 'hang'].includes(q.as)) p = pose({ hip: [-0.12, 0.62], neck: [-0.02, 1.13], head: [0, 1.33], hr: [0.27, 1.5], hl: [0.27, 1.12], fl: [0.24, 0.12], fr: [0.24, 0.42] }); else if (q.hold && v < 0.3) p = pose({ hip: [-0.1, 0.4], neck: [0.06, 0.92], head: [0.12, 1.1], hl: [0.2, 0.6], hr: [0.24, 0.55], fl: [-0.2, 0], fr: [0.2, 0] });
-    easePose(r.p, p, q.cd > 0.55 ? 1 - Math.exp(-gdt * 40) : ease); const W = COSTUMES[worn.id], c = mix(...W.shade, L), s = mix(...W.body, L), n = mix(...W.suit, L), blink = q.hurt > 0 && Math.floor(t * 18) % 2 === 0, f = q.f, Q = S * Z;
+    easePose(r.p, p, q.cd > 0.55 ? 1 - Math.exp(-gdt * 40) : ease); const W = COSTUMES[worn.id], c = mix(...W.shade, L), s = mix(...W.body, L), n = mix(...W.suit, L), blink = q.hurt > 0 && Math.floor(t * 18) % 2 === 0, f = this.face(r, q.f, gdt), Q = S * Z;
     const co = Math.cos(r.p.rot), si = Math.sin(r.p.rot), P = (a: number, b: number): [number, number] => [(x + (a * co - (b - 0.12) * si) * f * Z) * S, (y - (0.12 + a * si + (b - 0.12) * co) * Z) * S], fl = Math.sin(t * 6) * 0.05 + Math.min(0.5, v * 0.09), nk = r.p.neck; g.poly([P(nk[0] + 0.02, nk[1] - 0.02), P(nk[0] - 0.3 - fl * 0.6, nk[1] - 0.36 + fl * 0.3), P(nk[0] - 0.36 - fl, nk[1] - 0.72 + fl * 0.8), P(nk[0] - 0.1 - fl * 0.6, nk[1] - 0.7 + fl * 0.4)].flat()).fill(c).stroke({ width: 3, color: c, join: 'round' });
     const d = drawFigure(g, x / Z, y / Z, f, r.p, { near: blink ? 0xffffff : s, far: mix(s, 0x05070e, 0.4), body: blink ? 0xffffff : n, head: mix(0x8a6a55, 0xe8b592, L), hero: true, bulk: 0.95 }, Q), at = (a: number, b: number): [number, number] => [d.head[0] + (a * co - b * si) * f * Q, d.head[1] - (a * si + b * co) * Q];
     g.poly([at(-0.15, -0.02), at(-0.15, 0.13), at(-0.02, 0.22), at(0.14, 0.17), at(0.1, 0.08), at(-0.06, 0.07)].flat()).fill(mix(0x2a1c16, 0x6a4424, L)); g.moveTo(...at(-0.12, 0.03)).lineTo(...at(0.13, 0.03)).stroke({ width: 0.075 * Q, color: c }); if (!dead) g.circle(...at(0.09, 0.03), 0.026 * Q).fill(0xffffff);
@@ -426,7 +446,7 @@ export class Scene {
     if (gd) { if (h.st === 'air') target = pose({ hip: [0, 0.66], neck: [0.04, 1.18], head: [0.1, 1.38], hl: [-0.36, 1.0], fl: [-0.26, 0.12], fr: [0.3, 0.34] }); const k = 0.54 - this.recoil * 0.14; target = { ...target, hr: [target.neck[0] + Math.abs(gd[0]) * k * (Math.sign(gd[0]) === side ? 1 : -1), target.neck[1] - 0.07 - gd[1] * k + this.recoil * 0.08] }; if (gun || this.recoil > 0) r.p.hr = [...target.hr]; }
     if (h.rush > 0 && h.st === 'ground') target = { ...target, neck: [target.neck[0] + 0.3, target.neck[1] - 0.22], head: [target.head[0] + 0.52, target.head[1] - 0.42], hl: [-0.35, 0.95], hr: [-0.3, 0.8] };
     easePose(r.p, target, h.st === 'pin' || h.st === 'strike' ? 1 - Math.exp(-(gdt * 38 + dt)) : h.st === 'air' ? 1 - Math.exp(-(gdt * 26 + dt)) : aim ? 1 - Math.exp(-dt * 16) : ease);
-    const f = gd && h.st !== 'cling' ? side : h.f, Z = (this.big = lerp(this.big, h.giant > 0 ? 1.62 : h.tiny > 0 ? 0.26 : 1, 1 - Math.exp(-dt * 11))), Q = S * Z, wear: Costume = h.suit > 0 ? ARMOUR : COSTUMES[worn.id], cape = mix(...wear.cape, L), shade = mix(...wear.shade, L);
+    const f = this.face(r, gd && h.st !== 'cling' ? side : h.f, gdt), Z = (this.big = lerp(this.big, h.giant > 0 ? 1.62 : h.tiny > 0 ? 0.26 : 1, 1 - Math.exp(-dt * 11))), Q = S * Z, wear: Costume = h.suit > 0 ? ARMOUR : COSTUMES[worn.id], cape = mix(...wear.cape, L), shade = mix(...wear.shade, L);
     const dead = h.st === 'dead' || h.sham > 0, c0 = Math.cos(r.p.rot), s0 = Math.sin(r.p.rot), nx = r.p.neck[0] - 0.05, ny = r.p.neck[1] - 0.02 - 0.12, ax = x + (nx * c0 - ny * s0) * f * Z, ay = y - (0.12 + nx * s0 + ny * c0) * Z;
     // the cape is a chain that trails from the shoulders
     this.capeAcc += gdt + dt * 0.05; const pts = this.cape, floor = h.st === 'ground' || h.st === 'pin' || dead ? y - 0.02 : 1e9;
@@ -583,7 +603,7 @@ export class Scene {
   }
   private drawUi(w: World, al: number, dt: number, prompts: Prompt[]) {
     const g = this.uiG.clear(); for (const t of this.tags) t.visible = false; this.cones.visible = !this.cine; if (this.cine) { for (const [, s] of this.says) s.txt.destroy(); this.says.clear(); for (const t of this.texts) t.visible = false; return; }
-    w.lv.exits.forEach((q) => { if (this.title || w.place?.left) return; const [x, y] = this.toScreen(q.x, q.y - 0.1), k = w.cleared || w.done ? 1 : 0.45, hop = w.done && !w.over ? Math.abs(Math.sin(this.time * 4)) * 9 : 0; if (hop || w.done) g.poly([x - 13, y - 62 - hop, x + 13, y - 62 - hop, x, y - 44 - hop]).fill(C.mint); g.poly([x - 26, y - 34, x + 14, y - 34, x + 26, y - 23, x + 14, y - 12, x - 26, y - 12]).fill({ color: 0x0f6a5d, alpha: k }); const t = this.tag(4 + w.lv.exits.indexOf(q)); t.visible = true; t.alpha = Math.min(1, k + 0.2); t.text = 'OUT'; t.position.set(x - 2, y - 23); });
+    w.lv.exits.forEach((q) => { if (this.title || w.place?.left || w.gone || prompts.some((p) => p.key === 'exit:' + w.lv.exits.indexOf(q))) return; const [x, y] = this.toScreen(q.x, q.y - 0.1), k = w.cleared || w.done ? 1 : 0.45, hop = w.done && !w.over ? Math.abs(Math.sin(this.time * 4)) * 9 : 0; if (hop || w.done) g.poly([x - 13, y - 62 - hop, x + 13, y - 62 - hop, x, y - 44 - hop]).fill(C.mint); g.poly([x - 26, y - 34, x + 14, y - 34, x + 26, y - 23, x + 14, y - 12, x - 26, y - 12]).fill({ color: 0x0f6a5d, alpha: k }); const t = this.tag(4 + w.lv.exits.indexOf(q)); t.visible = true; t.alpha = Math.min(1, k + 0.2); t.text = 'OUT'; t.position.set(x - 2, y - 23); });
     if (w.done && !w.over && !this.title && !this.plan && w.lv.goal && w.lv.goal.k !== 'clear') { const q = w.lv.exits.slice().sort((a, b) => Math.abs(a.x - w.hero.x) - Math.abs(b.x - w.hero.x))[0]; if (q) { const [x, y] = this.toScreen(q.x, q.y - 1); if (x < 20 || x > this.w - 20 || y > this.h - 10) { const X = clamp(x, 34, this.w - 34), Y = clamp(y, 90, this.h - 110), a = Math.atan2(y - Y, x - X), c = Math.cos(a), s = Math.sin(a), o = Math.sin(this.time * 6) * 4, P = (u: number, v: number) => [X + (u + o) * c - v * s, Y + (u + o) * s + v * c]; g.circle(X, Y, 25).fill({ color: 0x070b18, alpha: 0.75 }).poly([...P(15, 0), ...P(-8, -12), ...P(-3, 0), ...P(-8, 12)]).fill(C.mint); } } }
     for (const e of w.guards) {
       if ((e.boss || (e.fake && e.st !== 'away')) && !down(e) && !this.plan && !this.title) { const [x, y] = this.toScreen(lerp(e.px, e.x, al), lerp(e.py, e.y, al) - 2.05), up = e.st === 'calm' ? 0 : 24; g.poly([x - 10, y - 8 - up, x - 11, y - 21 - up, x - 5, y - 15 - up, x, y - 23 - up, x + 5, y - 15 - up, x + 11, y - 21 - up, x + 10, y - 8 - up]).fill(0xffd34d).stroke({ width: 2, color: 0x070b18 }); }
@@ -599,8 +619,9 @@ export class Scene {
     const said: [number, number, number][] = [];
     for (const [id, s] of this.says) {
       s.txt.scale.set(1); s.t += dt; const e = w.guards[id]; if (s.t > 1.7 || (down(e) && s.t > 0.2)) { s.txt.destroy(); this.says.delete(id); continue; }
-      const [x0, y0] = this.toScreen(lerp(e.px, e.x, al), lerp(e.py, e.y, al) - 2.05), W = s.txt.width / 2 + 9, x = clamp(x0, W + 4, this.w - W - 4), k = Math.min(1, s.t * 12); let y = Math.max(20, y0 - 44); for (let n = 0; n < 4; n++) { const hit = said.find(([a, b, c]) => Math.abs(b - y) < 28 && Math.abs(a - x) < c + W + 3); if (!hit || hit[1] - 29 < 16) break; y = hit[1] - 29; } said.push([x, y, W]); s.txt.position.set(x, y); s.txt.scale.set(k);
-      g.roundRect(x - W * k, y - 13 * k, W * 2 * k, 26 * k, 7).fill(C.paper).poly([x0 - 6, y + 12 * k, x0 + 6, y + 12 * k, x0, y + 21 * k]).fill(C.paper);
+      const [x0, y0] = this.toScreen(lerp(e.px, e.x, al), lerp(e.py, e.y, al) - 2.05), W = s.txt.width / 2 + 9, x = clamp(x0, W + 4, this.w - W - 4), k = Math.min(1, s.t * 12); let y = Math.max(20, y0 - 44); const low = x + W > this.w - 212 ? 100 : x - W < 235 ? 84 : Math.abs(x - this.w / 2) < 125 + W ? 66 : 0; if (y < low) y = low; // clear of the hearts and the map
+      for (let n = 0; n < 4; n++) { const hit = said.find(([a, b, c]) => Math.abs(b - y) < 28 && Math.abs(a - x) < c + W + 3); if (!hit || hit[1] - 29 < 16) break; y = hit[1] - 29; } said.push([x, y, W]); s.txt.position.set(x, y); s.txt.scale.set(k);
+      g.roundRect(x - W * k, y - 13 * k, W * 2 * k, 26 * k, 7).fill(C.paper).poly(y0 > y ? [x0 - 6, y + 12 * k, x0 + 6, y + 12 * k, x0, y + 21 * k] : [x0 - 6, y - 12 * k, x0 + 6, y - 12 * k, x0, y - 21 * k]).fill(C.paper);
     }
     if (w.hero.st === 'bound' && w.hero.tie > 0.02) { const [x, y] = this.toScreen(w.hero.x, w.hero.y - 0.7); g.circle(x, y, 46).stroke({ width: 9, color: 0x070b18, alpha: 0.7 }).moveTo(x, y - 46).arc(x, y, 46, -1.571, -1.571 + w.hero.tie * 6.283).stroke({ width: 6, color: C.mint }); }
     if (w.cops && w.cops.cuff > 0.02 && !this.title) { const [x, y] = this.toScreen(lerp(w.hero.px, w.hero.x, al), lerp(w.hero.py, w.hero.y, al) - 0.9); g.circle(x, y, 40).stroke({ width: 9, color: 0x070b18, alpha: 0.7 }).moveTo(x, y - 40).arc(x, y, 40, -1.571, -1.571 + w.cops.cuff * 6.283).stroke({ width: 6, color: 0x6fb0ff }); }
