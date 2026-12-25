@@ -4,11 +4,11 @@ import type { Band } from './rep';
 import { steady } from './rep';
 import { T } from './tuning';
 import { HOVER, tunnelAt, under } from './place';
-import { offStairs, floored, checkWin, clear, DT, fx, goTo, lose, noise, puppet, roomAt, say, sees, shoot, upright, veiled, type Guard, type World, reloads, steadies } from './sim';
+import { recruit, route, spanOf, free, offStairs, floored, checkWin, clear, DT, fx, goTo, lose, noise, puppet, roomAt, say, sees, shoot, upright, veiled, type Guard, type World, reloads, steadies } from './sim';
 
 /** The police, for one call. `eta` counts down to them coming in; `trust` and `heat` are what they've made of you tonight. */
-export interface Cops { here: boolean; in: boolean; eta: number; trust: number; heat: 0 | 1 | 2; cuff: number; touch: boolean; nicked: boolean; shot: boolean; clear: boolean }
-export const cops0 = (lv: Level): Cops | null => (lv.police ? { here: lv.police.here, in: false, eta: 0, trust: 0, heat: 0, cuff: 0, touch: false, nicked: false, shot: false, clear: false } : null);
+export interface Cops { here: boolean; in: boolean; eta: number; trust: number; heat: 0 | 1 | 2; cuff: number; touch: boolean; nicked: boolean; shot: boolean; clear: boolean; /** Counts down to the helicopter with more of them, once you've dealt with the last lot; where it lets them down. */ more: number; ax: number; ay: number }
+export const cops0 = (lv: Level): Cops | null => (lv.police ? { here: lv.police.here, in: false, eta: 0, trust: 0, heat: 0, cuff: 0, touch: false, nicked: false, shot: false, clear: false, more: 0, ax: lv.police.x, ay: 0 } : null);
 /** Where the squad stands: by the car, facing the front door. */
 export const posts = (lv: Level) => { const p = lv.police; if (!p) return []; const f = Math.sign((lv.building.x0 + lv.building.x1) / 2 - p.x) || 1; return Array.from({ length: SQUAD }, (_, i) => ({ x: p.x + (p.air ? 0 : f * i * 0.85), y: 0, f, a: p.x, b: p.x, wait: 9, kind: 'gun' as const })); };
 
@@ -32,13 +32,32 @@ export function alarm(w: World, r: number, what: string) {
   if (c.here) { c.eta = 1.2; const g = officers(w)[0]; if (g) say(w, g, 'Go, go, go!'); fx(w, 'storm', g?.x ?? 0, 0); }
   else { c.eta = T.police * (w.titles.includes('badge') ? 0.5 : 1) * (w.titles.includes('outlaw') ? 2 : 1); fx(w, 'called', w.hero.x, w.hero.y, c.eta); }
 }
+/** The roof, if there's a way down from it and nothing overhead. Otherwise the street, where the first lot pulled up. */
+function landing(w: World): [number, number] {
+  const p = w.lv.police!, S = w.lv.spans, h = w.hero; if (p.air) return [p.x, 0]; const to = spanOf(w, h.x, h.y);
+  for (const i of S.map((_, q) => q).sort((a, b) => S[a].y - S[b].y || Math.abs(clamp(h.x, S[a].x0, S[a].x1) - h.x) - Math.abs(clamp(h.x, S[b].x0, S[b].x1) - h.x))) {
+    const s = S[i]; if (s.y > w.lv.building.y0 + 1) break; if (s.x1 - s.x0 < 3 || (i !== to && !route(w, i, to))) continue;
+    for (const d of [0, 1.5, -1.5, 3, -3, 5, -5, 8, -8]) { const x = clamp(h.x + d, s.x0 + 1.2, s.x1 - 1.2); if (clear(w, x, s.y - 0.3, x, s.y - 14) && free(w, x, s.y - 0.02, 1.8)) return [x, s.y]; }
+  }
+  return [p.x, 0];
+}
+const standing = (w: World) => w.guards.some((g) => g.cop && g.st !== 'ko' && g.st !== 'dead' && g.gone <= 0);
+/** You've put the lot of them down. That's not the end of it: a while later there's a helicopter. */
+function backup(w: World, c: Cops) {
+  if (w.place?.left) return; if (c.more <= 0) { if (!c.heat || !c.here || c.eta > 0 || standing(w)) return; c.more = T.backup * (w.titles.includes('outlaw') ? 2 : 1); fx(w, 'called', w.hero.x, w.hero.y, c.more); return; }
+  const was = c.more; c.more -= DT; if (was > 9 && c.more <= 9) [c.ax, c.ay] = landing(w); if (c.more > 0) return;
+  if (w.lv.police!.air && (under(w, c.ax) || tunnelAt(w.lv, w.place!.t, c.ax) < 5)) { c.more = 0.5; return; }
+  c.more = 0; c.in = true; c.clear = false; const n = w.guards.length, h = w.hero, f = Math.sign(h.x - c.ax) || 1;
+  const l = Array.from({ length: SQUAD }, (_, i): Guard => ({ ...recruit(w.lv, [], { kind: 'gun', x: c.ax, y: c.ay, f, a: c.ax, b: c.ax, wait: 9 }, n + i), boss: false, helm: false, cop: true, vest: true, st: 'search', rope: true, drop: c.ay, y: c.ay + HOVER + 0.6 - i * 2.6, py: c.ay + HOVER + 0.6 - i * 2.6, top: c.ay + HOVER + 0.6 - i * 2.6, lx: h.x, ly: h.y, quietT: 18, aware: 0 }));
+  w.guards = [...w.guards, ...l]; fx(w, 'ropes', c.ax, c.ay + HOVER); fx(w, 'siren', c.ax, c.ay); say(w, l[0], 'Go, go, go!'); noise(w, c.ax, c.ay, 16, 'siren', n);
+}
 export function police(w: World) {
-  const c = w.cops; if (!c || w.over) return;
+  const c = w.cops; if (!c || w.over) return; backup(w, c);
   if (w.cleared && c.here && !c.in && c.eta <= 0) c.eta = 2.5; // all quiet: they come in to clear up
   if (c.eta > 0 && (c.eta -= DT) <= 0) {
     if (w.lv.police!.air && (under(w, w.lv.police!.x) || tunnelAt(w.lv, w.place!.t, w.lv.police!.x) < 5)) { c.eta = 0.5; return; } // not with a tunnel coming
     c.eta = 0; c.in = true; const l = posts(w.lv), mine = w.guards.filter((g) => g.cop);
-    if (!c.here) { c.here = true; mine.forEach((g, i) => { if (g.st === 'away') Object.assign(g, { st: 'search', x: l[0].x, y: 0, px: l[0].x, py: 0, top: 0, f: l[i].f }); if (w.lv.police!.air) { g.rope = true; g.y = g.py = g.top = HOVER + 0.6 - i * 2.6; } }); if (w.lv.police!.air) fx(w, 'ropes', l[0].x, HOVER); }
+    if (!c.here) { c.here = true; mine.forEach((g, i) => { if (g.st === 'away') Object.assign(g, { st: 'search', x: l[0].x, y: 0, px: l[0].x, py: 0, top: 0, f: l[i].f }); if (w.lv.police!.air) { g.rope = true; g.drop = 0; g.y = g.py = g.top = HOVER + 0.6 - i * 2.6; } }); if (w.lv.police!.air) fx(w, 'ropes', l[0].x, HOVER); }
     mine.forEach((g, i) => { g.delay = i * 0.55; }); if (mine.some(upright)) { fx(w, 'siren', l[0].x, 0); noise(w, l[0].x, 0, w.cleared ? 4 : 16, 'siren', mine[0].id); }
   }
   c.cuff = clamp(c.cuff + (c.touch ? DT / T.cuff : -DT * 2), 0, 1); c.touch = false;

@@ -57,12 +57,22 @@ describe('the powers you show off for', () => {
     const go = (u: string[]) => cast(at(['breath'], u, 11, [[3, 14, HOT], [4, 17]]), 'breath', 5), a = go([]); expect(a.hero.x).toBeCloseTo(20, 0); expect([st(a), st(a, 4), a.hero.focus]).toEqual(['stun', 'stun', 1]); run(a, 1); expect([st(a), st(a, 4), a.guards[3].tied]).toEqual(['ko', 'ko', false]);
     expect(breathTo(at(['breath'], ['breath.far'], 11, []), 5).x).toBeGreaterThan(22); const c = go(['breath.tie']); run(c, 1); expect(c.guards[3].tied).toBe(true);
   });
+  up('sink.deep sink.two', () => {
+    const go = (u: string[], men: Man[] = [[3, 17, HOT]]) => { const w = at(['sink'], u, 14, men); cast(w, 'sink', 5); run(w, 2.5); return w; }, a = go([]);
+    expect([st(a), a.hero.ammo.sink, a.holes.length > 0]).toEqual(['ko', 2, true]); expect(a.guards[3].y).toBeCloseTo(F[1], 1); const b = go(['sink.deep']); expect(st(b)).toBe('dead'); expect(b.guards[3].y).toBeCloseTo(F[0], 1); expect(b.stats.plunge).toBeGreaterThan(6.5);
+    const men: Man[] = [[3, 16.4, HOT], [4, 12]]; expect(st(go([], men), 4)).not.toBe('ko'); expect(st(go(['sink.two'], men), 4)).toBe('ko');
+    const c = at(['sink'], [], 14, [[3, 17]]); Object.assign(c.guards[5], { st: 'calm', x: 17, px: 17, y: F[1], py: F[1], top: F[1], homeY: F[1], a: 17, b: 17, waitT: 99, helm: false }); cast(c, 'sink', 5); run(c, 2); expect([st(c), st(c, 5)]).toEqual(['ko', 'ko']); // and the man downstairs
+  });
+  up('row.both row.far', () => {
+    const go = (u: string[], men: Man[] = [[3, 17, HOT], [4, 20]]) => { const w = at(['row'], u, 14, men); tap(w, 'row'); return w; }, a = go([]); expect([a.guards[3].f, a.guards[4].f, a.hero.focus]).toEqual([1, -1, 1]); const f = run(a, 2.7); expect(f.filter((q) => q === 'slap').length).toBeGreaterThan(3); expect([st(a), st(a, 4)].sort()).toEqual(['ko', 'stun']); expect(a.stats.fired).toBe(0);
+    const b = go(['row.both']); run(b, 2.7); expect([st(b), st(b, 4)]).toEqual(['ko', 'ko']); expect(go([], [[3, 17]]).hero.focus).toBe(2); const far: Man[] = [[3, 24], [4, 25]]; expect(go([], far).hero.focus).toBe(2); expect(go(['row.far'], far).hero.focus).toBe(1);
+  });
   it('the boomerang brings things back', () => { const w = newWorld(generate('museum-pol-3'), ['rang'], []); const q = w.lv.items![0]; w.guards.forEach((g) => { g.st = 'ko'; g.x = 500; }); Object.assign(w.hero, { x: q.x - 2, px: q.x - 2, y: q.y, py: q.y, peak: q.y, st: 'ground' }); step(w, N); cast(w, 'rang', 5, 0); expect(w.items[0]).toBe(true); });
   it('none left out', () => { const all = [...TAPS, ...AIMS, 'sense']; expect([...seen].sort()).toEqual(Object.keys(UPS).filter((u) => all.includes(UPS[u].p as PowerId) && !MORE.includes(u)).sort()); });
   it('danger sense is an Animal thing, there from the start', () => { const got = (o: 'beast' | 'alien') => { for (let i = 0; i < 300; i++) if (rewards({ ...newRun(), origin: o, kit: ['claw', 'web', 'roar'], done: Array(5).fill({}) } as never, Math.random).includes('sense')) return true; return false; }; expect([got('beast'), got('alien')]).toEqual([true, false]); });
   it('survives nonsense, and a copy plays out the same', () => {
     let s = 5; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, all: PowerId[] = [...TAPS, ...AIMS, 'sense'];
-    for (let n = 0; n < 16; n++) { const kit = [all[n % 8], all[(n + 3) % 8], all[(n + 5) % 8]], ups = Object.keys(UPS).filter((u) => kit.includes(UPS[u].p as PowerId) && rnd() < 0.5), w = newWorld(n % 4 ? generate(`${['bank', 'site', 'train', 'docks', 'tower'][n % 5]}-n${n}-3`) : LEVELS.flats(), kit, ups); let c = cloneWorld(w); const log: Cmd[] = [];
+    for (let n = 0; n < 16; n++) { const kit = [all[n % 10], all[(n + 3) % 10], all[(n + 5) % 10]], ups = Object.keys(UPS).filter((u) => kit.includes(UPS[u].p as PowerId) && rnd() < 0.5), w = newWorld(n % 4 ? generate(`${['bank', 'site', 'train', 'docks', 'tower'][n % 5]}-n${n}-3`) : LEVELS.flats(), kit, ups); let c = cloneWorld(w); const log: Cmd[] = [];
       for (let i = 0; i < 1200 && !w.over; i++) { if (i === 500) { c = cloneWorld(w); c.ghost = false; log.length = 0; } w.hero.wounds = 0; w.hero.focus = 3; for (const k of kit) w.hero.ammo[k] = 2; const m: Cmd = { mx: Math.sin(i / 80 + n), my: rnd() < 0.05 ? -1 : 0, ...(rnd() < 0.03 ? { pick: kit[Math.floor(rnd() * 3)] } : {}), ...(rnd() < 0.03 ? { cast: [rnd() * 12 - 6, rnd() * 4 - 2] as [number, number] } : {}), ...(rnd() < 0.01 ? { leap: [rnd() * 16 - 8, -9] as [number, number] } : {}) }; log.push(m); step(w, m); for (const b of [w.hero, ...w.guards]) if (![b.x, b.y, b.vx, b.vy].every(Number.isFinite)) throw new Error(`${kit} ${i}`); }
       if (!w.over) { for (const m of log) { c.hero.wounds = 0; c.hero.focus = 3; for (const k of kit) c.hero.ammo[k] = 2; step(c, m); } expect([c.hero.x, c.hero.y, c.guards.map((g) => [g.x, g.st])], kit.join()).toEqual([w.hero.x, w.hero.y, w.guards.map((g) => [g.x, g.st])]); } }
   });
@@ -70,11 +80,12 @@ describe('the powers you show off for', () => {
 describe('showing off', () => {
   const calls = ALL_MILES.filter((m) => MILES[m].call), base = () => { const w = at([], [], 14, [[3, 18]]); return { ...tally(w, 0, 0, 0), inside: true, time: 90, spotted: 1, up: 2, men: 7 } as Tally; }, got = (o: Partial<Tally>) => showOff(fresh(), { ...base(), ...o })[1];
   it('each is won by its own feat, there and then, and only once', () => {
-    expect(got({})).toEqual([]); const want: [MileId, Partial<Tally>][] = [['late', { time: 19.9 }], ['spare', { flurry: 5 }], ['rain', { outed: 3 }], ['goal', { friendly: 3 }], ['hands', { spotted: 0, up: 0 }], ['sofa', { inside: false }], ['limp', { hurtful: 6 }]]; expect(want.map(([m]) => m).sort()).toEqual([...calls].sort());
+    expect(got({})).toEqual([]); const want: [MileId, Partial<Tally>][] = [['late', { time: 19.9 }], ['spare', { flurry: 5 }], ['rain', { outed: 3 }], ['deep', { plunge: 10.2 }], ['goal', { friendly: 3 }], ['hands', { spotted: 0, up: 0 }], ['sofa', { inside: false }], ['limp', { hurtful: 6 }]]; expect(want.map(([m]) => m).sort()).toEqual([...calls].sort());
     for (const [m, o] of want) { expect(got(o), m).toEqual([m]); const [p] = showOff(fresh(), { ...base(), ...o }); expect(p.looks).toEqual([MILES[m].look]); expect(showOff(p, { ...base(), ...o })[1]).toEqual([]); }
-    expect(got({ time: 21 })).toEqual([]); expect(got({ spotted: 0, up: 0, used: 1 })).toEqual([]); expect(GROUPS.find(([n]) => n === 'Show off')![1].slice().sort()).toEqual([...calls].sort());
+    expect(got({ time: 21 })).toEqual([]); expect(got({ spotted: 0, up: 0, used: 1 })).toEqual([]); expect(got({ plunge: 6.8 })).toEqual([]); expect(GROUPS.find(([n]) => n === 'Show off')![1].slice().sort()).toEqual([...calls].sort());
   });
   it('the game keeps count', () => {
+    const p = at(['force'], [], 14, [[3, 18]]), q = p.guards[3]; Object.assign(q, { st: 'ko', x: -3, px: -3, y: F[3], py: F[3], top: F[3] }); run(p, 3); expect(p.stats.plunge).toBeGreaterThan(10); expect(q.st).toBe('dead');
     const w = at(['blade'], [], 14, [[0, 16], [1, 17], [2, 18], [3, 19], [4, 20]]); w.hero.wounds = 1; cast(w, 'blade', 5, -0.1); expect(w.stats.used).toBe(1); for (const g of w.guards) if (g.x < 400) g.st = 'ko'; step(w, N); expect([w.stats.flurry, w.stats.hurtful]).toEqual([5, 5]); expect(w.went).toBe(true); expect(newWorld(LEVELS.mercer()).went).toBe(false); run(w, 0.5); expect(w.stats.flurry).toBe(5);
     const z = newWorld(LEVELS.mercer()); run(z, 0.2); expect(tally(z, 0, 0, 0).inside).toBe(false);
   });

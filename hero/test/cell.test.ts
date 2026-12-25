@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { generate, isCode, newCode } from '../src/sim/gen';
 import { JAILS, snags, type Jail } from '../src/sim/cell';
-import { down, newWorld, route, spanOf, step, type Cmd, type World } from '../src/sim/sim';
+import { ALL_POWERS, AMMO, type PowerId } from '../src/sim/powers';
+import { targets, SLIPS, down, newWorld, route, spanOf, step, type Cmd, type World } from '../src/sim/sim';
 import { firsts, lock, newRun, rewards, seized, take, TAKEN } from '../src/sim/run';
 import { headline, tally } from '../src/headline';
 const N = { mx: 0, my: 0 }, wake = (k: Jail, i = 0, n = 2, kit: [] = [], wounds = 1) => newWorld(generate(`${k}-c${i}-${n}`), kit, [], [], 0, [], wounds);
@@ -18,6 +19,16 @@ describe('places to wake up', () => {
 describe('tied to a chair', () => {
   it('work the ropes loose: quietly, a bit at a time', () => { const w = wake('den'); out(w); expect(w.hero.st).toBe('bound'); run(w, 1.5, { mx: 1, my: 0 }); expect(w.hero.st).toBe('bound'); run(w, 2); expect(w.hero.tie).toBeGreaterThan(0.4); run(w, 1.7, { mx: 1, my: 0 }); expect(w.hero.st).toBe('ground'); expect(w.stats.noise).toBeLessThan(4); });
   it('not while he\u2019s watching', () => { const w = wake('den'), g = w.guards[0], d = Math.sign(g.x - w.hero.x); Object.assign(g, { x: w.hero.x + d * 4, f: -d, waitT: 99 }); const s = run(w, 1, { mx: 1, my: 0 }); expect(s.some((t) => /still|Hands|see you/.test(t))).toBe(true); expect([w.hero.st, w.hero.tie, g.st, w.stats.spotted]).toEqual(['bound', 0, 'calm', 0]); });
+  it('or use a power that would do it. The rest are no help', () => {
+    const go = (k: PowerId, ups: string[] = []) => { const w = newWorld(generate('den-c0-2'), [k], ups, [], 0, [], 1); out(w); step(w, { ...N, pick: k }); return w; };
+    for (const k of ALL_POWERS) { const w = go(k), how = SLIPS[k]; expect([k, w.hero.st]).toEqual([k, how === 'go' || how === 'cut' ? 'ground' : 'bound']); const n = AMMO[k]; if (how === 'cut' && n) expect([k, w.hero.ammo[k]]).toEqual([k, n - 1]); if (!how && n) expect([k, w.hero.ammo[k]]).toEqual([k, n]); if (how === 'cut' && k !== 'blast') expect(w.stats.noise, k).toBeLessThan(4); run(w, 1); expect([k, Number.isFinite(w.hero.x)]).toEqual([k, true]); }
+    const b = go('blink'), x = b.hero.x; step(b, { ...N, cast: [Math.sign(b.hero.f) * 3, 0] }); expect(b.hero.st).toBe('ground'); expect(Math.abs(b.hero.x - x)).toBeGreaterThan(1.5);
+    const s = go('speed'); run(s, 0.2, { mx: 1, my: 0 }); expect(s.hero.st).toBe('bound'); expect(s.hero.tie).toBeGreaterThan(0);
+  });
+  it('swap, and it\u2019s his turn in the chair. Whoever looks in is none the wiser', () => {
+    const w = newWorld(generate('den-c0-2'), ['swap'], [], [], 0, [], 1), g = w.guards[0], d = w.hero.f, x = w.hero.x; w.guards.forEach((q, i) => { if (i > 1) Object.assign(q, { st: 'ko', found: true, x: 900 }); }); Object.assign(g, { x: x + d * 2.5, px: x + d * 2.5, y: w.hero.y, f: -d, waitT: 99, helm: false }); step(w, { ...N, pick: 'swap' }); step(w, { ...N, cast: [d * 5, 0] });
+    expect([w.hero.st, g.st, g.tied]).toEqual(['ground', 'ko', true]); expect(Math.abs(g.x - x)).toBeLessThan(0.1); w.hero.hid = 999; w.check = 0.1; expect(run(w, 25)).toContain('Still here. Good.'); expect(w.loose).toBe(false);
+  });
   it('or snap them, and be heard', () => { const w = wake('den'); step(w, { mx: 0, my: 0, leap: [3, -6] }); expect(w.hero.st).toBe('air'); expect(w.stats.noise).toBeGreaterThan(9); run(w, 1); expect(w.guards[0].st).not.toBe('calm'); });
   it('somebody looks in. If you\u2019ve gone, they put the lights on', () => { const w = wake('cells', 1); w.hero.hid = 999; w.check = 1; let s = run(w, 14); expect(s).toContain('Still here. Good.'); expect(w.loose).toBe(false); w.hero.st = 'ground'; w.hero.x = w.hero.px = w.lv.building.x1 - w.lv.start.x; w.check = 0.1; s = run(w, 14); expect(s.some((t) => /He\u2019s out/.test(t))).toBe(true); expect(w.loose).toBe(true); expect(w.lights.every(Boolean)).toBe(true); });
   it('police count as police', () => { const w = wake('cells'); w.guards[0].st = 'calm'; const g = w.guards[0], d = Math.sign(g.x - w.hero.x); w.hero.st = 'ground'; w.hero.h = 1.7; w.hero.x = w.hero.px = g.x - d; g.f = d; step(w, { mx: 0, my: 0, use: ['guard', 0] }); run(w, 3); expect(down(g)).toBe(true); w.over = 2; const t = tally(w, 0, 0, 0); expect([t.men, t.ko, t.dead, t.copDown, t.cops, t.left]).toEqual([0, 0, 0, 1, true, false]); expect(headline(t)[0]).toBeTruthy(); });
@@ -30,4 +41,5 @@ describe('taken alive', () => {
 
 describe('getting out for real', () => {
   it('running for it blindly usually fails, but not always', () => { const r: Record<string, number[]> = {}; for (const k of JAILS) for (let n = 0; n < 6; n += 1) { let ok = 0; for (let i = 0; i < 12; i++) if (walk(newWorld(generate(`${k}-z${i}-${n}`), [], [], [], 0, [], 1)).over === 2) ok++; (r[k] ??= []).push(ok); } console.log('dash out of 12:', JSON.stringify(r)); const all = Object.values(r).flat().reduce((a, b) => a + b, 0) / 144; expect(all).toBeGreaterThan(0.02); expect(all).toBeLessThan(0.6); });
+  it('the skylight over the shaft has to be opened', () => { for (const code of ['cells-q1-2', 'den-q2-3']) { const w = newWorld(generate(code)), p = w.lv.pipes[0]; w.guards.forEach((g) => (g.st = 'away')); w.check = 999; Object.assign(w.hero, { st: 'climb', pipe: 0, x: p.x, y: p.y1 - 0.5, peak: p.y1 }); for (let i = 0; i < 900; i++) step(w, { mx: 0, my: -1 }); expect([w.hero.st, w.panes[0].st], code).toEqual(['climb', 0]); const t = targets(w).find((q) => q.kind === 'pane')!; expect(t.label).toBe('Slide open'); step(w, { mx: 0, my: 0, use: ['pane', t.id] }); for (let i = 0; i < 90; i++) step(w, { mx: 0, my: i < 40 ? -1 : 0 }); expect(w.hero.st, code).toBe('ground'); expect(w.hero.y).toBeCloseTo(0, 1); } });
 });

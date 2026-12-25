@@ -23,6 +23,14 @@ describe('police', () => {
     const w = at(0); expect(mood(w)).toBe(0); step(w, { ...N, use: ['hostage', 0] }); run(w, 1); expect(w.stats.untied).toBe(1); expect(mood(w)).toBe(1); const f = at(-2); step(f, { ...N, use: ['hostage', 0] }); expect(mood(f)).toBe(-2);
   });
   it('turn on you for hurting one of them', () => { const w = meet(2); expect(mood(w)).toBe(2); const g = cops(w)[0]; g.st = 'pinned'; step(w, N); expect(mood(w)).toBe(-1); });
+  it('send a helicopter once you have dealt with them, and another after that', () => {
+    let roofs = 0; for (let i = 0; i < 16; i++) {
+      const l = generate(`${SORTS[i % 8]}-h${i}-3`), q = quiet(world(l, 1)); q.hero.inv = 9999; q.cops!.here = true; for (const g of cops(q)) Object.assign(g, { st: 'ko', x: l.police!.x, y: 0 }); run(q, 5); expect([q.cops!.more, cops(q).length], l.id).toEqual([0, 3]); // somebody else did that
+      q.cops!.heat = 1; run(q, 15); expect(cops(q).length).toBe(3); expect(q.cops!.more).toBeGreaterThan(3); run(q, 7); expect(cops(q).length, l.id).toBe(6); const c = q.cops!; if (c.ay < -1) roofs++; run(q, 6); expect(cops(q).filter((g) => upright(g) && !g.rope).length, l.id).toBe(3); expect(q.guards.every((g, k) => g.id === k)).toBe(true);
+      for (const g of cops(q)) g.st = 'ko'; run(q, 24); expect(cops(q).length, l.id).toBe(9);
+    } expect(roofs).toBeGreaterThan(3);
+  }, 30000);
+  it('come after you from the roof', () => { for (let i = 0, n = 0; n < 3; i++) { const w = quiet(world(generate(`${SORTS[i % 8]}-k${i}-3`), -1)); w.cops!.here = true; w.cops!.heat = 1; for (const g of cops(w)) Object.assign(g, { st: 'ko' }); const s = w.lv.spans.filter((q) => q.y < -3 && q.y > w.lv.building.y0 + 2)[0]; if (!s) continue; Object.assign(w.hero, { x: (s.x0 + s.x1) / 2, y: s.y, peak: s.y, st: 'ground', inv: 9999 }); run(w, 19); if (w.cops!.ay > -1) continue; n++; run(w, 40, {}, () => w.cops!.cuff > 0); expect(w.cops!.cuff + (w.over ? 1 : 0), w.lv.id).toBeGreaterThan(0); } }, 30000);
   it('are not something you can punch by accident', () => { const w = meet(1), g = cops(w)[2]; w.hero.x = g.x + 0.8; expect(targets(w).some((t) => t.kind === 'guard' && w.guards[t.id].cop)).toBe(false); const f = meet(-2); f.hero.x = cops(f)[2].x + 0.8; expect(targets(f).some((t) => t.kind === 'guard' && f.guards[t.id].cop)).toBe(true); });
   it('do not count as the job, and their kills are not yours', () => {
     const w = quiet(world(find(true))); crooks(w)[0].st = 'calm'; crooks(w)[0].tied = false; run(w, 1); expect(w.cleared).toBe(0); w.stats.police = 1; crooks(w)[0].st = 'dead'; crooks(w)[0].tied = false; w.stats.copLost = 1; const t = tally(w, 0, 0, 0);
@@ -38,6 +46,6 @@ describe('police', () => {
   it('titles', () => {
     let n = judge(judge(nobody(), F({ cops: true, dead: 1 })), F({ cops: true, dead: 1 })); expect(n.won).toEqual(['badge']); n = { ...n, worn: ['badge'], won: [] }; expect(judge(n, F({ cops: true, copLost: 1 })).worn).toEqual([]);
     n = judge(judge(nobody(), F({ cops: true, copDown: 1, dead: 1 })), F({ cops: true, copDown: 2, dead: 1 })); expect(n.won).toEqual(['outlaw']); expect(judge({ ...n, worn: ['outlaw'] }, F({ nicked: true, left: true })).bad).toEqual([]);
-    n = judge(nobody(), F({ cops: true, copKill: 1 })); expect(n.bad).toEqual(['copkiller']); expect(judge(judge(n, F({})), F({})).bad).toEqual([]);
+    n = judge(nobody(), F({ cops: true, copKill: 1 })); expect(n.bad).toEqual(['copkiller']); for (let i = 0; i < 5; i++) n = judge(n, F({ cops: true, dead: 1 })); expect(n.bad).toEqual(['copkiller']); expect(n.won).not.toContain('badge'); // for good, and the station won't have him
   });
 });

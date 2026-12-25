@@ -32,7 +32,7 @@ describe('names', () => {
   it('one lost leaves the rest, and old saves still load', () => { const n = recall({ worn: 'ghost', won: '' }); expect([n.worn, n.won]).toEqual([['ghost'], []]); expect(judge({ ...n, worn: ['ghost', 'nokill'] }, { ...F, dead: 1 }).worn).toEqual(['ghost']); });
   it('turning one down keeps the old one', () => { let n = judge(judge(nobody(), F), F); n = wear(n, true); const g = { ...F, spotted: 0 }; n = judge(judge(n, g), g); expect(n.won).toEqual(['ghost']); expect(wear(n, false).worn).toEqual(['nokill']); expect(wear(n, true).worn).toEqual(['nokill', 'ghost']); });
   it('replays keep them', () => { const r = new Recorder('bank', [], [], [], false, 0, ['ghost']); r.push(N); expect(load(r.save()).titles).toEqual(['ghost']); });
-  it('every one says what it does', () => { for (const t of Object.values(TITLES)) { expect(t.cost.length).toBeGreaterThan(0); expect(t.good.length > 0).toBe(!t.bad); expect(t.lost[0]).toBeTruthy(); } });
+  it('every one says what it does', () => { for (const t of Object.values(TITLES)) { expect(t.cost.length).toBeGreaterThan(0); expect(t.good.length > 0).toBe(!t.bad); expect(t.lost[0] || t.ends).toBeTruthy(); } });
 });
 describe('names, in play', () => {
   const l = generate('flats-7k3f-1');

@@ -1,5 +1,6 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import type { Level } from '../sim/level';
+import { clamp } from '../sim/geom';
 import { cars, HOVER, inTunnel, pace, powerless, SPEED, tunnelAt, under } from '../sim/place';
 import type { World } from '../sim/sim';
 import { Draw } from './furniture';
@@ -10,7 +11,7 @@ const HUE = [0xff5c5c, 0xffd34d, 0x4fd6ff, 0x7dff9a, 0xff8ae0];
 /** Everything out of doors that moves, floats, swings or goes past. */
 export class Outside {
   back = new Container(); win = new Graphics(); mid = new Graphics(); front = new Graphics();
-  private b = new Graphics(); private still = new Graphics(); private run = 0; private off = 0; /** How far the ground's gone by since you left the train. */ slide = 0; private t = 0; private heli: { x: number; y: number; v: number } | null = null; /** How loud the helicopter is, 0 to 1. */ chop = 0; /** Nobody's out of it till he's below this. */ hatch = -99;
+  private b = new Graphics(); private still = new Graphics(); private run = 0; private off = 0; /** How far the ground's gone by since you left the train. */ slide = 0; private t = 0; private hang = 0; private heli: { x: number; y: number; v: number } | null = null; /** How loud the helicopter is, 0 to 1. */ chop = 0; /** Nobody's out of it till he's below this. */ hatch = -99;
   constructor(private lv: Level) { this.back.addChild(this.b, this.still); if (lv.out) { this.fixed(); this.board(); } }
   /** The name, on a board by the way in. */
   private board() {
@@ -29,7 +30,7 @@ export class Outside {
   }
   /** `cx`: where the camera is. */
   draw(w: World, dt: number, gdt: number, cx = 0) {
-    const o = w.lv.out, p = w.place; if (!o || !p) return; this.t += gdt; const M = new Draw(this.mid.clear()), F = new Draw(this.front.clear()), K = new Draw(this.b.clear()), W = new Draw(this.win.clear()), B = w.lv.building; void dt;
+    const o = w.lv.out, p = w.place; if (!o || !p) { if (w.cops) { this.t += gdt; this.copter(w, new Draw(this.front.clear()), gdt); } return; } this.t += gdt; const M = new Draw(this.mid.clear()), F = new Draw(this.front.clear()), K = new Draw(this.b.clear()), W = new Draw(this.win.clear()), B = w.lv.building; void dt;
     if (o.rail) {
       const r = o.rail, f = r.f, stop = w.hero.stop > 0; if (!stop) this.run += gdt * SPEED * pace(w.lv, p.t); if (!p.left) this.off = this.run; this.slide = f * (this.run - this.off);
       // things far off move less past the camera, whether that's the train going or you leaving it
@@ -65,12 +66,13 @@ export class Outside {
   }
   /** The police, when there's no road. It catches the train up, hangs over the back while they come down, then keeps pace, and goes up and over when there's a tunnel. */
   private copter(w: World, F: Draw, dt: number) {
-    const p = w.lv.police, c = w.cops; this.chop = 0; if (!p?.air || !c || (c.eta <= 0 && !c.here) || (c.eta > 9 && !c.here)) { this.heli = null; return; }
-    const r = w.lv.out!.rail!, f = r.f, top = w.lv.building.y0, busy = w.guards.some((g) => g.rope), k = c.here ? 0 : Math.min(1, Math.max(0, (c.eta - 0.5) / 8)), low = c.here && (under(w, p.x) || tunnelAt(w.lv, w.place!.t, p.x) < 1.8), X = w.place!.left ? w.hero.x + f * 60 : p.x - f * (c.here ? (busy ? 0 : 3) : k * k * 60), Y = low ? top - 26 : HOVER - (busy || !c.here ? 0 : 1.2) - k * 4;
-    const q = (this.heli ??= { x: X, y: Y, v: 0 }), e = 1 - Math.exp(-dt * 2.2), was = q.x; q.x += (X - q.x) * (c.here ? e : 1); q.y += (Y - q.y) * e; q.v += ((dt > 0 ? (q.x - was) / dt : 0) * 0.02 - q.v) * e; const x = q.x, y = q.y + Math.sin(this.t * 1.7) * 0.15, u = (v: number) => x + f * v; this.hatch = y; this.chop = Math.max(0, 1 - Math.hypot(x - w.hero.x, y - w.hero.y) / 45);
+    const p = w.lv.police, c = w.cops; this.chop = 0; if (!p || !c) return; const air = !!p.air, busy = w.guards.some((g) => g.rope), t = c.more > 0 ? c.more : c.here || !air ? 0 : c.eta, here = c.here && (air || busy), away = c.more > 9 || (!here && !(t > 0 && t <= 9)); if (busy) this.hang = 1.4; else this.hang -= dt; if (this.heli && !air && this.hang > 0) this.heli.v *= 0.98;
+    if (away && this.hang <= 0 && (!this.heli || Math.abs(this.heli.x - c.ax) > 55)) { this.heli = null; return; }
+    const B = w.lv.building, f = air ? w.lv.out!.rail!.f : Math.sign((B.x0 + B.x1) / 2 - c.ax) || 1, fly = away && this.hang <= 0, k = t > 0 && t <= 9 ? Math.min(1, Math.max(0, (t - 0.5) / 8)) : 0, low = air && c.here && !fly && !t && (under(w, c.ax) || tunnelAt(w.lv, w.place!.t, c.ax) < 1.8), X = w.place?.left ? w.hero.x + f * 60 : fly ? c.ax - f * 75 : c.ax - f * (busy || !air || t > 0 ? k * k * 60 : 3), Y = low ? B.y0 - 26 : c.ay + HOVER - (busy || t > 0 || !air ? 0 : 1.2) - k * 4 - (fly ? 5 : 0);
+    const q = (this.heli ??= { x: X, y: Y, v: 0 }), e = 1 - Math.exp(-dt * 2.2), was = q.x; q.x += fly ? clamp((X - q.x) * e, -16 * dt, 16 * dt) : (X - q.x) * (t > 0 && c.more <= 0 ? 1 : e); q.y += (Y - q.y) * e; q.v += ((dt > 0 ? (q.x - was) / dt : 0) * 0.02 - q.v) * e; const x = q.x, y = q.y + Math.sin(this.t * 1.7) * 0.15, u = (v: number) => x + f * v; this.hatch = y; this.chop = Math.max(0, 1 - Math.hypot(x - w.hero.x, y - w.hero.y) / 45);
     // the light it carries, on the train
-    const gx = u(1.5), gy = -4.6, sw = Math.sin(this.t * 0.7) * 2.2; F.p([u(1.9), y + 0.75, gx + sw - 1.7, gy + 2, gx + sw + 1.7, gy + 2], 0xeaf4ff, 0.13).c(u(1.9), y + 0.75, 0.14, 0xffffff);
-    if (busy) F.l([p.x, y + 0.8, p.x, -0.2], 0.045, 0xd8c79a);
+    const gx = u(1.5), gy = c.ay - 4.6 + (air ? 0 : 2.6), sw = Math.sin(this.t * 0.7) * 2.2; F.p([u(1.9), y + 0.75, gx + sw - 1.7, gy + 2, gx + sw + 1.7, gy + 2], 0xeaf4ff, 0.13).c(u(1.9), y + 0.75, 0.14, 0xffffff);
+    if (busy) F.l([c.ax, y + 0.8, c.ax, c.ay - 0.2], 0.045, 0xd8c79a);
     F.p([u(-1.6), y - 0.35, u(-5.4), y - 0.75, u(-5.4), y - 0.5, u(-1.4), y + 0.35], 0x2456c8).p([u(-5.1), y - 0.7, u(-5.8), y - 1.5, u(-5.35), y - 1.5, u(-4.8), y - 0.65], 0xffd83a).e(x, y, 1.95, 0.85, 0xe9eef8).p([u(-1.8), y + 0.05, u(1.9), y + 0.05, u(1.7), y + 0.4, u(-1.5), y + 0.4], 0x2456c8).p([u(0.75), y - 0.66, u(1.5), y - 0.45, u(1.88), y - 0.02, u(0.75), y - 0.02], 0x18233f).r(Math.min(u(-0.75), u(0.5)), y - 0.55, 1.25, 0.95, busy ? 0x0b0f1f : 0x9fb4dc);
     F.r(Math.min(u(-1.5), u(1.7)), y + 1.12, 3.2, 0.08, 0x4a5c8a).l([u(-0.8), y + 0.75, u(-1), y + 1.12], 0.06, 0x4a5c8a).l([u(0.8), y + 0.75, u(1), y + 1.12], 0.06, 0x4a5c8a).r(x - 0.06, y - 1.2, 0.12, 0.45, 0x4a5c8a);
     const a = Math.abs(Math.sin(this.t * 17)) * 2.6 + 1.2; F.r(x - 3.9, y - 1.24, 7.8, 0.05, 0xc8d4ee, 0.35).r(x - a, y - 1.26, a * 2, 0.08, 0xc8d4ee, 0.8).c(u(-5.6), y - 1.05, 0.5, 0xc8d4ee, 0.3);

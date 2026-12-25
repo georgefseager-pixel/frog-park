@@ -494,7 +494,7 @@ This document.
 |---|---|---|---|
 | Friend of the Force | Police take men alive | They arrive twice as fast | An officer gets hurt |
 | Above the Law | Police take twice as long to come | Every officer wants to arrest you | One does |
-| *Cop Killer* (one is enough) | | Police shoot on sight | You hurt no officers for two calls |
+| *Cop Killer* (one is enough) | | Police shoot on sight, and you can't become a Friend of the Force | Never. It lasts the week |
 
 **Done when** you've sworn at a siren.
 
@@ -694,6 +694,20 @@ Things to find out by playing:
 - **Fixes.** The risen count as dead in the row of men at the top. Your cape settles when you do after jumping off a train, and you no longer spin backwards as you get up.
 - **0.21.1: super strength finishes the job.** With it, Finish off takes one punch, not three, and killing a man you've pinned takes three, not four.
 - **0.21.2: nobody survives being thrown twice.** Once a man has been thrown or punched across a room, throwing him again kills him. The aiming line turns red first.
+
+**Added in 0.22.0**
+- **Milestones, Costumes and Powers are one screen with three tabs.** A list on the left, whatever you tapped on the right. Text always fits its box.
+  - Milestones: how to do it, then the costume and the power it's worth. Tap either to go and look at it
+  - Costumes: yours first, then outlines of the rest. Tap one of yours to put it on. Tap an outline to see how to earn it
+  - Powers: every power, with its uses, upgrades and what it does with another. Ones you haven't learned are dimmed, and say how to learn them
+- **Two milestones, each with a costume and a power**
+  - *Mixed reviews*: win while Divisive, with your name in the middle. Worth **Two minds** and **Debate** (Trained): men nearby pair off, argue about you and come to blows. The loser is out cold, the winner is dazed. Upgrades: No winners, Town hall
+  - *Going down*: drop a man three floors or more. Worth **Bellhop** and **Dead weight** (Radiation): the floor gives way under a man, and he lands on whoever's below. Upgrades: Ground floor (lethal), Room for one more, Second helping
+- **Cop Killer lasts the week.** You can't lose it, and you can't become a Friend of the Force while you have it.
+- **Putting the police down doesn't end it.** Twenty seconds after you've dealt with the last officer, a helicopter lets three more down on the roof, or in the street if there's no way in from the roof. It keeps coming for as long as you stay. If the gang dealt with them, nobody else comes
+- **Powers get you out of the chair when you're captured.** Teleporting, shrinking, phasing, claws, heat vision and most others do what you'd expect of them, some of them loudly. Ones that wouldn't help are dimmed
+- **Raising the dead shows who it'll work on.** An arrow marks the dead man who'd get up, from up to five metres away. The button is dim when there's nobody, and says so if you press it. Men who are only knocked out don't count. You can use it again straight away, on the same man if he's died again. Any power that wouldn't do anything right now is dimmed the same way
+- **The skylight over the shaft has to be opened** when you break out of a cell. You could climb straight through it
 
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**
