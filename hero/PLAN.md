@@ -709,6 +709,18 @@ Things to find out by playing:
 - **Raising the dead shows who it'll work on.** An arrow marks the dead man who'd get up, from up to five metres away. The button is dim when there's nobody, and says so if you press it. Men who are only knocked out don't count. You can use it again straight away, on the same man if he's died again. Any power that wouldn't do anything right now is dimmed the same way
 - **The skylight over the shaft has to be opened** when you break out of a cell. You could climb straight through it
 
+**Added in 0.23.0**
+- **The tutorial is one continuous night.** One street, seven things to do, no loading and no cuts. You walk, leap or fly from each to the next.
+  - Captain Splendid has no limits: force field, heat vision and flight never run out
+  - The prompt always says whatever the button over a man's head says
+  - Three men for heat vision, on three roofs of different heights. One look each, and the camera pulls out to show all of them
+  - He notices when it goes wrong. Miss, fall, get seen or get hurt and he has an excuse. Lose the hostage and you go back a few seconds, not to the start
+- **The ending.** Nobody speaks before they're on screen. Snipers on the roofs. The alley is lit, so there's nowhere to lose them, and it always ends the same way.
+  - The front page shrinks into a pair of hands. They read it, stand, leave it on the table on the way past, look out, and run
+  - The police lights go round: red, then blue, across the houses and round the walls of the room
+  - The slow motion is smooth, and slows evenly to almost nothing
+- **Both feet on the ground.** A new milestone: finish a call without leaping. The costume is Caretaker, and the power is Wet floor: put the sign out, and the next three men to walk past it slip and slide into whoever's there.
+
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**
 

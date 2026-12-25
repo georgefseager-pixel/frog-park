@@ -5,7 +5,7 @@ import type { PowerId } from './powers';
 import { aimed, work } from './extras';
 import { T } from './tuning';
 /** The powers you only learn by showing off. */
-export const TAPS: PowerId[] = ['pizza', 'huff', 'herd', 'pact', 'row'], AIMS: PowerId[] = ['hole', 'rang', 'breath', 'sink'];
+export const TAPS: PowerId[] = ['pizza', 'huff', 'herd', 'pact', 'row', 'wet'], AIMS: PowerId[] = ['hole', 'rang', 'breath', 'sink'];
 const DT = 1 / 60;
 const fair = (w: World, g: Guard) => upright(g) && !g.risen && g.stair < 0 && g.gone <= 0 && !shielded(w, g) && !(g.cop && mood(w) >= 0);
 const nope = (w: World) => fx(w, 'empty', w.hero.x, w.hero.y - 1);
@@ -24,6 +24,7 @@ export function wonder(w: World, k: PowerId) {
     const free1 = has(w, 'pact.free') && !w.stats.spotted, l = w.guards.filter((g) => fair(w, g) && (has(w, 'pact.all') || Math.abs(g.y - h.y) < 1.6)); if (!l.length || (h.wounds && !free1)) return nope(w); h.wait.pact = 1; fx(w, k, h.x, h.y - 1, has(w, 'pact.all') ? 26 : 14); if (!free1) { h.wounds = 1; fx(w, 'blood', h.x, h.y - 1, h.f); }
     for (const g of l) { fx(w, 'taken', g.x, g.y - 1, 0, g.id); knockOut(w, g, true); } return;
   }
+  if (k === 'wet') { if (!under(w, h.x, h.y) || w.wet.some((q) => Math.abs(q.y - h.y) < 0.3 && Math.abs(q.x - h.x) < 1.2)) return nope(w); h.wait.wet = 0.6; w.wet = [...w.wet, { x: h.x, y: h.y, n: has(w, 'wet.mop') ? 99 : 3 }]; fx(w, k, h.x, h.y - 0.3); return; }
   if (k === 'row') {
     const l = debaters(w); if (h.focus < 1 || !l.length) return nope(w); h.focus--; h.wait.row = 1; fx(w, k, h.x, h.y - 1.2);
     for (const [a, b] of l) for (const [g, o] of [[a, b], [b, a]]) { stun(g, T.rowTime + 0.2); g.row = T.rowTime; g.rival = o.id; g.f = Math.sign(o.x - g.x) || (g.id > o.id ? 1 : -1); }
@@ -91,6 +92,9 @@ function hackles(w: World) {
 export function stepWonders(w: World) {
   hackles(w); if (!w.went && roomAt(w.lv, w.hero.x, w.hero.y - 0.8) >= 0) w.went = true;
   if (w.cut && (w.cut.t -= DT) <= 0) { const l = w.cut.ids; w.cut = null; for (const i of l) { const g = w.guards[i]; if (!upright(g)) continue; knockOut(w, g, true); if (g.st === 'ko' && has(w, 'breath.tie')) { g.tied = true; fx(w, 'tied', g.x, g.y - 1, 0, g.id); } } if (l.length) fx(w, 'thump', w.hero.x, w.hero.y); }
+  for (const q of w.wet) if (q.n > 0) for (const g of w.guards) if (q.n > 0 && fair(w, g) && g.st !== 'stun' && !g.boss && Math.abs(g.x - g.px) > 0.008 && Math.abs(g.y - q.y) < 0.3 && Math.abs(g.x - q.x) < 0.75) {
+    const wax = has(w, 'wet.wax'), f = Math.sign(g.x - g.px); q.n--; fx(w, 'skid', g.x, g.y - 0.2, f, g.id); ram(w, g, f * (wax ? 15 : 9), -1.2); noise(w, g.x, g.y, 5, 'scuffle');
+  }
   for (const g of w.guards) if (g.row > 0) {
     const o = w.guards[g.rival]; if (g.st !== 'stun' || !o || o.st !== 'stun') { g.row = 0; continue; } const was = g.row; g.row -= DT; const d = o.x - g.x; g.f = Math.sign(d) || g.f; if (Math.abs(d) > 0.85 && free(w, g.x + g.f * 1.7 * DT, g.y - 0.01, 1.7) && under(w, g.x + g.f * 0.3, g.y)) g.x += g.f * 1.7 * DT;
     if (Math.abs(d) < 1.1 && Math.floor(was * 2.2 + (g.id > o.id ? 0.5 : 0)) !== Math.floor(g.row * 2.2 + (g.id > o.id ? 0.5 : 0))) fx(w, 'slap', o.x, o.y - 1.5, g.f, o.id);

@@ -44,7 +44,7 @@ const night = mem.get<{ kit: PowerId[]; ups: string[]; rep: Band; titles: TitleI
 /** The real thing, saved after every call. */
 let run: Run = mem.get<Run>('run', newRun()), real = false, booked = false, wasRep = 0; run.kit = run.kit.filter((k) => k in POWERS); run.ups = run.ups.filter(isUp); run.offer = run.offer.filter((k) => k in POWERS || isUp(k) || isBoon(k)); run.city = run.city.filter((c) => c in CITY); run.next = run.next.filter(isCode); run.names = recall(run.names); run.seen ||= band(run.rep) !== 0 || !!run.told || run.done.length >= 3; run.knows ??= []; if (!isFoeId(run.foe)) run.foe = 'lord'; run.due ??= []; if (run.cell && !isJail(run.cell.id.split('-')[0])) run.cell = null; run.asks ??= []; if (run.next.length > 2 || (run.next.length > 0 && (run.done.length >= CALLS - 1) !== run.next[0].startsWith(run.foe))) run.next = []; if (!run.origin && run.kit[0]) run.origin = POWERS[run.kit[0]].from; if (!run.kit.length) run.offer = run.origin ? run.offer : [];
 const saveRun = () => mem.set('run', run), gear = (): [PowerId[], string[], City[], number, TitleId[], number] => (tut.on ? [tutKit, [], [], 0, [], 0] : real ? [run.kit.slice(), run.ups.slice(), run.city.slice(), band(run.rep), carried(run.names), run.hurt ? 1 : 0] : [night.kit.slice(), night.ups.slice(), [], night.rep, night.titles.slice(), 0]);
-const VERSION = '0.22.0';
+const VERSION = '0.23.0';
 /** What stays with you between weeks. Anyone who played before there was anything to unlock keeps every origin they had. */
 let prog = mem.get<Prog>('prog', { ...newProg(), far: localStorageHas('run') ? 4 : 0 }); prog.beat ??= (prog as Prog & { lord?: boolean }).lord ? ['lord'] : []; prog.foe ??= ''; prog.used ??= ['gadget', 'alien', 'rad', 'occult']; prog.four ??= []; prog.miles ??= []; for (const f of prog.beat as FoeId[]) if (!prog.miles.includes(f)) { prog.miles.push(f); prog.looks.push(MILES[f].look); } prog.tried ??= []; const keepProg = () => mem.set('prog', prog); keepProg();
 const dressed = mem.get<{ id: LookId }>('worn', { id: 'rags' }); worn.id = dressed.id in LOOKS && prog.looks.includes(dressed.id) ? dressed.id : 'rags';
@@ -112,7 +112,7 @@ let note = '', noteT = 0, noteKey = '';
 const SHORT: Partial<Record<PowerId, string>> = { raise: 'Nobody <b>dead</b> nearby', row: 'You need <b>two men</b> nearby', drain: 'Nobody <b>close enough</b>' };
 const duds = new Set<PowerId>(); let dudT = 0;
 function pickSlot(k?: PowerId) { if (mode !== 'play' || !k) return; if (duds.has(k) && !works(w, k)) { const b = document.querySelector<HTMLElement>(`#slots [data-p=${k}]`); if (b) { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); setTimeout(() => b.classList.remove('nope'), 350); } if (SHORT[k] && ready(w.hero, k) && (!AMMO[k] || w.hero.ammo[k])) { note = SHORT[k]!; noteKey = 'short'; noteT = 2.5; } } input.cancel(); pend.pick = k; const u = w.ups.filter((q) => UPS[q].p === k).pop(), key = `p:${k}${u && real ? '/' + u : ''}`; if (POWERS[k].how && !taught.has(key)) { note = u && real ? `${POWERS[k].name}: <b>${UPS[u].name}.</b> ${UPS[u].does}` : POWERS[k].how; noteKey = key; noteT = 6; } }
-const usable = (): Target[] => (mode === 'play' && w.hero.st !== 'pin' ? targets(w) : []);
+const usable = (): Target[] => (mode === 'play' && w.hero.st !== 'pin' ? tut.on ? targets(w).filter((q) => (q.kind !== 'guard' && q.kind !== 'finish' && q.kind !== 'tie') || q.kind === 'guard' && upright(w.guards[q.id])) : targets(w) : []);
 function prompts(): Prompt[] {
   if (mode !== 'play' || input.aim) return []; if (w.hero.st === 'pin') { const g = w.guards[w.hero.g]; return !g || w.hero.tumble > 0 ? [] : [{ key: 'pin', x: w.hero.x, y: w.hero.y - 2.1, label: g.st === 'pinned' ? merciless(w, g) ? 'Kill' : 'Knock out' : g.st === 'ko' ? 'He\u2019s out. Keep hitting to kill' : 'Dead', hot: g.st === 'pinned' }]; }
   if (casting() && input.aim) return [];
@@ -181,17 +181,17 @@ function tick() {
     if (pend.draw) { c.draw = true; pend.draw = undefined; } if (pend.shoot) { if (canShoot(w.hero)) { const s = sight(pend.shoot), m = Math.hypot(s.x2 - s.x, s.y2 - s.y) || 1; c.shoot = [(s.x2 - s.x) / m, (s.y2 - s.y) / m]; teach('shoot'); } pend.shoot = undefined; }
     if (pend.pick) { c.pick = lastPick = pend.pick; pend.pick = undefined; } if (pend.cast) { if (casting()) c.cast = castVec(pend.cast); pend.cast = undefined; }
     if (pend.use) { c.use = [pend.use.kind, pend.use.id]; pend.use = undefined; } if (pend.hit) { c.hit = true; pend.hit = undefined; }
-    c = quantise(c); if (!tut.on) rec.push(c);
+    if (tut.on && bot) Object.assign(c, bot(w)); c = quantise(c); if (!tut.on) rec.push(c);
   }
   const on = mode === 'play' || mode === 'plan'; step(w, c); if (tut.on) tut.after(w); if (on && real) eyes.see(w, rec.n - 1); if (mode !== 'title') handle(); const th = w.guards.find((g) => g.st === 'threat'), n = th ? Math.ceil(th.t) : 0; if (n !== count) { if (n && count && mode === 'play') snd.play('tick'); count = n; } if (mode === 'plan' && w.stats.spotted) go();
 }
-let count = 0, liveT = 0;
+let count = 0, liveT = 0; /** Something else at the controls, for testing. */ let bot: ((w: World) => Partial<Cmd>) | null = null;
 let prev = performance.now(), frames = 0, worst = 0;
 function frame(now: number) {
   requestAnimationFrame(frame); const dt = Math.max(0, Math.min(0.05, (now - prev) / 1000)); if (frames++ > 30) worst = Math.max(worst, now - prev); prev = now;
   input.enabled = mode === 'play' || mode === 'replay'; input.poll();
   if (mode === 'reel') return roll(dt);
-  if (mode === 'scene') { const g = tut.roll(dt); if (mode !== 'scene') return; scene.draw(w, tut.scripted ? 1 : 0, dt, g, { aim: null, gun: null, cast: null, prompts: [], slow: 0 }); app.renderer.render(app.stage); hud(); hint.hidden = true; snd.music(tut.mood); return; }
+  if (mode === 'scene') { const g = tut.roll(dt); if (mode !== 'scene') return; scene.draw(w, tut.alpha, dt, g, { aim: null, gun: null, cast: null, prompts: [], slow: 0 }); app.renderer.render(app.stage); hud(); hint.hidden = true; snd.music(tut.mood); return; }
   const still = mode === 'paused', live = mode === 'play', slow = live && !!input.aim && (casting() ? !pend.cast : w.hero.gun ? canShoot(w.hero) && !pend.shoot : canLeap(w.hero) && !pend.leap); let g = 0;
   if (brokeT > 0 && mode !== 'paused' && (brokeT -= dt) <= 0) $('broke').hidden = true;
   scale = slow ? Math.max(T.slowmo, scale - dt * 14) : brokeT > 1.5 && live ? 0.08 : mode === 'dead' ? Math.min(1, scale + dt) : 1; snd.slow(slow || (live && w.hero.dread > 0));
@@ -203,7 +203,7 @@ function frame(now: number) {
   scene.plan = mode === 'plan'; $('slow').style.opacity = slow ? '1' : '0'; hud(); teachStep(dt);
   if ((liveT += dt) > 4 && real && (mode === 'play' || mode === 'plan')) { liveT = 0; saveLive(); }
   if (mode !== 'title') snd.music(w.hero.st === 'dead' ? 0 : w.guards.some((q) => (q.st === 'fight' && !(q.cop && mood(w) >= 0)) || q.st === 'threat') ? 1.6 : w.guards.some((q) => q.st === 'search') ? 1 : w.guards.some((q) => q.st === 'curious') ? 0.6 : 0.2);
-  if (live && w.over && lv.training) { if (tut.on) tut.again(); else practice(); return; }
+  if (live && w.over && w.lv.training) { if (tut.on) tut.again(); else practice(); return; }
   if (live && w.over) { over = 0; if (!tut.on) lastRec = rec.save(); mode = w.over === 1 ? 'dead' : 'won'; saveLive(); input.clear(); if (mode === 'dead') { scale = 0.25; hint.hidden = true; scene.blame(w); } }
   else if (mode === 'dead' || mode === 'won') { const b = over; over += dt; { const at = scene.killer?.far ? 2.7 : 0.5; if (mode === 'dead' && b < at && over >= at) showDead(); } const at = w.place?.left ? 3.5 : w.gone ? 1.8 : 1.5; if (mode === 'won' && b < at && over >= at) showPaper(); }
 }
@@ -225,8 +225,8 @@ function objective() {
 const mini = new Mini($('mini') as HTMLCanvasElement);
 function hud() {
   slots(); objective(); if (mode === 'play' && !tut.on) mini.draw(w);
-  const men = crooks(w), k = men.map((g) => (g.risen || g.st === 'dead' ? 'd' : g.st === 'ko' ? 'k' : '.')).join('') + w.hostages.map((q) => q.st).join('') + w.hero.wounds + mode + w.cleared + calm(w) + w.hero.gun + w.hero.rounds + men.map((g) => +g.tied).join(''); const s = input.stick, kn = $('knob'); kn.hidden = !s; if (s) { kn.style.left = s.x + 'px'; kn.style.top = s.y + 'px'; (kn.firstElementChild as HTMLElement).style.transform = `translate(${Math.max(-48, Math.min(48, s.dx))}px,${Math.max(-48, Math.min(48, s.dy))}px)`; }
-  if (k === hudKey) return; hudKey = k; row.innerHTML = men.map((g) => `<i class="${g.risen || g.st === 'dead' ? 'dead' : g.st === 'ko' ? (g.tied ? 'tied' : 'ko') : ''}"></i>`).join('') + (w.hostages.length ? '<i class="gap"></i>' : '') + w.hostages.map((q) => `<i class="h ${q.st === 'dead' ? 'lost' : q.st === 'held' ? '' : 'free'}"></i>`).join(''); $('bgun').hidden = mode !== 'play' || !has(w, 'p.gun'); $('bgun').classList.toggle('on', w.hero.gun); $('bgun').querySelector('span')!.innerHTML = Array.from({ length: Math.round(T.rounds) }, (_, i) => `<i class="${i < w.hero.rounds ? '' : 'x'}"></i>`).join(''); $('mini').hidden = mode !== 'play' || !!lv.training || tut.on; $('bdone').hidden = mode !== 'play' || tut.on || !calm(w); $('wound').hidden = w.hero.wounds !== 1 || mode !== 'play'; $('hud').hidden = mode === 'title' || mode === 'scene' || mode === 'reel'; $('bpause').hidden = mode !== 'play' && mode !== 'replay';
+  const men = tut.on ? tut.men : crooks(w), held = tut.on ? tut.held : w.hostages, k = men.map((g) => (g.risen || g.st === 'dead' ? 'd' : g.st === 'ko' ? 'k' : '.')).join('') + w.hostages.map((q) => q.st).join('') + w.hero.wounds + mode + w.cleared + calm(w) + w.hero.gun + w.hero.rounds + men.map((g) => +g.tied).join(''); const s = input.stick, kn = $('knob'); kn.hidden = !s; if (s) { kn.style.left = s.x + 'px'; kn.style.top = s.y + 'px'; (kn.firstElementChild as HTMLElement).style.transform = `translate(${Math.max(-48, Math.min(48, s.dx))}px,${Math.max(-48, Math.min(48, s.dy))}px)`; }
+  if (k === hudKey) return; hudKey = k; row.innerHTML = men.map((g) => `<i class="${g.risen || g.st === 'dead' ? 'dead' : g.st === 'ko' ? (g.tied ? 'tied' : 'ko') : ''}"></i>`).join('') + (held.length ? '<i class="gap"></i>' : '') + held.map((q) => `<i class="h ${q.st === 'dead' ? 'lost' : q.st === 'held' ? '' : 'free'}"></i>`).join(''); $('bgun').hidden = mode !== 'play' || !has(w, 'p.gun'); $('bgun').classList.toggle('on', w.hero.gun); $('bgun').querySelector('span')!.innerHTML = Array.from({ length: Math.round(T.rounds) }, (_, i) => `<i class="${i < w.hero.rounds ? '' : 'x'}"></i>`).join(''); $('mini').hidden = mode !== 'play' || !!lv.training || tut.on; $('bdone').hidden = mode !== 'play' || tut.on || !calm(w); $('wound').hidden = w.hero.wounds !== 1 || mode !== 'play'; $('hud').hidden = mode === 'title' || mode === 'scene' || mode === 'reel'; $('bpause').hidden = mode !== 'play' && mode !== 'replay';
 }
 
 // ---------------------------------------------------------------- teaching, a line at a time
@@ -551,9 +551,10 @@ let tutKit: PowerId[] = [];
 const tut = new Tutor({
   w: () => w, scene: () => scene, snd, by: () => input.last, busy: () => run.on, mode: (m) => { mode = m; prev = performance.now(); input.clear(); }, show, hide,
   load: (l, kit) => { real = false; tutKit = kit; which = 'tut'; bent = []; lv = l; scene.destroy(); scene = new Scene(app, lv); hintT = 0; begin('scene'); layout(); },
+  put: (q) => { w = q; w.ghost = false; w.ev = []; acc = 0; pend = { age: 0 }; input.clear(); scene.reset(w); scene.snap(w); },
   step: (c) => { step(w, c); handle(); }, over: (go) => { for (const k of ['walk', 'leap', 'hit', 'sneak', 'free']) taught.add(k); seenTut(); if (!run.on && !prog.beat.includes('lord')) { prog.grudge = true; keepProg(); } use('mercer'); if (go) tonight(); else title(); },
 });
 const seenTut = () => mem.set('tut', { seen: true });
 function welcome() { begin('title'); show('<div class="first"><h2>First night?</h2><div class="row"><button class="b" data-k="tut">Play tutorial</button><button class="b q" data-k="skip">Skip</button></div></div>', false, { tut: () => tut.start(), skip: () => { seenTut(); title(); } }); }
 if (!localStorageHas('tut') && !run.on && !prog.far && !prog.weeks && !Object.keys(feats).length) welcome(); else title(); requestAnimationFrame(frame);
-Object.assign(window, { __game: { tut, cards: [...Object.keys(POWERS), ...Object.keys(UPS), ...Object.keys(BOONS)], get w() { return w; }, get mode() { return mode; }, get worst() { const v = worst; worst = 0; return v; }, get frames() { return frames; }, get scene() { return scene; }, input, snd, job, night, get run() { return run; }, saveRun, tonight, answer, ending, looks: ALL_LOOKS, wear: (l: LookId) => { worn.id = l; }, enter, pickSlot, T, play: (s: string) => play(s, 'title'), rec: () => rec.save(), get reel() { return reel; }, premiere, get film() { return on && { i: on.i, card: on.card, n: filmI, hit: on.hit }; }, eyes: () => eyes, forecast, leapVel } });
+Object.assign(window, { __game: { tut, targets, set bot(f: typeof bot) { bot = f; }, cards: [...Object.keys(POWERS), ...Object.keys(UPS), ...Object.keys(BOONS)], get w() { return w; }, get mode() { return mode; }, get worst() { const v = worst; worst = 0; return v; }, get frames() { return frames; }, get scene() { return scene; }, input, snd, job, night, get run() { return run; }, saveRun, tonight, answer, ending, looks: ALL_LOOKS, wear: (l: LookId) => { worn.id = l; }, enter, pickSlot, T, play: (s: string) => play(s, 'title'), rec: () => rec.save(), get reel() { return reel; }, premiere, get film() { return on && { i: on.i, card: on.card, n: filmI, hit: on.hit }; }, eyes: () => eyes, forecast, leapVel } });

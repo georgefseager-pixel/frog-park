@@ -150,6 +150,8 @@ export class Sound {
       case 'pact': this.o('sine', 196, 98, 1.4, 0.4); this.o('triangle', 233, 116, 1.4, 0.2, 0.1); this.o('sine', 1480, 740, 0.5, 0.08); break;
       case 'hole': this.o('sine', 40, 190, 1.5, 0.8); this.n(1.5, 'bandpass', 120, 1400, 0.7, 1.5); break;
       case 'holed': this.o('sine', 150, 28, 0.6, 0.9); this.n(0.4, 'lowpass', 1200, 100, 0.8); break;
+      case 'wet': this.n(0.05, 'bandpass', 1900, 1500, 0.4, 3); this.n(0.07, 'bandpass', 1300, 1000, 0.4, 3, 0.09); break;
+      case 'skid': this.o('sine', 620, 1500, 0.16, 0.13); this.o('sine', 1500, 420, 0.4, 0.13, 0.16); this.n(0.35, 'highpass', 2600, 1400, 0.14, 1, 0.1); break;
       case 'sink': this.o('sine', 190, 34, 0.7, 0.9); this.o('triangle', 95, 30, 0.8, 0.4, 0.05); break;
       case 'row': for (let i = 0; i < 7; i++) { const lo = i % 2; this.o('sawtooth', lo ? 170 : 260, lo ? 120 : 330, 0.13, 0.14, i * 0.11); } break;
       case 'snipped': this.n(0.05, 'bandpass', 3200, 1400, 0.5, 1.5); this.n(0.14, 'bandpass', 900, 300, 0.4, 1, 0.05); break;

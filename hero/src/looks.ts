@@ -1,5 +1,5 @@
 /** What you wear. You start in what you had lying about; the rest are earned, and none of them does anything. */
-export type LookId = 'rags' | 'steel' | 'blue' | 'orange' | 'robe' | 'fur' | 'gi' | 'gold' | 'black' | 'white' | 'violet' | 'mint' | 'red' | 'hearse' | 'hivis' | 'hat' | 'silk' | 'bobby' | 'cowboy' | 'sack' | 'bed' | 'riot' | 'pair' | 'scrubs' | 'safari' | 'clock' | 'swapped' | 'office' | 'muffs' | 'motley' | 'peace' | 'dash' | 'plaster' | 'plain' | 'match' | 'pizza' | 'bowls' | 'mac' | 'ref' | 'blind' | 'cardy' | 'devil' | 'half' | 'bell' | 'splendid';
+export type LookId = 'rags' | 'steel' | 'blue' | 'orange' | 'robe' | 'fur' | 'gi' | 'gold' | 'black' | 'white' | 'violet' | 'mint' | 'red' | 'hearse' | 'hivis' | 'hat' | 'silk' | 'bobby' | 'cowboy' | 'sack' | 'bed' | 'riot' | 'pair' | 'scrubs' | 'safari' | 'clock' | 'swapped' | 'office' | 'muffs' | 'motley' | 'peace' | 'dash' | 'plaster' | 'plain' | 'match' | 'pizza' | 'bowls' | 'mac' | 'ref' | 'blind' | 'cardy' | 'devil' | 'half' | 'bell' | 'mop' | 'splendid';
 export type Shape = 'bowler' | 'topper' | 'cap' | 'hard' | 'dial' | 'parting' | 'muff' | 'helmet' | 'ranch' | 'nightcap' | 'bag' | 'riot' | 'surgery' | 'jester' | 'daisies' | 'wings' | 'wraps' | 'bobble' | 'quiff' | 'sou' | 'fold' | 'specs' | 'shade' | 'peak' | 'halo' | 'pill';
 export type Top = 'goggles' | 'cowl' | 'hood' | 'ears' | 'horns' | 'crest' | 'antenna' | 'band' | 'visor' | Shape;
 type Pt = [number, number];
@@ -80,6 +80,7 @@ export const LOOKS: Record<LookId, Look> = {
   blind: { name: 'Seen enough', top: 'fold', cape: p(0x5a0c18, 0xc8182e), shade: p(0x40080f, 0x8e1020), suit: p(0x14151c, 0x262936), body: p(0x191b24, 0x323646), short: 0.8 },
   cardy: { name: 'Back in a minute', top: 'specs', cape: p(0x4e3a24, 0xb48a5a), shade: p(0x382a1a, 0x866440), suit: p(0x34405e, 0x7488b8), body: p(0x4e3a24, 0xc49a68), short: 0.35 },
   half: { name: 'Two minds', top: 'halo', cape: p(0x5a0a10, 0xd01828), shade: p(0x6c7086, 0xf4f1ea), suit: p(0x6c7086, 0xf4f1ea), body: p(0x15161c, 0x2c2e3a), glove: p(0x5a0a10, 0xd01828) },
+  mop: { name: 'Caretaker', top: 'cap', cape: p(0x5c6070, 0xe8edf6), shade: p(0x3a4a74, 0x8fa6da), suit: p(0x123a4a, 0x2b7f98), body: p(0x0e2c3a, 0x1f5f78), glove: p(0x7a6408, 0xffd91f), short: 0.45 },
   bell: { name: 'Bellhop', top: 'pill', cape: p(0x5c0f1c, 0xc4203a), shade: p(0x8a6410, 0xffc93a), suit: p(0x5c0f1c, 0xc4203a), body: p(0x40080f, 0x9c1830), glove: p(0x6c7086, 0xffffff), short: 0.5 },
   devil: { name: 'Small print', top: 'horns', cape: p(0x5a0a10, 0xd01828), shade: p(0x3c060a, 0x92101c), suit: p(0x15161c, 0x24262f), body: p(0x5c6070, 0xf4f1ea) },
   red: { name: 'Eviction', top: 'cowl', cape: p(0x7a1420, 0xff3b4e), shade: p(0x560c16, 0xb81f30), suit: p(0x23202c, 0x3f3a4e), body: p(0x2a2635, 0x4b455d) },

@@ -1,4 +1,4 @@
-export type PowerId = 'sink' | 'row' | 'sense' | 'pizza' | 'huff' | 'herd' | 'pact' | 'hole' | 'rang' | 'breath' | 'fly' | 'forget' | 'stop' | 'sham' | 'side' | 'coin' | 'pan' | 'drill' | 'clip' | 'trip' | 'drone' | 'shadow' | 'voice' | 'tele' | 'volt' | 'force' | 'skin' | 'laser' | 'speed' | 'ice' | 'hide' | 'blast' | 'field' | 'hook' | 'smoke' | 'blade' | 'bomb' | 'phase' | 'mind' | 'rewind' | 'swap' | 'decoy' | 'hush' | 'claw' | 'web' | 'crawl' | 'roar' | 'lunge' | 'counter' | 'toss' | 'guise' | 'nerve' | 'roll' | 'armour' | 'magnet' | 'lift' | 'abduct' | 'grow' | 'shrink' | 'raise' | 'hex' | 'wolf' | 'bees' | 'duel' | 'look' | 'glide' | 'link' | 'drain' | 'regrow' | 'bull' | 'snare' | 'talk' | 'quick' | 'melt' | 'blink' | 'recall' | 'rocket' | 'bang' | 'lucky';
+export type PowerId = 'wet' | 'sink' | 'row' | 'sense' | 'pizza' | 'huff' | 'herd' | 'pact' | 'hole' | 'rang' | 'breath' | 'fly' | 'forget' | 'stop' | 'sham' | 'side' | 'coin' | 'pan' | 'drill' | 'clip' | 'trip' | 'drone' | 'shadow' | 'voice' | 'tele' | 'volt' | 'force' | 'skin' | 'laser' | 'speed' | 'ice' | 'hide' | 'blast' | 'field' | 'hook' | 'smoke' | 'blade' | 'bomb' | 'phase' | 'mind' | 'rewind' | 'swap' | 'decoy' | 'hush' | 'claw' | 'web' | 'crawl' | 'roar' | 'lunge' | 'counter' | 'toss' | 'guise' | 'nerve' | 'roll' | 'armour' | 'magnet' | 'lift' | 'abduct' | 'grow' | 'shrink' | 'raise' | 'hex' | 'wolf' | 'bees' | 'duel' | 'look' | 'glide' | 'link' | 'drain' | 'regrow' | 'bull' | 'snare' | 'talk' | 'quick' | 'melt' | 'blink' | 'recall' | 'rocket' | 'bang' | 'lucky';
 /** Where it all came from. You pick one at the start, and most of what you're offered comes from it. */
 export type Origin = 'gadget' | 'alien' | 'rad' | 'occult' | 'beast' | 'skill' | 'none' | 'any';
 export const ORIGINS: Record<Origin, { name: string; line: string; limit: string }> = {
@@ -96,6 +96,7 @@ export const POWERS: Record<PowerId, Power> = {
   hole: { from: 'rad', name: 'Black hole', family: 'control', use: 'aim', big: true, does: 'Everyone near it ends up in the same place.', catch: 'Loud', how: '<b>Drag</b> to place it', suits: ['blink', 'speed'] },
   rang: { from: 'gadget', name: 'Boomerang', family: 'force', use: 'aim', big: true, does: 'Hits four men on the way round, and comes back.', catch: '', how: '<b>Drag</b> to throw', suits: ['blade', 'smoke'] },
   sink: { from: 'rad', name: 'Dead weight', family: 'force', use: 'aim', big: true, does: 'He weighs a ton. The floor gives way, and he lands on whoever\u2019s below.', catch: 'Loud', how: '<b>Drag</b> to a man', suits: ['hole', 'blast'] },
+  wet: { from: 'none', name: 'Wet floor', family: 'control', use: 'tap', big: true, does: 'Put the sign out. The next three men to walk past it slip, and slide into whoever\u2019s there.', catch: '', how: 'Now <b>get them to come here</b>', suits: ['coin', 'pizza'] },
   row: { from: 'skill', name: 'Debate', family: 'control', use: 'tap', big: true, does: 'Everyone nearby argues about you. It comes to blows.', catch: '', how: '', suits: ['guise', 'talk'] },
   breath: { from: 'skill', name: 'One breath', family: 'move', use: 'aim', big: true, does: 'Walk past everyone in front of you. A moment later, they all fall over.', catch: '', how: '<b>Drag</b> left or right', suits: ['nerve', 'roll'] },
 };
@@ -103,7 +104,7 @@ export const POWERS: Record<PowerId, Power> = {
 export const AMMO: Partial<Record<PowerId, number>> = {
   smoke: 3, blade: 4, bomb: 2, decoy: 3, armour: 2, magnet: 2, rocket: 2, bang: 3, lucky: 3,
   laser: 2, ice: 3, swap: 4, lift: 2, abduct: 3, forget: 3, stop: 1, sham: 3, coin: 4, pan: 3, drill: 1, clip: 2, trip: 1, drone: 2, speed: 2, blast: 4, field: 2, volt: 3, phase: 3, rewind: 2, grow: 2, shrink: 3, melt: 2,
-  sense: 1, pizza: 1, huff: 2, herd: 1, pact: 1, hole: 1, rang: 2, sink: 3,
+  sense: 1, pizza: 1, huff: 2, herd: 1, pact: 1, hole: 1, rang: 2, sink: 3, wet: 2,
   hide: 3, mind: 2, hush: 3, raise: 2, hex: 3, link: 2, drain: 2, web: 4, roar: 2, lunge: 4, wolf: 2, bees: 3, regrow: 1, bull: 3,
 };
 /** Everything there is, whether or not anybody has taught it to you. */
