@@ -32,10 +32,11 @@ export interface Body { off: number[]; vel: number[]; last: number[]; lv: number
 const N = 18, LOOSE = [0.85, 0.85, 0.8, 0.8, 0.68, 0.68, 0.6, 0.6, 0.6, 0.6, 1, 1, 1, 1, 0.72, 0.8, 0.8, 1], ROT = 14;
 const pack = (p: Pose, o: number[] = Array(N).fill(0)) => { KEYS.forEach((n, i) => { o[i * 2] = p[n][0]; o[i * 2 + 1] = p[n][1]; }); o[14] = p.rot; o[15] = p.tl ?? 0; o[16] = p.tr ?? 0; o[17] = p.piv ?? 0.12; return o; };
 const wrap = (a: number) => a - Math.round(a / TAU) * TAU;
-export const body = (p: Pose): Body => ({ off: Array(N).fill(0), vel: Array(N).fill(0), last: pack(p), lv: Array(N).fill(0), at: pack(p), av: Array(N).fill(0), key: '', fresh: 1 });
+export const body = (p: Pose): Body => ({ off: Array(N).fill(0), vel: Array(N).fill(0), last: pack(p), lv: Array(N).fill(0), at: pack(p), av: Array(N).fill(0), key: '', fresh: 3 });
 /** Move a body on by `dt`, towards `to`. `key` names the move: change it and he flows into the new one. `half` is how long half the difference takes to go. */
 export function drive(b: Body, p: Pose, to: Pose, dt: number, key = '', half = 0.05) {
-  const T = pack(to); let cut = key !== b.key; const slack = Math.max(1, (dt * 60) ** 2);
+  if (b.fresh === 3) { plant(b, to); b.key = key; } // first time anybody's seen him
+  const T = pack(to); if (T.some(Number.isNaN)) return; let cut = key !== b.key; const slack = Math.max(1, (dt * 60) ** 2);
   if (dt > 0 && !cut && b.fresh !== 1) for (let i = 0; i < N && !cut; i++) cut = Math.abs(T[i] - b.last[i] - b.lv[i] * dt) > (i >= ROT ? 0.4 : 0.1) * slack * (b.fresh ? 2.2 : 1); // it jumped, whatever it says
   if (cut) { for (let i = 0; i < N; i++) { b.off[i] = i === ROT ? wrap(b.at[i] - T[i]) : b.at[i] - T[i]; b.vel[i] = clamp(b.av[i], -14, 14); b.lv[i] = 0; } b.key = key; b.fresh = 2; }
   else if (dt > 0) { for (let i = 0; i < N; i++) { const v = (T[i] - b.last[i]) / dt; b.lv[i] = v; if (b.fresh === 2) b.vel[i] -= clamp(v, -14, 14); } b.fresh = 0; }

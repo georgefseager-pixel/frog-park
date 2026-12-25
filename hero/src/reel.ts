@@ -1,36 +1,44 @@
+import { H } from './sim/level';
 import { FOES } from './sim/foes';
 import { down, upright, type Guard, type World } from './sim/sim';
 /** The week's best moments. This watches every call as it's played and marks anything worth seeing twice; the film itself is just the recording, played back. */
-export interface Beat { n: number; v: number; kind: string; line: string; x: number; y: number }
-/** Part of a call: from and to in ticks, `at` for the moment itself. */
-export interface Clip extends Beat { from: number; to: number; call: number }
+export interface Hit { n: number; v: number; x: number; y: number; /** Which man to keep an eye on afterwards. */ who?: number }
+export interface Beat extends Hit { kind: string; line: string; /** Which way he was going. */ f?: number }
+/** Part of a call: from and to in ticks, `n` for the moment itself, and everybody else who gets hit on the way. */
+export interface Clip extends Beat { from: number; to: number; call: number; hits?: Hit[]; /** Where a second look at it would start. */ twice?: number }
 export interface Call { day: number; name: string; s: string }
 export interface Reel { v: string; calls: Call[]; clips: Clip[] }
 export const blank = (v: string): Reel => ({ v, calls: [], clips: [] });
-const TOGETHER = 100, LEAD = 80, TAIL = 80, LONGEST = 420;
-const MANY = ['', '', 'Two at once', 'Three at once', 'Four at once', 'Five at once'];
+const TOGETHER = 100, LEAD = 66, TAIL = 54, LONGEST = 440;
+/** Three floors is plenty. */ const fall = (d: number) => Math.min(d, 11), COUNT = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
+const BLOWS = ['tackle', 'drop', 'crash', 'wall'], MANY = ['', '', 'Two', 'Three', 'Four', 'Five', 'Six'];
 
 export class Scout {
   beats: Beat[] = []; private was: { st: Guard['st']; aim: number; t: number; top: number; fight: boolean }[] = []; private glass: { n: number; x: number; y: number }[] = []; private falls: { n: number; x: number; y: number }[] = []; private wall = -999; private box = -999; private tumbling = false; private top = 0;
-  private add(n: number, v: number, kind: string, line: string, x: number, y: number) { this.beats.push({ n, v, kind, line, x, y }); }
+  /** Whoever's in the air because of you: since when, and from where. */ private flying: ({ n: number; x: number; y: number } | null)[] = []; /** Things worth slowing down for that aren't worth a caption. */ private marks: Hit[] = []; /** Every time his feet left the ground on purpose. */ private leaps: number[] = []; private f = 1;
+  private add(n: number, v: number, kind: string, line: string, x: number, y: number, who?: number) { this.beats.push({ n, v, kind, line, x, y, f: this.f, ...(who === undefined ? {} : { who }) }); }
   /** Call once a tick, straight after the step. `n` counts ticks from the start of the recording. */
   see(w: World, n: number) {
-    const h = w.hero, add = (v: number, kind: string, line: string, x = h.x, y = h.y - 0.9) => this.add(n, v, kind, line, x, y);
+    const h = w.hero, r = (q: number) => Math.round(q * 100) / 100, add = (v: number, kind: string, line: string, x = h.x, y = h.y - 0.9, who?: number) => this.add(n, v, kind, line, r(x), r(y), who);
     if (h.st === 'air' || h.st === 'zip' || h.st === 'fly') this.top = Math.min(this.top, h.y); else if (h.st !== 'pin') this.top = h.y;
+    if (Math.abs(h.vx) > 1) this.f = Math.sign(h.vx); if (h.leapt && !this.up) this.leaps.push(n); this.up = h.leapt;
     for (const e of w.ev) {
       if (e.k === 'glass') {
         this.glass.push({ n, x: e.x, y: e.y }); const out = w.guards.find((g) => !g.cop && (g.flung > 0 || g.st === 'ko' || g.st === 'pinned' || g.st === 'dead') && Math.hypot(g.x - e.x, g.y - 0.9 - e.y) < 1.7 && Math.abs(g.vx) + Math.abs(g.vy) > 2.5);
-        if (out) add(h.st === 'pin' && h.g === out.id ? 78 : 72, 'window', h.st === 'pin' && h.g === out.id ? 'Out of the window. Both of them' : 'Out of the window', e.x, e.y); else if (h.leapt && Math.hypot(h.x - e.x, h.y - 0.9 - e.y) < 2) add(22, 'glass', 'He didn\u2019t knock', e.x, e.y);
+        if (out) add(h.st === 'pin' && h.g === out.id ? 78 : 72, 'window', h.st === 'pin' && h.g === out.id ? 'Out of the window. Both of them' : 'Out of the window', e.x, e.y, out.id); else if (h.leapt && Math.hypot(h.x - e.x, h.y - 0.9 - e.y) < 2) add(22, 'glass', 'He didn\u2019t knock', e.x, e.y);
       }
+      if (e.k === 'shot' && e.g >= 0 && h.st === 'air' && Math.hypot(h.vx, h.vy) > 5) { const dx = e.x2 - e.x, dy = e.y2 - e.y, t = Math.max(0, Math.min(1, ((h.x - e.x) * dx + (h.y - 0.9 - e.y) * dy) / (dx * dx + dy * dy || 1))); if (!e.hit && Math.hypot(e.x + dx * t - h.x, e.y + dy * t - h.y + 0.9) < 0.95) add(33, 'missed', 'Missed'); }
       if (e.k !== 'fx') continue; const g = e.g !== undefined ? w.guards[e.g] : undefined;
-      if (e.name === 'pounce') {
+      if (e.name === 'pounce' && !(h.st === 'pin' && h.g === e.g) && Math.hypot(h.x - e.x, h.y - 0.9 - e.y) > 1.7) { if (w.guards.some((o) => o.id !== e.g && o.flung > 0 && Math.hypot(o.x - e.x, o.y - 0.9 - e.y) < 2)) add(64, 'bowl', 'Strike', e.x, e.y, e.g); }
+      else if (e.name === 'pounce') {
+        const sp = Math.hypot(h.vx, h.vy), was = e.g !== undefined ? this.was[e.g] : undefined; add(Math.max(6, 24 + (sp - 9) * 4), 'tackle', was && was.st === 'fight' ? 'Too slow' : 'Evening', e.x, e.y, e.g);
         const drop = h.y - this.top, pane = this.glass.some((q) => n - q.n < 45 && Math.hypot(q.x - e.x, q.y - e.y) < 7);
-        if (pane) add(58 + Math.max(0, drop) * 5, 'crash', 'Straight through the window', e.x, e.y); if (n - this.wall < 45) add(70, 'wall', 'Straight through the wall', e.x, e.y);
-        if (drop > 2.6) add(Math.min(68, 34 + drop * 7), 'drop', drop > 5.5 ? 'From a very great height' : 'From above', e.x, e.y);
+        if (pane) add(58 + Math.max(0, drop) * 5, 'crash', 'Straight through the window', e.x, e.y, e.g); if (n - this.wall < 45) add(70, 'wall', 'Straight through the wall', e.x, e.y, e.g);
+        if (drop > 2.6) add(Math.min(68, 34 + drop * 7), 'drop', drop > 5.5 ? 'From a very great height' : 'From above', e.x, e.y, e.g);
       }
       if (e.name === 'smash') { this.wall = n; add(30, 'smash', 'That was a wall', e.x, e.y); }
       if (e.name === 'boom') this.box = n;
-      if (e.name === 'crush') add(56, 'fall', 'It\u2019s a long way down', e.x, e.y);
+      if (e.name === 'crush') add(56, 'fall', 'It\u2019s a long way down', e.x, e.y, e.g);
       if (e.name === 'shatter') add(50, 'ice', 'Into a hundred pieces', e.x, e.y);
       if (e.name === 'blocked' && (h.field > 0 || h.suit > 0 || h.skin > 0)) add(26, 'blocked', 'Is that all?', e.x, e.y);
       if (e.name === 'parry') add(48, 'parry', 'He swung first', e.x, e.y);
@@ -43,31 +51,77 @@ export class Scout {
     w.guards.forEach((g, i) => {
       const b = this.was[i]; if (b && !g.cop && !down({ st: b.st } as Guard) && down(g) && b.st !== 'away') {
         const x = g.x, y = g.y - 0.7; this.falls = [...this.falls.filter((q) => n - q.n < 90), { n, x, y }]; const c = this.falls.length;
-        if (g.boss && w.lv.goal?.v && w.guards.every((q) => !q.boss || down(q))) add(95, 'villain', `Goodnight, ${FOES[w.lv.goal.v].name}`, x, y);
-        else if (b.st === 'threat') add(b.t < 1.6 ? 90 : 66, 'saved', b.t < 1.6 ? 'With a second to spare' : 'Nobody touches the hostages', x, y);
-        else if (b.st === 'fight' && b.aim > 0.35) add(46, 'aim', 'Too slow', x, y);
-        if (n - this.box < 60) add(52, 'boom', 'Boom', x, y); if (c > 1) add(24 + c * 17, 'many', MANY[c] ?? 'All of them at once', x, y); else add(12, 'one', g.st === 'dead' ? 'Lights out' : 'Night night', x, y);
-        if (h.wounds > 0 && w.cleared === w.tick) add(44, 'last', 'Still standing', x, y);
+        if (g.boss && w.lv.goal?.v && w.guards.every((q) => !q.boss || down(q))) add(95, 'villain', `Goodnight, ${FOES[w.lv.goal.v].name}`, x, y, i);
+        else if (b.st === 'threat') add(b.t < 1.6 ? 90 : 66, 'saved', b.t < 1.6 ? 'With a second to spare' : 'Nobody touches the hostages', x, y, i);
+        else if (b.st === 'fight' && b.aim > 0.35) add(34, 'aim', 'Too slow', x, y, i);
+        if (n - this.box < 60) add(52, 'boom', 'Boom', x, y); if (c > 1) add(10 + c * 17, 'many', MANY[c] ? `${MANY[c]} ${n - this.falls[0].n < 24 ? 'at once' : 'down'}` : 'All of them', x, y, i); else add(12, 'one', g.st === 'dead' ? 'Lights out' : 'Night night', x, y, i);
+        if (h.wounds > 0 && w.cleared === w.tick) add(44, 'last', 'Still standing', x, y, i);
+      }
+      const a = this.flying[i], sp = Math.hypot(g.vx, g.vy); if (!a) { if (g.flung > 0 && sp > 7 && g.st !== 'away' && g.gone <= 0) this.flying[i] = { n, x: g.x, y: g.y }; }
+      else if ((n - a.n > 8 && Math.abs(g.vy) < 0.1 && sp < 4.5) || n - a.n > 200 || g.st === 'away') { // and that's him down
+        this.flying[i] = null; const far = Math.abs(g.x - a.x), fell = g.y - a.y, v = 20 + far * 3 + Math.max(0, fall(fell)) * 5; if (g.st !== 'away' && (far > 5 || fell > 3)) { const k = Math.round(fell / H); this.add(a.n, Math.min(88, v), 'flight', k > 1 ? `${COUNT[k] ?? k} floors` : k > 0 ? 'Going down' : `${Math.round(far)} metres`, r(a.x), r(a.y - 0.9), i); this.marks.push({ n, v: Math.min(60, 14 + far * 2 + Math.max(0, fell) * 5), x: r(g.x), y: r(g.y - 0.4) }); }
       }
       if (b && g.st === 'yield' && b.st !== 'yield') add(20, 'yield', 'He\u2019d rather not', g.x, g.y - 0.9);
       const o = b ?? (this.was[i] = { st: g.st, aim: 0, t: 0, top: 0, fight: false }); o.st = g.st; o.aim = upright(g) ? g.aimT : 0; o.t = g.t;
     });
     for (const q of w.hostages) if (q.st === 'dead' && !this.dead.has(q.id)) { this.dead.add(q.id); add(-200, 'lost', ''); }
   }
-  private dead = new Set<number>();
+  private dead = new Set<number>(); private up = false;
   /** The best of it: moments close together are one moment, and better for it. */
   cut(call: number, keep = 3): Clip[] {
-    const l: Beat[][] = []; for (const b of this.beats) { const k = l[l.length - 1]; if (k && b.n - k[k.length - 1].n < TOGETHER && b.n - k[0].n < LONGEST - LEAD - TAIL) k.push(b); else l.push([b]); }
-    return l.map((k): Clip => { const top = k.reduce((a, b) => (b.v > a.v ? b : a)), kinds = new Map<string, number>(); for (const b of k) if (b !== top && b.kind !== top.kind) kinds.set(b.kind, Math.max(kinds.get(b.kind) ?? -999, b.v)); const v = top.v + [...kinds.values()].reduce((a, q) => a + (q < 0 ? q : q * 0.4), 0); return { ...top, v, call, from: Math.max(0, k[0].n - LEAD), to: k[k.length - 1].n + (top.kind === 'death' ? 150 : TAIL) }; }).filter((c) => c.v >= 40).sort((a, b) => b.v - a.v).slice(0, keep);
+    const l: Beat[][] = []; for (const b of this.beats.slice().sort((a, b) => a.n - b.n)) { const k = l[l.length - 1]; if (k && b.n - k[k.length - 1].n < TOGETHER && b.n - k[0].n < LONGEST - LEAD - TAIL) k.push(b); else l.push([b]); }
+    return l.map((k): Clip => {
+      const top = k.reduce((a, b) => (b.v > a.v ? b : a)), kinds = new Map<string, number>(); for (const b of k) if (b !== top && b.kind !== top.kind) kinds.set(b.kind, Math.max(kinds.get(b.kind) ?? -999, b.v)); const v = top.v + [...kinds.values()].reduce((a, q) => a + (q < 0 ? q : q * 0.4), 0);
+      // if it's about a man going down, the moment is when he was hit
+      const blow = top.who === undefined ? undefined : k.filter((b) => BLOWS.includes(b.kind) && b.who === top.who && b.n <= top.n && b.n > top.n - 50).pop(), { n, x, y, f, who } = blow ?? top;
+      // it opens on something, not on him walking about, and it stays till whoever's in the air has come down
+      const good = k.filter((b) => b === top || b === blow || (b.v >= 20 && b.n > n - 130 && b.n < Math.max(n, top.n) + 100)), pane = k.filter((b) => b.kind === 'glass' && b.n < n && b.n > n - 14).pop(), first = good[0].n, end = good[good.length - 1].n, down = this.marks.filter((m) => m.n > first && m.n < end + 110), hits: Hit[] = []; for (const q of [{ ...top, n, x, y }, ...[...good, ...down].sort((a, b) => b.v - a.v)]) if (!hits.some((o) => Math.abs(o.n - q.n) < 14)) hits.push({ n: q.n, v: q.v, x: q.x, y: q.y, ...(q.who === undefined ? {} : { who: q.who }) });
+      return { kind: top.kind, line: top.line, n, x, y, f, twice: pane ? pane.n - 3 : n - 9, ...(who === undefined ? {} : { who }), v, call, hits: hits.sort((a, b) => a.n - b.n), from: Math.max(0, Math.min(first - LEAD, ...this.leaps.filter((q) => q < first && q > first - 130).slice(-1).map((q) => q - 22))), to: Math.max(end + (top.kind === 'death' ? 150 : TAIL), ...down.map((m) => m.n + 34)) };
+    }).filter((c) => c.v >= 40).sort((a, b) => b.v - a.v).slice(0, keep);
   }
 }
+/** For when it happens twice in one week. */
+const MORE: Record<string, string> = { 'Straight through the window': 'Another window', 'Straight through the wall': 'Another wall', 'Out of the window': 'And him', 'From above': 'Above again', 'From a very great height': 'Not much lower', 'Mind the stairs': 'And those stairs', Strike: 'Strike two', 'Going down': 'Also going down', 'Two down': 'Another two', 'Three down': 'Another three', 'Four down': 'Another four', 'Two at once': 'Two more', 'Three at once': 'Three more', 'Too slow': 'Also too slow', Evening: 'Evening, again' };
 /** The week in a minute or so: the best few, not all alike, not all from one night, in the order they happened. */
 export function pick(r: Reel, n = 6): Clip[] {
   const out: Clip[] = [], left = r.clips.slice(), worth = (c: Clip) => c.v * 0.6 ** out.filter((o) => o.kind === c.kind).length * 0.75 ** out.filter((o) => o.call === c.call).length;
   while (left.length && out.length < n) { left.sort((a, b) => worth(b) - worth(a)); out.push(left.shift()!); }
-  return out.sort((a, b) => a.call - b.call || a.from - b.from);
+  const said = new Set<string>(); return out.sort((a, b) => a.call - b.call || a.from - b.from).map((c) => { const line = (said.has(c.line) && MORE[c.line]) || c.line; said.add(c.line); return { ...c, line }; });
 }
-/** How fast the film runs, 1 for as it happened: down to a crawl for the moment itself. */
-export function pace(c: Clip, n: number): number { const d = n - c.n; return d < -26 ? 1 : d < -8 ? 1 - ((d + 26) / 18) * 0.78 : d < 22 ? 0.22 : d < 46 ? 0.22 + ((d - 22) / 24) * 0.78 : 1; }
+const ease = (q: number) => { q = Math.max(0, Math.min(1, q)); return q * q * (3 - 2 * q); }, mix = (a: number, b: number, k: number) => a + (b - a) * k;
+/** How fast time goes `d` ticks from somebody being hit: it winds down as it comes, all but stops, and lets go again. `big` is nothing to one. */
+function dip(d: number, big: number): number {
+  const lead = 10 + 26 * big, slow = mix(0.62, 0.3, big), stop = mix(0.42, 0.085, big), after = mix(0.55, 0.22, big), hold = 3 + 13 * big, out = hold + 12 + 14 * big;
+  return d < -lead || d > out ? 1 : d < -3 ? mix(slow, 1, ease((-3 - d) / (lead - 3))) : d < 0 ? mix(stop, slow, -d / 3) : d < 3 ? stop : d < 7 ? mix(stop, after, (d - 3) / 4) : d < hold ? after : mix(after, 1, ease((d - hold) / (out - hold)));
+}
+/** How fast the film runs, 1 for as it happened: down to a crawl for the moment itself, and a hitch for everything else that lands. The second look at it is slower on the way in. */
+export function pace(c: Clip, n: number, again = false): number { let v = dip(n - c.n, c.v >= 62 ? 1 : 0.82); for (const q of c.hits ?? []) if (q.n !== c.n) v = Math.min(v, dip(n - q.n, Math.max(0.05, Math.min(0.42, (q.v - 18) / 110)))); return again && n < c.n ? Math.min(v, 0.22) : v; }
+/** Real seconds from here to the moment itself. */
+export function until(c: Clip, n: number, again = false): number { let t = 0; for (let i = n; i < c.n; i++) t += 1 / 60 / pace(c, i, again); return t; }
 /** How close the camera is: 0 for wide, 1 for right in there. */
-export function close(c: Clip, n: number): number { const d = n - c.n, q = Math.max(0, Math.min(1, d < 0 ? 1 + d / 70 : 1 - (d - 30) / 60)); return q * q * (3 - 2 * q); }
+export function close(c: Clip, n: number): number { const d = n - c.n; return ease(d < 0 ? 1 + (d + 3) / 40 : 1 - (d - 22) / 46); }
+/** Where to look, how much to take in (1 is the usual), how far to lean, and how close in it is. */
+export interface Framing { x: number; y: number; z: number; tilt: number; k: number }
+interface Spot { x: number; y: number }
+/** Metres from top to bottom when z is 1, and how much of that shows between the black bars. */
+export const TALL = 9.2, SHOWN = 0.76; const keep = (c: number, at: number, r: number) => Math.max(at - r, Math.min(at + r, c));
+/** How much bigger the picture has to be so that leaning it leaves no gaps. */
+export const lean = (a: number, asp: number): number => Math.cos(a) + Math.max(asp, 1 / asp) * Math.abs(Math.sin(a));
+/** What's in the picture: him and whoever's about to get it, then the two of them, then whoever's left in the air. `man` finds somebody, `asp` is how wide the picture is for its height. */
+export function frame(c: Clip, n: number, h: Spot, man: (i: number) => Spot | null, asp: number, again = false): Framing {
+  const d = n - c.n, dead = c.kind === 'death', m = c.who === undefined || dead ? null : man(c.who), near = Math.hypot(c.x - h.x, c.y - h.y + 0.9), k = close(c, n) * (d < 0 ? ease((again ? 1.9 : 1.3) - near / 7) : 1);
+  const tilt = (again ? -0.07 : 0.045) * (c.f ?? 1) * ease(d < 0 ? 1 + d / 30 : 1 - (d - 22) / 46) * (c.v >= 55 || again ? 1 : 0.5), big = lean(tilt, asp);
+  // everybody who ought to be in it, and how much
+  const off = m && d > 0 ? ease((d - 2) / 16) * ease((Math.hypot(m.x - h.x, m.y - h.y) - 0.8) / 1.8) : 0, l = [{ x: h.x, y: h.y - 0.95, u: 1 - off * (0.7 + 0.3 * ease((m ? Math.hypot(m.x - h.x, m.y - h.y) - 4 : 0) / 5)) }];
+  for (const q of c.hits ?? [c]) {
+    const t = n - q.n, o = t > 0 && q.who !== undefined ? man(q.who) : null, b = o ? { x: o.x, y: o.y - 0.7 } : { x: q.x, y: q.y };
+    const u = (t < 0 ? ease(1 + t / 50) : q.n === c.n ? Math.max(off, ease(1 - t / 44)) : ease(1 - t / 36)) * (o && q.n === c.n ? 1 : ease(1 - (Math.hypot(b.x - h.x, b.y - h.y + 0.9) - 9) / 8)); if (u > 0) l.push({ ...b, u });
+  }
+  const W = l.reduce((a, q) => a + q.u, 0);
+  let x = l.reduce((a, q) => a + q.x * q.u, 0) / W, y = l.reduce((a, q) => a + q.y * q.u, 0) / W, z = 0; const X = (TALL * asp) / 2 / big, Y = (TALL * SHOWN) / 2 / big;
+  for (const q of l) z = Math.max(z, (Math.sqrt(q.u) * Math.abs(q.x - x) + 1.6) / X, (Math.sqrt(q.u) * Math.abs(q.y - y) + 1.35) / Y);
+  z = mix(Math.max(0.62, Math.min(1.2, z)), Math.max(dead ? 0.42 : again ? 0.37 : 0.45, Math.min(0.66, z * 0.9)), k);
+  // whoever it's about is never out of it
+  const [rx, ry] = [Math.max(0.2, X * z - 1.3), Math.max(0.1, Y * z - 1.15)]; x = mix(keep(x, h.x, rx), m ? keep(x, m.x, rx) : x, off); y = mix(keep(y, h.y - 0.95, ry), m ? keep(y, m.y - 0.7, ry) : y, off);
+  return { x, y, z, k, tilt };
+}

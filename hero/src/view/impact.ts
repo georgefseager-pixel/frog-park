@@ -12,8 +12,8 @@ export class Impacts {
   pow(x: number, y: number, big: number, col: number, a: number | null = null, dark = false) { this.pows.push({ x, y, a, big, col, dark, age: 0, t: 0, seed: ++this.n }); }
   /** Whoever `key` is, he's here now, and going fast enough to notice. */
   streak(key: string, x: number, y: number, w: number, col: number) { let s = this.streaks.get(key); if (!s) this.streaks.set(key, (s = { pts: [], col, w, seen: true })); s.seen = true; s.col = col; const l = s.pts[0]; if (l && Math.hypot(l.x - x, l.y - y) > 3) s.pts = []; if (!l || Math.hypot(l.x - x, l.y - y) > 0.12) s.pts.unshift({ x, y, t: 0 }); else { l.x = x; l.y = y; } }
-  /** Behind everybody: `dt` is real time, `gdt` the game's. */
-  back(lit: Graphics, unlit: Graphics, dt: number, gdt: number) {
+  /** Behind everybody: `dt` is real time, `gdt` the game's, `fade` how fast the flash goes. */
+  back(lit: Graphics, unlit: Graphics, dt: number, gdt: number, fade = gdt) {
     const g = lit;
     for (const [k, s] of this.streaks) {
       for (const p of s.pts) p.t += gdt * 5.5; s.pts = s.pts.filter((p) => p.t < 1); if (!s.pts.length) { this.streaks.delete(k); continue; } const l = s.pts, n = l.length; if (n > 2) {
@@ -21,7 +21,7 @@ export class Impacts {
       s.seen = false;
     }
     for (const p of this.pows) {
-      const g = p.dark ? unlit : lit; p.age += dt; p.t += gdt * 6.5; if (p.t >= 1) continue; const out = ease(p.t), u = Math.min(1, p.age / 0.05), pop = 0.55 + 0.45 * u + Math.sin(u * Math.PI) * 0.16, R = p.big * 1.5 * pop, j = Math.floor(p.age * 30);
+      const g = p.dark ? unlit : lit; p.age += dt; p.t += fade * 6.5; if (p.t >= 1) continue; const out = ease(p.t), u = Math.min(1, p.age / 0.05), pop = 0.55 + 0.45 * u + Math.sin(u * Math.PI) * 0.16, R = p.big * 1.5 * pop, j = Math.floor(p.age * 30);
       // each spike leaves the middle behind as it goes
       for (const [k, col, al] of [[1, 0xffffff, 0.96], [0.62, p.col, 1]] as const) {
         const core = R * 0.36 * k * (1 - out) ** 1.5; if (core > 0.02) g.circle(p.x * S, p.y * S, core * S).fill({ color: col, alpha: al });

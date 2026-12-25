@@ -13,7 +13,7 @@ import { band, BANDS, moved, standing, verdict, type Band } from './sim/rep';
 import { ALL_COMBOS, ALL_TITLES, carried, COMBOS, desert, together, joined, type ComboId, GOOD, judge, clash, recall, shun, streak, TITLES, wear, type TitleId } from './sim/titles';
 import { adapt, CALLS, DAYS, scout, site, skip, CITY, newRun, firsts, renown, rewards, bury, take, finished, type City, type Run, isFoeId, wild, secret, BOONS, isBoon, lock, seized } from './sim/run';
 import { ASKS, choices, fresh as newProg, kept, known as open, meanwhile, obituary, READY, rested, learned, skipOf, sunday, survivedBy, twists, unlock, showOff, type Cause, type Prog, type Won } from './sim/week';
-import { blank, close, pace, pick, Scout, type Clip, type Reel } from './reel';
+import { blank, frame as framed, pace, pick, Scout, until, type Clip, type Reel } from './reel';
 import { powered } from './sim/lord';
 import { ALL_LOOKS, figure, LOOKS, worn, type LookId } from './looks';
 import { locker, type Tab } from './locker';
@@ -22,7 +22,7 @@ import { MILES, mileOf, type MileId } from './sim/miles';
 import { Mini } from './mini';
 import { map } from './map';
 import { BOON_ICONS, ICONS, SIGILS } from './icons';
-import { SLIPS, works, tossMen, webMen, bladeMen, cone, coneMen, hookLine, mindAt, smokeSpot, has, lasts, voiceReach, laserLine, canCast, canLeap, canShoot, forecast, grabAt, grabs, hearers, merciless, ready, shadowSpot, throwForecast, leapVel, newWorld, shotLine, stairsNear, step, targets, quiet as calm, DT, type Cmd, type Forecast, type Shot, type Target, type World , linkMen, blinkSpot, BOX, clear as sightline } from './sim/sim';
+import { cloneWorld, lightAt, SLIPS, works, tossMen, webMen, bladeMen, cone, coneMen, hookLine, mindAt, smokeSpot, has, lasts, voiceReach, laserLine, canCast, canLeap, canShoot, forecast, grabAt, grabs, hearers, merciless, ready, shadowSpot, throwForecast, leapVel, newWorld, shotLine, stairsNear, step, targets, quiet as calm, DT, type Cmd, type Forecast, type Shot, type Target, type World , linkMen, blinkSpot, BOX, clear as sightline } from './sim/sim';
 import { isJail, JAILS, type Jail } from './sim/cell';
 import { crooks, mood } from './sim/police';
 import { aimed, extras } from './sim/extras';
@@ -205,7 +205,7 @@ function frame(now: number) {
   const still = mode === 'paused', live = mode === 'play', slow = live && !!input.aim && (casting() ? !pend.cast : w.hero.gun ? canShoot(w.hero) && !pend.shoot : canLeap(w.hero) && !pend.leap); let g = 0;
   if (brokeT > 0 && mode !== 'paused' && (brokeT -= dt) <= 0) $('broke').hidden = true;
   scale = slow ? Math.max(T.slowmo, scale - dt * 14) : brokeT > 1.5 && live ? 0.08 : mode === 'dead' ? Math.min(1, scale + dt) : 1; snd.slow(slow || (live && w.hero.dread > 0));
-  if (!still) { g = beat.take(dt) * scale; if (!beat.held && (pend.leap || pend.shoot || pend.draw || pend.cast || pend.pick) && acc < DT) acc = DT; acc += g; let n = 0; while (acc >= DT && n++ < 5) { acc -= DT; tick(); if (beat.held) { acc = Math.min(acc, DT * 0.1); break; } } if (n >= 5) acc = 0; }
+  if (!still) { g = beat.take(dt) * scale; if (!beat.held && (pend.leap || pend.shoot || pend.draw || pend.cast || pend.pick) && acc < DT) acc = DT; acc += g; let n = 0; while (acc >= DT && n++ < 5) { acc -= DT; tick(); if (beat.held) { acc = DT * 0.92; break; } } if (n >= 5) acc = 0; }
   const thrown = live && input.aim && casting() && (w.hero.tool === 'force' || w.hero.grip >= 0) ? throwForecast(w, castVec(input.aim)) : null, aim = thrown ?? (live && input.aim && !casting() && !w.hero.gun && canLeap(w.hero) ? look(input.aim) : null), shot = live && input.aim && canShoot(w.hero) ? sight(input.aim) : null; shown = prompts();
   scene.draw(w, Math.min(1, acc / DT), dt, g, { aim, gun: shot, cast: castView(), prompts: shown, slow: slow ? 1 : 0 }); app.renderer.render(app.stage);
   if ((chopT -= dt) <= 0 && scene.out.chop > 0.02 && mode !== 'paused') { chopT = 0.095; snd.play('chop', scene.out.chop); }
@@ -487,30 +487,47 @@ function endFilm() { if (realTune) { Object.assign(T, realTune); realTune = null
 function develop() {
   const at = reel.calls.length, clips = eyes.cut(at); reel.calls.push({ day: run.done.length, name: lv.place ?? lv.name, s: clips.length ? rec.save() : '' }); reel.clips.push(...clips); const s = JSON.stringify(reel); if (s.length < 2.5e6) mem.set('reel', reel);
 }
-interface Show { l: Clip[]; i: number; t: number; hit: boolean; card: boolean; loaded: number; back: () => void }
+interface Show { l: Clip[]; i: number; t: number; hit: boolean; card: boolean; loaded: number; back: () => void; /** The ones worth seeing twice, how things stood just before, and whether this is the second time. */ best: number[]; keep: { w: World; n: number } | null; again: boolean; rise: boolean }
 let on: Show | null = null; const rl = $('reel'), cardEl = $('card'), lineEl = $('line');
 const flick = (el: HTMLElement, c = 'on') => { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
 function title2(html: string, c = '') { cardEl.className = `on ${c}`; cardEl.innerHTML = html; }
 function premiere(back: () => void) {
-  const l = pick(reel); if (!l.length) return back(); hide(); realTune ??= { ...T }; mode = 'reel'; rl.hidden = false; $('hud').hidden = hint.hidden = true; lineEl.className = ''; $('when').textContent = ''; on = { l, i: -1, t: 0, hit: false, card: true, loaded: -1, back }; title2('<h2>The highlights</h2>', 'first'); snd.play('title');
+  const l = pick(reel); if (!l.length) return back(); hide(); realTune ??= { ...T }; mode = 'reel'; rl.hidden = false; $('hud').hidden = hint.hidden = true; lineEl.className = ''; $('when').textContent = ''; const best = l.map((c, i) => [c.kind === 'death' ? 0 : c.v, i]).filter((q) => q[0] >= 62).sort((a, b) => b[0] - a[0]).slice(0, 2).map((q) => q[1]); on = { l, i: -1, t: 0, hit: false, card: true, loaded: -1, back, best, keep: null, again: false, rise: false }; title2('<h2>The highlights</h2>', 'first'); snd.play('title');
 }
 /** On to the next shot: a card with the day on it, while the film is wound to the right place behind it. */
 function reelNext() {
-  const o = on!; o.i++; o.t = 0; o.hit = false; o.card = true; lineEl.className = ''; snd.slow(false); if (o.i > o.l.length) return wrap();
+  const o = on!, was = o.l[o.i]; o.i++; o.t = 0; o.hit = o.again = o.rise = false; o.keep = null; o.card = true; lineEl.className = ''; snd.slow(false); if (o.i > o.l.length) return wrap();
   if (o.i === o.l.length) { const [n] = renown(run); title2(`${figure(worn.id)}<h2>${n}</h2>`, 'end'); $('when').textContent = ''; snd.play('title'); return; }
   const c = o.l[o.i], k = reel.calls[c.call]; if (o.loaded !== c.call || filmI > c.from) { const d = load(k.s); use(d.lv, d.again, d.twist); Object.assign(T, DEFAULTS, d.tune); film = d.cmds; filmI = 0; begin('reel', [d.kit, d.ups, d.city, d.rep, d.titles, d.wounds]); o.loaded = c.call; }
-  title2(`<h2>${DAYS[k.day]}</h2><p>${k.name}</p>`); $('when').textContent = `${DAYS[k.day]}. ${k.name}`; snd.play('shutter');
+  const same = was?.call === c.call; title2(same ? '' : `<h2>${DAYS[k.day]}</h2><p>${k.name}</p>`); if (same) o.t = 0.85; $('when').textContent = `${DAYS[k.day]}. ${k.name}`; snd.play('shutter'); // same place, straight on
 }
-function wrap() { const b = on!.back; on = null; rl.hidden = true; scene.cine = null; snd.slow(false); if (realTune) { Object.assign(T, realTune); realTune = null; } mode = 'won'; over = 9; b(); }
+function wrap() { const b = on!.back; on = null; rl.hidden = true; scene.cine = null; app.canvas.classList.remove('stark'); snd.slow(false); if (realTune) { Object.assign(T, realTune); realTune = null; } mode = 'won'; over = 9; b(); }
+/** The camera, for wherever the film's got to: `n` in ticks and bits of them, `k` how far between two of them. */
+function shoot(c: Clip, n: number, k: number, again: boolean) {
+  const at = (q: { x: number; y: number; px: number; py: number }) => ({ x: q.px + (q.x - q.px) * k, y: q.py + (q.y - q.py) * k }), s = framed(c, n, at(w.hero), (i) => { const g = w.guards[i]; return g && g.st !== 'away' && g.gone <= 0 ? at(g) : null; }, scene.w / scene.h, again); if (calmly) s.tilt = 0; return s;
+}
+/** Contact. */
+function smack(c: Clip, o: Show) {
+  const big = c.v >= 55, first = !!o.keep && !o.again; o.hit = true; beat.hit(first ? 0.14 : big ? 0.36 : 0.2); if (first) o.t = 0; else { lineEl.textContent = c.line; flick(lineEl); snd.play('sting'); }
+  if (!calmly && big) { app.canvas.style.setProperty('--lift', { lit: '1.1', dim: '2.1', dark: '2.2' }[lightAt(w, c.x, c.y + 0.8)]); app.canvas.classList.add('stark'); setTimeout(() => { app.canvas.classList.remove('stark'); if (on === o && !first) flick($('white')); }, 80); } else flick($('white'));
+}
 function roll(dt: number) {
-  const o = on!; o.t += dt; const c = o.l[o.i]; snd.music(o.i >= 0 && c ? 1.6 : 0.6);
-  if (!c) { if (o.t > (o.i < 0 ? 1.9 : 3.6)) reelNext(); return; }
+  const o = on!; o.t += dt; const c = o.l[o.i]; if (!c) { snd.music(0.6); if (o.t > (o.i < 0 ? 1.7 : 3.6)) reelNext(); return; }
+  const at = () => filmI - 2 + acc / DT;
   if (o.card) {
-    const t0 = performance.now(); while (filmI < c.from && performance.now() - t0 < 12) step(w, film[filmI++] ?? { mx: 0, my: 0 }); if (filmI < c.from || o.t < 1.25) return;
-    o.card = false; acc = 0; beat.clear(); scene.reset(w); scene.cutTo(w.hero.x, w.hero.y - 1); cardEl.className = ''; for (const b of rl.querySelectorAll<HTMLElement>('.bar')) { b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; }
+    snd.music(1); const t0 = performance.now(); while (filmI < c.from && performance.now() - t0 < 12) step(w, film[filmI++] ?? { mx: 0, my: 0 }); if (filmI < c.from || o.t < 1.05) return;
+    o.card = false; acc = 0; beat.clear(); scene.reset(w); scene.cutTo(shoot(c, at(), 0, false)); if (cardEl.innerHTML) for (const b of rl.querySelectorAll<HTMLElement>('.bar')) { b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; } cardEl.className = '';
   }
-  const v = pace(c, filmI); let g = 0; snd.slow(v < 0.5); { g = beat.take(dt) * v; acc += g; while (acc >= DT) { acc -= DT; tick(); if (filmI > c.n && !o.hit) { o.hit = true; lineEl.textContent = c.line; flick(lineEl); flick($('white')); snd.play('sting'); beat.hit(0.3); } if (beat.held) { acc = Math.min(acc, DT * 0.1); break; } } }
-  scene.cine = { x: c.x, y: c.y, k: close(c, filmI) }; scene.draw(w, Math.min(1, acc / DT), dt, g, { aim: null, gun: null, cast: null, prompts: [], slow: 0 }); app.renderer.render(app.stage); if (filmI >= c.to) reelNext();
+  const n = at(), v = pace(c, n, o.again); snd.slow(v < 0.45 && !(n > c.n - 2 && n < c.n + 9)); snd.music(1.6 - Math.min(1, (1 - v) * 1.6)); if (!o.rise && n > c.n - 30 && c.v >= 55) { o.rise = true; snd.play('rise', until(c, n)); }
+  const g = beat.take(dt) * v; acc += g;
+  while (acc >= DT) {
+    if (!o.keep && o.best.includes(o.i) && filmI >= (c.twice ?? c.n - 9)) o.keep = { w: cloneWorld(w), n: filmI };
+    acc -= DT; tick(); if (filmI > c.n && !o.hit) smack(c, o); if (beat.held) { acc = DT * 0.92; break; } // everything stops with them touching, not on the way there
+  }
+  scene.cine = shoot(c, at(), Math.min(1, acc / DT), o.again); rl.style.setProperty('--k', (1 - v).toFixed(2)); scene.draw(w, Math.min(1, acc / DT), dt, g, { aim: null, gun: null, cast: null, prompts: [], slow: 0 }); app.renderer.render(app.stage);
+  // and that again, from closer
+  if (o.keep && o.hit && !o.again && !beat.held) { ({ w, n: filmI } = o.keep); o.again = true; o.hit = false; acc = 0; beat.clear(); scene.reset(w, true); scene.cutTo(shoot(c, at(), 0, true)); }
+  else if (at() >= c.to) reelNext();
 }
 rl.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (!on) return; if ((e.target as HTMLElement).id === 'bcut') wrap(); else if (on.t > 0.25) reelNext(); });
 function filmToEnd() { while (filmI < film.length) { step(w, film[filmI++]); handle(); } beat.clear(); }
@@ -570,4 +587,4 @@ const tut = new Tutor({
 const seenTut = () => mem.set('tut', { seen: true });
 function welcome() { begin('title'); if (!calmly) raise(); show('<div class="first"><h2>First night?</h2><div class="row"><button class="b" data-k="tut">Play tutorial</button><button class="b q" data-k="skip">Skip</button></div></div>', false, { tut: () => tut.start(), skip: () => { seenTut(); title(); } }); }
 if (!localStorageHas('tut') && !run.on && !prog.far && !prog.weeks && !Object.keys(feats).length) welcome(); else title(); requestAnimationFrame(frame);
-Object.assign(window, { __game: { tut, targets, under: () => { const u = new Understudy(); return (q: World) => { const c = u.think(q); u.mind(q); return c; }; }, set bot(f: typeof bot) { bot = f; }, cards: [...Object.keys(POWERS), ...Object.keys(UPS), ...Object.keys(BOONS)], get w() { return w; }, get mode() { return mode; }, get worst() { const v = worst; worst = 0; return v; }, get frames() { return frames; }, get scene() { return scene; }, input, snd, job, night, get run() { return run; }, saveRun, tonight, answer, ending, looks: ALL_LOOKS, wear: (l: LookId) => { worn.id = l; }, enter, pickSlot, T, play: (s: string) => play(s, 'title'), rec: () => rec.save(), get reel() { return reel; }, premiere, get film() { return on && { i: on.i, card: on.card, n: filmI, hit: on.hit }; }, eyes: () => eyes, forecast, leapVel } });
+Object.assign(window, { __game: { tut, targets, under: () => { const u = new Understudy(); return (q: World) => { const c = u.think(q); u.mind(q); return c; }; }, set bot(f: typeof bot) { bot = f; }, cards: [...Object.keys(POWERS), ...Object.keys(UPS), ...Object.keys(BOONS)], get w() { return w; }, get mode() { return mode; }, get worst() { const v = worst; worst = 0; return v; }, get frames() { return frames; }, get scene() { return scene; }, input, snd, job, night, get run() { return run; }, saveRun, tonight, answer, ending, looks: ALL_LOOKS, wear: (l: LookId) => { worn.id = l; }, enter, pickSlot, T, play: (s: string) => play(s, 'title'), rec: () => rec.save(), get reel() { return reel; }, premiere, showing: () => on?.l ?? [], get film() { return on && { i: on.i, card: on.card, n: filmI, hit: on.hit, again: on.again, best: on.best }; }, eyes: () => eyes, forecast, leapVel } });
