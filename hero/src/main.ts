@@ -155,6 +155,7 @@ const choose = (p: Prompt | undefined) => { if (!p) return; if (p.key === 'up' |
 input.onTap = (x, y) => {
   if (mode === 'replay') return endFilm(); if (mode !== 'play') return; if (w.bead) { const p = spot(x, y); queue.push([w.hero.x + p[0], w.hero.y - 1.2 + p[1]]); return; } if (w.hero.st === 'pin') { pend.hit = true; return; }
   if (casting() && w.hero.tool === 'row') { const g = speaker(w, ...spot(x, y), w.hero.first); if (g) { onto(g.id); return; } }
+  if (w.hero.tool === 'chair') { const [a, b] = spot(x, y), t = usable().find((o) => o.kind === 'chair'), q = w.chairs.find((o) => o.id === t?.id); if (t && q && Math.abs(w.hero.x + a - q.x) < 0.7 && Math.abs(w.hero.y - 1.2 + b - q.y + 0.7) < 1) { pend.use = t; return; } }
   const p = near(x, y, 58); if (p) choose(p); else if (input.last === 'touch') choose(shown.find((q) => q.key.startsWith('guard') || q.key.startsWith('tie') || q.key.startsWith('hostage')));
 };
 input.onKey = (k) => {

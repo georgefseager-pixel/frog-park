@@ -351,7 +351,7 @@ export function targets(w: World): Target[] {
   });
   { const c = w.lv.out?.crane, p = w.place; if (c && p?.load === 0 && h.st === 'ground') { if (Math.abs(h.x - c.lever.x) < 1.2 && Math.abs(h.y - c.lever.y) < 0.6) out.push({ kind: 'drop', id: 0, x: c.lever.x, y: c.lever.y - 1.9, label: 'Drop the load' }); else if (Math.abs(h.x - c.x) < c.w / 2 + 0.3 && (Math.abs(h.y - p.ly + c.h) < 0.2 || Math.abs(h.y - c.jib) < 0.2)) out.push({ kind: 'drop', id: 1, x: c.x, y: h.y - 2.1, label: 'Cut it loose' }); } }
   if (h.st === 'ground' && h.mount < 0 && has(w, 'herd.back')) for (const q of w.goats) if (rideable(w, q)) out.push({ kind: 'goat', id: q.id, x: q.x, y: q.y - 1.5, label: 'Ride' });
-  { const q = chairNear(w); if (q) out.push({ kind: 'chair', id: q.id, x: q.x, y: q.y - 1.35, label: 'Sit' }); }
+  { const q = chairNear(w); if (q) out.push({ kind: 'chair', id: q.id, x: q.x, y: q.y - 1.7, label: 'Sit' }); }
   const pri = (t: Target) => (w.dying && t.kind === 'guard' && w.guards[t.id].st === 'fight' ? -30 : t.kind === 'guard' || t.kind === 'tie' || t.kind === 'pull' ? -10 : t.kind === 'mend' ? -20 : t.kind === 'goat' ? -11 : t.kind === 'chair' ? -0.5 : t.kind === 'hostage' || t.kind === 'item' ? -5 : t.kind === 'finish' ? 6 : t.kind === 'exit' ? 5 : 0) + Math.abs(t.x - h.x);
   return out.sort((a, b) => pri(a) - pri(b));
 }

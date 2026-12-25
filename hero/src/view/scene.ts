@@ -464,6 +464,8 @@ case 'hang': return hangPose(h.x * h.f);
     const m = h.soul ?? h; let tx = hx + m.f * 1.6 + m.vx * 0.12, ty = hy - 1.4 + clamp(m.vy, -8, 14) * 0.08, z = 1;
     if (w.lv.out?.road) { tx += 1.2; z = 1.1; }
     if (aim) { tx = lerp(hx, aim.x, 0.5); ty = lerp(hy - 1.2, aim.y - 1, 0.45); z = clamp(Math.hypot(aim.x - hx, (aim.y - hy) * 1.6) / 11, w.lv.out?.road ? 1.1 : 1, 1.35); }
+    { const q = aim || h.soul || h.seat >= 0 ? undefined : w.chairs.find((o) => Math.abs(o.vx) > 1.2 || o.vy > 2 || o.stair >= 0), e = this.eyeing; if (q) { if (e.k < 0.02) { e.x = q.x; e.y = q.y; } e.x = lerp(q.px, q.x, this.al); e.y = lerp(q.py, q.y, this.al); } // you'll want to see this
+      e.k = lerp(e.k, q && h.st === 'ground' && Math.abs(h.vx) < 1.5 ? 1 : 0, 1 - Math.exp(-dt * (q ? 5 : 2))); if (e.k > 0.01) { const far = (6.2 * this.w) / this.h - 0.9; tx = lerp(tx, hx + clamp((e.x - hx) * 0.55, -far, far), e.k); ty = lerp(ty, hy - 1.4 + clamp((e.y - hy) * 0.5, -4, 4), e.k); z = lerp(z, clamp(Math.hypot(e.x - hx, (e.y - hy) * 1.8) / 10, z, 1.35), e.k); } }
     if (this.view) { ({ x: tx, y: ty, z } = this.view); c.panX = c.panY = 0; }
     if (w.place?.left && h.st !== 'dead') { tx = hx + heading(w.lv) * 4.5; ty = hy - 1.9; z = 1.35; }
     if (w.gone && h.st !== 'dead') { tx = c.x - w.gone * 0.12; ty = c.y; c.panX = c.panY = 0; } // let him go
@@ -630,7 +632,7 @@ case 'hang': return hangPose(h.x * h.f);
     g.poly([P(-0.95, 0.72), P(-0.55, 0.75), P(0.35, 0.86), P(0.5, 1.0), P(0.58, 1.16), P(0.66, 1.0), P(0.76, 0.96), P(1.02, 0.8), P(1.0, 0.7), P(0.7, 0.68), P(0.5, 0.48), P(0, 0.44), P(-0.5, 0.42), P(-0.6, 0.58)].flat()).fill({ color: c, alpha: al }).stroke({ width: 3, color: c, alpha: al, join: 'round' });
     const [ex, ey] = P(0.74, 0.88); g.circle(ex, ey, 3.5).fill({ color: 0xffd34d, alpha: al });
   }
-  private flock = new Map<number, Nanny>(); private rolled = new Map<number, [number, number]>(); /** Which way it's squirting, and for how much longer. */ private jet = { a: 0, t: 0 }; private dread2 = 0;
+  private flock = new Map<number, Nanny>(); private rolled = new Map<number, [number, number]>(); /** Which way it's squirting, and for how much longer. */ private jet = { a: 0, t: 0 }; private eyeing = { x: 0, y: 0, k: 0 }; private dread2 = 0;
   /** Nose down, on the stairs. */
   private lean2(w: World, stair: number, f: number) { const s = w.lv.stairs[stair]; return s ? Math.atan2(s.y1 - s.y0, Math.abs(s.x1 - s.x0)) * 0.5 * Math.sign(s.x0 - s.x1) * f + Math.sin(this.time * 30) * 0.05 : 0; }
   /** The furniture. */

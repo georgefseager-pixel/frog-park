@@ -1,4 +1,5 @@
 import { boarded, breakPane, cloneWorld, down, fallen, free, fx, has, move, noise, openDoor, say, stun, toAir, under, upright, use, type Cmd, type Guard, type Target, type World } from './sim';
+import { glass } from './chair';
 import { shielded } from './lord';
 import { mood } from './police';
 import { T } from './tuning';
@@ -37,7 +38,8 @@ export function spook(w: World, g: Guard, f: number) { stun(g, 3); Object.assign
 export function flee(w: World, g: Guard) {
   g.boo -= DT; g.t = Math.max(g.t, 1); g.seen = false; g.aware = 0; g.f = g.flee; g.moving = true; g.job = 'none'; const on = under(w, g.x, g.y + 0.02); g.vx = toward(g.vx, g.flee * T.booRun, 34 * DT); g.vy = Math.min(g.vy + T.gravity * DT, 26); g.top = Math.min(g.top, g.y); const v = g.vx, m = move(w, g, 1.7, false);
   if (on && w.tick % 13 === 0) { fx(w, 'run', g.x, g.y); noise(w, g.x, g.y, 5, 'steps', g.id); }
-  if (m.wall && m.hit) { if (m.hit.kind === 'd') { const L = w.lv.doors[m.hit.id]; fx(w, 'burst', L.x, L.y - 1.1, g.flee); openDoor(w, m.hit.id, g.flee, 9); g.vx = v * 0.9; } else if (m.hit.kind === 'p' && !boarded(w, m.hit.id)) { breakPane(w, m.hit.id, g.x, g.y - 1, v, 0); g.outed = g.outed || 1; g.vx = v * 0.95; } else if (Math.abs(v) > 3) { g.boo = 0; stun(g, 2.2); g.vx = -g.flee * 2; fx(w, 'bonk', g.x + g.flee * 0.3, g.y - 1.4, g.flee); noise(w, g.x, g.y, 8, 'thud'); return; } }
+  const i = !m.wall || !m.hit ? -1 : m.hit.kind === 'p' ? (boarded(w, m.hit.id) ? -1 : m.hit.id) : m.hit.kind === 's' ? glass(w, g.x, g.y, g.flee) : -1;
+  if (m.wall && m.hit) { if (m.hit.kind === 'd') { const L = w.lv.doors[m.hit.id]; fx(w, 'burst', L.x, L.y - 1.1, g.flee); openDoor(w, m.hit.id, g.flee, 9); g.vx = v * 0.9; } else if (i >= 0) { if (m.hit.kind === 's') g.y = w.lv.panes[i].y1 - 0.001; breakPane(w, i, g.x, g.y - 1, v, 0); g.outed = g.outed || 1; g.vx = v * 0.95; } else if (Math.abs(v) > 3) { g.boo = 0; stun(g, 2.2); g.vx = -g.flee * 2; fx(w, 'bonk', g.x + g.flee * 0.3, g.y - 1.4, g.flee); noise(w, g.x, g.y, 8, 'thud'); return; } }
   if (m.floor) fallen(w, g); if (down(g) || g.st !== 'stun') { g.boo = 0; return; }
   for (const o of w.guards) if (o !== g && fair(w, o) && o.st !== 'stun' && Math.abs(o.x - g.x) < 0.65 && Math.abs(o.y - g.y) < 0.8 && (o.x - g.x) * g.flee > -0.2) { fx(w, 'pounce', o.x, o.y - 0.9, 5, o.id); noise(w, o.x, o.y, 6, 'scuffle'); stun(o, 1.7); o.vx = v * 0.6; o.excused = true; g.vx *= 0.6; }
   if (g.boo <= 0 && under(w, g.x, g.y + 0.02)) { g.boo = 0; Object.assign(g, { st: 'search', job: 'none', t: 0, urge: 0, delay: 1, tx: g.x, ty: g.y, wary: 1, aware: 0, excused: false }); }

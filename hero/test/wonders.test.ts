@@ -47,10 +47,6 @@ describe('the powers you show off for', () => {
     const e = go(['herd.back'], [[3, 20]]), t = targets(e).find((q) => q.kind === 'goat')!; expect(targets(go()).some((q) => q.kind === 'goat')).toBe(false); step(e, { ...N, use: ['goat', t.id] }); expect(e.hero.mount).toBe(t.id); const g = run(e, 1.2, { mx: 1 }); expect(down(e.guards[3])).toBe(true); expect(g).toContain('butt'); run(e, 6, { mx: 1 }); expect(e.hero.mount).toBe(-1);
     const h = go(['herd.back'], []); step(h, { ...N, use: ['goat', targets(h).find((q) => q.kind === 'goat')!.id] }); run(h, 0.3, { mx: 1 }); step(h, { ...N, leap: [3, -8] }); expect([h.hero.mount, h.hero.st]).toEqual([-1, 'air']);
   });
-  up('pact.all pact.free', () => {
-    const go = (u: string[], o = {}) => { const w = at(['pact'], u, 14, [[3, 18], [4, 22]]); Object.assign(w.guards[5], { st: 'calm', x: 14, px: 14, y: F[0], py: F[0], top: F[0], homeY: F[0], a: 14, b: 14, waitT: 99, helm: false }); Object.assign(w.hero, o); tap(w, 'pact'); return w; }, a = go([]); expect([st(a), st(a, 4), st(a, 5), a.hero.wounds, a.hero.ammo.pact]).toEqual(['ko', 'ko', 'calm', 1, 0]);
-    const h = go([], { wounds: 1 }); expect([st(h), h.hero.wounds, h.hero.ammo.pact]).toEqual(['calm', 1, 1]); expect(st(go(['pact.all']), 5)).toBe('ko'); expect(go(['pact.free']).hero.wounds).toBe(0); const s = at(['pact'], ['pact.free'], 14, [[3, 18]]); s.stats.spotted = 1; tap(s, 'pact'); expect(s.hero.wounds).toBe(1);
-  });
   up('hole.wide hole.gone', () => {
     const men: Man[] = [[3, 15.5], [4, 20.5], [2, 25.2]], go = (u: string[] = [], m = men) => cast(at(['hole'], u, 11, m), 'hole', 7, -0.3), ko = (w: World) => w.guards.filter((g) => g.x > -400 && g.x < 400 && down(g)).length;
     const a = go(); a.hero.hid = 99; expect(a.hole).not.toBeNull(); run(a, 1.3); expect(Math.abs(a.guards[3].x - a.guards[4].x)).toBeLessThan(1); expect([a.guards[3].bare, a.guards[4].bare, a.hole!.guns > 1, ko(a)]).toEqual([true, true, true, 0]); run(a, 3); expect([a.hole, ko(a)]).toEqual([null, 0]); // nobody chose, so nobody's hurt

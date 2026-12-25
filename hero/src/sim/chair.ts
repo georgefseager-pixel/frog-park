@@ -33,10 +33,13 @@ export function squirt(w: World, vel: [number, number]) {
   const h = w.hero, m = Math.hypot(vel[0], vel[1]) || 1, ux = vel[0] / m, uy = vel[1] / m; h.jet--; h.vx = vel[0] * T.chairJet + h.vx * 0.2; h.vy = vel[1] * T.chairJet; if (h.vy < 0) { h.y -= 0.02; h.st = 'air'; } if (Math.abs(ux) > 0.2) h.f = Math.sign(ux); h.peak = h.y; fx(w, 'squirt', h.x, h.y - 0.75, Math.atan2(-uy, -ux)); noise(w, h.x, h.y, 8, 'whoosh');
   for (const g of w.guards) { const dx = g.x - h.x, dy = g.y - h.y, d = Math.hypot(dx, dy); if (fair(w, g) && d < 3.4 && (dx * -ux + dy * -uy) / (d || 1) > 0.8 && clear(w, h.x, h.y - 0.8, g.x, g.y - 1.4)) { stun(g, 1.8); g.vx = -ux * 3; fx(w, 'foamed', g.x, g.y - 1.5, 0, g.id); } } // in the face
 }
-/** What gets in the way of a chair with somebody in it, or on its own. True if it stopped. */
-function meets(w: World, b: { x: number; y: number; vx: number }, v: number, hit: ReturnType<typeof move>['hit']): 'through' | 'wall' {
-  const f = Math.sign(v); if (hit?.kind === 'd') { if (Math.abs(v) > 4) { const L = w.lv.doors[hit.id]; fx(w, 'burst', L.x, L.y - 1.1, f); } openDoor(w, hit.id, f, 9); b.vx = v * 0.88; return 'through'; }
-  if (hit?.kind === 'p' && Math.abs(v) > 3 && !boarded(w, hit.id)) { breakPane(w, hit.id, b.x, b.y - 0.6, v, 0); b.vx = v * 0.93; return 'through'; } return 'wall';
+/** The glass on the sill he's just run into: it's only a stride from the one to the other. */
+export const glass = (w: World, x: number, y: number, f: number) => w.lv.panes.findIndex((p, i) => !p.flat && w.panes[i].st === 0 && !boarded(w, i) && p.y1 < y && p.y1 > y - 0.45 && (p.x0 - x) * f > -0.4 && (p.x0 - x) * f < 0.75);
+/** What gets in the way of a chair with somebody in it, or on its own. */
+function meets(w: World, b: { x: number; y: number; vx: number }, v: number, hit: ReturnType<typeof move>['hit']): 'door' | 'glass' | 'wall' {
+  const f = Math.sign(v); if (hit?.kind === 'd') { if (Math.abs(v) > 4) { const L = w.lv.doors[hit.id]; fx(w, 'burst', L.x, L.y - 1.1, f); } openDoor(w, hit.id, f, 9); b.vx = v * 0.88; return 'door'; }
+  const i = Math.abs(v) <= 3 || !hit ? -1 : hit.kind === 'p' ? (boarded(w, hit.id) ? -1 : hit.id) : glass(w, b.x, b.y, f); if (i < 0) return 'wall';
+  if (hit!.kind !== 'p') b.y = w.lv.panes[i].y1 - 0.001; breakPane(w, i, b.x, b.y - 0.6, v, 0); b.vx = v * 0.93; return 'glass';
 }
 /** He sits down, whether he meant to or not. */
 function scoop(w: World, q: Chair, g: Guard) { q.who = g.id; q.hurt = false; g.seat = q.id; g.row = 0; stun(g, 2); q.f = Math.sign(q.vx) || q.f; g.f = q.f; q.vx *= 0.94; fx(w, 'scoop', g.x, g.y - 0.8, Math.sign(q.vx), g.id); noise(w, g.x, g.y, 5, 'scuffle'); say(w, g, ['Whoa!', 'Wheee.', 'Not again.'][(g.id + w.tick) % 3]); }
@@ -59,8 +62,7 @@ export function stepChairs(w: World, crawl = false) {
     if (q.stair >= 0) { const s = w.lv.stairs[q.stair], f = Math.sign(s.x0 - s.x1), v = Math.max(5.5, Math.abs(q.vx)); if (bumps(w, q, q, v)) { q.vx = f * v * 0.7; if (g) tip(w, q, g, f, true); } continue; }
     const f = Math.sign(q.vx), on = under(w, q.x, q.y + 0.02); if (on) q.vx = toward(q.vx, 0, (bounce ? 4.4 : 6) * DT); q.vy = Math.min(q.vy + T.gravity * DT, 26); const v = q.vx, fell = q.vy, m = move(w, q, g ? 1.45 : 0.95, false); if (g) { g.x = q.x; g.y = q.y; } if (on) rolls(w, q.x, q.y, v);
     if (m.wall) {
-      if (meets(w, q, v, m.hit) === 'through') { if (g && m.hit?.kind === 'p') g.outed = g.outed || 1; }
-      else { const hard = Math.abs(v) > 4; if (Math.abs(v) > 1.5) { fx(w, 'bonk', q.x + f * 0.35, q.y - 0.7, f); noise(w, q.x, q.y, hard ? 9 : 4, 'thud'); } q.vx = -v * (bounce ? 0.88 : 0.2); q.back = true; if (g) { if (bounce) { if (hard) q.hurt = true; } else tip(w, q, g, -f, hard); } }
+      const o = meets(w, q, v, m.hit); if (o === 'glass' && g) { g.outed = g.outed || 1; g.y = q.y; } if (o === 'wall') { const hard = Math.abs(v) > 4; if (Math.abs(v) > 1.5) { fx(w, 'bonk', q.x + f * 0.35, q.y - 0.7, f); noise(w, q.x, q.y, hard ? 9 : 4, 'thud'); } q.vx = -v * (bounce ? 0.88 : 0.2); q.back = true; if (g) { if (bounce) { if (hard) q.hurt = true; } else tip(w, q, g, -f, hard); } }
     }
     if (m.floor) { if (fell > 5) { fx(w, 'thump', q.x, q.y); noise(w, q.x, q.y, 8, 'thud'); q.vx *= 0.8; } if (g) { fallen(w, g); if (down(g)) { g.seat = -1; q.who = -1; } } }
     if (!on && fell > 4) for (const o of w.guards) if (fair(w, o) && Math.abs(o.x - q.x) < 0.6 && q.y > o.y - 1.8 && q.y < o.y - 0.3) { fx(w, 'pounce', o.x, o.y - 1.5, 6, o.id); noise(w, o.x, o.y, 7, 'thud'); knockOut(w, o, false); q.vy = -2.5; q.vx = (f || 1) * 1.5; break; } // from a great height
