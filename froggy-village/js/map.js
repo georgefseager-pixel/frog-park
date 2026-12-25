@@ -50,8 +50,9 @@ function plan(sim, cam) {
     const g = AREAS[id].gap, out = AREAS[id].side === 'west' ? -1 : 1;
     s += `<path d="M${n1(g.x - out * 40)} ${n1(g.y)}H${n1(g.x + out * 160)}" stroke="#e9d69a" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="1 5"/>`;
   }
-  const w = cam.vw / cam.zoom, h = (cam.top1 + cam.bottom1) / cam.zoom;
-  s += `<rect x="${n1(cam.x - w / 2)}" y="${n1(cam.y - cam.top1 / cam.zoom)}" width="${n1(w)}" height="${n1(h)}" rx="3" fill="none" stroke="#fff" stroke-width="1.8" opacity="0.95"/>`;
+  // The view may look a little past the edge of the land; its frame on the map does not.
+  const w = cam.vw / cam.zoom, top = Math.max(35, cam.y - cam.top1 / cam.zoom), h = Math.min(H - 35, cam.y + cam.bottom1 / cam.zoom) - top;
+  s += `<rect x="${n1(cam.x - w / 2)}" y="${n1(top)}" width="${n1(w)}" height="${n1(h)}" rx="3" fill="none" stroke="#fff" stroke-width="1.8" opacity="0.95"/>`;
   return `<svg id="valley-map" viewBox="${lo * 100} 0 ${(hi - lo + 1) * 100} 180" data-do="jump" role="img" aria-label="Map of the valley. Tap to go there">${s}<g id="map-frogs"></g></svg>`;
 }
 

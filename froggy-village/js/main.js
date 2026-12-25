@@ -187,6 +187,23 @@ function lookAt(x, y) {
   glide = { x, y, t: 0 };
 }
 
+// A card has opened for a frog or a building: if the card or the buttons at the top cover it,
+// the view slides over so that it can be seen.
+function showAbove(what) {
+  if (ui.open !== what) return;
+  const b = what.type === 'building' ? sim.town.buildings.find((o) => o.id === what.id) : null, f = b ? null : sim.frogs[what.id];
+  const r = b && rect(b), at = b ? { x: r.mx, y: r.my } : f && f.state !== 'gone' ? { x: f.x, y: f.y } : null;
+  if (!at) return;
+  const box = canvas.getBoundingClientRect(), banner = document.getElementById('raid').getBoundingClientRect(), roof = Math.max(118, banner.height ? banner.bottom - box.top + 8 : 0), floor = document.getElementById('sheet').getBoundingClientRect().top - box.top;
+  const p = cam.toScreen(at.x, at.y), tall = b ? Math.min(90, (r.y1 - r.y0) * 0.6) * cam.zoom : 40 * cam.zoom;
+  const inside = p.y - tall > roof - 30 && p.y + tall * 0.6 < floor && p.x > 30 && p.x < cam.vw - 30;
+  if (inside || floor - roof < 60) return;
+  const want = Math.min(floor - 14 - tall * 0.6, Math.max(roof + tall, (roof + floor) / 2 + tall * 0.25));
+  cam.lift = cam.liftGoal = Math.max(0, cam.vh - want) * 0.8;
+  const from = cam.toWorld(cam.vw / 2, want), x = p.x > 30 && p.x < cam.vw - 30 ? cam.x : at.x;
+  lookAt(x, cam.y + at.y - from.y);
+}
+
 // ---- interface ----
 
 let chosenFrog = null;
@@ -313,6 +330,8 @@ const act = {
     chosenFrog = what?.type === 'frog' ? what.id : null;
     renderer.chosenFrog = chosenFrog;
     renderer.chosenBuilding = what?.type === 'building' ? what.id : null;
+    cam.liftGoal = 0;
+    if (chosenFrog !== null || renderer.chosenBuilding !== null) requestAnimationFrame(() => showAbove(what));
   },
 };
 const ui = new UI(sim, act);
@@ -322,6 +341,9 @@ document.addEventListener('click', (e) => {
   sound.unlock();
   sound.tick();
 });
+
+// A finger on the meadow takes over from the view's own sliding about.
+canvas.addEventListener('pointerdown', () => { glide = null; });
 
 // ---- hints ----
 
@@ -975,6 +997,7 @@ function handle(e) {
       saveSoon = 1;
       break;
     case 'book':
+      sound.sparkle();
       ui.toast(`New in the frog book: ${e.what.join(', ')}`);
       break;
     case 'collapse':
@@ -1137,7 +1160,7 @@ function chimes(dt) {
   for (const b of sim.town.buildings) {
     if (b.kind !== 'chimes' || !b.built) continue;
     const r = rect(b);
-    sound.chime(loudness(r.mx, r.my) * (windy ? 0.9 : 0.6));
+    sound.windChime(loudness(r.mx, r.my) * (windy ? 0.9 : 0.6));
   }
 }
 

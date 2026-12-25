@@ -21,6 +21,8 @@ export class Camera {
     this.vh = 1;
     this.vx = 0; // drift after a swipe, in meadow units a second
     this.vy = 0;
+    this.lift = 0; // extra ground that may show below the meadow, in pixels, while a card covers the bottom
+    this.liftGoal = 0;
     this.sized = false;
     this.top1 = 1;
     this.bottom1 = 1;
@@ -99,11 +101,15 @@ export class Camera {
     const { x0, x1 } = this.span;
     const loX = x0 + hw - PAD_X, hiX = x1 - hw + PAD_X;
     this.x = loX >= hiX ? (x0 + x1) / 2 : clamp(this.x, loX, hiX);
-    const loY = this.top1 / this.zoom - PAD_TOP, hiY = H + PAD_BOTTOM - this.bottom1 / this.zoom;
+    const loY = this.top1 / this.zoom - PAD_TOP, hiY = H + PAD_BOTTOM + (this.lift - this.bottom1) / this.zoom;
     this.y = loY >= hiY ? (loY + hiY) / 2 : clamp(this.y, loY, hiY);
   }
 
   update(dt) {
+    if (this.lift !== this.liftGoal) {
+      this.lift = this.liftGoal > this.lift ? this.liftGoal : this.lift < 1 ? 0 : this.lift * Math.exp(-dt * 9);
+      this.clamp();
+    }
     if (Math.abs(this.vx) + Math.abs(this.vy) > 2) {
       this.x += this.vx * dt;
       this.y += this.vy * dt;

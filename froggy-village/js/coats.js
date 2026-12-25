@@ -78,7 +78,17 @@ const BOLD = [
 const BELLIES = [[45, 70, 91], [0, 0, 96], [36, 60, 86], [330, 70, 92], [200, 60, 92]];
 export const PATTERNS = ['plain', 'spots', 'freckles'];
 
-const hueGap = (a, b) => { const d = Math.abs((((a - b) % 360) + 360) % 360); return Math.min(d, 360 - d); };
+export const hueGap = (a, b) => { const d = Math.abs((((a - b) % 360) + 360) % 360); return Math.min(d, 360 - d); };
+
+// The named colour nearest a frog's skin.
+export function nearestCoat(f, marsh = f.marsh) {
+  let best = COATS[0], bestD = Infinity;
+  for (const c of marsh ? [...MARSH_COATS, ...COATS] : COATS) {
+    const d = (hueGap(c.h, f.hue) / 2) ** 2 * (Math.min(c.s, f.sat) / 60) + (c.s - f.sat) ** 2 * 0.15 + (c.l - f.light) ** 2;
+    if (d < bestD) { best = c; bestD = d; }
+  }
+  return best;
+}
 
 // A new frog's colours. `taken` holds coats already in use, to spread the first settlers
 // across the families: no more than two from one family while others are unused.

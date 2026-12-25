@@ -4,7 +4,7 @@
 import { KINDS, SIZES, nextSize, unlocked, rect, dayFrac } from './town.js';
 import { canPay, shortOf, pay, sizeCost } from './town.js';
 import { deedsFor, deedTick, deedEvent } from './works.js';
-import { COATS, MARSH_COATS, PATTERNS } from './coats.js';
+import { COATS, MARSH_COATS, PATTERNS, nearestCoat } from './coats.js';
 import { grown, record, RARE, wanderer, pairUp } from './lives.js';
 
 // The milestones, in about the order a town meets them.
@@ -139,16 +139,7 @@ export const decorations = (town) => town.buildings.filter((b) => b.built && KIN
 
 // ---- the frog book ----
 
-const gap = (a, b) => { const d = Math.abs((((a - b) % 360) + 360) % 360); return Math.min(d, 360 - d); };
-// The named colour nearest a frog's skin.
-export function coatName(f) {
-  let best = COATS[0], bestD = Infinity;
-  for (const c of f.marsh ? [...MARSH_COATS, ...COATS] : COATS) {
-    const d = (gap(c.h, f.hue) / 2) ** 2 * (Math.min(c.s, f.sat) / 60) + (c.s - f.sat) ** 2 * 0.15 + (c.l - f.light) ** 2;
-    if (d < bestD) { best = c; bestD = d; }
-  }
-  return best.name;
-}
+export const coatName = (f) => nearestCoat(f).name;
 
 function note(sim, f) {
   const B = sim.progress.book, day = sim.town.day;
