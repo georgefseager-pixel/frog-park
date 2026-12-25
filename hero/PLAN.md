@@ -721,6 +721,14 @@ Things to find out by playing:
   - The slow motion is smooth, and slows evenly to almost nothing
 - **Both feet on the ground.** A new milestone: finish a call without leaping. The costume is Caretaker, and the power is Wet floor: put the sign out, and the next three men to walk past it slip and slide into whoever's there.
 
+**Added in 0.24.0: the animation pass**
+
+- **Everybody moves properly.** Feet plant and stay planted, knees drive, arms swing against the legs, and the stride lengthens from a stroll to a run. Nobody snaps from one pose to the next: each move carries its speed into the one after it.
+- **Him.** New leap, dive, fall, landing, roll, mantle, pipe climb and hang. Three different strikes and a haymaker for super strength. Fists alternate on a pinned man. Off the train: leap, tumble, up on one knee, stand.
+- **His powers have hands.** He points where he's aiming, throws what he throws, bends down to put things on the floor, and gets his phone out to order.
+- **Them.** They jump when they're startled, kick back when they fire, follow through when they swing, fall the way they were hit, and drop what they were holding.
+- `src/view/motion.ts` holds the moves and the blending. It's drawing only: nothing about how the game plays has changed, and old replays still work.
+
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**
 

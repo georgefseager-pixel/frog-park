@@ -44,7 +44,7 @@ const night = mem.get<{ kit: PowerId[]; ups: string[]; rep: Band; titles: TitleI
 /** The real thing, saved after every call. */
 let run: Run = mem.get<Run>('run', newRun()), real = false, booked = false, wasRep = 0; run.kit = run.kit.filter((k) => k in POWERS); run.ups = run.ups.filter(isUp); run.offer = run.offer.filter((k) => k in POWERS || isUp(k) || isBoon(k)); run.city = run.city.filter((c) => c in CITY); run.next = run.next.filter(isCode); run.names = recall(run.names); run.seen ||= band(run.rep) !== 0 || !!run.told || run.done.length >= 3; run.knows ??= []; if (!isFoeId(run.foe)) run.foe = 'lord'; run.due ??= []; if (run.cell && !isJail(run.cell.id.split('-')[0])) run.cell = null; run.asks ??= []; if (run.next.length > 2 || (run.next.length > 0 && (run.done.length >= CALLS - 1) !== run.next[0].startsWith(run.foe))) run.next = []; if (!run.origin && run.kit[0]) run.origin = POWERS[run.kit[0]].from; if (!run.kit.length) run.offer = run.origin ? run.offer : [];
 const saveRun = () => mem.set('run', run), gear = (): [PowerId[], string[], City[], number, TitleId[], number] => (tut.on ? [tutKit, [], [], 0, [], 0] : real ? [run.kit.slice(), run.ups.slice(), run.city.slice(), band(run.rep), carried(run.names), run.hurt ? 1 : 0] : [night.kit.slice(), night.ups.slice(), [], night.rep, night.titles.slice(), 0]);
-const VERSION = '0.23.0';
+const VERSION = '0.24.0';
 /** What stays with you between weeks. Anyone who played before there was anything to unlock keeps every origin they had. */
 let prog = mem.get<Prog>('prog', { ...newProg(), far: localStorageHas('run') ? 4 : 0 }); prog.beat ??= (prog as Prog & { lord?: boolean }).lord ? ['lord'] : []; prog.foe ??= ''; prog.used ??= ['gadget', 'alien', 'rad', 'occult']; prog.four ??= []; prog.miles ??= []; for (const f of prog.beat as FoeId[]) if (!prog.miles.includes(f)) { prog.miles.push(f); prog.looks.push(MILES[f].look); } prog.tried ??= []; const keepProg = () => mem.set('prog', prog); keepProg();
 const dressed = mem.get<{ id: LookId }>('worn', { id: 'rags' }); worn.id = dressed.id in LOOKS && prog.looks.includes(dressed.id) ? dressed.id : 'rags';
@@ -181,7 +181,7 @@ function tick() {
     if (pend.draw) { c.draw = true; pend.draw = undefined; } if (pend.shoot) { if (canShoot(w.hero)) { const s = sight(pend.shoot), m = Math.hypot(s.x2 - s.x, s.y2 - s.y) || 1; c.shoot = [(s.x2 - s.x) / m, (s.y2 - s.y) / m]; teach('shoot'); } pend.shoot = undefined; }
     if (pend.pick) { c.pick = lastPick = pend.pick; pend.pick = undefined; } if (pend.cast) { if (casting()) c.cast = castVec(pend.cast); pend.cast = undefined; }
     if (pend.use) { c.use = [pend.use.kind, pend.use.id]; pend.use = undefined; } if (pend.hit) { c.hit = true; pend.hit = undefined; }
-    if (tut.on && bot) Object.assign(c, bot(w)); c = quantise(c); if (!tut.on) rec.push(c);
+    if (bot) Object.assign(c, bot(w)); c = quantise(c); if (!tut.on) rec.push(c);
   }
   const on = mode === 'play' || mode === 'plan'; step(w, c); if (tut.on) tut.after(w); if (on && real) eyes.see(w, rec.n - 1); if (mode !== 'title') handle(); const th = w.guards.find((g) => g.st === 'threat'), n = th ? Math.ceil(th.t) : 0; if (n !== count) { if (n && count && mode === 'play') snd.play('tick'); count = n; } if (mode === 'plan' && w.stats.spotted) go();
 }

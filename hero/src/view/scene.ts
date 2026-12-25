@@ -7,18 +7,20 @@ import { Application, Container, Graphics, Sprite, Text } from 'pixi.js';
 import type { Kind, Level } from '../sim/level';
 import { clamp, lerp } from '../sim/geom';
 import { T } from '../sim/tuning';
-import { upright, raisable, boarded, boomSize, cone, torches, voiceReach, down, lightAt, merciless, reach, covered, law, sightRange, looksUp, type Ev, type Forecast, type Grab, type Guard, type Hostage, type Laser, type Line, type Puff, type Step, type Shot, type World } from '../sim/sim';
+import { POWERS, type PowerId } from '../sim/powers';
+import { lasts, upright, raisable, boarded, boomSize, cone, torches, voiceReach, down, lightAt, merciless, reach, covered, law, sightRange, looksUp, type Ev, type Forecast, type Grab, type Guard, type Hostage, type Laser, type Line, type Puff, type Step, type Shot, type World } from '../sim/sim';
 import { mood } from '../sim/police';
 import type { Pal } from '../sim/pal';
 import type { Extra } from '../sim/extras';
 import { C, S, glowTex, props, rooms, shell, sign, sky, stairs, type RoomArt } from './art';
-import { drawFigure, easePose, pose, walkPose, type Pose, type Skin, onSlope } from './figure';
+import { drawFigure, pose, type Pose, type Skin, onSlope } from './figure';
+import { BALL, body, cadence, climbPose, drive, fallPose, getUp, hangPose, jolt, leapPose, mantlePose, mixPose, pace, poundPose, skidPose, strikePose, tumble, walkPose, type Body } from './motion';
 
-interface Bit { k: 'wet' | 'glass' | 'dust' | 'drop' | 'spark' | 'wood' | 'helm'; x: number; y: number; vx: number; vy: number; t: number; max: number; s: number; r: number; vr: number; floor: number }
+interface Bit { k: 'wet' | 'glass' | 'dust' | 'drop' | 'spark' | 'wood' | 'helm' | 'arm'; x: number; y: number; vx: number; vy: number; t: number; max: number; s: number; r: number; vr: number; floor: number }
 interface Ring { x: number; y: number; r: number; t: number; what: string }
 export interface Prompt { key: string; x: number; y: number; label: string; hot: boolean }
 const ARMOUR = { cape: [0x3a4458, 0x7d8aa6], shade: [0x2a3242, 0x5a6680], suit: [0x4a566e, 0xaab6cf], body: [0x566480, 0xc3cee4], top: 'visor', short: 0.5 } as Costume;
-interface Rig { p: Pose; ph: number; cone: number; tilt: number; /** How far up he's looking. */ up: number; /** Which way he's facing, on its way there: nobody turns round in no time. */ f?: number }
+interface Rig { p: Pose; b: Body; /** His speed, evened out. */ v: number; was?: string; flat?: boolean; /** Which way up he ended, how he's turning in the air, and how long since. */ lie?: number; spin?: number; ph: number; cone: number; tilt: number; /** How far up he's looking. */ up: number; /** Which way he's facing, on its way there: nobody turns round in no time. */ f?: number }
 
 const mix = (a: number, b: number, t: number) => { const f = (s: number) => Math.round(lerp((a >> s) & 255, (b >> s) & 255, t)) << s; return f(16) | f(8) | f(0); };
 
@@ -62,13 +64,14 @@ function helmet(g: Graphics, at: (x: number, y: number) => [number, number], id:
 export type CastView = { k: 'breath'; x: number; y: number; ids: number[] } | { k: 'hook'; l: Line } | { k: 'smoke'; p: Puff } | { k: 'blade'; s: Shot; ids: number[] } | { k: 'mind'; id: number; x: number; y: number; also?: number[] } | { k: 'shadow'; s: Step } | { k: 'voice'; x: number; y: number; ids: number[] } | { k: 'tele'; all: Grab[]; on: Grab | null } | { k: 'laser'; l: Laser } | { k: 'ice'; a: number; R: number; half: number; ids: number[]; jump: boolean } | { k: 'blast'; a: number; R: number; half: number; ids: number[]; jump: boolean }; export type Marks = { /** Things, not men, that this would do something to. */ plus?: Extra[] };
 export const KINDS: Record<Kind, string> = { gun: 'Gunman', thug: 'Thug', shot: 'Shotgun', look: 'Lookout', taker: 'Hostage-taker', snipe: 'Sniper' };
 
+const rig = (cone = 0, up = 0): Rig => { const p = pose(); return { p, b: body(p), v: 0, ph: 0, cone, tilt: 0, up }; };
 export class Scene {
   world = new Container(); ui = new Container();
   private far; private mid; private roomArt: RoomArt[]; private stains = new Graphics(); private fixtures = new Graphics(); private cones = new Graphics(); private guardsG = new Graphics();
   private heroG = new Graphics(); private fxG = new Graphics(); private aimG = new Graphics(); private uiG = new Graphics(); private flash: Sprite;
   private bits: Bit[] = []; private rings: Ring[] = []; private shots: { x: number; y: number; x2: number; y2: number; t: number }[] = []; private stars: { x: number; y: number; t: number; big: number; col?: number }[] = [];
   private says = new Map<number, { t: number; txt: Text }>(); private texts: Text[] = [];
-  private shellG = new Graphics(); private trailG = new Graphics(); private decoyG = new Graphics(); private palG = new Graphics(); private trail: { x: number; y: number; f: number; p: Pose; t: number }[] = []; private trailT = 0; private beams: { x: number; y: number; x2: number; y2: number; t: number; what: string }[] = []; private waves: { x: number; y: number; a: number; t: number; what: string; R: number; half: number }[] = []; private rigs: Rig[] = []; private folk: Rig[] = []; plan = false; private planG = new Graphics(); private tags: Text[] = []; private gswing = new Map<number, number>(); private hero: Rig = { p: pose(), ph: 0, cone: 0, tilt: 0, up: 0 }; private big = 1; private cape: { x: number; y: number; ox: number; oy: number }[] = []; private capeAcc = 0; private stood = 0; private heroLight = 0.5; private punch = 0; private squash = 0;
+  private shellG = new Graphics(); private trailG = new Graphics(); private decoyG = new Graphics(); private palG = new Graphics(); private trail: { x: number; y: number; f: number; p: Pose; t: number }[] = []; private trailT = 0; private beams: { x: number; y: number; x2: number; y2: number; t: number; what: string }[] = []; private waves: { x: number; y: number; a: number; t: number; what: string; R: number; half: number }[] = []; private rigs: Rig[] = []; private folk: Rig[] = []; plan = false; private planG = new Graphics(); private tags: Text[] = []; private gswing = new Map<number, number>(); private hero: Rig = rig(); private big = 1; private cape: { x: number; y: number; ox: number; oy: number }[] = []; private capeAcc = 0; private stood = 0; private heroLight = 0.5; private dip = 0; private dipV = 0; private slam = 0; private rest = 0; private swung = 9; private blow = 9; private fist = 0; private al = 1;
   cam = { x: 0, y: 0, z: 1, panX: 0, panY: 0, sx: 0, sy: 0 }; private lastHero = [0, 0]; w = 100; h = 100; private flashLife = 0; private time = 0;
 
   out: Outside;
@@ -86,9 +89,9 @@ export class Scene {
   blame(w: World) { const q = this.hit; if (!q || q.tick !== w.tick) return; const [x, y] = this.toScreen(q.x, q.y); this.killer = { x: q.x, y: q.y, g: q.g, t: 0, far: x < 30 || x > this.w - 30 || y < 20 || y > this.h - 20 }; }
   reset(w: World) {
     this.killer = this.hit = null;
-    this.folk = w.hostages.map(() => ({ p: pose(), ph: 0, cone: 0, tilt: 0, up: 0 })); this.gswing.clear();
+    this.folk = w.hostages.map(() => rig()); this.gswing.clear();
     this.bits = []; this.rings = []; this.shots = []; this.stars = []; this.beams = []; this.waves = []; this.trail = []; this.stains.clear(); for (const s of this.says.values()) s.txt.destroy(); this.says.clear();
-    this.helmed = new Set(w.guards.filter((q) => q.helm && !q.boss).map((q) => q.id)); this.rigs = w.guards.map(() => ({ p: pose(), ph: 0, cone: 1, tilt: 0, up: 0.1 })); this.hero = { p: pose(), ph: 0, cone: 0, tilt: 0, up: 0 }; this.cape = [];
+    this.helmed = new Set(w.guards.filter((q) => q.helm && !q.boss).map((q) => q.id)); this.rigs = w.guards.map(() => rig(1, 0.1)); this.hero = rig(); this.dip = this.dipV = this.slam = this.rest = 0; this.swung = this.blow = 9; this.act2 = null; this.cape = [];
     for (let i = 0; i < 9; i++) this.cape.push({ x: w.hero.x - i * 0.08, y: w.hero.y - 1.4 + i * 0.12, ox: w.hero.x - i * 0.08, oy: w.hero.y - 1.4 + i * 0.12 });
     this.lastHero = [w.hero.x, w.hero.y]; this.cam.panX = this.cam.panY = 0; w.lv.rooms.forEach((r, i) => (this.roomArt[i].level = r.on ? 1 : 0)); void this.lv;
   }
@@ -106,7 +109,7 @@ export class Scene {
   private burst(k: Bit['k'], n: number, x: number, y: number, vx: number, vy: number, spread: number, size: number, life: number, floor: number) {
     for (let i = 0; i < n && this.bits.length < 260; i++) this.bits.push({ k, x, y, vx: vx * (0.3 + Math.random() * 0.8) + (Math.random() - 0.5) * spread, vy: vy * (0.3 + Math.random() * 0.7) + (Math.random() - 0.7) * spread, t: 0, max: life * (0.6 + Math.random() * 0.7), s: size * (0.5 + Math.random()), r: Math.random() * 6, vr: (Math.random() - 0.5) * 16, floor });
   }
-  private floorUnder(x: number, y: number) { let f = 0; for (const s of this.lv.solids) if (x > s.x0 && x < s.x1 && s.y0 >= y - 0.05 && s.y0 < f) f = s.y0; return f; }
+  private floorUnder(x: number, y: number) { let f = y > 0.05 ? Infinity : 0; for (const s of this.lv.solids) if (x > s.x0 && x < s.x1 && s.y0 >= y - 0.05 && s.y0 < f) f = s.y0; return f < Infinity ? f : y; }
   shake(x: number, y: number) { this.cam.sx += x * T.shake; this.cam.sy += y * T.shake; }
 
   event(w: World, e: Ev) {
@@ -115,12 +118,12 @@ export class Scene {
       const p = this.lv.panes[e.id];
       for (let i = 0; i < 46; i++) { const x = p.flat ? lerp(p.x0, p.x1, Math.random()) : p.x0, y = p.flat ? p.y0 : lerp(p.y0, p.y1, Math.random()), near = Math.exp(-Math.hypot(x - e.x, y - e.y)); this.bits.push({ k: 'glass', x, y, vx: e.vx * (0.15 + near * Math.random() * 0.9) + (Math.random() - 0.5) * 3, vy: e.vy * 0.4 * near + (Math.random() - 0.6) * 3, t: 0, max: 1.6 + Math.random(), s: 0.05 + Math.random() * 0.12, r: Math.random() * 6, vr: (Math.random() - 0.5) * 18, floor: this.floorUnder(x + Math.sign(e.vx) * 0.6, p.flat ? p.y1 : y) }); }
       this.shake(Math.sign(e.vx) * 0.12, 0.04);
-    } else if (e.k === 'shot') { if (e.g >= 0 && e.hit) this.hit = { x: e.x, y: e.y, g: e.g, tick: w.tick }; if (e.g === -1) { this.recoil = 1; const m = Math.hypot(e.x2 - e.x, e.y2 - e.y) || 1; this.lastShot = [(e.x2 - e.x) / m, (e.y2 - e.y) / m]; } this.shots.push({ x: e.x, y: e.y, x2: e.x2, y2: e.y2, t: 0 }); this.flash.position.set(e.x * S, e.y * S); this.flash.tint = 0xffe0a0; this.flash.scale.set(3.4); this.flashLife = 1; this.burst('spark', 6, e.x2, e.y2, Math.sign(e.x - e.x2) * 3, -1, 3, 0.05, 0.3, this.floorUnder(e.x2, e.y2)); this.shake(Math.sign(e.x2 - e.x) * 0.1, 0); }
+    } else if (e.k === 'shot') { const o = this.rigs[e.g]; if (o) { jolt(o.b, 'hr', -7, 5); jolt(o.b, 'hl', -6, 3); jolt(o.b, 'neck', -3, 0); jolt(o.b, 'head', -3, 0); } if (e.g >= 0 && e.hit) this.hit = { x: e.x, y: e.y, g: e.g, tick: w.tick }; if (e.g === -1) { this.recoil = 1; const m = Math.hypot(e.x2 - e.x, e.y2 - e.y) || 1; this.lastShot = [(e.x2 - e.x) / m, (e.y2 - e.y) / m]; } this.shots.push({ x: e.x, y: e.y, x2: e.x2, y2: e.y2, t: 0 }); this.flash.position.set(e.x * S, e.y * S); this.flash.tint = 0xffe0a0; this.flash.scale.set(3.4); this.flashLife = 1; this.burst('spark', 6, e.x2, e.y2, Math.sign(e.x - e.x2) * 3, -1, 3, 0.05, 0.3, this.floorUnder(e.x2, e.y2)); this.shake(Math.sign(e.x2 - e.x) * 0.1, 0); }
     else if (e.k === 'beam') { this.beams.push({ x: e.x, y: e.y, x2: e.x2, y2: e.y2, t: 0, what: e.what }); if (e.what === 'line') this.burst('spark', 6, e.x2, e.y2, 0, -1, 3, 0.05, 0.3, this.floorUnder(e.x2, e.y2)); if (e.what === 'laser') { this.burst('spark', 26, e.x2, e.y2, Math.sign(e.x - e.x2) * 4, -2, 6, 0.06, 0.6, this.floorUnder(e.x2, e.y2)); this.shake(0.12, 0.05); } }
     else if (e.k === 'say') { this.says.get(e.g)?.txt.destroy(); const txt = new Text({ text: e.text, style: { fontFamily: 'Barlow Condensed', fontWeight: '700', fontSize: 17, fill: 0x141a2c }, resolution: 3 }); txt.anchor.set(0.5, 0.5); this.ui.addChild(txt); this.says.set(e.g, { t: 0, txt }); }
     else {
       const f = this.floorUnder(e.x, e.y), v = e.v ?? 0;
-      if (e.name === 'land') { this.squash = Math.min(1, 0.35 + v * 0.1); this.burst('dust', 5 + Math.round(v * 2), e.x, e.y - 0.05, 0, -0.4, 2.6, 0.1, 0.4, f); this.shake(0, Math.min(0.16, v * 0.018)); }
+      if (e.name === 'land') { this.dipV += Math.min(34, 9 + v * 6); this.slam = v > 3.6 && Math.abs(w.hero.vx) < 3 ? 0.62 : 0; this.burst('dust', 5 + Math.round(v * 2), e.x, e.y - 0.05, 0, -0.4, 2.6, 0.1, 0.4, f); this.shake(0, Math.min(0.16, v * 0.018)); }
       if (e.name === 'boom' || e.name === 'flash') { const big = e.name === 'boom'; this.flash.position.set(e.x * S, e.y * S); this.flash.tint = big ? 0xffb060 : 0xffffff; this.flash.scale.set(big ? 9 : 14); this.flashLife = big ? 1.6 : 2.4; this.stars.push({ x: e.x, y: e.y, t: 0, big: big ? v * 0.55 : 1.4, col: big ? 0xff8a2a : 0xffffff }); if (big) { this.burst('spark', 50, e.x, e.y, 0, -3, 16, 0.08, 0.9, f); this.burst('dust', 50, e.x, e.y, 0, -1, 12, 0.4, 1.2, f); this.burst('wood', 26, e.x, e.y, 0, -4, 13, 0.14, 1.4, f); this.shake(0.5, 0.5); } }
       if (e.name === 'smoke') this.burst('dust', 30, e.x, e.y, 0, 0, 9, 0.35, 0.8, f); if (e.name === 'phase') this.burst('spark', 16, e.x, e.y, 0, 0, 5, 0.05, 0.4, f); if (e.name === 'mind') { this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.5 }); this.burst('dust', 10, e.x, e.y, 0, 0, 3, 0.14, 0.5, f); } if (e.name === 'item') this.burst('spark', 16, e.x, e.y, 0, -2, 4, 0.05, 0.6, f);
       if (e.name === 'siren') { this.shake(0.08, 0.04); this.burst('dust', 14, e.x, e.y - 0.1, 0, -0.5, 4, 0.18, 0.6, f); } if (e.name === 'cuffed') this.burst('spark', 6, e.x, e.y, 0, -1, 2, 0.04, 0.4, f); if (e.name === 'mood') this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.45, col: v > 0 ? C.mint : v < 0 ? C.danger : 0xffc46b });
@@ -155,14 +158,14 @@ export class Scene {
       if (e.name === 'clonk') { this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.7 }); this.burst('spark', 14, e.x, e.y, 0, -1, 5, 0.05, 0.4, f); this.shake(0.12, 0.1); const m = w.guards[e.g ?? -1]; if (m && this.helmed.delete(m.id)) this.bits.push({ k: 'helm', x: m.x, y: m.y - 1.8, vx: -m.f * 3 + w.hero.vx * 0.4, vy: -7, t: 0, max: 5, s: m.id, r: 0, vr: 9 * -m.f, floor: this.floorUnder(m.x, m.y - 1) }); }
       if (e.name === 'solid') { this.burst('spark', 14, e.x, e.y, 0, 0, 4, 0.05, 0.4, f); this.shake(0, 0.14); }
       if (e.name === 'splash') { this.burst('wet', 26, e.x, e.y, 0, -3 - v * 0.25, 3.4, 0.09, 1, e.y + 0.1); this.rings.push({ x: e.x, y: e.y, r: 2, t: 0, what: 'slam' }); } if (e.name === 'ripple' || e.name === 'drip') this.burst('wet', e.name === 'drip' ? 14 : 4, e.x, e.y, 0, -1.4, 1.6, 0.06, 0.6, e.y + 0.1); if (e.name === 'frozen') this.burst('glass', 22, e.x, e.y, 0, -2, 5, 0.1, 0.9, e.y);
-      if (e.name === 'crash') { this.burst('wood', 40, e.x, e.y, 0, -4, 9, 0.16, 1.4, e.y); this.burst('dust', 46, e.x, e.y - 0.2, 0, -1.5, 9, 0.34, 1.1, e.y); this.shake(0.4, 0.6); } if (e.name === 'cable') this.burst('spark', 24, e.x, e.y, 0, -2, 6, 0.06, 0.5, f); if (e.name === 'tunnelhit') { this.shake(0.5, 0.25); this.burst('dust', 22, e.x, e.y, -8, -1, 6, 0.2, 0.6, f); } if (e.name === 'bump') { this.shake(0.14, 0.12); this.burst('dust', 7, e.x, e.y - 0.1, (e.v ?? 0) * 9, -1.5, 3, 0.18, 0.5, f); this.burst('spark', 6, e.x, e.y - 0.1, (e.v ?? 0) * 12, -3, 4, 0.05, 0.35, f); } if (e.name === 'thrown') { this.shake(0.1, 0.12); this.burst('spark', 8, e.x, e.y, 0, -1, 4, 0.05, 0.3, f); } if (e.name === 'boing') this.squash = 1; if (e.name === 'horn') this.shake(0.05, 0.05);
+      if (e.name === 'crash') { this.burst('wood', 40, e.x, e.y, 0, -4, 9, 0.16, 1.4, e.y); this.burst('dust', 46, e.x, e.y - 0.2, 0, -1.5, 9, 0.34, 1.1, e.y); this.shake(0.4, 0.6); } if (e.name === 'cable') this.burst('spark', 24, e.x, e.y, 0, -2, 6, 0.06, 0.5, f); if (e.name === 'tunnelhit') { this.shake(0.5, 0.25); this.burst('dust', 22, e.x, e.y, -8, -1, 6, 0.2, 0.6, f); } if (e.name === 'bump') { this.shake(0.14, 0.12); this.burst('dust', 7, e.x, e.y - 0.1, (e.v ?? 0) * 9, -1.5, 3, 0.18, 0.5, f); this.burst('spark', 6, e.x, e.y - 0.1, (e.v ?? 0) * 12, -3, 4, 0.05, 0.35, f); } if (e.name === 'thrown') { this.shake(0.1, 0.12); this.burst('spark', 8, e.x, e.y, 0, -1, 4, 0.05, 0.3, f); } if (e.name === 'boing') this.dipV += 14; if (e.name === 'horn') this.shake(0.05, 0.05);
       if (e.name === 'smash') { this.burst('wood', 26, e.x, e.y, w.hero.vx * 0.6, -1.5, 6, 0.13, 1.2, v ? e.y + 3 : this.floorUnder(e.x, e.y)); this.burst('dust', 16, e.x, e.y, 0, -0.5, 5, 0.24, 0.7, f); this.shake(0.24, 0.24); }
       if (e.name === 'shadow') this.burst('dust', 18, e.x, e.y, 0, -0.6, 3, 0.2, 0.5, f); if (e.name === 'fly') this.burst('dust', 10, e.x, e.y + 0.5, 0, 1, 3, 0.12, 0.4, f);
       if (e.name === 'volt') { this.burst('spark', 34, e.x, e.y, 0, -1, 9, 0.06, 0.5, f); this.shake(0.1, 0.06); } if (e.name === 'zapped') this.burst('spark', 14, e.x, e.y, 0, -1, 4, 0.05, 0.6, f); if (e.name === 'tele') this.burst('spark', 8, e.x, e.y, 0, -0.5, 2.5, 0.05, 0.4, f);
       if (e.name === 'blocked') { this.stars.push({ x: e.x + v * -0.3, y: e.y, t: 0, big: 0.9 }); this.burst('spark', 16, e.x, e.y, -v * 4, -1, 4, 0.06, 0.5, f); this.shake(v * 0.12, 0); } if (e.name === 'voice') this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.4 });
       if (e.name === 'leap') this.burst('dust', 7, e.x, e.y - 0.05, 0, -0.3, 2.4, 0.1, 0.35, f);
       if (e.name === 'pounce') { this.stars.push({ x: e.x, y: e.y, t: 0, big: 1 }); this.shake(Math.sign(w.hero.vx) * 0.22, 0.06); }
-      if (e.name === 'punch') { this.punch = 1; this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.42 }); this.shake(0.05, 0.05); }
+      if (e.name === 'punch') { const m = this.rigs[e.g ?? -1], o = w.guards[e.g ?? -1]; if (m && o) { this.fist++; this.blow = 0; const q = Math.sign(w.hero.f * o.f) || 1; jolt(m.b, 'head', q * 9, -2); jolt(m.b, 'neck', q * 4, 0); } else { jolt(this.hero.b, 'head', -8, -2); jolt(this.hero.b, 'neck', -5, 0); } this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.42 }); this.shake(0.05, 0.05); }
       // blood means dead, however it happened, and nothing else
       if (['kill', 'crush', 'shotdead', 'burn', 'shatter'].includes(e.name)) { this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.8 }); this.burst('drop', 16, e.x, e.y, 0, -2.5, 5, 0.055, 0.9, f); this.shake(0.12, 0.14); this.pool(e.x, f, 0.55); }
       if (e.name === 'blood') { this.burst('drop', 9, e.x, e.y, v * 4, -1, 2.5, 0.05, 0.8, f); }
@@ -172,7 +175,7 @@ export class Scene {
       if (e.name === 'burst') { this.burst('wood', 14, e.x, e.y, v * 7, -1, 4, 0.09, 1, f); this.shake(v * 0.16, 0.04); }
       if (e.name === 'snipped') this.burst('spark', 9, e.x, e.y, 0, -1, 3, 0.05, 0.45, f);
       if (e.name === 'skid') { this.burst('dust', 7, e.x, e.y + 0.15, -v * 2, -1.5, 2, 0.06, 0.4, f); this.stars.push({ x: e.x, y: e.y - 0.6, t: 0, big: 0.36, col: 0x9fd8ff }); } if (e.name === 'slap') this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.32 }); if (e.name === 'sink') this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.9, col: 0xa8ff4a });
-      if (e.name === 'swing') this.punch = 1; if (e.name === 'gswing') this.shake(0.04, 0);
+      if (e.name === 'swing') { this.swung = 0; this.fist++; } if (e.name === 'pounce') { this.fist = 0; this.blow = 9; } if (e.name === 'gswing') { this.shake(0.04, 0); const o = w.guards.reduce((a, q) => (Math.hypot(q.x - e.x, q.y - 1.2 - e.y) < Math.hypot(a.x - e.x, a.y - 1.2 - e.y) ? q : a), w.guards[0]); if (o) this.gswing.set(o.id, 0.26); } this.did(e.name, w, e.x, e.y);
       if (e.name === 'hostagedead') { this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.6 }); this.burst('drop', 12, e.x, e.y, 0, -2, 4, 0.05, 0.9, f); this.shake(0.12, 0.1); this.pool(e.x, f, 0.5); }
     }
   }
@@ -181,17 +184,18 @@ export class Scene {
   /** How much the stairs rise ahead of somebody on them. */
   private rise(w: World, i: number, f: number) { const s = w.lv.stairs[i]; return s ? clamp((s.y0 - s.y1) / (s.x1 - s.x0), -1.2, 1.2) * f : 0; }
   private face(r: Rig, f: number, gdt: number) { r.f = Math.abs(f - (r.f ?? f)) < 0.05 ? f : lerp(r.f ?? f, f, 1 - Math.exp(-gdt * 26)); return Math.abs(r.f) < 0.12 ? 0.12 * Math.sign(r.f || f) : r.f; }
+  /** Take his feet on by as far as he's gone. */
+  private stride(r: Rig, d: number, gdt: number) { r.v += (d * 60 - r.v) * (1 - Math.exp(-gdt * 14)); if (d < 0.001 && r.v < 0.2) r.ph = Math.PI * 1.1; else r.ph += d * gdt * 60 * cadence(r.v); }
   private bodyPose(w: World, g: Guard, r: Rig): Pose {
     const near = w.hero.g === g.id && w.hero.st === 'pin';
     if (near && w.hero.tumble > 0) return pose({ rot: 1.5 - (1 - w.hero.tumble) * 7, hip: [0, 0.6], neck: [0.2, 1.05], head: [0.3, 1.2], hl: [0.4, 0.7], hr: [0.45, 0.5], fl: [0.25, 0.3], fr: [0.35, 0.15] });
     if (g.rope) return pose({ hip: [-0.06, 0.62], neck: [0, 1.14], head: [0.03, 1.33], hr: [0.03, 1.72], hl: [0.02, 1.45], fl: [0.02, 0.18], fr: [0.1, 0.3] });
-    if (g.st === 'pinned' || (near && down(g))) { const j = near ? this.punch * 0.12 : 0; return pose({ rot: 1.5, neck: [0.03, 1.4], head: [0.1 + j, 1.6 - j], hl: [0.35, 1.5], hr: [0.42, 1.15], fl: [0.18, 0.12], fr: [0.3, 0.3] }); }
+    if (g.st === 'pinned' || (near && down(g))) { r.lie = 1; return pose({ rot: 1.5, neck: [0.03, 1.4], head: [0.1, 1.6], hl: [0.35, 1.5], hr: [0.42, 1.15], fl: [0.18, 0.12], fr: [0.3, 0.3] }); }
     if (g.st === 'ko' && g.snag) return pose({ rot: 3.14 + Math.sin(this.time * 2.2 + g.id) * 0.06, hl: [-0.1, 1.98], hr: [0.14, 2.02], fl: [0, 0], fr: [0.3, 0.42] });
     if (g.st === 'ko' && g.tied) return pose({ hip: [-0.12, 0.34], neck: [0.02, 0.82], head: [0.12, 0.96], hl: [-0.28, 0.42], hr: [-0.26, 0.38], fl: [-0.42, 0], fr: [-0.38, 0.02] });
     if (g.st === 'yield') { const s = Math.sin(this.time * 11) * 0.01; return pose({ neck: [-0.04, 1.4], head: [-0.03, 1.6], hl: [-0.3, 1.86 + s], hr: [0.28, 1.88 - s], fl: [-0.18, 0], fr: [0.16, 0] }); }
     if (g.slip >= 0) { const m = this.rise(w, g.slip, g.f); return pose({ rot: 1.52 + Math.atan(m), hl: [0.05, 0.85], hr: [0.24, 1.75], fl: [0.02, 0.05], fr: [0.2, 0.16], head: [0.08, 1.6] }); }
-    if (g.st === 'ko') return pose({ rot: 1.52, hl: [0.05, 0.85], hr: [0.24, 1.75], fl: [0.02, 0.05], fr: [0.2, 0.16], head: [0.08, 1.6] });
-    if (g.st === 'dead') return pose({ rot: 1.56, hl: [-0.04, 1.8], hr: [0.12, 1.0], fl: [0, 0], fr: [0.06, 0.12], head: [-0.02, 1.62] });
+    if (g.st === 'ko' || g.st === 'dead') return this.fallen(w, g, r); r.lie = 0; r.spin = 0;
     if (g.st === 'held') return pose({ hip: [-0.08, 0.76], neck: [-0.16, 1.26], head: [-0.1, 1.44], hl: [0.02, 1.36], hr: [0.08, 1.38], fl: [0.16, 0], fr: [0.3, 0.04] });
     if (g.ice > 0) return r.p;
     if (g.st === 'lift') { const q = Math.sin(this.time * 13), z = Math.cos(this.time * 11); return pose({ hip: [0, 0.88], neck: [-0.06, 1.4], head: [-0.1, 1.6], hl: [-0.42, 1.45 + q * 0.2], hr: [0.42, 1.4 + z * 0.2], fl: [-0.22 + z * 0.14, 0.12], fr: [0.2 + q * 0.16, 0.2] }); }
@@ -200,9 +204,10 @@ export class Scene {
     if (g.salute > 0 && !g.moving && g.st !== 'fight') return pose({ neck: [0.0, 1.43], head: [0.02, 1.63], hr: [0.16, 1.68], hl: [-0.06, 0.84], fl: [-0.07, 0], fr: [0.08, 0] });
     if (g.cop && g.hold > 0 && (g.job === 'cuff' || g.job === 'free') && !g.moving) return pose({ hip: [-0.1, 0.5], neck: [0.14, 0.96], head: [0.24, 1.12], hl: [0.42, 0.55], hr: [0.46, 0.45], fl: [-0.28, 0], fr: [0.2, 0] });
     if (g.st === 'threat') return pose({ neck: [0.05, 1.42], hr: [0.44, 0.98], hl: [0.36, 0.74], fl: [-0.2, 0], fr: [0.22, 0] });
+    if ((this.gswing.get(g.id) ?? 0) > 0 && g.aimT <= 0) return pose({ hip: [0.12, 0.8], neck: [0.3, 1.26], head: [0.36, 1.44], hr: [0.56, 0.66], hl: [0.42, 0.7], fl: [-0.38, 0], fr: [0.36, 0], tl: -0.8 });
     if (g.kind === 'thug' && (g.st === 'fight' || g.mind > 0) && g.aimT > 0) { const k = clamp(g.aimT / T.thugSwing, 0, 1); return pose({ hip: [0, 0.8], neck: [0.12 - k * 0.2, 1.32], head: [0.16 - k * 0.2, 1.52], hr: k < 0.8 ? [-0.3, 1.62] : [0.7, 1.05], hl: k < 0.8 ? [-0.2, 1.55] : [0.6, 1.0], fl: [-0.34, 0], fr: [0.36, 0] }); }
     if (g.kind === 'look' && g.st === 'fight' && !g.radioed) return pose({ hr: [0.16, 1.55], hl: [0.4, 1.2] });
-    const v = Math.abs(g.vx), run = clamp((v - 1.6) / 1.6, 0, 1), p = g.stair >= 0 ? onSlope(walkPose(r.ph, run), this.rise(w, g.stair, g.f)) : g.moving ? walkPose(r.ph, run) : this.idle(g);
+    const p = g.stair >= 0 ? onSlope(walkPose(r.ph, pace(r.v)), this.rise(w, g.stair, g.f)) : g.moving ? walkPose(r.ph, pace(r.v)) : this.idle(g);
     if (g.kind === 'thug') { p.hr = [p.hr[0] + 0.05, p.hr[1] + 0.1]; return p; }
     if (g.st === 'fight' || (g.mind > 0 && g.aimT > 0)) { const a = clamp(g.aimT / T.aimRaise, 0, 1), k = Math.max(a, g.cd > 0 ? 0.75 : 0.35), up = g.ady; p.hr = [lerp(0.34, 0.6, k), lerp(1.0, 1.36 - up * 0.45, k)]; p.hl = [lerp(0.2, 0.42, k), lerp(0.95, 1.28 - up * 0.32, k)]; }
     else if (g.st === 'search') { p.hr = [0.42, 1.12]; p.hl = [0.3, 1.08]; if (!g.moving) { const q = Math.sin(this.time * 2.6 + g.id) * 0.05; p.head = [p.head[0] + q, p.head[1]]; p.hr = [0.42, 1.12 + q]; } }
@@ -210,16 +215,49 @@ export class Scene {
     if (g.kind === 'shot' && g.st === 'calm') { p.hr = [0.3, 0.98]; p.hl = [0.12, 1.2]; }
     return p;
   }
+  /** Out cold, or worse. He goes the way he was knocked, turns over in the air if he was thrown, and nobody lies quite like anybody else. */
+  private fallen(w: World, g: Guard, r: Rig): Pose {
+    const sp = Math.hypot(g.vx, g.vy), up = (g.flung > 0 && sp > 3) || (sp > 5 && Math.abs(g.vy) > 2.5) || g.float > 0; r.lie ||= g.vx * g.f > 1.2 ? -1 : 1; const d = r.lie;
+    if (up) { r.spin = (r.spin || r.b.at[14]) + this.gdt * clamp(g.float > 0 ? 1.4 : sp * 0.75, 1, 9) * d; const q = Math.sin(this.time * 15 + g.id) * 0.1; return pose({ piv: 0.85, rot: r.spin, hip: [-0.04, 0.84], neck: [-0.06, 1.34], head: [-0.04, 1.52], hl: [-0.44, 1.5 + q], hr: [0.4, 1.56 - q], fl: [-0.3, 0.12 - q], fr: [0.26, 0.22 + q], tl: -0.7, tr: -0.5 }); }
+    r.spin = 0; const n = g.id % 3, dead = g.st === 'dead';
+    if (d < 0) return pose({ rot: -1.52, hip: [0, 0.86], neck: [-0.02, 1.38], head: [dead ? -0.02 : -0.04, 1.58], hl: n ? [-0.06, 1.86] : [0.02, 0.86], hr: n === 2 ? [0.02, 0.9] : [-0.02, 1.8], fl: [-0.02, 0.02], fr: [-0.05, n ? 0.14 : 0.05], tl: -1.2, tr: -1.2 });
+    if (dead) return pose({ rot: 1.56, hl: [-0.04, 1.8], hr: n ? [0.12, 1.0] : [0.02, 1.86], fl: [0, 0], fr: [0.06, n === 2 ? 0.3 : 0.12], head: [-0.02, 1.62], tl: -0.3, tr: 0.2 });
+    return pose({ rot: 1.52, hl: n === 1 ? [0, 1.78] : [0.05, 0.85], hr: n === 2 ? [0.18, 1.12] : [0.2, 1.75], fl: [0.02, 0.05], fr: n ? [0.1, 0.12] : [0.2, 0.2], head: [0.06, 1.6], tl: -0.3, tr: n ? 0.1 : -0.4 });
+  }
+  private gdt = 0;
+  /** Whatever he was holding, he isn't now. */
+  private drop(g: Guard) { if (g.bare || g.risen || g.st === 'away' || g.x > 400) return; const i = ['gun', 'thug', 'shot', 'look', 'taker', 'snipe'].indexOf(g.kind), v = g.vx * 0.5 + g.f * 1.6; this.bits.push({ k: 'arm', x: g.x + g.f * 0.35, y: g.y - 1.1, vx: v, vy: -4, t: 0, max: 7, s: i, r: 0, vr: -9 * Math.sign(v || 1), floor: this.floorUnder(g.x, g.y - 0.6) }); }
+  /** What he's just used, and how long ago; which way he's pointing. */
+  private act2: { k: 'burst' | 'stoop' | 'phone' | 'point' | 'throw' | 'eyes'; t: number } | null = null; private point: [number, number] = [1, 0]; private aiming = '';
+  private did(n: string, w: World, x: number, y: number) {
+    const h = w.hero; if (Math.abs(x - h.x) > 1.6 || Math.abs(y - h.y) > 2.6 || !(n in POWERS)) return; const k = n as PowerId; if (!h.kit.includes(k)) return;
+    const what = ['wet', 'snare', 'bomb', 'trip'].includes(n) ? 'stoop' : ['pizza', 'drill', 'side'].includes(n) ? 'phone' : n === 'look' ? 'point' : n === 'laser' || n === 'mind' || n === 'link' ? 'eyes' : ['roll', 'claw', 'crawl', 'pan', 'clip', 'guise', 'sham', 'bull', 'quick', 'fly', 'glide', 'lunge', 'blink', 'shadow', 'breath', 'hook', 'force', 'skin', 'sense', 'nerve', 'duel', 'talk'].includes(n) ? null : POWERS[k].use === 'aim' ? 'throw' : 'burst'; if (what) this.act2 = { k: what, t: 0 };
+  }
+  /** Lay what his hands are up to over whatever the rest of him is doing. */
+  private gesture(w: World, p: Pose, c: CastView | null): Pose {
+    const h = w.hero, still = h.st === 'ground' && Math.abs(h.vx) < 1, a = this.act2, sx = p.neck[0], sy = p.neck[1] - 0.07; this.aiming = '';
+    if (!['ground', 'air', 'fly', 'cling', 'stairs'].includes(h.st) || h.sham > 0 || h.roll > 0) { this.act2 = null; return p; } const reachOut = (k: number): [number, number] => [sx + this.point[0] * h.f * k, sy - this.point[1] * k];
+    if (c) { const m = w.guards, X = c.k === 'hook' || c.k === 'laser' ? c.l.x2 : c.k === 'smoke' ? c.p.x : c.k === 'blade' ? c.s.x2 : c.k === 'shadow' ? c.s.x : c.k === 'mind' ? (m[c.id]?.x ?? c.x) : c.k === 'tele' ? (c.on?.x ?? h.x + h.f) : c.k === 'ice' || c.k === 'blast' ? h.x + Math.cos(c.a) * 3 : c.x, Y = c.k === 'hook' || c.k === 'laser' ? c.l.y2 : c.k === 'smoke' ? c.p.y : c.k === 'blade' ? c.s.y2 : c.k === 'shadow' ? c.s.y - 1 : c.k === 'mind' ? (m[c.id] ? m[c.id].y - 1.4 : c.y) : c.k === 'tele' ? (c.on?.y ?? h.y - 1) : c.k === 'ice' || c.k === 'blast' ? h.y - 1.3 + Math.sin(c.a) * 3 : c.y, dx = X - h.x, dy = Y - (h.y - 1.35), L = Math.hypot(dx, dy) || 1; this.point = [dx / L, dy / L]; this.aiming = c.k; this.act2 = null; }
+    const eyes = this.aiming === 'laser' || this.aiming === 'mind' || a?.k === 'eyes';
+    if (this.aiming) return eyes ? { ...p, head: [p.head[0] + 0.05, p.head[1]], hl: [sx - 0.3, sy - 0.42], hr: [sx + 0.02, sy - 0.5] } : { ...p, hr: reachOut(0.5), hl: [sx - 0.22, sy - 0.3], ...(still ? { fl: [-0.27, 0] as [number, number], fr: [0.24, 0] as [number, number], hip: [p.hip[0] - 0.03, p.hip[1] - 0.06] as [number, number] } : {}) };
+    if (!a) return p; a.t += this.gdt2; const t = a.t, L = { burst: 0.5, stoop: 0.45, phone: 1.1, point: 0.6, throw: 0.34, eyes: 0.4 }[a.k]; if (t > L) { this.act2 = null; return p; } this.aiming = a.k;
+    if (a.k === 'throw') return { ...p, neck: [p.neck[0] + 0.1, p.neck[1] - 0.02], head: [p.head[0] + 0.12, p.head[1] - 0.02], hr: reachOut(0.61), hl: [sx - 0.34, sy - 0.2], ...(still ? { hip: [p.hip[0] + 0.06, p.hip[1] - 0.07] as [number, number], fl: [-0.32, 0] as [number, number], fr: [0.3, 0] as [number, number], tl: -0.5 } : {}) };
+    if (a.k === 'eyes') return { ...p, neck: [p.neck[0] + 0.06, p.neck[1] - 0.02], head: [p.head[0] + 0.14, p.head[1] - 0.05], hl: [sx - 0.34, sy - 0.36], hr: [sx - 0.1, sy - 0.46] };
+    if (a.k === 'phone') return { ...p, hr: [p.head[0] + 0.06, p.head[1] - 0.04], head: [p.head[0] + 0.03, p.head[1] - 0.03] }; if (a.k === 'point') return { ...p, hr: [sx + 0.6, sy + 0.08], head: [p.head[0] + 0.05, p.head[1]] };
+    if (a.k === 'stoop') return still ? pose({ hip: [-0.14, 0.52], neck: [0.14, 0.94], head: [0.26, 1.08], hr: [0.42, 0.1], hl: [0.1, 0.5], fl: [-0.34, 0], fr: [0.2, 0], tl: -0.7 }) : p;
+    const u = t < 0.1; return u ? { ...p, neck: [p.neck[0] + 0.08, p.neck[1] - 0.12], head: [p.head[0] + 0.12, p.head[1] - 0.16], hr: [sx + 0.2, sy - 0.24], hl: [sx + 0.14, sy - 0.28], ...(still ? { hip: [-0.04, p.hip[1] - 0.14] as [number, number] } : {}) } : { ...p, neck: [p.neck[0] - 0.05, p.neck[1] + 0.01], head: [p.head[0] - 0.05, p.head[1] + 0.02], hr: [sx + 0.52, sy + 0.12], hl: [sx - 0.54, sy + 0.1], ...(still ? { fl: [-0.28, 0] as [number, number], fr: [0.28, 0] as [number, number], hip: [0, p.hip[1] - 0.06] as [number, number] } : {}) };
+  }
+  private gdt2 = 0; private casting: CastView | null = null;
   private folkPose(w: World, q: Hostage, r: Rig): Pose {
     if (q.st === 'dead') return pose({ rot: 1.56, hl: [-0.04, 1.8], hr: [0.12, 1.0] });
     if (q.st === 'held') { const t = Math.sin(this.time * 9 + q.id * 2) * 0.008; return pose({ hip: [-0.12, 0.34], neck: [-0.02 + t, 0.84], head: [0.05 + t, 1.0], hl: [-0.26, 0.42], hr: [-0.24, 0.38], fl: [-0.42, 0], fr: [-0.38, 0.02] }); }
     if (q.st === 'safe' && w.lv.out?.rail) { if (q.y < 1.15) return pose({ hip: [0, 0.72], neck: [0.06, 1.22], head: [0.12, 1.42], hl: [-0.38, 1.5], hr: [0.42, 1.56], fl: [-0.24, 0.2], fr: [0.26, 0.34] }); return q.t < 1.2 ? pose({ rot: q.out * 9, hip: [0, 0.5], neck: [0.2, 0.9], head: [0.3, 1.02], hl: [0.4, 0.6], hr: [0.42, 0.5], fl: [0.2, 0.25], fr: [0.3, 0.12] }) : pose({ hr: [0.3, 1.8], hl: [-0.2, 0.8] }); }
     if (q.hide) return pose({ hip: [-0.1, 0.4], neck: [0.12, 0.8], head: [0.2, 0.92], hl: [0.26, 1.0], hr: [0.2, 1.06], fl: [-0.2, 0], fr: [0.18, 0] });
-    return q.stair >= 0 ? onSlope(walkPose(r.ph, 0.8), this.rise(w, q.stair, q.f)) : q.moving ? walkPose(r.ph, 1) : pose();
+    return q.stair >= 0 ? onSlope(walkPose(r.ph, 0.6), this.rise(w, q.stair, q.f)) : q.moving ? walkPose(r.ph, pace(r.v)) : pose();
   }
   /** Standing about is a job like any other: now and then a man checks his watch, stretches or scratches. */
   private idle(g: Guard): Pose {
-    const t = this.time + g.id * 3.7, n = Math.floor(t / 7.5), q = t - n * 7.5, b = Math.sin(this.time * 1.9 + g.id) * 0.008, sway = Math.sin(this.time * 0.5 + g.id * 2) * 0.025, p = pose({ hip: [sway, 0.88], neck: [0.02 + sway * 0.6, 1.41 + b], head: [0.06 + sway * 0.4, 1.61 + b] });
+    const t = this.time + g.id * 3.7, n = Math.floor(t / 7.5), q = t - n * 7.5, b = Math.sin(this.time * 1.9 + g.id) * 0.008, sway = Math.sin(this.time * 0.5 + g.id * 2) * 0.025, p = pose({ hip: [sway, 0.92], neck: [0.02 + sway * 0.6, 1.45 + b], head: [0.06 + sway * 0.4, 1.65 + b] });
     if (q > 1.5 || g.st !== 'calm' || g.kind === 'look' || g.kind === 'snipe') return p; const k = Math.sin(Math.min(1, q / 0.35, (1.5 - q) / 0.35) * Math.PI / 2);
     switch ((n * 7 + g.id * 5) % 4) {
       case 0: p.hl = [lerp(p.hl[0], 0.24, k), lerp(p.hl[1], 1.2, k)]; p.head = [p.head[0] + 0.05 * k, p.head[1] - 0.04 * k]; break; // the time
@@ -236,48 +274,57 @@ export class Scene {
     const m = Math.hypot(x, y) || 1; return [x / m, y / m];
   }
   private recoil = 0; private lastShot: [number, number] = [1, 0];
+  /** What he's in the middle of, by name. */
+  private move = '';
+  /** His knees take the landing. */
+  private sink(p: Pose, by = 1): Pose { const d = clamp(this.dip * by, -0.25, 0.95); p.hip[1] -= d * 0.36; p.neck[0] += d * 0.13; p.neck[1] -= d * 0.44; p.head[0] += d * 0.2; p.head[1] -= d * 0.5; p.hl[1] -= d * 0.36; p.hr[1] -= d * 0.36; return p; }
   private heroPose(w: World, aim: Forecast | null): Pose {
     if (this.act?.pose) return this.act.pose;
-    const h = w.hero, t = this.time, r = this.hero; if (h.st === 'bound') { const j = h.pull > 0 ? Math.sin(t * 26) * 0.025 : 0; return pose({ hip: [-0.02 + j, 0.52], neck: [-0.03 - j, 1.05], head: [0.03 + j * 2, 1.22], hl: [-0.2 + j, 0.62], hr: [-0.17 - j, 0.6], fl: [0.26, 0], fr: [0.34, 0] }); }
+    const h = w.hero, t = this.time, r = this.hero; this.move = h.st + (h.leapt && h.st === 'air' ? '!' : ''); if (h.st === 'bound') { const j = h.pull > 0 ? Math.sin(t * 26) * 0.025 : 0; return pose({ hip: [-0.02 + j, 0.52], neck: [-0.03 - j, 1.05], head: [0.03 + j * 2, 1.22], hl: [-0.2 + j, 0.62], hr: [-0.17 - j, 0.6], fl: [0.26, 0], fr: [0.34, 0] }); }
     if (w.place?.sw === 1) return pose({ rot: -1.3 - w.place.swt * 10.5, hip: [0, 0.42], neck: [0.16, 0.86], head: [0.25, 1.0], hl: [-0.3, 1.12], hr: [0.5, 0.98], fl: [-0.26, 0.08], fr: [0.3, 0.02] });
     if (w.place?.sw === 2) { const k = clamp(w.place.swt / w.place.swd, 0, 1); return pose({ rot: (1 - k) * 0.5, hip: [-0.1, 0.62], neck: [0.02, 1.16], head: [0.07, 1.35], hr: [0.5, 1.5 + k * 0.1], hl: [-0.34, 1.12], fl: [-0.5, 0.16], fr: [-0.26, 0.02] }); }
-    if (w.place?.left && h.st === 'ground') return h.roll > 0 ? pose({ rot: 1.2 + (1.3 - h.roll) * 9.7, hip: [0, 0.5], neck: [0.2, 0.9], head: [0.3, 1.02], hl: [0.4, 0.6], hr: [0.42, 0.5], fl: [0.2, 0.25], fr: [0.3, 0.12] }) : pose({ neck: [-0.02, 1.42], head: [0.02, 1.62], hl: [-0.24, 0.98], hr: [0.24, 0.98], fl: [-0.18, 0], fr: [0.18, 0] });
+    const ht = Math.max(0, h.t - (1 - this.al) / 60);
+    if (w.place?.left && h.st === 'air') { this.move = 'jump'; const p = mixPose(leapPose(3, h.vy), BALL, clamp((ht - 0.12) / 0.38, 0, 1)); p.rot = clamp((ht - 0.1) / 0.45, 0, 1) ** 2 * 1.4; return p; }
+    if (w.place?.left && h.st === 'ground') { this.move = h.roll > 0 ? 'jump' : 'rise'; return h.roll > 0 ? tumble((1.3 - h.roll) / 1.3, 2, 1.4) : getUp(ht - 1.3); }
     if (h.pan > 0 && h.st === 'ground' && Math.abs(h.vx) < 0.3) return pose({ hip: [-0.05, 0.78], neck: [0, 1.3], head: [0.03, 1.5], hr: [0.44, 1.2], hl: [0.3, 1.05], fl: [-0.24, 0], fr: [0.24, 0] });
     switch (h.sham > 0 ? 'dead' : h.st) {
       case 'air': {
-        const a = Math.atan2(-h.vy, Math.abs(h.vx) + 0.01), v = Math.hypot(h.vx, h.vy);
-        if (h.leapt && v > 4) { const k = clamp(a, -0.9, 1.25); return pose({ hip: [-0.1, 0.62], neck: [0.2, 1.08], head: [0.38, 1.22], hr: [0.76, 1.3], hl: [0.1, 0.72], fl: [-0.62, 0.32], fr: [-0.24, 0.24], rot: (k - 0.35) * 0.62 }); }
-        return pose({ hip: [0, 0.72], neck: [0.06, 1.22], head: [0.12, 1.42], hl: [-0.38, 1.42], hr: [0.42, 1.5], fl: [-0.24, 0.2], fr: [0.26, 0.34] });
+        if (h.leapt && Math.hypot(h.vx, h.vy) > 1.5) return leapPose(h.vx, h.vy); return fallPose(t, h.vy);
       }
       case 'fly': { const v = Math.hypot(h.vx, h.vy), b = Math.sin(t * 5) * 0.02; if (Math.abs(h.vx) > 2.2) return pose({ hip: [-0.12, 0.7 + b], neck: [0.26, 1.06 + b], head: [0.44, 1.2 + b], hr: [0.86, 1.26], hl: [0.02, 0.78], fl: [-0.66, 0.42], fr: [-0.42, 0.34] }); return pose({ hip: [0, 0.84 + b], neck: [0.03, 1.38 + b], head: [0.06, 1.58 + b], hl: [-0.36, 0.98 + b], hr: [0.38, v > 2 && h.vy < 0 ? 1.7 : 1.0 + b], fl: [-0.1, 0.06], fr: [0.12, 0.2] }); }
       case 'swim': { const a = Math.sin(t * 7), go = Math.hypot(h.vx, h.vy) > 0.8, s = h.vy > 1 ? -0.5 : h.vy < -1 ? 0.5 : 0; return go ? pose({ hip: [-0.2, 0.5], neck: [0.24, 0.66], head: [0.44, 0.74], hr: [0.5 + a * 0.3, 0.6 + a * 0.2], hl: [0.1 - a * 0.3, 0.5 - a * 0.1], fl: [-0.72, 0.42 + a * 0.12], fr: [-0.72, 0.42 - a * 0.12], rot: s }) : pose({ hip: [0, 0.45], neck: [0.04, 0.95], head: [0.08, 1.13], hr: [0.42, 0.85 + a * 0.08], hl: [-0.38, 0.85 - a * 0.08], fl: [-0.12, 0.02 + a * 0.08], fr: [0.14, 0.02 - a * 0.08] }); }
       case 'zip': { const m = Math.atan2(-h.vy, Math.abs(h.vx) + 0.01); return pose({ hip: [-0.06, 0.62], neck: [0.12, 1.12], head: [0.2, 1.3], hr: [0.28 + Math.cos(m) * 0.35, 1.3 + Math.sin(m) * 0.35], hl: [-0.2, 0.8], fl: [-0.5, 0.2], fr: [-0.16, 0.3], rot: (m - 0.5) * 0.25 }); }
-      case 'hang': { const a = Math.sin(this.hero.ph) * 0.16; return pose({ hip: [-0.24, 0.72], neck: [0.24, 0.74], head: [0.43, 0.62], hl: [0.12 - a, 1.08], hr: [0.46 + a, 1.08], fl: [-0.5 + a, 1.06], fr: [-0.16 - a, 1.06] }); }
+case 'hang': return hangPose(h.x * h.f);
       case 'cling': return pose({ hip: [-0.12, 0.62], neck: [-0.02, 1.13], head: [0, 1.33], hr: [0.27, 1.5], hl: [0.27, 1.12], fl: [0.24, 0.12], fr: [0.24, 0.42] });
-      case 'climb': { const a = Math.sin(h.y * 4.2); return pose({ hip: [-0.16, 0.7], neck: [-0.04, 1.22], head: [0, 1.42], hr: [0.17, 1.4 + a * 0.22], hl: [0.17, 1.4 - a * 0.22], fl: [0.15, 0.25 + a * 0.18], fr: [0.15, 0.25 - a * 0.18] }); }
-      case 'mantle': if (h.t < 0.11) return pose({ hip: [0.02, 0.62], neck: [0.1, 1.14], head: [0.14, 1.34], hr: [0.4, 1.56], hl: [0.34, 1.5], fl: [-0.12, -0.02], fr: [0.2, 0.3] }); return pose({ hip: [0, 0.6], neck: [0.2, 1.02], head: [0.3, 1.2], hr: [0.42, 0.62], hl: [0.36, 0.56], fl: [-0.2, 0.05], fr: [0.3, 0.3] });
-      case 'pin': { const q = this.punch; if (h.tumble > 0) return pose({ rot: (1 - h.tumble) * -7, hip: [0, 0.6], neck: [0.2, 1.05], head: [0.3, 1.2], hl: [0.4, 0.7], hr: [0.45, 0.5], fl: [0.25, 0.3], fr: [0.35, 0.15] }); return pose({ hip: [-0.02, 0.5], neck: [0.18 + q * 0.1, 0.98 - q * 0.08], head: [0.28 + q * 0.12, 1.16 - q * 0.1], hr: q > 0.45 ? [0.52, 0.34] : [-0.05, 1.28], hl: [0.42, 0.42], fl: [-0.34, 0.02], fr: [0.3, 0.05] }); }
-      case 'strike': return pose({ hip: [0.08, 0.8], neck: [0.26, 1.3], head: [0.32, 1.5], hr: this.punch > 0.4 ? [0.78, 1.42] : [0.1, 1.2], hl: [0.16, 1.16], fl: [-0.34, 0], fr: [0.36, 0] });
-      case 'choke': return pose({ hip: [-0.06, 0.82], neck: [0.03, 1.34], head: [0.0, 1.55], hr: [0.46, 1.36], hl: [0.36, 1.26], fl: [-0.28, 0], fr: [0.12, 0] });
+      case 'climb': return climbPose(h.y);
+      case 'mantle': return mantlePose(ht / 0.24);
+      case 'pin': if (h.tumble > 0) return pose({ ...BALL, rot: (1 - h.tumble) * -7 }); return poundPose(this.blow, this.fist, t);
+      case 'strike': return strikePose(this.swung, this.fist, h.tool === 'force');
+      case 'choke': { const q = Math.sin(t * 19) * 0.022 * (1 - clamp(ht / 0.55, 0, 1)), k = clamp(ht / 0.55, 0, 1); return pose({ hip: [-0.1 + q, 0.82 - k * 0.1], neck: [-0.02 + q * 1.6, 1.33 - k * 0.12], head: [-0.02 + q * 2, 1.54 - k * 0.12], hr: [0.44 + q, 1.36 - k * 0.12], hl: [0.32 + q, 1.22 - k * 0.1], fl: [-0.34, 0], fr: [0.14, 0], tl: -0.3 }); }
       case 'tie': case 'work': case 'untie': return pose({ hip: [-0.1, 0.42], neck: [0.12, 0.9], head: [0.22, 1.08], hr: [0.42, 0.45 + Math.sin(t * 22) * 0.04], hl: [0.4, 0.5 - Math.sin(t * 22) * 0.04], fl: [-0.36, 0], fr: [0.24, 0] });
       case 'dead': return pose({ rot: 1.55, hl: [0.1, 1.75], hr: [0.2, 0.8], fl: [0, 0], fr: [0.16, 0.2] });
     }
-    const v = Math.abs(h.vx);
-    if (h.leapt && v > 1) return pose({ hip: [-0.18, 0.42], neck: [-0.12, 0.92], head: [0, 1.1], hl: [-0.42, 0.22], hr: [0.2, 0.98], fl: [0.1, 0.02], fr: [0.52, 0.04] });
-    if (aim) { const u = Math.sign(aim.vel[0]) * h.f || 1; return pose({ hip: [-0.1 * u, 0.55], neck: [0.14 * u, 0.98], head: [0.24 * u, 1.16], hl: [-0.4 * u, 0.7], hr: [0.3 * u, 0.24], fl: [-0.32, 0], fr: [0.28, 0] }); }
-    if (h.st === 'stairs') return onSlope(walkPose(r.ph, 0.45, h.wounds ? 0.1 : 0.02), this.rise(w, h.stair, h.f));
-    if (v > 0.2) return walkPose(r.ph, clamp((v - 2.4) / 3.2, 0, 1), h.wounds ? 0.1 : 0.02);
-    const b = Math.sin(t * 2.2) * 0.012, k = h.wounds ? 0.1 : 0; return pose({ hip: [0, 0.87 - this.squash * 0.35 - k * 0.4], neck: [0.03 + k + this.squash * 0.12, 1.41 + b - this.squash * 0.42 - k], head: [0.07 + k * 1.3 + this.squash * 0.18, 1.61 + b - this.squash * 0.48 - k], hr: k ? [0.13, 0.95] : [0.17, 0.84 - this.squash * 0.4], fl: [-0.16 - this.squash * 0.1, 0], fr: [0.15 + this.squash * 0.1, 0] });
+    const v = Math.abs(h.vx); if (this.swung < 0.32 && v < 9) { this.move = 'strike'; return strikePose(this.swung, this.fist, h.tool === 'force'); }
+    if (h.roll > 0) { const T0 = lasts(w, 'roll'); this.move = 'roll'; return pose({ ...BALL, rot: -((T0 - h.roll) / T0) * Math.PI * 2 * Math.max(1, Math.round(T0 / 0.45)) }); }
+    if (aim) { this.move = 'aim'; const u = Math.sign(aim.vel[0]) * h.f || 1; return pose({ hip: [-0.1 * u, 0.55], neck: [0.14 * u, 0.98], head: [0.24 * u, 1.16], hl: [-0.42 * u, 0.62], hr: [0.3 * u, 0.24], fl: [-0.32, 0], fr: [0.28, 0], tl: u > 0 ? -0.5 : 0 }); }
+    if (h.leapt && v > 0.9) { this.move = 'skid'; return this.sink(skidPose(v), 0.5); }
+    if (h.st === 'stairs') return onSlope(walkPose(r.ph, 0.4, h.wounds ? 0.1 : 0.02), this.rise(w, h.stair, h.f));
+    if (v > 0.2) { this.move = 'walk'; this.rest = 0; return this.sink(walkPose(r.ph, pace(r.v), (h.wounds ? 0.1 : 0) + clamp((v - r.v) * 0.035, -0.2, 0.2))); }
+    if (this.slam > 0) { this.move = 'slam'; return getUp(0.62 - this.slam); }
+    this.move = 'stand'; const k = h.wounds ? 0.1 : 0, b = Math.sin(t * (k ? 4 : 2.2)) * (k ? 0.02 : 0.012), sway = Math.sin(t * 0.7) * 0.012, prowd = !k && !h.tool && this.rest > 5 ? clamp((this.rest - 5) * 3, 0, 1) : 0;
+    const p = pose({ hip: [sway, 0.93 - k * 0.7], neck: [0.03 + k + sway * 0.6, 1.46 + b - k * 1.2], head: [0.07 + k * 1.3 + sway * 0.3, 1.66 + b * 0.8 - k * 1.2], hl: [-0.16, 0.92 + b - k], hr: k ? [0.13, 0.98] : [0.2, 0.9 + b], fl: [-0.16, 0], fr: [0.15, 0] });
+    return this.sink(prowd ? mixPose(p, { ...p, neck: [0.0, 1.48 + b], head: [0.03 + Math.sin(t * 0.45) * 0.03, 1.69 + b], hl: [-0.14, 1.06 + b], hr: [0.15, 1.05 + b], fl: [-0.2, 0], fr: [0.19, 0] }, prowd) : p);
   }
 
   draw(w: World, al: number, dt: number, gdt: number, o: { aim: Forecast | null; gun?: Shot | null; cast?: (CastView & Marks) | null; prompts: Prompt[]; slow: number }) {
-    this.time += gdt + dt * 0.05; const h = w.hero, hx = lerp(h.px, h.x, al), hy = lerp(h.py, h.y, al); this.punch = Math.max(0, this.punch - gdt * 7); this.squash = Math.max(0, this.squash - gdt * 5);
+    this.casting = o.cast ?? null;
+    this.time += gdt + dt * 0.05; const h = w.hero, hx = lerp(h.px, h.x, al), hy = lerp(h.py, h.y, al); this.al = al; this.swung += gdt; this.blow += gdt; this.slam = Math.max(0, this.slam - gdt); for (let i = 0; i < 4; i++) { this.dipV += (-300 * this.dip - 20 * this.dipV) * gdt / 4; this.dip += this.dipV * gdt / 4; }
     { const c = o.cast, at = c?.k === 'shadow' ? c.s : c?.k === 'voice' ? c : c?.k === 'tele' ? c.on : c?.k === 'hook' ? { x: c.l.x2, y: c.l.y2 } : c?.k === 'smoke' ? c.p : null; if (at) { const k = Math.exp(-dt * 7); this.cam.panX *= k; this.cam.panY *= k; } this.camera(w, hx, hy, dt, o.aim ?? (at && { x: at.x, y: at.y + (c!.k === 'shadow' ? 0 : 0.9) })); }
-    const ease = 1 - Math.exp(-(gdt * 20 + dt * 1.2)), light = lightAt(w, hx, hy);
+    const light = lightAt(w, hx, hy);
     this.heroLight = lerp(this.heroLight, light === 'lit' ? 1 : light === 'dim' ? 0.5 : 0, 1 - Math.exp(-dt * 9));
     // rooms fade between lit and dark
     this.roomArt.forEach((r, i) => { r.level = lerp(r.level, w.lights[i] ? 1 : 0, 1 - Math.exp(-dt * 16)); r.lit.alpha = r.bulb.alpha = r.level; r.dark.alpha = (1 - r.level) * (r.open ? 0.45 : 0.8); for (const s of r.spill) s.alpha = r.level * 0.24; });
-    this.out.draw(w, dt, gdt, this.cam.x); while (this.rigs.length < w.guards.length) this.rigs.push({ p: pose(), ph: 0, cone: 1, tilt: 0, up: 0.1 }); this.drawFixtures(w); this.drawGuards(w, al, gdt, dt, ease); this.drawPal(w, al, gdt, dt, ease); this.drawHero(w, hx, hy, gdt, dt, ease, o.aim, o.gun ?? null); this.drawFx(gdt); this.drawSmoke(w); this.drawAim(w, o); if (o.gun) this.drawShot(w, o.gun); for (const t of this.marks) t.visible = false; if (o.cast) { this.drawCast(w, o.cast); if (o.cast.plus) this.drawMarks(o.cast.plus); }
+    this.out.draw(w, dt, gdt, this.cam.x); while (this.rigs.length < w.guards.length) this.rigs.push(rig(1, 0.1)); this.drawFixtures(w); this.drawGuards(w, al, gdt, dt); this.drawPal(w, al, gdt, dt); this.drawHero(w, hx, hy, gdt, dt, o.aim, o.gun ?? null); this.drawFx(gdt); this.drawSmoke(w); this.drawAim(w, o); if (o.gun) this.drawShot(w, o.gun); for (const t of this.marks) t.visible = false; if (o.cast) { this.drawCast(w, o.cast); if (o.cast.plus) this.drawMarks(o.cast.plus); }
     if (w.lv !== this.lv) { this.lv = w.lv; shell(w.lv, w.holes, this.shellG); } this.drawUi(w, al, dt, o.prompts); this.drawPlan(w);
     this.flashLife = Math.max(0, this.flashLife - gdt * 14 - dt * 2); this.flash.alpha = this.flashLife;
   }
@@ -365,11 +412,11 @@ export class Scene {
     this.drawCar(w, g); this.drawItems(w, g); this.drawIce(w, g); w.lv.rooms.forEach((r, i) => { R(r.sw - 0.07, r.y1 - 1.42, 0.14, 0.2, 0xe9e2d0); R(r.sw - 0.025, r.y1 - (w.lights[i] ? 1.4 : 1.33), 0.05, 0.08, w.lights[i] ? 0xffb43a : 0x4a5674); });
   }
 
-  private drawGuards(w: World, al: number, gdt: number, dt: number, ease: number) {
-    if (w.hero.haste > 0) { const n = Math.round(T.speedSlow); al = ((w.tick % n) + al) / n; gdt /= n; ease /= n; } // they get one step in six, so spread it out
-    const g = this.guardsG.clear(), cg = this.cones.clear();
+  private drawGuards(w: World, al: number, gdt: number, dt: number) {
+    if (w.hero.haste > 0) { const n = Math.round(T.speedSlow); al = ((w.tick % n) + al) / n; gdt /= n; } // they get one step in six, so spread it out
+    const g = this.guardsG.clear(), cg = this.cones.clear(); this.gdt = gdt;
     for (const q of w.hostages) {
-      if (q.st === 'safe' && q.out > 5) continue; const r = this.folk[q.id], F = this.face(r, q.f, gdt), x = lerp(q.px, q.x, al), y = lerp(q.py, q.y, al); r.ph += Math.abs(q.x - q.px) * gdt * 60 * 2.9; easePose(r.p, this.folkPose(w, q, r), ease);
+      if (q.st === 'safe' && q.out > 5) continue; const r = this.folk[q.id], F = this.face(r, q.f, gdt), x = lerp(q.px, q.x, al), y = lerp(q.py, q.y, al); this.stride(r, Math.abs(q.x - q.px), gdt); drive(r.b, r.p, this.folkPose(w, q, r), gdt, q.st + +q.moving);
       const col = [0xc4d6f2, 0xf0c9c0, 0xd6e8c4, 0xe8dcb8][q.id % 4], d = drawFigure(g, x + F * 0.75 * Math.sin(r.p.rot), y, F, r.p, { near: mix(col, 0x3a4468, 0.45), far: mix(col, 0x2a3252, 0.65), body: col, head: 0xe2ad88, hero: false, bulk: 0.92 }, S);
       const c = Math.cos(r.p.rot), s = Math.sin(r.p.rot), at = (a: number, b: number) => [d.head[0] + (a * c - b * s) * F * S, d.head[1] - (a * s + b * c) * S]; g.poly([at(-0.15, -0.08), at(-0.15, 0.08), at(-0.04, 0.16), at(0.11, 0.1), at(0.04, 0.05), at(-0.07, 0)].flat()).fill([0x4a2c1f, 0x1f1a22, 0x8a5a30, 0x6b6470][q.id % 4]);
       if (q.st === 'held') g.moveTo(d.hip[0] - q.f * 0.2 * S, d.hip[1] - 0.12 * S).lineTo(d.hip[0] - q.f * 0.08 * S, d.hip[1] - 0.02 * S).stroke({ width: 5, color: 0xf1ead9 });
@@ -377,8 +424,7 @@ export class Scene {
     this.wolf(g, w, dt); this.goats(g, w); this.boxes(g, w);
     for (const who of w.guards) {
       const e = Object.create(who, { f: { value: this.face(this.rigs[who.id], who.f, gdt) } }) as Guard; // drawn on the way round
-      if (e.gone > T.abductTime) this.light(g, e, w); if (e.st === 'away' || (e.rope && e.y - 1.2 < this.out.hatch)) continue; if (e.frog > 0 && (e.st === 'stun' || e.st === 'ko')) { this.frog(g, e, lerp(e.px, e.x, al), lerp(e.py, e.y, al)); continue; } const r = this.rigs[e.id], x = lerp(e.px, e.x, al), y = lerp(e.py, e.y, al) - (e.snag && e.st === 'ko' ? 1.95 : 0); r.ph += (Math.abs(e.x - e.px) * (e.stair >= 0 ? 1.3 : 1) * (gdt * 60)) * (Math.abs(e.vx) > 2 ? 3.1 : 4.2);
-      easePose(r.p, this.bodyPose(w, e, r), down(e) || e.st === 'pinned' ? 1 - Math.exp(-(gdt * 16 + dt * 0.4)) : ease);
+      if (e.gone > T.abductTime) this.light(g, e, w); if (e.st === 'away' || (e.rope && e.y - 1.2 < this.out.hatch)) continue; if (e.frog > 0 && (e.st === 'stun' || e.st === 'ko')) { this.frog(g, e, lerp(e.px, e.x, al), lerp(e.py, e.y, al)); continue; } const r = this.rigs[e.id], x = lerp(e.px, e.x, al), y = lerp(e.py, e.y, al) - (e.snag && e.st === 'ko' ? 1.95 : 0); this.stride(r, Math.abs(e.x - e.px) * (e.stair >= 0 ? 1.3 : 1), gdt); { const flat = down(e) || e.st === 'pinned', q = this.gswing.get(e.id) ?? 0; if (q > 0) this.gswing.set(e.id, q - gdt); if (flat && !r.flat) this.drop(who); if (r.was && r.was !== e.st && (e.st === 'fight' || e.st === 'curious') && !['fight', 'search', 'curious', 'stun'].includes(r.was)) { const k = e.st === 'fight' ? 1 : 0.5; jolt(r.b, 'hip', -1.5 * k, 3 * k); jolt(r.b, 'neck', -4 * k, 4 * k); jolt(r.b, 'head', -6 * k, 4 * k); } r.was = e.st; r.flat = flat; drive(r.b, r.p, this.bodyPose(w, e, r), gdt, e.st + +e.moving + (e.aimT > 0 ? 'a' : ''), flat ? 0.07 : q > 0 || e.aimT > T.thugSwing * 0.7 && e.kind === 'thug' ? 0.025 : e.st === 'stun' ? 0.06 : 0.055); }
       const awake = !down(e) && e.st !== 'pinned' && e.st !== 'held' && e.st !== 'lift' && e.st !== 'stun' && e.st !== 'yield' && w.hero.hid <= 0;
       r.up = lerp(r.up, Math.atan(looksUp(e)), 1 - Math.exp(-dt * 7)); r.cone = lerp(r.cone, awake ? (e.st === 'fight' ? 1.45 : 1) : 0, 1 - Math.exp(-dt * 7));
       if (r.cone > 0.05 && w.hero.st !== 'dead' && who.kind !== 'snipe') {
@@ -386,7 +432,7 @@ export class Scene {
         for (let i = 0; i < n; i++) { const a = lerp(-Math.min(a0, r.up), a0, i / (n - 1)), ux = Math.cos(a) * e.f, uy = Math.sin(a), max = (e.kind === 'look' ? 11 : T.seeLit) * r.cone, t = reach(w, ex, ey, ux * max, uy * max) * max; let d = 0; while (d < t && d < sightRange(lightAt(w, ex + ux * d, ey + uy * d + 0.8), e.kind, e.cop || torches(w)) * r.cone && !w.smoke.some((q) => Math.hypot(ex + ux * d - q.x, ey + uy * d - q.y) < q.r * 0.8)) d += 0.25; d = Math.min(d, t); pts.push((ex + ux * d) * S, (ey + uy * d) * S); } // where he could really see you, given the light there
         if (e.rope) continue; const col = e.cop && (mood(w) >= 0 || e.st === 'calm') ? 0x6fb0ff : e.st === 'fight' || e.st === 'threat' ? C.danger : e.st === 'calm' ? 0xfff4d6 : C.warn; cg.poly(pts).fill({ color: col, alpha: e.st === 'calm' ? 0.11 : 0.2 }).stroke({ width: 1.5, color: col, alpha: 0.28 });
       }
-      const K = e.boss || e.fake ? (w.lv.goal?.v ? VILE[w.lv.goal.v] : BOSS) : e.cop || law(w) ? COP : LOOKS[e.look], d = drawFigure(g, x + e.f * 0.75 * Math.sin(r.p.rot), y, e.f, r.p, e.risen ? { ...K.skin, near: 0x3c5148, far: 0x24332d, body: 0x32463e, head: 0x9ec79a } : e.ice > 0 ? { ...K.skin, near: 0x8fd0f5, far: 0x5d9fd0, body: 0x79c0ee, head: 0xc4ebff } : K.skin, S), lie = Math.abs(r.p.rot) > 0.7, c = Math.cos(r.p.rot), s = Math.sin(r.p.rot);
+      const K = e.boss || e.fake ? (w.lv.goal?.v ? VILE[w.lv.goal.v] : BOSS) : e.cop || law(w) ? COP : LOOKS[e.look], d = drawFigure(g, x + e.f * (0.87 - (r.p.piv ?? 0.12)) * Math.sin(r.p.rot), y, e.f, r.p, e.risen ? { ...K.skin, near: 0x3c5148, far: 0x24332d, body: 0x32463e, head: 0x9ec79a } : e.ice > 0 ? { ...K.skin, near: 0x8fd0f5, far: 0x5d9fd0, body: 0x79c0ee, head: 0xc4ebff } : K.skin, S), lie = Math.abs(r.p.rot) > 0.7, c = Math.cos(r.p.rot), s = Math.sin(r.p.rot);
       const at = (ax: number, ay: number): [number, number] => [d.head[0] + (ax * c - ay * s) * e.f * S, d.head[1] - (ax * s + ay * c) * S];
       if (e.fake && !w.over && lightAt(w, x, y - 0.8) === 'dark') g.ellipse(x * S, (y - 0.9) * S, 0.7 * S, 1.15 * S).fill({ color: 0x9dffb0, alpha: 0.42 + Math.sin(this.time * 6 + e.id) * 0.1 }).stroke({ width: 6, color: 0x9dffb0, alpha: 1 }); if (e.helm && !e.boss) helmet(g, at, e.id >> 1); else if (K.hat) g.poly(K.hat.flatMap(([a, b]) => at(a, b))).fill(K.hatCol);
       if (K.coat && !lie) { const h = K.coat; g.poly([d.hip[0] - 0.17 * S, d.hip[1] - 0.12 * S, d.hip[0] + 0.17 * S, d.hip[1] - 0.12 * S, d.hip[0] + 0.22 * S - e.vx * 1.2, d.hip[1] + h * S, d.hip[0] - 0.22 * S - e.vx * 1.2, d.hip[1] + h * S]).fill(K.skin.body); }
@@ -444,13 +490,13 @@ export class Scene {
 
   private beast = { x: 0, k: 0 };
   /** Four legs, a lot of teeth. */
-  private kid: Rig = { p: pose(), ph: 0, cone: 0, tilt: 0, up: 0 }; private kidL = 1; private kidY = 0;
+  private kid: Rig = rig(); private kidL = 1; private kidY = 0;
   /** Your friend: the same outfit, three sizes down, in what's left of the cloth. */
-  private drawPal(w: World, al: number, gdt: number, dt: number, ease: number) {
-    const g = this.palG.clear(), q = w.pal; w.crew.forEach((p, i) => this.drawMate(g, p, i, w, al, gdt, ease)); if (w.drone) this.drawDrone(g, w, al); if (!q) return; const r = this.kid, Z = 0.8, x = lerp(q.px, q.x, al), y = lerp(q.py, q.y, al) + (this.kidY = this.below(w, q, this.kidY, 1, dt)) - (q.st === 'dead' ? 0.14 : 0), t = this.time, l = lightAt(w, q.x, q.y); this.kidL = lerp(this.kidL, l === 'lit' ? 1 : l === 'dim' ? 0.5 : 0.18, 1 - Math.exp(-dt * 6)); const L = this.kidL, dead = q.st === 'dead';
-    r.ph += Math.hypot(q.x - q.px, q.y - q.py) * gdt * 60 * 3.4; const v = Math.abs(q.vx); let p = v > 0.3 ? (q.as === 'stairs' ? onSlope(walkPose(r.ph, 0.5), (Math.sign(q.py - q.y) || 0) * 1) : walkPose(r.ph, clamp((v - 2) / 3, 0, 1))) : pose({ neck: [0.03, 1.42 + Math.sin(t * 2.4) * 0.012], hl: [-0.2, 0.92], hr: [0.24, 0.94] });
+  private drawPal(w: World, al: number, gdt: number, dt: number) {
+    const g = this.palG.clear(), q = w.pal; w.crew.forEach((p, i) => this.drawMate(g, p, i, w, al, gdt)); if (w.drone) this.drawDrone(g, w, al); if (!q) return; const r = this.kid, Z = 0.8, x = lerp(q.px, q.x, al), y = lerp(q.py, q.y, al) + (this.kidY = this.below(w, q, this.kidY, 1, dt)) - (q.st === 'dead' ? 0.14 : 0), t = this.time, l = lightAt(w, q.x, q.y); this.kidL = lerp(this.kidL, l === 'lit' ? 1 : l === 'dim' ? 0.5 : 0.18, 1 - Math.exp(-dt * 6)); const L = this.kidL, dead = q.st === 'dead';
+    this.stride(r, Math.hypot(q.x - q.px, q.y - q.py) * 1.2, gdt); const v = Math.abs(q.vx); let p = v > 0.3 ? (q.as === 'stairs' ? onSlope(walkPose(r.ph, 0.5), (Math.sign(q.py - q.y) || 0) * 1) : walkPose(r.ph, pace(r.v))) : pose({ neck: [0.03, 1.42 + Math.sin(t * 2.4) * 0.012], hl: [-0.2, 0.92], hr: [0.24, 0.94] });
     if (dead) p = pose({ rot: -1.5, hl: [-0.5, 1.5], hr: [0.3, 1.7], fl: [-0.2, 0], fr: [0.2, 0.1] }); else if (q.cd > 0.45) p = pose({ hip: [0.1, 0.8], neck: [0.24, 1.3], head: [0.3, 1.5], hr: [0.8, 1.36], hl: [-0.1, 1.2], fl: [-0.32, 0], fr: [0.34, 0] }); else if (q.as === 'air') p = pose({ hip: [0, 0.66], neck: [0.1, 1.16], head: [0.18, 1.36], hl: [-0.4, 1.3], hr: [0.45, 1.3], fl: [-0.4, 0.3], fr: [0.24, 0.42] }); else if (['cling', 'climb', 'hang'].includes(q.as)) p = pose({ hip: [-0.12, 0.62], neck: [-0.02, 1.13], head: [0, 1.33], hr: [0.27, 1.5], hl: [0.27, 1.12], fl: [0.24, 0.12], fr: [0.24, 0.42] }); else if (q.hold && v < 0.3) p = pose({ hip: [-0.1, 0.4], neck: [0.06, 0.92], head: [0.12, 1.1], hl: [0.2, 0.6], hr: [0.24, 0.55], fl: [-0.2, 0], fr: [0.2, 0] });
-    easePose(r.p, p, q.cd > 0.55 ? 1 - Math.exp(-gdt * 40) : ease); const W = COSTUMES[worn.id], c = mix(...W.shade, L), s = mix(...W.body, L), n = mix(...W.suit, L), blink = q.hurt > 0 && Math.floor(t * 18) % 2 === 0, f = this.face(r, q.f, gdt), Q = S * Z;
+    drive(r.b, r.p, p, gdt, q.as + +(q.cd > 0.45), q.cd > 0.45 ? 0.03 : 0.05); const W = COSTUMES[worn.id], c = mix(...W.shade, L), s = mix(...W.body, L), n = mix(...W.suit, L), blink = q.hurt > 0 && Math.floor(t * 18) % 2 === 0, f = this.face(r, q.f, gdt), Q = S * Z;
     const co = Math.cos(r.p.rot), si = Math.sin(r.p.rot), P = (a: number, b: number): [number, number] => [(x + (a * co - (b - 0.12) * si) * f * Z) * S, (y - (0.12 + a * si + (b - 0.12) * co) * Z) * S], fl = Math.sin(t * 6) * 0.05 + Math.min(0.5, v * 0.09), nk = r.p.neck; g.poly([P(nk[0] + 0.02, nk[1] - 0.02), P(nk[0] - 0.3 - fl * 0.6, nk[1] - 0.36 + fl * 0.3), P(nk[0] - 0.36 - fl, nk[1] - 0.72 + fl * 0.8), P(nk[0] - 0.1 - fl * 0.6, nk[1] - 0.7 + fl * 0.4)].flat()).fill(c).stroke({ width: 3, color: c, join: 'round' });
     const d = drawFigure(g, x / Z, y / Z, f, r.p, { near: blink ? 0xffffff : s, far: mix(s, 0x05070e, 0.4), body: blink ? 0xffffff : n, head: mix(0x8a6a55, 0xe8b592, L), hero: true, bulk: 0.95 }, Q), at = (a: number, b: number): [number, number] => [d.head[0] + (a * co - b * si) * f * Q, d.head[1] - (a * si + b * co) * Q];
     g.poly([at(-0.15, -0.02), at(-0.15, 0.13), at(-0.02, 0.22), at(0.14, 0.17), at(0.1, 0.08), at(-0.06, 0.07)].flat()).fill(mix(0x2a1c16, 0x6a4424, L)); g.moveTo(...at(-0.12, 0.03)).lineTo(...at(0.13, 0.03)).stroke({ width: 0.075 * Q, color: c }); if (!dead) g.circle(...at(0.09, 0.03), 0.026 * Q).fill(0xffffff);
@@ -458,13 +504,13 @@ export class Scene {
   }
   private mates: Rig[] = [];
   /** An officer with a baton, or a man in your colours with a gun. Where you leapt or climbed, they take a line. */
-  private drawMate(g: Graphics, q: Pal, i: number, w: World, al: number, gdt: number, ease: number) {
-    const r = (this.mates[i] ??= { p: pose(), ph: 0, cone: 0, tilt: 0, up: 0 }), x = lerp(q.px, q.x, al), y = lerp(q.py, q.y, al) + (r.up = this.below(w, q, r.up, 1.2 + q.slot, gdt)), v = Math.abs(q.vx), dead = q.st === 'dead', cop = q.sort === 'cop', L = { lit: 1, dim: 0.6, dark: 0.3 }[lightAt(w, q.x, q.y)], aiming = !cop && q.shown > 3.4 && q.on >= 0 && q.as === 'ground', swing = cop && q.cd > 0.45;
-    r.ph += Math.hypot(q.x - q.px, q.y - q.py) * gdt * 60 * 2.9; let p = v > 0.3 ? (q.as === 'stairs' ? onSlope(walkPose(r.ph, 0.4), Math.sign(q.py - q.y) || 0) : walkPose(r.ph, clamp((v - 2) / 3, 0, 1))) : pose({ neck: [0.02, 1.42 + Math.sin(this.time * 2 + i * 2) * 0.01], hl: [-0.18, 0.92], hr: [0.22, 0.96] });
+  private drawMate(g: Graphics, q: Pal, i: number, w: World, al: number, gdt: number) {
+    const r = (this.mates[i] ??= rig()), x = lerp(q.px, q.x, al), y = lerp(q.py, q.y, al) + (r.up = this.below(w, q, r.up, 1.2 + q.slot, gdt)), v = Math.abs(q.vx), dead = q.st === 'dead', cop = q.sort === 'cop', L = { lit: 1, dim: 0.6, dark: 0.3 }[lightAt(w, q.x, q.y)], aiming = !cop && q.shown > 3.4 && q.on >= 0 && q.as === 'ground', swing = cop && q.cd > 0.45;
+    this.stride(r, Math.hypot(q.x - q.px, q.y - q.py), gdt); let p = v > 0.3 ? (q.as === 'stairs' ? onSlope(walkPose(r.ph, 0.4), Math.sign(q.py - q.y) || 0) : walkPose(r.ph, pace(r.v))) : pose({ neck: [0.02, 1.42 + Math.sin(this.time * 2 + i * 2) * 0.01], hl: [-0.18, 0.92], hr: [0.22, 0.96] });
     if (dead) p = pose({ rot: -1.5, hl: [-0.4, 1.5], hr: [0.3, 1.7], fl: [-0.2, 0], fr: [0.2, 0.1] }); else if (q.hold) p = pose({ hip: [-0.1, 0.42], neck: [0.14, 0.92], head: [0.24, 1.08], hl: [0.4, 0.3], hr: [0.46, 0.24], fl: [-0.26, 0], fr: [0.2, 0] });
     else if (['air', 'cling', 'climb', 'hang'].includes(q.as)) p = pose({ hip: [-0.06, 0.62], neck: [0, 1.14], head: [0.03, 1.33], hr: [0.05, 1.72], hl: [0.03, 1.42], fl: [-0.12, 0.2], fr: [0.16, 0.32] });
     else if (swing) p = pose({ hip: [0.08, 0.82], neck: [0.2, 1.32], head: [0.26, 1.52], hr: [0.62, 1.2], hl: [-0.16, 1.1], fl: [-0.3, 0], fr: [0.32, 0] }); else if (aiming) p = pose({ hr: [0.54 * Math.abs(q.adx), 1.36 - q.ady * 0.54], hl: [0.36 * Math.abs(q.adx), 1.32 - q.ady * 0.4], fl: [-0.24, 0], fr: [0.22, 0] }); else if (cop && q.shown > 0) p = { ...p, hr: [0.3, 1.62] };
-    easePose(r.p, p, swing ? 1 - Math.exp(-gdt * 40) : ease); const f = this.face(r, q.f, gdt), W = COSTUMES[worn.id], blink = q.hurt > 0 && Math.floor(this.time * 18) % 2 === 0, shade = (c: number) => (blink ? 0xffffff : mix(mix(c, 0x05070e, 0.55), c, L));
+    drive(r.b, r.p, p, gdt, q.as + +swing + +aiming, swing ? 0.03 : 0.05); const f = this.face(r, q.f, gdt), W = COSTUMES[worn.id], blink = q.hurt > 0 && Math.floor(this.time * 18) % 2 === 0, shade = (c: number) => (blink ? 0xffffff : mix(mix(c, 0x05070e, 0.55), c, L));
     if (!dead && q.as === 'air') { const e = q.path.find((o) => o.s !== 'air'); if (e) g.moveTo((x + 0.05 * f) * S, (y - 1.72) * S).lineTo(e.x * S, (Math.min(e.y, y) - 2) * S).stroke({ width: 3, color: 0xdfe6f5, alpha: 0.75 }); }
     const K = COP.skin, d = drawFigure(g, x, y, f, r.p, cop ? { near: shade(K.near), far: shade(K.far), body: shade(K.body), head: shade(K.head), bulk: K.bulk, hero: false } : { near: shade(W.suit[1]), far: shade(mix(W.suit[1], 0x05070e, 0.4)), body: shade(W.body[1]), head: shade(mix(W.suit[1], 0x05070e, 0.25)), bulk: 1.2, hero: true }, S), c = Math.cos(r.p.rot), s = Math.sin(r.p.rot), at = (a: number, b: number): [number, number] => [d.head[0] + (a * c - b * s) * f * S, d.head[1] - (a * s + b * c) * S], lie = Math.abs(r.p.rot) > 0.7;
     if (cop) {
@@ -515,17 +561,16 @@ export class Scene {
   /** Something is parked over the building. */
   private light(g: Graphics, e: World['guards'][0], w: World) { const k = Math.min(1, (T.abductTime + 1.1 - e.gone) * 6) * Math.min(1, (e.gone - T.abductTime) * 5), x = e.ox * S, y = e.oy * S, top = (w.lv.building.y0 - 14) * S; g.poly([x - 0.35 * S, top, x + 0.35 * S, top, x + 0.95 * S, y, x - 0.95 * S, y]).fill({ color: 0xbfffdf, alpha: 0.32 * k }).poly([x - 0.2 * S, top, x + 0.2 * S, top, x + 0.5 * S, y, x - 0.5 * S, y]).fill({ color: 0xffffff, alpha: 0.4 * k }).ellipse(x, y, 0.95 * S, 0.14 * S).fill({ color: 0xffffff, alpha: 0.6 * k }); }
 
-  private drawHero(w: World, x: number, y: number, gdt: number, dt: number, ease: number, aim: Forecast | null, gun: Shot | null) {
-    const g = this.heroG.clear(), h = w.hero, r = this.hero, L = this.heroLight; if (w.lv.jail) { const X = w.lv.start.x, Y = w.lv.start.y, F2 = X > (w.lv.building.x0 + w.lv.building.x1) / 2 ? -1 : 1, B = (a: number, b: number, c: number, e: number) => g.rect((X + Math.min(a * F2, c * F2)) * S, (Y - e) * S, Math.abs(c - a) * S, (e - b) * S).fill(0x6b4a2c); B(-0.24, 0, -0.18, 1.12); B(0.16, 0, 0.22, 0.46); B(-0.24, 0.42, 0.22, 0.49); B(-0.26, 0.98, -0.16, 1.12); } r.ph += Math.abs(h.x - h.px) * (gdt * 60) * (Math.abs(h.vx) > 4 ? 2.55 : 3.7);
-    const gd = this.gunDir(w, gun), side = gd && Math.abs(gd[0]) > 0.15 ? Math.sign(gd[0]) : h.f; let target = this.heroPose(w, aim); this.recoil = Math.max(0, this.recoil - gdt * 5);
-    if (gd) { if (h.st === 'air') target = pose({ hip: [0, 0.66], neck: [0.04, 1.18], head: [0.1, 1.38], hl: [-0.36, 1.0], fl: [-0.26, 0.12], fr: [0.3, 0.34] }); const k = 0.54 - this.recoil * 0.14; target = { ...target, hr: [target.neck[0] + Math.abs(gd[0]) * k * (Math.sign(gd[0]) === side ? 1 : -1), target.neck[1] - 0.07 - gd[1] * k + this.recoil * 0.08] }; if (gun || this.recoil > 0) r.p.hr = [...target.hr]; }
+  private drawHero(w: World, x: number, y: number, gdt: number, dt: number, aim: Forecast | null, gun: Shot | null) {
+    const g = this.heroG.clear(), h = w.hero, r = this.hero, L = this.heroLight; if (w.lv.jail) { const X = w.lv.start.x, Y = w.lv.start.y, F2 = X > (w.lv.building.x0 + w.lv.building.x1) / 2 ? -1 : 1, B = (a: number, b: number, c: number, e: number) => g.rect((X + Math.min(a * F2, c * F2)) * S, (Y - e) * S, Math.abs(c - a) * S, (e - b) * S).fill(0x6b4a2c); B(-0.24, 0, -0.18, 1.12); B(0.16, 0, 0.22, 0.46); B(-0.24, 0.42, 0.22, 0.49); B(-0.26, 0.98, -0.16, 1.12); } this.stride(r, Math.abs(h.x - h.px), gdt);
+    const gd = this.gunDir(w, gun), side = gd && Math.abs(gd[0]) > 0.15 ? Math.sign(gd[0]) : h.f; this.gdt2 = gdt; let target = this.heroPose(w, aim); if (!gd && !aim && !this.act?.pose) target = this.gesture(w, target, this.casting); this.recoil = Math.max(0, this.recoil - gdt * 5);
+    if (gd) { if (h.st === 'air') target = pose({ hip: [0, 0.66], neck: [0.04, 1.18], head: [0.1, 1.38], hl: [-0.36, 1.0], fl: [-0.26, 0.12], fr: [0.3, 0.34] }); const k = 0.54 - this.recoil * 0.14; target = { ...target, hr: [target.neck[0] + Math.abs(gd[0]) * k * (Math.sign(gd[0]) === side ? 1 : -1), target.neck[1] - 0.07 - gd[1] * k + this.recoil * 0.08] }; }
     if (h.rush > 0 && h.st === 'ground') target = { ...target, neck: [target.neck[0] + 0.3, target.neck[1] - 0.22], head: [target.head[0] + 0.52, target.head[1] - 0.42], hl: [-0.35, 0.95], hr: [-0.3, 0.8] };
-    if (Math.abs(target.rot - r.p.rot) > Math.PI && !(w.place?.sw === 1 || (w.place?.left && h.roll > 0))) r.p.rot = target.rot + Math.atan2(Math.sin(r.p.rot - target.rot), Math.cos(r.p.rot - target.rot)); // the short way back to his feet
-    easePose(r.p, target, h.st === 'pin' || h.st === 'strike' ? 1 - Math.exp(-(gdt * 38 + dt)) : h.st === 'air' ? 1 - Math.exp(-(gdt * 26 + dt)) : aim ? 1 - Math.exp(-dt * 16) : ease);
+    drive(r.b, r.p, target, aim ? dt : gdt + dt * 0.06, this.act?.pose ? 'act' : this.move + this.aiming + +!!gd, this.act?.pose || this.aiming === 'throw' || this.aiming === 'burst' ? 0.03 : h.st === 'strike' || h.st === 'pin' ? 0.028 : h.st === 'air' ? 0.045 : h.st === 'mantle' ? 0.025 : aim ? 0.05 : 0.05); if (gd && (gun || this.recoil > 0)) { r.p.hr = [...target.hr]; r.b.at[8] = target.hr[0]; r.b.at[9] = target.hr[1]; r.b.off[8] = r.b.off[9] = 0; } this.rest = this.move === 'stand' && !gd ? this.rest + gdt : 0;
     const f = this.face(r, gd && h.st !== 'cling' ? side : h.f, gdt), Z = (this.big = lerp(this.big, h.giant > 0 ? 1.62 : h.tiny > 0 ? 0.26 : 1, 1 - Math.exp(-dt * 11))), Q = S * Z, wear: Costume = h.suit > 0 ? ARMOUR : COSTUMES[worn.id], cape = mix(...wear.cape, L), shade = mix(...wear.shade, L);
     const dead = h.st === 'dead' || h.sham > 0, c0 = Math.cos(r.p.rot), s0 = Math.sin(r.p.rot), nx = r.p.neck[0] - 0.05, ny = r.p.neck[1] - 0.02 - 0.12, ax = x + (nx * c0 - ny * s0) * f * Z, ay = y - (0.12 + nx * s0 + ny * c0) * Z;
     // the train's leaving, not him: what he's carrying and what he's kicked up stay with the ground he's on
-    if (w.place?.left && !w.place.sw && h.st !== 'air') { const d = x - this.stood - h.vx * gdt; if (Math.abs(d) < 3) { for (const p of this.cape) { p.x += d; p.ox += d; } for (const b of this.bits) b.x += d; } } this.stood = x;
+    if (w.place?.left && !w.place.sw && h.st !== 'air') { const d = x - this.stood - h.vx * gdt; if (Math.abs(d) < 3) { for (const p of this.cape) { p.x += d; p.ox += d; } for (const b of this.bits) if (b.k !== 'arm') b.x += d; } } this.stood = x;
     // the cape is a chain that trails from the shoulders
     this.capeAcc += gdt + dt * 0.05; const pts = this.cape, floor = h.st === 'ground' || h.st === 'pin' || dead ? y - 0.02 : 1e9;
     for (let n = 0; this.capeAcc > 1 / 90 && n < 8; n++) {
@@ -579,8 +624,9 @@ export class Scene {
     const g = this.fxG.clear();
     for (const b of this.bits) {
       b.t += dt; b.vy += (b.k === 'dust' ? 1 : 20) * dt; if (b.k === 'dust') { b.vx *= Math.exp(-dt * 6); b.vy *= Math.exp(-dt * 6); } b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * dt;
-      if (b.y > b.floor - 0.02 && b.k !== 'dust') { b.y = b.floor - 0.02; if (b.k === 'wet') { b.t = b.max; continue; } if (b.k === 'drop') { b.t = b.max; this.stains.ellipse(b.x * S, (b.floor + 0.015) * S, b.s * 2 * S, b.s * 0.5 * S).fill({ color: 0x5a0f1c, alpha: 0.8 }); continue; } b.vy *= -0.32; b.vx *= 0.55; b.vr *= 0.4; }
+      if (b.y > b.floor - 0.02 && b.k !== 'dust') { b.y = b.floor - 0.02; if (b.k === 'wet') { b.t = b.max; continue; } if (b.k === 'drop') { b.t = b.max; this.stains.ellipse(b.x * S, (b.floor + 0.015) * S, b.s * 2 * S, b.s * 0.5 * S).fill({ color: 0x5a0f1c, alpha: 0.8 }); continue; } b.vy *= -0.32; b.vx *= 0.55; b.vr *= 0.4; if (b.k === 'arm') { b.vr = 0; b.r += (Math.round(b.r / Math.PI) * Math.PI - b.r) * 0.4; } }
       const k = 1 - b.t / b.max; if (k <= 0) continue; const X = b.x * S, Y = b.y * S, s = b.s * S;
+      if (b.k === 'arm') { const c = Math.cos(b.r), n = Math.sin(b.r), bat = b.s === 1, L = [0.13, 0.31, 0.31, 0.1, 0.31, 0.45][b.s], Q = (p: number, q: number): [number, number] => [X + (p * c - q * n) * S, Y - 0.05 * S - (p * n + q * c) * S]; g.moveTo(...Q(-L, 0)).lineTo(...Q(L, 0)).stroke({ width: (bat ? 0.1 : 0.085) * S, color: bat ? 0xc08a52 : 0x0b0d14, cap: bat ? 'round' : 'butt', alpha: Math.min(1, k * 3) }); if (!bat) g.moveTo(...Q(-L * 0.7, 0)).lineTo(...Q(-L * 0.85, -0.12)).stroke({ width: 0.07 * S, color: 0x0b0d14, alpha: Math.min(1, k * 3) }); continue; }
       if (b.k === 'helm') { const c = Math.cos(b.r), n = Math.sin(b.r); helmet(g, (p, q) => [X + (p * c - q * n) * S, Y - 0.17 * S - (p * n + q * c) * S], b.s >> 1); continue; }
       if (b.k === 'wet') { g.circle(X, Y, s * 0.8).fill({ color: 0xbfe6ff, alpha: k * 0.9 }); continue; }
       if (b.k === 'dust') g.circle(X, Y, s * (1.6 - k * 0.7)).fill({ color: 0xb9c3dc, alpha: k * 0.35 });
