@@ -342,7 +342,7 @@ function crash(w: World, h: { x: number; y: number } = w.hero) {
   if (!w.titles.includes('cannon')) return; for (const g of w.guards) if (fair(w, g) && g.st !== 'yield' && g.st !== 'stun' && Math.hypot(g.x - h.x, g.y - h.y) < 5 && clear(w, h.x, h.y - 0.7, g.x, g.y - 1)) stun(g, 1.6);
 }
 /** Dazed. A second knock never cuts the first one short, and he's not coming round while he's still stuck to something. */
-export const stun = (g: Guard, t: number) => { if (g.st === 'yield') g.meek = true; g.t = Math.max(t, g.st === 'stun' ? g.t : 0, stuckFor(g)); g.st = 'stun'; g.aimT = 0; g.job = 'none'; };
+export const stun = (g: Guard, t: number) => { if (g.st === 'yield') g.meek = true; g.t = Math.max(t, g.st === 'stun' ? g.t : 0, stuckFor(g)); g.st = 'stun'; g.aimT = 0; g.job = 'none'; g.stoop = 0; };
 /** Another one, on top of the last. */
 export const more = (g: Guard, t: number) => stun(g, t + (g.st === 'stun' ? Math.max(0, g.t) : 0));
 const stuckFor = (g: Guard) => Math.max(g.ice, g.web, g.frog, g.bees, 0);
@@ -376,7 +376,7 @@ export function move(w: World, b: Body, h: number, canSmash: boolean): MoveOut {
       if (lip > 0 && lip <= 0.42 && !touching(w, b.x, t.box.y0 - 0.001, h, ghost, slip)) { b.y = t.box.y0 - 0.001; continue; }
       const to = dx > 0 ? t.box.x0 - HW : t.box.x1 + HW; if (Math.abs(to - b.x) > 0.7) break; // never fling anyone across a building
       out.wall = Math.sign(dx); out.hit = t;
-      b.x = dx > 0 ? t.box.x0 - HW : t.box.x1 + HW; b.vx = 0; break;
+      const q = touching(w, to, b.y, h, ghost, slip); b.x = q && q.box !== t.box ? b.x - dx : to; b.vx = 0; break; // and never out of one thing into another
     }
   }
   const dy = b.vy * DT; b.y += dy;
@@ -1304,8 +1304,9 @@ function stepHero(w: World, c: Cmd) {
       if (h.crawl <= 0 || (c.my > 0.5 && h.t > 0.25) || (h.coyote = touching(w, h.x, h.y - 1.08, 0.08) ? 0.4 : h.coyote - DT) <= 0) { toAir(h); h.vx = 0; h.leapt = false; h.hung = true; } break;
     }
     case 'climb': {
-      const p = w.lv.pipes[h.pipe], lid = h.phase > 0 ? -1 : w.lv.panes.findIndex((q, i) => q.flat && w.panes[i].st === 0 && p.x > q.x0 - 0.3 && p.x < q.x1 + 0.3 && q.y1 < h.y && q.y1 > h.y - 1.9), stop = lid >= 0 ? w.lv.panes[lid].y1 + 1.62 : -1e9; h.x = toward(h.x, p.x - p.side * 0.02, 4 * DT); h.y += Math.abs(c.my) > 0.2 ? Math.sign(c.my) * T.climb * DT : 0; h.f = p.side; if (h.y < stop) h.y = Math.min(stop, h.y + 2 * T.climb * DT); h.peak = h.y; // a skylight's shut till somebody opens it
-      if (lid < 0 && h.y <= p.y0 + 0.9 && c.my < 0) { h.mx0 = h.x; h.my0 = h.y; h.mx1 = p.x + p.side * 0.8; h.my1 = p.y0; h.st = 'mantle'; h.t = 0; h.f = p.side; break; }
+      const p = w.lv.pipes[h.pipe], lid = h.phase > 0 ? -1 : w.lv.panes.findIndex((q, i) => q.flat && w.panes[i].st === 0 && p.x > q.x0 - 0.3 && p.x < q.x1 + 0.3 && q.y1 < h.y && q.y1 > h.y - 1.9), over = h.phase > 0 ? undefined : w.k.light.find((q) => p.x > q.x0 - 0.3 && p.x < q.x1 + 0.3 && q.y1 < h.y && q.y1 > h.y - 1.9), stop = lid >= 0 ? w.lv.panes[lid].y1 + 1.62 : over ? over.y1 + 1.62 : -1e9; h.x = toward(h.x, p.x - p.side * 0.02, 4 * DT); h.y += Math.abs(c.my) > 0.2 ? Math.sign(c.my) * T.climb * DT : 0; h.f = p.side; if (h.y < stop) h.y = Math.min(stop, h.y + 2 * T.climb * DT); h.peak = h.y; // a skylight's shut till somebody opens it
+      const deck = c.my > 0 && w.k.light.find((q) => !q.up && p.x > q.x0 - 0.2 && p.x < q.x1 + 0.2 && h.y >= q.y0 && h.y < q.y0 + 0.2); if (deck) { h.y = deck.y0; land(w, 0); break; }
+      if (lid < 0 && !over && h.y <= p.y0 + 0.9 && c.my < 0) { h.mx0 = h.x; h.my0 = h.y; h.mx1 = p.x + p.side * 0.8; h.my1 = p.y0; h.st = 'mantle'; h.t = 0; h.f = p.side; break; }
       if (h.y >= p.y1) { h.y = p.y1; land(w, 0); }
       break;
     }
@@ -1894,7 +1895,12 @@ function marksman(w: World, g: Guard, look: number): boolean {
   }
   g.aimT = Math.max(0, g.aimT - DT * 2); g.t += DT; if (g.t > 4) { g.st = 'search'; g.t = 0; g.tx = g.lx; g.ty = g.ly; g.aware = 0.4; say(w, g, 'He\u2019s down there somewhere.'); } return true;
 }
+/** Room for all of him, as near as there is any: down if possible. */
+export function unfold(w: World, g: Guard) {
+  if (free(w, g.x, g.y - 0.01, 1.7)) return; for (let d = 0.1; d < 1.35; d += 0.1) for (const [x, y] of [[0, 1], [1, 0], [-1, 0], [0.7, 0.7], [-0.7, 0.7], [0, -1]]) if (free(w, g.x + x * d, g.y + y * d - 0.01, 1.7)) { g.x += x * d; g.y += y * d - 0.01; return; }
+}
 function weigh(w: World, g: Guard) {
+  if (g.sucked) { g.vy = 0; g.top = g.y; return; } // it's got him
   if (w.lv.out?.sea !== undefined && g.stair < 0 && floats(w, g)) return;
   if (g.float > 0) { // up he goes
     g.float -= DT; g.vx = 0; g.vy = 0; if (nudged(w, g)) return; const y = g.y - DT * 3.2; if (g.st !== 'stun') g.float = 0; else if (free(w, g.x, y, 1.7)) g.y = y; g.top = Math.min(g.top, g.y); if (g.float > 0) return; g.top = g.y + 9; g.float = -1; }

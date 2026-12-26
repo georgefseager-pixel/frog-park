@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { finAt, smelt } from '../src/sim/beasts';
 import { LEVELS } from '../src/sim/level';
-import { newWorld, sees, step } from '../src/sim/sim';
+import { knock } from '../src/sim/police';
+import { newWorld, sees, step, swarm } from '../src/sim/sim';
 import { dropView, setDown, skyward, spewView, swapAt } from '../src/sim/tricks';
 import { T } from '../src/sim/tuning';
 import { UPS } from '../src/sim/ups';
@@ -17,6 +18,7 @@ describe('Wolf', () => {
 
 describe('Bees', () => {
   it('get to him however they can', () => { const w = at(['bees'], [], 14, [[3, 22]]); expect(smelt(w, w.guards[3])).toBe(true); cast(w, 'bees', 8); run(w, 2); expect(w.guards[3].bare).toBe(true); expect(w.hero.ammo.bees).toBe(1); });
+  it('and leave a man alone once he\u2019s out cold, whoever did it', () => { const w = at(['bees'], [], 14, [[3, 20]]); swarm(w, w.guards[3], 1); expect(w.guards[3].bees).toBeGreaterThan(5); knock(w, w.guards[3]); expect([st(w), w.guards[3].bees]).toEqual(['ko', 0]); });
   it('but not through a shut door', () => { const w = at(['bees'], [], 14, [[3, 6]]); expect(smelt(w, w.guards[3])).toBe(false); cast(w, 'bees', -8); expect(w.hero.ammo.bees).toBe(2); const i = w.lv.doors.findIndex((d) => Math.abs(d.x - 9.85) < 0.1 && d.y === Y); w.doors[i].open = true; step(w, N); expect(smelt(w, w.guards[3])).toBe(true); });
 });
 

@@ -5,7 +5,7 @@ import { locked } from './kit';
 import { toward } from './geom';
 
 /** The ones that do as they're told, more or less. */
-export interface Wolf extends Walker { /** Who it's after is `id`. How many more it'll go for. */ n: number; /** Who it's got. */ haul: number; /** Off after him, on its way back with him, or done. */ ph: 0 | 1 | 2; age: number; had: number[]; /** Nowhere to go. */ lost: number }
+export interface Wolf extends Walker { /** Who it's after is `id`. How many more it'll go for. */ n: number; /** Who it's got. */ haul: number; /** Off after him, on its way back with him, or done. */ ph: 0 | 1 | 2; age: number; had: number[]; /** Nowhere to go. */ lost: number; /** The way it's come since it got him. */ way: [number, number][] }
 export interface Cloud { id: number; x: number; y: number; pts: [number, number][]; t: number; again: number }
 export interface Fin { y: number; x0: number; x1: number; x: number; f: number; v: number; t: number; /** How many more it's got room for. */ n: number; /** Who it's after: a man, -1 for you, or -2. */ at: number; /** Where it last heard something. */ ear: number; /** Busy eating. */ busy: number; /** Who daren't move. */ stiff: number[] }
 export interface BeastS { bees: Cloud[]; fin: Fin | null }
@@ -29,7 +29,7 @@ export const tracked = (w: World, g: Guard, x = w.hero.x, y = w.hero.y) => !g.bo
 const seat = (w: World) => { const h = w.hero, s = w.lv.spans[spanOf(w, h.x, h.y)]; return s && Math.abs(s.y - h.y) < 0.7 && h.x > s.x0 - 0.5 && h.x < s.x1 + 0.5 ? s : null; };
 export const kennel = (w: World) => !w.wolf && !!seat(w);
 export function loose(w: World, g: Guard) {
-  const h = w.hero, y = seat(w)?.y ?? h.y; w.wolf = { x: h.x, y, px: h.x, py: y, vx: 0, vy: 0, f: Math.sign(g.x - h.x) || 1, id: g.id, t: 0, stair: -1, sdir: 1, go: 0, moving: false, doorT: 0, n: has(w, 'wolf.two') ? 2 : 1, haul: -1, ph: 0, age: 0, had: [], lost: 0 };
+  const h = w.hero, y = seat(w)?.y ?? h.y; w.wolf = { x: h.x, y, px: h.x, py: y, vx: 0, vy: 0, f: Math.sign(g.x - h.x) || 1, id: g.id, t: 0, stair: -1, sdir: 1, go: 0, moving: false, doorT: 0, n: has(w, 'wolf.two') ? 2 : 1, haul: -1, ph: 0, age: 0, had: [], lost: 0, way: [] };
   fx(w, 'wolf', h.x, h.y - 0.6); noise(w, h.x, h.y, 5, 'whoosh'); flock(w, h.x, y, g.id);
 }
 /** That way, on four legs, straight through anything that opens. */
@@ -38,21 +38,30 @@ function lope(w: World, q: Wolf, x: number, y: number, v: number, near: number):
   w.lv.doors.forEach((d, i) => { if (!w.doors[i].open && !locked(w, i) && Math.abs(d.x - q.x) < 0.9 && Math.abs(d.y - q.y) < 0.6) openDoor(w, i, Math.sign(d.x - q.x) || q.f, 5); });
   const at = goTo(w, q, x, y, v, near); if (at) { q.vx = 0; return true; } const X = q.x + q.vx * DT; if (q.vx && (!free(w, X + q.f * 0.25, q.y - 0.05, 0.8) || !under(w, X, q.y))) { q.vx = 0; q.lost += DT; } else { q.x = X; if (!q.vx) q.lost += DT; else q.lost = 0; } return false;
 }
+/** Halfway up the stairs with a man in its mouth, it goes whichever way you are. */
+function about(w: World, q: Wolf) {
+  if (q.stair < 0) return; const h = w.hero, s = w.lv.stairs[q.stair], L = Math.hypot(s.x1 - s.x0, s.y1 - s.y0), t = q.sdir > 0 ? q.go : 1 - q.go, a = t * L + trek(w, s.x0, s.y0, h.x, h.y), b = (1 - t) * L + trek(w, s.x1, s.y1, h.x, h.y); const d = b < a ? 1 : -1; if (d !== q.sdir) { q.sdir = d; q.go = 1 - q.go; }
+}
 function sit(w: World, q: Wolf) {
   const next = q.n > 0 ? w.guards.filter((g) => fair(w, g) && !q.had.includes(g.id) && g.st !== 'yield' && tracked(w, g, q.x, q.y)).sort((a, b) => trek(w, q.x, q.y, a.x, a.y) - trek(w, q.x, q.y, b.x, b.y))[0] : undefined;
   if (next) Object.assign(q, { id: next.id, ph: 0, t: 0, age: 0, lost: 0 }); else Object.assign(q, { ph: 2, t: 0, vx: 0 });
+}
+/** That far behind it, the way it came: up the stairs and round the corner, not through the floor. */
+function behind(q: Wolf, R: number): [number, number] | null {
+  for (let i = q.way.length - 1; i > 0; i--) { const a = q.way[i - 1], b = q.way[i], A = Math.hypot(a[0] - q.x, a[1] - q.y), B = Math.hypot(b[0] - q.x, b[1] - q.y); if (A >= R && B < R) { const k = (R - B) / (A - B); return [b[0] + (a[0] - b[0]) * k, b[1] + (a[1] - b[1]) * k]; } } return null;
 }
 function stepWolf(w: World) {
   const q = w.wolf, h = w.hero; if (!q) return; q.t += DT; q.age += DT; const g = w.guards[q.ph === 1 ? q.haul : q.id];
   if (q.ph === 2) { if (q.t > 1.7) w.wolf = null; return; }
   if (q.ph === 0) {
     if (!g || !fair(w, g) || q.age > T.wolfTime || q.lost > 0.6) { q.had = [...q.had, q.id]; sit(w, q); return; } lope(w, q, g.x, g.y, T.wolfRun, 0.5); if (Math.hypot(g.x - q.x, g.y - q.y) > 0.95) return;
-    q.n--; q.had = [...q.had, g.id]; q.f = Math.sign(g.x - q.x) || q.f; fx(w, 'pounce', g.x, g.y - 0.6, 6, g.id); noise(w, g.x, g.y, 6, 'scuffle'); offFlight(w, g); clean(g); if (armed(g)) disarm(w, g); stun(g, 1.4); g.vx = 0; q.haul = g.id; fx(w, 'haul', g.x, g.y - 0.6, 0, g.id); Object.assign(q, { ph: 1, t: 0, age: 0, lost: 0 }); return;
+    q.n--; q.had = [...q.had, g.id]; q.f = Math.sign(g.x - q.x) || q.f; fx(w, 'pounce', g.x, g.y - 0.6, 6, g.id); noise(w, g.x, g.y, 6, 'scuffle'); offFlight(w, g); clean(g); if (armed(g)) disarm(w, g); stun(g, 1.4); g.vx = 0; q.haul = g.id; fx(w, 'haul', g.x, g.y - 0.6, 0, g.id); Object.assign(q, { ph: 1, t: 0, age: 0, lost: 0, way: [[g.x, g.y], [q.x, q.y]] }); about(w, q); return;
   }
   // backwards, in tugs, with a man in its teeth
   const off = !g || (g.st !== 'stun' && !down(g)) || g.x < -800, leave = (at: boolean) => { q.haul = -1; if (g && !off && !down(g)) { g.was.floored = true; if (at && has(w, 'wolf.drag')) knockOut(w, g, true); else { g.t = 0; stun(g, T.wolfLeft); } g.vx = 0; fx(w, 'dropped', g.x, g.y - 0.3, 0, g.id); } sit(w, q); };
   if (off || q.age > T.wolfTime || q.lost > 1) return leave(false); const at = q.t > 0.35 && lope(w, q, h.x, h.y, T.wolfTug * (0.72 + 0.28 * Math.sin(q.t * 13)), 0.9);
-  const X = g.x - q.x, Y = g.y - q.y, d = Math.hypot(X, Y) || 1; if (d > 1.25) { g.x -= (X / d) * (d - 1.25); g.y -= (Y / d) * (d - 1.25); } if (q.stair < 0 && Math.abs(g.y - q.y) < 0.12) g.y = q.y; g.top = g.y; g.px = g.x; g.vx = g.vy = 0; g.stair = -1; if (g.st === 'stun') g.t = Math.max(g.t, 0.8); q.f = Math.sign(g.x - q.x) || q.f; g.f = -q.f; if (w.tick % 21 === 0) noise(w, q.x, q.y, 3, 'scuffle'); if (at) leave(true);
+  const l = q.way[q.way.length - 1]; if (!l || Math.hypot(l[0] - q.x, l[1] - q.y) > 0.06) q.way = [...q.way.slice(-30), [q.x, q.y]];
+  const X = g.x - q.x, Y = g.y - q.y, d = Math.hypot(X, Y) || 1; if (d > 1.25) { const p = behind(q, 1.25); if (p && Math.hypot(p[0] - g.x, p[1] - g.y) < 0.8) [g.x, g.y] = p; else { g.x -= (X / d) * (d - 1.25); g.y -= (Y / d) * (d - 1.25); } } if (q.stair < 0 && Math.abs(g.y - q.y) < 0.12) g.y = q.y; g.top = g.y; g.px = g.x; g.vx = g.vy = 0; g.stair = -1; if (g.st === 'stun') g.t = Math.max(g.t, 0.8); q.f = Math.sign(g.x - q.x) || q.f; g.f = -q.f; if (w.tick % 21 === 0) noise(w, q.x, q.y, 3, 'scuffle'); if (at) leave(true);
 }
 /** Somebody's got him by the sleeve, and it isn't somebody. */
 export const hauled = (w: World, g: Guard) => w.wolf?.haul === g.id;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { jolt, lugs, pounceView, watching, webSpot } from '../src/sim/feats';
 import { LEVELS } from '../src/sim/level';
 import { generate } from '../src/sim/gen';
-import { cloneWorld, newWorld, step } from '../src/sim/sim';
+import { cloneWorld, newWorld, step, stun } from '../src/sim/sim';
 import { T } from '../src/sim/tuning';
 import { things } from '../src/sim/wreck';
 import { UPS } from '../src/sim/ups';
@@ -31,6 +31,7 @@ describe('Roar', () => {
     const w = at(['roar'], [], 14, [[3, 17, HOT], [4, 19, HOT], [5, 11.5, { ...HOT, f: 1 }]]); w.hero.inv = 99; tap(w, 'roar'); run(w, 0.4); expect([3, 4, 5].map((i) => w.guards[i].bare)).toEqual([true, true, true]); run(w, 1.8); expect(w.guards[3].x).toBeGreaterThan(20); expect(w.guards[5].x).toBeLessThan(10); expect([st(w), st(w, 4)]).not.toContain('ko');
     till(w, 9, () => ['search', 'fight'].includes(st(w))); expect(['search', 'fight']).toContain(st(w)); expect(w.guards[3].bare).toBe(true);
   });
+  it('a man who\u2019d already given up still has, once he\u2019s stopped shaking', () => { const w = at(['roar'], [], 14, [[3, 17, { ...HOT, st: 'yield', kind: 'thug', quietT: -60 }]]); w.hero.inv = 99; tap(w, 'roar'); run(w, 0.5); expect(st(w)).toBe('stun'); const l = new Set<string>(); for (let i = 0; i < 6; i++) { run(w, 1); l.add(st(w)); } expect([...l]).toEqual(['stun', 'yield']); });
   up('roar.yield', 'the nearest one gives up on the spot', () => { const w = at(['roar'], ['roar.yield'], 14, [[3, 17, HOT], [4, 19, HOT]]); tap(w, 'roar'); run(w, 0.3); expect(st(w)).toBe('yield'); expect(st(w, 4)).not.toBe('yield'); });
   up('roar.far', 'right down to the end', () => { const far = (u: string[]) => { const w = at(['roar'], u, 12, [[3, 24, HOT]]); w.hero.inv = 99; tap(w, 'roar'); run(w, 0.4); return !!w.guards[3].bare; }; expect([far([]), far(['roar.far'])]).toEqual([false, true]); });
 });
@@ -80,6 +81,7 @@ describe('Huff and puff', () => {
 
 describe('coming round', () => {
   it('he looks for you where he last saw you, not where you are', () => { const w = at([], [], 14, [[3, 19, { ...HOT, lx: 14, ly: Y }]]); Object.assign(w.guards[3], { st: 'stun', t: 0.5 }); Object.assign(w.hero, { x: -4, px: -4, y: 0, py: 0, peak: 0 }); const n = w.stats.spotted, l = run(w, 1.2); expect([st(w), w.stats.spotted]).toEqual(['search', n]); expect(l.some((q) => /Where|right here/.test(q))).toBe(true); expect(w.guards[3].tx).toBeCloseTo(14, 0); });
+  it('even if he was bending down for a coin at the time', () => { const w = at([], [], 14, [[3, 17, HOT]]), g = w.guards[3]; g.stoop = 1.5; stun(g, 0.5); run(w, 0.8); expect(g.stoop).toBe(0); expect(g.st).toBe('fight'); });
   it('unless you are still standing there', () => { const w = at([], [], 14, [[3, 17, HOT]]); Object.assign(w.guards[3], { st: 'stun', t: 0.5 }); run(w, 0.8); expect(st(w)).toBe('fight'); });
   it('names', () => { expect(names(newWorld(LEVELS.mercer()))).toEqual([]); });
 });

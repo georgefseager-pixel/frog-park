@@ -1,4 +1,4 @@
-import { ally, lead, armed, breakPane, clear, cloneWorld, cutFloor, reach, step, linkMen, mindAt, disarm, down, fair, free, fx, gripped, has, kill, knockOut, more, offFlight, soon, noise, openDoor, pierce, ram, ready, roomAt, say, shotLine, smokeSpot, halt, steel, stun, under, upright, type Guard, type World, steadies, toAir, lightAt } from './sim';
+import { ally, unfold, lead, armed, breakPane, clear, cloneWorld, cutFloor, reach, step, linkMen, mindAt, disarm, down, fair, free, fx, gripped, has, kill, knockOut, more, offFlight, soon, noise, openDoor, pierce, ram, ready, roomAt, say, shotLine, smokeSpot, halt, steel, stun, under, upright, type Guard, type World, steadies, toAir, lightAt } from './sim';
 import { type PowerId } from './powers';
 import { KIT, kitCast, kitTap, stepKit } from './kit';
 import { perform, point, stepFamous } from './famous';
@@ -123,7 +123,7 @@ export function stepWonders(w: World) {
     }
     if ((q.out && q.t >= T.holeMin) || q.t >= T.holeTime) {
       w.hole = null; fx(w, 'holed', q.x, q.y, q.out ? Math.atan2(q.out[1], q.out[0]) : undefined); noise(w, q.x, q.y, 14, 'thud'); let n = 0; const o = q.out; if (h.tow === 3) { h.tow = 0; toAir(h); if (!free(w, h.x, h.y, 1.1)) for (const d of [0.4, -0.4, 0.9, -0.9]) if (free(w, h.x, h.y + d, 1.1)) { h.y += d; break; } h.peak = h.y; h.leapt = true; if (o) { h.vx = o[0] * T.holeSpit * 0.92; h.vy = o[1] * T.holeSpit * 0.92 - 1.5; h.f = Math.sign(h.vx) || h.f; h.maul = true; h.inv = Math.max(h.inv, 0.4); } } for (const g of w.guards) {
-        if (!g.sucked) continue; g.sucked = false; if (!upright(g)) continue; const d = Math.hypot(g.x - q.x, g.y - 0.9 - q.y); if (!o || d > 1.3) { stun(g, 1.8); continue; } // nobody chose, or he hadn't got there yet
+        if (!g.sucked) continue; g.sucked = false; if (!upright(g)) continue; unfold(w, g); const d = Math.hypot(g.x - q.x, g.y - 0.9 - q.y); if (!o || d > 1.3) { stun(g, 1.8); continue; } // nobody chose, or he hadn't got there yet
         const a = Math.atan2(o[1], o[0]) + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 0.05, v = T.holeSpit * (1 - n * 0.045); n++; g.spat = 1.6; g.vx = Math.cos(a) * v; g.vy = Math.sin(a) * v - 1.2; g.f = Math.sign(g.vx) || g.f;
       }
       for (let i = 0; o && i < Math.min(3, q.lead); i++) returnFire(w, q.x, q.y, Math.atan2(o[1], o[0]) + (i - 1) * 0.035);

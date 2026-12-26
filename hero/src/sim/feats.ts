@@ -103,8 +103,8 @@ export function bolt(w: World, g: Guard) {
   if (on && !free(w, g.x + f * 0.22, g.y - 0.05, 1.6)) { const i = w.lv.doors.findIndex((d, n) => !w.doors[n].open && (d.x - g.x) * f > -0.2 && Math.abs(d.x - g.x) < 0.8 && Math.abs(d.y - g.y) < 0.6); if (i < 0 || barred(w, g, i)) { stop(); return; } const L = w.lv.doors[i]; fx(w, 'burst', L.x, L.y - 1.1, f); openDoor(w, i, f, 8); }
   g.f = f; g.moving = true; g.vx = toward(g.vx, f * T.panicRun, 34 * DT); g.vy = Math.min(g.vy + T.gravity * DT, 26); g.top = Math.min(g.top, g.y); if (move(w, g, 1.7, false).floor) fallen(w, g); if (down(g)) { g.boo = 0; return; } if (on && w.tick % 13 === g.id % 13) { fx(w, 'run', g.x, g.y); noise(w, g.x, g.y, 4, 'steps', g.id); } if (g.boo <= 0) stop();
 }
-/** He's had a think, and he's coming back. Without the gun. */
-export function composed(w: World, g: Guard): boolean { if (!g.was.cower) return false; g.was.cower = false; if (g.cop) return false; Object.assign(g, { st: 'search', job: 'none', t: 0, urge: 0, delay: 0.6, tx: g.lx, ty: g.ly, wary: 1, aware: 0, aimT: 0 }); return true; }
+/** He's had a think, and he's coming back. Without the gun. Unless he'd already given up. */
+export function composed(w: World, g: Guard): boolean { if (!g.was.cower) return false; g.was.cower = false; if (g.cop || g.meek) return false; Object.assign(g, { st: 'search', job: 'none', t: 0, urge: 0, delay: 0.6, tx: g.lx, ty: g.ly, wary: 1, aware: 0, aimT: 0 }); return true; }
 
 // ---------------------------------------------------------------- Zero gravity
 

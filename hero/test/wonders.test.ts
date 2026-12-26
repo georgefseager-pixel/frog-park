@@ -51,6 +51,7 @@ describe('the powers you show off for', () => {
     expect(run(go([], [[3, 12]]), 1)).toBeDefined(); const wide = (u: string[]) => { const w = go(u, [[3, 24.6]]); run(w, 0.25); return w.guards[3].sucked; }; expect([wide([]), wide(['hole.wide'])]).toEqual([false, true]);
     const d = go(['hole.gone']); run(d, 1.4); expect([ko(d), d.guards.filter((g) => g.x === -900).length]).toEqual([0, 1]); expect(d.stats.felled).toBe(1);
     const e = go([], [[3, 23.8, HOT]]); e.hero.inv = 99; for (let i = 0; i < 100 && !e.hole?.lead; i++) step(e, N); expect(e.hero.wounds).toBe(0);
+    const f = cast(at(['hole'], [], 11, men), 'hole', 6, -1.45); for (let i = 0; i < 300; i++) { step(f, N); for (const q of [3, 4]) expect(f.guards[q].y).toBeGreaterThan(F[2] - 3); } expect(f.hole).toBeNull(); expect(f.guards[3].y).toBeCloseTo(F[2], 1); // up by the ceiling, not through it
   });
   up('rang.far rang.hard', () => {
     const men: Man[] = [[0, 15], [1, 17], [2, 18.5], [3, 20], [4, 22], [5, 24]], go = (u: string[], m = men) => cast(at(['rang'], u, 12, m), 'rang', 5, -0.1), n = (w: World) => w.guards.filter((g) => g.x < 400 && down(g)).length; expect([n(go([])), n(go(['rang.far'])), go([]).hero.ammo.rang]).toEqual([4, 6, 0]); expect(st(go([], [[3, 16, HOT]]))).toBe('stun'); expect(st(go(['rang.hard'], [[3, 16, HOT]]))).toBe('ko');

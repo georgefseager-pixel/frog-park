@@ -142,7 +142,8 @@ export const packSlab = (up: boolean, L: number) => Math.round(clamp(L, 0, 40) *
 export function slab(w: World, dx: number, dy: number, to = -1): (Slab & { ok: boolean }) | null {
   const h = w.hero, drawn = to >= 0, up = drawn ? to >= 1000 : Math.abs(dy) > Math.abs(dx), f = Math.sign(dx) || h.f, L = clamp(drawn ? (to % 1000) / 20 : up ? 3 : Math.abs(dx), 1.2, up ? 4 : T.lightLong), t = T.lightTime * (has(w, 'hard.long') ? 3 : 1); let x = drawn ? h.x + dx : up ? h.x + f * 0.95 : h.x + f * (L / 2 + 0.1), y = drawn ? h.y - 1.2 + dy : up ? h.y - 1.2 : h.y;
   if (up) {
-    if (Math.abs(x - h.x) < HW + 0.12 && y - L / 2 < h.y && y + L / 2 > h.y - h.h) x = h.x + (Math.sign(x - h.x) || f) * (HW + 0.12); for (const g of w.guards) if (g.st !== 'away' && Math.abs(g.x - x) < HW + 0.1 && y - L / 2 < g.y && y + L / 2 > g.y - 1.7) x = g.x + (Math.sign(h.x - g.x) || 1) * (HW + 0.12); if (solidAt(w, x, y)) return null;
+    const hit = (q: number, o: { x: number; y: number }, tall: number) => Math.abs(o.x - q) < HW + 0.1 && y - L / 2 < o.y && y + L / 2 > o.y - tall, busy = (q: number) => hit(q, h, h.h) || w.guards.some((g) => g.st !== 'away' && hit(q, g, 1.7)) || w.hostages.some((g) => g.st !== 'safe' && hit(q, g, 1.7)), s = Math.sign(h.x - x) || -f;
+    if (busy(x)) { const d = Array.from({ length: 28 }, (_, i) => (i + 1) * 0.05).flatMap((q) => [q * s, -q * s]).find((q) => !busy(x + q)); if (d === undefined) return null; x += d; } if (solidAt(w, x, y)) return null; // it goes in beside people, on your side if there's a choice
     let y0 = y, y1 = y; while (y - y0 < L / 2 + 0.8 && !solidAt(w, x, y0 - 0.05)) y0 -= 0.05; while (y1 - y < L / 2 + 0.8 && !solidAt(w, x, y1 + 0.05)) y1 += 0.05; if (y - y0 >= L / 2 + 0.75) y0 = y - L / 2; if (y1 - y >= L / 2 + 0.75) y1 = y + L / 2;
     return { x0: x - THICK, x1: x + THICK, y0, y1, t, up, v: 0, ok: y1 - y0 > 0.9 && Math.hypot(x - h.x, y - h.y + 1) < T.lightReach && clear(w, h.x, h.y - 1.1, x - Math.sign(x - h.x) * 0.12, clamp(h.y - 1.1, y0, y1)) };
   }
@@ -199,7 +200,7 @@ export function heroKit(w: World) {
   }
   if (k.tramps.length && (h.st === 'air' || h.st === 'pin' || h.st === 'fly')) {
     const q = onTo(w, h); if (q) {
-      const p = w.pal, two = has(w, 'x.double') && !!p && p.st === 'up' && !p.hold && Math.hypot(p.x - q.x, p.y - q.y) < 9, v = spring(w, h.vy, 17) * (two ? 1.42 : 1); fx(w, 'boing', q.x, q.y - BED, h.vy, -1); noise(w, q.x, q.y, 5, 'boing'); h.y = q.y - BED - 0.01; h.vy = -Math.min(v, 34); h.peak = h.y; h.glide = 0; w.stats.bounced++; if (h.st === 'pin' && h.g >= 0) w.guards[h.g].top = h.y; if (h.st === 'air') { h.leapt = true; h.sprung = true; h.h = 1.1; }
+      const p = w.pal, two = has(w, 'x.double') && !!p && p.st === 'up' && !p.hold && Math.hypot(p.x - q.x, p.y - q.y) < 9, v = spring(w, h.vy, 17) * (two ? 1.42 : 1); fx(w, 'boing', q.x, q.y - BED, h.vy, -1); noise(w, q.x, q.y, 5, 'boing'); h.y = q.y - BED - 0.01; h.vy = -Math.min(v, 34); h.peak = h.y; h.glide = 0; w.stats.bounced++; if (h.st === 'pin' && h.g >= 0) { const g = w.guards[h.g]; g.top = h.y; if (down(g)) { h.g = -1; h.st = 'air'; g.vy = h.vy * 0.75; g.vx = -h.f * 1.2; } } if (h.st === 'air') { h.leapt = true; h.sprung = true; h.h = 1.1; }
       if (two) { p.path = []; p.off = null; p.on = -1; p.x = q.x - h.f * 0.55; p.y = q.y - BED; p.as = 'air'; pair(w, 'x.double', q.x, q.y - 1); }
     }
   }
