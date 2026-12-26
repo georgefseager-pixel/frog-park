@@ -843,6 +843,20 @@ Three passes, asked for together: art, a sweep for mechanics that don't mesh, an
 - **Uses.** Two for anything that empties a room or gets you out of anywhere, three for one man at a time, five seconds between goes for anything that recharges and takes a man out. Measured by letting each power loose on three gunmen, near, far, ready and not. `test/uses.test.ts` holds it there.
 - **Fixed:** men flung at a window broke it and then bounced back in off the sill.
 
+**Added in 0.32.0: complications**
+- Beat a week and the next one starts by asking whether you'd like it harder. Pick up to three, or none. They give you nothing for it. The calendar, the front page and the death screen all show which ones you had, and a won week ticks off the ones you did it with. Practice has them too (`src/sim/woes.ts`, `test/woes.test.ts`).
+- None of them picks a play style for you. They change what you can count on.
+- **Blindness.** You see what's near you. Everything else is noises (`src/view/veil.ts`).
+- **Amnesia.** One power a night, never last night's, and it comes with more of its upgrades as the week goes on.
+- **Thin Skin.** One bullet will do it.
+- **Jitters.** Nothing slows down while you aim.
+- **Hiccups.** Now and then, with a warning ring first, and people hear them. A fright stops them for a bit. So does holding your breath.
+- **Insomnia.** Men you knock out get up again in half a minute, unless they're tied up.
+- **Under the Weather.** Lightning shows everyone where you are, thunder hides the noise, and it rains in through whatever you've broken (`src/view/weather.ts`).
+- **Paranoia.** You're being followed. A man in a mac goes everywhere you went, exactly the way you did it, eight seconds later. Stand about and he hits you. One punch puts him out; tie him up and they send another (`src/sim/tail.ts`).
+- **Monday Blues.** Monday starts as hard as Thursday.
+- Each has its own obituary.
+
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**
 
