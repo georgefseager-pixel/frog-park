@@ -1,4 +1,4 @@
-import { armed, breakPane, clean, clear, cutFloor, disarm, down, fair, free, fx, goTo, gripped, halt, has, hurt, kill, killHostage, knockOut, knockThrough, launch, mindAt, noise, offFlight, openDoor, ram, roomAt, route, say, sleep, spanOf, spot, stun, toAir, under, upright, type Cmd, type Guard, type World } from './sim';
+import { armed, breakPane, clean, clear, cutFloor, disarm, down, fair, free, fx, goTo, gripped, halt, has, hurt, kill, killHostage, knockOut, knockThrough, launch, letGo, mindAt, noise, offFlight, openDoor, ram, roomAt, route, say, sleep, spanOf, spot, stun, toAir, under, upright, type Cmd, type Guard, type World } from './sim';
 import { AMMO, FOCUS, spare, trained, type PowerId } from './powers';
 import { harm, things, whole, type Thing } from './wreck';
 import { isDying } from './mend';
@@ -258,7 +258,7 @@ function stepBall(w: World) {
   if (hard) for (const q of things(w.lv)) if (whole(w, q) && q.x0 < x1 && q.x1 > x0 && q.y0 < y - 0.4 && q.y1 > y - 2.2) harm(w, q, 9, go * 13, -4, true);
   for (const g of w.guards) if (upright(g) && !g.risen && g.gone <= 0 && g.nook === -1 && g.x > x0 - 0.2 && g.x < x1 + 0.2 && g.y > y - 1.9 && g.y < y + 0.6) { if (fair(w, g)) { fx(w, 'pounce', g.x, g.y - 1, v, g.id); ram(w, g, go * (hard ? 15 : 8), -4.5); } }
   for (const q of w.hostages) if ((q.st === 'held' || q.st === 'free') && q.x > x0 && q.x < x1 && q.y > y - 1.6 && q.y < y + 0.6 && !(q.st === 'free' && q.hide)) { q.vx = go * 7; w.stats.oops++; killHostage(w, q); }
-  if (h.st !== 'dead' && h.x > x0 - 0.2 && h.x < x1 + 0.2 && h.y > y - 1.9 && h.y - h.h < y - 0.45 && h.inv <= 0 && h.phase <= 0 && h.giant <= 0) { hurt(w, go); if ((h.st as string) !== 'dead') { h.booth = 0; if (h.nook >= 0) untuck(w, go); h.stair = -1; h.pipe = -1; if (h.st === 'ground') h.y -= 0.002; toAir(h); h.vx = go * 12; h.vy = -5; h.inv = Math.max(h.inv, 0.6); } }
+  if (h.st !== 'dead' && h.x > x0 - 0.2 && h.x < x1 + 0.2 && h.y > y - 1.9 && h.y - h.h < y - 0.45 && h.inv <= 0 && h.phase <= 0 && h.giant <= 0) { hurt(w, go); if ((h.st as string) !== 'dead') { h.booth = 0; if (h.nook >= 0) untuck(w, go); if (h.g >= 0) letGo(w); h.stair = -1; h.pipe = -1; if (h.st === 'ground') h.y -= 0.002; toAir(h); h.vx = go * 12; h.vy = -5; h.inv = Math.max(h.inv, 0.6); } }
   if (b.ph === 1 && (b.x - b.X) * b.d >= 0) { b.x = b.X; b.ph = 2; b.t = 0; fx(w, 'swung', b.x, y - 1.35, b.d); noise(w, b.x, y - 1, 16, 'smash'); if (has(w, 'crane.roof')) { const s = w.lv.solids.find((q) => q.k === 'slab' && Math.abs(q.y1 - (y - 3.1)) < 0.35 && b.x > q.x0 && b.x < q.x1); if (s && [1.6, 1.1, 0.8].some((r) => cutFloor(w, s, b.x - r, b.x + r))) { fx(w, 'smash', b.x, s.y0 + 0.15, 1); fx(w, 'smash', b.x + 0.9, s.y0 + 0.15, 1); noise(w, b.x, s.y0, 16, 'smash'); } } }
   if (b.ph === 3 && (b.x - b.x0) * -b.d > 7) w.ball = null;
 }
