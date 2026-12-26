@@ -16,7 +16,7 @@ export function extras(w: World, k: PowerId): Extra[] {
   if (u.rope) for (const q of w.hostages) if (q.st === 'held') out.push({ kind: 'rope', id: q.id, x: q.x, y: q.y - 0.7, label: u.rope }); return out;
 }
 /** The ones a tap would do from here: claws and electricity. */
-export function closeBy(w: World, k: 'claw' | 'volt'): Extra[] { const h = w.hero, R = k === 'claw' ? 2.1 : T.voltReach; return extras(w, k).filter((q) => Math.abs(q.x - h.x) < R && Math.abs(q.y + 0.9 - h.y) < 1.2 && (k === 'volt' || (q.x - h.x) * h.f > -0.35) && clear(w, h.x, h.y - h.h * 0.6, q.x, q.y)); }
+export function closeBy(w: World, k: 'claw' | 'volt'): Extra[] { const h = w.hero, R = k === 'claw' ? 2.1 : T.voltJump; return extras(w, k).filter((q) => Math.abs(q.x - h.x) < R && Math.abs(q.y + 0.9 - h.y) < 1.2 && (k === 'volt' || (q.x - h.x) * h.f > -0.35) && clear(w, h.x, h.y - h.h * 0.6, q.x, q.y)); }
 /** The ones this drag would do. The aim shows them, and the power uses the same answer. */
 export function aimed(w: World, k: PowerId, dx: number, dy: number): Extra[] {
   const all = extras(w, k); if (!all.length || k === 'tele') return []; const h = w.hero, m = Math.hypot(dx, dy) || 1, ux = dx / m, uy = dy / m, x = h.x, y = h.y - h.h * 0.6, box = (q: Extra) => (q.kind === 'loot' ? { x0: q.x - 0.5, x1: q.x + 0.5, y0: q.y - 0.7, y1: q.y + 1.1 } : { x0: q.x - 0.42, x1: q.x + 0.42, y0: q.y - 0.65, y1: q.y + 0.5 }), far = (q: Extra) => Math.hypot(q.x - x, q.y - y);

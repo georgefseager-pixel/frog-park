@@ -29,7 +29,7 @@ export const POWERS: Record<PowerId, Power> = {
   shadow: { from: 'occult', name: 'Shadow step', family: 'move', use: 'aim', does: 'Step from one shadow to another.', catch: '', how: '<b>Drag</b> to another shadow', suits: ['volt', 'tele'] },
   voice: { from: 'occult', name: 'Ventriloquism', family: 'control', use: 'aim', does: 'Put a voice anywhere. They\u2019ll go and look.', catch: '', how: '<b>Drag</b> to place the voice', suits: ['force', 'volt'] },
   tele: { from: 'occult', name: 'Telekinesis', family: 'control', use: 'aim', does: 'Snatch guns and work switches from across the room.', catch: '', how: '<b>Drag</b> to a gun, switch, door or window', suits: ['shadow'] },
-  volt: { from: 'rad', name: 'Electric touch', family: 'control', use: 'tap', big: true, does: 'Stun a man and put the lights out.', catch: '', how: '', suits: ['shadow', 'voice'] },
+  volt: { from: 'rad', name: 'Electric touch', family: 'control', use: 'tap', big: true, does: 'Stun the nearest man and put the lights out.', catch: '', how: '', suits: ['shadow', 'voice'] },
   force: { from: 'alien', name: 'Super strength', family: 'force', use: 'aim', big: true, does: 'Punch or throw a man across the room.', catch: 'Loud', how: '<b>Hit</b> him, or pin him and <b>drag to throw</b>', suits: ['voice', 'fly'] },
   skin: { from: 'alien', name: 'Tough skin', family: 'endure', use: 'keep', does: 'Shrug off the first hit.', catch: '', how: '', suits: ['force'] },
   hook: { from: 'gadget', name: 'Grapple', family: 'move', use: 'aim', big: true, does: 'Zip to any wall or ledge.', catch: '', how: '<b>Drag</b> to fire the line', suits: ['smoke', 'blade'] },
@@ -40,7 +40,7 @@ export const POWERS: Record<PowerId, Power> = {
   phase: { from: 'rad', name: 'Phasing', family: 'move', use: 'tap', big: true, does: 'Walk through walls. Bullets go through you.', catch: '', how: '', suits: ['volt', 'blast'] },
   mind: { lethal: 'Lethal', from: 'occult', name: 'Possession', family: 'control', use: 'aim', big: true, does: 'Turn a man on his friends.', catch: '', how: '<b>Drag</b> to a man', suits: ['hide', 'voice'] },
   rewind: { from: 'rad', name: 'Rewind', family: 'endure', use: 'tap', big: true, does: 'Take back the last three seconds.', catch: '', how: 'Everything goes back, <b>wounds too</b>', suits: ['speed', 'phase'] },
-  swap: { from: 'alien', name: 'Switch places', family: 'move', use: 'aim', big: true, does: 'Swap places with a man you can see.', catch: '', how: '<b>Drag</b> to a man', suits: ['fly', 'force'] },
+  swap: { from: 'alien', name: 'Switch places', family: 'move', use: 'aim', big: true, does: 'Swap places with a man.', catch: '', how: '<b>Drag</b> to a man', suits: ['fly', 'force'] },
   decoy: { from: 'gadget', name: 'Decoy', family: 'control', use: 'tap', big: true, does: 'Leave a copy of yourself for them to chase.', catch: '', how: 'Now <b>go somewhere else</b>', suits: ['smoke', 'bomb'] },
   hush: { from: 'occult', name: 'Hush', family: 'sense', use: 'tap', big: true, does: 'Make no sound at all for eight seconds.', catch: '', how: 'Break <b>anything</b>', suits: ['hide', 'shadow'] },
   claw: { from: 'beast', lethal: 'Lethal', name: 'Claws', family: 'force', use: 'tap', big: true, does: 'Cut down whoever is in front of you. Doors, too.', catch: '', how: '', suits: ['lunge', 'roar'] },
@@ -74,7 +74,7 @@ export const POWERS: Record<PowerId, Power> = {
   wolf: { from: 'beast', name: 'Wolf', family: 'force', use: 'tap', big: true, does: 'Whistle, and a wolf brings down the nearest man.', catch: '', how: '', suits: ['roar', 'bees'] },
   bees: { from: 'beast', name: 'Bees', family: 'control', use: 'aim', big: true, does: 'He drops his gun and runs. The bees don\u2019t stop.', catch: '', how: '<b>Drag</b> to a man', suits: ['wolf', 'web'] },
   duel: { from: 'skill', name: 'Challenge', family: 'force', use: 'aim', big: true, does: 'Call a man out. He puts his gun down, and the rest stand back and watch.', catch: '', how: '<b>Drag</b> to a man, then <b>beat him</b>', suits: ['counter', 'nerve'] },
-  link: { from: 'occult', name: 'Shared fate', family: 'control', use: 'aim', big: true, does: 'Tie two men together. Whatever happens to one happens to the other.', catch: '', how: '<b>Drag</b> to a man with a friend nearby', suits: ['hex', 'hide'] },
+  link: { from: 'occult', name: 'Shared fate', family: 'control', use: 'aim', big: true, does: 'Tie two men together. Whatever happens to one happens to the other.', catch: '', how: '<b>Drag</b> from one man to another', suits: ['hex', 'hide'] },
   drain: { from: 'occult', lethal: 'Lethal', name: 'Drain', family: 'endure', use: 'tap', big: true, does: 'Take a man\u2019s life. It mends one of your wounds.', catch: '', how: 'Get <b>close</b>', suits: ['hide', 'shadow'] },
   regrow: { from: 'beast', name: 'Grow back', family: 'endure', use: 'tap', big: true, does: 'Your wounds close up.', catch: '', how: '', suits: ['claw', 'bull'] },
   bull: { from: 'beast', name: 'Charge', family: 'force', use: 'tap', big: true, does: 'Put your head down and run through everyone. Doors, too.', catch: 'Loud', how: '', suits: ['regrow', 'roar'] },
@@ -123,6 +123,11 @@ export const FOCUS = { start: 2, max: 3, back: 2 };
 export const trained = (k: PowerId) => POWERS[k].from === 'skill';
 /** The two that deal with a crowd take both. */
 export const costs = (k: PowerId) => (k === 'quick' || k === 'breath' ? 2 : 1);
+/** Aimed at a man, and walls and floors don't come into it: they aren't really in the room with you. */
+export const THROUGH: PowerId[] = ['hex', 'mind', 'swap', 'abduct', 'link', 'sink', 'shark', 'bees', 'fan', 'duel', 'talk'];
+/** These go off all round you, next door included. */
+export const AROUND: PowerId[] = ['volt', 'roar', 'lift', 'magnet', 'look', 'forget', 'row'];
+export const walls = (k: PowerId) => (THROUGH.includes(k) || AROUND.includes(k) ? 'Works through walls' : '');
 /** The first use of a call is on the house: any power, if you're famous for them; any gadget, if you've the pockets. */
 export const onHouse = (k: PowerId, titles: string[], ups: string[]) => (!!AMMO[k] || trained(k)) && (titles.includes('super') || (ups.includes('p.belt') && POWERS[k].from === 'gadget'));
 /** Something here can be used up. */
