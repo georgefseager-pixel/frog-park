@@ -67,7 +67,7 @@ export const COMBOS: Record<ComboId, Combo> = {
   boogey: { name: 'Boogeyman', of: ['therapy', 'ghost'], line: 'Grown men are checking under their beds.', does: 'Take a man out unseen and the lights go out all along that floor' },
   people: { name: 'The People\u2019s Hero', of: ['badge', 'home'], line: 'There\u2019s a sandwich named after you.', does: 'Two officers come in with you. Batons only' },
   paragon: { name: 'Paragon', of: ['home', 'nokill'], line: 'The crooks send you Christmas cards.', does: 'The first one to die each call is only dying. Get there in time.' },
-  ball: { name: 'Wrecking Ball', of: ['super', 'cannon'], line: 'Estate agents follow you at a distance.', does: 'Men you hit go flying. Walls don\u2019t stop them' },
+  ball: { name: 'Wrecking Ball', of: ['super', 'cannon'], line: 'Estate agents follow you at a distance.', does: 'Men you hit go flying. Walls don\u2019t stop them. The damage is added up as you go' },
   villain: { name: 'Supervillain', bad: true, of: ['copkiller', 'butcher', 'nomercy'], line: 'You should probably get a chair that turns round.', does: 'Two henchmen come in with you. They shoot to kill' },
 };
 export const ALL_COMBOS = Object.keys(COMBOS) as ComboId[];

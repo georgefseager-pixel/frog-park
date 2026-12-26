@@ -19,6 +19,7 @@ const TURNS: Record<string, [number, string]> = {
   punt: [66, 'Over the bar'], boot: [62, 'Goal kick'], tripped: [48, 'Double knot'], skid: [46, 'Caution, wet floor'], hexed: [42, 'Ribbit'], abduct: [48, 'He\u2019ll be back'], sink: [52, 'Ground floor'], drain: [42, 'Just a nibble'],
   rise: [44, 'Up you get'], snagged: [50, 'Hanging about'], melt: [38, 'Somebody open a window'], guise: [24, 'That\u2019s his good suit'], butt: [46, 'Goat'], bees: [42, 'Bees'], slap: [36, 'Order, order'], swapped: [36, 'After you'],
   magnet: [34, 'I\u2019ll take those'], lift: [36, 'Heads up'], huff: [36, 'Bless you'], holed: [50, 'Catch'],
+  tunnelhit: [66, 'Mind your head'], bridgehit: [64, 'Low bridge'],
   gobble: [60, 'Eating between meals'], spatout: [58, 'Send it back'], chomp: [72, 'No swimming'], stuffed: [60, 'Put away'], photo: [44, 'One for the album'], swung: [74, 'Knocked through'], hurled: [58, 'Fully furnished'], sip: [40, 'Milk and two sugars'], changed: [40, 'Quick change'], answered: [40, 'It\u2019s for you'], kick: [26, 'Jumpers for goalposts'], pocket: [24, 'Keep the change'],
 };
 /** Things it's a shame to break, and worth watching you do it. */
@@ -50,7 +51,7 @@ export class Scout {
         if (pane) add(58 + Math.max(0, drop) * 5, 'crash', 'Straight through the window', e.x, e.y, e.g); if (n - this.wall < 45) add(70, 'wall', 'Straight through the wall', e.x, e.y, e.g);
         if (drop > 2.6) add(Math.min(68, 34 + drop * 7), 'drop', drop > 5.5 ? 'From a very great height' : 'From above', e.x, e.y, e.g);
       }
-      const turn = TURNS[e.name]; if (turn && !(e.name === 'rise' && !g?.risen) && !(e.name === 'swapped' && !h.kit.includes('swap')) && !(e.name === 'holed' && e.v === undefined)) { add(turn[0], e.name, turn[1], e.x, e.y, e.g); if (e.name === 'abduct') this.marks.push({ n: n + 70, v: 24, x: r(e.x), y: r(e.y - 1.5) }); }
+      const turn = TURNS[e.name]; if (turn && !(e.name === 'tunnelhit' && e.g === undefined) && !(e.name === 'rise' && !g?.risen) && !(e.name === 'swapped' && !h.kit.includes('swap')) && !(e.name === 'holed' && e.v === undefined)) { add(turn[0], e.name, turn[1], e.x, e.y, e.g); if (e.name === 'abduct') this.marks.push({ n: n + 70, v: 24, x: r(e.x), y: r(e.y - 1.5) }); }
       if (e.name === 'pounce' && w.wolf && Math.hypot(w.wolf.x - e.x, w.wolf.y - 0.6 - e.y) < 1.4) add(58, 'wolf', 'Good boy', e.x, e.y, e.g);
       if (e.name === 'smash') { this.wall = n; add(30, 'smash', 'That was a wall', e.x, e.y); }
       if (e.name === 'boom') this.box = n;

@@ -5,6 +5,7 @@ import { joined } from './titles';
 import { spare } from './mend';
 import { baton, clear, clout, DT, fair, fx, gunshot, has, lose, noise, openDoor, say, under, upright, type Guard, type Hero, type World } from './sim';
 import { pushed } from './pairs';
+import { clearance, flat } from './place';
 import { T } from './tuning';
 
 /** Your sidekick, an officer or a henchman. */
@@ -49,8 +50,8 @@ function follow(w: World, p: Pal) {
   const h = w.hero; p.px = p.x; p.py = p.y; if (p.hurt > 0) p.hurt -= DT; if (p.cd > 0) p.cd -= DT; if (p.shown > 0) p.shown -= DT; p.t += DT;
   if (p.st === 'dead' || (p.as === 'ground' && !under(w, p.x, p.y))) { if (p.st === 'dead') p.vx = toward(p.vx, 0, 9 * DT); if (!under(w, p.x, p.y)) { p.vy = Math.min(p.vy + T.gravity * DT, 26); p.y += p.vy * DT; for (const s of w.lv.solids) if (p.x > s.x0 && p.x < s.x1 && p.y > s.y0 && p.y - p.vy * DT <= s.y0 + 0.05) { p.y = s.y0; p.vy = 0; } } else p.vy = 0; if (p.st === 'dead') return; } else p.vy = 0;
   if (p.sort === 'side' && pushed(w)) { p.path = []; p.off = null; p.on = -1; p.hold = false; p.as = 'ground'; p.f = h.f; const X = h.x - h.f * 0.78; p.x += Math.max(-16 * DT, Math.min(16 * DT, X - p.x)); p.y = h.y; p.vx = h.vx; p.vy = 0; return; }
-  const last = p.path[p.path.length - 1], how = where(w); if (h.st !== 'dead' && (!last || Math.hypot(h.x - last.x, h.y - last.y) > 0.12 || last.s !== how)) { const o = last ?? { x: p.x, y: p.y, s: p.as }; if (how === 'ground' && o.s === how && Math.abs(o.y - h.y) < 0.1 && Math.abs(o.x - h.x) > 0.6 && walkable(w, o.x, h.x, h.y)) for (let x = o.x, d = Math.sign(h.x - o.x) * 0.3; Math.abs(h.x - x) > 0.4; ) p.path.push({ x: (x += d), y: h.y, s: how }); /* you were there and now you're here: he'll walk it */ retrace(w, p, { x: h.x, y: h.y, s: how }); }
-  p.vx = 0; const stands = p.as === 'ground';
+  const down = !!w.place && p.as === 'ground' && flat(w, p), last = p.path[p.path.length - 1], how = where(w); if (h.st !== 'dead' && (!last || Math.hypot(h.x - last.x, h.y - last.y) > 0.12 || last.s !== how)) { const o = last ?? { x: p.x, y: p.y, s: p.as }; if (how === 'ground' && o.s === how && Math.abs(o.y - h.y) < 0.1 && Math.abs(o.x - h.x) > 0.6 && walkable(w, o.x, h.x, h.y)) for (let x = o.x, d = Math.sign(h.x - o.x) * 0.3; Math.abs(h.x - x) > 0.4; ) p.path.push({ x: (x += d), y: h.y, s: how }); /* you were there and now you're here: he'll walk it */ retrace(w, p, { x: h.x, y: h.y, s: how }); }
+  p.vx = 0; if (down) { p.on = -1; return; } const stands = p.as === 'ground';
   if (!loyal(w, p)) { const m = w.crew.find((o) => o !== p && o.sort === p.sort && o.st === 'dead' && Math.abs(o.y - p.y) < 0.4); if (stands) { p.path.length = 0; p.on = -1; p.hold = !!m && Math.abs(m.x - p.x) < 0.9; if (m && !p.hold && walkable(w, p.x, m.x, p.y)) run(w, p, m.x - Math.sign(m.x - p.x) * 0.7, 5); return; } } // he's got his friend to see to
   if (stands && p.sort === 'hood' && !w.over && armed(w, p)) return;
   if (stands && !w.over) {
@@ -110,7 +111,7 @@ export function inWay(w: World, x: number, y: number, dx: number, dy: number): [
 export interface Drone { x: number; y: number; px: number; py: number; t: number; cd: number }
 /** Hovers at your shoulder and zaps whoever can see you. */
 export function stepDrone(w: World, zap: (g: Guard) => void) {
-  const q = w.drone, h = w.hero; if (!q) return; q.px = q.x; q.py = q.y; if ((q.t -= DT) <= 0 || h.st === 'dead') { fx(w, 'droned', q.x, q.y); w.drone = null; return; } if (q.cd > 0) q.cd -= DT;
+  const q = w.drone, h = w.hero; if (!q) return; q.px = q.x; q.py = q.y; if ((q.t -= DT) <= 0 || h.st === 'dead' || (w.place && clearance(w, q.x, q.y, 0.2) < 0.02)) { fx(w, 'droned', q.x, q.y); w.drone = null; return; } if (q.cd > 0) q.cd -= DT;
   const k = 1 - Math.exp(-DT * 5), o = w.decoy && !w.x.lap && has(w, 'x.strings') ? w.decoy : h, X = o.x - o.f * (o === h ? 0.7 : 0.1), Y = o.y - (o === h ? 2 : 2.35) + Math.sin(q.t * 4) * 0.08; q.x += (X - q.x) * k; q.y += (Y - q.y) * k; if (q.cd > 0) return;
   const g = w.guards.filter((o) => fair(w, o) && o.mind <= 0 && o.st !== 'stun' && o.st !== 'yield' && (o.seen || o.st === 'fight' || o.st === 'threat') && Math.hypot(o.x - q.x, o.y - 1 - q.y) < 9 && clear(w, q.x, q.y, o.x, o.y - 1.2)).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0];
   if (g) { q.cd = 2.2; w.ev.push({ k: 'beam', what: 'bolt', x: q.x, y: q.y, x2: g.x, y2: g.y - 1.1 }); fx(w, 'zapped', g.x, g.y - 1, 0, g.id); zap(g); }

@@ -3,7 +3,7 @@ import { isDying } from './mend';
 import type { Level, Rect, Solid } from './level';
 import { bridgeAt, mood, PARTS, rearOf, rigAt, ROAD, TAR, traffic, type Road } from './road';
 import { segBox } from './geom';
-import { DT, fair, free, fx, has, hurt, HW, kill, killHostage, knockOut, letGo, noise, recruit, roomAt, say, settled, toAir, upright, cutFloor, type Guard, type Hostage, type World } from './sim';
+import { down, DT, fair, free, fx, has, hurt, HW, kill, killHostage, knockOut, launch, letGo, noise, recruit, roomAt, say, settled, toAir, upright, cutFloor, type Guard, type Hostage, type World } from './sim';
 import { toward } from './geom';
 import { team } from './pal';
 import { T } from './tuning';
@@ -30,8 +30,26 @@ export const under = (w: World, x: number) => { const q = w.place && inTunnel(w.
 export const heading = (l: Level) => l.out?.rail?.f ?? 1;
 export const going = (w: World) => (w.lv.out?.rail ? SPEED * pace(w.lv, w.place!.t) : ROAD);
 export const overhead = (w: World, x: number, secs: number) => { const o = w.lv.out, t = w.place?.t ?? 0; return !!o?.rail ? under(w, x) || tunnelAt(w.lv, t, x) < secs : !!o?.road && bridgeAt(w.lv, t, x) < secs; };
-/** Everybody on the roof is lying flat with his eyes shut. */
-export const ducking = (w: World, g: Guard) => w.lv.out?.road ? g.y - 1.7 < w.lv.out.road.ceil && g.rope !== true && roomAt(w.lv, g.x, g.y - 0.8) < 0 && bridgeAt(w.lv, w.place!.t, g.x) < 0.7 : !!w.lv.out?.rail && g.y < -1 && roomAt(w.lv, g.x, g.y - 0.8) < 0 && under(w, g.x);
+/** How long before the roof of a tunnel, or a bridge, goes over this spot at head height. A lot, if he isn't up where it'd catch him. */
+export function clearance(w: World, x: number, y: number, tall = 1.7) {
+  const o = w.lv.out, c = (o?.rail ?? o?.road)?.ceil, t = w.place?.t ?? 0; if (c === undefined || y - tall >= c || (o!.road && y < c - 1.2) || roomAt(w.lv, x, y - 0.8) >= 0) return 99; return o!.rail ? tunnelAt(w.lv, t, x) : bridgeAt(w.lv, t, x);
+}
+/** Friends and hostages do as they're told: flat on the roof, hands on their heads. */
+export const flat = (w: World, b: { x: number; y: number }) => clearance(w, b.x, b.y) < DUCK;
+const DUCK = 0.9;
+/** He knows it's coming: he can see it, or he's nothing better to do than listen for the horn. A man who's after you isn't listening, and if he's facing you with his back to it, that's that. */
+const minds = (w: World, g: Guard) => !g.risen && (g.f === heading(w.lv) || !(g.st === 'fight' || g.fan > 0 || g.scroll > 0 || g.agog > 0 || g.turned > 0));
+/** Anybody up top throws himself flat for it, if he can and he's seen it coming. The rest of them get what you'd get. */
+function heads(w: World) {
+  const f = heading(w.lv), o = w.lv.out!; for (const g of w.guards) {
+    if (g.flat > 0 ? g.gone > 0 || g.rope || g.stair >= 0 || g.frog > 0 || g.float > 0 || !upright(g) : upright(g)) g.flat = 0; if (g.gone > 0 || g.rope || g.stair >= 0 || g.frog > 0 || g.low > 0 || !(upright(g) || g.st === 'lift')) continue;
+    const s = clearance(w, g.x, g.y); if (g.flat > 0) { g.flat = s > DUCK + 0.3 ? 0 : g.flat + DT; continue; } if (s > DUCK) { if (!w.ghost && s < 1.6 && g.st === 'fight' && g.seen && !minds(w, g) && !w.told.includes('roof')) { w.told = [...w.told, 'roof']; say(w, g, OBLIVIOUS[(w.tick + g.id) % OBLIVIOUS.length]); } continue; }
+    if (g.st !== 'stun' && g.st !== 'lift' && g.float <= 0 && minds(w, g)) { g.flat = DT; g.aimT = 0; g.vx = 0; continue; } if (s > 0.02) continue;
+    const mine = g.st !== 'fight'; if (w.hero.grip === g.id) w.hero.grip = -1; g.float = 0; fx(w, o.rail ? 'tunnelhit' : 'bridgehit', g.x, g.y - 1.4, 0, g.id); knockOut(w, g, false, mine); // if he could have got down but for you, he's yours; if he just wasn't looking, that's between him and the tunnel
+    if (down(g)) { launch(g, -f * 13, -1.5); g.flat = -1; } else { g.flat = DT; g.vx = -f * 8; } // he won't make the same mistake with the rest of it
+  }
+}
+const OBLIVIOUS = ['You\u2019re out of roof.', 'Look at me when I\u2019m talking to you.', 'Nowhere to go now, is there?'];
 /** Up where the wind is. */
 export const windy = (w: World) => !!w.lv.out?.rail && w.hero.y < -2 && roomAt(w.lv, w.hero.x, w.hero.y - 0.8) < 0;
 /** Off the train, or swept off it: you catch hold at the back, the worse for it. Unless you fell, and you've got something to catch it with. */
@@ -85,7 +103,7 @@ export const alight = (w: World, x: number) => (w.lv.out?.road ? { x: rigAt(w.lv
 const behind = (w: World) => { const B = w.lv.building; return heading(w.lv) > 0 ? w.hero.x < B.x0 + 0.2 : w.hero.x > B.x1 - 0.2; };
 function train(w: World, dt: number) {
   const p = w.place!, r = w.lv.out!.rail!, h = w.hero, go = pace(w.lv, p.t), n = r.tunnels.findIndex((q) => p.t < q);
-  if (n >= 0 && r.tunnels[n] - p.t < WARN && p.warned !== n) { p.warned = n; fx(w, 'horn', h.x, h.y); const g = w.guards.find((o) => upright(o) && o.y < -1 && roomAt(w.lv, o.x, o.y - 0.8) < 0); if (g) say(w, g, 'Tunnel!'); }
+  if (n >= 0 && r.tunnels[n] - p.t < WARN && p.warned !== n) { p.warned = n; fx(w, 'horn', h.x, h.y); const up = w.guards.filter((o) => upright(o) && o.st !== 'stun' && o.y < -1 && roomAt(w.lv, o.x, o.y - 0.8) < 0 && minds(w, o)), g = up.find((o) => o.y - 1.7 < r.ceil) ?? up[0]; if (g) say(w, g, 'Tunnel!'); } heads(w);
   if (!p.on && p.t >= r.stop) { p.on = true; if (!w.cleared && !w.over && !w.ghost) { fx(w, 'boarding', r.on.x, r.on.y); const s = r.on.x + r.f * 2.7; for (let i = 0; i < r.more; i++) { const x = r.on.x + r.f * i * 0.35, g = recruit(w.lv, w.city, { kind: i % 2 ? 'thug' : 'gun', x, y: 0, f: r.f, a: Math.min(s - r.f * 0.8, s + r.f * 5), b: Math.max(s - r.f * 0.8, s + r.f * 5), wait: 2 + i }, w.guards.length, w.titles); Object.assign(g, { st: 'search', wary: 1, urge: 0, t: -6, delay: 0.5 + i * 0.7, tx: s + r.f * (14 + i * 9), ty: 0 }); w.guards = [...w.guards, g]; if (!i) say(w, g, 'We got your message.'); } } }
   // nobody who comes off it keeps up with it
   if (go > 0.05) for (const g of w.guards) if (g.y > 1 && g.st !== 'away' && g.gone <= 0 && g.st !== 'pinned' && g.st !== 'held' && Math.abs(g.x) < 200) { if (upright(g)) knockOut(w, g, false); g.found = true; g.x -= r.f * SPEED * go * dt; } if (go > 0.05) for (const q of w.chairs) if (q.y > 1 && h.seat !== q.id) q.x -= r.f * SPEED * go * dt;
@@ -135,7 +153,7 @@ function rolled(w: World) {
 function onRoad(w: World, r: Road, dt: number) {
   const h = w.hero, p = w.place!; if (h.st === 'dead' && h.y > TAR - 0.1 && !p.left) { p.left = true; h.vx = 0; }
   for (const g of w.guards) if (g.y > TAR - 0.15 && g.st !== 'away' && g.gone <= 0 && g.st !== 'pinned' && g.st !== 'held' && Math.abs(g.x) < 220) { if (upright(g)) knockOut(w, g, false); g.found = true; g.x -= ROAD * dt; } // nobody who comes off keeps up
-  const n = r.bridges.findIndex((q) => p.t < q); if (n >= 0 && p.go && r.bridges[n] - p.t < 2.6 && p.warned !== n && !w.over) { p.warned = n; if (!w.ghost) fx(w, 'horn', h.x, h.y); const g = w.guards.find((o) => upright(o) && o.y - 1.7 < r.ceil && roomAt(w.lv, o.x, o.y - 0.8) < 0); if (g && !w.ghost) say(w, g, 'Bridge!'); }
+  const n = r.bridges.findIndex((q) => p.t < q); if (n >= 0 && p.go && r.bridges[n] - p.t < 2.6 && p.warned !== n && !w.over) { p.warned = n; if (!w.ghost) fx(w, 'horn', h.x, h.y); const g = w.guards.find((o) => upright(o) && o.st !== 'stun' && minds(w, o) && o.y - 1.7 < r.ceil && roomAt(w.lv, o.x, o.y - 0.8) < 0); if (g && !w.ghost) say(w, g, 'Bridge!'); } heads(w);
   if (p.sw || p.left || w.over || h.st === 'dead') return; if (h.haste <= 0 && h.st !== 'fly' && h.y > TAR - 0.06 && (h.st !== 'air' || h.vy >= 0)) return spilled(w);
   if (h.y - h.h < r.ceil && h.phase <= 0 && h.tiny <= 0 && roomAt(w.lv, h.x, h.y - 0.8) < 0 && h.y > r.ceil - 1.2 && bridgeAt(w.lv, p.t, h.x) < 0.02) spilled(w, true);
 }

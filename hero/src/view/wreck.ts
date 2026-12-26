@@ -1,6 +1,7 @@
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import type { Ev, World } from '../sim/sim';
 import type { Level, Room } from '../sim/level';
+import { joined } from '../sim/titles';
 import { hovering, pounds, things, type Stuff, type Thing } from '../sim/wreck';
 import { possessed } from './famous';
 import { dress, lamp, Lit, painting, pick, USUAL, vanSays } from './decor';
@@ -173,7 +174,7 @@ export class Wreck {
   private trim() { while (this.pieces.length > 230) { let k = -1, a = 1e9; for (let i = 0; i < 90; i++) { const v = this.pieces[i].w * this.pieces[i].h; if (v < a) { a = v; k = i; } } this.pieces[k].g.destroy({ children: true }); this.pieces.splice(k, 1); } }
   // ---------------------------------------------------------------- things happening
   event(w: World, e: Ev) {
-    if (e.k === 'wreck') {
+    this.tab = joined(w.titles, 'ball'); if (e.k === 'wreck') {
       const p = this.of(e.i); if (p) { this.hit(p, w.harm[e.i] ?? 0, e.vx, e.vy, false); if (e.done) { this.bill(p.q.cost, e.x, p.q.y0); if (p.q.hp > 1) for (const d of this.decos) if (d.x0 < p.q.x1 + 0.3 && d.x1 > p.q.x0 - 0.3 && d.y0 < p.q.y1 && d.y1 > p.q.y0 - 0.5 && Math.random() < 0.35) this.drop(d, e.vx * 0.3, -1); } return; }
       const b = this.lampOf(e.i); if (b && !b.seen) { this.pop(b, e.vx, e.vy, false); if (this.sumT > 0) this.bill(85, e.x, b.y + 0.6); } return;
     }
@@ -191,8 +192,8 @@ export class Wreck {
     for (const l of this.leaves) { const k = ok(l.x, l.y); if (!k) continue; l.still = false; l.t = 0; l.vx += (side || Math.sign(l.x - x) || 1) * v * k * rnd(0.6, 1.5); l.vy -= v * k * rnd(0.4, 1.2); }
     if (v > 2.4) for (const d of this.decos) if (d.g.visible) { const X = (d.x0 + d.x1) / 2, Y = (d.y0 + d.y1) / 2, k = ok(X, Y); if (k && Math.random() < k) this.drop(d, (side || Math.sign(X - x) || 1) * v * 0.35, -1); }
   }
-  /** What that's come to. */
-  private bill(n: number, x: number, y: number) { if (this.sumT <= 0) { this.sum = 0; this.sumX = x; this.sumY = y - 0.5; } this.sum += n; this.sumT = 1.7; this.sumK = 1; this.sumX += (x - this.sumX) * 0.5; this.sumY += (y - 0.5 - this.sumY) * 0.5; this.queue = 1; }
+  /** What that's come to. Only a Wrecking Ball wants to know. */ private tab = false;
+  private bill(n: number, x: number, y: number) { if (!this.tab) return; if (this.sumT <= 0) { this.sum = 0; this.sumX = x; this.sumY = y - 0.5; } this.sum += n; this.sumT = 1.7; this.sumK = 1; this.sumX += (x - this.sumX) * 0.5; this.sumY += (y - 0.5 - this.sumY) * 0.5; this.queue = 1; }
   private counter(dt: number) {
     if (this.sumT <= 0) return; this.sumT -= dt; this.sumK *= Math.exp(-dt * 9); if (!this.label) { this.label = new Text({ text: '', style: { fontFamily: 'Anton', fontSize: 40, fill: 0xffffff, stroke: { color: 0x0b1022, width: 7, join: 'round' }, letterSpacing: 1 }, resolution: 1.5 }); this.label.anchor.set(0.5, 1); this.top.addChild(this.label); }
     const t = this.label; t.visible = this.sumT > 0; if (this.queue) { this.queue = 0; t.text = pounds(this.sum); t.tint = this.sum >= 100000 ? 0xff8a5c : this.sum >= 10000 ? 0xffd34d : 0xfff3cf; } const k = clamp(0.3 + Math.log10(Math.max(10, this.sum)) * 0.1, 0.45, 1); t.scale.set(k * (1 + this.sumK * 0.35)); t.rotation = this.sumK * 0.05 * (Math.floor(this.sum) % 2 ? 1 : -1); t.position.set(this.sumX * S, (this.sumY - (1.7 - this.sumT) * 0.12) * S); t.alpha = clamp(this.sumT / 0.35, 0, 1);
