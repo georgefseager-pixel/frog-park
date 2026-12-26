@@ -814,6 +814,8 @@ Three passes, asked for together: art, a sweep for mechanics that don't mesh, an
 - **Smoke, explosions and wind** (`smoke.ts`) are one cut-out shape with a scalloped edge, not a pile of see-through circles.
 - **The wolf** (`wolf.ts`) gallops, leaps, sits and howls.
 
+- **Speed.** All that art cost half as much again to paint, so: scenery is packed once and only painted where it can be seen (`Still` in `street.ts`), the haze is baked into the buildings' colours, lamps and shadows in rooms off the screen are skipped, and so is drawing men who aren't in the picture. Back to what 0.29.0 cost, give or take a tenth.
+
 *Sweep*
 - `test/mesh.test.ts` uses every power on a man in each of nine states (frozen, webbed, a frog, covered in bees, floating, giving up, on your side, on the stairs, fighting), and uses every power while you're in the middle of each of the others that takes over your body. One list says who a power can pick, and one function says what being dazed is.
 - **Same code, same building.** Browsers sort differently, so a code could give two people two buildings. It can't now (`test/same.test.ts`).
