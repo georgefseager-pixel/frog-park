@@ -350,7 +350,7 @@ export class Scene {
     { const p = this.odd.manner(w, g, r, this.time, g.stair >= 0 ? this.rise(w, g.stair, g.f) : 0); if (p) return p; }
     if (g.st === 'ko' && g.snag) return pose({ rot: 3.14 + Math.sin(this.time * 2.2 + g.id) * 0.06, hl: [-0.1, 1.98], hr: [0.14, 2.02], fl: [0, 0], fr: [0.3, 0.42] });
     if (g.st === 'ko' && g.tied) return pose({ hip: [-0.06, 0.53], neck: [0.06, 1.02], head: [0.17, 1.13], hl: [-0.24, 0.6], hr: [-0.22, 0.56], fl: [-0.5, 0], fr: [-0.46, 0], tl: -1.1, tr: -1.1 });
-    { const t = this.heaved.get(g.id); if (t !== undefined) { if (t < 0.46 && upright(g) && g.st !== 'stun') { this.heaved.set(g.id, t + this.gdt); return heavePose(t); } this.heaved.delete(g.id); } }
+    { const t = this.heaved.get(g.id); if (t !== undefined) { if (t < 0.46 && upright(g) && g.st !== 'stun') { r.limp.up = null; this.heaved.set(g.id, t + this.gdt); return heavePose(t); } this.heaved.delete(g.id); } }
     { const c = w.chats.length && g.stair < 0 && (g.st === 'calm' || g.st === 'yield') ? chatOf(w, g) : undefined; if (c) return attending(w, g, c, this.time); }
     if (g.st === 'yield' && g.sworn) return Math.abs(g.vx) > 0.3 ? walkPose(r.ph, pace(r.v)) : g.sermon >= 0 ? this.idle(g) : g.sworn === 1 ? sat(this.time + g.id, upTo(w, g)) : knelt(this.time + g.id, upTo(w, g));
     if (g.st === 'yield') { const s = Math.sin(this.time * 11) * 0.01; if (Math.abs(g.vx) > 0.3) { const a = r.ph * 1.0, u = Math.sin(a) * 0.26, v = Math.max(0, Math.cos(a)) * 0.1, z = Math.max(0, -Math.cos(a)) * 0.1; return pose({ neck: [0.03, 1.4], head: [0.06, 1.6], hl: [-0.28, 1.84], hr: [0.3, 1.86], fl: [u, v], fr: [-u, z] }); } return pose({ neck: [-0.04, 1.4], head: [-0.03, 1.6], hl: [-0.3, 1.86 + s], hr: [0.28, 1.88 - s], fl: [-0.18, 0], fr: [0.16, 0] }); }
@@ -769,6 +769,7 @@ case 'hang': return hangPose(h.x * h.f);
         const m = Math.hypot(ux, uy) || 1, L = 0.62; ux /= m; uy /= m; if (hit > 0.8 && hit < 1.6) this.hit2.streak('b' + e.id, X / S + ux * L, Y / S + uy * L, 0.13, 0xffffff);
         if (e.kind !== 'look' || e.radioed) weapon(g, HELD[e.kind], X, Y, ux, uy, e.f); else if (e.st !== 'calm') { const D2 = new Draw(g), a = X / S, b = Y / S, on = e.st === 'fight'; D2.rr(a - 0.045, b - 0.13, 0.09, 0.19, 0.02, 0x1a1d28).r(a - 0.025, b - 0.1, 0.05, 0.05, 0x59647c).l([a + 0.025, b - 0.12, a + 0.03, b - 0.3], 0.016, 0x1a1d28).c(a + 0.03, b - 0.31, 0.02, on ? 0xff3b4e : 0x59647c); if (on) for (const k of [0, 0.5]) { const t = (this.time * 1.6 + k) % 1; D2.o(a + 0.03, b - 0.31, 0.08 + t * 0.4, 0.02, 0xff3b4e, (1 - t) * 0.8); } }
       }
+      if ((this.heaved.get(e.id) ?? 9) < 0.2) continue; // got his hands full
       if (e.kind === 'shot' && e.st === 'fight' && e.aimT > 0.02) { // the whole spread, so you know what to get out of
         const ox = x + e.adx * 0.55, oy = y - 1.4 + e.ady * 0.55, full = T.aimRaise + T.shotSteady * steady(w), k = clamp(e.aimT / full, 0, 1), p = [ox * S, oy * S]; for (const a of [-0.13, -0.065, 0, 0.065, 0.13]) { const ca = Math.cos(a), sa = Math.sin(a), qx = (e.adx * ca - e.ady * sa) * T.shotRange, qy = (e.adx * sa + e.ady * ca) * T.shotRange, q = reach(w, ox, oy, qx, qy); p.push((ox + qx * q) * S, (oy + qy * q) * S); }
         cg.poly(p).fill({ color: e.aimT > full - T.aimLock ? 0xffffff : C.danger, alpha: 0.12 + k * 0.45 }); continue;

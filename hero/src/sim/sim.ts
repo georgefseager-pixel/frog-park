@@ -60,9 +60,9 @@ export interface Hostage extends Walker { st: 'held' | 'free' | 'safe' | 'dead';
 /** What's become of him so far. Kept apart from the rest of him: past 123 fields, copying a man takes thirty times as long. */
 export interface Was {
   /** On to you, right now or the last time anybody asked. */ onto: boolean; /** How often he's been hurled across a room. Nobody survives a second go. */ tossed: number; /** On the end of your line, and about to meet you. */ reeled: boolean; /** By the goat. */ gored: boolean; /** Won't take the stairs yet. */ balk: boolean; /** By one of his friends, who's seen the state of him. */ eyed: boolean;
-  /** He's seen what a goat can do. */ wise: boolean; /** Somebody's been at his shoes. */ laced: boolean; /** You've had the bullets out of it, and he doesn't know. */ dud: boolean; /** Somebody's gone off in his clothes. */ robbed: boolean; /** You brought him back. */ mended: boolean; /** The one you drained. */ sapped: boolean; /** Hands over his head. */ cower: boolean; /** Flat on his back. */ floored: boolean;
+  /** He's seen what a goat can do. */ wise: boolean; /** Somebody's been at his shoes. */ laced: boolean; /** You've had the bullets out of it, and he doesn't know. */ dud: boolean; /** Somebody's gone off in his clothes. */ robbed: boolean; /** You brought him back. */ mended: boolean; /** The one you drained. */ sapped: boolean; /** Hands over his head. */ cower: boolean; /** Flat on his back. */ floored: boolean; /** You've had him down twice now, and he's coming up swinging. */ keen: boolean;
 }
-export const was0 = (): Was => ({ onto: false, tossed: 0, reeled: false, gored: false, balk: false, eyed: false, wise: false, laced: false, dud: false, robbed: false, mended: false, sapped: false, cower: false, floored: false });
+export const was0 = (): Was => ({ onto: false, tossed: 0, reeled: false, gored: false, balk: false, eyed: false, wise: false, laced: false, dud: false, robbed: false, mended: false, sapped: false, cower: false, floored: false, keen: false });
 export interface Guard extends Walker {
   was: Was;
   /** Out cold on a flight of stairs, and on his way to the bottom of it. */ slip: number;
@@ -342,7 +342,7 @@ function crash(w: World, h: { x: number; y: number } = w.hero) {
   if (!w.titles.includes('cannon')) return; for (const g of w.guards) if (fair(w, g) && g.st !== 'yield' && g.st !== 'stun' && Math.hypot(g.x - h.x, g.y - h.y) < 5 && clear(w, h.x, h.y - 0.7, g.x, g.y - 1)) stun(g, 1.6);
 }
 /** Dazed. A second knock never cuts the first one short, and he's not coming round while he's still stuck to something. */
-export const stun = (g: Guard, t: number) => { if (g.st === 'yield') g.meek = true; g.t = Math.max(t, g.st === 'stun' ? g.t : 0, stuckFor(g)); g.st = 'stun'; g.aimT = 0; g.job = 'none'; g.stoop = 0; };
+export const stun = (g: Guard, t: number) => { if (g.st === 'yield') g.meek = true; g.was.keen = false; g.t = Math.max(t, g.st === 'stun' ? g.t : 0, stuckFor(g)); g.st = 'stun'; g.aimT = 0; g.job = 'none'; g.stoop = 0; };
 /** Another one, on top of the last. */
 export const more = (g: Guard, t: number) => stun(g, t + (g.st === 'stun' ? Math.max(0, g.t) : 0));
 const stuckFor = (g: Guard) => Math.max(g.ice, g.web, g.frog, g.bees, 0);
@@ -1036,12 +1036,12 @@ function bottom(w: World) {
 }
 export function letGo(w: World) {
   const h = w.hero, g = w.guards[h.g]; if (h.tumble > 0) bottom(w); h.g = -1; if (h.st === 'pin' || h.st === 'choke') { h.st = 'ground'; h.t = 0; }
-  if (g && (g.st === 'pinned' || g.st === 'held')) { g.low = g.braced > 0 ? T.upAgain : 0.55; stun(g, g.braced > 0 ? T.upAgain : 1.1); g.vx = 0; g.braced = T.braced; }
+  if (g && (g.st === 'pinned' || g.st === 'held')) { const again = g.braced > 0; g.low = again ? T.upAgain : 0.55; stun(g, again ? T.upAgain : 1.1); g.was.keen = again; g.vx = 0; g.braced = T.braced; }
 }
-/** He's not falling for that twice: come at his face and he catches you and puts you back where you came from. Come from behind, or drop on him, and he can't. */
-export const ready4 = (w: World, g: Guard) => { const h = w.hero; return g.braced > 0 && g.flat <= 0 && (g.st === 'fight' || g.st === 'threat') && g.stair < 0 && !h.maul && !h.hung && h.tool !== 'force' && h.hid <= 0 && (h.x - g.x) * g.f > -0.1 && h.vy < Math.abs(h.vx); };
+/** He's not falling for that twice: come at his face and he catches you and puts you back where you came from. Come from behind, or drop on him, and he can't. The third time, he doesn't even wait to be up. */
+export const ready4 = (w: World, g: Guard) => { const h = w.hero; return g.braced > 0 && g.flat <= 0 && (g.st === 'stun' ? g.was.keen && stuckFor(g) <= 0 && g.float <= 0 : (g.st === 'fight' || g.st === 'threat') && (h.x - g.x) * g.f > -0.1) && g.stair < 0 && !h.maul && !h.hung && h.tool !== 'force' && h.hid <= 0 && h.vy < Math.abs(h.vx); };
 function heave(w: World, g: Guard) {
-  const h = w.hero, d = Math.sign(h.x - g.x) || -g.f; h.st = 'air'; h.g = -1; h.h = 1.1; h.t = 0; h.coyote = 0; h.leapt = false; h.vx = d * T.heaveX; h.vy = T.heaveY; h.peak = h.y; h.mighty = h.up = 0; g.f = d; g.aimT = 0; g.vx = 0; g.cd = Math.max(g.cd, 0.2);
+  const h = w.hero, d = Math.sign(h.x - g.x) || -g.f; if (g.st === 'stun') { turn(w, g); g.low = 0; } h.st = 'air'; h.g = -1; h.h = 1.1; h.t = 0; h.coyote = 0; h.leapt = false; h.vx = d * T.heaveX; h.vy = T.heaveY; h.peak = h.y; h.mighty = h.up = 0; g.f = d; g.vx = 0; if (g.kind === 'thug' || g.kind === 'look') g.aimT = 0; g.cd = Math.max(g.cd, 0.2); // his hands are full for a moment, but he hasn't forgotten where he was pointing it
   fx(w, 'heave', g.x, g.y - 1, d, g.id); noise(w, g.x, g.y, 6, 'scuffle', g.id); say(w, g, ['You\u2019ve done that one.', 'Off you go.', 'I was ready for that.'][(g.id + w.tick) % 3]);
 }
 /** Put down by his own friends. */
@@ -1164,8 +1164,9 @@ const mayLeave = (w: World) => !w.lv.sealed && !stuck(w) && !ticking(w) && !(w.t
 function pounceCheck(w: World): boolean {
   const h = w.hero; if (Math.hypot(h.vx, h.vy) < T.pounceSpeed && !h.hung) return false;
   for (const g of w.guards) {
-    if (!upright(g) || g.risen || g.gone > 0 || ally(w, g) || (g.spat > 0 && has(w, 'x.trip')) || Math.abs(g.x - h.x) > HW * 2 + 0.12 || h.y < g.y - 1.85 || h.y - h.h > g.y) continue;
-    if (!clear(w, h.x, h.y - 0.5, g.x, g.y - 0.9)) continue; if (repel(w, g)) return true; if (nudged(w, g) || (g.float > 0 && g.puck > 0)) continue; if (h.tiny > 0 && h.vy > 1 && h.y < g.y - 0.7 && has(w, 'x.paper')) { fx(w, 'pounce', g.x, g.y - 1.4, 11, g.id); fx(w, 'thump', g.x, g.y); noise(w, g.x, g.y, 6, 'thud'); pair(w, 'x.paper', h.x, h.y - 0.3); knockOut(w, g, true); h.vy = -5.5; h.vx *= 0.5; h.peak = h.y; h.leapt = true; return true; } if (ready4(w, g)) { heave(w, g); return true; }
+    const apart = Math.abs(g.x - h.x) > HW * 2 + 0.12 || h.y < g.y - 1.85 || h.y - h.h > g.y; if (g.id === w.k.off) { if (apart || (h.vy > 0 && h.y < g.y - 0.5)) w.k.off = -1; /* or straight up and back down on him */ else continue; }
+    if (apart || !upright(g) || g.risen || g.gone > 0 || ally(w, g) || (g.spat > 0 && has(w, 'x.trip'))) continue;
+    if (!clear(w, h.x, h.y - 0.5, g.x, g.y - 0.9)) continue; if (repel(w, g)) return true; if (nudged(w, g) || (g.float > 0 && g.puck > 0)) continue; if (h.tiny > 0 && h.vy > 1 && h.y < g.y - 0.7 && has(w, 'x.paper')) { fx(w, 'pounce', g.x, g.y - 1.4, 11, g.id); fx(w, 'thump', g.x, g.y); noise(w, g.x, g.y, 6, 'thud'); pair(w, 'x.paper', h.x, h.y - 0.3); knockOut(w, g, true); h.vy = -5.5; h.vx *= 0.5; h.peak = h.y; h.leapt = true; return true; } if (ready4(w, g)) { if ((g.x - h.x) * h.vx < 0) continue; /* you're on your way out */ heave(w, g); return true; }
     if (g.ice > 0) { knockOut(w, g, false); noise(w, g.x, g.y, 8, 'scuffle'); continue; }
     const on = g.stair, s = w.lv.stairs[on], part = s ? (s.y0 - g.y) / (s.y0 - s.y1) : 0; g.knew = knows(g); ambush(w, g); if (on >= 0) { g.top = s.y0; g.stair = -1; } // off the stairs isn't off a ledge
     h.glide = 0; h.st = 'pin'; h.t = 0; h.g = g.id; h.hits = 0; h.h = 0.8; h.vx *= 0.85; h.vy *= 0.6; h.leapt = false; h.peak = Math.min(h.peak, h.y);
@@ -1202,7 +1203,7 @@ function stepHero(w: World, c: Cmd) {
   if (h.mount >= 0 && h.st !== 'ground' && h.st !== 'air') dismount(w); if (h.seat >= 0 && h.st !== 'ground' && h.st !== 'air') getUp(w);
   if (c.leap && bumping(w)) { /* hold on */ } else if (c.leap && h.seat >= 0 && h.jet > 0) squirt(w, c.leap); else if (c.leap && canLeap(h)) {
     w.stats.leaps++; if (h.mount >= 0) { dismount(w); h.y -= 0.3; } if (h.seat >= 0) getUp(w, -Math.sign(c.leap[0]) * 3);
-    if (h.st === 'pin') letGo(w);
+    w.k.off = h.st === 'pin' ? h.g : -1; if (h.st === 'pin') letGo(w);
     const stood = h.st === 'ground' || h.st === 'pin', up = h.st === 'hang'; h.roll = h.rush = 0; h.vx = c.leap[0]; h.vy = c.leap[1];
     toAir(h); h.leapt = true; h.coyote = 0; h.pipe = -1; h.mighty = h.tool === 'force' && has(w, 'force.break') ? 3 : 0; if (h.mighty) using(w, 'force'); if (Math.abs(h.vx) > 0.3) h.f = Math.sign(h.vx);
     h.hung = up; if (stood) h.y -= 0.002; h.glide = 0;
@@ -1346,7 +1347,7 @@ function stepHero(w: World, c: Cmd) {
       h.still -= DT;
       const calm = Math.abs(h.vx) < 1 && !fell;
       if (calm && dir && Math.abs(mx) > 0.3 && h.t > 0.15) { letGo(w); h.st = 'ground'; h.t = 0; h.h = 1.1; break; }
-      if (g.st === 'pinned' && h.t > (g.braced > 0 && calm ? T.wriggle : T.struggle)) { letGo(w); soon(g, 0.5); toAir(h); h.vx = -h.f * 3; h.vy = -3; h.leapt = true; fx(w, 'thump', h.x, h.y); }
+      if (g.st === 'pinned' && h.t > (g.braced > 0 && calm ? T.wriggle : T.struggle)) { letGo(w); soon(g, 0.5); toAir(h); w.k.off = g.id; h.vx = -h.f * 3; h.vy = -3; h.leapt = true; fx(w, 'thump', h.x, h.y); }
       break;
     }
     case 'strike': {
@@ -1574,7 +1575,7 @@ function fire(w: World, g: Guard, ax: number, ay: number, L: number, heavy: bool
   const x = from ? from[0] : g.x + g.adx * 0.55, y = from ? from[1] : g.y - 1.4 + g.ady * 0.55, dx = ax * L, dy = ay * L;
   let t = Math.min(1, reach(w, x, y, dx, dy)), who = -2, host = -1, mate: Pal | null = null; const h = w.hero;
   if (h.st !== 'dead' && h.phase <= 0 && !(g.cop && mood(w) > -2)) { const k = segBox(x, y, dx, dy, { x0: h.x - HW, x1: h.x + HW, y0: h.y - h.h, y1: h.y }); if (k < t) { t = k; who = -1; } }
-  for (const o of w.guards) if (o !== g && o.st !== 'dead' && o.st !== 'ko' && !(o.cop === g.cop && g.mind <= 0 && (abreast(g, o, ax, ay) || (w.cops?.in && Math.hypot(o.x - g.x, o.y - g.y) < 0.95)))) { const k = segBox(x, y, dx, dy, { x0: o.x - 0.25, x1: o.x + 0.25, y0: o.y - (o.st === 'pinned' ? 0.35 : 1.7), y1: o.y }); if (k < t) { t = k; who = o.id; } }
+  for (const o of w.guards) if (o !== g && o.st !== 'dead' && o.st !== 'ko' && !(o.cop === g.cop && g.mind <= 0 && (abreast(g, o, ax, ay) || (w.cops?.in && Math.hypot(o.x - g.x, o.y - g.y) < 0.95)))) { const k = segBox(x, y, dx, dy, { x0: o.x - 0.25, x1: o.x + 0.25, y0: o.y - (o.st === 'pinned' || o.low > 0 ? 0.35 : 1.7), y1: o.y }); if (k < t) { t = k; who = o.id; } }
   for (const q of w.hostages) if (q.st === 'held' || q.st === 'free') { const k = segBox(x, y, dx, dy, { x0: q.x - 0.22, x1: q.x + 0.22, y0: q.y - (q.st === 'held' || q.hide ? 1.2 : 1.65), y1: q.y }); if (k < t) { t = k; who = -3; host = q.id; } }
   const pit = w.hole && !w.hole.out ? w.hole : null, near = pit ? clamp(((pit.x - x) * dx + (pit.y - y) * dy) / (dx * dx + dy * dy), 0, t) : 0; if (pit && Math.hypot(x + dx * near - pit.x, y + dy * near - pit.y) < holeSize(w) * 0.6) { pit.lead++; w.ev.push({ k: 'shot', x, y, x2: pit.x, y2: pit.y, g: g.id, hit: false }); return; } // round the bend and in
   { const [k, p] = inWay(w, x, y, dx, dy); if (p && k < t && (!g.cop || p.sort === 'hood')) { t = k; who = -4; host = -1; mate = p; } }
