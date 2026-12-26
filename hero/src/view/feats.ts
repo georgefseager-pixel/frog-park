@@ -19,7 +19,7 @@ export type FeatView =
   | { k: 'lamp'; id: number; x: number; y: number; men?: number[] }
   | { k: 'drop'; x: number; y: number; q: { x: number; y: number; out: number[]; dead: number[] } | null }
   | { k: 'trade'; g: number; q: number; x: number; y: number; hosts: number[]; men?: number[] };
-export const FEATS = new Set(['livewire', 'panic', 'adrift', 'landed', 'shoved', 'splat', 'lugged', 'spun', 'stuck', 'torn', 'puffed', 'gripped', 'dropped', 'hive', 'fin', 'frozen stiff', 'dived', 'skylight', 'beamdown', 'healed']);
+export const FEATS = new Set(['livewire', 'panic', 'adrift', 'landed', 'shoved', 'splat', 'lugged', 'spun', 'stuck', 'torn', 'puffed', 'gripped', 'dropped', 'hive', 'fin', 'dived', 'skylight', 'healed']);
 
 const wob = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5; return v - Math.floor(v); }, soft = (t: number) => { const k = clamp(t, 0, 1); return k * k * (3 - 2 * k); };
 const RED = 0xff4b4b, OK = 0xffc400, VOLT = 0x7fe9ff, SILK = 0xf2f6ff, BEAM = 0xbfffdf, SWAP = 0xd29bff;
@@ -70,7 +70,7 @@ export class Feats {
   event(w: World, n: string, x: number, y: number, v: number, o: Lent) {
     const { F } = o; switch (n) {
       case 'livewire': o.star(x, y, 0.35, VOLT); o.bits('spark', 12, x, y, 0, -0.6, 3, 0.05, 0.5); break;
-      case 'panic': o.bits('dust', 7, x - v * 0.2, o.floor - 0.05, -v * 3, -0.8, 2, 0.13, 0.45); for (const r of [0.3, 0.5]) F.cone(x, y - 0.4, -Math.PI / 2, 0xffffff, r, 0.2 + r * 0.2); break;
+      case 'panic': o.bits('dust', 7, x - v * 0.2, o.floor - 0.05, -v * 3, -0.8, 2, 0.13, 0.45); break;
       case 'adrift': for (const r of [0.8, 1.3]) F.cone(x, y, -Math.PI / 2, 0xc9a6ff, r, 0.3 + r * 0.1); break;
       case 'landed': o.bits('dust', 5, x, o.floor - 0.05, 0, -0.5, 2, 0.1, 0.4); break;
       case 'shoved': o.star(x - v * 0.3, y, 0.55, 0xffffff); for (const r of [0.6, 1]) F.cone(x, y, v < 0 ? Math.PI : 0, 0xc9a6ff, r, 0.22 + r * 0.08); break;
@@ -84,10 +84,8 @@ export class Feats {
       case 'dropped': o.bits('dust', 9, x, o.floor - 0.05, 0, -0.6, 2.4, 0.13, 0.45); break;
       case 'hive': o.star(x, y, 0.4, 0xffc62e); break;
       case 'fin': o.bits('wet', 9, x, y - 0.05, 0, -2, 2, 0.06, 0.5); break;
-      case 'frozen stiff': for (const r of [0.28, 0.46]) F.cone(x, y - 0.35, -Math.PI / 2, 0xffffff, r, 0.26 + r * 0.2); break;
       case 'dived': o.bits('wet', 14, x, y - 0.05, 0, -2.6, 2.4, 0.07, 0.6); break;
       case 'skylight': o.bits('wood', 16, x, y + 0.2, 0, 1.5, 3, 0.1, 1.2); o.bits('dust', 18, x, y, 0, 1, 3, 0.18, 0.8); for (const u of [-v, v]) o.bits('spark', 10, x + u, y, 0, 2, 2.5, 0.06, 0.6); o.shake(0, 0.12); break;
-      case 'beamdown': F.beam(x, y, BEAM, 14, 0.95, 0.6); break;
       case 'healed': F.cone(x, y, -Math.PI / 2, 0x8dffb0, 0.8, 0.3); break;
     }
   }

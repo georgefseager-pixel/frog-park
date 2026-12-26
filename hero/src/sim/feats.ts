@@ -162,7 +162,7 @@ export function wrap(w: World, g: Guard) { if (has(w, 'web.stay')) { sleep(w, g)
 export function puff(w: World, up: boolean) { const h = w.hero, ways = has(w, 'huff.both') ? [h.f, -h.f] : [h.f]; w.k.gale = { x: h.x, y: h.y, t: up ? 0.7 : T.galeTime, ways, far: ways.map(() => 0.3), on: ways.map(() => true), up, met: [], over: -1, grip: [] }; for (const f of ways) fx(w, 'huff', h.x + f * 0.4, h.y - 1.2, f); noise(w, h.x, h.y, 14, 'whoosh'); }
 const YELL = ['Hold on to something!', 'My hat!', 'Where\u2019s that coming from?', 'Shut that window!'];
 function stepGale(w: World) {
-  const q = w.k.gale, h = w.hero; if (!q) return; q.t -= DT; if (q.t <= 0 || w.over || (!q.up && (h.st !== 'ground' || Math.abs(h.vx) > 0.5 || h.roll > 0))) { w.k.gale = null; fx(w, 'puffed', h.x, h.y - 1.4, h.f); return; } if (!q.up && w.tick % 30 === 0) noise(w, h.x, h.y, 9, 'whoosh');
+  const q = w.k.gale, h = w.hero; if (!q) return; q.t -= DT; if (q.t <= 0 || w.over || (!q.up && (h.st !== 'ground' || Math.abs(h.vx) > 0.5 || h.roll > 0))) { w.k.gale = null; fx(w, 'puffed', h.x, h.y - 1.4, h.f); return; } if (!q.up && w.tick % 30 === 0) { fx(w, 'gale', h.x, h.y - 1.4, h.f); noise(w, h.x, h.y, 9, 'whoosh'); }
   q.on = q.on.slice(); q.far = q.far.map((d, i) => {
     if (!q.on[i]) return d; const f = q.ways[i], a = q.x + f * d, b = a + f * T.galeRun * DT, met = (x: number) => (x - a) * f > -0.06 && (x - b) * f <= 0; if (d > T.huffReach + 6) { q.on[i] = false; return d; }
     w.lv.doors.forEach((o, n) => { if (!w.doors[n].open && Math.abs(o.y - q.y) < 1 && met(o.x)) { Object.assign(w.doors[n], { open: true, dir: f, auto: 0 }); w.stats.burst++; fx(w, 'burst', o.x, o.y - 1.1, f); noise(w, o.x, o.y, 9, 'door'); } });
