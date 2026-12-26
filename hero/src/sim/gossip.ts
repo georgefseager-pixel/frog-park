@@ -37,17 +37,19 @@ const LINES: Record<string, [By, number, ...string[]]> = {
   gust: ['self', 0.6, 'Did you feel a draught?'],
   sniff: ['self', 0.2, 'What\u2019s that smell?'],
 };
-/** Something worth remarking on: when, where, what, and who it happened to. */
-export interface Gab { at: number; k: string; x: number; y: number; id: number }
+/** Something worth remarking on: when, where, what, who it happened to, and who was watching. */
+export interface Gab { at: number; k: string; x: number; y: number; id: number; by: number[] }
 /** In a fit state to say so. */
-const able = (w: World, g: Guard) => fair(w, g) && !down(g) && g.ice <= 0 && g.web <= 0 && g.frog <= 0 && g.bees <= 0 && g.gone <= 0 && g.mind <= 0 && !g.risen && !g.fake;
+const able = (w: World, g: Guard) => fair(w, g) && !down(g) && g.ice <= 0 && g.web <= 0 && g.frog <= 0 && g.bees <= 0 && g.gone <= 0 && g.mind <= 0 && !g.risen && !g.fake, idle = (w: World, g: Guard) => able(w, g) && g.float <= 0 && !['stun', 'yield', 'pinned', 'held'].includes(g.st);
+/** Who saw it, not counting whoever it happened to. */
+const saw = (w: World, x: number, y: number, id: number) => w.guards.filter((g) => g.id !== id && idle(w, g) && Math.hypot(g.x - x, (g.y - y) * 1.6) < 11 && (Math.hypot(g.x - x, g.y - y) < 3 || (x - g.x) * g.f > 0) && clear(w, g.x, g.y - 1.5, x, y)).map((g) => g.id);
 function who(w: World, q: Gab): Guard | null {
   const by = LINES[q.k][0], one = w.guards[q.id]; if (by === 'self') return one && able(w, one) && (q.k !== 'sniff' || one.st === 'calm') ? one : null;
-  let best: Guard | null = null, bd = 11; for (const g of w.guards) { if (g.id === q.id || !able(w, g) || g.float > 0 || g.st === 'stun' || g.st === 'yield' || g.st === 'pinned' || g.st === 'held') continue; const d = Math.hypot(g.x - q.x, (g.y - q.y) * 1.6); if (d < bd && (by === 'him' ? sees(w, g) > 0 : (d < 3 || (q.x - g.x) * g.f > 0) && clear(w, g.x, g.y - 1.5, q.x, q.y))) { bd = d; best = g; } } return best;
+  let best: Guard | null = null, bd = 11; for (const g of w.guards) { if (g.id === q.id || !idle(w, g) || !(by === 'him' ? sees(w, g) > 0 : q.by.includes(g.id))) continue; const d = Math.hypot(g.x - q.x, (g.y - q.y) * 1.6); if (d < bd) { bd = d; best = g; } } return best;
 }
 /** What's happened just now that's worth a remark? */
 function news(w: World): Gab | null {
-  const h = w.hero, by = (x: number, y: number) => { let b = -1, d = 1.6; for (const g of w.guards) { const m = Math.hypot(g.x - x, g.y - 1 - y); if (m < d) { d = m; b = g.id; } } return b; }, on = (k: string, x: number, y: number, id: number): Gab | null => (w.told.includes(k) ? null : { at: w.tick + Math.round(LINES[k][1] * 60), k, x, y, id });
+  const h = w.hero, by = (x: number, y: number) => { let b = -1, d = 1.6; for (const g of w.guards) { const m = Math.hypot(g.x - x, g.y - 1 - y); if (m < d) { d = m; b = g.id; } } return b; }, on = (k: string, x: number, y: number, id: number): Gab | null => { if (w.told.includes(k)) return null; const it = LINES[k][0] === 'it', by = it ? saw(w, x, y, id) : []; return it && !by.length ? null : { at: w.tick + Math.round(LINES[k][1] * 60), k, x, y, id, by }; };
   let shot = -1; for (const e of w.ev) {
     if (e.k === 'shot') shot = e.g; if (e.k === 'beam') { const k = e.what === 'rocket' || e.what === 'rang' || e.what === 'drain' ? e.what : '', q = k && on(k, e.x2, e.y2, k === 'drain' ? by(e.x, e.y) : by(e.x2, e.y2)); if (q) return q; continue; } if (e.k !== 'fx') continue;
     let k = e.name, id = e.g ?? -1; if (k === 'blocked' && shot >= 0 && Math.abs(e.x - h.x) < 1.6) { k = h.field > 0 ? (has(w, 'field.back') ? '' : 'bubble') : h.suit > 0 || h.kit.includes('skin') ? 'tough' : ''; id = shot; } else if (k === 'ice') { const g = w.guards.find((o) => o.ice > 0 && !down(o) && Math.hypot(o.x - h.x, o.y - h.y) < 9); if (!g) continue; k = 'frozen'; id = g.id; } else if (k === 'lift') id = w.guards.find((o) => o.float > 0 && !down(o))?.id ?? -1; else if (k === 'huff') id = w.guards.find((o) => o.st === 'stun' && !down(o) && Math.abs(o.x - h.x) < 9 && Math.abs(o.y - h.y) < 1)?.id ?? -1; else if (id < 0) id = by(e.x, e.y + (k === 'skid' ? -1 : 0));

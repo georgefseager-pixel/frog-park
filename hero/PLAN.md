@@ -803,6 +803,33 @@ Things to find out by playing:
 - **Old saves** swap Fire alarm for Office chair and Bargain for Out of body, upgrades included.
 - Kept at the player's request, copy rule or not: "He got everyone home but himself" and "Crime does not".
 
+**Added in 0.30.0: everything redrawn, powers that get on with each other, and kicking frogs**
+Three passes, asked for together: art, a sweep for mechanics that don't mesh, and fun.
+
+*Art*
+- **Loot** (`src/view/loot.ts`). The crown, necklace, mask, idol, diamonds, gold, wages, takings, ledger, contract, will, tape, vaccine and the rest are each drawn properly, on a stand that suits them.
+- **People** (`src/view/people.ts`). Guards, police, hostages and villains have faces, hair, hats and clothes, and moods to go with what's happening to them. The people driving on the motorway sit in proper cabs (`vehicles.ts`, `road.ts`).
+- **The hero** (`src/view/costume.ts`). Every costume has its own cut, chest and face. Eyes suit the costume; the white slit only stays where it fits.
+- **Rooms and streets** (`decor.ts`, `street.ts`). Paintings, statues, relics, lamps, shopfronts, rooftops, billboards, pigeons.
+- **Smoke, explosions and wind** (`smoke.ts`) are one cut-out shape with a scalloped edge, not a pile of see-through circles.
+- **The wolf** (`wolf.ts`) gallops, leaps, sits and howls.
+
+*Sweep*
+- `test/mesh.test.ts` uses every power on a man in each of nine states (frozen, webbed, a frog, covered in bees, floating, giving up, on your side, on the stairs, fighting), and uses every power while you're in the middle of each of the others that takes over your body. One list says who a power can pick, and one function says what being dazed is.
+- **Same code, same building.** Browsers sort differently, so a code could give two people two buildings. It can't now (`test/same.test.ts`).
+- **Found and fixed:** a sidekick shattering the man you'd just frozen; beaten villains being helped back up; throwing things through the Landlord's shield; a twin getting the other one up while out cold too; brought-back men fighting each other; police firing guns they'd dropped; Challenge and Possession spent on men who were frozen solid; things left on a moving car staying behind in mid-air; "Look, no powers" given for Super strength and Glide; a penalty about boarded windows in places with none; seven upgrades with the same name as something else.
+- **Tied to a chair:** Armour, Charge, Play dead, Goat, Office chair, Boomerang, Out of body and others work from there too.
+- **Something to steal** in the flats, club, hospital, building site and funfair as well.
+
+*Fun*
+- **New moves.** Punt a man you've turned into a frog. Boot a man who's floating. Both take out whoever they land on. While you're tiny, tie a man's laces: he goes over at his next step. A man who hears your coin walks over and bends down for it, and can't see you while he does.
+- **Disguise:** you wear what he was wearing, and he's left in his underwear. Whoever finds him asks about the trousers.
+- **Rewind** runs the last few seconds backwards like a tape. **Dead stop** holds every blow until time starts, then lands them all at once.
+- **You see it happen.** Telekinesis pulls the gun out of his hand and it flies to you; Whatever's to hand throws something from the building you're in; Electric touch shows you his skeleton; the light in Abduction takes him slowly and then very fast; Force field stops bullets in the air and drops them.
+- **They notice** (`src/sim/gossip.ts`). Somebody nearby says something about what you just did, each thing once a call. It changes nothing in the simulation.
+- **Highlights** have a caption for most powers' best moment (`TURNS` in `src/reel.ts`).
+- Balance is left alone. The new moves put down one man, plus whoever he hits.
+
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**
 
