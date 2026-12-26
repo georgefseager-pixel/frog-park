@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { FAMOUS, craneAt, hauntAt, lacking, nookAt, nookNear, sharkMen } from '../src/sim/famous';
+import { FAMOUS, craneAt, hauntAt, nookAt, nookNear, sharkMen } from '../src/sim/famous';
 import { F, LEVELS } from '../src/sim/level';
 import { generate } from '../src/sim/gen';
-import { runsOut, type PowerId } from '../src/sim/powers';
+import type { PowerId } from '../src/sim/powers';
 import { things, whole } from '../src/sim/wreck';
 import { UPS } from '../src/sim/ups';
 import { cloneWorld, down, forecast, newWorld, sees, step, upright, works, type Cmd, type Guard, type World } from '../src/sim/sim';
@@ -17,7 +17,6 @@ function at(kit: PowerId[], ups: string[], x: number, men: Man[] = []) {
 }
 const tap = (w: World, k: PowerId) => { step(w, { ...N, pick: k }); return w; }, cast = (w: World, k: PowerId, dx: number, dy = 0) => { tap(w, k); step(w, { ...N, cast: [dx, dy] }); return w; }, st = (w: World, i = 3) => w.guards[i].st, away = (w: World) => { w.hero.x = w.hero.px = 5; w.hero.hid = 99; return w; }, dead = (w: World) => w.guards.filter((g) => g.st === 'dead').length;
 const seen = new Set<string>(), up = (n: string, f: () => void) => { n.split(' ').forEach((k) => seen.add(k)); it(n, f); }, HOT = { st: 'fight', seen: true, aware: 1, f: -1 };
-const loose = (w: World) => w.guards.some((g) => g.truce > 0 || g.fan > 0 || g.pose > 0);
 describe('the powers you get for a name', () => {
   up('tea.pot tea.far', () => {
     const go = (u: string[], men: Man[], x = 14) => away(tap(at(['tea'], u, x, men), 'tea')); const a = go([], [[3, 20], [4, 23.5]]), f = run(a, 9); expect([st(a), a.guards[3].cup, st(a, 4), a.mugs[0].n, a.hero.ammo.tea]).toEqual(['ko', true, 'calm', 0, 1]); expect(f.filter((q) => q === 'sleep').length).toBe(1); expect(f).toContain('sip');
@@ -26,13 +25,6 @@ describe('the powers you get for a name', () => {
     const d = tap(at(['tea'], [], 14, [[3, 19, { f: -1 }]]), 'tea'); run(d, 6); expect(d.stats.spotted).toBeGreaterThan(0); expect(st(d)).not.toBe('ko'); // and he can see you standing next to it
     const e = go([], [[3, 20], [4, 24.5, { f: -1, a: 15.5, b: 24.5, waitT: 7 }]]), g = run(e, 14); expect(st(e)).toBe('ko'); expect(g.some((q) => ['Long shift.', 'Bless him.', 'Leave him. He was on nights.'].includes(q))).toBe(true); expect(g).not.toContain('Man down!'); expect(st(e, 4)).toBe('calm');
     const h = at(['tea'], [], 14, []); tap(h, 'tea'); run(h, 1); tap(h, 'tea'); expect(h.hero.ammo.tea).toBe(1); // one cup's enough
-  });
-  up('phone.ring phone.fresh', () => {
-    const go = (u: string[], men: Man[] = []) => { const w = at(['phone', 'laser', 'roll', 'smoke'], u, 14, men); w.hero.ammo.laser = 0; w.hero.ammo.smoke = 1; w.hero.focus = 0; w.hero.wounds = 1; return w; }; const a = go([]); expect(works(a, 'phone')).toBe(true); tap(a, 'phone'); expect(a.hero.booth).toBeGreaterThan(1); const x = a.hero.x; run(a, 1, { mx: 1 }); expect(a.hero.x).toBeCloseTo(x, 3); run(a, 1); expect([a.hero.booth, a.hero.ammo.laser, a.hero.ammo.smoke, a.hero.focus, a.hero.ammo.phone, a.hero.wounds]).toEqual([0, 2, 3, 3, 0, 1]);
-    const b = go(['phone.fresh']); tap(b, 'phone'); run(b, 2); expect(b.hero.wounds).toBe(0); const c = at(['phone', 'laser'], [], 14); expect([lacking(c), works(c, 'phone')]).toEqual([false, false]); tap(c, 'phone'); expect(c.hero.ammo.phone).toBe(1); expect([runsOut(['phone', 'fly']), runsOut(['phone', 'laser']), runsOut(['phone', 'roll'])]).toEqual([false, true, true]);
-    const d = go([], [[3, 14.9]]); tap(d, 'phone'); run(d, 1.6); expect(st(d)).toBe('stun'); const s = go([], [[3, 20, HOT]]); tap(s, 'phone'); run(s, 1.2); expect([s.hero.wounds, sees(s, s.guards[3])]).toEqual([1, 0]); // there's no shooting a man while he's changing
-    const r = (u: string[]) => { const w = tap(go(u, [[3, 21, { f: 1 }]]), 'phone'); run(w, 1.7); away(w); return [w, run(w, 9)] as const; }, [e, f] = r(['phone.ring']); expect(f).toContain('answered'); expect(e.booths[0].ring).toBe(0); expect(f.filter((q) => q === 'ringing').length).toBeGreaterThan(1); expect(r([])[1]).not.toContain('ringing');
-    const p = r(['phone.ring'])[0]; for (let i = 0; i < 400 && !(p.guards[3].scroll > 0); i++) step(p, N); if (p.guards[3].scroll > 0) { p.hero.x = 13; p.hero.hid = 0; p.guards[3].f = -1; expect(sees(p, p.guards[3])).toBeGreaterThanOrEqual(0); }
   });
   up('goo.fussy goo.long', () => {
     const men: Man[] = [[3, 15.4], [4, 17], [5, 19], [2, 21]], go = (u: string[], m = men) => { const w = tap(at(['goo'], u, 14, m), 'goo'); w.hero.inv = 99; return w; }; const a = go([]), f = run(a, 5, { mx: 0.6 }); expect([st(a), st(a, 4), st(a, 5), st(a, 2) === 'dead']).toEqual(['dead', 'dead', 'dead', false]); expect(f.filter((q) => q === 'gobble').length).toBe(3); expect(f).toContain('full'); expect([a.hero.goo, a.hero.ammo.goo, a.guards[3].x]).toEqual([0, 0, -900]); expect(dead(a)).toBe(3);
@@ -47,33 +39,10 @@ describe('the powers you get for a name', () => {
   for (const places of [['flats', 'bank', 'tower', 'house'], ['hospital', 'club', 'museum'], ['depot', 'train', 'docks', 'site']]) it(`sends people out of the room, and never out of a window: ${places.join(', ')}`, () => {
     let gone = 0, all = 0, fell = 0; for (const s of places) for (let i = 0; i < 2; i++) { const w = newWorld(generate(`${s}-hn${i}-3`), ['haunt']); for (const g of w.guards.filter((q) => q.kind !== 'snipe' && q.stair < 0 && !q.cop)) { const c = cloneWorld(w); c.ghost = false; Object.assign(c.hero, { x: g.x, px: g.x, y: g.y, py: g.y, peak: g.y, st: 'ground', hid: 9, inv: 99 }); cast(c, 'haunt', 0.01, 0.1); if (!c.haunt) continue; const q = { ...c.haunt }, m = c.guards[g.id]; run(c, 6.5); all++; if (m.x < q.x0 - 0.2 || m.x > q.x1 + 0.2 || Math.abs(m.y - q.y1) > 0.8 || m.stair >= 0 || m.st === 'stun') gone++; if (down(m) && m.y > -0.5 && g.y < -3) fell++; } } expect([all > 15, fell]).toEqual([true, 0]); expect(gone / all).toBeGreaterThan(0.85);
   });
-  up('fan.group fan.flash', () => {
-    const go = (u: string[], men: Man[] = [[3, 19, HOT], [4, 22, HOT]]) => cast(at(['fan'], u, 14, men), 'fan', 5); const a = go([]), f = run(a, 5); expect(f).toContain('posed'); expect(f).toContain('photo'); expect([a.guards[3].kind, a.guards[4].kind, a.hero.wounds, a.hero.ammo.fan]).toEqual(['thug', 'gun', 0, 1]); expect(Math.abs(a.guards[3].x - 14)).toBeLessThan(1.2); expect(a.guards[3].scroll).toBeGreaterThan(3); run(a, 1); expect(sees(a, a.guards[3])).toBe(0);
-    const b = go(['fan.group']); run(b, 3); expect(b.guards.filter((g) => g.pose > 0).length).toBe(2); expect([b.guards[4].kind, b.hero.wounds]).toEqual(['gun', 0]); const c = go(['fan.flash']); while (!run(c, 1 / 60).includes('photo')) expect(c.tick).toBeLessThan(900); expect([st(c, 4), st(c)]).toEqual(['stun', 'calm']);
-    const d = go([], [[3, 19]]); run(d, 1.2); step(d, { ...N, use: ['guard', 3] }); run(d, 0.5); expect(loose(d)).toBe(false); expect(d.guards[3].kind).toBe('thug'); // some people aren't nice to their fans
-    const e = go([], [[3, 24]]); run(e, 20, { mx: -1 }); expect(loose(e)).toBe(false); // he does find you, by the stairs
-  });
-  up('truce.ball truce.long', () => {
-    const men: Man[] = [[3, 19, HOT], [4, 22, HOT]], go = (u: string[] = [], m = men) => tap(at(['truce'], u, 14, m), 'truce'); const a = go(); run(a, 9.5); expect([a.hero.wounds, a.stats.shots, st(a), st(a, 4)]).toEqual([0, 0, 'calm', 'calm']); run(a, 1.4); expect([a.truce, st(a), a.stats.shots, a.guards[3].kind]).toEqual([null, 'fight', 0, 'gun']); run(a, 2.5); expect(a.stats.shots).toBeGreaterThan(0);
-    const b = go(['truce.long']); run(b, 19); expect([b.hero.wounds, !!b.truce]).toEqual([0, true]); const c = go(['truce.ball']), f = run(c, 9); expect([c.guards[3].kind, c.guards[4].kind, c.stats.disarmed]).toEqual(['thug', 'thug', 2]); expect(f.filter((q) => q === 'kick').length).toBeGreaterThan(2);
-    const d = go([], [[3, 15.2, { f: 1 }], [4, 22, HOT]]); run(d, 1); step(d, { ...N, use: ['guard', 3] }); const g = run(d, 0.5); expect(g).toContain('broken'); expect([d.truce, st(d, 4)]).toEqual([null, 'fight']); const e = go([], [[3, 19]]); expect(works(e, 'truce')).toBe(false); run(e, 11); expect(e.truce).toBeNull(); expect(loose(e)).toBe(false);
-  });
-  it('a group makes one photo, and nobody in it stands in front of the camera', () => {
-    const w = cast(at(['fan'], ['fan.group'], 14, [[3, 18, HOT], [4, 19, HOT], [5, 18.6, HOT]]), 'fan', 4), f = run(w, 6.5); expect(f.filter((n) => n === 'photo').length).toBe(1); expect(f.filter((n) => n === 'posed').length).toBe(1);
-    const x = w.hero.x, first = w.guards[3], s = Math.sign(first.x - x), others = [w.guards[4], w.guards[5]].map((g) => g.x); expect(others.every((q) => (q - x) * s < (first.x - x) * s)).toBe(true); expect(new Set(others.map((q) => Math.round(q * 4))).size).toBe(2);
-  });
   it('pointing off the end of the building still means that floor', () => {
     const w = newWorld(generate('house-1dvt-1'), ['haunt', 'crane']), h = w.hero; Object.assign(h, { x: 13.5, px: 13.5, y: -3.4, py: -3.4, peak: -3.4, st: 'ground' }); const q = hauntAt(w, -17, -0.4)!, r = w.lv.rooms[q.room]; expect([r.y1, r.x0 < 2]).toEqual([-3.4, true]); expect(hauntAt(w, -6, 0)!.room).toBe(q.room);
     for (const d of [-40, 40]) { const c = craneAt(w, d, 0)!; expect([c.y, Math.sign(c.side)]).toEqual([-3.4, Math.sign(d)]); expect(c.X).toBeGreaterThan(w.lv.building.x0); expect(c.X).toBeLessThan(w.lv.building.x1); }
   });
-  it('somebody plays the mouth organ, if there\u2019s anybody left to talk', () => {
-    const men: Man[] = [[3, 17, HOT], [4, 20, HOT], [5, 23, HOT]], go = (u: string[], m: Man[]) => { const w = tap(at(['truce'], u, 14, m), 'truce'), l: number[] = [], who = new Set<number>(); for (let i = 0; i < 9.8 * 60; i++) { step(w, N); for (const e of w.ev) if (e.k === 'fx' && e.name === 'carol') { l.push(e.v!); who.add(e.g!); } } return { w, l, who }; };
-    const a = go([], men); expect(a.l).toEqual([...Array(14).keys()]); expect(a.who.size).toBe(1); expect(go([], men.slice(0, 1)).l).toEqual([]); expect(go(['truce.ball'], men.slice(0, 2)).l).toEqual([]); const b = go(['truce.ball'], men); expect(b.l.length).toBeGreaterThan(9); expect(b.w.guards.filter((g) => g.truce > 0).length).toBe(3);
-  });
-  it('men on the stairs keep to it as well', () => {
-    const w = newWorld(generate('flats-n0-1'), ['truce']), s = w.lv.stairs[0], g = w.guards.find((o) => o.kind === 'gun')!; Object.assign(w.hero, { x: (s.x0 + s.x1) / 2, px: (s.x0 + s.x1) / 2, y: Math.max(s.y0, s.y1), py: Math.max(s.y0, s.y1), st: 'ground' }); w.hero.peak = w.hero.y; for (const o of w.guards) if (o !== g) Object.assign(o, { x: -900, y: 900, st: 'away' }); Object.assign(g, { stair: 0, go: 0.5, x: (s.x0 + s.x1) / 2, y: (s.y0 + s.y1) / 2, st: 'fight', sdir: s.y1 > s.y0 ? 1 : -1 }); step(w, N); tap(w, 'truce'); step(w, N); const on = g.truce > 0; for (let i = 0; i < 60 * 8; i++) step(w, N); expect([on, w.stats.shots, w.hero.wounds, !!w.truce]).toEqual([true, 0, 0, true]);
-  });
-  it('a taker lets go when there\u2019s a truce on', () => { const w = newWorld(generate('bank-tr1-2'), ['truce']), q = w.hostages.find((o) => o.st === 'held')!, g = w.guards.filter((o) => o.kind === 'gun').sort((a, b) => Math.abs(a.x - q.x) + Math.abs(a.y - q.y) * 9 - Math.abs(b.x - q.x) - Math.abs(b.y - q.y) * 9)[0]; Object.assign(w.hero, { x: q.x, px: q.x, y: q.y, py: q.y, peak: q.y, st: 'ground' }); Object.assign(g, { x: q.x + 0.8, y: q.y, st: 'threat', hold: 1, stair: -1 }); step(w, N); tap(w, 'truce'); run(w, 5); expect(st(w, g.id)).toBe('calm'); expect(w.hostages[q.id].st).toBe('held'); });
   up('shark.veg shark.ajar', () => {
     const go = (u: string[], men: Man[]) => cast(at(['shark'], u, 14, men), 'shark', 5); const a = go([], [[3, 19], [4, 19.5], [5, 23]]); run(a, 2); expect([st(a), st(a, 4), st(a, 5) === 'dead', a.guards[3].x, a.traps.length, dead(a)]).toEqual(['dead', 'dead', false, -900, 0, 2]); const b = go(['shark.veg'], [[3, 19]]); run(b, 3); expect([st(b), dead(b), b.guards[3].nook]).toEqual(['ko', 0, -1]); expect(Math.abs(b.guards[3].x - 19)).toBeGreaterThan(0.6);
     const ajar = (u: string[]) => { const w = go(u, [[3, 19], [4, 24, { f: -1, a: 14, b: 24, goal: 0, waitT: 2.5 }]]); away(w); Object.assign(w.guards[4], { st: 'calm', job: 'none', aware: 0 }); for (let i = 0; i < 60 * 9; i++) { step(w, N); if (w.guards[4].st === 'curious' || w.guards[4].st === 'search') Object.assign(w.guards[4], { st: 'calm', job: 'none', waitT: 0 }); } return st(w, 4); }; expect([ajar([]), ajar(['shark.ajar'])]).toEqual(['calm', 'dead']);
@@ -100,7 +69,7 @@ describe('the powers you get for a name', () => {
   });
   it('nothing on the motorway', () => { const w = newWorld(generate('road-cr1-3'), ['crane']); expect(craneAt(w, 5, 0)).toBeNull(); });
   it('being hit puts a stop to it', () => { const w = tap(at(['peek'], [], 16.4, [[3, 21, HOT]]), 'peek'); for (let i = 0; i < 300 && !w.hero.wounds; i++) step(w, N); expect([w.hero.wounds, w.hero.nook]).toEqual([1, -1]); });
-  it('looking ahead touches nothing', () => { for (const k of FAMOUS) { const w = at([k, 'laser'], [], 16.4, [[3, 20]]); w.hero.ammo.laser = 0; if (['haunt', 'fan', 'shark', 'crane'].includes(k)) cast(w, k, 3.6); else tap(w, k); run(w, 0.4); const s = (q: World) => JSON.stringify([q.mugs, q.booths, q.haunt, q.truce, q.traps, q.ball, q.guards, q.hero, q.doors, q.harm]), a = s(w); forecast(w, [5, -5]); const c = cloneWorld(w); run(c, 3); expect([k, s(w) === a]).toEqual([k, true]); } });
-  it('the same thing happens twice', () => { for (const k of FAMOUS) { const go = () => { const w = at([k, 'laser'], [], 16.4, [[3, 20], [4, 23, HOT]]); w.hero.ammo.laser = 0; if (['haunt', 'fan', 'shark', 'crane'].includes(k)) cast(w, k, 3.6); else tap(w, k); run(w, 5); return w.guards.map((g: Guard) => [g.x, g.y, g.st]).join(); }; expect(go()).toBe(go()); } });
+  it('looking ahead touches nothing', () => { for (const k of FAMOUS) { const w = at([k], [], 16.4, [[3, 20]]); if (['haunt', 'shark', 'crane'].includes(k)) cast(w, k, 3.6); else tap(w, k); run(w, 0.4); const s = (q: World) => JSON.stringify([q.mugs, q.haunt, q.traps, q.ball, q.guards, q.hero, q.doors, q.harm]), a = s(w); forecast(w, [5, -5]); const c = cloneWorld(w); run(c, 3); expect([k, s(w) === a]).toEqual([k, true]); } });
+  it('the same thing happens twice', () => { for (const k of FAMOUS) { const go = () => { const w = at([k], [], 16.4, [[3, 20], [4, 23, HOT]]); if (['haunt', 'shark', 'crane'].includes(k)) cast(w, k, 3.6); else tap(w, k); run(w, 5); return w.guards.map((g: Guard) => [g.x, g.y, g.st]).join(); }; expect(go()).toBe(go()); } });
   it('none left out', () => { expect([...seen].sort()).toEqual(Object.keys(UPS).filter((u) => (!UPS[u].and || seen.has(u)) && (FAMOUS.includes(UPS[u].p as PowerId) && !MORE.includes(u))).sort()); expect(nookNear(at(['peek'], [], 13))).toBeNull(); });
 });

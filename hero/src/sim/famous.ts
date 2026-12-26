@@ -104,7 +104,7 @@ function elsewhere(w: World, g: Guard, q: Box): [number, number] | null {
 }
 function scare(w: World, g: Guard, q: Box) {
   if (has(w, 'haunt.drop') && armed(g)) disarm(w, g); const to = elsewhere(w, g, q); g.sip = g.stoop = 0; g.aimT = 0; g.shy = T.hauntShy; if (!to) { stun(g, 3); g.shy = 3; return; }
-  Object.assign(g, { st: 'search', job: 'none', t: 0, urge: 1, delay: 0.12 + (g.id % 4) * 0.16, tx: to[0], ty: to[1], wary: 1, aware: 0, scared: true, balk: false }); fx(w, 'boo', g.x, g.y - 1.6, 0, g.id);
+  Object.assign(g, { st: 'search', job: 'none', t: 0, urge: 1, delay: 0.12 + (g.id % 4) * 0.16, tx: to[0], ty: to[1], wary: 1, aware: 0, scared: true }); g.was.balk = false; fx(w, 'boo', g.x, g.y - 1.6, 0, g.id);
 }
 const MOVES = ['It moved! It moved!', 'Not paid enough for this.', 'Mum!', 'I knew it. I said.', 'Out! Out! Out!'];
 function stepHaunt(w: World) {

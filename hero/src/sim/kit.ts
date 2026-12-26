@@ -67,7 +67,7 @@ export function bullet(w: World, X: number, Y: number): Bullet {
   let [x, y] = muzzle(w); const m = Math.hypot(X - x, Y - y) || 1, dart = has(w, 'rifle.dart'), out: Bullet = { legs: [], men: [], hostages: [], glass: [], lamps: [], boxes: [], load: false, there: false, bank: false }; let ux = (X - x) / m, uy = (Y - y) / m, left = T.rifleFar;
   for (let n = 0; n < 5 && left > 0.05; n++) {
     const dx = ux * left, dy = uy * left, at = (b: Rect) => segBox(x, y, dx, dy, b); let t = walls(w, x, y, dx, dy, has(w, 'rifle.wall') && !n);
-    const hit = [...w.guards.filter((g) => g.st !== 'dead' && g.st !== 'away' && !out.men.includes(g.id)).map((g) => ({ k: at(body(g)), id: g.id, host: false })), ...w.hostages.filter((q) => (q.st === 'held' || q.st === 'free') && !out.hostages.includes(q.id)).map((q) => ({ k: at({ x0: q.x - 0.22, x1: q.x + 0.22, y0: q.y - (q.st === 'held' || q.hide ? 1.05 : 1.65), y1: q.y }), id: q.id, host: true }))].sort((a, b) => a.k - b.k);
+    const hit = [...w.guards.filter((g) => g.st !== 'dead' && g.st !== 'away' && !ally(w, g) && !out.men.includes(g.id)).map((g) => ({ k: at(body(g)), id: g.id, host: false })), ...w.hostages.filter((q) => (q.st === 'held' || q.st === 'free') && !out.hostages.includes(q.id)).map((q) => ({ k: at({ x0: q.x - 0.22, x1: q.x + 0.22, y0: q.y - (q.st === 'held' || q.hide ? 1.05 : 1.65), y1: q.y }), id: q.id, host: true }))].sort((a, b) => a.k - b.k);
     if (dart && hit[0] && hit[0].k < t) t = hit[0].k + 1e-6; const d = !out.bank && has(w, 'x.spot') && w.drone ? at({ x0: w.drone.x - 0.35, x1: w.drone.x + 0.35, y0: w.drone.y - 0.3, y1: w.drone.y + 0.3 }) : 9, p = through(w, x, y, dx, dy); let on: [number, number, number, number, number] | null = null;
     if (d < t) { const q = w.drone!, g = w.guards.filter((o) => fair(w, o) && o.st !== 'yield' && Math.hypot(o.x - q.x, o.y - 1.2 - q.y) < T.bankFar && clear(w, q.x, q.y, o.x, o.y - 1.2)).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0]; t = d; if (g) { const e = Math.hypot(g.x - q.x, g.y - 1.2 - q.y) || 1; out.bank = true; on = [q.x, q.y, (g.x - q.x) / e, (g.y - 1.2 - q.y) / e, T.bankFar + 6]; } } else if (p && p.k < t) { t = p.k; on = [p.x + ux * 0.02, p.y, ux, uy, left * (1 - p.k)]; }
     for (const q of hit) if (q.k < t) (q.host ? out.hostages : out.men).push(q.id); if (!n) out.there = t * left > m - 0.12;
@@ -216,7 +216,7 @@ export function follow(w: World, c: Cmd): boolean {
   h.t += DT; h.leapt = false; h.pipe = -1; h.gun = false; h.peak = h.y; h.vy = 0; const x0 = h.x;
   if (g.stair >= 0) { const s = w.lv.stairs[g.stair], d = Math.sign(s.x1 - s.x0) * g.sdir, t = clamp((g.x - d * 0.5 - s.x0) / (s.x1 - s.x0), 0, 1); h.st = 'stairs'; h.stair = g.stair; h.sdir = g.sdir || 1; h.push = 0; h.t = clamp(t, 0.02, 0.98); h.x = s.x0 + (s.x1 - s.x0) * t; h.y = s.y0 + (s.y1 - s.y0) * t; h.f = d || h.f; }
   else { h.st = 'ground'; h.stair = -1; h.y = g.y; const X = g.x - g.f * 0.55, x = toward(h.x, X, 9 * DT); if (free(w, x, h.y - 0.001, 1.6)) h.x = x; h.f = g.f; h.h = 1.7; }
-  h.vx = (h.x - x0) / DT; if (has(w, 'behind.pocket') && !g.dud && armed(g) && q.on > 0.9) { g.dud = true; fx(w, 'pocket', g.x - g.f * 0.2, g.y - 1, 0, g.id); } return true;
+  h.vx = (h.x - x0) / DT; if (has(w, 'behind.pocket') && !g.was.dud && armed(g) && q.on > 0.9) { g.was.dud = true; fx(w, 'pocket', g.x - g.f * 0.2, g.y - 1, 0, g.id); } return true;
 }
 
 // ---------------------------------------------------------------- the keys

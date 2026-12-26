@@ -106,7 +106,7 @@ export function stepWonders(w: World) {
     if (has(w, 'x.deep') && !q.fed && !g.fake && !g.tail) { deep(w, q, g); continue; }
     const wax = has(w, 'wet.wax'), f = Math.sign(g.x - g.px); if (has(w, 'x.sign') && lightAt(w, q.x, q.y - 0.6) === 'dark') pair(w, 'x.sign', q.x, q.y - 0.4); else q.n--; fx(w, 'skid', g.x, g.y - 0.2, f, g.id); ram(w, g, f * (wax ? 15 : 9), -1.2); noise(w, g.x, g.y, 5, 'scuffle');
   }
-  for (const g of w.guards) if (g.laced) { if (!fair(w, g)) g.laced = false; else if (g.stair < 0 && g.st !== 'stun' && g.float === 0 && Math.abs(g.x - g.px) > 0.008) { const f = Math.sign(g.x - g.px); g.laced = false; fx(w, 'tripped', g.x, g.y - 0.2, f, g.id); ram(w, g, f * 3.6, -1); noise(w, g.x, g.y, 5, 'thud'); } }
+  for (const g of w.guards) if (g.was.laced) { if (!fair(w, g)) g.was.laced = false; else if (g.stair < 0 && g.st !== 'stun' && g.float === 0 && Math.abs(g.x - g.px) > 0.008) { const f = Math.sign(g.x - g.px); g.was.laced = false; fx(w, 'tripped', g.x, g.y - 0.2, f, g.id); ram(w, g, f * 3.6, -1); noise(w, g.x, g.y, 5, 'thud'); } }
   for (const g of w.guards) if (g.row > 0) {
     const o = w.guards[g.rival]; g.vx = 0; if (g.st !== 'stun' || !o || o.st !== 'stun' || o.row <= 0 || gripped(g) || gripped(o)) { g.row = 0; if (g.st === 'stun') soon(g, 1.2); continue; } const d = o.x - g.x, lead = g.id > o.id, f = Math.sign(d) || g.f; g.f = f; g.t = Math.max(g.t, 0.5);
     if (Math.abs(d) > 0.95) { // first they have to get to each other

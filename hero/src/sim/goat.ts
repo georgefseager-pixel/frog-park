@@ -15,8 +15,8 @@ const set = (q: Goat, st: Goat['st']) => { q.st = st; q.t = 0; };
 const spent = (q: Goat, st: Goat['st']) => { q.n--; q.dull = 0; set(q, q.n > 0 ? st : 'lie'); };
 /** He goes flying, and everybody who saw it decides to keep very still. */
 function butt(w: World, q: Goat, g: Guard, f: number) {
-  fx(w, 'butt', g.x, g.y - 0.7, f, g.id); noise(w, g.x, g.y, 7, 'scuffle'); ram(w, g, f * 13, -5); g.gored = down(g); let told = false;
-  for (const o of w.guards) if (o !== g && fair(w, o) && !o.cop && ['calm', 'curious', 'search'].includes(o.st) && Math.abs(o.y - q.y) < 1 && Math.abs(o.x - q.x) < 11 && clear(w, q.x, q.y - 0.8, o.x, o.y - 1.4)) { Object.assign(o, { st: 'calm', job: 'none', urge: 0, waitT: 3, wise: true, vx: 0, f: Math.sign(q.x - o.x) || o.f }); if (!told) { told = true; say(w, o, ['Nobody move.', 'Don\u2019t look at it.', 'Nice goat.'][w.tick % 3]); } }
+  fx(w, 'butt', g.x, g.y - 0.7, f, g.id); noise(w, g.x, g.y, 7, 'scuffle'); ram(w, g, f * 13, -5); g.was.gored = down(g); let told = false;
+  for (const o of w.guards) if (o !== g && fair(w, o) && !o.cop && ['calm', 'curious', 'search'].includes(o.st) && Math.abs(o.y - q.y) < 1 && Math.abs(o.x - q.x) < 11 && clear(w, q.x, q.y - 0.8, o.x, o.y - 1.4)) { Object.assign(o, { st: 'calm', job: 'none', urge: 0, waitT: 3, vx: 0, f: Math.sign(q.x - o.x) || o.f }); o.was.wise = true; if (!told) { told = true; say(w, o, ['Nobody move.', 'Don\u2019t look at it.', 'Nice goat.'][w.tick % 3]); } }
 }
 /** Straight into you. It's only a goat, but you'll be going some way. */
 function tossed(w: World, q: Goat): boolean {
@@ -25,7 +25,7 @@ function tossed(w: World, q: Goat): boolean {
   if (h.st === 'pin' || h.st === 'choke') letGo(w); fx(w, 'butt', h.x, h.y - 0.7, q.f); noise(w, h.x, h.y, 6, 'scuffle'); h.roll = h.rush = 0; h.box = false; h.y -= 0.05; toAir(h); h.leapt = true; h.vx = q.f * 11; h.vy = -6.5; h.inv = Math.max(h.inv, 0.5); spent(q, 'look'); return true;
 }
 /** He's seen what it does. While it's looking his way he isn't moving. */
-function wary(w: World) { for (const g of w.guards) if (g.wise && g.st === 'calm' && w.goats.some((q) => q.st !== 'lie' && Math.abs(q.y - g.y) < 1 && Math.abs(q.x - g.x) < T.goatSees + 1 && clear(w, q.x, q.y - 0.8, g.x, g.y - 1.4))) g.waitT = Math.max(g.waitT, 0.6); }
+function wary(w: World) { for (const g of w.guards) if (g.was.wise && g.st === 'calm' && w.goats.some((q) => q.st !== 'lie' && Math.abs(q.y - g.y) < 1 && Math.abs(q.x - g.x) < T.goatSees + 1 && clear(w, q.x, q.y - 0.8, g.x, g.y - 1.4))) g.waitT = Math.max(g.waitT, 0.6); }
 export function stepGoats(w: World) {
   if (w.goats.length) wary(w); for (const q of w.goats) {
     q.px = q.x; q.py = q.y; q.moving = false; q.t += DT; const h = w.hero; if (h.mount === q.id) { q.x = h.x; q.y = h.y; q.vx = h.vx; q.vy = h.vy; q.f = h.f; q.st = 'look'; q.dull = 0; q.moving = Math.abs(h.vx) > 0.5; continue; }

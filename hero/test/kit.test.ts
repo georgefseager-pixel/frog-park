@@ -115,5 +115,6 @@ describe('all eight', () => {
   it('the same thing happens twice', () => { for (const k of KIT) { const one = () => { const w = go(k); run(w, 4); return w.guards.map((g) => [g.x, g.y, g.st]).join() + w.hero.x; }; expect(one()).toBe(one()); } });
   it('a use is a use', () => { for (const k of KIT) { const w = go(k); if (['behind', 'inch', 'flurry'].includes(k)) expect(w.hero.focus).toBe(k === 'flurry' ? 0 : k === 'inch' ? 2 : 1); else { expect(runsOut([k])).toBe(true); expect(w.hero.ammo[k]).toBe({ rifle: 1, portal: 0, hard: 1, bounce: 0, keys: 2 }[k as 'rifle']); } } });
   it('nobody left standing about', () => { const w = go('flurry'); run(w, 2); expect(w.guards.some((g) => down(g) && g.id === 3)).toBe(true); });
+  it('copying a man is quick, which it isn\u2019t past 123 fields', () => { const w = newWorld(LEVELS.mercer()); for (const o of [w, w.hero, w.guards[0], w.stats]) expect(Object.keys(o).length).toBeLessThan(121); });
   it('none left out', () => expect([...seen].sort()).toEqual(Object.keys(UPS).filter((u) => !UPS[u].and && KIT.includes(UPS[u].p as PowerId) && !MORE.includes(u)).sort()));
 });

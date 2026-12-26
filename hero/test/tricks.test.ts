@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { F, LEVELS } from '../src/sim/level';
 import { type PowerId } from '../src/sim/powers';
 import { Scout } from '../src/reel';
-import { down, newWorld, step, targets, upright, type Cmd, type Guard, type World } from '../src/sim/sim';
+import { down, newWorld, step, targets, upright, type Cmd, type Guard, type World, was0 } from '../src/sim/sim';
 
 /** The silly things you can do with some of them. */
 const N: Cmd = { mx: 0, my: 0 }, y = F[2];
@@ -24,8 +24,8 @@ describe('tricks', () => {
     const w = room(['lift'], [[15.2, {}], [19.4, {}]]); run(w, { pick: 'lift' }, 60); expect(w.guards[0].float).toBeGreaterThan(0); expect(label(w, 0)).toBe('Boot'); run(w, { use: ['guard', 0] }, 120); expect(down(w.guards[0])).toBe(true); expect(down(w.guards[1])).toBe(true); expect(w.guards[0].x).toBeGreaterThan(17);
   });
   it('laces: nothing till he takes a step', () => {
-    const w = room(['shrink'], [[14.6, { st: 'calm' }]]); run(w, { pick: 'shrink' }, 20); expect(label(w, 0)).toBe('Tie his laces'); run(w, { use: ['laces', 0] }, 60); expect(w.guards[0].laced).toBe(true); expect(upright(w.guards[0])).toBe(true); expect(label(w, 0)).toBeUndefined();
-    Object.assign(w.guards[0], { a: 16, b: 24, waitT: 0 }); run(w, {}, 240); expect(w.guards[0].st).toBe('ko'); expect(w.guards[0].laced).toBe(false);
+    const w = room(['shrink'], [[14.6, { st: 'calm' }]]); run(w, { pick: 'shrink' }, 20); expect(label(w, 0)).toBe('Tie his laces'); run(w, { use: ['laces', 0] }, 60); expect(w.guards[0].was.laced).toBe(true); expect(upright(w.guards[0])).toBe(true); expect(label(w, 0)).toBeUndefined();
+    Object.assign(w.guards[0], { a: 16, b: 24, waitT: 0 }); run(w, {}, 240); expect(w.guards[0].st).toBe('ko'); expect(w.guards[0].was.laced).toBe(false);
   });
   it('he stops for your money, and doesn\u2019t see you while he\u2019s down there', () => {
     const w = room(['coin'], [[18, { f: 1 }]]); run(w, { pick: 'coin' }, 2); run(w, { cast: [8.5, 1.1] }, 2); expect(w.money).not.toBeNull(); let bent = 0, saw = 0; const said: string[] = []; for (let i = 0; i < 900 && w.money; i++) { said.push(...run(w)); if (w.guards[0].stoop > 0) { bent++; w.guards[0].f = -1; if (w.guards[0].seen) saw++; } }
@@ -34,11 +34,11 @@ describe('tricks', () => {
 });
 describe('disguise', () => {
   it('leaves him in his underwear, and takes the nearest one who\u2019s still got a suit', () => {
-    const w = room(['guise'], [[14.8, { st: 'ko' }], [15.4, { st: 'ko', look: 'thug', kind: 'thug' }]]); run(w, { pick: 'guise' }, 2); expect(w.hero.guise).toBeGreaterThan(0); expect(w.hero.garb).toBe(0); expect(w.guards[0].robbed).toBe(true);
-    w.hero.guise = 0; run(w, { pick: 'guise' }, 2); expect(w.hero.garb).toBe(1); expect(w.guards[1].robbed).toBe(true);
+    const w = room(['guise'], [[14.8, { st: 'ko' }], [15.4, { st: 'ko', look: 'thug', kind: 'thug' }]]); run(w, { pick: 'guise' }, 2); expect(w.hero.guise).toBeGreaterThan(0); expect(w.hero.garb).toBe(0); expect(w.guards[0].was.robbed).toBe(true);
+    w.hero.guise = 0; run(w, { pick: 'guise' }, 2); expect(w.hero.garb).toBe(1); expect(w.guards[1].was.robbed).toBe(true);
   });
   it('whoever finds him wants to know about the trousers', () => {
-    const w = room(['guise'], [[14.8, { st: 'ko', robbed: true }], [19, { f: -1, a: 12, b: 20, waitT: 0 }]]); w.hero.x = w.hero.px = 24.5; w.hero.hid = 99; expect(run(w, {}, 300)).toContain('Where are his trousers?');
+    const w = room(['guise'], [[14.8, { st: 'ko', was: { ...was0(), robbed: true } }], [19, { f: -1, a: 12, b: 20, waitT: 0 }]]); w.hero.x = w.hero.px = 24.5; w.hero.hid = 99; expect(run(w, {}, 300)).toContain('Where are his trousers?');
   });
   it('without a body it\u2019s whatever he had with him', () => { const w = room(['guise'], [], ['guise.quick']); run(w, { pick: 'guise' }, 2); expect(w.hero.guise).toBeGreaterThan(0); expect(w.hero.garb).toBe(-1); });
 });

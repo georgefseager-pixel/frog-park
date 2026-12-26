@@ -18,7 +18,7 @@ function room(kit: PowerId[], g: Some, o: { cop?: boolean; stair?: boolean; d?: 
 }
 const CLOSE: PowerId[] = ['claw', 'nerve', 'drain', 'volt', 'pan', 'shadow', 'box'];
 function use(w: World, k: PowerId, g: Guard) {
-  const h = w.hero; go(w, { pick: k }); if (POWERS[k].use === 'aim') go(w, { cast: k === 'glide' ? [8, 0] : k === 'chair' || k === 'breath' ? [5, 0] : [g.x - h.x, g.y - 1 - (h.y - h.h * (k === 'hook' || k === 'rang' || k === 'blade' ? 0.7 : 0.8))] });
+  const h = w.hero; go(w, { pick: k }); if (POWERS[k].use === 'aim') go(w, { cast: k === 'glide' ? [8, 0] : k === 'chair' ? [5, 0] : [g.x - h.x, g.y - 1 - (h.y - h.h * (k === 'hook' || k === 'rang' || k === 'blade' ? 0.7 : 0.8))] });
   if (k === 'bomb') { w.charge = { x: g.x - 2.6, y: h.y - 0.1 }; go(w, { pick: k }); } if (k === 'quick') { for (let i = 0; i < 3 && w.bead; i++) go(w, { cast: [g.x - h.x, g.y - 1.2 - (h.y - 1.2)] }); go(w, { pick: k }); } if (k === 'hole') { go(w, {}, 70); go(w, { cast: [1, 0] }); }
   if (['speed', 'phase', 'grow', 'armour', 'bull', 'fly'].includes(k)) for (let i = 0; i < 60 && h.x < g.x + 0.4; i++) go(w, { mx: 1 });
 }
@@ -38,7 +38,7 @@ describe('every power on a man in every state', () => {
       if (upright(m) && m.st !== 'away' && m.stair < 0 && !free(w, m.x, m.y - 0.02, 1)) wrong.add(`${k}: ends up in a wall`); if (!Number.isFinite(m.x + m.y)) wrong.add(`${k}: is nowhere`); if (o?.cop && !YOURS.includes(k) && (mood(w) < 0 || w.stats.copDown + w.stats.copKill)) wrong.add(`${k}: picks on the police`);
     } expect([...wrong]).toEqual([]);
   });
-  it('nobody who\u2019s frozen solid gets called out, or thinks anything', () => { for (const k of ['duel', 'mind'] as PowerId[]) for (const s of ['frozen', 'webbed']) { const [w, g] = room([k], { ...MEN[s][0] }), n = w.hero.focus, a = w.hero.ammo[k]; use(w, k, g); expect([k, s, g.st, g.mind > 0, w.hero.focus, w.hero.ammo[k]]).toEqual([k, s, 'stun', false, n, a]); } });
+  it('nobody who\u2019s frozen solid thinks anything', () => { for (const k of ['mind'] as PowerId[]) for (const s of ['frozen', 'webbed']) { const [w, g] = room([k], { ...MEN[s][0] }), n = w.hero.focus, a = w.hero.ammo[k]; use(w, k, g); expect([k, s, g.st, g.mind > 0, w.hero.focus, w.hero.ammo[k]]).toEqual([k, s, 'stun', false, n, a]); } });
   it('you can turn into a giant in mid-air, even with your head on the ceiling', () => { const [w] = room(['fly', 'grow'], HOT); go(w, { pick: 'fly' }); go(w, { my: -1 }, 60); expect(w.hero.st).toBe('fly'); go(w, { pick: 'grow' }); expect([w.hero.giant > 0, w.hero.st]).toEqual([true, 'air']); });
   it('two men you brought back don\u2019t fight each other', () => {
     const [w, a] = room([], { st: 'stun', t: 0, mind: 15, risen: true }), b = w.guards[4]; Object.assign(b, { ...a, id: 4, x: 18.5, px: 18.5 }); go(w, {}, 400); expect([a.st, b.st]).toEqual(['stun', 'stun']);

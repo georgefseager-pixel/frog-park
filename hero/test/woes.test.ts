@@ -72,8 +72,8 @@ describe('Hiccups', () => {
     const w = at(['hiccups'], [[0, 18, { f: 1 }]]), l = said(w, 30); expect(l.filter((n) => n === 'hic').length).toBeGreaterThanOrEqual(1); expect(l.indexOf('hic0')).toBeLessThan(l.indexOf('hic')); expect(w.guards[0].st).not.toBe('calm');
     const o = at([], [[0, 18, { f: 1 }]]); expect(said(o, 30)).not.toContain('hic'); expect(o.guards[0].st).toBe('calm');
   });
-  it('a fright sees them off for a bit, and holding your breath for good', () => {
-    const w = at(['hiccups'], []); w.hic = 2; hurt(w, 1); step(w, N); expect(w.hic).toBeGreaterThan(20); const l = said(w, 20); expect(l).not.toContain('hic'); w.lastK = 'breath'; step(w, N); expect(w.hic).toBe(-1); expect(said(w, 40)).not.toContain('hic');
+  it('a fright sees them off for a bit', () => {
+    const w = at(['hiccups'], []); w.hic = 2; hurt(w, 1); step(w, N); expect(w.hic).toBeGreaterThan(20); const l = said(w, 20); expect(l).not.toContain('hic');
   });
 });
 
@@ -101,7 +101,7 @@ describe('Paranoia', () => {
   });
   it('he waits outside the wardrobe, and he keeps to a truce', () => {
     const go = (f: (w: World) => void) => { const { w } = alone('tower-i7pq-2'), l: string[] = []; run(w, 1, { mx: 1 }); for (let i = 0; i < 60 * 14 && w.hero.st !== 'dead'; i++) { f(w); step(w, N); for (const e of w.ev) if (e.k === 'fx') l.push(e.name); } return l; };
-    expect(go(() => {})).toContain('lurk'); expect(go((w) => { w.truce = { t: 9, said: 0, ball: null, busk: -1, n: 0, next: 0 }; })).not.toContain('lurk'); expect(go((w) => { w.hero.booth = 1; })).not.toContain('lurk');
+    expect(go(() => {})).toContain('lurk');
     const q = alone('tower-i7pq-2').w, o = things(q.lv).filter((t) => roomy(q, t)).sort((m, n) => Math.abs(m.x - q.hero.x) + Math.abs(m.y1 - q.hero.y) * 9 - Math.abs(n.x - q.hero.x) - Math.abs(n.y1 - q.hero.y) * 9)[0]; expect(go((w) => { if (w.hero.nook < 0) Object.assign(w.hero, { x: o.x, px: o.x, y: o.y1, py: o.y1, st: 'ground', nook: o.i, nookT: 0, nookG: -1 }); })).not.toContain('lurk');
   });
   it('stand about and he hits you, after telling you he\u2019s going to; then he leaves you alone for a bit', () => {

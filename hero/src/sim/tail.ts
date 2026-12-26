@@ -46,7 +46,7 @@ const HELLO = ['Evening.', 'Small world.', 'Don\u2019t mind me.', 'Nice night fo
 
 /** Whichever of them it is, on his feet. True if he's somewhere that gravity doesn't get a say. */
 export function stepTail(w: World, g: Guard): boolean {
-  const T = w.tail, h = w.hero; g.seen = g.knows = g.onto = false; g.aware = g.wary = 0; g.job = 'none'; g.vx = 0; if (!T || T.id !== g.id || w.ghost) { g.st = g.st === 'yield' ? 'yield' : 'calm'; return !!T && T.id === g.id && !T.off && T.as !== 'ground'; }
+  const T = w.tail, h = w.hero; g.seen = g.knows = g.was.onto = false; g.aware = g.wary = 0; g.job = 'none'; g.vx = 0; if (!T || T.id !== g.id || w.ghost) { g.st = g.st === 'yield' ? 'yield' : 'calm'; return !!T && T.id === g.id && !T.off && T.as !== 'ground'; }
   if (g.st === 'yield') { T.off = true; T.wind = 0; T.x = g.x; T.y = g.y; if ((g.t += DT) < 10) return false; } if (g.st !== 'calm') { g.st = 'calm'; g.t = 0; T.off = true; T.to = -1; T.wind = 0; T.cd = Math.max(T.cd, 1.5); }
   if (Math.hypot(g.x - T.x, g.y - T.y) > 0.4) { T.off = true; T.to = -1; T.wind = 0; } T.x = g.x; T.y = g.y; if (T.cd > 0) T.cd -= DT;
   const dx = h.x - g.x, d = Math.hypot(dx, h.y - g.y), by = Math.abs(dx) < 0.95 && Math.abs(h.y - g.y) < 0.75, stands = under(w, g.x, g.y), cap = w.tick - LAG * 60;
@@ -57,7 +57,7 @@ export function stepTail(w: World, g: Guard): boolean {
   }
   if (T.on && by && !w.over && T.cd <= 0 && there(w) && clear(w, g.x, g.y - 1, h.x, h.y - h.h * 0.5)) { T.wind = WIND; g.f = Math.sign(dx) || g.f; fx(w, 'lurk', g.x, g.y - 1.9, 0, g.id); return T.as !== 'ground' && !stands; }
   if (T.on && T.i > 0 && d < 6 && T.cd <= 0 && (T.said < 0 || w.tick - T.said > 1100) && clear(w, g.x, g.y - 1.5, h.x, h.y - 0.9)) { const first = T.said < 0; T.said = w.tick; say(w, g, (first && COVER[T.n - 1]) || HELLO[(w.tick + T.n * 3) % 5]); }
-  if (T.asked < 3) { const o = w.guards.find((q) => !q.tail && !q.cop && q.st === 'calm' && !q.eyed && Math.abs(q.y - g.y) < 0.6 && Math.abs(q.x - g.x) < 1.6 && (g.x - q.x) * q.f > 0); if (o && w.tick - T.toot > 240) { T.toot = w.tick; say(w, o, ['Thought he was with you.', 'Evening.', 'Who\u2019s he with?'][T.asked++]); } }
+  if (T.asked < 3) { const o = w.guards.find((q) => !q.tail && !q.cop && q.st === 'calm' && !q.was.eyed && Math.abs(q.y - g.y) < 0.6 && Math.abs(q.x - g.x) < 1.6 && (g.x - q.x) * q.f > 0); if (o && w.tick - T.toot > 240) { T.toot = w.tick; say(w, o, ['Thought he was with you.', 'Evening.', 'Who\u2019s he with?'][T.asked++]); } }
   if (T.cd > 4.5 || (by && T.cd > 0) || (by && !there(w))) { T.at = Math.min(T.at, cap); return T.as !== 'ground' && !stands; } // back behind the paper
   if (T.off) {
     if (T.i === 0 && T.at === 0 && w.tick < LAG * 60 && T.to === 0) return false; if (T.to < 0 || w.tick % 45 === 0) T.to = back(w, T, g); const q = T.path[T.to]; if (!q) { T.lost += DT; const p = T.path[Math.max(0, T.path.findIndex((o) => o.t > cap) - 1)]; if (T.lost > 20) { if (T.lost < 20 + DT * 1.5) say(w, g, 'Taxi!'); return false; } g.y = Math.round(g.y * 1000) / 1000; goTo(w, g, p.x, p.y, 3.4); return false; } T.lost = 0;
