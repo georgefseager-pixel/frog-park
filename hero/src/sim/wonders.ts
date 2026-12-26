@@ -1,11 +1,12 @@
 import { ally, armed, breakPane, clear, cloneWorld, cutFloor, reach, step, linkMen, mindAt, disarm, down, fair, free, fx, gripped, has, kill, knockOut, more, offFlight, soon, noise, openDoor, pierce, ram, ready, roomAt, say, shotLine, smokeSpot, halt, steel, stun, under, upright, type Guard, type World, steadies } from './sim';
 import type { PowerId } from './powers';
+import { perform, point, stepFamous } from './famous';
 import { aimed, work } from './extras';
 import { goat } from './goat';
 import { segBox } from './geom';
 import { T } from './tuning';
 /** The powers you only learn by showing off. */
-export const TAPS: PowerId[] = ['box', 'huff', 'herd', 'wet'], AIMS: PowerId[] = ['row', 'hole', 'rang', 'breath', 'sink'];
+export const TAPS: PowerId[] = ['box', 'huff', 'herd', 'wet', 'tea', 'phone', 'goo', 'truce', 'peek'], AIMS: PowerId[] = ['row', 'hole', 'rang', 'breath', 'sink', 'haunt', 'fan', 'shark', 'crane'];
 const DT = 1 / 60;
 const nope = (w: World) => fx(w, 'empty', w.hero.x, w.hero.y - 1);
 const wallBetween = (w: World, x: number, y: number, X: number) => w.lv.solids.some((s) => s.y1 > y - 1 && s.y0 < y - 0.3 && s.x0 < Math.max(x, X) && s.x1 > Math.min(x, X));
@@ -24,7 +25,7 @@ export function stepBox(w: World) {
 /** Close enough to leave the ground. */
 export const huffNear = (w: World) => T.huffNear * (has(w, 'huff.wall') ? 2 : 1);
 export function wonder(w: World, k: PowerId) {
-  const h = w.hero; if (!ready(h, k) || ['pin', 'choke', 'stairs', 'mantle', 'zip', 'dead', 'strike'].includes(h.st)) return nope(w);
+  const h = w.hero; if (!ready(h, k) || ['pin', 'choke', 'stairs', 'mantle', 'zip', 'dead', 'strike'].includes(h.st)) return nope(w); if (['tea', 'phone', 'goo', 'truce', 'peek'].includes(k)) return perform(w, k);
   if (k === 'box') { if (h.st !== 'ground' || h.giant > 0 || h.tiny > 0 || h.haste > 0 || h.suit > 0 || !under(w, h.x, h.y) || !free(w, h.x, h.y - 0.01, 1)) return nope(w); halt(h); h.pan = 0; h.box = true; h.wait.box = 0.5; h.vx = 0; h.gun = false; h.guise = h.hid = 0; h.tool = null; fx(w, k, h.x, h.y - 0.5, h.f); return; }
   if (k === 'wet') { if (!under(w, h.x, h.y) || w.wet.some((q) => Math.abs(q.y - h.y) < 0.3 && Math.abs(q.x - h.x) < 1.2)) return nope(w); h.wait.wet = 0.6; w.wet = [...w.wet, { x: h.x, y: h.y, n: has(w, 'wet.mop') ? 99 : 3 }]; fx(w, k, h.x, h.y - 0.3); return; }
   if (k === 'huff') {
@@ -88,7 +89,7 @@ export function spitView(w: World, dx: number, dy: number): { pts: [number, numb
 }
 export const holeSize = (w: World) => T.holeReach * (has(w, 'hole.wide') ? 1.4 : 1);
 export function wonderCast(w: World, k: PowerId, dx: number, dy: number) {
-  const h = w.hero; if (k === 'row') { // one of them, and then the other
+  if (['haunt', 'fan', 'shark', 'crane'].includes(k)) return point(w, k, dx, dy); const h = w.hero; if (k === 'row') { // one of them, and then the other
     const one = w.guards[h.first], a = one && argues(w, one) ? one : null, g = speaker(w, dx, dy, a ? a.id : -1); if (!a) { h.first = g ? g.id : -1; if (g) fx(w, 'pick', g.x, g.y - 1); else nope(w); return; } h.first = -1; if (!g || h.focus < 1) return nope(w);
     h.focus--; h.wait.row = 1; h.tool = null; fx(w, k, a.x, a.y - 1.2); for (const [p, o] of [[a, g], [g, a]]) { stun(p, 9); p.watch = 0; p.row = T.rowTime; p.rival = o.id; p.vx = 0; p.f = Math.sign(o.x - p.x) || (p.id > o.id ? 1 : -1); } say(w, a, 'He\u2019s a hero!'); say(w, g, 'He\u2019s a menace!'); return;
   }
@@ -113,7 +114,7 @@ function hackles(w: World) {
 }
 /** A tick of everything that takes a moment. */
 export function stepWonders(w: World) {
-  hackles(w); if (!w.went && roomAt(w.lv, w.hero.x, w.hero.y - 0.8) >= 0) w.went = true;
+  hackles(w); stepFamous(w); if (!w.went && roomAt(w.lv, w.hero.x, w.hero.y - 0.8) >= 0) w.went = true;
   if (w.cut && (w.cut.t -= DT) <= 0) { const l = w.cut.ids; w.cut = null; for (const i of l) { const g = w.guards[i]; if (!upright(g)) continue; knockOut(w, g, true); if (g.st === 'ko' && has(w, 'breath.tie')) { g.tied = true; fx(w, 'tied', g.x, g.y - 1, 0, g.id); } } if (l.length) fx(w, 'thump', w.hero.x, w.hero.y); }
   for (const q of w.wet) if (q.n > 0) for (const g of w.guards) if (q.n > 0 && fair(w, g) && g.stair < 0 && g.st !== 'stun' && !g.boss && Math.abs(g.x - g.px) > 0.008 && Math.abs(g.y - q.y) < 0.3 && Math.abs(g.x - q.x) < 0.75) {
     const wax = has(w, 'wet.wax'), f = Math.sign(g.x - g.px); q.n--; fx(w, 'skid', g.x, g.y - 0.2, f, g.id); ram(w, g, f * (wax ? 15 : 9), -1.2); noise(w, g.x, g.y, 5, 'scuffle');

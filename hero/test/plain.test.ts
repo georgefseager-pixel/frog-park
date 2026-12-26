@@ -8,6 +8,7 @@ import { mileOf, MILES } from '../src/sim/miles';
 import { UPS } from '../src/sim/ups';
 import { cloneWorld, newWorld, sees, step, type Cmd, type World } from '../src/sim/sim';
 import { judge, nobody } from '../src/sim/titles';
+import { FAMOUS } from '../src/sim/famous';
 const N: Cmd = { mx: 0, my: 0 };
 const run = (w: World, s: number, c: Partial<Cmd> = {}) => { const said: string[] = []; for (let i = 0; i < s * 60; i++) { step(w, { ...N, ...c }); for (const e of w.ev) said.push(e.k === 'say' ? e.text : e.k === 'fx' ? e.name : ''); } return said; };
 /** Mercer Street's lit gallery, and only the men asked for. */
@@ -39,7 +40,7 @@ describe('things anybody could do', () => {
   up('clip.close clip.long clip.more', () => { const go = (u: string[], d: number, on = true) => { const w = at(['clip'], u, 14, [[3, 14 + d, { f: -1 }]]); if (on) tap(w, 'clip'); return sees(w, w.guards[3]); }; expect(go([], 6, false)).toBe(2); expect(go([], 6)).toBe(0); expect(go([], 3)).toBe(2); expect(go(['clip.close'], 3)).toBe(0); const t = (u: string[]) => tap(at(['clip'], u, 14), 'clip').hero.guise; expect(t(['clip.long'])).toBeGreaterThan(t([]) * 1.9); expect(at(['clip'], ['clip.more'], 14).hero.ammo.clip).toBe(4); });
   up('trip.long trip.jump trip.more', () => { const go = (u: string[]) => tap(newWorld(LEVELS.mercer(), ['trip'], u), 'trip'); const a = go([]); expect(a.lights.some(Boolean)).toBe(false); expect(go(['trip.long']).blown[0]).toBeGreaterThan(a.blown[0] * 1.9); const j = go(['trip.jump']), off = j.guards.filter((g) => g.scared); expect(off.length).toBeGreaterThan(0); expect(j.guards.some((g) => g.st === 'stun')).toBe(false); for (const g of off) expect(Math.hypot(g.tx - g.x, g.ty - g.y)).toBeGreaterThan(1.2); expect(a.guards.some((g) => g.scared)).toBe(false); expect(newWorld(LEVELS.mercer(), ['trip'], ['trip.more']).hero.ammo.trip).toBe(3); });
   up('drone.long drone.out drone.more', () => { const go = (u: string[], o: object) => { const w = at(['drone'], u, 14, [[3, 19, o]]); tap(w, 'drone'); expect(w.hero.ammo.drone).toBe(u.includes('drone.more') ? 2 : 1); run(w, 0.8); return w; }; expect(go([], { ...HOT, f: -1 }).guards[3].st).toBe('stun'); expect(go([], {}).guards[3].st).toBe('calm'); expect(go(['drone.out'], { ...HOT, f: -1 }).guards[3].st).toBe('ko'); expect(go(['drone.long'], {}).drone!.t).toBeGreaterThan(26); expect(go(['drone.more'], {}).drone).toBeTruthy(); });
-  it('none left out', () => expect([...seen].sort()).toEqual(Object.keys(UPS).filter((u) => UPS[u].p && (plain(UPS[u].p!) && !['box', 'wet', 'chair'].includes(UPS[u].p!) || UPS[u].p === 'drone')).sort()));
+  it('none left out', () => expect([...seen].sort()).toEqual(Object.keys(UPS).filter((u) => UPS[u].p && (plain(UPS[u].p!) && ![...FAMOUS, 'box', 'wet', 'chair'].includes(UPS[u].p!) || UPS[u].p === 'drone')).sort()));
 });
 describe('nothing', () => {
   const day = (r: Run) => r.done.push({ id: 'x', a: '', b: '', dead: 0, saved: 0, lost: 0, left: false });

@@ -1,4 +1,4 @@
-import { ALL_POWERS, POWERS, slotted, type Origin, type PowerId } from './powers';
+import { ALL_POWERS, POWERS, runsOut, slotted, type Origin, type PowerId } from './powers';
 import { fromOf, open, UPS } from './ups';
 import { band } from './rep';
 import type { Jail } from './cell';
@@ -36,6 +36,8 @@ export const isFoeId = (f: unknown): f is FoeId => (ALL_FOES as unknown[]).inclu
 export const secret = (k: string) => !!teacher(k) || !!mileOf(k);
 /** Powers this hero could have. */
 export const pool = (r: { knows: PowerId[]; woes?: WoeId[] }): PowerId[] => ALL_POWERS.filter((k) => (!secret(k) || r.knows.includes(k)) && !(k === 'regrow' && r.woes?.includes('thin'))); // nothing to grow back
+/** There's no use in a phone box if you've nothing to come out of it with. */
+const fits = (k: PowerId, kit: PowerId[]) => k !== 'phone' || runsOut(kit);
 /** How far into the week it feels. */
 export const grade = (r: Run) => Math.min(CALLS - 2, r.done.length + (r.woes?.includes('monday') ? 3 : 0));
 /** Something anybody could do. */
@@ -63,13 +65,13 @@ export function skip(r: Run, ids: string[]): [string, number][] {
 }
 /** Your first power: three from where you came from, starting with any you've earned and not yet tried. */
 export const firsts = (o: Origin, rnd: () => number, knows: PowerId[] = [], keen = knows, woes: WoeId[] = []): PowerId[] => {
-  const l = shuffle(pool({ knows, woes }).filter((k) => (o === 'any' || POWERS[k].from === o) && POWERS[k].use !== 'keep'), rnd), one = l.find((k) => keen.includes(k)), big = l.find((k) => k !== one && POWERS[k].big && !secret(k)), out = [one, big, ...l].filter((k): k is PowerId => !!k); return [...new Set(out)].slice(0, 3);
+  const l = shuffle(pool({ knows, woes }).filter((k) => (o === 'any' || POWERS[k].from === o) && POWERS[k].use !== 'keep' && fits(k, [])), rnd), one = l.find((k) => keen.includes(k)), big = l.find((k) => k !== one && POWERS[k].big && !secret(k)), out = [one, big, ...l].filter((k): k is PowerId => !!k); return [...new Set(out)].slice(0, 3);
 };
 /** Amnesia: how much of it has come back to you by each night of the week. */
 const BACK = [0, 1, 1, 2, 2, 3, 3];
 /** You wake up with something, and it isn't what you had yesterday. */
 export function forget(r: Run, rnd: () => number): PowerId {
-  const n = r.done.length, l = pool(r).filter((k) => (r.origin === 'any' || POWERS[k].from === r.origin) && POWERS[k].use !== 'keep'), had = r.had ?? [], fresh = l.filter((k) => !had.includes(k)), k = shuffle(fresh.length ? fresh : l.filter((q) => q !== had[had.length - 1]), rnd)[0]; r.kit = [k]; r.ups = []; r.had = [...had, k]; r.woke = n; r.offer = [];
+  const n = r.done.length, l = pool(r).filter((k) => (r.origin === 'any' || POWERS[k].from === r.origin) && POWERS[k].use !== 'keep' && fits(k, [])), had = r.had ?? [], fresh = l.filter((k) => !had.includes(k)), k = shuffle(fresh.length ? fresh : l.filter((q) => q !== had[had.length - 1]), rnd)[0]; r.kit = [k]; r.ups = []; r.had = [...had, k]; r.woke = n; r.offer = [];
   for (let i = 0; i < (BACK[n] ?? 3); i++) { const u = shuffle(Object.keys(UPS).filter((q) => UPS[q].p === k && !UPS[q].and && open(q, r.kit, r.ups)), rnd)[0]; if (u) r.ups.push(u); } return k;
 }
 /** Does something special with what you've got. */
@@ -77,7 +79,7 @@ const mixes = (r: Run, k: PowerId) => Object.values(UPS).some((u) => u.and && ((
 /** Rewards. An empty slot brings a new power; the rest grow what you have. Whenever there's a slot to fill, the last card is a wildcard: a power from somewhere else entirely. */
 export function rewards(r: Run, rnd: () => number, thanks = false): string[] {
   const all = (band(r.rep) === 2 || thanks ? 4 : 3) - (r.names.bad.includes('last') ? 1 : 0), empty = slotsAt(r.done.length) > slotted(r.kit).length, any = r.origin === 'any', alone = r.origin === 'none', n = empty && !any && !alone ? all - 1 : all, out: string[] = [], home = (k: string) => { const f = fromOf(k); return any || !f || f === r.origin || r.kit.includes(UPS[k]?.p as PowerId); }, away = () => out.filter((k) => !home(k)).length, add = (k?: string) => { if (k && out.length < n && !out.includes(k) && (home(k) || (!empty && !away()))) out.push(k); };
-  const ok = shuffle(Object.keys(UPS).filter((u) => open(u, r.kit, r.ups)), rnd), room = slotsAt(r.done.length) - slotted(r.kit).length, fresh = shuffle(pool(r).filter((k) => !r.kit.includes(k) && POWERS[k].use !== 'keep'), rnd), mine = fresh.filter(home), suits = (k: PowerId) => r.kit.some((h) => POWERS[h].suits.includes(k) || POWERS[k].suits.includes(h));
+  const ok = shuffle(Object.keys(UPS).filter((u) => open(u, r.kit, r.ups)), rnd), room = slotsAt(r.done.length) - slotted(r.kit).length, fresh = shuffle(pool(r).filter((k) => !r.kit.includes(k) && POWERS[k].use !== 'keep' && fits(k, r.kit)), rnd), mine = fresh.filter(home), suits = (k: PowerId) => r.kit.some((h) => POWERS[h].suits.includes(k) || POWERS[k].suits.includes(h));
   const ups = ok.filter((u) => UPS[u].p && !UPS[u].and);
   add(ok.find((u) => UPS[u].and));
   if (room > 0) { const a = (any && rnd() < 0.3 && mine.find((k) => mixes(r, k))) || (mine.find(suits) ?? mine[0]); add(a); const odd = !any && !alone && rnd() < 0.3 && fresh.find(plain); if (odd && out.length < n) out.push(odd); else if (n > 2 || !ups.length) add(mine.find((k) => k !== a)); }

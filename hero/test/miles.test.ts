@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { F, LEVELS } from '../src/sim/level';
 import { ALL_MILES, GROUPS, MILES } from '../src/sim/miles';
 import { SETS, POWERS, type PowerId } from '../src/sim/powers';
-import { firsts, newRun, pool, secret } from '../src/sim/run';
+import { firsts, forget, newRun, pool, rewards, secret } from '../src/sim/run';
 import { ALL_FOES } from '../src/sim/foes';
-import { ALL_TITLES, TITLES } from '../src/sim/titles';
+import { ALL_COMBOS, ALL_TITLES, COMBOS, TITLES } from '../src/sim/titles';
+import { FAMOUS } from '../src/sim/famous';
 import { MORE } from './more';
 import { UPS } from '../src/sim/ups';
 import { fresh, learned, unlock } from '../src/sim/week';
@@ -23,7 +24,7 @@ const tap = (w: World, k: PowerId) => { step(w, { ...N, pick: k }); return w; },
 const seen = new Set<string>(), up = (n: string, f: () => void) => { n.split(' ').forEach((k) => seen.add(k)); it(n, f); }, HOT = { st: 'fight', seen: true, aware: 1, f: -1 }, DEAD = { st: 'dead', found: true }, hit = (w: World, i: number) => { Object.assign(w.guards[i], { st: 'ko', t: 0 }); };
 describe('milestones', () => {
   const week = (o = {}, d = {}) => ({ ...newRun(), done: Array.from({ length: 6 }, (_, i) => ({ id: 'x', a: '', b: '', dead: 1, saved: 0, lost: 0, left: false, ...(i === 5 ? { boss: 'ko' } : {}), ...d })), foe: 'twins' as const, rep: 30, ...o });
-  it('each is a costume and a power of its own, shared out between the origins', () => { expect(new Set(ALL_MILES.map((m) => MILES[m].power)).size).toBe(44); expect(new Set(ALL_MILES.map((m) => MILES[m].look)).size).toBe(44); expect(ALL_LOOKS.length).toBe(45); for (const o of SETS) expect(ALL_MILES.filter((m) => POWERS[MILES[m].power].from === o).length, o).toBeGreaterThan(o === 'none' ? 0 : 3); expect(GROUPS.flatMap(([, l]) => l).sort()).toEqual([...ALL_MILES].sort()); for (const m of ALL_MILES) expect(MILES[m].look in LOOKS, m).toBe(true); });
+  it('each is a costume and a power of its own, shared out between the origins', () => { expect(new Set(ALL_MILES.map((m) => MILES[m].power)).size).toBe(53); expect(new Set(ALL_MILES.map((m) => MILES[m].look)).size).toBe(53); expect(ALL_LOOKS.length).toBe(54); for (const o of SETS) expect(ALL_MILES.filter((m) => POWERS[MILES[m].power].from === o).length, o).toBeGreaterThan(o === 'none' ? 0 : 3); expect(GROUPS.flatMap(([, l]) => l).sort()).toEqual([...ALL_MILES].sort()); for (const m of ALL_MILES) expect(MILES[m].look in LOOKS, m).toBe(true); });
   it('counts only a win, and only once', () => {
     const got = (r: ReturnType<typeof week>, over = true, p = fresh()) => unlock(p, r, over)[1].miles;
     expect(got(week({ origin: 'alien' }))).toEqual(['alien', 'stay', 'twins']); expect(got(week({ origin: 'alien' }), false)).toEqual([]); expect(got(week({ origin: 'alien' }, { boss: 'calm' }))).toEqual([]);
@@ -34,6 +35,15 @@ describe('milestones', () => {
     const got = (o = {}, d = {}) => unlock(fresh(), week(o, d), true)[1].miles;
     for (const t of ALL_TITLES) expect(got({ names: { ...newRun().names, [TITLES[t].bad ? 'bad' : 'worn']: [t] } }), t).toContain(t);
     for (const f of ALL_FOES) { const l = got({ foe: f }); expect(l.filter((m) => (ALL_FOES as string[]).includes(m))).toEqual([f]); expect(learned(unlock(fresh(), week({ foe: f }), true)[0])).toContain(MILES[f].power); }
+  });
+  it('every pair of names that makes another has one too, and either name alone won\u2019t do', () => {
+    const got = (l: (typeof ALL_TITLES)[number][]) => unlock(fresh(), week({ names: { ...newRun().names, worn: l.filter((t) => !TITLES[t].bad), bad: l.filter((t) => TITLES[t].bad) } }), true)[1];
+    for (const c of ALL_COMBOS) { const l = COMBOS[c].of; for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const w = got([l[i], l[j]]); expect(w.miles, c).toContain(c); expect(w.powers).toContain(MILES[c].power); expect(w.looks).toContain(MILES[c].look); } for (const t of l) expect(got([t]).miles, c).not.toContain(c); expect(MILES[c].also, c).toBeTruthy(); }
+    expect(MILES.villain.also).toBe('Any two of Cop Killer, Hostage Killer and No Mercy'); expect(MILES.ball.also).toBe('Super + Loose Cannon');
+  });
+  it('you\u2019re never given a phone box with nothing to come out of it with', () => {
+    for (let i = 0; i < 200; i++) { expect(firsts('alien', Math.random, ['phone', 'goo'])).not.toContain('phone'); const r = { ...newRun(), origin: 'alien' as const, knows: ['phone', 'lift', 'goo'] as PowerId[], woes: ['amnesia' as const] }; expect(forget(r, Math.random)).not.toBe('phone'); }
+    const offered = (kit: PowerId[]) => { let n = 0; for (let i = 0; i < 300; i++) { const r = { ...newRun(), origin: 'alien' as const, knows: ['phone'] as PowerId[], kit: kit.slice(), done: [1, 2, 3].map(() => ({ id: 'x', a: '', b: '', dead: 0, saved: 0, lost: 0, left: false })) }; if (rewards(r, Math.random).includes('phone')) n++; } return n; }; expect(offered(['fly'])).toBe(0); expect(offered(['laser'])).toBeGreaterThan(5);
   });
   it('a power turns up once it has been earned, and first until you try it', () => { expect(pool({ knows: [] }).some(secret)).toBe(false); for (let i = 0; i < 60; i++) { expect(firsts('occult', Math.random)).not.toContain('hex'); expect(firsts('occult', Math.random, ['hex'])[0]).toBe('hex'); } const s = new Set(Array.from({ length: 80 }, () => firsts('occult', Math.random, ['hex', 'raise', 'hush'], []).join()).flatMap((q) => q.split(','))); expect(s.size).toBe(8); });
 });
@@ -78,7 +88,7 @@ describe('the powers', () => {
     for (let n = 1; n < 120; n++) { const { w, l } = what([], n); expect(l.length).toBe(1); all.add(l[0]); expect([w.hero.kit.join(), w.hero.focus, w.hero.ammo.lucky, w.hero.ammo.armour, w.hero.wait.grow ?? 0]).toEqual(['lucky', 2, 2, 2, 0]); } expect(all.size).toBe(BOX.length);
     expect(what(['lucky.two'], 5).l.length).toBe(2); expect(at(['lucky'], ['lucky.more'], 14).hero.ammo.lucky).toBe(5); expect(what([], 9).l).toEqual(what([], 9).l);
   });
-  it('none left out', () => expect([...seen].sort()).toEqual(Object.keys(UPS).filter((u) => UPS[u].p && !MORE.includes(u) && ALL_MILES.some((m) => !MILES[m].call && MILES[m].power === UPS[u].p) && !['decoy', 'hush', 'rewind', 'swap', 'stop', 'sham', 'trip', 'drone', 'row'].includes(UPS[u].p!)).sort()));
+  it('none left out', () => expect([...seen].sort()).toEqual(Object.keys(UPS).filter((u) => UPS[u].p && !MORE.includes(u) && ALL_MILES.some((m) => !MILES[m].call && MILES[m].power === UPS[u].p) && ![...FAMOUS, 'decoy', 'hush', 'rewind', 'swap', 'stop', 'sham', 'trip', 'drone', 'row'].includes(UPS[u].p!)).sort()));
   it('survives half an hour of nonsense, and a copy plays out the same', () => {
     let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, all = ALL_MILES.filter((m) => !MILES[m].call).map((m) => MILES[m].power).filter((k) => k !== 'rewind'); // a copy doesn't carry the past with it
     for (let n = 0; n < 28; n++) { const kit = [all[n % 28], all[(n + 9) % 28], all[(n * 5 + 17) % 28]], ups = Object.keys(UPS).filter(() => rnd() < 0.4), w = newWorld(LEVELS[['mercer', 'bank', 'flats'][n % 3]](), kit, ups); w.guards.forEach((g, i) => { if (i % 3 === 0 && !g.boss) g.st = 'dead'; }); let c = cloneWorld(w); const log: Cmd[] = [];

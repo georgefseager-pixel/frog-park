@@ -1,4 +1,4 @@
-export type PowerId = 'wet' | 'sink' | 'row' | 'sense' | 'box' | 'huff' | 'herd' | 'soul' | 'hole' | 'rang' | 'breath' | 'fly' | 'forget' | 'stop' | 'sham' | 'side' | 'coin' | 'pan' | 'chair' | 'clip' | 'trip' | 'drone' | 'shadow' | 'voice' | 'tele' | 'volt' | 'force' | 'skin' | 'laser' | 'speed' | 'ice' | 'hide' | 'blast' | 'field' | 'hook' | 'smoke' | 'blade' | 'bomb' | 'phase' | 'mind' | 'rewind' | 'swap' | 'decoy' | 'hush' | 'claw' | 'web' | 'crawl' | 'roar' | 'lunge' | 'counter' | 'toss' | 'guise' | 'nerve' | 'roll' | 'armour' | 'magnet' | 'lift' | 'abduct' | 'grow' | 'shrink' | 'raise' | 'hex' | 'wolf' | 'bees' | 'duel' | 'look' | 'glide' | 'link' | 'drain' | 'regrow' | 'bull' | 'snare' | 'talk' | 'quick' | 'melt' | 'blink' | 'recall' | 'rocket' | 'bang' | 'lucky';
+export type PowerId = 'tea' | 'phone' | 'goo' | 'haunt' | 'fan' | 'truce' | 'shark' | 'peek' | 'crane' | 'wet' | 'sink' | 'row' | 'sense' | 'box' | 'huff' | 'herd' | 'soul' | 'hole' | 'rang' | 'breath' | 'fly' | 'forget' | 'stop' | 'sham' | 'side' | 'coin' | 'pan' | 'chair' | 'clip' | 'trip' | 'drone' | 'shadow' | 'voice' | 'tele' | 'volt' | 'force' | 'skin' | 'laser' | 'speed' | 'ice' | 'hide' | 'blast' | 'field' | 'hook' | 'smoke' | 'blade' | 'bomb' | 'phase' | 'mind' | 'rewind' | 'swap' | 'decoy' | 'hush' | 'claw' | 'web' | 'crawl' | 'roar' | 'lunge' | 'counter' | 'toss' | 'guise' | 'nerve' | 'roll' | 'armour' | 'magnet' | 'lift' | 'abduct' | 'grow' | 'shrink' | 'raise' | 'hex' | 'wolf' | 'bees' | 'duel' | 'look' | 'glide' | 'link' | 'drain' | 'regrow' | 'bull' | 'snare' | 'talk' | 'quick' | 'melt' | 'blink' | 'recall' | 'rocket' | 'bang' | 'lucky';
 /** Where it all came from. You pick one at the start, and most of what you're offered comes from it. */
 export type Origin = 'gadget' | 'alien' | 'rad' | 'occult' | 'beast' | 'skill' | 'none' | 'any';
 export const ORIGINS: Record<Origin, { name: string; line: string; limit: string }> = {
@@ -98,6 +98,15 @@ export const POWERS: Record<PowerId, Power> = {
   sink: { from: 'rad', name: 'Dead weight', family: 'force', use: 'aim', big: true, does: 'He weighs a ton. The floor gives way, and he lands on whoever\u2019s below.', catch: 'Loud', how: '<b>Drag</b> to a man', suits: ['hole', 'blast'] },
   wet: { from: 'none', name: 'Wet floor', family: 'control', use: 'tap', big: true, does: 'Put the sign out. The next three men to walk past it slip, and slide into whoever\u2019s there.', catch: '', how: 'Now <b>get them to come here</b>', suits: ['coin', 'box'] },
   row: { from: 'skill', name: 'Debate', family: 'control', use: 'aim', big: true, does: 'Two men argue about you until it comes to blows. Everyone else comes to watch.', catch: '', how: '<b>Drag</b> from one man to another', suits: ['guise', 'talk'] },
+  tea: { from: 'none', name: 'Cup of tea', family: 'control', use: 'tap', does: 'Leave one out. The next man to smell it drinks it and nods off.', catch: '', how: 'Now <b>wait</b>', suits: ['wet', 'coin'] },
+  phone: { from: 'alien', name: 'Phone box', family: 'endure', use: 'tap', big: true, does: 'Get changed in it, and every other power is full again.', catch: '', how: '', suits: ['laser', 'speed'] },
+  goo: { from: 'alien', lethal: 'Lethal', name: 'Passenger', family: 'force', use: 'tap', big: true, does: 'Something lives under your cape. Let it out, and it eats the next three men you get close to.', catch: '', how: '<b>Get close</b>. You\u2019ve had a word with it about hostages', suits: ['speed', 'field'] },
+  haunt: { from: 'occult', name: 'Poltergeist', family: 'control', use: 'aim', big: true, does: 'Pick a room. The furniture starts moving, and nobody stays to see why.', catch: '', how: '<b>Drag</b> to a room', suits: ['voice', 'shadow'] },
+  fan: { from: 'none', name: 'Big fan', family: 'control', use: 'aim', does: 'He puts his gun down and comes over for a photo. Nobody shoots with him in the way.', catch: '', how: '<b>Drag</b> to a man, then <b>stand still</b>', suits: ['truce', 'pan'] },
+  truce: { from: 'none', name: 'Truce', family: 'endure', use: 'tap', does: 'Nobody hurts anybody for ten seconds. That includes you.', catch: '', how: 'Hit someone and <b>it\u2019s off</b>', suits: ['fan', 'coin'] },
+  shark: { from: 'beast', lethal: 'Lethal', name: 'Shark', family: 'force', use: 'aim', big: true, does: 'There\u2019s a trapdoor under him. There\u2019s a shark under that.', catch: '', how: '<b>Drag</b> to a man', suits: ['roar', 'bees'] },
+  peek: { from: 'occult', name: 'Peekaboo', family: 'control', use: 'tap', does: 'Get inside the furniture. The next man to walk past goes in, and you come out.', catch: '', how: 'Stand by something <b>big enough</b>', suits: ['voice', 'shadow'] },
+  crane: { from: 'gadget', name: 'Planning permission', family: 'force', use: 'aim', big: true, does: 'A wrecking ball comes in through the wall, as far as you point.', catch: 'Loud', how: '<b>Drag</b> to where it stops', suits: ['bomb', 'smoke'] },
   breath: { from: 'skill', name: 'One breath', family: 'move', use: 'aim', big: true, does: 'Walk past everyone in front of you. A moment later, they all fall over.', catch: '', how: '<b>Drag</b> left or right', suits: ['nerve', 'roll'] },
 };
 /** Uses in a call. Two, if it can empty a room or get you out of anything; three, if it's one man at a time or it still leaves you something to do. Anything that isn't here recharges: ways of getting about, and small tricks. */
@@ -105,6 +114,7 @@ export const AMMO: Partial<Record<PowerId, number>> = {
   smoke: 3, blade: 3, bomb: 2, decoy: 3, armour: 2, magnet: 2, rocket: 2, bang: 3, lucky: 3,
   laser: 2, ice: 3, swap: 2, lift: 2, abduct: 3, forget: 2, stop: 1, sham: 2, coin: 4, pan: 3, chair: 1, clip: 2, trip: 2, drone: 2, speed: 2, blast: 3, field: 2, volt: 3, phase: 3, rewind: 2, grow: 2, shrink: 3, melt: 2,
   sense: 1, box: 3, huff: 2, herd: 1, soul: 2, hole: 1, rang: 2, sink: 3, wet: 2,
+  tea: 3, phone: 1, goo: 2, haunt: 2, fan: 3, truce: 2, shark: 3, peek: 3, crane: 1,
   hide: 3, mind: 2, hush: 3, raise: 2, hex: 3, link: 2, drain: 2, web: 3, roar: 2, lunge: 3, wolf: 2, bees: 3, regrow: 1, bull: 3,
 };
 /** Everything there is, whether or not anybody has taught it to you. */
@@ -113,6 +123,8 @@ export const FOCUS = { start: 2, max: 3 };
 /** Being famous for it gets you one more of everything. */
 export const spare = (titles: string[]) => (titles.includes('super') ? 1 : 0);
 export const trained = (k: PowerId) => POWERS[k].from === 'skill';
+/** Something here can be used up. */
+export const runsOut = (kit: PowerId[]) => kit.some((k) => k !== 'phone' && (!!AMMO[k] || trained(k)));
 export const ALL_POWERS = Object.keys(POWERS) as PowerId[];
 export const SLOTS = 3;
 export const slotted = (kit: PowerId[]) => kit.filter((k) => POWERS[k].use !== 'keep');

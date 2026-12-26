@@ -232,6 +232,33 @@ export const UPS: Record<string, Up> = {
   'row.far': { p: 'row', name: 'Town hall', does: 'You can start a debate from much further away.', not: 'row.both' },
   'breath.far': { p: 'breath', name: 'Deep breath', does: 'Go twice as far.', not: 'breath.tie' },
   'breath.tie': { p: 'breath', name: 'Loose ends', does: 'You tie them up on the way past.', not: 'breath.far' },
+  'tea.pot': { p: 'tea', name: 'Pot of tea', does: 'There\u2019s enough for three.', not: 'tea.far' },
+  'tea.far': { p: 'tea', name: 'Fresh scones', does: 'They can smell it from twice as far away.', not: 'tea.pot' },
+  'tea.more': { p: 'tea', name: 'Kettle\u2019s on', does: 'One more use.', uses: 1 },
+  'phone.ring': { p: 'phone', name: 'Wrong number', does: 'It rings once you\u2019ve gone. Somebody comes to answer it.', not: 'phone.fresh' },
+  'phone.fresh': { p: 'phone', name: 'Clean tights', does: 'Your wounds have gone, too.', not: 'phone.ring' },
+  'phone.more': { p: 'phone', name: 'Ten pence piece', does: 'One more use.', uses: 1 },
+  'goo.fussy': { p: 'goo', name: 'Fussy eater', does: 'It spits them back out, hard.', not: 'goo.long' },
+  'goo.long': { p: 'goo', name: 'Long tongue', does: 'It can reach men across the room.', not: 'goo.fussy', lethal: 'Lethal' },
+  'goo.more': { p: 'goo', name: 'Hollow legs', does: 'One more use.', uses: 1 },
+  'haunt.drop': { p: 'haunt', name: 'Butterfingers', does: 'They drop their guns on the way out.', not: 'haunt.last' },
+  'haunt.last': { p: 'haunt', name: 'Last one out', does: 'The furniture gets the last man to leave.', not: 'haunt.drop' },
+  'haunt.more': { p: 'haunt', name: 'Open house', does: 'One more use.', uses: 1 },
+  'fan.group': { p: 'fan', name: 'Group photo', does: 'Everyone he\u2019s with wants to be in it.', not: 'fan.flash' },
+  'fan.flash': { p: 'fan', name: 'Red eye', does: 'The flash blinds everybody else.', not: 'fan.group' },
+  'fan.more': { p: 'fan', name: 'Fan mail', does: 'One more use.', uses: 1 },
+  'truce.ball': { p: 'truce', name: 'Kickabout', does: 'Somebody\u2019s brought a ball. They put their guns down for good.', not: 'truce.long' },
+  'truce.long': { p: 'truce', name: 'Extra time', does: 'The truce lasts twice as long.', not: 'truce.ball' },
+  'truce.more': { p: 'truce', name: 'Second leg', does: 'One more use.', uses: 1 },
+  'shark.veg': { p: 'shark', name: 'Vegetarian', does: 'It spits them back up.', not: 'shark.ajar' },
+  'shark.ajar': { p: 'shark', name: 'Left open', does: 'The trapdoor gets the next man to walk over it, too.', not: 'shark.veg', lethal: 'Lethal' },
+  'shark.more': { p: 'shark', name: 'Feeding time', does: 'One more use.', uses: 1 },
+  'peek.out': { p: 'peek', name: 'Back of the wardrobe', does: 'Leap, and you come out of some other furniture.', not: 'peek.arms' },
+  'peek.arms': { p: 'peek', name: 'Long arms', does: 'You can reach men from across the room.', not: 'peek.out' },
+  'peek.more': { p: 'peek', name: 'Spare room', does: 'One more use.', uses: 1 },
+  'crane.far': { p: 'crane', name: 'Through and through', does: 'It doesn\u2019t stop till it\u2019s out the other side.', not: 'crane.roof' },
+  'crane.roof': { p: 'crane', name: 'Loft conversion', does: 'It brings the ceiling down where it stops.', not: 'crane.far' },
+  'crane.more': { p: 'crane', name: 'Appeal granted', does: 'One more use.', uses: 1 },
   'p.belt': { from: 'gadget', name: 'Deeper pockets', does: 'One more of every gadget.', refill: true },
   'p.sun': { from: 'alien', name: 'Sunbather', does: 'Beat a man in the light to win a use back, twice a call.', refill: true },
   'p.rage': { from: 'rad', name: 'Unstable', does: 'Get wounded and every power wins a use back.', refill: true },
@@ -246,7 +273,7 @@ export const UPS: Record<string, Up> = {
 export const FULL = ['force.break', 'force.through', 'force.slam', 'laser.pierce', 'fly.ram', 'fly.far', 'ice.wide', 'blast.wide', 'blast.jump', 'tele.lift', 'speed.ram', 'speed.long', 'volt.chain', 'field.back', 'x.super', 'hook.far', 'smoke.wide', 'blade.fan', 'phase.long', 'p.gun'];
 /** Does using it as meant kill, the way you've grown it? */
 export function lethalOf(k: PowerId, ups: string[]): string {
-  const has = (u: string) => ups.includes(u); if (k === 'claw') return has('claw.pad') ? '' : 'Lethal'; if (k === 'laser') return has('laser.melt') ? '' : 'Lethal'; if (k === 'ice') return has('ice.hold') ? '' : 'Lethal'; if (k === 'field') return has('field.back') ? 'Lethal' : ''; if (k === 'blade') return has('blade.edge') ? 'Lethal' : ''; if (k === 'bomb') return has('bomb.flash') ? '' : 'Lethal'; if (k === 'mind') return has('mind.lull') ? '' : 'Lethal'; if (has(({ drain: 'drain.sip', melt: 'melt.cool', quick: 'quick.wing', rocket: 'rocket.soft' } as Partial<Record<PowerId, string>>)[k] ?? '-')) return ''; return POWERS[k].lethal ?? '';
+  const has = (u: string) => ups.includes(u); if (k === 'claw') return has('claw.pad') ? '' : 'Lethal'; if (k === 'laser') return has('laser.melt') ? '' : 'Lethal'; if (k === 'ice') return has('ice.hold') ? '' : 'Lethal'; if (k === 'field') return has('field.back') ? 'Lethal' : ''; if (k === 'blade') return has('blade.edge') ? 'Lethal' : ''; if (k === 'bomb') return has('bomb.flash') ? '' : 'Lethal'; if (k === 'mind') return has('mind.lull') ? '' : 'Lethal'; if (has(({ drain: 'drain.sip', melt: 'melt.cool', quick: 'quick.wing', rocket: 'rocket.soft', goo: 'goo.fussy', shark: 'shark.veg' } as Partial<Record<PowerId, string>>)[k] ?? '-')) return ''; return POWERS[k].lethal ?? '';
 }
 export const fromOf = (id: string): Origin | undefined => (id in POWERS ? POWERS[id as PowerId].from : UPS[id]?.p ? POWERS[UPS[id].p!].from : UPS[id]?.from);
 /** How many times you can use it in a call, the way you've grown it. */
