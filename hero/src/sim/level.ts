@@ -160,6 +160,9 @@ export function perch(l: Level, q: GuardDef): boolean {
   if (inside(l, q.x, q.y) || q.y > -2 || l.out?.rail || l.out?.road) return false; const s = l.spans.find((o) => Math.abs(o.y - q.y) < 0.1 && q.x >= o.x0 - 0.1 && q.x <= o.x1 + 0.1); if (!s || s.x1 - s.x0 < 3) return false;
   const near = l.start.x < (l.building.x0 + l.building.x1) / 2 ? -1 : 1, len = Math.min(s.x1 - s.x0 - 0.8, 9); q.kind = 'snipe'; q.wait = 6.5; q.a = near < 0 ? s.x0 + 0.4 : s.x1 - 0.4 - len; q.b = q.a + len; q.x = near < 0 ? q.b - 1 : q.a + 1; q.f = near; return true;
 }
+export const onStreet = (l: Level, p: Rect & { flat?: boolean }) => !p.flat && p.y1 > -1.5 && p.y1 <= 0 && (Math.abs((p.x0 + p.x1) / 2 - l.building.x0) < 0.6 || Math.abs((p.x0 + p.x1) / 2 - l.building.x1) < 0.6);
+/** The ones they'd nail boards over, if they were going to: not the ones facing the pavement, and not all of them. */
+export const boardable = (l: Level, i: number) => !l.panes[i].flat && !onStreet(l, l.panes[i]) && i % 3 !== 0;
 /** What changed in a building because of what you did earlier in the week. */
 export type Twist = 'proof' | 'eyes' | 'shot' | 'bright' | 'cut' | 'helmet' | 'boards' | 'torch' | 'man' | 'gun' | 'bait' | 'hunt' | 'snipe';
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen'];
@@ -179,7 +182,7 @@ export function twist(l: Level, list: Twist[]): Level {
   const arm = (from: Kind, to: Kind) => { const e = o.guards.find((q, i) => q.kind === from && i !== l.goal?.boss && i !== l.goal?.two && !q.fake); if (e) e.kind = to; else add(to); };
   const more: string[] = [];
   for (const t of list) {
-    if (t === 'helmet' || t === 'boards' || t === 'torch') { o.extra = [...(o.extra ?? []), t]; more.push({ helmet: 'Helmets', boards: 'Windows boarded', torch: 'Torches' }[t]); }
+    if (t === 'helmet' || t === 'boards' || t === 'torch') { o.extra = [...(o.extra ?? []), t]; if (t !== 'boards' || l.panes.some((_, i) => boardable(l, i))) more.push({ helmet: 'Helmets', boards: 'Windows boarded', torch: 'Torches' }[t]); }
     else if (t === 'bright' || t === 'cut') { o.rooms = o.rooms.map((r) => ({ ...r, on: t === 'bright' })); more.push(t === 'bright' ? 'Every light on' : 'Power cut'); }
     else if (t === 'eyes') add('look'); else if (t === 'shot') arm('gun', 'shot'); else if (t === 'snipe') { const roof = l.spans.find((s) => s.y <= l.building.y0 + 0.1 && s.x1 - s.x0 > 4); if (!o.guards.some((q, i) => q.kind === 'look' && i !== l.goal?.boss && perch(l, q)) && !(roof && (o.guards.push(g('look', (roof.x0 + roof.x1) / 2, roof.y, -1, roof.x0 + 0.6, roof.x1 - 0.6, 3)), perch(l, o.guards[o.guards.length - 1])))) { if (roof) o.guards.pop(); add('snipe'); } more.push('Sniper'); }
     else if (t === 'proof') evidence(o); else if (t === 'man') add('gun'); else if (t === 'gun') arm('thug', 'gun'); else if (t === 'hunt') { arm('gun', 'shot'); add('gun'); }

@@ -101,11 +101,18 @@ function holding(w: World, x: number): number {
   return w.cars.find(by)?.n ?? -1;
 }
 /** Everything where it is now, and whoever's on it with it. */
+/** Whatever's standing on it, or been left on it, goes where it goes. */
+function aboard(w: World, on: (b: { x: number; y: number }) => readonly [number, number] | null) {
+  const h = w.hero, go = (b: { x: number; y: number }) => { const d = on(b); if (d) { b.x += d[0]; b.y += d[1]; } return b; };
+  for (const q of team(w)) if (on(q)) { q.path = q.path.map((o) => (on(o) ? (go({ ...o }) as typeof o) : o)); /* new ones: whoever's looking ahead has hold of the old ones */ go(q); }
+  for (const q of w.goats) if (h.mount !== q.id) go(q); for (const q of w.chairs) if (h.seat !== q.id) go(q); w.wet.forEach(go); w.snares.forEach(go); if (w.mark) go(w.mark); if (w.decoy) go(w.decoy);
+  if (w.charge) { const d = on({ x: w.charge.x, y: w.charge.y + 0.1 }); if (d) w.charge = { ...w.charge, x: w.charge.x + d[0], y: w.charge.y + d[1] }; }
+}
 function motorway(w: World, r: Road, dt: number): Solid[] {
   const p = w.place!, h = w.hero, on = p.sw ? -1 : holding(w, h.x), was = p.t - (p.go ? dt : 0), l = traffic(r, p.t), by = r.cars.map((c) => rearOf(c, p.t) - rearOf(c, was));
   const clip = (b: { x: number; y: number }, tall: number) => { for (const s of l) if (b.x + HW > s.x0 && b.x - HW < s.x1 && b.y > s.y0 + 0.12 && b.y - tall < s.y1) { const left = Math.abs(b.x + HW - s.x0) < Math.abs(b.x - HW - s.x1), X = left ? s.x0 - HW : s.x1 + HW; if (Math.abs(X - b.x) < 0.6) b.x = X; } }; // it runs into you
-  const rider = (b: { x: number; y: number }) => w.cars.find((s) => Math.abs(b.y - s.y0) < 0.1 && b.x > s.x0 - HW && b.x < s.x1 + HW)?.n ?? -1, shift = <T extends { x: number; y: number }>(b: T): T => { const n = rider(b); return n < 0 || !by[n] ? b : { ...b, x: b.x + by[n] }; };
-  for (const g of w.guards) if (g.y < TAR - 0.1 && g.st !== 'away' && !g.rope) { const n = rider(g); if (n >= 0) g.x += by[n]; } for (const q of team(w)) { const n = rider(q); if (n >= 0) { q.x += by[n]; q.path = q.path.map((o) => (rider(o) === n ? { ...o, x: o.x + by[n] } : o)); /* a new one: whoever's looking ahead has hold of the old one */ } } for (const q of w.goats) { const n = rider(q); if (n >= 0 && w.hero.mount !== q.id) q.x += by[n]; } for (const q of w.chairs) { const n = rider(q); if (n >= 0 && w.hero.seat !== q.id) q.x += by[n]; else if (q.y > TAR - 0.15) q.x -= ROAD * dt; if (w.hero.seat !== q.id) clip(q, 0.95); } if (w.charge) w.charge = shift(w.charge); if (w.decoy) w.decoy = shift(w.decoy);
+  const rider = (b: { x: number; y: number }) => w.cars.find((s) => Math.abs(b.y - s.y0) < 0.1 && b.x > s.x0 - HW && b.x < s.x1 + HW)?.n ?? -1;
+  for (const g of w.guards) if (g.y < TAR - 0.1 && g.st !== 'away' && !g.rope) { const n = rider(g); if (n >= 0) g.x += by[n]; } aboard(w, (b) => { const n = rider(b); return n >= 0 && by[n] ? [by[n], 0] : null; }); for (const q of w.chairs) { if (q.y > TAR - 0.15) q.x -= ROAD * dt; if (w.hero.seat !== q.id) clip(q, 0.95); }
   if (on >= 0) { const d = by[on]; h.x += d; h.mx0 += d; h.mx1 += d; p.rv = d / DT; } else if (p.ride >= 0 && h.st === 'air') h.vx += p.rv; // you leave with whatever it was doing
   if (on < 0 && !p.sw && !p.left && h.st !== 'dead') clip(h, h.h);
   p.ride = on; if (!w.ghost && p.go) r.cars.forEach((c, i) => { const m = mood(c, p.t); if (m && !mood(c, was) && Math.abs(rearOf(c, p.t) + c.L / 2 - h.x) < 16) fx(w, m < 0 ? 'brakes' : 'revs', rearOf(c, p.t) + (m < 0 ? 0 : c.L), 0.4, i); }); return l;
@@ -177,7 +184,7 @@ export function stirs(w: World, moved = true) {
   const p = w.place, o = w.lv.out, h = w.hero; if (!p || !o) return; const dt = h.haste > 0 ? DT / T.speedSlow : DT; p.go ||= moved; if (p.go || !(o.rail || o.road)) p.t += dt; const now: Solid[] = [];
   if (o.wheel) {
     const was = w.cars; if (!powerless(w)) p.spin += (dt / TURN) * Math.PI * 2; const l = cars(w.lv, p.spin); now.push(...l);
-    l.forEach((c, i) => { const q = was[i]; if (!q) return; const on = (b: { x: number; y: number }) => Math.abs(b.y - q.y0) < 0.08 && b.x > q.x0 - HW && b.x < q.x1 + HW, dx = c.x0 - q.x0; if (['ground', 'tie', 'untie', 'work', 'mend'].includes(h.st) && on(h)) { h.x += dx; h.y = c.y0; h.peak = h.y; } for (const g of w.guards) if (on(g) && g.stair < 0 && g.st !== 'away') { g.x += dx; g.y = g.top = c.y0; } });
+    l.forEach((c, i) => { const q = was[i]; if (!q) return; const on = (b: { x: number; y: number }) => Math.abs(b.y - q.y0) < 0.08 && b.x > q.x0 - HW && b.x < q.x1 + HW, dx = c.x0 - q.x0; if (['ground', 'tie', 'untie', 'work', 'mend'].includes(h.st) && on(h)) { h.x += dx; h.y = c.y0; h.peak = h.y; } for (const g of w.guards) if (on(g) && g.stair < 0 && g.st !== 'away') { g.x += dx; g.y = g.top = c.y0; } }); aboard(w, (b) => { const i = was.findIndex((q) => Math.abs(b.y - q.y0) < 0.08 && b.x > q.x0 - HW && b.x < q.x1 + HW), c = l[i]; return c ? [c.x0 - was[i].x0, c.y0 - was[i].y0] : null; });
   }
   if (o.crane) { falling(w, dt); if (p.load < 2) now.push({ k: 'load', x0: o.crane.x - o.crane.w / 2, x1: o.crane.x + o.crane.w / 2, y0: p.ly - o.crane.h, y1: p.ly }); }
   if (o.sea !== undefined) {

@@ -9,7 +9,8 @@ import { awake, dodge, foe, fooled, pop, vile, villainy, type Vile } from './foe
 import { cameras, cut, repel, shielded } from './lord';
 import { steady, threatTime } from './rep';
 import { joined, type TitleId } from './titles';
-import { H, type Kind, type Level, type Rect, type Solid } from './level';
+import { H, type Kind, type Level, type Rect, type Solid, boardable, onStreet } from './level';
+export { onStreet };
 import { clamp, segBox, toward } from './geom';
 import { AMMO, POWERS, type PowerId, FOCUS, trained } from './powers';
 import { carry, FULL } from './ups';
@@ -144,8 +145,7 @@ export function fallen(w: World, g: Guard) {
 }
 
 /** Boarded up: you can't see through it, slide it or walk through it. A full leap still does it. */
-export const onStreet = (l: Level, p: Rect & { flat?: boolean }) => !p.flat && p.y1 > -1.5 && p.y1 <= 0 && (Math.abs((p.x0 + p.x1) / 2 - l.building.x0) < 0.6 || Math.abs((p.x0 + p.x1) / 2 - l.building.x1) < 0.6);
-export const boarded = (w: World, i: number) => w.city.includes('boards') && !w.lv.panes[i].flat && !onStreet(w.lv, w.lv.panes[i]) && i % 3 !== 0 && w.panes[i].st === 0;
+export const boarded = (w: World, i: number) => w.city.includes('boards') && boardable(w.lv, i) && w.panes[i].st === 0;
 const BOARD = 9;
 /** Can a line pass? Glass lets it through; walls, floors and closed doors don't. */
 export function clear(w: World, x: number, y: number, x2: number, y2: number): boolean {
@@ -889,7 +889,7 @@ function castPower(w: World, dx: number, dy: number) {
     if (q.kind === 'pane') { w.panes[q.id].st = 1; fx(w, 'slide', q.x, q.y); noise(w, q.x, q.y, 1, 'slide'); }
   } else if (k === 'force' && h.st === 'pin') {
     const g = w.guards[h.g]; h.g = -1; h.st = 'ground'; h.t = 0; h.h = 1.1; h.vx = 0; if (g.st === 'pinned') knockOut(w, g, false); if (Math.abs(dx) > 0.3) h.f = Math.sign(dx);
-    if (dy < 0) g.y -= 0.05; g.vx = dx; g.vy = dy; g.flung = 2; g.tossed++; w.stats.thrown++; fx(w, 'leap', g.x, g.y); fx(w, 'swing', h.x, h.y - 1);
+    if (dy < 0) g.y -= 0.05; g.vx = dx; g.vy = dy; g.flung = 2; g.tossed++; w.stats.thrown++; w.stats.used++; fx(w, 'leap', g.x, g.y); fx(w, 'swing', h.x, h.y - 1);
   }
 }
 /** Where a thrown man ends up. */
@@ -1102,9 +1102,9 @@ function stepHero(w: World, c: Cmd) {
     w.stats.leaps++; if (h.mount >= 0) { dismount(w); h.y -= 0.3; } if (h.seat >= 0) getUp(w, -Math.sign(c.leap[0]) * 3);
     if (h.st === 'pin') letGo(w);
     const stood = h.st === 'ground' || h.st === 'pin', up = h.st === 'hang'; h.roll = h.rush = 0; h.vx = c.leap[0]; h.vy = c.leap[1];
-    toAir(h); h.leapt = true; h.coyote = 0; h.pipe = -1; h.mighty = h.tool === 'force' && has(w, 'force.break') ? 3 : 0; if (Math.abs(h.vx) > 0.3) h.f = Math.sign(h.vx);
+    toAir(h); h.leapt = true; h.coyote = 0; h.pipe = -1; h.mighty = h.tool === 'force' && has(w, 'force.break') ? 3 : 0; if (h.mighty) w.stats.used++; if (Math.abs(h.vx) > 0.3) h.f = Math.sign(h.vx);
     h.hung = up; if (stood) h.y -= 0.002; h.glide = 0;
-    if (gliding(h)) { const m = Math.hypot(h.vx, h.vy) || 1; h.vy = (h.vy / m) * T.glideSpeed * (h.vy < 0 ? 0.35 : 1); h.vx = (h.vx / m) * T.glideSpeed; h.glide = lasts(w, 'glide'); h.dive = stood && h.vy > 0 ? h.vy : 0; h.maul = true; h.peak = h.y; h.wait.glide = h.glide + T.glideWait; h.tool = null; fx(w, 'glide', h.x, h.y - 0.8); } else fx(w, 'leap', h.x, h.y, Math.hypot(h.vx, h.vy));
+    if (gliding(h)) { const m = Math.hypot(h.vx, h.vy) || 1; h.vy = (h.vy / m) * T.glideSpeed * (h.vy < 0 ? 0.35 : 1); h.vx = (h.vx / m) * T.glideSpeed; h.glide = lasts(w, 'glide'); h.dive = stood && h.vy > 0 ? h.vy : 0; h.maul = true; h.peak = h.y; h.wait.glide = h.glide + T.glideWait; h.tool = null; w.stats.used++; fx(w, 'glide', h.x, h.y - 0.8); } else fx(w, 'leap', h.x, h.y, Math.hypot(h.vx, h.vy));
   }
   if (c.use) use(w, c.use[0], c.use[1]);
 
@@ -1249,7 +1249,7 @@ function stepHero(w: World, c: Cmd) {
       const g = w.guards[h.g]; h.vx = toward(h.vx, 0, 40 * DT); move(w, h, h.h, false);
       if (h.push > 0 && h.t >= 0.1) {
         h.push = 0; if (upright(g) && Math.abs(g.x - h.x) < 1.8 && Math.abs(g.y - h.y) < 1) {
-          if (h.tool === 'force') { fx(w, 'pounce', g.x, g.y - 1.2, 14, g.id); noise(w, g.x, g.y, 7, 'scuffle', g.id); ram(w, g, h.f * T.punch, -4); h.st = 'ground'; h.t = 0; h.g = -1; break; }
+          if (h.tool === 'force') { w.stats.used++; fx(w, 'pounce', g.x, g.y - 1.2, 14, g.id); noise(w, g.x, g.y, 7, 'scuffle', g.id); ram(w, g, h.f * T.punch, -4); h.st = 'ground'; h.t = 0; h.g = -1; break; }
           g.hp = g.ice > 0 || merciless(w, g) ? 0 : g.hp - 1; fx(w, 'punch', g.x - h.f * 0.2, g.y - 1.45, 1, g.id); noise(w, g.x, g.y, 6, 'scuffle', g.id);
           if (g.hp <= 0) { knockOut(w, g, false); if (down(g)) earn(w, g, 'fist'); g.vx = h.f * 3; } else { stun(g, 0.75); g.vx = h.f * 2.2; g.f = -h.f; }
         }
