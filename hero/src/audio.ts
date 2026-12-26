@@ -15,7 +15,7 @@ export class Sound {
   setVol(v: number) { this.vol = v; if (this.c) this.out.gain.setTargetAtTime(v, this.c.currentTime, 0.02); }
   hush(on: boolean) { if (!this.c) return; if (on) { this.stale = true; void this.c.suspend().catch(() => {}); } else void this.c.resume().catch(() => {}); }
   get state() { return this.c?.state ?? 'none'; }
-  slow(on: boolean) { if (this.c) this.low.frequency.setTargetAtTime(on ? 620 : 18000, this.c.currentTime, on ? 0.05 : 0.02); }
+  slow(on: boolean, f = 620) { if (this.c) this.low.frequency.setTargetAtTime(on ? f : 18000, this.c.currentTime, on ? 0.05 : 0.02); }
   private n(dur: number, type: BiquadFilterType, f0: number, f1: number, gain: number, q = 1, at = 0) {
     const c = this.c; if (!c) return; const t = c.currentTime + at, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.nb; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); s.connect(f).connect(g).connect(this.out); s.start(t, Math.random()); s.stop(t + dur + 0.02);
   }
@@ -34,6 +34,17 @@ export class Sound {
       case 'glass': this.n(0.05, 'highpass', 2500, 5000, 0.8); this.n(0.5, 'highpass', 4200, 7000, 0.4); for (let i = 0; i < 12; i++) { const f = 2200 + Math.random() * 4600; this.o('sine', f, f * 0.98, 0.07 + Math.random() * 0.16, 0.055, 0.02 + Math.random() * 0.75); } break;
       case 'pounce': { const q = Math.min(1, v / 14); this.o('sine', 160 - q * 20, 30, 0.26 + q * 0.22, 0.7 + q * 0.4); this.n(0.1 + q * 0.09, 'lowpass', 1300 + q * 900, 150, 0.55 + q * 0.35); this.n(0.045, 'bandpass', 2600, 900, 0.4, 2); if (q > 0.8) this.n(0.5, 'lowpass', 420, 60, 0.4, 1, 0.03); break; }
       case 'punch': this.o('sine', 170 - r * 30, 48, 0.12, 0.65); this.n(0.07, 'bandpass', 1500 + r * 500, 420, 0.65, 1.2); if (v > 1) this.n(0.1, 'lowpass', 900, 200, 0.3, 4, 0.02); break;
+      case 'dull': this.n(0.05, 'lowpass', 500, 160, 0.3); this.o('sine', 210, 150, 0.05, 0.16); break;
+      case 'tink': this.o('triangle', 3300, 3000, 0.07, 0.1); this.o('triangle', 5100, 4800, 0.04, 0.05); break;
+      case 'ting': { const f = 2300 + Math.random() * 700; this.o('triangle', f, f, 0.18, 0.12); this.o('sine', f * 2.4, f * 2.4, 0.1, 0.04); break; }
+      case 'clank': this.n(0.05, 'bandpass', 2100, 1600, 0.4, 2); this.o('square', 340 + Math.random() * 90, 260, 0.05, 0.08); break;
+      case 'thunk': this.n(0.06, 'lowpass', 800, 220, 0.4); break;
+      case 'crockery': this.n(0.16, 'highpass', 2500, 4300, 0.45); for (let i = 0; i < 4; i++) this.o('triangle', 1900 + Math.random() * 1900, 1700, 0.05, 0.09, 0.02 + i * 0.045); break;
+      case 'clunk': this.n(0.05, 'lowpass', 1300, 260, 0.5); this.o('sine', 150, 62, 0.08, 0.32); break;
+      case 'catch': this.n(0.05, 'bandpass', 950, 520, 0.45); this.o('square', 250, 180, 0.04, 0.1); break;
+      case 'gulp': this.o('sine', 240, 420, 0.07, 0.16); break;
+      case 'gust': this.n(0.4, 'bandpass', 500, 1500, 0.45, 0.8); this.o('sine', 90, 45, 0.3, 0.4); break;
+      case 'tock': this.o('square', 1050, 900, 0.022, 0.1); this.o('sine', 260, 200, 0.05, 0.14); break;
       case 'swing': case 'grab': this.n(0.12, 'bandpass', 800, 1700, 0.2); break;
       case 'ko': this.o('sine', 128, 36, 0.3, 0.7, 0.02); this.n(0.09, 'lowpass', 1200, 160, 0.45); this.n(0.04, 'bandpass', 2300, 800, 0.3, 2); break;
       case 'sleep': this.n(0.22, 'lowpass', 420, 120, 0.2); break;
@@ -108,7 +119,7 @@ export class Sound {
       case 'boom': this.o('sine', 120, 20, 1.3, 1); this.n(0.9, 'lowpass', 4000, 60, 1); this.n(1.6, 'lowpass', 500, 50, 0.6, 1, 0.1); this.o('sawtooth', 200, 30, 0.4, 0.5); break;
       case 'flash': this.n(0.25, 'highpass', 1500, 5000, 1); this.o('sine', 3100, 3000, 1.6, 0.09); this.o('sine', 140, 40, 0.3, 0.7); break;
       case 'phase': this.o('sine', 300, 1300, 0.45, 0.16); this.o('sine', 304, 1210, 0.5, 0.16); this.n(0.4, 'bandpass', 600, 2800, 0.18, 5); break;
-      case 'rewind': case 'rewound': if (v) break; this.o('sawtooth', 120, 1500, 0.35, 0.16); this.o('sine', 300, 2400, 0.4, 0.14); this.n(0.4, 'bandpass', 500, 5000, 0.35); break;
+      case 'rewind': case 'rewound': if (v) break; for (let i = 0; i < 15; i++) { const q = i / 14, f = 700 + Math.sin(q * 3.1) * 1500 + Math.random() * 500; this.o('sawtooth', f, f * 1.3, 0.045, 0.07, i * 0.042); this.n(0.04, 'bandpass', f * 1.6, f, 0.24, 3, i * 0.042); } this.o('sine', 180, 1500, 0.55, 0.12); this.n(0.05, 'lowpass', 1100, 200, 0.7, 1, 0.68); this.o('sine', 130, 60, 0.07, 0.4, 0.68); break; // and the button pops up
       case 'swapped': this.o('sine', 1400, 300, 0.12, 0.22); this.o('sine', 300, 1400, 0.12, 0.2, 0.09); this.n(0.15, 'highpass', 3000, 5000, 0.2); break;
       case 'claw': this.n(0.09, 'highpass', 2600, 6500, 0.5); this.n(0.09, 'highpass', 2200, 6000, 0.45, 0.05); this.n(0.12, 'highpass', 1800, 5500, 0.45, 0.1); break;
       case 'web': this.n(0.16, 'bandpass', 900, 4200, 0.4); this.o('sine', 900, 260, 0.14, 0.14); break;

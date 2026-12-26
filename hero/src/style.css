@@ -9,6 +9,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);overscroll-
 #app.turn{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-left,0px)}
 #stage,#stage canvas,#vig,#slow{position:absolute;inset:0;display:block}
 #stage{touch-action:none;transition:opacity .4s}
+#stage .tape{width:100%;height:100%}
 #vig,#slow{pointer-events:none}
 #vig{background:radial-gradient(ellipse at 50% 50%,transparent 58%,rgba(3,5,14,.62) 100%)}
 #slow{opacity:0;transition:opacity .12s;background:radial-gradient(ellipse at 50% 50%,transparent 45%,rgba(47,243,208,.16) 100%)}

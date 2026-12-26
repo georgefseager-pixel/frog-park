@@ -114,3 +114,7 @@ export const trained = (k: PowerId) => POWERS[k].from === 'skill';
 export const ALL_POWERS = Object.keys(POWERS) as PowerId[];
 export const SLOTS = 3;
 export const slotted = (kit: PowerId[]) => kit.filter((k) => POWERS[k].use !== 'keep');
+/** What there is to throw, going by where he is. */
+export const TO_HAND: Record<string, string[]> = { flats: ['shoe', 'tin', 'plant'], bank: ['stapler', 'phone', 'mug'], depot: ['spanner', 'tin', 'mug'], tower: ['keyboard', 'stapler', 'plant'], house: ['gnome', 'book', 'shoe'], museum: ['vase', 'book', 'shoe'], club: ['bottle', 'record', 'shoe'], hospital: ['bedpan', 'phone', 'mug'], train: ['sandwich', 'shoe', 'book'], site: ['brick', 'spanner', 'mug'], docks: ['fish', 'bottle', 'spanner'], fair: ['duck', 'coconut', 'shoe'], road: ['cone', 'shoe', 'sandwich'] };
+/** Metal: it comes when he calls. */
+export const TIN = ['spanner', 'tin', 'stapler', 'bedpan', 'pen'];
