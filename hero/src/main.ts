@@ -28,8 +28,8 @@ import { MILES, mileOf, type MileId } from './sim/miles';
 import { Mini } from './mini';
 import { map } from './map';
 import { BOON_ICONS, ICONS, SIGILS, WOE_ICONS } from './icons';
-import { ALL_WOES, isWoe, MOST, WOES, type WoeId } from './sim/woes';
-import { cloneWorld, lightAt, SLIPS, works, tossMen, webMen, bladeMen, cone, coneMen, hookLine, mindAt, smokeSpot, has, lasts, voiceReach, laserLine, canCast, canLeap, canShoot, forecast, grabAt, grabs, hearers, merciless, ready, shadowSpot, throwForecast, leapVel, newWorld, shotLine, stairsNear, step, targets, quiet as calm, DT, type Cmd, type Forecast, type Shot, type Target, type World , linkMen, blinkSpot, BOX, clear as sightline } from './sim/sim';
+import { ALL_WOES, isWoe, known as told, MOST, WOES, type WoeId } from './sim/woes';
+import { cloneWorld, lightAt, roomAt, SLIPS, works, tossMen, webMen, bladeMen, cone, coneMen, hookLine, mindAt, smokeSpot, has, lasts, voiceReach, laserLine, canCast, canLeap, canShoot, forecast, grabAt, grabs, hearers, merciless, ready, shadowSpot, throwForecast, leapVel, newWorld, shotLine, stairsNear, step, targets, quiet as calm, DT, type Cmd, type Forecast, type Shot, type Target, type World , linkMen, blinkSpot, BOX, clear as sightline } from './sim/sim';
 import { isJail, JAILS, type Jail } from './sim/cell';
 import { crooks, mood } from './sim/police';
 import { aimed, extras } from './sim/extras';
@@ -231,24 +231,27 @@ function tick() {
   if (mode === 'title' && under) c = under.think(w); const on = mode === 'play' || mode === 'plan'; step(w, c); if (mode === 'title' && under) { for (const e of w.ev) scene.event(w, e); under.mind(w); } if (tut.on) tut.after(w); if (on && real) eyes.see(w, rec.n - 1); if (mode !== 'title') handle(); const th = w.guards.find((g) => g.st === 'threat'), n = th ? Math.ceil(th.t) : 0; if (n !== count) { if (n && count && mode === 'play') snd.play('tick'); count = n; } if (mode === 'plan' && w.stats.spotted) go();
 }
 let count = 0, liveT = 0; /** Something else at the controls, for testing. */ let bot: ((w: World) => Partial<Cmd>) | null = null;
+/** Rain, and how much wall there is between you and it. */
+const soak = () => { const on = w.woes.includes('storm') && mode !== 'title' && mode !== 'scene', h = w.hero, out = roomAt(w.lv, h.x, h.y - 0.8) < 0; snd.rain(!on ? 0 : out ? 0.15 : h.y > 0.2 ? 0.035 : 0.075, out ? 7500 : h.y > 0.2 ? 320 : 1500); };
 let prev = performance.now(), frames = 0, worst = 0;
 function frame(now: number) {
   requestAnimationFrame(frame); const dt = Math.max(0, Math.min(0.05, (now - prev) / 1000)); if (frames++ > 30) worst = Math.max(worst, now - prev); prev = now;
   input.taps = mode === 'play' && !!w.bead; input.enabled = mode === 'play' || mode === 'replay'; input.poll();
-  if (mode === 'reel') return roll(dt);
+  if (mode === 'reel') { soak(); return roll(dt); }
   if (mode === 'scene') { const g = tut.roll(dt); if (mode !== 'scene') return; scene.draw(w, tut.alpha, dt, g, { aim: null, gun: null, cast: null, prompts: [], slow: 0 }); app.renderer.render(app.stage); hud(); hint.hidden = true; snd.music(tut.mood); return; }
   const still = mode === 'paused' || tape.on, live = mode === 'play', slow = live && !!input.aim && !w.woes.includes('jitters') && (casting() ? !pend.cast : w.hero.gun ? canShoot(w.hero) && !pend.shoot : canLeap(w.hero) && !pend.leap); let g = 0;
   if (brokeT > 0 && mode !== 'paused' && (brokeT -= dt) <= 0) $('broke').hidden = true;
   scale = slow ? Math.max(T.slowmo, scale - dt * 14) : brokeT > 1.5 && live ? 0.08 : mode === 'dead' ? Math.min(1, scale + dt) : 1; { const f = slow || (live && (w.hero.dread > 0 || !!w.bead)) ? 620 : live && w.hero.stop > 0 ? 300 : live && w.hero.hush > 0 ? 850 : 0; snd.slow(!!f, f); if (live && w.hero.stop > 0) { if ((tickT -= dt) <= 0) { tickT = w.hero.stop < 1.5 ? 0.25 : 0.5; snd.play('tock'); } } else tickT = 0; }
   if (!still) { g = beat.take(dt) * scale; if (!beat.held && (pend.leap || pend.shoot || pend.draw || pend.cast || pend.pick) && acc < DT) acc = DT; acc += g; let n = 0; while (acc >= DT && n++ < 5) { acc -= DT; tick(); if (beat.held) { acc = Math.min(acc, DT * 0.1); break; } } if (n >= 5) acc = 0; const m = beat.reach(acc, DT, dt); acc += m; g += m; }
-  const thrown = live && input.aim && casting() && (w.hero.tool === 'force' || w.hero.grip >= 0) ? throwForecast(w, castVec(input.aim)) : null, aim = thrown ?? (live && input.aim && !casting() && !w.hero.gun && canLeap(w.hero) ? look(input.aim) : null), shot = live && input.aim && canShoot(w.hero) ? sight(input.aim) : null; shown = prompts();
-  scene.draw(w, Math.min(1, acc / DT), dt, g, { aim, gun: shot, cast: castView() ?? (mode === 'play' && w.hero.tool === 'row' && canCast(w.hero) ? { k: 'row', a: w.hero.first, b: -1, x: NaN, y: 0, ids: [] } : null), prompts: shown, slow: slow ? 1 : 0 }); app.renderer.render(app.stage); if (live || mode === 'replay') { tape.go(dt); if (w.hero.kit.includes('rewind')) tape.keep(app.canvas, w.tick, far(w) + 15, scene.cam); }
+  const real0 = w; if (live && input.aim) w = told(w); // nobody's going to tell you what you can't see
+  const thrown = live && input.aim && casting() && (w.hero.tool === 'force' || w.hero.grip >= 0) ? throwForecast(w, castVec(input.aim)) : null, aim = thrown ?? (live && input.aim && !casting() && !w.hero.gun && canLeap(w.hero) ? look(input.aim) : null), shot = live && input.aim && canShoot(w.hero) ? sight(input.aim) : null, spell = castView() ?? (mode === 'play' && w.hero.tool === 'row' && canCast(w.hero) ? { k: 'row' as const, a: w.hero.first, b: -1, x: NaN, y: 0, ids: [] } : null); w = real0; shown = prompts();
+  scene.draw(w, Math.min(1, acc / DT), dt, g, { aim, gun: shot, cast: spell, prompts: shown, slow: slow ? 1 : 0 }); app.renderer.render(app.stage); if (live || mode === 'replay') { tape.go(dt); if (w.hero.kit.includes('rewind')) tape.keep(app.canvas, w.tick, far(w) + 15, scene.cam); }
   if (scene.flutter) { scene.flutter = false; snd.play('flutter'); }
   if ((chopT -= dt) <= 0 && scene.out.chop > 0.02 && mode !== 'paused') { chopT = 0.095; snd.play('chop', scene.out.chop); }
-  scene.plan = mode === 'plan'; $('slow').style.opacity = slow || (live && w.bead) ? '1' : '0'; hud(); teachStep(dt);
+  scene.sighted = mode === 'replay'; scene.plan = mode === 'plan'; $('slow').style.opacity = slow || (live && w.bead) ? '1' : '0'; hud(); teachStep(dt);
   if ((liveT += dt) > 4 && real && (mode === 'play' || mode === 'plan')) { liveT = 0; saveLive(); }
   if (under && mode === 'title' && under.done > (w.over === 1 ? 1.8 : 1.2)) { stage.style.opacity = '0'; if (under.done > (w.over === 1 ? 2.3 : 1.7)) raise(); }
-  if (mode !== 'title') snd.music(w.hero.st === 'dead' ? 0 : w.guards.some((q) => (q.st === 'fight' && !(q.cop && mood(w) >= 0)) || q.st === 'threat') ? 1.6 : w.guards.some((q) => q.st === 'search') ? 1 : w.guards.some((q) => q.st === 'curious') ? 0.6 : 0.2);
+  soak(); if (mode !== 'title') snd.music(w.hero.st === 'dead' ? 0 : w.guards.some((q) => (q.st === 'fight' && !(q.cop && mood(w) >= 0)) || q.st === 'threat') ? 1.6 : w.guards.some((q) => q.st === 'search') ? 1 : w.guards.some((q) => q.st === 'curious') ? 0.6 : 0.2);
   if (live && w.over && w.lv.training) { if (tut.on) tut.again(); else practice(); return; }
   if (live && w.over) { over = 0; if (!tut.on) lastRec = rec.save(); mode = w.over === 1 ? 'dead' : 'won'; saveLive(); input.clear(); if (mode === 'dead') { scale = 0.25; hint.hidden = true; scene.blame(w); } }
   else if (mode === 'dead' || mode === 'won') { const b = over; over += dt; { const at = scene.killer?.far ? 2.7 : 0.5; if (mode === 'dead' && b < at && over >= at) showDead(); } const at = w.place?.left ? 3.5 : w.gone ? 1.8 : 1.5; if (mode === 'won' && b < at && over >= at) showPaper(); }

@@ -1,10 +1,10 @@
 /** All sound is made in code. Nothing to download. */
 export class Sound {
   private c: AudioContext | null = null; private out!: GainNode; private nb!: AudioBuffer; private layers: GainNode[] = []; private low!: BiquadFilterNode; vol = 0.8; private beat = 0; private next = 0; private tension = 0;
-  private stale = false; /** Somebody left the music on. */ club = false;
+  /** Rain on the way in. */ private rainy: { g: GainNode; f: BiquadFilterNode } | null = null; private stale = false; /** Somebody left the music on. */ club = false;
   /** Called on every touch. Phones often won't restart audio after you've been in another tab, or say they have and stay silent, so the first touch back starts afresh. */
   unlock() {
-    if (this.c && this.stale) { const old = this.c; this.c = null; this.layers = []; this.stale = false; try { void old.close().catch(() => {}); } catch { /* already closed */ } }
+    if (this.c && this.stale) { const old = this.c; this.c = null; this.layers = []; this.rainy = null; this.stale = false; try { void old.close().catch(() => {}); } catch { /* already closed */ } }
     if (this.c) { if (this.c.state !== 'running') void this.c.resume().catch(() => {}); return; }
     const A = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext; if (!A) return;
     const c = (this.c = new A()); const comp = c.createDynamicsCompressor(); this.low = c.createBiquadFilter(); this.low.type = 'lowpass'; this.low.frequency.value = 18000; this.out = c.createGain(); this.out.gain.value = this.vol; this.out.connect(this.low).connect(comp).connect(c.destination);
@@ -14,6 +14,11 @@ export class Sound {
   }
   setVol(v: number) { this.vol = v; if (this.c) this.out.gain.setTargetAtTime(v, this.c.currentTime, 0.02); }
   hush(on: boolean) { if (!this.c) return; if (on) { this.stale = true; void this.c.suspend().catch(() => {}); } else void this.c.resume().catch(() => {}); }
+  /** How hard it's coming down, and how much wall it's coming through. */
+  rain(v: number, cut = 7000) {
+    const c = this.c; if (!c || c.state !== 'running' || (!this.rainy && v <= 0)) return; if (!this.rainy) { const s = c.createBufferSource(), h = c.createBiquadFilter(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.nb; s.loop = true; h.type = 'highpass'; h.frequency.value = 420; f.type = 'lowpass'; f.frequency.value = cut; g.gain.value = 0; s.connect(h).connect(f).connect(g).connect(this.out); s.start(); this.rainy = { g, f }; }
+    this.rainy.g.gain.setTargetAtTime(v, c.currentTime, 0.2); this.rainy.f.frequency.setTargetAtTime(cut, c.currentTime, 0.12);
+  }
   get state() { return this.c?.state ?? 'none'; }
   slow(on: boolean, f = 620) { if (this.c) this.low.frequency.setTargetAtTime(on ? f : 18000, this.c.currentTime, on ? 0.05 : 0.02); }
   private n(dur: number, type: BiquadFilterType, f0: number, f1: number, gain: number, q = 1, at = 0) {
@@ -45,6 +50,12 @@ export class Sound {
       case 'clank': this.n(0.05, 'bandpass', 2100, 1600, 0.4, 2); this.o('square', 340 + Math.random() * 90, 260, 0.05, 0.08); break;
       case 'thunk': this.n(0.06, 'lowpass', 800, 220, 0.4); break;
       case 'crockery': this.n(0.16, 'highpass', 2500, 4300, 0.45); for (let i = 0; i < 4; i++) this.o('triangle', 1900 + Math.random() * 1900, 1700, 0.05, 0.09, 0.02 + i * 0.045); break;
+      case 'thunder': this.n(0.09, 'highpass', 1800, 900, 0.5); this.n(0.5, 'lowpass', 2400, 160, 1); this.n(2.6, 'lowpass', 520, 45, 1, 1, 0.05); this.n(1.7, 'lowpass', 260, 60, 0.9, 1, 0.55); this.o('sine', 62, 26, 2.2, 0.85); break;
+      case 'lightning': this.n(0.12, 'highpass', 5200, 3200, 0.16); break;
+      case 'hic0': this.n(0.42, 'bandpass', 480, 1500, 0.12, 2); break;
+      case 'hic': this.o('triangle', 330, 980, 0.07, 0.34); this.o('triangle', 760, 300, 0.05, 0.2, 0.075); this.n(0.03, 'lowpass', 900, 300, 0.4, 1, 0.07); break;
+      case 'cured': this.n(0.55, 'bandpass', 900, 380, 0.12, 1.4); break;
+      case 'stir': this.o('sawtooth', 118, 96, 0.28, 0.09); break;
       case 'snuff': this.n(0.05, 'lowpass', 1100, 200, 0.55); this.o('sine', 120, 46, 0.16, 0.4); this.o('sawtooth', 100, 38, 0.5, 0.05, 0.02); break;
       case 'clunk': this.n(0.05, 'lowpass', 1300, 260, 0.5); this.o('sine', 150, 62, 0.08, 0.32); break;
       case 'catch': this.n(0.05, 'bandpass', 950, 520, 0.45); this.o('square', 250, 180, 0.04, 0.1); break;

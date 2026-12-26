@@ -37,6 +37,14 @@ export const flashing = (w: World) => w.sky >= 0 && w.sky < FLASH;
 /** You could drop a piano. */
 export const rumbling = (w: World) => w.sky >= CLAP && w.sky < CLAP + ROLL;
 
+// ---------------------------------------------------------------- not seeing much
+
+/** How far off things start to go, and where it's as good as black. */
+export const CLEAR = 4.7, BLACK = 6.6;
+export const inSight = (w: World, x: number, y: number) => { const e = w.hero.soul ?? w.hero; return !w.woes.includes('blind') || Math.hypot(x - e.x, y - e.y) < BLACK - 0.6; };
+/** As far as you know: the same world, without anybody in it you can't see. It's for working out what you're told, never what happens. */
+export const known = (w: World): World => (w.woes.includes('blind') ? { ...w, guards: w.guards.map((g) => (inSight(w, g.x, g.y) ? g : { ...g, st: 'away', x: -900, px: -900 })) } : w);
+
 // ---------------------------------------------------------------- the rest of it
 
 /** How long he's out for. */

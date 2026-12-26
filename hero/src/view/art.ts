@@ -3,6 +3,7 @@ import { steel } from '../sim/sim';
 import type { Level, Room, Rect } from '../sim/level';
 import { S } from './scale';
 import { OPEN } from '../sim/out';
+import { BLACK, CLEAR } from '../sim/woes';
 import { lamp } from './decor';
 import { Draw } from './furniture';
 import type { Bulb } from './wreck';
@@ -20,6 +21,9 @@ const smooth = (a: number, b: number, v: number) => { const k = Math.max(0, Math
 const beam = (top: number, k: number) => softTex(160, 128, (x, y) => { const half = top + (0.46 - top) * y, e = 0.02 + 0.05 * y; return k * (1 - y) * smooth(0, 0.09, y) * smooth(half + e, half - e, Math.abs(x - 0.5)); }), beamTex = beam(0.1, 0.75), wideTex = beam(0.2, 0.6);
 /** Nothing at the top, thick at the bottom. */
 const spillTex = softTex(128, 96, (x, y) => { const t = 0.16 - 0.14 * x, b = 0.72 + 0.26 * x, e = 0.02 + 0.05 * x; return 0.55 * (1 - x) * smooth(t - e, t + e, y) * smooth(b + e, b - e, y); });
+
+/** Black, with a hole in the middle: 84 m of it, most of it for wrapping round. */
+export const holeTex = softTex(1024, 1024, (x, y) => { const d = Math.hypot(x - 0.5, y - 0.5) * 84; return d > 9 ? 1 : smooth(CLEAR, BLACK, d); });
 
 const PAL: Record<string, [number, number, number]> = { // wall, wainscot, detail
   lobby: [0xb9793f, 0x8a5230, 0xd79a55], store: [0x8b8069, 0x6c6250, 0xa39678], bay: [0x7f8a7a, 0x5f6a5e, 0xa3ad98], office: [0xc79a5b, 0x9a7040, 0xe0b878],
