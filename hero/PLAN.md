@@ -599,7 +599,7 @@ This document.
 **Added in 0.16.0**
 
 - **Four places out of doors**, mixed in with the other eight during the week, and under Practice, Outdoors. Code: `sim/out.ts` builds them, `sim/place.ts` runs what moves, `view/outdoors.ts` draws it.
-- **Train.** Four carriages, one of them double-decked, sometimes a flat wagon. Tunnels sweep the high roof; low roofs are safe. Being hit, or coming off, costs a wound and puts you back at the rear. Men on the roof lie flat in a tunnel and see nothing. More men get on at the next stop, after 70 to 80 seconds. Once the job's done you can jump off. The clock starts with your first move.
+- **Train.** Four carriages, one of them double-decked, sometimes a flat wagon. Tunnels sweep the high roof; low roofs are safe. Being hit, or coming off, costs a wound and puts you back at the rear. Men on the roof throw themselves flat if they see a tunnel coming; one who can't, or who's too busy chasing you, gets what you'd get (0.34.0). More men get on at the next stop, after 70 to 80 seconds. Once the job's done you can jump off. The clock starts with your first move.
 - **Building site.** Few walls, a hole down the middle, and a crane holding a ton of bricks over somewhere they walk. It goes through up to two floors and kills whoever is underneath. A lever drops it, or you can cut it loose while standing on it.
 - **Docks.** Containers, a ship with a hold below the waterline, and water. Dive and nobody can see you. A man knocked in is out of the fight (since 0.17.0 he drowns).
 - **Funfair.** A ghost house, a big top, a big wheel you can ride and a bouncy castle that throws you back up. The music covers noise.
@@ -657,7 +657,7 @@ Things to find out by playing:
 | Strike | Five men down in three seconds | League night | Goat (Animal) |
 | Raining men | Three men through windows in one call | Light showers | Huff and puff (Alien) |
 | Own goal | They shoot three of each other in one call | Neutral | Boomerang (Gadgets) |
-| Look, no powers | Everyone down, unseen, no powers | Seen enough | One breath (Trained) |
+| Look, no powers | Everyone down, unseen, no powers | Seen enough | Flurry (Trained; One breath until 0.34.0) |
 | Working from home | Finish a call without going inside | Back in a minute | Black hole (Radiation) |
 | Walk it off | Six men down in one call while hurt | Small print | Out of body (Occult) |
 
@@ -701,7 +701,7 @@ Things to find out by playing:
   - Costumes: yours first, then outlines of the rest. Tap one of yours to put it on. Tap an outline to see how to earn it
   - Powers: every power, with its uses, upgrades and what it does with another. Ones you haven't learned are dimmed, and say how to learn them
 - **Two milestones, each with a costume and a power**
-  - *Mixed reviews*: win while Divisive, with your name in the middle. Worth **Two minds** and **Debate** (Trained): men nearby pair off, argue about you and come to blows. The loser is out cold, the winner is dazed. Upgrades: No winners, Town hall
+  - *Mixed reviews*: win while Divisive, with your name in the middle. Worth **Two minds** and **One-inch punch** (Trained; Debate until 0.34.0)
   - *Going down*: drop a man three floors or more. Worth **Bellhop** and **Dead weight** (Radiation): the floor gives way under a man, and he lands on whoever's below. Upgrades: Ground floor (lethal), Room for one more, Second helping
 - **Cop Killer lasts the week.** You can't lose it, and you can't become a Friend of the Force while you have it.
 - **Putting the police down doesn't end it.** Twenty seconds after you've dealt with the last officer, a helicopter lets three more down on the roof, or in the street if there's no way in from the roof. It keeps coming for as long as you stay. If the gang dealt with them, nobody else comes
@@ -820,7 +820,7 @@ Three passes, asked for together: art, a sweep for mechanics that don't mesh, an
 - `test/mesh.test.ts` uses every power on a man in each of nine states (frozen, webbed, a frog, covered in bees, floating, giving up, on your side, on the stairs, fighting), and uses every power while you're in the middle of each of the others that takes over your body. One list says who a power can pick, and one function says what being dazed is.
 - **Same code, same building.** Browsers sort differently, so a code could give two people two buildings. It can't now (`test/same.test.ts`).
 - **Found and fixed:** a sidekick shattering the man you'd just frozen; beaten villains being helped back up; throwing things through the Landlord's shield; a twin getting the other one up while out cold too; brought-back men fighting each other; police firing guns they'd dropped; Challenge and Possession spent on men who were frozen solid; things left on a moving car staying behind in mid-air; "Look, no powers" given for Super strength and Glide; a penalty about boarded windows in places with none; seven upgrades with the same name as something else.
-- **Tied to a chair:** Armour, Charge, Play dead, Goat, Office chair, Boomerang, Out of body and others work from there too.
+- **Tied to a chair:** Charge, Play dead, Goat, Office chair, Boomerang, Out of body and others work from there too.
 - **Something to steal** in the flats, club, hospital, building site and funfair as well.
 
 *Fun*
@@ -829,7 +829,7 @@ Three passes, asked for together: art, a sweep for mechanics that don't mesh, an
 - **Rewind** runs the last few seconds backwards like a tape. **Dead stop** holds every blow until time starts, then lands them all at once.
 - **You see it happen.** Telekinesis pulls the gun out of his hand and it flies to you; Whatever's to hand throws something from the building you're in; Electric touch shows you his skeleton; the light in Abduction takes him slowly and then very fast; Force field stops bullets in the air and drops them.
 - **They notice** (`src/sim/gossip.ts`). Somebody nearby says something about what you just did, each thing once a call. It changes nothing in the simulation.
-- **Highlights** have a caption for most powers' best moment (`TURNS` in `src/reel.ts`).
+- **Highlights** have a title for most powers' best moment (`TURNS` in `src/reel.ts`).
 - Balance is left alone. The new moves put down one man, plus whoever he hits.
 
 **Added in 0.31.0: breaking everything, two titles, two combined titles, and reasons you can see**
@@ -840,7 +840,7 @@ Three passes, asked for together: art, a sweep for mechanics that don't mesh, an
 - **Wrecking Ball** = Super + Loose Cannon. Men you hit go flying, and walls don't stop them.
 - **Boogeyman** = Concussive Therapy + Ghost. Take a man out unseen and the lights go out all along that floor, one room after another.
 - **Reasons you can see.** Nothing happens "because it says so". The wolf drags him off by the ankle, the snare hauls him up to the ceiling, the bound man flies across the room to land on his friend, police with a good opinion of you use tasers.
-- **Uses.** Two for anything that empties a room or gets you out of anywhere, three for one man at a time, five seconds between goes for anything that recharges and takes a man out. Measured by letting each power loose on three gunmen, near, far, ready and not. `test/uses.test.ts` holds it there.
+- **Uses.** Two for anything that empties a room or gets you out of anywhere, three for one man at a time, five seconds between goes for anything that recharges and takes a man out. Measured by letting each power loose on three gunmen, near, far, ready and not. `test/uses.test.ts` holds it there. (Cut again in 0.34.0.)
 - **Fixed:** men flung at a window broke it and then bounced back in off the sill.
 
 **Added in 0.32.0: complications**
@@ -850,7 +850,7 @@ Three passes, asked for together: art, a sweep for mechanics that don't mesh, an
 - **Amnesia.** One power a night, never last night's, and it comes with more of its upgrades as the week goes on.
 - **Thin Skin.** One bullet will do it.
 - **Jitters.** Nothing slows down while you aim.
-- **Hiccups.** Now and then, with a warning ring first, and people hear them. A fright stops them for a bit. So does holding your breath.
+- **Hiccups.** Now and then, with a warning ring first, and people hear them. A fright stops them for a bit.
 - **Insomnia.** Men you knock out get up again in half a minute, unless they're tied up.
 - **Under the Weather.** Lightning shows everyone where you are, thunder hides the noise, and it rains in through whatever you've broken (`src/view/weather.ts`).
 - **Paranoia.** You're being followed. A man in a mac goes everywhere you went, exactly the way you did it, eight seconds later. Stand about and he hits you. One punch puts him out; tie him up and they send another (`src/sim/tail.ts`).
@@ -860,16 +860,54 @@ Three passes, asked for together: art, a sweep for mechanics that don't mesh, an
 **Added in 0.33.0: what being two things at once gets you**
 - Concussive Therapy, Super and every combined title now has a milestone (win a week with it), and with it a costume and a power. The combined ones say which two titles make them (`src/sim/famous.ts`, `src/view/famous.ts`, `test/famous.test.ts`).
 - **Cup of tea** (Concussive Therapy). Leave one out. The next man to smell it wanders over, drinks it and nods off with the mug in his lap.
-- **Phone box** (Super). Get changed in it, and every other power is full again.
-- **Passenger** (Lethal Protector). Something lives under your cape, and it eats the next three men you get close to. Upgraded, it spits them back out.
+- **Phone box** (Super; replaced by Portals in 0.34.0).
+- **Passenger** (Lethal Protector). Something lives under your cape, and it eats the next three men you get close to. (One man, and you spit him at somebody, since 0.34.0.)
 - **Poltergeist** (Urban Legend). Pick a room. The furniture gets up and nobody stays to see why.
 - **Peekaboo** (Boogeyman). Get inside the furniture. The next man to walk past goes in, and you come out. Upgraded, you come out of some other furniture.
-- **Big fan** (The People’s Hero). He puts his gun down and comes over for a photo, and nobody shoots with him in the way.
-- **Truce** (Paragon). Nobody hurts anybody for ten seconds, you included. One of them plays Silent Night on a mouth organ. Upgraded, somebody’s brought a ball.
-- **Planning permission** (Wrecking Ball). A wrecking ball comes in through the wall, as far as you point.
-- **Shark** (Supervillain). There’s a trapdoor under him. There’s a shark under that.
+- **Big fan** (The People’s Hero; replaced by Trampoline in 0.34.0).
+- **Truce** (Paragon; replaced by Hard light in 0.34.0).
+- **Crane** (Wrecking Ball; called Planning permission until 0.34.0). A wrecking ball comes in through the wall, as far as you point.
+- **Shark** (Supervillain). There’s a shark in the floor. (It cruises the whole floor since 0.34.0.)
 - They all break things, get remarked on, and turn up in the highlights.
-- The man in the mac swims after you with his newspaper held out of the water, waits outside if you’re in a wardrobe or a phone box, and keeps to a truce.
+- The man in the mac swims after you with his newspaper held out of the water, and waits outside if you’re in a wardrobe.
+
+**Added in 0.34.0: powers with an idea in them, eighty-nine pairs, and a leap you can't spam**
+- **The test every power now has to pass.** What is it? What are you doing when you use it? Does it change how you play, or is it "point at him and he's gone"? Is it like nothing else in the game? Can it empty a building on its own? A power can start something with a whole room, or finish one man, never both.
+- **Out and in** (`src/sim/kit.ts`, `src/view/kit.ts`, `test/kit.test.ts`). The milestones and origins stay as they were.
+  - Armour → **Sniper rifle** (Gadgets). The camera goes to the scope. Line up a shot from the far end of the map. Bullets go through open portals. *Thermal sight*, *Tranquillisers*, *One more use*.
+  - Phone box → **Portals** (Alien). Two gates, 14 m to place, 12 seconds. Everything goes through: you, them, furniture, bullets, blades, beams, rockets. *Mind the gap*, *Slingshot*, *Open borders*.
+  - Truce → **Hard light** (Radiation). A wall or a bridge, drawn with a finger, ten seconds. *One way*, *High beam*, *Spare bulb*.
+  - Big fan → **Trampoline** (nothing). Anything that lands on it bounces. *New springs*, *Folds flat*, *Next door's, too*.
+  - Challenge → **Right behind you** (Trained). Follow a man step for step and nobody notices. *Change partners*, *Pickpocket*.
+  - "Look, over there!" → **Bunch of keys** (nothing). Lock a door; only you can open it. *Master key*, *Mind your fingers*, *Cut another*.
+  - Debate → **One-inch punch** (Trained). Punch a wall and the man on the other side goes down. *Two-inch punch*, *Plasterboard*.
+  - One breath → **Flurry** (Trained). Draw a line through three men, run along it, hit them all. *While you're there*, *Loose ends*.
+- **Rebuilt** (`src/sim/feats.ts`, `beasts.ts`, `tricks.ts`; `src/view/feats.ts`).
+  - **Electric touch.** Down the wires to any light: it blows, and whoever's under it is stunned. *Bad wiring* (the switch is live) replaces Blackout.
+  - **Webs.** Stick one man to the spot, or string one across a doorway for the next man through.
+  - **Wolf.** Goes by the doors and stairs, takes his gun and drags him back to you. *Good boy*: he's out cold by the time he gets there.
+  - **Bees.** Fly round corners, up stairs and through broken windows. Shut doors stop them.
+  - **Huff and puff.** A gale for as long as you stand there. Doors burst, windows break, and whoever's nearest an open edge goes out of it. *Made of straw* replaces Draughty.
+  - **Roar.** They drop their guns, run, hide, and come back without them.
+  - **Zero gravity.** Bump into a floating man and off he goes, in a straight line, until something stops him. *One small step* (you float, too) replaces Gravity's back.
+  - **Magnet.** Takes the guns off them and throws the lot.
+  - **Pounce.** You take him with you, through doors and glass and off the edge.
+  - **Abduction.** Only people outside, from as far as you can see. You put him down where you like. *Skylight* replaces Group booking.
+  - **Passenger.** Swallows one man whole. You carry him, then spit him at somebody. *Clean plate* replaces Fussy eater.
+  - **Shark.** A fin goes round one floor for ten seconds after anything that moves, you included. *Professional courtesy* replaces Left open.
+  - **Clipboard.** Anyone who sees you coming finds something else to do. Corner one and he reads it.
+  - **Switch places.** Works on a hostage. You're on your knees in their place, and nobody notices until you move.
+  - **Forget me.** Only men who are looking at you. *New here* (they think you work there) replaces Mass amnesia.
+  - **Possession** needs to see him. Nothing about it got stronger.
+- **Talk him down** (`src/sim/chat.ts`, `src/view/chat.ts`, `test/chat.test.ts`) is a short conversation, line by line. They look at you. What's said depends on whether you're loved, trusted, unknown, divisive, dangerous or feared, what he does, where you are and what you're wearing. A loud noise or losing sight of you ends it. *Between you and me* replaces the old row upgrade.
+- **Pairs** (`PAIRS` in `src/sim/ups.ts`, `src/sim/pairs.ts`, `src/view/pairs.ts`, `test/pairs.test.ts`). Eighty-nine upgrades that need two powers, up from eight. Owning both is enough. Every reward card shows "Possible upgrade with" and the icon of the power it goes with, and that power lights up in the row above. Both buttons light up when a pair goes off.
+- **Uses** (`AMMO` and `FOCUS` in `src/sim/powers.ts`, `test/uses.test.ts`). One if it can deal with a crowd or get you out of anything, two if it's one man or one trick at a time. "One more use" is one more use. Upgrades that turn a one-man power on a crowd cost a use. Winning uses back works once a call for each thing that does it, one kind at a time. Super and Deeper pockets make the first use free.
+- **The leap** (`test/leap.test.ts`). A man falls for it once. Leap at him again from the front and he catches you and throws you off; the aiming line shows it, green when he'll go down, amber and bouncing back when he won't. From behind, from above, on the stairs, unseen or with Super strength it still works.
+- **Tunnels and bridges** hit men, too.
+- **Stunned men** come round and look for you where they last saw you. They used to know where you'd gone, through walls.
+- **Gone:** the comic-book captions, the money that popped up when things broke (Wrecking Ball still shows it), and the two gold rings on a pair.
+- **Text:** a power's name and one short line say what you do. Nothing says when to use it.
+- **Fixed:** picking Costume change crashed the game; a slowdown in copying the world.
 
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**
