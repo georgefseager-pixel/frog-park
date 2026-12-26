@@ -1,6 +1,7 @@
 import { H, type Pane } from './sim/level';
 import { FOES } from './sim/foes';
 import { down, roomAt, upright, type Guard, type World } from './sim/sim';
+import { PAIRS, UPS } from './sim/ups';
 import { pounds, things } from './sim/wreck';
 /** The week's best moments. This watches every call as it's played and marks anything worth seeing twice; the film itself is just the recording, played back. */
 export interface Hit { n: number; v: number; x: number; y: number; /** Which man to keep an eye on afterwards. */ who?: number }
@@ -16,9 +17,10 @@ const BLOWS = ['tackle', 'drop', 'crash', 'wall'], MANY = ['', '', 'Two', 'Three
 
 /** What a power looks like at its best, and what there is to say about it. */
 const TURNS: Record<string, [number, string]> = {
-  punt: [66, 'Over the bar'], boot: [62, 'Goal kick'], tripped: [48, 'Double knot'], skid: [46, 'Caution, wet floor'], hexed: [42, 'Ribbit'], abduct: [48, 'He\u2019ll be back'], sink: [52, 'Ground floor'], drain: [42, 'Just a nibble'],
+  punt: [66, 'Over the bar'], boot: [62, 'Goal kick'], tripped: [48, 'Double knot'], skid: [46, 'Caution, wet floor'], hexed: [42, 'Ribbit'], abduct: [48, 'Going up'], sink: [52, 'Ground floor'], drain: [42, 'Just a nibble'],
   rise: [44, 'Up you get'], snagged: [50, 'Hanging about'], melt: [38, 'Somebody open a window'], guise: [24, 'That\u2019s his good suit'], butt: [46, 'Goat'], bees: [42, 'Bees'], slap: [36, 'Order, order'], swapped: [36, 'After you'],
   magnet: [34, 'I\u2019ll take those'], lift: [36, 'Heads up'], huff: [36, 'Bless you'], holed: [50, 'Catch'],
+  livewire: [44, 'Caution, live wires'], stuck: [44, 'Hold still'], gripped: [54, 'Hanging on'], splat: [54, 'Docking complete'], skylight: [62, 'Through the roof'], beamdown: [46, 'He\u2019s back'], haul: [50, 'Fetch'], panic: [38, 'Everybody out'], lugged: [50, 'Coming through'],
   tunnelhit: [66, 'Mind your head'], bridgehit: [64, 'Low bridge'],
   gobble: [60, 'Eating between meals'], spatout: [58, 'Send it back'], chomp: [72, 'No swimming'], stuffed: [60, 'Put away'], sniped: [70, 'Long distance'], warp: [58, 'Revolving door'], boing: [50, 'What goes up'], slammed: [44, 'No entry'], inched: [54, 'Knock knock'], flurried: [72, 'Blink and you\u2019ll miss it'], swung: [74, 'Knocked through'], hurled: [58, 'Fully furnished'], sip: [40, 'Milk and two sugars'], pocket: [24, 'Keep the change'],
 };
@@ -53,6 +55,7 @@ export class Scout {
       }
       const turn = TURNS[e.name]; if (turn && !(e.name === 'tunnelhit' && e.g === undefined) && !(e.name === 'rise' && !g?.risen) && !(e.name === 'swapped' && !h.kit.includes('swap')) && !(e.name === 'holed' && e.v === undefined)) { add(turn[0], e.name, turn[1], e.x, e.y, e.g); if (e.name === 'abduct') this.marks.push({ n: n + 70, v: 24, x: r(e.x), y: r(e.y - 1.5) }); }
       if (e.name === 'pounce' && w.wolf && Math.hypot(w.wolf.x - e.x, w.wolf.y - 0.6 - e.y) < 1.4) add(58, 'wolf', 'Good boy', e.x, e.y, e.g);
+      if (e.name === 'pair' && UPS[PAIRS[e.v ?? -1]]) add(63, 'pair', UPS[PAIRS[e.v!]].name, e.x, e.y);
       if (e.name === 'smash') { this.wall = n; add(30, 'smash', 'That was a wall', e.x, e.y); }
       if (e.name === 'boom') this.box = n;
       if (e.name === 'crush') add(56, 'fall', 'It\u2019s a long way down', e.x, e.y, e.g);

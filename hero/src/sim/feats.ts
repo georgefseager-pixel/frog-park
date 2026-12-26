@@ -1,4 +1,4 @@
-import { armed, breakPane, clean, clear, cloneWorld, disarm, down, DT, fair, fallen, free, fx, gripped, has, inReach, kill, knockOut, knockThrough, lightsOut, linkMen, move, noise, odd, offFlight, openDoor, ram, reach, say, sleep, step, stun, under, upright, type Cmd, type Guard, type Hero, type World } from './sim';
+import { roomAt, armed, breakPane, clean, clear, cloneWorld, disarm, down, DT, fair, fallen, free, fx, gripped, has, inReach, kill, knockOut, knockThrough, lightsOut, linkMen, move, noise, odd, offFlight, openDoor, ram, reach, say, sleep, step, stun, under, upright, type Cmd, type Guard, type Hero, type World } from './sim';
 import { closeBy, work } from './extras';
 import { segBox, toward } from './geom';
 import { barred } from './kit';
@@ -65,6 +65,11 @@ export function electrify(w: World, dx: number, dy: number) {
 }
 /** Out they go, in there, for this long. */
 export function dark(w: World, i: number, t: number) { if (i < 0) return; w.blown[i] = Math.max(w.blown[i], t); if (w.lights[i]) { w.lights[i] = false; lightsOut(w, i); } }
+/** It's dark in here, and there's a switch on the wall. */
+export function tempted(w: World, g: Guard) {
+  if (!w.k.live.length || w.tick % 24 !== g.id % 24 || g.job === 'light' || g.stair >= 0 || g.cop || g.risen || !(g.st === 'calm' || g.st === 'curious' || (g.st === 'search' && g.urge <= 0))) return; const i = roomAt(w.lv, g.x, g.y - 0.8), r = w.lv.rooms[i];
+  if (!r || !w.k.live.includes(i) || w.lights[i] || w.guards.some((o) => o !== g && o.job === 'light' && o.jobId === i && upright(o))) return; Object.assign(g, { st: 'curious', job: 'light', jobId: i, t: 0, tx: r.sw, ty: r.y1, urge: 0, delay: 0.4 }); say(w, g, ['Get the lights.', 'I\u2019ll get the lights.', 'Where\u2019s the switch?'][(g.id + w.tick) % 3]);
+}
 /** He's come to see about the lights. True if that's the last thing he does. */
 export function buzzed(w: World, g: Guard): boolean {
   const i = g.jobId, r = w.lv.rooms[i]; if (!w.k.live.includes(i)) return false; w.k.live = w.k.live.filter((q) => q !== i); g.job = 'none'; w.ev.push({ k: 'beam', what: 'bolt', x: r.sw, y: r.y1 - 1.3, x2: g.x, y2: g.y - 1.2 }); fx(w, 'zapped', g.x, g.y - 1, 0, g.id); noise(w, g.x, g.y, 5, 'zap'); g.vx = (Math.sign(g.x - r.sw) || -g.f) * 3; knockOut(w, g, true); return true;
@@ -108,11 +113,13 @@ export function nudged(w: World, g: Guard): boolean {
 
 // ---------------------------------------------------------------- Magnet
 
+/** How far it gets them from. */
+export const pulls = (w: World) => T.magnetReach * (has(w, 'magnet.far') ? 1.35 : 1);
 /** A big enough one gets the furniture, by the shortest way, and never mind who's standing there. */
 export interface Lug { q: Thing; men: number[] }
 export function lugs(w: World): Lug[] {
   if (!has(w, 'magnet.far')) return []; const h = w.hero, x = h.x, y = h.y - 1, mid = (q: Thing) => (q.y0 + q.y1) / 2;
-  return things(w.lv).filter((q) => q.of === 'metal' && q.hp <= 4 && whole(w, q) && Math.hypot(q.x - x, mid(q) - y) < T.magnetReach && Math.abs(q.x - x) > 1 && clear(w, x, y, q.x, mid(q))).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x)).slice(0, 3)
+  return things(w.lv).filter((q) => q.of === 'metal' && q.hp <= 4 && whole(w, q) && Math.hypot(q.x - x, mid(q) - y) < pulls(w) && Math.abs(q.x - x) > 1 && clear(w, x, y, q.x, mid(q))).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x)).slice(0, 3)
     .map((q) => ({ q, men: w.guards.filter((g) => fair(w, g) && g.st !== 'yield' && segBox(q.x, mid(q), x - q.x, y - mid(q), { x0: g.x - 0.35, x1: g.x + 0.35, y0: g.y - 1.8, y1: g.y }) <= 1).map((g) => g.id) }));
 }
 export function lug(w: World) { const h = w.hero; for (const { q, men } of lugs(w)) { const d = Math.sign(h.x - q.x) || 1; fx(w, 'lugged', q.x, (q.y0 + q.y1) / 2, q.i); harm(w, q, 9, d * 12, -4, true); for (const i of men) { const g = w.guards[i]; if (!upright(g)) continue; fx(w, 'pounce', g.x, g.y - 1, 9, g.id); ram(w, g, d * 7, -4); } } }

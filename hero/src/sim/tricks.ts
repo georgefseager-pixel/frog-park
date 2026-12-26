@@ -11,10 +11,10 @@ export interface TrickS {
   /** Who's up there, and how long you've got to say where he goes. */ beam: { id: number; t: number } | null;
   /** Whose place you're in, on your knees with your hands behind your back. */ knelt: number;
   /** Who it's got in there, and how long since it swallowed. */ gut: { id: number; t: number } | null;
-  /** Men who've remembered they had something to do, and which way. */ busy: { id: number; f: number; t: number; said: boolean }[];
+  /** Men who've remembered they had something to do, and which way. */ busy: { id: number; f: number; t: number; /** Where he'd got to, and how long since he got any further. */ x: number; still: number }[]; /** When somebody last had an excuse. */ hum: number;
 }
-export const trick0 = (): TrickS => ({ beam: null, knelt: -1, gut: null, busy: [] });
-export const trick1 = (k: TrickS): TrickS => ({ beam: k.beam && { ...k.beam }, knelt: k.knelt, gut: k.gut && { ...k.gut }, busy: k.busy.length ? k.busy.map((q) => ({ ...q })) : k.busy });
+export const trick0 = (): TrickS => ({ beam: null, knelt: -1, gut: null, busy: [], hum: -999 });
+export const trick1 = (k: TrickS): TrickS => ({ beam: k.beam && { ...k.beam }, knelt: k.knelt, gut: k.gut && { ...k.gut }, busy: k.busy.length ? k.busy.map((q) => ({ ...q })) : k.busy, hum: k.hum });
 
 // ---------------------------------------------------------------- the light
 
@@ -70,14 +70,13 @@ const THINGS = ['Just heading off.', 'Got a thing.', 'Not my department.', 'I wa
 /** He'd rather not be asked. */
 const dodgy = (w: World, g: Guard) => fair(w, g) && !g.cop && !g.boss && !g.tail && !g.risen && g.stair < 0 && g.mind <= 0 && g.kind !== 'snipe' && g.kind !== 'taker' && g.nook === -1 && g.sulk <= 0 && (g.st === 'calm' || g.st === 'curious' || (g.st === 'search' && g.urge <= 0));
 function stepClip(w: World) {
-  const h = w.hero, on = h.clip && h.guise > 0 && !odd(h) && h.st !== 'dead'; if (!on) { if (w.k.busy.length) w.k.busy = []; return; } let n = 0;
-  for (const g of w.guards) { if (w.k.busy.some((q) => q.id === g.id) || !dodgy(w, g) || Math.abs(g.y - h.y) > 0.7 || Math.abs(g.x - h.x) > T.clipFar || (h.x - g.x) * g.f < -0.1 || !clear(w, g.x, g.y - 1.5, h.x, h.y - 1)) continue; w.k.busy = [...w.k.busy, { id: g.id, f: Math.sign(g.x - h.x) || -g.f, t: 0, said: false }]; Object.assign(g, { job: 'none', aware: 0, urge: 0, st: 'calm', t: 0 }); if (n++ < 1) say(w, g, THINGS[(g.id * 5 + w.tick) % THINGS.length]); }
+  const h = w.hero, on = h.clip && h.guise > 0 && !odd(h) && h.st !== 'dead'; if (!on) { if (w.k.busy.length) w.k.busy = []; return; } for (const g of w.guards) { if (w.k.busy.some((q) => q.id === g.id) || !dodgy(w, g) || Math.abs(g.y - h.y) > 0.7 || Math.abs(g.x - h.x) > T.clipFar || (h.x - g.x) * g.f < -0.1 || !clear(w, g.x, g.y - 1.5, h.x, h.y - 1)) continue; w.k.busy = [...w.k.busy, { id: g.id, f: Math.sign(g.x - h.x) || -g.f, t: 0, x: g.x, still: 0 }]; Object.assign(g, { job: 'none', aware: 0, urge: 0, st: 'calm', t: 0 }); if (w.tick - w.k.hum > 200) { w.k.hum = w.tick; say(w, g, THINGS[(g.id * 5 + w.tick) % THINGS.length]); } }
 }
 /** Off he goes, not looking round. True while that's what he's doing. */
 export function dodging(w: World, g: Guard): boolean {
   const q = w.k.busy.find((o) => o.id === g.id), h = w.hero; if (!q) return false; const d = (h.x - g.x) * -q.f, off = () => { w.k.busy = w.k.busy.filter((o) => o !== q); return false; }; if (g.st !== 'calm' || g.stair >= 0 || !dodgy(w, g)) return off(); q.t += DT; g.seen = false; g.aware = 0; g.aimT = 0;
   if (Math.abs(h.y - g.y) > 1.5 || d < -0.8) { g.waitT = 1; return off(); } if (d > T.clipFar + 1.5) { g.vx = 0; g.f = q.f; return true; }
-  const s = w.lv.spans[spanOf(w, g.x, g.y)], X = q.f > 0 ? s.x1 - 0.5 : s.x0 + 0.5, stuck = !under(w, g.x + q.f * 0.45, g.y) || goTo(w, g, X, s.y, T.dodge, 0.3); if (stuck) { g.vx = 0; g.f = q.f; } // nose to the wall
+  q.still = Math.abs(g.x - q.x) < 0.004 ? q.still + DT : 0; q.x = g.x; const s = w.lv.spans[spanOf(w, g.x, g.y)], X = q.f > 0 ? s.x1 - 0.5 : s.x0 + 0.5, stuck = q.still > 0.7 || !under(w, g.x + q.f * 0.45, g.y) || goTo(w, g, X, s.y, T.dodge, 0.3); if (stuck) { g.vx = 0; g.f = q.f; } // nose to the wall
   if (stuck && d < T.clipNear && !has(w, 'clip.close')) { say(w, g, ['Hang on. What\u2019s that say?', 'That\u2019s a menu.', 'That\u2019s blank.'][(g.id + w.tick) % 3]); g.f = -q.f; g.aware = 0.5; g.waitT = 0.6; g.sulk = 6; return off(); } return true;
 }
 
@@ -98,4 +97,4 @@ export function changePlaces(w: World, id: number) {
 export const kneeling = (w: World) => w.k.knelt >= 0;
 export function stepKnelt(w: World) { const h = w.hero; if (w.k.knelt < 0) return; if (h.st !== 'ground' || Math.abs(h.vx) > 0.3 || h.tool || h.gun || h.x !== h.px) { w.k.knelt = -1; fx(w, 'unhide', h.x, h.y - 0.8); } }
 
-export function stepTricks(w: World) { if (w.k.beam && (w.k.beam.t -= DT) <= -1) w.k.beam = null; stepGut(w); stepClip(w); stepKnelt(w); }
+export function stepTricks(w: World) { if (w.k.beam && (w.k.beam.t -= DT) <= -1) { w.k.beam = null; if (w.hero.tool === 'abduct') w.hero.tool = null; } stepGut(w); stepClip(w); stepKnelt(w); }

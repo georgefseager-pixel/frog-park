@@ -16,6 +16,7 @@ import { mood } from '../sim/police';
 import type { Pal } from '../sim/pal';
 import type { Extra } from '../sim/extras';
 import { C, S, glowTex, inShade, rooms, shell, sign, stairs, wallOf, type RoomArt } from './art';
+import { things } from '../sim/wreck';
 import { Wreck } from './wreck';
 import { sky, street, type Sky, type Street, type View } from './street';
 import { Weather } from './weather';
@@ -78,7 +79,7 @@ type Fx = Extract<Ev, { k: 'fx' }>;
 /** Somebody they'd know anywhere. */
 const MATES = ['It\u2019s only me.', 'Give us a hand in here.', 'Kettle\u2019s on.', 'I\u2019ve found your keys.', 'Come and look at this.', 'Who wants the last one?'];
 const VOICES = ['Over here!', 'Your car\u2019s being towed.', 'Whose dog is this?', 'Pizza\u2019s here!', 'I\u2019m in the cupboard.', 'There\u2019s cake in here.', 'Psst. Lads.', 'The boss wants you.'];
-const SCARY: Partial<Record<string, number>> = { boom: 40, flash: 20, blast: 18, slam: 14, roar: 40, siren: 14, huff: 18, holed: 20, melt: 30, butt: 10, bonk: 10, smoke: 8, speed: 6, chopper: 40 };
+const SCARY: Partial<Record<string, number>> = { boom: 40, flash: 20, blast: 18, slam: 14, roar: 40, siren: 14, huff: 18, gale: 14, skylight: 20, abduct: 14, livewire: 5, holed: 20, melt: 30, butt: 10, bonk: 10, smoke: 8, speed: 6, chopper: 40 };
 /** A pencil that doesn't write, for whoever's out of the picture. */
 const BLANK: Graphics = new Proxy({}, { get: () => () => BLANK }) as Graphics;
 export class Scene {
@@ -174,6 +175,7 @@ export class Scene {
     if (n === 'blocked') { const b = this.bullet, cy = h.y - h.h * 0.5, a = b && this.shotT === w.tick ? Math.atan2(b.y - cy, b.x - h.x) : NaN; if (!Number.isNaN(a)) { if (h.field > 0) { if (!w.ups.includes('field.back')) F.stop(a); } else F.let('slug', h.x + Math.cos(a) * 0.35, h.y - 1.15, Math.cos(a) * 2.6, -3.4, { max: 4, z: 1.2 }); } }
     if (n === 'regrow') F.let('slug', h.x + h.f * 0.2, h.y - 1.15, h.f * 2.4, -3.6, { max: 4, z: 1.3 });
     if (n === 'lift') F.weightless(e.x, h.y, Math.min(v, 9), w.ups.includes('lift.long') ? T.floatTime * 2 : T.floatTime, w.lv.sort ?? '', this.about);
+    if (n === 'magnet') for (const q of things(w.lv)) if (q.of === 'metal' && Math.hypot(q.x - e.x, (q.y0 + q.y1) / 2 - e.y) < v) this.wreck.nudge(q.i, Math.sign(e.x - q.x) * 5, 0.06);
     if (n === 'magnet') for (let i = 0; i < 5; i++) { const x = e.x + (i - 2 + Math.random() * 0.6) * 2.1, y = this.floorUnder(x, e.y); if (!this.about.solid(x, y - 0.4) && Math.abs(y - h.y) < 0.4) F.send(TIN[i], x, y - 0.5, e.x, e.y, { him: true, late: true, wait: 0.05 + Math.random() * 0.16, len: 0.3, arc: 0.5, end: 'drop', vr: 14 }); }
     if (n === 'abduct') for (const g of w.guards) if (g.gone > T.abductTime + 0.9 && at(g.id, e.x, e.y)) this.rigs[g.id].pop = [g.f * 0.8, -1.2]; if (n === 'returned2') { F.beam(e.x, e.y + 1, 0xbfffdf, 14, 0.7, 0.3); this.gust(e.x, e.y + 1, 7); } if (n === 'beamdown') this.drop2 = { x: e.x, px: e.x, y: e.y, py: e.y, t: 1.7 };
     if (n === 'lucky') { F.let('lid', e.x, e.y - 0.35, h.f * 1.6, -8, { max: 3, vr: 13 }); F.let('present', e.x + h.f * 0.4, e.y + 0.1, h.f * 0.8, -1.5, { max: 2.4, vr: 0 }); this.about.bits(44, e.x + h.f * 0.4, e.y - 0.2, 0, -7, [0xff4b5c, 0xffd34d, 0x36f0c0, 0x59b8ff, 0xd29bff, 0xffffff]); this.stars.push({ x: e.x + h.f * 0.4, y: e.y - 0.1, t: 0, big: 0.9, col: 0xffd34d }); }
@@ -746,7 +748,7 @@ case 'hang': return hangPose(h.x * h.f);
       if (e.mind > 0) { const k = e.mind < 1 ? 0.5 + Math.sin(this.time * 25) * 0.5 : 1; g.ellipse(x * S, (y - 0.9) * S, (0.6 + Math.sin(this.time * 7) * 0.05) * S, 1.1 * S).fill({ color: 0xb46bff, alpha: 0.16 * k }).stroke({ width: 3, color: 0xd29bff, alpha: 0.85 * k }); for (let i = 0; i < 3; i++) { const a = this.time * 3 + i * 2.1; g.circle((x + Math.cos(a) * 0.32) * S, (y - 1.98 + Math.sin(a) * 0.1) * S, 4).fill({ color: 0xd29bff, alpha: k }); } }
       if (e.look === 'look' && !lie) { if (e.st === 'calm' && !e.moving) new Pin(g, at).p(0x1a1d28, 0.06, 0.055, 0.2, 0.06, 0.2, -0.03, 0.06, -0.02).p(0x3a4460, 0.06, 0.055, 0.2, 0.06, 0.2, 0.035, 0.06, 0.034).p(0x14161f, 0.18, 0.07, 0.25, 0.075, 0.25, -0.04, 0.18, -0.03).p(0x9fe0ff, 0.238, 0.06, 0.252, 0.062, 0.252, -0.028, 0.238, -0.024); }
       if (e.ice > 0) { const j = e.ice < 1.5 ? Math.sin(this.time * 60) * 0.02 : 0, P = (a: number, b: number) => [(x + a + j) * S, (y - b) * S]; g.poly([P(-0.42, 0), P(-0.5, 0.6), P(-0.36, 1.3), P(-0.2, 1.86), P(0.16, 1.92), P(0.4, 1.4), P(0.52, 0.7), P(0.4, 0)].flat()).fill({ color: 0xbfe8ff, alpha: 0.4 }).stroke({ width: 3, color: 0xffffff, alpha: 0.75 }); g.moveTo((x - 0.2 + j) * S, (y - 1.4) * S).lineTo((x - 0.3 + j) * S, (y - 0.6) * S).stroke({ width: 4, color: 0xffffff, alpha: 0.7 }); }
-      if (e.st === 'lift') { g.ellipse(x * S, (y - 0.9) * S, (0.62 + Math.sin(this.time * 8) * 0.04) * S, 1.12 * S).fill({ color: 0x7fd4ff, alpha: 0.13 }).stroke({ width: 3, color: 0x7fd4ff, alpha: 0.8 }); }
+      if (e.st === 'lift' && !back) { g.ellipse(x * S, (y - 0.9) * S, (0.62 + Math.sin(this.time * 8) * 0.04) * S, 1.12 * S).fill({ color: 0x7fd4ff, alpha: 0.13 }).stroke({ width: 3, color: 0x7fd4ff, alpha: 0.8 }); }
       if (e.st === 'yield' && !e.bare && !e.tail) g.moveTo((x + e.f * 0.45) * S, (y - 0.05) * S).lineTo((x + e.f * 1.05) * S, (y - 0.05) * S).stroke({ width: 0.1 * S, color: 0xc08a52, cap: 'round' });
       this.odd.hold(g, w, e, e.f, x + jar, y, r.p, d, this.time); if (e.nap > 3 && e.st === 'ko' && (l.rag?.asleep || e.cup) && !this.cine) this.snore(d.head[0], d.head[1], e.nap, e.id);
       if (e.st === 'ko' && e.tied && !e.snag && !e.hung) g.moveTo(d.hip[0] - e.f * 0.22 * S, d.hip[1] - 0.12 * S).lineTo(d.hip[0] - e.f * 0.08 * S, d.hip[1] - 0.02 * S).stroke({ width: 5, color: C.mint });

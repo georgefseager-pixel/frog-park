@@ -30,6 +30,9 @@ const LINES: Record<string, [By, number, ...string[]]> = {
   haunt: ['it', 1, 'I\u2019m not going in there.', 'Not this again.'], hurled: ['it', 0.8, 'The furniture\u2019s on his side!'],
   sniped: ['it', 0.5, 'Sniper!', 'Get away from the windows!'], warp: ['it', 0.8, 'Where\u2019s he gone?', 'I\u2019m not going in after him.'], warped: ['him', 0.5, 'He went in over there!'], hard: ['him', 0.7, 'What\u2019s that made of?'], boing: ['it', 0.8, 'Is that a trampoline?', 'My turn next.'],
   slammed: ['self', 1.6, 'My fingers!', 'By dose!'], inched: ['it', 0.7, 'He came through the wall!', 'Nobody lean on anything.'], flurried: ['it', 0.7, 'Did you see that?', 'See what?'],
+  livewire: ['it', 0.8, 'They said they\u2019d fixed the wiring.', 'Is that supposed to do that?'], stuck: ['self', 1.3, 'Don\u2019t just stand there!', 'My arm\u2019s asleep.'], torn: ['self', 0.4, 'It\u2019s in my hair.', 'Who strings a web in a doorway?'],
+  gripped: ['self', 1.1, 'Don\u2019t let go. Don\u2019t let go.', 'I had three good reasons not to come in today.'], shoved: ['it', 0.8, 'Where\u2019s he going?', 'Somebody grab his foot!'], splat: ['it', 0.8, 'He didn\u2019t slow down.'],
+  skylight: ['it', 0.8, 'That was the roof!', 'It\u2019s going to rain in here.'], lugged: ['it', 0.7, 'That was bolted down!', 'Mind the filing!'], evening: ['it', 0.9, 'Who was that?'],
   chomp: ['it', 0.9, 'How is there a shark?', 'We need a bigger office.'], stuffed: ['it', 0.8, 'There\u2019s somebody in there!'], swung: ['it', 0.9, 'Have they got permission for that?', 'I think that was holding the roof up.'],
   // the furniture
   'w.piano': ['it', 0.8, 'I was learning that.'], 'w.tank': ['it', 0.6, 'The fish! Get the fish!'], 'w.tv': ['it', 0.6, 'I was watching that.'], 'w.wine': ['it', 0.7, 'Not the red!'], 'w.bar': ['it', 0.7, 'Not the good stuff!'], 'w.vase': ['it', 0.7, 'That was Ming.'], 'w.art': ['it', 0.8, 'My kid could\u2019ve done that.'],

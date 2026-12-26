@@ -123,7 +123,6 @@ export function stepWreck(w: World, still = false) {
       else if (name === 'roar') at(a, 1, -2, (q) => RINGS.has(q.of) && q.does !== 'lamp'); else if (name === 'shatter') at(0.9, 1, -3, (q) => RINGS.has(q.of));
       else if (name === 'volt') at(3, 2, -4, (q) => q.of === 'spark' || q.does === 'lamp'); else if (name === 'zapped') at(1.1, 1, -4, (q) => q.of === 'spark');
       else if (name === 'thump') at(0.45, 1, -2.5, (q) => q.hp <= 2); else if (name === 'land' && a > 5) at(0.5, 1, -3, (q) => q.hp <= 2);
-      else if (name === 'magnet') { for (const q of l) if (q.of === 'metal' && q.hp <= 3 && whole(w, q) && far(q, x, y) < a && open(w, q, x, y)) harm(w, q, 3, (Math.sign(x - q.x) || 1) * 11, -5, true); }
       else if (name === 'lift') w.adrift = { x: h.x, y: h.y, R: a, t: T.floatTime * (has(w, 'lift.long') ? 2 : 1), all: has(w, 'lift.long') };
       else if (name === 'gswing') { const g = w.guards.find((o) => Math.abs(o.x - x) < 0.01 && Math.abs(o.y - 1.2 - y) < 0.01); if (g && luck(w.tick, g.id) < 0.6 && !w.ev.some((o) => o.k === 'fx' && o.name === 'punch')) { const q = l.find((o) => o.hp <= 2 && o.k !== 'lamp' && whole(w, o) && far(o, x + g.f * 0.7, y) < 0.35); if (q) harm(w, q, 1, g.f * 6, -3, false, g.id); } } // he missed
     }
