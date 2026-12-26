@@ -3,7 +3,7 @@ import { brawls, mood } from './police';
 import { shielded } from './lord';
 import { joined } from './titles';
 import { spare } from './mend';
-import { baton, clear, clout, DT, fx, gunshot, has, lose, noise, openDoor, say, under, upright, type Guard, type Hero, type World } from './sim';
+import { baton, clear, clout, DT, fair, fx, gunshot, has, lose, noise, openDoor, say, under, upright, type Guard, type Hero, type World } from './sim';
 import { T } from './tuning';
 
 /** Your sidekick, an officer or a henchman. */
@@ -22,7 +22,7 @@ export const team = (w: World): Pal[] => (w.pal ? [w.pal, ...w.crew] : w.crew);
 const loyal = (w: World, p: Pal) => p.sort === 'side' || joined(w.titles, p.sort === 'cop' ? 'people' : 'villain');
 /** Somewhere a person can stop. */
 const SET: Partial<Record<Hero['st'], Hero['st']>> = { ground: 'ground', pin: 'ground', choke: 'ground', strike: 'ground', tie: 'ground', work: 'ground', untie: 'ground', stairs: 'stairs', cling: 'cling', climb: 'climb', hang: 'hang' };
-const trouble = (w: World, p: Pal) => w.guards.some((g) => upright(g) && (!g.cop || (p.sort === 'hood' && mood(w) === -2)) && g.stair < 0 && (g.st === 'fight' || g.st === 'threat'));
+const trouble = (w: World, p: Pal) => w.guards.some((g) => upright(g) && (!g.cop || (p.sort === 'hood' && mood(w) === -2)) && (g.st === 'fight' || g.st === 'threat'));
 /** How you got here, as far as anyone following is concerned. Pouncing on a man in mid-air isn't standing on anything. */
 const where = (w: World): Hero['st'] => { const h = w.hero, s = SET[h.st] ?? 'air'; return h.tumble > 0 ? 'stairs' : s === 'ground' && !under(w, h.x, h.y) ? 'air' : s; };
 /** Floor all the way, and no wall in it. */
@@ -110,6 +110,6 @@ export interface Drone { x: number; y: number; px: number; py: number; t: number
 export function stepDrone(w: World, zap: (g: Guard) => void) {
   const q = w.drone, h = w.hero; if (!q) return; q.px = q.x; q.py = q.y; if ((q.t -= DT) <= 0 || h.st === 'dead') { fx(w, 'droned', q.x, q.y); w.drone = null; return; } if (q.cd > 0) q.cd -= DT;
   const k = 1 - Math.exp(-DT * 5), X = h.x - h.f * 0.7, Y = h.y - 2 + Math.sin(q.t * 4) * 0.08; q.x += (X - q.x) * k; q.y += (Y - q.y) * k; if (q.cd > 0) return;
-  const g = w.guards.filter((o) => upright(o) && !o.risen && o.mind <= 0 && o.stair < 0 && o.gone <= 0 && o.st !== 'stun' && o.st !== 'yield' && !shielded(w, o) && !(o.cop && mood(w) >= 0) && (o.seen || o.st === 'fight' || o.st === 'threat') && Math.hypot(o.x - q.x, o.y - 1 - q.y) < 9 && clear(w, q.x, q.y, o.x, o.y - 1.2)).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0];
+  const g = w.guards.filter((o) => fair(w, o) && o.mind <= 0 && o.st !== 'stun' && o.st !== 'yield' && (o.seen || o.st === 'fight' || o.st === 'threat') && Math.hypot(o.x - q.x, o.y - 1 - q.y) < 9 && clear(w, q.x, q.y, o.x, o.y - 1.2)).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0];
   if (g) { q.cd = 2.2; w.ev.push({ k: 'beam', what: 'bolt', x: q.x, y: q.y, x2: g.x, y2: g.y - 1.1 }); fx(w, 'zapped', g.x, g.y - 1, 0, g.id); zap(g); }
 }

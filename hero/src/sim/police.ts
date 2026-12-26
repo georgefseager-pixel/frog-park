@@ -1,10 +1,10 @@
 import { SQUAD, type Level } from './level';
-import { segBox, clamp, toward } from './geom';
+import { segBox, clamp } from './geom';
 import type { Band } from './rep';
 import { steady } from './rep';
 import { T } from './tuning';
 import { HOVER, overhead } from './place';
-import { recruit, route, spanOf, free, offStairs, floored, checkWin, clear, DT, fx, goTo, lose, noise, puppet, roomAt, say, sees, shoot, upright, veiled, type Guard, type World, reloads, steadies } from './sim';
+import { recruit, route, spanOf, free, offStairs, floored, checkWin, clear, dazed, DT, fx, goTo, lose, noise, roomAt, say, sees, shoot, stun, upright, veiled, type Guard, type World, reloads, steadies } from './sim';
 
 /** The police, for one call. `eta` counts down to them coming in; `trust` and `heat` are what they've made of you tonight. */
 export interface Cops { here: boolean; in: boolean; eta: number; trust: number; heat: 0 | 1 | 2; cuff: number; touch: boolean; nicked: boolean; shot: boolean; clear: boolean; /** Counts down to the helicopter with more of them, once you've dealt with the last lot; where it lets them down. */ more: number; ax: number; ay: number; /** How long you've been somewhere they can't follow. */ lost: number }
@@ -19,7 +19,7 @@ export function mood(w: World): Band {
 }
 const LINES: Record<Band, string[]> = { [-2]: ['Open fire!', 'It\u2019s him! Shoot!'], [-1]: ['Stop! Police!', 'You\u2019re under arrest!'], 0: ['Who\u2019s that?', 'Whose side is he on?'], 1: ['Never saw you.', 'Go on. Quick.'], 2: ['Good to see you.', 'All yours.'] };
 export const officers = (w: World) => w.guards.filter((g) => g.cop && upright(g));
-const watching = (w: World, x: number, y: number) => officers(w).some((g) => g.st !== 'stun' && g.stair < 0 && Math.hypot(g.x - x, g.y - y) < 13 && clear(w, g.x, g.y - 1.5, x, y - 0.8));
+const watching = (w: World, x: number, y: number) => officers(w).some((g) => g.st !== 'stun' && Math.hypot(g.x - x, g.y - y) < 13 && clear(w, g.x, g.y - 1.5, x, y - 0.8));
 /** They saw that. Good deeds win over the undecided; a killing loses them. */
 export function witness(w: World, x: number, y: number, good: boolean) { const c = w.cops; if (!c || !watching(w, x, y)) return; const m = mood(w); c.trust = clamp(c.trust + (good ? 1 : -1), -1, 1); if (mood(w) !== m) fx(w, 'mood', x, y - 2, mood(w)); }
 /** You hurt one of theirs. */
@@ -120,18 +120,18 @@ const turned = (g: Guard) => g.mind > 0 && (g.wild || g.risen);
 /** An officer goes down, and it wasn't you. */
 export function knock(w: World, o: Guard) { offStairs(w, o); o.st = 'ko'; o.t = 0; o.aimT = 0; w.stats.copLost++; lose(w, 'badge'); fx(w, 'ko', o.x, o.y - 0.5, 0, o.id); }
 /** A vest stops one bullet. */
-export function vest(w: World, o: Guard, dir: number): boolean { if (!o.vest) return false; o.vest = false; o.excused = true; o.st = 'stun'; o.t = 0.9; o.aimT = 0; o.vx = dir * 2; fx(w, 'blocked', o.x, o.y - 1.1, dir); return true; }
+export function vest(w: World, o: Guard, dir: number): boolean { if (!o.vest) return false; o.vest = false; o.excused = true; stun(o, 0.9); o.vx = dir * 2; fx(w, 'blocked', o.x, o.y - 1.1, dir); return true; }
 
 export function stepCop(w: World, g: Guard) {
   const h = w.hero, c = w.cops!, inside = roomAt(w.lv, g.x, g.y - 0.8) >= 0;
-  if (g.st === 'stun') { if (g.mind > 0) { puppet(w, g); return; } if (!g.excused) anger(w, 1); g.t -= DT; if (g.ice > 0) g.ice -= DT; g.vx = toward(g.vx, 0, 8 * DT); if (g.t <= 0) { g.st = 'search'; g.job = 'none'; g.t = 0; g.excused = false; } return; }
+  if (g.st === 'stun') return dazed(w, g);
   g.vx = 0; if (g.cd > 0) g.cd -= DT; const look = h.st === 'dead' ? 0 : sees(w, g); g.seen = look === 2; g.aware = clamp(g.aware + (look ? DT / (c.heat ? 0.3 : 0.6) : -DT * 0.4), 0, 1);
   const m = mood(w), dh = Math.hypot(h.x - g.x, h.y - g.y);
   if (g.aware >= 1 && g.met !== m) { const first = g.met === 9 || m < g.met; if (first ? !w.guards.some((o) => o !== g && o.cop && o.met === m && Math.abs(o.x - g.x) < 5) : m > 0) say(w, g, first ? LINES[m][g.id % 2] : 'He\u2019s with us!'); g.met = m; if (m === 2) g.salute = 1.6; }
   if (g.salute > 0) g.salute -= DT;
   const foe = nearest(g, w.guards.filter((o) => (o.mind > 0 ? o !== g && turned(o) : !o.cop && o.st !== 'yield' && o.st !== 'stun') && !standoff(w, o) && upright(o) && o.stair < 0 && spy(w, g, o, c.in && inside))), df = foe ? Math.hypot(foe.x - g.x, foe.y - g.y) : 99;
-  if (m === -2 && look === 2 && g.aware >= 1 && dh < df) { g.lx = h.x; g.ly = h.y; g.quietT = 5; g.job = 'none'; aimAt(w, g, h.x, h.y - h.h * 0.55, 0, mate(w, g, h.x, h.y - 0.9)); return; }
-  if (foe) {
+  const bare = g.kind === 'thug'; /* you've had his gun, so it'll have to be the cuffs */ if (!bare && m === -2 && look === 2 && g.aware >= 1 && dh < df) { g.lx = h.x; g.ly = h.y; g.quietT = 5; g.job = 'none'; aimAt(w, g, h.x, h.y - h.h * 0.55, 0, mate(w, g, h.x, h.y - 0.9)); return; }
+  if (foe && !bare) {
     const X = foe.x, Y = foe.y - 0.95, civ = w.hostages.some((q) => (q.st === 'held' || q.st === 'free') && inLine(g, q, q.st === 'held' || q.hide ? 1.2 : 1.65, X, Y)), ours = mate(w, g, X, Y, foe) || (m > -2 && h.st !== 'dead' && inLine(g, h, h.h, X, Y));
     if (foe.st === 'threat') { // talks first. It doesn't always help: he's watching the officer now, so he keeps counting
       foe.quietT = 0; const lost = w.hostages.some((q) => q.st === 'dead'); g.hold += DT; if (!lost && g.hold < 6) { if (g.cd <= 0) { if (!w.guards.some((o) => o.cop && o.id < g.id && upright(o) && o.st === 'fight')) say(w, g, 'Let them go!'); g.cd = 2.6; } g.st = 'fight'; g.f = Math.sign(X - g.x) || g.f; if (df < 1.7) g.vx = -g.f * 1.2; else spread(w, g); g.aimT = T.aimRaise * 0.9; return; }

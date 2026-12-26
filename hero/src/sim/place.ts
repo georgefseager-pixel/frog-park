@@ -3,7 +3,7 @@ import { isDying } from './mend';
 import type { Level, Rect, Solid } from './level';
 import { bridgeAt, mood, PARTS, rearOf, rigAt, ROAD, TAR, traffic, type Road } from './road';
 import { segBox } from './geom';
-import { DT, free, fx, has, hurt, HW, kill, killHostage, knockOut, letGo, noise, recruit, roomAt, say, toAir, upright, cutFloor, type Guard, type Hostage, type World } from './sim';
+import { DT, fair, free, fx, has, hurt, HW, kill, killHostage, knockOut, letGo, noise, recruit, roomAt, say, toAir, upright, cutFloor, type Guard, type Hostage, type World } from './sim';
 import { toward } from './geom';
 import { team } from './pal';
 import { T } from './tuning';
@@ -167,7 +167,7 @@ export function floats(w: World, g: Guard): boolean {
   if (g.frog > 0) { g.y = sea + 0.3; g.vy = 0; return true; } if (g.st !== 'dead' && !g.mended && !isDying(w, 'guard', g.id)) { g.helm = false; g.stair = -1; g.tied = false; kill(w, g, 'drown'); if (isDying(w, 'guard', g.id)) return true; if ((g.st as string) === 'dead') w.stats.soaked++; else if (upright(g)) knockOut(w, g, true); g.found = true; } g.vx *= 0.94; g.vy = 0; g.y += (sea + 0.22 - g.y) * 0.2; const x = g.x + g.vx * DT; if (free(w, x, g.y, 0.3)) g.x = x; return true;
 }
 /** Everyone standing in, on or right beside the water, if that's where you let it off. */
-export function soaked(w: World): Guard[] { const h = w.hero, l = w.lv.out?.water, sea = w.lv.out?.sea; if (!l || sea === undefined) return []; const by = (x: number, y: number) => y > sea - 1.6 && l.some((q) => q.y0 === sea && x > q.x0 - 1.6 && x < q.x1 + 1.6); return by(h.x, h.y) ? w.guards.filter((g) => upright(g) && by(g.x, g.y)) : []; }
+export function soaked(w: World): Guard[] { const h = w.hero, l = w.lv.out?.water, sea = w.lv.out?.sea; if (!l || sea === undefined) return []; const by = (x: number, y: number) => y > sea - 1.6 && l.some((q) => q.y0 === sea && x > q.x0 - 1.6 && x < q.x1 + 1.6); return by(h.x, h.y) ? w.guards.filter((g) => fair(w, g) && by(g.x, g.y)) : []; }
 // ---------------------------------------------------------------- the fair
 export const bouncy = (w: World, x: number, y: number) => !!w.lv.out?.bounce?.some((q) => x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 + 0.1);
 const TURN = 46;

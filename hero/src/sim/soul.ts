@@ -1,12 +1,10 @@
-import { boarded, breakPane, cloneWorld, down, fallen, free, fx, has, move, noise, openDoor, say, stun, toAir, under, upright, use, type Cmd, type Guard, type Target, type World } from './sim';
+import { boarded, breakPane, clean, cloneWorld, down, fair as fine, fallen, fast, free, fx, has, move, noise, openDoor, say, stun, toAir, under, upright, use, type Cmd, type Guard, type Target, type World } from './sim';
 import { glass } from './chair';
-import { shielded } from './lord';
-import { mood } from './police';
 import { T } from './tuning';
 const DT = 1 / 60;
 /** You, without the rest of you. */
 export interface Soul { x: number; y: number; px: number; py: number; vx: number; vy: number; f: number; t: number }
-const fair = (w: World, g: Guard) => upright(g) && !g.risen && g.stair < 0 && g.gone <= 0 && g.seat < 0 && g.boo <= 0 && !shielded(w, g) && !(g.cop && mood(w) >= 0);
+const fair = (w: World, g: Guard) => fine(w, g) && g.stair < 0 && g.seat < 0 && g.boo <= 0;
 const toward = (v: number, to: number, by: number) => (v < to ? Math.min(to, v + by) : Math.max(to, v - by));
 /** Out you come. Not with somebody looking straight at you. */
 export function leaveBody(w: World) {
@@ -33,7 +31,7 @@ export function slam(w: World, i: number) {
 }
 /** Which way he'd go: the opposite of where it came from. */
 const away = (q: Soul, g: Guard) => (Math.abs(g.x - q.x) > 0.12 ? Math.sign(g.x - q.x) : Math.sign(q.vx) || q.f);
-export function spook(w: World, g: Guard, f: number) { stun(g, 3); Object.assign(g, { boo: T.booTime, flee: f, f, excused: true, row: 0, web: 0 }); fx(w, 'boo', g.x, g.y - 1.6, f, g.id); noise(w, g.x, g.y, 7, 'shout', g.id); say(w, g, ['Something touched me!', 'It\u2019s cold!', 'Nope. Nope.'][(g.id + w.tick) % 3]); }
+export function spook(w: World, g: Guard, f: number) { clean(g); stun(g, 3); Object.assign(g, { t: 3, boo: T.booTime, flee: f, f, excused: true }); fx(w, 'boo', g.x, g.y - 1.6, f, g.id); noise(w, g.x, g.y, 7, 'shout', g.id); say(w, g, ['Something touched me!', 'It\u2019s cold!', 'Nope. Nope.'][(g.id + w.tick) % 3]); }
 /** Everything but stop. */
 export function flee(w: World, g: Guard) {
   g.boo -= DT; g.t = Math.max(g.t, 1); g.seen = false; g.aware = 0; g.f = g.flee; g.moving = true; g.job = 'none'; const on = under(w, g.x, g.y + 0.02); g.vx = toward(g.vx, g.flee * T.booRun, 34 * DT); g.vy = Math.min(g.vy + T.gravity * DT, 26); g.top = Math.min(g.top, g.y); const v = g.vx, m = move(w, g, 1.7, false);
@@ -45,7 +43,7 @@ export function flee(w: World, g: Guard) {
   if (g.boo <= 0 && under(w, g.x, g.y + 0.02)) { g.boo = 0; Object.assign(g, { st: 'search', job: 'none', t: 0, urge: 0, delay: 1, tx: g.x, ty: g.y, wary: 1, aware: 0, excused: false }); }
 }
 /** Whoever it would be, if you went and touched him now. */
-export const nearest = (w: World): Guard | null => { const q = w.hero.soul; return !q || !has(w, 'soul.boo') || w.guards.some((g) => g.boo > 0 && g.st === 'stun') ? null : w.guards.filter((g) => fair(w, g) && g.st !== 'yield' && Math.hypot(g.x - q.x, g.y - 0.9 - q.y) < T.booNear).sort((a, b) => Math.hypot(a.x - q.x, a.y - 0.9 - q.y) - Math.hypot(b.x - q.x, b.y - 0.9 - q.y))[0] ?? null; };
+export const nearest = (w: World): Guard | null => { const q = w.hero.soul; return !q || !has(w, 'soul.boo') || w.guards.some((g) => g.boo > 0 && g.st === 'stun') ? null : w.guards.filter((g) => fair(w, g) && !fast(g) && g.float === 0 && g.mind <= 0 && !g.sucked && g.spat <= 0 && g.st !== 'yield' && Math.hypot(g.x - q.x, g.y - 0.9 - q.y) < T.booNear).sort((a, b) => Math.hypot(a.x - q.x, a.y - 0.9 - q.y) - Math.hypot(b.x - q.x, b.y - 0.9 - q.y))[0] ?? null; };
 /** Where he'd run to, and what would become of him. */
 export function booView(w: World): { pts: [number, number][]; out: number[]; dead: number[] } | null {
   const q = w.hero.soul, g0 = nearest(w); if (!q || !g0) return null; const c = cloneWorld(w), g = c.guards[g0.id], was = new Set(c.guards.filter(down).map((o) => o.id)), pts: [number, number][] = [[g.x, g.y - 0.7]]; c.hero.soul = null; c.hero.inv = 99; c.hero.hid = 99; spook(c, g, away(q, g0));

@@ -1,13 +1,11 @@
-import { boarded, breakPane, clear, cloneWorld, down, fallen, free, fx, has, knockOut, move, noise, openDoor, ram, say, step, stun, under, upright, type Cmd, type Guard, type World } from './sim';
-import { shielded } from './lord';
-import { mood } from './police';
+import { boarded, breakPane, clear, cloneWorld, down, fair as fine, fallen, free, fx, has, knockOut, move, noise, openDoor, ram, say, step, stun, under, upright, type Cmd, type Guard, type World } from './sim';
 import { wet } from './place';
 import { TAR } from './road';
 import { T } from './tuning';
 const DT = 1 / 60;
 /** It's got wheels, and it swivels. */
 export interface Chair { id: number; x: number; y: number; px: number; py: number; vx: number; vy: number; f: number; /** Who's in it. */ who: number; /** He's met a wall in it. */ hurt: boolean; /** It's been off one and it's on its way back. */ back: boolean; stair: number; /** How far down them. */ k: number; /** What's left in the extinguisher. */ tank: number }
-const fair = (w: World, g: Guard) => upright(g) && !g.risen && g.stair < 0 && g.gone <= 0 && g.seat < 0 && g.spat <= 0 && !g.sucked && !shielded(w, g) && !(g.cop && mood(w) >= 0);
+const fair = (w: World, g: Guard) => fine(w, g) && g.stair < 0 && g.seat < 0 && g.spat <= 0 && !g.sucked;
 const toward = (v: number, to: number, by: number) => (v < to ? Math.min(to, v + by) : Math.max(to, v - by));
 const still = (q: Chair) => Math.abs(q.vx) < 1.2 && q.stair < 0;
 /** One you could take hold of. */

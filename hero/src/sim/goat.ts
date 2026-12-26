@@ -1,11 +1,9 @@
-import { breakPane, clear, down, free, fx, goTo, letGo, move, noise, openDoor, ram, say, toAir, under, upright, type Guard, type Walker, type World } from './sim';
-import { shielded } from './lord';
-import { mood } from './police';
+import { breakPane, clear, down, fair as fine, free, fx, goTo, letGo, move, noise, openDoor, ram, say, toAir, under, type Guard, type Walker, type World } from './sim';
 import { T } from './tuning';
 /** A goat. It goes for anything that moves, and it isn't on anybody's side. */
 export interface Goat extends Walker { st: 'look' | 'walk' | 'paw' | 'run' | 'daze' | 'lie'; /** How many more times it can be bothered. */ n: number; /** Who it's got its eye on. -1 is you. */ eye: number; /** Seconds since anything caught its eye. */ dull: number }
 const DT = 1 / 60;
-const fair = (w: World, g: Guard) => upright(g) && !g.risen && g.stair < 0 && g.gone <= 0 && !shielded(w, g) && !(g.cop && mood(w) >= 0);
+const fair = (w: World, g: Guard) => fine(w, g) && g.stair < 0;
 export const goat = (id: number, x: number, y: number, f: number): Goat => ({ id, x, y, px: x, py: y, vx: 0, vy: -3, f, t: 0, stair: -1, sdir: 0, go: 0, moving: false, doorT: 0, st: 'look', n: T.goatGo, eye: -2, dull: 0 });
 /** Whatever's moving in front of it, nearest first. */
 function mover(w: World, q: Goat): { id: number; x: number } | null {

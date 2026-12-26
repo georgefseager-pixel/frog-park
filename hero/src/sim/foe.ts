@@ -1,4 +1,4 @@
-import { clear, DT, down, fx, noise, say, upright, type Guard, type World } from './sim';
+import { clean, clear, DT, down, fx, noise, say, upright, type Guard, type World } from './sim';
 import type { FoeId } from './foes';
 import { T } from './tuning';
 /** What the villains can do. The Landlord has his own file. */
@@ -9,7 +9,7 @@ const chief = (w: World) => w.guards.find((g) => g.boss && !g.fake);
 export const awake = (w: World, v: FoeId) => { if (foe(w) !== v) return false; const g = chief(w); return !!g && upright(g); };
 /** Get off him, wherever he's gone. */
 function shrug(w: World, g: Guard) { const h = w.hero; if (h.g === g.id && (h.st === 'pin' || h.st === 'choke')) { h.st = 'ground'; h.t = 0; h.g = -1; h.hits = 0; } if (h.grip === g.id) h.grip = -1; }
-function rouse(w: World, g: Guard, stun = 0) { Object.assign(g, { st: stun ? 'stun' : 'fight', t: stun, aimT: 0, cd: 0.6, tied: false, found: false, job: 'none', vx: 0, vy: 0, ice: 0, mind: 0, gas: 0, lx: w.hero.x, ly: w.hero.y, wary: 1, aware: 1, quietT: 3 }); }
+function rouse(w: World, g: Guard, stun = 0) { clean(g); Object.assign(g, { st: stun ? 'stun' : 'fight', t: stun, aimT: 0, cd: 0.6, tied: false, found: false, job: 'none', vx: 0, vy: 0, float: 0, mind: 0, gas: 0, meek: false, lx: w.hero.x, ly: w.hero.y, wary: 1, aware: 1, quietT: 3 }); }
 /** Blow one of Everyman's copies out. */
 export function pop(w: World, g: Guard) { if (g.st === 'away') return; shrug(w, g); fx(w, 'pop', g.x, g.y - 1, 0, g.id); const { x, y } = g; g.st = 'away'; g.x = g.px = -900; g.y = g.py = 900; noise(w, x, y, 8, 'pop'); }
 /** Someone has just been taken down. Returns true if it didn't take, or the man who took it instead. */
