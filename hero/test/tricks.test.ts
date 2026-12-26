@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { F, LEVELS } from '../src/sim/level';
 import { type PowerId } from '../src/sim/powers';
+import { Scout } from '../src/reel';
 import { down, newWorld, step, targets, upright, type Cmd, type Guard, type World } from '../src/sim/sim';
 
 /** The silly things you can do with some of them. */
@@ -40,4 +41,9 @@ describe('disguise', () => {
     const w = room(['guise'], [[14.8, { st: 'ko', robbed: true }], [19, { f: -1, a: 12, b: 20, waitT: 0 }]]); w.hero.x = w.hero.px = 24.5; w.hero.hid = 99; expect(run(w, {}, 300)).toContain('Where are his trousers?');
   });
   it('without a body it\u2019s whatever he had with him', () => { const w = room(['guise'], [], ['guise.quick']); run(w, { pick: 'guise' }, 2); expect(w.hero.guise).toBeGreaterThan(0); expect(w.hero.garb).toBe(-1); });
+});
+describe('the highlights', () => {
+  const film = (w: World, c: Partial<Cmd>, n: number) => { const s = new Scout(); for (let i = 0; i < n; i++) { w.hero.inv = 9; step(w, { ...N, ...(i ? {} : c) }); s.see(w, i); } return s.cut(0).map((q) => q.line); };
+  it('know a good kick when they see one', () => { const w = room(['hex'], [[15.1, { st: 'stun', t: 12, frog: 12 }], [19.5, { f: 1 }]]); run(w); expect(film(w, { use: ['guard', 0] }, 200)).toEqual(['Over the bar']); });
+  it('and aren\u2019t impressed by a power that hits nobody', () => { for (const k of ['huff', 'melt', 'lift', 'magnet'] as PowerId[]) { const w = room([k], []); expect(film(w, { pick: k }, 200), k).toEqual([]); } });
 });

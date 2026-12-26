@@ -13,6 +13,12 @@ const TOGETHER = 100, LEAD = 66, TAIL = 54, LONGEST = 440;
 /** Three floors is plenty. */ const fall = (d: number) => Math.min(d, 11), COUNT = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
 const BLOWS = ['tackle', 'drop', 'crash', 'wall'], MANY = ['', '', 'Two', 'Three', 'Four', 'Five', 'Six'];
 
+/** What a power looks like at its best, and what there is to say about it. */
+const TURNS: Record<string, [number, string]> = {
+  punt: [66, 'Over the bar'], boot: [62, 'Goal kick'], tripped: [48, 'Double knot'], skid: [46, 'Caution, wet floor'], hexed: [42, 'Ribbit'], abduct: [48, 'He\u2019ll be back'], sink: [52, 'Ground floor'], drain: [42, 'Just a nibble'],
+  rise: [44, 'Up you get'], snagged: [50, 'Hanging about'], melt: [38, 'Somebody open a window'], guise: [24, 'That\u2019s his good suit'], butt: [46, 'Goat'], bees: [42, 'Bees'], slap: [36, 'Order, order'], swapped: [36, 'After you'],
+  magnet: [34, 'I\u2019ll take those'], lift: [36, 'Heads up'], huff: [36, 'Bless you'], holed: [50, 'Catch'], pocket: [24, 'Keep the change'],
+};
 export class Scout {
   beats: Beat[] = []; private was: { st: Guard['st']; aim: number; t: number; top: number; fight: boolean }[] = []; private glass: { n: number; x: number; y: number }[] = []; private falls: { n: number; x: number; y: number }[] = []; private wall = -999; private box = -999; private tumbling = false; private top = 0;
   /** Whoever's in the air because of you: since when, and from where. */ private flying: ({ n: number; x: number; y: number } | null)[] = []; /** Things worth slowing down for that aren't worth a caption. */ private marks: Hit[] = []; /** Every time his feet left the ground on purpose. */ private leaps: number[] = []; private f = 1;
@@ -36,6 +42,8 @@ export class Scout {
         if (pane) add(58 + Math.max(0, drop) * 5, 'crash', 'Straight through the window', e.x, e.y, e.g); if (n - this.wall < 45) add(70, 'wall', 'Straight through the wall', e.x, e.y, e.g);
         if (drop > 2.6) add(Math.min(68, 34 + drop * 7), 'drop', drop > 5.5 ? 'From a very great height' : 'From above', e.x, e.y, e.g);
       }
+      const turn = TURNS[e.name]; if (turn && !(e.name === 'rise' && !g?.risen) && !(e.name === 'swapped' && !h.kit.includes('swap')) && !(e.name === 'holed' && e.v === undefined)) { add(turn[0], e.name, turn[1], e.x, e.y, e.g); if (e.name === 'abduct') this.marks.push({ n: n + 70, v: 24, x: r(e.x), y: r(e.y - 1.5) }); }
+      if (e.name === 'pounce' && w.wolf && Math.hypot(w.wolf.x - e.x, w.wolf.y - 0.6 - e.y) < 1.4) add(58, 'wolf', 'Good boy', e.x, e.y, e.g);
       if (e.name === 'smash') { this.wall = n; add(30, 'smash', 'That was a wall', e.x, e.y); }
       if (e.name === 'boom') this.box = n;
       if (e.name === 'crush') add(56, 'fall', 'It\u2019s a long way down', e.x, e.y, e.g);
@@ -43,7 +51,7 @@ export class Scout {
       if (e.name === 'blocked' && (h.field > 0 || h.suit > 0 || h.skin > 0)) add(26, 'blocked', 'Is that all?', e.x, e.y);
       if (e.name === 'scoop') add(38, 'chair', 'Have a seat', e.x, e.y, e.g); if (e.name === 'boo') add(30, 'boo', 'Boo', e.x, e.y, e.g);
       if (e.name === 'parry') add(48, 'parry', 'He swung first', e.x, e.y);
-      if (e.name === 'clonk' && g) add(24, 'clonk', 'He\u2019d worn a helmet', e.x, e.y);
+      if (e.name === 'clonk') { if (g) add(24, 'clonk', 'He\u2019d worn a helmet', e.x, e.y); else if (h.kit.includes('pan')) add(46, 'pan', 'Dinner\u2019s ready', e.x, e.y); }
       if (e.name === 'item' && w.lv.goal?.k === 'bomb' && w.fuse > 0 && w.fuse < 12) add(74, 'fuse', `${Math.max(1, Math.ceil(w.fuse))} ${Math.ceil(w.fuse) <= 1 ? 'second' : 'seconds'} left`, e.x, e.y);
       if (e.name === 'leave' && w.lv.goal?.k !== 'clear' && w.done && w.guards.some((q) => q.st === 'fight')) add(34, 'away', 'Gone', e.x, e.y - 0.9);
       if (e.name === 'death') add(1000, 'death', w.boom ? 'He nearly made it' : 'Could have gone better', e.x, e.y - 0.8);
@@ -58,7 +66,7 @@ export class Scout {
         if (n - this.box < 60) add(52, 'boom', 'Boom', x, y, i); if (c > 1) add(10 + c * 17, 'many', MANY[c] ? `${MANY[c]} ${n - this.falls[0].n < 24 ? 'at once' : 'down'}` : 'All of them', x, y, i); else add(12, 'one', g.st === 'dead' ? 'Lights out' : 'Night night', x, y, i);
         if (h.wounds > 0 && w.cleared === w.tick) add(44, 'last', 'Still standing', x, y, i);
       }
-      const a = this.flying[i], sp = Math.hypot(g.vx, g.vy); if (!a) { if (g.flung > 0 && sp > 7 && g.st !== 'away' && g.gone <= 0) this.flying[i] = { n, x: g.x, y: g.y }; }
+      const a = this.flying[i], sp = Math.hypot(g.vx, g.vy); if (!a) { if ((g.flung > 0 || g.spat > 0) && sp > 7 && g.st !== 'away' && g.gone <= 0) this.flying[i] = { n, x: g.x, y: g.y }; }
       else if ((n - a.n > 8 && Math.abs(g.vy) < 0.1 && sp < 4.5) || n - a.n > 200 || g.st === 'away') { // and that's him down
         this.flying[i] = null; const far = Math.abs(g.x - a.x), fell = g.y - a.y, v = 20 + far * 3 + Math.max(0, fall(fell)) * 5; if (g.st !== 'away' && (far > 5 || fell > 3)) { const k = Math.round(fell / H); this.add(a.n, Math.min(88, v), 'flight', k > 1 ? `${COUNT[k] ?? k} floors` : k > 0 ? 'Going down' : `${Math.round(far)} metres`, r(a.x), r(a.y - 0.9), i); this.marks.push({ n, v: Math.min(60, 14 + far * 2 + Math.max(0, fell) * 5), x: r(g.x), y: r(g.y - 0.4) }); }
       }
@@ -84,7 +92,7 @@ export class Scout {
   }
 }
 /** For when it happens twice in one week. */
-const MORE: Record<string, string> = { 'Straight through the window': 'Another window', 'Straight through the wall': 'Another wall', 'Out of the window': 'And him', 'Out of the window. Both of them': 'And those two', 'Through the skylight': 'Another skylight', 'In through the window': 'And him', 'From above': 'Above again', 'From a very great height': 'Not much lower', 'Mind the stairs': 'And those stairs', Strike: 'Strike two', 'Going down': 'Also going down', 'Two down': 'Another two', 'Three down': 'Another three', 'Four down': 'Another four', 'Two at once': 'Two more', 'Three at once': 'Three more', 'Too slow': 'Also too slow', Evening: 'Evening, again' };
+const MORE: Record<string, string> = { 'Straight through the window': 'Another window', 'Straight through the wall': 'Another wall', 'Out of the window': 'And him', 'Out of the window. Both of them': 'And those two', 'Through the skylight': 'Another skylight', 'In through the window': 'And him', 'From above': 'Above again', 'From a very great height': 'Not much lower', 'Mind the stairs': 'And those stairs', Strike: 'Strike two', 'Going down': 'Also going down', 'Two down': 'Another two', 'Three down': 'Another three', 'Four down': 'Another four', 'Two at once': 'Two more', 'Three at once': 'Three more', 'Too slow': 'Also too slow', Evening: 'Evening, again', 'Over the bar': 'Off the post', Goat: 'Same goat' };
 /** The week in a minute or so: the best few, not all alike, not all from one night, in the order they happened. */
 export function pick(r: Reel, n = 6): Clip[] {
   const out: Clip[] = [], left = r.clips.slice(), worth = (c: Clip) => c.v * 0.6 ** out.filter((o) => o.kind === c.kind).length * 0.75 ** out.filter((o) => o.call === c.call).length;

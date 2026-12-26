@@ -25,7 +25,7 @@ const LINES: Record<string, [By, number, ...string[]]> = {
   drain: ['it', 0.8, 'Did he just bite him?'],
   huff: ['self', 0.6, 'My hat!'],
   sink: ['it', 0.7, 'Who\u2019s downstairs?', 'He went through the floor!'],
-  slip: ['it', 0.7, 'There was a sign.'],
+  skid: ['it', 0.7, 'There was a sign.'],
   volt: ['self', 0.7, 'My fillings!'],
   hole: ['it', 0.5, 'Hold on to something!'],
   rang: ['it', 0.7, 'It came back!'],
@@ -50,10 +50,10 @@ function news(w: World): Gab | null {
   const h = w.hero, by = (x: number, y: number) => { let b = -1, d = 1.6; for (const g of w.guards) { const m = Math.hypot(g.x - x, g.y - 1 - y); if (m < d) { d = m; b = g.id; } } return b; }, on = (k: string, x: number, y: number, id: number): Gab | null => (w.told.includes(k) ? null : { at: w.tick + Math.round(LINES[k][1] * 60), k, x, y, id });
   let shot = -1; for (const e of w.ev) {
     if (e.k === 'shot') shot = e.g; if (e.k === 'beam') { const k = e.what === 'rocket' || e.what === 'rang' || e.what === 'drain' ? e.what : '', q = k && on(k, e.x2, e.y2, k === 'drain' ? by(e.x, e.y) : by(e.x2, e.y2)); if (q) return q; continue; } if (e.k !== 'fx') continue;
-    let k = e.name, id = e.g ?? -1; if (k === 'blocked' && shot >= 0 && Math.abs(e.x - h.x) < 1.6) { k = h.field > 0 ? (has(w, 'field.back') ? '' : 'bubble') : h.suit > 0 || h.kit.includes('skin') ? 'tough' : ''; id = shot; } else if (k === 'ice') { const g = w.guards.find((o) => o.ice > 0 && !down(o) && Math.hypot(o.x - h.x, o.y - h.y) < 9); if (!g) continue; k = 'frozen'; id = g.id; } else if (k === 'lift') id = w.guards.find((o) => o.float > 0 && !down(o))?.id ?? -1; else if (k === 'huff') id = w.guards.find((o) => o.st === 'stun' && !down(o) && Math.abs(o.x - h.x) < 9 && Math.abs(o.y - h.y) < 1)?.id ?? -1; else if (id < 0) id = by(e.x, e.y + (k === 'slip' ? -1 : 0));
+    let k = e.name, id = e.g ?? -1; if (k === 'blocked' && shot >= 0 && Math.abs(e.x - h.x) < 1.6) { k = h.field > 0 ? (has(w, 'field.back') ? '' : 'bubble') : h.suit > 0 || h.kit.includes('skin') ? 'tough' : ''; id = shot; } else if (k === 'ice') { const g = w.guards.find((o) => o.ice > 0 && !down(o) && Math.hypot(o.x - h.x, o.y - h.y) < 9); if (!g) continue; k = 'frozen'; id = g.id; } else if (k === 'lift') id = w.guards.find((o) => o.float > 0 && !down(o))?.id ?? -1; else if (k === 'huff') id = w.guards.find((o) => o.st === 'stun' && !down(o) && Math.abs(o.x - h.x) < 9 && Math.abs(o.y - h.y) < 1)?.id ?? -1; else if (id < 0) id = by(e.x, e.y + (k === 'skid' ? -1 : 0));
     if (k === 'zapped' && h.kit.includes('volt')) k = 'volt'; else if (k === 'volt' || (k === 'swapped' && Math.hypot(e.x - h.x, e.y + 1 - h.y) < 0.6)) continue; if (!LINES[k] || (LINES[k][0] === 'self' && id < 0)) continue; const q = on(k, e.x, e.y, id); if (q) return q;
   }
-  if (h.haste > 0 || h.hid > 0) for (const g of w.guards) if (g.st === 'calm' && Math.abs(g.x - h.x) < 0.6 && Math.abs(g.y - h.y) < 0.5) { const q = on(h.haste > 0 ? 'gust' : 'sniff', g.x, g.y, g.id); if (q) return q; } return null;
+  if (h.haste > 0 || h.hid > 0) for (const g of w.guards) if ((g.st === 'calm' || (h.haste > 0 && (g.st === 'curious' || g.st === 'search'))) && Math.abs(g.x - h.x) < 0.6 && Math.abs(g.y - h.y) < 0.5) { const q = on(h.haste > 0 ? 'gust' : 'sniff', g.x, g.y, g.id); if (q) return q; } return null;
 }
 export function gossip(w: World) {
   if (w.ghost || w.over) return; const q = w.gab; if (q) { if (w.tick < q.at) return; w.gab = null; const g = who(w, q), l = LINES[q.k].slice(2) as string[]; if (g) { say(w, g, l[(w.tick + g.id) % l.length]); w.told = [...w.told, q.k]; w.mum = w.tick + 170; } return; }
