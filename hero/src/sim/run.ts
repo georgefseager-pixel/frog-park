@@ -8,6 +8,7 @@ import { twist, type Level, type Twist } from './level';
 import { ALL_FOES, teacher, type FoeId } from './foes';
 import { mileOf } from './miles';
 import { asksFor, skipOf, SKIPS, twists, type Ask } from './week';
+import type { WoeId } from './woes';
 /** One run is a week: seven calls, Monday to Sunday, each a choice of two buildings that have never been seen before. The last is whoever has been behind it all week. */
 export const CALLS = 7;
 export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -28,13 +29,15 @@ export type Boon = keyof typeof BOONS;
 export const isBoon = (k: string): k is Boon => k in BOONS;
 /** Locked up somewhere: where, what you'd done by then, and what it did to your name. */
 export interface Held { id: string; dead: number; saved: number; lost: number; judged: [string, number][] }
-export interface Run { on: boolean; /** Been captured this week; where you are now; a Lucky Break in hand. */ held?: boolean; cell?: Held | null; luck?: boolean; kit: PowerId[]; ups: string[]; city: City[]; log: Log; done: Done[]; offer: string[]; next: string[]; /** Joined names you've been told about. */ both?: ComboId[]; news: City | ''; rep: number; told: number; /** Has been something other than Unknown this week. */ seen: boolean; origin: Origin | ''; names: Names; /** Still bleeding from last time. */ hurt: boolean; /** What ignoring yesterday's other crime did to today's. */ due: Twist[]; asks: (Ask | '')[]; /** Which price goes with which call. */ cost?: Record<string, number>; /** Has been told they're Divisive. */ mixed: boolean; /** Who's behind it all. */ foe: FoeId; /** What you've learned from people like that. */ knows: PowerId[]; /** You had a sidekick. */ lostPal?: boolean }
+export interface Run { on: boolean; /** Been captured this week; where you are now; a Lucky Break in hand. */ held?: boolean; cell?: Held | null; luck?: boolean; kit: PowerId[]; ups: string[]; city: City[]; log: Log; done: Done[]; offer: string[]; next: string[]; /** Joined names you've been told about. */ both?: ComboId[]; news: City | ''; rep: number; told: number; /** Has been something other than Unknown this week. */ seen: boolean; origin: Origin | ''; names: Names; /** Still bleeding from last time. */ hurt: boolean; /** What ignoring yesterday's other crime did to today's. */ due: Twist[]; asks: (Ask | '')[]; /** Which price goes with which call. */ cost?: Record<string, number>; /** Has been told they're Divisive. */ mixed: boolean; /** Who's behind it all. */ foe: FoeId; /** What you've learned from people like that. */ knows: PowerId[]; /** You had a sidekick. */ lostPal?: boolean; /** Complications, once you've been asked. */ woes?: WoeId[]; /** Amnesia: what you've woken up with so far, and the last night you did. */ had?: PowerId[]; woke?: number }
 export const newRun = (): Run => ({ on: false, kit: [], ups: [], city: [], log: { glass: 0, dark: 0, dead: 0, hard: 0 }, done: [], offer: [], next: [], news: '', rep: 0, told: 0, seen: false, origin: '', names: nobody(), hurt: false, due: [], asks: [], mixed: false, foe: 'lord', knows: [] });
 export const isFoeId = (f: unknown): f is FoeId => (ALL_FOES as unknown[]).includes(f);
 /** Somebody has to teach you this one, or you have to earn it. */
 export const secret = (k: string) => !!teacher(k) || !!mileOf(k);
 /** Powers this hero could have. */
-export const pool = (r: { knows: PowerId[] }): PowerId[] => ALL_POWERS.filter((k) => (!secret(k) || r.knows.includes(k)));
+export const pool = (r: { knows: PowerId[]; woes?: WoeId[] }): PowerId[] => ALL_POWERS.filter((k) => (!secret(k) || r.knows.includes(k)) && !(k === 'regrow' && r.woes?.includes('thin'))); // nothing to grow back
+/** How far into the week it feels. */
+export const grade = (r: Run) => Math.min(CALLS - 2, r.done.length + (r.woes?.includes('monday') ? 3 : 0));
 /** Something anybody could do. */
 export const plain = (k: string) => k in POWERS && POWERS[k as PowerId].from === 'none';
 /** From outside your origin. */
@@ -45,7 +48,7 @@ const shuffle = <X>(a: X[], rnd: () => number) => a.map((v) => ({ v, r: rnd() })
 export const gentle = (k: string) => k === 'free' || k === 'steal' || k === 'bomb';
 /** Who's calling: two crimes of different sorts, a little more dangerous every time. You can only stop one. On Sunday there's only one that matters. And always one that needn't come to blows. */
 export function scout(r: Run, rnd: () => number): string[] {
-  if (r.next.length) return r.next; const step = r.done.length; if (step >= CALLS - 1) { r.asks = ['']; return (r.next = [newCode(r.foe, CALLS - 1, rnd)]); }
+  if (r.next.length) return r.next; const step = grade(r); if (r.done.length >= CALLS - 1) { r.asks = ['']; return (r.next = [newCode(r.foe, CALLS - 1, rnd)]); }
   const sorts = shuffle(PLACES, rnd).slice(0, 2), goal = (c: string) => generate(c).goal!.k; r.next = sorts.map((s) => newCode(s, step, rnd));
   for (let i = 0; i < 12 && goal(r.next[0]) === goal(r.next[1]); i++) r.next[1] = newCode(sorts[1], step, rnd); // never the same job twice
   for (let i = 0; i < 60 && !r.next.some((c) => gentle(goal(c))); i++) { const c = newCode(sorts[i % 2], step, rnd); if (gentle(goal(c)) && goal(c) !== goal(r.next[1 - (i % 2)])) r.next[i % 2] = c; } if (!gentle(goal(r.next[0])) && r.names.bad.includes('quitter')) r.next.reverse(); // a Quitter only gets the first
@@ -59,9 +62,16 @@ export function skip(r: Run, ids: string[]): [string, number][] {
   r.due = []; const l: [string, number][] = []; for (const id of ids) { const g = levelOf(id), q = skipOf(g, r.cost); if (q.t) r.due.push(q.t); if (q.rep) l.push([`Didn\u2019t come to ${g.place ?? g.name}`, q.rep]); } return l;
 }
 /** Your first power: three from where you came from, starting with any you've earned and not yet tried. */
-export const firsts = (o: Origin, rnd: () => number, knows: PowerId[] = [], keen = knows): PowerId[] => {
-  const l = shuffle(pool({ knows }).filter((k) => (o === 'any' || POWERS[k].from === o) && POWERS[k].use !== 'keep'), rnd), one = l.find((k) => keen.includes(k)), big = l.find((k) => k !== one && POWERS[k].big && !secret(k)), out = [one, big, ...l].filter((k): k is PowerId => !!k); return [...new Set(out)].slice(0, 3);
+export const firsts = (o: Origin, rnd: () => number, knows: PowerId[] = [], keen = knows, woes: WoeId[] = []): PowerId[] => {
+  const l = shuffle(pool({ knows, woes }).filter((k) => (o === 'any' || POWERS[k].from === o) && POWERS[k].use !== 'keep'), rnd), one = l.find((k) => keen.includes(k)), big = l.find((k) => k !== one && POWERS[k].big && !secret(k)), out = [one, big, ...l].filter((k): k is PowerId => !!k); return [...new Set(out)].slice(0, 3);
 };
+/** Amnesia: how much of it has come back to you by each night of the week. */
+const BACK = [0, 1, 1, 2, 2, 3, 3];
+/** You wake up with something, and it isn't what you had yesterday. */
+export function forget(r: Run, rnd: () => number): PowerId {
+  const n = r.done.length, l = pool(r).filter((k) => (r.origin === 'any' || POWERS[k].from === r.origin) && POWERS[k].use !== 'keep'), had = r.had ?? [], fresh = l.filter((k) => !had.includes(k)), k = shuffle(fresh.length ? fresh : l, rnd)[0]; r.kit = [k]; r.ups = []; r.had = [...had, k]; r.woke = n; r.offer = [];
+  for (let i = 0; i < (BACK[n] ?? 3); i++) { const u = shuffle(Object.keys(UPS).filter((q) => UPS[q].p === k && !UPS[q].and && open(q, r.kit, r.ups)), rnd)[0]; if (u) r.ups.push(u); } return k;
+}
 /** Does something special with what you've got. */
 const mixes = (r: Run, k: PowerId) => Object.values(UPS).some((u) => u.and && ((u.p === k && r.kit.includes(u.and)) || (u.and === k && r.kit.includes(u.p!))));
 /** Rewards. An empty slot brings a new power; the rest grow what you have. Whenever there's a slot to fill, the last card is a wildcard: a power from somewhere else entirely. */
@@ -99,4 +109,4 @@ export const TAKEN = 0.2;
 /** They'd rather have you alive. Where you'll wake up, if so: `by` is who got you, or nobody. */
 export function seized(r: Run, by: Jail | '', roll: number, arrest = false): Jail | '' { return arrest ? (r.held ? '' : by) : r.luck ? by || 'cells' : !r.held && by && roll < TAKEN ? by : ''; }
 /** Off you go. A wound is still a wound, unless you mend yourself or somebody there likes you. */
-export function lock(r: Run, where: Jail, wounds: number, dead: boolean, had: Omit<Held, 'id'>, rnd: () => number) { if (dead) r.luck = false; r.held = true; r.cell = { id: newCode(where, r.done.length, rnd), ...had }; r.hurt = (dead || wounds > 0) && !r.kit.includes('regrow') && !(where === 'cells' && band(r.rep) > 0); }
+export function lock(r: Run, where: Jail, wounds: number, dead: boolean, had: Omit<Held, 'id'>, rnd: () => number) { if (dead) r.luck = false; r.held = true; r.cell = { id: newCode(where, r.done.length >= CALLS - 1 ? r.done.length : grade(r), rnd), ...had }; r.hurt = (dead || wounds > 0) && !r.kit.includes('regrow') && !(where === 'cells' && band(r.rep) > 0); }

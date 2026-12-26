@@ -1,4 +1,5 @@
 import type { Origin, PowerId } from './sim/powers';
+import type { WoeId } from './sim/woes';
 const i = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${d}"/></svg>`;
 export const ICONS: Record<PowerId, string> = {
   laser: i('M1 8C3 4 11 4 13 8 11 12 3 12 1 8zM7 6a2 2 0 100 4 2 2 0 000-4zM13.500 10.500l1.500-1.500 8 8-1.500 1.500zM8.500 13.500l2-1 5 8.500-2 1z'), speed: i('M9 4h13l-3 5h4L12 22l2-9H9zM2 7h5v2H2zM1 12h6v2H1zM3 17h5v2H3z'),
@@ -66,3 +67,15 @@ export const SIGILS: Record<Origin, string> = {
 
 /** Rewards you use up there and then, or that wait for their moment. */
 export const BOON_ICONS: Record<'rest' | 'luck', string> = { rest: i('M1 5h2v9h9V9h8a3 3 0 013 3v8h-2v-3H3v3H1zM7.500 9a2 2 0 110 4 2 2 0 010-4zM13 1h6v1.500L15.500 6H19v1.500h-6V6l3.500-3.500H13z'), luck: i('M11 11C6 13 2 10 4 7c-1-3 3-5 5-3 1-3 5-2 5 1l-1 5zM13 11c-2-5 1-9 4-7 3-1 5 3 3 5 3 1 2 5-1 5l-5-1zM11 13c-5-2-9 1-7 4-1 3 3 5 5 3 1 1 2 1 3-1l1-5zM13 13c5-2 8 0 7 3 0 3-3 4-5 2l3 5h-3l-3-7z') };
+/** What's wrong with you. */
+export const WOE_ICONS: Record<WoeId, string> = {
+  blind: i('M1 7h22v2.500h-1v2a4.700 4.700 0 01-9.300.8h-1.400A4.700 4.700 0 012 11.500v-2H1zM5 9.500v2h2v-2zM16 9.500v2h2v-2z'),
+  amnesia: i('M12 1a9 9 0 00-9 9c0 3 1.300 5 3 6.700V23h9v-3h3v-4.500l2.500-1L18.500 10A9 9 0 0012 1zM9.800 13.500h2.200v2.200H9.800zM7.500 7.500a3.500 3.500 0 017 0c0 2.300-2.500 2.500-2.500 4.700H9.800c0-3 2.500-3 2.500-4.700a1.300 1.300 0 00-2.600 0z'),
+  thin: i('M15.500 3a4.200 4.200 0 016 6l-12 12a4.200 4.200 0 01-6-6zM12 8.500L8.500 12l3.500 3.500 3.500-3.500zM12 10.300l1 1-1 1-1-1zM12 12.700l.8.8-.8.8-.8-.8z'),
+  jitters: i('M2 9h15v2h1.500a3.500 3.500 0 010 7H16a6 6 0 01-5.500 4H8a6 6 0 01-6-6zM17 13v3h1.500a1.500 1.500 0 000-3zM5 1h2l1 2-1 2 1 2H6L5 5l1-2zM10 1h2l1 2-1 2 1 2h-2l-1-2 1-2z'),
+  hiccups: i('M2 2h20v15h-9l-7 6v-6H2zM10.700 4.500h2.600l-.5 6.500h-1.600zM10.900 12.300h2.200v2.200h-2.200z'),
+  insomnia: i('M12 4a9.300 9.300 0 110 18.600A9.300 9.300 0 0112 4zM10.900 8v6.200l4.300 2.600 1.100-1.900-3.200-1.900V8zM1 6.500L5.500 2 7 3.500 2.500 8zM23 6.500L18.500 2 17 3.500 21.500 8z'),
+  storm: i('M6 13.500A4.700 4.700 0 015.500 4 6.500 6.500 0 0118 4a5 5 0 011 9.500h-2.500L18 11h-6l-2 2.500zM12.500 12.500h4l-2 4H18l-7 7.500 1.800-5.500H9.500z'),
+  paranoia: i('M8 1h8l1.300 5H22v2.300H2V6h4.700zM6 10h12v1.500a6 6 0 01-12 0zM8 11.500v1.500h3v-1.500zM13 11.500v1.500h3v-1.500zM3 23c0-4 2.500-5.500 5.500-5.500L12 21l3.500-3.500C18.500 17.500 21 19 21 23z'),
+  monday: i('M2 4h4V2h2.500v2h7V2H18v2h4v18H2zM4.500 9v10.500h15V9zM7 17.500v-7h2l3 3.500 3-3.500h2v7h-2v-3.700l-3 3.300-3-3.300v3.700z'),
+};

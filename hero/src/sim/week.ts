@@ -5,6 +5,7 @@ import { band } from './rep';
 import type { Tally } from '../headline';
 import { ALL_MILES, beaten, mileOf, MILES, type MileId } from './miles';
 import { CALLS, finished, type Run } from './run';
+import type { WoeId } from './woes';
 /** What happens if you don't stop a crime. You can see it on the card before you choose. */
 export interface Skip { t?: Twist; rep?: number; line: string }
 const MAN: Skip = { t: 'man', line: 'One more man tomorrow' }, SNIPE: Skip = { t: 'snipe', line: 'A sniper tomorrow' }, SHOT: Skip = { t: 'shot', line: 'A shotgun tomorrow' }, EYES: Skip = { t: 'eyes', line: 'A lookout tomorrow' }, LIT: Skip = { t: 'bright', line: 'Every light on tomorrow' }, WOOD: Skip = { t: 'boards', line: 'Windows boarded tomorrow' }, HATS: Skip = { t: 'helmet', line: 'Helmets tomorrow' }, TORCH: Skip = { t: 'torch', line: 'Torches tomorrow' }, OK: Skip = { line: 'Police will manage' };
@@ -86,7 +87,7 @@ export function sunday(r: Run): Story {
 
 // ---------------------------------------------------------------- what stays with you between weeks: more variety, never more strength
 
-export interface Prog { weeks: number; /** Somebody's just seen what the Landlord does. He's first. */ grudge?: boolean; /** Who you've beaten, ever, and who it was last week. */ beat: FoeId[]; foe: string; far: number; looks: string[]; /** Milestones reached, and powers you've had a go with. */ miles: MileId[]; tried: PowerId[]; obits: string[]; /** Origins you've had a go at, and the four on the table. */ used: Origin[]; four: Origin[] }
+export interface Prog { weeks: number; /** Somebody's just seen what the Landlord does. He's first. */ grudge?: boolean; /** Who you've beaten, ever, and who it was last week. */ beat: FoeId[]; foe: string; far: number; looks: string[]; /** Milestones reached, and powers you've had a go with. */ miles: MileId[]; tried: PowerId[]; obits: string[]; /** Complications you've got through a week with. */ woes?: WoeId[]; /** Origins you've had a go at, and the four on the table. */ used: Origin[]; four: Origin[] }
 /** Four to choose from, a different four each week, with anything you've never tried at the front of the queue. */
 export function choices(p: Prog, rnd: () => number): Origin[] {
   const mix = <X>(a: X[]) => a.map((v) => ({ v, r: rnd() })).sort((a, b) => a.r - b.r).map((q) => q.v), l = ALL_ORIGINS.filter((o) => known(p, o)), a = mix(l.filter((o) => !p.used.includes(o))), b = mix(l.filter((o) => p.used.includes(o))), four = [...a, ...b].slice(0, 4); return ALL_ORIGINS.filter((o) => four.includes(o));
@@ -95,7 +96,7 @@ export const fresh = (): Prog => ({ weeks: 0, beat: [], foe: '', far: 0, looks: 
 /** Calls you have to have got through in one week before this origin turns up. */
 export const NEEDS: Record<string, number> = { gadget: 0, alien: 0, beast: 0, skill: 0, none: 3, any: 2, rad: 2, occult: 4 };
 export const known = (p: Prog, o: string) => p.far >= (NEEDS[o] ?? 0);
-export interface Won { looks: string[]; miles: MileId[]; origins: string[]; powers: PowerId[] }
+export interface Won { looks: string[]; miles: MileId[]; origins: string[]; powers: PowerId[]; /** Beaten for the first time, so there's more to go wrong. */ woes?: boolean }
 /** What you've learned from the people you've beaten, and how. */
 export const learned = (p: Pick<Prog, 'beat' | 'miles'>): PowerId[] => ALL_POWERS.filter((k) => p.beat.includes(teacher(k)!) || p.miles.includes(mileOf(k)!));
 /** Something worth showing off, done in one call: it counts there and then, whatever becomes of the week. */
@@ -105,7 +106,7 @@ export function showOff(p: Prog, t: Tally): [Prog, MileId[]] {
 /** Look at a week, finished or not, and hand over anything it has earned. */
 export function unlock(p: Prog, r: Run, over: boolean): [Prog, Won] {
   const n = r.done.length, o: Prog = { ...p, far: Math.max(p.far, n), looks: p.looks.slice(), beat: p.beat.slice(), miles: p.miles.slice() }, done = over && finished(r), last = r.done[n - 1], got = (id: string, yes: boolean) => { if (yes && !o.looks.includes(id)) o.looks.push(id); };
-  if (done) o.weeks++; const lord = last?.boss === 'dead' || last?.boss === 'ko'; if (lord && !o.beat.includes(r.foe)) o.beat.push(r.foe);
+  if (done) o.weeks++; const lord = last?.boss === 'dead' || last?.boss === 'ko'; if (lord && !o.beat.includes(r.foe)) o.beat.push(r.foe); if (over && beaten(r) && r.woes?.length) o.woes = [...new Set([...(p.woes ?? []), ...r.woes])];
   if (over && beaten(r)) for (const m of ALL_MILES) if (!o.miles.includes(m) && MILES[m].met(r)) { o.miles.push(m); got(MILES[m].look, true); }
-  return [o, { miles: o.miles.filter((q) => !p.miles.includes(q)), looks: o.looks.filter((q) => !p.looks.includes(q)), origins: Object.keys(NEEDS).filter((q) => known(o, q) && !known(p, q)), powers: learned(o).filter((q) => !learned(p).includes(q)) }];
+  return [o, { miles: o.miles.filter((q) => !p.miles.includes(q)), looks: o.looks.filter((q) => !p.looks.includes(q)), origins: Object.keys(NEEDS).filter((q) => known(o, q) && !known(p, q)), powers: learned(o).filter((q) => !learned(p).includes(q)), woes: !p.beat.length && !!o.beat.length }];
 }
