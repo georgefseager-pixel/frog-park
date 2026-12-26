@@ -857,6 +857,20 @@ Three passes, asked for together: art, a sweep for mechanics that don't mesh, an
 - **Monday Blues.** Monday starts as hard as Thursday.
 - Each has its own obituary.
 
+**Added in 0.33.0: what being two things at once gets you**
+- Concussive Therapy, Super and every combined title now has a milestone (win a week with it), and with it a costume and a power. The combined ones say which two titles make them (`src/sim/famous.ts`, `src/view/famous.ts`, `test/famous.test.ts`).
+- **Cup of tea** (Concussive Therapy). Leave one out. The next man to smell it wanders over, drinks it and nods off with the mug in his lap.
+- **Phone box** (Super). Get changed in it, and every other power is full again.
+- **Passenger** (Lethal Protector). Something lives under your cape, and it eats the next three men you get close to. Upgraded, it spits them back out.
+- **Poltergeist** (Urban Legend). Pick a room. The furniture gets up and nobody stays to see why.
+- **Peekaboo** (Boogeyman). Get inside the furniture. The next man to walk past goes in, and you come out. Upgraded, you come out of some other furniture.
+- **Big fan** (The People’s Hero). He puts his gun down and comes over for a photo, and nobody shoots with him in the way.
+- **Truce** (Paragon). Nobody hurts anybody for ten seconds, you included. One of them plays Silent Night on a mouth organ. Upgraded, somebody’s brought a ball.
+- **Planning permission** (Wrecking Ball). A wrecking ball comes in through the wall, as far as you point.
+- **Shark** (Supervillain). There’s a trapdoor under him. There’s a shark under that.
+- They all break things, get remarked on, and turn up in the highlights.
+- The man in the mac swims after you with his newspaper held out of the water, waits outside if you’re in a wardrobe or a phone box, and keeps to a truce.
+
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**
 

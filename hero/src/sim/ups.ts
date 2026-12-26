@@ -241,7 +241,7 @@ export const UPS: Record<string, Up> = {
   'goo.fussy': { p: 'goo', name: 'Fussy eater', does: 'It spits them back out, hard.', not: 'goo.long' },
   'goo.long': { p: 'goo', name: 'Long tongue', does: 'It can reach men across the room.', not: 'goo.fussy', lethal: 'Lethal' },
   'goo.more': { p: 'goo', name: 'Hollow legs', does: 'One more use.', uses: 1 },
-  'haunt.drop': { p: 'haunt', name: 'Butterfingers', does: 'They drop their guns on the way out.', not: 'haunt.last' },
+  'haunt.drop': { p: 'haunt', name: 'Leave your things', does: 'They drop their guns on the way out.', not: 'haunt.last' },
   'haunt.last': { p: 'haunt', name: 'Last one out', does: 'The furniture gets the last man to leave.', not: 'haunt.drop' },
   'haunt.more': { p: 'haunt', name: 'Open house', does: 'One more use.', uses: 1 },
   'fan.group': { p: 'fan', name: 'Group photo', does: 'Everyone he\u2019s with wants to be in it.', not: 'fan.flash' },

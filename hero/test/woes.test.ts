@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { tally } from '../src/headline';
+import { roomy } from '../src/sim/famous';
 import { levelOf } from '../src/sim/gen';
 import { LEVELS } from '../src/sim/level';
 import { crooks } from '../src/sim/police';
@@ -12,6 +13,7 @@ import type { TitleId } from '../src/sim/titles';
 import { UPS } from '../src/sim/ups';
 import { ALL_WOES, CLAP, FLASH, flashing, inSight, known, MOST, ROLL, rumbling, WOES, type WoeId } from '../src/sim/woes';
 import { fresh, unlock } from '../src/sim/week';
+import { things } from '../src/sim/wreck';
 const N: Cmd = { mx: 0, my: 0 }, y = -6.8;
 const run = (w: World, s: number, c: Partial<Cmd> = {}) => { for (let i = 0; i < s * 60 && !w.over; i++) step(w, { ...N, ...c }); return w; };
 const said = (w: World, s: number, c: Partial<Cmd> = {}) => { const l: string[] = []; for (let i = 0; i < s * 60 && !w.over; i++) { step(w, { ...N, ...c }); for (const e of w.ev) if (e.k === 'say') l.push((e as unknown as { text: string }).text); else if (e.k === 'fx') l.push(e.name); } return l; };
@@ -96,6 +98,11 @@ describe('Paranoia', () => {
   it('he goes exactly where you went, eight seconds later', () => {
     const { w, him } = alone('tower-i7pq-2'), was: [number, number][] = []; expect(him().x).not.toBe(w.hero.x); let far = 0, n = 0, lag = 9; for (let i = 0; i < 60 * 16; i++) { step(w, { mx: 1, my: 0, ...(i === 180 ? { leap: [8, -7] as [number, number] } : {}) }); was.push([w.hero.x, w.hero.y]); const T = w.tail!; if (i > (LAG + 2) * 60 && T.on && !T.off) { n++; far = Math.max(far, Math.min(...was.map((o) => Math.hypot(o[0] - him().x, o[1] - him().y)))); lag = (w.tick - T.at) / 60; } }
     expect(n).toBeGreaterThan(200); expect(far).toBeLessThan(0.25); expect(lag).toBeGreaterThanOrEqual(LAG); expect(lag).toBeLessThan(LAG + 0.5);
+  });
+  it('he waits outside the wardrobe, and he keeps to a truce', () => {
+    const go = (f: (w: World) => void) => { const { w } = alone('tower-i7pq-2'), l: string[] = []; run(w, 1, { mx: 1 }); for (let i = 0; i < 60 * 14 && w.hero.st !== 'dead'; i++) { f(w); step(w, N); for (const e of w.ev) if (e.k === 'fx') l.push(e.name); } return l; };
+    expect(go(() => {})).toContain('lurk'); expect(go((w) => { w.truce = { t: 9, said: 0, ball: null, busk: -1, n: 0, next: 0 }; })).not.toContain('lurk'); expect(go((w) => { w.hero.booth = 1; })).not.toContain('lurk');
+    const q = alone('tower-i7pq-2').w, o = things(q.lv).filter((t) => roomy(q, t)).sort((m, n) => Math.abs(m.x - q.hero.x) + Math.abs(m.y1 - q.hero.y) * 9 - Math.abs(n.x - q.hero.x) - Math.abs(n.y1 - q.hero.y) * 9)[0]; expect(go((w) => { if (w.hero.nook < 0) Object.assign(w.hero, { x: o.x, px: o.x, y: o.y1, py: o.y1, st: 'ground', nook: o.i, nookT: 0, nookG: -1 }); })).not.toContain('lurk');
   });
   it('stand about and he hits you, after telling you he\u2019s going to; then he leaves you alone for a bit', () => {
     const { w } = alone('tower-i7pq-2'); run(w, 1, { mx: 1 }); const l: [string, number][] = []; for (let i = 0; i < 60 * 40 && w.hero.st !== 'dead'; i++) { step(w, i < 60 ? { mx: 1, my: 0 } : N); for (const e of w.ev) if (e.k === 'fx' && ['lurk', 'cosh', 'wound', 'death'].includes(e.name)) l.push([e.name, i]); }

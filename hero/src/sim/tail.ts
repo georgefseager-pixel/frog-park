@@ -41,7 +41,7 @@ function back(w: World, T: Tail, g: Guard): number {
   const cap = w.tick - LAG * 60; let lo = -1e9, hi = 1e9; for (let i = T.path.length - 1; i >= 0; i--) { const q = T.path[i]; if ((q.t > cap && i > 0) || q.s !== 'ground' || Math.abs(q.y - g.y) > 0.25 || q.x < lo || q.x > hi) continue; if (walkable(w, g.x, q.x, g.y)) return i; if (q.x > g.x) hi = q.x; else lo = q.x; } return -1;
 }
 /** Is there anyone there to hit? */
-const there = (h: Hero) => h.st !== 'dead' && h.hid <= 0 && !h.box && h.sham <= 0 && h.guise <= 0 && h.phase <= 0;
+const there = (w: World, h = w.hero) => h.st !== 'dead' && h.hid <= 0 && !h.box && h.sham <= 0 && h.guise <= 0 && h.phase <= 0 && h.nook < 0 && h.booth <= 0 && !w.truce;
 const HELLO = ['Evening.', 'Small world.', 'Don\u2019t mind me.', 'Nice night for it.', 'Is this the queue?'], COVER = ['', 'I\u2019m covering for Derek.', 'Derek\u2019s off sick.', 'Derek sends his regards.', 'Who\u2019s Derek?'], SORRY = ['Sorry.', 'Nothing personal.', 'You dropped this.'];
 
 /** Whichever of them it is, on his feet. True if he's somewhere that gravity doesn't get a say. */
@@ -52,13 +52,13 @@ export function stepTail(w: World, g: Guard): boolean {
   const dx = h.x - g.x, d = Math.hypot(dx, h.y - g.y), by = Math.abs(dx) < 0.95 && Math.abs(h.y - g.y) < 0.75, stands = under(w, g.x, g.y), cap = w.tick - LAG * 60;
   if (T.off && !stands) { T.as = 'ground'; return false; } // on his way down
   if (T.wind > 0) {
-    g.f = Math.sign(dx) || g.f; if ((T.wind -= DT) > 0) return T.as !== 'ground' && !stands; T.wind = 0; fx(w, 'cosh', g.x + g.f * 0.5, g.y - 1.5, 0, g.id); if (!there(h) || Math.abs(dx) > 1.35 || Math.abs(h.y - g.y) > 0.95) { T.cd = 1.2; return false; }
+    g.f = Math.sign(dx) || g.f; if ((T.wind -= DT) > 0) return T.as !== 'ground' && !stands; T.wind = 0; fx(w, 'cosh', g.x + g.f * 0.5, g.y - 1.5, 0, g.id); if (!there(w) || Math.abs(dx) > 1.35 || Math.abs(h.y - g.y) > 0.95) { T.cd = 1.2; return false; }
     T.cd = 7; hurt(w, Math.sign(dx) || g.f); if (h.st === 'dead') T.did = true; else say(w, g, SORRY[(w.tick + T.n) % 3]); T.said = w.tick; return false;
   }
-  if (T.on && by && !w.over && T.cd <= 0 && there(h) && clear(w, g.x, g.y - 1, h.x, h.y - h.h * 0.5)) { T.wind = WIND; g.f = Math.sign(dx) || g.f; fx(w, 'lurk', g.x, g.y - 1.9, 0, g.id); return T.as !== 'ground' && !stands; }
+  if (T.on && by && !w.over && T.cd <= 0 && there(w) && clear(w, g.x, g.y - 1, h.x, h.y - h.h * 0.5)) { T.wind = WIND; g.f = Math.sign(dx) || g.f; fx(w, 'lurk', g.x, g.y - 1.9, 0, g.id); return T.as !== 'ground' && !stands; }
   if (T.on && T.i > 0 && d < 6 && T.cd <= 0 && (T.said < 0 || w.tick - T.said > 1100) && clear(w, g.x, g.y - 1.5, h.x, h.y - 0.9)) { const first = T.said < 0; T.said = w.tick; say(w, g, (first && COVER[T.n - 1]) || HELLO[(w.tick + T.n * 3) % 5]); }
   if (T.asked < 3) { const o = w.guards.find((q) => !q.tail && !q.cop && q.st === 'calm' && !q.eyed && Math.abs(q.y - g.y) < 0.6 && Math.abs(q.x - g.x) < 1.6 && (g.x - q.x) * q.f > 0); if (o && w.tick - T.toot > 240) { T.toot = w.tick; say(w, o, ['Thought he was with you.', 'Evening.', 'Who\u2019s he with?'][T.asked++]); } }
-  if (T.cd > 4.5 || (by && T.cd > 0) || (by && !there(h))) { T.at = Math.min(T.at, cap); return T.as !== 'ground' && !stands; } // back behind the paper
+  if (T.cd > 4.5 || (by && T.cd > 0) || (by && !there(w))) { T.at = Math.min(T.at, cap); return T.as !== 'ground' && !stands; } // back behind the paper
   if (T.off) {
     if (T.i === 0 && T.at === 0 && w.tick < LAG * 60 && T.to === 0) return false; if (T.to < 0 || w.tick % 45 === 0) T.to = back(w, T, g); const q = T.path[T.to]; if (!q) { T.lost += DT; const p = T.path[Math.max(0, T.path.findIndex((o) => o.t > cap) - 1)]; if (T.lost > 20) { if (T.lost < 20 + DT * 1.5) say(w, g, 'Taxi!'); return false; } g.y = Math.round(g.y * 1000) / 1000; goTo(w, g, p.x, p.y, 3.4); return false; } T.lost = 0;
     const m = q.x - g.x; if (Math.abs(m) > 0.1) { const v = Math.min(3.6, Math.abs(m) / DT); g.f = Math.sign(m); g.vx = g.f * v; g.moving = true; doors(w, g, g.x + g.vx * DT); T.x = g.x + g.vx * DT; return false; } T.off = false; T.i = T.to; T.at = Math.min(q.t, cap);
