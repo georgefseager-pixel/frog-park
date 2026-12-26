@@ -33,6 +33,10 @@ export interface Level {
 }
 
 // Metres. y grows downwards; a floor's y is the surface you stand on.
+/** Shuffled. Everybody rolls once and then they're put in order: a comparator that rolls gives a different answer in every browser. */
+export const deal = <X>(r: () => number, l: readonly X[]): X[] => l.map((v) => ({ v, k: r() })).sort((a, b) => a.k - b.k).map((q) => q.v);
+/** The one that comes out lowest. */
+export const least = <X>(l: readonly X[], f: (v: X) => number): X => l.map((v) => ({ v, k: f(v) })).reduce((a, b) => (b.k < a.k ? b : a)).v;
 export const H = 3.4, SLAB = 0.3, WALL = 0.3, DOOR = 2.3;
 /** How many officers come. */
 export const SQUAD = 3;

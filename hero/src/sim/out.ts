@@ -1,5 +1,5 @@
 
-import { Builder, H, WALL, type Goal, type GoalKind, type GuardDef, type Kind, type Level, type Pipe, type Span, type Spot, type Stair } from './level';
+import { Builder, deal, H, least, WALL, type Goal, type GoalKind, type GuardDef, type Kind, type Level, type Pipe, type Span, type Spot, type Stair } from './level';
 import { PARTS, ROUND, SHIFT, TAR, type Big, type Cargo, type Ride, type Rig, type Vehicle } from './road';
 /** Five places without much of a roof: a moving train, a building site, the docks, a funfair and a motorway. */
 export type Outside = 'train' | 'site' | 'docks' | 'fair' | 'road';
@@ -48,7 +48,7 @@ function cast(b: Yard, kind: Outside, step: number): Goal {
   }
   for (const a of b.areas) if (a.solo && r.yes(late ? 0.8 : 0.55) && cost() + 1.5 <= budget) b.post('look', a, a.x0 + 0.8, a.x1 - 0.8, r.in(2.6, 3.6));
   if (late && r.yes(0.6) && cost() + 2 <= budget) { const a = room.filter((q) => !q.men)[0]; if (a) b.post('shot', a); }
-  for (let t = 0; t < 80 && cost() < budget - 0.6; t++) { const a = room.slice().sort((p, q) => p.men * 9 - q.men * 9 + (q.x1 - q.x0 - p.x1 + p.x0) * 0.4 + (r() - 0.5) * 7)[0], left = budget - cost(), L = a.x1 - a.x0 - 1.8, len = Math.min(L, r.in(3, 8)), s = a.x0 + 0.9 + r() * (L - len); b.post(left < 1.4 || r.yes(0.35) ? 'thug' : 'gun', a, s, s + len); }
+  for (let t = 0; t < 80 && cost() < budget - 0.6; t++) { const a = least(room, (q) => q.men * 9 - (q.x1 - q.x0) * 0.4 + r() * 5), left = budget - cost(), L = a.x1 - a.x0 - 1.8, len = Math.min(L, r.in(3, 8)), s = a.x0 + 0.9 + r() * (L - len); b.post(left < 1.4 || r.yes(0.35) ? 'thug' : 'gun', a, s, s + len); }
   if (b.rooms.every((q) => q.on)) r.of(b.rooms.filter((_, i) => i !== b.areas[0].room)).on = false; for (const q of b.rooms) if (b.rooms.filter((o) => o.on).length < b.rooms.length * 0.45 && b.rooms.filter((o) => !o.on).length > 1) q.on = true;
   return goal;
 }
@@ -132,7 +132,7 @@ function docks(r: R, step: number, code: string): Level {
 
 function fair(r: R, step: number, code: string): Level {
   const b = new Yard(r), hl = near(H * r.in(1.5, 2.3)), out: Outdoors = {}; b.box('out', -20, -hl, -6, 0); b.pipes.push({ x: -5.69, y0: -hl, y1: 0, side: -1 }); let x = 0;
-  const HAUNT: Deco[] = [['Ghost train', 'club', 0.35, ['coffin', 'coffin', 'crates']], ['Hall of mirrors', 'server', 0.5, ['mirror', 'mirror', 'mirror']], ['Waxworks', 'dining', 0.4, ['statue', 'statue', 'armour']], ['Fortune teller', 'library', 0.6, ['cards', 'globe']]].sort(() => r() - 0.5) as Deco[];
+  const HAUNT = deal<Deco>(r, [['Ghost train', 'club', 0.35, ['coffin', 'coffin', 'crates']], ['Hall of mirrors', 'server', 0.5, ['mirror', 'mirror', 'mirror']], ['Waxworks', 'dining', 0.4, ['statue', 'statue', 'armour']], ['Fortune teller', 'library', 0.6, ['cards', 'globe']]]);
   const house = () => { // two floors of it, and a roof
     const L = near(r.in(11, 12.5)), a = x, c = near(x + L), m = near(a + L * r.in(0.42, 0.56)), t = r.yes(0.5), left = r.yes(0.5), s = near(left ? r.in(a + 1.2, Math.max(a + 1.2, m - 3.5)) : r.in(m + 1.2, Math.max(m + 1.2, c - 3.9))); b.flight(t ? s : s + 2.6, 0, t ? s + 2.6 : s, -H); b.door(a, 0); b.door(near(c - WALL), 0); const split = !(m + WALL > s - 0.7 && m < s + 3.3); if (split) b.door(m, 0); b.slab(a, c, -H); b.window(a, -H); b.window(near(c - WALL), -H);
     if (split) { b.put(HAUNT[0], 0, a + WALL, m, 1); b.put(HAUNT[1], 0, m + WALL, c - WALL, 1.2); } else b.put(HAUNT[0], 0, a + WALL, c - WALL, 1.1); b.put(HAUNT[2], -H, a + WALL, c - WALL, 2.6); b.span(-H, a + 0.6, c - 0.6); const k = near(r.in(a + 2, c - 4.6)); b.slab(a, k, -2 * H); b.slab(near(k + 2.4), c, -2 * H); b.skylight(k, near(k + 2.4), -2 * H); b.pipes.push({ x: near(r.yes(0.5) ? a - 0.31 : c + 0.31), y0: -2 * H, y1: 0, side: 0 }); const p = b.pipes[b.pipes.length - 1]; p.side = p.x < a ? 1 : -1;
@@ -162,7 +162,7 @@ function drifter(r: R, k: Ride, x: number): Vehicle {
   const goes: [number, number][] = []; let s = r.yes(0.5) ? 1 : -1, t = r.in(2, 6); while (t < ROUND - SHIFT - 1) { goes.push([near(t), near(s * r.in(1, 1.7))]); s = -s; t += SHIFT + r.in(3.4, 7); } goes[goes.length - 1][1] = 0; if (goes.length > 1 && Math.abs(goes[goes.length - 2][1]) < 0.9) goes[goes.length - 2][1] = 1.2; return { k, x: near(x), L: PARTS[k].L, hue: Math.floor(r() * 6), parts: PARTS[k].parts, goes };
 }
 function motorway(r: R, step: number, code: string): Level {
-  const b = new Yard(r), rigs: Rig[] = [], cars: Vehicle[] = [{ k: 'tow', x: 0, L: 7.4, hue: 0, parts: PARTS.tow.parts, goes: [] }], haul = HAUL.slice().sort(() => r() - 0.5), bus: Big = r.yes(0.3) ? 'open' : 'bus', all: Big[] = (['lorry', bus, 'flat'] as Big[]).sort(() => r() - 0.5), line: Big[] = [...all.slice(0, step > 2 ? 3 : 2), 'bank'], tops: number[] = [], ride = (): Ride => r.of(['hatch', 'hatch', 'van', 'pickup'] as const); let x = 7.4; b.span(0.05, 0.3, 5);
+  const b = new Yard(r), rigs: Rig[] = [], cars: Vehicle[] = [{ k: 'tow', x: 0, L: 7.4, hue: 0, parts: PARTS.tow.parts, goes: [] }], haul = deal(r, HAUL), bus: Big = r.yes(0.3) ? 'open' : 'bus', all = deal<Big>(r, ['lorry', bus, 'flat']), line: Big[] = [...all.slice(0, step > 2 ? 3 : 2), 'bank'], tops: number[] = [], ride = (): Ride => r.of(['hatch', 'hatch', 'van', 'pickup'] as const); let x = 7.4; b.span(0.05, 0.3, 5);
   const cab = (k: Big, a: number, c: number, len: number, h: number, top: number, inn: number, cargo?: Rig['cargo']) => { const x0 = near(c + 0.35), x1 = near(x0 + len); b.box('cab', x0, h, x1, 0.8); rigs.push({ k, x0: near(a - 1.3), body: c, x1, top, hue: Math.floor(r() * 6), cab: { x: near(inn), y: 0 }, cargo }); x = x1; };
   line.forEach((k, i) => {
     const wait = i === 0 || (i === line.length - 1) || !(step > 2 && i === 2) || r.yes(0.5); if (wait) { const m = ride(), g = near(r.in(2.9, 3.2)); cars.push(drifter(r, m, x + g)); x += g * 2 + PARTS[m].L; } else x += near(r.in(3.6, 4.4));

@@ -1,6 +1,6 @@
 import { ALL_FOES, FOES, isFoe, type FoeId } from './foes';
 import { isJail, lockup, snags, type Jail } from './cell';
-import { Builder, H, LEVELS, perch, WALL, type Goal, type GoalKind, type GuardDef, type Kind, type Level, type Solid, type Span, type Spot, type Stair } from './level';
+import { Builder, H, least, LEVELS, perch, WALL, type Goal, type GoalKind, type GuardDef, type Kind, type Level, type Solid, type Span, type Spot, type Stair } from './level';
 import { flaws, isOutside, outdoors, OUTSIDE, turned as turnedOut, type Outside } from './out';
 import { streetWay, waysIn } from './ways';
 /** Buildings made by rule, from a code like "flats-7k3f-2": what sort, which one, and how dangerous. The same code always gives the same building. */
@@ -157,7 +157,7 @@ function draft(sort: Sort, r: R, step: number, code: string, v?: FoeId): Level {
   }
   if (hatch) { const s = spans.find((q) => q.y === y(n) && hatch.x1 >= q.x0 - 0.3 && hatch.x1 <= q.x1 + 0.3); if (s && s.x1 - s.x0 > 3) guards.push({ kind: 'look', x: near((s.x0 + s.x1) / 2), y: y(n), f: r.yes(0.5) ? 1 : -1, a: near(Math.max(1.6, s.x0 + 0.6)), b: near(s.x1 - 0.6), wait: near(r.in(2.8, 3.8)) }); }
   for (let t = 0; t < 80 && cost() < budget - 0.6; t++) { // then fill the emptiest places, biggest first
-    const l = areas.filter((a) => a.men < (a.x1 - a.x0 > 8 ? 2 : 1) && a.x1 - a.x0 > 3.4), a = (l.length ? l : areas).slice().sort((p, q) => p.men * 9 - q.men * 9 + (q.x1 - q.x0 - p.x1 + p.x0) * 0.5 + (r() - 0.5) * 7)[0], room = budget - cost(), kind: Kind = room < 1.4 ? 'thug' : late && room >= 2 && r.yes(0.14) ? 'shot' : r.yes(0.3) ? 'thug' : 'gun', L = a.x1 - a.x0 - 1.8, len = Math.min(L, r.in(3, 9)), s = a.x0 + 0.9 + r() * (L - len);
+    const l = areas.filter((a) => a.men < (a.x1 - a.x0 > 8 ? 2 : 1) && a.x1 - a.x0 > 3.4), a = least(l.length ? l : areas, (q) => q.men * 9 - (q.x1 - q.x0) * 0.5 + r() * 5), room = budget - cost(), kind: Kind = room < 1.4 ? 'thug' : late && room >= 2 && r.yes(0.14) ? 'shot' : r.yes(0.3) ? 'thug' : 'gun', L = a.x1 - a.x0 - 1.8, len = Math.min(L, r.in(3, 9)), s = a.x0 + 0.9 + r() * (L - len);
     post(kind, a, s, s + len); const nx = areas.find((q) => q !== a && q.floor === a.floor && Math.abs(q.x0 - WALL - a.x1) < 0.05); if (nx && !gaps.get(a.floor) && r.yes(0.22)) guards[guards.length - 1].b = near(nx.x0 + 1.6); // some rounds go through a door
   }
   // ---- somewhere dark to work from: at least one dark room with a window or balcony on to the street

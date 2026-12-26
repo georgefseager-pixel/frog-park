@@ -1,4 +1,4 @@
-import { Builder, DOOR, H, WALL, type GuardDef, type Kind, type Level, type Span } from './level';
+import { Builder, DOOR, H, least, WALL, type GuardDef, type Kind, type Level, type Span } from './level';
 /** Where you wake up if they'd rather have you alive: a police station, or somewhere the police don't know about. */
 export type Jail = 'cells' | 'den';
 export const JAILS: Jail[] = ['cells', 'den'];
@@ -43,7 +43,7 @@ export function lockup(kind: Jail, r: R, step: number, code: string): Level {
   const post = (kind: Kind, f: number, x0: number, x1: number, wait = r.in(1.6, 3)) => { const x = near(r.in(x0, x1)); guards.push({ kind, x, y: y(f), f: r.yes(0.5) ? 1 : -1, a: near(x0), b: near(x1), wait: near(wait) }); };
   post('thug', -D, 4.2, cell - 0.9, r.in(2.4, 3.2)); guards[0].x = near(cell - 1); guards[0].f = 1; // the one keeping an eye on you
   let cost = 1; const door = areas.find((a) => a.f === 0)!; door.men++; post(step > 2 ? 'shot' : 'gun', 0, door.x0 + 1, Math.min(door.x1 - 0.9, door.x0 + 5)); cost += WEIGH[guards[1].kind];
-  for (let t = 0; t < 60 && cost < watch(step) - 0.6; t++) { const a = areas.slice().sort((p, q) => p.men * 9 - q.men * 9 + (q.x1 - q.x0 - p.x1 + p.x0) * 0.4 + (r() - 0.5) * 7)[0], room = watch(step) - cost, k: Kind = room < 1.4 ? 'thug' : step > 2 && room >= 2 && r.yes(0.15) ? 'shot' : r.yes(law ? 0.55 : 0.35) ? 'thug' : 'gun', max = a.x1 > shaft && a.f < 0 && a.f > 1 - D ? shaft - 0.6 : a.x1 - 0.9; if (max - a.x0 < 2.4 || a.men > 1) { a.men++; continue; } a.men++; const n = near(r.in(a.x0 + 0.9, Math.max(a.x0 + 0.9, max - 6))); post(k, a.f, n, near(Math.min(max, n + r.in(3, 7)))); cost += WEIGH[k]; }
+  for (let t = 0; t < 60 && cost < watch(step) - 0.6; t++) { const a = least(areas, (q) => q.men * 9 - (q.x1 - q.x0) * 0.4 + r() * 5), room = watch(step) - cost, k: Kind = room < 1.4 ? 'thug' : step > 2 && room >= 2 && r.yes(0.15) ? 'shot' : r.yes(law ? 0.55 : 0.35) ? 'thug' : 'gun', max = a.x1 > shaft && a.f < 0 && a.f > 1 - D ? shaft - 0.6 : a.x1 - 0.9; if (max - a.x0 < 2.4 || a.men > 1) { a.men++; continue; } a.men++; const n = near(r.in(a.x0 + 0.9, Math.max(a.x0 + 0.9, max - 6))); post(k, a.f, n, near(Math.min(max, n + r.in(3, 7)))); cost += WEIGH[k]; }
   if (b.rooms.every((q) => q.on)) b.rooms[1].on = false;
   const name = law ? r.of(['Harrow Street police station', 'Dock Road police station', 'Finch Lane police station']) : 'Somewhere underground';
   return { solids: b.solids, panes: b.panes, doors: b.doors, rooms: b.rooms, balconies: [], id: code, name, place: law ? name : 'a gang hideout', them: law ? 'police officers' : 'kidnappers', jail: kind, goal: { k: 'out', what: '' }, items: [], danger: step, brief: 'Tied to a chair.', call: law ? 'Under arrest, two floors down.' : 'Tied to a chair, three floors down.', deep: D * H,
