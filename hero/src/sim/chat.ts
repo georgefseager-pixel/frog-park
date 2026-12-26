@@ -142,7 +142,7 @@ export function butIn(w: World, g: Guard, what: string, x: number, y: number): b
 function speak(w: World, who: number, s: string) { const g = w.guards[who], o = g ?? w.hero; if (g) say(w, g, s); else w.ev.push({ k: 'say', g: -1, text: s }); fx(w, 'word', o.x, o.y - 1.6, Math.min(99, s.length) + (g ? (g.id + 1) * 100 : 0), who); }
 function beat(w: World, c: Chat): Chat | null {
   const g = w.guards[c.to], a = c.who < 0 ? null : w.guards[c.who], h = w.hero; if (!w.chats.includes(c)) return null;
-  if (!upright(g) || !['calm', 'curious', 'search'].includes(g.st) || (a ? a.st !== 'yield' : h.st === 'dead' || h.st === 'bound')) { if (g.st === 'fight' && c.n > 1) say(w, g, one(['I nearly fell for that.', 'Was any of that true?', 'And I was starting to like you!'], g.id + w.tick)); return null; }
+  if (!upright(g) || !['calm', 'curious', 'search'].includes(g.st) || (a ? a.st !== 'yield' : h.st === 'dead')) { if (g.st === 'fight' && c.n > 1) say(w, g, one(['I nearly fell for that.', 'Was any of that true?', 'And I was starting to like you!'], g.id + w.tick)); return null; }
   const lost = a || c.inner || (facing(w, g) && Math.hypot(g.x - h.x, g.y - h.y) < T.aimed + 3) ? 0 : c.lost + DT; if (lost > 0.8) { say(w, g, one(['Hello?', 'Rude.', 'Nobody ever finishes.'], g.id + w.tick)); g.waitT = 2; return null; } // you've walked out on him
   const t = c.t + DT; if (!a && !c.inner && h.st === 'ground' && Math.abs(h.vx) < 0.3 && h.tool === null && Math.abs(g.x - h.x) > 0.35) h.f = Math.sign(g.x - h.x);
   if (c.n < c.l.length) { if (c.n && t < read(c.l[c.n - 1])) return { ...c, t, lost }; speak(w, c.n % 2 ? g.id : c.who, c.l[c.n]); return { ...c, n: c.n + 1, t: 0, lost }; }
@@ -155,7 +155,7 @@ function beat(w: World, c: Chat): Chat | null {
 export function stepChats(w: World) {
   if (w.chats.length) { const l: Chat[] = []; for (const c of w.chats) { const q = beat(w, c); if (q) l.push(q); } w.chats = l; }
   if (!w.asides.length) return; const l: Aside[] = []; for (const a of w.asides) {
-    const [who, after, s] = a.l[0], g = w.guards[who], t = a.t + DT; if (who < 0 ? ['dead', 'bound'].includes(w.hero.st) : !upright(g) || g.st === 'stun' || (a.as === 'calm' && g.st !== 'calm')) continue; // not in the mood any more
+    const [who, after, s] = a.l[0], g = w.guards[who], t = a.t + DT; if (who < 0 ? w.hero.st === 'dead' : !upright(g) || g.st === 'stun' || (a.as === 'calm' && g.st !== 'calm')) continue; // not in the mood any more
     if (t < after) { l.push({ ...a, t }); continue; } speak(w, who, s); if (a.l.length > 1) l.push({ ...a, l: a.l.slice(1), t: 0 });
   } w.asides = l;
 }

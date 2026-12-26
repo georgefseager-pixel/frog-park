@@ -48,7 +48,7 @@ export function wiring(w: World): Thing[] {
 }
 /** Which light, and everybody it would come out at. `x`, `y`: where his share of it comes from. */
 export interface Jolt { q: Thing; men: { id: number; x: number; y: number }[] }
-export function jolt(w: World, dx: number, dy: number): Jolt | null { const l = meant(w, wiring(w).map((q) => ({ q, x: q.x, y: q.y0 + 0.4 })), dx, dy); return l && { q: l.q, men: jolted(w, l.q) }; }
+export function jolt(w: World, dx: number, dy: number): Jolt | null { const l = meant(w, wiring(w).flatMap((q) => [{ q, x: q.x, y: q.y0 + 0.4 }, { q, x: q.x, y: (w.lv.rooms[q.room]?.y1 ?? q.y1 + 2.5) - 1.2 }]), dx, dy); /* the light, or whoever's standing under it */ return l && { q: l.q, men: jolted(w, l.q) }; }
 function jolted(w: World, q: Thing): Jolt['men'] {
   const y = q.y0 + 0.5, out = w.guards.filter((g) => fair(w, g) && Math.abs(g.x - q.x) < T.voltWide && g.y > y + 0.6 && g.y < y + 6.4 && clear(w, q.x, y, g.x, g.y - 1.5)).sort((a, b) => Math.abs(a.x - q.x) - Math.abs(b.x - q.x)).map((g) => ({ id: g.id, x: q.x, y }));
   if (has(w, 'volt.chain')) for (let i = 0; i < out.length; i++) { const a = w.guards[out[i].id]; for (const g of w.guards) if (fair(w, g) && !out.some((o) => o.id === g.id) && Math.hypot(g.x - a.x, g.y - a.y) < T.voltJump && clear(w, a.x, a.y - 0.9, g.x, g.y - 0.9)) out.push({ id: g.id, x: a.x, y: a.y - 1 }); } return out;

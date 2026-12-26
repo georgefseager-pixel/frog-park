@@ -3,3 +3,5 @@ import { UPS } from '../src/sim/ups';
 export const MORE = Object.keys(UPS).filter((u) => (UPS[u].uses ?? 0) > 0 && !['rocket.more', 'lucky.more'].includes(u));
 /** The ones in kit.test.ts. */
 export const EIGHT = ['rifle', 'portal', 'hard', 'bounce', 'behind', 'keys', 'inch', 'flurry'];
+/** The reworked ones, in feats.test.ts and tricks.test.ts. */
+export const FEATS = ['volt', 'forget', 'roar', 'lift', 'magnet', 'lunge', 'web', 'huff'], TRICKS = ['wolf', 'bees', 'shark', 'abduct', 'goo', 'clip'], REDONE = [...FEATS, ...TRICKS];

@@ -3,8 +3,9 @@ import { F, LEVELS } from '../src/sim/level';
 import type { PowerId } from '../src/sim/powers';
 import { pushed } from '../src/sim/pairs';
 import { things, whole } from '../src/sim/wreck';
+import { packMen, packSlab } from '../src/sim/kit';
 import { PAIRS, UPS } from '../src/sim/ups';
-import { cloneWorld, down, forecast, hurt, leapVel, newWorld, sees, step, type Cmd, type World } from '../src/sim/sim';
+import { cloneWorld, down, forecast, hurt, leapVel, newWorld, sees, step, targets, type Cmd, type World } from '../src/sim/sim';
 const N: Cmd = { mx: 0, my: 0 }, logs = new WeakMap<World, string[]>();
 /** Everything anybody did or said, and which pairs went off. */
 const did = (w: World) => logs.get(w) ?? [];
@@ -35,17 +36,22 @@ describe('gadgets', () => {
   up('x.paps', (u, on) => { const w = tap(at(['drone', 'bang'], u, 14, [[3, 19, HOT], [4, 21, HOT]]), 'drone'); run(w, 0.4); went(w, 'x.paps', on); expect([st(w), st(w, 4) === 'stun']).toEqual(['stun', on]); });
   up('x.nowhere', (u, on) => { const w = cast(at(['smoke', 'blade'], u, 12, [[3, 16.5, HOT]]), 'smoke', 0.4); Object.assign(w.guards[3], HOT, { t: 0 }); cast(w, 'blade', 5); went(w, 'x.nowhere', on); expect(out(w)).toBe(on); });
   up('x.strafe', (u, on) => { const w = tap(at(['glide', 'blade'], u, 12, [[3, 17]]), 'glide'); tick(w, { leap: leapVel(w, 1, -0.5, 1) }); w.hero.y -= 1.95; w.hero.vy = 0; run(w, 1); went(w, 'x.strafe', on); expect([out(w), w.hero.ammo.blade]).toEqual([on, on ? 1 : 2]); });
+  up('x.spot', (u, on) => { const w = tap(at(['rifle', 'drone'], u, 12, [[3, 22]]), 'drone'); Object.assign(w.drone!, { x: 19, y: F[2] - 2.6, px: 19, py: F[2] - 2.6 }); tap(w, 'rifle'); tick(w); Object.assign(w.k.scope!, { x: 19, y: F[2] - 2.6 }); run(w, 1); Object.assign(w.drone!, { x: w.k.scope!.x, y: w.k.scope!.y }); tick(w, { cast: [1, 0] }); went(w, 'x.spot', on); expect(st(w)).toBe(on ? 'dead' : st(w)); expect(out(w)).toBe(on); });
+  up('x.zip', (u, on) => { const w = tap(at(['rifle', 'hook'], u, 12, []), 'rifle'); tick(w); Object.assign(w.k.scope!, { x: 25.8, y: F[2] - 2.4 }); run(w, 0.8); tick(w, { cast: [1, 0] }); went(w, 'x.zip', on); run(w, 1.3); const q = targets(w).find((o) => o.kind === 'wire'); expect([!!w.k.wire, !!q]).toEqual([on, on]); if (!q) return; tick(w, { use: ['wire', q.id] }); run(w, 1.4); expect(w.hero.x).toBeGreaterThan(22); });
+  up('x.mid', (u, on) => { const w = at(['rifle', 'glide'], u, 14, []); Object.assign(w.hero, { st: 'air', y: F[2] - 2, peak: F[2] - 2, vy: 0, h: 1.1 }); tap(w, 'rifle'); tick(w); went(w, 'x.mid', on); expect(!!w.k.scope).toBe(on); });
 });
 describe('alien', () => {
   up('x.steam', (u, on) => { const w = cast(at(['laser', 'ice'], u, 13, [[3, 15.5], [4, 24]]), 'ice', 3); expect(w.guards[3].ice).toBeGreaterThan(0); run(w, 0.4); cast(w, 'laser', 3); went(w, 'x.steam', on); expect([st(w), w.smoke.some((s) => s.steam)]).toEqual([on ? 'ko' : 'dead', on]); });
   up('x.slap', (u, on) => { const w = cast(at(['ice', 'force'], u, 24, [[3, 22.8], [4, 18]]), 'ice', -2); run(w, 0.6); tap(w, 'force'); tick(w, { use: ['guard', 3] }); run(w, 2); went(w, 'x.slap', on); expect(out(w, 4)).toBe(true); expect([st(w), did(w).includes('skated')]).toEqual([on ? 'ko' : 'dead', on]); });
   up('x.hockey', (u, on) => { const w = tap(at(['lift', 'force'], u, 14, [[3, 15.2], [4, 18]]), 'lift'); run(w, 0.5); tap(w, 'force'); tick(w, { use: ['guard', 3] }); run(w, 0.3); went(w, 'x.hockey', on); if (on) { expect(w.guards[3].puck).toBeGreaterThan(0); for (let i = 0; i < 300 && w.guards[3].puck > 0; i++) tick(w); expect(did(w).filter((q) => q === 'bonk').length).toBeGreaterThan(2); } expect(out(w)).toBe(true); });
   up('x.hand', (u, on) => { const w = tap(at(['fly', 'lift'], u, 14, [[3, 17]]), 'fly'); run(w, 0.8, { mx: 1, my: -0.1 }); went(w, 'x.hand', on); expect([w.hero.lug, w.guards[3].kind]).toEqual(on ? [3, 'thug'] : [-1, 'gun']); if (!on) return; const x = w.hero.x; run(w, 0.5, { mx: 1, my: -0.3 }); expect(Math.abs(w.guards[3].x - w.hero.x)).toBeLessThan(0.1); expect(w.hero.x).toBeGreaterThan(x + 1); w.hero.fuel = 0; run(w, 0.1); expect([w.hero.lug, st(w) === 'held']).toEqual([-1, false]); });
-  up('x.thrust', (u, on) => { const w = at(['huff', 'fly'], u, 20, [[3, 23]]); Object.assign(w.hero, { st: 'air', y: F[2] - 1.2, peak: F[2] - 1.2, h: 1.1 }); tap(w, 'huff'); went(w, 'x.thrust', on); expect(w.hero.vx < -8).toBe(on); expect(out(w)).toBe(on); });
-  up('x.bite', (u, on) => { const w = at(['goo', 'skin'], u, 14, [[3, 19, { ...HOT, lx: 14, ly: F[2] }]]); for (let i = 0; i < 200 && w.hero.skin > 0; i++) tick(w); run(w, 1); went(w, 'x.bite', on); expect([w.hero.skin, st(w) === 'dead']).toEqual([0, on]); });
+  up('x.thrust', (u, on) => { const w = at(['huff', 'fly'], u, 20, [[3, 23]]); Object.assign(w.hero, { st: 'air', y: F[2] - 1.2, peak: F[2] - 1.2, h: 1.1 }); tap(w, 'huff'); went(w, 'x.thrust', on); expect(w.hero.vx < -8).toBe(on); if (on) { run(w, 0.4); expect(w.guards[3].x).toBeGreaterThan(23.3); } });
+  up('x.bite', (u, on) => { const w = at(['goo', 'skin'], u, 14, [[3, 19, { ...HOT, lx: 14, ly: F[2] }]]); for (let i = 0; i < 200 && w.hero.skin > 0; i++) tick(w); run(w, 1); went(w, 'x.bite', on); expect([w.hero.skin, w.k.gut?.id ?? -1]).toEqual([0, on ? 3 : -1]); });
   up('x.trade', (u, on) => { const w = tap(at(['recall', 'swap'], u, 13, [[3, 14.5, { f: 1 }]]), 'recall'); away(w); run(w, 0.5); w.hero.wait.recall = 0; tap(w, 'recall'); went(w, 'x.trade', on); expect([Math.abs(w.hero.x - 13) < 0.2, w.guards[3].x > 22]).toEqual([true, on]); });
-  up('x.hot', (u, on) => { const w = tap(at(['huff', 'laser'], u, 13, [[3, 20]]), 'huff'); went(w, 'x.hot', on); expect(w.guards[3].kind).toBe(on ? 'thug' : 'gun'); });
-  up('x.freight', (u, on) => { const w = cast(at(['abduct', 'ice'], u, 13, [[3, 17]]), 'abduct', 4, -0.5); expect(w.guards[3].gone).toBeGreaterThan(0); away(w, 11); run(w, 12); went(w, 'x.freight', on); expect(w.guards[3].ice > 0).toBe(on); });
+  up('x.hot', (u, on) => { const w = tap(at(['huff', 'laser'], u, 13, [[3, 18]]), 'huff'); run(w, 1); went(w, 'x.hot', on); expect(!!w.guards[3].bare).toBe(on); });
+  up('x.freight', (u, on) => { const w = at(['abduct', 'ice'], u, 22, [[3, 32, { y: 0, py: 0, top: 0, homeY: 0 }]]); cast(w, 'abduct', 10, 6); run(w, 1.5); cast(w, 'abduct', 10); run(w, 1); went(w, 'x.freight', on); expect(w.guards[3].ice > 0).toBe(on); });
+  up('x.what', (u, on) => { const w = at(['portal', 'forget'], u, 14, [[3, 21, { ...HOT, kind: 'thug' }]]); w.hero.inv = 99; cast(w, 'portal', 3.5, 0.4); run(w, 0.35); cast(w, 'portal', 10, 0.4); expect(w.k.gates.length).toBe(2); let n = 0; for (; n < 240 && !w.stats.ported; n++) tick(w); run(w, 0.2); went(w, 'x.what', on); expect(w.stats.ported).toBeGreaterThan(0); expect(st(w) === 'fight').toBe(!on); });
+  up('x.fair', (u, on) => { const w = at(['abduct', 'herd'], u, 22, [[3, 32, { y: 0, py: 0, top: 0, homeY: 0 }]]); cast(w, 'abduct', 10, 6); went(w, 'x.fair', on); expect(w.goats.length).toBe(on ? 1 : 0); });
 });
 describe('radiation', () => {
   up('x.static', (u, on) => { const w = cast(at(['blink', 'volt'], u, 14, [[3, 15, HOT], [4, 22]]), 'blink', 4); went(w, 'x.static', on); expect(did(w).includes('zapped')).toBe(on); });
@@ -59,6 +65,7 @@ describe('radiation', () => {
   up('x.china', (u, on) => { const w = tap(at(['melt', 'sink'], u, 18, [], false), 'melt'); run(w, 3); went(w, 'x.china', on); expect([w.hero.y > F[1] + 1, did(w).filter((q) => q === 'melt').length > 2, w.x.core, w.hero.wounds]).toEqual([on, on, 0, 0]); });
   up('x.every', (u, on) => { const w = tap(at(['blink', 'stop'], u, 14, []), 'stop'); cast(w, 'blink', 3); run(w, 0.1); cast(w, 'blink', 3); run(w, 0.1); cast(w, 'blink', 3); went(w, 'x.every', on); expect(w.hero.x > 20).toBe(on); });
   up('x.trip', (u, on) => { const w = cast(at(['hole', 'blink'], u, 13, [[3, 19.4], [4, 24]]), 'hole', 4.5, -0.3); run(w, 0.4); cast(w, 'blink', 4.5, -0.3); run(w, 0.8); went(w, 'x.trip', on); expect(w.hero.tow).toBe(on ? 3 : 0); w.hero.tool = null; tick(w, { cast: [6, -1] }); run(w, 0.05); expect(w.hero.vx > 8).toBe(on); run(w, 1.5); expect([w.hero.tow, w.hero.wounds]).toEqual([0, 0]); });
+  up('x.plough', (u, on) => { const w = at(['hard', 'blast'], u, 14, [[3, 19, HOT], [4, 21, HOT]]); w.hero.inv = 99; tap(w, 'hard'); tick(w, { cast: [2, 0, packSlab(true, 2.6)] }); expect(w.k.light.length).toBe(1); run(w, 0.4); cast(w, 'blast', 4); run(w, 1); went(w, 'x.plough', on); expect([out(w), out(w, 4)]).toEqual([on, on]); });
 });
 describe('occult', () => {
   up('x.words', (u, on) => { const w = cast(at(['voice', 'mind'], u, 13, [[3, 18], [4, 20]]), 'voice', 5, -0.4); went(w, 'x.words', on); away(w, 11); run(w, 3); expect([out(w), w.hero.ammo.mind]).toEqual([on, on ? 0 : 1]); });
@@ -79,14 +86,17 @@ describe('animal', () => {
   up('x.wood', (u, on) => { const w = tap(at(['claw', 'crawl'], u, 21, [], false), 'crawl'); run(w, 0.4); for (let i = 0; i < 60 && w.hero.st !== 'hang'; i++) tick(w, { my: -1 }); expect(w.hero.st).toBe('hang'); run(w, 0.2); tap(w, 'claw'); went(w, 'x.wood', on); run(w, 1.2, { mx: 0.2 }); expect(w.hero.y < F[2] - 3).toBe(on); });
   up('x.yoyo', (u, on) => { const w = cast(at(['lunge', 'web'], u, 14, [[3, 18, { f: 1 }]]), 'lunge', 5, -0.6); run(w, 1.4); went(w, 'x.yoyo', on); expect(out(w)).toBe(true); expect(Math.abs(w.hero.x - 14) < 0.4).toBe(on); });
   up('x.call', (u, on) => { const w = tap(at(['roar', 'wolf'], u, 14, [[3, 19], [4, 24]]), 'roar'); went(w, 'x.call', on); expect(!!w.wolf).toBe(on); });
-  up('x.sheep', (u, on) => { const w = tap(at(['wolf', 'herd'], u, 14, [[3, 18], [4, 23]]), 'wolf'); went(w, 'x.sheep', on); expect(w.goats.length).toBe(on ? 1 : 0); });
+  up('x.sheep', (u, on) => { const w = cast(at(['wolf', 'herd'], u, 14, [[3, 18], [4, 23]]), 'wolf', 4); went(w, 'x.sheep', on); expect(w.goats.length).toBe(on ? 1 : 0); });
   up('x.ramp', (u, on) => { const w = at(['bull', 'crawl'], u, 13, []); w.lv = { ...w.lv, solids: [...w.lv.solids.filter((s) => !(s.k === 'slab' && Math.abs(s.y0 - F[3]) < 0.1)), { k: 'wall', x0: 18, x1: 18.4, y0: F[2] - 5.4, y1: F[2] }] }; tap(w, 'bull'); let top = 0; for (let i = 0; i < 100; i++) { tick(w); top = Math.min(top, w.hero.y); } went(w, 'x.ramp', on); expect(top < F[2] - 3).toBe(on); });
   up('x.reflex', (u, on) => { const w = at(['lunge', 'sense'], u, 14, [[3, 18.5, { ...HOT, lx: 14, ly: F[2] }]]); for (let i = 0; i < 200 && w.hero.dread <= 0; i++) tick(w); expect(w.hero.dread).toBeGreaterThan(0); cast(w, 'lunge', 4, 0); went(w, 'x.reflex', on); expect((w.hero.wait.lunge ?? 0) > 0).toBe(!on); });
 });
 describe('trained', () => {
   up('x.fingers', (u, on) => { const w = tap(at(['roll', 'toss'], u, 14, [[3, 17]]), 'roll'); run(w, 0.6); went(w, 'x.fingers', on); expect(w.guards[3].kind).toBe(on ? 'thug' : 'gun'); });
-  up('x.shift', (u, on) => { const w = at(['talk', 'guise'], u, 14, [[3, 17], [4, 21]]); w.hero.guise = 20; cast(w, 'talk', 3); run(w, 8); went(w, 'x.shift', on); expect(w.guards.filter((g) => g.x < 100 && g.st === 'yield').length).toBe(on ? 2 : 1); });
+  up('x.shift', (u, on) => { const w = at(['talk', 'guise'], u, 14, [[3, 18, { f: -1 }], [4, 23, { f: -1 }], [5, 14.6, { st: 'ko' }]]); w.hero.guise = 99; cast(w, 'talk', 4); run(w, 26); went(w, 'x.shift', on); expect([3, 4].filter((i) => st(w, i) === 'yield').length).toBe(on ? 2 : 1); });
   up('x.trail', (u, on) => { const w = tap(at(['roll', 'snare'], u, 14, []), 'roll'); went(w, 'x.trail', on); expect(w.snares.length).toBe(on ? 1 : 0); });
+  up('x.change', (u, on) => { const w = at(['flurry', 'guise'], u, 12, [[3, 15, HOT], [4, 18, HOT]]); tap(w, 'flurry'); tick(w, { cast: [5, 0, packMen([3, 4])] }); run(w, 1.4); went(w, 'x.change', on); expect([out(w), out(w, 4), w.hero.guise > 0, w.hero.garb]).toEqual([true, true, on, on ? 4 : w.hero.garb]); });
+  up('x.domino', (u, on) => { const w = tap(at(['inch', 'counter'], u, 14, [[3, 16, { ...HOT, kind: 'thug' }], [4, 18.6, { ...HOT, kind: 'thug' }]]), 'counter'); for (let i = 0; i < 180 && !did(w).includes('parry'); i++) tick(w); run(w, 0.2); went(w, 'x.domino', on); expect([out(w), out(w, 4)]).toEqual([true, on]); });
+  up('x.inner', (u, on) => { const w = at(['behind', 'talk'], u, 14, [[3, 15.2, { a: 15.2, b: 24, goal: 1, waitT: 0 }], [4, 24]]); tap(w, 'behind'); expect(w.k.tail).not.toBeNull(); run(w, 1); cast(w, 'talk', 1); run(w, 10); went(w, 'x.inner', on); expect(st(w) === 'yield').toBe(on); });
 });
 describe('nothing in particular', () => {
   up('x.manager', (u, on) => { const w = tap(at(['chair', 'clip'], u, 14, [[3, 19, { f: -1 }]]), 'chair'); tick(w, { use: ['chair', w.chairs[0].id] }); expect(w.hero.seat).toBeGreaterThanOrEqual(0); expect(sees(w, w.guards[3]) === 0).toBe(on); });
@@ -95,12 +105,14 @@ describe('nothing in particular', () => {
   up('x.sparky', (u, on) => { const w = at(['trip', 'clip'], u, 14, [[3, 17, { f: -1 }]]); w.blown.fill(20); w.hero.gun = false; expect(sees(w, w.guards[3]) === 0).toBe(on); });
   up('x.serve', (u, on) => { const w = cast(at(['coin', 'pan'], u, 14, [[3, 20]]), 'coin', 6, 0); run(w, 0.3); went(w, 'x.serve', on); expect(out(w)).toBe(on); });
   up('x.derby', (u, on) => { const w = tap(at(['box', 'chair'], u, 14, [[3, 22, { f: -1 }]]), 'box'); run(w, 0.6, { mx: 1 }); expect([w.hero.vx > 4, sees(w, w.guards[3]) === 0]).toEqual([on, on]); run(w, 1.2, { mx: 1 }); went(w, 'x.derby', on); });
+  up('x.double', (u, on) => { const w = at(['bounce', 'side'], u, 12, []); expect(!!w.pal).toBe(true); cast(w, 'bounce', 3, 0.8); const q = w.k.tramps[0]; Object.assign(w.hero, { x: q.x, px: q.x, y: F[2] - 1.5, py: F[2] - 1.5, st: 'air', peak: F[2] - 1.5, vy: 6, h: 1.1, leapt: true }); let up = 0; for (let i = 0; i < 60 && !w.stats.bounced; i++) tick(w); for (let i = 0; i < 6; i++) { tick(w); up = Math.min(up, w.hero.vy); } went(w, 'x.double', on); expect(up < -13).toBe(on); });
+  up('x.wedge', (u, on) => { const w = at(['keys', 'chair'], u, 24.4, []); tap(w, 'chair'); run(w, 0.3); expect(w.chairs.length).toBe(1); if (w.hero.seat >= 0) { tap(w, 'chair'); run(w, 0.2); } w.hero.seat = -1; w.hero.st = 'ground'; Object.assign(w.hero, { x: 25.1, px: 25.1 }); Object.assign(w.chairs[0], { x: 24.4, px: 24.4, y: F[2], py: F[2], vx: 0 }); tick(w); tap(w, 'keys'); went(w, 'x.wedge', on); expect(w.k.locks.map((l) => l.hp > 1e6)).toEqual([on]); });
 });
 describe('odd couples', () => {
   up('x.goat', (u, on) => { const w = cast(at(['rocket', 'herd'], u, 12, [[3, 21], [4, 23]]), 'rocket', 6); went(w, 'x.goat', on); expect(w.goats.length).toBe(on ? 1 : 0); });
   up('x.nado', (u, on) => { const w = tap(at(['huff', 'shark'], u, 14, [[3, 21], [4, 23]]), 'huff'); went(w, 'x.nado', on); expect(w.guards.filter((g) => g.x < 100 || g.x === -900).filter((g) => g.st === 'dead').length).toBe(on ? 1 : 0); });
   up('x.deep', (u, on) => { const w = tap(at(['wet', 'shark'], u, 18, [[3, 22, { f: -1, a: 14.5, b: 22, waitT: 0.1 }]]), 'wet'); w.hero.hid = 99; w.hero.x = 24; run(w, 5); went(w, 'x.deep', on); expect([st(w) === 'dead', w.guards[3].x]).toEqual([on, on ? -900 : w.guards[3].x]); });
-  up('x.safety', (u, on) => { const w = tap(at(['volt', 'wet'], u, 13, [[3, 22]]), 'wet'); w.wet[0].x = 20; tap(w, 'volt'); went(w, 'x.safety', on); expect(st(w) === 'stun').toBe(on); });
+  up('x.safety', (u, on) => { const w = tap(at(['volt', 'wet'], u, 13, [[3, 22]]), 'wet'); w.wet[0].x = 21.4; cast(w, 'volt', -2); went(w, 'x.safety', on); expect(st(w) === 'stun').toBe(on); });
   up('x.thunder', (u, on) => { const w = cast(at(['smoke', 'volt'], u, 13, [[3, 17]]), 'smoke', 4); run(w, 2); went(w, 'x.thunder', on); expect(did(w).includes('zapped')).toBe(on); });
   up('x.fast', (u, on) => { const w = cast(at(['toss', 'side'], u, 14, [[3, 19, HOT]]), 'toss', 5); went(w, 'x.fast', on); expect(did(w).includes('beam toss')).toBe(true); run(w, 1); if (on) expect([w.pal!.x > 16, w.pal!.st, out(w)]).toEqual([true, 'up', true]); });
   up('x.inside', (u, on) => { const w = tap(at(['box', 'lucky'], u, 14, [[3, 24]]), 'box'); run(w, 0.8); tap(w, 'box'); went(w, 'x.inside', on); });

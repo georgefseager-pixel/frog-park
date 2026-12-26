@@ -86,7 +86,7 @@ function shootRifle(w: World) {
   if (dart) { for (const i of b.men) { const g = w.guards[i]; if (!fair(w, g)) continue; w.k.darts = [...w.k.darts.filter((q) => q.id !== i), { id: i, t: T.dartTime }]; say(w, g, ['Ow. Wasp.', 'Ow!', 'Something bit me.'][(g.id + w.tick) % 3]); fx(w, 'stung', g.x, g.y - 1.3, 0, g.id); } noise(w, h.x, h.y, 3, 'click'); }
   else { for (const i of b.hostages) { w.stats.oops++; killHostage(w, w.hostages[i]); } for (const i of b.men) { const g = w.guards[i]; if (g.stair >= 0) g.top = w.lv.stairs[g.stair].y0; g.tied = false; g.aimT = 0; kill(w, g, 'shotdead'); if (g.st === 'dead') { g.vx = ux * 7; g.vy = -1.5; } } w.stats.fired++; w.stats.far = Math.max(w.stats.far, b.men.length ? Math.hypot(w.guards[b.men[0]].x - h.x, w.guards[b.men[0]].y - h.y) : 0); ruthless(w); reveal(w); noise(w, h.x, h.y, 60, 'shot'); const one = w.guards[b.men[0]]; if (one) fx(w, 'sniped', one.x, one.y - 1.2, Math.hypot(one.x - h.x, one.y - h.y), one.id); }
   if (has(w, 'x.zip')) { w.k.wire = { x: b.legs[0][0], y: b.legs[0][1], x2: b.legs[0][2] - ux * 0.2, y2: b.legs[0][3] - uy * 0.2, t: T.wireTime }; pair(w, 'x.zip', h.x, h.y - 1); fx(w, 'strung', last[2], last[3]); }
-  if (!h.ammo.rifle) { h.tool = null; s.out = 1.1; }
+  if (!h.ammo.rifle || has(w, 'x.zip')) { h.tool = null; s.out = has(w, 'x.zip') ? 0.7 : 1.1; }
 }
 /** Close enough to the near end to get on. */
 export const wired = (w: World) => { const q = w.k.wire, h = w.hero; return q && (h.st === 'ground' || h.st === 'cling' || h.st === 'hang') && Math.hypot(h.x - q.x, h.y - 1 - q.y) < 1.3 ? q : null; };

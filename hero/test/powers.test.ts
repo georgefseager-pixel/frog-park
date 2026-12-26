@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { jolt } from '../src/sim/feats';
 import { LEVELS, F, H } from '../src/sim/level';
 import { canLeap, canCast, route, coneMen, laserLine, cloneWorld, down, forecast, grabAt, leapVel, lightAt, newWorld, shadowSpot, step, targets, throwForecast, type Cmd, type World } from '../src/sim/sim';
 import { ALL_POWERS, type PowerId } from '../src/sim/powers';
@@ -27,9 +28,9 @@ describe('powers', () => {
     const v = put(only('bank', ['tele'], 1), 9, 0); Object.assign(v.guards[1], { x: 14, f: -1, waitT: 99 }); while (v.guards[1].st !== 'threat') step(v, N); pick(v, 'tele'); step(v, { ...N, cast: [5, 0.2] }); v.hero.inv = 99; run(v, 8); expect(v.hostages.every((q) => q.st === 'held')).toBe(true);
     const s = put(only('mercer', ['tele']), 12, F[1]); pick(s, 'tele'); expect(grabAt(s, 15.9 - 12, 0.01)?.kind).toBe('switch'); step(s, { ...N, cast: [3.9, 0.01] }); expect(s.lights[3]).toBe(false);
   });
-  it('electric touch: the floor goes dark, switches stay dead, neighbours are stunned then furious', () => {
-    const w = put(newWorld(LEVELS.mercer(), ['volt']), 5, F[2]); w.guards.forEach((g) => (g.waitT = 99)); Object.assign(w.guards[3], { x: 6.5, f: 1 }); pick(w, 'volt'); expect([5, 6].map((i) => w.lights[i])).toEqual([false, false]); expect(w.lights[3]).toBe(true); expect(w.guards[3].st).toBe('stun'); run(w, 5); expect(w.stats.spotted).toBeGreaterThan(0);
-    const v = put(only('mercer', ['volt'], 4), 3, F[2]); v.guards[4].waitT = 99; pick(v, 'volt'); expect(run(v, 9)).toContain('Power\u2019s out.'); expect(v.lights[6]).toBe(false); put(v, 14, F[2]); step(v, { ...N, use: ['switch', 6] }); expect(v.lights[6]).toBe(false); run(v, 8); step(v, { ...N, use: ['switch', 6] }); expect(v.lights[6]).toBe(true);
+  it('electric touch: the room goes dark, the switch stays dead, and whoever was under it comes looking', () => {
+    const w = put(newWorld(LEVELS.mercer(), ['volt']), 5, F[2]); w.guards.forEach((g) => (g.waitT = 99)); Object.assign(w.guards[3], { x: 7.2, px: 7.2, f: 1 }); pick(w, 'volt'); const q = jolt(w, 2.2, 0)!; expect([Math.round(q.q.x), q.men.map((m) => m.id)]).toEqual([7, [3]]); step(w, { ...N, cast: [2.2, 0] }); const on = w.lights.map((l, i) => (l ? i : -1)).filter((i) => i >= 0); expect(on).not.toContain(q.q.room); expect(on.length).toBeGreaterThan(3); expect(w.guards[3].st).toBe('stun'); run(w, 5); expect(['search', 'fight']).toContain(w.guards[3].st);
+    const v = put(only('mercer', ['volt'], 4), 14, F[2]); Object.assign(v.guards[4], { waitT: 99, x: 25, px: 25, f: -1 }); pick(v, 'volt'); step(v, { ...N, cast: [2, 0] }); expect(v.lights[6]).toBe(false); put(v, 3, F[2]); expect(run(v, 9)).toContain('Power\u2019s out.'); expect(v.lights[6]).toBe(false); put(v, 14, F[2]); step(v, { ...N, use: ['switch', 6] }); expect(v.lights[6]).toBe(false); run(v, 8); step(v, { ...N, use: ['switch', 6] }); expect(v.lights[6]).toBe(true);
   });
   it('super strength: through a wall, and down through a floor, exactly as forecast', () => {
     for (const [x, y, dx, dy, p] of [[14.6, F[1], 1, -0.12, 1], [5, F[1], 0, 1, 0.8]] as const) {
@@ -88,7 +89,7 @@ describe('powers', () => {
 });
 describe('lethal marks', () => {
   it('follow how you have grown it', () => {
-    const l = (u: string[]) => ALL_POWERS.filter((k) => lethalOf(k, u)).sort(); const deadly = ['bomb', 'claw', 'ice', 'laser', 'mind', 'raise', 'drain', 'quick', 'melt', 'rocket', 'goo', 'shark']; expect(l([])).toEqual(deadly.slice().sort()); expect(l(FULL)).toEqual([...deadly, 'field'].sort()); expect(l(['laser.melt', 'ice.hold', 'bomb.flash', 'mind.lull', 'claw.pad', 'drain.sip', 'quick.wing', 'melt.cool', 'rocket.soft', 'goo.fussy', 'shark.veg'])).toEqual(['raise']);
+    const l = (u: string[]) => ALL_POWERS.filter((k) => lethalOf(k, u)).sort(); const deadly = ['bomb', 'claw', 'ice', 'laser', 'mind', 'raise', 'drain', 'quick', 'melt', 'rocket', 'rifle', 'shark']; expect(l([])).toEqual(deadly.slice().sort()); expect(l(FULL)).toEqual([...deadly, 'field'].sort()); expect(l(['laser.melt', 'ice.hold', 'bomb.flash', 'mind.lull', 'claw.pad', 'drain.sip', 'quick.wing', 'melt.cool', 'rocket.soft', 'rifle.dart', 'shark.veg'])).toEqual(['raise']);
   });
   it('replays keep how it was grown and how the city was, and old ones still play', () => { const r = new Recorder('bank', ['fly'], ['fly.owl'], ['torch'], true); r.push(N); const d = load(r.save()); expect([d.ups, d.city, d.again]).toEqual([['fly.owl'], ['torch'], true]); const o = JSON.parse(r.save()); delete o.ups; delete o.city; delete o.again; const q = load(JSON.stringify(o)); expect([q.ups, q.city, q.again]).toEqual([FULL, [], false]); });
   it('drop powers that no longer exist from old replays', () => { const r = new Recorder('bank', ['see' as PowerId, 'fly']); r.push(N); expect(load(r.save()).kit).toEqual(['fly']); });

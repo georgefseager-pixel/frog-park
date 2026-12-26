@@ -10,7 +10,7 @@ import { tally, type Tally } from '../src/headline';
 import { AIMS, justABox, spitView, TAPS } from '../src/sim/wonders';
 import { cloneWorld, sees, down, newWorld, step, targets, type Cmd, type World } from '../src/sim/sim';
 import { FAMOUS } from '../src/sim/famous';
-import { EIGHT, MORE } from './more';
+import { EIGHT, MORE, REDONE } from './more';
 const N: Cmd = { mx: 0, my: 0 }, run = (w: World, s: number, c: Partial<Cmd> = {}) => { const f: string[] = []; for (let i = 0; i < s * 60; i++) { step(w, { ...N, ...c }); for (const e of w.ev) if (e.k === 'fx') f.push(e.name); } return f; };
 type Man = [number, number, Record<string, unknown>?];
 /** A lit room from x 10 to 25.7 with a whole floor, and only the men asked for. */
@@ -34,11 +34,6 @@ describe('the powers you show off for', () => {
     const c = go(['box.run'], 12); tap(c, 'box'); const x2 = c.hero.x; run(c, 1, { mx: -1 }); expect(x2 - c.hero.x).toBeGreaterThan(2.5); const d = go([], 5, { st: 'fight', seen: true, aware: 1, lx: 14, ly: 0 }); tap(d, 'box'); run(d, 0.1); expect(seen(d)).toBe(2); // he watched you get in
     const e = (u: string[]) => { const w = go(u, 1.4, { f: 1 }); tap(w, 'box'); run(w, 0.6); tap(w, 'box'); run(w, 0.2); expect([w.hero.box, w.hero.ammo.box]).toEqual([false, 1]); return w.guards[3].st; }; expect(e([])).not.toBe('stun'); expect(e(['box.burst'])).toBe('stun'); const l = go([]); tap(l, 'box'); run(l, 0.3); step(l, { ...N, leap: [-4, -6] }); run(l, 0.05); expect(l.hero.box).toBe(false);
   });
-  up('huff.both huff.wall', () => {
-    const go = (u: string[]) => { const w = tap(at(['huff'], u, 14, [[3, 19.5], [4, 12.5], [5, 29]]), 'huff'); run(w, 0.3); return w; }, a = go([]); expect([st(a), st(a, 4), a.hero.ammo.huff]).toEqual(['stun', 'fight', 0]); expect(a.guards[3].x).toBeGreaterThan(19.8); const b = tap(at(['huff'], [], 14, [[3, 16.5]]), 'huff'); run(b, 0.5); expect(st(b)).toBe('ko'); expect(b.guards[3].x).toBeGreaterThan(18);
-    expect(st(go(['huff.both']), 4)).toBe('ko'); expect(st(go(['huff.wall']))).toBe('ko');
-  });
-  it('blows them out of the windows', () => { let out = 0; for (const s of ['bank', 'tower', 'flats', 'house', 'hospital']) for (let i = 0; i < 6 && !out; i++) { const w = newWorld(generate(`${s}-hf${i}-3`), ["huff"], ["huff.both"]); for (const g of w.guards.filter((q) => !q.boss)) for (const f of [1, -1]) { const c = cloneWorld(w); c.ghost = false; Object.assign(c.hero, { x: g.x - f, px: g.x - f, y: g.y, py: g.y, peak: g.y, st: 'ground', f, hid: 9 }); tap(c, 'huff'); run(c, 2.5); out = Math.max(out, c.stats.outed); expect(c.guards.every((q) => Number.isFinite(q.x + q.y))).toBe(true); } } expect(out).toBeGreaterThan(0); });
   up('herd.back herd.up', () => {
     const pace = { a: 18, b: 24, waitT: 0, goal: 1 }, off = (w: World) => { w.hero.hid = 999; return w; }, go = (u: string[] = [], men: Man[] = [[3, 20, pace]]) => tap(at(['herd'], u, 14, men), 'herd');
     const a = off(go()); expect([a.goats.length, a.hero.ammo.herd]).toEqual([1, 0]); const f = run(a, 4); expect(down(a.guards[3])).toBe(true); expect(f).toContain('butt'); expect(a.goats[0].n).toBeLessThan(4);
@@ -72,7 +67,7 @@ describe('the powers you show off for', () => {
     const c = at(['wet'], [], 15, [[3, 15.4]]); tap(c, 'wet'); c.hero.x = -300; run(c, 1); expect(st(c)).toBe('calm'); // standing still's quite safe
   });
   it('the boomerang brings things back', () => { const w = newWorld(generate('museum-pol-3'), ['rang'], []); const q = w.lv.items![0]; w.guards.forEach((g) => { g.st = 'ko'; g.x = 500; }); Object.assign(w.hero, { x: q.x - 2, px: q.x - 2, y: q.y, py: q.y, peak: q.y, st: 'ground' }); step(w, N); cast(w, 'rang', 5, 0); expect(w.items[0]).toBe(true); });
-  it('none left out', () => { const all = [...TAPS, ...AIMS, 'sense'].filter((k) => !FAMOUS.includes(k as PowerId) && !EIGHT.includes(k)); expect([...seen].sort()).toEqual(Object.keys(UPS).filter((u) => (!UPS[u].and || seen.has(u)) && (all.includes(UPS[u].p as PowerId) && !MORE.includes(u))).sort()); });
+  it('none left out', () => { const all = [...TAPS, ...AIMS, 'sense'].filter((k) => !FAMOUS.includes(k as PowerId) && !EIGHT.includes(k) && !REDONE.includes(k)); expect([...seen].sort()).toEqual(Object.keys(UPS).filter((u) => (!UPS[u].and || seen.has(u)) && (all.includes(UPS[u].p as PowerId) && !MORE.includes(u))).sort()); });
   it('danger sense is an Animal thing, there from the start', () => { const got = (o: 'beast' | 'alien') => { for (let i = 0; i < 300; i++) if (rewards({ ...newRun(), origin: o, kit: ['claw', 'web', 'roar'], done: Array(5).fill({}) } as never, Math.random).includes('sense')) return true; return false; }; expect([got('beast'), got('alien')]).toEqual([true, false]); });
   it('survives nonsense, and a copy plays out the same', () => {
     let s = 5; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, all: PowerId[] = [...TAPS, ...AIMS, 'sense'];
