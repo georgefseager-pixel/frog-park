@@ -2,6 +2,7 @@ import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import type { Ev, World } from '../sim/sim';
 import type { Level, Room } from '../sim/level';
 import { joined } from '../sim/titles';
+import { flownTo } from '../sim/feats';
 import { hovering, pounds, things, type Stuff, type Thing } from '../sim/wreck';
 import { possessed } from './famous';
 import { dress, lamp, Lit, painting, pick, USUAL, vanSays } from './decor';
@@ -66,7 +67,7 @@ function parts(l: Shape[], of: Stuff): Part[] {
 interface Piece { g: Container; i: number; x: number; y: number; vx: number; vy: number; r: number; vr: number; w: number; h: number; t: number; age: number; floor: number; fx: number; still: boolean; hits: number; of: Stuff; /** Still alive, and not pleased. */ fish?: boolean; /** Loud when it lands. */ heavy?: boolean; /** It rolls. */ round?: boolean }
 /** Something light. */
 interface Leaf { s: Sprite; x: number; y: number; vx: number; vy: number; p: number; v: number; w: number; h: number; t: number; floor: number; still: boolean }
-interface Prop { q: Thing; root: Container; g: Graphics; l: Shape[]; shade: Shape[]; parts: Part[] | null; left: Part[]; seen: number; motor?: Container; wheels?: Graphics[]; /** How far over it's leaning, how fast that's changing, and where it'll stop. */ a: number; v: number; to: number; dy: number; up: number; spin: number }
+interface Prop { q: Thing; root: Container; g: Graphics; l: Shape[]; shade: Shape[]; parts: Part[] | null; left: Part[]; seen: number; motor?: Container; wheels?: Graphics[]; /** How far over it's leaning, how fast that's changing, and where it'll stop. */ a: number; v: number; to: number; dy: number; up: number; spin: number; /** Somewhere else altogether: how far, and whether it's still on its way. */ ox: number; fly: boolean }
 /** One of the lights: what hangs there, what glows, and what it lights. */
 export interface Bulb { x: number; y: number; style: Room['style']; wire: Graphics; on: Graphics; beams: Sprite[]; air: boolean }
 /** What the pieces need to know about the room they're in. */
@@ -86,7 +87,7 @@ export class Wreck {
     this.lv = lv; this.live.addChild(this.drift); const taken: [number, number, number, number][] = [], all: Prop[] = [], shade = new Graphics();
     if (lv.sort) { const g = new Graphics(); crown(new Draw(g), lv.sort, lv.building.x0, lv.building.x1, lv.building.y0); this.root.addChild(g); }
     for (const q of things(lv)) {
-      if (q.k === 'lamp') continue; const { x, y } = q, g = new Graphics(), root = new Container(), p: Prop = { q, root, g, l: [], shade: [], parts: null, left: [], seen: 0, a: 0, v: 0, to: 0, dy: 0, up: 0, spin: 0 };
+      if (q.k === 'lamp') continue; const { x, y } = q, g = new Graphics(), root = new Container(), p: Prop = { q, root, g, l: [], shade: [], parts: null, left: [], seen: 0, a: 0, v: 0, to: 0, dy: 0, up: 0, spin: 0, ox: 0, fly: false };
       if (q.k === 'van') { const m = new Motor('van', ...([[0x55708c, 0x3b5068], [0xcfd6e6, 0x98a3bd], [0xa84a3c, 0x7a332a], [0x4f8a78, 0x376456]] as [number, number][])[Math.floor(pick(x, y, 12) * 4)], 0).car(0, vanSays(x, y)); p.motor = m.parked(); p.wheels = m.wheels; p.motor.scale.set(0.76); p.motor.position.set((x - 2) * S, y * S); shade.ellipse(x * S, (y - 0.01) * S, 2.1 * S, 0.1 * S).fill({ color: 0x141a2c, alpha: 0.35 }); root.addChild(p.motor); taken.push([x - 2.1, y - 2, x + 2.1, y]); }
       else {
         const a = trace(), b = trace(), d = new Lit(a.g, new Draw(b.g)); if (q.k === 'art') painting(d, x, y, lv.sort === 'museum'); else if (USUAL[q.k]) USUAL[q.k](d, x, y, lv.rooms?.find((r) => x > r.x0 && x < r.x1 && Math.abs(r.y1 - y) < 0.3)?.style); else FURNITURE[q.k]?.(d, x, y); if (d.box[0] < d.box[2]) taken.push([...d.box]);
@@ -108,16 +109,16 @@ export class Wreck {
     for (const p of [...this.pieces, ...this.lost]) p.g.destroy({ children: true }); for (const l of this.leaves) l.s.destroy(); for (const q of this.stubs) q.g.destroy({ children: true }); this.pieces = []; this.lost = []; this.leaves = []; this.stubs = []; this.sumT = 0; if (this.label) this.label.visible = false; this.lv = w.lv;
     for (const p of this.props) if (p.seen || p.to || p.up) this.mend(p); for (const b of this.lamps) if (b.seen) { b.seen = 0; b.wire.visible = b.on.visible = true; for (const q of b.beams) q.visible = true; } for (const d of this.decos) d.g.visible = true; this.sync(w);
   }
-  private mend(p: Prop) { for (const g of p.wheels ?? []) g.visible = true; p.seen = 0; p.parts = null; p.left = []; p.a = p.v = p.to = p.dy = p.up = p.spin = 0; p.root.rotation = 0; p.root.position.copyFrom(p.root.pivot); p.root.visible = true; p.root.tint = 0xffffff; if (!p.motor) again(p.l, again(p.shade, p.g.clear())); }
+  private mend(p: Prop) { for (const g of p.wheels ?? []) g.visible = true; p.seen = 0; p.parts = null; p.left = []; p.a = p.v = p.to = p.dy = p.up = p.spin = p.ox = 0; if (p.fly) { p.fly = false; this.root.addChild(p.root); } p.root.rotation = 0; p.root.position.copyFrom(p.root.pivot); p.root.visible = true; p.root.tint = 0xffffff; if (!p.motor) again(p.l, again(p.shade, p.g.clear())); }
   /** Catch up with anything that happened while nobody was looking. */
   private sync(w: World) {
     for (const p of this.props) { const n = w.harm[p.q.i] ?? 0; if (n < p.seen) this.mend(p); if (n > p.seen) this.hit(p, n, (Math.random() - 0.5) * 6, -2, true); }
     this.lamps.forEach((b, k) => { const q = things(this.lv).filter((o) => o.k === 'lamp')[k]; if (q && (w.harm[q.i] ?? 0) > b.seen) this.pop(b, 0, 0, true); });
   }
   // ---------------------------------------------------------------- breaking
-  private fling(p: Part, i: number, of: Stuff, vx: number, vy: number, quiet: boolean, extra: Partial<Piece> = {}) {
+  private fling(p: Part, i: number, of: Stuff, vx: number, vy: number, quiet: boolean, extra: Partial<Piece> = {}, from?: [number, number]) {
     const w = Math.max(0.05, wide(p)), h = Math.max(0.05, tall(p)), cx = (p.x0 + p.x1) / 2, cy = (p.y0 + p.y1) / 2, k = clamp(0.42 / Math.max(w, h), 0.45, 1.5), g = again(p.s, new Graphics()); g.pivot.set(cx, cy); g.position.set(cx, cy);
-    const o: Piece = { g, i, x: cx / S, y: cy / S, vx: vx * rnd(0.45, 1.05) * (0.6 + k * 0.4) + rnd(-1.6, 1.6) * k, vy: vy * rnd(0.4, 1.1) + rnd(-2.6, 0.4) * k, r: 0, vr: rnd(2, 8) * k * (Math.sign(vx) || (Math.random() < 0.5 ? -1 : 1)), w, h, t: 0, age: 0, floor: 0, fx: 1e9, still: false, hits: 0, of, ...extra };
+    const o: Piece = { g, i, x: cx / S, y: cy / S, vx: vx * rnd(0.45, 1.05) * (0.6 + k * 0.4) + rnd(-1.6, 1.6) * k, vy: vy * rnd(0.4, 1.1) + rnd(-2.6, 0.4) * k, r: 0, vr: rnd(2, 8) * k * (Math.sign(vx) || (Math.random() < 0.5 ? -1 : 1)), w, h, t: 0, age: 0, floor: 0, fx: 1e9, still: false, hits: 0, of, ...extra }; if (from) { o.x += from[0]; o.y += from[1]; }
     if (quiet) { o.x += rnd(-0.7, 0.7) + Math.sign(vx) * 0.4; if (this.yard.solid(o.x, o.y)) o.x = cx / S; o.r = o.h > o.w * 1.3 ? 1.571 : 0; o.floor = this.yard.floor(o.x, o.y); o.y = o.floor - this.deep(o); this.settle(o); } else this.live.addChild(g); this.pieces.push(o); return o;
   }
   /** Walls, shut doors and glass: anything between here and there. */
@@ -126,17 +127,23 @@ export class Wreck {
   private land(w: World, x: number, y: number) { let f = this.yard.floor(x, y); w.lv.panes.forEach((p, i) => { if (p.flat && w.panes[i].st !== 2 && x > p.x0 && x < p.x1 && p.y0 >= y - 0.05 && p.y0 < f) f = p.y0; }); return f; }
   private deep(o: Piece) { return o.round ? o.w / 2 : (Math.abs(Math.sin(o.r)) * o.w + Math.abs(Math.cos(o.r)) * o.h) / 2 - 0.02; }
   private settle(o: Piece) { o.still = true; o.vx = o.vy = o.vr = 0; o.g.position.set(o.x * S, o.y * S); o.g.rotation = o.r; this.rubble.addChild(o.g); }
-  private hit(p: Prop, n: number, vx: number, vy: number, quiet: boolean) {
-    const { q } = p, was = p.seen, done = n >= q.hp; if (n <= was) return; p.seen = n; const big = q.hp >= 5;
+  private hit(p: Prop, n: number, vx: number, vy: number, quiet: boolean, ox = 0, oy = 0) {
+    const far = Math.abs(ox) > 0.4; if (p.fly) { p.fly = false; this.root.addChild(p.root); p.spin = 0; p.ox = p.motor ? ox : 0; this.place(p); }
+    const q = far ? { ...p.q, x: p.q.x + ox, x0: p.q.x0 + ox, x1: p.q.x1 + ox, y0: p.q.y0 + oy, y1: p.q.y1 + oy } : p.q, was = p.seen, done = n >= q.hp; if (n <= was) return; p.seen = n; const big = q.hp >= 5;
     if (p.motor) { p.v += clamp(vx, -9, 9) * 0.02; if (done) { p.to = (vx < 0 ? -1 : 1) * 0.045; p.dy = 0.21; p.root.tint = 0x7c8092; for (const g of p.wheels!) g.visible = false; } if (!quiet) { this.spew(q, vx, vy, done); if (done) for (const u of [-1.2, 1.2]) this.wheel(q, q.x + u, vx, vy); } if (quiet) { p.a = p.to; this.place(p); } return; }
     if (!p.parts) { p.parts = parts(p.l, q.of); p.left = p.parts.slice().sort((a, b) => size(b) - size(a)); if (big) { const A = p.left[0] ? size(p.left[0]) : 1; p.left.sort((a, b) => (size(b) > A * 0.5 ? 1 : 0) - (size(a) > A * 0.5 ? 1 : 0)); } }
-    const keep = done ? (big ? p.left.filter((o) => size(o) > 0.3 && o.y1 / S > q.y1 - 0.5).slice(0, 3) : []) : p.left.slice(0, Math.max(1, Math.ceil(p.parts.length * (1 - (n / q.hp) * 0.62)))), out = p.left.filter((o) => !keep.includes(o)); p.left = keep;
+    const keep = done ? (big && !far ? p.left.filter((o) => size(o) > 0.3 && o.y1 / S > q.y1 - 0.5).slice(0, 3) : []) : p.left.slice(0, Math.max(1, Math.ceil(p.parts.length * (1 - (n / q.hp) * 0.62)))), out = p.left.filter((o) => !keep.includes(o)); p.left = keep;
     p.g.clear(); if (keep.length) again(p.parts.filter((o) => keep.includes(o)).flatMap((o) => o.s), p.g); else p.root.visible = false; if (done && big) p.root.tint = 0x868a9c;
     const hung = q.y1 < q.y - 0.3; if (keep.length) { p.to = clamp((hung ? 0.2 : 0.045) * (Math.sign(vx) || 1) * (hung ? Math.random() + 0.5 : 1), -0.3, 0.3); if (hung) p.to = Math.abs(p.to); p.v += clamp(vx, -9, 9) * (hung ? 0.3 : 0.12); if (quiet) p.a = p.to; this.place(p); }
-    const top = q.y0, H = Math.max(0.3, q.y1 - q.y0); for (const o of out) { const up = 1 - ((o.y0 + o.y1) / 2 / S - top) / H; this.fling(o, q.i, q.of, vx * (0.55 + up * 0.65), vy * (0.6 + up * 0.5), quiet, { heavy: size(o) > 0.35 && q.of !== 'soft' && q.of !== 'cloth' && q.of !== 'paper' }); }
+    const H = Math.max(0.3, q.y1 - q.y0); for (const o of out) { const up = 1 - ((o.y0 + o.y1) / 2 / S - p.q.y0) / H; this.fling(o, q.i, q.of, vx * (0.55 + up * 0.65), vy * (0.6 + up * 0.5), quiet, { heavy: size(o) > 0.35 && q.of !== 'soft' && q.of !== 'cloth' && q.of !== 'paper' }, far ? [ox, oy] : undefined); }
     if (!quiet) this.spew(q, vx, vy, done); this.trim();
   }
-  private place(p: Prop) { p.root.rotation = p.a + p.spin; p.root.position.set(p.root.pivot.x, p.root.pivot.y + (p.dy - p.up) * S); }
+  private place(p: Prop) { p.root.rotation = p.a + p.spin; p.root.position.set(p.root.pivot.x + p.ox * S, p.root.pivot.y + (p.dy - p.up) * S); }
+  /** End over end, in front of everybody. */
+  private soar(w: World) {
+    for (const o of w.k.flown) { const p = this.of(o.i); if (!p || p.seen >= p.q.hp) continue; if (!p.fly) { p.fly = true; this.live.addChild(p.root); } const [x, y] = flownTo(o), f = Math.sign(o.x2 - o.x) || 1, r = o.t < 0 ? -f * 0.12 * Math.sin((o.t + 0.12) * 60) : f * o.t * (9 - Math.min(5, (p.q.y1 - p.q.y0) * 1.6)), c = [p.root.pivot.x / S - p.q.x, p.root.pivot.y / S - (p.q.y0 + p.q.y1) / 2]; p.root.rotation = r; p.root.position.set((x + c[0] * Math.cos(r) - c[1] * Math.sin(r)) * S, (y + c[0] * Math.sin(r) + c[1] * Math.cos(r)) * S); }
+    for (const p of this.props) if (p.fly && !w.k.flown.some((o) => o.i === p.q.i)) { p.fly = false; this.root.addChild(p.root); this.place(p); }
+  }
   private wheel(q: Thing, x: number, vx: number, vy: number) { const g = wheel(0.29, false), k = Math.sign(vx) || 1, o: Piece = { g, i: q.i, x, y: q.y1 - 0.3, vx: vx * rnd(0.5, 0.9) + k * 2, vy: vy * 0.5 - rnd(2, 4), r: 0, vr: k * 14, w: 0.58, h: 0.58, t: 0, age: 0, floor: 0, fx: 1e9, still: false, hits: 0, of: 'metal', heavy: true, round: true }; this.live.addChild(g); this.pieces.push(o); }
   /** What comes out of it. */
   private spew(q: Thing, vx: number, vy: number, done: boolean) {
@@ -175,7 +182,7 @@ export class Wreck {
   // ---------------------------------------------------------------- things happening
   event(w: World, e: Ev) {
     this.tab = joined(w.titles, 'ball'); if (e.k === 'wreck') {
-      const p = this.of(e.i); if (p) { this.hit(p, w.harm[e.i] ?? 0, e.vx, e.vy, false); if (e.done) { this.bill(p.q.cost, e.x, p.q.y0); if (p.q.hp > 1) for (const d of this.decos) if (d.x0 < p.q.x1 + 0.3 && d.x1 > p.q.x0 - 0.3 && d.y0 < p.q.y1 && d.y1 > p.q.y0 - 0.5 && Math.random() < 0.35) this.drop(d, e.vx * 0.3, -1); } return; }
+      const p = this.of(e.i); if (p) { this.hit(p, w.harm[e.i] ?? 0, e.vx, e.vy, false, e.x - p.q.x, e.y - (p.q.y0 + p.q.y1) / 2); if (e.done) { this.bill(p.q.cost, e.x, p.q.y0); if (p.q.hp > 1) for (const d of this.decos) if (d.x0 < p.q.x1 + 0.3 && d.x1 > p.q.x0 - 0.3 && d.y0 < p.q.y1 && d.y1 > p.q.y0 - 0.5 && Math.random() < 0.35) this.drop(d, e.vx * 0.3, -1); } return; }
       const b = this.lampOf(e.i); if (b && !b.seen) { this.pop(b, e.vx, e.vy, false); if (this.sumT > 0) this.bill(85, e.x, b.y + 0.6); } return;
     }
     if (e.k === 'glass') { if (this.sumT > 0) this.bill(380, e.x, e.y - 0.8); return; }
@@ -202,7 +209,7 @@ export class Wreck {
   /** `own`: his clock; `pace`: how fast everybody else's goes. */
   draw(w: World, own: number, pace: number) {
     this.noises = 0; if (w.lv !== this.lv) { this.lv = w.lv; for (const o of this.pieces) if (o.still && this.land(w, o.x, o.y - 0.05) > o.floor + 0.1) { o.still = false; o.fx = 1e9; o.hits = 0; this.live.addChild(o.g); } for (const l of this.leaves) if (l.still) { l.floor = this.yard.floor(l.x, l.y - 0.05); l.still = l.y > l.floor - 0.1; } }
-    this.sync(w); const dt = own * pace; this.time += dt; const hole = w.hole && !w.hole.out ? w.hole : null, a = w.adrift, sweep = this.yard.sweep();
+    this.soar(w); this.sync(w); const dt = own * pace; this.time += dt; const hole = w.hole && !w.hole.out ? w.hole : null, a = w.adrift, sweep = this.yard.sweep();
     // off the floor, for a bit
     const up = a ? hovering(w) : [], mad = possessed(w); for (const p of this.props) { const wild = mad.includes(p.q.i), on = wild || up.includes(p.q); if (on || p.up > 0) { const H = p.q.y1 - p.q.y0, to = !on ? 0 : p.q.y1 < p.q.y - 0.3 ? 0.2 : wild ? clamp(p.q.hp > 4 ? 0.16 : 0.45 + pick(p.q.x, p.q.y, 5) * 0.75, 0.08, Math.max(0.1, 2.9 - H)) : 0.85 + pick(p.q.x, p.q.y, 5) * 0.5, was = p.up; p.up = on ? p.up + (to - p.up) * (1 - Math.exp(-dt * (wild ? 4.5 : 1.7))) : Math.max(0, p.up - dt * 9); if (!on && p.up <= 0 && was > 0) { this.noise('thunk', 0.5); this.yard.burst('dust', 4, p.q.x, p.q.y1 - 0.05, 0, -0.5, 2.6, 0.12, 0.4); } p.spin = wild ? (Math.sin(this.time * 4.3 + p.q.i * 2) * 0.13 + Math.sin(this.time * 29 + p.q.i) * 0.018) * Math.min(1, p.up * 2.5) / Math.max(1, (p.q.x1 - p.q.x0) * 0.8) : p.up <= 0 ? 0 : Math.sin(this.time * 0.9 + p.q.i) * 0.16 * Math.min(1, p.up); this.place(p); } else if (p.v || p.a !== p.to) { p.v += (-150 * (p.a - p.to) - 11 * p.v) * dt; p.a += p.v * dt; if (Math.abs(p.v) < 0.004 && Math.abs(p.a - p.to) < 0.002) { p.v = 0; p.a = p.to; } this.place(p); } }
     for (const p of this.props) if (p.motor && p.seen && p.seen < p.q.hp) p.motor.alpha = w.wail.some((q) => Math.abs(q.x - p.q.x) < 0.1) ? 0.86 + (Math.floor(w.tick / 18) % 2) * 0.14 : 1;

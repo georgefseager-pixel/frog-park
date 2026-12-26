@@ -45,7 +45,7 @@ describe('Zero gravity', () => {
 describe('Magnet', () => {
   it('keeps their guns, then throws the lot at somebody', () => { const w = at(['magnet'], [], 14, [[3, 18, HOT], [4, 21, HOT]]); w.hero.inv = 99; tap(w, 'magnet'); expect([w.guards[3].bare, w.guards[4].bare, w.hero.scrap, w.hero.tool, w.hero.ammo.magnet]).toEqual([true, true, 2, 'magnet', 0]); run(w, 0.4); cast(w, 'magnet', 6); run(w, 0.5); expect(st(w)).toBe('ko'); expect([w.hero.tool, w.hero.scrap]).toEqual([null, 0]); });
   up('magnet.far', 'the ordinary one rattles the furniture; this one brings it with it', () => {
-    const go = (u: string[]) => { const w = at(['magnet'], u, 14, [[3, 17, HOT]]); w.lv = { ...w.lv, props: [...w.lv.props, { k: 'lockers', x: 20, y: Y }] as typeof w.lv.props }; const q = things(w.lv).find((o) => o.k === 'lockers' && o.x === 20); w.hero.inv = 99; if (u.length) expect(lugs(w).map((o) => [o.q.i, o.men])).toEqual([[q!.i, [3]]]); tap(w, 'magnet'); const broke = w.ev.some((e) => e.k === 'wreck' && e.i === q!.i); run(w, 0.5); return [broke, st(w)]; };
+    const go = (u: string[]) => { const w = at(['magnet'], u, 14, [[3, 17, HOT]]); w.lv = { ...w.lv, props: [...w.lv.props, { k: 'lockers', x: 20, y: Y }] as typeof w.lv.props }; const q = things(w.lv).find((o) => o.k === 'lockers' && o.x === 20); w.hero.inv = 99; if (u.length) expect(lugs(w).map((o) => [o.q.i, o.men])).toEqual([[q!.i, [3]]]); tap(w, 'magnet'); run(w, 0.9); return [(w.harm[q!.i] ?? 0) >= q!.hp, st(w)]; };
     expect(go([])[0]).toBe(false); expect(go(['magnet.far'])).toEqual([true, 'ko']);
   });
   up('magnet.men', 'over they come', () => { const w = at(['magnet'], ['magnet.men'], 14, [[3, 20, HOT]]); w.hero.inv = 99; tap(w, 'magnet'); run(w, 0.8); expect(w.guards[3].x).toBeLessThan(17); });

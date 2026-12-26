@@ -56,7 +56,7 @@ export const broken = (what: string): number[] | null => BREAKS[what] ?? null;
 /** Metal, or as good as. */ const RINGS = new Set(['stapler', 'phone', 'bedpan', 'spanner', 'tin', 'plate', 'arm', 'cone']);
 
 /** Something on its way from here to there. */
-interface Flying { what: string; s: number; x: number; y: number; x2: number; y2: number; /** To wherever he's got to by then. */ him: boolean; arc: number; r: number; vr: number; t: number; len: number; /** Rattling, before it goes. */ wait: number; /** Off the mark slowly. */ late: boolean; z: number; end: 'smash' | 'bounce' | 'drop' | 'gone' | 'clank'; seen?: string }
+interface Flying { what: string; s: number; x: number; y: number; x2: number; y2: number; /** To wherever he's got to by then. */ him: boolean; arc: number; r: number; vr: number; t: number; len: number; /** Rattling, before it goes. */ wait: number; /** Off the mark slowly. */ late: boolean; /** He's felt it already, so it had better get there. */ now: boolean; z: number; end: 'smash' | 'bounce' | 'drop' | 'gone' | 'clank'; seen?: string }
 /** Something with nobody holding it. */
 interface Loose { what: string; s: number; x: number; y: number; vx: number; vy: number; r: number; vr: number; t: number; max: number; /** Weightless for this much longer, and how high it's going. */ up: number; high: number; ph: number; hits: number; z: number }
 /** Where he was a moment ago. */
@@ -73,7 +73,7 @@ export class Flair {
   /** Bullets, stopped in the air. */ private caught: { a: number; t: number; spin: number }[] = []; private time = 0;
   clear() { this.fly = []; this.loose = []; this.shades = []; this.beams = []; this.dashes = []; this.pools = []; this.tugs = []; this.cones = []; this.caught = []; }
   /** Send something from one place to another. */
-  send(what: string, x: number, y: number, x2: number, y2: number, o: Partial<Flying> = {}) { if (this.fly.length < 40) this.fly.push({ what, s: 0, x, y, x2, y2, him: false, arc: 0.12, r: Math.random() * 6, vr: 22, t: 0, len: 0.16, wait: 0, late: false, z: 1, end: 'bounce', ...o }); }
+  send(what: string, x: number, y: number, x2: number, y2: number, o: Partial<Flying> = {}) { if (this.fly.length < 40) this.fly.push({ what, s: 0, x, y, x2, y2, him: false, arc: 0.12, r: Math.random() * 6, vr: 22, t: 0, len: 0.16, wait: 0, late: false, now: false, z: 1, end: 'bounce', ...o }); }
   /** Let go of something. */
   let(what: string, x: number, y: number, vx: number, vy: number, o: Partial<Loose> = {}) { if (this.loose.length < 60) this.loose.push({ what, s: 0, x, y, vx, vy, r: 0, vr: (Math.random() - 0.5) * 16, t: 0, max: 5, up: 0, high: 0, ph: Math.random() * 6, hits: 0, z: 1, ...o }); }
   /** Leave one of himself behind. */
@@ -106,11 +106,11 @@ export class Flair {
     this.pools = this.pools.filter((q) => q.t < 1); this.beams = this.beams.filter((q) => q.t < 1); this.dashes = this.dashes.filter((q) => q.t < 1); this.shades = this.shades.filter((q) => q.t < 1); this.cones = this.cones.filter((q) => q.t < 1);
   }
   /** In front of everybody: `slow` is the world's time, `real` is his. */
-  front(g: Graphics, slow: number, real: number, o: Around) {
+  front(g: Graphics, slow: number, real: number, o: Around, clock = real) {
     for (const q of this.tugs) { q.t += real * 3.4; const k = 1 - q.t; if (k <= 0) continue; const dx = q.x2 - q.x, dy = q.y2 - q.y, m = Math.hypot(dx, dy) || 1, n = Math.max(5, Math.round(m * 2)); for (const [w, c, a] of [[9, 0x7fd4ff, 0.35], [3, 0xffffff, 0.95]] as const) { g.moveTo(q.x * S, q.y * S); for (let i = 1; i <= n; i++) { const u = i / n, j = Math.sin(u * 9 + q.seed - this.time * 30) * 0.13 * Math.sin(u * Math.PI); g.lineTo((q.x + dx * u - (dy / m) * j) * S, (q.y + dy * u + (dx / m) * j) * S); } g.stroke({ width: w * k, color: c, alpha: a, cap: 'round' }); } g.circle(q.x2 * S, q.y2 * S, (0.35 + (1 - k) * 0.5) * S).stroke({ width: 6 * k, color: 0x7fd4ff }); }
     this.tugs = this.tugs.filter((q) => q.t < 1);
     for (const q of this.fly) {
-      const dt = q.him ? real : slow; if (q.wait > 0) { q.wait -= dt; const j = () => (Math.random() - 0.5) * 0.09; if (q.what !== 'glob') this.one(g, q.what, q.s, q.x + j(), q.y + j(), q.r + j() * 4, 1, q.z); continue; }
+      const dt = q.now ? clock : q.him ? real : slow; if (q.wait > 0) { q.wait -= dt; const j = () => (Math.random() - 0.5) * 0.09; if (q.what !== 'glob') this.one(g, q.what, q.s, q.x + j(), q.y + j(), q.r + j() * 4, 1, q.z); continue; }
       q.t += dt / q.len; const u = Math.min(1, q.t), e = q.late ? u * u : u, X2 = q.him ? o.him[0] : q.x2, Y2 = q.him ? o.him[1] : q.y2, x = lerp(q.x, X2, e), y = lerp(q.y, Y2, e) - Math.sin(e * Math.PI) * q.arc; q.r += q.vr * dt; if (u < 1) { this.one(g, q.what, q.s, x, y, q.r, 1, q.z); continue; }
       const d = Math.sign(X2 - q.x) || 1, b = BREAKS[q.what]; if (q.end === 'gone') { if (q.seen) o.sound(q.seen); continue; } if (q.end === 'smash' && b) { o.bits(15, x, y, -d * 1.6, -2.4, b); o.sound('crockery'); continue; }
       if (q.end !== 'drop') o.sound(q.what === 'slug' || q.what === 'coin' ? 'tink' : RINGS.has(q.what) ? 'clank' : 'thunk'); this.let(q.what, x - d * 0.06, y, q.what === 'coin' ? 0 : q.end === 'drop' ? d * 0.5 : -d * (1.2 + Math.random() * 1.6), q.end === 'drop' ? -0.6 : -2.6 - Math.random() * 1.4, { s: q.s, r: q.r, vr: -d * (5 + Math.random() * 7), z: q.z, max: q.what === 'coin' ? 1.4 : 5 });

@@ -241,6 +241,7 @@ export class Sound {
       case 'full': this.o('sawtooth', 94, 66, 0.46, 0.26); this.o('square', 62, 45, 0.46, 0.1); this.n(0.42, 'lowpass', 430, 190, 0.35, 5); break;
       case 'haunt': this.o('sine', 330, 640, 0.75, 0.11); this.o('sine', 640, 280, 0.9, 0.11, 0.6); this.n(1.4, 'bandpass', 480, 1500, 0.2, 5); this.o('sine', 55, 48, 1.2, 0.3); break;
       case 'judder': for (let i = 0; i < 4; i++) this.n(0.03, 'bandpass', 420 + Math.random() * 500, 260, 0.34, 3, i * 0.05 + Math.random() * 0.02); this.o('sine', 130, 80, 0.08, 0.16); break;
+      case 'hefted': this.n(0.34, 'bandpass', 260, 900, 0.4, 1.4); this.o('triangle', 90, 150, 0.26, 0.12); break;
       case 'hurled': this.n(0.14, 'lowpass', 1800, 150, 0.95); this.o('sine', 145, 38, 0.28, 0.85); this.n(0.26, 'bandpass', 900, 300, 0.45, 1, 0.03); break;
       case 'laid': this.n(0.05, 'bandpass', 1900, 1300, 0.3, 2, 0.12); this.o('square', 300, 230, 0.05, 0.06, 0.12); break;
       case 'shark': this.o('sine', 1250, 1250, 0.05, 0.12); this.n(0.06, 'lowpass', 1000, 200, 0.55, 1, 0.09); this.o('sawtooth', 62, 96, 0.3, 0.2, 0.05); break;

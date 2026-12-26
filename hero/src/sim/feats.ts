@@ -18,13 +18,16 @@ export interface FeatS {
   /** How long you're as light as they are. */ drift: number;
   /** Strung up, floor to ceiling. */ webs: Web[];
   /** All the breath you've got. */ gale: Gale | null;
+  /** Furniture on its way to somebody. */ flown: Flown[];
 }
+/** `i`: which bit of furniture. `through`: it carries on, whoever it hits. `hush`: nobody comes to see what that was. */
+export interface Flown { i: number; x: number; y: number; x2: number; y2: number; t: number; T: number; met: number[]; through: boolean; hush: boolean; /** Who it's after, or -1. */ to: number }
 /** `n`: how many more it'll hold. `saw`: who watched you do it, and `pull`: how far they've got with taking it down. */
 export interface Web { x: number; y0: number; y1: number; n: number; saw: number[]; pull: number; who: number }
 /** From where, how much longer, which ways, how far it's got each way, and whether it's still going. `up`: with nothing under your feet. */
 export interface Gale { x: number; y: number; t: number; ways: number[]; far: number[]; on: boolean[]; up: boolean; met: number[]; /** Who's gone out of the window. */ over: number; /** And who saw that, and got hold of something. */ grip: number[] }
-export const feat0 = (): FeatS => ({ live: [], hired: null, carry: null, drift: 0, webs: [], gale: null });
-export const feat1 = (k: FeatS): FeatS => ({ live: k.live, hired: k.hired && { ...k.hired }, carry: k.carry && { ...k.carry }, drift: k.drift, webs: k.webs.length ? k.webs.map((q) => ({ ...q })) : k.webs, gale: k.gale && { ...k.gale } });
+export const feat0 = (): FeatS => ({ live: [], hired: null, carry: null, drift: 0, webs: [], gale: null, flown: [] });
+export const feat1 = (k: FeatS): FeatS => ({ live: k.live, hired: k.hired && { ...k.hired }, carry: k.carry && { ...k.carry }, drift: k.drift, webs: k.webs.length ? k.webs.map((q) => ({ ...q })) : k.webs, gale: k.gale && { ...k.gale }, flown: k.flown.length ? k.flown.map((q) => ({ ...q })) : k.flown });
 const nope = (w: World) => fx(w, 'empty', w.hero.x, w.hero.y - 1), cold = (g: Guard) => ['calm', 'curious', 'search'].includes(g.st);
 /** Which of these you mean. There may be five of them that way, so how far you point counts, too. */
 export function meant<Q extends { x: number; y: number }>(w: World, l: Q[], dx: number, dy: number, near = 1.4): Q | null {
@@ -122,7 +125,18 @@ export function lugs(w: World): Lug[] {
   return things(w.lv).filter((q) => q.of === 'metal' && q.hp <= 4 && whole(w, q) && Math.hypot(q.x - x, mid(q) - y) < pulls(w) && Math.abs(q.x - x) > 1 && clear(w, x, y, q.x, mid(q))).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x)).slice(0, 3)
     .map((q) => ({ q, men: w.guards.filter((g) => fair(w, g) && g.st !== 'yield' && segBox(q.x, mid(q), x - q.x, y - mid(q), { x0: g.x - 0.35, x1: g.x + 0.35, y0: g.y - 1.8, y1: g.y }) <= 1).map((g) => g.id) }));
 }
-export function lug(w: World) { const h = w.hero; for (const { q, men } of lugs(w)) { const d = Math.sign(h.x - q.x) || 1; fx(w, 'lugged', q.x, (q.y0 + q.y1) / 2, q.i); harm(w, q, 9, d * 12, -4, true); for (const i of men) { const g = w.guards[i]; if (!upright(g)) continue; fx(w, 'pounce', g.x, g.y - 1, 9, g.id); ram(w, g, d * 7, -4); } } }
+export function lug(w: World) { const h = w.hero; for (const { q } of lugs(w)) { const d = Math.sign(h.x - q.x) || 1; fx(w, 'lugged', q.x, (q.y0 + q.y1) / 2, q.i); hurl(w, q, h.x - d * 1.1, h.y - 1, true); } }
+/** Up it gets, and off it goes. */
+export function hurl(w: World, q: Thing, x2: number, y2: number, through = false, hush = false, to = -1) { const x = q.x, y = (q.y0 + q.y1) / 2; w.k.flown = [...w.k.flown.filter((o) => o.i !== q.i), { i: q.i, x, y, x2, y2, t: -0.12, T: Math.max(0.1, Math.hypot(x2 - x, y2 - y) / 21), met: [], through, hush, to }]; }
+/** Where it's got to, this long after it set off. */
+export function flownTo(q: Flown, t = q.t): [number, number] { const k = Math.max(0, Math.min(1, t / q.T)), up = t < 0 ? (t + 0.12) * 2 : 0.24 * (1 - k); return [q.x + (q.x2 - q.x) * k, q.y + (q.y2 - q.y) * k - up]; }
+function stepFlown(w: World) {
+  if (!w.k.flown.length) return; w.k.flown = w.k.flown.filter((o) => {
+    const q = things(w.lv).find((p) => p.i === o.i); if (!q || !whole(w, q)) return false; const [a, b] = flownTo(o), him = w.guards[o.to]; if (him && fair(w, him) && Math.abs(him.y - 1 - o.y2) < 1) { o.x2 = him.x; o.y2 = him.y - 1; } o.t += DT; if (o.t < 0) return true; const [x, y] = flownTo(o), f = Math.sign(o.x2 - o.x) || 1, W = Math.min(1, (q.x1 - q.x0) / 2) * 0.6 + 0.35; let stop = o.t >= o.T || !clear(w, a, b, x, y);
+    for (const g of w.guards) if (!stop && fair(w, g) && g.st !== 'yield' && g.stair < 0 && !o.met.includes(g.id) && Math.abs(g.x - x) < W && y > g.y - 2.3 && y < g.y + 0.4 && (g.x - o.x) * f > 0) { o.met = [...o.met, g.id]; fx(w, 'hurled', g.x, g.y - 1, o.i, g.id); const din = w.din; ram(w, g, f * (o.hush ? 5 : o.through ? 8 : 11), o.hush ? -2 : -4); if (o.hush) w.din = din; if (!o.through) stop = true; }
+    if (!stop) return true; let F = y; while (F < y + 6 && !under(w, x, F)) F += 0.1; const dx = x - q.x, din = w.din, n = w.ev.length; harm(w, { ...q, x, x0: q.x0 + dx, x1: q.x1 + dx, y0: F - (q.y1 - q.y0), y1: F }, 9, f * 9, -3, true); for (const e of w.ev.slice(n)) if (e.k === 'wreck' && e.i === q.i) e.y = y; if (o.hush) w.din = din; return false;
+  });
+}
 
 // ---------------------------------------------------------------- Pounce
 
@@ -200,4 +214,4 @@ export function apt(w: World, k: PowerId): boolean {
 
 /** Once everybody's moved. */
 export const stepSnags = stepWebs;
-export function stepFeats(w: World) { stepHired(w); stepTricks(w); stepGale(w); if (w.k.drift > 0 && (w.k.drift -= DT) <= 0) { w.k.drift = 0; if (w.hero.st === 'air') w.hero.peak = w.hero.y; fx(w, 'landed', w.hero.x, w.hero.y - 0.9); } }
+export function stepFeats(w: World) { stepHired(w); stepTricks(w); stepGale(w); stepFlown(w); if (w.k.drift > 0 && (w.k.drift -= DT) <= 0) { w.k.drift = 0; if (w.hero.st === 'air') w.hero.peak = w.hero.y; fx(w, 'landed', w.hero.x, w.hero.y - 0.9); } }

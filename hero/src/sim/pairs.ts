@@ -3,6 +3,7 @@ import { nookOf, roomy } from './famous';
 import { goat } from './goat';
 import { away } from './stow';
 import { clamp, segBox } from './geom';
+import { hurl } from './feats';
 import { harm, things, whole } from './wreck';
 import { dash } from './kit';
 import { shielded } from './lord';
@@ -70,11 +71,11 @@ export function blast(w: World, x: number, y: number) { blow(w, x, y, has(w, 'ro
 function kid(w: World, x: number, y: number) {
   for (const [a, b] of [[0, 0], [0, 0.6], [0, -0.6], [-0.7, 0], [0.7, 0], [-0.7, 0.7], [0.7, 0.7]]) { let Y = y + b; if (!free(w, x + a, Y, 1)) continue; for (let n = 0; n < 60 && free(w, x + a, Y + 0.1, 1); n++) Y += 0.1; const p = prey(w, x + a, Y); w.goats = [...w.goats, goat(w.tick * 4 + w.goats.length, x + a, y + b, p ? Math.sign(p.x - x) || 1 : w.hero.f)]; pair(w, 'x.goat', x, y); return; }
 }
-/** You've got him by the collar, and he's not enjoying the view. */
+/** You've got him by the wrist, and he's not enjoying the view. */
 function lug(w: World) {
   const h = w.hero, o = w.guards[h.lug]; if (h.lug >= 0) {
     if (!o || o.st !== 'held' || h.st !== 'fly') { h.lug = -1; if (o && o.st === 'held') { stun(o, 1.5); o.vx = h.vx * 0.5; o.vy = Math.max(0, h.vy * 0.5); o.top = o.y; } return; }
-    const d = [1, 0.8, 0.6, 0.4, 0.2, 0].find((k) => free(w, h.x, h.y + k, 1 + k * 0.4)) ?? 0; Object.assign(o, { x: h.x, y: h.y + d, top: h.y + d, vx: 0, vy: 0, f: h.f, seen: false, aimT: 0 }); return;
+    const d = [1.35, 1.1, 0.8, 0.6, 0.4, 0.2, 0].find((k) => free(w, h.x, h.y + k, 1 + k * 0.4)) ?? 0; Object.assign(o, { x: h.x, y: h.y + d, top: h.y + d, vx: 0, vy: 0, f: h.f, seen: false, aimT: 0 }); return;
   }
   if (h.st !== 'fly' || w.x.bee > 0 || !has(w, 'x.hand')) return; const g = w.guards.find((q) => fair(w, q) && plain(q) && q.st !== 'yield' && !gripped(q) && Math.abs(q.x - h.x) < 0.65 && h.y > q.y - 2 && h.y - h.h < q.y - 0.3); if (!g) return;
   if (armed(g)) disarm(w, g); offFlight(w, g); clean(g); stun(g, 1); g.st = 'held'; h.lug = g.id; pair(w, 'x.hand', g.x, g.y - 1); fx(w, 'grab', g.x, g.y - 1.2, 0, g.id); say(w, g, ['Put me down!', 'I don\u2019t like heights!', 'Not up!'][(g.id + w.tick) % 3]);
@@ -128,9 +129,10 @@ function stepCrates(w: World) {
 // ---------------------------------------------------------------- talk
 
 /** Whatever you've just made say something. */
-export function threw(w: World, x: number, y: number) {
-  const h = w.hero; if (has(w, 'x.words') && (h.ammo.mind ?? 0) > 0) { const g = mouth(w, x, y), o = g && beside(w, g); if (g && o) { h.ammo.mind!--; o.grudge = g.id; o.sulk = 6; g.f = Math.sign(o.x - g.x) || g.f; g.waitT = Math.max(g.waitT, 3); pair(w, 'x.words', g.x, g.y - 1.6); say(w, g, ['I had your sandwich.', 'Is that a wig?', 'Your team\u2019s rubbish.', 'I\u2019ve met your sister.'][(g.id + w.tick) % 4]); return; } }
-  if (has(w, 'x.psst') && (h.ammo.peek ?? 0) > 0) { const q = speaking(w, x, y); if (q) { h.ammo.peek!--; w.x.psst = { i: q.i, t: 9 }; pair(w, 'x.psst', q.x, q.y); fx(w, 'judder', q.x, q.y, q.i); } }
+export function threw(w: World, x: number, y: number): number {
+  const h = w.hero; if (has(w, 'x.words') && (h.ammo.mind ?? 0) > 0) { const g = mouth(w, x, y), o = g && beside(w, g); if (g && o) { h.ammo.mind!--; o.grudge = g.id; o.sulk = 6; g.f = Math.sign(o.x - g.x) || g.f; g.waitT = Math.max(g.waitT, 3); pair(w, 'x.words', g.x, g.y - 1.6); say(w, g, ['I had your sandwich.', 'Is that a wig?', 'Your team\u2019s rubbish.', 'I\u2019ve met your sister.'][(g.id + w.tick) % 4]); return 1; } }
+  if (has(w, 'x.psst') && (h.ammo.peek ?? 0) > 0) { const q = speaking(w, x, y); if (q) { h.ammo.peek!--; w.x.psst = { i: q.i, t: 9 }; pair(w, 'x.psst', q.x, q.y); fx(w, 'judder', q.x, q.y, q.i); return 2; } }
+  return 0;
 }
 /** Whose mouth it would come out of. */
 export const mouth = (w: World, x: number, y: number) => w.guards.filter((g) => fair(w, g) && plain(g) && g.stair < 0 && !gripped(g) && g.st !== 'stun' && Math.abs(g.x - x) < 0.8 && y > g.y - 2.3 && y < g.y + 0.2).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0] ?? null;
@@ -282,8 +284,8 @@ export const movable = (w: World) => things(w.lv).filter((q) => whole(w, q) && q
 /** Whoever it would hit, if you threw it. */
 export const target = (w: World, q: { x: number; y1: number }) => w.guards.filter((o) => fair(w, o) && o.stair < 0 && o.st !== 'yield' && Math.abs(o.y - q.y1) < 1 && Math.abs(o.x - q.x) > 0.3 && Math.abs(o.x - q.x) < 9 && clear(w, q.x, o.y - 1, o.x, o.y - 1)).sort((a, b) => Math.abs(a.x - q.x) - Math.abs(b.x - q.x))[0] ?? null;
 export function heft(w: World, i: number) {
-  const h = w.hero, q = things(w.lv).find((o) => o.i === i); if (!q) return; const g = target(w, q), f = g ? Math.sign(g.x - q.x) || 1 : Math.sign(q.x - h.x) || 1; fx(w, 'hurled', q.x, q.y1 - 0.9, i, g ? g.id : undefined); harm(w, q, 9, f * 13, -5, true); if (!g) return;
-  pair(w, 'x.moving', q.x, q.y1 - 0.9); ram(w, g, f * 11, -4); h.wait.tele = T.spent;
+  const h = w.hero, q = things(w.lv).find((o) => o.i === i); if (!q) return; const g = target(w, q), f = g ? Math.sign(g.x - q.x) || 1 : Math.sign(q.x - h.x) || 1, y = (q.y0 + q.y1) / 2; fx(w, 'hefted', q.x, y, i); if (!g) return hurl(w, q, q.x + f * 7 * reach(w, q.x, y, f * 7, 0), y);
+  pair(w, 'x.moving', q.x, q.y1 - 0.9); hurl(w, q, g.x, g.y - 1, false, false, g.id); h.wait.tele = T.spent;
 }
 /** He's behind you, holding on. */
 export const pushed = (w: World) => { const h = w.hero, p = w.pal; return h.seat >= 0 && has(w, 'x.push') && !!p && p.st === 'up' && !p.flew && Math.hypot(p.x - h.x, p.y - h.y) < 1.6; };

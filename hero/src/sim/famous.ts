@@ -4,6 +4,7 @@ import { harm, things, whole, type Thing } from './wreck';
 import { isDying } from './mend';
 import { away } from './stow';
 import { clamp } from './geom';
+import { hurl } from './feats';
 import { pair } from './pairs';
 import { release } from './beasts';
 import { gulp } from './tricks';
@@ -112,7 +113,7 @@ function stepHaunt(w: World) {
   const q = w.haunt; if (!q) return; const age = T.hauntTime - q.t; q.t -= DT; if (q.t <= 0 || w.over) { w.haunt = null; return; } if (age < 0.35) return; // it gives them a moment to look round
   const l = hauntMen(w, q); let n = 0; for (const g of l) { scare(w, g, q); if (n++ < 2 && age < 1) say(w, g, one(MOVES, g.id + w.tick + n)); }
   const din = w.din, all = things(w.lv).filter((t) => t.x > q.x0 && t.x < q.x1 && t.y1 > q.y0 && t.y0 < q.y1); if (w.tick % 17 === 0 && all.length) { const t = one(all, w.tick / 17 + w.tick * 0.37), d = (w.tick / 17) % 2 < 1 ? 1 : -1; if (whole(w, t)) harm(w, t, t.k === 'lamp' ? 1 : 2, d * 8, -5, true); fx(w, 'judder', t.x, (t.y0 + t.y1) / 2, t.i); } w.din = din; // nobody comes to look. They know what it is
-  if (has(w, 'haunt.last') && !q.done && age > 0.9) { const left = w.guards.filter((g) => fair(w, g) && g.shy > 0 && g.stair < 0 && inside(q, g)); if (left.length === 1 || age > 2.4) { const g = left[0]; q.done = true; if (!g) return; const t = all.filter((o) => o.k !== 'lamp' && Math.abs(o.y1 - g.y) < 1).sort((a, b) => Math.abs(a.x - g.x) - Math.abs(b.x - g.x))[0], d = t ? Math.sign(g.x - t.x) || 1 : g.f; fx(w, 'hurled', t ? t.x : g.x - d * 3, g.y - 1.2, t ? t.i : -1, g.id); if (t) harm(w, t, 9, d * 13, -5, true); w.din = din; ram(w, g, d * 11, -4); } }
+  if (has(w, 'haunt.last') && !q.done && age > 0.9) { const left = w.guards.filter((g) => fair(w, g) && g.shy > 0 && g.stair < 0 && inside(q, g)); if (left.length === 1 || age > 2.4) { const g = left[0]; q.done = true; if (!g) return; const t = all.filter((o) => o.k !== 'lamp' && whole(w, o) && Math.abs(o.y1 - g.y) < 1).sort((a, b) => Math.abs(a.x - g.x) - Math.abs(b.x - g.x))[0], d = t ? Math.sign(g.x - t.x) || 1 : g.f; if (t) { fx(w, 'hefted', t.x, (t.y0 + t.y1) / 2, t.i); hurl(w, t, g.x, g.y - 1, false, true, g.id); } else { fx(w, 'hurled', g.x - d * 3, g.y - 1.2, -1, g.id); w.din = din; ram(w, g, d * 11, -4); } } }
 }
 
 // ---------------------------------------------------------------- a trapdoor
