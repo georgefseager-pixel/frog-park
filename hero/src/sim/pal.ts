@@ -112,7 +112,7 @@ export interface Drone { x: number; y: number; px: number; py: number; t: number
 /** Hovers at your shoulder and zaps whoever can see you. */
 export function stepDrone(w: World, zap: (g: Guard) => void) {
   const q = w.drone, h = w.hero; if (!q) return; q.px = q.x; q.py = q.y; if ((q.t -= DT) <= 0 || h.st === 'dead' || (w.place && clearance(w, q.x, q.y, 0.2) < 0.02)) { fx(w, 'droned', q.x, q.y); w.drone = null; return; } if (q.cd > 0) q.cd -= DT;
-  const k = 1 - Math.exp(-DT * 5), o = w.decoy && !w.x.lap && has(w, 'x.strings') ? w.decoy : h, X = o.x - o.f * (o === h ? 0.7 : 0.1), Y = o.y - (o === h ? 2 : 2.35) + Math.sin(q.t * 4) * 0.08; q.x += (X - q.x) * k; q.y += (Y - q.y) * k; if (q.cd > 0) return;
+  const k = 1 - Math.exp(-DT * 5), o = w.decoy && !w.x.lap && has(w, 'x.strings') ? w.decoy : h, X = o.x - o.f * (o === h ? 0.7 : 0.1), Y = o.y - (o === h ? 2 : 2.35) + Math.sin(q.t * 4) * 0.08; if (!w.k.scope || w.k.scope.out > 0 || !has(w, 'x.spot')) { q.x += (X - q.x) * k; q.y += (Y - q.y) * k; } if (q.cd > 0) return;
   const g = w.guards.filter((o) => fair(w, o) && o.mind <= 0 && o.st !== 'stun' && o.st !== 'yield' && (o.seen || o.st === 'fight' || o.st === 'threat') && Math.hypot(o.x - q.x, o.y - 1 - q.y) < 9 && clear(w, q.x, q.y, o.x, o.y - 1.2)).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0];
   if (g) { q.cd = 2.2; w.ev.push({ k: 'beam', what: 'bolt', x: q.x, y: q.y, x2: g.x, y2: g.y - 1.1 }); fx(w, 'zapped', g.x, g.y - 1, 0, g.id); zap(g); }
 }

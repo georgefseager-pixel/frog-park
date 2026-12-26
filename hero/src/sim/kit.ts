@@ -1,4 +1,4 @@
-import { ally, amnesia, armed, breakPane, clear, disarm, down, DT, fair, free, fx, gripped, halt, has, HW, kill, killHostage, knockOut, knockThrough, lightsOut, noise, offFlight, ram, ready, reveal, ruthless, say, sleep, smokeSpot, stun, toAir, under, type Cmd, type Guard, type Walker, type World } from './sim';
+import { ally, amnesia, armed, breakPane, clear, down, DT, fair, free, fx, gripped, halt, has, HW, kill, killHostage, knockOut, knockThrough, lightsOut, noise, offFlight, ram, ready, reveal, ruthless, say, sleep, smokeSpot, stun, toAir, under, type Cmd, type Guard, type Walker, type World } from './sim';
 import { bulbs } from './bead';
 import { extras, work, type Extra } from './extras';
 import { clamp, segBox, toward } from './geom';
@@ -104,8 +104,8 @@ export const TALL = 2.1;
 export interface Spot { x: number; y: number; ok: boolean; flat: boolean }
 /** Where one would open: standing on the floor, if there's one just underneath, and hanging in the air if there isn't. */
 export function gateSpot(w: World, dx: number, dy: number): Spot {
-  const h = w.hero, p = smokeSpot(w, dx, dy), one = w.k.gates[0]; let y = p.y + 0.85, flat = false; for (let d = 0; d < 1.5; d += 0.05) if (under(w, p.x, p.y + d)) { y = Math.round((p.y + d) * 100) / 100; break; }
-  for (let d = -0.1; d < 0.1; d += 0.01) if (under(w, p.x, y + d)) { y += d; break; } const floor = under(w, p.x, y); if (has(w, 'portal.trap') && floor && dy > Math.abs(dx) * 0.12 && p.y > y - 0.45) flat = true;
+  const h = w.hero, one = w.k.gates[0], X = h.x + dx, Y = h.y - 0.9 + dy, /* point at a man and it opens right under him */ him = has(w, 'portal.trap') ? w.guards.filter((g) => fair(w, g) && g.stair < 0 && under(w, g.x, g.y) && Math.abs(g.x - X) < 0.9 && Y > g.y - 2.1 && Y < g.y + 0.8 && clear(w, h.x, h.y - 1, g.x, g.y - 0.9)).sort((a, b) => Math.abs(a.x - X) - Math.abs(b.x - X))[0] : undefined, p = him ? { x: him.x, y: him.y - 0.1 } : smokeSpot(w, dx, dy); let y = p.y + 0.85, flat = false; /* anything up to head height and it stands on the floor */ for (let d = 0; d < 1.95; d += 0.05) if (under(w, p.x, p.y + d)) { y = Math.round((p.y + d) * 100) / 100; break; }
+  for (let d = -0.1; d < 0.1; d += 0.01) if (under(w, p.x, y + d)) { y += d; break; } const floor = under(w, p.x, y); if (has(w, 'portal.trap') && floor && (him || dy > Math.abs(dx) * 0.12) && p.y > y - 0.45) flat = true;
   const room = flat || (free(w, p.x, y - 0.002, 1.75) && w.lv.doors.every((d) => Math.abs(d.x - p.x) > 0.3 || Math.abs(d.y - y) > 1)); return { x: p.x, y, flat, ok: room && Math.hypot(p.x - h.x, p.y - h.y + 0.9) > 0.5 && (!one || Math.hypot(one.x - p.x, one.y - y) > 1.3) && w.lv.stairs.every((s) => flat || p.x < Math.min(s.x0, s.x1) + 0.2 || p.x > Math.max(s.x0, s.x1) - 0.2 || y < s.y1 - 0.1 || y > s.y0 + 0.1) };
 }
 interface Flyer { x: number; y: number; px: number; py: number; vx: number; vy: number }
@@ -286,7 +286,7 @@ export function dash(w: World) {
   const h = w.hero, r = w.k.run; h.vx = h.vy = 0; h.peak = h.y; h.inv = Math.max(h.inv, 0.35); if (!r || h.t > 2.5) { w.k.run = null; h.tow = 0; toAir(h); return; } let s = T.flurryRun * DT;
   while (s > 0) {
     const g = w.guards[r.ids[r.n]], [X, Y] = g ? [g.x, g.y] : r.end!, dx = X - h.x, dy = Y - h.y, d = Math.hypot(dx, dy); if (Math.abs(dx) > 0.05) h.f = Math.sign(dx); if (d > s) { h.x += (dx / d) * s; h.y += (dy / d) * s; h.vx = h.f * T.flurryRun; return; } h.x = X; h.y = Y; s -= d;
-    if (g) { if (fair(w, g)) { offFlight(w, g); stun(g, 1.4); g.vx = 0; fx(w, 'cutdown', g.x, g.y - 1.1, r.n, g.id); if (armed(g) && has(w, 'flurry.tie')) disarm(w, g); } r.n++; continue; }
+    if (g) { if (fair(w, g)) { offFlight(w, g); stun(g, 1.4); g.vx = 0; fx(w, 'cutdown', g.x, g.y - 1.1, r.n, g.id); } r.n++; continue; }
     w.k.run = null; w.k.fall = { ids: r.ids, t: 0.42 }; h.tow = 0; h.t = 0; h.h = 1.6; h.vx = 0; if (under(w, h.x, h.y) || under(w, h.x, h.y + 0.02)) h.st = 'ground'; else toAir(h); fx(w, 'pulled', h.x, h.y - 0.9, h.f); return;
   }
 }

@@ -2,7 +2,7 @@ import { meant } from './feats';
 import { goat } from './goat';
 import { pair } from './pairs';
 import { T } from './tuning';
-import { beamUp, canCast, clear, cloneWorld, cutFloor, down, DT, fair, free, fx, goTo, has, knockOut, launch, mindAt, noise, odd, reach, say, sleep, spanOf, steel, step, stun, under, type Guard, type Hostage, type World } from './sim';
+import { beamUp, canCast, clear, cloneWorld, cutFloor, down, DT, fair, free, fx, goTo, has, knockOut, launch, mindAt, noise, odd, reach, say, sleep, spanOf, steel, step, stun, under, upright, type Guard, type Hostage, type World } from './sim';
 import type { Glimpse } from './feats';
 import type { Solid } from './level';
 
@@ -31,7 +31,9 @@ export function abduct(w: World, g: Guard) {
 /** Where the light would put him: the first thing under the sky there, whatever that is, and properly on it. */
 export function setDown(w: World, dx: number): { x: number; y: number; on: number } | null {
   const h = w.hero, B = w.lv.bounds, X = Math.max(B.x0 + 1, Math.min(B.x1 - 1, h.x + Math.max(-T.beamFar, Math.min(T.beamFar, dx)))), y0 = B.y0 - 6, L = B.y1 - y0 + 4, at = (x: number) => y0 + L * reach(w, x, y0, 0, L);
-  for (const d of [0, -0.3, 0.3, -0.6, 0.6]) { const x = X + d, y = at(x); if (y >= y0 + L || Math.abs(at(x - 0.28) - y) > 0.06 || Math.abs(at(x + 0.28) - y) > 0.06 || !free(w, x, y - 0.02, 1.7)) continue; return { x, y, on: w.guards.find((g) => fair(w, g) && Math.abs(g.x - x) < 0.8 && Math.abs(g.y - y) < 0.6)?.id ?? -1 }; } return null;
+  const fit = (x: number) => { const y = at(x); return y >= y0 + L || Math.abs(at(x - 0.28) - y) > 0.06 || Math.abs(at(x + 0.28) - y) > 0.06 || !free(w, x, y - 0.02, 1.7) ? null : y; }, men = w.guards.filter((g) => fair(w, g) && g.id !== w.k.beam?.id && upright(g)), soon = (g: Guard) => g.x + g.vx * 0.7;
+  for (const g of men.filter((g) => Math.abs(soon(g) - X) < 1.4).sort((a, b) => Math.abs(soon(a) - X) - Math.abs(soon(b) - X))) { const y = fit(soon(g)); if (y !== null && Math.abs(g.y - y) < 0.6) return { x: soon(g), y, on: g.id }; } // near enough to somebody: on his head
+  for (const d of [0, -0.3, 0.3, -0.6, 0.6]) { const x = X + d, y = fit(x); if (y !== null) return { x, y, on: men.find((g) => Math.abs(g.x - x) < 0.8 && Math.abs(g.y - y) < 0.6)?.id ?? -1 }; } return null;
 }
 /** What becomes of him there. */
 export function dropView(w: World, dx: number): { x: number; y: number; out: number[]; dead: number[] } | null {
