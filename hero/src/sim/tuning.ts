@@ -4,7 +4,7 @@ export const DEFAULTS = {
   gravity: 22, leapMin: 4, leapMax: 13.2, woundLeap: 0.82,
   coyote: 0.1, wallSlide: 4.5, climb: 3.2, stairTime: 0.75,
   glassSpeed: 5, doorSpeed: 7.5, pounceSpeed: 4,
-  chokeTime: 0.55, punchGap: 0.15, struggle: 4,
+  chokeTime: 0.55, punchGap: 0.15, struggle: 4, /** Let a man up and he's ready for the next one: for how long, how fast he's back on his feet, how long you can sit on him, and how hard he throws you. */ braced: 10, upAgain: 0.35, /** Closer together than this, they're side by side. */ elbow: 0.32, wriggle: 1.2, heaveX: 5.5, heaveY: -3.6,
   slowmo: 0.03, hitstopPounce: 0.07, hitstopKill: 0.11, shake: 1,
   seeLit: 11, seeDim: 5, seeDark: 1.9, noticeNear: 0.35, noticeFar: 0.9,
   aimRaise: 0.25, aimSteady: 0.45, aimLock: 0.1, reload: 0.85,

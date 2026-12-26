@@ -143,6 +143,7 @@ export class Sound {
       case 'tick': this.o('square', 1050, 1000, 0.03, 0.07); break;
       case 'radio': this.n(0.25, 'bandpass', 1900, 1700, 0.35, 4); this.o('square', 880, 880, 0.07, 0.1, 0.24); break;
       case 'execute': this.play('shot'); this.o('sine', 70, 26, 1.1, 0.7, 0.05); break;
+      case 'heave': this.o('sine', 150, 44, 0.22, 0.75); this.n(0.09, 'lowpass', 1100, 200, 0.6); this.n(0.24, 'bandpass', 380, 1100, 0.34, 1, 0.07); break;
       case 'gswing': this.n(0.16, 'bandpass', 500, 1200, 0.32); break;
       case 'leave': this.o('triangle', 294, 196, 0.5, 0.14); break;
       case 'clear': [196, 247, 294, 392].forEach((f, i) => this.o('triangle', f, f, 0.8, 0.17, 0.25 + i * 0.1)); break;
