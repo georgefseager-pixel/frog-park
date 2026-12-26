@@ -580,7 +580,7 @@ This document.
 
 **Added in 0.14.0**
 
-- **Ordinary powers**, weaker than the real ones but handy: Sidekick, Loose change, Frying pan, Fire alarm, Clipboard and Fuse box. Any origin can be offered one now and then.
+- **Ordinary powers**, weaker than the real ones but handy: Sidekick, Loose change, Frying pan, Office chair (Fire alarm until 0.29.0), Clipboard and Fuse box. Any origin can be offered one now and then.
 - **Sidekick.** Follows your exact path. Does nothing until you do; then knocks out if you knock out, kills if you kill. Tap to make him wait. If he dies he's gone for the week.
 - **Nothing**, a new origin. Ordinary powers only, no wildcards.
 - **Two milestones**: win as Nothing; win with your sidekick alive.
@@ -654,12 +654,12 @@ Things to find out by playing:
 | Milestone | Feat | Costume | Power |
 |---|---|---|---|
 | Thirty minutes or less | Finish a call within 20 seconds | Extra olives | Cardboard box (Nothing) |
-| Strike | Five men down in three seconds | League night | Stampede (Animal) |
+| Strike | Five men down in three seconds | League night | Goat (Animal) |
 | Raining men | Three men through windows in one call | Light showers | Huff and puff (Alien) |
 | Own goal | They shoot three of each other in one call | Neutral | Boomerang (Gadgets) |
 | Look, no powers | Everyone down, unseen, no powers | Seen enough | One breath (Trained) |
 | Working from home | Finish a call without going inside | Back in a minute | Black hole (Radiation) |
-| Walk it off | Six men down in one call while hurt | Small print | Bargain (Occult) |
+| Walk it off | Six men down in one call while hurt | Small print | Out of body (Occult) |
 
 - **Danger sense** (Animal, always on, no milestone needed): time slows when somebody's about to shoot you. Once a call
 
@@ -787,9 +787,19 @@ Things to find out by playing:
 - **The hero behind the main menu** picks one man and goes and gets him. He knows which stairs lead there, climbs what's in his way, only leaps when it gets him closer, and gives up on a man he isn't reaching. If he's still stuck, it cuts to a new place. Back-and-forth fell from 47% of what you watch to about 4%. `test/demo.test.ts` keeps it there.
 - **Copy rule:** no echoing sentence pairs ("X. Again.", "They did A. You did B.") and no portentous subtitles. If a line would work under any game's logo, it goes. A joke needs a thing in it: cake, a tailor, a vicar.
 
-**Under discussion: powers that do it all for you**
-- `tools/mash.ts` stands him in one good spot in each of the 13 places and just presses the button. Super strength, the gold standard, beats 0% of the men that way. Stampede beats 43% with one press and 76% fully upgraded; Bargain 42% and 100%; Black hole 26% and 75%; Force field 20% and 62%; Huff and puff 36%; Quick draw 27% and 49%. Holding one direction does the same job for Giant (62%, 71%), and for the upgrades Battering ram (70%), Pass through (63%) and Battering run (53%).
-- Rule to work to: a power can start something with a whole room, or finish one man. Not both.
+**Added in 0.29.0: powers that make you do something, an office chair, a ghost, and Paragon**
+- **The rule:** a power can start something with a whole room, or finish one man. Not both. `tools/mash.ts` measures it: stand in one good spot in each of the 13 places, press the button, count who's beaten. Super strength, the gold standard, scores 0. The office chair gets about one man a go.
+- **Goat** (was Stampede). One goat. It charges anything that moves, you included, and stops when it hits something that doesn't. *Giddy up*: ride it until it's had enough. *More goat*: two at once. *Spare goat*: one more use. One press used to beat 43% of the building; now 29%, and only from the best spot there is.
+- **Black hole.** It drags in men, guns and bullets, then you drag to fire them out whichever way you like. If you don't, it just drops them. *Event horizon*: wider, but no longer through walls. *No returns*: only the first man in stays in.
+- **Quick draw.** Everything stops while you tap two things to shoot. Men, lamps, windows, a crane's load, the rope round a hostage. Nothing gets shot unless you picked it.
+- **Huff and puff.** Anyone close goes flying; the rest stumble. *Draughty*: flying from twice as far.
+- **Debate.** Drag from one man to another. They argue, then fight, and the others come to watch.
+- **Four upgrades.** *Bigger magnet*: the guns stick to you, and you throw the lot. *Whiplash*: only people you brushed past while time was stopped. *Scared of the dark*: anyone alone runs to find somebody. *Good speech*: he goes and tries it on the next man.
+- **Office chair** (Nothing; replaces Fire alarm). Drag to shove it: it scoops up the first man it meets and takes him through doors, down stairs and out of windows. Tap to sit in it. It stays where it stops, so it can be fetched. *Good casters*: bounces back off walls. *Extinguisher*: three goes of thrust while you're sitting in it. *Spare chair*: one more. `src/sim/chair.ts`.
+- **Out of body** (Occult; replaces Bargain). Ten seconds as a ghost: through walls, slamming doors, working light switches. Your body stays slumped where you left it, and if somebody finds it you're straight back in. *Boo*: touch a man and he runs the other way, one at a time. *Meet you there*: your body turns up where the ghost stops. *Second wind*: one more use. `src/sim/soul.ts`.
+- **Paragon**, a combined title: Everyone Goes Home + No Kill Rule. The first person to die each call, whoever they are and whoever did it, is only dying. Thirty seconds to reach them, two to stabilise them. A saved hostage gets up and goes home. An officer a crook shot costs you nothing if you save them. `src/sim/mend.ts`.
+- **Left alone, at the player's request:** Return to sender, Giant, Battering ram, Pass through and Battering run. They're a short boost for a tricky spot.
+- **Old saves** swap Fire alarm for Office chair and Bargain for Out of body, upgrades included.
 - Kept at the player's request, copy rule or not: "He got everyone home but himself" and "Crime does not".
 
 ### Phase 7: Look and Sound
