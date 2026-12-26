@@ -214,6 +214,7 @@ export class Sound {
       case 'wheeled': this.n(0.05, 'bandpass', 1500, 900, 0.4, 2); this.o('sine', 190, 110, 0.1, 0.4); this.n(0.12, 'bandpass', 2600, 1900, 0.18, 4, 0.08); break;
       case 'chair': this.n(0.5, 'bandpass', 420, 900, 0.5, 2); this.o('sawtooth', 70, 120, 0.4, 0.12); break;
       case 'rolls': this.n(0.17, 'bandpass', 380 + Math.min(12, Math.abs(v ?? 6)) * 45, 330 + Math.min(12, Math.abs(v ?? 6)) * 45, 0.1 + Math.min(12, Math.abs(v ?? 6)) * 0.02, 2.5); break;
+      case 'flattened': this.n(0.25, 'bandpass', 700, 200, 1, 1.5); this.o('sine', 90, 45, 0.2, 0.8); break;
       case 'clack': this.n(0.05, 'bandpass', 1300, 700, 0.6, 2); this.o('sine', 130, 70, 0.08, 0.5); break;
       case 'scoop': this.n(0.09, 'lowpass', 800, 140, 0.8); this.o('triangle', 300, 620, 0.22, 0.18, 0.05); break;
       case 'sit': this.n(0.22, 'bandpass', 900, 420, 0.3, 1.5); break;

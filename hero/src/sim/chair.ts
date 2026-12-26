@@ -2,6 +2,7 @@ import { boarded, breakPane, clear, cloneWorld, down, fallen, free, fx, has, kno
 import { shielded } from './lord';
 import { mood } from './police';
 import { wet } from './place';
+import { TAR } from './road';
 import { T } from './tuning';
 const DT = 1 / 60;
 /** It's got wheels, and it swivels. */
@@ -61,6 +62,7 @@ export function stepChairs(w: World, crawl = false) {
   for (const q of w.chairs) {
     if (h.seat === q.id) { Object.assign(q, { px: h.px, py: h.py, x: h.x, y: h.y, vx: h.vx, vy: h.vy, f: h.f }); continue; } if (crawl) continue; q.px = q.x; q.py = q.y;
     let g: Guard | null = w.guards[q.who] ?? null; if (g && (g.seat !== q.id || !upright(g) || g.gone > 0 || g.sucked || g.spat > 0 || g.mind > 0 || g.float !== 0)) { if (g.seat === q.id) g.seat = -1; q.who = -1; g = null; }
+    if (w.lv.out?.road && q.y > TAR - 0.15) { q.y = TAR; q.vx = q.vy = 0; if (!free(w, q.x, q.y, 0.95)) fx(w, 'flattened', q.x, q.y - 0.4); else if (q.x > w.lv.bounds.x0 - 60) continue; gone.push(q); continue; } // and the next lorry along finds it
     if (q.stair >= 0) { const s = w.lv.stairs[q.stair], f = Math.sign(s.x0 - s.x1), v = Math.max(5.5, Math.abs(q.vx)); if (bumps(w, q, q, v)) { q.vx = f * v * 0.7; if (g) tip(w, q, g, f, true); } continue; }
     const f = Math.sign(q.vx), on = under(w, q.x, q.y + 0.02); if (on) q.vx = toward(q.vx, 0, (bounce ? 4.4 : 6) * DT); q.vy = Math.min(q.vy + T.gravity * DT, 26); const v = q.vx, fell = q.vy, m = move(w, q, g ? 1.45 : 0.95, false); if (g) { g.x = q.x; g.y = q.y; } if (on) rolls(w, q.x, q.y, v);
     if (m.wall) {
