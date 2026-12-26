@@ -799,6 +799,7 @@ Things to find out by playing:
 - **Out of body** (Occult; replaces Bargain). Ten seconds as a ghost: through walls, slamming doors, working light switches. Your body stays slumped where you left it, and if somebody finds it you're straight back in. *Boo*: touch a man and he runs the other way, one at a time. *Meet you there*: your body turns up where the ghost stops. *Second wind*: one more use. `src/sim/soul.ts`.
 - **Paragon**, a combined title: Everyone Goes Home + No Kill Rule. The first person to die each call, whoever they are and whoever did it, is only dying. Thirty seconds to reach them, two to stabilise them. A saved hostage gets up and goes home. An officer a crook shot costs you nothing if you save them. `src/sim/mend.ts`.
 - **Left alone, at the player's request:** Return to sender, Giant, Battering ram, Pass through and Battering run. They're a short boost for a tricky spot.
+- **The Menu button** no longer runs off the edge of the week screen when you're wounded and have a title. The reputation slider gives way first.
 - **Old saves** swap Fire alarm for Office chair and Bargain for Out of body, upgrades included.
 - Kept at the player's request, copy rule or not: "He got everyone home but himself" and "Crime does not".
 

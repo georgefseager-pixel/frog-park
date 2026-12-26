@@ -147,6 +147,9 @@ body #app .title .tops{display:flex;gap:8px;align-items:center;width:100%;margin
 .known .called{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:0 20px}.known li.law:before{left:0;font-size:14px}
 
 /* the week: two crimes, one of you */
+/* When it won't all fit, the slider goes first, then what they think of you, and Menu stays where it is. */
+.week .top>*{flex:none;white-space:nowrap}.week .top .who{flex:0 1 auto;flex-flow:row-reverse wrap;justify-content:center;align-content:flex-start;gap:24px 10px;overflow:hidden}.who:before{content:'';height:44px;margin-left:-10px}.who em{order:2;min-width:0;overflow:hidden;text-overflow:ellipsis}.who em+em{order:1}.who b{order:3}.who .scale{order:4}
+@container (max-width:600px){.week .top:has(.bleed) .who:has(em){flex-wrap:nowrap}.top:has(.bleed) .who em~em,.top:has(.bleed) .who:has(em) b,.top:has(.bleed) .who:has(em) .scale{display:none}}
 .week{max-width:880px}.jobs.town{max-width:none;align-items:stretch;gap:0}.town .map{width:200px;flex:none;height:auto;align-self:center;background:#0b1024;border-radius:8px;overflow:hidden;margin:0 -2px}.town button{min-width:0;z-index:1}.town .cut{height:50px}.town button{padding:8px 14px 9px;gap:2px}
 .town em.ask i{font-style:normal;white-space:nowrap;font-weight:500;color:#aeb8d4;font-size:16px;margin-right:6px}.town em.ask{font-style:normal;font-weight:700;color:var(--paper);font-size:18px}.town button u{text-decoration:none;margin-top:auto;padding-top:3px;color:#ff9aa5;font-weight:700}
 .town button:disabled{opacity:.42;cursor:default}.town.last button{flex:1.2}.town.last .map{margin-left:10px;width:230px}
@@ -214,7 +217,7 @@ body #app .title .tops{display:flex;gap:8px;align-items:center;width:100%;margin
 .step b{display:block;font-size:20px;color:var(--paper)}.step.on{margin-top:8px;padding-top:8px;border-top:2px solid rgba(38,240,200,.35);position:relative}.step.on:before{content:'then';position:absolute;top:-10px;right:0;background:#16224a;color:var(--mint);font-weight:700;font-size:15px;padding:0 6px}
 .step u.lethal{display:table;margin-top:3px}.pairs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pairs .road{margin:0}.pairs em{display:flex;gap:7px;align-items:center;font-style:normal;font-weight:700;color:var(--ac)}.pairs em svg{width:22px;height:22px}
 .top .b.rest{line-height:1;padding-top:5px;padding-bottom:5px}.top .b.rest small{display:block;font:700 14px/1.1 'Barlow Condensed',sans-serif;color:#ff9aa5;text-transform:none;margin-top:2px}.top:has(.bleed) .who{margin-right:8px}
-.top .b.rest small,.top .b.rest{white-space:nowrap}@container (max-width:700px){.top:has(.bleed) .who .scale{display:none}.top:has(.bleed) .b.rest{padding-left:9px;padding-right:9px}.top:has(.bleed) h2{font-size:25px}}
+.top .b.rest small,.top .b.rest{white-space:nowrap}@container (max-width:700px){.top:has(.bleed) .b.rest{padding-left:9px;padding-right:9px}.top:has(.bleed) h2{font-size:25px}}
 /* Milestones, costumes and powers: a list, and whatever you tapped beside it */
 #panel.shade:has(.locker){background:rgba(5,8,20,.93)}
 .locker{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1.75fr) minmax(0,1fr);gap:9px 12px;width:100%;max-width:1060px;height:100%;color:#cdd6ee;font:500 16px/1.15 'Barlow Condensed',sans-serif}
