@@ -6,6 +6,7 @@ import type { World } from '../sim/sim';
 import { Draw } from './furniture';
 import { RoadArt } from './road';
 import { S } from './scale';
+import { Loco } from './vehicles';
 /** How far off the station is, in seconds at full speed. */
 const away = (d: number) => (d < -5 ? -2 + (d + 5) : d < -1 ? -((-1 - d) ** 2) / 8 : d < 2 ? 0 : d < 7 ? (d - 2) ** 2 / 10 : 2.5 + d - 7);
 const HUE = [0xff5c5c, 0xffd34d, 0x4fd6ff, 0x7dff9a, 0xff8ae0];
@@ -14,7 +15,11 @@ export class Outside {
   private road = new RoadArt(); back = new Container(); win = new Graphics(); mid = new Graphics(); front = new Graphics();
   private b = new Graphics(); private still = new Graphics(); private run = 0; private off = 0; /** How far the ground's gone by since you got off. */ slide = 0; private t = 0; private hang = 0; private heli: { x: number; y: number; v: number } | null = null; /** How loud the helicopter is, 0 to 1. */ chop = 0; /** Nobody's out of it till he's below this. */ hatch = -99;
   /** How high the water is there, this instant. */ swell(sea: number, x: number) { return sea + Math.sin(x * 1.3 + this.t * 1.6) * 0.05 + Math.sin(x * 0.6 - this.t) * 0.04; }
-  constructor(private lv: Level) { this.back.addChild(this.b, this.still); if (lv.out) { this.fixed(); this.board(); } if (lv.out?.road) this.back.addChild(...this.road.fixed(lv, new Draw(this.still))); }
+  constructor(private lv: Level) { this.back.addChild(this.b, this.still); if (lv.out) { this.fixed(); this.board(); } if (lv.out?.road) { this.back.addChild(...this.road.fixed(lv, new Draw(this.still))); this.back.addChildAt(this.road.far, 0); this.rides.addChild(this.road.rides); } if (lv.solids.some((s) => s.k === 'engine')) this.rides.addChild((this.loco = new Loco(lv.out!.rail!.f)).root); }
+  /** Everything with an engine, and whoever's driving it. */
+  rides = new Container(); private loco: Loco | null = null;
+  /** Something went off. */
+  loud(x: number, y: number) { this.road.loud(x, y); const e = this.lv.solids.find((s) => s.k === 'engine'); if (e && x > e.x0 - 7 && x < e.x1 + 7 && y > -9) this.loco?.scare(); }
   /** The name, on a board by the way in. */
   private board() {
     const l = this.lv, o = l.out!; if (o.rail || o.road) return; const left = l.start.x < l.building.x0, x = left ? l.building.x0 - 2.9 : l.building.x1 + 2.9, t = new Text({ text: (l.place ?? l.name).toUpperCase().replace(/^THE /, ''), style: { fontFamily: 'Anton', fontSize: 34, fill: o.wheel ? 0xffd34d : o.crane ? 0x141a2c : 0xf1ead9, letterSpacing: 2 }, resolution: 2 }); t.anchor.set(0.5); const k = Math.min(1, (4 * S) / t.width); t.scale.set(k); t.position.set(x * S, -2.75 * S);
@@ -46,7 +51,7 @@ export class Outside {
       for (const R of w.lv.rooms) if (R.style !== 'wagon') for (let x = R.x0 + 0.8; x < R.x1 - 1.3; x += 1.9) { const y = R.y1 - 2.3; W.rr(x - 0.06, y - 0.06, 1.22, 0.97, 0.1, 0xc99a4e).rr(x, y, 1.1, 0.85, 0.08, q && x > q[0] && x < q[1] ? 0x070a14 : 0x16224a); for (let i = 0; i < Math.ceil((x1 - x0) / 7); i++) { const X = wrap(i, 7, 0.9), a = Math.max(x, X), b = Math.min(x + 1.1, X + 0.7); if (b > a) W.r(a, y + 0.35 + (i % 3) * 0.12, b - a, 0.05, 0xffcf7a, 0.8); } }
       const spin = -D * f * 2; for (const s2 of w.lv.solids) if (s2.k === 'slab' && Math.abs(s2.y0) < 0.05 && s2.x1 - s2.x0 > 4) for (const x of [s2.x0 + 1.3, s2.x0 + 2.3, s2.x1 - 2.3, s2.x1 - 1.3]) this.wheel(M, x, 0.58, 0.36, spin);
       { const X = f > 0 ? B.x0 : B.x1; M.r(X - (f > 0 ? 0.2 : -0.08), -2.95, 0.12, 0.3, 0x4a1520); for (const [R, a] of [[0.13, 1], [0.35, 0.35], [0.8, 0.14]]) M.c(X - f * 0.16, -2.8, R, 0xff3b4e, a); }
-      for (const e of w.lv.solids) if (e.k === 'engine') this.engine(M, f > 0 ? e.x0 : e.x1, f, spin, q); M.r(B.x0 + 0.3, 0.3, B.x1 - B.x0 - 7.5, 0.07, 0x33426b);
+      for (const e of w.lv.solids) if (e.k === 'engine') this.engine(M, e, f, spin, q, w, gdt); M.r(B.x0 + 0.3, 0.3, B.x1 - B.x0 - 7.5, 0.07, 0x33426b);
     }
     this.copter(w, F, gdt);
     if (o.crane) {
@@ -82,9 +87,8 @@ export class Outside {
     const on = Math.sin(this.t * 7) > 0; F.c(u(0.2), y + 0.86, 0.1, on ? 0x3b7bff : 0x26304e).c(u(-0.2), y + 0.86, 0.1, on ? 0x4a1520 : 0xff3b4e).c(u(on ? 0.2 : -0.2), y + 0.86, 0.9, on ? 0x3b7bff : 0xff3b4e, 0.14);
   }
   private wheel(d: Draw, x: number, y: number, r: number, a: number) { d.c(x, y, r, 0x141a2c).o(x, y, r - 0.04, 0.07, 0x8fa6da); for (let i = 0; i < 3; i++) { const b = a + (i * Math.PI) / 3; d.l([x - Math.cos(b) * r * 0.8, y - Math.sin(b) * r * 0.8, x + Math.cos(b) * r * 0.8, y + Math.sin(b) * r * 0.8], 0.045, 0x5a70ac); } }
-  private engine(d: Draw, x: number, f: number, a: number, q: [number, number] | null) {
-    const X = (v: number) => x + f * v, R = (u: number, y: number, w: number, h: number, c: number, al = 1) => d.r(f > 0 ? x + u : x - u - w, y, w, h, c, al); R(0, -2.9, 2.2, 3.2, 0x24345c); R(-0.15, -2.95, 2.5, 0.16, 0x9c3140); R(0.5, -2.4, 1.2, 1, 0xffd993); R(2.2, -2.2, 4.5, 2.1, 0x1b2850); R(2.2, -2.2, 4.5, 0.09, 0x8fa6da); for (const u of [3, 4.2, 5.4]) R(u, -2.2, 0.09, 2.1, 0xc99a4e); R(5.6, -2.9, 0.55, 0.7, 0x141a2c); R(5.5, -3, 0.75, 0.16, 0xc99a4e); R(3.4, -2.55, 0.6, 0.4, 0xc99a4e); R(0, -0.1, 7, 0.4, 0x9c3140);
-    d.p([X(6.7), 0.3, X(7.5), 1.05, X(6.4), 1.05], 0x5a6172); d.c(X(6.75), -1.6, 0.24, 0xfff3cf).p([X(6.8), -1.75, X(15), -3.2, X(15), 0.9, X(6.8), -1.4], 0xfff3cf, 0.14); for (const u of [0.9, 2.7, 4]) this.wheel(d, X(u), 0.5, 0.55, a * 0.7); for (const u of [5.3, 6.2]) this.wheel(d, X(u), 0.68, 0.32, a); d.l([X(0.9), 0.5 + Math.sin(a * 0.7) * 0.25, X(4), 0.5 + Math.sin(a * 0.7) * 0.25], 0.08, 0xdfe6f2);
-    const top = q && X(5.9) > q[0] && X(5.9) < q[1]; for (let i = 0; i < 9; i++) { const k = (this.t * 1.6 + i / 9) % 1; d.c(X(5.9 - k * 9), -3.1 - (top ? k * 0.6 : k * 2.4), 0.25 + k * 0.9, 0xb9c4e0, 0.28 * (1 - k)); }
+  private engine(d: Draw, e: { x0: number; x1: number }, f: number, a: number, q: [number, number] | null, w: World, dt: number) {
+    const x = f > 0 ? e.x0 : e.x1, X = (v: number) => x + f * v, h = w.hero, g = this.loco!; g.root.position.x = x * S; g.root.scale.x = f; g.live(this.t, dt, a * f, h.x > e.x0 - 0.3 && h.x < e.x1 + 0.3 && h.y < -2 && h.y > -6);
+    const top = q && X(5.9) > q[0] && X(5.9) < q[1]; for (let i = 0; i < 14; i++) { const k = (this.t * 1.15 + i / 14) % 1, s = 0.2 + k * 1.15, y = -3.3 - (top ? k * 0.5 : k ** 0.7 * 2.5) + Math.sin(i * 2.4 + this.t) * 0.12; d.c(X(5.9 - k * 11), y, s, 0xaab6d6, 0.2 * (1 - k)).c(X(5.9 - k * 11) - f * s * 0.2, y - s * 0.25, s * 0.6, 0xdfe6f4, 0.2 * (1 - k)); }
   }
 }
