@@ -57,7 +57,7 @@ const shine = (d: Draw, x: number, y: number, w: number, h: number) => d.p([x + 
 
 /** One of them: what's inside, who's inside, and the outside, in that order, so the door's in front of his knees. */
 export class Motor {
-  root = new Container(); private people = new Graphics(); private front = new Graphics(); private brake = new Graphics(); private beacon = new Graphics(); private wheels: Graphics[] = []; private seats: { who: Name | 'kid' | 'dog'; x: number; y: number; w: [number, number]; k: number }[] = []; private m: Nerves = { up: 0, duck: 0, round: 0 }; private fright = 0; private look = 0; private was = false;
+  root = new Container(); private people = new Graphics(); private front = new Graphics(); private brake = new Graphics(); private beacon = new Graphics(); wheels: Graphics[] = []; private seats: { who: Name | 'kid' | 'dog'; x: number; y: number; w: [number, number]; k: number }[] = []; private m: Nerves = { up: 0, duck: 0, round: 0 }; private fright = 0; private look = 0; private was = false;
   private back = new Draw(new Graphics()); private out: Draw;
   constructor(readonly k: Ride | Big, private hue: number, private dim: number, n: number, says?: string) {
     this.out = new Draw(this.front); this.root.addChild(this.back.g, this.people, this.front, this.brake, this.beacon); this.beacon.blendMode = 'add'; this.name = AT[k][n % AT[k].length]; void says;

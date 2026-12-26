@@ -156,12 +156,12 @@ const BITS: Partial<Record<Room['style'], Bit[]>> = {
   panel: [sconce, oval, antlers, plates, swords], library: [sconce, oval, antlers, clock], dining: [sconce, plates, oval, swords], cave: [cobweb, warning, tins], gallery: [extinguisher, sconce], club: [cocktail, bolt, lips, band], raw: [chalk, hat, warning], container: [up, warning], tent: [strongman, band],
 };
 /** Fills in some of the gaps between the furniture. `taken`: everything that's already against a wall. */
-export function dress(lv: Level, g: Graphics, wall: (s: Room['style']) => number, taken: Box[]) {
+export function dress(lv: Level, wall: (s: Room['style']) => number, taken: Box[], one: (b: Box) => Graphics) {
   if (lv.out?.rail) return; // it's all windows
   const hit = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1], busy: Box[] = [...taken, ...lv.doors.map((q): Box => [q.x - 0.5, q.y - 3, q.x + 0.5, q.y]), ...lv.stairs.map((s): Box => [Math.min(s.x0, s.x1) - 0.6, s.y1 - 1.2, Math.max(s.x0, s.x1) + 0.6, s.y0]), ...(lv.items ?? []).map((q): Box => [q.x - 1.3, q.y - 3.2, q.x + 1.3, q.y])];
   lv.rooms.forEach((r, n) => {
-    const l = BITS[r.style]; if (!l || r.y1 - r.y0 < 2.4) return; const d = new Flat(g, wall(r.style), r.style === 'club' ? 0 : 0.28), web = r.style === 'cave'; let left = Math.max(1, Math.round((r.x1 - r.x0) / 4.6)), k = Math.floor(pick(r.x0, r.y1, n) * l.length); busy.push([r.sw - 0.45, r.y1 - 2.2, r.sw + 0.45, r.y1]);
-    for (let x = r.x0 + 0.8 + pick(r.x0, r.y1, 8) * 1.4; x < r.x1 - 0.7 && left > 0; x += 0.35) { const q = l[k % l.length], y = r.y1 - 1.95 - (q.h > 1 ? -0.55 : 0), b: Box = [x - q.w / 2 - 0.2, y - q.h / 2 - 0.12, x + q.w / 2 + 0.2, y + q.h / 2 + 0.12]; if (b[2] > r.x1 - 0.1 || b[0] < r.x0 + 0.1 || busy.some((o) => hit(o, b))) continue; if (web && q === cobweb) { q.f(d, r.x0 + 0.45, r.y0 + 0.45, 0); k++; left--; continue; } q.f(d, x, y, pick(x, y, 9)); busy.push(b); k++; left--; x += 2 + pick(x, y, 10) * 1.8; }
+    const l = BITS[r.style]; if (!l || r.y1 - r.y0 < 2.4) return; const d = (b: Box) => new Flat(one(b), wall(r.style), r.style === 'club' ? 0 : 0.28), web = r.style === 'cave'; let left = Math.max(1, Math.round((r.x1 - r.x0) / 4.6)), k = Math.floor(pick(r.x0, r.y1, n) * l.length); busy.push([r.sw - 0.45, r.y1 - 2.2, r.sw + 0.45, r.y1]);
+    for (let x = r.x0 + 0.8 + pick(r.x0, r.y1, 8) * 1.4; x < r.x1 - 0.7 && left > 0; x += 0.35) { const q = l[k % l.length], y = r.y1 - 1.95 - (q.h > 1 ? -0.55 : 0), b: Box = [x - q.w / 2 - 0.2, y - q.h / 2 - 0.12, x + q.w / 2 + 0.2, y + q.h / 2 + 0.12]; if (b[2] > r.x1 - 0.1 || b[0] < r.x0 + 0.1 || busy.some((o) => hit(o, b))) continue; if (web && q === cobweb) { q.f(d([r.x0, r.y0, r.x0 + 0.9, r.y0 + 0.9]), r.x0 + 0.45, r.y0 + 0.45, 0); k++; left--; continue; } q.f(d(b), x, y, pick(x, y, 9)); busy.push(b); k++; left--; x += 2 + pick(x, y, 10) * 1.8; }
   });
 }
 

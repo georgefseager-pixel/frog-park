@@ -4,6 +4,7 @@ import { cable, dropLoad } from './place';
 import { extras } from './extras';
 import { mood } from './police';
 import { segBox } from './geom';
+import { harm, things } from './wreck';
 import { T } from './tuning';
 const DT = 1 / 60;
 /** Something worth a bullet. */
@@ -46,7 +47,7 @@ function shoot(w: World, m: Mark) {
   const h = w.hero, x = h.x, y = h.y - h.h * 0.8, d = Math.hypot(m.x - x, m.y - y) || 1, ux = (m.x - x) / d, uy = (m.y - y) / d, g = w.guards[m.id]; if (Math.abs(ux) > 0.1 && h.st !== 'cling') h.f = Math.sign(ux);
   clearShot(w, x, y, m.x, m.y, ux, uy); w.ev.push({ k: 'shot', x: x + ux * 0.6, y: y + uy * 0.6, x2: m.x, y2: m.y, g: -1, hit: m.k === 'man' }); w.stats.fired++;
   if (m.k === 'man') { if (down(g)) return; if (has(w, 'quick.wing')) { if (armed(g)) disarm(w, g); stun(g, 3); fx(w, 'pinged', m.x, m.y, 0, g.id); } else { g.vx = ux * 3; kill(w, g, 'shotdead'); } }
-  else if (m.k === 'lamp') { fx(w, 'zapped', m.x, m.y); w.blown[m.id] = 9999; w.lights[m.id] = false; lightsOut(w, m.id); }
+  else if (m.k === 'lamp') { fx(w, 'zapped', m.x, m.y); for (const q of things(w.lv)) if (q.room === m.id) harm(w, q, 1, 0, 0, true); w.blown[m.id] = 9999; w.lights[m.id] = false; lightsOut(w, m.id); }
   else if (m.k === 'pane') breakPane(w, m.id, m.x, m.y, ux * 6, uy * 6);
   else if (m.k === 'load') dropLoad(w);
   else if (m.k === 'rope') unbind(w, w.hostages[m.id]);

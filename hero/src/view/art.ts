@@ -3,9 +3,9 @@ import { steel } from '../sim/sim';
 import type { Level, Room, Rect } from '../sim/level';
 import { S } from './scale';
 import { OPEN } from '../sim/out';
-import { dress, lamp, Lit, painting, pick, USUAL, vanSays } from './decor';
-import { crown, Draw, FURNITURE } from './furniture';
-import { Motor } from './vehicles';
+import { lamp } from './decor';
+import { Draw } from './furniture';
+import type { Bulb } from './wreck';
 export { S, beamTex };
 export const C = { ink: 0x070b18, slab: 0x0d1426, edge: 0x24345c, mint: 0x2ff3d0, danger: 0xff3b4e, warn: 0xffc24a, paper: 0xf1ead9 };
 
@@ -40,7 +40,7 @@ export const hazy = (col: number, y: number, n: number) => HAZE.slice(2 - n).red
 export const townTex = once(() => night((c, t) => hazy(c, -34 + t * 36, 2)));
 /** Night coming down over a stretch of open ground: thick at the bottom, nothing at the top, soft at both ends. */
 const duskTex = once(() => canvasTex(128, 64, (c) => { const i = c.createImageData(128, 64); for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) { const a = Math.min(1, y / 26), b = Math.min(1, x / 12, (127 - x) / 12), s = (v: number) => v * v * (3 - 2 * v), q = (y * 128 + x) * 4; i.data[q] = 10; i.data[q + 1] = 16; i.data[q + 2] = 36; i.data[q + 3] = 255 * s(a) * s(b); } c.putImageData(i, 0, 0); }));
-export interface RoomArt { room: Room; lit: Container; dark: Container; level: number; spill: Sprite[]; bulb: Graphics; /** No walls: it never gets that dark. */ open: boolean }
+export interface RoomArt { room: Room; lit: Container; dark: Container; level: number; spill: Sprite[]; bulb: Container; lamps: Bulb[]; /** No walls: it never gets that dark. */ open: boolean }
 /** That kind of wall, in the shade: the same colour, only deeper. */
 export const inShade = (style: Room['style']) => [16, 8, 0].reduce((c, n) => { const v = (PAL[style][0] >> n) & 255; return c | (Math.round((v * v * 0.5) / 255) << n); }, 0);
 /** What's behind a room, and in the gaps between it and the next: doorways, and the thickness of the floor. */
@@ -68,12 +68,12 @@ export function rooms(lv: Level): { back: Container; dark: Container; glow: Cont
     if (!open) g.rect(r.x0 * S, r.y0 * S, w * S, 0.3 * S).fill({ color: 0x1a0f18, alpha: 0.22 }); if (r.style === 'midway') for (let x = 0.3, k = 0; x < w; x += 0.45, k++) g.circle((r.x0 + x) * S, (r.y0 + 0.5 + Math.abs(Math.sin(x * 0.9)) * 0.3) * S, 0.07 * S).fill([0xffd34d, 0xff5c5c, 0x4fd6ff, 0x7dff9a][k % 4]);
     back.addChild(g);
     // lamps
-    const lit = new Container(), n = Math.max(1, Math.round(w / 4.4)), bulb = new Graphics();
+    const lit = new Container(), n = Math.max(1, Math.round(w / 4.4)), bulb = new Container(), lamps: Bulb[] = [];
     for (let i = 0; i < n; i++) {
       const x = r.x0 + (w * (i + 0.5)) / n; if (open && r.style !== 'raw') back.addChild(new Graphics().rect((x - 0.05) * S, (r.y0 + 0.35) * S, 0.1 * S, (h - 0.35) * S).fill(0x24345c)); const wire = new Graphics(), L = lamp(r.style), out = open && r.style !== 'raw'; if (out) wire.rect((x - 0.015) * S, (r.y0 + 0.3) * S, 0.03 * S, 0.05 * S).fill(0x1a1420).poly([(x - 0.3) * S, (r.y0 + 0.5) * S, (x - 0.1) * S, (r.y0 + 0.33) * S, (x + 0.1) * S, (r.y0 + 0.33) * S, (x + 0.3) * S, (r.y0 + 0.5) * S]).fill(0x241a2a); else L.off(new Draw(wire), x, r.y0); back.addChild(wire);
-      const hue = r.style === 'club' ? [0xff5fc4, 0x52e0ff, 0xb06bff][i % 3] : r.style === 'server' || r.style === 'cold' || r.style === 'ward' || r.style === 'tile' || r.style === 'steel' ? 0xd8f0ff : 0; if (out) bulb.ellipse(x * S, (r.y0 + 0.51) * S, 0.2 * S, 0.05 * S).fill(hue || 0xfff3cf); else L.on(new Draw(bulb), x, r.y0, hue || 0xfff3cf);
+      const hue = r.style === 'club' ? [0xff5fc4, 0x52e0ff, 0xb06bff][i % 3] : r.style === 'server' || r.style === 'cold' || r.style === 'ward' || r.style === 'tile' || r.style === 'steel' ? 0xd8f0ff : 0; const on = new Graphics(); bulb.addChild(on); if (out) on.ellipse(x * S, (r.y0 + 0.51) * S, 0.2 * S, 0.05 * S).fill(hue || 0xfff3cf); else L.on(new Draw(on), x, r.y0, hue || 0xfff3cf);
       const b = new Sprite(!out && L.wide ? wideTex() : beamTex()); b.anchor.set(0.5, 0); b.position.set(x * S, (r.y0 + 0.5) * S); b.width = 4.4 * S; b.height = (h - 0.5) * S; b.tint = hue || 0xffd993; b.alpha = r.style === 'club' ? 0.8 : r.style === 'ward' || r.style === 'tile' ? 0.18 : hue ? 0.32 : L.soft ? 0.26 : 0.5; b.blendMode = 'add';
-      const q = new Sprite(gt); q.anchor.set(0.5); q.position.set(x * S, (r.y0 + 0.6) * S); q.width = q.height = 3.6 * S; q.tint = hue || 0xffc56e; q.alpha = r.style === 'ward' || r.style === 'tile' ? 0.15 : hue && r.style !== 'club' ? 0.3 : 0.5; q.blendMode = 'add'; lit.addChild(b, q);
+      const q = new Sprite(gt); q.anchor.set(0.5); q.position.set(x * S, (r.y0 + 0.6) * S); q.width = q.height = 3.6 * S; q.tint = hue || 0xffc56e; q.alpha = r.style === 'ward' || r.style === 'tile' ? 0.15 : hue && r.style !== 'club' ? 0.3 : 0.5; q.blendMode = 'add'; lit.addChild(b, q); lamps.push({ x, y: r.y0, style: r.style, wire, on, beams: [b, q], air: out });
     }
     const air = open && r.style !== 'raw'; if (!air) { const mask = new Graphics().rect(r.x0 * S, r.y0 * S, w * S, h * S).fill(0xffffff); lit.addChild(mask); lit.mask = mask; } glow.addChild(lit, bulb);
     if (open) { // somewhere for the switch to be: a fuse box on a pole, and a cable from it to every lamp
@@ -87,22 +87,13 @@ export function rooms(lv: Level): { back: Container; dark: Container; glow: Cont
     for (const p of lv.panes) if (!p.flat && p.y1 > r.y0 && p.y1 < r.y1 && (Math.abs(p.x1 - r.x0) < 0.4 || Math.abs(p.x0 - r.x1) < 0.4)) {
       const left = Math.abs(p.x1 - r.x0) < 0.4, s = new Sprite(sp); if ((left ? p.x0 - lv.building.x0 : lv.building.x1 - p.x1) > 0.5) { s.destroy(); continue; } s.anchor.set(0, 0.35); s.position.set((left ? lv.building.x0 : lv.building.x1) * S, ((p.y0 + p.y1) / 2) * S); s.width = 4.6 * S; s.height = 4 * S; if (left) s.scale.x *= -1; s.tint = 0xffbe68; s.blendMode = 'add'; glow.addChild(s); spill.push(s);
     }
-    list.push({ room: r, lit, dark: d, level: r.on ? 1 : 0, spill, bulb, open });
+    list.push({ room: r, lit, dark: d, level: r.on ? 1 : 0, spill, bulb, lamps, open });
   }
   return { back, dark, glow, list };
 }
 
-/** Things that would look like part of whatever you've come for, if they stood next to it. */
-const STANDS = new Set(['case', 'vase', 'statue', 'gem', 'column', 'armour', 'mummy', 'bear', 'plant', 'globe', 'basket', 'safe', 'cash']);
-export function props(lv: Level): Container {
-  const all = new Container(), dark = new Graphics(), wall = new Graphics(), g = new Graphics(), d = new Lit(g, new Draw(dark)), taken: [number, number, number, number][] = [], vans: Container[] = []; if (lv.sort) crown(new Draw(g), lv.sort, lv.building.x0, lv.building.x1, lv.building.y0);
-  for (const p of lv.props) {
-    const { x, y } = p; if (STANDS.has(p.k) && lv.items?.some((q) => Math.abs(q.x - x) < 1.15 && Math.abs(q.y - y) < 0.5)) continue; d.next();
-    if (p.k === 'van') { const m = new Motor('van', ...([[0x55708c, 0x3b5068], [0xcfd6e6, 0x98a3bd], [0xa84a3c, 0x7a332a], [0x4f8a78, 0x376456]] as [number, number][])[Math.floor(pick(x, y, 12) * 4)], 0).car(0, vanSays(x, y)).parked(); m.scale.set(0.76); m.position.set((x - 2) * S, y * S); vans.push(m); dark.ellipse(x * S, (y - 0.01) * S, 2.1 * S, 0.1 * S).fill({ color: 0x141a2c, alpha: 0.35 }); taken.push([x - 2.1, y - 2, x + 2.1, y]); continue; }
-    if (p.k === 'art') painting(d, x, y, lv.sort === 'museum'); else if (USUAL[p.k]) USUAL[p.k](d, x, y, lv.rooms?.find((r) => x > r.x0 && x < r.x1 && Math.abs(r.y1 - y) < 0.3)?.style); else FURNITURE[p.k]?.(d, x, y); if (d.box[0] < d.box[2]) taken.push([...d.box]);
-  }
-  if (lv.rooms) dress(lv, wall, (s) => PAL[s][0], taken); all.addChild(wall, dark, ...vans, g); return all;
-}
+/** The colour of the wall behind it. */
+export const wallOf = (s: Room['style']) => PAL[s][0];
 /** The name over the door, lit. */
 export function sign(lv: Level): Container {
   const c = new Container(); if (!lv.sort || lv.out) return c; const B = lv.building, neon = lv.sort === 'club', col = { club: 0xff5fc4, hospital: 0xffffff, bank: 0xe9c476, museum: 0xf2c14b, house: 0xcdd6ee, depot: 0xffb43a, tower: 0x7fd4ff, flats: 0xcdd6ee }[lv.sort] ?? 0xffffff, dx = lv.sort === 'house' || lv.sort === 'flats' ? 0 : lv.sort === 'club' ? 0 : (B.x1 - B.x0) * 0.27;

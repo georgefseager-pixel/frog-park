@@ -19,7 +19,7 @@ export const CITY: Record<City, { name: string; does: string; news: string; sub:
   grim: { name: 'No surrender', does: 'And they\u2019re quicker to notice you.', news: 'Gangs told: don\u2019t bother surrendering', sub: '\u201cIt doesn\u2019t help,\u201d says source, briefly' },
 };
 export interface Log { glass: number; dark: number; dead: number; hard: number }
-export interface Done { id: string; a: string; b: string; dead: number; saved: number; lost: number; left: boolean; rest?: boolean; boss?: string; /** What you didn't go to. */ miss?: [string, string, string][]; /** Which side of the map you went. */ at?: number }
+export interface Done { /** What you broke, in pounds. */ bill?: number; id: string; a: string; b: string; dead: number; saved: number; lost: number; left: boolean; rest?: boolean; boss?: string; /** What you didn't go to. */ miss?: [string, string, string][]; /** Which side of the map you went. */ at?: number }
 /** One-off rewards: no slot, no second helping. */
 export const BOONS: Record<'rest' | 'luck', { name: string; does: string; tag: string }> = {
   rest: { name: 'Well Rested', does: 'You\u2019re not wounded any more.', tag: 'Works now' }, luck: { name: 'Lucky Break', does: 'The next time you\u2019d die, you\u2019re captured instead.', tag: 'Works once' },
