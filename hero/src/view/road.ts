@@ -4,7 +4,7 @@ import { bridge, mood, rearOf, ROAD, TAR, type Rig } from '../sim/road';
 import type { World } from '../sim/sim';
 import { Draw } from './furniture';
 import { S } from './scale';
-import { Motor, wheel } from './vehicles';
+import { bloom, Motor, wheel } from './vehicles';
 const RIM = 0x9aa7bf, INK = 0x10141f, LAMP = 0xfff3cf, CREAM = 0xf1ead9, AMBER = 0xffb43a;
 /** Paint, and the same paint in the shade. */
 const PAINT: [number, number][] = [[0xc23b4e, 0x8f2a3b], [0x3f7fd0, 0x2c5c9c], [0xe0a13a, 0xa87424], [0x3f9a86, 0x2b6e60], [0xcfd6e6, 0x98a3bd], [0x8a62c4, 0x634590]];
@@ -27,7 +27,7 @@ export class RoadArt {
     // a town, with some of its lights on
     this.strip(9, 0.12, (d, i) => {
       const n = 2 + Math.floor(roll(i, 1) * 2); let x = -4 + roll(i, 2); for (let b = 0; b < n; b++) {
-        const w = 1.9 + roll(i, 10 + b) * 1.7, h = 3 + roll(i, 20 + b) ** 1.6 * 7, c = [0x111a38, 0x131e40, 0x0f1732][(i + b) % 3], cool = roll(i, 60 + b) < 0.25; d.r(x, -h, w, h, c).r(x, -h, w, 0.06, 0x1f2c56); if (roll(i, 30 + b) < 0.35) d.r(x + w * 0.3, -h - 0.45, w * 0.4, 0.45, c); if (h > 7) d.r(x + w / 2 - 0.03, -h - 1.5, 0.06, 1.5, 0x1f2c56).c(x + w / 2, -h - 1.5, 0.08, 0xff3b4e).c(x + w / 2, -h - 1.5, 0.3, 0xff3b4e, 0.2);
+        const w = 1.9 + roll(i, 10 + b) * 1.7, h = 3 + roll(i, 20 + b) ** 1.6 * 7, c = [0x111a38, 0x131e40, 0x0f1732][(i + b) % 3], cool = roll(i, 60 + b) < 0.25; d.r(x, -h, w, h, c).r(x, -h, w, 0.06, 0x1f2c56); if (roll(i, 30 + b) < 0.35) d.r(x + w * 0.3, -h - 0.45, w * 0.4, 0.45, c); if (h > 7) d.r(x + w / 2 - 0.03, -h - 1.5, 0.06, 1.5, 0x1f2c56).c(x + w / 2, -h - 1.5, 0.08, 0xff3b4e), bloom(d, x + w / 2, -h - 1.5, 0.45, 0xff3b4e, 0.7, 6);
         for (let u = x + 0.2; u < x + w - 0.24; u += 0.32) for (let v = -h + 0.3, k = 0; v < -0.9; v += 0.42, k++) { const q = roll(i * 7 + b * 31 + Math.round(u * 13), k); if (q < 0.26) d.r(u, v, 0.15, 0.2, cool ? 0x9fd0ff : 0xffcf7a, 0.25 + q * 1.5); } x += w + 0.1 + roll(i, 40 + b) * 0.9;
       }
     });
@@ -77,9 +77,9 @@ export class RoadArt {
     for (const q of this.strips) { const L = q.all.length * q.gap; q.all.forEach((c, i) => { let x = (i * q.gap - (D + cx) * q.k) % L; if (x < -L / 2) x += L; else if (x > L / 2) x -= L; c.visible = Math.abs(x) < half + 14; c.x = (cx + x) * S; }); }
     // the other carriageway, going home
     K.r(x0, -0.95, W, 0.95, 0x182140).r(x0, -0.95, W, 0.06, 0x2c3a66); for (let i = 0; i < 4; i++) { const L = W + 40, x = cx + L / 2 - ((D * 2.1 + i * 31 + cx) % L), v = i % 2; K.p(v ? [x, -0.6, x, -1.35, x + 2.2, -1.35, x + 2.2, -0.6] : [x, -0.6, x + 0.1, -0.84, x + 0.7, -1.1, x + 1.5, -1.1, x + 1.9, -0.84, x + 1.9, -0.6], 0x0b1022).p(v ? [x + 0.08, -0.95, x + 0.08, -1.28, x + 0.6, -1.28, x + 0.6, -0.95] : [x + 0.45, -0.86, x + 0.75, -1.05, x + 1.4, -1.05, x + 1.6, -0.86], 0x2c3a66).c(x, -0.72, 0.08, LAMP).c(x + 0.24, -0.72, 0.08, LAMP).e(x, -0.72, 1.3, 0.28, LAMP, 0.16).p([x, -0.76, x - 5, -0.95, x - 5, -0.45, x, -0.66], LAMP, 0.08); }
-    each(14, 1, (x) => { K.r(x - 0.06, -9.6, 0.12, 9, 0x24345c).r(x - 1.5, -9.62, 1.5, 0.1, 0x24345c).r(x - 1.65, -9.58, 0.8, 0.14, LAMP).e(x - 1.25, -9.5, 1.3, 0.5, 0xffd993, 0.16).p([x - 1.6, -9.45, x - 0.9, -9.45, x + 1.2, -0.3, x - 3.7, -0.3], 0xffd993, 0.05); });
+    each(14, 1, (x) => { K.r(x - 0.06, -9.6, 0.12, 9, 0x24345c).r(x - 1.5, -9.62, 1.5, 0.1, 0x24345c).r(x - 1.65, -9.58, 0.8, 0.14, LAMP); for (let i = 0; i < 4; i++) { const k = 1 - i * 0.2, X = x - 1.25; K.e(X, -9.5, 1.5 * k, 0.6 * k, 0xffd993, 0.05).p([X - 0.35 * k, -9.45, X + 0.35 * k, -9.45, X + 2.5 * k, -0.3, X - 2.5 * k, -0.3], 0xffd993, 0.017); } });
     K.r(x0, -0.62, W, 0.13, 0x4a5c8a).r(x0, -0.62, W, 0.03, 0x8fa6da).r(x0, -0.42, W, 0.06, 0x33426b); each(2.4, 1, (x, i) => K.r(x, -0.5, 0.09, 0.5, 0x33426b).r(x + 0.01, -0.57, 0.07, 0.05, i % 2 ? 0xff5a6a : LAMP, 0.9));
-    M.r(x0, -0.06, W, 5, 0x1b2138).r(x0, -0.06, W, 0.06, 0x3a4568); each(14, 1, (x) => M.e(x - 1.25, 0.5, 3.4, 0.55, 0xffd993, 0.06).e(x - 1.25, 0.5, 1.8, 0.3, 0xffd993, 0.06)); each(5, 1, (x) => M.r(x, 0.72, 2.4, 0.08, 0xcdd6ee, 0.75).r(x + 3.6, 0.73, 0.14, 0.05, LAMP, 0.9)); M.r(x0, 1.6, W, 0.09, 0xcdd6ee, 0.35); each(3.1, 1, (x, i) => M.r(x, 0.25 + ((i * 7) % 5) * 0.24, 1.3, 0.02, 0x2c3558));
+    M.r(x0, -0.06, W, 5, 0x1b2138).r(x0, -0.06, W, 0.06, 0x3a4568); each(14, 1, (x) => { for (let i = 0; i < 6; i++) M.e(x - 1.25, 0.5, 3.6 * (1 - i / 7), 0.6 * (1 - i / 7.5), 0xffd993, 0.022); }); each(5, 1, (x) => M.r(x, 0.72, 2.4, 0.08, 0xcdd6ee, 0.75).r(x + 3.6, 0.73, 0.14, 0.05, LAMP, 0.9)); M.r(x0, 1.6, W, 0.09, 0xcdd6ee, 0.35); each(3.1, 1, (x, i) => M.r(x, 0.25 + ((i * 7) % 5) * 0.24, 1.3, 0.02, 0x2c3558));
     const gl = new Draw(this.shine.clear()), n = 14, sweep = (a: number, b: number, y: number) => { for (let i = Math.floor((a + (D % n)) / n) - 1; i * n - (D % n) < b + 4; i++) { const m = i * n - (D % n) - 1.25; for (const [q, al] of [[2.6, 0.08], [1.5, 0.12], [0.6, 0.16]]) { const e = Math.max(a, m - q), f = Math.min(b, m + q); if (f > e) gl.r(e, y - 0.02, f - e, 0.05, 0xffd993, al * 2).r(e, y + 0.03, f - e, 0.22, 0xffd993, al * 0.5); } } }, bang = this.bang; this.bang = null;
     const near = (a: number, b: number, y: number, m: Motor) => { if (bang && bang[0] > a - 7 && bang[0] < b + 7 && Math.abs(bang[1] - y) < 5) m.scare(); return h.x > a && h.x < b && h.y < y + 0.4 && h.y > y - 2.5; };
     r.cars.forEach((c, i) => {
@@ -90,7 +90,7 @@ export class RoadArt {
     for (const g of this.axles) g.rotation = D * 2; r.rigs.forEach((q, i) => {
       const m = this.cabs[i]; if (!(m.root.visible = q.x0 < x1 + 6 && q.x1 > x0 - 7)) return; const a = q.x0 + 1.3, bus = q.k === 'bus' || q.k === 'open', y = l.solids.find((s) => s.k === 'cab' && Math.abs(s.x1 - q.x1) < 0.05)!.y0; M.e((q.x0 + q.x1) / 2, 0.05, (q.x1 - q.x0) / 2 + 0.2, 0.13, 0x05070f, 0.5);
       m.live(this.t + i * 11, gdt, D * 2, near(q.body, q.x1, y, m), q.k === 'flat' && h.x > a && h.x < q.body, false); sweep(q.body + 0.4, q.x1 - 0.4, y); if (q.k !== 'flat') sweep(a, q.body, q.k === 'open' ? -4.33 : q.top);
-      M.c(q.x0, -0.78, 0.09, 0xff3b4e).c(q.x0, -0.78, 0.5, 0xff3b4e, 0.16);
+      M.c(q.x0, -0.78, 0.09, 0xff3b4e); bloom(M, q.x0, -0.78, 0.7, 0xff3b4e, 0.9, 7);
       for (const R of l.rooms) if (bus && R.style === 'coach' && R.x0 > q.x0 && R.x1 <= q.x1) for (let x = R.x0 + 0.7; x < R.x1 - 1.3; x += 1.8) { const y = R.y1 - 2.35; G.rr(x - 0.05, y - 0.05, 1.5, 1.05, 0.12, 0x4a5c8a).rr(x, y, 1.4, 0.95, 0.09, 0x16224a); for (let i = 0; i < 4; i++) { const g = (((i * 17 - D * 0.8) % 68) + 68) % 68, u = q.x0 - 20 + g, e = Math.max(x, u), b = Math.min(x + 1.4, u + 0.8); if (b > e) G.r(e, y + 0.3 + (i % 3) * 0.16, b - e, 0.05, 0xffcf7a, 0.8); } }
     });
     K.oy = M.oy = 0; const b = bridge(l, p.go ? p.t : -99); if (b !== null && b > x0 - 4 && b < x1 + 4) { const y = r.ceil; F.r(b - 0.9, y - 1.9, 1.8, 1.95, 0x33426b).r(b - 0.9, y - 0.05, 1.8, 0.1, 0x8fa6da).r(b - 0.9, y - 0.75, 1.8, 0.5, 0xffc24a); for (let q = 0; q < 3; q++) F.p([b - 0.8 + q * 0.6, y - 0.25, b - 0.55 + q * 0.6, y - 0.25, b - 0.3 + q * 0.6, y - 0.75, b - 0.55 + q * 0.6, y - 0.75], INK); F.r(b - 0.9, y - 2.8, 0.06, 0.9, 0x5a70ac).r(b + 0.84, y - 2.8, 0.06, 0.9, 0x5a70ac).r(b - 0.9, y - 2.8, 1.8, 0.06, 0x5a70ac); K.r(b - 0.65, y, 1.3, TAR - y, 0x3f4d78).r(b - 0.65, y, 0.14, TAR - y, 0x6a7cb0).r(b + 0.35, y, 0.3, TAR - y, 0x2c3760); }

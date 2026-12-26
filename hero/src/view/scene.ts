@@ -14,7 +14,7 @@ import { lasts, upright, raisable, boarded, boomSize, cone, torches, voiceReach,
 import { mood } from '../sim/police';
 import type { Pal } from '../sim/pal';
 import type { Extra } from '../sim/extras';
-import { C, S, glowTex, props, rooms, shell, sign, stairs, type RoomArt } from './art';
+import { C, S, glowTex, inShade, props, rooms, shell, sign, stairs, type RoomArt } from './art';
 import { sky, street, type Sky, type Street, type View } from './street';
 import { Motor } from './vehicles';
 import { debaters } from '../sim/wonders';
@@ -521,12 +521,12 @@ case 'hang': return hangPose(h.x * h.f);
   }
   /** Where a hat stops, and something could go on top of it. */
   private tall(t: string) { return t in HATS ? Math.max(...HATS[t as Shape].flatMap(([, l]) => l.filter(([u]) => Math.abs(u) < 0.13).map(([, v]) => v))) - 0.045 : ({ hood: 0.17, crest: 0.16, visor: 0.12, goggles: 0.13 } as Record<string, number>)[t] ?? 0.075; }
-  private swag = new Swag(); private glow = new Container(); private halos: Sprite[] = []; private gleam() { const q = new Sprite(glowTex()); q.anchor.set(0.5); q.blendMode = 'add'; q.tint = 0xffc85a; return q; }
+  private swag = new Swag(); private glow = new Container(); private halos: [Sprite, Sprite][] = []; /** A glow for the dark, and a shadow on the wall for when the light's on: gold on a bright wall needs one. */ private gleam(): [Sprite, Sprite] { const [q, o] = [0, 1].map(() => { const s = new Sprite(glowTex()); s.anchor.set(0.5); this.glow.addChild(s); return s; }); q.blendMode = 'add'; q.tint = 0xffc85a; return [q, o]; }
   private drawItems(w: World, g: Graphics) {
     this.drawEyes(w, g); const d = new Draw(g); let halo = 0;
     w.lv.items?.forEach((q, i) => {
       const goal = w.lv.goal, off = w.items[i], bare = !!this.cine; if (goal?.k === 'bomb') return drawBomb(d, q.x, q.y, this.time, off, w.done ? 0 : w.fuse, bare); if (!prize(w, i)) return drawFuses(d, q.x, q.y, this.time, off, bare);
-      const what = nameOf(w, i), k = halo++, h = (this.halos[k] ??= this.glow.addChild(this.gleam())); h.visible = !off; h.position.set(q.x * S, (q.y - heart(what)) * S); h.scale.set(2.5 + Math.sin(this.time * 2.2) * 0.18); h.alpha = bare ? 0.2 : 0.42; drawLoot(d, what, q.x, q.y, this.time + i, !off, bare ? 0 : 1);
+      const what = nameOf(w, i), k = halo++, [h, o] = (this.halos[k] ??= this.gleam()), at = this.roomArt.find(({ room: r }) => q.x > r.x0 && q.x < r.x1 && q.y > r.y0 && q.y < r.y1 + 0.2), lit = at?.level ?? 0; h.visible = o.visible = !off; h.position.set(q.x * S, (q.y - heart(what)) * S); o.position.copyFrom(h.position); h.scale.set(2.5 + Math.sin(this.time * 2.2) * 0.18); h.alpha = (bare ? 0.2 : 0.42) * (1 - lit * 0.85); o.scale.set(1.15); o.alpha = 0.72 * lit; if (at) o.tint = inShade(at.room.style); drawLoot(d, what, q.x, q.y, this.time + i, !off, bare ? 0 : 1);
     });
   }
 
