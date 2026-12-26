@@ -87,17 +87,6 @@ export const LOOKS: Record<LookId, Look> = {
 };
 export const ALL_LOOKS = (Object.keys(LOOKS) as LookId[]).filter((k) => k !== 'splendid');
 /** You can't see his eyes. */
-export const FACE: Top[] = ['goggles', 'visor', 'dial', 'riot'];
+export const FACE: Top[] = ['goggles', 'visor', 'dial', 'riot', 'fold'];
 /** The one being worn. The scene reads this every frame. */
 export const worn = { id: 'rags' as LookId };
-const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
-const TOPS: Record<Exclude<Top, Shape>, (cape: string, suit: string, shade: string) => string> = {
-  cowl: (_, s) => `<path d="M15 4l2 3 2 1-3 3z" fill="${s}"/>`, ears: (_, s) => `<path d="M15 9V2l4 4zM20 6l4-4v7z" fill="${s}"/>`, hood: (c) => `<path d="M12 15C10 6 16 2 21 3l5 4-4 2-1 6z" fill="${c}"/>`,
-  horns: (c) => `<path d="M15 8C10 7 11 2 13 0c0 3 1 4 5 5zM22 5c4 0 4-3 4-5 3 3 2 7-2 8z" fill="${c}"/>`, crest: (c) => `<path d="M13 11C11 3 17 0 24 3l-1 3c-4-1-7 0-8 5z" fill="${c}"/>`, antenna: (c, s) => `<path d="M17 7l-3-6M22 7l3-6" stroke="${s}" stroke-width="1.200"/><circle cx="14" cy="1.500" r="1.500" fill="${c}"/><circle cx="25" cy="1.500" r="1.500" fill="${c}"/>`,
-  band: (c) => `<path d="M15 7h10v2.500H15zM15 8l-7-1 1 2-3 2 9-1z" fill="${c}"/>`, visor: (_c, _s, d) => `<path d="M15 8q1-4 5-4t5 4z" fill="${d}"/><path d="M19 8h7v2.600h-7z" fill="#7fe9ff"/>`, goggles: (c, _, d) => `<path d="M15 8q0-5 5-5t5 4z" fill="${d}"/><circle cx="18" cy="2.500" r="1.700" fill="${c}"/><path d="M15 9h8" stroke="#20242e"/><circle cx="23" cy="9" r="2.400" fill="#20242e"/><circle cx="23" cy="9" r="1.500" fill="#ffb347"/>`,
-};
-/** A little picture of one, for a menu. */
-export function figure(l: LookId): string {
-  const q = LOOKS[l], c = hex(q.cape[1]), s = hex(q.suit[1]), b = hex(q.body[1]), d = hex(q.shade[1]), k = q.short ?? 1;
-  return `<svg viewBox="0 -6 40 58" aria-hidden="true"><path d="M17 14Q${17 - 13 * k} 26 ${17 - 14 * k} ${14 + 32 * k}q${8 * k}-3 ${13 * k} 0L22 18z" fill="${c}"/>${q.stripe ? `<path d="M9.500 24l8 2M7.500 30l8 2" stroke="${d}" stroke-width="2"/>` : ''}<path d="M15 14h10l-1 15 3 20h-5l-3-17-4 17h-5l5-20z" fill="${b}"/><path d="M24 15l7 8-2 9-3-1 1-7-5-4z" fill="${s}"/>${q.glove ? `<circle cx="27.500" cy="31.500" r="2.600" fill="${hex(q.glove[1])}"/>` : ''}<circle cx="20" cy="9" r="5" fill="${s}"/>${q.top in HATS ? HATS[q.top as Shape].map(([k, l]) => `<path d="M${l.map(([x, y]) => `${(20 + x * 37).toFixed(1)} ${(9 - y * 37).toFixed(1)}`).join('L')}z" fill="${typeof k === 'number' ? hex(k) : k === 'c' ? c : k === 'd' ? d : s}"/>`).join('') : TOPS[q.top as Exclude<Top, Shape>](c, s, d)}${FACE.includes(q.top) ? '' : '<path d="M21 9.500h4" stroke="#fff" stroke-width="1.600"/>'}<path d="M15 29h9" stroke="${c}" stroke-width="2"/></svg>`;
-}

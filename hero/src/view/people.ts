@@ -12,11 +12,11 @@ const dark = (c: number, k = 0.35) => mix(c, 0x0a0814, k), same: Tint = (c) => c
 
 /** Things pinned to somebody's head or chest, in its own space: forwards, then up, in metres. */
 export class Pin {
-  constructor(private g: Graphics, private at: At, private tint: Tint = same, private a = 1) {}
+  constructor(private g: Graphics, private at: At, private tint: Tint = same, private a = 1, private s = S) {}
   p(c: number, ...q: number[]) { const l: number[] = []; for (let i = 0; i < q.length; i += 2) l.push(...this.at(q[i], q[i + 1])); this.g.poly(l).fill({ color: this.tint(c), alpha: this.a }); return this; }
-  l(w: number, c: number, ...q: number[]) { this.g.moveTo(...this.at(q[0], q[1])); for (let i = 2; i < q.length; i += 2) this.g.lineTo(...this.at(q[i], q[i + 1])); this.g.stroke({ width: w * S, color: this.tint(c), alpha: this.a, cap: 'round', join: 'round' }); return this; }
-  c(u: number, v: number, r: number, c: number, a = 1) { this.g.circle(...this.at(u, v), r * S).fill({ color: this.tint(c), alpha: a * this.a }); return this; }
-  o(u: number, v: number, r: number, w: number, c: number) { this.g.circle(...this.at(u, v), r * S).stroke({ width: w * S, color: this.tint(c), alpha: this.a }); return this; }
+  l(w: number, c: number, ...q: number[]) { this.g.moveTo(...this.at(q[0], q[1])); for (let i = 2; i < q.length; i += 2) this.g.lineTo(...this.at(q[i], q[i + 1])); this.g.stroke({ width: w * this.s, color: this.tint(c), alpha: this.a, cap: 'round', join: 'round' }); return this; }
+  c(u: number, v: number, r: number, c: number, a = 1) { this.g.circle(...this.at(u, v), r * this.s).fill({ color: this.tint(c), alpha: a * this.a }); return this; }
+  o(u: number, v: number, r: number, w: number, c: number) { this.g.circle(...this.at(u, v), r * this.s).stroke({ width: w * this.s, color: this.tint(c), alpha: this.a }); return this; }
 }
 type On = (q: Pin, id: number, t: number, m: Mood) => void;
 export interface Outfit {
@@ -250,14 +250,14 @@ export function helmet(q: Pin, id: number) {
 
 /** The same clothes, on somebody who's been dead, or frozen, or in a bad light. */
 export const tinted = (s: Skin, f: Tint): Skin => ({ ...s, near: f(s.near), far: f(s.far), body: f(s.body), head: f(s.head), leg: f(s.leg ?? s.near), legFar: f(s.legFar ?? s.far), boot: f(s.boot ?? s.near), hand: f(s.hand ?? s.head) });
-export interface Wearing { id: number; t: number; mood: Mood; f: number; vx?: number; tint?: Tint; /** His hat's gone. */ bald?: boolean; helm?: boolean; /** Sitting down: no coat tails. */ sat?: boolean; /** Too far off for any of this. */ far?: boolean; /** The floor, for coat tails. */ floor?: number }
+export interface Wearing { id: number; t: number; mood: Mood; f: number; vx?: number; tint?: Tint; /** His hat's gone. */ bald?: boolean; helm?: boolean; /** Sitting down: no coat tails. */ sat?: boolean; /** Too far off for any of this. */ far?: boolean; /** It's somebody else in here, with a face of his own. */ own?: boolean; /** The floor, for coat tails. */ floor?: number }
 /** Everything that goes on after the body and before the near arm. */
 export function dress(g: Graphics, d: Drawn, p: Pose, o: Outfit, w: Wearing) {
   const tint = w.tint ?? same, lie = flatOut(d), f = w.f, ch = onChest(d, f, S), c = new Pin(g, ch, tint);
   if (o.coat && !lie && !w.sat) { const X = d.hip[0], Y = d.hip[1], h = Math.min(o.coat, w.floor === undefined ? 9 : Math.max(0.05, w.floor - 0.03 - Y / S)), dx = -(w.vx ?? 0) * 1.2, b = (o.skin.bulk - 1) * 0.12; g.poly([X - (0.15 + b) * S, Y - 0.14 * S, X + (0.15 + b) * S, Y - 0.14 * S, X + (0.21 + b) * S + dx, Y + h * S, X - (0.21 + b) * S + dx, Y + h * S]).fill(tint(o.skin.body)); g.poly([X - f * (0.15 + b) * S, Y - 0.14 * S, X - f * (0.05 + b) * S, Y - 0.14 * S, X - f * (0.09 + b) * S + dx, Y + h * S, X - f * (0.21 + b) * S + dx, Y + h * S]).fill({ color: 0x05070e, alpha: 0.16 }); if (h > 0.3) g.moveTo(X + f * 0.06 * S, Y - 0.1 * S).lineTo(X + f * 0.09 * S + dx, Y + h * S).stroke({ width: 0.02 * S, color: tint(dark(o.skin.body, 0.3)) }); }
   const B = o.skin.bulk; g.poly([...ch(-0.19 * B, 0.97), ...ch(-0.09 * B, 0.99), ...ch(-0.045 * B, 0.02), ...ch(-0.13 * B, 0.02)]).fill({ color: 0x05070e, alpha: 0.17 }); // the light's in front of him
   if (!w.far) o.chest?.(c, w.id, w.t, w.mood); const h = new Pin(g, onHead(d, p, f, S), tint); if (w.helm) { helmet(h, w.id >> 1); return; }
-  if (!w.far) { face(h, o.skin.head, w.mood, o.masked ? INK : o.hair, Math.sin(w.t * 1.7 + w.id * 2.3) > 0.992, !!o.masked); o.face?.(h, w.id, w.t, w.mood); } if (w.bald || !o.hat || o.under) (o.under ?? ((q: Pin) => hair.short(q, o.hair)))(h, w.id, w.t, w.mood); else hair.tufts(h, o.hair); if (o.hat && !w.bald) o.hat(h, w.id, w.t, w.mood);
+  if (w.own) { (o.hat ?? o.under)?.(h, w.id, w.t, w.mood); return; } if (!w.far) { face(h, o.skin.head, w.mood, o.masked ? INK : o.hair, Math.sin(w.t * 1.7 + w.id * 2.3) > 0.992, !!o.masked); o.face?.(h, w.id, w.t, w.mood); } if (w.bald || !o.hat || o.under) (o.under ?? ((q: Pin) => hair.short(q, o.hair)))(h, w.id, w.t, w.mood); else hair.tufts(h, o.hair); if (o.hat && !w.bald) o.hat(h, w.id, w.t, w.mood);
 }
 
 /** What he's holding, from the hand out. `u`: which way it's pointing. `k` 0 to 1: how much of it there is to see. */

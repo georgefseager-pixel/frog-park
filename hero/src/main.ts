@@ -17,7 +17,8 @@ import { adapt, CALLS, DAYS, scout, site, skip, CITY, newRun, firsts, renown, re
 import { ASKS, choices, fresh as newProg, kept, known as open, meanwhile, obituary, READY, rested, learned, skipOf, sunday, survivedBy, twists, unlock, showOff, type Cause, type Prog, type Won } from './sim/week';
 import { blank, frame as framed, pace, pick, Scout, until, type Clip, type Reel } from './reel';
 import { powered } from './sim/lord';
-import { ALL_LOOKS, figure, LOOKS, worn, type LookId } from './looks';
+import { ALL_LOOKS, LOOKS, worn, type LookId } from './looks';
+import { figure } from './view/costume';
 import { locker, type Tab } from './locker';
 import { breathTo, holeSize, rangMen, sinkMen, spitView, audience, debaters, opponent, speaker } from './sim/wonders';
 import { targetsFor } from './sim/bead';

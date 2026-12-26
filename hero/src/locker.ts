@@ -1,4 +1,5 @@
-import { figure, ALL_LOOKS, LOOKS, worn, type LookId } from './looks';
+import { ALL_LOOKS, LOOKS, worn, type LookId } from './looks';
+import { figure } from './view/costume';
 import { ICONS } from './icons';
 import { ALL_MILES, GROUPS, mileOf, MILES, type MileId } from './sim/miles';
 import { AMMO, ALL_POWERS, ORIGINS, POWERS, SETS, type PowerId } from './sim/powers';

@@ -113,8 +113,8 @@ function rooftop(c: Container, b: Rect, r: R, side: number, clear: number) {
 
 // ---------------------------------------------------------------- down on the street
 /** Under the pavement: what a town puts down there, and what was there already. */
-function under(c: Container, b: Rect, r: R, lo: number, hi: number, next: () => number) {
-  const d = new Draw(c.addChild(new Graphics())), y = b.y0, x0 = Math.max(b.x0, lo), x1 = Math.min(b.x1, hi); d.r(b.x0, y, b.x1 - b.x0, b.y1 - y + 8, 0x0a0f20); if (x1 - x0 < 0.5) return;
+function under(c: Container, b: Rect, r: R, lo: number, hi: number, next: () => number, going: boolean) {
+  const d = new Draw(c.addChild(new Graphics())), y = b.y0, x0 = Math.max(b.x0, lo), x1 = Math.min(b.x1, hi); d.r(b.x0, y, b.x1 - b.x0, b.y1 - y + 8, 0x0a0f20); if (going || x1 - x0 < 0.5) return; // it's all going past too fast to see what's in it
   d.r(x0, y + 0.42, x1 - x0, 9, 0x0f1428).p([x0, y + 1.5, x0 + (x1 - x0) * 0.25, y + 1.32, x0 + (x1 - x0) * 0.6, y + 1.62, x1, y + 1.4, x1, y + 9, x0, y + 9], 0x0b0f20); for (let i = 0; i < (x1 - x0) * 1.5; i++) { const x = x0 + r() * (x1 - x0), Y = y + 0.6 + r() * 1.9, k = 0.03 + r() * 0.07; d.e(x, Y, k * 1.5, k, r() < 0.5 ? 0x1c2544 : 0x181f3a); }
   if (y < 0.1) d.r(x0, y, x1 - x0, 0.2, 0x26325a).r(x0, y, x1 - x0, 0.06, 0x4c639e).r(x0, y + 0.2, x1 - x0, 0.22, 0x161d38); else d.r(x0, y, x1 - x0, 0.08, 0x33457a);
   if (y < 0.1) for (let x = Math.ceil(x0 / 1.1) * 1.1; x < x1; x += 1.1) d.r(x, y + 0.06, 0.03, 0.14, 0x151c38); if (y < 0.1 && x1 - x0 > 5) { const Y = y + 0.95 + r() * 0.2; d.r(x0, Y, x1 - x0, 0.2, 0x1e2a52).r(x0, Y, x1 - x0, 0.05, 0x33457a); for (let x = x0 + 1.2 + r(); x < x1 - 0.4; x += 3.1) d.r(x, Y - 0.05, 0.12, 0.3, 0x2a3866); d.l([x0, y + 0.62, x0 + (x1 - x0) / 2, y + 0.68, x1, y + 0.6], 0.045, 0x5a3038, 0.8); }
@@ -176,10 +176,10 @@ export class Birds {
 }
 export interface Street { root: Container; birds: Birds; live: (t: number) => void }
 export function street(lv: Level): Street {
-  const root = new Container(), r = dice(seedOf(lv.id)), B = lv.building, tvs = new Graphics(), tv = new Draw(tvs), shops = pack(r, SHOPS.length), finds = pack(r, 8), outs = lv.solids.filter((s) => s.k === 'out'), W = lv.bounds, at: [number, number][] = [], old = !!lv.out && !lv.out.rail && !lv.out.road;
-  for (const s of lv.solids) if (s.k === 'ground') under(root, s, r, W.x0 - 16, W.x1 + 16, finds);
+  const root = new Container(), r = dice(seedOf(lv.id)), B = lv.building, tvs = new Graphics(), tv = new Draw(tvs), shops = pack(r, SHOPS.length), finds = pack(r, 8), outs = lv.solids.filter((s) => s.k === 'out'), W = lv.bounds, at: [number, number][] = [];
+  for (const s of lv.solids) if (s.k === 'ground') under(root, s, r, W.x0 - 16, W.x1 + 16, finds, !!lv.out?.rail || !!lv.out?.road);
   for (const b of outs) { const left = b.x1 <= B.x0 + 0.1, low = b.y1 > -0.1; if (!outs.some((q) => q !== b && Math.abs(q.y1 - b.y0) < 0.1 && q.x0 < b.x1 && q.x1 > b.x0)) rooftop(root, b, r, left ? -1 : 1, lv.start.x); facade(root, tv, b, r, low, shops); const e = left ? b.x1 : b.x0, f = left ? -1 : 1; if (b.x1 - b.x0 > 6) for (let i = 0, n = 2 + Math.floor(r() * 4); i < n; i++) at.push([e + f * (0.5 + i * 0.42 + r() * 0.3), b.y0]); }
   const lo = outs.filter((b) => b.x1 <= B.x0 + 0.1 && b.y1 > -0.1).sort((a, b) => b.x1 - a.x1)[0], hi = outs.filter((b) => b.x0 >= B.x1 - 0.1 && b.y1 > -0.1).sort((a, b) => a.x0 - b.x0)[0], P = lv.police && !lv.police.air ? lv.police.x : NaN, wet = (x: number) => !!lv.out?.water?.some((q) => x > q.x0 && x < q.x1), dry = (a: number, b: number) => lv.solids.some((s) => s.k === 'ground' && s.y0 < 0.1 && s.x0 <= a + 0.1 && s.x1 >= b - 0.1);
-  const names = new Container(); if (lv.sort) { if (lo && dry(lo.x1, B.x0) && !wet((lo.x1 + B.x0) / 2)) gap(names, lv.sort, lo.x1, B.x0, r, P > lo.x1 && P < B.x0, 1); if (hi && dry(B.x1, hi.x0) && !wet((hi.x0 + B.x1) / 2)) gap(names, lv.sort, B.x1, hi.x0, r, P > B.x1 && P < hi.x0, -1); } root.addChildAt(names, 0); void old;
+  const names = new Container(); if (lv.sort) { if (lo && dry(lo.x1, B.x0) && !wet((lo.x1 + B.x0) / 2)) gap(names, lv.sort, lo.x1, B.x0, r, P > lo.x1 && P < B.x0, 1); if (hi && dry(B.x1, hi.x0) && !wet((hi.x0 + B.x1) / 2)) gap(names, lv.sort, B.x1, hi.x0, r, P > B.x1 && P < hi.x0, -1); } root.addChildAt(names, 0);
   const birds = new Birds(at, r); root.addChild(tvs, birds.g); return { root, birds, live: (t) => { tvs.alpha = 0.55 + 0.45 * Math.abs(Math.sin(t * 5.3) * Math.sin(t * 3.1 + 1) + Math.sin(t * 11) * 0.3); } };
 }
