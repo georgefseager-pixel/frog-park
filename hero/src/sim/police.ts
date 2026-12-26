@@ -129,7 +129,7 @@ export function stepCop(w: World, g: Guard) {
   const m = mood(w), dh = Math.hypot(h.x - g.x, h.y - g.y);
   if (g.aware >= 1 && g.met !== m) { const first = g.met === 9 || m < g.met; if (first ? !w.guards.some((o) => o !== g && o.cop && o.met === m && Math.abs(o.x - g.x) < 5) : m > 0) say(w, g, first ? (m === -2 && w.titles.includes('badge') ? 'Taser! Taser!' : LINES[m][g.id % 2]) : 'He\u2019s with us!'); g.met = m; if (m === 2) g.salute = 1.6; }
   if (g.salute > 0) g.salute -= DT;
-  const foe = nearest(g, w.guards.filter((o) => (o.mind > 0 ? o !== g && turned(o) : !o.cop && o.st !== 'yield' && o.st !== 'stun') && !standoff(w, o) && upright(o) && o.stair < 0 && spy(w, g, o, c.in && inside))), df = foe ? Math.hypot(foe.x - g.x, foe.y - g.y) : 99;
+  const foe = nearest(g, w.guards.filter((o) => (o.mind > 0 ? o !== g && turned(o) : !o.cop && !o.tail && o.st !== 'yield' && o.st !== 'stun') && !standoff(w, o) && upright(o) && o.stair < 0 && spy(w, g, o, c.in && inside))), df = foe ? Math.hypot(foe.x - g.x, foe.y - g.y) : 99;
   const bare = g.kind === 'thug'; /* you've had his gun, so it'll have to be the cuffs */ if (!bare && m === -2 && look === 2 && g.aware >= 1 && dh < df) { g.lx = h.x; g.ly = h.y; g.quietT = 5; g.job = 'none'; aimAt(w, g, h.x, h.y - h.h * 0.55, 0, mate(w, g, h.x, h.y - 0.9)); return; }
   if (foe && !bare) {
     const X = foe.x, Y = foe.y - 0.95, civ = w.hostages.some((q) => (q.st === 'held' || q.st === 'free') && inLine(g, q, q.st === 'held' || q.hide ? 1.2 : 1.65, X, Y)), ours = mate(w, g, X, Y, foe) || (m > -2 && h.st !== 'dead' && inLine(g, h, h.h, X, Y));
@@ -154,7 +154,7 @@ type Task = { job: 'cuff' | 'free' | 'sweep'; id: number; x: number; y: number; 
 /** Inside, with nobody to fight: untie people, cuff people, look for more. They split up. */
 function errand(w: World, g: Guard) {
   const c = w.cops!, mates = w.guards.filter((o) => o !== g && o.cop && upright(o)), task = (job: Task['job'], id: number, x: number, y: number, k: number): Task => ({ job, id, x, y, cost: Math.abs(x - g.x) + Math.abs(y - g.y) * 2.2 + k + (mates.some((o) => o.job === job && o.jobId === id) ? 16 : 0) + (g.skip === job + id ? 60 : 0) });
-  const l: Task[] = [...w.hostages.filter((q) => q.st === 'held').map((q) => task('free', q.id, q.x, q.y, -3)), ...w.guards.filter((o) => !o.cop).flatMap((o) => (o.st === 'yield' || (o.st === 'ko' && !o.tied) ? [task('cuff', o.id, o.x, o.y, 3)] : upright(o) ? [task('sweep', o.id, o.x, o.y, 0)] : []))];
+  const l: Task[] = [...w.hostages.filter((q) => q.st === 'held').map((q) => task('free', q.id, q.x, q.y, -3)), ...w.guards.filter((o) => !o.cop && !o.tail).flatMap((o) => (o.st === 'yield' || (o.st === 'ko' && !o.tied) ? [task('cuff', o.id, o.x, o.y, 3)] : upright(o) ? [task('sweep', o.id, o.x, o.y, 0)] : []))];
   let t = l.find((q) => q.job === g.job && q.id === g.jobId); if (!t || (g.job === 'sweep' && w.tick % 60 === 0)) { t = l.sort((a, b) => a.cost - b.cost)[0]; if (t && (t.job !== g.job || t.id !== g.jobId)) { g.job = t.job; g.jobId = t.id; g.t = 0; g.hold = 0; } }
   if (!t) { g.job = 'none'; g.st = 'calm'; if (!c.clear) { c.clear = true; say(w, g, 'All clear.'); } return; }
   g.st = 'search'; if (!goTo(w, g, t.x, t.y, T.copRun * 0.82, t.job === 'sweep' ? 1.2 : 0.65)) return; g.vx = 0;
@@ -165,4 +165,4 @@ function errand(w: World, g: Guard) {
 }
 /** An officer close by keeps a man's hands up. */
 export const minded = (w: World, g: Guard) => !!w.cops?.in && w.guards.some((o) => o.cop && upright(o) && o.st !== 'stun' && Math.hypot(o.x - g.x, o.y - g.y) < 14);
-export const crooks = (w: World) => w.guards.filter((g) => !g.cop && !g.fake);
+export const crooks = (w: World) => w.guards.filter((g) => !g.cop && !g.fake && !g.tail);

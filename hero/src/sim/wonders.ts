@@ -63,7 +63,7 @@ export function speaker(w: World, dx: number, dy: number, not = -1): Guard | nul
 /** And whoever he'd pick a fight with left to himself. */
 export const opponent = (w: World, a: Guard) => debaters(w).filter((g) => g !== a && level(w, a, g)).sort((p, q) => Math.abs(p.x - a.x) - Math.abs(q.x - a.x))[0] ?? null;
 /** Everyone else in earshot comes over to watch. */
-export const audience = (w: World, a: Guard, b: Guard) => { const at = { x: (a.x + b.x) / 2, y: a.y }; return w.guards.filter((g) => g !== a && g !== b && fair(w, g) && g.stair < 0 && g.mind <= 0 && !g.cop && !g.boss && ['calm', 'curious', 'search'].includes(g.st) && g.kind !== 'snipe' && g.kind !== 'taker' && g.job !== 'light' && level(w, g, at)); };
+export const audience = (w: World, a: Guard, b: Guard) => { const at = { x: (a.x + b.x) / 2, y: a.y }; return w.guards.filter((g) => g !== a && g !== b && fair(w, g) && g.stair < 0 && g.mind <= 0 && !g.cop && !g.tail && !g.boss && ['calm', 'curious', 'search'].includes(g.st) && g.kind !== 'snipe' && g.kind !== 'taker' && g.job !== 'light' && level(w, g, at)); };
 /** Another floor he's too heavy for. */
 export function sinks(w: World, g: Guard): boolean {
   const p = w.lv.solids.find((q) => q.k === 'wall' && Math.abs(q.y0 - g.y - 0.3) < 0.12 && q.x0 < g.x + 0.35 && q.x1 > g.x - 0.35); if (p) { const x = g.x < (p.x0 + p.x1) / 2 ? p.x0 - 0.45 : p.x1 + 0.45; if (free(w, x, g.y - 0.01, 0.4)) g.x = x; } // down one side of a wall, not onto the top of it
@@ -153,5 +153,5 @@ export function stepWonders(w: World) {
 }
 /** What a milestone might want to know: who went down, how fast, and what it had cost you. */
 export function scores(w: World) {
-  const s = w.stats; for (const g of w.guards) { if (g.outed === 1 && !g.cop && down(g) && roomAt(w.lv, g.x, g.y - 0.5) < 0) { g.outed = 2; s.outed++; } if (!g.tallied && !g.cop && down(g)) { g.tallied = true; w.downs = [...w.downs.filter((t) => w.tick - t <= 180), w.tick]; s.flurry = Math.max(s.flurry, w.downs.length); if (w.hero.wounds) s.hurtful++; } }
+  const s = w.stats; for (const g of w.guards) { if (g.tail) continue; if (g.outed === 1 && !g.cop && down(g) && roomAt(w.lv, g.x, g.y - 0.5) < 0) { g.outed = 2; s.outed++; } if (!g.tallied && !g.cop && down(g)) { g.tallied = true; w.downs = [...w.downs.filter((t) => w.tick - t <= 180), w.tick]; s.flurry = Math.max(s.flurry, w.downs.length); if (w.hero.wounds) s.hurtful++; } }
 }

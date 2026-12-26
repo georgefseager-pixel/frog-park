@@ -24,9 +24,9 @@ const loyal = (w: World, p: Pal) => p.sort === 'side' || joined(w.titles, p.sort
 const SET: Partial<Record<Hero['st'], Hero['st']>> = { ground: 'ground', pin: 'ground', choke: 'ground', strike: 'ground', tie: 'ground', work: 'ground', untie: 'ground', stairs: 'stairs', cling: 'cling', climb: 'climb', hang: 'hang' };
 const trouble = (w: World, p: Pal) => w.guards.some((g) => upright(g) && (!g.cop || (p.sort === 'hood' && mood(w) === -2)) && (g.st === 'fight' || g.st === 'threat'));
 /** How you got here, as far as anyone following is concerned. Pouncing on a man in mid-air isn't standing on anything. */
-const where = (w: World): Hero['st'] => { const h = w.hero, s = SET[h.st] ?? 'air'; return h.tumble > 0 ? 'stairs' : s === 'ground' && !under(w, h.x, h.y) ? 'air' : s; };
+export const where = (w: World): Hero['st'] => { const h = w.hero, s = SET[h.st] ?? 'air'; return h.tumble > 0 ? 'stairs' : s === 'ground' && !under(w, h.x, h.y) ? 'air' : s; };
 /** Floor all the way, and no wall in it. */
-const walkable = (w: World, x: number, X: number, y: number) => { for (let q = Math.min(x, X); q < Math.max(x, X); q += 0.4) if (!under(w, q, y)) return false; return !w.lv.solids.some((s) => s.k === 'wall' && s.y1 > y - 0.5 && s.y0 < y - 0.1 && s.x0 < Math.max(x, X) && s.x1 > Math.min(x, X)); };
+export const walkable = (w: World, x: number, X: number, y: number) => { for (let q = Math.min(x, X); q < Math.max(x, X); q += 0.4) if (!under(w, q, y)) return false; return !w.lv.solids.some((s) => s.k === 'wall' && s.y1 > y - 0.5 && s.y0 < y - 0.1 && s.x0 < Math.max(x, X) && s.x1 > Math.min(x, X)); };
 /** Who he'd go for: anyone in a fight, or anyone with his back turned, but only once you've shown him how. */
 function mark(w: World, p: Pal): Guard | undefined {
   if (p.sort === 'side' && !w.lead && !has(w, 'side.keen')) return; const hot = trouble(w, p), R = p.hold ? 2.5 : 8; if (p.sort !== 'side' && !hot) return; // they don't start it

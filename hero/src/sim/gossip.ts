@@ -45,7 +45,7 @@ const LINES: Record<string, [By, number, ...string[]]> = {
 /** Something worth remarking on: when, where, what, who it happened to, and who was watching. */
 export interface Gab { at: number; k: string; x: number; y: number; id: number; by: number[] }
 /** In a fit state to say so. */
-const able = (w: World, g: Guard) => fair(w, g) && !down(g) && g.ice <= 0 && g.web <= 0 && g.frog <= 0 && g.bees <= 0 && g.gone <= 0 && g.mind <= 0 && !g.risen && !g.fake, idle = (w: World, g: Guard) => able(w, g) && g.float <= 0 && !['stun', 'yield', 'pinned', 'held'].includes(g.st);
+const able = (w: World, g: Guard) => fair(w, g) && !down(g) && g.ice <= 0 && g.web <= 0 && g.frog <= 0 && g.bees <= 0 && g.gone <= 0 && g.mind <= 0 && !g.risen && !g.fake && !g.tail, idle = (w: World, g: Guard) => able(w, g) && g.float <= 0 && !['stun', 'yield', 'pinned', 'held'].includes(g.st);
 /** Who saw it, not counting whoever it happened to. */
 const saw = (w: World, x: number, y: number, id: number) => w.guards.filter((g) => g.id !== id && idle(w, g) && Math.hypot(g.x - x, (g.y - y) * 1.6) < 11 && (Math.hypot(g.x - x, g.y - y) < 3 || (x - g.x) * g.f > 0) && clear(w, g.x, g.y - 1.5, x, y)).map((g) => g.id);
 function who(w: World, q: Gab): Guard | null {

@@ -56,6 +56,9 @@ export class Sound {
       case 'hic': this.o('triangle', 330, 980, 0.07, 0.34); this.o('triangle', 760, 300, 0.05, 0.2, 0.075); this.n(0.03, 'lowpass', 900, 300, 0.4, 1, 0.07); break;
       case 'cured': this.n(0.55, 'bandpass', 900, 380, 0.12, 1.4); break;
       case 'stir': this.o('sawtooth', 118, 96, 0.28, 0.09); break;
+      case 'toot': { const f = 880 * 2 ** ([0, 3, 7, 3, 5, 3, 2, -1, 0, 3, 7, 8, 7, 5, 3, 2][v % 16] / 12); this.o('sine', f * 0.97, f, 0.3, 0.075); this.o('sine', f * 2, f * 2, 0.16, 0.008); this.n(0.22, 'bandpass', f, f, 0.03, 9); break; }
+      case 'lurk': this.n(0.5, 'bandpass', 900, 2400, 0.16, 1.5); this.o('sawtooth', 70, 128, 0.5, 0.12); break;
+      case 'cosh': this.n(0.1, 'bandpass', 1500, 500, 0.4, 1); this.o('sine', 260, 90, 0.09, 0.3); break;
       case 'snuff': this.n(0.05, 'lowpass', 1100, 200, 0.55); this.o('sine', 120, 46, 0.16, 0.4); this.o('sawtooth', 100, 38, 0.5, 0.05, 0.02); break;
       case 'clunk': this.n(0.05, 'lowpass', 1300, 260, 0.5); this.o('sine', 150, 62, 0.08, 0.32); break;
       case 'catch': this.n(0.05, 'bandpass', 950, 520, 0.45); this.o('square', 250, 180, 0.04, 0.1); break;

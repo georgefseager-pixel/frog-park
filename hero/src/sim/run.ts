@@ -69,7 +69,7 @@ export const firsts = (o: Origin, rnd: () => number, knows: PowerId[] = [], keen
 const BACK = [0, 1, 1, 2, 2, 3, 3];
 /** You wake up with something, and it isn't what you had yesterday. */
 export function forget(r: Run, rnd: () => number): PowerId {
-  const n = r.done.length, l = pool(r).filter((k) => (r.origin === 'any' || POWERS[k].from === r.origin) && POWERS[k].use !== 'keep'), had = r.had ?? [], fresh = l.filter((k) => !had.includes(k)), k = shuffle(fresh.length ? fresh : l, rnd)[0]; r.kit = [k]; r.ups = []; r.had = [...had, k]; r.woke = n; r.offer = [];
+  const n = r.done.length, l = pool(r).filter((k) => (r.origin === 'any' || POWERS[k].from === r.origin) && POWERS[k].use !== 'keep'), had = r.had ?? [], fresh = l.filter((k) => !had.includes(k)), k = shuffle(fresh.length ? fresh : l.filter((q) => q !== had[had.length - 1]), rnd)[0]; r.kit = [k]; r.ups = []; r.had = [...had, k]; r.woke = n; r.offer = [];
   for (let i = 0; i < (BACK[n] ?? 3); i++) { const u = shuffle(Object.keys(UPS).filter((q) => UPS[q].p === k && !UPS[q].and && open(q, r.kit, r.ups)), rnd)[0]; if (u) r.ups.push(u); } return k;
 }
 /** Does something special with what you've got. */

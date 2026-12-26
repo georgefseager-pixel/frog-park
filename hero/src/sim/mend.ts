@@ -33,7 +33,7 @@ export const afloat = (w: World) => w.lv.out?.sea !== undefined && wet(w, w.hero
 /** They'll live. */
 export function mended(w: World) {
   const d = w.dying, q = patient(w); if (!d || !q) return; w.dying = null; fx(w, 'mended', q.x, q.y - 0.7);
-  if (d.k === 'guard') { const g = q as Guard; g.mended = g.found = true; if (!d.mine) w.stats[g.cop ? 'copLost' : d.law ? 'police' : 'friendly']--; } // nobody died after all
+  if (d.k === 'guard') { const g = q as Guard; g.mended = g.found = true; if (!d.mine && !g.tail) w.stats[g.cop ? 'copLost' : d.law ? 'police' : 'friendly']--; } // nobody died after all
   else if (d.k === 'hostage') { if (d.mine) w.stats.oops = Math.max(0, w.stats.oops - 1); const o = q as Hostage; Object.assign(o, { st: 'free', wait: 0.9, t: 0, vx: 0 }); fx(w, 'freed', o.x, o.y - 1.4, 0, o.id); }
   else { const p = q as Pal; Object.assign(p, { st: 'up', hp: 1, hurt: 2.5, t: 0, vx: 0, path: [] }); }
 }

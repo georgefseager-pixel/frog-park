@@ -37,7 +37,7 @@ export function villainy(w: World) {
   }
   if (v === 'surgeon') {
     if (!upright(G) || G.st === 'stun') return;
-    for (const g of w.guards) if (g.st === 'ko' && !g.tied && !g.cop && !g.boss && h.g !== g.id) { V.up[g.id] = (V.up[g.id] ?? 0) + DT; if (V.up[g.id] < T.surgeon) continue; V.up[g.id] = 0; rouse(w, g); g.st = 'search'; g.t = 0; g.tx = g.x; g.ty = g.y; g.delay = 1; g.hp = 2; fx(w, 'rise', g.x, g.y - 1, 0, g.id); say(w, g, ['Ow.', 'Thanks, Doc.', 'Where was I?'][g.id % 3]); } else if (g.st !== 'ko') delete V.up[g.id];
+    for (const g of w.guards) if (g.st === 'ko' && !g.tied && !g.cop && !g.tail && !g.boss && h.g !== g.id) { V.up[g.id] = (V.up[g.id] ?? 0) + DT; if (V.up[g.id] < T.surgeon) continue; V.up[g.id] = 0; rouse(w, g); g.st = 'search'; g.t = 0; g.tx = g.x; g.ty = g.y; g.delay = 1; g.hp = 2; fx(w, 'rise', g.x, g.y - 1, 0, g.id); say(w, g, ['Ow.', 'Thanks, Doc.', 'Where was I?'][g.id % 3]); } else if (g.st !== 'ko') delete V.up[g.id];
     return;
   }
   if (v === 'major' && w.entered) hunt(w, G, T.major);

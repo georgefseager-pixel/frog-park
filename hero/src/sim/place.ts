@@ -105,6 +105,7 @@ function holding(w: World, x: number): number {
 function aboard(w: World, on: (b: { x: number; y: number }) => readonly [number, number] | null) {
   const h = w.hero, go = (b: { x: number; y: number }) => { const d = on(b); if (d) { b.x += d[0]; b.y += d[1]; } return b; };
   for (const q of team(w)) if (on(q)) { q.path = q.path.map((o) => (on(o) ? (go({ ...o }) as typeof o) : o)); /* new ones: whoever's looking ahead has hold of the old ones */ go(q); }
+  if (w.tail) { const q = w.tail; q.path = q.path.map((o, i) => (i >= q.i && on(o) ? (go({ ...o }) as typeof o) : o)); go(q); }
   for (const q of w.goats) if (h.mount !== q.id) go(q); for (const q of w.chairs) if (h.seat !== q.id) go(q); w.wet.forEach(go); w.snares.forEach(go); if (w.mark) go(w.mark); if (w.decoy) go(w.decoy);
   if (w.charge) { const d = on({ x: w.charge.x, y: w.charge.y + 0.1 }); if (d) w.charge = { ...w.charge, x: w.charge.x + d[0], y: w.charge.y + d[1] }; }
 }
