@@ -2,7 +2,7 @@ import type { World } from './sim';
 /** What the city thinks of you, from -100 (Feared) to 100 (Loved). It moves after every call. */
 export type Band = -2 | -1 | 0 | 1 | 2;
 export const band = (rep: number): Band => (rep <= -50 ? -2 : rep <= -20 ? -1 : rep < 20 ? 0 : rep < 50 ? 1 : 2);
-const LONE = 'Lone thugs surrender on sight', SCREAM = 'Hostages scream', CALM = 'Untie hostages faster', BLUFF = 'Nobody surrenders';
+const LONE = 'Lone thugs surrender on sight', SCREAM = 'Hostages scream', CALM = 'Untie hostages faster', BLUFF = 'They know you won\u2019t shoot';
 export const BANDS: Record<Band, { name: string; line: string; good: string[]; bad: string[]; police: string }> = {
   [-2]: { name: 'Feared', line: 'Criminals cross the road to avoid you.', good: [LONE, 'Gunmen aim slower'], bad: [SCREAM, 'Hostage-takers shoot sooner'], police: 'Police shoot on sight' },
   [-1]: { name: 'Dangerous', line: 'People wave, but only from indoors.', good: [LONE], bad: [SCREAM], police: 'Police try to arrest you' },

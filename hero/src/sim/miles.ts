@@ -5,7 +5,7 @@ import { FOES, type FoeId } from './foes';
 import type { Tally } from '../headline';
 import { carried, type TitleId } from './titles';
 /** Ways to win. Each one, the first time, is worth something to wear and a power to look out for. A win is getting to Sunday and beating whoever is there. */
-export type MileId = 'any' | 'gadget' | 'alien' | 'rad' | 'occult' | 'beast' | 'skill' | 'none' | 'pal' | 'loved' | 'feared' | 'mixed' | 'deep' | 'feet' | 'stay' | 'late' | 'sofa' | 'goal' | 'rain' | 'spare' | 'hands' | 'limp' | TitleId | FoeId;
+export type MileId = 'any' | 'gadget' | 'alien' | 'rad' | 'occult' | 'beast' | 'skill' | 'none' | 'pal' | 'loved' | 'feared' | 'mixed' | 'deep' | 'feet' | 'stay' | 'late' | 'sofa' | 'goal' | 'rain' | 'spare' | 'hands' | 'limp' | Exclude<TitleId, 'therapy'> | FoeId;
 export interface Mile { name: string; how: string; look: string; power: PowerId; met: (r: Run) => boolean; /** Done in one call, any call, and nothing to do with the week. */ call?: (t: Tally) => boolean }
 const from = (o: string) => (r: Run) => r.origin === o;
 /** Any title will do it, including the ones nobody wants. */

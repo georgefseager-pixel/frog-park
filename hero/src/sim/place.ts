@@ -3,7 +3,7 @@ import { isDying } from './mend';
 import type { Level, Rect, Solid } from './level';
 import { bridgeAt, mood, PARTS, rearOf, rigAt, ROAD, TAR, traffic, type Road } from './road';
 import { segBox } from './geom';
-import { DT, fair, free, fx, has, hurt, HW, kill, killHostage, knockOut, letGo, noise, recruit, roomAt, say, toAir, upright, cutFloor, type Guard, type Hostage, type World } from './sim';
+import { DT, fair, free, fx, has, hurt, HW, kill, killHostage, knockOut, letGo, noise, recruit, roomAt, say, settled, toAir, upright, cutFloor, type Guard, type Hostage, type World } from './sim';
 import { toward } from './geom';
 import { team } from './pal';
 import { T } from './tuning';
@@ -60,7 +60,7 @@ export function swept(w: World) {
 }
 /** Off the back of it, on purpose. */
 export function leapOff(w: World, jump = true) {
-  const h = w.hero, f = heading(w.lv); if (w.over) return; w.over = w.cleared || w.done ? 2 : 3; w.place!.left = true; if (h.g >= 0) letGo(w); Object.assign(h, { st: 'air', t: 0, pipe: -1, roll: 0, rush: 0, glide: 0, haste: 0, stop: 0, h: 1.1 }); if (jump) { h.vx = -f * 3.5; h.vy = -5.5; h.f = -f; h.y -= 0.02; } fx(w, 'leave', h.x, h.y);
+  const h = w.hero, f = heading(w.lv); if (w.over) return; w.over = settled(w) ? 2 : 3; w.place!.left = true; if (h.g >= 0) letGo(w); Object.assign(h, { st: 'air', t: 0, pipe: -1, roll: 0, rush: 0, glide: 0, haste: 0, stop: 0, h: 1.1 }); if (jump) { h.vx = -f * 3.5; h.vy = -5.5; h.f = -f; h.y -= 0.02; } fx(w, 'leave', h.x, h.y);
 }
 /** You keep some of the train's speed for the first few rolls. */
 const drag = (t: number) => Math.min(1, t / 1.4) ** 1.5;
@@ -86,12 +86,12 @@ const behind = (w: World) => { const B = w.lv.building; return heading(w.lv) > 0
 function train(w: World, dt: number) {
   const p = w.place!, r = w.lv.out!.rail!, h = w.hero, go = pace(w.lv, p.t), n = r.tunnels.findIndex((q) => p.t < q);
   if (n >= 0 && r.tunnels[n] - p.t < WARN && p.warned !== n) { p.warned = n; fx(w, 'horn', h.x, h.y); const g = w.guards.find((o) => upright(o) && o.y < -1 && roomAt(w.lv, o.x, o.y - 0.8) < 0); if (g) say(w, g, 'Tunnel!'); }
-  if (!p.on && p.t >= r.stop) { p.on = true; if (!w.cleared && !w.over && !w.ghost) { fx(w, 'boarding', r.on.x, r.on.y); const s = r.on.x + r.f * 2.7; for (let i = 0; i < r.more; i++) { const x = r.on.x + r.f * i * 0.35, g = recruit(w.lv, w.city, { kind: i % 2 ? 'thug' : 'gun', x, y: 0, f: r.f, a: Math.min(s - r.f * 0.8, s + r.f * 5), b: Math.max(s - r.f * 0.8, s + r.f * 5), wait: 2 + i }, w.guards.length); Object.assign(g, { st: 'search', wary: 1, urge: 0, t: -6, delay: 0.5 + i * 0.7, tx: s + r.f * (14 + i * 9), ty: 0 }); w.guards = [...w.guards, g]; if (!i) say(w, g, 'We got your message.'); } } }
+  if (!p.on && p.t >= r.stop) { p.on = true; if (!w.cleared && !w.over && !w.ghost) { fx(w, 'boarding', r.on.x, r.on.y); const s = r.on.x + r.f * 2.7; for (let i = 0; i < r.more; i++) { const x = r.on.x + r.f * i * 0.35, g = recruit(w.lv, w.city, { kind: i % 2 ? 'thug' : 'gun', x, y: 0, f: r.f, a: Math.min(s - r.f * 0.8, s + r.f * 5), b: Math.max(s - r.f * 0.8, s + r.f * 5), wait: 2 + i }, w.guards.length, w.titles); Object.assign(g, { st: 'search', wary: 1, urge: 0, t: -6, delay: 0.5 + i * 0.7, tx: s + r.f * (14 + i * 9), ty: 0 }); w.guards = [...w.guards, g]; if (!i) say(w, g, 'We got your message.'); } } }
   // nobody who comes off it keeps up with it
   if (go > 0.05) for (const g of w.guards) if (g.y > 1 && g.st !== 'away' && g.gone <= 0 && g.st !== 'pinned' && g.st !== 'held' && Math.abs(g.x) < 200) { if (upright(g)) knockOut(w, g, false); g.found = true; g.x -= r.f * SPEED * go * dt; } if (go > 0.05) for (const q of w.chairs) if (q.y > 1 && h.seat !== q.id) q.x -= r.f * SPEED * go * dt;
   if (p.sw) return; if (h.st === 'dead' && h.y > 1.1 && !p.left) { p.left = true; h.vx = 0; } if (w.over || h.st === 'dead') return;
   if (h.st === 'air' && windy(w) && h.crawl <= 0) h.vx -= r.f * go * dt * (h.glide > 0 ? 9 : 3);
-  if (h.y > 1.1 && h.haste <= 0 && h.st !== 'fly' && (go > 0.3 || w.done || w.cleared)) { if ((w.done || w.cleared) && behind(w)) { if (w.ghost) p.off = false; else leapOff(w, false); } else if (go > 0.3) thrown(w, -r.f, true); return; } // the ground's doing sixty
+  if (h.y > 1.1 && h.haste <= 0 && h.st !== 'fly' && (go > 0.3 || settled(w))) { if (settled(w) && behind(w)) { if (w.ghost) p.off = false; else leapOff(w, false); } else if (go > 0.3) thrown(w, -r.f, true); return; } // the ground's doing sixty
   if (under(w, h.x) && h.y - h.h < r.ceil && h.phase <= 0 && roomAt(w.lv, h.x, h.y - 0.8) < 0 && h.y < -1.5) { const had = h.wounds, inv = h.inv; if (inv > 0) return; if (w.ghost) { p.off = true; return; } hurt(w, -r.f); if (h.wounds === had && (h.st as string) !== 'dead') { fx(w, 'tunnelhit', h.x, h.y - 1); return; } if ((h.st as string) !== 'dead') { h.wounds = had; h.inv = 0; } thrown(w, -r.f); }
 }
 // ---------------------------------------------------------------- the motorway
@@ -119,7 +119,7 @@ function motorway(w: World, r: Road, dt: number): Solid[] {
 }
 /** You come off it: rolled along the tarmac till the next small one behind scoops you up. */
 function spilled(w: World, up = false) {
-  const h = w.hero, p = w.place!, r = w.lv.out!.road!; if (!up && (w.done || w.cleared) && behind(w)) { if (w.ghost) p.off = false; else leapOff(w, false); return; } if (w.ghost) { p.off = true; return; } const had = h.wounds; if (up && h.inv > 0) return; if (h.g >= 0) letGo(w); if (h.seat >= 0) getUp(w);
+  const h = w.hero, p = w.place!, r = w.lv.out!.road!; if (!up && settled(w) && behind(w)) { if (w.ghost) p.off = false; else leapOff(w, false); return; } if (w.ghost) { p.off = true; return; } const had = h.wounds; if (up && h.inv > 0) return; if (h.g >= 0) letGo(w); if (h.seat >= 0) getUp(w);
   hurt(w, -1); if ((h.st as string) === 'dead') { p.by = 'road'; h.vx = -SWEPT; return; } if (up && h.wounds === had) return; p.spills++; p.pick = 0; r.cars.forEach((c, i) => { if (rearOf(c, p.t) + PARTS[c.k].on[0] < h.x - 0.5) p.pick = i; });
   Object.assign(h, { st: 'air', pipe: -1, t: 0, leapt: false, glide: 0, rush: 0, roll: 0, haste: 0, tool: null, h: 0.6, vx: -SWEPT, vy: -2 }); p.ride = -1; p.sw = 1; p.swt = 0; fx(w, 'tunnelhit', h.x, h.y - 0.4);
 }

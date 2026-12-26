@@ -17,7 +17,7 @@ export function spare(w: World, k: Dying['k'], id: number, mine: boolean): boole
 /** Down, and in a bad way. */
 export function lay(w: World, g: Guard, mine: boolean) {
   if (w.hero.g === g.id) letGo(w); const was = g.st === 'ko'; offStairs(w, g); Object.assign(g, { ice: 0, mind: 0, gas: 0, wild: false, helm: false, tied: false, frog: 0, float: 0, web: 0, st: 'ko', t: 0, found: false, aimT: 0, aware: 0 });
-  if (!was) { if (law(w) && mine) w.stats.copDown++; if (g.cop) { if (mine) { w.stats.copDown++; anger(w, 1); } else w.stats.copLost++; } if (mine) { w.stats.felled++; w.lead = 1; } } if (mine) { reveal(w); lose(w, 'pacifist'); if (g.cop) lose(w, 'badge'); } checkWin(w);
+  if (!was) { if (law(w) && mine) w.stats.copDown++; if (g.cop) { if (mine) { w.stats.copDown++; anger(w, 1); } else w.stats.copLost++; } if (mine) { w.stats.felled++; w.lead = 1; g.put = 2; } } if (mine) { reveal(w); lose(w, 'pacifist'); if (g.cop) lose(w, 'badge'); } checkWin(w);
 }
 /** Too late. */
 export function bleed(w: World) {
