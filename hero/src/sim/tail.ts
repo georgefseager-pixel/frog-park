@@ -10,7 +10,7 @@ export interface Tail {
   /** Where he was left, and how he's holding on. */ x: number; y: number; as: Hero['st'];
   /** You've gone somewhere, so there's somebody to follow. */ on: boolean; /** Not where he was: finding his way back to it, and to which bit. */ off: boolean; to: number; lost: number;
   /** His arm's up; how long before he tries it again; how long since the last of them was any use. */ wind: number; cd: number; done: number;
-  /** When he last said something, or whistled; how many people have wondered who he is. */ said: number; toot: number; note: number; asked: number;
+  /** When he last said something, or whistled; how many people have wondered who he is. */ said: number; toot: number; note: number; asked: number; /** It was him. */ did?: boolean;
 }
 /** How many seconds behind he is, how long they take to send another, and how many there are. */
 export const LAG = 8, NEXT = 24, MACS = 5, WIND = 0.6;
@@ -53,7 +53,7 @@ export function stepTail(w: World, g: Guard): boolean {
   if (T.off && !stands) { T.as = 'ground'; return false; } // on his way down
   if (T.wind > 0) {
     g.f = Math.sign(dx) || g.f; if ((T.wind -= DT) > 0) return T.as !== 'ground' && !stands; T.wind = 0; fx(w, 'cosh', g.x + g.f * 0.5, g.y - 1.5, 0, g.id); if (!there(h) || Math.abs(dx) > 1.35 || Math.abs(h.y - g.y) > 0.95) { T.cd = 1.2; return false; }
-    T.cd = 7; hurt(w, Math.sign(dx) || g.f); if (h.st !== 'dead') say(w, g, SORRY[(w.tick + T.n) % 3]); T.said = w.tick; return false;
+    T.cd = 7; hurt(w, Math.sign(dx) || g.f); if (h.st === 'dead') T.did = true; else say(w, g, SORRY[(w.tick + T.n) % 3]); T.said = w.tick; return false;
   }
   if (T.on && by && !w.over && T.cd <= 0 && there(h) && clear(w, g.x, g.y - 1, h.x, h.y - h.h * 0.5)) { T.wind = WIND; g.f = Math.sign(dx) || g.f; fx(w, 'lurk', g.x, g.y - 1.9, 0, g.id); return T.as !== 'ground' && !stands; }
   if (T.on && T.i > 0 && d < 6 && T.cd <= 0 && (T.said < 0 || w.tick - T.said > 1100) && clear(w, g.x, g.y - 1.5, h.x, h.y - 0.9)) { const first = T.said < 0; T.said = w.tick; say(w, g, (first && COVER[T.n - 1]) || HELLO[(w.tick + T.n * 3) % 5]); }

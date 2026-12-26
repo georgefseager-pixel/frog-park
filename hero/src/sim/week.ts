@@ -43,7 +43,13 @@ export function meanwhile(l: Pick<Level, 'goal' | 'place' | 'name'>, used: strin
 const SICK: Story[] = [['Hero takes day off', 'Crime does not'], ['No sign of hero', 'Pharmacy reports large sale of bandages'], ['Hero “resting”, says someone', 'City had a bad night']];
 export const rested = (r: Run): Story => SICK[r.done.filter((d) => d.rest).length % SICK.length];
 /** How it ended. */
-export type Cause = 'tunnel' | 'road' | 'load' | 'shot' | 'police' | 'bomb' | 'fall' | 'foe' | 'taker';
+export type Cause = 'tunnel' | 'road' | 'load' | 'shot' | 'police' | 'bomb' | 'fall' | 'foe' | 'taker' | 'tail';
+/** Complications make for a better death. */
+const DIED_OF: Record<WoeId, Story> = {
+  blind: ['Hero didn\u2019t see it coming', 'Or the two sofas before that'], amnesia: ['Nobody knows who hero was', 'He\u2019d been asking all week'], thin: ['Hero killed by one bullet', 'They\u2019d brought a whole box'],
+  jitters: ['Hero was on his ninth coffee', 'Caf\u00e9 has kept his mug'], hiccups: ['Hero\u2019s hiccups cured', 'Doctors suggest trying water first'], insomnia: ['Hero gets some sleep at last', 'The men he knocked out are still up'],
+  storm: ['Hero found in the rain', 'Cape was dry clean only'], paranoia: ['Hero thought he was being followed', 'Five men in macs at the funeral'], monday: ['Hero had asked for the week off', 'It was approved this morning'],
+};
 const sum = (r: Run) => { const n = r.done.filter((d) => !d.rest), s = (f: (d: Run['done'][0]) => number) => n.reduce((a, d) => a + f(d), 0); return { n: n.length, dead: s((d) => d.dead), saved: s((d) => d.saved), lost: s((d) => d.lost), left: n.filter((d) => d.left).length }; };
 const word = (n: number) => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][n] ?? String(n);
 /** The death notice: most particular thing first, and not one you've had lately. */
@@ -55,6 +61,7 @@ export function obituary(r: Run, why: Cause, had: string[] = []): Story {
   if (why === 'load') l.push(['Hero flattened at building site', 'Hard hats were provided'], ['Ton of bricks lands on hero', 'He had just let go of it']);
   if (why === 'fall') l.push(fly ? ['Flying man falls', 'He knew how, say friends. He just didn’t'] : ['Hero jumps, building shorter than expected', 'Pavement unhurt'], ['Gravity stops hero', 'It had been trying all week']);
   if (why === 'police') l.push(b === 2 ? ['Police shoot city’s favourite', 'Station gets a lot of angry cake'] : ['Police shoot hero', 'Resisting arrest, says the report'], ...(n > 3 ? [['Officers end week-long hunt', 'He was in a cape. It took a week'] as Story] : []));
+  if (why === 'tail') l.push(['Police seek man in mac', 'It was raining. They have nine thousand'], ['Hero was right all along', 'Someone was following him']); for (const k of r.woes ?? []) if (k in DIED_OF) l.push(DIED_OF[k]);
   const F = FOES[r.foe]; if (why === 'foe') l.push(F.obit, [`Hero dies at ${F.place}`, r.foe === 'lord' ? 'Landlord bills estate for the window' : 'Flowers already ordered, dated Monday'], [`He got as far as ${F.what}`, 'Nobody else has']);
   if (n === 0) l.push(['Unknown man in cape found dead', 'Police checking local parties'], ['Man in costume dies on first night', 'Neighbours “thought he was a waiter”']);
   if (is('untouched')) l.push(['Untouchable man touched', 'Tailor inconsolable']); if (is('last')) l.push(['Last chance taken', 'Replacement already interviewed']); if (is('swift')) l.push(['Hero makes his last stop', 'He was early']); if (is('ghost')) l.push(['Hero seen at last', 'He looked surprised too']); if (is('quitter')) l.push([left === n ? 'Hero dies on the one day he stayed' : 'Hero should have left early', 'Friends say it was out of character']);

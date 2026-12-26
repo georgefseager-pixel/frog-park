@@ -448,7 +448,7 @@ const stripped = () => { const l = run.names.news.filter(([, on]) => !on).map(([
 const next = () => { run.names = { ...run.names, news: run.names.news.filter(([t, on]) => on && TITLES[t].bad) }; saveRun(); tonight(); };
 /** The last page: who you were, going by the whole week. */
 let last: { run: Run; dead: boolean; page: [string, string]; won: Won } | null = null;
-function why(): Cause { return w.place?.by ? w.place.by : w.boom ? 'bomb' : w.cops?.shot ? 'police' : w.hero.wounds < 2 ? 'fall' : w.lv.goal?.v ? 'foe' : 'shot'; }
+function why(): Cause { return w.tail?.did ? 'tail' : w.place?.by ? w.place.by : w.boom ? 'bomb' : w.cops?.shot ? 'police' : w.hero.wounds < 2 ? 'fall' : w.lv.goal?.v ? 'foe' : 'shot'; }
 let shown0 = 0, bonus: MileId[] = [];
 const did = (how: string) => how.replace(/^(\w+)/, (v) => ({ Win: 'You won', Beat: 'You beat', Finish: 'You finished', Put: 'You put', Send: 'You sent', Get: 'You got', Take: 'You took' })[v] ?? v);
 /** On from the paper, by way of anything you've just earned. */
@@ -526,7 +526,7 @@ function fled() {
 function showDead() {
   if (tut.on) return tut.dead();
   if (real && run.on && run.cell && booked) return jailed(); const f = fate(); if (f) return taken(f);
-  const l = real && died.run === run ? died.line : w.cops?.shot ? 'Resisting arrest, says the report.' : ['He saw you coming.', 'Capes are not bulletproof.', 'Somebody heard that.', 'Next time, from behind.', 'There’ll be a small plaque.'][w.tick % 5];
+  const l = real && died.run === run ? died.line : w.tail?.did ? 'You were being followed.' : w.cops?.shot ? 'Resisting arrest, says the report.' : ['He saw you coming.', 'Capes are not bulletproof.', 'Somebody heard that.', 'Next time, from behind.', 'There’ll be a small plaque.'][w.tick % 5];
   if (real) { if (run.on || died.run !== run) { if (run.on) develop(); died = { run, why: why(), line: l }; } run.on = false; dropLive(); saveRun(); return show(`<div class="died"><h2>Dead</h2><p>${l}</p><div class="row"><button class="b" data-k="obit">Obituary</button>${pick(reel).length ? '<button class="b q" data-k="reel">Highlights</button>' : ''}<button class="b q" data-k="film">Watch it back</button></div></div>`, false, { obit: () => ending(true), reel: () => premiere(() => { real = true; showDead(); }), film: () => play(lastRec, 'dead') }); }
   show(`<div class="died"><h2>Dead</h2><p>${l}</p><div class="row"><button class="b" data-k="re">Again</button><button class="b q" data-k="film">Watch it back</button><button class="b q" data-k="out">Other buildings</button></div></div>`, false, { re: start, out: practice, film: () => play(lastRec, 'dead') });
 }
