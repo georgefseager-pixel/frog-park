@@ -112,7 +112,10 @@ export class Motor {
   }
   /** What the wheel sits in. */
   private arch(u: number, r: number) { const l: Pts = []; for (let i = 0; i <= 20; i++) { const a = Math.PI + (i / 20) * Math.PI; l.push(u + Math.cos(a) * r, -r * 0.78 + Math.sin(a) * r); } return [...l, u + r, -0.32, u - r, -0.32]; }
-  private lights(x: number, y: number, bx: number, by: number) { const g = new Draw(new Graphics()); this.root.addChild(g.g); g.g.blendMode = 'add'; g.p([x, y - 0.07, x + 6, y - 0.5, x + 6, y + 0.45, x, y + 0.08], LAMP, 0.07).p([x, y - 0.05, x + 3.2, y - 0.26, x + 3.2, y + 0.24, x, y + 0.06], LAMP, 0.09).c(x, y, 0.22, LAMP, 0.35); if (!isNaN(bx)) { const b = new Draw(this.brake); b.c(bx, by, 0.1, 0xff5a6a).c(bx, by, 0.5, 0xff3b4e, 0.35).c(bx, by, 1.2, 0xff3b4e, 0.16).e(bx - 0.6, 0.05, 1.8, 0.12, 0xff3b4e, 0.25); } }
+  private beams: Graphics[] = [];
+  /** Left somewhere with nobody in it. */
+  parked() { this.brake.visible = this.beacon.visible = false; for (const g of this.beams) g.visible = false; return this.root; }
+  private lights(x: number, y: number, bx: number, by: number) { const g = new Draw(new Graphics()); this.beams.push(g.g); this.root.addChild(g.g); g.g.blendMode = 'add'; g.p([x, y - 0.07, x + 6, y - 0.5, x + 6, y + 0.45, x, y + 0.08], LAMP, 0.07).p([x, y - 0.05, x + 3.2, y - 0.26, x + 3.2, y + 0.24, x, y + 0.06], LAMP, 0.09).c(x, y, 0.22, LAMP, 0.35); if (!isNaN(bx)) { const b = new Draw(this.brake); b.c(bx, by, 0.1, 0xff5a6a).c(bx, by, 0.5, 0xff3b4e, 0.35).c(bx, by, 1.2, 0xff3b4e, 0.16).e(bx - 0.6, 0.05, 1.8, 0.12, 0xff3b4e, 0.25); } }
   /** Something went off, or landed on them. */
   scare() { if (this.fright < 0.2) this.fright = 0.9; }
   /** `on`: there's somebody up there. `behind`: or out on the back. */

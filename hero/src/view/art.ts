@@ -3,7 +3,9 @@ import { steel } from '../sim/sim';
 import type { Level, Room, Rect } from '../sim/level';
 import { S } from './scale';
 import { OPEN } from '../sim/out';
+import { dress, lamp, Lit, painting, pick, USUAL, vanSays } from './decor';
 import { crown, Draw, FURNITURE } from './furniture';
+import { Motor } from './vehicles';
 export { S };
 export const C = { ink: 0x070b18, slab: 0x0d1426, edge: 0x24345c, mint: 0x2ff3d0, danger: 0xff3b4e, warn: 0xffc24a, paper: 0xf1ead9 };
 
@@ -12,8 +14,11 @@ function canvasTex(w: number, h: number, draw: (c: CanvasRenderingContext2D) => 
 }
 const once = (f: () => Texture) => { let t: Texture | null = null; return () => (t ??= f()); };
 export const glowTex = once(() => canvasTex(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.38)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); }));
-const beamTex = once(() => canvasTex(64, 128, (c) => { const g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(24, 0); c.lineTo(40, 0); c.lineTo(64, 128); c.lineTo(0, 128); c.fill(); }));
-const spillTex = once(() => canvasTex(128, 64, (c) => { const g = c.createLinearGradient(0, 0, 128, 0); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(0, 10); c.lineTo(128, 0); c.lineTo(128, 64); c.lineTo(0, 46); c.fill(); }));
+/** Worked out a dot at a time, so there's no hard edge to go jagged when it's blown up. */
+const softTex = (w: number, h: number, f: (x: number, y: number) => number) => once(() => canvasTex(w, h, (c) => { const q = c.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * 4; q.data[o] = q.data[o + 1] = q.data[o + 2] = 255; q.data[o + 3] = 255 * Math.max(0, Math.min(1, f((x + 0.5) / w, (y + 0.5) / h))); } c.putImageData(q, 0, 0); }));
+const smooth = (a: number, b: number, v: number) => { const k = Math.max(0, Math.min(1, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
+const beam = (top: number, k: number) => softTex(160, 128, (x, y) => { const half = top + (0.46 - top) * y, e = 0.02 + 0.05 * y; return k * (1 - y) * smooth(half + e, half - e, Math.abs(x - 0.5)); }), beamTex = beam(0.1, 0.75), wideTex = beam(0.2, 0.6);
+const spillTex = softTex(128, 96, (x, y) => { const t = 0.16 - 0.14 * x, b = 0.72 + 0.26 * x, e = 0.02 + 0.05 * x; return 0.55 * (1 - x) * smooth(t - e, t + e, y) * smooth(b + e, b - e, y); });
 
 const PAL: Record<string, [number, number, number]> = { // wall, wainscot, detail
   lobby: [0xb9793f, 0x8a5230, 0xd79a55], store: [0x8b8069, 0x6c6250, 0xa39678], bay: [0x7f8a7a, 0x5f6a5e, 0xa3ad98], office: [0xc79a5b, 0x9a7040, 0xe0b878],
@@ -35,7 +40,7 @@ export function sky(lv: Level): { root: Container; far: Container; mid: Containe
     const g = new Graphics();
     for (let x = -60; x < 90;) { const w = 3 + r() * 5, h = hMin + r() * (hMax - hMin); g.rect(x * S, (base - h) * S, w * S, (h + 6) * S).fill(col);
       if (r() < 0.35) g.rect((x + w / 2) * S, (base - h - 1.6) * S, 0.08 * S, 1.6 * S).fill(col); if (r() < 0.3) g.rect((x + w * 0.2) * S, (base - h - 0.7) * S, w * 0.35 * S, 0.7 * S).fill(col);
-      for (let yy = 0.8; yy < h - 1; yy += 1.1) for (let xx = 0.5; xx < w - 0.6; xx += 0.85) if (r() < 0.13) g.rect((x + xx) * S, (base - h + yy) * S, 0.3 * S, 0.45 * S).fill({ color: 0xffcf7a, alpha: win * (0.4 + r() * 0.6) });
+      const cool = r() < 0.22, tall = r() < 0.4; for (let yy = 0.5; yy < h - 0.6; yy += 0.62) for (let xx = 0.32, q = r() < 0.12 ? 0.75 : 0.13; xx < w - 0.4; xx += 0.46) if (r() < q) g.rect((x + xx) * S, (base - h + yy) * S, (tall ? 0.13 : 0.2) * S, (tall ? 0.32 : 0.2) * S).fill({ color: cool ? 0x9fd0ff : 0xffcf7a, alpha: win * (0.35 + r() * 0.75) });
       x += w + (r() < 0.3 ? 1.5 : 0.1); }
     c.addChild(g);
   };
@@ -46,7 +51,7 @@ export function sky(lv: Level): { root: Container; far: Container; mid: Containe
 const duskTex = once(() => canvasTex(128, 64, (c) => { const i = c.createImageData(128, 64); for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) { const a = Math.min(1, y / 26), b = Math.min(1, x / 12, (127 - x) / 12), s = (v: number) => v * v * (3 - 2 * v), q = (y * 128 + x) * 4; i.data[q] = 10; i.data[q + 1] = 16; i.data[q + 2] = 36; i.data[q + 3] = 255 * s(a) * s(b); } c.putImageData(i, 0, 0); }));
 export interface RoomArt { room: Room; lit: Container; dark: Container; level: number; spill: Sprite[]; bulb: Graphics; /** No walls: it never gets that dark. */ open: boolean }
 export function rooms(lv: Level): { back: Container; dark: Container; glow: Container; list: RoomArt[] } {
-  const back = new Container(), dark = new Container(), glow = new Container(), list: RoomArt[] = [], gt = glowTex(), bt = beamTex(), sp = spillTex();
+  const back = new Container(), dark = new Container(), glow = new Container(), list: RoomArt[] = [], gt = glowTex(), sp = spillTex();
   for (const r of lv.rooms) {
     const [wall, low, det] = PAL[r.style], w = r.x1 - r.x0, h = r.y1 - r.y0, g = new Graphics();
     const open = OPEN.has(r.style); if (!open) g.rect(r.x0 * S, r.y0 * S, w * S, h * S).fill(wall);
@@ -70,9 +75,9 @@ export function rooms(lv: Level): { back: Container; dark: Container; glow: Cont
     // lamps
     const lit = new Container(), n = Math.max(1, Math.round(w / 4.4)), bulb = new Graphics();
     for (let i = 0; i < n; i++) {
-      const x = r.x0 + (w * (i + 0.5)) / n; if (open && r.style !== 'raw') back.addChild(new Graphics().rect((x - 0.05) * S, (r.y0 + 0.35) * S, 0.1 * S, (h - 0.35) * S).fill(0x24345c)); const wire = new Graphics().rect((x - 0.015) * S, (r.y0 + (open && r.style !== 'raw' ? 0.3 : 0)) * S, 0.03 * S, (open && r.style !== 'raw' ? 0.05 : 0.35) * S).fill(0x1a1420).poly([(x - 0.3) * S, (r.y0 + 0.5) * S, (x - 0.1) * S, (r.y0 + 0.33) * S, (x + 0.1) * S, (r.y0 + 0.33) * S, (x + 0.3) * S, (r.y0 + 0.5) * S]).fill(0x241a2a); back.addChild(wire);
-      const hue = r.style === 'club' ? [0xff5fc4, 0x52e0ff, 0xb06bff][i % 3] : r.style === 'server' || r.style === 'cold' || r.style === 'ward' || r.style === 'tile' || r.style === 'steel' ? 0xd8f0ff : 0; bulb.ellipse(x * S, (r.y0 + 0.51) * S, 0.2 * S, 0.05 * S).fill(hue || 0xfff3cf);
-      const b = new Sprite(bt); b.anchor.set(0.5, 0); b.position.set(x * S, (r.y0 + 0.5) * S); b.width = 4.4 * S; b.height = (h - 0.5) * S; b.tint = hue || 0xffd993; b.alpha = r.style === 'club' ? 0.8 : r.style === 'ward' || r.style === 'tile' ? 0.18 : hue ? 0.32 : 0.5; b.blendMode = 'add';
+      const x = r.x0 + (w * (i + 0.5)) / n; if (open && r.style !== 'raw') back.addChild(new Graphics().rect((x - 0.05) * S, (r.y0 + 0.35) * S, 0.1 * S, (h - 0.35) * S).fill(0x24345c)); const wire = new Graphics(), L = lamp(r.style), out = open && r.style !== 'raw'; if (out) wire.rect((x - 0.015) * S, (r.y0 + 0.3) * S, 0.03 * S, 0.05 * S).fill(0x1a1420).poly([(x - 0.3) * S, (r.y0 + 0.5) * S, (x - 0.1) * S, (r.y0 + 0.33) * S, (x + 0.1) * S, (r.y0 + 0.33) * S, (x + 0.3) * S, (r.y0 + 0.5) * S]).fill(0x241a2a); else L.off(new Draw(wire), x, r.y0); back.addChild(wire);
+      const hue = r.style === 'club' ? [0xff5fc4, 0x52e0ff, 0xb06bff][i % 3] : r.style === 'server' || r.style === 'cold' || r.style === 'ward' || r.style === 'tile' || r.style === 'steel' ? 0xd8f0ff : 0; if (out) bulb.ellipse(x * S, (r.y0 + 0.51) * S, 0.2 * S, 0.05 * S).fill(hue || 0xfff3cf); else L.on(new Draw(bulb), x, r.y0, hue || 0xfff3cf);
+      const b = new Sprite(!out && L.wide ? wideTex() : beamTex()); b.anchor.set(0.5, 0); b.position.set(x * S, (r.y0 + 0.5) * S); b.width = 4.4 * S; b.height = (h - 0.5) * S; b.tint = hue || 0xffd993; b.alpha = r.style === 'club' ? 0.8 : r.style === 'ward' || r.style === 'tile' ? 0.18 : hue ? 0.32 : L.soft ? 0.26 : 0.5; b.blendMode = 'add';
       const q = new Sprite(gt); q.anchor.set(0.5); q.position.set(x * S, (r.y0 + 0.6) * S); q.width = q.height = 3.6 * S; q.tint = hue || 0xffc56e; q.alpha = r.style === 'ward' || r.style === 'tile' ? 0.15 : hue && r.style !== 'club' ? 0.3 : 0.5; q.blendMode = 'add'; lit.addChild(b, q);
     }
     const air = open && r.style !== 'raw'; if (!air) { const mask = new Graphics().rect(r.x0 * S, r.y0 * S, w * S, h * S).fill(0xffffff); lit.addChild(mask); lit.mask = mask; } glow.addChild(lit, bulb);
@@ -92,26 +97,16 @@ export function rooms(lv: Level): { back: Container; dark: Container; glow: Cont
   return { back, dark, glow, list };
 }
 
-export function props(lv: Level): Graphics {
-  const g = new Graphics(), R = (x: number, y: number, w: number, h: number, c: number, a = 1) => g.rect(x * S, y * S, w * S, h * S).fill({ color: c, alpha: a });
-  const dr = new Draw(g); if (lv.sort) crown(dr, lv.sort, lv.building.x0, lv.building.x1, lv.building.y0);
+/** Things that would look like part of whatever you've come for, if they stood next to it. */
+const STANDS = new Set(['case', 'vase', 'statue', 'gem', 'column', 'armour', 'mummy', 'bear', 'plant', 'globe', 'basket', 'safe', 'cash']);
+export function props(lv: Level): Container {
+  const all = new Container(), dark = new Graphics(), wall = new Graphics(), g = new Graphics(), d = new Lit(g, new Draw(dark)), taken: [number, number, number, number][] = [], vans: Container[] = []; if (lv.sort) crown(new Draw(g), lv.sort, lv.building.x0, lv.building.x1, lv.building.y0);
   for (const p of lv.props) {
-    const x = p.x, y = p.y; if (FURNITURE[p.k]) { FURNITURE[p.k](dr, x, y); continue; }
-    if (p.k === 'desk') { R(x - 0.8, y - 0.78, 1.6, 0.08, 0x4a2c25); R(x - 0.7, y - 0.7, 0.45, 0.7, 0x3a2220); R(x + 0.62, y - 0.7, 0.08, 0.7, 0x3a2220); R(x - 0.15, y - 1.2, 0.55, 0.36, 0x1c2030); R(x - 0.11, y - 1.16, 0.47, 0.28, 0x7fb4c4, 0.8); R(x + 0.08, y - 0.86, 0.08, 0.08, 0x1c2030); }
-    if (p.k === 'counter') { R(x - 1.5, y - 1.05, 3, 0.1, 0xe0b878); R(x - 1.4, y - 0.95, 2.8, 0.95, 0x5b3423); for (let i = 0; i < 4; i++) g.rect((x - 1.3 + i * 0.68) * S, (y - 0.82) * S, 0.54 * S, 0.68 * S).stroke({ width: 2, color: 0x7c4a30 }); R(x - 1.3, y - 1.75, 0.05, 0.7, 0xe9c476); R(x + 1.25, y - 1.75, 0.05, 0.7, 0xe9c476); R(x - 1.3, y - 1.78, 2.6, 0.06, 0xe9c476); }
-    if (p.k === 'cash') { for (let i = 0; i < 3; i++) for (let k = 0; k < 4 - i; k++) { R(x - 0.8 + k * 0.42 + i * 0.2, y - 0.3 - i * 0.3, 0.38, 0.27, 0x5f8a63); R(x - 0.66 + k * 0.42 + i * 0.2, y - 0.3 - i * 0.3, 0.1, 0.27, 0xe3dcc2); } }
-    if (p.k === 'tv') { R(x - 0.5, y - 0.5, 1, 0.5, 0x33252c); R(x - 0.55, y - 1.25, 1.1, 0.7, 0x12141c); R(x - 0.48, y - 1.18, 0.96, 0.56, 0x9ed0dc, 0.85); }
-    if (p.k === 'plant') { R(x - 0.2, y - 0.42, 0.4, 0.42, 0x6b3a2a); for (let i = -3; i <= 3; i++) g.moveTo(x * S, (y - 0.4) * S).quadraticCurveTo((x + i * 0.1) * S, (y - 1.1) * S, (x + i * 0.2) * S, (y - 1.25 + Math.abs(i) * 0.12) * S).stroke({ width: 0.09 * S, color: i % 2 ? 0x2f5d4c : 0x3d7560, cap: 'round' }); }
-    if (p.k === 'crates') { const b = (a: number, c: number, s: number) => { R(a, c - s, s, s, 0x7a5636); g.rect((a + 0.06) * S, (c - s + 0.06) * S, (s - 0.12) * S, (s - 0.12) * S).stroke({ width: 3, color: 0x553a24 }).moveTo((a + 0.08) * S, (c - 0.08) * S).lineTo((a + s - 0.08) * S, (c - s + 0.08) * S).stroke({ width: 3, color: 0x553a24 }); }; b(x - 0.8, y, 0.85); b(x + 0.1, y, 0.7); b(x - 0.5, y - 0.85, 0.65); }
-    if (p.k === 'van') { g.roundRect((x - 1.9) * S, (y - 1.95) * S, 3 * S, 1.6 * S, 8).fill(0x3b4a5e); g.poly([(x + 1.05) * S, (y - 1.75) * S, (x + 1.55) * S, (y - 1.7) * S, (x + 1.95) * S, (y - 1.05) * S, (x + 1.95) * S, (y - 0.35) * S, (x + 1.05) * S, (y - 0.35) * S]).fill(0x46586f); R(x + 1.15, y - 1.55, 0.45, 0.5, 0x9ec4cf, 0.8); R(x - 1.9, y - 0.85, 3.8, 0.1, 0x2a3646); for (const q of [-1.15, 1.25]) g.circle((x + q) * S, (y - 0.33) * S, 0.33 * S).fill(0x12141c).circle((x + q) * S, (y - 0.33) * S, 0.14 * S).fill(0x6b7585); }
-    if (p.k === 'shelf') { R(x - 0.7, y - 2.1, 1.4, 2.1, 0x33291f); for (let i = 0; i < 4; i++) { R(x - 0.62, y - 2.02 + i * 0.5, 1.24, 0.42, 0x1d1713); for (let k = 0; k < 6; k++) R(x - 0.58 + k * 0.2, y - 1.92 + i * 0.5 + (k % 3) * 0.03, 0.15, 0.32 - (k % 3) * 0.03, [0x7a5a3c, 0x59664d, 0x7c4638, 0x4b5a6d][(i + k) % 4]); } }
-    if (p.k === 'art') { R(x - 0.65, y - 2.35, 1.3, 1, 0xc99a4e); R(x - 0.57, y - 2.27, 1.14, 0.84, [0x31496b, 0x6d3346, 0x3d5a4a][Math.round(x) % 3]); g.circle((x - 0.15) * S, (y - 1.9) * S, 0.2 * S).fill({ color: 0xf1ead9, alpha: 0.75 }); g.poly([(x - 0.57) * S, (y - 1.43) * S, (x + 0.1) * S, (y - 1.95) * S, (x + 0.57) * S, (y - 1.43) * S]).fill({ color: 0x141a2c, alpha: 0.7 }); }
-    if (p.k === 'statue') { R(x - 0.35, y - 0.8, 0.7, 0.8, 0xb8a58a); R(x - 0.42, y - 0.86, 0.84, 0.1, 0xd0bfa3); g.ellipse(x * S, (y - 1.25) * S, 0.22 * S, 0.4 * S).fill(0xe6d9c3).circle((x + 0.03) * S, (y - 1.75) * S, 0.17 * S).fill(0xe6d9c3); }
-    if (p.k === 'bed') { R(x - 1.3, y - 0.5, 2.6, 0.32, 0xe0cdc4); R(x - 1.3, y - 0.22, 2.6, 0.14, 0x4a2a33); R(x - 1.36, y - 1, 0.12, 1, 0x4a2a33); g.roundRect((x - 1.15) * S, (y - 0.72) * S, 0.6 * S, 0.26 * S, 6).fill(0xf3e6de); R(x - 0.4, y - 0.56, 1.7, 0.36, 0x6d3b55); }
-    if (p.k === 'sofa') { g.roundRect((x - 1.1) * S, (y - 0.95) * S, 2.2 * S, 0.7 * S, 10).fill(0x51303c); g.roundRect((x - 1.25) * S, (y - 0.62) * S, 2.5 * S, 0.45 * S, 8).fill(0x643c49); R(x - 1.05, y - 0.18, 0.1, 0.18, 0x22161c); R(x + 0.95, y - 0.18, 0.1, 0.18, 0x22161c); }
-    if (p.k === 'safe') { R(x - 0.55, y - 1.2, 1.1, 1.2, 0x39424f); g.rect((x - 0.46) * S, (y - 1.11) * S, 0.92 * S, 1.02 * S).stroke({ width: 3, color: 0x5a6675 }).circle(x * S, (y - 0.6) * S, 0.18 * S).stroke({ width: 4, color: 0xb8c0cc }).circle(x * S, (y - 0.6) * S, 0.05 * S).fill(0xb8c0cc); }
+    const { x, y } = p; if (STANDS.has(p.k) && lv.items?.some((q) => Math.abs(q.x - x) < 1.15 && Math.abs(q.y - y) < 0.5)) continue; d.next();
+    if (p.k === 'van') { const m = new Motor('van', ...([[0x55708c, 0x3b5068], [0xcfd6e6, 0x98a3bd], [0xa84a3c, 0x7a332a], [0x4f8a78, 0x376456]] as [number, number][])[Math.floor(pick(x, y, 12) * 4)], 0).car(0, vanSays(x, y)).parked(); m.scale.set(0.76); m.position.set((x - 2) * S, y * S); vans.push(m); dark.ellipse(x * S, (y - 0.01) * S, 2.1 * S, 0.1 * S).fill({ color: 0x141a2c, alpha: 0.35 }); taken.push([x - 2.1, y - 2, x + 2.1, y]); continue; }
+    if (p.k === 'art') painting(d, x, y, lv.sort === 'museum'); else if (USUAL[p.k]) USUAL[p.k](d, x, y, lv.rooms?.find((r) => x > r.x0 && x < r.x1 && Math.abs(r.y1 - y) < 0.3)?.style); else FURNITURE[p.k]?.(d, x, y); if (d.box[0] < d.box[2]) taken.push([...d.box]);
   }
-  return g;
+  if (lv.rooms) dress(lv, wall, (s) => PAL[s][0], taken); all.addChild(wall, dark, ...vans, g); return all;
 }
 /** The name over the door, lit. */
 export function sign(lv: Level): Container {
