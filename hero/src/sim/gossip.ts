@@ -28,7 +28,8 @@ const LINES: Record<string, [By, number, ...string[]]> = {
   skid: ['it', 0.7, 'There was a sign.'], spill: ['it', 0.7, 'Somebody could slip on that.', 'Who left that there?'],
   goo: ['him', 0.7, 'He\u2019s got something down his back!', 'What is THAT?'], gobble: ['it', 0.7, 'It ate him!', 'Is it still hungry?'], spatout: ['it', 0.8, 'It didn\u2019t like him.', 'He\u2019s all sticky.'],
   haunt: ['it', 1, 'I\u2019m not going in there.', 'Not this again.'], hurled: ['it', 0.8, 'The furniture\u2019s on his side!'],
-  photo: ['it', 1.2, 'Tag me in it.'], kick: ['it', 0.6, 'Man on!', 'On me head!'],
+  sniped: ['it', 0.5, 'Sniper!', 'Get away from the windows!'], warp: ['it', 0.8, 'Where\u2019s he gone?', 'I\u2019m not going in after him.'], warped: ['him', 0.5, 'He went in over there!'], hard: ['him', 0.7, 'What\u2019s that made of?'], boing: ['it', 0.8, 'Is that a trampoline?', 'My turn next.'],
+  slammed: ['self', 1.6, 'My fingers!', 'By dose!'], inched: ['it', 0.7, 'He came through the wall!', 'Nobody lean on anything.'], flurried: ['it', 0.7, 'Did you see that?', 'See what?'],
   chomp: ['it', 0.9, 'How is there a shark?', 'We need a bigger office.'], stuffed: ['it', 0.8, 'There\u2019s somebody in there!'], swung: ['it', 0.9, 'Have they got permission for that?', 'I think that was holding the roof up.'],
   // the furniture
   'w.piano': ['it', 0.8, 'I was learning that.'], 'w.tank': ['it', 0.6, 'The fish! Get the fish!'], 'w.tv': ['it', 0.6, 'I was watching that.'], 'w.wine': ['it', 0.7, 'Not the red!'], 'w.bar': ['it', 0.7, 'Not the good stuff!'], 'w.vase': ['it', 0.7, 'That was Ming.'], 'w.art': ['it', 0.8, 'My kid could\u2019ve done that.'],

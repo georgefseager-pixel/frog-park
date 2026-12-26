@@ -20,7 +20,7 @@ const TURNS: Record<string, [number, string]> = {
   rise: [44, 'Up you get'], snagged: [50, 'Hanging about'], melt: [38, 'Somebody open a window'], guise: [24, 'That\u2019s his good suit'], butt: [46, 'Goat'], bees: [42, 'Bees'], slap: [36, 'Order, order'], swapped: [36, 'After you'],
   magnet: [34, 'I\u2019ll take those'], lift: [36, 'Heads up'], huff: [36, 'Bless you'], holed: [50, 'Catch'],
   tunnelhit: [66, 'Mind your head'], bridgehit: [64, 'Low bridge'],
-  gobble: [60, 'Eating between meals'], spatout: [58, 'Send it back'], chomp: [72, 'No swimming'], stuffed: [60, 'Put away'], photo: [44, 'One for the album'], swung: [74, 'Knocked through'], hurled: [58, 'Fully furnished'], sip: [40, 'Milk and two sugars'], changed: [40, 'Quick change'], answered: [40, 'It\u2019s for you'], kick: [26, 'Jumpers for goalposts'], pocket: [24, 'Keep the change'],
+  gobble: [60, 'Eating between meals'], spatout: [58, 'Send it back'], chomp: [72, 'No swimming'], stuffed: [60, 'Put away'], sniped: [70, 'Long distance'], warp: [58, 'Revolving door'], boing: [50, 'What goes up'], slammed: [44, 'No entry'], inched: [54, 'Knock knock'], flurried: [72, 'Blink and you\u2019ll miss it'], swung: [74, 'Knocked through'], hurled: [58, 'Fully furnished'], sip: [40, 'Milk and two sugars'], pocket: [24, 'Keep the change'],
 };
 /** Things it's a shame to break, and worth watching you do it. */
 const DEAR: Record<string, [number, string]> = {
