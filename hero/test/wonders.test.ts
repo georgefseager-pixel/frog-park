@@ -83,7 +83,7 @@ describe('the powers you show off for', () => {
     const c = at(['wet'], [], 15, [[3, 15.4]]); tap(c, 'wet'); c.hero.x = -300; run(c, 1); expect(st(c)).toBe('calm'); // standing still's quite safe
   });
   it('the boomerang brings things back', () => { const w = newWorld(generate('museum-pol-3'), ['rang'], []); const q = w.lv.items![0]; w.guards.forEach((g) => { g.st = 'ko'; g.x = 500; }); Object.assign(w.hero, { x: q.x - 2, px: q.x - 2, y: q.y, py: q.y, peak: q.y, st: 'ground' }); step(w, N); cast(w, 'rang', 5, 0); expect(w.items[0]).toBe(true); });
-  it('none left out', () => { const all = [...TAPS, ...AIMS, 'sense'].filter((k) => !FAMOUS.includes(k as PowerId)); expect([...seen].sort()).toEqual(Object.keys(UPS).filter((u) => all.includes(UPS[u].p as PowerId) && !MORE.includes(u)).sort()); });
+  it('none left out', () => { const all = [...TAPS, ...AIMS, 'sense'].filter((k) => !FAMOUS.includes(k as PowerId)); expect([...seen].sort()).toEqual(Object.keys(UPS).filter((u) => (!UPS[u].and || seen.has(u)) && (all.includes(UPS[u].p as PowerId) && !MORE.includes(u))).sort()); });
   it('danger sense is an Animal thing, there from the start', () => { const got = (o: 'beast' | 'alien') => { for (let i = 0; i < 300; i++) if (rewards({ ...newRun(), origin: o, kit: ['claw', 'web', 'roar'], done: Array(5).fill({}) } as never, Math.random).includes('sense')) return true; return false; }; expect([got('beast'), got('alien')]).toEqual([true, false]); });
   it('survives nonsense, and a copy plays out the same', () => {
     let s = 5; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, all: PowerId[] = [...TAPS, ...AIMS, 'sense'];

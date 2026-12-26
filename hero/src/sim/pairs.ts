@@ -15,7 +15,7 @@ export interface PairS {
   /** Whose go it is: if you're hurt, it was him. */ who: number;
   /** Bullets in your next blast; wounds closed so far; things that have come out of boxes. */ bank: number; meat: number; inside: number;
   /** Seconds left in a meltdown that's still on its way down; till the next man nods off; and when somebody last became a frog. */ core: number; nap: number; hexed: number;
-  /** Seconds of running up a wall, and of being on a bee. */ ramp: number; bee: number;
+  /** Seconds of running up a wall, and of being on a bee. */ ramp: number; bee: number; /** You're in a wall. */ wall: boolean;
   /** When a stray shock last put a man out. */ flat: number; /** Something's already had its dinner. */ fed: boolean;
   /** What you've left lying there. */ skin: { x: number; y: number; f: number; t: number } | null;
   /** Where your web takes you back to, and what you were doing there. */ yoyo: { x: number; y: number; st: Hero['st']; side: number } | null;
@@ -26,7 +26,7 @@ export interface PairS {
   /** Blades in mid-air, going nowhere till everything starts again. */ air: { x: number; y: number; x2: number; y2: number; ids: number[]; ux: number }[];
   /** Boxes with bees in; and where your blades ended up. */ crates: { x: number; y: number; t: number }[]; blades: { x: number; y: number }[];
 }
-export const pairs0 = (): PairS => ({ who: -1, bank: 0, meat: 0, inside: 0, core: 0, nap: 1.5, hexed: -9999, ramp: 0, bee: 0, flat: -9999, fed: false, skin: null, yoyo: null, ride: null, lap: null, noon: null, psst: null, air: [], crates: [], blades: [] });
+export const pairs0 = (): PairS => ({ who: -1, bank: 0, meat: 0, inside: 0, core: 0, nap: 1.5, hexed: -9999, ramp: 0, bee: 0, wall: false, flat: -9999, fed: false, skin: null, yoyo: null, ride: null, lap: null, noon: null, psst: null, air: [], crates: [], blades: [] });
 export const pairs1 = (x: PairS): PairS => ({ ...x, skin: x.skin && { ...x.skin }, ride: x.ride && { ...x.ride }, lap: x.lap && { ...x.lap }, noon: x.noon && { ...x.noon }, psst: x.psst && { ...x.psst }, crates: x.crates.map((q) => ({ ...q })) });
 export const P = { rocket: 13, ride: 2.4, boom: 4.5, reel: 24, bee: 3, thunder: 72, yawn: 1.1, nods: 132, snooze: 30, fence: 1.4, steam: 5, skin: 5, near: 2.2, crate: 0.95 };
 /** The two of them have just done something neither of them could. */
@@ -96,7 +96,8 @@ export function skate(w: World, g: Guard): boolean {
   if (g.puck <= 0) return false; g.puck -= DT; g.t = Math.max(g.t, 0.3); g.seen = false; g.moving = false; const up = g.float > 0, fell = g.vy; if (!up) g.vy = Math.min(g.vy + T.gravity * DT, 26); const vx = g.vx, vy = g.vy, v = Math.hypot(vx, vy), m = move(w, g, 1.7, true);
   if (v > 4) for (const o of w.guards) if (o !== g && fair(w, o) && o.stair < 0 && o.puck <= 0 && Math.abs(o.x - g.x) < 0.75 && Math.abs(o.y - g.y) < 1.2 && (o.x - g.x) * vx > -0.2) { fx(w, 'pounce', o.x, o.y - 1, 8, o.id); noise(w, o.x, o.y, 7, 'scuffle'); if (up && o.float > 0) { Object.assign(o, { puck: Math.max(1.2, g.puck), vx, vy }); g.vx = vx * -0.5; } else ram(w, o, vx * 0.7, -4); }
   if (up) { if (m.wall) { g.vx = -vx * 0.92; bump(w, g, Math.sign(vx)); } if (m.floor || m.ceil) { g.vy = -vy * 0.92; bump(w, g, 0); } g.top = g.y; if (g.puck <= 0) { g.puck = 0; g.float = 0; g.top = g.y; ram(w, g, g.vx * 0.4, 2); } return true; }
-  if (!m.wall && g.puck > 0 && !(m.floor && fell > 6)) { if (w.tick % 5 === 0 && m.floor) fx(w, 'skated', g.x, g.y, Math.sign(vx), g.id); return true; }
+  if (m.floor) g.vx = Math.sign(vx) * Math.max(0, Math.abs(vx) - 9.5 * DT);
+  if (!m.wall && g.puck > 0 && Math.abs(g.vx) > 2.5 && !(m.floor && fell > 6)) { if (w.tick % 5 === 0 && m.floor) fx(w, 'skated', g.x, g.y, Math.sign(vx), g.id); return true; }
   g.puck = 0; if (m.wall) bump(w, g, Math.sign(vx)); fx(w, 'thawed', g.x, g.y - 0.9, 0, g.id); sleep(w, g); g.vx = m.wall ? -vx * 0.12 : vx * 0.3; return true;
 }
 function bump(w: World, g: Guard, f: number) { fx(w, 'bonk', g.x + f * 0.35, g.y - 1, f || 1); noise(w, g.x, g.y, 7, 'thud'); }
@@ -157,7 +158,7 @@ export function settle(w: World, g: Guard): boolean {
 }
 /** He's looking straight at you, and he doesn't care. */
 export function passes(w: World, g: Guard): boolean {
-  const h = w.hero; if (g.agog > 0 || h.tow === 3) return true; if (g.sulk > 0 || (g.seen && (g.st === 'fight' || g.st === 'threat'))) return false; if (h.seat >= 0 && has(w, 'x.manager')) return true; return has(w, 'x.sparky') && !odd(h) && dead(w);
+  const h = w.hero; if (g.agog > 0 || h.tow === 3 || (g.job === 'tea' && !!w.truce && has(w, 'x.break'))) return true; if (g.sulk > 0 || (g.seen && (g.st === 'fight' || g.st === 'threat'))) return false; if (h.seat >= 0 && has(w, 'x.manager')) return true; return has(w, 'x.sparky') && !odd(h) && dead(w);
 }
 /** There's no power where you are, and somebody ought to be seeing to it. */
 export const dead = (w: World) => { const i = roomAt(w.lv, w.hero.x, w.hero.y - 0.9); return i >= 0 && w.blown[i] > 0; };
@@ -171,7 +172,7 @@ export function pop(w: World) { const h = w.hero; if (free(w, h.x, h.y - 0.001, 
 /** Mind out. */
 function derby(w: World) { const h = w.hero; if (!h.box || !has(w, 'x.derby') || Math.abs(h.vx) < 4) return; const g = w.guards.find((o) => fair(w, o) && o.stair < 0 && o.st !== 'yield' && !(o.st === 'stun' && o.t > 0.8) && Math.abs(o.y - h.y) < 0.7 && Math.abs(o.x - h.x) < 0.8 && (o.x - h.x) * h.vx > -0.1); if (!g) return; fx(w, 'pounce', g.x, g.y - 0.6, 6, g.id); noise(w, g.x, g.y, 6, 'scuffle'); stun(g, 2.2); g.vx = h.vx * 0.7; h.vx *= 0.5; pair(w, 'x.derby', h.x, h.y - 0.5); }
 export function stepPairs(w: World) {
-  const x = w.x, h = w.hero; x.who = -1; if (h.sham <= 0) x.fed = false; if (x.bee > 0 && ((x.bee -= DT) <= 0 || h.st !== 'fly' || h.tiny <= 0)) { x.bee = 0; if (h.st === 'fly') { toAir(h); h.leapt = false; } } if (x.ramp > 0) x.ramp -= DT; if (x.core > 0) x.core = Math.max(0, x.core - DT); stepRide(w); lug(w);
+  const x = w.x, h = w.hero; x.who = -1; if (h.sham <= 0) x.fed = false; if (x.bee > 0 && ((x.bee -= DT) <= 0 || h.st !== 'fly' || h.tiny <= 0)) { x.bee = 0; if (h.st === 'fly') { toAir(h); h.leapt = false; } } if (x.ramp > 0) x.ramp -= DT; if (x.core > 0) x.core = Math.max(0, x.core - DT); if (h.haste > 0 && has(w, 'x.tunnel')) { const y = !free(w, h.x, h.y - 0.001, 1); if (y !== x.wall) { x.wall = y; fx(w, 'phase', h.x, h.y - 0.9); if (y) pair(w, 'x.tunnel', h.x, h.y - 0.9); } } else x.wall = false; stepRide(w); lug(w);
   if (w.charge?.on !== undefined) { const g = w.guards[w.charge.on]; w.charge = g && g.x > -800 && g.gone <= 0 ? { x: g.x, y: g.y - (upright(g) ? 1.1 : 0.3), on: g.id } : { x: w.charge.x, y: w.charge.y }; }
   if (h.field > 0 && has(w, 'x.fence')) for (const g of w.guards) if (fair(w, g) && g.st !== 'yield' && !(g.st === 'stun' && g.t > 1) && Math.abs(g.x - h.x) < P.fence && Math.abs(g.y - h.y) < 1.3) { zap(w, g, h.x + Math.sign(g.x - h.x) * 0.7, h.y - 1); g.vx = (Math.sign(g.x - h.x) || 1) * 5; pair(w, 'x.fence', g.x, g.y - 1); }
   if (has(w, 'x.thunder') && w.tick % P.thunder === 0) for (const p of w.smoke) if (!p.steam && !p.dust) { const g = w.guards.find((o) => fair(w, o) && o.st !== 'yield' && !(o.st === 'stun' && o.t > 0.6) && Math.hypot(o.x - p.x, o.y - 0.9 - p.y) < p.r + 0.3); if (g) { zap(w, g, p.x + (g.x - p.x) * 0.3, p.y - p.r * 0.7); pair(w, 'x.thunder', g.x, g.y - 1); noise(w, p.x, p.y, 6, 'zap'); } }
@@ -299,7 +300,7 @@ export const sticksTo = (w: World): Guard | null => { const h = w.hero; return a
 /** Run for it. It's all in the wrists. */
 export function leadOn(w: World, d: NonNullable<World['decoy']>) {
   if (d.hop && d.hop > 0) { d.hop -= DT; const x = d.x + d.f * 5.4 * DT; if (free(w, x, d.y - 0.01, 0.9)) d.x = x; const k = 1 - Math.max(0, d.hop) / 0.62; d.y = d.y0! - Math.sin(Math.PI * k) * 2; if (d.hop <= 0) { d.hop = 0; d.y = d.y0!; } return; }
-  const g = w.guards.filter((o) => upright(o) && o.stair < 0 && o.st !== 'stun' && o.st !== 'yield' && Math.abs(o.y - d.y) < 0.8 && Math.abs(o.x - d.x) < 6.5).sort((a, b) => Math.abs(a.x - d.x) - Math.abs(b.x - d.x))[0]; if (!g) return; if (w.tick % 200 < 1) pair(w, 'x.strings', d.x, d.y - 1.9);
+  const g = w.guards.filter((o) => upright(o) && o.stair < 0 && o.st !== 'stun' && o.st !== 'yield' && Math.abs(o.y - d.y) < 0.8 && Math.abs(o.x - d.x) < 6.5).sort((a, b) => Math.abs(a.x - d.x) - Math.abs(b.x - d.x))[0]; if (!g) return; if (d.y0 === undefined) { d.y0 = d.y; pair(w, 'x.strings', d.x, d.y - 1.9); }
   d.f = Math.sign(d.x - g.x) || d.f; const x = d.x + d.f * 3.7 * DT; w.lv.doors.forEach((q, i) => { if (!w.doors[i].open && Math.abs(q.y - d.y) < 0.6 && (q.x - d.x) * d.f > 0 && Math.abs(q.x - d.x) < 0.7) openDoor(w, i, d.f, 3); });
   if (free(w, x + d.f * 0.2, d.y - 0.01, 1.6) && under(w, x, d.y)) d.x = x; else if (Math.abs(g.x - d.x) < 1.7) { d.f = -d.f; d.hop = 0.62; d.y0 = d.y; fx(w, 'yanked', d.x, d.y - 1, d.f, g.id); } // nowhere left to run, so over his head
 }

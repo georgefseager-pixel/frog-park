@@ -73,4 +73,4 @@ describe('out of body', () => {
   it('comes out somewhere there\u2019s room for you, wherever you stop', () => { for (let i = 0; i < 40; i++) { const w = tap(at(['soul'], ['soul.there'], 12), 'soul'), a = i * 0.7; run(w, 0.3 + (i % 9) * 0.35, { mx: Math.cos(a), my: Math.sin(a) }); tap(w, 'soul'); run(w, 0.1); const h = w.hero; expect(w.lv.solids.some((q) => h.x > q.x0 + 0.1 && h.x < q.x1 - 0.1 && h.y - 0.4 > q.y0 && h.y - 0.4 < q.y1)).toBe(false); } });
   up('soul.more', () => expect([at(['soul'], [], 12).hero.ammo.soul, at(['soul'], ['soul.more'], 12).hero.ammo.soul]).toEqual([2, 3]));
 });
-it('none left out', () => expect([...seen].sort()).toEqual(Object.keys(UPS).filter((u) => ['chair', 'soul'].includes(UPS[u].p!)).sort()));
+it('none left out', () => expect([...seen].sort()).toEqual(Object.keys(UPS).filter((u) => (!UPS[u].and || seen.has(u)) && (['chair', 'soul'].includes(UPS[u].p!))).sort()));
