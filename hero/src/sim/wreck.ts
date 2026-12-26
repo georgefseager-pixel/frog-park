@@ -1,6 +1,6 @@
 import { boarded, breakPane, clear, cone, down, fair, fx, has, inCone, knockOut, lightsOut, noise, openDoor, racket, ram, roomAt, toAir, under, type World } from './sim';
 import type { Level } from './level';
-import { holeSize, huffNear } from './wonders';
+import { holeSize } from './wonders';
 import { clamp, segBox } from './geom';
 import { T } from './tuning';
 /** Everything in the place that can be broken, which is nearly everything, what it cost, and what happens then. */
@@ -97,7 +97,7 @@ export function burst(w: World, x: number, y: number, R: number, mine: boolean, 
 /** Everything a straight line goes through. */
 export const inLine = (w: World, x: number, y: number, x2: number, y2: number) => things(w.lv).filter((q) => whole(w, q) && segBox(x, y, x2 - x, y2 - y, q) <= 1);
 /** Light enough to blow over, and what a loud enough noise will do for. */
-const LIGHT = new Set<Stuff>(['paper', 'cloth', 'green', 'glass', 'china', 'pills', 'cash']), RINGS = new Set<Stuff>(['glass', 'china', 'drink', 'water', 'pills']);
+export const LIGHT = new Set<Stuff>(['paper', 'cloth', 'green', 'glass', 'china', 'pills', 'cash']), RINGS = new Set<Stuff>(['glass', 'china', 'drink', 'water', 'pills']);
 /** Somebody coming through, fast. They don't stop for the furniture. */
 function trample(w: World, b: { x: number; y: number; vx: number; vy: number }, hw: number, tall: number, n: number, every: number, most: number, mine: boolean) {
   const X = b.x - b.vx * DT * every, Y = b.y - b.vy * DT * every, x0 = Math.min(b.x, X) - hw, x1 = Math.max(b.x, X) + hw, y0 = Math.min(b.y, Y) - tall, y1 = Math.max(b.y, Y) - 0.02; for (const q of things(w.lv)) if (q.hp <= most && x0 < q.x1 && x1 > q.x0 && y0 < q.y1 && y1 > q.y0 && whole(w, q)) harm(w, q, n, b.vx * 0.75, b.vy * 0.5 - 2.5, mine);
@@ -124,7 +124,6 @@ export function stepWreck(w: World, still = false) {
       else if (name === 'volt') at(3, 2, -4, (q) => q.of === 'spark' || q.does === 'lamp'); else if (name === 'zapped') at(1.1, 1, -4, (q) => q.of === 'spark');
       else if (name === 'thump') at(0.45, 1, -2.5, (q) => q.hp <= 2); else if (name === 'land' && a > 5) at(0.5, 1, -3, (q) => q.hp <= 2);
       else if (name === 'magnet') { for (const q of l) if (q.of === 'metal' && q.hp <= 3 && whole(w, q) && far(q, x, y) < a && open(w, q, x, y)) harm(w, q, 3, (Math.sign(x - q.x) || 1) * 11, -5, true); }
-      else if (name === 'huff') { for (const q of l) if (whole(w, q) && q.hp <= 3 && q.y0 < y + 1 && q.y1 > y - 1.3 && (q.x - x) * a > 0 && Math.abs(q.x - x) < T.huffReach && open(w, q, x, y)) harm(w, q, LIGHT.has(q.of) || Math.abs(q.x - x) < huffNear(w) ? 2 : 1, a * 14, -4.5, true); }
       else if (name === 'lift') w.adrift = { x: h.x, y: h.y, R: a, t: T.floatTime * (has(w, 'lift.long') ? 2 : 1), all: has(w, 'lift.long') };
       else if (name === 'gswing') { const g = w.guards.find((o) => Math.abs(o.x - x) < 0.01 && Math.abs(o.y - 1.2 - y) < 0.01); if (g && luck(w.tick, g.id) < 0.6 && !w.ev.some((o) => o.k === 'fx' && o.name === 'punch')) { const q = l.find((o) => o.hp <= 2 && o.k !== 'lamp' && whole(w, o) && far(o, x + g.f * 0.7, y) < 0.35); if (q) harm(w, q, 1, g.f * 6, -3, false, g.id); } } // he missed
     }

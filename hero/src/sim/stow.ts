@@ -1,5 +1,5 @@
 import { whole, things } from './wreck';
-import { fx, free, noise, reach, under, type Guard, type World } from './sim';
+import { fx, free, noise, reach, type Guard, type World } from './sim';
 import { clamp } from './geom';
 /** Where you put men so nobody trips over them. If a body's out of sight, you should be able to see why. */
 const DT = 1 / 60;
@@ -21,10 +21,4 @@ export function stowed(w: World, g: Guard): boolean {
   g.vx = g.vy = 0; g.x += clamp(g.hx - g.x, -8 * DT, 8 * DT); g.y += clamp(g.hy - g.y, -9 * DT, 9 * DT); g.top = g.y; if (was !== g.y && Math.abs(g.y - g.hy) < 0.01) { fx(w, 'hung', g.x, g.y - BUNDLE, 0, g.id); noise(w, g.x, g.y, 3, 'creak'); }
   if (was === g.y && w.tick % 12 === 0 && [-0.4, 0, 0.4].every((d) => free(w, g.x + d, g.y, BUNDLE + 0.2))) { g.hung = ''; g.found = g.snag = false; } // somebody's had the ceiling down
   return true;
-}
-/** Backwards, in tugs, with a man in his teeth. Wherever it is he goes, they both go. */
-export function haul(w: World, q: NonNullable<World['wolf']>) {
-  const g = w.guards[q.haul]; if (!g || (g.st !== 'ko' && g.st !== 'dead')) { q.haul = -1; q.t = 0; return; }
-  const v = q.t < 0.4 ? 0 : 3.8 * (0.6 + 0.4 * Math.sin(q.t * 14)), x = q.x - q.f * v * DT; if (free(w, x - q.f * 0.5, q.y - 0.05, 1) && under(w, x - q.f * 0.5, q.y)) q.x = x; g.vx = g.vy = 0; g.f = -q.f; const at = q.x + q.f * 1.99; if ((g.x - at) * q.f > 0) g.x += clamp(at - g.x, -6 * DT, 6 * DT);
-  if (q.t > 2.7) { away(g); w.wolf = null; }
 }

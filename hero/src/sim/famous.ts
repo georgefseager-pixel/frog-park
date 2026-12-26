@@ -1,10 +1,12 @@
-import { armed, breakPane, clean, clear, cutFloor, disarm, down, fair, free, fx, goTo, gripped, halt, has, hurt, kill, killHostage, knockOut, knockThrough, launch, letGo, mindAt, noise, offFlight, openDoor, ram, roomAt, route, say, sleep, spanOf, stun, toAir, under, upright, type Cmd, type Guard, type World } from './sim';
+import { armed, breakPane, clean, clear, cutFloor, disarm, down, fair, free, fx, goTo, gripped, halt, has, hurt, kill, killHostage, knockOut, knockThrough, launch, letGo, noise, offFlight, openDoor, ram, roomAt, route, say, sleep, spanOf, stun, toAir, under, upright, type Cmd, type Guard, type World } from './sim';
 import { type PowerId } from './powers';
 import { harm, things, whole, type Thing } from './wreck';
 import { isDying } from './mend';
 import { away } from './stow';
 import { clamp } from './geom';
 import { pair } from './pairs';
+import { release } from './beasts';
+import { gulp } from './tricks';
 import { T } from './tuning';
 /** What you learn from being famous, once for hitting people and once for two things at the same time. */
 export const FAMOUS: PowerId[] = ['tea', 'goo', 'haunt', 'shark', 'peek', 'crane'];
@@ -28,7 +30,7 @@ const taken = (g: Guard) => gripped(g) || g.job === 'tea' || g.shy > 0 || g.nook
 
 export function perform(w: World, k: PowerId) {
   const h = w.hero;
-  if (k === 'goo') { h.goo = T.gooTime; h.gooN = 3; h.wait.goo = T.gooTime + 1; h.box = false; fx(w, k, h.x, h.y - 1.2); return; }
+  if (k === 'goo') { if (w.k.gut || h.goo > 0) return nope(w); h.goo = T.gooTime; h.gooN = 1; h.wait.goo = T.gooTime + 1; h.box = false; fx(w, k, h.x, h.y - 1.2); return; }
   if (h.st !== 'ground' || !under(w, h.x, h.y) || h.giant > 0 || h.tiny > 0) return nope(w);
   if (k === 'tea') {
     if (w.mugs.some((q) => q.n > 0 && Math.abs(q.y - h.y) < 0.3 && Math.abs(q.x - h.x) < 0.9)) return nope(w); const pot = has(w, 'tea.pot'), X = h.x + h.f * 0.45, x = free(w, X, h.y - 0.02, 0.3) && under(w, X, h.y) ? X : h.x;
@@ -47,8 +49,7 @@ export function point(w: World, k: PowerId, dx: number, dy: number) {
     const q = craneAt(w, dx, dy); if (!q || !h.ammo.crane) return nope(w); h.ammo.crane--; h.wait.crane = 1; h.tool = null; w.ball = { x: q.x0, y: q.y, x0: q.x0, X: q.X, d: -q.side, ph: 0, t: 0 }; fx(w, k, q.x0, q.y - 1.35, -q.side); noise(w, q.x0, q.y - 1, 12, 'beep', 999);
     const g = w.guards.filter((o) => fair(w, o) && Math.abs(o.y - q.y) < 0.6).sort((a, b) => Math.abs(a.x - q.x0) - Math.abs(b.x - q.x0))[0]; if (g) say(w, g, one(['Is that a lorry?', 'What\u2019s that beeping?', 'Are they allowed to do that?'], g.id + w.tick)); return;
   }
-  const g = w.guards[mindAt(w, dx, dy)]; if (!g || g.nook !== -1) return nope(w); if (Math.abs(dx) > 0.1 && h.st !== 'cling') h.f = Math.sign(dx);
-  if (g.stair >= 0 || !under(w, g.x, g.y)) return nope(w); h.wait.shark = 1; h.tool = null; const l = sharkMen(w, g); w.traps = [...w.traps, { x: g.x, y: g.y, t: 0, n: has(w, 'shark.ajar') ? 1 : 0, ids: l.ids, hosts: l.hosts, ate: [] }]; for (const i of l.ids) { stun(w.guards[i], 2); w.guards[i].vx = 0; } fx(w, k, g.x, g.y, 0, g.id); say(w, g, one(['What\u2019s that w\u2014', 'Has that always been there?', 'Mind the\u2014'], g.id + w.tick)); noise(w, g.x, g.y, 5, 'creak');
+  if (!release(w, dx, dy)) return nope(w); if (Math.abs(dx) > 0.1 && h.st !== 'cling') h.f = Math.sign(dx); h.wait.shark = 1; h.tool = null;
 }
 
 // ---------------------------------------------------------------- a cup of tea
@@ -80,8 +81,8 @@ function stepGoo(w: World) {
   const h = w.hero; if (h.goo <= 0) return; if (h.st === 'dead' || w.over) { h.goo = 0; h.bite = -1; return; } const g = w.guards[h.bite];
   if (g) {
     const t0 = h.biteT, side = Math.sign(g.x - h.x) || h.f; h.biteT += DT; if (t0 < 0.3) { if (!upright(g)) { h.bite = -1; return; } stun(g, 1); g.vx = g.vy = 0; const k = Math.min(1, (h.biteT / 0.3) ** 2), X = g.x + (h.x + side * 0.45 - g.x) * k, Y = g.y + (h.y - g.y) * k; if (free(w, X, g.y - 0.01, 1)) g.x = X; if (free(w, g.x, Y - 0.01, 1)) g.y = Y; g.top = g.y; }
-    if (t0 < 0.3 && h.biteT >= 0.3) { const soft = has(w, 'goo.fussy'); fx(w, 'gobble', h.x + side * 0.4, h.y - 1.2, 0, g.id); noise(w, h.x, h.y, 5, 'scuffle'); if (soft) { knockOut(w, g, true); if (g.st === 'ko') g.nook = -2; } else { kill(w, g, 'eaten'); if (g.st === 'dead') { fx(w, 'boots', g.x, h.y, 0, g.id); away(g); } } if (!down(g)) h.bite = -1; }
-    if (h.biteT > (has(w, 'goo.fussy') ? 0.95 : 0.7)) { if (g.nook === -2) { g.nook = -1; g.x = g.px = free(w, h.x + h.f * 0.5, h.y - 0.4, 0.4) ? h.x + h.f * 0.5 : h.x; g.y = g.py = g.top = h.y - 0.35; launch(g, h.f * 12, -4.2); g.f = -h.f; fx(w, 'spatout', g.x, g.y - 0.5, h.f, g.id); noise(w, h.x, h.y, 6, 'splash'); } h.bite = -1; if (--h.gooN <= 0) { h.goo = 0; fx(w, 'full', h.x, h.y - 1.2); return; } } return;
+    if (t0 < 0.3 && h.biteT >= 0.3) { fx(w, 'gobble', h.x + side * 0.4, h.y - 1.2, 0, g.id); noise(w, h.x, h.y, 5, 'scuffle'); if (has(w, 'goo.keep')) { kill(w, g, 'eaten'); if (g.st === 'dead') { fx(w, 'boots', g.x, h.y, 0, g.id); away(g); if (h.wounds > 0) { h.wounds--; fx(w, 'healed', h.x, h.y - 1); } } } else gulp(w, g); if (!down(g)) h.bite = -1; }
+    if (h.biteT > 0.7) { h.bite = -1; if (--h.gooN <= 0) { h.goo = 0; fx(w, 'full', h.x, h.y - 1.2); return; } } return;
   }
   if ((h.goo -= DT) <= 0) { h.goo = 0; fx(w, 'unhide', h.x, h.y - 1); return; } const q = morsel(w); if (!q) return; h.bite = q.id; h.biteT = 0; if (q.stair >= 0) offFlight(w, q, 1); clean(q); stun(q, 1.2); q.vx = 0; fx(w, 'lick', h.x, h.y - 1.3, Math.sign(q.x - h.x) || 1, q.id);
 }
@@ -116,12 +117,9 @@ function stepHaunt(w: World) {
 
 // ---------------------------------------------------------------- a trapdoor
 
-/** Him, and anybody standing on the same bit of floor. It isn't fussy. */
-export const sharkMen = (w: World, g: { x: number; y: number }) => ({ ids: w.guards.filter((o) => fair(w, o) && o.stair < 0 && o.nook === -1 && Math.abs(o.y - g.y) < 0.4 && Math.abs(o.x - g.x) < T.trapWide).map((o) => o.id), hosts: w.hostages.filter((o) => (o.st === 'held' || o.st === 'free') && o.stair < 0 && Math.abs(o.y - g.y) < 0.4 && Math.abs(o.x - g.x) < T.trapWide).map((o) => o.id) });
 function stepTraps(w: World) {
   if (!w.traps.length) return;
   for (const q of w.traps) {
-    if (q.t > 1.5 && q.n > 0) { const g = w.guards.find((o) => fair(w, o) && o.stair < 0 && o.nook === -1 && Math.abs(o.y - q.y) < 0.4 && Math.abs(o.x - q.x) < 0.5); if (!g) continue; q.n--; q.t = 0.2; q.ids = [g.id]; q.hosts = []; stun(g, 2); g.vx = 0; say(w, g, one(['Who left th\u2014', 'Oh, for\u2014'], g.id)); }
     const was = q.t; q.t += DT; const at = (t: number) => was < t && q.t >= t; for (const i of q.ids) if (q.t < 0.55 && upright(w.guards[i])) { const g = w.guards[i]; g.vx = 0; g.x += clamp(q.x - g.x, -DT, DT); }
     if (at(0.24)) { fx(w, q.pool ? 'finned' : 'trapped', q.x, q.y); noise(w, q.x, q.y, 6, q.pool ? 'splash' : 'thud'); }
     if (at(0.55)) {

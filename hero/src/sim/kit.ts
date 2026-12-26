@@ -3,6 +3,8 @@ import { bulbs } from './bead';
 import { extras, work, type Extra } from './extras';
 import { clamp, segBox, toward } from './geom';
 import type { Rect, Solid } from './level';
+import { trick0, trick1, type TrickS } from './tricks';
+import { beast0, beast1, type BeastS } from './beasts';
 import { feat0, feat1, type FeatS } from './feats';
 import { dressed, pair } from './pairs';
 import { cable, dropLoad } from './place';
@@ -16,7 +18,7 @@ export interface Gate { x: number; y: number; flat: boolean }
 export interface Slab extends Rect { t: number; up: boolean; v: number }
 /** `y` is the floor it's standing on. */
 export interface Tramp { id: number; x: number; y: number }
-export interface KitS extends FeatS {
+export interface KitS extends FeatS, BeastS, TrickS {
   /** Where he's looking, how long he's been at it, how long since he moved, and how long he'll keep looking after the last shot. */ scope: { x: number; y: number; t: number; still: number; out: number } | null;
   /** On the end of a dart, and how long he's got. */ darts: { id: number; t: number }[]; /** A line, and how long it'll hold. */ wire: { x: number; y: number; x2: number; y2: number; t: number } | null;
   gates: Gate[]; gateT: number; /** Men who've been through this pair, and won't be doing it again. */ been: number[];
@@ -25,14 +27,14 @@ export interface KitS extends FeatS {
   /** A door, and how many more kicks it'll take. */ locks: { i: number; hp: number }[];
   /** On the way through them. */ run: { ids: number[]; n: number; end: [number, number] | null } | null; /** They haven't noticed yet. */ fall: { ids: number[]; t: number } | null;
 }
-export const kit0 = (): KitS => ({ scope: null, darts: [], wire: null, gates: [], gateT: 0, been: [], light: [], tramps: [], sprung: {}, tail: null, locks: [], run: null, fall: null, ...feat0() });
-export const kit1 = (k: KitS): KitS => ({ ...k, scope: k.scope && { ...k.scope }, darts: k.darts.map((q) => ({ ...q })), wire: k.wire && { ...k.wire }, light: k.light.map((q) => ({ ...q })), sprung: { ...k.sprung }, tail: k.tail && { ...k.tail }, locks: k.locks.map((q) => ({ ...q })), run: k.run && { ...k.run }, fall: k.fall && { ...k.fall }, ...feat1(k) });
+export const kit0 = (): KitS => ({ scope: null, darts: [], wire: null, gates: [], gateT: 0, been: [], light: [], tramps: [], sprung: {}, tail: null, locks: [], run: null, fall: null, ...feat0(), ...beast0(), ...trick0() });
+export const kit1 = (k: KitS): KitS => ({ ...k, scope: k.scope && { ...k.scope }, darts: k.darts.map((q) => ({ ...q })), wire: k.wire && { ...k.wire }, light: k.light.map((q) => ({ ...q })), sprung: { ...k.sprung }, tail: k.tail && { ...k.tail }, locks: k.locks.map((q) => ({ ...q })), run: k.run && { ...k.run }, fall: k.fall && { ...k.fall }, ...feat1(k), ...beast1(k), ...trick1(k) });
 
 /** The ones you aim. */
 export const KIT: PowerId[] = ['rifle', 'portal', 'hard', 'bounce', 'inch', 'flurry'];
 const nope = (w: World) => fx(w, 'empty', w.hero.x, w.hero.y - 1), body = (o: { x: number; y: number; st: string; tied?: boolean }): Rect => { const lie = o.st === 'pinned' || (o.st === 'ko' && !o.tied), a = lie ? 0.7 : 0.27; return { x0: o.x - a, x1: o.x + a, y0: o.y - (lie ? 0.35 : o.tied ? 1.1 : 1.75), y1: o.y }; };
 /** Half of it's done, and the other half's paid for. */
-export const owed = (w: World, k: PowerId | null) => k === 'portal' && w.k.gates.length === 1;
+export const owed = (w: World, k: PowerId) => (k === 'portal' && w.k.gates.length === 1) || (k === 'abduct' && !!w.k.beam && w.guards[w.k.beam.id].st === 'away') || (k === 'goo' && !!w.k.gut);
 
 // ---------------------------------------------------------------- the rifle
 

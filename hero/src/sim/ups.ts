@@ -95,8 +95,8 @@ export const UPS: Record<string, Up> = {
   'magnet.men': { p: 'magnet', name: 'Won\u2019t let go', does: 'Your magnet drags the men over, too.', not: 'magnet.far' },
   'lift.float': { p: 'lift', name: 'One small step', does: 'You float, too. Push off and you go in a straight line.', not: 'lift.long' },
   'lift.long': { p: 'lift', name: 'Space walk', does: 'They float for twice as long, all over the floor.', not: 'lift.float' },
-  'abduct.out': { p: 'abduct', name: 'Experiments', does: 'Men you abduct come back out cold.', not: 'abduct.two' },
-  'abduct.two': { p: 'abduct', name: 'Group booking', does: 'The light takes everyone standing with him. One use fewer.', uses: -1, not: 'abduct.out' },
+  'abduct.out': { p: 'abduct', name: 'Experiments', does: 'Men you abduct come back out cold.', not: 'abduct.roof' },
+  'abduct.roof': { p: 'abduct', name: 'Skylight', does: 'It cuts through the roof for anyone on the top floor.', not: 'abduct.out' },
   'side.keen': { p: 'side', name: 'Shows promise', does: 'He doesn\u2019t wait for you to go first.', not: 'side.tidy' },
   'side.tidy': { p: 'side', name: 'Tidies up', does: 'He ties up everyone he puts down, so they stay there.', not: 'side.keen' },
   'side.tough': { p: 'side', name: 'Hand-me-down vest', does: 'He can survive one hit.' },
@@ -109,7 +109,7 @@ export const UPS: Record<string, Up> = {
   'chair.back': { p: 'chair', name: 'Good casters', does: 'It bounces off walls and comes back, with him still in it.', not: 'chair.jet' },
   'chair.jet': { p: 'chair', name: 'Extinguisher', does: 'Sit in it and drag, and you shoot off that way. Three goes.', not: 'chair.back' },
   'chair.more': { p: 'chair', name: 'Spare chair', does: 'One more chair.', uses: 1 },
-  'clip.close': { p: 'clip', name: 'Lanyard', does: 'It works a lot closer up.', not: 'clip.long' },
+  'clip.close': { p: 'clip', name: 'Lanyard', does: 'Nobody checks it, even up close.', not: 'clip.long' },
   'clip.long': { p: 'clip', name: 'Back-to-back meetings', does: 'It lasts twice as long.', not: 'clip.close' },
   'clip.more': { p: 'clip', name: 'Spare clipboard', does: 'One more use.', uses: 1 },
   'trip.long': { p: 'trip', name: 'Cowboy wiring', does: 'It stays dark twice as long.', not: 'trip.jump' },
@@ -133,7 +133,7 @@ export const UPS: Record<string, Up> = {
   'hex.stay': { p: 'hex', name: 'Happily ever after', does: 'Men you turn into frogs stay frogs.', not: 'hex.many' },
   'hex.many': { p: 'hex', name: 'Spawn', does: 'You turn everyone standing with him, too. One use fewer.', uses: -1, not: 'hex.stay' },
   'wolf.two': { p: 'wolf', name: 'Still hungry', does: 'The wolf goes on to a second man.', not: 'wolf.drag' },
-  'wolf.drag': { p: 'wolf', name: 'Good boy', does: 'The wolf drags him off with it.', not: 'wolf.two' },
+  'wolf.drag': { p: 'wolf', name: 'Good boy', does: 'He\u2019s out cold by the time he gets to you.', not: 'wolf.two' },
   'bees.out': { p: 'bees', name: 'Stingers', does: 'He\u2019s out cold when the bees have finished.', not: 'bees.more' },
   'bees.more': { p: 'bees', name: 'Swarm', does: 'The bees go for anyone he runs past.', not: 'bees.out' },
   'link.three': { p: 'link', name: 'All for one', does: 'You tie three men together.', not: 'link.quiet' },
@@ -185,7 +185,7 @@ export const UPS: Record<string, Up> = {
   'x.hockey': { p: 'lift', and: 'force', name: 'Air hockey', does: 'Punch a floating man and he bounces round the room.' },
   'x.hand': { p: 'fly', and: 'lift', name: 'Hand luggage', does: 'Fly into a man and you take him with you. Stop flying to let go.' },
   'x.thrust': { p: 'huff', and: 'fly', name: 'Equal and opposite', does: 'Blow in mid-air and you shoot off the other way.' },
-  'x.bite': { p: 'goo', and: 'skin', name: 'Touchy', does: 'The first man to hurt you gets eaten.', lethal: 'Lethal' },
+  'x.bite': { p: 'goo', and: 'skin', name: 'Touchy', does: 'The first man to hurt you gets swallowed.' },
   'x.what': { p: 'portal', and: 'forget', name: 'What did I come in here for?', does: 'Men who go through a portal forget what they were doing.' },
   'x.trade': { p: 'recall', and: 'swap', name: 'Trading places', does: 'Go back to your beacon and the man nearest it ends up where you were.' },
   'x.hot': { p: 'huff', and: 'laser', name: 'Hot air', does: 'Men you blow on drop their guns. They\u2019re red hot.' },
@@ -284,8 +284,8 @@ export const UPS: Record<string, Up> = {
   'box.run': { p: 'box', name: 'No bottom', does: 'You can run in it.', not: 'box.burst' },
   'box.burst': { p: 'box', name: 'Jack-in-the-box', does: 'Climbing out floors whoever\u2019s beside it.', not: 'box.run' },
   'box.more': { p: 'box', name: 'Flat pack', does: 'One more use.', uses: 1 },
-  'huff.both': { p: 'huff', name: 'Turn around', does: 'Blow both ways at once.', not: 'huff.wall' },
-  'huff.wall': { p: 'huff', name: 'Draughty', does: 'Men go flying from twice as far away.', not: 'huff.both' },
+  'huff.both': { p: 'huff', name: 'Turn around', does: 'Blow both ways at once.', not: 'huff.straw' },
+  'huff.straw': { p: 'huff', name: 'Made of straw', does: 'Walls come down, too.', not: 'huff.both' },
   'huff.more': { p: 'huff', name: 'Third little pig', does: 'One more use.', uses: 1 },
   'herd.back': { p: 'herd', name: 'Giddy up', does: 'You can ride it, for as long as it lets you.', not: 'herd.up' },
   'herd.up': { p: 'herd', name: 'More goat', does: 'Two at once.', not: 'herd.back' },
@@ -326,14 +326,14 @@ export const UPS: Record<string, Up> = {
   'inch.hole': { p: 'inch', name: 'Plasterboard', does: 'It leaves a hole in the wall you can climb through.', not: 'inch.far' },
   'flurry.five': { p: 'flurry', name: 'While you\u2019re there', does: 'Draw a longer line, through five men.', not: 'flurry.tie' },
   'flurry.tie': { p: 'flurry', name: 'Loose ends', does: 'You tie them up on the way past.', not: 'flurry.five' },
-  'goo.fussy': { p: 'goo', name: 'Fussy eater', does: 'It spits them back out, hard.', not: 'goo.long' },
-  'goo.long': { p: 'goo', name: 'Long tongue', does: 'It can reach men across the room.', not: 'goo.fussy', lethal: 'Lethal' },
+  'goo.keep': { p: 'goo', name: 'Clean plate', does: 'It keeps him, and you get a wound back.', not: 'goo.long', lethal: 'Lethal' },
+  'goo.long': { p: 'goo', name: 'Long tongue', does: 'It can reach men across the room.', not: 'goo.keep' },
   'goo.more': { p: 'goo', name: 'Hollow legs', does: 'One more use.', uses: 1 },
   'haunt.drop': { p: 'haunt', name: 'Leave your things', does: 'They drop their guns on the way out.', not: 'haunt.last' },
   'haunt.last': { p: 'haunt', name: 'Last one out', does: 'The furniture gets the last man to leave.', not: 'haunt.drop' },
   'haunt.more': { p: 'haunt', name: 'Open house', does: 'One more use.', uses: 1 },
-  'shark.veg': { p: 'shark', name: 'Vegetarian', does: 'It spits them back up.', not: 'shark.ajar' },
-  'shark.ajar': { p: 'shark', name: 'Left open', does: 'The trapdoor gets the next man to walk over it, too.', not: 'shark.veg', lethal: 'Lethal' },
+  'shark.veg': { p: 'shark', name: 'Vegetarian', does: 'It spits them back up.', not: 'shark.tame' },
+  'shark.tame': { p: 'shark', name: 'Professional courtesy', does: 'It leaves you alone.', not: 'shark.veg' },
   'shark.more': { p: 'shark', name: 'Feeding time', does: 'One more use.', uses: 1 },
   'peek.out': { p: 'peek', name: 'Back of the wardrobe', does: 'Leap, and you come out of some other furniture.', not: 'peek.arms' },
   'peek.arms': { p: 'peek', name: 'Long arms', does: 'You can reach men from across the room.', not: 'peek.out' },
@@ -355,7 +355,7 @@ export const UPS: Record<string, Up> = {
 export const FULL = ['force.break', 'force.through', 'force.slam', 'laser.pierce', 'fly.ram', 'fly.far', 'ice.wide', 'blast.wide', 'blast.jump', 'tele.lift', 'speed.ram', 'speed.long', 'volt.chain', 'field.back', 'x.super', 'hook.far', 'smoke.wide', 'blade.fan', 'phase.long', 'p.gun'];
 /** Does using it as meant kill, the way you've grown it? */
 export function lethalOf(k: PowerId, ups: string[]): string {
-  const has = (u: string) => ups.includes(u); if ((k === 'sham' && has('x.bait')) || (k === 'huff' && has('x.nado')) || (k === 'wet' && has('x.deep'))) return has('shark.veg') ? '' : 'Lethal'; if (k === 'claw') return has('claw.pad') ? '' : 'Lethal'; if (k === 'laser') return has('laser.melt') ? '' : 'Lethal'; if (k === 'ice') return has('ice.hold') ? '' : 'Lethal'; if (k === 'field') return has('field.back') ? 'Lethal' : ''; if (k === 'blade') return has('blade.edge') ? 'Lethal' : ''; if (k === 'bomb') return has('bomb.flash') ? '' : 'Lethal'; if (k === 'mind') return has('mind.lull') ? '' : 'Lethal'; if (has(({ drain: 'drain.sip', melt: 'melt.cool', quick: 'quick.wing', rocket: 'rocket.soft', goo: 'goo.fussy', shark: 'shark.veg' } as Partial<Record<PowerId, string>>)[k] ?? '-')) return ''; return POWERS[k].lethal ?? '';
+  const has = (u: string) => ups.includes(u); if ((k === 'sham' && has('x.bait')) || (k === 'huff' && has('x.nado')) || (k === 'wet' && has('x.deep'))) return has('shark.veg') ? '' : 'Lethal'; if (k === 'goo') return has('goo.keep') ? 'Lethal' : ''; if (k === 'claw') return has('claw.pad') ? '' : 'Lethal'; if (k === 'laser') return has('laser.melt') ? '' : 'Lethal'; if (k === 'ice') return has('ice.hold') ? '' : 'Lethal'; if (k === 'field') return has('field.back') ? 'Lethal' : ''; if (k === 'blade') return has('blade.edge') ? 'Lethal' : ''; if (k === 'bomb') return has('bomb.flash') ? '' : 'Lethal'; if (k === 'mind') return has('mind.lull') ? '' : 'Lethal'; if (has(({ drain: 'drain.sip', melt: 'melt.cool', quick: 'quick.wing', rocket: 'rocket.soft', shark: 'shark.veg' } as Partial<Record<PowerId, string>>)[k] ?? '-')) return ''; return POWERS[k].lethal ?? '';
 }
 export const fromOf = (id: string): Origin | undefined => (id in POWERS ? POWERS[id as PowerId].from : UPS[id]?.p ? POWERS[UPS[id].p!].from : UPS[id]?.from);
 /** How many times you can use it in a call, the way you've grown it. */

@@ -1,4 +1,4 @@
-import { armed, blow, breakPane, clean, clear, clearShot, cutFloor, disarm, down, fair, floored, footing, free, fx, goTo, gripped, halt, has, kill, knockOut, latch, launch, lightAt, meltdown, more, move, noise, odd, offFlight, openDoor, persuade, pierce, prey, ram, reach, roomAt, say, sleep, stick, stun, surprise, swarm, toAir, under, upright, using, willing, type Guard, type Hero, type Shot, type World } from './sim';
+import { armed, blow, breakPane, clean, clear, clearShot, cutFloor, disarm, down, fair, floored, footing, free, fx, goTo, gripped, halt, has, kill, knockOut, latch, launch, lightAt, meltdown, more, move, noise, odd, offFlight, openDoor, pierce, prey, ram, reach, roomAt, say, sleep, stick, stun, surprise, swarm, toAir, under, upright, using, willing, type Guard, type Hero, type Shot, type World } from './sim';
 import { nookOf, roomy } from './famous';
 import { goat } from './goat';
 import { away } from './stow';
@@ -7,6 +7,7 @@ import { harm, things, whole } from './wreck';
 import { dash } from './kit';
 import { shielded } from './lord';
 import { carry, PAIRS } from './ups';
+import { kennel, loose as unleash, tracked, trek } from './beasts';
 import { T } from './tuning';
 /** Two powers are more than one power and another power. Everything they get up to together lives here. */
 const DT = 1 / 60;
@@ -110,7 +111,7 @@ export function sinkIn(w: World, R = 1): boolean {
 /** You roared, and something heard. */
 export function howl(w: World, l: Guard[]) {
   const h = w.hero; if (has(w, 'x.mouth')) { const p = l.filter((g) => upright(g) && plain(g) && g.st !== 'yield' && g.bees <= 0).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x)).slice(0, 2); for (const g of p) { w.ev.push({ k: 'beam', what: 'bees', x: h.x + h.f * 0.2, y: h.y - 1.55, x2: g.x, y2: g.y - 1.2 }); swarm(w, g, Math.sign(g.x - h.x) || 1); } if (p.length) pair(w, 'x.mouth', h.x, h.y - 1.5); }
-  if (has(w, 'x.call') && !w.wolf) { const y = h.y, p = h.st === 'ground' ? prey(w, h.x, y) : null; if (p) { const f = Math.sign(p.x - h.x) || 1, d = [2.2, 1.6, 1, 0.5, 0].find((k) => free(w, h.x - f * k, y - 0.05, 1) && under(w, h.x - f * k, y) && clear(w, h.x, y - 0.5, h.x - f * k, y - 0.5)) ?? 0; w.wolf = { x: h.x - f * d, y, f, id: p.id, n: 1, t: 0, haul: -1 }; fx(w, 'wolf', h.x - f * d, y - 0.5, f); pair(w, 'x.call', h.x - f * d, y - 0.5); } }
+  if (has(w, 'x.call') && kennel(w)) { const p = w.guards.filter((g) => fair(w, g) && g.st !== 'yield' && tracked(w, g)).sort((a, b) => trek(w, h.x, h.y, a.x, a.y) - trek(w, h.x, h.y, b.x, b.y))[0]; if (p) { unleash(w, p); pair(w, 'x.call', h.x, h.y - 1.5); } }
 }
 /** The wolf's got a friend. It's after somebody else. */
 export function flock(w: World, x: number, y: number, id: number) { if (!has(w, 'x.sheep') || w.goats.some((q) => q.st !== 'lie')) return; const o = w.guards.filter((g) => g.id !== id && fair(w, g) && g.stair < 0 && Math.abs(g.y - y) < 1).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0], f = o ? Math.sign(o.x - x) || 1 : -w.hero.f; w.goats = [...w.goats, goat(w.tick * 4 + w.goats.length, x, y - 0.3, f)]; fx(w, 'herd', x, y - 0.5, f); pair(w, 'x.sheep', x, y - 0.6); }
@@ -216,7 +217,7 @@ export function pitch(w: World, s: Shot, ux: number, uy: number) {
 /** Whoever was standing too close. */
 export function crackle(w: World) { const h = w.hero, l = about(w, h.x, h.y, P.near).filter((g) => g.st !== 'yield'); for (const g of l) zap(w, g, h.x, h.y - 1); if (l.length) pair(w, 'x.static', h.x, h.y - 0.9); }
 /** He'd been thinking the same. */
-export function clockOff(w: World, g: Guard) { const o = w.guards.filter((q) => q !== g && willing(w, q) && Math.hypot(q.x - g.x, q.y - g.y) < 8).sort((a, b) => Math.hypot(a.x - g.x, a.y - g.y) - Math.hypot(b.x - g.x, b.y - g.y))[0]; if (!o) return; persuade(w, o); pair(w, 'x.shift', o.x, o.y - 1.4); say(w, o, ['Me too.', 'Wait for me.', 'I\u2019ll get my coat.'][(o.id + w.tick) % 3]); }
+export function clockOff(w: World, g: Guard) { const o = w.guards.filter((q) => q !== g && willing(w, q) && Math.hypot(q.x - g.x, q.y - g.y) < 8).sort((a, b) => Math.hypot(a.x - g.x, a.y - g.y) - Math.hypot(b.x - g.x, b.y - g.y))[0]; if (!o) return; g.sermon = o.id; pair(w, 'x.shift', g.x, g.y - 1.4); }
 /** Straight into the wardrobe, without opening it. */
 export function tuckIn(w: World, i: number) { const h = w.hero, q = nookOf(w, i)!; h.ammo.peek!--; h.wait.shadow = T.shadowWait; halt(h); Object.assign(h, { x: q.x, px: q.x, y: q.y1, py: q.y1, peak: q.y1, vx: 0, vy: 0, st: 'ground', h: 1.7, pipe: -1, leapt: false, tool: null, gun: false, box: false, nook: i, nookT: 0, nookG: -1 }); fx(w, 'shadow', q.x, q.y1 - 0.8); fx(w, 'peek', q.x, q.y1 - 0.6, 1); pair(w, 'x.bed', q.x, q.y1 - 0.8); }
 /** That was meant for you. */

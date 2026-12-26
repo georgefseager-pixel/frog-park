@@ -3,6 +3,7 @@ import { type PowerId } from './powers';
 import { KIT, kitCast, kitTap, stepKit } from './kit';
 import { perform, point, stepFamous } from './famous';
 import { stepChats } from './chat';
+import { puff } from './feats';
 import { aimed, work } from './extras';
 import { goat } from './goat';
 import { segBox } from './geom';
@@ -25,21 +26,11 @@ export function stepBox(w: World) {
   const h = w.hero; if (!h.box) return; if (h.st !== 'ground' || h.roll > 0 || h.rush > 0 || h.haste > 0 || h.tiny > 0 || h.giant > 0 || h.sham > 0 || h.pan > 0 || h.guise > 0 || h.seat >= 0 || h.mount >= 0 || h.gun) return unbox(w);
   if (!justABox(w)) return; const g = w.guards.find((o) => upright(o) && o.st === 'curious' && Math.abs(o.x - h.x) < 2.6 && Math.abs(o.y - h.y) < 0.6 && (h.x - o.x) * o.f > 0 && w.tick - o.told > 300); if (g) { g.told = w.tick; g.f = Math.sign(h.x - g.x) || g.f; g.aware = 0; say(w, g, WHAT[(g.id + Math.floor(w.tick / 300)) % 4]); }
 }
-/** Close enough to leave the ground. */
-export const huffNear = (w: World) => T.huffNear * (has(w, 'huff.wall') ? 2 : 1);
 export function wonder(w: World, k: PowerId) {
   const h = w.hero; if (!ready(h, k) || ['pin', 'choke', 'stairs', 'mantle', 'zip', 'dead', 'strike'].includes(h.st)) return nope(w); if (['tea', 'goo', 'peek'].includes(k)) return perform(w, k); if (k === 'behind' || k === 'keys') return kitTap(w, k);
   if (k === 'box') { if (h.st !== 'ground' || h.giant > 0 || h.tiny > 0 || h.haste > 0 || !under(w, h.x, h.y) || !free(w, h.x, h.y - 0.01, 1)) return nope(w); halt(h); h.pan = 0; h.box = true; h.wait.box = 0.5; h.vx = 0; h.gun = false; h.guise = h.hid = 0; h.tool = null; fx(w, k, h.x, h.y - 0.5, h.f); return; }
   if (k === 'wet') { if (!under(w, h.x, h.y) || w.wet.some((q) => Math.abs(q.y - h.y) < 0.3 && Math.abs(q.x - h.x) < 1.2)) return nope(w); h.wait.wet = 0.6; w.wet = [...w.wet, { x: h.x, y: h.y, n: has(w, 'wet.mop') ? 99 : 3 }]; fx(w, k, h.x, h.y - 0.3); return; }
-  if (k === 'huff') {
-    const up = !under(w, h.x, h.y); if (up && !(has(w, 'x.thrust') && (h.st === 'air' || h.st === 'fly'))) return nope(w); h.wait.huff = 1; noise(w, h.x, h.y, 14, 'whoosh'); const ways = has(w, 'huff.both') ? [h.f, -h.f] : [h.f];
-    for (const f of ways) {
-      const X = h.x + f * T.huffReach; fx(w, k, h.x + f * 0.4, h.y - 1.2, f); if (has(w, 'x.nado')) sharknado(w, f);
-      w.lv.doors.forEach((d, i) => { if (!w.doors[i].open && Math.abs(d.y - h.y) < 1 && (d.x - h.x) * f > 0 && Math.abs(d.x - h.x) < T.huffReach && !wallBetween(w, h.x, h.y, d.x - f * 0.3)) { w.doors[i].open = true; w.doors[i].dir = f; w.doors[i].auto = 0; fx(w, 'burst', d.x, d.y - 1.1, f); } });
-      w.lv.panes.forEach((p, i) => { const x = (p.x0 + p.x1) / 2, y = (p.y0 + p.y1) / 2; if (w.panes[i].st !== 2 && Math.abs(y - h.y + 1.2) < 1.3 && (x - h.x) * f > 0 && Math.abs(x - h.x) < T.huffReach + 4 && !wallBetween(w, h.x, h.y, x - f * 0.4)) breakPane(w, i, x, y, f * 10, 0); });
-      for (const g of w.guards) if (fair(w, g) && Math.abs(g.y - h.y) < 1.6 && (g.x - h.x) * f > 0 && (g.x - X) * f < 0 && !wallBetween(w, h.x, h.y, g.x)) { if (armed(g) && has(w, 'x.hot')) { fx(w, 'redhot', g.x, g.y - 1.1, 0, g.id); disarm(w, g); say(w, g, 'Hot! Hot!'); pair(w, 'x.hot', g.x, g.y - 1.1); } if (Math.abs(g.x - h.x) < huffNear(w)) ram(w, g, f * 19, -4.5); else { g.f = -f; stun(g, 1.3); g.vx = f * 7; } }
-    } if (up) { const both = ways.length > 1; toAir(h); h.vx = both ? h.vx * 0.5 : -h.f * 11; h.vy = both ? -9.5 : -5; h.leapt = true; pair(w, 'x.thrust', h.x, h.y - 0.9); } return;
-  }
+  if (k === 'huff') { const up = !under(w, h.x, h.y); if (w.k.gale || (up && !(has(w, 'x.thrust') && (h.st === 'air' || h.st === 'fly'))) || (!up && h.st !== 'ground')) return nope(w); h.wait.huff = 1; if (!up) h.vx = 0; puff(w, up); if (has(w, 'x.nado')) for (const f of w.k.gale!.ways) sharknado(w, f); if (up) { const both = has(w, 'huff.both'); toAir(h); h.vx = both ? h.vx * 0.5 : -h.f * 11; h.vy = both ? -9.5 : -5; h.leapt = true; pair(w, 'x.thrust', h.x, h.y - 0.9); } return; }
   if (!under(w, h.x, h.y) || w.goats.some((q) => q.st !== 'lie')) return nope(w); h.wait.herd = 1; fx(w, k, h.x + h.f, h.y - 0.6, h.f);
   for (const f of has(w, 'herd.up') ? [h.f, -h.f] : [h.f]) { const x = [0.9, 0.4, 0].map((d) => h.x + f * d).find((q) => free(w, q, h.y - 0.02, 0.95) && under(w, q, h.y)) ?? h.x; w.goats = [...w.goats, goat(w.tick * 2 + (f > 0 ? 1 : 0), x, h.y - 0.05, f)]; }
 }

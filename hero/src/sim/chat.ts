@@ -1,17 +1,17 @@
 import { armed, clean, clear, DT, fx, has, persuade, roomAt, say, upright, type Guard, type World } from './sim';
 import { quarrel } from './wonders';
-import { clockOff } from './pairs';
+import { clockOff, pair } from './pairs';
 import { T } from './tuning';
 import { silenced } from './wreck';
 import { clamp } from './geom';
 
 /** Somebody being talked round: who's doing it (-1 is you), who's listening, what gets said, how many lines in they are, how long since the last, and how long since he could last see you. */
-export interface Chat { who: number; to: number; l: string[]; n: number; t: number; lost: number; /** You were in somebody else's clothes when you started; he's got something to put down. */ dressed: boolean; arms: boolean; /** Who it's about. */ foe: number }
+export interface Chat { who: number; to: number; l: string[]; n: number; t: number; lost: number; /** You were in somebody else's clothes when you started; he's got something to put down. */ dressed: boolean; arms: boolean; /** Who it's about. */ foe: number; /** You're right behind him, and he hasn't worked it out. */ inner: boolean }
 /** A line or two nobody has to stand still for: who (-1 is you), how long after the last one, and what. */
 export interface Aside { l: [number, number, string][]; t: number; as: 'calm' | 'up' }
 
 /** He can see you. Nobody has a conversation with a wall. */
-export function facing(w: World, g: { x: number; y: number }): boolean { const h = w.hero; return h.hid <= 0 && !h.box && h.nook < 0 && h.sham <= 0 && h.st !== 'dead' && clear(w, g.x, g.y - 1.55, h.x, h.y - h.h * 0.8); }
+export function facing(w: World, g: { x: number; y: number; id?: number }, eyes = false): boolean { const h = w.hero; if (w.k.tail) return !eyes && w.k.tail.id === g.id && has(w, 'x.inner'); return h.hid <= 0 && !h.box && h.nook < 0 && h.sham <= 0 && h.st !== 'dead' && clear(w, g.x, g.y - 1.55, h.x, h.y - h.h * 0.8); }
 
 type Four = [string, string, string, string];
 type Name = 'loved' | 'trusted' | 'new' | 'mixed' | 'rough' | 'feared';
@@ -110,6 +110,12 @@ export function lines(w: World, g: Guard): string[] {
   const ok = (h.guise > 0 ? DRESSED : (w.tick * 7 + g.id * 31) % 100 < (Math.abs(w.rep) > 1 ? 85 : 70) || !side.length ? you : side).filter(fits), fresh = ok.filter((l) => !w.told.includes('t:' + l[1])), from = fresh.length ? fresh : ok, l = from[(w.tick * 5 + g.id * 3) % from.length]; w.told = [...w.told, 't:' + l[1]];
   return l.map((s) => s.replace('{gun}', it(g)));
 }
+/** What a man hears when there's nobody there. */
+const INNER: Four[] = [
+  ['Put it down.', 'Who said that?', 'Your conscience.', 'Oh. Where\u2019ve you been?'],
+  ['Your mum would be ashamed of you.', '\u2026Mum?', 'No. Your conscience.', 'I thought you\u2019d quit.'],
+  ['Is this really you?', 'I\u2019ve got a mortgage.', 'Think about it.', '\u2026Yeah. All right.'],
+];
 /** Long enough to read it. */
 const read = (s: string) => clamp(0.62 + s.length * 0.033, 0.9, 1.6);
 /** He hears you, and then he looks round. Putting it on the floor takes a moment, too. */
@@ -120,11 +126,12 @@ export const chatOf = (w: World, g: Guard) => w.chats.find((c) => c.to === g.id 
 export const mine = (w: World) => w.chats.find((c) => c.who < 0);
 const quiet = (w: World, s: number) => { w.mum = Math.max(w.mum, w.tick + Math.ceil(s * 60)); };
 export function begin(w: World, who: number, g: Guard, l: string[], foe = -1) {
-  Object.assign(g, { st: 'calm', job: 'none', urge: 0, delay: 0, t: 0, aware: 0, aimT: 0, vx: 0, waitT: 1.5, wary: 0 }); w.chats = [...w.chats, { who, to: g.id, l, n: 0, t: 0, lost: 0, dressed: who < 0 && w.hero.guise > 0, arms: !g.bare && foe < 0, foe }]; quiet(w, 5.5);
+  const inner = who < 0 && !facing(w, g, true); if (inner) { l = one(INNER, g.id + Math.floor(w.tick / 60)); pair(w, 'x.inner', g.x, g.y - 2); }
+  Object.assign(g, { st: 'calm', job: 'none', urge: 0, delay: 0, t: 0, aware: 0, aimT: 0, vx: 0, waitT: 1.5, wary: 0 }); w.chats = [...w.chats, { who, to: g.id, l, n: 0, t: 0, lost: 0, dressed: who < 0 && w.hero.guise > 0, arms: !g.bare && foe < 0, foe, inner }]; quiet(w, 5.5);
 }
 /** He stops, looks over, and doesn't take his eyes off whoever it is till they're done. */
 export function attend(w: World, g: Guard) {
-  const c = chatOf(w, g)!, o = c.who === g.id ? w.guards[c.to] : c.who < 0 ? w.hero : w.guards[c.who]; g.seen = false; g.vx = g.aimT = g.aware = 0; g.moving = false; if ((c.who === g.id || c.n > 1 || c.t >= TURN) && Math.abs(o.x - g.x) > 0.35) g.f = Math.sign(o.x - g.x);
+  const c = chatOf(w, g)!, o = c.who === g.id ? w.guards[c.to] : c.who < 0 ? w.hero : w.guards[c.who]; g.seen = false; g.vx = g.aimT = g.aware = 0; g.moving = false; if (c.inner) return; if ((c.who === g.id || c.n > 1 || c.t >= TURN) && Math.abs(o.x - g.x) > 0.35) g.f = Math.sign(o.x - g.x);
 }
 /** Something louder than you has happened. A cough or a footstep doesn't count. */
 export function butIn(w: World, g: Guard, what: string, x: number, y: number): boolean {
@@ -136,8 +143,8 @@ function speak(w: World, who: number, s: string) { const g = w.guards[who], o = 
 function beat(w: World, c: Chat): Chat | null {
   const g = w.guards[c.to], a = c.who < 0 ? null : w.guards[c.who], h = w.hero; if (!w.chats.includes(c)) return null;
   if (!upright(g) || !['calm', 'curious', 'search'].includes(g.st) || (a ? a.st !== 'yield' : h.st === 'dead' || h.st === 'bound')) { if (g.st === 'fight' && c.n > 1) say(w, g, one(['I nearly fell for that.', 'Was any of that true?', 'And I was starting to like you!'], g.id + w.tick)); return null; }
-  const lost = a || (facing(w, g) && Math.hypot(g.x - h.x, g.y - h.y) < T.aimed + 3) ? 0 : c.lost + DT; if (lost > 0.8) { say(w, g, one(['Hello?', 'Rude.', 'Nobody ever finishes.'], g.id + w.tick)); g.waitT = 2; return null; } // you've walked out on him
-  const t = c.t + DT; if (!a && h.st === 'ground' && Math.abs(h.vx) < 0.3 && h.tool === null && Math.abs(g.x - h.x) > 0.35) h.f = Math.sign(g.x - h.x);
+  const lost = a || c.inner || (facing(w, g) && Math.hypot(g.x - h.x, g.y - h.y) < T.aimed + 3) ? 0 : c.lost + DT; if (lost > 0.8) { say(w, g, one(['Hello?', 'Rude.', 'Nobody ever finishes.'], g.id + w.tick)); g.waitT = 2; return null; } // you've walked out on him
+  const t = c.t + DT; if (!a && !c.inner && h.st === 'ground' && Math.abs(h.vx) < 0.3 && h.tool === null && Math.abs(g.x - h.x) > 0.35) h.f = Math.sign(g.x - h.x);
   if (c.n < c.l.length) { if (c.n && t < read(c.l[c.n - 1])) return { ...c, t, lost }; speak(w, c.n % 2 ? g.id : c.who, c.l[c.n]); return { ...c, n: c.n + 1, t: 0, lost }; }
   if (t < 0.75 + (c.arms ? LAY : 0)) return { ...c, t, lost };
   const foe = w.guards[c.foe]; if (foe && upright(foe) && foe.st !== 'yield') { clean(foe); quarrel(w, g, foe); return null; }

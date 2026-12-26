@@ -40,7 +40,7 @@ export const POWERS: Record<PowerId, Power> = {
   phase: { from: 'rad', name: 'Phasing', family: 'move', use: 'tap', big: true, does: 'Walk through walls. Bullets go through you.', catch: '', how: '', suits: ['volt', 'blast'] },
   mind: { lethal: 'Lethal', from: 'occult', name: 'Possession', family: 'control', use: 'aim', big: true, does: 'Turn a man on his friends.', catch: '', how: '<b>Drag</b> to a man', suits: ['hide', 'voice'] },
   rewind: { from: 'rad', name: 'Rewind', family: 'endure', use: 'tap', big: true, does: 'Take back the last three seconds.', catch: '', how: '', suits: ['speed', 'phase'] },
-  swap: { from: 'alien', name: 'Switch places', family: 'move', use: 'aim', big: true, does: 'Swap places with a man, a hostage or the furniture.', catch: '', how: '<b>Drag</b> to swap', suits: ['fly', 'force'] },
+  swap: { from: 'alien', name: 'Switch places', family: 'move', use: 'aim', big: true, does: 'Swap places with a man or a hostage.', catch: '', how: '<b>Drag</b> to swap', suits: ['fly', 'force'] },
   decoy: { from: 'gadget', name: 'Decoy', family: 'control', use: 'tap', big: true, does: 'Leave a copy of yourself for them to chase.', catch: '', how: '', suits: ['smoke', 'bomb'] },
   hush: { from: 'occult', name: 'Hush', family: 'sense', use: 'tap', big: true, does: 'Make no sound at all for eight seconds.', catch: '', how: '', suits: ['hide', 'shadow'] },
   claw: { from: 'beast', lethal: 'Lethal', name: 'Claws', family: 'force', use: 'tap', big: true, does: 'Cut down whoever is in front of you. Doors, too.', catch: '', how: '', suits: ['lunge', 'roar'] },
@@ -95,7 +95,7 @@ export const POWERS: Record<PowerId, Power> = {
   sink: { from: 'rad', name: 'Dead weight', family: 'force', use: 'aim', big: true, does: 'Make a man weigh a ton. He goes through the floor and lands on whoever\u2019s below.', catch: 'Loud', how: '<b>Drag</b> to a man', suits: ['hole', 'blast'] },
   wet: { from: 'none', name: 'Wet floor', family: 'control', use: 'tap', big: true, does: 'The next three men to walk past slip over.', catch: '', how: '', suits: ['coin', 'box'] },
   tea: { from: 'none', name: 'Cup of tea', family: 'control', use: 'tap', does: 'The next man to smell it drinks it and nods off.', catch: '', how: '', suits: ['wet', 'coin'] },
-  goo: { from: 'alien', lethal: 'Lethal', name: 'Passenger', family: 'force', use: 'tap', big: true, does: 'Something lives under your cape. It swallows a man whole, and you can spit him at somebody.', catch: '', how: '<b>Drag</b> to spit him out', suits: ['speed', 'field'] },
+  goo: { from: 'alien', name: 'Passenger', family: 'force', use: 'tap', big: true, does: 'Something lives under your cape. It swallows a man whole, and you can spit him at somebody.', catch: '', how: '<b>Drag</b> to spit him out', suits: ['speed', 'field'] },
   haunt: { from: 'occult', name: 'Poltergeist', family: 'control', use: 'aim', big: true, does: 'Pick a room. The furniture starts moving, and nobody stays to see why.', catch: '', how: '<b>Drag</b> to a room', suits: ['voice', 'shadow'] },
   shark: { from: 'beast', lethal: 'Lethal', name: 'Shark', family: 'force', use: 'aim', big: true, does: 'There\u2019s a shark in the floor. It goes for whoever moves, and that includes you.', catch: '', how: '<b>Drag</b> to a floor', suits: ['roar', 'bees'] },
   peek: { from: 'occult', name: 'Peekaboo', family: 'control', use: 'tap', does: 'Get inside the furniture. The next man to walk past goes in, and you come out.', catch: '', how: '', suits: ['voice', 'shadow'] },
@@ -112,7 +112,7 @@ export const POWERS: Record<PowerId, Power> = {
 /** Uses in a call. One, if it can deal with a crowd or get you out of anything; two, if it's one man or one trick at a time, or you can't tell what you'll get. An upgrade that turns a one-man power on a crowd takes one of them away. Anything that isn't here recharges: ways of getting about, and small tricks. */
 export const AMMO: Partial<Record<PowerId, number>> = {
   smoke: 2, blade: 2, bomb: 1, decoy: 2, rifle: 2, magnet: 1, rocket: 1, bang: 1, lucky: 2, drone: 1, rang: 1, crane: 1,
-  laser: 2, ice: 2, swap: 1, lift: 1, abduct: 2, forget: 1, huff: 1, portal: 1, goo: 1,
+  laser: 2, ice: 2, swap: 1, lift: 1, abduct: 2, forget: 1, huff: 1, portal: 1, goo: 2,
   speed: 1, blast: 1, field: 1, volt: 2, phase: 2, rewind: 1, stop: 1, grow: 1, shrink: 2, melt: 1, hole: 1, sink: 2, hard: 2,
   hide: 2, mind: 1, hush: 2, raise: 1, hex: 2, link: 2, drain: 2, soul: 1, haunt: 1, peek: 2,
   web: 2, roar: 1, lunge: 2, sham: 1, wolf: 2, bees: 2, regrow: 1, bull: 1, sense: 1, herd: 1, shark: 2,
