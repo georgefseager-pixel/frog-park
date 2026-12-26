@@ -13,7 +13,7 @@ export function onSlope(p: Pose, k: number): Pose {
   const up = Math.max(0, k), dn = Math.max(0, -k); p.fl[1] += p.fl[0] * k; p.fr[1] += p.fr[0] * k; for (const q of [p.hip, p.neck, p.head]) q[1] -= 0.05 + dn * 0.03;
   p.neck[0] += up * 0.1 - dn * 0.05; p.head[0] += up * 0.13 - dn * 0.02; p.hl[0] += up * 0.06; p.hr[0] += up * 0.06; return p;
 }
-export interface Skin { near: number; far: number; body: number; head: number; hero: boolean; bulk: number }
+export interface Skin { near: number; far: number; body: number; head: number; hero: boolean; bulk: number; /** Trousers and boots, when they aren't all one colour. */ leg?: number; legFar?: number; boot?: number; /** Gloves, if he's got any. */ hand?: number; /** His sleeves stop at the elbow. */ bare?: boolean }
 
 /** Two-bone limb: where does the knee or elbow go? */
 function joint(ax: number, ay: number, bx: number, by: number, l: number, bend: number): P {
@@ -25,29 +25,29 @@ export const elbow = (sh: P, hand: P): P => joint(sh[0], sh[1], hand[0], hand[1]
 export interface Drawn { neck: P; hand: P; head: P; hip: P }
 /** Where a foot has to be put for its ankle to come out at `k`, toes at `a`. */
 export const footAt = (k: P, a: number): P => { const c = Math.cos(a), s = Math.sin(a), ox = a < 0 ? 0.13 : -0.03; return [k[0] - ox + ox * c + 0.023 * s, k[1] - 0.047 + ox * s - 0.023 * c]; };
-/** `f` is which way he faces, 1 or -1, and anything in between is part of the way round: seen from the front, he has width. */
-export function drawFigure(g: Graphics, x: number, y: number, f: number, p: Pose, s: Skin, S: number): Drawn {
+/** `f` is which way he faces, 1 or -1, and anything in between is part of the way round: seen from the front, he has width. `on`: whatever goes over his body and under his near arm. */
+export function drawFigure(g: Graphics, x: number, y: number, f: number, p: Pose, s: Skin, S: number, on?: (d: Drawn) => void): Drawn {
   const c = Math.cos(p.rot), n = Math.sin(p.rot), py = p.piv ?? 0.12, F = Math.max(-1, Math.min(1, f)), open = Math.sqrt(1 - F * F), B = s.bulk;
   const T = (q: P, out = 0): P => { const a = q[0], b = q[1] - py; return [(x + (a * c - b * n) * F + out * open) * S, (y - (py + a * n + b * c)) * S]; };
-  const limb = (a: P, b: P, l: number, bend: number, w: number, w2: number, col: number, o0: number, o1: number, at?: P) => {
+  const dim = (c: number) => ((c >> 16) * 0.7) << 16 | (((c >> 8) & 255) * 0.66) << 8 | ((c & 255) * 0.7), limb = (a: P, b: P, l: number, bend: number, w: number, w2: number, col: number, o0: number, o1: number, at?: P, low = col) => {
     const j = at ?? joint(a[0], a[1], b[0], b[1], l, bend), A = T(a, o0), J = T(j, (o0 + o1) / 2 + Math.sign(o1) * 0.03), D = T(b, o1);
     g.moveTo(A[0], A[1]).lineTo(J[0], J[1]).stroke({ width: w * S, color: col, cap: 'round' });
-    g.moveTo(J[0], J[1]).lineTo(D[0], D[1]).stroke({ width: w2 * S, color: col, cap: 'round' }); return D;
+    g.moveTo(J[0], J[1]).lineTo(D[0], D[1]).stroke({ width: w2 * S, color: low, cap: 'round' }); return D;
   };
   const sh: P = [p.neck[0] - 0.01, p.neck[1] - 0.07];
-  limb(sh, p.hl, 0.31, -1, 0.12 * B, 0.1 * B, s.far, 0.17 * B, 0.23 * B, p.el);
+  { const h = s.hand ?? s.head, a = limb(sh, p.hl, 0.31, -1, 0.12 * B, 0.1 * B, s.far, 0.17 * B, 0.23 * B, p.el, s.bare ? dim(h) : s.far); if (!s.hero) g.circle(a[0], a[1], 0.055 * S).fill(dim(h)); }
   // a foot turns about whichever end of it is on the ground
-  const leg = (q: P, a: number, bend: number, w: number, w2: number, col: number, o: number, at?: P) => {
+  const leg = (q: P, a: number, bend: number, w: number, w2: number, col: number, boot: number, o: number, at?: P) => {
     const ca = Math.cos(a), sa = Math.sin(a), ox = a < 0 ? 0.13 : -0.03, R = (u: number, v: number): P => [q[0] + ox + (u - ox) * ca - v * sa, q[1] + 0.047 + (u - ox) * sa + v * ca];
-    limb(p.hip, R(0, 0.023), 0.45, bend, w, w2, col, o * 0.07 * B, o * 0.1 * B, at); const A = T(R(-0.03, 0), o * 0.1 * B), E = T(R(0.13, 0), o * 0.14 * B); g.moveTo(A[0], A[1]).lineTo(E[0], E[1]).stroke({ width: 0.095 * S, color: col, cap: 'round' });
+    limb(p.hip, R(0, 0.023), 0.45, bend, w, w2, col, o * 0.07 * B, o * 0.1 * B, at); const A = T(R(-0.03, 0), o * 0.1 * B), E = T(R(0.13, 0), o * 0.14 * B); g.moveTo(A[0], A[1]).lineTo(E[0], E[1]).stroke({ width: 0.095 * S, color: boot, cap: 'round' });
   };
-  leg(p.fl, p.tl ?? 0, 1, 0.17 * B, 0.12 * B, s.far, 1, p.kl); leg(p.fr, p.tr ?? 0, 1, 0.18 * B, 0.125 * B, s.near, -1, p.kr);
+  { const n1 = s.leg ?? s.near, f1 = s.legFar ?? s.far, b = s.boot; leg(p.fl, p.tl ?? 0, 1, 0.17 * B, 0.12 * B, f1, b === undefined ? f1 : dim(b), 1, p.kl); leg(p.fr, p.tr ?? 0, 1, 0.18 * B, 0.125 * B, n1, b ?? n1, -1, p.kr); }
   // torso: broad at the shoulders, narrow at the waist
   const N = T(p.neck), D = T(p.head), M = T(p.hip), dx = N[0] - M[0], dy = N[1] - M[1], m = Math.hypot(dx, dy) || 1, vx = -dy / m, vy = dx / m, a = 0.165 * B * S, b = 0.105 * B * S, ux = (dx / m) * 0.04 * S, uy = (dy / m) * 0.04 * S;
   g.poly([N[0] + vx * a - ux, N[1] + vy * a - uy, M[0] + vx * b, M[1] + vy * b, M[0] - vx * b, M[1] - vy * b, N[0] - vx * a - ux, N[1] - vy * a - uy]).fill(s.body).stroke({ width: 0.07 * S, color: s.body, join: 'round' });
   g.moveTo(N[0], N[1]).lineTo(D[0], D[1]).stroke({ width: 0.09 * S, color: s.head, cap: 'round' });
-  g.circle(D[0], D[1], 0.125 * S).fill(s.head);
-  const H = limb(sh, p.hr, 0.31, -1, 0.125 * B, 0.105 * B, s.near, -0.17 * B, -0.23 * B, p.er); g.circle(H[0], H[1], 0.06 * S).fill(s.hero ? s.near : s.head);
+  g.circle(D[0], D[1], 0.125 * S).fill(s.head); on?.({ neck: N, hand: D, head: D, hip: M });
+  const H = limb(sh, p.hr, 0.31, -1, 0.125 * B, 0.105 * B, s.near, -0.17 * B, -0.23 * B, p.er, s.bare ? s.hand ?? s.head : s.near); g.circle(H[0], H[1], 0.06 * S).fill(s.hero ? s.near : s.hand ?? s.head);
   return { neck: N, hand: H, head: D, hip: M };
 }
 /** To pin things to his head: `u` out in front of it, `v` up from the middle, in metres. */

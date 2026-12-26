@@ -17,7 +17,7 @@ export const glowTex = once(() => canvasTex(128, 128, (c) => { const g = c.creat
 /** Worked out a dot at a time, so there's no hard edge to go jagged when it's blown up. */
 const softTex = (w: number, h: number, f: (x: number, y: number) => number) => once(() => canvasTex(w, h, (c) => { const q = c.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * 4; q.data[o] = q.data[o + 1] = q.data[o + 2] = 255; q.data[o + 3] = 255 * Math.max(0, Math.min(1, f((x + 0.5) / w, (y + 0.5) / h))); } c.putImageData(q, 0, 0); }));
 const smooth = (a: number, b: number, v: number) => { const k = Math.max(0, Math.min(1, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
-const beam = (top: number, k: number) => softTex(160, 128, (x, y) => { const half = top + (0.46 - top) * y, e = 0.02 + 0.05 * y; return k * (1 - y) * smooth(half + e, half - e, Math.abs(x - 0.5)); }), beamTex = beam(0.1, 0.75), wideTex = beam(0.2, 0.6);
+const beam = (top: number, k: number) => softTex(160, 128, (x, y) => { const half = top + (0.46 - top) * y, e = 0.02 + 0.05 * y; return k * (1 - y) * smooth(0, 0.09, y) * smooth(half + e, half - e, Math.abs(x - 0.5)); }), beamTex = beam(0.1, 0.75), wideTex = beam(0.2, 0.6);
 const spillTex = softTex(128, 96, (x, y) => { const t = 0.16 - 0.14 * x, b = 0.72 + 0.26 * x, e = 0.02 + 0.05 * x; return 0.55 * (1 - x) * smooth(t - e, t + e, y) * smooth(b + e, b - e, y); });
 
 const PAL: Record<string, [number, number, number]> = { // wall, wainscot, detail
