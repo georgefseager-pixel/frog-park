@@ -1,0 +1,61 @@
+import { clear, down, fair, has, say, sees, type Guard, type World } from './sim';
+/** What they make of it all. Whoever's nearest and can see says one thing, and never the same thing twice in a night. Nothing here changes what anybody does. */
+
+/** `him`: whoever can see you. `it`: somebody else who can see where it happened. `self`: the one it happened to. */
+type By = 'him' | 'it' | 'self';
+const LINES: Record<string, [By, number, ...string[]]> = {
+  hexed: ['it', 0.6, 'Don\u2019t tread on him!', 'He owes me twenty quid.'],
+  abduct: ['it', 1.1, 'I knew it!', 'They took him!'],
+  grow: ['him', 0.7, 'What\u2019s he been eating?', 'That\u2019s not fair.'],
+  shrink: ['him', 0.5, 'He\u2019s tiny!'],
+  wolf: ['it', 0.35, 'Is that a wolf?', 'Sit! SIT!'],
+  bees: ['it', 0.7, 'Don\u2019t bring them over here!', 'I\u2019m allergic!'],
+  blink: ['him', 0.7, 'He was just there!'], shadow: ['him', 0.7, 'He was just there!'],
+  swapped: ['it', 0.7, 'How did you get over there?'],
+  pan: ['him', 0.6, 'Is that non-stick?', 'Is that a frying pan?'],
+  phase: ['him', 0.5, 'I can see right through him.'],
+  laser: ['him', 0.7, 'Out of his EYES?!'],
+  frozen: ['it', 0.8, 'Somebody get a hairdryer.'],
+  lift: ['self', 1.5, 'I feel sick.', 'I left my stomach down there.'],
+  armour: ['him', 0.8, 'Where was he keeping that?'],
+  decoy: ['him', 0.6, 'There\u2019s two of them!'],
+  unstop: ['it', 0.8, 'What just happened?'],
+  rocket: ['it', 0.9, 'That can\u2019t be legal.'],
+  melt: ['it', 0.9, 'My eyebrows!'],
+  drain: ['it', 0.8, 'Did he just bite him?'],
+  huff: ['self', 0.6, 'My hat!'],
+  sink: ['it', 0.7, 'Who\u2019s downstairs?', 'He went through the floor!'],
+  slip: ['it', 0.7, 'There was a sign.'],
+  volt: ['self', 0.7, 'My fillings!'],
+  hole: ['it', 0.5, 'Hold on to something!'],
+  rang: ['it', 0.7, 'It came back!'],
+  fly: ['him', 0.7, 'He can FLY?'],
+  bubble: ['self', 0.35, 'Oh, come on.'],
+  tough: ['self', 0.35, 'I definitely hit him.'],
+  punt: ['it', 0.6, 'He kicked a frog!', 'That was Dave!'],
+  tripped: ['it', 0.8, 'Slip-ons, mate.', 'He\u2019s never learnt to tie them.'],
+  gust: ['self', 0.6, 'Did you feel a draught?'],
+  sniff: ['self', 0.2, 'What\u2019s that smell?'],
+};
+/** Something worth remarking on: when, where, what, and who it happened to. */
+export interface Gab { at: number; k: string; x: number; y: number; id: number }
+/** In a fit state to say so. */
+const able = (w: World, g: Guard) => fair(w, g) && !down(g) && g.ice <= 0 && g.web <= 0 && g.frog <= 0 && g.bees <= 0 && g.gone <= 0 && g.mind <= 0 && !g.risen && !g.fake;
+function who(w: World, q: Gab): Guard | null {
+  const by = LINES[q.k][0], one = w.guards[q.id]; if (by === 'self') return one && able(w, one) && (q.k !== 'sniff' || one.st === 'calm') ? one : null;
+  let best: Guard | null = null, bd = 11; for (const g of w.guards) { if (g.id === q.id || !able(w, g) || g.float > 0 || g.st === 'stun' || g.st === 'yield' || g.st === 'pinned' || g.st === 'held') continue; const d = Math.hypot(g.x - q.x, (g.y - q.y) * 1.6); if (d < bd && (by === 'him' ? sees(w, g) > 0 : (d < 3 || (q.x - g.x) * g.f > 0) && clear(w, g.x, g.y - 1.5, q.x, q.y))) { bd = d; best = g; } } return best;
+}
+/** What's happened just now that's worth a remark? */
+function news(w: World): Gab | null {
+  const h = w.hero, by = (x: number, y: number) => { let b = -1, d = 1.6; for (const g of w.guards) { const m = Math.hypot(g.x - x, g.y - 1 - y); if (m < d) { d = m; b = g.id; } } return b; }, on = (k: string, x: number, y: number, id: number): Gab | null => (w.told.includes(k) ? null : { at: w.tick + Math.round(LINES[k][1] * 60), k, x, y, id });
+  let shot = -1; for (const e of w.ev) {
+    if (e.k === 'shot') shot = e.g; if (e.k === 'beam') { const k = e.what === 'rocket' || e.what === 'rang' || e.what === 'drain' ? e.what : '', q = k && on(k, e.x2, e.y2, k === 'drain' ? by(e.x, e.y) : by(e.x2, e.y2)); if (q) return q; continue; } if (e.k !== 'fx') continue;
+    let k = e.name, id = e.g ?? -1; if (k === 'blocked' && shot >= 0 && Math.abs(e.x - h.x) < 1.6) { k = h.field > 0 ? (has(w, 'field.back') ? '' : 'bubble') : h.suit > 0 || h.kit.includes('skin') ? 'tough' : ''; id = shot; } else if (k === 'ice') { const g = w.guards.find((o) => o.ice > 0 && !down(o) && Math.hypot(o.x - h.x, o.y - h.y) < 9); if (!g) continue; k = 'frozen'; id = g.id; } else if (k === 'lift') id = w.guards.find((o) => o.float > 0 && !down(o))?.id ?? -1; else if (k === 'huff') id = w.guards.find((o) => o.st === 'stun' && !down(o) && Math.abs(o.x - h.x) < 9 && Math.abs(o.y - h.y) < 1)?.id ?? -1; else if (id < 0) id = by(e.x, e.y + (k === 'slip' ? -1 : 0));
+    if (k === 'zapped' && h.kit.includes('volt')) k = 'volt'; else if (k === 'volt' || (k === 'swapped' && Math.hypot(e.x - h.x, e.y + 1 - h.y) < 0.6)) continue; if (!LINES[k] || (LINES[k][0] === 'self' && id < 0)) continue; const q = on(k, e.x, e.y, id); if (q) return q;
+  }
+  if (h.haste > 0 || h.hid > 0) for (const g of w.guards) if (g.st === 'calm' && Math.abs(g.x - h.x) < 0.6 && Math.abs(g.y - h.y) < 0.5) { const q = on(h.haste > 0 ? 'gust' : 'sniff', g.x, g.y, g.id); if (q) return q; } return null;
+}
+export function gossip(w: World) {
+  if (w.ghost || w.over) return; const q = w.gab; if (q) { if (w.tick < q.at) return; w.gab = null; const g = who(w, q), l = LINES[q.k].slice(2) as string[]; if (g) { say(w, g, l[(w.tick + g.id) % l.length]); w.told = [...w.told, q.k]; w.mum = w.tick + 170; } return; }
+  if (w.tick >= w.mum) w.gab = news(w);
+}

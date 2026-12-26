@@ -38,7 +38,7 @@ const THINGS: Record<string, (q: Pin, t: number) => void> = {
   lid: (q) => q.p(0xe0483a, -0.28, 0.05, 0.28, 0.05, 0.28, -0.07, -0.28, -0.07).p(0xffd34d, -0.055, 0.05, 0.055, 0.05, 0.055, -0.07, -0.055, -0.07).p(0xffd34d, 0, 0.05, -0.17, 0.19, -0.15, 0.06).p(0xffd34d, 0, 0.05, 0.17, 0.19, 0.15, 0.06),
   pen: (q) => q.l(0.035, 0x3b6bd6, -0.12, 0, 0.1, 0).l(0.02, 0xf4f7fc, 0.1, 0, 0.14, 0),
   plate: (q) => q.p(0xaab6cf, -0.15, 0.13, 0.15, 0.13, 0.17, -0.02, 0.06, -0.16, -0.06, -0.16, -0.17, -0.02).p(0xe4ebf8, -0.15, 0.13, 0.15, 0.13, 0.155, 0.08, -0.155, 0.08),
-  slug: (q) => q.p(0xe9c476, -0.06, 0.04, 0.03, 0.045, 0.075, 0, 0.03, -0.045, -0.06, -0.04).p(0xfff0bf, -0.06, 0.04, 0.03, 0.045, 0.03, 0.015, -0.06, 0.01),
+  slug: (q) => q.p(0x4a2f0e, -0.08, 0.06, 0.04, 0.065, 0.1, 0, 0.04, -0.065, -0.08, -0.06).p(0xe9c476, -0.06, 0.04, 0.03, 0.045, 0.075, 0, 0.03, -0.045, -0.06, -0.04).p(0xfff0bf, -0.06, 0.04, 0.03, 0.045, 0.03, 0.015, -0.06, 0.01),
 };
 /** What it does when it hits something: into bits, and what colour; or it just rings. */
 const BREAKS: Record<string, number[]> = { mug: [0xf4f7fc, 0xe0483a], plant: [0xb9643c, 0x3f8f57, 0x4a2c1c], gnome: [0xd0323f, 0x35507a, 0xf4f7fc], vase: [0xf1f4fb, 0x3b6bd6], bottle: [0x2f7a4a, 0x4fae72], record: [0x14161f, 0x2a2f3c], brick: [0xb2543a, 0xc96a4c], sandwich: [0xeed9a8, 0x6cb552, 0xe07a6a], keyboard: [0xd9dee6, 0x59647c] };
@@ -56,7 +56,7 @@ interface Dash { x: number; y: number; x2: number; y2: number; w: number; col: n
 interface Pool { x: number; y: number; t: number; len: number; seed: number }
 interface Cone { x: number; y: number; a: number; r: number; col: number; t: number; len: number }
 interface Tug { x: number; y: number; x2: number; y2: number; t: number; seed: number }
-export interface Around { floor: (x: number, y: number) => number; solid: (x: number, y: number) => boolean; bits: (n: number, x: number, y: number, vx: number, vy: number, cols: number[]) => void; sound: (n: string, v?: number) => void; him: [number, number] }
+export interface Around { floor: (x: number, y: number) => number; solid: (x: number, y: number) => boolean; bits: (n: number, x: number, y: number, vx: number, vy: number, cols: number[]) => void; sound: (n: string, v?: number) => void; him: [number, number]; /** The middle of him, and of any bubble he's in. */ mid: [number, number] }
 
 export class Flair {
   private fly: Flying[] = []; private loose: Loose[] = []; private shades: Shade[] = []; private beams: Beam[] = []; private dashes: Dash[] = []; private pools: Pool[] = []; private tugs: Tug[] = []; private cones: Cone[] = [];
@@ -75,10 +75,12 @@ export class Flair {
   cone(x: number, y: number, a: number, col: number, r = 1, len = 0.34) { this.cones.push({ x, y, a, r, col, t: 0, len }); }
   tug(x: number, y: number, x2: number, y2: number) { this.tugs.push({ x, y, x2, y2, t: 0, seed: Math.random() * 9 }); }
   /** One got as far as the bubble. */
-  stop(a: number) { if (this.caught.length < 24) this.caught.push({ a, t: 0, spin: Math.random() * 6 }); }
+  stop(a: number) { if (this.caught.length < 24) this.caught.push({ a: a + (this.caught.length ? (Math.random() - 0.5) * 0.7 : 0), t: 0, spin: Math.random() * 6 }); }
+  /** Is there still one of those in the air? */
+  busy(what: string) { return this.fly.some((q) => q.what === what) || this.loose.some((q) => q.what === what); }
   get holding() { return this.caught.length; }
   /** The bubble's gone. Down they come. */
-  spill(x: number, y: number, r: number) { for (const q of this.caught) this.let('slug', x + Math.cos(q.a) * r, y + Math.sin(q.a) * r, Math.cos(q.a) * 0.6, 0, { r: q.a, max: 4, vr: (Math.random() - 0.5) * 8 }); this.caught = []; }
+  spill(x: number, y: number, r: number) { for (const q of this.caught) this.let('slug', x + Math.cos(q.a) * r, y + Math.sin(q.a) * r, Math.cos(q.a) * 0.6, 0, { r: q.a, z: 1.6, max: 4, vr: (Math.random() - 0.5) * 8 }); this.caught = []; }
   /** Nothing weighs anything round here. Pick some things that were on the floor. */
   weightless(x: number, y: number, R: number, secs: number, sort: string, o: Around) {
     const l = [...(TO_HAND[sort] ?? TO_HAND.bank), 'paper', 'pen', 'paper'], n = Math.min(22, Math.round(R * 1.7)); for (let i = 0; i < n; i++) { const X = x + ((i + 0.2 + Math.random() * 0.6) / n - 0.5) * 2 * R, f = o.floor(X, y - 0.6); if (Math.abs(f - y) > 0.35 || o.solid(X, f - 0.5)) continue; this.let(l[(i * 5 + Math.floor(x)) % l.length], X, f - 0.1, 0, 0, { up: secs - 0.15 + Math.random() * 0.3, high: 0.5 + Math.random() * 1.7, vr: (Math.random() - 0.5) * 2.6, max: secs + 3.4, r: Math.random() * 0.6 - 0.3 }); }
@@ -98,24 +100,24 @@ export class Flair {
     for (const q of this.tugs) { q.t += real * 3.4; const k = 1 - q.t; if (k <= 0) continue; const dx = q.x2 - q.x, dy = q.y2 - q.y, m = Math.hypot(dx, dy) || 1, n = Math.max(5, Math.round(m * 2)); for (const [w, c, a] of [[9, 0x7fd4ff, 0.35], [3, 0xffffff, 0.95]] as const) { g.moveTo(q.x * S, q.y * S); for (let i = 1; i <= n; i++) { const u = i / n, j = Math.sin(u * 9 + q.seed - this.time * 30) * 0.13 * Math.sin(u * Math.PI); g.lineTo((q.x + dx * u - (dy / m) * j) * S, (q.y + dy * u + (dx / m) * j) * S); } g.stroke({ width: w * k, color: c, alpha: a, cap: 'round' }); } g.circle(q.x2 * S, q.y2 * S, (0.35 + (1 - k) * 0.5) * S).stroke({ width: 6 * k, color: 0x7fd4ff }); }
     this.tugs = this.tugs.filter((q) => q.t < 1);
     for (const q of this.fly) {
-      const dt = q.him ? real : slow; if (q.wait > 0) { q.wait -= dt; const j = () => (Math.random() - 0.5) * 0.09; this.one(g, q.what, q.s, q.x + j(), q.y + j(), q.r + j() * 4, 1, q.z); continue; }
+      const dt = q.him ? real : slow; if (q.wait > 0) { q.wait -= dt; const j = () => (Math.random() - 0.5) * 0.09; if (q.what !== 'glob') this.one(g, q.what, q.s, q.x + j(), q.y + j(), q.r + j() * 4, 1, q.z); continue; }
       q.t += dt / q.len; const u = Math.min(1, q.t), e = q.late ? u * u : u, X2 = q.him ? o.him[0] : q.x2, Y2 = q.him ? o.him[1] : q.y2, x = lerp(q.x, X2, e), y = lerp(q.y, Y2, e) - Math.sin(e * Math.PI) * q.arc; q.r += q.vr * dt; if (u < 1) { this.one(g, q.what, q.s, x, y, q.r, 1, q.z); continue; }
       const d = Math.sign(X2 - q.x) || 1, b = BREAKS[q.what]; if (q.end === 'gone') { if (q.seen) o.sound(q.seen); continue; } if (q.end === 'smash' && b) { o.bits(15, x, y, -d * 1.6, -2.4, b); o.sound('crockery'); continue; }
-      if (q.end !== 'drop') o.sound(q.what === 'slug' || q.what === 'coin' ? 'tink' : RINGS.has(q.what) ? 'clank' : 'thunk'); this.let(q.what, x - d * 0.06, y, q.end === 'drop' ? d * 0.5 : -d * (1.2 + Math.random() * 1.6), q.end === 'drop' ? -0.6 : -2.6 - Math.random() * 1.4, { s: q.s, r: q.r, vr: -d * (5 + Math.random() * 7), z: q.z, max: q.what === 'coin' ? 7 : 5 });
+      if (q.end !== 'drop') o.sound(q.what === 'slug' || q.what === 'coin' ? 'tink' : RINGS.has(q.what) ? 'clank' : 'thunk'); this.let(q.what, x - d * 0.06, y, q.what === 'coin' ? 0 : q.end === 'drop' ? d * 0.5 : -d * (1.2 + Math.random() * 1.6), q.end === 'drop' ? -0.6 : -2.6 - Math.random() * 1.4, { s: q.s, r: q.r, vr: -d * (5 + Math.random() * 7), z: q.z, max: q.what === 'coin' ? 1.4 : 5 });
     }
     this.fly = this.fly.filter((q) => q.t < 1);
     const dt = slow; for (const q of this.loose) {
       q.t += dt; const f = o.floor(q.x, q.y - 0.05), half = q.what === 'arm' ? 0.03 : q.what === 'coin' || q.what === 'slug' ? 0.045 : 0.12;
       if (q.up > 0) { q.up -= dt; const y = f - q.high + Math.sin(this.time * 1.7 + q.ph) * 0.1; q.vy += ((y - q.y) * 5 - q.vy * 3) * dt; q.vx *= Math.exp(-dt); q.x += q.vx * dt; q.y += q.vy * dt; q.r += q.vr * dt; }
       else {
-        q.vy += 20 * dt; const X = q.x + q.vx * dt; if (o.solid(X, q.y - 0.02)) { q.vx *= -0.35; q.vr *= -0.6; } else q.x = X; q.y += q.vy * dt; q.r += q.vr * dt;
+        q.vy += (q.what === 'paper' ? 7 : 20) * dt; if (q.what === 'paper' && q.vy > 0) { q.vy = Math.min(q.vy, 1.1 + Math.sin(this.time * 5 + q.ph) * 0.5); q.vx += Math.sin(this.time * 3.4 + q.ph) * 6 * dt; } const X = q.x + q.vx * dt; if (o.solid(X, q.y - 0.02)) { q.vx *= -0.35; q.vr *= -0.6; } else q.x = X; q.y += q.vy * dt; q.r += q.vr * dt;
         if (q.y > f - half && q.vy > 0) { const hard = q.vy; q.y = f - half; if (hard > 1.4 && q.hits++ < 4) { o.sound(q.what === 'coin' ? 'ting' : q.what === 'slug' ? 'tink' : RINGS.has(q.what) ? 'clank' : q.what === 'paper' || q.what === 'pen' ? '' : 'thunk', hard); q.vy = -hard * (q.what === 'coin' ? 0.52 : 0.3); q.vx *= 0.62; q.vr *= -0.45; } else { q.vy = 0; q.vx *= Math.exp(-dt * (q.what === 'coin' ? 1.4 : 9)); q.vr = 0; const flat = q.what === 'coin' ? 0 : Math.round(q.r / Math.PI) * Math.PI; q.r += (flat - q.r) * (1 - Math.exp(-dt * 14)); } }
       }
       const a = Math.min(1, (q.max - q.t) * 3); if (a > 0) this.one(g, q.what, q.s, q.x, q.y, q.r, a, q.z);
     }
     this.loose = this.loose.filter((q) => q.t < q.max);
     // stopped dead, a yard from his nose, and wondering what to do about it
-    for (const q of this.caught) { q.t += real; const R = 1.15 - 0.16 * Math.exp(-q.t * 9), a = q.a, x = o.him[0] + Math.cos(a) * R, y = o.him[1] + Math.sin(a) * R; if (q.t < 0.35) { const k = q.t / 0.35; for (const m of [1, 0.55]) g.ellipse(x * S, y * S, (0.1 + k * 0.42 * m) * S, (0.1 + k * 0.42 * m) * S).stroke({ width: 5 * (1 - k), color: 0xe6f6ff, alpha: 1 - k }); } this.one(g, 'slug', 0, x, y, -a + Math.PI + Math.sin(q.t * 40 + q.spin) * 0.25 * Math.exp(-q.t * 3), 1, 1.25); }
+    for (const q of this.caught) { q.t += real; const R = 1.13 - 0.3 * Math.exp(-q.t * 7) * Math.abs(Math.cos(q.t * 16)), a = q.a, x = o.mid[0] + Math.cos(a) * R, y = o.mid[1] + Math.sin(a) * R; if (q.t < 0.35) { const k = q.t / 0.35; for (const m of [1, 0.55]) g.ellipse(x * S, y * S, (0.1 + k * 0.42 * m) * S, (0.1 + k * 0.42 * m) * S).stroke({ width: 5 * (1 - k), color: 0xe6f6ff, alpha: 1 - k }); } this.one(g, 'slug', 0, x, y, -a + Math.PI + Math.sin(q.t * 40 + q.spin) * 0.25 * Math.exp(-q.t * 3), 1, 1.6); }
   }
   private one(g: Graphics, what: string, s: number, x: number, y: number, r: number, a: number, z: number) {
     const X = x * S, Y = y * S, c = Math.cos(r) * z, n = Math.sin(r) * z; if (what === 'arm') { const h = c / z, v = -n / z; weapon(g, HELD[ARMED[s]] ?? 'pistol', X - h * MID[s] * S, Y - v * MID[s] * S, h, v, 1, a); return; }
