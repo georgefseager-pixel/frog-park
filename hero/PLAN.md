@@ -832,6 +832,17 @@ Three passes, asked for together: art, a sweep for mechanics that don't mesh, an
 - **Highlights** have a caption for most powers' best moment (`TURNS` in `src/reel.ts`).
 - Balance is left alone. The new moves put down one man, plus whoever he hits.
 
+**Added in 0.31.0: breaking everything, two titles, two combined titles, and reasons you can see**
+- **Bombs.** The clock starts when they see you and only stops when every bomb's defused, whether or not anyone's left standing. Once it's running you can't leave. 45 seconds.
+- **Things that break** (`src/sim/wreck.ts`, `src/view/wreck.ts`). Furniture, lamps, screens, crockery, barrels, pianos, dinosaurs: over a hundred kinds, each with a price. Shots, blasts, thrown men, goats and giants go through them; lamps take the light with them, barrels go up, fish tanks and basins leave the floor wet, tills spill money, car alarms go off. What you've broken pops up in pounds and adds up in the paper. It counts towards Loose Cannon.
+- **Concussive Therapy** (title). Knock everyone out, three calls running, killing nobody. Men you knock out stay out. Half of them wear helmets. (No Kill Rule used to have that; now the last man standing gives up.)
+- **Super** (title). Put most of them down with your powers rather than your fists, two calls running. One more use of everything, or faster recharging. Everyone nearby hears it, and so do you: KAPOW! (`src/view/words.ts`). A call with no powers used loses it.
+- **Wrecking Ball** = Super + Loose Cannon. Men you hit go flying, and walls don't stop them.
+- **Boogeyman** = Concussive Therapy + Ghost. Take a man out unseen and the lights go out all along that floor, one room after another.
+- **Reasons you can see.** Nothing happens "because it says so". The wolf drags him off by the ankle, the snare hauls him up to the ceiling, the bound man flies across the room to land on his friend, police with a good opinion of you use tasers.
+- **Uses.** Two for anything that empties a room or gets you out of anywhere, three for one man at a time, five seconds between goes for anything that recharges and takes a man out. Measured by letting each power loose on three gunmen, near, far, ready and not. `test/uses.test.ts` holds it there.
+- **Fixed:** men flung at a window broke it and then bounced back in off the sill.
+
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**
 
