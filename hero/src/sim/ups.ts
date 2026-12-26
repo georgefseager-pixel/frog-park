@@ -1,5 +1,5 @@
 import { AMMO, POWERS, type Origin, type PowerId } from './powers';
-/** What a power can grow into. `not` marks the other road; `and` marks a combination of two grown powers. No `p` means it isn't tied to a power. */
+/** What a power can grow into. `not` marks the other road; `and` marks something two powers do together. No `p` means it isn't tied to a power. */
 export interface Up { from?: Origin; p?: PowerId; and?: PowerId; name: string; does: string; needs?: string; not?: string; lethal?: string; /** More uses in a call, or fewer. */ uses?: number; /** Wins uses back, so it's no good without a power that runs out. */ refill?: boolean }
 export const UPS: Record<string, Up> = {
   'force.break': { p: 'force', name: 'Knock-through', does: 'Leap through walls.', not: 'force.slam' },
@@ -171,6 +171,87 @@ export const UPS: Record<string, Up> = {
   'x.vanish': { p: 'hook', and: 'smoke', name: 'Vanishing act', does: 'Leave smoke behind when you zip.' },
   'x.live': { p: 'speed', and: 'volt', name: 'Live wire', does: 'Shock everyone you run past.' },
   'x.boo': { p: 'hide', and: 'shadow', name: 'Bump in the night', does: 'Stay invisible when you strike.' },
+  'x.parcel': { p: 'decoy', and: 'bomb', name: 'Special delivery', does: 'Your copy wears a charge. Tap Remote charge to set it off.', lethal: 'Lethal' },
+  'x.sticky': { p: 'bomb', and: 'magnet', name: 'Fridge magnet', does: 'Your charge flies to the nearest man and sticks. He carries it about.', lethal: 'Lethal' },
+  'x.ride': { p: 'rocket', and: 'hook', name: 'Hold on tight', does: 'Your rocket takes you with it. Leap to let go.', lethal: 'Lethal' },
+  'x.lift': { p: 'crane', and: 'hook', name: 'Hitch a lift', does: 'The wrecking ball picks you up and takes you in with it.' },
+  'x.scrap': { p: 'armour', and: 'magnet', name: 'Scrap metal', does: 'Every gun you pull in sticks to you, and stops one more hit.' },
+  'x.return': { p: 'blade', and: 'magnet', name: 'Sharp return', does: 'Your magnet brings your blades back, through anyone in the way.' },
+  'x.fetch': { p: 'rang', and: 'magnet', name: 'Fetch', does: 'The boomerang comes back with their guns.' },
+  'x.strings': { p: 'decoy', and: 'drone', name: 'Strings attached', does: 'Your drone runs off with the copy, and they chase it.' },
+  'x.paps': { p: 'drone', and: 'bang', name: 'Paparazzi', does: 'Your drone has a flash. It blinds whoever\u2019s near the man it zaps.' },
+  'x.jump': { p: 'rocket', and: 'armour', name: 'Blast off', does: 'In your armour, an explosion only throws you.' },
+  'x.eject': { p: 'armour', and: 'bomb', name: 'Ejector seat', does: 'When your armour gives out, it goes off and throws you clear.' },
+  'x.nowhere': { p: 'smoke', and: 'blade', name: 'Out of nowhere', does: 'A blade thrown from inside your smoke takes anyone out.' },
+  'x.strafe': { p: 'glide', and: 'blade', name: 'Strafing run', does: 'Glide over a man and you drop a blade on him.' },
+  'x.steam': { p: 'laser', and: 'ice', name: 'Steam', does: 'Heat a frozen man and he\u2019s out cold, in a cloud of steam.' },
+  'x.slap': { p: 'ice', and: 'force', name: 'Slap shot', does: 'Punch a frozen man and he slides, through everyone in the way.' },
+  'x.hockey': { p: 'lift', and: 'force', name: 'Air hockey', does: 'Punch a floating man and he bounces round the room.' },
+  'x.hand': { p: 'fly', and: 'lift', name: 'Hand luggage', does: 'Fly into a man and you take him with you. Stop flying to let go.' },
+  'x.thrust': { p: 'huff', and: 'fly', name: 'Equal and opposite', does: 'Blow in mid-air and you shoot off the other way.' },
+  'x.bite': { p: 'goo', and: 'skin', name: 'Touchy', does: 'The first man to hurt you gets eaten.', lethal: 'Lethal' },
+  'x.home': { p: 'phone', and: 'abduct', name: 'Phone home', does: 'Come out of the phone box and the light takes the nearest man.' },
+  'x.secret': { p: 'phone', and: 'forget', name: 'Secret identity', does: 'Change in the phone box and nobody remembers seeing you.' },
+  'x.trade': { p: 'recall', and: 'swap', name: 'Trading places', does: 'Go back to your beacon and the man nearest it ends up where you were.' },
+  'x.hot': { p: 'huff', and: 'laser', name: 'Hot air', does: 'Men you blow on drop their guns. They\u2019re red hot.' },
+  'x.freight': { p: 'abduct', and: 'ice', name: 'Frozen goods', does: 'Men you abduct come back frozen.', lethal: 'Lethal' },
+  'x.static': { p: 'blink', and: 'volt', name: 'Static', does: 'Whoever\u2019s beside you when you blink gets a shock.' },
+  'x.fence': { p: 'field', and: 'volt', name: 'Electric fence', does: 'Anyone who touches your force field gets a shock.' },
+  'x.bank': { p: 'blast', and: 'field', name: 'Full charge', does: 'Every bullet your field stops makes your next blast bigger.' },
+  'x.boom': { p: 'speed', and: 'blast', name: 'Sonic boom', does: 'The bang catches up with you when you slow down.' },
+  'x.tunnel': { p: 'speed', and: 'phase', name: 'Short cut', does: 'At full speed, you run straight through walls.' },
+  'x.lap': { p: 'rewind', and: 'speed', name: 'Ghost lap', does: 'Rewind, and the you from before carries on without you. They chase that one.' },
+  'x.load': { p: 'grow', and: 'sink', name: 'Load-bearing', does: 'Leap as a giant and you go through the floor.' },
+  'x.paper': { p: 'shrink', and: 'sink', name: 'Paperweight', does: 'You\u2019re tiny, but you weigh the same. Drop on a man and he\u2019s out cold.' },
+  'x.china': { p: 'melt', and: 'sink', name: 'China syndrome', does: 'Your meltdown goes down through every floor, and so do you.', lethal: 'Lethal' },
+  'x.every': { p: 'blink', and: 'stop', name: 'Everywhere at once', does: 'Blink as often as you like while everything\u2019s stopped.' },
+  'x.trip': { p: 'hole', and: 'blink', name: 'Round trip', does: 'Blink into your black hole and come out with them, whichever way you swipe.' },
+  'x.words': { p: 'voice', and: 'mind', name: 'Words in his mouth', does: 'Throw your voice at a man, and the man beside him hits him for it. Uses a Possession.' },
+  'x.psst': { p: 'voice', and: 'peek', name: 'Psst', does: 'Throw your voice at some furniture, and it grabs whoever comes to look. Uses a Peekaboo.' },
+  'x.moving': { p: 'tele', and: 'haunt', name: 'Interior design', does: 'Your mind can throw furniture, too. It goes for the nearest man.' },
+  'x.waste': { p: 'drain', and: 'raise', name: 'Waste not', does: 'Men you drain get up and fight for you.', lethal: 'Lethal' },
+  'x.doll': { p: 'link', and: 'drain', name: 'Voodoo doll', does: 'The next hit meant for you lands on the men you\u2019ve linked.' },
+  'x.snatch': { p: 'soul', and: 'mind', name: 'Body snatcher', does: 'Fly your ghost into a man to possess him. Uses a Possession.' },
+  'x.pin': { p: 'voice', and: 'hush', name: 'Pin drop', does: 'Throw your voice while you\u2019re hushed and the whole building hears it.' },
+  'x.catch': { p: 'hex', and: 'link', name: 'Catching', does: 'Anyone who gets close to a frog turns into one.' },
+  'x.bed': { p: 'shadow', and: 'peek', name: 'Under the bed', does: 'Shadow step straight into the furniture and wait for someone. Uses a Peekaboo.' },
+  'x.mouth': { p: 'roar', and: 'bees', name: 'Mouthful', does: 'Roar, and bees come out.' },
+  'x.bait': { p: 'sham', and: 'shark', name: 'Bait', does: 'Play dead, and a shark gets the first man to come and look.', lethal: 'Lethal' },
+  'x.shed': { p: 'sham', and: 'regrow', name: 'Shed skin', does: 'Get up and leave your skin lying there. They go on looking at it.' },
+  'x.meat': { p: 'claw', and: 'regrow', name: 'Red meat', does: 'Cut a man down and your wound closes. Twice a call.', lethal: 'Lethal' },
+  'x.wood': { p: 'claw', and: 'crawl', name: 'Woodworm', does: 'Claw your way up through the ceiling you\u2019re hanging from.' },
+  'x.yoyo': { p: 'lunge', and: 'web', name: 'Yo-yo', does: 'Pounce on a man and your web pulls you back where you were.' },
+  'x.call': { p: 'roar', and: 'wolf', name: 'Call of the wild', does: 'Roar and a wolf turns up.' },
+  'x.sheep': { p: 'wolf', and: 'herd', name: 'Sheepdog', does: 'The wolf brings a goat. It goes for somebody else.' },
+  'x.ramp': { p: 'bull', and: 'crawl', name: 'Run-up', does: 'Charge at a wall and you run up it.' },
+  'x.reflex': { p: 'lunge', and: 'sense', name: 'Cat reflexes', does: 'When you sense a shot coming, pounce as often as you like until time speeds up again.' },
+  'x.next': { p: 'duel', and: 'counter', name: 'Who\u2019s next?', does: 'Beat him and the next man puts his gun down and steps up.' },
+  'x.noon': { p: 'duel', and: 'quick', name: 'High noon', does: 'You both draw, and you\u2019re quicker. Everyone watching drops his gun.', lethal: 'Lethal' },
+  'x.fingers': { p: 'roll', and: 'toss', name: 'Light fingers', does: 'Roll past a man and you take his gun.' },
+  'x.look': { p: 'look', and: 'row', name: 'What are you looking at?', does: 'Point, and the two nearest men start an argument.' },
+  'x.shift': { p: 'talk', and: 'guise', name: 'Knock off early', does: 'Talk to a man in disguise and he gets a friend to give up, too.' },
+  'x.change': { p: 'breath', and: 'guise', name: 'Costume change', does: 'You come out the other end dressed as one of them.' },
+  'x.trail': { p: 'roll', and: 'snare', name: 'Mind your step', does: 'Roll, and you leave a snare where you were.' },
+  'x.manager': { p: 'chair', and: 'clip', name: 'Middle management', does: 'Sit in your chair and nobody asks who you are.' },
+  'x.push': { p: 'chair', and: 'side', name: 'Chauffeur', does: 'Your sidekick pushes you. You go faster, and men you hit stay down.' },
+  'x.sign': { p: 'wet', and: 'trip', name: 'Nobody saw the sign', does: 'In the dark, your wet floors never dry.' },
+  'x.sparky': { p: 'trip', and: 'clip', name: 'Here about the lights', does: 'Nobody asks who you are while the power\u2019s off.' },
+  'x.auto': { p: 'fan', and: 'clip', name: 'Autograph', does: 'Sign something for your fan and he gives himself up.' },
+  'x.break': { p: 'tea', and: 'truce', name: 'Tea break', does: 'Put tea out during a truce and three of them come for it.' },
+  'x.serve': { p: 'coin', and: 'pan', name: 'New balls, please', does: 'You serve your coins with the frying pan. A man who doesn\u2019t see it coming is out cold.' },
+  'x.derby': { p: 'box', and: 'chair', name: 'Soapbox derby', does: 'Your box has wheels. Nobody minds a box going past.' },
+  'x.goat': { p: 'rocket', and: 'herd', name: 'Goat launcher', does: 'There\u2019s a goat in every rocket.' },
+  'x.nado': { p: 'huff', and: 'shark', name: 'Weather warning', does: 'There\u2019s a shark in it.', lethal: 'Lethal' },
+  'x.deep': { p: 'wet', and: 'shark', name: 'Deep end', does: 'Something lives in your puddles.', lethal: 'Lethal' },
+  'x.safety': { p: 'volt', and: 'wet', name: 'Health and safety', does: 'Your shock comes out of all your wet floors, too.' },
+  'x.thunder': { p: 'smoke', and: 'volt', name: 'Thundercloud', does: 'There\u2019s lightning in your smoke.' },
+  'x.fast': { p: 'toss', and: 'side', name: 'Fastball', does: 'Throw your sidekick. He doesn\u2019t mind.' },
+  'x.inside': { p: 'box', and: 'lucky', name: 'What\u2019s in the box?', does: 'Something comes out of the box with you. You don\u2019t get to pick. Twice a call.' },
+  'x.thisway': { p: 'box', and: 'bees', name: 'This way up', does: 'Leave your box behind. Whoever opens it gets bees. Uses some of your Bees.' },
+  'x.bee': { p: 'shrink', and: 'bees', name: 'Bee line', does: 'Leap while you\u2019re tiny and you\u2019re riding a bee.' },
+  'x.nap': { p: 'hush', and: 'trip', name: 'Bedtime', does: 'When it\u2019s dark and quiet, they nod off one at a time. Tie them up before they wake.' },
+  'x.hang': { p: 'blade', and: 'stop', name: 'Hang time', does: 'Throw as many blades as you like while everything\u2019s stopped. They all land at once.' },
+  'x.rest': { p: 'side', and: 'raise', name: 'Back to work', does: 'If your sidekick dies, he gets straight back up.' },
   'laser.more': { p: 'laser', name: 'Good eyesight', does: 'One more use.', uses: 1 },
   'ice.more': { p: 'ice', name: 'Winter coat', does: 'One more use.', uses: 1 },
   'swap.more': { p: 'swap', name: 'Musical chairs', does: 'One more use.', uses: 1 },
@@ -273,14 +354,20 @@ export const UPS: Record<string, Up> = {
 export const FULL = ['force.break', 'force.through', 'force.slam', 'laser.pierce', 'fly.ram', 'fly.far', 'ice.wide', 'blast.wide', 'blast.jump', 'tele.lift', 'speed.ram', 'speed.long', 'volt.chain', 'field.back', 'x.super', 'hook.far', 'smoke.wide', 'blade.fan', 'phase.long', 'p.gun'];
 /** Does using it as meant kill, the way you've grown it? */
 export function lethalOf(k: PowerId, ups: string[]): string {
-  const has = (u: string) => ups.includes(u); if (k === 'claw') return has('claw.pad') ? '' : 'Lethal'; if (k === 'laser') return has('laser.melt') ? '' : 'Lethal'; if (k === 'ice') return has('ice.hold') ? '' : 'Lethal'; if (k === 'field') return has('field.back') ? 'Lethal' : ''; if (k === 'blade') return has('blade.edge') ? 'Lethal' : ''; if (k === 'bomb') return has('bomb.flash') ? '' : 'Lethal'; if (k === 'mind') return has('mind.lull') ? '' : 'Lethal'; if (has(({ drain: 'drain.sip', melt: 'melt.cool', quick: 'quick.wing', rocket: 'rocket.soft', goo: 'goo.fussy', shark: 'shark.veg' } as Partial<Record<PowerId, string>>)[k] ?? '-')) return ''; return POWERS[k].lethal ?? '';
+  const has = (u: string) => ups.includes(u); if ((k === 'sham' && has('x.bait')) || (k === 'huff' && has('x.nado')) || (k === 'wet' && has('x.deep'))) return has('shark.veg') ? '' : 'Lethal'; if (k === 'duel' && has('x.noon')) return has('quick.wing') ? '' : 'Lethal'; if (k === 'claw') return has('claw.pad') ? '' : 'Lethal'; if (k === 'laser') return has('laser.melt') ? '' : 'Lethal'; if (k === 'ice') return has('ice.hold') ? '' : 'Lethal'; if (k === 'field') return has('field.back') ? 'Lethal' : ''; if (k === 'blade') return has('blade.edge') ? 'Lethal' : ''; if (k === 'bomb') return has('bomb.flash') ? '' : 'Lethal'; if (k === 'mind') return has('mind.lull') ? '' : 'Lethal'; if (has(({ drain: 'drain.sip', melt: 'melt.cool', quick: 'quick.wing', rocket: 'rocket.soft', goo: 'goo.fussy', shark: 'shark.veg' } as Partial<Record<PowerId, string>>)[k] ?? '-')) return ''; return POWERS[k].lethal ?? '';
 }
 export const fromOf = (id: string): Origin | undefined => (id in POWERS ? POWERS[id as PowerId].from : UPS[id]?.p ? POWERS[UPS[id].p!].from : UPS[id]?.from);
 /** How many times you can use it in a call, the way you've grown it. */
 export const carry = (k: PowerId, ups: string[]) => (AMMO[k] ? AMMO[k]! + ups.reduce((n, u) => n + (UPS[u]?.p === k ? UPS[u].uses ?? 0 : u === 'p.belt' && POWERS[k].from === 'gadget' ? 1 : 0), 0) : 0);
 export const isUp = (id: string) => id in UPS;
+/** Two powers that do something together. */
+export const PAIRS = Object.keys(UPS).filter((k) => UPS[k].and);
+/** What this power would have going with what you've already got. */
+export const pairsWith = (k: PowerId, kit: PowerId[], ups: string[] = []): string[] => PAIRS.filter((u) => !ups.includes(u) && ((UPS[u].p === k && kit.includes(UPS[u].and!)) || (UPS[u].and === k && kit.includes(UPS[u].p!))));
+/** The other half of it. */
+export const partner = (u: string, k: PowerId): PowerId => (UPS[u].p === k ? UPS[u].and! : UPS[u].p!);
 /** Could this be offered to someone carrying these? */
 export function open(id: string, kit: PowerId[], ups: string[]): boolean {
   const u = UPS[id]; if (!u || ups.includes(id) || (u.needs && !ups.includes(u.needs)) || (u.not && ups.includes(u.not))) return false; if (!u.p) return !u.refill || kit.some((k) => AMMO[k] && (id !== 'p.belt' || POWERS[k].from === 'gadget'));
-  const grown = (k: PowerId) => kit.includes(k) && ups.some((q) => UPS[q]?.p === k && !UPS[q].and); return u.and ? grown(u.p) && grown(u.and) : kit.includes(u.p);
+  return kit.includes(u.p) && (!u.and || kit.includes(u.and));
 }

@@ -1,9 +1,10 @@
-import { ally, armed, breakPane, clear, cloneWorld, cutFloor, reach, step, linkMen, mindAt, disarm, down, fair, free, fx, gripped, has, kill, knockOut, more, offFlight, soon, noise, openDoor, pierce, ram, ready, roomAt, say, shotLine, smokeSpot, halt, steel, stun, under, upright, type Guard, type World, steadies } from './sim';
+import { ally, armed, breakPane, clear, cloneWorld, cutFloor, reach, step, linkMen, mindAt, disarm, down, fair, free, fx, gripped, has, kill, knockOut, more, offFlight, soon, noise, openDoor, pierce, ram, ready, roomAt, say, shotLine, smokeSpot, halt, steel, stun, under, upright, type Guard, type World, steadies, toAir, lightAt } from './sim';
 import type { PowerId } from './powers';
 import { perform, point, stepFamous } from './famous';
 import { aimed, work } from './extras';
 import { goat } from './goat';
 import { segBox } from './geom';
+import { deep, dressed, opened, pair, sharknado } from './pairs';
 import { T } from './tuning';
 /** The powers you only learn by showing off. */
 export const TAPS: PowerId[] = ['box', 'huff', 'herd', 'wet', 'tea', 'phone', 'goo', 'truce', 'peek'], AIMS: PowerId[] = ['row', 'hole', 'rang', 'breath', 'sink', 'haunt', 'fan', 'shark', 'crane'];
@@ -12,11 +13,11 @@ const nope = (w: World) => fx(w, 'empty', w.hero.x, w.hero.y - 1);
 const wallBetween = (w: World, x: number, y: number, X: number) => w.lv.solids.some((s) => s.y1 > y - 1 && s.y0 < y - 0.3 && s.x0 < Math.max(x, X) && s.x1 > Math.min(x, X));
 /** Out of the box, one way or another. */
 export function unbox(w: World) {
-  const h = w.hero; if (!h.box) return; h.box = false; fx(w, 'unbox', h.x, h.y - 0.5, h.f); if (!has(w, 'box.burst')) return;
+  const h = w.hero; if (!h.box) return; h.box = false; fx(w, 'unbox', h.x, h.y - 0.5, h.f); opened(w); if (!has(w, 'box.burst')) return;
   for (const g of w.guards) if (fair(w, g) && Math.abs(g.y - h.y) < 1 && Math.abs(g.x - h.x) < 2 && !wallBetween(w, h.x, h.y, g.x)) { fx(w, 'punch', g.x, g.y - 1, 1, g.id); stun(g, 4); g.vx = (Math.sign(g.x - h.x) || 1) * 3; }
 }
 /** To anybody looking, it's a box: as long as it isn't going anywhere, and he didn't watch you get in. */
-export const justABox = (w: World, g?: Guard) => w.hero.box && Math.abs(w.hero.vx) < 0.12 && !(g && g.seen && (g.st === 'fight' || g.st === 'threat'));
+export const justABox = (w: World, g?: Guard) => w.hero.box && (Math.abs(w.hero.vx) < 0.12 || has(w, 'x.derby')) && !(g && g.seen && (g.st === 'fight' || g.st === 'threat'));
 const WHAT = ['Just a box.', 'Who left that there?', 'It\u2019s a box.', 'Empty, probably.'];
 export function stepBox(w: World) {
   const h = w.hero; if (!h.box) return; if (h.st !== 'ground' || h.roll > 0 || h.rush > 0 || h.haste > 0 || h.tiny > 0 || h.giant > 0 || h.suit > 0 || h.sham > 0 || h.pan > 0 || h.guise > 0 || h.seat >= 0 || h.mount >= 0 || h.gun) return unbox(w);
@@ -29,13 +30,13 @@ export function wonder(w: World, k: PowerId) {
   if (k === 'box') { if (h.st !== 'ground' || h.giant > 0 || h.tiny > 0 || h.haste > 0 || h.suit > 0 || !under(w, h.x, h.y) || !free(w, h.x, h.y - 0.01, 1)) return nope(w); halt(h); h.pan = 0; h.box = true; h.wait.box = 0.5; h.vx = 0; h.gun = false; h.guise = h.hid = 0; h.tool = null; fx(w, k, h.x, h.y - 0.5, h.f); return; }
   if (k === 'wet') { if (!under(w, h.x, h.y) || w.wet.some((q) => Math.abs(q.y - h.y) < 0.3 && Math.abs(q.x - h.x) < 1.2)) return nope(w); h.wait.wet = 0.6; w.wet = [...w.wet, { x: h.x, y: h.y, n: has(w, 'wet.mop') ? 99 : 3 }]; fx(w, k, h.x, h.y - 0.3); return; }
   if (k === 'huff') {
-    if (!under(w, h.x, h.y)) return nope(w); h.wait.huff = 1; noise(w, h.x, h.y, 14, 'whoosh'); const ways = has(w, 'huff.both') ? [h.f, -h.f] : [h.f];
+    const up = !under(w, h.x, h.y); if (up && !(has(w, 'x.thrust') && (h.st === 'air' || h.st === 'fly'))) return nope(w); h.wait.huff = 1; noise(w, h.x, h.y, 14, 'whoosh'); const ways = has(w, 'huff.both') ? [h.f, -h.f] : [h.f];
     for (const f of ways) {
-      const X = h.x + f * T.huffReach; fx(w, k, h.x + f * 0.4, h.y - 1.2, f);
+      const X = h.x + f * T.huffReach; fx(w, k, h.x + f * 0.4, h.y - 1.2, f); if (has(w, 'x.nado')) sharknado(w, f);
       w.lv.doors.forEach((d, i) => { if (!w.doors[i].open && Math.abs(d.y - h.y) < 1 && (d.x - h.x) * f > 0 && Math.abs(d.x - h.x) < T.huffReach && !wallBetween(w, h.x, h.y, d.x - f * 0.3)) { w.doors[i].open = true; w.doors[i].dir = f; w.doors[i].auto = 0; fx(w, 'burst', d.x, d.y - 1.1, f); } });
       w.lv.panes.forEach((p, i) => { const x = (p.x0 + p.x1) / 2, y = (p.y0 + p.y1) / 2; if (w.panes[i].st !== 2 && Math.abs(y - h.y + 1.2) < 1.3 && (x - h.x) * f > 0 && Math.abs(x - h.x) < T.huffReach + 4 && !wallBetween(w, h.x, h.y, x - f * 0.4)) breakPane(w, i, x, y, f * 10, 0); });
-      for (const g of w.guards) if (fair(w, g) && Math.abs(g.y - h.y) < 1.6 && (g.x - h.x) * f > 0 && (g.x - X) * f < 0 && !wallBetween(w, h.x, h.y, g.x)) { if (Math.abs(g.x - h.x) < huffNear(w)) ram(w, g, f * 19, -4.5); else { g.f = -f; stun(g, 1.3); g.vx = f * 7; } }
-    } return;
+      for (const g of w.guards) if (fair(w, g) && Math.abs(g.y - h.y) < 1.6 && (g.x - h.x) * f > 0 && (g.x - X) * f < 0 && !wallBetween(w, h.x, h.y, g.x)) { if (armed(g) && has(w, 'x.hot')) { fx(w, 'redhot', g.x, g.y - 1.1, 0, g.id); disarm(w, g); say(w, g, 'Hot! Hot!'); pair(w, 'x.hot', g.x, g.y - 1.1); } if (Math.abs(g.x - h.x) < huffNear(w)) ram(w, g, f * 19, -4.5); else { g.f = -f; stun(g, 1.3); g.vx = f * 7; } }
+    } if (up) { const both = ways.length > 1; toAir(h); h.vx = both ? h.vx * 0.5 : -h.f * 11; h.vy = both ? -9.5 : -5; h.leapt = true; pair(w, 'x.thrust', h.x, h.y - 0.9); } return;
   }
   if (!under(w, h.x, h.y) || w.goats.some((q) => q.st !== 'lie')) return nope(w); h.wait.herd = 1; fx(w, k, h.x + h.f, h.y - 0.6, h.f);
   for (const f of has(w, 'herd.up') ? [h.f, -h.f] : [h.f]) { const x = [0.9, 0.4, 0].map((d) => h.x + f * d).find((q) => free(w, q, h.y - 0.02, 0.95) && under(w, q, h.y)) ?? h.x; w.goats = [...w.goats, goat(w.tick * 2 + (f > 0 ? 1 : 0), x, h.y - 0.05, f)]; }
@@ -88,10 +89,12 @@ export function spitView(w: World, dx: number, dy: number): { pts: [number, numb
   if (id < 0) { const m = Math.hypot(dx, dy) || 1; pts.push([q.x + (dx / m) * 4, q.y + (dy / m) * 4]); } return { pts, out: c.guards.filter((g) => down(g) && !was.has(g.id) && g.x > -500 && g.st !== 'dead').map((g) => g.id), dead: c.guards.filter((g) => g.st === 'dead' && !was.has(g.id) && g.x > -500).map((g) => g.id), shot };
 }
 export const holeSize = (w: World) => T.holeReach * (has(w, 'hole.wide') ? 1.4 : 1);
+/** Start something between them. */
+export function quarrel(w: World, a: Guard, g: Guard, said = ['He\u2019s a hero!', 'He\u2019s a menace!']) { for (const [p, o] of [[a, g], [g, a]]) { stun(p, 9); p.watch = 0; p.row = T.rowTime; p.rival = o.id; p.vx = 0; p.f = Math.sign(o.x - p.x) || (p.id > o.id ? 1 : -1); } say(w, a, said[0]); say(w, g, said[1]); }
 export function wonderCast(w: World, k: PowerId, dx: number, dy: number) {
   if (['haunt', 'fan', 'shark', 'crane'].includes(k)) return point(w, k, dx, dy); const h = w.hero; if (k === 'row') { // one of them, and then the other
     const one = w.guards[h.first], a = one && argues(w, one) ? one : null, g = speaker(w, dx, dy, a ? a.id : -1); if (!a) { h.first = g ? g.id : -1; if (g) fx(w, 'pick', g.x, g.y - 1); else nope(w); return; } h.first = -1; if (!g || h.focus < 1) return nope(w);
-    h.focus--; h.wait.row = 1; h.tool = null; fx(w, k, a.x, a.y - 1.2); for (const [p, o] of [[a, g], [g, a]]) { stun(p, 9); p.watch = 0; p.row = T.rowTime; p.rival = o.id; p.vx = 0; p.f = Math.sign(o.x - p.x) || (p.id > o.id ? 1 : -1); } say(w, a, 'He\u2019s a hero!'); say(w, g, 'He\u2019s a menace!'); return;
+    h.focus--; h.wait.row = 1; h.tool = null; fx(w, k, a.x, a.y - 1.2); quarrel(w, a, g); return;
   }
   if (Math.abs(dx) > 0.1 && h.st !== 'cling') h.f = Math.sign(dx);
   if (k === 'hole') { if (w.hole) return nope(w); const p = smokeSpot(w, dx, dy); h.wait.hole = 1; h.tool = null; w.hole = { x: p.x, y: p.y, t: 0, lead: 0, guns: 0, ate: false, out: null }; fx(w, k, p.x, p.y, holeSize(w)); noise(w, p.x, p.y, 10, 'whoosh'); return; }
@@ -101,7 +104,7 @@ export function wonderCast(w: World, k: PowerId, dx: number, dy: number) {
   }
   if (k === 'rang') {
     const { s, ids } = rangMen(w, dx, dy); if (!h.ammo.rang) return; work(w, k, aimed(w, k, dx, dy)); h.ammo.rang--; h.wait.rang = 0.9; if (!h.ammo.rang) h.tool = null; fx(w, 'blade', s.x, s.y); noise(w, h.x, h.y, 2, 'click'); let x = s.x, y = s.y; if (!ids.length) w.ev.push({ k: 'beam', what: 'rang', x, y, x2: s.x2, y2: s.y2 }); const m = Math.hypot(dx, dy) || 1; pierce(w, s, dx / m, dy / m);
-    for (const i of ids) { const g = w.guards[i]; w.ev.push({ k: 'beam', what: 'rang', x, y, x2: g.x, y2: g.y - 1.3 }); x = g.x; y = g.y - 1.3; fx(w, 'punch', x, y, 1, g.id); if (has(w, 'rang.hard') || g.ice > 0 || ['calm', 'curious', 'search', 'yield'].includes(g.st)) knockOut(w, g, true); else more(g, 3); }
+    for (const i of ids) { const g = w.guards[i]; w.ev.push({ k: 'beam', what: 'rang', x, y, x2: g.x, y2: g.y - 1.3 }); x = g.x; y = g.y - 1.3; fx(w, 'punch', x, y, 1, g.id); if (armed(g) && has(w, 'x.fetch')) { w.ev.push({ k: 'beam', what: 'gun', x: g.x, y: g.y - 1.1, x2: h.x, y2: h.y - 1.1, late: 0.3 }); disarm(w, g); pair(w, 'x.fetch', g.x, g.y - 1.1); } if (has(w, 'rang.hard') || g.ice > 0 || ['calm', 'curious', 'search', 'yield'].includes(g.st)) knockOut(w, g, true); else more(g, 3); }
     w.ev.push({ k: 'beam', what: 'rang', x: ids.length ? x : s.x2, y: ids.length ? y : s.y2, x2: h.x, y2: h.y - 1.2 }); return;
   }
   if (h.st !== 'ground' || h.focus < 1 || w.cut) return nope(w); const b = breathTo(w, dx); if (Math.abs(b.x - h.x) < 1) return nope(w); h.focus--; h.tool = null; fx(w, k, h.x, h.y - 0.9, h.f); for (const i of b.doors) openDoor(w, i, h.f, 3);
@@ -115,9 +118,10 @@ function hackles(w: World) {
 /** A tick of everything that takes a moment. */
 export function stepWonders(w: World) {
   hackles(w); stepFamous(w); if (!w.went && roomAt(w.lv, w.hero.x, w.hero.y - 0.8) >= 0) w.went = true;
-  if (w.cut && (w.cut.t -= DT) <= 0) { const l = w.cut.ids; w.cut = null; for (const i of l) { const g = w.guards[i]; if (!upright(g)) continue; knockOut(w, g, true); if (g.st === 'ko' && has(w, 'breath.tie')) { g.tied = true; fx(w, 'tied', g.x, g.y - 1, 0, g.id); } } if (l.length) fx(w, 'thump', w.hero.x, w.hero.y); }
+  if (w.cut && (w.cut.t -= DT) <= 0) { const l = w.cut.ids; w.cut = null; for (const i of l) { const g = w.guards[i]; if (!upright(g)) continue; knockOut(w, g, true); if (g.st === 'ko' && has(w, 'breath.tie')) { g.tied = true; fx(w, 'tied', g.x, g.y - 1, 0, g.id); } } if (l.length) fx(w, 'thump', w.hero.x, w.hero.y); dressed(w, l); }
   for (const q of w.wet) if (q.n > 0) for (const g of w.guards) if (q.n > 0 && fair(w, g) && g.stair < 0 && g.st !== 'stun' && !g.boss && Math.abs(g.x - g.px) > 0.008 && Math.abs(g.y - q.y) < 0.3 && Math.abs(g.x - q.x) < 0.75) {
-    const wax = has(w, 'wet.wax'), f = Math.sign(g.x - g.px); q.n--; fx(w, 'skid', g.x, g.y - 0.2, f, g.id); ram(w, g, f * (wax ? 15 : 9), -1.2); noise(w, g.x, g.y, 5, 'scuffle');
+    if (has(w, 'x.deep') && !q.fed && !g.fake && !g.tail) { deep(w, q, g); continue; }
+    const wax = has(w, 'wet.wax'), f = Math.sign(g.x - g.px); if (has(w, 'x.sign') && lightAt(w, q.x, q.y - 0.6) === 'dark') pair(w, 'x.sign', q.x, q.y - 0.4); else q.n--; fx(w, 'skid', g.x, g.y - 0.2, f, g.id); ram(w, g, f * (wax ? 15 : 9), -1.2); noise(w, g.x, g.y, 5, 'scuffle');
   }
   for (const g of w.guards) if (g.laced) { if (!fair(w, g)) g.laced = false; else if (g.stair < 0 && g.st !== 'stun' && g.float === 0 && Math.abs(g.x - g.px) > 0.008) { const f = Math.sign(g.x - g.px); g.laced = false; fx(w, 'tripped', g.x, g.y - 0.2, f, g.id); ram(w, g, f * 3.6, -1); noise(w, g.x, g.y, 5, 'thud'); } }
   for (const g of w.guards) if (g.row > 0) {
@@ -137,14 +141,14 @@ export function stepWonders(w: World) {
     }
   }
   const q = w.hole; if (q) {
-    q.t += DT; const R = holeSize(w), l = w.guards.filter((g) => fair(w, g) && g.spat <= 0 && Math.hypot(g.x - q.x, g.y - 0.9 - q.y) < R && (g.sucked || clear(w, q.x, q.y, g.x, g.y - 0.9)));
+    const h = w.hero; q.t += DT; if (h.tow === 3) q.t = Math.min(q.t, T.holeTime - 0.05 - Math.max(0, 1.8 - h.t)); else if (has(w, 'x.trip') && !q.out && q.t > 0.25 && ['ground', 'air', 'fly'].includes(h.st) && h.mount < 0 && h.seat < 0 && h.lug < 0 && Math.hypot(h.x - q.x, h.y - 0.9 - q.y) < 1.05) { h.st = 'zip'; h.tow = 3; h.t = 0; h.tool = null; h.gun = false; h.vx = h.vy = 0; fx(w, 'gulped', q.x, q.y); pair(w, 'x.trip', q.x, q.y); } const R = holeSize(w), l = w.guards.filter((g) => fair(w, g) && g.spat <= 0 && Math.hypot(g.x - q.x, g.y - 0.9 - q.y) < R && (g.sucked || clear(w, q.x, q.y, g.x, g.y - 0.9)));
     if (q.t < 0.1) w.lv.panes.forEach((p, i) => { const x = (p.x0 + p.x1) / 2, y = (p.y0 + p.y1) / 2; if (w.panes[i].st !== 2 && Math.hypot(x - q.x, y - q.y) < R * 0.8 && clear(w, q.x, q.y, x + Math.sign(q.x - x) * 0.3, y)) breakPane(w, i, x, y, Math.sign(q.x - x) * 6, 0); });
     for (const g of l) {
       if (armed(g)) { disarm(w, g); q.guns++; } offFlight(w, g, 0.8); g.sucked = true; g.row = 0; stun(g, 1.5); g.vx = g.vy = 0; const dx = q.x - g.x, dy = q.y + 0.9 - g.y, d = Math.hypot(dx, dy) || 1, v = Math.min(d, (2 + q.t * 11) * DT), a = q.t * 9 + g.id * 2.1, x = g.x + (dx / d) * v + (d < 1.2 ? Math.cos(a) * 0.04 : 0), y = g.y + (dy / d) * v + (d < 1.2 ? Math.sin(a) * 0.04 : 0); if (free(w, x, g.y, 0.8)) g.x = x; if (free(w, g.x, y, 0.8)) g.y = y; g.top = g.y;
       if (d < 0.6 && !q.ate && has(w, 'hole.gone')) { q.ate = true; g.sucked = false; kill(w, g, 'kill'); if (g.st === 'dead') { g.x = g.px = -900; g.y = g.py = 900; g.found = true; } }
     }
     if ((q.out && q.t >= T.holeMin) || q.t >= T.holeTime) {
-      w.hole = null; fx(w, 'holed', q.x, q.y, q.out ? Math.atan2(q.out[1], q.out[0]) : undefined); noise(w, q.x, q.y, 14, 'thud'); let n = 0; const o = q.out; for (const g of w.guards) {
+      w.hole = null; fx(w, 'holed', q.x, q.y, q.out ? Math.atan2(q.out[1], q.out[0]) : undefined); noise(w, q.x, q.y, 14, 'thud'); let n = 0; const o = q.out; if (h.tow === 3) { h.tow = 0; toAir(h); if (!free(w, h.x, h.y, 1.1)) for (const d of [0.4, -0.4, 0.9, -0.9]) if (free(w, h.x, h.y + d, 1.1)) { h.y += d; break; } h.peak = h.y; h.leapt = true; if (o) { h.vx = o[0] * T.holeSpit * 0.92; h.vy = o[1] * T.holeSpit * 0.92 - 1.5; h.f = Math.sign(h.vx) || h.f; h.maul = true; h.inv = Math.max(h.inv, 0.4); } } for (const g of w.guards) {
         if (!g.sucked) continue; g.sucked = false; if (!upright(g)) continue; const d = Math.hypot(g.x - q.x, g.y - 0.9 - q.y); if (!o || d > 1.3) { stun(g, 1.8); continue; } // nobody chose, or he hadn't got there yet
         const a = Math.atan2(o[1], o[0]) + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 0.05, v = T.holeSpit * (1 - n * 0.045); n++; g.spat = 1.6; g.vx = Math.cos(a) * v; g.vy = Math.sin(a) * v - 1.2; g.f = Math.sign(g.vx) || g.f;
       }

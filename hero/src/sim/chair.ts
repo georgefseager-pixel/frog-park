@@ -1,6 +1,7 @@
 import { boarded, breakPane, clear, cloneWorld, down, fair as fine, fallen, free, fx, has, knockOut, move, noise, openDoor, ram, say, step, stun, under, upright, type Cmd, type Guard, type World } from './sim';
 import { wet } from './place';
 import { TAR } from './road';
+import { pair, pushed } from './pairs';
 import { T } from './tuning';
 const DT = 1 / 60;
 /** It's got wheels, and it swivels. */
@@ -86,12 +87,12 @@ export function seated(w: World, g: Guard): boolean {
 export function coast(w: World, c: Cmd, dir: number) {
   const h = w.hero, q = w.chairs.find((o) => o.id === h.seat); if (!q) { h.seat = -1; return; } h.h = T.chairTall; h.leapt = false; h.push = dir ? 1 : 0;
   if (q.stair >= 0) { const s = w.lv.stairs[q.stair], f = Math.sign(s.x0 - s.x1), v = Math.max(6, Math.abs(h.vx)); h.vy = 0; h.f = f; if (bumps(w, q, h, v)) h.vx = f * v; h.peak = h.y; h.st = 'ground'; return; }
-  const on = h.vy >= 0 && under(w, h.x, h.y + 0.02), f0 = Math.sign(h.vx); if (on) { h.vx = toward(h.vx, dir * T.chairRun, (dir ? (f0 === -dir ? 22 : 12) : 2.6) * DT); if (dir) h.f = dir; } else if (dir) h.vx = toward(h.vx, dir * 5, 5 * DT);
+  const on = h.vy >= 0 && under(w, h.x, h.y + 0.02), f0 = Math.sign(h.vx); if (on) { h.vx = toward(h.vx, dir * T.chairRun * (pushed(w) ? 1.4 : 1), (dir ? (f0 === -dir ? 22 : 12) : 2.6) * DT); if (dir) h.f = dir; } else if (dir) h.vx = toward(h.vx, dir * 5, 5 * DT);
   if (on && c.my > 0.55) { const i = w.lv.stairs.findIndex((s) => Math.abs(s.y1 - h.y) < 0.3 && Math.abs(s.x1 - h.x) < 0.95); if (i >= 0) { q.stair = i; q.k = 0; return; } }
   h.vy = Math.min(h.vy + T.gravity * DT, 26); const v = h.vx, f = Math.sign(v), fell = h.vy, m = move(w, h, T.chairTall, false); if (on) rolls(w, h.x, h.y, v); if (h.y < h.peak) h.peak = h.y;
   if (m.wall && meets(w, h, v, m.hit) === 'wall') { if (Math.abs(v) > 3) { fx(w, 'bonk', h.x + f * 0.35, h.y - 0.7, f); noise(w, h.x, h.y, 8, 'thud'); } h.vx = -v * (has(w, 'chair.back') ? 0.88 : 0.3); }
   if (m.floor) { if (fell > 5) { fx(w, 'land', h.x, h.y, fell); noise(w, h.x, h.y, 7, 'thud'); } h.st = 'ground'; h.peak = h.y; } else if (!on) h.st = 'air';
-  if (Math.abs(v) > 4.5 || fell > 6) for (const g of w.guards) if (fair(w, g) && g.st !== 'yield' && Math.abs(g.x - h.x) < 0.75 && h.y > g.y - 1.7 && h.y - 1 < g.y && (g.st !== 'stun' || g.t < 1)) { clip(w, g, v); h.vx *= 0.85; }
+  if (Math.abs(v) > 4.5 || fell > 6) for (const g of w.guards) if (fair(w, g) && g.st !== 'yield' && Math.abs(g.x - h.x) < 0.75 && h.y > g.y - 1.7 && h.y - 1 < g.y && (g.st !== 'stun' || g.t < 1)) { g.sulk = 8; if (pushed(w)) { fx(w, 'pounce', g.x, g.y - 0.7, 8, g.id); noise(w, g.x, g.y, 7, 'scuffle'); knockOut(w, g, false); if (down(g)) { g.vx = v * 0.8; g.vy = -3; } pair(w, 'x.push', g.x, g.y - 1); } else clip(w, g, v); h.vx *= 0.85; }
 }
 /** Where it'll go, who'll go with it, and what becomes of him. */
 export function chairView(w: World, dx: number): { pts: [number, number][]; out: number[]; dead: number[] } | null {

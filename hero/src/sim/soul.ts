@@ -1,5 +1,6 @@
-import { boarded, breakPane, clean, cloneWorld, down, fair as fine, fallen, fast, free, fx, has, move, noise, openDoor, say, stun, toAir, under, upright, use, type Cmd, type Guard, type Target, type World } from './sim';
+import { boarded, breakPane, clean, cloneWorld, down, fair as fine, fallen, fast, free, fx, has, move, noise, openDoor, possess, say, stun, toAir, under, upright, use, type Cmd, type Guard, type Target, type World } from './sim';
 import { glass } from './chair';
+import { pair } from './pairs';
 import { T } from './tuning';
 const DT = 1 / 60;
 /** You, without the rest of you. */
@@ -44,6 +45,8 @@ export function flee(w: World, g: Guard) {
 }
 /** Whoever it would be, if you went and touched him now. */
 export const nearest = (w: World): Guard | null => { const q = w.hero.soul; return !q || !has(w, 'soul.boo') || w.guards.some((g) => g.boo > 0 && g.st === 'stun') ? null : w.guards.filter((g) => fair(w, g) && !fast(g) && g.float === 0 && g.mind <= 0 && !g.sucked && g.spat <= 0 && g.st !== 'yield' && Math.hypot(g.x - q.x, g.y - 0.9 - q.y) < T.booNear).sort((a, b) => Math.hypot(a.x - q.x, a.y - 0.9 - q.y) - Math.hypot(b.x - q.x, b.y - 0.9 - q.y))[0] ?? null; };
+/** Whose head you'd be in, if you kept going. */
+export const vessel = (w: World): Guard | null => { const q = w.hero.soul; return !q || !has(w, 'x.snatch') || (w.hero.ammo.mind ?? 0) < 1 ? null : w.guards.filter((g) => fair(w, g) && !fast(g) && !g.boss && !g.fake && !g.tail && g.float === 0 && g.frog <= 0 && g.mind <= 0 && !g.sucked && g.spat <= 0 && g.st !== 'yield' && Math.hypot(g.x - q.x, g.y - 0.9 - q.y) < T.booNear).sort((a, b) => Math.hypot(a.x - q.x, a.y - 0.9 - q.y) - Math.hypot(b.x - q.x, b.y - 0.9 - q.y))[0] ?? null; };
 /** Where he'd run to, and what would become of him. */
 export function booView(w: World): { pts: [number, number][]; out: number[]; dead: number[] } | null {
   const q = w.hero.soul, g0 = nearest(w); if (!q || !g0) return null; const c = cloneWorld(w), g = c.guards[g0.id], was = new Set(c.guards.filter(down).map((o) => o.id)), pts: [number, number][] = [[g.x, g.y - 0.7]]; c.hero.soul = null; c.hero.inv = 99; c.hero.hid = 99; spook(c, g, away(q, g0));
@@ -54,6 +57,6 @@ export function booView(w: World): { pts: [number, number][]; out: number[]; dea
 export function drift(w: World, c: Cmd): Cmd {
   const h = w.hero, q = h.soul!, N: Cmd = { mx: 0, my: 0 }, B = w.lv.bounds; if ((h.st !== 'ground' && h.st !== 'bound') || w.over) { home(w, false); return N; } q.px = q.x; q.py = q.y; q.t -= DT; if (w.guards.some((g) => g.seen && g.aware >= 1 && upright(g) && g.st !== 'stun')) { home(w, false); return N; }
   const m = Math.max(1, Math.hypot(c.mx, c.my)); q.vx = toward(q.vx, (c.mx / m) * T.soulRun, 34 * DT); q.vy = toward(q.vy, (c.my / m) * T.soulRun, 34 * DT); q.x = Math.max(B.x0 + 1, Math.min(B.x1 - 1, q.x + q.vx * DT)); q.y = Math.max(B.y0 + 1, Math.min(w.lv.building.y1 + w.lv.deep - 0.6, q.y + q.vy * DT)); if (Math.abs(q.vx) > 0.6) q.f = Math.sign(q.vx);
-  if (c.use) use(w, c.use[0], c.use[1]); const g = nearest(w); if (g && Math.hypot(g.x - q.x, (g.y - 0.9 - q.y) * 0.8) < T.booTouch) spook(w, g, away(q, g));
+  if (c.use) use(w, c.use[0], c.use[1]); const o = vessel(w); if (o && Math.hypot(o.x - q.x, (o.y - 0.9 - q.y) * 0.8) < T.booTouch) { h.ammo.mind!--; pair(w, 'x.snatch', o.x, o.y - 1); possess(w, o); home(w, !has(w, 'soul.there')); return N; } const g = o ? null : nearest(w); if (g && Math.hypot(g.x - q.x, (g.y - 0.9 - q.y) * 0.8) < T.booTouch) spook(w, g, away(q, g));
   if (q.t <= 0 || (c.pick === 'soul' && q.t < T.soulTime - 0.25)) home(w, true); return N;
 }

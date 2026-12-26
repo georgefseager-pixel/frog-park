@@ -1,10 +1,11 @@
-import { armed, breakPane, clean, clear, cutFloor, disarm, down, fair, free, fx, goTo, gripped, halt, has, hurt, kill, killHostage, knockOut, knockThrough, launch, letGo, mindAt, noise, offFlight, openDoor, ram, roomAt, route, say, sleep, spanOf, spot, stun, toAir, under, upright, type Cmd, type Guard, type World } from './sim';
+import { armed, breakPane, clean, clear, cutFloor, disarm, down, fair, free, fx, goTo, gripped, halt, has, hurt, kill, killHostage, knockOut, knockThrough, launch, letGo, mindAt, noise, offFlight, openDoor, persuade, ram, roomAt, route, say, sleep, spanOf, spot, stun, toAir, under, upright, type Cmd, type Guard, type World } from './sim';
 import { AMMO, FOCUS, spare, trained, type PowerId } from './powers';
 import { harm, things, whole, type Thing } from './wreck';
 import { isDying } from './mend';
 import { away } from './stow';
 import { carry } from './ups';
 import { clamp } from './geom';
+import { changed as suited, pair } from './pairs';
 import { T } from './tuning';
 /** What you learn from being famous, once for hitting people and once for two things at the same time. */
 export const FAMOUS: PowerId[] = ['tea', 'phone', 'goo', 'haunt', 'fan', 'truce', 'shark', 'peek', 'crane'];
@@ -18,7 +19,7 @@ export interface Haunt { x0: number; x1: number; y0: number; y1: number; room: n
 /** Seconds of nobody hurting anybody, when somebody last said something, and the ball. */
 export interface Truce { t: number; said: number; ball: { x: number; y: number; vx: number; by: number } | null; /** Who's brought a mouth organ, which note he's on, and how long till the next one. */ busk: number; n: number; next: number }
 /** A trapdoor: how long it's been open, how many more times it'll go off, who's on it and who's been had. */
-export interface Trap { x: number; y: number; t: number; n: number; ids: number[]; hosts: number[]; ate: number[] }
+export interface Trap { x: number; y: number; t: number; n: number; ids: number[]; hosts: number[]; ate: number[]; /** It came up through the floor of a puddle. */ pool?: boolean }
 /** Twelve tons, on the end of a chain: where from, how far, which way, and what it's up to: 0 on its way, 1 in, 2 there, 3 out. */
 export interface Ball { x: number; y: number; x0: number; X: number; d: number; ph: 0 | 1 | 2 | 3; t: number }
 const nope = (w: World) => fx(w, 'empty', w.hero.x, w.hero.y - 1);
@@ -37,7 +38,7 @@ export function perform(w: World, k: PowerId) {
   if (h.st !== 'ground' || !under(w, h.x, h.y) || h.giant > 0 || h.tiny > 0) return nope(w);
   if (k === 'tea') {
     if (w.mugs.some((q) => q.n > 0 && Math.abs(q.y - h.y) < 0.3 && Math.abs(q.x - h.x) < 0.9)) return nope(w); const pot = has(w, 'tea.pot'), X = h.x + h.f * 0.45, x = free(w, X, h.y - 0.02, 0.3) && under(w, X, h.y) ? X : h.x;
-    h.wait.tea = 0.6; w.mugs = [...w.mugs, { x, y: h.y, n: pot ? 3 : 1, pot, t: 0 }]; fx(w, k, x, h.y - 0.2); return;
+    const party = !!w.truce && has(w, 'x.break'); h.wait.tea = 0.6; w.mugs = [...w.mugs, { x, y: h.y, n: pot || party ? 3 : 1, pot, t: 0 }]; fx(w, k, x, h.y - 0.2); if (party) pair(w, 'x.break', x, h.y - 0.4); return;
   }
   if (k === 'phone') {
     if (!lacking(w) || h.stop > 0 || !free(w, h.x, h.y - 0.01, 2.2)) return nope(w); halt(h); h.wait.phone = 1; h.box = h.gun = false; h.tool = null; h.vx = 0; h.booth = T.boothTime; h.inv = Math.max(h.inv, T.boothTime + 0.4); w.booths = [...w.booths, { x: h.x, y: h.y, t: 0, ring: 0 }]; fx(w, k, h.x, h.y - 1); noise(w, h.x, h.y, 6, 'thud'); return;
@@ -65,13 +66,15 @@ export function point(w: World, k: PowerId, dx: number, dy: number) {
 
 // ---------------------------------------------------------------- a cup of tea
 
+/** It's a truce. There's tea. */
+const civil = (w: World, g: Guard) => g.truce > 0.6 && has(w, 'x.break') && !gripped(g);
 /** Who'd fancy it. Not in the middle of anything, on the same floor, and near enough to smell it. */
-const thirsty = (w: World, g: Guard, m: Mug) => fair(w, g) && !g.cop && !g.tail && !g.fake && g.kind !== 'snipe' && g.stair < 0 && !taken(g) && idle(g) && g.aware < 0.35 && Math.abs(g.y - m.y) < 0.5 && Math.abs(g.x - m.x) < T.teaReach * (has(w, 'tea.far') ? 2 : 1) && open(w, g.x, g.y, m.x);
+const thirsty = (w: World, g: Guard, m: Mug) => fair(w, g) && !g.cop && !g.tail && !g.fake && g.kind !== 'snipe' && g.stair < 0 && (civil(w, g) || (!taken(g) && g.aware < 0.35)) && idle(g) && Math.abs(g.y - m.y) < 0.5 && Math.abs(g.x - m.x) < T.teaReach * (has(w, 'tea.far') ? 2 : 1) && open(w, g.x, g.y, m.x);
 function stepTea(w: World) {
   for (const g of w.guards) if (g.cup && g.st !== 'ko') g.cup = false;
   w.mugs.forEach((m, i) => {
     m.t += DT; if (m.n <= 0 || m.t < 0.5) return; let on = w.guards.filter((g) => g.job === 'tea' && g.jobId === i && g.st === 'curious' && g.sip < 0.8).length; if (on >= m.n) return;
-    for (const g of w.guards.filter((o) => thirsty(w, o, m)).sort((a, b) => Math.abs(a.x - m.x) - Math.abs(b.x - m.x))) { if (on++ >= m.n) break; Object.assign(g, { st: 'curious', job: 'tea', jobId: i, t: 0, delay: 0.5 + (g.id % 3) * 0.25, urge: 0, stoop: 0, sip: 0, tx: m.x, ty: m.y }); fx(w, 'sniff', g.x, g.y - 1.6, 0, g.id); say(w, g, one(['Ooh. Tea.', 'Is anyone having that?', 'Who\u2019s made a brew?'], g.id + i)); }
+    for (const g of w.guards.filter((o) => thirsty(w, o, m)).sort((a, b) => Math.abs(a.x - m.x) - Math.abs(b.x - m.x))) { if (on++ >= m.n) break; Object.assign(g, { st: 'curious', job: 'tea', jobId: i, t: 0, delay: 0.5 + (g.id % 3) * 0.25, urge: 0, stoop: 0, sip: 0, truce: 0, tx: m.x, ty: m.y }); fx(w, 'sniff', g.x, g.y - 1.6, 0, g.id); say(w, g, one(['Ooh. Tea.', 'Is anyone having that?', 'Who\u2019s made a brew?'], g.id + i)); }
   });
   for (const g of w.guards) if (g.sip > 0 && (g.job !== 'tea' || g.st !== 'curious')) { if (g.sip > 0.8 && upright(g)) fx(w, 'mugged', g.x + g.f * 0.3, g.y - 1.1, 0, g.id); g.sip = g.stoop = 0; }
 }
@@ -89,7 +92,7 @@ export function sipping(w: World, g: Guard) {
 export function lacking(w: World): boolean { const h = w.hero, n = spare(w.titles); return (has(w, 'phone.fresh') && h.wounds > 0) || (h.kit.includes('skin') && !h.skin) || (h.kit.includes('fly') && h.fuel < 0.9) || h.kit.some((k) => k !== 'phone' && ((!!AMMO[k] && h.ammo[k]! < carry(k, w.ups) + n) || (!AMMO[k] && (h.wait[k] ?? 0) > 1) || (trained(k) && h.focus < FOCUS.max + n))); }
 function changed(w: World) {
   const h = w.hero, n = spare(w.titles); for (const k of h.kit) if (k !== 'phone') { if (AMMO[k]) h.ammo[k] = Math.max(h.ammo[k]!, carry(k, w.ups) + n); h.wait[k] = 0; } h.fuel = 1; if (h.kit.some(trained)) h.focus = Math.max(h.focus, FOCUS.max + n); if (h.kit.includes('skin')) h.skin = Math.max(1, h.skin); if (has(w, 'phone.fresh')) h.wounds = 0;
-  fx(w, 'changed', h.x, h.y - 1); noise(w, h.x, h.y, 7, 'thud'); for (const g of w.guards) if (fair(w, g) && g.stair < 0 && Math.abs(g.y - h.y) < 0.8 && Math.abs(g.x - h.x) < 1.5) { const d = Math.sign(g.x - h.x) || 1; fx(w, 'punch', g.x, g.y - 1.2, 1, g.id); stun(g, 2.4); g.vx = d * 5; }
+  fx(w, 'changed', h.x, h.y - 1); noise(w, h.x, h.y, 7, 'thud'); for (const g of w.guards) if (fair(w, g) && g.stair < 0 && Math.abs(g.y - h.y) < 0.8 && Math.abs(g.x - h.x) < 1.5) { const d = Math.sign(g.x - h.x) || 1; fx(w, 'punch', g.x, g.y - 1.2, 1, g.id); stun(g, 2.4); g.vx = d * 5; } suited(w);
 }
 function stepBooths(w: World) {
   const h = w.hero; if (h.booth > 0) { h.vx = 0; if ((h.booth -= DT) <= 0) { h.booth = 0; changed(w); } }
@@ -117,7 +120,7 @@ function stepGoo(w: World) {
 // ---------------------------------------------------------------- a white hanky
 
 /** Can he see it? */
-const within = (w: World, g: Guard) => { const h = w.hero; return fair(w, g) && !g.tail && !g.risen && g.truce <= 0 && g.nook === -1 && g.gone <= 0 && ['calm', 'curious', 'search', 'fight', 'threat'].includes(g.st) && Math.hypot(g.x - h.x, (g.y - h.y) * 1.4) < T.truceReach && clear(w, h.x, h.y - 1.95, g.x, g.y - 1.5); };
+const within = (w: World, g: Guard) => { const h = w.hero; return fair(w, g) && !g.tail && !g.risen && g.truce <= 0 && g.job !== 'tea' && g.nook === -1 && g.gone <= 0 && ['calm', 'curious', 'search', 'fight', 'threat'].includes(g.st) && Math.hypot(g.x - h.x, (g.y - h.y) * 1.4) < T.truceReach && clear(w, h.x, h.y - 1.95, g.x, g.y - 1.5); };
 /** Gun down. If there's a football, he won't be needing it. */
 function pause(w: World, g: Guard) {
   Object.assign(g, { st: 'calm', truce: DT, job: 'none', aimT: 0, t: 0, vx: 0, stoop: 0, sip: 0, fan: 0, pose: 0, scroll: 0, waitT: 1 }); if (w.truce?.ball && armed(g)) { g.kind = 'thug'; g.bare = true; w.stats.disarmed++; fx(w, 'laid', g.x, g.y - 0.8, 0, g.id); }
@@ -153,12 +156,12 @@ export const posing = (w: World, by?: Guard) => w.guards.some((g) => g.pose > 0 
 function fawning(w: World, g: Guard) {
   const h = w.hero; g.vx = 0; g.aimT = 0; g.t = 0;
   if (g.scroll > 0) { if ((g.scroll -= DT) <= 0) { g.scroll = 0; g.waitT = 0.5; g.aware = 0; say(w, g, one(['That came out well.', 'Nice.', 'I look awful.'], g.id + w.tick)); } return; }
-  if (g.st !== 'calm' || h.st === 'dead') { g.fan = g.pose = 0; return; } const l = w.guards.filter((o) => o.fan > 0 && o.st === 'calm'), n = l.indexOf(g), first = Math.sign(l[0].x - h.x) || 1, far = h.x - first * (0.62 + (n - 1) * 0.5), X = !n ? h.x + first * 0.72 : open(w, h.x, h.y, far) ? far : h.x + first * (0.42 - n * 0.3); // nobody stands in front of the camera g.fan = Math.max(g.fan - DT, g.pose > 0 ? DT : 0); if (g.fan <= 0) { g.waitT = 1; return; }
+  if (g.st !== 'calm' || h.st === 'dead') { g.fan = g.pose = 0; return; } const l = w.guards.filter((o) => o.fan > 0 && o.st === 'calm'), n = l.indexOf(g), first = Math.sign(l[0].x - h.x) || 1, far = h.x - first * (0.62 + (n - 1) * 0.5), X = !n ? h.x + first * 0.72 : open(w, h.x, h.y, far) ? far : h.x + first * (0.42 - n * 0.3); /* nobody stands in front of the camera */ g.fan = Math.max(g.fan - DT, g.pose > 0 ? DT : 0); if (g.fan <= 0) { g.waitT = 1; return; }
   if (g.pose > 0) {
-    if (Math.abs(g.x - h.x) > 2.2 || Math.abs(g.y - h.y) > 0.6 || h.nook >= 0 || h.booth > 0) { g.pose = 0; say(w, g, 'You blinked.'); return; } g.pose += DT; g.f = Math.sign(h.x - g.x) || g.f; if (g.pose < T.fanPose) return; if (n > 0) return; for (const o of l) if (o.pose > 0) { o.fan = o.pose = 0; o.scroll = T.fanScroll; } fx(w, 'photo', g.x, g.y - 1.6, g.f, g.id);
+    if (Math.abs(g.x - h.x) > 2.2 || Math.abs(g.y - h.y) > 0.6 || h.nook >= 0 || h.booth > 0) { g.pose = 0; say(w, g, 'You blinked.'); return; } g.pose += DT; g.f = Math.sign(h.x - g.x) || g.f; if (g.pose < T.fanPose) return; if (n > 0) return; const signed = has(w, 'x.auto'); for (const o of l) if (o.pose > 0) { o.fan = o.pose = 0; if (signed) { fx(w, 'signed', o.x, o.y - 1.2, o.f, o.id); persuade(w, o); } else o.scroll = T.fanScroll; } if (signed) { pair(w, 'x.auto', h.x, h.y - 1.2); say(w, g, one(['Wait till I tell my mum.', 'I\u2019m never washing this pad.', 'Worth it.'], g.id + w.tick)); } fx(w, 'photo', g.x, g.y - 1.6, g.f, g.id);
     if (has(w, 'fan.flash')) for (const o of w.guards) if (fair(w, o) && o !== g && o.fan <= 0 && o.scroll <= 0 && o.st !== 'yield' && Math.hypot(o.x - h.x, o.y - h.y) < 12 && clear(w, h.x, h.y - 1.6, o.x, o.y - 1.5)) { stun(o, 4); fx(w, 'curious', o.x, o.y, 0, o.id); } return;
   }
-  if (goTo(w, g, X, h.y, T.thugRun, 0.16) || ((n === 0 || g.fan < T.fanTime - 4.5) && Math.abs(g.x - h.x) < 0.95 && Math.abs(g.y - h.y) < 0.3 && Math.abs(h.vx) < 0.5)) { g.vx = 0; g.f = Math.sign(h.x - g.x) || g.f; if (Math.abs(g.y - h.y) < 0.4 && h.st === 'ground') { g.pose = DT; if (n === 0) { fx(w, 'posed', g.x, g.y - 1.7, 0, g.id); const o = w.guards.find((p) => p.st === 'fight' && p.kind !== 'thug' && p.seen); say(w, o ?? g, o ? one(['Get out of the way!', 'Not now, Kevin!', 'Are you serious?'], o.id) : one(['Say cheese.', 'Do the pose.', 'Big smile.'], g.id + w.tick)); } } return; }
+  if (goTo(w, g, X, h.y, T.thugRun, 0.16) || ((n === 0 || g.fan < T.fanTime - 4.5) && Math.abs(g.x - h.x) < 0.95 && Math.abs(g.y - h.y) < 0.3 && Math.abs(h.vx) < 0.5)) { g.vx = 0; g.f = Math.sign(h.x - g.x) || g.f; if (Math.abs(g.y - h.y) < 0.4 && h.st === 'ground') { g.pose = DT; if (n === 0) { fx(w, 'posed', g.x, g.y - 1.7, 0, g.id); const o = w.guards.find((p) => p.st === 'fight' && p.kind !== 'thug' && p.seen); say(w, o ?? g, o ? one(['Get out of the way!', 'Not now, Kevin!', 'Are you serious?'], o.id) : one(has(w, 'x.auto') ? ['Make it out to Kevin.', 'It\u2019s for my son. He\u2019s called Kevin.', 'Sign my warrant card.'] : ['Say cheese.', 'Do the pose.', 'Big smile.'], g.id + w.tick)); } } return; }
 }
 
 // ---------------------------------------------------------------- a poltergeist
@@ -198,13 +201,13 @@ function stepTraps(w: World) {
   for (const q of w.traps) {
     if (q.t > 1.5 && q.n > 0) { const g = w.guards.find((o) => fair(w, o) && o.stair < 0 && o.nook === -1 && Math.abs(o.y - q.y) < 0.4 && Math.abs(o.x - q.x) < 0.5); if (!g) continue; q.n--; q.t = 0.2; q.ids = [g.id]; q.hosts = []; stun(g, 2); g.vx = 0; say(w, g, one(['Who left th\u2014', 'Oh, for\u2014'], g.id)); }
     const was = q.t; q.t += DT; const at = (t: number) => was < t && q.t >= t; for (const i of q.ids) if (q.t < 0.55 && upright(w.guards[i])) { const g = w.guards[i]; g.vx = 0; g.x += clamp(q.x - g.x, -DT, DT); }
-    if (at(0.24)) { fx(w, 'trapped', q.x, q.y); noise(w, q.x, q.y, 6, 'thud'); }
+    if (at(0.24)) { fx(w, q.pool ? 'finned' : 'trapped', q.x, q.y); noise(w, q.x, q.y, 6, q.pool ? 'splash' : 'thud'); }
     if (at(0.55)) {
       const soft = has(w, 'shark.veg'); fx(w, 'chomp', q.x, q.y - 0.8, q.ids.length + q.hosts.length); noise(w, q.x, q.y, 9, 'splash'); for (const i of q.ids) { const g = w.guards[i]; if (!upright(g)) continue; if (soft) { knockOut(w, g, true); if (g.st === 'ko') { g.nook = -2; q.ate.push(i); } } else { kill(w, g, 'eaten'); if (g.st === 'dead') away(g); } }
       for (const i of q.hosts) { const o = w.hostages[i]; w.stats.oops++; killHostage(w, o); if (o.st === 'dead' && !isDying(w, 'hostage', i)) { o.x = o.px = -900; o.y = o.py = 900; } }
     }
     if (at(1.15)) for (const i of q.ate) { const g = w.guards[i]; if (g.nook !== -2) continue; g.nook = -1; g.x = g.px = q.x; g.y = g.py = g.top = q.y - 0.3; launch(g, (i % 2 ? 1 : -1) * 2.4, -7.5); fx(w, 'spatout', q.x, q.y - 0.4, 0, i); } if (at(1.15)) q.ate = [];
-    if (at(1.4) && q.n <= 0) { fx(w, 'trapshut', q.x, q.y); noise(w, q.x, q.y, 5, 'thud'); }
+    if (at(1.4) && q.n <= 0 && !q.pool) { fx(w, 'trapshut', q.x, q.y); noise(w, q.x, q.y, 5, 'thud'); }
   }
   if (w.traps.some((q) => q.t > 1.75 && q.n <= 0)) w.traps = w.traps.filter((q) => q.t <= 1.75 || q.n > 0);
 }
@@ -244,7 +247,7 @@ export function tucked(w: World, c: Cmd): Cmd {
 
 /** Which floor, from which side, how far, and who's in the way. */
 export function craneAt(w: World, dx: number, dy: number): { x0: number; X: number; y: number; side: number; ids: number[]; hosts: number[]; you: boolean } | null {
-  if (w.ball || w.lv.out?.road) return null; const h = w.hero, B = w.lv.building, side = dx >= 0 ? 1 : -1, P = clamp(h.x + dx, B.x0 + 1, B.x1 - 1), s = w.lv.spans[spanOf(w, P, h.y - 1.1 + dy)]; if (!s) return null; const e = side > 0 ? B.x1 : B.x0, y = s.y, x0 = e + side * 1.6; let X = has(w, 'crane.far') ? (side > 0 ? B.x0 : B.x1) - side * 1.6 : P; if ((e - X) * side < 0.6) return null;
+  if (w.ball || w.lv.out?.road) return null; const h = w.hero, B = w.lv.building, P = clamp(h.x + dx, B.x0 + 1, B.x1 - 1), s = w.lv.spans[spanOf(w, P, h.y - 1.1 + dy)]; if (!s) return null; const y = s.y, lift = has(w, 'x.lift') && Math.abs(h.y - y) < 0.9 && h.booth <= 0 && h.nook < 0, side = (dx >= 0 ? 1 : -1) * (lift ? -1 : 1), e = side > 0 ? B.x1 : B.x0, x0 = lift ? (side > 0 ? Math.max(e + 1.6, h.x + 1.8) : Math.min(e - 1.6, h.x - 1.8)) : e + side * 1.6; let X = has(w, 'crane.far') ? (side > 0 ? B.x0 : B.x1) - side * 1.6 : P; if ((e - X) * side < 0.6) return null;
   for (let x = e; (x - X) * side > 0; x -= side * 0.3) if (w.lv.solids.some((q) => q.k !== 'wall' && q.k !== 'slab' && x + 0.9 > q.x0 && x - 0.9 < q.x1 && y - 2.2 < q.y1 && y - 0.5 > q.y0)) { X = x + side * 0.6; break; } if ((e - X) * side < 0.6) return null;
   const hit = (o: { x: number; y: number }) => Math.abs(o.y - y) < 1.2 && o.x > Math.min(x0, X) - 1 && o.x < Math.max(x0, X) + 1; return { x0, X, y, side, ids: w.guards.filter((g) => fair(w, g) && hit(g)).map((g) => g.id), hosts: w.hostages.filter((q) => (q.st === 'held' || q.st === 'free') && hit(q)).map((q) => q.id), you: hit(h) };
 }
@@ -258,7 +261,8 @@ function stepBall(w: World) {
   if (hard) for (const q of things(w.lv)) if (whole(w, q) && q.x0 < x1 && q.x1 > x0 && q.y0 < y - 0.4 && q.y1 > y - 2.2) harm(w, q, 9, go * 13, -4, true);
   for (const g of w.guards) if (upright(g) && !g.risen && g.gone <= 0 && g.nook === -1 && g.x > x0 - 0.2 && g.x < x1 + 0.2 && g.y > y - 1.9 && g.y < y + 0.6) { if (fair(w, g)) { fx(w, 'pounce', g.x, g.y - 1, v, g.id); ram(w, g, go * (hard ? 15 : 8), -4.5); } }
   for (const q of w.hostages) if ((q.st === 'held' || q.st === 'free') && q.x > x0 && q.x < x1 && q.y > y - 1.6 && q.y < y + 0.6 && !(q.st === 'free' && q.hide)) { q.vx = go * 7; w.stats.oops++; killHostage(w, q); }
-  if (h.st !== 'dead' && h.x > x0 - 0.2 && h.x < x1 + 0.2 && h.y > y - 1.9 && h.y - h.h < y - 0.45 && h.inv <= 0 && h.phase <= 0 && h.giant <= 0) { hurt(w, go); if ((h.st as string) !== 'dead') { h.booth = 0; if (h.nook >= 0) untuck(w, go); if (h.g >= 0) letGo(w); h.stair = -1; h.pipe = -1; if (h.st === 'ground') h.y -= 0.002; toAir(h); h.vx = go * 12; h.vy = -5; h.inv = Math.max(h.inv, 0.6); } }
+  if (b.ph === 1 && h.tow !== 2 && has(w, 'x.lift') && !['dead', 'bound', 'mantle'].includes(h.st) && h.x > x0 - 0.2 && h.x < x1 + 0.2 && h.y > y - 1.9 && h.y - h.h < y - 0.45 && h.booth <= 0 && h.nook < 0 && h.seat < 0 && h.mount < 0) { if (h.g >= 0) letGo(w); h.stair = -1; h.pipe = -1; h.st = 'zip'; h.tow = 2; h.t = 0; h.inv = Math.max(h.inv, 0.5); h.leapt = false; h.box = false; fx(w, 'grab', h.x, h.y - 1.4); pair(w, 'x.lift', h.x, h.y - 1); }
+  if (h.st !== 'dead' && h.tow !== 2 && h.x > x0 - 0.2 && h.x < x1 + 0.2 && h.y > y - 1.9 && h.y - h.h < y - 0.45 && h.inv <= 0 && h.phase <= 0 && h.giant <= 0) { hurt(w, go); if ((h.st as string) !== 'dead') { h.booth = 0; if (h.nook >= 0) untuck(w, go); if (h.g >= 0) letGo(w); h.stair = -1; h.pipe = -1; if (h.st === 'ground') h.y -= 0.002; toAir(h); h.vx = go * 12; h.vy = -5; h.inv = Math.max(h.inv, 0.6); } }
   if (b.ph === 1 && (b.x - b.X) * b.d >= 0) { b.x = b.X; b.ph = 2; b.t = 0; fx(w, 'swung', b.x, y - 1.35, b.d); noise(w, b.x, y - 1, 16, 'smash'); if (has(w, 'crane.roof')) { const s = w.lv.solids.find((q) => q.k === 'slab' && Math.abs(q.y1 - (y - 3.1)) < 0.35 && b.x > q.x0 && b.x < q.x1); if (s && [1.6, 1.1, 0.8].some((r) => cutFloor(w, s, b.x - r, b.x + r))) { fx(w, 'smash', b.x, s.y0 + 0.15, 1); fx(w, 'smash', b.x + 0.9, s.y0 + 0.15, 1); noise(w, b.x, s.y0, 16, 'smash'); } } }
   if (b.ph === 3 && (b.x - b.x0) * -b.d > 7) w.ball = null;
 }
