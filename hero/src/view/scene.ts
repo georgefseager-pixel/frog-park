@@ -14,7 +14,9 @@ import { lasts, upright, raisable, boarded, boomSize, cone, torches, voiceReach,
 import { mood } from '../sim/police';
 import type { Pal } from '../sim/pal';
 import type { Extra } from '../sim/extras';
-import { C, S, glowTex, props, rooms, shell, sign, sky, stairs, type RoomArt } from './art';
+import { C, S, glowTex, props, rooms, shell, sign, stairs, type RoomArt } from './art';
+import { sky, street, type Sky, type Street } from './street';
+import { Motor } from './vehicles';
 import { debaters } from '../sim/wonders';
 import { afloat, isDying, patient } from '../sim/mend';
 import { barrels, targetsFor, type Mark } from '../sim/bead';
@@ -46,6 +48,8 @@ export type CastView = { k: 'row'; a: number; b: number; x: number; y: number; i
 export const KINDS: Record<Kind, string> = { gun: 'Gunman', thug: 'Thug', shot: 'Shotgun', look: 'Lookout', taker: 'Hostage-taker', snipe: 'Sniper' };
 
 const rig = (cone = 0, up = 0): Rig => { const p = pose(); return { p, b: body(p), v: 0, ph: 0, cone, tilt: 0, up, limp: new Limp(), jar: 0 }; };
+/** What a pigeon won't sit still for, and from how far off. */
+const SCARY: Partial<Record<string, number>> = { boom: 40, flash: 20, blast: 18, slam: 14, roar: 40, siren: 14, huff: 18, holed: 20, melt: 30, butt: 10, bonk: 10, smoke: 8, speed: 6, chopper: 40 };
 export class Scene {
   world = new Container(); ui = new Container();
   private far; private mid; private roomArt: RoomArt[]; private stains = new Graphics(); private fixtures = new Graphics(); private cones = new Graphics(); private guardsG = new Graphics();
@@ -58,11 +62,12 @@ export class Scene {
   out: Outside;
   private dread = 0;
   /** Whoever got you, if you never saw him. */ killer: { x: number; y: number; g: number; t: number; far: boolean } | null = null; private hit: { x: number; y: number; g: number; tick: number } | null = null;
+  private sky: Sky; private town: Street;
   constructor(private app: Application, private lv: Level) {
     this.out = new Outside(lv);
-    const s = sky(lv), r = rooms(lv); this.far = s.far; this.mid = s.mid; this.roomArt = r.list;
+    const s = (this.sky = sky(lv)), r = rooms(lv), o = (this.town = street(lv)); this.far = s.far; this.mid = s.mid; this.roomArt = r.list;
     this.flash = new Sprite(glowTex()); this.flash.anchor.set(0.5); this.flash.blendMode = 'add'; this.actL.blendMode = 'add'; this.flash.alpha = 0; this.key.anchor.set(0.5); this.key.blendMode = 'add'; this.key.visible = false; this.key.tint = 0x9fb8ff; this.key.scale.set(8); this.key.alpha = 0; this.trailG.filters = [new AlphaFilter({ alpha: 0.45 })];
-    this.world.addChild(s.root, this.out.back, r.back, this.out.win, props(lv), stairs(lv), r.glow, this.cones, sign(lv), shell(lv, [], this.shellG), this.out.mid, this.out.rides, this.glow, this.fixtures, this.stains, this.backG, this.guardsG, r.dark, this.key, this.back2G, this.trailG, this.decoyG, this.palG, this.actB, this.heroG, this.swag.root, this.soulG, this.actG, this.actL, this.out.front, this.fxG, this.flash, this.planG, this.aimG);
+    this.world.addChild(s.root, o.root, this.out.back, r.back, this.out.win, props(lv), stairs(lv), r.glow, this.cones, sign(lv), shell(lv, [], this.shellG), this.out.mid, this.out.rides, this.glow, this.fixtures, this.stains, this.backG, this.guardsG, r.dark, this.key, this.back2G, this.trailG, this.decoyG, this.palG, this.actB, this.heroG, this.swag.root, this.soulG, this.actG, this.actL, this.out.front, this.fxG, this.flash, this.planG, this.aimG);
     this.ui.addChild(this.uiG); app.stage.addChild(this.world, this.ui);
   }
   destroy() { this.world.destroy({ children: true }); this.ui.destroy({ children: true }); }
@@ -107,14 +112,15 @@ export class Scene {
     this.w0 = w;
     if (e.k === 'noise') { if (this.cine) return; if (e.r < 40) this.rings.push({ x: e.x, y: e.y, r: e.r, t: 0, what: e.what }); else this.rings.push({ x: e.x, y: e.y - 1.4, r: 26, t: 0, what: 'shot' }); }
     else if (e.k === 'glass') {
+      this.town.birds.scare(e.x, e.y, 9);
       const p = this.lv.panes[e.id];
       for (let i = 0; i < 46; i++) { const x = p.flat ? lerp(p.x0, p.x1, Math.random()) : p.x0, y = p.flat ? p.y0 : lerp(p.y0, p.y1, Math.random()), near = Math.exp(-Math.hypot(x - e.x, y - e.y)); this.bits.push({ k: 'glass', x, y, vx: e.vx * (0.15 + near * Math.random() * 0.9) + (Math.random() - 0.5) * 3, vy: e.vy * 0.4 * near + (Math.random() - 0.6) * 3, t: 0, max: 1.6 + Math.random(), s: 0.05 + Math.random() * 0.12, r: Math.random() * 6, vr: (Math.random() - 0.5) * 18, floor: this.floorUnder(x + Math.sign(e.vx) * 0.6, p.flat ? p.y1 : y) }); }
       this.shake(Math.sign(e.vx) * 0.12, 0.04); if (w.hero.st === 'air' && Math.hypot(e.x - w.hero.x, e.y - w.hero.y + 0.8) < 1.7) this.through = 0.2;
-    } else if (e.k === 'shot') { this.out.loud(e.x, e.y); const o = this.rigs[e.g]; if (o) { jolt(o.b, 'hr', -7, 5); jolt(o.b, 'hl', -6, 3); jolt(o.b, 'neck', -3, 0); jolt(o.b, 'head', -3, 0); } if (e.g >= 0 && e.hit) this.hit = { x: e.x, y: e.y, g: e.g, tick: w.tick }; if (e.g === -1) { this.recoil = 1; const m = Math.hypot(e.x2 - e.x, e.y2 - e.y) || 1; this.lastShot = [(e.x2 - e.x) / m, (e.y2 - e.y) / m]; } this.shots.push({ x: e.x, y: e.y, x2: e.x2, y2: e.y2, t: 0 }); this.bullet = e; this.flash.position.set(e.x * S, e.y * S); this.flash.tint = 0xffe0a0; this.flash.scale.set(3.4); this.flashLife = 1; this.burst('spark', 6, e.x2, e.y2, Math.sign(e.x - e.x2) * 3, -1, 3, 0.05, 0.3, this.floorUnder(e.x2, e.y2)); this.shake(Math.sign(e.x2 - e.x) * 0.1, 0); }
+    } else if (e.k === 'shot') { this.out.loud(e.x, e.y); this.town.birds.scare(e.x, e.y, 15); const o = this.rigs[e.g]; if (o) { jolt(o.b, 'hr', -7, 5); jolt(o.b, 'hl', -6, 3); jolt(o.b, 'neck', -3, 0); jolt(o.b, 'head', -3, 0); } if (e.g >= 0 && e.hit) this.hit = { x: e.x, y: e.y, g: e.g, tick: w.tick }; if (e.g === -1) { this.recoil = 1; const m = Math.hypot(e.x2 - e.x, e.y2 - e.y) || 1; this.lastShot = [(e.x2 - e.x) / m, (e.y2 - e.y) / m]; } this.shots.push({ x: e.x, y: e.y, x2: e.x2, y2: e.y2, t: 0 }); this.bullet = e; this.flash.position.set(e.x * S, e.y * S); this.flash.tint = 0xffe0a0; this.flash.scale.set(3.4); this.flashLife = 1; this.burst('spark', 6, e.x2, e.y2, Math.sign(e.x - e.x2) * 3, -1, 3, 0.05, 0.3, this.floorUnder(e.x2, e.y2)); this.shake(Math.sign(e.x2 - e.x) * 0.1, 0); }
     else if (e.k === 'beam') { this.beams.push({ x: e.x, y: e.y, x2: e.x2, y2: e.y2, t: 0, what: e.what }); if (e.what === 'line') this.burst('spark', 6, e.x2, e.y2, 0, -1, 3, 0.05, 0.3, this.floorUnder(e.x2, e.y2)); if (e.what === 'laser') { this.burst('spark', 26, e.x2, e.y2, Math.sign(e.x - e.x2) * 4, -2, 6, 0.06, 0.6, this.floorUnder(e.x2, e.y2)); this.shake(0.12, 0.05); } }
     else if (e.k === 'say') { this.says.get(e.g)?.txt.destroy(); const txt = new Text({ text: e.text, style: { fontFamily: 'Barlow Condensed', fontWeight: '700', fontSize: 17, fill: 0x141a2c }, resolution: 3 }); txt.anchor.set(0.5, 0.5); this.ui.addChild(txt); this.says.set(e.g, { t: 0, txt, k: 0 }); }
     else {
-      const f = this.floorUnder(e.x, e.y), v = e.v ?? 0;
+      const f = this.floorUnder(e.x, e.y), v = e.v ?? 0; { const R = e.name === 'land' || e.name === 'thump' ? (v > 2.5 ? 5 : 0) : SCARY[e.name] ?? 0; if (R) this.town.birds.scare(e.x, e.y, R); }
       if (e.name === 'land') { this.dipV += Math.min(34, 9 + v * 6); this.slam = v > 3.6 && Math.abs(w.hero.vx) < 3 ? 0.62 : 0; this.burst('dust', 4 + Math.round(v), e.x, e.y - 0.05, 0, -0.4, 2.6, 0.1, 0.4, f); if (v > 3) this.gust(e.x, e.y, v * 1.2); this.shake(0, Math.min(0.2, v * 0.022)); }
       if (e.name === 'boom' || e.name === 'flash') { const big = e.name === 'boom'; this.flash.position.set(e.x * S, e.y * S); this.flash.tint = big ? 0xffb060 : 0xffffff; this.flash.scale.set(big ? 9 : 14); this.flashLife = big ? 1.6 : 2.4; this.stars.push({ x: e.x, y: e.y, t: 0, big: big ? v * 0.55 : 1.4, col: big ? 0xff8a2a : 0xffffff }); if (big) { this.burst('spark', 50, e.x, e.y, 0, -3, 16, 0.08, 0.9, f); this.burst('dust', 50, e.x, e.y, 0, -1, 12, 0.4, 1.2, f); this.burst('wood', 26, e.x, e.y, 0, -4, 13, 0.14, 1.4, f); this.shake(0.3, 0.3); this.mount.rock(0.3 * T.shake); this.mount.push(0.06 * T.shake); } }
       if (e.name === 'smoke') this.burst('dust', 30, e.x, e.y, 0, 0, 9, 0.35, 0.8, f); if (e.name === 'phase') this.burst('spark', 16, e.x, e.y, 0, 0, 5, 0.05, 0.4, f); if (e.name === 'mind') { this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.5 }); this.burst('dust', 10, e.x, e.y, 0, 0, 3, 0.14, 0.5, f); } if (e.name === 'item') this.burst('spark', 16, e.x, e.y, 0, -2, 4, 0.05, 0.6, f);
@@ -389,6 +395,7 @@ case 'hang': return hangPose(h.x * h.f);
     if ((this.key.visible = !!this.cine)) { const q = this.cine!, to = { lit: 0, dim: 0.06, dark: 0.09 }[lightAt(w, q.x, q.y + 0.8)] * (1 + q.k * 0.7); this.key.position.set(this.cam.x * S, this.cam.y * S); this.key.alpha = lerp(this.key.alpha, to, 1 - Math.exp(-dt * 6)); }
     // rooms fade between lit and dark
     this.roomArt.forEach((r, i) => { r.level = lerp(r.level, w.lights[i] ? 1 : 0, 1 - Math.exp(-dt * 16)); r.lit.alpha = r.bulb.alpha = r.level; r.dark.alpha = (1 - r.level) * (r.open ? 0.45 : 0.8) * (this.cine ? 0.52 : 1); for (const s of r.spill) s.alpha = r.level * 0.24; });
+    this.sky.live(this.time); this.town.live(this.time); if (this.town.birds.live(gdt, w.hero.x, w.hero.y, Math.hypot(w.hero.vx, w.hero.vy) > 2.5)) this.flutter = true;
     this.out.draw(w, dt, gdt, this.cam.x, this.w / (2 * S * (this.cam.z || 1)) + 3); while (this.rigs.length < w.guards.length) this.rigs.push(rig(1, 0.1)); this.drawFixtures(w, gdt); this.drawGuards(w, al, gdt, dt); this.drawPal(w, al, gdt, dt); this.drawHero(w, hx, hy, gdt, dt, o.aim, o.gun ?? null); this.soul(w, dt); if (this.jet.t > 0) { this.jet.t -= gdt; const c = Math.cos(this.jet.a), s = Math.sin(this.jet.a); if (gdt > 0) this.foam(3, hx + c * 0.7, hy - 0.85 + s * 0.7, c * 15, s * 15, 3, 0.24, 1.1); } this.stuff = w.cars; this.sweep = (w.lv.out?.rail || w.lv.out?.road) && w.place?.go && !w.place.left ? heading(w.lv) * going(w) : 0; this.drawFx(gdt); this.hit2.back(this.backG, this.back2G.clear(), dt, gdt, this.fade); this.hit2.front(this.fxG); this.drawSmoke(w); this.drawAim(w, o); if (o.gun) this.drawShot(w, o.gun); for (const t of this.marks) t.visible = false; if (o.cast) { this.drawCast(w, o.cast); if (o.cast.plus) this.drawMarks(o.cast.plus); } this.bead(w);
     if (w.lv !== this.lv) { this.lv = w.lv; shell(w.lv, w.holes, this.shellG); } this.drawUi(w, al, dt, o.prompts); this.drawPlan(w);
     this.flashLife = Math.max(0, this.flashLife - gdt * 14 - dt * 2); this.flash.alpha = this.flashLife;
@@ -407,13 +414,14 @@ case 'hang': return hangPose(h.x * h.f);
     if (w.charge) { const c = w.charge, R = boomSize(w), on = Math.floor(this.time * 5) % 2 === 0; g.roundRect((c.x - 0.18) * S, (c.y - 0.12) * S, 0.36 * S, 0.22 * S, 4).fill(0x20242f).stroke({ width: 2, color: 0xffc400 }); g.circle(c.x * S, c.y * S, 0.05 * S).fill(on ? 0xff3b4e : 0x5a1520); if (on) g.circle(c.x * S, c.y * S, 0.3 * S).fill({ color: 0xff3b4e, alpha: 0.3 }); if (R.kill) g.circle(c.x * S, c.y * S, R.kill * S).fill({ color: C.danger, alpha: 0.1 }).stroke({ width: 3, color: C.danger, alpha: 0.75 }); g.circle(c.x * S, c.y * S, R.push * S).stroke({ width: 2, color: 0xffc400, alpha: 0.55 }); }
   }
   /** The car, and its lights. Slow enough not to strobe. */
-  private drawCar(w: World, g: Graphics) {
-    const p = w.lv.police, C2 = w.cops; if (!p || !C2 || p.air || (!C2.here && !(C2.eta > 0 && C2.eta < 2.6))) return; const k = C2.here ? 0 : C2.eta / 2.6, f = Math.sign((w.lv.building.x0 + w.lv.building.x1) / 2 - p.x) || 1, x = p.x + f * 1.5 - f * k * k * 22, al = 1, P = (l: number[], col: number, a = 1) => g.poly(l.map((v, i) => (i % 2 ? v * S : (x + v * f) * S))).fill({ color: col, alpha: a * al });
-    P([-2.1, -0.35, -2.1, -0.85, -1.5, -0.95, -1.0, -1.45, 0.6, -1.45, 1.15, -0.92, 2.0, -0.8, 2.1, -0.35], 0xe9eef8); P([-1.3, -0.95, -0.92, -1.35, -0.2, -1.35, -0.2, -0.95], 0x18233f); P([-0.08, -0.95, -0.08, -1.35, 0.52, -1.35, 0.96, -0.95], 0x18233f);
-    for (let i = 0; i < 10; i++) P([-2.05 + i * 0.41, -0.78, -1.64 + i * 0.41, -0.78, -1.64 + i * 0.41, -0.6, -2.05 + i * 0.41, -0.6], i % 2 ? 0x2456c8 : 0xffd83a);
-    for (const q of [-1.3, 1.3]) g.circle((x + q * f) * S, -0.32 * S, 0.33 * S).fill({ color: 0x0b0d14, alpha: al }).circle((x + q * f) * S, -0.32 * S, 0.15 * S).fill({ color: 0x9aa6b8, alpha: al });
-    const on = Math.sin(this.time * 7) > 0; for (const [q, c, l] of [[-0.42, 0x3b7bff, on], [0.02, 0xff3b4e, !on]] as const) { P([q, -1.45, q + 0.36, -1.45, q + 0.32, -1.6, q + 0.04, -1.6], l ? c : 0x26304e); if (l) for (const R of [0.3, 0.6, 1, 1.5, 2.1, 2.8, 3.6]) g.circle((x + (q + 0.18) * f) * S, -1.55 * S, R * S).fill({ color: c, alpha: 0.045 * al }); }
+  /** Theirs, and what's on the roof of it. */ private squad: { root: Container; car: Motor; lights: Graphics; glow: Sprite; at: number } | null = null;
+  private drawCar(w: World, dt: number) {
+    const p = w.lv.police, C2 = w.cops, on = !!p && !!C2 && !p.air && (C2.here || (C2.eta > 0 && C2.eta < 2.6)); if (this.squad) this.squad.root.visible = on; if (!on || !p || !C2) return;
+    if (!this.squad) { const car = new Motor('hatch', 0xe9eef8, 0xb9c4dc, 0).car(0, '').squad(), root = new Container(), lights = new Graphics(), glow = new Sprite(glowTex()); car.root.pivot.x = 2.15 * S; lights.blendMode = 'add'; glow.anchor.set(0.5); glow.blendMode = 'add'; glow.width = 12 * S; glow.height = 6.4 * S; glow.position.set(-0.4 * S, -2 * S); root.addChild(glow, car.root, lights); this.out.rides.addChild(root); this.squad = { root, car, lights, glow, at: NaN }; }
+    const q = this.squad, k = C2.here ? 0 : C2.eta / 2.6, f = Math.sign((w.lv.building.x0 + w.lv.building.x1) / 2 - p.x) || 1, x = p.x + f * 1.5 - f * k * k * 22, gone = Number.isNaN(q.at) ? 0 : (x - q.at) * f; q.at = x; this.wheel += gone / 0.33; q.root.position.set(x * S, 0); q.root.scale.set(f, 1); q.car.root.rotation = C2.here ? 0 : 0.02 * Math.min(1, k * 3) * -1 + (k < 0.25 ? 0.035 * Math.sin((k / 0.25) * Math.PI) : 0); q.car.live(this.time, dt, this.wheel, false, false, k > 0 && k < 0.35); if (C2.here) q.car.empty();
+    const d = new Draw(q.lights.clear()), blue = Math.sin(this.time * 9) > 0; q.glow.tint = blue ? 0x3b7bff : 0xff3b4e; q.glow.alpha = 0.34 + 0.12 * Math.abs(Math.sin(this.time * 9)); d.r(-0.86, -1.68, 0.46, 0.12, blue ? 0x5a1a24 : 0xff6a78).r(-0.34, -1.68, 0.46, 0.12, blue ? 0x7aa8ff : 0x14264e);
   }
+  private wheel = 0; /** Something's just taken off. */ flutter = false;
   /** What you came for, and bombs. */
   /** The Landlord's cameras: one in every room on a floor that still has power. The one that's found you follows you. */
   private drawEyes(w: World, g: Graphics) {
@@ -482,7 +490,7 @@ case 'hang': return hangPose(h.x * h.f);
       if (q[0] <= 0) { R(d.x - 0.08, y, 0.16, d.h, 0x8a5434); R(d.x - 0.08, y, 0.04, d.h, 0xb4754a); R(d.x - 0.13, d.y - 1.08, 0.26, 0.07, 0xe9c476); }
       else { const a = d.x + s.dir * (0.08 * k - 0.08 * (1 - k)), b = d.x + s.dir * (0.08 + 0.7 * k); g.poly([a * S, y * S, b * S, (y + 0.1 * k) * S, b * S, (d.y + 0.03 * k) * S, a * S, d.y * S]).fill({ color: mix(0x8a5434, 0x7a4a30, k), alpha: 1 - 0.08 * k }).stroke({ width: 2, color: 0x4a2c1f }); g.circle((b - s.dir * 0.12 * k) * S, (d.y - 1.04) * S, 0.05 * S).fill(0xe9c476); }
     });
-    this.drawCar(w, g); this.drawItems(w, g); this.drawIce(w, g); w.lv.rooms.forEach((r, i) => { R(r.sw - 0.07, r.y1 - 1.42, 0.14, 0.2, 0xe9e2d0); R(r.sw - 0.025, r.y1 - (w.lights[i] ? 1.4 : 1.33), 0.05, 0.08, w.lights[i] ? 0xffb43a : 0x4a5674); });
+    this.drawCar(w, dt); this.drawItems(w, g); this.drawIce(w, g); w.lv.rooms.forEach((r, i) => { R(r.sw - 0.07, r.y1 - 1.42, 0.14, 0.2, 0xe9e2d0); R(r.sw - 0.025, r.y1 - (w.lights[i] ? 1.4 : 1.33), 0.05, 0.08, w.lights[i] ? 0xffb43a : 0x4a5674); });
   }
 
   private drawGuards(w: World, al: number, gdt: number, dt: number) {

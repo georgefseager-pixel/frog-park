@@ -234,6 +234,7 @@ function frame(now: number) {
   if (!still) { g = beat.take(dt) * scale; if (!beat.held && (pend.leap || pend.shoot || pend.draw || pend.cast || pend.pick) && acc < DT) acc = DT; acc += g; let n = 0; while (acc >= DT && n++ < 5) { acc -= DT; tick(); if (beat.held) { acc = Math.min(acc, DT * 0.1); break; } } if (n >= 5) acc = 0; const m = beat.reach(acc, DT, dt); acc += m; g += m; }
   const thrown = live && input.aim && casting() && (w.hero.tool === 'force' || w.hero.grip >= 0) ? throwForecast(w, castVec(input.aim)) : null, aim = thrown ?? (live && input.aim && !casting() && !w.hero.gun && canLeap(w.hero) ? look(input.aim) : null), shot = live && input.aim && canShoot(w.hero) ? sight(input.aim) : null; shown = prompts();
   scene.draw(w, Math.min(1, acc / DT), dt, g, { aim, gun: shot, cast: castView() ?? (mode === 'play' && w.hero.tool === 'row' && canCast(w.hero) ? { k: 'row', a: w.hero.first, b: -1, x: NaN, y: 0, ids: [] } : null), prompts: shown, slow: slow ? 1 : 0 }); app.renderer.render(app.stage);
+  if (scene.flutter) { scene.flutter = false; snd.play('flutter'); }
   if ((chopT -= dt) <= 0 && scene.out.chop > 0.02 && mode !== 'paused') { chopT = 0.095; snd.play('chop', scene.out.chop); }
   scene.plan = mode === 'plan'; $('slow').style.opacity = slow || (live && w.bead) ? '1' : '0'; hud(); teachStep(dt);
   if ((liveT += dt) > 4 && real && (mode === 'play' || mode === 'plan')) { liveT = 0; saveLive(); }

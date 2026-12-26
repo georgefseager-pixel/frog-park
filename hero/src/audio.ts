@@ -120,6 +120,7 @@ export class Sound {
       case 'parry': this.n(0.07, 'highpass', 3500, 6000, 0.5); this.o('triangle', 1250, 1180, 0.25, 0.3); this.o('sine', 110, 50, 0.16, 0.5); break;
       case 'toss': case 'roll': case 'whiff': this.n(0.18, 'bandpass', 700, 1700, 0.35); break;
       case 'guise': this.n(0.12, 'highpass', 1500, 3200, 0.3); this.n(0.14, 'highpass', 1900, 3800, 0.3, 0.14); break;
+      case 'flutter': for (let i = 0; i < 9; i++) this.n(0.05, 'bandpass', 900 + Math.random() * 500, 420, 0.13 * (1 - i / 11), 1.1, i * 0.052 + Math.random() * 0.012); this.o('sine', 520 + r * 60, 410, 0.12, 0.03, 0.05); break;
       case 'chop': this.n(0.07, 'lowpass', 260, 90, 0.5 * v * v, 1); this.o('sine', 62, 40, 0.07, 0.4 * v * v); break;
       case 'ropes': this.n(0.9, 'bandpass', 900, 400, 0.18, 2); break;
       case 'iced': this.n(0.4, 'highpass', 4000, 7000, 0.25); this.o('triangle', 1760, 2637, 0.25, 0.12); break;

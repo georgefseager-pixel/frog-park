@@ -6,7 +6,7 @@ import { OPEN } from '../sim/out';
 import { dress, lamp, Lit, painting, pick, USUAL, vanSays } from './decor';
 import { crown, Draw, FURNITURE } from './furniture';
 import { Motor } from './vehicles';
-export { S };
+export { S, beamTex };
 export const C = { ink: 0x070b18, slab: 0x0d1426, edge: 0x24345c, mint: 0x2ff3d0, danger: 0xff3b4e, warn: 0xffc24a, paper: 0xf1ead9 };
 
 function canvasTex(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): Texture {
@@ -18,6 +18,8 @@ export const glowTex = once(() => canvasTex(128, 128, (c) => { const g = c.creat
 const softTex = (w: number, h: number, f: (x: number, y: number) => number) => once(() => canvasTex(w, h, (c) => { const q = c.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * 4; q.data[o] = q.data[o + 1] = q.data[o + 2] = 255; q.data[o + 3] = 255 * Math.max(0, Math.min(1, f((x + 0.5) / w, (y + 0.5) / h))); } c.putImageData(q, 0, 0); }));
 const smooth = (a: number, b: number, v: number) => { const k = Math.max(0, Math.min(1, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
 const beam = (top: number, k: number) => softTex(160, 128, (x, y) => { const half = top + (0.46 - top) * y, e = 0.02 + 0.05 * y; return k * (1 - y) * smooth(0, 0.09, y) * smooth(half + e, half - e, Math.abs(x - 0.5)); }), beamTex = beam(0.1, 0.75), wideTex = beam(0.2, 0.6);
+/** Nothing at the top, thick at the bottom. */
+export const hazeTex = softTex(4, 64, (_x, y) => y * y * (3 - 2 * y));
 const spillTex = softTex(128, 96, (x, y) => { const t = 0.16 - 0.14 * x, b = 0.72 + 0.26 * x, e = 0.02 + 0.05 * x; return 0.55 * (1 - x) * smooth(t - e, t + e, y) * smooth(b + e, b - e, y); });
 
 const PAL: Record<string, [number, number, number]> = { // wall, wainscot, detail
@@ -27,26 +29,7 @@ const PAL: Record<string, [number, number, number]> = { // wall, wainscot, detai
   panel: [0x8a5536, 0x663a25, 0xb4794f], dining: [0x8f3340, 0x5d2230, 0xc05c62], library: [0x3f6650, 0x5b3423, 0x5f8a70], cave: [0x7a6458, 0x5a473f, 0x9a8272], nursery: [0xc9a7c4, 0x9f7f9f, 0xe6cbe2], sand: [0xd9b778, 0xb08a4c, 0xf0d9a4], club: [0x43265f, 0x2c1842, 0x6d3f96], ward: [0xbfdcd3, 0x7fb3a6, 0xe4f3ee],
   raw: [0x59617a, 0x454c63, 0x79829c], deck: [0x31466e, 0x25365a, 0x5a70ac], yard: [0x31466e, 0x25365a, 0x5a70ac], midway: [0x4a3a6e, 0x382b58, 0x7a62a8], wagon: [0x31466e, 0x25365a, 0x5a70ac], coach: [0x7c4a3a, 0x54302a, 0xb0745a], container: [0x3f7060, 0x2f564a, 0x5c9482], tent: [0xb8434f, 0x8f2f3c, 0xe0cba0],
 };
-const skyTex = once(() => canvasTex(8, 512, (c) => { const g = c.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#060a1a'); g.addColorStop(0.5, '#101c3d'); g.addColorStop(0.82, '#25356a'); g.addColorStop(1, '#46508a'); c.fillStyle = g; c.fillRect(0, 0, 8, 512); }));
-export function sky(lv: Level): { root: Container; far: Container; mid: Container } {
-  const root = new Container(), far = new Container(), mid = new Container();
-  const bg = new Sprite(skyTex());
-  const wide = Math.max(180, lv.building.x1 + 150); bg.position.set(-70 * S, -34 * S); bg.width = wide * S; bg.height = 36 * S; root.addChild(bg);
-  let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const st = new Graphics(); for (let i = 0; i < wide / 2; i++) st.circle((-50 + r() * (wide - 50)) * S, (-32 + r() * 18) * S, 0.6 + r() * 1.2).fill({ color: 0xcfe0ff, alpha: 0.2 + r() * 0.5 }); far.addChild(st);
-  const moon = new Sprite(glowTex()); moon.anchor.set(0.5); moon.position.set(5 * S, -20.6 * S); moon.scale.set(7); moon.alpha = 0.35; moon.tint = 0xbcd0ff; far.addChild(moon);
-  far.addChild(new Graphics().circle(5 * S, -20.6 * S, 1.6 * S).fill(0xe9eefc).circle(4.4 * S, -21 * S, 0.3 * S).fill(0xd3dbf2).circle(5.6 * S, -20.1 * S, 0.45 * S).fill(0xd3dbf2));
-  const city = (c: Container, col: number, base: number, hMin: number, hMax: number, win: number) => {
-    const g = new Graphics();
-    for (let x = -60; x < 90;) { const w = 3 + r() * 5, h = hMin + r() * (hMax - hMin); g.rect(x * S, (base - h) * S, w * S, (h + 6) * S).fill(col);
-      if (r() < 0.35) g.rect((x + w / 2) * S, (base - h - 1.6) * S, 0.08 * S, 1.6 * S).fill(col); if (r() < 0.3) g.rect((x + w * 0.2) * S, (base - h - 0.7) * S, w * 0.35 * S, 0.7 * S).fill(col);
-      const cool = r() < 0.22, tall = r() < 0.4; for (let yy = 0.5; yy < h - 0.6; yy += 0.62) for (let xx = 0.32, q = r() < 0.12 ? 0.75 : 0.13; xx < w - 0.4; xx += 0.46) if (r() < q) g.rect((x + xx) * S, (base - h + yy) * S, (tall ? 0.13 : 0.2) * S, (tall ? 0.32 : 0.2) * S).fill({ color: cool ? 0x9fd0ff : 0xffcf7a, alpha: win * (0.35 + r() * 0.75) });
-      x += w + (r() < 0.3 ? 1.5 : 0.1); }
-    c.addChild(g);
-  };
-  if (!lv.out?.rail && !lv.out?.road) { city(far, 0x1b2a55, 0, 9, 21, 0.35); city(mid, 0x121c3d, 0, 5, 15, 0.55); } root.addChild(far, mid); return { root, far, mid };
-}
-
+export const skyTex = once(() => canvasTex(8, 512, (c) => { const g = c.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#060a1a'); g.addColorStop(0.5, '#101c3d'); g.addColorStop(0.82, '#25356a'); g.addColorStop(1, '#46508a'); c.fillStyle = g; c.fillRect(0, 0, 8, 512); }));
 /** Night coming down over a stretch of open ground: thick at the bottom, nothing at the top, soft at both ends. */
 const duskTex = once(() => canvasTex(128, 64, (c) => { const i = c.createImageData(128, 64); for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) { const a = Math.min(1, y / 26), b = Math.min(1, x / 12, (127 - x) / 12), s = (v: number) => v * v * (3 - 2 * v), q = (y * 128 + x) * 4; i.data[q] = 10; i.data[q + 1] = 16; i.data[q + 2] = 36; i.data[q + 3] = 255 * s(a) * s(b); } c.putImageData(i, 0, 0); }));
 export interface RoomArt { room: Room; lit: Container; dark: Container; level: number; spill: Sprite[]; bulb: Graphics; /** No walls: it never gets that dark. */ open: boolean }
@@ -129,12 +112,6 @@ export function stairs(lv: Level): Graphics {
 /** Walls, floors, street and neighbours: near-black, with a moonlit edge. */
 export function shell(lv: Level, holes: Rect[] = [], g = new Graphics()): Graphics {
   const B = lv.building, R = (x0: number, y0: number, x1: number, y1: number, c: number) => g.rect(x0 * S, y0 * S, (x1 - x0) * S, (y1 - y0) * S).fill(c); g.clear();
-  for (const s of lv.solids) if (s.k === 'ground') { R(s.x0, s.y0, s.x1, s.y1 + 8, 0x080c1a); R(s.x0, s.y0, s.x1, s.y0 + 0.08, 0x33457a); }
-  for (const s of lv.solids) if (s.k === 'out') {
-    R(s.x0, s.y0, s.x1, s.y1, 0x0b1122);
-    let k = 3; for (let y = s.y0 + 0.9; y < s.y1 - 1.2; y += 1.7) for (let x = s.x0 + 1; x < s.x1 - 1; x += 1.9) { k = (k * 31 + 7) % 97; g.rect(x * S, y * S, 0.8 * S, 1 * S).fill(k % 7 === 0 ? { color: 0xffbe68, alpha: 0.55 } : 0x141d38); }
-    R(s.x0, s.y0, s.x1, s.y0 + 0.09, 0x41578f); if (s.x1 <= B.x0) R(s.x1 - 0.06, s.y0, s.x1, s.y1, 0x24345c); else R(s.x0, s.y0, s.x0 + 0.06, s.y1, 0x24345c);
-  }
   for (const h of holes) { R(h.x0, h.y0, h.x1, h.y1, 0x1a1420); }
   for (const s of lv.solids) if (s.k === 'slab' || s.k === 'wall') R(s.x0, s.y0, s.x1, s.y1, C.slab);
   for (const s of lv.solids) {
