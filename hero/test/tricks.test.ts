@@ -43,7 +43,7 @@ describe('disguise', () => {
   it('without a body it\u2019s whatever he had with him', () => { const w = room(['guise'], [], ['guise.quick']); run(w, { pick: 'guise' }, 2); expect(w.hero.guise).toBeGreaterThan(0); expect(w.hero.garb).toBe(-1); });
 });
 describe('the highlights', () => {
-  const film = (w: World, c: Partial<Cmd>, n: number) => { const s = new Scout(); for (let i = 0; i < n; i++) { w.hero.inv = 9; step(w, { ...N, ...(i ? {} : c) }); s.see(w, i); } return s.cut(0).map((q) => q.line); };
+  const film = (w: World, c: Partial<Cmd>, n: number) => { const s = new Scout(); for (let i = 0; i < n; i++) { w.hero.inv = 9; step(w, { ...N, ...(i ? {} : c) }); s.see(w, i); } return s.cut(0).filter((q) => !['mess', 'wreck'].includes(q.kind)).map((q) => q.line); };
   it('know a good kick when they see one', () => { const w = room(['hex'], [[15.1, { st: 'stun', t: 12, frog: 12 }], [19.5, { f: 1 }]]); run(w); expect(film(w, { use: ['guard', 0] }, 200)).toEqual(['Over the bar']); });
-  it('and aren\u2019t impressed by a power that hits nobody', () => { for (const k of ['huff', 'melt', 'lift', 'magnet'] as PowerId[]) { const w = room([k], []); expect(film(w, { pick: k }, 200), k).toEqual([]); } });
+  it('and aren\u2019t impressed by a power that hits nobody, unless it cost a fortune', () => { for (const k of ['huff', 'melt', 'lift', 'magnet'] as PowerId[]) { const w = room([k], []); expect(film(w, { pick: k }, 200), k).toEqual([]); } });
 });

@@ -100,12 +100,12 @@ export const POWERS: Record<PowerId, Power> = {
   row: { from: 'skill', name: 'Debate', family: 'control', use: 'aim', big: true, does: 'Two men argue about you until it comes to blows. Everyone else comes to watch.', catch: '', how: '<b>Drag</b> from one man to another', suits: ['guise', 'talk'] },
   breath: { from: 'skill', name: 'One breath', family: 'move', use: 'aim', big: true, does: 'Walk past everyone in front of you. A moment later, they all fall over.', catch: '', how: '<b>Drag</b> left or right', suits: ['nerve', 'roll'] },
 };
-/** Uses in a call. Anything that isn't here recharges: ways of getting about, and small tricks. Nothing that beats a man for you does. */
+/** Uses in a call. Two, if it can empty a room or get you out of anything; three, if it's one man at a time or it still leaves you something to do. Anything that isn't here recharges: ways of getting about, and small tricks. */
 export const AMMO: Partial<Record<PowerId, number>> = {
-  smoke: 3, blade: 4, bomb: 2, decoy: 3, armour: 2, magnet: 2, rocket: 2, bang: 3, lucky: 3,
-  laser: 2, ice: 3, swap: 4, lift: 2, abduct: 3, forget: 3, stop: 1, sham: 3, coin: 4, pan: 3, chair: 1, clip: 2, trip: 1, drone: 2, speed: 2, blast: 4, field: 2, volt: 3, phase: 3, rewind: 2, grow: 2, shrink: 3, melt: 2,
+  smoke: 3, blade: 3, bomb: 2, decoy: 3, armour: 2, magnet: 2, rocket: 2, bang: 3, lucky: 3,
+  laser: 2, ice: 3, swap: 2, lift: 2, abduct: 3, forget: 2, stop: 1, sham: 2, coin: 4, pan: 3, chair: 1, clip: 2, trip: 2, drone: 2, speed: 2, blast: 3, field: 2, volt: 3, phase: 3, rewind: 2, grow: 2, shrink: 3, melt: 2,
   sense: 1, box: 3, huff: 2, herd: 1, soul: 2, hole: 1, rang: 2, sink: 3, wet: 2,
-  hide: 3, mind: 2, hush: 3, raise: 2, hex: 3, link: 2, drain: 2, web: 4, roar: 2, lunge: 4, wolf: 2, bees: 3, regrow: 1, bull: 3,
+  hide: 3, mind: 2, hush: 3, raise: 2, hex: 3, link: 2, drain: 2, web: 3, roar: 2, lunge: 3, wolf: 2, bees: 3, regrow: 1, bull: 3,
 };
 /** Everything there is, whether or not anybody has taught it to you. */
 /** Trained heroes don't recharge either: they start with two moves, and an unseen takedown earns one more, once a call for each skill. */
