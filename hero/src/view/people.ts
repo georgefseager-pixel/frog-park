@@ -59,7 +59,7 @@ function face(h: Pin, tone: number, m: Mood, brow: number, shut: boolean, masked
   else switch (m) {
     case 'dead': h.l(0.017, INK, 0.045, 0.038, 0.095, -0.012).l(0.017, INK, 0.045, -0.012, 0.095, 0.038); break;
     case 'out': h.l(0.017, INK, 0.042, 0.014, 0.07, 0.0, 0.1, 0.012); break;
-    case 'dazed': h.o(0.07, 0.014, 0.026, 0.012, INK); break;
+    case 'dazed': h.l(0.017, INK, 0.05, 0.036, 0.096, 0.013, 0.05, -0.01); break;
     case 'shock': h.c(0.07, 0.018, 0.041, 0xffffff).c(0.084, 0.016, 0.018, INK); break;
     case 'worry': h.c(0.072, 0.012, 0.029, 0xffffff).c(0.08, 0.006, 0.016, INK); break;
     default: h.c(0.074, 0.012, 0.02, INK);

@@ -38,6 +38,8 @@ describe('every power on a man in every state', () => {
       if (upright(m) && m.st !== 'away' && m.stair < 0 && !free(w, m.x, m.y - 0.02, 1)) wrong.add(`${k}: ends up in a wall`); if (!Number.isFinite(m.x + m.y)) wrong.add(`${k}: is nowhere`); if (o?.cop && !YOURS.includes(k) && (mood(w) < 0 || w.stats.copDown + w.stats.copKill)) wrong.add(`${k}: picks on the police`);
     } expect([...wrong]).toEqual([]);
   });
+  it('nobody who\u2019s frozen solid gets called out, or thinks anything', () => { for (const k of ['duel', 'mind'] as PowerId[]) for (const s of ['frozen', 'webbed']) { const [w, g] = room([k], { ...MEN[s][0] }), n = w.hero.focus, a = w.hero.ammo[k]; use(w, k, g); expect([k, s, g.st, g.mind > 0, w.hero.focus, w.hero.ammo[k]]).toEqual([k, s, 'stun', false, n, a]); } });
+  it('you can turn into a giant in mid-air, even with your head on the ceiling', () => { const [w] = room(['fly', 'grow'], HOT); go(w, { pick: 'fly' }); go(w, { my: -1 }, 60); expect(w.hero.st).toBe('fly'); go(w, { pick: 'grow' }); expect([w.hero.giant > 0, w.hero.st]).toEqual([true, 'air']); });
   it('two men you brought back don\u2019t fight each other', () => {
     const [w, a] = room([], { st: 'stun', t: 0, mind: 15, risen: true }), b = w.guards[4]; Object.assign(b, { ...a, id: 4, x: 18.5, px: 18.5 }); go(w, {}, 400); expect([a.st, b.st]).toEqual(['stun', 'stun']);
   });
