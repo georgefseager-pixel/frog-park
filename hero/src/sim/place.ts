@@ -1,3 +1,4 @@
+import { getUp } from './chair';
 import { isDying } from './mend';
 import type { Level, Rect, Solid } from './level';
 import { bridgeAt, mood, PARTS, rearOf, rigAt, ROAD, TAR, traffic, type Road } from './road';
@@ -35,7 +36,7 @@ export const ducking = (w: World, g: Guard) => w.lv.out?.road ? g.y - 1.7 < w.lv
 export const windy = (w: World) => !!w.lv.out?.rail && w.hero.y < -2 && roomAt(w.lv, w.hero.x, w.hero.y - 0.8) < 0;
 /** Off the train, or swept off it: you catch hold at the back, the worse for it. Unless you fell, and you've got something to catch it with. */
 function thrown(w: World, dir: number, fell = false) {
-  const h = w.hero, r = w.lv.out!.rail!, was = h.wounds, p = w.lv.pipes[r.back.pipe], line = fell ? (['hook', 'web'] as const).find((k) => h.kit.includes(k) && !((h.wait[k] ?? 0) > 0)) : undefined; if (w.ghost) { w.place!.off = true; return; } if (h.g >= 0) letGo(w);
+  const h = w.hero, r = w.lv.out!.rail!, was = h.wounds, p = w.lv.pipes[r.back.pipe], line = fell ? (['hook', 'web'] as const).find((k) => h.kit.includes(k) && !((h.wait[k] ?? 0) > 0)) : undefined; if (w.ghost) { w.place!.off = true; return; } if (h.g >= 0) letGo(w); if (h.seat >= 0) getUp(w);
   if (line) { h.wait[line] = line === 'hook' ? T.hookWait : T.webWait; w.ev.push({ k: 'beam', what: line === 'hook' ? 'line' : 'web', x: h.x, y: h.y - 0.8, x2: p.x, y2: -1.9 }); fx(w, line, h.x, h.y - 1); } else hurt(w, dir); const q = w.place!, dead = (h.st as string) === 'dead'; if (dead) q.by = 'tunnel';
   if (!dead) h.st = 'air'; Object.assign(h, { pipe: -1, t: 0, leapt: false, glide: 0, rush: 0, roll: 0, haste: 0, tool: null, h: 0.6 }); if (h.wounds !== was || dead) fx(w, 'tunnelhit', h.x, h.y - 1);
   if (line) grab(w, Math.min(0.9, Math.max(0.3, Math.abs(p.x - h.x) / 30))); else { q.sw = 1; q.swt = 0; h.vx = dir * SWEPT; h.vy = fell ? 0 : -1.5; }
@@ -87,7 +88,7 @@ function train(w: World, dt: number) {
   if (n >= 0 && r.tunnels[n] - p.t < WARN && p.warned !== n) { p.warned = n; fx(w, 'horn', h.x, h.y); const g = w.guards.find((o) => upright(o) && o.y < -1 && roomAt(w.lv, o.x, o.y - 0.8) < 0); if (g) say(w, g, 'Tunnel!'); }
   if (!p.on && p.t >= r.stop) { p.on = true; if (!w.cleared && !w.over && !w.ghost) { fx(w, 'boarding', r.on.x, r.on.y); const s = r.on.x + r.f * 2.7; for (let i = 0; i < r.more; i++) { const x = r.on.x + r.f * i * 0.35, g = recruit(w.lv, w.city, { kind: i % 2 ? 'thug' : 'gun', x, y: 0, f: r.f, a: Math.min(s - r.f * 0.8, s + r.f * 5), b: Math.max(s - r.f * 0.8, s + r.f * 5), wait: 2 + i }, w.guards.length); Object.assign(g, { st: 'search', wary: 1, urge: 0, t: -6, delay: 0.5 + i * 0.7, tx: s + r.f * (14 + i * 9), ty: 0 }); w.guards = [...w.guards, g]; if (!i) say(w, g, 'We got your message.'); } } }
   // nobody who comes off it keeps up with it
-  if (go > 0.05) for (const g of w.guards) if (g.y > 1 && g.st !== 'away' && g.gone <= 0 && g.st !== 'pinned' && g.st !== 'held' && Math.abs(g.x) < 200) { if (upright(g)) knockOut(w, g, false); g.found = true; g.x -= r.f * SPEED * go * dt; }
+  if (go > 0.05) for (const g of w.guards) if (g.y > 1 && g.st !== 'away' && g.gone <= 0 && g.st !== 'pinned' && g.st !== 'held' && Math.abs(g.x) < 200) { if (upright(g)) knockOut(w, g, false); g.found = true; g.x -= r.f * SPEED * go * dt; } if (go > 0.05) for (const q of w.chairs) if (q.y > 1 && h.seat !== q.id) q.x -= r.f * SPEED * go * dt;
   if (p.sw) return; if (h.st === 'dead' && h.y > 1.1 && !p.left) { p.left = true; h.vx = 0; } if (w.over || h.st === 'dead') return;
   if (h.st === 'air' && windy(w) && h.crawl <= 0) h.vx -= r.f * go * dt * (h.glide > 0 ? 9 : 3);
   if (h.y > 1.1 && h.haste <= 0 && h.st !== 'fly' && (go > 0.3 || w.done || w.cleared)) { if ((w.done || w.cleared) && behind(w)) { if (w.ghost) p.off = false; else leapOff(w, false); } else if (go > 0.3) thrown(w, -r.f, true); return; } // the ground's doing sixty
@@ -102,15 +103,16 @@ function holding(w: World, x: number): number {
 /** Everything where it is now, and whoever's on it with it. */
 function motorway(w: World, r: Road, dt: number): Solid[] {
   const p = w.place!, h = w.hero, on = p.sw ? -1 : holding(w, h.x), was = p.t - (p.go ? dt : 0), l = traffic(r, p.t), by = r.cars.map((c) => rearOf(c, p.t) - rearOf(c, was));
+  const clip = (b: { x: number; y: number }, tall: number) => { for (const s of l) if (b.x + HW > s.x0 && b.x - HW < s.x1 && b.y > s.y0 + 0.12 && b.y - tall < s.y1) { const left = Math.abs(b.x + HW - s.x0) < Math.abs(b.x - HW - s.x1), X = left ? s.x0 - HW : s.x1 + HW; if (Math.abs(X - b.x) < 0.6) b.x = X; } }; // it runs into you
   const rider = (b: { x: number; y: number }) => w.cars.find((s) => Math.abs(b.y - s.y0) < 0.1 && b.x > s.x0 - HW && b.x < s.x1 + HW)?.n ?? -1, shift = <T extends { x: number; y: number }>(b: T): T => { const n = rider(b); return n < 0 || !by[n] ? b : { ...b, x: b.x + by[n] }; };
-  for (const g of w.guards) if (g.y < TAR - 0.1 && g.st !== 'away' && !g.rope) { const n = rider(g); if (n >= 0) g.x += by[n]; } for (const q of team(w)) { const n = rider(q); if (n >= 0) { q.x += by[n]; for (const o of q.path) if (rider(o) === n) o.x += by[n]; } } for (const q of w.goats) { const n = rider(q); if (n >= 0 && w.hero.mount !== q.id) q.x += by[n]; } for (const q of w.chairs) { const n = rider(q); if (n >= 0 && w.hero.seat !== q.id) q.x += by[n]; else if (q.y > TAR - 0.15) q.x -= ROAD * dt; } if (w.charge) w.charge = shift(w.charge); if (w.decoy) w.decoy = shift(w.decoy);
+  for (const g of w.guards) if (g.y < TAR - 0.1 && g.st !== 'away' && !g.rope) { const n = rider(g); if (n >= 0) g.x += by[n]; } for (const q of team(w)) { const n = rider(q); if (n >= 0) { q.x += by[n]; for (const o of q.path) if (rider(o) === n) o.x += by[n]; } } for (const q of w.goats) { const n = rider(q); if (n >= 0 && w.hero.mount !== q.id) q.x += by[n]; } for (const q of w.chairs) { const n = rider(q); if (n >= 0 && w.hero.seat !== q.id) q.x += by[n]; else if (q.y > TAR - 0.15) q.x -= ROAD * dt; if (w.hero.seat !== q.id) clip(q, 0.95); } if (w.charge) w.charge = shift(w.charge); if (w.decoy) w.decoy = shift(w.decoy);
   if (on >= 0) { const d = by[on]; h.x += d; h.mx0 += d; h.mx1 += d; p.rv = d / DT; } else if (p.ride >= 0 && h.st === 'air') h.vx += p.rv; // you leave with whatever it was doing
-  if (on < 0 && !p.sw && !p.left && h.st !== 'dead') for (const s of l) if (h.x + HW > s.x0 && h.x - HW < s.x1 && h.y > s.y0 + 0.12 && h.y - h.h < s.y1) { const left = Math.abs(h.x + HW - s.x0) < Math.abs(h.x - HW - s.x1), X = left ? s.x0 - HW : s.x1 + HW; if (Math.abs(X - h.x) < 0.6) h.x = X; } // it runs into you
+  if (on < 0 && !p.sw && !p.left && h.st !== 'dead') clip(h, h.h);
   p.ride = on; if (!w.ghost && p.go) r.cars.forEach((c, i) => { const m = mood(c, p.t); if (m && !mood(c, was) && Math.abs(rearOf(c, p.t) + c.L / 2 - h.x) < 16) fx(w, m < 0 ? 'brakes' : 'revs', rearOf(c, p.t) + (m < 0 ? 0 : c.L), 0.4, i); }); return l;
 }
 /** You come off it: rolled along the tarmac till the next small one behind scoops you up. */
 function spilled(w: World, up = false) {
-  const h = w.hero, p = w.place!, r = w.lv.out!.road!; if (!up && (w.done || w.cleared) && behind(w)) { if (w.ghost) p.off = false; else leapOff(w, false); return; } if (w.ghost) { p.off = true; return; } const had = h.wounds; if (up && h.inv > 0) return; if (h.g >= 0) letGo(w);
+  const h = w.hero, p = w.place!, r = w.lv.out!.road!; if (!up && (w.done || w.cleared) && behind(w)) { if (w.ghost) p.off = false; else leapOff(w, false); return; } if (w.ghost) { p.off = true; return; } const had = h.wounds; if (up && h.inv > 0) return; if (h.g >= 0) letGo(w); if (h.seat >= 0) getUp(w);
   hurt(w, -1); if ((h.st as string) === 'dead') { p.by = 'road'; h.vx = -SWEPT; return; } if (up && h.wounds === had) return; p.spills++; p.pick = 0; r.cars.forEach((c, i) => { if (rearOf(c, p.t) + PARTS[c.k].on[0] < h.x - 0.5) p.pick = i; });
   Object.assign(h, { st: 'air', pipe: -1, t: 0, leapt: false, glide: 0, rush: 0, roll: 0, haste: 0, tool: null, h: 0.6, vx: -SWEPT, vy: -2 }); p.ride = -1; p.sw = 1; p.swt = 0; fx(w, 'tunnelhit', h.x, h.y - 0.4);
 }

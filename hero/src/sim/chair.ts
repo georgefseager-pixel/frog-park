@@ -13,7 +13,7 @@ const still = (q: Chair) => Math.abs(q.vx) < 1.2 && q.stair < 0;
 export const chairNear = (w: World): Chair | null => { const h = w.hero; return (h.seat < 0 && h.st === 'ground' && w.chairs.filter((q) => still(q) && q.who < 0 && Math.abs(q.y - h.y) < 0.6 && Math.abs(q.x - h.x) < T.chairNear && clear(w, h.x, h.y - 0.5, q.x, q.y - 0.5)).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]) || null; };
 /** Get one out, or take hold of the one you've got. */
 export function takeChair(w: World) {
-  const h = w.hero, no = () => fx(w, 'empty', h.x, h.y - 1); if (h.seat >= 0) return getUp(w); if (h.tool === 'chair') { h.tool = null; fx(w, 'pick', h.x, h.y - 1); return; } if (h.st !== 'ground' || h.box || h.mount >= 0 || !under(w, h.x, h.y)) return no();
+  const h = w.hero, no = () => fx(w, 'empty', h.x, h.y - 1); if (h.seat >= 0) return bumping(w) ? no() : getUp(w); if (h.tool === 'chair') { h.tool = null; fx(w, 'pick', h.x, h.y - 1); return; } if (h.st !== 'ground' || h.box || h.mount >= 0 || !under(w, h.x, h.y)) return no();
   if (!chairNear(w)) {
     const x = [0.85, 0.6, -0.85, 0.3].map((d) => h.x + h.f * d).find((X) => free(w, X, h.y - 0.02, 1) && under(w, X, h.y) && clear(w, h.x, h.y - 0.5, X, h.y - 0.5)); if (!h.ammo.chair || x === undefined) return no();
     h.ammo.chair--; w.chairs = [...w.chairs, { id: w.tick * 4 + w.chairs.length, x, y: h.y, px: x, py: h.y, vx: 0, vy: 0, f: h.f, who: -1, hurt: false, back: false, stair: -1, k: 0, tank: has(w, 'chair.jet') ? T.chairJets : 0 }]; fx(w, 'wheeled', x, h.y - 0.5, h.f);
@@ -26,6 +26,8 @@ export function shove(w: World, dx: number) {
 }
 /** Take a seat. */
 export function sit(w: World, id: number) { const h = w.hero, q = w.chairs.find((o) => o.id === id); if (!q || q.who >= 0) return; Object.assign(h, { seat: id, x: q.x, vx: 0, vy: 0, h: T.chairTall, tool: null, gun: false, guise: 0, leapt: false, jet: q.tank }); q.vx = 0; fx(w, 'sit', q.x, q.y - 0.5, h.f); }
+/** Halfway down a flight of stairs is no place to stand up. */
+export const bumping = (w: World) => w.hero.seat >= 0 && w.chairs.some((q) => q.id === w.hero.seat && q.stair >= 0);
 /** Up you get. It carries on without you. */
 export function getUp(w: World, kick = 0) { const h = w.hero, q = w.chairs.find((o) => o.id === h.seat); h.seat = -1; h.push = 0; if (q) { q.tank = h.jet; q.x = h.x; q.y = h.y; q.vx = h.vx * 0.85 + kick; q.vy = h.vy; q.back = q.hurt = false; } h.jet = 0; if (h.st === 'ground') h.vx *= 0.3; }
 /** Whichever way you point it, you go. */

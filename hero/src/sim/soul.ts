@@ -45,7 +45,7 @@ export function flee(w: World, g: Guard) {
   if (g.boo <= 0 && under(w, g.x, g.y + 0.02)) { g.boo = 0; Object.assign(g, { st: 'search', job: 'none', t: 0, urge: 0, delay: 1, tx: g.x, ty: g.y, wary: 1, aware: 0, excused: false }); }
 }
 /** Whoever it would be, if you went and touched him now. */
-export const nearest = (w: World): Guard | null => { const q = w.hero.soul; return !q || !has(w, 'soul.boo') || w.guards.some((g) => g.boo > 0) ? null : w.guards.filter((g) => fair(w, g) && g.st !== 'yield' && Math.hypot(g.x - q.x, g.y - 0.9 - q.y) < T.booNear).sort((a, b) => Math.hypot(a.x - q.x, a.y - 0.9 - q.y) - Math.hypot(b.x - q.x, b.y - 0.9 - q.y))[0] ?? null; };
+export const nearest = (w: World): Guard | null => { const q = w.hero.soul; return !q || !has(w, 'soul.boo') || w.guards.some((g) => g.boo > 0 && g.st === 'stun') ? null : w.guards.filter((g) => fair(w, g) && g.st !== 'yield' && Math.hypot(g.x - q.x, g.y - 0.9 - q.y) < T.booNear).sort((a, b) => Math.hypot(a.x - q.x, a.y - 0.9 - q.y) - Math.hypot(b.x - q.x, b.y - 0.9 - q.y))[0] ?? null; };
 /** Where he'd run to, and what would become of him. */
 export function booView(w: World): { pts: [number, number][]; out: number[]; dead: number[] } | null {
   const q = w.hero.soul, g0 = nearest(w); if (!q || !g0) return null; const c = cloneWorld(w), g = c.guards[g0.id], was = new Set(c.guards.filter(down).map((o) => o.id)), pts: [number, number][] = [[g.x, g.y - 0.7]]; c.hero.soul = null; c.hero.inv = 99; c.hero.hid = 99; spook(c, g, away(q, g0));

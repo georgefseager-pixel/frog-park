@@ -1,6 +1,6 @@
 import { dismount, mount, ride as astride, rideable, stepGoats, type Goat } from './goat';
 import { rearOf, traffic } from './road';
-import { chairNear, coast, getUp, seated, shove, sit, squirt, stepChairs, takeChair, type Chair } from './chair';
+import { bumping, chairNear, coast, getUp, seated, shove, sit, squirt, stepChairs, takeChair, type Chair } from './chair';
 import { drift, flee, haunts, home, leaveBody, slam, type Soul } from './soul';
 import { draw, stepBead, type Bead } from './bead';
 import { afloat, bleed, isDying, lay, mended, patient, spare, stepDying, within, type Dying } from './mend';
@@ -624,7 +624,7 @@ function pickPower(w: World, k: PowerId) {
     if (h.st === 'fly') { toAir(h); h.leapt = false; return; } if (h.fuel < 0.12 || !['ground', 'air', 'cling', 'climb', 'hang', 'swim'].includes(h.st)) return no(); if (!has(w, 'fly.owl')) noise(w, h.x, h.y, 6, 'whoosh');
     if (h.st === 'ground') h.y -= 0.02; h.st = 'fly'; h.t = 0; h.pipe = -1; h.vx *= 0.5; h.vy = -1; h.h = 1.4; if (!free(w, h.x, h.y, 1.4)) h.h = 1.1; fx(w, 'fly', h.x, h.y - 0.5); return;
   }
-  if (k === 'skin' || k === 'sense') return; if (k === 'chair') return takeChair(w); if (k === 'soul' && h.soul) return home(w, true); if (h.seat >= 0 && UP.includes(k)) getUp(w); if (k === 'box' && h.box) return unbox(w);
+  if (k === 'skin' || k === 'sense') return; if (k === 'chair') return takeChair(w); if (k === 'soul' && h.soul) return home(w, true); if (h.seat >= 0 && UP.includes(k)) { if (bumping(w)) return; getUp(w); } if (k === 'box' && h.box) return unbox(w);
   if (k === 'bomb') {
     if (w.charge) { const c = w.charge; w.charge = null; blow(w, c.x, c.y); return; } if (!h.ammo.bomb || !['ground', 'cling', 'climb', 'stairs'].includes(h.st)) return no();
     h.ammo.bomb--; w.charge = { x: h.x + (h.st === 'cling' ? h.side * 0.25 : 0), y: h.y - (h.st === 'cling' ? 0.8 : 0.12) }; fx(w, 'plant', w.charge.x, w.charge.y); return;
@@ -767,7 +767,7 @@ function fling(w: World, dx: number, dy: number) {
 /** Use the chosen power. (dx,dy) is in metres from the hero, or a speed for a throw. */
 function castPower(w: World, dx: number, dy: number) {
   if (w.hero.tool === 'magnet') return fling(w, dx, dy); const h = w.hero, k = h.tool; if (!k || !canCast(h) || !ready(h, k) || (AMMO[k] && !h.ammo[k] && k !== 'chair')) return;
-  if (k === 'chair') return shove(w, dx); if (h.seat >= 0 && UP.includes(k)) getUp(w); if (AIMS.includes(k)) return wonderCast(w, k, dx, dy);
+  if (k === 'chair') return shove(w, dx); if (h.seat >= 0 && UP.includes(k)) { if (bumping(w)) return; getUp(w); } if (AIMS.includes(k)) return wonderCast(w, k, dx, dy);
   if (k === 'shadow') {
     const s = shadowSpot(w, dx, dy); if (!s.ok) { fx(w, 'empty', h.x, h.y - 1); return; } fx(w, 'shadow', h.x, h.y - 0.8); h.x = h.px = s.x; h.y = h.py = s.y; h.vx = h.vy = 0; h.st = 'ground'; h.h = 1.7; h.pipe = -1; h.leapt = false; h.peak = h.y; fx(w, 'shadow', h.x, h.y - 0.8); h.wait.shadow = T.shadowWait; h.tool = null;
     if (has(w, 'x.night')) { const i = roomAt(w.lv, h.x, h.y - 0.8); if (i >= 0) { w.blown[i] = T.voltDark; if (w.lights[i]) { w.lights[i] = false; lightsOut(w, i); } fx(w, 'zapped', h.x, h.y - 2); } }
@@ -1059,7 +1059,7 @@ function stepHero(w: World, c: Cmd) {
   const mx = Math.abs(c.mx) < 0.15 ? 0 : c.mx, dir = Math.sign(mx);
 
   if (h.mount >= 0 && h.st !== 'ground' && h.st !== 'air') dismount(w); if (h.seat >= 0 && h.st !== 'ground' && h.st !== 'air') getUp(w);
-  if (c.leap && h.seat >= 0 && h.jet > 0) squirt(w, c.leap); else if (c.leap && canLeap(h)) {
+  if (c.leap && bumping(w)) { /* hold on */ } else if (c.leap && h.seat >= 0 && h.jet > 0) squirt(w, c.leap); else if (c.leap && canLeap(h)) {
     w.stats.leaps++; if (h.mount >= 0) { dismount(w); h.y -= 0.3; } if (h.seat >= 0) getUp(w, -Math.sign(c.leap[0]) * 3);
     if (h.st === 'pin') letGo(w);
     const stood = h.st === 'ground' || h.st === 'pin', up = h.st === 'hang'; h.roll = h.rush = 0; h.vx = c.leap[0]; h.vy = c.leap[1];
