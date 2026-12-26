@@ -28,10 +28,15 @@ export function abduct(w: World, g: Guard) {
   h.wait.abduct = T.abductWait; h.tool = 'abduct'; fx(w, 'abduct', g.x, g.y - 1, 0, g.id); noise(w, h.x, h.y, 2, 'click'); const x = g.x, y = g.y, f = g.f; beamUp(g); w.k.beam = { id: g.id, t: T.abductTime };
   if (has(w, 'x.fair') && !w.goats.some((q) => q.st !== 'lie')) { w.goats = [...w.goats, goat(w.tick * 2 + 1, x, y - 0.1, f)]; pair(w, 'x.fair', x, y - 0.6); }
 }
-/** Where the light would put him: the first thing under the sky there, whatever that is. */
+/** Where the light would put him: the first thing under the sky there, whatever that is, and properly on it. */
 export function setDown(w: World, dx: number): { x: number; y: number; on: number } | null {
-  const h = w.hero, B = w.lv.bounds, x = Math.max(B.x0 + 1, Math.min(B.x1 - 1, h.x + Math.max(-T.beamFar, Math.min(T.beamFar, dx)))), y0 = B.y0 - 6, L = B.y1 - y0 + 4, k = Math.min(...[-0.25, 0, 0.25].map((d) => reach(w, x + d, y0, 0, L))); if (k >= 1) return null; const y = y0 + L * k; if (!free(w, x, y - 0.02, 1.7)) return null;
-  return { x, y, on: w.guards.find((g) => fair(w, g) && Math.abs(g.x - x) < 0.8 && Math.abs(g.y - y) < 0.6)?.id ?? -1 };
+  const h = w.hero, B = w.lv.bounds, X = Math.max(B.x0 + 1, Math.min(B.x1 - 1, h.x + Math.max(-T.beamFar, Math.min(T.beamFar, dx)))), y0 = B.y0 - 6, L = B.y1 - y0 + 4, at = (x: number) => y0 + L * reach(w, x, y0, 0, L);
+  for (const d of [0, -0.3, 0.3, -0.6, 0.6]) { const x = X + d, y = at(x); if (y >= y0 + L || Math.abs(at(x - 0.28) - y) > 0.06 || Math.abs(at(x + 0.28) - y) > 0.06 || !free(w, x, y - 0.02, 1.7)) continue; return { x, y, on: w.guards.find((g) => fair(w, g) && Math.abs(g.x - x) < 0.8 && Math.abs(g.y - y) < 0.6)?.id ?? -1 }; } return null;
+}
+/** What becomes of him there. */
+export function dropView(w: World, dx: number): { x: number; y: number; out: number[]; dead: number[] } | null {
+  const q = w.k.beam, p = setDown(w, dx); if (!q || !p) return null; const c = cloneWorld(w), was = new Set(w.guards.filter(down).map((g) => g.id)); c.hero.inv = 9; step(c, { mx: 0, my: 0, cast: [dx, 0] }); for (let i = 0; i < 80; i++) step(c, { mx: 0, my: 0 });
+  const l = c.guards.filter((g) => down(g) && !was.has(g.id)); return { x: p.x, y: p.y, out: l.filter((g) => g.st !== 'dead').map((g) => g.id), dead: l.filter((g) => g.st === 'dead').map((g) => g.id) };
 }
 export function deliver(w: World, dx: number): boolean { const q = w.k.beam, g = q && w.guards[q.id], p = setDown(w, dx); if (!q || !g || !p || g.gone <= 0) return false; g.ox = p.x; g.oy = p.y; g.gone = Math.min(g.gone, 0.7); g.t = -1; w.k.beam = null; w.hero.tool = null; fx(w, 'beamdown', p.x, p.y, 0, g.id); return true; }
 /** Back again, and what's underneath him. True if that was that. */
@@ -48,16 +53,16 @@ export function gulp(w: World, g: Guard) {
 }
 const mouth = (w: World): [number, number] => { const h = w.hero; return [h.x, h.y - Math.min(1.2, h.h * 0.75)]; };
 /** Out he comes, at a fair speed. */
-export function spew(w: World, dx: number, dy: number) {
+export function spew(w: World, dx: number, dy: number, hard = T.spew) {
   const q = w.k.gut, h = w.hero, g = q && w.guards[q.id]; w.k.gut = null; h.tool = null; if (!g || g.nook !== -2) return; const m = Math.hypot(dx, dy) || 1, ux = dx / m, uy = dy / m, [x, y] = mouth(w), k = Math.min(1, reach(w, x, y, ux * 0.8, uy * 0.8)) * 0.7; if (Math.abs(dx) > 0.1 && h.st !== 'cling') h.f = Math.sign(dx);
-  g.nook = -1; g.tied = g.found = false; g.x = g.px = free(w, x + ux * k, y + 0.2, 0.4) ? x + ux * k : x; g.y = g.py = g.top = free(w, g.x, y + uy * k + 0.2, 0.4) ? y + uy * k + 0.2 : y + 0.2; g.vx = g.vy = 0; launch(g, ux * T.spew, uy * T.spew - 1.5); g.f = -(Math.sign(ux) || h.f); fx(w, 'spatout', g.x, g.y - 0.2, Math.sign(ux) || h.f, g.id); noise(w, h.x, h.y, 6, 'splash');
+  g.nook = -1; g.tied = g.found = false; g.x = g.px = free(w, x + ux * k, y + 0.2, 0.4) ? x + ux * k : x; g.y = g.py = g.top = free(w, g.x, y + uy * k + 0.2, 0.4) ? y + uy * k + 0.2 : y + 0.2; g.vx = g.vy = 0; launch(g, ux * hard, uy * hard - 1.5); g.f = -(Math.sign(ux) || h.f); fx(w, 'spatout', g.x, g.y - 0.2, Math.sign(ux) || h.f, g.id); noise(w, h.x, h.y, 6, 'splash');
 }
 /** The way he'd go, and who he'd hit. */
 export function spewView(w: World, dx: number, dy: number): Omit<Glimpse, 'c'> | null {
   const id = w.k.gut?.id ?? -1; if (id < 0) return null; const c = cloneWorld(w), was = new Set(w.guards.filter(down).map((g) => g.id)), pts: [number, number][] = [mouth(w)]; c.hero.inv = 9; step(c, { mx: 0, my: 0, cast: [dx, dy] });
-  for (let i = 0; i < 90; i++) { const g = c.guards[id]; pts.push([g.x, g.y - 0.3]); if (i > 3 && Math.hypot(g.vx, g.vy) < 1) break; step(c, { mx: 0, my: 0 }); } const l = c.guards.filter((g) => down(g) && !was.has(g.id)); return { pts, out: l.filter((g) => g.st !== 'dead').map((g) => g.id), dead: l.filter((g) => g.st === 'dead').map((g) => g.id) };
+  for (let i = 0; i < 90; i++) { const g = c.guards[id]; pts.push([g.x, g.y - 0.3]); if (i > 3 && Math.hypot(g.vx, g.vy) < 1) break; step(c, { mx: 0, my: 0 }); } const l = c.guards.filter((g) => (down(g) && !was.has(g.id)) || (g.id === id && g.st === 'dead')); return { pts, out: l.filter((g) => g.st !== 'dead').map((g) => g.id), dead: l.filter((g) => g.st === 'dead').map((g) => g.id) };
 }
-function stepGut(w: World) { const q = w.k.gut, h = w.hero; if (!q) return; q.t += DT; const g = w.guards[q.id]; if (!g || g.nook !== -2) { w.k.gut = null; if (h.tool === 'goo') h.tool = null; return; } if (q.t > T.gutTime || w.over || h.st === 'dead') spew(w, h.f, -0.2); else if (h.tool === null && !h.gun && canCast(h)) h.tool = 'goo'; }
+function stepGut(w: World) { const q = w.k.gut, h = w.hero; if (!q) return; q.t += DT; const g = w.guards[q.id]; if (!g || g.nook !== -2) { w.k.gut = null; if (h.tool === 'goo') h.tool = null; return; } if (q.t > T.gutTime || w.over || h.st === 'dead') spew(w, h.f, 0, 1.6); else if (h.tool === null && !h.gun && canCast(h)) h.tool = 'goo'; }
 
 // ---------------------------------------------------------------- the clipboard
 
@@ -72,7 +77,7 @@ function stepClip(w: World) {
 export function dodging(w: World, g: Guard): boolean {
   const q = w.k.busy.find((o) => o.id === g.id), h = w.hero; if (!q) return false; const d = (h.x - g.x) * -q.f, off = () => { w.k.busy = w.k.busy.filter((o) => o !== q); return false; }; if (g.st !== 'calm' || g.stair >= 0 || !dodgy(w, g)) return off(); q.t += DT; g.seen = false; g.aware = 0; g.aimT = 0;
   if (Math.abs(h.y - g.y) > 1.5 || d < -0.8) { g.waitT = 1; return off(); } if (d > T.clipFar + 1.5) { g.vx = 0; g.f = q.f; return true; }
-  const s = w.lv.spans[spanOf(w, g.x, g.y)], X = q.f > 0 ? s.x1 - 0.5 : s.x0 + 0.5, stuck = goTo(w, g, X, s.y, T.dodge, 0.3); if (stuck) { g.vx = 0; g.f = q.f; } // nose to the wall
+  const s = w.lv.spans[spanOf(w, g.x, g.y)], X = q.f > 0 ? s.x1 - 0.5 : s.x0 + 0.5, stuck = !under(w, g.x + q.f * 0.45, g.y) || goTo(w, g, X, s.y, T.dodge, 0.3); if (stuck) { g.vx = 0; g.f = q.f; } // nose to the wall
   if (stuck && d < T.clipNear && !has(w, 'clip.close')) { say(w, g, ['Hang on. What\u2019s that say?', 'That\u2019s a menu.', 'That\u2019s blank.'][(g.id + w.tick) % 3]); g.f = -q.f; g.aware = 0.5; g.waitT = 0.6; g.sulk = 6; return off(); } return true;
 }
 

@@ -21,7 +21,9 @@ import { powered } from './sim/lord';
 import { ALL_LOOKS, LOOKS, worn, type LookId } from './looks';
 import { figure } from './view/costume';
 import { locker, type Tab } from './locker';
-import { finAt } from './sim/beasts';
+import { buzz as flightTo, finAt } from './sim/beasts';
+import { jolt, pounceView, webSpot, wiring } from './sim/feats';
+import { dropView, sittable, spewView, swapAt } from './sim/tricks';
 import { craneAt, hauntAt, hauntMen, nookAt } from './sim/famous';
 import { holeSize, rangMen, sinkMen, spitView } from './sim/wonders';
 import { chain, gateSpot, inch, owed, packMen, packSlab, rush, slab, trampSpot } from './sim/kit';
@@ -36,7 +38,7 @@ import { cloneWorld, lightAt, roomAt, SLIPS, works, tossMen, webMen, bladeMen, c
 import { isJail, JAILS, type Jail } from './sim/cell';
 import { crooks, mood } from './sim/police';
 import { aimed, extras } from './sim/extras';
-import { settled, upright } from './sim/sim';
+import { route, settled, spanOf, upright } from './sim/sim';
 import { DEFAULTS, T, type Tuning } from './sim/tuning';
 import { load, quantise, Recorder } from './sim/replay';
 import { Scene, type CastView, type Marks, type Prompt } from './view/scene';
@@ -138,10 +140,15 @@ function drawn(a: Aim): [number, number, number?] {
   const t = input.last === 'pad' ? null : input.trace; if (w.hero.tool === 'flurry') { const l = t ? brush : []; return [...castVec(a), l.length ? packMen(l) : -1]; } if (!t) return castVec(a);
   const [ax, ay] = spot(t.x, t.y), [bx, by] = spot(t.x2, t.y2); return [(ax + bx) / 2, (ay + by) / 2, packSlab(Math.abs(by - ay) > Math.abs(bx - ax), Math.max(Math.abs(bx - ax), Math.abs(by - ay)))];
 }
+/** Where a wolf goes to get to him. */
+function path2(g: { id: number; x: number; y: number }): [number, number][] { const h = w.hero, out: [number, number][] = [[h.x, h.y - 0.1]]; let at = spanOf(w, h.x, h.y); const to = spanOf(w, g.x, g.y); for (let n = 0; n < 8 && at !== to; n++) { const r = route(w, at, to); if (!r) break; const q = w.lv.stairs[r.stair], a: [number, number] = [q.x0, q.y0 - 0.1], b: [number, number] = [q.x1, q.y1 - 0.1]; out.push(...(r.dir > 0 ? [a, b] : [b, a])); at = spanOf(w, r.dir > 0 ? q.x1 : q.x0, r.dir > 0 ? q.y1 : q.y0); } return [...out, [g.x, g.y - 0.1]]; }
+let put: { k: string; v: ReturnType<typeof dropView> } = { k: '', v: null };
 let spat: { k: string; v: ReturnType<typeof spitView> } = { k: '', v: null }, path: { k: string; v: { pts: [number, number][]; out: number[]; dead: number[] } | null } = { k: '', v: null };
 const ahead = (k: string, f: () => typeof path.v) => { if (path.k !== k) path = { k, v: f() }; return path.v; };
+/** How far out a full drag points. */
+const farOf = (k: PowerId | null) => (k === 'wolf' ? T.wolfFar : k === 'bees' ? T.beesFar : k === 'abduct' ? T.beamFar : k === 'shark' ? T.finReach : k === 'swap' && has(w, 'swap.far') ? 30 : T.reachFar);
 function castVec(a: Aim): [number, number] {
-  const m = Math.hypot(a.dx, a.dy) || 1, k = w.hero.tool; const thr = k === 'force' || (k === 'tele' && w.hero.grip >= 0), L = thr ? 5 + a.power * (T.throwMax - 5) : k === 'tele' || k === 'laser' || k === 'ice' || k === 'blast' || k === 'hook' || k === 'blade' || k === 'web' || k === 'lunge' || k === 'toss' || k === 'rocket' || k === 'rang' || k === 'inch' || k === 'magnet' || k === 'chair' || !k ? 5 : input.last === 'mouse' ? Math.min(T.reachFar * (k === 'swap' ? 3 : 1.4), m / (scene.world.scale.x * 48)) : 1 + a.power * ((k === 'swap' && has(w, 'swap.far') ? 30 : T.reachFar) - 1); return [(a.dx / m) * L, (a.dy / m) * L - (thr ? 2.5 : 0)]; // a throw always has some lift, enough to clear a window sill
+  const m = Math.hypot(a.dx, a.dy) || 1, k = w.hero.tool; const thr = k === 'force' || (k === 'tele' && w.hero.grip >= 0), L = thr ? 5 + a.power * (T.throwMax - 5) : k === 'tele' || k === 'laser' || k === 'ice' || k === 'blast' || k === 'hook' || k === 'blade' || k === 'lunge' || (k === 'goo' && !!w.k.gut) || k === 'toss' || k === 'rocket' || k === 'rang' || k === 'inch' || k === 'magnet' || k === 'chair' || !k ? 5 : input.last === 'mouse' ? Math.min(farOf(k) * 1.4, m / (scene.world.scale.x * 48)) : 1 + a.power * (farOf(k) - 1); return [(a.dx / m) * L, (a.dy / m) * L - (thr ? 2.5 : 0)]; // a throw always has some lift, enough to clear a window sill
 }
 function castView(): (CastView & Marks) | null {
   const c = castOf(), h = w.hero; if (h.soul && mode === 'play') { const g = nearest(w), v = g && ahead(`boo${g.id},${Math.sign(g.x - h.soul.x)},${Math.floor(w.tick / 12)}`, () => booView(w)); return v ? { k: 'spit', ...v, shot: null, col: 0xbfe6fb } : null; } if (!c || !h.tool) return c; if (c.k === 'tele') { const q = c.on; return q && (q.kind === 'item' || q.kind === 'rope') ? { ...c, plus: extras(w, 'tele').filter((o) => o.id === q.id && (o.kind === 'rope') === (q.kind === 'rope')) } : c; }
@@ -150,11 +157,15 @@ function castView(): (CastView & Marks) | null {
 }
 function castOf(): (CastView & Marks) | null {
   const h = w.hero; if (mode !== 'play' || !casting() || h.tool === 'force' || h.grip >= 0) return null; const a = input.aim; if (spitting()) { if (!a) return null; const v = castVec(a), k = `${Math.round(Math.atan2(v[1], v[0]) * 40)},${Math.floor(w.tick / 4)}`; if (spat.k !== k) spat = { k, v: spitView(w, ...v) }; return spat.v && { k: 'spit', ...spat.v }; } if (h.tool === 'tele') { const v = a && castVec(a); return { k: 'tele', all: grabs(w), on: v ? grabAt(w, v[0], v[1]) : null }; } if (pairing()) { const s = sides(a), k = h.tool!, p = w.guards[s.a], q = w.guards[s.b], t = !a ? null : input.last !== 'pad' && input.trace ? spot(input.trace.x2, input.trace.y2) : castVec(a); return { k: 'row', a: s.a, b: s.b, x: t ? h.x + t[0] : NaN, y: t ? h.y - 1.2 + t[1] : 0, ids: [], men: couldBe(k), col: 0xff6f8a, also: p && q ? linkMen(w, s.a, s.b).slice(1) : [] }; }
+  if (h.tool === 'volt') { const v = a ? castVec(a) : null; return { k: 'jolt', lamps: wiring(w), q: v && jolt(w, ...v), x: v ? h.x + v[0] : NaN, y: v ? h.y - 1.2 + v[1] : 0 }; } if (h.tool === 'abduct' && w.k.beam) { if (!a) return null; const v = castVec(a), k = `drop${Math.round(v[0] * 4)},${Math.floor(w.tick / 8)}`; if (put.k !== k) put = { k, v: dropView(w, v[0]) }; return { k: 'drop', x: h.x + v[0], y: h.y - 1.2 + v[1], q: put.v }; } if (h.tool === 'goo') { if (!a) return null; const v = castVec(a), q = ahead(`spew${Math.round(Math.atan2(v[1], v[0]) * 40)},${Math.floor(w.tick / 8)}`, () => spewView(w, v[0], v[1])); return q && { k: 'spit', ...q, shot: null, col: 0xb79cff }; }
+  if (h.tool === 'swap') { const v = a ? castVec(a) : null, q = v ? swapAt(w, ...v) : { g: -1, q: -1 }; return { k: 'trade', ...q, x: v ? h.x + v[0] : NaN, y: v ? h.y - 1.2 + v[1] : 0, hosts: w.hostages.filter((o) => sittable(w, o)).map((o) => o.id), men: couldBe('swap') }; }
   const men = h.tool && REACHERS.includes(h.tool) ? couldBe(h.tool) : undefined; if (!a) return men?.length ? { k: 'mind', id: -1, x: NaN, y: NaN, men } : null; const [x, y] = castVec(a);
   if (h.tool === 'haunt') { const q = hauntAt(w, x, y); return { k: 'room', x: h.x + x, y: h.y - 1.1 + y, q, ids: q ? hauntMen(w, q).map((g) => g.id) : [] }; } if (h.tool === 'crane') return { k: 'crane', x: h.x + x, y: h.y - 1.1 + y, q: craneAt(w, x, y) };
   if (h.tool === 'portal') return { k: 'gate', p: gateSpot(w, x, y), n: w.k.gates.length % 2, x: h.x + x, y: h.y - 1.2 + y }; if (h.tool === 'bounce') return { k: 'tramp', p: trampSpot(w, x, y), x: h.x + x, y: h.y - 1 + y }; if (h.tool === 'inch') return { k: 'inch', p: inch(w, x, y), hole: has(w, 'inch.hole'), x: h.x + (Math.abs(x) > Math.abs(y) ? Math.sign(x) * 1.1 : 0), y: h.y - 1 + (Math.abs(y) >= Math.abs(x) ? Math.sign(y) * 1.1 : 0) };
   if (h.tool === 'hard') { const v = drawn(a); return { k: 'slab', s: slab(w, v[0], v[1], v[2]), x: h.x + v[0], y: h.y - 1.2 + v[1] }; } if (h.tool === 'flurry') { const t = input.last === 'pad' ? null : input.trace, v = t ? spot(t.x2, t.y2) : null; return { k: 'rush', ...rush(w, t && brush.length ? brush : t ? [] : chain(w, x, y)), x: v ? h.x + v[0] : NaN, y: v ? h.y - 1.2 + v[1] : 0 }; }
   if (h.tool === 'shark') return { k: 'fin', q: finAt(w, x, y), x: h.x + x, y: h.y - 1.1 + y };
+  if (h.tool === 'bees' || h.tool === 'wolf') { const id = mindAt(w, x, y), g = w.guards[id]; return { k: 'trail', id, x: h.x + x, y: h.y - 1.2 + y, men, what: h.tool, pts: !g ? [] : h.tool === 'bees' ? flightTo(w, g) ?? [] : path2(g) }; } if (h.tool === 'abduct') return { k: 'lamp', id: mindAt(w, x, y), x: h.x + x, y: h.y - 1.2 + y, men }; if (h.tool === 'web' && !has(w, 'web.burst') && !webMen(w, x, y).length) return { k: 'strand', q: webSpot(w, x, y), x: h.x + x, y: h.y - 1.2 + y, men };
+  if (h.tool === 'lunge') { const id = mindAt(w, x, y); if (id < 0) return { k: 'mind', id, x: h.x + x, y: h.y - 1.2 + y, men }; const v = ahead(`lunge${id},${Math.floor(w.tick / 8)}`, () => pounceView(w, x, y)); return v && { k: 'spit', pts: v.pts, out: v.out, dead: v.dead, shot: null, col: 0xffc400, men: men!.filter((i) => !v.out.includes(i) && !v.dead.includes(i)) }; }
   if (h.tool === 'chair') { const v = ahead(`chair${Math.sign(x) || h.f},${Math.floor(w.tick / 20)}`, () => chairView(w, x)); return v && { k: 'spit', ...v, shot: null, col: 0xffc400 }; }
   if (h.tool === 'sink') { const id = mindAt(w, x, y); return { k: 'mind', id, x: h.x + x, y: h.y - 1.2 + y, also: id < 0 ? [] : sinkMen(w, id), men }; } if (h.tool === 'blink') return { k: 'shadow', s: blinkSpot(w, x, y) }; if (h.tool === 'coin') return { k: 'smoke', p: { ...smokeSpot(w, x, y), r: 0.3 } }; if (h.tool === 'bang') return { k: 'smoke', p: { ...smokeSpot(w, x, y), r: T.bangReach * (has(w, 'bang.wide') ? 1.8 : 1) } }; if (h.tool === 'rocket') { const s = shotLine(w, x, y); return { k: 'smoke', p: { x: s.x2, y: s.y2, r: has(w, 'rocket.soft') ? T.boomPush : T.boomKill, t: 1 } }; }
   if (h.tool === 'magnet') { const s = shotLine(w, x, y), g = w.guards[s.guard]; return { k: 'blade', s, ids: g && upright(g) ? [g.id] : [] }; } if (h.tool === 'hole') return { k: 'smoke', p: { ...smokeSpot(w, x, y), r: holeSize(w) } }; if (h.tool === 'rang') return { k: 'blade', ...rangMen(w, x, y) };

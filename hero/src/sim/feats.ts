@@ -22,7 +22,7 @@ export interface FeatS {
 /** `n`: how many more it'll hold. `saw`: who watched you do it, and `pull`: how far they've got with taking it down. */
 export interface Web { x: number; y0: number; y1: number; n: number; saw: number[]; pull: number; who: number }
 /** From where, how much longer, which ways, how far it's got each way, and whether it's still going. `up`: with nothing under your feet. */
-export interface Gale { x: number; y: number; t: number; ways: number[]; far: number[]; on: boolean[]; up: boolean; met: number[] }
+export interface Gale { x: number; y: number; t: number; ways: number[]; far: number[]; on: boolean[]; up: boolean; met: number[]; /** Who's gone out of the window. */ over: number; /** And who saw that, and got hold of something. */ grip: number[] }
 export const feat0 = (): FeatS => ({ live: [], hired: null, carry: null, drift: 0, webs: [], gale: null });
 export const feat1 = (k: FeatS): FeatS => ({ live: k.live, hired: k.hired && { ...k.hired }, carry: k.carry && { ...k.carry }, drift: k.drift, webs: k.webs.length ? k.webs.map((q) => ({ ...q })) : k.webs, gale: k.gale && { ...k.gale } });
 const nope = (w: World) => fx(w, 'empty', w.hero.x, w.hero.y - 1), cold = (g: Guard) => ['calm', 'curious', 'search'].includes(g.st);
@@ -141,7 +141,7 @@ export function webSpot(w: World, dx: number, dy: number): { x: number; y0: numb
 }
 /** Everybody who's watching you do it. */
 export function string(w: World, q: { x: number; y0: number; y1: number }) {
-  const y = (q.y0 + q.y1) / 2, saw = w.guards.filter((g) => upright(g) && g.st !== 'stun' && (g.seen || ((q.x - g.x) * g.f > 0 && Math.hypot(q.x - g.x, y - g.y) < 14 && clear(w, g.x, g.y - 1.5, q.x - Math.sign(q.x - g.x) * 0.25, y)))).map((g) => g.id); w.k.webs = [...w.k.webs, { ...q, n: has(w, 'web.burst') ? 99 : 1, saw, pull: 0, who: -1 }]; fx(w, 'strung', q.x, y, q.y1 - q.y0);
+  const y = (q.y0 + q.y1) / 2, saw = w.guards.filter((g) => upright(g) && g.st !== 'stun' && (g.seen || ((q.x - g.x) * g.f > 0 && Math.hypot(q.x - g.x, y - g.y) < 14 && clear(w, g.x, g.y - 1.5, q.x - Math.sign(q.x - g.x) * 0.25, y)))).map((g) => g.id); w.k.webs = [...w.k.webs, { ...q, n: has(w, 'web.burst') ? 99 : 1, saw, pull: 0, who: -1 }]; fx(w, 'spun', q.x, y, q.y1 - q.y0);
 }
 function stepWebs(w: World) {
   if (!w.k.webs.length) return; for (const q of w.k.webs) {
@@ -159,7 +159,7 @@ export function wrap(w: World, g: Guard) { if (has(w, 'web.stay')) { sleep(w, g)
 // ---------------------------------------------------------------- Huff and puff
 
 /** Deep breath. */
-export function puff(w: World, up: boolean) { const h = w.hero, ways = has(w, 'huff.both') ? [h.f, -h.f] : [h.f]; w.k.gale = { x: h.x, y: h.y, t: up ? 0.7 : T.galeTime, ways, far: ways.map(() => 0.3), on: ways.map(() => true), up, met: [] }; for (const f of ways) fx(w, 'huff', h.x + f * 0.4, h.y - 1.2, f); noise(w, h.x, h.y, 14, 'whoosh'); }
+export function puff(w: World, up: boolean) { const h = w.hero, ways = has(w, 'huff.both') ? [h.f, -h.f] : [h.f]; w.k.gale = { x: h.x, y: h.y, t: up ? 0.7 : T.galeTime, ways, far: ways.map(() => 0.3), on: ways.map(() => true), up, met: [], over: -1, grip: [] }; for (const f of ways) fx(w, 'huff', h.x + f * 0.4, h.y - 1.2, f); noise(w, h.x, h.y, 14, 'whoosh'); }
 const YELL = ['Hold on to something!', 'My hat!', 'Where\u2019s that coming from?', 'Shut that window!'];
 function stepGale(w: World) {
   const q = w.k.gale, h = w.hero; if (!q) return; q.t -= DT; if (q.t <= 0 || w.over || (!q.up && (h.st !== 'ground' || Math.abs(h.vx) > 0.5 || h.roll > 0))) { w.k.gale = null; fx(w, 'puffed', h.x, h.y - 1.4, h.f); return; } if (!q.up && w.tick % 30 === 0) noise(w, h.x, h.y, 9, 'whoosh');
@@ -173,7 +173,9 @@ function stepGale(w: World) {
   for (const g of w.guards) {
     if (!fair(w, g) || g.stair >= 0 || Math.abs(g.y - q.y) > 1.7 || g.web > 0 || g.nook !== -1 || g.st === 'pinned' || g.st === 'held') continue; const i = q.ways.findIndex((o, n) => (g.x - q.x) * o > 0.15 && (g.x - q.x) * o < q.far[n]); if (i < 0) continue; const f = q.ways[i], d = Math.abs(g.x - q.x);
     if (!q.met.includes(g.id)) { q.met = [...q.met, g.id]; if (q.met.length < 3) say(w, g, YELL[(g.id + w.tick) % 4]); if (armed(g) && has(w, 'x.hot')) { fx(w, 'redhot', g.x, g.y - 1.1, 0, g.id); disarm(w, g); say(w, g, 'Hot! Hot!'); pair(w, 'x.hot', g.x, g.y - 1.1); } }
-    const v = T.galePush * (1 - d / T.galeFar); if (v < 0.4) continue; stun(g, 0.8); g.f = -f; g.vx = toward(g.vx, f * v, 34 * DT); /* the further off, the less there is of it */
+    const v = T.galePush * (1 - d / T.galeFar); if (v < 0.4) continue; if (q.grip.includes(g.id)) { stun(g, 0.8); g.vx = 0; g.f = -f; continue; } const edge = !under(w, g.x + f * 0.45, g.y) && !under(w, g.x + f * 0.9, g.y);
+    if (edge && under(w, g.x, g.y)) { if (q.over < 0 || q.over === g.id) q.over = g.id; else { q.grip = [...q.grip, g.id]; g.vx = 0; fx(w, 'gripped', g.x + f * 0.3, g.y - 1.2, f, g.id); stun(g, 0.8); continue; } }
+    stun(g, 0.8); g.f = -f; g.vx = toward(g.vx, f * v, 34 * DT); /* the further off, the less there is of it */
   }
   if (w.smoke.length) w.smoke = w.smoke.map((s) => { const i = q.ways.findIndex((o, n) => (s.x - q.x) * o > 0 && (s.x - q.x) * o < q.far[n]); return i < 0 || Math.abs(s.y - q.y + 1) > 2 || !free(w, s.x + q.ways[i] * 0.4, s.y + 0.3, 0.6) ? s : { ...s, x: s.x + q.ways[i] * 6.5 * DT }; });
 }

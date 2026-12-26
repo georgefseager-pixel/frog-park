@@ -6,10 +6,10 @@ const FUR = 0xc7d0e2, PALE = 0xf0f4fb, FAR = 0x7c86a3, BACK = 0x8f9ab8, INK = 0x
 export interface Lope { x: number; y: number; a: number; run: number; leap: number; sit: number; howl: number }
 const mid = (a: P2, b: P2, bend: number): P2 => { const dx = b[0] - a[0], dy = b[1] - a[1], m = Math.hypot(dx, dy) || 1; return [(a[0] + b[0]) / 2 - (dy / m) * bend, (a[1] + b[1]) / 2 + (dx / m) * bend]; };
 /** A big one. `x`, `y` is the floor under the middle of it, in metres. */
-export function drawWolf(g: Graphics, q: Lope, f: number, al: number, t: number, S: number) {
-  const s = Math.cos(q.a) * q.run, up = Math.max(0, Math.sin(q.a)) * 0.13 * q.run, pit = Math.sin(q.a + 0.5) * 0.1 * q.run, L = q.leap > 0 && q.leap < 1 ? Math.sin(q.leap * Math.PI) : 0, sit = q.sit, tilt = L > 0 ? Math.cos(q.leap * Math.PI) * 0.42 : 0, ca = Math.cos(tilt), sa = Math.sin(tilt), high = up + L * 0.55;
+export function drawWolf(g: Graphics, q: Lope, f: number, al: number, t: number, S: number, slope = 0) {
+  const s = Math.cos(q.a) * q.run, up = Math.max(0, Math.sin(q.a)) * 0.13 * q.run, pit = Math.sin(q.a + 0.5) * 0.1 * q.run, L = q.leap > 0 && q.leap < 1 ? Math.sin(q.leap * Math.PI) : 0, sit = q.sit, tilt = L > 0 ? Math.cos(q.leap * Math.PI) * 0.42 : slope, ca = Math.cos(tilt), sa = Math.sin(tilt), high = up + L * 0.55;
   // along and up from the middle of him, tipped by however he's jumping
-  const P = (u: number, v: number): P2 => { const V = v - 0.62; return [(q.x + (u * ca - V * sa) * f) * S, (q.y - (0.62 + u * sa + V * ca) - high) * S]; }, F = (u: number, v: number): P2 => (L > 0 ? P(u, v) : [(q.x + u * f) * S, (q.y - v) * S]);
+  const P = (u: number, v: number): P2 => { const V = v - 0.62; return [(q.x + (u * ca - V * sa) * f) * S, (q.y - (0.62 + u * sa + V * ca) - high) * S]; }, F = (u: number, v: number): P2 => (L > 0 ? P(u, v) : [(q.x + u * f) * S, (q.y - v - Math.tan(slope) * u) * S]);
   const rump: P2 = [lerp(-0.5 - 0.05 * s, -0.36, sit), lerp(0.68 - pit * 0.5, 0.27, sit)], chest: P2 = [lerp(0.38 + 0.05 * s, 0.17, sit), lerp(0.66 + pit * 0.5, 0.66, sit)], h = q.howl, head: P2 = [lerp(lerp(0.8 + 0.05 * s, 0.4, sit), 0.33, h), lerp(lerp(0.98 + pit * 0.5, 1.12, sit), 1.2, h)], ang = lerp(lerp(-0.16 + pit, 0.02, sit), 1.02, h) + L * 0.25;
   const leg = (top: P2, foot: P2, bend: number, w: number, c: number) => { const k = mid(top, foot, bend), A = P(...top), B = P(...k), C = F(...foot), D = F(foot[0] + 0.09, foot[1] - 0.01); g.moveTo(...A).lineTo(...B).stroke({ width: w * 1.5 * S, color: c, alpha: al, cap: 'round' }).moveTo(...B).lineTo(...C).lineTo(...D).stroke({ width: w * S, color: c, alpha: al, cap: 'round', join: 'round' }); };
   const legs = (o: number, c: number) => {

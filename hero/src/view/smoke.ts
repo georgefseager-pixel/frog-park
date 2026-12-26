@@ -15,9 +15,9 @@ export function cloud(g: Graphics, x: number, y: number, R: number, t: number, a
   for (let i = 0; i < 4; i++) { const n = (t * 0.3 + i * 0.25) % 1, X = x + Math.sin(i * 2.6) * big * 0.8 + Math.sin(t + i) * 0.1, Y = y - up - big * (0.75 + n * 0.55), r = big * 0.13 * Math.sin(n * Math.PI); if (r > 0.02 && Y - r > q.top && X - r > q.l && X + r < q.r) g.circle(X * S, Y * S, r * S).fill({ color: c[1], alpha: 0.7 * a * (1 - n) }); }
 }
 /** A gust you can see: long strokes with a curl on the end of some of them. `d` which way, `t` seconds in. */
-export interface Wind { x: number; y: number; d: number; t: number; v: number; L: number; ph: number; curl: boolean }
+export interface Wind { x: number; y: number; d: number; t: number; v: number; L: number; ph: number; curl: boolean; /** Out of the oven. */ hot?: boolean }
 export function wind(g: Graphics, q: Wind, l: number, r: number) {
   if (q.t < 0) return; const run = q.v * q.t * (1 - 0.28 * Math.min(1, q.t)), a = Math.min(1, q.t * 14) * Math.max(0, 1 - q.t / 0.62), L = q.L * Math.min(1, q.t * 7), X = (u: number) => clamp(q.x + q.d * (run - L * (1 - u)), l, r) * S, Y = (u: number) => (q.y + Math.sin(u * 3.2 + q.ph + q.t * 5) * 0.09) * S; if (a <= 0) return;
-  const up: number[] = [], back: number[] = []; for (let i = 0; i <= 16; i++) { const u = i / 16, w = 0.4 + u * 2.4; up.push(X(u), Y(u) - w); back.unshift(X(u), Y(u) + w); } g.poly([...up, ...back]).fill({ color: 0xf4f8ff, alpha: a * 0.8 });
-  if (!q.curl || X(1) >= r * S || X(1) <= l * S) return; const cx = X(1), R = 0.17 * S, cy = Y(1) - R; g.moveTo(cx, cy + R); for (let i = 1; i <= 12; i++) { const w = Math.PI / 2 - q.d * (i / 12) * 4.6, k = R * (1 - i * 0.05); g.lineTo(cx + Math.cos(w) * k, cy + Math.sin(w) * k); } g.stroke({ width: 5.5, color: 0xf4f8ff, alpha: a * 0.9, cap: 'round', join: 'round' });
+  const col = q.hot ? 0xffa24a : 0xf4f8ff, up: number[] = [], back: number[] = []; for (let i = 0; i <= 16; i++) { const u = i / 16, w = 0.4 + u * 2.4; up.push(X(u), Y(u) - w); back.unshift(X(u), Y(u) + w); } g.poly([...up, ...back]).fill({ color: col, alpha: a * 0.8 });
+  if (!q.curl || X(1) >= r * S || X(1) <= l * S) return; const cx = X(1), R = 0.17 * S, cy = Y(1) - R; g.moveTo(cx, cy + R); for (let i = 1; i <= 12; i++) { const w = Math.PI / 2 - q.d * (i / 12) * 4.6, k = R * (1 - i * 0.05); g.lineTo(cx + Math.cos(w) * k, cy + Math.sin(w) * k); } g.stroke({ width: 5.5, color: col, alpha: a * 0.9, cap: 'round', join: 'round' });
 }
