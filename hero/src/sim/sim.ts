@@ -434,7 +434,7 @@ function turn(w: World, g: Guard) { g.st = 'fight'; g.t = 0; g.aware = 1; g.aimT
 // ---------------------------------------------------------------- powers
 
 const FEET: PowerId[] = ['shadow', 'blink', 'swap', 'lunge', 'hook', 'breath', 'glide', 'chair', 'force']; // not from halfway up the stairs
-export const canCast = (h: Hero) => !h.soul && ((h.st === 'stairs' && !!h.tool && !FEET.includes(h.tool)) || h.st === 'ground' || h.st === 'air' || h.st === 'cling' || h.st === 'climb' || h.st === 'fly' || h.st === 'hang' || h.st === 'swim' || (h.st === 'pin' && h.tool === 'force' && h.tumble <= 0) || (h.st === 'bound' && !!h.tool && SLIPS[h.tool] === 'aim'));
+export const canCast = (h: Hero) => !h.soul && ((h.st === 'stairs' && !!h.tool && !FEET.includes(h.tool)) || h.st === 'ground' || h.st === 'air' || h.st === 'cling' || h.st === 'climb' || h.st === 'fly' || h.st === 'hang' || h.st === 'swim' || (h.st === 'pin' && h.tool === 'force' && h.tumble <= 0) || (h.st === 'bound' && !!h.tool && (SLIPS[h.tool] === 'aim' || SLIPS[h.tool] === 'help')));
 export const ready = (h: Hero, k: PowerId) => (h.wait[k] ?? 0) <= 0;
 /** Seconds a switched-on power lasts, the way you've grown it. */
 export const lasts = (w: World, k: PowerId) => (k === 'speed' ? (has(w, 'speed.long') ? T.speedTime : 2.2) : k === 'hide' ? (has(w, 'hide.long') ? 10 : T.hideTime) : k === 'phase' ? T.phaseTime * (has(w, 'phase.long') ? 2 : 1) : k === 'hush' ? (has(w, 'hush.long') ? 14 : T.hushTime) : k === 'stop' ? T.stopTime * (has(w, 'stop.long') ? 2 : 1) : k === 'glide' ? T.glideTime * (has(w, 'glide.far') ? 1.8 : 1) : k === 'bull' ? T.bullTime * (has(w, 'bull.far') ? 2 : 1) : k === 'grow' ? T.growTime : k === 'shrink' ? T.shrinkTime * (has(w, 'shrink.long') ? 2 : 1) : k === 'armour' ? T.armourTime * (has(w, 'armour.long') ? 1.6 : 1) : k === 'crawl' ? T.crawlTime * (has(w, 'crawl.long') ? 2 : 1) : k === 'counter' ? (has(w, 'counter.long') ? 10 : T.counterTime) : k === 'guise' ? T.guiseTime : k === 'roll' ? T.rollTime * (has(w, 'roll.far') ? 2 : 1) : T.fieldTime);
@@ -481,7 +481,7 @@ export const halt = (h: Hero) => { h.rush = h.roll = 0; };
 function spring(w: World, g: Guard) { const h = w.hero; halt(h); h.st = 'zip'; h.t = 0; h.pipe = -1; h.leapt = true; h.maul = 'spring'; h.mx1 = g.x; h.my1 = g.y - 0.6; h.h = 1.1; h.y -= 0.02; h.f = Math.sign(g.x - h.x) || h.f; }
 /** What an animal or a trained man does at a tap. */
 function moves(w: World, k: PowerId) {
-  const h = w.hero, no = () => fx(w, 'empty', h.x, h.y - 1); const got = (h.st === 'pin' || h.st === 'choke') && h.tumble <= 0 && (k === 'claw' || k === 'nerve'); /* a man he's already got hold of */ if (!ready(h, k) || !(got || ['ground', 'air', 'cling', 'climb', 'fly', 'hang', 'stairs'].includes(h.st))) return no();
+  const h = w.hero, no = () => fx(w, 'empty', h.x, h.y - 1); const got = (h.st === 'pin' || h.st === 'choke') && h.tumble <= 0 && (k === 'claw' || k === 'nerve'); /* a man he's already got hold of */ if (!ready(h, k) || !(got || (k === 'roar' && h.st === 'bound') || ['ground', 'air', 'cling', 'climb', 'fly', 'hang', 'stairs'].includes(h.st))) return no();
   const near = (R: number) => w.guards.filter((g) => upright(g) && !g.risen && g.gone <= 0 && !ally(w, g) && Math.hypot(g.x - h.x, (g.y - h.y) * 1.2) < R && clear(w, h.x, h.y - h.h * 0.6, g.x, g.y - 0.9)).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x)), hot = (g: Guard) => g.st === 'fight' || g.st === 'threat';
   if (k === 'claw') {
     const l = near(2.1).filter((g) => (g.x - h.x) * h.f > -0.35); h.wait.claw = T.clawWait; fx(w, 'claw', h.x + h.f * 0.9, h.y - 1, h.f); noise(w, h.x, h.y, 4, 'scuffle');
@@ -648,13 +648,14 @@ function standIn(w: World) {
   let end = d.t <= 0; for (const g of w.guards) if (upright(g) && g.stair < 0 && g.st !== 'stun' && g.st !== 'yield' && g.st !== 'threat' && fooled(w, g)) { if (g.st === 'fight') { g.lx = d.x; g.ly = d.y; } else { if (g.st !== 'search') say(w, g, 'There he is!'); g.st = 'search'; g.job = 'none'; g.t = 0; g.urge = 1; g.delay = 0; g.tx = d.x; g.ty = d.y; } if (Math.hypot(g.x - d.x, g.y - d.y) < 1.1) { end = true; if (!has(w, 'decoy.flash')) say(w, g, 'What the\u2014'); } }
   if (!end) return; w.decoy = null; fx(w, 'pop', d.x, d.y - 1); if (has(w, 'decoy.flash')) { fx(w, 'flash', d.x, d.y - 1); for (const g of w.guards) if (fair(w, g) && Math.hypot(g.x - d.x, g.y - d.y) < 4 && clear(w, d.x, d.y - 1, g.x, g.y - 1)) stun(g, 5); }
 }
-/** What's any use to a man tied to a chair. 'go' does what it always does, and the ropes don't survive it; 'cut' is spent on the ropes; 'aim' takes you out of them; 'help' only buys you time to wriggle. */
-export const SLIPS: Partial<Record<PowerId, 'go' | 'cut' | 'aim' | 'help'>> = { phase: 'go', shrink: 'go', grow: 'go', claw: 'go', melt: 'go', laser: 'cut', blade: 'cut', ice: 'cut', blast: 'cut', tele: 'cut', force: 'cut', blink: 'aim', shadow: 'aim', swap: 'aim', speed: 'help', hide: 'help', hush: 'help', stop: 'help' };
+/** What's any use to a man tied to a chair. 'go' does what it always does, and the ropes don't survive it; 'cut' is spent on the ropes; 'aim' takes you out of them; 'help' takes no hands, and only buys you time to wriggle. */
+export const SLIPS: Partial<Record<PowerId, 'go' | 'cut' | 'aim' | 'help'>> = { phase: 'go', shrink: 'go', grow: 'go', claw: 'go', melt: 'go', armour: 'go', bull: 'go', sham: 'go', herd: 'go', chair: 'go', laser: 'cut', blade: 'cut', rang: 'cut', ice: 'cut', blast: 'cut', tele: 'cut', force: 'cut', blink: 'aim', shadow: 'aim', swap: 'aim', speed: 'help', hide: 'help', hush: 'help', stop: 'help', voice: 'help', mind: 'help', hex: 'help', talk: 'help', look: 'help', roar: 'help', row: 'help', soul: 'help', lift: 'help', bees: 'help', wolf: 'help', regrow: 'help', abduct: 'help', huff: 'help', volt: 'help' };
 function pickPower(w: World, k: PowerId) {
   const h = w.hero; if (!h.kit.includes(k) || h.st === 'dead') return; const no = () => fx(w, 'empty', h.x, h.y - 1);
   if (h.st === 'bound') {
     const how = SLIPS[k]; if (!how) return no(); if (how === 'go' || how === 'cut') { if (!ready(h, k) || (AMMO[k] && !h.ammo[k])) return no(); Object.assign(h, { st: 'ground', h: 1.7, t: 0, pull: 0 }); fx(w, 'freed', h.x, h.y - 0.9); }
     if (how === 'cut') { h.wait[k] = 1; if (POWERS[k].from === 'gadget') h.ammo[k]!--; fx(w, 'snipped', h.x, h.y - 0.7); noise(w, h.x, h.y, k === 'blast' ? 13 : 2, k === 'blast' ? 'blast' : 'click'); return; }
+    if (k === 'chair') { takeChair(w); const q = w.chairs[w.chairs.length - 1]; if (h.tool === k && q) { h.tool = null; sit(w, q.id); } return; } // he never even gets up
   }
   if (k === 'fly') {
     if (h.st === 'fly') { toAir(h); h.leapt = false; return; } if (h.fuel < 0.12 || !['ground', 'air', 'cling', 'climb', 'hang', 'swim'].includes(h.st)) return no(); if (!has(w, 'fly.owl')) noise(w, h.x, h.y, 6, 'whoosh');
@@ -849,7 +850,7 @@ function castPower(w: World, dx: number, dy: number) {
     const g = w.guards[mindAt(w, dx, dy)]; if (!g) { fx(w, 'empty', h.x, h.y - 1); return; } h.wait.lunge = T.lungeWait; if (has(w, 'lunge.chain') && ['calm', 'curious', 'search'].includes(g.st)) h.ammo.lunge!++; h.tool = null; fx(w, 'lunge', h.x, h.y - 0.8); spring(w, g);
   } else if (k === 'toss') {
     const { s, ids } = tossMen(w, dx, dy), m = Math.hypot(dx, dy) || 1; if (h.focus < 1) return; h.focus--; if (h.st !== 'cling' && Math.abs(dx) > 0.1) h.f = Math.sign(dx); fx(w, 'toss', s.x, s.y); pierce(w, s, dx / m, dy / m); noise(w, s.x2, s.y2, 4, 'click'); let x = s.x, y = s.y; if (!ids.length) w.ev.push({ k: 'beam', what: 'toss', x, y, x2: s.x2, y2: s.y2 }); h.tool = null;
-    for (const i of ids) { const g = w.guards[i], cold = ['calm', 'curious', 'search'].includes(g.st); w.ev.push({ k: 'beam', what: 'toss', x, y, x2: g.x, y2: g.y - 1.3 }); x = g.x; y = g.y - 1.3; fx(w, 'punch', x, y, 1, g.id); if (g.ice > 0 || (cold && has(w, 'toss.hard'))) knockOut(w, g, true); else { const had = armed(g); if (had) disarm(w, g); stun(g, had ? 1.6 : 2.6); } }
+    for (const i of ids) { const g = w.guards[i], cold = ['calm', 'curious', 'search'].includes(g.st); w.ev.push({ k: 'beam', what: 'toss', x, y, x2: g.x, y2: g.y - 1.3 }); x = g.x; y = g.y - 1.3; if (repel(w, g)) continue; fx(w, 'punch', x, y, 1, g.id); if (g.ice > 0 || (cold && has(w, 'toss.hard'))) knockOut(w, g, true); else { const had = armed(g); if (had) disarm(w, g); stun(g, had ? 1.6 : 2.6); } }
   } else if (k === 'swap') {
     const i = mindAt(w, dx, dy), g = w.guards[i], y = h.st === 'cling' ? h.y - 0.01 : h.y; if (i < 0 || !free(w, h.x, y - 0.001, 1.2)) { fx(w, 'empty', h.x, h.y - 1); return; } h.wait.swap = T.swapWait; h.tool = null; const x = h.x, was = h.st, on = g.stair;
     fx(w, 'swapped', g.x, g.y - 1); fx(w, 'swapped', x, y - 1); h.x = h.px = g.x; h.y = h.py = g.y; h.vx = h.vy = 0; h.h = 1.7; h.st = 'ground'; h.pipe = -1; h.leapt = false; h.peak = h.y; if (on >= 0) { const s = w.lv.stairs[on]; Object.assign(h, { st: 'stairs', stair: on, sdir: g.sdir || 1, t: clamp((s.y0 - g.y) / (s.y0 - s.y1), 0.02, 0.98), push: 0 }); g.stair = -1; } g.x = g.px = x; g.y = g.py = y; g.top = was === 'fly' || was === 'air' || was === 'cling' ? y : g.y; g.vx = g.vy = 0; if (has(w, 'swap.daze') || was === 'bound') sleep(w, g); else stun(g, 2.4); if (was === 'bound' && down(g)) g.tied = true; // his turn in the chair
@@ -973,7 +974,7 @@ export function offStairs(w: World, g: Guard) { if (g.stair < 0) return; g.top =
 export function knockOut(w: World, g: Guard, quiet: boolean, mine = true) {
   if (g.risen) return lie(w, g); if (mine && merciless(w, g)) return kill(w, g, 'kill'); won(w, g);
   if (repel(w, g)) return; const d = dodge(w, g); if (d) { if (d !== true) knockOut(w, d, quiet, mine); return; }
-  if (g.ice > 0 && !has(w, 'ice.hold')) { w.stats.shattered++; return kill(w, g, 'shatter'); } g.ice = 0;
+  if (g.ice > 0 && !has(w, 'ice.hold')) { w.stats.shattered++; return kill(w, g, 'shatter', mine); } g.ice = 0;
   if (g.onto && !quiet && mine) w.stats.brawl++;
   if (g.helm && g.onto && !quiet && g.mind <= 0) { // it takes the first hard knock for him, but only if he saw it coming, and only if he's himself
     g.helm = false; if (w.hero.g === g.id && w.hero.st === 'pin') { w.hero.g = -1; w.hero.st = 'ground'; w.hero.t = 0; } reveal(w); g.mind = 0; stun(g, 1.8); fx(w, 'clonk', g.x, g.y - 1.7, 0, g.id); return;
@@ -1641,7 +1642,7 @@ function stepGuard(w: World, g: Guard) {
       if (g.delay > 0) { g.delay -= DT; if (g.delay < 0.2 && Math.abs(g.tx - g.x) > 0.2) g.f = Math.sign(g.tx - g.x); break; }
       if (g.job === 'body') {
         const b = w.guards[g.jobId]; if (!down(b)) { g.job = 'none'; break; }
-        if (goTo(w, g, b.x, b.y, T.guardRun, 0.7)) { g.cd += DT; if (b.st === 'dead') { say(w, g, 'He\u2019s dead.'); g.job = 'none'; g.urge = 0; g.t = 0; g.cd = 0; } else if (g.cd > 2 && w.titles.includes('nokill')) { say(w, g, 'Out cold.'); g.job = 'none'; g.urge = 0; g.t = 0; g.cd = 0; } else if (g.cd > 2) { g.cd = 0; clean(b); b.st = 'search'; b.tied = false; b.t = 0; b.hp = 2; b.found = false; b.wary = 1; b.job = 'none'; b.tx = b.x; b.ty = b.y; b.urge = 0; b.delay = 0.8; say(w, b, 'My head\u2026'); g.job = 'none'; g.urge = 0; g.t = 0; } }
+        if (goTo(w, g, b.x, b.y, T.guardRun, 0.7)) { g.cd += DT; if (b.st === 'dead') { say(w, g, 'He\u2019s dead.'); g.job = 'none'; g.urge = 0; g.t = 0; g.cd = 0; } else if (g.cd > 2 && (b.boss || w.titles.includes('nokill'))) { /* you've got him, and he stays got */ say(w, g, 'Out cold.'); g.job = 'none'; g.urge = 0; g.t = 0; g.cd = 0; } else if (g.cd > 2) { g.cd = 0; clean(b); b.st = 'search'; b.tied = false; b.t = 0; b.hp = 2; b.found = false; b.wary = 1; b.job = 'none'; b.tx = b.x; b.ty = b.y; b.urge = 0; b.delay = 0.8; say(w, b, 'My head\u2026'); g.job = 'none'; g.urge = 0; g.t = 0; } }
         break;
       }
       if (g.job === 'grab') {
@@ -1797,7 +1798,7 @@ export function step(w: World, c: Cmd) {
   if (h.st === 'ground' || h.st === 'stairs') h.fuel = Math.min(1, h.fuel + DT / T.flyRefill);
   stepBox(w); if (h.sham > 0) { const lay = T.shamTime - h.sham; h.sham = Math.max(0.001, h.sham - DT); if (h.sham <= 0.001 || (lay > 0.4 && (Math.abs(c.mx) > 0.3 || Math.abs(c.my) > 0.3 || c.leap || c.use || c.hit || c.cast || c.draw || c.shoot || (c.pick && c.pick !== 'sham')))) rise(w); else if (c.pick !== 'sham') c = { mx: 0, my: 0 }; if (h.sham > 0) h.h = 0.5; }
   if (h.pan > 0 && (h.pan -= DT) <= 0) fx(w, 'unhide', h.x, h.y - 1); if (h.guise <= 0) h.clip = false;
-  if (w.place && h.stop <= 0) stirs(w, !!(c.mx || c.my || c.leap || c.use || c.hit || c.pick || c.cast || c.draw || c.shoot) || w.ghost); if (w.place?.sw) c = { mx: 0, my: 0 }; if (h.st === 'bound') c = ropes(w, c); if (h.soul) c = drift(w, c); if (w.lv.jail && !w.over) checks(w);
+  if (w.place && h.stop <= 0) stirs(w, !!(c.mx || c.my || c.leap || c.use || c.hit || c.pick || c.cast || c.draw || c.shoot) || w.ghost); if (w.place?.sw) c = { mx: 0, my: 0 }; if (h.st === 'bound' && !h.soul) c = ropes(w, c); if (h.soul) c = drift(w, c); if (w.lv.jail && !w.over) checks(w);
   if (c.pick) spend(w, c.pick, () => pickPower(w, c.pick!)); if (c.cast && w.hole && !w.hole.out && !h.tool && h.st !== 'dead') spitOut(w, c.cast[0], c.cast[1]); else if (c.cast) spend(w, h.tool, () => castPower(w, c.cast![0], c.cast![1]));
   if (c.draw && h.st !== 'dead' && h.st !== 'bound' && has(w, 'p.gun')) { h.gun = !h.gun; h.tool = null; fx(w, h.gun ? 'draw' : 'holster', h.x, h.y - 1.2); }
   if (c.shoot) pull(w, c.shoot[0], c.shoot[1]);

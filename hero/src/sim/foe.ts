@@ -19,7 +19,7 @@ export function dodge(w: World, g: Guard): true | Guard | null {
     const [x, y, f] = w.v.past[0]; shrug(w, g); fx(w, 'rewound', g.x, g.y - 1, 0, g.id); g.x = g.px = x; g.y = g.py = y; g.f = f; g.top = y; g.stair = -1; rouse(w, g, 1.1); fx(w, 'rewound', x, y - 1, 1, g.id); w.v.cd = T.again; w.v.past = []; say(w, g, w.v.n++ % 2 ? 'Let\u2019s try that again.' : 'Sorry, one more time.'); return true;
   }
   if (v === 'switch') {
-    const o = w.guards.filter((q) => !q.cop && !q.boss && upright(q) && q.stair < 0 && Math.abs(q.vy) < 0.5).sort((a, b) => Math.hypot(a.x - g.x, (a.y - g.y) * 2) - Math.hypot(b.x - g.x, (b.y - g.y) * 2))[0]; if (!o) return null;
+    const o = w.guards.filter((q) => !q.cop && !q.boss && upright(q) && !q.risen && q.gone <= 0 && q.stair < 0 && Math.abs(q.vy) < 0.5).sort((a, b) => Math.hypot(a.x - g.x, (a.y - g.y) * 2) - Math.hypot(b.x - g.x, (b.y - g.y) * 2))[0]; if (!o) return null;
     const x = g.x, y = g.y, pin = h.g === g.id && h.st === 'pin', held = h.g === g.id && h.st === 'choke'; g.x = g.px = o.x; g.y = g.py = o.y; g.top = o.y; g.stair = -1; o.x = o.px = x; o.y = o.py = y; o.top = y; rouse(w, g); if (pin || held) { h.g = o.id; o.st = pin ? 'pinned' : 'held'; }
     fx(w, 'swapped', g.x, g.y - 1, 0, g.id); fx(w, 'swapped', x, y - 1, 0, o.id); say(w, g, ['Better you than me.', 'Next!', 'That\u2019s what I pay him for.'][w.v.n++ % 3]); return o;
   }
@@ -33,7 +33,7 @@ export function villainy(w: World) {
   if (v === 'twins') {
     const [a, b] = w.guards.filter((g) => g.boss), low = down(a) ? a : down(b) ? b : null, other = low === a ? b : a; if (!low || down(other)) { V.t = 0; return; }
     if (low.st === 'dead') { if (!V.n) { V.n = 1; say(w, other, 'What have you done?'); fx(w, 'track', h.x, h.y); } hunt(w, other, 4); return; }
-    if (h.g === low.id) return; V.t += DT; if (V.t >= T.twins) { V.t = 0; rouse(w, low); fx(w, 'rise', low.x, low.y - 1, 0, low.id); say(w, low, 'Cheers, brother.'); } return;
+    if (h.g === low.id || !upright(other) || other.st === 'stun') return; /* he'd have to be able to */ V.t += DT; if (V.t >= T.twins) { V.t = 0; rouse(w, low); fx(w, 'rise', low.x, low.y - 1, 0, low.id); say(w, low, 'Cheers, brother.'); } return;
   }
   if (v === 'surgeon') {
     if (!upright(G) || G.st === 'stun') return;

@@ -326,7 +326,7 @@ function job(id: string) { real = false; use(id); if (lv.jail) wake(id); else en
 /** Answer a call for real. */
 function answer(id: string) { real = true; use(id, false, twists(run)); enter(); }
 /** You come round. No looking the place over first: you've never seen it before. */
-function wake(id: string) { use(id); start(); note = input.last === 'touch' ? '<b>Left thumb</b> to work the ropes loose' : '<b>Move</b> to work the ropes loose'; const k = slotted(w.hero.kit).find((q) => SLIPS[q] && SLIPS[q] !== 'help'); if (k) note += `, or use <b>${POWERS[k].name}</b>`; noteKey = 'ropes'; noteT = 9; }
+function wake(id: string) { use(id); start(); note = input.last === 'touch' ? '<b>Left thumb</b> to work the ropes loose' : '<b>Move</b> to work the ropes loose'; const k = slotted(w.hero.kit).find((q) => SLIPS[q] && SLIPS[q] !== 'help'); const no = slotted(w.hero.kit).find((q) => SLIPS[q]); if (k) note += `, or use <b>${POWERS[k].name}</b>`; else if (no) note += `. <b>${POWERS[no].name}</b> still works`; noteKey = 'ropes'; noteT = 9; }
 /** Half-way through a call, saved as every move you've made so far. Closing the game mid-leap puts you back mid-leap. */
 const saveLive = () => { if (real && !booked && (mode === 'play' || mode === 'plan' || mode === 'paused' || mode === 'dead' || mode === 'won')) mem.set('live', { s: rec.save() }); }, dropLive = () => mem.set('live', { s: '' });
 function rejoin(s: string) {

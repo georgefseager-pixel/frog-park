@@ -8,7 +8,7 @@ const fair = (w: World, g: Guard) => fine(w, g) && g.stair < 0 && g.seat < 0 && 
 const toward = (v: number, to: number, by: number) => (v < to ? Math.min(to, v + by) : Math.max(to, v - by));
 /** Out you come. Not with somebody looking straight at you. */
 export function leaveBody(w: World) {
-  const h = w.hero; if ((h.wait.soul ?? 0) > 0 || h.st !== 'ground' || h.box || h.mount >= 0 || h.seat >= 0 || h.giant > 0 || h.tiny > 0 || !under(w, h.x, h.y) || w.guards.some((g) => g.seen && upright(g) && (g.st === 'fight' || g.st === 'threat'))) { fx(w, 'empty', h.x, h.y - 1); return; }
+  const h = w.hero; if ((h.wait.soul ?? 0) > 0 || (h.st !== 'ground' && h.st !== 'bound') || h.box || h.mount >= 0 || h.seat >= 0 || h.giant > 0 || h.tiny > 0 || !under(w, h.x, h.y) || w.guards.some((g) => g.seen && upright(g) && (g.st === 'fight' || g.st === 'threat'))) { fx(w, 'empty', h.x, h.y - 1); return; }
   h.wait.soul = 1; h.vx = 0; h.tool = null; h.gun = false; h.guise = 0; h.soul = { x: h.x, y: h.y - 1, px: h.x, py: h.y - 1, vx: 0, vy: -3, f: h.f, t: T.soulTime }; fx(w, 'soul', h.x, h.y - 1);
 }
 /** Room to stand, as near as makes no difference. */
@@ -16,7 +16,7 @@ function spot(w: World, x: number, y: number) { for (const r of [0, 0.3, 0.6, 0.
 /** Back in. If you chose to stop, and you've learned how, the rest of you comes and finds you. */
 export function home(w: World, chose: boolean) {
   const h = w.hero, q = h.soul; if (!q) return; h.soul = null; h.wait.soul = 0.5; const to = chose && has(w, 'soul.there') ? spot(w, q.x, q.y + 0.9) : null;
-  if (to) { fx(w, 'soulgone', h.x, h.y - 0.6); Object.assign(h, { x: to.x, px: to.x, y: to.y, py: to.y, peak: to.y, vx: 0, vy: 0, f: q.f, h: 1.1 }); if (!under(w, h.x, h.y)) toAir(h); } fx(w, 'soulback', h.x, h.y - 0.8, 0, chose ? undefined : 1);
+  if (to) { fx(w, 'soulgone', h.x, h.y - 0.6); Object.assign(h, { x: to.x, px: to.x, y: to.y, py: to.y, peak: to.y, vx: 0, vy: 0, f: q.f, h: 1.1 }); if (h.st === 'bound') { Object.assign(h, { st: 'ground', t: 0, pull: 0 }); /* and the ropes don't */ fx(w, 'freed', h.x, h.y - 0.9); } if (!under(w, h.x, h.y)) toAir(h); } fx(w, 'soulback', h.x, h.y - 0.8, 0, chose ? undefined : 1);
 }
 /** What a ghost can get its hands on. */
 export function haunts(w: World): Target[] {
@@ -52,7 +52,7 @@ export function booView(w: World): { pts: [number, number][]; out: number[]; dea
 }
 /** The stick moves the ghost. Your body gets nothing at all. */
 export function drift(w: World, c: Cmd): Cmd {
-  const h = w.hero, q = h.soul!, N: Cmd = { mx: 0, my: 0 }, B = w.lv.bounds; if (h.st !== 'ground' || w.over) { home(w, false); return N; } q.px = q.x; q.py = q.y; q.t -= DT; if (w.guards.some((g) => g.seen && g.aware >= 1 && upright(g) && g.st !== 'stun')) { home(w, false); return N; }
+  const h = w.hero, q = h.soul!, N: Cmd = { mx: 0, my: 0 }, B = w.lv.bounds; if ((h.st !== 'ground' && h.st !== 'bound') || w.over) { home(w, false); return N; } q.px = q.x; q.py = q.y; q.t -= DT; if (w.guards.some((g) => g.seen && g.aware >= 1 && upright(g) && g.st !== 'stun')) { home(w, false); return N; }
   const m = Math.max(1, Math.hypot(c.mx, c.my)); q.vx = toward(q.vx, (c.mx / m) * T.soulRun, 34 * DT); q.vy = toward(q.vy, (c.my / m) * T.soulRun, 34 * DT); q.x = Math.max(B.x0 + 1, Math.min(B.x1 - 1, q.x + q.vx * DT)); q.y = Math.max(B.y0 + 1, Math.min(w.lv.building.y1 + w.lv.deep - 0.6, q.y + q.vy * DT)); if (Math.abs(q.vx) > 0.6) q.f = Math.sign(q.vx);
   if (c.use) use(w, c.use[0], c.use[1]); const g = nearest(w); if (g && Math.hypot(g.x - q.x, (g.y - 0.9 - q.y) * 0.8) < T.booTouch) spook(w, g, away(q, g));
   if (q.t <= 0 || (c.pick === 'soul' && q.t < T.soulTime - 0.25)) home(w, true); return N;

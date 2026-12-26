@@ -30,7 +30,7 @@ const walkable = (w: World, x: number, X: number, y: number) => { for (let q = M
 /** Who he'd go for: anyone in a fight, or anyone with his back turned, but only once you've shown him how. */
 function mark(w: World, p: Pal): Guard | undefined {
   if (p.sort === 'side' && !w.lead && !has(w, 'side.keen')) return; const hot = trouble(w, p), R = p.hold ? 2.5 : 8; if (p.sort !== 'side' && !hot) return; // they don't start it
-  return w.guards.filter((g) => upright(g) && !g.cop && !g.risen && g.mind <= 0 && g.gone <= 0 && g.frog <= 0 && g.stair < 0 && g.st !== 'yield' && g.st !== 'threat' && !shielded(w, g) && Math.abs(g.y - p.y) < 0.4 && Math.abs(g.x - p.x) < R && (hot || g.st === 'stun' || (p.x - g.x) * g.f < 0) && walkable(w, p.x, g.x, p.y)).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+  return w.guards.filter((g) => upright(g) && !g.cop && !g.risen && g.mind <= 0 && g.gone <= 0 && g.frog <= 0 && g.stair < 0 && g.st !== 'yield' && g.st !== 'threat' && !shielded(w, g) && !(g.ice > 0 && !has(w, 'ice.hold') && (p.sort !== 'side' || w.lead < 2)) /* he'd break */ && Math.abs(g.y - p.y) < 0.4 && Math.abs(g.x - p.x) < R && (hot || g.st === 'stun' || (p.x - g.x) * g.f < 0) && walkable(w, p.x, g.x, p.y)).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
 }
 function run(w: World, p: Pal, x: number, v: number) {
   const d = x - p.x; p.f = Math.sign(d) || p.f; p.vx = p.f * Math.min(v, Math.abs(d) / DT); w.lv.doors.forEach((q, i) => { if (!w.doors[i].open && Math.abs(q.x - p.x) < 0.5 && (q.x - p.x) * p.f > -0.1 && Math.abs(q.y - p.y) < 0.6) openDoor(w, i, p.f, 3); }); p.x += p.vx * DT;
@@ -47,7 +47,7 @@ export function stepPal(w: World) { if (!w.ghost) for (const p of team(w)) follo
 function follow(w: World, p: Pal) {
   const h = w.hero; p.px = p.x; p.py = p.y; if (p.hurt > 0) p.hurt -= DT; if (p.cd > 0) p.cd -= DT; if (p.shown > 0) p.shown -= DT; p.t += DT;
   if (p.st === 'dead' || (p.as === 'ground' && !under(w, p.x, p.y))) { if (p.st === 'dead') p.vx = toward(p.vx, 0, 9 * DT); if (!under(w, p.x, p.y)) { p.vy = Math.min(p.vy + T.gravity * DT, 26); p.y += p.vy * DT; for (const s of w.lv.solids) if (p.x > s.x0 && p.x < s.x1 && p.y > s.y0 && p.y - p.vy * DT <= s.y0 + 0.05) { p.y = s.y0; p.vy = 0; } } else p.vy = 0; if (p.st === 'dead') return; } else p.vy = 0;
-  const last = p.path[p.path.length - 1], how = where(w); if (h.st !== 'dead' && (!last || Math.hypot(h.x - last.x, h.y - last.y) > 0.12 || last.s !== how)) retrace(w, p, { x: h.x, y: h.y, s: how });
+  const last = p.path[p.path.length - 1], how = where(w); if (h.st !== 'dead' && (!last || Math.hypot(h.x - last.x, h.y - last.y) > 0.12 || last.s !== how)) { const o = last ?? { x: p.x, y: p.y, s: p.as }; if (how === 'ground' && o.s === how && Math.abs(o.y - h.y) < 0.1 && Math.abs(o.x - h.x) > 0.6 && walkable(w, o.x, h.x, h.y)) for (let x = o.x, d = Math.sign(h.x - o.x) * 0.3; Math.abs(h.x - x) > 0.4; ) p.path.push({ x: (x += d), y: h.y, s: how }); /* you were there and now you're here: he'll walk it */ retrace(w, p, { x: h.x, y: h.y, s: how }); }
   p.vx = 0; const stands = p.as === 'ground';
   if (!loyal(w, p)) { const m = w.crew.find((o) => o !== p && o.sort === p.sort && o.st === 'dead' && Math.abs(o.y - p.y) < 0.4); if (stands) { p.path.length = 0; p.on = -1; p.hold = !!m && Math.abs(m.x - p.x) < 0.9; if (m && !p.hold && walkable(w, p.x, m.x, p.y)) run(w, p, m.x - Math.sign(m.x - p.x) * 0.7, 5); return; } } // he's got his friend to see to
   if (stands && p.sort === 'hood' && !w.over && armed(w, p)) return;
