@@ -498,11 +498,11 @@ const UP: PowerId[] = ['box', 'roll', 'bull', 'grow', 'shrink', 'sham', 'soul', 
 const OFF: PowerId[] = ['box', 'roll', 'bull', 'grow', 'shrink', 'sham', 'fly', 'crawl', 'recall', 'shadow', 'blink', 'swap', 'lunge', 'hook', 'breath', 'guise', 'tea', 'phone', 'peek'];
 /** Up out of the chair, or down off the goat. Not halfway down a flight of stairs. */
 function onFeet(w: World) { if (w.hero.seat >= 0) { if (bumping(w)) return false; getUp(w); } else if (w.hero.mount >= 0) dismount(w); return true; }
-/** One more for the count. If you're famous for it, it goes off the way it does in the comics, and everybody hears. */
+/** One more for the count. If you're famous for it, it gets a fanfare, and everybody hears. */
 export function using(w: World, k: PowerId) {
   w.stats.used++; w.lastK = k; w.lastT = w.tick; if (!w.titles.includes('super') || w.over) return; const h = w.hero; fx(w, 'kapow', h.x, h.y - h.h, ALL_POWERS.indexOf(k)); noise(w, h.x, h.y, 8, 'kapow');
 }
-/** Would they put this one in the comic? A power did it, or you'd just used one, or you'd got one going, or he was in no state because of one. */
+/** Does this one go down as the power's work? A power did it, or you'd just used one, or you'd got one going, or he was in no state because of one. */
 function comic(w: World, g: Guard): boolean {
   const h = w.hero; return w.magic || w.tick - w.lastT < 240 || h.haste > 0 || h.hid > 0 || h.field > 0 || h.phase > 0 || h.stop > 0 || h.hush > 0 || h.crawl > 0 || h.par > 0 || h.guise > 0 || h.giant > 0 || h.tiny > 0 || h.suit > 0 || h.glide > 0 || h.roll > 0 || h.rush > 0 || h.box || h.goo > 0 || w.ball !== null || h.seat >= 0 || h.mount >= 0 || h.st === 'fly' || g.sip > 0 || g.cup || g.fan > 0 || g.scroll > 0 || g.truce > 0 || g.shy > 0 || g.ice > 0 || g.web > 0 || g.float > 0 || g.frog > 0 || g.bees > 0 || g.mind > 0 || g.row > 0 || g.watch > 0 || g.bond > 0 || g.boo > 0 || g.laced || g.snag || g.puck > 0 || g.agog > 0 || g.yawn > 0 || g.sulk > 0 || h.tow > 0 || h.lug >= 0;
 }
