@@ -1,6 +1,6 @@
-import { Container, Graphics, Sprite, Text } from 'pixi.js';
+import { Container, FillGradient, Graphics, Sprite, Text } from 'pixi.js';
 import type { Level, Rect } from '../sim/level';
-import { beamTex, glowTex, hazeTex, skyTex } from './art';
+import { beamTex, behind, glowTex, hazy, skyTex, townTex } from './art';
 import { Draw } from './furniture';
 import { S } from './scale';
 import { Motor } from './vehicles';
@@ -14,40 +14,56 @@ const words = (s: string, x: number, y: number, h: number, wide: number, col: nu
 const shine = (x: number, y: number, w: number, h: number, col: number, a: number) => { const q = new Sprite(glowTex()); q.anchor.set(0.5); q.position.set(x * S, y * S); q.width = w * S; q.height = h * S; q.tint = col; q.alpha = a; q.blendMode = 'add'; return q; };
 const cone = (x: number, y: number, w: number, h: number, a: number, col = 0xffd9a0) => { const q = new Sprite(beamTex()); q.anchor.set(0.5, 0); q.position.set(x * S, y * S); q.width = w * S; q.height = h * S; q.tint = col; q.alpha = a; q.blendMode = 'add'; return q; };
 
+// ---------------------------------------------------------------- only what's in the picture
+export interface View { x0: number; y0: number; x1: number; y1: number }
+/** Scenery: it never changes, so it's packed up once, and only painted when it's in the picture. */
+interface Still extends View { c: Container }
+const still = (x0: number, y0: number, x1: number, y1: number): Still => ({ c: new Container({ isRenderGroup: true }), x0, y0, x1, y1 }), show = (c: Container, on: boolean) => { if (c.visible !== on) c.visible = on; };
+/** The part of the building nobody can see through, or null if there's a gap in it somewhere. */
+export function solid(lv: Level): View | null {
+  const B = lv.building, l: Rect[] = [...behind(lv), ...lv.solids.filter((s) => s.k === 'slab' || s.k === 'wall')], V = { x0: B.x0 + 0.5, y0: B.y0 + 0.4, x1: B.x1 - 0.5, y1: B.y1 }; if (V.x1 - V.x0 < 4) return null;
+  for (let y = V.y0; y < V.y1; y += 0.25) for (let x = V.x0; x < V.x1;) { const r = l.find((q) => x >= q.x0 - 0.01 && x <= q.x1 + 0.01 && y >= q.y0 - 0.01 && y <= q.y1 + 0.01); if (!r) return null; x = Math.max(x + 0.05, r.x1); } return V;
+}
+
 // ---------------------------------------------------------------- a long way off
-export interface Sky { root: Container; far: Container; mid: Container; live: (t: number) => void }
-/** A row of buildings. `big`: how large its windows look from here. */
-function row(r: R, col: number, wide: number, lo: number, hi: number, win: number, big: number, red: [number, number][], tops: [number, number, number][]) {
-  const g = new Graphics(), d = new Draw(g), edge = mix(col, 0x6f8cd0, 0.16), low = mix(col, 0x04060f, 0.22);
+export interface Sky { root: Container; far: Container; mid: Container; live: (t: number) => void; see: (v: View) => void }
+const fade = (col: number, n: number) => new FillGradient({ type: 'linear', start: { x: 0, y: -11 * S }, end: { x: 0, y: 2 * S }, textureSpace: 'global', colorStops: Array.from({ length: 14 }, (_, i) => ({ offset: i / 13, color: hazy(col, i - 11, n) })) });
+/** A row of buildings. `big`: how large its windows look from here. `n`: how much haze is in the way. */
+function row(r: R, tone: number, n: number, wide: number, lo: number, hi: number, win: number, big: number, red: [number, number][], tops: [number, number, number][]): Still[] {
+  const all: Still[] = []; let d!: Draw; const col = fade(tone, n), edge = fade(mix(tone, 0x6f8cd0, 0.16), n), low = fade(mix(tone, 0x04060f, 0.11), n), clear = (y: number) => 1 - (n > 1 ? 0.8 : 0.5) * Math.max(0, Math.min(1, (y + 9) / 8));
   for (let x = -64; x < wide;) {
-    const w = 3 + r() * 5, h = lo + r() * r() * (hi - lo) * 1.35, t = -h, m = x + w / 2, k = r(); d.r(x, t, w, h + 6, col);
+    if (!all.length || x - all[all.length - 1].x0 > 20) { const q = still(x - 6, -60, x, 9); d = new Draw(q.c.addChild(new Graphics())); all.push(q); }
+    const w = 3 + r() * 5, h = lo + r() * r() * (hi - lo) * 1.35, t = -h, m = x + w / 2, k = r(); d.r(x, t, w * 0.63, h + 6, col).r(x + w * 0.62, t, w * 0.38, h + 6, low);
     if (k < 0.15) { d.r(x + w * 0.14, t - 1.1, w * 0.72, 1.12, col).r(x + w * 0.3, t - 2, w * 0.4, 1, col); if (r() < 0.6) { d.r(m - 0.05, t - 4.4, 0.1, 2.5, col); red.push([m, t - 4.4]); } }
     else if (k < 0.24) { d.p([x, t + 0.02, m, t - w * 0.62, x + w, t + 0.02], col).r(m - 0.04, t - w * 0.62 - 1.2, 0.08, 1.5, col); }
     else if (k < 0.31) d.e(m, t + 0.02, w * 0.42, w * 0.34, col).r(m - 0.05, t - w * 0.34 - 1.1, 0.1, 1.2, col).c(m, t - w * 0.34 - 0.1, 0.24, col);
     else if (k < 0.43) { const q = x + w * 0.3; d.r(q - 0.75, t - 2.1, 1.5, 1.4, col).p([q - 0.85, t - 2.08, q, t - 2.75, q + 0.85, t - 2.08], col); for (const u of [-0.65, 0, 0.55]) d.r(q + u, t - 0.8, 0.1, 0.82, col); }
     else if (k < 0.52) { for (const u of [0.25, 0.4, 0.8]) d.r(x + w * u, t - 0.8 - r() * 1.4, 0.06, 2.2, col); d.r(x + w * 0.55, t - 0.6, w * 0.22, 0.62, col); }
     else if (k < 0.6) d.p([x, t + 0.02, x + w, t - w * 0.32, x + w, t + 0.02], col);
-    else if (k < 0.65) { d.r(m - 0.09, t - 5, 0.18, 5, col).r(m - 1.9, t - 5, 6.2, 0.16, col).l([m - 1.9, t - 5, m, t - 6, m + 4.3, t - 4.95], 0.05, col).r(m - 1.8, t - 4.9, 0.6, 0.6, col).r(m + 3.3, t - 4.9, 0.035, 2.4, col); red.push([m, t - 6.05]); }
+    else if (k < 0.65) { d.r(m - 0.09, t - 5, 0.18, 5, col).r(m - 1.9, t - 5, 6.2, 0.16, col).l([m - 1.9, t - 5, m, t - 6, m + 4.3, t - 4.95], 0.05, tone).r(m - 1.8, t - 4.9, 0.6, 0.6, col).r(m + 3.3, t - 4.9, 0.035, 2.4, col); red.push([m, t - 6.05]); }
     else if (k < 0.85) d.r(x + w * 0.2, t - 0.75, w * 0.36, 0.77, col); else if (w > 5) tops.push([m, t, w]);
-    d.r(x, t, 0.09, h + 6, edge).r(x + w * 0.62, t, w * 0.38, h + 6, low, 0.5).r(x, t, w, 0.07, edge);
-    const cool = r() < 0.22, look = r(), a = big; for (let yy = 0.6; yy < h - 0.6; yy += 0.62 * a) { if (look < 0.1) { if (r() < 0.32) d.r(x + 0.3, t + yy, w - 0.6, 0.13 * a, cool ? 0x9fd0ff : 0xffcf7a, win * (0.3 + r() * 0.35)); continue; } for (let xx = 0.34, q = r() < 0.1 ? 0.75 : 0.13; xx < w - 0.4; xx += 0.46 * a) if (r() < q) d.r(x + xx, t + yy, (look < 0.45 ? 0.13 : 0.2) * a, (look < 0.45 ? 0.32 : 0.2) * a, cool ? 0x9fd0ff : r() < 0.12 ? 0xffa35e : 0xffcf7a, win * (0.35 + r() * 0.75)); }
-    x += w + (r() < 0.3 ? 1.5 : 0.1);
-  } return g;
+    d.r(x, t, 0.09, h + 6, edge).r(x, t, w, 0.07, edge);
+    const cool = r() < 0.22, look = r(), a = big; for (let yy = 0.6; yy < h - 0.6; yy += 0.62 * a) { if (look < 0.1) { if (r() < 0.32) d.r(x + 0.3, t + yy, w - 0.6, 0.13 * a, cool ? 0x9fd0ff : 0xffcf7a, clear(t + yy) * win * (0.3 + r() * 0.35)); continue; } for (let xx = 0.34, q = r() < 0.1 ? 0.75 : 0.13; xx < w - 0.4; xx += 0.46 * a) if (r() < q) d.r(x + xx, t + yy, (look < 0.45 ? 0.13 : 0.2) * a, (look < 0.45 ? 0.32 : 0.2) * a, cool ? 0x9fd0ff : r() < 0.12 ? 0xffa35e : 0xffcf7a, clear(t + yy) * win * (0.35 + r() * 0.75)); }
+    x += w + (r() < 0.3 ? 1.5 : 0.1); all[all.length - 1].x1 = x + 6;
+  } return all;
 }
 const NEON: [string, number][] = [['HOTEL', 0xff6a8a], ['BINGO', 0xffd34d], ['TYRES', 0xff8a4a], ['EELS', 0x6ff0e0], ['PIANOS', 0xb79bff], ['GLASS', 0x7fd4ff], ['MATTRESSES', 0xff8ae0]];
 export function sky(lv: Level): Sky {
-  const root = new Container(), far = new Container(), mid = new Container(), bg = new Sprite(skyTex()), wide = Math.max(180, lv.building.x1 + 150), blink = new Graphics(), pulse = new Graphics(); bg.position.set(-70 * S, -34 * S); bg.width = wide * S; bg.height = 36 * S; root.addChild(bg);
+  const root = new Container(), far = new Container(), mid = new Container(), bg = new Sprite(lv.out?.rail || lv.out?.road ? skyTex() : townTex()), wide = Math.max(180, lv.building.x1 + 150), blink = new Graphics(), pulse = new Graphics(), away: Still[] = [], near: Still[] = [], C = solid(lv); bg.position.set(-70 * S, -34 * S); bg.width = wide * S; bg.height = 36 * S; root.addChild(bg);
   let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, open = !!(lv.out?.rail || lv.out?.road);
-  const st = new Graphics(); for (let i = 0; i < wide / 2; i++) st.circle((-50 + r() * (wide - 50)) * S, (-32 + r() * 18) * S, 0.6 + r() * 1.2).fill({ color: 0xcfe0ff, alpha: 0.2 + r() * 0.5 }); far.addChild(st);
-  const X = 5, Y = -20.6; far.addChild(shine(X, Y, 18.6, 18.6, 0xbcd0ff, 0.35)); const moon = new Draw(new Graphics()); moon.c(X, Y, 1.6, 0xe9eefc).e(X - 0.55, Y - 0.4, 0.42, 0.36, 0xd0d9f0).c(X + 0.55, Y + 0.5, 0.3, 0xd0d9f0).c(X + 0.2, Y - 0.85, 0.17, 0xd5ddf3).e(X - 0.35, Y + 0.65, 0.26, 0.2, 0xd5ddf3).c(X + 0.95, Y - 0.35, 0.14, 0xd5ddf3); far.addChild(moon.g);
-  const cloud = new Draw(new Graphics()); for (let i = 0; i < wide / 13; i++) { const x = -56 + i * 13 + r() * 8, y = -25 + r() * 9, w = 3 + r() * 5; for (let k = 0; k < 4; k++) cloud.e(x + (k - 1.5) * w * 0.42, y + Math.sin(k * 2 + i) * 0.22, w * (0.42 + 0.14 * ((k + i) % 3)), 0.32 + 0.16 * ((k * 2 + i) % 3), 0x9db2ea, 0.045); } far.addChild(cloud.g);
+  const heavens = still(-99, -99, wide, 9); far.addChild(heavens.c); const st = heavens.c.addChild(new Graphics()); for (let i = 0; i < wide / 2; i++) { const x = (-50 + r() * (wide - 50)) * S, y = (-32 + r() * 18) * S, q = 0.6 + r() * 1.2; st.regularPoly(x, y, q * 1.1, 8).fill({ color: 0xcfe0ff, alpha: 0.2 + r() * 0.5 }); }
+  const X = 5, Y = -20.6; heavens.c.addChild(shine(X, Y, 14.6, 14.6, 0xbcd0ff, 0.38)); const moon = new Draw(new Graphics()); moon.c(X, Y, 1.6, 0xe9eefc).e(X - 0.55, Y - 0.4, 0.42, 0.36, 0xd0d9f0).c(X + 0.55, Y + 0.5, 0.3, 0xd0d9f0).c(X + 0.2, Y - 0.85, 0.17, 0xd5ddf3).e(X - 0.35, Y + 0.65, 0.26, 0.2, 0xd5ddf3).c(X + 0.95, Y - 0.35, 0.14, 0xd5ddf3); heavens.c.addChild(moon.g);
+  const cloud = new Draw(new Graphics()); for (let i = 0; i < wide / 13; i++) { const x = -56 + i * 13 + r() * 8, y = -25 + r() * 9, w = 3 + r() * 5; for (let k = 0; k < 4; k++) { const a = w * (0.42 + 0.14 * ((k + i) % 3)), b = 0.32 + 0.16 * ((k * 2 + i) % 3), X = x + (k - 1.5) * w * 0.42, Y = y + Math.sin(k * 2 + i) * 0.22; cloud.p(Array.from({ length: 48 }, (_, n) => (n % 2 ? Y + Math.sin(((n - 1) / 48) * 6.2832) * b : X + Math.cos((n / 48) * 6.2832) * a)), 0x9db2ea, 0.045); } } heavens.c.addChild(cloud.g);
   if (!open) {
-    const red: [number, number][] = [], red2: [number, number][] = [], tops: [number, number, number][] = [], end = Math.max(90, lv.building.x1 + 50), haze = (c: Container, y: number, h: number, a: number, col: number) => { const q = new Sprite(hazeTex()); q.position.set(-64 * S, y * S); q.width = (end + 70) * S; q.height = h * S; q.tint = col; q.alpha = a; c.addChild(q); };
-    far.addChild(row(r, 0x1b2a55, end, 7, 21, 0.34, 1, red, [])); haze(far, -11, 13, 0.75, 0x3b4c8c); mid.addChild(row(r, 0x121c3d, end, 4.5, 15, 0.55, 1, red2, tops)); haze(mid, -7, 9, 0.55, 0x26356e);
-    const k = seedOf(lv.id) % NEON.length; tops.slice(0, 12).forEach(([x, y, w], i) => { if (i % 2) return; const [say, col] = NEON[(k + i) % NEON.length], t = words(say, x, y - 0.7, 0.92, w * 0.8, col, 0.8), W = t.width / S, p = new Draw(new Graphics()); for (const u of [-0.42, 0, 0.42]) p.r(x + u * W - 0.04, y - 1.1, 0.08, 1.1, 0x121c3d); p.r(x - W / 2, y - 0.24, W, 0.07, 0x121c3d); mid.addChild(p.g, shine(x, y - 0.7, W * 1.7, 3, col, 0.28), t); });
+    const red: [number, number][] = [], red2: [number, number][] = [], tops: [number, number, number][] = [], end = Math.max(90, lv.building.x1 + 50);
+    away.push(...row(r, 0x1b2a55, 2, end, 7, 21, 0.34, 1, red, [])); far.addChild(...away.map((q) => q.c)); near.push(...row(r, 0x121c3d, 1, end, 4.5, 15, 0.55, 1, red2, tops)); mid.addChild(...near.map((q) => q.c));
+    const k = seedOf(lv.id) % NEON.length; tops.slice(0, 12).forEach(([x, y, w], i) => { if (i % 2) return; const [say, col] = NEON[(k + i) % NEON.length], t = words(say, x, y - 0.7, 0.92, w * 0.8, col, 0.8), W = t.width / S, p = new Draw(new Graphics()); for (const u of [-0.42, 0, 0.42]) p.r(x + u * W - 0.04, y - 1.1, 0.08, 1.1, 0x121c3d); p.r(x - W / 2, y - 0.24, W, 0.07, 0x121c3d); const q = still(x - W, y - 3, x + W, y + 1); q.c.addChild(p.g, shine(x, y - 0.7, W * 1.7, 3, col, 0.28), t); near.push(q); mid.addChild(q.c); });
     const f = new Draw(blink); for (const [x, y] of red) f.c(x, y, 0.09, 0xff4a5c).c(x, y, 0.3, 0xff4a5c, 0.25); far.addChild(blink); const m = new Draw(pulse); for (const [x, y] of red2) m.c(x, y, 0.12, 0xff4a5c).c(x, y, 0.42, 0xff4a5c, 0.25); mid.addChild(pulse);
   }
-  root.addChild(far, mid); return { root, far, mid, live: (t) => { blink.alpha = Math.sin(t * 2.1) > 0 ? 1 : 0.15; pulse.alpha = Math.sin(t * 2.1 + 1.4) > 0 ? 1 : 0.15; } };
+  root.addChild(far, mid); return { root, far, mid, live: (t) => { blink.alpha = Math.sin(t * 2.1) > 0 ? 1 : 0.15; pulse.alpha = Math.sin(t * 2.1 + 1.4) > 0 ? 1 : 0.15; }, see: (v) => {
+    const under = !!C && v.y0 >= C.y0, hid = (a: number, b: number) => under && a >= C!.x0 && b <= C!.x1; show(root, !hid(v.x0, v.x1)); if (!root.visible) return; // he's well indoors
+    for (const [c, l] of [[far, away], [mid, near]] as const) { const o = c.x / S; for (const q of l) { const a = Math.max(q.x0 + o, v.x0), b = Math.min(q.x1 + o, v.x1); show(q.c, b > a && !hid(a, b)); } }
+  } };
 }
 
 // ---------------------------------------------------------------- across the way
@@ -174,12 +190,12 @@ export class Birds {
       const peck = Math.sin(b.t * 0.9 + b.k * 6) > 0.72, q = peck ? Math.abs(Math.sin(b.t * 9)) : 0, hx2 = x + f * (0.1 + q * 0.06), hy2 = y - 0.24 + q * 0.17; d.e(x, y - 0.13, 0.13, 0.085, c).p([x - f * 0.08, y - 0.16, x - f * 0.25, y - 0.08, x - f * 0.08, y - 0.07], c).l([x + f * 0.07, y - 0.15, hx2, hy2], 0.065, c).c(hx2, hy2, 0.05, mix(c, 0x3fae8a, 0.25)).p([hx2 + f * 0.04, hy2 - 0.015, hx2 + f * 0.1, hy2 + 0.01, hx2 + f * 0.04, hy2 + 0.02], 0xd9ab4e).l([x, y - 0.06, x, y], 0.02, 0xc07a6a); } return went;
   }
 }
-export interface Street { root: Container; birds: Birds; live: (t: number) => void }
+export interface Street { root: Container; birds: Birds; live: (t: number) => void; see: (v: View) => void }
 export function street(lv: Level): Street {
-  const root = new Container(), r = dice(seedOf(lv.id)), B = lv.building, tvs = new Graphics(), tv = new Draw(tvs), shops = pack(r, SHOPS.length), finds = pack(r, 8), outs = lv.solids.filter((s) => s.k === 'out'), W = lv.bounds, at: [number, number][] = [];
-  for (const s of lv.solids) if (s.k === 'ground') under(root, s, r, W.x0 - 16, W.x1 + 16, finds, !!lv.out?.rail || !!lv.out?.road);
-  for (const b of outs) { const left = b.x1 <= B.x0 + 0.1, low = b.y1 > -0.1; if (!outs.some((q) => q !== b && Math.abs(q.y1 - b.y0) < 0.1 && q.x0 < b.x1 && q.x1 > b.x0)) rooftop(root, b, r, left ? -1 : 1, lv.start.x); facade(root, tv, b, r, low, shops); const e = left ? b.x1 : b.x0, f = left ? -1 : 1; if (b.x1 - b.x0 > 6) for (let i = 0, n = 2 + Math.floor(r() * 4); i < n; i++) at.push([e + f * (0.5 + i * 0.42 + r() * 0.3), b.y0]); }
+  const root = new Container(), r = dice(seedOf(lv.id)), B = lv.building, tvs = new Graphics(), tv = new Draw(tvs), shops = pack(r, SHOPS.length), finds = pack(r, 8), outs = lv.solids.filter((s) => s.k === 'out'), W = lv.bounds, at: [number, number][] = [], all: Still[] = [], put = (x0: number, y0: number, x1: number, y1: number) => { const q = still(x0, y0, x1, y1); all.push(q); root.addChild(q.c); return q.c; };
+  for (const s of lv.solids) if (s.k === 'ground') under(put(s.x0, s.y0 - 0.1, s.x1, 99), s, r, W.x0 - 16, W.x1 + 16, finds, !!lv.out?.rail || !!lv.out?.road);
+  for (const b of outs) { const left = b.x1 <= B.x0 + 0.1, low = b.y1 > -0.1, c = put(b.x0 - 2, b.y0 - 7, b.x1 + 2, b.y1 + 0.5); if (!outs.some((q) => q !== b && Math.abs(q.y1 - b.y0) < 0.1 && q.x0 < b.x1 && q.x1 > b.x0)) rooftop(c, b, r, left ? -1 : 1, lv.start.x); facade(c, tv, b, r, low, shops); const e = left ? b.x1 : b.x0, f = left ? -1 : 1; if (b.x1 - b.x0 > 6) for (let i = 0, n = 2 + Math.floor(r() * 4); i < n; i++) at.push([e + f * (0.5 + i * 0.42 + r() * 0.3), b.y0]); }
   const lo = outs.filter((b) => b.x1 <= B.x0 + 0.1 && b.y1 > -0.1).sort((a, b) => b.x1 - a.x1)[0], hi = outs.filter((b) => b.x0 >= B.x1 - 0.1 && b.y1 > -0.1).sort((a, b) => a.x0 - b.x0)[0], P = lv.police && !lv.police.air ? lv.police.x : NaN, wet = (x: number) => !!lv.out?.water?.some((q) => x > q.x0 && x < q.x1), dry = (a: number, b: number) => lv.solids.some((s) => s.k === 'ground' && s.y0 < 0.1 && s.x0 <= a + 0.1 && s.x1 >= b - 0.1);
-  const names = new Container(); if (lv.sort) { if (lo && dry(lo.x1, B.x0) && !wet((lo.x1 + B.x0) / 2)) gap(names, lv.sort, lo.x1, B.x0, r, P > lo.x1 && P < B.x0, 1); if (hi && dry(B.x1, hi.x0) && !wet((hi.x0 + B.x1) / 2)) gap(names, lv.sort, B.x1, hi.x0, r, P > B.x1 && P < hi.x0, -1); } root.addChildAt(names, 0);
-  const birds = new Birds(at, r); root.addChild(tvs, birds.g); return { root, birds, live: (t) => { tvs.alpha = 0.55 + 0.45 * Math.abs(Math.sin(t * 5.3) * Math.sin(t * 3.1 + 1) + Math.sin(t * 11) * 0.3); } };
+  const by = (x0: number, x1: number) => { const c = put(x0 - 4, -8, x1 + 4, 1); root.addChildAt(c, 0); return c; }; if (lv.sort) { if (lo && dry(lo.x1, B.x0) && !wet((lo.x1 + B.x0) / 2)) gap(by(lo.x1, B.x0), lv.sort, lo.x1, B.x0, r, P > lo.x1 && P < B.x0, 1); if (hi && dry(B.x1, hi.x0) && !wet((hi.x0 + B.x1) / 2)) gap(by(B.x1, hi.x0), lv.sort, B.x1, hi.x0, r, P > B.x1 && P < hi.x0, -1); }
+  const birds = new Birds(at, r); root.addChild(tvs, birds.g); return { root, birds, live: (t) => { tvs.alpha = 0.55 + 0.45 * Math.abs(Math.sin(t * 5.3) * Math.sin(t * 3.1 + 1) + Math.sin(t * 11) * 0.3); }, see: (v) => { for (const q of all) show(q.c, q.x1 > v.x0 && q.x0 < v.x1 && q.y1 > v.y0 && q.y0 < v.y1); } };
 }

@@ -1,14 +1,16 @@
-import type { Graphics } from 'pixi.js';
+import type { FillGradient, Graphics } from 'pixi.js';
 import { S } from './scale';
 /** Everything that stands in, or hangs in, a room. Each is drawn from the middle of its base, in metres. */
 type D = (d: Draw, x: number, y: number) => void;
+/** A colour, or one that changes on the way down. */
+export type Paint = number | FillGradient; const wash = (c: Paint, alpha: number) => (typeof c === 'number' ? { color: c, alpha } : { fill: c, alpha });
 export class Draw {
   /** Added to every height: some things are measured from the tarmac. */ oy = 0; constructor(public g: Graphics) {}
-  r(x: number, y: number, w: number, h: number, c: number, a = 1) { this.g.rect(x * S, (y + this.oy) * S, w * S, h * S).fill({ color: c, alpha: a }); return this; }
+  r(x: number, y: number, w: number, h: number, c: Paint, a = 1) { this.g.rect(x * S, (y + this.oy) * S, w * S, h * S).fill(wash(c, a)); return this; }
   rr(x: number, y: number, w: number, h: number, q: number, c: number, a = 1) { this.g.roundRect(x * S, (y + this.oy) * S, w * S, h * S, q * S).fill({ color: c, alpha: a }); return this; }
-  c(x: number, y: number, r: number, c: number, a = 1) { this.g.circle(x * S, (y + this.oy) * S, r * S).fill({ color: c, alpha: a }); return this; }
-  e(x: number, y: number, a: number, b: number, c: number, al = 1) { this.g.ellipse(x * S, (y + this.oy) * S, a * S, b * S).fill({ color: c, alpha: al }); return this; }
-  p(l: number[], c: number, a = 1) { this.g.poly(l.map((v, i) => (i % 2 ? v + this.oy : v) * S)).fill({ color: c, alpha: a }); return this; }
+  c(x: number, y: number, r: number, c: Paint, a = 1) { this.g.circle(x * S, (y + this.oy) * S, r * S).fill(wash(c, a)); return this; }
+  e(x: number, y: number, a: number, b: number, c: Paint, al = 1) { this.g.ellipse(x * S, (y + this.oy) * S, a * S, b * S).fill(wash(c, al)); return this; }
+  p(l: number[], c: Paint, a = 1) { this.g.poly(l.map((v, i) => (i % 2 ? v + this.oy : v) * S)).fill(wash(c, a)); return this; }
   l(l: number[], w: number, c: number, a = 1) { this.g.moveTo(l[0] * S, (l[1] + this.oy) * S); for (let i = 2; i < l.length; i += 2) this.g.lineTo(l[i] * S, (l[i + 1] + this.oy) * S); this.g.stroke({ width: w * S, color: c, alpha: a, cap: 'round', join: 'round' }); return this; }
   o(x: number, y: number, r: number, w: number, c: number, a = 1) { this.g.circle(x * S, (y + this.oy) * S, r * S).stroke({ width: w * S, color: c, alpha: a }); return this; }
 }

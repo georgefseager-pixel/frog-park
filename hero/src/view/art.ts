@@ -19,7 +19,6 @@ const softTex = (w: number, h: number, f: (x: number, y: number) => number) => o
 const smooth = (a: number, b: number, v: number) => { const k = Math.max(0, Math.min(1, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
 const beam = (top: number, k: number) => softTex(160, 128, (x, y) => { const half = top + (0.46 - top) * y, e = 0.02 + 0.05 * y; return k * (1 - y) * smooth(0, 0.09, y) * smooth(half + e, half - e, Math.abs(x - 0.5)); }), beamTex = beam(0.1, 0.75), wideTex = beam(0.2, 0.6);
 /** Nothing at the top, thick at the bottom. */
-export const hazeTex = softTex(4, 64, (_x, y) => y * y * (3 - 2 * y));
 const spillTex = softTex(128, 96, (x, y) => { const t = 0.16 - 0.14 * x, b = 0.72 + 0.26 * x, e = 0.02 + 0.05 * x; return 0.55 * (1 - x) * smooth(t - e, t + e, y) * smooth(b + e, b - e, y); });
 
 const PAL: Record<string, [number, number, number]> = { // wall, wainscot, detail
@@ -29,12 +28,23 @@ const PAL: Record<string, [number, number, number]> = { // wall, wainscot, detai
   panel: [0x8a5536, 0x663a25, 0xb4794f], dining: [0x8f3340, 0x5d2230, 0xc05c62], library: [0x3f6650, 0x5b3423, 0x5f8a70], cave: [0x7a6458, 0x5a473f, 0x9a8272], nursery: [0xc9a7c4, 0x9f7f9f, 0xe6cbe2], sand: [0xd9b778, 0xb08a4c, 0xf0d9a4], club: [0x43265f, 0x2c1842, 0x6d3f96], ward: [0xbfdcd3, 0x7fb3a6, 0xe4f3ee],
   raw: [0x59617a, 0x454c63, 0x79829c], deck: [0x31466e, 0x25365a, 0x5a70ac], yard: [0x31466e, 0x25365a, 0x5a70ac], midway: [0x4a3a6e, 0x382b58, 0x7a62a8], wagon: [0x31466e, 0x25365a, 0x5a70ac], coach: [0x7c4a3a, 0x54302a, 0xb0745a], container: [0x3f7060, 0x2f564a, 0x5c9482], tent: [0xb8434f, 0x8f2f3c, 0xe0cba0],
 };
-export const skyTex = once(() => canvasTex(8, 512, (c) => { const g = c.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#060a1a'); g.addColorStop(0.5, '#101c3d'); g.addColorStop(0.82, '#25356a'); g.addColorStop(1, '#46508a'); c.fillStyle = g; c.fillRect(0, 0, 8, 512); }));
+const mix = (a: number, b: number, k: number) => { const f = (s: number) => Math.round(((a >> s) & 255) + (((b >> s) & 255) - ((a >> s) & 255)) * k) << s; return f(16) | f(8) | f(0); };
+const SKY: [number, number][] = [[0, 0x060a1a], [0.5, 0x101c3d], [0.82, 0x25356a], [1, 0x46508a]];
+/** Night, from the top down. `fog`: what the town does to it, 0 to 1 of the way. */
+const night = (fog: (col: number, at: number) => number) => canvasTex(8, 512, (c) => { const g = c.createLinearGradient(0, 0, 0, 512); for (let i = 0; i <= 36; i++) { const t = i / 36, k = Math.max(1, SKY.findIndex(([a]) => a >= t)), [a, p] = SKY[k - 1], [b, q] = SKY[k]; g.addColorStop(t, '#' + fog(mix(p, q, (t - a) / (b - a)), t).toString(16).padStart(6, '0')); } c.fillStyle = g; c.fillRect(0, 0, 8, 512); });
+export const skyTex = once(() => night((c) => c));
+/** Haze, thickest at the bottom: where it starts, how far down it goes, how much of it there is, and its colour. */
+const HAZE: [number, number, number, number][] = [[-11, 13, 0.75, 0x3b4c8c], [-7, 9, 0.55, 0x26356e]];
+/** What a colour looks like through it, that high up. `n`: how much of the town is in between. */
+export const hazy = (col: number, y: number, n: number) => HAZE.slice(2 - n).reduce((c, [top, h, a, q]) => { const k = Math.min(1, Math.max(0, (y - top) / h)); return mix(c, q, a * k * k * (3 - 2 * k)); }, col);
+export const townTex = once(() => night((c, t) => hazy(c, -34 + t * 36, 2)));
 /** Night coming down over a stretch of open ground: thick at the bottom, nothing at the top, soft at both ends. */
 const duskTex = once(() => canvasTex(128, 64, (c) => { const i = c.createImageData(128, 64); for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) { const a = Math.min(1, y / 26), b = Math.min(1, x / 12, (127 - x) / 12), s = (v: number) => v * v * (3 - 2 * v), q = (y * 128 + x) * 4; i.data[q] = 10; i.data[q + 1] = 16; i.data[q + 2] = 36; i.data[q + 3] = 255 * s(a) * s(b); } c.putImageData(i, 0, 0); }));
 export interface RoomArt { room: Room; lit: Container; dark: Container; level: number; spill: Sprite[]; bulb: Graphics; /** No walls: it never gets that dark. */ open: boolean }
+/** What's behind a room, and in the gaps between it and the next: doorways, and the thickness of the floor. */
+export const behind = (lv: Level): Rect[] => { const l = lv.rooms.filter((r) => !OPEN.has(r.style)); return l.map((r) => { const by = (d: number) => l.some((q) => q !== r && q.y0 < r.y1 - 0.2 && q.y1 > r.y0 + 0.2 && Math.abs(d < 0 ? r.x0 - q.x1 : q.x0 - r.x1) < 0.6); return { x0: r.x0 - (by(-1) ? 0.16 : 0), x1: r.x1 + (by(1) ? 0.16 : 0), y0: r.y0, y1: r.y1 < lv.building.y1 - 0.1 ? r.y1 + 0.32 : r.y1 }; }); };
 export function rooms(lv: Level): { back: Container; dark: Container; glow: Container; list: RoomArt[] } {
-  const back = new Container(), dark = new Container(), glow = new Container(), list: RoomArt[] = [], gt = glowTex(), sp = spillTex();
+  const back = new Container(), dark = new Container(), glow = new Container(), list: RoomArt[] = [], gt = glowTex(), sp = spillTex(), gaps = new Graphics(); behind(lv).forEach((q) => { gaps.rect((q.x1 - 0.32) * S, q.y0 * S, 0.32 * S, (q.y1 - q.y0) * S).rect(q.x0 * S, q.y0 * S, 0.32 * S, (q.y1 - q.y0) * S).rect(q.x0 * S, (q.y1 - 0.34) * S, (q.x1 - q.x0) * S, 0.34 * S).fill(0x1d2a55); }); back.addChild(gaps);
   for (const r of lv.rooms) {
     const [wall, low, det] = PAL[r.style], w = r.x1 - r.x0, h = r.y1 - r.y0, g = new Graphics();
     const open = OPEN.has(r.style); if (!open) g.rect(r.x0 * S, r.y0 * S, w * S, h * S).fill(wall);
