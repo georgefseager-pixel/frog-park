@@ -51,15 +51,15 @@ describe('office chair', () => {
 });
 describe('out of body', () => {
   it('goes through walls for ten seconds while the rest of you stays put', () => {
-    const w = tap(at(['soul'], [], 12), 'soul'); expect(w.hero.soul).not.toBeNull(); expect(w.hero.ammo.soul).toBe(1); run(w, 2, { mx: 1, my: 0.4 }); expect(w.hero.soul!.x).toBeGreaterThan(20); expect(w.hero.x).toBeCloseTo(12, 1); expect(targets(w).every((t) => ['door', 'switch', 'drop'].includes(t.kind))).toBe(true); run(w, 8.2); expect(w.hero.soul).toBeNull(); expect(w.hero.x).toBeCloseTo(12, 1);
-    const b = tap(at(['soul'], [], 12), 'soul'); run(b, 1); tap(b, 'soul'); expect([b.hero.soul, b.hero.ammo.soul]).toEqual([null, 1]); // whenever you like
+    const w = tap(at(['soul'], [], 12), 'soul'); expect(w.hero.soul).not.toBeNull(); expect(w.hero.ammo.soul).toBe(0); run(w, 2, { mx: 1, my: 0.4 }); expect(w.hero.soul!.x).toBeGreaterThan(20); expect(w.hero.x).toBeCloseTo(12, 1); expect(targets(w).every((t) => ['door', 'switch', 'drop'].includes(t.kind))).toBe(true); run(w, 8.2); expect(w.hero.soul).toBeNull(); expect(w.hero.x).toBeCloseTo(12, 1);
+    const b = tap(at(['soul'], [], 12), 'soul'); run(b, 1); tap(b, 'soul'); expect([b.hero.soul, b.hero.ammo.soul]).toEqual([null, 0]); // whenever you like
   });
   it('slams doors and flicks lights', () => {
     const w = at(['soul'], [], 14, [[3, 17.3, { f: -1 }]]); w.doors[4].open = false; tap(w, 'soul'); while (w.hero.soul!.x < 16) step(w, { ...N, mx: 1 }); const d = targets(w).find((t) => t.kind === 'door')!; expect(d.label).toBe('Slam'); step(w, { ...N, use: ['door', d.id] }); expect(w.doors[d.id].open).toBe(true); expect(st(w)).toBe('stun'); step(w, { ...N, use: ['door', d.id] }); expect(w.doors[d.id].open).toBe(false);
     const s = targets(w).find((t) => t.kind === 'switch')!, on = w.lights[s.id]; step(w, { ...N, use: ['switch', s.id] }); expect(w.lights[s.id]).toBe(!on); expect(w.hero.x).toBeCloseTo(14, 1);
   });
   it('if anyone finds your body you\u2019re straight back in it, and you can\u2019t leave with somebody watching', () => {
-    const w = at(['soul'], [], 14, [[3, 10, { f: 1 }]]); w.hero.hid = 0; tap(w, 'soul'); const s = run(w, 2.5, { my: -1 }); expect(w.hero.soul).toBeNull(); expect(s).toContain('soulback'); expect(s).toContain('spotted'); const b = at(['soul'], [], 14, [[3, 10, { f: 1, st: 'fight', seen: true, aware: 1 }]]); b.guards[3].seen = true; tap(b, 'soul'); expect([b.hero.soul, b.hero.ammo.soul]).toEqual([null, 2]);
+    const w = at(['soul'], [], 14, [[3, 10, { f: 1 }]]); w.hero.hid = 0; tap(w, 'soul'); const s = run(w, 2.5, { my: -1 }); expect(w.hero.soul).toBeNull(); expect(s).toContain('soulback'); expect(s).toContain('spotted'); const b = at(['soul'], [], 14, [[3, 10, { f: 1, st: 'fight', seen: true, aware: 1 }]]); b.guards[3].seen = true; tap(b, 'soul'); expect([b.hero.soul, b.hero.ammo.soul]).toEqual([null, 1]);
   });
   up('soul.boo', () => {
     const go = (u: string[], x: number, fl = 1, dx = 1) => { const w = at(['soul'], u, x, [[3, x + 5 * dx], [4, x + 7 * dx]], fl); w.guards[4].x = 500; w.guards[4].st = 'ko'; tap(w, 'soul'); let v: ReturnType<typeof booView> = null; for (let i = 0; i < 90 && w.guards[3].boo <= 0; i++) { v = booView(w) ?? v; step(w, { ...N, mx: dx, my: 0.1 }); } return { w, v }; };
@@ -71,6 +71,6 @@ describe('out of body', () => {
     const go = (u: string[]) => { const w = tap(at(['soul'], u, 12), 'soul'); run(w, 1.4, { mx: 1, my: 1 }); const q = w.hero.soul!, p = [q.x, q.y]; tap(w, 'soul'); return { w, p }; }, a = go(['soul.there']), b = go([]); expect(a.p[1]).toBeGreaterThan(F[1]); expect(Math.hypot(a.w.hero.x - a.p[0], a.w.hero.y - 0.9 - a.p[1])).toBeLessThan(1.7); run(a.w, 0.5); expect(a.w.hero.y).toBeCloseTo(F[0], 1); expect([b.w.hero.x, b.w.hero.y].map(Math.round)).toEqual([12, Math.round(F[1])]);
   });
   it('comes out somewhere there\u2019s room for you, wherever you stop', () => { for (let i = 0; i < 40; i++) { const w = tap(at(['soul'], ['soul.there'], 12), 'soul'), a = i * 0.7; run(w, 0.3 + (i % 9) * 0.35, { mx: Math.cos(a), my: Math.sin(a) }); tap(w, 'soul'); run(w, 0.1); const h = w.hero; expect(w.lv.solids.some((q) => h.x > q.x0 + 0.1 && h.x < q.x1 - 0.1 && h.y - 0.4 > q.y0 && h.y - 0.4 < q.y1)).toBe(false); } });
-  up('soul.more', () => expect([at(['soul'], [], 12).hero.ammo.soul, at(['soul'], ['soul.more'], 12).hero.ammo.soul]).toEqual([2, 3]));
+  up('soul.more', () => expect([at(['soul'], [], 12).hero.ammo.soul, at(['soul'], ['soul.more'], 12).hero.ammo.soul]).toEqual([1, 2]));
 });
 it('none left out', () => expect([...seen].sort()).toEqual(Object.keys(UPS).filter((u) => (!UPS[u].and || seen.has(u)) && (['chair', 'soul'].includes(UPS[u].p!))).sort()));

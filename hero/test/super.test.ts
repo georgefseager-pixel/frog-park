@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../src/sim/level';
 import { knockOut, newWorld, step, type Cmd, type World } from '../src/sim/sim';
-import { ALL_POWERS, AMMO, FOCUS, POWERS, spare, type PowerId } from '../src/sim/powers';
+import { ALL_POWERS, AMMO, FOCUS, onHouse, POWERS, type PowerId } from '../src/sim/powers';
 import { carry } from '../src/sim/ups';
 import { tally } from '../src/headline';
 import { judge, nobody, streak, TITLES, type Feat, type TitleId } from '../src/sim/titles';
@@ -22,8 +22,10 @@ describe('Super', () => {
     const w = at([], [], [[0, 15], [1, 20, { ice: 3, st: 'stun', t: 3 }], [2, 24, {}], [3, 26, {}]]); knockOut(w, w.guards[0], true); expect(w.guards[0].by).toBe(1); knockOut(w, w.guards[1], true); expect(w.guards[1].by).toBe(2); w.hero.hid = 2; knockOut(w, w.guards[2], true); expect(w.guards[2].by).toBe(2); w.hero.hid = 0; knockOut(w, w.guards[3], true); const t = tally(w, 0, 0, 0); expect([w.guards[3].by, t.zapped, t.thumped]).toEqual([1, 2, 2]);
     const b = at(['blast'], [], [[0, 17, HOT]]); step(b, { ...N, pick: 'blast' }); step(b, { ...N, cast: [4, 0.2] }); run(b, 1); expect([b.guards[0].by, b.lastK, b.stats.used]).toEqual([2, 'blast', 1]);
   });
-  it('is one more use of everything you count, on your back in the city as well as on you', () => {
-    for (const k of ALL_POWERS) { const a = at([k]).hero, b = at([k], ['super']).hero; if (AMMO[k]) expect([k, b.ammo[k]]).toEqual([k, a.ammo[k]! + 1]); } const s = at(['nerve'], ['super']).hero; expect(s.focus).toBe(FOCUS.start + 1); expect([spare(['super']), spare(['cannon'])]).toEqual([1, 0]); expect(carry('blast', [])).toBe(at(['blast']).hero.ammo.blast);
+  it('the first one each call is on the house, whichever it is, and you carry no more than anybody else', () => {
+    for (const k of ALL_POWERS) if (AMMO[k]) expect([k, at([k], ['super']).hero.ammo[k]]).toEqual([k, carry(k, [])]); expect(at(['nerve'], ['super']).hero.focus).toBe(FOCUS.start);
+    const go = (t: TitleId[]) => { const w = at(['blast', 'laser'], t, [[0, 40, {}]]), l: number[] = []; w.hero.ammo.blast = 2; for (let i = 0; i < 2; i++) { if (w.hero.tool !== 'blast') step(w, { ...N, pick: 'blast' }); step(w, { ...N, cast: [4, -0.2] }); l.push(w.hero.ammo.blast!); run(w, 6); } return l; }; expect([go(['super']), go([])]).toEqual([[2, 1], [1, 0]]);
+    const talk = at(['talk'], ['super'], [[0, 18], [1, 21]]); step(talk, { ...N, pick: 'talk' }); step(talk, { ...N, cast: [4, 0] }); expect([talk.guards.filter((g) => g.st === 'yield').length, talk.hero.focus]).toEqual([1, FOCUS.start]); expect([onHouse('laser', ['super'], []), onHouse('hook', ['super'], []), onHouse('laser', ['cannon'], [])]).toEqual([true, false, false]);
   });
   it('the ones that recharge come back sooner', () => { const k: PowerId = 'hook', time = (t: TitleId[]) => { const w = at([k], t); w.hero.wait[k] = 3; let n = 0; while (w.hero.wait[k]! > 0 && n < 999) { step(w, N); n++; } return n; }; expect(POWERS[k].use).toBe('aim'); expect(time([])).toBeGreaterThan(178); expect(time(['super'])).toBeLessThan(115); });
   it('everybody nearby hears, and it says so in big letters', () => {
@@ -31,5 +33,5 @@ describe('Super', () => {
     const quiet = (t: TitleId[]) => { const w = at(['hide'], t, [[0, 21, { f: 1 }]]); const n = words(w, { ...N, pick: 'hide' }).length; run(w, 0.6); return [n, w.hero.hid > 0, w.guards[0].st === 'calm']; }; expect(quiet(['super'])).toEqual([1, true, false]); expect(quiet([])).toEqual([0, true, true]); expect(quiet(['ghost'])).toEqual([0, true, true]);
   });
   it('except when you\u2019ve just hushed them', () => { const w = at(['hush'], ['super'], [[0, 21, { f: 1 }]]); expect(words(w, { ...N, pick: 'hush' }).length).toBe(1); run(w, 0.6); expect(w.guards[0].st).toBe('calm'); });
-  it('says what it is', () => { expect(TITLES.super.good.length + TITLES.super.cost.length).toBe(2); });
+  it('says what it is', () => { expect([TITLES.super.good, TITLES.super.cost]).toEqual([['The first power you use each call is free', 'The ones that recharge do it faster'], ['Everyone nearby hears you use one']]); });
 });

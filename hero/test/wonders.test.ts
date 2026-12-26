@@ -29,13 +29,13 @@ describe('the powers you show off for', () => {
     const e = at(['sense'], [], 14, [[3, 19, HOT]]); run(e, 12); expect(e.hero.st).toBe('dead'); // once is once
   });
   up('box.run box.burst', () => {
-    const go = (u: string[], d = 5, o: object = {}) => at(['box'], u, 14, [[3, 14 + d, { f: -1, ...o }]]), seen = (w: World) => sees(w, w.guards[3]); const a = go([]); expect(seen(a)).toBe(2); tap(a, 'box'); run(a, 0.3); expect([a.hero.box, a.hero.ammo.box, seen(a), justABox(a)]).toEqual([true, 2, 0, true]); run(a, 6); expect(a.stats.spotted).toBe(0); expect(a.guards[3].st).not.toBe('fight');
+    const go = (u: string[], d = 5, o: object = {}) => at(['box'], u, 14, [[3, 14 + d, { f: -1, ...o }]]), seen = (w: World) => sees(w, w.guards[3]); const a = go([]); expect(seen(a)).toBe(2); tap(a, 'box'); run(a, 0.3); expect([a.hero.box, a.hero.ammo.box, seen(a), justABox(a)]).toEqual([true, 1, 0, true]); run(a, 6); expect(a.stats.spotted).toBe(0); expect(a.guards[3].st).not.toBe('fight');
     const b = go([]); tap(b, 'box'); const x = b.hero.x; run(b, 1, { mx: 1 }); expect(b.hero.x - x).toBeGreaterThan(0.8); expect(b.hero.x - x).toBeLessThan(1.7); expect(b.guards[3].aware + +(b.guards[3].st === 'fight')).toBeGreaterThan(0.2); // it moved
     const c = go(['box.run'], 12); tap(c, 'box'); const x2 = c.hero.x; run(c, 1, { mx: -1 }); expect(x2 - c.hero.x).toBeGreaterThan(2.5); const d = go([], 5, { st: 'fight', seen: true, aware: 1, lx: 14, ly: 0 }); tap(d, 'box'); run(d, 0.1); expect(seen(d)).toBe(2); // he watched you get in
-    const e = (u: string[]) => { const w = go(u, 1.4, { f: 1 }); tap(w, 'box'); run(w, 0.6); tap(w, 'box'); run(w, 0.2); expect([w.hero.box, w.hero.ammo.box]).toEqual([false, 2]); return w.guards[3].st; }; expect(e([])).not.toBe('stun'); expect(e(['box.burst'])).toBe('stun'); const l = go([]); tap(l, 'box'); run(l, 0.3); step(l, { ...N, leap: [-4, -6] }); run(l, 0.05); expect(l.hero.box).toBe(false);
+    const e = (u: string[]) => { const w = go(u, 1.4, { f: 1 }); tap(w, 'box'); run(w, 0.6); tap(w, 'box'); run(w, 0.2); expect([w.hero.box, w.hero.ammo.box]).toEqual([false, 1]); return w.guards[3].st; }; expect(e([])).not.toBe('stun'); expect(e(['box.burst'])).toBe('stun'); const l = go([]); tap(l, 'box'); run(l, 0.3); step(l, { ...N, leap: [-4, -6] }); run(l, 0.05); expect(l.hero.box).toBe(false);
   });
   up('huff.both huff.wall', () => {
-    const go = (u: string[]) => { const w = tap(at(['huff'], u, 14, [[3, 19.5], [4, 12.5], [5, 29]]), 'huff'); run(w, 0.3); return w; }, a = go([]); expect([st(a), st(a, 4), a.hero.ammo.huff]).toEqual(['stun', 'fight', 1]); expect(a.guards[3].x).toBeGreaterThan(19.8); const b = tap(at(['huff'], [], 14, [[3, 16.5]]), 'huff'); run(b, 0.5); expect(st(b)).toBe('ko'); expect(b.guards[3].x).toBeGreaterThan(18);
+    const go = (u: string[]) => { const w = tap(at(['huff'], u, 14, [[3, 19.5], [4, 12.5], [5, 29]]), 'huff'); run(w, 0.3); return w; }, a = go([]); expect([st(a), st(a, 4), a.hero.ammo.huff]).toEqual(['stun', 'fight', 0]); expect(a.guards[3].x).toBeGreaterThan(19.8); const b = tap(at(['huff'], [], 14, [[3, 16.5]]), 'huff'); run(b, 0.5); expect(st(b)).toBe('ko'); expect(b.guards[3].x).toBeGreaterThan(18);
     expect(st(go(['huff.both']), 4)).toBe('ko'); expect(st(go(['huff.wall']))).toBe('ko');
   });
   it('blows them out of the windows', () => { let out = 0; for (const s of ['bank', 'tower', 'flats', 'house', 'hospital']) for (let i = 0; i < 6 && !out; i++) { const w = newWorld(generate(`${s}-hf${i}-3`), ["huff"], ["huff.both"]); for (const g of w.guards.filter((q) => !q.boss)) for (const f of [1, -1]) { const c = cloneWorld(w); c.ghost = false; Object.assign(c.hero, { x: g.x - f, px: g.x - f, y: g.y, py: g.y, peak: g.y, st: 'ground', f, hid: 9 }); tap(c, 'huff'); run(c, 2.5); out = Math.max(out, c.stats.outed); expect(c.guards.every((q) => Number.isFinite(q.x + q.y))).toBe(true); } } expect(out).toBeGreaterThan(0); });
@@ -58,15 +58,15 @@ describe('the powers you show off for', () => {
     const e = go([], [[3, 23.8, HOT]]); e.hero.inv = 99; for (let i = 0; i < 100 && !e.hole?.lead; i++) step(e, N); expect(e.hero.wounds).toBe(0);
   });
   up('rang.far rang.hard', () => {
-    const men: Man[] = [[0, 15], [1, 17], [2, 18.5], [3, 20], [4, 22], [5, 24]], go = (u: string[], m = men) => cast(at(['rang'], u, 12, m), 'rang', 5, -0.1), n = (w: World) => w.guards.filter((g) => g.x < 400 && down(g)).length; expect([n(go([])), n(go(['rang.far'])), go([]).hero.ammo.rang]).toEqual([4, 6, 1]); expect(st(go([], [[3, 16, HOT]]))).toBe('stun'); expect(st(go(['rang.hard'], [[3, 16, HOT]]))).toBe('ko');
+    const men: Man[] = [[0, 15], [1, 17], [2, 18.5], [3, 20], [4, 22], [5, 24]], go = (u: string[], m = men) => cast(at(['rang'], u, 12, m), 'rang', 5, -0.1), n = (w: World) => w.guards.filter((g) => g.x < 400 && down(g)).length; expect([n(go([])), n(go(['rang.far'])), go([]).hero.ammo.rang]).toEqual([4, 6, 0]); expect(st(go([], [[3, 16, HOT]]))).toBe('stun'); expect(st(go(['rang.hard'], [[3, 16, HOT]]))).toBe('ko');
   });
   up('breath.far breath.tie', () => {
-    const go = (u: string[]) => cast(at(['breath'], u, 11, [[3, 14, HOT], [4, 17]]), 'breath', 5), a = go([]); expect(a.hero.x).toBeCloseTo(20, 0); expect([st(a), st(a, 4), a.hero.focus]).toEqual(['stun', 'stun', 1]); run(a, 1); expect([st(a), st(a, 4), a.guards[3].tied]).toEqual(['ko', 'ko', false]);
+    const go = (u: string[]) => cast(at(['breath'], u, 11, [[3, 14, HOT], [4, 17]]), 'breath', 5), a = go([]); expect(a.hero.x).toBeCloseTo(20, 0); expect([st(a), st(a, 4), a.hero.focus]).toEqual(['stun', 'stun', 0]); run(a, 1); expect([st(a), st(a, 4), a.guards[3].tied]).toEqual(['ko', 'ko', false]);
     expect(breathTo(at(['breath'], ['breath.far'], 11, []), 5).x).toBeGreaterThan(22); const c = go(['breath.tie']); run(c, 1); expect(c.guards[3].tied).toBe(true);
   });
   up('sink.deep sink.two', () => {
     const go = (u: string[], men: Man[] = [[3, 17, HOT]]) => { const w = at(['sink'], u, 14, men); cast(w, 'sink', 5); run(w, 2.5); return w; }, a = go([]);
-    expect([st(a), a.hero.ammo.sink, a.holes.length > 0]).toEqual(['ko', 2, true]); expect(a.guards[3].y).toBeCloseTo(F[1], 1); const b = go(['sink.deep']); expect(st(b)).toBe('dead'); expect(b.guards[3].y).toBeCloseTo(F[0], 1); expect(b.stats.plunge).toBeGreaterThan(6.5);
+    expect([st(a), a.hero.ammo.sink, a.holes.length > 0]).toEqual(['ko', 1, true]); expect(a.guards[3].y).toBeCloseTo(F[1], 1); const b = go(['sink.deep']); expect(st(b)).toBe('dead'); expect(b.guards[3].y).toBeCloseTo(F[0], 1); expect(b.stats.plunge).toBeGreaterThan(6.5);
     const men: Man[] = [[3, 16.4, HOT], [4, 12]]; expect(st(go([], men), 4)).not.toBe('ko'); expect(st(go(['sink.two'], men), 4)).toBe('ko');
     const c = at(['sink'], [], 14, [[3, 17]]); Object.assign(c.guards[5], { st: 'calm', x: 17, px: 17, y: F[1], py: F[1], top: F[1], homeY: F[1], a: 17, b: 17, waitT: 99, helm: false }); cast(c, 'sink', 5); run(c, 2); expect([st(c), st(c, 5)]).toEqual(['ko', 'ko']); // and the man downstairs
   });
@@ -79,7 +79,7 @@ describe('the powers you show off for', () => {
   });
   up('wet.mop wet.wax', () => {
     const go = (u: string[], men: Man[] = [[3, 12.5, { a: 12.5, b: 20 }], [4, 17.4]]) => { const w = at(['wet'], u, 15, men); tap(w, 'wet'); w.hero.x = w.hero.px = -300; w.guards[3].waitT = 0; run(w, 6); return w; }, a = go([]);
-    const solo: Man[] = [[3, 12.5, { a: 12.5, b: 20 }]]; expect([st(a), st(a, 4), a.hero.ammo.wet, a.wet[0].n]).toEqual(['ko', 'ko', 1, 2]); expect(a.guards[3].x).toBeGreaterThan(16); expect(go(['wet.mop']).wet[0].n).toBe(98); expect(go(['wet.wax'], solo).guards[3].x).toBeGreaterThan(go([], solo).guards[3].x + 1.5);
+    const solo: Man[] = [[3, 12.5, { a: 12.5, b: 20 }]]; expect([st(a), st(a, 4), a.hero.ammo.wet, a.wet[0].n]).toEqual(['ko', 'ko', 0, 2]); expect(a.guards[3].x).toBeGreaterThan(16); expect(go(['wet.mop']).wet[0].n).toBe(98); expect(go(['wet.wax'], solo).guards[3].x).toBeGreaterThan(go([], solo).guards[3].x + 1.5);
     const c = at(['wet'], [], 15, [[3, 15.4]]); tap(c, 'wet'); c.hero.x = -300; run(c, 1); expect(st(c)).toBe('calm'); // standing still's quite safe
   });
   it('the boomerang brings things back', () => { const w = newWorld(generate('museum-pol-3'), ['rang'], []); const q = w.lv.items![0]; w.guards.forEach((g) => { g.st = 'ko'; g.x = 500; }); Object.assign(w.hero, { x: q.x - 2, px: q.x - 2, y: q.y, py: q.y, peak: q.y, st: 'ground' }); step(w, N); cast(w, 'rang', 5, 0); expect(w.items[0]).toBe(true); });

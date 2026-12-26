@@ -108,7 +108,7 @@ export function inWay(w: World, x: number, y: number, dx: number, dy: number): [
 
 // ---------------------------------------------------------------- the drone
 
-export interface Drone { x: number; y: number; px: number; py: number; t: number; cd: number }
+export interface Drone { x: number; y: number; px: number; py: number; t: number; cd: number; /** Has had its first. */ hit: boolean }
 /** Hovers at your shoulder and zaps whoever can see you. */
 export function stepDrone(w: World, zap: (g: Guard) => void) {
   const q = w.drone, h = w.hero; if (!q) return; q.px = q.x; q.py = q.y; if ((q.t -= DT) <= 0 || h.st === 'dead' || (w.place && clearance(w, q.x, q.y, 0.2) < 0.02)) { fx(w, 'droned', q.x, q.y); w.drone = null; return; } if (q.cd > 0) q.cd -= DT;

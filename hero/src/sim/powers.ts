@@ -5,7 +5,7 @@ export const ORIGINS: Record<Origin, { name: string; line: string; limit: string
   gadget: { name: 'Gadgets', line: 'No powers, lots of pockets.', limit: 'Quiet, with a tool for most things.' },
   alien: { name: 'Alien', line: 'Not from around here.', limit: 'Strong, but loud.' },
   rad: { name: 'Radiation', line: 'There was an accident.', limit: 'Fierce, but it runs out.' },
-  occult: { name: 'Occult', line: 'You read the wrong book.', limit: 'Beat a man in the dark to win a use back, twice a call.' },
+  occult: { name: 'Occult', line: 'You read the wrong book.', limit: 'Beat a man in the dark to win a use back, once a call.' },
   beast: { name: 'Animal', line: 'Something bit you.', limit: 'Quick, once you’re close.' },
   skill: { name: 'Trained', line: 'Nineteen years up a mountain.', limit: 'Beat a man to earn a move.' },
   none: { name: 'Nothing', line: 'Someone has to do it.', limit: 'No powers, and no wildcards.' },
@@ -106,23 +106,25 @@ export const POWERS: Record<PowerId, Power> = {
   truce: { from: 'none', name: 'Truce', family: 'endure', use: 'tap', does: 'Nobody hurts anybody for ten seconds. That includes you.', catch: '', how: 'Hit someone and <b>it\u2019s off</b>', suits: ['fan', 'coin'] },
   shark: { from: 'beast', lethal: 'Lethal', name: 'Shark', family: 'force', use: 'aim', big: true, does: 'There\u2019s a trapdoor under him. There\u2019s a shark under that.', catch: '', how: '<b>Drag</b> to a man', suits: ['roar', 'bees'] },
   peek: { from: 'occult', name: 'Peekaboo', family: 'control', use: 'tap', does: 'Get inside the furniture. The next man to walk past goes in, and you come out.', catch: '', how: 'Stand by something <b>big enough</b>', suits: ['voice', 'shadow'] },
-  crane: { from: 'gadget', name: 'Planning permission', family: 'force', use: 'aim', big: true, does: 'A wrecking ball comes in through the wall, as far as you point.', catch: 'Loud', how: '<b>Drag</b> to where it stops', suits: ['bomb', 'smoke'] },
+  crane: { from: 'gadget', name: 'Planning permission', family: 'force', use: 'aim', big: true, does: 'A wrecking ball comes in through the wall, as far as you point. Anyone looking will duck.', catch: 'Loud', how: '<b>Drag</b> to where it stops', suits: ['bomb', 'smoke'] },
   breath: { from: 'skill', name: 'One breath', family: 'move', use: 'aim', big: true, does: 'Walk past everyone in front of you. A moment later, they all fall over.', catch: '', how: '<b>Drag</b> left or right', suits: ['nerve', 'roll'] },
 };
-/** Uses in a call. Two, if it can empty a room or get you out of anything; three, if it's one man at a time or it still leaves you something to do. Anything that isn't here recharges: ways of getting about, and small tricks. */
+/** Uses in a call. One, if it can deal with a crowd or get you out of anything; two, if it's one man or one trick at a time, or you can't tell what you'll get. An upgrade that turns a one-man power on a crowd takes one of them away. Anything that isn't here recharges: ways of getting about, and small tricks. */
 export const AMMO: Partial<Record<PowerId, number>> = {
-  smoke: 3, blade: 3, bomb: 2, decoy: 3, armour: 2, magnet: 2, rocket: 2, bang: 3, lucky: 3,
-  laser: 2, ice: 3, swap: 2, lift: 2, abduct: 3, forget: 2, stop: 1, sham: 2, coin: 4, pan: 3, chair: 1, clip: 2, trip: 2, drone: 2, speed: 2, blast: 3, field: 2, volt: 3, phase: 3, rewind: 2, grow: 2, shrink: 3, melt: 2,
-  sense: 1, box: 3, huff: 2, herd: 1, soul: 2, hole: 1, rang: 2, sink: 3, wet: 2,
-  tea: 3, phone: 1, goo: 2, haunt: 2, fan: 3, truce: 2, shark: 3, peek: 3, crane: 1,
-  hide: 3, mind: 2, hush: 3, raise: 2, hex: 3, link: 2, drain: 2, web: 3, roar: 2, lunge: 3, wolf: 2, bees: 3, regrow: 1, bull: 3,
+  smoke: 2, blade: 2, bomb: 1, decoy: 2, armour: 1, magnet: 1, rocket: 1, bang: 1, lucky: 2, drone: 1, rang: 1, crane: 1,
+  laser: 2, ice: 2, swap: 1, lift: 1, abduct: 2, forget: 1, huff: 1, phone: 1, goo: 1,
+  speed: 1, blast: 1, field: 1, volt: 2, phase: 2, rewind: 1, stop: 1, grow: 1, shrink: 2, melt: 1, hole: 1, sink: 2,
+  hide: 2, mind: 1, hush: 2, raise: 1, hex: 2, link: 2, drain: 2, soul: 1, haunt: 1, peek: 2,
+  web: 2, roar: 1, lunge: 2, sham: 1, wolf: 2, bees: 2, regrow: 1, bull: 1, sense: 1, herd: 1, shark: 2,
+  coin: 3, pan: 2, chair: 1, clip: 2, trip: 1, box: 2, wet: 1, tea: 2, fan: 2, truce: 1,
 };
-/** Everything there is, whether or not anybody has taught it to you. */
-/** Trained heroes don't recharge either: they start with two moves, and an unseen takedown earns one more, once a call for each skill. */
-export const FOCUS = { start: 2, max: 3 };
-/** Being famous for it gets you one more of everything. */
-export const spare = (titles: string[]) => (titles.includes('super') ? 1 : 0);
+/** Trained heroes share their moves out: two to start with, and a takedown nobody saw wins one back, twice a call at most. */
+export const FOCUS = { start: 2, max: 3, back: 2 };
 export const trained = (k: PowerId) => POWERS[k].from === 'skill';
+/** The two that deal with a crowd take both. */
+export const costs = (k: PowerId) => (k === 'quick' || k === 'breath' ? 2 : 1);
+/** The first use of a call is on the house: any power, if you're famous for them; any gadget, if you've the pockets. */
+export const onHouse = (k: PowerId, titles: string[], ups: string[]) => (!!AMMO[k] || trained(k)) && (titles.includes('super') || (ups.includes('p.belt') && POWERS[k].from === 'gadget'));
 /** Something here can be used up. */
 export const runsOut = (kit: PowerId[]) => kit.some((k) => k !== 'phone' && (!!AMMO[k] || trained(k)));
 export const ALL_POWERS = Object.keys(POWERS) as PowerId[];

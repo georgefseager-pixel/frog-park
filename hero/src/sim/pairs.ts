@@ -6,7 +6,6 @@ import { clamp, segBox } from './geom';
 import { harm, things, whole } from './wreck';
 import { quarrel } from './wonders';
 import { shielded } from './lord';
-import { spare } from './powers';
 import { carry, PAIRS } from './ups';
 import { T } from './tuning';
 /** Two powers are more than one power and another power. Everything they get up to together lives here. */
@@ -195,7 +194,7 @@ export function landed(w: World, s: Shot, ids: number[]) { if (!has(w, 'x.return
 export const loose = (w: World) => { const h = w.hero, x = h.x, y = h.y - 1.1; return !has(w, 'x.return') ? [] : w.x.blades.filter((q) => { const d = Math.hypot(q.x - x, q.y - y) || 1; return d < 13 && clear(w, q.x + ((x - q.x) / d) * 0.12, q.y + ((y - q.y) / d) * 0.12, x, y); }); };
 /** Back they come, by the shortest way. */
 export function reclaim(w: World) {
-  const h = w.hero, x = h.x, y = h.y - 1.1, l = loose(w), full = carry('blade', w.ups) + spare(w.titles); if (!l.length) return; w.x.blades = w.x.blades.filter((q) => !l.includes(q)); h.ammo.blade = Math.min(full, (h.ammo.blade ?? 0) + l.length); pair(w, 'x.return', x, y); l.forEach((q, i) => w.ev.push({ k: 'beam', what: 'blade', x: q.x, y: q.y, x2: x, y2: y, late: i * 0.07 }));
+  const h = w.hero, x = h.x, y = h.y - 1.1, l = loose(w), full = carry('blade', w.ups); if (!l.length) return; w.x.blades = w.x.blades.filter((q) => !l.includes(q)); h.ammo.blade = Math.min(full, (h.ammo.blade ?? 0) + l.length); pair(w, 'x.return', x, y); l.forEach((q, i) => w.ev.push({ k: 'beam', what: 'blade', x: q.x, y: q.y, x2: x, y2: y, late: i * 0.07 }));
   for (const g of w.guards) if (fair(w, g) && g.st !== 'yield' && l.some((q) => segBox(q.x, q.y, x - q.x, y - q.y, { x0: g.x - 0.35, x1: g.x + 0.35, y0: g.y - 1.8, y1: g.y }) <= 1)) cutDown(w, g, Math.sign(x - g.x) || 1);
 }
 const cutDown = (w: World, g: Guard, f: number) => { fx(w, 'punch', g.x, g.y - 1.2, 1, g.id); g.vx = f * 2; if (has(w, 'blade.edge')) kill(w, g, 'kill'); else knockOut(w, g, true); };

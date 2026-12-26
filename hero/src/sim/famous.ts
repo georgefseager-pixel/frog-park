@@ -1,5 +1,5 @@
 import { armed, breakPane, clean, clear, cutFloor, disarm, down, fair, free, fx, goTo, gripped, halt, has, hurt, kill, killHostage, knockOut, knockThrough, launch, letGo, mindAt, noise, offFlight, openDoor, persuade, ram, roomAt, route, say, sleep, spanOf, spot, stun, toAir, under, upright, type Cmd, type Guard, type World } from './sim';
-import { AMMO, FOCUS, spare, trained, type PowerId } from './powers';
+import { AMMO, FOCUS, trained, type PowerId } from './powers';
 import { harm, things, whole, type Thing } from './wreck';
 import { isDying } from './mend';
 import { away } from './stow';
@@ -89,9 +89,9 @@ export function sipping(w: World, g: Guard) {
 // ---------------------------------------------------------------- a phone box
 
 /** Is there anything you'd come out of a phone box with? */
-export function lacking(w: World): boolean { const h = w.hero, n = spare(w.titles); return (has(w, 'phone.fresh') && h.wounds > 0) || (h.kit.includes('skin') && !h.skin) || (h.kit.includes('fly') && h.fuel < 0.9) || h.kit.some((k) => k !== 'phone' && ((!!AMMO[k] && h.ammo[k]! < carry(k, w.ups) + n) || (!AMMO[k] && (h.wait[k] ?? 0) > 1) || (trained(k) && h.focus < FOCUS.max + n))); }
+export function lacking(w: World): boolean { const h = w.hero, n = 0; return (has(w, 'phone.fresh') && h.wounds > 0) || (h.kit.includes('skin') && !h.skin) || (h.kit.includes('fly') && h.fuel < 0.9) || h.kit.some((k) => k !== 'phone' && ((!!AMMO[k] && h.ammo[k]! < carry(k, w.ups) + n) || (!AMMO[k] && (h.wait[k] ?? 0) > 1) || (trained(k) && h.focus < FOCUS.max + n))); }
 function changed(w: World) {
-  const h = w.hero, n = spare(w.titles); for (const k of h.kit) if (k !== 'phone') { if (AMMO[k]) h.ammo[k] = Math.max(h.ammo[k]!, carry(k, w.ups) + n); h.wait[k] = 0; } h.fuel = 1; if (h.kit.some(trained)) h.focus = Math.max(h.focus, FOCUS.max + n); if (h.kit.includes('skin')) h.skin = Math.max(1, h.skin); if (has(w, 'phone.fresh')) h.wounds = 0;
+  const h = w.hero, n = 0; for (const k of h.kit) if (k !== 'phone') { if (AMMO[k]) h.ammo[k] = Math.max(h.ammo[k]!, carry(k, w.ups) + n); h.wait[k] = 0; } h.fuel = 1; if (h.kit.some(trained)) h.focus = Math.max(h.focus, FOCUS.max + n); if (h.kit.includes('skin')) h.skin = Math.max(1, h.skin); if (has(w, 'phone.fresh')) h.wounds = 0;
   fx(w, 'changed', h.x, h.y - 1); noise(w, h.x, h.y, 7, 'thud'); for (const g of w.guards) if (fair(w, g) && g.stair < 0 && Math.abs(g.y - h.y) < 0.8 && Math.abs(g.x - h.x) < 1.5) { const d = Math.sign(g.x - h.x) || 1; fx(w, 'punch', g.x, g.y - 1.2, 1, g.id); stun(g, 2.4); g.vx = d * 5; } suited(w);
 }
 function stepBooths(w: World) {
@@ -245,25 +245,31 @@ export function tucked(w: World, c: Cmd): Cmd {
 
 // ---------------------------------------------------------------- planning permission
 
+/** He's heard it, or seen it, and he can get out of the way. If he's after you and it's coming up behind him, nobody tells him. */
+const ducks = (w: World, g: Guard, d: number) => !g.risen && g.stair < 0 && g.st !== 'stun' && g.st !== 'lift' && g.float <= 0 && g.ice <= 0 && g.web <= 0 && g.mind <= 0 && !gripped(g) && !(g.f * d > 0 && (g.st === 'fight' || g.st === 'threat' || g.fan > 0 || g.scroll > 0 || g.agog > 0 || g.turned > 0)) && under(w, g.x, g.y);
+/** In its way, near enough. */
+const along = (b: { x0: number; X: number; y: number }, g: Guard) => Math.abs(g.y - b.y) < 0.6 && g.x > Math.min(b.x0, b.X) - 1.3 && g.x < Math.max(b.x0, b.X) + 1.3;
 /** Which floor, from which side, how far, and who's in the way. */
 export function craneAt(w: World, dx: number, dy: number): { x0: number; X: number; y: number; side: number; ids: number[]; hosts: number[]; you: boolean } | null {
   if (w.ball || w.lv.out?.road) return null; const h = w.hero, B = w.lv.building, P = clamp(h.x + dx, B.x0 + 1, B.x1 - 1), s = w.lv.spans[spanOf(w, P, h.y - 1.1 + dy)]; if (!s) return null; const y = s.y, lift = has(w, 'x.lift') && Math.abs(h.y - y) < 0.9 && h.booth <= 0 && h.nook < 0, side = (dx >= 0 ? 1 : -1) * (lift ? -1 : 1), e = side > 0 ? B.x1 : B.x0, x0 = lift ? (side > 0 ? Math.max(e + 1.6, h.x + 1.8) : Math.min(e - 1.6, h.x - 1.8)) : e + side * 1.6; let X = has(w, 'crane.far') ? (side > 0 ? B.x0 : B.x1) - side * 1.6 : P; if ((e - X) * side < 0.6) return null;
   for (let x = e; (x - X) * side > 0; x -= side * 0.3) if (w.lv.solids.some((q) => q.k !== 'wall' && q.k !== 'slab' && x + 0.9 > q.x0 && x - 0.9 < q.x1 && y - 2.2 < q.y1 && y - 0.5 > q.y0)) { X = x + side * 0.6; break; } if ((e - X) * side < 0.6) return null;
-  const hit = (o: { x: number; y: number }) => Math.abs(o.y - y) < 1.2 && o.x > Math.min(x0, X) - 1 && o.x < Math.max(x0, X) + 1; return { x0, X, y, side, ids: w.guards.filter((g) => fair(w, g) && hit(g)).map((g) => g.id), hosts: w.hostages.filter((q) => (q.st === 'held' || q.st === 'free') && hit(q)).map((q) => q.id), you: hit(h) };
+  const hit = (o: { x: number; y: number }) => Math.abs(o.y - y) < 1.2 && o.x > Math.min(x0, X) - 1 && o.x < Math.max(x0, X) + 1; return { x0, X, y, side, ids: w.guards.filter((g) => fair(w, g) && hit(g) && !ducks(w, g, -side)).map((g) => g.id), hosts: w.hostages.filter((q) => (q.st === 'held' || q.st === 'free') && hit(q)).map((q) => q.id), you: hit(h) };
 }
 function stepBall(w: World) {
   const b = w.ball, h = w.hero; if (!b) return; b.t += DT; const cx = b.x, y = b.y, R = 0.95;
+  for (const g of w.guards) if (g.flat > 0 ? along(b, g) && upright(g) : fair(w, g) && along(b, g) && b.ph === 0 && b.t > T.craneWarn - 0.4 && ducks(w, g, b.d)) g.flat += DT; else if (g.flat > 0 && !w.place) g.flat = 0;
   if (b.ph === 0) { if ([0.36, 0.72].some((t) => b.t - DT < t && b.t >= t)) fx(w, 'crane', b.x0, y - 1.35, b.d); if (b.t >= T.craneWarn) { b.ph = 1; b.t = 0; fx(w, 'swoosh', b.x0, y - 1.35, b.d); } return; }
   if (b.ph === 2) { if (b.t > 0.3) { b.ph = 3; b.t = 0; } return; } const go = b.ph === 1 ? b.d : -b.d, v = b.ph === 1 ? Math.min(17, 9 + b.t * 40) : Math.min(12, 2 + b.t * 9); b.x += go * v * DT;
   const x0 = Math.min(cx, b.x) - R, x1 = Math.max(cx, b.x) + R, hard = b.ph === 1, V = [h.vx, h.vy, h.mighty, h.up];
   for (const s of w.lv.solids.filter((q) => q.k === 'wall' && q.x0 < x1 && q.x1 > x0 && q.y0 < y - 0.02 && q.y1 > y - 2.2)) { h.vx = go * 9; h.vy = 0; knockThrough(w, { x: (s.x0 + s.x1) / 2, y, vx: 0, vy: 0 }, s, false); } [h.vx, h.vy, h.mighty, h.up] = V;
   w.lv.panes.forEach((p, i) => { if (w.panes[i].st !== 2 && !p.flat && p.x0 < x1 && p.x1 > x0 && p.y0 < y - 0.4 && p.y1 > y - 2.2) breakPane(w, i, p.x0, y - 1.3, go * 11, -1); }); w.lv.doors.forEach((d, i) => { if (!w.doors[i].open && Math.abs(d.y - y) < 0.5 && d.x < x1 && d.x > x0) { openDoor(w, i, go, 0); w.stats.burst++; fx(w, 'burst', d.x, d.y - 1.1, go); } });
   if (hard) for (const q of things(w.lv)) if (whole(w, q) && q.x0 < x1 && q.x1 > x0 && q.y0 < y - 0.4 && q.y1 > y - 2.2) harm(w, q, 9, go * 13, -4, true);
-  for (const g of w.guards) if (upright(g) && !g.risen && g.gone <= 0 && g.nook === -1 && g.x > x0 - 0.2 && g.x < x1 + 0.2 && g.y > y - 1.9 && g.y < y + 0.6) { if (fair(w, g)) { fx(w, 'pounce', g.x, g.y - 1, v, g.id); ram(w, g, go * (hard ? 15 : 8), -4.5); } }
+  for (const g of w.guards) if (upright(g) && !g.risen && g.gone <= 0 && g.nook === -1 && g.flat <= 0 && g.x > x0 - 0.2 && g.x < x1 + 0.2 && g.y > y - 1.9 && g.y < y + 0.6) { if (fair(w, g)) { fx(w, 'pounce', g.x, g.y - 1, v, g.id); ram(w, g, go * (hard ? 15 : 8), -4.5); } }
   for (const q of w.hostages) if ((q.st === 'held' || q.st === 'free') && q.x > x0 && q.x < x1 && q.y > y - 1.6 && q.y < y + 0.6 && !(q.st === 'free' && q.hide)) { q.vx = go * 7; w.stats.oops++; killHostage(w, q); }
   if (b.ph === 1 && h.tow !== 2 && has(w, 'x.lift') && !['dead', 'bound', 'mantle'].includes(h.st) && h.x > x0 - 0.2 && h.x < x1 + 0.2 && h.y > y - 1.9 && h.y - h.h < y - 0.45 && h.booth <= 0 && h.nook < 0 && h.seat < 0 && h.mount < 0) { if (h.g >= 0) letGo(w); h.stair = -1; h.pipe = -1; h.st = 'zip'; h.tow = 2; h.t = 0; h.inv = Math.max(h.inv, 0.5); h.leapt = false; h.box = false; fx(w, 'grab', h.x, h.y - 1.4); pair(w, 'x.lift', h.x, h.y - 1); }
   if (h.st !== 'dead' && h.tow !== 2 && h.x > x0 - 0.2 && h.x < x1 + 0.2 && h.y > y - 1.9 && h.y - h.h < y - 0.45 && h.inv <= 0 && h.phase <= 0 && h.giant <= 0) { hurt(w, go); if ((h.st as string) !== 'dead') { h.booth = 0; if (h.nook >= 0) untuck(w, go); if (h.g >= 0) letGo(w); h.stair = -1; h.pipe = -1; if (h.st === 'ground') h.y -= 0.002; toAir(h); h.vx = go * 12; h.vy = -5; h.inv = Math.max(h.inv, 0.6); } }
   if (b.ph === 1 && (b.x - b.X) * b.d >= 0) { b.x = b.X; b.ph = 2; b.t = 0; fx(w, 'swung', b.x, y - 1.35, b.d); noise(w, b.x, y - 1, 16, 'smash'); if (has(w, 'crane.roof')) { const s = w.lv.solids.find((q) => q.k === 'slab' && Math.abs(q.y1 - (y - 3.1)) < 0.35 && b.x > q.x0 && b.x < q.x1); if (s && [1.6, 1.1, 0.8].some((r) => cutFloor(w, s, b.x - r, b.x + r))) { fx(w, 'smash', b.x, s.y0 + 0.15, 1); fx(w, 'smash', b.x + 0.9, s.y0 + 0.15, 1); noise(w, b.x, s.y0, 16, 'smash'); } } }
+  if (b.ph === 3 && (b.x - b.x0) * -b.d > 1) for (const g of w.guards) if (g.flat > 0 && along(b, g)) { g.flat = 0; g.aimT = 0; g.cd = Math.max(g.cd, 0.6); }
   if (b.ph === 3 && (b.x - b.x0) * -b.d > 7) w.ball = null;
 }
 

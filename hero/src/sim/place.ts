@@ -43,7 +43,7 @@ const minds = (w: World, g: Guard) => !g.risen && (g.f === heading(w.lv) || !(g.
 function heads(w: World) {
   const f = heading(w.lv), o = w.lv.out!; for (const g of w.guards) {
     if (g.flat > 0 ? g.gone > 0 || g.rope || g.stair >= 0 || g.frog > 0 || g.float > 0 || !upright(g) : upright(g)) g.flat = 0; if (g.gone > 0 || g.rope || g.stair >= 0 || g.frog > 0 || g.low > 0 || !(upright(g) || g.st === 'lift')) continue;
-    const s = clearance(w, g.x, g.y); if (g.flat > 0) { g.flat = s > DUCK + 0.3 ? 0 : g.flat + DT; continue; } if (s > DUCK) { if (!w.ghost && s < 1.6 && g.st === 'fight' && g.seen && !minds(w, g) && !w.told.includes('roof')) { w.told = [...w.told, 'roof']; say(w, g, OBLIVIOUS[(w.tick + g.id) % OBLIVIOUS.length]); } continue; }
+    const s = clearance(w, g.x, g.y); if (g.flat > 0) { if (s <= DUCK + 0.3) g.flat += DT; else if (!w.ball) g.flat = 0; continue; } if (s > DUCK) { if (!w.ghost && s < 1.6 && g.st === 'fight' && g.seen && !minds(w, g) && !w.told.includes('roof')) { w.told = [...w.told, 'roof']; say(w, g, OBLIVIOUS[(w.tick + g.id) % OBLIVIOUS.length]); } continue; }
     if (g.st !== 'stun' && g.st !== 'lift' && g.float <= 0 && minds(w, g)) { g.flat = DT; g.aimT = 0; g.vx = 0; continue; } if (s > 0.02) continue;
     const mine = g.st !== 'fight'; if (w.hero.grip === g.id) w.hero.grip = -1; g.float = 0; fx(w, o.rail ? 'tunnelhit' : 'bridgehit', g.x, g.y - 1.4, 0, g.id); knockOut(w, g, false, mine); // if he could have got down but for you, he's yours; if he just wasn't looking, that's between him and the tunnel
     if (down(g)) { launch(g, -f * 13, -1.5); g.flat = -1; } else { g.flat = DT; g.vx = -f * 8; } // he won't make the same mistake with the rest of it

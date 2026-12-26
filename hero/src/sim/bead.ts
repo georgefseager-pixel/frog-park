@@ -1,4 +1,5 @@
-import { breakPane, clear, clearShot, disarm, down, fx, has, kill, lightsOut, noise, reveal, stun, upright, armed, unbind, using, takeItem, type World } from './sim';
+import { breakPane, clear, clearShot, disarm, down, fx, has, kill, lightsOut, noise, reveal, stun, treat, upright, armed, unbind, using, takeItem, type World } from './sim';
+import { costs } from './powers';
 import { shielded } from './lord';
 import { cable, dropLoad } from './place';
 import { extras } from './extras';
@@ -31,14 +32,14 @@ export function markAt(w: World, dx: number, dy: number, all = targetsFor(w)): M
   return all.map((m) => ({ m, d: far(m) })).filter((q) => q.d < 1.3).sort((a, b) => a.d - b.d)[0]?.m ?? null;
 }
 /** Freeze. */
-export function draw(w: World): boolean { const h = w.hero; if (h.focus < 1 || w.bead || !targetsFor(w).length) return false; w.bead = { t: T.quickTime, marks: [], go: false, n: 0, wait: 0 }; h.gun = false; h.tool = null; fx(w, 'bead', h.x, h.y - 1.2); return true; }
+export function draw(w: World): boolean { const h = w.hero; if (h.focus < costs('quick') || w.bead || !targetsFor(w).length) return false; w.bead = { t: T.quickTime, marks: [], go: false, n: 0, wait: 0 }; h.gun = false; h.tool = null; fx(w, 'bead', h.x, h.y - 1.2); return true; }
 /** While it's stopped. */
 export function stepBead(w: World, tap: [number, number] | undefined, again: boolean) {
   const b = w.bead!, h = w.hero; for (const q of [...w.guards, ...w.hostages, ...w.goats, ...w.chairs]) { q.px = q.x; q.py = q.y; }
   if (!b.go) {
     b.t -= DT; if (tap) { const m = markAt(w, ...tap); if (m) { const had = b.marks.some((q) => same(q, m)); b.marks = had ? b.marks.filter((q) => !same(q, m)) : [...b.marks, m]; b.t = Math.max(b.t, 2.4); if (b.marks.length) b.t = Math.min(b.t, 2.4); fx(w, had ? 'unmark' : 'mark', m.x, m.y); } }
     if (!again && b.t > 0 && b.marks.length < barrels(w)) return; if (!b.marks.length) { w.bead = null; fx(w, 'unstop', h.x, h.y - 0.9); return; }
-    b.go = true; b.wait = 0.2; h.focus--; using(w, 'quick'); fx(w, 'quick', h.x, h.y - 1.2); return;
+    b.go = true; b.wait = 0.2; if (!treat(w, 'quick')) h.focus -= costs('quick'); using(w, 'quick'); fx(w, 'quick', h.x, h.y - 1.2); return;
   }
   if ((b.wait -= DT) > 0) return; b.wait = 0.13; const m = b.marks[b.n++]; if (m) shoot(w, m); if (b.n < b.marks.length) return;
   w.bead = null; noise(w, h.x, h.y, 30, 'shot'); reveal(w); for (const g of w.guards) if (upright(g) && !g.risen) g.aimT = Math.min(g.aimT, 0);

@@ -224,6 +224,8 @@ export class Sound {
       case 'pulse': { const l = (v ?? 30) < 10 ? 0.55 : 0.32; this.o('sine', 62, 44, 0.12, l); this.o('sine', 56, 38, 0.14, l * 0.75, 0.16); break; }
       case 'mended': [440, 554, 659, 880].forEach((q, i) => this.o('triangle', q, q, 0.35, 0.12, i * 0.09)); break;
       case 'tagged': this.o('triangle', 880, 1175, 0.05, 0.12); break;
+      case 'leaden': this.o('triangle', 420, 90, 0.12, 0.4); this.o('sine', 70, 40, 0.2, 0.5, 0.02); break;
+      case 'gratis': this.o('triangle', 1175, 1175, 0.06, 0.1); this.o('triangle', 1568, 1568, 0.14, 0.1, 0.06); break;
       case 'soul': this.o('sine', 220, 880, 0.9, 0.2); this.o('sine', 330, 1320, 0.9, 0.1, 0.08); this.n(0.8, 'bandpass', 500, 2600, 0.18, 1.5); break;
       case 'soulback': this.o('sine', 880, 165, 0.35, 0.25); this.n(0.3, 'bandpass', 2600, 300, 0.3, 1.5); this.o('sine', 80, 40, 0.25, 0.6, 0.25); break;
       // tea, sharks and so on

@@ -1,5 +1,5 @@
 import { ally, armed, breakPane, clear, cloneWorld, cutFloor, reach, step, linkMen, mindAt, disarm, down, fair, free, fx, gripped, has, kill, knockOut, more, offFlight, soon, noise, openDoor, pierce, ram, ready, roomAt, say, shotLine, smokeSpot, halt, steel, stun, under, upright, type Guard, type World, steadies, toAir, lightAt } from './sim';
-import type { PowerId } from './powers';
+import { costs, type PowerId } from './powers';
 import { perform, point, stepFamous } from './famous';
 import { aimed, work } from './extras';
 import { goat } from './goat';
@@ -107,7 +107,7 @@ export function wonderCast(w: World, k: PowerId, dx: number, dy: number) {
     for (const i of ids) { const g = w.guards[i]; w.ev.push({ k: 'beam', what: 'rang', x, y, x2: g.x, y2: g.y - 1.3 }); x = g.x; y = g.y - 1.3; fx(w, 'punch', x, y, 1, g.id); if (armed(g) && has(w, 'x.fetch')) { w.ev.push({ k: 'beam', what: 'gun', x: g.x, y: g.y - 1.1, x2: h.x, y2: h.y - 1.1, late: 0.3 }); disarm(w, g); pair(w, 'x.fetch', g.x, g.y - 1.1); } if (has(w, 'rang.hard') || g.ice > 0 || ['calm', 'curious', 'search', 'yield'].includes(g.st)) knockOut(w, g, true); else more(g, 3); }
     w.ev.push({ k: 'beam', what: 'rang', x: ids.length ? x : s.x2, y: ids.length ? y : s.y2, x2: h.x, y2: h.y - 1.2 }); return;
   }
-  if (h.st !== 'ground' || h.focus < 1 || w.cut) return nope(w); const b = breathTo(w, dx); if (Math.abs(b.x - h.x) < 1) return nope(w); h.focus--; h.tool = null; fx(w, k, h.x, h.y - 0.9, h.f); for (const i of b.doors) openDoor(w, i, h.f, 3);
+  if (h.st !== 'ground' || h.focus < costs('breath') || w.cut) return nope(w); const b = breathTo(w, dx); if (Math.abs(b.x - h.x) < 1) return nope(w); h.focus -= costs('breath'); h.tool = null; fx(w, k, h.x, h.y - 0.9, h.f); for (const i of b.doors) openDoor(w, i, h.f, 3);
   w.ev.push({ k: 'beam', what: 'breath', x: h.x, y: h.y - 0.95, x2: b.x, y2: h.y - 0.95 }); h.x = h.px = b.x; h.vx = 0; h.inv = Math.max(h.inv, 0.7); for (const i of b.ids) { stun(w.guards[i], 3); w.guards[i].vx = 0; } w.cut = { t: 0.85, ids: b.ids };
 }
 /** Someone's finger is on the trigger and you're what's in front of it. */
