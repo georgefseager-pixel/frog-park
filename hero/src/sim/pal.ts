@@ -97,7 +97,7 @@ const tall = (p: Pal) => (p.sort === 'side' ? 1.4 : 1.7), there = (p: Pal) => p.
 export const palBox = (p: Pal) => ({ x0: p.x - 0.22, x1: p.x + 0.22, y0: p.y - tall(p), y1: p.y });
 /** A man who's noticed your friend, and can't see you any nearer. Once he's fighting, anyone with you will do; until then, only someone who's joined in. True if that's who he's fighting. */
 export function mobbed(w: World, g: Guard, you: number): boolean {
-  if (g.stair >= 0 || g.duel > 0 || g.kind === 'look' || !['calm', 'curious', 'search', 'fight'].includes(g.st)) return false; const far = (q: Pal) => Math.hypot(q.x - g.x, q.y - g.y);
+  if (g.stair >= 0 || g.kind === 'look' || !['calm', 'curious', 'search', 'fight'].includes(g.st)) return false; const far = (q: Pal) => Math.hypot(q.x - g.x, q.y - g.y);
   const p = team(w).filter((q) => there(q) && (q.shown > 0 || g.st === 'fight') && q.as === 'ground' && !g.cop && far(q) <= 11 && (g.st === 'fight' || far(q) <= 3 || (q.x - g.x) * g.f >= 0) && clear(w, g.x, g.y - 1.45, q.x, q.y - tall(q) * 0.57)).sort((a, b) => far(a) - far(b))[0]; if (!p) return false;
   const d = far(p); if (you > 0 && Math.hypot(w.hero.x - g.x, w.hero.y - g.y) < d + 1) return false;
   if (g.st !== 'fight') { g.aimT = 0; g.cd = 0.4; say(w, g, p.sort === 'side' ? 'There\u2019s a little one!' : p.sort === 'cop' ? 'Police!' : 'He\u2019s brought friends!'); } brawls(w, g, p.x, p.y, tall(p) * 0.57, d, () => hitPal(w, p, g.f)); return true;

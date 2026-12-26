@@ -15,7 +15,7 @@ export interface Bead { t: number; marks: Mark[]; /** Chosen: how many have gone
 export const barrels = (w: World) => (has(w, 'quick.four') ? 4 : 2);
 const same = (a: Mark, b: Mark) => a.k === b.k && a.id === b.id;
 /** Where the lights hang, the same as they're drawn. */
-function bulbs(w: World, i: number): [number, number][] { const r = w.lv.rooms[i], W = r.x1 - r.x0, n = Math.max(1, Math.round(W / 4.4)); return Array.from({ length: n }, (_, k) => [r.x0 + (W * (k + 0.5)) / n, r.y0 + 0.5]); }
+export function bulbs(w: World, i: number): [number, number][] { const r = w.lv.rooms[i], W = r.x1 - r.x0, n = Math.max(1, Math.round(W / 4.4)); return Array.from({ length: n }, (_, k) => [r.x0 + (W * (k + 0.5)) / n, r.y0 + 0.5]); }
 /** Everything you could hit from here. Nobody innocent is ever in the way. */
 export function targetsFor(w: World): Mark[] {
   const h = w.hero, x = h.x, y = h.y - h.h * 0.8, R = T.quickReach, out: Mark[] = [], sees = (X: number, Y: number) => Math.hypot(X - x, Y - y) < R && clear(w, x, y, X, Y), safe = (X: number, Y: number) => !w.hostages.some((q) => (q.st === 'held' || q.st === 'free') && segBox(x, y, X - x, Y - y, { x0: q.x - 0.24, x1: q.x + 0.24, y0: q.y - (q.st === 'held' || q.hide ? 1.1 : 1.7), y1: q.y }) <= 1);

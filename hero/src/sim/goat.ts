@@ -21,7 +21,7 @@ function butt(w: World, q: Goat, g: Guard, f: number) {
 /** Straight into you. It's only a goat, but you'll be going some way. */
 function tossed(w: World, q: Goat): boolean {
   const h = w.hero; if (h.mount >= 0 || h.inv > 0 || h.phase > 0 || h.st === 'dead' || h.st === 'stairs' || h.st === 'mantle' || h.st === 'bound' || h.st === 'zip' || w.over) return false; if (Math.abs(h.x - q.x) > 0.7 || h.y < q.y - 0.95 || h.y - h.h > q.y) return false;
-  if (h.field > 0 || h.giant > 0 || h.suit > 0) { fx(w, 'blocked', h.x - q.f * 0.7, h.y - 0.8, -q.f); spent(q, 'daze'); return true; }
+  if (h.field > 0 || h.giant > 0) { fx(w, 'blocked', h.x - q.f * 0.7, h.y - 0.8, -q.f); spent(q, 'daze'); return true; }
   if (h.st === 'pin' || h.st === 'choke') letGo(w); fx(w, 'butt', h.x, h.y - 0.7, q.f); noise(w, h.x, h.y, 6, 'scuffle'); h.roll = h.rush = 0; h.box = false; h.y -= 0.05; toAir(h); h.leapt = true; h.vx = q.f * 11; h.vy = -6.5; h.inv = Math.max(h.inv, 0.5); spent(q, 'look'); return true;
 }
 /** He's seen what it does. While it's looking his way he isn't moving. */

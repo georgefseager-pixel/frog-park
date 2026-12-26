@@ -12,7 +12,7 @@ import { S } from './scale';
 const mix = (a: number, b: number, t: number) => { const f = (s: number) => Math.round(lerp((a >> s) & 255, (b >> s) & 255, t)) << s; return f(16) | f(8) | f(0); }, wob = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5; return v - Math.floor(v); };
 const GOLD = 0xffd34d, STEEL = 0xc3ccdc, INK = 0x11131b;
 /** What it draws when it hears about it. */
-export const DUO = new Set(['pair', 'skated', 'slapshot', 'thawed', 'steamed', 'sonic', 'eject', 'scrapped', 'yanked', 'snap', 'served', 'bankin', 'banked', 'redhot', 'opened', 'sharked', 'puddled', 'yoyo', 'yoyoed', 'buzz', 'signed', 'gulped', 'noon']);
+export const DUO = new Set(['skated', 'slapshot', 'thawed', 'steamed', 'sonic', 'scrapped', 'yanked', 'snap', 'served', 'bankin', 'banked', 'redhot', 'opened', 'sharked', 'puddled', 'yoyo', 'yoyoed', 'buzz', 'signed', 'gulped']);
 /** What a scene lends out so that things can go off. */
 export interface Lent {
   F: Flair; bits: (k: 'dust' | 'spark' | 'wet' | 'wood' | 'glass', n: number, x: number, y: number, vx: number, vy: number, spread: number, size: number, life: number) => void; foam: (n: number, x: number, y: number, vx: number, vy: number, spread: number, size: number, life: number) => void;
@@ -53,20 +53,18 @@ export function held(h: Hero, bee: number, t: number): Pose | null {
 export const shove = (ph: number, v: number): Pose => { const a = Math.sin(ph * 6.283) * Math.min(1, v / 3) * 0.34, b = Math.abs(Math.cos(ph * 6.283)) * 0.1 * Math.min(1, v / 3); return pose({ hip: [-0.2, 0.84 - b * 0.4], neck: [0.16, 1.3], head: [0.27, 1.48], hl: [0.6, 1.08], hr: [0.62, 1.02], fl: [-0.24 + a, b], fr: [-0.24 - a, 0.1 - b] }); };
 
 export class Duos {
-  private ice: { x: number; y: number; f: number; t: number }[] = []; private brush: { x: number; r: number } | null = null; /** How long since one of them went off. */ private ago = 9; private at = [0, 0];
+  private ice: { x: number; y: number; f: number; t: number }[] = [];
   star: { look: Look; L: number } | null = null;
-  reset() { this.ice = []; this.brush = null; this.ago = 9; }
+  reset() { this.ice = []; }
 
-  event(w: World, n: string, x: number, y: number, v: number, id: number, o: Lent) {
-    const { F } = o, h = w.hero, m = w.guards[id];
+  event(w: World, n: string, x: number, y: number, v: number, o: Lent) {
+    const { F } = o, h = w.hero;
     switch (n) {
-      case 'pair': this.ago = 0; this.at = [x, y]; break;
       case 'skated': this.ice.push({ x, y, f: v, t: 0 }); if (this.ice.length > 60) this.ice.shift(); o.bits('spark', 3, x, y - 0.03, -v * 3, -1.6, 1.6, 0.04, 0.35); break;
       case 'slapshot': o.pow(x, y, 0.95, v > 0 ? 0 : Math.PI); o.shake(v * 0.22, 0.05); o.bits('glass', 12, x, y, v * 7, -2, 4, 0.07, 0.6); break;
       case 'thawed': o.bits('glass', 22, x, y, 0, -2.4, 5, 0.1, 0.8); o.foam(6, x, y, 0, -1, 2.4, 0.2, 0.6); break;
       case 'steamed': o.foam(26, x, y, 0, -2.4, 5, 0.34, 1.1); o.flash(x, y, 4, 0xffffff); o.ring(x, y, v); o.shake(0, 0.08); break;
       case 'sonic': for (const k of [1, 1.9, 3]) F.cone(x, y, 0, k > 2 ? 0xffffff : GOLD, k, 0.24 + k * 0.09); o.ring(x, y, v); o.star(x, y, 1.5, GOLD); o.gust(x, o.floor, 15); o.shake(0.2, 0.3); o.rock(0.2); o.bits('dust', 26, x, o.floor - 0.1, 0, -1, 10, 0.24, 0.7); break;
-      case 'eject': o.star(x, y, 1.6, 0xffb52e); for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.3; F.let('plate', x + Math.cos(a) * 0.4, y + Math.sin(a) * 0.5, Math.cos(a) * 11, Math.sin(a) * 9 - 2, { max: 5 }); } o.ring(x, y, v); o.shake(0.18, 0.28); break;
       case 'scrapped': F.let(['spanner', 'tin', 'stapler', 'bedpan'][w.tick % 4], x, y, v * 4.4, -4.2, { max: 5, z: 1.1 }); o.bits('spark', 8, x, y, v * 4, -1, 4, 0.05, 0.4); break;
       case 'yanked': o.bits('dust', 7, x, y + 0.9, 0, -1.4, 2, 0.12, 0.4); break;
       case 'snap': o.flash(x, y, 13, 0xffffff); o.flood(0xffffff, 0.3, 0.3); o.star(x, y, 0.8, 0xffffff); break;
@@ -82,7 +80,6 @@ export class Duos {
       case 'buzz': o.star(x, y, 0.5, GOLD); break;
       case 'signed': F.let('paper', x, y, v * 1.6, -2.4, { max: 4 }); F.let('pen', x, y, -v * 1.2, -2, { max: 3 }); break;
       case 'gulped': for (const k of [0.8, 1.3]) F.cone(x, y, 0, 0xb48cff, k, 0.3); o.flood(0x3a1c8a, 0.24, 0.4); break;
-      case 'noon': this.brush = { x: Math.min(h.x, m?.x ?? x) - 2.2, r: 0 }; break;
     }
   }
   /** Behind everybody: on the floor, or in the wall. */
@@ -101,7 +98,6 @@ export class Duos {
   /** In front of everybody. `d` is where his hand and the rest of him have got to. */
   front(g: Graphics, w: World, d: Drawn | null, f: number, dt: number, t: number) {
     const h = w.hero, x = w.x, hand: [number, number] = d ? [d.hand[0] / S, d.hand[1] / S] : [h.x, h.y - 1];
-    this.ago += dt; if (this.ago < 0.34) { const k = this.ago / 0.34, [X, Y] = this.at; for (const s of [-1, 1]) g.circle((X + s * 0.55 * (1 - k)) * S, Y * S, (0.24 + k * 0.62) * S).stroke({ width: 5 * (1 - k), color: GOLD, alpha: 1 - k }); } // two of them, and then one
     if (x.ride) { const q = x.ride; rocket(g, q.x, q.y, q.ux, q.uy, t); if (h.tow === 1) g.moveTo(hand[0] * S, hand[1] * S).lineTo((q.x - q.ux * 0.4) * S, (q.y - q.uy * 0.4) * S).stroke({ width: 3, color: 0xe9ecf6 }); }
     if (h.tow === 2 && w.ball) { const b = w.ball; g.moveTo(hand[0] * S, hand[1] * S).lineTo((b.x - b.d * 0.05) * S, (b.y - 2.5) * S).stroke({ width: 3, color: 0xe9ecf6 }); }
     if (x.yoyo && (h.tow === 4 || h.st === 'air' || h.st === 'pin')) { const q = x.yoyo, X = q.x, Y = q.y - 0.7, slack = h.tow === 4 ? 0 : 0.5, mx = (X + hand[0]) / 2, my = (Y + h.y - 1.1) / 2 + slack; if (slack) g.moveTo(X * S, Y * S).quadraticCurveTo(mx * S, my * S, h.x * S, (h.y - 1.1) * S).stroke({ width: 3, color: 0xf2f6ff, alpha: 0.9 }); else strand(g, X, Y, h.x, h.y - 1.1); for (let i = 0; i < 5; i++) { const a = i * 1.257 + 0.4; strand(g, X, Y, X + Math.cos(a) * 0.26, Y + Math.sin(a) * 0.26, 2.4); } }
@@ -115,7 +111,6 @@ export class Duos {
     if (h.field > 0 && has(w, 'x.fence')) { const n = Math.floor(t * 14), cy = h.y - h.h * 0.5; for (let i = 0; i < 3; i++) { const a = wob(n + i * 7) * 6.283, b = a + 0.5 + wob(n * 2 + i) * 0.7; bolt(g, h.x + Math.cos(a) * 1.15, cy + Math.sin(a) * 1.15, h.x + Math.cos(b) * 1.2, cy + Math.sin(b) * 1.2, n + i, 2.4, 1, 4); } }
     if (has(w, 'x.thunder')) for (const s of w.smoke) if (!s.dust) { const n = Math.floor(t * 9 + s.x), k = wob(n); if (k > 0.45) { const a = wob(n + 3) * 6.283, b = a + 2 + wob(n + 5) * 2, r = s.r * 0.62; g.circle(s.x * S, s.y * S, s.r * 0.8 * S).fill({ color: 0xcfe4ff, alpha: 0.16 }); bolt(g, s.x + Math.cos(a) * r, s.y + Math.sin(a) * r * 0.7, s.x + Math.cos(b) * r, s.y + Math.sin(b) * r * 0.7, n, 2.6, 1, 6); } }
     if (has(w, 'x.deep')) for (const q of w.wet) if (q.n > 0 && !q.fed && !q.spill) { const a = t * 1.5 + q.x; fin(g, q.x + Math.sin(a) * 0.55, q.y - 0.02, Math.cos(a) > 0 ? 1 : -1, clamp(Math.sin(t * 0.8 + q.x * 3) * 3 + 1.4, 0, 1)); }
-    if (this.brush && x.noon) { const q = this.brush; q.x += dt * 7; q.r += dt * 9; const by = h.y - 0.36 - Math.abs(Math.sin(q.r * 0.7)) * 0.32; for (let i = 0; i < 7; i++) { const a = q.r + i * 0.9; g.ellipse(q.x * S, by * S, (0.34 - (i % 3) * 0.05) * S, (0.13 + (i % 4) * 0.06) * S); g.moveTo((q.x + Math.cos(a) * 0.34) * S, (by + Math.sin(a) * 0.34) * S).lineTo((q.x + Math.cos(a + 2.4) * 0.3) * S, (by + Math.sin(a + 2.4) * 0.3) * S); } g.stroke({ width: 2.6, color: 0xa87f45 }); } else if (!x.noon) this.brush = null; // there's always one
     if (pushed(w) && Math.abs(h.vx) > 4) for (let i = 0; i < 4; i++) { const u = wob(i + Math.floor(t * 18)); g.moveTo((h.x - f * (1.4 + u)) * S, (h.y - 0.3 - i * 0.4) * S).lineTo((h.x - f * (2.2 + u * 1.6)) * S, (h.y - 0.3 - i * 0.4) * S).stroke({ width: 2, color: 0xffffff, alpha: 0.4 }); }
   }
   /** Things he's got on, or in his hand, because of where he is. A hard hat with a lamp on it, or a clipboard on his knee. */

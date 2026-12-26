@@ -38,7 +38,7 @@ export function clearance(w: World, x: number, y: number, tall = 1.7) {
 export const flat = (w: World, b: { x: number; y: number }) => clearance(w, b.x, b.y) < DUCK;
 const DUCK = 0.9;
 /** He knows it's coming: he can see it, or he's nothing better to do than listen for the horn. A man who's after you isn't listening, and if he's facing you with his back to it, that's that. */
-const minds = (w: World, g: Guard) => !g.risen && (g.f === heading(w.lv) || !(g.st === 'fight' || g.fan > 0 || g.scroll > 0 || g.agog > 0 || g.turned > 0));
+const minds = (w: World, g: Guard) => !g.risen && (g.f === heading(w.lv) || !(g.st === 'fight' || g.agog > 0));
 /** Anybody up top throws himself flat for it, if he can and he's seen it coming. The rest of them get what you'd get. */
 function heads(w: World) {
   const f = heading(w.lv), o = w.lv.out!; for (const g of w.guards) {

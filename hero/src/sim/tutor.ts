@@ -52,7 +52,7 @@ export function doom(w: World, t: number) {
   for (const e of w.guards) if (e.id >= GANG && upright(e) && ['calm', 'curious', 'search', 'fight'].includes(e.st)) { if (e.st !== 'fight') { e.st = 'fight'; e.aimT = 0; e.cd = Math.max(e.cd, 0.2); e.job = 'none'; } e.t = 0; e.aware = 1; e.wary = 1; e.lx = h.x; e.ly = h.y; if (Math.abs(h.x - e.x) > 0.3) e.f = Math.sign(h.x - e.x); }
   if (t < 7) return; const l = w.guards.filter((e) => e.id >= GANG && upright(e) && e.st !== 'away').sort((a, b) => +b.boss - +a.boss || Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y)), sees = (e: Guard) => clear(w, e.x, e.y - 1.4, h.x, h.y - 0.9), e = l.find(sees) ?? (t > 10 ? l[0] : undefined);
   if (!e && t < 12) return; if (e) { const dx = h.x - e.x, dy = h.y - 0.9 - (e.y - 1.4), m = Math.hypot(dx, dy) || 1; e.f = Math.sign(dx) || e.f; w.ev.push({ k: 'shot', x: e.x + (dx / m) * 0.6, y: e.y - 1.4 + (dy / m) * 0.6, x2: h.x, y2: h.y - 0.9, g: e.id, hit: true }); }
-  h.inv = h.phase = h.field = h.skin = h.suit = 0; h.wounds = Math.max(1, h.wounds); hurt(w, e ? Math.sign(h.x - e.x) || 1 : 1, 2); if (!w.over) fx(w, 'blood', h.x, h.y - 1, 1);
+  h.inv = h.phase = h.field = h.skin = 0; h.wounds = Math.max(1, h.wounds); hurt(w, e ? Math.sign(h.x - e.x) || 1 : 1, 2); if (!w.over) fx(w, 'blood', h.x, h.y - 1, 1);
 }
 
 /** Three floors up, one window, the lamp still on. */

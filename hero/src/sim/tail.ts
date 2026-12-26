@@ -41,7 +41,7 @@ function back(w: World, T: Tail, g: Guard): number {
   const cap = w.tick - LAG * 60; let lo = -1e9, hi = 1e9; for (let i = T.path.length - 1; i >= 0; i--) { const q = T.path[i]; if ((q.t > cap && i > 0) || q.s !== 'ground' || Math.abs(q.y - g.y) > 0.25 || q.x < lo || q.x > hi) continue; if (walkable(w, g.x, q.x, g.y)) return i; if (q.x > g.x) hi = q.x; else lo = q.x; } return -1;
 }
 /** Is there anyone there to hit? */
-const there = (w: World, h = w.hero) => h.st !== 'dead' && h.hid <= 0 && !h.box && h.sham <= 0 && h.guise <= 0 && h.phase <= 0 && h.nook < 0 && h.booth <= 0 && !w.truce;
+const there = (w: World, h = w.hero) => h.st !== 'dead' && h.hid <= 0 && !h.box && h.sham <= 0 && h.guise <= 0 && h.phase <= 0 && h.nook < 0;
 const HELLO = ['Evening.', 'Small world.', 'Don\u2019t mind me.', 'Nice night for it.', 'Is this the queue?'], COVER = ['', 'I\u2019m covering for Derek.', 'Derek\u2019s off sick.', 'Derek sends his regards.', 'Who\u2019s Derek?'], SORRY = ['Sorry.', 'Nothing personal.', 'You dropped this.'];
 
 /** Whichever of them it is, on his feet. True if he's somewhere that gravity doesn't get a say. */

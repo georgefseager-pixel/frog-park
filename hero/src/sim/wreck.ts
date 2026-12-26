@@ -130,7 +130,7 @@ export function stepWreck(w: World, still = false) {
     }
   }
   const now = (id: number, n: number) => (w.tick + id * 3) % n === 0;
-  if (h.st !== 'dead' && h.phase <= 0 && now(0, 4)) { const s = Math.hypot(h.vx, h.vy), big = h.giant > 0, n = big && s > 0.6 ? 3 : h.rush > 0 || (h.mighty > 0 && s > 8) ? 3 : s > 6 && (h.mount >= 0 || h.seat >= 0 || (h.st === 'fly' && has(w, 'fly.ram') && s > T.ramSpeed) || (h.haste > 0 && has(w, 'speed.ram')) || (h.plate > 0 && has(w, 'armour.ram'))) ? 2 : 0; if (n) trample(w, h, big ? 0.6 : 0.4, big ? 2.8 : 1.6, n, 4, n > 2 ? 9 : 3, true); }
+  if (h.st !== 'dead' && h.phase <= 0 && now(0, 4)) { const s = Math.hypot(h.vx, h.vy), big = h.giant > 0, n = big && s > 0.6 ? 3 : h.rush > 0 || (h.mighty > 0 && s > 8) ? 3 : s > 6 && (h.mount >= 0 || h.seat >= 0 || (h.st === 'fly' && has(w, 'fly.ram') && s > T.ramSpeed) || (h.haste > 0 && has(w, 'speed.ram'))) ? 2 : 0; if (n) trample(w, h, big ? 0.6 : 0.4, big ? 2.8 : 1.6, n, 4, n > 2 ? 9 : 3, true); }
   if (still) { finish(w); return; }
   if (w.bangs.length) { const b = w.bangs; w.bangs = b.map((q) => ({ ...q, t: q.t - DT })).filter((q) => q.t > 0); for (const q of b) if (q.t - DT <= 0) bang(w, q.x, q.y, q.mine); }
   if (w.wail.length) { for (const q of w.wail) q.t -= DT; if (w.wail.some((q) => q.t <= 0)) w.wail = w.wail.filter((q) => q.t > 0); }

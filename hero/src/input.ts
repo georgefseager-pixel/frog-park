@@ -1,13 +1,13 @@
 import { clamp } from './sim/geom';
 export interface Aim { dx: number; dy: number; power: number }
-interface Ptr { id: number; x0: number; y0: number; x: number; y: number; t: number; role: 'stick' | 'aim' | 'look' | 'mouse'; live: boolean; peak: number }
+interface Ptr { id: number; x0: number; y0: number; x: number; y: number; t: number; role: 'stick' | 'aim' | 'look' | 'mouse' | 'pan'; live: boolean; peak: number }
 export interface Opts { sling: boolean; assist: boolean }
 
 /** Turns fingers, mouse, keys and pads into the same few intentions. */
 export class Input {
   mx = 0; my = 0; aim: Aim | null = null; onLeap: (a: Aim) => void = () => {}; onTap: (x: number, y: number) => void = () => {}; onKey: (k: 'use' | 'pause' | 'restart' | 'hop' | 'done' | 'gun' | 'p1' | 'p2' | 'p3' | 'cycle') => void = () => {};
   onLook: (dx: number, dy: number) => void = () => {}; heroAt: () => [number, number] = () => [0, 0]; overPrompt: (x: number, y: number) => boolean = () => false;
-  /** Every touch is a tap, the moment it lands. */ taps = false; /** Somewhere a drag means something, even on the walking side. */ claim: (x: number, y: number) => boolean = () => false; /** Where the last drag began and where it's got to. */ trace: { x: number; y: number; x2: number; y2: number } | null = null;
+  /** Every touch is a tap, the moment it lands. */ taps = false; /** Looking down something: every drag moves what you're looking at, wherever it starts. In pixels, and pixels a second. */ pan: ((dx: number, dy: number, v: number) => void) | null = null; private panT = 0; /** Somewhere a drag means something, even on the walking side. */ claim: (x: number, y: number) => boolean = () => false; /** Where the last drag began and where it's got to. */ trace: { x: number; y: number; x2: number; y2: number } | null = null;
   last: 'touch' | 'mouse' | 'pad' = 'touch'; stick: { x: number; y: number; dx: number; dy: number } | null = null; drag: { x: number; y: number; x2: number; y2: number } | null = null;
   private ptrs = new Map<number, Ptr>(); private keys = new Set<string>(); private lens: number[] = [115, 115, 115]; private mouseMax = 160; private padAim = false; private padPrev: boolean[] = []; width = 100; rotated = false; enabled = false;
 
@@ -23,9 +23,10 @@ export class Input {
   private down(e: PointerEvent) {
     if (!this.enabled) return; const [x, y] = this.at(e), now = performance.now(), p: Ptr = { id: e.pointerId, x0: x, y0: y, x, y, t: now, role: 'aim', live: false, peak: 0 };
     if (this.taps) { this.last = e.pointerType === 'mouse' ? 'mouse' : 'touch'; e.preventDefault(); if (!e.button) this.onTap(x, y); return; }
+    if (this.pan) { this.last = e.pointerType === 'mouse' ? 'mouse' : 'touch'; e.preventDefault(); if (e.button) return; p.role = 'pan'; this.panT = now; this.ptrs.set(p.id, p); return; }
     if (e.pointerType === 'mouse') { this.last = 'mouse'; if (e.button !== 0) return; p.role = 'mouse'; const [hx, hy] = this.heroAt(); this.mouseMax = clamp(Math.hypot(x - hx, y - hy), 90, 420); this.ptrs.set(p.id, p); return; }
     this.last = 'touch'; e.preventDefault(); const all = [...this.ptrs.values()];
-    if (all.some((q) => q.role === 'look')) return;
+    if (all.some((q) => q.role === 'look' || q.role === 'pan')) return;
     const mate = all.find((q) => (q.role === 'aim' && x > this.width * 0.4 && !q.live));
     if (mate) { mate.role = p.role = 'look'; this.aim = null; this.drag = null; this.stick = null; }
     else if (x < this.width * 0.4 && !all.some((q) => q.role === 'stick') && !this.claim(x, y)) p.role = 'stick'; else if (all.some((q) => q.role === 'aim')) return;
@@ -34,13 +35,15 @@ export class Input {
   private move(e: PointerEvent) {
     const p = this.ptrs.get(e.pointerId); if (!p) return; const [x, y] = this.at(e), ox = p.x, oy = p.y; p.x = x; p.y = y;
     const dx = x - p.x0, dy = y - p.y0, d = Math.hypot(dx, dy);
-    if (p.role === 'stick') { if (d > 8) p.live = true; if (d > 74) { p.x0 = x - (dx / d) * 74; p.y0 = y - (dy / d) * 74; } }
+    if (p.role === 'pan') { if (d > 8) p.live = true; const now = performance.now(); if (p.live) this.pan?.(x - ox, y - oy, Math.hypot(x - ox, y - oy) / Math.max(0.004, (now - this.panT) / 1000)); this.panT = now; }
+    else if (p.role === 'stick') { if (d > 8) p.live = true; if (d > 74) { p.x0 = x - (dx / d) * 74; p.y0 = y - (dy / d) * 74; } }
     else if (p.role === 'aim') { if (d > 14) p.live = true; p.peak = Math.max(p.peak, d); }
     else if (p.role === 'mouse') { if (d > 8) p.live = true; }
     else this.onLook((x - ox) / 2, (y - oy) / 2);
   }
   private up(e: PointerEvent, cancelled: boolean) {
     const p = this.ptrs.get(e.pointerId); if (!p) return; this.ptrs.delete(e.pointerId); const quick = performance.now() - p.t < 320;
+    if (p.role === 'pan') { if (!p.live && quick && !cancelled) this.onTap(p.x, p.y); return; }
     if (p.role === 'aim' || p.role === 'mouse') {
       const a = this.aim; this.aim = null; this.drag = null; this.trace = { x: p.x0, y: p.y0, x2: p.x, y2: p.y };
       if (p.live && a && !cancelled) { if (p.role === 'aim') { this.lens.push(p.peak); if (this.lens.length > 6) this.lens.shift(); } this.onLeap(a); } else if (!p.live && quick && !cancelled) this.onTap(p.x, p.y);

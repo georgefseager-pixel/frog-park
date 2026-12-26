@@ -61,8 +61,8 @@ export const fright = (w: World) => { const h = w.hero; return w.hic >= 0 && w.h
 export function stepWoes(w: World, jump = false) {
   if (!w.woes.length) return; const h = w.hero, s = w.sky; stepTrail(w); if (w.woes.includes('storm')) { w.sky = sky(w); if (s < 0 && w.sky >= 0) fx(w, 'lightning', h.x, h.y - 2); if (s < CLAP && s >= 0 && w.sky >= CLAP) fx(w, 'thunder', h.x, h.y - 2); }
   if (!w.woes.includes('hiccups') || w.hic < 0 || w.over || h.st === 'dead') return;
-  // a fright sees them off for a while; holding your breath does it properly
-  if (h.st === 'swim' || w.lastK === 'breath') { w.hic = -1; fx(w, 'cured', h.x, h.y - 1.6); return; } if (jump) { if (w.hic < 12) fx(w, 'cured', h.x, h.y - 1.6); w.hic = 22 + luck(w.tick, 3) * 8; return; }
+  // a fright sees them off for a while; holding your breath under water does it properly
+  if (h.st === 'swim') { w.hic = -1; fx(w, 'cured', h.x, h.y - 1.6); return; } if (jump) { if (w.hic < 12) fx(w, 'cured', h.x, h.y - 1.6); w.hic = 22 + luck(w.tick, 3) * 8; return; }
   const b = w.hic; w.hic -= DT; if (b > 0.9 && w.hic <= 0.9) fx(w, 'hic0', h.x, h.y - 1.6); if (w.hic > 0) return; w.hic = 7 + luck(w.tick, num(w.lv.id)) * 7; fx(w, 'hic', h.x, h.y - 1.6); noise(w, h.x, h.y - 0.8, 5.5, 'hic');
 }
 /** Has he got anything coming to him? Down men who won't stay down. */

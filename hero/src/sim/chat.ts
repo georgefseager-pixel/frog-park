@@ -1,16 +1,17 @@
-import { armed, clear, DT, fx, has, knockOut, persuade, roomAt, say, upright, type Guard, type World } from './sim';
+import { armed, clean, clear, DT, fx, has, persuade, roomAt, say, upright, type Guard, type World } from './sim';
+import { quarrel } from './wonders';
 import { clockOff } from './pairs';
 import { T } from './tuning';
 import { silenced } from './wreck';
 import { clamp } from './geom';
 
 /** Somebody being talked round: who's doing it (-1 is you), who's listening, what gets said, how many lines in they are, how long since the last, and how long since he could last see you. */
-export interface Chat { who: number; to: number; l: string[]; n: number; t: number; lost: number; /** You were in somebody else's clothes when you started; he's got something to put down. */ dressed: boolean; arms: boolean }
-/** A line or two back and forth that nobody has to stand still for: who (-1 is you), how long after the last one, and what. */
-export interface Aside { l: [number, number, string][]; t: number; as: 'turned' | 'truce' | 'calm' | 'up' }
+export interface Chat { who: number; to: number; l: string[]; n: number; t: number; lost: number; /** You were in somebody else's clothes when you started; he's got something to put down. */ dressed: boolean; arms: boolean; /** Who it's about. */ foe: number }
+/** A line or two nobody has to stand still for: who (-1 is you), how long after the last one, and what. */
+export interface Aside { l: [number, number, string][]; t: number; as: 'calm' | 'up' }
 
 /** He can see you. Nobody has a conversation with a wall. */
-export function facing(w: World, g: { x: number; y: number }): boolean { const h = w.hero; return h.hid <= 0 && !h.box && h.nook < 0 && h.booth <= 0 && h.sham <= 0 && h.st !== 'dead' && clear(w, g.x, g.y - 1.55, h.x, h.y - h.h * 0.8); }
+export function facing(w: World, g: { x: number; y: number }): boolean { const h = w.hero; return h.hid <= 0 && !h.box && h.nook < 0 && h.sham <= 0 && h.st !== 'dead' && clear(w, g.x, g.y - 1.55, h.x, h.y - h.h * 0.8); }
 
 type Four = [string, string, string, string];
 type Name = 'loved' | 'trusted' | 'new' | 'mixed' | 'rough' | 'feared';
@@ -92,24 +93,16 @@ const MATES: Four[] = [
   ['Boss says take five.', 'Says who?', 'The boss.', 'Which boss?'],
   ['Shift\u2019s over.', 'It\u2019s midnight.', 'New rota.', 'Nobody tells me anything.'],
 ];
-/** Small talk, for as long as a truce lasts. Him, you, and sometimes him again. */
-const SMALL = [['Nice outfit.', 'It chafes.'], ['Kids well?', 'I haven\u2019t got kids.'], ['Parking\u2019s a nightmare.', 'I came over the roof.'], ['Is it the knee again?', 'It\u2019s always the knee.'], ['They\u2019ve moved the bins.', 'Where to?', 'Nobody knows.'], ['You\u2019re taller than I thought.', 'It\u2019s the boots.'], ['Did you see the match?', 'I was at work.'], ['Is that dry clean?', 'Thirty degrees.'], ['How\u2019s your mum?', 'Worried.'], ['Milder than yesterday.', 'They said rain.']];
-const POLITE: Record<Name, string[][]> = {
-  loved: [['I feel bad about all this.', 'You should.', 'I do.'], ['My mum\u2019s got your mug.', 'Which one?', 'All of them.']],
-  trusted: [['Do you do birthdays?', 'No.', 'Shame.'], ['My nan says hello.', 'Hello, nan.']],
-  new: [['What do they call you?', 'Nothing yet.', 'Give it time.'], ['How\u2019s it going so far?', 'Mixed.']],
-  mixed: [['My wife says hello. I don\u2019t.', 'Hello.', 'Don\u2019t.'], ['I\u2019ve heard two things about you.', 'Which two?', 'Opposites.']],
-  rough: [['Are we all right?', 'For now.'], ['Is that blood?', 'Not mine.']],
-  feared: [['Can I ask you something?', 'No.', 'That\u2019s fine.'], ['I can hear my own heart.', 'So can I.']],
-}, AMONG = [['What do we do now?', 'Stand here.'], ['How long does he want?', 'He didn\u2019t say.'], ['I\u2019ve never done a truce.', 'Just be normal.', 'I am being normal.']];
-/** You've called him out. */
-const DUEL: Record<Name, string[]> = { loved: ['It\u2019d be an honour.', 'Can I tell people about this?'], trusted: ['No hard feelings.', 'All right. You and me.'], new: ['You and me, then.', 'Who even are you?'], mixed: ['My mates will love this.', 'I\u2019ve got a bet on this.'], rough: ['Fine. Not the knees.', 'Let\u2019s get it over with.'], feared: ['Do I have to?', 'Somebody tell my wife.'] };
-/** Everybody's got one. */
-const STARRY: Record<Name, string[]> = { loved: ['My daughter\u2019s obsessed.', 'Nobody\u2019s going to believe this.', 'I\u2019ve got your duvet cover.'], trusted: ['Is it really you?', 'Can I get a photo?', 'You\u2019re shorter on the telly.'], new: ['Are you somebody?', 'Can I say I was here first?', 'Are you off the telly?'], mixed: ['I stick up for you online.', 'I don\u2019t care what they say.', 'Quick, before the lads see.'], rough: ['Do the voice.', 'My mum says I can\u2019t like you.', 'Is it true about the lift shaft?'], feared: ['I\u2019ve got a tattoo of you.', 'Can you pretend to strangle me?', 'I\u2019ve read all your court reports.'] };
-const CHEESE = ['Say cheese.', 'Do the pose.', 'Big smile.'], GRIM = ['Don\u2019t smile.', 'Look angry. Angrier.', 'Hands round my neck. Lovely.'];
 const one = <A>(l: A[], n: number) => l[((n % l.length) + l.length) % l.length];
-export const accepts = (w: World, g: Guard) => one(DUEL[known(w)], g.id + w.tick), gushes = (w: World, g: Guard) => one(STARRY[known(w)], g.id + w.tick), poses = (w: World, g: Guard) => one(w.rep < -1 ? GRIM : CHEESE, g.id + w.tick);
 const KIT: Record<string, string> = { thug: 'bat', look: 'radio' }, it = (g: Guard) => KIT[g.look] ?? 'gun';
+/** You're only telling him because you like him. */
+const TELL: Four[] = [
+  ['Can I tell you something?', 'What?', 'It\u2019s what he calls you.', 'He calls me WHAT?'],
+  ['You didn\u2019t hear this from me.', 'Hear what?', 'Ask him about your sandwich.', '\u2026I KNEW it.'],
+  ['Is that him? Over there?', 'Why?', 'He does an impression of you.', 'Does he now.'],
+  ['He says you snore.', 'We don\u2019t even share a van.', 'He says you cry, too.', 'Right.'],
+];
+export const tell = (w: World, g: Guard) => one(TELL, g.id * 3 + Math.floor(w.tick / 60));
 /** Which of them it is tonight. Mostly it's about you; sometimes it's about him, or where you both are. Never the same one twice in a call. */
 export function lines(w: World, g: Guard): string[] {
   const h = w.hero, out = roomAt(w.lv, g.x, g.y - 0.8) < 0, sort = w.lv.sort ?? 'museum', his = g.bare ? undefined : TRADE[g.kind], fits = (l: Four) => !g.bare || !l.some((s) => /\{gun\}|[Pp]ut(ting)? \S+ down|s down!/.test(s));
@@ -126,8 +119,8 @@ export const chatOf = (w: World, g: Guard) => w.chats.find((c) => c.to === g.id 
 /** You, talking. */
 export const mine = (w: World) => w.chats.find((c) => c.who < 0);
 const quiet = (w: World, s: number) => { w.mum = Math.max(w.mum, w.tick + Math.ceil(s * 60)); };
-export function begin(w: World, who: number, g: Guard, l: string[]) {
-  Object.assign(g, { st: 'calm', job: 'none', urge: 0, delay: 0, t: 0, aware: 0, aimT: 0, vx: 0, turned: 0, waitT: 1.5, wary: 0 }); w.chats = [...w.chats, { who, to: g.id, l, n: 0, t: 0, lost: 0, dressed: who < 0 && w.hero.guise > 0, arms: !g.bare }]; quiet(w, 5.5);
+export function begin(w: World, who: number, g: Guard, l: string[], foe = -1) {
+  Object.assign(g, { st: 'calm', job: 'none', urge: 0, delay: 0, t: 0, aware: 0, aimT: 0, vx: 0, waitT: 1.5, wary: 0 }); w.chats = [...w.chats, { who, to: g.id, l, n: 0, t: 0, lost: 0, dressed: who < 0 && w.hero.guise > 0, arms: !g.bare && foe < 0, foe }]; quiet(w, 5.5);
 }
 /** He stops, looks over, and doesn't take his eyes off whoever it is till they're done. */
 export function attend(w: World, g: Guard) {
@@ -147,30 +140,20 @@ function beat(w: World, c: Chat): Chat | null {
   const t = c.t + DT; if (!a && h.st === 'ground' && Math.abs(h.vx) < 0.3 && h.tool === null && Math.abs(g.x - h.x) > 0.35) h.f = Math.sign(g.x - h.x);
   if (c.n < c.l.length) { if (c.n && t < read(c.l[c.n - 1])) return { ...c, t, lost }; speak(w, c.n % 2 ? g.id : c.who, c.l[c.n]); return { ...c, n: c.n + 1, t: 0, lost }; }
   if (t < 0.75 + (c.arms ? LAY : 0)) return { ...c, t, lost };
+  const foe = w.guards[c.foe]; if (foe && upright(foe) && foe.st !== 'yield') { clean(foe); quarrel(w, g, foe); return null; }
   const gun = armed(g); if (gun) { fx(w, 'laid', g.x, g.y - 0.12, g.f, g.id); g.kind = 'thug'; g.bare = true; w.stats.disarmed++; }
-  g.sworn = w.rep < 0 && !c.dressed ? 2 : 1; const tie = c.who < 0 && has(w, 'talk.tie');
-  if (tie) { g.job = 'none'; knockOut(w, g, true); if (g.st === 'ko') { g.tied = true; fx(w, 'tied', g.x, g.y - 1, 0, g.id); } } else persuade(w, g); if (tie) w.ev.push({ k: 'say', g: g.id, text: 'I\u2019ll do my own hands.' });
+  g.sworn = w.rep < 0 && !c.dressed ? 2 : 1; persuade(w, g);
   if (c.dressed && has(w, 'x.shift')) clockOff(w, g); return null;
 }
 export function stepChats(w: World) {
   if (w.chats.length) { const l: Chat[] = []; for (const c of w.chats) { const q = beat(w, c); if (q) l.push(q); } w.chats = l; }
   if (!w.asides.length) return; const l: Aside[] = []; for (const a of w.asides) {
-    const [who, after, s] = a.l[0], g = w.guards[who], t = a.t + DT; if (who < 0 ? ['dead', 'bound'].includes(w.hero.st) || (a.as === 'truce' && !w.truce) : !upright(g) || g.st === 'stun' || (a.as === 'turned' ? g.turned <= 0 : a.as === 'truce' ? g.truce <= 0 : a.as === 'calm' && g.st !== 'calm')) continue; // not in the mood any more
+    const [who, after, s] = a.l[0], g = w.guards[who], t = a.t + DT; if (who < 0 ? ['dead', 'bound'].includes(w.hero.st) : !upright(g) || g.st === 'stun' || (a.as === 'calm' && g.st !== 'calm')) continue; // not in the mood any more
     if (t < after) { l.push({ ...a, t }); continue; } speak(w, who, s); if (a.l.length > 1) l.push({ ...a, l: a.l.slice(1), t: 0 });
   } w.asides = l;
 }
 export function aside(w: World, as: Aside['as'], ...l: Aside['l']) { if (!l.length) return; w.asides = [...w.asides, { l, t: 0, as }]; quiet(w, l.reduce((n, q) => n + q[1], 1.2)); }
 /** One he's just talked round goes and has a word with the next. */
 export const preachTo = (w: World, g: Guard, o: Guard) => begin(w, g.id, o, one(has(w, 'talk.two') ? MATES : SHIFT, g.id + o.id + Math.floor(w.tick / 60)).map((s) => s.replace('{gun}', it(g))));
-/** You've pointed at nothing, and they've all looked. */
-export function gawp(w: World, v: number, l: Guard[]) {
-  const out = roomAt(w.lv, l[0].x, l[0].y - 0.8) < 0, q = [['Where?', 'I can\u2019t see anything.', 'He definitely said there.'], ['What? Where?', 'There\u2019s nobody there.', 'That\u2019s what worries me.'], ['Is it a bird?', 'Is it a plane?', out ? 'It\u2019s the moon.' : 'We\u2019re indoors.']][v], b = l.slice(1).find((o) => Math.hypot(o.x - l[0].x, o.y - l[0].y) < 9);
-  say(w, l[0], q[0]); if (b) aside(w, 'turned', [b.id, 1.1, q[1]], [l[0].id, 1.2, q[2]]); else aside(w, 'turned', [l[0].id, 2, v === 2 ? q[2] : v ? 'Very funny.' : 'There\u2019s nothing there.']);
-}
 /** What he says to "Evening." and the rest of them. */
 export const greeted = (w: World, g: Guard, v: number) => aside(w, 'calm', [g.id, 0.85, ['Evening.', 'Don\u2019t.', 'What\u2019ve I done?', 'Which one?', 'It\u2019s a clip-on.'][v]]);
-/** Somebody has to say something. If he can see you, it's to you; if he can't, it's to whoever he's stuck with. */
-export function natter(w: World, l: Guard[]): Guard | undefined {
-  const h = w.hero, near = l.filter((g) => Math.hypot(g.x - h.x, g.y - h.y) < 9 && facing(w, g)), n = Math.floor(w.tick / 90), g = near[0]; if (g) { const all = [...POLITE[known(w)], ...SMALL], q = one(all, g.id * 3 + n); speak(w, g.id, q[0]); aside(w, 'truce', ...q.slice(1).map((s, i): [number, number, string] => [i % 2 ? g.id : -1, 1.15, s])); return g; }
-  for (const a of l) { const b = l.find((o) => o !== a && Math.abs(o.y - a.y) < 0.5 && Math.abs(o.x - a.x) < 4); if (b) { const q = one(AMONG, a.id + n); speak(w, a.id, q[0]); aside(w, 'truce', ...q.slice(1).map((s, i): [number, number, string] => [i % 2 ? a.id : b.id, 1.15, s])); return a; } } return undefined;
-}

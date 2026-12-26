@@ -18,7 +18,6 @@ const LINES: Record<string, [By, number, ...string[]]> = {
   laser: ['him', 0.7, 'Out of his EYES?!'],
   frozen: ['it', 0.8, 'Somebody get a hairdryer.'],
   lift: ['self', 1.5, 'I feel sick.', 'I left my stomach down there.'],
-  armour: ['him', 0.8, 'Where was he keeping that?'],
   decoy: ['him', 0.6, 'There\u2019s two of them!'],
   unstop: ['it', 0.8, 'What just happened?'],
   rocket: ['it', 0.9, 'That can\u2019t be legal.'],
@@ -27,10 +26,9 @@ const LINES: Record<string, [By, number, ...string[]]> = {
   huff: ['self', 0.6, 'My hat!'],
   sink: ['it', 0.7, 'Who\u2019s downstairs?', 'He went through the floor!'],
   skid: ['it', 0.7, 'There was a sign.'], spill: ['it', 0.7, 'Somebody could slip on that.', 'Who left that there?'],
-  phone: ['it', 0.7, 'I thought they\u2019d got rid of those.', 'Is he making a call?'], changed: ['him', 1, 'He looks exactly the same.'],
   goo: ['him', 0.7, 'He\u2019s got something down his back!', 'What is THAT?'], gobble: ['it', 0.7, 'It ate him!', 'Is it still hungry?'], spatout: ['it', 0.8, 'It didn\u2019t like him.', 'He\u2019s all sticky.'],
   haunt: ['it', 1, 'I\u2019m not going in there.', 'Not this again.'], hurled: ['it', 0.8, 'The furniture\u2019s on his side!'],
-  fan: ['it', 1, 'He\u2019s meant to be working.', 'Unbelievable.'], photo: ['it', 1.2, 'Tag me in it.'], kick: ['it', 0.6, 'Man on!', 'On me head!'],
+  photo: ['it', 1.2, 'Tag me in it.'], kick: ['it', 0.6, 'Man on!', 'On me head!'],
   chomp: ['it', 0.9, 'How is there a shark?', 'We need a bigger office.'], stuffed: ['it', 0.8, 'There\u2019s somebody in there!'], swung: ['it', 0.9, 'Have they got permission for that?', 'I think that was holding the roof up.'],
   // the furniture
   'w.piano': ['it', 0.8, 'I was learning that.'], 'w.tank': ['it', 0.6, 'The fish! Get the fish!'], 'w.tv': ['it', 0.6, 'I was watching that.'], 'w.wine': ['it', 0.7, 'Not the red!'], 'w.bar': ['it', 0.7, 'Not the good stuff!'], 'w.vase': ['it', 0.7, 'That was Ming.'], 'w.art': ['it', 0.8, 'My kid could\u2019ve done that.'],
@@ -63,7 +61,7 @@ function news(w: World): Gab | null {
   const h = w.hero, by = (x: number, y: number) => { let b = -1, d = 1.6; for (const g of w.guards) { const m = Math.hypot(g.x - x, g.y - 1 - y); if (m < d) { d = m; b = g.id; } } return b; }, on = (k: string, x: number, y: number, id: number): Gab | null => { if (w.told.includes(k)) return null; const it = LINES[k][0] === 'it', by = it ? saw(w, x, y, id) : []; return it && !by.length ? null : { at: w.tick + Math.round(LINES[k][1] * 60), k, x, y, id, by }; };
   let shot = -1; for (const e of w.ev) {
     if (e.k === 'shot') shot = e.g; if (e.k === 'beam') { const k = e.what === 'rocket' || e.what === 'rang' || e.what === 'drain' ? e.what : '', q = k && on(k, e.x2, e.y2, k === 'drain' ? by(e.x, e.y) : by(e.x2, e.y2)); if (q) return q; continue; } if (e.k === 'wreck') { const o = w.lv.props[e.i], n = o && (e.done ? 'w.' + o.k : w.wail.some((p) => p.t > 6.9 && Math.abs(p.x - o.x) < 0.1) ? 'w.wail' : ''), q = n && LINES[n] && on(n, e.x, e.y, -1); if (q) return q; continue; } if (e.k !== 'fx') continue;
-    let k: string = e.name, id = e.g ?? -1; if (k === 'tunnelhit' && id < 0) continue; if (k === 'skid' && w.wet.some((q) => q.spill && Math.abs(q.x - e.x) < 1.2 && Math.abs(q.y - e.y) < 0.6)) k = 'spill'; if (k === 'blocked' && shot >= 0 && Math.abs(e.x - h.x) < 1.6) { k = h.field > 0 ? (has(w, 'field.back') ? '' : 'bubble') : h.suit > 0 || h.kit.includes('skin') ? 'tough' : ''; id = shot; } else if (k === 'ice') { const g = w.guards.find((o) => o.ice > 0 && !down(o) && Math.hypot(o.x - h.x, o.y - h.y) < 9); if (!g) continue; k = 'frozen'; id = g.id; } else if (k === 'lift') id = w.guards.find((o) => o.float > 0 && !down(o))?.id ?? -1; else if (k === 'huff') id = w.guards.find((o) => o.st === 'stun' && !down(o) && Math.abs(o.x - h.x) < 9 && Math.abs(o.y - h.y) < 1)?.id ?? -1; else if (id < 0) id = by(e.x, e.y + (k === 'skid' ? -1 : 0));
+    let k: string = e.name, id = e.g ?? -1; if (k === 'tunnelhit' && id < 0) continue; if (k === 'skid' && w.wet.some((q) => q.spill && Math.abs(q.x - e.x) < 1.2 && Math.abs(q.y - e.y) < 0.6)) k = 'spill'; if (k === 'blocked' && shot >= 0 && Math.abs(e.x - h.x) < 1.6) { k = h.field > 0 ? (has(w, 'field.back') ? '' : 'bubble') : h.kit.includes('skin') ? 'tough' : ''; id = shot; } else if (k === 'ice') { const g = w.guards.find((o) => o.ice > 0 && !down(o) && Math.hypot(o.x - h.x, o.y - h.y) < 9); if (!g) continue; k = 'frozen'; id = g.id; } else if (k === 'lift') id = w.guards.find((o) => o.float > 0 && !down(o))?.id ?? -1; else if (k === 'huff') id = w.guards.find((o) => o.st === 'stun' && !down(o) && Math.abs(o.x - h.x) < 9 && Math.abs(o.y - h.y) < 1)?.id ?? -1; else if (id < 0) id = by(e.x, e.y + (k === 'skid' ? -1 : 0));
     if (k === 'zapped' && h.kit.includes('volt')) k = 'volt'; else if (k === 'volt' || (k === 'swapped' && Math.hypot(e.x - h.x, e.y + 1 - h.y) < 0.6)) continue; if (!LINES[k] || (LINES[k][0] === 'self' && id < 0)) continue; const q = on(k, e.x, e.y, id); if (q) return q;
   }
   if (w.titles.includes('pacifist')) for (const g of w.guards) if (g.st === 'fight' && !g.cop && g.kind !== 'thug' && g.aimT > 0.05) { const q = on('peace', g.x, g.y, g.id); if (q) return q; }

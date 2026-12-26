@@ -6,11 +6,11 @@ import { ready, type Guard, type World } from '../sim/sim';
 import { T } from '../sim/tuning';
 import { things } from '../sim/wreck';
 import type { Look } from '../looks';
-import { eyes, fit, lit, topOn } from './costume';
-import { drawFigure, onHead, onSlope, pose, type Drawn, type Pose } from './figure';
+import { fit, lit } from './costume';
+import { onSlope, pose, type Drawn, type Pose } from './figure';
 import { thing } from './flair';
-import { fallPose, pace, walkPose } from './motion';
-import { dress, Pin, tinted, type Outfit } from './people';
+import { fallPose, walkPose } from './motion';
+import { Pin, type Outfit } from './people';
 import { S } from './scale';
 /** Tea, a phone box, something under your cape, a poltergeist, a fan, a hanky, a shark, a wardrobe and twelve tons of iron: what they look like, and what men look like when they meet them. */
 
@@ -34,22 +34,6 @@ function pot(q: Pin) {
 }
 function scones(q: Pin, u: number) { q.p(0xe6ecf6, u - 0.24, 0.05, u + 0.24, 0.05, u + 0.16, 0.0, u - 0.16, 0.0); for (const [a, b] of [[-0.1, 0.05], [0.1, 0.05], [0, 0.16]]) q.p(0xd9a45c, u + a - 0.09, b, u + a + 0.09, b, u + a + 0.085, b + 0.1, u + a + 0.05, b + 0.13, u + a - 0.05, b + 0.13, u + a - 0.085, b + 0.1).p(0xb3202f, u + a - 0.075, b + 0.07, u + a + 0.075, b + 0.07, u + a + 0.07, b + 0.045, u + a - 0.07, b + 0.045).p(0xfffaf0, u + a - 0.08, b + 0.09, u + a + 0.08, b + 0.09, u + a + 0.075, b + 0.068, u + a - 0.075, b + 0.068); }
 
-const RED = 0xd3222f, DEEP = 0x8c121d, PANES: [number, number][] = [[-0.36, 0.13], [-0.19, 0.38], [0.23, 0.13]];
-/** The box. `lamp`: how lit up it is inside; `part`: what's behind whoever's in it, what's in front of him, or the lot. `door`: 0 shut, 1 wide open. */
-function kiosk(g: Graphics, x: number, y: number, k: number, part: 'back' | 'front' | 'all', door: number, lamp: number, tint?: (c: number) => number) {
-  const w = 0.5 * (k < 1 ? 1 + (1 - k) * 0.25 : 1 - (k - 1) * 0.4), q = new Pin(g, (u, v) => [(x + u * (w / 0.5)) * S, (y - v * k) * S], tint), R = (c: number, a: number, b: number, c2: number, d: number) => q.p(c, a, b, c2, b, c2, d, a, d), glass = mix(0x9fc0d8, 0xffeaa8, lamp);
-  if (part !== 'front') {
-    R(DEEP, -0.5, 0.08, 0.5, 2.2); R(mix(0x2a0a10, 0xc98a4a, lamp * 0.8), -0.4, 0.14, 0.4, 2.1); R(mix(0x1a1218, 0x3a2a20, lamp), 0.12, 0.95, 0.34, 1.6); q.c(0.23, 1.4, 0.055, 0x8d97a8).l(0.05, 0x0c0e14, 0.09, 1.52, 0.09, 1.24).l(0.016, 0x0c0e14, 0.09, 1.24, 0.04, 0.95, 0.14, 0.9, 0.2, 1.0); R(0xd9c07a, 0.16, 1.02, 0.3, 1.1); // the works
-    if (lamp > 0.05) g.rect((x - 0.4) * S, (y - 2.1 * k) * S, 0.8 * S, 1.96 * k * S).fill({ color: 0xfff1b8, alpha: 0.3 * lamp });
-  }
-  if (part !== 'back') {
-    const open = Math.sin(clamp(door, 0, 1) * 1.45), leaf = 1 - clamp(door, 0, 1);
-    if (leaf > 0.03) { const L = (a: number) => -0.42 + (a + 0.42) * leaf; for (let r = 0; r < 6; r++) for (const [a, b] of PANES) g.rect((x + L(a) * (w / 0.5)) * S, (y - (0.5 + r * 0.265 + 0.22) * k) * S, b * leaf * (w / 0.5) * S, 0.22 * k * S).fill({ color: glass, alpha: part === 'all' ? 0.55 : 0.2 + lamp * 0.16 }); q.p(RED, L(-0.42), 0.12, L(0.42), 0.12, L(0.42), 0.47, L(-0.42), 0.47).p(DEEP, L(-0.34), 0.18, L(0.34), 0.18, L(0.34), 0.21, L(-0.34), 0.21); for (const a of [-0.42, -0.23, 0.19, 0.36]) q.p(RED, L(a), 0.12, L(a + 0.045), 0.12, L(a + 0.045), 2.12, L(a), 2.12); for (let r = 0; r < 7; r++) q.p(RED, L(-0.42), 0.46 + r * 0.265, L(0.42), 0.46 + r * 0.265, L(0.42), 0.5 + r * 0.265, L(-0.42), 0.5 + r * 0.265); q.p(0xe9c476, L(0.3), 1.12, L(0.35), 1.12, L(0.35), 1.3, L(0.3), 1.3); }
-    if (open > 0.05) { const E = -0.5 - 0.62 * open, U = (a: number) => lerp(-0.46, E, a), V = (v: number, a: number) => v + (v > 1 ? 0.12 : -0.05) * a * open; q.p(RED, U(0), V(0.1, 0), U(1), V(0.1, 1), U(1), V(2.12, 1), U(0), V(2.12, 0)); for (let r = 0; r < 6; r++) for (const [a, b] of [[0.1, 0.24], [0.3, 0.72], [0.78, 0.92]]) { const v = 0.52 + r * 0.265; q.p(mix(glass, 0x24344c, 0.35), U(a), V(v, a), U(b), V(v, b), U(b), V(v + 0.2, b), U(a), V(v + 0.2, a)); } }
-    R(RED, -0.5, 0, -0.42, 2.2); R(DEEP, 0.42, 0, 0.5, 2.2); R(0x6b7484, -0.53, 0, 0.53, 0.08); R(RED, -0.53, 2.12, 0.53, 2.42); R(DEEP, -0.53, 2.12, 0.53, 2.15); R(0xf6efe0, -0.4, 2.2, 0.4, 2.35); for (let i = 0; i < 9; i++) R(0x20140f, -0.33 + i * 0.075, 2.24, -0.29 + i * 0.075, 2.31); // it says what it is
-    q.p(RED, -0.5, 2.42, 0.5, 2.42, 0.36, 2.53, 0.12, 2.6, -0.12, 2.6, -0.36, 2.53).p(0xf06a6a, -0.4, 2.44, -0.1, 2.44, -0.14, 2.56, -0.33, 2.5).c(0, 2.47, 0.035, 0xe9c476);
-  }
-}
 
 // ---------------------------------------------------------------- whatever it is
 
@@ -96,21 +80,18 @@ function iron(g: Graphics, b: Ball, top: number, t: number) {
 
 // ---------------------------------------------------------------- everybody
 
-interface Snap { t: number; id: number; f: number; x: number; y: number; /** Everybody else who got in. */ all: number[] }
-/** What the hero looks like, for a photograph. */
+/** What the hero looks like. */
 export interface Star { look: Look; L: number }
 export class Famous {
-  private boots: { id: number; x: number; y: number; f: number; col: number; t: number }[] = []; private smell: { m: number; id: number; t: number }[] = []; private snap: Snap | null = null; private doors: { a: number; v: number }[] = [];
-  /** Where its head's got to. */ private maw = { x: 0, y: 0, vx: 0, vy: 0, m: 0, full: 0, k: 0 }; /** Who's just had a kick, and how long ago. */ private kicked = new Map<number, number>(); private spin = 0; private bx = 0; /** How long since he came out of the box. */ grand = 9; private clock = 0;
+  private boots: { id: number; x: number; y: number; f: number; col: number; t: number }[] = []; private smell: { m: number; id: number; t: number }[] = [];
+  /** Where its head's got to. */ private maw = { x: 0, y: 0, vx: 0, vy: 0, m: 0, full: 0, k: 0 }; private clock = 0;
   /** What's flying about in there, and how far it's got off the ground. */ private din = { k: 0, x0: 0, x1: 0, y0: 0, y1: 0, sort: '' }; /** The remote. */ press = 9;
-  reset() { this.boots = []; this.smell = []; this.snap = null; this.doors = []; this.kicked.clear(); this.maw.k = this.din.k = 0; this.grand = this.press = 9; }
+  reset() { this.boots = []; this.smell = []; this.maw.k = this.din.k = 0; this.press = 9; }
   /** Something from the list has happened. */
   event(w: World, n: string, x: number, y: number, v: number, id: number, out: Outfit | null) {
-    if (n === 'sniff') { const m = w.mugs.findIndex((_, i) => i === w.guards[id]?.jobId); if (m >= 0) this.smell.push({ m, id, t: 0 }); } if (n === 'photo') this.snap = { t: 0, id, f: v || 1, x, y: y - 0.3, all: w.guards.filter((o) => o.id !== id && (o.pose > 0 || o.scroll > T.fanScroll - 0.3) && Math.abs(o.x - w.hero.x) < 2.2 && Math.abs(o.y - w.hero.y) < 0.6).map((o) => o.id).slice(0, 3) };
-    if (n === 'boots') { this.boots.push({ id, x, y, f: w.hero.f, col: out?.skin.boot ?? 0x14121a, t: 0 }); if (this.boots.length > 9) this.boots.shift(); } if (n === 'changed') { this.grand = 0; const i = w.booths.length - 1; if (i >= 0) this.doors[i] = { a: 1, v: 0 }; } if (n === 'kick' && id >= 0) this.kicked.set(id, 0); if (n === 'gobble') { this.maw.full = 1; this.maw.m = 0; } if (n === 'shark') this.press = 0;
+    if (n === 'sniff') { const m = w.mugs.findIndex((_, i) => i === w.guards[id]?.jobId); if (m >= 0) this.smell.push({ m, id, t: 0 }); }
+    if (n === 'boots') { this.boots.push({ id, x, y, f: w.hero.f, col: out?.skin.boot ?? 0x14121a, t: 0 }); if (this.boots.length > 9) this.boots.shift(); } if (n === 'gobble') { this.maw.full = 1; this.maw.m = 0; } if (n === 'shark') this.press = 0;
   }
-  /** Which way a man with his arm round you would rather face: at the camera. */
-  camera(w: World, g: Guard) { if (g.pose <= 0) return 0; const l = w.guards.find((o) => o.pose > 0); return l ? Math.sign(l.x - w.hero.x) || 1 : 0; }
 
   /** How he's standing, if it's because of one of these. */
   manner(w: World, g: Guard, r: { ph: number; v: number }, t: number, rise: number): Pose | null {
@@ -125,43 +106,24 @@ export class Famous {
       if (g.sip <= 0) { const p = g.moving ? walkPose(r.ph, 0.1) : pose(); p.neck = [p.neck[0] + 0.07, p.neck[1] + 0.01]; p.head = [p.neck[0] + 0.12, p.neck[1] + 0.19]; p.nod = 0.42; p.hr = [0.34, 1.16 + s * 0.02]; p.hl = [0.24, 1.2 - s * 0.02]; return p; } if (g.sip < 0.8) return null;
       const q = g.sip - 0.8, up = soft(q / 0.25), low = soft((q - 0.95) / 0.3), doze = soft((q - 1.15) / 0.5); return pose({ hip: [-0.03, 0.92 - doze * 0.2], neck: [lerp(0.02, -0.06, up) + low * 0.1, 1.45 - doze * 0.22], head: [lerp(0.06, -0.03, up) + low * 0.16, 1.64 - doze * 0.27], nod: 0.55 * up * (1 - low) - doze * 0.5, hr: [lerp(0.36, 0.17, up) + low * 0.1, lerp(1.3, 1.6, up) - low * 0.4 - doze * 0.2], hl: [-0.12, 0.92 - doze * 0.1], fl: [-0.16, 0], fr: [0.14, 0] });
     }
-    if (g.st !== 'calm') return null;
-    if (g.pose > 0) { const n = w.guards.filter((o) => o.pose > 0).findIndex((o) => o.id === g.id), b = Math.abs(Math.sin(t * 7 + g.id)) * 0.02; return n ? pose({ hip: [-0.02, 0.94 + b], neck: [0.03, 1.47 + b], head: [0.1, 1.67 + b], hl: [0.36, 1.82 + b + s * 0.02], hr: [0.2, 0.9], fl: [-0.1, 0.02], fr: [0.12, 0.02], tl: -0.4, tr: -0.4 }) : pose({ hip: [-0.06, 0.9], neck: [-0.1, 1.42], head: [-0.13, 1.62], hr: [0.44, 1.68 + b * 0.5], hl: [-0.52, 1.42], fl: [-0.17, 0], fr: [0.16, 0], nod: 0.12 }); }
-    if (g.fan > 0) { if (!g.moving) return pose({ hr: [0.3, 1.86 + s * 0.05], hl: [0.26, 1.34], head: [0.09, 1.67] }); const p = walkPose(r.ph, pace(r.v)); p.hr = [0.36 + s * 0.12, 1.95]; return rise ? onSlope(p, rise) : p; }
-    if (g.scroll > 0) { if (w.booths.some((b) => Math.abs(b.x - g.x) < 1.25 && Math.abs(b.y - g.y) < 0.4)) return pose({ hip: [-0.03, 0.91], neck: [0.03, 1.43], head: [0.09, 1.63 + (s > 0.9 ? 0.01 : 0)], hr: [0.17, 1.6], hl: [-0.24, 0.98], fl: [-0.14, 0], fr: [0.18, 0], er: [0.3, 1.32] }); return pose({ hip: [-0.02, 0.92], neck: [0.05, 1.43], head: [0.15, 1.59], nod: -0.42, hr: [0.33, 1.24 + Math.max(0, s) * 0.012], hl: [0.27, 1.2], fl: [-0.09, 0], fr: [0.12, 0] }); }
-    if (g.truce > 0) {
-      const k = this.kicked.get(g.id); if (k !== undefined && k < 0.3) return pose(k < 0.09 ? { hip: [-0.05, 0.86], neck: [0.05, 1.38], head: [0.13, 1.56], hl: [0.32, 1.12], hr: [-0.3, 1.02], fl: [0.04, 0], fr: [-0.42, 0.3], tr: -0.8 } : { hip: [0.03, 0.9], neck: [-0.07, 1.41], head: [-0.03, 1.6], hl: [0.36, 1.2], hr: [-0.38, 1.12], fl: [-0.04, 0], fr: [0.6, 0.34], tr: 0.6 }); if (g.moving) return null;
-      if (w.truce?.busk === g.id) { const a = Math.sin(t * 2.6), u = Math.sin(t * 5.2) * 0.05; return pose({ hip: [-0.03 + a * 0.02, 0.93], neck: [0 + a * 0.03, 1.45], head: [0.05 + a * 0.04, 1.65], nod: 0.12, hl: [0.17 + a * 0.04 + u, 1.58], hr: [0.21 + a * 0.04 + u, 1.6], el: [0.28, 1.28], er: [0.36, 1.32], fl: [-0.12, 0], fr: [0.16, Math.max(0, a) * 0.05], tr: Math.max(0, a) * 0.35 }); } // a mouth organ
-      const chat = w.tick - g.told < 85 && g.told > 0, b = Math.sin(t * 1.9 + g.id) * 0.008; return pose({ hip: [-0.05, 0.9], neck: [-0.02, 1.43 + b], head: [0.02, 1.63 + b + (chat ? Math.sin(t * 11) * 0.008 : 0)], hl: chat ? [0.38 + s * 0.05, 1.24 + Math.cos(t * 7) * 0.09] : [-0.2, 1.0], hr: [0.2, 0.87], fl: [-0.2, 0], fr: [0.2, 0], ...(chat ? {} : { el: [-0.4, 1.16] as [number, number] }) });
-    }
     return null;
   }
   /** And what he's got in his hand while he does it. */
   hold(g: Graphics, w: World, e: Guard, f: number, x: number, y: number, p: Pose, d: Drawn, t: number) {
     const at = (q: [number, number]): [number, number] => { const c = Math.cos(p.rot), n = Math.sin(p.rot), v = p.piv ?? 0.12; return [x + (q[0] * c - (q[1] - v) * n) * f, y - (v + q[0] * n + (q[1] - v) * c)]; }, F = f < 0 ? -1 : 1;
-    if (e.truce > 0 && w.truce?.busk === e.id && !e.moving) { const [X, Y] = at(p.hr); stood(g, X - 0.02 * F, Y, F).p(0x59647c, -0.05, -0.035, 0.075, -0.035, 0.075, 0.03, -0.05, 0.03).p(0xe2e8f4, -0.05, -0.012, 0.075, -0.012, 0.075, 0.016, -0.05, 0.016); return; }
     if (e.cup && e.st === 'ko') { const [X, Y] = at(p.hr); mug(stood(g, X, Y + 0.12, F), 0.03, 0, 0.95); steam(g, X + 0.03 * F, Y - 0.16, t + e.id, 0.5, 0.4); return; }
     if (e.sip >= 0.8 && e.job === 'tea') { const [X, Y] = [d.hand[0] / S, d.hand[1] / S], q = e.sip - 0.8, k = soft(q / 0.25) * (1 - soft((q - 0.95) / 0.3)), a = k * 1.0, c = Math.cos(a), n = Math.sin(a); const m = new Pin(g, (u, v) => [(X + (u * c - v * n) * F) * S, (Y - (u * n + v * c)) * S]); mug(m, 0.04, -0.14, 0.95); if (k < 0.5) steam(g, X + 0.04 * F, Y - 0.16, t + e.id, 0.7, 0.45); return; }
-    const phone = (X: number, Y: number, a: number, glow: number) => { const c = Math.cos(a), n = Math.sin(a), q = new Pin(g, (u, v) => [(X + (u * c - v * n) * F) * S, (Y - (u * n + v * c)) * S]); q.p(0x10131c, -0.035, -0.1, 0.035, -0.1, 0.035, 0.1, -0.035, 0.1).p(0xbfe9ff, -0.05, -0.085, -0.03, -0.085, -0.03, 0.085, -0.05, 0.085); if (glow > 0) g.circle(...([(X - 0.06 * F) * S, Y * S] as [number, number]), 0.16 * S).fill({ color: 0xbfe9ff, alpha: 0.26 * glow }); };
-    if (e.pose > 0 && w.guards.find((o) => o.pose > 0)?.id === e.id) { const [X, Y] = at(p.hr); phone(X + 0.05 * F, Y - 0.05, 0.25, 0.6); const left = T.fanPose - e.pose, on = left < 1.6 && Math.sin(t * (left < 0.7 ? 34 : 14)) > 0; g.circle((X + 0.02 * F) * S, (Y - 0.15) * S, on ? 5 : 2.6).fill(on ? 0xffffff : 0xff5a4a); if (on) g.circle((X + 0.02 * F) * S, (Y - 0.15) * S, 13).fill({ color: 0xffffff, alpha: 0.35 }); return; }
-    if (e.fan > 0 && e.pose <= 0 && w.guards.find((o) => o.fan > 0)?.id === e.id) { const [X, Y] = at(p.hr); phone(X + 0.02 * F, Y - 0.08, 0.1, 0.4); return; }
-    if (e.scroll > 0) {
-      const b = w.booths.find((o) => Math.abs(o.x - e.x) < 1.25 && Math.abs(o.y - e.y) < 0.4); if (b) { const [X, Y] = at(p.hr), s = Math.sign(b.x - x) || 1, X2 = b.x + 0.2 * -s; g.moveTo(X * S, (Y + 0.1) * S).quadraticCurveTo(((X + X2) / 2) * S, (Y + 0.62 + Math.sin(t * 2.3) * 0.02) * S, X2 * S, (b.y - 1.2) * S).stroke({ width: 3, color: 0x0c0e14, cap: 'round' }); stood(g, X - 0.045 * F, Y, F).l(0.055, 0x0c0e14, 0, -0.1, 0.02, 0.09).l(0.06, 0x0c0e14, 0, -0.1, 0.055, -0.1).l(0.06, 0x0c0e14, 0.02, 0.09, 0.07, 0.085); return; }
-      const [X, Y] = e.bare || e.kind === 'look' ? at(p.hr) : at(p.hl); phone(X + 0.03 * F, Y - 0.06, -0.5, 1); for (let i = 0; i < 3; i++) { const k = ((t * 0.62 + i / 3 + e.id * 0.27) % 1), a = Math.min(1, k * 6) * (1 - k), hx = X + (0.02 + Math.sin(k * 7 + i * 2) * 0.1) * F, hy = Y - 0.16 - k * 0.75, z = 0.055 + k * 0.035; g.moveTo(hx * S, (hy + z) * S).bezierCurveTo((hx - z * 1.7) * S, (hy - z * 0.2) * S, (hx - z * 0.8) * S, (hy - z * 1.2) * S, hx * S, (hy - z * 0.4) * S).bezierCurveTo((hx + z * 0.8) * S, (hy - z * 1.2) * S, (hx + z * 1.7) * S, (hy - z * 0.2) * S, hx * S, (hy + z) * S).fill({ color: 0xff4b6e, alpha: a }); }
-    }
   }
 
   /** On the floor, behind everybody. */
   back(g: Graphics, w: World, dt: number, t: number) {
-    const none = (c: number) => c; this.clock += dt; this.grand += dt; this.press += dt; for (const [i, v] of this.kicked) this.kicked.set(i, v + dt);
+    const none = (c: number) => c; this.clock += dt; this.press += dt;
     for (const q of w.traps) hatch(g, q, t, none);
-    w.booths.forEach((b, i) => { const d = (this.doors[i] ??= { a: 0, v: 0 }), busy = w.hero.booth > 0 && i === w.booths.length - 1; if (!busy && this.grand > 0.9) { d.v += (-9 * (d.a - 0.16) - 2.4 * d.v) * dt; d.a = clamp(d.a + d.v * dt, 0, 1); } const j = busy ? Math.sin(t * 61) * 0.022 : b.ring > 0 && b.ring % 1.4 > 0.5 ? Math.sin(t * 74) * 0.022 : 0, lamp = busy ? 0.55 + 0.45 * Math.sin(t * 33) : b.ring > 0 && b.ring % 1.4 > 0.5 ? 0.9 : 0.22; kiosk(g, b.x + j, b.y, boing(b.t / 0.24), busy ? 'back' : 'all', d.a, lamp); if (!busy && b.ring > 0) this.bell(g, b.x, b.y - 2.75, b.ring); });
     w.mugs.forEach((m, i) => { const q = stood(g, m.x, m.y), k = boing(m.t / 0.16), far = w.ups.includes('tea.far'); if (far) scones(q, m.pot ? 0.52 : 0.38); if (m.pot) { if (m.n > 0) { const z = stood(g, m.x - 0.05, m.y); pot(z); steam(g, m.x + 0.36, m.y - 0.38, t + i, 1, 0.75); } else pot(q); for (let n = 0; n < m.n; n++) { mug(q, -0.42 - n * 0.27, 0, 0.8); steam(g, m.x - 0.42 - n * 0.27, m.y - 0.24, t + n, 0.7, 0.4); } return; } if (m.n > 0) { q.p(0xdfe6f2, -0.2, 0.03, 0.2, 0.03, 0.13, 0, -0.13, 0); mug(q, 0, 0.02, k); steam(g, m.x, m.y - 0.34, t + i, 1); } else q.p(0xdfe6f2, -0.2, 0.03, 0.2, 0.03, 0.13, 0, -0.13, 0).o(0, 0.035, 0.07, 0.012, 0xa9774a); });
     this.boots = this.boots.filter((b) => { const e = w.guards[b.id]; return !!e && e.st === 'dead'; }); for (const b of this.boots) { b.t += dt; for (const d of [-0.17, 0.13]) stood(g, b.x + d, b.y, b.f).p(b.col, -0.075, 0, 0.17, 0, 0.17, 0.06, 0.07, 0.11, 0.065, 0.3, -0.075, 0.3).p(mix(b.col, 0xffffff, 0.22), -0.075, 0.3, 0.065, 0.3, 0.06, 0.25, -0.075, 0.25).p(0x05070e, -0.08, 0.025, 0.18, 0.025, 0.18, 0, -0.08, 0); if (b.t < 3.5) steam(g, b.x, b.y - 0.32, t, 0.8 * (1 - b.t / 3.5), 0.6); }
     this.whirl(g, w, dt, t, false); if (w.hero.nook >= 0) this.peeping(g, w, w.hero.nook, t, 1); else if (w.hero.kit.includes('peek') && w.hero.ammo.peek && ready(w.hero, 'peek') && w.hero.st === 'ground' && Math.abs(w.hero.vx) < 0.4 && !w.over) { const q = nookNear(w); if (q) this.peeping(g, w, q.i, t, 0.5); }
     for (const e of w.guards) if (e.nook >= 0) { const q = nookOf(w, e.nook); if (!q) continue; const s = e.id % 2 ? 1 : -1, X = s > 0 ? q.x1 : q.x0, k = Math.sin(t * 1.1 + e.id * 2), j = k > 0.96 ? Math.sin(t * 50) * 0.05 : 0; stood(g, X - s * 0.06, q.y1, s).l(0.15, 0x1a1d2a, -0.05, 0.16, 0.16, 0.12 + j).p(0x0e0f16, 0.13, 0.03 + j, 0.24, 0.02 + j, 0.27, 0.27 + j, 0.2, 0.31 + j, 0.17, 0.19 + j, 0.11, 0.17 + j); } // it didn't quite all go in
   }
-  private bell(g: Graphics, x: number, y: number, r: number) { if (r % 1.4 < 0.5) return; for (const d of [-1, 1]) for (let i = 0; i < 3; i++) { const a = -0.5 + i * 0.5 + (d < 0 ? Math.PI : 0), R = 0.62 + ((r * 5) % 1) * 0.12; g.moveTo((x + Math.cos(a) * R) * S, (y + 0.3 + Math.sin(a) * R * d) * S).lineTo((x + Math.cos(a) * (R + 0.26)) * S, (y + 0.3 + Math.sin(a) * (R + 0.26) * d) * S).stroke({ width: 5, color: 0xffd34d, cap: 'round' }); } }
   /** Somebody's looking out. */
   private peeping(g: Graphics, w: World, i: number, t: number, a: number) {
     const q = nookOf(w, i); if (!q) return; const h = q.y1 - q.y0, y = q.y1 - Math.min(1.32, h * 0.72), X = q.x, near = w.guards.filter((o) => upright(o) && Math.abs(o.y - q.y1) < 1).sort((p, r) => Math.abs(p.x - X) - Math.abs(r.x - X))[0], d = near ? clamp((near.x - X) / 3, -1, 1) : Math.sin(t * 0.9), shut = t % 3.1 < 0.1; g.roundRect((X - 0.2) * S, (y - 0.075) * S, 0.4 * S, 0.15 * S, 4).fill({ color: 0x05060d, alpha: 0.94 * a }); if (!shut) for (const u of [-0.085, 0.085]) g.ellipse((X + u) * S, y * S, 0.058 * S, 0.05 * S).fill({ color: 0xf2fbff, alpha: a }).circle((X + u + d * 0.024) * S, (y + 0.004) * S, 0.022 * S).fill({ color: 0x05060d, alpha: a });
@@ -198,20 +160,9 @@ export class Famous {
 
   /** In front of everybody, you included. */
   front(g: Graphics, w: World, hero: Drawn | null, f: number, dt: number, t: number, L: number, top: number, floor: (x: number, y: number) => number) {
-    const h = w.hero, tint = lit(Math.max(0.4, L)), b = w.booths[w.booths.length - 1];
+    const h = w.hero;
     this.arms(g, w); for (const s of this.smell) { s.t += dt; const m = w.mugs[s.m], e = w.guards[s.id]; if (!m || !e || e.job !== 'tea') { s.t = 9; continue; } const x0 = m.x, y0 = m.y - 0.6, x1 = e.x + Math.sign(m.x - e.x) * 0.3, y1 = e.y - 1.62, L = Math.max(0.5, Math.abs(x1 - x0)), k = Math.min(1, s.t / 0.35), fade = clamp((1.5 - s.t) / 0.5, 0, 1), n = 22; let on = false; for (let i = 0; i <= n * k; i++) { const u = i / n, X = lerp(x0, x1, u), Y = lerp(y0, y1, soft(u)) - Math.sin(u * Math.PI) * 0.5 + Math.sin(u * L * 3 - t * 6) * 0.09; if (on) g.lineTo(X * S, Y * S); else g.moveTo(X * S, Y * S); on = true; } g.stroke({ width: 7, color: 0xffffff, alpha: 0.42 * fade, cap: 'round', join: 'round' }); } this.smell = this.smell.filter((s) => s.t < 1.5);
-    if (h.booth > 0 && b) { const k = 1 - h.booth / T.boothTime, j = Math.sin(t * 61) * 0.022; kiosk(g, b.x + j, b.y, boing(b.t / 0.24), 'front', 0, 0.55 + 0.45 * Math.sin(t * 33), tint); for (let i = 0; i < 6; i++) { const a = t * 1.3 + i * 1.047, R0 = (0.9 + k * 1.9) * (0.8 + 0.2 * Math.sin(t * 9 + i)); for (let j = 0; j < 7; j++) { const R = 0.5 + (R0 - 0.5) * (1 - j / 7), q = 0.05 + 0.05 * (R / 2.5), at = (r: number, d: number) => [(b.x + Math.cos(a + d) * r) * S, (b.y - 1.25 + Math.sin(a + d) * r * (r < 0.6 ? 1.8 : 1)) * S]; g.poly([...at(0.4, -q), ...at(R, -q - 0.05), ...at(R + 0.05, 0), ...at(R, q + 0.05), ...at(0.4, q)]).fill({ color: 0xffeaa0, alpha: 0.02 + k * 0.045 }); } } }
-    if (w.truce && hero && h.st !== 'dead') { const q = w.truce, [X, Y] = [hero.hand[0] / S, hero.hand[1] / S], low = clamp((2.4 - q.t) / 2.4, 0, 1), a = 0.12 + low * 1.5, ux = Math.sin(a) * f, uy = -Math.cos(a), E = (d: number): [number, number] => [X + ux * d, Y + uy * d], [ex, ey] = E(0.72); g.moveTo((X - ux * 0.14) * S, (Y - uy * 0.14) * S).lineTo(ex * S, ey * S).stroke({ width: 5, color: tint(0x8a5a30), cap: 'round' }); const s = -f, l: number[] = [], m: number[] = [], wave = 1 - low * 0.75; for (let i = 0; i <= 6; i++) { const u = i / 6, dy = Math.sin(t * 9 - u * 5) * 0.055 * u * wave + low * u * 0.3 + u * 0.05, X2 = ex + s * u * (0.52 - low * 0.26); l.push(X2 * S, (ey + 0.0 + dy) * S); m.unshift(X2 * S, (ey + 0.36 + dy * 1.15) * S); } g.poly([...l, ...m]).fill(tint(0xf8faff)).stroke({ width: 2, color: tint(0xb9c4da) }); }
-    if (w.truce?.ball) { const q = w.truce.ball, low = floor(q.x, q.y - 0.05), y = Math.abs(low - q.y) < 0.4 ? low : q.y; this.spin += (q.x - this.bx) / 0.15; if (Math.abs(q.x - this.bx) > 3) this.spin = 0; this.bx = q.x; const Y = y - 0.15 - Math.abs(Math.sin(this.spin * 0.8)) * Math.min(0.22, Math.abs(q.vx) * 0.02); g.ellipse(q.x * S, (y - 0.01) * S, 0.15 * S, 0.03 * S).fill({ color: 0x05070e, alpha: 0.3 }).circle(q.x * S, Y * S, 0.15 * S).fill(tint(0xf4f7fc)).circle(q.x * S, Y * S, 0.15 * S).stroke({ width: 2, color: tint(0x59647c) }); for (let i = 0; i < 5; i++) { const a = this.spin + i * 1.257, X2 = q.x + Math.cos(a) * 0.105, Y2 = Y + Math.sin(a) * 0.105; g.circle(X2 * S, Y2 * S, 0.037 * S).fill(tint(0x14161f)); } g.circle(q.x * S, Y * S, 0.045 * S).fill(tint(0x14161f)); }
     if (w.ball) iron(g, w.ball, top, t); if (this.press < 0.55 && hero && h.st !== 'dead') { const [X, Y] = [hero.hand[0] / S, hero.hand[1] / S], q = stood(g, X, Y, f), d = this.press < 0.2 ? 0 : 0.03; q.p(0x20242e, 0, -0.1, 0.12, -0.1, 0.12, 0.13, 0, 0.13).p(0xe9c476, 0.012, -0.03, 0.108, -0.03, 0.108, -0.045, 0.012, -0.045).p(this.press < 0.3 ? 0xff6a55 : 0xb3202f, 0.03, 0.13, 0.09, 0.13, 0.09, 0.155 + d, 0.03, 0.155 + d); }
-  }
-  /** Something for the mantelpiece. */
-  photo(g: Graphics, w: World, dt: number, wear: (e: Guard) => Outfit) {
-    const s = this.snap; if (!s || !this.star) return; s.t += dt; const e = w.guards[s.id]; if (!e || s.t > 2.6) { this.snap = null; return; } const k = boing(s.t / 0.22), a = clamp((2.6 - s.t) / 0.35, 0, 1), x = s.x - s.f * 0.4, y = s.y - 0.5 - Math.min(1, s.t) * 0.35, r = -0.07 * s.f + Math.sin(s.t * 3) * 0.025, W = 0.62 * k, c = Math.cos(r), n = Math.sin(r), P = (u: number, v: number): [number, number] => [(x + (u * c - v * n) * k) * S, (y + (u * n + v * c) * k) * S], card = (u0: number, v0: number, u1: number, v1: number, col: number) => g.poly([...P(u0, v0), ...P(u1, v0), ...P(u1, v1), ...P(u0, v1)]).fill({ color: col, alpha: a }); if (W <= 0.02) return;
-    card(-0.66, -0.56, 0.7, 0.68, 0x05070e); card(-0.7, -0.6, 0.66, 0.64, 0xf7f4ea); card(-0.61, -0.51, 0.57, 0.33, 0x3f6f9a); card(-0.61, 0.05, 0.57, 0.33, 0x2f5578); // two heads are better than one
-    s.all.forEach((i, j) => { const o = w.guards[i], q = wear(o), l = pose({ hip: [0, 1.17], neck: [0, 1.36], head: [0.03, 1.56], hl: [-0.16, 1.18], hr: [0.16, 1.18], el: [-0.17, 1.24], er: [0.17, 1.24], fl: [0, 1.16], fr: [0, 1.16], kl: [0, 1.16], kr: [0, 1.16] }), [bx, by] = P([-0.02, 0.44, -0.46][j] * s.f, 1.32 + j * 0.03); drawFigure(g, bx / S, by / S, j === 1 ? -s.f : s.f, l, tinted(q.skin, (c) => c), S, (d) => dress(g, d, l, q, { id: o.id, t: 0.4, mood: 'glad', f: j === 1 ? -s.f : s.f, sat: true })); }); // the back row
-    const bust = (o: Partial<Pose> = {}): Pose => pose({ hip: [0, 1.17], neck: [0, 1.36], head: [0.03, 1.56], hl: [-0.16, 1.18], hr: [0.16, 1.18], el: [-0.17, 1.24], er: [0.17, 1.24], fl: [0, 1.16], fr: [0, 1.16], kl: [0, 1.16], kr: [0, 1.16], ...o }), me = this.star, F = fit(me.look, 1), [hx, hy] = P(-0.26 * s.f, 1.5), p1 = bust(), suit = me.look.suit[1], d1 = drawFigure(g, hx / S, hy / S, s.f, p1, { near: suit, far: mix(suit, INK, 0.35), body: me.look.body[1], head: suit, hero: true, bulk: 1, ...F.skin }, S, (o) => { F.on(g, o, s.f, S, 0); F.face(g, o, p1, s.f, S); }), at = onHead(d1, p1, s.f, S); topOn(g, at, { cape: me.look.cape[1], shade: me.look.shade[1], base: suit }, me.look.top, 1, S, 0, false); eyes(g, at, S, me.look, { L: 1, wide: 1 });
-    const K = wear(e), p2 = bust({ hr: [0.2, 1.44], er: [0.3, 1.24], nod: 0.1 }), [gx, gy] = P(0.24 * s.f, 1.53); drawFigure(g, gx / S, gy / S, s.f, p2, tinted(K.skin, (q) => q), S, (o) => dress(g, o, p2, K, { id: e.id, t: 0.4, mood: 'glad', f: s.f, sat: true })); card(-0.7, 0.33, 0.66, 0.64, 0xf7f4ea); card(-0.7, -0.6, -0.61, 0.64, 0xf7f4ea); card(0.57, -0.6, 0.66, 0.64, 0xf7f4ea); g.moveTo(...P(-0.3, 0.47)).quadraticCurveTo(...P(-0.1, 0.38), ...P(0.0, 0.49)).quadraticCurveTo(...P(0.1, 0.56), ...P(0.27, 0.43)).stroke({ width: 3, color: 0x3a4460, alpha: a, cap: 'round' });
   }
 }
 const upright = (g: Guard) => !['ko', 'dead', 'away'].includes(g.st);
