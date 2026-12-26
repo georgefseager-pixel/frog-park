@@ -103,6 +103,7 @@ export class Sound {
       case 'hide': this.o('sine', 900, 200, 0.4, 0.14); this.n(0.4, 'bandpass', 2500, 400, 0.25); break;
       case 'unhide': this.o('sine', 200, 700, 0.25, 0.12); break;
       case 'blast': this.o('sine', 160, 26, 0.7, 1); this.n(0.5, 'lowpass', 3500, 90, 1); this.o('sawtooth', 300, 40, 0.3, 0.4); break;
+      case 'kapow': [0, 0.08].forEach((t, i) => { for (const f of [392, 494, 587]) this.o('sawtooth', f * (i ? 1.335 : 1), f * (i ? 1.335 : 1), i ? 0.2 : 0.07, 0.045, t); }); break;
       case 'whump': this.o('sine', 110, 30, 0.32, 0.55); this.n(0.18, 'lowpass', 420, 80, 0.4); break;
       case 'blast2': this.o('sine', 200, 50, 0.3, 0.6); this.n(0.25, 'bandpass', 600, 1800, 0.5); break;
       case 'field': this.o('sine', 220, 440, 0.5, 0.2); this.o('sine', 330, 660, 0.6, 0.12); break;

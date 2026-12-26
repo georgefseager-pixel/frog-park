@@ -110,6 +110,8 @@ export const AMMO: Partial<Record<PowerId, number>> = {
 /** Everything there is, whether or not anybody has taught it to you. */
 /** Trained heroes don't recharge either: they start with two moves, and an unseen takedown earns one more, once a call for each skill. */
 export const FOCUS = { start: 2, max: 3 };
+/** Being famous for it gets you one more of everything. */
+export const spare = (titles: string[]) => (titles.includes('super') ? 1 : 0);
 export const trained = (k: PowerId) => POWERS[k].from === 'skill';
 export const ALL_POWERS = Object.keys(POWERS) as PowerId[];
 export const SLOTS = 3;

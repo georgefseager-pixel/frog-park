@@ -1,4 +1,4 @@
-import { breakPane, clear, clearShot, disarm, down, fx, has, kill, lightsOut, noise, reveal, stun, upright, armed, unbind, takeItem, type World } from './sim';
+import { breakPane, clear, clearShot, disarm, down, fx, has, kill, lightsOut, noise, reveal, stun, upright, armed, unbind, using, takeItem, type World } from './sim';
 import { shielded } from './lord';
 import { cable, dropLoad } from './place';
 import { extras } from './extras';
@@ -38,7 +38,7 @@ export function stepBead(w: World, tap: [number, number] | undefined, again: boo
   if (!b.go) {
     b.t -= DT; if (tap) { const m = markAt(w, ...tap); if (m) { const had = b.marks.some((q) => same(q, m)); b.marks = had ? b.marks.filter((q) => !same(q, m)) : [...b.marks, m]; b.t = Math.max(b.t, 2.4); if (b.marks.length) b.t = Math.min(b.t, 2.4); fx(w, had ? 'unmark' : 'mark', m.x, m.y); } }
     if (!again && b.t > 0 && b.marks.length < barrels(w)) return; if (!b.marks.length) { w.bead = null; fx(w, 'unstop', h.x, h.y - 0.9); return; }
-    b.go = true; b.wait = 0.2; h.focus--; w.stats.used++; fx(w, 'quick', h.x, h.y - 1.2); return;
+    b.go = true; b.wait = 0.2; h.focus--; using(w, 'quick'); fx(w, 'quick', h.x, h.y - 1.2); return;
   }
   if ((b.wait -= DT) > 0) return; b.wait = 0.13; const m = b.marks[b.n++]; if (m) shoot(w, m); if (b.n < b.marks.length) return;
   w.bead = null; noise(w, h.x, h.y, 30, 'shot'); reveal(w); for (const g of w.guards) if (upright(g) && !g.risen) g.aimT = Math.min(g.aimT, 0);

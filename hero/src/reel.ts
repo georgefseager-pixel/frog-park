@@ -1,6 +1,7 @@
 import { H, type Pane } from './sim/level';
 import { FOES } from './sim/foes';
 import { down, roomAt, upright, type Guard, type World } from './sim/sim';
+import { pounds, things } from './sim/wreck';
 /** The week's best moments. This watches every call as it's played and marks anything worth seeing twice; the film itself is just the recording, played back. */
 export interface Hit { n: number; v: number; x: number; y: number; /** Which man to keep an eye on afterwards. */ who?: number }
 export interface Beat extends Hit { kind: string; line: string; /** Which way he was going. */ f?: number }
@@ -19,8 +20,13 @@ const TURNS: Record<string, [number, string]> = {
   rise: [44, 'Up you get'], snagged: [50, 'Hanging about'], melt: [38, 'Somebody open a window'], guise: [24, 'That\u2019s his good suit'], butt: [46, 'Goat'], bees: [42, 'Bees'], slap: [36, 'Order, order'], swapped: [36, 'After you'],
   magnet: [34, 'I\u2019ll take those'], lift: [36, 'Heads up'], huff: [36, 'Bless you'], holed: [50, 'Catch'], pocket: [24, 'Keep the change'],
 };
+/** Things it's a shame to break, and worth watching you do it. */
+const DEAR: Record<string, [number, string]> = {
+  piano: [64, 'It was out of tune'], dino: [84, 'Extinct'], mummy: [58, 'More bandages'], statue: [42, 'Restoration work'], vase: [46, 'It was only Ming'], armour: [38, 'Man down'], banquet: [50, 'Dinner\u2019s off'], wine: [52, 'It was a good year'], bear: [44, 'Get stuffed'], tank: [52, 'Mind the fish'],
+  servers: [48, 'Have you tried turning it off?'], van: [58, 'It was a rental'], ambulance: [66, 'Somebody call an ambulance'], scanner: [60, 'Results in six weeks'], dj: [50, 'Any requests?'], disco: [54, 'Mind your heads'], cannon: [56, 'The big finish'], engine: [52, 'We apologise for the delay'], forklift: [48, 'He had a licence for that'], bar: [40, 'Last orders'], barrels: [44, 'No smoking'], trophy: [34, 'Oh deer'],
+};
 export class Scout {
-  beats: Beat[] = []; private was: { st: Guard['st']; aim: number; t: number; top: number; fight: boolean }[] = []; private glass: { n: number; x: number; y: number }[] = []; private falls: { n: number; x: number; y: number }[] = []; private wall = -999; private box = -999; private tumbling = false; private top = 0;
+  beats: Beat[] = []; private was: { st: Guard['st']; aim: number; t: number; top: number; fight: boolean }[] = []; private glass: { n: number; x: number; y: number }[] = []; private falls: { n: number; x: number; y: number }[] = []; /** What's been broken lately, and what it cost. */ private mess: { n: number; cost: number }[] = []; private wall = -999; private box = -999; private tumbling = false; private top = 0;
   /** Whoever's in the air because of you: since when, and from where. */ private flying: ({ n: number; x: number; y: number } | null)[] = []; /** Things worth slowing down for that aren't worth a caption. */ private marks: Hit[] = []; /** Every time his feet left the ground on purpose. */ private leaps: number[] = []; private f = 1;
   private add(n: number, v: number, kind: string, line: string, x: number, y: number, who?: number) { this.beats.push({ n, v, kind, line, x, y, f: this.f, ...(who === undefined ? {} : { who }) }); }
   /** Call once a tick, straight after the step. `n` counts ticks from the start of the recording. */
@@ -33,6 +39,7 @@ export class Scout {
         this.glass.push({ n, x: e.x, y: e.y }); const out = w.guards.find((g) => !g.cop && (g.flung > 0 || g.st === 'ko' || g.st === 'pinned' || g.st === 'dead') && Math.hypot(g.x - e.x, g.y - 0.9 - e.y) < 1.7 && Math.abs(g.vx) + Math.abs(g.vy) > 2.5);
         if (out) { const p = w.lv.panes[e.id]; this.through.push({ n, i: out.id, p, d: Math.sign(p.flat ? (p.y0 + p.y1) / 2 - out.py + 0.8 : (p.x0 + p.x1) / 2 - out.px) || 1, both: h.st === 'pin' && h.g === out.id, was: roomAt(w.lv, out.px, out.py - 0.8) }); } if (h.leapt && Math.hypot(h.x - e.x, h.y - 0.9 - e.y) < 2) add(22, 'glass', 'He didn\u2019t knock', e.x, e.y);
       }
+      if (e.k === 'wreck' && e.done) { const q = things(w.lv).find((o) => o.i === e.i), d = q && DEAR[q.k]; if (q && q.k !== 'lamp') { if (d) add(d[0], 'wreck', d[1], e.x, e.y); this.mess = [...this.mess.filter((o) => n - o.n < 70), { n, cost: q.cost }]; const c = this.mess.length, sum = this.mess.reduce((a, o) => a + o.cost, 0); if (c > 2) add(Math.min(78, 22 + c * 7 + Math.max(0, Math.log10(sum) - 3) * 9), 'mess', pounds(sum), e.x, e.y); } }
       if (e.k === 'shot' && e.g >= 0 && h.st === 'air' && Math.hypot(h.vx, h.vy) > 5) { const dx = e.x2 - e.x, dy = e.y2 - e.y, t = Math.max(0, Math.min(1, ((h.x - e.x) * dx + (h.y - 0.9 - e.y) * dy) / (dx * dx + dy * dy || 1))); if (!e.hit && Math.hypot(e.x + dx * t - h.x, e.y + dy * t - h.y + 0.9) < 0.95) add(33, 'missed', 'Missed'); }
       if (e.k !== 'fx') continue; const g = e.g !== undefined ? w.guards[e.g] : undefined;
       if (e.name === 'pounce' && !(h.st === 'pin' && h.g === e.g) && Math.hypot(h.x - e.x, h.y - 0.9 - e.y) > 1.7) { if (w.guards.some((o) => o.id !== e.g && o.flung > 0 && Math.hypot(o.x - e.x, o.y - 0.9 - e.y) < 2)) add(64, 'bowl', 'Strike', e.x, e.y, e.g); }
