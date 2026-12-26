@@ -3,7 +3,7 @@ import { bullet, chain, gateSpot, inch, packMen, packSlab, rush, slab, trampSpot
 import { F, LEVELS } from '../src/sim/level';
 import { runsOut, type PowerId } from '../src/sim/powers';
 import { UPS } from '../src/sim/ups';
-import { cloneWorld, down, forecast, newWorld, sees, step, targets, works, type Cmd, type World } from '../src/sim/sim';
+import { cloneWorld, down, forecast, newWorld, sees, shotLine, step, targets, works, type Cmd, type World } from '../src/sim/sim';
 import { MORE } from './more';
 const N: Cmd = { mx: 0, my: 0 }, run = (w: World, s: number, c: Partial<Cmd> = {}) => { const f: string[] = []; for (let i = 0; i < s * 60; i++) { step(w, { ...N, ...c }); for (const e of w.ev) { if (e.k === 'fx') f.push(e.name); if (e.k === 'say') f.push(e.text); } } return f; };
 type Man = [number, number, Record<string, unknown>?];
@@ -45,6 +45,13 @@ describe('portals', () => {
   it('in at a run, out at a run, even with a wall behind the far one', () => { const w = two(at(['portal'], [], 12), [2, 0.8], [13.2, 0.5]); expect(w.k.gates[1].x).toBeGreaterThan(24.5); run(w, 0.55, { mx: 1 }); expect(w.stats.ported).toBe(1); expect(w.hero.x).toBeGreaterThan(20); });
   it('leaping into one', () => { const w = two(at(['portal'], [], 12, [[3, 21.5]]), [2, 0.8], [7.4, 0.5]); step(w, { ...N, leap: [9, -3] }); run(w, 0.6); expect([w.hero.st, st(w)]).toEqual(['pin', 'pinned']); });
   it('whoever comes after you comes through as well, once', () => { const w = two(at(['portal'], [], 12, [[3, 17.5, BAT]]), [3, 0.8], [12, 0.3]); w.hero.inv = 99; for (let i = 0; i < 180 && !w.stats.ported; i++) { w.hero.inv = 99; step(w, N); } expect(w.stats.ported).toBe(1); expect(w.guards[3].x).toBeGreaterThan(18); });
+  it('and so does anything you throw, or fire', () => {
+    for (const k of ['blade', 'toss', 'rang', 'laser', 'rocket', 'gun'] as const) for (const open of [false, true]) {
+      const w = at(k === 'gun' ? [] : [k], [], 12, [[3, 20, { y: F[1], py: F[1], top: F[1], homeY: F[1] }]]); if (open) { w.k.gates = [{ x: 14, y: Y, flat: false }, { x: 16.95, y: F[1], flat: false }]; w.k.gateT = 9; }
+      const s = shotLine(w, 1, 0); expect([k, s.guard, !!s.pre]).toEqual([k, open ? 3 : -1, open]); if (k === 'gun') { Object.assign(w.hero, { gun: true, rounds: 1 }); step(w, { ...N, shoot: [1, 0] }); } else cast(w, k, 1, 0);
+      expect([k, down(w.guards[3]) || w.guards[3].st === 'stun']).toEqual([k, open]); const l = w.ev.filter((e) => (e.k === 'beam' || e.k === 'shot') && e.x < e.x2) as { x: number; y: number; x2: number }[]; if (open) { expect(l.length).toBeGreaterThan(1); expect([l[0].x2, l[1].x]).toEqual([14, expect.closeTo(16.98, 3)]); }
+    }
+  });
   it('nobody goes in one without a reason', () => { const w = two(at(['portal'], [], 11, [[3, 16, { f: 1, waitT: 0, a: 15.5, b: 24, goal: 1 }]]), [8.5, 0.5], [1.2, 0.9]); w.hero.hid = 99; const f = run(w, 5); expect(w.stats.ported).toBe(0); expect(f.some((q) => ['Nope.', 'I\u2019m not going in there.', 'That\u2019s new.', 'Not my job.'].includes(q))).toBe(true); });
   up('portal.trap', () => {
     const spot = (u: string[]) => gateSpot(at(['portal'], u, 12, [[3, 17, HOT]]), 5, 1.2).flat; expect([spot([]), spot(['portal.trap'])]).toEqual([false, true]);

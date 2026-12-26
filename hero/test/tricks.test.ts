@@ -26,7 +26,7 @@ describe('Bees, grown up', () => {
 
 describe('Shark', () => {
   const sea = (u: string[] = [], men: Parameters<typeof at>[3] = [[3, 17, { a: 12, b: 24.5, goal: 0, waitT: 0 }], [4, 22], [5, 24.6, { f: -1 }]]) => { const w = at(['shark'], u, 14, men); w.hero.x = w.hero.px = 2; tap(w, 'shark'); expect(finAt(w, 10, 0)).not.toBeNull(); cast(w, 'shark', 10); return w; };
-  it('goes for whoever moves, and leaves when it has had enough', () => { const w = sea(); run(w, 12); expect(st(w)).toBe('dead'); expect([st(w, 4), st(w, 5)]).not.toContain('dead'); expect(w.k.fin).toBeNull(); expect(w.hero.ammo.shark).toBe(1); });
+  it('goes for whoever moves, and leaves when it has had enough', () => { const w = sea(); run(w, 12); expect(st(w)).toBe('dead'); expect([st(w, 4), st(w, 5)]).not.toContain('dead'); expect(w.k.fin).toBeNull(); expect(w.hero.ammo.shark).toBe(0); });
   up('shark.tame', 'it goes for you, too, otherwise', () => { const go = (u: string[]) => { const w = at(['shark'], u, 14); tap(w, 'shark'); cast(w, 'shark', 6); run(w, 0.4); run(w, 3, { mx: 1 }); return w.hero.wounds; }; expect(go([])).toBeLessThanOrEqual(3); const a = go([]), b = go(['shark.tame']); expect(a).toBe(1); expect(b).toBe(0); });
   up('shark.veg', 'up they come again', () => { const w = sea(['shark.veg']); run(w, 12); expect(st(w)).not.toBe('dead'); });
 });

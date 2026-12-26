@@ -1,4 +1,4 @@
-import { ally, armed, breakPane, clear, cloneWorld, cutFloor, reach, step, linkMen, mindAt, disarm, down, fair, free, fx, gripped, has, kill, knockOut, more, offFlight, soon, noise, openDoor, pierce, ram, ready, roomAt, say, shotLine, smokeSpot, halt, steel, stun, under, upright, type Guard, type World, steadies, toAir, lightAt } from './sim';
+import { ally, lead, armed, breakPane, clear, cloneWorld, cutFloor, reach, step, linkMen, mindAt, disarm, down, fair, free, fx, gripped, has, kill, knockOut, more, offFlight, soon, noise, openDoor, pierce, ram, ready, roomAt, say, shotLine, smokeSpot, halt, steel, stun, under, upright, type Guard, type World, steadies, toAir, lightAt } from './sim';
 import { type PowerId } from './powers';
 import { KIT, kitCast, kitTap, stepKit } from './kit';
 import { perform, point, stepFamous } from './famous';
@@ -80,9 +80,9 @@ export function wonderCast(w: World, k: PowerId, dx: number, dy: number, to = -1
     for (const n of [i, ...sinkMen(w, i)]) { const g = w.guards[n]; fx(w, k, g.x, g.y - 1, 0, g.id); knockOut(w, g, false); if (!down(g)) continue; g.heavy = has(w, 'sink.deep') ? 9 : 1; g.vx = 0; if (!sinks(w, g)) { fx(w, 'thump', g.x, g.y); noise(w, g.x, g.y, 9, 'thud'); } } return;
   }
   if (k === 'rang') {
-    const { s, ids } = rangMen(w, dx, dy); if (!h.ammo.rang) return; work(w, k, aimed(w, k, dx, dy)); h.ammo.rang--; h.wait.rang = 0.9; if (!h.ammo.rang) h.tool = null; fx(w, 'blade', s.x, s.y); noise(w, h.x, h.y, 2, 'click'); let x = s.x, y = s.y; if (!ids.length) w.ev.push({ k: 'beam', what: 'rang', x, y, x2: s.x2, y2: s.y2 }); const m = Math.hypot(dx, dy) || 1; pierce(w, s, dx / m, dy / m);
-    for (const i of ids) { const g = w.guards[i]; w.ev.push({ k: 'beam', what: 'rang', x, y, x2: g.x, y2: g.y - 1.3 }); x = g.x; y = g.y - 1.3; fx(w, 'punch', x, y, 1, g.id); if (armed(g) && has(w, 'x.fetch')) { w.ev.push({ k: 'beam', what: 'gun', x: g.x, y: g.y - 1.1, x2: h.x, y2: h.y - 1.1, late: 0.3 }); disarm(w, g); pair(w, 'x.fetch', g.x, g.y - 1.1); } if (has(w, 'rang.hard') || g.ice > 0 || ['calm', 'curious', 'search', 'yield'].includes(g.st)) knockOut(w, g, true); else more(g, 3); }
-    w.ev.push({ k: 'beam', what: 'rang', x: ids.length ? x : s.x2, y: ids.length ? y : s.y2, x2: h.x, y2: h.y - 1.2 }); return;
+    const { s, ids } = rangMen(w, dx, dy); if (!h.ammo.rang) return; work(w, k, aimed(w, k, dx, dy)); h.ammo.rang--; h.wait.rang = 0.9; if (!h.ammo.rang) h.tool = null; fx(w, 'blade', h.x, h.y - 1.2); const late = lead(w, s, 'rang'); noise(w, h.x, h.y, 2, 'click'); let x = s.x, y = s.y; if (!ids.length) w.ev.push({ k: 'beam', what: 'rang', x, y, x2: s.x2, y2: s.y2, late }); const m = Math.hypot(dx, dy) || 1; pierce(w, s, dx / m, dy / m);
+    for (const i of ids) { const g = w.guards[i]; w.ev.push({ k: 'beam', what: 'rang', x, y, x2: g.x, y2: g.y - 1.3, late }); x = g.x; y = g.y - 1.3; fx(w, 'punch', x, y, 1, g.id); if (armed(g) && has(w, 'x.fetch')) { w.ev.push({ k: 'beam', what: 'gun', x: g.x, y: g.y - 1.1, x2: h.x, y2: h.y - 1.1, late: 0.3 }); disarm(w, g); pair(w, 'x.fetch', g.x, g.y - 1.1); } if (has(w, 'rang.hard') || g.ice > 0 || ['calm', 'curious', 'search', 'yield'].includes(g.st)) knockOut(w, g, true); else more(g, 3); }
+    { const X = ids.length ? x : s.x2, Y = ids.length ? y : s.y2, p = s.pre; if (p) w.ev.push({ k: 'beam', what: 'rang', x: X, y: Y, x2: s.x, y2: s.y, late: 0.1 }); w.ev.push({ k: 'beam', what: 'rang', x: p ? p.x2 : X, y: p ? p.y2 : Y, x2: h.x, y2: h.y - 1.2, late: p ? 0.17 : 0 }); } return;
   }
 }
 /** Someone's finger is on the trigger and you're what's in front of it. */

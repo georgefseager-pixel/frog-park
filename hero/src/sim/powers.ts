@@ -115,7 +115,7 @@ export const AMMO: Partial<Record<PowerId, number>> = {
   laser: 2, ice: 2, swap: 1, lift: 1, abduct: 2, forget: 1, huff: 1, portal: 1, goo: 2,
   speed: 1, blast: 1, field: 1, volt: 2, phase: 2, rewind: 1, stop: 1, grow: 1, shrink: 2, melt: 1, hole: 1, sink: 2, hard: 2,
   hide: 2, mind: 1, hush: 2, raise: 1, hex: 2, link: 2, drain: 2, soul: 1, haunt: 1, peek: 2,
-  web: 2, roar: 1, lunge: 2, sham: 1, wolf: 2, bees: 2, regrow: 1, bull: 1, sense: 1, herd: 1, shark: 2,
+  web: 2, roar: 1, lunge: 2, sham: 1, wolf: 2, bees: 2, regrow: 1, bull: 1, sense: 1, herd: 1, shark: 1,
   coin: 3, pan: 2, chair: 1, clip: 2, trip: 1, box: 2, wet: 1, tea: 2, bounce: 1, keys: 3,
 };
 /** Trained heroes share their moves out: two to start with, and a takedown nobody saw wins one back, twice a call at most. */
