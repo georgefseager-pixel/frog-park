@@ -14,7 +14,7 @@ function at(kit: PowerId[], ups: string[], x: number, men: Man[] = [], wall = tr
 const run = (w: World, s: number, c: Partial<Cmd> = {}) => { for (let i = 0; i < s * 60; i++) step(w, { ...N, ...c }); return w; };
 const tap = (w: World, k: PowerId) => { step(w, { ...N, pick: k }); return w; }, cast = (w: World, k: PowerId, dx: number, dy = 0.4, to?: number) => { tap(w, k); step(w, { ...N, cast: to === undefined ? [dx, dy] : [dx, dy, to] }); return w; }, g = (w: World, i = 3) => w.guards[i];
 /** Has it had him? */
-const got = (w: World, k: PowerId) => { const o = g(w); return k === 'hex' ? o.frog > 0 : k === 'mind' ? o.mind > 0 : k === 'swap' ? Math.hypot(w.hero.x - o.x, w.hero.y - o.y) < 9 && o.x !== 20 && o.y === F[2] && (Math.abs(w.hero.x - 20) < 0.6 || Math.abs(w.hero.y - F[3]) < 0.6) : k === 'abduct' ? o.gone > 0 : k === 'link' ? o.bond > 0 : k === 'sink' ? o.st === 'ko' : k === 'shark' ? w.traps.length > 0 : k === 'bees' ? o.kind === 'thug' : k === 'fan' ? o.fan > 0 : k === 'duel' ? o.duel > 0 : o.st === 'yield'; };
+const got = (w: World, k: PowerId) => { const o = g(w); return k === 'hex' ? o.frog > 0 : k === 'mind' ? o.mind > 0 : k === 'swap' ? Math.hypot(w.hero.x - o.x, w.hero.y - o.y) < 9 && o.x !== 20 && o.y === F[2] && (Math.abs(w.hero.x - 20) < 0.6 || Math.abs(w.hero.y - F[3]) < 0.6) : k === 'abduct' ? o.gone > 0 : k === 'link' ? o.bond > 0 : k === 'sink' ? o.st === 'ko' : k === 'shark' ? w.traps.length > 0 : k === 'bees' ? o.kind === 'thug' : k === 'fan' ? o.fan > 0 : k === 'duel' ? o.duel > 0 : w.chats.some((c) => c.to === 3); };
 
 describe('powers get at men you can\u2019t jump on', () => {
   for (const k of THROUGH) it(`${POWERS[k].name}: through a wall, and through a floor`, () => {
@@ -34,7 +34,7 @@ describe('powers get at men you can\u2019t jump on', () => {
     const c = (u: string[], x: number) => coneMen(at(['ice'], u, 11, [[3, 11 + x], [4, 11 + x + 0.6]], false), 'ice', 5, 0).length; expect([c([], 13), c(['ice.wide'], 7), c(['ice.wide'], 13), c(['ice.wide', 'ice.deep'], 13), c([], 14.2)]).toEqual([1, 2, 0, 2, 0]);
   });
   it('picks the man you mean', () => {
-    const line: Man[] = [[3, 16], [4, 20], [5, 24]], w = tap(at(['web'], [], 11, line, false), 'web'); expect([mindAt(w, 5, 0), mindAt(w, 5, -0.1), mindAt(w, 5, -4)]).toEqual([3, 3, -1]); // the first one in the way
+    const line: Man[] = [[3, 16], [4, 20], [5, 24]], w = tap(at(['web'], [], 11, line, false), 'web'); expect([mindAt(w, 5, 0), mindAt(w, 5, -0.1), mindAt(w, 5, 0.4), mindAt(w, 5, 0.9), mindAt(w, 5, -4)]).toEqual([3, 3, 3, 3, -1]); // the first one in the way
     const h = tap(at(['hex'], [], 11, [...line.slice(0, 2), [5, 20, {}, 3]]), 'hex'); expect([mindAt(h, 5, 0.3), mindAt(h, 9, 0.3), mindAt(h, 13, 0), mindAt(h, 9, -3.2), mindAt(h, -5, 0)]).toEqual([3, 4, 4, 5, -1]); // however many there are that way
     for (const k of ['talk', 'fan', 'shark'] as const) expect(inReach(at([k], [], 14, [[3, 19, k === 'talk' ? HOT : k === 'fan' ? { boss: true } : { stair: 0 }]]), k, g(at([k], [], 14, [[3, 19, k === 'talk' ? HOT : k === 'fan' ? { boss: true } : { stair: 0 }]])))).toBe(false);
   });

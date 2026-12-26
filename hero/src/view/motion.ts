@@ -2,7 +2,7 @@ import { clamp, lerp } from '../sim/geom';
 import { KEYS, pose, type Pose } from './figure';
 /** How bodies move: a gait whose feet stay where they're put, and joints with some weight to them. */
 const soft = (k: number) => { const q = clamp(k, 0, 1); return q * q * (3 - 2 * q); }, TAU = Math.PI * 2;
-export const mixPose = (a: Pose, b: Pose, k: number): Pose => { const o = pose(); for (const n of KEYS) o[n] = [lerp(a[n][0], b[n][0], k), lerp(a[n][1], b[n][1], k)]; o.rot = lerp(a.rot, b.rot, k); o.tl = lerp(a.tl ?? 0, b.tl ?? 0, k); o.tr = lerp(a.tr ?? 0, b.tr ?? 0, k); o.piv = lerp(a.piv ?? 0.12, b.piv ?? 0.12, k); return o; };
+export const mixPose = (a: Pose, b: Pose, k: number): Pose => { const o = pose(); for (const n of KEYS) o[n] = [lerp(a[n][0], b[n][0], k), lerp(a[n][1], b[n][1], k)]; o.rot = lerp(a.rot, b.rot, k); o.tl = lerp(a.tl ?? 0, b.tl ?? 0, k); o.tr = lerp(a.tr ?? 0, b.tr ?? 0, k); o.piv = lerp(a.piv ?? 0.12, b.piv ?? 0.12, k); if (a.nod || b.nod) o.nod = lerp(a.nod ?? 0, b.nod ?? 0, k); return o; };
 /** Key frames: [when, pose] in order, eased from one to the next. */
 export function keys(t: number, ...l: [number, Pose][]): Pose { if (t <= l[0][0]) return l[0][1]; for (let i = 1; i < l.length; i++) if (t < l[i][0]) return mixPose(l[i - 1][1], l[i][1], soft((t - l[i - 1][0]) / (l[i][0] - l[i - 1][0]))); return l[l.length - 1][1]; }
 
@@ -42,7 +42,7 @@ export function drive(b: Body, p: Pose, to: Pose, dt: number, key = '', half = 0
   else if (dt > 0) { for (let i = 0; i < N; i++) { const v = (T[i] - b.last[i]) / dt; b.lv[i] = v; if (b.fresh === 2) b.vel[i] -= clamp(v, -14, 14); } b.fresh = 0; }
   const w = 1.68 / half, n = Math.max(1, Math.ceil(dt * w * 4)), h = dt / n;
   for (let i = 0; i < N; i++) { let x = b.off[i], v = b.vel[i]; const z = 2 * LOOSE[i] * w, was = b.at[i]; for (let k = 0; k < n; k++) { v += (-w * w * x - z * v) * h; x += v * h; } b.off[i] = x; b.vel[i] = v; b.last[i] = T[i]; const at = T[i] + x; if (dt > 0) b.av[i] = ((i === ROT ? wrap(at - was) : at - was)) / dt; b.at[i] = at; }
-  KEYS.forEach((k, i) => { p[k][0] = b.at[i * 2]; p[k][1] = b.at[i * 2 + 1]; }); p.rot = wrap(b.at[ROT]); p.el = p.er = p.kl = p.kr = undefined; p.nod = (p.nod ?? 0) * Math.exp(-dt * 10); p.tl = b.at[15]; p.tr = b.at[16]; p.piv = b.at[17]; if (Math.abs(p.rot) < 0.5) for (const k of ['hl', 'hr'] as const) if (to[k][1] >= 0.05 && p[k][1] < 0.05) p[k][1] = 0.05; // not through the floor
+  KEYS.forEach((k, i) => { p[k][0] = b.at[i * 2]; p[k][1] = b.at[i * 2 + 1]; }); p.rot = wrap(b.at[ROT]); p.el = p.er = p.kl = p.kr = undefined; p.nod = lerp(to.nod ?? 0, p.nod ?? 0, Math.exp(-dt * 10)); p.tl = b.at[15]; p.tr = b.at[16]; p.piv = b.at[17]; if (Math.abs(p.rot) < 0.5) for (const k of ['hl', 'hr'] as const) if (to[k][1] >= 0.05 && p[k][1] < 0.05) p[k][1] = 0.05; // not through the floor
 }
 /** Something else is moving him: keep up with where he's got to and how fast, so that whatever he does next starts from there. */
 export function follow(b: Body, p: Pose, dt: number) { const was = [...b.at]; pack(p, b.at); if (dt > 0) for (let i = 0; i < N; i++) b.av[i] = clamp((i === ROT ? wrap(b.at[i] - was[i]) : b.at[i] - was[i]) / dt, -14, 14); b.key = ''; b.off.fill(0); b.vel.fill(0); }

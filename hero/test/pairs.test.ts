@@ -93,7 +93,7 @@ describe('trained', () => {
   up('x.noon', (u, on) => { const w = cast(at(['duel', 'quick'], u, 14, [[3, 19, HOT], [4, 21, HOT]]), 'duel', 5); run(w, 1.3); went(w, 'x.noon', on); expect([st(w) === 'dead', w.guards[4].kind === 'thug', w.hero.wounds]).toEqual([on, on, 0]); });
   up('x.fingers', (u, on) => { const w = tap(at(['roll', 'toss'], u, 14, [[3, 17]]), 'roll'); run(w, 0.6); went(w, 'x.fingers', on); expect(w.guards[3].kind).toBe(on ? 'thug' : 'gun'); });
   up('x.look', (u, on) => { const w = tap(at(['look', 'row'], u, 14, [[3, 17], [4, 20]]), 'look'); went(w, 'x.look', on); expect([w.guards[3].row > 0, w.guards[4].row > 0]).toEqual([on, on]); });
-  up('x.shift', (u, on) => { const w = at(['talk', 'guise'], u, 14, [[3, 17], [4, 21]]); w.hero.guise = 20; cast(w, 'talk', 3); went(w, 'x.shift', on); expect(w.guards.filter((g) => g.x < 100 && g.st === 'yield').length).toBe(on ? 2 : 1); });
+  up('x.shift', (u, on) => { const w = at(['talk', 'guise'], u, 14, [[3, 17], [4, 21]]); w.hero.guise = 20; cast(w, 'talk', 3); run(w, 8); went(w, 'x.shift', on); expect(w.guards.filter((g) => g.x < 100 && g.st === 'yield').length).toBe(on ? 2 : 1); });
   up('x.change', (u, on) => { const w = cast(at(['breath', 'guise'], u, 14, [[3, 17]]), 'breath', 5); run(w, 1.2); expect(out(w)).toBe(true); went(w, 'x.change', on); expect(w.hero.guise > 0).toBe(on); });
   up('x.trail', (u, on) => { const w = tap(at(['roll', 'snare'], u, 14, []), 'roll'); went(w, 'x.trail', on); expect(w.snares.length).toBe(on ? 1 : 0); });
 });

@@ -53,7 +53,7 @@ const lapel = (c: Pin, col: number) => c.p(col, -0.02, 1.02, 0.045, 1.02, 0.13, 
 const belt = (c: Pin, col = 0x15121c, buckle = GOLD) => c.p(col, -0.13, 0.0, 0.13, 0.0, 0.135, 0.09, -0.13, 0.09).p(buckle, 0.075, 0.005, 0.13, 0.005, 0.13, 0.085, 0.075, 0.085);
 
 /** The front of a head: chin, nose, ear, and how they're feeling. */
-function face(h: Pin, tone: number, m: Mood, brow: number, shut: boolean, masked: boolean) {
+function face(h: Pin, tone: number, m: Mood, brow: number, shut: boolean, masked: boolean, say = 0) {
   const low = mix(tone, 0x3a1614, 0.42); if (!masked) h.p(tone, -0.02, -0.09, 0.05, -0.138, 0.105, -0.13, 0.128, -0.07, 0.115, 0.0, 0.03, -0.02).p(tone, 0.1, 0.035, 0.17, -0.028, 0.112, -0.05); h.c(-0.034, -0.012, 0.028, low, 0.5);
   if (shut && (m === 'calm' || m === 'wary' || m === 'worry' || m === 'glad')) h.l(0.016, INK, 0.052, 0.01, 0.092, 0.008);
   else switch (m) {
@@ -65,6 +65,7 @@ function face(h: Pin, tone: number, m: Mood, brow: number, shut: boolean, masked
     default: h.c(0.074, 0.012, 0.02, INK);
   }
   const [a, b, c, d] = { calm: [0.036, 0.056, 0.106, 0.052], wary: [0.03, 0.072, 0.104, 0.068], cross: [0.02, 0.07, 0.12, 0.034], worry: [0.024, 0.044, 0.1, 0.078], glad: [0.034, 0.066, 0.1, 0.066], shock: [0.03, 0.088, 0.104, 0.088], dazed: [0.03, 0.062, 0.1, 0.05], out: [0.034, 0.05, 0.1, 0.05], dead: [0.034, 0.066, 0.1, 0.066] }[m]; h.l(m === 'cross' ? 0.028 : 0.021, brow, a, b, c, d); if (masked) return;
+  if (say > 0.12 && m !== 'shock') { const o = say * (m === 'cross' ? 0.05 : 0.038); h.p(MOUTH, 0.06, -0.07, 0.118, -0.066, 0.112, -0.074 - o, 0.072, -0.078 - o); return; }
   if (m === 'cross') h.p(MOUTH, 0.05, -0.055, 0.128, -0.052, 0.116, -0.098, 0.066, -0.095).p(0xffffff, 0.054, -0.056, 0.126, -0.053, 0.123, -0.068, 0.058, -0.069); else if (m === 'shock') h.c(0.094, -0.084, 0.03, MOUTH); else if (m === 'out' || m === 'dazed') h.c(0.096, -0.078, 0.018, MOUTH); else if (m === 'glad') h.p(MOUTH, 0.05, -0.058, 0.12, -0.056, 0.1, -0.1, 0.066, -0.096); else if (m === 'worry') h.l(0.015, low, 0.066, -0.09, 0.09, -0.076, 0.114, -0.088); else h.l(0.014, low, 0.066, -0.078, 0.114, -0.074);
 }
 
@@ -276,14 +277,14 @@ export function helmet(q: Pin, id: number) {
 
 /** The same clothes, on somebody who's been dead, or frozen, or in a bad light. */
 export const tinted = (s: Skin, f: Tint): Skin => ({ ...s, near: f(s.near), far: f(s.far), body: f(s.body), head: f(s.head), leg: f(s.leg ?? s.near), legFar: f(s.legFar ?? s.far), boot: f(s.boot ?? s.near), hand: f(s.hand ?? s.head) });
-export interface Wearing { id: number; t: number; mood: Mood; f: number; vx?: number; tint?: Tint; /** His hat's gone. */ bald?: boolean; helm?: boolean; /** Sitting down: no coat tails. */ sat?: boolean; /** Too far off for any of this. */ far?: boolean; /** It's somebody else in here, with a face of his own. */ own?: boolean; /** The floor, for coat tails. */ floor?: number }
+export interface Wearing { id: number; t: number; mood: Mood; f: number; vx?: number; tint?: Tint; /** His hat's gone. */ bald?: boolean; helm?: boolean; /** Sitting down: no coat tails. */ sat?: boolean; /** Too far off for any of this. */ far?: boolean; /** It's somebody else in here, with a face of his own. */ own?: boolean; /** The floor, for coat tails. */ floor?: number; /** How wide open his mouth is. */ say?: number }
 /** Everything that goes on after the body and before the near arm. */
 export function dress(g: Graphics, d: Drawn, p: Pose, o: Outfit, w: Wearing) {
   const tint = w.tint ?? same, lie = flatOut(d), f = w.f, ch = onChest(d, f, S), c = new Pin(g, ch, tint);
   if (o.coat && !lie && !w.sat) { const X = d.hip[0], Y = d.hip[1], h = Math.min(o.coat, w.floor === undefined ? 9 : Math.max(0.05, w.floor - 0.03 - Y / S)), dx = -(w.vx ?? 0) * 1.2, b = (o.skin.bulk - 1) * 0.12; g.poly([X - (0.15 + b) * S, Y - 0.14 * S, X + (0.15 + b) * S, Y - 0.14 * S, X + (0.21 + b) * S + dx, Y + h * S, X - (0.21 + b) * S + dx, Y + h * S]).fill(tint(o.skin.body)); g.poly([X - f * (0.15 + b) * S, Y - 0.14 * S, X - f * (0.05 + b) * S, Y - 0.14 * S, X - f * (0.09 + b) * S + dx, Y + h * S, X - f * (0.21 + b) * S + dx, Y + h * S]).fill({ color: 0x05070e, alpha: 0.16 }); if (h > 0.3) g.moveTo(X + f * 0.06 * S, Y - 0.1 * S).lineTo(X + f * 0.09 * S + dx, Y + h * S).stroke({ width: 0.02 * S, color: tint(dark(o.skin.body, 0.3)) }); }
   const B = o.skin.bulk; g.poly([...ch(-0.19 * B, 0.97), ...ch(-0.09 * B, 0.99), ...ch(-0.045 * B, 0.02), ...ch(-0.13 * B, 0.02)]).fill({ color: 0x05070e, alpha: 0.17 }); // the light's in front of him
   if (!w.far) o.chest?.(c, w.id, w.t, w.mood); const h = new Pin(g, onHead(d, p, f, S), tint); if (w.helm) { helmet(h, w.id >> 1); return; }
-  if (w.own) { (o.hat ?? o.under)?.(h, w.id, w.t, w.mood); return; } if (!w.far) { face(h, o.skin.head, w.mood, o.masked ? INK : o.hair, Math.sin(w.t * 1.7 + w.id * 2.3) > 0.992, !!o.masked); o.face?.(h, w.id, w.t, w.mood); } if (w.bald || !o.hat || o.under) (o.under ?? ((q: Pin) => hair.short(q, o.hair)))(h, w.id, w.t, w.mood); else hair.tufts(h, o.hair); if (o.hat && !w.bald) o.hat(h, w.id, w.t, w.mood);
+  if (w.own) { (o.hat ?? o.under)?.(h, w.id, w.t, w.mood); return; } if (!w.far) { face(h, o.skin.head, w.mood, o.masked ? INK : o.hair, Math.sin(w.t * 1.7 + w.id * 2.3) > 0.992, !!o.masked, w.say); o.face?.(h, w.id, w.t, w.mood); } if (w.bald || !o.hat || o.under) (o.under ?? ((q: Pin) => hair.short(q, o.hair)))(h, w.id, w.t, w.mood); else hair.tufts(h, o.hair); if (o.hat && !w.bald) o.hat(h, w.id, w.t, w.mood);
 }
 
 /** What he's holding, from the hand out. `u`: which way it's pointing. `k` 0 to 1: how much of it there is to see. */

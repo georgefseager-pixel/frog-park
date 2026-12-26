@@ -197,7 +197,7 @@ export class Sound {
       case 'bull': this.n(0.3, 'lowpass', 700, 300, 0.7); this.o('sawtooth', 90, 60, 0.4, 0.4); break;
       case 'snare': this.n(0.06, 'bandpass', 1400, 1100, 0.4); this.n(0.06, 'bandpass', 1700, 1300, 0.4, 0.1); break;
       case 'snagged': this.n(0.14, 'bandpass', 600, 3800, 0.6); this.o('triangle', 140, 520, 0.2, 0.35); break;
-      case 'talk': [0, 0.13, 0.26].forEach((t, i) => this.o('triangle', 170 + (i % 2) * 40, 150, 0.1, 0.25, t)); break;
+      case 'word': { const you = v < 100, n = Math.max(1, Math.min(6, Math.round((v % 100) / 5))), f = you ? 150 : 175 + (Math.floor(v / 100) * 47) % 120; for (let i = 0; i < n; i++) this.o('triangle', f * (1 + (Math.random() - 0.5) * 0.22), f * 0.9, 0.06, 0.085, i * 0.092); break; }
       case 'quick': this.n(0.18, 'lowpass', 5000, 300, 1); this.n(0.18, 'lowpass', 5000, 300, 1, 0.09); break;
       case 'dread': for (let i = 0; i < 5; i++) this.o('sine', 1500 + i * 160, 1300 + i * 160, 0.13, 0.12, i * 0.05); this.o('sine', 220, 60, 1.2, 0.4, 0.1); break;
       case 'box': this.n(0.12, 'bandpass', 500, 260, 0.6); this.n(0.1, 'bandpass', 900, 400, 0.45, 0.13); this.o('triangle', 130, 80, 0.12, 0.35, 0.13); break;

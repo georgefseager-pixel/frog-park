@@ -79,7 +79,7 @@ export const POWERS: Record<PowerId, Power> = {
   regrow: { from: 'beast', name: 'Grow back', family: 'endure', use: 'tap', big: true, does: 'Your wounds close up.', catch: '', how: '', suits: ['claw', 'bull'] },
   bull: { from: 'beast', name: 'Charge', family: 'force', use: 'tap', big: true, does: 'Put your head down and run through everyone. Doors, too.', catch: 'Loud', how: '', suits: ['regrow', 'roar'] },
   snare: { from: 'skill', name: 'Snare', family: 'control', use: 'tap', big: true, does: 'Leave it on the floor. The next man there goes up by his ankle.', catch: '', how: 'Now <b>make a noise</b>', suits: ['look', 'toss'] },
-  talk: { from: 'skill', name: 'Talk him down', family: 'control', use: 'aim', big: true, does: 'Talk a man into giving up, if he isn\u2019t fighting yet.', catch: '', how: '<b>Drag</b> to a man', suits: ['guise', 'look'] },
+  talk: { from: 'skill', name: 'Talk him down', family: 'control', use: 'aim', big: true, does: 'Have a word with a man who isn\u2019t fighting yet. He puts it down and sits on the floor.', catch: '', how: '<b>Drag</b> to a man', suits: ['guise', 'look'] },
   quick: { from: 'skill', lethal: 'Lethal', name: 'Quick draw', family: 'force', use: 'tap', big: true, does: 'Everything stops while you choose two things to shoot.', catch: 'Loud', how: '<b>Tap</b> what you want to shoot', suits: ['roll', 'counter'] },
   melt: { from: 'rad', lethal: 'Lethal', name: 'Meltdown', family: 'force', use: 'tap', big: true, does: 'Go critical. Everyone near you dies, hostages too.', catch: 'Loud', how: '', suits: ['blink', 'speed'] },
   blink: { from: 'rad', name: 'Blink', family: 'move', use: 'aim', big: true, does: 'Be somewhere else, a few metres away. Walls don\u2019t matter.', catch: '', how: '<b>Drag</b> to where you want to be', suits: ['melt', 'volt'] },
@@ -124,7 +124,9 @@ export const trained = (k: PowerId) => POWERS[k].from === 'skill';
 /** The two that deal with a crowd take both. */
 export const costs = (k: PowerId) => (k === 'quick' || k === 'breath' ? 2 : 1);
 /** Aimed at a man, and walls and floors don't come into it: they aren't really in the room with you. */
-export const THROUGH: PowerId[] = ['hex', 'mind', 'swap', 'abduct', 'link', 'sink', 'shark', 'bees', 'fan', 'duel', 'talk'];
+export const THROUGH: PowerId[] = ['hex', 'mind', 'swap', 'abduct', 'link', 'sink', 'shark', 'bees', 'fan', 'duel'];
+/** Who you're talking to has to be able to see you, and hear you, and look at you. */
+export const FACING: PowerId[] = ['talk'];
 /** These go off all round you, next door included. */
 export const AROUND: PowerId[] = ['volt', 'roar', 'lift', 'magnet', 'look', 'forget', 'row'];
 export const walls = (k: PowerId) => (THROUGH.includes(k) || AROUND.includes(k) ? 'Works through walls' : '');
