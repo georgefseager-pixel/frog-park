@@ -3,6 +3,7 @@ import { bulbs } from './bead';
 import { extras, work, type Extra } from './extras';
 import { clamp, segBox, toward } from './geom';
 import type { Rect, Solid } from './level';
+import { feat0, feat1, type FeatS } from './feats';
 import { dressed, pair } from './pairs';
 import { cable, dropLoad } from './place';
 import type { PowerId } from './powers';
@@ -15,7 +16,7 @@ export interface Gate { x: number; y: number; flat: boolean }
 export interface Slab extends Rect { t: number; up: boolean; v: number }
 /** `y` is the floor it's standing on. */
 export interface Tramp { id: number; x: number; y: number }
-export interface KitS {
+export interface KitS extends FeatS {
   /** Where he's looking, how long he's been at it, how long since he moved, and how long he'll keep looking after the last shot. */ scope: { x: number; y: number; t: number; still: number; out: number } | null;
   /** On the end of a dart, and how long he's got. */ darts: { id: number; t: number }[]; /** A line, and how long it'll hold. */ wire: { x: number; y: number; x2: number; y2: number; t: number } | null;
   gates: Gate[]; gateT: number; /** Men who've been through this pair, and won't be doing it again. */ been: number[];
@@ -24,8 +25,8 @@ export interface KitS {
   /** A door, and how many more kicks it'll take. */ locks: { i: number; hp: number }[];
   /** On the way through them. */ run: { ids: number[]; n: number; end: [number, number] | null } | null; /** They haven't noticed yet. */ fall: { ids: number[]; t: number } | null;
 }
-export const kit0 = (): KitS => ({ scope: null, darts: [], wire: null, gates: [], gateT: 0, been: [], light: [], tramps: [], sprung: {}, tail: null, locks: [], run: null, fall: null });
-export const kit1 = (k: KitS): KitS => ({ ...k, scope: k.scope && { ...k.scope }, darts: k.darts.map((q) => ({ ...q })), wire: k.wire && { ...k.wire }, light: k.light.map((q) => ({ ...q })), sprung: { ...k.sprung }, tail: k.tail && { ...k.tail }, locks: k.locks.map((q) => ({ ...q })), run: k.run && { ...k.run }, fall: k.fall && { ...k.fall } });
+export const kit0 = (): KitS => ({ scope: null, darts: [], wire: null, gates: [], gateT: 0, been: [], light: [], tramps: [], sprung: {}, tail: null, locks: [], run: null, fall: null, ...feat0() });
+export const kit1 = (k: KitS): KitS => ({ ...k, scope: k.scope && { ...k.scope }, darts: k.darts.map((q) => ({ ...q })), wire: k.wire && { ...k.wire }, light: k.light.map((q) => ({ ...q })), sprung: { ...k.sprung }, tail: k.tail && { ...k.tail }, locks: k.locks.map((q) => ({ ...q })), run: k.run && { ...k.run }, fall: k.fall && { ...k.fall }, ...feat1(k) });
 
 /** The ones you aim. */
 export const KIT: PowerId[] = ['rifle', 'portal', 'hard', 'bounce', 'inch', 'flurry'];

@@ -1,5 +1,6 @@
 import { boarded, breakPane, clean, cloneWorld, down, fair as fine, fallen, fast, free, fx, has, move, noise, openDoor, possess, say, stun, toAir, under, upright, use, type Cmd, type Guard, type Target, type World } from './sim';
 import { glass } from './chair';
+import { bolt } from './feats';
 import { pair } from './pairs';
 import { T } from './tuning';
 const DT = 1 / 60;
@@ -35,6 +36,7 @@ const away = (q: Soul, g: Guard) => (Math.abs(g.x - q.x) > 0.12 ? Math.sign(g.x 
 export function spook(w: World, g: Guard, f: number) { clean(g); stun(g, 3); Object.assign(g, { t: 3, boo: T.booTime, flee: f, f, excused: true }); fx(w, 'boo', g.x, g.y - 1.6, f, g.id); noise(w, g.x, g.y, 7, 'shout', g.id); say(w, g, ['Something touched me!', 'It\u2019s cold!', 'Nope. Nope.'][(g.id + w.tick) % 3]); }
 /** Everything but stop. */
 export function flee(w: World, g: Guard) {
+  if (g.was.cower) return bolt(w, g);
   g.boo -= DT; g.t = Math.max(g.t, 1); g.seen = false; g.aware = 0; g.f = g.flee; g.moving = true; g.job = 'none'; const on = under(w, g.x, g.y + 0.02); g.vx = toward(g.vx, g.flee * T.booRun, 34 * DT); g.vy = Math.min(g.vy + T.gravity * DT, 26); g.top = Math.min(g.top, g.y); const v = g.vx, m = move(w, g, 1.7, false);
   if (on && w.tick % 13 === 0) { fx(w, 'run', g.x, g.y); noise(w, g.x, g.y, 5, 'steps', g.id); }
   const i = !m.wall || !m.hit ? -1 : m.hit.kind === 'p' ? (boarded(w, m.hit.id) ? -1 : m.hit.id) : m.hit.kind === 's' ? glass(w, g.x, g.y, g.flee) : -1;

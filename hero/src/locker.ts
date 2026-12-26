@@ -2,7 +2,7 @@ import { ALL_LOOKS, LOOKS, worn, type LookId } from './looks';
 import { figure } from './view/costume';
 import { ICONS } from './icons';
 import { ALL_MILES, GROUPS, mileOf, MILES, type MileId } from './sim/miles';
-import { AMMO, ALL_POWERS, ORIGINS, POWERS, SETS, walls, type PowerId } from './sim/powers';
+import { AMMO, ALL_POWERS, ORIGINS, POWERS, SETS, type PowerId } from './sim/powers';
 import { pool } from './sim/run';
 import { UPS } from './sim/ups';
 import { learned, type Prog } from './sim/week';
@@ -35,7 +35,7 @@ export function locker(s: Shelf, tab: Tab, pick?: string) {
   const about = () => {
     if (tab === 'miles') { const m = on as MileId, q = MILES[m], got = p.miles.includes(m); return `<h2>${q.name}</h2><p>${q.how}</p>${q.also ? `<p class="needs">${q.also}</p>` : ''}${got ? '<em class="tick">Done</em>' : ''}<button class="go suit${owns(q.look as LookId) ? "" : " no"}" data-go="wear:${q.look}">${figure(q.look as LookId)}<b>${LOOKS[q.look as LookId].name}</b></button>${powerCard(q.power)}`; }
     if (tab === 'wear') { const l = on as LookId, m = lookMile(l), yes = owns(l); return `<div class="big${yes ? '' : ' no'}">${figure(l)}</div><h2>${LOOKS[l].name}</h2>${yes ? '<em class="tick">Wearing it</em>' : m ? way(m) : ''}`; }
-    const k = on as PowerId, P = POWERS[k], n = AMMO[k], m = mileOf(k), yes = have.includes(k); return `<div class="t ${P.from} name">${ICONS[k]}<h2>${P.name}</h2></div><p>${P.does}</p>${P.lethal || n || walls(k) ? `<p class="bits">${lethal(P.lethal)}${n ? `<small>${n} a call</small>` : ''}${walls(k) ? `<small>${walls(k)}</small>` : ''}</p>` : ''}${!yes && m ? way(m) : ''}${tree(k, have)}`;
+    const k = on as PowerId, P = POWERS[k], n = AMMO[k], m = mileOf(k), yes = have.includes(k); return `<div class="t ${P.from} name">${ICONS[k]}<h2>${P.name}</h2></div><p>${P.does}</p>${P.lethal || n ? `<p class="bits">${lethal(P.lethal)}${n ? `<small>${n} a call</small>` : ''}</p>` : ''}${!yes && m ? way(m) : ''}${tree(k, have)}`;
   };
   const root = s.show(`<div class="locker"><nav>${(Object.keys(NAMES) as Tab[]).map((t) => `<button data-k="${t}" class="${t === tab ? 'on' : ''}">${NAMES[t]}<small>${count[t][0]}/${count[t][1]}</small></button>`).join('')}<button class="b q" data-k="back">Back</button></nav><div class="list">${list()}</div><aside class="about">${about()}</aside></div>`, { back: s.back, ...Object.fromEntries((Object.keys(NAMES) as Tab[]).filter((t) => t !== tab).map((t) => [t, () => locker(s, t)])) });
   const box = root.querySelector<HTMLElement>('.list')!, side = root.querySelector<HTMLElement>('.about')!, mark = () => { at[tab] = on; for (const b of box.querySelectorAll<HTMLElement>('[data-i]')) { b.classList.toggle('on', b.dataset.i === on); if (tab === 'wear') b.classList.toggle('worn', b.dataset.i === worn.id); } };

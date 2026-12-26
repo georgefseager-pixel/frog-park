@@ -123,13 +123,6 @@ export const FOCUS = { start: 2, max: 3, back: 2 };
 export const trained = (k: PowerId) => POWERS[k].from === 'skill';
 /** The two that deal with a crowd take both. */
 export const costs = (k: PowerId) => (k === 'quick' || k === 'flurry' ? 2 : 1);
-/** Aimed at a man, and walls and floors don't come into it: they aren't really in the room with you. */
-export const THROUGH: PowerId[] = ['hex', 'swap', 'abduct', 'link', 'sink', 'shark', 'bees'];
-/** Who you're talking to has to be able to see you, and hear you, and look at you. */
-export const FACING: PowerId[] = ['talk'];
-/** These go off all round you, next door included. */
-export const AROUND: PowerId[] = ['roar', 'lift', 'magnet', 'forget'];
-export const walls = (k: PowerId) => (THROUGH.includes(k) || AROUND.includes(k) ? 'Works through walls' : '');
 /** The first use of a call is on the house: any power, if you're famous for them; any gadget, if you've the pockets. */
 export const onHouse = (k: PowerId, titles: string[], ups: string[]) => (!!AMMO[k] || trained(k)) && (titles.includes('super') || (ups.includes('p.belt') && POWERS[k].from === 'gadget'));
 /** Something here can be used up. */
