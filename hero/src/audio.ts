@@ -45,6 +45,7 @@ export class Sound {
       case 'clank': this.n(0.05, 'bandpass', 2100, 1600, 0.4, 2); this.o('square', 340 + Math.random() * 90, 260, 0.05, 0.08); break;
       case 'thunk': this.n(0.06, 'lowpass', 800, 220, 0.4); break;
       case 'crockery': this.n(0.16, 'highpass', 2500, 4300, 0.45); for (let i = 0; i < 4; i++) this.o('triangle', 1900 + Math.random() * 1900, 1700, 0.05, 0.09, 0.02 + i * 0.045); break;
+      case 'snuff': this.n(0.05, 'lowpass', 1100, 200, 0.55); this.o('sine', 120, 46, 0.16, 0.4); this.o('sawtooth', 100, 38, 0.5, 0.05, 0.02); break;
       case 'clunk': this.n(0.05, 'lowpass', 1300, 260, 0.5); this.o('sine', 150, 62, 0.08, 0.32); break;
       case 'catch': this.n(0.05, 'bandpass', 950, 520, 0.45); this.o('square', 250, 180, 0.04, 0.1); break;
       case 'gulp': this.o('sine', 240, 420, 0.07, 0.16); break;

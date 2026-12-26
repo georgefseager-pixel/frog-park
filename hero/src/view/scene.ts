@@ -147,6 +147,7 @@ export class Scene {
     if (n === 'kapow') this.words.say(v, h.x, h.y - h.h, h.f, w.stats.used);
     if (n === 'roar') { this.flick = 0.55; for (const g of w.guards) if (upright(g) && Math.hypot(g.x - e.x, g.y - 1.4 - e.y) < v + 0.5) { const r = this.rigs[g.id], d = Math.sign(g.x - e.x) || 1; if (!r) continue; if (g.st === 'stun') r.fear = 3.7; r.pop = [d * (4 + Math.random() * 2), -4 - Math.random() * 2]; jolt(r.b, 'neck', -d * g.f * 9, 0); jolt(r.b, 'head', -d * g.f * 13, 3); jolt(r.b, 'hip', -d * g.f * 5, 0); } for (const d of [-1, 1]) for (let i = 0; i < 4; i++) F.cone(e.x + d * (0.6 + i * 0.75), e.y, 0, i % 2 ? 0xffc46b : 0xffffff, 0.8 + i * 0.35, 0.26 + i * 0.07); this.gust(e.x, f, 13); this.mount.rock(0.24 * T.shake); }
     if (n === 'zapped' && this.rigs[e.g ?? -1]) this.rigs[e.g!].zap = 0.46;
+    if (n === 'snuff' && this.roomArt[v]) { this.roomArt[v].level = 1.5; this.burst('spark', 4, e.x, e.y, 0, 1, 2, 0.04, 0.4, f); }
     if (n === 'volt') { this.flick = 0.42; w.lv.rooms.forEach((r, i) => { this.lag[i] = this.roomArt[i].level > 0.5 && !w.lights[i] ? 0.42 : 0; }); }
     if (n === 'trip' || (n === 'volt' && w.ups.includes('volt.city'))) w.lv.rooms.forEach((r, i) => { this.lag[i] = this.roomArt[i].level > 0.5 ? Math.min(0.85, 0.05 + Math.hypot((r.x0 + r.x1) / 2 - h.x, (r.y0 + r.y1) / 2 - h.y) * 0.045) : 0; });
     if (n === 'melt') { this.flood(0xb8ff3a, 0.4, 0.5); F.cone(e.x, e.y + 0.85, Math.PI / 2, 0xe6ffb0, v * 1.1, 0.5); F.beam(e.x, e.y + 0.9, 0xb8ff3a, 5, 0.9, 0.4); this.gust(e.x, f, 14); this.mount.rock(0.25 * T.shake); }

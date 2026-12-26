@@ -78,6 +78,7 @@ export interface World {
   /** You've been inside. */ went: boolean; /** Signs, and how many more it's good for. */ wet: { x: number; y: number; n: number; /** Nobody's put a sign out. */ spill?: boolean }[]; /** How much everything's taken so far, in the order things() has them; holes we've already dropped the furniture through; barrels about to go; car alarms; and what's floating. */ harm: number[]; /** The loudest of it, till the end of the tick. */ din: { x: number; y: number; r: number; from: number } | null; gaps: number; bangs: { x: number; y: number; t: number; mine: boolean }[]; wail: { x: number; y: number; t: number }[]; adrift: { x: number; y: number; R: number; t: number; all: boolean } | null; /** The ones you learn by showing off. */ /** Quick draw: everything's stopped while you choose. */ bead: Bead | null; /** Somebody's got half a minute, and whether you've had your one. */ dying: Dying | null; spared: boolean; hole: { x: number; y: number; t: number; /** Bullets and guns it's swallowed, whether it's kept anyone, and which way they're coming out. */ lead: number; guns: number; ate: boolean; out: [number, number] | null } | null; chairs: Chair[]; goats: Goat[]; cut: { t: number; ids: number[] } | null; /** When people went down, lately. */ downs: number[];
   /** Once you've left, which way: you keep going until you're out of the picture. */ gone: number;
   /** A coin on the floor, and nobody's had it yet. */ money: { x: number; y: number } | null; /** Something somebody's about to remark on, what's been said already, and not before when. */ gab: Gab | null; told: string[]; mum: number;
+  /** Boogeyman: how far along the floor the dark has got, and where from. */ snuff: { x: number; y: number; r: number }[];
   /** The last power you used, and when; and whether it's a power that's doing this. */ lastK: PowerId | null; lastT: number; magic: boolean;
   ev: Ev[]; ghost: boolean; over: 0 | 1 | 2 | 3;
   stats: { leaps: number; plunge: number; crushed: number; soaked: number; spotted: number; shots: number; noise: number; glass: number; friendly: number; fired: number; oops: number; walls: number; volts: number; flown: number; voices: number; disarmed: number; thrown: number; burnt: number; shattered: number; rammed: number; returned: number; untied: number; executed: number; brawl: number; burst: number; puppets: number; copDown: number; copKill: number; copLost: number; copFreed: number; police: number; arrests: number; felled: number; pulled: number; turned: number; /** Powers used, most men down in three seconds, men down while you were hurt, and men out of windows. */ used: number; flurry: number; hurtful: number; outed: number; /** Things you've broken, not counting doors, walls and windows. */ smashed: number };
@@ -94,7 +95,7 @@ export const recruit = (lv: Level, city: City[], d: Level['guards'][0], id: numb
 export function newWorld(lv: Level, kit: PowerId[] = [], ups: string[] = FULL, city: City[] = [], rep = 0, titles: TitleId[] = [], wounds = 0): World {
   if (lv.extra) city = [...new Set([...city, ...lv.extra])]; const man = (d: Level['guards'][0], id: number) => recruit(lv, city, d, id, titles);
   const w: World = {
-    place: place0(lv), cars: lv.out?.road ? traffic(lv.out.road, 0) : [], check: lv.jail ? T.checkIn : 0, checker: -1, loose: false, lastK: null, lastT: -9999, magic: false,
+    place: place0(lv), cars: lv.out?.road ? traffic(lv.out.road, 0) : [], check: lv.jail ? T.checkIn : 0, checker: -1, loose: false, snuff: [], lastK: null, lastT: -9999, magic: false,
     pal: kit.includes('side') ? pal0(lv.start.x, lv.start.y, ups) : null, crew: [], awed: false, lead: 0, drone: null, gone: 0, went: false, hole: null, bead: null, dying: null, spared: false, goats: [], chairs: [], wet: [], harm: [], din: null, gaps: 0, bangs: [], wail: [], adrift: null, cut: null, downs: [], tick: 0, seed: 7, ups, city, rep, titles, broke: [], items: (lv.items ?? []).map(() => false), done: 0, fuse: 0, boom: false, eye: 0, eyeRoom: -1, called: 0, carried: wounds, v: vile(), decoy: null, wolf: null, snares: [], ambush: lv.stairs.map(() => -9), lost: [], mark: null, past: [], smoke: [], charge: null, cops: cops0(lv), entered: 0, cleared: 0, lv, gab: null, told: [], mum: 0, money: null, ev: [], ghost: false, over: 0,
     hero: {
       x: lv.start.x, y: lv.start.y, px: lv.start.x, py: lv.start.y, vx: 0, vy: 0, h: lv.jail ? 1.3 : 1.7, f: lv.jail && lv.start.x > (lv.building.x0 + lv.building.x1) / 2 ? -1 : 1, st: lv.jail ? 'bound' : 'ground', t: 0, coyote: 0, tie: 0, pull: 0,
@@ -144,7 +145,7 @@ export const under = (w: World, x: number, y: number) => w.lv.solids.concat(w.ca
 /** Someone off his feet with his middle over an edge goes over it. */
 function tip(w: World, b: Body, y = b.y) {
   if (!grounded(w, b.x, y) || under(w, b.x, y)) return; const l = under(w, b.x - HW, y), r = under(w, b.x + HW, y); if (l === r) return;
-  const d = l ? 1 : -1; b.vx = d * Math.max(d * b.vx, 1.8);
+  const d = l ? 1 : -1; if (d * b.vx < -2.5) return; b.vx = d * Math.max(d * b.vx, 1.8); // going the other way at speed, he'll clear it
 }
 /** One floor knocks the wind out of him; two kill a man, whether you rode him down or not. */
 export function fallen(w: World, g: Guard) {
@@ -278,9 +279,14 @@ function knockThrough(w: World, b: Body, s: Solid, floor: boolean): boolean {
   w.lv.panes.forEach((p, i) => { if (w.panes[i].st !== 2 && overlap(p, cut.x0, cut.y0, cut.x1, cut.y1)) breakPane(w, i, b.x, b.y - 0.6, h.vx, h.vy); });
   const rise = floor && h.vy < 0; w.stats.walls++; if (h.st !== 'fly') h.mighty = floor && !rise ? 0 : h.mighty - 1; if (rise) h.up = w.holes.length; fx(w, 'smash', (cut.x0 + cut.x1) / 2, (cut.y0 + cut.y1) / 2, floor ? 1 : 0); noise(w, b.x, b.y - 0.5, racket(w, 14), 'smash'); if (b === h) crash(w); if (rise) { h.vy *= 0.97; for (const g of w.guards) if (upright(g) && g.stair < 0 && Math.abs(g.y - cut.y0) < 0.3 && g.x > cut.x0 - 0.2 && g.x < cut.x1 + 0.2) ram(w, g, Math.sign(g.x - b.x) * 5, -9); } else if (floor) h.vy *= 0.5; else h.vx *= 0.75; return true;
 }
+/** Wrecking Ball: he goes through the wall, and everyone on the other side needs a moment. */
+function wrecked(w: World, g: Guard, s: Solid, speedX: number): boolean {
+  if (s.k !== 'wall' || !(g.flung > 0) || Math.abs(speedX) < T.smashSpeed || !joined(w.titles, 'ball')) return false;
+  const h = w.hero, V = [h.vx, h.vy, h.mighty, h.up]; h.vx = speedX; h.vy = 0; const ok = knockThrough(w, g, s, false); [h.vx, h.vy, h.mighty, h.up] = V; if (ok) { g.vx = speedX * 0.86; g.flung = Math.max(g.flung, 0.7); crash(w, g); } return ok;
+}
 function smash(w: World, b: Body, hit: Hit, speedX: number, speedY: number): boolean {
   if (hit.kind === 's') {
-    if (b !== w.hero || w.hero.mighty <= 0) return false; const s = hit.box as Solid, floor = s.k === 'slab'; if (floor && !has(w, 'force.through') && !(w.hero.st === 'fly' && has(w, 'x.super'))) return false;
+    if (b !== w.hero && 'flung' in b) return wrecked(w, b as Guard, hit.box as Solid, speedX); if (b !== w.hero || w.hero.mighty <= 0) return false; const s = hit.box as Solid, floor = s.k === 'slab'; if (floor && !has(w, 'force.through') && !(w.hero.st === 'fly' && has(w, 'x.super'))) return false;
     if ((s.k !== 'wall' && !floor) || Math.abs(floor ? speedY : speedX) < (floor && speedY < 0 ? 3 : T.smashSpeed)) return false; return knockThrough(w, b, s, floor);
   }
   if (hit.kind === 'p') {
@@ -304,8 +310,8 @@ export function breakPane(w: World, id: number, x: number, y: number, vx: number
 }
 export const racket = (w: World, r: number) => (w.titles.includes('cannon') ? r * 1.5 : r);
 /** Loose Cannon: come in loudly enough and they need a moment. */
-function crash(w: World) {
-  const h = w.hero; if (!w.titles.includes('cannon')) return; for (const g of w.guards) if (fair(w, g) && g.st !== 'yield' && g.st !== 'stun' && Math.hypot(g.x - h.x, g.y - h.y) < 5 && clear(w, h.x, h.y - 0.7, g.x, g.y - 1)) stun(g, 1.6);
+function crash(w: World, h: { x: number; y: number } = w.hero) {
+  if (!w.titles.includes('cannon')) return; for (const g of w.guards) if (fair(w, g) && g.st !== 'yield' && g.st !== 'stun' && Math.hypot(g.x - h.x, g.y - h.y) < 5 && clear(w, h.x, h.y - 0.7, g.x, g.y - 1)) stun(g, 1.6);
 }
 /** Dazed. A second knock never cuts the first one short, and he's not coming round while he's still stuck to something. */
 export const stun = (g: Guard, t: number) => { if (g.st === 'yield') g.meek = true; g.t = Math.max(t, g.st === 'stun' ? g.t : 0, stuckFor(g)); g.st = 'stun'; g.aimT = 0; g.job = 'none'; };
@@ -461,7 +467,7 @@ export function disarm(w: World, g: Guard) {
 export const steadies = (g: Guard) => (g.kind === 'shot' ? T.shotSteady : g.kind === 'snipe' ? T.snipeSteady : T.aimSteady), reloads = (g: Guard) => (g.kind === 'shot' ? T.shotReload : g.kind === 'snipe' ? T.snipeReload : T.reload);
 export const armed = (g: Guard) => upright(g) && g.kind !== 'thug';
 /** A takedown nobody saw, him included, wins a trained hero a use back, once a call for each skill. Two upgrades stretch that. */
-const knows = (g: Guard) => g.st !== 'calm' && g.st !== 'curious' && g.st !== 'search', unseen = (w: World, g: Guard) => !g.knew && !w.guards.some((o) => o !== g && upright(o) && o.st !== 'yield' && o.st !== 'stun' && sees(w, o) === 2);
+const knows = (g: Guard) => g.st !== 'calm' && g.st !== 'curious' && g.st !== 'search', watched = (w: World, g: Guard) => w.guards.some((o) => o !== g && upright(o) && o.st !== 'yield' && o.st !== 'stun' && sees(w, o) === 2), unseen = (w: World, g: Guard) => !g.knew && !watched(w, g);
 const earnable = (w: World) => w.hero.kit.filter(trained).length + (has(w, 'duel.twice') ? 2 : 0) + (has(w, 'x.flow') ? 2 : 0);
 function earn(w: World, g?: Guard, how?: 'fist' | 'behind') {
   const h = w.hero; if ((!g || unseen(w, g)) && h.focus < FOCUS.max + extra(w.titles) && h.earned < earnable(w)) { h.focus++; h.earned++; fx(w, 'earn', h.x, h.y - 1.8); } if (!how) return;
@@ -787,8 +793,9 @@ export function grabAt(w: World, dx: number, dy: number): Grab | null {
 }
 /** Send a man flying. He takes others, glass and doors with him. */
 export function ram(w: World, g: Guard, vx: number, vy: number) {
-  if (g.st === 'held' || g.st === 'pinned') letGo(w); const hat = g.helm; if (g.stair >= 0 && !shielded(w, g)) offFlight(w, g, hat ? 1.7 : 0.45); knockOut(w, g, false); if (!down(g) && !(hat && !g.helm)) return; g.y -= 0.05; g.vx = vx; g.vy = vy; g.flung = 2; g.tossed = Math.max(1, g.tossed); g.tied = false; w.stats.rammed++;
+  if (g.st === 'held' || g.st === 'pinned') letGo(w); const hat = g.helm; if (g.stair >= 0 && !shielded(w, g)) offFlight(w, g, hat ? 1.7 : 0.45); knockOut(w, g, false); if (!down(g) && !(hat && !g.helm)) return; launch(g, vx, vy); w.stats.rammed++;
 }
+function launch(g: Guard, vx: number, vy: number) { g.y -= 0.05; g.vx = vx; g.vy = vy; g.flung = 2; g.tossed = Math.max(1, g.tossed); g.tied = false; }
 /** Flying or running flat out into someone. */
 function ramCheck(w: World, min: number) {
   const h = w.hero, sp = Math.hypot(h.vx, h.vy); if (sp < min) return;
@@ -1004,7 +1011,7 @@ export const merciless = (w: World, g: { x: number; y: number; cop?: boolean }) 
 export function offStairs(w: World, g: Guard) { if (g.stair < 0) return; g.top = w.lv.stairs[g.stair].y0; if (w.hero.g !== g.id) g.slip = g.stair; g.stair = -1; }
 export function knockOut(w: World, g: Guard, quiet: boolean, mine = true) {
   if (g.risen) return lie(w, g); if (mine && merciless(w, g)) return kill(w, g, 'kill'); won(w, g);
-  if (repel(w, g)) return; const d = dodge(w, g), by = comic(w, g) ? 2 : 1; if (d) { if (d !== true) knockOut(w, d, quiet, mine); return; }
+  if (repel(w, g)) return; const sly = mine && joined(w.titles, 'boogey') && !(['held', 'pinned'].includes(g.st) ? g.knew : knows(g)) && !watched(w, g), d = dodge(w, g), by = comic(w, g) ? 2 : 1; if (d) { if (d !== true) knockOut(w, d, quiet, mine); return; }
   if (g.ice > 0 && !has(w, 'ice.hold')) { w.stats.shattered++; return kill(w, g, 'shatter', mine); } g.ice = 0;
   if (g.onto && !quiet && mine) w.stats.brawl++;
   if (g.helm && g.onto && !quiet && g.mind <= 0) { // it takes the first hard knock for him, but only if he saw it coming, and only if he's himself
@@ -1012,7 +1019,11 @@ export function knockOut(w: World, g: Guard, quiet: boolean, mine = true) {
   }
   if (!quiet && mine) ambush(w, g); offStairs(w, g);
   if (law(w)) w.stats.copDown++; if (g.cop) { w.stats.copDown++; lose(w, 'badge'); if (!quiet || w.guards.some((o) => o !== g && o.cop && upright(o) && sees(w, o))) anger(w, 1); }
-  if (mine) reveal(w); g.mind = g.gas = 0; g.wild = g.meek = false; still(g); g.st = 'ko'; g.t = 0; g.found = false; g.stair = -1; g.aimT = 0; g.aware = 0; fx(w, quiet ? 'sleep' : 'ko', g.x, g.y - 0.5, 0, g.id); if (mine) { g.put = 2; g.by = by; w.stats.felled++; w.lead = 1; lose(w, 'pacifist'); } checkWin(w);
+  if (mine) reveal(w); g.mind = g.gas = 0; g.wild = g.meek = false; still(g); g.st = 'ko'; g.t = 0; g.found = false; g.stair = -1; g.aimT = 0; g.aware = 0; fx(w, quiet ? 'sleep' : 'ko', g.x, g.y - 0.5, 0, g.id); if (mine) { g.put = 2; g.by = by; w.stats.felled++; w.lead = 1; lose(w, 'pacifist'); if (sly) w.snuff = [...w.snuff, { x: g.x, y: g.y, r: 0 }]; } checkWin(w);
+}
+/** Boogeyman: one after another, away from where he was standing. */
+function snuffing(w: World) {
+  if (!w.snuff.length) return; w.snuff = w.snuff.map((q) => ({ ...q, r: q.r + 15 * DT })).filter((q) => q.r < 70); w.lv.rooms.forEach((r, i) => { if (!w.lights[i] || !w.snuff.some((q) => q.y > r.y0 && q.y < r.y1 + 0.6 && q.r > Math.max(0, r.x0 - q.x, q.x - r.x1) + 1)) return; w.lights[i] = false; fx(w, 'snuff', (r.x0 + r.x1) / 2, r.y0 + 0.5, i); lightsOut(w, i, true); });
 }
 /** Whatever was going on with him has stopped. */
 const still = (g: Guard) => { g.float = g.bees = g.watch = g.row = g.boo = g.turned = 0; };
@@ -1291,7 +1302,7 @@ function stepHero(w: World, c: Cmd) {
           if (h.tool === 'force') { using(w, 'force'); fx(w, 'pounce', g.x, g.y - 1.2, 14, g.id); noise(w, g.x, g.y, 7, 'scuffle', g.id); ram(w, g, h.f * T.punch, -4); h.st = 'ground'; h.t = 0; h.g = -1; break; }
           if ((g.frog > 0 || g.float > 0 || g.stoop > 0) && !merciless(w, g)) { boot(w, g); break; }
           g.hp = g.ice > 0 || merciless(w, g) ? 0 : g.hp - 1; fx(w, 'punch', g.x - h.f * 0.2, g.y - 1.45, 1, g.id); noise(w, g.x, g.y, 6, 'scuffle', g.id);
-          if (g.hp <= 0) { knockOut(w, g, false); if (down(g)) earn(w, g, 'fist'); g.vx = h.f * 3; } else { stun(g, 0.75); g.vx = h.f * 2.2; g.f = -h.f; }
+          if (g.hp <= 0) { knockOut(w, g, false); if (down(g)) earn(w, g, 'fist'); g.vx = h.f * 3; if (g.st === 'ko' && joined(w.titles, 'ball')) launch(g, h.f * 13, -3.6); } else { stun(g, 0.75); g.vx = h.f * 2.2; g.f = -h.f; }
         }
       }
       if (h.t > 0.26) { h.st = 'ground'; h.t = 0; h.g = -1; } break;
@@ -1396,11 +1407,11 @@ export function use(w: World, kind: TargetKind, id: number) {
 
 // ---------------------------------------------------------------- the gunmen
 
-export function lightsOut(w: World, room: number) {
+export function lightsOut(w: World, room: number, spooky = false) {
   const r = w.lv.rooms[room]; let asked = false;
   for (const g of w.guards) if ((g.st === 'calm' || g.st === 'curious') && roomAt(w.lv, g.x, g.y - 0.8) === room) {
     g.job = 'light'; g.jobId = room; g.st = 'curious'; g.t = 0; g.tx = r.sw; g.ty = r.y1; g.urge = 0; g.delay = 0.8;
-    if (!asked) say(w, g, g.wary ? 'Lights again?' : 'Lights?'); g.wary = Math.max(g.wary, 0.5); asked = true;
+    if (!asked) say(w, g, spooky ? ['Not funny.', 'Is it him?', 'Kevin?', 'I want to go home.', 'Who did that?'][g.id % 5] : g.wary ? 'Lights again?' : 'Lights?'); g.wary = Math.max(g.wary, 0.5); asked = true;
   }
 }
 
@@ -1868,7 +1879,7 @@ export function step(w: World, c: Cmd) {
   if (h.haste > 0 && has(w, 'x.live')) for (const g of w.guards) if (fair(w, g) && g.st !== 'stun' && g.st !== 'yield' && Math.abs(g.x - h.x) < 1 && Math.abs(g.y - h.y) < 1.2) { w.ev.push({ k: 'beam', what: 'bolt', x: h.x, y: h.y - 1, x2: g.x, y2: g.y - 1 }); if (has(w, 'volt.out')) knockOut(w, g, true); else stun(g, 3.5); fx(w, 'zapped', g.x, g.y - 1, 0, g.id); }
   if (h.phase > 0 && has(w, 'phase.touch')) for (const g of w.guards) if (fair(w, g) && g.ice <= 0 && Math.abs(g.x - h.x) < 0.45 && Math.abs(g.y - h.y) < 1) knockOut(w, g, true);
   for (const s of w.smoke) { s.t -= DT; if (has(w, 'smoke.gas') && !s.steam && !s.dust) for (const g of w.guards) if (fair(w, g) && g.ice <= 0 && Math.hypot(g.x - s.x, g.y - 0.9 - s.y) < s.r && (g.gas += DT) > 1.3) knockOut(w, g, true); } if (w.smoke.some((s) => s.t <= 0)) w.smoke = w.smoke.filter((s) => s.t > 0);
-  w.magic = false; mission(w); if (w.over && w.dying) bleed(w); cameras(w); villainy(w); standIn(w); if (h.hush > 0 && (h.hush -= DT) <= 0) fx(w, 'unhide', h.x, h.y - 1);
+  w.magic = false; snuffing(w); mission(w); if (w.over && w.dying) bleed(w); cameras(w); villainy(w); standIn(w); if (h.hush > 0 && (h.hush -= DT) <= 0) fx(w, 'unhide', h.x, h.y - 1);
   if (h.kit.includes('rewind') && !w.ghost && w.tick % 15 === 0 && !w.over) { const s = cloneWorld(w); s.past = []; w.past = [...w.past, s].slice(-26); }
   const crawl = (h.haste > 0 || h.dread > 0) && w.tick % Math.round(T.speedSlow) !== 0; // super speed: everyone else gets one tick in six
   w.magic = true; stepWonders(w); stepDying(w);
