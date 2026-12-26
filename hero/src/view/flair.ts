@@ -44,6 +44,8 @@ const THINGS: Record<string, (q: Pin, t: number, s: number) => void> = {
   plate: (q) => q.p(0xaab6cf, -0.15, 0.13, 0.15, 0.13, 0.17, -0.02, 0.06, -0.16, -0.06, -0.16, -0.17, -0.02).p(0xe4ebf8, -0.15, 0.13, 0.15, 0.13, 0.155, 0.08, -0.155, 0.08),
   slug: (q) => q.p(0x4a2f0e, -0.08, 0.06, 0.04, 0.065, 0.1, 0, 0.04, -0.065, -0.08, -0.06).p(0xe9c476, -0.06, 0.04, 0.03, 0.045, 0.075, 0, 0.03, -0.045, -0.06, -0.04).p(0xfff0bf, -0.06, 0.04, 0.03, 0.045, 0.03, 0.015, -0.06, 0.01),
 };
+/** One of those by itself: how far round it is, and how big. */
+export function thing(g: Graphics, what: string, x: number, y: number, r: number, a = 1, z = 1, t = 0, s = 0) { const X = x * S, Y = y * S, c = Math.cos(r) * z, n = Math.sin(r) * z; THINGS[what]?.(new Pin(g, (u, v) => [X + (u * c - v * n) * S, Y - (u * n + v * c) * S], undefined, a, S * z), t, s); }
 /** What it does when it hits something: into bits, and what colour; or it just rings. */
 const BREAKS: Record<string, number[]> = { mug: [0xf4f7fc, 0xe0483a], plant: [0xb9643c, 0x3f8f57, 0x4a2c1c], gnome: [0xd0323f, 0x35507a, 0xf4f7fc], vase: [0xf1f4fb, 0x3b6bd6], bottle: [0x2f7a4a, 0x4fae72], record: [0x14161f, 0x2a2f3c], brick: [0xb2543a, 0xc96a4c], sandwich: [0xeed9a8, 0x6cb552, 0xe07a6a], keyboard: [0xd9dee6, 0x59647c] };
 export const broken = (what: string): number[] | null => BREAKS[what] ?? null;
@@ -127,7 +129,7 @@ export class Flair {
     const X = x * S, Y = y * S, c = Math.cos(r) * z, n = Math.sin(r) * z; if (what === 'arm') { const h = c / z, v = -n / z; weapon(g, HELD[ARMED[s]] ?? 'pistol', X - h * MID[s] * S, Y - v * MID[s] * S, h, v, 1, a); return; }
     if (what === 'coin') { const w = Math.abs(Math.cos(r * 1.7)); g.ellipse(X, Y, Math.max(1.6, w * 6.5) * z, 6.5 * z).fill({ color: 0xffd34d, alpha: a }).stroke({ width: 1.6, color: 0x8a5a10, alpha: a }); if (w > 0.5) g.ellipse(X - 1, Y - 1, w * 3 * z, 3 * z).fill({ color: 0xfff3b8, alpha: a }); return; }
     if (what === 'glob') { g.circle(X, Y, 7 * z).fill({ color: 0x8a1020, alpha: a }).circle(X - 1.5, Y - 1.5, 4 * z).fill({ color: 0xff3b4e, alpha: a }); return; }
-    THINGS[what]?.(new Pin(g, (u, v) => [X + (u * c - v * n) * S, Y - (u * n + v * c) * S], undefined, a, S * z), t, s);
+    thing(g, what, x, y, r, a, z, t, s);
   }
 }
 

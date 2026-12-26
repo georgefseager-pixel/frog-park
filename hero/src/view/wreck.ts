@@ -2,6 +2,7 @@ import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import type { Ev, World } from '../sim/sim';
 import type { Level, Room } from '../sim/level';
 import { hovering, pounds, things, type Stuff, type Thing } from '../sim/wreck';
+import { possessed } from './famous';
 import { dress, lamp, Lit, painting, pick, USUAL, vanSays } from './decor';
 import { crown, Draw, FURNITURE } from './furniture';
 import { Motor, wheel } from './vehicles';
@@ -97,6 +98,8 @@ export class Wreck {
   }
   /** Which one that is. */
   private of(i: number) { return this.props.find((p) => p.q.i === i); }
+  /** Somebody's bumped it, or it's got somebody in it: that hard, and that far off the floor. */
+  nudge(i: number, v: number, up = 0) { const p = this.of(i); if (!p || p.seen >= p.q.hp) return; p.v += v; if (up) p.up = Math.max(p.up, up); this.place(p); }
   private lampOf(i: number) { const l = things(this.lv), n = l.findIndex((q) => q.k === 'lamp'); const k = l.findIndex((q) => q.i === i) - n; return n >= 0 && k >= 0 ? this.lamps[k] : undefined; }
   private noise(n: string, v: number) { if (this.noises >= 4) return; this.noises++; this.yard.sound(n, v); }
   /** Back to how it is in `w`: anything broken is already on the floor. */
@@ -200,7 +203,7 @@ export class Wreck {
     this.noises = 0; if (w.lv !== this.lv) { this.lv = w.lv; for (const o of this.pieces) if (o.still && this.land(w, o.x, o.y - 0.05) > o.floor + 0.1) { o.still = false; o.fx = 1e9; o.hits = 0; this.live.addChild(o.g); } for (const l of this.leaves) if (l.still) { l.floor = this.yard.floor(l.x, l.y - 0.05); l.still = l.y > l.floor - 0.1; } }
     this.sync(w); const dt = own * pace; this.time += dt; const hole = w.hole && !w.hole.out ? w.hole : null, a = w.adrift, sweep = this.yard.sweep();
     // off the floor, for a bit
-    const up = a ? hovering(w) : []; for (const p of this.props) { const on = up.includes(p.q); if (on || p.up > 0) { const to = on ? (p.q.y1 < p.q.y - 0.3 ? 0.2 : 0.85 + pick(p.q.x, p.q.y, 5) * 0.5) : 0; p.up = on ? p.up + (to - p.up) * (1 - Math.exp(-dt * 1.7)) : Math.max(0, p.up - dt * 9); p.spin = Math.sin(this.time * 0.9 + p.q.i) * 0.16 * Math.min(1, p.up); this.place(p); } else if (p.v || p.a !== p.to) { p.v += (-150 * (p.a - p.to) - 11 * p.v) * dt; p.a += p.v * dt; if (Math.abs(p.v) < 0.004 && Math.abs(p.a - p.to) < 0.002) { p.v = 0; p.a = p.to; } this.place(p); } }
+    const up = a ? hovering(w) : [], mad = possessed(w); for (const p of this.props) { const wild = mad.includes(p.q.i), on = wild || up.includes(p.q); if (on || p.up > 0) { const H = p.q.y1 - p.q.y0, to = !on ? 0 : p.q.y1 < p.q.y - 0.3 ? 0.2 : wild ? clamp(p.q.hp > 4 ? 0.16 : 0.45 + pick(p.q.x, p.q.y, 5) * 0.75, 0.08, Math.max(0.1, 2.9 - H)) : 0.85 + pick(p.q.x, p.q.y, 5) * 0.5, was = p.up; p.up = on ? p.up + (to - p.up) * (1 - Math.exp(-dt * (wild ? 4.5 : 1.7))) : Math.max(0, p.up - dt * 9); if (!on && p.up <= 0 && was > 0) { this.noise('thunk', 0.5); this.yard.burst('dust', 4, p.q.x, p.q.y1 - 0.05, 0, -0.5, 2.6, 0.12, 0.4); } p.spin = wild ? (Math.sin(this.time * 4.3 + p.q.i * 2) * 0.13 + Math.sin(this.time * 29 + p.q.i) * 0.018) * Math.min(1, p.up * 2.5) / Math.max(1, (p.q.x1 - p.q.x0) * 0.8) : p.up <= 0 ? 0 : Math.sin(this.time * 0.9 + p.q.i) * 0.16 * Math.min(1, p.up); this.place(p); } else if (p.v || p.a !== p.to) { p.v += (-150 * (p.a - p.to) - 11 * p.v) * dt; p.a += p.v * dt; if (Math.abs(p.v) < 0.004 && Math.abs(p.a - p.to) < 0.002) { p.v = 0; p.a = p.to; } this.place(p); } }
     for (const p of this.props) if (p.motor && p.seen && p.seen < p.q.hp) p.motor.alpha = w.wail.some((q) => Math.abs(q.x - p.q.x) < 0.1) ? 0.86 + (Math.floor(w.tick / 18) % 2) * 0.14 : 1;
     for (const o of this.pieces) {
       if (o.still) { if (!(a && Math.hypot(o.x - a.x, o.y - a.y) < a.R) && !(hole && Math.hypot(o.x - hole.x, o.y - hole.y) < 5)) continue; o.still = false; o.hits = 0; this.live.addChild(o.g); }

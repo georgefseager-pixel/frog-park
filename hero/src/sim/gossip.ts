@@ -27,6 +27,11 @@ const LINES: Record<string, [By, number, ...string[]]> = {
   huff: ['self', 0.6, 'My hat!'],
   sink: ['it', 0.7, 'Who\u2019s downstairs?', 'He went through the floor!'],
   skid: ['it', 0.7, 'There was a sign.'], spill: ['it', 0.7, 'Somebody could slip on that.', 'Who left that there?'],
+  phone: ['it', 0.7, 'I thought they\u2019d got rid of those.', 'Is he making a call?'], changed: ['him', 1, 'He looks exactly the same.'],
+  goo: ['him', 0.7, 'He\u2019s got something down his back!', 'What is THAT?'], gobble: ['it', 0.7, 'It ate him!', 'Is it still hungry?'], spatout: ['it', 0.8, 'It didn\u2019t like him.', 'He\u2019s all sticky.'],
+  haunt: ['it', 1, 'I\u2019m not going in there.', 'Not this again.'], hurled: ['it', 0.8, 'The furniture\u2019s on his side!'],
+  fan: ['it', 1, 'He\u2019s meant to be working.', 'Unbelievable.'], photo: ['it', 1.2, 'Tag me in it.'], kick: ['it', 0.6, 'Man on!', 'On me head!'],
+  chomp: ['it', 0.9, 'How is there a shark?', 'We need a bigger office.'], stuffed: ['it', 0.8, 'There\u2019s somebody in there!'], swung: ['it', 0.9, 'Have they got permission for that?', 'I think that was holding the roof up.'],
   // the furniture
   'w.piano': ['it', 0.8, 'I was learning that.'], 'w.tank': ['it', 0.6, 'The fish! Get the fish!'], 'w.tv': ['it', 0.6, 'I was watching that.'], 'w.wine': ['it', 0.7, 'Not the red!'], 'w.bar': ['it', 0.7, 'Not the good stuff!'], 'w.vase': ['it', 0.7, 'That was Ming.'], 'w.art': ['it', 0.8, 'My kid could\u2019ve done that.'],
   'w.dino': ['it', 1, 'That was sixty-five million years old!'], 'w.mummy': ['it', 0.8, 'We\u2019re cursed. That\u2019s us cursed.'], 'w.servers': ['it', 0.7, 'There goes the wifi.'], 'w.dj': ['it', 0.8, 'I\u2019d requested that one.'], 'w.fridge': ['it', 0.7, 'My lunch was in that.'], 'w.washer': ['it', 0.7, 'My whites!'], 'w.bed': ['it', 0.7, 'I was about to have a lie-down.'],

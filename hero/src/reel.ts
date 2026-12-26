@@ -18,7 +18,8 @@ const BLOWS = ['tackle', 'drop', 'crash', 'wall'], MANY = ['', '', 'Two', 'Three
 const TURNS: Record<string, [number, string]> = {
   punt: [66, 'Over the bar'], boot: [62, 'Goal kick'], tripped: [48, 'Double knot'], skid: [46, 'Caution, wet floor'], hexed: [42, 'Ribbit'], abduct: [48, 'He\u2019ll be back'], sink: [52, 'Ground floor'], drain: [42, 'Just a nibble'],
   rise: [44, 'Up you get'], snagged: [50, 'Hanging about'], melt: [38, 'Somebody open a window'], guise: [24, 'That\u2019s his good suit'], butt: [46, 'Goat'], bees: [42, 'Bees'], slap: [36, 'Order, order'], swapped: [36, 'After you'],
-  magnet: [34, 'I\u2019ll take those'], lift: [36, 'Heads up'], huff: [36, 'Bless you'], holed: [50, 'Catch'], pocket: [24, 'Keep the change'],
+  magnet: [34, 'I\u2019ll take those'], lift: [36, 'Heads up'], huff: [36, 'Bless you'], holed: [50, 'Catch'],
+  gobble: [60, 'Eating between meals'], spatout: [58, 'Send it back'], chomp: [72, 'No swimming'], stuffed: [60, 'Put away'], photo: [44, 'One for the album'], swung: [74, 'Knocked through'], hurled: [58, 'Fully furnished'], sip: [40, 'Milk and two sugars'], changed: [40, 'Quick change'], answered: [40, 'It\u2019s for you'], kick: [26, 'Jumpers for goalposts'], pocket: [24, 'Keep the change'],
 };
 /** Things it's a shame to break, and worth watching you do it. */
 const DEAR: Record<string, [number, string]> = {

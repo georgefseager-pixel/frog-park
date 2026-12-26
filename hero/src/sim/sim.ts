@@ -1651,7 +1651,7 @@ function stepGuard(w: World, g: Guard) {
   }
   if (g.stair >= 0) {
     if (g.st === 'stun' && (g.mind <= 0 || fast(g))) { g.vx = g.vy = 0; g.top = g.y; g.seen = false; dazed(w, g); g.vx = 0; return; } // he waits it out where he is, unless it's bees
-    const s = w.lv.stairs[g.stair], own = !g.cop && !g.tail && g.mind <= 0 && g.st !== 'yield', stand = own && onStairs(w, g); if (g.stair < 0 || !upright(g)) return; g.moving = !stand; if (!stand) g.go += DT / (g.st === 'calm' || g.st === 'curious' ? 1.7 : 0.95);
+    const s = w.lv.stairs[g.stair], own = !g.cop && !g.tail && g.mind <= 0 && g.st !== 'yield' && g.truce <= 0 && g.fan <= 0, stand = own && onStairs(w, g); if (g.stair < 0 || !upright(g)) return; g.moving = !stand; if (!stand) g.go += DT / (g.st === 'calm' || g.st === 'curious' ? 1.7 : 0.95);
     const t = g.sdir > 0 ? Math.min(1, g.go) : Math.max(0, 1 - g.go); g.x = s.x0 + (s.x1 - s.x0) * t; g.y = s.y0 + (s.y1 - s.y0) * t; if (!g.seen) g.f = Math.sign(s.x1 - s.x0) * g.sdir;
     g.top = g.y; if (g.go >= 1) { g.stair = -1; g.t = 0; if (g.aware >= 1 && own && g.st !== 'fight') spot(w, g); }
     return;

@@ -16,7 +16,7 @@ export interface Booth { x: number; y: number; t: number; ring: number }
 /** Which bit of the building isn't happy, and for how much longer. */
 export interface Haunt { x0: number; x1: number; y0: number; y1: number; room: number; t: number; /** The last man out has had it. */ done: boolean }
 /** Seconds of nobody hurting anybody, when somebody last said something, and the ball. */
-export interface Truce { t: number; said: number; ball: { x: number; y: number; vx: number; by: number } | null }
+export interface Truce { t: number; said: number; ball: { x: number; y: number; vx: number; by: number } | null; /** Who's brought a mouth organ, which note he's on, and how long till the next one. */ busk: number; n: number; next: number }
 /** A trapdoor: how long it's been open, how many more times it'll go off, who's on it and who's been had. */
 export interface Trap { x: number; y: number; t: number; n: number; ids: number[]; hosts: number[]; ate: number[] }
 /** Twelve tons, on the end of a chain: where from, how far, which way, and what it's up to: 0 on its way, 1 in, 2 there, 3 out. */
@@ -33,7 +33,7 @@ const taken = (g: Guard) => gripped(g) || g.job === 'tea' || g.truce > 0 || g.fa
 export function perform(w: World, k: PowerId) {
   const h = w.hero;
   if (k === 'goo') { h.goo = T.gooTime; h.gooN = 3; h.wait.goo = T.gooTime + 1; h.box = false; fx(w, k, h.x, h.y - 1.2); return; }
-  if (k === 'truce') { if (w.truce) return nope(w); h.wait.truce = 1; h.gun = false; h.tool = null; w.truce = { t: T.truceTime * (has(w, 'truce.long') ? 2 : 1), said: 0.9, ball: null }; fx(w, k, h.x, h.y - 2); if (has(w, 'truce.ball') && under(w, h.x, h.y)) w.truce.ball = { x: h.x + h.f * 0.5, y: h.y, vx: h.f * 5, by: -1 }; for (const g of w.guards) if (within(w, g)) pause(w, g); return; }
+  if (k === 'truce') { if (w.truce) return nope(w); h.wait.truce = 1; h.gun = false; h.tool = null; w.truce = { t: T.truceTime * (has(w, 'truce.long') ? 2 : 1), said: 0.9, ball: null, busk: -1, n: 0, next: 0.45 }; fx(w, k, h.x, h.y - 2); if (has(w, 'truce.ball') && under(w, h.x, h.y)) w.truce.ball = { x: h.x + h.f * 0.5, y: h.y, vx: h.f * 5, by: -1 }; for (const g of w.guards) if (within(w, g)) pause(w, g); return; }
   if (h.st !== 'ground' || !under(w, h.x, h.y) || h.giant > 0 || h.tiny > 0) return nope(w);
   if (k === 'tea') {
     if (w.mugs.some((q) => q.n > 0 && Math.abs(q.y - h.y) < 0.3 && Math.abs(q.x - h.x) < 0.9)) return nope(w); const pot = has(w, 'tea.pot'), X = h.x + h.f * 0.45, x = free(w, X, h.y - 0.02, 0.3) && under(w, X, h.y) ? X : h.x;
@@ -68,6 +68,7 @@ export function point(w: World, k: PowerId, dx: number, dy: number) {
 /** Who'd fancy it. Not in the middle of anything, on the same floor, and near enough to smell it. */
 const thirsty = (w: World, g: Guard, m: Mug) => fair(w, g) && !g.cop && !g.tail && !g.fake && g.kind !== 'snipe' && g.stair < 0 && !taken(g) && idle(g) && g.aware < 0.35 && Math.abs(g.y - m.y) < 0.5 && Math.abs(g.x - m.x) < T.teaReach * (has(w, 'tea.far') ? 2 : 1) && open(w, g.x, g.y, m.x);
 function stepTea(w: World) {
+  for (const g of w.guards) if (g.cup && g.st !== 'ko') g.cup = false;
   w.mugs.forEach((m, i) => {
     m.t += DT; if (m.n <= 0 || m.t < 0.5) return; let on = w.guards.filter((g) => g.job === 'tea' && g.jobId === i && g.st === 'curious' && g.sip < 0.8).length; if (on >= m.n) return;
     for (const g of w.guards.filter((o) => thirsty(w, o, m)).sort((a, b) => Math.abs(a.x - m.x) - Math.abs(b.x - m.x))) { if (on++ >= m.n) break; Object.assign(g, { st: 'curious', job: 'tea', jobId: i, t: 0, delay: 0.5 + (g.id % 3) * 0.25, urge: 0, stoop: 0, sip: 0, tx: m.x, ty: m.y }); fx(w, 'sniff', g.x, g.y - 1.6, 0, g.id); say(w, g, one(['Ooh. Tea.', 'Is anyone having that?', 'Who\u2019s made a brew?'], g.id + i)); }
@@ -124,17 +125,21 @@ function pause(w: World, g: Guard) {
 const SMALL = ['Nice cape.', 'Kids well?', 'Parking\u2019s a nightmare.', 'Is it the knee again?', 'They\u2019ve moved the bins.', 'You\u2019re taller than I thought.', 'Did you see the match?', 'Is that dry clean?', 'How\u2019s your mum?', 'Milder than yesterday.'];
 function chatting(w: World, g: Guard) {
   const q = w.truce, h = w.hero; if (!q) { g.truce = 0; return; } g.truce += DT; g.vx = 0; g.t = 0; g.aimT = 0; const b = q.ball, o = w.guards.filter((p) => p !== g && p.truce > 0 && Math.abs(p.y - g.y) < 0.5 && Math.abs(p.x - g.x) < 2.6).sort((p, r) => Math.abs(p.x - g.x) - Math.abs(r.x - g.x))[0];
-  if (b && b.by !== g.id && g.stair < 0 && Math.abs(b.y - g.y) < 0.3 && w.guards.filter((p) => p.truce > 0 && p.id !== b.by && Math.abs(p.y - b.y) < 0.3).sort((p, r) => Math.abs(p.x - b.x) - Math.abs(r.x - b.x))[0] === g) { // his ball
+  if (b && b.by !== g.id && q.busk !== g.id && g.stair < 0 && Math.abs(b.y - g.y) < 0.3 && w.guards.filter((p) => p.truce > 0 && p.id !== b.by && p.id !== q.busk && Math.abs(p.y - b.y) < 0.3).sort((p, r) => Math.abs(p.x - b.x) - Math.abs(r.x - b.x))[0] === g) { // his ball
     if (goTo(w, g, b.x, g.y, 2.7, 0.5)) { const to = w.guards.filter((p) => p !== g && p.truce > 0 && Math.abs(p.y - g.y) < 0.3 && Math.abs(p.x - g.x) > 1.5 && open(w, g.x, g.y, p.x)), X = to.length ? one(to, g.id + Math.floor(w.tick / 40)).x : Math.abs(h.y - g.y) < 0.5 && Math.abs(h.x - g.x) > 0.8 ? h.x : g.x + (g.id % 2 ? 4 : -4); g.f = Math.sign(X - g.x) || g.f; b.vx = g.f * (5 + Math.min(4, Math.abs(X - g.x) * 0.6)); b.by = g.id; fx(w, 'kick', b.x, b.y - 0.15, g.f, g.id); } return;
   }
   g.f = Math.sign((Math.abs(h.x - g.x) < 4.5 || !o ? h.x : o.x) - g.x) || g.f;
 }
+/** Silent Night, in beats. Both verses, if it goes to extra time. */
+const CAROL = [1.5, 0.5, 1, 3, 1.5, 0.5, 1, 3, 2, 1, 3, 2, 1, 3, 2, 1, 1.5, 0.5, 1, 1.5, 0.5, 1, 3, 2, 1, 1.5, 0.5, 1, 1.5, 0.5, 1, 3];
 function stepTruce(w: World) {
   const q = w.truce, h = w.hero; if (!q) return; const l = w.guards.filter((g) => g.truce > 0), off = l.find((g) => g.st !== 'calm'); q.t -= DT;
-  if (off || h.st === 'dead' || w.over) { w.truce = null; if (off) fx(w, 'broken', h.x, h.y - 2); let n = 0; for (const g of l) { g.truce = 0; if (g === off || !upright(g) || g.st !== 'calm') continue; g.aware = 1; spot(w, g); g.cd = Math.max(g.cd, 0.45); if (!n++) say(w, g, one(['Oi! Truce!', 'That\u2019s cheating!', 'You said ten seconds!'], g.id + w.tick)); } return; }
+  if (off || h.st === 'dead' || w.over) { w.truce = null; if (off) fx(w, 'broken', h.x, h.y - 2); let n = 0; for (const g of l) { g.truce = 0; if (g === off || !upright(g) || g.st !== 'calm') continue; g.aware = 1; spot(w, g); g.cd = Math.max(g.cd, 0.45); if (!n++) say(w, g, one(['Oi! Truce!', 'That\u2019s cheating!', 'We shook on it!'], g.id + w.tick)); } return; }
   if (q.t <= 0) { w.truce = null; fx(w, 'timeup', h.x, h.y - 2); let n = 0; for (const g of l) { g.truce = 0; if (clear(w, g.x, g.y - 1.5, h.x, h.y - 0.9)) { g.aware = 1; g.f = Math.sign(h.x - g.x) || g.f; spot(w, g); g.cd = Math.max(g.cd, T.truceGrace); } else Object.assign(g, { st: 'search', job: 'none', t: 0, urge: 1, delay: 0.7, wary: 1, tx: h.x, ty: h.y }); if (!n++) say(w, g, one(['Right. Where were we?', 'Back to it, then.', 'No hard feelings.'], g.id + w.tick)); } return; }
   for (const g of w.guards) if (within(w, g)) pause(w, g);
-  if ((q.said -= DT) <= 0) { const near = l.filter((g) => g.stair < 0).sort((a, b) => a.told - b.told || Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; q.said = 1.5; if (near) { near.told = w.tick; say(w, near, one(SMALL, near.id * 3 + Math.floor(w.tick / 90))); } }
+  { const can = (g: Guard) => g.stair < 0 && Math.abs(g.vx) < 0.1 && Math.abs(g.y - h.y) < 7, on = w.guards[q.busk]; if (!on || on.truce <= 0 || !can(on)) q.busk = l.length > (q.ball ? 2 : 1) ? l.filter(can).sort((a, b) => Math.abs(b.y - h.y) < 0.5 === Math.abs(a.y - h.y) < 0.5 ? b.id - a.id : Math.abs(a.y - h.y) - Math.abs(b.y - h.y))[0]?.id ?? -1 : -1; }
+  if ((q.next -= DT) <= 0 && q.n < CAROL.length) { const g = w.guards[q.busk]; q.next += CAROL[q.n] * 0.4; if (g) fx(w, 'carol', g.x + g.f * 0.2, g.y - 1.75, q.n, g.id); q.n++; }
+  if ((q.said -= DT) <= 0) { const near = l.filter((g) => g.stair < 0 && g.id !== q.busk).sort((a, b) => a.told - b.told || Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0]; q.said = 1.5; if (near) { near.told = w.tick; say(w, near, one(SMALL, near.id * 3 + Math.floor(w.tick / 90))); } }
   const b = q.ball; if (!b) return; b.vx *= 1 - 0.55 * DT; if (Math.abs(b.vx) < 0.15) b.vx = 0; const X = b.x + b.vx * DT; if (!free(w, X, b.y - 0.02, 0.3)) { b.vx *= -0.7; b.by = -1; } else b.x = X; for (let i = 0; i < 6 && !under(w, b.x, b.y); i++) b.y += 0.1; if (!under(w, b.x, b.y)) b.by = -1; if (Math.abs(h.x - b.x) < 0.45 && Math.abs(h.y - b.y) < 0.4 && Math.abs(h.vx) > 1 && Math.abs(b.vx) < 9) { b.vx = h.vx * 1.5; b.by = -1; fx(w, 'kick', b.x, b.y - 0.15, Math.sign(h.vx)); }
 }
 
@@ -148,22 +153,23 @@ export const posing = (w: World, by?: Guard) => w.guards.some((g) => g.pose > 0 
 function fawning(w: World, g: Guard) {
   const h = w.hero; g.vx = 0; g.aimT = 0; g.t = 0;
   if (g.scroll > 0) { if ((g.scroll -= DT) <= 0) { g.scroll = 0; g.waitT = 0.5; g.aware = 0; say(w, g, one(['That came out well.', 'Nice.', 'I look awful.'], g.id + w.tick)); } return; }
-  if (g.st !== 'calm' || h.st === 'dead') { g.fan = g.pose = 0; return; } const l = w.guards.filter((o) => o.fan > 0 && o.st === 'calm'), n = l.indexOf(g), s = n % 2 ? -1 : 1, first = Math.sign(l[0].x - h.x) || 1, X = h.x + first * s * (0.72 + Math.floor(n / 2) * 0.55); g.fan = Math.max(g.fan - DT, g.pose > 0 ? DT : 0); if (g.fan <= 0) { g.waitT = 1; return; }
+  if (g.st !== 'calm' || h.st === 'dead') { g.fan = g.pose = 0; return; } const l = w.guards.filter((o) => o.fan > 0 && o.st === 'calm'), n = l.indexOf(g), first = Math.sign(l[0].x - h.x) || 1, far = h.x - first * (0.62 + (n - 1) * 0.5), X = !n ? h.x + first * 0.72 : open(w, h.x, h.y, far) ? far : h.x + first * (0.42 - n * 0.3); // nobody stands in front of the camera g.fan = Math.max(g.fan - DT, g.pose > 0 ? DT : 0); if (g.fan <= 0) { g.waitT = 1; return; }
   if (g.pose > 0) {
-    if (Math.abs(g.x - h.x) > 2.2 || Math.abs(g.y - h.y) > 0.6 || h.nook >= 0 || h.booth > 0) { g.pose = 0; say(w, g, 'You blinked.'); return; } g.pose += DT; g.f = Math.sign(h.x - g.x) || g.f; if (g.pose < T.fanPose) return; g.fan = g.pose = 0; g.scroll = T.fanScroll; if (n > 0) return; fx(w, 'snapped', g.x, g.y - 1.6, g.f, g.id);
+    if (Math.abs(g.x - h.x) > 2.2 || Math.abs(g.y - h.y) > 0.6 || h.nook >= 0 || h.booth > 0) { g.pose = 0; say(w, g, 'You blinked.'); return; } g.pose += DT; g.f = Math.sign(h.x - g.x) || g.f; if (g.pose < T.fanPose) return; if (n > 0) return; for (const o of l) if (o.pose > 0) { o.fan = o.pose = 0; o.scroll = T.fanScroll; } fx(w, 'photo', g.x, g.y - 1.6, g.f, g.id);
     if (has(w, 'fan.flash')) for (const o of w.guards) if (fair(w, o) && o !== g && o.fan <= 0 && o.scroll <= 0 && o.st !== 'yield' && Math.hypot(o.x - h.x, o.y - h.y) < 12 && clear(w, h.x, h.y - 1.6, o.x, o.y - 1.5)) { stun(o, 4); fx(w, 'curious', o.x, o.y, 0, o.id); } return;
   }
-  if (goTo(w, g, X, h.y, T.thugRun, 0.16) || (Math.abs(g.x - h.x) < 0.95 && Math.abs(g.y - h.y) < 0.3 && Math.abs(h.vx) < 0.5)) { g.vx = 0; g.f = Math.sign(h.x - g.x) || g.f; if (Math.abs(g.y - h.y) < 0.4 && h.st === 'ground') { g.pose = DT; if (n === 0) { fx(w, 'posed', g.x, g.y - 1.7, 0, g.id); const o = w.guards.find((p) => p.st === 'fight' && p.kind !== 'thug' && p.seen); say(w, o ?? g, o ? one(['Get out of the way!', 'Not now, Kevin!', 'Are you serious?'], o.id) : one(['Say cheese.', 'Do the pose.', 'Big smile.'], g.id + w.tick)); } } return; }
+  if (goTo(w, g, X, h.y, T.thugRun, 0.16) || ((n === 0 || g.fan < T.fanTime - 4.5) && Math.abs(g.x - h.x) < 0.95 && Math.abs(g.y - h.y) < 0.3 && Math.abs(h.vx) < 0.5)) { g.vx = 0; g.f = Math.sign(h.x - g.x) || g.f; if (Math.abs(g.y - h.y) < 0.4 && h.st === 'ground') { g.pose = DT; if (n === 0) { fx(w, 'posed', g.x, g.y - 1.7, 0, g.id); const o = w.guards.find((p) => p.st === 'fight' && p.kind !== 'thug' && p.seen); say(w, o ?? g, o ? one(['Get out of the way!', 'Not now, Kevin!', 'Are you serious?'], o.id) : one(['Say cheese.', 'Do the pose.', 'Big smile.'], g.id + w.tick)); } } return; }
 }
 
 // ---------------------------------------------------------------- a poltergeist
 
 type Box = { x0: number; x1: number; y0: number; y1: number; room: number };
 const inside = (q: { x0: number; x1: number; y0: number; y1: number }, g: { x: number; y: number }) => g.x > q.x0 - 0.2 && g.x < q.x1 + 0.2 && g.y > q.y0 + 0.4 && g.y < q.y1 + 0.35;
-/** The room you're pointing at, or if there isn't one, whatever's about there. */
+/** The room you're pointing at, or if there isn't one, whatever's about there. Point past the end of the building and it's the last one on the way. */
 export function hauntAt(w: World, dx: number, dy: number): Box | null {
-  const h = w.hero, m = Math.hypot(dx, dy) || 1, k = Math.min(1, T.hauntReach / m), X = h.x + dx * k, Y = h.y - 1.1 + dy * k, i = roomAt(w.lv, X, Y), r = w.lv.rooms[i]; if (r) return { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1, room: i };
-  const s = w.lv.spans[spanOf(w, X, Y)]; return !s || X < s.x0 - 0.6 || X > s.x1 + 0.6 || s.y < Y - 0.6 || s.y > Y + 4 ? null : { x0: Math.max(s.x0, X - 4.5), x1: Math.min(s.x1, X + 4.5), y0: s.y - 3, y1: s.y, room: -1 };
+  const h = w.hero, m = Math.hypot(dx, dy) || 1, k = Math.min(1, T.hauntReach / m), X = h.x + dx * k, Y = h.y - 1.1 + dy * k, at = (u: number): Box | null => { const i = roomAt(w.lv, h.x + dx * k * u, h.y - 1.1 + dy * k * u), r = w.lv.rooms[i]; return r ? { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1, room: i } : null; }, there = at(1); if (there) return there;
+  const s = w.lv.spans[spanOf(w, X, Y)]; const q = !s || X < s.x0 - 0.6 || X > s.x1 + 0.6 || s.y < Y - 0.6 || s.y > Y + 4 ? null : { x0: Math.max(s.x0, X - 4.5), x1: Math.min(s.x1, X + 4.5), y0: s.y - 3, y1: s.y, room: -1 };
+  if (q && things(w.lv).some((o) => o.x > q.x0 && o.x < q.x1 && o.y1 > q.y0 && o.y0 < q.y1)) return q; for (let u = 0.95; u > 0.1; u -= 0.05) { const o = at(u); if (o) return o; } return q;
 }
 export const hauntMen = (w: World, q: Box) => w.guards.filter((g) => fair(w, g) && !g.tail && g.stair < 0 && g.shy <= 0 && !gripped(g) && g.st !== 'stun' && g.st !== 'yield' && inside(q, g));
 /** Anywhere but here: the nearest place he can walk to. */
@@ -179,7 +185,7 @@ const MOVES = ['It moved! It moved!', 'Not paid enough for this.', 'Mum!', 'I kn
 function stepHaunt(w: World) {
   const q = w.haunt; if (!q) return; const age = T.hauntTime - q.t; q.t -= DT; if (q.t <= 0 || w.over) { w.haunt = null; return; } if (age < 0.35) return; // it gives them a moment to look round
   const l = hauntMen(w, q); let n = 0; for (const g of l) { scare(w, g, q); if (n++ < 2 && age < 1) say(w, g, one(MOVES, g.id + w.tick + n)); }
-  const din = w.din, all = things(w.lv).filter((t) => t.x > q.x0 && t.x < q.x1 && t.y1 > q.y0 && t.y0 < q.y1); if (w.tick % 17 === 0 && all.length) { const t = one(all, w.tick / 17 + w.tick * 0.37), d = (w.tick / 17) % 2 < 1 ? 1 : -1; if (whole(w, t)) harm(w, t, t.k === 'lamp' ? 1 : 2, d * 8, -5, true); fx(w, 'rattle', t.x, (t.y0 + t.y1) / 2, t.i); } w.din = din; // nobody comes to look. They know what it is
+  const din = w.din, all = things(w.lv).filter((t) => t.x > q.x0 && t.x < q.x1 && t.y1 > q.y0 && t.y0 < q.y1); if (w.tick % 17 === 0 && all.length) { const t = one(all, w.tick / 17 + w.tick * 0.37), d = (w.tick / 17) % 2 < 1 ? 1 : -1; if (whole(w, t)) harm(w, t, t.k === 'lamp' ? 1 : 2, d * 8, -5, true); fx(w, 'judder', t.x, (t.y0 + t.y1) / 2, t.i); } w.din = din; // nobody comes to look. They know what it is
   if (has(w, 'haunt.last') && !q.done && age > 0.9) { const left = w.guards.filter((g) => fair(w, g) && g.shy > 0 && g.stair < 0 && inside(q, g)); if (left.length === 1 || age > 2.4) { const g = left[0]; q.done = true; if (!g) return; const t = all.filter((o) => o.k !== 'lamp' && Math.abs(o.y1 - g.y) < 1).sort((a, b) => Math.abs(a.x - g.x) - Math.abs(b.x - g.x))[0], d = t ? Math.sign(g.x - t.x) || 1 : g.f; fx(w, 'hurled', t ? t.x : g.x - d * 3, g.y - 1.2, t ? t.i : -1, g.id); if (t) harm(w, t, 9, d * 13, -5, true); w.din = din; ram(w, g, d * 11, -4); } }
 }
 
@@ -238,7 +244,7 @@ export function tucked(w: World, c: Cmd): Cmd {
 
 /** Which floor, from which side, how far, and who's in the way. */
 export function craneAt(w: World, dx: number, dy: number): { x0: number; X: number; y: number; side: number; ids: number[]; hosts: number[]; you: boolean } | null {
-  if (w.ball || w.lv.out?.road) return null; const h = w.hero, B = w.lv.building, side = dx >= 0 ? 1 : -1, P = h.x + dx, s = w.lv.spans[spanOf(w, P, h.y - 1.1 + dy)]; if (!s) return null; const e = side > 0 ? B.x1 : B.x0, y = s.y, x0 = e + side * 1.6; let X = has(w, 'crane.far') ? (side > 0 ? B.x0 : B.x1) - side * 1.6 : clamp(P, B.x0 + 1, B.x1 - 1); if ((e - X) * side < 0.6) return null;
+  if (w.ball || w.lv.out?.road) return null; const h = w.hero, B = w.lv.building, side = dx >= 0 ? 1 : -1, P = clamp(h.x + dx, B.x0 + 1, B.x1 - 1), s = w.lv.spans[spanOf(w, P, h.y - 1.1 + dy)]; if (!s) return null; const e = side > 0 ? B.x1 : B.x0, y = s.y, x0 = e + side * 1.6; let X = has(w, 'crane.far') ? (side > 0 ? B.x0 : B.x1) - side * 1.6 : P; if ((e - X) * side < 0.6) return null;
   for (let x = e; (x - X) * side > 0; x -= side * 0.3) if (w.lv.solids.some((q) => q.k !== 'wall' && q.k !== 'slab' && x + 0.9 > q.x0 && x - 0.9 < q.x1 && y - 2.2 < q.y1 && y - 0.5 > q.y0)) { X = x + side * 0.6; break; } if ((e - X) * side < 0.6) return null;
   const hit = (o: { x: number; y: number }) => Math.abs(o.y - y) < 1.2 && o.x > Math.min(x0, X) - 1 && o.x < Math.max(x0, X) + 1; return { x0, X, y, side, ids: w.guards.filter((g) => fair(w, g) && hit(g)).map((g) => g.id), hosts: w.hostages.filter((q) => (q.st === 'held' || q.st === 'free') && hit(q)).map((q) => q.id), you: hit(h) };
 }
