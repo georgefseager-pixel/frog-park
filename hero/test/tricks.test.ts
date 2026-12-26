@@ -31,3 +31,13 @@ describe('tricks', () => {
     expect(bent).toBeGreaterThan(80); expect(saw).toBe(0); expect(said).toContain('pocket'); expect(w.money).toBeNull(); expect(w.guards[0].st).toBe('calm');
   });
 });
+describe('disguise', () => {
+  it('leaves him in his underwear, and takes the nearest one who\u2019s still got a suit', () => {
+    const w = room(['guise'], [[14.8, { st: 'ko' }], [15.4, { st: 'ko', look: 'thug', kind: 'thug' }]]); run(w, { pick: 'guise' }, 2); expect(w.hero.guise).toBeGreaterThan(0); expect(w.hero.garb).toBe(0); expect(w.guards[0].robbed).toBe(true);
+    w.hero.guise = 0; run(w, { pick: 'guise' }, 2); expect(w.hero.garb).toBe(1); expect(w.guards[1].robbed).toBe(true);
+  });
+  it('whoever finds him wants to know about the trousers', () => {
+    const w = room(['guise'], [[14.8, { st: 'ko', robbed: true }], [19, { f: -1, a: 12, b: 20, waitT: 0 }]]); w.hero.x = w.hero.px = 24.5; w.hero.hid = 99; expect(run(w, {}, 300)).toContain('Where are his trousers?');
+  });
+  it('without a body it\u2019s whatever he had with him', () => { const w = room(['guise'], [], ['guise.quick']); run(w, { pick: 'guise' }, 2); expect(w.hero.guise).toBeGreaterThan(0); expect(w.hero.garb).toBe(-1); });
+});

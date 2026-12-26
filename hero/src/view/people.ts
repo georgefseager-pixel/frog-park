@@ -180,6 +180,12 @@ const keep = (k: string, make: () => Outfit) => { let o = kept.get(k); if (!o) k
 /** Which clothes. Two of them the same is allowed; ten of them isn't. */
 export const guardWear = (look: Kind, id: number) => keep(look + (id % 12), () => KINDS[look](id, TONES[(id * 5 + 2) % 6], HAIRS[(id * 3 + 1) % 5]));
 export const copWear = (id: number, vest = true) => keep('cop' + (id % 12) + vest, () => cop(id, TONES[(id * 5 + 1) % 6], HAIRS[(id * 2 + 1) % 5], vest));
+/** What he had on underneath. */
+export const barely = (o: Outfit, k: string, id: number): Outfit => keep('bare' + k + (id % 12), () => {
+  const t = o.skin.head, s = [0xf1ede2, 0xbfe0ff, 0xffd1dc, 0xd8f0c4][id % 4], q = [0xd0323f, 0x2f6fd8, 0xd0323f, 0x2f8f46][id % 4];
+  return { ...o, coat: undefined, skin: { ...o.skin, near: t, far: dark(t, 0.28), body: WHITE, leg: t, legFar: dark(t, 0.28), boot: 0x2a2738, hand: t, bare: true, bulk: Math.min(o.skin.bulk, 1.15) },
+    hat: undefined, under: o.under ?? ((h) => hair.short(h, o.hair)), chest: (c) => { c.p(t, -0.13, 1.04, 0.16, 1.02, 0.17, 0.86, 0.09, 0.74, 0.0, 0.8, -0.05, 0.98).l(0.03, WHITE, 0.02, 1.0, 0.03, 0.8).p(s, -0.18, -0.2, -0.165, 0.15, 0.165, 0.15, 0.2, -0.2, 0.05, -0.2, 0.01, -0.1, -0.03, -0.2).l(0.035, dark(s, 0.3), -0.165, 0.15, 0.165, 0.15); for (const [u, v] of [[-0.1, 0.05], [0.02, 0.02], [0.12, 0.07], [-0.08, -0.12], [0.12, -0.1]]) c.c(u, v, 0.022, q); } };
+});
 export const bossWear = (v?: FoeId | null) => (v ? FOE[v] : BOSS);
 
 // ---- Everybody else ----

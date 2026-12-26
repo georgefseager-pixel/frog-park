@@ -12,7 +12,11 @@ export const ARMED: Kind[] = ['gun', 'thug', 'shot', 'look', 'taker', 'snipe'], 
 
 const INK = 0x11131b, mix = (a: number, b: number, t: number) => { const f = (s: number) => Math.round(lerp((a >> s) & 255, (b >> s) & 255, t)) << s; return f(16) | f(8) | f(0); };
 /** Small things, drawn about their middles: `u` along, `v` up, in metres, and a size up from life so you can tell what they are. */
-const THINGS: Record<string, (q: Pin, t: number) => void> = {
+const THINGS: Record<string, (q: Pin, t: number, s: number) => void> = {
+  jacket: (q, t, s) => { // on its way off, and then in a heap
+    const b = Math.sin(t * 13) * 0.05, d = (s >> 1) & 0x7f7f7f; if (t === 0) { q.p(d, -0.36, -0.12, -0.3, -0.05, -0.12, 0.03, 0.05, 0.05, 0.2, -0.01, 0.36, -0.12).p(s, -0.3, -0.12, -0.2, -0.04, -0.04, 0.02, 0.1, -0.02, 0.22, -0.12).l(0.02, d, -0.14, -0.1, -0.02, -0.02); return; }
+    q.l(0.1, d, 0.13, 0.17, 0.32, 0.04 - b, 0.36, -0.15 + b).p(s, -0.18, 0.2, -0.05, 0.25, 0.06, 0.25, 0.18, 0.2, 0.2 + b, -0.28, -0.21 + b, -0.28).p(d, -0.05, 0.25, 0.06, 0.25, 0.02, 0.0).l(0.018, d, 0.02, 0.02, 0.0, -0.28).l(0.11, s, -0.14, 0.17, -0.33, 0.05 + b, -0.4, -0.13 - b);
+  },
   mug: (q) => q.o(0.15, 0, 0.07, 0.035, 0xe8edf6).p(0xf4f7fc, -0.12, 0.15, 0.12, 0.15, 0.11, -0.15, -0.11, -0.15).p(0x4a2c1c, -0.1, 0.15, 0.1, 0.15, 0.1, 0.115, -0.1, 0.115).p(0xe0483a, -0.115, 0.03, 0.115, 0.03, 0.11, -0.05, -0.11, -0.05),
   stapler: (q) => q.p(0x2a2f3c, -0.24, -0.1, 0.22, -0.1, 0.22, -0.05, -0.24, -0.04).p(0xe0483a, -0.24, -0.02, -0.2, 0.09, 0.24, 0.05, 0.25, -0.03, 0.1, -0.03, -0.14, -0.04).p(0xd7deea, 0.12, -0.03, 0.24, -0.03, 0.24, -0.05, 0.12, -0.05),
   phone: (q) => q.p(0x2a2f3c, -0.2, -0.12, 0.2, -0.12, 0.14, 0.05, -0.14, 0.05).p(0x9aa6bc, -0.08, -0.06, 0.08, -0.06, 0.06, 0.02, -0.06, 0.02).l(0.08, 0x3b4254, -0.2, 0.11, 0.2, 0.11).l(0.1, 0x3b4254, -0.2, 0.09, -0.19, 0.06).l(0.1, 0x3b4254, 0.2, 0.09, 0.19, 0.06),
@@ -110,20 +114,20 @@ export class Flair {
       q.t += dt; const f = o.floor(q.x, q.y - 0.05), half = q.what === 'arm' ? 0.03 : q.what === 'coin' || q.what === 'slug' ? 0.045 : 0.12;
       if (q.up > 0) { q.up -= dt; const y = f - q.high + Math.sin(this.time * 1.7 + q.ph) * 0.1; q.vy += ((y - q.y) * 5 - q.vy * 3) * dt; q.vx *= Math.exp(-dt); q.x += q.vx * dt; q.y += q.vy * dt; q.r += q.vr * dt; }
       else {
-        q.vy += (q.what === 'paper' ? 7 : 20) * dt; if (q.what === 'paper' && q.vy > 0) { q.vy = Math.min(q.vy, 1.1 + Math.sin(this.time * 5 + q.ph) * 0.5); q.vx += Math.sin(this.time * 3.4 + q.ph) * 6 * dt; } const X = q.x + q.vx * dt; if (o.solid(X, q.y - 0.02)) { q.vx *= -0.35; q.vr *= -0.6; } else q.x = X; q.y += q.vy * dt; q.r += q.vr * dt;
-        if (q.y > f - half && q.vy > 0) { const hard = q.vy; q.y = f - half; if (hard > 1.4 && q.hits++ < 4) { o.sound(q.what === 'coin' ? 'ting' : q.what === 'slug' ? 'tink' : RINGS.has(q.what) ? 'clank' : q.what === 'paper' || q.what === 'pen' ? '' : 'thunk', hard); q.vy = -hard * (q.what === 'coin' ? 0.52 : 0.3); q.vx *= 0.62; q.vr *= -0.45; } else { q.vy = 0; q.vx *= Math.exp(-dt * (q.what === 'coin' ? 1.4 : 9)); q.vr = 0; const flat = q.what === 'coin' ? 0 : Math.round(q.r / Math.PI) * Math.PI; q.r += (flat - q.r) * (1 - Math.exp(-dt * 14)); } }
+        q.vy += (q.what === 'paper' ? 7 : q.what === 'jacket' ? 12 : 20) * dt; if (q.what === 'paper' && q.vy > 0) { q.vy = Math.min(q.vy, 1.1 + Math.sin(this.time * 5 + q.ph) * 0.5); q.vx += Math.sin(this.time * 3.4 + q.ph) * 6 * dt; } const X = q.x + q.vx * dt; if (o.solid(X, q.y - 0.02)) { q.vx *= -0.35; q.vr *= -0.6; } else q.x = X; q.y += q.vy * dt; q.r += q.vr * dt;
+        if (q.y > f - half && q.vy > 0) { const hard = q.vy; q.y = f - half; if (hard > 1.4 && q.hits++ < 4) { o.sound(q.what === 'coin' ? 'ting' : q.what === 'slug' ? 'tink' : RINGS.has(q.what) ? 'clank' : q.what === 'paper' || q.what === 'pen' || q.what === 'jacket' ? '' : 'thunk', hard); q.vy = -hard * (q.what === 'coin' ? 0.52 : 0.3); q.vx *= 0.62; q.vr *= -0.45; } else { q.vy = 0; q.vx *= Math.exp(-dt * (q.what === 'coin' ? 1.4 : 9)); q.vr = 0; const flat = q.what === 'coin' || q.what === 'jacket' ? 0 : Math.round(q.r / Math.PI) * Math.PI; q.r += (flat - q.r) * (1 - Math.exp(-dt * 14)); } }
       }
-      const a = Math.min(1, (q.max - q.t) * 3); if (a > 0) this.one(g, q.what, q.s, q.x, q.y, q.r, a, q.z);
+      const a = Math.min(1, (q.max - q.t) * 3); if (a > 0) this.one(g, q.what, q.s, q.x, q.y, q.r, a, q.z, q.what === 'jacket' && q.vy === 0 && q.up <= 0 ? 0 : this.time);
     }
     this.loose = this.loose.filter((q) => q.t < q.max);
     // stopped dead, a yard from his nose, and wondering what to do about it
     for (const q of this.caught) { q.t += real; const R = 1.13 - 0.3 * Math.exp(-q.t * 7) * Math.abs(Math.cos(q.t * 16)), a = q.a, x = o.mid[0] + Math.cos(a) * R, y = o.mid[1] + Math.sin(a) * R; if (q.t < 0.35) { const k = q.t / 0.35; for (const m of [1, 0.55]) g.ellipse(x * S, y * S, (0.1 + k * 0.42 * m) * S, (0.1 + k * 0.42 * m) * S).stroke({ width: 5 * (1 - k), color: 0xe6f6ff, alpha: 1 - k }); } this.one(g, 'slug', 0, x, y, -a + Math.PI + Math.sin(q.t * 40 + q.spin) * 0.25 * Math.exp(-q.t * 3), 1, 1.6); }
   }
-  private one(g: Graphics, what: string, s: number, x: number, y: number, r: number, a: number, z: number) {
+  private one(g: Graphics, what: string, s: number, x: number, y: number, r: number, a: number, z: number, t = this.time) {
     const X = x * S, Y = y * S, c = Math.cos(r) * z, n = Math.sin(r) * z; if (what === 'arm') { const h = c / z, v = -n / z; weapon(g, HELD[ARMED[s]] ?? 'pistol', X - h * MID[s] * S, Y - v * MID[s] * S, h, v, 1, a); return; }
     if (what === 'coin') { const w = Math.abs(Math.cos(r * 1.7)); g.ellipse(X, Y, Math.max(1.6, w * 6.5) * z, 6.5 * z).fill({ color: 0xffd34d, alpha: a }).stroke({ width: 1.6, color: 0x8a5a10, alpha: a }); if (w > 0.5) g.ellipse(X - 1, Y - 1, w * 3 * z, 3 * z).fill({ color: 0xfff3b8, alpha: a }); return; }
     if (what === 'glob') { g.circle(X, Y, 7 * z).fill({ color: 0x8a1020, alpha: a }).circle(X - 1.5, Y - 1.5, 4 * z).fill({ color: 0xff3b4e, alpha: a }); return; }
-    THINGS[what]?.(new Pin(g, (u, v) => [X + (u * c - v * n) * S, Y - (u * n + v * c) * S], undefined, a, S * z), this.time);
+    THINGS[what]?.(new Pin(g, (u, v) => [X + (u * c - v * n) * S, Y - (u * n + v * c) * S], undefined, a, S * z), t, s);
   }
 }
 
