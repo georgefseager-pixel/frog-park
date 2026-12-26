@@ -15,7 +15,7 @@ const set = (q: Goat, st: Goat['st']) => { q.st = st; q.t = 0; };
 const spent = (q: Goat, st: Goat['st']) => { q.n--; q.dull = 0; set(q, q.n > 0 ? st : 'lie'); };
 /** He goes flying, and everybody who saw it decides to keep very still. */
 function butt(w: World, q: Goat, g: Guard, f: number) {
-  fx(w, 'butt', g.x, g.y - 0.7, f, g.id); noise(w, g.x, g.y, 7, 'scuffle'); ram(w, g, f * 13, -5); if (down(g)) g.found = true; let told = false;
+  fx(w, 'butt', g.x, g.y - 0.7, f, g.id); noise(w, g.x, g.y, 7, 'scuffle'); ram(w, g, f * 13, -5); g.gored = down(g); let told = false;
   for (const o of w.guards) if (o !== g && fair(w, o) && !o.cop && ['calm', 'curious', 'search'].includes(o.st) && Math.abs(o.y - q.y) < 1 && Math.abs(o.x - q.x) < 11 && clear(w, q.x, q.y - 0.8, o.x, o.y - 1.4)) { Object.assign(o, { st: 'calm', job: 'none', urge: 0, waitT: 3, wise: true, vx: 0, f: Math.sign(q.x - o.x) || o.f }); if (!told) { told = true; say(w, o, ['Nobody move.', 'Don\u2019t look at it.', 'Nice goat.'][w.tick % 3]); } }
 }
 /** Straight into you. It's only a goat, but you'll be going some way. */

@@ -8,7 +8,8 @@ const LINES: Record<string, [By, number, ...string[]]> = {
   abduct: ['it', 1.1, 'I knew it!', 'They took him!'],
   grow: ['him', 0.7, 'What\u2019s he been eating?', 'That\u2019s not fair.'],
   shrink: ['him', 0.5, 'He\u2019s tiny!'],
-  wolf: ['it', 0.35, 'Is that a wolf?', 'Sit! SIT!'],
+  wolf: ['it', 0.35, 'Is that a wolf?', 'Sit! SIT!'], haul: ['it', 0.5, 'Drop him! DROP!', 'It\u2019s got Kevin!'], yanked: ['it', 0.7, 'They were always close.'], hung: ['it', 0.8, 'How are we getting him down?'], twinkle: ['it', 0.7, 'He owed me a tenner.'],
+  peace: ['him', 0.3, 'He\u2019s not even armed.', 'I can\u2019t shoot him. Look at him.'],
   bees: ['it', 0.7, 'Don\u2019t bring them over here!', 'I\u2019m allergic!'],
   blink: ['him', 0.7, 'He was just there!'], shadow: ['him', 0.7, 'He was just there!'],
   swapped: ['it', 0.7, 'How did you get over there?'],
@@ -59,6 +60,7 @@ function news(w: World): Gab | null {
     let k: string = e.name, id = e.g ?? -1; if (k === 'skid' && w.wet.some((q) => q.spill && Math.abs(q.x - e.x) < 1.2 && Math.abs(q.y - e.y) < 0.6)) k = 'spill'; if (k === 'blocked' && shot >= 0 && Math.abs(e.x - h.x) < 1.6) { k = h.field > 0 ? (has(w, 'field.back') ? '' : 'bubble') : h.suit > 0 || h.kit.includes('skin') ? 'tough' : ''; id = shot; } else if (k === 'ice') { const g = w.guards.find((o) => o.ice > 0 && !down(o) && Math.hypot(o.x - h.x, o.y - h.y) < 9); if (!g) continue; k = 'frozen'; id = g.id; } else if (k === 'lift') id = w.guards.find((o) => o.float > 0 && !down(o))?.id ?? -1; else if (k === 'huff') id = w.guards.find((o) => o.st === 'stun' && !down(o) && Math.abs(o.x - h.x) < 9 && Math.abs(o.y - h.y) < 1)?.id ?? -1; else if (id < 0) id = by(e.x, e.y + (k === 'skid' ? -1 : 0));
     if (k === 'zapped' && h.kit.includes('volt')) k = 'volt'; else if (k === 'volt' || (k === 'swapped' && Math.hypot(e.x - h.x, e.y + 1 - h.y) < 0.6)) continue; if (!LINES[k] || (LINES[k][0] === 'self' && id < 0)) continue; const q = on(k, e.x, e.y, id); if (q) return q;
   }
+  if (w.titles.includes('pacifist')) for (const g of w.guards) if (g.st === 'fight' && !g.cop && g.kind !== 'thug' && g.aimT > 0.05) { const q = on('peace', g.x, g.y, g.id); if (q) return q; }
   if (h.haste > 0 || h.hid > 0) for (const g of w.guards) if ((g.st === 'calm' || (h.haste > 0 && (g.st === 'curious' || g.st === 'search'))) && Math.abs(g.x - h.x) < 0.6 && Math.abs(g.y - h.y) < 0.5) { const q = on(h.haste > 0 ? 'gust' : 'sniff', g.x, g.y, g.id); if (q) return q; } return null;
 }
 export function gossip(w: World) {

@@ -52,9 +52,9 @@ describe('holding someone up', () => {
     const v = thug(false); while (Math.abs(v.guards[1].x - v.hero.x) > 1.8) step(v, N); step(v, { ...N, draw: true }); run(v, 1); expect(v.guards[1].st).not.toBe('yield'); expect(v.hero.wounds).toBeGreaterThan(0);
   });
   it('men with guns shoot back instead', () => { const w = put(only('mercer', 2), 4, F[1]); w.hero.gun = true; Object.assign(w.guards[2], { x: 9, f: -1, waitT: 99 }); run(w, 2.5); expect(w.hero.wounds).toBeGreaterThan(0); });
-  it('a man who has given up can still be shot, or untied by a friend', () => {
+  it('a man who has given up can still be shot, and a friend can\u2019t get the ties off him', () => {
     const w = thug(); run(w, 2); step(w, { ...N, shoot: [-1, 0] }); expect(w.guards[1].st).toBe('dead');
-    const v = put(only('flats', 1, 2), 30, -6.5); Object.assign(v.guards[1], { st: 'ko', tied: true, found: false, x: 3 }); Object.assign(v.guards[2], { x: 5.8, y: F[1], top: F[1], homeY: F[1], a: 5.8, b: 5.8, f: -1, waitT: 99 }); run(v, 6); expect(v.guards[1].st).not.toBe('ko'); expect(v.guards[1].tied).toBe(false);
+    const v = put(only('flats', 1, 2), 30, -6.5); Object.assign(v.guards[1], { st: 'ko', tied: true, found: false, x: 3 }); Object.assign(v.guards[2], { x: 5.8, y: F[1], top: F[1], homeY: F[1], a: 5.8, b: 5.8, f: -1, waitT: 99 }); const said: string[] = []; for (let i = 0; i < 480; i++) { step(v, N); for (const e of v.ev) if (e.k === 'say') said.push(e.text); } expect([v.guards[1].st, v.guards[1].tied]).toEqual(['ko', true]); expect(said.some((t) => /scissors|knots/.test(t))).toBe(true);
   });
   it('replays exactly', () => { const r = new Recorder('flats'), cmds: Cmd[] = [{ ...N, draw: true }, N, { ...N, shoot: [-0.9, 0.123456789] }]; cmds.forEach((c) => r.push(c)); expect(load(r.save()).cmds).toEqual(cmds); });
 });

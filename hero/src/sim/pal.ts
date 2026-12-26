@@ -56,7 +56,7 @@ function follow(w: World, p: Pal) {
     if (g) {
       p.off ??= { x: p.x, y: p.y }; if (trouble(w, p)) p.shown = 4; if (Math.abs(g.x - p.x) > 0.75) { run(w, p, g.x, trouble(w, p) ? 5.4 : 3.4); return; }
       p.f = Math.sign(g.x - p.x) || p.f; if (p.cd > 0) return; p.cd = 0.7; const cold = g.st !== 'fight'; fx(w, 'palhit', p.x, p.y - 0.9); fx(w, 'punch', g.x, g.y - 1.1, 1, g.id); noise(w, g.x, g.y, cold ? 3 : 5, 'scuffle', g.id); g.vx = p.f * 2; if (p.sort === 'cop') baton(w, g); else clout(w, g, cold, w.lead > 1);
-      if (!upright(g)) { p.on = -1; if (has(w, 'side.tidy') && g.st === 'ko') { g.tied = g.found = true; } } return;
+      if (!upright(g)) { p.on = -1; if (has(w, 'side.tidy') && g.st === 'ko') g.tied = true; } return;
     }
     if (p.off) { if (Math.abs(p.off.y - p.y) > 0.5 || Math.abs(p.off.x - p.x) < 0.15 || !walkable(w, p.x, p.off.x, p.y)) p.off = null; else { run(w, p, p.off.x, 5); return; } }
   }

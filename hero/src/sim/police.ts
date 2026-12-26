@@ -127,7 +127,7 @@ export function stepCop(w: World, g: Guard) {
   if (g.st === 'stun') return dazed(w, g);
   g.vx = 0; if (g.cd > 0) g.cd -= DT; const look = h.st === 'dead' ? 0 : sees(w, g); g.seen = look === 2; g.aware = clamp(g.aware + (look ? DT / (c.heat ? 0.3 : 0.6) : -DT * 0.4), 0, 1);
   const m = mood(w), dh = Math.hypot(h.x - g.x, h.y - g.y);
-  if (g.aware >= 1 && g.met !== m) { const first = g.met === 9 || m < g.met; if (first ? !w.guards.some((o) => o !== g && o.cop && o.met === m && Math.abs(o.x - g.x) < 5) : m > 0) say(w, g, first ? LINES[m][g.id % 2] : 'He\u2019s with us!'); g.met = m; if (m === 2) g.salute = 1.6; }
+  if (g.aware >= 1 && g.met !== m) { const first = g.met === 9 || m < g.met; if (first ? !w.guards.some((o) => o !== g && o.cop && o.met === m && Math.abs(o.x - g.x) < 5) : m > 0) say(w, g, first ? (m === -2 && w.titles.includes('badge') ? 'Taser! Taser!' : LINES[m][g.id % 2]) : 'He\u2019s with us!'); g.met = m; if (m === 2) g.salute = 1.6; }
   if (g.salute > 0) g.salute -= DT;
   const foe = nearest(g, w.guards.filter((o) => (o.mind > 0 ? o !== g && turned(o) : !o.cop && o.st !== 'yield' && o.st !== 'stun') && !standoff(w, o) && upright(o) && o.stair < 0 && spy(w, g, o, c.in && inside))), df = foe ? Math.hypot(foe.x - g.x, foe.y - g.y) : 99;
   const bare = g.kind === 'thug'; /* you've had his gun, so it'll have to be the cuffs */ if (!bare && m === -2 && look === 2 && g.aware >= 1 && dh < df) { g.lx = h.x; g.ly = h.y; g.quietT = 5; g.job = 'none'; aimAt(w, g, h.x, h.y - h.h * 0.55, 0, mate(w, g, h.x, h.y - 0.9)); return; }

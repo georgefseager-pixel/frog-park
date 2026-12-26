@@ -103,6 +103,7 @@ export class Sound {
       case 'hide': this.o('sine', 900, 200, 0.4, 0.14); this.n(0.4, 'bandpass', 2500, 400, 0.25); break;
       case 'unhide': this.o('sine', 200, 700, 0.25, 0.12); break;
       case 'blast': this.o('sine', 160, 26, 0.7, 1); this.n(0.5, 'lowpass', 3500, 90, 1); this.o('sawtooth', 300, 40, 0.3, 0.4); break;
+      case 'whump': this.o('sine', 110, 30, 0.32, 0.55); this.n(0.18, 'lowpass', 420, 80, 0.4); break;
       case 'blast2': this.o('sine', 200, 50, 0.3, 0.6); this.n(0.25, 'bandpass', 600, 1800, 0.5); break;
       case 'field': this.o('sine', 220, 440, 0.5, 0.2); this.o('sine', 330, 660, 0.6, 0.12); break;
       case 'slam': this.o('sine', 100, 24, 0.7, 1); this.n(0.4, 'lowpass', 1400, 80, 0.9); break;
@@ -184,6 +185,11 @@ export class Sound {
       case 'dread': for (let i = 0; i < 5; i++) this.o('sine', 1500 + i * 160, 1300 + i * 160, 0.13, 0.12, i * 0.05); this.o('sine', 220, 60, 1.2, 0.4, 0.1); break;
       case 'box': this.n(0.12, 'bandpass', 500, 260, 0.6); this.n(0.1, 'bandpass', 900, 400, 0.45, 0.13); this.o('triangle', 130, 80, 0.12, 0.35, 0.13); break;
       case 'unbox': this.n(0.16, 'bandpass', 380, 1400, 0.6); this.o('triangle', 90, 160, 0.1, 0.3); break;
+      case 'haul': for (let i = 0; i < 4; i++) this.o('sawtooth', 82 + r * 14 + (i % 2) * 9, 64, 0.17, 0.16, i * 0.19); break;
+      case 'hung': this.o('sawtooth', 210, 150, 0.16, 0.07); this.o('sawtooth', 165, 225, 0.22, 0.06, 0.15); this.n(0.08, 'lowpass', 900, 200, 0.5); break;
+      case 'yanked': this.n(0.2, 'bandpass', 500, 3400, 0.5, 1.6); this.o('triangle', 220, 880, 0.18, 0.22); break;
+      case 'twinkle': this.o('sine', 2600, 2600, 0.5, 0.12); this.o('sine', 3900, 3900, 0.35, 0.07, 0.07); break;
+      case 'upup': this.o('sine', 420, 2300, 0.55, 0.2); break;
       case 'bell': this.o('sine', 1318, 1310, 0.7, 0.3, 0.35); this.o('sine', 1046, 1040, 0.9, 0.3, 0.7); break;
       case 'huff': this.n(1.1, 'bandpass', 250, 1600, 1, 0.8); this.n(0.9, 'lowpass', 900, 200, 0.7, 1, 0.3); break;
       case 'herd': case 'mount': [0, 0.1, 0.2, 0.3, 0.4].forEach((t, i) => this.o('sawtooth', 415 - i * 14 + (i % 2) * 46, 372 - i * 14 + (i % 2) * 40, 0.13, 0.15, t)); break;
