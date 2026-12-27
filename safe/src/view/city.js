@@ -1,7 +1,7 @@
 // Bellwether Street: the ground, the buildings round it and everything standing in it. All of it is built
 // from shapes in code. Tiles are 1 unit; the middle of tile (x, z) is (x + 0.5, z + 0.5).
 import * as THREE from 'three';
-import { Build, box, cyl, ball, rock, pill, ring, slab, spin, board, rng } from './kit.js';
+import { Build, box, cyl, ball, rock, pill, ring, slab, spin, board, rng, free } from './kit.js';
 import { MAT, U, toon } from './shade.js'; import { scenery, MORE } from './scenery.js';
 
 const X0 = -8, Z0 = -8, AW = 36, AD = 44;
@@ -212,7 +212,7 @@ export function buildCity(level) {
   const D = level.handmade ? BELLWETHER : scenery(level), g = new THREE.Group(), out = { group: g, props: [], houses: [], glows: [], tops: [] }; U.uGrid.value.set(level.w, level.h);
   const LM = glowMap(D.pools, 12), SM = glowMap(D.spots, 12), more = out.lights = new Map(); out.lampsIn = D.lampsIn; U.uLight.value = LM; U.uSpots.value = SM;
   // light that comes and goes: flares, and lamps being switched back on. lit: [{ x, z, r, c, k, spot }]
-  out.light = (id, lit) => { if (lit) more.set(id, lit); else if (!more.delete(id)) return; const all = [...more.values()].flat(); glowMap([...D.pools, ...all], 12, LM); glowMap([...D.spots, ...all.filter(l => l.spot).map(l => ({ ...l, r: l.spot, k: 1 }))], 12, SM); }; U.uWet.value = wetMap(level);
+  out.light = (id, lit) => { if (lit) more.set(id, lit); else if (!more.delete(id)) return; const all = [...more.values()].flat(); glowMap([...D.pools, ...all], 12, LM); glowMap([...D.spots, ...all.filter(l => l.spot).map(l => ({ ...l, r: l.spot, k: 1 }))], 12, SM); }; const wet = U.uWet.value = wetMap(level);
   const P = paintGround(level, D); MAT.ground = toon({ map: P.t, ground: true });
   const pg = new THREE.PlaneGeometry(P.W, P.D); pg.rotateX(-Math.PI / 2); pg.translate(P.W / 2 - P.OX, 0, P.D / 2 - P.OZ); pg.setAttribute('glow', new THREE.Float32BufferAttribute([0, 0, 0, 0], 1)); const uv = pg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
   const ground = new THREE.Mesh(pg, MAT.ground); ground.receiveShadow = true; g.add(ground);
@@ -261,6 +261,6 @@ export function buildCity(level) {
     out.houses.push({ full: m, stub: sm, faces: faces.map(f => [[0, 1], [1, 0], [0, -1], [-1, 0]][f]), x, z });
   };
   D.houses(put, level); const x = D.extra?.(); if (x) g.add(x.mesh());
-  out.dispose = () => { g.traverse(o => { o.geometry?.dispose(); if (o.material?.map) { o.material.map.dispose(); o.material.dispose(); } }); LM.dispose(); SM.dispose(); U.uWet.value.dispose(); };
+  out.dispose = () => { free(g); LM.dispose(); SM.dispose(); wet.dispose(); };
   return out;
 }

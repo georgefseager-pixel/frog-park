@@ -7,7 +7,7 @@ export class Game {
     Object.assign(this, { st: stage, F: fight, hud, snd, keep, over, mode: 'move', sel: null, busy: false }); this.play = new Play(stage, city, fight, hud, snd); this.play.rate = localStorage.getItem('safe/fast') === 'on' ? 1.7 : 1; this.marks = new Marks(stage, fight.field); hud.attach(this); this.save();
   }
   save() { this.keep?.(this.F); }
-  dispose() { this.play.dispose(); this.st.scene.remove(this.marks.g); this.gone = true; }
+  dispose() { this.play.dispose(); this.marks.drop(...Object.keys(this.marks.parts)); this.st.scene.remove(this.marks.g); this.gone = true; }
   start() { const u = this.F.up.find(o => o.ap > 0) || this.F.up[0]; this.pick(u, true); this.mood(); this.hud.tip('move'); }
   mood() { this.snd.mood(this.F.moths.some(m => m.awake && m.kind !== 'clutch') ? Math.min(1, 0.55 + this.F.inView().length * 0.12) : 0.12); }
 

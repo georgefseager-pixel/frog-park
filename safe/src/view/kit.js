@@ -53,6 +53,8 @@ export class Build {
     if (o.ink !== false) { const l = new THREE.Mesh(g, MAT.ink); grp.add(l); grp.line = l; } return grp;
   }
 }
+// give back everything a thing was using on the graphics chip. Shapes that are shared just get sent again the next time they're drawn
+export const free = top => top.traverse(o => { o.geometry?.dispose(); o.skeleton?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [o.material].flat()) if (m?.map) { m.map.dispose(); m.dispose(); } });
 // signs and posters: words painted on a flat board
 export function board(w, h, paint, o = {}) {
   const px = o.px || 128, c = document.createElement('canvas'); c.width = Math.round(w * px); c.height = Math.round(h * px); paint(c.getContext('2d'), c.width, c.height);

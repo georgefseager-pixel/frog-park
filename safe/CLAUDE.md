@@ -10,20 +10,23 @@ A turn-based squad game for phones, for one particular player. Read `DESIGN.md` 
 - George plays on an iPhone. It should work on Android too. Send a link, not an artifact.
 
 ## Where things are (`src/`)
-- `data/`: every number, name and line of speech. `tuning.js` holds the combat numbers, `street.js` the map.
-- `sim/`: the rules. No graphics in here. State is one plain object, and every order returns a list of events.
-- `view/`: acts those events out in 3D. `shade.js` is the look, `city.js` the street, `people.js` and `monsters.js` the models, `play.js` the acting, `fx.js` the sparks, `lens.js` picks camera spots for close-ups, `echo.js` the last-seen shapes, `heads.js` faces and hair, `sky.js` the skyline.
-- `ui/`: touch, buttons, portraits, screens, sound.
+- `data/`: every number, name and line of speech. `tuning.js` holds the combat numbers, `street.js` the hand-made street behind the title, `blocks.js` the pieces the other streets are made from, `districts.js` the city, the jobs and what they pay, `kit.js` equipment, wounds and ranks.
+- `sim/`: the rules. No graphics in here. `fight.js` is one fight, `run.js` the eight nights around it, `mapgen.js` builds a street from a job. State is one plain object, and every order returns a list of events.
+- `view/`: acts those events out in 3D. `shade.js` is the look, `city.js` the street, `scenery.js` what each district looks like, `people.js` and `monsters.js` the models, `play.js` the acting, `acts.js` the acting for the newer powers and jobs, `fx.js` the sparks, `lens.js` picks camera spots for close-ups, `echo.js` the last-seen shapes, `heads.js` faces and hair, `sky.js` the skyline.
+- `ui/`: touch, buttons, portraits, sound. `screens.js` is the title, files and menu, `nights.js` every screen between fights, `city.js` the map of the city.
+- `main.js`: which screen you're on, and saving. A result is saved before it's acted out, so closing the page can't undo a death.
 - `tools/`: building, checking, deploying.
 
 ## Commands (from `src/`)
 ```
 npm install
 npm test                                # the rules
-node tools/balance.mjs 200              # how hard it is
+node tools/balance.mjs 60               # how hard a whole run is
 npm run build                           # writes the playable page into safe/
-node tools/fights.mjs 4                 # whole fights in the real page: does the picture agree with the rules?
+SEED=100 node tools/fights.mjs 4        # whole fights in the real page: does the picture agree with the rules? Every seed is a different job and street
+node tools/nights.mjs <folder> [WxH]    # a run through every screen, with giving up, closing the page mid-fight and coming back
 node tools/phone.mjs <folder>           # iPhone, Android and desktop sizes, with real touches and pictures
+node tools/memory.mjs                   # twelve streets in a row: do the counts stay level?
 node tools/scenes.mjs <folder> [names]  # pictures of each power part way through
 bash tools/deploy.sh "what changed"     # builds with the next number and pushes to gh-pages
 ```

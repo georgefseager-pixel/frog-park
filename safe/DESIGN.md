@@ -1,6 +1,6 @@
 # S.A.F.E. design doc
 
-Version 1. This is a rough draft and all of it can change. Anything marked **Open** needs a decision from George, and none of those block Phase 1.
+Version 1. This is a rough draft and all of it can change. Anything marked **Open** needs a decision from George, and none of those are holding anything up.
 
 **Play it:** https://georgefseager-pixel.github.io/frog-park/safe/
 
@@ -49,7 +49,18 @@ George builds the cast. Nobody gets added, named or characterised without him.
 | **Always on** | **Seeing red**: her first kill each turn gives her an action back | **Vantage**: better from high ground |
 | **The toy in it** | When she bolts, somebody shouts "RAE!" down the radio after her. | His best power is good manners. |
 
-**Three** and **Four** are stand-ins, a guardian and a field tech, with their visors down because nobody has been cast behind them. Their powers can go to anybody, or be thrown away.
+### The stand-ins
+
+A run needs more people than it starts with, or nobody dying would matter. So there are six stand-ins, **Three** to **Eight**. They are a number, a helmet with the visor down, and a set of powers. They have no names or characters, because those are George's to give. Any of these sets can go to anybody, or be thrown away.
+
+| | Job | Powers | Always on |
+|---|---|---|---|
+| **Three** | Guardian | **Barrier** (a wall of light), **Frag** | Good reaction shots |
+| **Four** | Field tech | **Patch up**, **Arc** (lightning that jumps between moths) | Stops bleeding from a distance |
+| **Five** | Scout | **Slip** (can't be seen), **Mark** (everybody hits it more easily, and harder) | Hard to hit while moving |
+| **Six** | Vanguard | **Lunge** (runs in with a blade, never misses), **Guard** (cuts anything that comes close) | Bites hurt less |
+| **Seven** | Signals | **Swap** (trades places with anybody in sight), **Flare** (lights up part of the street) | Sees further |
+| **Eight** | Engineer | **Salvo** (one shot at everything in sight), **Mine** | Reloads for free |
 
 ### What I need for each new character
 
@@ -81,7 +92,7 @@ This part is built. All the numbers live in `src/data/`, so they're quick to cha
 - **Close-ups.** Shots and most powers cut to a camera at street level. The game looks for an angle with nothing in the way, and stays overhead if there isn't one. Tapping hurries things along, and the menu can turn close-ups off.
 - **Honest odds.** The number shown is the number rolled, and the panel lists everything that went into it.
 
-A test player that is sensible but not clever wins about 4 fights in 5 and loses a little over one person per fight. A run needs to be kinder than that per fight, or nobody survives to the end, so this will soften in Phase 2.
+How hard it is overall is under "A run" below.
 
 ## The monsters
 
@@ -92,11 +103,12 @@ The moths are staying **as placeholders for now**. There is a reason behind them
 | **Grub** | Fast, bites, cover is no help | Kill it before it arrives |
 | **Duster** | Shoots from cover | Get round the side |
 | **Atlas** | Huge, armoured, walks through low cover | Focus fire, keep moving |
+| **Hawk** | Flies over cover and dives | Watch the sky, use overwatch |
+| **Weaver** | Webs people, who then get 1 action | Take it out first, or cover for whoever is stuck |
+| **Luna** | Shields the moths around it | Kill it first, or draw it away |
 | **Clutch** | Hatches more grubs until destroyed | Push forward |
 
 If the idea sticks, the rest of the household is waiting: the washing machine (a flood, drowned things), the dog (one enormous animal, never seen whole), scissors, damp and mould, the hoover, the charity shop bag. If it doesn't, swapping them out only means new models and a page of numbers.
-
-Being drawn to light could also become a rule: shoot out a street lamp to hide, or throw a flare to pull them away.
 
 ## The base (later)
 
@@ -110,19 +122,42 @@ Almost a small life sim. Between sirens you move people around a building and th
 
 ## A run
 
-- The cast is fixed. Which few you start with isn't. The rest can turn up during the run, or not at all.
-- Dead is dead for that run. In the next one, everybody is alive again.
-- A run is a set number of nights that get worse, with a choice of where to go each night.
-- Losing should still leave something behind: a file on a character unlocked, a new recruit in the pool, a scene you hadn't seen.
+This part is built, except for anything marked "later".
 
-**Open.** How long should a run be? My guess is 8 to 10 fights of about 10 minutes each, over a few evenings, saved as you go.
+- **Eight nights.** Each night there are three calls, in three districts, and you can answer one. The other two districts lose a light. A district has three lights, and at none it goes dark.
+- **The last night** is at the nest, in the middle of the city. Every district that has gone dark makes it harder.
+- **Four to start.** At random from the eight, always with at least one of Rae and Freddie, and the other one first in line to join. Some jobs pay in a new person.
+- **Dead is dead** for that run. In the next one, everybody is alive again.
+- **Wounds last.** Anybody who goes down and is saved comes back with a wound: cracked ribs, a bad arm, a bad leg or blurred sight. It takes a few nights to heal, fewer for people who stay behind.
+- **Experience.** People get steadier, tougher and better shots the more fights they come back from.
+- **Equipment.** 14 things to find, and two slots each. If somebody dies on a job you win, their kit comes home. If you lose, it doesn't.
+- **Pulling out.** Get everybody who can walk back to the van and drive away. The job is lost and the people aren't.
+- **No going back.** The game saves after every order, and a death is written down before you see it.
+- **Past runs** are kept: how far you got, and who was lost and where.
+- **Later:** something to unlock after a loss, such as a file on a character or a scene you hadn't seen.
+
+### The jobs
+
+| Job | What you do |
+|---|---|
+| **Destroy a clutch** | Burn the nest, then clear the street |
+| **Get them out** | Reach at least three of five people, and get back to the van |
+| **Hold the generator** | Keep it running for 6 turns while they come at it from every side |
+| **Relight the street** | Switch on three fuse boxes in the dark. Every one brings more of them |
+| **The last night** | Three clutches |
+
+The streets are put together from pieces, so no two are alike. There are six districts, each with its own look: Bellwether, Old Docks, The Lanes, Linden Park, Cinder Row and Gallows Hill.
+
+### How hard it is
+
+A test player that is sensible but not clever gets through the last night in about 6 runs out of 10. The first few nights are kind, and it loses somebody about one fight in three by night 7. On the last night it loses one or two. A person who plans will do better, and somebody new to this kind of game will do worse. All of it is easy to change.
 
 ## Phases
 
 | | What it adds | What it needs from George |
 |---|---|---|
-| **1. One street** (now) | One full fight on one map, 4 fighters, 8 powers, 4 enemies, rescues, placeholder art, sound, saving | Is it fun? Is it too hard, too easy, too slow? |
-| **2. A run of fights** | Maps that change each time, 3 or 4 kinds of mission, wounds that last, permadeath, a random starting squad, more monsters | What the real monsters are, if not moths |
+| **1. One street** (done) | One full fight on one map, 4 fighters, 8 powers, 4 enemies, rescues, placeholder art, sound, saving | |
+| **2. A run of fights** (now) | Maps that change each time, four kinds of job and a last night, wounds that last, permadeath, a random starting squad, equipment, 8 fighters, 7 moths | Is it fun? Is it too hard, too easy, too slow? |
 | **3. The base, first version** | One building, people wandering about off duty, training, healing, building kit, the siren | How much control, and what rooms |
 | **4. Cast and story** | The real squad, their voices and scenes, a reason for all of it | The cast sheets, and the story |
 | **5. Depth** | Friendships and grudges, traits, equipment trees, bosses, an ending | What the ending should be |
@@ -139,8 +174,8 @@ Phases 4 and 6 can move earlier once the cast exists. The street, cars and build
 
 ## Questions, most useful first
 
-1. How did the street feel to play? Too hard, too slow, anything annoying on the phone?
-2. Who are Three and Four?
+1. How does a run feel to play? Too hard, too slow, too long, anything annoying on the phone?
+2. Who are the rest of the squad? One at a time is fine.
 3. Special Assault Force Echo: does it stay?
 4. How hands-on should the base be?
 5. What are the real monsters? (No hurry. Moths will do until then.)

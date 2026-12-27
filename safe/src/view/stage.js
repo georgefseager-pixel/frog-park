@@ -14,7 +14,7 @@ export class Stage {
   resize() { const w = innerWidth, h = innerHeight; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, this.sharp || 2)); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.wide = w > h; this.cam.fov = this.fov0 = this.wide ? 27 : 37; this.cam.updateProjectionMatrix(); }
   // Put a street on the stage, and take the last one off
   setLevel(level, city) {
-    if (this.city) { this.scene.remove(this.city.group); for (const l of this.lights) { this.scene.remove(l.m); l.m.material.dispose(); } this.city.dispose(); this.seenTex.dispose(); }
+    if (this.city) { this.scene.remove(this.city.group); for (const l of this.lights) { this.scene.remove(l.m); l.m.geometry.dispose(); l.m.material.dispose(); } this.city.dispose(); this.seenTex.dispose(); }
     this.level = level; this.city = city; this.houses = city.houses; this.scene.add(city.group); this.lit = new Set(); this.dim = level.dark ? 0.62 : 1; this.wild = level.weather === 'storm'; U.uRain.value = { drizzle: 0.5, storm: 1.25 }[level.weather] || 1; this.bolt = 0; this.next = 6;
     const n = level.w * level.h; this.seen = new Float32Array(n).fill(1); this.want = new Float32Array(n).fill(1); this.seenPx = new Uint8Array(n).fill(255); const t = this.seenTex = new THREE.DataTexture(this.seenPx, level.w, level.h, THREE.RedFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; U.uSeen.value = t;
     const p = level.props.find(q => q.kind === 'police'); this.cop = !!p; if (p) this.siren.position.set(p.x + p.w / 2, 1.6, p.z + p.d / 2); this.lights = city.glows.map(l => { const m = halo(l.c, l.s, l.k); m.position.set(...l.p); this.scene.add(m); return { m, ...l }; });

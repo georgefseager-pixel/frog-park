@@ -1,5 +1,5 @@
 // Acts out what the rules say happened, one event at a time.
-import * as THREE from 'three';
+import { free } from './kit.js'; import * as THREE from 'three';
 import { soldier, civilian } from './people.js'; import { monster, Item } from './monsters.js'; import { ACTS, PARTS } from './acts.js'; import { Fx, debris, pane } from './fx.js'; import { SQUAD, MOTHS } from '../data/units.js'; import { ghost, toon, ink } from './shade.js'; import { Lens } from './lens.js'; import { Echo } from './echo.js'; import { WEAPONS } from '../data/weapons.js'; import { T } from '../data/tuning.js';
 
 const ease = k => k * k * (3 - 2 * k), turnTo = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
@@ -48,7 +48,7 @@ export class Play {
     Object.assign(this, { st: stage, city, F: fight, hud, snd, actors: new Map(), tweens: [], t: 0, rate: 1, slow: 1, slowLeft: 0, hurry: false, echoes: new Map(), lens: new Lens(stage, city, fight.level), panes: new Map(), laid: new Map(), flares: new Map(), hold: HOLD, aimPose: AIM, world: new THREE.Group() }); stage.scene.add(this.world); this.fx = new Fx(stage, this.world);
     for (const u of fight.s.units) this.actor(u); for (const n of fight.s.f.gone) this.breakProp(n, true); for (const b of fight.s.barriers) this.raise(b.cells); this.props(); this.sync(true); stage.see(fight.s.vis, fight.s.seen, true);
   }
-  dispose() { this.stop = true; this.tidy(); this.st.unfilm(true); this.hud.film(false); for (const id of [...this.echoes.keys()]) this.forget(id); this.st.scene.remove(this.world); this.world.traverse(o => { if (o.isSkinnedMesh) o.geometry.dispose(); }); for (const m of this.city.props) { m.visible = true; m.broken = false; } }
+  dispose() { this.stop = true; this.tidy(); this.st.unfilm(true); this.hud.film(false); for (const id of [...this.echoes.keys()]) this.forget(id); this.st.scene.remove(this.world); free(this.world); for (const a of this.actors.values()) if (a.rig.root) free(a.rig.root); for (const m of this.city.props) { m.visible = true; m.broken = false; } }
   floor(x, z) { return Math.max(0, this.F.field.standAt(x, z)); }
   actor(u) { let a = this.actors.get(u.id); if (!a) { a = new Actor(this, u); this.actors.set(u.id, a); } return a; }
   of(id) { return this.actors.get(id); }
@@ -82,7 +82,7 @@ export class Play {
   tween(dur, f) { return new Promise(ok => { if (dur <= 0) { f?.(1); return ok(); } this.tweens.push({ t: 0, dur, f, ok }); }); }
   wait(s) { return this.tween(s); }
   tick(dt) {
-    if (this.slowLeft > 0 && (this.slowLeft -= dt) <= 0) this.slow = 1; const d = Math.min(0.12, dt * this.rate * (this.hurry ? 3.5 : this.slow)); this.t += d; const live = this.tweens; this.tweens = []; for (const w of live) { w.t += d; const k = Math.min(1, w.t / w.dur); w.f?.(k, d); if (k >= 1) w.ok(); else this.tweens.push(w); }
+    if (this.slowLeft > 0 && (this.slowLeft -= dt) <= 0) this.slow = 1; const d = Math.min(0.12, dt * this.rate * (this.hurry ? 3.5 : this.slow * (1 + Math.min(0.7, Math.max(0, (this.busyness || 0) - 2) * 0.17)))); this.t += d; const live = this.tweens; this.tweens = []; for (const w of live) { w.t += d; const k = Math.min(1, w.t / w.dur); w.f?.(k, d); if (k >= 1) w.ok(); else this.tweens.push(w); }
     for (const a of this.actors.values()) a.tick(d); this.fx.fine = this.st.k > 0.5 ? 0.5 : 1; this.fx.tick(d); for (const p of this.panes.values()) if (p.rise < 1) { p.rise = Math.min(1, p.rise + d * 3); p.mat.uniforms.uK.value = p.rise; } for (const e of this.echoes.values()) e.tick(d); if (this.fading?.length) this.fading = this.fading.filter(e => { e.tick(d); if (e.k > 0) return true; this.world.remove(e.m); e.m.geometry.dispose(); return false; }); if (this.playing) this.st.busy = 0.2;
   }
   async cam(x, z, o = {}) { const v = this.st.view, far = Math.hypot(v.x - x, v.z - z); if (far < (o.slack ?? 2.2) && !o.dist) return; this.st.look(x, z, o); await this.wait(Math.min(0.55, 0.16 + far * 0.03)); }
@@ -93,16 +93,31 @@ export class Play {
     this.playing = true; this.hurry = false; for (let k = 0; k < ev.length; k++) {
       const e = ev[k]; if (this.stop) return; if (this.filmed && !KEEP.has(e.t)) await this.cutBack(); if (this.stop) return;
       if (e.t === 'move' && e.dash) { const all = [e]; while (ev[k + 1]?.t === 'move' && ev[k + 1].dash && !all.some(o => o.id === ev[k + 1].id)) all.push(ev[++k]); await Promise.all(all.map((o, n) => this.wait(n * 0.12).then(() => this.on_move(o, true)))); continue; }   // a pod scatters all together
+      if (e.t === 'spawn') { const all = [e]; while (ev[k + 1]?.t === 'spawn' && Math.hypot(ev[k + 1].x - e.x, ev[k + 1].z - e.z) < 8) all.push(ev[++k]); await Promise.all(all.map((o, n) => this.wait(n * 0.22).then(() => this.on_spawn(o)))); continue; }   // newcomers turn up together
+      const crowd = this.crowd(ev, k); if (crowd) { await this.together(crowd.list); for (const v of crowd.vis) await this.on_vis(v); k = crowd.end; continue; }
       await this['on_' + e.t]?.(e, ev, k);
     }
     if (this.stop) return; await this.cutBack(0.45); this.playing = false; this.hurry = false; this.st.speed = 7; this.sync();
   }
+  // moths that are only closing in, and not about to attack, all go at once. Anything that attacks gets the street to itself.
+  crowd(ev, k) {
+    const list = [], vis = []; let end = k - 1; for (let j = k; j < ev.length;) {
+      const id = ev[j].id, near = m => Math.hypot(m.path.at(-1)[0] - list[0].path.at(-1)[0], m.path.at(-1)[1] - list[0].path.at(-1)[1]) < 9; let q = j; if (ev[q].t === 'focus') q++; const m = ev[q]; if (m?.t !== 'move' || m.id !== id || m.dash || m.how === 'bolt' || this.of(id)?.side !== 'moth' || list.some(o => o.id === id) || (list.length && !near(m))) break;
+      const sights = []; q++; while (ev[q]?.t === 'vis') sights.push(ev[q++]); const n = ev[q]; if (n && !(n.t === 'turn' || ((n.t === 'focus' || n.t === 'move') && n.id !== id))) break; list.push(m); vis.push(...sights); end = q - 1; j = q; if (j >= ev.length) break;
+    }
+    return list.length > 1 ? { list, vis, end } : null;
+  }
+  async together(list) {
+    const seen = list.filter(m => m.seen.some(Boolean)); if (seen.length) { const at = seen.map(m => m.path[m.seen.lastIndexOf(true)]), x = at.reduce((s, p) => s + p[0], 0) / at.length + 0.5, z = at.reduce((s, p) => s + p[1], 0) / at.length + 0.5; this.st.speed = 4; this.hurry = false; await this.wait(0.15); await this.cam(x, z, { slack: 3 }); this.snd.growl(this.of(seen[0].id).kind, 0.4); this.busyness = (this.busyness || 0) + 1; }
+    let n = 0; await Promise.all(list.map(m => { const w = m.seen.some(Boolean) ? n++ * 0.28 : 0; return this.wait(w).then(() => this.on_move(m, true)); }));
+  }
   async on_vis(e) { this.see(e.vis); }
   async on_say(e) { this.hud.say(e.who, e.key); }
-  async on_turn(e) { this.hud.turn(e.side, e.turn); this.snd.turn(e.side); await this.wait(e.side === 'moth' ? 0.75 : 0.45); }
+  async on_turn(e) { this.busyness = 0; this.hud.turn(e.side, e.turn); this.snd.turn(e.side); await this.wait(e.side === 'moth' ? 0.75 : 0.45); }
   async on_focus(e) {   // one of theirs is about to do something: go and look at it, and let it gather itself
-    const a = this.of(e.id); this.hurry = false; if (!a.on) return; await this.wait(0.2); this.st.speed = 4.5; await this.cam(a.x, a.z, { slack: 2 }); const r = a.rig, n = this.nearest(a); if (n) a.aimAt(n.x, n.z); this.snd.growl(a.kind, 0.45);
-    if (a.kind === 'grub') { r.want = 0.9; await this.wait(0.4); } else if (a.kind === 'atlas') { r.speed = 5; r.set({ hL: [0.75, 0.1, 0.25], hR: [-0.75, 0.1, 0.25], lean: 0.05, hip: 0.8, wing: 0.55, fL: [0.28, 0.2], fR: [-0.28, -0.16] }); await this.wait(0.65); } else if (r.set) { r.speed = 8; r.set({ hL: [0.3, 0.1, 0.2], hR: [-0.3, 0.1, 0.2], lean: 0.4, hip: 0.42, wing: 0.6, fL: [0.13, 0.15], fR: [-0.13, -0.15] }); await this.wait(0.4); }
+    const a = this.of(e.id); this.hurry = false; if (!a.on) return; const n0 = this.busyness = (this.busyness || 0) + 1, w = n0 < 3 ? 1 : n0 < 5 ? 0.65 : 0.4; await this.wait(0.2 * w);   // the more of them have been already, the less each one makes of it
+    this.st.speed = 4.5; await this.cam(a.x, a.z, { slack: 2 }); const r = a.rig, n = this.nearest(a); if (n) a.aimAt(n.x, n.z); this.snd.growl(a.kind, 0.45);
+    if (a.kind === 'grub') { r.want = 0.9; await this.wait(0.4 * w); } else if (a.kind === 'atlas') { r.speed = 5; r.set({ hL: [0.75, 0.1, 0.25], hR: [-0.75, 0.1, 0.25], lean: 0.05, hip: 0.8, wing: 0.55, fL: [0.28, 0.2], fR: [-0.28, -0.16] }); await this.wait(0.65 * w); } else if (r.set) { r.speed = 8; r.set({ hL: [0.3, 0.1, 0.2], hR: [-0.3, 0.1, 0.2], lean: 0.4, hip: 0.42, wing: 0.6, fL: [0.13, 0.15], fR: [-0.13, -0.15] }); await this.wait(0.4 * w); }
   }
   nearest(a) { let b = null, d = 1e9; for (const o of this.actors.values()) if (o.side === 'squad' && o.state === 'ok') { const q = Math.hypot(o.x - a.x, o.z - a.z); if (q < d) { d = q; b = o; } } return b; }
   async on_reveal(e) {
