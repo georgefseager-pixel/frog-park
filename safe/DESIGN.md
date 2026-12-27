@@ -51,7 +51,11 @@ George builds the cast. Nobody gets added, named or characterised without him.
 
 ### The last stand-in
 
-One place is still to be cast: **Four**, who is a number, a helmet with the visor down, and a set of powers. No name and no character, because those are George's to give. The powers can go to anybody, or be thrown away.
+In the game, **Four** is still a number, a helmet with the visor down, and a set of powers. She'll be **Willow Burrows**, callsign **Doctor**, from a grey rabbit plush called Willow: an academic with a lab coat from Fluffy University who isn't actually qualified.
+
+Months from finishing a doctorate on insects when the Ants landed. Everybody calls her Doctor, and she corrects them every time: "Not yet." Taught herself the medical side from textbooks, very fast. Quick, curious, and honest to a fault. The only one who can get somebody back on their feet, and she knows more about Ants than anyone, but she isn't tough and forgets that interesting things can be dangerous. Has never failed at anything, so losing somebody hits her hard. Robin is clever and bored by everything; Willow is clever and bored by nothing. Stops bleeding from a distance by talking people through it on the radio.
+
+White, with soft grey and peach. Warm white cloth and plates, never Doug's steel. Off duty, a big white lab coat is the whole design: belted, stuffed pockets, a crest with a drooping leaf and a book. No jumper. A grey scarf lined in peach whose ends hang like her ears, round glasses, chestnut hair pinned up with two pencils. In armour, the ears are two long padded paddles that hang from her headset: a defibrillator, which she also turns up for **Arc**. A square medical pack, and an overdue library card on the strap. They droop, so they can't be mistaken for Rae's.
 
 | | Job | Powers | Always on |
 |---|---|---|---|
