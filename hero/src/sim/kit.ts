@@ -1,4 +1,5 @@
 import { ally, amnesia, armed, breakPane, clear, down, DT, fair, free, fx, gripped, halt, has, HW, kill, killHostage, knockOut, knockThrough, lightsOut, noise, offFlight, ram, ready, reveal, ruthless, say, sleep, smokeSpot, stun, toAir, under, type Cmd, type Guard, type Walker, type World } from './sim';
+import { severs } from './show';
 import { bulbs } from './bead';
 import { extras, work, type Extra } from './extras';
 import { clamp, segBox, toward } from './geom';
@@ -63,7 +64,7 @@ export interface Bullet {
 /** What stops it, nearest first. */
 function walls(w: World, x: number, y: number, dx: number, dy: number, thin: boolean): number {
   const l: { k: number; b: Rect; soft: boolean }[] = [], put = (b: Rect, soft: boolean) => { const k = segBox(x, y, dx, dy, b); if (k <= 1) l.push({ k, b, soft }); };
-  for (const s of w.lv.solids) put(s, s.k === 'wall'); if (w.place) for (const s of w.cars) put(s, false); if (!has(w, 'hard.pass')) for (const s of w.k.light) put(s, false);
+  for (const s of w.lv.solids) put(s, s.k === 'wall'); if (w.place || w.show) for (const s of w.cars) put(s, false); if (!has(w, 'hard.pass')) for (const s of w.k.light) put(s, false);
   w.lv.doors.forEach((d, i) => { if (!w.doors[i].open) put({ x0: d.x - 0.08, x1: d.x + 0.08, y0: d.y - d.h, y1: d.y }, true); }); l.sort((a, b) => a.k - b.k); const a = l[0]; if (!a) return 1; if (!thin || !a.soft) return a.k;
   const o = l.find((q) => !q.soft || q.b.x1 < a.b.x0 - 0.01 || q.b.x0 > a.b.x1 + 0.01); return o ? o.k : 1; // one wall, however many bits it's in
 }
@@ -83,7 +84,7 @@ export function bullet(w: World, X: number, Y: number): Bullet {
 function shootRifle(w: World) {
   const h = w.hero, s = w.k.scope; if (!s || !h.ammo.rifle || !steady(w)) return nope(w); const [X, Y] = cross(w), b = bullet(w, X, Y), dart = has(w, 'rifle.dart'), last = b.legs[b.legs.length - 1], mx = muzzle(w), d = Math.hypot(X - mx[0], Y - mx[1]) || 1, ux = (X - mx[0]) / d, uy = (Y - mx[1]) / d;
   h.ammo.rifle--; h.wait.rifle = T.bolt; s.still = 0; b.legs.forEach(([x, y, x2, y2], i) => { const o: [number, number] = i ? [x, y] : [x + ux * 0.8, y + uy * 0.8]; if (dart) w.ev.push({ k: 'beam', what: 'dart', x: o[0], y: o[1], x2, y2 }); else w.ev.push({ k: 'shot', x: o[0], y: o[1], x2, y2, g: -1, hit: b.men.length + b.hostages.length > 0, big: true }); });
-  for (const [i, x, y] of b.glass) breakPane(w, i, x, y, ux * 7, uy * 7); if (b.load) dropLoad(w); for (const i of b.lamps) { const l = bulbs(w, i)[0]; fx(w, 'zapped', l[0], l[1]); for (const q of things(w.lv)) if (q.room === i) harm(w, q, 1, 0, 0, true); w.blown[i] = 9999; w.lights[i] = false; lightsOut(w, i); } work(w, 'rifle', b.boxes);
+  for (const [i, x, y] of b.glass) breakPane(w, i, x, y, ux * 7, uy * 7); if (b.load) dropLoad(w); if (!dart) for (const l of b.legs) severs(w, ...l); for (const i of b.lamps) { const l = bulbs(w, i)[0]; fx(w, 'zapped', l[0], l[1]); for (const q of things(w.lv)) if (q.room === i) harm(w, q, 1, 0, 0, true); w.blown[i] = 9999; w.lights[i] = false; lightsOut(w, i); } work(w, 'rifle', b.boxes);
   if (b.bank) { pair(w, 'x.spot', w.drone!.x, w.drone!.y); fx(w, 'pinged', w.drone!.x, w.drone!.y); }
   if (dart) { for (const i of b.men) { const g = w.guards[i]; if (!fair(w, g)) continue; w.k.darts = [...w.k.darts.filter((q) => q.id !== i), { id: i, t: T.dartTime }]; say(w, g, ['Ow. Wasp.', 'Ow!', 'Something bit me.'][(g.id + w.tick) % 3]); fx(w, 'stung', g.x, g.y - 1.3, 0, g.id); } noise(w, h.x, h.y, 3, 'click'); }
   else { for (const i of b.hostages) { w.stats.oops++; killHostage(w, w.hostages[i]); } for (const i of b.men) { const g = w.guards[i]; if (g.stair >= 0) g.top = w.lv.stairs[g.stair].y0; g.tied = false; g.aimT = 0; kill(w, g, 'shotdead'); if (g.st === 'dead') { g.vx = ux * 7; g.vy = -1.5; } } w.stats.fired++; w.stats.far = Math.max(w.stats.far, b.men.length ? Math.hypot(w.guards[b.men[0]].x - h.x, w.guards[b.men[0]].y - h.y) : 0); ruthless(w); reveal(w); noise(w, h.x, h.y, 60, 'shot'); const one = w.guards[b.men[0]]; if (one) fx(w, 'sniped', one.x, one.y - 1.2, Math.hypot(one.x - h.x, one.y - h.y), one.id); }

@@ -2,7 +2,7 @@ import type { Road } from './road';
 import { FOES, type FoeId } from './foes';
 import type { Lair } from './lair';
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
-export interface Solid extends Rect { k: 'ground' | 'out' | 'slab' | 'wall' | 'hut' | 'skip' | 'jib' | 'hull' | 'engine' | 'car' | 'load' | 'cab' | 'cargo'; /** On the road: which of them it's part of. */ n?: number }
+export interface Solid extends Rect { k: 'ground' | 'out' | 'slab' | 'wall' | 'hut' | 'skip' | 'jib' | 'hull' | 'engine' | 'car' | 'load' | 'cab' | 'cargo' | 'trap'; /** On the road: which of them it's part of. Of the trapdoors: which. */ n?: number }
 export interface Room extends Rect { name: string; on: boolean; sw: number; style: string }
 export interface Pane extends Rect { flat: boolean }
 export interface DoorDef { x: number; y: number; h: number }
