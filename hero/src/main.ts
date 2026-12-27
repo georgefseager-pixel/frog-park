@@ -303,7 +303,7 @@ function frame(now: number) {
   scene.draw(w, Math.min(1, acc / DT), dt, g, { aim, gun: shot, cast: spell, prompts: shown, slow: slow ? 1 : 0 }); app.renderer.render(app.stage); if (live || mode === 'replay') { tape.go(dt); if (w.hero.kit.includes('rewind')) tape.keep(app.canvas, w.tick, far(w) + 15, scene.cam); }
   if (scene.flutter) { scene.flutter = false; snd.play('flutter'); }
   if ((chopT -= dt) <= 0 && scene.out.chop > 0.02 && mode !== 'paused') { chopT = 0.095; snd.play('chop', scene.out.chop); }
-  scene.sighted = mode === 'replay'; scene.plan = mode === 'plan'; $('slow').style.opacity = slow || (live && w.bead) ? '1' : '0'; hud(); teachStep(dt);
+  scene.sighted = mode === 'replay'; scene.plan = mode === 'plan'; if (scene.plan) scene.bar = Math.max(104, (panel.querySelector<HTMLElement>('.brief')?.offsetHeight ?? 0) + 16); $('slow').style.opacity = slow || (live && w.bead) ? '1' : '0'; hud(); teachStep(dt);
   if ((liveT += dt) > 4 && real && (mode === 'play' || mode === 'plan')) { liveT = 0; saveLive(); }
   if (under && mode === 'title' && under.done > (w.over === 1 ? 1.8 : 1.2)) { stage.style.opacity = '0'; if (under.done > (w.over === 1 ? 2.3 : 1.7)) raise(); }
   soak(); aired(); if (mode !== 'title') snd.music(w.hero.st === 'dead' ? 0 : w.guards.some((q) => (q.st === 'fight' && !(q.cop && mood(w) >= 0)) || q.st === 'threat') ? 1.6 : w.guards.some((q) => q.st === 'search') ? 1 : w.guards.some((q) => q.st === 'curious') ? 0.6 : 0.2);
