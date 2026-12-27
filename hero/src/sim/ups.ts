@@ -199,7 +199,7 @@ export const UPS: Record<string, Up> = {
   'x.lap': { p: 'rewind', and: 'speed', name: 'Ghost lap', does: 'Rewind, and the you from before carries on without you. They chase that one.' },
   'x.load': { p: 'grow', and: 'sink', name: 'Load-bearing', does: 'Leap as a giant and you go through the floor.' },
   'x.paper': { p: 'shrink', and: 'sink', name: 'Paperweight', does: 'You\u2019re tiny, but you weigh the same. Drop on a man and he\u2019s out cold.' },
-  'x.china': { p: 'melt', and: 'sink', name: 'China syndrome', does: 'Your meltdown goes down through every floor, and so do you.', lethal: 'Lethal' },
+  'x.china': { p: 'melt', and: 'sink', name: 'Straight to the basement', does: 'Your meltdown goes down through every floor, and so do you.', lethal: 'Lethal' },
   'x.every': { p: 'blink', and: 'stop', name: 'Everywhere at once', does: 'Blink as often as you like while everything\u2019s stopped.' },
   'x.trip': { p: 'hole', and: 'blink', name: 'Round trip', does: 'Blink into your black hole and come out with them, whichever way you swipe.' },
   'x.words': { p: 'voice', and: 'mind', name: 'Words in his mouth', does: 'Throw your voice at a man, and the man beside him hits him for it. Uses a Possession.' },
