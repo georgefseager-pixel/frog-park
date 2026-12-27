@@ -1,0 +1,250 @@
+class_name Brain
+extends RefCounted
+## What monsters do. They only know what they have seen or heard.
+
+
+static func step(w: World, m: Monster) -> void:
+	var t := Tuning.shared()
+	m.opening = -1
+	m.rest_ms = maxi(m.rest_ms - t.step_ms, 0)
+	if m.stun_ms > 0:
+		m.stun_ms -= t.step_ms
+		m.windup_ms = -1
+		return
+	if m.windup_ms >= 0:
+		_wind_up(w, m, t)
+		return
+	var hero := _hero_in_view(w, m)
+	if hero != null:
+		_hero_seen(w, m, hero, t)
+		return
+	m.target = -1
+	m.react_ms = t.monster_react_ms
+	if m.surprise_ms > 0:
+		m.surprise_ms -= t.step_ms
+		return
+	_notice_peeking(w, m, t)
+	match m.state:
+		Monster.UNAWARE:
+			_go_home(w, m, t)
+		Monster.SUSPICIOUS:
+			_turn_to(m, m.goal)
+			if m.pause_ms > 0:
+				m.pause_ms -= t.step_ms
+			elif _walk_to(w, m, m.goal, m.kind.walk_mm_s, t):
+				_start_looking(m)
+		Monster.ALERT:
+			if m.pause_ms > 0:
+				m.pause_ms -= t.step_ms
+				_turn_to(m, m.goal)
+			elif _walk_to(w, m, m.goal, m.kind.chase_mm_s, t):
+				_start_looking(m)
+		Monster.SEARCHING:
+			m.facing = posmod(m.facing + t.look_turn_per_step, Angles.FULL)
+			m.pause_ms -= t.step_ms
+			if m.pause_ms <= 0:
+				m.state = Monster.UNAWARE
+				m.has_called = false
+				m.way.clear()
+
+
+static func _start_looking(m: Monster) -> void:
+	m.state = Monster.SEARCHING
+	m.pause_ms = Tuning.i("brain", "look_round_ms")
+
+
+## Something has given the heroes away.
+static func alarm(m: Monster, where: Vector2i) -> void:
+	if m.state != Monster.ALERT:
+		m.pause_ms = 0
+		m.way.clear()
+	m.state = Monster.ALERT
+	m.goal = where
+	m.react_ms = Tuning.shared().monster_react_ms
+	m.think_ms = 0
+
+
+static func hear(w: World, m: Monster, from: Vector2i) -> void:
+	if m.target >= 0:
+		return
+	if m.state == Monster.ALERT:
+		m.goal = from
+		return
+	if m.state != Monster.SUSPICIOUS:
+		m.pause_ms = Tuning.i("brain", "suspicious_pause_ms")
+	m.state = Monster.SUSPICIOUS
+	m.goal = from
+
+
+## Being hit always wakes them, but it is still a shock.
+static func struck(m: Monster, from: Vector2i) -> void:
+	if m.state == Monster.ALERT:
+		return
+	var shocked := m.state == Monster.UNAWARE
+	alarm(m, from)
+	if shocked:
+		m.surprise_ms = maxi(m.surprise_ms, Tuning.i("fight", "surprise_ms"))
+
+
+static func shield_stops(m: Monster, from: Vector2i) -> bool:
+	return m.kind.shield_half > 0 and m.stun_ms <= 0 and m.surprise_ms <= 0 and m.faces(from, m.kind.shield_half)
+
+
+static func _hero_in_view(w: World, m: Monster) -> Hero:
+	var best: Hero = null
+	var best_gap := 1 << 30
+	for hero in w.heroes:
+		if not hero.is_alive():
+			continue
+		var gap := FloorMap.length(hero.pos - m.pos)
+		if gap >= best_gap:
+			continue
+		# Creeping up on somebody who isn't looking for you works at a distance.
+		if m.state != Monster.ALERT and hero.plan.start().move == Waypoint.CREEP and gap > Tuning.i("fight", "creep_notice_mm"):
+			continue
+		if Sight.can_see(w.map, w.blocks_sight, m.pos, m.facing, hero.pos):
+			best = hero
+			best_gap = gap
+	return best
+
+
+static func _hero_seen(w: World, m: Monster, hero: Hero, t: Tuning) -> void:
+	if m.state != Monster.ALERT:
+		if m.state == Monster.UNAWARE:
+			m.surprise_ms = maxi(m.surprise_ms, Tuning.i("fight", "surprise_ms"))
+		alarm(m, hero.pos)
+	m.goal = hero.pos
+	m.target = hero.index
+	if m.surprise_ms > 0:
+		m.surprise_ms -= t.step_ms
+		return
+	_turn_to(m, hero.pos)
+	if m.react_ms > 0:
+		m.react_ms -= t.step_ms
+		if m.react_ms > 0:
+			return
+	if not m.has_called:
+		m.has_called = true
+		w.call_out(m)
+	if FloorMap.length(hero.pos - m.pos) <= m.kind.reach_mm:
+		if m.rest_ms <= 0 and m.faces(hero.pos, t.aim_within):
+			m.windup_ms = m.kind.windup_ms
+			m.windup_facing = Angles.of(hero.pos - m.pos)
+			if m.kind.big:
+				w.events.append({"kind": World.BIG_ATTACK, "monster": m.index, "pos": m.pos})
+		return
+	if not m.kind.ranged:
+		_walk_to(w, m, hero.pos, m.kind.chase_mm_s, t)
+
+
+static func _wind_up(w: World, m: Monster, t: Tuning) -> void:
+	if not m.kind.big and m.target >= 0:
+		_turn_to(m, w.heroes[m.target].pos)
+	m.windup_ms -= t.step_ms
+	if m.windup_ms > 0:
+		return
+	m.windup_ms = -1
+	m.rest_ms = m.kind.swing_ms
+	if m.kind.big:
+		for hero in w.heroes:
+			if hero.is_alive() and in_sweep(m, hero.pos) and Sight.clear_line(w.map, w.blocks_sight, m.pos, hero.pos):
+				w.hurt_hero(hero, m.kind.damage, m.kind.name, m.pos)
+		for other in w.monsters:
+			if other != m and other.is_alive() and in_sweep(m, other.pos) and Sight.clear_line(w.map, w.blocks_sight, m.pos, other.pos):
+				w.hurt_monster(other, m.kind.damage, m.pos, -1)
+		return
+	if m.target < 0:
+		return
+	var hero := w.heroes[m.target]
+	w.events.append({"kind": World.SHOT, "from": m.pos, "to": hero.pos, "ranged": m.kind.ranged, "hero": -1})
+	var reach := m.kind.reach_mm if m.kind.ranged else m.kind.reach_mm * 5 / 4
+	if hero.is_alive() and FloorMap.length(hero.pos - m.pos) <= reach and Sight.clear_line(w.map, w.blocks_sight, m.pos, hero.pos):
+		w.hurt_hero(hero, m.kind.damage, m.kind.name, m.pos)
+
+
+static func in_sweep(m: Monster, p: Vector2i) -> bool:
+	if FloorMap.length(p - m.pos) > m.kind.reach_mm * 5 / 4:
+		return false
+	return p == m.pos or absi(Angles.diff(m.windup_facing, Angles.of(p - m.pos))) <= m.kind.sweep_half
+
+
+## A door held ajar too long gets noticed by anyone facing it.
+static func _notice_peeking(w: World, m: Monster, t: Tuning) -> void:
+	if m.state == Monster.ALERT:
+		return
+	for hero in w.heroes:
+		if hero.is_alive() and hero.peeking >= 0:
+			var eye: Vector2i = w.peek_eye(hero)[0]
+			if Sight.can_see(w.map, w.blocks_sight, m.pos, m.facing, eye):
+				m.peek_ms += t.step_ms
+				if m.peek_ms >= Tuning.i("doors", "peek_notice_ms"):
+					m.peek_ms = 0
+					alarm(m, eye)
+				return
+	m.peek_ms = 0
+
+
+static func _go_home(w: World, m: Monster, t: Tuning) -> void:
+	if m.pos != m.home:
+		_walk_to(w, m, m.home, m.kind.walk_mm_s, t)
+	elif m.facing != m.home_facing:
+		m.facing = Angles.turn(m.facing, m.home_facing, m.kind.turn_per_step)
+
+
+static func _turn_to(m: Monster, p: Vector2i) -> void:
+	if p != m.pos:
+		m.facing = Angles.turn(m.facing, Angles.of(p - m.pos), m.kind.turn_per_step)
+
+
+## True once there.
+static func _walk_to(w: World, m: Monster, to: Vector2i, speed: int, t: Tuning) -> bool:
+	m.think_ms -= t.step_ms
+	if m.think_ms <= 0 or m.way.is_empty():
+		m.think_ms = Tuning.i("brain", "rethink_ms")
+		var goal := to
+		for d in w.map.doors:
+			if d.in_doorway(goal):
+				goal = d.near_side(m.pos)
+		goal = w.map.nearest_standing(goal, m.pos)
+		if goal == m.pos:
+			return true
+		m.way = w.nav.route(m.pos, goal)
+		if m.way.is_empty():
+			return true
+	var left := speed * t.step_ms / 1000
+	while left > 0 and not m.way.is_empty():
+		var door := w.shut_door_between(m.pos, m.way[0])
+		if door >= 0:
+			m.opening = door
+			return false
+		_turn_to(m, m.way[0])
+		var gap := FloorMap.length(m.way[0] - m.pos)
+		if gap > left:
+			m.pos += Vector2i((m.way[0].x - m.pos.x) * left / gap, (m.way[0].y - m.pos.y) * left / gap)
+			return false
+		m.pos = m.way.pop_front()
+		left -= gap
+	return m.way.is_empty()
+
+
+## Stops monsters standing on top of each other.
+static func keep_apart(w: World) -> void:
+	var room := Tuning.i("brain", "keep_apart_mm")
+	var push := Tuning.i("brain", "push_mm")
+	for a in w.monsters.size():
+		var m := w.monsters[a]
+		if not m.is_alive():
+			continue
+		for b in range(a + 1, w.monsters.size()):
+			var o := w.monsters[b]
+			if not o.is_alive():
+				continue
+			var gap := o.pos - m.pos
+			var dist := FloorMap.length(gap)
+			if dist >= room:
+				continue
+			var shove := Vector2i(push, 0) if dist == 0 else Vector2i(gap.x * push / dist, gap.y * push / dist)
+			if w.map.can_stand(m.pos - shove) and w.map.can_stand(m.pos):
+				m.pos -= shove
+			if w.map.can_stand(o.pos + shove) and w.map.can_stand(o.pos):
+				o.pos += shove

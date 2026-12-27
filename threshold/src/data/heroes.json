@@ -1,0 +1,17 @@
+{
+  "sword": {
+    "name": "Sword",
+    "health": 6,
+    "damage": 2,
+    "reach_mm": 1500,
+    "swing_ms": 700
+  },
+  "bow": {
+    "name": "Bow",
+    "health": 4,
+    "damage": 1,
+    "reach_mm": 7000,
+    "swing_ms": 700,
+    "ranged": true
+  }
+}

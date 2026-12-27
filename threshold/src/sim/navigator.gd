@@ -32,6 +32,10 @@ func set_door(d: DoorSpec, open: bool) -> void:
 			_grid.set_point_weight_scale(Vector2i(x, y), cost)
 
 
+func door_cost(d: DoorSpec) -> float:
+	return _grid.get_point_weight_scale(d.cells.position)
+
+
 func is_legal(a: Vector2i, b: Vector2i) -> bool:
 	if map.is_clear(a, b, Tuning.i("paths", "keep_clear_mm")):
 		return true

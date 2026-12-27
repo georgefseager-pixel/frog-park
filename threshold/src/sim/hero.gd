@@ -1,29 +1,52 @@
 class_name Hero
-extends RefCounted
+extends Unit
 
-var index: int
-var pos: Vector2i
-var facing: int
 var plan: Plan
-## The door being opened this step, or -1.
+## The door being opened by walking up to it this step, or -1.
 var opening: int = -1
+## The signal that will blow the door they are standing at, or -1.
+var blocked_sig: int = -1
+## The door they are peeking through, or -1.
+var peeking: int = -1
+var is_running: bool = false
+## How long they have been doing the action at this waypoint.
+var act_ms: int = 0
+## Monster they are fighting, or -1.
+var target: int = -1
+## How long each monster has been in view.
+var watched_ms: PackedInt32Array = []
+## Time since their last footstep was loud enough to matter.
+var walked_ms: int = 0
 
 
 func copy() -> Hero:
 	var c := Hero.new()
-	c.index = index
-	c.pos = pos
-	c.facing = facing
+	copy_unit(c)
 	c.plan = plan.copy()
-	c.opening = opening
+	c.act_ms = act_ms
 	return c
 
 
+## Would this signal release them, or let them attack, right now?
+func wants(sig: int) -> bool:
+	var here := plan.start()
+	return waiting_sig() == sig or here.hold == sig
+
+
+## The signal they are standing still for, or -1.
+func waiting_sig() -> int:
+	var here := plan.start()
+	if here.wait == Waypoint.SIGNAL:
+		return here.sig
+	return blocked_sig
+
+
 func is_waiting_for_signal() -> bool:
-	return plan.start().wait == Waypoint.SIGNAL
+	return waiting_sig() >= 0
 
 
 func has_finished() -> bool:
-	if plan.has_path() or plan.start().wait != Waypoint.NO_WAIT:
+	var here := plan.start()
+	if plan.has_path() or here.wait != Waypoint.NO_WAIT or here.act != Waypoint.NO_ACT:
 		return false
-	return plan.start().face < 0 or plan.start().face == facing
+	return here.face < 0 or here.face == facing or target >= 0

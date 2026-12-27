@@ -9,11 +9,17 @@ var w: int
 var h: int
 var start_facing: int
 var starts: Array[Vector2i] = []
+var hero_kinds: Array = ["sword"]
+## {kind, pos, facing}
+var monsters: Array[Dictionary] = []
+var title: String = ""
 var doors: Array[DoorSpec] = []
 ## 1 for wall or pillar.
 var solid: PackedByteArray
 ## Door number in each cell, or -1.
 var door_at: PackedInt32Array
+## Which room each cell is in. Doorways and walls are -1.
+var room_at: PackedInt32Array
 ## Walls and pillars merged into as few rectangles as is easy. Used for drawing and corners.
 var wall_rects: Array[Rect2i] = []
 ## The same rectangles then the doorways, as x0, y0, x1, y1, for quick line checks.
@@ -53,6 +59,11 @@ func _init(data: Dictionary) -> void:
 		for x in w:
 			if (rows[y] as String)[x] == "+" and door_at[y * w + x] < 0:
 				_add_door(rows, x, y)
+	hero_kinds = data.get("heroes", hero_kinds)
+	title = data.get("name", "")
+	for m: Array in data.get("monsters", []):
+		monsters.append({"kind": m[0], "pos": cell_centre(Vector2i(int(m[1]), int(m[2]))), "facing": int(m[3]) * 10})
+	_find_rooms()
 	_merge_walls()
 	for r in wall_rects:
 		_blocks.append_array([r.position.x, r.position.y, r.end.x, r.end.y])
@@ -80,6 +91,31 @@ func _add_door(rows: Array, x: int, y: int) -> void:
 		for cx in range(x, x + size.x):
 			door_at[cy * w + cx] = d.id
 	doors.append(d)
+
+
+func _find_rooms() -> void:
+	room_at.resize(w * h)
+	room_at.fill(-1)
+	var room := 0
+	for y in h:
+		for x in w:
+			if room_at[y * w + x] >= 0 or not is_open_floor(Vector2i(x, y)):
+				continue
+			var todo: Array[Vector2i] = [Vector2i(x, y)]
+			room_at[y * w + x] = room
+			while not todo.is_empty():
+				var c: Vector2i = todo.pop_back()
+				for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+					var to := c + step
+					if is_open_floor(to) and room_at[to.y * w + to.x] < 0:
+						room_at[to.y * w + to.x] = room
+						todo.append(to)
+			room += 1
+
+
+func room_of(p: Vector2i) -> int:
+	var c := cell_of(p)
+	return room_at[c.y * w + c.x] if inside(c) else -1
 
 
 func _merge_walls() -> void:

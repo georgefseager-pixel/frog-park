@@ -1,5 +1,7 @@
 {
-  "time": { "step_ms": 50 },
+  "time": {
+    "step_ms": 50
+  },
   "movement": {
     "creep_mm_s": 1200,
     "walk_mm_s": 2500,
@@ -14,8 +16,37 @@
     "seen_every_steps": 2,
     "seen_line_gap_deg": 3
   },
-  "doors": { "open_quietly_ms": 1200 },
-  "waits": { "choices_ms": [1000, 2000, 3000, 5000] },
+  "doors": {
+    "listen_ms": 2000,
+    "listen_mm": 5000,
+    "listen_blur_mm": 1000,
+    "peek_choices_ms": [
+      400,
+      800,
+      1600
+    ],
+    "peek_noise_mm": 1000,
+    "peek_notice_ms": 600,
+    "peek_cone_deg": 50,
+    "open_quietly_ms": 1200,
+    "open_noise_mm": 2000,
+    "kick_ms": 400,
+    "kick_noise_mm": 12000,
+    "kick_stun_ms": 1000,
+    "behind_mm": 1500,
+    "blast_set_ms": 1500,
+    "blast_noise_mm": 20000,
+    "blast_damage": 2,
+    "monster_open_ms": 600
+  },
+  "waits": {
+    "choices_ms": [
+      1000,
+      2000,
+      3000,
+      5000
+    ]
+  },
   "paths": {
     "stand_clear_mm": 240,
     "walk_clear_mm": 230,
@@ -36,7 +67,9 @@
     "bend_limit_mm": 3000,
     "min_length_mm": 300
   },
-  "preview": { "max_seconds": 180 },
+  "preview": {
+    "max_seconds": 180
+  },
   "touch": {
     "hit_radius_pt": 26,
     "path_hit_pt": 20,
@@ -72,5 +105,49 @@
     "gap_pt": 6,
     "pad_pt": 8,
     "landscape_width_pt": 344
+  },
+  "noise": {
+    "creep_mm": 1000,
+    "walk_mm": 4000,
+    "run_mm": 8000,
+    "step_every_ms": 500
+  },
+  "fight": {
+    "hero_react_ms": 300,
+    "monster_react_ms": 500,
+    "surprise_ms": 600,
+    "blast_surprise_ms": 1000,
+    "aim_within_deg": 20,
+    "creep_notice_mm": 5000,
+    "pause_gap_ms": 600,
+    "hold_ms": 2000
+  },
+  "brain": {
+    "suspicious_pause_ms": 400,
+    "look_round_ms": 2500,
+    "look_turn_deg_s": 120,
+    "rethink_ms": 250,
+    "keep_apart_mm": 650,
+    "push_mm": 25,
+    "marker_ms": 6000
+  },
+  "sweep": {
+    "side_mm": 800,
+    "file_mm": 850,
+    "off_wall_mm": 450,
+    "peel_mm": [
+      1700,
+      3000
+    ],
+    "peel_depth_mm": [
+      900,
+      1100
+    ],
+    "hold_side_mm": 900,
+    "hold_back_mm": [
+      1300,
+      2300
+    ],
+    "open_face_deg": 55
   }
 }

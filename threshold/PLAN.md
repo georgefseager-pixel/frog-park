@@ -22,3 +22,15 @@ Enemies, combat, noise, door actions, sweep presets, "wait until clear", saving.
 ## Tonight's change to the rules (27 December)
 
 George asked for no stop between phases. Keep going from phase to phase until 5AM his time (taken as UK time, 05:00 UTC, unless he says otherwise), then finish the phase in progress and stop. Each phase is still deployed when it's done.
+
+# Plan: Phase 2, the breach
+
+**The question:** is clearing one room fun, with no magic?
+
+1. **Units.** Heroes and monsters share health, facing and stuns. Two swords, two bows. Goblin, archer, orc.
+2. **Senses.** Monsters see with the same rule heroes do. Noise floods out through the rooms, stops at walls and halves at shut doors.
+3. **Who strikes first.** Reaction times and surprise exactly as in section 6 of the design.
+4. **Doors.** Listen, peek, open quietly, kick, blast.
+5. **Pauses** for a new enemy, a hit, a big attack.
+6. **Sweeps.** Stack up, split, cross, hold, two doors. All of them write ordinary paths.
+7. **Eight rooms** with instant restart, a good scripted plan for each, and a "just run in" plan that should lose.

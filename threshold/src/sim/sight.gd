@@ -4,14 +4,15 @@ extends RefCounted
 
 
 ## The rule. Whole numbers only.
-static func can_see(map: FloorMap, blocks: PackedByteArray, from: Vector2i, facing: int, to: Vector2i) -> bool:
+static func can_see(map: FloorMap, blocks: PackedByteArray, from: Vector2i, facing: int, to: Vector2i, half: int = -1, near: int = -1) -> bool:
 	var t := Tuning.shared()
 	var gap := to - from
 	var dist2 := gap.x * gap.x + gap.y * gap.y
-	if dist2 > t.near_mm * t.near_mm:
+	var close := t.near_mm if near < 0 else near
+	if dist2 > close * close:
 		if dist2 > t.range_mm * t.range_mm:
 			return false
-		if absi(Angles.diff(facing, Angles.of(gap))) > t.cone_half:
+		if absi(Angles.diff(facing, Angles.of(gap))) > (t.cone_half if half < 0 else half):
 			return false
 	return clear_line(map, blocks, from, to)
 

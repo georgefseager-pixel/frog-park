@@ -12,6 +12,7 @@ static func standing(p: Vector2i) -> Plan:
 	var w := Waypoint.new()
 	w.move = Waypoint.WALK
 	w.face = Waypoint.ALONG
+	w.hold = Waypoint.FREE
 	plan.nodes.append(PathNode.at(p, w))
 	return plan
 
@@ -60,6 +61,13 @@ func face_at(index: int) -> int:
 	return Waypoint.ALONG
 
 
+func hold_at(index: int) -> int:
+	for n in range(index, -1, -1):
+		if nodes[n].wp != null and nodes[n].wp.hold != Waypoint.SAME:
+			return nodes[n].wp.hold
+	return Waypoint.FREE
+
+
 ## Which way they will be looking at a node, given which way they look now.
 func looking_at(index: int, now: int) -> int:
 	var face := face_at(index)
@@ -79,11 +87,24 @@ func length() -> int:
 	return total
 
 
+## Will this signal matter to them, now or later?
 func waits_for(sig: int) -> bool:
 	for n in nodes:
-		if n.wp != null and n.wp.wait == Waypoint.SIGNAL and n.wp.sig == sig:
+		if n.wp == null:
+			continue
+		if n.wp.wait == Waypoint.SIGNAL and n.wp.sig == sig:
+			return true
+		if n.wp.act == Waypoint.BLAST and n.wp.act_sig == sig:
 			return true
 	return false
+
+
+## The node where they step up to a doorway they will go through, or -1.
+func crossing(d: DoorSpec) -> int:
+	for n in range(1, nodes.size()):
+		if d.is_crossing(nodes[n - 1].pos, nodes[n].pos):
+			return n - 1
+	return -1
 
 
 ## The nearest spot on the path to p: {node, pos, gap}, where node is the corner before it.

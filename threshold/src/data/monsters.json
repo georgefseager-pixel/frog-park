@@ -1,0 +1,42 @@
+{
+  "goblin": {
+    "name": "goblin",
+    "health": 3,
+    "damage": 2,
+    "reach_mm": 1200,
+    "swing_ms": 900,
+    "windup_ms": 200,
+    "walk_mm_s": 1500,
+    "chase_mm_s": 3600,
+    "turn_deg_s": 540,
+    "call_mm": 7000
+  },
+  "archer": {
+    "name": "goblin archer",
+    "health": 2,
+    "damage": 2,
+    "reach_mm": 9000,
+    "swing_ms": 900,
+    "windup_ms": 700,
+    "ranged": true,
+    "walk_mm_s": 1500,
+    "chase_mm_s": 1800,
+    "turn_deg_s": 360,
+    "call_mm": 7000
+  },
+  "orc": {
+    "name": "orc",
+    "health": 5,
+    "damage": 3,
+    "reach_mm": 1500,
+    "swing_ms": 900,
+    "windup_ms": 700,
+    "walk_mm_s": 1200,
+    "chase_mm_s": 2000,
+    "turn_deg_s": 180,
+    "call_mm": 7000,
+    "shield_deg": 140,
+    "big": true,
+    "sweep_deg": 120
+  }
+}

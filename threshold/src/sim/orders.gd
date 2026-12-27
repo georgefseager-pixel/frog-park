@@ -23,9 +23,18 @@ func undo() -> int:
 	if _undo.is_empty():
 		return -1
 	var step: Array = _undo.pop_back()
-	world.heroes[step[0]].plan = step[1]
+	var plans: Array = step[1]
+	for n in plans.size():
+		world.heroes[n].plan = plans[n]
 	version += 1
 	return step[0]
+
+
+func _remember(hero: int) -> void:
+	var plans: Array = []
+	for h in world.heroes:
+		plans.append(h.plan)
+	_undo.append([hero, plans])
 
 
 func forget() -> void:
@@ -40,8 +49,19 @@ func plan_of(hero: int) -> Plan:
 func set_plan(hero: int, plan: Plan) -> bool:
 	if plan.to_data() == plan_of(hero).to_data():
 		return false
-	_undo.append([hero, plan_of(hero)])
+	_remember(hero)
 	world.heroes[hero].plan = plan
+	version += 1
+	return true
+
+
+## Several heroes at once, as a single step to undo.
+func set_plans(plans: Dictionary[int, Plan]) -> bool:
+	if plans.is_empty():
+		return false
+	_remember(plans.keys()[0])
+	for n: int in plans:
+		world.heroes[n].plan = plans[n]
 	version += 1
 	return true
 
@@ -110,6 +130,50 @@ func set_wait_signal(hero: int, id: int, sig: int) -> bool:
 		w.wait = Waypoint.SIGNAL
 		w.wait_ms = 0
 		w.sig = sig)
+
+
+func set_wait_clear(hero: int, id: int) -> bool:
+	return _change(hero, id, func(w: Waypoint) -> void:
+		w.wait = Waypoint.CLEAR
+		w.wait_ms = 0)
+
+
+## Hold attacks until this signal, or FREE to attack on sight.
+func set_hold(hero: int, id: int, sig: int) -> bool:
+	return _change(hero, id, func(w: Waypoint) -> void: w.hold = sig)
+
+
+## Tells a hero what to do at a door. If their path doesn't go through it, they walk up to it.
+## Returns the waypoint that carries the action, or -1.
+func set_door_act(hero: int, door: int, act: int, act_ms: int = 0, act_sig: int = Waypoint.SUN) -> int:
+	var d := nav.map.doors[door]
+	var plan := plan_of(hero).copy()
+	var n := plan.crossing(d)
+	if n < 0:
+		n = plan.nodes.size() - 1
+		var tip := plan.nodes[n].pos
+		if tip != d.front and tip != d.back:
+			var side := Sweeps.near_point(nav, d, [tip])
+			if plan.nodes[n].wp.is_plain() and n > 0:
+				plan.nodes[n].wp = null
+			for p in nav.route(tip, side):
+				plan.nodes.append(PathNode.at(p))
+			n = plan.nodes.size() - 1
+	if plan.nodes[n].wp == null:
+		plan.nodes[n].wp = plan.new_waypoint()
+	var w := plan.nodes[n].wp
+	w.act = act
+	w.door = door if act != Waypoint.NO_ACT else -1
+	w.act_ms = act_ms
+	w.act_sig = act_sig
+	set_plan(hero, plan)
+	return w.id
+
+
+func clear_act(hero: int, id: int) -> bool:
+	return _change(hero, id, func(w: Waypoint) -> void:
+		w.act = Waypoint.NO_ACT
+		w.door = -1)
 
 
 func _change(hero: int, id: int, change: Callable) -> bool:

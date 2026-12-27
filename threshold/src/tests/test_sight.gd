@@ -15,7 +15,7 @@ const ROOM: Array = [
 
 func test_cone_and_circle() -> void:
 	var map := small_map(ROOM)
-	var world := World.fresh(map)
+	var world := World.fresh(map, Navigator.new(map))
 	var eye := Vector2i(4250, 1250)
 	check(Sight.can_see(map, world.blocks_sight, eye, 0, Vector2i(8250, 1250)), "straight ahead")
 	check(not Sight.can_see(map, world.blocks_sight, eye, 0, Vector2i(1750, 1250)), "behind and far")
@@ -32,7 +32,7 @@ func test_range() -> void:
 
 func test_walls_and_doors_block() -> void:
 	var map := small_map(ROOM)
-	var world := World.fresh(map)
+	var world := World.fresh(map, Navigator.new(map))
 	check(not Sight.can_see(map, world.blocks_sight, Vector2i(3250, 2250), 0, Vector2i(6750, 2250)), "wall")
 	check(not Sight.can_see(map, world.blocks_sight, Vector2i(3250, 3000), 0, Vector2i(6750, 3000)), "shut door")
 	var open := world.blocks_sight.duplicate()
@@ -45,7 +45,7 @@ func test_walls_and_doors_block() -> void:
 ## The shape on screen and the rule have to agree, or the fog would lie.
 func test_outline_agrees_with_the_rule() -> void:
 	var map := training_map()
-	var world := World.fresh(map)
+	var world := World.fresh(map, Navigator.new(map))
 	var random := RandomPlans.new(3)
 	var agree := 0
 	var total := 0

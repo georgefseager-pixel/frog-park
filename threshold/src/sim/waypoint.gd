@@ -3,12 +3,14 @@ extends RefCounted
 ## What a hero does from a point on their path. Anything left on SAME carries on as before.
 
 enum { CREEP, WALK, RUN }
-enum { NO_WAIT, SECONDS, SIGNAL }
+enum { NO_WAIT, SECONDS, SIGNAL, CLEAR }
 enum { SUN, MOON, STAR }
+enum { NO_ACT, LISTEN, PEEK, OPEN, KICK, BLAST }
 
 const SAME := -1
 const ALONG := -2
 const SIGNALS := 3
+const FREE := -2
 
 var id: int = 0
 var move: int = SAME
@@ -17,6 +19,15 @@ var face: int = SAME
 var wait: int = NO_WAIT
 var wait_ms: int = 0
 var sig: int = SUN
+## Something to do here, after any wait.
+var act: int = NO_ACT
+var act_ms: int = 0
+## The door an action is for, or -1.
+var door: int = -1
+## The signal that sets off a blast.
+var act_sig: int = SUN
+## Hold attacks until this signal: a signal, FREE, or SAME.
+var hold: int = SAME
 
 
 func copy() -> Waypoint:
@@ -27,12 +38,17 @@ func copy() -> Waypoint:
 	c.wait = wait
 	c.wait_ms = wait_ms
 	c.sig = sig
+	c.act = act
+	c.act_ms = act_ms
+	c.door = door
+	c.act_sig = act_sig
+	c.hold = hold
 	return c
 
 
 func is_plain() -> bool:
-	return move == SAME and face == SAME and wait == NO_WAIT
+	return move == SAME and face == SAME and wait == NO_WAIT and act == NO_ACT and hold == SAME
 
 
 func to_data() -> Array:
-	return [id, move, face, wait, wait_ms, sig]
+	return [id, move, face, wait, wait_ms, sig, act, act_ms, door, act_sig, hold]
