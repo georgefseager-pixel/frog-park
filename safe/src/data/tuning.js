@@ -26,6 +26,7 @@ export const T = {
   darkSight: 7,         // how far anybody sees on a street with no lights
   markAim: 20, markDmg: 1, bloodHeal: 2, salvoAim: -15,
   mineReach: 1.5,
+  curlMost: 1, curlBeside: 2,   // the most a hit does to somebody curled up, and what it takes off a hit on anybody beside them
   ward: 4.2,            // how close to a Luna its protection reaches
   zone: 24,             // the van's end of the street: everything from this row south
   gennyHp: 14,

@@ -1,4 +1,4 @@
-// The squad. Rae, Freddie, Beatrix, Doug, Robin and Jensen are cast. The numbered ones are stand-ins with their visors down until George casts them.
+// The squad. Rae, Freddie, Beatrix, Doug, Robin, Jensen and Gregor are cast. Four is a stand-in with a visor down until George says who it is.
 export const SQUAD = {
   rabbit: {
     callsign: 'Rabbit', name: 'Rae', full: 'Rae', role: 'Breacher', color: '#ff4d5e', cast: true,
@@ -12,11 +12,11 @@ export const SQUAD = {
     passive: { id: 'vantage', name: 'Vantage', text: 'Hits harder from high ground: 1 more damage, 10 more aim.' },
     bio: "The General's son. Everybody was ready to hate him, and then they saw him shoot.",
   },
-  three: {
-    callsign: 'Three', name: 'Three', full: 'Not cast yet', role: 'Guardian', color: '#5a92ff', cast: false,
-    hp: 9, move: 5, aim: 70, weapon: 'lmg', powers: ['barrier', 'frag'],
+  lizard: {
+    callsign: 'Lizard', name: 'Gregor', full: 'Gregor Coe', role: 'Guardian', color: '#5a92ff', cast: true,
+    hp: 9, move: 5, aim: 70, weapon: 'lmg', powers: ['barrier', 'curl'],
     passive: { id: 'steady', name: 'Steady', text: 'Reaction shots are as accurate as ordinary ones.' },
-    bio: 'File sealed.',
+    bio: "The callsign was somebody else's box on a form. He has never liked to say. Has raised his voice once, and nobody who was there has forgotten it.",
   },
   four: {
     callsign: 'Four', name: 'Four', full: 'Not cast yet', role: 'Field tech', color: '#35d6bd', cast: false,

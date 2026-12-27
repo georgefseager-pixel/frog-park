@@ -29,6 +29,7 @@ export class Game {
     else if (id === 'steady') { this.target = F.savable(u)[0]; this.hud.ask(`Save ${def(this.target).callsign}`, 'Stops the bleeding. They stay down until the fight is over.', 'Save'); }
     else if (id === 'switch') { const b = F.boxBy(u); this.target = b; this.ringOn(b, '#ffd28a'); this.hud.ask('Switch on', 'Lights this part of the street for good. They will notice.', 'Switch on'); }
     else if (id === 'salvo') { const L = F.targets(u); if (!L.length || u.ammo < 1) { this.mode = 'move'; this.refresh(); this.snd.no(); this.hud.ask(p.name, `${u.ammo < 1 ? 'Out of ammo.' : 'Nobody to shoot from here.'} ${p.text}`, '', false); return; } for (const m of L) this.hud.chip(m.id, `${F.odds(u, m, { salvo: true }).hit}%`, 'odds'); this.hud.ask(p.name, `${plural(L.length, 'shot')}, one at each. Uses 1 ammo in all.`, p.name); }
+    else if (id === 'curl') { this.marks.disc('zone', u.x, u.z, 1.5, '#8fe8c8', this.play.floor(u.x, u.z)); for (const o of F.beside(u)) this.hud.chip(o.id, 'Shielded', 'pick'); this.hud.ask(p.name, p.text, p.name); }
     else if (p.target === 'self' && !p.radius) this.hud.ask(p.name, p.text, p.name);
     else if (p.target === 'self') { this.marks.disc('zone', u.x, u.z, T[p.radius], '#ff4d5e', this.play.floor(u.x, u.z)); const n = F.blast(u.x, u.z, T[p.radius]); for (const m of n) if (F.visible(m)) this.hud.chip(m.id, `-${Math.max(1, p.dmg - F.soak(m))}`, 'hit'); this.hud.ask(p.name, n.length ? `Catches ${plural(n.length, 'Ant')}. ${p.text}` : `Nothing close enough yet. ${p.text}`, p.name); }
     else if (p.target === 'move') { this.reach = F.range(u); this.marks.area('one', [...this.reach.cost].filter(([, c]) => c <= moveOf(u) + 0.01).map(([i]) => i), '#ff4d5e', { wash: 0.12 }); this.hud.ask(p.name, `Pick a tile. ${p.text}`, '', false); }
@@ -64,10 +65,10 @@ export class Game {
     }
     if (POWERS[id]?.target === 'tile') {
       const p = POWERS[id]; if (dist(u, { x, z }) > p.range + 0.01) { this.snd.no(); return; } if (same) return this.go(); this.spot = [x, z]; this.snd.tap(); this.hud.noChips();
-      if (id === 'frag') { this.marks.disc('zone', x, z, T[p.radius], '#ff8a3c', this.play.floor(x, z)); const hit = F.blast(x, z, T[p.radius], true).filter(o => o.side !== 'moth' || F.visible(o)), own = hit.filter(o => o.side !== 'moth').length; for (const o of hit) this.hud.chip(o.id, '-3', o.side === 'moth' ? 'hit' : 'oops'); this.hud.ask(p.name, own ? `Careful: this hits ${own} of ours.` : hit.length ? `Hits ${plural(hit.length, 'Ant')}, and destroys low cover.` : 'Destroys low cover. Nothing in the blast.', 'Throw', true, own ? 'warn' : ''); }
+      if (id === 'frag') { this.marks.disc('zone', x, z, T[p.radius], '#ff8a3c', this.play.floor(x, z)); const hit = F.blast(x, z, T[p.radius], true).filter(o => o.side !== 'moth' || F.visible(o)), own = hit.filter(o => o.side !== 'moth').length; for (const o of hit) this.hud.chip(o.id, `-${F.through(o, p.dmg, { pierce: true })}`, o.side === 'moth' ? 'hit' : 'oops'); this.hud.ask(p.name, own ? `Careful: this hits ${own} of ours.` : hit.length ? `Hits ${plural(hit.length, 'Ant')}, and destroys low cover.` : 'Destroys low cover. Nothing in the blast.', 'Throw', true, own ? 'warn' : ''); }
       else if (id === 'flare') { this.marks.disc('zone', x, z, T.flareRadius, '#ff8fbe', 0); this.hud.ask(p.name, p.text, 'Fire it'); }
       else if (id === 'mine') { if (!F.mineSpot(u, x, z)) { this.snd.no(); this.spot = null; return; } this.marks.disc('zone', x, z, T.mineReach, '#b07aff', 0); this.hud.ask(p.name, p.text, 'Set it'); }
-      else { const c = F.barrierTiles(u, x, z); if (!c.length) { this.snd.no(); return; } this.marks.area('zone', c.map(([a, b]) => f.i(a, b)), '#ffb02e', { wash: 0.35 }); this.hud.ask(p.name, p.text, 'Raise it'); } return;
+      else { const c = F.barrierTiles(u, x, z); if (!c.length) { this.snd.no(); return; } this.marks.area('zone', c.map(([a, b]) => f.i(a, b)), '#8fe8c8', { wash: 0.35 }); this.hud.ask(p.name, p.text, 'Raise it'); } return;
     }
     if (id !== 'move') this.cancel();
   }

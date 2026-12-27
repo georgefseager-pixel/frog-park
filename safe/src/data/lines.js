@@ -43,6 +43,11 @@ export const LINES = {
     mate_down: ["{who}? If this is a joke, it's a really bad one.", '{who} is down. Somebody get to them. Please.'], mate_dead: ["I haven't got anything for this.", '...'],
     rescue: ["That way. Don't tread on anything round.", "Go on. I'll make some noise."], salvo: ['Surprise.', 'One each. No pushing.'], mine: ["Nobody step there. I'm serious, for once.", 'Leave that. Trust me.'], back_up: ['Did you miss me?'],
   },
+  lizard: {
+    kill: ['Sorry.', 'That one is finished.', 'Um. Done.', "It's all right. It's gone."], miss: ['Sorry. My fault.', "I'll do better."], hurt: ["I'm all right. Please don't stop.", "It's fine. I'm big."],
+    mate_down: ['Get away from {who}. Now.', '{who} is down. I have them. Nobody touches them.'], mate_dead: ['I should have been standing there.', '...'],
+    rescue: ['Um. Behind me, please.', "You're safe. I'll walk behind you."], curl: ['Um. Behind me, please.', 'Come in close. I have you.'], barrier: ['Get behind this. Please.', 'There. That should hold.'], back_up: ['Sorry. Thank you.'],
+  },
   any: {
     kill: ['Target down.', 'Clear.', 'Got it.'], miss: ['Missed.', 'No hit.'], hurt: ["I'm hit.", 'Taking damage.'], mate_down: ['{who} is down!', 'We need a medic on {who}!'], mate_dead: ['{who} is gone.'], rescue: ['Go, go, go.', 'Behind us. Keep low.'], back_up: ["I'm up.", 'Back in it.'],
   },

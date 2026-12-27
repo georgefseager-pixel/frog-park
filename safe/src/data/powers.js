@@ -6,6 +6,7 @@ export const POWERS = {
   leap:    { name: 'Leap', icon: 'leap', target: 'leap', cost: 1, cd: 2, range: 7, text: 'Clears anything within 7 tiles, and can land on roofs. Nothing gets a reaction shot at him.' },
   after:   { name: 'After you', icon: 'after', target: 'ally', cost: 1, cd: 3, range: 14, text: 'Gives a teammate in sight another action, even if their turn is over.' },
   barrier: { name: 'Barrier', icon: 'barrier', target: 'tile', cost: 1, cd: 4, range: 6, text: 'A wall of hard light, 3 tiles wide. High cover for 2 turns.' },
+  curl:    { name: 'Curl up', icon: 'curl', target: 'self', cost: 1, ends: true, cd: 2, text: 'Ends the turn. Until the next one, no hit does more than 1 damage to him, and anybody right beside him takes 2 less.' },
   frag:    { name: 'Frag', icon: 'frag', target: 'tile', cost: 1, ends: true, uses: 2, range: 8, radius: 'fragRadius', dmg: 3, friendly: true, text: 'Hurts everybody in the blast, friends too, and destroys low cover.' },
   patch:   { name: 'Patch up', icon: 'patch', target: 'ally', cost: 1, uses: 2, range: 5, heal: 4, self: true, text: 'Restores 4 health. Gets somebody who is down back on their feet.' },
   arc:     { name: 'Arc', icon: 'arc', target: 'enemy', cost: 1, ends: true, cd: 3, range: 9, dmg: 2, stun: true, text: 'Never misses. Jumps to 2 more Ants close by, and staggers all of them.' },

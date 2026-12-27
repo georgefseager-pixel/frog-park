@@ -31,6 +31,7 @@ export function act(F, u) {
   if (has('lunge')) { const t = F.powerTargets(u, 'lunge').sort((a, b) => (a.hp > 6) - (b.hp > 6) || b.hp - a.hp)[0]; if (t && (t.hp <= 6 || foes.length === 1)) return F.power(u, 'lunge', t); }
   if (has('mine') && u.ap === 2 && foes.length) { const m = foes.filter(o => def(o).melee && !def(o).flies).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (m) { const x = Math.round(u.x + (m.x - u.x) * 0.5), z = Math.round(u.z + (m.z - u.z) * 0.5); if (F.mineSpot(u, x, z)) return F.power(u, 'mine', [x, z]); } }
   if (has('guard') && u.ap === 1 && foes.some(m => def(m).melee && dist(m, u) < 7)) return F.power(u, 'guard');
+  if (has('curl') && u.ap === 1) { const near = foes.filter(m => def(m).melee && dist(m, u) < 8).length, shy = F.up.filter(o => o !== u && Math.max(Math.abs(o.x - u.x), Math.abs(o.z - u.z)) <= 1).length; if (near >= 2 && (near + shy >= 3 || u.hp <= 5)) return F.power(u, 'curl'); }
   if (u.ammo < 1) return F.reload(u);
   const here = best(F, u), r = F.range(u), list = [...r.cost].filter(([, c]) => c <= mv * Math.min(1, u.ap));
   const danger = (x, z) => { let s = 0; for (const m of foes) if (!def(m).still && F.field.sees(m.x, m.z, x, z)) s += def(m).cover ? [3, 1.4, .5][F.field.coverFrom(x, z, m.x, m.z)] : Math.hypot(m.x - x, m.z - z) < 7 ? 1.2 : 0; return s; };
