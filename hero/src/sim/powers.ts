@@ -120,11 +120,13 @@ export const AMMO: Partial<Record<PowerId, number>> = {
 };
 /** Trained heroes share their moves out: two to start with, and a takedown nobody saw wins one back, twice a call at most. */
 export const FOCUS = { start: 2, max: 3, back: 2 };
+/** Anything but the things anybody could do. Hitting a man with a frying pan isn't a power. */
+export const real = (k: PowerId | null | undefined) => !!k && POWERS[k].from !== 'none';
 export const trained = (k: PowerId) => POWERS[k].from === 'skill';
 /** The two that deal with a crowd take both. */
 export const costs = (k: PowerId) => (k === 'quick' || k === 'flurry' ? 2 : 1);
 /** The first use of a call is on the house: any power, if you're famous for them; any gadget, if you've the pockets. */
-export const onHouse = (k: PowerId, titles: string[], ups: string[]) => (!!AMMO[k] || trained(k)) && (titles.includes('super') || (ups.includes('p.belt') && POWERS[k].from === 'gadget'));
+export const onHouse = (k: PowerId, titles: string[], ups: string[]) => (!!AMMO[k] || trained(k)) && ((titles.includes('super') && real(k)) || (ups.includes('p.belt') && POWERS[k].from === 'gadget'));
 /** Something here can be used up. */
 export const runsOut = (kit: PowerId[]) => kit.some((k) => !!AMMO[k] || trained(k));
 export const ALL_POWERS = Object.keys(POWERS) as PowerId[];

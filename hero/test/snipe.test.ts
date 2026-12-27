@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LEVELS, twist } from '../src/sim/level';
 import { generate, newCode } from '../src/sim/gen';
-import { down, newWorld, sees, step, type Cmd, type World } from '../src/sim/sim';
+import { arc, brink, clear, down, newWorld, sees, step, type Cmd, type World } from '../src/sim/sim';
 import { stranded } from '../src/sim/ways';
 const N: Cmd = { mx: 0, my: 0 }, run = (w: World, s: number, how: (w: World) => Partial<Cmd> = () => ({})) => { for (let i = 0; i < s * 60 && !w.over; i++) step(w, { ...N, ...how(w) }); return w; };
 /** A flat roof with a man on the left edge of it, and you out in the street. */
@@ -17,4 +17,16 @@ describe('snipers', () => {
   }, 60000);
   it('come when you\u2019re promised one, somewhere you can get to', () => { for (const k of ['bank-7k3f-2', 'tower-ab12-1', 'depot-3f3f-3', 'site-ab12-3', 'docks-7k3f-2', 'fair-7k3f-2', 'train-7k3f-2', 'club-9k3f-0']) { const a = generate(k), l = twist(a, ['snipe']); expect([k, l.guards.filter((g) => g.kind === 'snipe').length]).not.toEqual([k, 0]); expect([k, stranded(l)]).toEqual([k, []]); const w = newWorld(l); run(w, 14); expect([k, w.stats.spotted]).toEqual([k, 0]); } }, 60000);
   it('give up like anyone else', () => { const w = post(-6.5); w.guards[0].hp = 0; w.guards[0].st = 'ko'; run(w, 1); expect(down(w.guards[0])).toBe(true); });
+  it('never point it at their own feet: looking about, hearing things or having lost you', () => {
+    const codes = ['bank-7k3f-2', 'tower-ab12-1', 'depot-3f3f-3', 'site-ab12-3', 'docks-7k3f-2', 'fair-7k3f-2', 'train-7k3f-2', 'flats-9k3f-4', 'house-5k3f-4', 'museum-5k3f-3', 'hospital-5k3f-3', 'club-9k3f-0'], bad: string[] = []; let seen = 0;
+    // how far off the first thing he's pointing at is, if it's what he's standing on
+    const floor = (w: World) => w.guards.filter((g) => g.kind === 'snipe' && ['calm', 'curious', 'search', 'fight'].includes(g.st) && !g.moving && g.scan > 0.35).filter((g) => { const x = g.x + (g.f * 1.45) / Math.tan(g.scan); return !clear(w, g.x, g.y - 1.45, x, g.y + 0.05) && Math.abs(x - g.x) < 3 && clear(w, g.x, g.y - 1.45, g.x + (x - g.x) * 0.93, g.y - 0.1); });
+    for (const k of codes) for (const how of ['calm', 'noise', 'lost', 'under']) {
+      const w = newWorld(twist(generate(k), ['snipe'])), l = w.guards.filter((g) => g.kind === 'snipe'); w.guards = w.guards.filter((g) => g.kind === 'snipe'); w.guards.forEach((g, i) => (g.id = i)); w.hero.hid = 99; seen += l.length; run(w, 0.2);
+      for (const g of l) { if (how === 'noise') Object.assign(g, { st: 'curious', t: 0, tx: g.x, ty: g.y }); if (how === 'lost') Object.assign(g, { st: 'search', t: 0, tx: g.x + 0.2, ty: g.y }); if (how === 'under') Object.assign(g, { st: 'search', t: 0, tx: g.x - 0.4, ty: g.y + 6 }); }
+      let on = 0, n = 0; for (let i = 0; i < 60 * (how === 'calm' ? 14 : 5); i++) { step(w, N); w.hero.hid = 99; n++; on += floor(w).length ? 1 : 0; } if (on / n > 0.04) bad.push(`${k} ${how} ${(on / n).toFixed(2)}`);
+    }
+    expect(seen).toBeGreaterThan(40); expect(bad).toEqual([]);
+  }, 60000);
+  it('still cover the street from the edge, and not where you start', () => { const w = post(-9), g = w.guards[0]; expect(brink(w, g, -1)).toBeGreaterThan(0.9); g.x = 6; expect(brink(w, g, -1)).toBeLessThan(0.4); g.x = 0.6; const [lo, hi] = arc(w, g); expect(hi).toBeGreaterThan(lo + 0.1); });
 });

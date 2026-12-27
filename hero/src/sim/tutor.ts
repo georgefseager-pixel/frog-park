@@ -41,9 +41,11 @@ export function street(): Level {
 /** Where each of them ends up standing, once they've all come out. */
 export const marks = (): { id: number; x: number }[] => { const { l, r } = ENDS; return [l + 4.2, l + 3, l + 1.7, l + 2.1, l + 1, r - 4.2, r - 3, r - 1.7, r - 2.1, r - 1, r - 0.4, l - 0.5, r + 0.5].map((x, i) => ({ id: GANG + i, x })); };
 export const BOSS = GANG + 10, RIFLES = [GANG + 11, GANG + 12];
+/** Get him in his sights. */
+export function bead(e: Guard, x: number, y: number): [number, number] { const dx = x - e.x, dy = y - (e.y - 1.42), m = Math.hypot(dx, dy) || 1; e.adx = dx / m; e.ady = dy / m; e.scan = Math.atan2(e.ady, Math.abs(e.adx)); return [e.adx, e.ady]; }
 /** Everyone's here, and everyone's looking at you. You get a moment. */
 export function spring(w: World) {
-  for (const m of marks()) { const e = w.guards[m.id], d = w.lv.guards[m.id]; Object.assign(e, { x: m.x, px: m.x, y: d.y, py: d.y, top: d.y, vx: 0, moving: false, st: 'fight', t: 0, seen: true, wary: 1, lx: w.hero.x, ly: w.hero.y, f: Math.sign(w.hero.x - m.x) || 1, a: m.x, b: m.x, cd: d.kind === 'snipe' ? 4.6 + (m.id % 2) * 1.3 : 0.9 + (m.id % 4) * 0.35, aimT: 0 } satisfies Partial<Guard>); }
+  for (const m of marks()) { const e = w.guards[m.id], d = w.lv.guards[m.id]; Object.assign(e, { x: m.x, px: m.x, y: d.y, py: d.y, top: d.y, vx: 0, moving: false, st: 'fight', t: 0, seen: true, wary: 1, lx: w.hero.x, ly: w.hero.y, f: Math.sign(w.hero.x - m.x) || 1, a: m.x, b: m.x, cd: d.kind === 'snipe' ? 4.6 + (m.id % 2) * 1.3 : 0.9 + (m.id % 4) * 0.35, aimT: 0 } satisfies Partial<Guard>); if (d.kind === 'snipe') bead(e, w.hero.x, w.hero.y - 1); }
   w.lv = { ...w.lv, bright: true, training: false, bounds: { ...w.lv.bounds, x0: ENDS.l - 7.6 } }; w.doors.forEach((d, i) => { if (w.lv.doors[i].x > ENDS.l - 9) d.open = true; }); w.hero.kit = []; w.hero.tool = null; w.hero.wounds = 0; for (const q of w.hostages) q.st = 'safe';
 }
 /** He's had powers his whole life and none now. However well you do, it ends here: `t` is seconds since they came out. There's nowhere dark, and nobody loses him. */

@@ -3,7 +3,7 @@ import type { Sound } from './audio';
 import { worn, type LookId } from './looks';
 import type { PowerId } from './sim/powers';
 import { cloneWorld, down, DT, upright, type Cmd, type World } from './sim/sim';
-import { amble, BOSS, doom, ENDS, flat, GANG, HOME, hush, JUMP, marks, RIFLES, SLIPS, sky, splendid, spring, STAGES, street, TRAP, type Slip, type Tip } from './sim/tutor';
+import { bead, amble, BOSS, doom, ENDS, flat, GANG, HOME, hush, JUMP, marks, RIFLES, SLIPS, sky, splendid, spring, STAGES, street, TRAP, type Slip, type Tip } from './sim/tutor';
 import type { Level } from './sim/level';
 import { pose, type Pose } from './view/figure';
 import type { Scene } from './view/scene';
@@ -16,7 +16,7 @@ export interface Host {
 const $ = (id: string) => document.getElementById(id)!, N: Cmd = { mx: 0, my: 0 }, lerp = (a: number, b: number, k: number) => a + (b - a) * k, clamp = (v: number) => Math.max(0, Math.min(1, v)), soft = (v: number) => { const k = clamp(v); return k * k * (3 - 2 * k); };
 const mix = (a: Pose, b: Pose, k: number): Pose => { const m = (p: [number, number], q: [number, number]): [number, number] => [lerp(p[0], q[0], k), lerp(p[1], q[1], k)]; return { hip: m(a.hip, b.hip), neck: m(a.neck, b.neck), head: m(a.head, b.head), hl: m(a.hl, b.hl), hr: m(a.hr, b.hr), fl: m(a.fl, b.fl), fr: m(a.fr, b.fr), rot: lerp(a.rot, b.rot, k) }; };
 /** On the way down, and then down. It's his first night. */
-const FALL = pose({ hip: [0, 0.8], neck: [0.12, 1.3], head: [0.2, 1.48], hl: [-0.34, 1.5], hr: [0.5, 1.5], fl: [-0.3, 0.3], fr: [0.2, 0.1] }), FLAT = pose({ rot: -1.53, hip: [-0.05, 0.88], neck: [-0.05, 1.4], head: [-0.02, 1.62], hl: [-0.08, 1.95], hr: [0, 1.12], fl: [-0.08, -0.04], fr: [-0.03, 0.02] });
+
 type Phase = '' | 'play' | 'redo' | 'trap' | 'doomed' | 'paper' | 'home' | 'leap' | 'name';
 type Walk = { a: Parameters<typeof amble>[0]; to: number; v: number; wait: number; then?: () => void };
 /** What he falls back on when it goes wrong. */
@@ -94,7 +94,7 @@ export class Tutor {
     if (L.at === 'left') { cam(M - 6.4, -2.7, 0.98); doors(-1); out([0, 1, 2, 3, 4]); h.f = -1; }
     if (L.at === 'right') { cam(M + 6.4, -2.7, 0.98); doors(1); out([5, 6, 7, 8, 9]); h.f = 1; }
     if (L.at === 'lord') { cam(ENDS.r - 1.8, -1.5, 0.66); out([10]); snd.play('sting'); h.f = 1; }
-    if (L.at === 'up') { cam(M, ENDS.top + 0.4, 1.3); out([11, 12]); snd.play('click'); const eye = (g: Graphics, S: number) => { const k = soft((this.t - 0.5) / 0.7); if (k > 0) for (const i of RIFLES) { const e = w.guards[i], x = e.x + e.f * 0.75, y = e.y - 1.4; g.moveTo(x * S, y * S).lineTo(lerp(x, h.x, k) * S, lerp(y, -1, k) * S).stroke({ width: 3, color: 0xff3b4e, alpha: 0.75 }); } }; sc.act!.draw = (g, _q, S) => eye(g, S); }
+    if (L.at === 'up') { cam(M, ENDS.top + 0.4, 1.3); out([11, 12]); snd.play('click'); sc.act!.draw = (g, _q, S) => { const k = soft((this.t - 0.5) / 0.7); for (const i of RIFLES) { const e = w.guards[i], [ax, ay] = bead(e, h.x, -1); if (k > 0) { const x = e.x + ax * 1.24, y = e.y - 1.42 + ay * 1.24; g.moveTo(x * S, y * S).lineTo(lerp(x, h.x, k) * S, lerp(y, -1, k) * S).stroke({ width: 3, color: 0xff3b4e, alpha: 0.75 }); } } }; }
     if (L.at === 'cut') { cam(h.x, -1.3, 0.55); snd.play('dark'); snd.play('flyend'); sc.act!.draw = (g, _hand, S) => { const k = clamp(this.t / 1.1), a = k < 0.7 ? 0.5 + Math.sin(this.t * 34) * 0.4 : (1 - k) * 2; if (k < 1) g.circle(h.x * S, (h.y - 0.9) * S, (1.5 - k * 1.2) * S).stroke({ width: 7 * (1 - k) + 1, color: 0xffd34d, alpha: a }).circle(h.x * S, (h.y - 0.9) * S, (1.2 - k) * S).fill({ color: 0xffd34d, alpha: a * 0.18 }); }; }
     if (L.s) this.say(L.s, L.w || 'me', true); else this.say('');
   }
@@ -163,7 +163,7 @@ export class Tutor {
   /** Through it. */
   private out(w: World, dt: number) {
     const broke = w.panes.some((p) => p.st !== 0), sc = this.h.scene(), name = this.phase === 'name' /* he comes down beside the buttons, where you can see him */, fall = this.flatout || (name && this.t > 2.2), h = w.hero, want = this.flatout ? 1 : name ? (this.t > 2.2 ? 0.17 : 0.05) : broke ? 0.2 : 1; this.v += (want - this.v) * (1 - Math.exp(-dt * (broke && !name ? 14 : 2.4))); if (!broke) this.t = 0; this.h.snd.slow(broke && !name); this.beat = (this.beat || this.shut + 2.2) + dt * Math.max(0.25, this.v);
-    this.acc += dt * this.v; while (this.acc >= DT) { this.acc -= DT; if (this.flatout) { h.px = h.x; h.vx = h.vx < 0.05 ? 0 : h.vx * 0.86; h.x += h.vx * DT; continue; } this.h.step(N); if (broke && h.st !== 'air') { this.flatout = true; h.vx = 3.2; h.vy = 0; h.y = h.py = 0; h.f = 1; h.inv = 0; sc.shake(0.1, 0.32); this.h.snd.slow(false); this.h.snd.play('bump'); this.h.snd.play('ko'); } } const k = this.acc / DT, x = lerp(w.hero.px, w.hero.x, k), y = lerp(w.hero.py, w.hero.y, k), was = sc.act?.cam ?? { x, y: y - 0.9, z: 0.8 }, e = 1 - Math.exp(-dt * 5); sc.act = { ...sc.act, pose: this.flatout ? FLAT : broke && h.vy > 0 && y > -4.6 ? mix(FALL, { ...FLAT, hr: [0.3, 1.7], hl: [0.2, 1.8] }, soft((y + 4.6) / 4.6)) : undefined, cam: { x: lerp(was.x, x + 0.9 - (fall ? 0.33 * 9.2 * (sc.w / sc.h || 2) : 0), e), y: lerp(was.y, fall ? -2.7 : y + (broke ? 0.7 : -0.7), e * (broke ? 0.35 : 1)), z: lerp(was.z, broke ? 1 : 0.8, e * (broke ? 0.35 : 1)) } };
+    this.acc += dt * this.v; while (this.acc >= DT) { this.acc -= DT; if (this.flatout) { h.px = h.x; h.vx = h.vx < 0.05 ? 0 : h.vx * 0.92; h.x += h.vx * DT; continue; } this.h.step(N); if (broke && h.st !== 'air') { this.flatout = true; h.vx = Math.min(4.2, h.vx * 0.45); h.vy = 0; h.y = h.py = 0; h.f = 1; h.inv = 0; sc.shake(0.1, 0.32); this.h.snd.slow(false); this.h.snd.play('bump'); this.h.snd.play('ko'); } } const k = this.acc / DT, x = lerp(w.hero.px, w.hero.x, k), y = lerp(w.hero.py, w.hero.y, k), was = sc.act?.cam ?? { x, y: y - 0.9, z: 0.8 }, e = 1 - Math.exp(-dt * 5); sc.act = { ...sc.act, limp: this.flatout || (broke && h.vy > 0 && y > -3.6) /* his legs go first, and the pavement does the rest */, pose: undefined, cam: { x: lerp(was.x, x + 0.9 - (fall ? 0.33 * 9.2 * (sc.w / sc.h || 2) : 0), e), y: lerp(was.y, fall ? -2.7 : y + (broke ? 0.7 : -0.7), e * (broke ? 0.35 : 1)), z: lerp(was.z, broke ? 1 : 0.8, e * (broke ? 0.35 : 1)) } };
     if (!name && broke && this.t > 1.25) { this.phase = 'name'; this.t = 0; this.h.snd.slow(false); this.h.snd.play('sting'); this.cut('name', `<h1>Collateral</h1><div class="row"><button class="b" data-k="go">${this.h.busy() ? 'Carry on' : 'Start the week'}</button><button class="b q" data-k="menu">Main menu</button></div>`); for (const [q, go] of [['go', true], ['menu', false]] as const) $('cutc').querySelector(`[data-k=${q}]`)!.addEventListener('click', () => { this.h.snd.play('tap'); this.end(go); }); }
     return dt * this.v;
   }
