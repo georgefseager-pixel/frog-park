@@ -15,8 +15,7 @@ room(18, 5, 24, 13)     # treasure room
 room(5, 15, 15, 25)     # mess hall
 room(17, 15, 24, 25)    # kitchen
 room(5, 27, 10, 37)     # guard room
-room(12, 27, 18, 37)    # front hall
-room(20, 27, 24, 37)    # store
+room(12, 27, 24, 37)    # front hall: the front gate and the side door both lead here
 doors = {
   'front gate':   (14, 38, 15, 38, '+'),
   'side door':    (25, 31, 25, 32, '+'),
@@ -24,8 +23,8 @@ doors = {
   'cracked wall': (4, 19, 4, 20, '%'),
   'hall-mess':    (13, 26, 14, 26, '+'),
   'hall-guard':   (11, 32, 11, 33, '+'),
-  'hall-store':   (19, 29, 19, 30, '+'),
-  'store-kitchen':(21, 26, 22, 26, '+'),
+  'guard-mess':   (8, 26, 9, 26, '+'),
+  'hall-kitchen':(21, 26, 22, 26, '+'),
   'kitchen-mess': (16, 20, 16, 21, '+'),
   'kitchen-vault':(20, 14, 21, 14, '+'),
   'mess-passage': (14, 14, 15, 14, '+'),
@@ -37,7 +36,7 @@ for x0, y0, x1, y1, c in doors.values(): box(x0, y0, x1, y1, c)
 for x0, y0, x1, y1 in [(4, 29, 4, 31), (25, 18, 25, 20), (7, 4, 9, 4), (8, 38, 9, 38)]: box(x0, y0, x1, y1, 'W')
 # Things to hide behind: tables, stoves, shelves, bunks.
 for x0, y0, x1, y1 in [(8, 18, 9, 21), (12, 23, 13, 23), (19, 17, 20, 17), (23, 23, 24, 24), (5, 5, 5, 6), (10, 12, 11, 12), (5, 36, 6, 37),
-                       (13, 34, 13, 34), (17, 34, 17, 34), (24, 27, 24, 28), (20, 36, 21, 36), (18, 12, 18, 13), (24, 5, 24, 6)]: box(x0, y0, x1, y1, 'o')
+                       (17, 31, 18, 32), (21, 35, 22, 35), (13, 29, 13, 29), (24, 27, 24, 28), (18, 12, 18, 13), (24, 5, 24, 6)]: box(x0, y0, x1, y1, 'o')
 rows = [''.join(r) for r in g]
 # Doors are numbered along each row from the top, with cracked walls last.
 order = []
@@ -48,22 +47,21 @@ for y in range(H):
 locked = [order.index('back door'), order.index('passage-vault')]
 # Where guards can be: [x, y, the way they face, what suits the place]
 rooms = {
-  'hall':     {'most': 3, 'spots': [[13, 29, 90, 'any'], [17, 29, 90, 'any'], [15, 32, 90, 'big'], [13, 36, 0, 'any'], [17, 36, 180, 'any'], [16, 28, 180, 'far']]},
-  'guard':    {'most': 3, 'spots': [[6, 28, 60, 'any'], [9, 30, 180, 'far'], [6, 33, 0, 'any'], [9, 36, 270, 'any'], [8, 32, 0, 'big']]},
-  'store':    {'most': 2, 'spots': [[21, 28, 90, 'any'], [23, 31, 180, 'any'], [22, 34, 270, 'any'], [21, 37, 0, 'far']]},
+  'hall':     {'must': 'any', 'most': 4, 'spots': [[14, 31, 90, 'any'], [16, 28, 90, 'any'], [20, 29, 90, 'big'], [13, 36, 0, 'any'], [19, 34, 0, 'any'], [22, 28, 90, 'far'], [23, 36, 180, 'any']]},
+  'guard':    {'most': 3, 'spots': [[6, 28, 60, 'any'], [9, 30, 180, 'far'], [6, 33, 0, 'any'], [9, 36, 330, 'any'], [8, 32, 0, 'big']]},
   'mess':     {'most': 4, 'spots': [[6, 17, 90, 'any'], [11, 17, 180, 'any'], [11, 20, 180, 'any'], [7, 23, 0, 'any'], [14, 18, 180, 'far'], [10, 24, 90, 'big'], [6, 25, 270, 'far']]},
   'kitchen':  {'most': 2, 'spots': [[18, 16, 90, 'any'], [22, 17, 180, 'any'], [19, 22, 0, 'any'], [23, 21, 180, 'far']]},
   'bunks':    {'most': 3, 'spots': [[7, 6, 90, 'any'], [11, 6, 180, 'any'], [6, 10, 0, 'any'], [11, 9, 0, 'far'], [8, 12, 270, 'any']]},
   'passage':  {'most': 1, 'spots': [[15, 7, 90, 'any'], [15, 12, 270, 'any']]},
-  'treasure': {'most': 2, 'must': 'big', 'spots': [[21, 10, 90, 'big'], [23, 12, 180, 'far'], [19, 6, 90, 'any']]},
+  'treasure': {'most': 2, 'must': 'big', 'spots': [[21, 10, 90, 'big'], [23, 12, 135, 'far'], [19, 6, 150, 'any']]},
 }
 data = {
   'name': 'The Gatehouse', 'raid': True, 'area': 'warren', 'depth': 1, 'start_facing_deg': 270, 'rows': rows, 'locked': locked,
-  'flags': [['Front gate', 14, 41, 270], ['Side door', 27, 34, 180], ['Back door', 14, 2, 90], ['Cracked wall', 2, 22, 0]],
+  'flags': [['Front gate', 14, 41, 270, 1], ['Side door', 27, 32, 180, -1], ['Back door', 14, 2, 90, 1], ['Cracked wall', 2, 21, 0, 1]],
   'treasure': [21, 7],
   'rooms': rooms,
   # Somebody walks each of these, from end to end and back.
-  'beats': [[[14, 20], [6, 24]], [[15, 12], [15, 6]], [[18, 23], [23, 16]], [[15, 29], [15, 36]]],
+  'beats': [[[14, 20], [6, 24]], [[15, 12], [15, 6]], [[18, 23], [23, 16]], [[14, 34], [22, 32]]],
 }
 out = os.path.join(os.path.dirname(__file__), '..', 'data', 'raids', 'gatehouse.json')
 json.dump(data, open(out, 'w'), indent=1)

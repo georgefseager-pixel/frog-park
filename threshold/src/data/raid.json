@@ -1,0 +1,27 @@
+{
+  "ways": {
+    "2": ["listen", "Listen", ""],
+    "3": ["door", "Quiet", "Slow, but only this room will know."],
+    "4": ["kick", "Kick", "Quick and loud. Knocks down whoever is behind it."],
+    "5": ["blast", "Blow it", "Very loud. Leaves the whole room reeling."],
+    "6": ["key", "Pick lock", "Takes a few seconds first. Hardly a sound."]
+  },
+  "cracked": "This wall is cracked. Blow a way in.",
+  "locked": "Locked. Send the Rogue, or blow it.",
+  "hints": {
+    "first": "Drag from somebody to draw their way in.",
+    "picked": "Drag from %s, or tap a door to send %s in.",
+    "place": "Tap a flag to start %s there instead.",
+    "others": "Now the others. Guards can't face two doors at once.",
+    "go": "Press Go. They'll stop at their doors and wait.",
+    "running": "Tap the map to stop time.",
+    "ready": "In place. Tap a door to peek round it first, or breach now.",
+    "next": "Where next? Rooms with a tick are safe.",
+    "stopped": "Time has stopped. Draw something new, or carry on.",
+    "won": "The building is yours. The chest is waiting.",
+    "again": "Same building, new guards. Your team keeps what it found.",
+    "lost": "Nobody made it out.",
+    "look": "Red is where nobody will look. Tap a line to point their eyes somewhere.",
+    "eye": "Drag the eye to choose where %s looks at the end."
+  }
+}

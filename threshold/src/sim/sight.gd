@@ -3,6 +3,12 @@ extends RefCounted
 ## What can be seen from where: a long cone ahead and a short circle all round.
 
 
+## Half the width of what anybody can see ahead. Raids are tighter, so it matters more
+## where people look.
+static func _half(map: FloorMap) -> int:
+	return map.cone_half if map.cone_half > 0 else Tuning.shared().cone_half
+
+
 ## The rule. Whole numbers only.
 static func can_see(map: FloorMap, blocks: PackedByteArray, from: Vector2i, facing: int, to: Vector2i, half: int = -1, near: int = -1) -> bool:
 	var t := Tuning.shared()
@@ -12,7 +18,7 @@ static func can_see(map: FloorMap, blocks: PackedByteArray, from: Vector2i, faci
 	if dist2 > close * close:
 		if dist2 > t.range_mm * t.range_mm:
 			return false
-		if absi(Angles.diff(facing, Angles.of(gap))) > (t.cone_half if half < 0 else half):
+		if absi(Angles.diff(facing, Angles.of(gap))) > (_half(map) if half < 0 else half):
 			return false
 	return clear_line(map, blocks, from, to)
 
@@ -48,9 +54,10 @@ static func clear_line(map: FloorMap, blocks: PackedByteArray, from: Vector2i, t
 ## Marks every cell along a fan of lines from the eye.
 static func mark_seen(map: FloorMap, blocks: PackedByteArray, from: Vector2i, facing: int, seen: PackedByteArray) -> void:
 	var t := Tuning.shared()
-	var a := -t.cone_half
-	while a < Angles.FULL - t.cone_half:
-		var ahead := a <= t.cone_half
+	var half := _half(map)
+	var a := -half
+	while a < Angles.FULL - half:
+		var ahead := a <= half
 		var angle := Angles.radians(facing + a)
 		var reach := t.range_mm if ahead else t.near_mm
 		_mark_line(map, blocks, from, from + Vector2i(roundi(cos(angle) * reach), roundi(sin(angle) * reach)), seen)
@@ -85,7 +92,7 @@ static func _mark_line(map: FloorMap, blocks: PackedByteArray, from: Vector2i, t
 ## The outline of what can be seen, for drawing. Starts with the eye, then goes round it.
 static func outline(map: FloorMap, blocks: PackedByteArray, from: Vector2, facing_deg: float, half_tenths: int = -1, near_mm: int = -1) -> PackedVector2Array:
 	var t := Tuning.shared()
-	var half := deg_to_rad((t.cone_half if half_tenths < 0 else half_tenths) / 10.0)
+	var half := deg_to_rad((_half(map) if half_tenths < 0 else half_tenths) / 10.0)
 	var ahead := deg_to_rad(facing_deg)
 	var nudge := deg_to_rad(Tuning.f("view", "corner_nudge_deg"))
 	var arc := deg_to_rad(Tuning.f("view", "arc_step_deg"))

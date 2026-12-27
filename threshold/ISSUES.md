@@ -1,6 +1,6 @@
 # What's wrong with build 11
 
-A pass over the live game on 27 December 2026, after George played it and said it was nothing like what he had in mind. Numbers marked (bot) come from a test player, so they show a pattern, not what a person would get.
+A pass over the live game on 27 December 2026, after George played it and said it was nothing like what they had in mind. Numbers marked (bot) come from a test player, so they show a pattern, not what a person would get.
 
 ## Why it wasn't caught
 
@@ -16,25 +16,26 @@ A pass over the live game on 27 December 2026, after George played it and said i
 4. **Sword fighters stand and watch.** With no path left and an awake enemy within 4 m in plain view, they did nothing 26% of the time in one batch of seven floors and 86% in another (bot).
 5. **A Knight and an Orc can't hurt each other.** Face to face, both shields stop everything. After 60 seconds neither had won.
 6. **Nothing shows progress.** No sign of which rooms are safe, so there's no satisfaction in working through a building.
+7. **Sight lines didn't matter.** This is the biggest one, and George had to point it out after this list was first written. People traded blows until somebody's health ran out, so it made little difference who saw whom first. Nobody could be told to watch a spot, and what the guards could see was never shown on the map.
 
 ## The screen
 
-7. **Too many buttons:** 20 with one hero picked, 18 with a door picked.
-8. **Signals explain nothing.** Sun, Moon and Star are always there, usually greyed out. Two pairs through two doors takes about 18 touches by hand.
-9. **The first button a new player sees says "Hold here",** under an empty slider.
-10. **The party starts in a cupboard,** with health bars on top of each other. 6 of 17 doors are in view and a third of the map area is black.
-11. **Seeing the whole floor makes people 15 points wide,** too small to touch.
-12. **Cracked walls are everywhere,** and mean nothing unless you have a Barbarian.
+8. **Too many buttons:** 20 with one hero picked, 18 with a door picked.
+9. **Signals explain nothing.** Sun, Moon and Star are always there, usually greyed out. Two pairs through two doors takes about 18 touches by hand.
+10. **The first button a new player sees says "Hold here",** under an empty slider.
+11. **The party starts in a cupboard,** with health bars on top of each other. 6 of 17 doors are in view and a third of the map area is black.
+12. **Seeing the whole floor makes people 15 points wide,** too small to touch.
+13. **Cracked walls are everywhere,** and mean nothing unless you have a Barbarian.
 
 ## Drawing
 
-13. **The line doesn't follow the finger at walls.** Swiping across a wall away from a door sends it more than 1.5 m from the finger 29% of the time, and one line in five is over twice as long as the swipe. Swiping straight through a door is fine.
-14. **Lines come out kinked,** with odd notches round pillars.
-15. **The map can jump when you lift your finger.** 170 points in one stroke out of four tried.
+14. **The line doesn't follow the finger at walls.** Swiping across a wall away from a door sends it more than 1.5 m from the finger 29% of the time, and one line in five is over twice as long as the swipe. Swiping straight through a door is fine.
+15. **Lines come out kinked,** with odd notches round pillars.
+16. **The map can jump when you lift your finger.** 170 points in one stroke out of four tried.
 
 ## Loot
 
-16. **Four or more boxes a floor.** That was in the design, and George now wants one a floor.
+17. **Four or more boxes a floor.** That was in the design, and George now wants one a floor.
 
 ## The unfinished replacement has faults too
 
@@ -47,3 +48,26 @@ A pass over the live game on 27 December 2026, after George played it and said i
 - Does the line stay under the finger, walls included?
 - How many buttons are on screen, and does a new player know what each does?
 - Nothing else gets built until George has played one floor and said it's right.
+- Does it matter which way people look? Measure it, don't assume it.
+
+## What build 12 does about it
+
+One building, played by itself. The old ten floors are still in the code but can't be reached. Measured with a test player, so these are patterns, not promises.
+
+| Problem | Now |
+|---|---|
+| 1, 2 | A building in a yard with four places to start. The first room can be hit through two doors. |
+| 3 | Time stops when everybody is in place, and only a death stops a breach. |
+| 4, 5 | Swords run at whoever they can see close by. Two blows knock a shield aside, and coming from behind goes round it. |
+| 6 | Safe rooms get a tick. |
+| 7 | Everybody has to see, turn and aim before they strike. Two hits settle it. Guards' views are drawn on the map, anybody's eyes can be pointed at a spot, and red stripes mark floor nobody will look at. |
+| 8, 9, 10 | 5 buttons to begin with, 8 with somebody picked, no signals. Two pairs through two doors takes 8 touches. |
+| 11, 12, 13 | The whole building fits on the screen. One cracked wall, and anybody can blow it. |
+| 14, 15, 16 | Lines stay by the finger, and the map only moves if you move it. |
+| 17 | One chest, opened when the building is yours. |
+
+What it's worth to think about sight lines:
+
+- Two people going through a door take 0.6 hits if nobody is watching it, 1.0 if one guard is, 1.3 if two are and about 2 if three are.
+- Four people through one door lose somebody in the first room about half the time. Two pairs through two doors almost never do.
+- A Ranger who steps out in front of an open doorway loses nothing if they're watching it. Looking elsewhere, with a guard on the other side facing them, costs about 2 of their 5 health.

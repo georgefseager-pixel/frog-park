@@ -30,6 +30,10 @@ var last_spell: String = ""
 var on_signal: bool = false
 ## A spell or a trick they'll use the moment they have a clear shot at where it's aimed.
 var ready: Waypoint = null
+## How long they've stood back to shoot at somebody who's in their way.
+var kept_off_ms: int = 0
+## Where the last blow came from, until they've turned to face it. Raids only.
+var stung := Vector2i(-1, -1)
 ## How long they have been standing still.
 var still_ms: int = 0
 ## Time since their last footstep was loud enough to matter.
@@ -66,6 +70,8 @@ func copy() -> Hero:
 	c.title = title
 	c.tint = tint
 	c.plan = plan.copy()
+	c.kept_off_ms = kept_off_ms
+	c.stung = stung
 	c.act_ms = act_ms
 	c.last_spell = last_spell
 	c.on_signal = on_signal
@@ -94,4 +100,6 @@ func has_finished() -> bool:
 	var here := plan.start()
 	if plan.has_path() or here.wait != Waypoint.NO_WAIT or here.act != Waypoint.NO_ACT:
 		return false
+	if here.face == Waypoint.AT and here.watch != pos and target < 0:
+		return absi(Angles.diff(facing, Angles.of(here.watch - pos))) <= 20
 	return here.face < 0 or here.face == facing or target >= 0

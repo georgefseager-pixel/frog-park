@@ -105,3 +105,13 @@ Real art waits for George's approval, so this is everything else.
 3. **Movement.** People bob as they walk, lean into a swing, flinch when hit and fall over when they die. The screen shakes a little for big things.
 4. **A gentle introduction on floor 1.** One hint at a time, only until each thing has been done once.
 5. **Speed.** Measure a busy floor on a slowed-down phone browser and fix the slowest part.
+
+# Plan: one building, done properly (build 12)
+
+**The question:** does planning and doing one breach feel good? George decides, not the tests.
+
+1. **A building** you can go into from several sides, with the whole of it on the screen.
+2. **Orders by touch:** draw, tap a door, one big button. No signals.
+3. **Sight lines:** where people look, what guards can see, what nobody is watching, and a peek before going in.
+4. **Fights** that are over in a moment and go to whoever had the better angle.
+5. **Stop there.** Nothing is spread to other floors until George says it's right.

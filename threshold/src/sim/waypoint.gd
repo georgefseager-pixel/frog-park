@@ -11,11 +11,14 @@ const SAME := -1
 const ALONG := -2
 const SIGNALS := 3
 const FREE := -2
+## Keep your eyes on a spot, wherever you walk.
+const AT := -3
 
 var id: int = 0
 var move: int = SAME
-## A direction in tenths of a degree, or ALONG, or SAME.
+## A direction in tenths of a degree, or ALONG, or AT, or SAME.
 var face: int = SAME
+var watch := Vector2i.ZERO
 var wait: int = NO_WAIT
 var wait_ms: int = 0
 var sig: int = SUN
@@ -39,6 +42,7 @@ func copy() -> Waypoint:
 	c.id = id
 	c.move = move
 	c.face = face
+	c.watch = watch
 	c.wait = wait
 	c.wait_ms = wait_ms
 	c.sig = sig
@@ -58,4 +62,4 @@ func is_plain() -> bool:
 
 
 func to_data() -> Array:
-	return [id, move, face, wait, wait_ms, sig, act, act_ms, door, act_sig, hold, card, aim_at.x, aim_at.y, aim_hero]
+	return [id, move, face, wait, wait_ms, sig, act, act_ms, door, act_sig, hold, card, aim_at.x, aim_at.y, aim_hero, watch.x, watch.y]

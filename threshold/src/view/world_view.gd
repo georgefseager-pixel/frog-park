@@ -340,7 +340,7 @@ func _paint_sight(on: Node2D, shape: PackedVector2Array, color: Color, rim: floa
 	var points := PackedVector2Array()
 	var colors := PackedColorArray()
 	var uvs := PackedVector2Array()
-	var tiles := FloorMap.CELL * 2.0
+	var tiles := _tile_mm()
 	for p in shape:
 		var gap := p - eye
 		var dist := gap.length()
@@ -355,6 +355,11 @@ func _paint_sight(on: Node2D, shape: PackedVector2Array, color: Color, rim: floa
 		indices.append_array([0, n, n + 1 if n + 1 < shape.size() else 1])
 	var rid := texture.get_rid() if texture != null else RID()
 	RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(), indices, points, colors, uvs, PackedInt32Array(), PackedFloat32Array(), rid)
+
+
+## How much floor one copy of the stone picture covers.
+func _tile_mm() -> Vector2:
+	return Vector2.ONE * FloorMap.CELL * 2.0
 
 
 func _draw_walls() -> void:
@@ -389,6 +394,8 @@ func _draw_doors() -> void:
 		var out := Vector2.RIGHT if d.sideways else Vector2.DOWN
 		var half := (d.rect.size.y if d.sideways else d.rect.size.x) / 2.0 * CM
 		var c := Vector2(d.centre) * CM
+		if d.cracked:
+			continue
 		if d.wall:
 			_draw_thin_wall(d, c, along, out, half)
 			continue
@@ -411,7 +418,10 @@ func _draw_doors() -> void:
 		var charge := session.world.door_charge[d.id]
 		if charge >= 0:
 			_doors.draw_circle(c, 24.0, Palette.INK)
-			Icons.signal_icon(_doors, charge, c, 19.0, Palette.SIGNALS[charge])
+			if charge < Waypoint.SIGNALS:
+				Icons.signal_icon(_doors, charge, c, 19.0, Palette.SIGNALS[charge])
+			else:
+				Icons.draw_named(_doors, &"blast", c, 17.0, Palette.DANGER)
 		if session.world.door_locked[d.id] == 1 and charge < 0:
 			_doors.draw_circle(c, 21.0, Palette.INK)
 			Icons.draw_named(_doors, &"lock", c, 12.0, Palette.PAUSE)

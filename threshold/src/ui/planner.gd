@@ -38,7 +38,7 @@ var scrub: float = 0.0
 
 var _seen_version := -1
 var _look := 0
-var _grab := FLOOR
+var _grab: int = FLOOR
 var _live: Plan
 var _brush: PathBrush
 var _offset := Vector2.ZERO

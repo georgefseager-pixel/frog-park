@@ -46,7 +46,8 @@ func _draw() -> void:
 		draw_hero(hero.index, at, _view.hero_facing_deg(hero.index), 0.45 if hero.hidden_ms > 0 else (0.75 if faded else 1.0), planner.hero == hero.index, moves.lift(hero.index) * pt)
 		if moves.flash(hero.index) > 0.0:
 			draw_circle(at * CM, _view.hero_radius_pt() * pt * 1.1, Color(Palette.DANGER, 0.75 * moves.flash(hero.index)))
-		if not world.monsters.is_empty():
+		# On a raid the panel shows everybody's health, so the map only marks who's hurt.
+		if not world.monsters.is_empty() and (not world.map.raid or hero.health < hero.max_health()):
 			_draw_pips(at * CM + Vector2(0, _view.hero_radius_pt() + 7.0) * pt, hero.health, hero.max_health(), pt, hero.armour)
 		_draw_conditions(hero, at * CM, _view.hero_radius_pt() * pt, pt)
 		var door := hero.held("a_door")
@@ -65,7 +66,7 @@ func _draw() -> void:
 			draw_arc(at * CM, reach, way - half, way + half, 24, Palette.INK, 7.0 * pt)
 			draw_arc(at * CM, reach, way - half + 0.06, way + half - 0.06, 24, Palette.STEEL, 4.0 * pt)
 		var sig := hero.waiting_sig()
-		if sig >= 0:
+		if sig >= 0 and sig < Waypoint.SIGNALS:
 			_draw_badge(at, sig, pt)
 		var here := hero.plan.start()
 		if here.act != Waypoint.NO_ACT:
@@ -290,6 +291,15 @@ func _draw_breath(m: Monster, pt: float) -> void:
 
 
 func _draw_marker(mark: Dictionary, pt: float) -> void:
+	if _view.session.map.raid and not mark["heard"]:
+		# Somebody saw them there, and which way they were looking.
+		var at := Vector2(mark["pos"]) * CM
+		var way := Vector2.from_angle(Angles.radians(mark["facing"]))
+		var r := 9.0 * pt
+		draw_colored_polygon(PackedVector2Array([at + way * r * 1.9, at + way.orthogonal() * r, at - way.orthogonal() * r]), Palette.INK)
+		draw_circle(at, r * 1.15, Palette.INK)
+		draw_circle(at, r * 0.9, Color(Palette.MONSTERS[mark["kind"]], 0.65))
+		return
 	var fade := clampf(float(mark["ms"]) / Tuning.i("brain", "marker_ms"), 0.0, 1.0)
 	var c := Vector2(mark["pos"]) * CM
 	var color: Color = Palette.NOISE if mark["heard"] else Palette.MONSTERS[mark["kind"]]

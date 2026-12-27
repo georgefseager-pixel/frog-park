@@ -20,6 +20,12 @@ static func fresh(with_seed: int) -> Raid:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([with_seed, "party"])
 	People.party(rng, r.session.world.heroes)
+	# One trick each to begin with. The rest comes out of the chest.
+	var kit: Dictionary = Tuning.shared()._data["raid"]["kit"]
+	for h in r.session.world.heroes:
+		if kit.has(h.kind.id):
+			h.cards.clear()
+			h.deal(kit[h.kind.id])
 	return r
 
 
@@ -64,7 +70,7 @@ static func build(with_seed: int, won: int) -> Dictionary:
 			spots[j] = t
 		if room.has("must"):
 			for spot: Array in spots:
-				if spot[3] == room["must"]:
+				if room["must"] in ["any", spot[3]]:
 					spots.erase(spot)
 					spots.push_front(spot)
 					break
@@ -99,8 +105,10 @@ static func _post(rng: RandomNumberGenerator, room: Dictionary, monsters: Array)
 	var kind := "goblin"
 	if spot[3] == "far" and rng.randf() < 0.8:
 		kind = "archer"
-	elif spot[3] == "big" and (room.has("must") or rng.randf() < 0.6):
+	elif spot[3] == "big" and (room.get("must", "") == "big" or rng.randf() < 0.6):
 		kind = "orc"
+	elif rng.randi_range(0, 99) < Tuning.i("raid", "archers_pct"):
+		kind = "archer"
 	monsters.append([kind, spot[0], spot[1], spot[2], room["squad"]])
 	room["count"] += 1
 
@@ -128,12 +136,13 @@ static func place(s: Session, n: int, flag: int) -> void:
 			taken.append(other.pos)
 	var best: Vector2i = f["pos"]
 	var least := 1 << 30
+	var ahead := Vector2i(Vector2.from_angle(Angles.radians(f["face"])).round()).abs()
 	for y in range(-2, 3):
 		for x in range(-2, 3):
 			var p: Vector2i = f["pos"] + Vector2i(x, y) * gap
 			if not s.map.can_stand(p) or taken.any(func(q: Vector2i) -> bool: return FloorMap.length(q - p) < gap - 50):
 				continue
-			var far := FloorMap.length(p - f["pos"])
+			var far := FloorMap.length(p - f["pos"]) + (absi(x) * ahead.x + absi(y) * ahead.y) * gap * 2
 			if far < least:
 				least = far
 				best = p

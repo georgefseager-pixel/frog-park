@@ -17,9 +17,27 @@ static func set_up(w: World) -> void:
 	w.door_go.resize(count)
 	w.door_ears.resize(count)
 	w.door_fuse.resize(count)
+	w.door_peek.resize(count)
 	w.kegs = Tuning.i("raid", "kegs")
 	for d in w.map.doors:
 		w.door_way[d.id] = Waypoint.BLAST if d.cracked else (Waypoint.PICK if d.locked else Waypoint.KICK)
+
+
+## How far off a door being opened this way is heard.
+static func noise_mm(way: int) -> int:
+	match way:
+		Waypoint.KICK:
+			return Tuning.i("raid", "kick_noise_mm")
+		Waypoint.BLAST:
+			return Tuning.i("raid", "blast_noise_mm")
+		Waypoint.PICK:
+			return Tuning.i("doors", "pick_noise_mm")
+	return Tuning.i("doors", "open_noise_mm")
+
+
+## Coming at somebody who's looking the other way. That's what a second door is for.
+static func is_flanked(m: Monster, from: Vector2i) -> bool:
+	return from != m.pos and not m.faces(from, Tuning.i("raid", "front_deg") * 10)
 
 
 # --- Lining up ------------------------------------------------------------------------------
@@ -154,6 +172,16 @@ static func _place(w: World, d: DoorSpec, near: Vector2i, spot: Vector2i, plan: 
 	var step_up := plan.new_waypoint()
 	step_up.move = Waypoint.WALK
 	step_up.face = Waypoint.ALONG
+	# Told to look at something just inside? Then they look as soon as the door is open.
+	var walk := 0
+	for n in range(at + 1, nodes.size()):
+		walk += FloorMap.length(nodes[n].pos - nodes[n - 1].pos)
+		if walk > Tuning.i("raid", "look_early_mm"):
+			break
+		if nodes[n].wp != null and nodes[n].wp.face == Waypoint.AT and nodes[n].auto < 0 and n < nodes.size() - 1:
+			step_up.face = Waypoint.AT
+			step_up.watch = nodes[n].wp.watch
+			break
 	if way in [Waypoint.KICK, Waypoint.OPEN, Waypoint.PICK]:
 		step_up.act = Waypoint.OPEN if way == Waypoint.PICK else way
 		step_up.door = d.id
@@ -298,7 +326,7 @@ static func is_lining_up(w: World) -> bool:
 ## False while somebody has their ear to a door.
 static func is_settled(w: World) -> bool:
 	for door in ready_doors(w):
-		if w.door_open[door] == 0 and w.door_ears[door] >= 0:
+		if w.door_open[door] == 0 and (w.door_ears[door] >= 0 or w.door_peek[door] > 0):
 			return false
 	return w.door_fuse.count(0) == w.door_fuse.size()
 
@@ -310,6 +338,7 @@ static func step(w: World) -> void:
 			# Late, but the others have gone already.
 			here.wait = Waypoint.NO_WAIT
 	for door in ready_doors(w):
+		w.door_peek[door] = maxi(w.door_peek[door] - Tuning.shared().step_ms, 0)
 		if w.door_open[door] == 1 or w.door_ears[door] < 0:
 			continue
 		w.door_ears[door] += Tuning.shared().step_ms
@@ -332,6 +361,26 @@ static func _listen(w: World, door: int) -> void:
 	w.events.append({"kind": World.HEARD, "count": found, "pos": d.centre, "door": door})
 
 
+## The nearest person waiting there opens the door a crack and has a look.
+static func start_peek(w: World, door: int) -> void:
+	w.door_peek[door] = Tuning.i("raid", "peek_ms")
+
+
+## The door this person has their eye to, or -1.
+static func peeks(w: World, hero: Hero) -> int:
+	for door in w.door_peek.size():
+		if w.door_peek[door] > 0 and w.door_open[door] == 0:
+			var people := waiting_at(w, door)
+			if not people.is_empty() and people[0] == hero.index:
+				return door
+	return -1
+
+
+## Swinging round to aim is slower than looking about. That's why it matters where you look.
+static func aim_turn(t: Tuning) -> int:
+	return Tuning.i("raid", "aim_turn_deg_s") * 10 * t.step_ms / 1000
+
+
 # --- What people do without being told --------------------------------------------------------
 
 ## A shot they were saving, or a charge at somebody close. True when it took up this step.
@@ -341,7 +390,10 @@ static func acts(w: World, hero: Hero) -> bool:
 		return false
 	if hero.ready != null and (hero.act_ms > 0 or has_shot(w, hero)):
 		if Card.find(hero.ready.card).aim == "front":
-			hero.ready.aim_at = _closest(w, hero, Powers.range_of(hero, Card.find(hero.ready.card))).pos
+			# They may have stepped out of sight since it was started.
+			var them := _closest(w, hero, Powers.range_of(hero, Card.find(hero.ready.card)))
+			if them != null:
+				hero.ready.aim_at = them.pos
 		var at := w.aim_of(hero.ready)
 		if at != hero.pos:
 			hero.facing = Angles.turn(hero.facing, Angles.of(at - hero.pos), Tuning.shared().turn_per_step)
@@ -349,7 +401,82 @@ static func acts(w: World, hero: Hero) -> bool:
 		if hero.ready.act == Waypoint.NO_ACT:
 			hero.ready = null
 		return true
-	return _charge(w, hero)
+	if not hero.is_ranged():
+		return _charge(w, hero)
+	return _stop_and_shoot(w, hero) or _face_up(w, hero)
+
+
+## Bows and staffs stop when they see somebody, shoot, and carry on when there's nobody
+## left to see. So edging round a corner meets one guard at a time.
+static func _stop_and_shoot(w: World, hero: Hero) -> bool:
+	if not hero.plan.has_path() or w.map.door_containing(hero.pos) != null or is_lining_up(w):
+		return false
+	var best: Monster = null
+	var least := hero.reach_mm() + 1
+	for m in w.monsters:
+		# No use standing there shooting at a shield. Keep going, and get round it.
+		if m.is_alive() and m.disguise == "" and hero.watched_ms[m.index] > 0 and not Brain.shield_stops(m, hero.pos) and FloorMap.length(m.pos - hero.pos) < least:
+			least = FloorMap.length(m.pos - hero.pos)
+			best = m
+	if best == null:
+		hero.kept_off_ms = 0
+		return false
+	if hero.kept_off_ms >= Tuning.i("raid", "keep_off_ms"):
+		return false
+	hero.kept_off_ms += Tuning.shared().step_ms
+	hero.facing = Angles.turn(hero.facing, Angles.of(best.pos - hero.pos), aim_turn(Tuning.shared()))
+	return true
+
+
+## A sword with nothing left to do walks round the furniture to help in the same room.
+static func _go_round(w: World, hero: Hero) -> bool:
+	if hero.plan.has_path() or not hero.plan.start().wait in [Waypoint.NO_WAIT, Waypoint.CLEAR] or is_lining_up(w):
+		return false
+	var best: Monster = null
+	var least := Tuning.i("raid", "help_mm") + 1
+	for m in w.monsters:
+		if m.is_alive() and m.in_view and m.state == Monster.ALERT and m.disguise == "" and w.map.room_of(m.pos) == w.map.room_of(hero.pos):
+			var gap := FloorMap.length(m.pos - hero.pos)
+			if gap < least:
+				least = gap
+				best = m
+	if best == null:
+		return false
+	var way := w.nav.route(hero.pos, w.map.nearest_standing(best.pos, hero.pos))
+	if way.is_empty():
+		return false
+	var gap := FloorMap.length(way[0] - hero.pos)
+	var steps := mini(Tuning.i("raid", "charge_mm_s") * Conditions.speed_pct(w, hero) / 100 * Tuning.shared().step_ms / 1000, gap)
+	if steps <= 0:
+		return false
+	hero.facing = Angles.turn(hero.facing, Angles.of(best.pos - hero.pos), aim_turn(Tuning.shared()))
+	hero.pos += (way[0] - hero.pos) * steps / gap
+	hero.has_moved = true
+	hero.plan.nodes[0].pos = hero.pos
+	return true
+
+
+## With nothing left to do, they turn to the nearest enemy they have a clear line to.
+static func _face_up(w: World, hero: Hero) -> bool:
+	if hero.plan.has_path() or not hero.plan.start().wait in [Waypoint.NO_WAIT, Waypoint.CLEAR]:
+		return false
+	var m := _closest(w, hero, hero.reach_mm())
+	if hero.target >= 0:
+		return false
+	if m == null:
+		return _look_where_it_came_from(hero)
+	hero.facing = Angles.turn(hero.facing, Angles.of(m.pos - hero.pos), aim_turn(Tuning.shared()))
+	return true
+
+
+## Hit by somebody they weren't watching? They turn round, if they get the chance.
+static func _look_where_it_came_from(hero: Hero) -> bool:
+	if hero.stung.x < 0 or hero.stung == hero.pos:
+		return false
+	hero.facing = Angles.turn(hero.facing, Angles.of(hero.stung - hero.pos), aim_turn(Tuning.shared()))
+	if hero.faces(hero.stung, Tuning.i("raid", "aim_within_deg") * 10):
+		hero.stung = Vector2i(-1, -1)
+	return true
 
 
 static func has_shot(w: World, hero: Hero) -> bool:
@@ -367,13 +494,15 @@ static func has_shot(w: World, hero: Hero) -> bool:
 	return Powers.can_reach(w, hero, card, w.aim_of(hero.ready))
 
 
-## The nearest enemy they can see and get at in a straight line.
+## The nearest enemy they can see and get at in a straight line. Somebody with nothing left
+## to do also hears about anybody a friend is fighting.
 static func _closest(w: World, hero: Hero, within: int) -> Monster:
+	var is_free := not hero.plan.has_path() and hero.plan.start().wait in [Waypoint.NO_WAIT, Waypoint.CLEAR]
 	var best: Monster = null
 	var least := within + 1
 	var holding := is_lining_up(w)
 	for m in w.monsters:
-		if not m.is_alive() or m.disguise != "" or hero.watched_ms[m.index] == 0 or holding and m.state != Monster.ALERT:
+		if not m.is_alive() or m.disguise != "" or not (hero.watched_ms[m.index] > 0 or is_free and m.in_view and m.state == Monster.ALERT) or holding and m.state != Monster.ALERT:
 			continue
 		var gap := FloorMap.length(m.pos - hero.pos)
 		if gap < least and w.map.is_clear(hero.pos, m.pos, Tuning.i("raid", "charge_clear_mm")):
@@ -384,15 +513,16 @@ static func _closest(w: World, hero: Hero, within: int) -> Monster:
 
 ## Swords and axes run at anybody who comes close, then go back to what they were doing.
 static func _charge(w: World, hero: Hero) -> bool:
-	if hero.is_ranged() or w.map.door_containing(hero.pos) != null:
+	if w.map.door_containing(hero.pos) != null:
 		return false
-	var m := _closest(w, hero, Tuning.i("raid", "charge_mm"))
+	# Somebody with nothing left to do goes further to help.
+	var m := _closest(w, hero, Tuning.i("raid", "charge_mm" if hero.plan.has_path() else "help_mm"))
 	# Turn to whoever they're already hitting, not to a shield that happens to be nearer.
 	if hero.target >= 0 and w.monsters[hero.target].is_alive():
 		m = w.monsters[hero.target]
 	if m == null:
-		return false
-	hero.facing = Angles.turn(hero.facing, Angles.of(m.pos - hero.pos), Tuning.shared().turn_per_step)
+		return _go_round(w, hero) or not hero.plan.has_path() and hero.plan.start().wait in [Waypoint.NO_WAIT, Waypoint.CLEAR] and _look_where_it_came_from(hero)
+	hero.facing = Angles.turn(hero.facing, Angles.of(m.pos - hero.pos), aim_turn(Tuning.shared()))
 	var gap := FloorMap.length(m.pos - hero.pos)
 	var stop := hero.reach_mm() * 4 / 5
 	if gap <= stop:

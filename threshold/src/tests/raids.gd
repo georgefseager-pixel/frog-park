@@ -1,12 +1,12 @@
 extends SceneTree
-## Plays many raids and says how they went: raids.gd -- <first seed> <how many> [wins so far] pairs|crowd
+## Plays many raids and says how they went: raids.gd -- <first seed> <how many> [wins so far] careful|pairs|crowd
 
 
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	var first := args[0].to_int()
 	var count := args[1].to_int()
-	for pairs: bool in [args[args.size() - 1] == "pairs"]:
+	for pairs: bool in [args[args.size() - 1] != "crowd"]:
 		var won := 0
 		var lost := 0
 		var dead := 0
@@ -19,7 +19,7 @@ func _init() -> void:
 			if args.size() > 3:
 				r.wins = args[2].to_int()
 				r.again()
-			var bot := RaidBot.new(r.session, pairs)
+			var bot := RaidBot.new(r.session, pairs, "careful" in args)
 			bot.play()
 			var left := r.session.world.heroes_left()
 			dead += 4 - left
@@ -36,5 +36,5 @@ func _init() -> void:
 			seconds += r.session.world.tick * 0.05
 			breaches += bot.breaches
 			hits += r.session.hits_taken
-		print("%s: %d of %d won, %d wiped out, %d stuck, %.1f dead, %.1f hits, %.0f s, %.1f breaches" % ["pairs" if pairs else "crowd", won, count, lost, stuck, dead / float(count), hits / float(count), seconds / count, breaches / float(count)])
+		print("%s: %d of %d won, %d wiped out, %d stuck, %.1f dead, %.1f hits, %.0f s, %.1f breaches" % [args[args.size() - 1], won, count, lost, stuck, dead / float(count), hits / float(count), seconds / count, breaches / float(count)])
 	quit()

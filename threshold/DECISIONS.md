@@ -219,3 +219,21 @@ Where DESIGN.md left something open, this is what was chosen. Any of it can chan
 - **The introduction** is eight hints on floor 1, one at a time, each only until you've done it once or seen it three times. Turning Hints on again starts them over, for a friend.
 - **The number on a signal** counts people, not charges on doors.
 - **Speed:** each frame works out what two heroes can see, taking turns, instead of all four.
+
+## After George played build 11: one building, done properly
+
+This replaces what DESIGN.md says wherever the two disagree. ISSUES.md says why. Nothing else is to be built until George has played it and said it's right.
+
+- **One building** (`src/raid.tscn`, map made by `src/tools/make_gatehouse.py`). The old ten floors stay in the code, but nothing leads to them.
+- **No signals.** People stop at shut doors by themselves and wait. The big button sends everybody in together.
+- **One chest a building,** three cards in it, opened once every guard is down.
+- **Sight decides fights.** Views are 90 degrees wide. Aim only builds while somebody is pointing at their target, and it's lost when the view breaks. Swinging round to aim is slower than looking about.
+- **Hits settle it.** A goblin or an archer usually goes down in one, a hero who isn't in armour in one or two. From behind does more and goes round a shield.
+- **Looking at a spot.** Tap somebody's line and an eye appears there. Drag it, and from that point on they watch that spot while they walk. Tap the place again to take it away. The eye at the end works the same way.
+- **People act on what they can see themselves** while they have somewhere to go. Only somebody with nothing left to do turns to help a friend.
+- **Bows and staffs stop to shoot,** then carry on. They don't stop for a raised shield, because standing there wouldn't help.
+- **Guards hold their posts.** A noise turns them to the door it came from, and they go on watching it. Only guards on their rounds go to look, and goblins who have seen somebody run after them. Orcs never leave their room.
+- **A door they aren't watching startles them,** for 0.9 s. One they are watching hardly does.
+- **Peeking** takes half a second, shows the room through a crack and wakes nobody. What was seen stays on the map until somebody looks there again.
+- **Yellow** is what a guard who hasn't noticed you can see, **red** is one who has. **Red stripes** are floor in a room you're about to enter that nobody will have looked at.
+- **What people say** is shown in the bar, because a bubble would cover the room.

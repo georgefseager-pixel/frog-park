@@ -75,9 +75,25 @@ func hold_at(index: int) -> int:
 	return Waypoint.FREE
 
 
+## The spot they're keeping their eyes on at a node. Only means something when face_at is AT.
+func watch_at(index: int) -> Vector2i:
+	for n in range(index, -1, -1):
+		if nodes[n].wp != null and nodes[n].wp.face != Waypoint.SAME:
+			return nodes[n].wp.watch
+	return Vector2i.ZERO
+
+
 ## Which way they will be looking at a node, given which way they look now.
 func looking_at(index: int, now: int) -> int:
+	return looking_from(index, nodes[index].pos, now)
+
+
+## The same from any spot between this node and the next.
+func looking_from(index: int, from: Vector2i, now: int) -> int:
 	var face := face_at(index)
+	if face == Waypoint.AT:
+		var spot := watch_at(index)
+		return Angles.of(spot - from) if spot != from else now
 	if face >= 0:
 		return face
 	if index + 1 < nodes.size():

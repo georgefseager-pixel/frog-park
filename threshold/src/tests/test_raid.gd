@@ -59,7 +59,7 @@ func test_the_gatehouse_is_sound() -> void:
 	for k in 40:
 		var s := Raid.fresh(k).session
 		same(s.map.flags.size(), 4, "ways in")
-		same(s.rooms(), 8, "rooms")
+		same(s.rooms(), 7, "rooms")
 		check(s.world.monsters.size() >= Tuning.i("raid", "guards"), "enough guards")
 		check(s.map.can_stand(s.map.treasure), "the treasure is on the floor")
 		for m in s.world.monsters:
@@ -74,7 +74,7 @@ func test_the_gatehouse_is_sound() -> void:
 			for a in 4:
 				check(s.map.room_of(s.world.heroes[a].pos) == s.outside(), "everybody fits at the %s" % f["name"])
 				for b in a:
-					check(FloorMap.length(s.world.heroes[a].pos - s.world.heroes[b].pos) >= 700, "nobody shares a spot")
+					check(FloorMap.length(s.world.heroes[a].pos - s.world.heroes[b].pos) >= 900, "nobody shares a spot")
 
 
 func test_every_room_can_be_reached_two_ways() -> void:
@@ -90,6 +90,47 @@ func test_every_room_can_be_reached_two_ways() -> void:
 					ways += 1
 					break
 		check(ways >= 2, "room %d has %d ways in" % [r, ways])
+
+
+## The whole point of the place.
+func test_the_first_breach_can_come_from_two_sides() -> void:
+	var s := Raid.fresh(1).session
+	var ways: Dictionary[int, Array] = {}
+	for d in s.map.doors:
+		for p: Array in [[d.front, d.back], [d.back, d.front]]:
+			if s.map.room_of(p[0]) == s.outside():
+				var into := s.map.room_of(p[1])
+				ways[into] = ways.get(into, []) + [d]
+	check(ways.values().any(func(doors: Array) -> bool: return doors.size() > 1 and doors[0].sideways != doors[1].sideways), "one room has doors on two sides of the building")
+	check(ways.size() >= 3, "and there are other ways in")
+
+
+## Swipes to anywhere, the way people draw when they aren't thinking about walls.
+func test_a_line_never_wanders_off_at_a_wall() -> void:
+	var s := Raid.fresh(1).session
+	var nav := Navigator.for_drawing(s.map)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var strays := 0
+	for k in 300:
+		var from := s.map.cell_centre(Vector2i(rng.randi_range(1, s.map.w - 2), rng.randi_range(1, s.map.h - 2)))
+		var to := from + Vector2i(Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(2000, 7000))
+		if not s.map.can_stand(from):
+			continue
+		var stroke := Stroke.new(nav, Plan.standing(from))
+		for j in 41:
+			stroke.add(from + (to - from) * j / 40)
+		var plan := stroke.finish()
+		var worst := 0
+		for n in range(1, plan.nodes.size()):
+			for j in 11:
+				var p := plan.nodes[n - 1].pos + (plan.nodes[n].pos - plan.nodes[n - 1].pos) * j / 10
+				worst = maxi(worst, FloorMap.length(Plan.closest_on_line(from, to, p) - p))
+		# Going round the outside corner of the building is the longest way it may take.
+		check(worst <= 2700, "from %s to %s it strayed %d mm" % [from, to, worst])
+		strays += 1 if worst > 1500 else 0
+		check(plan.length() <= FloorMap.length(to - from) * 2 + 1500, "from %s to %s took %d mm" % [from, to, plan.length()])
+	check(strays <= 9, "%d of about 250 strayed more than 1.5 m" % strays)
 
 
 func test_they_stop_at_the_door_and_wait() -> void:

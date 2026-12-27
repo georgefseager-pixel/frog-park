@@ -2,3 +2,6 @@
 
 - Show on the map the time at which each door opens in the preview.
 - Snap the preview slider to signals and door openings.
+- Throw something to make a noise, so guards turn to face the wrong door.
+- Shoot out a window from the yard to draw their eyes.
+- Tell somebody to hold a doorway while the others clear the room.

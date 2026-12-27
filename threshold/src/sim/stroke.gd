@@ -8,8 +8,8 @@ var plan: Plan
 var _nav: Navigator
 var _map: FloorMap
 var _last: Vector2i
-## The finger is somewhere the line couldn't follow to.
-var _astray := false
+## Where the finger was when the line last reached it.
+var _left_at: Vector2i
 ## Nodes up to here were there before this stroke.
 var _first: int
 
@@ -23,6 +23,7 @@ func _init(drawing_nav: Navigator, base: Plan) -> void:
 		plan.nodes[-1].wp = null
 	_first = plan.nodes.size() - 1
 	_last = tip()
+	_left_at = _last
 
 
 func tip() -> Vector2i:
@@ -34,35 +35,47 @@ func add(finger: Vector2i) -> void:
 		return
 	_last = finger
 	var p := _map.nearest_standing(finger, tip())
-	_astray = false
 	if p == tip():
 		return
 	if _map.is_clear(tip(), p):
 		_append(p)
+		if FloorMap.length(p - finger) < Tuning.i("stroke", "sample_mm") * 3:
+			_left_at = finger
 		return
 	var way := _nav.route(tip(), p)
-	var direct := FloorMap.length(p - tip())
-	if not way.is_empty() and Navigator.length_of(tip(), way) <= direct * Tuning.f("stroke", "round_ratio") + Tuning.i("stroke", "round_slack_mm"):
+	if _is_what_was_drawn(way, p):
 		if way.size() > 1:
 			_drop_spur(way[0])
 		for q in way:
 			_append(q)
+		_left_at = finger
 		_undo_slip()
 		return
-	_astray = true
 	_slide(finger)
 
 
-## Lifts the finger. If it ended up somewhere the line couldn't follow, they find their own way.
+## Is this way round what the finger meant? Past a table, yes. Through a door the finger was
+## nowhere near, never: better to stop at the wall, where anybody can see what happened.
+func _is_what_was_drawn(way: Array[Vector2i], p: Vector2i) -> bool:
+	if way.is_empty():
+		return false
+	var from := tip()
+	if Navigator.length_of(from, way) > FloorMap.length(p - from) * Tuning.f("stroke", "round_ratio") + Tuning.i("stroke", "round_slack_mm"):
+		return false
+	var at := from
+	for q in way:
+		for d in _map.doors:
+			if d.is_crossing(at, q) and FloorMap.length(Plan.closest_on_line(_left_at, _last, d.centre) - d.centre) > Tuning.i("stroke", "door_reach_mm"):
+				return false
+		at = q
+	return true
+
+
+## Lifts the finger. If it ended up past a wall, the line stops at the wall.
 func finish() -> Plan:
 	var d := _door_under(_last)
 	if d != null:
 		_step_through(d)
-	elif _astray:
-		var p := _map.nearest_standing(_last, tip())
-		if _map.room_of(p) != _map.room_of(tip()):
-			for q in _nav.route(tip(), p):
-				_append(q)
 	_nav.tidy(plan.nodes, mini(_first, plan.nodes.size() - 1))
 	if plan.nodes.size() > 1 and plan.nodes[-1].wp == null:
 		plan.nodes[-1].wp = plan.new_waypoint()
@@ -96,6 +109,8 @@ func _slide(finger: Vector2i) -> void:
 				break
 			best = p
 			far += step
+		if FloorMap.length(best - finger) > Tuning.i("stroke", "slide_within_mm"):
+			continue
 		if FloorMap.length(best - here) >= step * 2:
 			_append(best)
 			return
@@ -141,12 +156,15 @@ func _step_through(d: DoorSpec) -> void:
 	if tip() == d.far_side(tip()):
 		return
 	var way := _nav.route(tip(), near) if tip() != near else ([] as Array[Vector2i])
-	if way.is_empty() and tip() != near:
+	if way.is_empty() and tip() != near or Navigator.length_of(tip(), way) > Tuning.i("stroke", "round_slack_mm"):
 		return
 	for q in way:
 		_append(q)
-	_append(d.back if near == d.front else d.front)
-	_append(Stroke.inside(_map, d, near, 0))
+	var far := d.back if near == d.front else d.front
+	_append(far)
+	var on := far + (far - near) * Tuning.i("stroke", "step_in_mm") / maxi(FloorMap.length(far - near), 1)
+	if _map.can_stand(on) and _map.is_clear(far, on):
+		_append(on)
 
 
 ## A sensible place to end up just inside a door: left, right, then further left and right.

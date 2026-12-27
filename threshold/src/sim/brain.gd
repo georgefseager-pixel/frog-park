@@ -45,11 +45,14 @@ static func step(w: World, m: Monster) -> void:
 		_hero_seen(w, m, hero, t)
 		return
 	m.target = -1
-	m.react_ms = t.monster_react_ms
+	m.react_ms = _react_ms(w)
 	if m.surprise_ms > 0:
 		m.surprise_ms -= t.step_ms
 		return
 	_notice_peeking(w, m, t)
+	if holds(w, m) and m.state in [Monster.SUSPICIOUS, Monster.ALERT]:
+		_stand_guard(w, m, t)
+		return
 	match m.state:
 		Monster.UNAWARE:
 			_go_home(w, m, t)
@@ -71,7 +74,43 @@ static func step(w: World, m: Monster) -> void:
 			if m.pause_ms <= 0:
 				m.state = Monster.UNAWARE
 				m.has_called = false
+				m.hunting = false
 				m.way.clear()
+
+
+## Guards on a raid don't leave their posts because of a noise. Only people on their rounds
+## go and look, and goblins who have already seen somebody to chase.
+static func holds(w: World, m: Monster) -> bool:
+	return w.map.raid and m.beat.is_empty() and not m.hunting
+
+
+## They turn to the door that trouble would come through, and stay like that. Which leaves
+## their backs to all the others.
+static func _stand_guard(w: World, m: Monster, t: Tuning) -> void:
+	if m.watch_for != m.goal:
+		m.watch_for = m.goal
+		m.watching = way_in(w, m, m.goal)
+		m.hold_ms = Tuning.i("raid", "hold_ms")
+		m.way.clear()
+	_turn_to(m, m.watching)
+	m.hold_ms -= t.step_ms
+	if m.hold_ms <= 0:
+		m.state = Monster.UNAWARE
+		m.has_called = false
+		m.watch_for = NOWHERE
+		m.home = m.pos
+		m.home_facing = m.facing
+
+
+## The first door between them and there, or the place itself if it's in the same room.
+static func way_in(w: World, m: Monster, from: Vector2i) -> Vector2i:
+	var at := m.pos
+	for p in w.nav.route(m.pos, w.map.nearest_standing(from, m.pos)):
+		for d in w.map.doors:
+			if d.is_crossing(at, p) or d.in_doorway(p):
+				return d.centre
+		at = p
+	return from
 
 
 ## Goblins drop everything for a chicken they can see. True while there is one.
@@ -237,16 +276,17 @@ static func _hero_in_view(w: World, m: Monster) -> Hero:
 static func _hero_seen(w: World, m: Monster, hero: Hero, t: Tuning) -> void:
 	if m.state != Monster.ALERT:
 		if m.state == Monster.UNAWARE:
-			m.surprise_ms = maxi(m.surprise_ms, Tuning.i("fight", "surprise_ms"))
+			m.surprise_ms = maxi(m.surprise_ms, Tuning.i("raid", "watching_surprise_ms") if w.map.raid else Tuning.i("fight", "surprise_ms"))
 		alarm(m, hero.pos)
 	m.goal = hero.pos
 	m.target = hero.index
+	m.hunting = not m.kind.ranged and not m.kind.big
 	if m.surprise_ms > 0:
 		m.surprise_ms -= t.step_ms
 		return
 	if m.kind.horde > 0:
 		_call_horde(w, m, t)
-	_turn_to(m, hero.pos)
+	_turn_to(m, hero.pos, Tuning.i("raid", "guard_turn_pct") if w.map.raid else 100)
 	if m.react_ms > 0:
 		m.react_ms -= t.step_ms
 		if m.react_ms > 0:
@@ -259,13 +299,14 @@ static func _hero_seen(w: World, m: Monster, hero: Hero, t: Tuning) -> void:
 	# A ghost has to come out of the wall to hit anybody.
 	if FloorMap.length(hero.pos - m.pos) <= m.kind.reach_mm and w.blocks_way[w.ground.at(m.pos)] == 0:
 		if m.rest_ms <= 0 and m.faces(hero.pos, t.aim_within):
-			m.windup_ms = m.kind.windup_ms
+			m.windup_ms = m.kind.windup_ms * Tuning.i("raid", "guard_windup_pct") / 100 if w.map.raid and not m.kind.big else m.kind.windup_ms
 			m.is_breathing = false
 			m.windup_facing = Angles.of(hero.pos - m.pos)
 			if m.kind.big:
 				w.events.append({"kind": World.BIG_ATTACK, "monster": m.index, "pos": m.pos})
 		return
-	if not m.kind.ranged:
+	# Orcs fill a room. They don't leave it.
+	if not m.kind.ranged and not (w.map.raid and m.kind.big and w.map.room_of(hero.pos) != w.map.room_of(m.home)):
 		_walk_to(w, m, hero.pos, m.kind.chase_mm_s, t)
 
 
@@ -285,7 +326,7 @@ static func _wind_up(w: World, m: Monster, t: Tuning) -> void:
 	if m.kind.big:
 		for hero in w.heroes:
 			if hero.is_alive() and in_sweep(m, hero.pos) and Sight.clear_line(w.map, w.blocks_way, m.pos, hero.pos):
-				w.hurt_hero(hero, m.kind.damage, Session.called(m.kind), m.pos)
+				w.hurt_hero(hero, _damage(w, m), Session.called(m.kind), m.pos)
 		for other in w.monsters:
 			if other != m and other.is_alive() and in_sweep(m, other.pos) and Sight.clear_line(w.map, w.blocks_way, m.pos, other.pos):
 				w.hurt_monster(other, m.kind.damage, m.pos, -1)
@@ -299,9 +340,19 @@ static func _wind_up(w: World, m: Monster, t: Tuning) -> void:
 	var reach := m.kind.reach_mm if m.kind.ranged else m.kind.reach_mm * 5 / 4
 	if hero.is_alive() and FloorMap.length(hero.pos - m.pos) <= reach and Sight.clear_line(w.map, w.blocks_way, m.pos, hero.pos):
 		var blocked := w.is_shielded(hero, m.pos)
-		w.hurt_hero(hero, m.kind.damage, Session.called(m.kind), m.pos)
+		w.hurt_hero(hero, _damage(w, m), Session.called(m.kind), m.pos)
 		if not blocked:
 			Powers.happened(w, "strikes", m, {"target": hero, "cell": w.ground.at(hero.pos)})
+
+
+## How long they need to take in what they see, before they can aim.
+static func _react_ms(w: World) -> int:
+	return Tuning.i("raid", "guard_react_ms") if w.map.raid else Tuning.shared().monster_react_ms
+
+
+## On a raid, two hits and you're out.
+static func _damage(w: World, m: Monster) -> int:
+	return m.kind.damage * Tuning.i("raid", "guard_hits_pct") / 100 if w.map.raid else m.kind.damage
 
 
 ## The dragon fills its lungs, and there's time to get behind something.
@@ -358,9 +409,9 @@ static func _go_home(w: World, m: Monster, t: Tuning) -> void:
 			m.way.clear()
 
 
-static func _turn_to(m: Monster, p: Vector2i) -> void:
+static func _turn_to(m: Monster, p: Vector2i, slower_pct: int = 100) -> void:
 	if p != m.pos:
-		m.facing = Angles.turn(m.facing, Angles.of(p - m.pos), m.kind.turn_per_step)
+		m.facing = Angles.turn(m.facing, Angles.of(p - m.pos), m.kind.turn_per_step * slower_pct / 100)
 
 
 ## True once there.

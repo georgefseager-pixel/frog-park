@@ -35,6 +35,7 @@ const SMASHED := "smashed"
 const SPLIT := "split"
 const SPRUNG := "sprung"
 const FUSE := "fuse"
+const FLANKED := "flanked"
 const SINGED := "singed"
 const BREATHED := "breathed"
 ## How a door went, when it was fire that opened it.
@@ -59,6 +60,8 @@ var door_way: PackedInt32Array
 var door_go: PackedByteArray
 var door_ears: PackedInt32Array
 var door_fuse: PackedInt32Array
+## How much longer somebody has their eye to each door.
+var door_peek: PackedInt32Array
 ## Charges left to blow doors with.
 var kegs: int = 0
 ## 1 where nothing gets past: walls, pillars and closed doors.
@@ -299,7 +302,7 @@ func _step_hero(hero: Hero) -> void:
 	var t := Tuning.shared()
 	hero.opening = -1
 	hero.blocked_sig = -1
-	hero.peeking = -1
+	hero.peeking = Breach.peeks(self, hero) if map.raid else -1
 	hero.is_running = false
 	hero.is_sliding = false
 	hero.has_moved = false
@@ -385,7 +388,7 @@ func _walk(hero: Hero, steps_mm: int) -> void:
 	hero.walked_ms += Tuning.shared().step_ms
 	if hero.walked_ms >= Tuning.i("noise", "step_every_ms"):
 		hero.walked_ms = 0
-		make_noise(hero.pos, hero.step_noise_mm(move))
+		make_noise(hero.pos, hero.step_noise_mm(move) * (Tuning.i("raid", "step_noise_pct") if map.raid else 100) / 100)
 
 
 ## The settings of a waypoint take over from the ones before it.
@@ -395,6 +398,7 @@ func _reach(plan: Plan, w: Waypoint) -> void:
 		here.move = w.move
 	if w.face != Waypoint.SAME:
 		here.face = w.face
+		here.watch = w.watch
 	if w.hold != Waypoint.SAME:
 		here.hold = w.hold
 	here.wait = w.wait
@@ -421,12 +425,16 @@ func shut_door_between(a: Vector2i, b: Vector2i) -> int:
 func _turn(hero: Hero, t: Tuning) -> void:
 	var here := hero.plan.start()
 	if hero.target >= 0 and monsters[hero.target].is_alive():
-		hero.facing = Angles.turn(hero.facing, Angles.of(monsters[hero.target].pos - hero.pos), t.turn_per_step)
+		hero.facing = Angles.turn(hero.facing, Angles.of(monsters[hero.target].pos - hero.pos), Breach.aim_turn(t) if map.raid else t.turn_per_step)
 		return
 	if here.act != Waypoint.NO_ACT and here.wait == Waypoint.NO_WAIT:
 		var look_at := map.doors[here.door].centre if here.act != Waypoint.CAST else aim_of(here)
 		if look_at != hero.pos:
 			hero.facing = Angles.turn(hero.facing, Angles.of(look_at - hero.pos), t.turn_per_step)
+		return
+	if here.face == Waypoint.AT:
+		if here.watch != hero.pos:
+			hero.facing = Angles.turn(hero.facing, Angles.of(here.watch - hero.pos), t.turn_per_step)
 		return
 	if here.face >= 0:
 		hero.facing = Angles.turn(hero.facing, here.face, t.turn_per_step)
@@ -663,15 +671,20 @@ func open_door(d: DoorSpec, how: int, by: int, monster: bool) -> void:
 func _burst_in(d: DoorSpec, how: int, by: int, again: bool) -> void:
 	var inside := d.far_side(heroes[by].pos) if by >= 0 else _far_from_party(d)
 	var blast := how == Waypoint.BLAST
-	var surprise := Tuning.i("fight", "blast_surprise_ms" if blast else "surprise_ms")
-	var loud := Tuning.i("doors", "blast_noise_mm" if blast else ("smash_noise_mm" if how == Waypoint.SMASH else "kick_noise_mm"))
+	var surprise := Tuning.i("raid" if map.raid else "fight", "blast_surprise_ms" if blast else "surprise_ms")
+	var loud := Tuning.i("doors", "smash_noise_mm") if how == Waypoint.SMASH else (Breach.noise_mm(how) if map.raid else Tuning.i("doors", "blast_noise_mm" if blast else "kick_noise_mm"))
 	for m in monsters:
-		if not m.is_alive() or m.state == Monster.ALERT and m.surprise_ms <= 0:
+		# On a raid, any door they aren't watching startles them.
+		if not m.is_alive() or m.state == Monster.ALERT and m.surprise_ms <= 0 and not map.raid:
 			continue
-		if FloorMap.length(m.pos - d.centre) <= loud and Sight.clear_line(map, blocks_way, inside, m.pos):
+		if (map.raid or FloorMap.length(m.pos - d.centre) <= loud) and Sight.clear_line(map, blocks_way, inside, m.pos):
+			var watching := map.raid and not blast and m.faces(d.centre, Tuning.i("raid", "watching_deg") * 10)
 			Brain.alarm(m, d.centre)
+			if watching:
+				# They've had their aim on it all along.
+				m.react_ms = 0
 			# Through two doors at once, they don't know which way to turn.
-			m.surprise_ms = surprise + (m.surprise_ms + Tuning.i("raid", "two_doors_ms") if map.raid and m.surprise_ms > 0 else 0)
+			m.surprise_ms = (Tuning.i("raid", "watching_surprise_ms") if watching else surprise) + (m.surprise_ms + Tuning.i("raid", "two_doors_ms") if map.raid and m.surprise_ms > 0 else 0)
 	for m in monsters:
 		if m.is_alive() and FloorMap.length(m.pos - inside) <= Tuning.i("doors", "behind_mm") and Sight.clear_line(map, blocks_way, inside, m.pos):
 			if blast:
@@ -788,7 +801,12 @@ func _update_views() -> void:
 			if not hero.is_alive():
 				continue
 			if can_see(hero.pos, hero.facing, m.pos, hero.has_flag("sees_through_clouds")):
-				hero.watched_ms[m.index] += step
+				# On a raid the aim only builds once they're pointing at them. A few degrees off
+				# costs time, and so does a second guard somewhere else.
+				if map.raid and not hero.faces(m.pos, Tuning.i("raid", "aim_within_deg") * 10):
+					hero.watched_ms[m.index] = mini(hero.watched_ms[m.index] + step, Tuning.i("raid", "notice_ms"))
+				else:
+					hero.watched_ms[m.index] += step
 				m.in_view = true
 			else:
 				hero.watched_ms[m.index] = 0
@@ -824,7 +842,7 @@ func peek_eye(hero: Hero) -> Array:
 
 func _mark(m: Monster, p: Vector2i, heard: bool) -> void:
 	_unmark(m)
-	markers.append({"monster": m.index, "pos": p, "ms": Tuning.i("brain", "marker_ms"), "heard": heard, "kind": m.kind.id})
+	markers.append({"monster": m.index, "pos": p, "ms": Tuning.i("raid" if map.raid else "brain", "marker_ms"), "heard": heard, "kind": m.kind.id, "facing": m.facing})
 
 
 func _unmark(m: Monster) -> void:
@@ -834,6 +852,11 @@ func _unmark(m: Monster) -> void:
 
 
 func _step_markers() -> void:
+	if map.raid:
+		# Somebody has looked there again, and they've gone.
+		for n in range(markers.size() - 1, -1, -1):
+			if is_seen_by_party(markers[n]["pos"]):
+				markers.remove_at(n)
 	for n in range(markers.size() - 1, -1, -1):
 		markers[n]["ms"] -= Tuning.shared().step_ms
 		if markers[n]["ms"] <= 0:
@@ -845,6 +868,9 @@ func look() -> void:
 	for hero in heroes:
 		if hero.is_alive():
 			Sight.mark_seen(map, eyes_of(hero), hero.pos, hero.facing, seen)
+			if map.raid and hero.peeking >= 0:
+				var eye := peek_eye(hero)
+				Sight.mark_seen(map, blocks_sight, eye[0], eye[1], seen)
 
 
 # --- Fighting --------------------------------------------------------------------------------
@@ -874,7 +900,7 @@ func _fight(hero: Hero) -> void:
 	if hero.rest_ms > 0:
 		return
 	var m := monsters[hero.target]
-	if hero.watched_ms[m.index] < Tuning.shared().hero_react_ms or not hero.faces(m.pos, Tuning.shared().aim_within):
+	if hero.watched_ms[m.index] < Tuning.shared().hero_react_ms or not hero.faces(m.pos, Tuning.i("raid", "aim_within_deg") * 10 if map.raid else Tuning.shared().aim_within):
 		return
 	_strike(hero, m, hero.pos)
 
@@ -954,6 +980,11 @@ func _strike(hero: Hero, m: Monster, from: Vector2i, watching: bool = false) -> 
 	hero.rest_ms = hero.swing_ms()
 	events.append({"kind": SHOT, "from": from, "to": m.pos, "ranged": hero.is_ranged(), "hero": hero.index})
 	var amount := blow_damage(hero, m)
+	var flanked := map.raid and Breach.is_flanked(m, from) and not is_shielded(m, from)
+	if map.raid:
+		amount += Tuning.i("raid", "bite")
+	if flanked:
+		amount = maxi(amount, hero.damage() + Tuning.i("raid", "bite") + Tuning.i("raid", "flank_damage"))
 	if watching:
 		amount = amount * Tuning.i("overwatch", "times") + hero.boost("overwatch", "damage")
 	hero.still_ms = 0
@@ -961,6 +992,8 @@ func _strike(hero: Hero, m: Monster, from: Vector2i, watching: bool = false) -> 
 	if not is_shielded(m, from):
 		Powers.happened(self, "strikes", hero, {"target": m})
 	hurt_monster(m, amount, from, hero.index, hero.weapon_kind())
+	if flanked:
+		events.append({"kind": FLANKED, "pos": m.pos, "monster": m.index})
 
 
 ## Shots that bounce off one wall, at monsters somebody else can see.
@@ -1011,6 +1044,8 @@ func hurt(u: Unit, amount: int, how: Dictionary) -> void:
 		u.armour -= soaked
 	u.health = maxi(u.health - (amount - soaked), 0)
 	events.append(about(u, {"kind": HIT, "pos": u.pos, "amount": amount - soaked, "soaked": soaked, "why": why, "from": from}))
+	if u is Hero and map.raid and from != u.pos:
+		(u as Hero).stung = from
 	if u is Monster:
 		_monster_hurt(u, from, how)
 	elif not u.is_alive():

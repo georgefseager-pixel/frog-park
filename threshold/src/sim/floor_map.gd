@@ -43,6 +43,8 @@ var lava: PackedByteArray
 var lava_rects: Array[Rect2i] = []
 ## A building taken from the outside, rather than a floor walked through.
 var raid: bool = false
+## Half the width of everybody's view here, in tenths of a degree, or 0 for the usual.
+var cone_half: int = 0
 ## 1 for the open ground round a building.
 var yard: PackedByteArray
 ## 1 where there is a window: you can see and shoot through it, but not climb through.
@@ -70,6 +72,8 @@ func _init(data: Dictionary) -> void:
 	loot = data.get("loot", [])
 	area = data.get("area", area)
 	raid = data.get("raid", false)
+	if raid:
+		cone_half = Tuning.i("raid", "cone_deg") * 5
 	var rows: Array = data["rows"]
 	h = rows.size()
 	w = (rows[0] as String).length()
@@ -127,7 +131,7 @@ func _init(data: Dictionary) -> void:
 	if data.has("stairs"):
 		stairs = Vector2i(int(data["stairs"][0]), int(data["stairs"][1])) * CELL + Vector2i(CELL, CELL) / 2
 	for f: Array in data.get("flags", []):
-		flags.append({"name": f[0], "pos": cell_centre(Vector2i(int(f[1]), int(f[2]))), "face": int(f[3]) * 10})
+		flags.append({"name": f[0], "pos": cell_centre(Vector2i(int(f[1]), int(f[2]))), "face": int(f[3]) * 10, "side": int(f[4]) if f.size() > 4 else 1})
 	for s: Array in data.get("starts", []):
 		starts.append(cell_centre(Vector2i(int(s[0]), int(s[1]))))
 	if data.has("treasure"):

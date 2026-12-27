@@ -13,6 +13,9 @@ var has_begun: bool = false
 var breached_at: int = -100000
 var fought_at: int = -100000
 var _warned: PackedByteArray
+## Who has been seen through the door somebody is peeking round.
+var _spied: Array[int] = []
+var _was_peeking := false
 var _cells: PackedInt32Array
 
 
@@ -98,8 +101,9 @@ func step() -> void:
 			clear[r] = 1
 		_stop(CLEARED)
 		return
+	_look_through_doors()
 	_check_alarms()
-	if not is_running() or not world.is_settled():
+	if not is_running() or _was_peeking or not world.is_settled():
 		return
 	# Nobody has anywhere to go. Let them finish a fight before time stops.
 	_hold_left -= Tuning.shared().step_ms
@@ -107,6 +111,27 @@ func step() -> void:
 	if world.any_in_view() and world.is_fighting() and ms < Tuning.i("raid", "fight_on_ms") or ms < Tuning.i("raid", "listen_ms") or _holding and _hold_left > 0:
 		return
 	_stop(FINISHED if Breach.ready_doors(world).is_empty() else WAITING)
+
+
+func is_peeking() -> bool:
+	return world.heroes.any(func(h: Hero) -> bool: return h.is_alive() and h.peeking >= 0)
+
+
+## Time stops when the peek is over, with word of who's in there.
+func _look_through_doors() -> void:
+	if is_peeking():
+		_was_peeking = true
+		for hero in world.heroes:
+			if hero.is_alive() and hero.peeking >= 0:
+				for m in world.monsters:
+					if m.is_alive() and not m.index in _spied and world.sees_by_peeking(hero, m.pos):
+						_spied.append(m.index)
+	elif _was_peeking:
+		_was_peeking = false
+		var names: Array = _spied.map(func(n: int) -> String: return called(world.monsters[n].kind))
+		_spied.clear()
+		notice = {"text": "Nobody in sight from here." if names.is_empty() else "%s. Yellow is what they can see." % _sentence(" and ".join(names) if names.size() < 3 else ", ".join(names.slice(0, -1)) + " and " + names[-1]), "pos": Vector2i.ZERO}
+		_stop(WAITING)
 
 
 func _look_round() -> void:
@@ -142,6 +167,9 @@ func _check_alarms() -> void:
 				var hero := world.heroes[e["hero"]]
 				if found.has("bad") or not hero.is_alive():
 					continue
+				# A breach plays out. Only a death stops it.
+				if is_breaching():
+					continue
 				if hero.health <= Tuning.i("raid", "badly_hurt") and _warned[hero.index] == 0:
 					_warned[hero.index] = 1
 					found = {"text": "%s is badly hurt!" % hero.called(), "pos": e["pos"]}
@@ -149,7 +177,7 @@ func _check_alarms() -> void:
 					found = {"text": "%s is hit!" % hero.called(), "pos": e["pos"]}
 			World.SEEN:
 				var m := world.monsters[e["monster"]]
-				if found.is_empty() and calm:
+				if found.is_empty() and calm and not _was_peeking:
 					found = {"text": "%s.%s" % [_sentence(called(m.kind)), "" if m.state == Monster.ALERT else " It hasn't noticed you."], "pos": e["pos"]}
 			World.DOOR_OPENED:
 				if e["hero"] < 0 and e["how"] == Waypoint.OPEN and found.is_empty() and calm and world.is_seen_by_party(e["pos"]):
