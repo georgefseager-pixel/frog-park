@@ -5,4 +5,7 @@ export const WEAPONS = {
   lmg:     { name: 'Support gun',       dmg: [3, 4], crit: 5,  critDmg: 2, ammo: 4, range: 13, curve: [[1, 5], [4, 5], [8, 0], [13, -15]], shots: 5, sound: 'lmg' },
   smg:     { name: 'Compact carbine',   dmg: [2, 4], crit: 10, critDmg: 2, ammo: 4, range: 12, curve: [[1, 20], [4, 12], [7, 0], [12, -20]], shots: 3, sound: 'smg' },
   dust:    { name: 'Wing dust',         dmg: [1, 3], crit: 5,  critDmg: 1, ammo: 99, range: 10, curve: [[1, 10], [6, 0], [12, -15]], shots: 1, sound: 'dust' },
+  pistols: { name: 'Twin sidearms',     dmg: [2, 4], crit: 20, critDmg: 2, ammo: 4, range: 11, curve: [[1, 22], [4, 12], [7, -5], [11, -30]], shots: 2, sound: 'smg' },
+  carbine: { name: 'Burst rifle',       dmg: [3, 4], crit: 10, critDmg: 2, ammo: 3, range: 14, curve: [[1, 5], [5, 5], [10, 0], [14, -15]], shots: 3, sound: 'lmg' },
+  silk:    { name: 'Silk',              dmg: [1, 2], crit: 0,  critDmg: 0, ammo: 99, range: 9, curve: [[1, 10], [6, 0], [9, -10]], shots: 1, sound: 'dust', webs: true },
 };

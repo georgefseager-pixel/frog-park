@@ -1,32 +1,57 @@
 // A test player: sensible, not clever. Used to check that fights finish and roughly how hard they are.
-import { Fight, def, dist } from '../sim/fight.js';
-export function playTurn(F, log) {
-  const s = F.s;
+import { Fight, def, dist, moveOf, ammoOf, powersOf } from '../sim/fight.js'; import { Run } from '../sim/run.js'; import { T } from '../data/tuning.js';
+export function playTurn(F) {
+  const s = F.s; F._g = {};
   for (let guard = 0; guard < 40 && !s.over; guard++) {
     const u = F.up.filter(o => o.ap > 0).sort((a, b) => best(F, b).v - best(F, a).v)[0]; if (!u) break;
     const n = JSON.stringify([u.ap, u.x, u.z, u.ammo]); act(F, u); if (JSON.stringify([u.ap, u.x, u.z, u.ammo]) === n) { u.ap = 0; }
+    if (s.failed && F.canLeave()) { F.leave(); }
   }
 }
-const best = (F, u, x = u.x, z = u.z) => { let v = 0, t = null; if (u.ammo < 1) return { v, t }; for (const m of F.targets(u, x, z)) { const o = F.odds(u, m, { x, z }), avg = (o.dmg[0] + o.dmg[1]) / 2 - (m.armour || 0); let q = o.hit / 100 * avg + (avg >= m.hp ? o.hit / 40 : 0) + o.crit / 100; if (m.kind === 'clutch' && F.inView().length > 1) q *= 0.4; if (q > v) { v = q; t = m; } } return { v, t }; };
+const best = (F, u, x = u.x, z = u.z) => { let v = 0, t = null; if (u.ammo < 1) return { v, t }; for (const m of F.targets(u, x, z)) { const o = F.odds(u, m, { x, z }), avg = Math.max(1, (o.dmg[0] + o.dmg[1]) / 2 - F.soak(m)); let q = o.hit / 100 * avg + (avg >= m.hp ? o.hit / 40 : 0) + o.crit / 100; if (m.kind === 'clutch' && F.inView().length > 1) q *= 0.4; if (m.kind === 'luna') q *= 1.3; if (q > v) { v = q; t = m; } } return { v, t }; };
+// where the job wants somebody to be
+function aim(F, u) {
+  const k = F.kind, van = { id: 'van', x: F.level.exit[0], z: F.level.exit[1] }, near = l => [...l].sort((a, b) => dist(a, u) - dist(b, u))[0];
+  if (F.s.failed) return van;
+  if (k === 'rescue') { const need = F.job.need; return F.s.stats.saved >= need ? van : near(F.civs) || van; }
+  if (k === 'hold') return F.genny || van;
+  if (k === 'relight') return near(F.boxes.filter(b => !b.on)) || van;
+  return near(F.clutches) || near(F.moths);
+}
 export function act(F, u) {
-  const d = def(u), down = F.squad.filter(o => o.state === 'down' && !o.steady);
-  if (F.can(u, 'patch')) { const h = F.powerTargets(u, 'patch').find(o => o.state === 'down' || o.hp <= o.max - 4); if (h) return F.power(u, 'patch', h); }
+  const mv = moveOf(u), P = powersOf(u), down = F.squad.filter(o => o.state === 'down' && !o.steady), foes = F.inView(), has = p => P.includes(p) && F.can(u, p);
+  if (has('patch')) { const h = F.powerTargets(u, 'patch').find(o => o.state === 'down' || o.hp <= o.max - 4); if (h) return F.power(u, 'patch', h); }
   if (F.savable(u).length) return F.steady(u, F.savable(u)[0]);
-  if (F.can(u, 'thump') && F.blast(u.x, u.z, 2.3).length >= 2) return F.power(u, 'thump');
-  if (F.can(u, 'arc')) { const t = F.powerTargets(u, 'arc').find(m => F.arcChain(m).length >= 2 || m.hp <= 2); if (t) return F.power(u, 'arc', t); }
-  if (F.can(u, 'frag')) for (const m of F.inView()) if (dist(m, u) <= 8) { const b = F.blast(m.x, m.z, 1.9, true); if (b.length >= 2 && b.every(o => o.side === 'moth')) return F.power(u, 'frag', [m.x, m.z]); }
+  if (F.can(u, 'switch') && (!foes.length || F.boxes.filter(b => !b.on).length === 1 || u.ap === 1)) return F.switchOn(u);
+  if (has('thump') && F.blast(u.x, u.z, 2.3).length >= 2) return F.power(u, 'thump');
+  if (has('arc')) { const t = F.powerTargets(u, 'arc').find(m => F.arcChain(m).length >= 2 || m.hp <= 2); if (t) return F.power(u, 'arc', t); }
+  if (has('frag')) for (const m of foes) if (dist(m, u) <= 8) { const b = F.blast(m.x, m.z, 1.9, true); if (b.length >= 2 && b.every(o => o.side === 'moth')) return F.power(u, 'frag', [m.x, m.z]); }
+  if (has('mark')) { const t = F.powerTargets(u, 'mark').sort((a, b) => b.hp - a.hp)[0]; if (t && t.hp > 3 && F.up.filter(o => o.ap > 0).length > 1) return F.power(u, 'mark', t); }
+  if (has('salvo') && F.targets(u).length >= 3 && u.ammo > 0) return F.power(u, 'salvo');
+  if (has('lunge')) { const t = F.powerTargets(u, 'lunge').sort((a, b) => (a.hp > 6) - (b.hp > 6) || b.hp - a.hp)[0]; if (t && (t.hp <= 6 || foes.length === 1)) return F.power(u, 'lunge', t); }
+  if (has('mine') && u.ap === 2 && foes.length) { const m = foes.filter(o => def(o).melee && !def(o).flies).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (m) { const x = Math.round(u.x + (m.x - u.x) * 0.5), z = Math.round(u.z + (m.z - u.z) * 0.5); if (F.mineSpot(u, x, z)) return F.power(u, 'mine', [x, z]); } }
+  if (has('guard') && u.ap === 1 && foes.some(m => def(m).melee && dist(m, u) < 7)) return F.power(u, 'guard');
   if (u.ammo < 1) return F.reload(u);
-  const foes = F.inView(), here = best(F, u), r = F.range(u), list = [...r.cost].filter(([, c]) => c <= d.move * Math.min(1, u.ap));
+  const here = best(F, u), r = F.range(u), list = [...r.cost].filter(([, c]) => c <= mv * Math.min(1, u.ap));
   const danger = (x, z) => { let s = 0; for (const m of foes) if (!def(m).still && F.field.sees(m.x, m.z, x, z)) s += def(m).cover ? [3, 1.4, .5][F.field.coverFrom(x, z, m.x, m.z)] : Math.hypot(m.x - x, m.z - z) < 7 ? 1.2 : 0; return s; };
-  const goal = down[0] || F.moths.find(m => m.kind === 'clutch') || F.moths[0]; if (!goal) return;
-  F._g ??= {}; const key = goal.id + ':' + F.s.turn; F._g[key] ??= F.field.reach(goal.x, goal.z, 60).cost; const far = i => F._g[key].get(i) ?? 60;
-  if (u.ap === 2 || (!here.t && F.s.turn < 2)) {
+  const goal = down[0] || aim(F, u); if (!goal) return; const k = F.kind, hurry = F.s.failed || k === 'relight' || (k === 'rescue');
+  const key = goal.id; F._g ??= {}; F._g[key] ??= F.field.reach(goal.x, goal.z, 60).cost; const far = i => { const d = F._g[key].get(i) ?? 60; return k === 'hold' && !F.s.failed ? Math.max(0, d - 4) : d; };
+  if (u.ap === 2 || (!here.t && (F.s.turn < 2 || hurry))) {
     let bi = null, bs = -1e9;
-    for (const [i, c] of list) { const x = i % F.field.w, z = Math.floor(i / F.field.w), b = best(F, u, x, z), cov = Math.max(...F.field.covers(x, z)); const s = (u.ap === 2 ? b.v * 1.6 : 0) - danger(x, z) - (foes.length ? 0 : far(i) * 0.25) - (foes.length ? far(i) * 0.03 : 0) + cov * 0.4 - c * 0.02 - (F.up.some(o => o !== u && Math.hypot(o.x - x, o.z - z) < 1.5) ? 0.3 : 0); if (s > bs) { bs = s; bi = i; } }
+    for (const [i, c] of list) { const x = i % F.field.w, z = Math.floor(i / F.field.w), b = best(F, u, x, z), cov = Math.max(...F.field.covers(x, z)); const s = (u.ap === 2 ? b.v * 1.6 : 0) - danger(x, z) - far(i) * (foes.length ? (hurry ? 0.14 : 0.03) + Math.max(0, F.s.turn - 14) * 0.03 : 0.25) + cov * 0.4 - c * 0.02 - (F.up.some(o => o !== u && Math.hypot(o.x - x, o.z - z) < 1.5) ? 0.3 : 0); if (s > bs) { bs = s; bi = i; } }
     if (bi !== null && bi !== r.start) return F.move(u, bi % F.field.w, Math.floor(bi / F.field.w));
   }
   if (here.t && F.odds(u, here.t).hit >= 25) return F.shoot(u, here.t);
-  if (u.ammo < 2) return F.reload(u);
+  if (u.ammo < Math.min(2, ammoOf(u))) return F.reload(u);
   return F.overwatch(u);
 }
-export function playFight(level, seed) { const F = Fight.begin(level, seed); while (!F.s.over && F.s.turn < 60) { playTurn(F); F.endTurn(); } return F; }
+export function finishFight(F, max = 45) { while (!F.s.over && F.s.turn < max) { playTurn(F); F.endTurn(); } return F; }
+export function playFight(level, seed, who) { return finishFight(Fight.begin(level, seed, who)); }
+// plays a whole run and says how it went
+export function playRun(seed, each) {
+  const R = Run.begin(seed); while (!R.s.over) {
+    const v = o => (o.reward === 'recruit' ? (R.alive.length < 6 ? 3 : 1) : o.reward === 'medic' ? 1.4 : 1.5) - o.threat * 0.45 + (R.s.lights[o.district] === 1 ? 0.5 : 0); const pick = R.s.offers.map((o, n) => [v(o), n]).sort((a, b) => b[0] - a[0])[0][1]; R.choose(pick);
+    for (const id of [...R.s.stash]) { const p = R.alive.filter(p => p.kit.length < T.carry).sort((a, b) => a.kit.length - b.kit.length)[0]; if (p) R.equip(p.kind, p.kit.length, id); }
+    const F = finishFight(R.start()); if (!F.s.over) { F.s.stuck = true; F.finish('lose'); } const res = R.finish(F); each?.(R, F, res); while (R.s.finds) R.take(R.s.finds[0]); R.next();
+  } return R;
+}

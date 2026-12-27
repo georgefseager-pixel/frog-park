@@ -16,9 +16,26 @@ export const T = {
   drift: 3,
   minHit: 5, maxHit: 100,
   nestEvery: 3,         // turns between grubs crawling out of the clutch
-  nestLimit: 4,         // it stops while this many of its grubs are alive
+  nestLimit: 3,         // it stops while this many of its grubs are alive
   barrierTurns: 2,
   thumpRadius: 2.3,
   fragRadius: 1.9,
   arcJump: 3.6,
+  flareRadius: 4.2, flareTurns: 2, inLight: 10,   // aim gained on something standing in the light
+  boxLight: 6.5,        // how far a fuse box lights the street round it
+  darkSight: 7,         // how far anybody sees on a street with no lights
+  markAim: 20, markDmg: 1, salvoAim: -15,
+  mineReach: 1.5,
+  ward: 4.2,            // how close to a Luna its protection reaches
+  zone: 24,             // the van's end of the street: everything from this row south
+  gennyHp: 14,
+  // ---- the run ----
+  nights: 8,            // the last one is the nest
+  roster: 4,            // people at the start
+  carry: 2,             // things one person can carry
+  budget: [11, 1.5],    // moths on a street: first number, plus the second for each night
+  threat: [0.82, 0.95, 1.12],
+  darkBudget: 1.2,      // more on the last night for every district that has gone dark
+  heal: [3, 6],         // health got back overnight: after a fight, and after a night off
+  woundNights: 3,       // a night off counts double
 };

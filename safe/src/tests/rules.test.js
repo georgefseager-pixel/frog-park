@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { STREET } from '../data/street.js'; import { Fight, def, dist } from '../sim/fight.js'; import { Field } from '../sim/field.js'; import { playFight, playTurn } from '../tools/bot.mjs'; import { WEAPONS } from '../data/weapons.js'; import { T } from '../data/tuning.js';
 
-const flat = (over = {}) => ({ id: 'flat', w: 14, h: 14, ground: Array(14).fill('r'.repeat(14)), walls: [], props: [], start: [[2, 12], [4, 12], [6, 12], [8, 12]], exit: [2, 13], nest: [13, 0], pods: [], civilians: [], civilianCount: 0, ...over });
+const flat = (over = {}) => ({ id: 'flat', w: 14, h: 14, ground: Array(14).fill('r'.repeat(14)), walls: [], props: [], start: [[2, 12], [4, 12], [6, 12], [8, 12]], exit: [2, 13], nests: [[13, 0]], pods: [], civilians: [], civilianCount: 0, ...over });
 const box = (x, z, h, low) => ({ kind: 'crates', x, z, w: 1, d: 1, h, low });
 const fight = (level, moths = [], who = ['rabbit', 'frog', 'three', 'four']) => { const F = Fight.begin(level, 5, who); F.s.units = F.s.units.filter(u => u.side !== 'moth'); for (const [kind, x, z, awake = true] of moths) F.add({ side: 'moth', kind, x, z, pod: 1, awake }); F.look(); F.ev = []; return F; };
 const sure = F => { F.roll = n => 0; };   // every shot hits (and is critical)
@@ -10,7 +10,7 @@ test('the street is well formed, and everywhere that matters can be walked to', 
   const L = STREET, F = new Field(L); L.ground.forEach(r => assert.equal(r.length, L.w)); assert.equal(L.ground.length, L.h);
   const r = F.reach(...L.start[0], 200);
   for (const [x, z] of [...L.start, ...L.civilians, L.exit, ...L.pods.flatMap(p => p.at.flat())]) { assert.equal(F.standAt(x, z), 0, `${x},${z} is blocked`); assert.ok(r.cost.has(F.i(x, z)), `${x},${z} can't be reached`); }
-  assert.ok(F.covers(...L.nest) && r.cost.has(F.i(L.nest[0], L.nest[1] + 1)));
+  assert.ok(F.covers(...L.nests[0]) && r.cost.has(F.i(L.nests[0][0], L.nests[0][1] + 1)));
 });
 test('sight is the same both ways, everywhere on the street', () => {
   const F = new Field(STREET), pts = []; for (let z = 0; z < F.h; z += 2) for (let x = z % 4 ? 1 : 0; x < F.w; x += 2) if (F.standAt(x, z) >= 0) pts.push([x, z]);

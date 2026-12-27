@@ -79,7 +79,7 @@ export const STREET = {
   ],
   start: [[8, 25], [9, 26], [7, 26], [9, 24]],
   exit: [9, 27],
-  nest: [9, 2],
+  nests: [[9, 2]], shop: { x: 0, z: 10, w: 5, d: 6 }, handmade: true,
   pods: [
     { at: [[[8, 11], [10, 9], [11, 11]], [[8, 11], [9, 9], [12, 9]]], who: ['grub', 'grub', 'duster'] },
     { at: [[[17, 12], [18, 14]], [[2, 13], [2, 11]]], who: ['duster', 'duster'] },
