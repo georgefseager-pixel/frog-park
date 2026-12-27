@@ -1,3 +1,4 @@
+import { hushed } from '../sim/show';
 import { Graphics, Matrix, type Texture } from 'pixi.js';
 import { down, upright, type Guard, type World } from '../sim/sim';
 import { BLACK } from '../sim/woes';
@@ -37,7 +38,7 @@ export class Veil {
     // and everybody in it
     const far = (a: number, b: number) => Math.hypot(a - x, b - 0.9 - y), hid = (a: number, b: number) => far(a, b) > BLACK - 0.9, loud = (a: number, b: number) => Math.max(0.3, Math.min(1, 1.3 - far(a, b) / 20));
     const listen = (id: number, a: number, b: number, moving: boolean, col: number, every: number, r: number) => { let o = this.gait.get(id); if (!o) this.gait.set(id, (o = { x: a, y: b, d: (Math.abs(id) * 0.37) % 0.7, t: (Math.abs(id) * 0.61) % every })); const m = Math.hypot(a - o.x, b - o.y); o.x = a; o.y = b; if (m > 2) return; o.d += m; o.t += now; if (!hid(a, b) || now <= 0) return; if (o.d > 0.72) { o.d = 0; o.t = 0; this.ring(a, b - 0.04, 0.16, 0.8, col, 0.75 * loud(a, b), 0.55); } else if (!moving && o.t > every && far(a, b) < 15) { o.t = 0; this.ring(a, b - r, 0.1, 0.42, col, 0.5 * loud(a, b), 0.9, false); } };
-    for (const e of w.guards) if (upright(e) && e.st !== 'away' && !down(e)) { listen(e.id, e.x, e.y, e.moving, tone(e), 2.6, 1.5); if (hid(e.x, e.y) && e.st === 'fight' && e.aimT > 0.05 && e.kind !== 'thug') { const X = (e.px + (e.x - e.px) * al) * S, Y = (e.y - 1.35) * S, p = Math.min(1, e.aimT / 0.8); g.circle(X, Y, (0.95 - 0.7 * p) * S).stroke({ width: 3 + p * 2, color: C.danger, alpha: (0.35 + 0.6 * p) * k }); } }
+    for (const e of w.guards) if (upright(e) && e.st !== 'away' && !down(e)) { listen(e.id, e.x, e.y, e.moving, tone(e), 2.6, 1.5); if (hid(e.x, e.y) && e.st === 'fight' && e.aimT > 0.05 && e.kind !== 'thug' && !hushed(w, e)) { const X = (e.px + (e.x - e.px) * al) * S, Y = (e.y - 1.35) * S, p = Math.min(1, e.aimT / 0.8); g.circle(X, Y, (0.95 - 0.7 * p) * S).stroke({ width: 3 + p * 2, color: C.danger, alpha: (0.35 + 0.6 * p) * k }); } }
     { const T = w.tail, e = T && T.wind > 0 ? w.guards[T.id] : null; if (e && hid(e.x, e.y)) g.circle(e.x * S, (e.y - 1.35) * S, (0.4 + T!.wind) * S).stroke({ width: 5, color: C.danger, alpha: k }); }
     for (const q of w.hostages) if (q.st === 'held' || q.st === 'free') listen(-10 - q.id, q.x, q.y, q.moving, C.mint, 3.1, 0.8);
     for (const s of shots) if (s.t < 1 && s.t >= 0) g.moveTo(s.x * S, s.y * S).lineTo(s.x2 * S, s.y2 * S).stroke({ width: 3, color: 0xffe0a0, alpha: 0.8 * (1 - s.t) * k });

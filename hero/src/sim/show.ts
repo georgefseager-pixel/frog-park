@@ -6,7 +6,7 @@ import { DT, HW, clear, fair, free, fx, hurt, knockOut, noise, say, toAir, under
 
 /** The play. While it's on there's an audience, and nobody on either side wants to be the one who stops it. */
 export interface ShowS {
-  on: boolean; /** Since it stopped, and why: somebody died, a gun went off, or the police came in. */ t: number; why: 0 | 1 | 2;
+  on: boolean; /** Since it stopped, and why: somebody died, a gun went off, the police came in, or something blew up. */ t: number; why: 0 | 1 | 2 | 3;
   /** Seconds of applause left, and how many rounds of it so far. */ clap: number; claps: number;
   /** Seconds of darkness left; which lights to put back; and whether they've had the one they were expecting. */ black: number; lit: number[]; body: boolean;
   /** Each trapdoor: over 0 is how long it stays open, under 0 is how long till it's wound back up. */ traps: number[];
@@ -39,7 +39,7 @@ export const cover = (w: World) => { const s = w.show; return !s ? 1 : s.on ? Ma
 /** A noise, in front of an audience. 0: it's just a noise. 1: nobody rings the police. 2: that too, and only the men on the stage think anything of it. */
 export function reacts(w: World, x: number, y: number, r: number, what: string): 0 | 1 | 2 {
   const s = w.show; if (!s?.on || !inView(w, x, y)) return 0; const on = boards(w, x, y);
-  if (what === 'shot' || what === 'blast') { if (w.lv.show!.play === 'mystery' && !s.body && on) { s.body = true; blackout(w); return 2; } stopped(w, 1, x, y); return 0; }
+  if (what === 'shot' || what === 'blast') { if (w.lv.show!.play === 'mystery' && !s.body && on) { s.body = true; blackout(w); return 2; } stopped(w, what === 'shot' ? 1 : 3, x, y); return 0; }
   if (what === 'smash' && r >= 12) { fx(w, 'gasp', x, y); return on ? 2 : 1; } return on ? 2 : 0;
 }
 /** Somebody's gone down. */

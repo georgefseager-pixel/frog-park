@@ -70,7 +70,7 @@ const listenUp = () => { if (w.told === listened) return; listened = w.told; con
 const saveRun = () => mem.set('run', run), gear = (): [PowerId[], string[], City[], number, TitleId[], number, WoeId[], string[]] => (tut.on ? [tutKit, [], [], 0, [], 0, [], []] : real ? [run.kit.slice(), run.ups.slice(), run.city.slice(), band(run.rep) || (run.seen ? 0.5 : 0), carried(run.names), run.hurt ? 1 : 0, woes(), lately] : [night.kit.slice(), night.ups.slice(), [], night.rep, night.titles.slice(), 0, night.woes.filter(isWoe), lately]);
 /** What's wrong with you this week. */
 const woes = (): WoeId[] => (run.woes ?? []).filter(isWoe), fogged = () => woes().includes('amnesia');
-const VERSION = '0.37.0'; /** The buildings aren't what they were: a call you'd started can't be finished, and the ones on offer have to be looked up again. */ if (mem.get('ver', { v: '' }).v !== VERSION) { if (run.on && !run.cell) { run.next = []; saveRun(); } mem.set('live', { s: '' }); mem.set('ver', { v: VERSION }); }
+const VERSION = '0.38.0'; /** The buildings aren't what they were: a call you'd started can't be finished, and the ones on offer have to be looked up again. */ if (mem.get('ver', { v: '' }).v !== VERSION) { if (run.on && !run.cell) { run.next = []; saveRun(); } mem.set('live', { s: '' }); mem.set('ver', { v: VERSION }); }
 /** What stays with you between weeks. Anyone who played before there was anything to unlock keeps every origin they had. */
 let prog = mem.get<Prog>('prog', { ...newProg(), far: localStorageHas('run') ? 4 : 0 }); prog.beat ??= (prog as Prog & { lord?: boolean }).lord ? ['lord'] : []; prog.foe ??= ''; prog.used ??= ['gadget', 'alien', 'rad', 'occult']; prog.four ??= []; prog.miles ??= []; for (const f of prog.beat as FoeId[]) if (!prog.miles.includes(f)) { prog.miles.push(f); prog.looks.push(MILES[f].look); } prog.tried ??= []; const keepProg = () => mem.set('prog', prog); keepProg();
 const dressed = mem.get<{ id: LookId }>('worn', { id: 'rags' }); worn.id = dressed.id in LOOKS && prog.looks.includes(dressed.id) ? dressed.id : 'rags';
@@ -286,7 +286,7 @@ let count = 0, liveT = 0; /** How far the sight's still got to go, in metres. */
 /** Something else at the controls, for testing. */ let bot: ((w: World) => Partial<Cmd>) | null = null;
 /** Rain, and how much wall there is between you and it. */
 /** You can hear the play from anywhere in the building, a bit. */
-const aired = () => { const q = w.lv.show, s = w.show, h = w.hero, on = !!q && !!s?.on && s.black <= 0 && mode !== 'title' && mode !== 'scene' && mode !== 'reel', i = roomAt(w.lv, h.x, h.y - 0.8), st = i < 0 ? '' : w.lv.rooms[i].style, near = st === 'stalls' || st === 'boards' || st === 'flies'; snd.stage(q?.play ?? '', !on ? 0 : near ? 0.62 : i < 0 ? 0.12 : 0.3, near ? 9000 : i < 0 ? 380 : 620); };
+const aired = () => { const q = w.lv.show, s = w.show, h = w.hero, on = !!q && !!s?.on && s.black <= 0 && mode !== 'title' && mode !== 'scene' && mode !== 'reel', i = roomAt(w.lv, h.x, h.y - 0.8), st = i < 0 ? '' : w.lv.rooms[i].style, near = st === 'stalls' || st === 'boards' || st === 'flies'; snd.stage(q?.play ?? '', !on ? 0 : near ? 0.4 : i < 0 ? 0.09 : 0.2, near ? 9000 : i < 0 ? 380 : 620); };
 const soak = () => { const on = w.woes.includes('storm') && mode !== 'title' && mode !== 'scene', h = w.hero, out = roomAt(w.lv, h.x, h.y - 0.8) < 0; snd.rain(!on ? 0 : out ? 0.15 : h.y > 0.2 ? 0.035 : 0.075, out ? 7500 : h.y > 0.2 ? 320 : 1500); };
 let prev = performance.now(), frames = 0, worst = 0;
 function frame(now: number) {

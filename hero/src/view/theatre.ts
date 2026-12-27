@@ -183,7 +183,7 @@ export class Playhouse {
       if (v >= 3) for (let i = 0; i < Math.min(7, v + 1); i++) { const lip = q.lip[i % q.lip.length], to = st.x0 + (st.x1 - st.x0) * (0.2 + rnd(i * 3 + this.clock) * 0.6), T = 0.8 + rnd(i + this.clock) * 0.3, x0 = lip.x + lip.f * 1.4; this.roses.push({ x: x0, y: st.y1 - 0.5, vx: (to - x0) / T, vy: -7 * T - 0.4 / T, r: i, c: rnd(i * 7 + this.clock), on: false, t: -i * 0.17 - 0.2, floor: st.y1 }); }
     }
     if (n === 'blackout') { this.jolt = 2; this.voice(0, ['There\u2019s been a murder!'], 'cast'); }
-    if (n === 'panicked') { this.jolt = 1; this.voice(0, v === 0 ? ['He\u2019s actually dead!'] : v === 1 ? ['That\u2019s a real gun!'] : ['Are the police in it?']); if (v < 2) this.voice(1, ['Mind out!', 'Where\u2019s my coat?', 'Leave the ices!']); o.shake(0, 0.06); }
+    if (n === 'panicked') { this.jolt = 1; this.voice(0, v === 0 ? ['He\u2019s actually dead!'] : v === 1 ? ['That\u2019s a real gun!'] : v === 2 ? ['Are the police in it?'] : ['That wasn\u2019t a special effect!']); if (v !== 2) this.voice(1, ['Mind out!', 'Where\u2019s my coat?', 'Leave the ices!']); o.shake(0, 0.06); }
     if (n === 'heckle') { this.hop = 1.6; this.voice(0, ['He\u2019s behind you!']); this.voice(1, ['Behind you!']); }
     if (n === 'lidopen') { this.lidV[v] = 9; o.bits('dust', 9, x, y + 0.15, 0, 1.4, 1.6, 0.09, 0.6); o.shake(0, 0.05); } if (n === 'lidshut') { o.bits('dust', 5, x, y - 0.02, 0, -0.8, 1.6, 0.07, 0.4); }
     if (n === 'lever') this.pull = 1; if (n === 'loosed') { this.sway[v] = 2; o.bits('dust', 5, x, y, 0, 1, 1, 0.08, 0.6); }

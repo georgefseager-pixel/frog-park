@@ -951,6 +951,16 @@ Pairs: *Earth wire* (Harpoon, Electric touch), *Helium* (Laughing gas, Zero grav
 
 The last four gave a costume and a milestone but no power until 0.37.0.
 
+**Added in 0.38.0: the theatre**
+A sixth place that isn't an ordinary building (`src/sim/playhouse.ts` builds it, `src/sim/show.ts` is the rules, `src/view/theatre.ts` and `src/view/sets.ts` draw it). There's a play on and a full house.
+- **Being seen on stage is fine.** The audience thinks you're in it, and so does anybody who isn't on the stage with you. Men on the stage know better, but they won't shoot in front of an audience, or in the seats: they come and hit you. They don't raise the alarm.
+- **What stops the show.** Somebody dies in view, a gun goes off or something blows up in view, or the police arrive. The house lights come up, the audience runs, the curtain comes down, everybody knows, and the police are rung.
+- **Trapdoors.** Drop through one, open one from underneath, or pull the lever under the stage and open them all. Open for 2.6 seconds, then 11 to wind back up.
+- **Scenery.** Three pieces hang over the stage. Untie one at the side and it comes down and you go up; untie it from above and it just comes down. Knocks out whoever's under it. Under it yourself, it costs you a wound. A bullet or a blade through the rope does it too.
+- **Four plays.** *Panto:* get behind somebody on stage and the audience tells him. He says you aren't, then he looks. *Opera:* nobody can hear much. *Murder mystery:* the first body is the one they were expecting. The lights go out for four seconds and then they clap. *Tragedy:* they're expecting everybody to die, so killing on stage doesn't stop it.
+- **Four kinds of house:** grand (stage, stalls, boxes, fly tower, dressing rooms), one below the street, a room over a pub, and one with seats on both sides of the stage.
+- Checked by `test/show.test.ts`, `test/gen-theatre.test.ts` and `test/bot-new-theatre.test.ts`.
+
 **Added in 0.35.0: places you haven't seen before**
 - **Buildings** (`src/sim/shape.ts`, `src/sim/gen.ts`, `src/view/grand.ts`). Ten shapes: slab, stepped, zig-zag, podium and tower, twins with a gap or a bridge, courtyard, arch, overhang, sunk underground, saw-tooth. Cellars, halls two and three floors high with galleries, glass roofs along the whole length, shafts, terraces. Each kind of place has its own leanings: a tower is never a bunker, a club often is.
 - **Stages.** The train (`rails.ts`), motorway (`road.ts`, `haul.ts`), funfair (`fun.ts`), docks (`quay.ts`), building site (`works.ts`), hideouts and cells (`cell.ts`) are all put together from scratch each time. Which carriages, which lorries and what's on them, which rides and whether it's on a pier, what's tied up, how far the builders have got.
