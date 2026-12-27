@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { find } from './find';
 import { LEVELS } from '../src/sim/level';
 import { generate } from '../src/sim/gen';
 import { clout, down, kill, knockOut, newWorld, step, targets, type Cmd, type World } from '../src/sim/sim';
@@ -45,7 +46,7 @@ describe('No Kill Rule', () => {
     const seen = at(['nokill'], [[0, 20, { ...HOT, desperate: true }]]); step(seen, N); expect(seen.guards[0].st).toBe('fight');
   });
   it('lets go of a hostage, too', () => {
-    const w = at(['nokill'], [[0, 18, { ...HOT, kind: 'taker', look: 'taker', st: 'threat', t: 9, hold: 0 }]]); w.hostages = newWorld(generate('flats-ab12-1')).hostages.slice(0, 1); Object.assign(w.hostages[0], { st: 'held', x: 18.5, px: 18.5, y, py: y }); step(w, N); expect(w.guards[0].st).toBe('yield'); run(w, 12); expect(w.hostages[0].st).toBe('held');
+    const w = at(['nokill'], [[0, 18, { ...HOT, kind: 'taker', look: 'taker', st: 'threat', t: 9, hold: 0 }]]); w.hostages = newWorld(find('flats', 1, (l) => l.hostages.length)).hostages.slice(0, 1); Object.assign(w.hostages[0], { st: 'held', x: 18.5, px: 18.5, y, py: y }); step(w, N); expect(w.guards[0].st).toBe('yield'); run(w, 12); expect(w.hostages[0].st).toBe('held');
   });
   it('not on a Sunday', () => { const l = generate('lord-7k31-5'), w = newWorld(l, [], [], [], 0, ['nokill']); w.guards.forEach((g) => { if (!g.boss) Object.assign(g, { st: 'ko', put: 2, found: true, x: 500 }); }); const b = w.guards.find((g) => g.boss)!; Object.assign(w.hero, { x: b.x - 2, y: b.y, peak: b.y, inv: 99 }); Object.assign(b, { st: 'fight', aware: 1, f: -1 }); w.lights.fill(true); run(w, 1.5); expect(b.st).not.toBe('yield'); expect(down(b)).toBe(false); });
 });

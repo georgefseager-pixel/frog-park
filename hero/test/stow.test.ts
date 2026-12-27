@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { find } from './find';
 import { F, LEVELS } from '../src/sim/level';
 import { generate } from '../src/sim/gen';
 import type { PowerId } from '../src/sim/powers';
@@ -38,7 +39,7 @@ describe('the rest', () => {
   it('a long roll leaves dust to hide in, and it settles', () => { const w = at(['roll'], ['roll.far'], 14, [[3, 17, { st: 'fight', seen: true, aware: 1, f: -1 }]]); step(w, { ...N, pick: 'roll' }); run(w, 0.3); expect(w.smoke.filter((q) => q.dust).length).toBeGreaterThan(1); run(w, 0.35); expect(w.guards[3].seen).toBe(false); run(w, 2); expect(w.smoke.length).toBe(0); });
   it('good evening', () => { const go = (ups: string[]) => { const w = at(['guise'], ups, 14, [[3, 16.5, { f: -1 }]]); w.hero.guise = 20; return run(w, 1.6, { mx: 0.5 }); }; expect(go(['guise.close']).filter((t) => t === 'evening').length).toBe(1); expect(go([])).not.toContain('evening'); });
   it('hostages untie each other, one after the next', () => {
-    const go = (titles: TitleId[]) => { const w = at([], [], 14.4, [], titles); w.hostages = newWorld(generate('flats-n0-1')).hostages.slice(0, 3); w.hostages.forEach((q, i) => Object.assign(q, { id: i, x: 15 + i * 2.5, px: 15 + i * 2.5, y: F[2], py: F[2], st: 'held' })); let t = 0; while (w.hostages[0].st === 'held' && t++ < 200) step(w, { ...N, use: ['hostage', 0] }); expect(w.hostages.map((q) => q.st)).toEqual(['free', 'held', 'held']); const left: number[] = []; for (let i = 0; i < 8; i++) { run(w, 0.5); left.push(w.hostages.filter((q) => q.st === 'held').length); } return left; };
+    const go = (titles: TitleId[]) => { const w = at([], [], 14.4, [], titles); w.hostages = newWorld(find('flats', 1, (l) => l.hostages.length > 2)).hostages.slice(0, 3); w.hostages.forEach((q, i) => Object.assign(q, { id: i, x: 15 + i * 2.5, px: 15 + i * 2.5, y: F[2], py: F[2], st: 'held' })); let t = 0; while (w.hostages[0].st === 'held' && t++ < 200) step(w, { ...N, use: ['hostage', 0] }); expect(w.hostages.map((q) => q.st)).toEqual(['free', 'held', 'held']); const left: number[] = []; for (let i = 0; i < 8; i++) { run(w, 0.5); left.push(w.hostages.filter((q) => q.st === 'held').length); } return left; };
     const l = go(['home']); expect(l[7]).toBe(0); expect(l).toContain(1); expect(go([])[7]).toBe(2);
   });
 });

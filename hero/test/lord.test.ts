@@ -32,7 +32,7 @@ describe('beating him', () => {
     expect(at(true)).toBeCloseTo(5, 0); expect(at(false)).toBeCloseTo(10, 0);
     const w = newWorld(lv); quietly(w); w.guards.forEach((g) => { if (g.boss) g.st = 'calm'; }); const q = lv.items![0]; put(w, q.x, q.y); w.items[0] = true; expect(watched(w, roomAt(lv, q.x, q.y - 1))).toBe(false); go(w, 12); expect(w.called).toBe(0);
   });
-  it('being found brings men, not police', () => { const w = newWorld(lv), q = lv.items![1]; w.guards.forEach((g) => { if (Math.abs(g.y - q.y) < 1) { g.st = 'ko'; g.found = true; } }); put(w, q.x, q.y); w.hero.inv = 1e9; go(w, 7); expect(w.called).toBeGreaterThan(0); expect(w.guards.some((g) => g.st === 'search' || g.st === 'fight')).toBe(true); });
+  it('being found brings men, not police', () => { const w = newWorld(lv), q = lv.items![1]; w.guards.forEach((g) => { if (Math.abs(g.y - q.y) < 1) { g.st = 'ko'; g.found = true; } }); put(w, q.x, q.y); w.lights[roomAt(lv, q.x, q.y - 1)] = true; w.hero.inv = 1e9; go(w, 7); expect(w.called).toBeGreaterThan(0); expect(w.guards.some((g) => g.st === 'search' || g.st === 'fight')).toBe(true); });
   it('a wound from yesterday counts, but isn\u2019t today\u2019s', () => { const w = newWorld(lv, [], [], [], 0, [], 1); expect(w.hero.wounds).toBe(1); expect(tally(w, 0, 0, 0).wounded).toBe(false); });
 });
 import { tally } from '../src/headline';

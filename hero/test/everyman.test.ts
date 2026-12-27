@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { generate } from '../src/sim/gen';
-import { lightAt } from '../src/sim/sim';
+import { lightAt, roomAt } from '../src/sim/sim';
 import { down, newWorld, step, type Cmd, type World } from '../src/sim/sim';
 import type { PowerId } from '../src/sim/powers';
 const N: Cmd = { mx: 0, my: 0 };
@@ -19,5 +19,5 @@ describe('Mister Everyman', () => {
     const [w, i] = facing(fake, d, kit, ups), f = go(w, i, Math.sign(w.guards[i].x - w.hero.x));
     expect([k, fake, w.guards[i].st === 'away', down(w.guards[i]), f.filter((q) => q === 'pop').length]).toEqual([k, fake, fake, !fake, fake ? 1 : 3]); expect([w.stats.felled > 0 && fake, !!(w.done || w.cleared)], k).toEqual([false, !fake]); expect(['ground', 'air']).toContain(w.hero.st);
   } });
-  it('nothing but the dark tells them apart, and every one of them can be put in the dark', () => { for (let n = 0; n < 9; n++) { const w = lair(n), l = w.guards.filter((g) => g.fake || g.boss); expect(l.length).toBe(4); expect(new Set(l.map((g) => [g.kind, g.helm, g.look, g.bare].join())).size, `lair ${n}`).toBe(1); for (const g of l) { const r = w.lv.rooms.findIndex((o) => g.x > o.x0 && g.x < o.x1 && Math.abs(o.y1 - g.y) < 0.2); expect(r, `lair ${n}`).toBeGreaterThanOrEqual(0); w.lights = w.lights.map((v, i) => (i === r ? false : v)); } run(w, 0.05); for (const g of l) if (!w.lv.panes.some((p) => Math.abs((p.x0 + p.x1) / 2 - g.x) < 4)) expect(lightAt(w, g.x, g.y - 0.8), `lair ${n}`).toBe('dark'); } });
+  it('nothing but the dark tells them apart, and every one of them can be put in the dark', () => { for (let n = 0; n < 9; n++) { const w = lair(n), l = w.guards.filter((g) => g.fake || g.boss); expect(l.length).toBe(4); expect(new Set(l.map((g) => [g.kind, g.helm, g.look, g.bare].join())).size, `lair ${n}`).toBe(1); for (const g of l) { const r = roomAt(w.lv, g.x, g.y - 0.8); expect(r, `lair ${n}`).toBeGreaterThanOrEqual(0); w.lights = w.lights.map((v, i) => (i === r ? false : v)); } run(w, 0.05); for (const g of l) if (!w.lv.panes.some((p) => Math.abs((p.x0 + p.x1) / 2 - g.x) < 4)) expect(lightAt(w, g.x, g.y - 0.8), `lair ${n}`).toBe('dark'); } });
 });

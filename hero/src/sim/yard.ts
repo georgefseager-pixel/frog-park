@@ -62,6 +62,14 @@ export class Yard extends Builder {
       for (const { s } of lost) { for (const i of seen) { const t = this.spans[i], d = Math.abs(t?.y - s.y); if (!t || !(d > 2.5 && d < 3.6)) continue; const a = Math.max(s.x0, t.x0) + 0.3, c = Math.min(s.x1, t.x1) - 0.3; if (c - a > 1.2 && this.climb(Math.max(s.y, t.y), Math.min(s.y, t.y), a, c, 0.8)) { got = true; break; } } if (got) break; }
       if (!got) return; }
   }
+  /** Ladders up the outside of any roof there's no other way on to. */
+  ledges(x: number, y: number) {
+    const seen = this.reach(x, y); this.spans.forEach((s, i) => {
+      if (seen.has(i) || s.y > -2 || s.x1 - s.x0 < 3 || this.pipes.some((p) => Math.abs(p.y0 - s.y) < 0.2 && p.x > s.x0 - 1.5 && p.x < s.x1 + 1.5) || this.stairs.some((q) => this.on(q.x1, q.y1) === i)) return;
+      const ways = ([[1, s.x0 - 0.3], [-1, s.x1 + 0.3]] as const).flatMap(([d, e]) => this.spans.filter((t) => t.y > s.y + 1 && t.y < s.y + 11 && e - d * 0.45 > t.x0 - 0.2 && e - d * 0.45 < t.x1 + 0.2).map((t) => ({ d, e, t }))).filter(({ d, e, t }) => { const a = Math.min(e - d * 0.8, e - d * 0.05), c = Math.max(e - d * 0.8, e - d * 0.05); return !this.solids.some((q) => q.x1 > a && q.x0 < c && q.y1 > s.y - 1.6 && q.y0 < t.y - 0.05) && !this.doors.some((q) => Math.abs(q.y - t.y) < 0.1 && Math.abs(q.x - e) < 1) && !this.panes.some((q) => !q.flat && Math.abs(q.x0 - e) < 0.8 && q.y1 > s.y && q.y0 < t.y); }).sort((p, q) => p.t.y - q.t.y);
+      if (ways.length) { this.rung(ways[0].e, ways[0].t.y, s.y, ways[0].d); return; } // or a drainpipe, down to the top of whatever's in the way
+      for (const [d, e] of [[1, s.x0 - 0.3], [-1, s.x1 + 0.3]] as const) { const t = this.spans.filter((o) => o.y > s.y + 1 && e - d * 0.7 > o.x0 - 0.3 && e - d * 0.7 < o.x1 + 0.3).sort((p, q) => p.y - q.y)[0]; if (!t || this.solids.some((q) => q.x1 > Math.min(e - d * 0.62, e - d * 0.02) && q.x0 < Math.max(e - d * 0.62, e - d * 0.02) && q.y1 > s.y - 1 && q.y0 < t.y - 0.05)) continue; this.pipes.push({ x: near(e - d * 0.31), y0: s.y, y1: this.doors.some((q) => Math.abs(q.y - t.y) < 0.1 && Math.abs(q.x - e) < 1) ? near(t.y - 2.5) : t.y, side: d }); return; } });
+  }
   /** Once it's all there: beats have to fit the floor, nobody's posted where he can't get to, and what's left of the roofs is somewhere for a lookout. */
   settle(x: number, y: number, tops = true, far = 0, more: number[] = []) {
     const seen = this.reach(x, y, more);

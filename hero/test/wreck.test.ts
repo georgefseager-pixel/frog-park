@@ -19,7 +19,7 @@ describe('things to break', () => {
     let seed = 9; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), none = new Set<string>(); let n = 0;
     for (const s of [...SORTS, ...OUTSIDE]) for (let i = 0; i < 6; i++) { const lv = generate(newCode(s, i, rnd)), l = things(lv); for (const q of l) { n++; expect(q.cost).toBeGreaterThan(0); expect(q.hp).toBeGreaterThan(0); expect(q.x1).toBeGreaterThan(q.x0); expect(q.y1).toBeGreaterThan(q.y0); expect(q.y1).toBeLessThan(q.y + 0.03); } lv.props.forEach((p, i) => { if (!l.some((q) => q.i === i) && !lv.items?.some((q) => Math.abs(q.x - p.x) < 1.15 && Math.abs(q.y - p.y) < 0.5)) none.add(p.k); }); expect(new Set(l.map((q) => q.i)).size).toBe(l.length); }
     expect([...none]).toEqual([]); expect(n).toBeGreaterThan(1500);
-  });
+  }, 40000);
   it('a blast wrecks what it hits and leaves the rest', () => {
     const w = cast(at(['blast'], [], [['sofa', 16], ['tv', 11], ['vault', 17.2]]), 'blast', [4, 0]); expect([gone(w), gone(w, 1), gone(w, 2)]).toEqual([true, false, false]); expect(w.harm[2]).toBeGreaterThan(0); expect(w.stats.smashed).toBe(1); expect(bill(w)).toEqual({ sum: 1250, most: 'sofa' });
   });

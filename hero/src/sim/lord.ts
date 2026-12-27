@@ -7,8 +7,10 @@ export const lordly = (w: World) => w.lv.goal?.v === 'lord';
 const boxes = (w: World) => w.items.slice(0, w.lv.goal?.proof);
 export const powered = (w: World) => lordly(w) && !boxes(w).every(Boolean) && !powerless(w);
 export const shielded = (w: World, g: Guard) => g.boss && powered(w);
+/** Is this room on that floor? A hall with galleries is on every floor it goes through. */
+const onFloor = (r: { y0: number; y1: number }, y: number) => y < r.y1 + 0.6 && y > r.y0 + 1;
 /** Is there a working camera in this room? */
-export const watched = (w: World, room: number) => { const r = w.lv.rooms[room]; return !!r && lordly(w) && w.blown[room] <= 0 && w.lv.items!.some((q, i) => !w.items[i] && i < boxes(w).length && Math.abs(q.y - r.y1) < 0.6); };
+export const watched = (w: World, room: number) => { const r = w.lv.rooms[room]; return !!r && lordly(w) && w.blown[room] <= 0 && w.lv.items!.some((q, i) => !w.items[i] && i < boxes(w).length && onFloor(r, q.y)); };
 const lord = (w: World) => w.guards.find((g) => g.boss)!;
 const SEEN = ['There. In the', 'Found him. Try the', 'He\u2019s in the', 'Wipe your feet. The'];
 /** Stay too long in one room and he finds you, puts the light on and tells everyone. Dark rooms take him twice as long. */
@@ -23,7 +25,7 @@ export function cameras(w: World) {
 /** One box fewer. The last one takes the lights, and the only thing keeping you off him. */
 export function cut(w: World, i: number) {
   if (!lordly(w) || i >= boxes(w).length) return; const q = w.lv.items![i], L = lord(w), left = boxes(w).filter((v) => !v).length;
-  w.lv.rooms.forEach((r, k) => { if (Math.abs(r.y1 - q.y) < 0.6 || !left) w.lights[k] = false; }); w.eye = 0; fx(w, left ? 'cut' : 'dark', q.x, q.y - 1, left);
+  w.lv.rooms.forEach((r, k) => { if (onFloor(r, q.y) || !left) w.lights[k] = false; }); w.eye = 0; fx(w, left ? 'cut' : 'dark', q.x, q.y - 1, left);
   if (upright(L)) say(w, L, left === 2 ? 'That was load-bearing.' : left === 1 ? 'You\u2019ll be billed for that.' : 'We can discuss the rent.'); noise(w, q.x, q.y, 10, 'fuse');
 }
 /** Anything you do to him while he's got power comes straight back. */

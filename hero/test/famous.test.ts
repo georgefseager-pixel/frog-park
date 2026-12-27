@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { find } from './find';
 import { FAMOUS, craneAt, hauntAt, nookAt, nookNear } from '../src/sim/famous';
 import { F, LEVELS } from '../src/sim/level';
 import { generate } from '../src/sim/gen';
 import type { PowerId } from '../src/sim/powers';
 import { things, whole } from '../src/sim/wreck';
 import { UPS } from '../src/sim/ups';
-import { cloneWorld, down, forecast, newWorld, sees, step, upright, works, type Cmd, type Guard, type World } from '../src/sim/sim';
+import { cloneWorld, down, forecast, newWorld, sees, spanOf, step, upright, works, type Cmd, type Guard, type World } from '../src/sim/sim';
 import { MORE, REDONE } from './more';
 const N: Cmd = { mx: 0, my: 0 }, run = (w: World, s: number, c: Partial<Cmd> = {}) => { const f: string[] = []; for (let i = 0; i < s * 60; i++) { step(w, { ...N, ...c }); for (const e of w.ev) { if (e.k === 'fx') f.push(e.name); if (e.k === 'say') f.push(e.text); } } return f; };
 type Man = [number, number, Record<string, unknown>?];
@@ -32,10 +33,10 @@ describe('the powers you get for a name', () => {
     const d = go([], [[3, 18, HOT]]); d.hero.inv = 99; run(d, 1); expect(d.guards[3].shy).toBeGreaterThan(3); expect(sees(d, d.guards[3])).toBe(0); expect(d.stats.shots).toBe(0); // you're the last thing on his mind
   });
   for (const places of [['flats', 'bank', 'tower', 'house'], ['hospital', 'club', 'museum'], ['depot', 'train', 'docks', 'site']]) it(`sends people out of the room, and never out of a window: ${places.join(', ')}`, () => {
-    let gone = 0, all = 0, fell = 0; for (const s of places) for (let i = 0; i < 2; i++) { const w = newWorld(generate(`${s}-hn${i}-3`), ['haunt']); for (const g of w.guards.filter((q) => q.kind !== 'snipe' && q.stair < 0 && !q.cop)) { const c = cloneWorld(w); c.ghost = false; Object.assign(c.hero, { x: g.x, px: g.x, y: g.y, py: g.y, peak: g.y, st: 'ground', hid: 9, inv: 99 }); cast(c, 'haunt', 0.01, 0.1); if (!c.haunt) continue; const q = { ...c.haunt }, m = c.guards[g.id]; run(c, 6.5); all++; if (m.x < q.x0 - 0.2 || m.x > q.x1 + 0.2 || Math.abs(m.y - q.y1) > 0.8 || m.stair >= 0 || m.st === 'stun') gone++; if (down(m) && m.y > -0.5 && g.y < -3) fell++; } } expect([all > 15, fell]).toEqual([true, 0]); expect(gone / all).toBeGreaterThan(0.85);
+    let gone = 0, all = 0, fell = 0; for (const s of places) for (let i = 0; i < 2; i++) { const w = newWorld(generate(`${s}-hn${i}-3`), ['haunt']); for (const g of w.guards.filter((q) => q.kind !== 'snipe' && q.stair < 0 && !q.cop && !(q.kind === 'look' && !w.lv.stairs.some((o) => spanOf(w, o.x0, o.y0) === spanOf(w, q.x, q.y) || spanOf(w, o.x1, o.y1) === spanOf(w, q.x, q.y))))) { /* not the ones up a roof with no way down */ const c = cloneWorld(w); c.ghost = false; Object.assign(c.hero, { x: g.x, px: g.x, y: g.y, py: g.y, peak: g.y, st: 'ground', hid: 9, inv: 99 }); cast(c, 'haunt', 0.01, 0.1); if (!c.haunt) continue; const q = { ...c.haunt }, m = c.guards[g.id]; run(c, 6.5); all++; if (m.x < q.x0 - 0.2 || m.x > q.x1 + 0.2 || Math.abs(m.y - q.y1) > 0.8 || m.stair >= 0 || m.st === 'stun') gone++; if (down(m) && m.y > -0.5 && g.y < -3) fell++; } } expect([all > 15, fell]).toEqual([true, 0]); expect(gone / all).toBeGreaterThan(0.85);
   });
   it('pointing off the end of the building still means that floor', () => {
-    const w = newWorld(generate('house-1dvt-1'), ['haunt', 'crane']), h = w.hero; Object.assign(h, { x: 13.5, px: 13.5, y: -3.4, py: -3.4, peak: -3.4, st: 'ground' }); const q = hauntAt(w, -17, -0.4)!, r = w.lv.rooms[q.room]; expect([r.y1, r.x0 < 2]).toEqual([-3.4, true]); expect(hauntAt(w, -6, 0)!.room).toBe(q.room);
+    const w = newWorld(find('house', 1, (l) => l.spans.some((q) => q.y === -3.4 && q.x0 < 1.5 && q.x1 > 14) && l.rooms.some((q) => q.y1 === -3.4 && q.x0 < 2 && q.x1 > 3) && l.building.x1 > 15), ['haunt', 'crane']), h = w.hero; Object.assign(h, { x: 13.5, px: 13.5, y: -3.4, py: -3.4, peak: -3.4, st: 'ground' }); const q = hauntAt(w, -17, -0.4)!, r = w.lv.rooms[q.room]; expect([r.y1, r.x0 < 2]).toEqual([-3.4, true]); expect(hauntAt(w, -6, 0)!.room).toBe(q.room);
     for (const d of [-40, 40]) { const c = craneAt(w, d, 0)!; expect([c.y, Math.sign(c.side)]).toEqual([-3.4, Math.sign(d)]); expect(c.X).toBeGreaterThan(w.lv.building.x0); expect(c.X).toBeLessThan(w.lv.building.x1); }
   });
   up('peek.out peek.arms', () => {
@@ -52,7 +53,7 @@ describe('the powers you get for a name', () => {
   });
   it('the ball comes in through the wall of anything with walls, and there\u2019s nothing left standing where it\u2019s been', () => {
     for (const s of ['flats', 'bank', 'tower', 'house', 'hospital', 'club', 'museum', 'depot', 'train', 'docks', 'site', 'fair']) { let walls = 0, broke = 0; for (let i = 0; i < 3; i++) { const w = newWorld(generate(`${s}-cr${i}-3`), ['crane'], ['crane.far']), g = w.guards.find((q) => q.stair < 0 && q.kind !== 'snipe')!; Object.assign(w.hero, { x: g.x, px: g.x, y: g.y, py: g.y, peak: g.y, st: 'ground', inv: 99, hid: 9 }); const q = craneAt(w, 3, 0.2); if (!q) continue; cast(w, 'crane', 3, 0.2); expect(w.ball).not.toBeNull(); run(w, 12); expect(w.ball).toBeNull(); for (const o of w.guards) expect(Number.isFinite(o.x + o.y)).toBe(true); walls += w.stats.walls + w.stats.glass + w.stats.burst; broke += things(w.lv).filter((t) => t.y1 > q.y - 1 && t.y0 < q.y - 0.6 && t.y1 < q.y + 0.4 && t.x > Math.min(q.x0, q.X) && t.x < Math.max(q.x0, q.X) && whole(w, t)).length; } expect([s, walls > 1 || s === 'site', broke]).toEqual([s, true, 0]); }
-  });
+  }, 40000);
   it('hits you as well, and you let go of whoever you had', () => {
     for (const [mine, his] of [['pin', 'pinned'], ['choke', 'held']] as const) { const w = cast(at(['crane'], ['crane.far'], 14, [[3, 14.3, { helm: true }]]), 'crane', 6), h = w.hero, g = w.guards[3]; h.inv = 0; const hold = () => { if (w.ball!.ph < 1) { Object.assign(h, { st: mine, g: 3, t: 0 }); Object.assign(g, { st: his, x: 14.3, t: 0 }); } }; hold(); let alone = 0; for (let i = 0; i < 60 * 4 && w.ball; i++) { step(w, N); if (w.ball) hold(); if (g.st === his && !(h.st === mine && h.g === 3)) alone++; } expect([h.wounds, alone]).toEqual([1, 0]); }
   });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { find } from './find';
 import { tally } from '../src/headline';
 import { roomy } from '../src/sim/famous';
 import { levelOf } from '../src/sim/gen';
@@ -23,6 +24,8 @@ const at = (woes: WoeId[], men: [number, number, object?][] = [], x = 14, titles
   w.guards.forEach((g) => { if (g.tail) return; const m = men.find(([i]) => i === g.id); Object.assign(g, m ? { x: m[1], px: m[1], y, py: y, top: y, homeY: y, a: m[1], b: m[1], waitT: 99, wait: 99, helm: false, ...m[2] } : { st: 'ko', found: true, tied: true, put: 2, x: 500, px: 500 }); }); return w;
 };
 /** Nobody home but you and him, and a man in a block of ice so that it isn't over. */
+/** Somewhere to walk to and fro before you've got to jump. */
+const ROOF = find('tower', 2, (l) => l.start.x < -10.6 && l.start.y < -7).id;
 const alone = (code: string, titles: TitleId[] = []) => { const w = newWorld(levelOf(code), [], [], [], 0, titles, 0, ['paranoia']); w.cops = null; w.guards.forEach((g) => { if (!g.tail) Object.assign(g, g.id === 0 ? { st: 'stun', t: 9999, ice: 9999 } : { st: 'ko', found: true, tied: true, put: 2, x: 500, px: 500 }); }); return { w, him: (): Guard => w.guards[w.tail!.id] }; };
 
 describe('complications', () => {
@@ -96,29 +99,29 @@ describe('Under the Weather', () => {
 
 describe('Paranoia', () => {
   it('he goes exactly where you went, eight seconds later', () => {
-    const { w, him } = alone('tower-i7pq-2'), was: [number, number][] = []; expect(him().x).not.toBe(w.hero.x); let far = 0, n = 0, lag = 9; for (let i = 0; i < 60 * 16; i++) { step(w, { mx: 1, my: 0, ...(i === 180 ? { leap: [8, -7] as [number, number] } : {}) }); was.push([w.hero.x, w.hero.y]); const T = w.tail!; if (i > (LAG + 2) * 60 && T.on && !T.off) { n++; far = Math.max(far, Math.min(...was.map((o) => Math.hypot(o[0] - him().x, o[1] - him().y)))); lag = (w.tick - T.at) / 60; } }
+    const { w, him } = alone(ROOF), was: [number, number][] = []; expect(him().x).not.toBe(w.hero.x); let far = 0, n = 0, lag = 9; for (let i = 0; i < 60 * 16; i++) { step(w, { mx: 1, my: 0, ...(i === 180 ? { leap: [8, -7] as [number, number] } : {}) }); was.push([w.hero.x, w.hero.y]); const T = w.tail!; if (i > (LAG + 2) * 60 && T.on && !T.off) { n++; far = Math.max(far, Math.min(...was.map((o) => Math.hypot(o[0] - him().x, o[1] - him().y)))); lag = (w.tick - T.at) / 60; } }
     expect(n).toBeGreaterThan(200); expect(far).toBeLessThan(0.25); expect(lag).toBeGreaterThanOrEqual(LAG); expect(lag).toBeLessThan(LAG + 0.5);
   });
   it('he waits outside the wardrobe, and he keeps to a truce', () => {
-    const go = (f: (w: World) => void) => { const { w } = alone('tower-i7pq-2'), l: string[] = []; run(w, 1, { mx: 1 }); for (let i = 0; i < 60 * 14 && w.hero.st !== 'dead'; i++) { f(w); step(w, N); for (const e of w.ev) if (e.k === 'fx') l.push(e.name); } return l; };
+    const go = (f: (w: World) => void) => { const { w } = alone(ROOF), l: string[] = []; run(w, 1, { mx: 1 }); for (let i = 0; i < 60 * 14 && w.hero.st !== 'dead'; i++) { f(w); step(w, N); for (const e of w.ev) if (e.k === 'fx') l.push(e.name); } return l; };
     expect(go(() => {})).toContain('lurk');
-    const q = alone('tower-i7pq-2').w, o = things(q.lv).filter((t) => roomy(q, t)).sort((m, n) => Math.abs(m.x - q.hero.x) + Math.abs(m.y1 - q.hero.y) * 9 - Math.abs(n.x - q.hero.x) - Math.abs(n.y1 - q.hero.y) * 9)[0]; expect(go((w) => { if (w.hero.nook < 0) Object.assign(w.hero, { x: o.x, px: o.x, y: o.y1, py: o.y1, st: 'ground', nook: o.i, nookT: 0, nookG: -1 }); })).not.toContain('lurk');
+    const q = alone(ROOF).w, o = things(q.lv).filter((t) => roomy(q, t)).sort((m, n) => Math.abs(m.x - q.hero.x) + Math.abs(m.y1 - q.hero.y) * 9 - Math.abs(n.x - q.hero.x) - Math.abs(n.y1 - q.hero.y) * 9)[0]; expect(go((w) => { if (w.hero.nook < 0) Object.assign(w.hero, { x: o.x, px: o.x, y: o.y1, py: o.y1, st: 'ground', nook: o.i, nookT: 0, nookG: -1 }); })).not.toContain('lurk');
   });
   it('stand about and he hits you, after telling you he\u2019s going to; then he leaves you alone for a bit', () => {
-    const { w } = alone('tower-i7pq-2'); run(w, 1, { mx: 1 }); const l: [string, number][] = []; for (let i = 0; i < 60 * 40 && w.hero.st !== 'dead'; i++) { step(w, i < 60 ? { mx: 1, my: 0 } : N); for (const e of w.ev) if (e.k === 'fx' && ['lurk', 'cosh', 'wound', 'death'].includes(e.name)) l.push([e.name, i]); }
+    const { w } = alone(ROOF); run(w, 1, { mx: 1 }); const l: [string, number][] = []; for (let i = 0; i < 60 * 40 && w.hero.st !== 'dead'; i++) { step(w, i < 60 ? { mx: 1, my: 0 } : N); for (const e of w.ev) if (e.k === 'fx' && ['lurk', 'cosh', 'wound', 'death'].includes(e.name)) l.push([e.name, i]); }
     expect(l.map(([n]) => n)).toEqual(['lurk', 'cosh', 'wound', 'lurk', 'cosh', 'death']); expect(l[1][1] - l[0][1]).toBeGreaterThanOrEqual(34); expect(l[3][1] - l[1][1]).toBeGreaterThan(6 * 60);
   });
   it('move and he misses', () => {
-    const { w } = alone('tower-i7pq-2'); run(w, 2, { mx: 1 }); let t = 0; while (w.tail!.wind <= 0 && t++ < 1500) step(w, N); expect(w.tail!.wind).toBeGreaterThan(0); run(w, 1.5, { mx: 1 }); expect(w.hero.wounds).toBe(0); expect(w.tail!.wind).toBeLessThanOrEqual(0);
+    const { w } = alone(ROOF); run(w, 2, { mx: 1 }); let t = 0; while (w.tail!.wind <= 0 && t++ < 1500) step(w, N); expect(w.tail!.wind).toBeGreaterThan(0); run(w, 1.5, { mx: 1 }); expect(w.hero.wounds).toBe(0); expect(w.tail!.wind).toBeLessThanOrEqual(0);
   });
   it('one punch sees him off for a quarter of a minute, and tying him up brings somebody else', () => {
-    const { w, him } = alone('tower-i7pq-2'); run(w, 2, { mx: 1 }); let t = 0; while (w.tail!.wind <= 0 && t++ < 1500) step(w, N); const t0 = targets(w).find((q) => q.kind === 'guard'); expect(t0?.id).toBe(him().id); step(w, { ...N, use: ['guard', him().id] }); run(w, 1.2); expect(him().st).toBe('ko'); expect(w.hero.wounds).toBe(0);
+    const { w, him } = alone(ROOF); run(w, 2, { mx: 1 }); let t = 0; while (w.tail!.wind <= 0 && t++ < 1500) step(w, N); const t0 = targets(w).find((q) => q.kind === 'guard'); expect(t0?.id).toBe(him().id); step(w, { ...N, use: ['guard', him().id] }); run(w, 1.2); expect(him().st).toBe('ko'); expect(w.hero.wounds).toBe(0);
     let n = 0; const c = cloneWorld(w); c.ghost = false; while (him().st === 'ko' && n++ < 1500) step(w, N); expect(n / 60).toBeGreaterThan(11); expect(n / 60).toBeLessThan(19);
     const a = c.guards[c.tail!.id]; a.tied = true; let s = 0; c.hero.x = c.hero.px = c.tail!.path[0].x + 30; while (c.tail!.n === 1 && s++ < 60 * (NEXT + 20)) step(c, N); expect(c.tail!.n).toBe(2); expect(c.tail!.id).not.toBe(a.id); expect(s / 60).toBeGreaterThan(NEXT - 1);
   });
   it('there\u2019s only so many of them, and none once the job\u2019s done', () => {
-    const { w, him } = alone('tower-i7pq-2'); run(w, 2, { mx: 1 }); for (let k = 0; k < 9; k++) { him().st = 'ko'; him().tied = true; w.hero.x = w.hero.px = w.tail!.path[0].x + 30; w.tail!.done = NEXT; w.over = 0; w.cleared = 0; step(w, N); } expect(w.tail!.n).toBe(MACS); expect(w.guards.filter((g) => g.tail).length).toBe(MACS);
-    const o = alone('tower-i7pq-2'); run(o.w, 2, { mx: 1 }); o.him().st = 'ko'; o.him().tied = true; o.w.hero.x = o.w.tail!.path[0].x + 30; o.w.cleared = 1; o.w.tail!.done = NEXT; step(o.w, N); expect(o.w.tail!.n).toBe(1);
+    const { w, him } = alone(ROOF); run(w, 2, { mx: 1 }); for (let k = 0; k < 9; k++) { him().st = 'ko'; him().tied = true; w.hero.x = w.hero.px = w.tail!.path[0].x + 30; w.tail!.done = NEXT; w.over = 0; w.cleared = 0; step(w, N); } expect(w.tail!.n).toBe(MACS); expect(w.guards.filter((g) => g.tail).length).toBe(MACS);
+    const o = alone(ROOF); run(o.w, 2, { mx: 1 }); o.him().st = 'ko'; o.him().tied = true; o.w.hero.x = o.w.tail!.path[0].x + 30; o.w.cleared = 1; o.w.tail!.done = NEXT; step(o.w, N); expect(o.w.tail!.n).toBe(1);
   });
   it('he\u2019s nobody\u2019s business but yours: not a crook, not a witness, and nobody minds finding him asleep', () => {
     const w = newWorld(levelOf('tower-i7pq-2'), [], [], [], 0, ['ghost'], 0, ['paranoia']), g = w.guards[w.tail!.id], o = newWorld(levelOf('tower-i7pq-2'), [], [], [], 0, ['ghost']); expect(crooks(w).length).toBe(crooks(o).length); expect(w.guards.length).toBe(o.guards.length + 1);
@@ -127,9 +130,9 @@ describe('Paranoia', () => {
   });
   it('but he\u2019s still somebody: killing him\u2019s killing', () => { for (const t of ['pacifist', 'nokill', 'therapy'] as TitleId[]) { const w = newWorld(levelOf('tower-i7pq-2'), [], [], [], 0, [t], 0, ['paranoia']); kill(w, w.guards[w.tail!.id], 'kill'); expect(w.titles, t).toEqual([]); } });
   it('knocked off your trail, he finds his way back to it', () => {
-    const { w, him } = alone('tower-i7pq-2'); run(w, 9, { mx: 1 }); run(w, 2, { mx: -1 }); const g = him(); let t = 0; while (!(w.tail!.as === 'ground' && !w.tail!.off && w.tail!.i > 5) && t++ < 900) step(w, { ...N, mx: 1 }); g.st = 'stun'; g.t = 1.5; g.vx = -3; run(w, 1); expect(w.tail!.off || g.st === 'stun').toBe(true); run(w, 9, { mx: -1 }); expect(w.tail!.off).toBe(false); expect(g.st).toBe('calm');
+    const { w, him } = alone(ROOF); run(w, 5, { mx: 1 }); run(w, 1, { mx: -1 }); const g = him(); let t = 0; while (!(w.tail!.as === 'ground' && !w.tail!.off && w.tail!.i > 5) && t++ < 900) step(w, { ...N, mx: t % 240 < 120 ? 1 : -1 }); expect(w.over).toBe(0); g.st = 'stun'; g.t = 1.5; g.vx = -3; run(w, 1); expect(w.tail!.off || g.st === 'stun').toBe(true); for (let i = 0; i < 9; i++) run(w, 1, { mx: i % 2 ? -1 : 1 }); expect(w.tail!.off).toBe(false); expect(g.st).toBe('calm');
   });
   it('waking him by hand works, and what you\u2019re shown while you aim never moves him along', () => {
-    const { w, him } = alone('tower-i7pq-2'); run(w, 12, { mx: 1 }); const T = w.tail!, n = T.path.length, i = T.i, x = him().x; forecast(w, [7, -7]); expect([w.tail!.path.length, w.tail!.i, him().x]).toEqual([n, i, x]); knockOut(w, him(), true); wake(w, him()); run(w, 3); expect(him().st).not.toBe('ko');
+    const { w, him } = alone(ROOF); run(w, 12, { mx: 1 }); const T = w.tail!, n = T.path.length, i = T.i, x = him().x; forecast(w, [7, -7]); expect([w.tail!.path.length, w.tail!.i, him().x]).toEqual([n, i, x]); knockOut(w, him(), true); wake(w, him()); run(w, 3); expect(him().st).not.toBe('ko');
   });
 });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { find } from './find';
 import { LEVELS } from '../src/sim/level';
 import { cloneWorld, down, lose, merciless, newWorld, roomAt, step, targets, under, type Cmd, type World } from '../src/sim/sim';
 import { ALL_COMBOS, clash, COMBOS, desert, judge, nobody, together, type TitleId } from '../src/sim/titles';
@@ -8,7 +9,7 @@ import { crooks } from '../src/sim/police';
 import { play } from './bot';
 const N: Cmd = { mx: 0, my: 0 }, run = (w: World, s: number, c: Partial<Cmd> = {}) => { const ev: string[] = []; for (let i = 0; i < s * 60; i++) { step(w, { ...N, ...c }); for (const e of w.ev) ev.push(e.k === 'fx' ? e.name : e.k); } return ev; };
 /** Second floor of Mercer Street, everyone else out of it. */
-const at = (titles: TitleId[], x = 18, men: [number, number, object?][] = [], kit: never[] = []) => { const w = newWorld(LEVELS.mercer(), kit, [], [], 0, titles); const h = w.hero; h.x = h.px = x; h.y = h.py = h.peak = -6.8; w.crew.forEach((p, i) => { p.x = p.px = x - 1 - i * 0.8; p.y = p.py = -6.8; }); w.hostages = newWorld(levelOf('flats-ab12-1')).hostages.slice(0, 1); w.hostages.forEach((q) => { q.st = 'gone' as never; q.x = q.px = 500; }); w.guards.forEach((g) => { g.st = 'ko'; g.found = true; g.x = g.px = 500; }); for (const [id, X, o] of men) Object.assign(w.guards[id], { st: 'calm', x: X, px: X, y: -6.8, py: -6.8, top: -6.8, homeY: -6.8, f: 1, waitT: 99, a: X, b: X, helm: false, kind: 'gun', hp: 2, ...o }); return w; };
+const at = (titles: TitleId[], x = 18, men: [number, number, object?][] = [], kit: never[] = []) => { const w = newWorld(LEVELS.mercer(), kit, [], [], 0, titles); const h = w.hero; h.x = h.px = x; h.y = h.py = h.peak = -6.8; w.crew.forEach((p, i) => { p.x = p.px = x - 1 - i * 0.8; p.y = p.py = -6.8; }); w.hostages = newWorld(find('flats', 1, (l) => l.hostages.length)).hostages.slice(0, 1); w.hostages.forEach((q) => { q.st = 'gone' as never; q.x = q.px = 500; }); w.guards.forEach((g) => { g.st = 'ko'; g.found = true; g.x = g.px = 500; }); for (const [id, X, o] of men) Object.assign(w.guards[id], { st: 'calm', x: X, px: X, y: -6.8, py: -6.8, top: -6.8, homeY: -6.8, f: 1, waitT: 99, a: X, b: X, helm: false, kind: 'gun', hp: 2, ...o }); return w; };
 const HOT = { st: 'fight', f: -1, aware: 1, wary: 1 };
 
 describe('names that go together', () => {

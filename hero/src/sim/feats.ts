@@ -191,6 +191,7 @@ function stepGale(w: World) {
     for (const o of things(w.lv)) if (whole(w, o) && o.hp <= 3 && o.y0 < q.y - 0.1 && o.y1 > q.y - 2.4 && met(o.x)) harm(w, o, LIGHT.has(o.of) ? 2 : 1, f * 13, -4.5, true);
     const s = w.lv.solids.find((o) => o.k !== 'slab' && o.k !== 'ground' && o.y1 > q.y - 0.9 && o.y0 < q.y - 0.3 && met(f > 0 ? o.x0 : o.x1)); if (s) { const V = [h.vx, h.vy, h.mighty, h.up]; h.vx = f * 9; const ok = has(w, 'huff.straw') && s.k === 'wall' && knockThrough(w, { x: (s.x0 + s.x1) / 2, y: q.y, vx: 0, vy: 0 }, s, false); [h.vx, h.vy, h.mighty, h.up] = V; if (!ok) { q.on[i] = false; return d; } } return Math.abs(b - q.x);
   });
+  for (const g of w.guards) if (g.outed <= 0 && q.met.includes(g.id) && w.lv.panes.some((p, n) => { const x = (p.x0 + p.x1) / 2; return !p.flat && w.panes[n].st === 2 && p.y0 < g.y - 0.3 && p.y1 > g.y - 2 && (g.px - x) * (g.x - x) < 0; })) g.outed = 1; // the glass went first, but he still went out of the window
   for (const g of w.guards) {
     if (!fair(w, g) || g.stair >= 0 || Math.abs(g.y - q.y) > 1.7 || g.web > 0 || g.nook !== -1 || g.st === 'pinned' || g.st === 'held') continue; const i = q.ways.findIndex((o, n) => (g.x - q.x) * o > 0.15 && (g.x - q.x) * o < q.far[n]); if (i < 0) continue; const f = q.ways[i], d = Math.abs(g.x - q.x);
     if (!q.met.includes(g.id)) { q.met = [...q.met, g.id]; if (q.met.length < 3) say(w, g, YELL[(g.id + w.tick) % 4]); if (armed(g) && has(w, 'x.hot')) { fx(w, 'redhot', g.x, g.y - 1.1, 0, g.id); disarm(w, g); say(w, g, 'Hot! Hot!'); pair(w, 'x.hot', g.x, g.y - 1.1); } }

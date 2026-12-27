@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { generate } from '../src/sim/gen';
+import { brink, find } from './find';
 import { LEVELS } from '../src/sim/level';
 import { checkWin, cloneWorld, forecast, gunshot, kill, killHostage, knockOut, newWorld, quiet, step, targets, type Cmd, type World } from '../src/sim/sim';
 import { hitPal } from '../src/sim/pal';
-import { generate, levelOf } from '../src/sim/gen';
 import { wet } from '../src/sim/place';
 import { tally } from '../src/headline';
 import { COMBOS, judge, nobody, together, type TitleId } from '../src/sim/titles';
@@ -12,7 +13,7 @@ const PARAGON: TitleId[] = ['home', 'nokill'], facts = (w: World) => tally(w, 0,
 /** Second floor of Mercer Street, everyone else out of it, and one hostage to put where you like. */
 const at = (titles: TitleId[], x = 18, men: [number, number, object?][] = []) => {
   const w = newWorld(LEVELS.mercer(), [], [], [], 0, titles), h = w.hero; h.x = h.px = x; h.y = h.py = h.peak = -6.8; h.hid = 999; w.crew.forEach((p, i) => { p.x = p.px = x - 1 - i * 0.8; p.y = p.py = -6.8; });
-  w.hostages = newWorld(levelOf('flats-ab12-1')).hostages.slice(0, 1); w.hostages.forEach((q) => { q.st = 'gone' as never; q.x = q.px = 500; }); w.guards.forEach((g) => { g.st = 'ko'; g.found = true; g.x = g.px = 500; });
+  w.hostages = newWorld(find('flats', 1, (l) => l.hostages.length)).hostages.slice(0, 1); w.hostages.forEach((q) => { q.st = 'gone' as never; q.x = q.px = 500; }); w.guards.forEach((g) => { g.st = 'ko'; g.found = true; g.x = g.px = 500; });
   for (const [id, X, o] of men) Object.assign(w.guards[id], { st: 'calm', x: X, px: X, y: -6.8, py: -6.8, top: -6.8, homeY: -6.8, f: 1, waitT: 99, a: X, b: X, helm: false, kind: 'gun', hp: 2, ...o }); return w;
 };
 const bring = (w: World, x: number, st = 'held') => Object.assign(w.hostages[0], { st, x, px: x, y: -6.8, py: -6.8, vy: 0 });
@@ -60,7 +61,7 @@ describe('Paragon', () => {
   it('someone swinging at you comes first', () => { const w = at(PARAGON, 18, [[3, 18.8], [4, 19.2, { st: 'fight', f: -1, aware: 1 }]]); kill(w, w.guards[3], 'kill'); expect(targets(w).map((t) => t.kind).slice(0, 2)).toEqual(['guard', 'mend']); });
   it('your friend shooting somebody counts as you', () => { const w = at(PARAGON, 18, [[3, 21]]); gunshot(w, 18, -8, 1, 0, w.guards[3], true); expect([w.guards[3].st, w.dying?.mine, w.titles]).toEqual(['ko', true, PARAGON]); wait(w); expect(w.titles).toEqual(['home']); });
   it('in the sea: he floats, and you can keep him up', () => {
-    const w = newWorld(generate('docks-t0-0'), [], [], [], 0, PARAGON); w.place!.go = true; w.hostages = []; w.guards.forEach((g) => { g.st = 'ko'; g.found = true; g.x = g.px = 900; }); const q = w.lv.out!.water!.find((r) => r.y0 === w.lv.out!.sea && r.x1 - r.x0 < 5)!, g = w.guards[1], X = (q.x0 + q.x1) / 2;
+    const w = newWorld(find('docks', 0, (l) => brink(l) !== null), [], [], [], 0, PARAGON); w.place!.go = true; w.hostages = []; w.guards.forEach((g) => { g.st = 'ko'; g.found = true; g.x = g.px = 900; }); const g = w.guards[1], X = brink(w.lv)!;
     Object.assign(g, { st: 'calm', x: X, px: X, y: 0.4, py: 0.4, top: 0 }); w.guards[0].st = 'calm'; Object.assign(w.hero, { x: X + 0.6, px: X + 0.6, y: -1, py: -1, peak: -1, st: 'air' }); w.cleared = 0; run(w, 2); expect([g.st, w.dying?.id, w.hero.st]).toEqual(['ko', 1, 'swim']); const y = g.y;
     expect(tap(w)).toBe('Stabilise'); run(w, 1); expect(w.hero.st).toBe('mend'); expect(wet(w, w.hero.x, w.hero.y - 0.5)).toBe(true); run(w, 1.2); expect([w.hero.st, w.dying]).toEqual(['swim', null]); run(w, 3); expect([g.st, w.titles, w.stats.soaked]).toEqual(['ko', PARAGON, 0]); expect(Math.abs(g.y - y)).toBeLessThan(0.3);
   });

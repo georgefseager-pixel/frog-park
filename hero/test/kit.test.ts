@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { find } from './find';
 import { bullet, chain, gateSpot, inch, packMen, packSlab, rush, slab, trampSpot } from '../src/sim/kit';
-import { generate } from '../src/sim/gen';
 import { F, LEVELS } from '../src/sim/level';
 import { runsOut, type PowerId } from '../src/sim/powers';
 import { UPS } from '../src/sim/ups';
@@ -70,7 +70,7 @@ describe('hard light', () => {
   it('a bridge you can stand on, until you can\u2019t', () => { const w = at(['hard'], [], 27, [], 4); Object.assign(w.hero, { x: 25, px: 25 }); step(w, N); const s = slab(w, 3.5, 1.2, packSlab(false, 4))!; expect(s.ok).toBe(true); cast(w, 'hard', 3.5, 1.2, packSlab(false, 4)); run(w, 0.55, { mx: 1 }); expect([w.hero.st, Math.abs(w.hero.y - F[4]) < 0.05, w.hero.x > 26.3]).toEqual(['ground', true, true]); run(w, 10.5); expect(w.hero.y).toBeGreaterThan(F[4] + 2); });
   it('goes in beside people, never through them', () => { const w = at(['hard'], [], 12, [[3, 14, BAT], [4, 14.7, { ...HOT, st: 'yield' }]]); wall(w, 2); const s = w.k.light[0]; expect(s).toBeTruthy(); for (const o of [w.hero, w.guards[3], w.guards[4]]) expect(o.x + 0.29 <= s.x0 + 0.02 || o.x - 0.29 >= s.x1 - 0.02).toBe(true); });
   it('one across a drainpipe stops you there, and letting go leaves you where you were', () => {
-    const w = newWorld(generate('tower-ghne-2'), ['hard'], []), i = w.lv.pipes.findIndex((p) => Math.abs(p.x + 5.67) < 0.4), h = w.hero; Object.assign(h, { x: -5.67, px: -5.67, y: -1, py: -1, peak: -1, st: 'climb', pipe: i, h: 1.7 }); w.k.light = [{ x0: -5.97, x1: -0.02, y0: -2.73, y1: -2.59, t: 9, up: false, v: 0 } as World['k']['light'][number]];
+    const w = newWorld(find('tower', 2, (l) => l.pipes.some((p) => Math.abs(p.x + 5.67) < 0.4 && p.y0 < -4)), ['hard'], []), i = w.lv.pipes.findIndex((p) => Math.abs(p.x + 5.67) < 0.4), h = w.hero; Object.assign(h, { x: -5.67, px: -5.67, y: -1, py: -1, peak: -1, st: 'climb', pipe: i, h: 1.7 }); w.k.light = [{ x0: -5.97, x1: -0.02, y0: -2.73, y1: -2.59, t: 9, up: false, v: 0 } as World['k']['light'][number]];
     for (let q = 0; q < 60; q++) step(w, { mx: 0, my: -1 }); expect(h.y - 1.6).toBeGreaterThan(-2.6); step(w, { ...N, leap: [6.3, -11.4] }); for (let q = 0; q < 60; q++) { step(w, N); expect(h.y).toBeLessThan(0.05); } });
   up('hard.pass', () => { const go = (u: string[]) => { const w = wall(at(['hard'], u, 12, [[3, 18, BAT]])); run(w, 0.8, { mx: 1 }); return w.hero.x > 14.2; }; expect([go([]), go(['hard.pass'])]).toEqual([false, true]); const w = wall(at(['hard'], ['hard.pass'], 12, [[3, 18, BAT]])); run(w, 4); expect([w.hero.wounds, w.guards[3].x > 14]).toEqual([0, true]); });
   up('hard.long', () => { const go = (u: string[]) => { const w = wall(at(['hard'], u, 12)); run(w, 20); return w.k.light.length; }; expect([go([]), go(['hard.long'])]).toEqual([0, 1]); });

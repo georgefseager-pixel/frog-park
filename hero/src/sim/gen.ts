@@ -30,6 +30,8 @@ export const sight = (code: string) => `${code.split('-')[0]}:${generate(code).p
 export function newPlace(sort: Parameters<typeof newCode>[0], step: number, rnd: () => number, seen: string[]): string {
   const had = seen.filter((q) => q.startsWith(sort + ':')).slice(-4).map((q) => q.slice(sort.length + 1)); let best = '', low = 9; for (let i = 0; i < 4 && low > 0.35; i++) { const c = newCode(sort, step, rnd); if (!had.length) return c; const p = generate(c).plan ?? '', k = Math.max(...had.map((q) => alike(p, q))); if (k < low) { low = k; best = c; } } return best;
 }
+/** Rooms you ought to be able to leap into from outside, where it isn't three. */
+const WAYS: Partial<Record<Outside, number>> = { train: 1, road: 1 };
 const last = new Map<string, Level>();
 /** Late in the week, some of the lookouts have rifles. Rolled on its own so nothing else in the building moves. */
 function rifles(l: Level, seed: number, step: number): Level {
@@ -37,7 +39,7 @@ function rifles(l: Level, seed: number, step: number): Level {
 }
 export function generate(code: string): Level {
   const had = last.get(code); if (had) return had; const m = CODE.exec(code)!, seed = parseInt(m[2], 36), step = +m[3]; let lv: Level | null = null; if (isJail(m[1])) { for (let k = 0; k < 60; k++) { const r = dice(seed * 1213 + k * 5381 + step * 37 + (m[1] === 'den' ? 7 : 0)), q = lockup(m[1], r, step, code); if (snags((lv = r.yes(0.5) ? flip(q, q.building.x1) : q)).length === 0) break; } last.set(code, lv!); return lv!; }
-  if (isOutside(m[1])) { const kind = m[1]; for (let k = 0; k < 80; k++) { const r = dice(seed * 1409 + k * 6607 + step * 41 + OUTSIDE.indexOf(kind) * 90011), q = outdoors(kind, r, step, code); if (flaws((lv = r.yes(0.5) && kind !== 'road' ? flip(q, q.building.x1) : q)).length === 0) break; } if (last.size > 40) last.clear(); last.set(code, rifles(lv!, seed, step)); return lv!; }
+  if (isOutside(m[1])) { const kind = m[1]; for (let k = 0; k < 80; k++) { const r = dice(seed * 1409 + k * 6607 + step * 41 + OUTSIDE.indexOf(kind) * 90011), q = outdoors(kind, r, step, code); if (flaws((lv = r.yes(0.5) && kind !== 'road' ? flip(q, q.building.x1) : q)).length === 0 && waysIn(lv, WAYS[kind] ?? 3).size >= (WAYS[kind] ?? 3)) break; } if (last.size > 40) last.clear(); last.set(code, rifles(lv!, seed, step)); return lv!; }
   for (let k = 0; k < 60; k++) { const q = draft(isFoe(m[1]) ? FOES[m[1]].home : (m[1] as Sort), dice(seed * 977 + k * 7919 + step * 31 + (isFoe(m[1]) ? 8 + ALL_FOES.indexOf(m[1]) : SORTS.indexOf(m[1] as Sort)) * 104729), step, code, isFoe(m[1]) ? m[1] : undefined); lv = q; if (!faults(q).length && waysIn(q, 3).size >= 3) break; }
   if (last.size > 40) last.clear(); last.set(code, isFoe(m[1]) ? lv! : rifles(lv!, seed, step)); return lv!;
 }
@@ -178,7 +180,7 @@ function draft(sort: Sort, r: R, step: number, code: string, v?: FoeId): Level {
   }
   if (v && v !== 'lord') { // wherever's furthest from the front door; the others as far from there as they can get
     const deep = wide.slice().sort((p, q) => Math.abs(q.floor) + q.x1 / W * 0.4 - Math.abs(p.floor) - p.x1 / W * 0.4), a = deep[0], away = (l: Area[]) => wide.filter((q) => !l.includes(q) && !q.men).sort((p, q) => Math.min(...l.map((o) => Math.abs(o.floor - q.floor) * 12 + Math.abs(o.x0 - q.x0))) - Math.min(...l.map((o) => Math.abs(o.floor - p.floor) * 12 + Math.abs(o.x0 - p.x0))))[0];
-    if (a) { goal.boss = guards.length; post(FOES[v].kind, a, a.x0 + 1, a.x1 - 1); b.rooms[a.room].on = true; const at = [a]; for (let i = 0; i < (v === 'twins' ? 1 : v === 'everyman' ? 3 : 0); i++) { const q = away(at) ?? areas.find((o) => !o.men && !at.includes(o)); if (!q) break; at.push(q); if (v === 'twins') goal.two = guards.length; post('gun', q); if (v === 'everyman') guards[guards.length - 1].fake = true; } }
+    if (a) { goal.boss = guards.length; post(FOES[v].kind, a, a.x0 + 1, a.x1 - 1); b.rooms[a.room].on = true; const at = [a]; for (let i = 0; i < (v === 'twins' ? 1 : v === 'everyman' ? 3 : 0); i++) { const q = away(at) ?? areas.find((o) => !o.men && !o.open && !at.includes(o)) ?? areas.find((o) => !o.open && !at.includes(o)); if (!q) break; at.push(q); if (v === 'twins') goal.two = guards.length; post('gun', q); if (v === 'everyman') guards[guards.length - 1].fake = true; } }
   }
   if (v === 'lord') { // him at the top, and what he runs the place with on the three floors under him
     const top = wide.filter((a) => a.floor === n - 1).sort((p, q) => q.x1 - q.x0 - p.x1 + p.x0)[0]; if (top) { goal.boss = guards.length; post('shot', top, top.x0 + 1, top.x1 - 1); b.rooms[top.room].on = true; }
@@ -212,7 +214,7 @@ export function faults(l: Level): string[] {
   const out: string[] = [], at = (x: number, y: number) => l.spans.findIndex((s) => Math.abs(s.y - y) < 0.2 && x >= s.x0 - 0.3 && x <= s.x1 + 0.3), seen = new Set([at(l.safe.x, 0)]);
   for (let more = true; more; ) { more = false; for (const s of l.stairs) { const a = at(s.x0, s.y0), b = at(s.x1, s.y1); if (a < 0 || b < 0) { out.push('stairs lead nowhere'); return out; } if (seen.has(a) !== seen.has(b)) { seen.add(a).add(b); more = true; } } }
   l.spans.forEach((s, i) => { if (!seen.has(i) && l.rooms.some((q) => walled(q) && q.y1 > s.y - 0.1 && q.y0 < s.y - 0.5 && (s.x0 + s.x1) / 2 > q.x0 && (s.x0 + s.x1) / 2 < q.x1)) out.push('a floor you can\u2019t walk to'); });
-  for (const g of l.guards) { if (!seen.has(at(g.x, g.y))) out.push('a man you can\u2019t reach'); if (g.b - g.a < 1 || at(g.a, g.y) !== at(g.b, g.y)) out.push('a beat that can\u2019t be walked'); if (Math.hypot(g.x - l.start.x, g.y - l.start.y) < 9.8 || Math.min(Math.abs(g.a - l.start.x), Math.abs(g.b - l.start.x)) < 9.6) out.push('start in view'); }
+  for (const g of l.guards) { if (!seen.has(at(g.x, g.y))) out.push('a man you can\u2019t reach'); if (g.b - g.a < 1.4 || at(g.a, g.y) !== at(g.b, g.y)) out.push('a beat that can\u2019t be walked'); if (Math.hypot(g.x - l.start.x, g.y - l.start.y) < 9.8 || Math.min(Math.abs(g.a - l.start.x), Math.abs(g.b - l.start.x)) < 9.6) out.push('start in view'); }
   for (const h of l.hostages) if (!seen.has(at(h.x, h.y))) out.push('a hostage who can\u2019t leave');
   for (const h of l.items ?? []) if (!seen.has(at(h.x, h.y))) out.push('a job you can\u2019t reach'); { const k = l.goal?.k, n = l.items?.length ?? 0; if ((k === 'steal' && n !== 1) || (k === 'bomb' && n < 2) || (k === 'lord' && l.goal!.v !== 'lord' && (l.goal!.boss === undefined || (l.goal!.v === 'twins' && l.goal!.two === undefined) || (l.goal!.v === 'everyman' && l.guards.filter((g) => g.fake).length < 3))) || (l.goal?.v === 'lord' && (n !== 3 || l.goal!.boss === undefined || new Set(l.items!.map((q) => q.y)).size < 3 || l.items!.some((q) => q.y <= l.guards[l.goal!.boss!].y))) || (k === 'boss' && l.goal!.boss === undefined) || (k === 'free' && !l.hostages.length)) out.push('nothing to do'); }
   l.rooms.forEach((a, i) => l.rooms.forEach((b, k) => { if (k > i && Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.05 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0.05) out.push('two rooms in one place'); })); // each patch of floor answers to one switch

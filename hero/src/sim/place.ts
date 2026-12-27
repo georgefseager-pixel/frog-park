@@ -91,7 +91,7 @@ export function adrift(w: World) {
 }
 /** Somebody you've freed, on the way home. Off a train there's only one way down. Off a lorry there's something coming up behind, so they go out to the side and it goes by them. */
 export function homeward(w: World, q: Hostage) {
-  const o = w.lv.out, f = o?.rail ? o.rail.f : 1; q.out += DT; q.moving = true; if (q.out > 5) return; if (!o?.rail && !o?.road) { const f = Math.sign(w.lv.safe.x - (w.lv.building.x0 + w.lv.building.x1) / 2) || 1; q.f = f; q.x += f * 4.4 * DT; return; }
+  const o = w.lv.out, f = o?.rail ? o.rail.f : 1; q.out += DT; q.moving = true; if (q.out > 5 && !(o?.road && q.out < 60 && q.x > w.lv.bounds.x0 - 30)) return; if (!o?.rail && !o?.road) { const f = Math.sign(w.lv.safe.x - (w.lv.building.x0 + w.lv.building.x1) / 2) || 1; q.f = f; q.x += f * 4.4 * DT; return; }
   const low = o.road ? VERGE : 1.2; if (q.out <= DT * 1.5) { q.t = 0; q.vx = -f * (o.road ? 1.6 : 3); q.vy = o.road ? -5 : -4.6; q.f = -f; } q.vy = Math.min(26, q.vy + T.gravity * DT); q.x += q.vx * DT; q.y += q.vy * DT; if (q.y >= low) { q.y = low; if (o.road && q.vy > 3) { fx(w, 'thump', q.x, low); q.vy *= -0.42; } else { q.vy = 0; q.vx = toward(q.vx, 0, 5 * DT); } if (!q.t) q.t = DT; }
   if (q.t) { q.t += DT; q.x -= f * going(w) * drag(q.t) * DT; } // he's stopping. It isn't
 }
