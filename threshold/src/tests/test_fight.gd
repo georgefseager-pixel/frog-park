@@ -281,3 +281,11 @@ func test_last_seen_marker_fades() -> void:
 	for n in 125:
 		session.world.step()
 	same(session.world.markers.size(), 0, "which fades")
+
+
+## Watching a sleeping goblin for ever isn't a plan.
+func test_holding_stops_when_nobody_is_fighting() -> void:
+	var s := Session.new(FloorMap.new({"heroes": ["sword"], "start_facing_deg": 0, "monsters": [["goblin", 14, 2, 0]], "rows": [
+		"####################", "#..................#", "#.1................#", "#..................#", "####################"]}))
+	run_out(s, 400)
+	same(s.is_running(), false, "stopped by itself")

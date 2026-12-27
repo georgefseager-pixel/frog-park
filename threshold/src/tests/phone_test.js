@@ -119,19 +119,48 @@ async function magic(p, tag) {
   must((await p.state()).monsters.filter(m => m[0]).length <= before - 3, `${tag}: one fireball, three goblins`);
 }
 
+// A real floor. Closing the page half way through a plan has to come back to the same moment.
+async function floor(p, tag) {
+  let s = await p.state();
+  must(s.depth === 1 && s.monsters.length > 5, `${tag}: starts on floor 1`);
+  await p.shot(`${pictures}/${tag}-1-start.png`);
+  await p.press('map'); await p.wait(500); await p.shot(`${pictures}/${tag}-2-map.png`);
+  await p.press('map'); await p.wait(500);
+  s = await p.state();
+  const [x, y] = s.heroes[0].mm;
+  const near = s.at_door.map(d => [Math.hypot(d[0] - x, d[1] - y), d]).sort((a, b) => a[0] - b[0])[0][1];
+  await p.tap(...await p.at(...near)); await p.press('sweep0');
+  await p.press('go'); await p.wait(500);
+  const before = await p.state();
+  must(before.state === 1, `${tag}: still running when it's closed`);
+  await p.page.reload();
+  await p.page.waitForFunction(() => window.threshold, null, { timeout: 30000 }); await p.wait(300);
+  const after = await p.state();
+  const gap = Math.max(...after.heroes.map((h, n) => Math.hypot(h.mm[0] - before.heroes[n].mm[0], h.mm[1] - before.heroes[n].mm[1])));
+  must(after.tick >= before.tick && after.tick - before.tick < 20 && gap < 2500 && after.state !== 1, `${tag}: comes back to the same place (${before.tick} then ${after.tick}, ${gap} mm)`);
+  must(JSON.stringify(after.at_door) === JSON.stringify(before.at_door), `${tag}: on the same floor`);
+  await p.press('room'); await p.wait(300);
+  await p.shot(`${pictures}/${tag}-3-menu.png`);
+}
+
 (async () => {
   const upright = { width: 390, height: 664 }, sideways = { width: 750, height: 342 };
   const hall = { query: 'debug&room=0', room: 'Training floor' };
+  const first = { query: 'debug&room=1', room: 'Front door' };
   const runs = [[{ ...upright, ...hall }, 'small', smallThings], [{ ...upright, ...hall }, 'portrait', twoPairs], [{ ...sideways, ...hall }, 'landscape', twoPairs],
-    [upright, 'breach-portrait', breach], [sideways, 'breach-landscape', breach],
-    [{ ...upright, query: 'debug&room=9', room: 'Oil spill' }, 'magic', magic]];
-  const done = await Promise.allSettled(runs.map(async ([size, tag, play]) => {
+    [{ ...upright, ...first }, 'breach-portrait', breach], [{ ...sideways, ...first }, 'breach-landscape', breach],
+    [{ ...upright, query: 'debug&room=9', room: 'Oil spill' }, 'magic', magic],
+    [{ ...upright, room: 'Floor 1' }, 'floor', floor]];
+  const one = async ([size, tag, play]) => {
     const p = await open(folder, size);
     try {
       await play(p, tag);
       must(p.errors.length === 0, `${tag}: no errors ${p.errors.join(' | ')}`);
     } catch (e) { await p.shot(`${pictures}/${tag}-failed.png`); throw new Error(`${e.message} ${p.errors.join(' | ')}`); }
     finally { await p.close(); }
-  }));
+  };
+  // Four phones at a time, so they don't slow each other down.
+  const done = [];
+  await Promise.all([0, 1, 2, 3].map(async () => { while (runs.length) done.push(...await Promise.allSettled([one(runs.shift())])); }));
   for (const d of done) if (d.status === 'rejected') { console.log('FAIL  ' + d.reason.message); process.exitCode = 1; }
 })();

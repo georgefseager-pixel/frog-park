@@ -13,6 +13,7 @@ static func step(w: World, m: Monster) -> void:
 	m.has_moved = false
 	if m.is_helpless():
 		m.windup_ms = -1
+		m.drum_ms = 0
 		m.slide_to = NOWHERE
 		w._step_helpless(m)
 		return
@@ -21,6 +22,9 @@ static func step(w: World, m: Monster) -> void:
 		return
 	if m.windup_ms >= 0:
 		_wind_up(w, m, t)
+		return
+	if m.kind.drum_ms > 0 and m.state == Monster.ALERT and m.surprise_ms <= 0:
+		_drum(w, m, t)
 		return
 	var hero := _hero_in_view(w, m)
 	if hero != null:
@@ -56,6 +60,23 @@ static func step(w: World, m: Monster) -> void:
 				m.way.clear()
 
 
+## Drummers don't fight. They stand there and drum until somebody stops them.
+static func _drum(w: World, m: Monster, t: Tuning) -> void:
+	var hero := _hero_in_view(w, m)
+	if hero != null:
+		m.goal = hero.pos
+	_turn_to(m, m.goal)
+	if m.drum_ms == 0:
+		w.events.append({"kind": World.DRUMMING, "monster": m.index, "pos": m.pos})
+	m.drum_ms += t.step_ms
+	if m.drum_ms < m.kind.drum_ms:
+		return
+	m.drum_ms = 0
+	w.drum(m)
+	if hero == null:
+		_start_looking(m)
+
+
 static func _start_looking(m: Monster) -> void:
 	m.state = Monster.SEARCHING
 	m.pause_ms = Tuning.i("brain", "look_round_ms")
@@ -86,6 +107,7 @@ static func hear(w: World, m: Monster, from: Vector2i) -> void:
 
 ## Being hit always wakes them, but it is still a shock.
 static func struck(m: Monster, from: Vector2i) -> void:
+	m.drum_ms = 0
 	if m.state == Monster.ALERT:
 		return
 	var shocked := m.state == Monster.UNAWARE

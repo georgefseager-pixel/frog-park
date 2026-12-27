@@ -21,6 +21,8 @@ func add(events: Array[Dictionary], world: World) -> void:
 			World.NOISE:
 				if not e.has("call") or _party_sees(world, e["pos"]):
 					_start("noise", e)
+			World.DRUMMED:
+				_start("noise", {"pos": e["pos"], "radius": 30000})
 			World.HEARD:
 				_start("heard", e)
 			World.EXPLOSION:

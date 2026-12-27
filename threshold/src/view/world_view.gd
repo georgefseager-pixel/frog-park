@@ -18,6 +18,7 @@ var _walls := Node2D.new()
 var _doors := Node2D.new()
 var _paths := PathLayer.new()
 var _surfaces := GroundLayer.new()
+var _stairs := Node2D.new()
 var _clouds := GroundLayer.new()
 var _aims := AimLayer.new()
 var _ground_image: Image
@@ -54,6 +55,7 @@ func setup(s: Session, camera: MapCamera, p: Planner, f: Font) -> void:
 	_seen_image = Image.create(session.map.w, session.map.h, false, Image.FORMAT_LA8)
 	_seen_texture = ImageTexture.create_from_image(_seen_image)
 	_floor.draw.connect(_draw_floor)
+	_stairs.draw.connect(_draw_stairs)
 	_seen.draw.connect(_draw_seen)
 	_light.draw.connect(_draw_light)
 	_glow.draw.connect(_draw_glow)
@@ -72,7 +74,7 @@ func setup(s: Session, camera: MapCamera, p: Planner, f: Font) -> void:
 	_ground_texture = ImageTexture.create_from_image(_ground_image)
 	_surfaces.show_cells(_ground_texture)
 	_clouds.show_cells(_ground_texture)
-	for layer: Node2D in [_floor, _seen, _light, _surfaces, _glow, _sound, _aims, _walls, _doors, _paths, _units, _clouds, effects]:
+	for layer: Node2D in [_floor, _seen, _light, _stairs, _surfaces, _glow, _sound, _aims, _walls, _doors, _paths, _units, _clouds, effects]:
 		add_child(layer)
 	remember()
 
@@ -228,6 +230,16 @@ func _draw_floor() -> void:
 				_floor.draw_line(Vector2(x, y) * cell, Vector2(x, y + 1) * cell, Palette.PLAN_LINE, 2.0)
 			if y % 2 == 0:
 				_floor.draw_line(Vector2(x, y) * cell, Vector2(x + 1, y) * cell, Palette.PLAN_LINE, 2.0)
+
+
+## A hole in the floor with steps going down into it.
+func _draw_stairs() -> void:
+	if session.map.stairs.x < 0:
+		return
+	var c := Vector2(session.map.stairs) * CM
+	_stairs.draw_rect(Rect2(c - Vector2(62, 62), Vector2(124, 124)), Palette.INK)
+	for k in 5:
+		_stairs.draw_rect(Rect2(c + Vector2(-54, -54 + k * 22), Vector2(108, 18)), Palette.STEEL.darkened(0.08 + k * 0.2))
 
 
 func _draw_seen() -> void:

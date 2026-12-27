@@ -46,3 +46,14 @@ George asked for no stop between phases. Keep going from phase to phase until 5A
 5. **Aiming.** Pick a waypoint, tap an ability, tap or drag to aim. The area and any friends in it are shown.
 6. **Drawing.** Every surface has its own pattern as well as its own colour. One shader draws them all, so a room full of fire costs the same as an empty one.
 7. **Eight more rooms** with water, oil and poison in them.
+
+# Plan: Phase 4, one floor
+
+**The question:** do you want to do another floor when you finish one?
+
+1. **Rooms as pieces.** Twenty handmade rooms in `data/pieces.json`, each a multiple of 3 m so they tile. They can be turned and flipped.
+2. **Generator** in `gen/`. Fills a grid with pieces, joins neighbours with doors, picks a start and the stairs far apart, and fills 4 to 6 rooms with fights. A separate rule checker accepts or rejects the result, and the tests use the same checker on 1,000 floors.
+3. **A run.** Start on floor 1, find the stairs, go down. Until there is a camp (Phase 6), going down heals everyone and replaces the dead.
+4. **Drummers and wolves.** Both are flags in the monster data.
+5. **Saving.** The whole moment is written out: at every pause, every second while running, and when the page is hidden. The test saves and loads at every step of a fight and checks the rest plays out the same.
+6. **Screen.** Floor number, stairs, a "Go down" button, and a start menu with New run and the practice rooms.

@@ -21,6 +21,10 @@ var think_ms: int = 0
 var pause_ms: int = 0
 var peek_ms: int = 0
 var has_called: bool = false
+## Which fight they belong to.
+var squad: int = 0
+## How long they have been drumming.
+var drum_ms: int = 0
 var opening: int = -1
 ## Where they are sliding to on ice, or (-1, -1).
 var slide_to := Vector2i(-1, -1)

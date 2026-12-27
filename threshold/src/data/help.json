@@ -46,5 +46,6 @@
   "poison_floor": "Poison. Hurts every two seconds. It explodes if it meets a flame.",
   "gas_cloud": "Poison gas. Hurts while you're in it. It explodes if it meets a flame.",
   "steam_cloud": "Steam. Nobody can see through it.",
-  "smoke_cloud": "Smoke. Nobody can see through it."
+  "smoke_cloud": "Smoke. Nobody can see through it.",
+  "stairs": "The way down. When everybody is standing here and nothing is after you, you can take it."
 }

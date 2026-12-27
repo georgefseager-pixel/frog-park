@@ -122,6 +122,12 @@ func _draw_monster(m: Monster, pt: float) -> void:
 	var ahead := Vector2.from_angle(deg_to_rad(facing))
 	var side := ahead.orthogonal()
 	draw_circle(c + Vector2(0, r * 0.18), r * 1.08, Color(Palette.INK, 0.35))
+	if m.kind.id == "wolf":
+		_draw_wolf(c, r, ahead, side, color)
+		_draw_pips(c + Vector2(0, r + 8.0 * pt), m.health, m.kind.health, pt)
+		_draw_conditions(m, c, r, pt)
+		_draw_mood(m, c + Vector2(0, -r - 13.0 * pt), pt)
+		return
 	# Ears stick out sideways, so a goblin's outline is nothing like a hero's.
 	for s: float in [-1.0, 1.0]:
 		draw_colored_polygon(PackedVector2Array([c + side * s * r * 1.75 - ahead * r * 0.25, c + side * s * r * 0.6 + ahead * r * 0.6, c + side * s * r * 0.6 - ahead * r * 0.55]), Palette.INK)
@@ -136,6 +142,17 @@ func _draw_monster(m: Monster, pt: float) -> void:
 		var a := deg_to_rad(facing)
 		draw_arc(c, r * 1.35, a - half, a + half, 24, Palette.INK, r * 0.42)
 		draw_arc(c, r * 1.35, a - half + 0.05, a + half - 0.05, 24, Color("c9ced8") if not m.stun_ms > 0 and m.surprise_ms <= 0 else Color("6d7282"), r * 0.26)
+	elif m.kind.drum_ms > 0:
+		var drum := c + ahead * r * 0.95
+		draw_circle(drum, r * 0.72, Palette.INK)
+		draw_circle(drum, r * 0.6, Palette.DANGER)
+		draw_circle(drum, r * 0.42, Palette.PAPER)
+		if m.drum_ms > 0:
+			var beat := absf(sin(m.drum_ms * 0.02)) * r * 0.5
+			for s: float in [-1.0, 1.0]:
+				draw_line(c + side * s * r * 0.9, drum + side * s * (r * 0.2 + beat * 0.4), Palette.WOOD, r * 0.18)
+			draw_arc(c, r * 1.9, -PI / 2.0, -PI / 2.0 + TAU * m.drum_ms / m.kind.drum_ms, 32, Palette.INK, 8.0 * pt)
+			draw_arc(c, r * 1.9, -PI / 2.0, -PI / 2.0 + TAU * m.drum_ms / m.kind.drum_ms, 32, Palette.DANGER, 5.0 * pt)
 	elif m.kind.ranged:
 		var bow := c + ahead * r * 0.9
 		draw_arc(bow - ahead * r * 0.6, r * 0.95, ahead.angle() - 1.0, ahead.angle() + 1.0, 14, Palette.INK, r * 0.3)
@@ -143,6 +160,24 @@ func _draw_monster(m: Monster, pt: float) -> void:
 	_draw_pips(c + Vector2(0, r + 8.0 * pt), m.health, m.kind.health, pt)
 	_draw_conditions(m, c, r, pt)
 	_draw_mood(m, c + Vector2(0, -r - 13.0 * pt), pt)
+
+
+## Long body, pointed snout and a tail, so it's no goblin even at a glance.
+func _draw_wolf(c: Vector2, r: float, ahead: Vector2, side: Vector2, color: Color) -> void:
+	for pass_n in 2:
+		var ink := pass_n == 0
+		var grow := r * (0.16 if ink else 0.0)
+		var paint := Palette.INK if ink else color
+		draw_line(c - ahead * r * 0.9, c - ahead * r * 2.0 + side * r * 0.35, paint, r * 0.4 + grow)
+		draw_circle(c - ahead * r * 0.7, r * 0.72 + grow, paint)
+		draw_circle(c, r * 0.8 + grow, paint)
+		draw_circle(c + ahead * r * 0.75, r * 0.62 + grow, paint)
+		for s: float in [-1.0, 1.0]:
+			draw_colored_polygon(PackedVector2Array([c + ahead * (r * 0.1 - grow) + side * s * (r * 0.75 + grow), c + ahead * (r * 0.85 + grow) + side * s * (r * 0.35 + grow), c + ahead * r * 0.6 + side * s * r * 0.1]), paint)
+		draw_colored_polygon(PackedVector2Array([c + ahead * (r * 1.75 + grow), c + ahead * r * 0.8 + side * (r * 0.42 + grow), c + ahead * r * 0.8 - side * (r * 0.42 + grow)]), paint)
+	draw_circle(c + ahead * r * 1.68, r * 0.14, Palette.INK)
+	for s: float in [-1.0, 1.0]:
+		draw_circle(c + ahead * r * 0.85 + side * s * r * 0.3, r * 0.13, Palette.PAUSE)
 
 
 ## What they are thinking: nothing, "what was that?", "there!", or looking about.

@@ -41,6 +41,23 @@ static func plans(world: World, door: int, kind: int, act: int = Waypoint.KICK, 
 	return out
 
 
+## Everybody walks to the stairs.
+static func to_stairs(world: World) -> Dictionary[int, Plan]:
+	var out: Dictionary[int, Plan] = {}
+	var team := _team(world, false)
+	for k in team.size():
+		var spot := world.map.nearest_standing(world.map.stairs + Vector2i((k % 2) * 900 - 450, (k / 2) * 900 - 450), world.map.stairs)
+		var plan := Plan.standing(world.heroes[team[k]].pos)
+		plan.next_id = world.heroes[team[k]].plan.next_id
+		for p in world.nav.route(plan.nodes[0].pos, spot):
+			if p != plan.nodes[-1].pos:
+				plan.nodes.append(PathNode.at(p))
+		if plan.nodes.size() > 1:
+			plan.nodes[-1].wp = plan.new_waypoint()
+		out[team[k]] = plan
+	return out
+
+
 ## Swords first, so they are nearest the door.
 static func _team(world: World, bows_first: bool) -> Array[int]:
 	var out: Array[int] = []

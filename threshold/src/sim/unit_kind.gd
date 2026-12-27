@@ -6,6 +6,7 @@ static var _heroes: Dictionary[String, UnitKind] = {}
 static var _monsters: Dictionary[String, UnitKind] = {}
 
 var id: String
+var is_hero: bool
 var name: String
 var health: int
 var damage: int
@@ -34,11 +35,21 @@ var line: int
 var picks_locks: bool
 var cards: Array
 var flags: PackedStringArray
+## What it costs to put one on a floor.
+var cost: int
+## Stands behind the others.
+var back_row: bool
+## How many times further than usual it hears.
+var hears: int
+## How long it takes to wake the floor, or 0 if it doesn't.
+var drum_ms: int
 
 
 static func hero(kind_id: String) -> UnitKind:
 	if _heroes.is_empty():
 		_heroes = _load("res://data/heroes.json")
+		for k in _heroes:
+			_heroes[k].is_hero = true
 	return _heroes[kind_id]
 
 
@@ -81,3 +92,7 @@ func _init(key: String, d: Dictionary) -> void:
 	picks_locks = d.get("picks_locks", false)
 	cards = d.get("cards", [])
 	flags = PackedStringArray(d.get("flags", []))
+	cost = int(d.get("cost", 1))
+	back_row = d.get("back_row", false)
+	hears = int(d.get("hears", 1))
+	drum_ms = int(d.get("drum_ms", 0))

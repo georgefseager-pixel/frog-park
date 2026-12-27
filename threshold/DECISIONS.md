@@ -104,3 +104,35 @@ Where DESIGN.md left something open, this is what was chosen. Any of it can chan
 
 - Rooms 9 to 16 have the four classes. Rooms 1 to 8 keep the plain party.
 - `tests/bot.gd` is a simple player that wins every one of the new rooms. A room with 626 squares on fire costs about 1 ms a step on the build machine; it hasn't been timed on an iPhone.
+
+# Phase 4
+
+**Floors**
+
+- Rooms are multiples of 3 m so any two can stand side by side. A floor is 12 to 21 m across and has 7 to 11 rooms.
+- "Most rooms" with two ways in means at least 70% of them.
+- "Everything reachable with any party" means without going through a locked door. Locked doors only appear where there is another way round.
+- No room is bigger than 8.5 m across, so any room fits on the screen at a comfortable size.
+- The start and the stairs are the two rooms with the most doors between them.
+- Until there's a camp (Phase 6), going down heals everybody and brings the dead back.
+- A run ends when everyone is dead. Floors after the third use the third's recipe for now.
+
+**Monsters**
+
+- A drummer starts as soon as it's alert, and drums again every 2 s. Any hit, stun or push makes it start over. It never attacks.
+- The drum makes everyone on the floor run to where the drummer last saw you.
+- A wolf treats every sound as twice as loud. It has 2 health, 2 damage and runs at 5.4 m/s.
+
+**Running**
+
+- The game also pauses when a fight ends and when a drummer starts.
+- "Hold here" stops after 2 s unless a fight is going on.
+- Tapping the stairs sends everybody there.
+
+**Saving**
+
+- The save is written after every change, every second while time runs, and when the page is hidden. It's about 4 kB.
+- It lives in the browser's own storage under `threshold/run`, because that finishes writing even while the page is closing.
+- Coming back always finds the game paused.
+- Up to 12 steps of undo are kept.
+- A test player (`tests/bot.gd`) with no patience clears about two floors in three on floors 1 and 2, and one in six on floor 3 with no loot.

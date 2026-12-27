@@ -217,5 +217,29 @@
     "armour_front_deg": 75,
     "back_deg": 120,
     "first_aim_mm": 3500
+  },
+  "floors": {
+    "unit_cells": 6,
+    "tries": 200,
+    "most_ways_pct": 70,
+    "two_ways": 2,
+    "biggest_room_mm": 9000,
+    "second_door_cells": 14,
+    "second_door_pct": 35,
+    "iron_pct": 12,
+    "locked_pct": 40,
+    "rock_pct": 6,
+    "stairs_reach_mm": 2000,
+    "party": [
+      "knight",
+      "rogue",
+      "wizard",
+      "cleric"
+    ],
+    "big_rooms": 2
+  },
+  "save": {
+    "undo_steps": 12,
+    "every_ms": 1000
   }
 }

@@ -1,12 +1,15 @@
 class_name RoomList
 extends CanvasLayer
-## Picks a test room. Only here until there are real floors.
+## The menu behind the floor's name: carry on, start a new run, or try a practice room.
 
 signal chosen(path: String)
+signal new_run
 
 const FOLDER := "res://data/rooms"
 
 var _back := ColorRect.new()
+var _font: Font
+var _sure := false
 
 
 static func paths() -> PackedStringArray:
@@ -19,27 +22,52 @@ static func paths() -> PackedStringArray:
 	return out
 
 
-func setup(font: Font, screen: Vector2) -> void:
+## `run` is what to call going back to the run, or "" when there isn't one.
+func setup(font: Font, screen: Vector2, build: String, run: String) -> void:
 	layer = 10
-	_back.color = Color(Palette.INK, 0.9)
+	_font = font
+	_back.color = Color(Palette.INK, 0.94)
 	_back.size = screen
 	_back.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventScreenTouch and not (e as InputEventScreenTouch).pressed:
 			queue_free())
+	_back.draw.connect(func() -> void:
+		Icons.text(_back, font, Vector2(screen.x / 2.0, _back.size.y - 14.0), "build " + build, 11, Color(Palette.PAPER, 0.5)))
 	add_child(_back)
 	var all := paths()
-	var columns := 2 if screen.x < screen.y else 4
-	var gap := 8.0
+	var columns := 2 if screen.x < screen.y else 5
+	var gap := 6.0
 	var wide := minf((screen.x - gap * (columns + 1)) / columns, 190.0)
-	var tall := 54.0
-	var rows := ceili(all.size() / float(columns))
-	var corner := Vector2((screen.x - columns * (wide + gap) + gap) / 2.0, maxf((screen.y - rows * (tall + gap)) / 2.0, gap))
+	var rows := ceili(all.size() / float(columns)) + 1
+	var tall := minf((screen.y - 90.0) / rows - gap, 50.0)
+	var left := (screen.x - columns * (wide + gap) + gap) / 2.0
+	var top := maxf((screen.y - rows * (tall + gap)) / 2.0, 48.0)
+	var half := (columns * (wide + gap) - gap * 2.0) / 2.0
+	var fresh := _add("New run", Rect2(left + (half + gap if run != "" else 0.0), top, half if run != "" else half * 2.0 + gap, tall), Callable())
+	fresh.pressed.connect(func() -> void:
+		# Starting again throws the old run away, so it takes two taps.
+		if _sure or run == "":
+			new_run.emit()
+			queue_free()
+		_sure = true
+		fresh.label = "Sure? Tap again"
+		fresh.fill = Palette.DANGER
+		fresh.queue_redraw())
+	if run != "":
+		_add(run, Rect2(left, top, half, tall), func() -> void: chosen.emit("")).fill = Palette.GO.darkened(0.35)
+	top += tall + gap * 3.0
 	for n in all.size():
 		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(all[n]))
-		var b := PadButton.make(font, &"", data["name"], "")
-		b.position = corner + Vector2((n % columns) * (wide + gap), (n / columns) * (tall + gap))
-		b.size = Vector2(wide, tall)
+		_add(data["name"], Rect2(left + (n % columns) * (wide + gap), top + (n / columns) * (tall + gap), wide, tall), func() -> void: chosen.emit(all[n]))
+
+
+func _add(words: String, box: Rect2, act: Callable) -> PadButton:
+	var b := PadButton.make(_font, &"", words, "")
+	b.position = box.position
+	b.size = box.size
+	if act.is_valid():
 		b.pressed.connect(func() -> void:
-			chosen.emit(all[n])
+			act.call()
 			queue_free())
-		_back.add_child(b)
+	_back.add_child(b)
+	return b

@@ -13,6 +13,8 @@ var stuck: bool = false
 var opening: int = Waypoint.KICK
 var way_in: int = Sweeps.SPLIT
 var wizard_first: bool = false
+## Called after every step.
+var watch: Callable
 
 
 func _init(s: Session) -> void:
@@ -24,7 +26,7 @@ func _init(s: Session) -> void:
 func play(limit: int = 6000) -> Dictionary:
 	var dull := 0
 	for n in limit:
-		if session.is_over() or stuck:
+		if session.is_over() or stuck or world.monsters_left() == 0:
 			break
 		if not session.is_running():
 			_think()
@@ -40,6 +42,8 @@ func play(limit: int = 6000) -> Dictionary:
 			if sig >= 0 and world.waiting_for(sig) == world.needing(sig):
 				session.give_signal(sig)
 		session.step()
+		if watch.is_valid():
+			watch.call()
 		dull += 1
 		for e in world.events:
 			if e["kind"] == World.HIT and e["amount"] > 0:
@@ -49,7 +53,7 @@ func play(limit: int = 6000) -> Dictionary:
 			dull = 0
 			session.pause()
 			_hunt()
-	return {"won": session.state == Session.CLEARED, "lost": world.heroes.size() - world.heroes_left(), "hits": session.hits_taken, "seconds": world.tick / 20.0, "left": world.monsters_left()}
+	return {"won": session.state == Session.CLEARED or world.monsters_left() == 0 and world.heroes_left() > 0, "lost": world.heroes.size() - world.heroes_left(), "hits": session.hits_taken, "seconds": world.tick / 20.0, "left": world.monsters_left()}
 
 
 func _think() -> void:
@@ -60,8 +64,12 @@ func _think() -> void:
 	for hero in world.heroes:
 		if hero.is_alive() and hero.act_ms == 0:
 			_use_something(hero, seen)
-	if seen.is_empty() and not world.is_fighting() and world.is_settled():
+	if world.is_fighting() or not world.is_settled():
+		return
+	if seen.is_empty():
 		_move_on()
+	else:
+		_hunt()
 
 
 func _use_something(hero: Hero, seen: Array[Monster]) -> void:
@@ -118,8 +126,12 @@ func _move_on() -> void:
 			from.append(hero.pos)
 	var best := -1
 	var best_cost := 1 << 40
+	var busy: Dictionary[int, bool] = {}
+	for m in world.monsters:
+		if m.is_alive():
+			busy[world.map.room_of(m.pos)] = true
 	for d in world.map.doors:
-		if _swept.has(d.id):
+		if _swept.has(d.id) or world.map.depth > 0 and not busy.has(world.map.room_of(d.front)) and not busy.has(world.map.room_of(d.back)):
 			continue
 		var side := Sweeps.near_point(session.nav, d, from)
 		var cost := Sweeps.walk_cost(session.nav, from[0], side)

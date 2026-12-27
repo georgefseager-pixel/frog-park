@@ -78,22 +78,35 @@ func step() -> void:
 	if world.heroes_left() == 0:
 		_stop(LOST)
 		return
-	if not world.monsters.is_empty() and world.monsters_left() == 0:
+	# A practice room is over when it's clear. A floor is over when you leave it.
+	if map.depth == 0 and not world.monsters.is_empty() and world.monsters_left() == 0:
 		_stop(CLEARED)
 		return
 	if not is_running():
 		return
+	for e in world.events:
+		if e["kind"] == World.FIGHT_OVER and map.depth > 0:
+			notice = {"text": "The fight is over. Armour and abilities are back.", "pos": world.heroes[_first_alive()].pos}
+			_stop(PAUSED)
+			return
 	if not world.is_settled():
 		_holding = false
 		return
 	if _holding:
 		_hold_left -= Tuning.shared().step_ms
-		if _hold_left > 0 or world.any_in_view():
+		if _hold_left > 0 or world.any_in_view() and world.is_fighting():
 			return
 	var waiting := false
 	for hero in world.heroes:
 		waiting = waiting or (hero.is_alive() and hero.is_waiting_for_signal())
 	_stop(WAITING if waiting else FINISHED)
+
+
+func _first_alive() -> int:
+	for hero in world.heroes:
+		if hero.is_alive():
+			return hero.index
+	return 0
 
 
 func _stop(why: int) -> void:
@@ -127,6 +140,12 @@ func _check_alarms() -> void:
 			World.BIG_ATTACK:
 				if found.is_empty() and world.monsters[e["monster"]].in_view:
 					found = {"text": "The %s is winding up a big swing." % world.monsters[e["monster"]].kind.name, "pos": e["pos"]}
+			World.DRUMMING:
+				if world.monsters[e["monster"]].in_view and not urgent:
+					found = {"text": "The drummer is about to wake the whole floor!", "pos": e["pos"]}
+			World.DRUMMED:
+				if not urgent:
+					found = {"text": "The drum has woken the whole floor.", "pos": e["pos"]}
 			World.SEEN:
 				if found.is_empty():
 					found = {"text": "%s!" % _sentence(with_article(world.monsters[e["monster"]].kind.name)), "pos": e["pos"]}

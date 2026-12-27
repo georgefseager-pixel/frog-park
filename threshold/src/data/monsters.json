@@ -10,7 +10,8 @@
     "chase_mm_s": 3600,
     "turn_deg_s": 540,
     "call_mm": 7000,
-    "size_mm": 330
+    "size_mm": 330,
+    "cost": 2
   },
   "archer": {
     "name": "goblin archer",
@@ -24,7 +25,9 @@
     "chase_mm_s": 1800,
     "turn_deg_s": 360,
     "call_mm": 7000,
-    "size_mm": 320
+    "size_mm": 320,
+    "cost": 2,
+    "back_row": true
   },
   "orc": {
     "name": "orc",
@@ -40,6 +43,37 @@
     "shield_deg": 140,
     "big": true,
     "sweep_deg": 120,
-    "size_mm": 470
+    "size_mm": 470,
+    "cost": 4
+  },
+  "drummer": {
+    "name": "goblin drummer",
+    "health": 2,
+    "damage": 0,
+    "reach_mm": 0,
+    "swing_ms": 900,
+    "walk_mm_s": 1500,
+    "chase_mm_s": 1800,
+    "turn_deg_s": 360,
+    "call_mm": 7000,
+    "size_mm": 320,
+    "cost": 1,
+    "back_row": true,
+    "drum_ms": 2000
+  },
+  "wolf": {
+    "name": "wolf",
+    "health": 2,
+    "damage": 2,
+    "reach_mm": 1100,
+    "swing_ms": 900,
+    "windup_ms": 200,
+    "walk_mm_s": 2000,
+    "chase_mm_s": 5400,
+    "turn_deg_s": 720,
+    "call_mm": 7000,
+    "size_mm": 330,
+    "hears": 2,
+    "cost": 2
   }
 }

@@ -4,7 +4,9 @@ extends RefCounted
 
 signal changed
 
-enum { FLOOR, HANDLE, WAYPOINT, END, HERO, PATH, DOOR, AIM }
+enum { FLOOR, HANDLE, WAYPOINT, END, HERO, PATH, DOOR, AIM, STAIRS }
+
+const CELL := FloorMap.CELL
 
 var session: Session
 var cam: MapCamera
@@ -20,6 +22,8 @@ var sweep_act: int = Waypoint.KICK
 var sound_changed: Callable
 ## True just after an ability is picked: the next tap on the map aims it.
 var aiming: bool = false
+## Just sent everybody to the stairs.
+var went_to_stairs: bool = false
 var _casts: Array[Dictionary] = []
 var _casts_look := -1
 var preview: Preview
@@ -244,6 +248,8 @@ func what_is_at(p: Vector2) -> Dictionary:
 	for d in session.map.doors:
 		if Rect2(d.rect).grow(near).has_point(mm):
 			return {"kind": DOOR, "hero": -1, "id": d.id}
+	if session.map.stairs.x >= 0 and FloorMap.length(session.map.stairs - mm) < CELL + int(near):
+		return {"kind": STAIRS, "hero": -1, "id": -1}
 	return best
 
 
@@ -272,6 +278,9 @@ func tap(p: Vector2) -> void:
 			pick(at["hero"], id)
 		DOOR:
 			pick_door(at["id"])
+		STAIRS:
+			clear()
+			went_to_stairs = session.orders.set_plans(Sweeps.to_stairs(session.world))
 		_:
 			clear()
 
@@ -280,7 +289,7 @@ func tap(p: Vector2) -> void:
 func drag_start(p: Vector2, now: Vector2) -> bool:
 	var at := what_is_at(p)
 	_grab = at["kind"]
-	if _grab in [FLOOR, PATH, DOOR]:
+	if _grab in [FLOOR, PATH, DOOR, STAIRS]:
 		return false
 	hero = at["hero"]
 	waypoint = at["id"]

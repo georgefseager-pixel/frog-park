@@ -21,6 +21,8 @@ const HEALED := "healed"
 const PUSHED := "pushed"
 const LOCKED := "locked"
 const FIGHT_OVER := "fight_over"
+const DRUMMING := "drumming"
+const DRUMMED := "drummed"
 ## How a door went, when it was fire that opened it.
 const BURNT := 100
 
@@ -94,6 +96,7 @@ static func fresh(floor_map: FloorMap, navigator: Navigator) -> World:
 		m.deal(m.kind.cards)
 		m.pos = spot["pos"]
 		m.facing = spot["facing"]
+		m.squad = spot["squad"]
 		m.home = m.pos
 		m.home_facing = m.facing
 		m.goal = m.pos
@@ -601,14 +604,16 @@ func make_noise(from: Vector2i, radius_mm: int) -> void:
 	if is_preview or monsters.is_empty():
 		return
 	events.append({"kind": NOISE, "pos": from, "radius": radius_mm})
-	var left: Dictionary[int, int] = {}
+	# Sharp ears hear it as if it were louder.
+	var heard: Dictionary[int, Dictionary] = {}
 	for m in monsters:
-		if not m.is_alive() or FloorMap.length(m.pos - from) > radius_mm:
+		var loud := radius_mm * m.kind.hears
+		if not m.is_alive() or FloorMap.length(m.pos - from) > loud:
 			continue
-		if left.is_empty():
-			left = Sound.spread(map, door_open, from, radius_mm)
+		if not heard.has(loud):
+			heard[loud] = Sound.spread(map, door_open, from, loud)
 		var c := map.cell_of(m.pos)
-		if left.get(c.y * map.w + c.x, 0) > 0:
+		if heard[loud].get(c.y * map.w + c.x, 0) > 0:
 			Brain.hear(self, m, from)
 
 
@@ -620,6 +625,24 @@ func call_out(caller: Monster) -> void:
 		var c := map.cell_of(m.pos)
 		if m != caller and m.is_alive() and m.state != Monster.ALERT and left.get(c.y * map.w + c.x, 0) > 0:
 			Brain.alarm(m, caller.goal)
+
+
+## Everybody on the floor comes running.
+func drum(m: Monster) -> void:
+	events.append({"kind": DRUMMED, "monster": m.index, "pos": m.pos})
+	for other in monsters:
+		if other != m and other.is_alive() and other.target < 0:
+			Brain.alarm(other, m.goal)
+
+
+## The whole party is by the stairs and nobody is after them.
+func can_go_down() -> bool:
+	if map.stairs.x < 0 or is_fighting() or heroes_left() == 0:
+		return false
+	for hero in heroes:
+		if hero.is_alive() and FloorMap.length(hero.pos - map.stairs) > Tuning.i("floors", "stairs_reach_mm"):
+			return false
+	return true
 
 
 # --- Sight --------------------------------------------------------------------------------

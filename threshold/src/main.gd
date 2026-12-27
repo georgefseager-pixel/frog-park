@@ -1,11 +1,11 @@
 extends Node
 ## Joins the rules, the drawing and the touch screen together.
 
-const FIRST := "res://data/rooms/room1.json"
 const BUILD := "res://data/build.txt"
 
-## The room being played. Outlives a restart.
-static var room := FIRST
+## The run being played, and the practice room if we're in one instead. Both outlive a restart.
+static var run: Run
+static var room := ""
 
 var session: Session
 var cam: MapCamera
@@ -21,13 +21,21 @@ var _before_whole := Vector3.ZERO
 var _safe := Vector4.ZERO
 var _debug := false
 var _screen := Vector2.ZERO
+## Which plan the save on disk has in it, and what has happened since.
+var _saved_version := -1
+var _unsaved_ms := 0.0
+var _on_hide: JavaScriptObject
 
 
 func _ready() -> void:
 	var font := FontVariation.new()
 	font.base_font = ThemeDB.fallback_font
 	font.variation_embolden = 0.55
-	session = Session.new(FloorMap.load_file(room))
+	if run == null:
+		run = Run.from_text(Store.read())
+	if run == null:
+		run = _new_run()
+	session = run.session if room == "" else Session.new(FloorMap.load_file(room))
 	cam = MapCamera.new(session.map)
 	planner.setup(session, cam, view)
 	add_child(view)
@@ -46,15 +54,23 @@ func _ready() -> void:
 	hud.update(_screen, _safe)
 	cam.area = hud.free
 	_first_look()
-	hud.say("Drag from a hero to draw a path, or tap a door.", 6.0)
+	if not session.notice.is_empty():
+		hud.say(session.notice["text"], 5.0)
+	elif room == "" and session.world.tick > 0:
+		hud.say("Welcome back. Everything is where you left it.", 4.0)
+	else:
+		hud.say("Drag from a hero to draw a path, or tap a door.", 6.0)
+	_save()
 
 
 ## Small rooms fit on the screen. Big ones start with the party.
 func _first_look() -> void:
-	if session.world.monsters.size() > 0 and cam.fit_scale() >= Tuning.f("camera", "fit_at_least"):
+	if session.map.depth == 0 and session.world.monsters.size() > 0 and cam.fit_scale() >= Tuning.f("camera", "fit_at_least"):
 		cam.jump_to(cam.middle(), cam.fit_scale())
 		return
-	var start := Vector2(session.map.starts[0] + session.map.starts[3]) / 2.0
+	var start := Vector2.ZERO
+	for hero in session.world.heroes:
+		start += Vector2(hero.pos) / session.world.heroes.size()
 	cam.jump_to(start + Vector2(0, -cam.area.size.y * Tuning.f("camera", "start_drop") * 1000.0 / cam.pt_per_m))
 
 
@@ -85,7 +101,12 @@ func _connect() -> void:
 	hud.go_pressed.connect(_on_go)
 	hud.undo_pressed.connect(_on_undo)
 	hud.map_pressed.connect(_on_map)
-	hud.again_pressed.connect(func() -> void: _play(room))
+	hud.again_pressed.connect(func() -> void:
+		if room == "":
+			_start_again()
+		else:
+			_play(room))
+	hud.down_pressed.connect(_go_down)
 	hud.rooms_pressed.connect(_on_rooms)
 	hud.next_pressed.connect(func() -> void:
 		var all := RoomList.paths()
@@ -111,7 +132,9 @@ func _process(delta: float) -> void:
 			view.effects.add(session.world.events, session.world)
 			if not session.is_running():
 				_on_stopped()
+				_save()
 		_clock = minf(_clock, step)
+	_keep_saved(delta)
 	planner.update(delta)
 	hud.update(_screen, _safe)
 	cam.area = hud.free
@@ -136,6 +159,7 @@ func _fit_screen() -> void:
 func _on_go() -> void:
 	if session.is_running():
 		session.pause()
+		_save()
 		return
 	planner.scrub = 0.0
 	planner.clear()
@@ -149,13 +173,64 @@ func _on_rooms() -> void:
 	session.pause()
 	var list := RoomList.new()
 	add_child(list)
-	list.setup(hud.font, _screen)
+	list.setup(hud.font, _screen, _build_number(), "Back to floor %d" % run.depth if not run.session.is_over() else "")
 	list.chosen.connect(_play)
+	list.new_run.connect(_start_again)
 
 
+## An empty path means the run.
 func _play(path: String) -> void:
+	_save()
 	room = path
 	get_tree().reload_current_scene()
+
+
+func _new_run() -> Run:
+	randomize()
+	return Run.fresh(randi())
+
+
+func _start_again() -> void:
+	Store.clear()
+	run = _new_run()
+	room = ""
+	get_tree().reload_current_scene()
+
+
+func _go_down() -> void:
+	if session.world.can_go_down():
+		run.go_down()
+		get_tree().reload_current_scene()
+
+
+# --- Saving --------------------------------------------------------------------------
+
+## After every change to a plan, and every so often while time is running.
+func _keep_saved(delta: float) -> void:
+	if room != "":
+		return
+	if not session.is_running() and _saved_version == session.orders.version:
+		return
+	_unsaved_ms += delta * 1000.0
+	if _unsaved_ms >= Tuning.f("save", "every_ms"):
+		_save()
+
+
+func _save() -> void:
+	if room != "":
+		return
+	_unsaved_ms = 0.0
+	_saved_version = session.orders.version
+	if session.state == Session.LOST:
+		Store.clear()
+	else:
+		Store.write(run.to_text())
+
+
+## The page is being hidden or closed.
+func _on_page_hidden(_args: Array) -> void:
+	session.pause()
+	_save()
 
 
 func _on_stopped() -> void:
@@ -217,8 +292,12 @@ func _on_tap(p: Vector2) -> void:
 	hud.hush()
 	if session.is_running():
 		session.pause()
+		_save()
 		return
 	planner.tap(p)
+	if planner.went_to_stairs:
+		planner.went_to_stairs = false
+		hud.say("Everybody to the stairs. Press Go.")
 	_reveal()
 
 
@@ -235,7 +314,7 @@ func _on_hold(p: Vector2) -> void:
 			hud.explain("monster")
 			return
 	var at := planner.what_is_at(p)
-	var topic: String = ["", "handle", "waypoint", "end", "hero", "path", "door", "aim"][at["kind"]]
+	var topic: String = ["", "handle", "waypoint", "end", "hero", "path", "door", "aim", "stairs"][at["kind"]]
 	if topic == "":
 		var c := session.map.cell_of(Vector2i(cam.to_mm(p)))
 		if not session.map.inside(c) or session.map.solid[c.y * session.map.w + c.x] == 1:
@@ -276,6 +355,9 @@ func _on_web() -> void:
 	var asked := str(JavaScriptBridge.eval("(/room=(\\d+)/.exec(location.search) && !window.askedRoom && (window.askedRoom = true)) ? /room=(\\d+)/.exec(location.search)[1] : ''", true))
 	if asked.is_valid_int() and asked.to_int() < RoomList.paths().size():
 		_play.call_deferred(RoomList.paths()[asked.to_int()])
+	_on_hide = JavaScriptBridge.create_callback(_on_page_hidden)
+	(JavaScriptBridge.get_interface("window") as JavaScriptObject)["thresholdHidden"] = _on_hide
+	JavaScriptBridge.eval("if (!window.askedHide) { window.askedHide = true; addEventListener('pagehide', () => window.thresholdHidden()); document.addEventListener('visibilitychange', () => { if (document.hidden) window.thresholdHidden(); }); }", true)
 	_read_safe_area()
 
 
@@ -305,5 +387,5 @@ func _report() -> void:
 	var doors: Array = []
 	for d in session.map.doors:
 		doors.append([d.centre.x, d.centre.y])
-	var info := {"heroes": heroes, "monsters": monsters, "at_door": doors, "door": planner.door, "room": session.map.title, "state": session.state, "tick": session.world.tick, "picked": [planner.hero, planner.waypoint], "buttons": buttons, "doors": Array(session.world.door_open), "plan": planner.preview.events if planner.preview != null else [], "fps": Engine.get_frames_per_second(), "origin": [cam.to_screen(Vector2.ZERO).x, cam.to_screen(Vector2.ZERO).y], "ppm": cam.pt_per_m}
+	var info := {"heroes": heroes, "monsters": monsters, "at_door": doors, "door": planner.door, "room": session.map.title, "depth": session.map.depth, "stairs": [session.map.stairs.x, session.map.stairs.y], "state": session.state, "tick": session.world.tick, "picked": [planner.hero, planner.waypoint], "buttons": buttons, "doors": Array(session.world.door_open), "plan": planner.preview.events if planner.preview != null else [], "fps": Engine.get_frames_per_second(), "origin": [cam.to_screen(Vector2.ZERO).x, cam.to_screen(Vector2.ZERO).y], "ppm": cam.pt_per_m}
 	JavaScriptBridge.eval("window.threshold = %s" % JSON.stringify(info), true)

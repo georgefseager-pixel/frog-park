@@ -15,6 +15,12 @@ var hero_kinds: Array = ["sword"]
 ## {kind, pos, facing}
 var monsters: Array[Dictionary] = []
 var title: String = ""
+## The middle of the way down, or (-1, -1) in a practice room.
+var stairs := Vector2i(-1, -1)
+## How deep this floor is, or 0 in a practice room.
+var depth: int = 0
+## What it was made from, for saving.
+var source: Dictionary
 ## What is on the floor to begin with: [cell, surface]
 var puddles: Array[Vector2i] = []
 ## Gas already in the air, by cell.
@@ -41,6 +47,8 @@ static func load_file(path: String) -> FloorMap:
 func _init(data: Dictionary) -> void:
 	_stand = Tuning.i("paths", "stand_clear_mm")
 	_walk = Tuning.i("paths", "walk_clear_mm")
+	source = data
+	depth = int(data.get("depth", 0))
 	var rows: Array = data["rows"]
 	h = rows.size()
 	w = (rows[0] as String).length()
@@ -74,7 +82,9 @@ func _init(data: Dictionary) -> void:
 	hero_kinds = data.get("heroes", hero_kinds)
 	title = data.get("name", "")
 	for m: Array in data.get("monsters", []):
-		monsters.append({"kind": m[0], "pos": cell_centre(Vector2i(int(m[1]), int(m[2]))), "facing": int(m[3]) * 10})
+		monsters.append({"kind": m[0], "pos": cell_centre(Vector2i(int(m[1]), int(m[2]))), "facing": int(m[3]) * 10, "squad": int(m[4]) if m.size() > 4 else 0})
+	if data.has("stairs"):
+		stairs = Vector2i(int(data["stairs"][0]), int(data["stairs"][1])) * CELL + Vector2i(CELL, CELL) / 2
 	_find_rooms()
 	_merge_walls()
 	for r in wall_rects:

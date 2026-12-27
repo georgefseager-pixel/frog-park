@@ -104,6 +104,9 @@ static func draw_named(on: CanvasItem, icon: StringName, c: Vector2, r: float, c
 		&"again":
 			on.draw_arc(c, r * 0.7, -PI * 0.35, PI * 1.35, 22, color, r * 0.24)
 			on.draw_colored_polygon(PackedVector2Array([c + Vector2(0.05, -1.05) * r, c + Vector2(0.95, -0.75) * r, c + Vector2(0.2, -0.1) * r]), color)
+		&"stairs":
+			for k in 4:
+				on.draw_rect(Rect2(c + Vector2(-1.0 + k * 0.5, -0.8 + k * 0.45) * r, Vector2(0.5, 1.7 - k * 0.45) * r), color)
 		&"fire", &"bolt", &"water", &"oil", &"poison", &"frost", &"wind", &"heal", &"shield", &"bash", &"sneak", &"key", &"lock":
 			_power(on, icon, c, r, color)
 		&"stack", &"split", &"cross", &"hold", &"two":

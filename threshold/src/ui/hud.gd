@@ -8,6 +8,7 @@ signal map_pressed
 signal again_pressed
 signal rooms_pressed
 signal next_pressed
+signal down_pressed
 signal signal_pressed(sig: int)
 signal chip_pressed(hero: int)
 signal scrubbed(tick: float)
@@ -38,6 +39,7 @@ var _map: PadButton
 var _again: PadButton
 var _result: PadButton
 var _next: PadButton
+var _down: PadButton
 var _signals: Array[PadButton] = []
 var _chips: Array[PadButton] = []
 var _moves: Array[PadButton] = []
@@ -85,6 +87,9 @@ func setup(s: Session, p: Planner, f: Font, build: String) -> void:
 	_again = _button("again", &"again", "", "again", func() -> void: again_pressed.emit())
 	_result = _button("result", &"", "", "again", func() -> void: again_pressed.emit())
 	_next = _button("next", &"go", "Next room", "room", func() -> void: next_pressed.emit())
+	_down = _button("down", &"stairs", "Go down", "stairs", func() -> void: down_pressed.emit())
+	_down.fill = Palette.GO
+	_down.accent = Palette.INK
 	for sig in Waypoint.SIGNALS:
 		var b := _button("signal%d" % sig, SIGNAL_ICONS[sig], SIGNAL_NAMES[sig], "signal", func() -> void: signal_pressed.emit(sig))
 		b.accent = Palette.SIGNALS[sig]
@@ -154,7 +159,7 @@ func hush() -> void:
 
 func _place_bubble() -> void:
 	_bubble.say(_bubble.text, minf(free.size.x - 128.0, 320.0))
-	var lift := 62.0 if _powers_shown > 0 and _screen.x < _screen.y else 0.0
+	var lift := 62.0 if _powers_shown > 0 and _screen.x < _screen.y or _down.visible else 0.0
 	_bubble.position = Vector2(free.get_center().x - _bubble.size.x / 2.0, free.end.y - _bubble.size.y - 10.0 - lift)
 
 
@@ -290,7 +295,7 @@ func _layout() -> void:
 		OVER:
 			_row([_result], Rect2(x, y, w, row), gap)
 			y += row + gap
-			_row([_again, _next], Rect2(x, y, w, row), gap)
+			_row([_again, _next] if session.map.depth == 0 else [_again], Rect2(x, y, w, row), gap)
 			if wide:
 				y += row + gap
 		_:
@@ -310,7 +315,10 @@ func _layout() -> void:
 	_map.visible = true
 	_map.size = Vector2(44, 44)
 	_map.position = Vector2(free.end.x - 52, free.position.y + 8)
-	if _mode != OVER:
+	_down.size = Vector2(150, 54)
+	_down.position = Vector2(free.get_center().x - 75, free.end.y - 64)
+	# There is no going back on a real floor.
+	if _mode != OVER and session.map.depth == 0:
 		_again.visible = true
 		_again.size = Vector2(44, 44)
 		_again.position = Vector2(free.end.x - 102, free.position.y + 8)
@@ -347,6 +355,7 @@ func _refresh() -> void:
 		b.fill = Palette.PANEL
 	if _mode == OVER:
 		_again.fill = Palette.BUTTON
+	_down.visible = _mode == PLAIN and not running and world.can_go_down()
 	for sig in Waypoint.SIGNALS:
 		var now := world.waiting_for(sig)
 		var all := world.needing(sig)
@@ -366,6 +375,9 @@ func _refresh() -> void:
 		_result.label = "Everyone is dead" if not won else "Clear in %.1f s. %s" % [world.tick * Tuning.shared().step_ms / 1000.0, "Nobody hurt!" if session.hits_taken == 0 else ("%d dead." % lost if lost > 0 else "%d hit%s taken." % [session.hits_taken, "" if session.hits_taken == 1 else "s"])]
 		_result.fill = Palette.PANEL
 		_again.label = "Again"
+		if session.map.depth > 0:
+			_result.label = "Everyone is dead. You reached floor %d." % session.map.depth
+			_again.label = "New run"
 	if _mode != OVER:
 		_again.label = ""
 	for key in _named:

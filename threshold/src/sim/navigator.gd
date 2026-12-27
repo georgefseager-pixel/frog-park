@@ -32,6 +32,13 @@ func set_door(d: DoorSpec, open: bool) -> void:
 			_grid.set_point_weight_scale(Vector2i(x, y), cost)
 
 
+## As if it were a wall.
+func block_door(d: DoorSpec) -> void:
+	for y in range(d.cells.position.y, d.cells.end.y):
+		for x in range(d.cells.position.x, d.cells.end.x):
+			_grid.set_point_solid(Vector2i(x, y))
+
+
 func door_cost(d: DoorSpec) -> float:
 	return _grid.get_point_weight_scale(d.cells.position)
 
