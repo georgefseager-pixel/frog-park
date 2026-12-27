@@ -23,6 +23,11 @@ export const LINES = {
     mate_down: ["Man down. I'm looking at them. Cover me.", 'Hold on. That is an order, not a request.'], mate_dead: ['I had the shot. I had the shot and I took too long.', "I'll write to the family. It ought to be me."],
     rescue: ['This way, please. Quick as you can.', "You're quite safe. Off you go."], after: ['After you.', 'Please. I insist.'], leap: ['Better view up here.', 'I have the high ground, for what it is worth.'], back_up: ['Much obliged.'],
   },
+  wasp: {
+    kill: ['There. All done.', 'It never saw me.', 'Shh. Go to sleep.', 'I did ask nicely.'], miss: ['Oh, bother.', 'Sorry. Once more.'], hurt: ['It saw me. How did it see me?', "I'm quite all right. See to the others."],
+    mate_down: ["{who} is hurt. Somebody go to them, please. I'll keep these ones busy.", "Stay with us, love. I'm looking right at you."], mate_dead: ['Which one of them did it?', "I'm not angry. Just show me which one."],
+    rescue: ["You're all right now. Nice and quiet.", "Mind the step. That's it."], slip: ['Back in a moment.', "You won't know I'm there."], mark: ['That one, please.', "It's looking the wrong way. Now."], back_up: ['Thank you. That was very kind.'],
+  },
   any: {
     kill: ['Target down.', 'Clear.', 'Got it.'], miss: ['Missed.', 'No hit.'], hurt: ["I'm hit.", 'Taking damage.'], mate_down: ['{who} is down!', 'We need a medic on {who}!'], mate_dead: ['{who} is gone.'], rescue: ['Go, go, go.', 'Behind us. Keep low.'], back_up: ["I'm up.", 'Back in it.'],
   },

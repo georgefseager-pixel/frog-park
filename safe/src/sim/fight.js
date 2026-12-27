@@ -179,13 +179,13 @@ export class Fight {
     const cut = () => { leg = fresh(leg.seen[leg.seen.length - 1]); this.ev.push(leg); };
     u.brace = u.guard = false;
     for (let k = 0; k < path.length; k++) {
-      const [x, z] = path[k]; if (this.at(x, z) && this.at(x, z) !== u) break;
+      const [x, z] = path[k], o = this.at(x, z), over = u.side === 'squad' && o?.side === 'squad' && o.state === 'down' && k < path.length - 1; if (o && o !== u && !over) break;
       if (u.side === 'moth' && this.field.standAt(x, z) < 0) { const p = this.field.propAt(x, z); if (p < 0) break; this.field.smash(p); this.ev.push({ t: 'smash', prop: p }); cut(); }
       u.x = x; u.z = z; leg.path.push([x, z]);
       if (u.side === 'squad') { this.look(); leg.vis.push([...this.s.vis]); leg.foes.push(this.inView().map(m => m.id)); leg.seen.push(true); }
       else leg.seen.push(this.visible(u));
       const n = this.ev.length;
-      if (!opt.quiet) this.reactions(u);
+      if (!opt.quiet && !over) this.reactions(u);   // nobody gets shot on top of a friend: two people can't share a tile
       if (u.side === 'moth' && u.state === 'ok') { this.trip(u); if (u.state === 'ok') this.riposte(u); }
       // Seeing something new doesn't stop anybody: it scatters, keeping out of the way, and they finish the move.
       if (u.side === 'squad' && u.state === 'ok') { this.hold = path.slice(k + 1).map(([a, b]) => this.field.i(a, b)); this.notice(); this.hold = null; }
@@ -225,7 +225,8 @@ export class Fight {
   }
   boxBy(u) { return this.boxes.find(b => !b.on && Math.max(Math.abs(b.x - u.x), Math.abs(b.z - u.z)) <= 1); }
   savable(u) { const r = def(u).passive?.id === 'medic' ? 5 : 1.5; return this.squad.filter(o => o.state === 'down' && !o.steady && dist(o, u) <= r + 0.01 && this.sees(u, o)); }
-  range(u) { return this.field.reach(u.x, u.z, moveOf(u) * 2, this.taken(u)); }
+  // The squad can step over one of their own who's down, but not stop there. Otherwise somebody down in a gap shuts in whoever is behind them.
+  range(u) { const t = this.taken(u), over = this.squad.filter(o => o !== u && o.state === 'down').map(o => this.field.i(o.x, o.z)); for (const i of over) t.delete(i); const r = this.field.reach(u.x, u.z, moveOf(u) * 2, t); for (const i of over) r.cost.delete(i); return r; }
   leapSpots(u) {
     const r = POWERS.leap.range, out = [], t = this.taken(u);
     for (let z = 0; z < this.field.h; z++) for (let x = 0; x < this.field.w; x++) { const d = Math.hypot(x - u.x, z - u.z), i = this.field.i(x, z); if (d > 0 && d <= r && this.field.standAt(x, z) >= 0 && !t.has(i) && this.s.seen[i] && this.level.ground[z][x] !== 'i') out.push([x, z]); }
@@ -292,9 +293,9 @@ export class Fight {
       for (const m of hit) this.harm(m, p.dmg, u, { pierce: true });
     } else if (id === 'patch') { if (!this.powerTargets(u, id).includes(arg)) return []; pay(); const was = arg.state; arg.state = 'ok'; arg.steady = false; arg.hp = Math.min(arg.max, arg.hp + (was === 'down' ? 3 : p.heal)); if (was === 'down') arg.ap = 0; this.look(); this.ev.push({ t: 'heal', id: arg.id, by: u.id, hp: arg.hp, up: was === 'down', vis: [...this.s.vis] }); if (was === 'down') this.say(arg.id, 'back_up'); }
     else if (id === 'arc') { if (!this.powerTargets(u, id).includes(arg)) return []; const hit = this.arcChain(arg); pay(); this.ev.push({ t: 'arc', id: u.id, ids: hit.map(m => m.id) }); this.noise(u.x, u.z); for (const m of hit) this.harm(m, p.dmg, u, { stun: true, pierce: true }); }
-    else if (id === 'slip') { pay(); u.hid = true; this.ev.push({ t: 'status', id: u.id, what: 'slip' }); }
+    else if (id === 'slip') { pay(); u.hid = true; this.ev.push({ t: 'status', id: u.id, what: 'slip' }); this.say(u.id, 'slip'); }
     else if (id === 'guard') { pay(); u.guard = true; u.cut = []; this.ev.push({ t: 'status', id: u.id, what: 'guard' }); }
-    else if (id === 'mark') { if (!this.powerTargets(u, id).includes(arg)) return []; pay(); arg.mark = 2; this.ev.push({ t: 'status', id: arg.id, by: u.id, what: 'mark' }); }
+    else if (id === 'mark') { if (!this.powerTargets(u, id).includes(arg)) return []; pay(); arg.mark = 2; this.ev.push({ t: 'status', id: arg.id, by: u.id, what: 'mark' }); this.say(u.id, 'mark'); }
     else if (id === 'lunge') {
       const path = this.powerTargets(u, id).includes(arg) && this.lungeAt(u, arg); if (!path) return [];
       pay(); if (path.length) this.walk(u, path, { how: 'bolt' }); if (u.state === 'ok' && arg.state === 'ok' && Math.max(Math.abs(u.x - arg.x), Math.abs(u.z - arg.z)) <= 1) { this.ev.push({ t: 'cut', from: u.id, to: arg.id }); this.harm(arg, this.between(p.dmg) + mod(u, 'dmg') + (arg.mark ? T.markDmg : 0), u); if (u.bonus) this.spend(u, 0); }

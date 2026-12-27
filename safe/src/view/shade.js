@@ -47,6 +47,10 @@ const FRAG = (o) => `
       float s = dark(vW.xz + vWN.xz * 0.35); float g = dot(outgoingLight, vec3(0.3, 0.59, 0.11));
       outgoingLight = mix(vec3(g) * vec3(0.30, 0.38, 0.62) * (0.35 + s) + outgoingLight * 0.10 * vGlow, outgoingLight, smoothstep(0.25, 1.0, s));`}
     ${o.melt ? `
+    if (uHid > 0.01) {                        // slipped out of sight: a see-through, moonlit version of themselves
+      if (mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 1.0) discard;
+      outgoingLight = mix(outgoingLight, vec3(0.42, 0.62, 1.0) * (dot(outgoingLight, vec3(0.3, 0.59, 0.11)) * 1.3 + 0.22), 0.6);
+    }
     if (uMelt < 0.995) {                      // going to pieces: into the dark (uBurn 0) or into dust (uBurn 1). The eyes go last.
       float n = vnoise(vL.xy * 15.0 + vL.z * 11.0) * 0.65 + vnoise(vL.zy * 34.0 + vL.x * 9.0) * 0.35, m = uMelt * 1.3 - 0.15, eye = step(0.9, vGlow) * step(0.06, uMelt);
       if (n > m && eye < 0.5) discard;
@@ -58,15 +62,15 @@ const FRAG = (o) => `
 const share = (sh) => { for (const k in U) sh.uniforms[k] = U[k]; };
 export function toon(o = {}) {
   const m = new THREE.MeshToonMaterial({ vertexColors: o.map ? false : true, gradientMap: steps, map: o.map || null, side: o.side ?? THREE.FrontSide, transparent: !!o.transparent, opacity: o.opacity ?? 1 });
-  if (o.melt) m.melt = { uMelt: { value: 1 }, uBurn: { value: 0 } };
-  m.onBeforeCompile = sh => { share(sh); if (m.melt) Object.assign(sh.uniforms, m.melt); sh.vertexShader = VERT_HEAD + sh.vertexShader.replace('#include <project_vertex>', VERT); sh.fragmentShader = (o.melt ? 'uniform float uMelt, uBurn;\n' : '') + FRAG_HEAD + sh.fragmentShader.replace('#include <opaque_fragment>', FRAG(o)); };
+  if (o.melt) m.melt = { uMelt: { value: 1 }, uBurn: { value: 0 }, uHid: { value: 0 } };
+  m.onBeforeCompile = sh => { share(sh); if (m.melt) Object.assign(sh.uniforms, m.melt); sh.vertexShader = VERT_HEAD + sh.vertexShader.replace('#include <project_vertex>', VERT); sh.fragmentShader = (o.melt ? 'uniform float uMelt, uBurn, uHid;\n' : '') + FRAG_HEAD + sh.fragmentShader.replace('#include <opaque_fragment>', FRAG(o)); };
   m.customProgramCacheKey = () => 'toon' + JSON.stringify([!!o.ground, o.rim, o.noDark, !!o.map, !!o.melt]);
   return m;
 }
 // The ink line: the same shape again, a little fatter, drawn inside out
 export function ink(width = 0.016, color = 0x05060c, melt = null) {
   const m = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide });
-  m.onBeforeCompile = sh => { sh.uniforms.uInk = { value: width }; sh.uniforms.uFine = U.uFine; if (melt) { sh.uniforms.uMelt = melt.uMelt; sh.fragmentShader = 'uniform float uMelt;\n' + sh.fragmentShader.replace('void main() {', 'void main() { if (uMelt < 0.72) discard;'); } sh.vertexShader = 'attribute vec3 fat; uniform float uInk, uFine;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += fat * uInk * uFine;'); };
+  m.onBeforeCompile = sh => { sh.uniforms.uInk = { value: width }; sh.uniforms.uFine = U.uFine; if (melt) { sh.uniforms.uMelt = melt.uMelt; sh.uniforms.uHid = melt.uHid; sh.fragmentShader = 'uniform float uMelt, uHid;\n' + sh.fragmentShader.replace('void main() {', 'void main() { if (uMelt < 0.72 || (uHid > 0.01 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 1.0)) discard;'); } sh.vertexShader = 'attribute vec3 fat; uniform float uInk, uFine;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += fat * uInk * uFine;'); };
   m.customProgramCacheKey = () => 'ink' + !!melt; return m;
 }
 export const MAT = {};

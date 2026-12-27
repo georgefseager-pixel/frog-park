@@ -37,27 +37,26 @@ The badge is a shield with a stitched seam. Stitching can be the quiet motif thr
 
 George builds the cast. Nobody gets added, named or characterised without him.
 
-| | Rabbit | Frog |
-|---|---|---|
-| **Name** | Rae | Freddie Fraygill |
-| **Toy** | Rae Rabbit: a violent toddler who shouts her own name | Friggle Fraggle: a polite, gentlemanly spring-green frog |
-| **Character** | Alt, abrasive, quick to anger | Eton, a general's son, arrogant, and maddeningly good at his job |
-| **Role** | Breacher. Gets close and stays there. | Marksman. High ground and long shots. |
-| **Uniform** | Black and red. Two chunky metal devices on the headset are the ears. | Green. The goggles pushed up on his head are the eyes. |
-| **Off duty** | Goth and punk: battered leather, a holey striped mohair jumper, and two long locks of hair, pink inside, that hang like ears | An old green cable-knit, darned at the elbow, coral tie, a smiley badge |
-| **Powers** | **Bolt** (a free run) and **Thump** (stamps the road apart) | **Leap** (over anything, onto roofs) and **After you** (gives up an action so a teammate gets one) |
-| **Always on** | **Seeing red**: her first kill each turn gives her an action back | **Vantage**: better from high ground |
-| **The toy in it** | When she bolts, somebody shouts "RAE!" down the radio after her. | His best power is good manners. |
+| | Rabbit | Frog | Wasp |
+|---|---|---|---|
+| **Name** | Rae | Freddie Fraygill | Beatrix Kindley |
+| **Toy** | Rae Rabbit: a violent toddler who shouts her own name | Friggle Fraggle: a polite, gentlemanly spring-green frog | Bee Kind: a crochet bee, yellow and black, with white wings and button eyes |
+| **Character** | Alt, abrasive, quick to anger | Eton, a general's son, arrogant, and maddeningly good at his job | Soft-spoken, polite, looks after everybody. Has never raised her voice, and is the last thing a lot of moths don't see |
+| **Role** | Breacher. Gets close and stays there. | Marksman. High ground and long shots. | Scout. Finds them first, and everybody else hits them harder. Easily hurt. |
+| **Uniform** | Black and red. Two chunky metal devices on the headset are the ears. | Green. The goggles pushed up on his head are the eyes. | Black, with yellow edges and warning stripes. Two high buns, a honeycomb of small plates, and a white cloak in two halves that hangs like folded wings. A crochet flower on the strap. |
+| **Off duty** | Goth and punk: battered leather, a holey striped mohair jumper, and two long locks of hair, pink inside, that hang like ears | An old green cable-knit, darned at the elbow, coral tie, a smiley badge | A fine-knit yellow cardigan, a white blouse with a big round collar, a black pleated skirt, and a mug of tea |
+| **Powers** | **Bolt** (a free run) and **Thump** (stamps the road apart) | **Leap** (over anything, onto roofs) and **After you** (gives up an action so a teammate gets one) | **Slip** (can't be seen until she attacks) and **Mark** (everybody hits it more easily, and harder) |
+| **Always on** | **Seeing red**: her first kill each turn gives her an action back | **Vantage**: better from high ground | **Light feet**: reaction shots at her are half as likely to hit |
+| **The toy in it** | When she bolts, somebody shouts "RAE!" down the radio after her. | His best power is good manners. | Be kind. She is, to everybody but moths. |
 
 ### The stand-ins
 
-A run needs more people than it starts with, or nobody dying would matter. So there are six stand-ins, **Three** to **Eight**. They are a number, a helmet with the visor down, and a set of powers. They have no names or characters, because those are George's to give. Any of these sets can go to anybody, or be thrown away.
+A run needs more people than it starts with, or nobody dying would matter. So there are five stand-ins: **Three**, **Four**, **Six**, **Seven** and **Eight**. They are a number, a helmet with the visor down, and a set of powers. They have no names or characters, because those are George's to give. Any of these sets can go to anybody, or be thrown away.
 
 | | Job | Powers | Always on |
 |---|---|---|---|
 | **Three** | Guardian | **Barrier** (a wall of light), **Frag** | Good reaction shots |
 | **Four** | Field tech | **Patch up**, **Arc** (lightning that jumps between moths) | Stops bleeding from a distance |
-| **Five** | Scout | **Slip** (can't be seen), **Mark** (everybody hits it more easily, and harder) | Hard to hit while moving |
 | **Six** | Vanguard | **Lunge** (runs in with a blade, never misses), **Guard** (cuts anything that comes close) | Bites hurt less |
 | **Seven** | Signals | **Swap** (trades places with anybody in sight), **Flare** (lights up part of the street) | Sees further |
 | **Eight** | Engineer | **Salvo** (one shot at everything in sight), **Mine** | Reloads for free |
@@ -84,6 +83,7 @@ This part is built. All the numbers live in `src/data/`, so they're quick to cha
 - **Turns.** Everybody on your side goes, then everything on theirs. Each person has 2 actions. Moving costs 1 (blue tiles) or 2 (amber tiles). Firing ends that person's turn.
 - **Cover.** Low cover takes 20 off a shot's chance, high cover takes 40, and bracing takes off 20 more. It only works from the side it's on. Get round it and the shot is likelier to be critical.
 - **Seeing.** People see 10 tiles, round corners but not through walls. When you spot something new it scatters for cover, and then you finish your move.
+- **Somebody down.** The squad can step over a fallen teammate but not stop on them, so nobody gets shut in behind a body. Moths have to go round.
 - **Losing sight.** A moth that slips out of view breaks up into the dark, eyes last, and leaves a faint shape marked "Last seen". The shape stays until you can see that spot again, or the moth itself.
 - **Overwatch.** Hold your shot for the first thing that moves.
 - **High ground.** 15 better aim. The bus and the van roof both count.
@@ -126,7 +126,7 @@ This part is built, except for anything marked "later".
 
 - **Eight nights.** Each night there are three calls, in three districts, and you can answer one. The other two districts lose a light. A district has three lights, and at none it goes dark.
 - **The last night** is at the nest, in the middle of the city. Every district that has gone dark makes it harder.
-- **Four to start.** At random from the eight, always with at least one of Rae and Freddie, and the other one first in line to join. Some jobs pay in a new person.
+- **Four to start.** At random from the eight, always with at least one of Rae, Freddie and Beatrix, and another of them first in line to join. Some jobs pay in a new person.
 - **Dead is dead** for that run. In the next one, everybody is alive again.
 - **Wounds last.** Anybody who goes down and is saved comes back with a wound: cracked ribs, a bad arm, a bad leg or blurred sight. It takes a few nights to heal, fewer for people who stay behind.
 - **Experience.** People get steadier, tougher and better shots the more fights they come back from.

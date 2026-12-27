@@ -1,4 +1,4 @@
-// The squad. Rae and Frog are cast. Three and Four are stand-ins with their visors down until George casts them.
+// The squad. Rae, Freddie and Beatrix are cast. The numbered ones are stand-ins with their visors down until George casts them.
 export const SQUAD = {
   rabbit: {
     callsign: 'Rabbit', name: 'Rae', full: 'Rae', role: 'Breacher', color: '#ff4d5e', cast: true,
@@ -13,7 +13,7 @@ export const SQUAD = {
     bio: "The General's son. Everybody was ready to hate him, and then they saw him shoot.",
   },
   three: {
-    callsign: 'Three', name: 'Three', full: 'Not cast yet', role: 'Guardian', color: '#ffb02e', cast: false,
+    callsign: 'Three', name: 'Three', full: 'Not cast yet', role: 'Guardian', color: '#a88bff', cast: false,
     hp: 9, move: 5, aim: 70, weapon: 'lmg', powers: ['barrier', 'frag'],
     passive: { id: 'steady', name: 'Steady', text: 'Reaction shots are as accurate as ordinary ones.' },
     bio: 'File sealed.',
@@ -24,11 +24,11 @@ export const SQUAD = {
     passive: { id: 'medic', name: 'Medic', text: 'Stops a teammate bleeding out from 5 tiles away.' },
     bio: 'File sealed.',
   },
-  five: {
-    callsign: 'Five', name: 'Five', full: 'Not cast yet', role: 'Scout', color: '#ff7ac8', cast: false,
+  wasp: {
+    callsign: 'Wasp', name: 'Beatrix', full: 'Beatrix Kindley', role: 'Scout', color: '#ffe433', cast: true,
     hp: 6, move: 7, aim: 72, weapon: 'pistols', powers: ['slip', 'mark'],
-    passive: { id: 'light', name: 'Light feet', text: 'Reaction shots at them are half as likely to hit.' },
-    bio: 'File sealed.',
+    passive: { id: 'light', name: 'Light feet', text: 'Reaction shots at her are half as likely to hit.' },
+    bio: 'Learns how everybody takes their tea. Nobody has ever heard her raise her voice, or heard her coming.',
   },
   six: {
     callsign: 'Six', name: 'Six', full: 'Not cast yet', role: 'Vanguard', color: '#dfe6f5', cast: false,

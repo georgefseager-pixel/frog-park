@@ -23,6 +23,12 @@ export const pill = (r, l, n = 8) => memo(`p${r},${l},${n}`, () => new THREE.Cap
 export const ring = (r, t, n = 16, arc = Math.PI * 2) => memo(`t${r},${t},${n},${arc}`, () => new THREE.TorusGeometry(r, t, 6, n, arc).toNonIndexed());
 // a flat shape from [x, y] points, given a thickness (front faces +z)
 export const slab = (pts, t = 0.04) => { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(...p))); const g = new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false }); g.translate(0, 0, -t / 2); return g.index ? g.toNonIndexed() : g; };
+// one half of a cloak: a rounded panel hanging from the origin, bellied out behind (-z). lean: how far the bottom swings to +x
+export const drape = (w, h, lean = 0, t = 0.012) => memo(`d${w},${h},${lean},${t}`, () => {
+  const n = 6, m = 11, at = (i, j, back) => { const u = i / n * 2 - 1, v = Math.sin(j / m * Math.PI / 2), half = w / 2 * Math.min(1, 0.5 + v * 1.15) * Math.sqrt(Math.max(0.03, 1 - Math.max(0, (v - 0.6) / 0.4) ** 2)), fold = Math.sin(u * 5 + v * 2) * 0.012 * v; return new THREE.Vector3(u * half + lean * v * v, -h * v, -0.09 * Math.sin(v * 2.4) - 0.045 * (1 - u * u) * v + fold - (back ? t : 0)); }, pos = [], tri = (...p) => p.forEach(q => pos.push(q.x, q.y, q.z));
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) for (const back of [false, true]) { const [a, b, c, d] = [at(i, j, back), at(i + 1, j, back), at(i + 1, j + 1, back), at(i, j + 1, back)]; if (back) { tri(a, b, c); tri(a, c, d); } else { tri(a, c, b); tri(a, d, c); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
+});
 export const spin = (pts, n = 12) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), n).toNonIndexed();
 
 const M = new THREE.Matrix4(), N = new THREE.Matrix3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), v = new THREE.Vector3(), C = new THREE.Color();
