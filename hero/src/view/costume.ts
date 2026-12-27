@@ -1,6 +1,6 @@
 import type { Graphics } from 'pixi.js';
 import { FACE, HATS, LOOKS, type Look, type LookId, type Shape, type Top } from '../looks';
-import { drawFigure, flatOut, onChest, onHead, pose, type Drawn, type Pose, type Skin } from './figure';
+import { drawFigure, flatOut, onChest, onHead, pose, showsBehind, type Drawn, type Pose, type Skin } from './figure';
 /** What's sewn on to each costume: boots, gloves, and whatever he thought would look good on the front. */
 type At = (u: number, v: number) => [number, number];
 const mix = (a: number, b: number, t: number) => { const f = (s: number) => Math.round(((a >> s) & 255) + (((b >> s) & 255) - ((a >> s) & 255)) * t) << s; return f(16) | f(8) | f(0); };
@@ -185,8 +185,13 @@ class Paper {
   stroke(o: { width: number; color: number; cap?: string; join?: string; alpha?: number }) { this.out += `<path d="${this.d || this.last}" fill="none" stroke="${this.hex(o.color)}" stroke-width="${this.n(o.width)}" stroke-linecap="${o.cap ?? 'butt'}" stroke-linejoin="round"${o.alpha !== undefined ? ` opacity="${o.alpha}"` : ''}/>`; this.d = ''; return this; }
 }
 /** Whatever's on his head. `sw`: how far on its ribbons are. */
-export function topOn(g: Graphics, at: At, q: { cape: number; shade: number; base: number }, top: Top | '', L: number, Q: number, sw: number, hot: boolean) {
-  const { cape, shade, base } = q, shp = (c: number, ...p: [number, number][]) => g.poly(p.flatMap(([a, b]) => at(a, b))).fill(c), hi = (c: number, a = 0.22) => mix(c, 0xffffff, a * L), lo = (c: number) => mix(c, 0x05070e, 0.28);
+export function topOn(g: Graphics, at: At, q: { cape: number; shade: number; base: number }, top: Top | '', L: number, Q: number, sw: number, hot: boolean, rear = false) {
+  const { cape, shade, base } = q, shp = (c: number, ...p: [number, number][]) => rear && !showsBehind(Math.min(...p.map((o) => o[0])), Math.max(...p.map((o) => o[1]))) ? g : g.poly(p.flatMap(([a, b]) => at(a, b))).fill(c), hi = (c: number, a = 0.22) => mix(c, 0xffffff, a * L), lo = (c: number) => mix(c, 0x05070e, 0.28);
+  if (rear) { // the back of a mask, a hood or a head of hair
+    const l = top in HATS ? HATS[top as Shape][0] : undefined, tone = (k: number | 'c' | 'd' | 's') => (typeof k === 'number' ? mix(mix(k, 0x05070e, 0.55), k, L) : k === 'c' ? cape : k === 'd' ? shade : base), full = top === 'hood' ? cape : top === 'goggles' || top === 'visor' ? shade : l && Math.min(...l[1].map((o) => o[1])) < 0 ? tone(l[0]) : undefined;
+    if (full !== undefined) g.circle(...at(0, 0.03), 0.152 * Q).fill(full); if (top === 'goggles') { g.circle(...at(0, 0.2), 0.05 * Q).fill(cape); for (const u of [-0.08, 0, 0.08]) g.moveTo(...at(u, 0.05)).lineTo(...at(u * 0.8, 0.165)).stroke({ width: 0.013 * Q, color: lo(shade) }); g.moveTo(...at(-0.14, 0.02)).lineTo(...at(0.14, 0.02)).stroke({ width: 0.034 * Q, color: 0x20242e }); }
+    if (top === 'ears') for (const k of [-1, 1]) shp(base, [-0.13, 0.05], [k * 0.12 - 0.02, 0.26], [0.13, 0.05]); if (['visor', 'goggles', 'ears', 'dial'].includes(top)) { if (top === 'dial') g.circle(...at(0, 0.02), 0.19 * Q).fill(cape); return; }
+  }
   if (top === 'hood') { shp(lo(cape), [0.02, 0.17], [0.1, 0.17], [0.065, 0.075], [0.045, -0.06], [-0.01, -0.05]); shp(cape, [-0.1, -0.16], [-0.2, 0], [-0.17, 0.17], [-0.03, 0.25], [0.1, 0.18], [0.035, 0.09], [0.02, -0.06]); shp(hi(cape), [-0.14, 0.155], [-0.03, 0.22], [0.06, 0.18], [-0.02, 0.19]); }
   if (top === 'cowl') { shp(base, [-0.12, 0.05], [-0.15, 0.25], [-0.02, 0.12]); shp(base, [0.0, 0.1], [0.045, 0.235], [0.095, 0.075]); shp(cape, [-0.125, 0.09], [-0.145, 0.21], [-0.06, 0.13]); }
   if (top === 'ears') { shp(base, [-0.13, 0.06], [-0.14, 0.27], [-0.01, 0.12]); shp(hi(base, 0.4), [-0.105, 0.1], [-0.122, 0.22], [-0.04, 0.125]); shp(base, [0, 0.1], [0.055, 0.26], [0.105, 0.07]); shp(hi(base, 0.35), [0.1, 0.015], [0.19, -0.03], [0.17, -0.075], [0.09, -0.085]); g.circle(...at(0.182, -0.028), 0.022 * Q).fill(mix(0x05070e, 0x1a1218, L)); }

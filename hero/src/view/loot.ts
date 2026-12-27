@@ -1,7 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
 import { clamp, lerp } from '../sim/geom';
 import type { World } from '../sim/sim';
-import { onChest, onHead, type Drawn, type Pose } from './figure';
+import { behind, onChest, onHead, type Drawn, type Pose } from './figure';
 import { Draw } from './furniture';
 import { S } from './scale';
 /** What you came for. Each is drawn from the middle of its base, in metres, a size up from life so it reads on a phone. */
@@ -167,9 +167,9 @@ export class Swag {
   draw(w: World, d: Drawn, p: Pose, f: number, Q: number, dt: number, time: number, tall: number, box: [number, number] | null, tint: number, alpha: number) {
     const had = this.had; this.had = [...w.items]; w.items.forEach((on, i) => { if (on && prize(w, i) && !had?.[i]) this.got = { i, t: had ? 0 : 9, x: w.lv.items![i].x, y: w.lv.items![i].y - shelf(nameOf(w, i)) }; }); if (this.got && !w.items[this.got.i]) this.got = null; // or you wound it back
     const q = this.got; this.strap.clear(); this.thing.clear(); if (!(this.root.visible = !!q)) return; const what = nameOf(w, q!.i), it = piece(what), at = onHead(d, p, f, Q), V = onChest(d, f, Q); q!.t += dt; const k = clamp(q!.t / 0.75, 0, 1), body = Math.atan2(d.neck[0] - d.hip[0], d.hip[1] - d.neck[1]);
-    let mid = -it.h / 2, size = Math.min(0.52, 0.46 / it.h), to = V(-0.33, 0.6), turn = body; if (it.wear === 'head') { const a = at(0, tall), b = at(0, tall + 0.3); mid = -0.17; size = 0.43; to = a; turn = Math.atan2(b[0] - a[0], a[1] - b[1]); if (box) { to = [box[0], box[1]]; turn = 0; } } else if (it.wear === 'face') { const a = at(0, 0), b = at(0, 0.3); mid = -0.53; size = 0.46; to = at(0.01, 0); turn = Math.atan2(b[0] - a[0], a[1] - b[1]); } else if (it.wear === 'neck') { mid = -0.5; size = 0.62; to = V(0.03, 0.93); } else if (it.bag) mid = -0.36;
+    let mid = -it.h / 2, size = Math.min(0.52, 0.46 / it.h), to = V(-0.33, 0.6), turn = body; if (it.wear === 'head') { const a = at(0, tall), b = at(0, tall + 0.3); mid = -0.17; size = 0.43; to = a; turn = Math.atan2(b[0] - a[0], a[1] - b[1]); if (box) { to = [box[0], box[1]]; turn = 0; } } else if (it.wear === 'face') { const a = at(0, 0), b = at(0, 0.3); mid = -0.53; size = 0.46; to = at(0.01, 0); turn = Math.atan2(b[0] - a[0], a[1] - b[1]); } else if (it.wear === 'neck') { mid = -0.5; size = 0.62; to = V(0.03, 0.93); } else if (it.bag) mid = -0.36; const rear = behind(p); if (rear) { turn = 0; if (it.wear === 'face') { this.root.visible = false; return; } if (!it.wear) to = [(d.neck[0] + d.hip[0]) / 2, (d.neck[1] + d.hip[1]) / 2]; }
     if (box && it.wear !== 'head' && k >= 1) { this.root.visible = false; return; } const G = this.thing, up: [number, number] = [d.head[0], d.head[1] - 0.75 * S], u = k < 0.5 ? 1 - (1 - k * 2) ** 3 : ((k - 0.5) * 2) ** 2.2, from = k < 0.5 ? [q!.x * S, (q!.y + mid) * S] : up, end = k < 0.5 ? up : to, big = (size * Q) / S;
     G.pivot.set(0, mid * S); G.position.set(lerp(from[0], end[0], u), lerp(from[1], end[1], u)); G.scale.set(k < 0.5 ? lerp(1, 1.08, u) : lerp(1.08, big, u)); G.rotation = k < 0.5 ? 0 : turn * u; G.tint = this.strap.tint = k < 1 ? 0xffffff : tint; this.root.alpha = alpha; loose(new Draw(G), what, time, k >= 0.5); if (k > 0.3 && k < 0.7) new Pen(new Draw(G), 0, mid).glint(0, 0, 0.42, Math.sin(((k - 0.3) / 0.4) * Math.PI));
-    if (!it.wear && k >= 1 && !box) { const a = V(-0.12, 0.97), b = V(0.15, 0.2); this.strap.moveTo(...a).lineTo(...b).stroke({ width: 0.06 * Q, color: INK, cap: 'round' }).moveTo(...a).lineTo(...b).stroke({ width: 0.035 * Q, color: 0x9a6a42, cap: 'round' }); }
+    if (!it.wear && k >= 1 && !box && !rear) { const a = V(-0.12, 0.97), b = V(0.15, 0.2); this.strap.moveTo(...a).lineTo(...b).stroke({ width: 0.06 * Q, color: INK, cap: 'round' }).moveTo(...a).lineTo(...b).stroke({ width: 0.035 * Q, color: 0x9a6a42, cap: 'round' }); }
   }
 }

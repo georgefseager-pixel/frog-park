@@ -5,7 +5,7 @@ import { lordly, shielded, watched } from '../sim/lord';
 import { FACE, HATS, LOOKS as COSTUMES, worn, type LookId, type Look as Costume, type Shape } from '../looks';
 import { steady, threatTime } from '../sim/rep';
 import { AlphaFilter, Application, Container, Graphics, Sprite, Text } from 'pixi.js';
-import type { Kind, Level } from '../sim/level';
+import { RUNGS, type Kind, type Level } from '../sim/level';
 import { clamp, lerp } from '../sim/geom';
 import { T } from '../sim/tuning';
 import { POWERS, TIN, type PowerId } from '../sim/powers';
@@ -36,7 +36,7 @@ import { drawWolf, lope } from './wolf';
 import { BUNDLE, ceiling } from '../sim/stow';
 import { cocoon, net, pole } from './stow';
 import { drawGlare, drawGoat, look0, type Look as Nanny } from './goat';
-import { drawFigure, flatOut, onHead, pose, type Drawn, type Pose, onSlope } from './figure';
+import { behind, drawFigure, flatOut, nape, onHead, pose, type Drawn, type Drape, type Pose, onSlope } from './figure';
 import { eyes, fit, lit, topOn } from './costume';
 import { Famous } from './famous';
 import { DOES, Kits, creep, kneel, rushing, still as poised, type KitView } from './kit';
@@ -49,7 +49,7 @@ import type { Thud } from './ragdoll';
 import { Impacts, Mount } from './impact';
 import { ARMED, bones, broken, Flair, HELD, LONG, MID, type Around } from './flair';
 import { coastPose, drawArm, drawChair, drawSoul, drawTank, sitPose } from './chair';
-import { BALL, batAt, batPose, body, bracePose, cadence, catchPose, climbPose, dazePose, drive, fallPose, getUp, hangPose, heavePose, jolt, leapPose, mantlePose, mixPose, pace, poundPose, prone, ridePose, risePose, skidPose, strikePose, tacklePose, tumble, walkPose, type Body } from './motion';
+import { BALL, batAt, batPose, body, bracePose, cadence, catchPose, climbPose, rungPose, dazePose, drive, fallPose, getUp, hangPose, heavePose, jolt, leapPose, mantlePose, mixPose, pace, poundPose, prone, ridePose, risePose, skidPose, strikePose, tacklePose, tumble, walkPose, type Body } from './motion';
 
 interface Bit { k: 'wet' | 'glass' | 'dust' | 'drop' | 'spark' | 'wood' | 'helm' | 'arm' | 'carton' | 'hat'; x: number; y: number; vx: number; vy: number; t: number; max: number; s: number; r: number; vr: number; floor: number; /** Whose it is, if he'll want it back. */ own?: number; /** Gone under. */ sunk?: boolean; /** Behind everybody. */ low?: boolean; /** Out of an extinguisher. */ foam?: boolean; /** How long you've had to look at it, by your own watch. */ a?: number; /** What it was made of. */ col?: number; /** Whose hat. */ hat?: Outfit; id?: number; f?: number }
 interface Ring { x: number; y: number; r: number; t: number; what: string }
@@ -330,6 +330,8 @@ export class Scene {
   private pool(x: number, y: number, r: number) { this.stains.ellipse(x * S, (y + 0.02) * S, r * S, 0.045 * S).fill({ color: 0x5a0f1c, alpha: 0.9 }); }
 
   /** How much the stairs rise ahead of somebody on them. */
+  /** On a ladder, back to you; letting go with one hand and turning round if he's shooting. */
+  private rungs(w: World, i: number, q: { py: number; y: number }, aiming = false): Pose { const f = w.lv.stairs[i], h = f.y0 - lerp(q.py, q.y, this.al); if (h > (f.y0 - f.y1) * RUNGS) return pose({ hip: [0, 0.84], neck: [0.06, 1.36], head: [0.11, 1.55], hl: [-0.12, 0.92], hr: [0.24, 1.0], fl: [-0.14, 0], fr: [0.16, 0.08] }); /* up, and off the side */ return aiming ? climbPose(-h) : rungPose(h); }
   private rise(w: World, i: number, f: number) { const s = w.lv.stairs[i]; return s && !s.ladder ? clamp((s.y0 - s.y1) / (s.x1 - s.x0), -1.2, 1.2) * f : 0; }
   /** Which way he's seen to be facing, this instant. */
   private round(r: Rig, f: number) { return r.th === undefined ? f : Math.cos(r.th); }
@@ -374,7 +376,7 @@ export class Scene {
     if (g.st === 'threat') return pose({ neck: [0.05, 1.42], hr: [0.44, 0.98], hl: [0.36, 0.74], fl: [-0.2, 0], fr: [0.22, 0] });
     if (g.tail && g.mind <= 0) return this.shady(w, g, r); { const k = this.batting(w, g); if (k >= 0) return batPose(k); }
     if (g.kind === 'look' && g.st === 'fight' && !g.radioed) return pose({ hr: [0.16, 1.55], hl: [0.4, 1.2] });
-    if (g.stair >= 0 && w.lv.stairs[g.stair].ladder) return climbPose(g.y); const p = g.stair >= 0 ? onSlope(walkPose(r.ph, pace(r.v)), this.rise(w, g.stair, g.f)) : g.moving ? walkPose(r.ph, pace(r.v)) : this.idle(g);
+    if (g.stair >= 0 && w.lv.stairs[g.stair].ladder) return this.rungs(w, g.stair, g, g.aimT > 0.05); const p = g.stair >= 0 ? onSlope(walkPose(r.ph, pace(r.v)), this.rise(w, g.stair, g.f)) : g.moving ? walkPose(r.ph, pace(r.v)) : this.idle(g);
     if (g.braced > 0 && g.st === 'fight' && g.stair < 0 && !g.moving) { p.hip = [p.hip[0] - 0.05, 0.79]; p.neck = [p.neck[0] + 0.05, p.neck[1] - 0.13]; p.head = [p.head[0] + 0.07, p.head[1] - 0.14]; p.fl = [-0.38, 0]; p.fr = [0.33, 0]; } // feet planted: he's ready for the next one
     if (g.kind === 'thug') { p.hr = [p.hr[0] + 0.05, p.hr[1] + 0.1]; return p; }
     if (g.kind === 'look' && g.st === 'calm' && !g.moving) { p.hr = [0.24, 1.62]; p.hl = [0.27, 1.6]; return p; }
@@ -478,7 +480,7 @@ export class Scene {
     if (q.st === 'safe' && (w.lv.out?.road || w.lv.out?.rail)) { if (!q.t) return pose({ hip: [0, 0.72], neck: [0.06, 1.22], head: [0.12, 1.42], hl: [-0.38, 1.5], hr: [0.42, 1.56], fl: [-0.24, 0.2], fr: [0.26, 0.34] }); return q.t < 1.2 ? pose({ rot: q.out * 9, hip: [0, 0.5], neck: [0.2, 0.9], head: [0.3, 1.02], hl: [0.4, 0.6], hr: [0.42, 0.5], fl: [0.2, 0.25], fr: [0.3, 0.12] }) : pose({ hr: [0.3, 1.8], hl: [-0.2, 0.8] }); }
     if (q.busy > 0) { const k = Math.sin(this.time * 17) * 0.05; return pose({ hip: [-0.14, 0.5], neck: [0.12, 0.94], head: [0.24, 1.1], hl: [0.44 + k, 0.62], hr: [0.48 - k, 0.52], fl: [-0.32, 0], fr: [0.18, 0] }); }
     if (q.hide) return pose({ hip: [-0.1, 0.4], neck: [0.12, 0.8], head: [0.2, 0.92], hl: [0.26, 1.0], hr: [0.2, 1.06], fl: [-0.2, 0], fr: [0.18, 0] });
-    if (q.stair >= 0 && w.lv.stairs[q.stair].ladder) return climbPose(q.y); return q.stair >= 0 ? onSlope(walkPose(r.ph, 0.6), this.rise(w, q.stair, this.round(r, q.f))) : q.moving ? walkPose(r.ph, pace(r.v)) : pose();
+    if (q.stair >= 0 && w.lv.stairs[q.stair].ladder) return this.rungs(w, q.stair, q); return q.stair >= 0 ? onSlope(walkPose(r.ph, 0.6), this.rise(w, q.stair, this.round(r, q.f))) : q.moving ? walkPose(r.ph, pace(r.v)) : pose();
   }
   /** Standing about is a job like any other: now and then a man checks his watch, stretches or scratches. */
   /** Him behind you: reading, tiptoeing, hurrying with one hand on his hat, or about to hit you. */
@@ -539,7 +541,7 @@ export class Scene {
     { const q = held(h, w.x.bee, t); if (q) { this.move = 'held' + h.tow; return q; } }
     if (w.k.scope && h.st !== 'dead') { this.move = 'scope'; return kneel(Math.asin(clamp(-this.kits.along(w)[1], -1, 1)), +(h.st === 'air')); } if (w.k.run) { this.move = 'rush'; return rushing(t); } if (w.k.fall && h.st === 'ground' && Math.abs(h.vx) < 1) { this.move = 'poised'; return poised(clamp(0.2 - w.k.fall.t, 0, 0.2) * 5); }
     if (w.k.knelt >= 0 && h.st === 'ground') { this.move = 'captive'; return captive(t); } if (w.k.drift > 0 && h.st === 'air') { this.move = 'adrift'; return weightless(t, h.vx, h.vy); }
-    if (h.st === 'stairs' && w.lv.stairs[h.stair]?.ladder && h.sham <= 0 && !h.soul) return climbPose(h.y);
+    if (h.st === 'stairs' && w.lv.stairs[h.stair]?.ladder && h.sham <= 0 && !h.soul) return this.rungs(w, h.stair, h);
     if (w.k.tail && this.rigs[w.k.tail.id]) { this.move = 'creep'; const p = creep(this.rigs[w.k.tail.id].ph, Math.abs(h.vx), t); return h.st === 'stairs' ? onSlope(p, this.rise(w, h.stair, this.round(r, h.f))) : p; }
     if (w.place?.sw === 1) return pose({ rot: -1.3 - w.place.swt * 10.5, hip: [0, 0.42], neck: [0.16, 0.86], head: [0.25, 1.0], hl: [-0.3, 1.12], hr: [0.5, 0.98], fl: [-0.26, 0.08], fr: [0.3, 0.02] });
     if (w.place?.sw === 2) { const k = clamp(w.place.swt / w.place.swd, 0, 1); return pose({ rot: (1 - k) * 0.5, hip: [-0.1, 0.62], neck: [0.02, 1.16], head: [0.07, 1.35], hr: [0.5, 1.5 + k * 0.1], hl: [-0.34, 1.12], fl: [-0.5, 0.16], fr: [-0.26, 0.02] }); }
@@ -769,7 +771,7 @@ case 'hang': return hangPose(h.x * h.f);
         if (e.kind === 'shot' && e.st === 'calm') { ux = e.f * 0.75; uy = -0.66; }
         const gun = e.kind === 'snipe'; if (gun) { const a = e.st === 'fight' && e.adx ? Math.atan2(e.ady, Math.abs(e.adx)) : e.moving ? 0.9 : who.scan; ux = Math.cos(a) * e.f; uy = Math.sin(a); }
         { const side = e.f < 0 ? -1 : 1, to = Math.atan2(uy, ux * side), was = r.arm ?? to, d = Math.atan2(Math.sin(to - was), Math.cos(to - was)); r.arm = was + d * (hit > 0.74 ? 1 : 1 - Math.exp(-gdt * (hit >= 0 ? 22 : aiming ? 30 : 13))); ux = Math.cos(r.arm) * side; uy = Math.sin(r.arm); }
-        const m = Math.hypot(ux, uy) || 1, L = 0.62; ux /= m; uy /= m; if (hit > 0.8 && hit < 1.6) this.hit2.streak('b' + e.id, X / S + ux * L, Y / S + uy * L, 0.13, 0xffffff);
+        const m = Math.hypot(ux, uy) || 1, L = 0.62; ux /= m; uy /= m; if (behind(r.p)) { const long = e.kind !== 'gun'; if (e.kind !== 'look' || e.radioed) weapon(g, HELD[e.kind], d.hip[0] + (long ? 0.13 : 0.05) * S, d.hip[1] - (long ? 0.02 : 0.03) * S, long ? -0.42 : 0.1, long ? -0.9 : 0.99, 1); continue; } /* across his back, or down it */ if (hit > 0.8 && hit < 1.6) this.hit2.streak('b' + e.id, X / S + ux * L, Y / S + uy * L, 0.13, 0xffffff);
         if (e.kind !== 'look' || e.radioed) weapon(g, HELD[e.kind], X, Y, ux, uy, e.f); else if (e.st !== 'calm') { const D2 = new Draw(g), a = X / S, b = Y / S, on = e.st === 'fight'; D2.rr(a - 0.045, b - 0.13, 0.09, 0.19, 0.02, 0x1a1d28).r(a - 0.025, b - 0.1, 0.05, 0.05, 0x59647c).l([a + 0.025, b - 0.12, a + 0.03, b - 0.3], 0.016, 0x1a1d28).c(a + 0.03, b - 0.31, 0.02, on ? 0xff3b4e : 0x59647c); if (on) for (const k of [0, 0.5]) { const t = (this.time * 1.6 + k) % 1; D2.o(a + 0.03, b - 0.31, 0.08 + t * 0.4, 0.02, 0xff3b4e, (1 - t) * 0.8); } }
       }
       if ((this.heaved.get(e.id) ?? 9) < 0.2) continue; // got his hands full
@@ -914,11 +916,11 @@ case 'hang': return hangPose(h.x * h.f);
     }
     const ox = ax - pts[0].x, oy = ay - pts[0].y, l: number[] = [], q: number[] = [], mid: number[] = [];
     pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, m = Math.hypot(dx, dy) || 1, wd = (0.07 + i * 0.03 + Math.sin(this.time * 6 - i * 0.9) * 0.012 * i * 0.6) * Z, k = 1 - i / pts.length, X = (p.x + ox * k) * S, Y = (p.y + oy * k) * S; l.push(X + (dy / m) * wd * S, Y - (dx / m) * wd * S); q.unshift(X - (dy / m) * wd * S, Y + (dx / m) * wd * S); mid.push(X, Y); });
-    const wings = h.glide > 0 && h.st === 'air', hide = (h.guise > 0 && !dead) || wings; if (wings) { const K = (a: number, b: number) => [(ax + a * f) * S, (ay - b) * S], fl = Math.sin(this.time * 14) * 0.04; for (const [k, c] of [[-1, shade], [1, cape]] as const) g.poly([K(0.16, 0), K(-0.1, 0.34 * k + 0.12), K(-0.75, 0.72 * k + 0.16 + fl), K(-0.72, 0.4 * k + 0.1), K(-1.12, 0.36 * k + 0.1 + fl), K(-0.92, 0.1), K(-0.5, -0.02)].flat()).fill(c).stroke({ width: 3, color: c, join: 'round' }); } else if (!hide) g.poly([...l, ...q]).fill(cape).stroke({ width: 2, color: cape, join: 'round' });
+    const wings = h.glide > 0 && h.st === 'air', rear = behind(r.p) && !dead, drape: Drape | undefined = rear && h.guise <= 0 ? { c: cape, d: shade, long: wear.short ?? 1, sway: clamp(((pts[pts.length - 1].x - ax) * 0.18), -0.06, 0.06) + Math.sin(this.time * 2.1) * 0.012 - r.p.neck[0], stripe: wear.stripe } : undefined, hide = (h.guise > 0 && !dead) || wings || rear; if (wings) { const K = (a: number, b: number) => [(ax + a * f) * S, (ay - b) * S], fl = Math.sin(this.time * 14) * 0.04; for (const [k, c] of [[-1, shade], [1, cape]] as const) g.poly([K(0.16, 0), K(-0.1, 0.34 * k + 0.12), K(-0.75, 0.72 * k + 0.16 + fl), K(-0.72, 0.4 * k + 0.1), K(-1.12, 0.36 * k + 0.1 + fl), K(-0.92, 0.1), K(-0.5, -0.02)].flat()).fill(c).stroke({ width: 3, color: c, join: 'round' }); } else if (!hide) g.poly([...l, ...q]).fill(cape).stroke({ width: 2, color: cape, join: 'round' });
     if (!hide) g.moveTo(mid[0], mid[1]); if (!hide) for (let i = 2; i < mid.length; i += 2) g.lineTo(mid[i], mid[i + 1]); if (!hide && wear.stripe) { for (const i of [2, 5]) if (l[i * 2 + 2] !== undefined) { const n = l.length / 2; g.moveTo(l[i * 2], l[i * 2 + 1]).lineTo(q[(n - 1 - i) * 2], q[(n - 1 - i) * 2 + 1]); } g.stroke({ width: 0.07 * Q, color: shade }); } else if (!hide) g.stroke({ width: 0.07 * S, color: shade, alpha: 0.7, join: 'round' });
     const blink = !this.cine && h.inv > 0 && Math.floor(this.time * 18) % 2 === 0 && !dead && !w.place?.sw, base = blink ? 0xffffff : mix(...wear.suit, L);
     if (h.guise > 0 && !dead) this.garbed = this.garb(w); else if (this.garbed) { const o = this.garbed; this.garbed = null; if (!w.place?.sw && r.p) { if (o.hat && !h.clip) this.bits.push({ k: 'hat', x, y: y - 1.6, vx: -f * 2.4, vy: -4.5, t: 0, max: 26, s: 0, r: 0, vr: 5 * f, floor: this.floorUnder(x, y - 0.6), hat: o, id: 5, f: f < 0 ? -1 : 1 }); this.flair.let('jacket', x - f * 0.15, y - 1.1, -f * 3.2, -3.4, { max: 9, vr: -f * 7, s: o.skin.body }); } }
-    const disguised = h.guise > 0 && !dead, F = blink ? null : fit(wear, L), T5 = lit(L), D = disguised ? this.garb(w) : null, over = D && !blink ? { near: T5(D.skin.near), far: T5(D.skin.far), body: T5(D.skin.body), leg: base, legFar: mix(base, 0x05070e, 0.35), cuff: undefined, bulk: 1.12 } : {}, d = drawFigure(g, (x + this.rattle(r, dt)) / Z, y / Z, f, r.p, { near: base, far: mix(mix(...wear.suit, L), 0x05070e, 0.35), body: blink ? 0xffffff : mix(...wear.body, L), head: base, hero: true, bulk: 1, ...(F ? F.skin : {}), ...over }, Q, F ? (o) => { if (!D) F.on(g, o, f, Q, this.time); F.face(g, o, r.p, f, Q); if (D && Math.abs(Z - 1) < 0.1) dress(g, o, r.p, D, { id: 5, t: this.time, mood: 'calm', f, vx: h.vx, tint: T5, own: true }); } : undefined); if (!dead && merciless(w, h)) for (const k of [2.1, 1.3]) g.circle(d.hand[0], d.hand[1], 0.075 * k * Q * (1 + Math.sin(this.time * 9) * 0.1)).fill({ color: C.danger, alpha: k > 2 ? 0.35 : 0.9 }); // these hands kill
+    const disguised = h.guise > 0 && !dead, F = blink ? null : fit(wear, L), T5 = lit(L), D = disguised ? this.garb(w) : null, over = D && !blink ? { near: T5(D.skin.near), far: T5(D.skin.far), body: T5(D.skin.body), leg: base, legFar: mix(base, 0x05070e, 0.35), cuff: undefined, bulk: 1.12 } : {}, d = drawFigure(g, (x + this.rattle(r, dt)) / Z, y / Z, f, r.p, { near: base, far: mix(mix(...wear.suit, L), 0x05070e, 0.35), body: blink ? 0xffffff : mix(...wear.body, L), head: base, hero: true, bulk: 1, drape, ...(F ? F.skin : {}), ...over }, Q, F ? (o) => { if (rear) { if (D && Math.abs(Z - 1) < 0.1) dress(g, o, r.p, D, { id: 5, t: this.time, mood: 'calm', f, tint: T5, own: true }); return; } if (!D) F.on(g, o, f, Q, this.time); F.face(g, o, r.p, f, Q); if (D && Math.abs(Z - 1) < 0.1) dress(g, o, r.p, D, { id: 5, t: this.time, mood: 'calm', f, vx: h.vx, tint: T5, own: true }); } : undefined); if (!dead && merciless(w, h)) for (const k of [2.1, 1.3]) g.circle(d.hand[0], d.hand[1], 0.075 * k * Q * (1 + Math.sin(this.time * 9) * 0.1)).fill({ color: C.danger, alpha: k > 2 ? 0.35 : 0.9 }); // these hands kill
     if (h.st === 'bound') for (const k of [0.3, 0.46, 0.62]) { const lx = lerp(d.hip[0], d.neck[0], k), ly = lerp(d.hip[1], d.neck[1], k), sl = h.tie * 0.05 * S; g.moveTo(lx - 0.24 * S, ly - 2 + sl).quadraticCurveTo(lx, ly + 5 + sl * 2, lx + 0.2 * S, ly - 2 + sl).stroke({ width: 5, color: 0xe2c38a }); }
     this.actB.clear(); this.actG.clear(); this.actL.clear(); this.act?.glow?.(this.actL, S); this.act?.back?.(this.actB, S); this.act?.draw?.(this.actG, [d.hand[0], d.hand[1]], S);
     if (disguised && h.clip) { const [X, Y] = d.hand, t = mix(0x5a3a1c, 0xb5813f, L); g.poly([X - 2, Y - 0.27 * S, X + f * 0.24 * S, Y - 0.21 * S, X + f * 0.19 * S, Y + 0.09 * S, X - f * 0.05 * S, Y + 0.03 * S]).fill(t); g.poly([X + f * 3, Y - 0.23 * S, X + f * 0.2 * S, Y - 0.18 * S, X + f * 0.165 * S, Y + 0.05 * S, X, Y]).fill(mix(0x8a92a6, 0xffffff, L)); }
@@ -942,9 +944,9 @@ case 'hang': return hangPose(h.x * h.f);
     if (h.grip >= 0 && w.guards[h.grip]) { const e = w.guards[h.grip]; g.moveTo(d.hand[0], d.hand[1]).quadraticCurveTo(((x + e.x) / 2) * S, (Math.min(y, e.y) - 2.4 + Math.sin(this.time * 6) * 0.15) * S, e.x * S, (e.y - 0.9) * S).stroke({ width: 4, color: 0x7fd4ff, alpha: 0.7 }); }
     // what's on his head, and it isn't always dignified
     const at = onHead(d, r.p, f, Q), hot = h.tool === 'laser' && !h.gun, eye = hot ? 0xff3b30 : mix(0xaefcee, 0xffffff, L), sw = this.time * 5, top = disguised ? '' : wear.top;
-    topOn(g, at, { cape, shade, base }, top as Costume['top'] | '', L, Q, sw, hot); if (!dead) this.duo.wears(g, w, at, d, f, Q, L);
-    if (disguised && !h.clip && !blink) new Pin(g, at, T5, 1, Q).p(0x2a1c16, 0.056, -0.052, 0.1, -0.034, 0.15, -0.046, 0.176, -0.026, 0.165, -0.064, 0.118, -0.07, 0.07, -0.08, 0.034, -0.062); // stuck on
-    if (!dead) { const to = h.inv > 0 || (h.st === 'air' && h.vy > 13 && !aim) ? 1 : aim || gd || h.st === 'pin' || h.st === 'strike' || h.st === 'choke' || h.rush > 0 ? 0.02 : 0.38; this.squint = lerp(this.squint, to, 1 - Math.exp(-dt * 14)); if (!blink) eyes(g, at, Q, disguised && FACE.includes(wear.top) ? null : wear, { L, wide: this.time % 4.3 < 0.11 && to < 0.9 ? -0.65 : this.squint, hot }); }
+    topOn(g, rear ? nape(d, Q) : at, { cape, shade, base }, top as Costume['top'] | '', L, Q, sw, hot, rear); if (!dead && !rear) this.duo.wears(g, w, at, d, f, Q, L);
+    if (disguised && !h.clip && !blink && !rear) new Pin(g, at, T5, 1, Q).p(0x2a1c16, 0.056, -0.052, 0.1, -0.034, 0.15, -0.046, 0.176, -0.026, 0.165, -0.064, 0.118, -0.07, 0.07, -0.08, 0.034, -0.062); // stuck on
+    if (!dead) { const to = h.inv > 0 || (h.st === 'air' && h.vy > 13 && !aim) ? 1 : aim || gd || h.st === 'pin' || h.st === 'strike' || h.st === 'choke' || h.rush > 0 ? 0.02 : 0.38; this.squint = lerp(this.squint, to, 1 - Math.exp(-dt * 14)); if (!blink && !rear) eyes(g, at, Q, disguised && FACE.includes(wear.top) ? null : wear, { L, wide: this.time % 4.3 < 0.11 && to < 0.9 ? -0.65 : this.squint, hot }); }
     if (h.box && !dead) { const cart = has(w, 'x.derby'), go = Math.abs(h.vx) > 0.12, k = this.time * (Math.abs(h.vx) > 2 ? 19 : 11), hop = cart ? 0.13 : go ? Math.abs(Math.sin(k)) * 0.07 + 0.09 : 0, lean = go ? Math.sin(k) * 0.035 : 0; g.clear(); for (const o of go && !cart ? [0, 1] : []) g.roundRect((x + Math.sin(k + o * 3.14) * 0.2 - 0.09) * S, (y - 0.1) * S, 0.2 * S, 0.1 * S, 3).fill(mix(...wear.shade, L)); this.carton(g, (a, b) => [(x + a + b * lean * f) * S, (y - hop - b) * S], Math.max(0.25, L)); if (cart) wheels(g, (a, b) => [(x + a) * S, (y - hop - b) * S], x * 7.5); if (go || this.time % 5 < 0.9) { const X = (x + f * 0.16) * S, Y = (y - hop - 0.72) * S; g.roundRect(X - 0.15 * S, Y - 0.045 * S, 0.3 * S, 0.09 * S, 2).fill(0x0b0d14); for (const e of [-0.06, 0.07]) g.circle(X + e * S + f * 2, Y, 0.024 * S).fill(eye); } this.trail = []; }
     this.drawn = { d, f, dead }; this.swag.root.visible = h.nook < 0; if (h.nook >= 0) { g.clear(); this.trail = []; }
     this.swag.draw(w, d, r.p, f, Q, gdt, this.time, this.tall(top), h.box && !dead ? [x * S, (y - 1.0) * S] : null, mix(0x5d6684, 0xffffff, L), this.heroG.alpha);

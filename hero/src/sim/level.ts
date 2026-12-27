@@ -7,7 +7,7 @@ export interface Pane extends Rect { flat: boolean }
 export interface DoorDef { x: number; y: number; h: number }
 export interface Stair { x0: number; y0: number; x1: number; y1: number; /** Straight up at `x0`, and a step across to `x1` at the top. */ ladder?: boolean }
 /** Where the step across starts. */
-const RUNGS = 0.86;
+export const RUNGS = 0.86;
 /** Where somebody is on a flight or a ladder. `t`: 0 at the bottom, 1 at the top. */
 export const along = (s: Stair, t: number): [number, number] => [s.ladder ? s.x0 + ((s.x1 - s.x0) * Math.max(0, t - RUNGS)) / (1 - RUNGS) : s.x0 + (s.x1 - s.x0) * t, s.y0 + (s.y1 - s.y0) * t];
 /** How long one takes. `base`: how long the usual flight takes him. */
