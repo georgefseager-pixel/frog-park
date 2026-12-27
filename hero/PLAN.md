@@ -874,7 +874,7 @@ Three passes, asked for together: art, a sweep for mechanics that don't mesh, an
 **Added in 0.34.0: powers with an idea in them, eighty-nine pairs, and a leap you can't spam**
 - **The test every power now has to pass.** What is it? What are you doing when you use it? Does it change how you play, or is it "point at him and he's gone"? Is it like nothing else in the game? Can it empty a building on its own? A power can start something with a whole room, or finish one man, never both.
 - **Out and in** (`src/sim/kit.ts`, `src/view/kit.ts`, `test/kit.test.ts`). The milestones and origins stay as they were.
-  - Armour → **Sniper rifle** (Gadgets). The camera goes to the scope. Line up a shot from the far end of the map. Bullets go through open portals. *Thermal sight*, *Tranquillisers*, *One more use*.
+  - Armour → **Sniper rifle** (Gadgets). The camera goes to the scope. Line up a shot from the far end of the map. Bullets go through open portals. *Thermal sight*, *Tranquillisers*.
   - Phone box → **Portals** (Alien). Two gates, 14 m to place, 12 seconds. Everything goes through: you, them, furniture, bullets, blades, beams, rockets. *Mind the gap*, *Slingshot*, *Open borders*.
   - Truce → **Hard light** (Radiation). A wall or a bridge, drawn with a finger, ten seconds. *One way*, *High beam*, *Spare bulb*.
   - Big fan → **Trampoline** (nothing). Anything that lands on it bounces. *New springs*, *Folds flat*, *Next door's, too*.
@@ -898,16 +898,22 @@ Three passes, asked for together: art, a sweep for mechanics that don't mesh, an
   - **Clipboard.** Anyone who sees you coming finds something else to do. Corner one and he reads it.
   - **Switch places.** Works on a hostage. You're on your knees in their place, and nobody notices until you move.
   - **Forget me.** Only men who are looking at you. *New here* (they think you work there) replaces Mass amnesia.
-  - **Possession** needs to see him. Nothing about it got stronger.
-- **Talk him down** (`src/sim/chat.ts`, `src/view/chat.ts`, `test/chat.test.ts`) is a short conversation, line by line. They look at you. What's said depends on whether you're loved, trusted, unknown, divisive, dangerous or feared, what he does, where you are and what you're wearing. A loud noise or losing sight of you ends it. *Between you and me* replaces the old row upgrade.
+  - **Disguise.** Men answer your "Evening."
+  - **Shared fate.** Drag from one man to the other; you choose both.
+  - **Crane.** Anyone who hears or sees the ball coming throws himself flat and it goes over him.
+  - **Possession** is as it was, with one use, not two.
+- **Talk him down** (`src/sim/chat.ts`, `src/view/chat.ts`, `test/chat.test.ts`) is a short conversation, line by line. They look at you. What's said depends on whether you're loved, trusted, unknown, divisive, dangerous or feared, what he does, where you are and what you're wearing. A loud noise or losing sight of you ends it. *Between you and me* replaces Very good speech.
 - **Pairs** (`PAIRS` in `src/sim/ups.ts`, `src/sim/pairs.ts`, `src/view/pairs.ts`, `test/pairs.test.ts`). Eighty-nine upgrades that need two powers, up from eight. Owning both is enough. Every reward card shows "Possible upgrade with" and the icon of the power it goes with, and that power lights up in the row above. Both buttons light up when a pair goes off.
-- **Uses** (`AMMO` and `FOCUS` in `src/sim/powers.ts`, `test/uses.test.ts`). One if it can deal with a crowd or get you out of anything, two if it's one man or one trick at a time. "One more use" is one more use. Upgrades that turn a one-man power on a crowd cost a use. Winning uses back works once a call for each thing that does it, one kind at a time. Super and Deeper pockets make the first use free.
-- **The leap** (`test/leap.test.ts`). A man falls for it once. Leap at him again from the front and he catches you and throws you off; the aiming line shows it, green when he'll go down, amber and bouncing back when he won't. From behind, from above, on the stairs, unseen or with Super strength it still works.
-- **Tunnels and bridges** hit men, too.
+- **Uses** (`AMMO` and `FOCUS` in `src/sim/powers.ts`, `test/uses.test.ts`). One if it can deal with a crowd or get you out of anything, two if it's one man or one trick at a time. "One more use" is one more use. Upgrades that turn a one-man power on a crowd cost a use. Winning uses back: an unseen takedown gives a Trained hero one, twice a call at most; anything else that does it gives one, once a call. Super and Deeper pockets make the first use free.
+- **The leap** (`test/leap.test.ts`). A man falls for it once. Leap at him again from the front and he catches you and throws you off; the aiming line shows it, green when he'll go down, amber and bouncing back when he won't. From behind, from above, on the stairs, unseen or with Super strength it still works. Leaping off a man you're on top of lets go of him, and shows its line like any other leap (it used to grab him again on the spot and drag him along). Let the same man up twice and he comes up swinging.
+- **Reach.** Almost everything you point at a man needs a clear line to him. What gets round corners has a way of doing it you can see: Bees and Wolf by the doors and stairs, Electric touch down the wires, the sound of Roar, Shark along the floor, One-inch punch through the wall. Abduction only works outside.
+- **Tunnels and bridges** hit men, too. They throw themselves flat if they've seen it coming and have their hands free.
+- **Two men side by side** don't get in each other's way or shoot each other, and a man on the floor stops nothing that's aimed at you.
 - **Stunned men** come round and look for you where they last saw you. They used to know where you'd gone, through walls.
 - **Gone:** the comic-book captions, the money that popped up when things broke (Wrecking Ball still shows it), and the two gold rings on a pair.
 - **Text:** a power's name and one short line say what you do. Nothing says when to use it.
-- **Fixed:** picking Costume change crashed the game; a slowdown in copying the world.
+- **Weeks in progress** carry on with each old power and upgrade swapped for the new one.
+- **Fixed:** a man stunned while bending for a coin forgot about you when he came round; a black hole near the ceiling could pull a man through to the floor above; bees never left a policeman somebody else had knocked out; leaping off a pinned man.
 
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**
