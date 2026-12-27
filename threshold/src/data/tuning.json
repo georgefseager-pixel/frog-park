@@ -1,0 +1,76 @@
+{
+  "time": { "step_ms": 50 },
+  "movement": {
+    "creep_mm_s": 1200,
+    "walk_mm_s": 2500,
+    "run_mm_s": 4500,
+    "turn_deg_s": 540,
+    "look_ahead_mm": 700
+  },
+  "sight": {
+    "cone_deg": 110,
+    "range_mm": 9000,
+    "near_mm": 1500,
+    "seen_every_steps": 2,
+    "seen_line_gap_deg": 3
+  },
+  "doors": { "open_quietly_ms": 1200 },
+  "waits": { "choices_ms": [1000, 2000, 3000, 5000] },
+  "paths": {
+    "stand_clear_mm": 240,
+    "walk_clear_mm": 230,
+    "keep_clear_mm": 200,
+    "door_step_mm": 300,
+    "sample_mm": 150,
+    "shut_door_cost": 25,
+    "finger_reach_mm": 1500,
+    "other_side_penalty_mm": 700,
+    "tidy_mm": 70,
+    "detour_ratio": 2.5,
+    "detour_slack_mm": 2000,
+    "commit_run_mm": 1200,
+    "shortcut_ratio": 0.5,
+    "rub_out_reach_mm": 400,
+    "rub_out_back_mm": 3000,
+    "rub_out_min_mm": 120,
+    "bend_limit_mm": 3000,
+    "min_length_mm": 300
+  },
+  "preview": { "max_seconds": 180 },
+  "touch": {
+    "hit_radius_pt": 26,
+    "path_hit_pt": 20,
+    "slop_pt": 8,
+    "hold_ms": 480,
+    "handle_distance_pt": 58,
+    "grab_ease_mm": 1200,
+    "edge_pan_margin_pt": 40,
+    "edge_pan_pt_s": 320,
+    "loupe_size_pt": 128,
+    "loupe_zoom": 1.7,
+    "loupe_gap_pt": 58
+  },
+  "camera": {
+    "start_pt_per_m": 30,
+    "start_drop": 0.2,
+    "min_pt_per_m": 12,
+    "max_pt_per_m": 90,
+    "ease_per_s": 12
+  },
+  "view": {
+    "hero_radius_mm": 360,
+    "hero_min_radius_pt": 9,
+    "arc_step_deg": 5,
+    "corner_nudge_deg": 0.05,
+    "wall_overlap_mm": 90,
+    "door_swing_per_s": 7,
+    "hint_seconds": 3.5
+  },
+  "panel": {
+    "row_pt": 46,
+    "chip_pt": 54,
+    "gap_pt": 6,
+    "pad_pt": 8,
+    "landscape_width_pt": 344
+  }
+}

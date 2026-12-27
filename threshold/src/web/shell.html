@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#13172e">
+<title>$GODOT_PROJECT_NAME</title>
+$GODOT_HEAD_INCLUDE
+<style>
+html, body { margin: 0; height: 100%; background: #13172e; overflow: hidden; position: fixed; inset: 0;
+  overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+canvas { display: block; outline: none; touch-action: none; }
+#cover { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 18px; background: #13172e; color: #fff8e7; font: 700 28px/1.2 ui-rounded, system-ui, sans-serif; transition: opacity .3s; }
+#cover small { font-size: 15px; font-weight: 500; opacity: .75; text-align: center; padding: 0 28px; }
+#bar { width: 180px; height: 10px; border-radius: 5px; background: #323a73; overflow: hidden; }
+#fill { width: 0; height: 100%; background: #37c871; }
+#safe { position: fixed; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+</style>
+</head>
+<body>
+<canvas id="canvas">This browser can't run the game.</canvas>
+<div id="safe"></div>
+<div id="cover">Threshold<div id="bar"><div id="fill"></div></div><small id="note">Lighting the torches</small></div>
+<script>
+window.safeArea = function () {
+  const s = getComputedStyle(document.getElementById('safe'));
+  return [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(parseFloat).join(',');
+};
+for (const name of ['gesturestart', 'gesturechange', 'contextmenu', 'dblclick'])
+  document.addEventListener(name, e => e.preventDefault(), { passive: false });
+</script>
+<script src="$GODOT_URL"></script>
+<script>
+const BUILD = '%BUILD%';
+const note = document.getElementById('note');
+const cover = document.getElementById('cover');
+function trouble(text) { cover.style.opacity = 1; cover.style.display = 'flex'; note.textContent = text; }
+
+// Safari can hold on to an old page for a while, so ask which build is the newest.
+async function newest() {
+  if (BUILD.startsWith('%')) return true;
+  try {
+    const live = (await (await fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })).text()).trim();
+    const asked = new URLSearchParams(location.search);
+    if (/^\d+$/.test(live) && live !== BUILD && asked.get('build') !== live) {
+      asked.set('build', live);
+      location.replace(location.pathname + '?' + asked);
+      return false;
+    }
+  } catch (e) { /* No signal. Play what we have. */ }
+  return true;
+}
+
+async function start() {
+  if (!await newest()) return;
+  const config = $GODOT_CONFIG;
+  const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
+  if (missing.length) { trouble("This browser can't run the game: " + missing.join(', ')); return; }
+  if (!BUILD.startsWith('%')) {
+    const pack = config.executable + '.pck', fresh = pack + '?build=' + BUILD;
+    config.mainPack = fresh;
+    config.fileSizes[fresh] = config.fileSizes[pack];
+  }
+  try {
+    await new Engine(config).startGame({ onProgress(now, all) {
+      if (all > 0) document.getElementById('fill').style.width = (100 * now / all) + '%';
+    } });
+    cover.style.opacity = 0;
+    setTimeout(() => cover.style.display = 'none', 300);
+  } catch (e) { trouble('Something went wrong while loading. Reload the page to try again. ' + (e.message || e)); }
+}
+start();
+</script>
+</body>
+</html>

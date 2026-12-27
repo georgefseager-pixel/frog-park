@@ -1,0 +1,80 @@
+// Plays the game with a pretend thumb. Usage: node tests/phone_test.js <exported build> <folder for pictures>
+const { open } = require('../tools/phone.js');
+const [folder, pictures] = process.argv.slice(2);
+const must = (ok, what) => { if (!ok) throw new Error('phone test: ' + what); console.log('ok    phone / ' + what); };
+
+async function twoPairs(p, tag) {
+  const mm = (...pts) => Promise.all(pts.map(([x, y]) => p.at(x, y)));
+  const hero = async n => { const h = (await p.state()).heroes[n]; return [h.x, h.y]; };
+  const plan = async (n, stack, into, name) => {
+    await p.drag([await hero(n), ...await mm(...stack)]);
+    let s = await p.state();
+    must(s.picked[0] === n && s.heroes[n].path.length > 1, `${tag}: ${name} drawn to the door`);
+    await p.press('wait0');
+    s = await p.state();
+    const tip = s.heroes[n].path.at(-1);
+    must(tip[3] === 2, `${tag}: ${name} waits for Sun`);
+    await p.drag([[tip[0], tip[1]], ...await mm(...into)]);
+    s = await p.state();
+    must(s.heroes[n].path.some(q => q[2] && q[3] === 2) && s.heroes[n].path.length > 3, `${tag}: ${name} drawn on into the hall`);
+  };
+  await p.shot(`${pictures}/${tag}-1-start.png`);
+  await plan(0, [[8800, 22500], [9000, 21000], [7700, 19850]], [[7000, 19800], [7000, 18400], [8700, 17600]], 'blue');
+  await p.shot(`${pictures}/${tag}-2-one-plan.png`);
+  await plan(1, [[9000, 22400], [9000, 21000], [6300, 19850]], [[7000, 19800], [7000, 18400], [5500, 17400]], 'orange');
+  await p.tap(...await p.at(9000, 25000));
+  // The other pair go round by the corridor, so look at the whole floor to draw it.
+  await p.press('map'); await p.wait(700);
+  await plan(2, [[8800, 22500], [9000, 20600], [2000, 20400], [1500, 17000], [2150, 16350]], [[2200, 15500], [3400, 15500], [4200, 16500]], 'purple');
+  await plan(3, [[9000, 22500], [9000, 21000], [1800, 20800], [1200, 16500], [1900, 14700]], [[2200, 15500], [3400, 15500], [4200, 14000]], 'green');
+  await p.shot(`${pictures}/${tag}-3-planned.png`);
+  await p.tap(...await p.at(9000, 25600 - 300));
+  let s = await p.state();
+  if (!s.buttons.slider) { await p.tap(...await p.at(16000, 12000)); s = await p.state(); }
+  const times = s.plan.filter(e => e.kind === 'door').map(e => e.tick);
+  must(times.length === 3, `${tag}: three doors get opened`);
+  must(Math.abs(times[1] - times[2]) <= 8, `${tag}: both hall doors open at the same moment (${times.slice(1).map(t => t / 20 + ' s')})`);
+  const b = s.buttons.slider;
+  await p.drag([[b[0] + 25, b[1] + 23], [b[0] + b[2] * 0.62, b[1] + 23]], { hold: () => p.shot(`${pictures}/${tag}-4-preview.png`) });
+  await p.press('go');
+  must((await p.state()).state === 1, `${tag}: Go sets time running`);
+  must(await p.until(q => q.state === 2, 60000), `${tag}: stops when all four are waiting`);
+  await p.shot(`${pictures}/${tag}-5-stacked.png`);
+  await p.press('signal0');
+  must(await p.until(q => q.state === 3, 60000), `${tag}: the plan finishes`);
+  must((await p.state()).doors.reduce((a, d) => a + d, 0) === 3, `${tag}: all three doors are open`);
+  await p.shot(`${pictures}/${tag}-6-done.png`);
+}
+
+async function smallThings(p) {
+  const h = (await p.state()).heroes[3];
+  await p.drag([[h.x, h.y], [h.x + 60, h.y - 25]]);
+  must((await p.state()).heroes[3].path.length > 1, 'draw a short path');
+  await p.press('undo');
+  must((await p.state()).heroes[3].path.length === 1, 'undo takes it away');
+  await p.drag([[h.x, h.y], [h.x + 60, h.y - 25]]);
+  await p.press('go'); await p.wait(250);
+  await p.tap(200, 200);
+  must((await p.state()).state === 4, 'tapping the map pauses');
+  const before = (await p.state()).ppm;
+  await p.pinch(195, 220, 40, 90);
+  must((await p.state()).ppm > before * 1.5, 'pinch zooms in');
+  const at = (await p.state()).origin;
+  await p.drag([[300, 120], [240, 180]]);
+  const now = (await p.state()).origin;
+  must(Math.abs(now[0] - at[0] + 60) < 12 && Math.abs(now[1] - at[1] - 60) < 12, 'dragging the floor moves the map');
+}
+
+(async () => {
+  const upright = { width: 390, height: 664 }, sideways = { width: 750, height: 342 };
+  const runs = [[upright, 'small', smallThings], [upright, 'portrait', twoPairs], [sideways, 'landscape', twoPairs]];
+  const done = await Promise.allSettled(runs.map(async ([size, tag, play]) => {
+    const p = await open(folder, size);
+    try {
+      await play(p, tag);
+      must(p.errors.length === 0, `${tag}: no errors ${p.errors.join(' | ')}`);
+    } catch (e) { await p.shot(`${pictures}/${tag}-failed.png`); throw new Error(`${e.message} ${p.errors.join(' | ')}`); }
+    finally { await p.close(); }
+  }));
+  for (const d of done) if (d.status === 'rejected') { console.log('FAIL  ' + d.reason.message); process.exitCode = 1; }
+})();

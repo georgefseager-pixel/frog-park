@@ -1,0 +1,176 @@
+class_name Orders
+extends RefCounted
+## Every change to a plan goes through here, so every change can be undone.
+
+var world: World
+var nav: Navigator
+## Goes up whenever any plan changes.
+var version: int = 0
+var _undo: Array = []
+
+
+func _init(w: World, n: Navigator) -> void:
+	world = w
+	nav = n
+
+
+func can_undo() -> bool:
+	return not _undo.is_empty()
+
+
+## Puts the last change back. Returns the hero it belonged to, or -1.
+func undo() -> int:
+	if _undo.is_empty():
+		return -1
+	var step: Array = _undo.pop_back()
+	world.heroes[step[0]].plan = step[1]
+	version += 1
+	return step[0]
+
+
+func forget() -> void:
+	_undo.clear()
+
+
+func plan_of(hero: int) -> Plan:
+	return world.heroes[hero].plan
+
+
+## Swaps in a finished stroke or a moved waypoint. Returns false if nothing changed.
+func set_plan(hero: int, plan: Plan) -> bool:
+	if plan.to_data() == plan_of(hero).to_data():
+		return false
+	_undo.append([hero, plan_of(hero)])
+	world.heroes[hero].plan = plan
+	version += 1
+	return true
+
+
+## Adds a waypoint on the path near p. Returns its id, or an existing one if p is on top of it.
+func add_waypoint(hero: int, p: Vector2i) -> int:
+	var plan := plan_of(hero).copy()
+	var spot := plan.nearest_on_path(p)
+	var n: int = spot["node"]
+	if n < 0:
+		return -1
+	var pos: Vector2i = spot["pos"]
+	for d in nav.map.doors:
+		if d.in_doorway(pos):
+			pos = d.near_side(pos)
+	for k: int in [n, n + 1]:
+		if plan.nodes[k].pos == pos:
+			if plan.nodes[k].wp == null:
+				plan.nodes[k].wp = plan.new_waypoint()
+				set_plan(hero, plan)
+			return plan.nodes[k].wp.id
+	var node := PathNode.at(pos, plan.new_waypoint())
+	plan.nodes.insert(n + 1, node)
+	nav.repair(plan.nodes, n, n + 2)
+	set_plan(hero, plan)
+	return node.wp.id
+
+
+## Taking away the last waypoint takes the path back to the one before it.
+func remove_waypoint(hero: int, id: int) -> bool:
+	var plan := plan_of(hero).copy()
+	var n := plan.index_of(id)
+	if n <= 0:
+		return false
+	if n < plan.nodes.size() - 1:
+		plan.nodes[n].wp = null
+	else:
+		plan.nodes.remove_at(n)
+		while plan.nodes[-1].wp == null:
+			plan.nodes.remove_at(plan.nodes.size() - 1)
+	return set_plan(hero, plan)
+
+
+func set_move(hero: int, id: int, move: int) -> bool:
+	return _change(hero, id, func(w: Waypoint) -> void: w.move = move)
+
+
+func set_face(hero: int, id: int, face: int) -> bool:
+	return _change(hero, id, func(w: Waypoint) -> void: w.face = face)
+
+
+func set_no_wait(hero: int, id: int) -> bool:
+	return _change(hero, id, func(w: Waypoint) -> void:
+		w.wait = Waypoint.NO_WAIT
+		w.wait_ms = 0)
+
+
+func set_wait_ms(hero: int, id: int, ms: int) -> bool:
+	return _change(hero, id, func(w: Waypoint) -> void:
+		w.wait = Waypoint.SECONDS
+		w.wait_ms = ms)
+
+
+func set_wait_signal(hero: int, id: int, sig: int) -> bool:
+	return _change(hero, id, func(w: Waypoint) -> void:
+		w.wait = Waypoint.SIGNAL
+		w.wait_ms = 0
+		w.sig = sig)
+
+
+func _change(hero: int, id: int, change: Callable) -> bool:
+	var plan := plan_of(hero).copy()
+	var n := plan.index_of(id)
+	if n < 0:
+		return false
+	change.call(plan.nodes[n].wp)
+	return set_plan(hero, plan)
+
+
+## A copy of the plan with one waypoint moved. The path on either side bends to follow.
+func with_moved(hero: int, id: int, to: Vector2i) -> Plan:
+	var plan := plan_of(hero).copy()
+	var at := plan.index_of(id)
+	if at <= 0:
+		return plan
+	var nodes := plan.nodes
+	var old := nodes[at].pos
+	var target := nav.map.nearest_standing(to, old)
+	var before := at - 1
+	while nodes[before].wp == null:
+		before -= 1
+	var after := at
+	if at < nodes.size() - 1:
+		after = at + 1
+		while nodes[after].wp == null:
+			after += 1
+	var shift := target - old
+	nodes[at].pos = target
+	if FloorMap.length(shift) <= Tuning.i("paths", "bend_limit_mm") and nav.map.is_clear(old, target):
+		_bend(nodes, before, at, old, shift)
+		_bend(nodes, after, at, old, shift)
+	else:
+		for n in range(after - 1, at, -1):
+			nodes.remove_at(n)
+		for n in range(at - 1, before, -1):
+			nodes.remove_at(n)
+	nav.repair(nodes, before, nodes.size() - 1)
+	nav.drop_repeats(nodes, before)
+	return plan
+
+
+## Moves the corners between a fixed waypoint and the dragged one, most near the dragged end.
+func _bend(nodes: Array[PathNode], fixed: int, at: int, old: Vector2i, shift: Vector2i) -> void:
+	if fixed == at:
+		return
+	var step := 1 if fixed < at else -1
+	var far: PackedInt32Array = [0]
+	var last := nodes[fixed].pos
+	var n := fixed + step
+	while n != at + step:
+		var here := old if n == at else nodes[n].pos
+		far.append(far[-1] + FloorMap.length(here - last))
+		last = here
+		n += step
+	if far[-1] == 0:
+		return
+	for k in range(1, far.size() - 1):
+		var node := nodes[fixed + step * k]
+		if nav.is_door_point(node.pos):
+			continue
+		var moved := node.pos + Vector2i(shift.x * far[k] / far[-1], shift.y * far[k] / far[-1])
+		node.pos = nav.map.nearest_standing(moved, node.pos)
