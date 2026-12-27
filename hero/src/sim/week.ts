@@ -21,7 +21,7 @@ export const ASKS: Record<Ask, { says: string; line: string; rep: number }> = {
   spare: { says: 'Nobody dies.', line: 'Nobody died', rep: 6 }, unseen: { says: 'Nobody sees you.', line: 'Never seen', rep: 4 }, example: { says: 'Leave nobody alive.', line: 'As requested', rep: -6 },
 };
 /** Did you do it their way? */
-export const kept = (a: Ask | '' | undefined, t: { left: boolean; dead: number; lost: number; copKill: number; copLost: number; spotted: number; men: number }) => !!a && !t.left && (a === 'spare' ? t.dead + t.lost + t.copKill + t.copLost === 0 : a === 'unseen' ? t.spotted === 0 : t.dead === t.men);
+export const kept = (a: Ask | '' | undefined, t: { left: boolean; dead: number; lost: number; copKill: number; copLost: number; spotted: number; men: number }) => !!a && !t.left && (a === 'spare' ? t.dead + t.lost + t.copKill + t.copLost === 0 : a === 'unseen' ? t.spotted === 0 : t.men > 0 && t.dead === t.men);
 export const asksFor = (r: Run): Ask[] => { const b = band(r.rep); return b > 0 ? ['spare', 'unseen', 'spare'] : b < 0 ? ['example', 'unseen', 'example'] : ['spare', 'unseen', 'example']; };
 /** From Friday they're ready for you in particular: people who care get hostages, people who kill get shotguns. */
 export function twists(r: Run): Twist[] { const n = r.done.length, t: Twist = band(r.rep) > 0 ? 'bait' : 'hunt', on = band(r.rep) !== 0; return [...(r.due ?? []), ...(on && n >= 4 ? [t] : []), ...(on && n >= CALLS - 1 ? [t] : []), ...(n >= CALLS - 1 && r.names.worn.includes('pacifist') ? ['proof' as const] : [])]; }

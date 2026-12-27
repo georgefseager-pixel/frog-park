@@ -14,7 +14,12 @@ describe('Pacifist', () => {
     const w = newWorld(plain('bank-7k3f-1')), t = tally(w, 0, 0, 0); expect(t.felled).toBe(0); const n = judge(judge(nobody(), t), t); expect(n.won).toContain('pacifist'); expect(judge(judge(nobody(), t), { ...t, felled: 1 }).won).not.toContain('pacifist'); expect(judge(judge(nobody(), t), { ...t, left: true }).won).not.toContain('pacifist');
     const v = newWorld(plain('bank-7k3f-1'), [], [], [], 0, ['pacifist']), g = v.guards[0]; Object.assign(v.hero, { x: g.x, px: g.x, y: g.y, py: g.y, st: 'pin', g: 0, hits: 0 }); g.st = 'pinned'; for (let i = 0; i < 30 && g.st === 'pinned'; i++) step(v, { ...N, hit: true }); expect(v.stats.felled).toBe(1); expect(v.titles).toEqual([]); expect(v.broke).toEqual(['pacifist']);
   });
-  it('there is always a call that can be done that way', () => { for (let n = 0; n < 60; n++) { const r = newRun(); r.done = Array.from({ length: n % 5 }, () => ({ id: 'x', a: '', b: '', dead: 0, saved: 0, lost: 0, left: false })); if (n % 3 === 0) r.names.bad = ['quitter']; const k = scout(r, rnd).map((c) => generate(c).goal!.k); expect(k.some(gentle), k.join()).toBe(true); expect(k[0]).not.toBe(k[1]); if (n % 3 === 0) expect(gentle(k[0])).toBe(true); } }, 60000);
+  it('there is always a call that can be done that way, every day of the week, whatever else has gone wrong', () => {
+    const seen: string[] = []; for (let n = 0; n < 150; n++) {
+      const r = newRun(), quit = n % 3 === 0; r.done = Array.from({ length: n % 6 }, () => ({ id: 'x', a: '', b: '', dead: 0, saved: 0, lost: 0, left: false })); if (quit) r.names.bad = ['quitter']; if (n % 7 === 0) r.woes = ['monday'];
+      const c = scout(r, rnd, seen), k = c.map((q) => generate(q).goal!.k); expect(k.some(gentle), k.join()).toBe(true); expect(k[0]).not.toBe(k[1]); if (quit) expect(gentle(k[0]), k.join()).toBe(true); expect(c[0].split('-')[0]).not.toBe(c[1].split('-')[0]); seen.push(...c.map((q) => generate(q).plan!)); }
+  }, 60000);
+  it('and neither looking after somebody nor chasing somebody counts', () => { expect(['keep', 'courier', 'clear', 'boss'].map(gentle)).toEqual([false, false, false, false]); });
   it('and a way to win on Saturday, in every lair', () => {
     for (const v of ALL_FOES) for (let n = 0; n < 6; n++) {
       const l = twist(generate(newCode(v, 5, rnd)), ['proof']), at = l.goal!.proof!, q = l.items!.slice(at); expect(q.length, l.id).toBe(3); expect((isOutside(FOES[v].home) ? flaws(l) : faults(l)).filter((f) => v !== 'lord' || f !== 'nothing to do'), l.id).toEqual([]); expect(goalLine(l)).toContain('evidence'); for (let i = 0; i < l.items!.length; i++) for (let j = 0; j < i; j++) expect(Math.hypot(l.items![i].x - l.items![j].x, l.items![i].y - l.items![j].y), l.id).toBeGreaterThan(1.3);

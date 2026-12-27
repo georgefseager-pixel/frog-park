@@ -5,7 +5,7 @@ import { steady } from './rep';
 import { T } from './tuning';
 import { HOVER, overhead } from './place';
 import { drove } from './courier';
-import { fled } from './siege';
+import { early, fled } from './siege';
 import { clean, recruit, route, spanOf, free, offStairs, floored, checkWin, clear, dazed, DT, fx, goTo, lose, noise, roomAt, say, sees, shoot, stun, upright, veiled, type Guard, type World, reloads, steadies } from './sim';
 
 /** The police, for one call. `eta` counts down to them coming in; `trust` and `heat` are what they've made of you tonight. */
@@ -30,9 +30,9 @@ export function anger(w: World, n: 1 | 2) { const c = w.cops; if (!c || c.heat >
 const LOUD = new Set(['shot', 'smash', 'blast']);
 /** Loud enough for the street. If they're outside they come straight in; if not, somebody rings them. */
 export function alarm(w: World, r: number, what: string) {
-  const c = w.cops; if (!c || c.in || c.eta > 0 || w.over || r < 12 || !LOUD.has(what)) return;
+  const c = w.cops; if (!c || c.in || c.eta > 0 || w.over || r < 12 || !LOUD.has(what) || early(w)) return; // nothing to tell them yet
   if (c.here) { c.eta = 1.2; const g = officers(w)[0]; if (g) say(w, g, 'Go, go, go!'); fx(w, 'storm', g?.x ?? 0, 0); }
-  else { c.eta = (w.siege ? T.policeFar : T.police) * (w.titles.includes('badge') ? 0.5 : 1) * (w.titles.includes('outlaw') ? 2 : 1); fx(w, 'called', w.hero.x, w.hero.y, c.eta); }
+  else { c.eta = T.police * (w.titles.includes('badge') ? 0.5 : 1) * (w.titles.includes('outlaw') ? 2 : 1); fx(w, 'called', w.hero.x, w.hero.y, c.eta); }
 }
 /** Out in the open, on whatever you're on, or as near as they can get. */
 const joined = (w: World, a: number, b: number) => a === b || !!route(w, a, b);
@@ -168,4 +168,6 @@ function errand(w: World, g: Guard) {
 /** An officer close by keeps a man's hands up. */
 export const minded = (w: World, g: Guard) => !!w.cops?.in && w.guards.some((o) => o.cop && upright(o) && o.st !== 'stun' && Math.hypot(o.x - g.x, o.y - g.y) < 14);
 /** The ones who are up. Doctor Again keeps some in bed. */
-export const crooks = (w: World) => w.guards.filter((g) => !fled(w, g) && !drove(w, g) && !g.cop && !g.fake && !g.tail && !w.v.beds.includes(g.id));
+export const crooks = (w: World) => gang(w).filter((g) => !fled(w, g) && !drove(w, g));
+/** And everyone who was here, whether or not they still are. */
+export const gang = (w: World) => w.guards.filter((g) => !g.cop && !g.fake && !g.tail && !w.v.beds.includes(g.id));

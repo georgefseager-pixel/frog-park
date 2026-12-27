@@ -29,9 +29,10 @@ const dice = (seed: number): R => { const r = mulberry(seed); return Object.assi
 export function alike(a: string, b: string): number { const p = a.split('.'), q = b.split('.'); return (p[0] === q[0] ? 0.4 : 0) + (0.6 * p.filter((o) => q.includes(o)).length) / Math.max(p.length, q.length); }
 /** What you'd remember of it. */
 export const sight = (code: string) => `${code.split('-')[0]}:${generate(code).plan ?? ''}`;
-/** Somewhere you haven't just been. `seen`: the last places you saw, newest last. */
-export function newPlace(sort: Parameters<typeof newCode>[0], step: number, rnd: () => number, seen: string[]): string {
-  const had = seen.filter((q) => q.startsWith(sort + ':')).slice(-4).map((q) => q.slice(sort.length + 1)); let best = '', low = 9; for (let i = 0; i < 4 && low > 0.35; i++) { const c = newCode(sort, step, rnd); if (!had.length) return c; const p = generate(c).plan ?? '', k = Math.max(...had.map((q) => alike(p, q))); if (k < low) { low = k; best = c; } } return best;
+/** Somewhere you haven't just been. `seen`: the last places you saw, newest last. `calm`: nowhere that's already known to be trouble, which is quicker to ask than to build. */
+export function newPlace(sort: Parameters<typeof newCode>[0], step: number, rnd: () => number, seen: string[], calm = false): string {
+  const roll = () => { let c = newCode(sort, step, rnd); for (let n = 0; calm && n < 20 && (wanted(c) || handed(c)); n++) c = newCode(sort, step, rnd); return c; };
+  const had = seen.filter((q) => q.startsWith(sort + ':')).slice(-4).map((q) => q.slice(sort.length + 1)); let best = '', low = 9; for (let i = 0; i < 4 && low > 0.35; i++) { const c = roll(); if (!had.length) return c; const p = generate(c).plan ?? '', k = Math.max(...had.map((q) => alike(p, q))); if (k < low) { low = k; best = c; } } return best;
 }
 /** Rooms you ought to be able to leap into from outside, where it isn't three. */
 const WAYS: Partial<Record<Outside, number>> = { train: 1, road: 1 };

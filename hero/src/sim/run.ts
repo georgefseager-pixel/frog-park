@@ -44,14 +44,16 @@ export const plain = (k: string) => k in POWERS && POWERS[k as PowerId].from ===
 export const wild = (r: Run, k: string): k is PowerId => k in POWERS && !!r.origin && r.origin !== 'any' && r.origin !== 'none' && !plain(k) && POWERS[k as PowerId].from !== r.origin;
 export const slotsAt = (done: number) => (done >= 4 ? 3 : done >= 2 ? 2 : 1);
 const shuffle = <X>(a: X[], rnd: () => number) => a.map((v) => ({ v, r: rnd() })).sort((p, q) => p.r - q.r).map((q) => q.v);
-/** Jobs you can do without laying a finger on anyone. */
+/** Jobs you can do without laying a finger on anyone. Not looking after somebody they're coming for, and not getting something off a man who'll run with it. */
 export const gentle = (k: string) => k === 'free' || k === 'steal' || k === 'bomb';
 /** Who's calling: two crimes of different sorts, a little more dangerous every time. You can only stop one. On Sunday there's only one that matters. And always one that needn't come to blows. */
 export function scout(r: Run, rnd: () => number, seen: string[] = []): string[] {
   if (r.next.length) return r.next; const step = grade(r); if (r.done.length >= CALLS - 1) { r.asks = ['']; return (r.next = [newCode(r.foe, CALLS - 1, rnd)]); }
   const sorts = shuffle(PLACES, rnd).slice(0, 2), goal = (c: string) => generate(c).goal!.k; r.next = sorts.map((s) => newPlace(s, step, rnd, seen));
   for (let i = 0; i < 12 && goal(r.next[0]) === goal(r.next[1]); i++) r.next[1] = newPlace(sorts[1], step, rnd, seen); // never the same job twice
-  for (let i = 0; i < 60 && !r.next.some((c) => gentle(goal(c))); i++) { const c = newPlace(sorts[i % 2], step, rnd, seen); if (gentle(goal(c)) && goal(c) !== goal(r.next[1 - (i % 2)])) r.next[i % 2] = c; } if (!gentle(goal(r.next[0])) && r.names.bad.includes('quitter')) r.next.reverse(); // a Quitter only gets the first
+  // always one that needn't come to blows: somewhere else entirely, if neither of these will do
+  for (let i = 0; i < 900 && !r.next.some((c) => gentle(goal(c))); i++) { const at = i % 2, other = r.next[1 - at], far = shuffle(PLACES, i < 60 ? () => 0 : rnd).find((s) => !other.startsWith(s + '-'))!, c = newPlace(i < 60 ? sorts[at] : far, step, rnd, i < 300 ? seen : [], true); if (gentle(goal(c)) && goal(c) !== goal(other)) r.next[at] = c; }
+  if (!gentle(goal(r.next[0])) && r.names.bad.includes('quitter')) r.next.reverse(); // a Quitter only gets the first
   r.cost = {}; let one = ''; for (const c of r.next) { const l = SKIPS[goal(c)].map((q, k) => ({ q, k })).filter(({ q }) => q.line !== one && !(r.city as string[]).includes(q.t ?? '')), { q, k } = l[Math.floor(rnd() * l.length)]; r.cost[c] = k; one = q.line; } // two different prices for not going, and neither one already paid
   const a = asksFor(r), who = rnd() < 0.65 ? (rnd() < 0.5 ? 0 : 1) : -1, ask = a[Math.floor(rnd() * a.length)]; r.asks = [0, 1].map((i) => (i === who ? ask : '')); return r.next;
 }

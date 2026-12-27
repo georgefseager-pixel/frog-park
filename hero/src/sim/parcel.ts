@@ -1,5 +1,5 @@
 import { reach } from './besiege';
-import { deal, parcelLine, walled, type GuardDef, type Level, type Spot } from './level';
+import { BOLTS, deal, parcelLine, walled, type GuardDef, type Level, type Spot } from './level';
 /** Any ordinary place with nobody tied up in it: one of the men has what you're after, and there's a car waiting for him. */
 type R = () => number;
 /** What's in the case, by sort of place. */
@@ -26,6 +26,6 @@ export function load(l: Level, r: R): Level | null {
   const gap = (a: Spot, q: Spot) => Math.abs(a.x - q.x) + Math.abs(a.y - q.y) * 3, stops = [all.slice().sort((a, q) => gap(a, him.g) - gap(q, him.g))[0]]; while (stops.length < Math.min(all.length, 4)) stops.push(all.filter((q) => !stops.includes(q)).sort((a, q) => Math.min(...stops.map((o) => gap(o, q))) - Math.min(...stops.map((o) => gap(o, a))))[0]);
   if (Math.max(...stops.map(out)) < 14) return null; const mate = late ? men.filter((m) => m !== him && m.g.kind === 'gun').sort((a, q) => gap(a.g, him.g) - gap(q.g, him.g))[0] : undefined;
   const [at] = stops, guards = l.guards.map((g, i): GuardDef => (i === him.i ? { ...g, kind: 'thug', x: at.x, y: at.y, a: near(at.x - 1), b: near(at.x + 1) } : i === mate?.i ? { ...g, x: near(at.x + 1.3), y: at.y, a: near(at.x), b: near(at.x + 1.4) } : { ...g })), n = guards.filter((g) => !g.fake).length, prize = what[Math.floor(pick * what.length)], brief = `${NUM[n] ?? n} men. ${parcelLine(prize)}`;
-  return { ...l, props: l.props.slice(), goal: { k: 'courier', what: prize }, items: [], guards, police: l.police && { ...l.police, here: false }, parcel: { id: him.i, stops: stops.map(({ x, y }) => ({ x, y })), car, ...(mate ? { mind: mate.i } : {}) }, brief, call: `${brief} He\u2019ll run if he knows you\u2019re there.` };
+  return { ...l, props: l.props.slice(), goal: { k: 'courier', what: prize }, items: [], guards, police: l.police && { ...l.police, here: false }, parcel: { id: him.i, stops: stops.map(({ x, y }) => ({ x, y })), car, ...(mate ? { mind: mate.i } : {}) }, brief, call: brief + BOLTS };
 }
 const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen'];
