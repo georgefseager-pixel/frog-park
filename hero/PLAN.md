@@ -972,7 +972,8 @@ A sixth job, in about one ordinary building in six (`src/sim/besiege.ts` works o
 - **Walking out** by an exit leaves the witness to be killed, and counts as a call you left. You can't do it by accident.
 - Police take 90 seconds instead of the usual, and are never there first. Express isn't judged on these calls. Losing the witness ends Everyone Goes Home.
 - Not in the special places, villains' bases or jails.
-- Checked by `test/siege.test.ts`.
+- `generate` gives you the building with the gang coming; `plain` gives you the same building as an ordinary job. The two calls you're offered are never both this.
+- Checked by `test/siege.test.ts`, and `held` in `test/gen.ts` (every man gets in, in every building tested).
 
 **Added in 0.35.0: places you haven't seen before**
 - **Buildings** (`src/sim/shape.ts`, `src/sim/gen.ts`, `src/view/grand.ts`). Ten shapes: slab, stepped, zig-zag, podium and tower, twins with a gap or a bridge, courtyard, arch, overhang, sunk underground, saw-tooth. Cellars, halls two and three floors high with galleries, glass roofs along the whole length, shafts, terraces. Each kind of place has its own leanings: a tower is never a bunker, a club often is.
