@@ -32,7 +32,7 @@ import { apt, barge, buzzed, composed, electrify, hired, lug, lugs, nudged, pani
 import { abduct, changePlaces, deliver, dodging, kneeling, skyward, spew, swapAt, touchdown } from './tricks';
 import { hauled, hive, kennel, loose as unleash, petrified, smelt, stepBeasts, tracked, treading, type Wolf } from './beasts';
 import { lateSpoils, popIt } from './spoils';
-import { beset, busy, early, obeys, order, orders, prowl, raid, siege0, siege1, stepSiege, wound, type SiegeS } from './siege';
+import { beset, busy, deaf, early, needed, obeys, order, orders, prowl, raid, siege0, siege1, stepSiege, wound, type SiegeS } from './siege';
 import { barred, domino, fold, follow, halts, heroKit, keyed, kit0, kit1, owed, pickUp, plough, ride, scoped, shy, through, wired, type KitS } from './kit';
 import { acting, cover, drop, fell, hands, hushed, inIt, lids, onStage, open as openTrap, reacts, severs, show0, show1, stagehand, stepShow, type ShowS } from './show';
 import { crew0, hitPal, inWay, mobbed, pal0, palsNear, stepDrone, stepPal, team, type Drone, type Pal } from './pal';
@@ -261,7 +261,7 @@ const cash = (w: World, g: Guard) => !!w.money && Math.abs(w.money.x - g.tx) < 0
 /** Bent double, and not looking. */
 function pockets(w: World, g: Guard) { g.vx = 0; g.stoop -= DT; if (g.stoop > 0) return; g.stoop = 0; g.st = 'calm'; g.t = 0; g.urge = 0; g.waitT = 0.8; g.aware = 0; if (w.money) { fx(w, 'pocket', g.x, g.y - 1, 0, g.id); say(w, g, g.id % 2 ? 'Ooh, money.' : 'Finders keepers.'); } w.money = null; }
 function hear(w: World, g: Guard, x: number, y: number, r: number, what: string) {
-  if ((w.siege && busy(w, g)) || g.shy > 0 || (g.sip > 0 && what !== 'shot') || (r < 9 && w.k.busy.some((q) => q.id === g.id)) || (w.chats.length && butIn(w, g, what, x, y))) return; if (what === 'voice' || what === 'ring') r = Math.min(r, 8); // however far it carries, it's only a voice
+  if ((w.siege && (busy(w, g) || deaf(w, g, what, x, y))) || g.shy > 0 || (g.sip > 0 && what !== 'shot') || (r < 9 && w.k.busy.some((q) => q.id === g.id)) || (w.chats.length && butIn(w, g, what, x, y))) return; if (what === 'voice' || what === 'ring') r = Math.min(r, 8); // however far it carries, it's only a voice
   if (g.st === 'fight') { if (!g.seen) { g.lx = x; g.ly = y; } return; }
   if (g.st === 'threat') { g.quietT = 0; return; }
   if (g.st === 'stun' || g.st === 'yield') return; g.stoop = 0;
@@ -413,7 +413,7 @@ export function targets(w: World): Target[] {
     for (const g of w.guards) if (g.st === 'ko' && g.nook === -1 && !g.cop && !g.was.mended && !isDying(w, 'guard', g.id) && Math.abs(g.y - h.y) < 0.6 && Math.abs(g.x - h.x) < 1.1) { if (restless(w, g)) out.push({ kind: 'tie', id: g.id, x: g.x, y: g.y - 0.9, label: 'Tie up' }); out.push({ kind: 'finish', id: g.id, x: g.x, y: g.y - 0.9, label: 'Finish off' }); }
     for (const q of w.hostages) if (q.st === 'held' && Math.abs(q.y - h.y) < 0.6 && Math.abs(q.x - h.x) < 1.2) out.push({ kind: 'hostage', id: q.id, x: q.x, y: q.y - 1.5, label: 'Untie' });
     w.lv.items?.forEach((q, i) => { if (!w.items[i] && Math.abs(q.y - h.y) < 0.6 && Math.abs(q.x - h.x) < 1.2) out.push({ kind: 'item', id: i, x: q.x, y: q.y - 1.5, label: w.lv.goal?.k === 'bomb' ? 'Defuse' : w.lv.goal?.k === 'lord' && i < (w.lv.goal.proof ?? 99) ? 'Cut it' : 'Take it' }); });
-    if (mayLeave(w)) w.lv.exits.forEach((q, i) => { if (Math.abs(q.x - h.x) < 1.1 && Math.abs(q.y - h.y) < 0.6) out.push({ kind: 'exit', id: i, x: q.x, y: q.y - 2.2, label: w.lv.out?.rail || w.lv.out?.road ? 'Jump off' : 'Leave' }); });
+    if (mayLeave(w)) w.lv.exits.forEach((q, i) => { if (Math.abs(q.x - h.x) < 1.1 && Math.abs(q.y - h.y) < 0.6) out.push({ kind: 'exit', id: i, x: q.x, y: q.y - 2.2, label: w.lv.out?.rail || w.lv.out?.road ? 'Jump off' : needed(w) ? 'Leave them' : 'Leave' }); });
   }
   { const g = ankles(w); if (g) out.push({ kind: 'pull', id: g.id, x: g.x, y: g.y - 2.15, label: dropAt(w, h.x, g.y + 0.3) + 0.3 >= T.deadlyFall ? 'Pull him to his death' : 'Pull him down' }); }
   w.lv.doors.forEach((d, i) => {
@@ -1416,8 +1416,8 @@ function stepHero(w: World, c: Cmd) {
     }
   }
   plunge(w); h.x = clamp(h.x, w.lv.bounds.x0 + 0.5, w.lv.bounds.x1 - 0.5); const B = w.lv.building, side = Math.sign(h.x - (B.x0 + B.x1) / 2), rim = h.x <= w.lv.bounds.x0 + 0.5 || h.x >= w.lv.bounds.x1 - 0.5, ride = !!(w.lv.out?.rail || w.lv.out?.road), end = rim || (!ride && h.st === 'ground' && Math.abs(h.vx) < 0.2 && w.lv.exits.some((e) => Math.abs(e.y - h.y) < 0.6 && (h.x - e.x) * side > 0.2 && Math.abs(h.x - e.x) < 4)), off = end && !(ride && side === heading(w.lv)) ? side : 0; // reach the edge of the map and you've gone. Where something stops you short of it, push
-  if (h.edge > 0.12 && w.tick % 60 === 0 && !w.over && !w.lv.sealed && !mayLeave(w)) fx(w, 'stay', h.x, h.y, ticking(w) ? 2 : stuck(w) ? 1 : 0);
-  h.edge = off && h.st !== 'dead' && (dir === off || (!grounded(w, h.x, h.y) && h.vx * off > 0.5)) ? h.edge + DT : 0; if (((rim && !ride) || h.edge > 0.12) && h.st !== 'dead' && !w.over && mayLeave(w)) { if (ride) leapOff(w, false); else { w.over = settled(w) || w.lv.jail ? 2 : 3; w.gone = side; fx(w, 'leave', h.x, h.y); } }
+  if (h.edge > 0.12 && w.tick % 60 === 0 && !w.over && !w.lv.sealed && (!mayLeave(w) || needed(w))) fx(w, 'stay', h.x, h.y, ticking(w) ? 2 : needed(w) ? 3 : stuck(w) ? 1 : 0);
+  h.edge = off && h.st !== 'dead' && (dir === off || (!grounded(w, h.x, h.y) && h.vx * off > 0.5)) ? h.edge + DT : 0; if (((rim && !ride) || h.edge > 0.12) && h.st !== 'dead' && !w.over && mayLeave(w) && !needed(w)) { if (ride) leapOff(w, false); else { w.over = settled(w) || w.lv.jail ? 2 : 3; w.gone = side; fx(w, 'leave', h.x, h.y); } }
 }
 
 export function openDoor(w: World, i: number, dir: number, loud: number) {

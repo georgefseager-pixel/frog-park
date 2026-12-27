@@ -58,6 +58,7 @@ export class Scout {
       if (e.name === 'pair' && UPS[PAIRS[e.v ?? -1]]) add(63, 'pair', UPS[PAIRS[e.v!]].name, e.x, e.y);
       if (e.name === 'smash') { this.wall = n; add(30, 'smash', 'That was a wall', e.x, e.y); }
       if (e.name === 'boom') this.box = n;
+      if (e.name === 'toppled') { const n = w.guards.filter((q) => q.st === 'stun' && w.siege?.men[q.id]?.way === e.g && q.t > 1.2).length; if (n) add(58 + n * 10, 'topple', n > 1 ? 'Both of them were on it' : 'He was still on it', e.x, e.y); }
       if (e.name === 'crush') add(56, 'fall', 'It\u2019s a long way down', e.x, e.y, e.g);
       if (e.name === 'road') add(56, 'fall', 'Mind the traffic', e.x, e.y, e.g);
       if (e.name === 'shatter') add(50, 'ice', 'Into a hundred pieces', e.x, e.y);
@@ -74,7 +75,7 @@ export class Scout {
       const b = this.was[i]; if (b && !g.cop && !down({ st: b.st } as Guard) && down(g) && b.st !== 'away') {
         const x = g.x, y = g.y - 0.7; this.falls = [...this.falls.filter((q) => n - q.n < 90), { n, x, y }]; const c = this.falls.length;
         if (g.boss && w.lv.goal?.v && w.guards.every((q) => !q.boss || down(q))) add(95, 'villain', `Goodnight, ${FOES[w.lv.goal.v].name}`, x, y, i);
-        else if (b.st === 'threat') add(b.t < 1.6 ? 90 : 66, 'saved', b.t < 1.6 ? 'With a second to spare' : 'Nobody touches the hostages', x, y, i);
+        else if (b.st === 'threat') add(b.t < 1.6 ? 90 : 66, 'saved', b.t < 1.6 ? 'With a second to spare' : 'Nobody touches the hostages', x, y, i); else if (w.siege?.known && w.tick - w.siege.known.t < 90 && !w.siege.lost) add(62, 'guarded', 'Leave them alone', x, y, i);
         else if (b.st === 'fight' && b.aim > 0.35) add(34, 'aim', 'Too slow', x, y, i);
         if (n - this.box < 60) add(52, 'boom', 'Boom', x, y, i); if (c > 1) add(10 + c * 17, 'many', MANY[c] ? `${MANY[c]} ${n - this.falls[0].n < 24 ? 'at once' : 'down'}` : 'All of them', x, y, i); else add(12, 'one', g.st === 'dead' ? 'Lights out' : 'Night night', x, y, i);
         if (h.wounds > 0 && w.cleared === w.tick) add(44, 'last', 'Still standing', x, y, i);

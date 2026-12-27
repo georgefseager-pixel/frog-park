@@ -342,6 +342,16 @@ export class Sound {
       case 'planksnap': this.n(0.05, 'highpass', 2600, 1200, 0.9); [0.03, 0.06, 0.1].forEach((d) => this.n(0.04, 'bandpass', 1500 + Math.random() * 900, 700, 0.6, 3, d)); this.o('square', 240, 70, 0.1, 0.24); break;
       case 'locked': for (let i = 0; i < 5; i++) { const f = 2700 + Math.random() * 1900; this.o('triangle', f, f, 0.05, 0.06, i * 0.03); } this.n(0.03, 'bandpass', 1700, 1200, 0.6, 3, 0.18); this.o('square', 210, 120, 0.05, 0.22, 0.18); break;
       case 'handle': for (const t of [0, 0.1, 0.24]) this.n(0.03, 'bandpass', 1500, 900, 0.3, 3, t); break;
+      case 'van': this.o('sawtooth', 62, 48, 1.7, 0.16); this.n(1.9, 'lowpass', 520, 190, 0.34); this.n(0.42, 'bandpass', 2300, 1500, 0.16, 5, 1.55); this.n(0.09, 'lowpass', 700, 180, 0.4, 1, 2.05); this.n(0.35, 'bandpass', 900, 500, 0.2, 2, 2.2); break; // round the corner, on to the kerb, and out of the back
+      case 'raid': this.o('sine', 70, 38, 0.9, 0.55); this.o('sine', 105, 55, 0.7, 0.25, 0.02); break;
+      case 'raise': [0, 0.13, 0.25, 0.36, 0.46, 0.55].forEach((t, i) => { this.n(0.035, 'bandpass', 2300 + i * 130, 1700, 0.3, 5, t); this.o('triangle', 760 + i * 34, 700, 0.05, 0.07, t); }); break;
+      case 'propped': this.n(0.06, 'bandpass', 1500, 900, 0.5, 2); this.o('triangle', 470, 430, 0.24, 0.17); this.o('triangle', 1190, 1120, 0.15, 0.06); this.o('sine', 125, 62, 0.13, 0.4); this.n(0.04, 'bandpass', 1700, 1100, 0.25, 3, 0.09); break;
+      case 'toppled': this.n(0.5, 'bandpass', 500, 1700, 0.2, 1, 0.1); this.n(0.12, 'bandpass', 900, 500, 0.35, 4); break;
+      case 'clatter': [0, 0.11, 0.19, 0.25, 0.29].forEach((t, i) => { const q = 1 - i * 0.18; this.n(0.07, 'bandpass', 1700 - i * 90, 800, 0.55 * q, 2, t); this.o('triangle', 520 + i * 60, 470 + i * 60, 0.2, 0.17 * q, t); }); this.o('sine', 105, 45, 0.18, 0.5); break;
+      case 'dropped': this.n(0.05, 'bandpass', 1500, 900, 0.3, 2); this.o('triangle', 560, 510, 0.16, 0.1); break; case 'pickup': this.o('triangle', 610, 700, 0.07, 0.07); break;
+      case 'bolted': this.n(0.05, 'bandpass', 1500, 2100, 0.3, 4); this.n(0.03, 'highpass', 2100, 1400, 0.5, 1, 0.12); this.o('square', 190, 120, 0.05, 0.14, 0.12); break;
+      case 'found': this.o('triangle', 440, 440, 0.12, 0.22); this.o('triangle', 622, 622, 0.3, 0.24, 0.11); break;
+      case 'nicked': this.n(0.09, 'lowpass', 900, 200, 0.6); this.o('sine', 330, 190, 0.35, 0.22); break; case 'gotthem': this.o('sine', 196, 180, 0.9, 0.3); this.o('sine', 147, 130, 1.4, 0.3, 0.25); break;
       case 'banged': this.o('sine', 118, 52, 0.16, 0.6); this.n(0.09, 'lowpass', 900, 160, 0.6); this.n(0.05, 'bandpass', 1900, 1500, 0.2, 4, 0.05); break;
       case 'inch': this.n(0.02, 'bandpass', 900, 500, 0.4, 2); this.o('sine', 62, 24, 0.55, 1, 0.03); break;
       case 'inched': this.n(0.4, 'lowpass', 1700, 120, 0.8, 1, 0.05); this.o('sine', 95, 32, 0.32, 0.8, 0.05); for (let i = 0; i < 4; i++) this.n(0.04, 'lowpass', 900, 200, 0.3, 1, 0.16 + i * 0.07); break;

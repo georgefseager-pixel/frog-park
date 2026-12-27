@@ -9,22 +9,26 @@ import { things, whole } from './wreck';
 const DT = 1 / 60;
 /** `due`: on the way. `foot`: crossing the street with a ladder. `roof`: along the roof next door. `wait`: at the bottom of it, or the end. `on`: on it. `in`: past all that. `round`: the ladder's gone, so back down and in by the door. `gone`: they've done what they came for. */
 type Phase = 'due' | 'foot' | 'roof' | 'wait' | 'on' | 'in' | 'round' | 'gone';
-export interface Raider { way: number; ph: Phase; t: number; /** Which room he's looking in, and whether he's been to the far end of it. */ room: number; leg: number; /** How sure he is that's who he's after. */ eye: number }
+export interface Raider { /** He's here for one person, and leaves you to the others. */ set: boolean; way: number; ph: Phase; t: number; /** Which room he's looking in, and whether he's been to the far end of it. */ room: number; leg: number; /** How sure he is that's who he's after. */ eye: number }
 /** A ladder, or a plank: still being carried, going up, up, or on the floor. `x`, `y`: where it is while it's not up. `by`: who's got it. */
 export interface Rig { st: 0 | 1 | 2 | 3; t: number; by: number; x: number; y: number; here: boolean }
 export interface SiegeS {
   /** Seconds till the next lot, and how many lots have come. */ t: number; n: number; men: Raider[]; rigs: Rig[]; vans: { side: number; t: number; n: number }[]; /** When each room was last looked in. */ looked: number[];
   /** Where they last saw who they're after. */ known: { x: number; y: number; t: number } | null; hits: number; sore: number;
-  /** You've told them to stop where they are, and where that is; or where they last saw you. */ stay: boolean; den: { x: number; y: number }; /** Too late. */ lost: boolean; /** Doors nobody's ever going to bolt again. */ off: number[]; moaned: number;
+  /** You've told them to stop where they are, and where that is; or where they last saw you. */ stay: boolean; den: { x: number; y: number }; /** Too late. */ lost: boolean; /** Doors nobody's ever going to bolt again. */ off: number[]; moaned: number; /** How many you've tipped off a ladder. */ fell: number;
 }
-export const siege0 = (l: Level): SiegeS | null => l.siege ? { t: l.siege.quiet, n: 0, men: l.guards.map((_, i) => { const p = l.siege!.waves.flat().find((q) => q.men.includes(i)); return { way: p ? p.way : 0, ph: 'due', t: 0, room: -1, leg: 0, eye: 0 }; }), rigs: l.siege.ways.map((q) => ({ st: 0, t: 0, by: -1, x: q.x0, y: q.y0, here: false })), vans: [], looked: l.rooms.map(() => -9999), known: null, hits: 0, sore: 0, stay: false, den: { ...l.siege.at }, lost: false, off: [], moaned: -9999 } : null;
+export const siege0 = (l: Level): SiegeS | null => l.siege ? { t: l.siege.quiet, n: 0, men: l.guards.map((_, i) => { const p = l.siege!.waves.flat().find((q) => q.men.includes(i)); return { set: !!p && (p.men.indexOf(i) % 2 === 1 || (p.men.length === 1 && !l.siege!.waves[0].includes(p))), way: p ? p.way : 0, ph: 'due', t: 0, room: -1, leg: 0, eye: 0 }; }), rigs: l.siege.ways.map((q) => ({ st: 0, t: 0, by: -1, x: q.x0, y: q.y0, here: false })), vans: [], looked: l.rooms.map(() => -9999), known: null, hits: 0, sore: 0, stay: false, den: { ...l.siege.at }, lost: false, off: [], moaned: -9999, fell: 0 } : null;
 export const siege1 = (s: SiegeS | null): SiegeS | null => s && { ...s, men: s.men.map((q) => ({ ...q })), rigs: s.rigs.map((q) => ({ ...q })), vans: s.vans.map((q) => ({ ...q })), looked: s.looked.slice(), known: s.known && { ...s.known }, den: { ...s.den }, off: s.off.slice() };
 /** Did what he came to do, and went home. */
 export const fled = (w: World, g: Guard) => w.siege?.men[g.id]?.ph === 'gone';
 /** Nobody's here yet. */
 export const early = (w: World) => !!w.siege && w.siege.n === 0;
+/** Somebody's life depends on you still being here. */
+export const needed = (w: World) => !!w.siege && !w.siege.lost && !w.cleared && w.hostages[0].st !== 'dead';
 /** Still to come. */
 export const coming = (w: World) => (w.siege && !w.siege.lost ? w.lv.siege!.waves.length - w.siege.n : 0);
+/** Which ways in they're using, this minute. */
+export const live = (w: World): number[] => (w.siege ? w.lv.siege!.ways.map((_, i) => i).filter((i) => w.guards.some((g) => { const r = w.siege!.men[g.id]; return !!r && r.way === i && (r.ph === 'due' ? r.t < 0 : upright(g) && (r.ph === 'foot' || r.ph === 'roof' || r.ph === 'wait' || r.ph === 'on' || (r.ph === 'in' && roomAt(w.lv, g.x, g.y - 0.8) < 0))); })) : []);
 const free4 = (g: Guard) => g.st === 'calm' || g.st === 'curious' || g.st === 'search' || g.st === 'fight';
 const sober = (g: Guard) => free4(g) && g.mind <= 0 && !g.risen;
 /** Which roof next door he's on, if he's on one. */
@@ -57,12 +61,15 @@ function land(w: World, s: SiegeS, n: number) {
 function enter(w: World, g: Guard, r: Raider) {
   const s = w.siege!, b = w.lv.siege!.ways[r.way], n = beside(w.lv, b.side), edge = b.side < 0 ? n.x1 : n.x0, roof = b.k === 'plank', x = roof ? edge + b.side * Math.min(9, n.x1 - n.x0 - 0.6) : edge - b.side * 0.35, y = roof ? n.y0 : 0, o = s.rigs[r.way];
   Object.assign(g, { st: 'calm', x, y, px: x, py: y, top: y, f: -b.side, wary: 1, a: x, b: x, homeY: y, waitT: 0, vx: 0, vy: 0, job: 'none' }); r.t = 0; r.ph = b.k === 'door' ? 'in' : roof ? 'roof' : 'foot'; if (b.k !== 'door' && o.st === 0 && o.by < 0 && !o.here) { o.by = g.id; o.here = true; o.x = x; o.y = y; }
-  if (!w.guards.some((q) => q !== g && s.men[q.id] && s.men[q.id].way === r.way && s.men[q.id].ph !== 'due' && upright(q))) say(w, g, (b.k === 'door' ? ['In and out.', 'Two minutes.', 'Find them.', 'Nobody talks.'] : ['Up there.', 'Mind the glass.', 'Hold it steady.', 'After you.'])[(g.id + w.tick) % 4]);
+  if (r.set) say(w, g, `${['I\u2019ll find', 'I\u2019ll get', 'Leave me'][g.id % 3]} the ${w.lv.siege!.who}.`); else if (!w.guards.some((q) => q !== g && s.men[q.id] && s.men[q.id].way === r.way && s.men[q.id].ph !== 'due' && upright(q))) say(w, g, (b.k === 'door' ? ['In and out.', 'Two minutes.', 'Find them.', 'Nobody talks.'] : ['Up there.', 'Mind the glass.', 'Hold it steady.', 'After you.'])[(g.id + w.tick) % 4]);
 }
 /** Where he is on it, from nought to one, and then through the window. */
 const at = (b: Breach, t: number): [number, number] => (t < 1 ? [b.x0 + (b.x1 - b.x0) * t, b.y0 + (b.y1 - b.y0) * t] : (() => { const k = Math.min(1, t - 1); return [b.x1 + (b.in.x - b.x1) * k, b.y1 + (b.in.y - b.y1) * Math.min(1, k * 1.6)] as [number, number]; })());
 /** Halfway there, and not to be put off. */
 export const busy = (w: World, g: Guard) => { const p = w.siege?.men[g.id]?.ph; return p === 'on' || p === 'roof' || p === 'wait' || p === 'round'; };
+/** Shots, shouting, glass: somebody else's problem. He's looking for somebody. */
+export const deaf = (w: World, g: Guard, what: string, x: number, y: number) => { const r = w.siege?.men[g.id]; return !!r && r.set && !w.siege!.lost && r.ph === 'in' && DIN.has(what) && Math.hypot(x - g.x, (y - g.y) * 1.5) > 6; };
+const DIN = new Set(['shot', 'thud', 'scuffle', 'glass', 'shout', 'smash', 'crash', 'door', 'burst', 'call', 'radio', 'camera', 'land', 'run']);
 /** Holding on with both hands. True while that's all he's doing. */
 export function raid(w: World, g: Guard): boolean {
   const s = w.siege, r = s?.men[g.id]; if (!s || !r) return false; const l = w.lv.siege!, b = l.ways[r.way], o = s.rigs[r.way];
@@ -72,7 +79,7 @@ export function raid(w: World, g: Guard): boolean {
   g.seen = false; g.aimT = 0; g.vx = g.vy = 0; g.moving = true; g.f = -b.side;
   if (r.t < 1) { const p = w.guards.some((q) => q !== g && s.men[q.id]?.ph === 'on' && s.men[q.id].way === r.way && s.men[q.id].t > r.t && s.men[q.id].t - r.t < 0.9 / len); if (p) g.moving = false; else r.t = Math.min(1, r.t + ((b.k === 'ladder' ? 1.7 : 2.1) * DT) / len); if (r.t >= 1) g.t = 0; }
   else {
-    const shut = b.pane !== undefined && w.panes[b.pane].st === 0; if (shut) { g.moving = false; const hard = w.city.includes('boards'); g.t += DT; if (hard && w.tick % 30 === 0) { fx(w, 'banged', b.x1, b.y1 - 1, -b.side, g.id); noise(w, b.x1, b.y1, 8, 'thud', g.id); } if (g.t > (hard ? 2.2 : 0.45)) { const p = w.lv.panes[b.pane!]; breakPane(w, b.pane!, (p.x0 + p.x1) / 2, p.y1 - 1.1, -b.side * 5, 0); } } // he's not stopping to look for the catch
+    const shut = b.pane !== undefined && w.panes[b.pane].st === 0; if (shut) { g.moving = false; const hard = w.city.includes('boards'); g.t += DT; if (hard && w.tick % 30 === 0) { fx(w, 'banged', b.x1, b.y1 - 1, -b.side, g.id); noise(w, b.x1, b.y1, 8, 'thud', g.id); } if (g.t > (hard ? 2.2 : 0.45)) { const p = w.lv.panes[b.pane!]; breakPane(w, b.pane!, (p.x0 + p.x1) / 2, p.y1 - 1.1, -b.side * 5, 0); w.stats.glass--; } /* that one's not on you */ } // he's not stopping to look for the catch
     else r.t += DT / 0.45;
   }
   [g.x, g.y] = at(b, r.t); g.top = g.y; if (r.t < 2) return true; r.ph = 'in'; r.t = 0; r.room = -1; g.st = 'calm'; g.job = 'none'; g.x = b.in.x; g.y = g.top = b.in.y; fx(w, 'land', g.x, g.y, 3); return true;
@@ -123,18 +130,24 @@ export function beset(w: World, g: Guard, you: number): boolean {
   const s = w.siege, r = s?.men[g.id], q = w.hostages[0]; if (!s || !r || s.lost || !sober(g) || g.stair >= 0 || r.ph === 'due' || q.st !== 'free' || w.cleared) return false; const d = Math.hypot(q.x - g.x, q.y - g.y);
   if ((you > 0 || g.st === 'fight' && r.eye < 1) && Math.hypot(w.hero.x - g.x, w.hero.y - g.y) < d + 1.5) { r.eye = Math.max(0, r.eye - DT); return false; }
   if (!sights(w, g, q, r)) { r.eye = Math.max(0, r.eye - DT * 0.7); return false; }
-  if (r.eye < 1) { r.eye += DT / 0.55; if (r.eye < 1) return false; r.eye = 1; if (!s.known || w.tick - s.known.t > 240) { say(w, g, ['There! That\u2019s them.', 'Found them!', 'In here!', 'That\u2019s the one.'][(g.id + w.tick) % 4]); fx(w, 'found', q.x, q.y - 1.9, 0, g.id); g.cd = Math.max(g.cd, 0.55); } }
+  if (r.eye < 1) { r.eye += DT / 0.55; if (r.eye < 1) return false; r.eye = 1; if (!s.known || w.tick - s.known.t > 240) { say(w, g, ['There! That\u2019s them.', 'Found them!', 'In here!', 'That\u2019s the one.'][(g.id + w.tick) % 4]); fx(w, 'found', q.x, q.y - 1.9, 0, g.id); g.cd = Math.max(g.cd, 0.8); } }
   if (r.eye < 1.4) r.eye = 1.4; if (!s.known || w.tick - s.known.t > 60) { noise(w, g.x, g.y, 6, 'shout', g.id); for (const o of w.guards) { const p = s.men[o.id]; if (o !== g && p?.ph === 'in' && sober(o) && o.st !== 'fight' && o.stair < 0 && Math.hypot(o.x - q.x, (o.y - q.y) * 1.5) < 16) Object.assign(o, { st: 'search', job: 'none', urge: 1, t: 0, delay: 0.4, tx: q.x, ty: q.y, wary: 1 }); } } s.known = { x: q.x, y: q.y, t: w.tick };
+  if (s.sore > 0) { // that's that, then. Is it?
+    g.aimT = 0; g.st = 'search'; const f = Math.sign(q.x - g.x) || g.f, near = !w.guards.some((o) => o !== g && upright(o) && s.men[o.id]?.ph === 'in' && Math.abs(o.y - q.y) < 0.6 && Math.abs(o.x - q.x) < d); g.f = f; g.vx = near && d > 1.1 && g.stair < 0 ? f * 1.5 : 0; g.moving = g.vx !== 0; g.tx = q.x; g.ty = q.y; g.t = 0; g.cd = Math.max(g.cd, 0.5);
+    if (near && s.sore > DOWN - DT * 1.5) say(w, g, ['Got them.', 'Job done.', 'That\u2019s that.'][(g.id + w.tick) % 3]); else if (near && s.sore < 0.7 && s.sore > 0.7 - DT * 1.5) say(w, g, ['Still breathing!', 'Hang on. Still moving.', 'Not dead!'][(g.id + w.tick) % 3]); return true;
+  }
   brawls(w, g, q.x, q.y, q.hide ? 0.5 : 0.95, d, () => wound(w, q, g.f)); return true;
 }
-/** Once is a scare. Twice is what they came for. */
+/** How long they lie there after the first one. */
+const DOWN = 3.2;
+/** Once puts them on the floor. Twice is what they came for. */
 export function wound(w: World, q: Hostage, dir: number) {
-  const s = w.siege; if (!s) return killHostage(w, q); if (s.sore > 0 || q.st === 'dead') return; s.hits++; s.sore = 0.9; if (s.hits > 1) return killHostage(w, q); fx(w, 'nicked', q.x, q.y - 1, dir, q.id); q.vx = dir * 2;
+  const s = w.siege; if (!s) return killHostage(w, q); if (s.sore > 0 || q.st === 'dead') return; s.hits++; s.sore = DOWN; if (s.hits > 1) return killHostage(w, q); fx(w, 'nicked', q.x, q.y - 1, dir, q.id); q.vx = 0; q.hide = false;
 }
 const mine = (w: World, q: Hostage) => w.guards.filter((g) => w.siege!.men[g.id] && upright(g) && g.st !== 'yield' && g.st !== 'stun' && g.mind <= 0 && !g.risen && w.siege!.men[g.id].ph === 'in' && Math.abs(g.y - q.y) < 0.8 && Math.abs(g.x - q.x) < 7 && clear(w, q.x, q.y - 0.8, g.x, g.y - 0.9)).sort((a, b) => Math.abs(a.x - q.x) - Math.abs(b.x - q.x))[0];
 /** Does as you say, within reason. True while there's anything to be frightened of. */
 export function obeys(w: World, q: Hostage): boolean {
-  const s = w.siege, h = w.hero; if (!s || s.lost || w.cleared) return false; const run = s.hits ? 2.9 : 3.9, g = mine(w, q), in0 = roomAt(w.lv, h.x, h.y - 0.8) >= 0, same = spanOf(w, h.x, h.y);
+  const s = w.siege, h = w.hero; if (!s || s.lost || w.cleared) return false; if (s.sore > 0) { q.vx = 0; q.moving = false; q.hide = false; return true; } const run = s.hits ? 2.9 : 3.9, g = mine(w, q), in0 = roomAt(w.lv, h.x, h.y - 0.8) >= 0, same = spanOf(w, h.x, h.y);
   if (!s.stay && h.st === 'ground' && in0 && Math.abs(w.lv.spans[same].y - h.y) < 0.2) s.den = { x: h.x, y: h.y }; else if (!s.stay && !in0 && h.st === 'ground' && !s.lost && Math.hypot(h.x - q.x, h.y - q.y) < 9 && w.tick - s.moaned > 1200) { s.moaned = w.tick; fx(w, 'refuse', q.x, q.y - 1.7, 0, q.id); }
   if (g && s.men[g.id].eye >= 1) { // run for it, away from him, as far as there is to run
     const f = Math.sign(q.x - g.x) || 1, sp = w.lv.spans[spanOf(w, q.x, q.y)], x = clamp(q.x + f * 5, sp.x0 + 0.4, sp.x1 - 0.4), stop = w.lv.doors.some((d, i) => locked(w, i) && Math.abs(d.y - q.y) < 0.4 && (d.x - q.x) * f > 0 && (d.x - q.x) * f < 0.7); q.hide = false; if (!stop && Math.abs(x - q.x) > 0.3) goTo(w, q, x, q.y, run * 1.1, 0.2); else { q.f = -f; q.hide = true; } return true;
@@ -147,7 +160,7 @@ export function obeys(w: World, q: Hostage): boolean {
 /** Buttons for all that. */
 export function orders(w: World): Target[] {
   const s = w.siege, out: Target[] = [], h = w.hero, q = w.hostages[0]; if (!s || h.st !== 'ground' || h.giant > 0 || h.tiny > 0) return out;
-  if (!s.lost && !w.cleared && q.st === 'free' && q.stair < 0 && Math.abs(q.y - h.y) < 0.6 && Math.abs(q.x - h.x) < 1.6) out.push({ kind: 'escort', id: 0, x: q.x, y: q.y - 1.95, label: s.stay ? 'Come with me' : behind(w, q.x, q.y, 3) ? 'Hide' : 'Stay here' });
+  if (!s.lost && !w.cleared && q.st === 'free' && q.stair < 0 && Math.abs(q.y - h.y) < 0.6 && Math.abs(q.x - h.x) < 1.6) out.push({ kind: 'escort', id: 0, x: q.x, y: q.y - 2.35, label: s.stay ? 'Come with me' : behind(w, q.x, q.y, 3) ? 'Hide' : 'Stay here' });
   w.lv.siege!.ways.forEach((b, i) => { const o = s.rigs[i]; if (b.k === 'door' || o.st !== 2) return; if (Math.abs(b.in.y - h.y) < 0.6 && Math.abs(b.x1 - h.x) < 1.7) out.push({ kind: 'shove', id: i, x: b.x1, y: b.y1 - 0.6, label: 'Push it off' }); else if (Math.abs(b.y0 - h.y) < 0.6 && Math.abs(b.x0 - h.x) < 1.3) out.push({ kind: 'shove', id: i, x: b.x0, y: b.y0 - 1.9, label: b.k === 'ladder' ? 'Pull it down' : 'Kick it off' }); });
   if (!w.cleared && !s.lost) w.lv.doors.forEach((d, i) => { if (Math.abs(d.y - h.y) < 0.5 && Math.abs(d.x - h.x) < 1.3 && Math.abs(d.x - h.x) > 0.39 && !locked(w, i) && !s.off.includes(i) && !w.guards.some((g) => g.st !== 'away' && Math.abs(g.x - d.x) < 0.5 && Math.abs(g.y - d.y) < 1) && !(Math.abs(q.x - d.x) < 0.45 && Math.abs(q.y - d.y) < 1 && q.st === 'free')) out.push({ kind: 'bolt', id: i, x: d.x, y: d.y - 2.05, label: 'Bolt' }); });
   return out;
@@ -162,5 +175,5 @@ export function order(w: World, kind: 'escort' | 'shove' | 'bolt' | 'ready', id:
 /** Over it goes, and whoever's on it. */
 export function topple(w: World, i: number) {
   const s = w.siege!, b = w.lv.siege!.ways[i], o = s.rigs[i]; if (o.st !== 2 && o.st !== 1) return; o.st = 3; o.t = 0; o.by = -1; fx(w, 'toppled', b.x1, b.y1, b.side, i);
-  for (const g of w.guards) { const r = s.men[g.id]; if (r?.ph !== 'on' || r.way !== i || !upright(g)) continue; r.ph = 'in'; r.room = -1; if (r.t >= 1.35) continue; g.top = g.y; stun(g, 1.4); g.vx = b.side * (b.k === 'ladder' ? 2.2 : 0); g.vy = 0; say(w, g, ['Whoa!', 'No, no, no\u2014', 'Hold it!'][g.id % 3]); }
+  for (const g of w.guards) { const r = s.men[g.id]; if (r?.ph !== 'on' || r.way !== i || !upright(g)) continue; r.ph = 'in'; r.room = -1; if (r.t >= 1.35) continue; g.top = g.y; s.fell++; stun(g, 1.4); g.vx = b.side * (b.k === 'ladder' ? 2.2 : 0); g.vy = 0; say(w, g, ['Whoa!', 'No, no, no\u2014', 'Hold it!'][g.id % 3]); }
 }

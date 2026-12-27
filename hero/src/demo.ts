@@ -1,4 +1,4 @@
-import { newCode, PLACES } from './sim/gen';
+import { levelOf, newCode, PLACES } from './sim/gen';
 import { ALL_POWERS, POWERS, slotted, type PowerId } from './sim/powers';
 import { rigAt } from './sim/road';
 import { mood } from './sim/police';
@@ -7,7 +7,7 @@ import { canLeap, clear, down, forecast, leapVel, roomAt, route, spanOf, targets
 const NOT: PowerId[] = ['box', 'chair', 'soul', 'clip', 'rewind', 'recall', 'regrow', 'sense', 'skin', 'sham', 'hide', 'side', 'trip', 'coin', 'voice', 'raise', 'guise', 'snare', 'crawl', 'bomb', 'pan', 'forget', 'hush', 'quick', 'herd', 'hole', 'tea', 'peek', 'portal', 'hard', 'bounce', 'behind', 'keys', 'rifle', 'flurry', 'spear', 'plank'];
 const CAN = ALL_POWERS.filter((k) => !NOT.includes(k)), pick = <X>(l: readonly X[]) => l[Math.floor(Math.random() * l.length)];
 /** Somewhere to go, and what he's brought: something to throw, something to press, and one for luck. */
-export const venue = () => newCode(pick(PLACES), 2 + Math.floor(Math.random() * 4), Math.random);
+export const venue = () => { let c = ''; do c = newCode(pick(PLACES), 2 + Math.floor(Math.random() * 4), Math.random); while (levelOf(c).siege); return c; };
 export function bag(): PowerId[] { const l: PowerId[] = []; for (const f of [(k: PowerId) => POWERS[k].use === 'aim', (k: PowerId) => POWERS[k].use === 'tap', () => true]) l.push(pick(CAN.filter((k) => f(k) && !l.includes(k)))); return l; }
 /** Something in the way, too tall to step over. */
 const wall = (w: World, d: number) => { const h = w.hero, x = h.x + d * 0.75; return [...w.lv.solids, ...w.cars].some((s) => x > s.x0 && x < s.x1 && s.y0 < h.y - 0.6 && s.y1 > h.y - 0.9); };
