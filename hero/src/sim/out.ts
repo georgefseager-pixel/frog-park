@@ -4,7 +4,7 @@ import type { Level, Outdoors } from './level';
 import { docks } from './quay';
 import { train } from './rails';
 import { site } from './works';
-import { BUDGET, near, WEIGH, type Outside, type R } from './yard';
+import { BUDGET, cutOff, near, WEIGH, type Outside, type R } from './yard';
 export { isOutside, OUTSIDE, type Outside } from './yard';
 export const outdoors = (kind: Outside, r: R, step: number, code: string): Level => ({ train, site, docks, fair, road: motorway })[kind](r, step, code);
 /** The other way round. The rest of the building is turned over elsewhere. */
@@ -21,6 +21,6 @@ export function flaws(l: Level): string[] {
   for (const q of [...l.hostages, ...(l.items ?? [])]) if (!seen.has(at(q.x, q.y))) out.push('a job you can\u2019t reach'); const k = l.goal!.k, n = l.items!.length; if ((k === 'steal' && n !== 1) || (k === 'bomb' && n < 2) || (k === 'boss' && l.goal!.boss === undefined) || (k === 'free' && !l.hostages.length)) out.push('nothing to do');
   l.rooms.forEach((a, i) => l.rooms.forEach((b, j) => { if (j > i && Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.05 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0.05) out.push('two rooms in one place'); }));
   for (const s of l.stairs) for (const d of l.doors) if ((Math.abs(d.y - s.y0) < 0.1 && Math.abs(d.x - s.x0) < 0.6) || (Math.abs(d.y - s.y1) < 0.1 && Math.abs(d.x - s.x1) < 0.6)) out.push('stairs in a doorway'); l.stairs.forEach((s, i) => l.stairs.forEach((q, j) => { if (j > i && Math.abs(s.y0 - q.y0) < 0.1 && Math.min(Math.max(s.x0, s.x1), Math.max(q.x0, q.x1)) > Math.max(Math.min(s.x0, s.x1), Math.min(q.x0, q.x1))) out.push('stairs on top of stairs'); }));
-  if (l.rooms.every((q) => q.on)) out.push('nowhere dark'); if (l.rooms.some((q) => q.x1 - q.x0 < 2.8)) out.push('a cupboard'); if (l.guards.length < 4) out.push('too few men'); const cost = l.guards.reduce((a, g) => a + WEIGH[g.kind], 0); if (Math.abs(cost - BUDGET[l.danger!] - (k === 'clear' ? 0 : 1)) > 1.6) out.push('wrong danger'); return out;
+  if (l.rooms.every((q) => q.on)) out.push('nowhere dark'); if (!l.out?.road && cutOff(l).length) out.push('a room nobody can get to'); if (l.guards.some((g) => l.guards.filter((q) => Math.abs(q.y - g.y) < 1 && Math.abs(q.x - g.x) < 2.5).length > 4)) out.push('a crowd'); if (l.rooms.some((q) => q.x1 - q.x0 < 2.8)) out.push('a cupboard'); if (l.guards.length < 4) out.push('too few men'); const cost = l.guards.reduce((a, g) => a + WEIGH[g.kind], 0); if (Math.abs(cost - BUDGET[l.danger!] - (k === 'clear' ? 0 : 1)) > 1.6) out.push('wrong danger'); return out;
 }
 

@@ -36,7 +36,7 @@ export function train(r: R, step: number, code: string): Level {
     }
     b.marks.push(k + mark); x = c;
   });
-  const end = x, eng = near(end + 0.9), W = near(eng + 7); b.slab(end, eng, 0); b.solids.push({ k: 'engine', x0: eng, y0: -2.9, x1: W, y1: 0.3 }); b.walk((y) => y > 0.5, -1.8, end + 0.3); b.box('ground', -170, 1.2, W + 170, 12); b.settle(-1.1, 0); b.areas = b.areas.filter((q) => q.room >= 0 || q.x0 > van);
+  const end = x, eng = near(end + 0.9), W = near(eng + 7); b.slab(end, eng, 0); b.solids.push({ k: 'engine', x0: eng, y0: -2.9, x1: W, y1: 0.3 }); b.walk((y) => y > 0.5, -1.8, end + 0.3); b.link(-1.1, 0); b.box('ground', -170, 1.2, W + 170, 12); b.settle(-1.1, 0); b.areas = b.areas.filter((q) => q.room >= 0 || q.x0 > van);
   top = Math.min(...b.solids.map((q) => q.y0).filter((q) => q > -9)); const goal = cast(b, 'train', step), when = near(r.in(19, 24)), tunnels = [when]; for (let t = when; t < 900; ) { t += near(r.in(27, 36)); tunnels.push(near(t)); } const stop = near(r.in(70, 80)); for (let i = 0; i < tunnels.length; i++) if (Math.abs(tunnels[i] - stop) < 11) tunnels[i] = near(stop + 11);
   const to = r.of(STREET), name = `The ${r.of(['9.15', '10.40', '11.05', 'last train', 'night mail'])} to ${to}`;
   return level(b, 'train', step, code, goal, name, `the${name.slice(3)}`, { deep: 1.2, safe: { x: -1.1, y: 0 }, exits: [{ x: -0.9, y: 0 }], start: { x: 1.3, y: -H }, bounds: { x0: -14, y0: top - 12, x1: W + 14, y1: 4 }, building: { x0: 0, y0: top, x1: W, y1: 0 }, police: { x: -1.1, here: false, air: true }, out: { rail: { f: 1, ceil: near(top - 1), tunnels, stop, more: step >= 3 ? 3 : 2, on: { x: -1.1, y: 0 }, back: { pipe: 0 } } } });

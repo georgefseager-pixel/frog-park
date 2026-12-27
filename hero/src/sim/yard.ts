@@ -26,7 +26,7 @@ export class Yard extends Builder {
     const a = Math.min(x0, x1) - (ladder ? 0.3 : 0.1), c = Math.max(x0, x1) + (ladder ? 0.3 : 0.1);
     if (this.doors.some((d) => (Math.abs(d.y - y0) < 0.1 && d.x > a - 0.6 && d.x < c + 0.6) || (Math.abs(d.y - y1) < 0.1 && Math.abs(d.x - x1) < 0.95))) return false; if (this.panes.some((p) => p.flat && Math.abs(p.y0 - y1) < 0.3 && p.x1 > a - 0.2 && p.x0 < c + 0.2)) return false;
     if (this.solids.some((q) => q.k !== 'slab' && q.k !== 'ground' && q.k !== 'out' && q.x1 > a && q.x0 < c && q.y1 > y1 - 1.8 && q.y0 < y0 - 0.05 && !(q.y0 > y1 - 0.05 && Math.abs(q.y0 - y1) < 0.1 && x1 > q.x0 - 0.1 && x1 < q.x1 + 0.1))) return false; if (this.solids.some((q) => q.k === 'slab' && q.x1 > a && q.x0 < c && q.y0 > y1 + 0.1 && q.y0 < y0 - 0.1)) return false;
-    return !this.stairs.some((s) => Math.min(s.y0, y0) - Math.max(s.y1, y1) > -0.1 && Math.min(Math.max(s.x0, s.x1), c) - Math.max(Math.min(s.x0, s.x1), a) > -0.75);
+    return !this.stairs.some((s) => Math.min(s.y0, y0) - Math.max(s.y1, y1) > -0.1 && Math.min(Math.max(s.x0, s.x1), c) - Math.max(Math.min(s.x0, s.x1), a) > (s.ladder && ladder ? -0.4 : -0.75));
   }
   /** A way up from one floor to the next, somewhere between `lo` and `hi`: stairs, or a ladder if there's no room for stairs, or it's `ladder` likely. */
   climb(y0: number, y1: number, lo: number, hi: number, ladder = 0.35): boolean {
@@ -54,9 +54,17 @@ export class Yard extends Builder {
   }
   /** Which floor, of the ones they can walk on. */
   on(x: number, y: number) { return this.spans.findIndex((s) => Math.abs(s.y - y) < 0.2 && x >= s.x0 - 0.35 && x <= s.x1 + 0.35); }
+  /** Which floors you can walk to from there. */
+  reach(x: number, y: number, more: number[] = []) { const seen = new Set([this.on(x, y), ...more]); for (let go = true; go; ) { go = false; for (const s of this.stairs) { const a = this.on(s.x0, s.y0), b = this.on(s.x1, s.y1); if (seen.has(a) !== seen.has(b)) { seen.add(a).add(b); go = true; } } } return seen; }
+  /** Ladders to anywhere indoors that's been left out. */
+  link(x: number, y: number) {
+    for (let n = 0; n < 12; n++) { const seen = this.reach(x, y), lost = this.spans.map((s, i) => ({ s, i })).filter(({ s, i }) => !seen.has(i) && s.x1 - s.x0 > 1.6 && this.solids.some((q) => q.k === 'slab' && q.y0 < s.y - 3 && q.y0 > s.y - 7 && Math.min(q.x1, s.x1) - Math.max(q.x0, s.x0) > 1.5)); let got = false;
+      for (const { s } of lost) { for (const i of seen) { const t = this.spans[i], d = Math.abs(t?.y - s.y); if (!t || !(d > 2.5 && d < 3.6)) continue; const a = Math.max(s.x0, t.x0) + 0.3, c = Math.min(s.x1, t.x1) - 0.3; if (c - a > 1.2 && this.climb(Math.max(s.y, t.y), Math.min(s.y, t.y), a, c, 0.8)) { got = true; break; } } if (got) break; }
+      if (!got) return; }
+  }
   /** Once it's all there: beats have to fit the floor, nobody's posted where he can't get to, and what's left of the roofs is somewhere for a lookout. */
   settle(x: number, y: number, tops = true, far = 0, more: number[] = []) {
-    const seen = new Set([this.on(x, y), ...more]); for (let go = true; go; ) { go = false; for (const s of this.stairs) { const a = this.on(s.x0, s.y0), b = this.on(s.x1, s.y1); if (seen.has(a) !== seen.has(b)) { seen.add(a).add(b); go = true; } } }
+    const seen = this.reach(x, y, more);
     for (const a of this.areas) { let best = -1, w = 0; this.spans.forEach((s, i) => { const o = Math.min(s.x1, a.x1) - Math.max(s.x0, a.x0); if (Math.abs(s.y - a.y) < 0.1 && o > w) { best = i; w = o; } }); if (best < 0 || w < 2.6) { a.keep = true; continue; } a.x0 = Math.max(a.x0, this.spans[best].x0); a.x1 = Math.min(a.x1, this.spans[best].x1); if (!seen.has(best)) { if (a.room < 0) a.solo = true; else a.keep = true; } }
     if (tops) this.spans.forEach((s, i) => { if (s.y < -2 && s.x1 - s.x0 > 3.4 && !this.areas.some((a) => Math.abs(a.y - s.y) < 0.1 && a.x0 < s.x1 && a.x1 > s.x0) && !this.rooms.some((q) => s.y > q.y0 && s.y < q.y1 + 0.1 && q.x0 < s.x1 - 1 && q.x1 > s.x0 + 1)) this.areas.push({ y: s.y, x0: s.x0, x1: s.x1, room: -1, men: 0, far, solo: !seen.has(i) || this.r.yes(0.7) }); });
   }
@@ -93,4 +101,9 @@ export function level(b: Yard, kind: Outside, step: number, code: string, goal: 
   const n = b.guards.length, k = b.hostages.length, low = (v: number) => (NUM[v] ?? String(v)).toLowerCase(), brief = `${NUM[n] ?? n} men${k ? `, ${low(k)} ${k === 1 ? 'hostage' : 'hostages'}` : ''}.`;
   const tip: Record<Outside, string> = { train: 'Mind the tunnels.', site: 'Mind the edges.', docks: 'Nobody looks in the water. None of them can swim.', fair: 'The music covers a lot.', road: 'Stay off the road.' };
   return { id: code, name, place, them: THEM[kind], sort: kind, danger: step, goal, items: b.items, brief: brief + (o.police?.here ? ' Police outside.' : ''), call: `${brief} ${tip[kind]}`, solids: b.solids, panes: b.panes, doors: b.doors, rooms: b.rooms, balconies: b.balconies, stairs: b.stairs, spans: b.spans, pipes: b.pipes, guards: b.guards, hostages: b.hostages, props: b.props, plan: b.marks.join('.'), ...(kind === 'fair' ? { music: true } : {}), ...o };
+}
+/** Rooms there's no way of walking to. */
+export function cutOff(l: Level): string[] {
+  const on = (x: number, y: number) => l.spans.findIndex((q) => Math.abs(q.y - y) < 0.2 && x >= q.x0 - 0.35 && x <= q.x1 + 0.35), seen = new Set([on(l.safe.x, l.safe.y)]); for (let go = true; go; ) { go = false; for (const q of l.stairs) { const a = on(q.x0, q.y0), b = on(q.x1, q.y1); if (seen.has(a) !== seen.has(b)) { seen.add(a).add(b); go = true; } } }
+  return l.rooms.filter((q) => !l.spans.some((o, k) => seen.has(k) && Math.abs(o.y - q.y1) < 0.2 && o.x0 < q.x1 - 0.5 && o.x1 > q.x0 + 0.5)).map((q) => q.name);
 }
