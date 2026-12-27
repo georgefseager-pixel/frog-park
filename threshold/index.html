@@ -41,7 +41,7 @@ for (const name of ['touchend', 'pointerup', 'keydown'])
 </script>
 <script src="index.js"></script>
 <script>
-const BUILD = '12';
+const BUILD = '13';
 const note = document.getElementById('note');
 const cover = document.getElementById('cover');
 function trouble(text) { cover.style.opacity = 1; cover.style.display = 'flex'; note.textContent = text; }
@@ -63,7 +63,7 @@ async function newest() {
 
 async function start() {
   if (!await newest()) return;
-  const config = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2030688,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+  const config = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2053968,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
   const missing = Engine.getMissingFeatures({ threads: false });
   if (missing.length) { trouble("This browser can't run the game: " + missing.join(', ')); return; }
   if (!BUILD.startsWith('%')) {
