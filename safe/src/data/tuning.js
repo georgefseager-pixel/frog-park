@@ -24,7 +24,7 @@ export const T = {
   flareRadius: 4.2, flareTurns: 2, inLight: 10,   // aim gained on something standing in the light
   boxLight: 6.5,        // how far a fuse box lights the street round it
   darkSight: 7,         // how far anybody sees on a street with no lights
-  markAim: 20, markDmg: 1, salvoAim: -15,
+  markAim: 20, markDmg: 1, bloodHeal: 2, salvoAim: -15,
   mineReach: 1.5,
   ward: 4.2,            // how close to a Luna its protection reaches
   zone: 24,             // the van's end of the street: everything from this row south

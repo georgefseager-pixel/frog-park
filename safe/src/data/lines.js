@@ -28,6 +28,16 @@ export const LINES = {
     mate_down: ["{who} is hurt. Somebody go to them, please. I'll keep these ones busy.", "Stay with us, love. I'm looking right at you."], mate_dead: ['Which one of them did it?', "I'm not angry. Just show me which one."],
     rescue: ["You're all right now. Nice and quiet.", "Mind the step. That's it."], slip: ['Back in a moment.', "You won't know I'm there."], mark: ['That one, please.', "It's looking the wrong way. Now."], back_up: ['Thank you. That was very kind.'],
   },
+  shark: {
+    kill: ['Sorry. Got a bit carried away.', 'There. That was quick, at least.', 'It came at me first.', "I've got it. I've got it. Got it."], miss: ['Stay still. I was going to be nice about it.', 'Fine. By hand, then.'], hurt: ['Right. I was being nice.', "That'll be another scar, then."],
+    mate_down: ["{who} is down. I'm going to stand in front of them now.", 'Nobody lays a claw on {who}. Come here.'], mate_dead: ['No more being nice.', '...'],
+    rescue: ["You're all right. Stay behind me.", "I know. I look worse than I am. Off you go."], guard: ['Come on, then.', "Get behind me. I'll be fine."], back_up: ['Cheers. Now, where was I?'],
+  },
+  alien: {
+    kill: ['Called it.', "That's one. Obviously.", 'Too slow.', 'Saw that coming from the van.'], miss: ['Lag.', "That was in. I'm telling you that was in."], hurt: ["This is why I don't go outside.", 'Ow. Okay. Ow.'],
+    mate_down: ["{who} is down. I said left. I said it was on the left.", '{who}? Say something. Anything. Please.'], mate_dead: ["I saw it. I saw it and I didn't say it fast enough.", '...'],
+    rescue: ['That way. White van. Go on.', "Please don't hug me. Just run."], swap: ['You were standing in the wrong place. Fixed it.', "Swap. You're welcome."], flare: ["Lights on. You're welcome.", 'There. Now you can see what I see.'], back_up: ['I was having a nice lie down.'],
+  },
   any: {
     kill: ['Target down.', 'Clear.', 'Got it.'], miss: ['Missed.', 'No hit.'], hurt: ["I'm hit.", 'Taking damage.'], mate_down: ['{who} is down!', 'We need a medic on {who}!'], mate_dead: ['{who} is gone.'], rescue: ['Go, go, go.', 'Behind us. Keep low.'], back_up: ["I'm up.", 'Back in it.'],
   },

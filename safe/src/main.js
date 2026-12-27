@@ -8,7 +8,7 @@ const sizeUp = () => { if (!stage) return; stage.resize(); clearView(); };
 const seed = () => +(new URLSearchParams(location.search).get('seed')) || (Math.random() * 4e9) >>> 0;
 
 // ---- saving: the run after every step, and the fight after every order ----
-const read = k => { try { return JSON.parse(localStorage.getItem(k)?.replaceAll('"five"', '"wasp"') ?? null); } catch { return null; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }, saveRun = () => write('safe/run', R.s), past = () => read('safe/ledger') || [];
+const read = k => { try { return JSON.parse(localStorage.getItem(k)?.replaceAll('"five"', '"wasp"').replaceAll('"six"', '"shark"').replaceAll('"seven"', '"alien"') ?? null); } catch { return null; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }, saveRun = () => write('safe/run', R.s), past = () => read('safe/ledger') || [];
 const oldRun = () => { const s = read('safe/run'); return s?.v === 1 && !(s.over && s.stage !== 'after') ? new Run(s) : null; };
 function keep(F) {
   if (!R) return; if (!F.s.over) return write('safe/fight', F.s); localStorage.removeItem('safe/fight');

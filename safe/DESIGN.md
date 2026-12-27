@@ -37,28 +37,26 @@ The badge is a shield with a stitched seam. Stitching can be the quiet motif thr
 
 George builds the cast. Nobody gets added, named or characterised without him.
 
-| | Rabbit | Frog | Wasp |
-|---|---|---|---|
-| **Name** | Rae | Freddie Fraygill | Beatrix Kindley |
-| **Toy** | Rae Rabbit: a violent toddler who shouts her own name | Friggle Fraggle: a polite, gentlemanly spring-green frog | Bee Kind: a crochet bee, yellow and black, with white wings and button eyes |
-| **Character** | Alt, abrasive, quick to anger | Eton, a general's son, arrogant, and maddeningly good at his job | Soft-spoken, polite, looks after everybody. Has never raised her voice, and is the last thing a lot of moths don't see |
-| **Role** | Breacher. Gets close and stays there. | Marksman. High ground and long shots. | Scout. Finds them first, and everybody else hits them harder. Easily hurt. |
-| **Uniform** | Black and red. Two chunky metal devices on the headset are the ears. | Green. The goggles pushed up on his head are the eyes. | Black, with yellow edges and warning stripes. Two high buns, a honeycomb of small plates, and a white cloak in two halves that hangs like folded wings. A crochet flower on the strap. |
-| **Off duty** | Goth and punk: battered leather, a holey striped mohair jumper, and two long locks of hair, pink inside, that hang like ears | An old green cable-knit, darned at the elbow, coral tie, a smiley badge | A fine-knit yellow cardigan, a white blouse with a big round collar, a black pleated skirt, and a mug of tea |
-| **Powers** | **Bolt** (a free run) and **Thump** (stamps the road apart) | **Leap** (over anything, onto roofs) and **After you** (gives up an action so a teammate gets one) | **Slip** (can't be seen until she attacks) and **Mark** (everybody hits it more easily, and harder) |
-| **Always on** | **Seeing red**: her first kill each turn gives her an action back | **Vantage**: better from high ground | **Light feet**: reaction shots at her are half as likely to hit |
-| **The toy in it** | When she bolts, somebody shouts "RAE!" down the radio after her. | His best power is good manners. | Be kind. She is, to everybody but moths. |
+| | Rabbit | Frog | Wasp | Shark | Alien |
+|---|---|---|---|---|---|
+| **Name** | Rae | Freddie Fraygill | Beatrix Kindley | Doug Mallard | Robin Kay |
+| **Toy** | Rae Rabbit: a violent toddler who shouts her own name | Friggle Fraggle: a polite, gentlemanly spring-green frog | Bee Kind: a crochet bee, yellow and black, with white wings and button eyes | Ducky: a hammerhead shark rubber duck | Bink: a fluffy pink alien with two bobbles on its head and a very unimpressed sideways look |
+| **Character** | Alt, abrasive, quick to anger | Eton, a general's son, arrogant, and maddeningly good at his job | Soft-spoken, polite, looks after everybody. Has never raised her voice, and is the last thing a lot of moths don't see | Warm, friendly and enormous. Honestly thinks of himself as the gentle one, and he is, until a fight starts and he gets carried away. He knows exactly what he does, and he's good at it. Not a clown | Dry, sleepy and very clever. Hardly left her flat for a year, and reads a street the way she reads a game. People make her feel as if she's from another planet, so she picked the callsign herself. The squad are her first friends offline, and she'd never admit it |
+| **Role** | Breacher. Gets close and stays there. | Marksman. High ground and long shots. | Scout. Finds them first, and everybody else hits them harder. Easily hurt. | Vanguard. Runs straight in and finishes it at arm's length. Tough, but he has to get close. | Signals. Sees furthest, lights up the dark, and moves people about like pieces. Slow, and doesn't hit hard. |
+| **Uniform** | Black and red. Two chunky metal devices on the headset are the ears. | Green. The goggles pushed up on his head are the eyes. | Black, with yellow edges and warning stripes. Two high buns, a honeycomb of small plates, and a white cloak in two halves that hangs like folded wings. A crochet flower on the strap. | Bare brushed steel, never white, with orange linings. The most armour of anybody. Slanted vents like gills, a wide visor like a hammerhead's, a blade with a fin on the handle. A duck feather on the strap. | Bubblegum pink and black, all domes and no corners. A pink bubble of a visor, two bendy aerials, and a small flying saucer at her shoulder. A pink pompom on the strap. Never red (Rae) or purple (Three). |
+| **Off duty** | Goth and punk: battered leather, a holey striped mohair jumper, and two long locks of hair, pink inside, that hang like ears | An old green cable-knit, darned at the elbow, coral tie, a smiley badge | A fine-knit yellow cardigan, a white blouse with a big round collar, a black pleated skirt, and a mug of tea | A silver puffer jacket lined in orange, a charcoal T-shirt, and a loaf of bread | An enormous pink hoodie, shorts over thick black tights, headphones round her neck, a games console, and two tufts of hair that won't lie down |
+| **Powers** | **Bolt** (a free run) and **Thump** (stamps the road apart) | **Leap** (over anything, onto roofs) and **After you** (gives up an action so a teammate gets one) | **Slip** (can't be seen until she attacks) and **Mark** (everybody hits it more easily, and harder) | **Lunge** (runs in with a blade, never misses) and **Guard** (cuts anything that comes close) | **Swap** (trades places with anybody in sight) and **Flare** (the saucer lights up part of the street) |
+| **Always on** | **Seeing red**: her first kill each turn gives her an action back | **Vantage**: better from high ground | **Light feet**: reaction shots at her are half as likely to hit | **Taste for it**: killing something right next to him heals him by 2 | **Spotter**: sees 3 tiles further than anybody else |
+| **The toy in it** | When she bolts, somebody shouts "RAE!" down the radio after her. | His best power is good manners. | Be kind. She is, to everybody but moths. | He asked for the callsign Duck. | She doesn't look at you. She looks at you sideways. |
 
 ### The stand-ins
 
-A run needs more people than it starts with, or nobody dying would matter. So there are five stand-ins: **Three**, **Four**, **Six**, **Seven** and **Eight**. They are a number, a helmet with the visor down, and a set of powers. They have no names or characters, because those are George's to give. Any of these sets can go to anybody, or be thrown away.
+A run needs more people than it starts with, or nobody dying would matter. So there are three stand-ins: **Three**, **Four** and **Eight**. They are a number, a helmet with the visor down, and a set of powers. They have no names or characters, because those are George's to give. Any of these sets can go to anybody, or be thrown away.
 
 | | Job | Powers | Always on |
 |---|---|---|---|
 | **Three** | Guardian | **Barrier** (a wall of light), **Frag** | Good reaction shots |
 | **Four** | Field tech | **Patch up**, **Arc** (lightning that jumps between moths) | Stops bleeding from a distance |
-| **Six** | Vanguard | **Lunge** (runs in with a blade, never misses), **Guard** (cuts anything that comes close) | Bites hurt less |
-| **Seven** | Signals | **Swap** (trades places with anybody in sight), **Flare** (lights up part of the street) | Sees further |
 | **Eight** | Engineer | **Salvo** (one shot at everything in sight), **Mine** | Reloads for free |
 
 ### What I need for each new character
@@ -126,7 +124,7 @@ This part is built, except for anything marked "later".
 
 - **Eight nights.** Each night there are three calls, in three districts, and you can answer one. The other two districts lose a light. A district has three lights, and at none it goes dark.
 - **The last night** is at the nest, in the middle of the city. Every district that has gone dark makes it harder.
-- **Four to start.** At random from the eight, always with at least one of Rae, Freddie and Beatrix, and another of them first in line to join. Some jobs pay in a new person.
+- **Four to start.** At random from the eight, always with at least one of the people who have been cast, and another of them first in line to join. Some jobs pay in a new person.
 - **Dead is dead** for that run. In the next one, everybody is alive again.
 - **Wounds last.** Anybody who goes down and is saved comes back with a wound: cracked ribs, a bad arm, a bad leg or blurred sight. It takes a few nights to heal, fewer for people who stay behind.
 - **Experience.** People get steadier, tougher and better shots the more fights they come back from.

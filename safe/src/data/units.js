@@ -1,4 +1,4 @@
-// The squad. Rae, Freddie and Beatrix are cast. The numbered ones are stand-ins with their visors down until George casts them.
+// The squad. Rae, Freddie, Beatrix, Doug and Robin are cast. The numbered ones are stand-ins with their visors down until George casts them.
 export const SQUAD = {
   rabbit: {
     callsign: 'Rabbit', name: 'Rae', full: 'Rae', role: 'Breacher', color: '#ff4d5e', cast: true,
@@ -30,17 +30,17 @@ export const SQUAD = {
     passive: { id: 'light', name: 'Light feet', text: 'Reaction shots at her are half as likely to hit.' },
     bio: 'Learns how everybody takes their tea. Nobody has ever heard her raise her voice, or heard her coming.',
   },
-  six: {
-    callsign: 'Six', name: 'Six', full: 'Not cast yet', role: 'Vanguard', color: '#dfe6f5', cast: false,
+  shark: {
+    callsign: 'Shark', name: 'Doug', full: 'Doug Mallard', role: 'Vanguard', color: '#98a9bc', cast: true,
     hp: 8, move: 6, aim: 68, weapon: 'carbine', powers: ['lunge', 'guard'],
-    passive: { id: 'rooted', name: 'Unshaken', text: 'Takes 1 less damage from bites.' },
-    bio: 'File sealed.',
+    passive: { id: 'blood', name: 'Taste for it', text: 'Killing something right next to him heals him by 2.' },
+    bio: 'Asked for the callsign Duck. Considers himself the gentle one, and nobody has had the heart to argue.',
   },
-  seven: {
-    callsign: 'Seven', name: 'Seven', full: 'Not cast yet', role: 'Signals', color: '#2fd6c3', cast: false,
+  alien: {
+    callsign: 'Alien', name: 'Robin', full: 'Robin Kay', role: 'Signals', color: '#ff9cc4', card: '#b9497f', cast: true,
     hp: 7, move: 5, aim: 72, weapon: 'smg', powers: ['swap', 'flare'],
     passive: { id: 'spotter', name: 'Spotter', text: 'Sees 3 tiles further than anybody else.' },
-    bio: 'File sealed.',
+    bio: "Hadn't left her flat in eleven months when S.A.F.E. asked. Still hasn't forgiven them.",
   },
   eight: {
     callsign: 'Eight', name: 'Eight', full: 'Not cast yet', role: 'Engineer', color: '#ff8436', cast: false,

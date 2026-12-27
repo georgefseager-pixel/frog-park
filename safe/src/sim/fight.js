@@ -9,7 +9,7 @@ import { mothTurn, scatter } from './moths.js';
 import { MISSIONS } from '../data/districts.js';
 import { gang } from './mapgen.js';
 
-const PASSIVE = { light: { light: 1 }, rooted: { bite: 1 }, spotter: { sight: 3 } };
+const PASSIVE = { light: { light: 1 }, spotter: { sight: 3 } };
 export const mod = (u, k) => (u.mod?.[k] || 0) + (u.side === 'squad' && PASSIVE[def(u).passive.id]?.[k] || 0);   // what equipment, wounds and experience add
 export const powersOf = u => [...new Set([...def(u).powers, ...(u.extra || [])])];
 export const moveOf = u => Math.max(2, def(u).move + mod(u, 'move'));
@@ -154,7 +154,9 @@ export class Fight {
         if (by && def(by).passive?.id === 'red' && !by.red && this.s.side === 'squad') { by.red = true; by.bonus = true; }
       }
     }
-    this.look(); this.ev.push({ t: 'vis', vis: [...this.s.vis] }); this.check();
+    this.look(); this.ev.push({ t: 'vis', vis: [...this.s.vis] });
+    if (t.side === 'moth' && t.state === 'dead' && by?.state === 'ok' && by.side === 'squad' && def(by).passive.id === 'blood' && by.hp < by.max && Math.max(Math.abs(by.x - t.x), Math.abs(by.z - t.z)) <= 1) { by.hp = Math.min(by.max, by.hp + T.bloodHeal); this.ev.push({ t: 'heal', id: by.id, by: by.id, hp: by.hp, vis: [...this.s.vis] }); }
+    this.check();
   }
   fire(a, t, opt = {}) {
     a.hid = false; if (def(a).melee) { this.riposte(a, t); if (a.state !== 'ok') return false; }
@@ -294,15 +296,15 @@ export class Fight {
     } else if (id === 'patch') { if (!this.powerTargets(u, id).includes(arg)) return []; pay(); const was = arg.state; arg.state = 'ok'; arg.steady = false; arg.hp = Math.min(arg.max, arg.hp + (was === 'down' ? 3 : p.heal)); if (was === 'down') arg.ap = 0; this.look(); this.ev.push({ t: 'heal', id: arg.id, by: u.id, hp: arg.hp, up: was === 'down', vis: [...this.s.vis] }); if (was === 'down') this.say(arg.id, 'back_up'); }
     else if (id === 'arc') { if (!this.powerTargets(u, id).includes(arg)) return []; const hit = this.arcChain(arg); pay(); this.ev.push({ t: 'arc', id: u.id, ids: hit.map(m => m.id) }); this.noise(u.x, u.z); for (const m of hit) this.harm(m, p.dmg, u, { stun: true, pierce: true }); }
     else if (id === 'slip') { pay(); u.hid = true; this.ev.push({ t: 'status', id: u.id, what: 'slip' }); this.say(u.id, 'slip'); }
-    else if (id === 'guard') { pay(); u.guard = true; u.cut = []; this.ev.push({ t: 'status', id: u.id, what: 'guard' }); }
+    else if (id === 'guard') { pay(); u.guard = true; u.cut = []; this.ev.push({ t: 'status', id: u.id, what: 'guard' }); this.say(u.id, 'guard'); }
     else if (id === 'mark') { if (!this.powerTargets(u, id).includes(arg)) return []; pay(); arg.mark = 2; this.ev.push({ t: 'status', id: arg.id, by: u.id, what: 'mark' }); this.say(u.id, 'mark'); }
     else if (id === 'lunge') {
       const path = this.powerTargets(u, id).includes(arg) && this.lungeAt(u, arg); if (!path) return [];
       pay(); if (path.length) this.walk(u, path, { how: 'bolt' }); if (u.state === 'ok' && arg.state === 'ok' && Math.max(Math.abs(u.x - arg.x), Math.abs(u.z - arg.z)) <= 1) { this.ev.push({ t: 'cut', from: u.id, to: arg.id }); this.harm(arg, this.between(p.dmg) + mod(u, 'dmg') + (arg.mark ? T.markDmg : 0), u); if (u.bonus) this.spend(u, 0); }
     } else if (id === 'swap') {
       if (!this.powerTargets(u, id).includes(arg)) return []; pay(); const a = [u.x, u.z], b = [arg.x, arg.z]; [u.x, u.z] = b; [arg.x, arg.z] = a; u.brace = arg.brace = false; this.look(); if (arg.side === 'moth' && !arg.awake) for (const o of this.moths) if (o.pod === arg.pod) o.awake = true;
-      this.ev.push({ t: 'swap', id: u.id, with: arg.id, from: a, to: b, vis: [...this.s.vis], foes: this.inView().map(m => m.id) }); if (arg.side === 'moth') { this.trip(arg); this.riposte(arg); } this.notice(); this.rescue(u);
-    } else if (id === 'flare') { if (dist(u, { x: arg[0], z: arg[1] }) > p.range) return []; pay(); this.s.lit.push({ x: arg[0], z: arg[1], r: T.flareRadius, turns: T.flareTurns }); this.look(); this.ev.push({ t: 'flare', id: u.id, x: arg[0], z: arg[1], vis: [...this.s.vis], foes: this.inView().map(m => m.id) }); this.noise(...arg); }
+      this.ev.push({ t: 'swap', id: u.id, with: arg.id, from: a, to: b, vis: [...this.s.vis], foes: this.inView().map(m => m.id) }); this.say(u.id, 'swap'); if (arg.side === 'moth') { this.trip(arg); this.riposte(arg); } this.notice(); this.rescue(u);
+    } else if (id === 'flare') { if (dist(u, { x: arg[0], z: arg[1] }) > p.range) return []; pay(); this.s.lit.push({ x: arg[0], z: arg[1], r: T.flareRadius, turns: T.flareTurns }); this.look(); this.ev.push({ t: 'flare', id: u.id, x: arg[0], z: arg[1], vis: [...this.s.vis], foes: this.inView().map(m => m.id) }); this.say(u.id, 'flare'); this.noise(...arg); }
     else if (id === 'salvo') { const hit = this.targets(u); if (!hit.length || u.ammo < 1) return []; pay(); u.ammo--; hit.forEach((m, n) => { if (m.state === 'ok' && u.state === 'ok') this.fire(u, m, { salvo: true, more: n > 0 }); }); }
     else if (id === 'mine') { if (dist(u, { x: arg[0], z: arg[1] }) > p.range || this.field.standAt(...arg) !== 0 || this.at(...arg)) return []; pay(); this.s.mines.push({ x: arg[0], z: arg[1], by: u.id }); this.ev.push({ t: 'mine', id: u.id, x: arg[0], z: arg[1] }); }
     this.after(u); return this.done();

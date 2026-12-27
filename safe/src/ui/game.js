@@ -65,7 +65,7 @@ export class Game {
     if (POWERS[id]?.target === 'tile') {
       const p = POWERS[id]; if (dist(u, { x, z }) > p.range + 0.01) { this.snd.no(); return; } if (same) return this.go(); this.spot = [x, z]; this.snd.tap(); this.hud.noChips();
       if (id === 'frag') { this.marks.disc('zone', x, z, T[p.radius], '#ff8a3c', this.play.floor(x, z)); const hit = F.blast(x, z, T[p.radius], true).filter(o => o.side !== 'moth' || F.visible(o)), own = hit.filter(o => o.side !== 'moth').length; for (const o of hit) this.hud.chip(o.id, '-3', o.side === 'moth' ? 'hit' : 'oops'); this.hud.ask(p.name, own ? `Careful: this hits ${own} of ours.` : hit.length ? `Hits ${plural(hit.length, 'moth')}, and destroys low cover.` : 'Destroys low cover. Nothing in the blast.', 'Throw', true, own ? 'warn' : ''); }
-      else if (id === 'flare') { this.marks.disc('zone', x, z, T.flareRadius, '#ff8f7a', 0); this.hud.ask(p.name, p.text, 'Fire it'); }
+      else if (id === 'flare') { this.marks.disc('zone', x, z, T.flareRadius, '#ff8fbe', 0); this.hud.ask(p.name, p.text, 'Fire it'); }
       else if (id === 'mine') { if (!F.mineSpot(u, x, z)) { this.snd.no(); this.spot = null; return; } this.marks.disc('zone', x, z, T.mineReach, '#ff8436', 0); this.hud.ask(p.name, p.text, 'Set it'); }
       else { const c = F.barrierTiles(u, x, z); if (!c.length) { this.snd.no(); return; } this.marks.area('zone', c.map(([a, b]) => f.i(a, b)), '#ffb02e', { wash: 0.35 }); this.hud.ask(p.name, p.text, 'Raise it'); } return;
     }
