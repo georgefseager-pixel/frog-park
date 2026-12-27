@@ -9,7 +9,8 @@
     "walk_mm_s": 1500,
     "chase_mm_s": 3600,
     "turn_deg_s": 540,
-    "call_mm": 7000
+    "call_mm": 7000,
+    "size_mm": 330
   },
   "archer": {
     "name": "goblin archer",
@@ -22,7 +23,8 @@
     "walk_mm_s": 1500,
     "chase_mm_s": 1800,
     "turn_deg_s": 360,
-    "call_mm": 7000
+    "call_mm": 7000,
+    "size_mm": 320
   },
   "orc": {
     "name": "orc",
@@ -37,6 +39,7 @@
     "call_mm": 7000,
     "shield_deg": 140,
     "big": true,
-    "sweep_deg": 120
+    "sweep_deg": 120,
+    "size_mm": 470
   }
 }

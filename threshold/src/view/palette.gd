@@ -19,6 +19,12 @@ const PAUSE := Color("ffb52e")
 const PANEL := Color("1d2247")
 const BUTTON := Color("323a73")
 const BUTTON_ON := Color("fff1c4")
+const DANGER := Color("ff4d4d")
+const BLOOD := Color("e8374a")
+const HEALTH := Color("ff5a6e")
+const EMPTY := Color("5a3550")
+const NOISE := Color("ffd76a")
+const MONSTERS: Dictionary[String, Color] = {"goblin": Color("7ed13b"), "archer": Color("b9d94a"), "orc": Color("4f9a57")}
 const HEROES: Array[Color] = [Color("3f8cff"), Color("ff7a2f"), Color("c15bff"), Color("16c7a5")]
 const SIGNALS: Array[Color] = [Color("ffc93c"), Color("9fc4ff"), Color("ff7fc0")]
 

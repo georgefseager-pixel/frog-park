@@ -13,10 +13,12 @@ var _floor := Node2D.new()
 var _seen := Node2D.new()
 var _light := Node2D.new()
 var _glow := Node2D.new()
+var _sound := Node2D.new()
 var _walls := Node2D.new()
 var _doors := Node2D.new()
 var _paths := PathLayer.new()
-var _heroes := Node2D.new()
+var _units := UnitLayer.new()
+var effects := Effects.new()
 
 var _seen_image: Image
 var _seen_texture: ImageTexture
@@ -26,8 +28,11 @@ var _swing: PackedFloat32Array
 var _swing_side: PackedInt32Array
 var _was_pos: PackedVector2Array
 var _was_facing: PackedInt32Array
+var _monster_was: PackedVector2Array
+var _monster_facing_was: PackedInt32Array
 var _blend := 1.0
 var _light_key: Array = []
+var _door_key: Array = []
 var _glow_key: Array = []
 
 
@@ -48,9 +53,13 @@ func setup(s: Session, camera: MapCamera, p: Planner, f: Font) -> void:
 	_glow.draw.connect(_draw_glow)
 	_walls.draw.connect(_draw_walls)
 	_doors.draw.connect(_draw_doors)
-	_heroes.draw.connect(_draw_heroes)
+	_units.setup(self)
+	effects.cam = camera
+	effects.font = f
+	planner.sound_changed = func() -> void: _sound.queue_redraw()
+	_sound.draw.connect(_draw_sound)
 	_paths.setup(self)
-	for layer: Node2D in [_floor, _seen, _light, _glow, _walls, _doors, _paths, _heroes]:
+	for layer: Node2D in [_floor, _seen, _light, _glow, _sound, _walls, _doors, _paths, _units, effects]:
 		add_child(layer)
 	remember()
 
@@ -62,6 +71,11 @@ func remember() -> void:
 	for hero in session.world.heroes:
 		_was_pos.append(Vector2(hero.pos))
 		_was_facing.append(hero.facing)
+	_monster_was.clear()
+	_monster_facing_was.clear()
+	for m in session.world.monsters:
+		_monster_was.append(Vector2(m.pos))
+		_monster_facing_was.append(m.facing)
 
 
 func hero_pos(n: int) -> Vector2:
@@ -71,6 +85,15 @@ func hero_pos(n: int) -> Vector2:
 func hero_facing_deg(n: int) -> float:
 	var from := _was_facing[n]
 	return (from + Angles.diff(from, session.world.heroes[n].facing) * _blend) / 10.0
+
+
+func monster_pos(n: int) -> Vector2:
+	return _monster_was[n].lerp(Vector2(session.world.monsters[n].pos), _blend)
+
+
+func monster_facing_deg(n: int) -> float:
+	var from := _monster_facing_was[n]
+	return (from + Angles.diff(from, session.world.monsters[n].facing) * _blend) / 10.0
 
 
 func hero_radius_pt() -> float:
@@ -85,7 +108,7 @@ func update(delta: float, blend: float) -> void:
 	_update_light()
 	_update_glow()
 	_paths.update()
-	_heroes.queue_redraw()
+	_units.queue_redraw()
 
 
 func _update_doors(delta: float) -> void:
@@ -98,6 +121,10 @@ func _update_doors(delta: float) -> void:
 			_swing[d.id] = move_toward(_swing[d.id], want, delta * Tuning.f("view", "door_swing_per_s"))
 			moving = true
 		moving = moving or session.world.door_ms[d.id] > 0
+	var key: Array = [planner.door, session.world.door_charge]
+	if key != _door_key:
+		_door_key = key.duplicate(true)
+		moving = true
 	if moving:
 		_doors.queue_redraw()
 
@@ -130,6 +157,7 @@ func _update_seen() -> void:
 func _update_light() -> void:
 	var key: Array = [session.world.door_open.count(1)]
 	for hero in session.world.heroes:
+		key.append(hero.peeking if hero.is_alive() else -2)
 		key.append(Vector2i(hero_pos(hero.index)))
 		key.append(roundi(hero_facing_deg(hero.index) * 10.0))
 	if key != _light_key:
@@ -174,7 +202,12 @@ func _draw_seen() -> void:
 
 func _draw_light() -> void:
 	for hero in session.world.heroes:
+		if not hero.is_alive():
+			continue
 		_draw_sight(_light, session.world.blocks_sight, hero_pos(hero.index), hero_facing_deg(hero.index), Color.WHITE, 0.45, _stone)
+		if hero.peeking >= 0:
+			var eye := session.world.peek_eye(hero)
+			_draw_sight(_light, session.world.blocks_sight, Vector2(eye[0]), eye[1] / 10.0, Color.WHITE, 0.45, _stone, Tuning.shared().peek_half, 0)
 
 
 ## Sight cones for ghosts and for the waypoint being edited.
@@ -184,8 +217,8 @@ func _draw_glow() -> void:
 
 
 ## A fan from the eye outwards, fading with distance.
-func _draw_sight(on: Node2D, blocks: PackedByteArray, eye: Vector2, facing: float, color: Color, rim: float, texture: Texture2D) -> void:
-	var shape := Sight.outline(session.map, blocks, eye, facing)
+func _draw_sight(on: Node2D, blocks: PackedByteArray, eye: Vector2, facing: float, color: Color, rim: float, texture: Texture2D, half: int = -1, near: int = -1) -> void:
+	var shape := Sight.outline(session.map, blocks, eye, facing, half, near)
 	var far := float(Tuning.shared().range_mm)
 	var over := Tuning.f("view", "wall_overlap_mm")
 	var points := PackedVector2Array()
@@ -241,6 +274,10 @@ func _draw_doors() -> void:
 		var half := (d.rect.size.y if d.sideways else d.rect.size.x) / 2.0 * CM
 		var c := Vector2(d.centre) * CM
 		_doors.draw_line(c - along * half, c + along * half, Color(Palette.WOOD_DARK, 0.5), FloorMap.CELL * CM)
+		if session.world.door_gone[d.id] == 1:
+			for k in 5:
+				_doors.draw_circle(c + along * (k - 2) * half * 0.42 + out * (18.0 if k % 2 == 0 else -14.0), 7.0 - k % 3, Palette.WOOD_DARK)
+			continue
 		var swing := _swing[d.id]
 		var turn := swing * PI * 0.47 * _swing_side[d.id] * (1.0 if not d.sideways else -1.0)
 		for side: float in [-1.0, 1.0]:
@@ -250,37 +287,27 @@ func _draw_doors() -> void:
 			_doors.draw_line(hinge, hinge + leaf, Palette.WOOD, 12.0)
 			_doors.draw_circle(hinge + leaf * 0.8, 5.0, Palette.PAUSE)
 			_doors.draw_rect(Rect2(hinge - Vector2(8, 8), Vector2(16, 16)), Palette.WALL_SIDE)
+		if planner.door == d.id:
+			_doors.draw_arc(c, 62.0, 0.0, TAU, 40, Palette.PAPER, 6.0)
+		var charge := session.world.door_charge[d.id]
+		if charge >= 0:
+			_doors.draw_circle(c, 24.0, Palette.INK)
+			Icons.signal_icon(_doors, charge, c, 19.0, Palette.SIGNALS[charge])
 		var ms := session.world.door_ms[d.id]
 		if ms > 0 and swing == 0.0:
 			_doors.draw_arc(c, 34.0, -PI / 2.0, -PI / 2.0 + TAU * ms / Tuning.shared().open_quietly_ms, 32, Palette.PAPER, 9.0)
 
 
-func _draw_heroes() -> void:
-	for hero in session.world.heroes:
-		var faded := planner.hero >= 0 and planner.hero != hero.index and not session.is_running()
-		draw_hero(_heroes, hero.index, hero_pos(hero.index), hero_facing_deg(hero.index), 0.75 if faded else 1.0, planner.hero == hero.index)
-		if hero.is_waiting_for_signal():
-			var at := hero_pos(hero.index) * CM + Vector2(0, -hero_radius_pt() - 13.0) / cam.scale()
-			var sig := hero.plan.start().sig
-			_heroes.draw_circle(at, 10.0 / cam.scale(), Palette.INK)
-			Icons.signal_icon(_heroes, sig, at, 7.5 / cam.scale(), Palette.SIGNALS[sig])
-	for g in planner.ghosts():
-		draw_hero(_heroes, g["hero"], g["pos"], g["facing"], 0.55, false)
-
-
-func draw_hero(on: Node2D, n: int, mm: Vector2, facing_deg: float, alpha: float, picked: bool) -> void:
-	var r := hero_radius_pt() / cam.scale()
-	var c := mm * CM
-	var color := Palette.hero(n)
-	var ahead := Vector2.from_angle(deg_to_rad(facing_deg))
-	var side := ahead.orthogonal()
-	if picked:
-		on.draw_circle(c, r * 1.5, Color(Palette.PAPER, 0.35))
-	on.draw_circle(c + Vector2(0, r * 0.18), r * 1.08, Color(Palette.INK, 0.35 * alpha))
-	on.draw_colored_polygon(PackedVector2Array([c + ahead * r * 1.6, c + side * r * 0.62 + ahead * r * 0.7, c - side * r * 0.62 + ahead * r * 0.7]), Color(Palette.INK, alpha))
-	on.draw_circle(c, r * 1.12, Color(Palette.INK, alpha))
-	on.draw_circle(c, r * 0.96, Color(color, alpha))
-	on.draw_colored_polygon(Icons.hero_shape(n, c, r * 0.55), Color(Palette.PAPER, alpha))
+## How far the sound of what is picked will carry.
+func _draw_sound() -> void:
+	var noise := planner.noise_shown()
+	if noise.is_empty():
+		return
+	var cell := FloorMap.CELL * CM
+	var radius: int = noise["radius"]
+	var reached := Sound.spread(session.map, session.world.door_open, noise["pos"], radius)
+	for n: int in reached:
+		_sound.draw_rect(Rect2((n % session.map.w) * cell, (n / session.map.w) * cell, cell, cell), Color(Palette.NOISE, 0.10 + 0.16 * reached[n] / radius))
 
 
 func _make_stone() -> ImageTexture:

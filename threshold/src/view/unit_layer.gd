@@ -1,0 +1,174 @@
+class_name UnitLayer
+extends Node2D
+## Heroes, monsters, and what the party remembers of monsters it can't see.
+
+const CM := MapCamera.CM
+
+var _view: WorldView
+
+
+func setup(view: WorldView) -> void:
+	_view = view
+
+
+func _draw() -> void:
+	var world := _view.session.world
+	var pt := 1.0 / _view.cam.scale()
+	for hero in world.heroes:
+		if not hero.is_alive():
+			_draw_grave(Vector2(hero.pos) * CM, Palette.hero(hero.index), pt)
+	for mark in world.markers:
+		_draw_marker(mark, pt)
+	for m in world.monsters:
+		if m.is_alive() and m.in_view:
+			_draw_warning(m, pt)
+	for m in world.monsters:
+		if m.is_alive() and m.in_view:
+			_draw_monster(m, pt)
+	var planner := _view.planner
+	for hero in world.heroes:
+		if not hero.is_alive():
+			continue
+		var faded := planner.hero >= 0 and planner.hero != hero.index and not _view.session.is_running()
+		var at := _view.hero_pos(hero.index)
+		draw_hero(hero.index, at, _view.hero_facing_deg(hero.index), 0.75 if faded else 1.0, planner.hero == hero.index)
+		if not world.monsters.is_empty():
+			_draw_pips(at * CM + Vector2(0, _view.hero_radius_pt() + 7.0) * pt, hero.health, hero.kind.health, pt)
+		var sig := hero.waiting_sig()
+		if sig >= 0:
+			_draw_badge(at, sig, pt)
+		var here := hero.plan.start()
+		if here.act != Waypoint.NO_ACT:
+			var c := at * CM + Vector2(_view.hero_radius_pt() + 9.0, -_view.hero_radius_pt() - 5.0) * pt
+			draw_circle(c, 10.0 * pt, Palette.INK)
+			Icons.draw_named(self, Icons.act_icon(here.act), c, 6.0 * pt, Palette.PAPER)
+			if hero.act_ms > 0:
+				draw_arc(at * CM, (_view.hero_radius_pt() + 7.0) * pt, -PI / 2.0, -PI / 2.0 + TAU * hero.act_ms / World.act_time(here), 32, Palette.PAPER, 4.0 * pt)
+	for g in planner.ghosts():
+		draw_hero(g["hero"], g["pos"], g["facing"], 0.55, false)
+
+
+func _draw_badge(at: Vector2, sig: int, pt: float) -> void:
+	var c := at * CM + Vector2(0, -_view.hero_radius_pt() - 13.0) * pt
+	draw_circle(c, 10.0 * pt, Palette.INK)
+	Icons.signal_icon(self, sig, c, 7.5 * pt, Palette.SIGNALS[sig])
+
+
+func draw_hero(n: int, mm: Vector2, facing_deg: float, alpha: float, picked: bool) -> void:
+	var r := _view.hero_radius_pt() / _view.cam.scale()
+	var c := mm * CM
+	if picked:
+		draw_circle(c, r * 1.5, Color(Palette.PAPER, 0.35))
+	draw_circle(c + Vector2(0, r * 0.18), r * 1.08, Color(Palette.INK, 0.35 * alpha))
+	_draw_nose(c, r, facing_deg, Color(Palette.INK, alpha))
+	draw_circle(c, r * 1.12, Color(Palette.INK, alpha))
+	draw_circle(c, r * 0.96, Color(Palette.hero(n), alpha))
+	draw_colored_polygon(Icons.hero_shape(n, c, r * 0.55), Color(Palette.PAPER, alpha))
+
+
+func _draw_nose(c: Vector2, r: float, facing_deg: float, color: Color) -> void:
+	var ahead := Vector2.from_angle(deg_to_rad(facing_deg))
+	var side := ahead.orthogonal()
+	draw_colored_polygon(PackedVector2Array([c + ahead * r * 1.6, c + side * r * 0.62 + ahead * r * 0.7, c - side * r * 0.62 + ahead * r * 0.7]), color)
+
+
+func _draw_pips(c: Vector2, now: int, most: int, pt: float) -> void:
+	var size := Tuning.f("view", "pip_pt") * pt
+	var gap := size * 1.25
+	var wide := gap * (most - 1)
+	draw_rect(Rect2(c - Vector2(wide / 2.0 + size * 0.9, size * 0.9), Vector2(wide + size * 1.8, size * 1.8)), Color(Palette.INK, 0.85))
+	for k in most:
+		draw_rect(Rect2(c + Vector2(k * gap - wide / 2.0 - size / 2.0, -size / 2.0), Vector2(size, size)), Palette.HEALTH if k < now else Palette.EMPTY)
+
+
+func _draw_monster(m: Monster, pt: float) -> void:
+	var c := _view.monster_pos(m.index) * CM
+	var facing := _view.monster_facing_deg(m.index)
+	var r := maxf(m.kind.size_mm * CM, Tuning.f("view", "hero_min_radius_pt") * pt)
+	var color: Color = Palette.MONSTERS[m.kind.id]
+	var ahead := Vector2.from_angle(deg_to_rad(facing))
+	var side := ahead.orthogonal()
+	draw_circle(c + Vector2(0, r * 0.18), r * 1.08, Color(Palette.INK, 0.35))
+	# Ears stick out sideways, so a goblin's outline is nothing like a hero's.
+	for s: float in [-1.0, 1.0]:
+		draw_colored_polygon(PackedVector2Array([c + side * s * r * 1.75 - ahead * r * 0.25, c + side * s * r * 0.6 + ahead * r * 0.6, c + side * s * r * 0.6 - ahead * r * 0.55]), Palette.INK)
+		draw_colored_polygon(PackedVector2Array([c + side * s * r * 1.45 - ahead * r * 0.15, c + side * s * r * 0.6 + ahead * r * 0.4, c + side * s * r * 0.6 - ahead * r * 0.35]), color)
+	draw_circle(c, r * 1.1, Palette.INK)
+	draw_circle(c, r * 0.94, color)
+	for s: float in [-1.0, 1.0]:
+		draw_circle(c + ahead * r * 0.45 + side * s * r * 0.36, r * 0.2, Palette.PAPER)
+		draw_circle(c + ahead * r * 0.52 + side * s * r * 0.36, r * 0.1, Palette.INK)
+	if m.kind.shield_half > 0:
+		var half := Angles.radians(m.kind.shield_half)
+		var a := deg_to_rad(facing)
+		draw_arc(c, r * 1.35, a - half, a + half, 24, Palette.INK, r * 0.42)
+		draw_arc(c, r * 1.35, a - half + 0.05, a + half - 0.05, 24, Color("c9ced8") if not m.stun_ms > 0 and m.surprise_ms <= 0 else Color("6d7282"), r * 0.26)
+	elif m.kind.ranged:
+		var bow := c + ahead * r * 0.9
+		draw_arc(bow - ahead * r * 0.6, r * 0.95, ahead.angle() - 1.0, ahead.angle() + 1.0, 14, Palette.INK, r * 0.3)
+		draw_arc(bow - ahead * r * 0.6, r * 0.95, ahead.angle() - 0.95, ahead.angle() + 0.95, 14, Palette.WOOD, r * 0.16)
+	_draw_pips(c + Vector2(0, r + 8.0 * pt), m.health, m.kind.health, pt)
+	_draw_mood(m, c + Vector2(0, -r - 13.0 * pt), pt)
+
+
+## What they are thinking: nothing, "what was that?", "there!", or looking about.
+func _draw_mood(m: Monster, c: Vector2, pt: float) -> void:
+	var words := ""
+	var color := Palette.PAPER
+	if m.stun_ms > 0:
+		words = "*"
+		color = Palette.PAUSE
+	elif m.surprise_ms > 0:
+		words = "?!"
+		color = Palette.PAUSE
+	elif m.state == Monster.SUSPICIOUS:
+		words = "?"
+	elif m.state == Monster.ALERT:
+		words = "!"
+		color = Palette.DANGER
+	elif m.state == Monster.SEARCHING:
+		words = "..."
+	else:
+		words = "z"
+		color = Palette.SIGNALS[Waypoint.MOON]
+	draw_circle(c, 9.0 * pt, Palette.INK)
+	draw_set_transform(c, 0.0, Vector2.ONE * pt)
+	Icons.text(self, _view.font, Vector2.ZERO, words, 14, color)
+	draw_set_transform(Vector2.ZERO)
+
+
+## Attacks on their way, drawn on the floor before they land.
+func _draw_warning(m: Monster, pt: float) -> void:
+	if m.windup_ms < 0:
+		return
+	var c := _view.monster_pos(m.index) * CM
+	var done := 1.0 - float(m.windup_ms) / maxi(m.kind.windup_ms, 1)
+	if m.kind.big:
+		var reach := m.kind.reach_mm * 1.25 * CM
+		var points := PackedVector2Array([c])
+		for k in 17:
+			points.append(c + Vector2.from_angle(Angles.radians(m.windup_facing + m.kind.sweep_half * (k - 8) / 8)) * reach)
+		draw_colored_polygon(points, Color(Palette.DANGER, 0.25 + 0.35 * done))
+		points.append(c)
+		draw_polyline(points, Palette.DANGER, 3.0 * pt)
+	elif m.kind.ranged and m.target >= 0:
+		draw_line(c, _view.hero_pos(m.target) * CM, Color(Palette.DANGER, 0.25 + 0.6 * done), (1.5 + 2.0 * done) * pt)
+
+
+func _draw_marker(mark: Dictionary, pt: float) -> void:
+	var fade := clampf(float(mark["ms"]) / Tuning.i("brain", "marker_ms"), 0.0, 1.0)
+	var c := Vector2(mark["pos"]) * CM
+	var color: Color = Palette.NOISE if mark["heard"] else Palette.MONSTERS[mark["kind"]]
+	if mark["heard"]:
+		draw_circle(c, 50.0, Color(color, 0.18 * fade))
+	draw_circle(c, 12.0 * pt, Color(Palette.INK, 0.7 * fade))
+	draw_arc(c, 12.0 * pt, 0.0, TAU, 24, Color(color, fade), 2.0 * pt)
+	draw_set_transform(c, 0.0, Vector2.ONE * pt)
+	Icons.text(self, _view.font, Vector2.ZERO, "?", 15, Color(color, fade))
+	draw_set_transform(Vector2.ZERO)
+
+
+func _draw_grave(c: Vector2, color: Color, pt: float) -> void:
+	var r := _view.hero_radius_pt() * pt
+	draw_circle(c, r * 1.1, Color(Palette.INK, 0.5))
+	draw_colored_polygon(Icons.hero_shape(3, c, r * 0.8), color.darkened(0.45))

@@ -3,7 +3,6 @@ extends RefCounted
 ## Works out what a touch on the map means and turns it into orders.
 
 signal changed
-signal hint(text: String)
 
 enum { FLOOR, HANDLE, WAYPOINT, END, HERO, PATH, DOOR }
 
@@ -14,6 +13,11 @@ var view: WorldView
 ## What is picked, or -1.
 var hero: int = -1
 var waypoint: int = -1
+## The door whose actions are showing, or -1.
+var door: int = -1
+## How a sweep opens its door. Follows the last way of opening that was picked.
+var sweep_act: int = Waypoint.KICK
+var sound_changed: Callable
 var preview: Preview
 ## Where the slider is, in steps from now.
 var scrub: float = 0.0
@@ -41,6 +45,8 @@ func look_version() -> int:
 
 func _touch() -> void:
 	_look += 1
+	if sound_changed.is_valid():
+		sound_changed.call()
 	changed.emit()
 
 
@@ -63,10 +69,98 @@ func plan_shown(n: int) -> Plan:
 
 
 func pick(n: int, id: int) -> void:
-	if hero != n or waypoint != id:
+	if hero != n or waypoint != id or door >= 0:
 		hero = n
 		waypoint = id
+		door = -1
 		_touch()
+
+
+## Shows a door's actions. Whoever is picked does them, or whoever is going that way,
+## or whoever is closest.
+func pick_door(id: int) -> void:
+	var d := session.map.doors[id]
+	if hero < 0:
+		for h in session.world.heroes:
+			if h.is_alive() and h.plan.crossing(d) >= 0:
+				hero = h.index
+				break
+	if hero < 0:
+		var best := 1 << 40
+		for h in session.world.heroes:
+			if h.is_alive():
+				var gap := mini(FloorMap.length(h.plan.nodes[-1].pos - d.front), FloorMap.length(h.plan.nodes[-1].pos - d.back))
+				if gap < best:
+					best = gap
+					hero = h.index
+	waypoint = -1
+	door = id
+	_touch()
+
+
+## Another hero for the door that is showing.
+func pick_for_door(n: int) -> void:
+	hero = n
+	_touch()
+
+
+## What the picked hero will do at the picked door.
+func door_waypoint() -> Waypoint:
+	if door < 0 or hero < 0:
+		return null
+	for n in session.orders.plan_of(hero).nodes:
+		if n.wp != null and n.wp.act != Waypoint.NO_ACT and n.wp.door == door:
+			return n.wp
+	return null
+
+
+## Tapping an action sets it. Tapping it again steps through its choices, then takes it off.
+func door_act(act: int) -> void:
+	var now := door_waypoint()
+	var ms := 0
+	var sig := Waypoint.SUN
+	var peeks := Tuning.list("doors", "peek_choices_ms")
+	if act == Waypoint.PEEK:
+		ms = int(peeks[0])
+	if now != null and now.act == act:
+		var more := false
+		if act == Waypoint.PEEK:
+			for p: float in peeks:
+				if int(p) > now.act_ms:
+					ms = int(p)
+					more = true
+					break
+		elif act == Waypoint.BLAST and now.act_sig + 1 < Waypoint.SIGNALS:
+			sig = now.act_sig + 1
+			more = true
+		if not more:
+			session.orders.clear_act(hero, now.id)
+			return
+	session.orders.set_door_act(hero, door, act, ms, sig)
+	if act >= Waypoint.OPEN:
+		sweep_act = act
+
+
+func sweep(kind: int) -> bool:
+	var plans := Sweeps.plans(session.world, door, kind, sweep_act)
+	return session.orders.set_plans(plans)
+
+
+## The sound of what is picked: {pos, radius}, or empty.
+func noise_shown() -> Dictionary:
+	if session.is_running() or hero < 0:
+		return {}
+	if door >= 0:
+		var w := door_waypoint()
+		var key: String = "" if w == null else ["", "", "peek_noise_mm", "open_noise_mm", "kick_noise_mm", "blast_noise_mm"][w.act]
+		return {} if key == "" else {"pos": session.map.doors[door].centre, "radius": Tuning.i("doors", key)}
+	if waypoint < 0 or _brush != null or session.world.monsters.is_empty():
+		return {}
+	var plan := plan_shown(hero)
+	var n := plan.index_of(waypoint)
+	if n < 0 or not plan.has_path():
+		return {}
+	return {"pos": plan.nodes[n].pos, "radius": Tuning.shared().step_noise_mm[plan.move_at(n)]}
 
 
 func clear() -> void:
@@ -118,6 +212,8 @@ func what_is_at(p: Vector2) -> Dictionary:
 				best_gap = gap
 				best = {"kind": END if n == plan.nodes.size() - 1 else WAYPOINT, "hero": hero, "id": w.id}
 	for h in session.world.heroes:
+		if not h.is_alive():
+			continue
 		var gap := cam.to_screen(Vector2(h.pos)).distance_to(p)
 		if gap < best_gap:
 			best_gap = gap
@@ -128,7 +224,7 @@ func what_is_at(p: Vector2) -> Dictionary:
 	var near := Tuning.f("touch", "path_hit_pt") * 1000.0 / cam.pt_per_m
 	var closest := near
 	for h in session.world.heroes:
-		if hero >= 0 and h.index != hero:
+		if hero >= 0 and h.index != hero or not h.is_alive():
 			continue
 		var gap: float = h.plan.nearest_on_path(mm)["gap"]
 		if h.plan.has_path() and gap < closest:
@@ -163,6 +259,8 @@ func tap(p: Vector2) -> void:
 		PATH:
 			var id := session.orders.add_waypoint(at["hero"], Vector2i(cam.to_mm(p)))
 			pick(at["hero"], id)
+		DOOR:
+			pick_door(at["id"])
 		_:
 			clear()
 
@@ -175,6 +273,7 @@ func drag_start(p: Vector2, now: Vector2) -> bool:
 		return false
 	hero = at["hero"]
 	waypoint = at["id"]
+	door = -1
 	scrub = 0.0
 	_dragging = true
 	_travel = 0.0
@@ -267,6 +366,8 @@ func ghosts() -> Array[Dictionary]:
 	var n := int(scrub)
 	var next := mini(n + 1, preview.ticks)
 	for h in session.world.heroes.size():
+		if not session.world.heroes[h].is_alive():
+			continue
 		var from := preview.facings[h][n]
 		var turn := Angles.diff(from, preview.facings[h][next]) * (scrub - n)
 		out.append({"hero": h, "pos": preview.positions[h][n].lerp(preview.positions[h][next], scrub - n), "facing": (from + turn) / 10.0})
@@ -274,7 +375,7 @@ func ghosts() -> Array[Dictionary]:
 
 
 func glow_key() -> Array:
-	return [scrub, _look, session.is_running()]
+	return [scrub, _look, session.is_running(), session.world.door_open.count(1)]
 
 
 func glows() -> Array[Dictionary]:

@@ -23,6 +23,7 @@ var shield_half: int
 var big: bool
 ## Half the arc of a big swing.
 var sweep_half: int
+var size_mm: int
 
 
 static func hero(kind_id: String) -> UnitKind:
@@ -61,3 +62,4 @@ func _init(key: String, d: Dictionary) -> void:
 	shield_half = int(d.get("shield_deg", 0)) * 5
 	big = d.get("big", false)
 	sweep_half = int(d.get("sweep_deg", 0)) * 5
+	size_mm = int(d.get("size_mm", 360))

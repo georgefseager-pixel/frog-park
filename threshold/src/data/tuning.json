@@ -86,9 +86,11 @@
   "camera": {
     "start_pt_per_m": 30,
     "start_drop": 0.2,
-    "min_pt_per_m": 12,
+    "min_pt_per_m": 10,
     "max_pt_per_m": 90,
-    "ease_per_s": 12
+    "ease_per_s": 12,
+    "fit_at_least": 15,
+    "top_pt": 44
   },
   "view": {
     "hero_radius_mm": 360,
@@ -97,7 +99,16 @@
     "corner_nudge_deg": 0.05,
     "wall_overlap_mm": 90,
     "door_swing_per_s": 7,
-    "hint_seconds": 3.5
+    "hint_seconds": 3.5,
+    "effect_ms": {
+      "shot": 160,
+      "slash": 220,
+      "hit": 650,
+      "noise": 700,
+      "blast": 600,
+      "heard": 500
+    },
+    "pip_pt": 5
   },
   "panel": {
     "row_pt": 46,

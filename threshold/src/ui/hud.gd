@@ -5,12 +5,20 @@ extends CanvasLayer
 signal go_pressed
 signal undo_pressed
 signal map_pressed
+signal again_pressed
+signal rooms_pressed
+signal next_pressed
 signal signal_pressed(sig: int)
 signal chip_pressed(hero: int)
 signal scrubbed(tick: float)
 
+enum { PLAIN, WAYPOINT, DOOR, OVER }
+
 const MOVES: Array[String] = ["Creep", "Walk", "Run"]
 const SIGNAL_NAMES: Array[String] = ["Sun", "Moon", "Star"]
+const SIGNAL_ICONS: Array[StringName] = [&"sun", &"moon", &"star"]
+const ACTS: Array = [["listen", "Listen"], ["peek", "Peek"], ["open", "Open"], ["kick", "Kick"], ["blast", "Blast"]]
+const SWEEPS: Array = [["stack", "Stack up"], ["split", "Split"], ["cross", "Cross"], ["hold", "Hold"], ["two", "Two doors"]]
 
 var font: Font
 var session: Session
@@ -20,23 +28,30 @@ var free := Rect2()
 
 var _help: Dictionary
 var _panel := Panel.new()
-var _title := Label.new()
+var _title: PadButton
 var _bubble := Bubble.new()
-var _words_until := 0
+var _bubble_until := 0
 var _slider := TimeSlider.new()
 var _go: PadButton
 var _undo: PadButton
 var _map: PadButton
+var _again: PadButton
+var _result: PadButton
+var _next: PadButton
 var _signals: Array[PadButton] = []
 var _chips: Array[PadButton] = []
 var _moves: Array[PadButton] = []
 var _along: PadButton
+var _attack: PadButton
 var _no_wait: PadButton
 var _seconds: PadButton
+var _clear: PadButton
 var _wait_signals: Array[PadButton] = []
 var _remove: PadButton
-var _options := false
-var _slider_hidden := false
+var _acts: Array[PadButton] = []
+var _sweeps: Array[PadButton] = []
+var _named: Dictionary[String, Control] = {}
+var _mode := PLAIN
 var _screen := Vector2.ZERO
 var _safe := Vector4.ZERO
 
@@ -55,54 +70,59 @@ func setup(s: Session, p: Planner, f: Font, build: String) -> void:
 	_panel.add_theme_stylebox_override("panel", back)
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_panel)
-	_title.text = "Floor 1\nbuild %s" % build
-	_title.add_theme_font_override("font", font)
-	_title.add_theme_font_size_override("font_size", 13)
-	_title.add_theme_color_override("font_color", Palette.PAPER)
-	_title.add_theme_color_override("font_outline_color", Palette.INK)
-	_title.add_theme_constant_override("outline_size", 5)
-	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_title)
-	_bubble.font = font
-	_bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bubble.visible = false
-	add_child(_bubble)
 	_slider.font = font
 	_slider.moved.connect(func(t: float) -> void: scrubbed.emit(t))
 	_slider.explain.connect(func(topic: String) -> void: explain(topic))
 	add_child(_slider)
-	_go = _button(&"go", "Go", "go", func() -> void: go_pressed.emit())
-	_undo = _button(&"undo", "", "undo", func() -> void: undo_pressed.emit())
-	_map = _button(&"map", "", "map", func() -> void: map_pressed.emit())
+	_named["slider"] = _slider
+	_title = _button("room", &"", session.map.title, "room", func() -> void: rooms_pressed.emit())
+	_title.note = "build " + build
+	_go = _button("go", &"go", "Go", "go", func() -> void: go_pressed.emit())
+	_undo = _button("undo", &"undo", "", "undo", func() -> void: undo_pressed.emit())
+	_map = _button("map", &"map", "", "map", func() -> void: map_pressed.emit())
+	_again = _button("again", &"again", "", "again", func() -> void: again_pressed.emit())
+	_result = _button("result", &"", "", "again", func() -> void: again_pressed.emit())
+	_next = _button("next", &"go", "Next room", "room", func() -> void: next_pressed.emit())
 	for sig in Waypoint.SIGNALS:
-		var b := _button([&"sun", &"moon", &"star"][sig], SIGNAL_NAMES[sig], "signal", func() -> void: signal_pressed.emit(sig))
+		var b := _button("signal%d" % sig, SIGNAL_ICONS[sig], SIGNAL_NAMES[sig], "signal", func() -> void: signal_pressed.emit(sig))
 		b.accent = Palette.SIGNALS[sig]
 		_signals.append(b)
 	for n in session.world.heroes.size():
-		var b := _button(&"", "", "chip", func() -> void: chip_pressed.emit(n))
+		var b := _button("chip%d" % n, &"", "", "chip", func() -> void: chip_pressed.emit(n))
 		b.painter = _paint_chip.bind(n)
 		_chips.append(b)
 	for m in MOVES.size():
-		_moves.append(_button(&"", MOVES[m], MOVES[m].to_lower(), func() -> void: _edit(session.orders.set_move.bind(m))))
-	_along = _button(&"eye", "Look ahead", "along", func() -> void: _edit(session.orders.set_face.bind(Waypoint.ALONG)))
-	_no_wait = _button(&"", "No wait", "no_wait", func() -> void: _edit(session.orders.set_no_wait))
-	_seconds = _button(&"clock", "1 s", "wait_seconds", _next_seconds)
+		_moves.append(_button("move%d" % m, &"", MOVES[m], MOVES[m].to_lower(), func() -> void: _edit(session.orders.set_move.bind(m))))
+	_along = _button("along", &"eye", "Look ahead", "along", func() -> void: _edit(session.orders.set_face.bind(Waypoint.ALONG)))
+	_attack = _button("attack", &"sword", "Attack", "attack", _next_hold)
+	_no_wait = _button("no_wait", &"", "No wait", "no_wait", func() -> void: _edit(session.orders.set_no_wait))
+	_seconds = _button("seconds", &"clock", "1 s", "wait_seconds", _next_seconds)
+	_clear = _button("wait_clear", &"clear", "Clear", "wait_clear", func() -> void: _edit(session.orders.set_wait_clear))
 	for sig in Waypoint.SIGNALS:
-		var b := _button([&"sun", &"moon", &"star"][sig], "Wait", "wait_signal", func() -> void: _edit(session.orders.set_wait_signal.bind(sig)))
+		var b := _button("wait%d" % sig, SIGNAL_ICONS[sig], "Wait", "wait_signal", func() -> void: _edit(session.orders.set_wait_signal.bind(sig)))
 		b.accent = Palette.SIGNALS[sig]
 		_wait_signals.append(b)
-	_remove = _button(&"remove", "", "remove", func() -> void:
+	_remove = _button("remove", &"remove", "", "remove", func() -> void:
 		session.orders.remove_waypoint(planner.hero, planner.waypoint)
 		planner.clear())
+	for n in ACTS.size():
+		_acts.append(_button("act%d" % (n + 1), Icons.act_icon(n + 1), ACTS[n][1], ACTS[n][0], func() -> void: planner.door_act(n + 1)))
+	for n in SWEEPS.size():
+		_sweeps.append(_button("sweep%d" % n, StringName(SWEEPS[n][0]), SWEEPS[n][1], SWEEPS[n][0], _sweep.bind(n)))
+	_bubble.font = font
+	_bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bubble.visible = false
+	add_child(_bubble)
 
 
-func _button(icon: StringName, words: String, help: String, act: Callable) -> PadButton:
+func _button(key: String, icon: StringName, words: String, help: String, act: Callable) -> PadButton:
 	var b := PadButton.make(font, icon, words, help)
 	b.pressed.connect(func() -> void:
 		if not b.was_explained():
 			act.call())
 	b.explain.connect(explain)
 	add_child(b)
+	_named[key] = b
 	return b
 
 
@@ -115,7 +135,7 @@ func say(text: String, seconds: float = 0.0) -> void:
 		return
 	_bubble.text = text
 	_bubble.visible = true
-	_words_until = Time.get_ticks_msec() + int((seconds if seconds > 0.0 else Tuning.f("view", "hint_seconds")) * 1000.0)
+	_bubble_until = Time.get_ticks_msec() + int((seconds if seconds > 0.0 else Tuning.f("view", "hint_seconds")) * 1000.0)
 	_place_bubble()
 
 
@@ -148,6 +168,24 @@ func _next_seconds() -> void:
 	session.orders.set_wait_ms(planner.hero, planner.waypoint, ms)
 
 
+## Attack on sight, then hold for Sun, Moon, Star, and round again.
+func _next_hold() -> void:
+	var w := _picked()
+	if w == null:
+		return
+	var plan := planner.plan_shown(planner.hero)
+	var now := plan.hold_at(plan.index_of(planner.waypoint))
+	var next := Waypoint.SUN if now < 0 else (now + 1 if now + 1 < Waypoint.SIGNALS else Waypoint.FREE)
+	session.orders.set_hold(planner.hero, planner.waypoint, next)
+
+
+func _sweep(kind: int) -> void:
+	if planner.sweep(kind):
+		say("Change any path you like, then press Go.")
+	else:
+		say("There isn't a second door into that room.")
+
+
 func _picked() -> Waypoint:
 	if planner.hero < 0 or planner.waypoint < 0:
 		return null
@@ -156,16 +194,26 @@ func _picked() -> Waypoint:
 	return plan.nodes[n].wp if n >= 0 else null
 
 
-func update(screen: Vector2, safe: Vector4) -> void:
-	var options := _picked() != null and not session.is_running()
+func _mode_now() -> int:
+	if session.is_over():
+		return OVER
+	if session.is_running():
+		return PLAIN
 	if planner.wants_loupe():
-		options = _options
-	if screen != _screen or safe != _safe or options != _options:
+		return _mode
+	if planner.door >= 0:
+		return DOOR
+	return WAYPOINT if _picked() != null else PLAIN
+
+
+func update(screen: Vector2, safe: Vector4) -> void:
+	var mode := _mode_now()
+	if screen != _screen or safe != _safe or mode != _mode:
 		_screen = screen
 		_safe = safe
-		_options = options
+		_mode = mode
 		_layout()
-	if _bubble.visible and Time.get_ticks_msec() > _words_until:
+	if _bubble.visible and Time.get_ticks_msec() > _bubble_until:
 		_bubble.visible = false
 	_refresh()
 
@@ -178,7 +226,8 @@ func _layout() -> void:
 	var small := pad * 2.0 + row * 2.0 + chip + gap * 2.0
 	var wide := _screen.x > _screen.y
 	# Upright, the options take the slider's place so the panel never grows over the map.
-	var tall := small + (row + gap if wide and _options else 0.0)
+	var swap := _mode != PLAIN and not wide
+	var tall := small + (row + gap if wide and _mode != PLAIN else 0.0)
 	var box: Rect2
 	if wide:
 		var w := Tuning.f("panel", "landscape_width_pt")
@@ -194,98 +243,165 @@ func _layout() -> void:
 	var x := box.position.x + pad
 	var y := box.position.y + pad
 	var w := box.size.x - pad * 2.0
-	_slider.position = Vector2(x, y)
-	_slider.size = Vector2(w, row)
-	_slider_hidden = _options and not wide
-	if not _slider_hidden:
+	for key in _named:
+		_named[key].visible = false
+	if not swap and _mode != OVER:
+		_slider.visible = true
+		_slider.position = Vector2(x, y)
+		_slider.size = Vector2(w, row)
 		y += row + gap
-	for b: PadButton in _signals:
-		b.visible = not _options
-	var first: Array[PadButton] = [_moves[0], _moves[1], _moves[2], _along]
-	var second: Array[PadButton] = [_no_wait, _seconds, _wait_signals[0], _wait_signals[1], _wait_signals[2], _remove]
-	for b: PadButton in first + second:
-		b.visible = _options
-	if _options:
-		_row(first, Rect2(x, y, w, row), gap)
-		y += row + gap
-		_row(second, Rect2(x, y, w, row), gap)
-	else:
-		_row(_signals, Rect2(x, y, w, row), gap)
+	match _mode:
+		WAYPOINT:
+			_row([_moves[0], _moves[1], _moves[2], _along, _attack], Rect2(x, y, w, row), gap)
+			y += row + gap
+			_row([_no_wait, _seconds, _clear, _wait_signals[0], _wait_signals[1], _wait_signals[2], _remove], Rect2(x, y, w, row), gap)
+		DOOR:
+			_row(_acts, Rect2(x, y, w, row), gap)
+			y += row + gap
+			_row(_sweeps, Rect2(x, y, w, row), gap)
+		OVER:
+			_row([_result], Rect2(x, y, w, row), gap)
+			y += row + gap
+			_row([_again, _next], Rect2(x, y, w, row), gap)
+			if wide:
+				y += row + gap
+		_:
+			_row(_signals, Rect2(x, y, w, row), gap)
 	y += row + gap
 	for n in _chips.size():
+		_chips[n].visible = true
 		_chips[n].position = Vector2(x + n * (chip + gap), y)
 		_chips[n].size = Vector2(chip, chip)
 	var used := _chips.size() * (chip + gap)
+	_go.visible = true
 	_go.position = Vector2(x + used, y)
 	_go.size = Vector2(w - used, chip)
-	_title.position = free.position + Vector2(10, 6)
+	_title.visible = true
+	_title.position = free.position + Vector2(8, 8)
+	_title.size = Vector2(148, 44)
+	_map.visible = true
 	_map.size = Vector2(44, 44)
 	_map.position = Vector2(free.end.x - 52, free.position.y + 8)
+	if _mode != OVER:
+		_again.visible = true
+		_again.size = Vector2(44, 44)
+		_again.position = Vector2(free.end.x - 102, free.position.y + 8)
 	_undo.size = Vector2(50, 44)
 	_undo.position = Vector2(free.position.x + 8, free.end.y - 52)
 	_place_bubble()
 
 
-func _row(buttons: Array[PadButton], box: Rect2, gap: float) -> void:
+func _row(buttons: Array, box: Rect2, gap: float) -> void:
 	var w := (box.size.x - gap * (buttons.size() - 1)) / buttons.size()
 	for n in buttons.size():
-		buttons[n].position = box.position + Vector2(n * (w + gap), 0)
-		buttons[n].size = Vector2(w, box.size.y)
+		var b: PadButton = buttons[n]
+		b.visible = true
+		b.position = box.position + Vector2(n * (w + gap), 0)
+		b.size = Vector2(w, box.size.y)
 
 
 func _refresh() -> void:
 	var running := session.is_running()
 	var world := session.world
-	_go.icon_name = &"pause" if running else &"go"
-	_go.label = "Pause" if running else "Go"
+	_go.icon_name = &"pause" if running else (&"clock" if session.would_hold() else &"go")
+	_go.label = "Pause" if running else ("Hold here" if session.would_hold() else "Go")
 	_go.fill = Palette.PAUSE if running else Palette.GO
 	_go.accent = Palette.INK
-	_go.disabled = not running and world.is_settled()
-	_undo.visible = not running and session.orders.can_undo()
-	_undo.fill = Palette.PANEL
-	_map.fill = Palette.PANEL
-	_slider.visible = not running and not _slider_hidden
+	_go.disabled = session.is_over() or (not running and world.is_settled() and not session.would_hold())
+	_undo.visible = not running and not session.is_over() and session.orders.can_undo()
+	for b: PadButton in [_undo, _map, _again, _title]:
+		b.fill = Palette.PANEL
+	if _mode == OVER:
+		_again.fill = Palette.BUTTON
 	for sig in Waypoint.SIGNALS:
 		var now := world.waiting_for(sig)
-		var all := 0
-		for hero in world.heroes:
-			all += 1 if hero.plan.waits_for(sig) else 0
+		var all := world.needing(sig)
 		_signals[sig].disabled = now == 0
 		_signals[sig].pulse = now > 0 and now == all
 		_signals[sig].note = "%d/%d" % [now, all] if all > 0 else ""
 	for n in _chips.size():
 		_chips[n].picked = planner.hero == n
-	var w := _picked()
-	if w != null and _options:
-		_remove.disabled = planner.waypoint == 0
-		var plan := planner.plan_shown(planner.hero)
-		var at := plan.index_of(planner.waypoint)
-		var move := plan.move_at(at)
-		for m in _moves.size():
-			_moves[m].picked = move == m and w.move != Waypoint.SAME
-			_moves[m].carried = move == m and w.move == Waypoint.SAME
-		var face := plan.face_at(at)
-		_along.picked = face == Waypoint.ALONG and w.face != Waypoint.SAME
-		_along.carried = face == Waypoint.ALONG and w.face == Waypoint.SAME
-		_no_wait.picked = w.wait == Waypoint.NO_WAIT
-		_seconds.picked = w.wait == Waypoint.SECONDS
-		_seconds.label = "%s s" % PathLayer.seconds(w.wait_ms if w.wait == Waypoint.SECONDS else int(Tuning.list("waits", "choices_ms")[0]))
-		for sig in Waypoint.SIGNALS:
-			_wait_signals[sig].picked = w.wait == Waypoint.SIGNAL and w.sig == sig
-	for b: PadButton in [_go, _undo, _map, _along, _no_wait, _seconds, _remove] + _signals + _chips + _moves + _wait_signals:
-		if b.visible:
-			b.queue_redraw()
+		_chips[n].disabled = not world.heroes[n].is_alive()
+	if _mode == WAYPOINT:
+		_refresh_waypoint()
+	elif _mode == DOOR:
+		_refresh_door()
+	elif _mode == OVER:
+		var won := session.state == Session.CLEARED
+		var lost := world.heroes.size() - world.heroes_left()
+		_result.label = "Everyone is dead" if not won else "Clear in %.1f s. %s" % [world.tick * Tuning.shared().step_ms / 1000.0, "Nobody hurt!" if session.hits_taken == 0 else ("%d dead." % lost if lost > 0 else "%d hit%s taken." % [session.hits_taken, "" if session.hits_taken == 1 else "s"])]
+		_result.fill = Palette.PANEL
+		_again.label = "Again"
+	if _mode != OVER:
+		_again.label = ""
+	for key in _named:
+		if _named[key].visible:
+			_named[key].queue_redraw()
 	_slider.show_plan(planner.preview, planner.scrub)
 
 
+func _refresh_waypoint() -> void:
+	var w := _picked()
+	if w == null:
+		return
+	var plan := planner.plan_shown(planner.hero)
+	var at := plan.index_of(planner.waypoint)
+	var move := plan.move_at(at)
+	for m in _moves.size():
+		_moves[m].picked = move == m and w.move != Waypoint.SAME
+		_moves[m].carried = move == m and w.move == Waypoint.SAME
+	var face := plan.face_at(at)
+	_along.picked = face == Waypoint.ALONG and w.face != Waypoint.SAME
+	_along.carried = face == Waypoint.ALONG and w.face == Waypoint.SAME
+	var hold := plan.hold_at(at)
+	_attack.icon_name = &"sword" if hold < 0 else SIGNAL_ICONS[hold]
+	_attack.label = "Attack" if hold < 0 else "Hold fire"
+	_attack.accent = Palette.PAPER if hold < 0 else Palette.SIGNALS[hold]
+	_attack.carried = w.hold == Waypoint.SAME
+	_no_wait.picked = w.wait == Waypoint.NO_WAIT
+	_clear.picked = w.wait == Waypoint.CLEAR
+	_seconds.picked = w.wait == Waypoint.SECONDS
+	_seconds.label = "%s s" % PathLayer.seconds(w.wait_ms if w.wait == Waypoint.SECONDS else int(Tuning.list("waits", "choices_ms")[0]))
+	for sig in Waypoint.SIGNALS:
+		_wait_signals[sig].picked = w.wait == Waypoint.SIGNAL and w.sig == sig
+	_remove.disabled = planner.waypoint == 0
+
+
+func _refresh_door() -> void:
+	var w := planner.door_waypoint()
+	var open := session.world.door_open[planner.door] == 1
+	for n in _acts.size():
+		var on := w != null and w.act == n + 1
+		_acts[n].picked = on
+		_acts[n].disabled = open
+		_acts[n].label = ACTS[n][1]
+		if n + 1 == Waypoint.PEEK and on:
+			_acts[n].label = "%s s" % PathLayer.seconds(w.act_ms)
+		if n + 1 == Waypoint.BLAST:
+			_acts[n].label = "On " + SIGNAL_NAMES[w.act_sig] if on else "Blast"
+	for b in _sweeps:
+		b.disabled = false
+
+
 func _paint_chip(b: PadButton, _ink: Color, n: int) -> void:
-	var c := b.size / 2.0
 	var hero := session.world.heroes[n]
-	b.draw_circle(c, 20.0, Palette.INK)
-	b.draw_circle(c, 18.0, Palette.hero(n))
-	b.draw_colored_polygon(Icons.hero_shape(n, c, 10.5), Palette.PAPER)
-	if hero.is_waiting_for_signal():
-		var sig := hero.plan.start().sig
+	var fight := not session.world.monsters.is_empty()
+	var c := b.size / 2.0 - Vector2(0, 5 if fight else 0)
+	var fade := 1.0 if hero.is_alive() else 0.35
+	b.draw_circle(c, 18.0, Color(Palette.INK, fade))
+	b.draw_circle(c, 16.0, Color(Palette.hero(n), fade))
+	b.draw_colored_polygon(Icons.hero_shape(n, c, 9.5), Color(Palette.PAPER, fade))
+	if fight:
+		var most := hero.kind.health
+		var wide := minf(6.0, (b.size.x - 10.0) / most)
+		for k in most:
+			b.draw_rect(Rect2(b.size.x / 2.0 + (k - most / 2.0) * wide, b.size.y - 10.0, wide - 1.5, 5.0), Palette.HEALTH if k < hero.health else Palette.EMPTY)
+	if not hero.is_alive():
+		b.draw_line(c - Vector2(12, 12), c + Vector2(12, 12), Palette.DANGER, 4.0)
+		b.draw_line(c + Vector2(-12, 12), c + Vector2(12, -12), Palette.DANGER, 4.0)
+		return
+	var sig := hero.waiting_sig()
+	if sig >= 0:
 		b.draw_circle(Vector2(b.size.x - 11, 11), 10.0, Palette.INK)
 		Icons.signal_icon(b, sig, Vector2(b.size.x - 11, 11), 7.5, Palette.SIGNALS[sig])
 	elif hero.plan.has_path():
@@ -296,16 +412,8 @@ func _paint_chip(b: PadButton, _ink: Color, n: int) -> void:
 ## Where every button is, for the browser test.
 func places() -> Dictionary:
 	var out := {}
-	var named := {"go": _go, "undo": _undo, "map": _map, "along": _along, "no_wait": _no_wait, "seconds": _seconds, "remove": _remove, "slider": _slider}
-	for sig in Waypoint.SIGNALS:
-		named["signal%d" % sig] = _signals[sig]
-		named["wait%d" % sig] = _wait_signals[sig]
-		named["move%d" % sig] = _moves[sig]
-	for n in _chips.size():
-		named["chip%d" % n] = _chips[n]
-	for key: String in named:
-		var c: Control = named[key]
-		if c.visible:
-			var r := c.get_global_rect()
+	for key in _named:
+		if _named[key].visible:
+			var r := _named[key].get_global_rect()
 			out[key] = [r.position.x, r.position.y, r.size.x, r.size.y]
 	return out

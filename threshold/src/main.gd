@@ -1,8 +1,11 @@
 extends Node
 ## Joins the rules, the drawing and the touch screen together.
 
-const MAP := "res://data/maps/training.json"
+const FIRST := "res://data/rooms/room1.json"
 const BUILD := "res://data/build.txt"
+
+## The room being played. Outlives a restart.
+static var room := FIRST
 
 var session: Session
 var cam: MapCamera
@@ -24,7 +27,7 @@ func _ready() -> void:
 	var font := FontVariation.new()
 	font.base_font = ThemeDB.fallback_font
 	font.variation_embolden = 0.55
-	session = Session.new(FloorMap.load_file(MAP))
+	session = Session.new(FloorMap.load_file(room))
 	cam = MapCamera.new(session.map)
 	planner.setup(session, cam, view)
 	add_child(view)
@@ -42,9 +45,17 @@ func _ready() -> void:
 	_on_web()
 	hud.update(_screen, _safe)
 	cam.area = hud.free
+	_first_look()
+	hud.say("Drag from a hero to draw a path, or tap a door.", 6.0)
+
+
+## Small rooms fit on the screen. Big ones start with the party.
+func _first_look() -> void:
+	if session.world.monsters.size() > 0 and cam.fit_scale() >= Tuning.f("camera", "fit_at_least"):
+		cam.jump_to(cam.middle(), cam.fit_scale())
+		return
 	var start := Vector2(session.map.starts[0] + session.map.starts[3]) / 2.0
 	cam.jump_to(start + Vector2(0, -cam.area.size.y * Tuning.f("camera", "start_drop") * 1000.0 / cam.pt_per_m))
-	hud.say("Drag from a hero to draw a path.", 6.0)
 
 
 func _build_number() -> String:
@@ -74,6 +85,11 @@ func _connect() -> void:
 	hud.go_pressed.connect(_on_go)
 	hud.undo_pressed.connect(_on_undo)
 	hud.map_pressed.connect(_on_map)
+	hud.again_pressed.connect(func() -> void: _play(room))
+	hud.rooms_pressed.connect(_on_rooms)
+	hud.next_pressed.connect(func() -> void:
+		var all := RoomList.paths()
+		_play(all[(all.find(room) + 1) % all.size()]))
 	hud.signal_pressed.connect(_on_signal)
 	hud.chip_pressed.connect(_on_chip)
 	hud.scrubbed.connect(func(t: float) -> void:
@@ -86,12 +102,13 @@ func _process(delta: float) -> void:
 	var step := float(Tuning.shared().step_ms)
 	_clock += delta * 1000.0
 	if session.is_running():
-		var room := 4
-		while _clock >= step and session.is_running() and room > 0:
+		var most := 4
+		while _clock >= step and session.is_running() and most > 0:
 			_clock -= step
-			room -= 1
+			most -= 1
 			view.remember()
 			session.step()
+			view.effects.add(session.world.events, session.world)
 			if not session.is_running():
 				_on_stopped()
 		_clock = minf(_clock, step)
@@ -128,16 +145,39 @@ func _on_go() -> void:
 		view.remember()
 
 
+func _on_rooms() -> void:
+	session.pause()
+	var list := RoomList.new()
+	add_child(list)
+	list.setup(hud.font, _screen)
+	list.chosen.connect(_play)
+
+
+func _play(path: String) -> void:
+	room = path
+	get_tree().reload_current_scene()
+
+
 func _on_stopped() -> void:
-	if session.state == Session.WAITING:
+	if session.is_over():
+		hud.hush()
+	elif not session.notice.is_empty():
+		hud.say(session.notice["text"], 5.0)
+		_reveal_at(Vector2(session.notice["pos"]))
+	elif session.state == Session.WAITING:
 		hud.say("Everyone is ready. Tap a signal to send them.")
+	elif session.world.any_in_view():
+		hud.say("Plan finished. Draw a new one, or press Hold here to let them fight on.", 4.0)
 	else:
 		hud.say("Plan finished.", 1.6)
 
 
 func _on_signal(sig: int) -> void:
 	var was := session.is_running()
-	if session.give_signal(sig) > 0 and not was and session.is_running():
+	session.world.events.clear()
+	var count := session.give_signal(sig)
+	view.effects.add(session.world.events, session.world)
+	if count > 0 and not was and session.is_running():
 		planner.scrub = 0.0
 		planner.clear()
 		hud.hush()
@@ -153,6 +193,9 @@ func _on_undo() -> void:
 
 
 func _on_chip(n: int) -> void:
+	if planner.door >= 0 and not session.is_running():
+		planner.pick_for_door(n)
+		return
 	if not session.is_running():
 		if planner.hero == n:
 			planner.clear()
@@ -187,6 +230,10 @@ func _on_drag_began(from: Vector2, now: Vector2) -> void:
 
 
 func _on_hold(p: Vector2) -> void:
+	for m in session.world.monsters:
+		if m.is_alive() and m.in_view and cam.to_screen(Vector2(m.pos)).distance_to(p) < Tuning.f("touch", "hit_radius_pt"):
+			hud.explain("monster")
+			return
 	var at := planner.what_is_at(p)
 	var topic: String = ["", "handle", "waypoint", "end", "hero", "path", "door"][at["kind"]]
 	if topic == "":
@@ -219,6 +266,9 @@ func _on_web() -> void:
 	if not OS.has_feature("web"):
 		return
 	_debug = JavaScriptBridge.eval("location.search.indexOf('debug') >= 0", true)
+	# The browser test starts in the big empty map.
+	if JavaScriptBridge.eval("location.search.indexOf('training') >= 0 && !window.wentTraining && (window.wentTraining = true)", true):
+		_play.call_deferred("res://data/maps/training.json")
 	_read_safe_area()
 
 
@@ -242,5 +292,11 @@ func _report() -> void:
 			way.append([roundi(q.x), roundi(q.y), n.wp != null, n.wp.wait if n.wp != null else 0])
 		heroes.append({"x": at.x, "y": at.y, "mm": [hero.pos.x, hero.pos.y], "path": way})
 	var buttons := hud.places()
-	var info := {"heroes": heroes, "state": session.state, "tick": session.world.tick, "picked": [planner.hero, planner.waypoint], "buttons": buttons, "doors": Array(session.world.door_open), "plan": planner.preview.events if planner.preview != null else [], "fps": Engine.get_frames_per_second(), "origin": [cam.to_screen(Vector2.ZERO).x, cam.to_screen(Vector2.ZERO).y], "ppm": cam.pt_per_m}
+	var monsters: Array = []
+	for m in session.world.monsters:
+		monsters.append([m.is_alive(), m.in_view, m.pos.x, m.pos.y])
+	var doors: Array = []
+	for d in session.map.doors:
+		doors.append([d.centre.x, d.centre.y])
+	var info := {"heroes": heroes, "monsters": monsters, "at_door": doors, "door": planner.door, "room": session.map.title, "state": session.state, "tick": session.world.tick, "picked": [planner.hero, planner.waypoint], "buttons": buttons, "doors": Array(session.world.door_open), "plan": planner.preview.events if planner.preview != null else [], "fps": Engine.get_frames_per_second(), "origin": [cam.to_screen(Vector2.ZERO).x, cam.to_screen(Vector2.ZERO).y], "ppm": cam.pt_per_m}
 	JavaScriptBridge.eval("window.threshold = %s" % JSON.stringify(info), true)

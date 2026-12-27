@@ -89,5 +89,7 @@ func _draw() -> void:
 		while letters > 9 and font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > size.x - 8.0:
 			letters -= 1
 		Icons.text(self, font, c + (Vector2(0, size.y / 2.0 - 10.0) if both else Vector2.ZERO), label, letters, ink)
-	if note != "":
+	if note != "" and size.x > 130.0 and icon_name == &"":
+		Icons.text(self, font, Vector2(c.x, size.y - 9.0), note, 9, Color(ink, 0.6))
+	elif note != "":
 		Icons.text(self, font, Vector2(size.x - 16, 12), note, 12, ink)

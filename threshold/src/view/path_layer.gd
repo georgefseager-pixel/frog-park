@@ -22,9 +22,9 @@ func update() -> void:
 func _draw() -> void:
 	var picked := _view.planner.hero
 	for hero in _view.session.world.heroes:
-		if hero.index != picked:
+		if hero.is_alive() and hero.index != picked:
 			_draw_plan(hero.index, 1.0 if picked < 0 else 0.3, false)
-	if picked >= 0:
+	if picked >= 0 and _view.session.world.heroes[picked].is_alive():
 		_draw_plan(picked, 1.0, true)
 
 
@@ -96,7 +96,7 @@ func _draw_waypoint(plan: Plan, k: int, n: int, alpha: float, on: bool, pt: floa
 		Icons.draw_named(self, &"eye", end, 9.0 * pt, Palette.INK)
 	if k == 0:
 		return
-	var r := (12.0 if w.wait != Waypoint.NO_WAIT else (9.0 if last else 7.5)) * pt
+	var r := (12.0 if w.wait != Waypoint.NO_WAIT or w.act != Waypoint.NO_ACT else (9.0 if last else 7.5)) * pt
 	if w.face != Waypoint.SAME and w.face != Waypoint.ALONG or last:
 		var side := dir.orthogonal()
 		draw_colored_polygon(PackedVector2Array([c + dir * (r + 11.0 * pt), c + side * r * 0.95, c - side * r * 0.95]), Color(Palette.INK, alpha))
@@ -113,9 +113,21 @@ func _draw_waypoint(plan: Plan, k: int, n: int, alpha: float, on: bool, pt: floa
 			draw_set_transform(c, 0.0, Vector2.ONE * pt)
 			Icons.text(self, _view.font, Vector2.ZERO, seconds(w.wait_ms), 11, Color(Palette.INK, alpha))
 			draw_set_transform(Vector2.ZERO)
+		Waypoint.CLEAR:
+			draw_circle(c, r, Color(Palette.PAPER, alpha))
+			Icons.draw_named(self, &"clear", c, r * 0.7, Color(Palette.INK, alpha))
 		_:
 			draw_circle(c, r, color)
 			draw_circle(c, r * 0.45, Color(Palette.PAPER, alpha))
+	if w.act != Waypoint.NO_ACT:
+		_draw_extra(c + Vector2(r + 8.0 * pt, -r - 4.0 * pt), Icons.act_icon(w.act), Palette.SIGNALS[w.act_sig] if w.act == Waypoint.BLAST else Palette.PAPER, alpha, pt)
+	if w.hold != Waypoint.SAME:
+		_draw_extra(c + Vector2(-r - 8.0 * pt, -r - 4.0 * pt), &"sword", Palette.SIGNALS[w.hold] if w.hold >= 0 else Palette.PAPER, alpha, pt)
+
+
+func _draw_extra(c: Vector2, icon: StringName, color: Color, alpha: float, pt: float) -> void:
+	draw_circle(c, 10.0 * pt, Color(Palette.INK, alpha))
+	Icons.draw_named(self, icon, c, 6.5 * pt, Color(color, alpha))
 
 
 static func seconds(ms: int) -> String:

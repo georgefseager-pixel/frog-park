@@ -66,12 +66,13 @@ func glide_to(mm: Vector2, scale_pt: float = 0.0) -> void:
 	_want_scale = scale_pt if scale_pt > 0.0 else _want_scale
 
 
+## The whole floor, kept clear of the buttons along the top.
 func fit_scale() -> float:
-	return minf(area.size.x / _bounds.x, area.size.y / _bounds.y) * 1000.0
+	return minf(area.size.x / _bounds.x, (area.size.y - Tuning.f("camera", "top_pt")) / _bounds.y) * 1000.0
 
 
 func middle() -> Vector2:
-	return _bounds / 2.0
+	return _bounds / 2.0 - Vector2(0, Tuning.f("camera", "top_pt") / 2.0 * 1000.0 / fit_scale())
 
 
 ## Brings a spot into view if it is hidden, without moving otherwise.

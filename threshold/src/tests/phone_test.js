@@ -65,9 +65,41 @@ async function smallThings(p) {
   must(Math.abs(now[0] - at[0] + 60) < 12 && Math.abs(now[1] - at[1] - 60) < 12, 'dragging the floor moves the map');
 }
 
+// Taps the door, picks how to open it and a sweep, and fights it out with the real buttons.
+async function breach(p, tag) {
+  let s = await p.state();
+  await p.tap(...await p.at(...s.at_door[0]));
+  s = await p.state();
+  must(s.door === 0 && s.buttons.act4 && s.buttons.sweep4, `${tag}: tapping a door shows what to do with it`);
+  await p.press('act4');
+  must((await p.state()).heroes.some(h => h.path.length > 1), `${tag}: Kick sends someone to the door`);
+  await p.shot(`${pictures}/${tag}-1-kick.png`);
+  await p.press('sweep1');
+  must((await p.state()).heroes.every(h => h.path.length > 3), `${tag}: Split gives everyone a path`);
+  await p.shot(`${pictures}/${tag}-2-split.png`);
+  let pauses = 0, seen = false;
+  await p.press('go');
+  for (let k = 0; k < 30; k++) {
+    must(await p.until(q => q.state !== 1, 20000), `${tag}: stops by itself`);
+    s = await p.state();
+    if (s.monsters.some(m => m[1]) && !seen) { seen = true; await p.wait(120); await p.shot(`${pictures}/${tag}-3-seen.png`); }
+    if (s.state >= 5) break;
+    if (s.state === 4) pauses++;
+    await p.press(s.state === 2 ? 'signal0' : 'go');
+  }
+  await p.wait(150); await p.shot(`${pictures}/${tag}-4-over.png`);
+  must(seen && pauses > 1, `${tag}: paused for new monsters and hits (${pauses})`);
+  must(s.state >= 5, `${tag}: the fight is decided (${s.state === 6 ? 'won' : 'lost'})`);
+  await p.press('again');
+  must(await p.until(q => q.tick === 0 && q.monsters.every(m => m[0]), 5000), `${tag}: Again starts the room afresh`);
+  await p.press('room'); await p.wait(200); await p.shot(`${pictures}/${tag}-5-rooms.png`);
+}
+
 (async () => {
   const upright = { width: 390, height: 664 }, sideways = { width: 750, height: 342 };
-  const runs = [[upright, 'small', smallThings], [upright, 'portrait', twoPairs], [sideways, 'landscape', twoPairs]];
+  const hall = { query: 'debug&training', room: 'Training floor' };
+  const runs = [[{ ...upright, ...hall }, 'small', smallThings], [{ ...upright, ...hall }, 'portrait', twoPairs], [{ ...sideways, ...hall }, 'landscape', twoPairs],
+    [upright, 'breach-portrait', breach], [sideways, 'breach-landscape', breach]];
   const done = await Promise.allSettled(runs.map(async ([size, tag, play]) => {
     const p = await open(folder, size);
     try {

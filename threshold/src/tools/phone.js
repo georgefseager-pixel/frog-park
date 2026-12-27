@@ -14,7 +14,7 @@ function serve(folder) {
   return new Promise(done => server.listen(0, '127.0.0.1', () => done(server)));
 }
 
-async function open(folder, { width = 390, height = 664, scale = 1, query = 'debug' } = {}) {
+async function open(folder, { width = 390, height = 664, scale = 1, query = 'debug', room = '' } = {}) {
   const server = await serve(path.resolve(folder));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, hasTouch: true, isMobile: true });
@@ -24,6 +24,7 @@ async function open(folder, { width = 390, height = 664, scale = 1, query = 'deb
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto(`http://127.0.0.1:${server.address().port}/index.html?${query}`);
   await page.waitForFunction(() => window.threshold && getComputedStyle(document.getElementById('cover')).display === 'none', null, { timeout: 60000 });
+  if (room) await page.waitForFunction(r => window.threshold.room === r, room, { timeout: 30000 });
   const cdp = await context.newCDPSession(page);
   const wait = ms => page.waitForTimeout(ms);
   const send = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });

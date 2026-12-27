@@ -83,9 +83,9 @@ static func _mark_line(map: FloorMap, blocks: PackedByteArray, from: Vector2i, t
 
 
 ## The outline of what can be seen, for drawing. Starts with the eye, then goes round it.
-static func outline(map: FloorMap, blocks: PackedByteArray, from: Vector2, facing_deg: float) -> PackedVector2Array:
+static func outline(map: FloorMap, blocks: PackedByteArray, from: Vector2, facing_deg: float, half_tenths: int = -1, near_mm: int = -1) -> PackedVector2Array:
 	var t := Tuning.shared()
-	var half := deg_to_rad(t.cone_half / 10.0)
+	var half := deg_to_rad((t.cone_half if half_tenths < 0 else half_tenths) / 10.0)
 	var ahead := deg_to_rad(facing_deg)
 	var nudge := deg_to_rad(Tuning.f("view", "corner_nudge_deg"))
 	var arc := deg_to_rad(Tuning.f("view", "arc_step_deg"))
@@ -101,7 +101,7 @@ static func outline(map: FloorMap, blocks: PackedByteArray, from: Vector2, facin
 		a += arc
 	angles.append(TAU - half - nudge)
 	var far := float(t.range_mm)
-	var near := float(t.near_mm)
+	var near := float(t.near_mm if near_mm < 0 else near_mm)
 	var box := Rect2(from - Vector2(far, far), Vector2(far, far) * 2.0)
 	for r in map.wall_rects:
 		if box.intersects(Rect2(r)):

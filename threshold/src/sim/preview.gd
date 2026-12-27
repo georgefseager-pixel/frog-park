@@ -23,6 +23,8 @@ static func of(world: World) -> Preview:
 	for hero in w.heroes:
 		p.positions.append(PackedVector2Array([hero.pos]))
 		p.facings.append(PackedInt32Array([hero.facing]))
+	if w.heroes_left() == 0:
+		return p
 	while p.ticks < last:
 		var sig := w.next_signal()
 		while sig >= 0:

@@ -86,6 +86,68 @@ static func draw_named(on: CanvasItem, icon: StringName, c: Vector2, r: float, c
 			on.draw_circle(c, r * 0.28, color)
 
 
+		&"listen":
+			for k in 3:
+				on.draw_arc(c + Vector2(-0.7, 0.0) * r, r * (0.45 + 0.5 * k), -0.8, 0.8, 12, color, r * 0.2)
+		&"door":
+			on.draw_rect(Rect2(c + Vector2(-0.55, -0.9) * r, Vector2(1.1, 1.8) * r), color)
+			on.draw_circle(c + Vector2(0.28, 0.1) * r, r * 0.14, Palette.INK)
+		&"kick":
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-0.75, -0.9) * r, c + Vector2(-0.05, -0.9) * r, c + Vector2(0.0, 0.05) * r, c + Vector2(0.9, 0.3) * r, c + Vector2(0.9, 0.85) * r, c + Vector2(-0.75, 0.85) * r]), color)
+		&"blast":
+			on.draw_colored_polygon(star(c, r * 1.05, 8, 0.5), color)
+		&"clear":
+			on.draw_polyline(PackedVector2Array([c + Vector2(-0.8, 0.0) * r, c + Vector2(-0.2, 0.6) * r, c + Vector2(0.85, -0.6) * r]), color, r * 0.28)
+		&"sword":
+			on.draw_line(c + Vector2(-0.8, 0.8) * r, c + Vector2(0.85, -0.85) * r, color, r * 0.26)
+			on.draw_line(c + Vector2(-0.75, 0.05) * r, c + Vector2(-0.05, 0.75) * r, color, r * 0.22)
+		&"again":
+			on.draw_arc(c, r * 0.7, -PI * 0.35, PI * 1.35, 22, color, r * 0.24)
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(0.05, -1.05) * r, c + Vector2(0.95, -0.75) * r, c + Vector2(0.2, -0.1) * r]), color)
+		&"stack", &"split", &"cross", &"hold", &"two":
+			_sweep_icon(on, icon, c, r, color)
+
+
+## A wall with a doorway in it, seen from above, and where people go.
+static func _sweep_icon(on: CanvasItem, icon: StringName, c: Vector2, r: float, color: Color) -> void:
+	var w := r * 0.16
+	var wall := c + Vector2(0, r * 0.15)
+	var gaps: Array = [[-0.28, 0.28]] if icon != &"two" else [[-0.75, -0.35], [0.35, 0.75]]
+	var from := -1.15
+	for gap: Array in gaps:
+		on.draw_line(wall + Vector2(from * r, 0), wall + Vector2(gap[0] * r, 0), color, w * 1.3)
+		from = gap[1]
+	on.draw_line(wall + Vector2(from * r, 0), wall + Vector2(1.15 * r, 0), color, w * 1.3)
+	match icon:
+		&"stack":
+			for x: float in [-0.95, -0.5, 0.5, 0.95]:
+				on.draw_circle(c + Vector2(x, 0.65) * r, r * 0.19, color)
+		&"split":
+			for x: float in [-1.0, 1.0]:
+				_arrow(on, PackedVector2Array([c + Vector2(x * 0.14, 0.95) * r, c + Vector2(x * 0.14, -0.3) * r, c + Vector2(x * 0.95, -0.45) * r]), color, w)
+		&"cross":
+			for x: float in [-1.0, 1.0]:
+				_arrow(on, PackedVector2Array([c + Vector2(x * 0.6, 0.95) * r, c + Vector2(-x * 0.75, -0.75) * r]), color, w)
+		&"hold":
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(0, 0.95) * r, c + Vector2(-0.6, -0.85) * r, c + Vector2(0.6, -0.85) * r]), Color(color, color.a * 0.5))
+			on.draw_circle(c + Vector2(0, 0.85) * r, r * 0.2, color)
+		&"two":
+			for x: float in [-0.55, 0.55]:
+				_arrow(on, PackedVector2Array([c + Vector2(x, 0.95) * r, c + Vector2(x, -0.8) * r]), color, w)
+
+
+static func _arrow(on: CanvasItem, points: PackedVector2Array, color: Color, w: float) -> void:
+	on.draw_polyline(points, color, w)
+	var tip := points[-1]
+	var dir := (tip - points[-2]).normalized()
+	var side := dir.orthogonal()
+	on.draw_colored_polygon(PackedVector2Array([tip + dir * w * 2.0, tip + side * w * 1.8 - dir * w, tip - side * w * 1.8 - dir * w]), color)
+
+
+static func act_icon(act: int) -> StringName:
+	return [&"", &"listen", &"eye", &"door", &"kick", &"blast"][act]
+
+
 static func text(on: CanvasItem, font: Font, c: Vector2, words: String, size: int, color: Color) -> void:
 	var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var drop := (font.get_ascent(size) - font.get_descent(size)) / 2.0

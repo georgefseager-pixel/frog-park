@@ -1,0 +1,94 @@
+class_name Effects
+extends Node2D
+## Short-lived pictures of things that just happened. They carry on while time is stopped.
+
+const CM := MapCamera.CM
+
+var cam: MapCamera
+var font: Font
+var _live: Array[Dictionary] = []
+
+
+func add(events: Array[Dictionary], world: World) -> void:
+	for e in events:
+		match e["kind"]:
+			World.SHOT:
+				if e["hero"] >= 0 or _party_sees(world, e["from"]) or _party_sees(world, e["to"]):
+					_start("shot" if e["ranged"] else "slash", e)
+			World.HIT:
+				if e.has("hero") or world.monsters[e["monster"]].was_seen:
+					_start("hit", e)
+			World.NOISE:
+				if not e.has("call") or _party_sees(world, e["pos"]):
+					_start("noise", e)
+			World.HEARD:
+				_start("heard", e)
+			World.DOOR_OPENED:
+				if e["how"] == Waypoint.BLAST or e["how"] == Waypoint.KICK:
+					_start("blast", {"pos": world.map.doors[e["door"]].centre, "big": e["how"] == Waypoint.BLAST})
+
+
+func _party_sees(world: World, p: Vector2i) -> bool:
+	for hero in world.heroes:
+		if hero.is_alive() and Sight.can_see(world.map, world.blocks_sight, hero.pos, hero.facing, p):
+			return true
+	return false
+
+
+func _start(what: String, e: Dictionary) -> void:
+	var life: Dictionary = Tuning.shared()._data["view"]["effect_ms"]
+	var item := e.duplicate()
+	item["what"] = what
+	item["age"] = 0.0
+	item["life"] = float(life[what]) / 1000.0
+	_live.append(item)
+
+
+func _process(delta: float) -> void:
+	if _live.is_empty():
+		return
+	for n in range(_live.size() - 1, -1, -1):
+		_live[n]["age"] += delta
+		if _live[n]["age"] > _live[n]["life"]:
+			_live.remove_at(n)
+	queue_redraw()
+
+
+func _draw() -> void:
+	var pt := 1.0 / cam.scale()
+	for e in _live:
+		var t: float = e["age"] / e["life"]
+		var fade := 1.0 - t
+		match e["what"]:
+			"shot":
+				var a := Vector2(e["from"]) * CM
+				var b := Vector2(e["to"]) * CM
+				var color := Palette.PAPER if e["hero"] >= 0 else Palette.DANGER
+				draw_line(a.lerp(b, maxf(0.0, t * 1.6 - 0.6)), a.lerp(b, minf(1.0, t * 1.6)), color, 4.0 * pt)
+			"slash":
+				var c := Vector2(e["from"]) * CM
+				var gap := Vector2(e["to"]) * CM - c
+				var angle := gap.angle()
+				var reach := maxf(gap.length(), 60.0)
+				draw_arc(c, reach, angle - 0.9 + t * 1.2, angle - 0.2 + t * 1.2, 12, Color(Palette.PAPER if e["hero"] >= 0 else Palette.DANGER, fade), 9.0 * pt)
+			"hit":
+				var c := Vector2(e["pos"]) * CM + Vector2(0, -22.0 - 26.0 * t) * pt
+				var blocked: bool = e["amount"] <= 0
+				draw_circle(Vector2(e["pos"]) * CM, (12.0 + 18.0 * t) * pt, Color(Palette.PAPER if blocked else Palette.BLOOD, 0.5 * fade * fade))
+				draw_set_transform(c, 0.0, Vector2.ONE * pt)
+				var words := "blocked" if blocked else "-%d" % e["amount"]
+				for off: Vector2 in [Vector2(1.5, 1.5), Vector2(-1.5, 1.5), Vector2(1.5, -1.5), Vector2(-1.5, -1.5)]:
+					Icons.text(self, font, off, words, 14 if blocked else 20, Color(Palette.INK, minf(1.0, fade * 2.0)))
+				Icons.text(self, font, Vector2.ZERO, words, 14 if blocked else 20, Color(Palette.DANGER if e.has("hero") else Palette.PAPER, minf(1.0, fade * 2.0)))
+				draw_set_transform(Vector2.ZERO)
+			"noise":
+				var reach: float = e["radius"] * CM
+				draw_arc(Vector2(e["pos"]) * CM, reach * sqrt(t), 0.0, TAU, 48, Color(Palette.DANGER if e.has("call") else Palette.NOISE, 0.5 * fade), 2.5 * pt)
+			"heard":
+				for k in 3:
+					draw_arc(Vector2(e["pos"]) * CM, (20.0 + 60.0 * t + 25.0 * k), 0.0, TAU, 32, Color(Palette.NOISE, 0.6 * fade), 3.0 * pt)
+			"blast":
+				var c := Vector2(e["pos"]) * CM
+				var reach := (170.0 if e["big"] else 70.0) * sqrt(t)
+				draw_colored_polygon(Icons.star(c, reach, 9, 0.6), Color(Palette.PAUSE if e["big"] else Palette.PAPER, 0.7 * fade))
+				draw_arc(c, reach * 1.1, 0.0, TAU, 40, Color(Palette.PAPER, fade), 4.0 * pt)
