@@ -1,0 +1,10 @@
+{
+  "water":  {"fire": "steam",   "frost": "ice",    "lightning": "electrify", "water": "",          "wind": ""},
+  "oil":    {"fire": "burn",    "frost": "",       "lightning": "burn",      "water": "spread",    "wind": ""},
+  "ice":    {"fire": "melt",    "frost": "longer", "lightning": "",          "water": "spread",    "wind": ""},
+  "fire":   {"fire": "longer",  "frost": "out",    "lightning": "",          "water": "out_steam", "wind": "fan"},
+  "poison": {"fire": "explode", "frost": "",       "lightning": "",          "water": "gone",      "wind": "to_gas"},
+  "gas":    {"fire": "explode", "frost": "settle", "lightning": "explode",   "water": "gone",      "wind": "push"},
+  "steam":  {"fire": "",        "frost": "rain",   "lightning": "electrify", "water": "",          "wind": "push"},
+  "smoke":  {"fire": "",        "frost": "",       "lightning": "",          "water": "gone",      "wind": "push"}
+}

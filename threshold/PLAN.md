@@ -34,3 +34,15 @@ George asked for no stop between phases. Keep going from phase to phase until 5A
 5. **Pauses** for a new enemy, a hit, a big attack.
 6. **Sweeps.** Stack up, split, cross, hold, two doors. All of them write ordinary paths.
 7. **Eight rooms** with instant restart, a good scripted plan for each, and a "just run in" plan that should lose.
+
+# Plan: Phase 3, classes and elements
+
+**The question:** does magic add good chaos?
+
+1. **Ground.** One surface and one cloud in each half-metre. The reaction table is data (`data/reactions.json`), and every reaction that spreads does so in timed steps you can follow.
+2. **Conditions.** Wet, oily, burning, poisoned, slowed, frozen, shocked. The same rules for heroes and monsters.
+3. **Cards.** Every ability is data in `data/cards.json`: who it reaches, then a list of simple operations. Later loot and monster powers use the same list.
+4. **Knight, Rogue, Wizard, Cleric**, armour, uses for each fight or floor, locks and iron doors.
+5. **Aiming.** Pick a waypoint, tap an ability, tap or drag to aim. The area and any friends in it are shown.
+6. **Drawing.** Every surface has its own pattern as well as its own colour. One shader draws them all, so a room full of fire costs the same as an empty one.
+7. **Eight more rooms** with water, oil and poison in them.

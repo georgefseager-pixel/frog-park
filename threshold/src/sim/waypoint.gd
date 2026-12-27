@@ -5,7 +5,7 @@ extends RefCounted
 enum { CREEP, WALK, RUN }
 enum { NO_WAIT, SECONDS, SIGNAL, CLEAR }
 enum { SUN, MOON, STAR }
-enum { NO_ACT, LISTEN, PEEK, OPEN, KICK, BLAST }
+enum { NO_ACT, LISTEN, PEEK, OPEN, KICK, BLAST, PICK, CAST }
 
 const SAME := -1
 const ALONG := -2
@@ -26,6 +26,10 @@ var act_ms: int = 0
 var door: int = -1
 ## The signal that sets off a blast.
 var act_sig: int = SUN
+## The ability to use, where to aim it, and which friend it's for.
+var card: String = ""
+var aim_at := Vector2i.ZERO
+var aim_hero: int = -1
 ## Hold attacks until this signal: a signal, FREE, or SAME.
 var hold: int = SAME
 
@@ -42,6 +46,9 @@ func copy() -> Waypoint:
 	c.act_ms = act_ms
 	c.door = door
 	c.act_sig = act_sig
+	c.card = card
+	c.aim_at = aim_at
+	c.aim_hero = aim_hero
 	c.hold = hold
 	return c
 
@@ -51,4 +58,4 @@ func is_plain() -> bool:
 
 
 func to_data() -> Array:
-	return [id, move, face, wait, wait_ms, sig, act, act_ms, door, act_sig, hold]
+	return [id, move, face, wait, wait_ms, sig, act, act_ms, door, act_sig, hold, card, aim_at.x, aim_at.y, aim_hero]

@@ -17,6 +17,12 @@ var _sound := Node2D.new()
 var _walls := Node2D.new()
 var _doors := Node2D.new()
 var _paths := PathLayer.new()
+var _surfaces := GroundLayer.new()
+var _clouds := GroundLayer.new()
+var _aims := AimLayer.new()
+var _ground_image: Image
+var _ground_texture: ImageTexture
+var _ground_key: Array = []
 var _units := UnitLayer.new()
 var effects := Effects.new()
 
@@ -59,7 +65,14 @@ func setup(s: Session, camera: MapCamera, p: Planner, f: Font) -> void:
 	planner.sound_changed = func() -> void: _sound.queue_redraw()
 	_sound.draw.connect(_draw_sound)
 	_paths.setup(self)
-	for layer: Node2D in [_floor, _seen, _light, _glow, _sound, _walls, _doors, _paths, _units, effects]:
+	_aims.setup(self)
+	_surfaces.setup(self, false)
+	_clouds.setup(self, true)
+	_ground_image = Image.create(session.map.w, session.map.h, false, Image.FORMAT_RGBA8)
+	_ground_texture = ImageTexture.create_from_image(_ground_image)
+	_surfaces.show_cells(_ground_texture)
+	_clouds.show_cells(_ground_texture)
+	for layer: Node2D in [_floor, _seen, _light, _surfaces, _glow, _sound, _aims, _walls, _doors, _paths, _units, _clouds, effects]:
 		add_child(layer)
 	remember()
 
@@ -107,6 +120,8 @@ func update(delta: float, blend: float) -> void:
 	_update_seen()
 	_update_light()
 	_update_glow()
+	_update_ground()
+	_aims.update()
 	_paths.update()
 	_units.queue_redraw()
 
@@ -121,7 +136,7 @@ func _update_doors(delta: float) -> void:
 			_swing[d.id] = move_toward(_swing[d.id], want, delta * Tuning.f("view", "door_swing_per_s"))
 			moving = true
 		moving = moving or session.world.door_ms[d.id] > 0
-	var key: Array = [planner.door, session.world.door_charge]
+	var key: Array = [planner.door, session.world.door_charge, session.world.door_locked, session.world.ground.door_burn_ms]
 	if key != _door_key:
 		_door_key = key.duplicate(true)
 		moving = true
@@ -154,8 +169,28 @@ func _update_seen() -> void:
 	_seen.queue_redraw()
 
 
+## Only floor the party has looked at shows what's on it.
+func _update_ground() -> void:
+	var world := session.world
+	var key: Array = [world.ground.version, _seen_count]
+	if key == _ground_key:
+		return
+	_ground_key = key
+	var g := world.ground
+	var bytes := PackedByteArray()
+	bytes.resize(g.surface.size() * 4)
+	for n in g.surface.size():
+		if world.seen[n] == 1 and (g.surface[n] > 0 or g.cloud[n] > 0):
+			bytes[n * 4] = g.surface[n] * 32
+			bytes[n * 4 + 1] = g.cloud[n] * 32
+			bytes[n * 4 + 2] = 255 if g.charge_ms[n] > 0 else 0
+			bytes[n * 4 + 3] = 255
+	_ground_image.set_data(session.map.w, session.map.h, false, Image.FORMAT_RGBA8, bytes)
+	_ground_texture.update(_ground_image)
+
+
 func _update_light() -> void:
-	var key: Array = [session.world.door_open.count(1)]
+	var key: Array = [session.world.door_open.count(1), session.world.sight_version]
 	for hero in session.world.heroes:
 		key.append(hero.peeking if hero.is_alive() else -2)
 		key.append(Vector2i(hero_pos(hero.index)))
@@ -204,7 +239,7 @@ func _draw_light() -> void:
 	for hero in session.world.heroes:
 		if not hero.is_alive():
 			continue
-		_draw_sight(_light, session.world.blocks_sight, hero_pos(hero.index), hero_facing_deg(hero.index), Color.WHITE, 0.45, _stone)
+		_draw_sight(_light, session.world.eyes_of(hero), hero_pos(hero.index), hero_facing_deg(hero.index), Color.WHITE, 0.45, _stone)
 		if hero.peeking >= 0:
 			var eye := session.world.peek_eye(hero)
 			_draw_sight(_light, session.world.blocks_sight, Vector2(eye[0]), eye[1] / 10.0, Color.WHITE, 0.45, _stone, Tuning.shared().peek_half, 0)
@@ -283,8 +318,8 @@ func _draw_doors() -> void:
 		for side: float in [-1.0, 1.0]:
 			var hinge := c + along * half * side
 			var leaf := (-along * side).rotated(-turn * side) * (half - 2.0)
-			_doors.draw_line(hinge, hinge + leaf, Palette.WOOD_DARK, 20.0)
-			_doors.draw_line(hinge, hinge + leaf, Palette.WOOD, 12.0)
+			_doors.draw_line(hinge, hinge + leaf, Palette.WALL_SIDE.darkened(0.4) if d.iron else Palette.WOOD_DARK, 20.0)
+			_doors.draw_line(hinge, hinge + leaf, Palette.STEEL if d.iron else Palette.WOOD, 12.0)
 			_doors.draw_circle(hinge + leaf * 0.8, 5.0, Palette.PAUSE)
 			_doors.draw_rect(Rect2(hinge - Vector2(8, 8), Vector2(16, 16)), Palette.WALL_SIDE)
 		if planner.door == d.id:
@@ -293,9 +328,15 @@ func _draw_doors() -> void:
 		if charge >= 0:
 			_doors.draw_circle(c, 24.0, Palette.INK)
 			Icons.signal_icon(_doors, charge, c, 19.0, Palette.SIGNALS[charge])
+		if session.world.door_locked[d.id] == 1 and charge < 0:
+			_doors.draw_circle(c, 21.0, Palette.INK)
+			Icons.draw_named(_doors, &"lock", c, 12.0, Palette.PAUSE)
+		var burnt := session.world.ground.door_burn_ms[d.id]
+		if burnt > 0 and swing == 0.0:
+			_doors.draw_arc(c, 34.0, -PI / 2.0, -PI / 2.0 + TAU * burnt / Tuning.i("ground", "door_burn_ms"), 32, Palette.POWERS["fire"], 9.0)
 		var ms := session.world.door_ms[d.id]
 		if ms > 0 and swing == 0.0:
-			_doors.draw_arc(c, 34.0, -PI / 2.0, -PI / 2.0 + TAU * ms / Tuning.shared().open_quietly_ms, 32, Palette.PAPER, 9.0)
+			_doors.draw_arc(c, 34.0, -PI / 2.0, -PI / 2.0 + TAU * ms / session.world.open_time(d.id), 32, Palette.PAPER, 9.0)
 
 
 ## How far the sound of what is picked will carry.

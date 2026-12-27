@@ -68,3 +68,39 @@ Where DESIGN.md left something open, this is what was chosen. Any of it can chan
 
 - The room name at the top left opens a list of rooms. "Again" restarts at once.
 - Every room has a scripted plan that loses nobody (`tests/good_plans.gd`). Running or walking straight in goes wrong at least 13 times in 16.
+
+# Phase 3
+
+**Ground**
+
+- "A 2 m puddle" is 2 m across. "Within 2 m" is 2 m from the middle.
+- Water, oil, ice, poison and gas that a room starts with stay until something changes them.
+- New surfaces replace old ones, except that pouring oil on a fire burns.
+- Gas that touches a flame, or the square next to one, goes off. Poison puddles only go off when fire hits them.
+- One explosion uses up the gas within 1 m, so a big cloud goes off in a handful of bangs. One chain of explosions hurts each person once.
+- Clouds block sight, but you can still see 1.1 m. Arrows and spells fly through clouds.
+
+**People**
+
+- Fire on the floor hurts at once, then once a second. Only oily people catch fire, for 3 s after leaving it.
+- Wet lasts 6 s, and standing in fire dries you four times faster. Oily lasts 8 s.
+- A lightning bolt does 1 damage and stuns for 0.75 s. Electrified water or steam stuns everyone for 1.5 s, once.
+- On ice you move fast along your line, can't attack, and don't stop until the next waypoint.
+- Monsters won't step into fire, gas or electrified water unless they're already in it.
+- Nobody's basic attack hits a friend. Spells hit everyone.
+- Fire and poison ignore armour. The pause for being hurt by them comes once, when they start.
+
+**Classes**
+
+- The Knight's Shield Wall also stops arrows for anyone right behind him.
+- The Rogue's 4 damage counts when the target isn't alert, or from more than 120 degrees off its front.
+- Sneak sets the waypoint to Creep for you. Attacking ends it.
+- Spells land at the first wall or shut door in the way, even if that's in your face.
+- A heal that can't reach isn't used up.
+- Monsters have the keys to locked doors. Blasting opens anything.
+- The Rogue picks a lock if their path goes through a locked door. Anyone else stops there.
+
+**Testing only**
+
+- Rooms 9 to 16 have the four classes. Rooms 1 to 8 keep the plain party.
+- `tests/bot.gd` is a simple player that wins every one of the new rooms. A room with 626 squares on fire costs about 1 ms a step on the build machine; it hasn't been timed on an iPhone.

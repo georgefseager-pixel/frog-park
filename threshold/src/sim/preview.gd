@@ -5,6 +5,7 @@ extends RefCounted
 
 const DOOR := "door"
 const SIGNAL := "signal"
+const CAST := "cast"
 
 var ticks: int = 0
 ## One array per hero, with an entry for every step from now (0) to the end.
@@ -41,6 +42,8 @@ static func of(world: World) -> Preview:
 		for e in w.events:
 			if e["kind"] == World.DOOR_OPENED:
 				p.events.append({"tick": p.ticks, "kind": DOOR, "id": e["door"], "hero": e["hero"]})
+			elif e["kind"] == World.CAST:
+				p.events.append({"tick": p.ticks, "kind": CAST, "id": -1, "hero": e["hero"], "card": e["card"], "from": e["from"], "at": e["at"]})
 	return p
 
 

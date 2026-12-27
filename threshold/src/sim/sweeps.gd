@@ -44,11 +44,26 @@ static func plans(world: World, door: int, kind: int, act: int = Waypoint.KICK, 
 ## Swords first, so they are nearest the door.
 static func _team(world: World, bows_first: bool) -> Array[int]:
 	var out: Array[int] = []
-	for ranged: bool in [bows_first, not bows_first]:
-		for hero in world.heroes:
-			if hero.is_alive() and hero.kind.ranged == ranged:
-				out.append(hero.index)
+	for hero in world.heroes:
+		if hero.is_alive():
+			out.append(hero.index)
+	out.sort_custom(func(a: int, b: int) -> bool:
+		var ka := world.heroes[a].kind
+		var kb := world.heroes[b].kind
+		if ka.ranged != kb.ranged:
+			return ka.ranged == bows_first
+		return a < b if ka.line == kb.line else ka.line < kb.line)
 	return out
+
+
+## The way of opening this door that is closest to what was asked for.
+static func way_in(world: World, hero: int, d: DoorSpec, act: int) -> int:
+	var h := world.heroes[hero]
+	if act >= Waypoint.OPEN and world.can_do(h, d, act):
+		return act
+	if world.can_do(h, d, Waypoint.PICK) and act == Waypoint.OPEN:
+		return Waypoint.PICK
+	return Waypoint.KICK if world.can_do(h, d, Waypoint.KICK) else Waypoint.BLAST
 
 
 ## The side of a door that is quicker to walk to.
@@ -105,6 +120,8 @@ static func _breach(world: World, d: DoorSpec, near: Vector2i, team: Array[int],
 			out[hero.index] = plan
 			continue
 		var opener := k == 0 and world.door_open[d.id] == 0
+		if opener:
+			act = way_in(world, hero.index, d, act)
 		if opener and act == Waypoint.BLAST and kind != STACK:
 			_go(world, plan, near)
 			_do(_end(plan), d, act)

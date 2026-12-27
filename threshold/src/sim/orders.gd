@@ -170,9 +170,35 @@ func set_door_act(hero: int, door: int, act: int, act_ms: int = 0, act_sig: int 
 	return w.id
 
 
+## Uses an ability at a waypoint, aimed at a spot or a friend.
+func set_cast(hero: int, id: int, card: String, at: Vector2i, friend: int = -1) -> bool:
+	return _change(hero, id, func(w: Waypoint) -> void:
+		w.act = Waypoint.CAST
+		w.door = -1
+		w.card = card
+		w.aim_at = at
+		w.aim_hero = friend
+		if Card.find(card).data.get("creeps", false):
+			w.move = Waypoint.CREEP)
+
+
+## How many more times they can plan to use this.
+func uses_to_plan(hero: int, card: String) -> int:
+	var held := world.heroes[hero].held(card)
+	if held == null:
+		return 0
+	var left := held.uses_left
+	for n in plan_of(hero).nodes:
+		if n.wp != null and n.wp.act == Waypoint.CAST and n.wp.card == card:
+			left -= 1
+	return left
+
+
 func clear_act(hero: int, id: int) -> bool:
 	return _change(hero, id, func(w: Waypoint) -> void:
 		w.act = Waypoint.NO_ACT
+		w.card = ""
+		w.aim_hero = -1
 		w.door = -1)
 
 

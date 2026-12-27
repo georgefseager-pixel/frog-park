@@ -22,6 +22,8 @@ var pause_ms: int = 0
 var peek_ms: int = 0
 var has_called: bool = false
 var opening: int = -1
+## Where they are sliding to on ice, or (-1, -1).
+var slide_to := Vector2i(-1, -1)
 ## Can the party see them, and have they ever?
 var in_view: bool = false
 var was_seen: bool = false

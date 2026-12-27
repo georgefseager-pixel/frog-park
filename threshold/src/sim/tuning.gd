@@ -24,6 +24,16 @@ var hero_react_ms: int
 var monster_react_ms: int
 var aim_within: int
 var look_turn_per_step: int
+var wet_ms: int
+var oily_ms: int
+var poison_ms: int
+var poison_every_ms: int
+var poison_damage: int
+var slow_pct: int
+var oil_pct: int
+var dry_times: int
+var charge_stun_ms: int
+var cloud_near_mm: int
 
 var _data: Dictionary
 
@@ -71,3 +81,14 @@ func _init() -> void:
 	monster_react_ms = int(fight["monster_react_ms"])
 	aim_within = int(fight["aim_within_deg"]) * 10
 	look_turn_per_step = int(_data["brain"]["look_turn_deg_s"]) * 10 * step_ms / 1000
+	var conditions: Dictionary = _data["conditions"]
+	wet_ms = int(conditions["wet_ms"])
+	oily_ms = int(conditions["oily_ms"])
+	poison_ms = int(conditions["poison_ms"])
+	poison_every_ms = int(conditions["poison_every_ms"])
+	poison_damage = int(conditions["poison_damage"])
+	slow_pct = int(conditions["slow_pct"])
+	oil_pct = int(conditions["oil_pct"])
+	dry_times = int(conditions["dry_times"])
+	charge_stun_ms = int(_data["ground"]["charge_stun_ms"])
+	cloud_near_mm = int(_data["ground"]["cloud_near_mm"])

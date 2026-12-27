@@ -29,6 +29,13 @@ func start() -> Waypoint:
 	return nodes[0].wp
 
 
+## Forgets the rest of the path and stands where they are.
+func cut_short() -> void:
+	while nodes.size() > 1:
+		nodes.remove_at(1)
+	start().move = Waypoint.WALK
+
+
 func new_waypoint() -> Waypoint:
 	var w := Waypoint.new()
 	w.id = next_id

@@ -90,3 +90,25 @@ func test_two_doors_go_together() -> void:
 			ticks.append(e["tick"])
 	same(ticks.size(), 2, "two doors open")
 	check(ticks.size() == 2 and absi(ticks[0] - ticks[1]) <= 4, "within a fifth of a second: %s" % ticks)
+
+
+## Rooms 9 to 16 are the ones with classes and magic. A plain way of playing wins each of them.
+func test_magic_rooms_can_be_won() -> void:
+	var ways: Array = [
+		[Waypoint.KICK, Sweeps.SPLIT, false], [Waypoint.OPEN, Sweeps.SPLIT, false], [Waypoint.OPEN, Sweeps.SPLIT, false], [Waypoint.BLAST, Sweeps.SPLIT, true],
+		[Waypoint.OPEN, Sweeps.SPLIT, true], [Waypoint.KICK, Sweeps.SPLIT, true], [Waypoint.KICK, Sweeps.SPLIT, false], [Waypoint.BLAST, Sweeps.SPLIT, false]]
+	for n in ways.size():
+		var bot := Bot.new(Play.room(n + 9))
+		bot.opening = ways[n][0]
+		bot.way_in = ways[n][1]
+		bot.wizard_first = ways[n][2]
+		var r := bot.play(2400)
+		check(r.won and r.lost <= 2, "room %d: won %s, lost %d" % [n + 9, r.won, r.lost])
+
+
+func test_running_into_magic_rooms_loses() -> void:
+	for n in range(9, 17):
+		var session := Play.room(n)
+		Play.rush(session, Waypoint.RUN)
+		var r := Play.out(session)
+		check(not r.won or r.lost > 0, "room %d" % n)

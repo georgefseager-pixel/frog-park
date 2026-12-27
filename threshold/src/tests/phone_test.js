@@ -95,11 +95,36 @@ async function breach(p, tag) {
   await p.press('room'); await p.wait(200); await p.shot(`${pictures}/${tag}-5-rooms.png`);
 }
 
+// Holds the door, then drops a fireball on the goblins standing in oil.
+async function magic(p, tag) {
+  let s = await p.state();
+  await p.tap(...await p.at(...s.at_door[0]));
+  await p.press('act4'); await p.press('sweep3');
+  await p.press('go');
+  for (let k = 0; k < 8; k++) {
+    must(await p.until(q => q.state !== 1, 20000), `${tag}: stops by itself`);
+    s = await p.state();
+    if (s.monsters.some(m => m[1])) break;
+    await p.press(s.state === 2 ? 'signal0' : 'go');
+  }
+  await p.press('chip2'); await p.wait(300);
+  must((await p.state()).buttons.power0, `${tag}: the wizard's abilities show`);
+  await p.press('power0');
+  await p.tap(...await p.at(5500, 4000)); await p.wait(150);
+  await p.shot(`${pictures}/${tag}-1-aim.png`);
+  const before = s.monsters.filter(m => m[0]).length;
+  await p.press('go');
+  for (let k = 0; k < 6; k++) { await p.wait(300); s = await p.state(); if (s.state !== 1 && s.state < 5) await p.press(s.state === 2 ? 'signal0' : 'go'); }
+  await p.shot(`${pictures}/${tag}-2-fire.png`);
+  must((await p.state()).monsters.filter(m => m[0]).length <= before - 3, `${tag}: one fireball, three goblins`);
+}
+
 (async () => {
   const upright = { width: 390, height: 664 }, sideways = { width: 750, height: 342 };
-  const hall = { query: 'debug&training', room: 'Training floor' };
+  const hall = { query: 'debug&room=0', room: 'Training floor' };
   const runs = [[{ ...upright, ...hall }, 'small', smallThings], [{ ...upright, ...hall }, 'portrait', twoPairs], [{ ...sideways, ...hall }, 'landscape', twoPairs],
-    [upright, 'breach-portrait', breach], [sideways, 'breach-landscape', breach]];
+    [upright, 'breach-portrait', breach], [sideways, 'breach-landscape', breach],
+    [{ ...upright, query: 'debug&room=9', room: 'Oil spill' }, 'magic', magic]];
   const done = await Promise.allSettled(runs.map(async ([size, tag, play]) => {
     const p = await open(folder, size);
     try {

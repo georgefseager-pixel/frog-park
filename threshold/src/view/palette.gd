@@ -25,6 +25,11 @@ const HEALTH := Color("ff5a6e")
 const EMPTY := Color("5a3550")
 const NOISE := Color("ffd76a")
 const MONSTERS: Dictionary[String, Color] = {"goblin": Color("7ed13b"), "archer": Color("b9d94a"), "orc": Color("4f9a57")}
+const STEEL := Color("c9ced8")
+const HEAL := Color("5ff09a")
+const POWERS: Dictionary[String, Color] = {"fire": Color("ff8a2f"), "bolt": Color("ffe95c"), "oil": Color("9a78c9"), "water": Color("4fb4ff"), "heal": Color("5ff09a"), "bash": Color("c9ced8"), "shield": Color("c9ced8"), "sneak": Color("9fb0d8"), "frost": Color("a8ecff"), "wind": Color("d8f5e6"), "poison": Color("8fe03a")}
+## What the first reaction will leave in a square.
+const RESULTS: Dictionary[String, Color] = {"steam": Color("f4f8ff"), "ice": Color("b5f0ff"), "melt": Color("3f9cff"), "burn": Color("ff5a1f"), "electrify": Color("fff04d"), "explode": Color("ff2f6e"), "spread": Color("9a78c9"), "to_gas": Color("8fe03a"), "settle": Color("6cb81f"), "rain": Color("3f9cff")}
 const HEROES: Array[Color] = [Color("3f8cff"), Color("ff7a2f"), Color("c15bff"), Color("16c7a5")]
 const SIGNALS: Array[Color] = [Color("ffc93c"), Color("9fc4ff"), Color("ff7fc0")]
 

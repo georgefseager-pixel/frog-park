@@ -31,9 +31,16 @@ func _draw() -> void:
 			continue
 		var faded := planner.hero >= 0 and planner.hero != hero.index and not _view.session.is_running()
 		var at := _view.hero_pos(hero.index)
-		draw_hero(hero.index, at, _view.hero_facing_deg(hero.index), 0.75 if faded else 1.0, planner.hero == hero.index)
+		draw_hero(hero.index, at, _view.hero_facing_deg(hero.index), 0.45 if hero.hidden_ms > 0 else (0.75 if faded else 1.0), planner.hero == hero.index)
 		if not world.monsters.is_empty():
-			_draw_pips(at * CM + Vector2(0, _view.hero_radius_pt() + 7.0) * pt, hero.health, hero.kind.health, pt)
+			_draw_pips(at * CM + Vector2(0, _view.hero_radius_pt() + 7.0) * pt, hero.health, hero.max_health(), pt, hero.armour)
+		_draw_conditions(hero, at * CM, _view.hero_radius_pt() * pt, pt)
+		if world.has_wall_up(hero):
+			var way := deg_to_rad(_view.hero_facing_deg(hero.index))
+			var half := deg_to_rad(Tuning.f("powers", "wall_half_deg"))
+			var reach := (_view.hero_radius_pt() + 7.0) * pt
+			draw_arc(at * CM, reach, way - half, way + half, 24, Palette.INK, 7.0 * pt)
+			draw_arc(at * CM, reach, way - half + 0.06, way + half - 0.06, 24, Palette.STEEL, 4.0 * pt)
 		var sig := hero.waiting_sig()
 		if sig >= 0:
 			_draw_badge(at, sig, pt)
@@ -41,7 +48,7 @@ func _draw() -> void:
 		if here.act != Waypoint.NO_ACT:
 			var c := at * CM + Vector2(_view.hero_radius_pt() + 9.0, -_view.hero_radius_pt() - 5.0) * pt
 			draw_circle(c, 10.0 * pt, Palette.INK)
-			Icons.draw_named(self, Icons.act_icon(here.act), c, 6.0 * pt, Palette.PAPER)
+			Icons.draw_named(self, Card.find(here.card).icon if here.act == Waypoint.CAST else Icons.act_icon(here.act), c, 6.0 * pt, Palette.PAPER)
 			if hero.act_ms > 0:
 				draw_arc(at * CM, (_view.hero_radius_pt() + 7.0) * pt, -PI / 2.0, -PI / 2.0 + TAU * hero.act_ms / World.act_time(here), 32, Palette.PAPER, 4.0 * pt)
 	for g in planner.ghosts():
@@ -72,13 +79,39 @@ func _draw_nose(c: Vector2, r: float, facing_deg: float, color: Color) -> void:
 	draw_colored_polygon(PackedVector2Array([c + ahead * r * 1.6, c + side * r * 0.62 + ahead * r * 0.7, c - side * r * 0.62 + ahead * r * 0.7]), color)
 
 
-func _draw_pips(c: Vector2, now: int, most: int, pt: float) -> void:
+## Little badges for whatever is the matter with somebody.
+func _draw_conditions(u: Unit, c: Vector2, r: float, pt: float) -> void:
+	var icons: Array = []
+	if u.frozen_ms > 0:
+		draw_circle(c, r * 1.35, Color(Palette.POWERS["frost"], 0.6))
+		draw_arc(c, r * 1.35, 0.0, TAU, 6, Palette.PAPER, 3.0 * pt)
+		icons.append(&"frost")
+	elif u.slow_ms > 0:
+		icons.append(&"frost")
+	if u.burning_ms > 0:
+		icons.append(&"fire")
+	if u.poison_ms > 0:
+		icons.append(&"poison")
+	if u.wet_ms > 0:
+		icons.append(&"water")
+	elif u.oily_ms > 0:
+		icons.append(&"oil")
+	if u.stun_ms > 0 and u is Hero:
+		icons.append(&"bolt")
+	for k in icons.size():
+		var at := c + Vector2(r + 9.0 * pt, r - (4.0 + 15.0 * k) * pt)
+		draw_circle(at, 7.5 * pt, Palette.INK)
+		Icons.draw_named(self, icons[k], at, 5.0 * pt, Palette.POWERS[String(icons[k])])
+
+
+func _draw_pips(c: Vector2, now: int, most: int, pt: float, armour: int = 0) -> void:
 	var size := Tuning.f("view", "pip_pt") * pt
 	var gap := size * 1.25
+	most += armour
 	var wide := gap * (most - 1)
 	draw_rect(Rect2(c - Vector2(wide / 2.0 + size * 0.9, size * 0.9), Vector2(wide + size * 1.8, size * 1.8)), Color(Palette.INK, 0.85))
 	for k in most:
-		draw_rect(Rect2(c + Vector2(k * gap - wide / 2.0 - size / 2.0, -size / 2.0), Vector2(size, size)), Palette.HEALTH if k < now else Palette.EMPTY)
+		draw_rect(Rect2(c + Vector2(k * gap - wide / 2.0 - size / 2.0, -size / 2.0), Vector2(size, size)), Palette.STEEL if k >= most - armour else (Palette.HEALTH if k < now else Palette.EMPTY))
 
 
 func _draw_monster(m: Monster, pt: float) -> void:
@@ -108,6 +141,7 @@ func _draw_monster(m: Monster, pt: float) -> void:
 		draw_arc(bow - ahead * r * 0.6, r * 0.95, ahead.angle() - 1.0, ahead.angle() + 1.0, 14, Palette.INK, r * 0.3)
 		draw_arc(bow - ahead * r * 0.6, r * 0.95, ahead.angle() - 0.95, ahead.angle() + 0.95, 14, Palette.WOOD, r * 0.16)
 	_draw_pips(c + Vector2(0, r + 8.0 * pt), m.health, m.kind.health, pt)
+	_draw_conditions(m, c, r, pt)
 	_draw_mood(m, c + Vector2(0, -r - 13.0 * pt), pt)
 
 

@@ -104,6 +104,8 @@ static func draw_named(on: CanvasItem, icon: StringName, c: Vector2, r: float, c
 		&"again":
 			on.draw_arc(c, r * 0.7, -PI * 0.35, PI * 1.35, 22, color, r * 0.24)
 			on.draw_colored_polygon(PackedVector2Array([c + Vector2(0.05, -1.05) * r, c + Vector2(0.95, -0.75) * r, c + Vector2(0.2, -0.1) * r]), color)
+		&"fire", &"bolt", &"water", &"oil", &"poison", &"frost", &"wind", &"heal", &"shield", &"bash", &"sneak", &"key", &"lock":
+			_power(on, icon, c, r, color)
 		&"stack", &"split", &"cross", &"hold", &"two":
 			_sweep_icon(on, icon, c, r, color)
 
@@ -145,7 +147,52 @@ static func _arrow(on: CanvasItem, points: PackedVector2Array, color: Color, w: 
 
 
 static func act_icon(act: int) -> StringName:
-	return [&"", &"listen", &"eye", &"door", &"kick", &"blast"][act]
+	return [&"", &"listen", &"eye", &"door", &"kick", &"blast", &"key", &"blast"][act]
+
+
+## Icons for abilities and conditions.
+static func _power(on: CanvasItem, icon: StringName, c: Vector2, r: float, color: Color) -> void:
+	match icon:
+		&"fire":
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(0.05, -1.1) * r, c + Vector2(0.75, -0.1) * r, c + Vector2(0.6, 0.65) * r, c + Vector2(0, 1.0) * r, c + Vector2(-0.6, 0.65) * r, c + Vector2(-0.8, 0.0) * r, c + Vector2(-0.35, -0.3) * r]), color)
+		&"bolt":
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(0.35, -1.05) * r, c + Vector2(-0.7, 0.2) * r, c + Vector2(-0.05, 0.2) * r]), color)
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-0.35, 1.05) * r, c + Vector2(0.7, -0.2) * r, c + Vector2(0.05, -0.2) * r]), color)
+		&"water", &"oil", &"poison":
+			on.draw_circle(c + Vector2(0, 0.3) * r, r * 0.65, color)
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -1.05) * r, c + Vector2(0.58, 0.05) * r, c + Vector2(-0.58, 0.05) * r]), color)
+			if icon == &"oil":
+				on.draw_circle(c + Vector2(0.75, -0.55) * r, r * 0.25, color)
+			elif icon == &"poison":
+				on.draw_circle(c + Vector2(-0.22, 0.25) * r, r * 0.15, Palette.INK)
+				on.draw_circle(c + Vector2(0.22, 0.25) * r, r * 0.15, Palette.INK)
+		&"frost":
+			for k in 3:
+				var way := Vector2.from_angle(k * PI / 3.0 + PI / 2.0) * r
+				on.draw_line(c - way, c + way, color, r * 0.22)
+		&"wind":
+			for y: float in [-0.5, 0.05, 0.6]:
+				on.draw_polyline(PackedVector2Array([c + Vector2(-0.9, y) * r, c + Vector2(-0.2, y - 0.2) * r, c + Vector2(0.3, y + 0.1) * r, c + Vector2(0.95, y - 0.12) * r]), color, r * 0.2)
+		&"heal":
+			on.draw_rect(Rect2(c + Vector2(-0.28, -0.9) * r, Vector2(0.56, 1.8) * r), color)
+			on.draw_rect(Rect2(c + Vector2(-0.9, -0.28) * r, Vector2(1.8, 0.56) * r), color)
+		&"shield", &"bash":
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-0.75, -0.85) * r, c + Vector2(0.75, -0.85) * r, c + Vector2(0.7, 0.2) * r, c + Vector2(0, 1.0) * r, c + Vector2(-0.7, 0.2) * r]), color)
+			if icon == &"bash":
+				for y: float in [-0.6, 0.0, 0.6]:
+					on.draw_line(c + Vector2(0.95, y) * r, c + Vector2(1.35, y * 1.2) * r, color, r * 0.16)
+		&"sneak":
+			on.draw_arc(c + Vector2(0, 0.1) * r, r * 0.85, PI, TAU, 16, color, r * 0.2)
+			on.draw_arc(c + Vector2(0, 0.1) * r, r * 0.85, 0.0, PI, 16, color, r * 0.2)
+			on.draw_line(c + Vector2(-0.9, 0.9) * r, c + Vector2(0.9, -0.7) * r, color, r * 0.24)
+		&"key":
+			on.draw_arc(c + Vector2(-0.45, -0.1) * r, r * 0.42, 0.0, TAU, 18, color, r * 0.24)
+			on.draw_line(c + Vector2(0.0, -0.1) * r, c + Vector2(1.0, -0.1) * r, color, r * 0.24)
+			on.draw_line(c + Vector2(0.62, -0.1) * r, c + Vector2(0.62, 0.45) * r, color, r * 0.2)
+			on.draw_line(c + Vector2(0.92, -0.1) * r, c + Vector2(0.92, 0.35) * r, color, r * 0.2)
+		&"lock":
+			on.draw_arc(c + Vector2(0, -0.25) * r, r * 0.45, PI, TAU, 14, color, r * 0.24)
+			on.draw_rect(Rect2(c + Vector2(-0.7, -0.2) * r, Vector2(1.4, 1.1) * r), color)
 
 
 static func text(on: CanvasItem, font: Font, c: Vector2, words: String, size: int, color: Color) -> void:

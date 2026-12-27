@@ -24,6 +24,16 @@ var big: bool
 ## Half the arc of a big swing.
 var sweep_half: int
 var size_mm: int
+var armour: int
+var armour_front: bool
+## Damage from behind, or to somebody who hasn't noticed.
+var back_damage: int
+var speed_pct: int
+## Who goes first through a door. Low goes first.
+var line: int
+var picks_locks: bool
+var cards: Array
+var flags: PackedStringArray
 
 
 static func hero(kind_id: String) -> UnitKind:
@@ -63,3 +73,11 @@ func _init(key: String, d: Dictionary) -> void:
 	big = d.get("big", false)
 	sweep_half = int(d.get("sweep_deg", 0)) * 5
 	size_mm = int(d.get("size_mm", 360))
+	armour = int(d.get("armour", 0))
+	armour_front = d.get("armour_front", false)
+	back_damage = int(d.get("back_damage", damage))
+	speed_pct = int(d.get("speed_pct", 100))
+	line = int(d.get("line", 0))
+	picks_locks = d.get("picks_locks", false)
+	cards = d.get("cards", [])
+	flags = PackedStringArray(d.get("flags", []))

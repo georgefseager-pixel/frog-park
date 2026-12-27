@@ -9,6 +9,9 @@ var rect: Rect2i
 var centre: Vector2i
 ## True when you walk through it left to right, false when up and down.
 var sideways: bool
+## Iron doors can't be kicked in or burned.
+var iron: bool
+var locked: bool
 ## Where a hero stands on either side. Every path through goes straight from one to the other.
 var front: Vector2i
 var back: Vector2i

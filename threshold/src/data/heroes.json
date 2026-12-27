@@ -4,7 +4,8 @@
     "health": 6,
     "damage": 2,
     "reach_mm": 1500,
-    "swing_ms": 700
+    "swing_ms": 700,
+    "line": 1
   },
   "bow": {
     "name": "Bow",
@@ -12,6 +13,62 @@
     "damage": 1,
     "reach_mm": 7000,
     "swing_ms": 700,
-    "ranged": true
+    "ranged": true,
+    "line": 5
+  },
+  "knight": {
+    "name": "Knight",
+    "health": 8,
+    "armour": 3,
+    "armour_front": true,
+    "damage": 2,
+    "reach_mm": 1500,
+    "swing_ms": 700,
+    "speed_pct": 85,
+    "line": 0,
+    "cards": [
+      "shield_wall",
+      "shield_bash"
+    ]
+  },
+  "rogue": {
+    "name": "Rogue",
+    "health": 5,
+    "damage": 2,
+    "back_damage": 4,
+    "reach_mm": 1300,
+    "swing_ms": 600,
+    "line": 2,
+    "picks_locks": true,
+    "cards": [
+      "sneak",
+      "oil_flask"
+    ]
+  },
+  "wizard": {
+    "name": "Wizard",
+    "health": 4,
+    "damage": 1,
+    "reach_mm": 7000,
+    "swing_ms": 800,
+    "ranged": true,
+    "line": 6,
+    "cards": [
+      "fireball",
+      "lightning_bolt"
+    ]
+  },
+  "cleric": {
+    "name": "Cleric",
+    "health": 6,
+    "armour": 1,
+    "damage": 1,
+    "reach_mm": 1500,
+    "swing_ms": 600,
+    "line": 3,
+    "cards": [
+      "heal",
+      "holy_water"
+    ]
   }
 }

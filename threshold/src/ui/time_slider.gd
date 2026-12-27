@@ -61,6 +61,9 @@ func _draw() -> void:
 		if e["kind"] == Preview.SIGNAL:
 			draw_line(Vector2(x, y - 10), Vector2(x, y + 4), Palette.SIGNALS[e["id"]], 2.0)
 			Icons.signal_icon(self, e["id"], Vector2(x, y - 17), 7.0, Palette.SIGNALS[e["id"]])
+		elif e["kind"] == Preview.CAST:
+			draw_circle(Vector2(x, y), 9.0, Palette.INK)
+			Icons.draw_named(self, Card.find(e["card"]).icon, Vector2(x, y), 6.0, Palette.hero(e["hero"]))
 		else:
 			draw_rect(Rect2(x - 3.0, y - 8.0, 6.0, 16.0), Palette.INK)
 			draw_rect(Rect2(x - 2.0, y - 7.0, 4.0, 14.0), Palette.hero(e["hero"]))

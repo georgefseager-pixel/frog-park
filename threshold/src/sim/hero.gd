@@ -9,6 +9,8 @@ var blocked_sig: int = -1
 ## The door they are peeking through, or -1.
 var peeking: int = -1
 var is_running: bool = false
+## On ice there is no stopping and no fighting until the end of the line.
+var is_sliding: bool = false
 ## How long they have been doing the action at this waypoint.
 var act_ms: int = 0
 ## Monster they are fighting, or -1.

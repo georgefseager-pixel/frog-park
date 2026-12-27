@@ -235,13 +235,19 @@ func _on_hold(p: Vector2) -> void:
 			hud.explain("monster")
 			return
 	var at := planner.what_is_at(p)
-	var topic: String = ["", "handle", "waypoint", "end", "hero", "path", "door"][at["kind"]]
+	var topic: String = ["", "handle", "waypoint", "end", "hero", "path", "door", "aim"][at["kind"]]
 	if topic == "":
 		var c := session.map.cell_of(Vector2i(cam.to_mm(p)))
 		if not session.map.inside(c) or session.map.solid[c.y * session.map.w + c.x] == 1:
 			topic = "wall"
 		else:
-			topic = "seen" if session.world.seen[c.y * session.map.w + c.x] == 1 else "unseen"
+			var n := c.y * session.map.w + c.x
+			var g := session.world.ground
+			topic = "seen" if session.world.seen[n] == 1 else "unseen"
+			if topic == "seen" and g.surface[n] > 0:
+				topic = Ground.SURFACES[g.surface[n]] + "_floor"
+			if topic != "unseen" and g.cloud[n] > 0:
+				topic = Ground.CLOUDS[g.cloud[n]] + "_cloud"
 	hud.explain(topic)
 
 
@@ -266,9 +272,10 @@ func _on_web() -> void:
 	if not OS.has_feature("web"):
 		return
 	_debug = JavaScriptBridge.eval("location.search.indexOf('debug') >= 0", true)
-	# The browser test starts in the big empty map.
-	if JavaScriptBridge.eval("location.search.indexOf('training') >= 0 && !window.wentTraining && (window.wentTraining = true)", true):
-		_play.call_deferred("res://data/maps/training.json")
+	# The browser test asks for a room by number.
+	var asked := str(JavaScriptBridge.eval("(/room=(\\d+)/.exec(location.search) && !window.askedRoom && (window.askedRoom = true)) ? /room=(\\d+)/.exec(location.search)[1] : ''", true))
+	if asked.is_valid_int() and asked.to_int() < RoomList.paths().size():
+		_play.call_deferred(RoomList.paths()[asked.to_int()])
 	_read_safe_area()
 
 

@@ -23,6 +23,16 @@ func add(events: Array[Dictionary], world: World) -> void:
 					_start("noise", e)
 			World.HEARD:
 				_start("heard", e)
+			World.EXPLOSION:
+				_start("blast", {"pos": e["pos"], "big": true})
+			World.HEALED:
+				_start("word", {"pos": e["pos"], "text": "+%d" % e["amount"], "color": Palette.HEAL})
+			World.CONDITION:
+				if e.has("hero") or world.monsters[e["monster"]].was_seen:
+					var mark: Array = {"burning": ["on fire", "fire"], "poisoned": ["poisoned", "poison"], "shocked": ["shocked", "bolt"], "frozen": ["frozen", "frost"], "slowed": ["slowed", "frost"]}[e["what"]]
+					_start("word", {"pos": e["pos"], "text": mark[0], "color": Palette.POWERS[mark[1]]})
+			World.CAST:
+				_start("cast", e)
 			World.DOOR_OPENED:
 				if e["how"] == Waypoint.BLAST or e["how"] == Waypoint.KICK:
 					_start("blast", {"pos": world.map.doors[e["door"]].centre, "big": e["how"] == Waypoint.BLAST})
@@ -81,6 +91,14 @@ func _draw() -> void:
 					Icons.text(self, font, off, words, 14 if blocked else 20, Color(Palette.INK, minf(1.0, fade * 2.0)))
 				Icons.text(self, font, Vector2.ZERO, words, 14 if blocked else 20, Color(Palette.DANGER if e.has("hero") else Palette.PAPER, minf(1.0, fade * 2.0)))
 				draw_set_transform(Vector2.ZERO)
+			"word":
+				draw_set_transform(Vector2(e["pos"]) * CM + Vector2(0, -34.0 - 24.0 * t) * pt, 0.0, Vector2.ONE * pt)
+				for off: Vector2 in [Vector2(1.5, 1.5), Vector2(-1.5, 1.5), Vector2(1.5, -1.5), Vector2(-1.5, -1.5)]:
+					Icons.text(self, font, off, e["text"], 15, Color(Palette.INK, minf(1.0, fade * 2.0)))
+				Icons.text(self, font, Vector2.ZERO, e["text"], 15, Color(e["color"], minf(1.0, fade * 2.0)))
+				draw_set_transform(Vector2.ZERO)
+			"cast":
+				_draw_cast(e, t, pt)
 			"noise":
 				var reach: float = e["radius"] * CM
 				draw_arc(Vector2(e["pos"]) * CM, reach * sqrt(t), 0.0, TAU, 48, Color(Palette.DANGER if e.has("call") else Palette.NOISE, 0.5 * fade), 2.5 * pt)
@@ -92,3 +110,33 @@ func _draw() -> void:
 				var reach := (170.0 if e["big"] else 70.0) * sqrt(t)
 				draw_colored_polygon(Icons.star(c, reach, 9, 0.6), Color(Palette.PAUSE if e["big"] else Palette.PAPER, 0.7 * fade))
 				draw_arc(c, reach * 1.1, 0.0, TAU, 40, Color(Palette.PAPER, fade), 4.0 * pt)
+
+
+func _draw_cast(e: Dictionary, t: float, pt: float) -> void:
+	var card := Card.find(e["card"])
+	var color: Color = Palette.POWERS.get(String(card.icon), Palette.PAPER)
+	var a := Vector2(e["from"]) * CM
+	var b := Vector2(e["at"]) * CM
+	var fade := 1.0 - t
+	if card.aim == "line":
+		# A bolt that jumps about while it fades.
+		var points := PackedVector2Array([a])
+		var side := (b - a).normalized().orthogonal()
+		var parts := maxi(int(a.distance_to(b) / 40.0), 2)
+		for k in range(1, parts):
+			points.append(a.lerp(b, float(k) / parts) + side * sin(k * 12.7 + floorf(t * 8.0) * 3.1) * 18.0)
+		points.append(b)
+		draw_polyline(points, Color(color, fade), 9.0 * pt)
+		draw_polyline(points, Color(Palette.PAPER, fade), 4.0 * pt)
+	elif card.aim == "spot":
+		var fly := minf(t * 3.0, 1.0)
+		if fly < 1.0:
+			draw_circle(a.lerp(b, fly), 10.0 * pt, Palette.INK)
+			draw_circle(a.lerp(b, fly), 8.0 * pt, color)
+		else:
+			draw_circle(b, card.radius_mm * CM * (0.7 + 0.3 * t), Color(color, 0.55 * fade))
+	elif card.aim == "friend" or card.aim == "enemy":
+		draw_line(a, b, Color(color, fade), 5.0 * pt)
+		draw_arc(b, (14.0 + 20.0 * t) * pt, 0.0, TAU, 30, Color(color, fade), 4.0 * pt)
+	else:
+		draw_arc(a, (14.0 + 26.0 * t) * pt, 0.0, TAU, 30, Color(color, fade), 5.0 * pt)

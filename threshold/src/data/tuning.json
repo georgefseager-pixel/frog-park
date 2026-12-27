@@ -37,7 +37,9 @@
     "blast_set_ms": 1500,
     "blast_noise_mm": 20000,
     "blast_damage": 2,
-    "monster_open_ms": 600
+    "monster_open_ms": 600,
+    "pick_ms": 4000,
+    "pick_noise_mm": 2000
   },
   "waits": {
     "choices_ms": [
@@ -106,7 +108,9 @@
       "hit": 650,
       "noise": 700,
       "blast": 600,
-      "heard": 500
+      "heard": 500,
+      "word": 900,
+      "cast": 500
     },
     "pip_pt": 5
   },
@@ -160,5 +164,58 @@
       2300
     ],
     "open_face_deg": 55
+  },
+  "ground": {
+    "ice_ms": 12000,
+    "fire_ms": 6000,
+    "poison_ms": 15000,
+    "gas_ms": 10000,
+    "steam_ms": 6000,
+    "smoke_ms": 8000,
+    "charge_ms": 3000,
+    "charge_stun_ms": 1500,
+    "burn_spread_ms": 150,
+    "charge_spread_ms": 50,
+    "fan_spread_ms": 100,
+    "blast_spread_ms": 200,
+    "drift_ms": 50,
+    "liquid_spread_mm": 1000,
+    "fan_mm": 2000,
+    "push_mm": 3000,
+    "blast_mm": 2000,
+    "blast_eats_mm": 1000,
+    "blast_damage": 3,
+    "blast_noise_mm": 12000,
+    "door_burn_ms": 4000,
+    "cloud_near_mm": 1100,
+    "timer_steps": 2
+  },
+  "conditions": {
+    "wet_ms": 6000,
+    "oily_ms": 8000,
+    "burn_ms": 3000,
+    "burn_every_ms": 1000,
+    "burn_damage": 1,
+    "poison_ms": 6000,
+    "poison_every_ms": 2000,
+    "poison_damage": 1,
+    "slow_ms": 3000,
+    "slow_pct": 50,
+    "oil_pct": 50,
+    "frozen_ms": 3000,
+    "shock_ms": 750,
+    "wet_shock_times": 2,
+    "slide_mm_s": 6000,
+    "push_mm_s": 12000,
+    "dry_times": 4
+  },
+  "powers": {
+    "most_links": 20,
+    "hidden_near_mm": 900,
+    "wall_half_deg": 70,
+    "wall_covers_mm": 450,
+    "armour_front_deg": 75,
+    "back_deg": 120,
+    "first_aim_mm": 3500
   }
 }

@@ -3,13 +3,21 @@ extends RefCounted
 ## What monsters do. They only know what they have seen or heard.
 
 
+const NOWHERE := Vector2i(-1, -1)
+
+
 static func step(w: World, m: Monster) -> void:
 	var t := Tuning.shared()
 	m.opening = -1
 	m.rest_ms = maxi(m.rest_ms - t.step_ms, 0)
-	if m.stun_ms > 0:
-		m.stun_ms -= t.step_ms
+	m.has_moved = false
+	if m.is_helpless():
 		m.windup_ms = -1
+		m.slide_to = NOWHERE
+		w._step_helpless(m)
+		return
+	if m.slide_to != NOWHERE:
+		_slide(w, m, t)
 		return
 	if m.windup_ms >= 0:
 		_wind_up(w, m, t)
@@ -87,7 +95,7 @@ static func struck(m: Monster, from: Vector2i) -> void:
 
 
 static func shield_stops(m: Monster, from: Vector2i) -> bool:
-	return m.kind.shield_half > 0 and m.stun_ms <= 0 and m.surprise_ms <= 0 and m.faces(from, m.kind.shield_half)
+	return m.kind.shield_half > 0 and not m.is_helpless() and m.surprise_ms <= 0 and m.faces(from, m.kind.shield_half)
 
 
 static func _hero_in_view(w: World, m: Monster) -> Hero:
@@ -102,7 +110,9 @@ static func _hero_in_view(w: World, m: Monster) -> Hero:
 		# Creeping up on somebody who isn't looking for you works at a distance.
 		if m.state != Monster.ALERT and hero.plan.start().move == Waypoint.CREEP and gap > Tuning.i("fight", "creep_notice_mm"):
 			continue
-		if Sight.can_see(w.map, w.blocks_sight, m.pos, m.facing, hero.pos):
+		if hero.hidden_ms > 0 and (hero.plan.start().move == Waypoint.CREEP or not hero.plan.has_path()) and gap > Tuning.i("powers", "hidden_near_mm"):
+			continue
+		if w.can_see(m.pos, m.facing, hero.pos):
 			best = hero
 			best_gap = gap
 	return best
@@ -147,19 +157,21 @@ static func _wind_up(w: World, m: Monster, t: Tuning) -> void:
 	m.rest_ms = m.kind.swing_ms
 	if m.kind.big:
 		for hero in w.heroes:
-			if hero.is_alive() and in_sweep(m, hero.pos) and Sight.clear_line(w.map, w.blocks_sight, m.pos, hero.pos):
-				w.hurt_hero(hero, m.kind.damage, m.kind.name, m.pos)
+			if hero.is_alive() and in_sweep(m, hero.pos) and Sight.clear_line(w.map, w.blocks_way, m.pos, hero.pos):
+				w.hurt_hero(hero, m.kind.damage, Session.with_article(m.kind.name), m.pos)
 		for other in w.monsters:
-			if other != m and other.is_alive() and in_sweep(m, other.pos) and Sight.clear_line(w.map, w.blocks_sight, m.pos, other.pos):
+			if other != m and other.is_alive() and in_sweep(m, other.pos) and Sight.clear_line(w.map, w.blocks_way, m.pos, other.pos):
 				w.hurt_monster(other, m.kind.damage, m.pos, -1)
 		return
 	if m.target < 0:
 		return
 	var hero := w.heroes[m.target]
+	if m.kind.ranged:
+		hero = w.who_gets_hit(m.pos, hero)
 	w.events.append({"kind": World.SHOT, "from": m.pos, "to": hero.pos, "ranged": m.kind.ranged, "hero": -1})
 	var reach := m.kind.reach_mm if m.kind.ranged else m.kind.reach_mm * 5 / 4
-	if hero.is_alive() and FloorMap.length(hero.pos - m.pos) <= reach and Sight.clear_line(w.map, w.blocks_sight, m.pos, hero.pos):
-		w.hurt_hero(hero, m.kind.damage, m.kind.name, m.pos)
+	if hero.is_alive() and FloorMap.length(hero.pos - m.pos) <= reach and Sight.clear_line(w.map, w.blocks_way, m.pos, hero.pos):
+		w.hurt_hero(hero, m.kind.damage, Session.with_article(m.kind.name), m.pos)
 
 
 static func in_sweep(m: Monster, p: Vector2i) -> bool:
@@ -199,7 +211,9 @@ static func _turn_to(m: Monster, p: Vector2i) -> void:
 ## True once there.
 static func _walk_to(w: World, m: Monster, to: Vector2i, speed: int, t: Tuning) -> bool:
 	m.think_ms -= t.step_ms
-	if m.think_ms <= 0 or m.way.is_empty():
+	var inside := w.map.door_containing(m.pos)
+	# Nobody changes their mind halfway through a doorway.
+	if m.way.is_empty() or m.think_ms <= 0 and inside == null:
 		m.think_ms = Tuning.i("brain", "rethink_ms")
 		var goal := to
 		for d in w.map.doors:
@@ -208,10 +222,12 @@ static func _walk_to(w: World, m: Monster, to: Vector2i, speed: int, t: Tuning) 
 		goal = w.map.nearest_standing(goal, m.pos)
 		if goal == m.pos:
 			return true
-		m.way = w.nav.route(m.pos, goal)
+		m.way = _way_out(w, inside, goal) if inside != null else w.nav.route(m.pos, goal)
 		if m.way.is_empty():
 			return true
-	var left := speed * t.step_ms / 1000
+	var left := speed * Conditions.speed_pct(w, m) / 100 * t.step_ms / 1000
+	var was := m.pos
+	var cell := w.ground.at(was)
 	while left > 0 and not m.way.is_empty():
 		var door := w.shut_door_between(m.pos, m.way[0])
 		if door >= 0:
@@ -221,10 +237,51 @@ static func _walk_to(w: World, m: Monster, to: Vector2i, speed: int, t: Tuning) 
 		var gap := FloorMap.length(m.way[0] - m.pos)
 		if gap > left:
 			m.pos += Vector2i((m.way[0].x - m.pos.x) * left / gap, (m.way[0].y - m.pos.y) * left / gap)
+			left = 0
+		else:
+			m.pos = m.way.pop_front()
+			left -= gap
+		var now := w.ground.at(m.pos)
+		# Nobody walks into fire or poison on purpose, unless they're in it already.
+		if now != cell and w.ground.is_scary(now) and not w.ground.is_scary(cell) and m.burning_ms <= 0:
+			m.pos = was
+			m.way.clear()
 			return false
-		m.pos = m.way.pop_front()
-		left -= gap
+		m.has_moved = true
+		if w.ground.surface[now] == Ground.ICE and not m.way.is_empty():
+			m.slide_to = m.way[0]
+			return false
 	return m.way.is_empty()
+
+
+## From a doorway, out of whichever side is closer to where they're going.
+static func _way_out(w: World, d: DoorSpec, goal: Vector2i) -> Array[Vector2i]:
+	var best: Array[Vector2i] = []
+	var best_length := 1 << 40
+	for side: Vector2i in [d.front, d.back]:
+		var way: Array[Vector2i] = [side]
+		if goal != side:
+			way.append_array(w.nav.route(side, goal))
+		var length := Navigator.length_of(side, way)
+		if length < best_length:
+			best_length = length
+			best = way
+	return best
+
+
+## On ice they keep going to the end of the straight they were on.
+static func _slide(w: World, m: Monster, t: Tuning) -> void:
+	var left := Tuning.i("conditions", "slide_mm_s") * t.step_ms / 1000
+	var gap := FloorMap.length(m.slide_to - m.pos)
+	if w.ground.surface[w.ground.at(m.pos)] != Ground.ICE or w.shut_door_between(m.pos, m.slide_to) >= 0:
+		m.slide_to = NOWHERE
+		m.way.clear()
+	elif gap > left:
+		m.pos += Vector2i((m.slide_to.x - m.pos.x) * left / gap, (m.slide_to.y - m.pos.y) * left / gap)
+	else:
+		m.pos = m.slide_to
+		m.slide_to = NOWHERE
+		m.way.clear()
 
 
 ## Stops monsters standing on top of each other.

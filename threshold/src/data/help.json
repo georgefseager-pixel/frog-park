@@ -36,5 +36,15 @@
   "wait_clear": "Wait here until there are no monsters in view.",
   "attack": "Attack on sight, or hold until a signal. Tap to change.",
   "again": "Starts this room again.",
-  "room": "Choose another room."
+  "room": "Choose another room.",
+  "pick": "Picks the lock. Four quiet seconds. Rogue only.",
+  "aim": "Where the spell lands. Drag it. A red ring means a friend is in the way.",
+  "water_floor": "Water. Makes you wet. Wet people don't burn, but lightning runs right through it.",
+  "oil_floor": "Oil. Half speed, and it burns.",
+  "ice_floor": "Ice. You slide to the end of your line.",
+  "fire_floor": "Fire. Hurts once a second and burns through wooden doors.",
+  "poison_floor": "Poison. Hurts every two seconds. It explodes if it meets a flame.",
+  "gas_cloud": "Poison gas. Hurts while you're in it. It explodes if it meets a flame.",
+  "steam_cloud": "Steam. Nobody can see through it.",
+  "smoke_cloud": "Smoke. Nobody can see through it."
 }

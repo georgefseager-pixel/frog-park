@@ -50,6 +50,8 @@ var _wait_signals: Array[PadButton] = []
 var _remove: PadButton
 var _acts: Array[PadButton] = []
 var _sweeps: Array[PadButton] = []
+var _powers: Array[PadButton] = []
+var _powers_shown := 0
 var _named: Dictionary[String, Control] = {}
 var _mode := PLAIN
 var _screen := Vector2.ZERO
@@ -106,9 +108,11 @@ func setup(s: Session, p: Planner, f: Font, build: String) -> void:
 		session.orders.remove_waypoint(planner.hero, planner.waypoint)
 		planner.clear())
 	for n in ACTS.size():
-		_acts.append(_button("act%d" % (n + 1), Icons.act_icon(n + 1), ACTS[n][1], ACTS[n][0], func() -> void: planner.door_act(n + 1)))
+		_acts.append(_button("act%d" % (n + 1), Icons.act_icon(n + 1), ACTS[n][1], ACTS[n][0], func() -> void: planner.door_act(_act_of(n))))
 	for n in SWEEPS.size():
 		_sweeps.append(_button("sweep%d" % n, StringName(SWEEPS[n][0]), SWEEPS[n][1], SWEEPS[n][0], _sweep.bind(n)))
+	for n in 4:
+		_powers.append(_button("power%d" % n, &"", "", "", _use_power.bind(n)))
 	_bubble.font = font
 	_bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bubble.visible = false
@@ -120,7 +124,12 @@ func _button(key: String, icon: StringName, words: String, help: String, act: Ca
 	b.pressed.connect(func() -> void:
 		if not b.was_explained():
 			act.call())
-	b.explain.connect(explain)
+	b.explain.connect(func(topic: String) -> void:
+		if topic.begins_with("card:"):
+			var card := Card.find(topic.substr(5))
+			say("%s. %s" % [card.name, card.text])
+		else:
+			explain(topic))
 	add_child(b)
 	_named[key] = b
 	return b
@@ -145,7 +154,8 @@ func hush() -> void:
 
 func _place_bubble() -> void:
 	_bubble.say(_bubble.text, minf(free.size.x - 128.0, 320.0))
-	_bubble.position = Vector2(free.get_center().x - _bubble.size.x / 2.0, free.end.y - _bubble.size.y - 10.0)
+	var lift := 62.0 if _powers_shown > 0 and _screen.x < _screen.y else 0.0
+	_bubble.position = Vector2(free.get_center().x - _bubble.size.x / 2.0, free.end.y - _bubble.size.y - 10.0 - lift)
 
 
 ## Changes the waypoint that is picked.
@@ -186,6 +196,22 @@ func _sweep(kind: int) -> void:
 		say("There isn't a second door into that room.")
 
 
+## The abilities of whoever is picked.
+func _hand() -> Array[HeldCard]:
+	var out: Array[HeldCard] = []
+	if planner.hero >= 0 and planner.waypoint >= 0:
+		for h in session.world.heroes[planner.hero].cards:
+			if h.card.is_ability():
+				out.append(h)
+	return out
+
+
+func _use_power(n: int) -> void:
+	var hand := _hand()
+	if n < hand.size():
+		say(planner.use(hand[n].card))
+
+
 func _picked() -> Waypoint:
 	if planner.hero < 0 or planner.waypoint < 0:
 		return null
@@ -208,7 +234,9 @@ func _mode_now() -> int:
 
 func update(screen: Vector2, safe: Vector4) -> void:
 	var mode := _mode_now()
-	if screen != _screen or safe != _safe or mode != _mode:
+	var powers := _hand().size() if mode == WAYPOINT else 0
+	if screen != _screen or safe != _safe or mode != _mode or powers != _powers_shown:
+		_powers_shown = powers
 		_screen = screen
 		_safe = safe
 		_mode = mode
@@ -286,6 +314,12 @@ func _layout() -> void:
 		_again.visible = true
 		_again.size = Vector2(44, 44)
 		_again.position = Vector2(free.end.x - 102, free.position.y + 8)
+	# Upright they float over the map, sideways there is room above the slider.
+	for n in _powers_shown:
+		var b := _powers[n]
+		b.visible = true
+		b.size = Vector2(66, 50) if not wide else Vector2((w - gap * 3.0) / 4.0, row)
+		b.position = Vector2(free.end.x - 8 - (_powers_shown - n) * 72.0, free.end.y - 58) if not wide else Vector2(x + n * (b.size.x + gap), box.position.y - row + pad - gap)
 	_undo.size = Vector2(50, 44)
 	_undo.position = Vector2(free.position.x + 8, free.end.y - 52)
 	_place_bubble()
@@ -365,16 +399,42 @@ func _refresh_waypoint() -> void:
 	for sig in Waypoint.SIGNALS:
 		_wait_signals[sig].picked = w.wait == Waypoint.SIGNAL and w.sig == sig
 	_remove.disabled = planner.waypoint == 0
+	var hand := _hand()
+	for n in mini(hand.size(), _powers.size()):
+		var card := hand[n].card
+		var on := w.act == Waypoint.CAST and w.card == card.id
+		var left := session.orders.uses_to_plan(planner.hero, card.id)
+		_powers[n].icon_name = card.icon
+		_powers[n].label = card.short
+		_powers[n].topic = "card:" + card.id
+		_powers[n].accent = Palette.POWERS.get(String(card.icon), Palette.PAPER)
+		_powers[n].picked = on
+		_powers[n].disabled = left <= 0 and not on
+		_powers[n].note = str(left)
+		_powers[n].fill = Palette.PANEL if _screen.x < _screen.y else Palette.BUTTON
+
+
+## A locked door can only be opened quietly by picking it.
+func _act_of(n: int) -> int:
+	return Waypoint.PICK if n + 1 == Waypoint.OPEN and planner.door >= 0 and session.world.door_locked[planner.door] == 1 else n + 1
 
 
 func _refresh_door() -> void:
 	var w := planner.door_waypoint()
 	var open := session.world.door_open[planner.door] == 1
+	var d := session.map.doors[planner.door]
+	var hero := session.world.heroes[planner.hero]
+	var locked := session.world.door_locked[planner.door] == 1
 	for n in _acts.size():
-		var on := w != null and w.act == n + 1
+		var act := _act_of(n)
+		var on := w != null and w.act == act
 		_acts[n].picked = on
-		_acts[n].disabled = open
+		_acts[n].disabled = open or not session.world.can_do(hero, d, act)
 		_acts[n].label = ACTS[n][1]
+		if n + 1 == Waypoint.OPEN:
+			_acts[n].label = "Pick lock" if locked else "Open"
+			_acts[n].icon_name = Icons.act_icon(act)
+			_acts[n].topic = "pick" if locked else "open"
 		if n + 1 == Waypoint.PEEK and on:
 			_acts[n].label = "%s s" % PathLayer.seconds(w.act_ms)
 		if n + 1 == Waypoint.BLAST:

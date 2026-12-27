@@ -1,0 +1,160 @@
+class_name Bot
+extends RefCounted
+## A middling player. Covers each door from outside, throws spells at crowds when the game
+## pauses, heals, then sweeps the room. Used to check that rooms and floors can be won.
+
+var session: Session
+var world: World
+var _covered: Dictionary[int, bool] = {}
+var _swept: Dictionary[int, bool] = {}
+var log: PackedStringArray = []
+var stuck: bool = false
+## How it likes to open doors, and how it goes in.
+var opening: int = Waypoint.KICK
+var way_in: int = Sweeps.SPLIT
+var wizard_first: bool = false
+
+
+func _init(s: Session) -> void:
+	session = s
+	world = s.world
+
+
+## Plays until it's over. Returns {won, lost, hits, seconds, left}
+func play(limit: int = 6000) -> Dictionary:
+	var dull := 0
+	for n in limit:
+		if session.is_over() or stuck:
+			break
+		if not session.is_running():
+			_think()
+			if session.is_running():
+				continue
+			var sig := world.next_signal()
+			if sig >= 0:
+				session.give_signal(sig)
+			elif not session.go():
+				break
+		else:
+			var sig := world.next_signal()
+			if sig >= 0 and world.waiting_for(sig) == world.needing(sig):
+				session.give_signal(sig)
+		session.step()
+		dull += 1
+		for e in world.events:
+			if e["kind"] == World.HIT and e["amount"] > 0:
+				dull = 0
+		# Nothing is happening: stop waiting and go and get them.
+		if dull > 120 and world.is_fighting() and session.is_running():
+			dull = 0
+			session.pause()
+			_hunt()
+	return {"won": session.state == Session.CLEARED, "lost": world.heroes.size() - world.heroes_left(), "hits": session.hits_taken, "seconds": world.tick / 20.0, "left": world.monsters_left()}
+
+
+func _think() -> void:
+	var seen: Array[Monster] = []
+	for m in world.monsters:
+		if m.is_alive() and m.in_view:
+			seen.append(m)
+	for hero in world.heroes:
+		if hero.is_alive() and hero.act_ms == 0:
+			_use_something(hero, seen)
+	if seen.is_empty() and not world.is_fighting() and world.is_settled():
+		_move_on()
+
+
+func _use_something(hero: Hero, seen: Array[Monster]) -> void:
+	if hero.plan.start().act != Waypoint.NO_ACT:
+		return
+	for held in hero.cards:
+		if not held.card.is_ability() or held.uses_left <= 0:
+			continue
+		var at := Vector2i(-1, -1)
+		var friend := -1
+		match held.card.aim:
+			"friend":
+				for other in world.heroes:
+					if other.is_alive() and other.health <= other.kind.health - 3 and Powers.can_reach(world, hero, held.card, other.pos):
+						friend = other.index
+						at = other.pos
+			"front":
+				for m in seen:
+					if Powers.can_reach(world, hero, held.card, m.pos):
+						at = m.pos
+			"spot", "line":
+				if held.card.id != "oil_flask":
+					at = _best_spot(hero, held.card, seen)
+		if at.x >= 0:
+			session.orders.set_plan(hero.index, Plan.standing(hero.pos))
+			session.orders.set_cast(hero.index, 0, held.card.id, at, friend)
+			log.append("%.1f %s uses %s" % [world.tick / 20.0, hero.kind.name, held.card.name])
+			return
+
+
+## Where it catches at least two monsters and no friends.
+func _best_spot(hero: Hero, card: Card, seen: Array[Monster]) -> Vector2i:
+	var best := Vector2i(-1, -1)
+	var most := 1
+	for m in seen:
+		if FloorMap.length(m.pos - hero.pos) > card.range_mm:
+			continue
+		var ctx := Powers.context(world, hero, card, m.pos, null)
+		var count := 0
+		for u: Unit in ctx["units"]:
+			count += -10 if u is Hero else (2 if u.wet_ms > 0 and card.aim == "line" else 1)
+		if card.aim == "spot" and FloorMap.length(ctx["at"] - hero.pos) < card.radius_mm + 400:
+			continue
+		if count > most:
+			most = count
+			best = m.pos
+	return best
+
+
+func _move_on() -> void:
+	var from: Array[Vector2i] = []
+	for hero in world.heroes:
+		if hero.is_alive():
+			from.append(hero.pos)
+	var best := -1
+	var best_cost := 1 << 40
+	for d in world.map.doors:
+		if _swept.has(d.id):
+			continue
+		var side := Sweeps.near_point(session.nav, d, from)
+		var cost := Sweeps.walk_cost(session.nav, from[0], side)
+		if cost < best_cost:
+			best_cost = cost
+			best = d.id
+	if best < 0:
+		_hunt()
+		return
+	var d := world.map.doors[best]
+	var kind := way_in
+	if world.door_open[best] == 0 and not _covered.has(best):
+		kind = Sweeps.HOLD
+		_covered[best] = true
+	else:
+		_swept[best] = true
+	log.append("%.1f %s door %d" % [world.tick / 20.0, "covers" if kind == Sweeps.HOLD else "sweeps", d.id])
+	session.orders.set_plans(Sweeps.plans(world, best, kind, opening, wizard_first, 20))
+
+
+## Walks to whoever is left.
+func _hunt() -> void:
+	var order := world.monsters.duplicate()
+	order.sort_custom(func(a: Monster, b: Monster) -> bool: return a.in_view and not b.in_view)
+	for m: Monster in order:
+		if m.is_alive():
+			log.append("%.1f hunts" % [world.tick / 20.0])
+			for hero in world.heroes:
+				if hero.is_alive():
+					var plan := Plan.standing(hero.pos)
+					var to := world.map.nearest_standing(m.pos + [Vector2i(900, 0), Vector2i(-900, 0), Vector2i(0, 900), Vector2i(0, -900)][hero.index % 4], m.pos)
+					for p in session.nav.route(hero.pos, to):
+						plan.nodes.append(PathNode.at(p))
+					if plan.has_path():
+						plan.nodes[-1].wp = plan.new_waypoint()
+						session.orders.set_plan(hero.index, plan)
+			return
+	stuck = true

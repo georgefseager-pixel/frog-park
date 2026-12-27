@@ -4,6 +4,8 @@ extends RefCounted
 ## Sizes are millimetres unless they say cells.
 
 const CELL := 500
+## How surfaces are drawn in a map file: water, oil, ice, poison. "g" is gas.
+const PUDDLES: Dictionary[String, int] = {"w": 1, "l": 2, "i": 3, "p": 5}
 
 var w: int
 var h: int
@@ -13,6 +15,10 @@ var hero_kinds: Array = ["sword"]
 ## {kind, pos, facing}
 var monsters: Array[Dictionary] = []
 var title: String = ""
+## What is on the floor to begin with: [cell, surface]
+var puddles: Array[Vector2i] = []
+## Gas already in the air, by cell.
+var gas: PackedInt32Array = []
 var doors: Array[DoorSpec] = []
 ## 1 for wall or pillar.
 var solid: PackedByteArray
@@ -49,6 +55,10 @@ func _init(data: Dictionary) -> void:
 			var c := row[x]
 			if c == "#" or c == "o":
 				solid[y * w + x] = 1
+			elif PUDDLES.has(c):
+				puddles.append(Vector2i(y * w + x, PUDDLES[c]))
+			elif c == "g":
+				gas.append(y * w + x)
 			elif c.is_valid_int():
 				found[c.to_int()] = cell_centre(Vector2i(x, y))
 	var order: Array = found.keys()
@@ -57,8 +67,10 @@ func _init(data: Dictionary) -> void:
 		starts.append(found[n])
 	for y in h:
 		for x in w:
-			if (rows[y] as String)[x] == "+" and door_at[y * w + x] < 0:
+			if (rows[y] as String)[x] in ["+", "="] and door_at[y * w + x] < 0:
 				_add_door(rows, x, y)
+	for n: float in data.get("locked", []):
+		doors[int(n)].locked = true
 	hero_kinds = data.get("heroes", hero_kinds)
 	title = data.get("name", "")
 	for m: Array in data.get("monsters", []):
@@ -73,11 +85,13 @@ func _init(data: Dictionary) -> void:
 
 func _add_door(rows: Array, x: int, y: int) -> void:
 	var size := Vector2i.ONE
-	while x + size.x < w and (rows[y] as String)[x + size.x] == "+":
+	var mark := (rows[y] as String)[x]
+	while x + size.x < w and (rows[y] as String)[x + size.x] == mark:
 		size.x += 1
-	while y + size.y < h and (rows[y + size.y] as String)[x] == "+":
+	while y + size.y < h and (rows[y + size.y] as String)[x] == mark:
 		size.y += 1
 	var d := DoorSpec.new()
+	d.iron = mark == "="
 	d.id = doors.size()
 	d.cells = Rect2i(x, y, size.x, size.y)
 	d.rect = Rect2i(x * CELL, y * CELL, size.x * CELL, size.y * CELL)

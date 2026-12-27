@@ -120,7 +120,7 @@ func _draw_waypoint(plan: Plan, k: int, n: int, alpha: float, on: bool, pt: floa
 			draw_circle(c, r, color)
 			draw_circle(c, r * 0.45, Color(Palette.PAPER, alpha))
 	if w.act != Waypoint.NO_ACT:
-		_draw_extra(c + Vector2(r + 8.0 * pt, -r - 4.0 * pt), Icons.act_icon(w.act), Palette.SIGNALS[w.act_sig] if w.act == Waypoint.BLAST else Palette.PAPER, alpha, pt)
+		_draw_extra(c + Vector2(r + 8.0 * pt, -r - 4.0 * pt), Card.find(w.card).icon if w.act == Waypoint.CAST else Icons.act_icon(w.act), Palette.SIGNALS[w.act_sig] if w.act == Waypoint.BLAST else Palette.PAPER, alpha, pt)
 	if w.hold != Waypoint.SAME:
 		_draw_extra(c + Vector2(-r - 8.0 * pt, -r - 4.0 * pt), &"sword", Palette.SIGNALS[w.hold] if w.hold >= 0 else Palette.PAPER, alpha, pt)
 

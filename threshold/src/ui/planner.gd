@@ -4,7 +4,7 @@ extends RefCounted
 
 signal changed
 
-enum { FLOOR, HANDLE, WAYPOINT, END, HERO, PATH, DOOR }
+enum { FLOOR, HANDLE, WAYPOINT, END, HERO, PATH, DOOR, AIM }
 
 var session: Session
 var cam: MapCamera
@@ -18,6 +18,10 @@ var door: int = -1
 ## How a sweep opens its door. Follows the last way of opening that was picked.
 var sweep_act: int = Waypoint.KICK
 var sound_changed: Callable
+## True just after an ability is picked: the next tap on the map aims it.
+var aiming: bool = false
+var _casts: Array[Dictionary] = []
+var _casts_look := -1
 var preview: Preview
 ## Where the slider is, in steps from now.
 var scrub: float = 0.0
@@ -69,6 +73,7 @@ func plan_shown(n: int) -> Plan:
 
 
 func pick(n: int, id: int) -> void:
+	aiming = false
 	if hero != n or waypoint != id or door >= 0:
 		hero = n
 		waypoint = id
@@ -80,6 +85,7 @@ func pick(n: int, id: int) -> void:
 ## or whoever is closest.
 func pick_door(id: int) -> void:
 	var d := session.map.doors[id]
+	aiming = false
 	if hero < 0:
 		for h in session.world.heroes:
 			if h.is_alive() and h.plan.crossing(d) >= 0:
@@ -138,7 +144,7 @@ func door_act(act: int) -> void:
 			return
 	session.orders.set_door_act(hero, door, act, ms, sig)
 	if act >= Waypoint.OPEN:
-		sweep_act = act
+		sweep_act = Waypoint.OPEN if act == Waypoint.PICK else act
 
 
 func sweep(kind: int) -> bool:
@@ -152,7 +158,7 @@ func noise_shown() -> Dictionary:
 		return {}
 	if door >= 0:
 		var w := door_waypoint()
-		var key: String = "" if w == null else ["", "", "peek_noise_mm", "open_noise_mm", "kick_noise_mm", "blast_noise_mm"][w.act]
+		var key: String = "" if w == null else ["", "", "peek_noise_mm", "open_noise_mm", "kick_noise_mm", "blast_noise_mm", "pick_noise_mm", ""][w.act]
 		return {} if key == "" else {"pos": session.map.doors[door].centre, "radius": Tuning.i("doors", key)}
 	if waypoint < 0 or _brush != null or session.world.monsters.is_empty():
 		return {}
@@ -169,7 +175,7 @@ func clear() -> void:
 
 ## True while a finger is drawing or moving something, so the magnifier should show.
 func is_editing() -> bool:
-	return _dragging and _grab in [HERO, END, WAYPOINT, HANDLE]
+	return _dragging and _grab in [HERO, END, WAYPOINT, HANDLE, AIM]
 
 
 func wants_loupe() -> bool:
@@ -196,6 +202,9 @@ func finger() -> Vector2:
 func what_is_at(p: Vector2) -> Dictionary:
 	var reach := Tuning.f("touch", "hit_radius_pt")
 	if hero >= 0 and waypoint >= 0:
+		var card := picked_card()
+		if card != null and card.aim in ["spot", "line", "front"] and cam.to_screen(_aim_handle(hero, picked_node())).distance_to(p) < reach:
+			return {"kind": AIM, "hero": hero, "id": waypoint}
 		var handle := _handle_at()
 		if handle.distance_to(p) < reach:
 			return {"kind": HANDLE, "hero": hero, "id": waypoint}
@@ -250,11 +259,13 @@ func _handle_at() -> Vector2:
 # --- Gestures ----------------------------------------------------------------
 
 func tap(p: Vector2) -> void:
+	if aiming and _aim_with_tap(p):
+		return
 	var at := what_is_at(p)
 	match at["kind"]:
 		HERO, WAYPOINT, END:
 			pick(at["hero"], at["id"])
-		HANDLE:
+		HANDLE, AIM:
 			pass
 		PATH:
 			var id := session.orders.add_waypoint(at["hero"], Vector2i(cam.to_mm(p)))
@@ -288,6 +299,9 @@ func drag_start(p: Vector2, now: Vector2) -> bool:
 			_offset = Vector2(plan.nodes[-1].pos) - cam.to_mm(p)
 		WAYPOINT:
 			_offset = Vector2(plan.nodes[plan.index_of(waypoint)].pos) - cam.to_mm(p)
+		AIM:
+			_offset = _aim_handle(hero, plan.index_of(waypoint)) - cam.to_mm(p)
+			aiming = false
 	drag(now)
 	return true
 
@@ -308,6 +322,9 @@ func _follow() -> void:
 			_live = _brush.shown()
 		WAYPOINT:
 			_live = session.orders.with_moved(hero, waypoint, Vector2i(mm + _offset))
+		AIM:
+			_live = session.orders.plan_of(hero).copy()
+			_live.nodes[_live.index_of(waypoint)].wp.aim_at = Vector2i(mm + _offset)
 		HANDLE:
 			_live = session.orders.plan_of(hero).copy()
 			var n := _live.index_of(waypoint)
@@ -407,3 +424,168 @@ func _sight_with(doors: PackedByteArray) -> PackedByteArray:
 		if map.door_at[n] >= 0 and doors[map.door_at[n]] == 0:
 			blocks[n] = 1
 	return blocks
+
+
+# --- Abilities --------------------------------------------------------------------
+
+func picked_node() -> int:
+	return -1 if hero < 0 or waypoint < 0 else plan_shown(hero).index_of(waypoint)
+
+
+## The ability planned at the waypoint that is picked, or null.
+func picked_card() -> Card:
+	var n := picked_node()
+	if n < 0:
+		return null
+	var w := plan_shown(hero).nodes[n].wp
+	return Card.find(w.card) if w.act == Waypoint.CAST else null
+
+
+## Tapping an ability plans it at the picked waypoint. Tapping it again takes it off, or
+## for one that is meant for a friend, moves on to the next friend. Returns what to tell the player.
+func use(card: Card) -> String:
+	var n := picked_node()
+	if n < 0:
+		return ""
+	var plan := session.orders.plan_of(hero)
+	var w := plan.nodes[n].wp
+	var on := w.act == Waypoint.CAST and w.card == card.id
+	if card.aim == "friend":
+		var friend := _next_friend(w.aim_hero if on else -1)
+		if friend < 0:
+			session.orders.clear_act(hero, waypoint)
+			return ""
+		session.orders.set_cast(hero, waypoint, card.id, Vector2i(session.world.heroes[friend].pos), friend)
+		return "%s for %s. Tap again for somebody else." % [card.name, session.world.heroes[friend].kind.name]
+	if on:
+		session.orders.clear_act(hero, waypoint)
+		aiming = false
+		return ""
+	session.orders.set_cast(hero, waypoint, card.id, _first_aim(plan, n, card))
+	aiming = card.aim in ["spot", "line", "front", "enemy"]
+	return "Tap the map to aim, or drag the marker." if aiming else card.text
+
+
+## Whoever is hurt most first, then round the party.
+func _next_friend(now: int) -> int:
+	var order: Array[Hero] = []
+	for h in session.world.heroes:
+		if h.is_alive():
+			order.append(h)
+	order.sort_custom(func(a: Hero, b: Hero) -> bool:
+		var ga := a.max_health() - a.health
+		var gb := b.max_health() - b.health
+		return a.index < b.index if ga == gb else ga > gb)
+	if now < 0:
+		return order[0].index
+	for k in order.size() - 1:
+		if order[k].index == now:
+			return order[k + 1].index
+	return -1
+
+
+## At the nearest monster in view, or a little way ahead.
+func _first_aim(plan: Plan, n: int, card: Card) -> Vector2i:
+	var from := plan.nodes[n].pos
+	var best := Vector2i.ZERO
+	var best_gap := card.range_mm
+	for m in session.world.monsters:
+		var gap := FloorMap.length(m.pos - from)
+		if m.is_alive() and m.in_view and gap < best_gap:
+			best_gap = gap
+			best = m.pos
+	if best != Vector2i.ZERO:
+		return best
+	var way := Angles.radians(plan.looking_at(n, session.world.heroes[hero].facing))
+	var far := mini(card.range_mm, Tuning.i("powers", "first_aim_mm"))
+	return from + Vector2i(roundi(cos(way) * far), roundi(sin(way) * far))
+
+
+func _aim_with_tap(p: Vector2) -> bool:
+	var card := picked_card()
+	if card == null:
+		aiming = false
+		return false
+	aiming = false
+	session.orders.set_cast(hero, waypoint, card.id, Vector2i(cam.to_mm(p)))
+	return true
+
+
+## Where the marker to drag is, in millimetres.
+func _aim_handle(n: int, node: int) -> Vector2:
+	var plan := plan_shown(n)
+	return Vector2(plan.nodes[node].wp.aim_at)
+
+
+## Every planned spell: where from, where it lands, what it covers, and which friends are in it.
+func casts_shown() -> Array[Dictionary]:
+	if _casts_look == _look:
+		return _casts
+	_casts_look = _look
+	_casts.clear()
+	for h in session.world.heroes:
+		if not h.is_alive():
+			continue
+		var plan := plan_shown(h.index)
+		var order := -1
+		for n in plan.nodes.size():
+			var w := plan.nodes[n].wp
+			if w == null or w.act != Waypoint.CAST:
+				continue
+			order += 1
+			_casts.append(_one_cast(h, plan, n, order))
+	return _casts
+
+
+func _one_cast(h: Hero, plan: Plan, n: int, order: int) -> Dictionary:
+	var w := plan.nodes[n].wp
+	var card := Card.find(w.card)
+	# A stand-in world with everybody where they'll be when it goes off.
+	var then := World.new()
+	then.map = session.map
+	then.ground = Ground.new(session.map)
+	var when := _tick_of_cast(h.index, order)
+	then.blocks_way = _sight_with(preview.doors_open_at(when) if preview != null else session.world.door_open)
+	for other in session.world.heroes:
+		var c := other.copy()
+		if preview != null and other.is_alive():
+			c.pos = Vector2i(preview.positions[other.index][mini(when, preview.ticks)])
+		then.heroes.append(c)
+	var caster := then.heroes[h.index]
+	caster.pos = plan.nodes[n].pos
+	var aim := then.heroes[w.aim_hero].pos if w.aim_hero >= 0 else w.aim_at
+	var ctx := Powers.context(then, caster, card, aim, then.heroes[w.aim_hero] if w.aim_hero >= 0 else null)
+	var friends: Array[Vector2] = []
+	if card.aim != "friend" and card.aim != "self":
+		for u: Unit in ctx["units"]:
+			friends.append(Vector2(u.pos))
+	return {"hero": h.index, "card": card, "from": caster.pos, "at": ctx["at"] if card.aim != "front" else aim, "handle": aim, "cells": ctx["cells"], "friends": friends, "results": _first_results(card, ctx["cells"]), "picked": h.index == hero and w.id == waypoint}
+
+
+## When the preview says this hero's spell goes off, in steps from now.
+func _tick_of_cast(h: int, order: int) -> int:
+	if preview != null:
+		for e in preview.events:
+			if e["kind"] == Preview.CAST and e["hero"] == h:
+				if order == 0:
+					return e["tick"]
+				order -= 1
+		return preview.ticks
+	return 0
+
+
+## The first thing the table says will happen in each square, for floor the party has seen.
+## What happens after that is left as a surprise.
+func _first_results(card: Card, cells: PackedInt32Array) -> Dictionary[int, String]:
+	var out: Dictionary[int, String] = {}
+	var g := session.world.ground
+	for op: Dictionary in card.ops:
+		if op["op"] != "element":
+			continue
+		for cell in cells:
+			if session.world.seen[cell] == 0:
+				continue
+			for what: String in [Ground.CLOUDS[g.cloud[cell]], Ground.SURFACES[g.surface[cell]]]:
+				if what != "" and Palette.RESULTS.has(Ground.table()[what][op["element"]]):
+					out[cell] = Ground.table()[what][op["element"]]
+	return out
