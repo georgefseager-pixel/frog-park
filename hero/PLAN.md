@@ -871,6 +871,8 @@ Three passes, asked for together: art, a sweep for mechanics that don't mesh, an
 - They all break things, get remarked on, and turn up in the highlights.
 - The man in the mac swims after you with his newspaper held out of the water, and waits outside if you’re in a wardrobe.
 
+**New version prompt** (`src/fresh.ts`, `test/fresh.test.ts`). Opened from the Home Screen, the game looks for a newer build on opening, on coming back to it and every ten minutes, and offers it from a menu. Never during a call, or with one half done, because that's saved as your moves.
+
 **Added in 0.34.0: powers with an idea in them, eighty-nine pairs, and a leap you can't spam**
 - **The test every power now has to pass.** What is it? What are you doing when you use it? Does it change how you play, or is it "point at him and he's gone"? Is it like nothing else in the game? Can it empty a building on its own? A power can start something with a whole room, or finish one man, never both.
 - **Out and in** (`src/sim/kit.ts`, `src/view/kit.ts`, `test/kit.test.ts`). The milestones and origins stay as they were.

@@ -1,4 +1,5 @@
 import { chairView } from './sim/chair';
+import { Fresh } from './fresh';
 import { booView, nearest } from './sim/soul';
 import { ALL_FOES, boss, FOES, teacher, type FoeId } from './sim/foes';
 import './style.css';
@@ -370,10 +371,15 @@ function show(html: string, shade: boolean, bind: Record<string, () => void> = {
 }
 const hide = () => { panel.className = ''; panel.innerHTML = ''; };
 /** Somebody else having a go at it behind the menu. When he's dead, or done, or stuck, there's another. */
-let under: Understudy | null = null, lentLast: LookId | null = null; const calmly = matchMedia('(prefers-reduced-motion:reduce)').matches, stage = $('stage');
+let fresh: Fresh | null = null, under: Understudy | null = null, lentLast: LookId | null = null; const calmly = matchMedia('(prefers-reduced-motion:reduce)').matches, stage = $('stage');
 function raise() { use(venue()); w = newWorld(lv, bag(), [], [], 0, [], 1); scene.reset(w); scene.title = scene.demo = true; { const l = ALL_LOOKS.filter((q) => (q === 'rags' || prog.looks.includes(q)) && q !== lentLast); scene.lent = lentLast = l.length ? l[Math.floor(Math.random() * l.length)] : 'rags'; } scene.snap(w); acc = 0; under = new Understudy(); stage.style.opacity = ''; }
-function begin(m: Mode, g = gear()) { under = null; scene.demo = false; scene.lent = null; stage.style.opacity = ''; noteT = 0; brokeT = 0; $('broke').hidden = true; snd.club = !!lv.music && m !== 'title' && !silenced(w); w = newWorld(lv, ...g); scene.reset(w); scene.snap(w); acc = 0; scale = 1; beat.clear(); tape.clear(); pend = { age: 0 }; autoT = 0; pounces = quiet = falls = 0; aimF = null; over = 0; mode = m; input.clear(); hide(); scene.title = m === 'title'; }
+function begin(m: Mode, g = gear()) { under = null; scene.demo = false; scene.lent = null; stage.style.opacity = ''; noteT = 0; brokeT = 0; $('broke').hidden = true; snd.club = !!lv.music && m !== 'title' && !silenced(w); w = newWorld(lv, ...g); scene.reset(w); scene.snap(w); acc = 0; scale = 1; beat.clear(); tape.clear(); pend = { age: 0 }; autoT = 0; pounces = quiet = falls = 0; aimF = null; over = 0; mode = m; input.clear(); hide(); scene.title = m === 'title'; if (m === 'title') queueMicrotask(newer); }
 function start() { if (realTune) { Object.assign(T, realTune); realTune = null; } booked = false; { const [k, u, c, r, n, h, q] = gear(); rec = new Recorder(lv.id, k, u, c, which.endsWith('+'), r, n, h, bent, q); } hintT = 0; eyes = new Scout(); begin('play'); }
+/** There's a new version. Only asks from a menu, and not with a call half done: it's saved as your moves, and a new version might play them differently. */
+function newer() {
+  const q = $('fresh'); if (!fresh?.ready || !q.hidden || mode !== 'title' || !$('reel').hidden || (run.on && mem.get('live', { s: '' }).s)) return;
+  q.hidden = false; $('fyes').onclick = () => location.reload(); $('fno').onclick = () => { snd.play('tap'); fresh?.later(); q.hidden = true; };
+}
 /** Look the whole building over first, with everyone going about their business. */
 function enter() { start(); mode = 'plan'; brief(); }
 /** Practice. */
@@ -695,5 +701,5 @@ const tut = new Tutor({
 });
 const seenTut = () => mem.set('tut', { seen: true });
 function welcome() { begin('title'); if (!calmly) raise(); show('<div class="first"><h2>First night?</h2><div class="row"><button class="b" data-k="tut">Play tutorial</button><button class="b q" data-k="skip">Skip</button></div></div>', false, { tut: () => tut.start(), skip: () => { seenTut(); title(); } }); }
-if (!localStorageHas('tut') && !run.on && !prog.far && !prog.weeks && !Object.keys(feats).length) welcome(); else title(); requestAnimationFrame(frame);
+if (!localStorageHas('tut') && !run.on && !prog.far && !prog.weeks && !Object.keys(feats).length) welcome(); else title(); fresh = new Fresh(newer); requestAnimationFrame(frame);
 Object.assign(window, { __game: { tut, tape, targets, under: () => { const u = new Understudy(); return (q: World) => { const c = u.think(q); u.mind(q); return c; }; }, set bot(f: typeof bot) { bot = f; }, cards: [...Object.keys(POWERS), ...Object.keys(UPS), ...Object.keys(BOONS)], get w() { return w; }, get mode() { return mode; }, get worst() { const v = worst; worst = 0; return v; }, get frames() { return frames; }, get scene() { return scene; }, input, snd, job, night, get run() { return run; }, saveRun, tonight, answer, ending, looks: ALL_LOOKS, wear: (l: LookId) => { worn.id = l; }, enter, pickSlot, T, play: (s: string) => play(s, 'title'), rec: () => rec.save(), get reel() { return reel; }, premiere, showing: () => on?.l ?? [], get film() { return on && { i: on.i, card: on.card, n: filmI, hit: on.hit, again: on.again, best: on.best }; }, eyes: () => eyes, forecast, leapVel } });
