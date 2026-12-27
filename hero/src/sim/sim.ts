@@ -12,7 +12,7 @@ import { cameras, cut, repel, shielded } from './lord';
 import { steady, threatTime } from './rep';
 import { ceiling, hang, stowed } from './stow';
 import { joined, type TitleId } from './titles';
-import { along, H, lap, type Kind, type Level, type Rect, type Solid, type Stair, boardable, onStreet } from './level';
+import { along, H, lap, RUNGS, type Kind, type Level, type Rect, type Solid, type Stair, boardable, onStreet } from './level';
 export { onStreet };
 import { clamp, segBox, toward } from './geom';
 import { ALL_POWERS, AMMO, POWERS, type PowerId, FOCUS, costs, onHouse, trained, TO_HAND } from './powers';
@@ -1066,6 +1066,8 @@ export const merciless = (w: World, g: { x: number; y: number; cop?: boolean }) 
 /** Nobody drops through a staircase: he slides to the bottom of it. Off a ladder, he falls. */
 export function offStairs(w: World, g: Guard) { if (g.stair < 0) return; const s = w.lv.stairs[g.stair]; g.top = s.ladder ? g.y : s.y0; g.vy = 0; if (w.hero.g !== g.id) g.slip = g.stair; g.stair = -1; }
 /** Down a ladder without touching the rungs. */
+/** Hands on the rails, all the way down. */
+function slides(w: World, q: { x: number; y: number }, s: Stair) { const up = s.y0 - q.y; if (w.tick % 6 === 0 && up > 0.3 && up < (s.y0 - s.y1) * RUNGS) fx(w, 'slide', q.x, q.y - 1.2); }
 function plummet(w: World, g: Guard, s: Stair) { g.vy = Math.min(g.vy + T.gravity * DT, 26); const t = Math.max(0, (s.y0 - g.y - g.vy * DT) / (s.y0 - s.y1)); [g.x, g.y] = along(s, t); g.moving = false; if (t <= 0) { g.vy = 0; g.stair = g.slip = -1; fallen(w, g); } }
 export function knockOut(w: World, g: Guard, quiet: boolean, mine = true) {
   if (g.risen) return lie(w, g); if (mine && g.tail) { if (!quiet) ambush(w, g); reveal(w); return knockOut(w, g, quiet, false); } if (mine && merciless(w, g)) return kill(w, g, 'kill');
@@ -1316,7 +1318,7 @@ function stepHero(w: World, c: Cmd) {
     case 'stairs': {
       const s = w.lv.stairs[h.stair]; if (Math.abs(c.my) > 0.4) h.sdir = c.my < 0 ? 1 : -1;
       const k = clamp(h.push - DT / 0.12, 0, 1); h.push = k; // ease from where we stood on to the first step
-      h.t = h.t - DT + (h.sdir * DT) / lap(s, T.stairTime);
+      h.t = h.t - DT + (h.sdir * DT) / lap(s, T.stairTime, h.sdir); if (s.ladder && h.sdir < 0) slides(w, h, s);
       const t = clamp(h.t, 0, 1), [sx, sy] = along(s, t); h.x = sx + (h.mx0 - sx) * k; h.y = sy; h.f = Math.sign(s.x1 - s.x0) * (s.ladder ? 1 : h.sdir); h.vx = s.ladder ? 0 : h.f * 2.5; h.rungs = !!s.ladder && free(w, h.x, h.y, 1.1);
       if (h.t >= 1 || h.t <= 0) { h.st = 'ground'; h.vx = 0; h.y = h.t >= 1 ? s.y1 : s.y0; h.stair = -1; h.push = 0; h.leapt = false; h.t = 0; }
       h.peak = h.y; break;
@@ -1671,7 +1673,7 @@ function stepHostage(w: World, q: Hostage) {
   q.moving = false; if (q.st === 'safe') return homeward(w, q);
   if (q.st === 'dead') { q.vy = Math.min(q.vy + T.gravity * DT, 26); move(w, q, 0.4, false); return; }
   if (q.stair >= 0) {
-    const s = w.lv.stairs[q.stair]; q.moving = true; q.go += DT / lap(s, 0.95); const t = q.sdir > 0 ? Math.min(1, q.go) : Math.max(0, 1 - q.go); [q.x, q.y] = along(s, t); q.f = Math.sign(s.x1 - s.x0) * (s.ladder ? 1 : q.sdir); if (q.go >= 1) { q.stair = -1; q.t = 0; } return;
+    const s = w.lv.stairs[q.stair]; q.moving = true; q.go += DT / lap(s, 0.95, q.sdir); if (s.ladder && q.sdir < 0) slides(w, q, s); const t = q.sdir > 0 ? Math.min(1, q.go) : Math.max(0, 1 - q.go); [q.x, q.y] = along(s, t); q.f = Math.sign(s.x1 - s.x0) * (s.ladder ? 1 : q.sdir); if (q.go >= 1) { q.stair = -1; q.t = 0; } return;
   }
   q.vx = 0; if ((w.place && flat(w, q) && under(w, q.x, q.y)) || treading(w, q)) return;
   if (q.st === 'free') {
@@ -1710,7 +1712,7 @@ function stepGuard(w: World, g: Guard) {
   if (g.stair >= 0) {
     if (g.st === 'stun' && w.lv.stairs[g.stair].ladder && !fast(g)) { if (!g.vy) g.top = g.y; g.seen = false; plummet(w, g, w.lv.stairs[g.stair]); return; } // nobody holds on through that
     if (g.st === 'stun' && (g.mind <= 0 || fast(g))) { g.vx = g.vy = 0; g.top = g.y; g.seen = false; dazed(w, g); g.vx = 0; return; } // he waits it out where he is, unless it's bees
-    const s = w.lv.stairs[g.stair], own = !g.cop && !g.tail && g.mind <= 0 && g.st !== 'yield', stand = own && onStairs(w, g); if (g.stair < 0 || !upright(g)) return; g.moving = !stand; if (!stand) g.go += DT / lap(s, g.st === 'calm' || g.st === 'curious' ? 1.7 : 0.95);
+    const s = w.lv.stairs[g.stair], own = !g.cop && !g.tail && g.mind <= 0 && g.st !== 'yield', stand = own && onStairs(w, g); if (g.stair < 0 || !upright(g)) return; g.moving = !stand; if (!stand) { g.go += DT / lap(s, g.st === 'calm' || g.st === 'curious' ? 1.7 : 0.95, g.sdir); if (s.ladder && g.sdir < 0) slides(w, g, s); }
     const t = g.sdir > 0 ? Math.min(1, g.go) : Math.max(0, 1 - g.go); [g.x, g.y] = along(s, t); if (!g.seen || s.ladder) g.f = Math.sign(s.x1 - s.x0) * (s.ladder ? 1 : g.sdir);
     g.top = g.y; if (g.go >= 1) { g.stair = -1; g.t = 0; if (g.aware >= 1 && own && g.st !== 'fight') spot(w, g); }
     return;

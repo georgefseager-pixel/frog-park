@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { along, H, LEVELS, type Level } from '../src/sim/level';
+import { along, H, lap, LEVELS, type Level } from '../src/sim/level';
 import { loose, tracked } from '../src/sim/beasts';
 import { canShoot, cloneWorld, down, forecast, knockOut, leapVel, newWorld, spanOf, step, stun, type Cmd, type World } from '../src/sim/sim';
 const N: Cmd = { mx: 0, my: 0 }, run = (w: World, s: number, c = N) => { for (let i = 0; i < Math.round(s * 60); i++) step(w, c); };
@@ -14,7 +14,8 @@ describe('ladders', () => {
   it('goes straight up, and across at the top', () => { const { s } = rig(); for (const t of [0, 0.3, 0.8]) expect(along(s, t)[0]).toBe(s.x0); expect(along(s, 1)).toEqual([s.x1, s.y1]); });
   it('you climb up and back down', () => {
     const { w, s } = rig(); stand(w, s.x0 + 0.3, s.y0); for (let i = 0; i < 180 && w.hero.y > s.y1 + 0.01; i++) step(w, { mx: 0, my: -1 }); expect(w.hero.st).toBe('ground'); expect([w.hero.x, w.hero.y]).toEqual([s.x1, s.y1]);
-    run(w, 0.2); for (let i = 0; i < 180 && w.hero.y < s.y0 - 0.01; i++) step(w, { mx: 0, my: 1 }); expect(w.hero.st).toBe('ground'); expect(w.hero.x).toBe(s.x0); });
+    run(w, 0.2); for (let i = 0; i < 180 && w.hero.y < s.y0; i++) step(w, { mx: 0, my: 1 }); expect(w.hero.st).toBe('ground'); expect(w.hero.x).toBe(s.x0); });
+  it('sliding down is a bit quicker than climbing up, for everybody', () => { const { s } = rig(); for (const base of [0.75, 0.95, 1.7]) { const r = lap(s, base, -1) / lap(s, base, 1); expect(r).toBeGreaterThan(0.5); expect(r).toBeLessThan(0.75); } });
   it('you can jump off it', () => { const { w, s } = rig(); stand(w, s.x0, s.y0); run(w, 0.5, { mx: 0, my: -1 }); expect(w.hero.st).toBe('stairs'); const v = leapVel(w, -1, -0.2, 0.6), f = forecast(w, v); expect(f.pts.length).toBeGreaterThan(3); step(w, { ...N, leap: v }); expect(w.hero.st).toBe('air'); expect(canShoot(w.hero)).toBe(w.hero.gun); });
   it('a gunman climbs it with both hands, and only shoots once he\u2019s off', () => {
     const { w, s } = rig(); stand(w, s.x1 + 4, s.y1); const g = put(w, 0, { kind: 'gun', st: 'fight', x: s.x0 - 1, y: s.y0, homeY: s.y0, lx: s.x1 + 4, ly: s.y1, tx: s.x1 + 4, ty: s.y1, aware: 1 }); let on = 0;

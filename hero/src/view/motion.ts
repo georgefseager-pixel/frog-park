@@ -94,6 +94,8 @@ export function rungPose(h: number): Pose {
   const [a, a1] = on(u, 1.755), [b, b1] = on(u + 0.5, 1.755), [c, c1] = on(u + 0.5, 0.555), [d, d1] = on(u, 0.555);
   return P({ hip: [-s * 0.6, 0.76], neck: [s, 1.26], head: [s * 1.1, 1.45], hr: [0.225 + a1 * 0.02, a], hl: [-0.225 - b1 * 0.02, b], fr: [0.1 + c1 * 0.03, c - 0.03], fl: [-0.1 - d1 * 0.03, d - 0.03], back: 1 });
 }
+/** Sliding down one: hands and the insides of his boots on the rails, knees out, and nothing on the rungs. */
+export function slidePose(h: number): Pose { const s = Math.sin(h * 9) * 0.012; return P({ hip: [s, 0.6], neck: [-s, 1.09], head: [-s * 1.5, 1.29], hr: [0.235, 1.33], hl: [-0.235, 1.4], fr: [0.245, 0.13], fl: [-0.245, 0.1], back: 1 }); }
 export function climbPose(y: number): Pose { const L = (u: number, mid: number, r: number, x: number): [number, number] => { const [a, o] = grip(u); return [x - o * 0.09, mid + a * r]; }, u = -y / 0.86, s = Math.sin(u * TAU) * 0.03; return P({ hip: [-0.18 + s * 0.4, 0.68], neck: [-0.05 - s * 0.5, 1.2], head: [0.02, 1.4], hr: L(u, 1.4, 0.24, 0.17), hl: L(u + 0.5, 1.4, 0.24, 0.17), fl: L(u + 0.08, 0.27, 0.2, 0.14), fr: L(u + 0.58, 0.27, 0.2, 0.14), tl: -0.3, tr: -0.3 }); }
 /** Along the ceiling like a spider, `ph` metres so far. */
 export function hangPose(d: number): Pose { const L = (u: number, mid: number, r: number, y: number): [number, number] => { const [a, o] = grip(u); return [mid + a * r, y - o * 0.1]; }, u = d / 0.8; return P({ hip: [-0.24, 0.72 + Math.sin(u * TAU * 2) * 0.015], neck: [0.24, 0.74], head: [0.43, 0.62], hl: L(u, 0.18, 0.2, 1.08), hr: L(u + 0.5, 0.46, 0.2, 1.08), fl: L(u + 0.55, -0.46, 0.18, 1.0), fr: L(u + 0.05, -0.22, 0.18, 1.0), tl: -0.9, tr: -0.9 }); }

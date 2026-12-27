@@ -71,6 +71,7 @@ export class Sound {
       case 'sleep': this.n(0.22, 'lowpass', 420, 120, 0.2); break;
       case 'kill': case 'crush': case 'shotdead': this.o('triangle', 82, 26, 0.5, 0.75); this.n(0.16, 'lowpass', 900, 100, 0.6); break;
       case 'shot': this.n(0.035, 'highpass', 1500, 800, 1); this.n(0.42, 'lowpass', 4200, 150, 1); this.o('square', 190, 34, 0.17, 0.5); this.n(1.1, 'lowpass', 700, 70, 0.25, 1, 0.06); break;
+      case 'slide': this.n(0.13, 'bandpass', 1500, 900, 0.1, 3); break;
       case 'slip': this.n(0.05, 'lowpass', 420, 120, 0.28); break;
       case 'thump': this.o('sine', 85, 34, 0.24, 0.7); this.n(0.12, 'lowpass', 500, 90, 0.5); break;
       // somebody hitting the floor, or a wall: the harder the lower

@@ -5,9 +5,9 @@ export type Ride = 'tow' | 'hatch' | 'van' | 'pickup';
 export interface Vehicle { k: Ride; x: number; L: number; hue: number; parts: [Solid['k'], number, number, number, number][]; goes: [number, number][] }
 export type Big = 'lorry' | 'bus' | 'open' | 'bank' | 'flat';
 /** Something that takes up a lot of a flatbed. */
-export type Cargo = 'digger' | 'pipes' | 'head' | 'boat' | 'house' | 'box';
+export type Cargo = 'digger' | 'pipes' | 'head' | 'boat' | 'house' | 'box' | 'tank' | 'cars' | 'blade';
 /** One of the big ones: where it starts, where the body ends, where the cab does, how high the roof is, and what's on the back. */
-export interface Rig { k: Big; x0: number; body: number; x1: number; top: number; hue: number; /** Where people go to be out of it: next to the driver. */ cab: Spot; cargo?: { k: Cargo; x: number; w: number } }
+export interface Rig { k: Big; x0: number; body: number; x1: number; top: number; hue: number; /** Where people go to be out of it: next to the driver. */ cab: Spot; cargo?: { k: Cargo; x: number; w: number }; /** Two boxes, and the space between them. */ gap?: [number, number] }
 export interface Road { cars: Vehicle[]; rigs: Rig[]; /** Low bridges: when each gets to the front. */ bridges: number[]; ceil: number }
 /** How far down the tarmac is, how fast it goes by, how long a change of place takes, how long the whole pattern is, and how much notice you get. */
 export const TAR = 1.2, ROAD = 27, SHIFT = 3.4, ROUND = 48, NOTICE = 0.7;

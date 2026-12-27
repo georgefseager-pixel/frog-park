@@ -11,7 +11,8 @@ export const RUNGS = 0.86;
 /** Where somebody is on a flight or a ladder. `t`: 0 at the bottom, 1 at the top. */
 export const along = (s: Stair, t: number): [number, number] => [s.ladder ? s.x0 + ((s.x1 - s.x0) * Math.max(0, t - RUNGS)) / (1 - RUNGS) : s.x0 + (s.x1 - s.x0) * t, s.y0 + (s.y1 - s.y0) * t];
 /** How long one takes. `base`: how long the usual flight takes him. */
-export const lap = (s: Stair, base: number) => (s.ladder ? (base * 1.35 * (s.y0 - s.y1)) / H : base * Math.max(1, (s.y0 - s.y1) / H));
+/** How long it takes to climb. Down a ladder you just let go and slide. */
+export const lap = (s: Stair, base: number, dir = 1) => (s.ladder ? (base * (dir > 0 ? 1.35 : 0.78) * (s.y0 - s.y1)) / H : base * Math.max(1, (s.y0 - s.y1) / H));
 export interface Span { y: number; x0: number; x1: number }
 export interface Pipe { x: number; y0: number; y1: number; side: number }
 export type Kind = 'gun' | 'thug' | 'shot' | 'look' | 'taker' | 'snipe';
@@ -25,7 +26,11 @@ export const goalLine = (l: Level): string => { const g = l.goal; return g?.k ==
 export interface Rail { f: number; ceil: number; tunnels: number[]; stop: number; more: number; on: Spot; /** Where you catch hold if you come off. */ back: { pipe: number } }
 export interface Crane { x: number; w: number; h: number; y: number; jib: number; mast: number; lever: Spot }
 export interface Wheel { x: number; y: number; r: number; n: number }
-export interface Outdoors { rail?: Rail; road?: Road; crane?: Crane; wheel?: Wheel; /** Deep water, all with the same surface. */ sea?: number; water?: Rect[]; /** Floor that throws you back. */ bounce?: Rect[] }
+/** Something tied up. `f`: which way it points; `lid`: the top of it. */
+export interface Ship { k: 'freighter' | 'boxes' | 'trawler' | 'sub' | 'ferry' | 'yacht'; x0: number; x1: number; f: number; lid: number }
+/** What there is at a fair, besides the wheel: a run of track, a slide round a tower. */
+export interface Ride { k: 'coaster' | 'tower' | 'carousel'; x0: number; x1: number; y0: number; pts?: number[] }
+export interface Outdoors { ships?: Ship[]; rides?: Ride[]; rail?: Rail; road?: Road; crane?: Crane; wheel?: Wheel; /** Deep water, all with the same surface. */ sea?: number; water?: Rect[]; /** Floor that throws you back. */ bounce?: Rect[] }
 export interface Level {
   /** Generated buildings carry these; the hand-made ones are looked up by id. */
   /** Every officer who might turn up, by the car at x. `here`: already outside when you arrive. */
