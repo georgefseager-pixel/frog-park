@@ -16,7 +16,7 @@ A turn-based squad game for phones, for one particular player. Read `DESIGN.md` 
 - `ui/`: touch, buttons, portraits, sound. `screens.js` is the title, files and menu, `nights.js` every screen between fights, `city.js` the map of the city.
 - `main.js`: which screen you're on, and saving. A result is saved before it's acted out, so closing the page can't undo a death.
 - `tools/`: building, checking, deploying. `art.py` buys one portrait.
-- `../art/`: approved portraits as they arrived (`masters/`) and the words that made them (`words/`). `style.txt` goes in front of every character's own words. Rae's picture is the style guide for everybody else's. They arrive very slightly see-through: stretch the alpha from 30-250 to 0-255 before using them.
+- `../art/`: approved portraits as they arrived (`masters/`) and the words that made them (`words/`). `style.txt` goes in front of every character's own words. Rae's picture is the style guide for everybody else's. A new mood is `style-armour.txt`, then `same-person.txt`, then the mood's words, with that person's approved picture as the reference. They arrive very slightly see-through: `clean-art.py` fixes that.
 
 ## Commands (from `src/`)
 ```
