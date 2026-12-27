@@ -129,6 +129,11 @@ export function batPose(k: number): Pose {
   const G = P({ hip: [0, 0.82], neck: [0.1, 1.34], head: [0.15, 1.53], fl: [-0.3, 0], fr: [0.3, 0] }), UP = P({ hip: [-0.07, 0.8], neck: [-0.08, 1.31], head: [-0.05, 1.51], fl: [-0.34, 0], fr: [0.36, 0.02] }), HIT = P({ hip: [0.12, 0.79], neck: [0.27, 1.27], head: [0.32, 1.46], fl: [-0.38, 0], fr: [0.37, 0], tl: -0.8 }), up = soft(k / 0.45), dn = clamp((k - 0.74) / 0.26, 0, 1) ** 1.7, on = clamp(k - 1, 0, 1), p = mixPose(mixPose(G, UP, up), HIT, dn);
   const a = lerp(lerp(0.3, 2.25, up), -0.2, dn) - on * 0.95, R = lerp(0.4, 0.55, dn), x = p.neck[0], y = p.neck[1] - 0.06; p.hr = [x + Math.cos(a) * R, y + Math.sin(a) * R]; p.hl = [x + Math.cos(a - 0.12) * (R - 0.12), y + Math.sin(a - 0.12) * (R - 0.12)]; return p;
 }
+/** The same, with nothing in his hands: his fist comes back, and then it doesn't. `k` as above. */
+export function cuffPose(k: number): Pose {
+  const G = P({ hip: [0, 0.83], neck: [0.09, 1.35], head: [0.14, 1.54], hr: [0.3, 1.26], hl: [0.38, 1.3], fl: [-0.28, 0], fr: [0.28, 0] }), UP = P({ hip: [-0.09, 0.8], neck: [-0.07, 1.32], head: [-0.03, 1.51], hr: [-0.3, 1.2], hl: [0.42, 1.34], fl: [-0.36, 0], fr: [0.3, 0.02] }), HIT = P({ hip: [0.13, 0.8], neck: [0.27, 1.3], head: [0.31, 1.48], hr: [0.86, 1.36], hl: [0.12, 1.14], fl: [-0.42, 0.02], fr: [0.36, 0], tl: -0.9 }), on = clamp(k - 1, 0, 1);
+  return mixPose(mixPose(mixPose(G, UP, soft(k / 0.5)), HIT, clamp((k - 0.76) / 0.24, 0, 1) ** 1.7), G, on * 0.7);
+}
 /** Which way the bat's pointing meanwhile: radians, nothing is straight ahead and up is positive. */
 export const batAt = (k: number) => lerp(2.6, 0.1, clamp((k - 0.74) / 0.26, 0, 1) ** 1.7) - clamp(k - 1, 0, 1);
 /** Kneeling on somebody, one fist and then the other. `t` is seconds since the last blow landed; `n` counts them. */

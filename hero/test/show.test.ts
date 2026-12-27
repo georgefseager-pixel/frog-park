@@ -39,7 +39,7 @@ describe('the audience', () => {
 });
 describe('what\u2019s on', () => {
   it('panto: they tell him, he says you\u2019re not, and then he looks', () => {
-    const l = find('panto', clearRun), x = l.show!.stage.x0 + 1, w = set(l, x, floor(l), [[x + 3, floor(l), 1]]), said: string[] = []; let told = 0; run(w, 1, N, () => { for (const e of w.ev) if (e.k === 'fx' && e.name === 'behind') told++; }); expect(told).toBe(0); expect(w.guards[0].f).toBe(1); run(w, 2, N, () => { for (const e of w.ev) { if (e.k === 'fx' && e.name === 'behind') told++; if (e.k === 'say') said.push(e.text); } });
+    const l = find('panto', clearRun), x = l.show!.stage.x0 + 1, w = set(l, x, floor(l), [[x + 3, floor(l), 1]]), said: string[] = []; let told = 0; run(w, 1, N, () => { for (const e of w.ev) if (e.k === 'fx' && e.name === 'heckle') told++; }); expect(told).toBe(0); expect(w.guards[0].f).toBe(1); run(w, 2, N, () => { for (const e of w.ev) { if (e.k === 'fx' && e.name === 'heckle') told++; if (e.k === 'say') said.push(e.text); } });
     expect(told).toBe(1); expect(said[0]).toBe('Oh no he isn\u2019t.'); expect(w.guards[0].f).toBe(-1); expect(w.stats.spotted).toBe(0);
   });
   it('opera: nobody hears much', () => { const l = find('opera'), t = find('tragedy'), r = (q: Level) => { const w = set(q, q.start.x, q.start.y); noise(w, w.hero.x, w.hero.y, 10, 'thud'); const e = w.ev.find((o) => o.k === 'noise'); return e?.k === 'noise' ? e.r : 0; }; expect(r(l)).toBeCloseTo(4); expect(r(t)).toBe(10); });

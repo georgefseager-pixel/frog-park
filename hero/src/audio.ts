@@ -425,15 +425,48 @@ export class Sound {
       case 'cuffed': case 'nicked': for (let i = 0; i < 6; i++) this.n(0.02, 'highpass', 2800, 2400, 0.4, 1, i * 0.035); break;
       case 'mood': if (v > 0) [523, 784].forEach((q, i) => this.o('triangle', q, q, 0.25, 0.14, i * 0.1)); else [330, 233].forEach((q, i) => this.o('sawtooth', q, q, 0.25, 0.13, i * 0.1)); break;
       case 'tap': this.n(0.02, 'highpass', 1500, 1200, 0.2); break;
+      case 'gasp': this.n(0.5, 'bandpass', 700, 1900, 0.5, 1.2); this.crowd(210, 330, 0.4, 0.5, 0.02); break;
+      case 'shush': for (const t of [0, 0.32]) this.n(0.26, 'highpass', 3600, 5200, 0.3, 0.8, t); break;
+      case 'applause': case 'lightsup': this.hands(k === 'lightsup' ? 2.6 : 2 + Math.min(1.4, v * 0.3), 0.34); if (v > 1) this.crowd(260, 380, 0.7, 0.5, 0.15); if (v > 3) this.o('sine', 1500, 2700, 0.35, 0.09, 0.4); break;
+      case 'blackout': this.n(0.05, 'lowpass', 1300, 260, 0.5); this.o('sawtooth', 700, 1500, 0.16, 0.12, 0.25); this.o('sawtooth', 1500, 1080, 0.75, 0.13, 0.4); this.o('sine', 1540, 1100, 0.75, 0.16, 0.4); this.crowd(210, 300, 0.5, 0.5, 0.35); for (const [i, r] of [[0, 1], [1, 0.94], [2, 0.75]] as const) for (const s of [98, 117, 139]) this.o('sawtooth', s * r, s * r, i === 2 ? 1.3 : 0.35, 0.1, 1.35 + i * 0.4); break;
+      case 'panicked': this.crowd(300, 520, 1.3, 1.2); this.crowd(240, 420, 1.7, 1, 0.35); for (let i = 0; i < 4; i++) { const f = 900 + r * 300 + i * 130; this.o('sawtooth', f, f * 1.35, 0.35, 0.07, 0.05 + i * 0.28); } this.n(2.8, 'lowpass', 420, 240, 0.5, 1, 0.5); for (let i = 0; i < 26; i++) this.n(0.05, 'lowpass', 600, 200, 0.16, 1, 0.5 + Math.random() * 2.3); break;
+      case 'heckle': for (const [t, f, d] of [[0, 250, 0.14], [0.17, 290, 0.16], [0.36, 330, 0.34]] as const) this.crowd(f, f * 0.94, d, 1.1, t); break;
+      case 'lidopen': this.n(0.05, 'bandpass', 1700, 700, 0.5, 2); this.o('sine', 170, 70, 0.14, 0.5, 0.03); this.n(0.12, 'lowpass', 900, 200, 0.5, 1, 0.07); break;
+      case 'lidshut': this.o('sine', 130, 58, 0.14, 0.4); this.n(0.08, 'lowpass', 900, 180, 0.4); break;
+      case 'loosed': this.n(0.06, 'bandpass', 2300, 1300, 0.4, 2); this.n(0.75, 'bandpass', 900, 2800, 0.24, 3, 0.04); break;
+      case 'flatdown': this.o('sine', 92, 30, 0.45, 0.95); this.n(0.32, 'lowpass', 1500, 130, 0.9); this.n(0.12, 'bandpass', 1900, 600, 0.5, 1.4, 0.02); for (let i = 0; i < 4; i++) this.n(0.04, 'bandpass', 1300 + i * 260, 700, 0.22, 2, 0.16 + i * 0.07); break;
+      case 'lever': this.n(0.05, 'bandpass', 1900, 1100, 0.5, 2); this.o('square', 210, 120, 0.08, 0.1, 0.05); break;
+      case 'hoist': this.n(0.5, 'bandpass', 600, 2100, 0.3, 2.4); break;
     }
   }
+  /** What's on, how much of it you can hear, and how much wall it's coming through. */ private bill: { play: string; v: number; g: GainNode; f: BiquadFilterNode } | null = null;
+  stage(play: string, v: number, cut = 9000) {
+    const c = this.c; if (!c || c.state !== 'running' || (!this.bill && v <= 0)) return; if (!this.bill || this.bill.g.context !== c) { const f = c.createBiquadFilter(), g = c.createGain(); f.type = 'lowpass'; f.frequency.value = cut; g.gain.value = 0; g.connect(f).connect(this.out); this.bill = { play, v: 0, g, f }; }
+    const b = this.bill; b.play = play; b.v = v; b.g.gain.setTargetAtTime(v, c.currentTime, v ? 0.25 : 0.08); b.f.frequency.setTargetAtTime(cut, c.currentTime, 0.15);
+  }
+  /** Somebody singing, as loudly as she can. */
+  private aria(f: number, dur: number, gain: number, at: number, to: AudioNode) {
+    const c = this.c!, t = c.currentTime + at, g = c.createGain(), w = c.createOscillator(), d = c.createGain(); w.frequency.value = 5.8; d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(34, t + 0.25); w.connect(d); g.gain.setValueAtTime(0.0008, t); g.gain.linearRampToValueAtTime(gain, t + 0.09); g.gain.setValueAtTime(gain, t + dur * 0.75); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); g.connect(to);
+    for (const [m, k, y] of [[1, 1, 'triangle'], [2, 0.35, 'sine'], [3, 0.2, 'sine']] as const) { const o = c.createOscillator(), h = c.createGain(); o.type = y; o.frequency.value = f * m; h.gain.value = k; d.connect(o.detune); o.connect(h).connect(g); o.start(t); o.stop(t + dur + 0.02); } w.start(t); w.stop(t + dur + 0.02);
+  }
+  /** One beat of whatever the band's playing. */
+  private band(n: number, at: number) {
+    const q = this.bill; if (!q || q.v <= 0.01) return; const to = q.g, N = (s: number) => 261.6 * 2 ** (s / 12), k = n % 32;
+    if (q.play === 'panto') { const bar = Math.floor(k / 8), r = [0, 5, 7, 0][bar]; if (k % 2 === 0) this.o('triangle', N(r - 24 + (k % 4 ? 7 : 0)), N(r - 24), 0.2, 0.34, at, to); else for (const s of [0, 4, 7]) this.o('square', N(r + s - 12), N(r + s - 12), 0.09, 0.035, at, to); const m = [12, -1, 16, 12, 19, -1, 16, -1, 17, -1, 14, 17, 21, -1, 17, -1, 19, 17, 16, 14, 16, -1, 14, -1, 12, 16, 14, 11, 12, -1, -1, -1][k]; if (m >= 0) { this.o('square', N(m), N(m), 0.17, 0.06, at, to); this.o('sine', N(m + 12), N(m + 12), 0.12, 0.05, at, to); } }
+    else if (q.play === 'opera') { const bar = Math.floor(k / 8), c = [[-3, 0, 4], [-7, -3, 0], [-5, -1, 2], [-8, -4, -1]][bar]; if (k % 8 === 0) for (const s of c) this.o('triangle', N(s - 12), N(s - 12), 1.9, 0.09, at, to); if (k % 2 === 0) this.o('triangle', N(c[(k / 2) % 3]), N(c[(k / 2) % 3]), 0.35, 0.07, at, to); const m: [number, number] | undefined = ({ 0: [16, 5], 6: [17, 2], 8: [21, 6], 15: [19, 1], 16: [17, 3], 19: [16, 2], 21: [14, 3], 24: [16, 6] } as Record<number, [number, number]>)[k]; if (m) this.aria(N(m[0]), m[1] * 0.235 * 1.05, 0.16, at, to); }
+    else if (q.play === 'mystery') { const m = [-12, -1, -9, -1, -11, -1, -8, -1, -12, -1, -9, -1, -6, -1, -7, -1, -12, -1, -9, -1, -11, -1, -8, -1, -5, -6, -7, -8, -9, -1, -1, -1][k]; if (m !== -1) { this.o('triangle', N(m), N(m), 0.16, 0.24, at, to); this.o('sine', N(m - 12), N(m - 12), 0.2, 0.2, at, to); } if (k === 28 || k === 12) for (const s of [0, 3, 6]) this.o('sawtooth', N(s), N(s), 0.5, 0.03, at, to); if (k % 4 === 2) this.o('sine', 2400, 2300, 0.03, 0.03, at, to); }
+    else { const r = [0, 0, -4, -5][Math.floor(k / 8)]; if (k % 8 === 0) for (const s of [0, 7, 12, 15]) this.o('sawtooth', N(r + s - 24), N(r + s - 24), 1.95, 0.035, at, to); if (k % 8 === 0 || k % 8 === 3) this.o('sine', 78, 50, 0.4, 0.4, at, to); const m = [15, -1, -1, 14, 12, -1, -1, -1, 11, -1, 12, -1, 7, -1, -1, -1, 8, -1, -1, 12, 11, -1, 8, -1, 7, -1, -1, -1, -1, -1, -1, -1][k]; if (m >= 0) this.aria(N(m - 12), 0.75, 0.07, at, to); }
+  }
+  private hands(dur: number, gain: number) { for (let i = 0; i < dur * 34; i++) { const at = Math.random() * dur, k = Math.min(1, at * 5, (dur - at) * 0.9); if (k > 0.05) this.n(0.018 + Math.random() * 0.02, 'bandpass', 1100 + Math.random() * 1500, 900, gain * k, 1.6, at); } this.n(dur, 'bandpass', 1500, 1300, gain * 0.35, 0.6); }
+  /** A few hundred people, all at once. `f`: roughly what note. */
+  private crowd(f: number, to: number, dur: number, gain: number, at = 0) { for (let i = 0; i < 7; i++) { const k = 0.8 + Math.random() * 0.5; this.o('sawtooth', f * k, to * k, dur * (0.7 + Math.random() * 0.4), gain * 0.05, at + Math.random() * 0.12); } this.n(dur, 'bandpass', f * 3.2, to * 3.2, gain * 0.5, 1.6, at); }
   /** Bass creeps in with suspicion, drums with danger. */
   music(tension: number) {
     const c = this.c; if (!c || c.state !== 'running') return; this.tension += (tension - this.tension) * 0.03; const t = c.currentTime;
-    this.layers[0].gain.setTargetAtTime(0.35 + Math.min(1, this.tension) * 0.5, t, 0.2); this.layers[1].gain.setTargetAtTime(Math.max(0, this.tension - 0.75) * 1.4, t, 0.12);
+    this.layers[0].gain.setTargetAtTime((0.35 + Math.min(1, this.tension) * 0.5) * (1 - 0.8 * Math.min(1, (this.bill?.v ?? 0) * 1.4)), t, 0.2); this.layers[1].gain.setTargetAtTime(Math.max(0, this.tension - 0.75) * 1.4, t, 0.12);
     if (this.next < t - 0.5) this.next = t;
     while (this.next < t + 0.15) {
-      const at = this.next - t, b = this.beat++ % 32, bar = Math.floor(b / 8), root = [55, 55, 65.4, 49][bar];
+      const at = this.next - t; this.band(this.beat, at); const b = this.beat++ % 32, bar = Math.floor(b / 8), root = [55, 55, 65.4, 49][bar];
       if (b % 8 === 0) { this.o('triangle', root, root, 1.3, 0.34, at, this.layers[0]); this.o('sine', root * 3, root * 3, 1.5, 0.05, at, this.layers[0]); }
       if (b % 8 === 5) this.o('triangle', root * 1.5, root * 1.5, 0.3, 0.22, at, this.layers[0]); if (b === 14 || b === 27) this.o('sine', root * 7.2, root * 7.12, 1.1, 0.045, at, this.layers[0]);
       if (this.club && b % 2 === 0) { this.o('sine', 105, 40, 0.2, 0.75, at, this.layers[0]); this.o('sawtooth', root * 2, root * 2, 0.12, 0.1, at + 0.117, this.layers[0]); }

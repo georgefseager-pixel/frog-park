@@ -61,7 +61,7 @@ export function stopped(w: World, why: ShowS['why'], x: number, y: number) {
 
 // ---------------------------------------------------------------- trapdoors and ropes
 const winding = (s: ShowS, i: number) => s.traps[i] !== 0;
-export function open(w: World, i: number) { const s = w.show, q = w.lv.show?.traps[i]; if (!s || !q || winding(s, i)) return; s.traps = s.traps.map((t, k) => (k === i ? TRAP.open : t)); w.cars = lids(w.lv, s); fx(w, 'trapped', (q.x0 + q.x1) / 2, q.y, i); noise(w, (q.x0 + q.x1) / 2, q.y, 6, 'thud'); }
+export function open(w: World, i: number) { const s = w.show, q = w.lv.show?.traps[i]; if (!s || !q || winding(s, i)) return; s.traps = s.traps.map((t, k) => (k === i ? TRAP.open : t)); w.cars = lids(w.lv, s); fx(w, 'lidopen', (q.x0 + q.x1) / 2, q.y, i); noise(w, (q.x0 + q.x1) / 2, q.y, 6, 'thud'); }
 /** Whatever's holding it up isn't. */
 export function drop(w: World, i: number) { const s = w.show, q = w.lv.show?.flies[i]; if (!s || !q || s.flies[i].st) return; s.flies = s.flies.map((o, k) => (k === i ? { ...o, st: 1, v: 0 } : o)); fx(w, 'loosed', q.x, q.y - q.h, i); }
 /** A bullet, a blade or a beam from here to there. */
@@ -100,14 +100,14 @@ function falling(w: World, i: number, dt: number) {
   const f = w.lv.show!.flies[i], s = { ...w.show!.flies[i] }, h = w.hero, was = s.y; s.v = Math.min(20, s.v + T.gravity * 0.9 * dt); s.y = Math.min(f.floor, s.y + s.v * dt); if (s.y >= f.floor) s.st = 2; w.show!.flies = w.show!.flies.map((q, k) => (k === i ? s : q));
   const hit = (b: At, tall: number) => Math.abs(b.x - f.x) < f.w / 2 + 0.1 && b.y > was - 0.2 && b.y - tall < s.y; let men = 0;
   for (const g of w.guards) if (fair(w, g) && g.stair < 0 && hit(g, 1.75)) { men++; g.vx = 0; fx(w, 'clonk', g.x, g.y - 1.7, 0, g.id); knockOut(w, g, false); }
-  if (h.st !== 'dead' && h.phase <= 0 && hit(h, h.h)) hurt(w, Math.sign(h.x - f.x) || 1); if (s.st === 2) { fx(w, 'landed', f.x, f.floor, i); noise(w, f.x, f.floor, 13, 'smash'); }
+  if (h.st !== 'dead' && h.phase <= 0 && hit(h, h.h)) hurt(w, Math.sign(h.x - f.x) || 1); if (s.st === 2) { fx(w, 'flatdown', f.x, f.floor, i); noise(w, f.x, f.floor, 13, 'smash'); }
 }
 /** "He's behind you!" */
 function pantomime(w: World) {
   const s = w.show!, h = w.hero; if (w.lv.show!.play !== 'panto' || s.black > 0) return; const c = s.creep, g = c ? w.guards[c.id] : null, idle = (o: Guard) => fair(w, o) && !o.cop && o.mind <= 0 && o.stair < 0 && (o.st === 'calm' || o.st === 'curious') && onStage(w, o);
   if (c && g && c.go > 0) { if (!idle(g)) { s.creep = null; return; } const go = c.go - DT; if (c.go > 0.55 && go <= 0.55) say(w, g, 'Oh no he isn\u2019t.'); g.waitT = Math.max(g.waitT, 1.4); s.creep = { ...c, go }; if (go > 0) return; s.creep = null; g.f = Math.sign(h.x - g.x) || g.f; return; }
   const near = !onStage(w, h) || h.st === 'dead' || h.hid > 0 || h.box || h.tiny > 0 ? undefined : w.guards.find((o) => idle(o) && !s.told.includes(o.id) && (h.x - o.x) * o.f < 0 && Math.abs(h.x - o.x) < 5 && Math.abs(h.y - o.y) < 0.8 && clear(w, o.x, o.y - 1, h.x, h.y - 0.8));
-  if (!near) { s.creep = null; return; } const t = (c?.id === near.id ? c.t : 0) + DT; if (t < 1.1) { s.creep = { id: near.id, t, go: 0 }; return; } s.told = [...s.told, near.id]; s.creep = { id: near.id, t, go: 1.3 }; fx(w, 'behind', near.x, near.y - 1, 0, near.id);
+  if (!near) { s.creep = null; return; } const t = (c?.id === near.id ? c.t : 0) + DT; if (t < 1.1) { s.creep = { id: near.id, t, go: 0 }; return; } s.told = [...s.told, near.id]; s.creep = { id: near.id, t, go: 1.3 }; fx(w, 'heckle', near.x, near.y - 1, 0, near.id);
 }
 /** Once a tick. */
 export function stepShow(w: World) {
@@ -116,7 +116,7 @@ export function stepShow(w: World) {
   if (s.on && w.cops?.in && !w.cleared) stopped(w, 2, q.stage.x0, q.stage.y1); if (s.on) pantomime(w);
   if (s.traps.some(Boolean)) s.traps = s.traps.map((t, i) => {
     if (t < 0) return Math.min(0, t + dt); if (!t) return 0; if (t - dt > 0) return t - dt; const o = q.traps[i], in_ = (b: At & { h?: number }) => b.x > o.x0 - HW && b.x < o.x1 + HW && b.y > o.y + 0.02 && b.y - (b.h ?? 1.75) < o.y + 0.32;
-    if (in_(w.hero) || w.guards.some((g) => g.st !== 'away' && in_(g)) || w.hostages.some(in_)) return 0.05; fx(w, 'trapshut', (o.x0 + o.x1) / 2, o.y, i); return -TRAP.wind;
+    if (in_(w.hero) || w.guards.some((g) => g.st !== 'away' && in_(g)) || w.hostages.some(in_)) return 0.05; fx(w, 'lidshut', (o.x0 + o.x1) / 2, o.y, i); return -TRAP.wind;
   });
   s.flies.forEach((f, i) => { if (f.st === 1) falling(w, i, dt); }); w.cars = lids(w.lv, s);
 }

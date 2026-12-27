@@ -52,6 +52,11 @@ export interface RoomArt { room: Room; lit: Container; dark: Container; level: n
 export const inShade = (style: Room['style']) => [16, 8, 0].reduce((c, n) => { const v = (PAL[style][0] >> n) & 255; return c | (Math.round((v * v * 0.5) / 255) << n); }, 0);
 /** What's behind a room, and in the gaps between it and the next: doorways, and the thickness of the floor. */
 export const behind = (lv: Level): Rect[] => { const l = lv.rooms.filter((r) => !OPEN.has(r.style)); return l.map((r) => { const by = (d: number) => l.some((q) => q !== r && q.y0 < r.y1 - 0.2 && q.y1 > r.y0 + 0.2 && Math.abs(d < 0 ? r.x0 - q.x1 : q.x0 - r.x1) < 0.6); return { x0: r.x0 - (by(-1) ? 0.16 : 0), x1: r.x1 + (by(1) ? 0.16 : 0), y0: r.y0, y1: r.y1 < lv.building.y1 - 0.1 ? r.y1 + 0.32 : r.y1 }; }); };
+/** The dark in a room stops at the floor, wherever that is. */
+function shadeOf(lv: Level, r: Room): Graphics {
+  const g = new Graphics(), a = r.x0 - 0.01, b = r.x1 + 0.01, l = r.style === 'stalls' ? lv.solids.filter((s) => s.k === 'ground' && s.x1 > a && s.x0 < b && s.y0 < r.y1 - 0.1 && s.y0 > r.y0) : [], X = [a, b, ...l.flatMap((s) => [s.x0, s.x1])].filter((x) => x >= a && x <= b).sort((p, q) => p - q);
+  for (let i = 1; i < X.length; i++) if (X[i] - X[i - 1] > 0.001) { const m = (X[i] + X[i - 1]) / 2, y = Math.min(r.y1, ...l.filter((s) => s.x0 < m && s.x1 > m).map((s) => s.y0)); g.rect(X[i - 1] * S, r.y0 * S, (X[i] - X[i - 1]) * S, (y - r.y0) * S); } return g.fill(0x0a1024);
+}
 export function rooms(lv: Level): { back: Container; dark: Container; glow: Container; list: RoomArt[] } {
   const back = new Container(), dark = new Container(), glow = new Container(), list: RoomArt[] = [], gt = glowTex(), sp = spillTex(), gaps = new Graphics(); behind(lv).forEach((q) => { gaps.rect((q.x1 - 0.32) * S, q.y0 * S, 0.32 * S, (q.y1 - q.y0) * S).rect(q.x0 * S, q.y0 * S, 0.32 * S, (q.y1 - q.y0) * S).rect(q.x0 * S, (q.y1 - 0.34) * S, (q.x1 - q.x0) * S, 0.34 * S).fill(0x1d2a55); }); back.addChild(gaps);
   for (const r of lv.rooms) {
@@ -89,7 +94,7 @@ export function rooms(lv: Level): { back: Container; dark: Container; glow: Cont
       const l = [r.sw, ...Array.from({ length: n }, (_, i) => r.x0 + (w * (i + 0.5)) / n)].sort((a, b) => a - b); if (air) for (let i = 1; i < l.length; i++) { const a = l[i - 1] * S, b = l[i] * S, y = (r.y0 + 0.3) * S; f.moveTo(a, l[i - 1] === r.sw ? top + 4 : y).quadraticCurveTo((a + b) / 2, y + Math.min(0.5, (l[i] - l[i - 1]) * 0.1) * S, b, l[i] === r.sw ? top + 4 : y).stroke({ width: 2.5, color: 0x141c33 }); }
       back.addChild(f);
     }
-    let d: Container; if (air) { const q = new Sprite(duskTex()); q.position.set((r.x0 - 0.5) * S, (r.y0 - 0.6) * S); q.width = (w + 1) * S; q.height = (h + 0.6) * S; d = q; } else d = new Graphics().rect((r.x0 - 0.01) * S, r.y0 * S, (w + 0.02) * S, h * S).fill(0x0a1024); dark.addChild(d);
+    let d: Container; if (air) { const q = new Sprite(duskTex()); q.position.set((r.x0 - 0.5) * S, (r.y0 - 0.6) * S); q.width = (w + 1) * S; q.height = (h + 0.6) * S; d = q; } else d = shadeOf(lv, r); dark.addChild(d);
     const spill: Sprite[] = [];
     for (const p of lv.panes) if (!p.flat && p.y1 > r.y0 && p.y1 < r.y1 && (Math.abs(p.x1 - r.x0) < 0.4 || Math.abs(p.x0 - r.x1) < 0.4)) {
       const left = Math.abs(p.x1 - r.x0) < 0.4, s = new Sprite(sp); if (lv.out ? (left ? p.x0 - lv.building.x0 : lv.building.x1 - p.x1) > 0.5 : p.y0 > 0 || !outer(lv.rooms, p)) { s.destroy(); continue; } s.anchor.set(0, 0.35); s.position.set((left ? p.x0 - 0.12 : p.x1 + 0.12) * S, ((p.y0 + p.y1) / 2) * S); s.width = 4.6 * S; s.height = 4 * S; if (left) s.scale.x *= -1; s.tint = 0xffbe68; s.blendMode = 'add'; glow.addChild(s); spill.push(s);
@@ -118,6 +123,7 @@ export function stairs(lv: Level): Graphics {
       for (let y = s.y0 - 0.28; y > top + 0.1; y -= 0.3) g.rect((x - 0.23) * S, y * S, 0.46 * S, 0.05 * S).fill(0x7387b3); continue;
     }
     const n = 11, a = Math.min(s.x0, s.x1) - 0.45, b = Math.max(s.x0, s.x1) + 0.45, d = Math.sign(s.x1 - s.x0);
+    if (s.y0 - s.y1 < 1.6) { const n = Math.max(3, Math.round((s.y0 - s.y1) / 0.25)), w = Math.abs(s.x1 - s.x0) / n; for (let i = 0; i < n; i++) { const y = s.y0 - ((s.y0 - s.y1) * (i + 1)) / n, x = d > 0 ? s.x0 + i * w : s.x0 - (i + 1) * w; g.rect(x * S, y * S, w * S, (s.y0 - y) * S).fill(0x4a2c30).rect(x * S, y * S, w * S, 0.05 * S).fill(0xb8864a); } continue; } // a step or two
     g.rect(a * S, (s.y1 - 0.0) * S, (b - a) * S, 3.4 * S).fill({ color: 0x140d18, alpha: 0.34 });
     g.moveTo((s.x0 - d * 0.1) * S, (s.y0 - 0.05) * S).lineTo((s.x1 + d * 0.1) * S, (s.y1 + 0.12) * S).stroke({ width: 0.14 * S, color: 0x2a1c26 });
     for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = s.x0 + (s.x1 - s.x0) * t, y = s.y0 + (s.y1 - s.y0) * ((i + 1) / n); g.rect((x - 0.15) * S, y * S, 0.3 * S, 0.07 * S).fill(0x4d3540); }
@@ -141,7 +147,7 @@ export function shell(lv: Level, holes: Rect[] = [], g = new Graphics()): Graphi
   }
   for (const q of steel(lv)) { R(q.x0, q.y0, q.x1, q.y1, 0x3d4d78); R(q.x0, q.y0, q.x1, q.y0 + 0.05, 0x8fa6da); R(q.x0, q.y1 - 0.04, q.x1, q.y1, 0x222e52); for (let x = q.x0 + 0.15; x < q.x1; x += 0.4) g.circle(x * S, ((q.y0 + q.y1) / 2) * S, 2.2).fill(0x9db2e0); } // riveted steel: strength won't break it
   for (const b of lv.balconies) { for (let x = b.x0 + 0.1; x < b.x1; x += 0.28) g.rect(x * S, (b.y - 0.95) * S, 2, 0.95 * S).fill(0x3a4b7c); R(b.x0, b.y - 1, b.x1, b.y - 0.94, 0x5a70ac); }
-  for (const p of lv.pipes) { const x = p.x + p.side * 0.12; R(x - 0.06, p.y0, x + 0.06, p.y1, 0x35467a); for (let y = p.y0 + 0.6; y < p.y1; y += 1.5) R(x - 0.11, y, x + 0.11, y + 0.09, 0x5a70ac); }
+  for (const p of lv.pipes) { const x = p.x + p.side * 0.12; if (lv.show && p.x > B.x0 && p.x < B.x1) { R(x - 0.035, p.y0, x + 0.035, p.y1, 0xb79f74); R(x - 0.035, p.y0, x - 0.012, p.y1, 0xdcc698); for (let y = p.y0 + 0.5; y < p.y1; y += 0.62) R(x - 0.07, y, x + 0.07, y + 0.12, 0xc9b28a); continue; } /* a theatre has ropes */ R(x - 0.06, p.y0, x + 0.06, p.y1, 0x35467a); for (let y = p.y0 + 0.6; y < p.y1; y += 1.5) R(x - 0.11, y, x + 0.11, y + 0.09, 0x5a70ac); }
   for (const h of holes) { // broken edges
     const wide = h.x1 - h.x0 > h.y1 - h.y0, n = 7; let k = 5; const j = () => ((k = (k * 37 + 11) % 101) / 101) * 0.2;
     for (const e of [0, 1]) { const p: number[] = []; for (let i = 0; i <= n; i++) { const t = i / n, d = i % 2 ? 0.05 : 0.08 + j(); if (wide) p.push((e ? h.x1 - d : h.x0 + d) * S, (h.y0 + (h.y1 - h.y0) * t) * S); else p.push((h.x0 + (h.x1 - h.x0) * t) * S, (e ? h.y1 - d * 0.6 : h.y0 + d) * S); } if (wide) p.push((e ? h.x1 : h.x0) * S, h.y1 * S, (e ? h.x1 : h.x0) * S, h.y0 * S); else p.push(h.x1 * S, (e ? h.y1 : h.y0) * S, h.x0 * S, (e ? h.y1 : h.y0) * S); g.poly(p).fill(C.slab); }
