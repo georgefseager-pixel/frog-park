@@ -2,7 +2,7 @@ import { ALL_POWERS, POWERS, slotted, type Origin, type PowerId } from './powers
 import { fromOf, open, UPS } from './ups';
 import { band } from './rep';
 import type { Jail } from './cell';
-import { generate, levelOf, newCode, PLACES } from './gen';
+import { generate, levelOf, newCode, newPlace, PLACES } from './gen';
 import { type ComboId, nobody, type Names } from './titles';
 import { twist, type Level, type Twist } from './level';
 import { ALL_FOES, teacher, type FoeId } from './foes';
@@ -47,11 +47,11 @@ const shuffle = <X>(a: X[], rnd: () => number) => a.map((v) => ({ v, r: rnd() })
 /** Jobs you can do without laying a finger on anyone. */
 export const gentle = (k: string) => k === 'free' || k === 'steal' || k === 'bomb';
 /** Who's calling: two crimes of different sorts, a little more dangerous every time. You can only stop one. On Sunday there's only one that matters. And always one that needn't come to blows. */
-export function scout(r: Run, rnd: () => number): string[] {
+export function scout(r: Run, rnd: () => number, seen: string[] = []): string[] {
   if (r.next.length) return r.next; const step = grade(r); if (r.done.length >= CALLS - 1) { r.asks = ['']; return (r.next = [newCode(r.foe, CALLS - 1, rnd)]); }
-  const sorts = shuffle(PLACES, rnd).slice(0, 2), goal = (c: string) => generate(c).goal!.k; r.next = sorts.map((s) => newCode(s, step, rnd));
-  for (let i = 0; i < 12 && goal(r.next[0]) === goal(r.next[1]); i++) r.next[1] = newCode(sorts[1], step, rnd); // never the same job twice
-  for (let i = 0; i < 60 && !r.next.some((c) => gentle(goal(c))); i++) { const c = newCode(sorts[i % 2], step, rnd); if (gentle(goal(c)) && goal(c) !== goal(r.next[1 - (i % 2)])) r.next[i % 2] = c; } if (!gentle(goal(r.next[0])) && r.names.bad.includes('quitter')) r.next.reverse(); // a Quitter only gets the first
+  const sorts = shuffle(PLACES, rnd).slice(0, 2), goal = (c: string) => generate(c).goal!.k; r.next = sorts.map((s) => newPlace(s, step, rnd, seen));
+  for (let i = 0; i < 12 && goal(r.next[0]) === goal(r.next[1]); i++) r.next[1] = newPlace(sorts[1], step, rnd, seen); // never the same job twice
+  for (let i = 0; i < 60 && !r.next.some((c) => gentle(goal(c))); i++) { const c = newPlace(sorts[i % 2], step, rnd, seen); if (gentle(goal(c)) && goal(c) !== goal(r.next[1 - (i % 2)])) r.next[i % 2] = c; } if (!gentle(goal(r.next[0])) && r.names.bad.includes('quitter')) r.next.reverse(); // a Quitter only gets the first
   r.cost = {}; let one = ''; for (const c of r.next) { const l = SKIPS[goal(c)].map((q, k) => ({ q, k })).filter(({ q }) => q.line !== one && !(r.city as string[]).includes(q.t ?? '')), { q, k } = l[Math.floor(rnd() * l.length)]; r.cost[c] = k; one = q.line; } // two different prices for not going, and neither one already paid
   const a = asksFor(r), who = rnd() < 0.65 ? (rnd() < 0.5 ? 0 : 1) : -1, ask = a[Math.floor(rnd() * a.length)]; r.asks = [0, 1].map((i) => (i === who ? ask : '')); return r.next;
 }
@@ -109,4 +109,4 @@ export const TAKEN = 0.2;
 /** They'd rather have you alive. Where you'll wake up, if so: `by` is who got you, or nobody. */
 export function seized(r: Run, by: Jail | '', roll: number, arrest = false): Jail | '' { return arrest ? (r.held ? '' : by) : r.luck ? by || 'cells' : !r.held && by && roll < TAKEN ? by : ''; }
 /** Off you go. A wound is still a wound, unless you mend yourself or somebody there likes you. */
-export function lock(r: Run, where: Jail, wounds: number, dead: boolean, had: Omit<Held, 'id'>, rnd: () => number) { if (dead) r.luck = false; r.held = true; r.cell = { id: newCode(where, r.done.length >= CALLS - 1 ? r.done.length : grade(r), rnd), ...had }; r.hurt = (dead || wounds > 0) && !r.kit.includes('regrow') && !(where === 'cells' && band(r.rep) > 0); }
+export function lock(r: Run, where: Jail, wounds: number, dead: boolean, had: Omit<Held, 'id'>, rnd: () => number, seen: string[] = []) { if (dead) r.luck = false; r.held = true; r.cell = { id: newPlace(where, r.done.length >= CALLS - 1 ? r.done.length : grade(r), rnd, seen), ...had }; r.hurt = (dead || wounds > 0) && !r.kit.includes('regrow') && !(where === 'cells' && band(r.rep) > 0); }

@@ -22,6 +22,14 @@ export const levelOf = (id: string): Level => (isCode(id) ? generate(id) : (LEVE
 
 const mulberry = (a: number) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const dice = (seed: number): R => { const r = mulberry(seed); return Object.assign(() => r(), { in: (a: number, b: number) => a + r() * (b - a), of: <X>(l: readonly X[]) => l[Math.floor(r() * l.length)], yes: (p: number) => r() < p }); };
+/** How much two places of the same sort have in common, 0 to 1: what it's built like counts for most. */
+export function alike(a: string, b: string): number { const p = a.split('.'), q = b.split('.'); return (p[0] === q[0] ? 0.4 : 0) + (0.6 * p.filter((o) => q.includes(o)).length) / Math.max(p.length, q.length); }
+/** What you'd remember of it. */
+export const sight = (code: string) => `${code.split('-')[0]}:${generate(code).plan ?? ''}`;
+/** Somewhere you haven't just been. `seen`: the last places you saw, newest last. */
+export function newPlace(sort: Parameters<typeof newCode>[0], step: number, rnd: () => number, seen: string[]): string {
+  const had = seen.filter((q) => q.startsWith(sort + ':')).slice(-4).map((q) => q.slice(sort.length + 1)); let best = '', low = 9; for (let i = 0; i < 4 && low > 0.35; i++) { const c = newCode(sort, step, rnd); if (!had.length) return c; const p = generate(c).plan ?? '', k = Math.max(...had.map((q) => alike(p, q))); if (k < low) { low = k; best = c; } } return best;
+}
 const last = new Map<string, Level>();
 /** Late in the week, some of the lookouts have rifles. Rolled on its own so nothing else in the building moves. */
 function rifles(l: Level, seed: number, step: number): Level {
@@ -160,7 +168,7 @@ function draft(sort: Sort, r: R, step: number, code: string, v?: FoeId): Level {
   const front = areas.filter((a) => a.floor === 0 && !a.open).sort((p, q) => p.x0 - q.x0)[0]; if (!front) return none(code); post(late && r.yes(0.6) ? 'shot' : 'gun', front, front.x0 + 1.6, front.x0 + r.in(4, 5.5), r.in(3, 5)); guards[0].f = -1; // the way in they expect you to use
   const withHeld = aim === 'free' || (aim !== 'bomb' && aim !== 'lord' && r.yes(aim === 'clear' ? 0.6 : 0.35)), wide = areas.filter((a) => a.x1 - a.x0 > 4 && a !== front && !a.open);
   if (withHeld) {
-    const far = wide.slice().sort((p, q) => Math.abs(q.floor) + (q.floor < 0 ? 1.5 : 0) - Math.abs(p.floor) - (p.floor < 0 ? 1.5 : 0)), main = sort === 'bank' && r.yes(0.5) ? front : r.of(far.slice(0, 3)), hold = (a: Area, k: number) => { const m = a === front ? a.x1 - 3 : r.in(a.x0 + 1.4, a.x1 - 1.4 - (k - 1) * 1.7); for (let i = 0; i < k; i++) hostages.push({ x: near(Math.min(a.x1 - 0.8, m + i * 1.7)), y: y(a.floor) }); a.held += k; return m; };
+    const far = wide.slice().sort((p, q) => Math.abs(q.floor) + (q.floor < 0 ? 1.5 : 0) - Math.abs(p.floor) - (p.floor < 0 ? 1.5 : 0)), main = sort === 'bank' && r.yes(0.5) ? front : r.of(far.length ? far.slice(0, 3) : [front]), hold = (a: Area, k: number) => { const m = a === front ? a.x1 - 3 : r.in(a.x0 + 1.4, a.x1 - 1.4 - (k - 1) * 1.7); for (let i = 0; i < k; i++) hostages.push({ x: near(Math.min(a.x1 - 0.8, m + i * 1.7)), y: y(a.floor) }); a.held += k; return m; };
     const k = r.of(step ? [1, 2, 2] : [1, 2]), m = hold(main, k); b.rooms[main.room].on = true; if (step > 0 || sort === 'bank') post('taker', main, m + (k - 1) * 0.85 - 1.1, m + (k - 1) * 0.85 + 1.1, 4); else post('gun', main);
     const rest = wide.filter((a) => a !== main && a.floor !== main.floor); for (let i = 0; i < (step ? r.of([1, 2]) : r.of([0, 1])) && rest.length; i++) { const a = rest.splice(Math.floor(r() * rest.length), 1)[0]; hold(a, 1); if (!a.men) post(r.yes(0.6) ? 'gun' : 'thug', a); }
   }
