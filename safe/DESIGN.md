@@ -51,7 +51,7 @@ George builds the cast. Nobody gets added, named or characterised without him.
 
 ### The stand-ins
 
-A run needs more people than it starts with, or nobody dying would matter. So there are three stand-ins: **Three**, **Four** and **Eight**. They are a number, a helmet with the visor down, and a set of powers. They have no names or characters, because those are George's to give. Any of these sets can go to anybody, or be thrown away.
+A run needs more people than it starts with, or nobody dying would matter. So there are three stand-ins: **Three**, **Four** and **Eight**. They are a number, a helmet with the visor down, and a set of powers. They have no names or characters, because those are George's to give. Next is Eight: callsign **Ghost**, purple, the bomber and the squad's troublemaker, from a mischievous purple ghost plush. No name or look agreed yet, and Three will need a new colour. Any of these sets can go to anybody, or be thrown away.
 
 | | Job | Powers | Always on |
 |---|---|---|---|
@@ -94,7 +94,7 @@ How hard it is overall is under "A run" below.
 
 ## The Ants
 
-From George: the enemy is an extraterrestrial force with a scientific name that shortens to **A.N.T.** Everybody at S.A.F.E. calls them **the Ants**. What the letters stand for is still to come from him. They don't all have to look like moths, but they keep a general bug feeling, so what's in the game now stays, and new kinds can be any sort of bug.
+From George: the enemy is an extraterrestrial force called **Arthropoid Non-Terrestrials**, or **A.N.T.** Everybody at S.A.F.E. calls them **the Ants**. The start of a run says so. They don't all have to look like moths, but they keep a general bug feeling, so what's in the game now stays, and new kinds can be any sort of bug.
 
 The player only ever reads "Ant". In the code and in saved games they are still called moths.
 
@@ -176,4 +176,4 @@ Phases 4 and 6 can move earlier once the cast exists. The street, cars and build
 2. Who are the rest of the squad? One at a time is fine.
 3. Special Assault Force Echo: does it stay?
 4. How hands-on should the base be?
-5. What does A.N.T. stand for, and which kinds of Ant would you like next?
+5. Which kinds of Ant would you like next?

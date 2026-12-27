@@ -50,7 +50,7 @@ export const SQUAD = {
   },
 };
 
-// The Ants (A.N.T., a force from somewhere else). Called moths all through the code, because that's what they
+// The Ants (A.N.T., Arthropoid Non-Terrestrials). Called moths all through the code, because that's what they
 // started as and it's what is written in people's saved games. The player only ever reads Ant.
 // cost: how much of a street's budget one uses up. from: the first night it can turn up.
 export const MOTHS = {
