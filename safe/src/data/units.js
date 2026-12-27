@@ -1,49 +1,49 @@
-// The squad. Rae, Freddie, Beatrix, Doug, Robin, Jensen and Gregor are cast. Four is a stand-in with a visor down until George says who it is.
+// The squad, all eight of them. Who they are comes from George. See DESIGN.md.
 export const SQUAD = {
   rabbit: {
-    callsign: 'Rabbit', name: 'Rae', full: 'Rae', role: 'Breacher', color: '#ff4d5e', cast: true,
+    callsign: 'Rabbit', name: 'Rae', full: 'Rae', role: 'Breacher', color: '#ff4d5e',
     hp: 8, move: 6, aim: 70, weapon: 'shotgun', powers: ['bolt', 'thump'],
     passive: { id: 'red', name: 'Seeing red', text: 'The first kill she makes each turn gives her an action back.' },
     bio: 'First through every door. Has been written up eleven times and has kept all eleven.',
   },
   frog: {
-    callsign: 'Frog', name: 'Freddie', full: 'Freddie Fraygill', role: 'Marksman', color: '#7ee04a', cast: true,
+    callsign: 'Frog', name: 'Freddie', full: 'Freddie Fraygill', role: 'Marksman', color: '#7ee04a',
     hp: 6, move: 5, aim: 80, weapon: 'rifle', powers: ['leap', 'after'],
     passive: { id: 'vantage', name: 'Vantage', text: 'Hits harder from high ground: 1 more damage, 10 more aim.' },
     bio: "The General's son. Everybody was ready to hate him, and then they saw him shoot.",
   },
   lizard: {
-    callsign: 'Lizard', name: 'Gregor', full: 'Gregor Coe', role: 'Guardian', color: '#5a92ff', cast: true,
+    callsign: 'Lizard', name: 'Gregor', full: 'Gregor Coe', role: 'Guardian', color: '#5a92ff',
     hp: 9, move: 5, aim: 70, weapon: 'lmg', powers: ['barrier', 'curl'],
     passive: { id: 'steady', name: 'Steady', text: 'Reaction shots are as accurate as ordinary ones.' },
     bio: "The callsign was somebody else's box on a form. He has never liked to say. Has raised his voice once, and nobody who was there has forgotten it.",
   },
-  four: {
-    callsign: 'Four', name: 'Four', full: 'Not cast yet', role: 'Field tech', color: '#35d6bd', cast: false,
+  doctor: {
+    callsign: 'Doctor', name: 'Willow', full: 'Willow Burrows', role: 'Field medic', color: '#ffd6c2', card: '#a26656',
     hp: 7, move: 5, aim: 72, weapon: 'smg', powers: ['patch', 'arc'],
     passive: { id: 'medic', name: 'Medic', text: 'Stops a teammate bleeding out from 5 tiles away.' },
-    bio: 'File sealed.',
+    bio: "Four degrees and a thesis from F.U. None of them is in medicine. She has told everybody, twice, and they keep getting better anyway.",
   },
   wasp: {
-    callsign: 'Wasp', name: 'Beatrix', full: 'Beatrix Kindley', role: 'Scout', color: '#ffe433', cast: true,
+    callsign: 'Wasp', name: 'Beatrix', full: 'Beatrix Kindley', role: 'Scout', color: '#ffe433',
     hp: 6, move: 7, aim: 72, weapon: 'pistols', powers: ['slip', 'mark'],
     passive: { id: 'light', name: 'Light feet', text: 'Reaction shots at her are half as likely to hit.' },
     bio: 'Learns how everybody takes their tea. Nobody has ever heard her raise her voice, or heard her coming.',
   },
   shark: {
-    callsign: 'Shark', name: 'Doug', full: 'Doug Mallard', role: 'Vanguard', color: '#98a9bc', cast: true,
+    callsign: 'Shark', name: 'Doug', full: 'Doug Mallard', role: 'Vanguard', color: '#98a9bc',
     hp: 8, move: 6, aim: 68, weapon: 'carbine', powers: ['lunge', 'guard'],
     passive: { id: 'blood', name: 'Taste for it', text: 'Killing something right next to him heals him by 2.' },
     bio: 'Asked for the callsign Duck. Considers himself the gentle one, and nobody has had the heart to argue.',
   },
   alien: {
-    callsign: 'Alien', name: 'Robin', full: 'Robin Kay', role: 'Signals', color: '#ff9cc4', card: '#b9497f', cast: true,
+    callsign: 'Alien', name: 'Robin', full: 'Robin Kay', role: 'Signals', color: '#ff9cc4', card: '#b9497f',
     hp: 7, move: 5, aim: 72, weapon: 'smg', powers: ['swap', 'flare'],
     passive: { id: 'spotter', name: 'Spotter', text: 'Sees 3 tiles further than anybody else.' },
     bio: "Hadn't left her flat in eleven months when S.A.F.E. asked. Still hasn't forgiven them.",
   },
   ghost: {
-    callsign: 'Ghost', name: 'Jensen', full: 'Jensen Garrett', role: 'Bomber', color: '#b07aff', card: '#6b3fc0', cast: true,
+    callsign: 'Ghost', name: 'Jensen', full: 'Jensen Garrett', role: 'Bomber', color: '#b07aff', card: '#6b3fc0',
     hp: 8, move: 5, aim: 70, weapon: 'launcher', powers: ['salvo', 'mine'],
     passive: { id: 'hands', name: 'Quick hands', text: 'Reloading costs no action.' },
     bio: 'Things go missing. Doors have buckets on them. Nothing has ever been proved.',
@@ -54,11 +54,11 @@ export const SQUAD = {
 // started as and it's what is written in people's saved games. The player only ever reads Ant.
 // cost: how much of a street's budget one uses up. from: the first night it can turn up.
 export const MOTHS = {
-  grub:   { name: 'Grub', cost: 1, from: 1, hp: 3, move: 6, aim: 75, melee: [2, 3], cover: false, climbs: true, tip: 'Fast. Bites. Cover does nothing against it.' },
+  grub:   { name: 'Nipper', cost: 1, from: 1, hp: 3, move: 6, aim: 75, melee: [2, 3], cover: false, climbs: true, tip: 'Fast. Bites. Cover does nothing against it.' },
   duster: { name: 'Duster', cost: 1.9, from: 1, hp: 4, move: 5, aim: 60, weapon: 'dust', cover: true, climbs: true, flies: true, tip: 'Shoots from cover. Get round the side of it.' },
   hawk:   { name: 'Hawk', cost: 1.7, from: 2, hp: 4, move: 9, aim: 80, melee: [2, 3], cover: false, climbs: true, flies: true, dives: true, tip: 'Dives, bites and is gone again. Overwatch catches it on the way in.' },
   weaver: { name: 'Weaver', cost: 1.7, from: 3, hp: 5, move: 4, aim: 65, weapon: 'silk', cover: true, climbs: true, tip: 'Spits silk. Anybody it hits loses an action next turn.' },
   luna:   { name: 'Luna', cost: 2.4, from: 4, hp: 6, move: 5, aim: 0, cover: true, climbs: true, flies: true, wards: true, tip: 'Every Ant within 4 tiles of it takes 1 less damage. Kill it first.' },
   atlas:  { name: 'Atlas', cost: 3.2, from: 3, hp: 10, move: 4, aim: 75, melee: [3, 5], armour: 1, cover: false, smashes: true, tip: 'Armoured. Goes through low cover to reach you.' },
-  clutch: { name: 'Clutch', hp: 12, move: 0, aim: 0, cover: false, still: true, tip: 'A grub crawls out of it every few turns. Destroy it.' },
+  clutch: { name: 'Clutch', hp: 12, move: 0, aim: 0, cover: false, still: true, tip: 'A Nipper crawls out of it every few turns. Destroy it.' },
 };

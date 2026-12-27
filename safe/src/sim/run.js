@@ -14,9 +14,8 @@ export class Run {
   constructor(state) { this.s = state; }
   static begin(seed) {
     const s = { v: 1, seed: seed >>> 0 || 1, step: 0, night: 1, stage: 'map', roster: [], waiting: [], stash: [], lights: Object.fromEntries(Object.keys(DISTRICTS).map(d => [d, LIGHTS])), offers: [], job: null, going: [], result: null, finds: null, picks: 0, over: null, log: [], kills: 0, saved: 0 }, R = new Run(s), r = R.dice();
-    // four of the eight, and always at least one of the people who have been cast. The other one is first in line to join
-    const cast = r.mix(Object.keys(SQUAD).filter(k => SQUAD[k].cast)), rest = r.mix(Object.keys(SQUAD).filter(k => !SQUAD[k].cast)), first = [cast[0], ...r.mix([...cast.slice(1), ...rest]).slice(0, T.roster - 1)];
-    for (const k of Object.keys(SQUAD)) if (first.includes(k)) R.join(k); s.waiting = [...cast, ...rest].filter(k => !first.includes(k)); R.dawn(); return R;
+    // four of the eight. The others join later, in this order
+    const all = r.mix(Object.keys(SQUAD)), first = all.slice(0, T.roster); for (const k of Object.keys(SQUAD)) if (first.includes(k)) R.join(k); s.waiting = all.slice(T.roster); R.dawn(); return R;
   }
   dice() { return dice(this.s.seed * 131 + ++this.s.step * 7919); }
   join(kind) { const p = { kind, state: 'ok', hp: 0, kit: [], wounds: [], fights: 0, kills: 0, falls: 0, saved: 0, since: this.s.night }; p.hp = this.maxHp(p); this.s.roster.push(p); return p; }

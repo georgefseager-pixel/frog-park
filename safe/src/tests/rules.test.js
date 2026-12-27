@@ -3,7 +3,7 @@ import { STREET } from '../data/street.js'; import { Fight, def, dist } from '..
 
 const flat = (over = {}) => ({ id: 'flat', w: 14, h: 14, ground: Array(14).fill('r'.repeat(14)), walls: [], props: [], start: [[2, 12], [4, 12], [6, 12], [8, 12]], exit: [2, 13], nests: [[13, 0]], pods: [], civilians: [], civilianCount: 0, ...over });
 const box = (x, z, h, low) => ({ kind: 'crates', x, z, w: 1, d: 1, h, low });
-const fight = (level, moths = [], who = ['rabbit', 'frog', 'lizard', 'four']) => { const F = Fight.begin(level, 5, who); F.s.units = F.s.units.filter(u => u.side !== 'moth'); for (const [kind, x, z, awake = true] of moths) F.add({ side: 'moth', kind, x, z, pod: 1, awake }); F.look(); F.ev = []; return F; };
+const fight = (level, moths = [], who = ['rabbit', 'frog', 'lizard', 'doctor']) => { const F = Fight.begin(level, 5, who); F.s.units = F.s.units.filter(u => u.side !== 'moth'); for (const [kind, x, z, awake = true] of moths) F.add({ side: 'moth', kind, x, z, pod: 1, awake }); F.look(); F.ev = []; return F; };
 const sure = F => { F.roll = n => 0; };   // every shot hits (and is critical)
 
 test('the street is well formed, and everywhere that matters can be walked to', () => {
@@ -59,8 +59,8 @@ test('overwatch shoots once at whatever moves, and Bolt cannot be shot at', () =
   const G = fight(flat(), [['duster', 2, 6]]); G.moths[0].ow = true; const ev = G.power(G.squad[0], 'bolt', [3, 9]); assert.ok(!ev.some(e => e.t === 'react')); assert.equal(G.squad[0].ap, 2);
 });
 test('down, bleeding, steadied, patched up, and dead', () => {
-  const F = fight(flat(), [['grub', 12, 1]]), [rae, frog, , four] = F.squad; F.harm(rae, 99); assert.equal(rae.state, 'down'); assert.equal(rae.bleed, 3);
-  frog.x = 3; frog.z = 12; F.steady(frog, rae); assert.ok(rae.steady); four.x = 3; four.z = 11; F.power(four, 'patch', rae); assert.equal(rae.state, 'ok'); assert.equal(rae.hp, 3);
+  const F = fight(flat(), [['grub', 12, 1]]), [rae, frog, , willow] = F.squad; F.harm(rae, 99); assert.equal(rae.state, 'down'); assert.equal(rae.bleed, 3);
+  frog.x = 3; frog.z = 12; F.steady(frog, rae); assert.ok(rae.steady); willow.x = 3; willow.z = 11; F.power(willow, 'patch', rae); assert.equal(rae.state, 'ok'); assert.equal(rae.hp, 3);
   F.harm(frog, 99); for (let n = 0; n < 3; n++) { F.s.side = 'squad'; F.endTurn(); } assert.equal(frog.state, 'dead');
 });
 test('thump and frag break low cover, a barrier makes high cover and then goes', () => {
@@ -68,12 +68,12 @@ test('thump and frag break low cover, a barrier makes high cover and then goes',
   F.power(greg, 'barrier', [6, 10]); assert.equal(F.field.coverFrom(6, 11, 6, 2), 2); F.s.units = F.s.units.filter(u => u.side !== 'moth' || u.kind === 'atlas'); F.endTurn(); F.endTurn(); assert.equal(F.field.coverFrom(6, 11, 6, 2), 0);
 });
 test('frag hurts friends, but not much if they are curled up', () => {
-  const F = fight(flat(), [['atlas', 6, 7]], ['rabbit', 'frog', { kind: 'lizard', hp: 9, extra: [['frag', 2]] }, 'four']), [rae, , greg] = F.squad; rae.x = 5; rae.z = 7; F.power(greg, 'frag', [6, 7]); assert.equal(rae.hp, 5);
+  const F = fight(flat(), [['atlas', 6, 7]], ['rabbit', 'frog', { kind: 'lizard', hp: 9, extra: [['frag', 2]] }, 'doctor']), [rae, , greg] = F.squad; rae.x = 5; rae.z = 7; F.power(greg, 'frag', [6, 7]); assert.equal(rae.hp, 5);
   greg.ap = 2; greg.x = 6; greg.z = 8; F.power(greg, 'curl'); assert.equal(F.through(greg, 3, { pierce: true }), 1); assert.equal(F.through(rae, 3, { pierce: true }), 1);
 });
 test('curl up: he hardly feels it, whoever is right beside him is better off, and it is over by his next turn', () => {
-  const F = fight(flat({ walls: [] }), [['atlas', 6, 10]]), [rae, frog, greg, four] = F.squad, ant = F.moths[0]; greg.x = 6; greg.z = 11; rae.x = 7; rae.z = 12; frog.x = 8; frog.z = 11; F.power(greg, 'curl'); assert.equal(greg.ap, 0); assert.ok(greg.curl);
-  F.harm(greg, 7, ant, { crit: true }); assert.equal(greg.hp, 8); F.harm(rae, 5, ant); assert.equal(rae.hp, 5); F.harm(rae, 2, ant); assert.equal(rae.hp, 4); F.harm(frog, 5, ant); assert.equal(frog.hp, 1); F.harm(ant, 4, four); assert.equal(ant.hp, 7);
+  const F = fight(flat({ walls: [] }), [['atlas', 6, 10]]), [rae, frog, greg, willow] = F.squad, ant = F.moths[0]; greg.x = 6; greg.z = 11; rae.x = 7; rae.z = 12; frog.x = 8; frog.z = 11; F.power(greg, 'curl'); assert.equal(greg.ap, 0); assert.ok(greg.curl);
+  F.harm(greg, 7, ant, { crit: true }); assert.equal(greg.hp, 8); F.harm(rae, 5, ant); assert.equal(rae.hp, 5); F.harm(rae, 2, ant); assert.equal(rae.hp, 4); F.harm(frog, 5, ant); assert.equal(frog.hp, 1); F.harm(ant, 4, willow); assert.equal(ant.hp, 7);
   F.s.units = F.s.units.filter(u => u !== ant); F.add({ side: 'moth', kind: 'atlas', x: 13, z: 0, awake: false }); F.endTurn(); assert.ok(!greg.curl); assert.ok(greg.cd.curl > 0 && !F.can(greg, 'curl')); F.endTurn(); assert.ok(F.can(greg, 'curl')); F.power(greg, 'curl'); greg.ap = 1; F.move(greg, 6, 12); assert.ok(!greg.curl);
 });
 test('civilians get out when somebody reaches them', () => { const F = fight(flat(), [['grub', 13, 0]]); F.add({ side: 'civ', kind: 'civ', x: 2, z: 8, hp: 2, max: 2 }); F.move(F.squad[0], 2, 9); assert.equal(F.s.stats.saved, 1); });

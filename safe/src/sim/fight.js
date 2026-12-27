@@ -23,7 +23,7 @@ export class Fight {
   constructor(level, state) { this.level = level; this.s = state; this.field = new Field(level, state.f); this.ev = []; }
 
   // who: the squad, as names, or { kind, hp, mod, extra } for somebody part way through a run
-  static begin(level, seed = 1, who = ['rabbit', 'frog', 'lizard', 'four']) {
+  static begin(level, seed = 1, who = ['rabbit', 'frog', 'lizard', 'doctor']) {
     const s = { v: 2, level: level.id, job: level.job, lit: [], mines: [], wave: null, failed: false, rng: seed >>> 0 || 1, turn: 1, side: 'squad', f: Field.fresh(level), units: [], barriers: [], seen: Array(level.w * level.h).fill(0), vis: Array(level.w * level.h).fill(0), next: 1, over: null, stats: { saved: 0, lost: 0, kills: 0 } };
     const F = new Fight(level, s);
     who.forEach((o, n) => {
@@ -301,8 +301,8 @@ export class Fight {
       if (dist(u, { x: arg[0], z: arg[1] }) > p.range) return [];
       const hit = this.blast(arg[0], arg[1], T.fragRadius, true); pay(); this.ev.push({ t: 'frag', id: u.id, x: arg[0], z: arg[1] }); this.noise(...arg); this.shatter(arg[0], arg[1], T.fragRadius);
       for (const m of hit) this.harm(m, p.dmg, u, { pierce: true });
-    } else if (id === 'patch') { if (!this.powerTargets(u, id).includes(arg)) return []; pay(); const was = arg.state; arg.state = 'ok'; arg.steady = false; arg.hp = Math.min(arg.max, arg.hp + (was === 'down' ? 3 : p.heal)); if (was === 'down') arg.ap = 0; this.look(); this.ev.push({ t: 'heal', id: arg.id, by: u.id, hp: arg.hp, up: was === 'down', vis: [...this.s.vis] }); if (was === 'down') this.say(arg.id, 'back_up'); }
-    else if (id === 'arc') { if (!this.powerTargets(u, id).includes(arg)) return []; const hit = this.arcChain(arg); pay(); this.ev.push({ t: 'arc', id: u.id, ids: hit.map(m => m.id) }); this.noise(u.x, u.z); for (const m of hit) this.harm(m, p.dmg, u, { stun: true, pierce: true }); }
+    } else if (id === 'patch') { if (!this.powerTargets(u, id).includes(arg)) return []; pay(); const was = arg.state; arg.state = 'ok'; arg.steady = false; arg.hp = Math.min(arg.max, arg.hp + (was === 'down' ? 3 : p.heal)); if (was === 'down') arg.ap = 0; this.look(); this.ev.push({ t: 'heal', id: arg.id, by: u.id, hp: arg.hp, up: was === 'down', vis: [...this.s.vis] }); this.say(...(was === 'down' && arg !== u ? [arg.id, 'back_up'] : [u.id, 'patch'])); }
+    else if (id === 'arc') { if (!this.powerTargets(u, id).includes(arg)) return []; const hit = this.arcChain(arg); pay(); this.ev.push({ t: 'arc', id: u.id, ids: hit.map(m => m.id) }); this.say(u.id, 'arc'); this.noise(u.x, u.z); for (const m of hit) this.harm(m, p.dmg, u, { stun: true, pierce: true }); }
     else if (id === 'slip') { pay(); u.hid = true; this.ev.push({ t: 'status', id: u.id, what: 'slip' }); this.say(u.id, 'slip'); }
     else if (id === 'guard') { pay(); u.guard = true; u.cut = []; this.ev.push({ t: 'status', id: u.id, what: 'guard' }); this.say(u.id, 'guard'); }
     else if (id === 'curl') { pay(); u.curl = true; this.ev.push({ t: 'status', id: u.id, what: 'curl' }); this.say(u.id, 'curl'); }

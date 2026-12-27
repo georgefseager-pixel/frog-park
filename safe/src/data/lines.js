@@ -48,6 +48,11 @@ export const LINES = {
     mate_down: ['Get away from {who}. Now.', '{who} is down. I have them. Nobody touches them.'], mate_dead: ['I should have been standing there.', '...'],
     rescue: ['Um. Behind me, please.', "You're safe. I'll walk behind you."], curl: ['Um. Behind me, please.', 'Come in close. I have you.'], barrier: ['Get behind this. Please.', 'There. That should hold.'], back_up: ['Sorry. Thank you.'],
   },
+  doctor: {
+    kill: ['Oh. That worked.', 'Interesting.', "I'll want to look at that later.", 'As predicted. Roughly.'], miss: ['That was a test shot.', 'Hm. I forgot the wind.'], hurt: ["That's bleeding. That's mine.", "I'm fine. I've read about this."],
+    mate_down: ["{who} is down. I'm coming. I know what to do.", '{who}, stay awake. Tell me anything.'], mate_dead: ["No. I hadn't finished.", '...'],
+    rescue: ["You're safe. Mostly. Go that way.", "Go on. I'm right behind you."], patch: ['Hold still. This is the easy part.', 'You might feel something. Most people do.', "There. Don't look at it."], arc: ['Stand clear!', 'Everybody let go of the metal.'], back_up: ['Ow. Fascinating. Ow.'],
+  },
   any: {
     kill: ['Target down.', 'Clear.', 'Got it.'], miss: ['Missed.', 'No hit.'], hurt: ["I'm hit.", 'Taking damage.'], mate_down: ['{who} is down!', 'We need a medic on {who}!'], mate_dead: ['{who} is gone.'], rescue: ['Go, go, go.', 'Behind us. Keep low.'], back_up: ["I'm up.", 'Back in it.'],
   },
