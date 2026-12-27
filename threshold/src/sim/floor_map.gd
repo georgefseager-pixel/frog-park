@@ -41,6 +41,17 @@ var wall_rects: Array[Rect2i] = []
 ## 1 where there is lava. You can see and shoot over it, but not walk on it.
 var lava: PackedByteArray
 var lava_rects: Array[Rect2i] = []
+## A building taken from the outside, rather than a floor walked through.
+var raid: bool = false
+## 1 for the open ground round a building.
+var yard: PackedByteArray
+## 1 where there is a window: you can see and shoot through it, but not climb through.
+var window: PackedByteArray
+var window_rects: Array[Rect2i] = []
+## Where the party can start: {name, pos, face}
+var flags: Array[Dictionary] = []
+## Where the floor's one treasure chest stands, or (-1, -1).
+var treasure := Vector2i(-1, -1)
 ## The walls, then the lava, then the doorways, as x0, y0, x1, y1, for quick line checks.
 var _blocks: PackedInt32Array
 var _stand: int
@@ -58,12 +69,15 @@ func _init(data: Dictionary) -> void:
 	depth = int(data.get("depth", 0))
 	loot = data.get("loot", [])
 	area = data.get("area", area)
+	raid = data.get("raid", false)
 	var rows: Array = data["rows"]
 	h = rows.size()
 	w = (rows[0] as String).length()
 	start_facing = int(data["start_facing_deg"]) * 10
 	solid.resize(w * h)
 	lava.resize(w * h)
+	yard.resize(w * h)
+	window.resize(w * h)
 	door_at.resize(w * h)
 	door_at.fill(-1)
 	var found: Dictionary[int, Vector2i] = {}
@@ -73,6 +87,10 @@ func _init(data: Dictionary) -> void:
 			var c := row[x]
 			if c == "#" or c == "o":
 				solid[y * w + x] = 1
+			elif c == ",":
+				yard[y * w + x] = 1
+			elif c == "W":
+				window[y * w + x] = 1
 			elif c == "L":
 				lava[y * w + x] = 1
 			elif PUDDLES.has(c):
@@ -94,6 +112,12 @@ func _init(data: Dictionary) -> void:
 		for x in w:
 			if (rows[y] as String)[x] == "%" and door_at[y * w + x] < 0:
 				_add_door(rows, x, y)
+	for d in doors:
+		if raid and d.wall:
+			d.wall = false
+			d.cracked = true
+			d.iron = true
+			d.locked = true
 	for n: float in data.get("locked", []):
 		doors[int(n)].locked = true
 	hero_kinds = data.get("heroes", hero_kinds)
@@ -102,10 +126,17 @@ func _init(data: Dictionary) -> void:
 		monsters.append({"kind": m[0], "pos": cell_centre(Vector2i(int(m[1]), int(m[2]))), "facing": int(m[3]) * 10, "squad": int(m[4]) if m.size() > 4 else 0, "as": m[5] if m.size() > 5 else ""})
 	if data.has("stairs"):
 		stairs = Vector2i(int(data["stairs"][0]), int(data["stairs"][1])) * CELL + Vector2i(CELL, CELL) / 2
+	for f: Array in data.get("flags", []):
+		flags.append({"name": f[0], "pos": cell_centre(Vector2i(int(f[1]), int(f[2]))), "face": int(f[3]) * 10})
+	for s: Array in data.get("starts", []):
+		starts.append(cell_centre(Vector2i(int(s[0]), int(s[1]))))
+	if data.has("treasure"):
+		treasure = cell_centre(Vector2i(int(data["treasure"][0]), int(data["treasure"][1])))
 	_find_rooms()
 	wall_rects = _merged(solid)
 	lava_rects = _merged(lava)
-	for r in wall_rects + lava_rects:
+	window_rects = _merged(window)
+	for r in wall_rects + lava_rects + window_rects:
 		_blocks.append_array([r.position.x, r.position.y, r.end.x, r.end.y])
 	for d in doors:
 		_blocks.append_array([d.rect.position.x, d.rect.position.y, d.rect.end.x, d.rect.end.y])
@@ -209,7 +240,7 @@ func inside(c: Vector2i) -> bool:
 
 ## Floor that is not wall, pillar or doorway.
 func is_open_floor(c: Vector2i) -> bool:
-	return inside(c) and solid[c.y * w + c.x] == 0 and lava[c.y * w + c.x] == 0 and door_at[c.y * w + c.x] < 0
+	return inside(c) and solid[c.y * w + c.x] == 0 and lava[c.y * w + c.x] == 0 and window[c.y * w + c.x] == 0 and door_at[c.y * w + c.x] < 0
 
 
 func door_containing(p: Vector2i) -> DoorSpec:
@@ -255,7 +286,7 @@ func is_clear(a: Vector2i, b: Vector2i, clear_mm: int = -1) -> bool:
 
 ## The same, but only for walls. Doorways don't count.
 func misses_walls(a: Vector2i, b: Vector2i, clear_mm: int) -> bool:
-	return not _hits(a, b, clear_mm, (wall_rects.size() + lava_rects.size()) * 4)
+	return not _hits(a, b, clear_mm, (wall_rects.size() + lava_rects.size() + window_rects.size()) * 4)
 
 
 func _hits(a: Vector2i, b: Vector2i, r: int, count: int) -> bool:

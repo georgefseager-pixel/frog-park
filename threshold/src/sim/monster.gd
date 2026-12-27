@@ -21,6 +21,12 @@ var think_ms: int = 0
 var pause_ms: int = 0
 var peek_ms: int = 0
 var has_called: bool = false
+## Blows their shield has taken since it was last knocked aside.
+var battered: int = 0
+## The places they walk between while nothing is wrong, and how long until the next.
+var beat: Array[Vector2i] = []
+var beat_at: int = 0
+var beat_ms: int = 0
 ## Which fight they belong to.
 var squad: int = 0
 ## How long they have been drumming.

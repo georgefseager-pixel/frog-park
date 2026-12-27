@@ -28,6 +28,8 @@ var watched_ms: PackedInt32Array = []
 var last_spell: String = ""
 ## Doing something that a signal set off.
 var on_signal: bool = false
+## A spell or a trick they'll use the moment they have a clear shot at where it's aimed.
+var ready: Waypoint = null
 ## How long they have been standing still.
 var still_ms: int = 0
 ## Time since their last footstep was loud enough to matter.

@@ -17,7 +17,7 @@ func _init(floor_map: FloorMap) -> void:
 	_grid.update()
 	for y in map.h:
 		for x in map.w:
-			if map.solid[y * map.w + x] == 1 or map.lava[y * map.w + x] == 1:
+			if map.solid[y * map.w + x] == 1 or map.lava[y * map.w + x] == 1 or map.window[y * map.w + x] == 1:
 				_grid.set_point_solid(Vector2i(x, y))
 	for d in map.doors:
 		set_door(d, false)
@@ -27,10 +27,10 @@ func _init(floor_map: FloorMap) -> void:
 ## opened just because it's shorter. Drawing through a door yourself always works.
 ## Thin walls are no way through at all until somebody has made a hole.
 func set_door(d: DoorSpec, open: bool) -> void:
-	if d.wall and not open:
+	if (d.wall or d.cracked) and not open:
 		block_door(d)
 		return
-	if d.wall:
+	if d.wall or d.cracked:
 		unblock_door(d)
 	var cost := 1.0 if open else Tuning.f("paths", "shut_door_cost")
 	for y in range(d.cells.position.y, d.cells.end.y):
@@ -72,6 +72,17 @@ func route_through_walls(a: Vector2i, b: Vector2i, doors_open: PackedByteArray) 
 		if d.wall and doors_open[d.id] == 0:
 			block_door(d)
 	return out
+
+
+## For drawing with a finger, a shut door is no further than an open one.
+static func for_drawing(floor_map: FloorMap) -> Navigator:
+	var nav := Navigator.new(floor_map)
+	for d in floor_map.doors:
+		nav.unblock_door(d)
+		for y in range(d.cells.position.y, d.cells.end.y):
+			for x in range(d.cells.position.x, d.cells.end.x):
+				nav._grid.set_point_weight_scale(Vector2i(x, y), Tuning.f("stroke", "cracked_cost" if d.cracked else "door_cost"))
+	return nav
 
 
 func door_cost(d: DoorSpec) -> float:

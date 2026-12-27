@@ -1,0 +1,163 @@
+class_name RaidSession
+extends Session
+## Taking one building. Time stops by itself when everybody is in place, when somebody new
+## turns up out of nowhere, and when somebody is in trouble. Never in the middle of a breach.
+
+## Rooms the party has looked right round: 1 for each one that's safe.
+var clear: PackedByteArray
+## Rooms made safe in the last step, for a cheer.
+var just_cleared: Array[int] = []
+## Has time ever run? Until then people can still choose where to start.
+var has_begun: bool = false
+## When somebody last went through a door on your word, and when the last blow landed.
+var breached_at: int = -100000
+var fought_at: int = -100000
+var _warned: PackedByteArray
+var _cells: PackedInt32Array
+
+
+func _init(floor_map: FloorMap) -> void:
+	super(floor_map)
+	_count_rooms()
+	_warned.resize(world.heroes.size())
+
+
+func _count_rooms() -> void:
+	var most := -1
+	for r in map.room_at:
+		most = maxi(most, r)
+	_cells.resize(most + 1)
+	_cells.fill(0)
+	for r in map.room_at:
+		if r >= 0:
+			_cells[r] += 1
+	if clear.size() != most + 1:
+		clear.resize(most + 1)
+	clear[outside()] = 1
+
+
+func outside() -> int:
+	return map.room_of(map.flags[0]["pos"])
+
+
+func rooms() -> int:
+	return clear.size() - 1
+
+
+func rooms_clear() -> int:
+	return clear.count(1) - 1
+
+
+func would_hold() -> bool:
+	return world.is_settled() and Breach.ready_doors(world).is_empty() and world.monsters_left() > 0
+
+
+func go() -> bool:
+	if is_over():
+		return false
+	has_begun = true
+	_holding = world.is_settled()
+	_hold_left = Tuning.i("raid", "fight_on_ms")
+	orders.forget()
+	orders.mind_walls(false)
+	notice = {}
+	state = RUNNING
+	return true
+
+
+## Sends in everybody waiting at these doors.
+func breach(doors: Array[int]) -> int:
+	if is_over() or doors.is_empty():
+		return 0
+	var sent := Breach.go(world, doors)
+	if sent > 0:
+		breached_at = world.tick
+		_warned.fill(0)
+		if not is_running():
+			go()
+			_holding = false
+		orders.version += 1
+	return sent
+
+
+func is_breaching() -> bool:
+	return (world.tick - breached_at) * Tuning.shared().step_ms < Tuning.i("raid", "breach_ms")
+
+
+func step() -> void:
+	if not is_running():
+		return
+	just_cleared.clear()
+	world.step()
+	_look_round()
+	if world.heroes_left() == 0:
+		_stop(LOST)
+		return
+	if world.monsters_left() == 0:
+		for r in clear.size():
+			clear[r] = 1
+		_stop(CLEARED)
+		return
+	_check_alarms()
+	if not is_running() or not world.is_settled():
+		return
+	# Nobody has anywhere to go. Let them finish a fight before time stops.
+	_hold_left -= Tuning.shared().step_ms
+	var ms := (world.tick - fought_at) * Tuning.shared().step_ms
+	if world.any_in_view() and world.is_fighting() and ms < Tuning.i("raid", "fight_on_ms") or ms < Tuning.i("raid", "listen_ms") or _holding and _hold_left > 0:
+		return
+	_stop(FINISHED if Breach.ready_doors(world).is_empty() else WAITING)
+
+
+func _look_round() -> void:
+	if world.tick % Tuning.shared().seen_every != 0:
+		return
+	var found := PackedInt32Array()
+	found.resize(clear.size())
+	for n in map.room_at.size():
+		if map.room_at[n] >= 0 and world.seen[n] == 1:
+			found[map.room_at[n]] += 1
+	for r in clear.size():
+		if clear[r] == 1 or found[r] * 100 < _cells[r] * Tuning.i("raid", "seen_pct"):
+			continue
+		if world.monsters.any(func(m: Monster) -> bool: return m.is_alive() and map.room_of(m.pos) == r and (m.in_view or m.was_seen)):
+			continue
+		clear[r] = 1
+		just_cleared.append(r)
+
+
+func _check_alarms() -> void:
+	var calm := (world.tick - maxi(fought_at, breached_at)) * Tuning.shared().step_ms > Tuning.i("raid", "breach_ms")
+	var found: Dictionary = {}
+	for e in world.events:
+		match e["kind"]:
+			World.HERO_DIED:
+				found = {"text": "%s was killed by %s." % [world.heroes[e["hero"]].called(), e["by"]], "pos": e["pos"], "bad": true}
+			World.HIT:
+				if e["amount"] > 0:
+					fought_at = world.tick
+				if not e.has("hero") or e["amount"] <= 0:
+					continue
+				hits_taken += 1
+				var hero := world.heroes[e["hero"]]
+				if found.has("bad") or not hero.is_alive():
+					continue
+				if hero.health <= Tuning.i("raid", "badly_hurt") and _warned[hero.index] == 0:
+					_warned[hero.index] = 1
+					found = {"text": "%s is badly hurt!" % hero.called(), "pos": e["pos"]}
+				elif calm:
+					found = {"text": "%s is hit!" % hero.called(), "pos": e["pos"]}
+			World.SEEN:
+				var m := world.monsters[e["monster"]]
+				if found.is_empty() and calm:
+					found = {"text": "%s.%s" % [_sentence(called(m.kind)), "" if m.state == Monster.ALERT else " It hasn't noticed you."], "pos": e["pos"]}
+			World.DOOR_OPENED:
+				if e["hero"] < 0 and e["how"] == Waypoint.OPEN and found.is_empty() and calm and world.is_seen_by_party(e["pos"]):
+					found = {"text": "Somebody is coming out!", "pos": e["pos"]}
+			World.LOCKED:
+				found = {"text": "That door is locked, and nobody there can open it.", "pos": e["pos"]}
+			World.FAILED:
+				found = {"text": "%s couldn't do that from there." % world.heroes[e["hero"]].called(), "pos": e["pos"]}
+	if not found.is_empty():
+		notice = found
+		_stop(PAUSED)

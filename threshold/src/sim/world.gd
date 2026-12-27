@@ -53,6 +53,14 @@ var door_ms: PackedInt32Array
 var door_charge: PackedInt32Array
 ## Doors nobody can walk through without a key, a kick or a bang.
 var door_locked: PackedByteArray
+## Raids only. How each door will be opened, whether they've been told to go, how long
+## somebody has listened at it (-1 when they've heard enough), and the time left on its fuse.
+var door_way: PackedInt32Array
+var door_go: PackedByteArray
+var door_ears: PackedInt32Array
+var door_fuse: PackedInt32Array
+## Charges left to blow doors with.
+var kegs: int = 0
 ## 1 where nothing gets past: walls, pillars and closed doors.
 var blocks_way: PackedByteArray
 ## The same, and thick clouds as well.
@@ -89,6 +97,8 @@ static func fresh(floor_map: FloorMap, navigator: Navigator) -> World:
 	w.door_charge.resize(floor_map.doors.size())
 	w.door_charge.fill(-1)
 	w.door_locked.resize(floor_map.doors.size())
+	if floor_map.raid:
+		Breach.set_up(w)
 	w.ground = Ground.new(floor_map)
 	w.blocks_way = floor_map.solid.duplicate()
 	w.blocks_sight = floor_map.solid.duplicate()
@@ -124,6 +134,8 @@ static func fresh(floor_map: FloorMap, navigator: Navigator) -> World:
 		m.goal = m.pos
 		m.disguise = spot["as"]
 		w.monsters.append(m)
+	for walk: Array in floor_map.source.get("walks", []):
+		_give_beat(w, walk)
 	for n in floor_map.loot.size():
 		w.boxes.append({"squad": n, "pos": Vector2i.ZERO, "cards": floor_map.loot[n], "dropped": false, "opened": 0})
 	for hero in w.heroes:
@@ -132,8 +144,26 @@ static func fresh(floor_map: FloorMap, navigator: Navigator) -> World:
 	for hero in w.heroes:
 		hero.watched_ms.fill(0)
 	w.events.clear()
+	for n in w.seen.size():
+		if floor_map.yard[n] == 1:
+			w.seen[n] = 1
 	w.look()
 	return w
+
+
+## The goblin nearest the start of a walk gets the job.
+static func _give_beat(w: World, walk: Array) -> void:
+	var ends: Array[Vector2i] = []
+	for c: Array in walk:
+		ends.append(w.map.cell_centre(Vector2i(int(c[0]), int(c[1]))))
+	var best: Monster = null
+	for m in w.monsters:
+		if m.kind.id == "goblin" and m.beat.is_empty() and w.map.room_of(m.pos) == w.map.room_of(ends[0]) and (best == null or FloorMap.length(m.pos - ends[0]) < FloorMap.length(best.pos - ends[0])):
+			best = m
+	if best != null:
+		best.beat = ends
+		best.home = ends[0]
+		best.beat_ms = Tuning.i("raid", "beat_rest_ms")
 
 
 ## A copy that knows only what the party knows, for the preview. It has no monsters in it,
@@ -170,6 +200,8 @@ func step() -> void:
 			Conditions.step(self, u)
 	if is_preview:
 		return
+	if map.raid:
+		Breach.step(self)
 	_step_markers()
 	_step_echoes()
 	for n in range(chickens.size() - 1, -1, -1):
@@ -238,6 +270,8 @@ func needing(sig: int) -> int:
 
 ## True when nothing more can happen until the player does something.
 func is_settled() -> bool:
+	if map.raid and not Breach.is_settled(self):
+		return false
 	for hero in heroes:
 		if hero.is_alive() and not hero.has_finished() and not hero.is_waiting_for_signal():
 			return false
@@ -273,6 +307,10 @@ func _step_hero(hero: Hero) -> void:
 	var stood_at := hero.pos
 	if hero.is_helpless():
 		_step_helpless(hero)
+		return
+	if map.raid and Breach.acts(self, hero):
+		hero.plan.nodes[0].pos = hero.pos
+		hero.still_ms = hero.still_ms + t.step_ms if hero.pos == stood_at else 0
 		return
 	var here := hero.plan.start()
 	var still := false
@@ -486,9 +524,16 @@ func _act(hero: Hero, here: Waypoint) -> void:
 		Waypoint.BLAST:
 			door_charge[d.id] = here.act_sig
 			events.append({"kind": CHARGE_SET, "door": d.id})
+			kegs -= 1
 		Waypoint.OPEN, Waypoint.KICK, Waypoint.PICK, Waypoint.SMASH:
 			if here.act == Waypoint.SMASH:
 				hero.held("smash").uses_left -= 1
+			# On a raid the lock is picked first, and the door stays shut until they're told to go.
+			if map.raid and here.act == Waypoint.PICK:
+				door_locked[d.id] = 0
+				make_noise(d.centre, Tuning.i("doors", "pick_noise_mm"))
+				_end_act(hero, here)
+				return
 			open_door(d, here.act, hero.index, false)
 			_echo(hero, here)
 	_end_act(hero, here)
@@ -505,6 +550,8 @@ func _end_act(hero: Hero, here: Waypoint) -> void:
 ## people can pick a lock.
 func can_do(hero: Hero, d: DoorSpec, act: int) -> bool:
 	var locked := door_locked[d.id] == 1
+	if d.cracked:
+		return act == Waypoint.BLAST or act == Waypoint.LISTEN
 	if d.wall or act == Waypoint.SMASH:
 		return act == Waypoint.LISTEN or d.wall and act == Waypoint.SMASH and hero.held("smash") != null and hero.held("smash").uses_left > 0
 	match act:
@@ -554,6 +601,11 @@ func _step_doors() -> void:
 	var t := Tuning.shared()
 	for d in map.doors:
 		if door_open[d.id] == 1:
+			continue
+		if map.raid and door_fuse[d.id] > 0:
+			door_fuse[d.id] -= t.step_ms
+			if door_fuse[d.id] <= 0:
+				open_door(d, Waypoint.BLAST, -1, false)
 			continue
 		var by := -1
 		var monster := false
@@ -618,7 +670,8 @@ func _burst_in(d: DoorSpec, how: int, by: int, again: bool) -> void:
 			continue
 		if FloorMap.length(m.pos - d.centre) <= loud and Sight.clear_line(map, blocks_way, inside, m.pos):
 			Brain.alarm(m, d.centre)
-			m.surprise_ms = surprise
+			# Through two doors at once, they don't know which way to turn.
+			m.surprise_ms = surprise + (m.surprise_ms + Tuning.i("raid", "two_doors_ms") if map.raid and m.surprise_ms > 0 else 0)
 	for m in monsters:
 		if m.is_alive() and FloorMap.length(m.pos - inside) <= Tuning.i("doors", "behind_mm") and Sight.clear_line(map, blocks_way, inside, m.pos):
 			if blast:
@@ -802,8 +855,9 @@ func _fight(hero: Hero) -> void:
 	if hero.is_helpless() or hero.is_running or hero.is_sliding or hero.act_ms > 0 or here.hold >= 0:
 		return
 	var best := 1 << 30
+	var holding := map.raid and Breach.is_lining_up(self)
 	for m in monsters:
-		if not m.is_alive() or m.disguise != "" or hero.watched_ms[m.index] == 0:
+		if not m.is_alive() or m.disguise != "" or hero.watched_ms[m.index] == 0 or holding and m.state != Monster.ALERT:
 			continue
 		var gap := FloorMap.length(m.pos - hero.pos)
 		if gap > hero.reach_mm():
@@ -846,6 +900,8 @@ func _overwatch(hero: Hero) -> bool:
 		if not m.is_alive() or m.disguise != "" or Brain.shield_stops(m, hero.pos) or FloorMap.length(m.pos - hero.pos) > hero.reach_mm():
 			continue
 		if FloorMap.length(Plan.closest_on_line(hero.pos, end, m.pos) - m.pos) > Tuning.i("overwatch", "wide_mm") or not Sight.clear_line(map, eyes_of(hero), hero.pos, m.pos):
+			continue
+		if map.raid and m.state != Monster.ALERT and Breach.is_lining_up(self):
 			continue
 		if best == null or FloorMap.length(m.pos - hero.pos) < FloorMap.length(best.pos - hero.pos):
 			best = m
@@ -946,6 +1002,8 @@ func hurt(u: Unit, amount: int, how: Dictionary) -> void:
 		events.append(about(u, {"kind": HIT, "pos": u.pos, "amount": 0, "why": why, "from": from}))
 		if u is Monster:
 			Brain.struck(u, from)
+			if map.raid and how.get("weapon", "") in ["blade", "blunt"]:
+				_batter(u)
 		return
 	var soaked := 0
 	if u.armour > 0 and why != "fire" and why != "poison" and (not u.kind.armour_front or u.has_flag("armour_all") or (from != u.pos and u.faces(from, Tuning.i("powers", "armour_front_deg") * 10))):
@@ -963,6 +1021,14 @@ func hurt(u: Unit, amount: int, how: Dictionary) -> void:
 	elif u is Hero:
 		for held in u.cards:
 			held.uses_left = 0
+
+
+## Enough blows on a shield knock it aside for a moment.
+func _batter(m: Monster) -> void:
+	m.battered += 1
+	if m.battered >= Tuning.i("raid", "shield_blows"):
+		m.battered = 0
+		m.surprise_ms = maxi(m.surprise_ms, Tuning.i("raid", "shield_open_ms"))
 
 
 func _monster_hurt(m: Monster, from: Vector2i, how: Dictionary) -> void:

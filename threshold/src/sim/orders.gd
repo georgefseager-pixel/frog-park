@@ -42,7 +42,7 @@ func _remember(hero: int) -> void:
 ## real holes count.
 func mind_walls(planning: bool) -> void:
 	for d in nav.map.doors:
-		if d.wall and world.door_open[d.id] == 0:
+		if (d.wall or d.cracked) and world.door_open[d.id] == 0:
 			if planning and _is_marked(d.id):
 				nav.plan_through(d)
 			else:
@@ -50,6 +50,8 @@ func mind_walls(planning: bool) -> void:
 
 
 func _is_marked(door: int) -> bool:
+	if nav.map.doors[door].cracked:
+		return world.heroes.any(func(h: Hero) -> bool: return h.is_alive() and h.plan.crossing(nav.map.doors[door]) >= 0)
 	for h in world.heroes:
 		if h.is_alive():
 			for n in h.plan.nodes:

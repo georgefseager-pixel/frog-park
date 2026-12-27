@@ -491,5 +491,43 @@
       "hero_died": "toll",
       "monster_died": "poof"
     }
+  },
+  "raid": {
+    "kegs": 2,
+    "listen_ms": 900,
+    "listen_mm": 7000,
+    "creep_from_mm": 2500,
+    "stagger_ms": 220,
+    "throw_first_ms": 900,
+    "after_blast_ms": 150,
+    "charge_mm": 4200,
+    "charge_mm_s": 3800,
+    "charge_clear_mm": 120,
+    "beat_rest_ms": 2600,
+    "seen_pct": 88,
+    "flag_gap_mm": 750,
+    "fight_on_ms": 3500,
+    "breach_ms": 4000,
+    "badly_hurt": 2,
+    "slow_speed": 0.4,
+    "slow_ms": 1100,
+    "treasure": 4,
+    "guards": 11,
+    "guards_a_win": 2,
+    "most_guards": 19,
+    "shield_blows": 2,
+    "shield_open_ms": 1200,
+    "two_doors_ms": 400
+  },
+  "stroke": {
+    "sample_mm": 110,
+    "door_cost": 1.2,
+    "cracked_cost": 5,
+    "round_ratio": 1.7,
+    "round_slack_mm": 1600,
+    "slip_mm": 1800,
+    "on_door_mm": 300,
+    "slide_step_mm": 60,
+    "spur_mm": 900
   }
 }

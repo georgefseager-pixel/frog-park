@@ -14,6 +14,8 @@ var iron: bool
 var locked: bool
 ## A cracked stretch of wall. Only a Barbarian or an ogre gets through, and they leave a hole.
 var wall: bool
+## A cracked wall round a building. Only powder gets through, but anybody can carry it.
+var cracked: bool
 ## Where a hero stands on either side. Every path through goes straight from one to the other.
 var front: Vector2i
 var back: Vector2i

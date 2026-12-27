@@ -4,6 +4,10 @@ extends RefCounted
 
 var pos: Vector2i
 var wp: Waypoint
+## Put there for lining up at this door, not drawn by anybody. Or -1.
+var auto: int = -1
+## Drawn, but its waypoint was only lent for this door. Or -1.
+var lent: int = -1
 
 
 static func at(p: Vector2i, w: Waypoint = null) -> PathNode:
@@ -14,4 +18,7 @@ static func at(p: Vector2i, w: Waypoint = null) -> PathNode:
 
 
 func copy() -> PathNode:
-	return PathNode.at(pos, wp.copy() if wp != null else null)
+	var n := PathNode.at(pos, wp.copy() if wp != null else null)
+	n.auto = auto
+	n.lent = lent
+	return n

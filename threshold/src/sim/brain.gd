@@ -348,6 +348,14 @@ static func _go_home(w: World, m: Monster, t: Tuning) -> void:
 		_walk_to(w, m, m.home, m.kind.walk_mm_s, t)
 	elif m.facing != m.home_facing:
 		m.facing = Angles.turn(m.facing, m.home_facing, m.kind.turn_per_step)
+	elif not m.beat.is_empty():
+		m.beat_ms -= t.step_ms
+		if m.beat_ms <= 0:
+			m.beat_ms = Tuning.i("raid", "beat_rest_ms")
+			m.beat_at = (m.beat_at + 1) % m.beat.size()
+			m.home = m.beat[m.beat_at]
+			m.home_facing = Angles.of(m.home - m.pos)
+			m.way.clear()
 
 
 static func _turn_to(m: Monster, p: Vector2i) -> void:

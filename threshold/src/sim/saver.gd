@@ -11,7 +11,9 @@ const SKIP: Dictionary[String, Array] = {
 	"Ground": ["map"],
 	"Orders": ["world", "nav"],
 	"Session": ["map", "nav", "world", "orders", "state"],
+	"RaidSession": ["map", "nav", "world", "orders", "state", "just_cleared"],
 	"Run": ["session"],
+	"Raid": ["session"],
 }
 
 
@@ -48,8 +50,8 @@ static func session_to_data(s: Session) -> Dictionary:
 	}
 
 
-static func session_from_data(d: Dictionary) -> Session:
-	var s := Session.new(FloorMap.new(d["map"]))
+static func session_from_data(d: Dictionary, kind: GDScript = Session) -> Session:
+	var s: Session = kind.new(FloorMap.new(d["map"]))
 	# The party can be a hero short, or have been dealt cards since.
 	s.world.heroes.clear()
 	s.world.monsters.clear()
