@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { begin, chatOf, lines, mine, TURN } from '../src/sim/chat';
+import { begin, chatOf, lines, mine, TURN , recall } from '../src/sim/chat';
 import { F, LEVELS } from '../src/sim/level';
 import type { PowerId } from '../src/sim/powers';
 import { load, Recorder } from '../src/sim/replay';
@@ -39,7 +39,7 @@ describe('Talk him down', () => {
     for (const h of [{ hid: 5 }, { box: true }, { sham: 5 }]) { const w = at(0); Object.assign(w.hero, h); expect([h, inReach(w, 'talk', w.guards[3])]).toEqual([h, false]); }
   });
   it('step out of his sight and it\u2019s over', () => {
-    const w = talk(at(0)); listen(w, 1.5); const hide = (s: number) => { w.hero.hid = s; return listen(w, s); }; hide(0.5); expect(w.chats.length).toBe(1); listen(w, 0.3); const l = hide(1.2); expect(['Hello?', 'Rude.', 'Nobody ever finishes.']).toContain(l.pop()![1]); expect([w.chats.length, w.guards[3].st, armed(w.guards[3])]).toEqual([0, 'calm', true]);
+    const w = talk(at(0)); listen(w, 1.5); const hide = (s: number) => { w.hero.hid = s; return listen(w, s); }; hide(0.5); expect(w.chats.length).toBe(1); listen(w, 0.3); const l = hide(1.2); expect(['Hello?', 'Rude.', 'Nobody ever finishes.', 'I was listening to that.', 'Fine. Go, then.']).toContain(l.pop()![1]); expect([w.chats.length, w.guards[3].st, armed(w.guards[3])]).toEqual([0, 'calm', true]);
   });
   it('anybody who gives up keeps his eyes on you', () => {
     const w = at(0, [[3, 18]]), g = w.guards[3]; Object.assign(g, { st: 'yield', quietT: -7, t: 0 }); for (const x of [16, 20.5, 15]) { w.hero.x = w.hero.px = x; listen(w, 0.05); expect([x, g.st, g.f]).toEqual([x, 'yield', Math.sign(x - g.x)]); }
@@ -56,8 +56,8 @@ describe('Talk him down', () => {
   it('ends if something louder happens, if you wander off, or if he thinks better of it', () => {
     const a = talk(at(0)); listen(a, 1.5); noise(a, 21, F[2], 9, 'crash', -1); step(a, N); expect([a.chats.length, ['curious', 'search'].includes(a.guards[3].st)]).toEqual([0, true]); listen(a, 6); expect(armed(a.guards[3])).toBe(true);
     const b = talk(at(0)); listen(b, 1.5); noise(b, b.hero.x, b.hero.y, 3, 'steps', -1); step(b, N); expect(b.chats.length).toBe(1);
-    const c = talk(at(0)); listen(c, 1.5); c.hero.x = c.hero.px = -20; expect(['Hello?', 'Rude.', 'Nobody ever finishes.']).toContain(listen(c, 1).pop()![1]); expect([c.chats.length, c.guards[3].st]).toEqual([0, 'calm']);
-    const d = talk(at(0)); listen(d, 2.5); Object.assign(d.guards[3], HOT); expect(['I nearly fell for that.', 'Was any of that true?', 'And I was starting to like you!']).toContain(listen(d, 0.2).pop()![1]); expect(d.chats.length).toBe(0);
+    const c = talk(at(0)); listen(c, 1.5); c.hero.x = c.hero.px = -20; expect(['Hello?', 'Rude.', 'Nobody ever finishes.', 'I was listening to that.', 'Fine. Go, then.']).toContain(listen(c, 1).pop()![1]); expect([c.chats.length, c.guards[3].st]).toEqual([0, 'calm']);
+    const d = talk(at(0)); listen(d, 2.5); Object.assign(d.guards[3], HOT); expect(['I nearly fell for that.', 'Was any of that true?', 'And I was starting to like you!', 'You had me there.', 'Nearly. You nearly had me.']).toContain(listen(d, 0.2).pop()![1]); expect(d.chats.length).toBe(0);
     const e = talk(at(0)); listen(e, 1.5); knockOut(e, e.guards[3], true); step(e, N); expect([e.chats.length, e.guards[3].st]).toEqual([0, 'ko']);
   });
   it('he means it: he stays where he is until you tie him up', () => { const w = talk(at(-2)); listen(w, 8); w.hero.x = w.hero.px = 400; w.hero.hid = 99; const x = w.guards[3].x; listen(w, 25); expect([w.guards[3].st, w.guards[3].bare, w.guards[3].x]).toEqual(['yield', true, x]); });
@@ -71,4 +71,9 @@ describe('Talk him down', () => {
     expect([go(0.5).mixed, go(0).mixed, go(-2).rep]).toEqual([true, false, -2]);
   });
   it('one of them can\u2019t be in two conversations', () => { const w = at(0, [[3, 17], [4, 21]]); begin(w, -1, w.guards[3], ['a', 'b', 'c', 'd']); expect([inReach(w, 'talk', w.guards[3]), inReach(w, 'talk', w.guards[4])]).toEqual([false, false]); });
+  it('nobody says the same thing to you twice until they\u2019ve run out, whichever call you\u2019re on', () => {
+    let heard: string[] = []; const got: string[] = []; for (let call = 0; call < 60; call++) { const w = newWorld(LEVELS.mercer(), ['talk'], [], [], 0.5, [], 0, [], heard); w.tick = call * 137; got.push(lines(w, w.guards[call % 3]).join('|')); heard = recall(w); } expect(new Set(got).size).toBe(60);
+    for (const rep of [2, 0, -2]) { const w = newWorld(LEVELS.mercer(), ['talk'], [], [], rep), l: string[] = []; for (let i = 0; i < 50; i++) { w.tick = i * 211; l.push(lines(w, w.guards[3]).join('|')); } expect(new Set(l).size).toBeGreaterThan(rep < 0 ? 38 : 45); }
+  });
+  it('and a replay remembers what you\u2019d heard', () => { const r = new Recorder('mercer', ['talk'], [], [], false, 0, [], 0, [], [], ['t:abc']); r.push(N); expect(load(r.save()).heard).toEqual(['t:abc']); expect(load(Recorder.from(r.save()).save()).heard).toEqual(['t:abc']); });
 });

@@ -1,4 +1,4 @@
-import { ally, unfold, lead, armed, breakPane, clear, cloneWorld, cutFloor, reach, step, linkMen, mindAt, disarm, down, fair, free, fx, gripped, has, kill, knockOut, more, offFlight, soon, noise, openDoor, pierce, ram, ready, roomAt, say, shotLine, smokeSpot, halt, steel, stun, under, upright, type Guard, type World, steadies, toAir, lightAt } from './sim';
+import { ally, unfold, lead, armed, breakPane, clear, cloneWorld, cutFloor, reach, step, linkMen, mindAt, disarm, down, fair, free, fx, gripped, has, kill, knockOut, more, offFlight, soon, noise, openDoor, pierce, ram, ready, roomAt, say, shotLine, smokeSpot, halt, steel, stun, under, upright, type Guard, type World, steadies, toAir, lightAt, persuade } from './sim';
 import { type PowerId } from './powers';
 import { KIT, kitCast, kitTap, stepKit } from './kit';
 import { perform, point, stepFamous } from './famous';
@@ -99,14 +99,14 @@ export function stepWonders(w: World) {
   }
   for (const g of w.guards) if (g.was.laced) { if (!fair(w, g)) g.was.laced = false; else if (g.stair < 0 && g.st !== 'stun' && g.float === 0 && Math.abs(g.x - g.px) > 0.008) { const f = Math.sign(g.x - g.px); g.was.laced = false; fx(w, 'tripped', g.x, g.y - 0.2, f, g.id); ram(w, g, f * 3.6, -1); noise(w, g.x, g.y, 5, 'thud'); } }
   for (const g of w.guards) if (g.row > 0) {
-    const o = w.guards[g.rival]; g.vx = 0; if (g.st !== 'stun' || !o || o.st !== 'stun' || o.row <= 0 || gripped(g) || gripped(o)) { g.row = 0; if (g.st === 'stun') soon(g, 1.2); continue; } const d = o.x - g.x, lead = g.id > o.id, f = Math.sign(d) || g.f; g.f = f; g.t = Math.max(g.t, 0.5);
+    const o = w.guards[g.rival]; g.vx = 0; if (g.st !== 'stun' || !o || o.st !== 'stun' || o.row <= 0 || gripped(g) || gripped(o)) { g.row = 0; g.was.off = false; if (g.st === 'stun') soon(g, 1.2); continue; } const d = o.x - g.x, lead = g.id > o.id, f = Math.sign(d) || g.f; g.f = f; g.t = Math.max(g.t, 0.5);
     if (Math.abs(d) > 0.95) { // first they have to get to each other
       const x = g.x + f * 3 * DT; w.lv.doors.forEach((q, i) => { if (!w.doors[i].open && Math.abs(q.y - g.y) < 0.6 && (q.x - g.x) * f > 0 && Math.abs(q.x - g.x) < 0.8) openDoor(w, i, f, 3); });
       if (free(w, x, g.y - 0.01, 1.7) && under(w, g.x + f * 0.35, g.y)) { g.x = x; g.vx = f * 3; } else if (Math.abs(o.vx) < 0.1 && w.tick % 60 === 0) g.row -= 1; if (Math.abs(d) > 1.6) continue;
     }
     const was = g.row, at = (v: number) => Math.floor(v * 1.9 + (lead ? 0.5 : 0)); g.row = lead ? g.row - DT : Math.max(0.001, g.row - DT); if (was < T.rowTime * 0.55 && at(was) !== at(g.row)) { fx(w, 'slap', o.x, o.y - 1.5, g.f, o.id); noise(w, o.x, o.y, 5, 'scuffle'); }
     if (lead) { const l = [o, g].map((p, i) => ({ p, s: i ? ['To my face, then!', 'After everything!', 'My own mug!'] : ['Who told you that?', 'It was Kevin!', 'It was a joke!'] })), n = Math.floor((T.rowTime - g.row) / 1.15); if (n > 0 && n < 4 && n !== Math.floor((T.rowTime - was) / 1.15)) say(w, l[n % 2].p, l[n % 2].s[(n - 1 + g.id) % 3]); }
-    if (g.row <= 0 && lead) { o.row = 0; fx(w, 'punch', o.x, o.y - 1.5, 1, o.id); knockOut(w, o, false); soon(g, 2); }
+    if (g.row <= 0 && lead) { o.row = 0; fx(w, 'punch', o.x, o.y - 1.5, 1, o.id); knockOut(w, o, false); if (g.was.off) { g.sworn = 1; persuade(w, g, false); pair(w, 'x.shift', g.x, g.y - 1.4); say(w, g, ['Right. I\u2019m going home.', 'I\u2019ve had enough of tonight.', 'They can keep the job.'][g.id % 3]); } else soon(g, 2); }
   }
   for (const g of w.guards) if (g.row > 0 && g.id > g.rival && w.guards[g.rival].row > 0) { // and everyone wants to see
     const o = w.guards[g.rival], c = (g.x + o.x) / 2, n = [0, 0]; for (const p of audience(w, g, o).sort((a, b) => Math.abs(a.x - c) - Math.abs(b.x - c))) {

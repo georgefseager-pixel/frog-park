@@ -207,7 +207,7 @@ export const UPS: Record<string, Up> = {
   'x.moving': { p: 'tele', and: 'haunt', name: 'Interior design', does: 'Your mind can throw furniture, too. It goes for the nearest man.' },
   'x.waste': { p: 'drain', and: 'raise', name: 'Waste not', does: 'Men you drain get up and fight for you.', lethal: 'Lethal' },
   'x.doll': { p: 'link', and: 'drain', name: 'Voodoo doll', does: 'The next hit meant for you lands on the men you\u2019ve linked.' },
-  'x.snatch': { p: 'soul', and: 'mind', name: 'Body snatcher', does: 'Fly your ghost into a man to possess him. Uses a Possession.' },
+  'x.snatch': { p: 'soul', and: 'mind', name: 'Body snatcher', does: 'Your ghost can possess a man it\u2019s next to. Uses a Possession.' },
   'x.pin': { p: 'voice', and: 'hush', name: 'Pin drop', does: 'Throw your voice while you\u2019re hushed and the whole building hears it.' },
   'x.catch': { p: 'hex', and: 'link', name: 'Catching', does: 'Anyone who gets close to a frog turns into one.' },
   'x.bed': { p: 'shadow', and: 'peek', name: 'Under the bed', does: 'Shadow step straight into the furniture and wait for someone. Uses a Peekaboo.' },
