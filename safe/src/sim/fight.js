@@ -39,7 +39,7 @@ export class Fight {
   get up() { return this.s.units.filter(u => u.side === 'squad' && u.state === 'ok'); }
   get moths() { return this.s.units.filter(u => u.side === 'moth' && u.state === 'ok'); }
   get civs() { return this.s.units.filter(u => u.side === 'civ' && u.state === 'ok'); }
-  taken(except) { return new Set(this.s.units.filter(u => u !== except && (u.state === 'ok' || u.state === 'down')).map(u => this.field.i(u.x, u.z))); }
+  taken(except) { return new Set(this.s.units.filter(u => u !== except && (u.state === 'ok' || u.state === 'down')).map(u => this.field.i(u.x, u.z)).concat(except?.side === 'moth' && this.hold || [])); }
   free(x, z, who = {}) {   // the closest empty tile to a spot
     let best = null, bd = 1e9; for (let cz = 0; cz < this.field.h; cz++) for (let cx = 0; cx < this.field.w; cx++) { const d = Math.hypot(cx - x, cz - z); if (d < bd && this.field.standAt(cx, cz) === 0 && !this.at(cx, cz)) { bd = d; best = [cx, cz]; } } return best;
   }
@@ -135,25 +135,23 @@ export class Fight {
   // Walks a path one tile at a time, because seeing something or being shot at can happen on the way.
   walk(u, path, opt = {}) {
     const fresh = seen => ({ t: 'move', id: u.id, path: [[u.x, u.z]], vis: [], foes: [], seen: [seen], how: opt.how || 'run' }); let leg = fresh(u.side !== 'moth' || this.visible(u)); this.ev.push(leg);
-    let stopped = false;
     const cut = () => { leg = fresh(leg.seen[leg.seen.length - 1]); this.ev.push(leg); };
     u.brace = false;
-    for (const [x, z] of path) {
-      if (this.at(x, z) && this.at(x, z) !== u) break;
+    for (let k = 0; k < path.length; k++) {
+      const [x, z] = path[k]; if (this.at(x, z) && this.at(x, z) !== u) break;
       if (u.side === 'moth' && this.field.standAt(x, z) < 0) { const p = this.field.propAt(x, z); if (p < 0) break; this.field.smash(p); this.ev.push({ t: 'smash', prop: p }); cut(); }
       u.x = x; u.z = z; leg.path.push([x, z]);
       if (u.side === 'squad') { this.look(); leg.vis.push([...this.s.vis]); leg.foes.push(this.inView().map(m => m.id)); leg.seen.push(true); }
       else leg.seen.push(this.visible(u));
       const n = this.ev.length;
       if (!opt.quiet) this.reactions(u);
-      const met = u.side === 'squad' && this.notice();
+      // Seeing something new doesn't stop anybody: it scatters, keeping out of the way, and they finish the move.
+      if (u.side === 'squad' && u.state === 'ok') { this.hold = path.slice(k + 1).map(([a, b]) => this.field.i(a, b)); this.notice(); this.hold = null; }
       if (this.ev.length > n) cut();
       if (u.state !== 'ok' || this.s.over) break;
-      if (met) { stopped = true; break; }   // you see something new, you stop
     }
     this.ev = this.ev.filter(e => e.t !== 'move' || e.path.length > 1);
     if (u.side === 'squad' && u.state === 'ok') this.rescue(u);
-    return stopped;
   }
   reactions(u) {
     const foes = u.side === 'squad' ? this.moths : this.up;
@@ -195,7 +193,7 @@ export class Fight {
     const r = this.range(u), i = this.field.i(x, z), c = r.cost.get(i); if (!c || u.ap < 1 || u.state !== 'ok') return [];
     const n = c <= def(u).move + 0.01 ? 1 : 2; if (n > u.ap) return [];
     this.spend(u, n);
-    if (this.walk(u, r.path(i).slice(1)) && n === 2 && r.cost.get(this.field.i(u.x, u.z)) <= def(u).move + 0.01) { u.ap++; this.ev.push({ t: 'status', id: u.id, what: 'refund' }); }
+    this.walk(u, r.path(i).slice(1));
     this.after(u); return this.done();
   }
   shoot(u, t) { if (!this.can(u, 'fire') || !this.targets(u).includes(t)) return []; this.fire(u, t); this.spend(u, 1, true); this.after(u); return this.done(); }

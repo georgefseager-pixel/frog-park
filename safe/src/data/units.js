@@ -7,7 +7,7 @@ export const SQUAD = {
     bio: 'First through every door. Has been written up eleven times and has kept all eleven.',
   },
   frog: {
-    callsign: 'Frog', name: 'Freddie', full: 'Name pending', role: 'Marksman', color: '#7ee04a', cast: true,
+    callsign: 'Frog', name: 'Freddie', full: 'Freddie Fraygill', role: 'Marksman', color: '#7ee04a', cast: true,
     hp: 6, move: 5, aim: 80, weapon: 'rifle', powers: ['leap', 'after'],
     passive: { id: 'vantage', name: 'Vantage', text: 'Hits harder from high ground: 1 more damage, 10 more aim.' },
     bio: "The General's son. Everybody was ready to hate him, and then they saw him shoot.",

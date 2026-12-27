@@ -41,9 +41,13 @@ test('the bus: only a leap gets a person on top, and height helps', () => {
 test('a move costs one action, or two if it is a long one', () => {
   const F = fight(flat()), u = F.squad[1]; F.move(u, 4, 8); assert.equal(u.ap, 1); assert.deepEqual(F.move(u, 4, 1), []); F.move(u, 4, 4); assert.equal(u.ap, 0);
 });
-test('spotting a new pod stops you, and gives back the action you had not used', () => {
+test('spotting a new pod does not stop you: it scatters and you finish the move', () => {
   const wall = Array.from({ length: 13 }, (_, x) => box(x, 7, 1.6)), F = fight(flat({ props: wall }), [['duster', 9, 4, false]]), u = F.squad[0]; u.x = 11; u.z = 11; F.look();
-  const ev = F.move(u, 13, 3); assert.ok(ev.some(e => e.t === 'reveal')); assert.ok(F.moths[0].awake); assert.ok(u.z > 3);
+  const ev = F.move(u, 13, 3); assert.ok(ev.some(e => e.t === 'reveal')); assert.ok(F.moths[0].awake); assert.deepEqual([u.x, u.z], [13, 3]); assert.ok(ev.filter(e => e.t === 'move' && e.id === u.id).length === 2, 'the walk is told in two parts, either side of the contact');
+});
+test('in whole fights, everybody still standing always gets where they were sent', () => {
+  let moves = 0, met = 0; for (let n = 1; n <= 60; n++) { const F = Fight.begin(STREET, n * 31), real = F.move.bind(F); F.move = (u, x, z) => { const ev = real(u, x, z); if (ev.length) { moves++; if (ev.some(e => e.t === 'reveal')) met++; if (u.state === 'ok') assert.deepEqual([u.x, u.z], [x, z], `seed ${n * 31}`); } return ev; }; while (!F.s.over && F.s.turn < 40) { playTurn(F); F.endTurn(); } }
+  assert.ok(moves > 500 && met > 60, `${moves} moves, ${met} contacts`);
 });
 test('shooting uses ammo and ends the turn; a miss makes the next shot easier', () => {
   const F = fight(flat(), [['atlas', 2, 6]]), u = F.squad[0], m = F.moths[0], before = F.odds(u, m).hit; F.rand = () => 0.999; F.shoot(u, m);

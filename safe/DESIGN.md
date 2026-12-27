@@ -19,16 +19,17 @@ A test for any new line or picture: would it hold up for somebody who had never 
 
 ## The name
 
-**Open.** What S.A.F.E. stands for:
+**Special Assault Force Echo.** George chose "Special Assault"; the rest is my suggestion and can still change. Echo is the radio word for E, so it sounds like a real unit, and it leaves a question hanging: what happened to Alpha, Bravo, Charlie and Delta? That could stay a dark little detail or grow into the story.
+
+Others that start the same way:
 
 | Option | Why |
 |---|---|
-| **Special Assault and First-response Executive** (my pick) | Sounds like the Special Operations Executive, the real wartime outfit. Slightly pompous, very British. |
-| Strategic Armed Force for Emergencies | Plain and believable. |
-| Specialist Anomalous Threats, Field Executive | Closest to what they do, but the letters don't quite fit. |
-| Section for Anomalous and Feral Entities | Drier, more civil service. |
+| Special Assault and Forced Entry | What a breaching team really does. Very SWAT. |
+| Special Assault Force, Extraordinary | Closer to the superhero side. |
+| Special Assault and Field Extraction | They go in, and they bring people out. |
 
-There's also a meaning that could sit under any of them and never be explained: **Stuffed Animals Fighting Evil**. It could turn up once, very late, somewhere easy to miss.
+There's also a meaning that could sit underneath and never be explained: **Stuffed Animals Fighting Evil**. It could turn up once, very late, somewhere easy to miss.
 
 The badge is a shield with a stitched seam. Stitching can be the quiet motif throughout: on uniforms, on the base's walls, in how wounds are treated.
 
@@ -38,7 +39,7 @@ George builds the cast. Nobody gets added, named or characterised without him.
 
 | | Rabbit | Frog |
 |---|---|---|
-| **Name** | Rae | **Open**, see below |
+| **Name** | Rae | Freddie Fraygill |
 | **Toy** | Rae Rabbit: a violent toddler who shouts her own name | Friggle Fraggle: a polite, gentlemanly spring-green frog |
 | **Character** | Alt, abrasive, quick to anger | Eton, a general's son, arrogant, and maddeningly good at his job |
 | **Role** | Breacher. Gets close and stays there. | Marksman. High ground and long shots. |
@@ -47,12 +48,6 @@ George builds the cast. Nobody gets added, named or characterised without him.
 | **Powers** | **Bolt** (a free run) and **Thump** (stamps the road apart) | **Leap** (over anything, onto roofs) and **After you** (gives up an action so a teammate gets one) |
 | **Always on** | **Seeing red**: her first kill each turn gives her an action back | **Vantage**: better from high ground |
 | **The toy in it** | When she bolts, somebody shouts "RAE!" down the radio after her. | His best power is good manners. |
-
-**Name ideas for Frog.** The callsign can stay Frog whichever wins.
-
-- **Freddie Fairfax**: easy to say, believable, and what the game uses for now ("Freddie").
-- **Fitz Farquhar-Gale**: double-barrelled, a bit much, which may be right.
-- **Frederick Fraygill**: nearest to the toy's own name.
 
 **Three** and **Four** are stand-ins, a guardian and a field tech, with their visors down because nobody has been cast behind them. Their powers can go to anybody, or be thrown away.
 
@@ -77,7 +72,7 @@ This part is built. All the numbers live in `src/data/`, so they're quick to cha
 
 - **Turns.** Everybody on your side goes, then everything on theirs. Each person has 2 actions. Moving costs 1 (blue tiles) or 2 (amber tiles). Firing ends that person's turn.
 - **Cover.** Low cover takes 20 off a shot's chance, high cover takes 40, and bracing takes off 20 more. It only works from the side it's on. Get round it and the shot is likelier to be critical.
-- **Seeing.** People see 10 tiles, round corners but not through walls. Spotting something stops you in your tracks and gives back an action you haven't used.
+- **Seeing.** People see 10 tiles, round corners but not through walls. When you spot something new it scatters for cover, and then you finish your move.
 - **Overwatch.** Hold your shot for the first thing that moves.
 - **High ground.** 15 better aim. The bus and the van roof both count.
 - **Destruction.** Blasts and big moths break low cover for good.
@@ -88,7 +83,7 @@ A test player that is sensible but not clever wins about 4 fights in 5 and loses
 
 ## The monsters
 
-**Open.** I needed something to fight, so these are placeholders with a reason behind them: **moths**. The idea is that everything threatening the city is something that threatens a stuffed toy, played completely straight. They come at night, they come to the light, and they eat what the city is made of.
+The moths are staying **as placeholders for now**. There is a reason behind them, if it's ever useful: everything threatening the city is something that threatens a stuffed toy, played completely straight. They come at night, they come to the light, and they eat what the city is made of.
 
 | Moth | What it does | What it makes you do |
 |---|---|---|
@@ -97,7 +92,7 @@ A test player that is sensible but not clever wins about 4 fights in 5 and loses
 | **Atlas** | Huge, armoured, walks through low cover | Focus fire, keep moving |
 | **Clutch** | Hatches more grubs until destroyed | Push forward |
 
-If you like the idea, the rest of the household is waiting: the washing machine (a flood, drowned things), the dog (one enormous animal, never seen whole), scissors, damp and mould, the hoover, the charity shop bag. If you don't, swapping them out only means new models and a page of numbers.
+If the idea sticks, the rest of the household is waiting: the washing machine (a flood, drowned things), the dog (one enormous animal, never seen whole), scissors, damp and mould, the hoover, the charity shop bag. If it doesn't, swapping them out only means new models and a page of numbers.
 
 Being drawn to light could also become a rule: shoot out a street lamp to hide, or throw a flare to pull them away.
 
@@ -125,7 +120,7 @@ Almost a small life sim. Between sirens you move people around a building and th
 | | What it adds | What it needs from George |
 |---|---|---|
 | **1. One street** (now) | One full fight on one map, 4 fighters, 8 powers, 4 enemies, rescues, placeholder art, sound, saving | Is it fun? Is it too hard, too easy, too slow? |
-| **2. A run of fights** | Maps that change each time, 3 or 4 kinds of mission, wounds that last, permadeath, a random starting squad, more monsters | A yes or no on moths |
+| **2. A run of fights** | Maps that change each time, 3 or 4 kinds of mission, wounds that last, permadeath, a random starting squad, more monsters | What the real monsters are, if not moths |
 | **3. The base, first version** | One building, people wandering about off duty, training, healing, building kit, the siren | How much control, and what rooms |
 | **4. Cast and story** | The real squad, their voices and scenes, a reason for all of it | The cast sheets, and the story |
 | **5. Depth** | Friendships and grudges, traits, equipment trees, bosses, an ending | What the ending should be |
@@ -143,8 +138,7 @@ Phases 4 and 6 can move earlier once the cast exists. The street, cars and build
 ## Questions, most useful first
 
 1. How did the street feel to play? Too hard, too slow, anything annoying on the phone?
-2. Moths, yes or no?
-3. Who are Three and Four?
-4. What's Frog's name?
-5. What does S.A.F.E. stand for?
-6. How hands-on should the base be?
+2. Who are Three and Four?
+3. Special Assault Force Echo: does it stay?
+4. How hands-on should the base be?
+5. What are the real monsters? (No hurry. Moths will do until then.)
