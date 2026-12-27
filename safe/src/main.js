@@ -1,4 +1,4 @@
-import { Stage } from './view/stage.js'; import { buildCity } from './view/city.js'; import { STREET } from './data/street.js'; import { Fight } from './sim/fight.js'; import { Hud } from './ui/hud.js'; import { Game } from './ui/game.js'; import { Screens } from './ui/screens.js'; import { Run } from './sim/run.js'; import { makeLevel } from './sim/mapgen.js'; import { DISTRICTS } from './data/districts.js'; import { Sound } from './ui/sound.js'; import { looks } from './view/heads.js';
+import { Stage } from './view/stage.js'; import { buildCity } from './view/city.js'; import { STREET } from './data/street.js'; import { Fight } from './sim/fight.js'; import { Hud } from './ui/hud.js'; import { Game } from './ui/game.js'; import { Screens } from './ui/screens.js'; import { Run } from './sim/run.js'; import { makeLevel } from './sim/mapgen.js'; import { DISTRICTS } from './data/districts.js'; import { Sound } from './ui/sound.js'; import { looks } from './view/heads.js'; import { fetchPictures } from './ui/portraits.js';
 
 const BUILD = window.BUILD || 'dev', $ = id => document.getElementById(id), canvas = $('c'), snd = new Sound(), hud = new Hud($('hud'), snd), screens = new Screens($('screens'), snd); let stage, city, game = null, R = null, attract = true, paused = false;
 const dock = document.querySelector('.dock'), topBar = document.querySelector('.top');
@@ -64,7 +64,7 @@ function frame(now) { requestAnimationFrame(frame); if (!ready) return; if (scre
 async function load() {
   const note = $('note'); try {
     await Promise.all(['700 20px "Barlow Condensed"', '600 20px "Barlow Condensed"', '500 20px "Barlow Condensed"', '20px "Saira Stencil One"'].map(f => document.fonts.load(f).catch(() => {}))); note.textContent = 'Building the street'; await new Promise(r => setTimeout(r, 30));
-    stage = new Stage(canvas); stage.thunder = () => { if (game) snd.thunder(); }; build(STREET); Object.assign(stage.view, { x: 9.5, z: 15, dist: 46, tilt: 0.55 }); await Promise.race([looks(), new Promise(r => setTimeout(r, 1500))]); ready = true; last = performance.now(); requestAnimationFrame(frame); toTitle(); cover.classList.add('off');
+    stage = new Stage(canvas); stage.thunder = () => { if (game) snd.thunder(); }; build(STREET); Object.assign(stage.view, { x: 9.5, z: 15, dist: 46, tilt: 0.55 }); await Promise.race([looks(), new Promise(r => setTimeout(r, 1500))]); ready = true; last = performance.now(); requestAnimationFrame(frame); toTitle(); cover.classList.add('off'); fetchPictures();
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload(); });
   } catch (e) { console.error(e); note.textContent = "This phone's browser couldn't start the 3D view. Reload the page to try again. (" + (e.message || e) + ')'; }
 }
