@@ -150,9 +150,13 @@ function rolled(w: World) {
   const k = Math.min(1, q.swt / q.swd), e = k * k * (3 - 2 * k), x = h.x, y = h.y; h.x = q.swx + (X - q.swx) * e; h.y = q.swy + (Y - q.swy) * e - Math.sin(k * Math.PI) * 1.7; h.vx = (h.x - x) / DT; h.vy = (h.y - y) / DT; if (k < 1) return;
   q.sw = 0; Object.assign(h, { st: 'ground', x: X, y: Y, vx: 0, vy: 0, t: 0, h: 1.1, peak: Y, inv: 0.9, leapt: false }); fx(w, 'thrown', h.x, h.y - 0.8, h.wounds);
 }
+/** Into the road, with traffic coming. If you'd nothing to do with putting him out, it isn't on you. */
+function mown(w: World, g: Guard) {
+  const mine = !down(g) || g.by > 0; g.helm = false; g.tied = false; g.frog = 0; g.stair = -1; kill(w, g, 'road', mine); if ((g.st as string) === 'dead') { if (mine) w.stats.mown++; } else if (upright(g)) knockOut(w, g, false, mine);
+}
 function onRoad(w: World, r: Road, dt: number) {
   const h = w.hero, p = w.place!; if (h.st === 'dead' && h.y > TAR - 0.1 && !p.left) { p.left = true; h.vx = 0; }
-  for (const g of w.guards) if (g.y > TAR - 0.15 && g.st !== 'away' && g.gone <= 0 && g.st !== 'pinned' && g.st !== 'held' && Math.abs(g.x) < 220) { if (upright(g)) knockOut(w, g, false); g.found = true; g.x -= ROAD * dt; } // nobody who comes off keeps up
+  for (const g of w.guards) if (g.y > TAR - 0.15 && g.st !== 'away' && g.gone <= 0 && g.st !== 'pinned' && g.st !== 'held' && Math.abs(g.x) < 220) { if (g.st !== 'dead') mown(w, g); g.found = true; g.x -= ROAD * dt; } // nobody who comes off keeps up
   const n = r.bridges.findIndex((q) => p.t < q); if (n >= 0 && p.go && r.bridges[n] - p.t < 2.6 && p.warned !== n && !w.over) { p.warned = n; if (!w.ghost) fx(w, 'horn', h.x, h.y); const g = w.guards.find((o) => upright(o) && o.st !== 'stun' && minds(w, o) && o.y - 1.7 < r.ceil && roomAt(w.lv, o.x, o.y - 0.8) < 0); if (g && !w.ghost) say(w, g, 'Bridge!'); } heads(w);
   if (p.sw || p.left || w.over || h.st === 'dead') return; if (h.haste <= 0 && h.st !== 'fly' && h.y > TAR - 0.06 && (h.st !== 'air' || h.vy >= 0)) return spilled(w);
   if (h.y - h.h < r.ceil && h.phase <= 0 && h.tiny <= 0 && roomAt(w.lv, h.x, h.y - 0.8) < 0 && h.y > r.ceil - 1.2 && bridgeAt(w.lv, p.t, h.x) < 0.02) spilled(w, true);

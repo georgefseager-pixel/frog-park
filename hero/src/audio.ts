@@ -124,6 +124,7 @@ export class Sound {
       case 'blast2': this.o('sine', 200, 50, 0.3, 0.6); this.n(0.25, 'bandpass', 600, 1800, 0.5); break;
       case 'field': this.o('sine', 220, 440, 0.5, 0.2); this.o('sine', 330, 660, 0.6, 0.12); break;
       case 'slam': this.o('sine', 100, 24, 0.7, 1); this.n(0.4, 'lowpass', 1400, 80, 0.9); break;
+      case 'road': this.o('triangle', 90, 26, 0.5, 0.85); this.n(0.3, 'lowpass', 1100, 120, 0.8); this.o('sawtooth', 392, 330, 0.7, 0.13, 0.08); this.o('sawtooth', 494, 415, 0.7, 0.11, 0.08); break;
       case 'drown': this.n(0.5, 'lowpass', 700, 160, 0.5); for (let i = 0; i < 6; i++) this.o('sine', 260 + r * 90 + i * 40, 420 + i * 60, 0.07, 0.12, 0.25 + i * 0.11); break;
       case 'burn': this.n(0.5, 'highpass', 2500, 900, 0.4); break;
       case 'pick': this.o('triangle', 440, 587, 0.08, 0.12); break;

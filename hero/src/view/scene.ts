@@ -75,7 +75,7 @@ export const KINDS: Record<Kind, string> = { gun: 'Gunman', thug: 'Thug', shot: 
 const rig = (cone = 0, up = 0): Rig => { const p = pose(); return { p, b: body(p), v: 0, ph: 0, cone, tilt: 0, up, limp: new Limp(), jar: 0 }; };
 /** What a pigeon won't sit still for, and from how far off. */
 /** Blows. Dealt while everything's stopped, they wait. */
-const LANDS = new Set(['pounce', 'punch', 'ko', 'sleep', 'kill', 'crush', 'shotdead', 'burn', 'shatter', 'zapped', 'clonk', 'bonk']), HARD = ['sleep', 'punch', 'zapped', 'clonk', 'bonk', 'pounce', 'ko', 'crush', 'shotdead', 'kill', 'burn', 'shatter'];
+const LANDS = new Set(['pounce', 'punch', 'ko', 'sleep', 'kill', 'crush', 'road', 'shotdead', 'burn', 'shatter', 'zapped', 'clonk', 'bonk']), HARD = ['sleep', 'punch', 'zapped', 'clonk', 'bonk', 'pounce', 'ko', 'crush', 'road', 'shotdead', 'kill', 'burn', 'shatter'];
 type Fx = Extract<Ev, { k: 'fx' }>;
 /** Things you'd go and look into. */
 /** Somebody they'd know anywhere. */
@@ -312,7 +312,7 @@ export class Scene {
         const h = w.hero, m = w.guards[e.g ?? -1], near = m && Math.hypot(h.x - m.x, h.y - m.y) < 2.6, vx = near ? h.vx || h.f * 4 : m?.vx || 1, vy = near ? h.vy : m?.vy ?? 0, k = Math.min(1.25, 0.5 + v / 26), y = near && m ? clamp(h.y - (Math.abs(vy) > Math.abs(vx) ? 0.2 : 0.95), m.y - 1.6, m.y - 0.6) : e.y; this.pow(near ? lerp(h.px, e.x, 0.7) : e.x, y, k, Math.atan2(vy, vx)); this.shake(Math.sign(vx) * 0.24 * k, clamp(vy * 0.02, -0.08, 0.16)); this.mount.push(0.045 * k * T.shake); this.burst('dust', 6, e.x, y, vx * 0.5, -0.6, 3, 0.1, 0.35, f); }
       if (e.name === 'punch') { const m = this.rigs[e.g ?? -1], o = w.guards[e.g ?? -1]; if (m && o) { if (o.st === 'pinned' || w.hero.st === 'pin') this.fist++; this.blow = 0; const q = Math.sign(w.hero.f * o.f) || 1; jolt(m.b, 'head', q * 9, -2); jolt(m.b, 'neck', q * 4, 0); } else { jolt(this.hero.b, 'head', -8, -2); jolt(this.hero.b, 'neck', -5, 0); } const d = m && o ? Math.sign(o.x - w.hero.x) || w.hero.f : -w.hero.f, low = !!o && o.st === 'pinned'; this.pow(e.x, e.y, 0.46, low ? 1.2 : d > 0 ? -0.2 : Math.PI + 0.2); this.burst('wet', 5, e.x, e.y, d * 6, -2, 2.4, 0.045, 0.5, f); this.shake(low ? 0 : d * 0.08, low ? 0.07 : 0.02); }
       // blood means dead, however it happened, and nothing else
-      if (['kill', 'crush', 'shotdead', 'burn', 'shatter'].includes(e.name)) { const m = this.rigs[e.g ?? -1], b = m?.limp.blow, by = e.name === 'shotdead' && b ? b.y : e.y, d = b ? Math.sign(b.vx) : 0; this.pow(e.x, by, 0.72, d ? Math.atan2(b!.vy, b!.vx) : null); this.burst('drop', 16, e.x, by, d * 4, -2.5, 4.5, 0.055, 0.9, f); this.shake(d * 0.14, 0.12); this.mount.push(0.03 * T.shake); if (m) m.blood = 0; else this.pool(e.x, f, 0.55); }
+      if (['kill', 'crush', 'road', 'shotdead', 'burn', 'shatter'].includes(e.name)) { const m = this.rigs[e.g ?? -1], b = m?.limp.blow, by = e.name === 'shotdead' && b ? b.y : e.y, d = b ? Math.sign(b.vx) : 0; this.pow(e.x, by, 0.72, d ? Math.atan2(b!.vy, b!.vx) : null); this.burst('drop', 16, e.x, by, d * 4, -2.5, 4.5, 0.055, 0.9, f); this.shake(d * 0.14, 0.12); this.mount.push(0.03 * T.shake); if (m) m.blood = 0; else this.pool(e.x, f, 0.55); }
       if (e.name === 'blood') { this.burst('drop', 9, e.x, e.y, v * 4, -1, 2.5, 0.05, 0.8, f); }
       if (e.name === 'iced') { this.burst('spark', 22, e.x, e.y, 0, -1, 5, 0.08, 0.7, f); this.burst('dust', 12, e.x, e.y, 0, -0.5, 3, 0.2, 0.6, f); }
       if (e.name === 'slide') this.burst('dust', 1, e.x + (Math.random() < 0.5 ? -0.23 : 0.23), e.y, 0, -0.5, 0.5, 0.04, 0.3, f);
@@ -397,7 +397,7 @@ export class Scene {
   private gdt = 0;
   /** Nobody's running him: let him fall, and see what he hits on the way. */
   private crumple(w: World, r: Rig, q: Thing & { f: number; st: string }, x: number, y: number, gdt: number, o: Ways & { bulk?: number; size?: number; first?: boolean; id?: number } = {}) {
-    const l = r.limp, sea = w.lv.out?.sea, { bulk = 1, size = 1, id = 0 } = o; if (!l.rag) { if (o.first) { l.lying(q, { boxes: around(w, x, y) }, q.f, id, bulk, size); if (q.st === 'dead') r.blood = 1; } else { const o2 = l.blow, sp = Math.hypot(q.vx, q.vy), k2 = o2?.k ?? ''; if (!r.bald && (sp > 4 || ['punch', 'boom', 'ride', 'stamp', 'crush'].includes(k2))) { const vx = q.vx || o2?.vx || 0; r.pop = [clamp(vx * 0.45, -5, 5), -2.6 - Math.min(3.4, sp * 0.22)]; } l.fall(w, r.b, r.p, q, x + (r.at?.dx ?? 0), y + (r.at?.dy ?? 0), Math.cos(r.th ?? (q.f < 0 ? Math.PI : 0)), bulk, size, id); } this.face(r, l.rag!.f, 9); }
+    const l = r.limp, sea = w.lv.out?.sea, { bulk = 1, size = 1, id = 0 } = o; if (!l.rag) { if (o.first) { l.lying(q, { boxes: around(w, x, y) }, q.f, id, bulk, size); if (q.st === 'dead') r.blood = 1; } else { const o2 = l.blow, sp = Math.hypot(q.vx, q.vy), k2 = o2?.k ?? ''; if (!r.bald && (sp > 4 || ['punch', 'boom', 'ride', 'stamp', 'crush', 'road'].includes(k2))) { const vx = q.vx || o2?.vx || 0; r.pop = [clamp(vx * 0.45, -5, 5), -2.6 - Math.min(3.4, sp * 0.22)]; } l.fall(w, r.b, r.p, q, x + (r.at?.dx ?? 0), y + (r.at?.dy ?? 0), Math.cos(r.th ?? (q.f < 0 ? Math.PI : 0)), bulk, size, id); } this.face(r, l.rag!.f, 9); }
     const up = sea !== undefined && q.st === 'dead' && wet(w, x, y - 0.05) ? this.out.swell(sea, x) : undefined; r.at = undefined; const t = l.go(w, r.b, r.p, q, x, y, gdt, { ...o, adrift: o.adrift || up !== undefined, wet: up, time: this.time + id }); if (t) this.thud(t);
   }
   /** What he came in. */
@@ -445,7 +445,7 @@ export class Scene {
     const near = Math.abs(h.x - g.x) < 1.8 && Math.abs(h.y - g.y) < 2.4, d = near ? Math.sign(g.x - h.x) || h.f : Math.sign(g.vx) || -g.f;
     if (n === 'pounce') { if (h.st === 'pin' && h.g === g.id) this.hits(id, h.y < g.y - 1 && Math.abs(h.vx) < 4 ? 'stamp' : 'ride', x, y, (Math.abs(h.vx) > 0.5 ? h.vx : h.f) * 1.15, h.vy); else this.hits(id, 'ram', x, y, d * v, -2); }
     else if (n === 'punch') this.hits(id, 'punch', x, y, (near ? h.f : d) * 3, 0); else if (n === 'shotdead') { const b = this.bullet; this.hits(id, 'shot', g.x, b && Math.abs(b.x2 - b.x) > 0.1 ? Math.min(g.y - 0.3, Math.max(g.y - 1.6, b.y + ((g.x - b.x) / (b.x2 - b.x)) * (b.y2 - b.y))) : g.y - 1.2, (b ? Math.sign(b.x2 - b.x) : d) * 7, -0.6); }
-    else if (['sleep', 'zapped', 'crush', 'burn', 'kill', 'ko'].includes(n)) this.hits(id, n, x, y, 0, 0, n === 'sleep' || n === 'zapped');
+    else if (['sleep', 'zapped', 'crush', 'road', 'burn', 'kill', 'ko'].includes(n)) this.hits(id, n, x, y, 0, 0, n === 'sleep' || n === 'zapped');
   }
   private bullet: { x: number; y: number; x2: number; y2: number } | null = null;
   /** Something's hit him. */

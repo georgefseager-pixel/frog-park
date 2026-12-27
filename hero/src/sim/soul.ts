@@ -2,6 +2,7 @@ import { boarded, breakPane, clean, cloneWorld, down, fair as fine, fallen, fast
 import { glass } from './chair';
 import { bolt } from './feats';
 import { pair } from './pairs';
+import { TAR } from './road';
 import { T } from './tuning';
 const DT = 1 / 60;
 /** You, without the rest of you. */
@@ -53,7 +54,7 @@ export const vessel = (w: World): Guard | null => { const q = w.hero.soul; retur
 export function booView(w: World): { pts: [number, number][]; out: number[]; dead: number[] } | null {
   const q = w.hero.soul, g0 = nearest(w); if (!q || !g0) return null; const c = cloneWorld(w), g = c.guards[g0.id], was = new Set(c.guards.filter(down).map((o) => o.id)), pts: [number, number][] = [[g.x, g.y - 0.7]]; c.hero.soul = null; c.hero.inv = 99; c.hero.hid = 99; spook(c, g, away(q, g0));
   for (let i = 0; i < 230; i++) { c.ev.length = 0; flee(c, g); if (g.x > -400) pts.push([g.x, g.y - 0.7]); if (down(g) || (g.boo <= 0 && g.vy < 1)) break; }
-  const l = c.guards.filter((o) => down(o) && !was.has(o.id) && o.x > -500); return { pts, out: l.filter((o) => o.st !== 'dead').map((o) => o.id), dead: l.filter((o) => o.st === 'dead').map((o) => o.id) };
+  if (w.lv.out?.road && g.y > TAR - 0.15) g.st = 'dead'; const l = c.guards.filter((o) => down(o) && !was.has(o.id) && o.x > -500); return { pts, out: l.filter((o) => o.st !== 'dead').map((o) => o.id), dead: l.filter((o) => o.st === 'dead').map((o) => o.id) };
 }
 /** The stick moves the ghost. Your body gets nothing at all. */
 export function drift(w: World, c: Cmd): Cmd {
