@@ -37,7 +37,8 @@ export class Playhouse {
     }
   }
   /** How much of the stage the audience can see. */ private high() { const q = this.lv.show!; return Math.min(SEEN, q.flies.length ? q.stage.y1 - q.flies[0].y - 0.12 : SEEN); }
-  reset() { this.roses = []; this.jolt = this.hop = this.tabs = this.pull = 0; this.said.clear(); this.lid = []; this.lidV = []; this.sway = []; this.thud = []; for (const a of this.cast) a.scared = 0; }
+  private turn = 0;
+  reset() { this.turn = 0; this.roses = []; this.jolt = this.hop = this.tabs = this.pull = 0; this.said.clear(); this.lid = []; this.lidV = []; this.sway = []; this.thud = []; for (const a of this.cast) a.scared = 0; }
 
   // ---------------------------------------------------------------- painted once
   /** What's on, over the door. */
@@ -123,8 +124,9 @@ export class Playhouse {
 
   // ---------------------------------------------------------------- every frame
   draw(w: World, dt: number, t: number, near: (x: number, y: number, m: number) => boolean) {
-    const q = this.lv.show, s = w.show; if (!q || !s) return; this.clock = t; this.jolt = Math.max(0, this.jolt - dt * 0.9); this.hop = Math.max(0, this.hop - dt); this.pull = Math.max(0, this.pull - dt); const st = q.stage; if (near((st.x0 + st.x1) / 2, st.y1 - 2, (st.x1 - st.x0) / 2 + 3)) { this.playing(w, t, dt); }
-    this.sitting(new Draw(this.seated.clear()), w, t, near); if (q.pit && near(q.pit.x0, q.pit.y1, 4)) this.fiddling(w, t); else this.band.clear();
+    const q = this.lv.show, s = w.show; if (!q || !s) return; this.clock = t; this.jolt = Math.max(0, this.jolt - dt * 0.9); this.hop = Math.max(0, this.hop - dt); this.pull = Math.max(0, this.pull - dt); const st = q.stage; /* people sitting still don't need drawing sixty times a second: not all at once, either */ const n = this.turn++, busy = s.clap > 0 || this.jolt > 0 || this.hop > 0;
+    if (n % 2 === 0 || !s.on) { if (near((st.x0 + st.x1) / 2, st.y1 - 2, (st.x1 - st.x0) / 2 + 3)) this.playing(w, t, n && s.on ? dt * 2 : dt); }
+    if (!s.on || n < 1 || n % (busy ? 2 : 4) === 1) this.sitting(new Draw(this.seated.clear()), w, t, near); if (!s.on || n < 1 || n % 4 === 3) { if (q.pit && near(q.pit.x0, q.pit.y1, 4)) this.fiddling(w, t); else this.band.clear(); }
     const L = new Draw(this.live.clear()); this.moving(L, w, t); this.tabs = s.on ? 0 : clamp((s.t - 1.1) / 1.0, 0, 1); if (this.tabs > 0) { const h = this.high(), top = st.y1 - h, k = this.tabs < 0.75 ? (this.tabs / 0.75) ** 2 : 1 - Math.sin(((this.tabs - 0.75) / 0.25) * Math.PI) * 0.035; curtain(L, st.x0, st.x1, top, top + h * k); }
     if (!s.on) for (const o of this.seats) if (o.row === 0 && o.k % 3 === 0 && s.t > 0.8 + rnd(o.k) && near(o.x, o.y, 1)) L.p([o.x + 0.2, o.y - 0.02, o.x + 0.38, o.y - 0.03, o.x + 0.42, o.y - 0.09, o.x + 0.24, o.y - 0.08], 0xe9dcc0, 0.8);
     this.rigging(w, dt, t); this.light(w, t); this.throwing(dt);
