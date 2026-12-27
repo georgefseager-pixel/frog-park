@@ -8,9 +8,10 @@ import { aimed, work } from './extras';
 import { goat } from './goat';
 import { segBox } from './geom';
 import { deep, opened, pair, sharknado } from './pairs';
+import { balloon, harpoon, lumber, shunt, stepSpoils } from './spoils';
 import { T } from './tuning';
 /** The powers you only learn by showing off. */
-export const TAPS: PowerId[] = ['box', 'huff', 'herd', 'wet', 'tea', 'goo', 'peek', 'behind', 'keys'], AIMS: PowerId[] = ['hole', 'rang', 'sink', 'haunt', 'shark', 'crane', 'rifle', 'portal', 'hard', 'bounce', 'inch', 'flurry'];
+export const TAPS: PowerId[] = ['box', 'huff', 'herd', 'wet', 'tea', 'goo', 'peek', 'behind', 'keys', 'plank'], AIMS: PowerId[] = ['hole', 'rang', 'sink', 'haunt', 'shark', 'crane', 'rifle', 'portal', 'hard', 'bounce', 'inch', 'flurry', 'spear', 'laugh', 'shunt'];
 const DT = 1 / 60;
 const nope = (w: World) => fx(w, 'empty', w.hero.x, w.hero.y - 1);
 const wallBetween = (w: World, x: number, y: number, X: number) => w.lv.solids.some((s) => s.y1 > y - 1 && s.y0 < y - 0.3 && s.x0 < Math.max(x, X) && s.x1 > Math.min(x, X));
@@ -27,7 +28,7 @@ export function stepBox(w: World) {
   if (!justABox(w)) return; const g = w.guards.find((o) => upright(o) && o.st === 'curious' && Math.abs(o.x - h.x) < 2.6 && Math.abs(o.y - h.y) < 0.6 && (h.x - o.x) * o.f > 0 && w.tick - o.told > 300); if (g) { g.told = w.tick; g.f = Math.sign(h.x - g.x) || g.f; g.aware = 0; say(w, g, WHAT[(g.id + Math.floor(w.tick / 300)) % 4]); }
 }
 export function wonder(w: World, k: PowerId) {
-  const h = w.hero; if (!ready(h, k) || ['pin', 'choke', 'stairs', 'mantle', 'zip', 'dead', 'strike'].includes(h.st)) return nope(w); if (['tea', 'goo', 'peek'].includes(k)) return perform(w, k); if (k === 'behind' || k === 'keys') return kitTap(w, k);
+  const h = w.hero; if (!ready(h, k) || ['pin', 'choke', 'stairs', 'mantle', 'zip', 'dead', 'strike'].includes(h.st)) return nope(w); if (['tea', 'goo', 'peek'].includes(k)) return perform(w, k); if (k === 'behind' || k === 'keys') return kitTap(w, k); if (k === 'plank') return lumber(w);
   if (k === 'box') { if (h.st !== 'ground' || h.giant > 0 || h.tiny > 0 || h.haste > 0 || !under(w, h.x, h.y) || !free(w, h.x, h.y - 0.01, 1)) return nope(w); halt(h); h.pan = 0; h.box = true; h.wait.box = 0.5; h.vx = 0; h.gun = false; h.guise = h.hid = 0; h.tool = null; fx(w, k, h.x, h.y - 0.5, h.f); return; }
   if (k === 'wet') { if (!under(w, h.x, h.y) || w.wet.some((q) => Math.abs(q.y - h.y) < 0.3 && Math.abs(q.x - h.x) < 1.2)) return nope(w); h.wait.wet = 0.6; w.wet = [...w.wet, { x: h.x, y: h.y, n: has(w, 'wet.mop') ? 99 : 3 }]; fx(w, k, h.x, h.y - 0.3); return; }
   if (k === 'huff') { const up = !under(w, h.x, h.y); if (w.k.gale || (up && !(has(w, 'x.thrust') && (h.st === 'air' || h.st === 'fly'))) || (!up && h.st !== 'ground')) return nope(w); h.wait.huff = 1; if (!up) h.vx = 0; puff(w, up); if (has(w, 'x.nado')) for (const f of w.k.gale!.ways) sharknado(w, f); if (up) { const both = has(w, 'huff.both'); toAir(h); h.vx = both ? h.vx * 0.5 : -h.f * 11; h.vy = both ? -9.5 : -5; h.leapt = true; pair(w, 'x.thrust', h.x, h.y - 0.9); } return; }
@@ -72,8 +73,9 @@ export const holeSize = (w: World) => T.holeReach * (has(w, 'hole.wide') ? 1.4 :
 /** Start something between them. */
 export function quarrel(w: World, a: Guard, g: Guard, said = ['You said WHAT?', 'Said what?']) { for (const [p, o] of [[a, g], [g, a]]) { stun(p, 9); p.row = T.rowTime; p.rival = o.id; p.vx = 0; p.f = Math.sign(o.x - p.x) || (p.id > o.id ? 1 : -1); } say(w, a, said[0]); say(w, g, said[1]); }
 export function wonderCast(w: World, k: PowerId, dx: number, dy: number, to = -1) {
-  if (['haunt', 'shark', 'crane'].includes(k)) return point(w, k, dx, dy); if (KIT.includes(k)) return kitCast(w, k, dx, dy, to); const h = w.hero;
+  if (['haunt', 'shark', 'crane'].includes(k)) return point(w, k, dx, dy); if (KIT.includes(k)) return kitCast(w, k, dx, dy, to); if (k === 'shunt') return shunt(w, dx); const h = w.hero;
   if (Math.abs(dx) > 0.1 && h.st !== 'cling') h.f = Math.sign(dx);
+  if (k === 'spear') return harpoon(w, dx, dy); if (k === 'laugh') return balloon(w, dx, dy);
   if (k === 'hole') { if (w.hole) return nope(w); const p = smokeSpot(w, dx, dy); h.wait.hole = 1; h.tool = null; w.hole = { x: p.x, y: p.y, t: 0, lead: 0, guns: 0, ate: false, out: null }; fx(w, k, p.x, p.y, holeSize(w)); noise(w, p.x, p.y, 10, 'whoosh'); return; }
   if (k === 'sink') {
     const i = mindAt(w, dx, dy); if (i < 0) return nope(w); h.wait.sink = 1; h.tool = null;
@@ -92,7 +94,7 @@ function hackles(w: World) {
 }
 /** A tick of everything that takes a moment. */
 export function stepWonders(w: World) {
-  hackles(w); stepFamous(w); stepKit(w); stepChats(w); if (!w.went && roomAt(w.lv, w.hero.x, w.hero.y - 0.8) >= 0) w.went = true;
+  hackles(w); stepFamous(w); stepKit(w); stepSpoils(w); stepChats(w); if (!w.went && roomAt(w.lv, w.hero.x, w.hero.y - 0.8) >= 0) w.went = true;
   for (const q of w.wet) if (q.n > 0) for (const g of w.guards) if (q.n > 0 && fair(w, g) && g.stair < 0 && g.st !== 'stun' && !g.boss && Math.abs(g.x - g.px) > 0.008 && Math.abs(g.y - q.y) < 0.3 && Math.abs(g.x - q.x) < 0.75) {
     if (has(w, 'x.deep') && !q.fed && !g.fake && !g.tail) { deep(w, q, g); continue; }
     const wax = has(w, 'wet.wax'), f = Math.sign(g.x - g.px), sign = has(w, 'x.sign') && lightAt(w, q.x, q.y - 0.6) === 'dark'; if (sign) pair(w, 'x.sign', q.x, q.y - 0.4); else q.n--; fx(w, 'skid', g.x, g.y - 0.2, f, g.id); /* three go down for good; after that they only go down */ const hard = (q.out ?? 0) < 3; q.out = (q.out ?? 0) + 1; if (hard) ram(w, g, f * (wax ? 15 : 9), -1.2); else { stun(g, 3); g.was.floored = true; g.vx = f * (wax ? 9 : 5); g.vy = -1.2; } noise(w, sign ? q.x : g.x, g.y, sign ? 13 : 5, sign ? 'thud' : 'scuffle'); if (sign) say(w, g, ['Help!', 'My back!', 'Who put that there?'][(g.id + w.tick) % 3]);

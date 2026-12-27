@@ -121,6 +121,10 @@ describe('odd couples', () => {
   up('x.bee', (u, on) => { const w = tap(at(['shrink', 'bees'], u, 14, []), 'shrink'); tick(w, { leap: [4, -4] }); run(w, 1, { mx: 1, my: -0.4 }); went(w, 'x.bee', on); expect(w.hero.st === 'fly').toBe(on); run(w, 3); expect(w.hero.st).not.toBe('fly'); });
   up('x.nap', (u, on) => { const w = at(['hush', 'trip'], u, 14, [[3, 19], [4, 22]]); w.lights.fill(false); w.blown.fill(30); tap(w, 'hush'); run(w, 4); went(w, 'x.nap', on); expect(out(w)).toBe(on); });
   up('x.hang', (u, on) => { const w = tap(at(['blade', 'stop'], u, 13, [[3, 17], [4, 19], [5, 22]]), 'stop'); for (let i = 0; i < 3; i++) { cast(w, 'blade', 5); run(w, 0.25); } expect(w.x.air.length > 0).toBe(on); for (let i = 0; i < 300 && w.hero.stop > 0; i++) tick(w); tick(w); if (on) expect([out(w), w.x.air.length]).toEqual([true, 0]); went(w, 'x.hang', on); });
+  up('x.earth', (u, on) => { const w = cast(at(['spear', 'volt'], u, 18, [[3, 14], [4, 22], [5, 20, { y: F[2] }]]), 'spear', -5, 0.2); run(w, 0.4); w.hero.x = 20.6; expect(st(w, 5)).not.toBe('ko'); cast(w, 'spear', 5, 0.1); went(w, 'x.earth', on); expect([st(w), st(w, 4), st(w, 5)]).toEqual(['ko', 'ko', on ? 'stun' : st(w, 5)]); expect(st(w, 5) === 'stun').toBe(on); });
+  up('x.helium', (u, on) => { const w = cast(at(['laugh', 'lift'], u, 12, [[3, 18]]), 'laugh', 6, -1); run(w, 0.5); tap(w, 'laugh'); tick(w); run(w, 1); went(w, 'x.helium', on); expect(w.guards[3].y < F[2] - 0.8).toBe(on); });
+  up('x.loose', (u, on) => { const w = cast(at(['shunt', 'haunt'], u, 20, [[3, 22], [4, 24], [2, 17]]), 'shunt', 3); went(w, 'x.loose', on); expect(did(w).includes('hefted')).toBe(on); });
+  up('x.tome', (u, on) => { const w = tap(at(['plank', 'side'], u, 18, [[3, 21], [4, 15]]), 'plank'); Object.assign(w.pal!, { st: 'up', x: 17, px: 17, y: F[2], py: F[2] }); run(w, 0.4); w.hero.f = -1; tick(w); went(w, 'x.tome', on); expect(out(w)).toBe(on); expect(w.k.plank!.left).toBe(on ? 2 : 3); });
   up('x.rest', (u, on) => { const w = at(['side', 'raise'], u, 14, []); Object.assign(w.pal!, { st: 'dead', t: 0 }); run(w, 2.2); went(w, 'x.rest', on); expect(w.pal!.st).toBe(on ? 'up' : 'dead'); });
 });
 

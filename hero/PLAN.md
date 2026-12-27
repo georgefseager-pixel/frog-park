@@ -917,6 +917,19 @@ Three passes, asked for together: art, a sweep for mechanics that don't mesh, an
 - **Weeks in progress** carry on with each old power and upgrade swapped for the new one.
 - **Fixed:** a man stunned while bending for a coin forgot about you when he came round; a black hole near the ceiling could pull a man through to the floor above; bees never left a policeman somebody else had knocked out; leaping off a pinned man.
 
+**Added in 0.37.0: the last four villains leave you a power**
+
+(`src/sim/spoils.ts` for the rules, `src/view/spoils.ts` for the drawing, `test/spoils.test.ts`.)
+
+| Power | From | What it does | Upgrades |
+| --- | --- | --- | --- |
+| Harpoon | The Whaler | Fire one end, then the other. Each sticks in a man, a wall or a ceiling, then the rope winds in and men are knocked out. Two walls won't do. Goes slack after 4.2 seconds. Two uses | *Left hanging*: men pulled to a ceiling stay there. *Third time lucky*: a third end, one use fewer. *More rope* |
+| Laughing gas | Chuckles | Let go of a balloon. Up to two calm guards who see it go over, and one pokes it. Or tap to pop it. Nobody in the gas can do anything but laugh. It makes you laugh as well, and that's loud. One use | *Infectious*: men who see them laughing start. *In stitches*: twice as long. *Party bag* |
+| Shove the building | Ticket Inspector | Everyone goes over and slides the way you shove, through doors and windows. Longer on the floor if they hit something. You need your feet on something. One use | *Bend your knees*: further. *And back again*: it slides them back. *Load of bricks* |
+| Plank | The Foreman | On your shoulder. Turn round and it knocks out anyone close, on both sides. Breaks after three men. Put it down and pick it up for nothing. One use | *Ten-footer*: longer. *Solid oak*: five men. *Timber merchant* |
+
+Pairs: *Earth wire* (Harpoon, Electric touch), *Helium* (Laughing gas, Zero gravity), *Nothing's nailed down* (Shove the building, Poltergeist), *To me, to you* (Plank, Sidekick).
+
 **Added in 0.36.0: every villain's place has a rule of its own**
 
 (`src/sim/lair.ts` for the rules, `src/view/lairs.ts` for the drawing.) `dress()` furnishes the level once it's laid out and says no if it won't fit, so the generator tries again. `house()` runs every tick from `villainy()`. Their men wear their colours (`crewWear`), over the outline of whatever sort they are.
@@ -936,7 +949,7 @@ Three passes, asked for together: art, a sweep for mechanics that don't mesh, an
 | Ticket Inspector | Train | Emergency brakes every 19 seconds. Everyone standing falls over |
 | The Foreman | Building site | Wrecking ball through your floor every 14 seconds. Hits him too |
 
-The last four give a costume and a milestone but no power.
+The last four gave a costume and a milestone but no power until 0.37.0.
 
 **Added in 0.35.0: places you haven't seen before**
 - **Buildings** (`src/sim/shape.ts`, `src/sim/gen.ts`, `src/view/grand.ts`). Ten shapes: slab, stepped, zig-zag, podium and tower, twins with a gap or a bridge, courtyard, arch, overhang, sunk underground, saw-tooth. Cellars, halls two and three floors high with galleries, glass roofs along the whole length, shafts, terraces. Each kind of place has its own leanings: a tower is never a bunker, a club often is.
