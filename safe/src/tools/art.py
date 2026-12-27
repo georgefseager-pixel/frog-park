@@ -3,7 +3,9 @@
 import sys, json, base64, os, time, urllib.request, urllib.error
 name, pf, refs = sys.argv[1], sys.argv[2], sys.argv[3:]; out = name + '.png'
 if os.path.exists(out): sys.exit(out + ' already exists, not paying for it twice')
-body = {'model': 'gpt-image-2.6-sunburst', 'prompt': open(pf).read(), 'size': os.environ.get('SIZE', '1024x1536'), 'quality': 'high', 'n': 1, 'background': 'transparent', 'output_format': 'png'}; url = 'https://api.openai.com/v1/images/generations'
+words = open(pf).read()
+if not words.startswith('WHAT THIS IS: a character standing portrait') or 'coloured rim light' not in words: sys.exit(pf + ' does not start with safe/art/words/style.txt or style-armour.txt, so it would come out in the wrong style. Nothing bought.')
+body = {'model': 'gpt-image-2.6-sunburst', 'prompt': words, 'size': os.environ.get('SIZE', '1024x1536'), 'quality': 'high', 'n': 1, 'background': 'transparent', 'output_format': 'png'}; url = 'https://api.openai.com/v1/images/generations'
 if refs: url = 'https://api.openai.com/v1/images/edits'; body['images'] = [{'image_url': 'data:image/png;base64,' + base64.b64encode(open(r, 'rb').read()).decode()} for r in refs]
 t = time.time()
 try: d = json.load(urllib.request.urlopen(urllib.request.Request(url, json.dumps(body).encode(), {'Content-Type': 'application/json', 'Authorization': 'Bearer sk-dummy'}), timeout=400))
