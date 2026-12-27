@@ -27,7 +27,7 @@ export class Rig {
     this.body = mesh(d.mat || MAT.body, true); this.line = mesh(MAT.inkBody, false);
     this.pose = this.rest(); this.goal = this.rest(); this.t = Math.random() * 9; this.gait = 0; this.mode = 'idle'; this.speed = 10;
   }
-  rest() { const d = this.d; return { hip: d.hip, sway: 0, back: 0, lean: 0, twist: 0, roll: 0, hx: 0, hy: 0, fL: [d.stance * 1.2, 0.02], fR: [-d.stance * 1.2, -0.02], fLy: 0, fRy: 0, gun: [0, 0.2, 0.2], gr: [0, 0, 0], hL: [0.05, 0.2, 0.2], hR: [-0.08, 0.2, 0.2], tipX: 0, tipY: 0, wing: 0, ear: 0 }; }
+  rest() { const d = this.d; return { hip: d.hip, sway: 0, back: 0, lean: 0, twist: 0, roll: 0, hx: 0, hy: 0, fL: [d.stance * 1.2, 0.02], fR: [-d.stance * 1.2, -0.02], fLy: 0, fRy: 0, gun: [0, 0.2, 0.2], gr: [0, 0, 0], hL: [0.05, 0.2, 0.2], hR: [-0.08, 0.2, 0.2], tipX: 0, tipY: 0, wing: 0, ear: 0, fold: 0 }; }
   set(o) { this.goal = { ...this.rest(), ...o }; }
   snap(o) { if (o) this.set(o); this.pose = JSON.parse(JSON.stringify(this.goal)); }
   solve(dt) {
@@ -38,6 +38,6 @@ export class Rig {
     reach(o.armL, o.foreL, o.armL.position, L, d.arm, d.fore, p.set(0.7, -0.9, -0.35).clone()); reach(o.armR, o.foreR, o.armR.position, R, d.arm, d.fore, p.set(-0.7, -0.9, -0.35).clone());
     if (d.cloak) { const w = Math.sin(this.t * 1.9) * 0.02, f = this.flow = (this.flow || 0) + ((this.blown ? 1 : 0) - (this.flow || 0)) * (1 - Math.exp(-dt * 6)), u = 0.16 + f * (0.75 + Math.sin(this.t * 17) * 0.07) - P.lean * 0.55 * (1 - f); o.wingL.rotation.set(u + w, 0, 0.13 + f * 0.16); o.wingR.rotation.set(u - w, 0, -0.13 - f * 0.16); }   // blown: running, so it streams out behind
     else if (d.saucer) { const t = this.t, f = this.rise = (this.rise || 0) + ((this.sent ? 1 : 0) - (this.rise || 0)) * (1 - Math.exp(-dt * 7)); o.wingL.position.set(0.37 + Math.sin(t * 0.9) * 0.015 - f * 0.05, 0.7 + Math.sin(t * 1.7) * 0.022 + f * 0.42, -0.1 + f * 0.12); o.wingL.rotation.set(0.14 + Math.sin(t * 1.3) * 0.05 - P.lean, t * 0.8, 0); }   // floats at her shoulder, turning. sent: up in the air, doing something
-    else { o.wingL.rotation.set(0.1, -0.25 - P.wing, 0); o.wingR.rotation.set(0.1, 0.25 + P.wing, 0); } const e = d.splay ?? 0.12; this.hang = (this.hang || 0) + ((this.flop ? 1 : 0) - (this.hang || 0)) * k; o.earL.rotation.set(d.slip ? 0 : P.ear, 0, -e - this.hang * (d.slip || 1.35)); o.earR.rotation.set(P.ear, 0, e); if (d.loose) o.earR.scale.setScalar(Math.max(0.001, this.hang));   // flop: one ear knocked loose. slip: a visor instead, knocked crooked this.tip.rotation.x = P.tipX; this.tip.position.y = P.tipY;
+    else { o.wingL.rotation.set(0.1, -0.25 - P.wing, 0); o.wingR.rotation.set(0.1, 0.25 + P.wing, 0); } const e = (d.splay ?? 0.12) - (d.saucer ? P.fold * 0.62 : 0); this.hang = (this.hang || 0) + ((this.flop ? 1 : 0) - (this.hang || 0)) * k; o.earL.rotation.set(d.slip ? 0 : P.ear, 0, -e - this.hang * (d.slip || 1.35)); o.earR.rotation.set(P.ear, 0, e); if (d.loose) o.earR.scale.setScalar(Math.max(0.001, this.hang));   // fold: aerials pulled in, out of the way of a shot. flop: one ear knocked loose. slip: a visor instead, knocked crooked this.tip.rotation.x = P.tipX; this.tip.position.y = P.tipY;
   }
 }
