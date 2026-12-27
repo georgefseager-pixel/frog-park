@@ -968,7 +968,7 @@ A sixth job, in about one ordinary building in six (`src/sim/besiege.ts` works o
 - **Ways in:** street doors, ladders up to windows and ledges, planks across from next door's roof. They come in two to four lots, 20 seconds apart, or six seconds after the last lot are all down. Ladders and planks can be pushed off, with whoever's on them.
 - **Doors** can be bolted by hand. A bolt holds for about five seconds of battering, and once a door's been smashed in it can't be bolted again.
 - **The witness** follows you, or hides behind the nearest big thing if told to. They won't go outside. The first hit puts them on the floor for three seconds while the gang come to check. The second kills them, and the gang go home.
-- **Some of the gang only want the witness.** They say so on the way in, and ignore the noise of you fighting the others. Decoys and voices still work on them.
+- **One man in each lot only wants the witness.** He says so on the way in, and ignores the noise of you fighting the others. Decoys and voices still work on him. Never more than nine men, before whatever the week adds.
 - **Walking out** by an exit leaves the witness to be killed, and counts as a call you left. You can't do it by accident.
 - Police take 90 seconds instead of the usual, and are never there first. Express isn't judged on these calls. Losing the witness ends Everyone Goes Home.
 - Not in the special places, villains' bases or jails.

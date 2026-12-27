@@ -1134,7 +1134,7 @@ case 'hang': return hangPose(h.x * h.f);
   /** Where they'll come in, and how. */
   private entry(g: Graphics, b: Breach, i: number, a: number) {
     const X = b.k === 'door' ? b.x1 : b.x1, Y = b.k === 'door' ? -1.1 : b.in.y - (b.pane === undefined ? 0.9 : 1.3), f = -b.side, z = clamp(0.62 / (this.cam.z || 1), 1, 2.4), hop = Math.sin(this.time * 4) * 0.12, x = X + b.side * (0.45 * z + hop), P = (u: number, v: number) => [(x + f * u * z) * S, (Y + v * z) * S]; g.poly([...P(0.35, 0), ...P(-0.3, -0.45), ...P(-0.3, -0.18), ...P(-0.95, -0.18), ...P(-0.95, 0.18), ...P(-0.3, 0.18), ...P(-0.3, 0.45)]).fill({ color: C.danger, alpha: a }).stroke({ width: 4, color: 0x070b18, alpha: a });
-    const t = this.tag(i), [sx, sy] = this.toScreen(x - f * 0.35 * z, Y - 0.62 * z); t.visible = true; t.alpha = a; t.text = b.k === 'door' ? 'Door' : b.k === 'ladder' ? 'Ladder' : 'Plank'; t.position.set(clamp(sx, 26, this.w - 26), sy - 9);
+    const t = this.tag(i), [sx, up] = this.toScreen(x - f * 0.35 * z, Y - 0.62 * z), high = up < 46, [tx, ty] = this.toScreen(x - f * 0.95 * z, Y); t.visible = true; t.alpha = a; t.text = b.k === 'door' ? 'Door' : b.k === 'ladder' ? 'Ladder' : 'Plank'; t.position.set(clamp(high ? tx - f * 24 : sx, 26, this.w - 26), high ? ty : up - 9); // beside it, if the hearts are where it would go
   }
   /** Half a minute, going round. If you can't see them, which way they are. */
   private vital(g: Graphics, w: World, al: number) {

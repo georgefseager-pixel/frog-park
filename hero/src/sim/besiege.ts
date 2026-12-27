@@ -52,6 +52,8 @@ function choose(r: R, all: Breach[]): Breach[] {
   const out = all.filter((q) => q.k === 'door'), far = (q: Breach) => out.every((o) => o.k === 'door' || Math.hypot(o.x1 - q.x1, o.y1 - q.y1) > 3 && (o.k !== q.k || o.side !== q.side)); for (const k of deal(r, ['ladder', 'plank'] as const)) for (const q of deal(r, all.filter((o) => o.k === k)).slice(0, 9)) if (out.length < 5 && far(q)) out.push(q); return out;
 }
 /** Null if the place won't do. */
+/** They all come at you, so fewer of them is plenty. */
+const MOST = 9;
 export function besiege(l: Level, r: R): Level | null {
   const roll = r(), said = WITNESS[l.sort ?? '']; if (!said || !l.guards.length) return null;
   // somewhere to be: a proper room, off the street, and as far from the ways in as can be had
@@ -61,7 +63,7 @@ export function besiege(l: Level, r: R): Level | null {
   for (const side of [-1, 1]) if (ways.some((w) => w.side === side && w.k !== 'plank') && !ways.some((w) => w.side === side && w.k === 'door')) for (let i = ways.length - 1; i >= 0; i--) if (ways[i].side === side && ways[i].k === 'ladder') ways.splice(i, 1); // with the ladder gone they'd be stuck out there
   if (ways.length < 3) return null;
   const { q } = best, clearOf = (x: number) => !D.some((t) => t.y1 > q.y1 - 0.3 && t.x1 - t.x0 > 0.7 && Math.abs(t.y - q.y1) < 0.2 && x > t.x0 - 0.1 && x < t.x1 + 0.1), spots = [0, 0.8, -0.8, 1.6, -1.6, 2.2, -2.2].map((d) => best.x + d).filter((x) => x > q.x0 + 0.8 && x < q.x1 - 0.8), at = { x: near2(spots.find(clearOf) ?? best.x), y: q.y1 }, side = at.x + 1.3 < q.x1 - 0.6 ? 1 : -1;
-  const men: GuardDef[] = l.guards.filter((g) => !g.fake && !g.off).map((g) => ({ ...g, kind: g.kind === 'taker' || g.kind === 'snipe' ? 'gun' : g.kind === 'look' ? 'thug' : g.kind })), order = deal(r, men.map((_, i) => i)).sort((a, b) => +(men[a].kind === 'shot') - +(men[b].kind === 'shot')); // whoever's got the shotgun comes last
+  const men: GuardDef[] = l.guards.filter((g) => !g.fake && !g.off).slice(0, MOST).map((g) => ({ ...g, kind: g.kind === 'taker' || g.kind === 'snipe' ? 'gun' : g.kind === 'look' ? 'thug' : g.kind })), order = deal(r, men.map((_, i) => i)).sort((a, b) => +(men[a].kind === 'shot') - +(men[b].kind === 'shot')); // whoever's got the shotgun comes last
   const n = men.length, waves = n < 5 ? 2 : n < 9 ? 3 : 4, size = Array.from({ length: waves }, (_, i) => Math.floor(n / waves) + (i >= waves - (n % waves) ? 1 : 0)), S: Siege = { who: '', why: '', at, ways, waves: [], quiet: 35 }; let used: number[] = [], k = 0;
   for (const m of size) { const split = m > 2 || (m > 1 && S.waves.length > 0) ? 2 : 1, wave: Siege['waves'][0] = []; for (let j = 0; j < split; j++) { const left = ways.map((_, i) => i).filter((i) => !wave.some((p) => p.way === i)), fresh = left.filter((i) => !used.includes(i)), way = deal(r, fresh.length ? fresh : left)[0]; used = [...(fresh.length > 1 ? used : []), way]; wave.push({ way, men: [] }); } for (let i = 0; i < m; i++) wave[i % split].men.push(order[k++]); S.waves.push(wave); }
   const [who, why] = said[Math.floor(roll * said.length)]; S.who = who; S.why = why;
