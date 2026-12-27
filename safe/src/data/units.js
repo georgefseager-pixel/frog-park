@@ -43,7 +43,7 @@ export const SQUAD = {
     bio: "Hadn't left her flat in eleven months when S.A.F.E. asked. Still hasn't forgiven them.",
   },
   ghost: {
-    callsign: 'Ghost', name: 'Jensen', full: 'Jensen Garrett', role: 'Engineer', color: '#b07aff', card: '#6b3fc0', cast: true,
+    callsign: 'Ghost', name: 'Jensen', full: 'Jensen Garrett', role: 'Bomber', color: '#b07aff', card: '#6b3fc0', cast: true,
     hp: 8, move: 5, aim: 70, weapon: 'launcher', powers: ['salvo', 'mine'],
     passive: { id: 'hands', name: 'Quick hands', text: 'Reloading costs no action.' },
     bio: 'Things go missing. Doors have buckets on them. Nothing has ever been proved.',
