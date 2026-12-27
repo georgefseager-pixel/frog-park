@@ -26,7 +26,7 @@ npm run build                           # writes the playable page into safe/
 SEED=100 node tools/fights.mjs 4        # whole fights in the real page: does the picture agree with the rules? Every seed is a different job and street
 node tools/nights.mjs <folder> [WxH]    # a run through every screen, with giving up, closing the page mid-fight and coming back
 node tools/phone.mjs <folder>           # iPhone, Android and desktop sizes, with real touches and pictures
-node tools/memory.mjs                   # twelve streets in a row: do the counts stay level?
+node tools/memory.mjs                   # nine streets in a row: do the counts stay level?
 node tools/scenes.mjs <folder> [names]  # pictures of each power part way through
 bash tools/deploy.sh "what changed"     # builds with the next number and pushes to gh-pages
 ```
