@@ -39,7 +39,9 @@
     "blast_damage": 2,
     "monster_open_ms": 600,
     "pick_ms": 4000,
-    "pick_noise_mm": 2000
+    "pick_noise_mm": 2000,
+    "smash_ms": 500,
+    "smash_noise_mm": 16000
   },
   "waits": {
     "choices_ms": [
@@ -67,7 +69,8 @@
     "rub_out_back_mm": 3000,
     "rub_out_min_mm": 120,
     "bend_limit_mm": 3000,
-    "min_length_mm": 300
+    "min_length_mm": 300,
+    "thin_wall_cost": 3
   },
   "preview": {
     "max_seconds": 180
@@ -253,7 +256,19 @@
       "knight",
       "rogue",
       "wizard",
-      "cleric"
+      "cleric",
+      "barbarian",
+      "ranger",
+      "druid",
+      "bard"
+    ],
+    "thin_wall_pct": 70,
+    "thin_wall_gap_cells": 4,
+    "puddle_least": 3,
+    "puddle_most": 9,
+    "front_line": [
+      "knight",
+      "barbarian"
     ]
   },
   "save": {
@@ -314,5 +329,17 @@
     "line_ms": 2200,
     "line_ms_a_letter": 45,
     "longest_name": 14
+  },
+  "bones": {
+    "smash_mm": 900,
+    "groggy_ms": 500
+  },
+  "mimic": {
+    "spring_mm": 1500
+  },
+  "overwatch": {
+    "ready_ms": 1000,
+    "wide_mm": 500,
+    "times": 2
   }
 }

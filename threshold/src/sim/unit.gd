@@ -113,6 +113,14 @@ func is_ranged() -> bool:
 	return kind.ranged if h == null else h.card.weapon["ranged"]
 
 
+## What sort of wound it makes: blade, blunt or shot.
+func weapon_kind() -> String:
+	if is_ranged():
+		return "shot"
+	var h := _weapon()
+	return "blunt" if (kind.blunt if h == null else h.card.weapon.get("blunt", false)) else "blade"
+
+
 func damage() -> int:
 	var h := _weapon()
 	return stat("damage") + (kind.damage if h == null else int(h.card.weapon["damage"]) + h.copies - 1)

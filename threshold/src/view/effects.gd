@@ -42,14 +42,20 @@ func add(events: Array[Dictionary], world: World) -> void:
 			World.CAUGHT:
 				_start("word", {"pos": e["pos"], "text": "Got it!", "color": Palette.PAPER})
 			World.CALLED:
-				_start("word", {"pos": e["pos"], "text": "Goblins! Behind them!", "color": Palette.DANGER})
+				_start("word", {"pos": e["pos"], "text": "Goblins! Behind them!" if world.monsters[e["monster"]].kind.boss else "Rattle rattle", "color": Palette.DANGER})
+			World.FELL, World.ROSE, World.SMASHED, World.SPLIT:
+				if world.monsters[e["monster"]].was_seen:
+					_start("word", {"pos": e["pos"], "text": {World.FELL: "clatter", World.ROSE: "up again!", World.SMASHED: "crunch", World.SPLIT: "splat"}[e["kind"]], "color": Palette.PAPER if e["kind"] != World.ROSE else Palette.DANGER})
+			World.SPRUNG:
+				_start("blast", {"pos": e["pos"], "big": false})
+				_start("word", {"pos": e["pos"], "text": "CHOMP!", "color": Palette.DANGER})
 			World.BOX:
 				_start("blast", {"pos": e["pos"], "big": false})
 			World.CAST:
 				_start("cast", e)
 			World.DOOR_OPENED:
-				if e["how"] == Waypoint.BLAST or e["how"] == Waypoint.KICK:
-					_start("blast", {"pos": world.map.doors[e["door"]].centre, "big": e["how"] == Waypoint.BLAST})
+				if e["how"] in [Waypoint.BLAST, Waypoint.KICK, Waypoint.SMASH]:
+					_start("blast", {"pos": world.map.doors[e["door"]].centre, "big": e["how"] != Waypoint.KICK})
 
 
 func _party_sees(world: World, p: Vector2i) -> bool:
@@ -150,7 +156,7 @@ func _draw_cast(e: Dictionary, t: float, pt: float) -> void:
 		points.append(b)
 		draw_polyline(points, Color(color, fade), 9.0 * pt)
 		draw_polyline(points, Color(Palette.PAPER, fade), 4.0 * pt)
-	elif card.aim == "spot":
+	elif card.aim == "spot" or card.aim == "place":
 		var fly := minf(t * 3.0, 1.0)
 		if fly < 1.0:
 			draw_circle(a.lerp(b, fly), 10.0 * pt, Palette.INK)

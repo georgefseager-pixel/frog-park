@@ -6,6 +6,8 @@ extends RefCounted
 static var _floors: Array
 
 var _rng := RandomNumberGenerator.new()
+## For thin walls, puddles and mimics, so adding to those doesn't move the rooms about.
+var _extra := RandomNumberGenerator.new()
 var _spec: Dictionary
 var _depth: int
 var _unit: int
@@ -20,6 +22,8 @@ var _h: int
 var _cells: PackedStringArray
 ## {a, b, at, sideways}
 var _doors: Array[Dictionary] = []
+## The first cell of each thin wall.
+var _thin: Array[Vector2i] = []
 
 
 ## The recipe for a floor. Floors deeper than the list use the last one.
@@ -39,6 +43,7 @@ static func build(depth: int, seed_number: int, party: Array) -> Dictionary:
 	for n in Tuning.i("floors", "tries"):
 		var b := FloorBuilder.new()
 		b._rng.seed = hash([seed_number, depth, n])
+		b._extra.seed = hash([seed_number, depth, n, "extra"])
 		var data := b._try(depth, party)
 		if not data.is_empty() and FloorRules.problems(data).is_empty():
 			return data
@@ -68,10 +73,10 @@ func _chance(pct: int) -> bool:
 	return _rng.randi_range(0, 99) < pct
 
 
-func _shuffled(from: Array) -> Array:
+func _shuffled(from: Array, rng: RandomNumberGenerator = _rng) -> Array:
 	var out := from.duplicate()
 	for n in range(out.size() - 1, 0, -1):
-		var k := _rng.randi_range(0, n)
+		var k := rng.randi_range(0, n)
 		var swap: Variant = out[n]
 		out[n] = out[k]
 		out[k] = swap
@@ -95,7 +100,7 @@ func _fill_grid() -> void:
 			if _taken[y * _grid.x + x] >= 0 or _chance(Tuning.i("floors", "rock_pct")):
 				continue
 			for wanted: Piece in _shuffled(Piece.all()):
-				if used.has(wanted.name) or wanted.boss != "":
+				if used.has(wanted.name) or wanted.boss != "" or wanted.area != "" and wanted.area != _spec["look"]:
 					continue
 				var piece := wanted.turned(_rng.randi_range(0, 7))
 				if not _fits(piece, x, y):
@@ -183,7 +188,28 @@ func _join_rooms() -> bool:
 					break
 	if _boss != "":
 		_add_boss_doors(choices)
+	_add_thin_walls(choices)
 	return true
+
+
+## Cracked stretches of wall between neighbours, well away from the doors.
+func _add_thin_walls(choices: Dictionary[Vector2i, Array]) -> void:
+	for pair in choices:
+		if _extra.randi_range(0, 99) >= Tuning.i("floors", "thin_wall_pct"):
+			continue
+		for spot: Array in _shuffled(choices[pair], _extra):
+			var at: Vector2i = spot[0]
+			var clear := true
+			for other: Vector2i in _doors.map(func(d: Dictionary) -> Vector2i: return d["at"]) + _thin:
+				var gap := (other - at).abs()
+				clear = clear and gap.x + gap.y >= Tuning.i("floors", "thin_wall_gap_cells")
+			if not clear:
+				continue
+			var along := Vector2i.DOWN if spot[1] else Vector2i.RIGHT
+			for n in 2:
+				_cells[(at.y + along.y * n) * _w + at.x + along.x * n] = "%"
+			_thin.append(at)
+			break
 
 
 ## The boss room is always room 0. It gets more doors until it has enough.
@@ -261,12 +287,21 @@ func _furnish(party: Array) -> Dictionary:
 	var counts: Dictionary[String, int] = {}
 	for n in fights.size():
 		_add_fight(fights[n], n, monsters, counts, stairs)
+	var squads := fights.size()
 	if _boss != "":
-		_add_boss(fights.size(), monsters)
+		_add_boss(squads, monsters)
+		if not _add_piles(squads, ends[0], monsters):
+			return {}
+		squads += 1
+	var mimics := _add_mimics(squads, [0 if _boss != "" else ends[1], ends[0], ends[1]], monsters, stairs)
+	_add_puddles(ends[0])
+	var loot := _fill_boxes(fights.size())
+	for n in mimics:
+		loot.append([pick_card(_extra, _depth).id])
 	var rows: Array = []
 	for y in _h:
 		rows.append("".join(_cells.slice(y * _w, (y + 1) * _w)))
-	return {"name": "Floor %d" % _depth, "rows": rows, "heroes": party, "start_facing_deg": 270, "monsters": monsters, "locked": _locked_doors(rows), "stairs": [stairs.x, stairs.y], "depth": _depth, "loot": _fill_boxes(fights.size())}
+	return {"name": "Floor %d" % _depth, "rows": rows, "heroes": party, "start_facing_deg": 270, "monsters": monsters, "locked": _locked_doors(rows), "stairs": [stairs.x, stairs.y], "depth": _depth, "area": _spec["look"], "loot": loot}
 
 
 ## FloorMap numbers doors as it reads the rows, so ask it which ones are locked.
@@ -383,6 +418,96 @@ func _add_boss(squad: int, monsters: Array) -> void:
 		var c: Vector2i = place[1][0] + inside.position
 		var way := roundi(rad_to_deg(Vector2(middle - c).angle()) / 45.0) * 45 if place[0] == _boss else roundi(rad_to_deg(Vector2(_look_from(0, c) - c).angle()) / 45.0) * 45
 		monsters.append([place[0], c.x, c.y, posmod(way, 360), squad])
+
+
+## The heaps that keep the Skeleton King's army going, each in a room of its own.
+func _add_piles(squad: int, start: int, monsters: Array) -> bool:
+	var left := int(_spec.get("piles", 0))
+	for room: int in _shuffled(range(1, _rooms.size()), _extra):
+		if left == 0:
+			break
+		if room == start:
+			continue
+		var c := _open_spot(room, monsters)
+		if c.x >= 0:
+			monsters.append([UnitKind.monster(_boss).piles, c.x, c.y, 90 * _extra.randi_range(0, 3), squad])
+			left -= 1
+	return left == 0
+
+
+## Somewhere with a clear metre round it and nobody close, or (-1, -1).
+func _open_spot(room: int, monsters: Array) -> Vector2i:
+	var inside: Rect2i = _rooms[room]["cells"]
+	var able: Array = []
+	for y in range(inside.position.y + 1, inside.end.y - 1):
+		for x in range(inside.position.x + 1, inside.end.x - 1):
+			var ok := true
+			for n in 9:
+				ok = ok and _cells[(y - 1 + n / 3) * _w + x - 1 + n % 3] == "."
+			for m: Array in monsters:
+				ok = ok and (Vector2i(int(m[1]), int(m[2])) - Vector2i(x, y)).length_squared() > 4
+			if ok:
+				able.append(Vector2i(x, y))
+	return Vector2i(-1, -1) if able.is_empty() else able[_extra.randi_range(0, able.size() - 1)]
+
+
+## Mimics are a fight of their own, with a real box inside. Returns how many there are.
+func _add_mimics(squad: int, not_here: Array, monsters: Array, stairs: Vector2i) -> int:
+	var limits: Array = _spec.get("mimics", [0, 0])
+	var want := _extra.randi_range(int(limits[0]), int(limits[1]))
+	var count := 0
+	for room: int in _shuffled(range(_rooms.size()), _extra):
+		if count == want:
+			break
+		if not_here.has(room):
+			continue
+		var door := _extra.randi_range(0, 1) == 0
+		var spot := _wall_spot(room, monsters) if door else Vector3i(_open_spot(room, monsters).x, _open_spot(room, monsters).y, 90)
+		if spot.x < 0 or (Vector2i(spot.x, spot.y) - stairs).length_squared() <= 9:
+			continue
+		monsters.append(["mimic", spot.x, spot.y, spot.z, squad + count, "door" if door else "box"])
+		count += 1
+	return count
+
+
+## A place against a bare wall, and the way it faces: (x, y, degrees).
+func _wall_spot(room: int, monsters: Array) -> Vector3i:
+	var inside: Rect2i = _rooms[room]["cells"]
+	var able: Array = []
+	for y in range(inside.position.y, inside.end.y):
+		for x in range(inside.position.x, inside.end.x):
+			for k in 4:
+				var out: Vector2i = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP][k]
+				var along := Vector2i(out.y, out.x)
+				var ok := true
+				for n in range(-2, 3):
+					var c := Vector2i(x, y) + along * n
+					var behind := c - out
+					ok = ok and behind.x >= 0 and behind.y >= 0 and behind.x < _w and behind.y < _h and _cells[behind.y * _w + behind.x] == "#"
+					ok = ok and inside.has_point(c) and _cells[c.y * _w + c.x] == "." and _cells[(c.y + out.y) * _w + c.x + out.x] == "."
+				for m: Array in monsters:
+					ok = ok and (Vector2i(int(m[1]), int(m[2])) - Vector2i(x, y)).length_squared() > 4
+				if ok:
+					able.append(Vector3i(x, y, k * 90))
+	return Vector3i(-1, -1, 0) if able.is_empty() else able[_extra.randi_range(0, able.size() - 1)]
+
+
+## Patches of whatever this part of the dungeon is full of.
+func _add_puddles(start: int) -> void:
+	var recipe: Dictionary = _spec.get("puddles", {})
+	for letter: String in recipe:
+		var limits: Array = recipe[letter]
+		for n in _extra.randi_range(int(limits[0]), int(limits[1])):
+			var room := _extra.randi_range(0, _rooms.size() - 1)
+			var inside: Rect2i = _rooms[room]["cells"]
+			var middle := Vector2i(_extra.randi_range(inside.position.x, inside.end.x - 1), _extra.randi_range(inside.position.y, inside.end.y - 1))
+			var reach := _extra.randi_range(Tuning.i("floors", "puddle_least"), Tuning.i("floors", "puddle_most"))
+			if room == start and letter != "w":
+				continue
+			for y in range(inside.position.y, inside.end.y):
+				for x in range(inside.position.x, inside.end.x):
+					if (Vector2i(x, y) - middle).length_squared() <= reach and _cells[y * _w + x] == ".":
+						_cells[y * _w + x] = letter
 
 
 ## What's in each box is settled now, so closing the game can't change it.

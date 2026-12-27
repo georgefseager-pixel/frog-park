@@ -13,6 +13,8 @@ static func route(w: World, from: Vector2i, party: Vector2i) -> Array[Vector2i]:
 	for d in w.map.doors:
 		if w.map.room_of(d.front) != room and w.map.room_of(d.back) != room:
 			continue
+		if d.wall and w.door_open[d.id] == 0:
+			continue
 		doors.append(d)
 		if w.door_open[d.id] == 1 and (front == null or FloorMap.length(d.centre - party) < FloorMap.length(front.centre - party)):
 			front = d

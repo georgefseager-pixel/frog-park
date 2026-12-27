@@ -151,6 +151,31 @@ static func _hat(on: CanvasItem, kind: String, f: Vector2, r: float, wide: float
 			on.draw_colored_polygon(PackedVector2Array([f + Vector2(-0.52, -0.38) * r, f + Vector2(-0.1, -0.95) * r, f + Vector2(0.2, -1.2) * r, f + Vector2(0.52, -0.38) * r]), cloth)
 			on.draw_line(f + Vector2(-0.78, -0.36) * r, f + Vector2(0.78, -0.36) * r, cloth.darkened(0.2), r * 0.13)
 			on.draw_circle(f + Vector2(0.05, -0.68) * r, r * 0.09, gold)
+		"barbarian":
+			on.draw_line(f + Vector2(-wide - 0.06, -0.36) * r, f + Vector2(wide + 0.06, -0.36) * r, Color(Palette.WOOD_DARK, alpha), r * 0.24)
+			for s: float in [-1.0, 1.0]:
+				on.draw_colored_polygon(PackedVector2Array([f + Vector2(s * (wide - 0.06), -0.24) * r, f + Vector2(s * (wide + 0.06), -0.5) * r, f + Vector2(s * (wide + 0.42), -0.98) * r, f + Vector2(s * (wide + 0.24), -0.36) * r]), Color(Palette.PAPER, alpha))
+			on.draw_circle(f + Vector2(0, -0.36) * r, r * 0.1, gold)
+		"ranger":
+			var hood := PackedVector2Array()
+			for k in 11:
+				hood.append(f + Vector2(cos(PI + PI * k / 10.0) * (wide + 0.12), -0.18 + sin(PI + PI * k / 10.0) * 0.56) * r)
+			hood.append(f + Vector2(0, -0.42) * r)
+			on.draw_colored_polygon(hood, cloth)
+			on.draw_line(f + Vector2(0.38, -0.5) * r, f + Vector2(0.78, -1.05) * r, Color(Palette.PAPER, alpha), r * 0.13)
+			on.draw_line(f + Vector2(0.38, -0.5) * r, f + Vector2(0.62, -0.84) * r, Color(Palette.DANGER, alpha), r * 0.13)
+		"druid":
+			var leaf := Color(Color("4fc25a"), alpha)
+			for k in 7:
+				var a := PI + PI * k / 6.0
+				var root := f + Vector2(cos(a) * wide, -0.22 + sin(a) * 0.3) * r
+				var way := Vector2(cos(a) * 0.55, sin(a)).normalized()
+				on.draw_colored_polygon(PackedVector2Array([root + way.orthogonal() * r * 0.13, root + way * r * 0.42, root - way.orthogonal() * r * 0.13]), leaf if k % 2 == 0 else leaf.darkened(0.2))
+			on.draw_line(f + Vector2(-wide, -0.26) * r, f + Vector2(wide, -0.26) * r, Color(Palette.WOOD_DARK, alpha), r * 0.09)
+		"bard":
+			on.draw_colored_polygon(PackedVector2Array([f + Vector2(-0.7, -0.34) * r, f + Vector2(-0.55, -0.78) * r, f + Vector2(0.1, -0.92) * r, f + Vector2(0.6, -0.7) * r, f + Vector2(0.66, -0.36) * r]), cloth)
+			on.draw_line(f + Vector2(-0.76, -0.34) * r, f + Vector2(0.7, -0.34) * r, cloth.darkened(0.2), r * 0.12)
+			on.draw_polyline(PackedVector2Array([f + Vector2(0.35, -0.5) * r, f + Vector2(0.72, -0.9) * r, f + Vector2(0.98, -0.84) * r]), gold, r * 0.13)
 		"cleric":
 			on.draw_line(f + Vector2(-wide - 0.02, -0.34) * r, f + Vector2(wide + 0.02, -0.34) * r, Color(Palette.PAPER, alpha), r * 0.15)
 			on.draw_line(f + Vector2(0, -0.6) * r, f + Vector2(0, -0.26) * r, gold, r * 0.1)

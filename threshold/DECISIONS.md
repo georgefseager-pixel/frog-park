@@ -186,3 +186,15 @@ Where DESIGN.md left something open, this is what was chosen. Any of it can chan
 - Renaming uses the phone's own box to type in. Names are 14 letters at most.
 - The practice rooms keep nameless heroes, and nobody mourns in them.
 - Runs saved before this version get names when they are opened.
+
+## Phase 7: the full dungeon
+
+- **Floors 4 to 6** use their own rooms and stone colours. The Goblin King is still on floor 3.
+- **Thin walls** are drawn with cracks from the start, so a Barbarian can plan round them. Only his Smash or an ogre opens one, and the hole stays.
+- **Skeletons** leave bones and get up after 6 s. Walking over the bones smashes them, and so do maces, hammers, fire and explosions.
+- **Mimics** look like a box or a door. An eye opens every few seconds if you watch. Tapping one springs it, and each guards a real box.
+- **The Skeleton King** can't stay dead while a bone pile stands. When he goes for good, every skeleton he raised goes with him.
+- **Slimes** split when cut, not when shot, burned or hit with something blunt.
+- **A new party** is four different classes, with a Knight or a Barbarian among them.
+- **Overwatch** needs no button. After a second standing still, a Ranger shoots whoever crosses the line ahead at once, for double damage.
+- **Lure** can be aimed at places you can't see, because sound goes through walls.

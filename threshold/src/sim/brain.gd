@@ -10,7 +10,11 @@ static func step(w: World, m: Monster) -> void:
 	var t := Tuning.shared()
 	m.opening = -1
 	m.rest_ms = maxi(m.rest_ms - t.step_ms, 0)
+	m.taunt_ms = maxi(m.taunt_ms - t.step_ms, 0)
 	m.has_moved = false
+	if m.disguise != "":
+		_pretend(w, m)
+		return
 	if m.is_helpless():
 		m.windup_ms = -1
 		m.drum_ms = 0
@@ -19,6 +23,9 @@ static func step(w: World, m: Monster) -> void:
 		return
 	if m.slide_to != NOWHERE:
 		_slide(w, m, t)
+		return
+	if m.has_flag("still"):
+		Bones.pile_step(w, m)
 		return
 	if m.windup_ms >= 0:
 		_wind_up(w, m, t)
@@ -147,8 +154,21 @@ static func _start_looking(m: Monster) -> void:
 	m.pause_ms = Tuning.i("brain", "look_round_ms")
 
 
+## A mimic sits quite still until somebody comes close.
+static func _pretend(w: World, m: Monster) -> void:
+	for hero in w.heroes:
+		if hero.is_alive() and FloorMap.length(hero.pos - m.pos) <= Tuning.i("mimic", "spring_mm") and Sight.clear_line(w.map, w.blocks_way, m.pos, hero.pos):
+			w.spring(m)
+			alarm(m, hero.pos)
+			m.react_ms = 0
+			m.facing = Angles.of(hero.pos - m.pos)
+			return
+
+
 ## Something has given the heroes away.
 static func alarm(m: Monster, where: Vector2i) -> void:
+	if m.disguise != "" or m.has_flag("still"):
+		return
 	if m.state != Monster.ALERT:
 		m.pause_ms = 0
 		m.way.clear()
@@ -159,7 +179,7 @@ static func alarm(m: Monster, where: Vector2i) -> void:
 
 
 static func hear(w: World, m: Monster, from: Vector2i) -> void:
-	if m.target >= 0:
+	if m.target >= 0 or m.disguise != "" or m.has_flag("still"):
 		return
 	if m.state == Monster.ALERT:
 		m.goal = from
@@ -173,7 +193,7 @@ static func hear(w: World, m: Monster, from: Vector2i) -> void:
 ## Being hit always wakes them, but it is still a shock.
 static func struck(m: Monster, from: Vector2i) -> void:
 	m.drum_ms = 0
-	if m.state == Monster.ALERT:
+	if m.state == Monster.ALERT or m.has_flag("still"):
 		return
 	var shocked := m.state == Monster.UNAWARE
 	alarm(m, from)
@@ -186,6 +206,10 @@ static func shield_stops(m: Monster, from: Vector2i) -> bool:
 
 
 static func _hero_in_view(w: World, m: Monster) -> Hero:
+	if m.taunt_ms > 0:
+		var loud := w.heroes[m.taunted_by]
+		if loud.is_alive() and Sight.clear_line(w.map, w.blocks_way, m.pos, loud.pos):
+			return loud
 	var best: Hero = null
 	var best_gap := 1 << 30
 	for hero in w.heroes:
@@ -225,7 +249,8 @@ static func _hero_seen(w: World, m: Monster, hero: Hero, t: Tuning) -> void:
 	if not m.has_called:
 		m.has_called = true
 		w.call_out(m)
-	if FloorMap.length(hero.pos - m.pos) <= m.kind.reach_mm:
+	# A ghost has to come out of the wall to hit anybody.
+	if FloorMap.length(hero.pos - m.pos) <= m.kind.reach_mm and w.blocks_way[w.ground.at(m.pos)] == 0:
 		if m.rest_ms <= 0 and m.faces(hero.pos, t.aim_within):
 			m.windup_ms = m.kind.windup_ms
 			m.windup_facing = Angles.of(hero.pos - m.pos)
@@ -299,6 +324,8 @@ static func _turn_to(m: Monster, p: Vector2i) -> void:
 
 ## True once there.
 static func _walk_to(w: World, m: Monster, to: Vector2i, speed: int, t: Tuning) -> bool:
+	if m.has_flag("ghostly"):
+		return _drift_to(w, m, to, speed, t)
 	m.think_ms -= t.step_ms
 	var inside := w.map.door_containing(m.pos)
 	# Nobody changes their mind halfway through a doorway.
@@ -311,7 +338,12 @@ static func _walk_to(w: World, m: Monster, to: Vector2i, speed: int, t: Tuning) 
 		goal = w.map.nearest_standing(goal, m.pos)
 		if goal == m.pos:
 			return true
-		m.way = _way_out(w, inside, goal) if inside != null else w.nav.route(m.pos, goal)
+		if inside != null:
+			m.way = _way_out(w, inside, goal)
+		elif m.has_flag("breaks_walls") and m.state != Monster.UNAWARE:
+			m.way = w.nav.route_through_walls(m.pos, goal, w.door_open)
+		else:
+			m.way = w.nav.route(m.pos, goal)
 		if m.way.is_empty():
 			return true
 	var left := speed * Conditions.speed_pct(w, m) / 100 * t.step_ms / 1000
@@ -341,6 +373,19 @@ static func _walk_to(w: World, m: Monster, to: Vector2i, speed: int, t: Tuning) 
 			m.slide_to = m.way[0]
 			return false
 	return m.way.is_empty()
+
+
+## Ghosts go straight there, whatever is in the way. True once there.
+static func _drift_to(w: World, m: Monster, to: Vector2i, speed: int, t: Tuning) -> bool:
+	var left := speed * Conditions.speed_pct(w, m) / 100 * t.step_ms / 1000
+	var gap := FloorMap.length(to - m.pos)
+	_turn_to(m, to)
+	if gap <= left:
+		m.pos = to
+		return true
+	m.pos += Vector2i((to.x - m.pos.x) * left / gap, (to.y - m.pos.y) * left / gap)
+	m.has_moved = true
+	return false
 
 
 ## From a doorway, out of whichever side is closer to where they're going.

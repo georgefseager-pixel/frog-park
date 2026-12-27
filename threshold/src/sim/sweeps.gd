@@ -18,6 +18,11 @@ static func plans(world: World, door: int, kind: int, act: int = Waypoint.KICK, 
 	var nav := world.nav
 	var d := map.doors[door]
 	var team := _team(world, bows_first)
+	if d.wall and world.door_open[door] == 0:
+		# Whoever makes the hole goes first.
+		team = team.filter(func(n: int) -> bool: return world.can_do(world.heroes[n], d, Waypoint.SMASH)).slice(0, 1) + team.filter(func(n: int) -> bool: return not world.can_do(world.heroes[n], d, Waypoint.SMASH))
+		if team.is_empty() or not world.can_do(world.heroes[team[0]], d, Waypoint.SMASH):
+			return out
 	if team.is_empty():
 		return out
 	var places: Array[Vector2i] = []
@@ -76,6 +81,8 @@ static func _team(world: World, bows_first: bool) -> Array[int]:
 ## The way of opening this door that is closest to what was asked for.
 static func way_in(world: World, hero: int, d: DoorSpec, act: int) -> int:
 	var h := world.heroes[hero]
+	if d.wall:
+		return Waypoint.SMASH
 	if act >= Waypoint.OPEN and world.can_do(h, d, act):
 		return act
 	if world.can_do(h, d, Waypoint.PICK) and act == Waypoint.OPEN:
@@ -96,6 +103,8 @@ static func near_point(nav: Navigator, d: DoorSpec, from: Array[Vector2i]) -> Ve
 ## Length of the walk, counting shut doors as a long way.
 static func walk_cost(nav: Navigator, from: Vector2i, to: Vector2i) -> int:
 	var way := nav.route(from, to)
+	if way.is_empty() and from != to:
+		return 1 << 30
 	var total := Navigator.length_of(from, way)
 	var last := from
 	for p in way:
@@ -112,7 +121,7 @@ static func _other_door(world: World, d: DoorSpec, near: Vector2i, team: Array[i
 	var best: DoorSpec = null
 	var best_cost := 1 << 40
 	for o in map.doors:
-		if o == d or world.door_open[o.id] == 1:
+		if o == d or world.door_open[o.id] == 1 or o.wall:
 			continue
 		var in_front := map.room_of(o.front) == room
 		if in_front == (map.room_of(o.back) == room):

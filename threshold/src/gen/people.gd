@@ -15,6 +15,16 @@ static func nature(id: String) -> Dictionary:
 	return all()["personalities"].get(id, {"name": "", "word": "", "lines": {}})
 
 
+## Four different classes, with somebody to go through the door first.
+static func classes(rng: RandomNumberGenerator) -> Array:
+	var front: Array = Tuning.list("floors", "front_line")
+	var out: Array = [front[rng.randi_range(0, front.size() - 1)]]
+	var rest: Array = Tuning.list("floors", "classes").filter(func(k: String) -> bool: return not out.has(k))
+	for n in 3:
+		out.append(rest.pop_at(rng.randi_range(0, rest.size() - 1)))
+	return out
+
+
 ## Four people who have never met.
 static func party(rng: RandomNumberGenerator, heroes: Array[Hero]) -> void:
 	var names := {}

@@ -115,7 +115,6 @@ func test_nobody_gets_past_the_king() -> void:
 	run.go_down()
 	run.go_down()
 	var w := run.session.world
-	check(run.is_last(), "the last floor there is")
 	var king: Monster = null
 	for m in w.monsters:
 		if m.kind.boss:

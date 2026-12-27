@@ -8,15 +8,19 @@ static func problems(data: Dictionary) -> PackedStringArray:
 	var map := FloorMap.new(data)
 	var nav := Navigator.new(map)
 	var squads: Dictionary[int, bool] = {}
+	var mimics := 0
 	for m in map.monsters:
-		squads[m["squad"]] = true
+		if m["as"] == "":
+			squads[m["squad"]] = true
+		else:
+			mimics += 1
 		if not map.can_stand(m["pos"]):
 			out.append("a %s is stuck at %s" % [m["kind"], m["pos"]])
 	var limits: Array = FloorBuilder.spec(int(data["depth"]))["fights"]
 	if squads.size() < int(limits[0]) or squads.size() > int(limits[1]):
 		out.append("%d fights" % squads.size())
-	if map.loot.size() != squads.size():
-		out.append("%d boxes for %d fights" % [map.loot.size(), squads.size()])
+	if map.loot.size() != squads.size() + mimics:
+		out.append("%d boxes for %d fights and %d mimics" % [map.loot.size(), squads.size(), mimics])
 	if map.starts.size() != 4:
 		out.append("%d places to start" % map.starts.size())
 		return out
@@ -39,6 +43,10 @@ static func _check_rooms(map: FloorMap, out: PackedStringArray) -> void:
 	for d in map.doors:
 		var a := map.room_of(d.front)
 		var b := map.room_of(d.back)
+		if d.wall:
+			if a < 0 or b < 0 or a == b or not map.can_stand(d.front) or not map.can_stand(d.back):
+				out.append("thin wall %d goes nowhere" % d.id)
+			continue
 		if a < 0 or b < 0 or a == b:
 			out.append("door %d goes nowhere" % d.id)
 			continue
@@ -54,6 +62,7 @@ static func _check_rooms(map: FloorMap, out: PackedStringArray) -> void:
 				out.append("the boss room has %d doors" % doors)
 			if map.room_of(map.stairs) != map.room_of(m["pos"]):
 				out.append("the stairs aren't behind the boss")
+	_check_piles(map, recipe, out)
 	var several := 0
 	var biggest := Tuning.i("floors", "biggest_room_mm")
 	for room in ways:
@@ -63,6 +72,21 @@ static func _check_rooms(map: FloorMap, out: PackedStringArray) -> void:
 			out.append("room %d is %s" % [room, boxes[room].size])
 	if several * 100 < ways.size() * Tuning.i("floors", "most_ways_pct"):
 		out.append("%d of %d rooms have two ways in" % [several, ways.size()])
+
+
+## Bone piles are in different rooms, and not the king's.
+static func _check_piles(map: FloorMap, recipe: Dictionary, out: PackedStringArray) -> void:
+	if not recipe.has("piles"):
+		return
+	var pile := UnitKind.monster(recipe["boss"]).piles
+	var rooms: Dictionary[int, bool] = {}
+	for m in map.monsters:
+		if m["kind"] == pile:
+			rooms[map.room_of(m["pos"])] = true
+		elif m["kind"] == recipe["boss"] and rooms.has(map.room_of(m["pos"])):
+			out.append("a bone pile in the king's own room")
+	if rooms.size() != int(recipe["piles"]):
+		out.append("bone piles in %d rooms" % rooms.size())
 
 
 ## Everything can be walked to without unlocking anything.

@@ -461,7 +461,7 @@ func _run_drifts(w: World) -> void:
 ## Fire against a shut wooden door burns it down.
 func _burn_doors(w: World, ms: int) -> void:
 	for d in map.doors:
-		if w.door_open[d.id] == 1 or d.iron:
+		if w.door_open[d.id] == 1 or d.iron or d.wall:
 			continue
 		var lit := false
 		var box := d.cells.grow(1)

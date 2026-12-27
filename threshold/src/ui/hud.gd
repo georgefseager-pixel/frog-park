@@ -207,6 +207,8 @@ func _next_hold() -> void:
 func _sweep(kind: int) -> void:
 	if planner.sweep(kind):
 		say("Change any path you like, then press Go.")
+	elif session.map.doors[planner.door].wall:
+		say("Only a Barbarian with a Smash left can get through here.")
 	else:
 		say("There isn't a second door into that room.")
 
@@ -388,7 +390,7 @@ func _refresh() -> void:
 		_result.fill = Palette.PANEL
 		_again.label = "Again"
 		if session.map.depth > 0:
-			_result.label = "You beat the Goblin King!" if won else "Everyone is dead. You reached floor %d." % session.map.depth
+			_result.label = "You did it! The dungeon is yours." if won else "Everyone is dead. You reached floor %d." % session.map.depth
 			_again.label = "New run"
 	if _mode != OVER:
 		_again.label = ""
@@ -439,7 +441,10 @@ func _refresh_waypoint() -> void:
 
 
 ## A locked door can only be opened quietly by picking it.
+## Against a thin wall the kick turns into a Smash.
 func _act_of(n: int) -> int:
+	if n + 1 == Waypoint.KICK and planner.door >= 0 and session.map.doors[planner.door].wall:
+		return Waypoint.SMASH
 	return Waypoint.PICK if n + 1 == Waypoint.OPEN and planner.door >= 0 and session.world.door_locked[planner.door] == 1 else n + 1
 
 
@@ -459,6 +464,10 @@ func _refresh_door() -> void:
 			_acts[n].label = "Pick lock" if locked else "Open"
 			_acts[n].icon_name = Icons.act_icon(act)
 			_acts[n].topic = "pick" if locked else "open"
+		if n + 1 == Waypoint.KICK:
+			_acts[n].label = "Smash" if d.wall else "Kick"
+			_acts[n].icon_name = Icons.act_icon(act)
+			_acts[n].topic = "smash" if d.wall else "kick"
 		if n + 1 == Waypoint.PEEK and on:
 			_acts[n].label = "%s s" % PathLayer.seconds(w.act_ms)
 		if n + 1 == Waypoint.BLAST:

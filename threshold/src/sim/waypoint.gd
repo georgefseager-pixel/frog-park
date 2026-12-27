@@ -5,7 +5,7 @@ extends RefCounted
 enum { CREEP, WALK, RUN }
 enum { NO_WAIT, SECONDS, SIGNAL, CLEAR }
 enum { SUN, MOON, STAR }
-enum { NO_ACT, LISTEN, PEEK, OPEN, KICK, BLAST, PICK, CAST }
+enum { NO_ACT, LISTEN, PEEK, OPEN, KICK, BLAST, PICK, CAST, SMASH }
 
 const SAME := -1
 const ALONG := -2

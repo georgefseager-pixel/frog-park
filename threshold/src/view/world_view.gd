@@ -32,6 +32,8 @@ var _seen_image: Image
 var _seen_texture: ImageTexture
 var _seen_count := -1
 var _stone: ImageTexture
+## The colours of this part of the dungeon.
+var _tones: Dictionary
 var _swing: PackedFloat32Array
 var _swing_side: PackedInt32Array
 var _was_pos: PackedVector2Array
@@ -49,6 +51,7 @@ func setup(s: Session, camera: MapCamera, p: Planner, f: Font) -> void:
 	cam = camera
 	planner = p
 	font = f
+	_tones = Palette.AREAS[session.map.area]
 	_stone = _make_stone()
 	_light.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	_swing.resize(session.map.doors.size())
@@ -228,15 +231,15 @@ func _draw_floor() -> void:
 			var from := x
 			while x < map.w and map.solid[y * map.w + x] == 0:
 				x += 1
-			_floor.draw_rect(Rect2(from * cell, y * cell, (x - from) * cell, cell), Palette.PLAN_FLOOR)
+			_floor.draw_rect(Rect2(from * cell, y * cell, (x - from) * cell, cell), _tones["plan"])
 	for y in map.h:
 		for x in map.w:
 			if map.solid[y * map.w + x] == 1:
 				continue
 			if x % 2 == 0:
-				_floor.draw_line(Vector2(x, y) * cell, Vector2(x, y + 1) * cell, Palette.PLAN_LINE, 2.0)
+				_floor.draw_line(Vector2(x, y) * cell, Vector2(x, y + 1) * cell, _tones["line"], 2.0)
 			if y % 2 == 0:
-				_floor.draw_line(Vector2(x, y) * cell, Vector2(x + 1, y) * cell, Palette.PLAN_LINE, 2.0)
+				_floor.draw_line(Vector2(x, y) * cell, Vector2(x + 1, y) * cell, _tones["line"], 2.0)
 
 
 func _draw_boxes() -> void:
@@ -312,13 +315,13 @@ func _draw_walls() -> void:
 		for x in map.w:
 			if map.solid[y * map.w + x] == 0 or not _next_to_floor(x, y):
 				continue
-			_walls.draw_rect(Rect2(x * cell, y * cell, cell, cell), Palette.WALL)
+			_walls.draw_rect(Rect2(x * cell, y * cell, cell, cell), _tones["wall"])
 	for y in map.h:
 		for x in map.w:
 			if map.solid[y * map.w + x] == 0:
 				continue
 			if y + 1 < map.h and map.solid[(y + 1) * map.w + x] == 0:
-				_walls.draw_rect(Rect2(x * cell, (y + 0.62) * cell, cell, cell * 0.38), Palette.WALL_SIDE)
+				_walls.draw_rect(Rect2(x * cell, (y + 0.62) * cell, cell, cell * 0.38), _tones["side"])
 
 
 func _next_to_floor(x: int, y: int) -> bool:
@@ -337,6 +340,9 @@ func _draw_doors() -> void:
 		var out := Vector2.RIGHT if d.sideways else Vector2.DOWN
 		var half := (d.rect.size.y if d.sideways else d.rect.size.x) / 2.0 * CM
 		var c := Vector2(d.centre) * CM
+		if d.wall:
+			_draw_thin_wall(d, c, along, out, half)
+			continue
 		_doors.draw_line(c - along * half, c + along * half, Color(Palette.WOOD_DARK, 0.5), FloorMap.CELL * CM)
 		if session.world.door_gone[d.id] == 1:
 			for k in 5:
@@ -368,6 +374,31 @@ func _draw_doors() -> void:
 			_doors.draw_arc(c, 34.0, -PI / 2.0, -PI / 2.0 + TAU * ms / session.world.open_time(d.id), 32, Palette.PAPER, 9.0)
 
 
+## Cracks where a wall could be broken, and rubble where it has been.
+func _draw_thin_wall(d: DoorSpec, c: Vector2, along: Vector2, out: Vector2, half: float) -> void:
+	if session.world.door_open[d.id] == 1:
+		for k in 7:
+			_doors.draw_circle(c + along * (k - 3) * half * 0.3 + out * (20.0 if k % 2 == 0 else -17.0), 10.0 - k % 3 * 2.0, _tones["side"] if k % 3 == 0 else _tones["wall"])
+		return
+	var box := Rect2(Vector2(d.rect.position) * CM, Vector2(d.rect.size) * CM)
+	_doors.draw_rect(box, _tones["wall"])
+	if not d.sideways:
+		_doors.draw_rect(Rect2(box.position + Vector2(0, box.size.y * 0.62), box.size * Vector2(1, 0.38)), _tones["side"])
+	for s: float in [-1.0, 1.0]:
+		var from := c + along * s * half * 0.12
+		var points := PackedVector2Array([from])
+		for k in 4:
+			points.append(from + along * s * half * 0.2 * (k + 1) + out * (11.0 if k % 2 == 0 else -9.0) * s)
+		_doors.draw_polyline(points, Palette.INK, 4.0)
+		_doors.draw_line(points[1], points[1] + out * s * 14.0 + along * 8.0, Palette.INK, 3.0)
+		_doors.draw_line(points[3], points[3] - out * s * 13.0, Palette.INK, 3.0)
+	if planner.door == d.id:
+		_doors.draw_arc(c, 62.0, 0.0, TAU, 40, Palette.PAPER, 6.0)
+	var ms := session.world.door_ms[d.id]
+	if ms > 0:
+		_doors.draw_arc(c, 34.0, -PI / 2.0, -PI / 2.0 + TAU * ms / Tuning.shared().monster_open_ms, 32, Palette.DANGER, 9.0)
+
+
 ## How far the sound of what is picked will carry.
 func _draw_sound() -> void:
 	var noise := planner.noise_shown()
@@ -386,9 +417,9 @@ func _make_stone() -> ImageTexture:
 	var image := Image.create(size, size, true, Image.FORMAT_RGB8)
 	for y in size:
 		for x in size:
-			var c := Palette.STONE_A if (x / half + y / half) % 2 == 0 else Palette.STONE_B
+			var c: Color = _tones["a"] if (x / half + y / half) % 2 == 0 else _tones["b"]
 			if x % half < 2 or y % half < 2:
-				c = Palette.GROUT
+				c = _tones["grout"]
 			image.set_pixel(x, y, c)
 	image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)

@@ -67,10 +67,15 @@ static func context(w: World, u: Unit, card: Card, aim_at: Vector2i, aim_unit: U
 			_fill_round(w, ctx, ctx["at"], radius_of(u, card))
 		"line":
 			ctx["at"] = landing(w, u.pos, u.pos + far_along(aim_at - u.pos, range_of(u, card)), range_of(u, card))
-			ctx["cells"] = cells_on_line(w, u.pos, ctx["at"])
+			var wide := radius_of(u, card)
+			ctx["cells"] = cells_on_line(w, u.pos, ctx["at"]) if not card.data.get("wide", false) else cells_by_line(w, u.pos, ctx["at"], wide)
 			for other in w.units():
-				if other != u and FloorMap.length(Plan.closest_on_line(u.pos, ctx["at"], other.pos) - other.pos) <= card.radius_mm:
+				var near := Plan.closest_on_line(u.pos, ctx["at"], other.pos)
+				if other != u and FloorMap.length(near - other.pos) <= wide and Sight.clear_line(w.map, w.blocks_way, near, other.pos):
 					ctx["units"].append(other)
+		"place":
+			ctx["at"] = u.pos + far_along(aim_at - u.pos, mini(FloorMap.length(aim_at - u.pos), range_of(u, card)))
+			ctx["at"] = w.map.nearest_standing(ctx["at"], ctx["at"])
 		"front":
 			var way := Angles.of(aim_at - u.pos) if aim_at != u.pos else u.facing
 			var best: Unit = null
@@ -120,6 +125,17 @@ static func landing(w: World, from: Vector2i, to: Vector2i, range_mm: int) -> Ve
 	return last
 
 
+## A strip, for wind.
+static func cells_by_line(w: World, a: Vector2i, b: Vector2i, wide: int) -> PackedInt32Array:
+	var out: PackedInt32Array = []
+	for cell in w.ground.cells_near(w, (a + b) / 2, FloorMap.length(b - a) / 2 + wide):
+		var c := w.ground.centre(cell)
+		var near := Plan.closest_on_line(a, b, c)
+		if FloorMap.length(near - c) <= wide and Sight.clear_line(w.map, w.blocks_way, near, c):
+			out.append(cell)
+	return out
+
+
 static func cells_on_line(w: World, a: Vector2i, b: Vector2i) -> PackedInt32Array:
 	var out: PackedInt32Array = []
 	var len := maxi(FloorMap.length(b - a), 1)
@@ -150,7 +166,8 @@ static func _do(w: World, op: Dictionary, ctx: Dictionary) -> void:
 					continue
 				if op.get("how", "") == "lightning" and other.has_flag("lightning_proof") or op.get("how", "") == "fire" and other.has_flag("fireproof"):
 					continue
-				w.hurt(other, strength(u, card, int(op["damage"])), {"kind": op.get("how", "magic"), "from": ctx["from"], "hero": by, "by": blame(u, other, card)})
+				if strength(u, card, int(op["damage"])) > 0:
+					w.hurt(other, strength(u, card, int(op["damage"])), {"kind": op.get("how", "magic"), "from": ctx["from"], "hero": by, "by": blame(u, other, card)})
 		"heal":
 			for other in units:
 				w.heal(other, int(op["amount"]) + u.boost(card.id, "amount"))
@@ -180,6 +197,16 @@ static func _do(w: World, op: Dictionary, ctx: Dictionary) -> void:
 				elif op["status"] == "toad":
 					other.toad_ms = int(op["ms"]) + u.boost(card.id, "ms")
 					w.events.append(w.about(other, {"kind": World.CONDITION, "what": "toad"}))
+		"taunt":
+			for other in units:
+				if other is Monster:
+					var m := other as Monster
+					Brain.alarm(m, u.pos)
+					m.taunted_by = by
+					m.taunt_ms = int(op["ms"]) + u.boost(card.id, "ms")
+					m.flanking = false
+					if not m.has_flag("still") and m.disguise == "":
+						m.facing = Angles.of(u.pos - m.pos)
 		"noise":
 			w.make_noise(ctx["at"], int(op["mm"]))
 		"kill":
@@ -306,7 +333,7 @@ static func happened(w: World, what: String, u: Unit, about: Dictionary) -> void
 	w.most_links = maxi(w.most_links, w.links)
 	for h: HeldCard in u.cards.duplicate():
 		for hook: Dictionary in h.card.hooks:
-			if hook["on"] != what or not _applies(u, hook.get("if", {}), about):
+			if hook["on"] != what or not _applies(w, u, hook.get("if", {}), about):
 				continue
 			# Some only work so many times a fight. An echo is on the house.
 			if h.card.uses > 0:
@@ -320,10 +347,12 @@ static func happened(w: World, what: String, u: Unit, about: Dictionary) -> void
 	w.links -= 1
 
 
-static func _applies(u: Unit, rule: Dictionary, about: Dictionary) -> bool:
+static func _applies(w: World, u: Unit, rule: Dictionary, about: Dictionary) -> bool:
 	if rule.has("why") and not (rule["why"] as Array).has(about.get("why", "")):
 		return false
 	if rule.get("target", "") == "frozen" and (about["target"] as Unit).frozen_ms <= 0:
+		return false
+	if rule.get("floor", "") == "bare" and w.ground.surface[about["cell"]] != Ground.BARE:
 		return false
 	if rule.get("movement", "") == "run" and not (u is Hero and (u as Hero).is_running):
 		return false

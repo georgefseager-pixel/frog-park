@@ -131,3 +131,12 @@ func test_moving_a_waypoint_keeps_the_shape() -> void:
 	same(moved.nodes[-1].pos, c + Vector2i(3300, 400), "end")
 	check(absi(moved.nodes.size() - before) <= 2, "still about the same corners")
 	check(moved.length() > 3400, "still bends")
+
+
+## A door off a corridor one step wide.
+func test_every_door_can_be_reached() -> void:
+	for room in range(1, 17):
+		var s := Play.room(room)
+		for d in s.map.doors:
+			for side: Vector2i in [d.front, d.back]:
+				check(s.map.can_stand(side) and not s.nav.route(s.world.heroes[0].pos, side).is_empty(), "room %d, door %d" % [room, d.id])

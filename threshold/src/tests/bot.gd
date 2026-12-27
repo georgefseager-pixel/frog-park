@@ -22,6 +22,58 @@ func _init(s: Session) -> void:
 	world = s.world
 
 
+## Plays a whole run, choosing upgrades and recruits by turns. Returns what happened on each floor.
+static func play_run(seed_number: int, limit: int = 20000) -> Dictionary:
+	var run := Run.fresh(seed_number)
+	var floors: Array = []
+	while true:
+		var bot := Bot.new(run.session)
+		var by: Array = []
+		bot.watch = func() -> void:
+			for e in run.session.world.events:
+				if e["kind"] == World.HERO_DIED:
+					by.append(e["by"])
+		var before := run.session.world.heroes_left()
+		var r := bot.play(limit)
+		bot.share_out()
+		floors.append({"depth": run.depth, "won": r.won, "lost": before - run.session.world.heroes_left(), "seconds": r.seconds, "stuck": not r.won and run.session.world.heroes_left() > 0, "by": by})
+		if not r.won or run.is_last():
+			break
+		run.make_camp()
+		for n: int in (run.camp["levels"] as Array).duplicate():
+			var hero := run.session.world.heroes[n]
+			run.level_up(hero, run.upgrades_for(hero)[(seed_number + n + run.depth) % 2])
+		for slot: String in (run.camp["recruits"] as Dictionary).keys():
+			run.take_recruit(int(slot), (seed_number + int(slot)) % Tuning.i("team", "recruits"))
+		run.go_down()
+	return {"seed": seed_number, "floors": floors}
+
+
+## One floor, with a full party that has the cards and levels they'd have by then.
+static func play_floor(seed_number: int, depth: int, limit: int = 20000) -> Dictionary:
+	var run := Run.fresh(seed_number)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_number * 31 + depth
+	while run.depth < depth:
+		var bot := Bot.new(run.session)
+		for n in run.session.world.boxes.size():
+			run.session.world.boxes[n]["dropped"] = true
+		bot.share_out()
+		run.make_camp()
+		for n: int in (run.camp["levels"] as Array).duplicate():
+			var hero := run.session.world.heroes[n]
+			run.level_up(hero, run.upgrades_for(hero)[rng.randi_range(0, 1)])
+		run.go_down()
+	var bot := Bot.new(run.session)
+	var by: Array = []
+	bot.watch = func() -> void:
+		for e in run.session.world.events:
+			if e["kind"] == World.HERO_DIED:
+				by.append(e["by"])
+	var r := bot.play(limit)
+	return {"seed": seed_number, "floors": [{"depth": depth, "won": r.won, "lost": 4 - run.session.world.heroes_left(), "seconds": r.seconds, "stuck": not r.won and run.session.world.heroes_left() > 0, "by": by}]}
+
+
 ## Plays until it's over. Returns {won, lost, hits, seconds, left}
 func play(limit: int = 6000) -> Dictionary:
 	var dull := 0
@@ -65,12 +117,35 @@ func _think() -> void:
 	for hero in world.heroes:
 		if hero.is_alive() and hero.act_ms == 0:
 			_use_something(hero, seen)
+	_smash_bones()
 	if world.is_fighting() or not world.is_settled():
 		return
 	if seen.is_empty():
 		_move_on()
 	else:
 		_hunt()
+
+
+## Sends whoever is nearest to walk over each heap of bones.
+func _smash_bones() -> void:
+	for m in world.monsters:
+		if m.bones_ms <= 0 or m.kind.piles != "" or not m.in_view:
+			continue
+		var best: Hero = null
+		for hero in world.heroes:
+			if hero.is_alive() and (not hero.is_ranged() or world.heroes_left() < 3) and hero.act_ms == 0 and (best == null or FloorMap.length(hero.pos - m.pos) < FloorMap.length(best.pos - m.pos)):
+				best = hero
+		if best != null and FloorMap.length(best.pos - m.pos) < 9000:
+			_send(best, world.map.nearest_standing(m.pos, best.pos))
+
+
+func _send(hero: Hero, to: Vector2i) -> void:
+	var plan := Plan.standing(hero.pos)
+	for p in session.nav.route(hero.pos, to):
+		plan.nodes.append(PathNode.at(p))
+	if plan.has_path():
+		plan.nodes[-1].wp = plan.new_waypoint()
+		session.orders.set_plan(hero.index, plan)
 
 
 func _use_something(hero: Hero, seen: Array[Monster]) -> void:
@@ -109,6 +184,9 @@ func _use_something(hero: Hero, seen: Array[Monster]) -> void:
 				for m in seen:
 					if FloorMap.length(m.pos - hero.pos) < held.card.radius_mm:
 						near += 1
+				for other in world.heroes:
+					if held.card.id == "power_chord" and other != hero and other.is_alive() and FloorMap.length(other.pos - hero.pos) < held.card.radius_mm:
+						near = 0
 				if near >= 2:
 					at = hero.pos
 		if at.x >= 0:
@@ -176,10 +254,10 @@ func _move_on() -> void:
 	var best_cost := 1 << 40
 	var busy: Dictionary[int, bool] = {}
 	for m in world.monsters:
-		if m.is_alive():
+		if m.is_alive() and m.kind.piles == "":
 			busy[world.map.room_of(m.pos)] = true
 	for d in world.map.doors:
-		if _swept.has(d.id) or world.map.depth > 0 and not busy.has(world.map.room_of(d.front)) and not busy.has(world.map.room_of(d.back)):
+		if d.wall and world.door_open[d.id] == 0 or _swept.has(d.id) or world.map.depth > 0 and not busy.has(world.map.room_of(d.front)) and not busy.has(world.map.room_of(d.back)):
 			continue
 		var side := Sweeps.near_point(session.nav, d, from)
 		var cost := Sweeps.walk_cost(session.nav, from[0], side)
@@ -203,18 +281,21 @@ func _move_on() -> void:
 ## Walks to whoever is left.
 func _hunt() -> void:
 	var order := world.monsters.duplicate()
-	order.sort_custom(func(a: Monster, b: Monster) -> bool: return a.in_view and not b.in_view)
+	order.sort_custom(func(a: Monster, b: Monster) -> bool: return _urgency(a) < _urgency(b))
 	for m: Monster in order:
 		if m.is_alive():
 			log.append("%.1f hunts" % [world.tick / 20.0])
 			for hero in world.heroes:
 				if hero.is_alive():
-					var plan := Plan.standing(hero.pos)
-					var to := world.map.nearest_standing(m.pos + [Vector2i(900, 0), Vector2i(-900, 0), Vector2i(0, 900), Vector2i(0, -900)][hero.index % 4], m.pos)
-					for p in session.nav.route(hero.pos, to):
-						plan.nodes.append(PathNode.at(p))
-					if plan.has_path():
-						plan.nodes[-1].wp = plan.new_waypoint()
-						session.orders.set_plan(hero.index, plan)
+					# Round behind it first, then either side.
+					var way := Angles.radians(m.facing + [1800, 1100, 2500, 0][hero.index % 4])
+					_send(hero, world.map.nearest_standing(m.pos + Vector2i(roundi(cos(way) * 900), roundi(sin(way) * 900)), m.pos))
 			return
 	stuck = true
+
+
+## Bone piles first, then whoever is in view, and the king himself last.
+func _urgency(m: Monster) -> int:
+	if m.has_flag("still"):
+		return 0
+	return 1 if m.in_view else (3 if m.kind.piles != "" else 2)

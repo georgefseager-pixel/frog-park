@@ -26,6 +26,7 @@ func undo() -> int:
 	var plans: Array = step[1]
 	for n in plans.size():
 		world.heroes[n].plan = plans[n]
+	mind_walls(true)
 	version += 1
 	return step[0]
 
@@ -35,6 +36,26 @@ func _remember(hero: int) -> void:
 	for h in world.heroes:
 		plans.append(h.plan)
 	_undo.append([hero, plans])
+
+
+## Thin walls that somebody plans to smash can be drawn through. Once time runs, only
+## real holes count.
+func mind_walls(planning: bool) -> void:
+	for d in nav.map.doors:
+		if d.wall and world.door_open[d.id] == 0:
+			if planning and _is_marked(d.id):
+				nav.plan_through(d)
+			else:
+				nav.set_door(d, false)
+
+
+func _is_marked(door: int) -> bool:
+	for h in world.heroes:
+		if h.is_alive():
+			for n in h.plan.nodes:
+				if n.wp != null and n.wp.act == Waypoint.SMASH and n.wp.door == door:
+					return true
+	return false
 
 
 func forget() -> void:
@@ -51,6 +72,7 @@ func set_plan(hero: int, plan: Plan) -> bool:
 		return false
 	_remember(hero)
 	world.heroes[hero].plan = plan
+	mind_walls(true)
 	version += 1
 	return true
 
@@ -62,6 +84,7 @@ func set_plans(plans: Dictionary[int, Plan]) -> bool:
 	_remember(plans.keys()[0])
 	for n: int in plans:
 		world.heroes[n].plan = plans[n]
+	mind_walls(true)
 	version += 1
 	return true
 
@@ -189,7 +212,7 @@ func uses_to_plan(hero: int, card: String) -> int:
 		return 0
 	var left := held.uses_left
 	for n in plan_of(hero).nodes:
-		if n.wp != null and n.wp.act == Waypoint.CAST and n.wp.card == card:
+		if n.wp != null and (n.wp.act == Waypoint.CAST and n.wp.card == card or n.wp.act == Waypoint.SMASH and card == "smash"):
 			left -= 1
 	return left
 

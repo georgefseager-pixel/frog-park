@@ -210,7 +210,10 @@ func _new_run() -> Run:
 		if asked.is_valid_int():
 			return Run.fresh(asked.to_int())
 	randomize()
-	return Run.fresh(randi())
+	var seed_number := randi()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_number
+	return Run.fresh(seed_number, People.classes(rng))
 
 
 func _start_again() -> void:
@@ -295,6 +298,21 @@ func _open_box(n: int) -> void:
 		hud.say(words, 3.0)
 		session.orders.version += 1
 		_save())
+
+
+## That was no box.
+func _poke(m: Monster) -> void:
+	var closest: Hero = null
+	for hero in session.world.heroes:
+		if hero.is_alive() and (closest == null or FloorMap.length(hero.pos - m.pos) < FloorMap.length(closest.pos - m.pos)):
+			closest = hero
+	var was := m.disguise
+	session.world.events.clear()
+	session.world.spring(m)
+	Brain.alarm(m, closest.pos)
+	view.effects.add(session.world.events, session.world)
+	session.orders.version += 1
+	hud.say("It's a mimic! It was only pretending to be a %s." % was, 4.0)
 
 
 func _show_sheet(n: int) -> HeroSheet:
@@ -404,6 +422,9 @@ func _on_tap(p: Vector2) -> void:
 	if planner.tapped_box >= 0:
 		_open_box(planner.tapped_box)
 		planner.tapped_box = -1
+	if planner.tapped_mimic >= 0:
+		_poke(session.world.monsters[planner.tapped_mimic])
+		planner.tapped_mimic = -1
 	if planner.went_to_stairs:
 		planner.went_to_stairs = false
 		hud.say("Everybody to the stairs. Press Go.")
@@ -420,7 +441,7 @@ func _on_drag_began(from: Vector2, now: Vector2) -> void:
 func _on_hold(p: Vector2) -> void:
 	for m in session.world.monsters:
 		if m.is_alive() and m.in_view and cam.to_screen(Vector2(m.pos)).distance_to(p) < Tuning.f("touch", "hit_radius_pt"):
-			hud.explain("monster")
+			hud.explain("monster_" + m.kind.id)
 			return
 	var at := planner.what_is_at(p)
 	var topic: String = ["", "handle", "waypoint", "end", "hero", "path", "door", "aim", "stairs", "box"][at["kind"]]

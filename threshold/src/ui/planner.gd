@@ -8,7 +8,7 @@ enum { FLOOR, HANDLE, WAYPOINT, END, HERO, PATH, DOOR, AIM, STAIRS, BOX }
 
 const CELL := FloorMap.CELL
 ## Kinds of ability that are pointed at a spot on the map.
-const AIMED: Array[String] = ["spot", "line", "front", "enemy", "anyone"]
+const AIMED: Array[String] = ["spot", "line", "front", "enemy", "anyone", "place"]
 
 var session: Session
 var cam: MapCamera
@@ -28,6 +28,8 @@ var aiming: bool = false
 var went_to_stairs: bool = false
 ## The box that was just tapped, or -1.
 var tapped_box: int = -1
+## The mimic that was just taken for a box or a door, or -1.
+var tapped_mimic: int = -1
 var _casts: Array[Dictionary] = []
 var _casts_look := -1
 var preview: Preview
@@ -94,6 +96,10 @@ func pick(n: int, id: int) -> void:
 func pick_door(id: int) -> void:
 	var d := session.map.doors[id]
 	aiming = false
+	if d.wall:
+		for h in session.world.heroes:
+			if h.is_alive() and session.world.can_do(h, d, Waypoint.SMASH):
+				hero = h.index
 	if hero < 0:
 		for h in session.world.heroes:
 			if h.is_alive() and h.plan.crossing(d) >= 0:
@@ -151,7 +157,7 @@ func door_act(act: int) -> void:
 			session.orders.clear_act(hero, now.id)
 			return
 	session.orders.set_door_act(hero, door, act, ms, sig)
-	if act >= Waypoint.OPEN:
+	if act >= Waypoint.OPEN and act != Waypoint.SMASH:
 		sweep_act = Waypoint.OPEN if act == Waypoint.PICK else act
 
 
@@ -166,7 +172,7 @@ func noise_shown() -> Dictionary:
 		return {}
 	if door >= 0:
 		var w := door_waypoint()
-		var key: String = "" if w == null else ["", "", "peek_noise_mm", "open_noise_mm", "kick_noise_mm", "blast_noise_mm", "pick_noise_mm", ""][w.act]
+		var key: String = "" if w == null else ["", "", "peek_noise_mm", "open_noise_mm", "kick_noise_mm", "blast_noise_mm", "pick_noise_mm", "", "smash_noise_mm"][w.act]
 		return {} if key == "" else {"pos": session.map.doors[door].centre, "radius": Tuning.i("doors", key)}
 	if waypoint < 0 or _brush != null or session.world.monsters.is_empty():
 		return {}
@@ -174,7 +180,7 @@ func noise_shown() -> Dictionary:
 	var n := plan.index_of(waypoint)
 	if n < 0 or not plan.has_path():
 		return {}
-	return {"pos": plan.nodes[n].pos, "radius": Tuning.shared().step_noise_mm[plan.move_at(n)]}
+	return {"pos": plan.nodes[n].pos, "radius": Tuning.shared().step_noise_mm[plan.move_at(n)] * session.world.heroes[hero].kind.loud}
 
 
 func clear() -> void:
@@ -241,6 +247,9 @@ func what_is_at(p: Vector2) -> Dictionary:
 		var b := session.world.boxes[n]
 		if b["dropped"] and b["opened"] < b["cards"].size() and cam.to_screen(Vector2(b["pos"])).distance_to(p) < reach:
 			return {"kind": BOX, "hero": -1, "id": n}
+	for m in session.world.monsters:
+		if m.disguise != "" and session.world.seen[session.world.ground.at(m.pos)] == 1 and cam.to_screen(Vector2(m.pos)).distance_to(p) < reach:
+			return {"kind": BOX if m.disguise == "box" else DOOR, "hero": -1, "id": -1, "mimic": m.index}
 	var mm := Vector2i(cam.to_mm(p))
 	var near := Tuning.f("touch", "path_hit_pt") * 1000.0 / cam.pt_per_m
 	var closest := near
@@ -276,6 +285,10 @@ func tap(p: Vector2) -> void:
 	if aiming and _aim_with_tap(p):
 		return
 	var at := what_is_at(p)
+	if at.has("mimic"):
+		clear()
+		tapped_mimic = at["mimic"]
+		return
 	match at["kind"]:
 		HERO, WAYPOINT, END:
 			pick(at["hero"], at["id"])
@@ -470,6 +483,8 @@ func use(card: Card) -> String:
 	var plan := session.orders.plan_of(hero)
 	var w := plan.nodes[n].wp
 	var on := w.act == Waypoint.CAST and w.card == card.id
+	if card.aim == "wall":
+		return _smash_nearest(plan.nodes[n].pos)
 	if card.aim == "friend":
 		var friend := _next_friend(w.aim_hero if on else -1)
 		if friend < 0:
@@ -484,6 +499,25 @@ func use(card: Card) -> String:
 	session.orders.set_cast(hero, waypoint, card.id, _first_aim(plan, n, card))
 	aiming = card.aim in AIMED
 	return ("Tap somebody to aim at." if card.aim in ["enemy", "anyone"] else "Tap the map to aim, or drag the marker.") if aiming else card.text
+
+
+## Goes for the closest cracked wall, which can then be changed like any door.
+func _smash_nearest(from: Vector2i) -> String:
+	var best: DoorSpec = null
+	var best_way := 1 << 40
+	for d in session.map.doors:
+		if not d.wall or session.world.door_open[d.id] == 1:
+			continue
+		for side: Vector2i in [d.front, d.back]:
+			var far := FloorMap.length(side - from) if session.map.is_clear(from, side) else Navigator.length_of(from, session.nav.route(from, side))
+			if (far > 0 or side == from) and far < best_way:
+				best_way = far
+				best = d
+	if best == null:
+		return "There's no cracked wall to go through on this floor."
+	session.orders.set_door_act(hero, best.id, Waypoint.SMASH)
+	pick_door(best.id)
+	return "The nearest cracked wall. Tap a different one to change, or line everybody up."
 
 
 ## Whoever is hurt most first, then round the party.

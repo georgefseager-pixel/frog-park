@@ -60,6 +60,7 @@ static func session_from_data(d: Dictionary) -> Session:
 	for door in s.map.doors:
 		if s.world.door_open[door.id] == 1:
 			s.nav.set_door(door, true)
+	s.orders.mind_walls(true)
 	return s
 
 

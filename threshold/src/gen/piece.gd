@@ -7,6 +7,8 @@ static var _all: Array[Piece] = []
 var name: String
 ## The boss it was built for, or "".
 var boss: String
+## The only part of the dungeon it's found in, or "" for anywhere.
+var area: String
 var rows: PackedStringArray
 var size: Vector2i
 
@@ -16,6 +18,7 @@ static func all() -> Array[Piece]:
 		for d: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/pieces.json")):
 			var p := Piece.of(d["name"], PackedStringArray(d["rows"]))
 			p.boss = d.get("for", "")
+			p.area = d.get("area", "")
 			_all.append(p)
 	return _all
 
@@ -40,6 +43,7 @@ func turned(way: int) -> Piece:
 		out = _quarter(out)
 	var p := Piece.of(name, out)
 	p.boss = boss
+	p.area = area
 	return p
 
 

@@ -12,13 +12,15 @@ var h: int
 var start_facing: int
 var starts: Array[Vector2i] = []
 var hero_kinds: Array = ["sword"]
-## {kind, pos, facing}
+## {kind, pos, facing, squad, as (what it's pretending to be)}
 var monsters: Array[Dictionary] = []
 var title: String = ""
 ## The middle of the way down, or (-1, -1) in a practice room.
 var stairs := Vector2i(-1, -1)
 ## How deep this floor is, or 0 in a practice room.
 var depth: int = 0
+## Which part of the dungeon it's in, for the colours: warren, crypt, caverns or lair.
+var area: String = "warren"
 ## What is in each fight's box: a list of card names for each group of monsters.
 var loot: Array = []
 ## What it was made from, for saving.
@@ -52,6 +54,7 @@ func _init(data: Dictionary) -> void:
 	source = data
 	depth = int(data.get("depth", 0))
 	loot = data.get("loot", [])
+	area = data.get("area", area)
 	var rows: Array = data["rows"]
 	h = rows.size()
 	w = (rows[0] as String).length()
@@ -80,12 +83,17 @@ func _init(data: Dictionary) -> void:
 		for x in w:
 			if (rows[y] as String)[x] in ["+", "="] and door_at[y * w + x] < 0:
 				_add_door(rows, x, y)
+	# Thin walls come last, so they don't change the numbers of the real doors.
+	for y in h:
+		for x in w:
+			if (rows[y] as String)[x] == "%" and door_at[y * w + x] < 0:
+				_add_door(rows, x, y)
 	for n: float in data.get("locked", []):
 		doors[int(n)].locked = true
 	hero_kinds = data.get("heroes", hero_kinds)
 	title = data.get("name", "")
 	for m: Array in data.get("monsters", []):
-		monsters.append({"kind": m[0], "pos": cell_centre(Vector2i(int(m[1]), int(m[2]))), "facing": int(m[3]) * 10, "squad": int(m[4]) if m.size() > 4 else 0})
+		monsters.append({"kind": m[0], "pos": cell_centre(Vector2i(int(m[1]), int(m[2]))), "facing": int(m[3]) * 10, "squad": int(m[4]) if m.size() > 4 else 0, "as": m[5] if m.size() > 5 else ""})
 	if data.has("stairs"):
 		stairs = Vector2i(int(data["stairs"][0]), int(data["stairs"][1])) * CELL + Vector2i(CELL, CELL) / 2
 	_find_rooms()
@@ -94,6 +102,7 @@ func _init(data: Dictionary) -> void:
 		_blocks.append_array([r.position.x, r.position.y, r.end.x, r.end.y])
 	for d in doors:
 		_blocks.append_array([d.rect.position.x, d.rect.position.y, d.rect.end.x, d.rect.end.y])
+	_settle_doors()
 
 
 func _add_door(rows: Array, x: int, y: int) -> void:
@@ -105,6 +114,7 @@ func _add_door(rows: Array, x: int, y: int) -> void:
 		size.y += 1
 	var d := DoorSpec.new()
 	d.iron = mark == "="
+	d.wall = mark == "%"
 	d.id = doors.size()
 	d.cells = Rect2i(x, y, size.x, size.y)
 	d.rect = Rect2i(x * CELL, y * CELL, size.x * CELL, size.y * CELL)
@@ -212,6 +222,15 @@ func can_stand(p: Vector2i, clear_mm: int = -1) -> bool:
 			if p.x > x * CELL - r and p.x < (x + 1) * CELL + r and p.y > y * CELL - r and p.y < (y + 1) * CELL + r:
 				return false
 	return true
+
+
+## In a corridor one step wide, the place to stand at a door is the middle of it.
+func _settle_doors() -> void:
+	for d in doors:
+		if not can_stand(d.front) and is_open_floor(cell_of(d.front)):
+			d.front = _stand_in_cell(cell_of(d.front), d.front)
+		if not can_stand(d.back) and is_open_floor(cell_of(d.back)):
+			d.back = _stand_in_cell(cell_of(d.back), d.back)
 
 
 ## Is the straight walk from a to b clear of walls and doorways?

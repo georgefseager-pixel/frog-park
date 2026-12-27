@@ -47,6 +47,7 @@ func go() -> bool:
 		return false
 	_hold_left = Tuning.i("fight", "hold_ms")
 	orders.forget()
+	orders.mind_walls(false)
 	notice = {}
 	state = RUNNING
 	return true
@@ -111,6 +112,7 @@ func _first_alive() -> int:
 
 func _stop(why: int) -> void:
 	state = why
+	orders.mind_walls(true)
 	orders.version += 1
 
 
@@ -133,7 +135,8 @@ func _check_alarms() -> void:
 					found = {"text": "%s is %s!" % [world.heroes[e["hero"]].called(), "on fire" if e["what"] == "burning" else "poisoned"], "pos": e["pos"]}
 			World.LOCKED:
 				if found.is_empty():
-					found = {"text": "That door is %s." % ("locked" if world.door_locked[e["door"]] == 1 else "iron. It won't be kicked in"), "pos": e["pos"]}
+					var it := map.doors[e["door"]]
+					found = {"text": "That's a wall. It needs a Barbarian." if it.wall else "That door is %s." % ("locked" if world.door_locked[e["door"]] == 1 else "iron. It won't be kicked in"), "pos": e["pos"]}
 			World.FAILED:
 				if found.is_empty():
 					found = {"text": "%s couldn't reach with %s." % [world.heroes[e["hero"]].called(), Card.find(e["card"]).name], "pos": e["pos"]}
@@ -148,7 +151,17 @@ func _check_alarms() -> void:
 					found = {"text": "The drum has woken the whole floor.", "pos": e["pos"]}
 			World.CALLED:
 				if not urgent:
-					found = {"text": "The Goblin King calls for more goblins!", "pos": e["pos"]}
+					found = {"text": "The Goblin King calls for more goblins!" if world.monsters[e["monster"]].kind.boss else "More bones are getting up. Break the piles!", "pos": e["pos"]}
+			World.ROSE:
+				if not urgent and world.monsters[e["monster"]].in_view:
+					var boss: bool = world.monsters[e["monster"]].kind.boss
+					found = {"text": "The Skeleton King gets up again. Break his bone piles!" if boss else "The bones get up again. Walk over them to smash them.", "pos": e["pos"]}
+			World.SPRUNG:
+				if not urgent:
+					found = {"text": "It's a mimic!", "pos": e["pos"]}
+			World.DOOR_OPENED:
+				if e["how"] == Waypoint.SMASH and e["hero"] < 0 and not urgent and world.is_seen_by_party(e["pos"]):
+					found = {"text": "Something big comes through the wall!", "pos": e["pos"]}
 			World.SEEN:
 				if found.is_empty():
 					found = {"text": "%s!" % _sentence(with_article(world.monsters[e["monster"]].kind.name)), "pos": e["pos"]}

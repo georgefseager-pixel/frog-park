@@ -30,14 +30,15 @@ static func star(c: Vector2, r: float, points: int, inner: float) -> PackedVecto
 
 ## The shape for a place in the party. It goes with the class.
 static func hero_mark(n: int, c: Vector2, r: float) -> PackedVector2Array:
-	var at := ["knight", "rogue", "wizard", "cleric"].find(Palette.kind(n))
+	var at := ["knight", "rogue", "wizard", "cleric", "barbarian", "ranger", "druid", "bard"].find(Palette.kind(n))
 	return hero_shape(at if at >= 0 else n, c, r)
 
 
-## Four shapes you can tell apart without the colours: shield, dagger, hat, cross.
+## Shapes you can tell apart without the colours: shield, dagger, hat, cross, hammer,
+## arrowhead, leaf and note.
 static func hero_shape(n: int, c: Vector2, r: float) -> PackedVector2Array:
 	var pts := PackedVector2Array()
-	match n % 4:
+	match n % 8:
 		0:
 			for p: Vector2 in [Vector2(-0.82, -0.82), Vector2(0.82, -0.82), Vector2(0.82, 0.2), Vector2(0.0, 1.05), Vector2(-0.82, 0.2)]:
 				pts.append(c + p * r)
@@ -46,6 +47,19 @@ static func hero_shape(n: int, c: Vector2, r: float) -> PackedVector2Array:
 				pts.append(c + p * r)
 		2:
 			for p: Vector2 in [Vector2(0.0, -1.15), Vector2(1.05, 0.8), Vector2(-1.05, 0.8)]:
+				pts.append(c + p * r)
+		4:
+			for p: Vector2 in [Vector2(-1.05, -0.95), Vector2(1.05, -0.95), Vector2(1.05, -0.15), Vector2(0.26, -0.15), Vector2(0.26, 1.1), Vector2(-0.26, 1.1), Vector2(-0.26, -0.15), Vector2(-1.05, -0.15)]:
+				pts.append(c + p * r)
+		5:
+			for p: Vector2 in [Vector2(0.0, -1.15), Vector2(0.95, 0.95), Vector2(0.0, 0.35), Vector2(-0.95, 0.95)]:
+				pts.append(c + p * r)
+		6:
+			for k in 16:
+				var a := TAU * k / 16.0
+				pts.append(c + Vector2(sin(a) * 0.72 * absf(cos(a / 2.0)) * 1.3, -cos(a) * 1.1) * r)
+		7:
+			for p: Vector2 in [Vector2(0.0, -1.1), Vector2(0.9, -0.65), Vector2(0.9, -0.05), Vector2(0.3, -0.35), Vector2(0.3, 0.75), Vector2(-0.05, 1.05), Vector2(-0.6, 1.0), Vector2(-0.75, 0.6), Vector2(-0.45, 0.3), Vector2(0.0, 0.3)]:
 				pts.append(c + p * r)
 		_:
 			for p: Vector2 in [Vector2(-0.38, -1.0), Vector2(0.38, -1.0), Vector2(0.38, -0.38), Vector2(1.0, -0.38), Vector2(1.0, 0.38), Vector2(0.38, 0.38), Vector2(0.38, 1.0), Vector2(-0.38, 1.0), Vector2(-0.38, 0.38), Vector2(-1.0, 0.38), Vector2(-1.0, -0.38), Vector2(-0.38, -0.38)]:
@@ -119,7 +133,7 @@ static func draw_named(on: CanvasItem, icon: StringName, c: Vector2, r: float, c
 		&"stairs":
 			for k in 4:
 				on.draw_rect(Rect2(c + Vector2(-1.0 + k * 0.5, -0.8 + k * 0.45) * r, Vector2(0.5, 1.7 - k * 0.45) * r), color)
-		&"blink", &"swap", &"toad", &"chicken", &"feet", &"glass", &"bow", &"cloak", &"fire", &"bolt", &"water", &"oil", &"poison", &"frost", &"wind", &"heal", &"shield", &"bash", &"sneak", &"key", &"lock":
+		&"blink", &"swap", &"toad", &"chicken", &"feet", &"glass", &"bow", &"cloak", &"fire", &"bolt", &"water", &"oil", &"poison", &"frost", &"wind", &"heal", &"shield", &"bash", &"sneak", &"key", &"lock", &"roar", &"note", &"chord":
 			_power(on, icon, c, r, color)
 		&"stack", &"split", &"cross", &"hold", &"two":
 			_sweep_icon(on, icon, c, r, color)
@@ -162,7 +176,7 @@ static func _arrow(on: CanvasItem, points: PackedVector2Array, color: Color, w: 
 
 
 static func act_icon(act: int) -> StringName:
-	return [&"", &"listen", &"eye", &"door", &"kick", &"blast", &"key", &"blast"][act]
+	return [&"", &"listen", &"eye", &"door", &"kick", &"blast", &"key", &"blast", &"bash"][act]
 
 
 ## Icons for abilities and conditions.
@@ -235,6 +249,20 @@ static func _power(on: CanvasItem, icon: StringName, c: Vector2, r: float, color
 			on.draw_line(c + Vector2(-0.9, 0) * r, c + Vector2(0.9, 0) * r, color, r * 0.14)
 		&"cloak":
 			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-0.35, -0.9) * r, c + Vector2(0.35, -0.9) * r, c + Vector2(0.85, 0.75) * r, c + Vector2(0.3, 0.95) * r, c + Vector2(0, 0.65) * r, c + Vector2(-0.3, 0.95) * r, c + Vector2(-0.85, 0.75) * r]), color)
+		&"roar":
+			on.draw_circle(c + Vector2(-0.45, 0.1) * r, r * 0.55, color)
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-0.5, 0.1) * r, c + Vector2(0.2, -0.35) * r, c + Vector2(0.2, 0.55) * r]), Palette.INK)
+			for k in 2:
+				on.draw_arc(c + Vector2(-0.4, 0.1) * r, r * (0.95 + 0.42 * k), -0.7, 0.7, 12, color, r * 0.2)
+		&"note", &"chord":
+			on.draw_circle(c + Vector2(-0.4, 0.65) * r, r * 0.36, color)
+			on.draw_line(c + Vector2(-0.12, 0.65) * r, c + Vector2(-0.12, -0.9) * r, color, r * 0.2)
+			if icon == &"note":
+				on.draw_line(c + Vector2(-0.12, -0.8) * r, c + Vector2(0.6, -0.35) * r, color, r * 0.28)
+			else:
+				on.draw_circle(c + Vector2(0.55, 0.45) * r, r * 0.36, color)
+				on.draw_line(c + Vector2(0.83, 0.45) * r, c + Vector2(0.83, -1.05) * r, color, r * 0.2)
+				on.draw_line(c + Vector2(-0.2, -0.82) * r, c + Vector2(0.92, -1.0) * r, color, r * 0.32)
 		&"key":
 			on.draw_arc(c + Vector2(-0.45, -0.1) * r, r * 0.42, 0.0, TAU, 18, color, r * 0.24)
 			on.draw_line(c + Vector2(0.0, -0.1) * r, c + Vector2(1.0, -0.1) * r, color, r * 0.24)

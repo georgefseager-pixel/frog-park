@@ -41,6 +41,8 @@ static func spread(map: FloorMap, door_open: PackedByteArray, from: Vector2i, ra
 					var rest := have - (step * DIAGONAL / 1000 if dx != 0 and dy != 0 else step)
 					var door := map.door_at[to]
 					if door >= 0 and door_open[door] == 0 and map.door_at[here] != door:
+						if map.doors[door].wall:
+							continue
 						rest /= 2
 					if rest <= 0 or rest <= left.get(to, 0):
 						continue

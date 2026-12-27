@@ -12,8 +12,10 @@ static func step(w: World, u: Unit) -> void:
 		u.cell = cell
 		if was >= 0:
 			Powers.happened(w, "unit_changed_cell", u, {"cell": was})
-	var below := w.ground.surface[cell]
-	var above := w.ground.cloud[cell]
+	# Ghosts don't touch the floor or breathe the air.
+	var solid := not u.has_flag("ghostly")
+	var below := w.ground.surface[cell] if solid else Ground.BARE
+	var above := w.ground.cloud[cell] if solid else Ground.CLEAR
 	var dry := 1
 	match below:
 		Ground.WATER:
@@ -32,7 +34,7 @@ static func step(w: World, u: Unit) -> void:
 			w.ground.react(w, cell, "fire", w.ground.new_chain(), -1)
 		poison(w, u, ms)
 	var charge := w.ground.charge_id[cell]
-	if w.ground.charge_ms[cell] > 0 and u.shock_id != charge:
+	if solid and w.ground.charge_ms[cell] > 0 and u.shock_id != charge:
 		u.shock_id = charge
 		_stun_by_shock(w, u, t.charge_stun_ms, charge)
 	if u.wet_ms > 0 and not u.has_flag("always_wet"):
@@ -66,7 +68,7 @@ static func speed_pct(w: World, u: Unit) -> int:
 	var pct := u.kind.speed_pct + u.stat("speed_pct")
 	if u.slow_ms > 0:
 		pct = pct * Tuning.shared().slow_pct / 100
-	if w.ground.surface[w.ground.at(u.pos)] == Ground.OIL:
+	if w.ground.surface[w.ground.at(u.pos)] == Ground.OIL and not u.has_flag("ghostly"):
 		pct = pct * Tuning.shared().oil_pct / 100
 	return pct
 

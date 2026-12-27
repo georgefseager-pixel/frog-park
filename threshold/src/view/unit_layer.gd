@@ -23,7 +23,12 @@ func _draw() -> void:
 		if m.is_alive() and m.in_view:
 			_draw_warning(m, pt)
 	for m in world.monsters:
-		if m.is_alive() and m.in_view:
+		if m.disguise != "":
+			if world.seen[world.ground.at(m.pos)] == 1:
+				MonsterArt.disguise(self, m, _view.monster_pos(m.index) * CM, pt)
+		elif m.in_view and m.bones_ms > 0:
+			MonsterArt.bones(self, m, _view.monster_pos(m.index) * CM, maxf(m.kind.size_mm * CM, Tuning.f("view", "hero_min_radius_pt") * pt), Palette.MONSTERS[m.kind.id], pt)
+		elif m.in_view and m.is_alive():
 			_draw_monster(m, pt)
 	var planner := _view.planner
 	for hero in world.heroes:
@@ -42,6 +47,8 @@ func _draw() -> void:
 			var wide := ahead.orthogonal() * (_view.hero_radius_pt() + 3.0) * pt
 			draw_line(hold - wide * 1.12, hold + wide * 1.12, Palette.INK, 10.0 * pt)
 			draw_line(hold - wide, hold + wide, Palette.WOOD, 6.5 * pt)
+		if world.is_watching(hero) and not world.monsters.is_empty():
+			draw_dashed_line(at * CM, Vector2(world.watch_end(hero)) * CM, Color(Palette.POWERS["eye"], 0.8), 3.0 * pt, 10.0 * pt)
 		if world.has_wall_up(hero):
 			var way := deg_to_rad(_view.hero_facing_deg(hero.index))
 			var half := deg_to_rad(Tuning.f("powers", "wall_half_deg"))
@@ -138,11 +145,14 @@ func _draw_monster(m: Monster, pt: float) -> void:
 		Icons.draw_named(self, &"toad", c, r, Palette.POWERS["toad"])
 		_draw_pips(c + Vector2(0, r + 8.0 * pt), m.health, m.kind.health, pt)
 		return
+	var known := MonsterArt.draw(self, m, c, r, ahead, side, color)
 	if m.kind.id == "wolf":
 		_draw_wolf(c, r, ahead, side, color)
+	if known or m.kind.id == "wolf":
 		_draw_pips(c + Vector2(0, r + 8.0 * pt), m.health, m.kind.health, pt)
 		_draw_conditions(m, c, r, pt)
-		_draw_mood(m, c + Vector2(0, -r - 13.0 * pt), pt)
+		if not m.has_flag("still"):
+			_draw_mood(m, c + Vector2(0, -r - 13.0 * pt), pt)
 		return
 	# Ears stick out sideways, so a goblin's outline is nothing like a hero's.
 	for s: float in [-1.0, 1.0]:
@@ -154,15 +164,7 @@ func _draw_monster(m: Monster, pt: float) -> void:
 		draw_circle(c + ahead * r * 0.45 + side * s * r * 0.36, r * 0.2, Palette.PAPER)
 		draw_circle(c + ahead * r * 0.52 + side * s * r * 0.36, r * 0.1, Palette.INK)
 	if m.kind.boss:
-		var crown := PackedVector2Array()
-		for k in 7:
-			crown.append(c - ahead * r * (0.05 if k % 2 == 1 else 0.75) + side * r * (k - 3) * 0.3)
-		crown.append(c + ahead * r * 0.2 + side * r * 0.9)
-		crown.append(c + ahead * r * 0.2 - side * r * 0.9)
-		draw_colored_polygon(crown, Palette.INK)
-		for k in 3:
-			draw_circle(c - ahead * r * 0.45 + side * r * (k - 1) * 0.6, r * 0.24, Palette.PAUSE)
-		draw_line(c + side * r * 0.62 - ahead * r * 0.05, c - side * r * 0.62 - ahead * r * 0.05, Palette.PAUSE, r * 0.26)
+		MonsterArt.crown(self, c, r, ahead, side)
 	if m.kind.shield_half > 0:
 		var half := Angles.radians(m.kind.shield_half)
 		var a := deg_to_rad(facing)

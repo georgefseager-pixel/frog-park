@@ -35,6 +35,17 @@ var line: int
 var picks_locks: bool
 var cards: Array
 var flags: PackedStringArray
+## Hits with something heavy, which breaks bones.
+var blunt: bool
+## How many times louder their footsteps are.
+var loud: int
+## Gets up again this long after falling, with this much of its health.
+var rises_ms: int
+var rises_pct: int
+## The kind of pile that keeps it getting up.
+var piles: String
+## What it calls or makes.
+var calls: String
 ## What it costs to put one on a floor.
 var cost: int
 ## Stands behind the others.
@@ -106,3 +117,9 @@ func _init(key: String, d: Dictionary) -> void:
 	call_every_ms = int(d.get("call_every_ms", 0))
 	horde = int(d.get("horde", 0))
 	upgrades = d.get("upgrades", [])
+	blunt = d.get("blunt", false)
+	loud = int(d.get("loud", 1))
+	rises_ms = int(d.get("rises_ms", 0))
+	rises_pct = int(d.get("rises_pct", 100))
+	piles = d.get("piles", "")
+	calls = d.get("calls", "goblin")

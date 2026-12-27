@@ -114,12 +114,13 @@
   },
   "cleric": {
     "name": "Cleric",
+    "blunt": true,
     "health": 6,
     "armour": 1,
     "damage": 1,
     "reach_mm": 1500,
     "swing_ms": 600,
-    "line": 3,
+    "line": 4,
     "cards": [
       "heal",
       "holy_water"
@@ -140,6 +141,130 @@
       [
         "strong_heart",
         "flood"
+      ]
+    ]
+  },
+  "barbarian": {
+    "name": "Barbarian",
+    "health": 7,
+    "damage": 3,
+    "blunt": true,
+    "reach_mm": 1600,
+    "swing_ms": 1000,
+    "loud": 2,
+    "line": 1,
+    "cards": [
+      "smash",
+      "roar"
+    ],
+    "upgrades": [
+      [
+        "big_heart",
+        "one_more_wall"
+      ],
+      [
+        "heavier_hammer",
+        "long_stride"
+      ],
+      [
+        "fearsome_roar",
+        "second_roar"
+      ],
+      [
+        "giant",
+        "earthshaker"
+      ]
+    ]
+  },
+  "ranger": {
+    "name": "Ranger",
+    "health": 5,
+    "damage": 2,
+    "reach_mm": 9000,
+    "swing_ms": 1200,
+    "ranged": true,
+    "line": 7,
+    "cards": [
+      "overwatch",
+      "frost_arrow"
+    ],
+    "upgrades": [
+      [
+        "quick_draw",
+        "second_frost"
+      ],
+      [
+        "sharp_tips",
+        "tough_leather"
+      ],
+      [
+        "eagle_eye",
+        "deep_freeze"
+      ],
+      [
+        "marksman",
+        "field_rations"
+      ]
+    ]
+  },
+  "druid": {
+    "name": "Druid",
+    "health": 5,
+    "damage": 1,
+    "reach_mm": 6000,
+    "swing_ms": 800,
+    "ranged": true,
+    "line": 6,
+    "cards": [
+      "spores",
+      "gust"
+    ],
+    "upgrades": [
+      [
+        "more_spores",
+        "bark_skin"
+      ],
+      [
+        "thorns",
+        "big_puff"
+      ],
+      [
+        "deep_roots",
+        "wide_wind"
+      ],
+      [
+        "old_oak",
+        "wild_season"
+      ]
+    ]
+  },
+  "bard": {
+    "name": "Bard",
+    "health": 5,
+    "damage": 1,
+    "reach_mm": 1500,
+    "swing_ms": 450,
+    "line": 3,
+    "cards": [
+      "lure",
+      "power_chord"
+    ],
+    "upgrades": [
+      [
+        "fencing_lessons",
+        "second_verse"
+      ],
+      [
+        "thick_coat",
+        "long_note"
+      ],
+      [
+        "louder",
+        "chorus"
+      ],
+      [
+        "headliner",
+        "tough_crowd"
       ]
     ]
   }

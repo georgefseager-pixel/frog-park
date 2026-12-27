@@ -25,7 +25,13 @@ func _init(floor_map: FloorMap) -> void:
 
 ## Finding a way round avoids shut doors, so nobody is sent through a room you haven't
 ## opened just because it's shorter. Drawing through a door yourself always works.
+## Thin walls are no way through at all until somebody has made a hole.
 func set_door(d: DoorSpec, open: bool) -> void:
+	if d.wall and not open:
+		block_door(d)
+		return
+	if d.wall:
+		unblock_door(d)
 	var cost := 1.0 if open else Tuning.f("paths", "shut_door_cost")
 	for y in range(d.cells.position.y, d.cells.end.y):
 		for x in range(d.cells.position.x, d.cells.end.x):
@@ -43,6 +49,29 @@ func unblock_door(d: DoorSpec) -> void:
 	for y in range(d.cells.position.y, d.cells.end.y):
 		for x in range(d.cells.position.x, d.cells.end.x):
 			_grid.set_point_solid(Vector2i(x, y), false)
+
+
+## A thin wall somebody means to smash can be planned through like a shut door.
+func plan_through(d: DoorSpec) -> void:
+	unblock_door(d)
+	for y in range(d.cells.position.y, d.cells.end.y):
+		for x in range(d.cells.position.x, d.cells.end.x):
+			_grid.set_point_weight_scale(Vector2i(x, y), Tuning.f("paths", "shut_door_cost"))
+
+
+## The way somebody goes who walks through thin walls. They'd sooner do that than use a door.
+func route_through_walls(a: Vector2i, b: Vector2i, doors_open: PackedByteArray) -> Array[Vector2i]:
+	for d in map.doors:
+		if d.wall and doors_open[d.id] == 0:
+			unblock_door(d)
+			for y in range(d.cells.position.y, d.cells.end.y):
+				for x in range(d.cells.position.x, d.cells.end.x):
+					_grid.set_point_weight_scale(Vector2i(x, y), Tuning.f("paths", "thin_wall_cost"))
+	var out := route(a, b)
+	for d in map.doors:
+		if d.wall and doors_open[d.id] == 0:
+			block_door(d)
+	return out
 
 
 func door_cost(d: DoorSpec) -> float:

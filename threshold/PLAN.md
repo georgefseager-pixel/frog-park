@@ -80,3 +80,16 @@ George asked for no stop between phases. Keep going from phase to phase until 5A
 5. **Dying.** The game stops and shows who it was and what went with them. It's saved at that moment.
 6. **Recruits.** Three to choose from, one level behind, with one random card. Who they are is settled by the seed.
 7. **Meeting the party** at the start of a run, with renaming and recolouring.
+
+# Plan: Phase 7, the full dungeon
+
+**The question:** do you still find new combinations after ten runs?
+
+1. **Floors 4 to 6, the Flooded Crypt.** Skeletons fall to bones and get up again, ghosts go through walls, slimes split and leave poison, mimics pretend to be boxes or doors, ogres walk through thin walls. Three bone piles keep the Skeleton King's army going.
+2. **Thin walls.** Every floor has some cracked stretches of wall. They're doors nobody can open except a Barbarian's Smash or an ogre, so stacking up, signals and sweeps work on them too.
+3. **Barbarian and Ranger.** Recruits and the starting party can be any class.
+4. **Floors 7 to 9, the Fire Caverns.** Lava you can shoot over but not walk through, fire imps that explode, golems that leak oil.
+5. **Druid and Bard.**
+6. **The Dragon, floor 10.** Breath that fills half the lair, slow turning, pillars to hide behind. Beating it wins the run.
+7. **Cards up to about 70 and rooms up to about 50.** Every pair still tested, and thousands of floors.
+8. **Balance** with the bot over whole runs, and the bot learns to make choices in camp.

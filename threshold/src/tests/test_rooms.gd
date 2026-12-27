@@ -95,8 +95,8 @@ func test_two_doors_go_together() -> void:
 ## Rooms 9 to 16 are the ones with classes and magic. A plain way of playing wins each of them.
 func test_magic_rooms_can_be_won() -> void:
 	var ways: Array = [
-		[Waypoint.KICK, Sweeps.SPLIT, false], [Waypoint.OPEN, Sweeps.SPLIT, false], [Waypoint.OPEN, Sweeps.SPLIT, false], [Waypoint.BLAST, Sweeps.SPLIT, true],
-		[Waypoint.OPEN, Sweeps.SPLIT, true], [Waypoint.KICK, Sweeps.SPLIT, true], [Waypoint.KICK, Sweeps.SPLIT, false], [Waypoint.BLAST, Sweeps.SPLIT, false]]
+		[Waypoint.KICK, Sweeps.SPLIT, false], [Waypoint.OPEN, Sweeps.SPLIT, false], [Waypoint.BLAST, Sweeps.HOLD, false], [Waypoint.BLAST, Sweeps.SPLIT, true],
+		[Waypoint.KICK, Sweeps.SPLIT, true], [Waypoint.KICK, Sweeps.SPLIT, true], [Waypoint.KICK, Sweeps.SPLIT, false], [Waypoint.BLAST, Sweeps.SPLIT, false]]
 	for n in ways.size():
 		var bot := Bot.new(Play.room(n + 9))
 		bot.opening = ways[n][0]

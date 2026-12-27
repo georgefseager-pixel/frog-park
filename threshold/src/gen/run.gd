@@ -12,12 +12,16 @@ var chatter := Chatter.new()
 var camp: Dictionary = {}
 ## Everybody we've lost: {title, look, tint, kind, level, depth, by, cards}
 var fallen: Array = []
+## The classes it began with.
+var _kinds: Array = []
 ## Has the party been introduced?
 var has_met: bool = false
 
 
-static func fresh(with_seed: int) -> Run:
+## Without any classes it's the four everybody knows: Knight, Rogue, Wizard and Cleric.
+static func fresh(with_seed: int, kinds: Array = []) -> Run:
 	var r := Run.new()
+	r._kinds = kinds if not kinds.is_empty() else Tuning.list("floors", "party")
 	r.seed_number = with_seed
 	r.chatter.seed_number = with_seed
 	r.go_down()
@@ -89,7 +93,7 @@ func go_down() -> void:
 	var before: Array[Hero] = []
 	if session != null:
 		before = session.world.heroes
-	var kinds: Array = Tuning.list("floors", "party")
+	var kinds := _kinds
 	if not before.is_empty():
 		kinds = before.map(func(h: Hero) -> String: return h.kind.id)
 	var data := FloorBuilder.build(depth, seed_number, kinds)

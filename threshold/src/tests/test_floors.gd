@@ -30,13 +30,13 @@ func test_same_seed_same_floor() -> void:
 
 func _many(from: int, to: int) -> void:
 	for n in range(from, to):
-		var depth := 1 + n % 3
+		var depth := 1 + n % FloorBuilder.how_many()
 		var data := FloorBuilder.build(depth, n * 7919, PARTY)
 		var wrong := FloorRules.problems(data) if not data.is_empty() else PackedStringArray(["nothing"])
 		check(wrong.is_empty(), "seed %d: %s" % [n * 7919, ", ".join(wrong)])
 
 
-## A thousand floors, in four parts.
+## Two thousand floors, in eight parts.
 func test_floors_follow_the_rules_a() -> void:
 	_many(0, 250)
 
@@ -53,6 +53,22 @@ func test_floors_follow_the_rules_d() -> void:
 	_many(750, 1000)
 
 
+func test_floors_follow_the_rules_e() -> void:
+	_many(1000, 1250)
+
+
+func test_floors_follow_the_rules_f() -> void:
+	_many(1250, 1500)
+
+
+func test_floors_follow_the_rules_g() -> void:
+	_many(1500, 1750)
+
+
+func test_floors_follow_the_rules_h() -> void:
+	_many(1750, 2000)
+
+
 ## The checker has to be able to say no.
 func test_the_checker_notices() -> void:
 	var data := FloorBuilder.build(1, 5, PARTY)
@@ -65,8 +81,8 @@ func test_the_checker_notices() -> void:
 
 
 func test_first_floor_starts_quietly() -> void:
-	for n in 40:
-		var s := Session.new(FloorMap.new(FloorBuilder.build(1 + n % 3, n, PARTY)))
+	for n in 60:
+		var s := Session.new(FloorMap.new(FloorBuilder.build(1 + n % FloorBuilder.how_many(), n, PARTY)))
 		check(not s.world.any_in_view(), "seed %d: nothing in view at the start" % n)
 		s.world.step()
 		check(not s.world.is_fighting(), "seed %d: nobody has noticed" % n)
