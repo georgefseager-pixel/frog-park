@@ -27,11 +27,13 @@ static func of(world: World) -> Preview:
 	if w.heroes_left() == 0:
 		return p
 	while p.ticks < last:
-		var sig := w.next_signal()
-		while sig >= 0:
+		# Each signal can be given once in a step, so this always comes to an end.
+		for n in Waypoint.SIGNALS:
+			var sig := w.next_signal()
+			if sig < 0:
+				break
 			w.give_signal(sig)
 			p.events.append({"tick": p.ticks, "kind": SIGNAL, "id": sig, "hero": -1})
-			sig = w.next_signal()
 		if w.is_settled():
 			break
 		w.step()

@@ -134,6 +134,12 @@ func _build() -> void:
 			back.add_child(b)
 			_tiles.append(b)
 		top += ceili(list.size() / float(columns)) * (tall + 5.0) + 2.0
+	back.queue_redraw()
+	# Some classes start with nothing in their hands.
+	_face.visible = not _hero.cards.is_empty()
+	_swap.visible = false
+	if _hero.cards.is_empty():
+		return
 	_picked = clampi(_picked, 0, _hero.cards.size() - 1)
 	var now := _hero.cards[_picked]
 	_face.show_card(now.card, now.copies)
@@ -141,7 +147,6 @@ func _build() -> void:
 	_swap.disabled = _world.is_fighting()
 	_swap.label = "Not in a fight" if _world.is_fighting() else ("Tap one to swap it with" if _moving != null else "Put it on the bar")
 	_swap.queue_redraw()
-	back.queue_redraw()
 
 
 func _of(rule: Callable) -> Array:

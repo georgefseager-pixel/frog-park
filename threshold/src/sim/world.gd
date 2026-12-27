@@ -205,6 +205,9 @@ func give_signal(sig: int) -> int:
 			hero.on_signal = true
 		if w.hold == sig:
 			w.hold = Waypoint.FREE
+		# Stuck behind a door that was waiting for this. The next step works out if they still are.
+		if hero.blocked_sig == sig:
+			hero.blocked_sig = -1
 	for d in map.doors:
 		if door_charge[d.id] == sig:
 			door_charge[d.id] = -1
