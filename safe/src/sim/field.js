@@ -3,7 +3,7 @@
 import { T } from '../data/tuning.js';
 
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];   // north, east, south, west
-export const WALL = { wall: 9, brick: 1.6, window: 0.7 };
+export const WALL = { wall: 9, brick: 1.6, window: 0.7, rail: 0.7, parapet: 0.7 };
 const LOW = 0.5, HIGH = 1.15;
 
 export class Field {
@@ -11,7 +11,7 @@ export class Field {
 
   static fresh(level) {
     const n = level.w * level.h, f = { block: Array(n).fill(0), stand: Array(n).fill(0), east: Array(n).fill(0), south: Array(n).fill(0), gone: [] };
-    level.ground.forEach((row, z) => [...row].forEach((c, x) => { if (c === '#') { const i = z * level.w + x; f.block[i] = 9; f.stand[i] = -1; } }));
+    level.ground.forEach((row, z) => [...row].forEach((c, x) => { if (c === '#') { const i = z * level.w + x; f.block[i] = 9; f.stand[i] = -1; } if (c === 'w') f.stand[z * level.w + x] = -1; }));
     for (const w of level.walls) (w.side === 'e' ? f.east : f.south)[w.z * level.w + w.x] = WALL[w.kind];
     for (const p of level.props) for (let z = p.z; z < p.z + p.d; z++) for (let x = p.x; x < p.x + p.w; x++) {
       const i = z * level.w + x; f.block[i] = p.h; f.stand[i] = p.top ? p.h : -1;

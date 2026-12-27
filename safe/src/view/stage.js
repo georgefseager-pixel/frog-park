@@ -3,18 +3,21 @@ import * as THREE from 'three';
 import { U, MAT, materials, halo } from './shade.js'; import { sky, HAZE } from './sky.js';
 
 export class Stage {
-  constructor(canvas, level) {
+  constructor(canvas) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.12; r.setClearColor(0x0a0d1a);
-    this.level = level; const s = this.scene = new THREE.Scene(); s.fog = new THREE.Fog(0x0b0f1f, 34, 70); materials();
+    const s = this.scene = new THREE.Scene(); s.fog = new THREE.Fog(0x0b0f1f, 34, 70); materials();
     this.cam = new THREE.PerspectiveCamera(30, 1, 0.12, 200); this.view = { x: 9, z: 22, yaw: 0.42, tilt: 0.92, dist: 21 }; this.goal = { ...this.view }; this.shake = 0;
-    s.add(new THREE.HemisphereLight(0x9aabdc, 0x352e4c, 1.35)); const moon = this.moon = new THREE.DirectionalLight(0xc2d2ff, 1.8); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); const c = moon.shadow.camera; c.left = -17; c.right = 17; c.top = 20; c.bottom = -20; c.near = 1; c.far = 60; moon.shadow.bias = -0.0008; moon.shadow.normalBias = 0.03; moon.position.set(22, 26, 24); moon.target.position.set(10, 0, 13); s.add(moon, moon.target);
-    this.siren = new THREE.PointLight(0x3a6bff, 0, 7, 1.6); this.siren.position.set(12.5, 1.6, 19.5); s.add(this.siren); this.flash = new THREE.PointLight(0xffd9a0, 0, 9, 1.5); s.add(this.flash);
-    const n = level.w * level.h; this.seen = new Float32Array(n).fill(1); this.want = new Float32Array(n).fill(1); this.seenPx = new Uint8Array(n).fill(255); const t = this.seenTex = new THREE.DataTexture(this.seenPx, level.w, level.h, THREE.RedFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; U.uSeen.value = t;
+    s.add(this.sky0 = new THREE.HemisphereLight(0x9aabdc, 0x352e4c, 1.35)); const moon = this.moon = new THREE.DirectionalLight(0xc2d2ff, 1.8); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); const c = moon.shadow.camera; c.left = -17; c.right = 17; c.top = 20; c.bottom = -20; c.near = 1; c.far = 60; moon.shadow.bias = -0.0008; moon.shadow.normalBias = 0.03; moon.position.set(22, 26, 24); moon.target.position.set(10, 0, 13); s.add(moon, moon.target);
+    this.siren = new THREE.PointLight(0x3a6bff, 0, 7, 1.6); s.add(this.siren); this.flash = new THREE.PointLight(0xffd9a0, 0, 9, 1.5); s.add(this.flash);
     s.add(this.sky = sky()); this.k = 0; this.night = new THREE.Color(0x0b0f1f); this.haze = new THREE.Color(HAZE); this.rain(); this.t = 0; this.busy = 0; this.frame = 0; this.dusk = 1; this.resize();
   }
   resize() { const w = innerWidth, h = innerHeight; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, this.sharp || 2)); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.wide = w > h; this.cam.fov = this.fov0 = this.wide ? 27 : 37; this.cam.updateProjectionMatrix(); }
-  glows(list) {
-    this.lights = list.map(l => { const m = halo(l.c, l.s, l.k); m.position.set(...l.p); this.scene.add(m); return { m, ...l }; });
+  // Put a street on the stage, and take the last one off
+  setLevel(level, city) {
+    if (this.city) { this.scene.remove(this.city.group); for (const l of this.lights) { this.scene.remove(l.m); l.m.material.dispose(); } this.city.dispose(); this.seenTex.dispose(); }
+    this.level = level; this.city = city; this.houses = city.houses; this.scene.add(city.group); this.lit = new Set(); this.dim = level.dark ? 0.62 : 1; this.wild = level.weather === 'storm'; U.uRain.value = { drizzle: 0.5, storm: 1.25 }[level.weather] || 1; this.bolt = 0; this.next = 6;
+    const n = level.w * level.h; this.seen = new Float32Array(n).fill(1); this.want = new Float32Array(n).fill(1); this.seenPx = new Uint8Array(n).fill(255); const t = this.seenTex = new THREE.DataTexture(this.seenPx, level.w, level.h, THREE.RedFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; U.uSeen.value = t;
+    const p = level.props.find(q => q.kind === 'police'); this.cop = !!p; if (p) this.siren.position.set(p.x + p.w / 2, 1.6, p.z + p.d / 2); this.lights = city.glows.map(l => { const m = halo(l.c, l.s, l.k); m.position.set(...l.p); this.scene.add(m); return { m, ...l }; });
   }
   rain() {
     const n = 1100, p = new Float32Array(n * 6), a = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const x = Math.random(), y = Math.random(), z = Math.random(); for (let k = 0; k < 2; k++) { p[i * 6 + k * 3] = x; p[i * 6 + k * 3 + 1] = y; p[i * 6 + k * 3 + 2] = z; a[i * 2 + k] = k; } }
@@ -47,8 +50,9 @@ export class Stage {
   tick(dt) {
     this.t += dt; this.dt = dt; U.uTime.value = this.t % 1000; const v = this.view, g = this.goal, k = 1 - Math.exp(-dt * (this.speed || 7)); for (const q of ['x', 'z', 'dist', 'tilt', 'yaw']) v[q] += (g[q] - v[q]) * k; this.shake *= Math.exp(-dt * 7); this.lift = (this.lift || 0) + ((this.wantLift || 0) - (this.lift || 0)) * (1 - Math.exp(-dt * 9)); if (Math.abs(this.lift) < 0.3) this.lift = 0;
     { const p = this.k > 0.5 ? this.cam.position : v; this.drops.material.uniforms.uAt.value.set(p.x, 0, p.z); } let moving = false; const K = 1 - Math.exp(-dt * 6); for (let i = 0; i < this.seen.length; i++) { const d = this.want[i] - this.seen[i]; if (Math.abs(d) > 0.004) { this.seen[i] += d * K; this.seenPx[i] = this.seen[i] * 255; moving = true; } } if (moving || this.stale) { this.seenTex.needsUpdate = true; this.stale = false; }
-    const b = (this.t * 1.6) % 1; this.siren.intensity = b < 0.12 || (b > 0.2 && b < 0.32) ? 26 : 0; this.flash.intensity *= Math.exp(-dt * 14);
-    for (const l of this.lights || []) { l.m.material.uniforms.uK.value = l.blink ? (this.t % 1.5 < 0.75 ? l.k : 0.06) : l.breathe ? l.k * (0.75 + 0.25 * Math.sin(this.t * 1.3)) : l.k; if (l.house !== undefined && this.houses) l.m.visible = this.houses[l.house].full.visible; }
+    const b = (this.t * 1.6) % 1; this.siren.intensity = !this.cop ? 0 : b < 0.12 || (b > 0.2 && b < 0.32) ? 26 : 0; this.flash.intensity *= Math.exp(-dt * 14);
+    if (this.wild && (this.next -= dt) <= 0) { this.next = 7 + Math.random() * 14; this.bolt = 1; this.thunder?.(); } this.bolt *= Math.exp(-dt * 5); const zap = this.bolt > 0.03 ? this.bolt * (Math.random() < 0.7 ? 1 : 0.3) : 0; this.sky0.intensity = 1.35 * this.dim + zap * 2.2; this.moon.intensity = 1.8 * this.dim + zap * 1.5;
+    for (const l of this.lights || []) { l.m.material.uniforms.uK.value = l.blink ? (this.t % 1.5 < 0.75 ? l.k : 0.06) : l.breathe ? l.k * (0.75 + 0.25 * Math.sin(this.t * 1.3)) : l.k; if (l.later !== undefined) l.m.visible = this.lit.has(l.later); if (l.house !== undefined && this.houses) l.m.visible = this.houses[l.house].full.visible; }
     this.place(); this.frame++; this.r.shadowMap.autoUpdate = false; if (this.busy > 0 || this.frame % 3 === 1) this.r.shadowMap.needsUpdate = true; this.busy -= dt; this.r.render(this.scene, this.cam);
   }
 }

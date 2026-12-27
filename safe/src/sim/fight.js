@@ -162,7 +162,7 @@ export class Fight {
     let dmg = this.between(o.dmg) + (crit ? (w?.critDmg ?? 2) : 0);
     a.shots = (a.shots || 0) + 1; if (hit) a.hits = (a.hits || 0) + 1;
     if (w && a.side === 'squad' && !opt.salvo) a.ammo--;
-    this.ev.push({ t: def(a).melee ? 'bite' : 'shot', from: a.id, to: t.id, hit, crit, reaction: !!opt.reaction });
+    this.ev.push({ t: def(a).melee ? 'bite' : 'shot', from: a.id, to: t.id, hit, crit, reaction: !!opt.reaction, more: !!opt.more });
     if (a.side === 'squad') this.noise(a.x, a.z);
     if (hit) { a.dial = null; this.harm(t, dmg, a, { crit, bite: !!def(a).melee }); if (w?.webs && t.side === 'squad' && t.state === 'ok') { t.web = true; this.ev.push({ t: 'status', id: t.id, what: 'web' }); } } else { a.dial = t.id; if (a.side === 'squad' && !opt.reaction) this.say(a.id, 'miss'); }
     return hit;
@@ -302,7 +302,7 @@ export class Fight {
       if (!this.powerTargets(u, id).includes(arg)) return []; pay(); const a = [u.x, u.z], b = [arg.x, arg.z]; [u.x, u.z] = b; [arg.x, arg.z] = a; u.brace = arg.brace = false; this.look(); if (arg.side === 'moth' && !arg.awake) for (const o of this.moths) if (o.pod === arg.pod) o.awake = true;
       this.ev.push({ t: 'swap', id: u.id, with: arg.id, from: a, to: b, vis: [...this.s.vis], foes: this.inView().map(m => m.id) }); if (arg.side === 'moth') { this.trip(arg); this.riposte(arg); } this.notice(); this.rescue(u);
     } else if (id === 'flare') { if (dist(u, { x: arg[0], z: arg[1] }) > p.range) return []; pay(); this.s.lit.push({ x: arg[0], z: arg[1], r: T.flareRadius, turns: T.flareTurns }); this.look(); this.ev.push({ t: 'flare', id: u.id, x: arg[0], z: arg[1], vis: [...this.s.vis], foes: this.inView().map(m => m.id) }); this.noise(...arg); }
-    else if (id === 'salvo') { const hit = this.targets(u); if (!hit.length || u.ammo < 1) return []; pay(); u.ammo--; for (const m of hit) if (m.state === 'ok' && u.state === 'ok') this.fire(u, m, { salvo: true }); }
+    else if (id === 'salvo') { const hit = this.targets(u); if (!hit.length || u.ammo < 1) return []; pay(); u.ammo--; hit.forEach((m, n) => { if (m.state === 'ok' && u.state === 'ok') this.fire(u, m, { salvo: true, more: n > 0 }); }); }
     else if (id === 'mine') { if (dist(u, { x: arg[0], z: arg[1] }) > p.range || this.field.standAt(...arg) !== 0 || this.at(...arg)) return []; pay(); this.s.mines.push({ x: arg[0], z: arg[1], by: u.id }); this.ev.push({ t: 'mine', id: u.id, x: arg[0], z: arg[1] }); }
     this.after(u); return this.done();
   }

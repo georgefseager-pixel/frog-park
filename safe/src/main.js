@@ -1,14 +1,47 @@
-import { Stage } from './view/stage.js'; import { buildCity } from './view/city.js'; import { STREET } from './data/street.js'; import { Fight } from './sim/fight.js'; import { Hud } from './ui/hud.js'; import { Game } from './ui/game.js'; import { Screens } from './ui/screens.js'; import { Sound } from './ui/sound.js'; import { looks } from './view/heads.js';
+import { Stage } from './view/stage.js'; import { buildCity } from './view/city.js'; import { STREET } from './data/street.js'; import { Fight } from './sim/fight.js'; import { Hud } from './ui/hud.js'; import { Game } from './ui/game.js'; import { Screens } from './ui/screens.js'; import { Run } from './sim/run.js'; import { makeLevel } from './sim/mapgen.js'; import { DISTRICTS } from './data/districts.js'; import { Sound } from './ui/sound.js'; import { looks } from './view/heads.js';
 
-const BUILD = window.BUILD || 'dev', $ = id => document.getElementById(id), canvas = $('c'), snd = new Sound(), hud = new Hud($('hud'), snd), screens = new Screens($('screens'), snd); let stage, city, game = null, attract = true, paused = false;
+const BUILD = window.BUILD || 'dev', $ = id => document.getElementById(id), canvas = $('c'), snd = new Sound(), hud = new Hud($('hud'), snd), screens = new Screens($('screens'), snd); let stage, city, game = null, R = null, attract = true, paused = false;
 const dock = document.querySelector('.dock'), topBar = document.querySelector('.top');
 // keep the middle of the action in the part of the screen that isn't covered
 const clearView = () => { stage.wantLift = game && !attract ? Math.max(0, (dock.offsetHeight * (stage.wide ? 0.8 : 1) - topBar.offsetHeight) / 2) : 0; };
 const sizeUp = () => { if (!stage) return; stage.resize(); clearView(); };
-function toTitle() { game?.dispose(); game = null; attract = true; paused = false; document.body.className = 'attract'; stage.want.fill(1); snd.mood(0); clearView(); Object.assign(stage.goal, { x: 9.5, z: 15, dist: innerWidth > innerHeight ? 34 : 40, tilt: 0.62 }); let saved = null; try { saved = JSON.parse(localStorage.getItem('safe/fight')); if (saved?.v !== 1) saved = null; } catch { saved = null; }
-  screens.title(!!saved, go => { if (go === 'resume') begin(new Fight(STREET, saved)); else if (go === 'new') screens.squad(g => { if (g === 'deploy') { snd.siren(); begin(Fight.begin(STREET, seed())); } else toTitle(); }, true); else screens.squad(() => toTitle(), false); }, BUILD); }
 const seed = () => +(new URLSearchParams(location.search).get('seed')) || (Math.random() * 4e9) >>> 0;
-function begin(F) { game?.dispose(); screens.close(); attract = false; paused = false; document.body.className = 'fight'; Object.assign(stage.goal, { tilt: 0.92, yaw: 0.42 }); game = new Game({ stage, city, fight: F, hud, snd, over: async f => { f.s.over === 'win' ? snd.win() : snd.lose(); snd.mood(0); document.body.className = 'done'; screens.after(f, go => go === 'again' ? (snd.siren(), begin(Fight.begin(STREET, seed()))) : toTitle()); } }); window.game = game; window.deploy = n => begin(Fight.begin(STREET, n)); sizeUp(); game.start(); }
+
+// ---- saving: the run after every step, and the fight after every order ----
+const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }, saveRun = () => write('safe/run', R.s), past = () => read('safe/ledger') || [];
+const oldRun = () => { const s = read('safe/run'); return s?.v === 1 && !(s.over && s.stage !== 'after') ? new Run(s) : null; };
+function keep(F) {
+  if (!R) return; if (!F.s.over) return write('safe/fight', F.s); localStorage.removeItem('safe/fight');
+  if (R.s.stage === 'fight') { R.finish(F); if (R.s.over) write('safe/ledger', [{ ...R.ledger(), at: Date.now() }, ...past()].slice(0, 30)); saveRun(); }   // written down before it is acted out, so closing the page changes nothing
+}
+
+// ---- where you are ----
+function clear(cls) { game?.dispose(); game = null; attract = true; paused = false; document.body.className = cls; snd.mood(0); clearView(); }
+function toTitle() {
+  clear('attract'); stage.want.fill(1); stage.stale = true; Object.assign(stage.goal, { x: 9.5, z: 15, dist: innerWidth > innerHeight ? 34 : 40, tilt: 0.62 }); const run = oldRun(), old = past(); R = null;
+  screens.title(run?.s, old.length > 0, go => { if (go === 'resume') { R = run; onward(); } else if (go === 'squad') screens.squad(toTitle); else if (go === 'past') screens.past(old, toTitle); else if (run && !run.s.over) screens.sure('Start again?', `The run you have going, on night ${run.s.night}, will be gone.`, 'New run', go => go === 'yes' ? fresh() : toTitle()); else fresh(); }, BUILD);
+}
+function fresh() { localStorage.removeItem('safe/fight'); R = Run.begin(seed()); saveRun(); screens.shift(R, () => onward()); }
+function onward() {   // pick up the run wherever it is
+  const s = R.s; if (s.stage === 'fight') return deploy(read('safe/fight')); clear('done'); saveRun();
+  if (s.stage === 'map') screens.map(R, (go, n) => { if (go === 'pick') { R.choose(n); onward(); } else if (go === 'people') screens.squad(onward, R); else toTitle(); });
+  else if (s.stage === 'ready') screens.ready(R, (go, d) => { if (go === 'back') { R.back(); onward(); } else if (go === 'toggle') { R.toggle(d.kind) ? onward() : snd.no(); } else if (go === 'slot') carry(d.kind, +d.k); else deploy(); });
+  else screens.tally(R, go => { if (go === 'finds') finds(); else if (go === 'end') ending(); else { R.next(); onward(); } });
+}
+const carry = (kind, k) => screens.kit(R, kind, k, (go, slot, id) => { if (go === 'give') R.equip(kind, slot, id); onward(); });
+const finds = () => screens.finds(R, (go, id) => { R.take(id); saveRun(); if (R.s.finds) finds(); else { R.next(); onward(); } });
+const ending = () => screens.end(R, go => { localStorage.removeItem('safe/run'); go === 'new' ? fresh() : toTitle(); });
+
+// ---- into the street ----
+const cover = $('cover'), show = (a, b) => { cover.querySelector('b').textContent = a; $('note').textContent = b; cover.classList.remove('off'); return new Promise(r => setTimeout(r, 60)); };
+function build(L) { if (stage.level === L) return; city = buildCity(L); stage.setLevel(L, city); }
+async function deploy(state) {
+  const L = R.level(), t = performance.now(); if (state?.v !== 2 || state.job?.seed !== R.s.job.seed) state = null; if (!state) snd.siren(); await show(L.name, `${DISTRICTS[R.s.job.district].name}, night ${R.s.night}`); screens.close(); clear('done'); build(L);
+  const F = state ? new Fight(L, state) : R.start(); saveRun(); begin(F); await new Promise(r => setTimeout(r, Math.max(0, 1100 - (performance.now() - t)))); cover.classList.add('off');
+}
+function begin(F) { game?.dispose(); screens.close(); attract = false; paused = false; document.body.className = 'fight'; Object.assign(stage.goal, { tilt: 0.92, yaw: 0.42 }); game = new Game({ stage, city, fight: F, hud, snd, keep, over: f => { f.s.over === 'win' ? snd.win() : snd.lose(); if (!R) return toTitle(); onward(); } }); window.game = game; sizeUp(); game.start(); }
+// for the checking tools: straight into a fight, with nothing saved. job: a street to build, or none for the hand-made one
+window.deploy = (n, who, job) => { R = null; build(job ? makeLevel(job) : STREET); begin(Fight.begin(stage.level, n, who)); }; window.run = () => R;
 
 // ---- fingers ----
 const pts = new Map(); let moved = 0, start = null, two = null;
@@ -19,19 +52,19 @@ canvas.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if
 const lift = e => { const p = pts.get(e.pointerId); if (!p) return; pts.delete(e.pointerId); if (pts.size === 1) { two = null; } if (e.type === 'pointerup' && pts.size === 0 && moved < 9 && game && !paused) game.tap(e.clientX, e.clientY); }; canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift);
 canvas.addEventListener('wheel', e => { if (!game) return; e.preventDefault(); stage.goal.dist = Math.max(9, Math.min(38, stage.goal.dist * Math.exp(e.deltaY * 0.001))); }, { passive: false });
 for (const n of ['gesturestart', 'gesturechange', 'contextmenu', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false }); for (const n of ['touchend', 'pointerup', 'keydown']) addEventListener(n, () => snd.wake(), { capture: true, passive: true });
-const orders = { menu: pause, turnL() { stage.goal.yaw += Math.PI / 4; snd.tap(); }, centre() { const u = game.sel; if (u) stage.look(u.x + 0.5, u.z + 0.5, { yaw: 0.42, dist: stage.wide ? 19 : 22 }); snd.tap(); }, end() { game.end(); }, cancel() { game.cancel(); }, go() { game.go(); }, next() { game.nextTarget(); } };
-$('hud').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !game || paused) return; if (b.dataset.do) return orders[b.dataset.do]?.(); if (game.busy) return; if (b.dataset.act) return game.setMode(b.dataset.act); if (b.dataset.unit) { const u = game.F.unit(+b.dataset.unit); if (['patch', 'after'].includes(game.mode) && game.list?.includes(u)) return game.choose(u); snd.tap(); if (u.state === 'ok') game.pick(u); else stage.look(u.x + 0.5, u.z + 0.5); } });
-function pause() { if (paused || !game) return; paused = true; screens.menu(go => { if (go === 'back') { screens.close(); paused = false; } else if (go === 'sound') snd.mute(!snd.on); else if (go === 'fast') { const f = localStorage.getItem('safe/fast') === 'on'; localStorage.setItem('safe/fast', f ? 'off' : 'on'); game.play.rate = f ? 1 : 1.7; } else if (go === 'film') localStorage.setItem('safe/film', localStorage.getItem('safe/film') === 'off' ? 'on' : 'off'); else if (go === 'hints') { hud.done.clear(); localStorage.removeItem('safe/hints'); } else if (go === 'quit') { screens.close(); toTitle(); } }, snd); }
-addEventListener('keydown', e => { if (!game || paused) { if (e.key === 'Escape' && paused) { screens.close(); paused = false; } return; } const k = e.key; if (k === 'Escape') game.mode !== 'move' || game.spot ? game.cancel() : pause(); else if (k === 'Enter' || k === ' ') game.go(); else if (k === 'Tab') { e.preventDefault(); if (!game.busy) game.next(); } else if (k === 'q' || k === 'e') stage.goal.yaw += (k === 'q' ? 1 : -1) * Math.PI / 4; else if (/^[1-7]$/.test(k)) document.querySelectorAll('.act')[k - 1]?.click(); });
+const orders = { menu: pause, turnL() { stage.goal.yaw += Math.PI / 4; snd.tap(); }, centre() { const u = game.sel; if (u) stage.look(u.x + 0.5, u.z + 0.5, { yaw: 0.42, dist: stage.wide ? 19 : 22 }); snd.tap(); }, end() { game.end(); }, leave() { game.leave(); }, cancel() { game.cancel(); }, go() { game.go(); }, next() { game.nextTarget(); } };
+$('hud').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !game || paused) return; if (b.dataset.do) return orders[b.dataset.do]?.(); if (game.busy) return; if (b.dataset.act) return game.setMode(b.dataset.act); if (b.dataset.unit) { const u = game.F.unit(+b.dataset.unit); if (game.mode !== 'move' && game.mode !== 'fire' && game.list?.includes(u)) return game.choose(u); snd.tap(); if (u.state === 'ok') game.pick(u); else stage.look(u.x + 0.5, u.z + 0.5); } });
+function pause() { if (paused || !game) return; paused = true; screens.menu(go => { if (go === 'back') { screens.close(); paused = false; } else if (go === 'sound') snd.mute(!snd.on); else if (go === 'fast') { const f = localStorage.getItem('safe/fast') === 'on'; localStorage.setItem('safe/fast', f ? 'off' : 'on'); game.play.rate = f ? 1 : 1.7; } else if (go === 'film') localStorage.setItem('safe/film', localStorage.getItem('safe/film') === 'off' ? 'on' : 'off'); else if (go === 'hints') { hud.done.clear(); localStorage.removeItem('safe/hints'); } else if (go === 'leave') { screens.close(); paused = false; game.leave(); } else if (go === 'quit') { screens.close(); toTitle(); } }, snd, game.F.canLeave() && !game.busy); }
+addEventListener('keydown', e => { if (!game || paused) { if (e.key === 'Escape' && paused) { screens.close(); paused = false; } return; } const k = e.key; if (k === 'Escape') game.mode !== 'move' || game.spot ? game.cancel() : pause(); else if (k === 'Enter' || k === ' ') game.go(); else if (k === 'Tab') { e.preventDefault(); if (!game.busy) game.next(); } else if (k === 'q' || k === 'e') stage.goal.yaw += (k === 'q' ? 1 : -1) * Math.PI / 4; else if (/^[1-9]$/.test(k)) document.querySelectorAll('.act')[k - 1]?.click(); });
 addEventListener('resize', () => { sizeUp(); setTimeout(sizeUp, 250); }); document.addEventListener('visibilitychange', () => { last = performance.now(); pts.clear(); if (document.hidden) snd.c?.suspend?.(); });
 
 // ---- the clock, and a softer picture if the phone is struggling ----
 let last = performance.now(), slow = 0, ready = false;
-function frame(now) { requestAnimationFrame(frame); if (!ready) return; const raw = (now - last) / 1000; last = now; const dt = Math.min(0.05, raw); if (raw < 0.2) { slow = slow * 0.97 + raw * 0.03; if (slow > 0.036 && stage.t > 6 && (stage.sharp || 2) > 1.1) { stage.sharp = Math.max(1, (stage.sharp || Math.min(2, devicePixelRatio)) - 0.35); slow = 0.02; stage.resize(); } } if (attract) stage.goal.yaw = 0.42 + Math.sin(stage.t * 0.09) * 0.3; if (stage.frame % 6 === 0) clearView(); if (!paused) game?.tick(dt); stage.tick(dt); }
+function frame(now) { requestAnimationFrame(frame); if (!ready) return; if (screens.now?.classList.contains('solid')) { last = now; return; } const raw = (now - last) / 1000; last = now; const dt = Math.min(0.05, raw); if (raw < 0.2) { slow = slow * 0.97 + raw * 0.03; if (slow > 0.036 && stage.t > 6 && (stage.sharp || 2) > 1.1) { stage.sharp = Math.max(1, (stage.sharp || Math.min(2, devicePixelRatio)) - 0.35); slow = 0.02; stage.resize(); } } if (attract) stage.goal.yaw = 0.42 + Math.sin(stage.t * 0.09) * 0.3; if (stage.frame % 6 === 0) clearView(); if (!paused) game?.tick(dt); stage.tick(dt); }
 async function load() {
   const note = $('note'); try {
     await Promise.all(['700 20px "Barlow Condensed"', '600 20px "Barlow Condensed"', '500 20px "Barlow Condensed"', '20px "Saira Stencil One"'].map(f => document.fonts.load(f).catch(() => {}))); note.textContent = 'Building the street'; await new Promise(r => setTimeout(r, 30));
-    stage = new Stage(canvas, STREET); city = buildCity(STREET); stage.scene.add(city.group); stage.houses = city.houses; stage.glows(city.glows); Object.assign(stage.view, { x: 9.5, z: 15, dist: 46, tilt: 0.55 }); await Promise.race([looks(), new Promise(r => setTimeout(r, 1500))]); ready = true; last = performance.now(); requestAnimationFrame(frame); toTitle(); $('cover').classList.add('off'); setTimeout(() => $('cover').remove(), 700);
+    stage = new Stage(canvas); stage.thunder = () => { if (game) snd.thunder(); }; build(STREET); Object.assign(stage.view, { x: 9.5, z: 15, dist: 46, tilt: 0.55 }); await Promise.race([looks(), new Promise(r => setTimeout(r, 1500))]); ready = true; last = performance.now(); requestAnimationFrame(frame); toTitle(); cover.classList.add('off');
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload(); });
   } catch (e) { console.error(e); note.textContent = "This phone's browser couldn't start the 3D view. Reload the page to try again. (" + (e.message || e) + ')'; }
 }

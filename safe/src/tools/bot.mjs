@@ -38,7 +38,7 @@ export function act(F, u) {
   const key = goal.id; F._g ??= {}; F._g[key] ??= F.field.reach(goal.x, goal.z, 60).cost; const far = i => { const d = F._g[key].get(i) ?? 60; return k === 'hold' && !F.s.failed ? Math.max(0, d - 4) : d; };
   if (u.ap === 2 || (!here.t && (F.s.turn < 2 || hurry))) {
     let bi = null, bs = -1e9;
-    for (const [i, c] of list) { const x = i % F.field.w, z = Math.floor(i / F.field.w), b = best(F, u, x, z), cov = Math.max(...F.field.covers(x, z)); const s = (u.ap === 2 ? b.v * 1.6 : 0) - danger(x, z) - far(i) * (foes.length ? (hurry ? 0.14 : 0.03) + Math.max(0, F.s.turn - 14) * 0.03 : 0.25) + cov * 0.4 - c * 0.02 - (F.up.some(o => o !== u && Math.hypot(o.x - x, o.z - z) < 1.5) ? 0.3 : 0); if (s > bs) { bs = s; bi = i; } }
+    for (const [i, c] of list) { const x = i % F.field.w, z = Math.floor(i / F.field.w), b = best(F, u, x, z), cov = Math.max(...F.field.covers(x, z)); const s = (u.ap === 2 ? b.v * 1.6 : 0) - danger(x, z) * (F.s.turn > 20 ? 0.3 : 1) - far(i) * (foes.length ? (hurry ? 0.14 : 0.03) + Math.max(0, F.s.turn - 14) * 0.03 : 0.25) + cov * 0.4 - c * 0.02 - (F.up.some(o => o !== u && Math.hypot(o.x - x, o.z - z) < 1.5) ? 0.3 : 0); if (s > bs) { bs = s; bi = i; } }
     if (bi !== null && bi !== r.start) return F.move(u, bi % F.field.w, Math.floor(bi / F.field.w));
   }
   if (here.t && F.odds(u, here.t).hit >= 25) return F.shoot(u, here.t);
