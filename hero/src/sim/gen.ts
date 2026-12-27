@@ -41,9 +41,11 @@ function rifles(l: Level, seed: number, step: number): Level {
 }
 const sent = new Map<string, Level>();
 export function generate(code: string): Level {
-  const had = sent.get(code); if (had) return had; const l = plain(code), m = CODE.exec(code)!, step = +m[3], n = SORTS.indexOf(m[1] as Sort), seed = parseInt(m[2], 36); if (sent.size > 40) sent.clear();
-  const k = n >= 0 && step > 0 && dice(seed * 53 + step * 11 + n * 7919 + 3)() < KEEP ? besiege(l, dice(seed * 89 + step * 17 + 1)) : null; sent.set(code, k ?? l); return k ?? l;
+  const had = sent.get(code); if (had) return had; const l = plain(code), m = CODE.exec(code)!, step = +m[3], seed = parseInt(m[2], 36); if (sent.size > 40) sent.clear();
+  const k = wanted(code) ? besiege(l, dice(seed * 89 + step * 17 + 1)) : null; sent.set(code, k ?? l); return k ?? l;
 }
+/** Is anybody after anybody there? Quick to ask, and right unless there turns out to be no way in for them. */
+export const wanted = (code: string): boolean => { const m = CODE.exec(code)!, n = SORTS.indexOf(m[1] as Sort); return n >= 0 && +m[3] > 0 && dice(parseInt(m[2], 36) * 53 + +m[3] * 11 + n * 7919 + 3)() < KEEP; };
 /** The building as it stands, before anybody's decided to come after somebody in it. */
 export function plain(code: string): Level {
   const had = last.get(code); if (had) return had; const m = CODE.exec(code)!, seed = parseInt(m[2], 36), step = +m[3]; let lv: Level | null = null; if (isJail(m[1])) { for (let k = 0; k < 60; k++) { const r = dice(seed * 1213 + k * 5381 + step * 37 + (m[1] === 'den' ? 7 : 0)), q = lockup(m[1], r, step, code); if (snags((lv = r.yes(0.5) ? flip(q, q.building.x1) : q)).length === 0) break; } last.set(code, lv!); return lv!; }

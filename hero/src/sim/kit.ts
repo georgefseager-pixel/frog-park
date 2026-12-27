@@ -1,4 +1,4 @@
-import { ally, amnesia, armed, breakPane, clear, down, DT, fair, free, fx, gripped, halt, has, HW, kill, killHostage, knockOut, knockThrough, lightsOut, noise, offFlight, ram, ready, reveal, ruthless, say, sleep, smokeSpot, stun, toAir, under, type Cmd, type Guard, type Walker, type World } from './sim';
+import { ally, amnesia, armed, breakPane, clear, down, DT, fair, free, fx, gripped, halt, has, HW, kill, killHostage, knockOut, knockThrough, letGo, lightsOut, noise, offFlight, ram, ready, reveal, ruthless, say, sleep, smokeSpot, stun, toAir, under, type Cmd, type Guard, type Walker, type World } from './sim';
 import { severs } from './show';
 import { bulbs } from './bead';
 import { extras, work, type Extra } from './extras';
@@ -93,7 +93,7 @@ function shootRifle(w: World) {
 }
 /** Close enough to the near end to get on. */
 export const wired = (w: World) => { const q = w.k.wire, h = w.hero; return q && (h.st === 'ground' || h.st === 'cling' || h.st === 'hang') && Math.hypot(h.x - q.x, h.y - 1 - q.y) < 1.3 ? q : null; };
-export function ride(w: World) { const q = wired(w), h = w.hero; if (!q) return; halt(h); h.st = 'zip'; h.tow = 0; h.t = 0; h.pipe = -1; h.leapt = true; h.mx1 = q.x2; h.my1 = q.y2; h.h = 1.1; h.y -= 0.02; h.tool = null; w.k.scope = null; h.f = Math.sign(q.x2 - h.x) || h.f; fx(w, 'hook', h.x, h.y - 1); }
+export function ride(w: World) { const q = wired(w), h = w.hero; if (!q) return; if (h.g >= 0) letGo(w); halt(h); h.st = 'zip'; h.tow = 0; h.t = 0; h.pipe = -1; h.leapt = true; h.mx1 = q.x2; h.my1 = q.y2; h.h = 1.1; h.y -= 0.02; h.tool = null; w.k.scope = null; h.f = Math.sign(q.x2 - h.x) || h.f; fx(w, 'hook', h.x, h.y - 1); }
 
 // ---------------------------------------------------------------- portals
 
