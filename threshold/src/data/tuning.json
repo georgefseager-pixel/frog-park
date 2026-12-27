@@ -248,7 +248,13 @@
       "wizard",
       "cleric"
     ],
-    "big_rooms": 2
+    "big_rooms": 2,
+    "classes": [
+      "knight",
+      "rogue",
+      "wizard",
+      "cleric"
+    ]
   },
   "save": {
     "undo_steps": 12,
@@ -298,5 +304,15 @@
   "king": {
     "give_up_mm": 2500,
     "at_once": 2
+  },
+  "team": {
+    "recruits": 3,
+    "floors_a_level": 2,
+    "most_upgrades": 4,
+    "near_miss_health": 1,
+    "lines_a_fight": 2,
+    "line_ms": 2200,
+    "line_ms_a_letter": 45,
+    "longest_name": 14
   }
 }

@@ -32,18 +32,23 @@ static func cast(w: World, u: Unit, held: HeldCard, aim_at: Vector2i, aim_unit: 
 
 ## How wide an ability is in these hands.
 static func radius_of(u: Unit, card: Card) -> int:
-	return card.radius_mm + (u.copies_of("bigger_boom") * Tuning.i("powers", "boom_wider_mm") if card.flags.has("boom") else 0)
+	return card.radius_mm + u.boost(card.id, "radius_mm") + (u.copies_of("bigger_boom") * Tuning.i("powers", "boom_wider_mm") if card.flags.has("boom") else 0)
 
 
 ## Magic from a glass cannon counts double as well.
 static func strength(u: Unit, card: Card, damage: int) -> int:
+	damage += u.boost(card.id, "damage")
 	if card.flags.has("boom"):
 		damage += u.copies_of("bigger_boom") * Tuning.i("powers", "boom_damage")
 	return damage * u.times_damage()
 
 
+static func range_of(u: Unit, card: Card) -> int:
+	return card.range_mm + u.boost(card.id, "range_mm")
+
+
 static func can_reach(w: World, u: Unit, card: Card, p: Vector2i) -> bool:
-	return FloorMap.length(p - u.pos) <= card.range_mm and Sight.clear_line(w.map, w.blocks_way, u.pos, p)
+	return FloorMap.length(p - u.pos) <= range_of(u, card) and Sight.clear_line(w.map, w.blocks_way, u.pos, p)
 
 
 ## Everything an ability needs to know: who, from where, at what, and who is in the way.
@@ -53,15 +58,15 @@ static func context(w: World, u: Unit, card: Card, aim_at: Vector2i, aim_unit: U
 		"self":
 			ctx["at"] = u.pos
 			if card.radius_mm > 0:
-				_fill_round(w, ctx, u.pos, card.radius_mm)
+				_fill_round(w, ctx, u.pos, radius_of(u, card))
 				ctx["units"].erase(u)
 			else:
 				ctx["units"].append(u)
 		"spot":
-			ctx["at"] = landing(w, u.pos, aim_at, card.range_mm)
+			ctx["at"] = landing(w, u.pos, aim_at, range_of(u, card))
 			_fill_round(w, ctx, ctx["at"], radius_of(u, card))
 		"line":
-			ctx["at"] = landing(w, u.pos, u.pos + far_along(aim_at - u.pos, card.range_mm), card.range_mm)
+			ctx["at"] = landing(w, u.pos, u.pos + far_along(aim_at - u.pos, range_of(u, card)), range_of(u, card))
 			ctx["cells"] = cells_on_line(w, u.pos, ctx["at"])
 			for other in w.units():
 				if other != u and FloorMap.length(Plan.closest_on_line(u.pos, ctx["at"], other.pos) - other.pos) <= card.radius_mm:
@@ -148,7 +153,7 @@ static func _do(w: World, op: Dictionary, ctx: Dictionary) -> void:
 				w.hurt(other, strength(u, card, int(op["damage"])), {"kind": op.get("how", "magic"), "from": ctx["from"], "hero": by, "by": blame(u, other, card)})
 		"heal":
 			for other in units:
-				w.heal(other, int(op["amount"]))
+				w.heal(other, int(op["amount"]) + u.boost(card.id, "amount"))
 		"element":
 			var element: String = op["element"]
 			var from: Vector2i = ctx["from"] if ctx["card"].aim != "self" else u.pos
@@ -165,15 +170,15 @@ static func _do(w: World, op: Dictionary, ctx: Dictionary) -> void:
 				w.ground.place_cloud(w, cell, Ground.CLOUDS.find(op["cloud"]), ctx["chain"], by, int(op.get("ms", 0)))
 		"push":
 			for other in units:
-				w.push(other, other.pos - u.pos, int(op["mm"]), int(op.get("stun_ms", 0)))
+				w.push(other, other.pos - u.pos, int(op["mm"]) + u.boost(card.id, "push_mm"), int(op.get("stun_ms", 0)) + u.boost(card.id, "stun_ms"))
 		"status":
 			for other in units:
 				if op["status"] == "hidden":
-					other.hidden_ms = int(op["ms"])
+					other.hidden_ms = int(op["ms"]) + u.boost(card.id, "ms")
 				elif op["status"] == "stun":
-					other.stun_ms = maxi(other.stun_ms, int(op["ms"]))
+					other.stun_ms = maxi(other.stun_ms, int(op["ms"]) + u.boost(card.id, "ms"))
 				elif op["status"] == "toad":
-					other.toad_ms = int(op["ms"])
+					other.toad_ms = int(op["ms"]) + u.boost(card.id, "ms")
 					w.events.append(w.about(other, {"kind": World.CONDITION, "what": "toad"}))
 		"noise":
 			w.make_noise(ctx["at"], int(op["mm"]))
@@ -288,7 +293,7 @@ static func _recast(w: World, u: Unit, ctx: Dictionary, reach: int) -> void:
 static func blame(u: Unit, victim: Unit, card: Card) -> String:
 	if victim == u:
 		return "their own %s" % card.name
-	return "the %s's %s" % [u.kind.name.to_lower(), card.name] if u is Hero else "the %s's %s" % [u.kind.name, card.name]
+	return "%s's %s" % [(u as Hero).title if (u as Hero).title != "" else "the " + u.kind.name.to_lower(), card.name] if u is Hero else "the %s's %s" % [u.kind.name, card.name]
 
 
 # --- Things cards do by themselves ---------------------------------------------------------------

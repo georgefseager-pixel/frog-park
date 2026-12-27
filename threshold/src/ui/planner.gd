@@ -476,7 +476,7 @@ func use(card: Card) -> String:
 			session.orders.clear_act(hero, waypoint)
 			return ""
 		session.orders.set_cast(hero, waypoint, card.id, Vector2i(session.world.heroes[friend].pos), friend)
-		return "%s for %s. Tap again for somebody else." % [card.name, session.world.heroes[friend].kind.name]
+		return "%s for %s. Tap again for somebody else." % [card.name, session.world.heroes[friend].called()]
 	if on:
 		session.orders.clear_act(hero, waypoint)
 		aiming = false
@@ -508,7 +508,7 @@ func _next_friend(now: int) -> int:
 func _first_aim(plan: Plan, n: int, card: Card) -> Vector2i:
 	var from := plan.nodes[n].pos
 	var best := Vector2i.ZERO
-	var best_gap := card.range_mm
+	var best_gap := Powers.range_of(session.world.heroes[hero], card)
 	for m in session.world.monsters:
 		var gap := FloorMap.length(m.pos - from)
 		if m.is_alive() and m.in_view and gap < best_gap:
@@ -517,7 +517,7 @@ func _first_aim(plan: Plan, n: int, card: Card) -> Vector2i:
 	if best != Vector2i.ZERO:
 		return best
 	var way := Angles.radians(plan.looking_at(n, session.world.heroes[hero].facing))
-	var far := mini(card.range_mm, Tuning.i("powers", "first_aim_mm"))
+	var far := mini(Powers.range_of(session.world.heroes[hero], card), Tuning.i("powers", "first_aim_mm"))
 	return from + Vector2i(roundi(cos(way) * far), roundi(sin(way) * far))
 
 

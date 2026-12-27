@@ -120,23 +120,23 @@ func _check_alarms() -> void:
 	for e in world.events:
 		match e["kind"]:
 			World.HERO_DIED:
-				found = {"text": "%s was killed by %s." % [world.heroes[e["hero"]].kind.name, e["by"]], "pos": e["pos"]}
+				found = {"text": "%s was killed by %s." % [world.heroes[e["hero"]].called(), e["by"]], "pos": e["pos"]}
 				urgent = true
 			World.HIT:
 				var slow: bool = e.get("why", "") in ["fire", "poison"]
 				if e.has("hero") and not urgent and not slow and e["amount"] + e.get("soaked", 0) > 0:
-					found = {"text": "%s is hit!" % world.heroes[e["hero"]].kind.name, "pos": e["pos"]}
+					found = {"text": "%s is hit!" % world.heroes[e["hero"]].called(), "pos": e["pos"]}
 				if e.has("hero") and e["amount"] > 0:
 					hits_taken += 1
 			World.CONDITION:
 				if e.has("hero") and not urgent and e["what"] in ["burning", "poisoned"]:
-					found = {"text": "%s is %s!" % [world.heroes[e["hero"]].kind.name, "on fire" if e["what"] == "burning" else "poisoned"], "pos": e["pos"]}
+					found = {"text": "%s is %s!" % [world.heroes[e["hero"]].called(), "on fire" if e["what"] == "burning" else "poisoned"], "pos": e["pos"]}
 			World.LOCKED:
 				if found.is_empty():
 					found = {"text": "That door is %s." % ("locked" if world.door_locked[e["door"]] == 1 else "iron. It won't be kicked in"), "pos": e["pos"]}
 			World.FAILED:
 				if found.is_empty():
-					found = {"text": "%s couldn't reach with %s." % [world.heroes[e["hero"]].kind.name, Card.find(e["card"]).name], "pos": e["pos"]}
+					found = {"text": "%s couldn't reach with %s." % [world.heroes[e["hero"]].called(), Card.find(e["card"]).name], "pos": e["pos"]}
 			World.BIG_ATTACK:
 				if found.is_empty() and world.monsters[e["monster"]].in_view:
 					found = {"text": "The %s is winding up a big swing." % world.monsters[e["monster"]].kind.name, "pos": e["pos"]}

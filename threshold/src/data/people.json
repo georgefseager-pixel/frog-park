@@ -1,0 +1,430 @@
+{
+ "names": [
+  "Brenna",
+  "Tobin",
+  "Isolde",
+  "Garrick",
+  "Marlo",
+  "Pip",
+  "Wilhelmina",
+  "Oswin",
+  "Tansy",
+  "Bertram",
+  "Fenwick",
+  "Agatha",
+  "Corbin",
+  "Petra",
+  "Humphrey",
+  "Ottilie",
+  "Rufus",
+  "Maeve",
+  "Barnaby",
+  "Sorrel",
+  "Dunstan",
+  "Elowen",
+  "Gideon",
+  "Hattie",
+  "Ingram",
+  "Juniper",
+  "Kester",
+  "Lettice",
+  "Mungo",
+  "Nettle",
+  "Orla",
+  "Percival",
+  "Quilla",
+  "Rowan",
+  "Sybil",
+  "Thaddeus",
+  "Ursula",
+  "Viggo",
+  "Winifred",
+  "Yarrow",
+  "Ansel",
+  "Bramble",
+  "Cuthbert",
+  "Dorothea",
+  "Edwin",
+  "Fern",
+  "Gretchen",
+  "Hob",
+  "Imogen",
+  "Jasper",
+  "Keziah",
+  "Ludo",
+  "Mabel",
+  "Norbert",
+  "Odette",
+  "Prudence",
+  "Quentin",
+  "Rosalind",
+  "Silas",
+  "Tabitha",
+  "Ulric",
+  "Verity",
+  "Wendell",
+  "Zelda",
+  "Alaric",
+  "Bettina",
+  "Clement",
+  "Drusilla",
+  "Ezra",
+  "Florian"
+ ],
+ "personalities": {
+  "showoff": {
+   "name": "Show-off",
+   "word": "Loves an audience",
+   "lines": {
+    "stack": [
+     "Watch and learn.",
+     "This is my good side. Remember that.",
+     "They'll write songs about this door.",
+     "Try to keep up.",
+     "I'll go in slowly, so you can all see.",
+     "Ready? I was born ready. It was a long birth.",
+     "Nobody blink.",
+     "I've got a pose planned for this one."
+    ],
+    "clean": [
+     "I hope somebody saw that.",
+     "Not a scratch. As usual.",
+     "You're welcome.",
+     "And I wasn't even trying. I was a bit.",
+     "Was that good? I thought that was good.",
+     "Hold the applause. Actually, don't.",
+     "That's going in the memoirs.",
+     "Somebody paint that. Quickly."
+    ],
+    "near_miss": [
+     "I meant to do that.",
+     "It's called drama.",
+     "Not the face! Good. Not the face.",
+     "That was closer than it looked. Did it look good?",
+     "Scars are very fashionable.",
+     "I was letting them have a turn."
+    ],
+    "pull": [
+     "Oh, this suits me.",
+     "Finally, something as impressive as I am.",
+     "Does it come in gold?",
+     "I was wondering when I'd get one of these.",
+     "Everyone look at what I've got.",
+     "It's not showing off if you're this good."
+    ],
+    "death": [
+     "I don't... Give me a moment.",
+     "{friend} was better than me. Don't tell anyone.",
+     "I had a joke. I don't want it now.",
+     "They should have been watching {friend}."
+    ],
+    "camp": [
+     "And that was only the warm-up.",
+     "Who wants to hear about that last bit again?",
+     "Gather round. I'm in this story.",
+     "I'd sign your armour, if you asked.",
+     "{friend} was good today. I was better, but still."
+    ],
+    "hello": [
+     "You've heard of me, obviously.",
+     "Good news, everyone. I'm here."
+    ]
+   }
+  },
+  "worrier": {
+   "name": "Worrier",
+   "word": "Expects the worst",
+   "lines": {
+    "stack": [
+     "It's quiet. I hate quiet.",
+     "What if it's bigger than us?",
+     "Has anyone checked for teeth?",
+     "I've got a bad feeling. It's the same one as before.",
+     "Can we knock? Would that be so bad?",
+     "Did anybody else hear breathing? Was it me?",
+     "If I scream, that's normal.",
+     "I made a will this morning. Just so you know."
+    ],
+    "clean": [
+     "Is that all of them? Count again.",
+     "That went well. I don't trust it.",
+     "We're alive! Why are we alive?",
+     "Nobody touch anything. Nobody breathe on anything.",
+     "I can open my eyes now, can I?",
+     "Good. Fine. My heart will slow down later.",
+     "That's used up all our luck, that has.",
+     "I kept waiting for the bad part."
+    ],
+    "near_miss": [
+     "I knew it! I knew it!",
+     "Is that mine? Is that my blood?",
+     "I saw my whole life. Mostly doors.",
+     "That's it. I live here now, behind this wall.",
+     "Tell my plants I love them.",
+     "I said this would happen. I said it at breakfast."
+    ],
+    "pull": [
+     "Is it cursed? It feels cursed.",
+     "It's lovely. What's wrong with it?",
+     "Which end do I point away from me?",
+     "I'll be careful with it. I'm careful with everything.",
+     "What happened to the last person who had this?",
+     "Nice things make me nervous."
+    ],
+    "death": [
+     "I worried about everything except this.",
+     "{friend} told me it would be all right.",
+     "Not {friend}. Please, not {friend}.",
+     "I should have said something. I always say something."
+    ],
+    "camp": [
+     "Who's keeping watch? All of us? Good.",
+     "I've counted us four times. I like counting us.",
+     "Is the fire too bright? Can they see the fire?",
+     "I packed bandages. And more bandages.",
+     "{friend}, stay where I can see you."
+    ],
+    "hello": [
+     "Hello. Is it always this dark?",
+     "I nearly didn't come. I'm still nearly not coming."
+    ]
+   }
+  },
+  "grump": {
+   "name": "Grump",
+   "word": "Too old for this",
+   "lines": {
+    "stack": [
+     "Another door. Wonderful.",
+     "My knees say no.",
+     "Get on with it, then.",
+     "In my day we had fewer goblins and better doors.",
+     "Whose idea was this?",
+     "Let me guess. More of them.",
+     "If it's another drummer I'm going home.",
+     "Wake me when it's over."
+    ],
+    "clean": [
+     "Can we go home now? No? Fine.",
+     "Adequate.",
+     "Mm. Not terrible.",
+     "Don't start cheering.",
+     "I've seen worse. I've done worse.",
+     "Good. Quiet at last.",
+     "There'll be another room. There's always another room.",
+     "That's my back gone, then."
+    ],
+    "near_miss": [
+     "Oh, marvellous. Bleeding.",
+     "That was my good shirt.",
+     "I'm too old to die in a cupboard.",
+     "Somebody could have mentioned that one.",
+     "Ow. That's all. Just ow.",
+     "Lovely. Another scar for the collection."
+    ],
+    "pull": [
+     "Hmph. It'll do.",
+     "What does this one do? Never mind.",
+     "More to carry. Thank you so much.",
+     "I had one of these once. It broke.",
+     "I'm not reading the instructions.",
+     "Fine. It's quite good. Don't tell anyone."
+    ],
+    "death": [
+     "{friend} owed me a drink. I'd have let it go.",
+     "Stupid. Stupid. It should have been me.",
+     "Forty years of this. It doesn't get easier.",
+     "I never told {friend} they were any good."
+    ],
+    "camp": [
+     "Who burned the soup? It was good soup.",
+     "Shift over. That's my log.",
+     "No singing.",
+     "My feet have filed a complaint.",
+     "{friend} snores. I'm telling everyone."
+    ],
+    "hello": [
+     "I'd retired, you know.",
+     "Don't get attached. I won't."
+    ]
+   }
+  },
+  "knowall": {
+   "name": "Know-it-all",
+   "word": "Has read about this",
+   "lines": {
+    "stack": [
+     "Statistically, doors are the dangerous part.",
+     "I've read about rooms like this. It ended badly.",
+     "Note the hinges. Third century. Rubbish.",
+     "If my notes are right, duck.",
+     "The book says never to go in first. I'll go fourth.",
+     "Technically, we're trespassing.",
+     "There are eleven ways to open a door. We know two.",
+     "Hm. That's a listening sort of silence."
+    ],
+    "clean": [
+     "Actually, that was a lesser goblin.",
+     "Exactly as the diagram showed.",
+     "I'd give that nine out of ten. Footwork.",
+     "Page forty. Textbook.",
+     "I've been wanting to try that since chapter six.",
+     "For the record, I predicted most of that.",
+     "Interesting. They do bleed green.",
+     "I shall be writing this up."
+    ],
+    "near_miss": [
+     "That isn't in the book!",
+     "According to my notes, ow.",
+     "I'd like to revise my estimate.",
+     "So that's what a femur looks like.",
+     "Fascinating. Terrible, but fascinating.",
+     "The theory was sound!"
+    ],
+    "pull": [
+     "Ah! I've only seen drawings.",
+     "This is mislabelled, but I'll allow it.",
+     "Careful, there's a manual. I am the manual.",
+     "Oh, that's a first edition.",
+     "I know exactly what this does. Roughly.",
+     "I wrote a paper about this. It was wrong. Good!"
+    ],
+    "death": [
+     "There's nothing in the books for this.",
+     "I don't know what to say. I always know what to say.",
+     "{friend} used to ask me things. Good things.",
+     "I'm going to write down everything about {friend}."
+    ],
+    "camp": [
+     "Fun fact: that isn't a mushroom.",
+     "If you sleep on your left, the wolves take longer.",
+     "I've drawn a map. It's better than the real one.",
+     "Does anyone want to hear about hinges?",
+     "{friend}, you're holding that spoon wrong."
+    ],
+    "hello": [
+     "Don't worry, I've read all about you.",
+     "Technically, I'm overqualified."
+    ]
+   }
+  },
+  "sunshine": {
+   "name": "Sunshine",
+   "word": "Relentlessly positive",
+   "lines": {
+    "stack": [
+     "New door! I love new doors.",
+     "Maybe they're friendly this time!",
+     "Everybody take a big breath. Lovely.",
+     "I've got a good feeling about this one.",
+     "Hands up who's excited! Just me? That's fine.",
+     "Look at us, all lined up. I'm so proud.",
+     "Let's go and make some memories.",
+     "What a nice bit of wall this is."
+    ],
+    "clean": [
+     "Nobody's on fire! Great start!",
+     "Teamwork! That was teamwork!",
+     "And everyone's still got both arms!",
+     "I think they'd have liked us, really.",
+     "Group hug? Later? Later.",
+     "That was our best one yet! I say that every time.",
+     "See? No trouble at all.",
+     "Gold stars all round."
+    ],
+    "near_miss": [
+     "It's only most of my blood!",
+     "Whoops! Still here!",
+     "I've got loads more bones.",
+     "That tickled. That really, really tickled.",
+     "Every day's a gift. Especially this one.",
+     "I'm fine! I'm seeing two of everyone, and you're both lovely."
+    ],
+    "pull": [
+     "For me? Oh, you shouldn't have!",
+     "I'm going to call it Gerald.",
+     "This is the nicest thing anyone's found near me.",
+     "It's even better than the last one!",
+     "Shiny! Dangerous! Shiny!",
+     "I'll look after it for ever."
+    ],
+    "death": [
+     "I can't find the bright side. I'm looking.",
+     "{friend} laughed at all my jokes.",
+     "It's all right. It's all right. It isn't.",
+     "We'll be brave for {friend}. Starting in a minute."
+    ],
+    "camp": [
+     "Best campfire ever. Again.",
+     "I made everyone a flower crown. Out of moss.",
+     "Tell the one about the wolf again!",
+     "I'm so glad it's us.",
+     "{friend}, you were brilliant today."
+    ],
+    "hello": [
+     "New friends! This is the best day!",
+     "I brought biscuits! They were biscuits."
+    ]
+   }
+  },
+  "hothead": {
+   "name": "Hothead",
+   "word": "Wants to kick it",
+   "lines": {
+    "stack": [
+     "We could just kick it.",
+     "Why are we whispering?",
+     "Less planning. More door.",
+     "I'm going to hit the first thing I see.",
+     "Count of three. Two. One. Can I go?",
+     "The door started it.",
+     "I haven't hit anything for a whole minute.",
+     "Listen at it? I'll give it something to listen to."
+    ],
+    "clean": [
+     "Is that it? Send more.",
+     "And stay down!",
+     "Next!",
+     "I was only getting warm.",
+     "Who's left? Nobody? Tch.",
+     "That's what you get for having a door.",
+     "Ha! Did you see it bounce?",
+     "One more. Just a little one."
+    ],
+    "near_miss": [
+     "Right. NOW I'm angry.",
+     "You call that a hit? Ow. You call that a hit?",
+     "I'll have you for that!",
+     "It's just a leg. I've got another.",
+     "Again! Do it again! I dare you!",
+     "That did NOT hurt. Who wants to say it hurt?"
+    ],
+    "pull": [
+     "Does it explode? Tell me it explodes.",
+     "Oh, I'm going to break things with this.",
+     "Where's the nearest goblin? No reason.",
+     "Yes. YES.",
+     "I'm not reading that. How do I set it off?",
+     "Stand back. Further. Bit further."
+    ],
+    "death": [
+     "Every last one of them. For {friend}.",
+     "No. No! Get up!",
+     "{friend} went in first so I didn't have to.",
+     "I don't want to kick anything. I just want {friend} back."
+    ],
+    "camp": [
+     "I can't sleep. Can we do another floor?",
+     "I challenged the fire. It won.",
+     "Who wants to arm-wrestle? Everyone? Good.",
+     "I kicked a log. It had it coming.",
+     "{friend}, that was a proper good hit."
+    ],
+    "hello": [
+     "Where are they? Which way? Come on!",
+     "I heard there was kicking."
+    ]
+   }
+  }
+ }
+}

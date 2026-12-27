@@ -1,6 +1,13 @@
 class_name Hero
 extends Unit
 
+## Who they are. Practice rooms have nobody in particular in them.
+var title: String = ""
+var look: int = 0
+var tint: int = 0
+## Their personality.
+var nature: String = ""
+var level: int = 1
 var plan: Plan
 ## The door being opened by walking up to it this step, or -1.
 var opening: int = -1
@@ -27,9 +34,35 @@ var still_ms: int = 0
 var walked_ms: int = 0
 
 
+## Their name, or their class if they haven't got one.
+func called() -> String:
+	return title if title != "" else kind.name
+
+
+## The same person, on another floor.
+func become(who: Hero) -> void:
+	title = who.title
+	look = who.look
+	tint = who.tint
+	nature = who.nature
+	level = who.level
+	cards = who.cards
+	last_spell = who.last_spell
+
+
+## A night in camp: healed, with everything full again.
+func rest() -> void:
+	refill("fight")
+	refill("floor")
+	health = max_health()
+	armour = max_armour()
+
+
 func copy() -> Hero:
 	var c := Hero.new()
 	copy_unit(c)
+	c.title = title
+	c.tint = tint
 	c.plan = plan.copy()
 	c.act_ms = act_ms
 	c.last_spell = last_spell

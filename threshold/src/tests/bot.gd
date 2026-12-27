@@ -84,7 +84,7 @@ func _use_something(hero: Hero, seen: Array[Monster]) -> void:
 		match held.card.aim:
 			"friend":
 				for other in world.heroes:
-					if other.is_alive() and other.health <= other.kind.health - 3 and Powers.can_reach(world, hero, held.card, other.pos):
+					if other.is_alive() and other.health <= other.max_health() - 3 and Powers.can_reach(world, hero, held.card, other.pos):
 						friend = other.index
 						at = other.pos
 			"front":

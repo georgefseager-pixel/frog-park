@@ -472,11 +472,15 @@ func _paint_chip(b: PadButton, _ink: Color, n: int) -> void:
 	var fight := not session.world.monsters.is_empty()
 	var c := b.size / 2.0 - Vector2(0, 5 if fight else 0)
 	var fade := 1.0 if hero.is_alive() else 0.35
-	b.draw_circle(c, 18.0, Color(Palette.INK, fade))
-	b.draw_circle(c, 16.0, Color(Palette.hero(n), fade))
-	b.draw_colored_polygon(Icons.hero_shape(n, c, 9.5), Color(Palette.PAPER, fade))
+	if hero.title == "":
+		b.draw_circle(c, 18.0, Color(Palette.INK, fade))
+		b.draw_circle(c, 16.0, Color(Palette.hero(n), fade))
+		b.draw_colored_polygon(Icons.hero_mark(n, c, 9.5), Color(Palette.PAPER, fade))
+	else:
+		var mood := Face.GONE if not hero.is_alive() else (Face.SAD if hero.health <= 1 else Face.CALM)
+		Face.draw(b, hero, c + Vector2(0, 1), 17.0, mood, fade)
 	if fight:
-		var most := hero.kind.health
+		var most := hero.max_health()
 		var wide := minf(6.0, (b.size.x - 10.0) / most)
 		for k in most:
 			b.draw_rect(Rect2(b.size.x / 2.0 + (k - most / 2.0) * wide, b.size.y - 10.0, wide - 1.5, 5.0), Palette.HEALTH if k < hero.health else Palette.EMPTY)

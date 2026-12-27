@@ -388,17 +388,21 @@ func _add_boss(squad: int, monsters: Array) -> void:
 ## What's in each box is settled now, so closing the game can't change it.
 func _fill_boxes(fights: int) -> Array:
 	var out: Array = []
-	var odds: Array = Tuning.list("loot", "odds")
-	var row: Array = odds[clampi((_depth - 1) / 2, 0, odds.size() - 1)]
 	for n in fights + (0 if _boss == "" else 1):
 		var cards: Array = []
 		for k in Tuning.i("loot", "boss_cards") if n == fights else 1:
-			var roll := _rng.randi_range(0, 99)
-			var rarity := "common" if roll < int(row[0]) else ("rare" if roll < int(row[0]) + int(row[1]) else "epic")
-			var from: Array = Card.loot(rarity)
-			cards.append((_pick(from) as Card).id)
+			cards.append(pick_card(_rng, _depth).id)
 		out.append(cards)
 	return out
+
+
+## One random card, with the odds for that floor.
+static func pick_card(rng: RandomNumberGenerator, depth: int) -> Card:
+	var odds: Array = Tuning.list("loot", "odds")
+	var row: Array = odds[clampi((depth - 1) / 2, 0, odds.size() - 1)]
+	var roll := rng.randi_range(0, 99)
+	var from := Card.loot("common" if roll < int(row[0]) else ("rare" if roll < int(row[0]) + int(row[1]) else "epic"))
+	return from[rng.randi_range(0, from.size() - 1)]
 
 
 func _add_fight(room: int, squad: int, monsters: Array, counts: Dictionary[String, int], stairs: Vector2i) -> void:

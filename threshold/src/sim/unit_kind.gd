@@ -47,6 +47,8 @@ var boss: bool
 ## How often it calls for help, and how many can come in all.
 var call_every_ms: int
 var horde: int
+## For each level after the first, the two upgrades to choose from.
+var upgrades: Array
 
 
 static func hero(kind_id: String) -> UnitKind:
@@ -103,3 +105,4 @@ func _init(key: String, d: Dictionary) -> void:
 	boss = d.get("boss", false)
 	call_every_ms = int(d.get("call_every_ms", 0))
 	horde = int(d.get("horde", 0))
+	upgrades = d.get("upgrades", [])

@@ -68,3 +68,15 @@ George asked for no stop between phases. Keep going from phase to phase until 5A
 4. **Screens.** Opening a box, choosing who gets it, and a sheet for each hero where abilities can be swapped.
 5. **The Goblin King** on floor 3. A throne room with five doors. While he's awake he calls goblins, and they go out through any other open door and come round behind.
 6. **Tests.** Every combination in section 10, and every pair of cards together in a busy room.
+
+# Plan: Phase 6, the team
+
+**The question:** do you change a plan to protect someone you like?
+
+1. **Who they are.** A name, a face, a colour and one of six personalities, made from the run's seed.
+2. **Lines.** `data/people.json`: 234 lines, seven kinds of moment. At most two in a fight, and none repeats until the list runs out, even if you close the game.
+3. **Levels.** After every second floor each survivor chooses one of two upgrades. Upgrades are cards, so they use the same rules as loot.
+4. **Camp** between floors: a fire, everybody healed, upgrades and recruits to choose.
+5. **Dying.** The game stops and shows who it was and what went with them. It's saved at that moment.
+6. **Recruits.** Three to choose from, one level behind, with one random card. Who they are is settled by the seed.
+7. **Meeting the party** at the start of a run, with renaming and recolouring.

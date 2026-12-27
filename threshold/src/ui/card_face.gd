@@ -25,7 +25,7 @@ static func ink_of(c: Card) -> Color:
 
 
 static func kind_of(c: Card) -> String:
-	var words := {"ability": "Ability", "passive": "Always on", "gear": "Gear"}[c.type] as String
+	var words := {"ability": "Ability", "passive": "Always on", "gear": "Gear", "upgrade": "Learned"}[c.type] as String
 	if c.is_ability():
 		words += ", %s a %s" % [["", "once", "twice"][c.uses] if c.uses < 3 else "%d times" % c.uses, c.per]
 	return words if c.rarity == "" else "%s. %s" % [c.rarity.capitalize(), words]

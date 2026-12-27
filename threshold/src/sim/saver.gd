@@ -19,6 +19,8 @@ static func maker(type: String) -> RefCounted:
 	match type:
 		"Hero":
 			return Hero.new()
+		"Chatter":
+			return Chatter.new()
 		"Monster":
 			return Monster.new()
 		"Chicken":

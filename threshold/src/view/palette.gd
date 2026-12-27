@@ -31,9 +31,33 @@ const POWERS: Dictionary[String, Color] = {"fire": Color("ff8a2f"), "bolt": Colo
 const RARITY: Dictionary[String, Color] = {"common": Color("8fc7ff"), "rare": Color("c08bff"), "epic": Color("ffb43a")}
 ## What the first reaction will leave in a square.
 const RESULTS: Dictionary[String, Color] = {"steam": Color("f4f8ff"), "ice": Color("b5f0ff"), "melt": Color("3f9cff"), "burn": Color("ff5a1f"), "electrify": Color("fff04d"), "explode": Color("ff2f6e"), "spread": Color("9a78c9"), "to_gas": Color("8fe03a"), "settle": Color("6cb81f"), "rain": Color("3f9cff")}
-const HEROES: Array[Color] = [Color("3f8cff"), Color("ff7a2f"), Color("c15bff"), Color("16c7a5")]
+const HEROES: Array[Color] = [Color("3f8cff"), Color("ff7a2f"), Color("c15bff"), Color("16c7a5"), Color("ff5f9e"), Color("e8b500"), Color("8a93ff"), Color("c4623a")]
+const SKIN: Array[Color] = [Color("ffdcc0"), Color("f4c19a"), Color("e0a377"), Color("bf7f53"), Color("8f5a3a"), Color("63402c"), Color("f6cfc4")]
+const HAIR: Array[Color] = [Color("3a2a22"), Color("6b4226"), Color("a5602c"), Color("d9682a"), Color("eec45a"), Color("e8e4dc"), Color("7c7f90"), Color("b0413e")]
 const SIGNALS: Array[Color] = [Color("ffc93c"), Color("9fc4ff"), Color("ff7fc0")]
 
 
+## Which colour and which class each place in the party has.
+static var _tints: Array[int] = [0, 1, 2, 3]
+static var _kinds: Array[String] = ["", "", "", ""]
+
+
+static func set_party(heroes: Array[Hero]) -> void:
+	_tints.clear()
+	_kinds.clear()
+	for h in heroes:
+		_tints.append(h.tint)
+		_kinds.append(h.kind.id)
+
+
+## The colour of somebody in the party.
 static func hero(n: int) -> Color:
+	return tint(_tints[n % _tints.size()])
+
+
+static func kind(n: int) -> String:
+	return _kinds[n % _kinds.size()]
+
+
+static func tint(n: int) -> Color:
 	return HEROES[n % HEROES.size()]

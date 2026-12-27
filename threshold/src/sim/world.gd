@@ -92,6 +92,7 @@ static func fresh(floor_map: FloorMap, navigator: Navigator) -> World:
 	for n in floor_map.starts.size():
 		var hero := Hero.new()
 		hero.index = n
+		hero.tint = n
 		hero.kind = UnitKind.hero(floor_map.hero_kinds[n % floor_map.hero_kinds.size()])
 		hero.health = hero.kind.health
 		hero.deal(hero.kind.cards)
@@ -798,8 +799,8 @@ func _fight(hero: Hero) -> void:
 ## Some people do more to a back than to a front.
 func blow_damage(hero: Hero, m: Monster) -> int:
 	var amount := hero.damage()
-	if hero.kind.back_damage > hero.kind.damage and not hero.is_ranged() and (m.state != Monster.ALERT or not m.faces(hero.pos, Tuning.i("powers", "back_deg") * 10)):
-		amount = hero.kind.back_damage
+	if hero.back_damage() > hero.damage() and not hero.is_ranged() and (m.state != Monster.ALERT or not m.faces(hero.pos, Tuning.i("powers", "back_deg") * 10)):
+		amount = hero.back_damage()
 	var patient := hero.held("patient_shot")
 	if patient != null:
 		amount += mini(hero.still_ms / 1000, Card.number(patient.card.data, "most", patient.copies))
@@ -860,7 +861,7 @@ func hurt(u: Unit, amount: int, how: Dictionary) -> void:
 			Brain.struck(u, from)
 		return
 	var soaked := 0
-	if u.armour > 0 and why != "fire" and why != "poison" and (not u.kind.armour_front or (from != u.pos and u.faces(from, Tuning.i("powers", "armour_front_deg") * 10))):
+	if u.armour > 0 and why != "fire" and why != "poison" and (not u.kind.armour_front or u.has_flag("armour_all") or (from != u.pos and u.faces(from, Tuning.i("powers", "armour_front_deg") * 10))):
 		soaked = mini(u.armour, amount)
 		u.armour -= soaked
 	u.health = maxi(u.health - (amount - soaked), 0)

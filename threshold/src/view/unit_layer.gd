@@ -81,7 +81,7 @@ func draw_hero(n: int, mm: Vector2, facing_deg: float, alpha: float, picked: boo
 	_draw_nose(c, r, facing_deg, Color(Palette.INK, alpha))
 	draw_circle(c, r * 1.12, Color(Palette.INK, alpha))
 	draw_circle(c, r * 0.96, Color(Palette.hero(n), alpha))
-	draw_colored_polygon(Icons.hero_shape(n, c, r * 0.55), Color(Palette.PAPER, alpha))
+	draw_colored_polygon(Icons.hero_mark(n, c, r * 0.55), Color(Palette.PAPER, alpha))
 
 
 func _draw_nose(c: Vector2, r: float, facing_deg: float, color: Color) -> void:

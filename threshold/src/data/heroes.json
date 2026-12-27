@@ -29,6 +29,24 @@
     "cards": [
       "shield_wall",
       "shield_bash"
+    ],
+    "upgrades": [
+      [
+        "thick_skin",
+        "bash_again"
+      ],
+      [
+        "sharp_sword",
+        "quick_march"
+      ],
+      [
+        "all_round_armour",
+        "bowling"
+      ],
+      [
+        "fortress",
+        "heavy_swing"
+      ]
     ]
   },
   "rogue": {
@@ -43,6 +61,24 @@
     "cards": [
       "sneak",
       "oil_flask"
+    ],
+    "upgrades": [
+      [
+        "knife_work",
+        "deep_pockets"
+      ],
+      [
+        "soft_soles",
+        "quick_hands"
+      ],
+      [
+        "hard_to_kill",
+        "twice_unseen"
+      ],
+      [
+        "assassin",
+        "runner"
+      ]
     ]
   },
   "wizard": {
@@ -56,6 +92,24 @@
     "cards": [
       "fireball",
       "lightning_bolt"
+    ],
+    "upgrades": [
+      [
+        "second_helping",
+        "forked_bolt"
+      ],
+      [
+        "stout_robe",
+        "staff_practice"
+      ],
+      [
+        "two_storms",
+        "wider_fire"
+      ],
+      [
+        "archmage",
+        "encore"
+      ]
     ]
   },
   "cleric": {
@@ -69,6 +123,24 @@
     "cards": [
       "heal",
       "holy_water"
+    ],
+    "upgrades": [
+      [
+        "big_bandages",
+        "more_bandages"
+      ],
+      [
+        "heavy_mace",
+        "extra_bottle"
+      ],
+      [
+        "padding",
+        "long_reach"
+      ],
+      [
+        "strong_heart",
+        "flood"
+      ]
     ]
   }
 }

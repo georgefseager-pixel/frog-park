@@ -63,7 +63,7 @@ static func step(w: World, u: Unit) -> void:
 
 ## How fast somebody moves, as a percentage.
 static func speed_pct(w: World, u: Unit) -> int:
-	var pct := u.kind.speed_pct
+	var pct := u.kind.speed_pct + u.stat("speed_pct")
 	if u.slow_ms > 0:
 		pct = pct * Tuning.shared().slow_pct / 100
 	if w.ground.surface[w.ground.at(u.pos)] == Ground.OIL:

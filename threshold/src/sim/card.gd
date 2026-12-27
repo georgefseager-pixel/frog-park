@@ -31,6 +31,9 @@ var more: String
 var slot: String
 ## Gear that changes how somebody fights.
 var weapon: Dictionary
+## Upgrades: what they add to somebody, and to their abilities.
+var stats: Dictionary
+var boosts: Dictionary
 var data: Dictionary
 
 
@@ -67,6 +70,8 @@ func _init(d: Dictionary) -> void:
 	more = d.get("more", "")
 	slot = d.get("slot", "")
 	weapon = d.get("weapon", {})
+	stats = d.get("stats", {})
+	boosts = d.get("boosts", {})
 
 
 ## Everything that can come out of a box.

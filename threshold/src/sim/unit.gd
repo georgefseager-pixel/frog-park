@@ -49,11 +49,37 @@ func is_helpless() -> bool:
 
 
 func max_health() -> int:
-	return Tuning.i("powers", "glass_health") if has_flag("glass_cannon") else kind.health
+	return Tuning.i("powers", "glass_health") if has_flag("glass_cannon") else kind.health + stat("health")
 
 
 func max_armour() -> int:
-	return kind.armour + (copies_of("always_wet") - 1 if has_flag("always_wet") else 0) * Tuning.i("powers", "soggy_armour")
+	return kind.armour + stat("armour") + (copies_of("always_wet") - 1 if has_flag("always_wet") else 0) * Tuning.i("powers", "soggy_armour")
+
+
+## What their upgrades add to one of their numbers.
+func stat(what: String) -> int:
+	var out := 0
+	for h in cards:
+		out += int(h.card.stats.get(what, 0)) * h.copies
+	return out
+
+
+## What their upgrades add to one ability. "*" means all of them.
+func boost(card_id: String, what: String) -> int:
+	var out := 0
+	for h in cards:
+		for key: String in h.card.boosts:
+			if key == card_id or key == "*":
+				out += int(h.card.boosts[key].get(what, 0)) * h.copies
+	return out
+
+
+## Upgrades can add uses to other cards.
+func _count_uses() -> void:
+	for h in cards:
+		var now := boost(h.card.id, "uses") if h.card.is_ability() else 0
+		h.uses_left += now - h.extra
+		h.extra = now
 
 
 ## How many copies of the card with this flag they have.
@@ -79,7 +105,7 @@ func reach_mm() -> int:
 
 func swing_ms() -> int:
 	var h := _weapon()
-	return kind.swing_ms if h == null else int(h.card.weapon["swing_ms"])
+	return (kind.swing_ms if h == null else int(h.card.weapon["swing_ms"])) * (100 + stat("swing_pct")) / 100
 
 
 func is_ranged() -> bool:
@@ -89,7 +115,11 @@ func is_ranged() -> bool:
 
 func damage() -> int:
 	var h := _weapon()
-	return kind.damage if h == null else int(h.card.weapon["damage"]) + h.copies - 1
+	return stat("damage") + (kind.damage if h == null else int(h.card.weapon["damage"]) + h.copies - 1)
+
+
+func back_damage() -> int:
+	return kind.back_damage + stat("damage") + stat("back_damage")
 
 
 ## Glass cannons do double, and more with every copy.
@@ -133,6 +163,7 @@ func give(card: Card) -> Card:
 	var h := HeldCard.of(card)
 	h.is_spare = card.is_ability() and bar().size() >= Tuning.i("powers", "bar")
 	cards.append(h)
+	_count_uses()
 	health = mini(health, max_health())
 	return gone
 

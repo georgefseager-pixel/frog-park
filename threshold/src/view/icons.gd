@@ -28,6 +28,12 @@ static func star(c: Vector2, r: float, points: int, inner: float) -> PackedVecto
 	return pts
 
 
+## The shape for a place in the party. It goes with the class.
+static func hero_mark(n: int, c: Vector2, r: float) -> PackedVector2Array:
+	var at := ["knight", "rogue", "wizard", "cleric"].find(Palette.kind(n))
+	return hero_shape(at if at >= 0 else n, c, r)
+
+
 ## Four shapes you can tell apart without the colours: shield, dagger, hat, cross.
 static func hero_shape(n: int, c: Vector2, r: float) -> PackedVector2Array:
 	var pts := PackedVector2Array()

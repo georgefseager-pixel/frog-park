@@ -121,6 +121,7 @@ async function magic(p, tag) {
 
 // A real floor. Closing the page half way through a plan has to come back to the same moment.
 async function floor(p, tag) {
+  await p.press('onward'); await p.wait(300);
   let s = await p.state();
   must(s.depth === 1 && s.monsters.length > 5, `${tag}: starts on floor 1`);
   await p.shot(`${pictures}/${tag}-1-start.png`);
@@ -145,6 +146,8 @@ async function floor(p, tag) {
 
 // A box, who gets it, what it says about them, and that it's still theirs after closing the page.
 async function box(p, tag) {
+  await p.shot(`${pictures}/${tag}-0-meet.png`);
+  await p.press('onward'); await p.wait(300);
   const before = (await p.state()).heroes[2].cards;
   await p.press('box'); await p.wait(250);
   must(await p.until(q => q.buttons.person2, 5000), `${tag}: the box opens`);

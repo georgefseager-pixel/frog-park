@@ -21,7 +21,10 @@ var _before_whole := Vector3.ZERO
 var _safe := Vector4.ZERO
 var _debug := false
 ## The box or hero sheet that is covering everything, if any.
-var _cover: CanvasLayer
+var _cover: Cover
+var _speech := Speech.new()
+## People who died just now and haven't had their moment yet.
+var _to_mourn: Array[Dictionary] = []
 var _screen := Vector2.ZERO
 ## Which plan the save on disk has in it, and what has happened since.
 var _saved_version := -1
@@ -48,6 +51,9 @@ func _ready() -> void:
 	under.add_child(touch)
 	add_child(hud)
 	hud.setup(session, planner, font, _build_number())
+	_speech.font = font
+	under.add_child(_speech)
+	Palette.set_party(session.world.heroes)
 	add_child(loupe)
 	loupe.setup(get_viewport().world_2d)
 	_connect()
@@ -63,6 +69,8 @@ func _ready() -> void:
 	else:
 		hud.say("Drag from a hero to draw a path, or tap a door.", 6.0)
 	_save()
+	if room == "" and (not run.camp.is_empty() or not run.has_met):
+		_show_camp()
 
 
 ## Small rooms fit on the screen. Big ones start with the party.
@@ -110,7 +118,9 @@ func _connect() -> void:
 			_play(room))
 	hud.down_pressed.connect(_go_down)
 	hud.box_pressed.connect(func() -> void: _open_box(session.world.waiting_box()))
-	hud.sheet_pressed.connect(_show_sheet)
+	hud.sheet_pressed.connect(func() -> void:
+		if planner.hero >= 0:
+			_show_sheet(planner.hero))
 	hud.rooms_pressed.connect(_on_rooms)
 	hud.next_pressed.connect(func() -> void:
 		var all := RoomList.paths()
@@ -134,8 +144,11 @@ func _process(delta: float) -> void:
 			view.remember()
 			session.step()
 			view.effects.add(session.world.events, session.world)
+			_people_react()
 			if not session.is_running():
 				_on_stopped()
+				if room == "":
+					_speak(run.chatter.stacked(session))
 				_save()
 		_clock = minf(_clock, step)
 	_keep_saved(delta)
@@ -144,6 +157,7 @@ func _process(delta: float) -> void:
 	cam.area = hud.free
 	cam.update(delta)
 	view.update(delta, clampf(_clock / step, 0.0, 1.0))
+	_speech.update(delta, view, cam, hud.free)
 	loupe.look(planner.wants_loupe(), planner.focus_mm(), planner.finger(), cam, _screen)
 	if _debug:
 		_report()
@@ -214,8 +228,57 @@ func _go_down() -> void:
 		session.orders.version += 1
 		_save()
 		return
-	run.go_down()
-	get_tree().reload_current_scene()
+	run.make_camp()
+	_save()
+	_show_camp()
+
+
+## Round the fire, or meeting for the first time.
+func _show_camp() -> void:
+	var camp := CampScreen.new()
+	_cover = camp
+	add_child(camp)
+	camp.setup(run, hud.font, _screen, _safe)
+	camp.changed.connect(_save)
+	camp.sheet_wanted.connect(func(n: int) -> void:
+		var sheet := _show_sheet(n)
+		sheet.closed.connect(func() -> void:
+			_cover = camp
+			camp.refresh()))
+	camp.finished.connect(func() -> void:
+		if not run.has_met:
+			run.has_met = true
+			_save()
+			return
+		run.go_down()
+		_save()
+		get_tree().reload_current_scene())
+
+
+## Lines, and what happens when somebody dies. A death is saved at once.
+func _people_react() -> void:
+	if room != "":
+		return
+	for e in session.world.events:
+		if e["kind"] == World.HERO_DIED:
+			_to_mourn.append(run.mourn(session.world.heroes[e["hero"]], e["by"]))
+			_save()
+	var lines := run.chatter.listen(session)
+	if _to_mourn.is_empty():
+		_speak(lines)
+		return
+	var them: Dictionary = _to_mourn.pop_front()
+	var goodbye := Farewell.new()
+	add_child(goodbye)
+	_cover = goodbye
+	var last: Dictionary = lines[-1] if not lines.is_empty() else {}
+	goodbye.setup(them, session.world.heroes[last["hero"]] if not last.is_empty() else null, last.get("text", ""), hud.font, _screen, _safe)
+	_to_mourn.clear()
+
+
+func _speak(lines: Array[Dictionary]) -> void:
+	for line in lines:
+		_speech.say(session.world.heroes[line["hero"]], line["text"])
 
 
 func _open_box(n: int) -> void:
@@ -227,22 +290,23 @@ func _open_box(n: int) -> void:
 	_cover = screen
 	add_child(screen)
 	screen.setup(session.world, n, hud.font, _screen, _safe)
+	screen.handed.connect(func(hero: int, card: Card) -> void: _speak(run.chatter.pulled(session.world, hero, card)))
 	screen.finished.connect(func(words: String) -> void:
 		hud.say(words, 3.0)
 		session.orders.version += 1
 		_save())
 
 
-func _show_sheet() -> void:
-	if planner.hero < 0:
-		return
+func _show_sheet(n: int) -> HeroSheet:
 	var sheet := HeroSheet.new()
 	_cover = sheet
 	add_child(sheet)
-	sheet.setup(session.world, planner.hero, hud.font, _screen, _safe)
+	sheet.setup(session.world, n, hud.font, _screen, _safe)
+	sheet.changed_looks.connect(_save)
 	sheet.closed.connect(func() -> void:
 		session.orders.version += 1
 		_save())
+	return sheet
 
 
 # --- Saving --------------------------------------------------------------------------
@@ -427,7 +491,7 @@ func _report() -> void:
 		for n in plan.nodes:
 			var q := cam.to_screen(Vector2(n.pos))
 			way.append([roundi(q.x), roundi(q.y), n.wp != null, n.wp.wait if n.wp != null else 0])
-		heroes.append({"x": at.x, "y": at.y, "mm": [hero.pos.x, hero.pos.y], "path": way, "cards": hero.cards.map(func(h: HeldCard) -> String: return h.card.id)})
+		heroes.append({"x": at.x, "y": at.y, "mm": [hero.pos.x, hero.pos.y], "path": way, "health": hero.health, "cards": hero.cards.map(func(h: HeldCard) -> String: return h.card.id)})
 	var buttons: Dictionary = hud.places()
 	if is_instance_valid(_cover) and not _cover.is_queued_for_deletion():
 		buttons = _cover.places()

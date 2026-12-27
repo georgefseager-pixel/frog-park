@@ -32,8 +32,9 @@ func _draw() -> void:
 		var color: Color = Palette.POWERS.get(String(card.icon), Palette.PAPER)
 		var from := Vector2(shown["from"]) * CM
 		var at := Vector2(shown["at"]) * CM
+		var reach := Powers.range_of(_view.session.world.heroes[shown["hero"]], card)
 		if strong and card.range_mm > 0:
-			draw_arc(from, card.range_mm * CM, 0.0, TAU, 64, Color(Palette.PAPER, 0.28), 2.0 * pt)
+			draw_arc(from, reach * CM, 0.0, TAU, 64, Color(Palette.PAPER, 0.28), 2.0 * pt)
 		for n: int in shown["cells"]:
 			draw_rect(Rect2((n % map.w) * cell, (n / map.w) * cell, cell, cell).grow(-2.0), Color(color, 0.38 * fade))
 		var results: Dictionary = shown["results"]
@@ -45,7 +46,7 @@ func _draw() -> void:
 			draw_dashed_line(from, at, Color(color, fade), 3.0 * pt, 9.0 * pt)
 		if card.aim == "front":
 			var way := (at - from).angle() if at != from else 0.0
-			draw_arc(from, card.range_mm * CM, way - Angles.radians(card.arc_half), way + Angles.radians(card.arc_half), 20, Color(color, fade), 6.0 * pt)
+			draw_arc(from, reach * CM, way - Angles.radians(card.arc_half), way + Angles.radians(card.arc_half), 20, Color(color, fade), 6.0 * pt)
 		if strong and card.aim in Planner.AIMED and not _view.planner.wants_loupe():
 			var end := Vector2(shown["handle"]) * CM
 			draw_circle(end, 17.0 * pt, Palette.INK)

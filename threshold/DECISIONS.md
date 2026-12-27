@@ -172,3 +172,17 @@ Where DESIGN.md left something open, this is what was chosen. Any of it can chan
 
 - With loot, the careless test player clears four in five first floors, half of the second floors and about one in five throne rooms.
 - `?debug&seed=8` always gives the same run and `?debug&box` starts it with a box to open.
+
+# Phase 6
+
+- Four people with four different personalities start a run. There is no choosing the first party.
+- "After every second floor" means after floors 2, 4, 6 and 8, so four upgrades at most.
+- Upgrades mostly change numbers: health, armour, damage, speed, or an ability's uses, reach or strength.
+- Recruits come in three different classes. A party can end up with two of the same class.
+- A recruit's upgrades are chosen for them at random.
+- "A near miss" is being hit and left on 1 health. "A clean room" is a fight nobody was hurt in. "A good pull" is a rare or epic card.
+- Whoever has said least speaks next, so nobody hogs the talking.
+- A death always gets a line, even if two have been said in that fight.
+- Renaming uses the phone's own box to type in. Names are 14 letters at most.
+- The practice rooms keep nameless heroes, and nobody mourns in them.
+- Runs saved before this version get names when they are opened.
