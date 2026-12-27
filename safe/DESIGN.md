@@ -51,7 +51,7 @@ George builds the cast. Nobody gets added, named or characterised without him.
 
 ### The stand-ins
 
-A run needs more people than it starts with, or nobody dying would matter. So there are three stand-ins: **Three**, **Four** and **Eight**. They are a number, a helmet with the visor down, and a set of powers. They have no names or characters, because those are George's to give. Next is Eight: callsign **Ghost**, purple, the bomber and the squad's troublemaker, from a mischievous purple ghost plush. No name or look agreed yet, and Three will need a new colour. Any of these sets can go to anybody, or be thrown away.
+A run needs more people than it starts with, or nobody dying would matter. So there are three stand-ins: **Three**, **Four** and **Eight**. They are a number, a helmet with the visor down, and a set of powers. They have no names or characters, because those are George's to give. Next is Eight: **Jensen Garrett**, callsign **Ghost**, the bomber and the squad's troublemaker, from a mischievous purple ghost plush. Slim, sly, golden brown skin, amber eyes, black hair with violet tips, a violet shirt with ragged tails, no jacket and no earrings. The off-duty picture is approved. In armour: a hooded blast coat with the same tails, and a half mask with a big white painted grin. Three will need a new colour. Any of these sets can go to anybody, or be thrown away.
 
 | | Job | Powers | Always on |
 |---|---|---|---|
