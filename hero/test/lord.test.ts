@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { check } from './gen';
-import { faults, generate } from '../src/sim/gen';
+import { faults, generate, plain } from '../src/sim/gen';
 import { twist, type Twist } from '../src/sim/level';
 import { newWorld, step } from '../src/sim/sim';
 describe('the Landlord\u2019s building', () => {
   it('stands up, thirty times over', () => { const bad: Record<string, string[]> = {}; for (let i = 0; i < 30; i++) { const c = `lord-${(i * 7919 + 13).toString(36)}-5`; for (const q of new Set(check(c))) (bad[q] ??= []).push(c); } expect(bad).toEqual({}); }, 90000);
   it('takes whatever the week has done to it', () => {
     for (const sort of ['lord', 'bank', 'house', 'flats', 'club']) for (let i = 0; i < 8; i++) for (const t of [['man', 'gun'], ['bait', 'bait'], ['hunt', 'hunt', 'man']] as Twist[][]) {
-      const a = generate(`${sort}-tw${i}-4`), l = twist(a, t), w = newWorld(l); expect(l.guards.length).toBeGreaterThan(a.guards.length); expect(a.guards.length).toBe(generate(a.id).guards.length);
+      const a = plain(`${sort}-tw${i}-4`), l = twist(a, t), w = newWorld(l); expect(l.guards.length).toBeGreaterThan(a.guards.length); expect(a.guards.length).toBe(plain(a.id).guards.length);
       expect(faults({ ...l, danger: undefined })).toEqual([]); if (t[0] === 'bait') expect(l.hostages.length).toBe(a.hostages.length + 2);
       for (let k = 0; k < 600; k++) step(w, { mx: 0, my: 0 }); expect(w.stats.spotted, l.id).toBe(0); w.guards.filter((q) => !q.cop).forEach((q, k) => expect(q.y).toBeCloseTo(l.guards[k].y, 0));
     }

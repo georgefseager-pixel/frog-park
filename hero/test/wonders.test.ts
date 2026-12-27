@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { F, LEVELS } from '../src/sim/level';
-import { generate } from '../src/sim/gen';
+import { generate, plain } from '../src/sim/gen';
 import { ALL_MILES, GROUPS, MILES, type MileId } from '../src/sim/miles';
 import type { PowerId } from '../src/sim/powers';
 import { newRun, rewards } from '../src/sim/run';
@@ -67,7 +67,7 @@ describe('the powers you show off for', () => {
     const solo: Man[] = [[3, 12.5, { a: 12.5, b: 20 }]]; expect([st(a), st(a, 4), a.hero.ammo.wet, a.wet[0].n]).toEqual(['ko', 'ko', 0, 2]); expect(a.guards[3].x).toBeGreaterThan(16); expect(go(['wet.mop']).wet[0].n).toBe(98); expect(go(['wet.wax'], solo).guards[3].x).toBeGreaterThan(go([], solo).guards[3].x + 1.5);
     const c = at(['wet'], [], 15, [[3, 15.4]]); tap(c, 'wet'); c.hero.x = -300; run(c, 1); expect(st(c)).toBe('calm'); // standing still's quite safe
   });
-  it('the boomerang brings things back', () => { const w = newWorld(generate('museum-pol-3'), ['rang'], []); const q = w.lv.items![0]; w.guards.forEach((g) => { g.st = 'ko'; g.x = 500; }); Object.assign(w.hero, { x: q.x - 2, px: q.x - 2, y: q.y, py: q.y, peak: q.y, st: 'ground' }); step(w, N); cast(w, 'rang', 5, 0); expect(w.items[0]).toBe(true); });
+  it('the boomerang brings things back', () => { const w = newWorld(plain('museum-pol-3'), ['rang'], []); const q = w.lv.items![0]; w.guards.forEach((g) => { g.st = 'ko'; g.x = 500; }); Object.assign(w.hero, { x: q.x - 2, px: q.x - 2, y: q.y, py: q.y, peak: q.y, st: 'ground' }); step(w, N); cast(w, 'rang', 5, 0); expect(w.items[0]).toBe(true); });
   it('none left out', () => { const all = [...TAPS, ...AIMS, 'sense'].filter((k) => !FAMOUS.includes(k as PowerId) && !EIGHT.includes(k) && !REDONE.includes(k)); expect([...seen].sort()).toEqual(Object.keys(UPS).filter((u) => (!UPS[u].and || seen.has(u)) && (all.includes(UPS[u].p as PowerId) && !MORE.includes(u))).sort()); });
   it('danger sense is an Animal thing, there from the start', () => { const got = (o: 'beast' | 'alien') => { for (let i = 0; i < 300; i++) if (rewards({ ...newRun(), origin: o, kit: ['claw', 'web', 'roar'], done: Array(5).fill({}) } as never, Math.random).includes('sense')) return true; return false; }; expect([got('beast'), got('alien')]).toEqual([true, false]); });
   it('survives nonsense, and a copy plays out the same', () => {

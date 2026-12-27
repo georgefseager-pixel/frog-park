@@ -39,11 +39,17 @@ const last = new Map<string, Level>();
 function rifles(l: Level, seed: number, step: number): Level {
   if (step < 2 || dice(seed * 31 + step * 7 + 5)() > (step > 3 ? 0.6 : 0.45)) return l; if (l.guards.some((g, i) => g.kind === 'look' && i !== l.goal?.boss && perch(l, g))) l.call = l.call.replace('Lookout on', 'Sniper on').replace(/ (Mind the edges|Nobody looks in the water\. None of them can swim|The music covers a lot)\./, ' Sniper up top.'); return l;
 }
+const sent = new Map<string, Level>();
 export function generate(code: string): Level {
+  const had = sent.get(code); if (had) return had; const l = plain(code), m = CODE.exec(code)!, step = +m[3], n = SORTS.indexOf(m[1] as Sort), seed = parseInt(m[2], 36); if (sent.size > 40) sent.clear();
+  const k = n >= 0 && step > 0 && dice(seed * 53 + step * 11 + n * 7919 + 3)() < KEEP ? besiege(l, dice(seed * 89 + step * 17 + 1)) : null; sent.set(code, k ?? l); return k ?? l;
+}
+/** The building as it stands, before anybody's decided to come after somebody in it. */
+export function plain(code: string): Level {
   const had = last.get(code); if (had) return had; const m = CODE.exec(code)!, seed = parseInt(m[2], 36), step = +m[3]; let lv: Level | null = null; if (isJail(m[1])) { for (let k = 0; k < 60; k++) { const r = dice(seed * 1213 + k * 5381 + step * 37 + (m[1] === 'den' ? 7 : 0)), q = lockup(m[1], r, step, code); if (snags((lv = r.yes(0.5) ? flip(q, q.building.x1) : q)).length === 0) break; } last.set(code, lv!); return lv!; }
   const v = isFoe(m[1]) ? m[1] : undefined, home = v ? FOES[v].home : m[1]; if (isOutside(home)) { const kind = home; for (let k = 0; k < 80; k++) { const r = dice(seed * 1409 + k * 6607 + step * 41 + (OUTSIDE.indexOf(kind) + (v ? 5 : 0)) * 90011); r.foe = v; const q = outdoors(kind, r, step, code); if (v && !dress(q, v, r)) { lv ??= q; continue; } if (flaws((lv = r.yes(0.5) && kind !== 'road' ? flip(q, q.building.x1) : q)).length === 0 && waysIn(lv, WAYS[kind] ?? 3).size >= (WAYS[kind] ?? 3)) break; } if (last.size > 40) last.clear(); last.set(code, v ? lv! : rifles(lv!, seed, step)); return lv!; }
   for (let k = 0; k < 90; k++) { const r = dice(seed * 977 + k * 7919 + step * 31 + (v ? 8 + ALL_FOES.indexOf(v) : SORTS.indexOf(m[1] as Sort)) * 104729), q = draft(home as Sort, r, step, code, v); if (v && !dress(q, v, r)) { lv ??= q; continue; } lv = r.half ? flip(q, q.building.x1) : q; if (!faults(q).length && waysIn(q, 3).size >= 3) break; }
-  if (last.size > 40) last.clear(); if (!v && step > 0 && dice(seed * 53 + step * 11 + SORTS.indexOf(m[1] as Sort) * 7919 + 3)() < KEEP) { const k = besiege(lv!, dice(seed * 89 + step * 17 + 1)); if (k) { last.set(code, k); return k; } } last.set(code, v ? lv! : rifles(lv!, seed, step)); return lv!;
+  if (last.size > 40) last.clear(); last.set(code, v ? lv! : rifles(lv!, seed, step)); return lv!;
 }
 /** How often it's somebody to look after instead. Rolled on its own, so every other building stays exactly as it was. */
 const KEEP = 0.18;

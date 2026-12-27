@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generate, SORTS } from '../src/sim/gen';
+import { generate, SORTS, plain } from '../src/sim/gen';
 import type { Level } from '../src/sim/level';
 import { crooks, mood } from '../src/sim/police';
 import { cloneWorld, down, newWorld, noise, step, targets, upright, type Cmd, type World } from '../src/sim/sim';
@@ -13,7 +13,7 @@ const world = (l: Level, rep = 0, t: TitleId[] = []) => newWorld(l, [], undefine
 const meet = (rep: number, t: TitleId[] = []) => { const w = quiet(world(find(true), rep, t)), g = cops(w)[2]; Object.assign(w.hero, { x: g.x + g.f * 2, y: 0, peak: 0, st: 'ground' }); return w; };
 describe('police', () => {
   it('wait outside until it gets loud, then go in', () => { const w = world(find(true)); run(w, 4); expect(cops(w).every((g) => g.st === 'calm' && Math.abs(g.y) < 0.1)).toBe(true); noise(w, w.hero.x, w.hero.y, 60, 'shot'); run(w, 2); expect(w.cops!.in).toBe(true); run(w, 4); expect(cops(w).some((g) => !upright(g) || Math.abs(g.x - w.lv.police!.x) > 3)).toBe(true); });
-  it('start nothing on their own', () => { for (const c of ['bank-rmzh-3', 'club-e245-1', 'flats-5n5l-5']) { const w = run(world(generate(c)), 60); expect([w.cops!.in, w.stats.copLost, w.stats.police]).toEqual([false, 0, 0]); expect(crooks(w).every((g) => g.st === 'calm'), c).toBe(true); } });
+  it('start nothing on their own', () => { for (const c of ['bank-rmzh-3', 'club-e245-1', 'flats-5n5l-5']) { const w = run(world(plain(c)), 60); expect([w.cops!.in, w.stats.copLost, w.stats.police]).toEqual([false, 0, 0]); expect(crooks(w).every((g) => g.st === 'calm'), c).toBe(true); } });
   it('take a while if nobody rang them, and never come for a quiet job', () => { const l = find(false), q = run(world(l), 45); expect([q.cops!.here, q.cops!.eta]).toEqual([false, 0]); const w = world(l); noise(w, 0, 0, 12, 'glass'); expect(w.cops!.eta).toBe(0); noise(w, 0, 0, 60, 'shot'); run(w, 20); expect(w.cops!.here).toBe(false); expect(w.cops!.eta).toBeGreaterThan(10); run(w, 16); expect(w.cops!.here).toBe(true); });
   it('shoot the feared', () => { const w = run(meet(-2), 6); expect(w.hero.st).toBe('dead'); expect(w.cops!.shot).toBe(true); });
   it('arrest the dangerous, and let go if you get away', () => { const w = run(meet(-1), 8); expect([w.cops!.nicked, w.over, w.hero.wounds]).toEqual([true, 3, 0]); const r = meet(-1); run(r, 8, {}, () => r.cops!.cuff > 0.3); r.hero.x = r.lv.start.x; r.hero.y = r.lv.start.y; run(r, 1); expect([r.cops!.cuff, r.over]).toEqual([0, 0]); });
@@ -39,7 +39,7 @@ describe('police', () => {
   it('untie people and cuff the rest', () => { const w = world(find(true, true)); for (const g of crooks(w)) { g.st = 'ko'; g.found = true; } w.cleared = 1; run(w, 90, {}, () => w.cops!.clear); expect(w.hostages.every((q) => q.st === 'free' || q.st === 'safe')).toBe(true); expect(crooks(w).every((g) => g.tied)).toBe(true); });
   it('a clone keeps its own police', () => { const w = world(find(true)), c = cloneWorld(w); c.cops!.heat = 2; expect(w.cops!.heat).toBe(0); });
   it('raids always end, and are never clean', () => {
-    let lost = 0, killed = 0, some = 0; for (let i = 0; i < 16; i++) { const w = world(generate(`${SORTS[i % 8]}-r${i}-${1 + (i % 5)}`)); noise(w, 0, 0, 60, 'shot'); let t = 0; while (t++ < 9000 && !w.cops!.clear && cops(w).some((g) => upright(g) || g.st === 'away')) step(w, N); expect(t, w.lv.id).toBeLessThan(9000); lost += w.stats.copLost; killed += w.stats.police; if (crooks(w).some(down)) some++; }
+    let lost = 0, killed = 0, some = 0; for (let i = 0; i < 16; i++) { const w = world(plain(`${SORTS[i % 8]}-r${i}-${1 + (i % 5)}`)); noise(w, 0, 0, 60, 'shot'); let t = 0; while (t++ < 9000 && !w.cops!.clear && cops(w).some((g) => upright(g) || g.st === 'away')) step(w, N); expect(t, w.lv.id).toBeLessThan(9000); lost += w.stats.copLost; killed += w.stats.police; if (crooks(w).some(down)) some++; }
     expect(some).toBeGreaterThan(13); /* once in a while all three of them come off worse in the doorway */ expect(lost).toBeGreaterThan(8); expect(killed).toBeGreaterThan(20);
   }, 30000);
   const F = (o: Partial<Feat>): Feat => ({ wounded: true, men: 6, dead: 0, friendly: 0, spotted: 1, hostages: 0, saved: 0, lost: 0, oops: 0, windows: 0, walls: 0, burst: 0, left: false, boom: false, broke: [], ...o });

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { tally } from '../src/headline';
 import { ALL_FOES, FOES } from '../src/sim/foes';
 import { flaws, isOutside } from '../src/sim/out';
-import { generate, faults, newCode } from '../src/sim/gen';
+import { generate, faults, newCode, plain } from '../src/sim/gen';
 import { goalLine, twist } from '../src/sim/level';
 import { gentle, newRun, scout } from '../src/sim/run';
 import { caught, newWorld, quiet, step, targets, type Cmd, type World } from '../src/sim/sim';
@@ -11,8 +11,8 @@ import { twists, unlock, fresh } from '../src/sim/week';
 const N: Cmd = { mx: 0, my: 0 }; let s = 5; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
 describe('Pacifist', () => {
   it('two calls in a row with nobody on the floor; one punch loses it', () => {
-    const w = newWorld(generate('bank-7k3f-1')), t = tally(w, 0, 0, 0); expect(t.felled).toBe(0); const n = judge(judge(nobody(), t), t); expect(n.won).toContain('pacifist'); expect(judge(judge(nobody(), t), { ...t, felled: 1 }).won).not.toContain('pacifist'); expect(judge(judge(nobody(), t), { ...t, left: true }).won).not.toContain('pacifist');
-    const v = newWorld(generate('bank-7k3f-1'), [], [], [], 0, ['pacifist']), g = v.guards[0]; Object.assign(v.hero, { x: g.x, px: g.x, y: g.y, py: g.y, st: 'pin', g: 0, hits: 0 }); g.st = 'pinned'; for (let i = 0; i < 30 && g.st === 'pinned'; i++) step(v, { ...N, hit: true }); expect(v.stats.felled).toBe(1); expect(v.titles).toEqual([]); expect(v.broke).toEqual(['pacifist']);
+    const w = newWorld(plain('bank-7k3f-1')), t = tally(w, 0, 0, 0); expect(t.felled).toBe(0); const n = judge(judge(nobody(), t), t); expect(n.won).toContain('pacifist'); expect(judge(judge(nobody(), t), { ...t, felled: 1 }).won).not.toContain('pacifist'); expect(judge(judge(nobody(), t), { ...t, left: true }).won).not.toContain('pacifist');
+    const v = newWorld(plain('bank-7k3f-1'), [], [], [], 0, ['pacifist']), g = v.guards[0]; Object.assign(v.hero, { x: g.x, px: g.x, y: g.y, py: g.y, st: 'pin', g: 0, hits: 0 }); g.st = 'pinned'; for (let i = 0; i < 30 && g.st === 'pinned'; i++) step(v, { ...N, hit: true }); expect(v.stats.felled).toBe(1); expect(v.titles).toEqual([]); expect(v.broke).toEqual(['pacifist']);
   });
   it('there is always a call that can be done that way', () => { for (let n = 0; n < 60; n++) { const r = newRun(); r.done = Array.from({ length: n % 5 }, () => ({ id: 'x', a: '', b: '', dead: 0, saved: 0, lost: 0, left: false })); if (n % 3 === 0) r.names.bad = ['quitter']; const k = scout(r, rnd).map((c) => generate(c).goal!.k); expect(k.some(gentle), k.join()).toBe(true); expect(k[0]).not.toBe(k[1]); if (n % 3 === 0) expect(gentle(k[0])).toBe(true); } }, 60000);
   it('and a way to win on Saturday, in every lair', () => {

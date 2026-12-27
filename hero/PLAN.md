@@ -961,6 +961,19 @@ A sixth place that isn't an ordinary building (`src/sim/playhouse.ts` builds it,
 - **Four kinds of house:** grand (stage, stalls, boxes, fly tower, dressing rooms), one below the street, a room over a pub, and one with seats on both sides of the stage.
 - Checked by `test/show.test.ts`, `test/gen-theatre.test.ts` and `test/bot-new-theatre.test.ts`.
 
+**Added in 0.39.0: protect the witness**
+A sixth job, in about one ordinary building in six (`src/sim/besiege.ts` works out the ways in and who comes by which, `src/sim/siege.ts` is the rules, `src/view/siege.ts` draws it). You're already inside with somebody who saw something, and the gang come to them.
+
+- **Before they come:** 35 seconds, or less if you press "I'm ready". The briefing marks every way in.
+- **Ways in:** street doors, ladders up to windows and ledges, planks across from next door's roof. They come in two to four lots, 20 seconds apart, or six seconds after the last lot are all down. Ladders and planks can be pushed off, with whoever's on them.
+- **Doors** can be bolted by hand. A bolt holds for about five seconds of battering, and once a door's been smashed in it can't be bolted again.
+- **The witness** follows you, or hides behind the nearest big thing if told to. They won't go outside. The first hit puts them on the floor for three seconds while the gang come to check. The second kills them, and the gang go home.
+- **Some of the gang only want the witness.** They say so on the way in, and ignore the noise of you fighting the others. Decoys and voices still work on them.
+- **Walking out** by an exit leaves the witness to be killed, and counts as a call you left. You can't do it by accident.
+- Police take 90 seconds instead of the usual, and are never there first. Express isn't judged on these calls. Losing the witness ends Everyone Goes Home.
+- Not in the special places, villains' bases or jails.
+- Checked by `test/siege.test.ts`.
+
 **Added in 0.35.0: places you haven't seen before**
 - **Buildings** (`src/sim/shape.ts`, `src/sim/gen.ts`, `src/view/grand.ts`). Ten shapes: slab, stepped, zig-zag, podium and tower, twins with a gap or a bridge, courtyard, arch, overhang, sunk underground, saw-tooth. Cellars, halls two and three floors high with galleries, glass roofs along the whole length, shafts, terraces. Each kind of place has its own leanings: a tower is never a bunker, a club often is.
 - **Stages.** The train (`rails.ts`), motorway (`road.ts`, `haul.ts`), funfair (`fun.ts`), docks (`quay.ts`), building site (`works.ts`), hideouts and cells (`cell.ts`) are all put together from scratch each time. Which carriages, which lorries and what's on them, which rides and whether it's on a pier, what's tied up, how far the builders have got.

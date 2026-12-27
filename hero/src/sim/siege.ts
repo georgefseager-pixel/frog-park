@@ -160,7 +160,7 @@ export function obeys(w: World, q: Hostage): boolean {
 /** Buttons for all that. */
 export function orders(w: World): Target[] {
   const s = w.siege, out: Target[] = [], h = w.hero, q = w.hostages[0]; if (!s || h.st !== 'ground' || h.giant > 0 || h.tiny > 0) return out;
-  if (!s.lost && !w.cleared && q.st === 'free' && q.stair < 0 && Math.abs(q.y - h.y) < 0.6 && Math.abs(q.x - h.x) < 1.6) out.push({ kind: 'escort', id: 0, x: q.x, y: q.y - 2.35, label: s.stay ? 'Come with me' : behind(w, q.x, q.y, 3) ? 'Hide' : 'Stay here' });
+  if (!s.lost && !w.cleared && q.st === 'free' && s.sore <= 0 && !(s.known && w.tick - s.known.t < 90) && q.stair < 0 && Math.abs(q.y - h.y) < 0.6 && Math.abs(q.x - h.x) < 1.6) out.push({ kind: 'escort', id: 0, x: q.x, y: q.y - 2.35, label: s.stay ? 'Come with me' : behind(w, q.x, q.y, 3) ? 'Hide' : 'Stay here' });
   w.lv.siege!.ways.forEach((b, i) => { const o = s.rigs[i]; if (b.k === 'door' || o.st !== 2) return; if (Math.abs(b.in.y - h.y) < 0.6 && Math.abs(b.x1 - h.x) < 1.7) out.push({ kind: 'shove', id: i, x: b.x1, y: b.y1 - 0.6, label: 'Push it off' }); else if (Math.abs(b.y0 - h.y) < 0.6 && Math.abs(b.x0 - h.x) < 1.3) out.push({ kind: 'shove', id: i, x: b.x0, y: b.y0 - 1.9, label: b.k === 'ladder' ? 'Pull it down' : 'Kick it off' }); });
   if (!w.cleared && !s.lost) w.lv.doors.forEach((d, i) => { if (Math.abs(d.y - h.y) < 0.5 && Math.abs(d.x - h.x) < 1.3 && Math.abs(d.x - h.x) > 0.39 && !locked(w, i) && !s.off.includes(i) && !w.guards.some((g) => g.st !== 'away' && Math.abs(g.x - d.x) < 0.5 && Math.abs(g.y - d.y) < 1) && !(Math.abs(q.x - d.x) < 0.45 && Math.abs(q.y - d.y) < 1 && q.st === 'free')) out.push({ kind: 'bolt', id: i, x: d.x, y: d.y - 2.05, label: 'Bolt' }); });
   return out;

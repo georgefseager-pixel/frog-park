@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { find } from './find';
 import { LEVELS } from '../src/sim/level';
-import { generate } from '../src/sim/gen';
+import { generate, plain } from '../src/sim/gen';
 import { clout, down, kill, knockOut, newWorld, step, targets, type Cmd, type World } from '../src/sim/sim';
 import { crooks } from '../src/sim/police';
 import { tally } from '../src/headline';
@@ -29,7 +29,7 @@ describe('Concussive Therapy', () => {
     expect(go(['therapy'])).toBe('ko'); expect(go(['nokill'])).not.toBe('ko'); expect(go([])).not.toBe('ko');
   });
   it('half of them wear helmets, and all of them if the city\u2019s caught on', () => {
-    const l = generate('depot-ab12-2'), hats = (city: never[], t: TitleId[]) => newWorld(l, [], [], city, 0, t).guards.filter((g) => !g.cop && !g.boss).map((g) => g.helm), a = hats([], ['therapy']), b = hats(['helmet'] as never[], ['therapy']);
+    const l = plain('depot-ab12-2'), hats = (city: never[], t: TitleId[]) => newWorld(l, [], [], city, 0, t).guards.filter((g) => !g.cop && !g.boss).map((g) => g.helm), a = hats([], ['therapy']), b = hats(['helmet'] as never[], ['therapy']);
     expect(Math.abs(a.filter(Boolean).length - a.length / 2)).toBeLessThanOrEqual(0.5); expect(b.every(Boolean)).toBe(true); expect(hats([], []).some(Boolean)).toBe(false); expect(newWorld(l, [], [], [], 0, ['therapy']).guards.some((g) => g.cop && g.helm)).toBe(false);
   });
   it('a kill ends it on the spot, whoever of yours does it', () => {

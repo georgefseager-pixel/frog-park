@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { F, LEVELS } from '../src/sim/level';
-import { generate } from '../src/sim/gen';
+import { plain } from '../src/sim/gen';
 import { AMMO, POWERS, ALL_POWERS, costs, onHouse, trained, type PowerId } from '../src/sim/powers';
 import { carry, open, UPS } from '../src/sim/ups';
 import { checkWin, newWorld, noise, quiet, step, type Cmd, type World } from '../src/sim/sim';
@@ -43,7 +43,7 @@ describe('limited uses', () => {
 describe('getting away', () => {
   it('nobody shoots you once you\u2019ve left', () => { const w = at([], [], 14, [[3, 18, { f: -1, st: 'fight', aware: 1, seen: true, lx: 14, ly: F[2] }]]); w.hero.wounds = 1; w.over = 2; run(w, 6); expect(w.over).toBe(2); expect(w.hero.st).not.toBe('dead'); });
   it('no getaway to make if it was quiet and nobody\u2019s coming; otherwise walk', () => {
-    const go = (loud: boolean, here = false) => { const w = newWorld({ ...generate('bank-7k3f-1'), police: { x: -5, here } }); step(w, N); if (loud) noise(w, w.hero.x, w.hero.y, 60, 'shot'); w.guards.forEach((g) => { if (!g.cop) { g.st = 'ko'; g.found = true; } }); checkWin(w); step(w, N); expect(w.cleared).toBeGreaterThan(0); const q = quiet(w); step(w, { ...N, use: ['exit', -1] }); expect(w.over).toBe(q ? 2 : 0); return q; };
+    const go = (loud: boolean, here = false) => { const w = newWorld({ ...plain('bank-7k3f-1'), police: { x: -5, here } }); step(w, N); if (loud) noise(w, w.hero.x, w.hero.y, 60, 'shot'); w.guards.forEach((g) => { if (!g.cop) { g.st = 'ko'; g.found = true; } }); checkWin(w); step(w, N); expect(w.cleared).toBeGreaterThan(0); const q = quiet(w); step(w, { ...N, use: ['exit', -1] }); expect(w.over).toBe(q ? 2 : 0); return q; };
     expect([go(false), go(true), go(false, true)]).toEqual([true, false, false]);
   });
   it('a pipe on the wall you catch is the pipe you climb', () => { const lv = LEVELS.mercer(), p = lv.pipes[1]; for (const y of [-2.5, -4, -6]) { const w = newWorld(lv); w.guards.forEach((g) => (g.waitT = 999)); Object.assign(w.hero, { x: p.x - p.side * 2, px: p.x - p.side * 2, y, py: y, peak: y, st: 'air', leapt: true, vx: p.side * 9, vy: -3, h: 1.4 }); let n = 0; while (w.hero.st === 'air' && n++ < 60) step(w, N); expect(w.hero.st).toBe('climb'); const y0 = w.hero.y; run(w, 0.5, { my: -1 }); expect(w.hero.y).toBeLessThan(y0 - 0.5); } });
