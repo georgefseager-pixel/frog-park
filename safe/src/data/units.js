@@ -1,4 +1,4 @@
-// The squad. Rae, Freddie, Beatrix, Doug and Robin are cast. The numbered ones are stand-ins with their visors down until George casts them.
+// The squad. Rae, Freddie, Beatrix, Doug, Robin and Jensen are cast. The numbered ones are stand-ins with their visors down until George casts them.
 export const SQUAD = {
   rabbit: {
     callsign: 'Rabbit', name: 'Rae', full: 'Rae', role: 'Breacher', color: '#ff4d5e', cast: true,
@@ -13,13 +13,13 @@ export const SQUAD = {
     bio: "The General's son. Everybody was ready to hate him, and then they saw him shoot.",
   },
   three: {
-    callsign: 'Three', name: 'Three', full: 'Not cast yet', role: 'Guardian', color: '#a88bff', cast: false,
+    callsign: 'Three', name: 'Three', full: 'Not cast yet', role: 'Guardian', color: '#5a92ff', cast: false,
     hp: 9, move: 5, aim: 70, weapon: 'lmg', powers: ['barrier', 'frag'],
     passive: { id: 'steady', name: 'Steady', text: 'Reaction shots are as accurate as ordinary ones.' },
     bio: 'File sealed.',
   },
   four: {
-    callsign: 'Four', name: 'Four', full: 'Not cast yet', role: 'Field tech', color: '#45b8ff', cast: false,
+    callsign: 'Four', name: 'Four', full: 'Not cast yet', role: 'Field tech', color: '#35d6bd', cast: false,
     hp: 7, move: 5, aim: 72, weapon: 'smg', powers: ['patch', 'arc'],
     passive: { id: 'medic', name: 'Medic', text: 'Stops a teammate bleeding out from 5 tiles away.' },
     bio: 'File sealed.',
@@ -42,11 +42,11 @@ export const SQUAD = {
     passive: { id: 'spotter', name: 'Spotter', text: 'Sees 3 tiles further than anybody else.' },
     bio: "Hadn't left her flat in eleven months when S.A.F.E. asked. Still hasn't forgiven them.",
   },
-  eight: {
-    callsign: 'Eight', name: 'Eight', full: 'Not cast yet', role: 'Engineer', color: '#ff8436', cast: false,
-    hp: 8, move: 5, aim: 70, weapon: 'carbine', powers: ['salvo', 'mine'],
+  ghost: {
+    callsign: 'Ghost', name: 'Jensen', full: 'Jensen Garrett', role: 'Engineer', color: '#b07aff', card: '#6b3fc0', cast: true,
+    hp: 8, move: 5, aim: 70, weapon: 'launcher', powers: ['salvo', 'mine'],
     passive: { id: 'hands', name: 'Quick hands', text: 'Reloading costs no action.' },
-    bio: 'File sealed.',
+    bio: 'Things go missing. Doors have buckets on them. Nothing has ever been proved.',
   },
 };
 

@@ -38,6 +38,11 @@ export const LINES = {
     mate_down: ["{who} is down. I said left. I said it was on the left.", '{who}? Say something. Anything. Please.'], mate_dead: ["I saw it. I saw it and I didn't say it fast enough.", '...'],
     rescue: ['That way. White van. Go on.', "Please don't hug me. Just run."], swap: ['You were standing in the wrong place. Fixed it.', "Swap. You're welcome."], flare: ["Lights on. You're welcome.", 'There. Now you can see what I see.'], back_up: ['I was having a nice lie down.'],
   },
+  ghost: {
+    kill: ["Wasn't me.", 'Boo.', "That one's going in the book.", 'They never look down.', 'Nobody saw that, did they?'], miss: ["Wait for it. No. No, that's just a miss.", 'That was a warm-up.'], hurt: ["Okay. That one wasn't funny.", 'Ow. All right. Good one.'],
+    mate_down: ["{who}? If this is a joke, it's a really bad one.", '{who} is down. Somebody get to them. Please.'], mate_dead: ["I haven't got anything for this.", '...'],
+    rescue: ["That way. Don't tread on anything round.", "Go on. I'll make some noise."], salvo: ['Surprise.', 'One each. No pushing.'], mine: ["Nobody step there. I'm serious, for once.", 'Leave that. Trust me.'], back_up: ['Did you miss me?'],
+  },
   any: {
     kill: ['Target down.', 'Clear.', 'Got it.'], miss: ['Missed.', 'No hit.'], hurt: ["I'm hit.", 'Taking damage.'], mate_down: ['{who} is down!', 'We need a medic on {who}!'], mate_dead: ['{who} is gone.'], rescue: ['Go, go, go.', 'Behind us. Keep low.'], back_up: ["I'm up.", 'Back in it.'],
   },
