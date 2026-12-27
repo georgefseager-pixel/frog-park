@@ -3,7 +3,7 @@ import { dress, mirrored } from './lair';
 import { isJail, lockup, snags, type Jail } from './cell';
 import { Builder, deal, H, least, LEVELS, outer, perch, WALL, walled, type Goal, type GoalKind, type GuardDef, type Kind, type Level, type Solid, type Span, type Spot } from './level';
 import { near, shape, type Gap, type Mass, type Plan, type R } from './shape';
-import { flaws, isOutside, outdoors, OUTSIDE, turned as turnedOut, type Outside } from './out';
+import { flaws, isOutside, outdoors, OUTSIDE, reversed, turned as turnedOut, type Outside } from './out';
 import { streetWay, waysIn } from './ways';
 /** Buildings made by rule, from a code like "flats-7k3f-2": what sort, which one, and how dangerous. The same code always gives the same building. */
 export type Sort = 'flats' | 'bank' | 'depot' | 'tower' | 'house' | 'museum' | 'club' | 'hospital' | 'lord';
@@ -15,7 +15,7 @@ export const PLACES: (Sort | Outside)[] = [...SORTS, ...OUTSIDE];
 export const BUDGET = [7, 9, 10.5, 12, 13.5, 15];
 export const WEIGHT: Record<Kind, number> = { thug: 1, gun: 1.5, look: 1.5, shot: 2, taker: 2, snipe: 2 };
 export const danger = (l: Level) => l.guards.reduce((a, g) => a + (g.off ? 0 : WEIGHT[g.kind]), 0);
-const CODE = /^(flats|bank|depot|tower|house|museum|club|hospital|lord|twins|surgeon|major|overtime|switch|everyman|hush|clown|whaler|inspector|foreman|cells|den|train|site|docks|fair|road)-([0-9a-z]{1,6})-([0-5])$/;
+const CODE = /^(flats|bank|depot|tower|house|museum|club|hospital|lord|twins|surgeon|major|overtime|switch|everyman|hush|clown|whaler|inspector|foreman|cells|den|train|site|docks|fair|road|theatre)-([0-9a-z]{1,6})-([0-5])$/;
 export const isCode = (s: string) => CODE.test(s);
 export const newCode = (sort: Sort | FoeId | Jail | Outside, step: number, rnd: () => number) => `${sort}-${Math.floor(rnd() * 36 ** 4).toString(36).padStart(4, '0')}-${Math.max(0, Math.min(BUDGET.length - 1, step))}`;
 /** Any building, hand-made or not, by its id. */
@@ -209,7 +209,7 @@ function draft(sort: Sort, r: R, step: number, code: string, v?: FoeId): Level {
 /** The same building the other way round. */
 export function flip(l: Level, W: number): Level {
   const R2 = <X extends { x0: number; x1: number }>(q: X): X => ({ ...q, x0: W - q.x1, x1: W - q.x0 }), P = <X extends { x: number }>(q: X): X => ({ ...q, x: W - q.x });
-  return { ...l, solids: l.solids.map(R2) as Solid[], panes: l.panes.map(R2), rooms: l.rooms.map((q) => ({ ...R2(q), sw: W - q.sw })), balconies: l.balconies.map(R2), spans: l.spans.map(R2), doors: l.doors.map(P), props: l.props.map(P), hostages: l.hostages.map(P), items: l.items?.map(P), exits: l.exits.map(P), safe: P(l.safe), police: l.police && P(l.police), start: P(l.start), ...(l.out ? { out: turnedOut(l.out, W) } : {}), ...(l.lair ? { lair: mirrored(l.lair, W) } : {}), bounds: R2(l.bounds), building: R2(l.building),
+  return { ...l, solids: l.solids.map(R2) as Solid[], panes: l.panes.map(R2), rooms: l.rooms.map((q) => ({ ...R2(q), sw: W - q.sw })), balconies: l.balconies.map(R2), spans: l.spans.map(R2), doors: l.doors.map(P), props: l.props.map(P), hostages: l.hostages.map(P), items: l.items?.map(P), exits: l.exits.map(P), safe: P(l.safe), police: l.police && P(l.police), start: P(l.start), ...(l.out ? { out: turnedOut(l.out, W) } : {}), ...(l.lair ? { lair: mirrored(l.lair, W) } : {}), ...(l.show ? { show: reversed(l.show, W) } : {}), bounds: R2(l.bounds), building: R2(l.building),
     stairs: l.stairs.map((s) => ({ ...s, x0: W - s.x0, x1: W - s.x1 })), pipes: l.pipes.map((p) => ({ ...P(p), side: -p.side })), guards: l.guards.map((g) => ({ ...P(g), f: -g.f, a: W - g.b, b: W - g.a })) };
 }
 /** Everything wrong with a building that can be told just by looking. Nothing with a fault is ever used. */

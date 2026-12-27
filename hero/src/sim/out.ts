@@ -1,16 +1,22 @@
 import { fair } from './fun';
 import { motorway } from './haul';
-import type { Level, Outdoors } from './level';
+import { theatre } from './playhouse';
+import type { Level, Outdoors, Show } from './level';
 import { docks } from './quay';
 import { train } from './rails';
 import { site } from './works';
 import { BUDGET, cutOff, near, WEIGH, type Outside, type R } from './yard';
 export { isOutside, OUTSIDE, type Outside } from './yard';
-export const outdoors = (kind: Outside, r: R, step: number, code: string): Level => ({ train, site, docks, fair, road: motorway })[kind](r, step, code);
+export const outdoors = (kind: Outside, r: R, step: number, code: string): Level => ({ train, site, docks, fair, road: motorway, theatre })[kind](r, step, code);
 /** The other way round. The rest of the building is turned over elsewhere. */
 export function turned(o: Outdoors, W: number): Outdoors {
   const X = (x: number) => near(W - x), B = <T extends { x0: number; x1: number }>(q: T): T => ({ ...q, x0: X(q.x1), x1: X(q.x0) });
   return { ...o, ...(o.rail ? { rail: { ...o.rail, f: -o.rail.f, on: { ...o.rail.on, x: X(o.rail.on.x) } } } : {}), ...(o.crane ? { crane: { ...o.crane, x: X(o.crane.x), mast: X(o.crane.mast), lever: { ...o.crane.lever, x: X(o.crane.lever.x) } } } : {}), ...(o.wheel ? { wheel: { ...o.wheel, x: X(o.wheel.x) } } : {}), ...(o.water ? { water: o.water.map(B) } : {}), ...(o.bounce ? { bounce: o.bounce.map(B) } : {}), ...(o.ships ? { ships: o.ships.map((q) => ({ ...B(q), f: -q.f })) } : {}), ...(o.rides ? { rides: o.rides.map((q) => ({ ...B(q), ...(q.pts ? { pts: q.pts.map((v, i) => (i % 2 ? v : X(v))) } : {}) })) } : {}) };
+}
+/** So does the stage. */
+export function reversed(o: Show, W: number): Show {
+  const X = (x: number) => near(W - x), B = <T extends { x0: number; x1: number }>(q: T): T => ({ ...q, x0: X(q.x1), x1: X(q.x0) });
+  return { ...o, stage: B(o.stage), house: o.house.map(B), lip: o.lip.map((q) => ({ x: X(q.x), f: -q.f })), traps: o.traps.map(B), lever: { ...o.lever, x: X(o.lever.x) }, flies: o.flies.map((q) => ({ ...q, x: X(q.x), rope: X(q.rope) })), rail: { ...o.rail, side: -o.rail.side, edge: X(o.rail.edge) }, seats: o.seats.map((q) => ({ ...B(q), f: -q.f })), ...(o.pit ? { pit: B(o.pit) } : {}) };
 }
 /** Anything wrong with it that can be told by looking. */
 export function flaws(l: Level): string[] {

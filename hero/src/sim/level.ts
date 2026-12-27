@@ -31,13 +31,23 @@ export interface Wheel { x: number; y: number; r: number; n: number }
 export interface Ship { k: 'freighter' | 'boxes' | 'trawler' | 'sub' | 'ferry' | 'yacht'; x0: number; x1: number; f: number; lid: number }
 /** What there is at a fair, besides the wheel: a run of track, a slide round a tower. */
 export interface Ride { k: 'coaster' | 'tower' | 'carousel'; x0: number; x1: number; y0: number; pts?: number[] }
+/** What's on tonight. */
+export type Play = 'panto' | 'opera' | 'mystery' | 'tragedy';
+/** A square of the stage that opens. */
+export interface Trap { x0: number; x1: number; y: number }
+/** Scenery, hung up out of sight. `y`: the bottom of it; `top`: what it hangs off; `floor`: what it lands on; `rope`: where that's tied off. */
+export interface Fly { x: number; w: number; h: number; y: number; top: number; floor: number; rope: number; k: number }
+/** Rows of people, and which way they're looking. */
+export interface Seats { y: number; x0: number; x1: number; f: number }
+/** There's a play on. `rail`: the floor the ropes are tied off at, how high the gallery over it is, and which side of the ropes that is. `lip`: the edges the audience is on the other side of. */
+export interface Show { play: Play; title: string; stage: Rect; house: Rect[]; lip: { x: number; f: number }[]; traps: Trap[]; lever: Spot; flies: Fly[]; rail: { y: number; up: number; side: number; edge: number }; seats: Seats[]; pit?: Rect }
 export interface Outdoors { ships?: Ship[]; rides?: Ride[]; rail?: Rail; road?: Road; crane?: Crane; wheel?: Wheel; /** Deep water, all with the same surface. */ sea?: number; water?: Rect[]; /** Floor that throws you back. */ bounce?: Rect[] }
 export interface Level {
   /** Generated buildings carry these; the hand-made ones are looked up by id. */
   /** Every officer who might turn up, by the car at x. `here`: already outside when you arrive. */
   police?: { x: number; here: boolean; /** No road to it: they come by helicopter. */ air?: boolean };
   /** You wake up here, tied to a chair. */ jail?: 'cells' | 'den';
-  /** Out of doors, and what's peculiar to it. */ out?: Outdoors; /** What a villain's done with the place. */ lair?: Lair;
+  /** Out of doors, and what's peculiar to it. */ out?: Outdoors; /** What a villain's done with the place. */ lair?: Lair; /** What's on. */ show?: Show;
   place?: string; them?: string; danger?: number; goal?: Goal; items?: Spot[]; music?: boolean; sort?: string; /** Tonight only: things the city hasn't otherwise learned to do. */ extra?: ('helmet' | 'boards' | 'torch')[];
   id: string; name: string; /** What shape it is, in a word: two with the same one look alike. */ plan?: string; brief: string; call: string; solids: Solid[]; hostages: Spot[]; safe: Spot; exits: Spot[]; deep: number; training?: boolean; /** Lit from end to end, outdoors too. */ bright?: boolean; /** No way off the edge of the map. */ sealed?: boolean; balconies: { x0: number; x1: number; y: number }[]; rooms: Room[]; panes: Pane[]; doors: DoorDef[]; stairs: Stair[];
   spans: Span[]; pipes: Pipe[]; guards: GuardDef[]; start: { x: number; y: number }; bounds: Rect;

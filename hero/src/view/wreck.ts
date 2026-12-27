@@ -8,6 +8,7 @@ import { possessed } from './famous';
 import { dress, lamp, Lit, painting, pick, USUAL, vanSays } from './decor';
 import { crown, Draw, FURNITURE } from './furniture';
 import { GRAND } from './grand';
+import { BACKSTAGE } from './backstage';
 import { Motor, wheel } from './vehicles';
 import { S } from './scale';
 /** Everything in the room, and what it looks like in bits. Whatever a thing's drawn from is what it comes apart into: a bookcase throws its books, and a wine rack its bottles. */
@@ -91,7 +92,7 @@ export class Wreck {
       if (q.k === 'lamp') continue; const { x, y } = q, g = new Graphics(), root = new Container(), p: Prop = { q, root, g, l: [], shade: [], parts: null, left: [], seen: 0, a: 0, v: 0, to: 0, dy: 0, up: 0, spin: 0, ox: 0, fly: false };
       if (q.k === 'van') { const m = new Motor('van', ...([[0x55708c, 0x3b5068], [0xcfd6e6, 0x98a3bd], [0xa84a3c, 0x7a332a], [0x4f8a78, 0x376456]] as [number, number][])[Math.floor(pick(x, y, 12) * 4)], 0).car(0, vanSays(x, y)); p.motor = m.parked(); p.wheels = m.wheels; p.motor.scale.set(0.76); p.motor.position.set((x - 2) * S, y * S); shade.ellipse(x * S, (y - 0.01) * S, 2.1 * S, 0.1 * S).fill({ color: 0x141a2c, alpha: 0.35 }); root.addChild(p.motor); taken.push([x - 2.1, y - 2, x + 2.1, y]); }
       else {
-        const a = trace(), b = trace(), d = new Lit(a.g, new Draw(b.g)); if (q.k === 'art') painting(d, x, y, lv.sort === 'museum'); else if (USUAL[q.k]) USUAL[q.k](d, x, y, lv.rooms?.find((r) => x > r.x0 && x < r.x1 && Math.abs(r.y1 - y) < 0.3)?.style); else (FURNITURE[q.k] ?? GRAND[q.k])?.(d, x, y); if (d.box[0] < d.box[2]) taken.push([...d.box]);
+        const a = trace(), b = trace(), d = new Lit(a.g, new Draw(b.g)); if (q.k === 'art') painting(d, x, y, lv.sort === 'museum'); else if (USUAL[q.k]) USUAL[q.k](d, x, y, lv.rooms?.find((r) => x > r.x0 && x < r.x1 && Math.abs(r.y1 - y) < 0.3)?.style); else (FURNITURE[q.k] ?? GRAND[q.k] ?? BACKSTAGE[q.k])?.(d, x, y); if (d.box[0] < d.box[2]) taken.push([...d.box]);
         p.l = a.t.shapes; p.shade = b.t.shapes; again(p.l, again(p.shade, g)); root.addChild(g);
       }
       const hung = q.y1 < q.y - 0.3; root.pivot.set((hung ? q.x0 + 0.1 : q.x) * S, (hung ? q.y0 : q.y1) * S); root.position.copyFrom(root.pivot); all.push(p);

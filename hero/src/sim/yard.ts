@@ -1,21 +1,21 @@
 
 import { FOES, type FoeId } from './foes';
 import { Builder, H, least, type Goal, type GoalKind, type GuardDef, type Kind, type Level, type Pipe, type Span, type Spot, type Stair } from './level';
-/** Five places without much of a roof: a moving train, a building site, the docks, a funfair and a motorway. */
-export type Outside = 'train' | 'site' | 'docks' | 'fair' | 'road';
-export const OUTSIDE: Outside[] = ['train', 'site', 'docks', 'fair', 'road'];
+/** Places that aren't like the others: a moving train, a building site, the docks, a funfair, a motorway, and a theatre with a play on. */
+export type Outside = 'train' | 'site' | 'docks' | 'fair' | 'road' | 'theatre';
+export const OUTSIDE: Outside[] = ['train', 'site', 'docks', 'fair', 'road', 'theatre'];
 export const isOutside = (s: string): s is Outside => (OUTSIDE as string[]).includes(s);
 export interface R { /** Whose place it is, if it's a villain's. */ foe?: FoeId; /** Wants turning round once it's furnished. */ half?: boolean; (): number; in: (a: number, b: number) => number; of: <X>(l: readonly X[]) => X; yes: (p: number) => boolean }
 export type Deco = [name: string, style: string, lit: number, props: string[]];
 export const near = (v: number) => Math.round(v * 10) / 10, WEIGH: Record<Kind, number> = { thug: 1, gun: 1.5, look: 1.5, shot: 2, taker: 2, snipe: 2 }, BUDGET = [7, 9, 10.5, 12, 13.5, 15];
-const GOALS: Record<Outside, GoalKind[]> = { train: ['steal', 'boss', 'free', 'bomb', 'clear'], site: ['boss', 'bomb', 'free', 'steal', 'clear'], docks: ['steal', 'boss', 'free', 'steal', 'clear'], fair: ['free', 'boss', 'steal', 'bomb', 'clear'], road: ['steal', 'steal', 'free', 'boss', 'bomb', 'clear'] };
-const LOOT: Record<Outside, string[]> = { train: ['mail', 'diamonds', 'briefcase'], site: ['wages'], docks: ['cargo', 'idol'], fair: ['takings'], road: ['bank\u2019s money', 'gold'] };
+const GOALS: Record<Outside, GoalKind[]> = { train: ['steal', 'boss', 'free', 'bomb', 'clear'], site: ['boss', 'bomb', 'free', 'steal', 'clear'], docks: ['steal', 'boss', 'free', 'steal', 'clear'], fair: ['free', 'boss', 'steal', 'bomb', 'clear'], road: ['steal', 'steal', 'free', 'boss', 'bomb', 'clear'], theatre: ['steal', 'boss', 'free', 'bomb', 'clear'] };
+const LOOT: Record<Outside, string[]> = { train: ['mail', 'diamonds', 'briefcase'], site: ['wages'], docks: ['cargo', 'idol'], fair: ['takings'], road: ['bank\u2019s money', 'gold'], theatre: ['takings', 'necklace', 'violin'] };
 const BOSSES = ['Big Sal', 'The Accountant', 'Mother Quill', 'Tommy Teeth', 'The Dentist', 'Uncle Benny', 'Lady Wick', 'Two-Times', 'The Upholsterer', 'Nice Dave', 'Aunt Agatha', 'Mister Pike'];
-const THEM: Record<Outside, string> = { train: 'train robbers', site: 'gunmen', docks: 'smugglers', fair: 'gangsters', road: 'hijackers' };
+const THEM: Record<Outside, string> = { train: 'train robbers', site: 'gunmen', docks: 'smugglers', fair: 'gangsters', road: 'hijackers', theatre: 'ticket touts' };
 export const STREET = ['Larkin', 'Dorsey', 'Penhallow', 'Quill', 'Ashby', 'Marlowe', 'Tanner', 'Bellweather', 'Cutter', 'Sable', 'Finch', 'Harrow', 'Osprey', 'Vesper', 'Lantern', 'Orchard', 'Pike', 'Garnet', 'Hollis', 'Wick'];
-const WIDE: Record<string, number> = { bed: 1.4, sofa: 1.3, table: 1.2, reception: 1.4, bench: 1.1, boxes: 1, crates: 1, bar: 1.7, mixer: 0.8, bricks: 0.9, stall: 1.3, seats2: 1.5, bunks: 1.3, engine: 1.6, coffin: 0.7, benches: 2, cannon: 1.2, containerbox: 1.2, wheelhouse: 0.9, casks: 1.1, booth: 1.4, mailbags: 1, luggage: 0.8, poles2: 0.9, net: 0.9, cards: 1.1, banquet: 2 }, UP = new Set(['art', 'clock', 'disco', 'bunting']);
+const WIDE: Record<string, number> = { bed: 1.4, sofa: 1.3, table: 1.2, reception: 1.4, bench: 1.1, boxes: 1, crates: 1, bar: 1.7, mixer: 0.8, bricks: 0.9, stall: 1.3, seats2: 1.5, bunks: 1.3, engine: 1.6, coffin: 0.7, benches: 2, cannon: 1.2, containerbox: 1.2, wheelhouse: 0.9, casks: 1.1, booth: 1.4, mailbags: 1, luggage: 0.8, poles2: 0.9, net: 0.9, cards: 1.1, banquet: 2, stalls: 1.4, billiards: 1.4, vanity: 0.9, props: 1, rail: 1.1, wigs: 0.75, winch: 0.8, mattress: 1.1, trunk: 0.8, cello: 0.7, sewing: 0.8 }, UP = new Set(['art', 'clock', 'disco', 'bunting', 'poster', 'darts']);
 /** Somewhere a man can walk up and down. `far`: how deep in it is; `solo`: he can't leave it, so only a lookout goes there. */
-export interface Area { y: number; x0: number; x1: number; room: number; men: number; far: number; solo?: boolean; keep?: boolean; /** Where the passengers are. */ folk?: boolean }
+export interface Area { y: number; x0: number; x1: number; room: number; men: number; far: number; solo?: boolean; keep?: boolean; /** Where the passengers are. */ folk?: boolean; /** In front of everybody: no place to keep a hostage. */ crowd?: boolean }
 export class Yard extends Builder {
   spans: Span[] = []; props: Level['props'] = []; pipes: Pipe[] = []; stairs: Stair[] = []; areas: Area[] = []; guards: GuardDef[] = []; hostages: Spot[] = []; items: Spot[] = [];
   constructor(public r: R) { super(); }
@@ -98,8 +98,8 @@ export function cast(b: Yard, kind: Outside, step: number): Goal {
   if (k === 'steal' && deep[0]) { b.items.push({ x: near(r.in(deep[0].x0 + 1.2, deep[0].x1 - 1.2)), y: deep[0].y }); b.post('gun', deep[0]); }
   if (k === 'bomb') { const n = step ? 3 : 2, use: Area[] = []; for (const a of deep) if (use.length < n && !use.some((q) => Math.abs(q.y - a.y) < 1 && Math.min(Math.abs(q.x1 - a.x0), Math.abs(a.x1 - q.x0)) < 1)) use.push(a); for (const a of deep) if (use.length < n && !use.includes(a)) use.push(a); for (const a of use) { b.items.push({ x: near(r.in(a.x0 + 1.2, a.x1 - 1.2)), y: a.y }); if (!a.men) b.post(r.yes(0.6) ? 'gun' : 'thug', a); } }
   if (k === 'free' || (k !== 'bomb' && k !== 'lord' && r.yes(0.4))) {
-    const main = deep.find((a) => a.folk && !a.men) ?? deep.find((a) => !a.men) ?? deep[0], hold = (a: Area, n: number) => { const m = near(r.in(a.x0 + 1.3, Math.max(a.x0 + 1.3, a.x1 - 1.3 - (n - 1) * 1.7))); for (let i = 0; i < n; i++) b.hostages.push({ x: near(Math.min(a.x1 - 0.8, m + i * 1.7)), y: a.y }); return m + (n - 1) * 0.85; };
-    if (main) { const m = hold(main, step ? r.of([1, 2, 2]) : r.of([1, 2])); light(main); b.post(step ? 'taker' : 'gun', main, m - 1.2, m + 1.2, 4); const rest = room.filter((a) => a !== main && a.x1 - a.x0 > 4 && !b.items.some((q) => q.y === a.y && q.x > a.x0 && q.x < a.x1)); if (k === 'free' && rest.length && r.yes(0.7)) { const a = r.of(rest); hold(a, 1); if (!a.men) b.post(r.yes(0.6) ? 'gun' : 'thug', a); } }
+    const main = deep.find((a) => a.folk && !a.men) ?? deep.find((a) => !a.men && !a.crowd) ?? deep[0], hold = (a: Area, n: number) => { const m = near(r.in(a.x0 + 1.3, Math.max(a.x0 + 1.3, a.x1 - 1.3 - (n - 1) * 1.7))); for (let i = 0; i < n; i++) b.hostages.push({ x: near(Math.min(a.x1 - 0.8, m + i * 1.7)), y: a.y }); return m + (n - 1) * 0.85; };
+    if (main) { const m = hold(main, step ? r.of([1, 2, 2]) : r.of([1, 2])); light(main); b.post(step ? 'taker' : 'gun', main, m - 1.2, m + 1.2, 4); const rest = room.filter((a) => a !== main && !a.crowd && a.x1 - a.x0 > 4 && !b.items.some((q) => q.y === a.y && q.x > a.x0 && q.x < a.x1)); if (k === 'free' && rest.length && r.yes(0.7)) { const a = r.of(rest); hold(a, 1); if (!a.men) b.post(r.yes(0.6) ? 'gun' : 'thug', a); } }
   }
   for (const a of b.areas) if (a.solo && r.yes(late ? 0.8 : 0.55) && cost() + 1.5 <= budget) b.post('look', a, a.x0 + 0.8, a.x1 - 0.8, r.in(2.6, 3.6));
   if (late && r.yes(0.6) && cost() + 2 <= budget) { const a = room.filter((q) => !q.men)[0]; if (a) b.post('shot', a); }
@@ -109,7 +109,7 @@ export function cast(b: Yard, kind: Outside, step: number): Goal {
 }
 export function level(b: Yard, kind: Outside, step: number, code: string, goal: Goal, name: string, place: string, o: Pick<Level, 'deep' | 'safe' | 'exits' | 'start' | 'bounds' | 'building' | 'out'> & { police?: Level['police'] }): Level {
   const n = b.guards.length, k = b.hostages.length, low = (v: number) => (NUM[v] ?? String(v)).toLowerCase(), brief = `${NUM[n] ?? n} men${k ? `, ${low(k)} ${k === 1 ? 'hostage' : 'hostages'}` : ''}.`;
-  const tip: Record<Outside, string> = { train: 'Mind the tunnels.', site: 'Mind the edges.', docks: 'Nobody looks in the water. None of them can swim.', fair: 'The music covers a lot.', road: 'Stay off the road.' };
+  const tip: Record<Outside, string> = { train: 'Mind the tunnels.', site: 'Mind the edges.', docks: 'Nobody looks in the water. None of them can swim.', fair: 'The music covers a lot.', road: 'Stay off the road.', theatre: 'The show\u2019s still on. Nobody will shoot in front of an audience.' };
   const F = goal.v && FOES[goal.v]; if (F) return { ...level(b, kind, step, code, { ...goal, v: undefined }, F.place, F.place, o), goal, them: F.them, call: F.tip };
   return { id: code, name, place, them: THEM[kind], sort: kind, danger: step, goal, items: b.items, brief: brief + (o.police?.here ? ' Police outside.' : ''), call: `${brief} ${tip[kind]}`, solids: b.solids, panes: b.panes, doors: b.doors, rooms: b.rooms, balconies: b.balconies, stairs: b.stairs, spans: b.spans, pipes: b.pipes, guards: b.guards, hostages: b.hostages, props: b.props, plan: b.marks.join('.'), ...(kind === 'fair' ? { music: true } : {}), ...o };
 }
