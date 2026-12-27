@@ -36,6 +36,6 @@ export class Rig {
     const hy = P.hip, knee = V().set(0, 0, 1); for (const [s, up, low, f, fy] of [[1, o.legL, o.shinL, P.fL, P.fLy], [-1, o.legR, o.shinR, P.fR, P.fRy]]) { const to = V().set(f[0] - P.sway, fy + 0.0 - hy, f[1] - P.back); reach(up, low, up.position, to, d.thigh, d.shin, knee.set(s * 0.18, 0.1, 1)); }
     o.gun.position.set(...P.gun); o.gun.rotation.set(...P.gr); o.gun.updateMatrix(); const L = V().set(...P.hL), R = V().set(...P.hR); if (d.grip && !this.free) { R.set(...d.grip[0]).applyMatrix4(o.gun.matrix); L.set(...d.grip[1]).applyMatrix4(o.gun.matrix); if (this.freeL) L.set(...P.hL); }
     reach(o.armL, o.foreL, o.armL.position, L, d.arm, d.fore, p.set(0.7, -0.9, -0.35).clone()); reach(o.armR, o.foreR, o.armR.position, R, d.arm, d.fore, p.set(-0.7, -0.9, -0.35).clone());
-    o.wingL.rotation.set(0.1, -0.25 - P.wing, 0); o.wingR.rotation.set(0.1, 0.25 + P.wing, 0); o.earL.rotation.set(P.ear, 0, -0.12); o.earR.rotation.set(P.ear, 0, 0.12); this.tip.rotation.x = P.tipX; this.tip.position.y = P.tipY;
+    o.wingL.rotation.set(0.1, -0.25 - P.wing, 0); o.wingR.rotation.set(0.1, 0.25 + P.wing, 0); const e = d.splay ?? 0.12; this.hang = (this.hang || 0) + ((this.flop ? 1 : 0) - (this.hang || 0)) * k; o.earL.rotation.set(P.ear, 0, -e - this.hang * 1.35); o.earR.rotation.set(P.ear, 0, e);   // flop: one ear knocked loose this.tip.rotation.x = P.tipX; this.tip.position.y = P.tipY;
   }
 }

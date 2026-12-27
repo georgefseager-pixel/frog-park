@@ -1,6 +1,6 @@
 // Proper heads: a jaw, hair in locks, and a face drawn the way the portraits are.
 import * as THREE from 'three';
-import { ball } from './kit.js'; import { eye, brow } from '../ui/portraits.js'; import { toon } from './shade.js';
+import { toon } from './shade.js';
 
 // the shape of a head: round above, narrowing to a chin. Middle of the skull is the origin.
 const shape = (x, y, z) => { const t = Math.max(0, -y / 0.17); return [x * (0.97 - 0.36 * t ** 1.7), y * (y < 0 ? 1.06 : 1.02), z * (0.97 - 0.16 * t * t) + 0.022 * t]; };
@@ -14,18 +14,28 @@ export const lock = (() => { const m = new Map(); return (r, h) => { const k = r
 // round the forehead: a angle from the front, y height, then size, lean and colour
 export const fringe = (a, list, y0 = 0.1) => { for (const [an, y, r, h, lean, c, out = 0.158] of list) a('head', lock(r, h), c, { p: [Math.sin(an) * out, y0 + y, Math.cos(an) * out * 0.97], r: [-0.16, an, lean], shade: 0.05 }); };
 
-const W = 512, H = 569, FACES = {
-  rabbit: { iris: ['#7d1f35', '#ee5268'], lash: '#2a1a28', liner: true, brow: '#4b322d', line: '#9c5552', lip: '#c2555c', tilt: 9, open: 1.08, extra: '<path d="M249 238 l13 13" stroke="#c98078" stroke-width="3.4" stroke-linecap="round"/>' },
-  frog: { iris: ['#235c24', '#86d850'], lash: '#3a2620', brow: '#7a5230', line: '#a4604f', lip: '#b5685c', tilt: 2, open: 0.74 },
-  civ: { iris: ['#3a2f3c', '#7a6470'], lash: '#2a2028', brow: '#3a2a2a', line: '#8a5548', lip: '#9c5a52', tilt: -7, open: 1.05 },
+const W = 512, H = 569, INK = '#0d090c';
+// how each face is drawn. open: how wide the eyes are. tilt: how cross the brows are. up: one brow higher than the other
+const FACES = {
+  rabbit: { iris: ['#3a1c10', '#84472a'], liner: true, shadow: '#7c3440', brow: 10, lip: '#5d1c3a', line: '#4a1c22', tilt: 13, open: 0.7, extra: `${[[150, 238], [158, 243], [167, 239], [174, 246], [161, 250], [226, 246], [234, 239], [243, 243], [251, 238], [240, 250], [190, 236], [211, 236]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.7" fill="#a9552f" opacity=".75"/>`).join('')}<circle cx="211" cy="249" r="4.2" fill="none" stroke="#e8e6ec" stroke-width="2.2"/>` },
+  frog: { iris: ['#1a4f30', '#3fa35a'], brow: 8.5, line: '#7a3f30', tilt: 5, up: 5, open: 0.6 },
+  civ: { iris: ['#33272a', '#7a5a52'], brow: 6.5, line: '#7a4438', tilt: -9, open: 1.08 },
 };
-const LOOKS = { calm: { open: 1, tilt: 0 }, aim: { open: 0.72, tilt: 4, wink: 0.42 }, shout: { open: 1.08, tilt: 7, mouth: 'shout' }, hurt: { open: 0.55, tilt: 7, wink: 0.12, mouth: 'grit' } };
+const LOOKS = { calm: { open: 1, tilt: 0 }, aim: { open: 0.8, tilt: 3, wink: 0.4 }, shout: { open: 1.16, tilt: 5, mouth: 'shout' }, hurt: { open: 0.75, tilt: 6, wink: 0.1, mouth: 'grit' } };
+// x, y the middle, w half the width, s the side (1 is the right of the picture)
+function eye(id, x, y, w, s, f, open) {
+  const h = w * 0.62 * open, X = q => (x + q * w * s).toFixed(1), Y = q => (y + q * h).toFixed(1), out = f.liner ? [1.56, -1.05] : [1.24, -0.5], shape = `M${X(-1)} ${Y(0.5)} Q${X(-0.55)} ${Y(-0.85)} ${X(0.15)} ${Y(-0.95)} Q${X(0.8)} ${Y(-0.9)} ${X(1.05)} ${Y(-0.12)} Q${X(0.65)} ${Y(0.85)} ${X(-0.05)} ${Y(0.86)} Q${X(-0.65)} ${Y(0.84)} ${X(-1)} ${Y(0.5)}Z`;
+  return `${f.shadow ? `<path d="M${X(-0.9)} ${Y(-0.2)} Q${X(-0.4)} ${Y(-2.5)} ${X(0.5)} ${Y(-2.4)} L${X(1.5)} ${Y(-1.5)} L${X(1.1)} ${Y(0)}Z" fill="${f.shadow}" opacity=".6"/>` : ''}<clipPath id="${id}"><path d="${shape}"/></clipPath><path d="${shape}" fill="#f6f1ea"/><g clip-path="url(#${id})"><circle cx="${X(0.06)}" cy="${y - w * 0.07}" r="${w * 0.47}" fill="${f.iris[0]}"/><circle cx="${X(0.06)}" cy="${y + w * 0.02}" r="${w * 0.35}" fill="${f.iris[1]}"/><circle cx="${X(0.06)}" cy="${y - w * 0.07}" r="${w * 0.19}" fill="${INK}"/><path d="M${x - w * 1.4} ${y - h * 1.4} h${w * 2.8} v${h * 0.85} q${-w * 1.4} ${-h * 0.35} ${-w * 2.8} 0z" fill="#3a2030" opacity=".38"/><circle cx="${x - w * 0.1}" cy="${y - h * 0.38}" r="${w * 0.1}" fill="#fff"/></g>
+  <path d="M${X(-1.12)} ${Y(0.72)} Q${X(-0.6)} ${Y(-0.82)} ${X(0.15)} ${Y(-0.88)} Q${X(0.8)} ${Y(-0.82)} ${X(1.08)} ${Y(0.05)} L${X(out[0])} ${Y(out[1])} Q${X(0.95)} ${Y(-1.62)} ${X(0.15)} ${Y(-1.72)} Q${X(-0.7)} ${Y(-1.6)} ${X(-1.12)} ${Y(0.72)}Z" fill="${INK}"/><path d="M${X(1.1)} ${Y(-0.1)} Q${X(0.68)} ${Y(1.02)} ${X(f.liner ? -0.7 : 0.05)} ${Y(f.liner ? 0.92 : 0.98)}" stroke="${INK}" stroke-width="${f.liner ? 4 : 2.4}" fill="none" stroke-linecap="round"/>`;
+}
+// heavy at the nose end, sharp at the other. t: how far the nose end comes down
+const brow = (x, y, w, s, t, k) => `<path d="M${x - s * w} ${y + t} L${x - s * w * 0.92} ${y + t + k} L${x + s * w * 0.35} ${y - t * 0.35 + k * 0.62} L${x + s * w * 1.18} ${y + 2} L${x + s * w * 0.3} ${y - t * 0.35 - k * 0.4}Z" fill="${INK}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`;
 const MOUTH = {
-  calm: f => `<path d="M185 270 Q200 ${f.tilt > 5 ? 264 : 274} 216 ${f.tilt > 5 ? 271 : 266}" stroke="${f.line}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M193 280 Q201 283 209 280" stroke="${f.line}" stroke-width="2.4" opacity=".5" fill="none" stroke-linecap="round"/>`,
-  shout: f => `<path d="M179 262 Q200 252 222 262 Q224 290 201 293 Q178 290 179 262Z" fill="#4a1420" stroke="${f.line}" stroke-width="3"/><path d="M182 263 Q200 255 219 263 L217 269 Q200 263 184 269Z" fill="#fff"/><path d="M189 287 Q201 276 213 287 Q202 294 189 287Z" fill="#d8606a"/>`,
-  grit: f => `<path d="M181 265 Q200 259 221 265 L218 277 Q200 282 184 277Z" fill="#fff" stroke="${f.line}" stroke-width="3.4"/><path d="M182 271 Q200 272 220 271 M193 262 V280 M206 262 V280" stroke="${f.line}" stroke-width="1.8"/>`,
+  calm: f => f.lip ? `<path d="M181 271 L194 264 L201 267 L208 263 L222 268 Q203 285 181 271Z" fill="${f.lip}"/><path d="M178 272 Q200 270 226 265" stroke="${INK}" stroke-width="2.8" fill="none" stroke-linecap="round"/>` : f.tilt < 0 ? `<path d="M187 273 Q201 266 215 273" stroke="${f.line}" stroke-width="4" fill="none" stroke-linecap="round"/>` : `<path d="M182 270 Q206 275 226 262" stroke="${INK}" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M194 281 Q204 284 212 280" stroke="${f.line}" stroke-width="3" opacity=".6" fill="none" stroke-linecap="round"/>`,
+  shout: f => `<path d="M176 262 Q200 250 226 260 Q229 292 203 296 Q178 293 176 262Z" fill="#3a0d18" stroke="${f.lip || INK}" stroke-width="${f.lip ? 5.5 : 3}"/><path d="M181 263 Q200 255 221 262 L218 270 Q200 264 184 271Z" fill="#fff"/><path d="M188 290 Q202 277 216 289 Q203 297 188 290Z" fill="#d8606a"/>`,
+  grit: f => `<path d="M178 265 Q200 256 225 263 L221 280 Q200 286 181 279Z" fill="#fff" stroke="${f.lip || INK}" stroke-width="${f.lip ? 5.5 : 3.4}" stroke-linejoin="round"/><path d="M180 272 Q200 270 222 271 M192 262 V283 M206 261 V284" stroke="#6b5560" stroke-width="1.8"/>`,
 };
-const paint = (kind, look) => { const f = FACES[kind], l = LOOKS[look], e = { ...f, look: 0, tilt: -f.tilt * 0.35 }, w = kind === 'rabbit' ? 31 : 28, id = `${kind}${look}`, y = kind === 'rabbit' ? 214 : 209, t = f.tilt + l.tilt; return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="110 109 180 200">${eye(id + 'a', 162, y, w, -1, { ...e, open: f.open * l.open })}${eye(id + 'b', 238, y, w, 1, { ...e, open: f.open * (l.wink || l.open) })}${brow(160, y - 33 + t * 0.4, 28, -1, t, f.brow, 9)}${brow(240, y - 33 + t * 0.4, 28, 1, t, f.brow, 9)}<path d="M201 226 L197 243 Q201 247 206 244" stroke="${f.line}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${MOUTH[l.mouth || 'calm'](f)}${f.extra || ''}</svg>`; };
+const paint = (kind, look) => { const f = FACES[kind], l = LOOKS[look], w = 29, y = 214, t = f.tilt + l.tilt, by = y - 30 * f.open ** 0.4 - 2, id = `${kind}${look}`; return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="110 109 180 200">${eye(id + 'a', 161, y, w, -1, f, f.open * l.open)}${eye(id + 'b', 239, y, w, 1, f, f.open * (l.wink || l.open))}${brow(160, by, 28, -1, t, f.brow)}${brow(240, by - (f.up || 0), 28, 1, t, f.brow)}<path d="M203 226 L197 245 L205 247" stroke="${f.line}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${MOUTH[l.mouth || 'calm'](f)}${f.extra || ''}</svg>`; };
 const made = new Map();
 function drawn(kind, look) {
   const k = kind + look; if (made.has(k)) return made.get(k); const c = document.createElement('canvas'); c.width = W; c.height = H; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; made.set(k, t);

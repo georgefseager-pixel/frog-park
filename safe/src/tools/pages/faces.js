@@ -1,2 +1,0 @@
-import { portrait } from '../../ui/portraits.js'; import { SQUAD } from '../../data/units.js';
-document.body.innerHTML = '<div style="display:grid;grid-template-columns:repeat(3,300px);gap:6px">' + [['rabbit', 0], ['rabbit', 1], ['three', 0], ['frog', 0], ['frog', 1], ['four', 0]].map(([k, o]) => `<div style="width:300px;height:375px">${portrait(k, SQUAD[k].color, !!o)}</div>`).join('') + '</div>'; document.title = 'ready';

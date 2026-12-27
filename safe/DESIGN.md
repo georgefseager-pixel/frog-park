@@ -168,7 +168,7 @@ Phases 4 and 6 can move earlier once the cast exists. The street, cars and build
 ## Look and sound
 
 - **3D:** stylised, flat bands of light, ink outlines, rain, wet roads, pools of lamplight. Cartoon shapes in a serious mood.
-- **Portraits:** bold, sharp game portraits with a lot of attitude and practical, layered kit. Thick black outlines, flat colour, hard shadows. Each one is a cut-out on a transparent background, head to just above the knee. Five for each character: off duty in three moods (positive, neutral, negative) and in armour in two (normal, in pain). The whole picture is for dialogue, and just the head goes in the combat boxes. The ones in the game now are still the placeholders, drawn in code.
+- **Portraits:** bold, sharp game portraits with a lot of attitude and practical, layered kit. Thick black outlines, flat colour, hard shadows. Each one is a cut-out on a transparent background, head to just above the knee. Five for each character: off duty in three moods (positive, neutral, negative) and in armour in two (normal, in pain). The whole picture is for dialogue, and just the head goes in the combat boxes. Rae's and Freddie's are in the game: heads in the boxes (the hurt one when they've just been hit or are nearly down), the whole figure in the squad file. The moods wait for dialogue. Their 3D figures are built to match, and one of Rae's ears gets knocked loose when she is badly hurt. Everybody not cast yet still has a drawn helmet.
 - **Sound:** all made in code for now. Low, slow music that tightens when something is hunting you.
 - **Portraits are the only paid art so far**, made a picture or two at a time with George's say-so.
 
