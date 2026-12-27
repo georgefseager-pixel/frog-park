@@ -41,8 +41,11 @@ func _draw() -> void:
 		if not hero.is_alive():
 			continue
 		var faded := planner.hero >= 0 and planner.hero != hero.index and not _view.session.is_running()
-		var at := _view.hero_pos(hero.index)
-		draw_hero(hero.index, at, _view.hero_facing_deg(hero.index), 0.45 if hero.hidden_ms > 0 else (0.75 if faded else 1.0), planner.hero == hero.index)
+		var moves := _view.moves
+		var at := _view.hero_pos(hero.index) + moves.shove(hero.index) * pt / CM
+		draw_hero(hero.index, at, _view.hero_facing_deg(hero.index), 0.45 if hero.hidden_ms > 0 else (0.75 if faded else 1.0), planner.hero == hero.index, moves.lift(hero.index) * pt)
+		if moves.flash(hero.index) > 0.0:
+			draw_circle(at * CM, _view.hero_radius_pt() * pt * 1.1, Color(Palette.DANGER, 0.75 * moves.flash(hero.index)))
 		if not world.monsters.is_empty():
 			_draw_pips(at * CM + Vector2(0, _view.hero_radius_pt() + 7.0) * pt, hero.health, hero.max_health(), pt, hero.armour)
 		_draw_conditions(hero, at * CM, _view.hero_radius_pt() * pt, pt)
@@ -85,12 +88,13 @@ func _draw_badge(at: Vector2, sig: int, pt: float) -> void:
 	Icons.signal_icon(self, sig, c, 7.5 * pt, Palette.SIGNALS[sig])
 
 
-func draw_hero(n: int, mm: Vector2, facing_deg: float, alpha: float, picked: bool) -> void:
+func draw_hero(n: int, mm: Vector2, facing_deg: float, alpha: float, picked: bool, lift: float = 0.0) -> void:
 	var r := _view.hero_radius_pt() / _view.cam.scale()
 	var c := mm * CM
 	if picked:
 		draw_circle(c, r * 1.5, Color(Palette.PAPER, 0.35))
 	draw_circle(c + Vector2(0, r * 0.18), r * 1.08, Color(Palette.INK, 0.35 * alpha))
+	c.y -= lift
 	_draw_nose(c, r, facing_deg, Color(Palette.INK, alpha))
 	draw_circle(c, r * 1.12, Color(Palette.INK, alpha))
 	draw_circle(c, r * 0.96, Color(Palette.hero(n), alpha))
@@ -146,13 +150,17 @@ func _draw_pips(c: Vector2, now: int, most: int, pt: float, armour: int = 0) -> 
 
 
 func _draw_monster(m: Monster, pt: float) -> void:
-	var c := _view.monster_pos(m.index) * CM
+	var who := Moves.MONSTERS + m.index
+	var c := _view.monster_pos(m.index) * CM + _view.moves.shove(who) * pt
 	var facing := _view.monster_facing_deg(m.index)
 	var r := maxf(m.kind.size_mm * CM, Tuning.f("view", "hero_min_radius_pt") * pt)
 	var color: Color = Palette.MONSTERS[m.kind.id]
 	var ahead := Vector2.from_angle(deg_to_rad(facing))
 	var side := ahead.orthogonal()
 	draw_circle(c + Vector2(0, r * 0.18), r * 1.08, Color(Palette.INK, 0.35))
+	c.y -= _view.moves.lift(who) * pt
+	if _view.moves.flash(who) > 0.0:
+		draw_circle(c, r * (1.15 + 0.5 * _view.moves.flash(who)), Color(Palette.PAPER, 0.8 * _view.moves.flash(who)))
 	if m.toad_ms > 0:
 		Icons.draw_named(self, &"toad", c, r * 1.15, Palette.INK)
 		Icons.draw_named(self, &"toad", c, r, Palette.POWERS["toad"])

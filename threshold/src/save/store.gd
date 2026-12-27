@@ -29,3 +29,21 @@ static func clear() -> void:
 		JavaScriptBridge.eval("localStorage.removeItem('%s')" % KEY, true)
 	elif FileAccess.file_exists(FILE):
 		DirAccess.remove_absolute(FILE)
+
+
+## Small choices that aren't part of a run, like whether the music is on.
+static func setting(name: String) -> String:
+	if OS.has_feature("web"):
+		var got: Variant = JavaScriptBridge.eval("localStorage.getItem('threshold/%s') || ''" % name, true)
+		return got if got is String else ""
+	var file := "user://%s.txt" % name
+	return FileAccess.get_file_as_string(file) if FileAccess.file_exists(file) else ""
+
+
+static func set_setting(name: String, value: String) -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("try { localStorage.setItem('threshold/%s', '%s') } catch (e) {}" % [name, value], true)
+		return
+	var f := FileAccess.open("user://%s.txt" % name, FileAccess.WRITE)
+	if f != null:
+		f.store_string(value)

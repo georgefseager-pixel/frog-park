@@ -18,6 +18,10 @@ func add(events: Array[Dictionary], world: World) -> void:
 			World.HIT:
 				if e.has("hero") or world.monsters[e["monster"]].was_seen:
 					_start("hit", e)
+			World.MONSTER_DIED:
+				var m := world.monsters[e["monster"]]
+				if m.was_seen:
+					_start("gone", {"pos": e["pos"], "color": Palette.MONSTERS[m.kind.id], "size": m.kind.size_mm * CM})
 			World.NOISE:
 				if not e.has("call") or _party_sees(world, e["pos"]):
 					_start("noise", e)
@@ -134,6 +138,17 @@ func _draw() -> void:
 			"noise":
 				var reach: float = e["radius"] * CM
 				draw_arc(Vector2(e["pos"]) * CM, reach * sqrt(t), 0.0, TAU, 48, Color(Palette.DANGER if e.has("call") else Palette.NOISE, 0.5 * fade), 2.5 * pt)
+			"gone":
+				# They come apart in chunks of their own colour.
+				var c := Vector2(e["pos"]) * CM
+				var big := maxf(e["size"], 12.0 * pt)
+				draw_circle(c, big * (0.9 + 0.9 * sqrt(t)), Color(Palette.PAPER, 0.35 * fade))
+				for k in 8:
+					var way := Vector2.from_angle(k * TAU / 8.0 + 0.35 * (k % 3))
+					var at := c + way * big * (0.35 + (1.5 + 0.5 * (k % 2)) * sqrt(t)) - Vector2(0, sin(PI * t) * big * 0.7)
+					var chunk := big * (0.42 - 0.07 * (k % 3)) * sqrt(fade)
+					draw_circle(at, chunk + 2.0 * pt, Palette.INK)
+					draw_circle(at, chunk, e["color"])
 			"heard":
 				for k in 3:
 					draw_arc(Vector2(e["pos"]) * CM, (20.0 + 60.0 * t + 25.0 * k), 0.0, TAU, 32, Color(Palette.NOISE, 0.6 * fade), 3.0 * pt)

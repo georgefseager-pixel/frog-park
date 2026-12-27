@@ -11,6 +11,8 @@ var pt_per_m := 30.0
 var _want_centre := Vector2.ZERO
 var _want_scale := 30.0
 var _bounds: Vector2
+## How hard the picture is shaking.
+var shake_pt := 0.0
 
 
 func _init(map: FloorMap) -> void:
@@ -33,7 +35,8 @@ func to_mm(screen: Vector2) -> Vector2:
 
 
 func canvas() -> Transform2D:
-	return Transform2D(0.0, Vector2.ONE * scale(), 0.0, to_screen(Vector2.ZERO))
+	var ms := float(Time.get_ticks_msec())
+	return Transform2D(0.0, Vector2.ONE * scale(), 0.0, to_screen(Vector2.ZERO) + Vector2(sin(ms * 0.071), cos(ms * 0.093)) * shake_pt)
 
 
 func pan(by_pt: Vector2) -> void:
@@ -87,4 +90,5 @@ func reveal(mm: Vector2, margin: float) -> void:
 func update(delta: float) -> void:
 	var ease := 1.0 - exp(-delta * Tuning.f("camera", "ease_per_s"))
 	centre = centre.lerp(_want_centre, ease)
+	shake_pt *= exp(-delta * Tuning.f("moves", "shake_fades_per_s"))
 	pt_per_m = lerpf(pt_per_m, _want_scale, ease)

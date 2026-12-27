@@ -114,11 +114,17 @@
       "heard": 500,
       "word": 900,
       "cast": 500,
-      "gust": 500
+      "gust": 500,
+      "gone": 520
     },
     "pip_pt": 5,
     "pips_wide_pt": 36,
-    "boss_bar_pt": 90
+    "boss_bar_pt": 90,
+    "outlines_a_frame": 2,
+    "guide_rest_seconds": 4,
+    "guide_seconds": 9,
+    "guide_times": 3,
+    "guide_ring_pt": 26
   },
   "panel": {
     "row_pt": 46,
@@ -358,5 +364,132 @@
     "every_ms": 5000,
     "breath_damage": 6,
     "burns_ms": 3000
+  },
+  "moves": {
+    "stride_mm": 700,
+    "jump_mm": 1500,
+    "settle_per_s": 8,
+    "hop_pt": 4,
+    "lunge_ms": 200,
+    "lunge_pt": 11,
+    "flinch_ms": 280,
+    "flinch_pt": 5,
+    "explosion_shake_pt": 8,
+    "hurt_shake_pt": 3,
+    "breath_shake_pt": 9,
+    "kick_shake_pt": 4,
+    "shake_fades_per_s": 7
+  },
+  "sounds": {
+    "players": 12,
+    "again_ms": 70,
+    "all_db": -5,
+    "silent_db": -60,
+    "fade_db_per_s": 40,
+    "tunes_db": {
+      "explore": -16,
+      "fight": -12,
+      "camp": -14
+    },
+    "area_speed": {
+      "warren": 1.0,
+      "crypt": 0.84,
+      "caverns": 0.94,
+      "lair": 1.12
+    },
+    "pitches": [
+      1.0,
+      1.07,
+      0.94,
+      1.03,
+      0.97
+    ],
+    "varied": [
+      "step",
+      "hit",
+      "ouch",
+      "swing",
+      "bow",
+      "clank",
+      "poof",
+      "creak",
+      "tap"
+    ],
+    "volume_db": {
+      "step": -17,
+      "tap": -9,
+      "heard": -6,
+      "creak": -4,
+      "swing": -7,
+      "poison": -8,
+      "frost": -4,
+      "signal": -3,
+      "go": -6,
+      "pause": -6,
+      "boom": 5,
+      "kick": 3,
+      "smash": 3,
+      "roar": 4,
+      "toll": 3,
+      "spotted": -3,
+      "fuse": -8,
+      "card": -3,
+      "horn": -3
+    },
+    "always": [
+      "drummed",
+      "called"
+    ],
+    "conditions": {
+      "burning": "fire",
+      "poisoned": "poison",
+      "shocked": "bolt",
+      "frozen": "frost",
+      "toad": "ribbit"
+    },
+    "spells": {
+      "fire": "fire",
+      "meteor": "fire",
+      "frost": "frost",
+      "bolt": "bolt",
+      "water": "water",
+      "wind": "wind",
+      "poison": "poison",
+      "toad": "ribbit",
+      "heal": "heal",
+      "shield": "shield",
+      "shout": "shout",
+      "note": "chord",
+      "chord": "chord",
+      "chicken": "squawk",
+      "banana": "splat",
+      "oil": "splat"
+    },
+    "events": {
+      "explosion": "boom",
+      "healed": "heal",
+      "zap": "bolt",
+      "gust": "wind",
+      "drummed": "drum",
+      "drumming": "drum",
+      "heard": "heard",
+      "fell": "rattle",
+      "rose": "rattle",
+      "smashed": "smash",
+      "split": "splat",
+      "fuse": "fuse",
+      "singed": "fire",
+      "sprung": "chomp",
+      "box": "box",
+      "breathed": "roar",
+      "locked": "clank",
+      "charge_set": "tap",
+      "called": "horn",
+      "echo": "magic",
+      "caught": "card",
+      "seen": "spotted",
+      "hero_died": "toll",
+      "monster_died": "poof"
+    }
   }
 }

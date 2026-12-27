@@ -27,6 +27,7 @@ var _ground_texture: ImageTexture
 var _ground_key: Array = []
 var _units := UnitLayer.new()
 var effects := Effects.new()
+var moves := Moves.new()
 
 var _seen_image: Image
 var _seen_texture: ImageTexture
@@ -41,7 +42,10 @@ var _was_facing: PackedInt32Array
 var _monster_was: PackedVector2Array
 var _monster_facing_was: PackedInt32Array
 var _blend := 1.0
-var _light_key: Array = []
+## What each hero can see: a key saying where they were, and the outline.
+var _light_keys: Array = []
+var _light_shapes: Array = []
+var _light_next := 0
 var _door_key: Array = []
 var _glow_key: Array = []
 
@@ -98,6 +102,14 @@ func remember() -> void:
 		_monster_facing_was.append(m.facing)
 
 
+## Shows and sounds everything that happened in the last step.
+func happened() -> void:
+	var events := session.world.events
+	effects.add(events, session.world)
+	moves.add(events, session.world, cam)
+	Sounds.listen(events, session.world)
+
+
 func hero_pos(n: int) -> Vector2:
 	return _was_pos[n].lerp(Vector2(session.world.heroes[n].pos), _blend)
 
@@ -126,6 +138,7 @@ func hero_radius_pt() -> float:
 
 func update(delta: float, blend: float) -> void:
 	_blend = blend
+	moves.update(delta, self)
 	get_viewport().canvas_transform = cam.canvas()
 	_update_doors(delta)
 	_update_seen()
@@ -206,13 +219,31 @@ func _update_ground() -> void:
 
 
 func _update_light() -> void:
-	var key: Array = [session.world.door_open.count(1), session.world.sight_version]
-	for hero in session.world.heroes:
-		key.append(hero.peeking if hero.is_alive() else -2)
-		key.append(Vector2i(hero_pos(hero.index)))
-		key.append(roundi(hero_facing_deg(hero.index) * 10.0))
-	if key != _light_key:
-		_light_key = key
+	var world := session.world
+	var count := world.heroes.size()
+	if _light_keys.size() != count:
+		_light_keys.resize(count)
+		_light_shapes.resize(count)
+	var doors := world.door_open.count(1)
+	# Working out an outline is slow, so only a couple are done each frame, taking turns.
+	var left := Tuning.i("view", "outlines_a_frame")
+	for k in count:
+		var hero := world.heroes[(_light_next + k) % count]
+		var key: Array = [doors, world.sight_version, hero.peeking if hero.is_alive() else -2, Vector2i(hero_pos(hero.index)), roundi(hero_facing_deg(hero.index) * 10.0)]
+		if key == _light_keys[hero.index]:
+			continue
+		if left == 0:
+			_light_next = hero.index
+			break
+		left -= 1
+		_light_keys[hero.index] = key
+		var shapes: Array = []
+		if hero.is_alive():
+			shapes.append(Sight.outline(session.map, world.eyes_of(hero), hero_pos(hero.index), hero_facing_deg(hero.index)))
+			if hero.peeking >= 0:
+				var eye := world.peek_eye(hero)
+				shapes.append(Sight.outline(session.map, world.blocks_sight, Vector2(eye[0]), eye[1] / 10.0, Tuning.shared().peek_half, 0))
+		_light_shapes[hero.index] = shapes
 		_light.queue_redraw()
 
 
@@ -289,24 +320,21 @@ func _draw_seen() -> void:
 
 
 func _draw_light() -> void:
-	for hero in session.world.heroes:
-		if not hero.is_alive():
-			continue
-		_draw_sight(_light, session.world.eyes_of(hero), hero_pos(hero.index), hero_facing_deg(hero.index), Color.WHITE, 0.45, _stone)
-		if hero.peeking >= 0:
-			var eye := session.world.peek_eye(hero)
-			_draw_sight(_light, session.world.blocks_sight, Vector2(eye[0]), eye[1] / 10.0, Color.WHITE, 0.45, _stone, Tuning.shared().peek_half, 0)
+	for shapes: Variant in _light_shapes:
+		if shapes != null:
+			for shape: PackedVector2Array in shapes:
+				_paint_sight(_light, shape, Color.WHITE, 0.45, _stone)
 
 
 ## Sight cones for ghosts and for the waypoint being edited.
 func _draw_glow() -> void:
 	for g in planner.glows():
-		_draw_sight(_glow, g["blocks"], g["pos"], g["facing"], g["color"], 0.12, null)
+		_paint_sight(_glow, Sight.outline(session.map, g["blocks"], g["pos"], g["facing"]), g["color"], 0.12, null)
 
 
-## A fan from the eye outwards, fading with distance.
-func _draw_sight(on: Node2D, blocks: PackedByteArray, eye: Vector2, facing: float, color: Color, rim: float, texture: Texture2D, half: int = -1, near: int = -1) -> void:
-	var shape := Sight.outline(session.map, blocks, eye, facing, half, near)
+## A fan from the eye outwards, fading with distance. The first point is the eye.
+func _paint_sight(on: Node2D, shape: PackedVector2Array, color: Color, rim: float, texture: Texture2D) -> void:
+	var eye := shape[0]
 	var far := float(Tuning.shared().range_mm)
 	var over := Tuning.f("view", "wall_overlap_mm")
 	var points := PackedVector2Array()

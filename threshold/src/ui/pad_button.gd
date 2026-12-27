@@ -16,7 +16,13 @@ var note := ""
 var topic := ""
 var font: Font
 var painter: Callable
+## The sound it makes.
+var hears := "tap"
 
+## Says what a painter's picture depends on, so it's only drawn again when that changes.
+var painter_key: Callable
+
+var _drawn: Array = []
 var _since := 0
 var _explained := false
 
@@ -40,6 +46,9 @@ func _ready() -> void:
 		_explained = false
 		queue_redraw())
 	button_up.connect(func() -> void: queue_redraw())
+	pressed.connect(func() -> void:
+		if not _explained:
+			Sounds.hear(hears))
 
 
 ## True if this press was a hold, so the tap should be ignored.
@@ -53,6 +62,14 @@ func _process(_delta: float) -> void:
 			_explained = true
 			explain.emit(topic)
 	if pulse and is_visible_in_tree():
+		queue_redraw()
+
+
+## Draws it again, but only if it would look different.
+func freshen() -> void:
+	var now: Array = [icon_name, label, accent, fill, picked, carried, note, disabled, size, painter_key.call() if painter_key.is_valid() else null]
+	if now != _drawn:
+		_drawn = now
 		queue_redraw()
 
 

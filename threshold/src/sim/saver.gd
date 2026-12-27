@@ -83,13 +83,26 @@ static func from_text(text: String) -> Dictionary:
 
 
 static func fields(o: RefCounted) -> Dictionary:
-	var type: String = (o.get_script() as Script).get_global_name()
-	var skip: Array = SKIP.get(type, [])
 	var out := {}
-	for p in o.get_property_list():
-		if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and not skip.has(p["name"]):
-			out[p["name"]] = pack(o.get(p["name"]))
+	for key in _names_of(o):
+		out[key] = pack(o.get(key))
 	return out
+
+
+## The variables each kind of object has. Asking is slow, so it's only asked once.
+static var _names: Dictionary[Script, PackedStringArray] = {}
+
+
+static func _names_of(o: RefCounted) -> PackedStringArray:
+	var type: Script = o.get_script()
+	if not _names.has(type):
+		var skip: Array = SKIP.get(type.get_global_name(), [])
+		var found := PackedStringArray()
+		for p in o.get_property_list():
+			if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and not skip.has(p["name"]):
+				found.append(p["name"])
+		_names[type] = found
+	return _names[type]
 
 
 static func fill(o: RefCounted, d: Dictionary) -> void:

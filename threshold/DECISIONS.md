@@ -206,3 +206,16 @@ Where DESIGN.md left something open, this is what was chosen. Any of it can chan
 - **Beating the dragon** wins the run at once, whoever else is still about.
 - **70 cards** in the boxes: the first 24 and 46 more. 50 rooms, some found only in one part of the dungeon.
 - **Difficulty** was set with a test player that pauses often and dodges. It wins about 1 run in 12.
+
+## Phase 8: polish without the art
+
+- **No art yet.** Real art waits for George's approval. Everything is still drawn in code.
+- **Sounds and tunes are made from plain maths** by `src/tools/make_sounds.py`, so there's nothing to license and no service involved. Run it again to change one. They were checked with a meter, not by ear.
+- **Two tunes on every floor play together.** The drums are always running, silently, and fade up when a fight starts. Each part of the dungeon plays them at its own speed. The camp has a tune of its own, and a death stops the music.
+- **You only hear what the party would know about.** A sound never gives away something you can't see.
+- **Sound, Music and Hints** can be turned off in the menu behind the floor's name. The phone remembers.
+- **On iPhone the silent switch** also silences the game.
+- **Movement is only for show.** People hop as they walk, lunge when they hit and flinch when they're hurt. The rules never know. The screen doesn't shake if the phone is set to reduce motion.
+- **The introduction** is eight hints on floor 1, one at a time, each only until you've done it once or seen it three times. Turning Hints on again starts them over, for a friend.
+- **The number on a signal** counts people, not charges on doors.
+- **Speed:** each frame works out what two heroes can see, taking turns, instead of all four.

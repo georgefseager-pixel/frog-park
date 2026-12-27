@@ -23,6 +23,9 @@ var _debug := false
 ## The box or hero sheet that is covering everything, if any.
 var _cover: Cover
 var _speech := Speech.new()
+var _guide := Guide.new()
+## The session's state last time we looked.
+var _state_was := -1
 ## People who died just now and haven't had their moment yet.
 var _to_mourn: Array[Dictionary] = []
 var _screen := Vector2.ZERO
@@ -30,9 +33,11 @@ var _screen := Vector2.ZERO
 var _saved_version := -1
 var _unsaved_ms := 0.0
 var _on_hide: JavaScriptObject
+var _on_show: JavaScriptObject
 
 
 func _ready() -> void:
+	Sounds.start(get_tree().root)
 	var font := FontVariation.new()
 	font.base_font = ThemeDB.fallback_font
 	font.variation_embolden = 0.55
@@ -56,6 +61,8 @@ func _ready() -> void:
 	Palette.set_party(session.world.heroes)
 	add_child(loupe)
 	loupe.setup(get_viewport().world_2d)
+	_guide.setup(session, planner, hud, cam)
+	add_child(_guide)
 	_connect()
 	_fit_screen()
 	_on_web()
@@ -68,7 +75,7 @@ func _ready() -> void:
 		hud.say("Welcome back. Everything is where you left it.", 4.0)
 	elif session.map.depth > 1 and session.world.tick == 0:
 		hud.say("Floor %d: %s." % [session.map.depth, FloorBuilder.spec(session.map.depth)["area"]], 5.0)
-	else:
+	elif not _is_guided():
 		hud.say("Drag from a hero to draw a path, or tap a door.", 6.0)
 	_save()
 	if room == "" and (not run.camp.is_empty() or not run.has_met):
@@ -145,7 +152,7 @@ func _process(delta: float) -> void:
 			most -= 1
 			view.remember()
 			session.step()
-			view.effects.add(session.world.events, session.world)
+			view.happened()
 			_people_react()
 			_check_won()
 			if not session.is_running():
@@ -161,9 +168,34 @@ func _process(delta: float) -> void:
 	cam.update(delta)
 	view.update(delta, clampf(_clock / step, 0.0, 1.0))
 	_speech.update(delta, view, cam, hud.free)
+	_guide.update(delta, not _is_guided() or _is_covered())
+	_set_mood()
 	loupe.look(planner.wants_loupe(), planner.focus_mm(), planner.finger(), cam, _screen)
 	if _debug:
 		_report()
+
+
+## Only the first floor of a run explains itself.
+func _is_guided() -> bool:
+	return room == "" and session.map.depth == 1 and Guide.is_on()
+
+
+func _is_covered() -> bool:
+	return is_instance_valid(_cover) and not _cover.is_queued_for_deletion()
+
+
+## Picks the music, and marks the end of a floor or a run.
+func _set_mood() -> void:
+	var mood := "fight" if session.world.is_fighting() else "explore"
+	if session.state == Session.LOST or _is_covered() and _cover is Farewell:
+		mood = "silence"
+	elif _is_covered() and _cover is CampScreen:
+		mood = "camp"
+	Sounds.mood(mood, session.map.area)
+	if session.state != _state_was:
+		if _state_was >= 0:
+			Sounds.hear({Session.WON: "win", Session.LOST: "lose", Session.CLEARED: "level"}.get(session.state, ""))
+		_state_was = session.state
 
 
 func _fit_screen() -> void:
@@ -179,6 +211,7 @@ func _fit_screen() -> void:
 
 func _on_go() -> void:
 	if session.is_running():
+		Sounds.hear("pause")
 		session.pause()
 		_save()
 		return
@@ -186,6 +219,7 @@ func _on_go() -> void:
 	planner.clear()
 	hud.hush()
 	if session.go():
+		Sounds.hear("go")
 		_clock = 0.0
 		view.remember()
 
@@ -252,7 +286,9 @@ func _show_camp() -> void:
 	_cover = camp
 	add_child(camp)
 	camp.setup(run, hud.font, _screen, _safe)
-	camp.changed.connect(_save)
+	camp.changed.connect(func() -> void:
+		Sounds.hear("card")
+		_save())
 	camp.sheet_wanted.connect(func(n: int) -> void:
 		var sheet := _show_sheet(n)
 		sheet.closed.connect(func() -> void:
@@ -299,11 +335,14 @@ func _open_box(n: int) -> void:
 		return
 	hud.hush()
 	planner.clear()
+	Sounds.hear("box")
 	var screen := LootScreen.new()
 	_cover = screen
 	add_child(screen)
 	screen.setup(session.world, n, hud.font, _screen, _safe)
-	screen.handed.connect(func(hero: int, card: Card) -> void: _speak(run.chatter.pulled(session.world, hero, card)))
+	screen.handed.connect(func(hero: int, card: Card) -> void:
+		Sounds.hear("card")
+		_speak(run.chatter.pulled(session.world, hero, card)))
 	screen.finished.connect(func(words: String) -> void:
 		hud.say(words, 3.0)
 		session.orders.version += 1
@@ -320,7 +359,7 @@ func _poke(m: Monster) -> void:
 	session.world.events.clear()
 	session.world.spring(m)
 	Brain.alarm(m, closest.pos)
-	view.effects.add(session.world.events, session.world)
+	view.happened()
 	session.orders.version += 1
 	hud.say("It's a mimic! It was only pretending to be a %s." % was, 4.0)
 
@@ -363,6 +402,7 @@ func _save() -> void:
 
 ## The page is being hidden or closed.
 func _on_page_hidden(_args: Array) -> void:
+	Sounds.hold_breath(true)
 	session.pause()
 	_save()
 
@@ -385,7 +425,7 @@ func _on_signal(sig: int) -> void:
 	var was := session.is_running()
 	session.world.events.clear()
 	var count := session.give_signal(sig)
-	view.effects.add(session.world.events, session.world)
+	view.happened()
 	if count > 0 and not was and session.is_running():
 		planner.scrub = 0.0
 		planner.clear()
@@ -425,6 +465,7 @@ func _on_map() -> void:
 func _on_tap(p: Vector2) -> void:
 	hud.hush()
 	if session.is_running():
+		Sounds.hear("pause")
 		session.pause()
 		_save()
 		return
@@ -503,7 +544,10 @@ func _on_web() -> void:
 		_play.call_deferred(RoomList.paths()[asked.to_int()])
 	_on_hide = JavaScriptBridge.create_callback(_on_page_hidden)
 	(JavaScriptBridge.get_interface("window") as JavaScriptObject)["thresholdHidden"] = _on_hide
-	JavaScriptBridge.eval("if (!window.askedHide) { window.askedHide = true; addEventListener('pagehide', () => window.thresholdHidden()); document.addEventListener('visibilitychange', () => { if (document.hidden) window.thresholdHidden(); }); }", true)
+	_on_show = JavaScriptBridge.create_callback(func(_args: Array) -> void: Sounds.hold_breath(false))
+	(JavaScriptBridge.get_interface("window") as JavaScriptObject)["thresholdShown"] = _on_show
+	Moves.calm = JavaScriptBridge.eval("matchMedia('(prefers-reduced-motion: reduce)').matches", true)
+	JavaScriptBridge.eval("if (!window.askedHide) { window.askedHide = true; addEventListener('pagehide', () => window.thresholdHidden()); document.addEventListener('visibilitychange', () => { if (document.hidden) window.thresholdHidden(); else window.thresholdShown(); }); addEventListener('pageshow', () => window.thresholdShown()); }", true)
 	_read_safe_area()
 
 

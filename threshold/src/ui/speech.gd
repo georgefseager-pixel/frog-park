@@ -2,6 +2,9 @@ class_name Speech
 extends Node2D
 ## Speech bubbles over people's heads. They fade by themselves and never stop you tapping.
 
+## The longest a line can be, in points. Measuring and drawing must agree.
+const WIDE := 190.0
+
 var font: Font
 var _said: Array[Dictionary] = []
 
@@ -37,8 +40,8 @@ func _draw() -> void:
 
 ## Draws one with its tail at a point, moved to stay inside and clear of the others.
 static func draw_bubble(on: CanvasItem, f: Font, text: String, tail: Vector2, inside: Rect2, tint: int, alpha: float, taken: Array[Rect2] = []) -> Rect2:
-	var size := f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, 190.0, 14)
-	size.x = minf(size.x, 190.0) + 2.0
+	var size := f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, WIDE, 14)
+	size.x = minf(size.x, WIDE) + 2.0
 	var box := Rect2(tail + Vector2(-size.x / 2.0 - 10.0, -size.y - 24.0), size + Vector2(20, 14))
 	for other in taken:
 		if other.grow(4).intersects(box):
@@ -53,5 +56,5 @@ static func draw_bubble(on: CanvasItem, f: Font, text: String, tail: Vector2, in
 	style.set_border_width_all(3)
 	style.set_corner_radius_all(12)
 	on.draw_style_box(style, box)
-	on.draw_multiline_string(f, box.position + Vector2(10, 7 + f.get_ascent(14)), text, HORIZONTAL_ALIGNMENT_LEFT, 194.0, 14, -1, Color(Palette.INK, alpha))
+	on.draw_multiline_string(f, box.position + Vector2(10, 7 + f.get_ascent(14)), text, HORIZONTAL_ALIGNMENT_LEFT, WIDE, 14, -1, Color(Palette.INK, alpha))
 	return box

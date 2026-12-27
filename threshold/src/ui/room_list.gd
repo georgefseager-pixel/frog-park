@@ -38,7 +38,7 @@ func setup(font: Font, screen: Vector2, build: String, run: String) -> void:
 	var columns := 2 if screen.x < screen.y else 5
 	var gap := 6.0
 	var wide := minf((screen.x - gap * (columns + 1)) / columns, 190.0)
-	var rows := ceili(all.size() / float(columns)) + 1
+	var rows := ceili(all.size() / float(columns)) + 2
 	var tall := minf((screen.y - 90.0) / rows - gap, 50.0)
 	var left := (screen.x - columns * (wide + gap) + gap) / 2.0
 	var top := maxf((screen.y - rows * (tall + gap)) / 2.0, 48.0)
@@ -55,10 +55,28 @@ func setup(font: Font, screen: Vector2, build: String, run: String) -> void:
 		fresh.queue_redraw())
 	if run != "":
 		_add(run, Rect2(left, top, half, tall), func() -> void: chosen.emit("")).fill = Palette.GO.darkened(0.35)
+	top += tall + gap
+	var third := (half * 2.0 - gap) / 3.0
+	_add_switch("Sound", Rect2(left, top, third, tall), func() -> bool: return Sounds.sound_on, Sounds.set_sound)
+	_add_switch("Music", Rect2(left + third + gap, top, third, tall), func() -> bool: return Sounds.music_on, Sounds.set_music)
+	_add_switch("Hints", Rect2(left + (third + gap) * 2.0, top, third, tall), Guide.is_on, Guide.turn)
 	top += tall + gap * 3.0
 	for n in all.size():
 		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(all[n]))
 		_add(data["name"], Rect2(left + (n % columns) * (wide + gap), top + (n / columns) * (tall + gap), wide, tall), func() -> void: chosen.emit(all[n]))
+
+
+## Something that is either on or off. The menu stays open.
+func _add_switch(what: String, box: Rect2, is_on: Callable, turn: Callable) -> void:
+	var b := _add("", box, Callable())
+	var show_it := func() -> void:
+		b.label = "%s %s" % [what, "on" if is_on.call() else "off"]
+		b.accent = Palette.PAPER if is_on.call() else Color(Palette.PAPER, 0.45)
+		b.queue_redraw()
+	b.pressed.connect(func() -> void:
+		turn.call(not is_on.call())
+		show_it.call())
+	show_it.call()
 
 
 func _add(words: String, box: Rect2, act: Callable) -> PadButton:

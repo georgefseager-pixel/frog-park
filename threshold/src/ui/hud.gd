@@ -88,6 +88,7 @@ func setup(s: Session, p: Planner, f: Font, build: String) -> void:
 	_title = _button("room", &"", session.map.title, "room", func() -> void: rooms_pressed.emit())
 	_title.note = "build " + build
 	_go = _button("go", &"go", "Go", "go", func() -> void: go_pressed.emit())
+	_go.hears = ""
 	_undo = _button("undo", &"undo", "", "undo", func() -> void: undo_pressed.emit())
 	_map = _button("map", &"map", "", "map", func() -> void: map_pressed.emit())
 	_again = _button("again", &"again", "", "again", func() -> void: again_pressed.emit())
@@ -96,6 +97,8 @@ func setup(s: Session, p: Planner, f: Font, build: String) -> void:
 	_down = _button("down", &"stairs", "Go down", "stairs", func() -> void: down_pressed.emit())
 	_box = _button("box", &"box", "Open the box", "box", func() -> void: box_pressed.emit())
 	_box.fill = Palette.PAUSE
+	_box.hears = ""
+	_down.hears = "stairs"
 	_box.accent = Palette.INK
 	_sheet = _button("sheet", &"cards", "", "sheet", func() -> void: sheet_pressed.emit())
 	_down.fill = Palette.GO
@@ -103,10 +106,12 @@ func setup(s: Session, p: Planner, f: Font, build: String) -> void:
 	for sig in Waypoint.SIGNALS:
 		var b := _button("signal%d" % sig, SIGNAL_ICONS[sig], SIGNAL_NAMES[sig], "signal", func() -> void: signal_pressed.emit(sig))
 		b.accent = Palette.SIGNALS[sig]
+		b.hears = "signal"
 		_signals.append(b)
 	for n in session.world.heroes.size():
 		var b := _button("chip%d" % n, &"", "", "chip", func() -> void: chip_pressed.emit(n))
 		b.painter = _paint_chip.bind(n)
+		b.painter_key = _chip_key.bind(n)
 		_chips.append(b)
 	for m in MOVES.size():
 		_moves.append(_button("move%d" % m, &"", MOVES[m], MOVES[m].to_lower(), func() -> void: _edit(session.orders.set_move.bind(m))))
@@ -161,6 +166,16 @@ func say(text: String, seconds: float = 0.0) -> void:
 	_bubble.visible = true
 	_bubble_until = Time.get_ticks_msec() + int((seconds if seconds > 0.0 else Tuning.f("view", "hint_seconds")) * 1000.0)
 	_place_bubble()
+
+
+func is_saying() -> bool:
+	return _bubble.visible
+
+
+## Where a button is, or nothing if it isn't showing.
+func rect_of(key: String) -> Rect2:
+	var c := _named.get(key) as Control
+	return Rect2(c.position, c.size) if c != null and c.is_visible_in_tree() else Rect2()
 
 
 func hush() -> void:
@@ -375,7 +390,9 @@ func _refresh() -> void:
 		var all := world.needing(sig)
 		_signals[sig].disabled = now == 0
 		_signals[sig].pulse = now > 0 and now == all
-		_signals[sig].note = "%d/%d" % [now, all] if all > 0 else ""
+		# Charges on doors go off with the signal too, but the number is how many people are ready.
+		var charges := world.door_charge.count(sig)
+		_signals[sig].note = "%d/%d" % [now - charges, all - charges] if all > charges else ""
 	for n in _chips.size():
 		_chips[n].picked = planner.hero == n
 		_chips[n].disabled = not world.heroes[n].is_alive()
@@ -395,8 +412,8 @@ func _refresh() -> void:
 	if _mode != OVER:
 		_again.label = ""
 	for key in _named:
-		if _named[key].visible:
-			_named[key].queue_redraw()
+		if _named[key].visible and _named[key] is PadButton:
+			(_named[key] as PadButton).freshen()
 	_slider.show_plan(planner.preview, planner.scrub)
 
 
@@ -474,6 +491,11 @@ func _refresh_door() -> void:
 			_acts[n].label = "On " + SIGNAL_NAMES[w.act_sig] if on else "Blast"
 	for b in _sweeps:
 		b.disabled = false
+
+
+func _chip_key(n: int) -> Array:
+	var hero := session.world.heroes[n]
+	return [hero.health, hero.max_health(), hero.is_alive(), hero.waiting_sig(), hero.plan.has_path(), hero.tint, hero.title, session.world.monsters.is_empty()]
 
 
 func _paint_chip(b: PadButton, _ink: Color, n: int) -> void:

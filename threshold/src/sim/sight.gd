@@ -105,31 +105,52 @@ static func outline(map: FloorMap, blocks: PackedByteArray, from: Vector2, facin
 	var box := Rect2(from - Vector2(far, far), Vector2(far, far) * 2.0)
 	for r in map.wall_rects:
 		if box.intersects(Rect2(r)):
-			_add_corners(angles, from, ahead, half, nudge, far, near, Rect2(r))
+			_add_corners(angles, map, blocks, from, ahead, half, nudge, far, near, Rect2(r))
 	for d in map.doors:
 		if box.intersects(Rect2(d.rect)):
-			_add_corners(angles, from, ahead, half, nudge, far, near, Rect2(d.rect))
+			_add_corners(angles, map, blocks, from, ahead, half, nudge, far, near, Rect2(d.rect))
 	angles.sort()
 	var out := PackedVector2Array([from])
-	for n in angles.size():
-		var angle := angles[n]
+	var last := -INF
+	for angle in angles:
+		# Corners that touch each other give the same line twice.
+		if angle - last < 0.00001:
+			continue
+		last = angle
 		var reach := far if angle <= half else near
 		var dir := Vector2.from_angle(ahead + angle)
 		out.append(from + dir * _cast(map, blocks, from, dir, reach))
 	return out
 
 
-static func _add_corners(angles: PackedFloat32Array, from: Vector2, ahead: float, half: float, nudge: float, far: float, near: float, r: Rect2) -> void:
+static func _add_corners(angles: PackedFloat32Array, map: FloorMap, blocks: PackedByteArray, from: Vector2, ahead: float, half: float, nudge: float, far: float, near: float, r: Rect2) -> void:
 	for p: Vector2 in [r.position, r.end, Vector2(r.end.x, r.position.y), Vector2(r.position.x, r.end.y)]:
 		var gap := p - from
+		var long := gap.length()
+		if long > far or _is_flat(map, blocks, p):
+			continue
 		var a := wrapf(gap.angle() - ahead, -half, TAU - half)
-		if gap.length() > (far if a <= half else near):
+		if a > half and long > near:
 			continue
 		angles.append(a)
 		if a - nudge > -half:
 			angles.append(a - nudge)
 		if a + nudge < half or a > half:
 			angles.append(minf(a + nudge, TAU - half))
+
+
+## Where two bits of the same straight wall meet, there's no corner to look round.
+static func _is_flat(map: FloorMap, blocks: PackedByteArray, p: Vector2) -> bool:
+	var x := int(p.x) / FloorMap.CELL
+	var y := int(p.y) / FloorMap.CELL
+	if x < 1 or y < 1 or x >= map.w or y >= map.h or x * FloorMap.CELL != int(p.x) or y * FloorMap.CELL != int(p.y):
+		return false
+	var at := y * map.w + x
+	var here := blocks[at]
+	var left := blocks[at - 1]
+	var up := blocks[at - map.w]
+	var both := blocks[at - map.w - 1]
+	return here == left and up == both or here == up and left == both
 
 
 static func _cast(map: FloorMap, blocks: PackedByteArray, from: Vector2, dir: Vector2, reach: float) -> float:

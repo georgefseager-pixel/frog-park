@@ -1,0 +1,10 @@
+[
+  {"id": "path", "point": "hero", "text": "Put your finger on somebody and draw where they should go."},
+  {"id": "go", "point": "go", "text": "Now press Go. Nobody moves until you do, so take your time."},
+  {"id": "signal", "urgent": true, "point": "signal", "text": "They're in place and waiting for you. Tap the signal and they all go at once."},
+  {"id": "door", "point": "door", "text": "Tap a door to choose how to go in: quietly, with a boot, or with a bang."},
+  {"id": "spotted", "point": "", "text": "Time stops when somebody new comes into view. Change your plans if you like, then press Go."},
+  {"id": "power", "point": "", "text": "Everybody can do something clever. Tap one of your people, then the button for it."},
+  {"id": "box", "point": "box", "text": "Every room you clear leaves a box. Tap this to open it and choose who gets the card."},
+  {"id": "stairs", "point": "stairs", "text": "That's all of them. Tap the stairs and the whole party goes there."}
+]
