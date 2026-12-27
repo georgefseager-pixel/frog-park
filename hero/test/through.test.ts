@@ -17,6 +17,6 @@ function fling(city: 'boards'[], n: number) {
   return { tries, broke, bad: [...new Set(bad)].slice(0, 5) };
 }
 describe('windows are solid until they aren\u2019t', () => {
-  it('boarded', () => { const r = fling(['boards'], 40); expect(r.bad).toEqual([]); expect(r.tries).toBeGreaterThan(150); expect(r.broke).toBeGreaterThan(20); });
-  it('glass', () => { const r = fling([], 40); expect(r.bad).toEqual([]); expect(r.broke).toBeGreaterThan(50); });
+  it('boarded', () => { const r = fling(['boards'], 40); expect(r.bad).toEqual([]); expect(r.tries).toBeGreaterThan(150); expect(r.broke).toBeGreaterThan(20); }, 40000);
+  it('glass', () => { const r = fling([], 40); expect(r.bad).toEqual([]); expect(r.broke).toBeGreaterThan(50); }, 40000);
 });

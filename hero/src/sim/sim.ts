@@ -1888,8 +1888,8 @@ export function brink(w: World, g: Guard, f = g.f): number {
 }
 /** The angles a sniper covers from where he's standing. Where you start isn't one of them. */
 export function arc(w: World, g: Guard): [number, number] {
-  const s = w.lv.start, X = (s.x - g.x) * g.f, top = brink(w, g), at = X > 0 ? Math.atan2(s.y - (g.y - 1.55), Math.max(0.1, X - 1.2)) : -9; if (at < -0.13 || at > top + 0.12) return [-0.05, Math.min(top, at > 0 ? at - 0.12 : 9)]; const lo = Math.max(-0.05, at + 0.08);
-  return top > lo + 0.12 ? [lo, top] : [Math.min(-0.05, at - 0.4), at - 0.2];
+  const s = w.lv.start, X = (s.x - g.x) * g.f, top = brink(w, g), eye = g.y - 1.55, at = X > 0 ? Math.atan2(s.y - 0.95 - eye, X) : -9, wide = 0.1 + 0.68 / Math.max(1, Math.hypot(X, s.y - eye)); // as wide as you are, from there, and a bit over
+  if (at + wide < -0.05 || at - wide > top) return [-0.05, top]; const lo = Math.max(-0.05, at + wide); return top > lo + 0.12 ? [lo, top] : [Math.min(-0.05, at - wide - 0.2), at - wide];
 }
 const aimAt = (g: Guard, x: number, y: number) => { const dx = x - g.x, dy = y - (g.y - 1.4), m = Math.hypot(dx, dy) || 1; g.adx = dx / m; g.ady = dy / m; };
 /** He picks a place with a view and stays in it. Get out of the beam and he's got nothing. Get close and he's got less. */

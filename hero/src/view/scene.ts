@@ -388,7 +388,7 @@ export class Scene {
     if (g.st === 'fight' || (g.mind > 0 && g.aimT > 0)) { const a = clamp(g.aimT / T.aimRaise, 0, 1), k = Math.max(a, g.cd > 0 ? 0.75 : 0.35), up = g.ady; p.hr = [lerp(0.34, 0.6, k), lerp(1.0, 1.36 - up * 0.45, k)]; p.hl = [lerp(0.2, 0.42, k), lerp(0.95, 1.28 - up * 0.32, k)]; }
     else if (g.st === 'search') { p.hr = [0.42, 1.12]; p.hl = [0.3, 1.08]; if (!g.moving) { const q = Math.sin(this.time * 2.6 + g.id) * 0.05; p.head = [p.head[0] + q, p.head[1]]; p.hr = [0.42, 1.12 + q]; } }
     if (g.kind === 'snipe') { // cheek on the stock, and all of him goes where the barrel goes
-      if (!g.moving || g.st === 'fight') { const a = clamp(r.arm ?? sight(g), -1.2, 1.45), c = Math.cos(a), s = Math.sin(a), dn = clamp(a, -0.6, 1.3); p.hip = [-0.06 - dn * 0.05, 0.8 - Math.max(0, dn) * 0.03]; p.neck = [0.04 + dn * 0.09, 1.3 - Math.max(0, dn) * 0.06]; p.head = [0.12 + dn * 0.12, 1.49 - Math.max(0, dn) * 0.1]; p.hr = [0.06 + 0.24 * c, 1.41 - 0.3 * s]; p.hl = [0.06 + 0.54 * c, 1.41 - 0.6 * s]; if (!g.moving) { p.fl = [-0.28, 0]; p.fr = [0.24, 0]; } } return p; }
+      if (!g.moving || g.st === 'fight') { const a = clamp(r.arm ?? sight(g), -1.2, 1.45), c = Math.cos(a), s = Math.sin(a), dn = clamp(a, -0.6, 1.3); p.hip = [-0.06 - dn * 0.05, 0.8 - Math.max(0, dn) * 0.03]; p.neck = [0.04 + dn * 0.09, 1.3 - Math.max(0, dn) * 0.06]; const nod = 0.4 + dn * 0.62; p.head = [p.neck[0] + Math.sin(nod) * 0.205, p.neck[1] + Math.cos(nod) * 0.205]; p.hr = [0.06 + 0.24 * c, 1.41 - 0.3 * s]; p.hl = [0.06 + 0.54 * c, 1.41 - 0.6 * s]; if (!g.moving) { p.fl = [-0.28, 0]; p.fr = [0.24, 0]; } } return p; }
     if (g.kind === 'shot' && g.st === 'calm') { p.hr = [0.3, 0.98]; p.hl = [0.12, 1.2]; }
     return p;
   }

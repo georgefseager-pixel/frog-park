@@ -917,6 +917,20 @@ Three passes, asked for together: art, a sweep for mechanics that don't mesh, an
 - **Weeks in progress** carry on with each old power and upgrade swapped for the new one.
 - **Fixed:** a man stunned while bending for a coin forgot about you when he came round; a black hole near the ceiling could pull a man through to the floor above; bees never left a policeman somebody else had knocked out; leaping off a pinned man.
 
+**Added in 0.35.0: places you haven't seen before**
+- **Buildings** (`src/sim/shape.ts`, `src/sim/gen.ts`, `src/view/grand.ts`). Ten shapes: slab, stepped, zig-zag, podium and tower, twins with a gap or a bridge, courtyard, arch, overhang, sunk underground, saw-tooth. Cellars, halls two and three floors high with galleries, glass roofs along the whole length, shafts, terraces. Each kind of place has its own leanings: a tower is never a bunker, a club often is.
+- **Stages.** The train (`rails.ts`), motorway (`road.ts`, `haul.ts`), funfair (`fun.ts`), docks (`quay.ts`), building site (`works.ts`), hideouts and cells (`cell.ts`) are all put together from scratch each time. Which carriages, which lorries and what's on them, which rides and whether it's on a pier, what's tied up, how far the builders have got.
+- **How alike.** Lay two of the same kind over each other, either way round, and count what matches. Closest match in 24, before and after: buildings 78% → 57%, train 88 → 68, site 94 → 79, docks 93 → 65, fair 89 → 46, motorway 64 → 54.
+- **No repeats.** The game remembers the last few of each kind and offers the least like them, and never the same kind of place twice running.
+- **Ladders** (`test/ladder.test.ts`). A stair with `ladder: true`, where there'd be one. You climb facing it, so you're drawn from behind, and slide down faster than you go up. Men use them.
+- **Talk him down** (`src/sim/said.ts`). About 300 conversations, and it remembers across calls which you've heard. *Between you and me*: the man you talked to talks to one other, and that's the end of it.
+- **Upgrades that got in each other's way** (`test/clash.test.ts`): two that share a power now do both jobs.
+- **Super** doesn't count the powers anybody could have (the Nothing ones), for winning it, keeping it or the free use.
+- **Snipers** (`brink`, `arc` in `src/sim/sim.ts`, `sight` in `src/view/scene.ts`). The rifle, the beam and the man all go by one angle. He never points it at the floor he's standing on.
+- **Motorway.** Knocked into the road is dead.
+- **The end of the tutorial.** He falls like a body and hits the pavement like one.
+- **Icon.** New one for the home screen.
+
 ### Phase 7: Look and Sound
 **Question: would someone stop scrolling for this?**
 
