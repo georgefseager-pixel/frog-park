@@ -1,6 +1,6 @@
 /** What you wear. You start in what you had lying about; the rest are earned, and none of them does anything. */
-export type LookId = 'boxer' | 'trunks' | 'goo' | 'moth' | 'knit' | 'marble' | 'collar' | 'monster' | 'dome' | 'rags' | 'steel' | 'blue' | 'orange' | 'robe' | 'fur' | 'gi' | 'gold' | 'black' | 'white' | 'violet' | 'mint' | 'red' | 'hearse' | 'hivis' | 'hat' | 'silk' | 'bobby' | 'cowboy' | 'sack' | 'bed' | 'riot' | 'pair' | 'scrubs' | 'safari' | 'clock' | 'swapped' | 'office' | 'muffs' | 'motley' | 'peace' | 'dash' | 'plaster' | 'plain' | 'match' | 'pizza' | 'bowls' | 'mac' | 'ref' | 'blind' | 'cardy' | 'devil' | 'half' | 'bell' | 'mop' | 'splendid';
-export type Shape = 'bowler' | 'topper' | 'cap' | 'hard' | 'dial' | 'parting' | 'muff' | 'helmet' | 'ranch' | 'nightcap' | 'bag' | 'riot' | 'surgery' | 'jester' | 'daisies' | 'wings' | 'wraps' | 'bobble' | 'quiff' | 'sou' | 'fold' | 'specs' | 'shade' | 'peak' | 'halo' | 'pill' | 'guard' | 'curl' | 'tar' | 'feelers' | 'cosy' | 'laurel' | 'collar' | 'shaggy' | 'dome';
+export type LookId = 'boxer' | 'trunks' | 'goo' | 'moth' | 'knit' | 'marble' | 'collar' | 'monster' | 'dome' | 'rags' | 'steel' | 'blue' | 'orange' | 'robe' | 'fur' | 'gi' | 'gold' | 'black' | 'white' | 'violet' | 'mint' | 'red' | 'hearse' | 'hivis' | 'hat' | 'silk' | 'bobby' | 'cowboy' | 'sack' | 'bed' | 'riot' | 'pair' | 'scrubs' | 'safari' | 'clock' | 'swapped' | 'office' | 'muffs' | 'motley' | 'peace' | 'dash' | 'plaster' | 'plain' | 'match' | 'pizza' | 'bowls' | 'mac' | 'ref' | 'blind' | 'cardy' | 'devil' | 'half' | 'bell' | 'mop' | 'splendid' | 'party' | 'diver' | 'offpeak' | 'cone';
+export type Shape = 'bowler' | 'topper' | 'cap' | 'hard' | 'dial' | 'parting' | 'muff' | 'helmet' | 'ranch' | 'nightcap' | 'bag' | 'riot' | 'surgery' | 'jester' | 'daisies' | 'wings' | 'wraps' | 'bobble' | 'quiff' | 'sou' | 'fold' | 'specs' | 'shade' | 'peak' | 'halo' | 'pill' | 'guard' | 'curl' | 'tar' | 'feelers' | 'cosy' | 'laurel' | 'collar' | 'shaggy' | 'dome' | 'wig' | 'diver' | 'kepi' | 'cone';
 export type Top = 'goggles' | 'cowl' | 'hood' | 'ears' | 'horns' | 'crest' | 'antenna' | 'band' | 'visor' | Shape;
 type Pt = [number, number];
 const disc = (x: number, y: number, r: number): Pt[] => Array.from({ length: 14 }, (_, i) => [x + Math.cos(i * 0.449) * r, y + Math.sin(i * 0.449) * r]);
@@ -8,6 +8,10 @@ const disc = (x: number, y: number, r: number): Pt[] => Array.from({ length: 14 
 const plume = (x0: number, y0: number, x1: number, y1: number): ['d', Pt[]][] => { const m = Math.hypot(x1 - x0, y1 - y0), a = (x1 - x0) / m, b = (y1 - y0) / m, at = (k: number, o: number, up = 0): Pt => [x0 + a * (m * k + up) - b * o, y0 + b * (m * k + up) + a * o]; return [['d', [at(0, 0.012), at(1, 0.006), at(1, -0.006), at(0, -0.012)]], ...[0.3, 0.44, 0.58, 0.72, 0.86, 0.97].flatMap((k, i): ['d', Pt[]][] => { const r = [0.05, 0.075, 0.08, 0.07, 0.05, 0.028][i]; return [1, -1].map((s) => ['d', [at(k, 0), at(k, s * r, 0.035), at(k + 0.05, 0, 0.004)]] as ['d', Pt[]]); })]; };
 /** Hats, as outlines around a head at 0,0: forwards, then up, in metres. c, d and s are the cape, its shade and the suit. */
 export const HATS: Record<Shape, ['c' | 'd' | 's' | number, Pt[]][]> = {
+  wig: [['d', disc(-0.15, -0.07, 0.075)], ['c', disc(-0.17, 0.03, 0.095)], ['c', disc(-0.1, 0.13, 0.095)], ['d', disc(0.0, 0.18, 0.08)], ['c', disc(0.09, 0.14, 0.07)], [0x2a6ae0, [[-0.02, 0.21], [0.02, 0.42], [0.1, 0.2]]], [0xffd34d, disc(0.02, 0.42, 0.035)]],
+  diver: [['c', disc(0.0, 0.03, 0.225)], ['d', [[-0.2, -0.2], [0.2, -0.2], [0.23, -0.13], [-0.23, -0.13]]], [0x5a3a14, disc(0.1, 0.03, 0.115)], [0x9fe6ff, disc(0.105, 0.03, 0.088)], [0xe9fbff, [[0.06, 0.08], [0.1, 0.1], [0.14, 0.02], [0.11, 0.0]]], [0x5a3a14, disc(-0.09, 0.05, 0.055)], [0x7fc4dc, disc(-0.09, 0.05, 0.036)], ['d', [[-0.05, 0.24], [0.05, 0.24], [0.05, 0.3], [-0.05, 0.3]]]],
+  kepi: [['c', [[-0.14, 0.05], [-0.16, 0.25], [0.12, 0.27], [0.15, 0.06]]], [0xd0323f, [[-0.142, 0.06], [0.15, 0.07], [0.147, 0.115], [-0.147, 0.105]]], ['d', [[0.03, 0.03], [0.27, -0.01], [0.24, 0.07], [0.05, 0.08]]], [0xffd34d, disc(0.075, 0.185, 0.035)]],
+  cone: [['c', [[-0.16, 0.06], [-0.045, 0.5], [0.045, 0.5], [0.16, 0.06]]], [0xffffff, [[-0.12, 0.21], [-0.08, 0.35], [0.08, 0.35], [0.12, 0.21]]], ['c', [[-0.24, 0.05], [0.24, 0.05], [0.24, 0.1], [-0.24, 0.1]]]],
   bowler: [['c', [[-0.13, 0.08], [-0.12, 0.2], [-0.05, 0.26], [0.05, 0.26], [0.12, 0.2], [0.13, 0.08]]], ['d', [[-0.2, 0.07], [0.21, 0.07], [0.21, 0.11], [-0.2, 0.11]]]],
   topper: [['c', [[-0.12, 0.08], [-0.14, 0.38], [0.14, 0.38], [0.12, 0.08]]], ['d', [[-0.12, 0.11], [0.12, 0.11], [0.125, 0.17], [-0.125, 0.17]]], ['c', [[-0.21, 0.07], [0.21, 0.07], [0.21, 0.11], [-0.21, 0.11]]]],
   cap: [['c', [[-0.14, 0.05], [-0.14, 0.16], [-0.02, 0.21], [0.11, 0.17], [0.14, 0.09]]], ['d', [[0.04, 0.05], [0.27, 0.05], [0.25, 0.1], [0.06, 0.1]]]],
@@ -103,10 +107,14 @@ export const LOOKS: Record<LookId, Look> = {
   collar: { name: 'We meet at last', top: 'collar', cape: p(0x15161e, 0x2b2d3a), shade: p(0x6a0c18, 0xd8182e), suit: p(0x2e323e, 0x616a80), body: p(0x363b48, 0x78829a) },
   monster: { name: 'Wardrobe malfunction', top: 'shaggy', cape: p(0x54205a, 0xd05ae0), shade: p(0x7a5a10, 0xffd34d), suit: p(0x125a50, 0x2fc0a4), body: p(0x176a5e, 0x48d8ba), stripe: true, short: 0.7 },
   dome: { name: 'Twelve tons', top: 'dome', cape: p(0x6a2c0c, 0xe8702a), shade: p(0x3a4050, 0x9aa3b8), suit: p(0x1e212a, 0x474d5c), body: p(0x262a35, 0x5a6174), short: 0.8 },
+  party: { name: 'Available for parties', top: 'wig', cape: p(0x7a1a14, 0xff4a3a), shade: p(0x6a1a50, 0xff8ac0), suit: p(0x0f5a5a, 0x2fc4bc), body: p(0x7a6408, 0xffe14a), glove: p(0x5c6070, 0xffffff), stripe: true, short: 0.45 },
+  diver: { name: 'Catch of the day', top: 'diver', cape: p(0x7a5210, 0xd99a2c), shade: p(0x5a3a0c, 0xa8701c), suit: p(0x3a4a3a, 0x7a9470), body: p(0x44563f, 0x93ab82), glove: p(0x4a2e14, 0x9a6230), short: 0.3 },
+  offpeak: { name: 'Off-peak', top: 'kepi', cape: p(0x12304e, 0x24548a), shade: p(0x0c2036, 0x183a62), suit: p(0x2a2e3a, 0x4c5468), body: p(0x12304e, 0x2a5f9c), short: 0.95 },
+  cone: { name: 'Diversion', top: 'cone', cape: p(0x7a3208, 0xff6a1a), shade: p(0x5c6070, 0xf4f7ff), suit: p(0x3a3f4a, 0x757d8e), body: p(0x4a505e, 0x8f98aa), glove: p(0x7a6408, 0xffd91f), stripe: true, short: 0.6 },
   red: { name: 'Eviction', top: 'cowl', cape: p(0x7a1420, 0xff3b4e), shade: p(0x560c16, 0xb81f30), suit: p(0x23202c, 0x3f3a4e), body: p(0x2a2635, 0x4b455d) },
 };
 export const ALL_LOOKS = (Object.keys(LOOKS) as LookId[]).filter((k) => k !== 'splendid');
 /** You can't see his eyes. */
-export const FACE: Top[] = ['goggles', 'visor', 'dial', 'riot', 'fold'];
+export const FACE: Top[] = ['goggles', 'visor', 'dial', 'riot', 'fold', 'diver'];
 /** The one being worn. The scene reads this every frame. */
 export const worn = { id: 'rags' as LookId };

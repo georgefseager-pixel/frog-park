@@ -1,6 +1,7 @@
+import type { FoeId } from './foes';
 import { Builder, deal, H, WALL, type Level, type Span, type Stair } from './level';
 /** The shape of a building: where there's inside, what's left open, how you get up, and what the roof is made of. Rooms and people come after. */
-export type R = { (): number; in(a: number, b: number): number; of<X>(l: readonly X[]): X; yes(p: number): boolean };
+export type R = { /** Whose place it is, if it's a villain's. */ foe?: FoeId; /** Wants turning round once it's furnished. */ half?: boolean; (): number; in(a: number, b: number): number; of<X>(l: readonly X[]): X; yes(p: number): boolean };
 export type Gap = [number, number];
 /** A space more than one floor high. `x0`, `x1`: where its walls stand. `shelves`: what floor there is in it, above the bottom. */
 export interface Hall { f0: number; f1: number; x0: number; x1: number; shelves: { f: number; x0: number; x1: number }[]; shaft?: boolean }

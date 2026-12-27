@@ -917,6 +917,27 @@ Three passes, asked for together: art, a sweep for mechanics that don't mesh, an
 - **Weeks in progress** carry on with each old power and upgrade swapped for the new one.
 - **Fixed:** a man stunned while bending for a coin forgot about you when he came round; a black hole near the ceiling could pull a man through to the floor above; bees never left a policeman somebody else had knocked out; leaping off a pinned man.
 
+**Added in 0.36.0: every villain's place has a rule of its own**
+
+(`src/sim/lair.ts` for the rules, `src/view/lairs.ts` for the drawing.) `dress()` furnishes the level once it's laid out and says no if it won't fit, so the generator tries again. `house()` runs every tick from `villainy()`. Their men wear their colours (`crewWear`), over the outline of whatever sort they are.
+
+| Villain | Where | What's different |
+| --- | --- | --- |
+| Landlord | Eden Tower | As before |
+| Proctor Twins | Two towers and a bridge | Men go about in pairs. Drop one and the other comes and gets him up |
+| Doctor Again | Hospital | Three more in bed. Each time one goes down, one gets up |
+| The Major | Lodge | Bear traps. Hold you 1.3 seconds, no wound. Knock out any man you throw in one |
+| Overtime | Clock museum | A pendulum across the big hall. Throws you, knocks men out. The clock strikes every 30 seconds and covers noise |
+| Switch | Depot | Every 15 seconds she swaps you with one of her men. Be off your feet and it misses |
+| Everyman | Offices, all the same | A photocopier prints another every 18 seconds, up to four, until it's broken or the power's off |
+| Hush | Bank | Inside walls are glass and the doors are gone |
+| Chuckles | Funfair | Throws bouncing bombs. Run into one to kick it. Balloons of laughing gas stop men fighting |
+| The Whaler | Docks | Harpoon reels you in. Hits whoever's in the way. Leap to get off. Searchlight outdoors |
+| Ticket Inspector | Train | Emergency brakes every 19 seconds. Everyone standing falls over |
+| The Foreman | Building site | Wrecking ball through your floor every 14 seconds. Hits him too |
+
+The last four give a costume and a milestone but no power.
+
 **Added in 0.35.0: places you haven't seen before**
 - **Buildings** (`src/sim/shape.ts`, `src/sim/gen.ts`, `src/view/grand.ts`). Ten shapes: slab, stepped, zig-zag, podium and tower, twins with a gap or a bridge, courtyard, arch, overhang, sunk underground, saw-tooth. Cellars, halls two and three floors high with galleries, glass roofs along the whole length, shafts, terraces. Each kind of place has its own leanings: a tower is never a bunker, a club often is.
 - **Stages.** The train (`rails.ts`), motorway (`road.ts`, `haul.ts`), funfair (`fun.ts`), docks (`quay.ts`), building site (`works.ts`), hideouts and cells (`cell.ts`) are all put together from scratch each time. Which carriages, which lorries and what's on them, which rides and whether it's on a pier, what's tied up, how far the builders have got.

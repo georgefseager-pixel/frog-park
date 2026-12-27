@@ -19,7 +19,7 @@ export interface Haunt { x0: number; x1: number; y0: number; y1: number; room: n
 /** A trapdoor: how long it's been open, how many more times it'll go off, who's on it and who's been had. */
 export interface Trap { x: number; y: number; t: number; n: number; ids: number[]; hosts: number[]; ate: number[]; /** It came up through the floor of a puddle. */ pool?: boolean }
 /** Twelve tons, on the end of a chain: where from, how far, which way, and what it's up to: 0 on its way, 1 in, 2 there, 3 out. */
-export interface Ball { x: number; y: number; x0: number; X: number; d: number; ph: 0 | 1 | 2 | 3; t: number }
+export interface Ball { x: number; y: number; x0: number; X: number; d: number; ph: 0 | 1 | 2 | 3; t: number; /** Somebody else's idea. */ his?: boolean }
 const nope = (w: World) => fx(w, 'empty', w.hero.x, w.hero.y - 1);
 const one = <X>(l: readonly X[], n: number) => l[Math.abs(Math.floor(n)) % l.length];
 /** Nothing between them but a door, if that. */
@@ -184,8 +184,8 @@ function stepBall(w: World) {
   const x0 = Math.min(cx, b.x) - R, x1 = Math.max(cx, b.x) + R, hard = b.ph === 1, V = [h.vx, h.vy, h.mighty, h.up];
   for (const s of w.lv.solids.filter((q) => q.k === 'wall' && q.x0 < x1 && q.x1 > x0 && q.y0 < y - 0.02 && q.y1 > y - 2.2)) { h.vx = go * 9; h.vy = 0; knockThrough(w, { x: (s.x0 + s.x1) / 2, y, vx: 0, vy: 0 }, s, false); } [h.vx, h.vy, h.mighty, h.up] = V;
   w.lv.panes.forEach((p, i) => { if (w.panes[i].st !== 2 && !p.flat && p.x0 < x1 && p.x1 > x0 && p.y0 < y - 0.4 && p.y1 > y - 2.2) breakPane(w, i, p.x0, y - 1.3, go * 11, -1); }); w.lv.doors.forEach((d, i) => { if (!w.doors[i].open && Math.abs(d.y - y) < 0.5 && d.x < x1 && d.x > x0) { openDoor(w, i, go, 0); w.stats.burst++; fx(w, 'burst', d.x, d.y - 1.1, go); } });
-  if (hard) for (const q of things(w.lv)) if (whole(w, q) && q.x0 < x1 && q.x1 > x0 && q.y0 < y - 0.4 && q.y1 > y - 2.2) harm(w, q, 9, go * 13, -4, true);
-  for (const g of w.guards) if (upright(g) && !g.risen && g.gone <= 0 && g.nook === -1 && g.flat <= 0 && g.x > x0 - 0.2 && g.x < x1 + 0.2 && g.y > y - 1.9 && g.y < y + 0.6) { if (fair(w, g)) { fx(w, 'pounce', g.x, g.y - 1, v, g.id); ram(w, g, go * (hard ? 15 : 8), -4.5); } }
+  if (hard) for (const q of things(w.lv)) if (whole(w, q) && q.x0 < x1 && q.x1 > x0 && q.y0 < y - 0.4 && q.y1 > y - 2.2) harm(w, q, 9, go * 13, -4, !b.his);
+  for (const g of w.guards) if (upright(g) && !g.risen && g.gone <= 0 && g.nook === -1 && g.flat <= 0 && g.x > x0 - 0.2 && g.x < x1 + 0.2 && g.y > y - 1.9 && g.y < y + 0.6) { if (fair(w, g)) { fx(w, 'pounce', g.x, g.y - 1, v, g.id); if (b.his) { if (h.g === g.id) letGo(w); knockOut(w, g, false, false); if (down(g)) launch(g, go * (hard ? 15 : 8), -4.5); } else ram(w, g, go * (hard ? 15 : 8), -4.5); } }
   for (const q of w.hostages) if ((q.st === 'held' || q.st === 'free') && q.x > x0 && q.x < x1 && q.y > y - 1.6 && q.y < y + 0.6 && !(q.st === 'free' && q.hide)) { q.vx = go * 7; w.stats.oops++; killHostage(w, q); }
   if (b.ph === 1 && h.tow !== 2 && has(w, 'x.lift') && !['dead', 'bound', 'mantle'].includes(h.st) && h.x > x0 - 0.2 && h.x < x1 + 0.2 && h.y > y - 1.9 && h.y - h.h < y - 0.45 && h.nook < 0 && h.seat < 0 && h.mount < 0) { if (h.g >= 0) letGo(w); h.stair = -1; h.pipe = -1; h.st = 'zip'; h.tow = 2; h.t = 0; h.inv = Math.max(h.inv, 0.5); h.leapt = false; h.box = false; fx(w, 'grab', h.x, h.y - 1.4); pair(w, 'x.lift', h.x, h.y - 1); }
   if (h.st !== 'dead' && h.tow !== 2 && h.x > x0 - 0.2 && h.x < x1 + 0.2 && h.y > y - 1.9 && h.y - h.h < y - 0.45 && h.inv <= 0 && h.phase <= 0 && h.giant <= 0) { hurt(w, go); if ((h.st as string) !== 'dead') { if (h.nook >= 0) untuck(w, go); if (h.g >= 0) letGo(w); h.stair = -1; h.pipe = -1; if (h.st === 'ground') h.y -= 0.002; toAir(h); h.vx = go * 12; h.vy = -5; h.inv = Math.max(h.inv, 0.6); } }

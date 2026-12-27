@@ -1,4 +1,5 @@
 import { ALL_FOES, FOES, isFoe, type FoeId } from './foes';
+import { dress, mirrored } from './lair';
 import { isJail, lockup, snags, type Jail } from './cell';
 import { Builder, deal, H, least, LEVELS, outer, perch, WALL, walled, type Goal, type GoalKind, type GuardDef, type Kind, type Level, type Solid, type Span, type Spot } from './level';
 import { near, shape, type Gap, type Mass, type Plan, type R } from './shape';
@@ -13,8 +14,8 @@ export const PLACES: (Sort | Outside)[] = [...SORTS, ...OUTSIDE];
 /** Danger allowed for each call of the week. Mercer Street scores 8.5, the bank 10.5 and the flats 12. */
 export const BUDGET = [7, 9, 10.5, 12, 13.5, 15];
 export const WEIGHT: Record<Kind, number> = { thug: 1, gun: 1.5, look: 1.5, shot: 2, taker: 2, snipe: 2 };
-export const danger = (l: Level) => l.guards.reduce((a, g) => a + WEIGHT[g.kind], 0);
-const CODE = /^(flats|bank|depot|tower|house|museum|club|hospital|lord|twins|surgeon|major|overtime|switch|everyman|hush|cells|den|train|site|docks|fair|road)-([0-9a-z]{1,6})-([0-5])$/;
+export const danger = (l: Level) => l.guards.reduce((a, g) => a + (g.off ? 0 : WEIGHT[g.kind]), 0);
+const CODE = /^(flats|bank|depot|tower|house|museum|club|hospital|lord|twins|surgeon|major|overtime|switch|everyman|hush|clown|whaler|inspector|foreman|cells|den|train|site|docks|fair|road)-([0-9a-z]{1,6})-([0-5])$/;
 export const isCode = (s: string) => CODE.test(s);
 export const newCode = (sort: Sort | FoeId | Jail | Outside, step: number, rnd: () => number) => `${sort}-${Math.floor(rnd() * 36 ** 4).toString(36).padStart(4, '0')}-${Math.max(0, Math.min(BUDGET.length - 1, step))}`;
 /** Any building, hand-made or not, by its id. */
@@ -39,9 +40,9 @@ function rifles(l: Level, seed: number, step: number): Level {
 }
 export function generate(code: string): Level {
   const had = last.get(code); if (had) return had; const m = CODE.exec(code)!, seed = parseInt(m[2], 36), step = +m[3]; let lv: Level | null = null; if (isJail(m[1])) { for (let k = 0; k < 60; k++) { const r = dice(seed * 1213 + k * 5381 + step * 37 + (m[1] === 'den' ? 7 : 0)), q = lockup(m[1], r, step, code); if (snags((lv = r.yes(0.5) ? flip(q, q.building.x1) : q)).length === 0) break; } last.set(code, lv!); return lv!; }
-  if (isOutside(m[1])) { const kind = m[1]; for (let k = 0; k < 80; k++) { const r = dice(seed * 1409 + k * 6607 + step * 41 + OUTSIDE.indexOf(kind) * 90011), q = outdoors(kind, r, step, code); if (flaws((lv = r.yes(0.5) && kind !== 'road' ? flip(q, q.building.x1) : q)).length === 0 && waysIn(lv, WAYS[kind] ?? 3).size >= (WAYS[kind] ?? 3)) break; } if (last.size > 40) last.clear(); last.set(code, rifles(lv!, seed, step)); return lv!; }
-  for (let k = 0; k < 60; k++) { const q = draft(isFoe(m[1]) ? FOES[m[1]].home : (m[1] as Sort), dice(seed * 977 + k * 7919 + step * 31 + (isFoe(m[1]) ? 8 + ALL_FOES.indexOf(m[1]) : SORTS.indexOf(m[1] as Sort)) * 104729), step, code, isFoe(m[1]) ? m[1] : undefined); lv = q; if (!faults(q).length && waysIn(q, 3).size >= 3) break; }
-  if (last.size > 40) last.clear(); last.set(code, isFoe(m[1]) ? lv! : rifles(lv!, seed, step)); return lv!;
+  const v = isFoe(m[1]) ? m[1] : undefined, home = v ? FOES[v].home : m[1]; if (isOutside(home)) { const kind = home; for (let k = 0; k < 80; k++) { const r = dice(seed * 1409 + k * 6607 + step * 41 + (OUTSIDE.indexOf(kind) + (v ? 5 : 0)) * 90011); r.foe = v; const q = outdoors(kind, r, step, code); if (v && !dress(q, v, r)) { lv ??= q; continue; } if (flaws((lv = r.yes(0.5) && kind !== 'road' ? flip(q, q.building.x1) : q)).length === 0 && waysIn(lv, WAYS[kind] ?? 3).size >= (WAYS[kind] ?? 3)) break; } if (last.size > 40) last.clear(); last.set(code, v ? lv! : rifles(lv!, seed, step)); return lv!; }
+  for (let k = 0; k < 90; k++) { const r = dice(seed * 977 + k * 7919 + step * 31 + (v ? 8 + ALL_FOES.indexOf(v) : SORTS.indexOf(m[1] as Sort)) * 104729), q = draft(home as Sort, r, step, code, v); if (v && !dress(q, v, r)) { lv ??= q; continue; } lv = r.half ? flip(q, q.building.x1) : q; if (!faults(q).length && waysIn(q, 3).size >= 3) break; }
+  if (last.size > 40) last.clear(); last.set(code, v ? lv! : rifles(lv!, seed, step)); return lv!;
 }
 
 const STREET = ['Larkin', 'Dorsey', 'Penhallow', 'Quill', 'Ashby', 'Marlowe', 'Tanner', 'Bellweather', 'Cutter', 'Sable', 'Finch', 'Harrow', 'Osprey', 'Vesper', 'Lantern', 'Orchard', 'Pike', 'Garnet', 'Hollis', 'Wick'];
@@ -146,13 +147,15 @@ const ONE = new Set('dino vault banquet meeting disco fire dj piano scanner opta
 const WALKIN = new Set(['Loading hall', 'Boat shed', 'Body shop', 'Emergency', 'Railway hall', 'Lobby', 'Reception', 'Entrance hall', 'Stairwell']);
 /** Nothing to work with: too few of everything, so it'll never be used. */
 const none = (code: string): Level => ({ ...LEVELS.mercer(), id: code, guards: [], rooms: [] });
+/** Mister Everyman only ever ordered the one. */
+const SAME: Deco = ['Office', 'office', 0.7, ['desk', 'whiteboard', 'plant', 'desk']];
 /** One attempt. The front door is always on the left here; half of them are flipped at the end. */
 function draft(sort: Sort, r: R, step: number, code: string, v?: FoeId): Level {
-  const b = new Builder(), D = ROOMS[sort], late = step >= 2, y = (i: number) => (i === 0 ? 0 : -i * H), P = PLANS[sort], gapR = near(r.in(5.8, 9.5)), s = shape(b, r, sort === 'lord' || !late ? P : { ...P, n: [...P.n, Math.max(...P.n)] }, (w) => near(w + gapR)), { W, n, lo, stairs } = s, rx = near(W + gapR), base = lo < 0;
+  const b = new Builder(), D = ROOMS[sort], late = step >= 2, y = (i: number) => (i === 0 ? 0 : -i * H), P = v === 'twins' ? { ...PLANS[sort], mass: ['twins' as const], n: [2, 3, 3] } : v === 'overtime' ? { ...PLANS[sort], halls: [1, 0.6], wide: [11, 20] as [number, number] } : PLANS[sort], gapR = near(r.in(5.8, 9.5)), s = shape(b, r, sort === 'lord' || !late ? P : { ...P, n: [...P.n, Math.max(...P.n)] }, (w) => near(w + gapR)), { W, n, lo, stairs } = s, rx = near(W + gapR), base = lo < 0;
   const hl = near(H * r.in(1.1, Math.min(3.3, n + 1.2))), hr = near(H * r.in(1, Math.min(3.4, n + 1.2))); b.box('out', -20, -hl, -6, 0); if (r.yes(0.35)) b.box('out', -20, near(-hl - r.in(1.4, 3.4)), -15.4, -hl); b.box('out', rx, -hr, rx + 14, 0); if (r.yes(0.35)) b.box('out', rx + 7, near(-hr - r.in(1.4, 3.6)), rx + 14, -hr);
   // ---- what each space is, and what's in it
   const areas: Area[] = [], props: Level['props'] = [], used = new Set<string>(), took: { f: number; g: Gap }[] = [];
-  const deco = (l: Deco[], room: number): Deco => { const fits = l.filter((d) => room > (SIZE[d[3][0]] ?? 0.7) * 2 + 0.7), q = fits.filter((d) => !used.has(d[0]) || d[0] === 'Flat'), d = r.of(q.length ? q : fits.length ? fits : l); used.add(d[0]); return d; };
+  const deco = (l: Deco[], room: number): Deco => { if (v === 'everyman' && l !== D.halls) return SAME; const fits = l.filter((d) => room > (SIZE[d[3][0]] ?? 0.7) * 2 + 0.7), q = fits.filter((d) => !used.has(d[0]) || d[0] === 'Flat'), d = r.of(q.length ? q : fits.length ? fits : l); used.add(d[0]); return d; };
   const put = (k: string, f: number, x0: number, x1: number, sw: number, bar: Gap[], up = f): boolean => { const h = SIZE[k] ?? 0.65, over = HIGH.has(k) || k === 'column'; if (x1 - x0 < h * 2 + 0.5) return false; for (let t = 0; t < 18; t++) { const c = r.in(x0 + h + 0.2, x1 - h - 0.2), hit = (q: Gap, m: number) => c + h + m > q[0] && c - h - m < q[1]; if ((!over && stairs.some((q) => q.f === f && hit([Math.min(q.x0, q.x1) - 0.3, Math.max(q.x0, q.x1) + 0.3], 0))) || took.some((q) => q.f === f && hit(q.g, 0.12)) || bar.some((q) => hit(q, 0)) || Math.abs(c - sw) < h + 0.15) continue; took.push({ f, g: [c - h, c + h] }); props.push({ k, x: near(c), y: y(up) }); return true; } return false; };
   /** What the room is known for goes in first, wherever there's space; then a few more, if there's still a lot of floor. */
   const furnish = (f: number, x0: number, x1: number, sw: number, l: string[], bar: Gap[] = []) => { for (const p of l) put(p, f, x0, x1, sw, TALL.has(p) ? bar : []); const more = l.filter((p) => !ONE.has(p)); for (let k = 0; more.length && k < (x1 - x0) / 3.4 - l.length; k++) put(more[k % more.length], f, x0, x1, sw, TALL.has(more[k % more.length]) ? bar : []); };
@@ -201,12 +204,12 @@ function draft(sort: Sort, r: R, step: number, code: string, v?: FoeId): Level {
   const lv: Level = { goal, items, sort, music: sort === 'club', solids: b.solids, panes: b.panes, doors: b.doors, rooms: b.rooms, balconies: b.balconies, id: code, name, place, them: v ? FOES[v].them : THEM[sort], danger: step, brief, call: v ? FOES[v].tip : `${brief} ${tip}`.trim(), deep: -lo * H, plan: s.mark,
     stairs: stairs.map(({ x0, x1, y0, y1, ladder }) => ({ x0, x1, y0, y1, ...(ladder ? { ladder } : {}) })), spans, pipes, guards, hostages, safe: { x: -4.6, y: 0 }, exits: [{ x: -14.4, y: -hl }, r.yes(0.5) ? { x: rx + 9, y: -hr } : { x: rx - 1.4, y: 0 }], start: { x: near(-r.in(9.6, 11)), y: -hl }, bounds: { x0: -19, y0: y(n) - 13, x1: rx + 13, y1: base ? 2.6 - lo * H : 3 }, building: { x0: 0, y0: y(n), x1: W, y1: 0 }, props };
   const turned = r.yes(0.5), here = step > 0 && r.yes(aim === 'free' ? 0.65 : aim === 'bomb' ? 0.55 : aim === 'clear' && k ? 0.35 : 0); lv.police = { x: -5, here }; if (here) { lv.brief += ' Police outside.'; lv.call = lv.brief; }
-  return turned ? flip(lv, W) : lv;
+  r.half = turned && !!v && v !== 'lord'; return turned && !r.half ? flip(lv, W) : lv;
 }
 /** The same building the other way round. */
 export function flip(l: Level, W: number): Level {
   const R2 = <X extends { x0: number; x1: number }>(q: X): X => ({ ...q, x0: W - q.x1, x1: W - q.x0 }), P = <X extends { x: number }>(q: X): X => ({ ...q, x: W - q.x });
-  return { ...l, solids: l.solids.map(R2) as Solid[], panes: l.panes.map(R2), rooms: l.rooms.map((q) => ({ ...R2(q), sw: W - q.sw })), balconies: l.balconies.map(R2), spans: l.spans.map(R2), doors: l.doors.map(P), props: l.props.map(P), hostages: l.hostages.map(P), items: l.items?.map(P), exits: l.exits.map(P), safe: P(l.safe), police: l.police && P(l.police), start: P(l.start), ...(l.out ? { out: turnedOut(l.out, W) } : {}), bounds: R2(l.bounds), building: R2(l.building),
+  return { ...l, solids: l.solids.map(R2) as Solid[], panes: l.panes.map(R2), rooms: l.rooms.map((q) => ({ ...R2(q), sw: W - q.sw })), balconies: l.balconies.map(R2), spans: l.spans.map(R2), doors: l.doors.map(P), props: l.props.map(P), hostages: l.hostages.map(P), items: l.items?.map(P), exits: l.exits.map(P), safe: P(l.safe), police: l.police && P(l.police), start: P(l.start), ...(l.out ? { out: turnedOut(l.out, W) } : {}), ...(l.lair ? { lair: mirrored(l.lair, W) } : {}), bounds: R2(l.bounds), building: R2(l.building),
     stairs: l.stairs.map((s) => ({ ...s, x0: W - s.x0, x1: W - s.x1 })), pipes: l.pipes.map((p) => ({ ...P(p), side: -p.side })), guards: l.guards.map((g) => ({ ...P(g), f: -g.f, a: W - g.b, b: W - g.a })) };
 }
 /** Everything wrong with a building that can be told just by looking. Nothing with a fault is ever used. */
@@ -216,7 +219,7 @@ export function faults(l: Level): string[] {
   l.spans.forEach((s, i) => { if (!seen.has(i) && l.rooms.some((q) => walled(q) && q.y1 > s.y - 0.1 && q.y0 < s.y - 0.5 && (s.x0 + s.x1) / 2 > q.x0 && (s.x0 + s.x1) / 2 < q.x1)) out.push('a floor you can\u2019t walk to'); });
   for (const g of l.guards) { if (!seen.has(at(g.x, g.y))) out.push('a man you can\u2019t reach'); if (g.b - g.a < 1.4 || at(g.a, g.y) !== at(g.b, g.y)) out.push('a beat that can\u2019t be walked'); if (Math.hypot(g.x - l.start.x, g.y - l.start.y) < 9.8 || Math.min(Math.abs(g.a - l.start.x), Math.abs(g.b - l.start.x)) < 9.6) out.push('start in view'); }
   for (const h of l.hostages) if (!seen.has(at(h.x, h.y))) out.push('a hostage who can\u2019t leave');
-  for (const h of l.items ?? []) if (!seen.has(at(h.x, h.y))) out.push('a job you can\u2019t reach'); { const k = l.goal?.k, n = l.items?.length ?? 0; if ((k === 'steal' && n !== 1) || (k === 'bomb' && n < 2) || (k === 'lord' && l.goal!.v !== 'lord' && (l.goal!.boss === undefined || (l.goal!.v === 'twins' && l.goal!.two === undefined) || (l.goal!.v === 'everyman' && l.guards.filter((g) => g.fake).length < 3))) || (l.goal?.v === 'lord' && (n !== 3 || l.goal!.boss === undefined || new Set(l.items!.map((q) => q.y)).size < 3 || l.items!.some((q) => q.y <= l.guards[l.goal!.boss!].y))) || (k === 'boss' && l.goal!.boss === undefined) || (k === 'free' && !l.hostages.length)) out.push('nothing to do'); }
+  for (const h of l.items ?? []) if (!seen.has(at(h.x, h.y))) out.push('a job you can\u2019t reach'); { const k = l.goal?.k, n = l.items?.length ?? 0; if ((k === 'steal' && n !== 1) || (k === 'bomb' && n < 2) || (k === 'lord' && l.goal!.v !== 'lord' && (l.goal!.boss === undefined || (l.goal!.v === 'twins' && l.goal!.two === undefined) || (l.goal!.v === 'everyman' && l.guards.filter((g) => g.fake && !g.off).length < 3))) || (l.goal?.v === 'lord' && (n !== 3 || l.goal!.boss === undefined || new Set(l.items!.map((q) => q.y)).size < 3 || l.items!.some((q) => q.y <= l.guards[l.goal!.boss!].y))) || (k === 'boss' && l.goal!.boss === undefined) || (k === 'free' && !l.hostages.length)) out.push('nothing to do'); }
   l.rooms.forEach((a, i) => l.rooms.forEach((b, k) => { if (k > i && Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.05 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0.05) out.push('two rooms in one place'); })); // each patch of floor answers to one switch
   for (const s of l.stairs) for (const d of l.doors) if (Math.abs(d.y - s.y0) < 0.1 && Math.abs(d.x - s.x0) < 0.6) out.push('stairs in a doorway'); else if (Math.abs(d.y - s.y1) < 0.1 && Math.abs(d.x - s.x1) < 0.6) out.push('stairs in a doorway');
   const ways = l.panes.filter((p) => p.flat || outer(l.rooms, p)).length + l.balconies.length; if (ways < 3) out.push('too few ways in'); if (!streetWay(l, -1) || !streetWay(l, 1)) out.push('no way back in from the street');

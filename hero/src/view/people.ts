@@ -15,6 +15,8 @@ export class Pin {
   constructor(private g: Graphics, private at: At, private tint: Tint = same, private a = 1, private s = S, private rear = false) {}
   p(c: number, ...q: number[]) { if (this.rear && !showsBehind(Math.min(...q.filter((_, i) => i % 2 === 0)), Math.max(...q.filter((_, i) => i % 2 === 1)))) return this; const l: number[] = []; for (let i = 0; i < q.length; i += 2) l.push(...this.at(q[i], q[i + 1])); this.g.poly(l).fill({ color: this.tint(c), alpha: this.a }); return this; }
   l(w: number, c: number, ...q: number[]) { if (this.rear && !showsBehind(Math.min(...q.filter((_, i) => i % 2 === 0)), Math.max(...q.filter((_, i) => i % 2 === 1)))) return this; this.g.moveTo(...this.at(q[0], q[1])); for (let i = 2; i < q.length; i += 2) this.g.lineTo(...this.at(q[i], q[i + 1])); this.g.stroke({ width: w * this.s, color: this.tint(c), alpha: this.a, cap: 'round', join: 'round' }); return this; }
+  /** The same thing in his colours. */
+  dyed(c: number, k: number) { const f = this.tint; return new Pin(this.g, this.at, (q) => f(mix(q, c, k)), this.a, this.s, this.rear); }
   c(u: number, v: number, r: number, c: number, a = 1) { if (this.rear && u > -0.03) return this; this.g.circle(...this.at(u, v), r * this.s).fill({ color: this.tint(c), alpha: a * this.a }); return this; }
   o(u: number, v: number, r: number, w: number, c: number) { if (this.rear && u > -0.03) return this; this.g.circle(...this.at(u, v), r * this.s).stroke({ width: w * this.s, color: this.tint(c), alpha: this.a }); return this; }
 }
@@ -175,11 +177,58 @@ const FOE: Record<FoeId, Outfit> = {
     under: (q) => q.p(0xf1f2f8, 0.0, 0.03, 0.1, 0.09, 0.125, 0.0, 0.06, 0.05).p(0x4a3672, -0.215, -0.16, -0.21, 0.12, -0.08, 0.26, 0.1, 0.235, 0.165, 0.08, 0.07, 0.1, -0.03, 0.055, -0.07, -0.16).p(0x6a50a0, -0.18, 0.1, -0.075, 0.23, 0.07, 0.21, -0.02, 0.17, -0.11, 0.08),
     chest: (c) => { c.p(0x33244f, -0.17, 1.04, 0.1, 1.04, 0.05, 0.7, -0.17, 0.62).c(0.05, 0.92, 0.03, 0xc9a6ff).p(0x33244f, 0.13, 1.0, 0.17, 1.0, 0.17, 0.0, 0.13, 0.0); }, face: (q) => q.p(0x17102a, -0.06, -0.025, 0.05, -0.03, 0.165, -0.026, 0.15, -0.08, 0.1, -0.145, -0.03, -0.13).l(0.014, 0xc9a6ff, 0.075, -0.06, 0.125, -0.06),
   },
+  clown: {
+    skin: wear({ top: 0xffd91f, sleeve: 0x2a9ae0, leg: 0xe8323f, boot: 0xff6a1a, tone: 0xf6f3ee, bulk: 1.35, hand: 0xffffff }), hair: 0xff5a1f, coat: 0.22,
+    hat: (q) => q.p(0x7a3ac0, -0.1, 0.17, -0.09, 0.36, 0.07, 0.36, 0.08, 0.17).p(0xffd34d, -0.1, 0.18, 0.08, 0.18, 0.08, 0.215, -0.1, 0.215).p(0x7a3ac0, -0.16, 0.15, 0.14, 0.15, 0.14, 0.18, -0.16, 0.18).l(0.012, 0x3f8f5a, 0.06, 0.34, 0.12, 0.46).c(0.13, 0.48, 0.035, 0xff8ac0).c(0.13, 0.48, 0.014, GOLD),
+    under: (q) => { q.c(-0.17, -0.05, 0.075, 0xff5a1f).c(-0.18, 0.05, 0.09, 0xff7a2a).c(-0.1, 0.12, 0.075, 0xff5a1f).c(0.06, 0.12, 0.05, 0xff7a2a); }, chest: (c) => { c.p(WHITE, -0.21, 1.08, -0.12, 0.88, -0.05, 1.0, 0.02, 0.86, 0.09, 0.98, 0.15, 0.85, 0.23, 1.04); for (const [u, v, k] of [[0.08, 0.66, RED], [0.1, 0.44, 0x2a6ae0], [0.09, 0.22, 0x2fae5a]]) c.c(u, v, 0.034, k); },
+    face: (q, _i, _t, m) => { q.p(0x2a6ae0, 0.05, 0.1, 0.09, 0.045, 0.1, 0.105).p(RED, 0.035, -0.045, 0.14, -0.04, 0.13, -0.1, 0.06, -0.105); q.l(0.014, m === 'dead' || m === 'out' ? 0x6a1a1c : 0xffffff, 0.055, -0.07, 0.122, -0.066).c(0.155, -0.012, 0.042, 0xff2f3a).c(0.142, 0.002, 0.012, 0xffb0b4); },
+  },
+  whaler: {
+    skin: wear({ top: 0x2c4a5e, sleeve: 0x24404f, leg: 0x4a4436, boot: 0x1f2a2a, tone: 0xc98f6d, bulk: 1.45, hand: 0x5a3a22 }), hair: 0xc9ccd2, coat: 0.62,
+    hat: (q) => q.p(0x1c2c3a, -0.16, 0.05, -0.17, 0.15, -0.05, 0.215, 0.1, 0.2, 0.17, 0.12, 0.15, 0.05).p(0x0e1822, 0.03, 0.035, 0.24, 0.02, 0.22, 0.07, 0.06, 0.085).c(0.06, 0.13, 0.034, GOLD).l(0.012, 0x0e1822, 0.06, 0.155, 0.06, 0.105).l(0.012, 0x0e1822, 0.04, 0.115, 0.08, 0.115),
+    under: (q) => hair.tufts(q, 0xc9ccd2), chest: (c) => { c.p(0xe8dfc8, -0.06, 1.05, 0.15, 1.02, 0.17, 0.2, 0.02, 0.2); for (const v of [0.86, 0.68, 0.5, 0.32]) c.l(0.012, 0xc4b894, 0.0, v, 0.17, v); lapel(c, 0x1b3040); c.l(0.055, 0xb08a4a, -0.15, 0.95, 0.12, 0.1).l(0.012, 0x7a5a2a, -0.13, 0.88, 0.1, 0.16); belt(c, 0x3a2414, 0xd9a736); },
+    face: (q) => { beard(q, 0xc9ccd2, 0.09); moustache(q, 0xe2e4ea, 0.03); q.l(0.012, 0x14161f, -0.09, 0.09, 0.05, 0.02).p(0x14161f, 0.045, 0.04, 0.12, 0.036, 0.112, -0.015, 0.055, -0.015); q.l(0.028, 0xe9e2d2, 0.12, -0.075, 0.2, -0.09).p(0xe9e2d2, 0.18, -0.12, 0.24, -0.11, 0.235, -0.05, 0.19, -0.05); },
+  },
+  inspector: {
+    skin: wear({ top: 0x1f2f52, sleeve: 0x182644, leg: 0x141c30, boot: 0x0e1018, tone: 0xe8c4a8, bulk: 1.05, hand: 0xf1ede2 }), hair: 0x4a4038, coat: 0.44,
+    hat: (q) => q.p(0x1f2f52, -0.14, 0.05, -0.17, 0.26, 0.14, 0.275, 0.15, 0.06).p(RED, -0.143, 0.06, 0.152, 0.068, 0.15, 0.115, -0.148, 0.105).p(0x0b0f1a, 0.03, 0.03, 0.26, -0.005, 0.235, 0.055, 0.06, 0.08).c(0.085, 0.19, 0.034, GOLD).c(0.085, 0.19, 0.016, RED),
+    under: (q) => hair.slick(q, 0x4a4038), chest: (c) => { shirt(c, RED); lapel(c, 0x141f3a); for (const v of [0.66, 0.46, 0.26]) c.c(0.05, v, 0.017, GOLD).c(0.15, v, 0.017, GOLD); c.l(0.032, 0x6a4424, -0.16, 0.98, 0.12, 0.16).p(0x6a4424, -0.17, 0.22, -0.03, 0.22, -0.03, -0.1, -0.17, -0.1).p(0xf4f1e8, -0.13, 0.86, -0.04, 0.86, -0.04, 0.74, -0.13, 0.74).l(0.01, INK, -0.115, 0.8, -0.055, 0.8); },
+    face: (q) => { q.o(0.08, 0.012, 0.04, 0.012, GOLD).l(0.01, GOLD, -0.06, 0.02, 0.04, 0.016); q.l(0.02, 0x4a4038, 0.075, -0.054, 0.13, -0.052); },
+  },
+  foreman: {
+    skin: wear({ top: 0xff7a1a, sleeve: 0x3a4660, leg: 0x2c3448, boot: 0xb8803a, tone: 0xd9a07c, bulk: 1.55, hand: 0xd9a736 }), hair: 0x6a6764,
+    hat: (q) => q.p(0xf6f8ff, -0.165, 0.05, -0.14, 0.2, -0.04, 0.265, 0.07, 0.255, 0.15, 0.18, 0.165, 0.05).p(0xd3d9e6, -0.21, 0.035, 0.24, 0.035, 0.22, 0.075, -0.2, 0.075).p(0xd3d9e6, -0.03, 0.08, 0.03, 0.08, 0.03, 0.285, -0.03, 0.285).p(RED, 0.07, 0.11, 0.135, 0.11, 0.13, 0.165, 0.07, 0.175),
+    under: (q) => hair.short(q, 0x6a6764), chest: (c) => { c.p(0xf4f7ff, -0.18, 0.62, 0.185, 0.62, 0.18, 0.5, -0.18, 0.5).p(0xf4f7ff, -0.17, 0.3, 0.175, 0.3, 0.17, 0.18, -0.17, 0.18).p(0x3a4660, 0.05, 1.03, 0.14, 1.01, 0.15, 0.7, 0.1, 0.7).p(0x20242e, -0.14, 0.96, -0.05, 0.96, -0.05, 0.72, -0.14, 0.72).l(0.014, 0x20242e, -0.12, 0.95, -0.12, 1.12).c(-0.095, 0.86, 0.02, 0xff4a3a); belt(c, 0x5a3a20, 0xc9d3e6); },
+    face: (q, _i, t, m) => { stubble(q, 0xd9a07c); moustache(q, 0x6a6764, 0.05); cigar(q, t, m); },
+  },
+};
+/** Who they work for shows. Each sort keeps his own outline, so you still know what he'll do about you: it's the colours that are the boss's idea. */
+const CREW: Partial<Record<FoeId, { c: number; leg: number; k: number; bare?: number; hat?: On; under?: On; face?: On; chest?: On }>> = {
+  lord: { c: 0x8a2f50, leg: 0x2a2238, k: 0.55, chest: (c) => c.c(-0.1, 0.84, 0.028, GOLD) },
+  twins: { c: 0xb8322a, leg: 0x1c1420, k: 0.7, chest: (c, id) => c.c(-0.1, 0.84, 0.03, id % 2 ? GOLD : WHITE) },
+  surgeon: { c: 0xa9dcd6, leg: 0xcfe6e2, k: 0.82, chest: (c, id) => { for (const [u, v] of [[-0.1, 0.8], [0.0, 0.6], [-0.1, 0.4], [0.02, 0.2]]) c.c(u, v, 0.016, 0x3f9f92); if (id % 2) c.l(0.06, WHITE, -0.14, 0.98, 0.12, 0.4); }, face: (q, id) => { if (id % 3 === 0) q.l(0.05, WHITE, -0.13, 0.1, 0.12, 0.085).c(0.06, 0.095, 0.018, RED); else if (id % 3 === 1) q.l(0.03, WHITE, 0.03, -0.03, 0.09, -0.075).l(0.03, WHITE, 0.03, -0.075, 0.09, -0.03); } },
+  major: { c: 0xb08a4e, leg: 0x7a6038, k: 0.68, chest: (c) => c.p(RED, -0.02, 1.03, 0.14, 1.01, 0.12, 0.88, 0.05, 0.84) },
+  overtime: { c: 0x7a4a22, leg: 0x3c2f2a, k: 0.62, chest: (c, _i, t) => c.o(-0.08, 0.5, 0.05, 0.016, GOLD).c(-0.08, 0.5, 0.042, 0xf6efd8).l(0.011, INK, -0.08, 0.5, -0.08 + Math.sin(t) * 0.032, 0.5 + Math.cos(t) * 0.06) },
+  switch: { c: 0xf0801f, leg: 0x2b3147, k: 0.72, chest: (c) => c.p(WHITE, -0.13, 0.86, -0.02, 0.86, -0.02, 0.74, -0.13, 0.74).l(0.014, RED, -0.115, 0.8, -0.035, 0.8) },
+  everyman: { c: 0x8f99ab, leg: 0x667084, k: 0.88, chest: (c) => c.l(0.014, 0x3f7fd0, 0.0, 1.0, 0.08, 0.6).p(WHITE, 0.04, 0.6, 0.12, 0.58, 0.12, 0.46, 0.04, 0.48) },
+  hush: { c: 0x4a3672, leg: 0x2b1f46, k: 0.75, face: (q) => q.l(0.05, 0x2b1f46, 0.0, -0.075, 0.135, -0.07) },
+  clown: { c: 0xffc21a, leg: 0x2a9ae0, k: 0.72, under: (q, id) => { const h = [0xff4a3a, 0x2fae5a, 0x2a6ae0, 0xff8ac0][id % 4]; q.c(-0.17, -0.05, 0.075, h).c(-0.18, 0.05, 0.085, h).c(-0.1, 0.13, 0.08, h).c(0.02, 0.15, 0.065, h); }, face: (q, id) => { q.p(WHITE, 0.02, -0.03, 0.14, -0.025, 0.125, -0.115, 0.04, -0.12).l(0.02, RED, 0.05, -0.075, 0.12, -0.07).c(0.15, -0.012, 0.038, [0xff2f3a, 0x2a6ae0, 0xff2f3a][id % 3]); }, chest: (c, id) => { for (let i = 0; i < 5; i++) c.c(-0.1 + ((i * 7 + id) % 5) * 0.055, 0.15 + i * 0.18, 0.028, [0xe8323f, 0x2a6ae0, 0x2fae5a][(i + id) % 3]); } },
+  whaler: { c: 0xd9b01f, leg: 0x3a4438, k: 0.72, chest: (c) => c.l(0.014, 0x7a6408, 0.09, 1.0, 0.11, 0.05).c(0.08, 0.76, 0.017, 0x5a3a14).c(0.09, 0.5, 0.017, 0x5a3a14).c(0.1, 0.26, 0.017, 0x5a3a14) },
+  inspector: { c: 0x26406e, leg: 0x141c30, k: 0.75, chest: (c) => { shirt(c, RED); c.c(-0.09, 0.82, 0.03, GOLD).l(0.024, 0x6a4424, -0.16, 0.96, 0.1, 0.16); } },
+  foreman: { c: 0xf0c81f, leg: 0x3a4660, k: 0.72, chest: (c) => c.l(0.055, 0xf0f4ff, -0.17, 0.6, 0.18, 0.6).l(0.055, 0xf0f4ff, -0.16, 0.28, 0.165, 0.28), hat: (q) => q.p(0xffc21a, -0.16, 0.05, -0.14, 0.19, -0.04, 0.25, 0.06, 0.245, 0.14, 0.17, 0.16, 0.05).p(0xd19a0c, -0.2, 0.035, 0.23, 0.035, 0.21, 0.07, -0.19, 0.07).p(0xd19a0c, -0.025, 0.08, 0.03, 0.08, 0.03, 0.27, -0.025, 0.27) },
 };
 const kept = new Map<string, Outfit>();
 const keep = (k: string, make: () => Outfit) => { let o = kept.get(k); if (!o) kept.set(k, (o = make())); return o; };
 /** Which clothes. Two of them the same is allowed; ten of them isn't. */
 export const guardWear = (look: Kind, id: number) => keep(look + (id % 12), () => KINDS[look](id, TONES[(id * 5 + 2) % 6], HAIRS[(id * 3 + 1) % 5]));
+/** Skin and hair. */
+export const looksOf = (id: number): [number, number] => [TONES[(id * 5 + 2) % 6], HAIRS[(id * 3 + 1) % 5]];
+/** The same men, in whatever this villain makes them wear. */
+export const crewWear = (v: FoeId, look: Kind, id: number): Outfit => { const q = CREW[v], o = guardWear(look, id); if (!q || v === 'lord') return o; return keep('crew' + v + look + (id % 12), () => {
+  const m = (c: number) => mix(c, q.c, q.k), s = o.skin, near = m(s.near), leg = q.leg, swap = q.hat && look !== 'snipe' && look !== 'shot';
+  return { ...o, skin: { ...s, near: s.bare ? s.near : near, far: s.bare ? s.far : dark(near, 0.32), body: m(s.body), leg, legFar: dark(leg, 0.32) }, hat: swap ? q.hat : o.hat && ((h, i, t, k) => o.hat!(h.dyed(q.c, 0.5), i, t, k)), loose: swap ? true : o.loose, under: o.masked ? o.under : q.under ?? o.under ?? ((h) => hair.short(h, o.hair)),
+    chest: (c, i, t, k) => { o.chest?.(c.dyed(q.c, 0.45), i, t, k); q.chest?.(c, i, t, k); }, face: (h, i, t, k) => { o.face?.(h, i, t, k); if (!o.masked) q.face?.(h, i, t, k); } };
+}); };
 export const copWear = (id: number, vest = true) => keep('cop' + (id % 12) + vest, () => cop(id, TONES[(id * 5 + 1) % 6], HAIRS[(id * 2 + 1) % 5], vest));
 /** What he had on underneath. */
 export const barely = (o: Outfit, k: string, id: number): Outfit => keep('bare' + k + (id % 12), () => {

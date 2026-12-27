@@ -1,5 +1,6 @@
 import type { Road } from './road';
 import { FOES, type FoeId } from './foes';
+import type { Lair } from './lair';
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
 export interface Solid extends Rect { k: 'ground' | 'out' | 'slab' | 'wall' | 'hut' | 'skip' | 'jib' | 'hull' | 'engine' | 'car' | 'load' | 'cab' | 'cargo'; /** On the road: which of them it's part of. */ n?: number }
 export interface Room extends Rect { name: string; on: boolean; sw: number; style: string }
@@ -16,7 +17,7 @@ export const lap = (s: Stair, base: number, dir = 1) => (s.ladder ? (base * (dir
 export interface Span { y: number; x0: number; x1: number }
 export interface Pipe { x: number; y0: number; y1: number; side: number }
 export type Kind = 'gun' | 'thug' | 'shot' | 'look' | 'taker' | 'snipe';
-export interface GuardDef { x: number; y: number; f: number; a: number; b: number; wait: number; kind: Kind; /** One of Mister Everyman's copies. */ fake?: boolean }
+export interface GuardDef { x: number; y: number; f: number; a: number; b: number; wait: number; kind: Kind; /** One of Mister Everyman's copies. */ fake?: boolean; /** Not up yet: asleep in the ward, or still to come out of the copier. */ off?: 'bed' | 'copy' }
 export interface Spot { x: number; y: number }
 /** What you're there for. Taking everyone down always does it too. `what` is the thing or the person. */
 export type GoalKind = 'clear' | 'free' | 'steal' | 'boss' | 'bomb' | 'lord' | 'out';
@@ -36,7 +37,7 @@ export interface Level {
   /** Every officer who might turn up, by the car at x. `here`: already outside when you arrive. */
   police?: { x: number; here: boolean; /** No road to it: they come by helicopter. */ air?: boolean };
   /** You wake up here, tied to a chair. */ jail?: 'cells' | 'den';
-  /** Out of doors, and what's peculiar to it. */ out?: Outdoors;
+  /** Out of doors, and what's peculiar to it. */ out?: Outdoors; /** What a villain's done with the place. */ lair?: Lair;
   place?: string; them?: string; danger?: number; goal?: Goal; items?: Spot[]; music?: boolean; sort?: string; /** Tonight only: things the city hasn't otherwise learned to do. */ extra?: ('helmet' | 'boards' | 'torch')[];
   id: string; name: string; /** What shape it is, in a word: two with the same one look alike. */ plan?: string; brief: string; call: string; solids: Solid[]; hostages: Spot[]; safe: Spot; exits: Spot[]; deep: number; training?: boolean; /** Lit from end to end, outdoors too. */ bright?: boolean; /** No way off the edge of the map. */ sealed?: boolean; balconies: { x0: number; x1: number; y: number }[]; rooms: Room[]; panes: Pane[]; doors: DoorDef[]; stairs: Stair[];
   spans: Span[]; pipes: Pipe[]; guards: GuardDef[]; start: { x: number; y: number }; bounds: Rect;
@@ -199,7 +200,7 @@ const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eig
 /** Three things that would look bad in court, spread about the building. */
 function evidence(o: Level) {
   if (o.goal?.k !== 'lord') return; const had = o.items ?? [], b = o.goal.boss === undefined ? null : o.guards[o.goal.boss], got: Spot[] = [], gap = (a: Spot, q: Spot) => Math.hypot(a.x - q.x, (a.y - q.y) * 2.5);
-  const all = o.rooms.flatMap((r) => o.spans.filter((s) => Math.abs(s.y - r.y1) < 0.1).map((s) => ({ y: r.y1, x0: Math.max(s.x0, r.x0) + 0.9, x1: Math.min(s.x1, r.x1) - 0.9 }))).filter((q) => q.x1 - q.x0 > 1).flatMap((q) => [0.2, 0.5, 0.8].map((k): Spot => ({ x: q.x0 + (q.x1 - q.x0) * k, y: q.y })));
+  const all = o.rooms.flatMap((r) => o.spans.filter((s) => Math.abs(s.y - r.y1) < 0.1).map((s) => ({ y: r.y1, x0: Math.max(s.x0, r.x0) + 0.9, x1: Math.min(s.x1, r.x1) - 0.9 }))).filter((q) => q.x1 - q.x0 > 1).flatMap((q) => [0.2, 0.5, 0.8].map((k): Spot => ({ x: q.x0 + (q.x1 - q.x0) * k, y: q.y }))).filter((q) => !o.lair?.traps?.some((t) => Math.abs(t.y - q.y) < 0.2 && Math.abs(t.x - q.x) < 1.2));
   while (got.length < 3 && all.length) { const far = (q: Spot) => Math.min(gap(q, o.start) * 0.7, ...had.map((a) => gap(a, q) * 2), ...got.map((a) => gap(a, q)), b ? gap(b, q) : 99); all.sort((p, q) => far(q) - far(p)); got.push(all.shift()!); }
   o.items = [...had, ...got]; o.goal = { ...o.goal, proof: had.length };
 }

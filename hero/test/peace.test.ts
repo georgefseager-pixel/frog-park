@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { tally } from '../src/headline';
-import { ALL_FOES } from '../src/sim/foes';
+import { ALL_FOES, FOES } from '../src/sim/foes';
+import { flaws, isOutside } from '../src/sim/out';
 import { generate, faults, newCode } from '../src/sim/gen';
 import { goalLine, twist } from '../src/sim/level';
 import { gentle, newRun, scout } from '../src/sim/run';
@@ -16,7 +17,7 @@ describe('Pacifist', () => {
   it('there is always a call that can be done that way', () => { for (let n = 0; n < 60; n++) { const r = newRun(); r.done = Array.from({ length: n % 5 }, () => ({ id: 'x', a: '', b: '', dead: 0, saved: 0, lost: 0, left: false })); if (n % 3 === 0) r.names.bad = ['quitter']; const k = scout(r, rnd).map((c) => generate(c).goal!.k); expect(k.some(gentle), k.join()).toBe(true); expect(k[0]).not.toBe(k[1]); if (n % 3 === 0) expect(gentle(k[0])).toBe(true); } }, 60000);
   it('and a way to win on Saturday, in every lair', () => {
     for (const v of ALL_FOES) for (let n = 0; n < 6; n++) {
-      const l = twist(generate(newCode(v, 5, rnd)), ['proof']), at = l.goal!.proof!, q = l.items!.slice(at); expect(q.length, l.id).toBe(3); expect(faults(l).filter((f) => v !== 'lord' || f !== 'nothing to do'), l.id).toEqual([]); expect(goalLine(l)).toContain('evidence'); for (let i = 0; i < l.items!.length; i++) for (let j = 0; j < i; j++) expect(Math.hypot(l.items![i].x - l.items![j].x, l.items![i].y - l.items![j].y), l.id).toBeGreaterThan(1.3);
+      const l = twist(generate(newCode(v, 5, rnd)), ['proof']), at = l.goal!.proof!, q = l.items!.slice(at); expect(q.length, l.id).toBe(3); expect((isOutside(FOES[v].home) ? flaws(l) : faults(l)).filter((f) => v !== 'lord' || f !== 'nothing to do'), l.id).toEqual([]); expect(goalLine(l)).toContain('evidence'); for (let i = 0; i < l.items!.length; i++) for (let j = 0; j < i; j++) expect(Math.hypot(l.items![i].x - l.items![j].x, l.items![i].y - l.items![j].y), l.id).toBeGreaterThan(1.3);
       const w: World = newWorld(l, [], [], [], 0, ['pacifist']); w.guards.forEach((g) => { if (!g.boss) { g.st = 'away'; g.y = 900; } else g.waitT = 999; });
       q.forEach((p, i) => { Object.assign(w.hero, { x: p.x, px: p.x, y: p.y, py: p.y, peak: p.y, st: 'ground', inv: 99, wounds: 0 }); expect(targets(w).find((o) => o.kind === 'item')?.label, l.id).toBe('Take it'); step(w, { ...N, use: ['item', at + i] }); for (let k = 0; k < 30; k++) { w.hero.inv = 99; step(w, N); } expect(w.items[at + i], l.id).toBe(true); });
       expect([caught(w), !!w.done, quiet(w)], l.id).toEqual([true, true, false]); expect(tally(w, 0, 0, 0)).toMatchObject({ boss: 'ko', felled: 0 });
