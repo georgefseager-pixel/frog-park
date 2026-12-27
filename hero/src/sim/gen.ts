@@ -1,4 +1,5 @@
 import { besiege } from './besiege';
+import { CARRIED, load } from './parcel';
 import { ALL_FOES, FOES, isFoe, type FoeId } from './foes';
 import { dress, mirrored } from './lair';
 import { isJail, lockup, snags, type Jail } from './cell';
@@ -42,10 +43,12 @@ function rifles(l: Level, seed: number, step: number): Level {
 const sent = new Map<string, Level>();
 export function generate(code: string): Level {
   const had = sent.get(code); if (had) return had; const l = plain(code), m = CODE.exec(code)!, step = +m[3], seed = parseInt(m[2], 36); if (sent.size > 40) sent.clear();
-  const k = wanted(code) ? besiege(l, dice(seed * 89 + step * 17 + 1)) : null; sent.set(code, k ?? l); return k ?? l;
+  const k = wanted(code) ? besiege(l, dice(seed * 89 + step * 17 + 1)) : handed(code) ? load(l, dice(seed * 101 + step * 23 + 5)) : null; sent.set(code, k ?? l); return k ?? l;
 }
 /** Is anybody after anybody there? Quick to ask, and right unless there turns out to be no way in for them. */
 export const wanted = (code: string): boolean => { const m = CODE.exec(code)!, n = SORTS.indexOf(m[1] as Sort); return n >= 0 && +m[3] > 0 && dice(parseInt(m[2], 36) * 53 + +m[3] * 11 + n * 7919 + 3)() < KEEP; };
+/** Might one of them have something on him? Only if nobody's tied up in there and there's nothing else going on. */
+export const handed = (code: string): boolean => { const m = CODE.exec(code)!; return m[1] in CARRIED && +m[3] > 0 && dice(parseInt(m[2], 36) * 61 + +m[3] * 13 + m[1].length * 4999 + 9)() < HAND; };
 /** The building as it stands, before anybody's decided to come after somebody in it. */
 export function plain(code: string): Level {
   const had = last.get(code); if (had) return had; const m = CODE.exec(code)!, seed = parseInt(m[2], 36), step = +m[3]; let lv: Level | null = null; if (isJail(m[1])) { for (let k = 0; k < 60; k++) { const r = dice(seed * 1213 + k * 5381 + step * 37 + (m[1] === 'den' ? 7 : 0)), q = lockup(m[1], r, step, code); if (snags((lv = r.yes(0.5) ? flip(q, q.building.x1) : q)).length === 0) break; } last.set(code, lv!); return lv!; }
@@ -54,7 +57,7 @@ export function plain(code: string): Level {
   if (last.size > 40) last.clear(); last.set(code, v ? lv! : rifles(lv!, seed, step)); return lv!;
 }
 /** How often it's somebody to look after instead. Rolled on its own, so every other building stays exactly as it was. */
-const KEEP = 0.18;
+const KEEP = 0.18, HAND = 0.55;
 
 const STREET = ['Larkin', 'Dorsey', 'Penhallow', 'Quill', 'Ashby', 'Marlowe', 'Tanner', 'Bellweather', 'Cutter', 'Sable', 'Finch', 'Harrow', 'Osprey', 'Vesper', 'Lantern', 'Orchard', 'Pike', 'Garnet', 'Hollis', 'Wick'];
 const TITLE: Record<Sort, (r: R, s: string) => [string, string]> = { // on the card, and in the paper

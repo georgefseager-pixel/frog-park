@@ -1,4 +1,5 @@
 import { clear, cone, fx, has, hookLine, inCone, laserLine, shotLine, takeItem, unbind, type World, mindAt, webMen } from './sim';
+import { inHand, whip } from './courier';
 import { segBox } from './geom';
 import type { PowerId } from './powers';
 import { T } from './tuning';
@@ -12,7 +13,8 @@ const USES: Partial<Record<PowerId, Uses>> = {
 /** Everything on this call that this power is good for. */
 export function extras(w: World, k: PowerId): Extra[] {
   const u = USES[k], g = w.lv.goal, out: Extra[] = []; if (!u) return out;
-  w.lv.items?.forEach((q, id) => { if (w.items[id]) return; const kind = g?.k === 'bomb' ? 'bomb' : g?.v === 'lord' && id < (g.proof ?? 99) ? 'box' : 'loot', label = u[kind]; if (label) out.push({ kind, id, x: q.x, y: q.y - (kind === 'bomb' ? 0.5 : 1.1), label }); });
+  w.loot.forEach((q, id) => { if (w.items[id]) return; const kind = g?.k === 'bomb' ? 'bomb' : g?.v === 'lord' && id < (g.proof ?? 99) ? 'box' : 'loot', label = u[kind]; if (label) out.push({ kind, id, x: q.x, y: q.y - (kind === 'bomb' ? 0.5 : 1.1), label }); });
+  { const q = u.loot && !w.items[0] ? inHand(w) : null; if (q) out.push({ kind: 'loot', id: -1, ...q, label: u.loot! }); } // straight out of his hand
   if (u.rope) for (const q of w.hostages) if (q.st === 'held') out.push({ kind: 'rope', id: q.id, x: q.x, y: q.y - 0.7, label: u.rope }); return out;
 }
 /** The ones a tap would do from here: claws and electricity. */
@@ -30,6 +32,6 @@ export function aimed(w: World, k: PowerId, dx: number, dy: number): Extra[] {
 export function work(w: World, k: PowerId, l: Extra[]) {
   const h = w.hero; for (const q of l) {
     if (q.kind === 'rope') { unbind(w, w.hostages[q.id]); continue; }
-    if (q.kind === 'loot') { w.ev.push({ k: 'beam', what: 'loot', x: q.x, y: q.y, x2: h.x, y2: h.y - 0.9 }); } if (k === 'ice') { w.iced = [...w.iced, q.id]; fx(w, 'iced', q.x, q.y); } else if (q.kind === 'box') fx(w, 'zapped', q.x, q.y); takeItem(w, q.id);
+    if (q.kind === 'loot') { w.ev.push({ k: 'beam', what: 'loot', x: q.x, y: q.y, x2: h.x, y2: h.y - 0.9 }); } if (k === 'ice') { w.iced = [...w.iced, q.id]; fx(w, 'iced', q.x, q.y); } else if (q.kind === 'box') fx(w, 'zapped', q.x, q.y); if (q.id < 0) whip(w); else takeItem(w, q.id);
   }
 }

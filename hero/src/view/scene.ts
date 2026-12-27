@@ -671,14 +671,14 @@ case 'hang': return hangPose(h.x * h.f);
     });
   }
   private drawIce(w: World, g: Graphics) {
-    for (const i of w.iced) { const { x, y } = w.lv.items![i], R = (a: number, b: number, c: number, d: number, col: number, al = 1) => g.rect((x + a) * S, (y + b) * S, c * S, d * S).fill({ color: col, alpha: al }); R(-0.62, -1.05, 1.24, 1.05, 0xbfe8ff, 0.55); R(-0.62, -1.05, 1.24, 0.09, 0xffffff, 0.9); R(-0.5, -0.9, 0.1, 0.6, 0xffffff, 0.7); for (const k of [-0.5, -0.2, 0.15, 0.4]) g.poly([(x + k) * S, y * S - 2, (x + k + 0.07) * S, (y + 0.02) * S - 0.3 * S, (x + k + 0.14) * S, y * S - 2]).fill({ color: 0xffffff, alpha: 0.6 }); }
+    for (const i of w.iced) { const { x, y } = w.loot[i], R = (a: number, b: number, c: number, d: number, col: number, al = 1) => g.rect((x + a) * S, (y + b) * S, c * S, d * S).fill({ color: col, alpha: al }); R(-0.62, -1.05, 1.24, 1.05, 0xbfe8ff, 0.55); R(-0.62, -1.05, 1.24, 0.09, 0xffffff, 0.9); R(-0.5, -0.9, 0.1, 0.6, 0xffffff, 0.7); for (const k of [-0.5, -0.2, 0.15, 0.4]) g.poly([(x + k) * S, y * S - 2, (x + k + 0.07) * S, (y + 0.02) * S - 0.3 * S, (x + k + 0.14) * S, y * S - 2]).fill({ color: 0xffffff, alpha: 0.6 }); }
   }
   /** Where a hat stops, and something could go on top of it. */
   private tall(t: string) { return t in HATS ? Math.max(...HATS[t as Shape].flatMap(([, l]) => l.filter(([u]) => Math.abs(u) < 0.13).map(([, v]) => v))) - 0.045 : ({ hood: 0.17, crest: 0.16, visor: 0.12, goggles: 0.13 } as Record<string, number>)[t] ?? 0.075; }
   private swag = new Swag(); private glow = new Container(); private halos: [Sprite, Sprite][] = []; /** A glow for the dark, and a shadow on the wall for when the light's on: gold on a bright wall needs one. */ private gleam(): [Sprite, Sprite] { const [q, o] = [0, 1].map(() => { const s = new Sprite(glowTex()); s.anchor.set(0.5); this.glow.addChild(s); return s; }); q.blendMode = 'add'; q.tint = 0xffc85a; return [q, o]; }
   private drawItems(w: World, g: Graphics) {
     this.drawEyes(w, g); const d = new Draw(g); let halo = 0;
-    w.lv.items?.forEach((q, i) => {
+    w.loot.forEach((q, i) => {
       const goal = w.lv.goal, off = w.items[i], bare = !!this.cine; if (goal?.k === 'bomb') return drawBomb(d, q.x, q.y, this.time, off, w.done ? 0 : w.fuse, bare); if (!prize(w, i)) return drawFuses(d, q.x, q.y, this.time, off, bare);
       const what = nameOf(w, i), k = halo++, [h, o] = (this.halos[k] ??= this.gleam()), at = this.roomArt.find(({ room: r }) => q.x > r.x0 && q.x < r.x1 && q.y > r.y0 && q.y < r.y1 + 0.2), lit = at?.level ?? 0; h.visible = o.visible = !off; h.position.set(q.x * S, (q.y - heart(what)) * S); o.position.copyFrom(h.position); h.scale.set(2.5 + Math.sin(this.time * 2.2) * 0.18); h.alpha = (bare ? 0.2 : 0.42) * (1 - lit * 0.85); o.scale.set(1.15); o.alpha = 0.72 * lit; if (at) o.tint = inShade(at.room.style); drawLoot(d, what, q.x, q.y, this.time + i, !off, bare ? 0 : 1);
     });
@@ -1116,7 +1116,7 @@ case 'hang': return hangPose(h.x * h.f);
     }
     if (w.siege) for (const b of w.lv.siege!.ways) this.entry(g, b, i++, 1);
     for (const q of w.hostages) if (q.st === 'held' || w.siege) { g.circle(q.x * S, (q.y - 0.55) * S, 0.8 * S).fill({ color: C.mint, alpha: 0.18 }).stroke({ width: 5, color: C.mint }); }
-    w.lv.items?.forEach((q, k) => { if (!w.items[k]) g.circle(q.x * S, (q.y - (w.lv.goal?.k === 'bomb' ? 0.45 : prize(w, k) ? heart(nameOf(w, k)) : 1.2)) * S, 1 * S).fill({ color: 0xffd34d, alpha: 0.2 }).stroke({ width: 6, color: 0xffd34d }); });
+    w.loot.forEach((q, k) => { if (!w.items[k]) g.circle(q.x * S, (q.y - (w.lv.goal?.k === 'bomb' ? 0.45 : prize(w, k) ? heart(nameOf(w, k)) : 1.2)) * S, 1 * S).fill({ color: 0xffd34d, alpha: 0.2 }).stroke({ width: 6, color: 0xffd34d }); });
     g.circle(w.hero.x * S, (w.hero.y - 0.8) * S, 1.1 * S).stroke({ width: 6, color: 0xffffff });
   }
   /** Something off the edge of the screen, and which way. */

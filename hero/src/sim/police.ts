@@ -4,6 +4,7 @@ import type { Band } from './rep';
 import { steady } from './rep';
 import { T } from './tuning';
 import { HOVER, overhead } from './place';
+import { drove } from './courier';
 import { fled } from './siege';
 import { clean, recruit, route, spanOf, free, offStairs, floored, checkWin, clear, dazed, DT, fx, goTo, lose, noise, roomAt, say, sees, shoot, stun, upright, veiled, type Guard, type World, reloads, steadies } from './sim';
 
@@ -167,4 +168,4 @@ function errand(w: World, g: Guard) {
 /** An officer close by keeps a man's hands up. */
 export const minded = (w: World, g: Guard) => !!w.cops?.in && w.guards.some((o) => o.cop && upright(o) && o.st !== 'stun' && Math.hypot(o.x - g.x, o.y - g.y) < 14);
 /** The ones who are up. Doctor Again keeps some in bed. */
-export const crooks = (w: World) => w.guards.filter((g) => !fled(w, g) && !g.cop && !g.fake && !g.tail && !w.v.beds.includes(g.id));
+export const crooks = (w: World) => w.guards.filter((g) => !fled(w, g) && !drove(w, g) && !g.cop && !g.fake && !g.tail && !w.v.beds.includes(g.id));
