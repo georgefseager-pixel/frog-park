@@ -29,10 +29,19 @@ window.safeArea = function () {
 };
 for (const name of ['gesturestart', 'gesturechange', 'contextmenu', 'dblclick'])
   document.addEventListener(name, e => e.preventDefault(), { passive: false });
+
+// An iPhone keeps sound locked until a finger lifts, and locks it again after a phone call.
+const players = [];
+for (const name of ['AudioContext', 'webkitAudioContext']) {
+  const Real = window[name];
+  if (Real) window[name] = class extends Real { constructor(...a) { super(...a); players.push(this); } };
+}
+for (const name of ['touchend', 'pointerup', 'keydown'])
+  addEventListener(name, () => { for (const p of players) if (p.state !== 'running') p.resume().catch(() => {}); }, { capture: true, passive: true });
 </script>
 <script src="index.js"></script>
 <script>
-const BUILD = '10';
+const BUILD = '11';
 const note = document.getElementById('note');
 const cover = document.getElementById('cover');
 function trouble(text) { cover.style.opacity = 1; cover.style.display = 'flex'; note.textContent = text; }
@@ -54,7 +63,7 @@ async function newest() {
 
 async function start() {
   if (!await newest()) return;
-  const config = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":1919164,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+  const config = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":1919436,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
   const missing = Engine.getMissingFeatures({ threads: false });
   if (missing.length) { trouble("This browser can't run the game: " + missing.join(', ')); return; }
   if (!BUILD.startsWith('%')) {
