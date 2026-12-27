@@ -1,0 +1,4 @@
+import * as THREE from 'three'; import { Stage } from '../../view/stage.js'; import { halo } from '../../view/shade.js'; import { STREET } from '../../data/street.js';
+const s = new Stage(document.getElementById('c'), STREET); s.glows([{ p: [9, 1, 20], c: '#ffb265', s: 3, k: 0.8 }]); s.look(9, 20, { dist: 12, now: true });
+const m = s.lights[0].m; for (let i = 0; i < 3; i++) s.tick(0.03); const px = new Uint8Array(4), gl = s.r.getContext(), p = s.screen(9, 1, 20);
+s.r.render(s.scene, s.cam); gl.readPixels(p.x * s.r.getPixelRatio(), gl.drawingBufferHeight - p.y * s.r.getPixelRatio(), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); console.log('px', [...px].join(), JSON.stringify(p), m.visible, m.material.uniforms.uK.value, s.r.info.render.calls); console.log(m.material.vertexShader.slice(0, 60)); document.title = 'ready';

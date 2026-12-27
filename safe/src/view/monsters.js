@@ -1,0 +1,48 @@
+// The moths. Stand-ins for Phase 1, but built to be looked at: pale bone, dusty wings, lamps for eyes.
+import * as THREE from 'three';
+import { Build, box, cyl, ball, rock, pill, ring, slab, spin } from './kit.js';
+import { Rig } from './rig.js';
+import { MAT } from './shade.js';
+
+const BONE = '#d8cdb8', FUR = '#a89a94', FUR2 = '#7d6f78', SHELL = '#4a3f58', DARK = '#2a2236', EYE = '#ffb347';
+const wing = (s, k) => slab([[0, 0.05], [0.18, 0.2], [0.5, 0.28], [0.72, 0.18], [0.7, -0.06], [0.6, -0.2], [0.62, -0.42], [0.46, -0.62], [0.36, -0.52], [0.26, -0.74], [0.12, -0.56], [0.03, -0.2]].map(([x, y]) => [x * s * k, y * s]), 0.02);
+function mothHead(a, s, o = {}) {
+  a('head', ball(0.17 * s, 12, 9), FUR2, { p: [0, 0.06 * s, 0], s: [1, 0.95, 1] }); a('head', box(0.17 * s, 0.17 * s, 0.1 * s, 0.03, [1.3, 1]), BONE, { p: [0, 0.03 * s, 0.13 * s], r: [0.15, 0, 0], shade: 0.4 }); for (const q of [-1, 1]) { a('head', ball(0.085 * s, 12, 9), o.eye || EYE, { p: [q * 0.115 * s, 0.09 * s, 0.1 * s], glow: 1.0, shade: 0.3 }); a('head', box(0.03 * s, 0.13 * s, 0.03 * s, 0.01), DARK, { p: [q * 0.045 * s, -0.09 * s, 0.17 * s], r: [0.3, 0, q * 0.25] });
+    const e = 'ear' + (q > 0 ? 'L' : 'R'); a(e, box(0.018, 0.34 * s, 0.018, 0.004), DARK, { p: [q * 0.04 * s, 0.14 * s, 0.02], r: [0.35, 0, -q * 0.35] }); for (let k = 0; k < 6; k++) for (const t of [-1, 1]) a(e, box(0.075 * s, 0.014, 0.012, 0.003), FUR, { p: [q * 0.04 * s + q * k * 0.017 * s + t * 0.034 * s, (0.05 + k * 0.045) * s, 0.0 + k * 0.012 * s], r: [0, 0, t * 0.5 - q * 0.3], noInk: true }); }
+}
+export function duster() {
+  const r = new Rig({ hip: 0.62, thigh: 0.33, shin: 0.33, spine: 0.4, shoulder: 0.17, arm: 0.25, fore: 0.27, stance: 0.09, headZ: 0.07, ear: [0.06, 0.16, 0.03] }, a => {
+    a('hips', ball(0.13, 10, 8), SHELL, { s: [1, 1.1, 1] }); for (let k = 0; k < 4; k++) a('hips', ball(0.13 - k * 0.022, 9, 7), k % 2 ? FUR2 : SHELL, { p: [0, -0.02 - k * 0.075, -0.1 - k * 0.07], s: [1, 0.9, 1] }); a('spine', box(0.24, 0.38, 0.2, 0.08, [1.2, 1.1]), SHELL, { p: [0, 0.2, 0] }); for (let k = 0; k < 3; k++) a('spine', box(0.2 - k * 0.03, 0.045, 0.04, 0.015), BONE, { p: [0, 0.27 - k * 0.08, 0.115] });
+    for (let k = 0; k < 13; k++) { const t = k / 13 * Math.PI * 2; a('spine', rock(0.085), k % 2 ? FUR : '#c4b7ae', { p: [Math.cos(t) * 0.15, 0.4 + Math.sin(t * 3) * 0.02, Math.sin(t) * 0.12], r: [t, t, 0], s: [1, 1.35, 1] }); } mothHead(a, 1);
+    for (const [S, q] of [['L', 1], ['R', -1]]) { a('arm' + S, pill(0.04, 0.2, 7), SHELL, { p: [0, -0.12, 0] }); a('fore' + S, pill(0.034, 0.2, 7), DARK, { p: [0, -0.12, 0] }); for (const z of [-0.03, 0.03]) a('fore' + S, box(0.022, 0.13, 0.022, 0.006, [1, 1]), BONE, { p: [0, -0.3, z], r: [z * 5, 0, 0] }); a('leg' + S, pill(0.052, 0.22, 7), SHELL, { p: [0, -0.15, 0] }); a('shin' + S, pill(0.038, 0.24, 7), DARK, { p: [0, -0.15, 0] }); a('shin' + S, box(0.07, 0.05, 0.2, 0.02), BONE, { p: [0, -0.31, 0.05] });
+      a('wing' + S, wing(0.95, q), '#9c8a86', { p: [0, 0, -0.03], shade: 0.45 }); a('wing' + S, wing(0.7, q), '#6b5a6b', { p: [q * 0.04, -0.03, -0.045], shade: 0.2, noInk: true }); a('wing' + S, cyl(0.09, 0.09, 0.012, 14), DARK, { p: [q * 0.43, 0.03, -0.062], r: [Math.PI / 2, 0, 0], noInk: true }); a('wing' + S, cyl(0.05, 0.05, 0.014, 12), EYE, { p: [q * 0.43, 0.03, -0.066], r: [Math.PI / 2, 0, 0], glow: 0.7, noInk: true }); a('wing' + S, cyl(0.09, 0.09, 0.05, 14), '#d8a05c', { p: [q * 0.43, 0.03, -0.03], r: [Math.PI / 2, 0, 0], noInk: true, glow: 0.15 }); }
+  }); r.free = true; r.kind = 'duster'; r.top = 1.5; return r;
+}
+export function atlas() {
+  const r = new Rig({ hip: 0.78, thigh: 0.4, shin: 0.4, spine: 0.72, shoulder: 0.42, arm: 0.46, fore: 0.5, stance: 0.2, headZ: 0.2, neck: -0.02, ear: [0.08, 0.2, 0.03] }, a => {
+    a('hips', box(0.46, 0.34, 0.38, 0.12), SHELL); for (let k = 0; k < 4; k++) a('hips', ball(0.24 - k * 0.04, 10, 8), k % 2 ? FUR2 : SHELL, { p: [0, -0.04 - k * 0.1, -0.2 - k * 0.11] }); a('spine', box(0.62, 0.72, 0.46, 0.16, [1.35, 1.2]), SHELL, { p: [0, 0.36, 0] }); for (let k = 0; k < 4; k++) a('spine', box(0.56 - k * 0.06, 0.13, 0.1, 0.04), BONE, { p: [0, 0.58 - k * 0.15, 0.24 - k * 0.015], r: [-0.1, 0, 0], shade: 0.4 });
+    for (let k = 0; k < 20; k++) { const t = k / 20 * Math.PI * 2; a('spine', rock(0.16), k % 2 ? FUR : '#c4b7ae', { p: [Math.cos(t) * 0.36, 0.72 + Math.sin(t * 3) * 0.04, Math.sin(t) * 0.24], r: [t, t, 0], s: [1, 1.3, 1] }); } mothHead(a, 1.35, { eye: '#ff7a4a' });
+    for (const [S, q] of [['L', 1], ['R', -1]]) { a('arm' + S, pill(0.13, 0.3, 9), SHELL, { p: [0, -0.2, 0] }); a('arm' + S, box(0.36, 0.3, 0.38, 0.1), BONE, { p: [q * 0.05, 0, 0], shade: 0.4 }); for (let k = 0; k < 3; k++) a('arm' + S, box(0.07, 0.2, 0.07, 0.02, [0.1, 0.1]), '#efe6d2', { p: [q * (0.12 + k * 0.03), 0.18 - k * 0.06, -0.1 + k * 0.1], r: [0, 0, -q * (0.3 + k * 0.2)] }); a('fore' + S, box(0.26, 0.46, 0.28, 0.08, [0.75, 0.75]), SHELL, { p: [0, -0.24, 0] }); a('fore' + S, box(0.3, 0.3, 0.32, 0.08), BONE, { p: [0, -0.26, 0], shade: 0.45 }); for (const z of [-0.1, 0, 0.1]) a('fore' + S, box(0.07, 0.24, 0.07, 0.02, [1.6, 1.6]), '#efe6d2', { p: [0, -0.57, z], r: [z, 0, 0] });
+      a('leg' + S, pill(0.13, 0.24, 9), SHELL, { p: [0, -0.18, 0] }); a('shin' + S, pill(0.1, 0.24, 9), DARK, { p: [0, -0.16, 0] }); a('shin' + S, box(0.2, 0.22, 0.12, 0.04), BONE, { p: [0, -0.02, 0.09] }); a('shin' + S, box(0.24, 0.1, 0.38, 0.04), BONE, { p: [0, -0.36, 0.07] });
+      a('wing' + S, wing(1.75, q), '#a5614a', { p: [0, 0, -0.14], shade: 0.5 }); a('wing' + S, wing(1.35, q), '#d8a05c', { p: [q * 0.06, -0.05, -0.16], shade: 0.35, noInk: true }); a('wing' + S, wing(1.05, q), '#6b3a4a', { p: [q * 0.1, -0.08, -0.175], shade: 0.2, noInk: true }); for (const [rr, col, g, z] of [[0.17, DARK, 0, -0.185], [0.11, '#ff7a4a', 0.8, -0.19], [0.05, DARK, 0, -0.195]]) a('wing' + S, cyl(rr, rr, 0.012, 16), col, { p: [q * 0.68, 0.05, z], r: [Math.PI / 2, 0, 0], glow: g, noInk: true }); }
+  }); r.free = true; r.kind = 'atlas'; r.top = 2.15; return r;
+}
+// the grub: a chain of segments that ripples along the ground
+export class Grub {
+  constructor() {
+    this.root = new THREE.Group(); this.tip = new THREE.Group(); this.root.add(this.tip); const n = 6, bones = Array.from({ length: n }, () => new THREE.Bone()); bones.forEach((b, i) => { b.position.set(0, 0.2, 0.36 - i * 0.16); this.tip.add(b); }); this.bones = bones; this.root.updateMatrixWorld(true); const b = new Build(bones);
+    const w = [0.17, 0.2, 0.21, 0.19, 0.15, 0.1]; for (let i = 0; i < n; i++) { b.add(ball(w[i], 12, 9), i % 2 ? '#cdbfb0' : '#e0d5c4', { bone: i, s: [1.08, 0.95, 0.8], shade: 0.5 }); b.add(box(w[i] * 1.3, 0.06, 0.1, 0.02), SHELL, { bone: i, p: [0, w[i] * 0.82, 0] }); for (const q of [-1, 1]) { b.add(box(0.035, 0.2, 0.035, 0.008, [1.8, 1.8]), DARK, { bone: i, p: [q * w[i] * 1.0, -0.1, 0], r: [0, 0, q * 0.5] }); if (i < 5) b.add(ball(0.035, 7, 5), '#c77dff', { bone: i, p: [q * w[i] * 0.95, 0.04, 0.02], glow: 0.8, noInk: true }); for (let k = 0; k < 2; k++) b.add(box(0.012, 0.16, 0.012, 0.002), DARK, { bone: i, p: [q * (0.05 + k * 0.05), w[i] + 0.04, -0.02], r: [-0.4, 0, -q * 0.4], noInk: true }); } }
+    b.add(box(0.26, 0.2, 0.14, 0.05), '#5b3a3f', { bone: 0, p: [0, 0.03, 0.12] }); for (const q of [-1, 1]) { b.add(slab([[0, 0], [0.09, 0.05], [0.1, 0.16], [0.02, 0.27], [0.04, 0.14], [-0.02, 0.05]].map(([x, y]) => [x * q, y]), 0.05), '#f0e6cf', { bone: 0, p: [q * 0.06, -0.02, 0.16], r: [Math.PI / 2, 0, 0] }); for (let k = 0; k < 2; k++) b.add(ball(0.03, 7, 6), EYE, { bone: 0, p: [q * (0.055 + k * 0.05), 0.09 - k * 0.03, 0.18], glow: 1.4, noInk: true }); }
+    const g = b.geometry(), sk = new THREE.Skeleton(bones); for (const [m, c] of [[MAT.body, true], [MAT.inkBody, false]]) { const s = new THREE.SkinnedMesh(g, m); s.frustumCulled = false; s.castShadow = c; s.receiveShadow = c; this.tip.add(s); s.bind(sk, new THREE.Matrix4()); if (c) this.body = s; else this.line = s; }
+    this.t = Math.random() * 9; this.kind = 'grub'; this.top = 0.75; this.go = 0; this.rear = 0; this.want = 0;
+  }
+  solve(dt) { this.t += dt * (this.go ? 17 : 2.4); this.rear += (this.want - this.rear) * (1 - Math.exp(-dt * 12)); this.bones.forEach((b, i) => { const a = Math.sin(this.t - i * 0.95) * (this.go ? 0.075 : 0.018), f = Math.max(0, 1 - i / 2.6) * this.rear; b.position.set(Math.sin(this.t * 0.5 - i * 0.7) * (this.go ? 0.05 : 0.02), 0.19 + a + f * 0.34, 0.36 - i * 0.16 - f * 0.1); b.rotation.x = -f * 0.9 + a * 2; }); }
+}
+export class Clutch {
+  constructor() {
+    this.root = new THREE.Group(); this.tip = new THREE.Group(); this.root.add(this.tip); const b = new Build(); b.add(ball(0.52, 16, 12), '#d5c9e2', { p: [0, 0.72, 0], s: [1, 1.5, 0.95], shade: 0.5 }); for (let k = 0; k < 9; k++) { const t = k / 9 * Math.PI * 2; b.add(pill(0.07, 0.9), '#bfb2d0', { p: [Math.cos(t) * 0.46, 0.55, Math.sin(t) * 0.42], r: [Math.sin(t) * 0.35, 0, -Math.cos(t) * 0.35], shade: 0.5 }); } b.add(slab([[-0.1, 0.5], [-0.2, 0.1], [-0.07, -0.42], [0.05, -0.45], [0.18, 0.05], [0.08, 0.48]], 0.1), '#e07dff', { p: [0, 0.78, 0.47], glow: 1.3, noInk: true }); for (let k = 0; k < 8; k++) b.add(ball(0.1 + (k % 3) * 0.04, 9, 7), k % 2 ? '#c77dff' : '#cfc4dc', { p: [Math.cos(k * 2.4) * 0.6, 0.2 + (k % 4) * 0.28, Math.sin(k * 2.4) * 0.45], glow: k % 2 ? 0.6 : 0.05 });
+    const m = b.mesh({ mat: MAT.body }); this.tip.add(m); this.body = m.body; this.line = m.line; this.t = 0; this.kind = 'clutch'; this.top = 1.7;
+  }
+  solve(dt) { this.t += dt; const k = 1 + Math.sin(this.t * 1.6) * 0.025; this.tip.scale.set(k, 2 - k, k); }
+}
+export const monster = k => k === 'grub' ? new Grub() : k === 'duster' ? duster() : k === 'atlas' ? atlas() : new Clutch();

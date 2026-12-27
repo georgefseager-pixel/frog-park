@@ -1,0 +1,27 @@
+// Acts out powers and events in the real game and takes pictures part way through.   node tools/scenes.mjs <outdir> [name…]
+import { build } from 'esbuild'; import { createServer } from 'node:http'; import { readFileSync, existsSync, mkdirSync } from 'node:fs'; import { createRequire } from 'node:module';
+const { chromium } = createRequire('/')('playwright'), root = new URL('../../', import.meta.url).pathname, out = process.argv[2], only = process.argv.slice(3); mkdirSync(out, { recursive: true });
+const type = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2' };
+const srv = createServer((q, r) => { let p = q.url.split('?')[0]; if (p === '/') p = '/index.html'; if (!existsSync(root + p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': type[p.split('.').pop()] || 'application/octet-stream' }); r.end(readFileSync(root + p)); }).listen(0); await new Promise(ok => srv.once('listening', ok));
+// who stands where, what happens, and when (in game seconds) to take the picture
+const at = (m, k) => `F.s.units.filter(u => u.kind === '${m}')[${k || 0}]`;
+const SET = `const G = window.game, F = G.F, S = F.s; const put = (u, x, z) => { u.x = x; u.z = z; }; const [rae, frog, three, four] = F.squad; const mo = k => S.units.filter(u => u.side === 'moth' && u.kind === k); for (const m of F.moths) { m.awake = true; put(m, 1, 1); } `;
+const scenes = {
+  shot: ['put(rae, 9, 17); put(mo("grub")[0], 9, 14); rae.ammo = 3;', 'F.shoot(rae, mo("grub")[0])', [0.5, 0.75]], rifle: ['put(frog, 8, 19); put(mo("duster")[0], 9, 12);', 'F.shoot(frog, mo("duster")[0])', [0.55, 0.9]],
+  thump: ['put(rae, 9, 15); put(mo("grub")[0], 9, 14); put(mo("grub")[1], 10, 16);', 'F.power(rae, "thump")', [0.5, 0.62]], arc: ['put(four, 8, 18); put(mo("grub")[0], 9, 14); put(mo("grub")[1], 11, 14); put(mo("duster")[0], 10, 12);', 'F.power(four, "arc", mo("grub")[0])', [0.55, 0.75]],
+  frag: ['put(three, 8, 18); put(mo("grub")[0], 9, 14); put(mo("grub")[1], 10, 14);', 'F.power(three, "frag", [9, 14])', [0.45, 1.05]], barrier: ['put(three, 9, 17);', 'F.power(three, "barrier", [9, 15])', [0.5]], leap: ['put(frog, 8, 18);', 'F.power(frog, "leap", F.leapSpots(frog).sort((a, b) => F.field.standAt(...b) - F.field.standAt(...a))[0])', [0.55, 1.3]],
+  bolt: ['put(rae, 8, 19);', 'F.power(rae, "bolt", [8, 15])', [0.25]], patch: ['put(four, 9, 17); put(rae, 9, 16); rae.hp = 3;', 'F.power(four, "patch", rae)', [0.5]], bite: ['put(rae, 9, 17); put(mo("grub")[0], 9, 16);', '[{ t: "bite", from: mo("grub")[0].id, to: rae.id, hit: true }, { t: "hurt", id: rae.id, dmg: 3, hp: 5 }]', [0.45, 0.8]],
+  atlas: ['put(rae, 9, 17); put(mo("atlas")[0] || Object.assign(mo("grub")[2], {}), 9, 15);', '[{ t: "bite", from: (mo("atlas")[0] || mo("grub")[2]).id, to: rae.id, hit: true }, { t: "hurt", id: rae.id, dmg: 4, hp: 4 }]', [0.5, 0.75]], spit: ['put(rae, 9, 18); put(mo("duster")[0], 9, 12);', '[{ t: "shot", from: mo("duster")[0].id, to: rae.id, hit: true, crit: false }, { t: "hurt", id: rae.id, dmg: 2, hp: 6 }]', [0.55, 0.75]],
+  down: ['put(frog, 9, 17); frog.state = "down"; frog.bleed = 3;', '[{ t: "down", id: frog.id }]', [0.6]], under: ['', '[]', [0.1]],
+};
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let bad = 0; const list = Object.entries(scenes).filter(([n]) => !only.length || only.includes(n));
+const open = async () => {
+  const c = await b.newContext({ viewport: { width: 390, height: 664 }, deviceScaleFactor: 1 }), p = await c.newPage(); p.on('pageerror', e => { bad++; console.log(p.now, 'ERROR', e.message, e.stack?.split('\n').slice(1, 3).join(' ').slice(0, 300)); });
+  await p.addInitScript(() => localStorage.setItem('safe/hints', JSON.stringify(['move', 'cover', 'two', 'end', 'fire', 'watch']))); await p.goto(`http://localhost:${srv.address().port}/?seed=7`); await p.waitForSelector('[data-go=new]', { timeout: 60000 }); await p.click('[data-go=new]'); await p.click('[data-go=deploy]'); return p;
+};
+const run = async (p, [name, [set, ev, times]]) => {
+  p.now = name; await p.evaluate(`(() => { window.fin = window.hold = false; window.deploy(7); ${SET} ${set} S.vis.fill(1); S.seen.fill(1); G.play.sync(true); G.clear(); G.marks.drop('ringPick'); Object.assign(G.st.goal, { x: 9.5, z: 16, dist: 17 }); Object.assign(G.st.view, G.st.goal); window.stops = ${JSON.stringify(times)}; const P = G.play, t0 = P.t, tick = P.tick.bind(P); window.at = -1; P.tick = dt => { if (window.at + 1 < window.stops.length && P.t - t0 >= window.stops[window.at + 1]) { window.at++; window.hold = true; } if (!window.hold) tick(dt); }; G.busy = true; P.play(${ev}).then(() => { window.fin = true; }); })()`);
+  for (let k = 0; k < times.length; k++) { await p.waitForFunction(k => window.at >= k, k, { timeout: 15000 }).catch(() => { bad++; console.log(name, 'never got to', times[k]); }); await p.screenshot({ path: `${out}/s-${name}-${k}.png` }); await p.evaluate(() => { window.hold = false; }); }
+  await p.waitForFunction(() => window.fin, null, { timeout: 15000 }).catch(() => { bad++; console.log(name, 'never finished'); });
+};
+const q = [...list]; await Promise.all(Array.from({ length: Math.min(4, q.length) }, async () => { const p = await open(); while (q.length) await run(p, q.shift()); })); await b.close(); srv.close(); console.log(bad ? bad + ' problems' : 'all fine'); process.exit(bad ? 1 : 0);

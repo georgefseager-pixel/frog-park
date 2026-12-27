@@ -1,0 +1,10 @@
+// node tools/shot.mjs <page js> <out dir> name=query ...   pictures of a test page
+import { build } from 'esbuild'; import { createRequire } from 'node:module'; import { mkdirSync, readFileSync } from 'node:fs'; import http from 'node:http';
+const { chromium } = createRequire('/')('playwright'); const [page, out, ...list] = process.argv.slice(2); mkdirSync(out, { recursive: true });
+const js = (await build({ entryPoints: [page], bundle: true, format: 'esm', write: false, target: 'es2022' })).outputFiles[0].text;
+const font = n => `data:font/woff2;base64,${readFileSync(`node_modules/@fontsource/${n}`).toString('base64')}`;
+const html = `<!doctype html><style>@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(${font('barlow-condensed/files/barlow-condensed-latin-700-normal.woff2')})}@font-face{font-family:"Saira Stencil One";src:url(${font('saira-stencil-one/files/saira-stencil-one-latin-400-normal.woff2')})}body{margin:0;background:#000}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas><script type=module src=/p.js></script>`;
+const srv = http.createServer((q, r) => { r.setHeader('content-type', q.url.startsWith('/p.js') ? 'text/javascript' : 'text/html'); r.end(q.url.startsWith('/p.js') ? js : html); }).listen(0); const port = srv.address().port;
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+await Promise.all(list.map(async l => { const [name, q = ''] = l.split(/=(.*)/s), sz = /size=(\d+)x(\d+)/.exec(q), p = await b.newPage({ viewport: { width: +(sz?.[1] || 430), height: +(sz?.[2] || 800) }, deviceScaleFactor: 1.5 }); p.on('console', m => console.log(name, m.text().slice(0, 600))); p.on('pageerror', e => console.log(name, 'ERROR', e.message)); await p.goto(`http://localhost:${port}/?${q}`); await p.waitForFunction(() => document.title === 'ready', null, { timeout: 90000 }).catch(() => console.log(name, 'never ready')); await p.screenshot({ path: `${out}/${name}.png` }); }));
+await b.close(); srv.close();
