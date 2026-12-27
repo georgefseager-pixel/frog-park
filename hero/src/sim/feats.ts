@@ -2,7 +2,7 @@ import { roomAt, armed, breakPane, clean, clear, cloneWorld, disarm, down, DT, f
 import { closeBy, work } from './extras';
 import { segBox, toward } from './geom';
 import { barred } from './kit';
-import { H } from './level';
+import { along, H } from './level';
 import { pair } from './pairs';
 import { soaked } from './place';
 import type { PowerId } from './powers';
@@ -98,7 +98,7 @@ export function panic(w: World, g: Guard, at: number) {
 /** Flat out till there's nowhere to go, and then down on the floor with his hands over his head. */
 export function bolt(w: World, g: Guard) {
   g.boo -= DT; g.t = Math.max(g.t, T.cowerTime); g.seen = false; g.aware = 0; g.job = 'none'; const f = g.flee, stop = () => { g.boo = 0; g.vx *= 0.3; g.f = -f; g.t = T.cowerTime; };
-  if (g.stair >= 0) { const s = w.lv.stairs[g.stair], up = w.hero.y > g.y + 0.6 ? 1 : -1; if (g.sdir !== up) { g.sdir = up; g.go = 1 - g.go; } g.go = Math.min(1, g.go + DT / 0.6); const t = up > 0 ? g.go : 1 - g.go; g.moving = true; g.f = Math.sign(s.x1 - s.x0) * up; g.x = s.x0 + (s.x1 - s.x0) * t; g.y = g.top = s.y0 + (s.y1 - s.y0) * t; if (g.go >= 1) { g.stair = -1; g.flee = g.f; } return; }
+  if (g.stair >= 0) { const s = w.lv.stairs[g.stair], up = w.hero.y > g.y + 0.6 ? 1 : -1; if (g.sdir !== up) { g.sdir = up; g.go = 1 - g.go; } g.go = Math.min(1, g.go + DT / 0.6); const t = up > 0 ? g.go : 1 - g.go; g.moving = true; g.f = Math.sign(s.x1 - s.x0) * up; [g.x, g.y] = along(s, t); g.top = g.y; if (g.go >= 1) { g.stair = -1; g.flee = g.f; } return; }
   const on = under(w, g.x, g.y + 0.02); if (on && !under(w, g.x + f * 0.6, g.y + 0.02)) { stop(); return; } // he isn't that frightened
   if (on && !free(w, g.x + f * 0.22, g.y - 0.05, 1.6)) { const i = w.lv.doors.findIndex((d, n) => !w.doors[n].open && (d.x - g.x) * f > -0.2 && Math.abs(d.x - g.x) < 0.8 && Math.abs(d.y - g.y) < 0.6); if (i < 0 || barred(w, g, i)) { stop(); return; } const L = w.lv.doors[i]; fx(w, 'burst', L.x, L.y - 1.1, f); openDoor(w, i, f, 8); }
   g.f = f; g.moving = true; g.vx = toward(g.vx, f * T.panicRun, 34 * DT); g.vy = Math.min(g.vy + T.gravity * DT, 26); g.top = Math.min(g.top, g.y); if (move(w, g, 1.7, false).floor) fallen(w, g); if (down(g)) { g.boo = 0; return; } if (on && w.tick % 13 === g.id % 13) { fx(w, 'run', g.x, g.y); noise(w, g.x, g.y, 4, 'steps', g.id); } if (g.boo <= 0) stop();

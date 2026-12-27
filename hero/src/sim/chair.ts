@@ -52,7 +52,7 @@ function bumps(w: World, q: Chair, b: { x: number; y: number }, v: number): bool
   const s = w.lv.stairs[q.stair]; q.k += (v * DT) / Math.hypot(s.x1 - s.x0, s.y1 - s.y0); const t = Math.max(0, 1 - q.k); b.x = s.x0 + (s.x1 - s.x0) * t; b.y = s.y0 + (s.y1 - s.y0) * t; if (w.tick % 6 === 0) { fx(w, 'clack', b.x, b.y, Math.sign(s.x0 - s.x1)); noise(w, b.x, b.y, 6, 'thud'); } if (q.k < 1) return false; q.stair = -1; b.y = s.y0 - 0.01; return true;
 }
 /** The top of a flight going its way. */
-const flight = (w: World, x: number, y: number, was: number, f: number) => w.lv.stairs.findIndex((s) => Math.abs(s.y1 - y) < 0.3 && Math.sign(s.x0 - s.x1) === f && (was - s.x1) * f <= 0.05 && (x - s.x1) * f >= 0);
+const flight = (w: World, x: number, y: number, was: number, f: number) => w.lv.stairs.findIndex((s) => !s.ladder && Math.abs(s.y1 - y) < 0.3 && Math.sign(s.x0 - s.x1) === f && (was - s.x1) * f <= 0.05 && (x - s.x1) * f >= 0);
 /** It knocks into him and he goes over. */
 function clip(w: World, o: Guard, v: number) { fx(w, 'pounce', o.x, o.y - 0.7, 5, o.id); noise(w, o.x, o.y, 6, 'scuffle'); stun(o, 1.8); o.vx = v * 0.6; }
 const rolls = (w: World, x: number, y: number, v: number) => { if (Math.abs(v) > 2 && w.tick % 9 === 0) fx(w, 'rolls', x, y, v); if (Math.abs(v) > 3 && w.tick % 26 === 0) noise(w, x, y, 5, 'steps'); };

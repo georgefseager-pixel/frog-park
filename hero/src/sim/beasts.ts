@@ -20,7 +20,7 @@ const shut = (w: World, y: number, a: number, b: number) => w.k.locks.some((l) =
 export function trek(w: World, x: number, y: number, X: number, Y: number): number {
   let at = spanOf(w, x, y), d = 0; const to = spanOf(w, X, Y);
   for (let n = 0; n < 8; n++) {
-    const s = w.lv.spans[at]; if (!s) return FAR; if (at === to) return shut(w, s.y, x, X) ? FAR : d + Math.abs(X - x); const r = route(w, at, to); if (!r) return FAR;
+    const s = w.lv.spans[at]; if (!s) return FAR; if (at === to) return shut(w, s.y, x, X) ? FAR : d + Math.abs(X - x); const r = route(w, at, to, true); if (!r) return FAR;
     const q = w.lv.stairs[r.stair], a = r.dir > 0 ? q.x0 : q.x1, b = r.dir > 0 ? q.x1 : q.x0; if (shut(w, s.y, x, a)) return FAR; d += Math.abs(a - x) + Math.hypot(q.x1 - q.x0, q.y1 - q.y0); x = b; at = spanOf(w, b, r.dir > 0 ? q.y1 : q.y0);
   } return FAR;
 }
@@ -36,7 +36,7 @@ export function loose(w: World, g: Guard) {
 function lope(w: World, q: Wolf, x: number, y: number, v: number, near: number): boolean {
   q.px = q.x; q.py = q.y; if (q.stair >= 0) { const s = w.lv.stairs[q.stair], L = Math.hypot(s.x1 - s.x0, s.y1 - s.y0); q.go = Math.min(1, q.go + (v * DT) / L); const t = q.sdir > 0 ? q.go : 1 - q.go; q.x = s.x0 + (s.x1 - s.x0) * t; q.y = s.y0 + (s.y1 - s.y0) * t; q.f = Math.sign(s.x1 - s.x0) * q.sdir; if (q.go >= 1) q.stair = -1; return false; }
   w.lv.doors.forEach((d, i) => { if (!w.doors[i].open && !locked(w, i) && Math.abs(d.x - q.x) < 0.9 && Math.abs(d.y - q.y) < 0.6) openDoor(w, i, Math.sign(d.x - q.x) || q.f, 5); });
-  const at = goTo(w, q, x, y, v, near); if (at) { q.vx = 0; return true; } const X = q.x + q.vx * DT; if (q.vx && (!free(w, X + q.f * 0.25, q.y - 0.05, 0.8) || !under(w, X, q.y))) { q.vx = 0; q.lost += DT; } else { q.x = X; if (!q.vx) q.lost += DT; else q.lost = 0; } return false;
+  const at = goTo(w, q, x, y, v, near, true); if (at) { q.vx = 0; return true; } const X = q.x + q.vx * DT; if (q.vx && (!free(w, X + q.f * 0.25, q.y - 0.05, 0.8) || !under(w, X, q.y))) { q.vx = 0; q.lost += DT; } else { q.x = X; if (!q.vx) q.lost += DT; else q.lost = 0; } return false;
 }
 /** Halfway up the stairs with a man in its mouth, it goes whichever way you are. */
 function about(w: World, q: Wolf) {

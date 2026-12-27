@@ -2,7 +2,7 @@ import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { steel } from '../sim/sim';
 import type { Level, Room, Rect } from '../sim/level';
 import { S } from './scale';
-import { OPEN } from '../sim/out';
+import { crest, OPEN, outer, tops, walled } from '../sim/level';
 import { BLACK, CLEAR } from '../sim/woes';
 import { lamp } from './decor';
 import { Draw } from './furniture';
@@ -30,6 +30,8 @@ const PAL: Record<string, [number, number, number]> = { // wall, wainscot, detai
   gallery: [0xd3b48a, 0xab8a63, 0xefd6ae], bed: [0xa5647a, 0x7c4860, 0xc58496], pent: [0xc9824c, 0x8f5331, 0xe6a869],
   great: [0x4c7480, 0x2f505c, 0x6d98a2], marble: [0xcdbfa6, 0xa08a6c, 0xf0e6d2], steel: [0x77859a, 0x56637a, 0x9fadc2], kitchen: [0xd8c79c, 0x6f9a94, 0xf3ead0], tile: [0x9cc4c4, 0x6b9da0, 0xd2eaea], cold: [0x7fa3bf, 0x5a7d9c, 0xb6d3e6], server: [0x2f4268, 0x22304f, 0x4c679c],
   panel: [0x8a5536, 0x663a25, 0xb4794f], dining: [0x8f3340, 0x5d2230, 0xc05c62], library: [0x3f6650, 0x5b3423, 0x5f8a70], cave: [0x7a6458, 0x5a473f, 0x9a8272], nursery: [0xc9a7c4, 0x9f7f9f, 0xe6cbe2], sand: [0xd9b778, 0xb08a4c, 0xf0d9a4], club: [0x43265f, 0x2c1842, 0x6d3f96], ward: [0xbfdcd3, 0x7fb3a6, 0xe4f3ee],
+  brick: [0x9c5a48, 0x74402f, 0xc27a62], gym: [0x6f7f9c, 0x3f4f78, 0x9db0d0], diner: [0xe0a088, 0x4f8f94, 0xf4cdb4], jungle: [0x4f7f62, 0x2f5a48, 0x84b088], deep: [0x2f5f8a, 0x1f4068, 0x5a94bc], jazz: [0x6a3a4a, 0x40222e, 0xa0606a], casino: [0x8a2f3a, 0x5a1c28, 0xd9a24a],
+  rave: [0x2f3a3f, 0x1f272c, 0x55686c], retro: [0x7a3f8a, 0x4a2660, 0xe0924a], white: [0xdfe3ea, 0xb4bcca, 0xffffff], chapel: [0x8f8aa8, 0x645f80, 0xbab4d4],
   raw: [0x59617a, 0x454c63, 0x79829c], deck: [0x31466e, 0x25365a, 0x5a70ac], yard: [0x31466e, 0x25365a, 0x5a70ac], midway: [0x4a3a6e, 0x382b58, 0x7a62a8], wagon: [0x31466e, 0x25365a, 0x5a70ac], coach: [0x7c4a3a, 0x54302a, 0xb0745a], container: [0x3f7060, 0x2f564a, 0x5c9482], tent: [0xb8434f, 0x8f2f3c, 0xe0cba0],
 };
 const mix = (a: number, b: number, k: number) => { const f = (s: number) => Math.round(((a >> s) & 255) + (((b >> s) & 255) - ((a >> s) & 255)) * k) << s; return f(16) | f(8) | f(0); };
@@ -89,7 +91,7 @@ export function rooms(lv: Level): { back: Container; dark: Container; glow: Cont
     let d: Container; if (air) { const q = new Sprite(duskTex()); q.position.set((r.x0 - 0.5) * S, (r.y0 - 0.6) * S); q.width = (w + 1) * S; q.height = (h + 0.6) * S; d = q; } else d = new Graphics().rect((r.x0 - 0.01) * S, r.y0 * S, (w + 0.02) * S, h * S).fill(0x0a1024); dark.addChild(d);
     const spill: Sprite[] = [];
     for (const p of lv.panes) if (!p.flat && p.y1 > r.y0 && p.y1 < r.y1 && (Math.abs(p.x1 - r.x0) < 0.4 || Math.abs(p.x0 - r.x1) < 0.4)) {
-      const left = Math.abs(p.x1 - r.x0) < 0.4, s = new Sprite(sp); if ((left ? p.x0 - lv.building.x0 : lv.building.x1 - p.x1) > 0.5) { s.destroy(); continue; } s.anchor.set(0, 0.35); s.position.set((left ? lv.building.x0 : lv.building.x1) * S, ((p.y0 + p.y1) / 2) * S); s.width = 4.6 * S; s.height = 4 * S; if (left) s.scale.x *= -1; s.tint = 0xffbe68; s.blendMode = 'add'; glow.addChild(s); spill.push(s);
+      const left = Math.abs(p.x1 - r.x0) < 0.4, s = new Sprite(sp); if (lv.out ? (left ? p.x0 - lv.building.x0 : lv.building.x1 - p.x1) > 0.5 : p.y0 > 0 || !outer(lv.rooms, p)) { s.destroy(); continue; } s.anchor.set(0, 0.35); s.position.set((left ? p.x0 - 0.12 : p.x1 + 0.12) * S, ((p.y0 + p.y1) / 2) * S); s.width = 4.6 * S; s.height = 4 * S; if (left) s.scale.x *= -1; s.tint = 0xffbe68; s.blendMode = 'add'; glow.addChild(s); spill.push(s);
     }
     list.push({ room: r, lit, dark: d, level: r.on ? 1 : 0, spill, bulb, lamps, open });
   }
@@ -100,14 +102,20 @@ export function rooms(lv: Level): { back: Container; dark: Container; glow: Cont
 export const wallOf = (s: Room['style']) => PAL[s][0];
 /** The name over the door, lit. */
 export function sign(lv: Level): Container {
-  const c = new Container(); if (!lv.sort || lv.out) return c; const B = lv.building, neon = lv.sort === 'club', col = { club: 0xff5fc4, hospital: 0xffffff, bank: 0xe9c476, museum: 0xf2c14b, house: 0xcdd6ee, depot: 0xffb43a, tower: 0x7fd4ff, flats: 0xcdd6ee }[lv.sort] ?? 0xffffff, dx = lv.sort === 'house' || lv.sort === 'flats' ? 0 : lv.sort === 'club' ? 0 : (B.x1 - B.x0) * 0.27;
-  const t = new Text({ text: lv.name.toUpperCase(), style: { fontFamily: 'Anton', fontSize: neon ? 64 : lv.sort === 'house' || lv.sort === 'flats' ? 24 : 38, fill: col, letterSpacing: 3 }, resolution: 1.5 }); if (lv.sort === 'house') return c; t.anchor.set(0.5, 1); const x = (B.x0 + B.x1) / 2 + dx, k = Math.min(1, ((B.x1 - B.x0) * (dx ? 0.42 : 0.6) * S) / t.width); t.scale.set(k); const w = t.width / S, hut = lv.solids.find((s) => s.k === 'hut' && s.x0 < x + w / 2 + 0.2 && s.x1 > x - w / 2 - 0.2), y = hut ? hut.y0 - 0.15 : B.y0 - 0.75, leg = B.y0 - y; t.position.set(x * S, y * S);
+  const c = new Container(); if (!lv.sort || lv.out) return c; const B = crest(lv), wide = B.x1 - B.x0, neon = lv.sort === 'club', col = { club: 0xff5fc4, hospital: 0xffffff, bank: 0xe9c476, museum: 0xf2c14b, house: 0xcdd6ee, depot: 0xffb43a, tower: 0x7fd4ff, flats: 0xcdd6ee }[lv.sort] ?? 0xffffff, dx = lv.sort === 'house' || lv.sort === 'flats' ? 0 : lv.sort === 'club' ? 0 : wide * 0.27;
+  const t = new Text({ text: lv.name.toUpperCase(), style: { fontFamily: 'Anton', fontSize: neon ? 64 : lv.sort === 'house' || lv.sort === 'flats' ? 24 : 38, fill: col, letterSpacing: 3 }, resolution: 1.5 }); if (lv.sort === 'house') return c; t.anchor.set(0.5, 1); const x = (B.x0 + B.x1) / 2 + dx, k = Math.min(1, (wide * (dx ? 0.42 : 0.86) * S) / t.width); t.scale.set(k); const w = t.width / S, hut = lv.solids.find((s) => s.k === 'hut' && Math.abs(s.y1 - B.y) < 0.1 && s.x0 < x + w / 2 + 0.2 && s.x1 > x - w / 2 - 0.2), y = hut ? hut.y0 - 0.15 : B.y - 0.75, leg = B.y - y; t.position.set(x * S, y * S);
   const legs = new Graphics(); for (const q of [-0.42, 0, 0.42]) legs.rect((x + q * w - 0.03) * S, y * S, 0.06 * S, leg * S).fill(0x35467a); legs.rect((x - w / 2) * S, (y - 0.02) * S, w * S, 0.05 * S).fill(0x35467a); const glow = new Sprite(glowTex()); glow.anchor.set(0.5); glow.position.set(x * S, (y - 0.5) * S); glow.width = w * 1.5 * S; glow.height = (neon ? 6 : 3.4) * S; glow.tint = col; glow.alpha = neon ? 0.45 : 0.2; glow.blendMode = 'add'; c.addChild(legs, glow, t); return c;
 }
 /** Stair flights sit behind the action, seen through an opening in the floor above. */
 export function stairs(lv: Level): Graphics {
   const g = new Graphics();
   for (const s of lv.stairs) {
+    if (s.ladder) { // two rails and the rungs, with something to hold at the top; through a floor, there's a hatch, and it's open
+      const x = s.x0, top = s.y1 - 0.85, d = Math.sign(s.x1 - s.x0), cut = lv.solids.some((q) => q.k === 'slab' && Math.abs(q.y0 - s.y1) < 0.05 && q.x0 < x - 0.2 && q.x1 > x + 0.2);
+      if (cut) g.rect((x - 0.5) * S, s.y1 * S, 1 * S, 0.32 * S).fill(0x140d18).poly([(x - d * 0.5) * S, s.y1 * S, (x - d * 0.86) * S, (s.y1 - 0.86) * S, (x - d * 0.95) * S, (s.y1 - 0.83) * S, (x - d * 0.6) * S, s.y1 * S]).fill(0x4d3540);
+      for (const q of [-0.23, 0.23]) g.rect((x + q - 0.035) * S, top * S, 0.07 * S, (s.y0 - top) * S).fill(0x55688f).rect((x + q - 0.035) * S, top * S, 0.02 * S, (s.y0 - top) * S).fill(0x8fa2cc);
+      for (let y = s.y0 - 0.28; y > top + 0.1; y -= 0.3) g.rect((x - 0.23) * S, y * S, 0.46 * S, 0.05 * S).fill(0x7387b3); continue;
+    }
     const n = 11, a = Math.min(s.x0, s.x1) - 0.45, b = Math.max(s.x0, s.x1) + 0.45, d = Math.sign(s.x1 - s.x0);
     g.rect(a * S, (s.y1 - 0.0) * S, (b - a) * S, 3.4 * S).fill({ color: 0x140d18, alpha: 0.34 });
     g.moveTo((s.x0 - d * 0.1) * S, (s.y0 - 0.05) * S).lineTo((s.x1 + d * 0.1) * S, (s.y1 + 0.12) * S).stroke({ width: 0.14 * S, color: 0x2a1c26 });
@@ -122,11 +130,14 @@ export function shell(lv: Level, holes: Rect[] = [], g = new Graphics()): Graphi
   for (const h of holes) { R(h.x0, h.y0, h.x1, h.y1, 0x1a1420); }
   for (const s of lv.solids) if (s.k === 'slab' || s.k === 'wall') R(s.x0, s.y0, s.x1, s.y1, C.slab);
   for (const s of lv.solids) {
-    if (s.k === 'slab') R(s.x0, s.y0, s.x1, s.y0 + 0.05, s.y0 <= B.y0 + 0.01 ? 0x6f8cd0 : 0x33426b);
+    if (s.k === 'slab') R(s.x0, s.y0, s.x1, s.y0 + 0.05, lv.out ? (s.y0 <= B.y0 + 0.01 ? 0x6f8cd0 : 0x33426b) : 0x33426b);
     if (s.k === 'hut') { const m = (s.x0 + s.x1) / 2; R(s.x0, s.y0, s.x1, s.y1, C.slab); R(s.x0, s.y0, s.x1, s.y0 + 0.06, 0x6f8cd0); R(m - 0.45, Math.max(s.y0 + 0.3, s.y1 - 1.95), m + 0.45, s.y1, 0x182240); }
     if (s.k === 'skip') { R(s.x0, s.y0, s.x1, s.y1, 0x16352f); R(s.x0, s.y0, s.x1, s.y0 + 0.08, 0x4d8a78); }
   }
-  if (!lv.out) R(B.x0, B.y0, B.x0 + 0.05, B.y1, 0x4a62a0); if (!lv.out) R(B.x1 - 0.05, B.y0, B.x1, B.y1, 0x2c3c68);
+  if (!lv.out) { // moonlight on the top, and down whichever side is out in the open
+    const l = lv.rooms.filter(walled); for (const r of l) if (r.y0 < -0.1) for (const d of [-1, 1]) { const X = d < 0 ? r.x0 - 0.3 : r.x1 + 0.25; let y = r.y0; for (; y < Math.min(0, r.y1) - 0.1; y += 1.7) if (!l.some((q) => q !== r && q.y0 < y + 0.85 && q.y1 > y + 0.85 && q.x0 < X + 0.6 && q.x1 > X - 0.6)) R(X, y, X + 0.05, Math.min(0, y + 1.7), d < 0 ? 0x4a62a0 : 0x2c3c68); }
+    for (const q of tops(lv)) for (const s of lv.solids) if (s.k === 'slab' && Math.abs(s.y0 - q.y) < 0.05 && s.x1 > q.x0 && s.x0 < q.x1) R(Math.max(s.x0, q.x0), q.y, Math.min(s.x1, q.x1), q.y + 0.05, 0x6f8cd0);
+  }
   for (const q of steel(lv)) { R(q.x0, q.y0, q.x1, q.y1, 0x3d4d78); R(q.x0, q.y0, q.x1, q.y0 + 0.05, 0x8fa6da); R(q.x0, q.y1 - 0.04, q.x1, q.y1, 0x222e52); for (let x = q.x0 + 0.15; x < q.x1; x += 0.4) g.circle(x * S, ((q.y0 + q.y1) / 2) * S, 2.2).fill(0x9db2e0); } // riveted steel: strength won't break it
   for (const b of lv.balconies) { for (let x = b.x0 + 0.1; x < b.x1; x += 0.28) g.rect(x * S, (b.y - 0.95) * S, 2, 0.95 * S).fill(0x3a4b7c); R(b.x0, b.y - 1, b.x1, b.y - 0.94, 0x5a70ac); }
   for (const p of lv.pipes) { const x = p.x + p.side * 0.12; R(x - 0.06, p.y0, x + 0.06, p.y1, 0x35467a); for (let y = p.y0 + 0.6; y < p.y1; y += 1.5) R(x - 0.11, y, x + 0.11, y + 0.09, 0x5a70ac); }
@@ -134,6 +145,7 @@ export function shell(lv: Level, holes: Rect[] = [], g = new Graphics()): Graphi
     const wide = h.x1 - h.x0 > h.y1 - h.y0, n = 7; let k = 5; const j = () => ((k = (k * 37 + 11) % 101) / 101) * 0.2;
     for (const e of [0, 1]) { const p: number[] = []; for (let i = 0; i <= n; i++) { const t = i / n, d = i % 2 ? 0.05 : 0.08 + j(); if (wide) p.push((e ? h.x1 - d : h.x0 + d) * S, (h.y0 + (h.y1 - h.y0) * t) * S); else p.push((h.x0 + (h.x1 - h.x0) * t) * S, (e ? h.y1 - d * 0.6 : h.y0 + d) * S); } if (wide) p.push((e ? h.x1 : h.x0) * S, h.y1 * S, (e ? h.x1 : h.x0) * S, h.y0 * S); else p.push(h.x1 * S, (e ? h.y1 : h.y0) * S, h.x0 * S, (e ? h.y1 : h.y0) * S); g.poly(p).fill(C.slab); }
   }
-  for (const s of lv.solids) if (s.k === 'slab' && s.y0 === B.y0) R(s.x0 - (s.x0 === B.x0 ? 0.12 : 0), s.y0 - 0.12, s.x1 + (s.x1 === B.x1 ? 0.12 : 0), s.y0 + 0.02, 0x1b2850);
+  if (lv.out) { for (const s of lv.solids) if (s.k === 'slab' && s.y0 === B.y0) R(s.x0 - (s.x0 === B.x0 ? 0.12 : 0), s.y0 - 0.12, s.x1 + (s.x1 === B.x1 ? 0.12 : 0), s.y0 + 0.02, 0x1b2850); }
+  else for (const q of tops(lv)) for (const s of lv.solids) if (s.k === 'slab' && Math.abs(s.y0 - q.y) < 0.05 && s.x1 > q.x0 && s.x0 < q.x1) { const a = Math.max(s.x0, q.x0), b = Math.min(s.x1, q.x1); R(a - (Math.abs(a - q.x0) < 0.05 && !lv.rooms.some((r) => walled(r) && r.y1 > q.y - 0.2 && r.y0 < q.y - 0.2 && Math.abs(r.x1 - a) < 0.6) ? 0.12 : 0), q.y - 0.12, b + (Math.abs(b - q.x1) < 0.05 && !lv.rooms.some((r) => walled(r) && r.y1 > q.y - 0.2 && r.y0 < q.y - 0.2 && Math.abs(r.x0 - b) < 0.6) ? 0.12 : 0), q.y + 0.02, 0x1b2850); }
   return g;
 }

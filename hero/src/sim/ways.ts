@@ -10,7 +10,7 @@ export function waysIn(lv: Level, enough = 99): Set<number> {
   return out;
 }
 /** A door or a window you can open at street level on this side, so nobody who ends up out there is stuck. */
-export const streetWay = (lv: Level, side: -1 | 1): boolean => { const x = side < 0 ? lv.building.x0 : lv.building.x1; return lv.doors.some((d) => d.y === 0 && Math.abs(d.x - x) < 0.6) || lv.panes.some((p) => onStreet(lv, p) && Math.abs((p.x0 + p.x1) / 2 - x) < 0.6); };
+export const streetWay = (lv: Level, side: -1 | 1): boolean => { const l = [...lv.solids.filter((s) => s.k === 'wall' && s.y1 > -2.4 && s.y1 <= 0).map((s): [number, boolean] => [(s.x0 + s.x1) / 2, false]), ...lv.doors.filter((d) => d.y === 0).map((d): [number, boolean] => [d.x, true]), ...lv.panes.filter((p) => onStreet(lv, p)).map((p): [number, boolean] => [(p.x0 + p.x1) / 2, true])], end = side * Math.max(...l.map(([x]) => x * side)); return l.some(([x, ok]) => ok && Math.abs(x - end) < 0.3); };
 /** Men you could never get to with nothing but your legs, using the real game: leaping, clinging, climbing pipes and taking the stairs. Goes no further than it has to. */
 export function stranded(lv: Level): number[] {
   const w = newWorld(lv), S = lv.spans, at = (x: number, y: number) => S.findIndex((s) => Math.abs(s.y - y) < 0.3 && x >= s.x0 - 0.7 && x <= s.x1 + 0.7), post = lv.guards.map((g) => at(g.x, g.y)), got = new Set<number>(), tried = new Set<string>(); w.guards.forEach((g) => { g.st = 'ko'; g.x = 500; }); if (w.place) w.place.go = false;

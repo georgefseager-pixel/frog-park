@@ -1,5 +1,6 @@
 import { breakPane, clear, down, fair as fine, free, fx, goTo, letGo, move, noise, openDoor, ram, say, toAir, under, type Guard, type Walker, type World } from './sim';
 import { T } from './tuning';
+import { along } from './level';
 /** A goat. It goes for anything that moves, and it isn't on anybody's side. */
 export interface Goat extends Walker { st: 'look' | 'walk' | 'paw' | 'run' | 'daze' | 'lie'; /** How many more times it can be bothered. */ n: number; /** Who it's got its eye on. -1 is you. */ eye: number; /** Seconds since anything caught its eye. */ dull: number }
 const DT = 1 / 60;
@@ -29,14 +30,14 @@ function wary(w: World) { for (const g of w.guards) if (g.was.wise && g.st === '
 export function stepGoats(w: World) {
   if (w.goats.length) wary(w); for (const q of w.goats) {
     q.px = q.x; q.py = q.y; q.moving = false; q.t += DT; const h = w.hero; if (h.mount === q.id) { q.x = h.x; q.y = h.y; q.vx = h.vx; q.vy = h.vy; q.f = h.f; q.st = 'look'; q.dull = 0; q.moving = Math.abs(h.vx) > 0.5; continue; }
-    if (q.stair >= 0) { const s = w.lv.stairs[q.stair]; q.moving = true; q.go += DT / 1.1; const t = q.sdir > 0 ? Math.min(1, q.go) : Math.max(0, 1 - q.go); q.x = s.x0 + (s.x1 - s.x0) * t; q.y = s.y0 + (s.y1 - s.y0) * t; q.f = Math.sign(s.x1 - s.x0) * q.sdir; if (q.go >= 1) { q.stair = -1; q.t = 0; } continue; }
+    if (q.stair >= 0) { const s = w.lv.stairs[q.stair]; q.moving = true; q.go += DT / 1.1; const t = q.sdir > 0 ? Math.min(1, q.go) : Math.max(0, 1 - q.go); [q.x, q.y] = along(s, t); q.f = Math.sign(s.x1 - s.x0) * q.sdir; if (q.go >= 1) { q.stair = -1; q.t = 0; } continue; }
     const on = under(w, q.x, q.y + 0.02); if (q.st !== 'run') q.vx = on ? 0 : q.vx;
     if ((q.st === 'look' || q.st === 'walk') && on) {
       const m = mover(w, q); q.dull += DT; if (m) { q.eye = m.id; set(q, 'paw'); q.vx = 0; fx(w, 'paw', q.x, q.y, q.f); }
       else if (q.st === 'look') { if (q.dull > 3) set(q, 'walk'); else if (q.t > 1.15) { q.t = 0; q.f = -q.f; } }
       else { // it goes where you go, whether you like it or not
         const to = h.hid > 0 || h.st === 'dead' ? null : h, i = w.lv.doors.findIndex((d, n) => !w.doors[n].open && Math.abs(d.y - q.y) < 0.6 && (d.x - q.x) * q.f > 0 && Math.abs(d.x - q.x) < 0.8); if (i >= 0) openDoor(w, i, q.f, 6);
-        if (!to || goTo(w, q, to.x, to.y, 2, 3) || q.t > 9) { set(q, 'look'); q.dull = 0; }
+        if (!to || goTo(w, q, to.x, to.y, 2, 3, true) || q.t > 9) { set(q, 'look'); q.dull = 0; }
       }
     } else if (q.st === 'paw') { const o = q.eye < 0 ? w.hero : w.guards[q.eye]; if (o) q.f = Math.sign(o.x - q.x) || q.f; if (q.t > T.goatPaw) { set(q, 'run'); q.vx = q.f * 5; noise(w, q.x, q.y, 6, 'steps'); } }
     else if (q.st === 'run') {

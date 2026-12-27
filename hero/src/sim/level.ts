@@ -5,7 +5,13 @@ export interface Solid extends Rect { k: 'ground' | 'out' | 'slab' | 'wall' | 'h
 export interface Room extends Rect { name: string; on: boolean; sw: number; style: string }
 export interface Pane extends Rect { flat: boolean }
 export interface DoorDef { x: number; y: number; h: number }
-export interface Stair { x0: number; y0: number; x1: number; y1: number }
+export interface Stair { x0: number; y0: number; x1: number; y1: number; /** Straight up at `x0`, and a step across to `x1` at the top. */ ladder?: boolean }
+/** Where the step across starts. */
+const RUNGS = 0.86;
+/** Where somebody is on a flight or a ladder. `t`: 0 at the bottom, 1 at the top. */
+export const along = (s: Stair, t: number): [number, number] => [s.ladder ? s.x0 + ((s.x1 - s.x0) * Math.max(0, t - RUNGS)) / (1 - RUNGS) : s.x0 + (s.x1 - s.x0) * t, s.y0 + (s.y1 - s.y0) * t];
+/** How long one takes. `base`: how long the usual flight takes him. */
+export const lap = (s: Stair, base: number) => (s.ladder ? (base * 1.35 * (s.y0 - s.y1)) / H : base * Math.max(1, (s.y0 - s.y1) / H));
 export interface Span { y: number; x0: number; x1: number }
 export interface Pipe { x: number; y0: number; y1: number; side: number }
 export type Kind = 'gun' | 'thug' | 'shot' | 'look' | 'taker' | 'snipe';
@@ -27,12 +33,19 @@ export interface Level {
   /** You wake up here, tied to a chair. */ jail?: 'cells' | 'den';
   /** Out of doors, and what's peculiar to it. */ out?: Outdoors;
   place?: string; them?: string; danger?: number; goal?: Goal; items?: Spot[]; music?: boolean; sort?: string; /** Tonight only: things the city hasn't otherwise learned to do. */ extra?: ('helmet' | 'boards' | 'torch')[];
-  id: string; name: string; brief: string; call: string; solids: Solid[]; hostages: Spot[]; safe: Spot; exits: Spot[]; deep: number; training?: boolean; /** Lit from end to end, outdoors too. */ bright?: boolean; /** No way off the edge of the map. */ sealed?: boolean; balconies: { x0: number; x1: number; y: number }[]; rooms: Room[]; panes: Pane[]; doors: DoorDef[]; stairs: Stair[];
+  id: string; name: string; /** What shape it is, in a word: two with the same one look alike. */ plan?: string; brief: string; call: string; solids: Solid[]; hostages: Spot[]; safe: Spot; exits: Spot[]; deep: number; training?: boolean; /** Lit from end to end, outdoors too. */ bright?: boolean; /** No way off the edge of the map. */ sealed?: boolean; balconies: { x0: number; x1: number; y: number }[]; rooms: Room[]; panes: Pane[]; doors: DoorDef[]; stairs: Stair[];
   spans: Span[]; pipes: Pipe[]; guards: GuardDef[]; start: { x: number; y: number }; bounds: Rect;
   building: Rect; props: { k: string; x: number; y: number; f?: number }[];
 }
 
 // Metres. y grows downwards; a floor's y is the surface you stand on.
+/** Rooms with no walls to them. */
+export const OPEN = new Set(['raw', 'deck', 'yard', 'midway', 'wagon']);
+/** Has it got walls and a ceiling? */
+export const walled = (r: { style: string }) => !OPEN.has(r.style);
+const within = (l: readonly Room[], x: number, y: number) => l.some((r) => walled(r) && x > r.x0 - 0.05 && x < r.x1 + 0.05 && y > r.y0 && y < r.y1);
+/** A window on to the outside, and not from one room into another. */
+export const outer = (l: readonly Room[], p: { x0: number; x1: number; y1: number }) => within(l, p.x0 - 0.7, p.y1 - 0.6) !== within(l, p.x1 + 0.7, p.y1 - 0.6);
 /** Shuffled. Everybody rolls once and then they're put in order: a comparator that rolls gives a different answer in every browser. */
 export const deal = <X>(r: () => number, l: readonly X[]): X[] => l.map((v) => ({ v, k: r() })).sort((a, b) => a.k - b.k).map((q) => q.v);
 /** The one that comes out lowest. */
@@ -160,7 +173,19 @@ export function perch(l: Level, q: GuardDef): boolean {
   if (inside(l, q.x, q.y) || q.y > -2 || l.out?.rail || l.out?.road) return false; const s = l.spans.find((o) => Math.abs(o.y - q.y) < 0.1 && q.x >= o.x0 - 0.1 && q.x <= o.x1 + 0.1); if (!s || s.x1 - s.x0 < 3) return false;
   const near = l.start.x < (l.building.x0 + l.building.x1) / 2 ? -1 : 1, len = Math.min(s.x1 - s.x0 - 0.8, 9); q.kind = 'snipe'; q.wait = 6.5; q.a = near < 0 ? s.x0 + 0.4 : s.x1 - 0.4 - len; q.b = q.a + len; q.x = near < 0 ? q.b - 1 : q.a + 1; q.f = near; return true;
 }
-export const onStreet = (l: Level, p: Rect & { flat?: boolean }) => !p.flat && p.y1 > -1.5 && p.y1 <= 0 && (Math.abs((p.x0 + p.x1) / 2 - l.building.x0) < 0.6 || Math.abs((p.x0 + p.x1) / 2 - l.building.x1) < 0.6);
+/** Every stretch of roof, and how high it is. `free`: nothing's kept up there. */
+export function tops(l: Level): { x0: number; x1: number; y: number; free: boolean }[] {
+  const in_ = l.rooms.filter(walled), out: { x0: number; x1: number; y: number; free: boolean }[] = [];
+  for (const r of in_) {
+    const y = r.y0 - 0.3; if (y > -1) continue; let p: [number, number][] = [[r.x0 - 0.3, r.x1 + 0.3]]; for (const q of in_) if (q.y1 > y - 0.2 && q.y0 < y - 0.2) p = p.flatMap(([a, b]): [number, number][] => (q.x1 + 0.3 <= a || q.x0 - 0.3 >= b ? [[a, b]] : ([[a, q.x0 - 0.3], [q.x1 + 0.3, b]] as [number, number][]).filter(([u, v]) => v - u > 0.5)));
+    for (const [a, b] of p) out.push({ x0: a, x1: b, y, free: true });
+  }
+  out.sort((a, b) => (Math.abs(a.y - b.y) > 0.1 ? a.y - b.y : a.x0 - b.x0)); const l2: typeof out = []; for (const q of out) { const o = l2[l2.length - 1]; if (o && Math.abs(o.y - q.y) < 0.1 && q.x0 < o.x1 + 0.1) o.x1 = Math.max(o.x1, q.x1); else l2.push(q); }
+  for (const q of l2) q.free = !l.rooms.some((r) => !walled(r) && Math.abs(r.y1 - q.y) < 0.2 && r.x0 < q.x1 && r.x1 > q.x0); return l2;
+}
+/** The bit of roof you'd put your name on: high up, wide, and nobody's using it. */
+export const crest = (l: Level) => { const t = tops(l), f = (q: { x0: number; x1: number; y: number; free: boolean }) => Math.min(q.x1 - q.x0, 16) + (q.free ? 9 : 0) - q.y * 0.9; return t.sort((a, b) => f(b) - f(a))[0] ?? { x0: l.building.x0, x1: l.building.x1, y: l.building.y0, free: true }; };
+export const onStreet = (l: Level, p: Rect & { flat?: boolean }) => !p.flat && p.y1 > -1.5 && p.y1 <= 0 && (Math.abs((p.x0 + p.x1) / 2 - l.building.x0) < 0.6 || Math.abs((p.x0 + p.x1) / 2 - l.building.x1) < 0.6 || (!l.out && outer(l.rooms, p)));
 /** The ones they'd nail boards over, if they were going to: not the ones facing the pavement, and not all of them. */
 export const boardable = (l: Level, i: number) => !l.panes[i].flat && !onStreet(l, l.panes[i]) && i % 3 !== 0;
 /** What changed in a building because of what you did earlier in the week. */
