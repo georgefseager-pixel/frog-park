@@ -73,10 +73,12 @@ This part is built. All the numbers live in `src/data/`, so they're quick to cha
 - **Turns.** Everybody on your side goes, then everything on theirs. Each person has 2 actions. Moving costs 1 (blue tiles) or 2 (amber tiles). Firing ends that person's turn.
 - **Cover.** Low cover takes 20 off a shot's chance, high cover takes 40, and bracing takes off 20 more. It only works from the side it's on. Get round it and the shot is likelier to be critical.
 - **Seeing.** People see 10 tiles, round corners but not through walls. When you spot something new it scatters for cover, and then you finish your move.
+- **Losing sight.** A moth that slips out of view breaks up into the dark, eyes last, and leaves a faint shape marked "Last seen". The shape stays until you can see that spot again, or the moth itself.
 - **Overwatch.** Hold your shot for the first thing that moves.
 - **High ground.** 15 better aim. The bus and the van roof both count.
 - **Destruction.** Blasts and big moths break low cover for good.
 - **Going down.** At 0 health somebody bleeds out over 3 turns. A teammate can stop the bleeding, and a medic can get them up. If nobody comes, they're dead.
+- **Close-ups.** Shots and most powers cut to a camera at street level. The game looks for an angle with nothing in the way, and stays overhead if there isn't one. Tapping hurries things along, and the menu can turn close-ups off.
 - **Honest odds.** The number shown is the number rolled, and the panel lists everything that went into it.
 
 A test player that is sensible but not clever wins about 4 fights in 5 and loses a little over one person per fight. A run needs to be kinder than that per fight, or nobody survives to the end, so this will soften in Phase 2.

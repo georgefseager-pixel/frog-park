@@ -134,7 +134,7 @@ export class Fight {
   // ---- moving ----
   // Walks a path one tile at a time, because seeing something or being shot at can happen on the way.
   walk(u, path, opt = {}) {
-    const fresh = seen => ({ t: 'move', id: u.id, path: [[u.x, u.z]], vis: [], foes: [], seen: [seen], how: opt.how || 'run' }); let leg = fresh(u.side !== 'moth' || this.visible(u)); this.ev.push(leg);
+    const fresh = seen => ({ t: 'move', id: u.id, path: [[u.x, u.z]], vis: [], foes: [], seen: [seen], how: opt.how || 'run', dash: !!opt.dash }); let leg = fresh(u.side !== 'moth' || this.visible(u)); this.ev.push(leg);
     const cut = () => { leg = fresh(leg.seen[leg.seen.length - 1]); this.ev.push(leg); };
     u.brace = false;
     for (let k = 0; k < path.length; k++) {

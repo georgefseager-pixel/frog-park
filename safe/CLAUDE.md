@@ -12,7 +12,7 @@ A turn-based squad game for phones, for one particular player. Read `DESIGN.md` 
 ## Where things are (`src/`)
 - `data/`: every number, name and line of speech. `tuning.js` holds the combat numbers, `street.js` the map.
 - `sim/`: the rules. No graphics in here. State is one plain object, and every order returns a list of events.
-- `view/`: acts those events out in 3D. `shade.js` is the look, `city.js` the street, `people.js` and `monsters.js` the models, `play.js` the acting, `fx.js` the sparks.
+- `view/`: acts those events out in 3D. `shade.js` is the look, `city.js` the street, `people.js` and `monsters.js` the models, `play.js` the acting, `fx.js` the sparks, `lens.js` picks camera spots for close-ups, `echo.js` the last-seen shapes, `heads.js` faces and hair, `sky.js` the skyline.
 - `ui/`: touch, buttons, portraits, screens, sound.
 - `tools/`: building, checking, deploying.
 

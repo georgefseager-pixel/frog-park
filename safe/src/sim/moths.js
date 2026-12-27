@@ -4,7 +4,7 @@ import { def, dist, gun } from './fight.js';
 
 const who = m => ({ climbs: def(m).climbs, smashes: def(m).smashes });
 const spots = (F, m, max) => { const r = F.field.reach(m.x, m.z, max, F.taken(m), who(m)); return { r, list: [...r.cost.keys()].filter(i => F.field.f.stand[i] >= 0).map(i => ({ i, x: i % F.field.w, z: Math.floor(i / F.field.w), c: r.cost.get(i) })) }; };
-const go = (F, m, r, i) => { const p = r.path(i).slice(1); if (p.length) F.walk(m, p, { how: m.kind === 'duster' ? 'fly' : 'run' }); };
+const go = (F, m, r, i, dash) => { const p = r.path(i).slice(1); if (p.length) F.walk(m, p, { how: m.kind === 'duster' ? 'fly' : 'run', dash }); };
 
 // how exposed a tile is to everybody who could shoot at it
 const danger = (F, x, z) => { let s = 0; for (const u of F.up) if (Math.hypot(u.x - x, u.z - z) < 13 && F.field.sees(u.x, u.z, x, z)) s += [22, 9, 3][F.field.coverFrom(x, z, u.x, u.z)]; return s; };
@@ -14,7 +14,7 @@ export function scatter(F, m) {
   const d = def(m), { r, list } = spots(F, m, d.move * 0.75); if (!F.up.length) return;
   let best = null, bs = -1e9; const near = p => Math.min(...F.up.map(u => Math.hypot(u.x - p.x, u.z - p.z)));
   for (const p of list) { const s = d.cover ? -danger(F, p.x, p.z) - Math.abs(near(p) - 7) - p.c * 0.3 : -Math.abs(near(p) - 5) * 1.5 - (F.up.some(u => F.field.sees(u.x, u.z, p.x, p.z)) ? 4 : 0) - p.c * 0.1; if (s > bs) { bs = s; best = p; } }
-  if (best && best.i !== r.start) go(F, m, r, best.i);
+  if (best && best.i !== r.start) go(F, m, r, best.i, true);
 }
 
 // civilians are only in danger once you can see them: nobody should die where you couldn't have known
