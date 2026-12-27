@@ -71,3 +71,13 @@ What it's worth to think about sight lines:
 - Two people going through a door take 0.6 hits if nobody is watching it, 1.0 if one guard is, 1.3 if two are and about 2 if three are.
 - Four people through one door lose somebody in the first room about half the time. Two pairs through two doors almost never do.
 - A Ranger who steps out in front of an open doorway loses nothing if they're watching it. Looking elsewhere, with a guard on the other side facing them, costs about 2 of their 5 health.
+
+## What Door Kickers does that this building still doesn't
+
+From its trailers and screenshots on Steam (looked at as stills, not in motion), a PC Gamer piece that goes through one mission door by door, and two Steam threads of tips.
+
+- **Long sight lines.** Its buildings have corridors, so one open door can show you, or show them, three rooms away. The Gatehouse is seven closed boxes, and most views stop at the next wall. This is the biggest difference left.
+- **Noise brings people to you.** They open doors on the way, and that opens up new sight lines behind your back. Here most guards hold their post and turn round, and only the ones on their rounds come to look.
+- **People don't stop at every door.** They flow through unless they're told to wait. Here everybody always waits.
+
+What it confirmed: colour is what you can see and flat blue is what you can't, people can be told to keep their eyes on one spot while they walk, two pairs from two sides at once is the classic answer, and going past a doorway you haven't checked gets you shot in the back.
