@@ -6,7 +6,8 @@ extends Planner
 ## Something worth telling the player, in a few words.
 signal spoke(words: String)
 
-enum { NOTHING, LINE, EYE, FLAG, BADDIE }
+## Kept well clear of the numbers a Planner uses for the same thing.
+enum { LINE = 100, EYE }
 
 ## The ability being pointed somewhere, or "".
 var casting := ""
@@ -14,7 +15,13 @@ var casting := ""
 var has_drawn := false
 ## And they've told somebody where to look.
 var has_looked := false
+## Whoever has a finger on them, or -1.
+var held := -1
 
+## Is a finger moving the target?
+var _moving := false
+## Ways that were made just to use something at a spot, by person, as they were made.
+var _made: Dictionary[int, Array] = {}
 var _nav: Navigator
 var _stroke: Stroke
 ## Which look is being moved: a node on their way.
@@ -33,7 +40,10 @@ func raid() -> RaidSession:
 	return session as RaidSession
 
 
-func update(_delta: float) -> void:
+func update(delta: float) -> void:
+	# Not until the finger has gone somewhere, or picking somebody up by the edge moves the map.
+	if _dragging and _travel > Tuning.f("raid_touch", "edge_after_pt"):
+		_edge_pan(delta)
 	if _seen_version != session.orders.version:
 		_seen_version = session.orders.version
 		_touch()
@@ -54,6 +64,10 @@ func pick(n: int, _id: int) -> void:
 
 func is_editing() -> bool:
 	return _dragging
+
+
+func is_drawing() -> bool:
+	return _dragging and _grab == LINE
 
 
 func wants_loupe() -> bool:
@@ -189,33 +203,81 @@ func _hero_near(p: Vector2, room: float) -> int:
 func _door_near(p: Vector2) -> DoorSpec:
 	var best: DoorSpec = null
 	var room := Tuning.f("raid_touch", "door_pt")
+	var arrows := ways_on()
 	for d in session.map.doors:
 		if session.world.door_open[d.id] == 0:
-			var gap := _screen(d.centre).distance_to(p)
+			# The arrow beside a door counts as the door.
+			var gap := _screen(d.centre).distance_to(p) - (Tuning.f("raid_touch", "arrow_pt") if arrows.has(d) else 0.0)
 			if gap < room:
 				room = gap
 				best = d
 	return best
 
 
-## Where the little flag stands for a place to start, clear of anybody standing there.
-func flag_spot(f: Dictionary) -> Vector2:
-	var way := Vector2.from_angle(Angles.radians(f["face"])).orthogonal().abs()
-	return Vector2(f["pos"]) + way * Tuning.f("raid", "flag_mm") * f["side"]
+# --- Before time runs ------------------------------------------------------------------------
+
+## The places to start from that whoever is picked isn't at, by number.
+func other_starts() -> Array[int]:
+	var out: Array[int] = []
+	if hero >= 0 and not _dragging and casting == "" and not raid().has_begun:
+		var here := _start_near(session.world.heroes[hero].pos)
+		for k in session.map.flags.size():
+			if k != here:
+				out.append(k)
+	return out
 
 
-func shows_flags() -> bool:
-	return not raid().has_begun
-
-
-func _flag_near(p: Vector2) -> int:
-	if not shows_flags():
-		return -1
+func _start_near(p: Vector2i) -> int:
+	var best := -1
+	var least := 1 << 30
 	for k in session.map.flags.size():
-		var f: Dictionary = session.map.flags[k]
-		if cam.to_screen(flag_spot(f)).distance_to(p) < Tuning.f("raid_touch", "flag_pt"):
-			return k
-	return -1
+		var far := FloorMap.length(session.map.flags[k]["pos"] - p)
+		if far < least:
+			least = far
+			best = k
+	return best
+
+
+## The place somebody would start to go in through this door, or -1 if it isn't a way in
+## from the yard or time has run already.
+func start_of(d: DoorSpec) -> int:
+	if raid().has_begun or not raid().outside() in [session.map.room_of(d.front), session.map.room_of(d.back)]:
+		return -1
+	return _start_near(d.centre)
+
+
+## Stands them somewhere else to begin with. What they do from there is up to you.
+func start_at(n: int, start: int) -> void:
+	Raid.place(session, n, start)
+	settle()
+	session.orders.forget()
+	Sounds.hear("tap")
+
+
+## The shut doors whoever is picked could take next, each with the side they'd go in from:
+## {door: spot}. That's every one between a room that's safe and one that isn't.
+func ways_on() -> Dictionary[DoorSpec, Vector2i]:
+	var out: Dictionary[DoorSpec, Vector2i] = {}
+	var s := raid()
+	if hero < 0 or _dragging or casting != "" or s.is_running() or s.is_over() or not s.has_begun:
+		return out
+	for d in s.map.doors:
+		if s.world.door_open[d.id] == 1 or s.world.heroes[hero].plan.crossing(d) >= 0:
+			continue
+		var a := s.map.room_of(d.front)
+		var b := s.map.room_of(d.back)
+		if a >= 0 and b >= 0 and a != s.outside() and b != s.outside() and s.clear[a] != s.clear[b]:
+			out[d] = d.front if s.clear[a] == 1 else d.back
+	return out
+
+
+## Whoever is under a finger that has only just come down, so they can show they've felt it.
+func press(p: Vector2) -> void:
+	held = _hero_near(p, Tuning.f("raid_touch", "hero_pt")) if casting == "" and not session.is_over() else -1
+
+
+func let_go() -> void:
+	held = -1
 
 
 ## The eyes for whoever is picked: [{node, at, from}], in screen points. One for the end of
@@ -316,9 +378,12 @@ func _line_near(p: Vector2) -> Array:
 		if end < Tuning.f("raid_touch", "end_pt") and end * 0.6 < room:
 			room = end * 0.6
 			best = [h.index, plan.nodes.size() - 1, plan.nodes[-1].pos]
+		# Only the line of whoever is picked, or moving the map would keep catching on lines.
+		if h.index != hero:
+			continue
 		for n in range(1, plan.nodes.size()):
 			var on := Plan.closest_on_line(plan.nodes[n - 1].pos, plan.nodes[n].pos, Vector2i(cam.to_mm(p)))
-			var gap := _screen(on).distance_to(p) + (0.0 if h.index == hero else 3.0)
+			var gap := _screen(on).distance_to(p)
 			if gap < room:
 				room = gap
 				best = [h.index, n - 1, on]
@@ -333,10 +398,10 @@ func tap(p: Vector2) -> void:
 		_point(mm)
 		return
 	var who := _hero_near(p, Tuning.f("raid_touch", "hero_pt"))
-	var flag := _flag_near(p)
-	if flag >= 0:
-		_start_at(flag)
-		return
+	for k in other_starts():
+		if _screen(Raid.free_spot(session, hero, k)).distance_to(p) < Tuning.f("raid_touch", "hero_pt"):
+			start_at(hero, k)
+			return
 	var d := _door_near(p)
 	if d != null and (who < 0 or _screen(d.centre).distance_to(p) < _screen(session.world.heroes[who].pos).distance_to(p) * 0.7):
 		_tap_door(d)
@@ -355,6 +420,10 @@ func tap(p: Vector2) -> void:
 		_look_from(line)
 		has_looked = true
 		return
+	# A tap never rubs out a line somebody has drawn.
+	if session.world.heroes[hero].plan.has_path():
+		pick(-1, -1)
+		return
 	if send(hero, mm):
 		has_drawn = true
 		Sounds.hear("tap")
@@ -362,24 +431,18 @@ func tap(p: Vector2) -> void:
 		spoke.emit("They can't get there.")
 
 
-func _start_at(flag: int) -> void:
-	if hero < 0:
-		spoke.emit("Tap one of your people first, then a flag to start them there.")
-		return
-	Raid.place(session, hero, flag)
-	session.orders.forget()
-	settle()
-	Sounds.hear("tap")
-
-
 func _tap_door(d: DoorSpec) -> void:
 	var there := Breach.going_through(session.world, d)
+	if hero >= 0 and start_of(d) in other_starts():
+		start_at(hero, start_of(d))
+		return
 	if hero >= 0 and not hero in there:
 		if not send_in(hero, d):
 			spoke.emit("%s can't get to that door." % session.world.heroes[hero].called())
 			return
 		has_drawn = true
 		door = d.id
+		Sounds.hear("tap")
 		_touch()
 		return
 	if there.is_empty():
@@ -393,11 +456,20 @@ func _tap_door(d: DoorSpec) -> void:
 
 func drag_start(p: Vector2, now: Vector2) -> bool:
 	_dragging = false
-	if casting != "":
+	_travel = 0.0
+	_finger = p
+	held = -1
+	# The target can always be picked up again. Anything else still moves the map while
+	# they're choosing where to use something.
+	if casting == "" and target_spot().distance_to(p) < Tuning.f("raid_touch", "eye_hit_pt"):
+		casting = session.world.heroes[hero].ready.card
+		_moving = true
 		_grab = AIM
 		_dragging = true
 		drag(now)
 		return true
+	if casting != "":
+		return false
 	var near := Tuning.f("raid_touch", "eye_hit_pt")
 	_eye = -1
 	for e in eyes():
@@ -438,7 +510,14 @@ func _begin(who: int, plan: Plan, now: Vector2) -> void:
 
 
 func drag(p: Vector2) -> void:
+	_travel += p.distance_to(_finger)
 	_finger = p
+	_follow()
+
+
+## The map can move under a finger that's keeping still.
+func _follow() -> void:
+	var p := _finger
 	var mm := Vector2i(cam.to_mm(p))
 	match _grab:
 		LINE:
@@ -461,10 +540,17 @@ func drag_end() -> void:
 	match _grab:
 		LINE:
 			var plan := _stroke.finish()
-			if plan.length() < Tuning.i("paths", "min_length_mm"):
-				plan.nodes.resize(1)
-			has_drawn = true
-			give(hero, plan)
+			var short := plan.length() < Tuning.i("paths", "min_length_mm")
+			if raid().has_begun:
+				if short:
+					plan.nodes.resize(1)
+				give(hero, plan)
+			elif session.map.room_of(plan.nodes[-1].pos) != raid().outside():
+				give(hero, plan)
+			elif not short:
+				# Dragged across the yard: that's where they'd like to start.
+				start_at(hero, _start_near(plan.nodes[-1].pos))
+			has_drawn = has_drawn or session.world.heroes[hero].plan.has_path()
 		EYE:
 			give(hero, _live)
 		AIM:
@@ -475,6 +561,9 @@ func drag_end() -> void:
 func _stop_drag() -> void:
 	_stroke = null
 	_aim_spot = NOWHERE
+	if _moving:
+		_moving = false
+		casting = ""
 	super()
 
 
@@ -488,37 +577,63 @@ const NOWHERE := Vector2i(-1000000, -1000000)
 var _aim_spot := NOWHERE
 
 
-## Presses an ability. Some need pointing somewhere, some are simply saved for the right moment.
+## Presses an ability. Most want a spot, which can be somewhere nobody has seen yet.
 func use(card: Card) -> String:
 	var h := session.world.heroes[hero]
-	if h.ready != null and h.ready.card == card.id or casting == card.id:
-		h.ready = null
+	if casting == card.id:
 		casting = ""
 		_touch()
-		return "%s will keep it." % h.called()
-	h.ready = null
+		return ""
 	casting = ""
-	if card.aim in ["self", "front"]:
-		_save_up(card, h.pos, -1)
-		return "%s will use it %s." % [h.called(), "on whoever comes close" if card.aim == "front" else "as soon as time runs"]
-	casting = card.id
+	if h.ready != null and h.ready.card == card.id:
+		session.orders.set_ready(hero, null)
+		_touch()
+		return _words("kept") % h.called()
 	door = -1
+	if card.aim == "front":
+		_save_up(card, h.pos, -1)
+		return _words("front") % h.called()
+	casting = card.id
 	_touch()
-	return {"friend": "Tap who it's for.", "enemy": "Tap an enemy you can see.", "anyone": "Tap who it should hit."}.get(card.aim, "Tap where it should go. %s will use it as soon as there's a clear shot." % h.called())
+	return ""
 
 
-func _save_up(card: Card, at: Vector2i, friend: int) -> void:
+func _words(what: String) -> String:
+	return RaidHud.words()["powers"][what]
+
+
+## What to do with the ability that's been pressed, or what will come of the one that's saved.
+func power_words() -> String:
+	if hero < 0:
+		return ""
+	var h := session.world.heroes[hero]
+	if casting != "" and _moving:
+		return ""
+	if casting != "":
+		var aim := Card.find(casting).aim
+		return _words(aim) % h.called() if aim == "self" else _words(aim if aim in ["friend", "enemy", "anyone"] else "spot")
+	if not Throws.is_pointed(h):
+		return ""
+	var card := Card.find(h.ready.card)
+	var from := Throws.from_where(session.world, h, h.plan, card, h.ready.aim_at)
+	if from.is_empty():
+		return _words("blocked") % h.called()
+	return _words("here" if from["pos"] == h.pos else "mark") % h.called()
+
+
+func _save_up(card: Card, at: Vector2i, friend: int, alone: bool = true) -> void:
 	var w := Waypoint.new()
 	w.act = Waypoint.CAST
 	w.card = card.id
 	w.aim_at = at
 	w.aim_hero = friend
-	session.world.heroes[hero].ready = w
+	session.orders.set_ready(hero, w, alone)
 	casting = ""
-	session.orders.version += 1
 	_touch()
 
 
+## They'll do it from the first place on their way that they can. When there isn't one, or
+## they've no way yet, their way is carried on to where there is.
 func _point(mm: Vector2i) -> void:
 	var card := Card.find(casting)
 	var h := session.world.heroes[hero]
@@ -526,27 +641,40 @@ func _point(mm: Vector2i) -> void:
 		var who := _hero_near(cam.to_screen(Vector2(mm)), Tuning.f("raid_touch", "hero_pt") * 1.5)
 		if who >= 0:
 			_save_up(card, session.world.heroes[who].pos, who)
-			spoke.emit("%s will help %s as soon as they can." % [h.called(), session.world.heroes[who].called()])
+			spoke.emit(_words("helps") % [h.called(), session.world.heroes[who].called()])
 		return
-	_save_up(card, mm, -1)
-	Sounds.hear("tap")
-	spoke.emit("%s will use it as soon as there's a clear shot. Tap %s again to change your mind." % [h.called(), card.short])
-
-
-## Where on their way they'll first be able to see the spot they're aiming at.
-func _shot_from(h: Hero, card: Card, at: Vector2i) -> Vector2i:
-	var doors := session.world.door_open.duplicate()
+	mm = mm.clamp(Vector2i.ZERO, session.map.size_mm() - Vector2i.ONE)
+	if card.aim == "self":
+		mm = h.pos if FloorMap.length(mm - h.pos) < FloorMap.CELL else session.map.nearest_standing(mm, h.pos)
+	var alone := true
+	# A way that was only made for the last spot isn't one they drew.
 	var plan := h.plan
-	var reach := Powers.range_of(h, card)
-	for n in plan.nodes.size():
-		if n > 0:
-			for d in session.map.doors:
-				if d.is_crossing(plan.nodes[n - 1].pos, plan.nodes[n].pos):
-					doors[d.id] = 1
-		var from := plan.nodes[n].pos
-		if FloorMap.length(at - from) <= reach and Sight.clear_line(session.map, _sight_with(doors), from, at):
-			return from
-	return h.pos
+	if h.ready != null and _made.get(hero, []) == plan.to_data():
+		plan = Plan.standing(h.pos)
+		plan.next_id = h.plan.next_id
+	if Throws.from_where(session.world, h, plan, card, mm).is_empty():
+		var base := _bare(hero) if plan == h.plan else plan
+		var longer := Throws.way_to(session.world, session.nav, h, base, card, mm)
+		if longer == null:
+			spoke.emit(_words("no_way") % h.called())
+			_touch()
+			return
+		give(hero, longer)
+		_made[hero] = h.plan.to_data() if not base.has_path() else []
+		alone = false
+		has_drawn = true
+	elif plan != h.plan:
+		give(hero, plan)
+		alone = false
+	_save_up(card, mm, -1, alone)
+	Sounds.hear("tap")
+
+
+## The spot whoever is picked has been told to use something at, on the screen.
+func target_spot() -> Vector2:
+	if hero < 0 or not Throws.is_pointed(session.world.heroes[hero]) or session.is_running():
+		return Vector2.INF
+	return _screen(session.world.heroes[hero].ready.aim_at)
 
 
 func casts_shown() -> Array[Dictionary]:
@@ -565,7 +693,9 @@ func casts_shown() -> Array[Dictionary]:
 
 
 func _shown(h: Hero, card: Card, at: Vector2i, strong: bool) -> Dictionary:
-	var from := _shot_from(h, card, at)
+	# Where they'll do it from. Without anywhere, show it going wrong from the end of their way.
+	var found := Throws.from_where(session.world, h, h.plan, card, at) if card.aim in Throws.POINTED else {"pos": h.pos}
+	var from: Vector2i = found.get("pos", h.plan.nodes[-1].pos)
 	var then := World.new()
 	then.map = session.map
 	then.ground = Ground.new(session.map)
@@ -584,7 +714,7 @@ func _shown(h: Hero, card: Card, at: Vector2i, strong: bool) -> Dictionary:
 		for u: Unit in ctx["units"]:
 			if u != caster or card.radius_mm > 0 and card.aim != "line":
 				friends.append(Vector2(u.pos))
-	return {"hero": h.index, "card": card, "from": from, "at": ctx["at"], "handle": at, "cells": ctx["cells"], "friends": friends, "results": _first_results(card, ctx["cells"]), "picked": strong}
+	return {"hero": h.index, "card": card, "from": from, "at": ctx["at"], "handle": at, "cells": ctx["cells"], "friends": friends, "results": _first_results(card, ctx["cells"]), "picked": strong, "blocked": found.is_empty() and not _moving, "mark": from != h.pos}
 
 
 # --- What the map shows ----------------------------------------------------------------------------

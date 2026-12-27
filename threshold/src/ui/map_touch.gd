@@ -3,6 +3,8 @@ extends Control
 ## Turns raw touches on the map into taps, drags, pinches and holds.
 
 signal tapped(p: Vector2)
+signal touched(p: Vector2)
+signal let_go
 signal held(p: Vector2)
 signal hold_over
 signal drag_began(from: Vector2, now: Vector2)
@@ -10,6 +12,9 @@ signal dragged(now: Vector2, by: Vector2)
 signal drag_ended
 signal drag_dropped
 signal pinched(centre: Vector2, factor: float, by: Vector2)
+
+## Without this, a finger that rests a moment before it moves is still a drag.
+var can_hold := true
 
 var _down: Dictionary[int, Vector2] = {}
 var _start := Vector2.ZERO
@@ -25,7 +30,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _down.size() == 1 and not _dragging and not _spent and not _holding:
+	if can_hold and _down.size() == 1 and not _dragging and not _spent and not _holding:
 		if Time.get_ticks_msec() - _start_ms > Tuning.i("touch", "hold_ms"):
 			_holding = true
 			held.emit(_start)
@@ -59,7 +64,9 @@ func _press(index: int, p: Vector2) -> void:
 		_dragging = false
 		_holding = false
 		_spent = false
+		touched.emit(p)
 		return
+	let_go.emit()
 	# A second finger always means the map, not the plan.
 	if _dragging:
 		drag_dropped.emit()
@@ -76,6 +83,7 @@ func _release(index: int, cancelled: bool) -> void:
 	_down.erase(index)
 	if not _down.is_empty():
 		return
+	let_go.emit()
 	if _holding:
 		hold_over.emit()
 	elif _dragging:

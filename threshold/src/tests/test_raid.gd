@@ -58,8 +58,8 @@ static func run(s: RaidSession, most: int = 1200) -> int:
 func test_the_gatehouse_is_sound() -> void:
 	for k in 40:
 		var s := Raid.fresh(k).session
-		same(s.map.flags.size(), 4, "ways in")
-		same(s.rooms(), 7, "rooms")
+		same(s.map.flags.size(), 5, "ways in")
+		same(s.rooms(), 8, "rooms")
 		check(s.world.monsters.size() >= Tuning.i("raid", "guards"), "enough guards")
 		check(s.map.can_stand(s.map.treasure), "the treasure is on the floor")
 		for m in s.world.monsters:
@@ -337,3 +337,165 @@ func test_a_line_uses_the_door_you_drew_through() -> void:
 				var plan := stroke.finish()
 				check(plan.crossing(d) >= 0, "door %d, %d mm to one side" % [d.id, off])
 				same(s.map.room_of(plan.nodes[-1].pos), s.map.room_of(other), "door %d ends inside, %d, from %s to %s, at %s" % [d.id, off, from, to, plan.nodes[-1].pos])
+
+
+# --- The first minute ----------------------------------------------------------------------
+
+## The gatehouse as somebody first meets it, without a screen.
+static func opened(with_seed: int = 8) -> Director:
+	var s := Raid.fresh(with_seed).session
+	var d := Director.new()
+	d.setup(s, MapCamera.new(s.map), null)
+	d.cam.area = Rect2(0, 0, 390, 538)
+	d.cam.least = 18.0
+	d.cam.jump_to(Vector2(s.map.size_mm()) / 2.0, 18.0)
+	for n in 4:
+		Raid.place(s, n, 0 if n in [0, 3] else 1)
+	return d
+
+
+func test_nothing_is_drawn_for_you() -> void:
+	var d := opened()
+	for h in d.session.world.heroes:
+		check(not h.plan.has_path(), "%s waits to be told" % h.kind.id)
+
+
+func test_a_ring_or_a_far_door_is_somewhere_else_to_start() -> void:
+	var d := opened()
+	var s := d.session
+	d.pick(0, -1)
+	same(d.other_starts().size(), s.map.flags.size() - 1, "every other place to start")
+	for k in d.other_starts():
+		d.pick(0, -1)
+		d.tap(d.cam.to_screen(Vector2(s.map.flags[k]["pos"])))
+		check(FloorMap.length(s.world.heroes[0].pos - s.map.flags[k]["pos"]) < 1500, "starts by the %s" % s.map.flags[k]["name"])
+		check(not s.world.heroes[0].plan.has_path(), "and what they do there is up to you")
+	var gate: DoorSpec = null
+	for door in s.map.doors:
+		if d.start_of(door) == 0:
+			gate = door
+	d.pick(0, -1)
+	d.tap(d.cam.to_screen(Vector2(gate.centre)))
+	check(FloorMap.length(s.world.heroes[0].pos - s.map.flags[0]["pos"]) < 1500, "a door does the same")
+	d.pick(0, -1)
+	d.tap(d.cam.to_screen(Vector2(gate.centre)))
+	check(s.world.heroes[0].plan.crossing(gate) >= 0, "and the door they stand at sends them in")
+	run(s)
+	same(d.start_of(gate), -1, "too late to move once time has run")
+
+
+func test_a_slip_of_the_finger_takes_nothing_away() -> void:
+	var d := opened()
+	var h := d.session.world.heroes[1]
+	d.pick(1, -1)
+	d.send_in(1, d.session.map.doors.filter(func(x: DoorSpec) -> bool: return d.start_of(x) == 1)[0])
+	var was := h.plan.to_data()
+	var at := d.cam.to_screen(Vector2(h.pos))
+	check(d.drag_start(at, at + Vector2(3, 1)), "takes hold")
+	d.drag_end()
+	same(h.plan.to_data(), was, "a slip while picking them up")
+	d.tap(d.cam.to_screen(Vector2(d.session.map.treasure)))
+	same(h.plan.to_data(), was, "a tap on the floor")
+	same(d.hero, -1, "which only lets go of them")
+
+
+func test_dragging_somebody_across_the_yard_starts_them_there() -> void:
+	var d := opened()
+	var h := d.session.world.heroes[1]
+	var at := d.cam.to_screen(Vector2(h.pos))
+	var to := d.cam.to_screen(Vector2(d.session.map.flags[0]["pos"]))
+	check(d.drag_start(at, at + Vector2(0, 9)), "takes hold")
+	for k in range(1, 21):
+		d.drag(at.lerp(Vector2(at.x, to.y), k / 20.0))
+	for k in range(1, 21):
+		d.drag(Vector2(at.x, to.y).lerp(to, k / 20.0))
+	d.drag_end()
+	check(FloorMap.length(h.pos - d.session.map.flags[0]["pos"]) < 2500, "starts at the front")
+
+
+## Moving the map must never catch on somebody else's line.
+func test_only_the_line_of_whoever_is_picked_can_be_grabbed() -> void:
+	var d := opened()
+	d.send_in(0, d.session.map.doors.filter(func(x: DoorSpec) -> bool: return d.start_of(x) == 0)[0])
+	var plan := d.session.world.heroes[0].plan
+	var middle := d.cam.to_screen(Vector2(plan.nodes[-2].pos + plan.nodes[-1].pos) / 2.0)
+	d.cam.zoom_at(middle, 4.0)
+	d.pick(-1, -1)
+	check(not d.drag_start(middle, middle + Vector2(0, 9)), "nobody picked: the map moves")
+	d.pick(0, -1)
+	check(d.drag_start(middle, middle + Vector2(0, 9)), "picked: the line does")
+	d.drag_cancel()
+
+
+func test_the_map_slides_but_stays_on_the_building() -> void:
+	var cam := opened().cam
+	cam.zoom_at(cam.area.get_center(), 2.5)
+	var was := cam.centre
+	cam.pan(Vector2(-60, 0))
+	check(absf((cam.centre.x - was.x) * cam.pt_per_m / 1000.0 - 60.0) < 0.5, "it goes where the finger goes")
+	was = cam.centre
+	cam.flick(Vector2(-600, 0))
+	for n in 90:
+		cam.update(1.0 / 60.0)
+	check(cam.centre.x > was.x + 1000.0, "and carries on after a flick")
+	was = cam.centre
+	cam.update(1.0)
+	check(cam.centre.distance_to(was) < 1.0, "until it stops")
+	cam.pan(Vector2(-90000, -90000))
+	var corner := cam.to_mm(cam.area.end)
+	check(corner.x < cam._bounds.x + 400.0 and corner.y < cam._bounds.y + 400.0, "never off the edge")
+
+
+## Nobody should have to search a safe building for the last one.
+func test_the_last_guard_comes_to_you() -> void:
+	var s := two_rooms([["archer", 15, 4, 270, 1]], ["ranger"])
+	s.has_begun = true
+	s.clear.fill(1)
+	s.world.tick = 0
+	s._look_round()
+	check(s.world.monsters[0].hunting, "it leaves its post")
+	same(s.world.monsters[0].goal, s.world.heroes[0].pos, "and comes for the nearest of you")
+
+
+func test_framing_gets_everybody_in() -> void:
+	var d := opened()
+	d.cam.zoom_at(Vector2(195, 270), 4.0)
+	var spots: Array[Vector2] = []
+	for h in d.session.world.heroes:
+		spots.append(Vector2(h.pos))
+	d.cam.frame(spots, 44.0)
+	for n in 240:
+		d.cam.update(1.0 / 60.0)
+	for p in spots:
+		check(d.cam.area.grow(-20.0).has_point(d.cam.to_screen(p)), "%s is on the screen" % p)
+
+
+func test_arrows_show_where_to_go_after_a_room() -> void:
+	var d := opened()
+	var s := d.raid()
+	s.has_begun = true
+	d.pick(0, -1)
+	check(d.ways_on().is_empty(), "nowhere is safe to go on from yet")
+	var corridor := s.map.room_of(s.map.cell_centre(Vector2i(19, 30)))
+	s.clear[corridor] = 1
+	check(d.ways_on().size() >= 8, "every shut door out of the corridor")
+	for door: DoorSpec in d.ways_on():
+		same(s.map.room_of(d.ways_on()[door]), corridor, "from the safe side")
+		check(s.clear[s.map.room_of(door.far_side(d.ways_on()[door]))] == 0, "to one that isn't")
+
+
+## A line can be longer than the screen: the map moves under a finger held at the edge.
+func test_the_map_follows_a_line_to_the_edge() -> void:
+	var d := opened()
+	d.cam.zoom_at(Vector2(195, 500), 2.4)
+	var at := d.cam.to_screen(Vector2(d.session.world.heroes[0].pos))
+	check(d.drag_start(at, at + Vector2(0, -9)), "takes hold")
+	var was := d.cam.centre
+	d.drag(Vector2(at.x, 250))
+	d.update(0.1)
+	same(d.cam.centre, was, "not in the middle")
+	d.drag(Vector2(at.x, 10))
+	for n in 10:
+		d.update(0.1)
+	check(d.cam.centre.y < was.y - 3000.0, "it does at the edge")
+	d.drag_cancel()

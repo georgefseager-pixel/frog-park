@@ -26,6 +26,8 @@ func undo() -> int:
 	var plans: Array = step[1]
 	for n in plans.size():
 		world.heroes[n].plan = plans[n]
+		if step.size() > 2:
+			world.heroes[n].ready = step[2][n]
 	mind_walls(true)
 	version += 1
 	return step[0]
@@ -33,9 +35,20 @@ func undo() -> int:
 
 func _remember(hero: int) -> void:
 	var plans: Array = []
+	var ready: Array = []
 	for h in world.heroes:
 		plans.append(h.plan)
-	_undo.append([hero, plans])
+		ready.append(h.ready)
+	_undo.append([hero, plans, ready])
+
+
+## What somebody is saving for the right moment, or null. `alone` when it's a step of its
+## own to undo, and not part of the plan that was just made for it.
+func set_ready(hero: int, w: Waypoint, alone: bool = true) -> void:
+	if alone:
+		_remember(hero)
+	world.heroes[hero].ready = w
+	version += 1
 
 
 ## Thin walls that somebody plans to smash can be drawn through. Once time runs, only

@@ -115,3 +115,7 @@ Real art waits for George's approval, so this is everything else.
 3. **Sight lines:** where people look, what guards can see, what nobody is watching, and a peek before going in.
 4. **Fights** that are over in a moment and go to whoever had the better angle.
 5. **Stop there.** Nothing is spread to other floors until George says it's right.
+
+# Build 13: after George played build 12
+
+Done: an opening that can be used, corridors, a map that scrolls, better touch, guards who come to look, powers that go where they're pointed. Now George plays it. Nothing is spread to other floors until George says this building is right.

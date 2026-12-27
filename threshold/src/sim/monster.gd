@@ -22,11 +22,13 @@ var pause_ms: int = 0
 var peek_ms: int = 0
 var has_called: bool = false
 ## Raids only. Standing guard: what they've turned to watch, the noise that made them, and how
-## much longer they'll expect something from there. Hunting means they've seen a hero to run after.
+## much longer they'll expect something from there. Hunting means they've left it, to chase or to look.
 var watching := Vector2i.ZERO
 var watch_for := Vector2i(-1, -1)
 var hold_ms: int = 0
 var hunting: bool = false
+## They'll go and see what the noise was when this runs out, or -1.
+var look_in_ms: int = -1
 ## Blows their shield has taken since it was last knocked aside.
 var battered: int = 0
 ## The places they walk between while nothing is wrong, and how long until the next.

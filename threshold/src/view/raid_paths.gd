@@ -7,6 +7,19 @@ extends PathLayer
 func _draw() -> void:
 	super()
 	_draw_eye()
+	_draw_tail()
+
+
+## From the end of the line to the finger, so the line never seems to lag behind it.
+func _draw_tail() -> void:
+	var director := _view.planner as Director
+	if not director.is_drawing():
+		return
+	var pt := 1.0 / _view.cam.scale()
+	var tip := director.plan_shown(director.hero).nodes[-1].pos
+	var to := Vector2i(_view.cam.to_mm(director.finger()))
+	if _view.session.map.is_clear(tip, to):
+		draw_line(Vector2(tip) * CM, Vector2(to) * CM, Color(Palette.hero(director.hero), 0.9), 5.5 * pt)
 
 
 ## What to drag to turn whoever is picked at the end of their way.

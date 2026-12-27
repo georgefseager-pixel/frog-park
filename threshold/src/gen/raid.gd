@@ -126,10 +126,18 @@ static func _treasure(rng: RandomNumberGenerator, won: int) -> Array:
 
 ## Puts somebody at one of the places to start from.
 static func place(s: Session, n: int, flag: int) -> void:
+	var hero := s.world.heroes[n]
+	hero.pos = free_spot(s, n, flag)
+	hero.facing = s.map.flags[flag]["face"]
+	hero.plan = Plan.standing(hero.pos)
+	s.world.look()
+
+
+## Where they'd stand there, clear of everybody else.
+static func free_spot(s: Session, n: int, flag: int) -> Vector2i:
 	var f: Dictionary = s.map.flags[flag]
 	var hero := s.world.heroes[n]
 	var gap := Tuning.i("raid", "flag_gap_mm")
-	hero.pos = Vector2i(-100000, -100000)
 	var taken: Array[Vector2i] = []
 	for other in s.world.heroes:
 		if other != hero:
@@ -146,10 +154,7 @@ static func place(s: Session, n: int, flag: int) -> void:
 			if far < least:
 				least = far
 				best = p
-	hero.pos = best
-	hero.facing = f["face"]
-	hero.plan = Plan.standing(best)
-	s.world.look()
+	return best
 
 
 # --- Saving -------------------------------------------------------------------------------------------
@@ -169,4 +174,7 @@ static func from_text(text: String) -> Raid:
 	r.session = Saver.session_from_data(d["now"], RaidSession)
 	d.erase("now")
 	Saver.fill(r, d)
+	# Saved before the building was rebuilt? The team keeps what it has and starts on the new one.
+	if r.session.map.source["rows"] != build(r.seed_number, r.wins)["rows"]:
+		r._start(r.session.world.heroes)
 	return r

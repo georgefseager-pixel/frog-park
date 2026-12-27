@@ -232,8 +232,24 @@ This replaces what DESIGN.md says wherever the two disagree. ISSUES.md says why.
 - **Looking at a spot.** Tap somebody's line and an eye appears there. Drag it, and from that point on they watch that spot while they walk. Tap the place again to take it away. The eye at the end works the same way.
 - **People act on what they can see themselves** while they have somewhere to go. Only somebody with nothing left to do turns to help a friend.
 - **Bows and staffs stop to shoot,** then carry on. They don't stop for a raised shield, because standing there wouldn't help.
-- **Guards hold their posts.** A noise turns them to the door it came from, and they go on watching it. Only guards on their rounds go to look, and goblins who have seen somebody run after them. Orcs never leave their room.
+- **Guards hold their posts.** A noise turns them to the door it came from, and they go on watching it. Guards on their rounds go to look, and (since build 13) one goblin from each room that hears something loud. Goblins who have seen somebody run after them. Orcs never leave their room.
 - **A door they aren't watching startles them,** for 0.9 s. One they are watching hardly does.
 - **Peeking** takes half a second, shows the room through a crack and wakes nobody. What was seen stays on the map until somebody looks there again.
 - **Yellow** is what a guard who hasn't noticed you can see, **red** is one who has. **Red stripes** are floor in a room you're about to enter that nobody will have looked at.
 - **What people say** is shown in the bar, because a bubble would cover the room.
+
+## After George played build 12 (build 13)
+
+George said it was better, and asked for three things: an opening that can be used, a bigger building to scroll round with better touch controls, and powers that work.
+
+- **Nobody starts with a line drawn.** Drawing the plan is the game. A white fingertip shows how until the map is touched, Go says what's missing instead of being greyed out, and the rings are other places to start.
+- **The building has corridors,** one from front to back and one from side to side. Eight rooms, five ways in, 12 guards. Rangers and guards with bows can shoot most of the way down a corridor.
+- **The map scrolls.** A raid opens on the whole building, then goes down to the team. Drag empty floor to move, flick to slide, pinch out to see it all. Arrows at the edge show people who are off the screen.
+- **The map follows a line to the edge.** It was meant to before, but a mix-up between two numbers stopped it. A finger that rests before it moves also draws now.
+- **Only the line of whoever is picked** can be grabbed in the middle, so moving the map doesn't catch on lines.
+- **One goblin from each room comes to look** at a loud noise, about 2 seconds later, opening doors on the way. Archers and orcs stay. You hear footsteps before you see them.
+- **The last guards come to you** once every room is safe.
+- **Powers go where you point them, seen or not.** Pick somebody, press the power, tap a spot. They use it from the first place on their line with a clear view, before they stop to shoot anybody. The small mark on the line is that place. If they have no line, or it never gets there, a way is made: through the door and one step in.
+- **A power that can't happen says so.** The target turns red with a cross while planning. If it still wasn't used when time stops, the bar says so.
+- **Powers that go off all round somebody** (Frost Nova and the like) want a spot as well. They used to go off in the yard the moment time ran.
+- **Undo** puts powers back as well as lines, and picking a door no longer hides the powers.

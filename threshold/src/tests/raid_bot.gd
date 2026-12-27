@@ -29,8 +29,11 @@ func play(most_ticks: int = 5000) -> void:
 			if careful:
 				_peek()
 				_share_out()
-			session.breach(Breach.ready_doors(session.world))
-			breaches += 1
+			# Sharing out who watches what can leave somebody a step from their place.
+			if session.breach(Breach.ready_doors(session.world)) > 0:
+				breaches += 1
+			else:
+				session.go()
 		else:
 			_think()
 			session.go()

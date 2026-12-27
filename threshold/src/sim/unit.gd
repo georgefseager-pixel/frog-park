@@ -4,6 +4,8 @@ extends RefCounted
 
 var index: int
 var kind: UnitKind
+## On a raid bows reach the end of a corridor. This far, or 0 for the usual.
+var long_mm: int = 0
 var pos: Vector2i
 var facing: int
 var health: int
@@ -101,7 +103,8 @@ func _weapon() -> HeldCard:
 
 func reach_mm() -> int:
 	var h := _weapon()
-	return kind.reach_mm if h == null else int(h.card.weapon["reach_mm"])
+	var reach := kind.reach_mm if h == null else int(h.card.weapon["reach_mm"])
+	return maxi(reach, long_mm) if is_ranged() else reach
 
 
 func swing_ms() -> int:
@@ -209,6 +212,7 @@ func refill(per: String) -> void:
 func copy_unit(c: Unit) -> void:
 	c.index = index
 	c.kind = kind
+	c.long_mm = long_mm
 	c.pos = pos
 	c.facing = facing
 	c.health = health

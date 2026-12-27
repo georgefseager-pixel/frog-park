@@ -361,6 +361,22 @@ static func _listen(w: World, door: int) -> void:
 	w.events.append({"kind": World.HEARD, "count": found, "pos": d.centre, "door": door})
 
 
+## Anybody close by can hear a guard on the move, though not quite where. True if there is one.
+static func hear_steps(w: World) -> bool:
+	var blur := Tuning.i("raid", "steps_blur_mm")
+	var any := false
+	for m in w.monsters:
+		if not m.is_alive() or m.in_view or not m.hunting:
+			continue
+		if not w.heroes.any(func(h: Hero) -> bool: return h.is_alive() and FloorMap.length(h.pos - m.pos) <= Tuning.i("raid", "listen_mm")):
+			continue
+		any = true
+		if w.tick % 10 == 0:
+			w._mark(m, m.pos / blur * blur + Vector2i(blur, blur) / 2, true)
+	return any
+
+
+
 ## The nearest person waiting there opens the door a crack and has a look.
 static func start_peek(w: World, door: int) -> void:
 	w.door_peek[door] = Tuning.i("raid", "peek_ms")
@@ -401,6 +417,8 @@ static func acts(w: World, hero: Hero) -> bool:
 		if hero.ready.act == Waypoint.NO_ACT:
 			hero.ready = null
 		return true
+	if Throws.is_on_the_way(w, hero):
+		return false
 	if not hero.is_ranged():
 		return _charge(w, hero)
 	return _stop_and_shoot(w, hero) or _face_up(w, hero)
@@ -485,13 +503,11 @@ static func has_shot(w: World, hero: Hero) -> bool:
 	if held == null or held.uses_left <= 0:
 		return false
 	match card.aim:
-		"self":
-			return true
 		"front":
 			return _closest(w, hero, Powers.range_of(hero, card)) != null
 		"enemy", "anyone":
 			return w.who_is_at(hero, card, hero.ready.aim_at) != null and Powers.can_reach(w, hero, card, hero.ready.aim_at)
-	return Powers.can_reach(w, hero, card, w.aim_of(hero.ready))
+	return Throws.works(w, hero, card, hero.pos, w.aim_of(hero.ready), w.blocks_way)
 
 
 ## The nearest enemy they can see and get at in a straight line. Somebody with nothing left

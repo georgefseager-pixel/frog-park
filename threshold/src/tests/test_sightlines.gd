@@ -305,3 +305,216 @@ func test_working_out_blind_spots_is_quick() -> void:
 		Looks.blind_spots(s.world, plans)
 	var ms := (Time.get_ticks_usec() - from) / 5000.0
 	check(ms < 60.0, "%.1f ms" % ms)
+
+
+## Noise brings one of them through the door, and the rest wait for whatever follows.
+func test_one_from_each_room_comes_to_look() -> void:
+	var s: RaidSession = Rooms.two_rooms([["goblin", 15, 4, 270, 1], ["goblin", 17, 9, 270, 1], ["archer", 13, 9, 270, 1], ["orc", 17, 4, 270, 1]], ["ranger"])
+	put(s, 0, Vector2i(3, 9), 900)
+	var between: DoorSpec = null
+	for d in s.map.doors:
+		if d.sideways and not d.cracked:
+			between = d
+	s.go()
+	s.world.make_noise(between.front if between.front.x < between.centre.x else between.back, 9000)
+	var left := 0
+	for n in Tuning.i("raid", "look_after_ms") / 50 + 10:
+		s.world.step()
+	for m in s.world.monsters:
+		if m.hunting:
+			left += 1
+			same(m.kind.id, "goblin", "bows and big ones stay")
+	same(left, 1, "one goes")
+	for n in 140:
+		s.world.step()
+	same(s.world.door_open[between.id], 1, "and opens the door on the way")
+
+
+func test_a_quiet_door_sends_nobody() -> void:
+	var s: RaidSession = Rooms.two_rooms([["goblin", 13, 6, 0, 1]], ["ranger"])
+	put(s, 0, Vector2i(3, 9), 900)
+	s.go()
+	s.world.make_noise(s.map.cell_centre(Vector2i(9, 6)), Tuning.i("doors", "open_noise_mm"))
+	for n in 100:
+		s.world.step()
+	check(not s.world.monsters[0].hunting, "it may listen, but it doesn't come")
+
+
+func test_whoever_is_coming_can_be_heard() -> void:
+	var s: RaidSession = Rooms.two_rooms([["goblin", 13, 6, 0, 1]], ["ranger"])
+	put(s, 0, Vector2i(8, 9), 900)
+	var m := s.world.monsters[0]
+	check(not Breach.hear_steps(s.world), "standing still is silent")
+	m.hunting = true
+	s.world.tick = 10
+	check(Breach.hear_steps(s.world), "walking isn't")
+	check(s.world.markers.any(func(k: Dictionary) -> bool: return k["heard"] and k["monster"] == 0), "and shows roughly where")
+
+
+## A corridor is only dangerous if somebody can shoot down it.
+func test_bows_reach_the_end_of_a_corridor() -> void:
+	var s := hall([["archer", 15, 6, 180, 1]], ["ranger", "knight"])
+	same(s.world.heroes[0].reach_mm(), 15000, "a Ranger's bow")
+	same(s.world.monsters[0].reach_mm(), 12000, "a guard's bow")
+	check(s.world.heroes[1].reach_mm() < 2000, "a sword is still a sword")
+	same(s.world.heroes[0].copy().reach_mm(), 15000, "copies too")
+
+
+# --- Using something at a spot nobody can see ------------------------------------------------------
+
+static func aimer(s: RaidSession, n: int) -> Director:
+	var d := Director.new()
+	d.setup(s, MapCamera.new(s.map), null)
+	d.cam.area = Rect2(0, 0, 390, 538)
+	d.cam.jump_to(Vector2(s.map.size_mm()) / 2.0, 18.0)
+	d.pick(n, -1)
+	# They have to live long enough to be tested.
+	s.world.heroes[n].health = 60
+	return d
+
+
+static func trick(s: RaidSession, n: int, id: String) -> Card:
+	var h := s.world.heroes[n]
+	h.cards.clear()
+	h.deal([id])
+	return Card.find(id)
+
+
+## Runs until nobody has anything left to do, breaching whenever they're at a door. Says
+## which spots things were used at.
+static func play_out(s: RaidSession) -> Array[Dictionary]:
+	var used: Array[Dictionary] = []
+	for turn in 6:
+		if Breach.ready_doors(s.world).is_empty():
+			if not s.world.heroes.any(func(h: Hero) -> bool: return h.is_alive() and h.plan.has_path()) and turn > 0:
+				break
+			s.go()
+		else:
+			s.breach(Breach.ready_doors(s.world))
+		for k in 900:
+			if not s.is_running():
+				break
+			s.step()
+			for e in s.world.events:
+				if e["kind"] == World.CAST:
+					used.append(e)
+	return used
+
+
+func test_frost_goes_into_a_room_nobody_can_see() -> void:
+	var s: RaidSession = Rooms.two_rooms([["orc", 17, 9, 90, 1]], ["ranger", "knight"])
+	put(s, 0, Vector2i(3, 9), 900)
+	var card := trick(s, 0, "frost_arrow")
+	var spot := s.map.cell_centre(Vector2i(16, 4))
+	check(not Sight.clear_line(s.map, s.world.blocks_way, s.world.heroes[0].pos, spot), "it's out of sight to begin with")
+	var d := aimer(s, 0)
+	same(d.use(card), "", "pressed")
+	check(d.power_words() != "", "it says to choose a spot, for as long as it takes")
+	d.tap(d.cam.to_screen(Vector2(spot)))
+	var h := s.world.heroes[0]
+	check(h.ready != null and FloorMap.length(h.ready.aim_at - spot) < 60, "that's the spot")
+	check(h.plan.has_path(), "and they have a way to where they can do it")
+	check(s.orders.undo() >= 0, "one step to undo")
+	check(h.ready == null and not h.plan.has_path(), "takes back both")
+	d.use(card)
+	d.tap(d.cam.to_screen(Vector2(spot)))
+	var used := play_out(s)
+	same(used.size(), 1, "it's used once")
+	if not used.is_empty():
+		check(FloorMap.length(used[0]["at"] - spot) < 120, "and lands where it was pointed")
+	same(h.ready, null, "with nothing left over")
+
+
+## A guard in the way used to stop them, and they died with it still in their hands.
+func test_a_guard_by_the_door_does_not_stop_the_throw() -> void:
+	var s: RaidSession = Rooms.two_rooms([["orc", 14, 9, 270, 1]], ["ranger"])
+	put(s, 0, Vector2i(3, 9), 900)
+	var card := trick(s, 0, "frost_arrow")
+	var spot := s.map.cell_centre(Vector2i(17, 3))
+	var d := aimer(s, 0)
+	d.use(card)
+	d.tap(d.cam.to_screen(Vector2(spot)))
+	var used := play_out(s)
+	same(used.size(), 1, "it's used")
+	if not used.is_empty():
+		check(FloorMap.length(used[0]["at"] - spot) < 120, "where it was pointed")
+
+
+func test_a_line_that_gets_there_is_left_alone() -> void:
+	var s: RaidSession = Rooms.two_rooms([["orc", 17, 9, 90, 1]], ["ranger"])
+	put(s, 0, Vector2i(3, 9), 900)
+	var card := trick(s, 0, "frost_arrow")
+	var d := aimer(s, 0)
+	d.send(0, s.map.cell_centre(Vector2i(16, 9)))
+	var was := s.world.heroes[0].plan.to_data()
+	d.use(card)
+	d.tap(d.cam.to_screen(Vector2(s.map.cell_centre(Vector2i(16, 4)))))
+	same(s.world.heroes[0].plan.to_data(), was, "their own line does")
+	same(d.casts_shown()[0]["blocked"], false, "and the map shows it working")
+	# Drawn somewhere else afterwards, it says so instead of quietly never happening.
+	d.send(0, s.map.cell_centre(Vector2i(4, 4)))
+	d.update(0.0)
+	same(d.casts_shown()[0]["blocked"], true, "a line that never gets there shows it")
+	check(d.power_words().contains("never"), "in words as well")
+
+
+func test_moving_the_target_moves_the_way_made_for_it() -> void:
+	var s: RaidSession = Rooms.two_rooms([["orc", 17, 9, 90, 1]], ["ranger"])
+	put(s, 0, Vector2i(3, 9), 900)
+	var card := trick(s, 0, "frost_arrow")
+	var d := aimer(s, 0)
+	d.use(card)
+	d.tap(d.cam.to_screen(Vector2(s.map.cell_centre(Vector2i(16, 4)))))
+	check(s.world.heroes[0].plan.has_path(), "a way through the door")
+	var at := d.target_spot()
+	var to := d.cam.to_screen(Vector2(s.map.cell_centre(Vector2i(5, 9))))
+	check(d.drag_start(at, at.lerp(to, 0.2)), "the target can be picked up")
+	d.drag(to)
+	d.drag_end()
+	check(not s.world.heroes[0].plan.has_path(), "in plain sight there's no need to go anywhere")
+	same(d.casting, "", "and nothing is left being pointed")
+	check(FloorMap.length(s.world.heroes[0].ready.aim_at - s.map.cell_centre(Vector2i(5, 9))) < 60, "the target moved")
+
+
+## Choosing a spot mustn't stop the map from moving.
+func test_the_map_still_moves_while_choosing_a_spot() -> void:
+	var s: RaidSession = Rooms.two_rooms([["orc", 17, 9, 90, 1]], ["ranger"])
+	put(s, 0, Vector2i(3, 9), 900)
+	var d := aimer(s, 0)
+	d.use(trick(s, 0, "frost_arrow"))
+	check(not d.drag_start(Vector2(200, 200), Vector2(200, 220)), "a drag isn't a throw")
+	same(d.casting, "frost_arrow", "and it's still waiting for a tap")
+
+
+## Things that go off all round somebody are only any good where the guards are.
+func test_a_nova_goes_off_where_you_say() -> void:
+	var s: RaidSession = Rooms.two_rooms([["orc", 17, 9, 90, 1]], ["wizard"])
+	put(s, 0, Vector2i(3, 9), 900)
+	var card := trick(s, 0, "frost_nova")
+	var spot := s.map.cell_centre(Vector2i(15, 6))
+	var d := aimer(s, 0)
+	d.use(card)
+	d.tap(d.cam.to_screen(Vector2(spot)))
+	var used := play_out(s)
+	same(used.size(), 1, "it's used once")
+	if not used.is_empty():
+		check(FloorMap.length(used[0]["at"] - spot) <= Tuning.i("raid", "use_here_mm") + 60, "in the other room")
+
+
+## Every ability anybody can find, pointed at a room nobody can see.
+func test_every_ability_can_be_sent_into_the_dark() -> void:
+	for id: String in Card.all():
+		var c := Card.find(id)
+		if not c.is_ability() or not c.aim in ["spot", "line", "place", "self"]:
+			continue
+		var s: RaidSession = Rooms.two_rooms([["orc", 17, 9, 90, 1]], ["ranger"])
+		put(s, 0, Vector2i(3, 9), 900)
+		trick(s, 0, id)
+		var d := aimer(s, 0)
+		d.use(c)
+		d.tap(d.cam.to_screen(Vector2(s.map.cell_centre(Vector2i(15, 5)))))
+		same(play_out(s).size(), 1, "%s is used" % id)
+
+
+func test_picking_a_door_keeps_the_powers_in_reach() -> void:
+	check(Tuning.i("raid_touch", "row_most") >= 5, "three ways to open a door, a peek, and a power")

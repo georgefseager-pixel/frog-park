@@ -78,10 +78,36 @@ static func step(w: World, m: Monster) -> void:
 				m.way.clear()
 
 
-## Guards on a raid don't leave their posts because of a noise. Only people on their rounds
-## go and look, and goblins who have already seen somebody to chase.
+## Most guards on a raid don't leave their posts because of a noise. The ones who do are on
+## their rounds, or were sent to look, or have seen somebody to chase.
 static func holds(w: World, m: Monster) -> bool:
 	return w.map.raid and m.beat.is_empty() and not m.hunting
+
+
+## One goblin from each other room that heard it goes to see, opening doors on the way. The
+## rest stay and watch the door. Archers and orcs never go.
+static func send_to_look(w: World, heard: Array[Monster], from: Vector2i) -> void:
+	var room := w.map.room_of(from)
+	var best: Dictionary[int, Monster] = {}
+	for m in heard:
+		if m.kind.ranged or m.kind.big or m.target >= 0 or not holds(w, m) or w.map.room_of(m.pos) == room:
+			continue
+		if not best.has(m.squad) or FloorMap.length(m.pos - from) < FloorMap.length(best[m.squad].pos - from):
+			best[m.squad] = m
+	for squad in best:
+		if not w.monsters.any(func(o: Monster) -> bool: return o.is_alive() and o.squad == squad and (o.hunting or o.look_in_ms >= 0)):
+			best[squad].look_in_ms = Tuning.i("raid", "look_after_ms")
+
+
+## Leaves whatever they were doing and goes for the nearest hero.
+static func come_out(w: World, m: Monster) -> void:
+	var best := NOWHERE
+	for hero in w.heroes:
+		if hero.is_alive() and (best == NOWHERE or FloorMap.length(hero.pos - m.pos) < FloorMap.length(best - m.pos)):
+			best = hero.pos
+	if best != NOWHERE:
+		alarm(m, best)
+		m.hunting = true
 
 
 ## They turn to the door that trouble would come through, and stay like that. Which leaves
@@ -93,6 +119,13 @@ static func _stand_guard(w: World, m: Monster, t: Tuning) -> void:
 		m.hold_ms = Tuning.i("raid", "hold_ms")
 		m.way.clear()
 	_turn_to(m, m.watching)
+	if m.look_in_ms >= 0:
+		m.look_in_ms -= t.step_ms
+		if m.look_in_ms < 0:
+			m.hunting = true
+			m.watch_for = NOWHERE
+			w.events.append({"kind": World.GOES_TO_LOOK, "monster": m.index, "pos": m.pos})
+			return
 	m.hold_ms -= t.step_ms
 	if m.hold_ms <= 0:
 		m.state = Monster.UNAWARE
@@ -297,7 +330,7 @@ static func _hero_seen(w: World, m: Monster, hero: Hero, t: Tuning) -> void:
 	if _draws_breath(w, m, hero):
 		return
 	# A ghost has to come out of the wall to hit anybody.
-	if FloorMap.length(hero.pos - m.pos) <= m.kind.reach_mm and w.blocks_way[w.ground.at(m.pos)] == 0:
+	if FloorMap.length(hero.pos - m.pos) <= m.reach_mm() and w.blocks_way[w.ground.at(m.pos)] == 0:
 		if m.rest_ms <= 0 and m.faces(hero.pos, t.aim_within):
 			m.windup_ms = m.kind.windup_ms * Tuning.i("raid", "guard_windup_pct") / 100 if w.map.raid and not m.kind.big else m.kind.windup_ms
 			m.is_breathing = false
@@ -337,7 +370,7 @@ static func _wind_up(w: World, m: Monster, t: Tuning) -> void:
 	if m.kind.ranged:
 		hero = w.who_gets_hit(m.pos, hero)
 	w.events.append({"kind": World.SHOT, "from": m.pos, "to": hero.pos, "ranged": m.kind.ranged, "hero": -1})
-	var reach := m.kind.reach_mm if m.kind.ranged else m.kind.reach_mm * 5 / 4
+	var reach := m.reach_mm() if m.kind.ranged else m.kind.reach_mm * 5 / 4
 	if hero.is_alive() and FloorMap.length(hero.pos - m.pos) <= reach and Sight.clear_line(w.map, w.blocks_way, m.pos, hero.pos):
 		var blocked := w.is_shielded(hero, m.pos)
 		w.hurt_hero(hero, _damage(w, m), Session.called(m.kind), m.pos)

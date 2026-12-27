@@ -81,3 +81,17 @@ From its trailers and screenshots on Steam (looked at as stills, not in motion),
 - **People don't stop at every door.** They flow through unless they're told to wait. Here everybody always waits.
 
 What it confirmed: colour is what you can see and flat blue is what you can't, people can be told to keep their eyes on one spot while they walk, two pairs from two sides at once is the classic answer, and going past a doorway you haven't checked gets you shot in the back.
+
+## What build 13 does about it
+
+The corridors and the guards who come to look are in. Going straight through a door without waiting is still only an idea.
+
+George also found that powers didn't work. Pointing frost into a dark room was possible, but it was only used from the far end of the line, and stopping to shoot came first. In the raid used to find the fault, the Ranger died still holding it. Tapping a door also hid the power button. Nothing tested powers in a raid, which is how it was missed. Now every power that can be aimed is tested into a dark room, and the browser check does it as a player would.
+
+Measured with a test player over 30 raids each, on the new building with 12 guards. It doesn't use powers or listen for footsteps, so treat this as a floor:
+
+- Two pairs through two doors: 29 won, about 1.2 dead.
+- One crowd: 26 won, about 1.3 dead.
+- Two pairs who peek first and share out the corners: 25 won, about 1.5 dead.
+
+So on this building planning only helps the test player a little. Most of its losses come from standing in a corridor with an archer at the end, and from guards who came to look and caught it from behind. The first room is gentle: nobody died in it in 12 tries, whichever way they went in.

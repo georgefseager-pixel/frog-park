@@ -95,6 +95,12 @@
     "max_pt_per_m": 90,
     "ease_per_s": 12,
     "fit_at_least": 15,
+    "past_edge_mm": 300,
+    "fastest_flick": 2600,
+    "slide_fades_per_s": 4.5,
+    "slide_least": 18,
+    "flick_within_ms": 90,
+    "glide_per_s": 6,
     "top_pt": 44
   },
   "view": {
@@ -512,15 +518,19 @@
     "slow_speed": 0.4,
     "slow_ms": 1100,
     "treasure": 3,
-    "guards": 14,
+    "guards": 12,
     "guards_a_win": 2,
     "most_guards": 19,
     "shield_blows": 2,
     "shield_open_ms": 1200,
     "two_doors_ms": 500,
-    "flag_mm": 2300,
     "round_mm": 700,
-    "least_pt_per_m": 14,
+    "close_pt_per_m": 44,
+    "show_all_ms": 800,
+    "use_here_mm": 450,
+    "throw_every_mm": 200,
+    "throw_sides": 4,
+    "show_how_after_ms": 2600,
     "end_wait_s": 1.2,
     "kit": {
       "rogue": [
@@ -540,6 +550,10 @@
     "flank_damage": 1,
     "front_deg": 75,
     "bite": 1,
+    "long_mm": {"ranger": 15000, "archer": 12000},
+    "look_noise_mm": 5000,
+    "steps_blur_mm": 1000,
+    "look_after_ms": 1800,
     "guard_hits_pct": 160,
     "guard_turn_pct": 45,
     "aim_turn_deg_s": 150,
@@ -577,17 +591,21 @@
     "slide_within_mm": 1600
   },
   "raid_touch": {
-    "hero_pt": 26,
-    "door_pt": 26,
-    "flag_pt": 30,
+    "hero_pt": 30,
+    "door_pt": 28,
     "line_pt": 16,
     "end_pt": 24,
     "eye_pt": 38,
-    "eye_hit_pt": 20,
+    "eye_hit_pt": 26,
+    "edge_after_pt": 30,
+    "chip_margin_pt": 90,
+    "team_margin_pt": 44,
+    "moves_margin_pt": 48,
     "bar_pt": 126,
     "side_pt": 250,
     "arrow_pt": 13,
     "hero_radius_pt": 11,
-    "way_pt": 62
+    "way_pt": 62,
+    "row_most": 6
   }
 }

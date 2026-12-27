@@ -35,9 +35,10 @@ async function open(folder, { width = 390, height = 664, scale = 1, query = 'deb
     async tap(x, y) { await send('touchStart', [[x, y]]); await wait(40); await send('touchEnd', []); await wait(90); },
     async press(name) { const b = (await phone.state()).buttons[name]; if (!b) throw new Error('no button ' + name); await phone.tap(b[0] + b[2] / 2, b[1] + b[3] / 2); },
     // hold: a function called while the finger is still down at the end.
-    async drag(points, { step = 14, pause = 8, hold } = {}) {
+    // rest: how long the finger waits before it moves.
+    async drag(points, { step = 14, pause = 8, rest = 30, hold } = {}) {
       let [x, y] = points[0];
-      await send('touchStart', [[x, y]]); await wait(30);
+      await send('touchStart', [[x, y]]); await wait(rest);
       for (const [tx, ty] of points.slice(1)) {
         const n = Math.max(1, Math.round(Math.hypot(tx - x, ty - y) / step)), sx = x, sy = y;
         for (let k = 1; k <= n; k++) { x = sx + (tx - sx) * k / n; y = sy + (ty - sy) * k / n; await send('touchMove', [[x, y]]); await wait(pause); }

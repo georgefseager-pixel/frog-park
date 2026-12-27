@@ -7,6 +7,7 @@ const DOOR_OPENED := "door_opened"
 const CHARGE_SET := "charge_set"
 const NOISE := "noise"
 const HEARD := "heard"
+const GOES_TO_LOOK := "goes_to_look"
 const HIT := "hit"
 const SHOT := "shot"
 const SEEN := "seen"
@@ -115,6 +116,7 @@ static func fresh(floor_map: FloorMap, navigator: Navigator) -> World:
 		hero.index = n
 		hero.tint = n
 		hero.kind = UnitKind.hero(floor_map.hero_kinds[n % floor_map.hero_kinds.size()])
+		hero.long_mm = _long_mm(floor_map, hero.kind)
 		hero.health = hero.kind.health
 		hero.deal(hero.kind.cards)
 		hero.armour = hero.max_armour()
@@ -126,6 +128,7 @@ static func fresh(floor_map: FloorMap, navigator: Navigator) -> World:
 		var m := Monster.new()
 		m.index = w.monsters.size()
 		m.kind = UnitKind.monster(spot["kind"])
+		m.long_mm = _long_mm(floor_map, m.kind)
 		m.health = m.kind.health
 		m.armour = m.kind.armour
 		m.deal(m.kind.cards)
@@ -152,6 +155,10 @@ static func fresh(floor_map: FloorMap, navigator: Navigator) -> World:
 			w.seen[n] = 1
 	w.look()
 	return w
+
+
+static func _long_mm(m: FloorMap, kind: UnitKind) -> int:
+	return int(Tuning.shared()._data["raid"]["long_mm"].get(kind.id, 0)) if m.raid else 0
 
 
 ## The goblin nearest the start of a walk gets the job.
@@ -741,6 +748,7 @@ func make_noise(from: Vector2i, radius_mm: int) -> void:
 	events.append({"kind": NOISE, "pos": from, "radius": radius_mm})
 	# Sharp ears hear it as if it were louder.
 	var heard: Dictionary[int, Dictionary] = {}
+	var who: Array[Monster] = []
 	for m in monsters:
 		var loud := radius_mm * m.kind.hears
 		if not m.is_alive() or FloorMap.length(m.pos - from) > loud:
@@ -750,16 +758,24 @@ func make_noise(from: Vector2i, radius_mm: int) -> void:
 		var c := map.cell_of(m.pos)
 		if heard[loud].get(c.y * map.w + c.x, 0) > 0:
 			Brain.hear(self, m, from)
+			who.append(m)
+	if map.raid and radius_mm >= Tuning.i("raid", "look_noise_mm"):
+		Brain.send_to_look(self, who, from)
 
 
 ## A monster shouting for its friends.
 func call_out(caller: Monster) -> void:
 	events.append({"kind": NOISE, "pos": caller.pos, "radius": caller.kind.call_mm, "call": true})
 	var left := Sound.spread(map, door_open, caller.pos, caller.kind.call_mm)
+	var who: Array[Monster] = []
 	for m in monsters:
 		var c := map.cell_of(m.pos)
-		if m != caller and m.is_alive() and m.state != Monster.ALERT and left.get(c.y * map.w + c.x, 0) > 0:
-			Brain.alarm(m, caller.goal)
+		if m != caller and m.is_alive() and left.get(c.y * map.w + c.x, 0) > 0:
+			who.append(m)
+			if m.state != Monster.ALERT:
+				Brain.alarm(m, caller.goal)
+	if map.raid:
+		Brain.send_to_look(self, who, caller.goal)
 
 
 ## Everybody on the floor comes running.

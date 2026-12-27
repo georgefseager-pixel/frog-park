@@ -16,6 +16,9 @@ Now: ONE building (src/raid.tscn, raid_main.gd), rebuilt round sight lines after
 - After changing any screen, let the monkey loose: tests/raid_monkey.gd (the building) or tests/monkey.gd (the old floors) presses things at random. Look for SCRIPT ERROR in what it prints as well.
 - Sounds and tunes come from src/tools/make_sounds.py. Run it again after changing it.
 
+- tests/speed.gd says how long each frame takes to work out. Run it after adding anything that's drawn or worked out all the time.
+- One part of the browser check: ONLY=powers node tests/phone_test.js .export <pictures>.
+
 - Before changing how fights work, measure it: tests/watched_door.gd (is an unwatched door better?), tests/duel.gd (does looking matter?), tests/first_breach.gd and tests/raids.gd (one door or two?).
 
 ## RULES

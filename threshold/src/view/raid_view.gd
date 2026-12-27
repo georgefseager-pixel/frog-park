@@ -1,7 +1,7 @@
 class_name RaidView
 extends WorldView
-## A building standing in a yard, with windows, a treasure chest, flags to start from and a
-## tick on every room that's safe.
+## A building standing in a yard, with windows, a treasure chest and a tick on every room
+## that's safe.
 
 const GRASS := Color("5fae5a")
 const GRASS_B := Color("57a353")
@@ -21,6 +21,9 @@ var _watch_look: Array = []
 var _dark_cells := PackedInt32Array()
 var _ticked: Dictionary[int, float] = {}
 var _centres: Dictionary[int, Vector2] = {}
+## A fingertip showing how a line is drawn, whether it's wanted, and how long it's been at it.
+var _shows := false
+var _showing := 0.0
 
 
 func _init() -> void:
@@ -43,6 +46,16 @@ func setup(s: Session, camera: MapCamera, p: Planner, f: Font) -> void:
 	add_child(_shots)
 
 
+## Shows how it's done, over and over, until somebody touches the map.
+func show_how(now: bool) -> void:
+	_shows = true
+	_showing = 0.0 if now else -Tuning.f("raid", "show_how_after_ms") / 1000.0
+
+
+func stop_showing() -> void:
+	_shows = false
+
+
 func hero_radius_pt() -> float:
 	return maxf(super(), Tuning.f("raid_touch", "hero_radius_pt"))
 
@@ -54,6 +67,7 @@ func update(delta: float, blend: float) -> void:
 	for r: int in (session as RaidSession).clear.size():
 		if (session as RaidSession).clear[r] == 1 and not _ticked.has(r) and r != (session as RaidSession).outside():
 			_ticked[r] = 10.0 if session.world.tick == 0 else 0.0
+	_showing += delta
 	_marks.queue_redraw()
 	_shots.queue_redraw()
 	_update_watched()
@@ -113,10 +127,10 @@ func _draw_dark() -> void:
 	var cell := FloorMap.CELL * CM
 	for n in _dark_cells:
 		var at := Vector2(n % session.map.w, n / session.map.w) * cell
-		_dark.draw_rect(Rect2(at, Vector2(cell, cell)), Color(Palette.DANGER, 0.2))
-		_dark.draw_line(at + Vector2(0, cell), at + Vector2(cell, 0), Color(Palette.DANGER, 0.65), 5.0)
-		_dark.draw_line(at + Vector2(0, cell * 0.5), at + Vector2(cell * 0.5, 0), Color(Palette.DANGER, 0.65), 5.0)
-		_dark.draw_line(at + Vector2(cell * 0.5, cell), at + Vector2(cell, cell * 0.5), Color(Palette.DANGER, 0.65), 5.0)
+		_dark.draw_rect(Rect2(at, Vector2(cell, cell)), Color(Palette.DANGER, 0.12))
+		_dark.draw_line(at + Vector2(0, cell), at + Vector2(cell, 0), Color(Palette.DANGER, 0.42), 4.0)
+		_dark.draw_line(at + Vector2(0, cell * 0.5), at + Vector2(cell * 0.5, 0), Color(Palette.DANGER, 0.42), 4.0)
+		_dark.draw_line(at + Vector2(cell * 0.5, cell), at + Vector2(cell, cell * 0.5), Color(Palette.DANGER, 0.42), 4.0)
 
 
 ## Who's lining up a shot at whom. The line reaches its target when the shot comes.
@@ -249,7 +263,7 @@ func _draw_glass(at: Vector2, cell: float, lies_flat: bool) -> void:
 	_walls.draw_rect(Rect2(pane.position, pane.size * (Vector2(1, 0.3) if lies_flat else Vector2(0.3, 1))), Palette.PAPER)
 
 
-## The treasure, the ticks and the flags.
+## The treasure, the ticks, and arrows through doors.
 func _draw_marks() -> void:
 	var pt := 1.0 / cam.scale()
 	var raid := session as RaidSession
@@ -265,10 +279,26 @@ func _draw_marks() -> void:
 		var c := _centres[r] * CM
 		_marks.draw_circle(c, 13.0 * grow * pt, Color(Palette.GO, 0.85 if age < 1.5 else 0.4))
 		Icons.draw_named(_marks, &"clear", c, 8.0 * grow * pt, Color(Palette.PAPER, 1.0 if age < 1.5 else 0.75))
-	var planner_ := planner as Director
-	if planner_.shows_flags():
-		for f in session.map.flags:
-			_draw_flag(f, planner_.flag_spot(f) * CM, pt, planner.hero >= 0)
+	var held := (planner as Director).held
+	if held >= 0:
+		_marks.draw_circle(hero_pos(held) * CM, 27.0 * pt, Color(Palette.hero(held), 0.45))
+		_marks.draw_arc(hero_pos(held) * CM, 27.0 * pt, 0.0, TAU, 40, Palette.PAPER, 2.5 * pt)
+	for k in (planner as Director).other_starts():
+		_draw_start(Vector2(Raid.free_spot(session, planner.hero, k)) * CM, pt)
+	if _shows and _showing >= 0.0 and planner.hero < 0:
+		_draw_showing(pt)
+	var ways := (planner as Director).ways_on()
+	for d in ways:
+		_draw_arrow(d, ways[d], pt, Palette.hero(planner.hero))
+	if session.is_running():
+		# What's still to be used, until it has been.
+		for h in session.world.heroes:
+			if h.is_alive() and Throws.is_pointed(h):
+				var icon := Card.find(h.ready.card).icon
+				var c := Vector2(h.ready.aim_at) * CM
+				var color: Color = Palette.POWERS.get(String(icon), Palette.PAPER)
+				_marks.draw_arc(c, 12.0 * pt, 0.0, TAU, 28, Color(color, 0.8), 2.5 * pt)
+				Icons.draw_named(_marks, icon, c, 7.0 * pt, Color(color, 0.9))
 	if not session.is_running() and not session.is_over():
 		for door in Breach.ready_doors(session.world):
 			_draw_ready(session.map.doors[door], pt)
@@ -278,38 +308,54 @@ func _draw_marks() -> void:
 		_marks.draw_arc(c, (16.0 + 22.0 * wave) * pt, 0.0, TAU, 36, Color(Palette.DANGER, 1.0 - wave), 3.0 * pt)
 
 
-func _draw_flag(f: Dictionary, c: Vector2, pt: float, wanted: bool) -> void:
-	var wave := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)
-	if wanted:
-		_marks.draw_circle(c, (17.0 + 3.0 * wave) * pt, Color(Palette.PAUSE, 0.35 + 0.2 * wave))
-	_marks.draw_circle(c, 14.0 * pt, Palette.INK)
-	_marks.draw_line(c + Vector2(-4, 8) * pt, c + Vector2(-4, -9) * pt, Palette.PAPER, 2.0 * pt)
-	_marks.draw_colored_polygon(PackedVector2Array([c + Vector2(-4, -9) * pt, c + Vector2(8, -5) * pt, c + Vector2(-4, -1) * pt]), Palette.PAUSE)
-	var words: String = f["name"]
-	var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-	var edge := Vector2(session.map.size_mm()) * CM - Vector2.ONE * FloorMap.CELL * CM
-	var at := Vector2(clampf(c.x, FloorMap.CELL * CM + (wide / 2.0 + 8.0) * pt, edge.x - (wide / 2.0 + 8.0) * pt), c.y + 23.0 * pt)
-	if f["side"] < 0:
-		at.y = c.y - 23.0 * pt
-	if at.y > edge.y - 8.0 * pt:
-		at = c + Vector2(wide / 2.0 + 24.0, 0) * pt
-	_marks.draw_rect(Rect2(at - Vector2(wide / 2.0 + 5.0, 8.0) * pt, Vector2(wide + 10.0, 16.0) * pt), Color(Palette.INK, 0.75))
-	_marks.draw_set_transform(at, 0.0, Vector2.ONE * pt)
-	Icons.text(_marks, font, Vector2.ZERO, words, 12, Palette.PAPER)
-	_marks.draw_set_transform(Vector2.ZERO)
+## Somewhere else whoever is picked could begin.
+func _draw_start(c: Vector2, pt: float) -> void:
+	var color := Palette.hero(planner.hero)
+	var r := (14.0 + 2.0 * sin(Time.get_ticks_msec() * 0.005)) * pt
+	_marks.draw_circle(c, r, Color(Palette.INK, 0.45))
+	for k in 8:
+		_marks.draw_arc(c, r, k * TAU / 8.0, (k + 0.6) * TAU / 8.0, 6, color, 3.5 * pt)
+	_marks.draw_colored_polygon(Icons.hero_mark(planner.hero, c, 7.0 * pt), color)
+
+
+## A white fingertip slides from the first of the team, through the door beside them.
+func _draw_showing(pt: float) -> void:
+	var from := session.world.heroes[0].pos
+	var d: DoorSpec = null
+	for other in session.map.doors:
+		if d == null or FloorMap.length(other.centre - from) < FloorMap.length(d.centre - from):
+			d = other
+	var into := Vector2(Sweeps._unit(d.far_side(from) - d.near_side(from)))
+	var way: Array[Vector2] = [Vector2(from) * CM, Vector2(d.centre) * CM - into * 90.0, Vector2(d.centre) * CM + into * 230.0]
+	var part := fmod(_showing, 2.6) / 1.5
+	var fade := clampf((2.6 - fmod(_showing, 2.6)) / 0.5, 0.0, 1.0)
+	var long := way[0].distance_to(way[1]) + way[1].distance_to(way[2])
+	var along := long * smoothstep(0.0, 1.0, minf(part, 1.0))
+	var at := way[0]
+	var dots := int(along / (11.0 * pt))
+	for k in dots + 1:
+		var gone := minf(k * 11.0 * pt, along) if k < dots else along
+		at = way[0].move_toward(way[1], gone) if gone < way[0].distance_to(way[1]) else way[1].move_toward(way[2], gone - way[0].distance_to(way[1]))
+		if k < dots:
+			_marks.draw_circle(at, 2.6 * pt, Color(Palette.PAPER, 0.85 * fade))
+	_marks.draw_circle(at, 17.0 * pt, Color(Palette.PAPER, 0.35 * fade))
+	_marks.draw_circle(at, 11.0 * pt, Color(Palette.PAPER, 0.9 * fade))
 
 
 ## An arrow through a door with people ready to go in.
 func _draw_ready(d: DoorSpec, pt: float) -> void:
-	var first := session.world.heroes[Breach.waiting_at(session.world, d.id)[0]]
-	var way := Sweeps._unit(d.far_side(first.pos) - d.near_side(first.pos))
-	var out := Vector2(way)
+	_draw_arrow(d, session.world.heroes[Breach.waiting_at(session.world, d.id)[0]].pos, pt, Palette.PAUSE)
+
+
+## An arrow in through a door, for somebody on this side of it.
+func _draw_arrow(d: DoorSpec, from: Vector2i, pt: float, fill: Color) -> void:
+	var out := Vector2(Sweeps._unit(d.far_side(from) - d.near_side(from)))
 	var side := out.orthogonal()
 	var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
 	var c := Vector2(d.centre) * CM + out * (22.0 + 7.0 * beat) * pt
 	var s := Tuning.f("raid_touch", "arrow_pt") * pt
 	for ink in 2:
 		var r := s * (1.3 if ink == 0 else 1.0)
-		var color := Palette.INK if ink == 0 else Palette.PAUSE
+		var color := Palette.INK if ink == 0 else fill
 		_marks.draw_colored_polygon(PackedVector2Array([c + out * r, c + side * r * 0.85 - out * r * 0.05, c - side * r * 0.85 - out * r * 0.05]), color)
 		_marks.draw_line(c - out * r * 0.9, c, color, r * 0.7)

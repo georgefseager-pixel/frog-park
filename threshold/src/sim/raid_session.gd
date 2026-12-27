@@ -101,6 +101,7 @@ func step() -> void:
 			clear[r] = 1
 		_stop(CLEARED)
 		return
+	var steps := Breach.hear_steps(world)
 	_look_through_doors()
 	_check_alarms()
 	if not is_running() or _was_peeking or not world.is_settled():
@@ -110,6 +111,8 @@ func step() -> void:
 	var ms := (world.tick - fought_at) * Tuning.shared().step_ms
 	if world.any_in_view() and world.is_fighting() and ms < Tuning.i("raid", "fight_on_ms") or ms < Tuning.i("raid", "listen_ms") or _holding and _hold_left > 0:
 		return
+	if steps:
+		notice = {"text": "Footsteps! Somebody's coming to look."}
 	_stop(FINISHED if Breach.ready_doors(world).is_empty() else WAITING)
 
 
@@ -131,7 +134,7 @@ func _look_through_doors() -> void:
 		var names: Array = _spied.map(func(n: int) -> String: return called(world.monsters[n].kind))
 		_spied.clear()
 		notice = {"text": "Nobody in sight from here." if names.is_empty() else "%s. Yellow is what they can see." % _sentence(" and ".join(names) if names.size() < 3 else ", ".join(names.slice(0, -1)) + " and " + names[-1]), "pos": Vector2i.ZERO}
-		_stop(WAITING)
+		_stop(PAUSED if Breach.ready_doors(world).is_empty() else WAITING)
 
 
 func _look_round() -> void:
@@ -149,6 +152,11 @@ func _look_round() -> void:
 			continue
 		clear[r] = 1
 		just_cleared.append(r)
+	# Nowhere left to look? Whoever slipped past comes to you.
+	if rooms_clear() == rooms():
+		for m in world.monsters:
+			if m.is_alive() and not m.in_view and not m.hunting:
+				Brain.come_out(world, m)
 
 
 func _check_alarms() -> void:

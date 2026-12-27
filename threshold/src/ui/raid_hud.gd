@@ -23,8 +23,11 @@ var free := Rect2(0, 0, 390, 500)
 var _raid: Raid
 var _director: Director
 var _words: Dictionary
+static var _facts: Dictionary
 var _bar := Panel.new()
 var _hint := Control.new()
+## What people say, on a line of its own so it never hides what to do next.
+var _gossip := Control.new()
 var _main: PadButton
 var _undo: PadButton
 var _menu: PadButton
@@ -36,6 +39,8 @@ var _in: PadButton
 var _peek: PadButton
 var _said := ""
 var _said_left := 0.0
+var _heard := ""
+var _heard_left := 0.0
 var _text := ""
 var _door_words := ""
 var _door_shown: Array[PadButton] = []
@@ -46,15 +51,18 @@ func setup(r: Raid, d: Director, f: Font) -> void:
 	_raid = r
 	_director = d
 	font = f
-	_words = JSON.parse_string(FileAccess.get_file_as_string(FACTS))
+	_words = words()
 	var back := StyleBoxFlat.new()
 	back.bg_color = Palette.PANEL
 	_bar.add_theme_stylebox_override("panel", back)
 	_bar.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_bar)
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint.draw.connect(_paint_hint)
+	_hint.draw.connect(func() -> void: _paint_words(_hint, _text, Palette.PAPER))
 	_bar.add_child(_hint)
+	_gossip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gossip.draw.connect(func() -> void: _paint_words(_gossip, _heard, Palette.PAUSE))
+	_bar.add_child(_gossip)
 	_main = _button(_bar, &"", "", func() -> void: main_pressed.emit())
 	_main.name = "main"
 	_main.hears = ""
@@ -89,6 +97,13 @@ func _button(on: Node, icon: StringName, words: String, act: Callable) -> PadBut
 	return b
 
 
+## Everything the building says to the player.
+static func words() -> Dictionary:
+	if _facts.is_empty():
+		_facts = JSON.parse_string(FileAccess.get_file_as_string(FACTS))
+	return _facts
+
+
 ## Something worth saying that isn't about what to press next.
 func say(words: String, seconds: float = 4.0) -> void:
 	_said = words
@@ -99,10 +114,18 @@ func hush() -> void:
 	_said_left = 0.0
 
 
+## Somebody on the team has something to say.
+func gossip(words: String, seconds: float) -> void:
+	_heard = words
+	_heard_left = seconds
+	_gossip.queue_redraw()
+
+
 # --- Every frame --------------------------------------------------------------------------------------
 
 func update(delta: float, screen: Vector2, safe: Vector4) -> void:
 	_said_left -= delta
+	_heard_left -= delta
 	_update_door()
 	_update_powers()
 	_lay_out(screen, safe)
@@ -115,6 +138,8 @@ func update(delta: float, screen: Vector2, safe: Vector4) -> void:
 	if words != _text:
 		_text = words
 		_hint.queue_redraw()
+	# When the strip is wanted for what to do next, the chatter gives way.
+	_gossip.visible = _heard_left > 0.0 and _hint.position.y >= 0.0
 	for b: PadButton in _chips + _powers + _ways.values() + [_main, _undo, _menu, _in, _peek]:
 		b.freshen()
 
@@ -134,6 +159,7 @@ func _lay_out(screen: Vector2, safe: Vector4) -> void:
 			_place(_chips[n], pad + n * (chip + gap), screen.y - safe.z - pad - 60.0 - gap - 58.0, chip, 58.0)
 		_place(_main, pad, screen.y - safe.z - pad - 60.0, w - pad * 2.0, 60.0)
 		_place(_hint, pad, screen.y - safe.z - pad - 60.0 - gap - 58.0 - gap - 96.0, w - pad * 2.0, 44.0)
+		_place(_gossip, pad, _hint.position.y - 46.0, w - pad * 2.0, 40.0)
 	else:
 		_bar.position = Vector2(0, screen.y - tall - safe.z)
 		_bar.size = Vector2(screen.x, tall + safe.z)
@@ -148,6 +174,7 @@ func _lay_out(screen: Vector2, safe: Vector4) -> void:
 			_place(_hint, 0.0, -STRIP, screen.x, STRIP)
 		else:
 			_place(_hint, pad + 2.0, pad, screen.x - pad * 2.0 - 4.0 - _row_wide(), 44.0)
+		_place(_gossip, 0.0, -STRIP, screen.x, STRIP)
 	var top := safe.x + 6.0
 	_place(_menu, safe.w + 6.0, top, 42.0, 42.0)
 	_place(_undo, free.end.x - 48.0, top, 42.0, 42.0)
@@ -170,7 +197,9 @@ func _place(c: Control, x: float, y: float, w: float, h: float) -> void:
 
 ## The buttons beside the hint: ways to open a door, or what somebody can do.
 func _row() -> Array[PadButton]:
-	return _door_shown if not _door_shown.is_empty() else _powers.slice(0, _shown.size())
+	var mine := _powers.slice(0, _shown.size())
+	# Both, so picking a door never hides what somebody can do. Unless they can do too much.
+	return _door_shown + mine if _door_shown.size() + mine.size() <= Tuning.i("raid_touch", "row_most") or _door_shown.is_empty() else _door_shown
 
 
 func _row_wide() -> float:
@@ -182,8 +211,13 @@ func _row_wide() -> float:
 	return minf(n * 100.0, 236.0) + 6.0
 
 
-func _is_idle() -> bool:
+## Nobody has anywhere to go.
+func is_idle() -> bool:
 	return not _raid.session.world.heroes.any(func(h: Hero) -> bool: return h.is_alive() and h.plan.has_path())
+
+
+func nobody_goes() -> String:
+	return _words["hints"]["nobody"]
 
 
 ## Doors that can be sent now, when nobody else has walking to do first.
@@ -220,13 +254,12 @@ func _update_main() -> void:
 		_main.accent = Palette.PAPER
 		_main.icon_name = &"kick"
 		_main.label = "BREACH!" if doors.size() == 1 else "BREACH %d DOORS" % doors.size()
-	elif _is_idle():
-		_main.disabled = not (s as RaidSession).has_begun
-		_main.label = "Go" if _main.disabled else "Wait here"
-		if not _main.disabled:
-			_main.fill = Palette.BUTTON
-			_main.accent = Palette.PAPER
-		_main.icon_name = &"go" if _main.disabled else &"clock"
+	elif is_idle():
+		# Before anybody has a way in it still says Go, and pressing it says what's missing.
+		_main.label = "Wait here" if s.has_begun else "Go"
+		_main.fill = Palette.BUTTON
+		_main.accent = Palette.PAPER
+		_main.icon_name = &"clock" if s.has_begun else &"go"
 	else:
 		_main.label = "Go"
 
@@ -237,7 +270,7 @@ func _update_powers() -> void:
 		_shown = _raid.session.world.heroes[_director.hero].bar()
 	for n in _powers.size():
 		var b := _powers[n]
-		b.visible = n < _shown.size() and _door_shown.is_empty()
+		b.visible = n < _shown.size() and _row().has(b)
 		if not b.visible:
 			continue
 		var held := _shown[n]
@@ -289,40 +322,46 @@ func _next_hint() -> String:
 		return hints["won"] if s.world.boxes[0]["opened"] < s.world.boxes[0]["cards"].size() else hints["again"]
 	if s.is_running():
 		return hints["running"]
+	if _director.power_words() != "":
+		return _director.power_words()
 	var who := s.world.heroes[_director.hero].called() if _director.hero >= 0 else ""
 	if not breaching().is_empty():
 		return hints["ready"]
 	var walking := s.world.heroes.filter(func(h: Hero) -> bool: return h.is_alive() and h.plan.has_path()).size()
 	if not s.has_begun:
+		if who != "" and not s.world.heroes[_director.hero].plan.has_path():
+			return hints["change"] % who
 		if walking == 0:
-			return hints["first"] if who == "" else hints["picked"] % [who, "them"]
+			return hints["first"]
+		if who != "" and not _director.has_looked and s.world.heroes[_director.hero].plan.has_path():
+			return hints["eye"] % who
 		if walking < s.world.heroes_left():
-			return hints["others"] if who == "" or s.world.heroes[_director.hero].plan.has_path() else hints["place"] % who
+			return hints["others"]
 		return hints["look"] if not _director.has_looked and _director.blind().size() >= Tuning.i("raid", "blind_worth_saying") else hints["go"]
 	if walking > 0:
 		return hints["eye"] % who if who != "" and s.world.heroes[_director.hero].plan.has_path() else hints["stopped"]
 	return hints["next"] if who == "" else hints["picked"] % [who, "them"]
 
 
-func _paint_hint() -> void:
+func _paint_words(on: Control, words: String, color: Color) -> void:
 	var size := 14
-	if _hint.position.y < 0.0:
-		_hint.draw_rect(Rect2(Vector2.ZERO, _hint.size), Color(Palette.PANEL, 0.88))
-		while size > 9 and font.get_string_size(_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > _hint.size.x - 20.0:
+	if on.position.y < 0.0:
+		on.draw_rect(Rect2(Vector2.ZERO, on.size), Color(Palette.PANEL, 0.88))
+		while size > 9 and font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > on.size.x - 20.0:
 			size -= 1
-		_hint.draw_string(font, Vector2(10, 17), _text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Palette.PAPER)
+		on.draw_string(font, Vector2(10, 17), words, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 		return
-	while size > 11 and font.get_multiline_string_size(_text, HORIZONTAL_ALIGNMENT_LEFT, _hint.size.x, size).y > 40.0:
+	while size > 11 and font.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, on.size.x, size).y > 40.0:
 		size -= 1
-	var tall := font.get_multiline_string_size(_text, HORIZONTAL_ALIGNMENT_LEFT, _hint.size.x, size).y
-	_hint.draw_multiline_string(font, Vector2(0, (_hint.size.y - tall) / 2.0 + font.get_ascent(size)), _text, HORIZONTAL_ALIGNMENT_LEFT, _hint.size.x, size, -1, Palette.PAPER)
+	var tall := font.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, on.size.x, size).y
+	on.draw_multiline_string(font, Vector2(0, (on.size.y - tall) / 2.0 + font.get_ascent(size)), words, HORIZONTAL_ALIGNMENT_LEFT, on.size.x, size, -1, color)
 
 
 # --- The four people --------------------------------------------------------------------------------------
 
 func _chip_key(n: int) -> Array:
 	var h := _raid.session.world.heroes[n]
-	return [h.health, h.armour, h.is_alive(), h.plan.has_path(), h.is_waiting_for_signal(), h.ready != null, h.tint]
+	return [h.health, h.armour, h.is_alive(), h.plan.has_path(), h.is_waiting_for_signal(), h.ready.card if h.ready != null else "", h.tint]
 
 
 func _paint_chip(b: PadButton, _ink: Color, n: int) -> void:
@@ -342,7 +381,8 @@ func _paint_chip(b: PadButton, _ink: Color, n: int) -> void:
 	if h.is_waiting_for_signal():
 		b.draw_circle(at, 8.0, Palette.INK)
 		Icons.draw_named(b, &"clear", at, 5.0, Palette.GO)
-	elif h.ready != null:
+		at.x = 11.0
+	if h.ready != null:
 		b.draw_circle(at, 9.0, Palette.INK)
 		Icons.draw_named(b, Card.find(h.ready.card).icon, at, 6.0, Palette.POWERS.get(String(Card.find(h.ready.card).icon), Palette.PAPER))
 
