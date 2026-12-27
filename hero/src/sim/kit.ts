@@ -27,7 +27,7 @@ export interface KitS extends FeatS, BeastS, TrickS, SpoilS {
   gates: Gate[]; gateT: number; /** Men who've been through this pair, and won't be doing it again. */ been: number[];
   light: Slab[]; tramps: Tramp[]; /** Whoever's just bounced, and when. */ sprung: Record<number, number>;
   /** Who you're behind, how long you can keep it up, and how long you've been pushing away. */ tail: { id: number; t: number; off: number; on: number } | null;
-  /** A door, and how many more kicks it'll take. */ locks: { i: number; hp: number }[];
+  /** A door, and how many more kicks it'll take. */ locks: { i: number; hp: number; /** Bolted by hand: open it and it's open. */ hand?: boolean }[];
   /** On the way through them. */ run: { ids: number[]; n: number; end: [number, number] | null } | null; /** They haven't noticed yet. */ fall: { ids: number[]; t: number } | null;
 }
 export const kit0 = (): KitS => ({ off: -1, scope: null, darts: [], wire: null, gates: [], gateT: 0, been: [], light: [], tramps: [], sprung: {}, tail: null, locks: [], run: null, fall: null, ...feat0(), ...beast0(), ...trick0(), ...spoil0() });
@@ -240,10 +240,10 @@ function lock(w: World, i: number, mine: boolean) {
 }
 /** He tries the handle. If he's only going about his business, that's that; if he's after you, it'll keep him busy. True while it won't open. */
 export function barred(w: World, g: Walker, i: number): boolean {
-  const l = w.k.locks.find((q) => q.i === i); if (!l || !('aware' in g)) return false; const o = g as Guard; if (ally(w, o)) return false; const L = w.lv.doors[i], hot = o.st === 'fight' || o.st === 'threat' || o.st === 'search'; o.vx = 0; o.doorT += DT;
+  const l = w.k.locks.find((q) => q.i === i); if (!l || !('aware' in g)) return false; const o = g as Guard; if (ally(w, o)) return false; const L = w.lv.doors[i], hot = o.st === 'fight' || o.st === 'threat' || o.st === 'search' || !!w.siege; o.vx = 0; o.doorT += DT;
   if (!hot) { if (o.doorT < 0.7) { if (o.doorT - DT <= 0.2 && o.doorT > 0.2) fx(w, 'handle', L.x, L.y - 1, o.f, o.id); return true; } o.doorT = 0; say(w, o, ['Locked.', 'Who locked this?', 'Kevin\u2019s got the keys.', 'Oh, for\u2026'][(o.id + Math.floor(w.tick / 50)) % 4]); o.f = -o.f; if (o.st === 'calm') { o.goal ^= 1; o.waitT = 0.9; } else { o.st = 'calm'; o.job = 'none'; o.waitT = 0.9; } return true; }
   l.hp -= DT; if (w.tick % 38 === (o.id * 7) % 38) { fx(w, 'banged', L.x, L.y - 1.1, o.f, o.id); noise(w, L.x, L.y, 6, 'thud', o.id); if (w.tick - o.told > 200) { o.told = w.tick; say(w, o, ['Open the door!', 'Get this door open!', 'He\u2019s locked it!', 'I can hear you in there!'][(o.id + w.tick) % 4]); } }
-  if (l.hp > 0) return true; w.k.locks = w.k.locks.filter((q) => q !== l); w.doors[i].open = true; w.doors[i].dir = o.f; w.doors[i].auto = 0; o.doorT = 0; fx(w, 'burst', L.x, L.y - 1.1, o.f); noise(w, L.x, L.y, 12, 'door', o.id); return false;
+  if (l.hp > 0) return true; w.k.locks = w.k.locks.filter((q) => q !== l); if (w.siege) w.siege.off = [...w.siege.off, i]; w.doors[i].open = true; w.doors[i].dir = o.f; w.doors[i].auto = 0; o.doorT = 0; fx(w, 'burst', L.x, L.y - 1.1, o.f); noise(w, L.x, L.y, 12, 'door', o.id); return false;
 }
 
 // ---------------------------------------------------------------- the one-inch punch
@@ -320,6 +320,8 @@ export function stepKit(w: World) {
   if (k.locks.length) k.locks = k.locks.filter((l) => !(w.doors[l.i].open && w.doors[l.i].auto <= 0)); // somebody's had it off its hinges
 }
 /** With a key in the door, you can go through it and it'll lock itself behind you. */
-export const keyed = (w: World, i: number) => { if (locked(w, i)) w.doors[i].auto = 0.8; };
+export const keyed = (w: World, i: number) => { if (!locked(w, i)) return; if (w.k.locks.some((l) => l.i === i && l.hand)) w.k.locks = w.k.locks.filter((l) => l.i !== i); else w.doors[i].auto = 0.8; };
+/** Across it goes. No key: it'll hold a man for a bit. */
+export function bolt(w: World, i: number) { const L = w.lv.doors[i], d = w.doors[i]; w.hero.f = Math.sign(L.x - w.hero.x) || w.hero.f; d.open = false; d.auto = 0; w.k.locks = [...w.k.locks, { i, hp: T.boltTime, hand: true }]; fx(w, 'bolted', L.x, L.y - 1); }
 /** Stopped by something you can see through. */
 export const halts = (w: World, x: number, y: number, dx: number, dy: number, mine = false) => { let t = 1; if (!(mine && has(w, 'hard.pass'))) for (const s of w.k.light) t = Math.min(t, segBox(x, y, dx, dy, s)); return t; };
