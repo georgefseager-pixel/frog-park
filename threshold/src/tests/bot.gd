@@ -57,6 +57,7 @@ func play(limit: int = 6000) -> Dictionary:
 
 
 func _think() -> void:
+	share_out()
 	var seen: Array[Monster] = []
 	for m in world.monsters:
 		if m.is_alive() and m.in_view:
@@ -91,13 +92,60 @@ func _use_something(hero: Hero, seen: Array[Monster]) -> void:
 					if Powers.can_reach(world, hero, held.card, m.pos):
 						at = m.pos
 			"spot", "line":
-				if held.card.id != "oil_flask":
+				if held.card.id == "emergency_chicken":
+					for m in seen:
+						if m.has_flag("loves_chickens") and FloorMap.length(m.pos - hero.pos) < held.card.range_mm:
+							at = m.pos
+				elif not held.card.id in ["oil_flask", "grease_bomb", "blink"]:
 					at = _best_spot(hero, held.card, seen)
+			"enemy":
+				var most := 2
+				for m in seen:
+					if m.health > most and m.toad_ms <= 0 and Powers.can_reach(world, hero, held.card, m.pos):
+						most = m.health
+						at = m.pos
+			"self":
+				var near := 0
+				for m in seen:
+					if FloorMap.length(m.pos - hero.pos) < held.card.radius_mm:
+						near += 1
+				if near >= 2:
+					at = hero.pos
 		if at.x >= 0:
 			session.orders.set_plan(hero.index, Plan.standing(hero.pos))
 			session.orders.set_cast(hero.index, 0, held.card.id, at, friend)
 			log.append("%.1f %s uses %s" % [world.tick / 20.0, hero.kind.name, held.card.name])
 			return
+
+
+## Opens every box. Repeats go to whoever has one, abilities to whoever has fewest.
+func share_out() -> void:
+	while world.waiting_box() >= 0:
+		var n := world.waiting_box()
+		var card := Card.find(world.boxes[n]["cards"][world.boxes[n]["opened"]])
+		var best: Hero = null
+		var least := 1 << 30
+		for hero in world.heroes:
+			if not hero.is_alive():
+				continue
+			var score := hero.cards.size() * 10
+			if card.is_ability():
+				score = hero.bar().size() * 10
+			if hero.held(card.id) != null:
+				score = -100
+			elif card.id in ["glass_cannon", "bigger_boom", "patient_shot", "bouncing_bow"] and hero.kind.id == "wizard":
+				score = -50
+			elif card.id in ["a_door", "fireproof", "heavy_boots", "lightning_rod"] and hero.kind.id == "knight":
+				score = -50
+			elif card.slot != "":
+				for h in hero.cards:
+					if h.card.slot == card.slot:
+						score += 100
+			if score < least:
+				least = score
+				best = hero
+		world.give_from_box(n, best.index)
+		log.append("%.1f %s gets %s" % [world.tick / 20.0, best.kind.name, card.name])
 
 
 ## Where it catches at least two monsters and no friends.

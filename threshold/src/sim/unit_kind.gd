@@ -43,6 +43,10 @@ var back_row: bool
 var hears: int
 ## How long it takes to wake the floor, or 0 if it doesn't.
 var drum_ms: int
+var boss: bool
+## How often it calls for help, and how many can come in all.
+var call_every_ms: int
+var horde: int
 
 
 static func hero(kind_id: String) -> UnitKind:
@@ -96,3 +100,6 @@ func _init(key: String, d: Dictionary) -> void:
 	back_row = d.get("back_row", false)
 	hears = int(d.get("hears", 1))
 	drum_ms = int(d.get("drum_ms", 0))
+	boss = d.get("boss", false)
+	call_every_ms = int(d.get("call_every_ms", 0))
+	horde = int(d.get("horde", 0))

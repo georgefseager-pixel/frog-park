@@ -9,7 +9,7 @@ static func cast(w: World, u: Unit, held: HeldCard, aim_at: Vector2i, aim_unit: 
 	var card := held.card
 	if not free and held.uses_left <= 0:
 		return false
-	if card.aim == "friend" or card.aim == "enemy":
+	if card.aim in ["friend", "enemy", "anyone"]:
 		if aim_unit == null or not aim_unit.is_alive() or not can_reach(w, u, card, aim_unit.pos):
 			return false
 		aim_at = aim_unit.pos
@@ -17,12 +17,29 @@ static func cast(w: World, u: Unit, held: HeldCard, aim_at: Vector2i, aim_unit: 
 		held.uses_left -= 1
 	if w.is_preview:
 		w.events.append({"kind": World.CAST, "card": card.id, "from": u.pos, "at": aim_at, "hero": u.index})
+		for op: Dictionary in card.ops:
+			if op["op"] == "teleport" or op["op"] == "swap":
+				_do(w, op, context(w, u, card, aim_at, aim_unit))
 		return true
 	var ctx := context(w, u, card, aim_at, aim_unit)
 	w.events.append(w.about(u, {"kind": World.CAST, "card": card.id, "from": u.pos, "at": ctx["at"], "cells": ctx["cells"]}))
 	run(w, card.ops, ctx)
+	if u is Hero and card.aim != "self" and card.aim != "friend":
+		(u as Hero).last_spell = card.id
 	happened(w, "cast", u, {"card": card, "at": ctx["at"]})
 	return true
+
+
+## How wide an ability is in these hands.
+static func radius_of(u: Unit, card: Card) -> int:
+	return card.radius_mm + (u.copies_of("bigger_boom") * Tuning.i("powers", "boom_wider_mm") if card.flags.has("boom") else 0)
+
+
+## Magic from a glass cannon counts double as well.
+static func strength(u: Unit, card: Card, damage: int) -> int:
+	if card.flags.has("boom"):
+		damage += u.copies_of("bigger_boom") * Tuning.i("powers", "boom_damage")
+	return damage * u.times_damage()
 
 
 static func can_reach(w: World, u: Unit, card: Card, p: Vector2i) -> bool:
@@ -31,7 +48,7 @@ static func can_reach(w: World, u: Unit, card: Card, p: Vector2i) -> bool:
 
 ## Everything an ability needs to know: who, from where, at what, and who is in the way.
 static func context(w: World, u: Unit, card: Card, aim_at: Vector2i, aim_unit: Unit) -> Dictionary:
-	var ctx := {"unit": u, "from": u.pos, "at": aim_at, "chain": w.ground.new_chain(), "card": card, "cells": PackedInt32Array(), "units": [] as Array[Unit]}
+	var ctx := {"unit": u, "from": u.pos, "at": aim_at, "chain": w.ground.new_chain(), "card": card, "copies": 1, "cells": PackedInt32Array(), "units": [] as Array[Unit]}
 	match card.aim:
 		"self":
 			ctx["at"] = u.pos
@@ -42,7 +59,7 @@ static func context(w: World, u: Unit, card: Card, aim_at: Vector2i, aim_unit: U
 				ctx["units"].append(u)
 		"spot":
 			ctx["at"] = landing(w, u.pos, aim_at, card.range_mm)
-			_fill_round(w, ctx, ctx["at"], card.radius_mm)
+			_fill_round(w, ctx, ctx["at"], radius_of(u, card))
 		"line":
 			ctx["at"] = landing(w, u.pos, u.pos + far_along(aim_at - u.pos, card.range_mm), card.range_mm)
 			ctx["cells"] = cells_on_line(w, u.pos, ctx["at"])
@@ -62,8 +79,9 @@ static func context(w: World, u: Unit, card: Card, aim_at: Vector2i, aim_unit: U
 			if best != null:
 				ctx["units"].append(best)
 				ctx["at"] = best.pos
-		"friend", "enemy":
-			ctx["units"].append(aim_unit)
+		"friend", "enemy", "anyone":
+			if aim_unit != null:
+				ctx["units"].append(aim_unit)
 	return ctx
 
 
@@ -118,6 +136,8 @@ static func _do(w: World, op: Dictionary, ctx: Dictionary) -> void:
 	var u: Unit = ctx["unit"]
 	var by := u.index if u is Hero else -1
 	var units: Array[Unit] = ctx["units"]
+	var copies: int = ctx["copies"]
+	var card: Card = ctx["card"]
 	match op["op"]:
 		"hurt":
 			for other in units:
@@ -125,7 +145,7 @@ static func _do(w: World, op: Dictionary, ctx: Dictionary) -> void:
 					continue
 				if op.get("how", "") == "lightning" and other.has_flag("lightning_proof") or op.get("how", "") == "fire" and other.has_flag("fireproof"):
 					continue
-				w.hurt(other, int(op["damage"]), {"kind": op.get("how", "magic"), "from": ctx["from"], "hero": by, "by": blame(u, other, ctx["card"])})
+				w.hurt(other, strength(u, card, int(op["damage"])), {"kind": op.get("how", "magic"), "from": ctx["from"], "hero": by, "by": blame(u, other, card)})
 		"heal":
 			for other in units:
 				w.heal(other, int(op["amount"]))
@@ -137,8 +157,9 @@ static func _do(w: World, op: Dictionary, ctx: Dictionary) -> void:
 				if other.is_alive():
 					Conditions.hit_by(w, other, element, from, ctx["chain"])
 		"surface":
-			for cell: int in ctx["cells"]:
-				w.ground.place(w, cell, Ground.SURFACES.find(op["surface"]), ctx["chain"], by, int(op.get("ms", 0)))
+			var cells: PackedInt32Array = w.ground.cells_near(w, ctx["at"], Card.number(op, "around_mm", copies)) if op.has("around_mm") else ctx["cells"]
+			for cell in cells:
+				w.ground.place(w, cell, Ground.SURFACES.find(op["surface"]), ctx["chain"], by, Card.number(op, "ms", copies))
 		"cloud":
 			for cell: int in ctx["cells"]:
 				w.ground.place_cloud(w, cell, Ground.CLOUDS.find(op["cloud"]), ctx["chain"], by, int(op.get("ms", 0)))
@@ -151,8 +172,116 @@ static func _do(w: World, op: Dictionary, ctx: Dictionary) -> void:
 					other.hidden_ms = int(op["ms"])
 				elif op["status"] == "stun":
 					other.stun_ms = maxi(other.stun_ms, int(op["ms"]))
+				elif op["status"] == "toad":
+					other.toad_ms = int(op["ms"])
+					w.events.append(w.about(other, {"kind": World.CONDITION, "what": "toad"}))
 		"noise":
 			w.make_noise(ctx["at"], int(op["mm"]))
+		"kill":
+			for other in units:
+				w.hurt(other, other.health + other.armour, {"kind": "magic", "from": u.pos, "hero": by, "by": blame(u, other, card)})
+		"teleport":
+			w.move_to(u, ctx["at"])
+		"swap":
+			for other in units:
+				var here := u.pos
+				w.move_to(u, other.pos)
+				w.move_to(other, here)
+		"chain":
+			_chain(w, u, card, units, Card.number(op, "jumps", copies), int(op["mm"]), int(op["damage"]), ctx["chain"])
+		"discharge":
+			_discharge(w, u, card, Card.number(op, "targets", copies), int(op["mm"]), int(op["damage"]), ctx["chain"])
+		"chicken":
+			w.release_chicken(ctx["at"], int(op["ms"]))
+		"gust":
+			_gust(w, u, ctx, Card.number(op, "mm", copies))
+		"recast":
+			_recast(w, u, ctx, int(op["mm"]))
+
+
+# --- Bigger operations ------------------------------------------------------------------------
+
+## Lightning strikes one unit: damage, a stun, and whatever it's standing on.
+static func _strike(w: World, u: Unit, card: Card, other: Unit, damage: int, chain: int) -> void:
+	var by := u.index if u is Hero else -1
+	w.events.append({"kind": World.ZAP, "from": u.pos, "at": other.pos})
+	if not other.has_flag("lightning_proof"):
+		w.hurt(other, strength(u, card, damage), {"kind": "lightning", "from": u.pos, "hero": by, "by": blame(u, other, card)})
+	Conditions.hit_by(w, other, "lightning", u.pos, chain)
+	w.ground.hit(w, PackedInt32Array([w.ground.at(other.pos)]), "lightning", chain, by)
+
+
+## From one to the nearest that hasn't been hit, friend or enemy. Wet ones are free.
+static func _chain(w: World, u: Unit, card: Card, first: Array[Unit], jumps: int, reach: int, damage: int, chain: int) -> void:
+	var hit: Array[Unit] = [u]
+	var here: Unit = first[0] if not first.is_empty() else null
+	var from: Unit = u
+	while here != null:
+		hit.append(here)
+		w.events.append({"kind": World.ZAP, "from": from.pos, "at": here.pos})
+		var spot := here.pos
+		var was_wet := here.wet_ms > 0
+		if not here.has_flag("lightning_proof"):
+			w.hurt(here, strength(u, card, damage), {"kind": "lightning", "from": from.pos, "hero": u.index if u is Hero else -1, "by": blame(u, here, card)})
+		Conditions.hit_by(w, here, "lightning", from.pos, chain)
+		w.ground.hit(w, PackedInt32Array([w.ground.at(spot)]), "lightning", chain, u.index if u is Hero else -1)
+		if hit.size() > 2 and not was_wet:
+			jumps -= 1
+		from = here
+		here = _nearest(w, spot, reach, hit) if jumps > 0 else null
+
+
+static func _nearest(w: World, p: Vector2i, reach: int, not_these: Array[Unit], only_enemies: bool = false) -> Unit:
+	var best: Unit = null
+	for other in w.units():
+		if not_these.has(other) or only_enemies and other is Hero or FloorMap.length(other.pos - p) > reach:
+			continue
+		if (best == null or FloorMap.length(other.pos - p) < FloorMap.length(best.pos - p)) and Sight.clear_line(w.map, w.blocks_way, p, other.pos):
+			best = other
+	return best
+
+
+## A lightning rod passes it on. Twice as hard when the rod is wet.
+static func _discharge(w: World, u: Unit, card: Card, targets: int, reach: int, damage: int, chain: int) -> void:
+	var hit: Array[Unit] = [u]
+	for n in targets:
+		var other := _nearest(w, u.pos, reach, hit, u is Hero)
+		if other == null:
+			return
+		hit.append(other)
+		_strike(w, u, card, other, damage * (2 if u.wet_ms > 0 else 1), chain)
+
+
+## Wind through the door that was just kicked.
+static func _gust(w: World, u: Unit, ctx: Dictionary, reach: int) -> void:
+	var d: DoorSpec = ctx["door"]
+	var inside := d.far_side(u.pos)
+	var cells: PackedInt32Array = []
+	for cell in w.ground.cells_near(w, inside, reach):
+		var c := w.ground.centre(cell)
+		if d.near_side(c) == inside:
+			cells.append(cell)
+	w.events.append({"kind": World.GUST, "from": d.centre, "at": inside, "radius": reach})
+	w.ground.hit(w, cells, "wind", ctx["chain"], u.index if u is Hero else -1, false, d.centre)
+	for other in w.units():
+		if other != u and d.near_side(other.pos) == inside and FloorMap.length(other.pos - inside) <= reach and Sight.clear_line(w.map, w.blocks_way, inside, other.pos):
+			Conditions.hit_by(w, other, "wind", d.centre, ctx["chain"])
+
+
+## The last spell again, through the door, for nothing.
+static func _recast(w: World, u: Unit, ctx: Dictionary, reach: int) -> void:
+	if not u is Hero or (u as Hero).last_spell == "":
+		return
+	var held := u.held((u as Hero).last_spell)
+	if held == null:
+		return
+	var d: DoorSpec = ctx["door"]
+	var inside := d.far_side(u.pos)
+	var at := inside + far_along(inside - d.centre, reach)
+	var who: Unit = null
+	if held.card.aim == "enemy" or held.card.aim == "anyone":
+		who = _nearest(w, at, held.card.range_mm, [u] as Array[Unit], true)
+	cast(w, u, held, at, who, true)
 
 
 ## How the game says who did it.
@@ -169,15 +298,28 @@ static func happened(w: World, what: String, u: Unit, about: Dictionary) -> void
 	if w.is_preview or u.cards.is_empty() or w.links >= Tuning.i("powers", "most_links"):
 		return
 	w.links += 1
-	for h in u.cards:
+	w.most_links = maxi(w.most_links, w.links)
+	for h: HeldCard in u.cards.duplicate():
 		for hook: Dictionary in h.card.hooks:
-			if hook["on"] == what and _applies(u, hook.get("if", {}), about):
-				var ctx := {"unit": u, "from": u.pos, "at": u.pos, "chain": w.ground.new_chain(), "card": h.card, "cells": PackedInt32Array([about.get("cell", w.ground.at(u.pos))]), "units": [u] as Array[Unit]}
-				run(w, hook["do"], ctx)
+			if hook["on"] != what or not _applies(u, hook.get("if", {}), about):
+				continue
+			# Some only work so many times a fight. An echo is on the house.
+			if h.card.uses > 0:
+				if h.uses_left <= 0 and not about.get("echo", false):
+					continue
+				if not about.get("echo", false):
+					h.uses_left -= 1
+			var target: Unit = about.get("target", u)
+			var ctx := {"unit": u, "from": u.pos, "at": target.pos, "chain": about.get("chain", 0) if about.has("chain") else w.ground.new_chain(), "card": h.card, "copies": h.copies, "cells": PackedInt32Array([about.get("cell", w.ground.at(u.pos))]), "units": [target] as Array[Unit], "door": about.get("door")}
+			run(w, hook["do"], ctx)
 	w.links -= 1
 
 
-static func _applies(u: Unit, rule: Dictionary, _about: Dictionary) -> bool:
+static func _applies(u: Unit, rule: Dictionary, about: Dictionary) -> bool:
+	if rule.has("why") and not (rule["why"] as Array).has(about.get("why", "")):
+		return false
+	if rule.get("target", "") == "frozen" and (about["target"] as Unit).frozen_ms <= 0:
+		return false
 	if rule.get("movement", "") == "run" and not (u is Hero and (u as Hero).is_running):
 		return false
 	return true

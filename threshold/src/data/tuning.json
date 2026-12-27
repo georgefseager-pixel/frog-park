@@ -110,9 +110,11 @@
       "blast": 600,
       "heard": 500,
       "word": 900,
-      "cast": 500
+      "cast": 500,
+      "gust": 500
     },
-    "pip_pt": 5
+    "pip_pt": 5,
+    "pips_wide_pt": 36
   },
   "panel": {
     "row_pt": 46,
@@ -216,7 +218,17 @@
     "wall_covers_mm": 450,
     "armour_front_deg": 75,
     "back_deg": 120,
-    "first_aim_mm": 3500
+    "first_aim_mm": 3500,
+    "boom_wider_mm": 1000,
+    "boom_damage": 1,
+    "glass_health": 2,
+    "echo_ms": 600,
+    "door_shield_deg": 70,
+    "aim_near_mm": 1500,
+    "bounce_every_steps": 2,
+    "soggy_armour": 1,
+    "fire_heal_ms": 2000,
+    "bar": 4
   },
   "floors": {
     "unit_cells": 6,
@@ -241,5 +253,50 @@
   "save": {
     "undo_steps": 12,
     "every_ms": 1000
+  },
+  "chicken": {
+    "speed_mm_s": 3900,
+    "turn_every_ms": 500,
+    "sees_mm": 9000,
+    "caught_mm": 450,
+    "eat_ms": 1200,
+    "cluck_mm": 6000,
+    "cluck_every_ms": 1000,
+    "hop_mm": 2500,
+    "slippery_ms": 4000
+  },
+  "loot": {
+    "odds": [
+      [
+        70,
+        25,
+        5
+      ],
+      [
+        60,
+        30,
+        10
+      ],
+      [
+        50,
+        35,
+        15
+      ],
+      [
+        42,
+        38,
+        20
+      ],
+      [
+        36,
+        39,
+        25
+      ]
+    ],
+    "boss_cards": 3
+  },
+  "king": {
+    "give_up_mm": 2500,
+    "at_once": 2
   }
 }

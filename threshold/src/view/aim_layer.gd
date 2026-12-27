@@ -46,7 +46,7 @@ func _draw() -> void:
 		if card.aim == "front":
 			var way := (at - from).angle() if at != from else 0.0
 			draw_arc(from, card.range_mm * CM, way - Angles.radians(card.arc_half), way + Angles.radians(card.arc_half), 20, Color(color, fade), 6.0 * pt)
-		if strong and card.aim in ["spot", "line", "front"] and not _view.planner.wants_loupe():
+		if strong and card.aim in Planner.AIMED and not _view.planner.wants_loupe():
 			var end := Vector2(shown["handle"]) * CM
 			draw_circle(end, 17.0 * pt, Palette.INK)
 			draw_circle(end, 15.0 * pt, color)

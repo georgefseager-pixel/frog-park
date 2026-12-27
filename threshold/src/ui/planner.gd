@@ -4,9 +4,11 @@ extends RefCounted
 
 signal changed
 
-enum { FLOOR, HANDLE, WAYPOINT, END, HERO, PATH, DOOR, AIM, STAIRS }
+enum { FLOOR, HANDLE, WAYPOINT, END, HERO, PATH, DOOR, AIM, STAIRS, BOX }
 
 const CELL := FloorMap.CELL
+## Kinds of ability that are pointed at a spot on the map.
+const AIMED: Array[String] = ["spot", "line", "front", "enemy", "anyone"]
 
 var session: Session
 var cam: MapCamera
@@ -24,6 +26,8 @@ var sound_changed: Callable
 var aiming: bool = false
 ## Just sent everybody to the stairs.
 var went_to_stairs: bool = false
+## The box that was just tapped, or -1.
+var tapped_box: int = -1
 var _casts: Array[Dictionary] = []
 var _casts_look := -1
 var preview: Preview
@@ -207,7 +211,7 @@ func what_is_at(p: Vector2) -> Dictionary:
 	var reach := Tuning.f("touch", "hit_radius_pt")
 	if hero >= 0 and waypoint >= 0:
 		var card := picked_card()
-		if card != null and card.aim in ["spot", "line", "front"] and cam.to_screen(_aim_handle(hero, picked_node())).distance_to(p) < reach:
+		if card != null and card.aim in AIMED and cam.to_screen(_aim_handle(hero, picked_node())).distance_to(p) < reach:
 			return {"kind": AIM, "hero": hero, "id": waypoint}
 		var handle := _handle_at()
 		if handle.distance_to(p) < reach:
@@ -233,6 +237,10 @@ func what_is_at(p: Vector2) -> Dictionary:
 			best = {"kind": HERO, "hero": h.index, "id": 0}
 	if best["kind"] != FLOOR:
 		return best
+	for n in session.world.boxes.size():
+		var b := session.world.boxes[n]
+		if b["dropped"] and b["opened"] < b["cards"].size() and cam.to_screen(Vector2(b["pos"])).distance_to(p) < reach:
+			return {"kind": BOX, "hero": -1, "id": n}
 	var mm := Vector2i(cam.to_mm(p))
 	var near := Tuning.f("touch", "path_hit_pt") * 1000.0 / cam.pt_per_m
 	var closest := near
@@ -278,6 +286,9 @@ func tap(p: Vector2) -> void:
 			pick(at["hero"], id)
 		DOOR:
 			pick_door(at["id"])
+		BOX:
+			clear()
+			tapped_box = at["id"]
 		STAIRS:
 			clear()
 			went_to_stairs = session.orders.set_plans(Sweeps.to_stairs(session.world))
@@ -289,7 +300,7 @@ func tap(p: Vector2) -> void:
 func drag_start(p: Vector2, now: Vector2) -> bool:
 	var at := what_is_at(p)
 	_grab = at["kind"]
-	if _grab in [FLOOR, PATH, DOOR, STAIRS]:
+	if _grab in [FLOOR, PATH, DOOR, STAIRS, BOX]:
 		return false
 	hero = at["hero"]
 	waypoint = at["id"]
@@ -471,8 +482,8 @@ func use(card: Card) -> String:
 		aiming = false
 		return ""
 	session.orders.set_cast(hero, waypoint, card.id, _first_aim(plan, n, card))
-	aiming = card.aim in ["spot", "line", "front", "enemy"]
-	return "Tap the map to aim, or drag the marker." if aiming else card.text
+	aiming = card.aim in AIMED
+	return ("Tap somebody to aim at." if card.aim in ["enemy", "anyone"] else "Tap the map to aim, or drag the marker.") if aiming else card.text
 
 
 ## Whoever is hurt most first, then round the party.
@@ -565,7 +576,12 @@ func _one_cast(h: Hero, plan: Plan, n: int, order: int) -> Dictionary:
 	var aim := then.heroes[w.aim_hero].pos if w.aim_hero >= 0 else w.aim_at
 	var ctx := Powers.context(then, caster, card, aim, then.heroes[w.aim_hero] if w.aim_hero >= 0 else null)
 	var friends: Array[Vector2] = []
-	if card.aim != "friend" and card.aim != "self":
+	if card.aim == "anyone":
+		for h2 in then.heroes:
+			if h2 != caster and h2.is_alive() and FloorMap.length(h2.pos - aim) <= Tuning.i("powers", "aim_near_mm"):
+				friends.append(Vector2(h2.pos))
+				break
+	elif card.aim != "friend" and (card.aim != "self" or card.radius_mm > 0):
 		for u: Unit in ctx["units"]:
 			friends.append(Vector2(u.pos))
 	return {"hero": h.index, "card": card, "from": caster.pos, "at": ctx["at"] if card.aim != "front" else aim, "handle": aim, "cells": ctx["cells"], "friends": friends, "results": _first_results(card, ctx["cells"]), "picked": h.index == hero and w.id == waypoint}

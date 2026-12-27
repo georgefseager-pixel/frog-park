@@ -15,6 +15,8 @@ static func problems(data: Dictionary) -> PackedStringArray:
 	var limits: Array = FloorBuilder.spec(int(data["depth"]))["fights"]
 	if squads.size() < int(limits[0]) or squads.size() > int(limits[1]):
 		out.append("%d fights" % squads.size())
+	if map.loot.size() != squads.size():
+		out.append("%d boxes for %d fights" % [map.loot.size(), squads.size()])
 	if map.starts.size() != 4:
 		out.append("%d places to start" % map.starts.size())
 		return out
@@ -44,6 +46,14 @@ static func _check_rooms(map: FloorMap, out: PackedStringArray) -> void:
 			out.append("no room to stand at door %d" % d.id)
 		ways[a] += 1
 		ways[b] += 1
+	var recipe := FloorBuilder.spec(map.depth)
+	for m in map.monsters:
+		if m["kind"] == recipe.get("boss", ""):
+			var doors: int = ways[map.room_of(m["pos"])]
+			if doors < int(recipe["boss_doors"]):
+				out.append("the boss room has %d doors" % doors)
+			if map.room_of(map.stairs) != map.room_of(m["pos"]):
+				out.append("the stairs aren't behind the boss")
 	var several := 0
 	var biggest := Tuning.i("floors", "biggest_room_mm")
 	for room in ways:

@@ -5,6 +5,8 @@ extends RefCounted
 static var _all: Array[Piece] = []
 
 var name: String
+## The boss it was built for, or "".
+var boss: String
 var rows: PackedStringArray
 var size: Vector2i
 
@@ -12,7 +14,9 @@ var size: Vector2i
 static func all() -> Array[Piece]:
 	if _all.is_empty():
 		for d: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/pieces.json")):
-			_all.append(Piece.of(d["name"], PackedStringArray(d["rows"])))
+			var p := Piece.of(d["name"], PackedStringArray(d["rows"]))
+			p.boss = d.get("for", "")
+			_all.append(p)
 	return _all
 
 
@@ -34,7 +38,9 @@ func turned(way: int) -> Piece:
 			out.append(row.reverse())
 	for k in way % 4:
 		out = _quarter(out)
-	return Piece.of(name, out)
+	var p := Piece.of(name, out)
+	p.boss = boss
+	return p
 
 
 static func _quarter(lines: PackedStringArray) -> PackedStringArray:

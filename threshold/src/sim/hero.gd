@@ -17,6 +17,12 @@ var act_ms: int = 0
 var target: int = -1
 ## How long each monster has been in view.
 var watched_ms: PackedInt32Array = []
+## The last spell they cast, for Spellkick.
+var last_spell: String = ""
+## Doing something that a signal set off.
+var on_signal: bool = false
+## How long they have been standing still.
+var still_ms: int = 0
 ## Time since their last footstep was loud enough to matter.
 var walked_ms: int = 0
 
@@ -26,6 +32,8 @@ func copy() -> Hero:
 	copy_unit(c)
 	c.plan = plan.copy()
 	c.act_ms = act_ms
+	c.last_spell = last_spell
+	c.on_signal = on_signal
 	return c
 
 

@@ -34,7 +34,7 @@ static func step(w: World, u: Unit) -> void:
 	var charge := w.ground.charge_id[cell]
 	if w.ground.charge_ms[cell] > 0 and u.shock_id != charge:
 		u.shock_id = charge
-		_stun_by_shock(w, u, t.charge_stun_ms)
+		_stun_by_shock(w, u, t.charge_stun_ms, charge)
 	if u.wet_ms > 0 and not u.has_flag("always_wet"):
 		u.wet_ms -= ms * dry
 	elif u.has_flag("always_wet"):
@@ -42,6 +42,7 @@ static func step(w: World, u: Unit) -> void:
 	u.oily_ms = maxi(u.oily_ms - ms, 0)
 	u.slow_ms = maxi(u.slow_ms - ms, 0)
 	u.frozen_ms = maxi(u.frozen_ms - ms, 0)
+	u.toad_ms = maxi(u.toad_ms - ms, 0)
 	u.hidden_ms = maxi(u.hidden_ms - ms, 0)
 	u.burn_rest_ms = maxi(u.burn_rest_ms - ms, 0)
 	if u.burning_ms > 0:
@@ -53,7 +54,7 @@ static func step(w: World, u: Unit) -> void:
 		if u.poison_clock_ms >= t.poison_every_ms:
 			u.poison_clock_ms = 0
 			if u.has_flag("poison_heals"):
-				w.heal(u, t.poison_damage)
+				w.heal(u, t.poison_damage + u.copies_of("poison_heals") - 1)
 			else:
 				w.hurt(u, t.poison_damage, {"kind": "poison", "by": "poison"})
 	else:
@@ -84,6 +85,11 @@ static func poison(w: World, u: Unit, ms: int) -> void:
 
 
 static func _in_fire(w: World, u: Unit) -> void:
+	if u.copies_of("fireproof") > 1:
+		u.warm_ms += Tuning.shared().step_ms
+		if u.warm_ms >= Tuning.i("powers", "fire_heal_ms"):
+			u.warm_ms = 0
+			w.heal(u, u.copies_of("fireproof") - 1)
 	if u.has_flag("fireproof") or u.wet_ms > 0:
 		return
 	catch_fire(w, u)
@@ -117,18 +123,19 @@ static func hit_by(w: World, u: Unit, element: String, from: Vector2i, chain: in
 		"water":
 			wet(u)
 		"lightning":
-			if u.has_flag("lightning_proof") or u.shock_id == chain:
+			if u.shock_id == chain:
 				return
 			u.shock_id = chain
-			_stun_by_shock(w, u, Tuning.i("conditions", "shock_ms") * (Tuning.i("conditions", "wet_shock_times") if u.wet_ms > 0 else 1))
+			_stun_by_shock(w, u, Tuning.i("conditions", "shock_ms") * (Tuning.i("conditions", "wet_shock_times") if u.wet_ms > 0 else 1), chain)
 		"frost":
 			chill(w, u)
 		"wind":
 			w.push(u, u.pos - from, Tuning.i("ground", "push_mm"), 0)
 
 
-static func _stun_by_shock(w: World, u: Unit, ms: int) -> void:
+static func _stun_by_shock(w: World, u: Unit, ms: int, chain: int) -> void:
 	if u.has_flag("lightning_proof"):
+		Powers.happened(w, "shocked", u, {"chain": chain})
 		return
 	u.stun_ms = maxi(u.stun_ms, ms)
 	w.events.append(w.about(u, {"kind": World.CONDITION, "what": "shocked"}))

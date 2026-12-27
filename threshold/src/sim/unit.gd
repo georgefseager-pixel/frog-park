@@ -22,6 +22,10 @@ var poison_ms: int = 0
 var poison_clock_ms: int = 0
 var slow_ms: int = 0
 var frozen_ms: int = 0
+## A toad while this runs.
+var toad_ms: int = 0
+## Fire heals the very fireproof on this clock.
+var warm_ms: int = 0
 ## Unseen while this runs, if they creep.
 var hidden_ms: int = 0
 ## The last shock and the last explosion that got them, so one can't count twice.
@@ -41,11 +45,56 @@ func is_alive() -> bool:
 
 ## Stunned, frozen or flying through the air.
 func is_helpless() -> bool:
-	return stun_ms > 0 or frozen_ms > 0 or shove_mm > 0
+	return stun_ms > 0 or frozen_ms > 0 or shove_mm > 0 or toad_ms > 0
 
 
 func max_health() -> int:
-	return kind.health
+	return Tuning.i("powers", "glass_health") if has_flag("glass_cannon") else kind.health
+
+
+func max_armour() -> int:
+	return kind.armour + (copies_of("always_wet") - 1 if has_flag("always_wet") else 0) * Tuning.i("powers", "soggy_armour")
+
+
+## How many copies of the card with this flag they have.
+func copies_of(flag: String) -> int:
+	for h in cards:
+		if h.card.flags.has(flag):
+			return h.copies
+	return 0
+
+
+## What they fight with: their own weapon, or one they've been given.
+func _weapon() -> HeldCard:
+	for h in cards:
+		if not h.card.weapon.is_empty():
+			return h
+	return null
+
+
+func reach_mm() -> int:
+	var h := _weapon()
+	return kind.reach_mm if h == null else int(h.card.weapon["reach_mm"])
+
+
+func swing_ms() -> int:
+	var h := _weapon()
+	return kind.swing_ms if h == null else int(h.card.weapon["swing_ms"])
+
+
+func is_ranged() -> bool:
+	var h := _weapon()
+	return kind.ranged if h == null else h.card.weapon["ranged"]
+
+
+func damage() -> int:
+	var h := _weapon()
+	return kind.damage if h == null else int(h.card.weapon["damage"]) + h.copies - 1
+
+
+## Glass cannons do double, and more with every copy.
+func times_damage() -> int:
+	return 1 + copies_of("glass_cannon")
 
 
 func has_flag(flag: String) -> bool:
@@ -62,6 +111,39 @@ func held(card_id: String) -> HeldCard:
 		if h.card.id == card_id:
 			return h
 	return null
+
+
+## Gives them a card. A second copy makes the first one stronger, and new gear replaces
+## what was in the same place. Returns the card that was thrown away, or null.
+func give(card: Card) -> Card:
+	var had := held(card.id)
+	if had != null:
+		had.copies += 1
+		had.uses_left = mini(had.uses_left + int(card.data.get("more_uses", 1)), had.uses())
+		health = mini(health, max_health())
+		armour = max_armour()
+		return null
+	var gone: Card = null
+	if card.slot != "":
+		for h in cards:
+			if h.card.slot == card.slot:
+				gone = h.card
+				cards.erase(h)
+				break
+	var h := HeldCard.of(card)
+	h.is_spare = card.is_ability() and bar().size() >= Tuning.i("powers", "bar")
+	cards.append(h)
+	health = mini(health, max_health())
+	return gone
+
+
+## The abilities they can use.
+func bar() -> Array[HeldCard]:
+	var out: Array[HeldCard] = []
+	for h in cards:
+		if h.card.is_ability() and not h.is_spare:
+			out.append(h)
+	return out
 
 
 func deal(ids: Array) -> void:
@@ -94,6 +176,8 @@ func copy_unit(c: Unit) -> void:
 	c.poison_clock_ms = poison_clock_ms
 	c.slow_ms = slow_ms
 	c.frozen_ms = frozen_ms
+	c.toad_ms = toad_ms
+	c.warm_ms = warm_ms
 	c.hidden_ms = hidden_ms
 	c.shock_id = shock_id
 	c.blast_id = blast_id

@@ -11,7 +11,10 @@
     "turn_deg_s": 540,
     "call_mm": 7000,
     "size_mm": 330,
-    "cost": 2
+    "cost": 2,
+    "flags": [
+      "loves_chickens"
+    ]
   },
   "archer": {
     "name": "goblin archer",
@@ -27,7 +30,10 @@
     "call_mm": 7000,
     "size_mm": 320,
     "cost": 2,
-    "back_row": true
+    "back_row": true,
+    "flags": [
+      "loves_chickens"
+    ]
   },
   "orc": {
     "name": "orc",
@@ -59,7 +65,10 @@
     "size_mm": 320,
     "cost": 1,
     "back_row": true,
-    "drum_ms": 2000
+    "drum_ms": 2000,
+    "flags": [
+      "loves_chickens"
+    ]
   },
   "wolf": {
     "name": "wolf",
@@ -75,5 +84,27 @@
     "size_mm": 330,
     "hears": 2,
     "cost": 2
+  },
+  "king": {
+    "name": "Goblin King",
+    "health": 16,
+    "damage": 3,
+    "reach_mm": 1700,
+    "swing_ms": 1300,
+    "windup_ms": 900,
+    "walk_mm_s": 1200,
+    "chase_mm_s": 1600,
+    "turn_deg_s": 200,
+    "call_mm": 9000,
+    "big": true,
+    "sweep_deg": 130,
+    "size_mm": 560,
+    "cost": 100,
+    "boss": true,
+    "call_every_ms": 7000,
+    "horde": 8,
+    "flags": [
+      "heavy"
+    ]
   }
 }

@@ -1,5 +1,5 @@
 # Threshold
-Read DESIGN.md before any task. Current phase: 5 (George asked for no stop between phases tonight; see PLAN.md).
+Read DESIGN.md before any task. Current phase: 6 (George asked for no stop between phases tonight; see PLAN.md).
 
 ## BRANCH: READ THIS BEFORE EVERY PUSH
 - Everything goes to gh-pages. main is not used.

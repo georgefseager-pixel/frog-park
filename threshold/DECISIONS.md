@@ -136,3 +136,39 @@ Where DESIGN.md left something open, this is what was chosen. Any of it can chan
 - Coming back always finds the game paused.
 - Up to 12 steps of undo are kept.
 - A test player (`tests/bot.gd`) with no patience clears about two floors in three on floors 1 and 2, and one in six on floor 3 with no loot.
+
+# Phase 5
+
+**Cards**
+
+- "3 m of oil" for Grease Bomb means 3 m across. "In 3 m around you" for Frost Nova and Whirlwind means 3 m in every direction.
+- Chain Lightning's jumps go to the nearest person, friend or enemy.
+- Toads hop about, can't hurt anyone, and can be hit. A toad's drum doesn't count.
+- A chicken can't be caught for its first 4 s. After that a goblin eats it, which takes 1.2 s. It clucks, and clucking is noise.
+- Lightning Rod jumps to the nearest enemy you could see, within 9 m.
+- Spellkick needs you to have cast something. It remembers between floors.
+- Echo needs a signal, because the card says "your signalled action".
+- Glass Cannon doubles everything they do, spells included.
+- A Door blocks three hits from the front in each fight.
+- Bouncing Bow is a weapon. Soggy Cloak and A Door are both worn, so you have to choose.
+- Every card says what a duplicate adds. Most add a use, a second or a metre.
+
+**Boxes**
+
+- Nobody has to walk to a box. It opens from anywhere once the fight is over, because walking back for it wasn't a decision.
+- What's in every box is settled when the floor is built, so closing the game can't change it.
+- Odds on the first floor are 70% common, 25% rare and 5% epic. By the ninth they're 36, 39 and 25.
+- A fifth ability goes in the bag. New gear throws away the old gear, and it says so before you choose.
+- Going down with a box unopened is allowed, but "Open the box" shows first.
+
+**The Goblin King**
+
+- He's on floor 3 and the stairs are in his room, so there's no going round him.
+- He has 16 health, wide swings, and calls two goblins every 7 s until he has called eight.
+- They come out through any other open door and round behind you. With every other door shut they come straight at you.
+- For now, beating floor 3 ends the run with a win.
+
+**Testing only**
+
+- With loot, the careless test player clears four in five first floors, half of the second floors and about one in five throne rooms.
+- `?debug&seed=8` always gives the same run and `?debug&box` starts it with a box to open.

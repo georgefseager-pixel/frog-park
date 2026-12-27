@@ -18,6 +18,7 @@ var _walls := Node2D.new()
 var _doors := Node2D.new()
 var _paths := PathLayer.new()
 var _surfaces := GroundLayer.new()
+var _boxes := Node2D.new()
 var _stairs := Node2D.new()
 var _clouds := GroundLayer.new()
 var _aims := AimLayer.new()
@@ -56,6 +57,7 @@ func setup(s: Session, camera: MapCamera, p: Planner, f: Font) -> void:
 	_seen_texture = ImageTexture.create_from_image(_seen_image)
 	_floor.draw.connect(_draw_floor)
 	_stairs.draw.connect(_draw_stairs)
+	_boxes.draw.connect(_draw_boxes)
 	_seen.draw.connect(_draw_seen)
 	_light.draw.connect(_draw_light)
 	_glow.draw.connect(_draw_glow)
@@ -74,7 +76,7 @@ func setup(s: Session, camera: MapCamera, p: Planner, f: Font) -> void:
 	_ground_texture = ImageTexture.create_from_image(_ground_image)
 	_surfaces.show_cells(_ground_texture)
 	_clouds.show_cells(_ground_texture)
-	for layer: Node2D in [_floor, _seen, _light, _stairs, _surfaces, _glow, _sound, _aims, _walls, _doors, _paths, _units, _clouds, effects]:
+	for layer: Node2D in [_floor, _seen, _light, _stairs, _surfaces, _glow, _sound, _aims, _walls, _doors, _boxes, _paths, _units, _clouds, effects]:
 		add_child(layer)
 	remember()
 
@@ -103,10 +105,14 @@ func hero_facing_deg(n: int) -> float:
 
 
 func monster_pos(n: int) -> Vector2:
+	if n >= _monster_was.size():
+		return Vector2(session.world.monsters[n].pos)
 	return _monster_was[n].lerp(Vector2(session.world.monsters[n].pos), _blend)
 
 
 func monster_facing_deg(n: int) -> float:
+	if n >= _monster_facing_was.size():
+		return session.world.monsters[n].facing / 10.0
 	var from := _monster_facing_was[n]
 	return (from + Angles.diff(from, session.world.monsters[n].facing) * _blend) / 10.0
 
@@ -126,6 +132,7 @@ func update(delta: float, blend: float) -> void:
 	_aims.update()
 	_paths.update()
 	_units.queue_redraw()
+	_boxes.queue_redraw()
 
 
 func _update_doors(delta: float) -> void:
@@ -230,6 +237,16 @@ func _draw_floor() -> void:
 				_floor.draw_line(Vector2(x, y) * cell, Vector2(x, y + 1) * cell, Palette.PLAN_LINE, 2.0)
 			if y % 2 == 0:
 				_floor.draw_line(Vector2(x, y) * cell, Vector2(x + 1, y) * cell, Palette.PLAN_LINE, 2.0)
+
+
+func _draw_boxes() -> void:
+	var pt := 1.0 / cam.scale()
+	for b in session.world.boxes:
+		if b["dropped"] and b["opened"] < b["cards"].size():
+			var c := Vector2(b["pos"]) * CM
+			var hop := absf(sin(Time.get_ticks_msec() * 0.005)) * 4.0 * pt
+			_boxes.draw_circle(c, 20.0 * pt, Color(Palette.PAUSE, 0.25))
+			LootScreen.draw_box(_boxes, c - Vector2(0, hop), 13.0 * pt, 0.0)
 
 
 ## A hole in the floor with steps going down into it.

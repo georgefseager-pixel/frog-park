@@ -1,5 +1,5 @@
 [
   {"area": "Goblin Warren", "sizes": [[5, 6], [6, 5], [4, 7]], "fights": [4, 5], "budget": [3, 6], "monsters": {"goblin": 5, "archer": 3, "drummer": 1}, "most": {"drummer": 1}},
   {"area": "Goblin Warren", "sizes": [[5, 7], [6, 6], [7, 5]], "fights": [4, 6], "budget": [4, 8], "monsters": {"goblin": 5, "archer": 3, "drummer": 1, "wolf": 3}, "most": {"drummer": 2}},
-  {"area": "Goblin Warren", "sizes": [[5, 7], [6, 6], [6, 7]], "fights": [4, 6], "budget": [6, 9], "monsters": {"goblin": 4, "archer": 3, "drummer": 1, "wolf": 3, "orc": 2}, "most": {"drummer": 2}}
+  {"area": "Goblin Warren", "sizes": [[6, 6], [6, 7], [7, 6]], "fights": [4, 6], "budget": [6, 9], "monsters": {"goblin": 4, "archer": 3, "drummer": 1, "wolf": 3, "orc": 2}, "most": {"drummer": 2}, "boss": "king", "escort": {"goblin": 3, "archer": 2}, "boss_doors": 5}
 ]

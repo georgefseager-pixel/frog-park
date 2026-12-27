@@ -31,8 +31,20 @@ func add(events: Array[Dictionary], world: World) -> void:
 				_start("word", {"pos": e["pos"], "text": "+%d" % e["amount"], "color": Palette.HEAL})
 			World.CONDITION:
 				if e.has("hero") or world.monsters[e["monster"]].was_seen:
-					var mark: Array = {"burning": ["on fire", "fire"], "poisoned": ["poisoned", "poison"], "shocked": ["shocked", "bolt"], "frozen": ["frozen", "frost"], "slowed": ["slowed", "frost"]}[e["what"]]
+					var mark: Array = {"burning": ["on fire", "fire"], "poisoned": ["poisoned", "poison"], "shocked": ["shocked", "bolt"], "frozen": ["frozen", "frost"], "slowed": ["slowed", "frost"], "toad": ["ribbit", "toad"]}[e["what"]]
 					_start("word", {"pos": e["pos"], "text": mark[0], "color": Palette.POWERS[mark[1]]})
+			World.ZAP:
+				_start("cast", {"card": "lightning_bolt", "from": e["from"], "at": e["at"]})
+			World.GUST:
+				_start("gust", e)
+			World.ECHO:
+				_start("word", {"pos": e["pos"], "text": "Echo!", "color": Palette.PAUSE})
+			World.CAUGHT:
+				_start("word", {"pos": e["pos"], "text": "Got it!", "color": Palette.PAPER})
+			World.CALLED:
+				_start("word", {"pos": e["pos"], "text": "Goblins! Behind them!", "color": Palette.DANGER})
+			World.BOX:
+				_start("blast", {"pos": e["pos"], "big": false})
 			World.CAST:
 				_start("cast", e)
 			World.DOOR_OPENED:
@@ -99,6 +111,14 @@ func _draw() -> void:
 					Icons.text(self, font, off, e["text"], 15, Color(Palette.INK, minf(1.0, fade * 2.0)))
 				Icons.text(self, font, Vector2.ZERO, e["text"], 15, Color(e["color"], minf(1.0, fade * 2.0)))
 				draw_set_transform(Vector2.ZERO)
+			"gust":
+				var a := Vector2(e["from"]) * CM
+				var b := Vector2(e["at"]) * CM
+				var way := (b - a).normalized()
+				for k in 5:
+					var off := way.orthogonal() * (k - 2) * 45.0
+					var from: Vector2 = b + off + way * float(e["radius"]) * CM * t * 0.6
+					draw_line(from, from + way * 90.0 * fade, Color(Palette.PAPER, fade * 0.8), 5.0 * pt)
 			"cast":
 				_draw_cast(e, t, pt)
 			"noise":
@@ -120,7 +140,7 @@ func _draw_cast(e: Dictionary, t: float, pt: float) -> void:
 	var a := Vector2(e["from"]) * CM
 	var b := Vector2(e["at"]) * CM
 	var fade := 1.0 - t
-	if card.aim == "line":
+	if card.aim == "line" or card.id == "chain_lightning":
 		# A bolt that jumps about while it fades.
 		var points := PackedVector2Array([a])
 		var side := (b - a).normalized().orthogonal()
@@ -137,7 +157,7 @@ func _draw_cast(e: Dictionary, t: float, pt: float) -> void:
 			draw_circle(a.lerp(b, fly), 8.0 * pt, color)
 		else:
 			draw_circle(b, card.radius_mm * CM * (0.7 + 0.3 * t), Color(color, 0.55 * fade))
-	elif card.aim == "friend" or card.aim == "enemy":
+	elif card.aim in ["friend", "enemy", "anyone"]:
 		draw_line(a, b, Color(color, fade), 5.0 * pt)
 		draw_arc(b, (14.0 + 20.0 * t) * pt, 0.0, TAU, 30, Color(color, fade), 4.0 * pt)
 	else:

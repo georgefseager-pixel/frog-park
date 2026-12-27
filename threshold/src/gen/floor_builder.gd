@@ -9,6 +9,7 @@ var _rng := RandomNumberGenerator.new()
 var _spec: Dictionary
 var _depth: int
 var _unit: int
+var _boss: String
 var _grid: Vector2i
 ## Which room each unit belongs to, or -1 for rock.
 var _taken: PackedInt32Array
@@ -26,6 +27,11 @@ static func spec(depth: int) -> Dictionary:
 	if _floors.is_empty():
 		_floors = JSON.parse_string(FileAccess.get_file_as_string("res://data/floors.json"))
 	return _floors[clampi(depth, 1, _floors.size()) - 1]
+
+
+static func how_many() -> int:
+	spec(1)
+	return _floors.size()
 
 
 ## Everything FloorMap needs. Tries again until the rules in FloorRules are kept.
@@ -77,6 +83,11 @@ func _shuffled(from: Array) -> Array:
 func _fill_grid() -> void:
 	_taken.resize(_grid.x * _grid.y)
 	_taken.fill(-1)
+	_boss = _spec.get("boss", "")
+	if _boss != "":
+		for piece in Piece.all():
+			if piece.boss == _boss:
+				_put(piece.turned(_rng.randi_range(0, 7)), _rng.randi_range(0, _grid.x - piece.size.x), _rng.randi_range(0, _grid.y - piece.size.y))
 	var used: Dictionary[String, bool] = {}
 	var big := 0
 	for y in _grid.y:
@@ -84,7 +95,7 @@ func _fill_grid() -> void:
 			if _taken[y * _grid.x + x] >= 0 or _chance(Tuning.i("floors", "rock_pct")):
 				continue
 			for wanted: Piece in _shuffled(Piece.all()):
-				if used.has(wanted.name):
+				if used.has(wanted.name) or wanted.boss != "":
 					continue
 				var piece := wanted.turned(_rng.randi_range(0, 7))
 				if not _fits(piece, x, y):
@@ -96,11 +107,15 @@ func _fill_grid() -> void:
 						continue
 					big += 1
 				used[piece.name] = true
-				for uy in piece.size.y:
-					for ux in piece.size.x:
-						_taken[(y + uy) * _grid.x + x + ux] = _rooms.size()
-				_rooms.append({"piece": piece, "cells": Rect2i(x * _unit + 1, y * _unit + 1, piece.size.x * _unit - 1, piece.size.y * _unit - 1)})
+				_put(piece, x, y)
 				break
+
+
+func _put(piece: Piece, x: int, y: int) -> void:
+	for uy in piece.size.y:
+		for ux in piece.size.x:
+			_taken[(y + uy) * _grid.x + x + ux] = _rooms.size()
+	_rooms.append({"piece": piece, "cells": Rect2i(x * _unit + 1, y * _unit + 1, piece.size.x * _unit - 1, piece.size.y * _unit - 1)})
 
 
 func _fits(piece: Piece, x: int, y: int) -> bool:
@@ -124,7 +139,7 @@ func _draw_cells() -> void:
 		for y in piece.rows.size():
 			for x in piece.rows[y].length():
 				var c := piece.rows[y][x]
-				_cells[(inside.position.y + y) * _w + inside.position.x + x] = "." if c == "m" or c == "a" else c
+				_cells[(inside.position.y + y) * _w + inside.position.x + x] = "." if c in ["m", "a", "k", "S"] else c
 
 
 func _is_floor(c: Vector2i) -> bool:
@@ -166,7 +181,31 @@ func _join_rooms() -> bool:
 				if gap.x + gap.y >= _unit:
 					_add_door(pair, spot, true)
 					break
+	if _boss != "":
+		_add_boss_doors(choices)
 	return true
+
+
+## The boss room is always room 0. It gets more doors until it has enough.
+func _add_boss_doors(choices: Dictionary[Vector2i, Array]) -> void:
+	var want := int(_spec["boss_doors"])
+	var spots: Array = []
+	for pair in choices:
+		if pair.x == 0:
+			for spot: Array in choices[pair]:
+				spots.append([pair, spot])
+	for item: Array in _shuffled(spots):
+		var have := 0
+		var clear := true
+		for d in _doors:
+			if d["a"] == 0:
+				have += 1
+				var gap: Vector2i = (d["at"] - item[1][0]).abs()
+				clear = clear and gap.x + gap.y >= _unit
+		if have >= want:
+			return
+		if clear:
+			_add_door(item[0], item[1], true)
 
 
 ## The two rooms a two-cell doorway here would join, or (-1, -1).
@@ -222,10 +261,12 @@ func _furnish(party: Array) -> Dictionary:
 	var counts: Dictionary[String, int] = {}
 	for n in fights.size():
 		_add_fight(fights[n], n, monsters, counts, stairs)
+	if _boss != "":
+		_add_boss(fights.size(), monsters)
 	var rows: Array = []
 	for y in _h:
 		rows.append("".join(_cells.slice(y * _w, (y + 1) * _w)))
-	return {"name": "Floor %d" % _depth, "rows": rows, "heroes": party, "start_facing_deg": 270, "monsters": monsters, "locked": _locked_doors(rows), "stairs": [stairs.x, stairs.y], "depth": _depth, "fights": fights.size()}
+	return {"name": "Floor %d" % _depth, "rows": rows, "heroes": party, "start_facing_deg": 270, "monsters": monsters, "locked": _locked_doors(rows), "stairs": [stairs.x, stairs.y], "depth": _depth, "loot": _fill_boxes(fights.size())}
 
 
 ## FloorMap numbers doors as it reads the rows, so ask it which ones are locked.
@@ -247,8 +288,10 @@ func _furthest_rooms() -> PackedInt32Array:
 	var best: PackedInt32Array = [0, 0]
 	var most := -1
 	for a: int in _shuffled(range(_rooms.size())):
+		if _boss != "" and a == 0:
+			continue
 		var far := _doors_from(a)
-		for b in _rooms.size():
+		for b in _rooms.size() if _boss == "" else 1:
 			var small := _size_of(a) + _size_of(b)
 			if far[b] * 100 - small > most:
 				most = far[b] * 100 - small
@@ -299,6 +342,9 @@ func _room_for_four(room: int) -> Vector2i:
 
 ## Two cells by two of bare floor, near the middle of the room.
 func _stairs_spot(room: int) -> Vector2i:
+	var marked := (_rooms[room]["piece"] as Piece).spots("S")
+	if not marked.is_empty():
+		return (_rooms[room]["cells"] as Rect2i).position + marked[0]
 	var spot := _room_for_four(room)
 	if spot.x < 0:
 		return spot
@@ -308,14 +354,51 @@ func _stairs_spot(room: int) -> Vector2i:
 func _choose_fights(start: int) -> Array:
 	var able: Array = []
 	for n in _rooms.size():
-		if n != start and (_rooms[n]["piece"] as Piece).spots("ma").size() >= 3:
+		if n != start and (_boss == "" or n != 0) and (_rooms[n]["piece"] as Piece).spots("ma").size() >= 3:
 			able.append(n)
 	var limits: Array = _spec["fights"]
 	var least := int(limits[0])
 	if able.size() < least:
 		return []
-	var count := mini(_rng.randi_range(least, int(limits[1])), able.size())
+	var extra := 0 if _boss == "" else 1
+	var count := mini(_rng.randi_range(least, int(limits[1])) - extra, able.size())
 	return _shuffled(able).slice(0, count)
+
+
+## The boss, with everybody who stands round it.
+func _add_boss(squad: int, monsters: Array) -> void:
+	var inside: Rect2i = _rooms[0]["cells"]
+	var piece: Piece = _rooms[0]["piece"]
+	var middle := inside.get_center()
+	var places: Array = [[_boss, piece.spots("k")]]
+	var front := _shuffled(piece.spots("m"))
+	var behind := _shuffled(piece.spots("a"))
+	var escort: Dictionary = _spec["escort"]
+	for kind: String in escort:
+		for n in int(escort[kind]):
+			var from := behind if UnitKind.monster(kind).back_row else front
+			if not from.is_empty():
+				places.append([kind, [from.pop_back()]])
+	for place: Array in places:
+		var c: Vector2i = place[1][0] + inside.position
+		var way := roundi(rad_to_deg(Vector2(middle - c).angle()) / 45.0) * 45 if place[0] == _boss else roundi(rad_to_deg(Vector2(_look_from(0, c) - c).angle()) / 45.0) * 45
+		monsters.append([place[0], c.x, c.y, posmod(way, 360), squad])
+
+
+## What's in each box is settled now, so closing the game can't change it.
+func _fill_boxes(fights: int) -> Array:
+	var out: Array = []
+	var odds: Array = Tuning.list("loot", "odds")
+	var row: Array = odds[clampi((_depth - 1) / 2, 0, odds.size() - 1)]
+	for n in fights + (0 if _boss == "" else 1):
+		var cards: Array = []
+		for k in Tuning.i("loot", "boss_cards") if n == fights else 1:
+			var roll := _rng.randi_range(0, 99)
+			var rarity := "common" if roll < int(row[0]) else ("rare" if roll < int(row[0]) + int(row[1]) else "epic")
+			var from: Array = Card.loot(rarity)
+			cards.append((_pick(from) as Card).id)
+		out.append(cards)
+	return out
 
 
 func _add_fight(room: int, squad: int, monsters: Array, counts: Dictionary[String, int], stairs: Vector2i) -> void:

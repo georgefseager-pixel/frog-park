@@ -57,3 +57,14 @@ George asked for no stop between phases. Keep going from phase to phase until 5A
 4. **Drummers and wolves.** Both are flags in the monster data.
 5. **Saving.** The whole moment is written out: at every pause, every second while running, and when the page is hidden. The test saves and loads at every step of a fight and checks the rest plays out the same.
 6. **Screen.** Floor number, stairs, a "Go down" button, and a start menu with New run and the practice rooms.
+
+# Plan: Phase 5, loot and builds
+
+**The question:** do you start another run just to see what you get?
+
+1. **24 cards as data**, on the same system as class abilities. New operations: teleport, swap, chain, toad, chicken, recast. New moments for hooks: hurt, strikes, kicked a door, shocked.
+2. **Duplicates** make the first copy stronger. Each card says how.
+3. **Boxes.** One for each fight won, three cards from the boss. What's inside is fixed when the floor is built, so closing the game can't change it.
+4. **Screens.** Opening a box, choosing who gets it, and a sheet for each hero where abilities can be swapped.
+5. **The Goblin King** on floor 3. A throne room with five doors. While he's awake he calls goblins, and they go out through any other open door and come round behind.
+6. **Tests.** Every combination in section 10, and every pair of cards together in a busy room.

@@ -20,6 +20,8 @@ var _whole_map := false
 var _before_whole := Vector3.ZERO
 var _safe := Vector4.ZERO
 var _debug := false
+## The box or hero sheet that is covering everything, if any.
+var _cover: CanvasLayer
 var _screen := Vector2.ZERO
 ## Which plan the save on disk has in it, and what has happened since.
 var _saved_version := -1
@@ -107,6 +109,8 @@ func _connect() -> void:
 		else:
 			_play(room))
 	hud.down_pressed.connect(_go_down)
+	hud.box_pressed.connect(func() -> void: _open_box(session.world.waiting_box()))
+	hud.sheet_pressed.connect(_show_sheet)
 	hud.rooms_pressed.connect(_on_rooms)
 	hud.next_pressed.connect(func() -> void:
 		var all := RoomList.paths()
@@ -186,6 +190,11 @@ func _play(path: String) -> void:
 
 
 func _new_run() -> Run:
+	# The browser test asks for the same floor every time.
+	if OS.has_feature("web"):
+		var asked := str(JavaScriptBridge.eval("(/debug.*seed=(\\d+)/.exec(location.search) || ['', ''])[1]", true))
+		if asked.is_valid_int():
+			return Run.fresh(asked.to_int())
 	randomize()
 	return Run.fresh(randi())
 
@@ -198,9 +207,42 @@ func _start_again() -> void:
 
 
 func _go_down() -> void:
-	if session.world.can_go_down():
-		run.go_down()
-		get_tree().reload_current_scene()
+	if not session.world.can_go_down():
+		return
+	if run.is_last():
+		session.state = Session.WON
+		session.orders.version += 1
+		_save()
+		return
+	run.go_down()
+	get_tree().reload_current_scene()
+
+
+func _open_box(n: int) -> void:
+	if n < 0 or session.is_running() or session.world.is_fighting():
+		return
+	hud.hush()
+	planner.clear()
+	var screen := LootScreen.new()
+	_cover = screen
+	add_child(screen)
+	screen.setup(session.world, n, hud.font, _screen, _safe)
+	screen.finished.connect(func(words: String) -> void:
+		hud.say(words, 3.0)
+		session.orders.version += 1
+		_save())
+
+
+func _show_sheet() -> void:
+	if planner.hero < 0:
+		return
+	var sheet := HeroSheet.new()
+	_cover = sheet
+	add_child(sheet)
+	sheet.setup(session.world, planner.hero, hud.font, _screen, _safe)
+	sheet.closed.connect(func() -> void:
+		session.orders.version += 1
+		_save())
 
 
 # --- Saving --------------------------------------------------------------------------
@@ -221,7 +263,7 @@ func _save() -> void:
 		return
 	_unsaved_ms = 0.0
 	_saved_version = session.orders.version
-	if session.state == Session.LOST:
+	if session.state == Session.LOST or session.state == Session.WON:
 		Store.clear()
 	else:
 		Store.write(run.to_text())
@@ -295,6 +337,9 @@ func _on_tap(p: Vector2) -> void:
 		_save()
 		return
 	planner.tap(p)
+	if planner.tapped_box >= 0:
+		_open_box(planner.tapped_box)
+		planner.tapped_box = -1
 	if planner.went_to_stairs:
 		planner.went_to_stairs = false
 		hud.say("Everybody to the stairs. Press Go.")
@@ -314,7 +359,7 @@ func _on_hold(p: Vector2) -> void:
 			hud.explain("monster")
 			return
 	var at := planner.what_is_at(p)
-	var topic: String = ["", "handle", "waypoint", "end", "hero", "path", "door", "aim", "stairs"][at["kind"]]
+	var topic: String = ["", "handle", "waypoint", "end", "hero", "path", "door", "aim", "stairs", "box"][at["kind"]]
 	if topic == "":
 		var c := session.map.cell_of(Vector2i(cam.to_mm(p)))
 		if not session.map.inside(c) or session.map.solid[c.y * session.map.w + c.x] == 1:
@@ -351,6 +396,9 @@ func _on_web() -> void:
 	if not OS.has_feature("web"):
 		return
 	_debug = JavaScriptBridge.eval("location.search.indexOf('debug') >= 0", true)
+	if _debug and session.world.tick == 0 and JavaScriptBridge.eval("location.search.indexOf('box') >= 0", true):
+		session.world.boxes[0]["dropped"] = true
+		session.world.boxes[0]["pos"] = session.world.heroes[0].pos
 	# The browser test asks for a room by number.
 	var asked := str(JavaScriptBridge.eval("(/room=(\\d+)/.exec(location.search) && !window.askedRoom && (window.askedRoom = true)) ? /room=(\\d+)/.exec(location.search)[1] : ''", true))
 	if asked.is_valid_int() and asked.to_int() < RoomList.paths().size():
@@ -379,8 +427,10 @@ func _report() -> void:
 		for n in plan.nodes:
 			var q := cam.to_screen(Vector2(n.pos))
 			way.append([roundi(q.x), roundi(q.y), n.wp != null, n.wp.wait if n.wp != null else 0])
-		heroes.append({"x": at.x, "y": at.y, "mm": [hero.pos.x, hero.pos.y], "path": way})
-	var buttons := hud.places()
+		heroes.append({"x": at.x, "y": at.y, "mm": [hero.pos.x, hero.pos.y], "path": way, "cards": hero.cards.map(func(h: HeldCard) -> String: return h.card.id)})
+	var buttons: Dictionary = hud.places()
+	if is_instance_valid(_cover) and not _cover.is_queued_for_deletion():
+		buttons = _cover.places()
 	var monsters: Array = []
 	for m in session.world.monsters:
 		monsters.append([m.is_alive(), m.in_view, m.pos.x, m.pos.y])

@@ -23,6 +23,12 @@ const LOCKED := "locked"
 const FIGHT_OVER := "fight_over"
 const DRUMMING := "drumming"
 const DRUMMED := "drummed"
+const ZAP := "zap"
+const GUST := "gust"
+const ECHO := "echo"
+const BOX := "box"
+const CAUGHT := "caught"
+const CALLED := "called"
 ## How a door went, when it was fire that opened it.
 const BURNT := 100
 
@@ -49,6 +55,13 @@ var ground: Ground
 var in_fight: bool = false
 ## How many cards have set each other off so far in this chain.
 var links: int = 0
+var most_links: int = 0
+## Loose chickens.
+var chickens: Array[Chicken] = []
+## Things about to happen a second time: {ms, hero, act, door, card, at, friend}
+var echoes: Array[Dictionary] = []
+## Loot boxes: {squad, pos, cards, dropped, opened (how many cards have been given out)}
+var boxes: Array[Dictionary] = []
 ## 1 for floor the party has looked at.
 var seen: PackedByteArray
 ## Where monsters were last seen or heard: {monster, pos, ms, heard, kind}
@@ -81,8 +94,8 @@ static func fresh(floor_map: FloorMap, navigator: Navigator) -> World:
 		hero.index = n
 		hero.kind = UnitKind.hero(floor_map.hero_kinds[n % floor_map.hero_kinds.size()])
 		hero.health = hero.kind.health
-		hero.armour = hero.kind.armour
 		hero.deal(hero.kind.cards)
+		hero.armour = hero.max_armour()
 		hero.pos = floor_map.starts[n]
 		hero.facing = floor_map.start_facing
 		hero.plan = Plan.standing(hero.pos)
@@ -101,6 +114,8 @@ static func fresh(floor_map: FloorMap, navigator: Navigator) -> World:
 		m.home_facing = m.facing
 		m.goal = m.pos
 		w.monsters.append(m)
+	for n in floor_map.loot.size():
+		w.boxes.append({"squad": n, "pos": Vector2i.ZERO, "cards": floor_map.loot[n], "dropped": false, "opened": 0})
 	for hero in w.heroes:
 		hero.watched_ms.resize(w.monsters.size())
 	w._update_views()
@@ -146,6 +161,10 @@ func step() -> void:
 	if is_preview:
 		return
 	_step_markers()
+	_step_echoes()
+	for n in range(chickens.size() - 1, -1, -1):
+		if not chickens[n].step(self):
+			chickens.remove_at(n)
 	_update_views()
 	for hero in heroes:
 		if hero.is_alive():
@@ -172,6 +191,7 @@ func give_signal(sig: int) -> int:
 			count += 1
 		if w.wait == Waypoint.SIGNAL and w.sig == sig:
 			w.wait = Waypoint.NO_WAIT
+			hero.on_signal = true
 		if w.hold == sig:
 			w.hold = Waypoint.FREE
 	for d in map.doors:
@@ -180,6 +200,7 @@ func give_signal(sig: int) -> int:
 			count += 1
 			if door_open[d.id] == 0:
 				open_door(d, Waypoint.BLAST, -1, false)
+				_echo_blast(d)
 	return count
 
 
@@ -235,6 +256,7 @@ func _step_hero(hero: Hero) -> void:
 	hero.is_sliding = false
 	hero.has_moved = false
 	hero.rest_ms = maxi(hero.rest_ms - t.step_ms, 0)
+	var stood_at := hero.pos
 	if hero.is_helpless():
 		_step_helpless(hero)
 		return
@@ -264,6 +286,10 @@ func _step_hero(hero: Hero) -> void:
 		else:
 			_walk(hero, t.speed_mm_s[here.move] * Conditions.speed_pct(self, hero) / 100 * t.step_ms / 1000)
 	hero.plan.nodes[0].pos = hero.pos
+	hero.still_ms = hero.still_ms + t.step_ms if hero.pos == stood_at else 0
+	# Setting off is what the signal was for, unless there was something to do first.
+	if hero.has_moved:
+		hero.on_signal = false
 	_turn(hero, t)
 
 
@@ -393,11 +419,24 @@ func _cast(hero: Hero, here: Waypoint) -> void:
 	var who: Unit = null
 	if held.card.aim == "friend" and here.aim_hero >= 0:
 		who = heroes[here.aim_hero]
-	elif held.card.aim == "enemy":
-		who = _monster_near(here.aim_at)
+	elif held.card.aim == "enemy" or held.card.aim == "anyone":
+		who = who_is_at(hero, held.card, here.aim_at)
 	if not Powers.cast(self, hero, held, here.aim_at, who):
 		events.append({"kind": FAILED, "hero": hero.index, "card": here.card, "pos": hero.pos})
+	else:
+		_echo(hero, here)
 	_end_act(hero, here)
+
+
+## Who an ability is aimed at. Some work on friends as well.
+func who_is_at(caster: Unit, card: Card, p: Vector2i) -> Unit:
+	var best: Unit = null
+	for u in units():
+		if u == caster or u is Hero and card.aim == "enemy" or u is Monster and not (u as Monster).in_view:
+			continue
+		if FloorMap.length(u.pos - p) <= Tuning.i("powers", "aim_near_mm") and (best == null or FloorMap.length(u.pos - p) < FloorMap.length(best.pos - p)):
+			best = u
+	return best if best != null or card.aim == "anyone" else _monster_near(p)
 
 
 func _monster_near(p: Vector2i) -> Monster:
@@ -435,6 +474,7 @@ func _act(hero: Hero, here: Waypoint) -> void:
 			events.append({"kind": CHARGE_SET, "door": d.id})
 		Waypoint.OPEN, Waypoint.KICK, Waypoint.PICK:
 			open_door(d, here.act, hero.index, false)
+			_echo(hero, here)
 	_end_act(hero, here)
 
 
@@ -442,6 +482,7 @@ func _end_act(hero: Hero, here: Waypoint) -> void:
 	here.act = Waypoint.NO_ACT
 	hero.act_ms = 0
 	hero.peeking = -1
+	hero.on_signal = false
 
 
 ## Locked doors can't be opened or peeked round, iron ones can't be kicked, and only some
@@ -535,11 +576,16 @@ func open_door(d: DoorSpec, how: int, by: int, monster: bool) -> void:
 	events.append({"kind": DOOR_OPENED, "door": d.id, "hero": -1 if monster else by, "how": how})
 	if how == Waypoint.BLAST:
 		door_gone[d.id] = 1
-	if monsters.is_empty():
+	if is_preview:
 		return
 	if how == Waypoint.OPEN or how == Waypoint.PICK or how == BURNT:
 		make_noise(d.centre, Tuning.i("doors", "pick_noise_mm" if how == Waypoint.PICK else "open_noise_mm"))
 		return
+	_burst_in(d, how, by, false)
+
+
+## The bang of a kick or a blast, and what it does to the room behind.
+func _burst_in(d: DoorSpec, how: int, by: int, again: bool) -> void:
 	var inside := d.far_side(heroes[by].pos) if by >= 0 else _far_from_party(d)
 	var blast := how == Waypoint.BLAST
 	var surprise := Tuning.i("fight", "blast_surprise_ms" if blast else "surprise_ms")
@@ -558,7 +604,7 @@ func open_door(d: DoorSpec, how: int, by: int, monster: bool) -> void:
 				m.stun_ms = Tuning.i("doors", "kick_stun_ms")
 	make_noise(d.centre, loud)
 	if by >= 0 and not blast:
-		Powers.happened(self, "kicked_door", heroes[by], {"door": d})
+		Powers.happened(self, "kicked_door", heroes[by], {"door": d, "echo": again})
 
 
 ## The side of a door with fewer heroes on it.
@@ -637,12 +683,20 @@ func drum(m: Monster) -> void:
 
 ## The whole party is by the stairs and nobody is after them.
 func can_go_down() -> bool:
-	if map.stairs.x < 0 or is_fighting() or heroes_left() == 0:
+	if map.stairs.x < 0 or is_fighting() or heroes_left() == 0 or boss_is_alive():
 		return false
 	for hero in heroes:
 		if hero.is_alive() and FloorMap.length(hero.pos - map.stairs) > Tuning.i("floors", "stairs_reach_mm"):
 			return false
 	return true
+
+
+## Nobody gets past the boss.
+func boss_is_alive() -> bool:
+	for m in monsters:
+		if m.is_alive() and m.kind.boss:
+			return true
+	return false
 
 
 # --- Sight --------------------------------------------------------------------------------
@@ -722,7 +776,7 @@ func _fight(hero: Hero) -> void:
 		if not m.is_alive() or hero.watched_ms[m.index] == 0:
 			continue
 		var gap := FloorMap.length(m.pos - hero.pos)
-		if gap > hero.kind.reach_mm:
+		if gap > hero.reach_mm():
 			continue
 		# A shield in the way makes a target a last resort.
 		if Brain.shield_stops(m, hero.pos):
@@ -730,22 +784,57 @@ func _fight(hero: Hero) -> void:
 		if gap < best:
 			best = gap
 			hero.target = m.index
-	if hero.target < 0 or hero.rest_ms > 0:
+	if hero.target < 0:
+		_shoot_round_corners(hero)
+		return
+	if hero.rest_ms > 0:
 		return
 	var m := monsters[hero.target]
 	if hero.watched_ms[m.index] < Tuning.shared().hero_react_ms or not hero.faces(m.pos, Tuning.shared().aim_within):
 		return
-	hero.rest_ms = hero.kind.swing_ms
-	events.append({"kind": SHOT, "from": hero.pos, "to": m.pos, "ranged": hero.kind.ranged, "hero": hero.index})
-	hurt_monster(m, blow_damage(hero, m), hero.pos, hero.index)
-	hero.hidden_ms = 0
+	_strike(hero, m, hero.pos)
 
 
 ## Some people do more to a back than to a front.
 func blow_damage(hero: Hero, m: Monster) -> int:
-	if hero.kind.back_damage > hero.kind.damage and (m.state != Monster.ALERT or not m.faces(hero.pos, Tuning.i("powers", "back_deg") * 10)):
-		return hero.kind.back_damage
-	return hero.kind.damage
+	var amount := hero.damage()
+	if hero.kind.back_damage > hero.kind.damage and not hero.is_ranged() and (m.state != Monster.ALERT or not m.faces(hero.pos, Tuning.i("powers", "back_deg") * 10)):
+		amount = hero.kind.back_damage
+	var patient := hero.held("patient_shot")
+	if patient != null:
+		amount += mini(hero.still_ms / 1000, Card.number(patient.card.data, "most", patient.copies))
+	if hero.copies_of("sees_through_clouds") > 1 and not can_see(m.pos, m.facing, hero.pos):
+		amount += hero.copies_of("sees_through_clouds") - 1
+	return amount * hero.times_damage()
+
+
+## One attack. `from` is where it seems to come from, which matters to shields.
+func _strike(hero: Hero, m: Monster, from: Vector2i) -> void:
+	hero.rest_ms = hero.swing_ms()
+	events.append({"kind": SHOT, "from": from, "to": m.pos, "ranged": hero.is_ranged(), "hero": hero.index})
+	var amount := blow_damage(hero, m)
+	hero.still_ms = 0
+	hero.hidden_ms = 0
+	if not is_shielded(m, from):
+		Powers.happened(self, "strikes", hero, {"target": m})
+	hurt_monster(m, amount, from, hero.index)
+
+
+## Shots that bounce off one wall, at monsters somebody else can see.
+func _shoot_round_corners(hero: Hero) -> void:
+	var held := hero.held("bouncing_bow")
+	if held == null or hero.rest_ms > 0 or tick % Tuning.i("powers", "bounce_every_steps") != 0:
+		return
+	for m in monsters:
+		if not m.is_alive() or not m.in_view:
+			continue
+		var off := Bounce.find(map, blocks_way, hero.pos, m.pos, hero.reach_mm())
+		if off == Bounce.NONE:
+			continue
+		hero.facing = Angles.of(off - hero.pos)
+		events.append({"kind": SHOT, "from": hero.pos, "to": off, "ranged": true, "hero": hero.index})
+		_strike(hero, m, off)
+		return
 
 
 func hurt_monster(m: Monster, amount: int, from: Vector2i, by_hero: int) -> void:
@@ -764,7 +853,8 @@ func hurt(u: Unit, amount: int, how: Dictionary) -> void:
 	var from: Vector2i = how.get("from", u.pos)
 	var why: String = how["kind"]
 	var blow := why == "blow" and from != u.pos
-	if blow and is_shielded(u, from):
+	if (blow or why == "magic" and u.has_flag("door_shield")) and is_shielded(u, from):
+		_use_door_shield(u, from)
 		events.append(about(u, {"kind": HIT, "pos": u.pos, "amount": 0, "why": why, "from": from}))
 		if u is Monster:
 			Brain.struck(u, from)
@@ -782,6 +872,9 @@ func hurt(u: Unit, amount: int, how: Dictionary) -> void:
 		events.append({"kind": HERO_DIED, "hero": u.index, "pos": u.pos, "by": how.get("by", "")})
 	if u.is_alive():
 		Powers.happened(self, "hurt", u, {"why": why})
+	elif u is Hero:
+		for held in u.cards:
+			held.uses_left = 0
 
 
 func _monster_hurt(m: Monster, from: Vector2i, by_hero: int) -> void:
@@ -791,6 +884,7 @@ func _monster_hurt(m: Monster, from: Vector2i, by_hero: int) -> void:
 	_unmark(m)
 	m.in_view = false
 	events.append({"kind": MONSTER_DIED, "monster": m.index, "pos": m.pos, "hero": by_hero})
+	_drop_box(m)
 
 
 func heal(u: Unit, amount: int) -> void:
@@ -812,7 +906,24 @@ func about(u: Unit, e: Dictionary) -> Dictionary:
 func is_shielded(u: Unit, from: Vector2i) -> bool:
 	if u is Monster:
 		return Brain.shield_stops(u, from)
-	return has_wall_up(u) and u.faces(from, Tuning.i("powers", "wall_half_deg") * 10)
+	return has_wall_up(u) and u.faces(from, Tuning.i("powers", "wall_half_deg") * 10) or _door_shield(u, from) != null
+
+
+## The door they are carrying, if it's between them and that.
+func _door_shield(u: Unit, from: Vector2i) -> HeldCard:
+	var held := u.held("a_door")
+	if held == null or held.uses_left <= 0 or u.is_helpless() or not u.faces(from, Tuning.i("powers", "door_shield_deg") * 10):
+		return null
+	return held
+
+
+## A shield wall is free. The door takes knocks.
+func _use_door_shield(u: Unit, from: Vector2i) -> void:
+	if has_wall_up(u) and u.faces(from, Tuning.i("powers", "wall_half_deg") * 10):
+		return
+	var held := _door_shield(u, from)
+	if held != null:
+		held.uses_left -= 1
 
 
 ## A shield wall only works standing still.
@@ -843,13 +954,15 @@ func units() -> Array[Unit]:
 
 
 func explosion(p: Vector2i, chain: int, by: int) -> void:
-	var radius := Tuning.i("ground", "blast_mm")
+	var bigger := heroes[by].copies_of("bigger_boom") if by >= 0 and by < heroes.size() else 0
+	var radius := Tuning.i("ground", "blast_mm") + bigger * Tuning.i("powers", "boom_wider_mm")
+	var harm := Tuning.i("ground", "blast_damage") + bigger * Tuning.i("powers", "boom_damage")
 	events.append({"kind": EXPLOSION, "pos": p, "radius": radius})
 	for u in units():
 		if u.blast_id != chain and FloorMap.length(u.pos - p) <= radius and Sight.clear_line(map, blocks_way, p, u.pos):
 			u.blast_id = chain
 			Conditions.catch_fire(self, u)
-			hurt(u, Tuning.i("ground", "blast_damage"), {"kind": "blast", "from": p, "by": "an explosion", "hero": by})
+			hurt(u, harm, {"kind": "blast", "from": p, "by": "an explosion", "hero": by})
 	make_noise(p, Tuning.i("ground", "blast_noise_mm"))
 
 
@@ -907,7 +1020,7 @@ func _check_fight() -> void:
 	if in_fight and not now:
 		for hero in heroes:
 			if hero.is_alive():
-				hero.armour = hero.kind.armour
+				hero.armour = hero.max_armour()
 				hero.refill("fight")
 		events.append({"kind": FIGHT_OVER})
 	in_fight = now
@@ -933,3 +1046,113 @@ func is_fighting() -> bool:
 		if m.is_alive() and m.state == Monster.ALERT:
 			return true
 	return false
+
+
+# --- Echoes, chickens and other surprises -------------------------------------------------------
+
+## Something done on a signal happens again a moment later, once a fight.
+func _echo(hero: Hero, here: Waypoint) -> void:
+	var held := hero.held("echo")
+	if is_preview or held == null or held.uses_left <= 0 or not hero.on_signal:
+		return
+	held.uses_left -= 1
+	echoes.append({"ms": Tuning.i("powers", "echo_ms"), "hero": hero.index, "act": here.act, "door": here.door, "card": here.card, "at": here.aim_at, "friend": here.aim_hero})
+
+
+## A charge belongs to whoever has the Echo.
+func _echo_blast(d: DoorSpec) -> void:
+	for hero in heroes:
+		var held := hero.held("echo")
+		if hero.is_alive() and held != null and held.uses_left > 0 and not is_preview:
+			held.uses_left -= 1
+			echoes.append({"ms": Tuning.i("powers", "echo_ms"), "hero": hero.index, "act": Waypoint.BLAST, "door": d.id})
+			return
+
+
+func _step_echoes() -> void:
+	for n in range(echoes.size() - 1, -1, -1):
+		var e := echoes[n]
+		e["ms"] -= Tuning.shared().step_ms
+		if e["ms"] > 0:
+			continue
+		echoes.remove_at(n)
+		var hero := heroes[e["hero"]]
+		if not hero.is_alive():
+			continue
+		events.append({"kind": ECHO, "hero": hero.index, "pos": hero.pos})
+		match e["act"]:
+			Waypoint.CAST:
+				var held := hero.held(e["card"])
+				if held != null:
+					var who: Unit = heroes[e["friend"]] if e["friend"] >= 0 else (who_is_at(hero, held.card, e["at"]) if held.card.aim in ["enemy", "anyone"] else null)
+					Powers.cast(self, hero, held, e["at"], who, true)
+			Waypoint.KICK:
+				_burst_in(map.doors[e["door"]], Waypoint.KICK, hero.index, true)
+			Waypoint.BLAST:
+				_burst_in(map.doors[e["door"]], Waypoint.BLAST, -1, true)
+
+
+## Somebody new turns up in the middle of a fight.
+func add_monster(kind_id: String, p: Vector2i, squad: int) -> Monster:
+	var m := Monster.new()
+	m.index = monsters.size()
+	m.kind = UnitKind.monster(kind_id)
+	m.health = m.kind.health
+	m.armour = m.kind.armour
+	m.deal(m.kind.cards)
+	m.squad = squad
+	m.pos = p
+	m.home = p
+	m.goal = p
+	monsters.append(m)
+	for hero in heroes:
+		hero.watched_ms.resize(monsters.size())
+	return m
+
+
+func release_chicken(p: Vector2i, ms: int) -> void:
+	var c := Chicken.new()
+	c.pos = map.nearest_standing(p, p)
+	c.goal = c.pos
+	c.left_ms = ms
+	c.slippery_ms = Tuning.i("chicken", "slippery_ms")
+	chickens.append(c)
+
+
+## Puts somebody somewhere else in the blink of an eye.
+func move_to(u: Unit, p: Vector2i) -> void:
+	u.shove_mm = 0
+	put_down(u, p)
+	u.cell = ground.at(u.pos)
+
+
+# --- Loot -----------------------------------------------------------------------------------------
+
+## The last one of a group to fall drops the box.
+func _drop_box(m: Monster) -> void:
+	if m.squad < 0 or m.squad >= boxes.size() or boxes[m.squad]["dropped"]:
+		return
+	for other in monsters:
+		if other.is_alive() and other.squad == m.squad:
+			return
+	boxes[m.squad]["dropped"] = true
+	boxes[m.squad]["pos"] = map.nearest_standing(m.pos, m.pos)
+	events.append({"kind": BOX, "pos": boxes[m.squad]["pos"]})
+
+
+## A box waiting to be opened, or -1.
+func waiting_box() -> int:
+	if is_fighting():
+		return -1
+	for n in boxes.size():
+		if boxes[n]["dropped"] and boxes[n]["opened"] < boxes[n]["cards"].size():
+			return n
+	return -1
+
+
+## Hands the next thing in a box to a hero. Returns the card it replaced, or null.
+func give_from_box(box: int, hero: int) -> Card:
+	var b := boxes[box]
+	var card := Card.find(b["cards"][b["opened"]])
+	b["opened"] += 1
+	return heroes[hero].give(card)

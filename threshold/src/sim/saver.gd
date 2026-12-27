@@ -21,6 +21,8 @@ static func maker(type: String) -> RefCounted:
 			return Hero.new()
 		"Monster":
 			return Monster.new()
+		"Chicken":
+			return Chicken.new()
 		"HeldCard":
 			return HeldCard.new()
 		"Plan":

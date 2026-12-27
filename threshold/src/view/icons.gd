@@ -104,10 +104,16 @@ static func draw_named(on: CanvasItem, icon: StringName, c: Vector2, r: float, c
 		&"again":
 			on.draw_arc(c, r * 0.7, -PI * 0.35, PI * 1.35, 22, color, r * 0.24)
 			on.draw_colored_polygon(PackedVector2Array([c + Vector2(0.05, -1.05) * r, c + Vector2(0.95, -0.75) * r, c + Vector2(0.2, -0.1) * r]), color)
+		&"box":
+			LootScreen.draw_box(on, c, r * 0.95, 0.0)
+		&"cards":
+			on.draw_rect(Rect2(c + Vector2(-0.85, -0.75) * r, Vector2(1.05, 1.5) * r), Color(color, 0.5))
+			on.draw_rect(Rect2(c + Vector2(-0.25, -0.75) * r, Vector2(1.1, 1.5) * r), Palette.BUTTON)
+			on.draw_rect(Rect2(c + Vector2(-0.12, -0.75) * r, Vector2(1.0, 1.5) * r), color)
 		&"stairs":
 			for k in 4:
 				on.draw_rect(Rect2(c + Vector2(-1.0 + k * 0.5, -0.8 + k * 0.45) * r, Vector2(0.5, 1.7 - k * 0.45) * r), color)
-		&"fire", &"bolt", &"water", &"oil", &"poison", &"frost", &"wind", &"heal", &"shield", &"bash", &"sneak", &"key", &"lock":
+		&"blink", &"swap", &"toad", &"chicken", &"feet", &"glass", &"bow", &"cloak", &"fire", &"bolt", &"water", &"oil", &"poison", &"frost", &"wind", &"heal", &"shield", &"bash", &"sneak", &"key", &"lock":
 			_power(on, icon, c, r, color)
 		&"stack", &"split", &"cross", &"hold", &"two":
 			_sweep_icon(on, icon, c, r, color)
@@ -188,6 +194,41 @@ static func _power(on: CanvasItem, icon: StringName, c: Vector2, r: float, color
 			on.draw_arc(c + Vector2(0, 0.1) * r, r * 0.85, PI, TAU, 16, color, r * 0.2)
 			on.draw_arc(c + Vector2(0, 0.1) * r, r * 0.85, 0.0, PI, 16, color, r * 0.2)
 			on.draw_line(c + Vector2(-0.9, 0.9) * r, c + Vector2(0.9, -0.7) * r, color, r * 0.24)
+		&"blink":
+			on.draw_circle(c + Vector2(-0.55, 0.5) * r, r * 0.3, Color(color, 0.45))
+			on.draw_circle(c + Vector2(-0.05, 0.1) * r, r * 0.2, Color(color, 0.7))
+			on.draw_colored_polygon(star(c + Vector2(0.45, -0.4) * r, r * 0.7, 4, 0.35), color)
+		&"swap":
+			for s: float in [-1.0, 1.0]:
+				on.draw_line(c + Vector2(-0.75 * s, 0.42 * s) * r, c + Vector2(0.45 * s, 0.42 * s) * r, color, r * 0.26)
+				on.draw_colored_polygon(PackedVector2Array([c + Vector2(1.0 * s, 0.42 * s) * r, c + Vector2(0.4 * s, 0.0) * r, c + Vector2(0.4 * s, 0.84 * s) * r]), color)
+		&"toad":
+			on.draw_circle(c + Vector2(0, 0.25) * r, r * 0.75, color)
+			for s: float in [-1.0, 1.0]:
+				on.draw_circle(c + Vector2(0.5 * s, -0.45) * r, r * 0.36, color)
+				on.draw_circle(c + Vector2(0.5 * s, -0.5) * r, r * 0.16, Palette.INK)
+			on.draw_line(c + Vector2(-0.45, 0.4) * r, c + Vector2(0.45, 0.4) * r, Palette.INK, r * 0.14)
+		&"chicken":
+			on.draw_circle(c + Vector2(-0.1, 0.25) * r, r * 0.65, color)
+			on.draw_circle(c + Vector2(0.45, -0.4) * r, r * 0.38, color)
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(0.78, -0.5) * r, c + Vector2(1.15, -0.3) * r, c + Vector2(0.75, -0.2) * r]), Palette.PAUSE)
+			on.draw_circle(c + Vector2(0.4, -0.82) * r, r * 0.18, Palette.DANGER)
+			on.draw_circle(c + Vector2(0.52, -0.45) * r, r * 0.09, Palette.INK)
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-0.55, 0.1) * r, c + Vector2(-1.1, -0.45) * r, c + Vector2(-0.5, -0.25) * r]), color)
+		&"feet":
+			for s: float in [-0.45, 0.45]:
+				on.draw_circle(c + Vector2(s, 0.35 - s * 0.6) * r, r * 0.33, color)
+				on.draw_circle(c + Vector2(s, -0.15 - s * 0.6) * r, r * 0.28, color)
+		&"glass":
+			on.draw_circle(c + Vector2(-0.3, 0.3) * r, r * 0.55, color)
+			on.draw_line(c + Vector2(-0.3, 0.3) * r, c + Vector2(0.85, -0.75) * r, color, r * 0.5)
+			on.draw_line(c + Vector2(-0.4, 0.1) * r, c + Vector2(0.1, 0.45) * r, Palette.INK, r * 0.1)
+		&"bow":
+			on.draw_arc(c + Vector2(-0.35, 0) * r, r * 0.95, -1.1, 1.1, 16, color, r * 0.22)
+			on.draw_line(c + Vector2(0.08, -0.85) * r, c + Vector2(0.08, 0.85) * r, color, r * 0.08)
+			on.draw_line(c + Vector2(-0.9, 0) * r, c + Vector2(0.9, 0) * r, color, r * 0.14)
+		&"cloak":
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-0.35, -0.9) * r, c + Vector2(0.35, -0.9) * r, c + Vector2(0.85, 0.75) * r, c + Vector2(0.3, 0.95) * r, c + Vector2(0, 0.65) * r, c + Vector2(-0.3, 0.95) * r, c + Vector2(-0.85, 0.75) * r]), color)
 		&"key":
 			on.draw_arc(c + Vector2(-0.45, -0.1) * r, r * 0.42, 0.0, TAU, 18, color, r * 0.24)
 			on.draw_line(c + Vector2(0.0, -0.1) * r, c + Vector2(1.0, -0.1) * r, color, r * 0.24)

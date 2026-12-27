@@ -35,6 +35,13 @@ func _draw() -> void:
 		if not world.monsters.is_empty():
 			_draw_pips(at * CM + Vector2(0, _view.hero_radius_pt() + 7.0) * pt, hero.health, hero.max_health(), pt, hero.armour)
 		_draw_conditions(hero, at * CM, _view.hero_radius_pt() * pt, pt)
+		var door := hero.held("a_door")
+		if door != null and door.uses_left > 0:
+			var ahead := Vector2.from_angle(deg_to_rad(_view.hero_facing_deg(hero.index)))
+			var hold := at * CM + ahead * (_view.hero_radius_pt() + 9.0) * pt
+			var wide := ahead.orthogonal() * (_view.hero_radius_pt() + 3.0) * pt
+			draw_line(hold - wide * 1.12, hold + wide * 1.12, Palette.INK, 10.0 * pt)
+			draw_line(hold - wide, hold + wide, Palette.WOOD, 6.5 * pt)
 		if world.has_wall_up(hero):
 			var way := deg_to_rad(_view.hero_facing_deg(hero.index))
 			var half := deg_to_rad(Tuning.f("powers", "wall_half_deg"))
@@ -51,6 +58,10 @@ func _draw() -> void:
 			Icons.draw_named(self, Card.find(here.card).icon if here.act == Waypoint.CAST else Icons.act_icon(here.act), c, 6.0 * pt, Palette.PAPER)
 			if hero.act_ms > 0:
 				draw_arc(at * CM, (_view.hero_radius_pt() + 7.0) * pt, -PI / 2.0, -PI / 2.0 + TAU * hero.act_ms / World.act_time(here), 32, Palette.PAPER, 4.0 * pt)
+	for bird in world.chickens:
+		var spot := Vector2(bird.pos) * CM
+		Icons.draw_named(self, &"chicken", spot, 13.0 * pt, Palette.INK)
+		Icons.draw_named(self, &"chicken", spot, 11.0 * pt, Palette.PAPER)
 	for g in planner.ghosts():
 		draw_hero(g["hero"], g["pos"], g["facing"], 0.55, false)
 
@@ -106,12 +117,12 @@ func _draw_conditions(u: Unit, c: Vector2, r: float, pt: float) -> void:
 
 func _draw_pips(c: Vector2, now: int, most: int, pt: float, armour: int = 0) -> void:
 	var size := Tuning.f("view", "pip_pt") * pt
-	var gap := size * 1.25
 	most += armour
+	var gap := minf(size * 1.25, Tuning.f("view", "pips_wide_pt") * pt / maxi(most - 1, 1))
 	var wide := gap * (most - 1)
 	draw_rect(Rect2(c - Vector2(wide / 2.0 + size * 0.9, size * 0.9), Vector2(wide + size * 1.8, size * 1.8)), Color(Palette.INK, 0.85))
 	for k in most:
-		draw_rect(Rect2(c + Vector2(k * gap - wide / 2.0 - size / 2.0, -size / 2.0), Vector2(size, size)), Palette.STEEL if k >= most - armour else (Palette.HEALTH if k < now else Palette.EMPTY))
+		draw_rect(Rect2(c + Vector2(k * gap - wide / 2.0 - size / 2.0, -size / 2.0), Vector2(minf(size, gap * 0.8), size)), Palette.STEEL if k >= most - armour else (Palette.HEALTH if k < now else Palette.EMPTY))
 
 
 func _draw_monster(m: Monster, pt: float) -> void:
@@ -122,6 +133,11 @@ func _draw_monster(m: Monster, pt: float) -> void:
 	var ahead := Vector2.from_angle(deg_to_rad(facing))
 	var side := ahead.orthogonal()
 	draw_circle(c + Vector2(0, r * 0.18), r * 1.08, Color(Palette.INK, 0.35))
+	if m.toad_ms > 0:
+		Icons.draw_named(self, &"toad", c, r * 1.15, Palette.INK)
+		Icons.draw_named(self, &"toad", c, r, Palette.POWERS["toad"])
+		_draw_pips(c + Vector2(0, r + 8.0 * pt), m.health, m.kind.health, pt)
+		return
 	if m.kind.id == "wolf":
 		_draw_wolf(c, r, ahead, side, color)
 		_draw_pips(c + Vector2(0, r + 8.0 * pt), m.health, m.kind.health, pt)
@@ -137,6 +153,16 @@ func _draw_monster(m: Monster, pt: float) -> void:
 	for s: float in [-1.0, 1.0]:
 		draw_circle(c + ahead * r * 0.45 + side * s * r * 0.36, r * 0.2, Palette.PAPER)
 		draw_circle(c + ahead * r * 0.52 + side * s * r * 0.36, r * 0.1, Palette.INK)
+	if m.kind.boss:
+		var crown := PackedVector2Array()
+		for k in 7:
+			crown.append(c - ahead * r * (0.05 if k % 2 == 1 else 0.75) + side * r * (k - 3) * 0.3)
+		crown.append(c + ahead * r * 0.2 + side * r * 0.9)
+		crown.append(c + ahead * r * 0.2 - side * r * 0.9)
+		draw_colored_polygon(crown, Palette.INK)
+		for k in 3:
+			draw_circle(c - ahead * r * 0.45 + side * r * (k - 1) * 0.6, r * 0.24, Palette.PAUSE)
+		draw_line(c + side * r * 0.62 - ahead * r * 0.05, c - side * r * 0.62 - ahead * r * 0.05, Palette.PAUSE, r * 0.26)
 	if m.kind.shield_half > 0:
 		var half := Angles.radians(m.kind.shield_half)
 		var a := deg_to_rad(facing)

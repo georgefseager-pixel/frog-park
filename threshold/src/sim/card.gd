@@ -25,6 +25,12 @@ var ops: Array
 ## What it does by itself: [{on, if, do}]
 var hooks: Array
 var flags: PackedStringArray
+## What another copy adds, in words.
+var more: String
+## Gear only: weapon or worn.
+var slot: String
+## Gear that changes how somebody fights.
+var weapon: Dictionary
 var data: Dictionary
 
 
@@ -58,6 +64,23 @@ func _init(d: Dictionary) -> void:
 	ops = d.get("do", [])
 	hooks = d.get("hooks", [])
 	flags = PackedStringArray(d.get("flags", []))
+	more = d.get("more", "")
+	slot = d.get("slot", "")
+	weapon = d.get("weapon", {})
+
+
+## Everything that can come out of a box.
+static func loot(of_rarity: String) -> Array[Card]:
+	var out: Array[Card] = []
+	for key in all():
+		if _all[key].rarity == of_rarity:
+			out.append(_all[key])
+	return out
+
+
+## A number from the card or one of its operations. "_more" is what each extra copy adds.
+static func number(from: Dictionary, key: String, copies: int = 1) -> int:
+	return int(from.get(key, 0)) + int(from.get(key + "_more", 0)) * (copies - 1)
 
 
 func is_ability() -> bool:

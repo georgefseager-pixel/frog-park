@@ -26,6 +26,10 @@ static func step(w: World, m: Monster) -> void:
 	if m.kind.drum_ms > 0 and m.state == Monster.ALERT and m.surprise_ms <= 0:
 		_drum(w, m, t)
 		return
+	if not w.chickens.is_empty() and m.surprise_ms <= 0 and _chase_chicken(w, m, t):
+		return
+	if m.flanking and _sneak_round(w, m, t):
+		return
 	var hero := _hero_in_view(w, m)
 	if hero != null:
 		_hero_seen(w, m, hero, t)
@@ -58,6 +62,67 @@ static func step(w: World, m: Monster) -> void:
 				m.state = Monster.UNAWARE
 				m.has_called = false
 				m.way.clear()
+
+
+## Goblins drop everything for a chicken they can see. True while there is one.
+static func _chase_chicken(w: World, m: Monster, t: Tuning) -> bool:
+	if not m.has_flag("loves_chickens"):
+		return false
+	var best: Chicken = null
+	for c in w.chickens:
+		var gap := FloorMap.length(c.pos - m.pos)
+		if gap <= Tuning.i("chicken", "sees_mm") and (best == null or gap < FloorMap.length(best.pos - m.pos)) and Sight.clear_line(w.map, w.blocks_sight, m.pos, c.pos):
+			best = c
+	if best == null:
+		return false
+	m.target = -1
+	m.drum_ms = 0
+	if best.slippery_ms <= 0 and FloorMap.length(best.pos - m.pos) <= Tuning.i("chicken", "caught_mm"):
+		w.chickens.erase(best)
+		m.pause_ms = Tuning.i("chicken", "eat_ms")
+		m.stun_ms = maxi(m.stun_ms, m.pause_ms)
+		w.events.append({"kind": World.CAUGHT, "pos": m.pos, "monster": m.index})
+		return true
+	_walk_to(w, m, best.pos, m.kind.chase_mm_s, t)
+	return true
+
+
+## On the way round behind them. Gives it up when somebody gets close. True while it's on.
+static func _sneak_round(w: World, m: Monster, t: Tuning) -> bool:
+	for hero in w.heroes:
+		if hero.is_alive() and FloorMap.length(hero.pos - m.pos) <= Tuning.i("king", "give_up_mm") and Sight.clear_line(w.map, w.blocks_way, m.pos, hero.pos):
+			m.flanking = false
+			m.way.clear()
+			return false
+	if m.way.is_empty():
+		m.flanking = false
+		return false
+	var end := m.way[-1]
+	m.think_ms = 1000
+	if _walk_to(w, m, end, m.kind.chase_mm_s, t):
+		m.flanking = false
+	return true
+
+
+## The king shouts, and two goblins climb out from behind the throne. If there is another
+## door open they go out through it and come round behind. If not, they come straight at you.
+static func _call_horde(w: World, m: Monster, t: Tuning) -> void:
+	if m.kind.horde <= m.called:
+		return
+	m.call_ms -= t.step_ms
+	if m.call_ms > 0:
+		return
+	m.call_ms = m.kind.call_every_ms
+	var after := w.heroes[m.target].pos if m.target >= 0 else m.goal
+	w.events.append({"kind": World.CALLED, "pos": m.pos, "monster": m.index})
+	for n in Tuning.i("king", "at_once"):
+		var k := w.add_monster("goblin", w.map.nearest_standing(m.home + Vector2i(n * 700 - 350, 0), m.home), m.squad)
+		m.called += 1
+		alarm(k, after)
+		var way := Flank.route(w, k.pos, after)
+		if not way.is_empty():
+			k.flanking = true
+			k.way = way
 
 
 ## Drummers don't fight. They stand there and drum until somebody stops them.
@@ -150,6 +215,8 @@ static func _hero_seen(w: World, m: Monster, hero: Hero, t: Tuning) -> void:
 	if m.surprise_ms > 0:
 		m.surprise_ms -= t.step_ms
 		return
+	if m.kind.horde > 0:
+		_call_horde(w, m, t)
 	_turn_to(m, hero.pos)
 	if m.react_ms > 0:
 		m.react_ms -= t.step_ms

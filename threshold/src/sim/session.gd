@@ -2,7 +2,7 @@ class_name Session
 extends RefCounted
 ## A game in progress: plan, Go, pause, plan again.
 
-enum { NOTHING_TO_DO, RUNNING, WAITING, FINISHED, PAUSED, LOST, CLEARED }
+enum { NOTHING_TO_DO, RUNNING, WAITING, FINISHED, PAUSED, LOST, CLEARED, WON }
 
 var map: FloorMap
 var nav: Navigator
@@ -30,7 +30,7 @@ func is_running() -> bool:
 
 
 func is_over() -> bool:
-	return state == LOST or state == CLEARED
+	return state == LOST or state == CLEARED or state == WON
 
 
 ## True when Go would only make everyone hold their ground for a moment.
@@ -146,6 +146,9 @@ func _check_alarms() -> void:
 			World.DRUMMED:
 				if not urgent:
 					found = {"text": "The drum has woken the whole floor.", "pos": e["pos"]}
+			World.CALLED:
+				if not urgent:
+					found = {"text": "The Goblin King calls for more goblins!", "pos": e["pos"]}
 			World.SEEN:
 				if found.is_empty():
 					found = {"text": "%s!" % _sentence(with_article(world.monsters[e["monster"]].kind.name)), "pos": e["pos"]}

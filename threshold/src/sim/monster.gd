@@ -25,6 +25,11 @@ var has_called: bool = false
 var squad: int = 0
 ## How long they have been drumming.
 var drum_ms: int = 0
+## Going round the long way to come up behind them.
+var flanking: bool = false
+## For the king: how many he has called, and how long until the next.
+var called: int = 0
+var call_ms: int = 0
 var opening: int = -1
 ## Where they are sliding to on ice, or (-1, -1).
 var slide_to := Vector2i(-1, -1)

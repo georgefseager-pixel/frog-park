@@ -5,6 +5,8 @@ extends RefCounted
 var card: Card
 var copies: int = 1
 var uses_left: int
+## Abilities that don't fit on the bar wait here until there's no fight on.
+var is_spare: bool = false
 
 
 static func of(c: Card) -> HeldCard:
@@ -16,7 +18,7 @@ static func of(c: Card) -> HeldCard:
 
 ## Extra copies give extra uses.
 func uses() -> int:
-	return card.uses + copies - 1 if card.is_ability() else 0
+	return card.uses + int(card.data.get("more_uses", 1)) * (copies - 1) if card.uses > 0 else 0
 
 
 func copy() -> HeldCard:
@@ -24,4 +26,5 @@ func copy() -> HeldCard:
 	h.card = card
 	h.copies = copies
 	h.uses_left = uses_left
+	h.is_spare = is_spare
 	return h

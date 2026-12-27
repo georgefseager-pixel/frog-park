@@ -9,6 +9,8 @@ signal again_pressed
 signal rooms_pressed
 signal next_pressed
 signal down_pressed
+signal box_pressed
+signal sheet_pressed
 signal signal_pressed(sig: int)
 signal chip_pressed(hero: int)
 signal scrubbed(tick: float)
@@ -40,6 +42,8 @@ var _again: PadButton
 var _result: PadButton
 var _next: PadButton
 var _down: PadButton
+var _box: PadButton
+var _sheet: PadButton
 var _signals: Array[PadButton] = []
 var _chips: Array[PadButton] = []
 var _moves: Array[PadButton] = []
@@ -54,6 +58,8 @@ var _acts: Array[PadButton] = []
 var _sweeps: Array[PadButton] = []
 var _powers: Array[PadButton] = []
 var _powers_shown := 0
+## The spot picked is the hero, not somewhere further along.
+var _on_hero := false
 var _named: Dictionary[String, Control] = {}
 var _mode := PLAIN
 var _screen := Vector2.ZERO
@@ -88,6 +94,10 @@ func setup(s: Session, p: Planner, f: Font, build: String) -> void:
 	_result = _button("result", &"", "", "again", func() -> void: again_pressed.emit())
 	_next = _button("next", &"go", "Next room", "room", func() -> void: next_pressed.emit())
 	_down = _button("down", &"stairs", "Go down", "stairs", func() -> void: down_pressed.emit())
+	_box = _button("box", &"box", "Open the box", "box", func() -> void: box_pressed.emit())
+	_box.fill = Palette.PAUSE
+	_box.accent = Palette.INK
+	_sheet = _button("sheet", &"cards", "", "sheet", func() -> void: sheet_pressed.emit())
 	_down.fill = Palette.GO
 	_down.accent = Palette.INK
 	for sig in Waypoint.SIGNALS:
@@ -159,7 +169,7 @@ func hush() -> void:
 
 func _place_bubble() -> void:
 	_bubble.say(_bubble.text, minf(free.size.x - 128.0, 320.0))
-	var lift := 62.0 if _powers_shown > 0 and _screen.x < _screen.y or _down.visible else 0.0
+	var lift := 62.0 if _powers_shown > 0 and _screen.x < _screen.y or _down.visible or _box.visible else 0.0
 	_bubble.position = Vector2(free.get_center().x - _bubble.size.x / 2.0, free.end.y - _bubble.size.y - 10.0 - lift)
 
 
@@ -205,9 +215,7 @@ func _sweep(kind: int) -> void:
 func _hand() -> Array[HeldCard]:
 	var out: Array[HeldCard] = []
 	if planner.hero >= 0 and planner.waypoint >= 0:
-		for h in session.world.heroes[planner.hero].cards:
-			if h.card.is_ability():
-				out.append(h)
+		return session.world.heroes[planner.hero].bar()
 	return out
 
 
@@ -240,7 +248,8 @@ func _mode_now() -> int:
 func update(screen: Vector2, safe: Vector4) -> void:
 	var mode := _mode_now()
 	var powers := _hand().size() if mode == WAYPOINT else 0
-	if screen != _screen or safe != _safe or mode != _mode or powers != _powers_shown:
+	if screen != _screen or safe != _safe or mode != _mode or powers != _powers_shown or (planner.waypoint == 0) != _on_hero:
+		_on_hero = planner.waypoint == 0
 		_powers_shown = powers
 		_screen = screen
 		_safe = safe
@@ -287,7 +296,7 @@ func _layout() -> void:
 		WAYPOINT:
 			_row([_moves[0], _moves[1], _moves[2], _along, _attack], Rect2(x, y, w, row), gap)
 			y += row + gap
-			_row([_no_wait, _seconds, _clear, _wait_signals[0], _wait_signals[1], _wait_signals[2], _remove], Rect2(x, y, w, row), gap)
+			_row([_no_wait, _seconds, _clear, _wait_signals[0], _wait_signals[1], _wait_signals[2], _remove if planner.waypoint != 0 else _sheet], Rect2(x, y, w, row), gap)
 		DOOR:
 			_row(_acts, Rect2(x, y, w, row), gap)
 			y += row + gap
@@ -317,6 +326,8 @@ func _layout() -> void:
 	_map.position = Vector2(free.end.x - 52, free.position.y + 8)
 	_down.size = Vector2(150, 54)
 	_down.position = Vector2(free.get_center().x - 75, free.end.y - 64)
+	_box.size = _down.size
+	_box.position = _down.position
 	# There is no going back on a real floor.
 	if _mode != OVER and session.map.depth == 0:
 		_again.visible = true
@@ -355,7 +366,8 @@ func _refresh() -> void:
 		b.fill = Palette.PANEL
 	if _mode == OVER:
 		_again.fill = Palette.BUTTON
-	_down.visible = _mode == PLAIN and not running and world.can_go_down()
+	_box.visible = _mode == PLAIN and not running and world.waiting_box() >= 0
+	_down.visible = _mode == PLAIN and not running and world.can_go_down() and not _box.visible
 	for sig in Waypoint.SIGNALS:
 		var now := world.waiting_for(sig)
 		var all := world.needing(sig)
@@ -370,13 +382,13 @@ func _refresh() -> void:
 	elif _mode == DOOR:
 		_refresh_door()
 	elif _mode == OVER:
-		var won := session.state == Session.CLEARED
+		var won := session.state == Session.CLEARED or session.state == Session.WON
 		var lost := world.heroes.size() - world.heroes_left()
 		_result.label = "Everyone is dead" if not won else "Clear in %.1f s. %s" % [world.tick * Tuning.shared().step_ms / 1000.0, "Nobody hurt!" if session.hits_taken == 0 else ("%d dead." % lost if lost > 0 else "%d hit%s taken." % [session.hits_taken, "" if session.hits_taken == 1 else "s"])]
 		_result.fill = Palette.PANEL
 		_again.label = "Again"
 		if session.map.depth > 0:
-			_result.label = "Everyone is dead. You reached floor %d." % session.map.depth
+			_result.label = "You beat the Goblin King!" if won else "Everyone is dead. You reached floor %d." % session.map.depth
 			_again.label = "New run"
 	if _mode != OVER:
 		_again.label = ""

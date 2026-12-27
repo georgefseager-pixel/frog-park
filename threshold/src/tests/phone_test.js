@@ -129,7 +129,7 @@ async function floor(p, tag) {
   s = await p.state();
   const [x, y] = s.heroes[0].mm;
   const near = s.at_door.map(d => [Math.hypot(d[0] - x, d[1] - y), d]).sort((a, b) => a[0] - b[0])[0][1];
-  await p.tap(...await p.at(...near)); await p.press('sweep0');
+  await p.tap(...await p.at(...near)); await p.press('sweep1');
   await p.press('go'); await p.wait(500);
   const before = await p.state();
   must(before.state === 1, `${tag}: still running when it's closed`);
@@ -143,6 +143,25 @@ async function floor(p, tag) {
   await p.shot(`${pictures}/${tag}-3-menu.png`);
 }
 
+// A box, who gets it, what it says about them, and that it's still theirs after closing the page.
+async function box(p, tag) {
+  const before = (await p.state()).heroes[2].cards;
+  await p.press('box'); await p.wait(250);
+  must(await p.until(q => q.buttons.person2, 5000), `${tag}: the box opens`);
+  await p.shot(`${pictures}/${tag}-1-card.png`);
+  await p.press('person2'); await p.wait(150); await p.press('give'); await p.wait(300);
+  let s = await p.state();
+  must(s.heroes[2].cards.length === before.length + 1 && !s.buttons.box, `${tag}: the wizard has it`);
+  await p.press('chip2'); await p.wait(250); await p.press('sheet'); await p.wait(300);
+  await p.shot(`${pictures}/${tag}-2-sheet.png`);
+  await p.press('done'); await p.wait(300);
+  const has = s.heroes[2].cards.join();
+  await p.page.reload();
+  await p.page.waitForFunction(() => window.threshold, null, { timeout: 30000 }); await p.wait(300);
+  s = await p.state();
+  must(s.heroes[2].cards.join() === has && !s.buttons.box, `${tag}: still has it after closing the page`);
+}
+
 (async () => {
   const upright = { width: 390, height: 664 }, sideways = { width: 750, height: 342 };
   const hall = { query: 'debug&room=0', room: 'Training floor' };
@@ -150,7 +169,7 @@ async function floor(p, tag) {
   const runs = [[{ ...upright, ...hall }, 'small', smallThings], [{ ...upright, ...hall }, 'portrait', twoPairs], [{ ...sideways, ...hall }, 'landscape', twoPairs],
     [{ ...upright, ...first }, 'breach-portrait', breach], [{ ...sideways, ...first }, 'breach-landscape', breach],
     [{ ...upright, query: 'debug&room=9', room: 'Oil spill' }, 'magic', magic],
-    [{ ...upright, room: 'Floor 1' }, 'floor', floor]];
+    [{ ...upright, query: 'debug&seed=8', room: 'Floor 1' }, 'floor', floor], [{ ...sideways, query: 'debug&box&seed=8', room: 'Floor 1' }, 'box', box]];
   const one = async ([size, tag, play]) => {
     const p = await open(folder, size);
     try {

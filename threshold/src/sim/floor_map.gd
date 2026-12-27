@@ -19,6 +19,8 @@ var title: String = ""
 var stairs := Vector2i(-1, -1)
 ## How deep this floor is, or 0 in a practice room.
 var depth: int = 0
+## What is in each fight's box: a list of card names for each group of monsters.
+var loot: Array = []
 ## What it was made from, for saving.
 var source: Dictionary
 ## What is on the floor to begin with: [cell, surface]
@@ -49,6 +51,7 @@ func _init(data: Dictionary) -> void:
 	_walk = Tuning.i("paths", "walk_clear_mm")
 	source = data
 	depth = int(data.get("depth", 0))
+	loot = data.get("loot", [])
 	var rows: Array = data["rows"]
 	h = rows.size()
 	w = (rows[0] as String).length()
