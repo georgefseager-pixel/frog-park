@@ -43,8 +43,8 @@ George builds the cast. Nobody gets added, named or characterised without him.
 | **Toy** | Rae Rabbit: a violent toddler who shouts her own name | Friggle Fraggle: a polite, gentlemanly spring-green frog |
 | **Character** | Alt, abrasive, quick to anger | Eton, a general's son, arrogant, and maddeningly good at his job |
 | **Role** | Breacher. Gets close and stays there. | Marksman. High ground and long shots. |
-| **Uniform** | Red. The headset's two aerials are the ears. | Green. The goggles pushed up on his head are the eyes. |
-| **Off duty** | Black jacket, piercings, a cross-eyed rabbit on the shirt | Green cable-knit, school tie |
+| **Uniform** | Black and red. Two chunky metal devices on the headset are the ears. | Green. The goggles pushed up on his head are the eyes. |
+| **Off duty** | Goth and punk: battered leather, a holey striped mohair jumper, and two long locks of hair, pink inside, that hang like ears | An old green cable-knit, darned at the elbow, coral tie, a smiley badge |
 | **Powers** | **Bolt** (a free run) and **Thump** (stamps the road apart) | **Leap** (over anything, onto roofs) and **After you** (gives up an action so a teammate gets one) |
 | **Always on** | **Seeing red**: her first kill each turn gives her an action back | **Vantage**: better from high ground |
 | **The toy in it** | When she bolts, somebody shouts "RAE!" down the radio after her. | His best power is good manners. |
@@ -168,9 +168,9 @@ Phases 4 and 6 can move earlier once the cast exists. The street, cars and build
 ## Look and sound
 
 - **3D:** stylised, flat bands of light, ink outlines, rain, wet roads, pools of lamplight. Cartoon shapes in a serious mood.
-- **Portraits:** serious anime, two for every character (uniform and off duty). The present ones are drawn in code to fix the idea of each person and are meant to be replaced.
+- **Portraits:** bold, sharp game portraits with a lot of attitude and practical, layered kit. Thick black outlines, flat colour, hard shadows. Each one is a cut-out on a transparent background, head to just above the knee. Five for each character: off duty in three moods (positive, neutral, negative) and in armour in two (normal, in pain). The whole picture is for dialogue, and just the head goes in the combat boxes. The ones in the game now are still the placeholders, drawn in code.
 - **Sound:** all made in code for now. Low, slow music that tightens when something is hunting you.
-- **No paid art or AI service has been used, and none will be until George says so.**
+- **Portraits are the only paid art so far**, made a picture or two at a time with George's say-so.
 
 ## Questions, most useful first
 

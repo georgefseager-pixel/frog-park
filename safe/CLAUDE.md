@@ -4,7 +4,7 @@ A turn-based squad game for phones, for one particular player. Read `DESIGN.md` 
 
 ## Rules from George
 - **Never push to main.** Source goes on the working branch. The playable build goes to `gh-pages`, in `safe/` only.
-- **No art, sound or AI service calls** (Meshy, OpenAI, PixelLab or any other) until George says so in as many words.
+- **Paid services cost George real money.** Portraits have been agreed, through OpenAI only, a picture or two at a time: say what it will cost, make it, stop and show it. No other art, sound or AI service (Meshy, PixelLab or any other) until George says so in as many words.
 - **The cast comes from George and nobody else.** Don't invent, name or characterise anybody. The other games in this repo get some characters wrong on purpose, so don't read them for reference.
 - **Play it straight.** The characters are based on toys. The game never says so and never jokes about it.
 - George plays on an iPhone. It should work on Android too. Send a link, not an artifact.
@@ -15,7 +15,8 @@ A turn-based squad game for phones, for one particular player. Read `DESIGN.md` 
 - `view/`: acts those events out in 3D. `shade.js` is the look, `city.js` the street, `scenery.js` what each district looks like, `people.js` and `monsters.js` the models, `play.js` the acting, `acts.js` the acting for the newer powers and jobs, `fx.js` the sparks, `lens.js` picks camera spots for close-ups, `echo.js` the last-seen shapes, `heads.js` faces and hair, `sky.js` the skyline.
 - `ui/`: touch, buttons, portraits, sound. `screens.js` is the title, files and menu, `nights.js` every screen between fights, `city.js` the map of the city.
 - `main.js`: which screen you're on, and saving. A result is saved before it's acted out, so closing the page can't undo a death.
-- `tools/`: building, checking, deploying.
+- `tools/`: building, checking, deploying. `art.py` buys one portrait.
+- `../art/`: approved portraits as they arrived (`masters/`) and the words that made them (`words/`). `style.txt` goes in front of every character's own words. Rae's picture is the style guide for everybody else's. They arrive very slightly see-through: stretch the alpha from 30-250 to 0-255 before using them.
 
 ## Commands (from `src/`)
 ```
