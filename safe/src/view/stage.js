@@ -31,13 +31,14 @@ export class Stage {
   pick(px, py, y = 0) { const v = new THREE.Vector3(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2, 0.5).unproject(this.cam).sub(this.cam.position), k = (y - this.cam.position.y) / v.y; return k > 0 ? { x: this.cam.position.x + v.x * k, z: this.cam.position.z + v.z * k } : null; }
   ray(px, py) { const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2), this.cam); return r; }
   screen(x, y, z) { const v = (this._v ||= new THREE.Vector3()).set(x, y, z).project(this.cam); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, on: v.z < 1 }; }
-  // ---- street-level camera. shot: { at, look, fov, to: { at, look, fov }, secs }. at and look can be functions of time, to follow somebody ----
+  // ---- street-level camera. shot: { at, look, fov, to: { at, look, fov }, secs, hold }: hold is how long it keeps still first. at and look can be functions of time, to follow somebody ----
   film(shot) { this.shot = { t: 0, secs: 2.4, ...shot }; this.k = this.kGoal = 1; }
+  go() { if (this.shot?.hold) this.shot.hold = this.shot.t; }   // let a held shot move
   unfilm(cut) { this.kGoal = 0; if (cut || !this.shot) { this.k = 0; this.shot = null; } }
   get filming() { return !!this.shot && this.kGoal === 1; }
   street(dt) {   // mixes the street camera with the overhead one
     const s = this.shot, c = this.cam; if (!s) return; s.t += dt; if (this.kGoal < this.k) { this.k = Math.max(0, this.k - dt / 0.5); if (!this.k) { this.shot = null; return; } }
-    const q = Math.min(1, s.t / s.secs), e = 1 - (1 - q) ** 2, val = (a, b) => { const p = typeof a === 'function' ? a(s.t, dt) : a; return b ? p.map((v, i) => v + (b[i] - v) * e) : p; }, at = val(s.at, s.to?.at), look = val(s.look, s.to?.look), sway = 0.011;
+    const q = Math.max(0, Math.min(1, (s.t - (s.hold || 0)) / s.secs)), e = 1 - (1 - q) ** 2, val = (a, b) => { const p = typeof a === 'function' ? a(s.t, dt) : a; return b ? p.map((v, i) => v + (b[i] - v) * e) : p; }, at = val(s.at, s.to?.at), look = val(s.look, s.to?.look), sway = 0.011;
     const A = (this._a ||= new THREE.Vector3()).set(at[0] + Math.sin(this.t * 1.3) * sway, at[1] + Math.sin(this.t * 1.7 + 1) * sway, at[2] + Math.sin(this.t * 1.1 + 2) * sway), L = (this._l ||= new THREE.Vector3()).set(...look), m = (this._m ||= new THREE.Matrix4()).lookAt(A, L, c.up), Q = (this._q ||= new THREE.Quaternion()).setFromRotationMatrix(m), k = this.k * this.k * (3 - 2 * this.k), j = this.shake * 0.35;
     A.x += (Math.random() - 0.5) * j; A.y += (Math.random() - 0.5) * j; c.position.lerp(A, k); c.quaternion.slerp(Q, k); const fov = (s.fov + ((s.to?.fov ?? s.fov) - s.fov) * e); this.lens = this.fov0 + (fov - this.fov0) * k;
   }
