@@ -93,3 +93,15 @@ George asked for no stop between phases. Keep going from phase to phase until 5A
 6. **The Dragon, floor 10.** Breath that fills half the lair, slow turning, pillars to hide behind. Beating it wins the run.
 7. **Cards up to about 70 and rooms up to about 50.** Every pair still tested, and thousands of floors.
 8. **Balance** with the bot over whole runs, and the bot learns to make choices in camp.
+
+# Plan: Phase 8, polish without the art
+
+Real art waits for George's approval, so this is everything else.
+
+**The question:** can somebody pick it up and play without help?
+
+1. **Sound.** Doors, hits, spells, footsteps and explosions, made in code. A mute button.
+2. **Music.** A quiet tune for exploring that grows drums in a fight, one for camp, and silence when somebody dies. Also made in code.
+3. **Movement.** People bob as they walk, lean into a swing, flinch when hit and fall over when they die. The screen shakes a little for big things.
+4. **A gentle introduction on floor 1.** One hint at a time, only until each thing has been done once.
+5. **Speed.** Measure a busy floor on a slowed-down phone browser and fix the slowest part.

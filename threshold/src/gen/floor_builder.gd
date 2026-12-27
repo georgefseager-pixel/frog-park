@@ -92,7 +92,8 @@ func _fill_grid() -> void:
 	if _boss != "":
 		for piece in Piece.all():
 			if piece.boss == _boss:
-				_put(piece.turned(_rng.randi_range(0, 7)), _rng.randi_range(0, _grid.x - piece.size.x), _rng.randi_range(0, _grid.y - piece.size.y))
+				var it := piece.turned(_rng.randi_range(0, 7))
+				_put(it, _rng.randi_range(0, _grid.x - it.size.x), _rng.randi_range(0, _grid.y - it.size.y))
 	var used: Dictionary[String, bool] = {}
 	var big := 0
 	for y in _grid.y:
@@ -100,7 +101,7 @@ func _fill_grid() -> void:
 			if _taken[y * _grid.x + x] >= 0 or _chance(Tuning.i("floors", "rock_pct")):
 				continue
 			for wanted: Piece in _shuffled(Piece.all()):
-				if used.has(wanted.name) or wanted.boss != "" or wanted.area != "" and wanted.area != _spec["look"]:
+				if used.has(wanted.name) or wanted.boss != "" or wanted.area != "" and wanted.area != _spec.get("rooms", _spec["look"]):
 					continue
 				var piece := wanted.turned(_rng.randi_range(0, 7))
 				if not _fits(piece, x, y):
@@ -148,7 +149,7 @@ func _draw_cells() -> void:
 
 
 func _is_floor(c: Vector2i) -> bool:
-	return c.x > 0 and c.y > 0 and c.x < _w and c.y < _h and _cells[c.y * _w + c.x] != "#" and _cells[c.y * _w + c.x] != "o"
+	return c.x > 0 and c.y > 0 and c.x < _w and c.y < _h and not _cells[c.y * _w + c.x] in ["#", "o", "L"]
 
 
 # --- Doors -------------------------------------------------------------------------------

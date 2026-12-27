@@ -197,6 +197,10 @@ func _update_ground() -> void:
 			bytes[n * 4 + 1] = g.cloud[n] * 32
 			bytes[n * 4 + 2] = 255 if g.charge_ms[n] > 0 else 0
 			bytes[n * 4 + 3] = 255
+	for n in session.map.lava.size():
+		if session.map.lava[n] == 1:
+			bytes[n * 4] = 6 * 32
+			bytes[n * 4 + 3] = 255
 	_ground_image.set_data(session.map.w, session.map.h, false, Image.FORMAT_RGBA8, bytes)
 	_ground_texture.update(_ground_image)
 
@@ -257,9 +261,26 @@ func _draw_stairs() -> void:
 	if session.map.stairs.x < 0:
 		return
 	var c := Vector2(session.map.stairs) * CM
+	if session.map.area == "lair":
+		_draw_hoard(c)
+		return
 	_stairs.draw_rect(Rect2(c - Vector2(62, 62), Vector2(124, 124)), Palette.INK)
 	for k in 5:
 		_stairs.draw_rect(Rect2(c + Vector2(-54, -54 + k * 22), Vector2(108, 18)), Palette.STEEL.darkened(0.08 + k * 0.2))
+
+
+## What it has all been for.
+func _draw_hoard(c: Vector2) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	_stairs.draw_circle(c, 92.0, Palette.INK)
+	_stairs.draw_circle(c, 86.0, Palette.PAUSE.darkened(0.35))
+	for k in 70:
+		var p := c + Vector2.from_angle(rng.randf() * TAU) * 78.0 * sqrt(rng.randf())
+		_stairs.draw_circle(p, 9.0, Palette.PAUSE.darkened(0.5))
+		_stairs.draw_circle(p - Vector2(0, 1.5), 7.5, Palette.PAUSE.lightened(rng.randf() * 0.4))
+	for k in 5:
+		_stairs.draw_colored_polygon(Icons.star(c + Vector2.from_angle(k * 1.3) * 52.0, 13.0, 4, 0.55), [Palette.DANGER, Color("59d8ff"), Color("7dff8a")][k % 3])
 
 
 func _draw_seen() -> void:

@@ -5,12 +5,12 @@ const PARTY: Array = ["knight", "rogue", "wizard", "cleric"]
 
 
 func test_pieces_are_whole() -> void:
-	same(Piece.all().size() >= 20, true, "twenty rooms")
+	check(Piece.all().size() >= 50, "fifty rooms")
 	for piece in Piece.all():
 		var open: Array[Vector2i] = []
 		for y in piece.rows.size():
 			for x in piece.rows[y].length():
-				if not piece.rows[y][x] in ["#", "o"]:
+				if not piece.rows[y][x] in ["#", "o", "L"]:
 					open.append(Vector2i(x, y))
 		var reached: Array[Vector2i] = [open[0]]
 		var n := 0

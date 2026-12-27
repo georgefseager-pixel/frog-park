@@ -12,6 +12,12 @@ static func step(w: World, u: Unit) -> void:
 		u.cell = cell
 		if was >= 0:
 			Powers.happened(w, "unit_changed_cell", u, {"cell": was})
+	# Bosses shake things off quickly.
+	if u.kind.boss:
+		var extra := ms * (Tuning.i("conditions", "boss_times") - 1)
+		u.stun_ms = maxi(u.stun_ms - extra, 0)
+		u.frozen_ms = maxi(u.frozen_ms - extra, 0)
+		u.toad_ms = maxi(u.toad_ms - extra, 0)
 	# Ghosts don't touch the floor or breathe the air.
 	var solid := not u.has_flag("ghostly")
 	var below := w.ground.surface[cell] if solid else Ground.BARE

@@ -159,6 +159,8 @@ static func _do(w: World, op: Dictionary, ctx: Dictionary) -> void:
 	var units: Array[Unit] = ctx["units"]
 	var copies: int = ctx["copies"]
 	var card: Card = ctx["card"]
+	if op.get("self", false):
+		units = [u]
 	match op["op"]:
 		"hurt":
 			for other in units:
@@ -170,7 +172,7 @@ static func _do(w: World, op: Dictionary, ctx: Dictionary) -> void:
 					w.hurt(other, strength(u, card, int(op["damage"])), {"kind": op.get("how", "magic"), "from": ctx["from"], "hero": by, "by": blame(u, other, card)})
 		"heal":
 			for other in units:
-				w.heal(other, int(op["amount"]) + u.boost(card.id, "amount"))
+				w.heal(other, Card.number(op, "amount", copies) + u.boost(card.id, "amount"))
 		"element":
 			var element: String = op["element"]
 			var from: Vector2i = ctx["from"] if ctx["card"].aim != "self" else u.pos
@@ -183,15 +185,16 @@ static func _do(w: World, op: Dictionary, ctx: Dictionary) -> void:
 			for cell in cells:
 				w.ground.place(w, cell, Ground.SURFACES.find(op["surface"]), ctx["chain"], by, Card.number(op, "ms", copies))
 		"cloud":
-			for cell: int in ctx["cells"]:
+			var cells: PackedInt32Array = w.ground.cells_near(w, ctx["at"], Card.number(op, "around_mm", copies)) if op.has("around_mm") else ctx["cells"]
+			for cell in cells:
 				w.ground.place_cloud(w, cell, Ground.CLOUDS.find(op["cloud"]), ctx["chain"], by, int(op.get("ms", 0)))
 		"push":
 			for other in units:
-				w.push(other, other.pos - u.pos, int(op["mm"]) + u.boost(card.id, "push_mm"), int(op.get("stun_ms", 0)) + u.boost(card.id, "stun_ms"))
+				w.push(other, other.pos - u.pos, Card.number(op, "mm", copies) + u.boost(card.id, "push_mm"), int(op.get("stun_ms", 0)) + u.boost(card.id, "stun_ms"))
 		"status":
 			for other in units:
 				if op["status"] == "hidden":
-					other.hidden_ms = int(op["ms"]) + u.boost(card.id, "ms")
+					other.hidden_ms = Card.number(op, "ms", copies) + u.boost(card.id, "ms")
 				elif op["status"] == "stun":
 					other.stun_ms = maxi(other.stun_ms, int(op["ms"]) + u.boost(card.id, "ms"))
 				elif op["status"] == "toad":
@@ -207,6 +210,39 @@ static func _do(w: World, op: Dictionary, ctx: Dictionary) -> void:
 					m.flanking = false
 					if not m.has_flag("still") and m.disguise == "":
 						m.facing = Angles.of(u.pos - m.pos)
+		"fuse":
+			var spot: Vector2i = ctx["at"]
+			if op.get("through", false):
+				var d: DoorSpec = ctx["door"]
+				var inside := d.far_side(u.pos)
+				spot = landing(w, inside, inside + far_along(inside - d.centre, Tuning.i("powers", "entry_mm")), Tuning.i("powers", "entry_mm"))
+			w.ground.light_fuse(w, w.ground.at(spot), maxi(Card.number(op, "ms", copies), 100), ctx["chain"], by)
+		"pull":
+			for other in units:
+				var gap: Vector2i = ctx["at"] - other.pos
+				w.push(other, gap, mini(int(op["mm"]), FloorMap.length(gap)), 0)
+		"armour":
+			for other in units + [u] as Array[Unit]:
+				if (other is Hero) == (u is Hero):
+					other.armour += int(op["amount"]) + u.boost(card.id, "amount")
+		"hurt_self":
+			w.hurt(u, int(op["damage"]), {"kind": "magic", "from": u.pos, "by": blame(u, u, card)})
+		"hurt_back":
+			var other := _nearest(w, ctx["source"], Tuning.i("powers", "hurt_back_mm"), [u] as Array[Unit], true)
+			if other != null:
+				w.hurt(other, strength(u, card, Card.number(op, "damage", copies)), {"kind": "magic", "from": u.pos, "hero": by, "by": blame(u, other, card)})
+		"burst":
+			for other in w.units():
+				if other != u and FloorMap.length(other.pos - u.pos) <= int(op["mm"]) and Sight.clear_line(w.map, w.blocks_way, u.pos, other.pos):
+					w.hurt(other, strength(u, card, Card.number(op, "damage", copies)), {"kind": "magic", "from": u.pos, "hero": by, "by": blame(u, other, card)})
+		"touch":
+			for other in units:
+				if other.is_alive():
+					Conditions.hit_by(w, other, op["element"], u.pos, ctx["chain"])
+		"refill":
+			for h in u.cards:
+				if h.card.is_ability() and h.card.id != card.id:
+					h.uses_left = h.uses()
 		"noise":
 			w.make_noise(ctx["at"], int(op["mm"]))
 		"kill":
@@ -342,7 +378,7 @@ static func happened(w: World, what: String, u: Unit, about: Dictionary) -> void
 				if not about.get("echo", false):
 					h.uses_left -= 1
 			var target: Unit = about.get("target", u)
-			var ctx := {"unit": u, "from": u.pos, "at": target.pos, "chain": about.get("chain", 0) if about.has("chain") else w.ground.new_chain(), "card": h.card, "copies": h.copies, "cells": PackedInt32Array([about.get("cell", w.ground.at(u.pos))]), "units": [target] as Array[Unit], "door": about.get("door")}
+			var ctx := {"unit": u, "from": u.pos, "at": target.pos, "chain": about.get("chain", 0) if about.has("chain") else w.ground.new_chain(), "card": h.card, "copies": h.copies, "cells": PackedInt32Array([about.get("cell", w.ground.at(u.pos))]), "units": [target] as Array[Unit], "door": about.get("door"), "source": about.get("from", u.pos)}
 			run(w, hook["do"], ctx)
 	w.links -= 1
 
@@ -351,6 +387,10 @@ static func _applies(w: World, u: Unit, rule: Dictionary, about: Dictionary) -> 
 	if rule.has("why") and not (rule["why"] as Array).has(about.get("why", "")):
 		return false
 	if rule.get("target", "") == "frozen" and (about["target"] as Unit).frozen_ms <= 0:
+		return false
+	if rule.get("target", "") == "wet" and (about["target"] as Unit).wet_ms <= 0:
+		return false
+	if rule.has("close_mm") and (about["from"] == u.pos or FloorMap.length(about["from"] - u.pos) > int(rule["close_mm"])):
 		return false
 	if rule.get("floor", "") == "bare" and w.ground.surface[about["cell"]] != Ground.BARE:
 		return false

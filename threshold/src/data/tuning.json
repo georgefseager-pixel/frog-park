@@ -117,7 +117,8 @@
       "gust": 500
     },
     "pip_pt": 5,
-    "pips_wide_pt": 36
+    "pips_wide_pt": 36,
+    "boss_bar_pt": 90
   },
   "panel": {
     "row_pt": 46,
@@ -193,7 +194,8 @@
     "blast_noise_mm": 12000,
     "door_burn_ms": 4000,
     "cloud_near_mm": 1100,
-    "timer_steps": 2
+    "timer_steps": 2,
+    "lava_damage": 3
   },
   "conditions": {
     "wet_ms": 6000,
@@ -212,7 +214,8 @@
     "wet_shock_times": 2,
     "slide_mm_s": 6000,
     "push_mm_s": 12000,
-    "dry_times": 4
+    "dry_times": 4,
+    "boss_times": 3
   },
   "powers": {
     "most_links": 20,
@@ -231,7 +234,12 @@
     "bounce_every_steps": 2,
     "soggy_armour": 1,
     "fire_heal_ms": 2000,
-    "bar": 4
+    "bar": 4,
+    "last_stand_health": 2,
+    "alone_mm": 4000,
+    "ghost_sheet_mm": 2000,
+    "entry_mm": 2000,
+    "hurt_back_mm": 700
   },
   "floors": {
     "unit_cells": 6,
@@ -341,5 +349,14 @@
     "ready_ms": 1000,
     "wide_mm": 500,
     "times": 2
+  },
+  "dragon": {
+    "reach_mm": 7000,
+    "half_deg": 38,
+    "aim_deg": 12,
+    "windup_ms": 1800,
+    "every_ms": 5000,
+    "breath_damage": 6,
+    "burns_ms": 3000
   }
 }

@@ -66,6 +66,8 @@ func _ready() -> void:
 		hud.say(session.notice["text"], 5.0)
 	elif room == "" and session.world.tick > 0:
 		hud.say("Welcome back. Everything is where you left it.", 4.0)
+	elif session.map.depth > 1 and session.world.tick == 0:
+		hud.say("Floor %d: %s." % [session.map.depth, FloorBuilder.spec(session.map.depth)["area"]], 5.0)
 	else:
 		hud.say("Drag from a hero to draw a path, or tap a door.", 6.0)
 	_save()
@@ -145,6 +147,7 @@ func _process(delta: float) -> void:
 			session.step()
 			view.effects.add(session.world.events, session.world)
 			_people_react()
+			_check_won()
 			if not session.is_running():
 				_on_stopped()
 				if room == "":
@@ -234,6 +237,13 @@ func _go_down() -> void:
 	run.make_camp()
 	_save()
 	_show_camp()
+
+
+## The dragon is the end of it, whoever else is still about.
+func _check_won() -> void:
+	if room == "" and run.is_last() and session.state != Session.LOST and not session.world.boss_is_alive():
+		session.state = Session.WON
+		session.orders.version += 1
 
 
 ## Round the fire, or meeting for the first time.
@@ -447,6 +457,9 @@ func _on_hold(p: Vector2) -> void:
 	var topic: String = ["", "handle", "waypoint", "end", "hero", "path", "door", "aim", "stairs", "box"][at["kind"]]
 	if topic == "":
 		var c := session.map.cell_of(Vector2i(cam.to_mm(p)))
+		if session.map.inside(c) and session.map.lava[c.y * session.map.w + c.x] == 1:
+			hud.explain("lava")
+			return
 		if not session.map.inside(c) or session.map.solid[c.y * session.map.w + c.x] == 1:
 			topic = "wall"
 		else:

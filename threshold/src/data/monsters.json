@@ -21,7 +21,7 @@
     "health": 2,
     "damage": 2,
     "reach_mm": 9000,
-    "swing_ms": 900,
+    "swing_ms": 1400,
     "windup_ms": 700,
     "ranged": true,
     "walk_mm_s": 1500,
@@ -102,9 +102,10 @@
     "cost": 100,
     "boss": true,
     "call_every_ms": 7000,
-    "horde": 8,
+    "horde": 6,
     "flags": [
-      "heavy"
+      "heavy",
+      "stays_home"
     ]
   },
   "skeleton": {
@@ -217,12 +218,13 @@
     "cost": 100,
     "boss": true,
     "rises_ms": 5000,
-    "rises_pct": 50,
+    "rises_pct": 40,
     "piles": "bone_pile",
     "flags": [
       "heavy",
       "undead",
-      "poison_proof"
+      "poison_proof",
+      "stays_home"
     ]
   },
   "bone_pile": {
@@ -244,6 +246,76 @@
       "heavy",
       "undead",
       "poison_proof"
+    ]
+  },
+  "imp": {
+    "name": "fire imp",
+    "health": 2,
+    "damage": 1,
+    "reach_mm": 7000,
+    "swing_ms": 1500,
+    "windup_ms": 800,
+    "ranged": true,
+    "walk_mm_s": 1600,
+    "chase_mm_s": 2400,
+    "turn_deg_s": 420,
+    "call_mm": 7000,
+    "size_mm": 300,
+    "cost": 3,
+    "back_row": true,
+    "cards": [
+      "imp_fire",
+      "imp_fuse"
+    ],
+    "flags": [
+      "fireproof"
+    ]
+  },
+  "golem": {
+    "name": "golem",
+    "health": 8,
+    "damage": 4,
+    "reach_mm": 1600,
+    "swing_ms": 1500,
+    "windup_ms": 1000,
+    "walk_mm_s": 800,
+    "chase_mm_s": 1200,
+    "turn_deg_s": 150,
+    "call_mm": 4000,
+    "big": true,
+    "sweep_deg": 120,
+    "size_mm": 540,
+    "cost": 6,
+    "cards": [
+      "golem_oil"
+    ],
+    "flags": [
+      "heavy",
+      "fireproof",
+      "poison_proof"
+    ]
+  },
+  "dragon": {
+    "name": "dragon",
+    "health": 180,
+    "damage": 4,
+    "reach_mm": 2300,
+    "swing_ms": 1500,
+    "windup_ms": 900,
+    "walk_mm_s": 900,
+    "chase_mm_s": 1200,
+    "turn_deg_s": 65,
+    "call_mm": 12000,
+    "big": true,
+    "sweep_deg": 130,
+    "size_mm": 900,
+    "cost": 100,
+    "boss": true,
+    "flags": [
+      "heavy",
+      "fireproof",
+      "breathes_fire",
+      "stays_home"
     ]
   }
 }

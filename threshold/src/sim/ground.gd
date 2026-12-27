@@ -140,9 +140,9 @@ func step(w: World) -> void:
 
 # --- Areas -------------------------------------------------------------------------------
 
-## Can anything lie here? Not in walls or shut doors.
+## Can anything lie here? Not in walls or shut doors, and nothing lasts on lava.
 func is_open(w: World, cell: int) -> bool:
-	return w.blocks_way[cell] == 0
+	return w.blocks_way[cell] == 0 and map.lava[cell] == 0
 
 
 ## Every open cell whose middle is this close and not behind something.
@@ -217,7 +217,7 @@ func place(w: World, cell: int, kind: int, chain: int = 0, by: int = -1, ms: int
 
 
 func place_cloud(w: World, cell: int, kind: int, chain: int = 0, by: int = -1, ms: int = 0) -> void:
-	if not is_open(w, cell):
+	if w.blocks_way[cell] == 1:
 		return
 	# Gas is the one that matters, so nothing covers it up.
 	if cloud[cell] == GAS and kind != GAS:
@@ -243,8 +243,10 @@ func _clear_cloud(w: World, cell: int) -> void:
 
 
 func _is_by_fire(w: World, cell: int) -> bool:
+	if map.lava[cell] == 1:
+		return true
 	for to in _next_cells(w, cell):
-		if surface[to] == FIRE:
+		if surface[to] == FIRE or map.lava[to] == 1:
 			return true
 	return false
 
@@ -270,6 +272,8 @@ func hit(w: World, cells: PackedInt32Array, element: String, chain: int, by: int
 		was.append(Vector2i(surface[cell], cloud[cell]))
 	for n in cells.size():
 		var cell := cells[n]
+		if map.lava[cell] == 1 and w.blocks_way[cell] == 0 and (element == "water" or element == "frost"):
+			place_cloud(w, cell, STEAM, chain, by)
 		if not is_open(w, cell):
 			continue
 		if surface[cell] == was[n].x and cloud[cell] == was[n].y:
@@ -400,6 +404,21 @@ func _explode(w: World, cell: int, chain: int, by: int) -> void:
 			place_cloud(w, to, SMOKE, chain, by)
 
 
+## Everything about to go off: {pos, ms left}.
+func fuses(w: World) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for p in _pending:
+		if p["element"] == "fuse":
+			out.append({"pos": centre(p["cell"]), "ms": (int(p["tick"]) - w.tick) * Tuning.shared().step_ms})
+	return out
+
+
+## Goes off a little later, so there's time to run.
+func light_fuse(w: World, cell: int, ms: int, chain: int, by: int) -> void:
+	_pending.append({"tick": w.tick + ms / Tuning.shared().step_ms, "cell": cell, "element": "fuse", "chain": chain, "by": by, "put": false})
+	w.events.append({"kind": World.FUSE, "pos": centre(cell), "ms": ms})
+
+
 func _later(w: World, delay: String, cell: int, element: String, chain: int, by: int) -> void:
 	_pending.append({"tick": w.tick + Tuning.i("ground", delay) / Tuning.shared().step_ms, "cell": cell, "element": element, "chain": chain, "by": by, "put": false})
 
@@ -417,7 +436,9 @@ func _run_pending(w: World) -> void:
 	_pending = rest
 	for p in due:
 		var cell: int = p["cell"]
-		if p["put"]:
+		if p["element"] == "fuse":
+			_explode(w, cell, p["chain"], p["by"])
+		elif p["put"]:
 			hit(w, [cell], p["element"], p["chain"], p["by"], true)
 		elif p["element"] != "fire" or surface[cell] == OIL or surface[cell] == POISON or cloud[cell] == GAS:
 			react(w, cell, p["element"], p["chain"], p["by"])
@@ -442,7 +463,7 @@ func _run_drifts(w: World) -> void:
 		d["left"] -= 1
 		var c := map.cell_of(d["at"])
 		var to := c.y * map.w + c.x
-		if not map.inside(c) or not is_open(w, to):
+		if not map.inside(c) or w.blocks_way[to] == 1:
 			continue
 		if to != from:
 			if cloud[to] != CLEAR and cloud[to] != d["kind"]:

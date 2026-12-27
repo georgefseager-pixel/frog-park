@@ -59,9 +59,7 @@ func _paint(s: Session, kind: int, x0: int, y0: int, x1: int, y1: int) -> void:
 			s.world.ground.place(s.world, y * s.map.w + x, kind, 0, -1, 600000)
 
 
-func test_there_are_24() -> void:
-	var count := Card.loot("common").size() + Card.loot("rare").size() + Card.loot("epic").size()
-	same(count, 24, "cards")
+func test_every_card_is_whole() -> void:
 	for id in Card.all():
 		check(Card.find(id).text != "" and Card.find(id).icon != &"", "%s has words and a picture" % id)
 

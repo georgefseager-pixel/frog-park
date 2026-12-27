@@ -198,3 +198,11 @@ Where DESIGN.md left something open, this is what was chosen. Any of it can chan
 - **A new party** is four different classes, with a Knight or a Barbarian among them.
 - **Overwatch** needs no button. After a second standing still, a Ranger shoots whoever crosses the line ahead at once, for double damage.
 - **Lure** can be aimed at places you can't see, because sound goes through walls.
+- **Lava** stops feet, not eyes, arrows or spells. Pushing somebody in does 3 damage and they climb straight back out. It lights oil and gas beside it, and boils water into steam.
+- **Fire imps** fizz for a second after they die, then go off. The circle shows how far.
+- **Golems** leak oil when hit. Fire does nothing to them, but it does plenty to whoever is standing in the oil.
+- **The Dragon** has 180 health. It breathes about every 5 s, after 1.8 s of drawing breath, and the red shape shows exactly where the fire will go. Pillars and a Knight's Shield Wall stop it.
+- **Bosses** stay in their own rooms and shake off stuns three times as fast.
+- **Beating the dragon** wins the run at once, whoever else is still about.
+- **70 cards** in the boxes: the first 24 and 46 more. 50 rooms, some found only in one part of the dungeon.
+- **Difficulty** was set with a test player that pauses often and dodges. It wins about 1 run in 12.

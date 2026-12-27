@@ -180,7 +180,7 @@ func noise_shown() -> Dictionary:
 	var n := plan.index_of(waypoint)
 	if n < 0 or not plan.has_path():
 		return {}
-	return {"pos": plan.nodes[n].pos, "radius": Tuning.shared().step_noise_mm[plan.move_at(n)] * session.world.heroes[hero].kind.loud}
+	return {"pos": plan.nodes[n].pos, "radius": session.world.heroes[hero].step_noise_mm(plan.move_at(n))}
 
 
 func clear() -> void:

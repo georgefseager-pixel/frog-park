@@ -64,7 +64,7 @@ static func _check_rooms(map: FloorMap, out: PackedStringArray) -> void:
 				out.append("the stairs aren't behind the boss")
 	_check_piles(map, recipe, out)
 	var several := 0
-	var biggest := Tuning.i("floors", "biggest_room_mm")
+	var biggest := int(recipe.get("biggest_mm", Tuning.i("floors", "biggest_room_mm")))
 	for room in ways:
 		if ways[room] >= Tuning.i("floors", "two_ways"):
 			several += 1

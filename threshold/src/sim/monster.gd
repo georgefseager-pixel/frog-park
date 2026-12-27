@@ -40,6 +40,9 @@ var slide_to := Vector2i(-1, -1)
 var bones_ms: int = 0
 ## What a mimic is pretending to be: "box", "door", or "" once it's given up.
 var disguise: String = ""
+## The next blow is a breath of fire, and how long until the one after.
+var is_breathing: bool = false
+var breath_ms: int = 0
 ## The bone pile that made it, or -1.
 var made_by: int = -1
 ## Can the party see them, and have they ever?

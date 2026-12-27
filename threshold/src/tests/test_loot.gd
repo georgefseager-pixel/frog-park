@@ -138,8 +138,12 @@ func test_the_king_runs_out_of_goblins() -> void:
 		if m.kind.boss:
 			king = m
 	var before := w.monsters.size()
-	for h in w.heroes:
-		h.health = 1
+	# He never leaves his throne room, so somebody has to go to him.
+	var bait := w.heroes[0]
+	bait.pos = w.map.nearest_standing(king.pos + Vector2i(3000, 0), king.pos)
+	bait.health = 100000
+	bait.plan = Plan.standing(bait.pos)
+	bait.plan.start().hold = Waypoint.SUN
 	for n in 1600:
 		if n % 20 == 0:
 			Brain.alarm(king, w.heroes[0].pos)

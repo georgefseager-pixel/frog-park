@@ -36,6 +36,12 @@ vec4 look(int kind, vec2 p, float edge) {
 		c = mix(c, vec3(1.0, 0.95, 0.55), smoothstep(0.58, 0.75, f));
 		return vec4(c, 0.95);
 	}
+	if (kind == 6) { // lava: slow and glowing, with dark crust floating on it
+		float n = noise(p * 1.4 + vec2(t * 0.12, t * 0.05)) * 0.6 + noise(p * 3.1 - vec2(t * 0.1, t * 0.16)) * 0.4;
+		vec3 c = mix(vec3(0.42, 0.06, 0.08), vec3(0.98, 0.32, 0.05), smoothstep(0.32, 0.46, n));
+		c = mix(c, vec3(1.0, 0.82, 0.25), smoothstep(0.52, 0.72, n));
+		return vec4(mix(vec3(0.30, 0.05, 0.10), c, smoothstep(0.5, 0.66, edge)), 1.0);
+	}
 	// poison: green with popping bubbles
 	vec2 g = p * 1.8;
 	vec2 id = floor(g);

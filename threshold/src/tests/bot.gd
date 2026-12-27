@@ -8,6 +8,8 @@ var world: World
 var _covered: Dictionary[int, bool] = {}
 var _swept: Dictionary[int, bool] = {}
 var log: PackedStringArray = []
+## Pauses often, dodges, and keeps people fighting.
+var careful := false
 var stuck: bool = false
 ## How it likes to open doors, and how it goes in.
 var opening: int = Waypoint.KICK
@@ -24,10 +26,13 @@ func _init(s: Session) -> void:
 
 ## Plays a whole run, choosing upgrades and recruits by turns. Returns what happened on each floor.
 static func play_run(seed_number: int, limit: int = 20000) -> Dictionary:
-	var run := Run.fresh(seed_number)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_number
+	var run := Run.fresh(seed_number, People.classes(rng))
 	var floors: Array = []
 	while true:
 		var bot := Bot.new(run.session)
+		bot.careful = true
 		var by: Array = []
 		bot.watch = func() -> void:
 			for e in run.session.world.events:
@@ -51,9 +56,9 @@ static func play_run(seed_number: int, limit: int = 20000) -> Dictionary:
 
 ## One floor, with a full party that has the cards and levels they'd have by then.
 static func play_floor(seed_number: int, depth: int, limit: int = 20000) -> Dictionary:
-	var run := Run.fresh(seed_number)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_number * 31 + depth
+	var run := Run.fresh(seed_number, People.classes(rng))
 	while run.depth < depth:
 		var bot := Bot.new(run.session)
 		for n in run.session.world.boxes.size():
@@ -65,6 +70,7 @@ static func play_floor(seed_number: int, depth: int, limit: int = 20000) -> Dict
 			run.level_up(hero, run.upgrades_for(hero)[rng.randi_range(0, 1)])
 		run.go_down()
 	var bot := Bot.new(run.session)
+	bot.careful = true
 	var by: Array = []
 	bot.watch = func() -> void:
 		for e in run.session.world.events:
@@ -78,7 +84,7 @@ static func play_floor(seed_number: int, depth: int, limit: int = 20000) -> Dict
 func play(limit: int = 6000) -> Dictionary:
 	var dull := 0
 	for n in limit:
-		if session.is_over() or stuck or world.monsters_left() == 0:
+		if session.is_over() or stuck or world.monsters_left() == 0 or is_over_early():
 			break
 		if not session.is_running():
 			_think()
@@ -94,6 +100,9 @@ func play(limit: int = 6000) -> Dictionary:
 			if sig >= 0 and world.waiting_for(sig) == world.needing(sig):
 				session.give_signal(sig)
 		session.step()
+		# A careful player stops to look every so often.
+		if careful and world.is_fighting() and session.is_running() and world.tick % 24 == 0:
+			session.pause()
 		if watch.is_valid():
 			watch.call()
 		dull += 1
@@ -105,7 +114,7 @@ func play(limit: int = 6000) -> Dictionary:
 			dull = 0
 			session.pause()
 			_hunt()
-	return {"won": session.state == Session.CLEARED or world.monsters_left() == 0 and world.heroes_left() > 0, "lost": world.heroes.size() - world.heroes_left(), "hits": session.hits_taken, "seconds": world.tick / 20.0, "left": world.monsters_left()}
+	return {"won": session.state == Session.CLEARED or is_over_early() or world.monsters_left() == 0 and world.heroes_left() > 0, "lost": world.heroes.size() - world.heroes_left(), "hits": session.hits_taken, "seconds": world.tick / 20.0, "left": world.monsters_left()}
 
 
 func _think() -> void:
@@ -118,12 +127,77 @@ func _think() -> void:
 		if hero.is_alive() and hero.act_ms == 0:
 			_use_something(hero, seen)
 	_smash_bones()
+	if careful:
+		_dodge()
+		_close_in(seen)
 	if world.is_fighting() or not world.is_settled():
 		return
 	if seen.is_empty():
 		_move_on()
 	else:
 		_hunt()
+
+
+## The dragon dead is the end of it.
+func is_over_early() -> bool:
+	return world.map.area == "lair" and not world.boss_is_alive() and world.heroes_left() > 0
+
+
+## Is anything about to land here?
+func _is_doomed(p: Vector2i) -> bool:
+	if world.ground.is_scary(world.ground.at(p)) or world.ground.surface[world.ground.at(p)] == Ground.POISON:
+		return true
+	for m in world.monsters:
+		if m.is_alive() and m.windup_ms > 0 and m.in_view and m.kind.big:
+			if (Brain.in_breath(m, p) if m.is_breathing else Brain.in_sweep(m, p)) and Sight.clear_line(world.map, world.blocks_way, m.pos, p):
+				return true
+	for f in world.ground.fuses(world):
+		if FloorMap.length(f["pos"] - p) <= Tuning.i("ground", "blast_mm") + 200:
+			return true
+	return false
+
+
+## Runs to the closest place that's out of it.
+func _dodge() -> void:
+	for hero in world.heroes:
+		if not hero.is_alive() or hero.is_helpless() or not _is_doomed(hero.pos) or world.has_wall_up(hero):
+			continue
+		var best := Vector2i(-1, -1)
+		var least := 1 << 30
+		for ring in range(1, 9):
+			for k in 16:
+				var p := hero.pos + Powers.far_along(Vector2i(roundi(cos(TAU * k / 16.0) * 1000.0), roundi(sin(TAU * k / 16.0) * 1000.0)), ring * 500)
+				if not world.map.can_stand(p) or _is_doomed(p) or world.ground.is_scary(world.ground.at(p)) or not world.map.is_clear(hero.pos, p):
+					continue
+				if ring * 500 < least:
+					least = ring * 500
+					best = p
+			if best.x >= 0:
+				break
+		if best.x >= 0:
+			_send(hero, best)
+			hero.plan.start().move = Waypoint.RUN
+
+
+## In a fight, people with short weapons go and use them.
+func _close_in(seen: Array[Monster]) -> void:
+	for hero in world.heroes:
+		if not hero.is_alive() or hero.is_ranged() or hero.plan.has_path() or hero.act_ms > 0 or hero.plan.start().act != Waypoint.NO_ACT or world.has_wall_up(hero) and hero.health < 4:
+			continue
+		var best: Monster = null
+		var gap := 7000
+		for m in seen:
+			var far := FloorMap.length(m.pos - hero.pos)
+			if far < gap and not m.kind.piles != "":
+				gap = far
+				best = m
+		if best == null or gap <= hero.reach_mm():
+			continue
+		var to := world.map.nearest_standing(best.pos - Powers.far_along(best.pos - hero.pos, hero.reach_mm() * 3 / 4), hero.pos)
+		if best.kind.shield_half > 0 or best.is_breathing or best.has_flag("breathes_fire"):
+			to = world.map.nearest_standing(best.pos - Powers.far_along(Vector2i(roundi(cos(Angles.radians(best.facing)) * 1000.0), roundi(sin(Angles.radians(best.facing)) * 1000.0)), hero.reach_mm() * 3 / 4), hero.pos)
+		if not _is_doomed(to) and not world.ground.is_scary(world.ground.at(to)):
+			_send(hero, to)
 
 
 ## Sends whoever is nearest to walk over each heap of bones.

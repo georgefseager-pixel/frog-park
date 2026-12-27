@@ -38,7 +38,10 @@ var door_at: PackedInt32Array
 var room_at: PackedInt32Array
 ## Walls and pillars merged into as few rectangles as is easy. Used for drawing and corners.
 var wall_rects: Array[Rect2i] = []
-## The same rectangles then the doorways, as x0, y0, x1, y1, for quick line checks.
+## 1 where there is lava. You can see and shoot over it, but not walk on it.
+var lava: PackedByteArray
+var lava_rects: Array[Rect2i] = []
+## The walls, then the lava, then the doorways, as x0, y0, x1, y1, for quick line checks.
 var _blocks: PackedInt32Array
 var _stand: int
 var _walk: int
@@ -60,6 +63,7 @@ func _init(data: Dictionary) -> void:
 	w = (rows[0] as String).length()
 	start_facing = int(data["start_facing_deg"]) * 10
 	solid.resize(w * h)
+	lava.resize(w * h)
 	door_at.resize(w * h)
 	door_at.fill(-1)
 	var found: Dictionary[int, Vector2i] = {}
@@ -69,6 +73,8 @@ func _init(data: Dictionary) -> void:
 			var c := row[x]
 			if c == "#" or c == "o":
 				solid[y * w + x] = 1
+			elif c == "L":
+				lava[y * w + x] = 1
 			elif PUDDLES.has(c):
 				puddles.append(Vector2i(y * w + x, PUDDLES[c]))
 			elif c == "g":
@@ -97,8 +103,9 @@ func _init(data: Dictionary) -> void:
 	if data.has("stairs"):
 		stairs = Vector2i(int(data["stairs"][0]), int(data["stairs"][1])) * CELL + Vector2i(CELL, CELL) / 2
 	_find_rooms()
-	_merge_walls()
-	for r in wall_rects:
+	wall_rects = _merged(solid)
+	lava_rects = _merged(lava)
+	for r in wall_rects + lava_rects:
 		_blocks.append_array([r.position.x, r.position.y, r.end.x, r.end.y])
 	for d in doors:
 		_blocks.append_array([d.rect.position.x, d.rect.position.y, d.rect.end.x, d.rect.end.y])
@@ -155,28 +162,31 @@ func room_of(p: Vector2i) -> int:
 	return room_at[c.y * w + c.x] if inside(c) else -1
 
 
-func _merge_walls() -> void:
+## As few rectangles as will cover the marked cells.
+func _merged(marks: PackedByteArray) -> Array[Rect2i]:
+	var out: Array[Rect2i] = []
 	var used := PackedByteArray()
 	used.resize(w * h)
 	for y in h:
 		for x in w:
-			if solid[y * w + x] == 0 or used[y * w + x] == 1:
+			if marks[y * w + x] == 0 or used[y * w + x] == 1:
 				continue
 			var x1 := x
-			while x1 < w and solid[y * w + x1] == 1 and used[y * w + x1] == 0:
+			while x1 < w and marks[y * w + x1] == 1 and used[y * w + x1] == 0:
 				x1 += 1
 			var y1 := y + 1
-			while y1 < h and _row_free(used, x, x1, y1):
+			while y1 < h and _row_free(marks, used, x, x1, y1):
 				y1 += 1
 			for cy in range(y, y1):
 				for cx in range(x, x1):
 					used[cy * w + cx] = 1
-			wall_rects.append(Rect2i(x * CELL, y * CELL, (x1 - x) * CELL, (y1 - y) * CELL))
+			out.append(Rect2i(x * CELL, y * CELL, (x1 - x) * CELL, (y1 - y) * CELL))
+	return out
 
 
-func _row_free(used: PackedByteArray, x0: int, x1: int, y: int) -> bool:
+func _row_free(marks: PackedByteArray, used: PackedByteArray, x0: int, x1: int, y: int) -> bool:
 	for x in range(x0, x1):
-		if solid[y * w + x] == 0 or used[y * w + x] == 1:
+		if marks[y * w + x] == 0 or used[y * w + x] == 1:
 			return false
 	return true
 
@@ -199,7 +209,7 @@ func inside(c: Vector2i) -> bool:
 
 ## Floor that is not wall, pillar or doorway.
 func is_open_floor(c: Vector2i) -> bool:
-	return inside(c) and solid[c.y * w + c.x] == 0 and door_at[c.y * w + c.x] < 0
+	return inside(c) and solid[c.y * w + c.x] == 0 and lava[c.y * w + c.x] == 0 and door_at[c.y * w + c.x] < 0
 
 
 func door_containing(p: Vector2i) -> DoorSpec:
@@ -233,6 +243,11 @@ func _settle_doors() -> void:
 			d.back = _stand_in_cell(cell_of(d.back), d.back)
 
 
+func is_lava(p: Vector2i) -> bool:
+	var c := cell_of(p)
+	return inside(c) and lava[c.y * w + c.x] == 1
+
+
 ## Is the straight walk from a to b clear of walls and doorways?
 func is_clear(a: Vector2i, b: Vector2i, clear_mm: int = -1) -> bool:
 	return not _hits(a, b, _walk if clear_mm < 0 else clear_mm, _blocks.size())
@@ -240,7 +255,7 @@ func is_clear(a: Vector2i, b: Vector2i, clear_mm: int = -1) -> bool:
 
 ## The same, but only for walls. Doorways don't count.
 func misses_walls(a: Vector2i, b: Vector2i, clear_mm: int) -> bool:
-	return not _hits(a, b, clear_mm, wall_rects.size() * 4)
+	return not _hits(a, b, clear_mm, (wall_rects.size() + lava_rects.size()) * 4)
 
 
 func _hits(a: Vector2i, b: Vector2i, r: int, count: int) -> bool:

@@ -61,6 +61,7 @@ func stat(what: String) -> int:
 	var out := 0
 	for h in cards:
 		out += int(h.card.stats.get(what, 0)) * h.copies
+		out += int(h.card.data.get("stats_more", {}).get(what, 0)) * (h.copies - 1)
 	return out
 
 
@@ -142,6 +143,15 @@ func has_flag(flag: String) -> bool:
 		if h.card.flags.has(flag):
 			return true
 	return false
+
+
+func picks_locks() -> bool:
+	return kind.picks_locks or has_flag("picks_locks")
+
+
+## How far their footsteps carry.
+func step_noise_mm(move: int) -> int:
+	return Tuning.shared().step_noise_mm[move] * kind.loud / (1 + copies_of("soft_steps"))
 
 
 func held(card_id: String) -> HeldCard:

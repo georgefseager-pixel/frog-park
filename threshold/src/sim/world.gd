@@ -34,6 +34,9 @@ const ROSE := "rose"
 const SMASHED := "smashed"
 const SPLIT := "split"
 const SPRUNG := "sprung"
+const FUSE := "fuse"
+const SINGED := "singed"
+const BREATHED := "breathed"
 ## How a door went, when it was fire that opened it.
 const BURNT := 100
 
@@ -288,7 +291,7 @@ func _step_hero(hero: Hero) -> void:
 		_act(hero, here)
 		still = true
 	if not still and hero.plan.has_path():
-		if ground.surface[ground.at(hero.pos)] == Ground.ICE:
+		if ground.surface[ground.at(hero.pos)] == Ground.ICE and not hero.has_flag("sure_footed"):
 			hero.is_sliding = true
 			_walk(hero, Tuning.i("conditions", "slide_mm_s") * t.step_ms / 1000)
 		else:
@@ -318,7 +321,7 @@ func _walk(hero: Hero, steps_mm: int) -> void:
 		if door >= 0:
 			if door_charge[door] >= 0:
 				hero.blocked_sig = door_charge[door]
-			elif map.doors[door].wall or door_locked[door] == 1 and not hero.kind.picks_locks:
+			elif map.doors[door].wall or door_locked[door] == 1 and not hero.picks_locks():
 				events.append({"kind": LOCKED, "hero": hero.index, "door": door, "pos": hero.pos})
 				hero.plan.cut_short()
 			else:
@@ -341,7 +344,7 @@ func _walk(hero: Hero, steps_mm: int) -> void:
 	hero.walked_ms += Tuning.shared().step_ms
 	if hero.walked_ms >= Tuning.i("noise", "step_every_ms"):
 		hero.walked_ms = 0
-		make_noise(hero.pos, Tuning.shared().step_noise_mm[move] * hero.kind.loud)
+		make_noise(hero.pos, hero.step_noise_mm(move))
 
 
 ## The settings of a waypoint take over from the ones before it.
@@ -507,7 +510,7 @@ func can_do(hero: Hero, d: DoorSpec, act: int) -> bool:
 		Waypoint.KICK:
 			return not d.iron
 		Waypoint.PICK:
-			return locked and hero.kind.picks_locks
+			return locked and hero.picks_locks()
 	return true
 
 
@@ -860,7 +863,31 @@ func blow_damage(hero: Hero, m: Monster) -> int:
 		amount += mini(hero.still_ms / 1000, Card.number(patient.card.data, "most", patient.copies))
 	if hero.copies_of("sees_through_clouds") > 1 and not can_see(m.pos, m.facing, hero.pos):
 		amount += hero.copies_of("sees_through_clouds") - 1
+	for h in hero.cards:
+		if not h.card.bonus.is_empty() and _counts(hero, m, h.card.bonus):
+			amount += Card.number(h.card.bonus, "damage", h.copies)
 	return amount * hero.times_damage()
+
+
+## Does this extra damage apply right now?
+func _counts(hero: Hero, m: Monster, rule: Dictionary) -> bool:
+	match rule.get("against", ""):
+		"helpless":
+			return m.is_helpless()
+		"wet":
+			return m.wet_ms > 0
+		"unaware":
+			return m.state != Monster.ALERT
+		"big":
+			return m.kind.big
+		"undead":
+			return m.has_flag("undead")
+	match rule.get("self", ""):
+		"hurt":
+			return hero.health <= Tuning.i("powers", "last_stand_health")
+		"alone":
+			return not heroes.any(func(h: Hero) -> bool: return h != hero and h.is_alive() and FloorMap.length(h.pos - hero.pos) <= Tuning.i("powers", "alone_mm"))
+	return true
 
 
 ## One attack. `from` is where it seems to come from, which matters to shields.
@@ -929,7 +956,7 @@ func hurt(u: Unit, amount: int, how: Dictionary) -> void:
 		(u as Hero).target = -1
 		events.append({"kind": HERO_DIED, "hero": u.index, "pos": u.pos, "by": how.get("by", "")})
 	if u.is_alive():
-		Powers.happened(self, "hurt", u, {"why": why})
+		Powers.happened(self, "hurt", u, {"why": why, "from": from})
 	elif u is Hero:
 		for held in u.cards:
 			held.uses_left = 0
@@ -956,6 +983,8 @@ func finish(m: Monster, by_hero: int) -> void:
 	m.bones_ms = 0
 	events.append({"kind": MONSTER_DIED, "monster": m.index, "pos": m.pos, "hero": by_hero})
 	Powers.happened(self, "died", m, {})
+	if by_hero >= 0 and by_hero < heroes.size() and heroes[by_hero].is_alive():
+		Powers.happened(self, "kills", heroes[by_hero], {"target": m})
 	if m.kind.piles != "":
 		Bones.king_gone(self, m)
 	_drop_box(m)
@@ -1052,7 +1081,11 @@ func units() -> Array[Unit]:
 
 
 func explosion(p: Vector2i, chain: int, by: int) -> void:
-	var bigger := heroes[by].copies_of("bigger_boom") if by >= 0 and by < heroes.size() else 0
+	var bigger := 0
+	if by >= 0 and by < heroes.size():
+		bigger = heroes[by].copies_of("bigger_boom")
+		for h in heroes[by].cards:
+			bigger += h.copies - 1 if h.card.flags.has("wider_boom") else 0
 	var radius := Tuning.i("ground", "blast_mm") + bigger * Tuning.i("powers", "boom_wider_mm")
 	var harm := Tuning.i("ground", "blast_damage") + bigger * Tuning.i("powers", "boom_damage")
 	events.append({"kind": EXPLOSION, "pos": p, "radius": radius})
@@ -1087,6 +1120,8 @@ func _step_helpless(u: Unit) -> void:
 		var p := u.pos + u.shove * hop / 1000
 		if not map.misses_walls(u.pos, p, Tuning.i("paths", "keep_clear_mm")) or blocks_way[ground.at(p)] == 1:
 			u.shove_mm = 0
+			if map.is_lava(u.pos + u.shove * (hop + Tuning.i("paths", "keep_clear_mm") * 3 / 2) / 1000):
+				_singe(u)
 			break
 		u.pos = p
 		u.shove_mm -= hop
@@ -1094,6 +1129,33 @@ func _step_helpless(u: Unit) -> void:
 	if u.shove_mm <= 0:
 		u.shove_mm = 0
 		put_down(u, u.pos)
+
+
+## Knocked into the lava, and straight back out of it.
+func _singe(u: Unit) -> void:
+	events.append(about(u, {"kind": SINGED}))
+	if not u.has_flag("fireproof"):
+		hurt(u, Tuning.i("ground", "lava_damage"), {"kind": "fire", "from": u.pos, "by": "lava"})
+
+
+## Fire over half the room. Anything solid stops it, and so does a shield wall.
+func breathe(m: Monster) -> void:
+	var chain := ground.new_chain()
+	for cell in ground.cells_near(self, m.pos, Tuning.i("dragon", "reach_mm")):
+		if not Brain.in_breath(m, ground.centre(cell)):
+			continue
+		if ground.surface[cell] == Ground.BARE and ground.cloud[cell] == Ground.CLEAR:
+			ground.place(self, cell, Ground.FIRE, chain, -1, Tuning.i("dragon", "burns_ms"))
+		else:
+			ground.react(self, cell, "fire", chain, -1)
+	for u in units():
+		if u == m or u.has_flag("fireproof") or not Brain.in_breath(m, u.pos) or not Sight.clear_line(map, blocks_way, m.pos, u.pos):
+			continue
+		if u is Hero and is_shielded(who_gets_hit(m.pos, u as Hero), m.pos):
+			continue
+		Conditions.catch_fire(self, u)
+		hurt(u, Tuning.i("dragon", "breath_damage"), {"kind": "blow", "from": m.pos, "by": "dragon fire"})
+	events.append({"kind": BREATHED, "monster": m.index, "pos": m.pos})
 
 
 ## Puts somebody on the nearest spot they can stand, and joins their path up again.
@@ -1120,6 +1182,7 @@ func _check_fight() -> void:
 		for hero in heroes:
 			if hero.is_alive():
 				hero.armour = hero.max_armour()
+				Powers.happened(self, "fight_over", hero, {})
 				hero.refill("fight")
 		events.append({"kind": FIGHT_OVER})
 	in_fight = now

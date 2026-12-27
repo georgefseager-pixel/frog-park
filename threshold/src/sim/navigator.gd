@@ -17,7 +17,7 @@ func _init(floor_map: FloorMap) -> void:
 	_grid.update()
 	for y in map.h:
 		for x in map.w:
-			if map.solid[y * map.w + x] == 1:
+			if map.solid[y * map.w + x] == 1 or map.lava[y * map.w + x] == 1:
 				_grid.set_point_solid(Vector2i(x, y))
 	for d in map.doors:
 		set_door(d, false)

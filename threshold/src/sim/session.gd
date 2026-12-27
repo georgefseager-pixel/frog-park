@@ -142,7 +142,14 @@ func _check_alarms() -> void:
 					found = {"text": "%s couldn't reach with %s." % [world.heroes[e["hero"]].called(), Card.find(e["card"]).name], "pos": e["pos"]}
 			World.BIG_ATTACK:
 				if found.is_empty() and world.monsters[e["monster"]].in_view:
-					found = {"text": "The %s is winding up a big swing." % world.monsters[e["monster"]].kind.name, "pos": e["pos"]}
+					var it := world.monsters[e["monster"]]
+					found = {"text": "The dragon breathes in. Get out of the way or behind something!" if it.is_breathing else "The %s is winding up a big swing." % it.kind.name, "pos": e["pos"]}
+			World.FUSE:
+				if found.is_empty() and world.is_seen_by_party(e["pos"]):
+					found = {"text": "It's about to go off. Get clear!", "pos": e["pos"]}
+			World.SINGED:
+				if e.has("hero") and not urgent:
+					found = {"text": "%s went in the lava!" % world.heroes[e["hero"]].called(), "pos": e["pos"]}
 			World.DRUMMING:
 				if world.monsters[e["monster"]].in_view and not urgent:
 					found = {"text": "The drummer is about to wake the whole floor!", "pos": e["pos"]}
@@ -164,7 +171,7 @@ func _check_alarms() -> void:
 					found = {"text": "Something big comes through the wall!", "pos": e["pos"]}
 			World.SEEN:
 				if found.is_empty():
-					found = {"text": "%s!" % _sentence(with_article(world.monsters[e["monster"]].kind.name)), "pos": e["pos"]}
+					found = {"text": "%s!" % _sentence(called(world.monsters[e["monster"]].kind)), "pos": e["pos"]}
 	if found.is_empty():
 		return
 	# Several things often happen in the same breath. One pause covers them.
@@ -174,6 +181,11 @@ func _check_alarms() -> void:
 	_last_alarm = world.tick
 	notice = found
 	_stop(PAUSED)
+
+
+## "a goblin", but "the Goblin King".
+static func called(k: UnitKind) -> String:
+	return "the " + k.name if k.boss else with_article(k.name)
 
 
 static func with_article(name: String) -> String:

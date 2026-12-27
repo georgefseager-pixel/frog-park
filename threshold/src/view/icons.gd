@@ -135,6 +135,8 @@ static func draw_named(on: CanvasItem, icon: StringName, c: Vector2, r: float, c
 				on.draw_rect(Rect2(c + Vector2(-1.0 + k * 0.5, -0.8 + k * 0.45) * r, Vector2(0.5, 1.7 - k * 0.45) * r), color)
 		&"blink", &"swap", &"toad", &"chicken", &"feet", &"glass", &"bow", &"cloak", &"fire", &"bolt", &"water", &"oil", &"poison", &"frost", &"wind", &"heal", &"shield", &"bash", &"sneak", &"key", &"lock", &"roar", &"note", &"chord":
 			_power(on, icon, c, r, color)
+		&"magnet", &"cloud", &"banana", &"fangs", &"meteor", &"spikes", &"skull", &"hammer", &"spear", &"daggers", &"pan", &"boots", &"mask", &"ring", &"ghost":
+			_thing(on, icon, c, r, color)
 		&"stack", &"split", &"cross", &"hold", &"two":
 			_sweep_icon(on, icon, c, r, color)
 
@@ -271,6 +273,84 @@ static func _power(on: CanvasItem, icon: StringName, c: Vector2, r: float, color
 		&"lock":
 			on.draw_arc(c + Vector2(0, -0.25) * r, r * 0.45, PI, TAU, 14, color, r * 0.24)
 			on.draw_rect(Rect2(c + Vector2(-0.7, -0.2) * r, Vector2(1.4, 1.1) * r), color)
+
+
+## Icons for things you find.
+static func _thing(on: CanvasItem, icon: StringName, c: Vector2, r: float, color: Color) -> void:
+	match icon:
+		&"magnet":
+			on.draw_arc(c + Vector2(0, 0.15) * r, r * 0.6, 0.0, PI, 16, color, r * 0.42)
+			for s: float in [-1.0, 1.0]:
+				on.draw_line(c + Vector2(0.6 * s, 0.17) * r, c + Vector2(0.6 * s, -0.45) * r, color, r * 0.42)
+				on.draw_line(c + Vector2(0.6 * s, -0.5) * r, c + Vector2(0.6 * s, -0.95) * r, Palette.PAPER, r * 0.42)
+		&"cloud":
+			for p: Vector3 in [Vector3(-0.5, 0.2, 0.45), Vector3(0.05, -0.2, 0.6), Vector3(0.6, 0.2, 0.42)]:
+				on.draw_circle(c + Vector2(p.x, p.y) * r, r * p.z, color)
+			on.draw_rect(Rect2(c + Vector2(-0.55, 0.15) * r, Vector2(1.15, 0.48) * r), color)
+		&"banana":
+			on.draw_arc(c + Vector2(0, -0.65) * r, r * 1.05, 0.35, PI - 0.35, 18, color, r * 0.4)
+			on.draw_circle(c + Vector2(-0.98, -0.3) * r, r * 0.13, Palette.WOOD_DARK)
+			on.draw_circle(c + Vector2(0.98, -0.3) * r, r * 0.13, Palette.WOOD_DARK)
+		&"fangs":
+			on.draw_arc(c + Vector2(0, -0.9) * r, r * 0.95, 0.35, PI - 0.35, 16, color, r * 0.3)
+			for s: float in [-1.0, 1.0]:
+				on.draw_colored_polygon(PackedVector2Array([c + Vector2(0.18 * s, -0.05) * r, c + Vector2(0.72 * s, -0.25) * r, c + Vector2(0.46 * s, 0.95) * r]), Palette.PAPER)
+		&"meteor":
+			for k in 3:
+				on.draw_line(c + Vector2(0.95 - k * 0.1, -1.0 + k * 0.45) * r, c + Vector2(-0.1, 0.1 + k * 0.12) * r, Color(color, 0.55), r * 0.2)
+			on.draw_circle(c + Vector2(-0.3, 0.35) * r, r * 0.62, color)
+			on.draw_circle(c + Vector2(-0.45, 0.2) * r, r * 0.15, Palette.INK)
+			on.draw_circle(c + Vector2(-0.1, 0.55) * r, r * 0.11, Palette.INK)
+		&"spikes":
+			on.draw_circle(c, r * 0.55, color)
+			for k in 8:
+				var way := Vector2.from_angle(k * TAU / 8.0)
+				on.draw_colored_polygon(PackedVector2Array([c + way * r * 1.1, c + way.rotated(0.32) * r * 0.55, c + way.rotated(-0.32) * r * 0.55]), color)
+		&"skull":
+			on.draw_circle(c + Vector2(0, -0.2) * r, r * 0.78, color)
+			on.draw_rect(Rect2(c + Vector2(-0.42, 0.3) * r, Vector2(0.84, 0.6) * r), color)
+			for s: float in [-1.0, 1.0]:
+				on.draw_circle(c + Vector2(0.33 * s, -0.15) * r, r * 0.22, Palette.INK)
+			for x: float in [-0.14, 0.14]:
+				on.draw_line(c + Vector2(x, 0.55) * r, c + Vector2(x, 0.92) * r, Palette.INK, r * 0.1)
+		&"hammer":
+			on.draw_line(c + Vector2(-0.75, 0.95) * r, c + Vector2(0.3, -0.35) * r, Palette.WOOD, r * 0.24)
+			on.draw_line(c + Vector2(-0.25, -0.85) * r, c + Vector2(0.85, 0.1) * r, color, r * 0.62)
+		&"spear":
+			on.draw_line(c + Vector2(-0.9, 0.95) * r, c + Vector2(0.55, -0.55) * r, Palette.WOOD, r * 0.18)
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(1.0, -1.0) * r, c + Vector2(0.75, -0.15) * r, c + Vector2(0.15, -0.75) * r]), color)
+		&"daggers":
+			for s: float in [-1.0, 1.0]:
+				on.draw_line(c + Vector2(-0.6 * s, 0.85) * r, c + Vector2(-0.28 * s, 0.4) * r, Palette.WOOD, r * 0.26)
+				on.draw_colored_polygon(PackedVector2Array([c + Vector2(0.75 * s, -1.0) * r, c + Vector2(-0.12 * s, 0.52) * r, c + Vector2(-0.48 * s, 0.26) * r]), color)
+				on.draw_line(c + Vector2(-0.62 * s, 0.16) * r, c + Vector2(0.02 * s, 0.62) * r, color, r * 0.16)
+		&"pan":
+			on.draw_circle(c + Vector2(-0.25, -0.25) * r, r * 0.72, color)
+			on.draw_circle(c + Vector2(-0.25, -0.25) * r, r * 0.5, color.darkened(0.35))
+			on.draw_line(c + Vector2(0.25, 0.25) * r, c + Vector2(1.0, 1.0) * r, color, r * 0.3)
+		&"boots":
+			for s: float in [-0.52, 0.42]:
+				on.draw_rect(Rect2(c + Vector2(s - 0.24, -0.85) * r, Vector2(0.48, 1.3) * r), color)
+				on.draw_rect(Rect2(c + Vector2(s - 0.24, 0.3) * r, Vector2(0.78, 0.45) * r), color)
+				on.draw_rect(Rect2(c + Vector2(s - 0.24, 0.72) * r, Vector2(0.78, 0.16) * r), Palette.INK)
+		&"mask":
+			on.draw_circle(c + Vector2(0, -0.15) * r, r * 0.8, color)
+			for s: float in [-1.0, 1.0]:
+				on.draw_circle(c + Vector2(0.36 * s, -0.3) * r, r * 0.26, Palette.INK)
+				on.draw_circle(c + Vector2(0.55 * s, 0.6) * r, r * 0.32, color.darkened(0.25))
+			on.draw_circle(c + Vector2(0, 0.35) * r, r * 0.22, Palette.INK)
+		&"ring":
+			on.draw_arc(c + Vector2(0, 0.28) * r, r * 0.6, 0.0, TAU, 28, color, r * 0.24)
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -1.1) * r, c + Vector2(0.42, -0.68) * r, c + Vector2(0, -0.22) * r, c + Vector2(-0.42, -0.68) * r]), Palette.DANGER)
+		&"ghost":
+			var sheet := PackedVector2Array()
+			for k in 13:
+				sheet.append(c + Vector2(cos(PI + PI * k / 12.0) * 0.72, -0.25 + sin(PI + PI * k / 12.0) * 0.75) * r)
+			for k in 5:
+				sheet.append(c + Vector2(0.72 - k * 0.36, 0.95 if k % 2 == 0 else 0.6) * r)
+			on.draw_colored_polygon(sheet, color)
+			for s: float in [-1.0, 1.0]:
+				on.draw_circle(c + Vector2(0.28 * s, -0.25) * r, r * 0.16, Palette.INK)
 
 
 static func text(on: CanvasItem, font: Font, c: Vector2, words: String, size: int, color: Color) -> void:

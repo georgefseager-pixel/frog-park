@@ -16,6 +16,9 @@ const ROWS: Array = [
 ]
 
 
+const PARTS := 12
+
+
 func _pair(a: Card, b: Card) -> void:
 	var rows := ROWS.duplicate()
 	rows[2] = (rows[2] as String).replace("m", ".")
@@ -34,10 +37,10 @@ func _pair(a: Card, b: Card) -> void:
 	s.orders.set_wait_signal(1, at, Waypoint.SUN)
 	s.orders.set_move(1, 0, Waypoint.RUN)
 	var n := 0
-	for ticks in 240:
-		if ticks % 24 == 0:
+	for ticks in 160:
+		if ticks % 16 == 0:
 			for h in w.heroes:
-				if h.index == 1 and ticks < 120 or not h.is_alive() or h.act_ms > 0:
+				if h.index == 1 and ticks < 80 or not h.is_alive() or h.act_ms > 0:
 					continue
 				var bar := h.bar()
 				if bar.is_empty():
@@ -46,7 +49,7 @@ func _pair(a: Card, b: Card) -> void:
 				n += 1
 				h.plan = Plan.standing(h.pos)
 				s.orders.set_cast(h.index, 0, card.id, w.monsters[n % w.monsters.size()].pos, n % 4 if card.aim == "friend" else -1)
-		if ticks == 100:
+		if ticks == 66:
 			w.give_signal(Waypoint.SUN)
 		w.step()
 		for u in w.units():
@@ -64,10 +67,10 @@ func _part(of: int) -> void:
 	var n := 0
 	for a in all.size():
 		for b in range(a, all.size()):
-			if n % 4 == of:
+			if n % PARTS == of:
 				_pair(all[a], all[b])
 			n += 1
-	same(n, 300, "pairs")
+	same(n, all.size() * (all.size() + 1) / 2, "pairs")
 
 
 func test_every_pair_a() -> void:
@@ -84,3 +87,35 @@ func test_every_pair_c() -> void:
 
 func test_every_pair_d() -> void:
 	_part(3)
+
+
+func test_every_pair_e() -> void:
+	_part(4)
+
+
+func test_every_pair_f() -> void:
+	_part(5)
+
+
+func test_every_pair_g() -> void:
+	_part(6)
+
+
+func test_every_pair_h() -> void:
+	_part(7)
+
+
+func test_every_pair_i() -> void:
+	_part(8)
+
+
+func test_every_pair_j() -> void:
+	_part(9)
+
+
+func test_every_pair_k() -> void:
+	_part(10)
+
+
+func test_every_pair_l() -> void:
+	_part(11)

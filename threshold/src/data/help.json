@@ -63,5 +63,9 @@
   "monster_ghost": "Ghost. Comes straight through the walls. Holy water hurts it.",
   "monster_slime": "Slime. Leaves poison, and splits in two when you cut it. Arrows, fire and maces don't split it.",
   "monster_mimic": "A mimic. Not a box after all.",
-  "monster_ogre": "Ogre. Walks straight through thin walls. Dodge the big swing."
+  "monster_ogre": "Ogre. Walks straight through thin walls. Dodge the big swing.",
+  "lava": "Lava. You can see and shoot across it, but don't push anyone in. Oil and gas next to it catch fire.",
+  "monster_imp": "Fire imp. Sets fire to whatever is under you, and goes off just after it dies. Kill it from a distance.",
+  "monster_golem": "Golem. Slow, and fire does nothing to it. Every hit makes it leak oil.",
+  "monster_dragon": "The dragon. Its fire fills half the lair, but it turns slowly. Get behind it, or behind something."
 }

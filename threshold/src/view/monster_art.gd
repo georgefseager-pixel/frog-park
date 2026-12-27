@@ -22,6 +22,12 @@ static func draw(on: CanvasItem, m: Monster, c: Vector2, r: float, ahead: Vector
 			_mimic(on, c, r, ahead, side, color, m.windup_ms >= 0)
 		"ogre":
 			_ogre(on, c, r, ahead, side, color)
+		"imp":
+			_imp(on, c, r, ahead, side, color)
+		"golem":
+			_golem(on, c, r, ahead, side, color)
+		"dragon":
+			_dragon(on, m, c, r, ahead, side, color)
 		_:
 			return false
 	return true
@@ -147,6 +153,73 @@ static func _ogre(on: CanvasItem, c: Vector2, r: float, ahead: Vector2, side: Ve
 		on.draw_circle(c + ahead * r * 0.42 + side * s * r * 0.24, r * 0.1, Palette.INK)
 		on.draw_colored_polygon(PackedVector2Array([c + ahead * r * 0.7 + side * s * r * 0.2, c + ahead * r * 0.7 + side * s * r * 0.42, c + ahead * r * 1.08 + side * s * r * 0.36]), Palette.PAPER)
 	on.draw_line(c + ahead * r * 0.56 + side * r * 0.42, c + ahead * r * 0.62 - side * r * 0.42, Palette.INK, r * 0.08)
+
+
+static func _imp(on: CanvasItem, c: Vector2, r: float, ahead: Vector2, side: Vector2, color: Color) -> void:
+	var beat := Time.get_ticks_msec() * 0.012
+	for pass_n in 2:
+		var grow := r * 0.16 if pass_n == 0 else 0.0
+		var flame := PackedVector2Array()
+		for k in 18:
+			var a := PI * 0.42 + PI * 1.16 * k / 17.0
+			var out := 1.0 + (0.62 + 0.22 * sin(beat + k * 1.7) if k % 2 == 1 else 0.12)
+			flame.append(c + (ahead * cos(a) + side * sin(a)) * (r * out + grow))
+		on.draw_colored_polygon(flame, Palette.INK if pass_n == 0 else Palette.PAUSE)
+		on.draw_circle(c, r * 0.95 + grow, Palette.INK if pass_n == 0 else color)
+	for s: float in [-1.0, 1.0]:
+		on.draw_colored_polygon(PackedVector2Array([c + ahead * r * 0.45 + side * s * r * 0.85, c + ahead * r * 0.8 + side * s * r * 0.4, c + ahead * r * 1.4 + side * s * r * 0.95]), Palette.INK)
+		on.draw_circle(c + ahead * r * 0.35 + side * s * r * 0.36, r * 0.24, Palette.PAPER)
+		on.draw_circle(c + ahead * r * 0.44 + side * s * r * 0.32, r * 0.12, Palette.INK)
+	on.draw_line(c + ahead * r * 0.74 + side * r * 0.28, c + ahead * r * 0.74 - side * r * 0.28, Palette.INK, r * 0.12)
+
+
+static func _golem(on: CanvasItem, c: Vector2, r: float, ahead: Vector2, side: Vector2, color: Color) -> void:
+	for pass_n in 2:
+		var grow := r * 0.13 if pass_n == 0 else 0.0
+		for s: float in [-1.0, 1.0]:
+			on.draw_colored_polygon(_block(c + side * s * r * 1.05 + ahead * r * 0.35, ahead, side, r * 0.42 + grow, r * 0.34 + grow), Palette.INK if pass_n == 0 else color.darkened(0.2))
+		on.draw_colored_polygon(_block(c, ahead, side, r * 0.8 + grow, r * 0.95 + grow), Palette.INK if pass_n == 0 else color)
+	on.draw_colored_polygon(_block(c + ahead * r * 0.15, ahead, side, r * 0.45, r * 0.5), color.lightened(0.15))
+	on.draw_polyline(PackedVector2Array([c - ahead * r * 0.7 + side * r * 0.5, c - ahead * r * 0.35 + side * r * 0.2, c - ahead * r * 0.45 - side * r * 0.25]), Palette.PAUSE, r * 0.12)
+	on.draw_line(c + ahead * r * 0.35 + side * r * 0.36, c + ahead * r * 0.35 - side * r * 0.36, Palette.INK, r * 0.3)
+	for s: float in [-1.0, 1.0]:
+		on.draw_circle(c + ahead * r * 0.35 + side * s * r * 0.24, r * 0.12, Palette.PAUSE)
+
+
+static func _block(c: Vector2, ahead: Vector2, side: Vector2, long: float, wide: float) -> PackedVector2Array:
+	var cut := minf(long, wide) * 0.35
+	return PackedVector2Array([c + ahead * long + side * (wide - cut), c + ahead * long - side * (wide - cut), c + ahead * (long - cut) - side * wide, c - ahead * (long - cut) - side * wide, c - ahead * long - side * (wide - cut), c - ahead * long + side * (wide - cut), c - ahead * (long - cut) + side * wide, c + ahead * (long - cut) + side * wide])
+
+
+static func _dragon(on: CanvasItem, m: Monster, c: Vector2, r: float, ahead: Vector2, side: Vector2, color: Color) -> void:
+	var now := Time.get_ticks_msec() * 0.001
+	var flap := 0.12 * sin(now * 2.0)
+	var full := 1.0 - float(m.windup_ms) / Tuning.i("dragon", "windup_ms") if m.is_breathing and m.windup_ms >= 0 else 0.0
+	for pass_n in 2:
+		var grow := r * 0.1 if pass_n == 0 else 0.0
+		# Tail.
+		for k in 9:
+			var at := c - ahead * r * (0.8 + k * 0.19) + side * sin(now * 1.5 + k * 0.5) * r * 0.05 * k
+			on.draw_circle(at, r * (0.36 - k * 0.032) + grow, Palette.INK if pass_n == 0 else color.darkened(0.05 * k))
+		# Wings.
+		for s: float in [-1.0, 1.0]:
+			var root := c + side * s * r * 0.4 + ahead * r * 0.2
+			var wing := PackedVector2Array([root + ahead * (r * 0.25 + grow), c + side * s * r * (1.5 + flap) + ahead * (r * 0.55 + grow), c + side * s * (r * (2.0 + flap) + grow) - ahead * r * 0.25, c + side * s * r * 1.45 - ahead * (r * 0.3 - grow), c + side * s * r * (1.4 + flap) - ahead * (r * 0.95 + grow), c + side * s * r * 0.95 - ahead * (r * 0.5 + grow), root - ahead * (r * 0.8 + grow)])
+			on.draw_colored_polygon(wing, Palette.INK if pass_n == 0 else color.darkened(0.3))
+		on.draw_circle(c, r * 0.72 + grow, Palette.INK if pass_n == 0 else color)
+		on.draw_circle(c + ahead * r * 0.55, r * 0.46 + grow, Palette.INK if pass_n == 0 else color)
+		on.draw_colored_polygon(_block(c + ahead * r * 1.05, ahead, side, r * 0.46 + grow, r * 0.4 + grow), Palette.INK if pass_n == 0 else color.lightened(0.08))
+	for k in 4:
+		var at := c - ahead * r * (0.95 - k * 0.42)
+		on.draw_colored_polygon(PackedVector2Array([at + ahead * r * 0.2, at + side * r * 0.13 - ahead * r * 0.1, at - side * r * 0.13 - ahead * r * 0.1]), Palette.PAUSE)
+	for s: float in [-1.0, 1.0]:
+		on.draw_colored_polygon(PackedVector2Array([c + ahead * r * 0.82 + side * s * r * 0.24, c + ahead * r * 0.72 + side * s * r * 0.44, c + ahead * r * 0.3 + side * s * r * 0.68]), Palette.PAPER)
+		on.draw_circle(c + ahead * r * 1.05 + side * s * r * 0.26, r * 0.12, Palette.PAUSE)
+		on.draw_circle(c + ahead * r * 1.09 + side * s * r * 0.26, r * 0.055, Palette.INK)
+		on.draw_circle(c + ahead * r * 1.42 + side * s * r * 0.13, r * 0.05, Palette.INK)
+	if full > 0.0:
+		on.draw_circle(c + ahead * r * 1.55, r * (0.12 + 0.3 * full), Palette.PAUSE)
+		on.draw_circle(c + ahead * r * 1.55, r * (0.06 + 0.18 * full), Palette.PAPER)
 
 
 ## A heap with a skull on top.

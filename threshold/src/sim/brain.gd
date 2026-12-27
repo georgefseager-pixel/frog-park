@@ -11,12 +11,15 @@ static func step(w: World, m: Monster) -> void:
 	m.opening = -1
 	m.rest_ms = maxi(m.rest_ms - t.step_ms, 0)
 	m.taunt_ms = maxi(m.taunt_ms - t.step_ms, 0)
+	m.breath_ms = maxi(m.breath_ms - t.step_ms, 0)
 	m.has_moved = false
 	if m.disguise != "":
 		_pretend(w, m)
 		return
 	if m.is_helpless():
-		m.windup_ms = -1
+		# Bosses are put off for a moment, but don't forget what they were doing.
+		if not m.kind.boss:
+			m.windup_ms = -1
 		m.drum_ms = 0
 		m.slide_to = NOWHERE
 		w._step_helpless(m)
@@ -223,6 +226,8 @@ static func _hero_in_view(w: World, m: Monster) -> Hero:
 			continue
 		if hero.hidden_ms > 0 and (hero.plan.start().move == Waypoint.CREEP or not hero.plan.has_path()) and gap > Tuning.i("powers", "hidden_near_mm"):
 			continue
+		if hero.has_flag("ghost_sheet") and hero.plan.has_path() and hero.plan.start().move == Waypoint.CREEP and gap > Tuning.i("powers", "ghost_sheet_mm"):
+			continue
 		if w.can_see(m.pos, m.facing, hero.pos):
 			best = hero
 			best_gap = gap
@@ -249,10 +254,13 @@ static func _hero_seen(w: World, m: Monster, hero: Hero, t: Tuning) -> void:
 	if not m.has_called:
 		m.has_called = true
 		w.call_out(m)
+	if _draws_breath(w, m, hero):
+		return
 	# A ghost has to come out of the wall to hit anybody.
 	if FloorMap.length(hero.pos - m.pos) <= m.kind.reach_mm and w.blocks_way[w.ground.at(m.pos)] == 0:
 		if m.rest_ms <= 0 and m.faces(hero.pos, t.aim_within):
 			m.windup_ms = m.kind.windup_ms
+			m.is_breathing = false
 			m.windup_facing = Angles.of(hero.pos - m.pos)
 			if m.kind.big:
 				w.events.append({"kind": World.BIG_ATTACK, "monster": m.index, "pos": m.pos})
@@ -269,10 +277,15 @@ static func _wind_up(w: World, m: Monster, t: Tuning) -> void:
 		return
 	m.windup_ms = -1
 	m.rest_ms = m.kind.swing_ms
+	if m.is_breathing:
+		m.is_breathing = false
+		m.breath_ms = Tuning.i("dragon", "every_ms")
+		w.breathe(m)
+		return
 	if m.kind.big:
 		for hero in w.heroes:
 			if hero.is_alive() and in_sweep(m, hero.pos) and Sight.clear_line(w.map, w.blocks_way, m.pos, hero.pos):
-				w.hurt_hero(hero, m.kind.damage, Session.with_article(m.kind.name), m.pos)
+				w.hurt_hero(hero, m.kind.damage, Session.called(m.kind), m.pos)
 		for other in w.monsters:
 			if other != m and other.is_alive() and in_sweep(m, other.pos) and Sight.clear_line(w.map, w.blocks_way, m.pos, other.pos):
 				w.hurt_monster(other, m.kind.damage, m.pos, -1)
@@ -285,7 +298,27 @@ static func _wind_up(w: World, m: Monster, t: Tuning) -> void:
 	w.events.append({"kind": World.SHOT, "from": m.pos, "to": hero.pos, "ranged": m.kind.ranged, "hero": -1})
 	var reach := m.kind.reach_mm if m.kind.ranged else m.kind.reach_mm * 5 / 4
 	if hero.is_alive() and FloorMap.length(hero.pos - m.pos) <= reach and Sight.clear_line(w.map, w.blocks_way, m.pos, hero.pos):
-		w.hurt_hero(hero, m.kind.damage, Session.with_article(m.kind.name), m.pos)
+		var blocked := w.is_shielded(hero, m.pos)
+		w.hurt_hero(hero, m.kind.damage, Session.called(m.kind), m.pos)
+		if not blocked:
+			Powers.happened(w, "strikes", m, {"target": hero, "cell": w.ground.at(hero.pos)})
+
+
+## The dragon fills its lungs, and there's time to get behind something.
+static func _draws_breath(w: World, m: Monster, hero: Hero) -> bool:
+	if not m.has_flag("breathes_fire") or m.breath_ms > 0 or m.rest_ms > 0:
+		return false
+	if FloorMap.length(hero.pos - m.pos) > Tuning.i("dragon", "reach_mm") or not m.faces(hero.pos, Tuning.i("dragon", "aim_deg") * 10):
+		return false
+	m.windup_ms = Tuning.i("dragon", "windup_ms")
+	m.windup_facing = Angles.of(hero.pos - m.pos)
+	m.is_breathing = true
+	w.events.append({"kind": World.BIG_ATTACK, "monster": m.index, "pos": m.pos})
+	return true
+
+
+static func in_breath(m: Monster, p: Vector2i) -> bool:
+	return p != m.pos and FloorMap.length(p - m.pos) <= Tuning.i("dragon", "reach_mm") and absi(Angles.diff(m.windup_facing, Angles.of(p - m.pos))) <= Tuning.i("dragon", "half_deg") * 10
 
 
 static func in_sweep(m: Monster, p: Vector2i) -> bool:
@@ -326,6 +359,9 @@ static func _turn_to(m: Monster, p: Vector2i) -> void:
 static func _walk_to(w: World, m: Monster, to: Vector2i, speed: int, t: Tuning) -> bool:
 	if m.has_flag("ghostly"):
 		return _drift_to(w, m, to, speed, t)
+	# Dragons don't leave their gold.
+	if m.has_flag("stays_home") and w.map.room_of(to) != w.map.room_of(m.home):
+		return true
 	m.think_ms -= t.step_ms
 	var inside := w.map.door_containing(m.pos)
 	# Nobody changes their mind halfway through a doorway.

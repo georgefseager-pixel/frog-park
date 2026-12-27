@@ -34,6 +34,8 @@ var weapon: Dictionary
 ## Upgrades: what they add to somebody, and to their abilities.
 var stats: Dictionary
 var boosts: Dictionary
+## Extra damage: {against or self, damage}.
+var bonus: Dictionary
 var data: Dictionary
 
 
@@ -72,6 +74,7 @@ func _init(d: Dictionary) -> void:
 	weapon = d.get("weapon", {})
 	stats = d.get("stats", {})
 	boosts = d.get("boosts", {})
+	bonus = d.get("bonus", {})
 
 
 ## Everything that can come out of a box.

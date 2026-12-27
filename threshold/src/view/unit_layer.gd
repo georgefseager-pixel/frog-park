@@ -22,6 +22,12 @@ func _draw() -> void:
 	for m in world.monsters:
 		if m.is_alive() and m.in_view:
 			_draw_warning(m, pt)
+	for f in world.ground.fuses(world):
+		var at := Vector2(f["pos"]) * CM
+		var wide := Tuning.i("ground", "blast_mm") * CM
+		draw_circle(at, wide, Color(Palette.DANGER, 0.22 + 0.12 * sin(float(f["ms"]) * 0.03)))
+		draw_arc(at, wide, 0.0, TAU, 48, Palette.DANGER, 3.0 * pt)
+		draw_circle(at, (6.0 + 4.0 * absf(sin(float(f["ms"]) * 0.02))) * pt, Palette.PAUSE)
 	for m in world.monsters:
 		if m.disguise != "":
 			if world.seen[world.ground.at(m.pos)] == 1:
@@ -124,6 +130,13 @@ func _draw_conditions(u: Unit, c: Vector2, r: float, pt: float) -> void:
 
 func _draw_pips(c: Vector2, now: int, most: int, pt: float, armour: int = 0) -> void:
 	var size := Tuning.f("view", "pip_pt") * pt
+	# Too many to count, so it's one long bar.
+	if most > 30:
+		var long := Tuning.f("view", "boss_bar_pt") * pt
+		draw_rect(Rect2(c - Vector2(long / 2.0 + size * 0.5, size * 0.9), Vector2(long + size, size * 1.8)), Color(Palette.INK, 0.85))
+		draw_rect(Rect2(c - Vector2(long / 2.0, size * 0.5), Vector2(long, size)), Palette.EMPTY)
+		draw_rect(Rect2(c - Vector2(long / 2.0, size * 0.5), Vector2(long * now / most, size)), Palette.HEALTH)
+		return
 	most += armour
 	var gap := minf(size * 1.25, Tuning.f("view", "pips_wide_pt") * pt / maxi(most - 1, 1))
 	var wide := gap * (most - 1)
@@ -240,7 +253,9 @@ func _draw_warning(m: Monster, pt: float) -> void:
 		return
 	var c := _view.monster_pos(m.index) * CM
 	var done := 1.0 - float(m.windup_ms) / maxi(m.kind.windup_ms, 1)
-	if m.kind.big:
+	if m.is_breathing:
+		_draw_breath(m, pt)
+	elif m.kind.big:
 		var reach := m.kind.reach_mm * 1.25 * CM
 		var points := PackedVector2Array([c])
 		for k in 17:
@@ -250,6 +265,20 @@ func _draw_warning(m: Monster, pt: float) -> void:
 		draw_polyline(points, Palette.DANGER, 3.0 * pt)
 	elif m.kind.ranged and m.target >= 0:
 		draw_line(c, _view.hero_pos(m.target) * CM, Color(Palette.DANGER, 0.25 + 0.6 * done), (1.5 + 2.0 * done) * pt)
+
+
+## Where the fire will go. Behind something solid is safe, and it shows.
+func _draw_breath(m: Monster, pt: float) -> void:
+	var world := _view.session.world
+	var done := 1.0 - float(m.windup_ms) / Tuning.i("dragon", "windup_ms")
+	var points := PackedVector2Array([Vector2(m.pos) * CM])
+	var half := Tuning.i("dragon", "half_deg") * 10
+	for k in 61:
+		var way := Vector2.from_angle(Angles.radians(m.windup_facing + half * (k - 30) / 30))
+		points.append((Vector2(m.pos) + way * Sight._cast(world.map, world.blocks_way, Vector2(m.pos), way, float(Tuning.i("dragon", "reach_mm")))) * CM)
+	draw_colored_polygon(points, Color(Palette.DANGER, 0.2 + 0.4 * done))
+	points.append(points[0])
+	draw_polyline(points, Palette.DANGER, 3.0 * pt)
 
 
 func _draw_marker(mark: Dictionary, pt: float) -> void:

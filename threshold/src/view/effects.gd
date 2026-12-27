@@ -46,6 +46,10 @@ func add(events: Array[Dictionary], world: World) -> void:
 			World.FELL, World.ROSE, World.SMASHED, World.SPLIT:
 				if world.monsters[e["monster"]].was_seen:
 					_start("word", {"pos": e["pos"], "text": {World.FELL: "clatter", World.ROSE: "up again!", World.SMASHED: "crunch", World.SPLIT: "splat"}[e["kind"]], "color": Palette.PAPER if e["kind"] != World.ROSE else Palette.DANGER})
+			World.FUSE:
+				_start("word", {"pos": e["pos"], "text": "fsssss", "color": Palette.PAUSE})
+			World.SINGED:
+				_start("word", {"pos": e["pos"], "text": "HOT!", "color": Palette.DANGER})
 			World.SPRUNG:
 				_start("blast", {"pos": e["pos"], "big": false})
 				_start("word", {"pos": e["pos"], "text": "CHOMP!", "color": Palette.DANGER})
