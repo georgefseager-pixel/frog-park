@@ -2,7 +2,7 @@
 // `any` is for anybody without a line of their own. A speaker of null is Control, back at base.
 export const LINES = {
   control: {
-    contact: ['Contact. Movement ahead of you.', 'Eyes up. You have company.', 'I have shapes on thermal. They have seen you.'],
+    contact: ['Contact. Ants, ahead of you.', 'Contact. Movement ahead of you.', 'Eyes up. You have company.', 'I have shapes on thermal. They have seen you.'],
     see_atlas: ['That is an Atlas. Do not let it get its hands on anybody.'],
     see_clutch: ['There is the clutch. While it stands, they keep coming.'],
     clutch_dead: ['Clutch is down. Everything left on that street is coming for you.'],
@@ -47,6 +47,6 @@ export const HINTS = [
   { id: 'cover', text: 'Shields show cover. Stand beside something solid, with it between you and them.' },
   { id: 'two', text: 'Everybody has 2 actions. Blue tiles cost 1, amber tiles cost both.' },
   { id: 'end', text: 'When everybody is set, tap End turn.' },
-  { id: 'fire', text: 'Tap a moth to take aim. Shots from the side ignore its cover.' },
+  { id: 'fire', text: 'Tap an Ant to take aim. Shots from the side ignore its cover.' },
   { id: 'watch', text: 'Overwatch holds your shot until something moves.' },
 ];

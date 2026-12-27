@@ -41,13 +41,13 @@ George builds the cast. Nobody gets added, named or characterised without him.
 |---|---|---|---|---|---|
 | **Name** | Rae | Freddie Fraygill | Beatrix Kindley | Doug Mallard | Robin Kay |
 | **Toy** | Rae Rabbit: a violent toddler who shouts her own name | Friggle Fraggle: a polite, gentlemanly spring-green frog | Bee Kind: a crochet bee, yellow and black, with white wings and button eyes | Ducky: a hammerhead shark rubber duck | Bink: a fluffy pink alien with two bobbles on its head and a very unimpressed sideways look |
-| **Character** | Alt, abrasive, quick to anger | Eton, a general's son, arrogant, and maddeningly good at his job | Soft-spoken, polite, looks after everybody. Has never raised her voice, and is the last thing a lot of moths don't see | Warm, friendly and enormous. Honestly thinks of himself as the gentle one, and he is, until a fight starts and he gets carried away. He knows exactly what he does, and he's good at it. Not a clown | Dry, sleepy and very clever. Hardly left her flat for a year, and reads a street the way she reads a game. People make her feel as if she's from another planet, so she picked the callsign herself. The squad are her first friends offline, and she'd never admit it |
+| **Character** | Alt, abrasive, quick to anger | Eton, a general's son, arrogant, and maddeningly good at his job | Soft-spoken, polite, looks after everybody. Has never raised her voice, and is the last thing a lot of Ants don't see | Warm, friendly and enormous. Honestly thinks of himself as the gentle one, and he is, until a fight starts and he gets carried away. He knows exactly what he does, and he's good at it. Not a clown | Dry, sleepy and very clever. Hardly left her flat for a year, and reads a street the way she reads a game. People make her feel as if she's from another planet, so she picked the callsign herself. The squad are her first friends offline, and she'd never admit it |
 | **Role** | Breacher. Gets close and stays there. | Marksman. High ground and long shots. | Scout. Finds them first, and everybody else hits them harder. Easily hurt. | Vanguard. Runs straight in and finishes it at arm's length. Tough, but he has to get close. | Signals. Sees furthest, lights up the dark, and moves people about like pieces. Slow, and doesn't hit hard. |
 | **Uniform** | Black and red. Two chunky metal devices on the headset are the ears. | Green. The goggles pushed up on his head are the eyes. | Black, with yellow edges and warning stripes. Two high buns, a honeycomb of small plates, and a white cloak in two halves that hangs like folded wings. A crochet flower on the strap. | Bare brushed steel, never white, with orange linings. The most armour of anybody. Slanted vents like gills, a wide visor like a hammerhead's, a blade with a fin on the handle. A duck feather on the strap. | Bubblegum pink and black, all domes and no corners. A pink bubble of a visor, two bendy aerials, and a small flying saucer at her shoulder. A pink pompom on the strap. Never red (Rae) or purple (Three). |
 | **Off duty** | Goth and punk: battered leather, a holey striped mohair jumper, and two long locks of hair, pink inside, that hang like ears | An old green cable-knit, darned at the elbow, coral tie, a smiley badge | A fine-knit yellow cardigan, a white blouse with a big round collar, a black pleated skirt, and a mug of tea | A silver puffer jacket lined in orange, a charcoal T-shirt, and a loaf of bread | An enormous pink hoodie, shorts over thick black tights, headphones round her neck, a games console, and two tufts of hair that won't lie down |
 | **Powers** | **Bolt** (a free run) and **Thump** (stamps the road apart) | **Leap** (over anything, onto roofs) and **After you** (gives up an action so a teammate gets one) | **Slip** (can't be seen until she attacks) and **Mark** (everybody hits it more easily, and harder) | **Lunge** (runs in with a blade, never misses) and **Guard** (cuts anything that comes close) | **Swap** (trades places with anybody in sight) and **Flare** (the saucer lights up part of the street) |
 | **Always on** | **Seeing red**: her first kill each turn gives her an action back | **Vantage**: better from high ground | **Light feet**: reaction shots at her are half as likely to hit | **Taste for it**: killing something right next to him heals him by 2 | **Spotter**: sees 3 tiles further than anybody else |
-| **The toy in it** | When she bolts, somebody shouts "RAE!" down the radio after her. | His best power is good manners. | Be kind. She is, to everybody but moths. | He asked for the callsign Duck. | She doesn't look at you. She looks at you sideways. |
+| **The toy in it** | When she bolts, somebody shouts "RAE!" down the radio after her. | His best power is good manners. | Be kind. She is, to everybody but Ants. | He asked for the callsign Duck. | She doesn't look at you. She looks at you sideways. |
 
 ### The stand-ins
 
@@ -56,7 +56,7 @@ A run needs more people than it starts with, or nobody dying would matter. So th
 | | Job | Powers | Always on |
 |---|---|---|---|
 | **Three** | Guardian | **Barrier** (a wall of light), **Frag** | Good reaction shots |
-| **Four** | Field tech | **Patch up**, **Arc** (lightning that jumps between moths) | Stops bleeding from a distance |
+| **Four** | Field tech | **Patch up**, **Arc** (lightning that jumps between Ants) | Stops bleeding from a distance |
 | **Eight** | Engineer | **Salvo** (one shot at everything in sight), **Mine** | Reloads for free |
 
 ### What I need for each new character
@@ -81,32 +81,32 @@ This part is built. All the numbers live in `src/data/`, so they're quick to cha
 - **Turns.** Everybody on your side goes, then everything on theirs. Each person has 2 actions. Moving costs 1 (blue tiles) or 2 (amber tiles). Firing ends that person's turn.
 - **Cover.** Low cover takes 20 off a shot's chance, high cover takes 40, and bracing takes off 20 more. It only works from the side it's on. Get round it and the shot is likelier to be critical.
 - **Seeing.** People see 10 tiles, round corners but not through walls. When you spot something new it scatters for cover, and then you finish your move.
-- **Somebody down.** The squad can step over a fallen teammate but not stop on them, so nobody gets shut in behind a body. Moths have to go round.
-- **Losing sight.** A moth that slips out of view breaks up into the dark, eyes last, and leaves a faint shape marked "Last seen". The shape stays until you can see that spot again, or the moth itself.
+- **Somebody down.** The squad can step over a fallen teammate but not stop on them, so nobody gets shut in behind a body. Ants have to go round.
+- **Losing sight.** An Ant that slips out of view breaks up into the dark, eyes last, and leaves a faint shape marked "Last seen". The shape stays until you can see that spot again, or the Ant itself.
 - **Overwatch.** Hold your shot for the first thing that moves.
 - **High ground.** 15 better aim. The bus and the van roof both count.
-- **Destruction.** Blasts and big moths break low cover for good.
+- **Destruction.** Blasts and big Ants break low cover for good.
 - **Going down.** At 0 health somebody bleeds out over 3 turns. A teammate can stop the bleeding, and a medic can get them up. If nobody comes, they're dead.
 - **Close-ups.** Shots and most powers cut to a camera at street level. The game looks for an angle with nothing in the way, and stays overhead if there isn't one. Tapping hurries things along, and the menu can turn close-ups off.
 - **Honest odds.** The number shown is the number rolled, and the panel lists everything that went into it.
 
 How hard it is overall is under "A run" below.
 
-## The monsters
+## The Ants
 
-The moths are staying **as placeholders for now**. There is a reason behind them, if it's ever useful: everything threatening the city is something that threatens a stuffed toy, played completely straight. They come at night, they come to the light, and they eat what the city is made of.
+From George: the enemy is an extraterrestrial force with a scientific name that shortens to **A.N.T.** Everybody at S.A.F.E. calls them **the Ants**. What the letters stand for is still to come from him. They don't all have to look like moths, but they keep a general bug feeling, so what's in the game now stays, and new kinds can be any sort of bug.
 
-| Moth | What it does | What it makes you do |
+The player only ever reads "Ant". In the code and in saved games they are still called moths.
+
+| Ant | What it does | What it makes you do |
 |---|---|---|
 | **Grub** | Fast, bites, cover is no help | Kill it before it arrives |
 | **Duster** | Shoots from cover | Get round the side |
 | **Atlas** | Huge, armoured, walks through low cover | Focus fire, keep moving |
 | **Hawk** | Flies over cover and dives | Watch the sky, use overwatch |
 | **Weaver** | Webs people, who then get 1 action | Take it out first, or cover for whoever is stuck |
-| **Luna** | Shields the moths around it | Kill it first, or draw it away |
+| **Luna** | Shields the Ants around it | Kill it first, or draw it away |
 | **Clutch** | Hatches more grubs until destroyed | Push forward |
-
-If the idea sticks, the rest of the household is waiting: the washing machine (a flood, drowned things), the dog (one enormous animal, never seen whole), scissors, damp and mould, the hoover, the charity shop bag. If it doesn't, swapping them out only means new models and a page of numbers.
 
 ## The base (later)
 
@@ -155,7 +155,7 @@ A test player that is sensible but not clever gets through the last night in abo
 | | What it adds | What it needs from George |
 |---|---|---|
 | **1. One street** (done) | One full fight on one map, 4 fighters, 8 powers, 4 enemies, rescues, placeholder art, sound, saving | |
-| **2. A run of fights** (now) | Maps that change each time, four kinds of job and a last night, wounds that last, permadeath, a random starting squad, equipment, 8 fighters, 7 moths | Is it fun? Is it too hard, too easy, too slow? |
+| **2. A run of fights** (now) | Maps that change each time, four kinds of job and a last night, wounds that last, permadeath, a random starting squad, equipment, 8 fighters, 7 Ants | Is it fun? Is it too hard, too easy, too slow? |
 | **3. The base, first version** | One building, people wandering about off duty, training, healing, building kit, the siren | How much control, and what rooms |
 | **4. Cast and story** | The real squad, their voices and scenes, a reason for all of it | The cast sheets, and the story |
 | **5. Depth** | Friendships and grudges, traits, equipment trees, bosses, an ending | What the ending should be |
@@ -166,7 +166,7 @@ Phases 4 and 6 can move earlier once the cast exists. The street, cars and build
 ## Look and sound
 
 - **3D:** stylised, flat bands of light, ink outlines, rain, wet roads, pools of lamplight. Cartoon shapes in a serious mood.
-- **Portraits:** bold, sharp game portraits with a lot of attitude and practical, layered kit. Thick black outlines, flat colour, hard shadows. Each one is a cut-out on a transparent background, head to just above the knee. Five for each character: off duty in three moods (positive, neutral, negative) and in armour in two (normal, in pain). The whole picture is for dialogue, and just the head goes in the combat boxes. Rae's and Freddie's are in the game: heads in the boxes (the hurt one when they've just been hit or are nearly down), the whole figure in the squad file. The moods wait for dialogue. Their 3D figures are built to match, and one of Rae's ears gets knocked loose when she is badly hurt. Everybody not cast yet still has a drawn helmet.
+- **Portraits:** bold, sharp game portraits with a lot of attitude and practical, layered kit. Thick black outlines, flat colour, hard shadows. Each one is a cut-out on a transparent background, head to just above the knee. Five for each character: off duty in three moods (positive, neutral, negative) and in armour in two (normal, in pain). The whole picture is for dialogue, and just the head goes in the combat boxes. Everybody who has been cast is in the game: heads in the boxes (the hurt one when they've just been hit or are nearly down), the whole figure in the squad file. The moods wait for dialogue. Their 3D figures are built to match, and something gets knocked loose when they're badly hurt: one of Rae's ears, one of Beatrix's buns, Doug's visor, one of Robin's aerials. Everybody not cast yet still has a drawn helmet.
 - **Sound:** all made in code for now. Low, slow music that tightens when something is hunting you.
 - **Portraits are the only paid art so far**, made a picture or two at a time with George's say-so.
 
@@ -176,4 +176,4 @@ Phases 4 and 6 can move earlier once the cast exists. The street, cars and build
 2. Who are the rest of the squad? One at a time is fine.
 3. Special Assault Force Echo: does it stay?
 4. How hands-on should the base be?
-5. What are the real monsters? (No hurry. Moths will do until then.)
+5. What does A.N.T. stand for, and which kinds of Ant would you like next?

@@ -50,14 +50,15 @@ export const SQUAD = {
   },
 };
 
-// The moths: stand-in monsters until George decides what is really out there.
+// The Ants (A.N.T., a force from somewhere else). Called moths all through the code, because that's what they
+// started as and it's what is written in people's saved games. The player only ever reads Ant.
 // cost: how much of a street's budget one uses up. from: the first night it can turn up.
 export const MOTHS = {
   grub:   { name: 'Grub', cost: 1, from: 1, hp: 3, move: 6, aim: 75, melee: [2, 3], cover: false, climbs: true, tip: 'Fast. Bites. Cover does nothing against it.' },
   duster: { name: 'Duster', cost: 1.9, from: 1, hp: 4, move: 5, aim: 60, weapon: 'dust', cover: true, climbs: true, flies: true, tip: 'Shoots from cover. Get round the side of it.' },
   hawk:   { name: 'Hawk', cost: 1.7, from: 2, hp: 4, move: 9, aim: 80, melee: [2, 3], cover: false, climbs: true, flies: true, dives: true, tip: 'Dives, bites and is gone again. Overwatch catches it on the way in.' },
   weaver: { name: 'Weaver', cost: 1.7, from: 3, hp: 5, move: 4, aim: 65, weapon: 'silk', cover: true, climbs: true, tip: 'Spits silk. Anybody it hits loses an action next turn.' },
-  luna:   { name: 'Luna', cost: 2.4, from: 4, hp: 6, move: 5, aim: 0, cover: true, climbs: true, flies: true, wards: true, tip: 'Every moth within 4 tiles of it takes 1 less damage. Kill it first.' },
+  luna:   { name: 'Luna', cost: 2.4, from: 4, hp: 6, move: 5, aim: 0, cover: true, climbs: true, flies: true, wards: true, tip: 'Every Ant within 4 tiles of it takes 1 less damage. Kill it first.' },
   atlas:  { name: 'Atlas', cost: 3.2, from: 3, hp: 10, move: 4, aim: 75, melee: [3, 5], armour: 1, cover: false, smashes: true, tip: 'Armoured. Goes through low cover to reach you.' },
   clutch: { name: 'Clutch', hp: 12, move: 0, aim: 0, cover: false, still: true, tip: 'A grub crawls out of it every few turns. Destroy it.' },
 };

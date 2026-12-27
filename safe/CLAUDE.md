@@ -7,6 +7,7 @@ A turn-based squad game for phones, for one particular player. Read `DESIGN.md` 
 - **Paid services cost George real money.** Portraits have been agreed, through OpenAI only, a picture or two at a time: say what it will cost, make it, stop and show it. No other art, sound or AI service (Meshy, PixelLab or any other) until George says so in as many words.
 - **The cast comes from George and nobody else.** Don't invent, name or characterise anybody. The other games in this repo get some characters wrong on purpose, so don't read them for reference.
 - **Play it straight.** The characters are based on toys. The game never says so and never jokes about it.
+- **The enemy is the A.N.T., "the Ants"**: extraterrestrial, bug-like, not only moths. The player never reads "moth". The code and the saves still say `moth`, so don't rename those.
 - George plays on an iPhone. It should work on Android too. Send a link, not an artifact.
 
 ## Where things are (`src/`)
