@@ -297,8 +297,8 @@
   },
   "dragon": {
     "name": "dragon",
-    "health": 180,
-    "damage": 4,
+    "health": 240,
+    "damage": 5,
     "reach_mm": 2300,
     "swing_ms": 1500,
     "windup_ms": 900,

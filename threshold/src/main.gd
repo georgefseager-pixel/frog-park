@@ -24,6 +24,8 @@ var _debug := false
 var _cover: Cover
 var _speech := Speech.new()
 var _guide := Guide.new()
+## They've been told what bones do.
+static var _knows_bones := false
 ## The session's state last time we looked.
 var _state_was := -1
 ## People who died just now and haven't had their moment yet.
@@ -309,6 +311,9 @@ func _people_react() -> void:
 	if room != "":
 		return
 	for e in session.world.events:
+		if e["kind"] == World.FELL and not _knows_bones and session.world.monsters[e["monster"]].kind.piles == "":
+			_knows_bones = true
+			hud.explain("bones")
 		if e["kind"] == World.HERO_DIED:
 			_to_mourn.append(run.mourn(session.world.heroes[e["hero"]], e["by"]))
 			_save()

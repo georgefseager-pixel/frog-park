@@ -361,8 +361,8 @@
     "half_deg": 38,
     "aim_deg": 12,
     "windup_ms": 1800,
-    "every_ms": 5000,
-    "breath_damage": 6,
+    "every_ms": 4500,
+    "breath_damage": 7,
     "burns_ms": 3000
   },
   "moves": {

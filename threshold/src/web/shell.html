@@ -29,6 +29,15 @@ window.safeArea = function () {
 };
 for (const name of ['gesturestart', 'gesturechange', 'contextmenu', 'dblclick'])
   document.addEventListener(name, e => e.preventDefault(), { passive: false });
+
+// An iPhone keeps sound locked until a finger lifts, and locks it again after a phone call.
+const players = [];
+for (const name of ['AudioContext', 'webkitAudioContext']) {
+  const Real = window[name];
+  if (Real) window[name] = class extends Real { constructor(...a) { super(...a); players.push(this); } };
+}
+for (const name of ['touchend', 'pointerup', 'keydown'])
+  addEventListener(name, () => { for (const p of players) if (p.state !== 'running') p.resume().catch(() => {}); }, { capture: true, passive: true });
 </script>
 <script src="$GODOT_URL"></script>
 <script>

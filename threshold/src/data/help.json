@@ -57,6 +57,7 @@
   "monster_wolf": "Wolf. Very fast, and hears twice as far.",
   "monster_orc": "Orc. The shield stops everything from the front. Get behind it, or stun it.",
   "monster_king": "The Goblin King. Shut the doors behind you, or his goblins will use them.",
+  "bones": "It will be back on its feet in six seconds. Walk over the bones to smash them.",
   "monster_skeleton": "Skeleton. Gets up six seconds after falling, unless you smash it, burn it or walk over the bones.",
   "monster_bone_king": "The Skeleton King. He can't stay dead while any of his bone piles is standing.",
   "monster_bone_pile": "A bone pile. It makes skeletons while the king is awake. Hurting it wakes him.",

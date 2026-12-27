@@ -127,6 +127,8 @@ func _think() -> void:
 		if hero.is_alive() and hero.act_ms == 0:
 			_use_something(hero, seen)
 	_smash_bones()
+	if seen.is_empty() and _find_piles():
+		return
 	if careful:
 		_dodge()
 		_close_in(seen)
@@ -206,11 +208,42 @@ func _smash_bones() -> void:
 		if m.bones_ms <= 0 or m.kind.piles != "" or not m.in_view:
 			continue
 		var best: Hero = null
+		var least := 0
 		for hero in world.heroes:
-			if hero.is_alive() and (not hero.is_ranged() or world.heroes_left() < 3) and hero.act_ms == 0 and (best == null or FloorMap.length(hero.pos - m.pos) < FloorMap.length(best.pos - m.pos)):
+			# Archers and wizards only go if everybody else is far away.
+			var cost := FloorMap.length(hero.pos - m.pos) + (6000 if hero.is_ranged() else 0)
+			if hero.is_alive() and hero.act_ms == 0 and (best == null or cost < least):
 				best = hero
-		if best != null and FloorMap.length(best.pos - m.pos) < 9000:
+				least = cost
+		if best != null and least < 16000:
 			_send(best, world.map.nearest_standing(m.pos, best.pos))
+
+
+## While the Skeleton King is in bits, everybody runs for the nearest bone pile.
+func _find_piles() -> bool:
+	if not world.monsters.any(func(m: Monster) -> bool: return m.bones_ms > 0 and m.kind.piles != ""):
+		return false
+	var lead: Hero = null
+	for hero in world.heroes:
+		if hero.is_alive() and lead == null:
+			lead = hero
+	var best: Monster = null
+	var least := 1 << 30
+	for m in world.monsters:
+		if m.is_alive() and m.kind.id == "bone_pile":
+			var way := session.nav.route(lead.pos, world.map.nearest_standing(m.pos, lead.pos))
+			var far := 0
+			for k in range(1, way.size()):
+				far += FloorMap.length(way[k] - way[k - 1])
+			if way.size() > 1 and far < least:
+				least = far
+				best = m
+	if best == null:
+		return false
+	for hero in world.heroes:
+		if hero.is_alive() and not hero.plan.has_path() and FloorMap.length(hero.pos - best.pos) > 1500:
+			_send(hero, world.map.nearest_standing(best.pos, hero.pos))
+	return true
 
 
 func _send(hero: Hero, to: Vector2i) -> void:

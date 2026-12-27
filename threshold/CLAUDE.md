@@ -1,5 +1,5 @@
 # Threshold
-Read DESIGN.md before any task. Current phase: 8 (George asked for no stop between phases tonight; see PLAN.md).
+Read DESIGN.md before any task. Current phase: 8. Everything but the real art is done. That waits for George's approval.
 
 ## BRANCH: READ THIS BEFORE EVERY PUSH
 - Everything goes to gh-pages. main is not used.
@@ -12,6 +12,8 @@ Read DESIGN.md before any task. Current phase: 8 (George asked for no stop betwe
 ## GODOT
 - If godot is missing, run src/tools/setup.sh. There is no editor window.
 - Run every test with src/tools/test.sh.
+- After changing any screen, let the monkey loose: tests/monkey.gd presses things at random and finds freezes.
+- Sounds and tunes come from src/tools/make_sounds.py. Run it again after changing it.
 
 ## RULES
 - Do not add features that are not in DESIGN.md. Put ideas in IDEAS.md.

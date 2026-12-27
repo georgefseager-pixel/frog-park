@@ -89,18 +89,18 @@ func test_signal_waits_for_everyone() -> void:
 	same(preview.events[0]["tick"], preview.ticks, "given when the slower one arrives")
 
 
-## Somebody walked up to a door that is waiting to be blown open. This used to go round for ever.
+## One person is stuck behind a door that goes on Sun, and another is still walking to where
+## they'll wait for Sun. Giving the signal used to go round for ever.
 func test_stuck_behind_a_charge() -> void:
 	var s := Session.new(FloorMap.new({"start_facing_deg": 0, "heroes": ["knight", "rogue"], "rows": [
-		"##############", "#....2#......#", "#.1...+......#", "#.....+......#", "#.....#......#", "##############"]}))
+		"####################", "#.........2#.......#", "#.......1..+.......#", "#..........+.......#", "#..........#.......#", "####################"]}))
 	s.world.door_charge[0] = Waypoint.SUN
-	var knight := s.world.heroes[0]
 	for at: Vector2i in [s.map.doors[0].front, s.map.doors[0].back]:
-		knight.plan.nodes.append(PathNode.at(at))
-	s.go()
-	for n in 80:
-		s.step()
-	same(knight.blocked_sig, Waypoint.SUN, "stuck at the door")
+		s.world.heroes[0].plan.nodes.append(PathNode.at(at))
+	var there := Waypoint.new()
+	there.wait = Waypoint.SIGNAL
+	there.sig = Waypoint.SUN
+	s.world.heroes[1].plan.nodes.append(PathNode.at(Vector2i(750, 2250), there))
 	var p := Preview.of(s.world)
 	same(p.events.filter(func(e: Dictionary) -> bool: return e["kind"] == Preview.SIGNAL).size(), 1, "the signal is given once")
-	check(p.positions[0][-1].x > 3500, "and then they go through")
+	check(p.positions[0][-1].x > s.map.doors[0].centre.x, "and then they go through")
