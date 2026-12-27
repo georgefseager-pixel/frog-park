@@ -100,6 +100,7 @@
     "slide_fades_per_s": 4.5,
     "slide_least": 18,
     "flick_within_ms": 90,
+    "flick_within_frames": 4,
     "glide_per_s": 6,
     "top_pt": 44
   },

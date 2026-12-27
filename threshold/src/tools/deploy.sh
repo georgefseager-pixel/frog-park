@@ -33,8 +33,10 @@ echo "$N" >"$OUT/version.txt"
 
 echo "5. Phone check"
 SHOTS=${SHOTS:-$(mktemp -d)}; mkdir -p "$SHOTS"
-node tests/phone_test.js "$OUT" "$SHOTS" | grep -v "^ok" || true
-[ "${PIPESTATUS[0]}" = 0 ] || stop "the phone check failed. Pictures are in $SHOTS"
+# Kept in a file: after "|| true" the failure would be forgotten.
+CODE=0; node tests/phone_test.js "$OUT" "$SHOTS" >"$SHOTS/said.txt" 2>&1 || CODE=$?
+grep -v "^ok" "$SHOTS/said.txt" || true
+[ "$CODE" = 0 ] || stop "the phone check failed. Pictures are in $SHOTS"
 cp "$OUT"/* "$GAME/"
 
 echo "6. Only our files"

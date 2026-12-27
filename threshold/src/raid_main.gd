@@ -116,7 +116,7 @@ func _connect() -> void:
 	touch.drag_ended.connect(func() -> void:
 		if director.is_editing():
 			director.drag_end()
-		elif _panned != Vector2.ZERO or _still_ms < Tuning.f("camera", "flick_within_ms") or _still_frames < 2:
+		elif _panned != Vector2.ZERO or _still_ms < Tuning.f("camera", "flick_within_ms") or _still_frames < Tuning.i("camera", "flick_within_frames"):
 			cam.flick(_flick if _panned == Vector2.ZERO else _flick.lerp(_panned / get_process_delta_time(), 0.5))
 			_panned = Vector2.ZERO)
 	touch.drag_dropped.connect(director.drag_cancel)
