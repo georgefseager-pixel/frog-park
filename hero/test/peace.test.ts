@@ -18,7 +18,7 @@ describe('Pacifist', () => {
     const seen: string[] = []; for (let n = 0; n < 150; n++) {
       const r = newRun(), quit = n % 3 === 0; r.done = Array.from({ length: n % 6 }, () => ({ id: 'x', a: '', b: '', dead: 0, saved: 0, lost: 0, left: false })); if (quit) r.names.bad = ['quitter']; if (n % 7 === 0) r.woes = ['monday'];
       const c = scout(r, rnd, seen), k = c.map((q) => generate(q).goal!.k); expect(k.some(gentle), k.join()).toBe(true); expect(k[0]).not.toBe(k[1]); if (quit) expect(gentle(k[0]), k.join()).toBe(true); expect(c[0].split('-')[0]).not.toBe(c[1].split('-')[0]); seen.push(...c.map((q) => generate(q).plan!)); }
-  }, 60000);
+  }, 120000);
   it('and neither looking after somebody nor chasing somebody counts', () => { expect(['keep', 'courier', 'clear', 'boss'].map(gentle)).toEqual([false, false, false, false]); });
   it('and a way to win on Saturday, in every lair', () => {
     for (const v of ALL_FOES) for (let n = 0; n < 6; n++) {

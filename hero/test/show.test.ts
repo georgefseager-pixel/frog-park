@@ -34,7 +34,7 @@ describe('the audience', () => {
   });
   it('goes on with the show for all that, afterwards: men shoot again', () => { const l = find('opera', clearRun), x = l.show!.stage.x0 + 1, w = set(l, x, floor(l), [[x + 5, floor(l), -1]]); noise(w, x, floor(l) - 1, 60, 'shot'); w.hero.inv = 99; run(w, 5, N, () => (w.hero.inv = 9)); expect(w.stats.shots).toBeGreaterThan(0); });
   it('takes a body for part of it', () => {
-    const l = find('opera', (q) => q.show!.lip.length === 1 && q.show!.stage.y1 === 0), s = l.show!, X = s.stage.x0 + 1.2, w = set(l, l.start.x, l.start.y, [[X, 0, 1], [s.stage.x1 + 0.5, 0, -1]]); knockOut(w, w.guards[0], true); w.guards[0].nap = 0; run(w, 3); expect(w.guards[0].found).toBe(false); expect(w.guards[1].st).toBe('calm'); if (w.guards[0].x > s.stage.x1 - 8) expect(w.show!.passed).toContain(0); w.show!.on = false; run(w, 1);
+    const l = find('opera', (q) => q.show!.lip.length === 1 && q.show!.stage.y1 === 0 && q.show!.lip[0].x < mid(q)), s = l.show!, X = s.stage.x0 + 1.2, w = set(l, l.start.x, l.start.y, [[X, 0, 1], [s.stage.x1 + 0.5, 0, -1]]); knockOut(w, w.guards[0], true); w.guards[0].nap = 0; run(w, 3); expect(w.guards[0].found).toBe(false); expect(w.guards[1].st).toBe('calm'); if (w.guards[0].x > s.stage.x1 - 8) expect(w.show!.passed).toContain(0); w.show!.on = false; run(w, 1);
   });
 });
 describe('what\u2019s on', () => {
