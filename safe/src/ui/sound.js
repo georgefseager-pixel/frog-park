@@ -17,13 +17,18 @@ const LOUD = 0.72, OPEN = 18000, saved = k => localStorage.getItem('safe/' + k),
 
 export class Sound {
   constructor() { this.on = saved('sound') !== 'off'; this.tunes = (saved('music') ?? saved('sound')) !== 'off'; this.want = 'none'; this.last = {}; this.count = 0; this.slowed = 0; this.load(); }
-  load() { this.pcm ||= {}; for (const n of ['effects', 'siren', 'rain']) open(n).then(b => { this.pcm[n] = b; if (n === 'effects') { const d = b.getChannelData(0); let i = 0; while (i < b.sampleRate * 0.4 && Math.abs(d[i]) < 0.35) i++; this.slip = i / b.sampleRate - CLICK; } if (n === 'rain') this.rain(); }).catch(() => setTimeout(() => this.pcm[n] || this.load(), 8000)); }
-  // iPhones only let sound start once a finger has lifted
+  load() { this.pcm ||= {}; for (const n of ['effects', 'siren', 'rain']) if (!this.pcm[n]) open(n).then(b => { this.pcm[n] = b; if (n === 'effects') { const d = b.getChannelData(0); let i = 0; while (i < b.sampleRate * 0.4 && Math.abs(d[i]) < 0.35) i++; this.slip = i / b.sampleRate - CLICK; } if (n === 'rain') this.rain(); }).catch(() => setTimeout(() => this.load(), this.tries = Math.min(8000, (this.tries || 500) * 2)));
+    for (const n of ['title-calm', 'dread-all', 'title-beat', 'fight-stalk', 'fight-hunt', 'fight-fight', 'grub-all', 'win-all', 'lose-all']) get(n).catch(() => {}); }   // the music as well, so it's there for the first tap
+  // iPhones only let sound start once a finger has lifted. Called on every tap
   wake() {
-    if (!this.c) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; try { navigator.audioSession.type = 'ambient'; } catch {}   // plays along with whatever else the phone is playing, and keeps quiet when it's on silent
-      this.c = new AC(); this.build(); const w = this.want; this.want = null; this.tune(w); this.rain(); for (const m of ['title', 'fight', 'dread', 'grub']) for (const l of MUSIC[m].layers) get(`${m}-${l}`).catch(() => {}); }
-    if (this.c.state !== 'running') this.c.resume().catch(() => {});
+    if (!this.c) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; this.session(); this.c = new AC(); this.seen = null; this.build(); const w = this.want; this.want = null; this.tune(w); this.rain(); }
+    // now and then a phone cuts the sound off (a call, another app) and it never comes back, or says it's playing when its clock has stopped. After a second tap like that, start it all again
+    const c = this.c, now = performance.now(), was = this.seen; if (was && now - was.at < 700) { if (c.state !== 'running') c.resume().catch(() => {}); return; }
+    const stuck = was && was.t === c.currentTime ? was.stuck + 1 : 0; if (stuck > 1) { this.scrap(); return this.wake(); } this.seen = { at: now, t: c.currentTime, stuck }; if (c.state !== 'running') c.resume().catch(() => {}); else if (stuck) c.suspend().then(() => c.resume()).catch(() => {});
   }
+  scrap() { const c = this.c; if (this.track) this.track.gone = true; this.c = this.track = this.drops = null; this.count = 0; this.slowed = 0; this.quiet = false; c.close?.().catch(() => {}); }
+  // 'playback' is what makes an iPhone play it when the switch on the side is on silent, like a video would. With the sound and the music both turned off in here, it leaves whatever else is playing alone
+  session() { try { navigator.audioSession.type = this.on || this.tunes ? 'playback' : 'ambient'; } catch {} }
   build() {
     const c = this.c, lim = this.lim = c.createDynamicsCompressor(), g = (v, to) => this.g(v, to); lim.threshold.value = -7; lim.knee.value = 5; lim.ratio.value = 14; lim.attack.value = 0.002; lim.release.value = 0.16; lim.connect(c.destination);
     this.out = g(1, lim); this.fx = g(this.on ? 1 : 0, this.out);
@@ -33,8 +38,8 @@ export class Sound {
   }
   g(v, to) { const g = this.c.createGain(); g.gain.value = v; g.connect(to || this.fx); return g; }
   ease(p, v, tau, t = this.c.currentTime) { p.cancelScheduledValues(this.c.currentTime); p.setTargetAtTime(v, t, tau); }
-  mute(on) { this.on = on; localStorage.setItem('safe/sound', on ? 'on' : 'off'); if (this.c) this.ease(this.fx.gain, on ? 1 : 0, 0.04); }
-  hush(on) { this.tunes = !on; localStorage.setItem('safe/music', on ? 'off' : 'on'); if (this.c) { const w = this.want; this.want = null; this.tune(w); } }
+  mute(on) { this.on = on; localStorage.setItem('safe/sound', on ? 'on' : 'off'); this.session(); if (this.c) this.ease(this.fx.gain, on ? 1 : 0, 0.04); }
+  hush(on) { this.tunes = !on; localStorage.setItem('safe/music', on ? 'off' : 'on'); this.session(); if (this.c) { const w = this.want; this.want = null; this.tune(w); } }
 
   // ---- music ----
   tune(name) {
@@ -47,7 +52,7 @@ export class Sound {
       if (T.gone) return; const c = this.c, s = c.createBufferSource(), g = this.g(0, T.out), t = c.currentTime + 0.06; T.t0 ??= t; s.buffer = b; s.loop = true; s.loopStart = LEAD; s.loopEnd = LEAD + M.secs; s.connect(g); s.start(t, LEAD + (t - T.t0) % M.secs); T.layers[l] = { s, g, v: 0 }; if (this.track === T) this.level(0.5);
     }).catch(() => { if (this.track === T && !Object.keys(T.layers).length) setTimeout(() => { if (this.track === T) { this.track = null; this.start(name); } }, 6000); });
   }
-  stop(T, tau = 0.45) { T.gone = true; this.ease(T.out.gain, 0, tau); setTimeout(() => { for (const l of Object.values(T.layers)) { try { l.s.stop(); } catch {} l.s.buffer = null; l.s.disconnect(); } T.out.disconnect(); }, tau * 7000); }
+  stop(T, tau = 0.45) { T.gone = true; this.ease(T.out.gain, 0, tau); const c = this.c; setTimeout(() => { if (this.c !== c) return; for (const l of Object.values(T.layers)) { try { l.s.stop(); } catch {} l.s.buffer = null; l.s.disconnect(); } T.out.disconnect(); }, tau * 7000); }
   // brings layers in and out. Something coming in waits for the half bar, so it lands on the beat
   level(tau) {
     const T = this.track, now = this.c.currentTime; if (!T) return; const M = MUSIC[T.name], half = M.secs / M.bars / 2;

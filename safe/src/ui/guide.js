@@ -1,6 +1,6 @@
 // The first day's lessons, on the real street: who's talking, what to do next, and nothing else works until it's done.
 // The steps are in data/lessons.js. Game asks before every order, and says when one has been carried out.
-import { SQUAD } from '../data/units.js'; import { portrait } from './portraits.js'; import { el } from './hud.js'; import { ME } from './tale.js';
+import { SQUAD } from '../data/units.js'; import { portrait } from './portraits.js'; import { el } from './hud.js'; import { ME } from './tale.js'; import { ready } from './pics.js';
 
 export class Guide {
   constructor(call, me) { this.call = call; this.steps = call.steps; this.me = me; this.n = -1; }
@@ -29,10 +29,11 @@ export class Guide {
     this.say(s.by, s.text, s.how); this.hud.root.classList.toggle('learning', !this.free);
   }
   turnTalk() { const F = this.G.F, t = this.step.turns?.[F.s.turn]; if (t && this.turn !== F.s.turn) { this.turn = F.s.turn; this.say(...t); } else this.hide(); }
-  say(by, text, how, mood = 'neutral') {
-    const d = SQUAD[by], c = d ? d.color : ME[this.me].color; this.box.style.setProperty('--c', c); this.box.innerHTML = `<i class="edge"></i><i class="fill"></i><div class="pic">${d ? portrait(by, d.color) : `<div class="shot boss" style="--bg:${ME[this.me].deep}"><img src="pictures/${this.me}-${mood}.webp?b=${window.BUILD || 0}" alt="" draggable="false"></div>`}</div><p><b>${d ? d.name : ME[this.me].name}</b>${text}</p>${how ? `<em>${how}</em>` : ''}`; this.box.className = 'coach'; void this.box.offsetWidth; this.box.className = 'coach on'; this.G.snd.swipe();
+  async say(by, text, how, mood = 'neutral') {
+    const d = SQUAD[by], c = d ? d.color : ME[this.me].color, n = this.told = (this.told || 0) + 1, e = el('div', '', `<i class="edge"></i><i class="fill"></i><div class="pic">${d ? portrait(by, d.color) : `<div class="shot boss" style="--bg:${ME[this.me].deep}"><img src="pictures/${this.me}-${mood}.webp?b=${window.BUILD || 0}" alt="" decoding="sync" draggable="false"></div>`}</div><p><b>${d ? d.name : ME[this.me].name}</b>${text}</p>${how ? `<em>${how}</em>` : ''}`); await ready(e, 1.5); if (n !== this.told || this.G.gone) return;   // something else has been said since, or it's over
+    this.box.style.setProperty('--c', c); this.box.replaceChildren(...e.childNodes); this.box.className = 'coach'; void this.box.offsetWidth; this.box.className = 'coach on'; this.G.snd.swipe();
   }
-  hide() { this.box.className = 'coach'; }
+  hide() { this.told = (this.told || 0) + 1; this.box.className = 'coach'; }
 
   // ---- pointing at things ----
   // every time the buttons are drawn: light up the one that's wanted

@@ -46,7 +46,7 @@ export const LAST = {
     if (fell) { const b = this.F.moths.map(m => this.of(m.id)).find(q => q?.kind === 'dread'); await rest(0.35); look(b ? { x: (b.x + at.x) / 2, z: (b.z + at.z) / 2 } : at, b ? Math.max(14, Math.min(19, 11 + Math.hypot(b.x - at.x, b.z - at.z) * 1.6)) : 13); await this.cutBack(0); this.hurry = false; } await rest(BEAT[before?.t] ?? BEAT.other); this.hurry = false;
     if (this.filmed) await this.cutBack(0); for (const [n, l] of e.list.entries()) {
       const a = l.id && this.of(l.id); this.hurry = false; if (a) { a.rig.face?.('shout'); a.pop = 0.35; } if (at) { if (!n && !fell) look(at); } else if (a) { look(a); await rest(0.2); }
-      this.hud.yell(l, n); if (l.how === 'quiet') this.snd.blip(VOICE[l.who]); else { this.snd.swipe(); this.snd.shout(l.who === 'you' ? [150, 'triangle'] : VOICE[l.who]); this.st.shake = Math.max(this.st.shake, l.how ? 0.05 : 0.14); }
+      await this.hud.yell(l, n); if (this.stop) return; if (l.how === 'quiet') this.snd.blip(VOICE[l.who]); else { this.snd.swipe(); this.snd.shout(l.who === 'you' ? [150, 'triangle'] : VOICE[l.who]); this.st.shake = Math.max(this.st.shake, l.how ? 0.05 : 0.14); }
       await rest(0.85 + l.text.length * 0.041 + (l.how === 'quiet' ? 0.7 : 0)); this.hurry = false; this.hud.hush(); await rest(0.34);
     }
     await rest(0.2);
