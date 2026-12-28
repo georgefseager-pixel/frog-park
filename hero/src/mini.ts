@@ -24,6 +24,7 @@ export class Mini {
     if (w.siege && !w.cleared) { if (Math.floor(w.tick / 12) % 2) for (const i of live(w)) { const b = w.lv.siege!.ways[i]; dot(b.in.x, b.in.y - 1, 5, '#ff3b4e'); } const q = w.hostages[0]; if (q.st !== 'dead') dot(q.x, q.y - 0.8, 5, '#ffd34d'); }
     if (w.done || w.cleared) for (const e of w.lv.exits) dot(e.x, e.y - 1, 5, '#2ff3d0');
     else { w.loot.forEach((q, i) => { if (!w.items[i]) dot(q.x, q.y - 1, 5, '#ffd34d'); }); for (const q of w.hostages) if (q.st === 'held') dot(q.x, q.y - 0.8, 5, '#ffd34d'); for (const q of w.guards) if ((q.boss || q.fake) && !down(q) && q.st !== 'away') dot(q.x, q.y - 0.9, 5, '#ffd34d'); }
+    if (w.courier && !w.done && w.courier.by >= 0 && w.courier.ph !== 'gone') { const c = w.courier, q = w.guards[c.by], run = c.ph === 'bolt' || c.ph === 'car'; if (run && c.car.st === 0) dot(w.lv.parcel!.car.x, -0.5, 4, '#fff'); if (q.st !== 'away') dot(q.x, q.y - 0.9, run && Math.floor(w.tick / 10) % 2 ? 7 : 5, run ? '#ff3b4e' : '#ffd34d'); }
     { const q = patient(w); if (q && Math.floor(w.tick / 15) % 2) dot(q.x, q.y - 0.5, 6, '#ff3b4e'); } if (w.pal?.st === 'up') dot(w.pal.x, w.pal.y - 0.7, 5, '#ffe14a'); if (w.place && w.lv.out?.crane && w.place.load < 2) dot(w.lv.out.crane.x, w.place.ly - 0.6, 5, '#ffc24a'); for (const q of w.chairs) if (w.hero.seat !== q.id) dot(q.x, q.y - 0.5, 4, '#f0803c'); if (w.hero.soul) dot(w.hero.soul.x, w.hero.soul.y, 6, '#9fdcff'); if (w.mark) dot(w.mark.x, w.mark.y - 0.5, 5, '#b79bff'); const h = w.hero; dot(h.x, h.y - 0.9, 7, h.wounds ? '#ff3b4e' : '#fff');
   }
 }

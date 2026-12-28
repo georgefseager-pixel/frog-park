@@ -4,6 +4,7 @@ import type { World } from '../sim/sim';
 import { behind, onChest, onHead, type Drawn, type Pose } from './figure';
 import { Draw } from './furniture';
 import { S } from './scale';
+import { satchel } from './courier';
 /** What you came for. Each is drawn from the middle of its base, in metres, a size up from life so it reads on a phone. */
 const TAU = Math.PI * 2, INK = 0x1c1626, G0 = 0xfff3bf, G1 = 0xffd65a, G2 = 0xf0a82c, G3 = 0xb8701a, RIM = 0x5a3208, PAPER = 0xf6ecd2, SHEET = 0xfffaf0, WRIT = 0x9a8f86, RED = 0xc4293f, DEEP = 0x8a1a30, WOOD = 0x8a5a34, OAK = 0x5f3a22, STEEL = 0x8792a8, IRON = 0x4a5468;
 type Pts = number[];
@@ -36,6 +37,7 @@ const lines = (d: Pen, x: number, y: number, w: number, n: number, gap: number, 
 
 export interface Piece { /** What it's sitting on. */ on: 'marble' | 'stone' | 'table' | 'lectern' | 'steel' | 'crate' | 'truck' | 'case' | 'floor'; /** How big it is, so the light round it fits. */ h: number; /** `off`: it isn't on its stand any more. */ draw: (d: Pen, t: number, off: boolean) => void; /** How it goes on him once he has it. If it doesn't, it goes on his back. */ wear?: 'head' | 'neck' | 'face'; /** What he puts it in, if it's in bits. */ bag?: (d: Pen) => void }
 export const LOOT: Record<string, Piece> = {
+  satchel: { on: 'floor', h: 0.46, draw: (d, t) => { satchel((l, c, a) => { d.p(l, c, a); }, (l, k, c) => { d.l(l, k, c); }); d.glint(0.2, -0.3, 0.14, wink(t, 0)); } },
   crown: { on: 'marble', h: 0.78, wear: 'head', draw: (d, t, off) => {
     if (!off) d.rr(-0.4, -0.17, 0.8, 0.19, 0.09, INK).rr(-0.38, -0.15, 0.76, 0.15, 0.075, DEEP).rr(-0.33, -0.14, 0.5, 0.05, 0.025, 0xb83a56); if (!off) for (const k of [-0.39, 0.39]) d.c(k, -0.06, 0.035, G1).l([k, -0.04, k, 0.05], 0.03, G2);
     d.p([-0.25, -0.24, -0.23, -0.47, -0.1, -0.56, 0.1, -0.56, 0.23, -0.47, 0.25, -0.24], DEEP); d.cut([-0.27, -0.17, -0.37, -0.58, -0.2, -0.4, -0.17, -0.65, -0.07, -0.42, 0, -0.74, 0.07, -0.42, 0.17, -0.65, 0.2, -0.4, 0.37, -0.58, 0.27, -0.17], G1, RIM, 0.045);
@@ -129,9 +131,9 @@ export const loose = (d: Draw, what: string, t: number, bagged = false) => { con
 /** Where it stands, from the floor to the bottom of it. */
 export const shelf = (what: string) => TOP[piece(what).on];
 /** Which of them's which. What the Landlord wrote down, he wrote down three ways. */
-export const nameOf = (w: World, i: number) => { const g = w.lv.goal; return g?.k === 'steal' ? g.what : ['ledger', 'tape', 'hard drive'][(i - (g?.proof ?? 0)) % 3]; };
+export const nameOf = (w: World, i: number) => { const g = w.lv.goal; return g?.k === 'courier' ? 'satchel' : g?.k === 'steal' ? g.what : ['ledger', 'tape', 'hard drive'][(i - (g?.proof ?? 0)) % 3]; };
 /** Is it something to be carried off? Not a bomb, and not a box on a wall. */
-export const prize = (w: World, i: number) => w.lv.goal?.k === 'steal' || i >= (w.lv.goal?.proof ?? 99);
+export const prize = (w: World, i: number) => w.lv.goal?.k === 'steal' || w.lv.goal?.k === 'courier' || i >= (w.lv.goal?.proof ?? 99);
 
 /** Round what matters: broken in four, and turning, so it doesn't look like part of the building. */
 function hoop(d: Draw, x: number, y: number, r: number, t: number, c: number, k: number) {
@@ -166,7 +168,7 @@ export class Swag {
   reset() { this.had = this.got = null; }
   /** `tall`: where his hat stops. `box`: the top of the one he's under. */
   draw(w: World, d: Drawn, p: Pose, f: number, Q: number, dt: number, time: number, tall: number, box: [number, number] | null, tint: number, alpha: number) {
-    const had = this.had; this.had = [...w.items]; w.items.forEach((on, i) => { if (on && prize(w, i) && !had?.[i]) this.got = { i, t: had ? 0 : 9, x: w.loot[i].x, y: w.loot[i].y - shelf(nameOf(w, i)) }; }); if (this.got && !w.items[this.got.i]) this.got = null; // or you wound it back
+    const had = this.had; this.had = [...w.items]; w.items.forEach((on, i) => { if (on && prize(w, i) && !had?.[i] && !w.courier?.law) this.got = { i, t: had ? 0 : 9, x: w.loot[i].x, y: w.loot[i].y - shelf(nameOf(w, i)) }; }); if (this.got && !w.items[this.got.i]) this.got = null; // or you wound it back
     const q = this.got; this.strap.clear(); this.thing.clear(); if (!(this.root.visible = !!q)) return; const what = nameOf(w, q!.i), it = piece(what), at = onHead(d, p, f, Q), V = onChest(d, f, Q); q!.t += dt; const k = clamp(q!.t / 0.75, 0, 1), body = Math.atan2(d.neck[0] - d.hip[0], d.hip[1] - d.neck[1]);
     let mid = -it.h / 2, size = Math.min(0.52, 0.46 / it.h), to = V(-0.33, 0.6), turn = body; if (it.wear === 'head') { const a = at(0, tall), b = at(0, tall + 0.3); mid = -0.17; size = 0.43; to = a; turn = Math.atan2(b[0] - a[0], a[1] - b[1]); if (box) { to = [box[0], box[1]]; turn = 0; } } else if (it.wear === 'face') { const a = at(0, 0), b = at(0, 0.3); mid = -0.53; size = 0.46; to = at(0.01, 0); turn = Math.atan2(b[0] - a[0], a[1] - b[1]); } else if (it.wear === 'neck') { mid = -0.5; size = 0.62; to = V(0.03, 0.93); } else if (it.bag) mid = -0.36; const rear = behind(p); if (rear) { turn = 0; if (it.wear === 'face') { this.root.visible = false; return; } if (!it.wear) to = [(d.neck[0] + d.hip[0]) / 2, (d.neck[1] + d.hip[1]) / 2]; }
     if (box && it.wear !== 'head' && k >= 1) { this.root.visible = false; return; } const G = this.thing, up: [number, number] = [d.head[0], d.head[1] - 0.75 * S], u = k < 0.5 ? 1 - (1 - k * 2) ** 3 : ((k - 0.5) * 2) ** 2.2, from = k < 0.5 ? [q!.x * S, (q!.y + mid) * S] : up, end = k < 0.5 ? up : to, big = (size * Q) / S;

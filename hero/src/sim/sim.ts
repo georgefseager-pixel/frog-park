@@ -139,7 +139,7 @@ export function newWorld(lv: Level, kit: PowerId[] = [], ups: string[] = FULL, c
     lights: lv.rooms.map((r) => r.on),
     stats: { leaps: 0, plunge: 0, spotted: 0, shots: 0, noise: 0, glass: 0, fired: 0, oops: 0, walls: 0, volts: 0, flown: 0, voices: 0, disarmed: 0, thrown: 0, burnt: 0, shattered: 0, rammed: 0, crushed: 0, soaked: 0, mown: 0, returned: 0, friendly: 0, untied: 0, ported: 0, bounced: 0, far: 0, executed: 0, brawl: 0, burst: 0, puppets: 0, copDown: 0, copKill: 0, copLost: 0, copFreed: 0, police: 0, arrests: 0, felled: 0, pulled: 0, turned: 0, used: 0, zaps: 0, flurry: 0, hurtful: 0, outed: 0, smashed: 0 },
   };
-  if (lv.siege) { for (const g of w.guards) if (!g.cop) { g.st = 'away'; g.y = g.py = 900; } w.hostages[0].st = 'free'; } if (lv.lair) settleIn(w); w.crew = crew0(w); tail0(w); return w;
+  if (lv.siege) { for (const g of w.guards) if (!g.cop) { g.st = 'away'; g.y = g.py = 900; } w.hostages[0].st = 'free'; } if (lv.lair) settleIn(w); if (lv.parcel) w.guards[lv.parcel.id].bare = true; /* he's only got the one spare hand */ w.crew = crew0(w); tail0(w); return w;
 }
 
 export function cloneWorld(w: World): World {
