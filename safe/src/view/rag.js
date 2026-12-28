@@ -36,13 +36,13 @@ const face = (l, r, t, out) => { X.subVectors(l, r).normalize(); Y.addVectors(l,
 const stand = (y, z, out) => { Y.copy(y).normalize(); X.crossVectors(Y, z).normalize(); Z.crossVectors(X, Y); return out.setFromRotationMatrix(M.makeBasis(X, Y, Z)); };
 
 class Points {
-  constructor(ground) { this.g = ground; this.p = []; this.o = []; this.r = []; this.w = []; this.on = []; this.sticks = []; }
+  constructor(ground) { this.dead = 1; this.g = ground; this.p = []; this.o = []; this.r = []; this.w = []; this.on = []; this.sticks = []; }
   add(p, r, w = 1) { this.p.push(p.clone()); this.o.push(p.clone()); this.r.push(r); this.w.push(w); this.on.push(false); return this.p.length - 1; }
   // two points that stay `len` apart, or anywhere from lo to hi times it
   tie(a, b, len, lo = 1, hi = 1, k = 1) { this.sticks.push([a, b, len * lo, len * hi, k]); }
   push(i, x, y, z) { this.o[i].x -= x * H; this.o[i].y -= y * H; this.o[i].z -= z * H; }
   step(G, drag = 0.997) {
-    const { p, o, w } = this; for (let i = 0; i < p.length; i++) { const a = p[i], b = o[i], f = this.on[i] ? this.grip?.[i] ?? 0.72 : drag, x = (a.x - b.x) * f, y = (a.y - b.y) * drag, z = (a.z - b.z) * f; const m = Math.min(1, 7.5 * H / (Math.hypot(x, y, z) || 1)); b.copy(a); a.x += x * m; a.y += y * m - G * H * H; a.z += z * m; }
+    const { p, o, w } = this; for (let i = 0; i < p.length; i++) { const a = p[i], b = o[i], f = this.on[i] ? this.grip?.[i] ?? 0.72 : drag, x = (a.x - b.x) * f, y = (a.y - b.y) * (a.y > b.y ? drag * this.dead : drag), z = (a.z - b.z) * f; const m = Math.min(1, 7.5 * H / (Math.hypot(x, y, z) || 1)); b.copy(a); a.x += x * m; a.y += y * m - G * H * H; a.z += z * m; }
     for (let n = 0; n < 7; n++) { for (const s of this.sticks) { const a = p[s[0]], b = p[s[1]], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.hypot(dx, dy, dz) || 1e-6, want = d < s[2] ? s[2] : d > s[3] ? s[3] : d; if (want === d) continue; const k = (d - want) / d * s[4] / (w[s[0]] + w[s[1]]), ka = k * w[s[0]], kb = k * w[s[1]]; a.x += dx * ka; a.y += dy * ka; a.z += dz * ka; b.x -= dx * kb; b.y -= dy * kb; b.z -= dz * kb; } this.also?.(); if (n > 3) for (let i = 0; i < p.length; i++) { B.copy(p[i]); const hit = this.g.stop(p[i], this.r[i]); this.soak(i, A.subVectors(p[i], B)); this.on[i] = n > 4 ? this.on[i] || hit : hit; }
       if (n > 3 && this.mids) for (const [i, j, r] of this.mids) { const a = p[i], b = p[j]; A.addVectors(a, b).multiplyScalar(0.5); B.copy(A); this.g.stop(A, r); A.sub(B); a.add(A); b.add(A); this.soak(i, A); this.soak(j, A); } }
   }
@@ -104,7 +104,8 @@ export class Rag {
     if (d.saucer) this.loose.push(new Loose(b.wingL, g, [[0, 0, -0.14], [0, 0, 0.14], [0.13, -0.02, 0]], 0.05, v3(rnd(0.6), 0, rnd(0.6)))); this.heart = [P.p[i.W].x, P.p[i.W].y, P.p[i.W].z]; if (now) { for (let k = 0; k < 230; k++) this.once(); this.t = 9; this.asleep = true; } this.put();
   }
   knees() { const P = this.P.p, i = this.i; face(P[i.hL], P[i.hR], P[i.W], q0); const f = C.set(0, 0, 1).applyQuaternion(q0), side = Z.set(1, 0, 0).applyQuaternion(q0); for (const e of ['L', 'R']) { const h = P[i['h' + e]], k = P[i['k' + e]], a = P[i['a' + e]]; A.addVectors(h, a).multiplyScalar(0.5); B.subVectors(k, A); const on = B.dot(f); if (on < 0.02) { k.addScaledVector(f, (0.02 - on) * 0.4); a.addScaledVector(f, -(0.02 - on) * 0.2); h.addScaledVector(f, -(0.02 - on) * 0.1); } const t = P[i['t' + e]]; if (t) { const out = A.subVectors(t, a).dot(side), over = Math.abs(out) - 0.05; if (over > 0) { t.addScaledVector(side, -Math.sign(out) * over * 0.5); a.addScaledVector(side, Math.sign(out) * over * 0.2); } } } }
-  once() { const k = this.tone ? Math.max(0, 1 - this.t / this.tone) : 0; if (this.held) { this.held.forEach((s, n) => { s[4] = (n < 2 ? 0.5 : 0.3) * k; }); if (!k) { const h = new Set(this.held); this.P.sticks = this.P.sticks.filter(s => !h.has(s)); this.held = null; } } const drag = this.t < 1.3 ? 0.997 : this.t < 2.2 ? 0.98 : 0.9; this.P.step(10, drag); for (const l of this.loose) l.P.step(9, drag); this.t += H; }
+  once() { const k = this.tone ? Math.max(0, 1 - this.t / this.tone) : 0; if (this.held) { this.held.forEach((s, n) => { s[4] = (n < 2 ? 0.5 : 0.3) * k; }); if (!k) { const h = new Set(this.held); this.P.sticks = this.P.sticks.filter(s => !h.has(s)); this.held = null; } } const drag = this.t < 1.3 ? 0.997 : this.t < 2.2 ? 0.98 : 0.9; this.P.dead = this.t < 0.3 ? 1 : 0.75; this.P.step(10, drag);   // (once they've gone, nothing in them pushes back up)
+    for (const l of this.loose) l.P.step(9, drag); this.t += H; }
   // what they were lying on has gone
   wake(lens) { const g = this.g = new Ground(lens, this.heart[0], this.g.y, this.heart[2]); for (const P of [this.P, ...this.loose.map(l => l.P)]) { P.g = g; P.p.forEach((p, i) => P.o[i].copy(p)); } this.asleep = false; this.t = Math.min(this.t, 0.4); }
   tick(dt) {
