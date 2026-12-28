@@ -39,7 +39,7 @@ async function tell() {
   const again = B.told; B.told = true; B.at = 0; saveStory(); if (again && oldRun()) toTitle(); else fresh(again ? {} : { first: ['rabbit', 'lizard', 'frog', 'doctor'] });
 }
 async function lesson(k) {
-  const C = CALLS[k], L = { ...C.level(), won: C.won }, t = performance.now(); snd.siren(); await show(L.name, C.name); screens.close(); clear('done'); build(L); return new Promise(done => { const F = Fight.begin(L, seed(), C.who); begin(F, new Guide(C, me()), async f => { if (game) game.busy = true; await tale.sheet(C.doomed ? 'slow' : ''); clear('done'); done(f); }); setTimeout(() => cover.classList.add('off'), Math.max(0, 1300 - (performance.now() - t))); });
+  const C = CALLS[k], L = { ...C.level(), won: C.won }, t = performance.now(); snd.siren(); await show(L.name, C.name); screens.close(); clear('done'); build(L); await soon(15); return new Promise(done => { const F = Fight.begin(L, seed(), C.who); begin(F, new Guide(C, me()), async f => { if (game) game.busy = true; await tale.sheet(C.doomed ? 'slow' : ''); clear('done'); done(f); }); setTimeout(() => cover.classList.add('off'), Math.max(0, 1300 - (performance.now() - t))); });
 }
 // ---- after a run: Grub takes you back ----
 const pickOne = (list, key) => { let n; do { n = Math.floor(Math.random() * list.length); } while (list.length > 1 && n === B.said[key]); B.said[key] = n; saveStory(); return list[n]; };
@@ -71,10 +71,11 @@ async function lost(state) { clear('done'); const yes = canUndo() && await tale.
 async function undo() { const t = turns()[0]; R.s.undos--; saveRun(); t.rng = (t.rng ^ (Math.random() * 4e9)) >>> 0 || 1; write('safe/turns', [t]); write('safe/fight', t); game?.dispose(); game = null; await tale.undo(); deploy(t, true); }
 
 // ---- into the street ----
+let figures; const soon = secs => Promise.race([figures, new Promise(r => setTimeout(r, secs * 1000))]);   // the people. Nobody goes out until they've arrived, unless it's taking too long, and then they're made of blocks
 const cover = $('cover'), show = (a, b) => { cover.querySelector('b').textContent = a; $('note').textContent = b; cover.classList.remove('off'); return new Promise(r => setTimeout(r, 60)); };
 function build(L) { if (stage.level === L) return; city = buildCity(L); stage.setLevel(L, city); }
 async function deploy(state, quick) {
-  const L = R.level(), t = performance.now() - (quick ? 900 : 0); if (state?.v !== 2 || state.job?.seed !== R.s.job.seed) state = null; if (!state) { snd.siren(); localStorage.removeItem('safe/turns'); } await show(L.name, `${DISTRICTS[R.s.job.district].name}, night ${R.s.night}`); screens.close(); clear('done'); build(L);
+  const L = R.level(), t = performance.now() - (quick ? 900 : 0); if (state?.v !== 2 || state.job?.seed !== R.s.job.seed) state = null; if (!state) { snd.siren(); localStorage.removeItem('safe/turns'); } await show(L.name, `${DISTRICTS[R.s.job.district].name}, night ${R.s.night}`); screens.close(); clear('done'); build(L); await soon(15);
   const F = state ? new Fight(L, state) : R.start(); saveRun(); begin(F); await new Promise(r => setTimeout(r, Math.max(0, 1100 - (performance.now() - t)))); cover.classList.add('off');
 }
 function begin(F, guide, done) { game?.dispose(); screens.close(); attract = false; paused = false; document.body.className = 'fight'; Object.assign(stage.goal, { tilt: 0.92, yaw: 0.42 }); game = new Game({ stage, city, fight: F, hud, snd, keep, guide, me: me(), heard: read('safe/heard') || [], hear: h => write('safe/heard', h), info: R ? R.news() : {}, over: f => { if (f.s.over !== 'win') snd.lose(); else if (!f.level.won) snd.win(); if (done) return done(f); if (!R) return toTitle(); onward(); } }); game.undo = canUndo; game.pass = done && (() => done()); window.game = game; sizeUp(); game.start(); }
@@ -103,7 +104,7 @@ function frame(now) { requestAnimationFrame(frame); if (!ready) return; if (scre
 async function load() {
   const note = $('note'); try {
     await Promise.all(['700 20px "Barlow Condensed"', '600 20px "Barlow Condensed"', '500 20px "Barlow Condensed"', '20px "Saira Stencil One"'].map(f => document.fonts.load(f).catch(() => {}))); note.textContent = 'Building the street'; await new Promise(r => setTimeout(r, 30));
-    stage = new Stage(canvas); stage.thunder = () => { if (game) snd.thunder(); }; build(STREET); Object.assign(stage.view, { x: 9.5, z: 15, dist: 46, tilt: 0.55 }); await Promise.race([Promise.all([looks(), models()]), new Promise(r => setTimeout(r, 3000))]); ready = true; last = performance.now(); requestAnimationFrame(frame); toTitle(); cover.classList.add('off'); fetchPictures();
+    stage = new Stage(canvas); stage.thunder = () => { if (game) snd.thunder(); }; build(STREET); Object.assign(stage.view, { x: 9.5, z: 15, dist: 46, tilt: 0.55 }); figures = Promise.all([looks(), models()]); await soon(3); ready = true; last = performance.now(); requestAnimationFrame(frame); toTitle(); cover.classList.add('off'); fetchPictures();
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload(); });
   } catch (e) { console.error(e); note.textContent = "This phone's browser couldn't start the 3D view. Reload the page to try again. (" + (e.message || e) + ')'; }
 }

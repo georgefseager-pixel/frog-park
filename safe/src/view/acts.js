@@ -17,7 +17,7 @@ export const ACTS = {
   aimFrom(e, name) { const a = this.of(e.id), S = [a.x, a.y, a.z], label = [SQUAD[a.kind].callsign, name]; this.lens.flip = Math.random() < 0.5 ? 1 : -1; return { a, S, label, big: a.kind === 'lizard' ? 1.14 : 1, head: { S: [S[0], S[1] + 1, S[2]] } }; },
 
   // ---- blades ----
-  arm(a, on) { a.rig.bone.wingR.scale.setScalar(on ? 0.001 : 1); if (on) { if (!a.blade) { a.blade = PARTS.blade(); a.blade.rotation.x = Math.PI / 2 - 0.25; a.blade.position.set(0, -0.3, 0.02); a.rig.bone.foreR.add(a.blade); } a.blade.visible = true; } else if (a.blade) a.blade.visible = false; },
+  arm(a, on) { a.rig.bone.wingR.scale.setScalar(on ? 0.001 : 1); if (on) { if (!a.blade) { a.blade = PARTS.blade(); const f = a.rig.fit; a.blade.rotation.x = Math.PI / 2 - 0.25; a.blade.position.set(0, f ? 0 : -0.3, 0.02); (f ? f.fistR : a.rig.bone.foreR).add(a.blade); } a.blade.visible = true; } else if (a.blade) a.blade.visible = false; },
   async on_cut(e) {
     const a = this.of(e.from), t = this.of(e.to), L = this.lens, S = [a.x, a.y, a.z], P = [t.x, t.y, t.z], d = Math.hypot(P[0] - S[0], P[2] - S[2]) || 1, th = this.tall(t), pts = { S: [S[0], S[1] + 1, S[2]], T: [P[0], P[1] + th * 0.6, P[2]] }, label = [SQUAD[a.kind].callsign, e.guard ? 'Guard' : 'Lunge'], r = a.rig; a.aimAt(t.x, t.z); t.aimAt(a.x, a.z); t.push = [(t.x - a.x) / d, (t.z - a.z) / d]; this.show(t, true);
     L.flip = Math.random() < 0.5 ? 1 : -1; const both = L.both(S, P, th).map(s => ({ ...s, at: s.at.map((v, i) => i === 1 ? v : v + (pts.S[i] + pts.T[i]) / 2 * 0 ) })), shot = this.film([...both, ...L.hit(S, P, th, this.size(t))], pts, [a, t], label, [t]); if (!shot) { if (this.filmed) await this.cutBack(0); await this.cam((a.x + t.x) / 2, (a.z + t.z) / 2, { slack: 1.5, dist: 13 }); }
