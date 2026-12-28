@@ -16,7 +16,7 @@ const GUNS = {   // each points along +z, held at [right hand, left hand]
 };
 
 const HOLDS = { rabbit: 'shotgun', frog: 'rifle', wasp: 'pistol', shark: 'carbine', alien: 'smg', ghost: 'launcher', lizard: 'lmg', doctor: 'compact' };   // the painted ones, from tools/model/guns.py
-const AIMS = { rabbit: { drop: 0.04 }, frog: {}, wasp: {}, shark: { drop: 0.02 }, alien: { drop: 0.03, cheek: 0.14 }, ghost: { drop: 0.05 }, lizard: { drop: 0.2, cheek: 0.16 }, doctor: { drop: 0.06, cheek: 0.15 } }; for (const k in AIMS) AIMS[k] = { eye: 0.17, cheek: 0.13, drop: 0, ...AIMS[k] };   // eye: how far their eyes are above the neck. cheek: how far to the side of them the gun goes. drop: how far below the eye the sights end up
+const AIMS = { rabbit: { drop: 0.04 }, frog: {}, wasp: {}, shark: { drop: 0.02 }, alien: { drop: 0.03, cheek: 0.14 }, ghost: { drop: 0.05 }, lizard: { drop: 0.2, cheek: 0.16, look: 'calm' }, doctor: { drop: 0.06, cheek: 0.15 } }; for (const k in AIMS) AIMS[k] = { eye: 0.17, cheek: 0.13, drop: 0, ...AIMS[k] };   // look: which face they aim with, if it isn't one eye shut (his fringe covers the open one). eye: how far their eyes are above the neck. cheek: how far to the side of them the gun goes. drop: how far below the eye the sights end up
 
 export const TRIM = {
   rabbit: { suit: '#403b48', cloth: '#514b59', plate: '#6f6773', edge: '#d3202f', strap: '#1f1b22', knuckle: '#a39ba1', steel: '#b9b0b4', fist: 1.22 },
