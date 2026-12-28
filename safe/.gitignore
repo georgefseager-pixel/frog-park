@@ -12,3 +12,4 @@
 /art/models/[a-z]*.json
 !/art/models/*-joints.json
 !/art/models/*-cam.json
+__pycache__/

@@ -8,7 +8,7 @@ WHO = {
   'robin': dict(sees=dict(suit=['#3f3c42', '#5a575e', '#29272b'], pink=['#ec86ac', '#b85a80', '#f6b0cc'], skin=['#f6cdbd', '#d89a86'], metal=['#9a9096']), face=[502, 165, 108], colours=dict(suit='#484754', pink='#f08fb4', skin='#f6cdba', metal='#8d8a98', white='#f4f0f2'), only=dict(skin=head(.24), white=lambda p, _: p[:, 1] < .24)),
   'jensen': dict(sees=dict(suit=['#38353a', '#504d53', '#242226'], violet=['#62349a', '#3e1f66', '#7a48b4'], bright=['#8440d8'], deep=['#3c2c58'], skin=['#dd9a70', '#9a6040']), face=[484, 135, 122], colours=dict(suit='#424049', violet='#6a3aa4', bright='#8f4be4', deep='#48356a', skin='#cf8a5e', white='#f0ecf0', metal='#aaa8b2'), only=dict(skin=head(.24), white=lambda p, _: (p[:, 1] < .24) | (p[:, 1] < .31))),
   'gregor': dict(sees=dict(suit=['#3f3b42', '#57535a', '#29272c'], blue=['#1f3fb4', '#12267a', '#2c54d0'], edge=['#4a90ee', '#3470c4'], purple=['#8a45c0', '#5a2888'], mint=['#9ce0b4'], skin=['#f0b89c', '#b87c60']), face=[466, 92, 100], colours=dict(suit='#474650', blue='#2344bd', edge='#4f97f0', purple='#8f49c8', mint='#9ce2b6', skin='#efb594', metal='#a8a6b0', white='#eff0f4'), only=dict(skin=head(.3), purple=lambda p, _: (p[:, 1] > .2), mint=lambda p, _: p[:, 1] < .36)),
-  'willow': dict(sees=dict(suit=['#5c5a60', '#38363c', '#77757b'], white=['#ecebec', '#c4c3c6'], peach=['#f0b094', '#d08e72'], hair=['#5c3224', '#3a1e14', '#7a4a36'], skin=['#f6c8b0', '#d8a48a'], metal=['#8e8c92']), face=[470, 150, 124], colours=dict(suit='#5a5a66', white='#eeeef0', peach='#f2b398', hair='#63392a', skin='#f4c4a6', yellow='#eeb030', metal='#92929c', red='#e8626a'), only=dict(hair=head(.24), skin=head(.23), yellow=head(.37), red=head(.37))),
+  'willow': dict(sees=dict(suit=['#5c5a60', '#38363c', '#77757b'], white=['#ecebec', '#c4c3c6'], peach=['#f0b094', '#d08e72'], hair=['#5c3224', '#3a1e14', '#7a4a36'], skin=['#f6c8b0', '#d8a48a'], metal=['#8e8c92']), face=[470, 150, 124], colours=dict(suit='#5a5a66', white='#e6e6ea', peach='#f2b398', hair='#63392a', skin='#f4c4a6', yellow='#eeb030', metal='#92929c', red='#e8626a'), only=dict(hair=head(.24), skin=head(.23), yellow=head(.37), red=head(.37))),
 }
 
 I = lambda E, n: E.names.index(n)
@@ -75,7 +75,8 @@ def jensen_p(E):
     E.set((ax < .046) & (y > .318) & (y < .378) & (z > .03) & (z < .072) & (E.fn[:, 2] > .25) & (L != n('hair')) & ~((x < .0) & (z > .066)), 'skin')
     for q in ([(.0, .388), (.02, .378), (.045, .387), (.063, .374), (.059, .358), (.035, .350), (.016, .358)], [(-.014, .449), (.012, .437), (.035, .421), (.041, .409), (.02, .396), (.003, .42)]): E.set(E.lasso('l', q, E.fc) & (L != n('skin')), 'bright')
     E.set((r0 < .043) & (y > .2535) & (y < .287) & (z < .05), 'skin')
-def jensen_s(E): pass
+def jensen_s(E):
+    p = E.pos; h = E.cls == I(E, 'hair'); t = np.maximum(np.clip((-.050 - p[:, 0]) / .024, 0, 1), np.clip((p[:, 0] - .070) / .02, 0, 1)) * (p[:, 1] > .335) * (p[:, 2] > -.02); t = np.maximum(t, np.clip((-.066 - p[:, 0]) / .014, 0, 1) * (p[:, 2] > .02) * (p[:, 1] > .31)); m = h & (t > 0); t = t[m, None]; t = t * t * (3 - 2 * t); E.colour[m] = np.array([63, 54, 56.]) * (1 - t) + np.array([214, 70, 134.]) * t
 WHO['jensen'].update(pieces=jensen_p, spots=jensen_s)
 
 def gregor_p(E):
@@ -97,6 +98,34 @@ WHO['willow'].update(pieces=willow_p, spots=willow_s); WHO['willow']['colours'][
 # ---- exact corrections, by patch: pats(E, a list of points on them) ----
 def pt(E, name, *pts, view='f'):
     for q in pts: f = E.at(view, *q); f >= 0 and E.set(E.pat == E.pat[f], name)
+def within(E, box, share=.75):   # whole patches that lie (nearly) all inside box
+    w = np.bincount(E.pat, E.area * box) / np.maximum(np.bincount(E.pat, E.area), 1e-12); return w[E.pat] > share
+def armour(E, body, edge, width, *spots, deg=30, lip=7, reach=.011, rivet='metal', big=.0046):   # plates. Each spot (view, x, y, [deg], [box]) is somewhere on the flat of one: it gets the flat, the walls down to the crease round it, an even edge, and its rivets
+    from scipy.spatial import cKDTree; from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; tops, walls = [], []; nf = len(E.F)
+    for group in spots:      # a list of spots is one plate with a fold in it
+        group = group if isinstance(group, list) else [group]; q = group[0]; v, x, y = q[:3]; box = q[4] if len(q) > 4 else None; top = np.zeros(nf, bool)
+        for g in group: top |= E.bucket(*g[:3], deg=g[3] if len(g) > 3 else deg, box=box)
+        if not top.any(): continue
+        ti = np.where(top)[0]; tr = cKDTree(np.vstack([E.fc[ti]] + [E.V[E.F[ti, k]] for k in range(3)])); far, near_i = tr.query(E.fc); own = ti[near_i % len(ti)]; h = ((E.fc - E.fc[own]) * E.fn[own]).sum(1); bump = ~top & (far < .012) & (h > .0003); k = np.where(bump)[0]
+        same = bump[E.a] & bump[E.b]; cc = connected_components(coo_matrix((np.ones(same.sum()), (E.a[same], E.b[same])), shape=(nf, nf)), directed=False)[1]
+        for c in np.unique(cc[k]):
+            m = cc == c; P = E.V[E.F[m]].reshape(-1, 3)
+            ea, eb = m[E.a] & ~m[E.b], m[E.b] & ~m[E.a]; out = np.r_[top[E.b[ea]], top[E.a[eb]]]
+            if np.linalg.norm(np.ptp(P, 0)) < .026 and len(out) and out.mean() > .6: top |= m; g = k[cc[k] == c]; g = g[h[g].argmax()]; rivet and h[g] > .0009 and E.studs.append((E.fc[g], E.fn[own[g]], big, rivet))
+        o = E.outline(top); edge_ = cKDTree(E.along(o[0][0])); d0 = edge_.query(E.fc)[0]
+        for es, L in o[1:]:      # dents and leftovers inside the plate belong to it
+            if L < .4 * o[0][1]: p = E.along(es); c = p.mean(0); rd = np.linalg.norm(p - c, axis=1).max(); top |= ~top & (np.linalg.norm(E.fc - c, axis=1) < rd * 1.05) & (cKDTree(p).query(E.fc)[0] < d0 + .002)
+        dv = edge_.query(E.V)[0]; wall = np.any([E.bucket(*g[:3], deg=lip, lip=1, box=box) for g in group], 0) & ~top & (dv[E.F].max(1) < reach * 1.35) & (h < .001); tops.append(top); walls.append(wall); print('  plate', q[:3], 'flat', top.sum(), f'{E.area[top].sum() * 1e4:.1f}', 'walls', wall.sum(), 'holes', len(o) - 1, E.fc[top].min(0).round(3), E.fc[top].max(0).round(3))
+    for w in walls: E.set(w, edge or body)
+    for t in tops: E.set(t, body); edge and E.rims.append((t, width, edge))
+    return tops
+def mirror(E, sel, x0):   # copy what the other side is made of. sel: the faces that get it
+    from scipy.spatial import cKDTree; q = E.fc[sel].copy(); q[:, 0] = 2 * x0 - q[:, 0]; n = E.fn[sel] * [-1, 1, 1]; d, i = cKDTree(np.hstack([E.fc, E.fn * .01])).query(np.hstack([q, n * .01])); l = E.lab[i].copy(); [E.set(np.isin(np.arange(len(E.lab)), np.where(sel)[0][l == k]), E.names[k]) for k in np.unique(l)]
+def twin(E, sel, x0=0., flip=False):   # texel by texel, the side sel(p) is true for is made the same as the other one, seen in a mirror
+    from scipy.spatial import cKDTree; p = E.pos * [-1, 1, 1] + [2 * x0, 0, 0]; b = E.prt == E.main; to = np.where(b & sel(E.pos))[0]; fr = np.where(b & sel(p))[0]; k = .02
+    near = E.cls[fr[cKDTree(np.hstack([p[fr], E.nor[fr] * [-k, k, k]])).query(np.hstack([E.pos[to], E.nor[to] * k]), k=7, workers=4)[1]]]; n = len(E.names); votes = np.stack([(near == i).sum(1) for i in range(n)], 1); E.cls[to] = votes.argmax(1)
+def ring(E, lo, hi, name, sel=None, axis=0):   # a band straight round an arm (axis 0) or a leg (axis 1)
+    p = E.pos[:, axis]; m = (p > lo) & (p < hi); E.paint(m if sel is None else m & sel, name)
 def ids(E, name, *k): E.set(np.isin(E.pat, k), name)
 def studs(E, name='metal', size=.022):   # rivets are little separate pieces
     for p in range(E.part.max() + 1):
@@ -105,22 +134,26 @@ def studs(E, name='metal', size=.022):   # rivets are little separate pieces
 
 def beatrix_f(E):
     x, y, z = E.fc.T; ids(E, 'skin', 43, 7, 61); E.bucket('f', .022, .2475, 'skin', box=(-.04, .04, .22, .265, -.04, .07), deg=40); E.bucket('b', 0, .25, 'skin', box=(-.04, .04, .22, .262, -.04, .07), deg=35)
-    k = (np.hypot(x, z - .012) > .0375) & (y < .25) & (y > .2) & (E.lab == I(E, 'skin')); E.set(k, 'suit'); E.set((np.abs(x) < .05) & (y > .24) & (y < .30) & (z > .05) & np.isin(E.lab, [I(E, 'yellow'), I(E, 'suit')]) & (y > .27), 'skin')
+    E.bucket('l', .015, .2475, 'skin', box=(-.04, .04, .22, .262, -.04, .05), deg=40); k = (np.hypot(x, z - .012) > .0345) & (y < .2475) & (y > .2) & (E.lab == I(E, 'skin')) & (z < .045) & (E.fn[:, 1] > -.3); E.set(k, 'suit'); E.crumbs(9e-5, where=(np.abs(x) < .05) & (y > .28) & (y < .33) & (z > .045)); E.set((np.abs(x) < .05) & (y > .24) & (y < .30) & (z > .05) & np.isin(E.lab, [I(E, 'yellow'), I(E, 'suit')]) & (y > .27), 'skin')
 WHO['beatrix']['fix'] = beatrix_f
 
 def robin_f(E):
-    x, y, z = E.fc.T; dx = x - .018; ids(E, 'skin', 18, 149, 119, 349, 156, 622, 1649, 350, 836, 224, 1041, 1638, 19, 20, 1521, 459, 409, 161, 1160)
+    x, y, z = E.fc.T; dx = x - .018; ad = np.abs(dx); hd = E.part == E.part[E.at('f', .018, .42)]; helm = E.pat == E.pat[E.at('b', .018, .40)]; ridge = E.pat == E.pat[E.at('f', .018, .385)]
+    disc = within(E, ((np.hypot(z - .0165, y - .349) < .037) | (np.hypot(z - .024, y - .306) < .032)) & (ad > .052)); arm = within(E, (z < .0) & (z > -.07) & (y > .320) & (y < .37) & (ad > .05), .8); stalk = within(E, (y > .368) & (np.abs(z) < .024) & (ad > .055) & (y < .452)); hook = within(E, (y > .342) & (y < .388) & (z > .03) & (z < .066) & (ad > .044), .9)
+    E.set(hd & (y > .225) & (E.lab != I(E, 'skin')), 'pink'); E.set(hd & ~helm & (disc | arm | stalk | ridge | hook), 'suit')
+    ids(E, 'skin', 18, 149, 119, 349, 156, 622, 1649, 350, 836, 224, 1041, 1638, 19, 20, 1521, 459, 409, 161, 1160)
     E.set((np.abs(dx) < .036) & (y > .24) & (y < .272) & (z > -.01) & (np.hypot(dx, z - .01) < .047) & (E.fn[:, 1] < .2) & (E.lab != I(E, 'suit')), 'skin')
 WHO['robin']['fix'] = robin_f
 
 def doug_f(E):
-    x, y, z = E.fc.T; ax = np.abs(x); ids(E, 'skin', 28); ids(E, 'hair', 133, 698, 697, 2233, 263, 1355, 208, 793, 46, 2551, 166, 165, 167, 1757, 1974)
-    E.set((ax < .05) & (y > .255) & (y < .318) & (z > -.01) & np.isin(E.lab, [I(E, 'hair'), I(E, 'steel'), I(E, 'suit')]) & ~np.isin(E.pat, [166, 165, 167, 793, 46]), 'skin'); E.set((y > .27) & (y < .312) & (ax > .035) & (ax < .056) & (z > -.02) & (z < .06) & ~np.isin(E.pat, [166, 165, 167, 793, 46]) & (E.lab == I(E, 'steel')), 'skin')
+    x, y, z = E.fc.T; ax = np.abs(x); fr = [(-.0197, .3543), (-.005, .349), (-.0083, .3557), (-.007, .361), (-.0137, .3483), (.0077, .357), (-.037, .347), (-.0297, .3463), (.045, .3357), (.0397, .323), (.0403, .3377), (.017, .3543)]; pt(E, 'skin', (.0177, .3297)); pt(E, 'hair', *fr); side = np.isin(E.pat, [E.pat[E.at('f', *q)] for q in fr[6:11]])
+    E.set((ax < .05) & (y > .255) & (y < .318) & (z > -.01) & np.isin(E.lab, [I(E, 'hair'), I(E, 'steel'), I(E, 'suit')]) & ~side, 'skin'); E.set((y > .27) & (y < .312) & (ax > .035) & (ax < .056) & (z > -.02) & (z < .06) & ~side & (E.lab == I(E, 'steel')), 'skin')
 WHO['doug']['fix'] = doug_f
 
 def jensen_f(E):
     x, y, z = E.fc.T; ids(E, 'skin', 118, 48, 192, 430, 480, 577, 909, 168, 290); ids(E, 'suit', 69)
-    E.set((y > .30) & (y < .345) & (np.abs(x) < .1) & (E.lab == I(E, 'skin')) & (np.abs(x) > .078), 'hair')
+    E.set((y > .30) & (y < .345) & (np.abs(x) < .1) & (E.lab == I(E, 'skin')) & (np.abs(x) > .078), 'hair'); E.set((np.hypot(x, z) < .043) & (y > .2545) & (y < .287) & (z < .05), 'skin')
+    E.set((E.lab == I(E, 'bright')) & (y > .34) & (x < -.03) & (z > -.02), 'hair')
 WHO['jensen']['fix'] = jensen_f
 
 def gregor_f(E):
@@ -130,6 +163,182 @@ def gregor_f(E):
 WHO['gregor']['fix'] = gregor_f
 
 def willow_f(E):
-    x, y, z = E.fc.T; ax = np.abs(x); ids(E, 'skin', 41); E.set((x > .055) & (x < .09) & (y > .334) & (y < .366) & (z > -.012) & (z < .062) & (E.part == 0) & (E.fn[:, 0] > -2), 'suit')
-    E.set((E.part == 0) & (y > .2) & (y < .285) & (ax < .062) & (z < .0) & (z > -.06) & np.isin(E.lab, [I(E, 'peach'), I(E, 'hair')]) & (np.hypot(x, z - .01) > .040) & (E.fn[:, 1] > -2) & ((y < .262) | (z < -.028)), 'white')
+    x, y, z = E.fc.T; ax = np.abs(x); ids(E, 'skin', 41); clip = within(E, (x > .045) & (y > .325) & (y < .372) & (z > -.02) & (z < .068), .85) & (E.part == 0); E.set((E.part == 0) & (x > .045) & (y > .325) & (y < .372) & (E.lab == I(E, 'suit')) & (x < .1), 'hair'); E.set(clip, 'suit')
+    E.set((E.part == 0) & (y > .2) & (y < .285) & (ax < .062) & (z < .0) & (z > -.06) & ((E.lab == I(E, 'peach')) | ((E.lab == I(E, 'hair')) & (y < .245))) & (np.hypot(x, z - .01) > .040) & (E.fn[:, 1] > -2) & ((y < .262) | (z < -.028)), 'white')
 WHO['willow']['fix'] = willow_f
+
+# ================= bodies =================
+def also(who, key, fn): old = WHO[who].get(key); WHO[who][key] = (lambda E: (old(E), fn(E))) if old else fn
+def curve(pts, mirror=None, k=10):   # a smooth closed line through some points. mirror: the points are one half, x about there
+    p = np.array(pts, float)
+    if mirror is not None: q = p[::-1].copy(); q[:, 0] = 2 * mirror - q[:, 0]; q = q[(np.abs(q[:, None] - p[None]).sum(-1) > 1e-4).all(1)]; p = np.vstack([p, q])
+    n = len(p); o = []
+    for i in range(n):
+        a, b, c, d = p[i - 1], p[i], p[(i + 1) % n], p[(i + 2) % n]
+        for t in np.linspace(0, 1, k, endpoint=False): o.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return np.array(o)
+def inset(poly, k): c = np.mean(poly, 0); return c + (np.array(poly, float) - c) * k
+def dot(E, v, x, y, r, name, sel=None):
+    a = np.linspace(0, 2 * np.pi, 24, endpoint=False); m = E.lasso(v, np.stack([x + r * np.cos(a), y + r * np.sin(a)], 1)); E.paint(m if sel is None else m & sel, name)
+def line(E, v, pts, w, name, sel=None):   # a stroke of that width along some points
+    from scipy.spatial import cKDTree; p = np.array(pts, float); q = np.vstack([p[i] + (p[i + 1] - p[i]) * np.linspace(0, 1, 60)[:, None] for i in range(len(p) - 1)]); P = E.pos; u = np.stack([P[:, 2] if v in 'rl' else P[:, 0], P[:, 2] if v in 'tu' else P[:, 1]], 1); m = cKDTree(q).query(u, distance_upper_bound=w / 2)[0] < w / 2; m[m] = E.visible(v, P[m]); E.paint(m if sel is None else m & sel, name)
+def hexagon(x, y, r, turn=0): a = np.radians(turn) + np.arange(6) * np.pi / 3; return np.stack([x + r * np.cos(a), y + r * np.sin(a)], 1)
+def frame(E, v, x, y, w, h, turn, name, t=.0042, fill=None, flat=.35):   # a buckle
+    c, s = np.cos(np.radians(turn)), np.sin(np.radians(turn)); R = lambda w, h: [(x + c * a * w / 2 - s * b * h / 2, y + s * a * w / 2 + c * b * h / 2) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; face = E.nor[:, {'f': 2, 'b': 2, 'r': 0, 'l': 0, 't': 1, 'u': 1}[v]] * (1 if v in 'frt' else -1) > flat; o, i = E.lasso(v, R(w, h)) & face, E.lasso(v, R(w - 2 * t, h - 2 * t)) & face; E.paint(o, name); E.paint(i, fill or 'suit')
+def solid(E, p, up=.03):   # the outside of a separate plate
+    m = E.part == p; c = E.V[E.F[m]].reshape(-1, 3); c = (c.min(0) + c.max(0)) / 2 - [0, up, 0]; return m & (((E.fc - c) * E.fn).sum(1) > 0)
+def iron(V, F, part, box, view=-1):   # Meshy put something there that isn't in the picture: press it flat, level with what's round it
+    from lib3 import raster; import cv2; x0, x1, y0, y1, zmin = box; k = 500; to = lambda P: np.stack([(P[:, 0] + .25) / .5 * k, (P[:, 1] + .1) / .5 * k], -1); D, J, _ = raster(to(V), V[:, 2] * view, F, k, k); m = J >= 0; Z = np.where(m, D, 0).astype(np.float32); gy, gx = np.mgrid[:k, :k]; X, Y = (gx + .5) / k * .5 - .25, (gy + .5) / k * .5 - .1; hole = (X > x0) & (X < x1) & (Y > y0) & (Y < y1); W = Z.copy(); W[hole & m] = np.mean(Z[cv2.dilate(hole.astype(np.uint8), np.ones((9, 9))).astype(bool) & ~hole & m])
+    for i in range(4000): A = (np.roll(W, 1, 0) + np.roll(W, -1, 0) + np.roll(W, 1, 1) + np.roll(W, -1, 1)) / 4; W = np.where(hole, A, W)
+    V = V.copy(); q = (V[:, 0] > x0) & (V[:, 0] < x1) & (V[:, 1] > y0) & (V[:, 1] < y1) & (V[:, 2] * view > zmin); p = to(V[q]); V[q, 2] = view * (cv2.remap(W.astype(np.float32), p[:, 0].astype(np.float32)[None], p[:, 1].astype(np.float32)[None], cv2.INTER_LINEAR)[0])
+    n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-15; gone = q[F].all(1) & (n[:, 2] * view < .25); print('ironed', q.sum(), 'folds out', gone.sum()); F = F[~gone]; us, iv = np.unique(F, return_inverse=True); return V[us], iv.reshape(-1, 3), part[us], np.zeros(len(F), int)
+
+# ---- robin ----
+def robin_f2(E):
+    x, y, z = E.fc.T; dx = x - .018; ad = np.abs(dx); b = E.part == E.main; pk = E.lab == I(E, 'pink'); E.set(b & (y > .09) & (y < .205) & (ad < .1) & pk, 'suit'); E.set(b & (y > .0) & (y < .08) & (ad < .06) & pk, 'suit')
+    for p in (3, 5):
+        m = E.part == p; c = E.V[E.F[m]].reshape(-1, 3).mean(0) - [0, .02, 0]; big = np.bincount(E.pat[m], E.area[m]).argmax(); lipp = [q for q in np.unique(E.pat[m]) if q != big and np.ptp(E.fc[E.pat == q], 0).max() > .035 and E.fc[E.pat == q][:, 1].mean() < E.fc[E.pat == big][:, 1].mean()]; E.set(m, 'suit'); dome = m & ~np.isin(E.pat, lipp) & (((E.fc - c) * E.fn).sum(1) > 0); E.set(dome, 'pink'); E.rims.append((dome, .0075, 'suit'))
+    th = (y > -.19) & (y < -.03) & (z > -.05); E.crumbs(4e-4, where=th & (dx < 0)); E.crumbs(4e-4, where=(y < -.18) & (y > -.25)); mirror(E, th & (dx > .012) & b, .018); E.set((y > -.394) & (y < -.364) & b & (E.lab == I(E, 'suit')) & (z > -.04) & (ad > .04) & within(E, (y > -.396) & (y < -.361)), 'pink')
+    E.set((ad < .029) & (y > -.022) & (y < .0165) & (z > .075) & b, 'metal')
+def robin_s2(E):
+    x, y, z = E.pos.T; b = E.prt == E.main; a = shield()
+    E.paint(E.lasso('f', curve([(.018, .199), (.05, .197), (.074, .188), (.0885, .168), (.0885, .146), (.080, .126), (.064, .112), (.040, .1125), (.018, .1145)], .018)) & b & (z > .02) & (E.nor[:, 2] > .05), 'pink')
+    E.paint(E.lasso('f', curve([(.018, .0565), (.040, .0595), (.056, .0585), (.0615, .047), (.054, .032), (.038, .0225), (.018, .0205)], .018)) & b, 'pink'); E.paint(E.lasso('b', curve([(.018, .1985), (.046, .1955), (.067, .185), (.081, .167), (.0825, .148), (.077, .128), (.064, .1135), (.043, .1075), (.018, .106)], .018)) & b & (E.nor[:, 2] < -.12) & (z < -.02), 'pink')
+    for v, X, Y in (('f', -.0285, .139), ('f', .0655, .139), ('f', -.014, .0445), ('f', .0505, .0445), ('f', -.0465, .2035), ('f', .090, .2095), ('b', -.032, .139), ('b', .0685, .139), ('b', .0995, .209), ('b', -.0575, .201)): dot(E, v, X, Y, .0046, 'metal')
+    E.decal('f', .1215, .2215, .036, a, turn=-14, sel=E.prt == E.part[E.at('f', .1215, .2215)]); E.decal('b', .018, .154, .044, a, sel=b)
+also('robin', 'fix', robin_f2); also('robin', 'spots', robin_s2)
+
+# ---- beatrix ----
+TOP, LOW = [(-.0199, .1669), (-.0128, .1819), (.0131, .1819), (.0255, .1688), (.0217, .1481), (.0045, .1406), (-.0169, .1519)], [(-.0439, .1388), (-.0206, .1526), (.0056, .1388), (.0038, .1181), (-.0083, .1061), (-.0308, .1076), (-.0439, .12)]
+def beatrix_f2(E):
+    x, y, z = E.fc.T; E.set((E.lab == I(E, 'white')) & (np.hypot(x - .0505, y - .160) > .0215), 'suit'); E.set((np.hypot(x - .0505, y - .160) < .0135) & (z > .05) & (E.fn[:, 2] > .3), 'white'); E.set((np.abs(x) < .0235) & (y > -.0065) & (y < .0215) & (z > .082), 'metal')
+def beatrix_s2(E):
+    x, y, z = E.pos.T; b = E.prt == E.main; f = z > .04
+    E.paint(b & (y > .03) & (y < .2) & (np.abs(x) < .065) & (E.cls == I(E, 'yellow')) & f, 'suit')
+    for h in (TOP, LOW): E.paint(E.inside((x, y), h) & (z > .055) & b, 'yellow'); E.paint(E.lasso('f', inset(h, .77)) & f, 'suit'); [dot(E, 'f', *q, .0017, 'metal') for q in inset(h, .58)[::2]]
+    for hx, hy in ((0, .152), (.0325, .1335), (-.0325, .1335)): h = hexagon(hx, hy, .0212); E.paint(E.inside((x, y), h) & b & (z < 0), 'yellow'); E.paint(E.lasso('b', inset(h, .78)) & (z < 0), 'suit'); [dot(E, 'b', *q, .0017, 'metal') for q in inset(h, .55)]
+    fl = b & (np.hypot(x - .0505, y - .160) < .021) & (z > .045); E.paint(fl & (E.cls == I(E, 'yellow')), 'white'); dot(E, 'f', .0498, .1595, .0062, 'yellow')
+    for v, X, Y, w, h, t in (('f', -.052, .1875, .020, .017, 20), ('f', .0525, .1875, .020, .017, -12), ('f', .0095, .0855, .024, .021, -36), ('f', -.0305, .0365, .021, .021, -14), ('b', .0545, .1965, .020, .017, -8), ('b', -.0500, .1965, .020, .017, 8)): frame(E, v, X, Y, w, h, t, 'metal')
+also('beatrix', 'fix', beatrix_f2); also('beatrix', 'spots', beatrix_s2)
+
+# ---- doug ----
+def doug_h(V, F, part): return iron(V, F, part, (-.047, .047, .086, .236, .05))
+def doug_f2(E):
+    x, y, z = E.fc.T; ax = np.abs(x); m0 = E.part == E.main
+    E.set((ax > .064) & (ax < .125) & (y > .085) & (y < .19) & (z > -.038) & (z < .048) & m0, 'suit'); E.set((ax > .074) & (y > .078) & (y < .118) & (z > -.02) & (z < .075) & m0, 'suit'); E.set((y < .0655) & (y > .0) & (z < -.02) & (ax < .09), 'suit'); E.set((y > .066) & (y < .10) & (ax < .075) & (z < -.05) & m0, 'steel'); E.set((y > .10) & (y < .23) & (ax < .083) & (z < -.05) & m0, 'steel')
+    for sx in (1, -1): E.bucket('b', .078 * sx, -.003, 'orange'); E.bucket('f', .0955 * sx, -.007, 'orange')
+    E.set((ax < .029) & (y > -.024) & (y < .0265) & (z > .09) & m0, 'steel')
+def doug_s2(E):
+    x, y, z = E.pos.T; b = E.prt == E.main; a = shield(); ax = np.abs(x); su, st = E.cls == I(E, 'suit'), E.cls == I(E, 'steel'); cuff = b & (y > .12) & (y < .235); E.paint(cuff & st & (ax > .15) & (ax < .2195), 'suit'); E.paint(cuff & su & (ax > .2195) & (ax < .245), 'steel'); E.paint(b & su & (z < -.045) & (y > .067) & (y < .23) & (ax < .1), 'steel'); E.paint(b & su & (z > .05) & (y > .098) & (y < .135) & (ax > .055), 'steel')
+    for s in (1, -1):
+        for q in ([(-.0813, .1718), (-.0394, .1500), (-.0394, .1444), (-.0799, .1639)], [(-.0862, .1575), (-.0412, .1350), (-.0412, .1290), (-.0855, .1500)], [(-.0900, .1406), (-.0450, .1180), (-.0450, .1120), (-.0880, .1330)]): E.paint(E.lasso('f', [(a_ * s, c) for a_, c in q]) & (z > .03), 'orange')
+        line(E, 'b', [(.050 * s, .222), (.0835 * s, .190), (.0835 * s, .148), (.052 * s, .101), (0, .101)] if s > 0 else [(-.050, .222), (-.0835, .190), (-.0835, .148), (-.052, .101), (0, .101)], .0085, 'orange', (z < -.02) & b); dot(E, 'f', .0835 * s - .0055, .3905, .0052, 'white')
+    line(E, 'b', [(-.05, .222), (.05, .222)], .0085, 'orange', (z < -.02) & b); E.paint(b & (np.abs(x) < .2185) & (np.abs(x) > .15) & (y > .12) & (y < .24) & (E.cls == I(E, 'steel')), 'suit')
+    E.decal('b', 0, .163, .052, a, sel=b); E.decal('f', .128, .2335, .046, a, turn=-10, sel=E.prt == E.part[E.at('f', .128, .2335)])
+WHO['doug']['shape'] = doug_h; also('doug', 'fix', doug_f2); also('doug', 'spots', doug_s2)
+def robin_s3(E):
+    q_ = E.pos; E.paint((np.abs(q_[:, 0] - .018) > .055) & (q_[:, 2] > -.009) & (q_[:, 2] < .007) & (q_[:, 1] > .365) & (q_[:, 1] < .42), 'suit')
+    from scipy.spatial import cKDTree; p = E.pos; mb = E.prt == E.main; th = mb & (p[:, 1] > -.19) & (p[:, 1] < -.025) & (p[:, 2] > -.06); L_, R_ = np.where(th & (p[:, 0] < .018))[0], np.where(th & (p[:, 0] >= .018))[0]; q = p[R_] * [-1, 1, 1] + [.036, 0, 0]; near = E.cls[L_[cKDTree(p[L_]).query(q, k=15, workers=4)[1]]]; pk = I(E, 'pink'); E.cls[R_] = np.where((near == pk).mean(1) > .5, pk, I(E, 'suit'))     # the right thigh is the left one seen in a mirror
+    leg = mb & (np.abs(p[:, 0] - .018) > .02); E.paint(leg & (p[:, 1] < -.34) & (p[:, 1] > -.41), 'suit'); E.paint(leg & (p[:, 1] < -.3655) & (p[:, 1] > -.3925), 'pink')
+    for s in (1, -1): X = .018 + s * .0645; E.paint(mb & (np.abs(p[:, 0] - X) < .045) & (p[:, 1] > -.25) & (p[:, 1] < -.178) & (p[:, 2] > .02), 'suit'); dot(E, 'f', X, -.2125, .0272, 'pink', mb)
+    b = E.prt == E.main; y = E.pos[:, 1]; arm = b & (y > .12) & (y < .22); ring(E, .15, .30, 'suit', arm); ring(E, .2065, .2645, 'pink', arm); E.paint(arm & (E.pos[:, 0] > -.1725) & (E.pos[:, 0] < -.1) & (E.cls == I(E, 'pink')) & (E.pat[E.fid] != E.pat[E.at('f', .018, .15)]) & (E.pos[:, 0] < -.09), 'suit'); w = arm & (E.pos[:, 0] < -.165) & (E.pos[:, 0] > -.215) & (E.cls == I(E, 'pink')); ring(E, -.215, -.15, 'suit', w & (E.pos[:, 0] > -.1725)); ring(E, -.21, -.1725, 'pink', arm & (E.lab[E.fid] == I(E, 'pink')))
+also('robin', 'spots', robin_s3); WHO['robin']['draw'] = lambda p: (p[:, 0] < .018) & (p[:, 1] > -.2) & (p[:, 1] < -.02)
+def beatrix_f3(E):
+    x, y, z = E.fc.T; yl = E.lab == I(E, 'yellow'); E.set(yl & (y > .13) & (x < -.07), 'suit'); E.set((E.lab == I(E, 'skin')) & (y < .2476) & (y > .2) & (z < -.004), 'suit'); E.set(yl & (y > -.21) & (y < -.095) & (x < -.01), 'suit'); E.set(yl & (np.abs(x) > .06) & (y > .18), 'suit')
+    from scipy.spatial import cKDTree
+    for s in (1, -1):   # the shoulder plates are a raised frame with a panel let into it, front and back
+        fr = np.zeros(len(x), bool)
+        for v, X, Y in (('f', .097, .1925), ('f', .072, .205), ('b', .097, .1925), ('b', .072, .205), ('f', .122, .205), ('b', .122, .205)): fr |= E.bucket(v, s * X, Y, deg=7, lip=1, box=(min(s * .063, s * .13), max(s * .063, s * .13), .18, .24, -.05, .06))
+        Q = E.V[E.F] * [s, 1, 1]; fr &= (Q[..., 0].min(1) > .056) & (Q[..., 1].min(1) > .1815) & (Q[..., 0].max(1) < .131); E.set(fr, 'yellow')
+    armour(E, 'suit', 'yellow', .0035, ('f', .097, .207), ('f', -.097, .207), ('b', .097, .207), ('b', -.097, .207), rivet=None); armour(E, 'suit', 'yellow', .0055, ('f', -.09, -.08), rivet=None)
+def beatrix_s3(E):
+    b = E.prt == E.main; x, y, z = E.pos.T; ax = np.abs(x); E.paint(b & (y > .12) & (y < .22) & (ax > .17), 'suit'); E.paint(b & (y < -.4085) & (E.cls == I(E, 'yellow')), 'suit'); E.paint(b & (x > 0) & (y > -.2) & (y < -.11) & (E.cls == I(E, 'yellow')), 'suit'); E.paint((ax < .0455) & (y > .25) & (y < .3135) & (z > .045) & (E.cls != I(E, 'skin')), 'skin'); E.paint((ax < .052) & (y > .29) & (y < .3225) & (z > .054) & (z < .0685) & (E.nor[:, 2] > -.2), 'skin')
+    for k, o in ((1, .0055), (-1, .0145)): h = np.array([(k * a, c + o) for a, c in ((.200, 0), (.2085, .0195), (.2455, .0155), (.2535, 0), (.2455, -.0155), (.2085, -.0195))]); E.paint(E.lasso('t', h) & b, 'yellow'); E.paint(E.lasso('t', inset(h, .74)) & b, 'suit'); [dot(E, 't', *q, .0017, 'metal') for q in inset(h, .52)[[1, 2, 4, 5]]]
+    s = E.cls == I(E, 'suit'); arm = b & s & (y > .12) & (y < .2) & (x < -.1); [ring(E, lo, hi, 'yellow', arm) for lo, hi in ((-.166, -.147), (-.135, -.116))]; leg = b & s & (x < -.015); [ring(E, lo, hi, 'yellow', leg & (z < .12), 1) for lo, hi in ((-.138, -.120), (-.168, -.150))]
+also('beatrix', 'fix', beatrix_f3); also('beatrix', 'spots', beatrix_s3)
+def doug_f3(E):
+    x, y, z = E.fc.T; ax = np.abs(x); m0 = E.part == E.main
+    for p in (2, 4): E.set(E.part == p, 'steel')
+    armour(E, 'steel', None, 0, rivet=None, *[(v, s * a, c, *k) for s in (1, -1) for v, a, c, *k in (('f', .10, -.10), ('b', .10, -.10), ('f', .083, -.225))]); E.set((ax > .218) & (ax < .275) & (y > .12) & (y < .23) & m0 & within(E, (ax > .216) & (ax < .277), .9) & (E.lab != I(E, 'orange')), 'steel')
+also('doug', 'fix', doug_f3)
+
+# ---- jensen ----
+def jensen_f2(E):
+    x, y, z = E.fc.T; E.set(within(E, (y > -.385) & (y < -.350)) & (np.abs(x) > .03), 'violet'); E.set((E.lab == I(E, 'violet')) & (y < -.381), 'suit'); ax = np.abs(x); m0 = E.part == E.main; dp = E.lab == I(E, 'deep'); back = m0 & (z < -.02) & (y > .0) & (y < .24) & (E.fn[:, 2] < .3); E.set(dp & (z < .02) & (y < .22) & (y > .05) & m0 & (E.fn[:, 2] < .6), 'violet'); coat = np.isin(E.lab, [I(E, 'violet'), I(E, 'deep')]); E.set(m0 & (y < .075) & (y > .015) & (z < .03) & (E.lab == I(E, 'suit')) & (np.hypot(x, z) > .07) & ((ax > .02) | (y > .04)), 'violet')
+    armour(E, 'deep', 'bright', .0055, *[[(v, s * a, c) for v, a, c in (('f', .085, .24), ('f', .115, .236), ('b', .085, .24), ('b', .115, .236))] for s in (1, -1)], *[(v, s * a, c, *k) for s in (1, -1) for v, a, c, *k in (('t', .225, -.002), ('f', .075, -.095), ('f', .078, -.195))]); armour(E, 'deep', 'bright', .0055, ('f', 0, .16))
+def jensen_s2(E):
+    x, y, z = E.pos.T; b = E.prt == E.main; ax = np.abs(x); sh, kn = (ax > .055) & (ax < .135) & (y > .205) & (y < .262), (ax > .02) & (y < -.055) & (y > -.25) & (z > .015); E.paint(b & (sh | kn) & (E.cls == I(E, 'metal')), 'deep'); twin(E, lambda p: (p[:, 0] > .055) & (p[:, 0] < .135) & (p[:, 1] > .205) & (p[:, 1] < .262)); twin(E, lambda p: (p[:, 0] > .02) & (p[:, 1] < -.055) & (p[:, 1] > -.25) & (p[:, 2] > .015))
+    for s in (1, -1): [dot(E, v, s * a, c, .0034, 'metal', b) for v, a, c in (('f', .085, .2235), ('f', .1065, .2225), ('b', .083, .2235), ('b', .1045, .2235), ('f', .087, -.176), ('f', .0565, -.177), ('f', .083, -.221), ('f', .060, -.221), ('f', .070, -.0695), ('f', .083, -.1335))]
+    fa = b & (ax > .185) & (ax < .262) & (y > .185) & np.isin(E.cls, [I(E, k) for k in ('deep', 'bright', 'metal')]); E.paint(fa, 'bright'); E.paint(fa & (ax < .2525) & (y > .1985) & (ax > .2115 - (y - .19) * .43), 'deep'); [dot(E, v, s * a, .2045, .0034, 'metal', b) for v in 'fb' for s in (1, -1) for a in (.216, .244)]
+    E.paint((E.prt == E.main) & (np.hypot(x, z) < .052) & (y < .284) & (y > .2) & (E.cls == I(E, 'skin')), 'suit'); b = E.prt == E.main; vi = b & (E.cls == I(E, 'violet'))
+    for p in (1, 2, 4, 5): c = E.pos[E.prt == p]; g = E.prt == p; yc = -.006; E.paint(g, 'suit'); E.paint(g & (np.abs(y - yc) < .0052) & (np.hypot(x - np.median(c[:, 0]), z - np.median(c[:, 2])) > .016), 'bright'); E.paint(g & (y > .0145), 'metal')
+    E.paint(b & (z < -.02) & (y > .0) & (y < .09) & (E.nor[:, 2] < -.2) & (E.cls == I(E, 'suit')) & ((np.abs(x) > .02) | (y > .04) | (z < -.052)), 'violet'); leg = b & (np.abs(x) > .03) & (y < -.33) & (y > -.40); E.paint(leg, 'suit'); E.paint(leg & (y < -.3535) & (y > -.3785), 'violet'); vi = b & (E.cls == I(E, 'violet')); E.paint(vi & (y > .028) & (y < .060) & (z < .0), 'suit'); [frame(E, 'b', s * .035, .044, .012, .036, 0, 'suit', .002) for s in (1, -1)]
+    q = curve([(-.0, .205), (-.0, .205)]) if 0 else np.array([(0, .206), (.037, .192), (.037, .155), (.026, .128), (0, .112), (-.026, .128), (-.037, .155), (-.037, .192), (0, .206)]); line(E, 'b', q, .0075, 'bright', b & (z < 0))
+    for v, X, Y, w, h, t in (('f', .1495, .213, .022, .024, -8), ('f', -.1375, .213, .022, .024, 8), ('f', .062, -.052, .017, .016, 24), ('f', -.062, -.052, .017, .016, -24)): frame(E, v, X, Y, w, h, t, 'metal')
+    E.decal('f', .117, .236, .030, shield(), turn=-12, sel=b)
+also('jensen', 'fix', jensen_f2); also('jensen', 'spots', jensen_s2)
+
+# ---- gregor ----
+WHO['gregor']['colours']['dye'] = '#8f49c8'; WHO['gregor']['sees']['dye'] = ['#00ff00']
+def gregor_f2(E):
+    x, y, z = E.fc.T; ax = np.abs(x); m0 = E.part == E.main; blue = np.isin(E.lab, [I(E, 'blue'), I(E, 'edge')]); E.set(m0 & (y > .0) & (y < .27) & (ax < .108) & (z < -.02) & blue, 'suit'); E.set(m0 & (y < -.05) & (y > -.22) & blue, 'suit')
+    E.set(m0 & (ax > .104) & (ax < .245) & (y > .10) & (y < .29) & (E.lab == I(E, 'suit')), 'dye'); E.set(m0 & (ax > .104) & (ax < .285) & (y > .10) & (y < .29) & blue, 'dye'); E.set(m0 & (ax > .185) & (ax < .279) & (y > .10) & (y < .29) & blue, 'blue')
+    armour(E, 'blue', 'edge', .0075, ('f', 0, .2, 30, (-.1, .1, .13, .275, .04, .13)), ('f', 0, .115), ('f', 0, .055, 18), ('b', 0, .2, 30, (-.09, .09, .145, .275, -.13, -.045)), *[(v, s * a, c, *k) for s in (1, -1) for v, a, c, *k in (('f', .13, .28), ('f', .1438, .2625), ('b', .1566, .2537), ('f', .1137, .238), ('f', .1943, .188), ('b', .1985, .2139), ('b', .2453, .194), ('f', .279, .217), ('f', .247, .140), ('f', .09, -.09, 20), ('f', .09, -.165, 20))])
+    r = np.hypot(x, z); out = (E.fn[:, 0] * x + E.fn[:, 2] * z) / np.maximum(r, 1e-6); col = m0 & (y > .258) & (y < .368) & (r > .07) & (ax < .125) & np.isin(E.lab, [I(E, 'blue'), I(E, 'edge'), I(E, 'suit')]) & (y > .285 - .02 * (np.abs(x) < .06)); E.set(col & (E.fn[:, 1] > .55) & (y > .30), 'edge'); wall = col & (out > .35) & (np.abs(E.fn[:, 1]) < .7); E.set(wall, 'blue'); E.rims.append((wall, .0065, 'edge', .1))
+    E.set(m0 & (E.lab == I(E, 'mint')) & (y < .25) & (np.hypot(ax - .248, y - .196) > .03), 'dye')
+    E.set((np.hypot(ax - .248, y - .196) < .036) & (z > .06) & m0, 'metal'); studs(E)
+def gregor_s2(E):
+    x, y, z = E.pos.T; b = E.prt == E.main; ax = np.abs(x); c0, c1, c2 = (np.array([int(h[i:i + 2], 16) for i in (5, 3, 1)], float) for h in ('#8f49c8', '#3f6fe0', '#9ce2b6'))
+    sl = b & (y > .10) & (y < .27) & np.isin(E.cls, [I(E, 'dye'), I(E, 'suit')]) & (ax < .24); E.paint(sl, 'suit'); E.paint(sl & (ax > .109 + .10 * np.clip(.16 - y, 0, 1)), 'dye'); d = E.cls == I(E, 'dye'); d |= (E.cls == I(E, 'mint')) & (y > .27); w = np.where(y > .27, np.arctan2(x, z) * 3 + y * 70, ax * 78 + z * 34 + 1.3 * np.sin(y * 62) + .8 * np.sin(z * 70 + ax * 40)); t = (w / (2 * np.pi)) % 1 * 3; k = t.astype(int) % 3; f = np.clip((t % 1 - .62) / .38, 0, 1)[:, None]; f = f * f * (3 - 2 * f); P = np.array([c0, c2, c1]); E.colour[d] = (P[k] * (1 - f) + P[(k + 1) % 3] * f)[d]
+    for s in (1, -1): dot(E, 'f', s * .2478, .1955, .0212, 'mint', z > .06)
+    low = [(-.072, .152), (.072, .152), (.078, .125), (.060, .108), (.03, .1), (0, .098), (-.03, .1), (-.060, .108), (-.078, .125)]; lo2 = [(-.058, .112), (.058, .112), (.062, .078), (.048, .058), (.024, .049), (0, .047), (-.024, .049), (-.048, .058), (-.062, .078)]
+    for q in (lo2, low): E.paint(E.lasso('b', q) & b & (y < .149) & (z < 0), 'edge'); E.paint(E.lasso('b', inset(q, .84)) & b & (z < 0) & (y < .149), 'blue')
+    for q in (low[2], lo2[2]): [dot(E, 'b', s * (q[0] - .017), q[1] + .004, .0045, 'metal') for s in (1, -1)]
+    o = shield(line='#eef0f4', fill='#2344bd', rim=None); E.decal('b', 0, .205, .044, o, sel=b); E.decal('f', .136, .272, .03, o, turn=-22, sel=b)
+also('gregor', 'fix', gregor_f2); also('gregor', 'spots', gregor_s2)
+
+# ---- willow ----
+def slab(poly, z0, z1, bevel, rows=3):   # a flat box with that outline and rounded edges on the back (z0) side
+    p = np.array(poly, float); n = len(p); c = p.mean(0); V, F = [], []; L = [(z1, 1.0)] + [(z0 + bevel * (1 - np.sin(a)), 1 - (1 - np.cos(a)) * bevel / np.abs(p - c).max()) for a in np.linspace(0, np.pi / 2, rows)]
+    for z, k in L: V += [(*(c + (q - c) * k), z) for q in p]
+    for i in range(len(L) - 1): F += [t for j in range(n) for a, b in [(i * n + j, i * n + (j + 1) % n)] for t in ((a, a + n, b), (b, a + n, b + n))]
+    e = (len(L) - 1) * n; V += [(*c, z0), (*c, z1)]; F += [(e + (j + 1) % n, e + j, len(V) - 2) for j in range(n)] + [(j, (j + 1) % n, len(V) - 1) for j in range(n)]; V, F = np.array(V), np.array(F); return V, (F if vol(V, F) > 0 else F[:, ::-1])
+def vol(V, F): return np.einsum('ij,ij->i', V[F[:, 0]], np.cross(V[F[:, 1]], V[F[:, 2]])).sum()
+def tube(path, r, n=8):   # a bar along some points
+    p = np.array(path, float); V, F = [], []
+    for i in range(len(p)):
+        d = p[min(i + 1, len(p) - 1)] - p[max(i - 1, 0)]; d /= np.linalg.norm(d); a = np.cross(d, [0, 0, 1.] if abs(d[2]) < .8 else [0, 1., 0]); a /= np.linalg.norm(a); b = np.cross(d, a); R = r[i] if np.ndim(r) else r; V += [p[i] + R * (np.cos(t) * a + np.sin(t) * b) for t in np.arange(n) * 2 * np.pi / n]
+    for i in range(len(p) - 1): F += [t for j in range(n) for a, b in [(i * n + j, i * n + (j + 1) % n)] for t in ((a, b, a + n), (b, b + n, a + n))]
+    e = (len(p) - 1) * n; V += [p[0], p[-1]]; F += [((j + 1) % n, j, len(V) - 2) for j in range(n)] + [(e + j, e + (j + 1) % n, len(V) - 1) for j in range(n)]; V, F = np.array(V), np.array(F); return V, (F if vol(V, F) > 0 else F[:, ::-1])
+def build(V, F, part, drop, new):   # take some parts away and put others in. new: (V, F, colour number)
+    k = ~np.isin(part[F[:, 0]], drop); F = F[k]; us, iv = np.unique(F, return_inverse=True); V, F, part = V[us], iv.reshape(-1, 3), part[us]; own = np.zeros(len(F), int)
+    for i, (v, f, c) in enumerate(new):
+        f = np.concatenate([f]); q = v[f].reshape(-1, 3); fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); fn /= np.linalg.norm(fn, axis=1, keepdims=True) + 1e-15
+        # corners sharper than 40 degrees stay sharp
+        g = np.arange(len(f) * 3); vn = np.repeat(fn, 3, 0); key = np.round(q, 6); _, w = np.unique(key, axis=0, return_inverse=True); w = w.reshape(-1); o = np.argsort(w, kind='stable'); lead = {}
+        for a in o:
+            for b in lead.setdefault(w[a], []):
+                if vn[a] @ vn[b] > .77: g[a] = b; break
+            else: lead[w[a]].append(a)
+        u, inv = np.unique(g, return_inverse=True); F = np.vstack([F, inv.reshape(-1, 3) + len(V)]); V = np.vstack([V, q[u]]); part = np.r_[part, np.full(len(u), 100 + i)]; own = np.r_[own, np.full(len(f), c + 1)]
+    return V, F, part, own
+def willow_h(V, F, part):
+    N = list(WHO['willow']['colours']); W, G, D = N.index('white'), N.index('metal'), N.index('suit'); c = .022; X, B, U = .098, .026, .212; box = [(-X + c, B), (X - c, B), (X, B + c), (X, U - c), (X - c, U), (-X + c, U), (-X, U - c), (-X, B + c)]
+    new = [(*slab(box, -.122, -.012, .010, 4), W), (*tube([(-.034, .205, -.076), (-.034, .232, -.076), (-.026, .2415, -.076), (.026, .2415, -.076), (.034, .232, -.076), (.034, .205, -.076)], .0068), G)]
+    for s in (1, -1): new += [(*tube([(s * .112, .10, -.050), (s * .112, .104, -.050), (s * .112, .206, -.050), (s * .112, .212, -.050)], [.0195, .0235, .0235, .0195], 14), W), (*tube([(s * .112, .208, -.050), (s * .112, .224, -.050), (s * .112, .234, -.050), (s * .112, .238, -.050)], [.0165, .0165, .0165, .0135], 14), D)]
+    return build(V, F, part, [3, 4, 8], new)
+def willow_f2(E):
+    x, y, z = E.fc.T; ax = np.abs(x); m0 = E.part == 0; L = E.lab; P = lambda n: L == I(E, n); E.set(m0 & (y < -.243) & (y > -.36) & (P('white') | P('peach')), 'suit'); E.set(m0 & (y > -.40) & (y < -.37) & P('suit') & within(E, (y > -.40) & (y < -.368), .8), 'peach'); E.set(m0 & P('suit') & (z < .02) & (y > -.2) & (y < .06) & (ax > .05) & (E.fn[:, 2] < .4), 'white'); E.set(m0 & (P('suit') | P('metal')) & (z < -.02) & (y > -.02) & (y < .22) & (ax < .11), 'white'); E.set(m0 & P('peach') & (y > -.05) & (y < .1), 'white')
+    E.set(m0 & P('suit') & (z < .03) & (y > .03) & (y < .21) & (ax < .11), 'white'); E.set(m0 & P('peach') & (y > .04) & (y < .30) & (ax < .11), 'white'); E.set(m0 & (y > -.399) & (y < -.371) & P('suit') & (ax < .12), 'peach')
+    E.set(m0 & (ax > .088) & (ax < .172) & (y > .10) & (y < .235) & (P('suit') | P('peach')), 'white'); rr = np.hypot(x, z); E.set(m0 & (y > .2) & (y < .285) & (z < .0) & (rr > .047) & (P('suit') | P('peach') | (P('hair') & (y < .245))) & ((E.fn[:, 0] * x + E.fn[:, 2] * z) > 0) & ((y < .262) | (z < -.03)), 'white'); E.set(m0 & (ax > .172) & (ax < .25) & (y > .10) & (y < .165) & P('white'), 'suit')
+    armour(E, 'white', 'peach', .0065, ('f', .01, .12), *[(v, s * a, c, *k) for s in (1, -1) for v, a, c, *k in (('f', .125, .205), ('t', .215, .01))], ('f', -.045, -.11), ('f', .04, -.11), ('f', -.045, -.235), ('f', .055, -.235)); armour(E, 'peach', 'white', .0048, ('f', .067, .24), ('f', -.069, .24))
+    E.rims.append(((E.part == 100) & (E.fn[:, 2] < -.9), .013, 'peach'))
+def willow_s2(E):
+    x, y, z = E.pos.T; b = E.prt == 0; E.paint((E.prt == 100) & (np.hypot(np.maximum(np.abs(x) - .083, 0), np.maximum(np.abs(y - .119) - .080, 0)) > .0085) & (z > -.116) & (z < -.100), 'peach')
+    for s in (1, -1): k = E.prt == (102 if s > 0 else 104); E.paint(k, 'white'); E.paint(k & (np.abs(y - .196) < .0052), 'peach'); dot(E, 'f', s * .0672, .2045, .0068, 'metal', np.isin(E.prt, [2, 5])); frame(E, 'f', s * .0655, .1485, .026, .026, 0, 'metal', .0045)
+    fa = b & (np.abs(x) > .172) & (np.abs(x) < .2585) & np.isin(E.cls, [I(E, 'white'), I(E, 'peach')]) & (y > .15); E.paint(fa, 'white'); E.paint(fa & ((np.abs(x) < .1845) | (np.abs(x) > .2485) | (y < .1668)), 'peach')
+    E.paint(b & (np.abs(x) > .172) & (np.abs(x) < .2585) & (y < .1535) & (y > .1), 'suit'); sl = b & (np.abs(x) > .10) & (np.abs(x) < .172) & (y > .1) & (y < .159 + (np.abs(x) - .10) * .38) & (E.cls != I(E, 'suit')); E.paint(sl, 'white'); E.paint(b & (x > .1) & (z > .05) & (z < .0935) & (y > -.09) & (y < -.07), 'white'); kn = b & (y < -.203) & (y > -.2705) & (z > .055) & (np.abs(x) < .09) & (E.cls != I(E, 'suit')) & ~np.isin(E.pat[E.fid], [E.pat[E.at('f', s * .1, -.2)] for s in (1, -1)]); E.paint(kn, 'peach')
+    for X in (-.0505, .053): h = [(X - .021, -.2095), (X + .021, -.2095), (X + .0255, -.2265), (X + .0145, -.2615), (X - .0145, -.2615), (X - .0255, -.2265)]; E.paint(E.lasso('f', h) & kn, 'white'); [dot(E, 'f', X + a, c, .0026, 'metal') for a, c in ((-.016, -.216), (.016, -.216), (-.010, -.253), (.010, -.253))]
+    nr = (E.nor[:, 0] * x + E.nor[:, 2] * (z + .005)) > 0; ax = np.abs(x); su = E.cls == I(E, 'suit'); E.paint(b & su & nr & (y > .205) & (y < .275) & ((z < -.036) | (ax > .046) & (z < .03)) & (z < .03), 'white'); E.paint(b & (E.cls == I(E, 'hair')) & (ax > .029) & (y < .2695) & (y > .2) & (z < -.02), 'white'); E.paint(b & su & (x < 0) & (z < 0) & (y > .335) & (y < .43), 'hair'); E.paint(b & (x > .055) & (np.hypot(z - .027, y - .306) < .033) & (E.cls == I(E, 'hair')), 'suit')
+    E.paint(b & (z < -.03) & (y < .0) & (y > -.26) & (np.abs(x) < (-y) * .075), 'suit'); E.decal('b', 0, .122, .066, shield(fill='#4a4954')); E.decal('f', .132, .206, .032, shield(), turn=-10, sel=b)
+WHO['willow']['shape'] = willow_h; also('willow', 'fix', willow_f2); also('willow', 'spots', willow_s2)

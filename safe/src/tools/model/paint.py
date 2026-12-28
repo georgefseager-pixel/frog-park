@@ -64,7 +64,7 @@ for nme, sg in (('front', 1), ('back', -1)):
 
 col = np.clip(col, 0, 255); pic = np.where(rel > .02, sort(col), -1); n = len(names); said('seen well', round(float((rel > .45).mean()), 2))
 E_ = type('E', (), {})(); E_.names, E_.V, E_.F, E_.N, E_.part, E_.pat, E_.main, E_.pos, E_.nor, E_.fid, E_.prt, E_.col, E_.rel, E_.pic = names, V, F, N, part[F[:, 0]], pat, main, pos, nor, fid, prt, col, rel, pic
-fc = V[F].mean(1); fnn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); fa = np.linalg.norm(fnn, axis=1); fnn /= fa[:, None] + 1e-15; E_.fc, E_.fn = fc, fnn
+fc = V[F].mean(1); fnn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); fa = np.linalg.norm(fnn, axis=1); fnn /= fa[:, None] + 1e-15; E_.fc, E_.fn, E_.area = fc, fnn, fa / 2
 # ---- what is each face made of? the picture votes, neighbours without an edge between them agree, a sharp edge lets them differ ----
 vote = np.zeros((len(F), n)); cnt = np.bincount(fid, minlength=len(F)).clip(1); q = (rel > .12) & (pic >= 0); np.add.at(vote, (fid[q], pic[q]), rel[q]); vote *= (fa / cnt)[:, None]
 for name, where in R.get('only', {}).items(): vote[~where(fc, E_.part), names.index(name)] = -1e3   # skin is only ever on a head, and so on
@@ -91,7 +91,7 @@ def inside_poly(q, poly):
     return r
 def lasso(v, poly, P=None): P = pos if P is None else P; q = inside_poly((AX[v](P)[0], up(v, P)), poly); q[q] = visible(v, P[q]); return q
 nb = [[] for _ in range(len(F))]
-for i_, (p_, q_) in enumerate(zip(a, b)): nb[p_].append((q_, ang[i_])); nb[q_].append((p_, ang[i_]))
+for i_, (p_, q_) in enumerate(zip(a, b)): nb[p_].append((q_, ang[i_], dent[i_])); nb[q_].append((p_, ang[i_], dent[i_]))
 def at_(v, x, y):   # the face you'd touch, poking the shape there from that side
     X, Z = AX[v](V); P = np.stack([X, up(v, V)], -1); T_ = P[F]; k = (T_[..., 0].min(1) <= x) & (T_[..., 0].max(1) >= x) & (T_[..., 1].min(1) <= y) & (T_[..., 1].max(1) >= y); best, bz = -1, -9
     for f in np.where(k)[0]:
@@ -100,7 +100,7 @@ def at_(v, x, y):   # the face you'd touch, poking the shape there from that sid
         w0 = ((t[1, 1] - t[2, 1]) * (x - t[2, 0]) + (t[2, 0] - t[1, 0]) * (y - t[2, 1])) / d; w1 = ((t[2, 1] - t[0, 1]) * (x - t[2, 0]) + (t[0, 0] - t[2, 0]) * (y - t[2, 1])) / d
         if min(w0, w1, 1 - w0 - w1) >= -1e-6: z = w0 * Z[F[f, 0]] + w1 * Z[F[f, 1]] + (1 - w0 - w1) * Z[F[f, 2]]; best, bz = (f, z) if z > bz else (best, bz)
     return best
-def bucket(v, x, y, name=None, deg=26, box=None, stay=False):   # a tin of paint tipped out there: runs until it meets an edge sharper than deg. box: (x0, x1, y0, y1, z0, z1) it can't leave. stay: keep to what is that colour already
+def bucket(v, x, y, name=None, deg=26, box=None, stay=False, lip=None):   # a tin of paint tipped out there: runs until it meets an edge sharper than deg. box: (x0, x1, y0, y1, z0, z1) it can't leave. stay: keep to what is that colour already. lip: go over outside corners as sharp as you like, and stop only in a crease (that's what a plate is)
     f0 = at_(v, x, y); m = np.zeros(len(F), bool)
     if f0 < 0: print('  nothing there', v, x, y); return m
     ok = np.ones(len(F), bool) if box is None else np.all([(fc[:, i // 2] >= box[i]) if i % 2 == 0 else (fc[:, i // 2] <= box[i]) for i in range(6) if box[i] is not None], 0)
@@ -108,15 +108,18 @@ def bucket(v, x, y, name=None, deg=26, box=None, stay=False):   # a tin of paint
     q = [f0]; m[f0] = True
     while q:
         f = q.pop()
-        for g_, d in nb[f]:
-            if not m[g_] and d < deg and ok[g_]: m[g_] = True; q.append(g_)
+        for g_, d, dn in nb[f]:
+            if not m[g_] and d < (deg if lip is None or dn else 999) and ok[g_]: m[g_] = True; q.append(g_)
     if name: lab[m] = names.index(name)
     return m
-def rim(m, width, name, only=None, where=None):   # an even edge all the way round a plate (a set of faces). only: leave out edges facing somewhere
-    e_ = m[a] != m[b]; ends = ev[e_]
-    if where is not None: ends = ends[where(V[ends].mean(1))]
-    pt = np.concatenate([V[ends[:, 0]] * (1 - t) + V[ends[:, 1]] * t for t in np.linspace(0, 1, 9)]); q = np.where(m[fid])[0]; d, _ = cKDTree(pt).query(pos[q], workers=4); cls[q[d < width]] = names.index(name)
-E_.at, E_.bucket, E_.rim, E_.nb = at_, bucket, rim, nb
+def outline(m):   # the lines round a set of faces, longest first: the first is its edge, short ones are holes where something sits on it
+    e_ = np.where(m[a] != m[b])[0]; w0, w1 = wv_[ev[e_, 0]], wv_[ev[e_, 1]]; _, c = connected_components(coo_matrix((np.ones(len(e_)), (w0, w1)), shape=(len(V), len(V))), directed=False); c = c[w0]; return sorted(([e_[c == k], ln[e_[c == k]].sum()] for k in np.unique(c)), key=lambda t: -t[1])
+def along(es, step=.0012):
+    P0, P1 = V[ev[es, 0]], V[ev[es, 1]]; k = np.maximum(2, np.ceil(ln[es] / step).astype(int)); return np.concatenate([p + (q - p) * np.linspace(0, 1, c)[:, None] for p, q, c in zip(P0, P1, k)])
+def rim(m, width, name, share=.45):   # an even edge all the way round a plate (a set of faces), not round the rivets on it
+    o = outline(m); pt = np.concatenate([along(es) for es, L in o if L > share * o[0][1]]); q = np.where(m[fid])[0]; d, _ = cKDTree(pt).query(pos[q], workers=4, distance_upper_bound=width); cls[q[d < width]] = names.index(name)
+wv_ = wid.reshape(-1)
+E_.at, E_.bucket, E_.rim, E_.nb, E_.rims, E_.outline, E_.along = at_, bucket, rim, nb, [], outline, along
 E_.visible, E_.lasso, E_.inside, E_.set = visible, lasso, inside_poly, lambda m, name: (lab.__setitem__(m, names.index(name)), told.__setitem__(m, True))
 def crumbs(size, keep=(), where=None):   # specks smaller than size take the colour round them
     kp = [names.index(k) for k in keep]
@@ -133,11 +136,12 @@ if 'pieces' in R:       # roughly what's what, by hand (E.set). Then everything 
     for k_ in (1, 2):
         for p_, q_ in ((a, b), (b, a)): ring[q_[(ring[p_] == k_ - 1) & (ring[q_] > k_)]] = k_
     c2 = cost.copy(); sure_ = fa * np.array([.10, .5, 1.2, 1.5])[ring]; c2[told] = (sure_[:, None] * (np.arange(n) != lab[:, None]))[told]; lab[:] = settle(c2)
+told[:] = False; E_.studs = []
 if 'fix' in R: R['fix'](E_)             # exactly this and no further
 lab[own > 0] = own[own > 0] - 1; crumbs(R.get('crumb', 2.5e-5), [k for k in R.get('keep', ('metal', 'steel')) if k in names])
 # ---- spots: the face they're on decides. Where two materials meet on a smooth curve the picture draws the line, or it's rounded off ----
 cls = lab[fid].copy(); mix = np.zeros((pat.max() + 1, n), bool); mix[pat, lab] = True; mixed = mix.sum(1) > 1; pt_ = pat[fid]; edge = lab[a] != lab[b]; soft = edge & (ang < 24); mids = np.concatenate([V[ev[soft, 0]] * (1 - t) + V[ev[soft, 1]] * t for t in (0, .25, .5, .75, 1)]) if soft.any() else np.zeros((1, 3)) + 9; pairs = np.tile(np.stack([lab[a[soft]], lab[b[soft]]], 1), (5, 1)) if soft.any() else np.zeros((1, 2), int)
-d, i = cKDTree(mids).query(pos, distance_upper_bound=.014, workers=4); nr = np.isfinite(d); i = np.where(nr, i, 0); ok2 = nr & (rel > .3) & ((pairs[i, 0] == pic) | (pairs[i, 1] == pic)) & mixed[pt_]; cls[ok2] = pic[ok2]; line = nr & mixed[pt_]
+d, i = cKDTree(mids).query(pos, distance_upper_bound=.014, workers=4); nr = np.isfinite(d); i = np.where(nr, i, 0); ok2 = nr & (rel > .3) & ((pairs[i, 0] == pic) | (pairs[i, 1] == pic)) & mixed[pt_] & ~told[fid] & R.get('draw', lambda p: np.zeros(len(p), bool))(pos); cls[ok2] = pic[ok2]; line = nr & mixed[pt_]
 st = max(1, len(pos) // 600000); pick = np.arange(0, len(pos), st)
 for rd in (.007, .005):
     q = np.where(line)[0]; tr = cKDTree(pos[pick]); d, i = tr.query(pos[q], k=24, workers=4, distance_upper_bound=rd * 1.6); no = ~np.isfinite(d); j = pick[np.where(no, 0, i)]; no |= (nor[j] * nor[q][:, None]).sum(-1) < .5; ww = np.where(no, 0, np.exp(-(d / rd) ** 2)); vt = np.zeros((len(q), n)); [np.add.at(vt, (np.arange(len(q)), cls[j[:, k]]), ww[:, k]) for k in range(24)]; cls[q] = np.where(vt.max(1) > 0, vt.argmax(1), cls[q])
@@ -146,11 +150,14 @@ for v, x0, x1, y0, y1, *what in R.get('trust', []):   # small flat drawings the 
     if what: q &= np.isin(pic, [names.index(c) for c in what])
     cls[q] = pic[q]
 E_.cls = cls; E_.paint = lambda m, name: cls.__setitem__(m, names.index(name)); raw = np.zeros(len(pos), bool); E_.raw = raw; tint = np.ones((len(pos), 3), np.float32); E_.tint = tint; own_c = np.full((len(pos), 3), np.nan, np.float32); E_.colour = own_c
-def decal(v, cx, cy, w, art, turn=0, sel=None):   # a drawing put on by hand. art: h x w x 4 (BGR, see-through)
-    x_, _ = AX[v](pos); y_ = up(v, pos); c, s = np.cos(np.radians(turn)), np.sin(np.radians(turn)); dx, dy = (x_ - cx) * (1 if v in 'fr' else -1), y_ - cy; u, t = (c * dx + s * dy) / w + .5, .5 * art.shape[0] / art.shape[1] - (-s * dx + c * dy) / w; h_ = art.shape[0] / art.shape[1]; q = (u > 0) & (u < 1) & (t > 0) & (t < h_); q[q] = visible(v, pos[q])
+def decal(v, cx, cy, w, art, turn=0, sel=None):   # a drawing put on by hand, square on to the surface there. art: h x w x 4 (BGR, see-through)
+    f_ = at_(v, cx, cy); X, Z = AX[v](V); t_ = F[f_]; M = np.stack([np.r_[X[t_]], up(v, V)[t_], np.ones(3)]); p0 = np.linalg.solve(M, [cx, cy, 1.]) @ V[t_]; near = (np.linalg.norm(pos - p0, axis=1) < w * .45) & ((nor @ fnn[f_]) > .5); N0 = nor[near].mean(0); N0 /= np.linalg.norm(N0); U_ = np.array([0, 1., 0]) if v not in 'tu' else np.array([0, 0, -1.]); Y_ = U_ - N0 * (U_ @ N0); Y_ /= np.linalg.norm(Y_); X_ = np.cross(Y_, N0); r_ = pos - p0
+    c, s = np.cos(np.radians(turn)), np.sin(np.radians(turn)); dx, dy = r_ @ X_, r_ @ Y_; h_ = art.shape[0] / art.shape[1]; u, t = (c * dx + s * dy) / w + .5, .5 * h_ - (-s * dx + c * dy) / w; q = (u > 0) & (u < 1) & (t > 0) & (t < h_) & (np.abs(r_ @ N0) < w * .6) & (nor @ N0 > .25)
     if sel is not None: q &= sel
     k = art.shape[1]; s_ = look(art, (np.stack([u, t], -1)[q] * k).astype(np.float32)); al = s_[:, 3:] / 255; idx = np.where(q)[0]; base = np.where(np.isnan(own_c[idx]), hexes[cls[idx]].astype(np.float32), own_c[idx]); hit = al[:, 0] > .02; own_c[idx[hit]] = (base * (1 - al) + s_[:, :3] * al)[hit]
 E_.decal = decal
+for m_f, w_, k_, *z_ in E_.rims: rim(m_f, w_, k_, *z_)
+for c_, n_, r_, k_ in E_.studs: cls[(np.linalg.norm(pos - c_, axis=1) < r_) & (nor @ n_ > .2)] = names.index(k_)
 if 'spots' in R: R['spots'](E_)         # single spots: E.cls, E.colour, E.decal
 # ---- how much sky each corner sees: creases go darker, all the way round, the same for everybody ----
 def sky(V, F, N):
