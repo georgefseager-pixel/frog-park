@@ -537,7 +537,7 @@ const next = () => { run.names = { ...run.names, news: run.names.news.filter(([t
 let last: { run: Run; dead: boolean; page: [string, string]; won: Won } | null = null;
 function why(): Cause { return w.tail?.did ? 'tail' : w.place?.by ? w.place.by : w.boom ? (w.place?.crash ? 'crash' : 'bomb') : w.cops?.shot ? 'police' : w.hero.wounds < 2 ? 'fall' : w.lv.goal?.v ? 'foe' : 'shot'; }
 let shown0 = 0, bonus: MileId[] = [];
-const did = (how: string) => how.replace(/^(\w+)/, (v) => ({ Win: 'You won', Beat: 'You beat', Finish: 'You finished', Put: 'You put', Send: 'You sent', Get: 'You got', Take: 'You took' })[v] ?? v);
+const did = (how: string) => how.replace(/^(\w+)/, (v) => ({ Win: 'You won', Beat: 'You beat', Finish: 'You finished', Put: 'You put', Send: 'You sent', Get: 'You got', Take: 'You took', Feed: 'You fed', Drop: 'You dropped' })[v] ?? v);
 /** On from the paper, by way of anything you've just earned. */
 const onward = () => { if (shown0 < bonus.length) return prize(bonus, onward); bonus = []; shown0 = 0; next(); };
 /** Everything you've just unlocked, one page each: what you did, what you can wear, and what might turn up from next week. */

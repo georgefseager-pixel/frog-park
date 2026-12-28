@@ -20,7 +20,7 @@ export function jockey(w: World, q: Goat, not: Guard) {
 const GERROFF = ['Get it off!', 'Who turned the lights out?', 'It\u2019s got my ears!', 'What IS it?', 'I can\u2019t see!'], STILL = ['Hold still.', 'Don\u2019t move.', 'I\u2019ve got it.', 'Keep still, Dave.'], OOPS = ['Missed.', 'Sorry.', 'It ducked.', 'You moved.'];
 /** Two feet on his shoulders. */
 function lands(w: World, q: Monkey, g: Guard) {
-  offFlight(w, g); clean(g); if (has(w, 'ape.gun') && armed(g)) { q.gun = g.look; disarm(w, g); } g.ape = g.boss ? T.apeTime / 2 : T.apeTime; stun(g, g.ape + 0.2); Object.assign(q, { st: 'on', t: 0, x: g.x, y: g.y - CROWN, pts: [], had: [...q.had, g.id], who: -1, swat: 0, halt: 0.5 }); say(w, g, one(GERROFF, g.id + w.tick)); fx(w, 'aped', g.x, g.y - 1.6, 0, g.id); noise(w, g.x, g.y, 5, 'chatter', g.id);
+  offFlight(w, g); clean(g); g.seen = false; if (has(w, 'ape.gun') && armed(g)) { q.gun = g.look; disarm(w, g); } g.ape = g.boss ? T.apeTime / 2 : T.apeTime; stun(g, g.ape + 0.2); Object.assign(q, { st: 'on', t: 0, x: g.x, y: g.y - CROWN, pts: [], had: [...q.had, g.id], who: -1, swat: 0, halt: 0.5 }); say(w, g, one(GERROFF, g.id + w.tick)); fx(w, 'aped', g.x, g.y - 1.6, 0, g.id); noise(w, g.x, g.y, 5, 'chatter', g.id);
 }
 function away(q: Monkey) { Object.assign(q, { st: 'off', t: 0, again: 0, pts: [], who: -1 }); }
 /** Whoever's with him, and thinks he can help. */
