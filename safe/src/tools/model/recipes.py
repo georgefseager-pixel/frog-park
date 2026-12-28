@@ -296,7 +296,7 @@ def gregor_s2(E):
     low = [(-.072, .152), (.072, .152), (.078, .125), (.060, .108), (.03, .1), (0, .098), (-.03, .1), (-.060, .108), (-.078, .125)]; lo2 = [(-.058, .112), (.058, .112), (.062, .078), (.048, .058), (.024, .049), (0, .047), (-.024, .049), (-.048, .058), (-.062, .078)]
     for q in (lo2, low): E.paint(E.lasso('b', q) & b & (y < .149) & (z < 0), 'edge'); E.paint(E.lasso('b', inset(q, .84)) & b & (z < 0) & (y < .149), 'blue')
     for q in (low[2], lo2[2]): [dot(E, 'b', s * (q[0] - .017), q[1] + .004, .0045, 'metal') for s in (1, -1)]
-    o = shield(line='#eef0f4', fill='#2344bd', rim=None); E.decal('b', 0, .205, .044, o, sel=b); E.decal('f', .136, .272, .03, o, turn=-22, sel=b)
+    o = shield(line='#eef0f4', fill='#2344bd', rim=None); E.decal('b', 0, .205, .044, o, sel=b); E.decal('f', .143, .2555, .036, o, turn=-24, sel=b)
 also('gregor', 'fix', gregor_f2); also('gregor', 'spots', gregor_s2)
 
 # ---- willow ----

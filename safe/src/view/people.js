@@ -1,6 +1,6 @@
 // The squad in the field, and the people they are there for.
 import * as THREE from 'three';
-import { box, cyl, ball, rock, pill, ring, slab, spin, drape } from './kit.js';
+import { box, cyl, ball, rock, pill, ring, slab, spin, drape, cloth } from './kit.js';
 import { Rig } from './rig.js'; import { MODELS, looksOn } from './models.js'; import { skull, lock, tipped, wave, wavy, curl, fringe, faceOn } from './heads.js';
 
 const SUIT = '#2b3044', SUIT2 = '#3b4260', PLATE = '#4d5677', STRAP = '#191c2a', METAL = '#7d86a3', DARK = '#12141f';
@@ -363,8 +363,20 @@ const HEADS = {
   },
 };
 // What goes with a real model and moves by itself, still made out of blocks: how it's rigged, then the shapes
+// Beatrix's cloak, for her model: gathered under the straps, over the tops of her shoulders, then two halves like folded wings. Grey in the folds, as in her portrait
+const step = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const wingCloth = q => cloth(`wing${q}`, (u, v) => {
+  const s = Math.sin(v * 2.25), f = Math.cos(u * 15.7 + v * 0.7 + q * 0.3), out = 0.05 + 0.225 * s, inn = -0.028 - 0.03 * v, dark = step(0.3, 0.75, f) * step(1.02, 0.6, v - 0.24 * Math.sin(u * 9)) * step(0, 0.12, v);
+  return [q * (inn + (out - inn) * u), -v * (0.47 + 0.15 * u ** 2.4 - 0.05 * Math.sin(u * Math.PI)), -0.012 - 0.1 * s + 0.055 * u * u * v + (0.006 + 0.017 * v) * f, 1 - 0.5 * dark];
+}, 26, 12), wrap = (q, up, back) => cloth(`wrap${q}${up}${back}`, (u, v) => {
+  const P = [[0.098, up + 0.034, 0.088], [0.1, up + 0.088, 0.03], [0.1, up + 0.088, -0.05], [0.082, up - 0.012, back - 0.045]], k = v * 3, i = Math.min(2, Math.floor(k)), t = k - i, c = P[i].map((p, n) => { const a = P[Math.max(0, i - 1)][n], b = P[i + 1][n], d = P[Math.min(3, i + 2)][n]; return 0.5 * (2 * p + (b - a) * t + (2 * a - 5 * p + 4 * b - d) * t * t + (3 * p - a - 3 * b + d) * t * t * t); });
+  const f = Math.cos(u * 18.8), w = 0.036 + 0.05 * step(0, 0.8, v); return [q * (c[0] + (u - 0.45) * w), c[1] + 0.003 * f * step(1.1, 0.5, v) - 0.02 * Math.abs(u - 0.4) , c[2] - 0.004 * f * step(0.4, 1, v), 1 - 0.42 * step(0.35, 0.8, -f)];
+}, 14, 12);
+function cape(a, m) {
+  const W = '#efebf0', up = m.joints.shoulder[1] - m.joints.hip[1] - 0.04, o = { glow: 0.14, shade: 0.06 }; for (const q of [-1, 1]) { a(q > 0 ? 'wingL' : 'wingR', wingCloth(q), W, o); a('spine', wrap(q, up, m.back), W, { ...o, shade: 0 }); a('spine', box(0.046, 0.034, 0.016, 0.005), TRIM.wasp.steel, { p: [q * 0.098, up + 0.03, 0.094], r: [-0.5, 0, 0], shade: 0.1 }); }
+}
 const only = (which, dress) => (a, c, w) => dress((b, ...r) => which.test(b) && a(b, ...r), c, w), BIGHEAD = { rabbit: 1.12, frog: 1.2, wasp: 1.04, shark: 1.16, alien: 1.1, ghost: 1.08, lizard: 1.06, doctor: 1.06 }, EXTRA = {
-  wasp: [{ cloak: true }, only(/^wing/, (a, c, w) => combed(a, c, TRIM.wasp, w))], alien: [{ saucer: true }, only(/^wing/, (a, c, w) => domed(a, c, TRIM.alien, w))], ghost: [{ tails: true }],
+  wasp: [{ cloak: true }, (a, c, w, m) => cape(a, m)], alien: [{ saucer: true }, only(/^wing/, (a, c, w) => domed(a, c, TRIM.alien, w))], ghost: [{ tails: true }],
   shark: [{}, (a, c, w, m) => sheath(a, TRIM.shark, m.back - 0.04)], doctor: [{ tails: true, paddles: true, dangle: 0 }, only(/^held/, (a, c, w) => packed(a, c, TRIM.doctor, w))],
 };
 export function soldier(kind, d) {

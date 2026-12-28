@@ -29,6 +29,15 @@ export const drape = (w, h, lean = 0, t = 0.012) => memo(`d${w},${h},${lean},${t
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) for (const back of [false, true]) { const [a, b, c, d] = [at(i, j, back), at(i + 1, j, back), at(i + 1, j + 1, back), at(i, j + 1, back)]; if (back) { tri(a, b, c); tri(a, c, d); } else { tri(a, c, b); tri(a, d, c); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
 });
+// a sheet of cloth. f(u, v) gives [x, y, z, how light it is]; u goes across and v goes down, both 0 to 1. It has an edge all round, so it gets an outline
+export const cloth = (key, f, n, m, t = 0.01) => memo(`c${key}`, () => {
+  const V3 = (u, v) => new THREE.Vector3(...f(u, v)), P = [], pos = [], tint = [], put = (...q) => q.forEach(([i, j, b]) => { const c = P[i][j]; pos.push(...c[b]); tint.push(b ? c[2] * 0.9 : c[2]); });
+  for (let i = 0; i <= n; i++) { P.push([]); for (let j = 0; j <= m; j++) { const u = i / n, v = j / m, e = 0.01, c = V3(u, v), h = V3(Math.min(1, u + e), v).sub(V3(Math.max(0, u - e), v)).cross(V3(u, Math.min(1, v + e)).sub(V3(u, Math.max(0, v - e)))).normalize().multiplyScalar(t / 2); P[i].push([c.clone().add(h).toArray(), c.clone().sub(h).toArray(), f(u, v)[3] ?? 1]); } }
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) for (const b of [0, 1]) { const q = [[i, j, b], [i + 1, j, b], [i + 1, j + 1, b], [i, j + 1, b]]; if (b) q.reverse(); put(q[0], q[1], q[2], q[0], q[2], q[3]); }
+  const rim = (a, b) => put([...a, 0], [...a, 1], [...b, 1], [...a, 0], [...b, 1], [...b, 0]); for (let i = 0; i < n; i++) { rim([i, 0], [i + 1, 0]); rim([i + 1, m], [i, m]); } for (let j = 0; j < m; j++) { rim([0, j + 1], [0, j]); rim([n, j], [n, j + 1]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('tint', new THREE.Float32BufferAttribute(tint, 1)); g.computeVertexNormals();
+  const N = g.attributes.normal, sum = new Map(), k = i => pos.slice(i * 3, i * 3 + 3).map(q => Math.round(q * 1e4)).join(); for (let i = 0; i < N.count; i++) { const s = sum.get(k(i)) || sum.set(k(i), new THREE.Vector3()).get(k(i)); s.add(new THREE.Vector3().fromBufferAttribute(N, i)); } for (let i = 0; i < N.count; i++) { const s = sum.get(k(i)).clone().normalize(); N.setXYZ(i, s.x, s.y, s.z); } return g;
+});
 export const spin = (pts, n = 12) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), n).toNonIndexed();
 
 const M = new THREE.Matrix4(), N = new THREE.Matrix3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), v = new THREE.Vector3(), C = new THREE.Color();
@@ -38,11 +47,11 @@ export class Build {
   add(geo, color, o = {}) {
     const p = o.p || [0, 0, 0], r = o.r || [0, 0, 0], s = o.s === undefined ? [1, 1, 1] : typeof o.s === 'number' ? [o.s, o.s, o.s] : o.s;
     M.compose(P.set(...p), Q.setFromEuler(E.set(...r)), S.set(...s)); if (this.bones) M.premultiply(this.bones[o.bone || 0].matrixWorld); else M.premultiply(this.base);
-    N.getNormalMatrix(M); const A = geo.attributes.position, B = geo.attributes.normal, flip = M.determinant() < 0; C.set(color);
+    N.getNormalMatrix(M); const A = geo.attributes.position, B = geo.attributes.normal, T = geo.attributes.tint, flip = M.determinant() < 0; C.set(color);
     let lo = 1e9, hi = -1e9; const start = this.pos.length / 3, shade = o.shade ?? 0.22, soft = new Map();
     for (let i = 0; i < A.count; i++) { const k = flip ? i - (i % 3) + (2 - (i % 3)) : i; v.fromBufferAttribute(A, k).applyMatrix4(M); this.pos.push(v.x, v.y, v.z); if (v.y < lo) lo = v.y; if (v.y > hi) hi = v.y; v.fromBufferAttribute(B, k).applyMatrix3(N).normalize(); this.nor.push(v.x, v.y, v.z); this.glow.push(o.glow || 0); if (this.bone) this.bone.push(o.bone || 0); }
     for (let i = start; i < this.pos.length / 3; i++) {
-      const y = (this.pos[i * 3 + 1] - lo) / (hi - lo || 1), f = 1 - shade * (1 - y); this.col.push(C.r * f, C.g * f, C.b * f);
+      const y = (this.pos[i * 3 + 1] - lo) / (hi - lo || 1), f = (1 - shade * (1 - y)) * (T ? T.getX(flip ? (i - start) - ((i - start) % 3) + (2 - ((i - start) % 3)) : i - start) : 1); this.col.push(C.r * f, C.g * f, C.b * f);
       const key = this.pos.slice(i * 3, i * 3 + 3).map(q => Math.round(q * 500)).join(); const e = soft.get(key) || soft.set(key, [0, 0, 0]).get(key); for (let k = 0; k < 3; k++) e[k] += this.nor[i * 3 + k];
     }
     for (let i = start; i < this.pos.length / 3; i++) { const e = soft.get(this.pos.slice(i * 3, i * 3 + 3).map(q => Math.round(q * 500)).join()), l = Math.hypot(...e) || 1, k = o.noInk ? 0 : 1; this.fat.push(e[0] / l * k, e[1] / l * k, e[2] / l * k); }

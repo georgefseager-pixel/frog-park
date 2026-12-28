@@ -13,7 +13,7 @@ WHO = {
     'doug': dict(scale=1.96, shoulder=(.113, .183), elbow=(.195, .182), wrist=(.285, .182), palm=(.318, .182), fingers=(.328, .36), thumb=(.01, .34, .18), hip=(.06, -.03), knee=(.082, -.225), ankle=(.105, -.385), neck=.255, longer=1.1, start=.15),
     'robin': dict(scale=1.8, mid=.018, right=(.09, .871), shoulder=(.075, .168), elbow=(.163, .167), wrist=(.254, .167), palm=(.277, .167), fingers=(.292, .313), thumb=(.015, .296, .164), hip=(.05, -.03), knee=(.0645, -.215), ankle=(.081, -.385), neck=.245, longer=1.16),
     'jensen': dict(scale=1.8, shoulder=(.084, .19), elbow=(.172, .19), wrist=(.285, .186), palm=(.312, .184), fingers=(.318, .34), thumb=(.004, .33, .177), hip=(.052, -.03), knee=(.075, -.2), ankle=(.092, -.375), neck=.25, longer=1.08),
-    'gregor': dict(scale=1.93, shoulder=(.118, .215), elbow=(.2, .195), wrist=(.282, .182), palm=(.312, .18), fingers=(.325, .345), thumb=(.055, .32, .178), hip=(.065, -.03), knee=(.095, -.22), ankle=(.1, -.38), neck=.32, longer=1.12, start=.15),
+    'gregor': dict(scale=1.93, shoulder=(.118, .215), elbow=(.213, .187), wrist=(.282, .182), palm=(.312, .18), fingers=(.325, .345), thumb=(.055, .32, .178), hip=(.065, -.03), knee=(.095, -.22), ankle=(.1, -.38), neck=.32, longer=1.12, start=.15),
     'willow': dict(scale=1.88, shoulder=(.085, .163), elbow=(.165, .158), wrist=(.258, .155), palm=(.287, .15), fingers=(.3, .325), thumb=(.046, .309, .17), hip=(.045, -.03), knee=(.05, -.235), ankle=(.07, -.39), neck=.237, longer=1.13),
 }
 sm = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
@@ -34,6 +34,22 @@ def lock_freddie(V, h):
     w = h * f * sm(-.0245, -.0215, x) * sm(.002, -.002, x); V[:, 0] += w * np.clip((.392 - y) / .05, 0, 1) * .010; return h & (y < .392) & (z > .044) & (x < -.002) & (x > -.05)
 def lock_beatrix(V, h):   # George: too much forehead. The front of her hair comes down over it, and the curls bunch up a little so they don't cover her eyes
     x, y, z = V.T.copy(); d = .0135 * sm(.0, .05, z) * sm(.432, .382, y) * (y > .2); V[:, 1] -= d * np.where(h, .3 + .7 * sm(.305, .355, y), sm(.328, .362, y)); return h & False
+def plates(V, F, G, use, deg=14):   # armour made of separate plates: a plate stops where the surface folds inwards. Returns which plate each face is on (-1: none)
+    c = V[F].mean(1); n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12; at = {}; I, J = [], []
+    for f in np.where(use)[0]:
+        for a, b in ((0, 1), (1, 2), (2, 0)): at.setdefault((min(G[f, a], G[f, b]), max(G[f, a], G[f, b])), []).append(f)
+    for fs in at.values():
+        if len(fs) == 2:
+            a, b = fs
+            if not (n[a] @ (c[b] - c[a]) > 0 and n[a] @ n[b] < np.cos(np.radians(deg))): I.append(a); J.append(b)
+    l = connected_components(coo_matrix((np.ones(len(I)), (I, J)), (len(F),) * 2), False)[1]; l[~use] = -1; return l
+def arms_gregor(lo, hi, side):   # his arms are plates from the neck down. What each one is fixed to, from how far out and how high it reaches
+    if hi[1] < .12 or lo[0] < .06: return None
+    if lo[0] > .2: return 'fore' + side
+    if hi[1] < .23 and lo[0] > .15: return f'arm{side}+fore{side}'     # the elbow guard
+    if hi[1] < .25: return 'arm' + side
+    return 'pad' + side if lo[1] > .22 and hi[0] - lo[0] > .08 else f'pad{side}+arm{side}'
+PLATED = {'gregor': (('blue', 'edge', 'metal', 'steel'), arms_gregor)}
 THIN = {'willow': (1,)}     # pieces with a finer outline than the rest (glasses)
 LOCKS = {'freddie': lock_freddie, 'beatrix': lock_beatrix}
 
@@ -79,9 +95,17 @@ if __name__ == '__main__':
     if skirt.any():
         top = {'jensen': .02, 'willow': .005}[who]; go = sm(top, top - .085, y); fr = sm(-.045, .035, z); lw = go * (.32 + .63 * fr); share = sm(-.05, .05, x); W[skirt] = 0
         for b, v in (('hips', 1 - go), ('legL', lw * share), ('legR', lw * (1 - share)), ('wingL', (go - lw) * share), ('wingR', (go - lw) * (1 - share))): W[skirt, ix[b]] = v[skirt]
+    if who in PLATED:
+        mats, rule = PLATED[who]; l = plates(V0, F, G, np.isin(lab, [names.index(n) for n in mats if n in names]) & main[F[:, 0]]); ids, cnt = np.unique(l[l >= 0], return_counts=True)
+        for i in ids[np.argsort(cnt)]:
+            if (l == i).sum() < 8: continue
+            q = np.unique(F[l == i]); side = 'L' if x[q].mean() > 0 else 'R'; b = rule(np.array([ax[q].min(), y[q].min(), z[q].min()]), np.array([ax[q].max(), y[q].max(), z[q].max()]), side)
+            if b: own.setdefault(b, np.zeros(len(V), bool)); t = np.isin(g, g[q]); [o_.__iand__(~t) for o_ in own.values()]; own[b] |= t; pad = pad & ~t; print('plate', b, len(q))
     grow = lambda q: np.isin(g, G[np.isin(G, g[q]).any(1)]) & main; knee = grow(knee) if knee.any() else knee   # a knee pad and the triangles round it, so the ones that stretch are plain cloth
     stiff = np.zeros(len(V), bool)
-    for b, q in ((('padL', pad & (sg > 0)), ('padR', pad & (sg < 0)), ('kneeL', knee & (sg > 0)), ('kneeR', knee & (sg < 0))) + tuple(own.items())): W[q] = 0; W[q, ix[b]] = 1; stiff |= q
+    for b, q in ((('padL', pad & (sg > 0)), ('padR', pad & (sg < 0)), ('kneeL', knee & (sg > 0)), ('kneeR', knee & (sg < 0))) + tuple(own.items())):
+        W[q] = 0; stiff |= q
+        for k in b.split('+'): W[q, ix[k]] = 1 / len(b.split('+'))
     # soften the joins, but never the armour itself. Corners that are really one corner have to agree
     n = g.max() + 1; E_ = np.r_[G[:, [0, 1]], G[:, [1, 2]], G[:, [2, 0]]]; A = coo_matrix((np.ones(len(E_)), (E_[:, 0], E_[:, 1])), (n, n)).tocsr(); A = ((A + A.T) > 0).astype(float); deg = np.asarray(A.sum(1)).ravel(); cnt = np.bincount(g, minlength=n)[:, None]; w = np.zeros((n, len(BONES))); np.add.at(w, g, W); w /= cnt; hard = np.zeros(n, bool); hard[g[stiff]] = True
     for _ in range(3): s = diags(1 / np.maximum(deg, 1)) @ A @ w; w = np.where(hard[:, None], w, w * .5 + s * .5)
