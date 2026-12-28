@@ -1171,7 +1171,7 @@ case 'hang': return hangPose(h.x * h.f);
     if (R.k === 'telly' || R.k === 'nap') { pin(Q.n > 0 ? 'nap' : R.k, R.stops[0].x + R.stops[0].f * 1.1, R.stops[0].y - 0.4); return true; } if (R.k === 'phone') { flat(); pin('phone', mid.x, mid.y - 0.4); return true; }
     if (R.k === 'smoke' || R.k === 'fish' || R.k === 'sick' || R.k === 'feed') { flat(); for (const q of R.stops) { dash(way(w.lv, mid, q)); pin(R.k, q.x, q.y - 0.4); } return true; } if (!M) return false; const k = M.men.indexOf(e.id);
     if (M.k === 'cards') { const p = [M.at[k], ...R.stops]; p.forEach((q, i) => { if (p.length > 1) dash(way(w.lv, q, p[(i + 1) % p.length])); if (i) dot(q); }); if (!k) pin('cards', M.x, M.y - 0.4); return true; }
-    flat(); const q = M.at[M.k === 'door' ? 0 : k]; dash(way(w.lv, mid, M.k === 'tea' && !k ? M : q)); if (M.k === 'tea' && !k) dash(way(w.lv, M, q)); if (k) pin(M.k, M.k === 'door' ? q.x : (M.at[0].x + M.at[1].x) / 2, q.y - 0.4); return true;
+    flat(); const q = M.at[M.k === 'door' ? 0 : k]; dash(way(w.lv, mid, M.k === 'tea' && !k ? M : q)); if (M.k === 'tea' && !k) dash(way(w.lv, M, q)); if (k) pin(M.k, M.k === 'door' ? q.x + q.f * 1.5 : (M.at[0].x + M.at[1].x) / 2, q.y - 0.4); return true;
   }
   /** Everything at once, frozen: who is where, and the ground each of them covers. */
   private drawPlan(w: World) {
