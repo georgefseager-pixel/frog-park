@@ -9,3 +9,6 @@
 /art/models/*.png
 /art/models/*.npz
 /art/models/*-col.glb
+/art/models/[a-z]*.json
+!/art/models/*-joints.json
+!/art/models/*-cam.json
