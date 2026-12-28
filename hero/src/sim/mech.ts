@@ -1,5 +1,6 @@
 import { deal, H, SLAB, WALL, type Level, type Rect } from './level';
 import { cast, level, near, Yard, type Deco, type R } from './yard';
+import { round } from './panels';
 /** A walking mech, put together differently every time. You live in it, it does the walking. Built facing right and turned round elsewhere. */
 export type Body = 'titan' | 'strider' | 'crab' | 'house';
 /** Which bit of it something is, so it can be drawn like one. */
@@ -65,6 +66,8 @@ function house(r: R): Kit {
   const porch = r.of([0, 1]), [b0, b1] = porch ? [a1, c1] : [-w0 / 2, w0 / 2]; plats.push({ k: porch, a: b0 - r.in(3.6, 4.6), c: b0, part: 'porch' }); if (r.yes(0.75)) plats.push({ k: porch ? 0 : 1, a: porch ? w0 / 2 : c1, c: (porch ? w0 / 2 : c1) + r.in(3, 4.4), part: 'porch', d: [r.of(['Balcony', 'Vegetable patch']), 'deck', 0.6, r.of([['planter', 'planter'], ['bench2', 'plant'], ['parasol']])] }); else plats.push({ k: 2, a: C, c: C + r.in(2.8, 3.6), part: 'porch' });
   return { rows, plats, boxes: [], legs: [-w0 / 4, w0 / 4], mark: `house.${left ? 'l' : 'r'}.b${porch}.${rows[rows.length - 1].d === cab ? 'top' : 'side'}.${plats[1].k}${w1 > 16.4 ? 'w' : ''}${b1 > 7 ? 'x' : ''}` };
 }
+/** How long before it gets there: enough to go round the lot with the men in the way, and not enough to stop and look at the view. */
+const clock = (walk: number, step: number) => Math.round((45 + walk * 2.5 + step * 2) / 5) * 5;
 const between = (l: [number, number][], a: number, c: number): [number, number][] => l.flatMap(([p, q]): [number, number][] => (q <= a || p >= c ? [[p, q]] : ([[p, a], [c, q]] as [number, number][]).filter(([u, v]) => v - u > 0.12)));
 const join = (l: [number, number][]) => l.sort((p, q) => p[0] - q[0]).reduce<[number, number][]>((o, [p, q]) => { const e = o[o.length - 1]; if (e && p <= e[1] + 0.05) e[1] = Math.max(e[1], q); else o.push([p, q]); return o; }, []);
 export function mech(r: R, step: number, code: string): Level {
@@ -102,6 +105,7 @@ export function mech(r: R, step: number, code: string): Level {
   for (const a of b.areas) if (Math.abs(a.y - sy) < (a.room < 0 ? 9 : 2.4) && a.x0 < sx + 11.4) { if (a.x1 - (sx + 11.4) > 3.4) a.x0 = near(sx + 11.4); else a.keep = true; } b.areas = b.areas.filter((a) => !(a.keep && a.room < 0)); b.marks.push(...K.mark.split('.')); if (!b.areas.some((a) => !a.keep && !a.solo)) for (const a of b.areas) a.keep = false; // no good, and it'll be thrown out for it
   for (const q of b.rooms) for (let i = 0; i < 4 && !b.props.some((o) => o.x > q.x0 && o.x < q.x1 && Math.abs(o.y - q.y1) < 0.1); i++) if (q.style !== 'deck') b.furnish(q.y1, q.x0, q.x1, q.sw, [SMALL[q.style] ?? 'plant']);
   if (b.props.some((q) => q.k === 'cockpit')) b.props = b.props.filter((q) => q.k !== 'helm'); // one set of controls: the big one, if there was room for it
-  const y0 = Math.min(...b.solids.map((q) => q.y0)), goal = cast(b, 'mech', step), name = r.of(NAMES), parts: Piece[] = [...rows.map((q) => ({ k: q.part, x0: q.a, x1: q.c, y0: near(-(q.k + (q.tall ? 2 : 1)) * H), y1: near(-q.k * H) })), ...plats.map((q) => ({ k: q.part, x0: q.a, x1: q.c, y0: near(-q.k * H), y1: near(-q.k * H + SLAB) })), ...boxes];
-  return level(b, 'mech', step, code, goal, name, name, { deep: street, safe: { x: sx, y: sy }, exits: [{ x: near(porch.a + 0.7), y: sy }], start: { x: near(sx + 1), y: sy }, bounds: { x0: -16, y0: y0 - 12, x1: W + 16, y1: street + 2 }, building: { x0: 0, y0, x1: W, y1: 0 }, police: { x: sx, here: false, air: true }, out: { mech: { f: 1, body, street, v: STRIDE, legs: K.legs.map(X), hue: Math.floor(r() * 5), parts, name, no: 1 + Math.floor(r() * 98) } } });
+  b.home = { x: near(sx + 1), y: sy }; const y0 = Math.min(...b.solids.map((q) => q.y0)), goal = cast(b, 'mech', step), name = r.of(NAMES), parts: Piece[] = [...rows.map((q) => ({ k: q.part, x0: q.a, x1: q.c, y0: near(-(q.k + (q.tall ? 2 : 1)) * H), y1: near(-q.k * H) })), ...plats.map((q) => ({ k: q.part, x0: q.a, x1: q.c, y0: near(-q.k * H), y1: near(-q.k * H + SLAB) })), ...boxes];
+  if (goal.k === 'stop') goal.secs = clock(round(b, b.home, b.items), step);
+  return level(b, 'mech', step, code, goal, name, name, { deep: street, safe: { x: sx, y: sy }, exits: [{ x: near(porch.a + 0.7), y: sy }], start: b.home, bounds: { x0: -16, y0: y0 - 12, x1: W + 16, y1: street + 2 }, building: { x0: 0, y0, x1: W, y1: 0 }, police: { x: sx, here: false, air: true }, out: { mech: { f: 1, body, street, v: STRIDE, legs: K.legs.map(X), hue: Math.floor(r() * 5), parts, name, no: 1 + Math.floor(r() * 98) } } });
 }

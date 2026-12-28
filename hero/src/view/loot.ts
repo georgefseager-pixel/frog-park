@@ -161,6 +161,19 @@ export function drawFuses(D: Draw, x: number, y: number, t: number, off: boolean
   if (off) { const k = Math.max(0, Math.sin(t * 7.3) * Math.sin(t * 2.1) - 0.55) * 2.4; wire(d, -0.31, -1.05, -0.56, -0.5, -0.12, 0xffc400); d.glint(-0.56, -0.48, 0.26, k); if (k > 0) d.c(-0.56, -0.48, 0.3 * k, 0xbfe8ff, 0.25); } else if (!bare) hoop(D, x, y - 1.2, 0.98, t, 0xffd34d, 0.9);
 }
 
+/** What's going on on a control panel: whoever's walking, on a little screen, till the lever comes down. `gone`: there's no panel left to draw on. */
+export function drawPanel(D: Draw, x: number, y: number, t: number, off: number, gone: boolean, f: number, bare: boolean) {
+  const d = new Pen(D, x, y); if (gone) { const k = Math.max(0, Math.sin(t * 6.1 + x) * Math.sin(t * 1.9) - 0.5) * 2; if (k > 0) d.glint(0.2, -0.35, 0.24, k).c(0.2, -0.35, 0.3 * k, 0xbfe8ff, 0.25); return; }
+  const on = off < 0 || off < 0.35, dead = !on, flick = off >= 0 && on ? (Math.floor(off * 40) % 2 ? 1 : 0.25) : 1, k = off < 0 ? 0 : Math.min(1, off / 0.16), e = k * k, a = lerp(-0.42, 2.3, e), px = 0.36, py = -0.98; // the lever goes over, and then it all goes out
+  if (on) { d.rr(-0.42, -1.63, 0.46, 0.36, 0.02, 0x12443c, flick); for (let i = 1; i < 4; i++) d.r(-0.42, -1.63 + i * 0.09, 0.46, 0.012, 0x7dff9a, 0.16 * flick); const c = 0x8dffb0, w = t * 5.2, foot = (o: number) => [Math.sin(w + o) * 0.085 * f, -1.32 - Math.max(0, Math.cos(w + o)) * 0.045]; for (const o of [0, Math.PI]) { const [u, v] = foot(o); d.l([-0.19, -1.44, -0.19 + u * 0.4 + f * 0.035, -1.385, -0.19 + u, v, -0.19 + u + f * 0.035, v], 0.026, c, flick * (o ? 0.6 : 1)); } d.rr(-0.26, -1.575, 0.14, 0.13, 0.02, c, flick).r(-0.19 + f * 0.02 - 0.02, -1.545, 0.04, 0.03, 0x12443c); for (let i = 0; i < 6; i++) { const u = (((i * 0.09 - f * t * 0.11) % 0.46) + 0.46) % 0.46; d.r(-0.42 + Math.min(u, 0.41), -1.29, 0.05, 0.014, c, 0.7 * flick); } }
+  else { d.rr(-0.42, -1.63, 0.46, 0.36, 0.02, 0x0b1020).l([-0.37, -1.36, -0.24, -1.59], 0.02, 0x3a4a6a, 0.6); }
+  for (const [i, v] of [-1.55, -1.31].entries()) { const q = dead ? -2.2 : -0.5 + Math.sin(t * (2.1 + i) + i) * 0.35 + (off >= 0 ? Math.sin(t * 60) * 0.5 : 0); d.c(0.3, v, 0.09, dead ? 0x6d7078 : 0xf4ecd2).l([0.3, v, 0.3 + Math.sin(q) * 0.068, v - Math.cos(q) * 0.068], 0.02, 0xb8392f).c(0.3, v, 0.016, INK); }
+  for (let i = 0; i < 4; i++) { const lit = on && (Math.floor(t * 4) + i * 3) % 5 > 1, c = [0x7dff9a, 0xffd34d, 0x7dff9a, 0x9fd0ff][i]; if (lit) d.c(-0.38 + i * 0.13, -0.95, 0.036, c, flick).c(-0.38 + i * 0.13, -0.95, 0.1, c, 0.25 * flick); }
+  { const u = px + Math.sin(a) * 0.4 * f, v = py - Math.cos(a) * 0.46; d.r(px - 0.09, py - 0.02, 0.18, 0.09, INK).l([px, py, u, Math.min(v, -0.8 + (dead ? 0.1 : 0))], 0.075, INK).l([px, py, u, Math.min(v, -0.8 + (dead ? 0.1 : 0))], 0.045, 0xc8d2e6).c(u, Math.min(v, -0.8 + (dead ? 0.1 : 0)), 0.085, INK).c(u, Math.min(v, -0.8 + (dead ? 0.1 : 0)), 0.065, 0xff3b4e).c(u - 0.02, Math.min(v, -0.8 + (dead ? 0.1 : 0)) - 0.02, 0.02, 0xffb0b8); }
+  if (off >= 0 && off < 2.4) { const q = Math.max(0, Math.sin(t * 23) * Math.sin(t * 7) - 0.3) * (1 - off / 2.4) * 1.6; if (q > 0) d.glint(-0.3, -1.1, 0.26, q).c(-0.3, -1.1, 0.34 * q, 0xbfe8ff, 0.25); }
+  if (off < 0 && !bare) hoop(D, x, y - 1.2, 1.05, t, 0xffd34d, 0.9);
+}
+
 /** What he's got: up in the air for a look, and then he's wearing it, or it's on his back. */
 export class Swag {
   root = new Container(); private strap = new Graphics(); private thing = new Graphics(); private had: boolean[] | null = null; private got: { i: number; t: number; x: number; y: number } | null = null;

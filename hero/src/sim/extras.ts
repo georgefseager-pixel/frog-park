@@ -4,16 +4,16 @@ import { segBox } from './geom';
 import type { PowerId } from './powers';
 import { T } from './tuning';
 /** The things you came for, and what a power could obviously do to them without your walking over there. */
-export interface Extra { kind: 'bomb' | 'box' | 'loot' | 'rope'; id: number; x: number; y: number; label: string }
+export interface Extra { kind: 'bomb' | 'box' | 'panel' | 'loot' | 'rope'; id: number; x: number; y: number; label: string }
 type Uses = Partial<Record<Extra['kind'], string>>;
 const USES: Partial<Record<PowerId, Uses>> = {
-  ice: { bomb: 'Freeze it' }, hook: { loot: 'Reel it in' }, rang: { loot: 'Bring it back' }, web: { loot: 'Reel it in' }, tele: { loot: 'Bring it here', bomb: 'Defuse it', box: 'Switch it off', rope: 'Untie' },
-  rifle: { box: 'Shoot the fuse box' }, quick: { rope: 'Shoot the ropes', box: 'Shoot the fuse box' }, blade: { rope: 'Cut the ropes', box: 'Cut the power' }, claw: { rope: 'Cut the ropes', box: 'Cut the power' }, laser: { box: 'Burn it out' }, volt: { box: 'Blow the fuses' },
+  ice: { bomb: 'Freeze it', panel: 'Freeze it' }, hook: { loot: 'Reel it in' }, rang: { loot: 'Bring it back' }, web: { loot: 'Reel it in' }, tele: { loot: 'Bring it here', bomb: 'Defuse it', box: 'Switch it off', panel: 'Switch it off', rope: 'Untie' },
+  rifle: { box: 'Shoot the fuse box', panel: 'Shoot the controls' }, quick: { rope: 'Shoot the ropes', box: 'Shoot the fuse box', panel: 'Shoot the controls' }, blade: { rope: 'Cut the ropes', box: 'Cut the power', panel: 'Wreck the controls' }, claw: { rope: 'Cut the ropes', box: 'Cut the power', panel: 'Wreck the controls' }, laser: { box: 'Burn it out', panel: 'Burn it out' }, volt: { box: 'Blow the fuses', panel: 'Short it out' },
 };
 /** Everything on this call that this power is good for. */
 export function extras(w: World, k: PowerId): Extra[] {
   const u = USES[k], g = w.lv.goal, out: Extra[] = []; if (!u) return out;
-  w.loot.forEach((q, id) => { if (w.items[id]) return; const kind = g?.k === 'bomb' ? 'bomb' : g?.v === 'lord' && id < (g.proof ?? 99) ? 'box' : 'loot', label = u[kind]; if (label) out.push({ kind, id, x: q.x, y: q.y - (kind === 'bomb' ? 0.5 : 1.1), label }); });
+  w.loot.forEach((q, id) => { if (w.items[id]) return; const kind = g?.k === 'bomb' ? 'bomb' : g?.k === 'stop' ? 'panel' : g?.v === 'lord' && id < (g.proof ?? 99) ? 'box' : 'loot', label = u[kind]; if (label) out.push({ kind, id, x: q.x, y: q.y - (kind === 'bomb' ? 0.5 : 1.1), label }); });
   { const q = u.loot && !w.items[0] ? inHand(w) : null; if (q) out.push({ kind: 'loot', id: -1, ...q, label: u.loot! }); } // straight out of his hand
   if (u.rope) for (const q of w.hostages) if (q.st === 'held') out.push({ kind: 'rope', id: q.id, x: q.x, y: q.y - 0.7, label: u.rope }); return out;
 }
@@ -32,6 +32,6 @@ export function aimed(w: World, k: PowerId, dx: number, dy: number): Extra[] {
 export function work(w: World, k: PowerId, l: Extra[]) {
   const h = w.hero; for (const q of l) {
     if (q.kind === 'rope') { unbind(w, w.hostages[q.id]); continue; }
-    if (q.kind === 'loot') { w.ev.push({ k: 'beam', what: 'loot', x: q.x, y: q.y, x2: h.x, y2: h.y - 0.9 }); } if (k === 'ice') { w.iced = [...w.iced, q.id]; fx(w, 'iced', q.x, q.y); } else if (q.kind === 'box') fx(w, 'zapped', q.x, q.y); if (q.id < 0) whip(w); else takeItem(w, q.id);
+    if (q.kind === 'loot') { w.ev.push({ k: 'beam', what: 'loot', x: q.x, y: q.y, x2: h.x, y2: h.y - 0.9 }); } if (k === 'ice') { w.iced = [...w.iced, q.id]; fx(w, 'iced', q.x, q.y); } else if (q.kind === 'box' || q.kind === 'panel') fx(w, 'zapped', q.x, q.y); if (q.id < 0) whip(w); else takeItem(w, q.id);
   }
 }

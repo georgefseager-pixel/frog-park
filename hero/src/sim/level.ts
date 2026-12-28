@@ -22,17 +22,19 @@ export type Kind = 'gun' | 'thug' | 'shot' | 'look' | 'taker' | 'snipe';
 export interface GuardDef { x: number; y: number; f: number; a: number; b: number; wait: number; kind: Kind; /** One of Mister Everyman's copies. */ fake?: boolean; /** Not up yet: asleep in the ward, or still to come out of the copier. */ off?: 'bed' | 'copy' }
 export interface Spot { x: number; y: number }
 /** What you're there for. Taking everyone down always does it too. `what` is the thing or the person. */
-export type GoalKind = 'clear' | 'free' | 'steal' | 'boss' | 'bomb' | 'lord' | 'out' | 'keep' | 'courier';
+export type GoalKind = 'clear' | 'free' | 'steal' | 'boss' | 'bomb' | 'lord' | 'out' | 'keep' | 'courier' | 'stop';
 /** A way in from outside, for a man with a ladder. `x0`: where he starts; `x1`: the end of the ladder; `in`: where he's standing once he's through; `side`: which side of the building. */
 export interface Breach { k: 'door' | 'ladder' | 'plank'; side: number; x0: number; y0: number; x1: number; y1: number; in: Spot; pane?: number; door?: number }
 /** Somebody they'd rather didn't talk, the ways they can get at them, and who comes when. `quiet`: seconds before the first of them. */
 export interface Siege { who: string; /** What they saw, in a sentence. */ why: string; at: Spot; ways: Breach[]; waves: { way: number; men: number[] }[][]; quiet: number }
-export interface Goal { k: GoalKind; what: string; boss?: number; /** Which villain, and where the other one is if there are two. */ v?: FoeId; two?: number; /** For a Pacifist: from this item on, they're evidence, and finding it all will do instead. */ proof?: number }
+export interface Goal { k: GoalKind; what: string; boss?: number; /** Which villain, and where the other one is if there are two. */ v?: FoeId; two?: number; /** For a Pacifist: from this item on, they're evidence, and finding it all will do instead. */ proof?: number; /** Seconds before it gets there. */ secs?: number }
+/** What there is to know about something that's on its way. */
+export const dueLine = (g: Goal, n: number) => `${g.what[0].toUpperCase() + g.what.slice(1)} in ${g.secs} seconds. ${['', 'One control panel', 'Two control panels', 'Three control panels'][n]} to switch off.`;
 /** What to say about whoever's got it. */
 export const parcelLine = (what: string) => `One of them has the ${what}.`;
 /** What else there is to know before you go: the police are coming to one of these, and he'll be going from the other. */
 export const SLOWER = ' So are the police, but slower.', BOLTS = ' He\u2019ll run if he knows you\u2019re there.';
-export const goalLine = (l: Level): string => { const g = l.goal; return g?.k === 'out' ? 'Get out' : g?.k === 'keep' ? `Protect ${g.what}` : g?.k === 'courier' ? `Get the ${g.what} off the courier` : !g || g.k === 'clear' ? 'Take them all down' : g.k === 'free' ? 'Free the hostages' : g.k === 'steal' ? `Recover the ${g.what}` : g.k === 'boss' || g.k === 'lord' ? `Take down ${g.what}${g.proof === undefined ? '' : ', or find the evidence'}` : 'Defuse the bombs'; };
+export const goalLine = (l: Level): string => { const g = l.goal; return g?.k === 'out' ? 'Get out' : g?.k === 'keep' ? `Protect ${g.what}` : g?.k === 'courier' ? `Get the ${g.what} off the courier` : !g || g.k === 'clear' ? 'Take them all down' : g.k === 'free' ? 'Free the hostages' : g.k === 'steal' ? `Recover the ${g.what}` : g.k === 'boss' || g.k === 'lord' ? `Take down ${g.what}${g.proof === undefined ? '' : ', or find the evidence'}` : g.k === 'stop' ? 'Stop the mech' : 'Defuse the bombs'; };
 /** On the move: which way, how high the tunnels are, when they come (in seconds), and when a couple more get on. */
 export interface Rail { f: number; ceil: number; tunnels: number[]; stop: number; more: number; on: Spot; /** Where you catch hold if you come off. */ back: { pipe: number } }
 export interface Crane { x: number; w: number; h: number; y: number; jib: number; mast: number; lever: Spot }
@@ -247,5 +249,5 @@ export function twist(l: Level, list: Twist[]): Level {
     else if (t === 'proof') evidence(o); else if (t === 'man') add('gun'); else if (t === 'gun') arm('thug', 'gun'); else if (t === 'hunt') { arm('gun', 'shot'); add('gun'); }
     else if (o.siege) add('gun'); else { const q = space(); if (q) { const x = (q.x0 + q.x1) / 2; o.hostages.push({ x, y: q.y }); o.guards.push(g('taker', Math.min(q.x1, x + 0.7), q.y, 1, Math.max(q.x0, x - 1.1), Math.min(q.x1, x + 1.1), 4)); } }
   }
-  const n = o.guards.filter((q) => !q.fake).length, k = o.siege ? 0 : o.hostages.length; o.brief = `${o.siege ? `${o.siege.why} ` : ''}${COUNT[n] ?? n} men${o.siege ? ' on their way' : ''}${k ? `, ${(COUNT[k] ?? String(k)).toLowerCase()} ${k === 1 ? 'hostage' : 'hostages'}` : ''}.${l.police?.here ? ' Police outside.' : ''}${more.map((q) => ` ${q}.`).join('')}${l.parcel ? ` ${parcelLine(l.goal!.what)}` : ''}`; o.call = l.goal?.v ? FOES[l.goal.v].tip : o.brief + (l.siege ? SLOWER : l.parcel ? BOLTS : ''); return o;
+  const n = o.guards.filter((q) => !q.fake).length, k = o.siege ? 0 : o.hostages.length; o.brief = `${o.siege ? `${o.siege.why} ` : ''}${COUNT[n] ?? n} men${o.siege ? ' on their way' : ''}${k ? `, ${(COUNT[k] ?? String(k)).toLowerCase()} ${k === 1 ? 'hostage' : 'hostages'}` : ''}.${l.police?.here ? ' Police outside.' : ''}${more.map((q) => ` ${q}.`).join('')}${l.parcel ? ` ${parcelLine(l.goal!.what)}` : ''}`; o.call = l.goal?.v ? FOES[l.goal.v].tip : o.brief + (l.siege ? SLOWER : l.parcel ? BOLTS : l.goal?.secs ? ` ${dueLine(l.goal, l.items!.length)}` : ''); return o;
 }

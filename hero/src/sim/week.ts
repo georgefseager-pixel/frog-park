@@ -12,6 +12,7 @@ const MAN: Skip = { t: 'man', line: 'One more man tomorrow' }, SNIPE: Skip = { t
 export const SKIPS: Record<GoalKind, Skip[]> = {
   clear: [MAN, HATS, WOOD, OK], courier: [MAN, { rep: -3, line: 'The money buys guns' }, TORCH, EYES], keep: [MAN, { rep: -3, line: 'No witness, no trial' }, SHOT, TORCH], steal: [SHOT, LIT, TORCH, MAN], boss: [{ t: 'gun', line: 'Better armed tomorrow' }, EYES, HATS, SNIPE], lord: [{ line: '' }], out: [{ line: '' }],
   free: [{ t: 'bait', line: 'Another hostage tomorrow' }, LIT, { t: 'bait', line: 'Another hostage tomorrow' }, EYES], bomb: [{ rep: -4, line: 'You\u2019ll be blamed' }, { t: 'cut', line: 'Power cut tomorrow' }, WOOD, { t: 'cut', line: 'Power cut tomorrow' }],
+  stop: [{ rep: -4, line: 'You\u2019ll be blamed' }, { t: 'cut', line: 'Power cut tomorrow' }, MAN, WOOD],
 };
 /** Which of them it is for this one: picked when the calls came in. */
 export const skipOf = (l: Pick<Level, 'id' | 'goal'>, cost?: Record<string, number>): Skip => SKIPS[l.goal!.k][cost?.[l.id] ?? 0] ?? SKIPS[l.goal!.k][0];
@@ -36,6 +37,7 @@ const ELSEWHERE: Partial<Record<GoalKind, ((at: string, what: string) => Story)[
   keep: [(at) => [`Witness killed at ${at}`, 'Trial postponed, then forgotten'], (at, x) => [`${x.replace(/^the/, 'The')} saw nothing after all`, `Statement about ${at} withdrawn from hospital`], (at) => [`Vans seen outside ${at}`, 'Police were told. Police said thank you'], (_, x) => [`Nobody came to help ${x}`, 'They had asked twice'], (at) => [`Case collapses over ${at}`, 'Only witness “no longer available”']],
   courier: [(at, x) => [`Courier strolls out of ${at} with ${x}`, 'He held the door for a policeman'], (_, x) => [`Missing ${x} seen in Spain`, 'Courier has sent a postcard'], (at) => [`Car waits all night outside ${at}`, 'It was not a taxi'], (_, x) => [`Police “very close” to finding ${x}`, 'They are in the wrong city'], (at, x) => [`${x[0].toUpperCase() + x.slice(1)} last seen at ${at}`, 'So was the man carrying them']],
   bomb: [(at) => [`Explosion destroys ${at}`, 'Heard eleven streets away'], (at) => [`Not much left of ${at}`, 'It took four seconds'], (at) => [`Bombers hit ${at}`, 'Callers had asked for the hero by name'], (at) => [`Four hurt in ${at} blast`, 'Clock found stopped at midnight'], (at) => [`Bomb goes off at ${at}`, 'There had been a warning. It ticked']],
+  stop: [(_, x) => [`Walking robot flattens ${x}`, 'It has not apologised'], (at, x) => [`${x[0].toUpperCase() + x.slice(1)} gone by teatime`, `${at} seen wiping its feet`], (at, x) => [`${at} walks through ${x}`, 'And out of the other side'], (at, x) => [`Glow in sky \u201cwas the ${x}\u201d`, `${at} last seen heading for the coast`], (at, x) => [`${x[0].toUpperCase() + x.slice(1)} closed until further notice`, `It is under ${at}`]],
 };
 /** Page four: what happened at the one you didn't go to. */
 export function meanwhile(l: Pick<Level, 'goal' | 'place' | 'name'>, used: string[], n: number): Story {
@@ -45,7 +47,7 @@ export function meanwhile(l: Pick<Level, 'goal' | 'place' | 'name'>, used: strin
 const SICK: Story[] = [['Hero takes day off', 'Crime does not'], ['No sign of hero', 'Pharmacy reports large sale of bandages'], ['Hero “resting”, says someone', 'City had a bad night']];
 export const rested = (r: Run): Story => SICK[r.done.filter((d) => d.rest).length % SICK.length];
 /** How it ended. */
-export type Cause = 'tunnel' | 'road' | 'load' | 'shot' | 'police' | 'bomb' | 'fall' | 'foe' | 'taker' | 'tail';
+export type Cause = 'tunnel' | 'road' | 'load' | 'shot' | 'police' | 'bomb' | 'crash' | 'fall' | 'foe' | 'taker' | 'tail';
 /** Complications make for a better death. */
 const DIED_OF: Record<WoeId, Story> = {
   blind: ['Hero didn\u2019t see it coming', 'Or the two sofas before that'], amnesia: ['Nobody knows who hero was', 'He\u2019d been asking all week'], thin: ['Hero killed by one bullet', 'They\u2019d brought a whole box'],
@@ -58,6 +60,7 @@ const word = (n: number) => ['no', 'one', 'two', 'three', 'four', 'five', 'six',
 export function obituary(r: Run, why: Cause, had: string[] = []): Story {
   const { n, dead, saved, lost, left } = sum(r), l: Story[] = [], is = (t: string) => ([...r.names.worn, ...r.names.bad] as string[]).includes(t), b = band(r.rep), fly = r.kit.includes('fly');
   if (why === 'bomb') l.push(['Hero found at four addresses', 'Bomb squad: “We did ring.”'], ['Hero was still inside', 'The clock was working perfectly']);
+  if (why === 'crash') l.push(['Hero misses his stop', 'It was the last one'], ['Hero was still aboard', 'Robot had been asked to slow down']);
   if (why === 'tunnel') l.push(['Hero meets tunnel', 'The tunnel was there first'], ['Hero dies on roof of train', 'Railway: “There were seats”']);
   if (why === 'road') l.push(['Hero found on hard shoulder', 'And some of the middle lane'], ['Hero dies on motorway', 'One lane closed. Delays expected'], ['Man in cape hits road', 'Lorry driver: “I thought I’d dropped something”']);
   if (why === 'load') l.push(['Hero flattened at building site', 'Hard hats were provided'], ['Ton of bricks lands on hero', 'He had just let go of it']);

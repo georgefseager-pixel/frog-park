@@ -192,7 +192,13 @@ export class Sound {
       case 'guise': this.n(0.12, 'highpass', 1500, 3200, 0.3); this.n(0.14, 'highpass', 1900, 3800, 0.3, 0.14); break;
       case 'flutter': for (let i = 0; i < 9; i++) this.n(0.05, 'bandpass', 900 + Math.random() * 500, 420, 0.13 * (1 - i / 11), 1.1, i * 0.052 + Math.random() * 0.012); this.o('sine', 520 + r * 60, 410, 0.12, 0.03, 0.05); break;
       case 'tread': this.o('sine', 58, 24, 0.42, 0.45 * v); this.n(0.28, 'lowpass', 210, 60, 0.35 * v, 1); this.o('triangle', 150, 48, 0.2, 0.15 * v); this.n(0.3, 'bandpass', 1100, 700, 0.05 * v, 6, 0.28); break; // a great foot, and then the knee
-      case 'halt': this.o('sawtooth', 190, 26, 2, 0.1); this.o('sawtooth', 96, 20, 2.2, 0.1); this.n(2, 'bandpass', 900, 120, 0.22, 2); this.o('sine', 60, 24, 0.4, 0.45, 2); break;
+      case 'halt': this.o('sawtooth', 190, 26, 2, 0.1); this.o('sawtooth', 96, 20, 2.2, 0.1); this.n(2, 'bandpass', 900, 120, 0.22, 2); this.n(0.9, 'highpass', 2600, 1800, 0.07, 1, 1.1); break;
+      case 'settle': this.o('sine', 62, 20, 0.7, 0.75); this.n(0.5, 'lowpass', 260, 50, 0.6, 1); this.o('triangle', 130, 40, 0.3, 0.2); this.n(1.7, 'highpass', 3200, 1500, 0.12, 1, 0.12); this.n(0.12, 'bandpass', 1300, 900, 0.1, 5, 0.5); this.n(0.1, 'bandpass', 1000, 700, 0.07, 5, 0.86); break; // both feet, and then the steam
+      case 'panel': this.n(0.05, 'bandpass', 1500, 500, 0.5, 2); this.o('square', 140, 60, 0.09, 0.2); this.o('sawtooth', 330, 38, 0.95, 0.09, 0.06); this.n(0.3, 'bandpass', 700, 240, 0.16, 2, 0.1); break; // a big switch, and whatever it was running
+      case 'toolate': for (const q of [0, 0.42, 0.84, 1.26]) { this.o('sawtooth', 466, 440, 0.32, 0.1, q); this.o('sawtooth', 349, 330, 0.32, 0.08, q); } break;
+      case 'crunch': this.n(0.8, 'lowpass', 1400, 120, 0.7, 1); this.o('sine', 74, 24, 0.6, 0.6); for (let i = 0; i < 6; i++) this.n(0.07, 'bandpass', 500 + ((i * 370) % 900), 220, 0.26, 2, 0.08 + i * 0.075); break;
+      case 'blast2': this.o('sine', 100, 22, 0.7, 0.4); this.n(0.6, 'lowpass', 2200, 60, 0.42, 1); break;
+      case 'arrive': this.n(2.4, 'lowpass', 300, 40, 0.5, 1, 0.12); this.o('sine', 56, 20, 1.9, 0.5, 0.12); this.n(1.2, 'lowpass', 220, 40, 0.35, 1, 0.75); this.n(1.4, 'lowpass', 240, 40, 0.3, 1, 1.3); break; // a good way off
       case 'chop': this.n(0.07, 'lowpass', 260, 90, 0.5 * v * v, 1); this.o('sine', 62, 40, 0.07, 0.4 * v * v); break;
       case 'ropes': this.n(0.9, 'bandpass', 900, 400, 0.18, 2); break;
       case 'iced': this.n(0.4, 'highpass', 4000, 7000, 0.25); this.o('triangle', 1760, 2637, 0.25, 0.12); break;

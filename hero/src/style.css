@@ -45,7 +45,7 @@ button.b{font:700 21px/1 'Barlow Condensed',sans-serif;min-height:48px;padding:0
 button.b.q{background:rgba(241,234,217,.14);color:var(--paper)}
 button.b:active{transform:scale(.97)}
 button.b:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.row{display:flex;gap:10px;flex-wrap:wrap}
+.row{display:flex;gap:10px;flex-wrap:wrap}.more{gap:8px;margin-top:10px}.more .b{min-height:46px;font-size:19px;padding:0 14px}
 .title{position:relative;align-self:stretch;width:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:0 10px 14px}
 #panel:has(.title){background:linear-gradient(90deg,rgba(5,8,20,.72),rgba(5,8,20,.4) 45%,transparent 72%)}
 h1{font:400 min(24cqh,14cqw)/.95 Anton,Impact,sans-serif;margin:0 0 4px;letter-spacing:-.005em;text-transform:uppercase;color:var(--paper)}

@@ -68,9 +68,9 @@ export class Scout {
       if (e.name === 'scoop') add(38, 'chair', 'Have a seat', e.x, e.y, e.g); if (e.name === 'boo') add(30, 'boo', 'Boo', e.x, e.y, e.g);
       if (e.name === 'parry') add(48, 'parry', 'He swung first', e.x, e.y);
       if (e.name === 'clonk') { if (g) add(24, 'clonk', 'He\u2019d worn a helmet', e.x, e.y); else if (h.kit.includes('pan')) add(46, 'pan', 'Dinner\u2019s ready', e.x, e.y); }
-      if (e.name === 'item' && w.lv.goal?.k === 'bomb' && w.fuse > 0 && w.fuse < 12) add(74, 'fuse', `${Math.max(1, Math.ceil(w.fuse))} ${Math.ceil(w.fuse) <= 1 ? 'second' : 'seconds'} left`, e.x, e.y);
+      if (e.name === 'item' && (w.lv.goal?.k === 'bomb' || w.lv.goal?.k === 'stop') && w.fuse > 0 && w.fuse < 12) add(74, 'fuse', `${Math.max(1, Math.ceil(w.fuse))} ${Math.ceil(w.fuse) <= 1 ? 'second' : 'seconds'} left`, e.x, e.y);
       if (e.name === 'leave' && w.lv.goal?.k !== 'clear' && w.done && w.guards.some((q) => q.st === 'fight')) add(34, 'away', 'Gone', e.x, e.y - 0.9);
-      if (e.name === 'death') add(1000, 'death', w.boom ? 'He nearly made it' : 'Could have gone better', e.x, e.y - 0.8);
+      if (e.name === 'death') add(1000, 'death', w.boom ? (w.place?.crash ? 'End of the line' : 'He nearly made it') : 'Could have gone better', e.x, e.y - 0.8);
     }
     if (h.tumble > 0 && !this.tumbling) add(54, 'stairs', 'Mind the stairs'); this.tumbling = h.tumble > 0;
     this.ran = running(w); w.guards.forEach((g, i) => {

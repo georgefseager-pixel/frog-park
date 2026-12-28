@@ -45,7 +45,7 @@ export const wild = (r: Run, k: string): k is PowerId => k in POWERS && !!r.orig
 export const slotsAt = (done: number) => (done >= 4 ? 3 : done >= 2 ? 2 : 1);
 const shuffle = <X>(a: X[], rnd: () => number) => a.map((v) => ({ v, r: rnd() })).sort((p, q) => p.r - q.r).map((q) => q.v);
 /** Jobs you can do without laying a finger on anyone. Not looking after somebody they're coming for, and not getting something off a man who'll run with it. */
-export const gentle = (k: string) => k === 'free' || k === 'steal' || k === 'bomb';
+export const gentle = (k: string) => k === 'free' || k === 'steal' || k === 'bomb' || k === 'stop';
 /** Who's calling: two crimes of different sorts, a little more dangerous every time. You can only stop one. On Sunday there's only one that matters. And always one that needn't come to blows. */
 export function scout(r: Run, rnd: () => number, seen: string[] = []): string[] {
   if (r.next.length) return r.next; const step = grade(r); if (r.done.length >= CALLS - 1) { r.asks = ['']; return (r.next = [newCode(r.foe, CALLS - 1, rnd)]); }
