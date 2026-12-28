@@ -3,7 +3,7 @@ import { Stage } from './view/stage.js'; import { buildCity } from './view/city.
 const BUILD = window.BUILD || 'dev', $ = id => document.getElementById(id), canvas = $('c'), snd = new Sound(), hud = new Hud($('hud'), snd), screens = new Screens($('screens'), snd), tale = new Tale(screens, snd); let stage, city, game = null, R = null, attract = true, paused = false;
 const dock = document.querySelector('.dock'), topBar = document.querySelector('.top');
 // keep the middle of the action in the part of the screen that isn't covered
-const clearView = () => { stage.wantLift = game && !attract ? Math.max(0, (dock.offsetHeight * (stage.wide ? 0.8 : 1) - topBar.offsetHeight) / 2) : 0; };
+const clearView = () => { const c = game?.guide?.box, top = c?.classList.contains('on') && !stage.wide ? c.offsetTop + c.offsetHeight : topBar.offsetHeight; stage.wantLift = game && !attract ? (dock.offsetHeight * (stage.wide ? 0.8 : 1) - top) / 2 : 0; if (!c) stage.wantLift = Math.max(0, stage.wantLift); };
 const sizeUp = () => { if (!stage) return; stage.resize(); clearView(); };
 const seed = () => +(new URLSearchParams(location.search).get('seed')) || (Math.random() * 4e9) >>> 0;
 

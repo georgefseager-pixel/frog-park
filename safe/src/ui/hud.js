@@ -23,7 +23,7 @@ export class Hud {
   // what still has to be done, in a few words
   goal(F) {
     const s = F.s, turn = `Turn ${s.turn}`, k = F.kind, civ = s.units.filter(u => u.side === 'civ').length, seen = F.inView().filter(m => m.kind !== 'clutch').length, sight = seen ? `${seen} in sight` : '', out = civ ? `${s.stats.saved} of ${civ} rescued` : ''; if (s.failed) return ['Get back to the van', turn, 'Everybody to the south end', sight];
-    if (this.game?.guide?.call.doomed) return [this.game.guide.call.name, turn, sight]; if (k === 'rescue') return s.stats.saved >= F.job.need ? ['Back to the van', turn, `${s.stats.saved} rescued`, sight] : [`Reach ${F.job.need} people`, turn, `${s.stats.saved} of ${F.job.need} reached`, sight];
+    if (this.game?.guide?.call.doomed) return [this.game.guide.call.name, turn, sight]; if (k === 'rescue') return s.stats.saved >= F.job.need ? ['Back to the van', turn, `${s.stats.saved} rescued`, sight] : F.job.need === 1 ? ['Get them out', turn, sight] : [`Reach ${F.job.need} people`, turn, `${s.stats.saved} of ${F.job.need} reached`, sight];
     if (k === 'hold') { const n = F.job.turns - s.turn + 1; return ['Hold the generator', n > 1 ? `${n} turns left` : 'Last turn', sight]; }
     if (k === 'relight') return ['Switch on the fuse boxes', turn, `${F.boxes.filter(b => b.on).length} of ${F.boxes.length} on`, sight]; const n = F.clutches.length; if (k === 'last') return ['Destroy the clutches', turn, `${n} left`, sight]; return [n ? 'Destroy the clutch' : 'Clear the street', turn, out, sight];
   }

@@ -7,6 +7,8 @@ const bare = (L, o) => ({ ...L, props: L.props.filter(p => p.kind !== 'silk'), n
 const road = (seed, kind, district) => makeLevel({ seed, kind, district, night: 1, threat: 1, dark: 0 });
 const come = (F, list, hp) => { const pod = 300 + F.s.next; for (const [k, x, z] of list) { const p = F.free(x, z), m = F.arrive(k, p, { pod, hatched: false }); if (hp) m.hp = m.max = Math.min(m.hp, hp); } };
 
+const fresh = F => { F.s.held = false; for (const u of F.up) u.ap = 2; };   // over to you, with a whole turn to spend
+
 export const CALLS = {
   call1: {
     name: 'The first call', who: ['rabbit', 'frog'],
@@ -19,7 +21,7 @@ export const CALLS = {
       { by: 'rabbit', text: 'Next!', who: 'rabbit', do: 'fire', on: 'grub', sure: true, how: 'Her first kill each turn gives her an action back. Use it.' },
       { by: 'you', text: "There's a Duster behind that car. Freddie, get up high.", who: 'frog', do: 'leap', at: [[11, 25], [12, 25], [11, 26], [12, 26]], how: 'Tap Leap, then the roof of the van. Tap it again to go.', before: F => come(F, [['duster', 8, 17]]) },
       { by: 'frog', text: 'Much better view.', who: 'frog', do: 'fire', on: 'duster', sure: true, how: 'He hits harder from high ground, and more often.' },
-      { by: 'you', text: "More of them. You know what to do. Do it your way.", free: true, how: 'Tap their pictures to choose who goes. Blue tiles cost 1 action, amber tiles cost both.', before: F => { come(F, [['grub', 8, 8], ['grub', 12, 8], ['duster', 10, 8]]); F.s.held = false; } },
+      { by: 'you', text: "More of them. You know what to do. Do it your way.", free: true, how: 'Tap their pictures to choose who goes. Blue tiles cost 1 action, amber tiles cost both.', before: F => { come(F, [['grub', 8, 8], ['grub', 12, 8], ['duster', 10, 8]]); fresh(F); } },
     ],
   },
   call2: {
@@ -34,7 +36,7 @@ export const CALLS = {
       { by: 'shark', text: 'This one likes me.', who: 'shark', do: 'fire', on: 'grub', sure: true, how: 'Killing something right beside him gives Doug back some health.' },
       { by: 'you', text: "Another Duster, tucked in behind that skip. Beatrix, go round it.", who: 'wasp', do: 'move', at: [[8, 20], [7, 20]], how: "Shots from the side ignore an Ant's cover.", before: F => { come(F, [['duster', 6, 21]], 3); for (const u of F.up) if (u.kind === 'wasp') u.ap = 2; } },
       { by: 'wasp', text: "Excuse me.", who: 'wasp', do: 'fire', on: 'duster', sure: true, how: "No cover from here, and a much better chance of a critical." },
-      { by: 'ghost', text: 'Can I do all of them at once?', free: true, how: "Jensen's Salvo is one shot at every Ant in sight. The rest is up to you.", before: F => { come(F, [['grub', 7, 13], ['grub', 9, 14], ['duster', 11, 14]]); F.s.held = false; } },
+      { by: 'ghost', text: 'Can I do all of them at once?', free: true, how: "Jensen's Salvo is one shot at every Ant in sight. The rest is up to you.", before: F => { come(F, [['grub', 7, 13], ['grub', 9, 14], ['duster', 11, 14]]); fresh(F); } },
     ],
   },
   call3: {
@@ -49,7 +51,7 @@ export const CALLS = {
       { by: 'you', text: 'Let the other one come to Gregor.', do: 'end', how: 'End the turn.' },
       { by: 'doctor', text: 'Ooh, they\'ve bunched up. Stand clear!', who: 'doctor', do: 'arc', on: 'grub', how: 'Tap Arc. It jumps from one to the next, and never misses.', before: F => { for (const m of F.moths) m.hp = Math.min(m.hp, 2); const t = F.moths[0], [x, z] = t ? [t.x, t.z] : [9, 16]; come(F, [['grub', x - 1, z - 1], ['grub', x + 1, z - 1]], 2); } },
       { by: 'rabbit', text: "There's somebody by the shop. I've got them.", who: 'rabbit', do: 'bolt', at: [[13, 16], [13, 17]], how: 'Tap Bolt, then a marked tile. Standing next to people sends them running for the van.' },
-      { by: 'you', text: "Good. That's everybody. Now bring yourselves home.", free: true, how: 'Get all four of them to the green end of the street.', before: F => come(F, [['grub', 7, 4], ['grub', 12, 4]]) },
+      { by: 'you', text: "Good. That's everybody. Now bring yourselves home.", free: true, how: 'Get all four of them to the green end of the street.', before: F => { come(F, [['grub', 7, 4], ['grub', 12, 4]]); fresh(F); } },
     ],
   },
   stand: {

@@ -18,6 +18,7 @@ export class Guide {
     else if (what === 'unit') ok = s.do === 'fire' && a.kind === s.on || (this.G.mode === s.do && a.kind === s.on); else if (what === 'go') { const g = this.G; ok = g.mode === s.do && (!s.on || g.target?.kind === s.on) && (!s.at || (g.spot && this.ok('tile', ...g.spot))); }
     if (!ok) this.nudge(); return ok;
   }
+  wants(x, z) { return !this.free && (this.step.do === 'move' || this.G.mode === this.step.do) && !!this.step.at?.some(p => p[0] === x && p[1] === z); }
   nudge() { this.G.snd.no(); this.box.classList.remove('nudge'); void this.box.offsetWidth; this.box.classList.add('nudge'); }
 
   // ---- on to the next thing ----
