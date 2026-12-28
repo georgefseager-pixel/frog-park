@@ -23,14 +23,20 @@ export class Sound {
   }
   mood(h) { this.heat = h; if (h && this.low) this.duck(false); }
   duck(on) { this.low = on; if (this.bed) this.bed.gain.setTargetAtTime(on ? 0.05 : 0.5, this.c.currentTime, on ? 0.25 : 1); }   // everything but the rain drops away
-  shot(k) {
-    if (k === 'shotgun') { this.hiss({ f: [5200, 260], d: 0.42, v: 0.85, room: 0.8 }); this.tone({ f: [150, 38], d: 0.26, v: 0.7 }); this.hiss({ f: [2400, 1800], type: 'bandpass', q: 3, d: 0.05, v: 0.22, at: 0.42 }); this.hiss({ f: [1700, 1500], type: 'bandpass', q: 3, d: 0.06, v: 0.24, at: 0.54 }); }
-    else if (k === 'far') this.hiss({ f: [2600, 300], d: 0.12, v: 0.3, room: 0.5 });
-    else if (k === 'rifle') { this.hiss({ f: [9000, 700], d: 0.3, v: 0.8, room: 1 }); this.tone({ f: [240, 48], d: 0.16, v: 0.6 }); this.hiss({ f: [3000, 400], d: 0.9, v: 0.09, at: 0.05, room: 1 }); }
-    else if (k === 'lmg') { this.hiss({ f: [4200, 500], d: 0.13, v: 0.55, room: 0.5, pitch: 0.9 + Math.random() * 0.2 }); this.tone({ f: [170, 60], d: 0.09, v: 0.4 }); }
-    else if (k === 'smg') { this.hiss({ f: [6500, 1100], d: 0.09, v: 0.42, room: 0.4 }); this.tone({ f: [520, 160], d: 0.07, v: 0.16, type: 'square' }); }
+  // Each gun is a crack, a body and a tail. n: which round of a burst. there: heard from where it lands
+  shot(k, n = 0, there) {
+    const p = 0.94 + Math.random() * 0.12, q = there ? 0.55 : 1, crack = (f, v) => this.hiss({ f: [f, f * 0.55], type: 'highpass', d: 0.028, v: v * q, a: 0.0006, room: 0.2, pitch: p }), body = (f0, f1, d, v, room = 0.5) => this.hiss({ f: [f0 * p, f1], d, v: v * q, a: 0.001, room }), low = (f0, f1, d, v) => this.tone({ f: [f0 * p, f1], d, v: v * q, a: 0.001, room: 0.3 });
+    if (k === 'shotgun') { crack(2600, 0.7); body(4200, 180, 0.38, 1, 0.9); low(170, 34, 0.32, 0.95); this.hiss({ f: [900, 160], d: 1.1, v: 0.16, at: 0.06, room: 1 }); }
+    else if (k === 'rifle') { crack(5200, 0.8); body(7600, 420, 0.24, 0.85, 1); low(230, 42, 0.2, 0.75); this.hiss({ f: [2600, 260], d: 1.3, v: 0.13, at: 0.05, room: 1 }); }
+    else if (k === 'lmg') { crack(3400, 0.5); body(4400, 420, 0.12, 0.66, 0.5); low(165, 52, 0.11, 0.6); }
+    else if (k === 'smg') { crack(4600, 0.42); body(6200, 900, 0.075, 0.46, 0.4); low(260, 90, 0.07, 0.34); this.tone({ f: [1900 * p, 1500], d: 0.02, v: 0.05, type: 'square', at: 0.03, room: 0.1 }); }
     else { this.hiss({ f: [900, 3200], type: 'bandpass', q: 1.4, d: 0.45, v: 0.4, a: 0.06 }); this.tone({ f: [320, 130], d: 0.4, v: 0.12, type: 'sawtooth' }); }
   }
+  thud(k = 1) { this.tone({ f: [210, 46], d: 0.13, v: 0.75 * k, a: 0.001, room: 0.2 }); this.hiss({ f: [1700, 260], d: 0.09, v: 0.6 * k, a: 0.001, room: 0.2 }); }   // a round going into somebody
+  drop(big) { this.tone({ f: [big ? 90 : 125, 34], d: big ? 0.4 : 0.2, v: big ? 1 : 0.6, a: 0.002 }); this.hiss({ f: [big ? 900 : 1300, 160], d: big ? 0.3 : 0.15, v: 0.4 }); if (!big) this.hiss({ f: [2400, 900], type: 'bandpass', q: 1.5, d: 0.12, v: 0.12, at: 0.09, room: 0.2 }); }   // a body, and its kit
+  chip() { this.hiss({ f: [5200, 2200], type: 'bandpass', q: 3, d: 0.09, v: 0.26, room: 0.6 }); if (Math.random() < 0.4) this.tone({ f: [2600 + Math.random() * 900, 900], d: 0.34, v: 0.045, type: 'triangle', at: 0.01, room: 0.9 }); }   // a wall. Now and then one sings off it
+  rack() { this.hiss({ f: [2500, 1700], type: 'bandpass', q: 3.4, d: 0.055, v: 0.36, room: 0.2 }); this.tone({ f: [240, 150], d: 0.05, v: 0.16, type: 'square', room: 0.1 }); this.hiss({ f: [1600, 2300], type: 'bandpass', q: 3.4, d: 0.06, v: 0.42, at: 0.17, room: 0.2 }); this.tone({ f: [180, 260], d: 0.05, v: 0.18, type: 'square', at: 0.17, room: 0.1 }); }
+  tink() { const f = 3400 + Math.random() * 1500; this.tone({ f: [f, f * 0.97], d: 0.09, v: 0.025, type: 'triangle', room: 0.5 }); this.tone({ f: [f * 1.2, f * 1.15], d: 0.06, v: 0.014, type: 'triangle', at: 0.09, room: 0.5 }); }
   slash() { this.hiss({ f: [1200, 7000], type: 'bandpass', q: 1.6, d: 0.2, v: 0.5, a: 0.03 }); this.tone({ f: [2600, 1900], d: 0.35, v: 0.06, type: 'triangle', at: 0.05 }); } draw() { this.hiss({ f: [2600, 6800], type: 'bandpass', q: 5, d: 0.4, v: 0.25, a: 0.12 }); this.tone({ f: [2100, 2300], d: 0.6, v: 0.05, type: 'triangle', at: 0.2 }); }
   warp() { this.tone({ f: [160, 1100], d: 0.42, v: 0.14, type: 'triangle' }); this.tone({ f: [1100, 160], d: 0.4, v: 0.12, type: 'triangle', at: 0.4 }); this.hiss({ f: [600, 5200], type: 'bandpass', q: 2, d: 0.7, v: 0.22, a: 0.3 }); } lock() { for (let k = 0; k < 3; k++) this.tone({ f: [1500, 1500], d: 0.05, v: 0.09, type: 'square', at: k * 0.1, room: 0.1 }); this.tone({ f: [2000, 2000], d: 0.22, v: 0.09, type: 'square', at: 0.32, room: 0.1 }); }
   flare() { this.hiss({ f: [900, 300], d: 0.2, v: 0.6 }); this.hiss({ f: [2400, 5200], type: 'bandpass', q: 1.4, d: 1.3, v: 0.22, a: 0.1 }); } lamp() { this.tone({ f: [120, 116], d: 0.5, v: 0.16, type: 'sawtooth' }); this.hiss({ f: [5000, 3000], type: 'bandpass', q: 4, d: 0.05, v: 0.3 }); } thunder() { this.hiss({ f: [900, 40], d: 3.2, v: 0.55, a: 0.06, room: 1, at: 0.35 + Math.random() * 0.8 }); }

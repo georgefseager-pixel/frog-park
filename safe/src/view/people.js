@@ -1,7 +1,7 @@
 // The squad in the field, and the people they are there for.
 import * as THREE from 'three';
 import { box, cyl, ball, rock, pill, ring, slab, spin, drape, cloth } from './kit.js';
-import { Rig } from './rig.js'; import { MODELS, looksOn } from './models.js'; import { skull, lock, tipped, wave, wavy, curl, fringe, faceOn } from './heads.js';
+import { Rig } from './rig.js'; import { MODELS, ARMS, looksOn } from './models.js'; import { skull, lock, tipped, wave, wavy, curl, fringe, faceOn } from './heads.js';
 
 const SUIT = '#2b3044', SUIT2 = '#3b4260', PLATE = '#4d5677', STRAP = '#191c2a', METAL = '#7d86a3', DARK = '#12141f';
 const GUNS = {   // each points along +z, held at [right hand, left hand]
@@ -14,6 +14,9 @@ const GUNS = {   // each points along +z, held at [right hand, left hand]
   launcher: { grip: [[0, -0.05, -0.06], [0, -0.055, 0.3]], tip: 0.54, make(a, c) { const K = '#2d2a31', L = '#4a464f', Z = { r: [Math.PI / 2, 0, 0] }; a('gun', box(0.08, 0.1, 0.34, 0.015), K, { p: [0, 0.025, 0.04] }); a('gun', cyl(0.042, 0.042, 0.3, 12), L, { p: [0, 0.035, 0.34], ...Z }); a('gun', cyl(0.056, 0.056, 0.1, 14), K, { p: [0, 0.035, 0.48], ...Z }); a('gun', cyl(0.04, 0.04, 0.012, 14), '#0b0a0e', { p: [0, 0.035, 0.532], ...Z, shade: 0, noInk: true }); a('gun', cyl(0.088, 0.088, 0.12, 18), K, { p: [0, -0.055, 0.12], ...Z }); for (const z of [0.09, 0.15]) a('gun', cyl(0.0905, 0.0905, 0.02, 18), TRIM.ghost.edge, { p: [0, -0.055, z], ...Z, shade: 0, glow: 0.3 }); a('gun', cyl(0.03, 0.03, 0.13, 10), L, { p: [0, -0.055, 0.12], ...Z }); a('gun', box(0.05, 0.05, 0.17, 0.01), K, { p: [0, 0.02, -0.2] }); a('gun', box(0.05, 0.13, 0.04, 0.012), K, { p: [0, -0.005, -0.29] }); a('gun', box(0.045, 0.12, 0.05, 0.01), DARK, { p: [0, -0.07, -0.06], r: [0.2, 0, 0] }); a('gun', box(0.03, 0.03, 0.12, 0.008), L, { p: [0, 0.095, 0.06] }); } },
   smg: { grip: [[0, -0.05, -0.03], [0, -0.05, 0.19]], tip: 0.46, make(a, c, body = '#e2e7f2') { a('gun', box(0.075, 0.1, 0.32, 0.015), body, { p: [0, 0.02, 0.05] }); a('gun', cyl(0.026, 0.026, 0.2, 8), '#77717b', { p: [0, 0.03, 0.32], r: [Math.PI / 2, 0, 0] }); a('gun', box(0.05, 0.2, 0.07, 0.01), DARK, { p: [0, -0.11, 0.1] }); a('gun', box(0.05, 0.09, 0.16, 0.01), DARK, { p: [0, 0.01, -0.17] }); a('gun', box(0.08, 0.025, 0.2, 0.005), c, { p: [0, 0.05, 0.05], glow: 0.6 }); } },
 };
+
+const HOLDS = { rabbit: 'shotgun', frog: 'rifle', wasp: 'pistol', shark: 'carbine', alien: 'smg', ghost: 'launcher', lizard: 'lmg', doctor: 'compact' };   // the painted ones, from tools/model/guns.py
+const AIMS = { rabbit: { drop: 0.04 }, frog: {}, wasp: {}, shark: { drop: 0.02 }, alien: { drop: 0.03, cheek: 0.14 }, ghost: { drop: 0.05 }, lizard: { drop: 0.2, cheek: 0.16 }, doctor: { drop: 0.06, cheek: 0.15 } }; for (const k in AIMS) AIMS[k] = { eye: 0.17, cheek: 0.13, drop: 0, ...AIMS[k] };   // eye: how far their eyes are above the neck. cheek: how far to the side of them the gun goes. drop: how far below the eye the sights end up
 
 export const TRIM = {
   rabbit: { suit: '#403b48', cloth: '#514b59', plate: '#6f6773', edge: '#d3202f', strap: '#1f1b22', knuckle: '#a39ba1', steel: '#b9b0b4', fist: 1.22 },
@@ -376,12 +379,12 @@ function cape(a, m) {
   const W = '#efebf0', up = m.joints.shoulder[1] - m.joints.hip[1] - 0.04, o = { glow: 0.14, shade: 0.06 }; for (const q of [-1, 1]) { a(q > 0 ? 'wingL' : 'wingR', wingCloth(q), W, o); a('spine', wrap(q, up, m.back), W, { ...o, shade: 0 }); a('spine', box(0.046, 0.034, 0.016, 0.005), TRIM.wasp.steel, { p: [q * 0.098, up + 0.03, 0.094], r: [-0.5, 0, 0], shade: 0.1 }); }
 }
 const only = (which, dress) => (a, c, w) => dress((b, ...r) => which.test(b) && a(b, ...r), c, w), BIGHEAD = { rabbit: 1.12, frog: 1.2, wasp: 1.04, shark: 1.16, alien: 1.1, ghost: 1.08, lizard: 1.06, doctor: 1.06 }, EXTRA = {
-  wasp: [{ cloak: true }, (a, c, w, m) => cape(a, m)], alien: [{ saucer: true }, only(/^wing/, (a, c, w) => domed(a, c, TRIM.alien, w))], ghost: [{ tails: true }],
+  wasp: [{ cloak: true, twin: true }, (a, c, w, m) => cape(a, m)], alien: [{ saucer: true }, only(/^wing/, (a, c, w) => domed(a, c, TRIM.alien, w))], ghost: [{ tails: true }],
   shark: [{}, (a, c, w, m) => sheath(a, TRIM.shark, m.back - 0.04)], doctor: [{ tails: true, paddles: true, dangle: 0 }, only(/^held/, (a, c, w) => packed(a, c, TRIM.doctor, w))],
 };
 export function soldier(kind, d) {
   const gun = GUNS[d.weapon], w = { lizard: 1.24, rabbit: 0.94, wasp: 0.88, shark: 1.14, ghost: 0.92, doctor: 0.94 }[kind] || 1, tall = { lizard: 1.09, rabbit: 0.95, wasp: 0.94, shark: 1.06, alien: 0.95, ghost: 1, doctor: 0.99 }[kind] || 1;
-  const model = MODELS[kind]; if (model) { const r = new Rig({ model, grip: gun.grip, splay: 0, ...EXTRA[kind]?.[0] }, a => { gun.make(a, kind === 'shark' ? TRIM.shark.edge : d.color, '#37333d'); EXTRA[kind]?.[1]?.(a, d.color, w, model); }); r.tipLen = gun.tip; r.kind = kind; r.bone.head.scale.setScalar(BIGHEAD[kind] || 1.1); r.top = model.top + 0.12; r.face = looksOn(r.bone.head, model); return r; }
+  const model = MODELS[kind], arm = ARMS[HOLDS[kind]]; if (model) { const r = new Rig({ model, gun: arm, grip: arm?.grip || gun.grip, ...(AIMS[kind] || {}), splay: 0, ...EXTRA[kind]?.[0] }, a => { if (!arm) gun.make(a, kind === 'shark' ? TRIM.shark.edge : d.color, '#37333d'); EXTRA[kind]?.[1]?.(a, d.color, w, model); }); r.tipLen = arm?.tip || gun.tip; r.kind = kind; r.bone.head.scale.setScalar(BIGHEAD[kind] || 1.1); r.top = model.top + 0.12; r.face = looksOn(r.bone.head, model); return r; }
   const r = new Rig({ shoulder: 0.2 * w, grip: gun.grip, ear: { rabbit: [0.195, 0.195, -0.015], wasp: [0.095, 0.21, -0.035], shark: [0, 0.262, 0.1], alien: [0.192, 0.2, -0.012], ghost: [0, 0, 0], doctor: [0.196, 0.03, 0.05] }[kind] || [0.15, 0.2, -0.04], splay: { rabbit: 0.3, wasp: 0, shark: 0, alien: 0.06, ghost: 0, doctor: -0.13 }[kind] ?? 0.12, slip: kind === 'shark' ? 0.32 : 0, cloak: kind === 'wasp', saucer: kind === 'alien', gorget: kind === 'lizard', tails: kind === 'ghost' || kind === 'doctor', paddles: kind === 'doctor', dangle: 0.3, hood: kind === 'ghost', ...(kind === 'alien' && { stance: 0.108 }), ...(kind === 'lizard' && { stance: 0.122 }), loose: kind === 'wasp' }, a => { kitted(a, d.color, TRIM[kind], w); HEADS[kind](a, d.color); gun.make(a, kind === 'shark' ? TRIM.shark.edge : d.color, '#37333d'); }); r.tip.scale.setScalar(tall); r.tipLen = gun.tip; r.kind = kind; r.top = { rabbit: 1.7, wasp: 1.6, shark: 1.72, alien: 1.78, ghost: 1.68, lizard: 1.84, doctor: 1.72 }[kind] || 1.55 * tall; r.face = faceOn(r.bone.head, kind); return r;
 }
 const COATS = ['#8a5a6b', '#4f7a78', '#a8763f', '#5b6aa0', '#6f8a4f', '#9a4f4f'];

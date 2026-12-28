@@ -7,7 +7,7 @@ import * as THREE from 'three';
 export const U = {
   uLight: { value: null }, uSpots: { value: null }, uWet: { value: null }, uSeen: { value: null },
   uArea: { value: new THREE.Vector4(-8, -8, 36, 44) },   // x0, z0, width, depth covered by the light map
-  uGrid: { value: new THREE.Vector2(20, 28) }, uTime: { value: 0 }, uLamp: { value: 1.5 }, uRain: { value: 1 }, uFine: { value: 1 },   // uFine: thinner ink when the camera is close
+  uGrid: { value: new THREE.Vector2(20, 28) }, uTime: { value: 0 }, uLamp: { value: 1.5 }, uRain: { value: 1 }, uFine: { value: 1 }, uGuns: { value: null },   // uFine: thinner ink when the camera is close
 };
 
 const steps = (() => { const d = new Uint8Array([70, 70, 70, 255, 150, 150, 150, 255, 215, 215, 215, 255, 255, 255, 255, 255]); const t = new THREE.DataTexture(d, 4, 1, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
@@ -63,7 +63,7 @@ const share = (sh) => { for (const k in U) sh.uniforms[k] = U[k]; };
 export function toon(o = {}) {
   const m = new THREE.MeshToonMaterial({ vertexColors: o.map && !o.skin ? false : true, gradientMap: steps, map: o.map || null, side: o.side ?? THREE.FrontSide, transparent: !!o.transparent, opacity: o.opacity ?? 1 });
   if (o.melt) m.melt = { uMelt: { value: 1 }, uBurn: { value: 0 }, uHid: { value: 0 } };
-  m.onBeforeCompile = sh => { share(sh); if (m.melt) Object.assign(sh.uniforms, m.melt); sh.vertexShader = (o.skin ? 'attribute float skin; varying float vSkin;\n' : '') + VERT_HEAD + sh.vertexShader.replace('#include <project_vertex>', VERT + (o.skin ? ' vSkin = skin;' : '')); sh.fragmentShader = (o.melt ? 'uniform float uMelt, uBurn, uHid;\n' : '') + (o.skin ? 'varying float vSkin; uniform float uFine;\n' : '') + FRAG_HEAD + (o.skin ? sh.fragmentShader.replace('#include <map_fragment>', 'if (vSkin > 0.5) { vec3 c = texture2D(map, vMapUv).rgb; c *= mix(1.0, min(pow(max(dot(c, vec3(0.3, 0.59, 0.11)), 0.004), -0.34) * 1.12, 4.0), smoothstep(0.62, 1.0, uFine)); diffuseColor.rgb *= c; }') : sh.fragmentShader).replace('#include <opaque_fragment>', FRAG(o)); };
+  m.onBeforeCompile = sh => { share(sh); if (m.melt) Object.assign(sh.uniforms, m.melt); sh.vertexShader = (o.skin ? 'attribute float skin; varying float vSkin;\n' : '') + VERT_HEAD + sh.vertexShader.replace('#include <project_vertex>', VERT + (o.skin ? ' vSkin = skin;' : '')); sh.fragmentShader = (o.melt ? 'uniform float uMelt, uBurn, uHid;\n' : '') + (o.skin ? 'varying float vSkin; uniform float uFine; uniform sampler2D uGuns;\n' : '') + FRAG_HEAD + (o.skin ? sh.fragmentShader.replace('#include <map_fragment>', 'if (vSkin > 0.5) { vec3 c = vSkin > 1.5 ? texture2D(uGuns, vMapUv).rgb * 0.62 : texture2D(map, vMapUv).rgb; c *= mix(1.0, min(pow(max(dot(c, vec3(0.3, 0.59, 0.11)), 0.004), -0.34) * 1.12, 4.0), smoothstep(0.62, 1.0, uFine)); diffuseColor.rgb *= c; }') : sh.fragmentShader).replace('#include <opaque_fragment>', FRAG(o)); };
   m.customProgramCacheKey = () => 'toon' + JSON.stringify([!!o.ground, o.rim, o.noDark, !!o.map, !!o.melt, !!o.skin]);
   return m;
 }

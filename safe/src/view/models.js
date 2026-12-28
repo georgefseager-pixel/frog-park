@@ -1,6 +1,6 @@
 // The 3D models of the squad: a shape from Meshy, coloured from George's approved pictures by tools/model/, one .bin and one .webp each.
 // Anybody whose files don't arrive is built out of blocks by people.js as before.
-import * as THREE from 'three'; import { toon } from './shade.js'; 
+import * as THREE from 'three'; import { toon, U } from './shade.js';
 // Everybody but Rae has <kind>-face.webp as well: their face off George's approved picture (tools/model/face.py), four looks in one square
 const LOOKS = ['calm', 'aim', 'shout', 'hurt'], FACED = ['frog', 'wasp', 'shark', 'alien', 'ghost', 'lizard', 'doctor'];
 
@@ -29,7 +29,15 @@ export function looksOn(bone, m) {
   const mat = toon({ map: m.looks.calm, transparent: true, noDark: true }); mat.depthWrite = false; mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -2; const f = new THREE.Mesh(m.face, mat); f.renderOrder = 2; bone.add(f); let now = 'calm'; const set = l => { if (l !== now) { now = l; mat.map = m.looks?.[l] || m.looks?.calm; } }; set.crack = () => {}; set.mesh = f; return set;
 }
 export const MODELS = {}, HAVE = ['rabbit', 'frog', 'wasp', 'shark', 'alien', 'ghost', 'lizard', 'doctor'];
-export async function models(at = 'models/') { await Promise.all(HAVE.map(k => MODELS[k] || one(k, at).then(m => { MODELS[k] = m; }).catch(() => {}))); }
+export async function models(at = 'models/') { await Promise.all([ARMS.shotgun || arms(at).catch(() => {}), ...HAVE.map(k => MODELS[k] || one(k, at).then(m => { MODELS[k] = m; }).catch(() => {}))]); }
+// ---- what they're carrying: tools/model/guns.py makes them. All eight are in one file, with one picture between them ----
+export const ARMS = {};
+async function arms(dir) {
+  const [buf, map] = await Promise.all([fetch(`${dir}guns.bin`).then(r => { if (!r.ok) throw r; return r.arrayBuffer(); }), new THREE.TextureLoader().loadAsync(`${dir}guns.webp`)]), n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
+  map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.keep = true; U.uGuns.value = map;
+  for (const k in H) { const g = H[k], N = g.n; let p = 4 + n + g.at; const take = (T, c) => { const a = new T(buf, p, c); p += Math.ceil(a.byteLength / 4) * 4; return a; }, q = take(Uint16Array, N * 3), uv = take(Uint16Array, N * 2), nor = take(Int8Array, N * 4), fat = take(Int8Array, N * 4), three = a => { const o = new Float32Array(N * 3); for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) o[i * 3 + j] = a[i * 4 + j] / 127; return o; };
+    g.pos = Float32Array.from(q, v => v / 65535 * 2.4 - 1.2); g.uv = Float32Array.from(uv, v => v / 65535); g.nor = three(nor); g.fat = three(fat); g.moves = Uint8Array.from({ length: N }, (_, i) => nor[i * 4 + 3]); g.glow = Float32Array.from({ length: N }, (_, i) => fat[i * 4 + 3] * 0.9); g.index = take(Uint16Array, g.tris * 3); ARMS[k] = g; }
+}
 async function one(kind, dir) {
   const [buf, map] = await Promise.all([fetch(`${dir}${kind}.bin`).then(r => { if (!r.ok) throw r; return r.arrayBuffer(); }), new THREE.TextureLoader().loadAsync(`${dir}${kind}.webp`)]);
   const n = new DataView(buf).getUint32(0, true), m = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), V = m.n; let p = 4 + n; const take = (T, c) => { const a = new T(buf, p, c); p += Math.ceil(a.byteLength / 4) * 4; return a; };
@@ -41,9 +49,13 @@ async function one(kind, dir) {
   if (m.soft && off.length) m.soft.at.forEach((v, i) => { const u = (m.soft.f[i * 2] / 65535 * 3 - 1) * 112, w = (m.soft.f[i * 2 + 1] / 65535 * 3 - 1) * 112, far = Math.min(...off.map(([x, y, a, b]) => Math.hypot((u - x) / a, (w - y) / b))), k = Math.max(0, Math.min(1, (far - 0.75) / 0.5)) * 1.4 - 0.4; for (let j = 0; j < 3; j++) F[v * 3 + j] *= k; });
   map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.keep = true; m.map = map; return m;
 }
-// one shape out of two: the model, and whatever is built out of blocks to go with it (a gun). `skin` marks the corners that take their colour from the picture
-export function weld(m, g) {
-  const A = g.attributes, a = A.position.count, V = m.n, out = new THREE.BufferGeometry(), join = (n, k, first, T = Float32Array) => { const r = new T((V + a) * k); r.set(first); r.set(A[n]?.array || new T(a * k), V * k); return r; }, put = (n, k, arr) => out.setAttribute(n, new THREE.BufferAttribute(arr, k));
-  put('position', 3, join('position', 3, m.pos)); put('normal', 3, join('normal', 3, m.nor)); put('fat', 3, join('fat', 3, m.fat || m.nor)); put('color', 3, join('color', 3, new Float32Array(V * 3).fill(1))); put('glow', 1, join('glow', 1, new Float32Array(V))); put('skin', 1, join('skin', 1, new Float32Array(V).fill(1))); put('uv', 2, join('uv', 2, m.uv));
-  put('skinIndex', 4, join('skinIndex', 4, m.bone, Uint16Array)); put('skinWeight', 4, join('skinWeight', 4, Float32Array.from(m.weight, v => v / 255))); const ix = new Uint16Array(m.tris * 3 + a); ix.set(m.index); for (let i = 0; i < a; i++) ix[m.tris * 3 + i] = V + i; out.setIndex(new THREE.BufferAttribute(ix, 1)); return out;
+// one shape out of several: the model, whatever is built out of blocks to go with it, and what they're carrying. `skin` says where a corner gets its colour: 0 its own, 1 the person's picture, 2 the guns' picture
+// guns: [{ g, bone, moves, turns, at }]: which bones it, its sliding part and its drum hang from, and where it is before anybody's posed it
+export function weld(m, g, guns = []) {
+  const A = g.attributes, a = A.position.count, V = m.n, all = V + a + guns.reduce((n, o) => n + o.g.n, 0), out = new THREE.BufferGeometry(), one = new THREE.Vector3(), N3 = new THREE.Matrix3();
+  const put = (n, k, first, blank, gun, T = Float32Array) => { const r = new T(all * k); r.set(first); if (A[n]) r.set(A[n].array, V * k); let p = (V + a) * k; for (const o of guns) { gun(o, r, p); p += o.g.n * k; } void blank; out.setAttribute(n, new THREE.BufferAttribute(r, k)); };
+  const move = key => (o, r, p) => { const s = o.g[key]; if (key !== 'pos') N3.getNormalMatrix(o.at); for (let i = 0; i < o.g.n; i++) { one.fromArray(s, i * 3); if (key === 'pos') one.applyMatrix4(o.at); else one.applyMatrix3(N3).normalize().multiplyScalar(key === 'fat' ? Math.hypot(s[i * 3], s[i * 3 + 1], s[i * 3 + 2]) : 1); one.toArray(r, p + i * 3); } }, fill = v => (o, r, p) => r.fill(v, p, p + o.g.n);
+  put('position', 3, m.pos, 0, move('pos')); put('normal', 3, m.nor, 0, move('nor')); put('fat', 3, m.fat || m.nor, 0, move('fat')); put('color', 3, new Float32Array(V * 3).fill(1), 0, (o, r, p) => r.fill(1, p, p + o.g.n * 3)); put('glow', 1, new Float32Array(V), 0, (o, r, p) => r.set(o.g.glow, p)); put('skin', 1, new Float32Array(V).fill(1), 0, fill(2)); put('uv', 2, m.uv, 0, (o, r, p) => r.set(o.g.uv, p));
+  put('skinIndex', 4, m.bone, 0, (o, r, p) => { for (let i = 0; i < o.g.n; i++) r[p + i * 4] = [o.bone, o.moves, o.turns][o.g.moves[i]]; }, Uint16Array); put('skinWeight', 4, Float32Array.from(m.weight, v => v / 255), 0, (o, r, p) => { for (let i = 0; i < o.g.n; i++) r[p + i * 4] = 1; });
+  const ix = new Uint16Array(m.tris * 3 + a + guns.reduce((n, o) => n + o.g.tris * 3, 0)); ix.set(m.index); for (let i = 0; i < a; i++) ix[m.tris * 3 + i] = V + i; let p = m.tris * 3 + a, v = V + a; for (const o of guns) { for (let i = 0; i < o.g.tris * 3; i++) ix[p + i] = o.g.index[i] + v; p += o.g.tris * 3; v += o.g.n; } out.setIndex(new THREE.BufferAttribute(ix, 1)); return out;
 }
