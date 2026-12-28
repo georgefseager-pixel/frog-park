@@ -969,7 +969,10 @@ A sixth place that isn't an ordinary building (`src/sim/playhouse.ts` builds it,
 - **They miss each other.** If one doesn’t turn up for his chat, his go, his tea or his turn on the door, the other goes to where he should be. If he finds him, fine. If he doesn’t, he’s on his guard and walks the whole floor from then on. Anybody who’s had a fright doesn’t go back to what he was doing.
 - Left as they were: the boss, lookouts, snipers, hostage-takers, the man on the front door, the courier and his minder, anyone in a jail, the motorway, and anywhere you’re looking after a witness. Nobody’s routine takes him near where you start, across the stage during the play, or up on the train roof.
 - **The courier’s car.** Block the exhaust (a potato). It coughs, and somebody may come to look. When he gets to it, it won’t start, and he’s stuck there. Wrecking it works too (`src/sim/courier.ts`).
-- Checked by `test/routine.test.ts` and `test/courier.test.ts`.
+  The police pull up behind it, not on top of it.
+- **No clock starts till you press Go in.** The mech’s, the blimp’s, the wait before anyone comes for the witness, and hiccups all hold while the map’s up. The men still go about their business. A recording keeps how long you looked (`plan` in `src/sim/replay.ts`).
+- **Portals.** Riding a man through to a lower one, or sending him through in the office chair, used to count as falling all the way down and killed him. Now only what he really falls counts.
+- Checked by `test/routine.test.ts`, `test/courier.test.ts`, `test/clocks.test.ts` and `test/kit.test.ts`.
 
 **Added in 0.45.0: feeding the animals, and things left in the road**
 - **Milestone: Don’t feed the animals** (Show off). Feed a man to an animal at the zoo. Costume: *In a while*, a crocodile with your face in its mouth. Power: *Monkey*.

@@ -54,6 +54,13 @@ describe('portals', () => {
     }
   });
   it('nobody goes in one without a reason', () => { const w = two(at(['portal'], [], 11, [[3, 16, { f: 1, waitT: 0, a: 15.5, b: 24, goal: 1 }]]), [8.5, 0.5], [1.2, 0.9]); w.hero.hid = 99; const f = run(w, 5); expect(w.stats.ported).toBe(0); expect(f.some((q) => ['Nope.', 'I\u2019m not going in there.', 'That\u2019s new.', 'Not my job.'].includes(q))).toBe(true); });
+  it('out of a lower one isn\u2019t a fall: not on top of him, not in a chair, not knocked out on the way in, not on his own two feet', () => {
+    const go = (how: string) => { const w = at(how === 'chair' ? ['chair', 'portal'] : ['portal'], [], 12, [[3, how === 'feet' ? 17.5 : 15.5, how === 'feet' ? BAT : { f: 1 }]]); w.k.gates = [{ x: how === 'feet' ? 15 : 16.3, y: Y, flat: false }, { x: 12, y: F[0], flat: false }]; w.k.gateT = 9; w.hero.inv = 99;
+      if (how === 'chair') cast(w, 'chair', 3, 0); else if (how !== 'feet') step(w, { ...N, leap: [10, -5] }); let n = 0; for (let i = 0; i < 300 && !w.stats.ported && Math.abs(w.guards[3].y - F[0]) > 1.5; i++) { w.hero.inv = 99; const pin = w.hero.st === 'pin'; step(w, { ...N, hit: how === 'out' && pin && ++n > 0 }); }
+      expect([how, w.guards[3].y > F[0] - 1.5]).toEqual([how, true]); w.hero.inv = 99; run(w, 1.2); return [how, st(w), w.stats.plunge < 2.5]; };
+    expect(go('ride')).toEqual(['ride', 'pinned', true]); expect(go('chair')).toEqual(['chair', 'stun', true]); expect(go('out')).toEqual(['out', 'ko', true]); expect(['fight', 'search']).toContain(go('feet')[1]);
+    const w = at(['portal'], [], 12, [[3, 15.5, { f: 1 }]]); w.k.gates = [{ x: 16.3, y: Y, flat: false }, { x: 30, y: F[0] - 6, flat: false }]; w.k.gateT = 9; step(w, { ...N, leap: [10, -5] }); run(w, 2.5); expect([w.stats.plunge > 5.5, w.stats.plunge < 7, st(w)]).toEqual([true, true, 'dead']); // it opened a long way up, though
+  });
   up('portal.trap', () => {
     const spot = (u: string[]) => gateSpot(at(['portal'], u, 12, [[3, 17, HOT]]), 5, 1.2).flat; expect([spot([]), spot(['portal.trap'])]).toEqual([false, true]);
     const w = at(['portal'], ['portal.trap'], 12, [[3, 17, { f: 1 }]]); cast(w, 'portal', 1.4, 0.05); run(w, 0.35); for (let d = 3; d < 7 && w.k.gates.length < 2; d += 0.1) { const p = gateSpot(w, d, 1.15); if (p.flat && p.ok && Math.abs(p.x - 17) < 0.3) cast(w, 'portal', d, 1.15); } expect(w.k.gates.map((g) => g.flat)).toEqual([false, true]); run(w, 0.5); expect(w.guards[3].x).toBeLessThan(15);

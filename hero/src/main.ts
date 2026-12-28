@@ -283,7 +283,7 @@ const buzz = (ms: number) => { if (mode === 'play') try { navigator.vibrate?.(ms
 function tick() {
   if (mode === 'reel') { step(w, film[filmI++] ?? { mx: 0, my: 0 }); handle(); return; }
   if (mode === 'replay') { const c = film[filmI++]; if (!c) { if (filmI > film.length + 70) endFilm(); return void step(w, { mx: 0, my: 0 }); } step(w, c); handle(); return; }
-  let c: Cmd = { mx: 0, my: 0 }; if (mode === 'plan') rec.push(c); // watching first is part of the attempt
+  let c: Cmd = mode === 'plan' ? { mx: 0, my: 0, plan: true } : { mx: 0, my: 0 }; if (mode === 'plan') rec.push(c); // watching first is part of the attempt
   if (mode === 'play') {
     c = { mx: input.aim ? 0 : input.mx, my: autoT > 0 ? autoMy : input.my }; if (autoT > 0) { autoT--; if (w.hero.st === 'stairs') autoT = 0; }
     if (w.k.scope) { if (!c.mx && !c.my) { c.mx = glance('x'); c.my = glance('y'); } } else peer.x = peer.y = 0;

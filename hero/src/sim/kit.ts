@@ -122,11 +122,11 @@ const into = (a: Gate, b: Flyer) => (a.flat ? Math.abs(b.x - a.x) < 0.62 && b.y 
 const drop = (v: number) => (v > 0 ? (v * v) / (2 * T.gravity) : 0);
 function gates(w: World) {
   const k = w.k; if (k.gates.length < 2) return; if ((k.gateT -= DT) <= 0) { for (const g of k.gates) fx(w, 'shut', g.x, g.y - 1, g.flat ? 1 : 0); k.gates = []; k.been = []; return; }
-  for (const g of w.guards) if (g.stair < 0 && g.st !== 'away' && !['held', 'pinned', 'lift'].includes(g.st) && g.gone <= 0 && g.seat < 0 && !k.been.includes(g.id)) {
+  for (const g of w.guards) if (g.stair < 0 && g.st !== 'away' && !['held', 'pinned', 'lift'].includes(g.st) && !(w.hero.st === 'pin' && w.hero.g === g.id) && g.gone <= 0 && g.seat < 0 && !k.been.includes(g.id)) {
     const i = k.gates.findIndex((a) => into(a, g)); if (i < 0 || !pass(w, g, down(g) ? 0.4 : 1.7, i)) continue; const z = k.gates[1 - i], a = k.gates[i]; g.top = g.y - drop(g.vy); k.been = [...k.been, g.id]; fx(w, 'warp', a.x, a.y - 1, i, g.id); fx(w, 'warp', z.x, z.y - 1, 1 - i, g.id); w.stats.ported++;
     if (!down(g)) { if (['fight', 'search'].includes(g.st)) { g.lx = w.hero.x; g.ly = w.hero.y; g.tx = g.x; g.ty = g.y; } if (has(w, 'x.what')) { amnesia(w, [g]); if (has(w, 'forget.new')) w.k.hired = { ids: [...(w.k.hired?.ids ?? []).filter((i) => i !== g.id), g.id], t: T.hired, said: w.k.hired?.said ?? 1.2 }; pair(w, 'x.what', g.x, g.y - 1); } else if (!under(w, g.x, g.y) && dropBelow(w, g.x, g.y) > 1) say(w, g, ['Oh.', 'Oh no.', 'That\u2019s not the\u2014'][(g.id + w.tick) % 3]); }
   }
-  for (const l of [w.goats, w.chairs, w.hostages.filter((q) => q.st === 'free' && q.stair < 0)] as Flyer[][]) for (const b of l) { const i = k.gates.findIndex((a) => into(a, b)); if (i >= 0 && pass(w, b, 0.9, i)) { fx(w, 'warp', k.gates[i].x, k.gates[i].y - 1, i); fx(w, 'warp', k.gates[1 - i].x, k.gates[1 - i].y - 1, 1 - i); } }
+  for (const l of [w.goats, w.chairs, w.hostages.filter((q) => q.st === 'free' && q.stair < 0)] as Flyer[][]) for (const b of l) { const i = k.gates.findIndex((a) => into(a, b)); if (i >= 0 && pass(w, b, 0.9, i)) { const who = w.guards.find((g) => g.seat >= 0 && w.chairs.some((q) => q === (b as unknown) && q.id === g.seat)); if (who) { who.x = who.px = b.x; who.y = who.py = b.y; who.top = b.y - drop(b.vy); } fx(w, 'warp', k.gates[i].x, k.gates[i].y - 1, i); fx(w, 'warp', k.gates[1 - i].x, k.gates[1 - i].y - 1, 1 - i); } }
 }
 /** How far down the floor is. */
 export function dropBelow(w: World, x: number, y: number) { for (let d = 0; d < 40; d += 0.2) if (under(w, x, y + d)) return d; return 40; }
@@ -197,7 +197,7 @@ export function heroKit(w: World) {
   const h = w.hero, k = w.k; if (h.st === 'dead' || h.st === 'stairs' || h.st === 'mantle' || h.soul) return;
   if (k.gates.length > 1 && !h.tow && ['ground', 'air', 'fly', 'pin', 'swim'].includes(h.st)) {
     const i = k.gates.findIndex((a) => into(a, h)), v = Math.hypot(h.vx, h.vy), d = Math.sign(h.x - h.px); if (i >= 0 && pass(w, h, h.st === 'pin' ? 0.8 : Math.min(h.h, 1.7), i)) {
-      const a = k.gates[i], z = k.gates[1 - i]; h.peak = h.y - drop(h.vy); h.inv = Math.max(h.inv, 0.15); fx(w, 'warped', a.x, a.y - 1, i); fx(w, 'warped', z.x, z.y - 1, 1 - i); w.stats.ported++; if (h.st === 'ground' && ((has(w, 'portal.fast') && v > 4) || z.flat)) { toAir(h, true); h.leapt = v > 4; h.vy = Math.min(h.vy, z.flat ? -7 : -2.5); } if (h.st === 'pin' && h.g >= 0) { const g = w.guards[h.g]; g.x = g.px = h.x; g.y = g.py = h.y; }
+      const a = k.gates[i], z = k.gates[1 - i]; h.peak = h.y - drop(h.vy); h.inv = Math.max(h.inv, 0.15); fx(w, 'warped', a.x, a.y - 1, i); fx(w, 'warped', z.x, z.y - 1, 1 - i); w.stats.ported++; if (h.st === 'ground' && ((has(w, 'portal.fast') && v > 4) || z.flat)) { toAir(h, true); h.leapt = v > 4; h.vy = Math.min(h.vy, z.flat ? -7 : -2.5); } if (h.st === 'pin' && h.g >= 0) { const g = w.guards[h.g]; g.x = g.px = h.x; g.y = g.py = h.y; g.top = h.peak; }
       for (const g of w.guards) if (g.st === 'fight' && g.seen && Math.abs(g.y - a.y) < 1) { g.lx = a.x + (d || Math.sign(a.x - g.x)) * 1.2; g.ly = a.y; } // they'll be right behind you
     }
   }

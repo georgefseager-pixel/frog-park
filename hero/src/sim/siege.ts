@@ -45,7 +45,7 @@ export function stepSiege(w: World) {
     s.safe = true; for (const r of s.men) if (r.ph === 'due') r.ph = 'gone'; fx(w, 'rescued', q.x, q.y - 1, 0, q.id); const g = w.guards.find((o) => s.men[o.id] && s.men[o.id].ph !== 'gone' && sober(o)); if (g) say(w, g, ['Police! Out!', 'That\u2019s the police. Go!', 'Leave it. Leave it!'][(g.id + w.tick) % 3]); checkWin(w);
   }
   const up = w.guards.some((g) => s.men[g.id] && s.men[g.id].ph !== 'due' && !fled(w, g) && !down(g) && !g.risen), due = s.men.some((r) => r.ph === 'due' && r.t < 0);
-  if (!over(s) && h.st !== 'dead' && s.n < S.waves.length) { s.t -= DT; if (s.n && !up && !due) s.t = Math.min(s.t, T_REST); if (s.t <= 0) { land(w, s, s.n++); s.t = 20; } }
+  if (!over(s) && h.st !== 'dead' && s.n < S.waves.length && !w.plan) { s.t -= DT; if (s.n && !up && !due) s.t = Math.min(s.t, T_REST); if (s.t <= 0) { land(w, s, s.n++); s.t = 20; } }
   for (const g of w.guards) { const r = s.men[g.id]; if (r && r.ph === 'due' && r.t < 0 && (r.t += DT) >= 0) enter(w, g, r); }
   s.rigs.forEach((o, i) => {
     const p = S.ways[i], b = o.by >= 0 ? w.guards[o.by] : null, r = b && s.men[b.id]; if (o.st === 3) { o.t += DT; return; }
