@@ -4,7 +4,7 @@ import sys, json, base64, os, time, urllib.request, urllib.error
 name, pf, refs = sys.argv[1], sys.argv[2], sys.argv[3:]; out = name + '.png'
 if os.path.exists(out): sys.exit(out + ' already exists, not paying for it twice')
 words = open(pf).read()
-if not words.startswith(('WHAT THIS IS: a character standing portrait', 'WHAT THIS IS: a sheet of three')) or 'coloured rim light' not in words: sys.exit(pf + ' does not start with safe/art/words/style.txt, style-armour.txt or style-creature.txt, so it would come out in the wrong style. Nothing bought.')
+if not words.startswith(('WHAT THIS IS: a character standing portrait', 'WHAT THIS IS: a sheet of three', 'WHAT THIS IS: a monster standing portrait')) or 'coloured rim light' not in words: sys.exit(pf + ' does not start with safe/art/words/style.txt, style-two-moods.txt, style-armour.txt, style-creature.txt or style-monster.txt, so it would come out in the wrong style. Nothing bought.')
 body = {'model': 'gpt-image-2.6-sunburst', 'prompt': words, 'size': os.environ.get('SIZE', '1024x1536'), 'quality': 'high', 'n': 1, 'background': 'transparent', 'output_format': 'png'}; url = 'https://api.openai.com/v1/images/generations'
 if refs: url = 'https://api.openai.com/v1/images/edits'; body['images'] = [{'image_url': 'data:image/png;base64,' + base64.b64encode(open(r, 'rb').read()).decode()} for r in refs]
 t = time.time()

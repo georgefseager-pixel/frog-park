@@ -1,7 +1,7 @@
 // The squad, all eight of them. Who they are comes from George. See DESIGN.md.
 export const SQUAD = {
   rabbit: {
-    callsign: 'Rabbit', name: 'Rae', full: 'Rae', role: 'Breacher', color: '#ff4d5e',
+    callsign: 'Rabbit', name: 'Rae', full: 'Rae None-of-your-Business', role: 'Breacher', color: '#ff4d5e',
     hp: 8, move: 6, aim: 70, weapon: 'shotgun', powers: ['bolt', 'thump'],
     passive: { id: 'red', name: 'Seeing red', text: 'The first kill she makes each turn gives her an action back.' },
     bio: 'First through every door. Has been written up eleven times and has kept all eleven.',
