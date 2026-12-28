@@ -55,6 +55,8 @@ export class Scout {
         if (drop > 2.6) add(Math.min(68, 34 + drop * 7), 'drop', drop > 5.5 ? 'From a very great height' : 'From above', e.x, e.y, e.g);
       }
       const turn = TURNS[e.name]; if (turn && !(e.name === 'tunnelhit' && e.g === undefined) && !(e.name === 'rise' && !g?.risen) && !(e.name === 'swapped' && !h.kit.includes('swap')) && !(e.name === 'holed' && e.v === undefined)) { add(turn[0], e.name, turn[1], e.x, e.y, e.g); if (e.name === 'abduct') this.marks.push({ n: n + 70, v: 24, x: r(e.x), y: r(e.y - 1.5) }); }
+      if (e.name === 'chomped' || e.name === 'jaws') { const o = w.guards.find((q) => q.st === 'dead' && Math.hypot(q.x - e.x, q.y - 0.6 - e.y) < 0.8); if (o) add(76, 'eaten', e.name === 'jaws' ? 'In a while' : 'Feeding time', e.x, e.y, o.id); }
+      if (e.name === 'snatched') add(54, 'snatched', 'That\u2019s not a banana', e.x, e.y, e.g); if (e.name === 'winded') add(60, 'winded', 'Down, boy', e.x, e.y);
       if (e.name === 'pounce' && w.wolf && Math.hypot(w.wolf.x - e.x, w.wolf.y - 0.6 - e.y) < 1.4) add(58, 'wolf', 'Good boy', e.x, e.y, e.g);
       if (e.name === 'pair' && UPS[PAIRS[e.v ?? -1]]) add(63, 'pair', UPS[PAIRS[e.v!]].name, e.x, e.y);
       if (e.name === 'smash') { this.wall = n; add(30, 'smash', 'That was a wall', e.x, e.y); }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Scout } from '../src/reel';
 import { headline, tally } from '../src/headline';
 import { generate, levelOf } from '../src/sim/gen';
 import type { Beast, Level } from '../src/sim/level';
@@ -58,6 +59,10 @@ describe('and what comes of it', () => {
     let n = 0; for (let i = 0; i < 200 && n < 10; i++) { const l = generate(`zoo-c${i.toString(36)}-2`); if (!l.parcel) continue; n++; for (const p of zooOf(l).pens) { const w = newWorld(l), g = w.guards[l.parcel.id]; w.place!.go = true; w.guards.forEach((q) => { if (q !== g) { q.st = 'away'; q.y = 900; } }); me(w, -4, 0, { inv: 1e9, hid: 1e9 }); const at = w.lv.parcel ? w.guards[l.parcel.id] : g, x = p.wade ? (p.wade[0] + p.wade[1]) / 2 : p.x0 + 1.4; Object.assign(w.courier!, { by: at.id, set: false }); w.loot = []; drop(w, at.id, x, p.y); w.guards[at.id].bare = true; run(w, 8, N, () => { w.hero.hid = w.hero.inv = 9; });
       expect([l.id, p.k, w.guards[at.id].st, w.loot[0]?.y]).toEqual([l.id, p.k, 'dead', p.y]); me(w, w.loot[0].x, p.y, { inv: 9 }); const t = targets(w).find((q) => q.kind === 'item'); expect([l.id, p.k, !!t]).toEqual([l.id, p.k, true]); step(w, { ...N, use: ['item', t!.id] }); run(w, 0.7); expect(w.items[0]).toBe(true); } } expect(n).toBe(10);
   }, 60000);
+  it('it makes the highlights, with whoever it was in the picture', () => {
+    const go = (croc: boolean) => { for (let i = 0; i < 200; i++) { const l = generate(`zoo-r${i.toString(36)}-2`), p = zooOf(l).pens.find((q) => (q.k === 'croc') === croc); if (!p) continue; const w = newWorld(l), q = new Scout(); w.place!.go = true; me(w, -4, 0, { inv: 1e9, hid: 1e9 }); drop(w, 0, p.wade ? (p.wade[0] + p.wade[1]) / 2 : p.x0 + 1.4, p.y); w.guards[0].bare = true; for (let n = 0; n < 480; n++) { step(w, N); q.see(w, n); } return q.beats.filter((b) => b.kind === 'eaten').map((b) => [b.line, b.who]); } return []; };
+    expect(go(false)).toEqual([['Feeding time', 0]]); expect(go(true)).toEqual([['In a while', 0]]);
+  }, 30000);
   it('nobody dies of it by themselves', () => { for (const l of all.slice(0, 24)) { const w = newWorld(l); me(w, l.start.x, l.start.y, { hid: 1e9, inv: 1e9 }); run(w, 25, N, () => { w.hero.hid = 9; w.hero.inv = 9; }); expect([l.id, w.guards.filter(down).length, w.zoo!.eaten]).toEqual([l.id, 0, 0]); } }, 60000);
   it('Pacifists are offered it, and Paragons can still save him', () => { expect(all.filter((l) => gentle(l.goal!.k)).length).toBeGreaterThan(8); const { w, p, dry } = pen('bear', [], [], ['home', 'nokill']); hide(w); me(w, -4, 0, { inv: 1e9, hid: 1e9 }); const g = drop(w, 0, dry, p.y); run(w, 9, N, () => !!w.dying || g.st === 'dead'); expect(!!w.dying).toBe(true); expect(g.st).not.toBe('dead'); });
   it('looking ahead changes nothing, and a recording comes out the same', () => {

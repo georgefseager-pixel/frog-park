@@ -971,6 +971,7 @@ An eighth place that isn't an ordinary building (`src/sim/zoo.ts` builds it, `sr
 - **The flamingos** put up with walking. Run through and they all go up, and everybody within 15 metres hears.
 - **Zebras, a giraffe, an elephant and penguins** only look. Penguins follow you up and down.
 - A courier who falls in leaves the case in there with him.
+- In the highlights: a man being eaten, a monkey taking a gun, and landing on something's head.
 - The player behind the main menu (`src/demo.ts`) knows not to walk over the edge.
 - Checked by `test/zoo.test.ts`, `test/gen-zoo.test.ts` and `test/bot-new-zoo.test.ts`.
 
