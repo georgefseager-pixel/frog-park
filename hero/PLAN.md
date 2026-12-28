@@ -961,6 +961,19 @@ A sixth place that isn't an ordinary building (`src/sim/playhouse.ts` builds it,
 - **Four kinds of house:** grand (stage, stalls, boxes, fly tower, dressing rooms), one below the street, a room over a pub, and one with seats on both sides of the stage.
 - Checked by `test/show.test.ts`, `test/gen-theatre.test.ts` and `test/bot-new-theatre.test.ts`.
 
+**Added in 0.40.0: the courier, holding out for the police, and a call for Pacifists**
+- **Offers** (`scout` in `src/sim/run.ts`, `test/peace.test.ts`). Every pair of calls has at least one a Pacifist can do: free hostages, steal something, or defuse bombs (`gentle`). The villain on Sunday can already be arrested on evidence. The two are still never the same kind of job or the same kind of place. A Quitter only gets one call, so it's that one.
+- **The witness** no longer needs everybody down. They ring the police as the first lot arrive; that's 50 seconds, plus 20 for each further lot (half for The Badge, double for an Outlaw). If the witness is alive when the police get there the job's done, the gang run for it, and men who got away aren't counted as beaten. Losing the witness still loses the job.
+- **The courier** is a seventh job (`src/sim/parcel.ts` sets it up, `src/sim/courier.ts` is the rules, `src/view/courier.ts` draws it). One of the men has what you came for in a case. You know which from the briefing on.
+  - **Left alone** he walks between three or four rooms, puts the case down in each for about six seconds, and stands next to it with his back to it. Taking it then is quiet enough for a Ghost or a Pacifist. A hook, a boomerang, a web or Telekinesis has it straight out of his hand.
+  - **If he sees you, or hears anything loud** (from twice as far as the others would), he runs for a car waiting in the street. From the shout it's usually nine or ten seconds. Get in front of him and he turns round, twice.
+  - **Knock him down** and he drops it. Any other man who sees it picks it up and runs with it.
+  - **In the car** he has two seconds at a locked door. After that he's gone and there's nothing to do but leave. That ends a run towards a title, but doesn't make you a Quitter.
+  - **The police:** the car won't wait for a siren. If they get to a dropped case first, they have it.
+  - From the middle of the week he may have a gunman who goes where he goes.
+  - Not on the train, the motorway or at the theatre, in villains' bases or in jails.
+- Checked by `test/courier.test.ts` and `test/siege.test.ts`.
+
 **Added in 0.39.0: protect the witness**
 A sixth job, in about one ordinary building in six (`src/sim/besiege.ts` works out the ways in and who comes by which, `src/sim/siege.ts` is the rules, `src/view/siege.ts` draws it). You're already inside with somebody who saw something, and the gang come to them.
 
@@ -970,7 +983,7 @@ A sixth job, in about one ordinary building in six (`src/sim/besiege.ts` works o
 - **The witness** follows you, or hides behind the nearest big thing if told to. They won't go outside. The first hit puts them on the floor for three seconds while the gang come to check. The second kills them, and the gang go home.
 - **One man in each lot only wants the witness.** He says so on the way in, and ignores the noise of you fighting the others. Decoys and voices still work on him. Never more than nine men, before whatever the week adds.
 - **Walking out** by an exit leaves the witness to be killed, and counts as a call you left. You can't do it by accident.
-- Police take 90 seconds instead of the usual, and are never there first. Express isn't judged on these calls. Losing the witness ends Everyone Goes Home.
+- Police are never there first. Express isn't judged on these calls. Losing the witness ends Everyone Goes Home.
 - Not in the special places, villains' bases or jails.
 - `generate` gives you the building with the gang coming; `plain` gives you the same building as an ordinary job. The two calls you're offered are never both this.
 - Checked by `test/siege.test.ts`, and `held` in `test/gen.ts` (every man gets in, in every building tested).

@@ -72,7 +72,7 @@ const listenUp = () => { if (w.told === listened) return; listened = w.told; con
 const saveRun = () => mem.set('run', run), gear = (): [PowerId[], string[], City[], number, TitleId[], number, WoeId[], string[]] => (tut.on ? [tutKit, [], [], 0, [], 0, [], []] : real ? [run.kit.slice(), run.ups.slice(), run.city.slice(), band(run.rep) || (run.seen ? 0.5 : 0), carried(run.names), run.hurt ? 1 : 0, woes(), lately] : [night.kit.slice(), night.ups.slice(), [], night.rep, night.titles.slice(), 0, night.woes.filter(isWoe), lately]);
 /** What's wrong with you this week. */
 const woes = (): WoeId[] => (run.woes ?? []).filter(isWoe), fogged = () => woes().includes('amnesia');
-const VERSION = '0.39.0'; /** The buildings aren't what they were: a call you'd started can't be finished, and the ones on offer have to be looked up again. */ if (mem.get('ver', { v: '' }).v !== VERSION) { if (run.on && !run.cell) { run.next = []; saveRun(); } mem.set('live', { s: '' }); mem.set('ver', { v: VERSION }); }
+const VERSION = '0.40.0'; /** The buildings aren't what they were: a call you'd started can't be finished, and the ones on offer have to be looked up again. */ if (mem.get('ver', { v: '' }).v !== VERSION) { if (run.on && !run.cell) { run.next = []; saveRun(); } mem.set('live', { s: '' }); mem.set('ver', { v: VERSION }); }
 /** What stays with you between weeks. Anyone who played before there was anything to unlock keeps every origin they had. */
 let prog = mem.get<Prog>('prog', { ...newProg(), far: localStorageHas('run') ? 4 : 0 }); prog.beat ??= (prog as Prog & { lord?: boolean }).lord ? ['lord'] : []; prog.foe ??= ''; prog.used ??= ['gadget', 'alien', 'rad', 'occult']; prog.four ??= []; prog.miles ??= []; for (const f of prog.beat as FoeId[]) if (!prog.miles.includes(f)) { prog.miles.push(f); prog.looks.push(MILES[f].look); } prog.tried ??= []; const keepProg = () => mem.set('prog', prog); keepProg();
 const dressed = mem.get<{ id: LookId }>('worn', { id: 'rags' }); worn.id = dressed.id in LOOKS && prog.looks.includes(dressed.id) ? dressed.id : 'rags';
@@ -371,11 +371,11 @@ function teachStep(dt: number) {
   if (bat && w.rep <= 0 && has(w, 'p.gun') && !h.gun && !taught.has('yield')) s = tch ? 'He\u2019s only got a bat. <b>Draw your pistol</b>' : `He\u2019s only got a bat. <b>${pad ? 'LB' : 'Q'}</b> to draw your pistol`;
   if (yi && !w.cops?.in) s = '<b>Tie him up</b>';
   const law = w.cops; if (law && law.eta > 0 && !law.here && !taught.has('called')) { s = `Somebody heard that. <b>Police ${lv.police?.air ? 'helicopter ' : ''}on the way</b>`; if (law.eta < T.police - 5) teach('called'); } if (law && law.cuff > 0.05) s = 'You\u2019re being arrested. <b>Get away</b>';
-  if (law && w.siege && law.eta > 0 && !law.here) { s = taught.has('rung') ? '' : 'The police are on their way. <b>Hold out till they get here</b>'; if (coming(w) < lv.siege!.waves.length - 1) teach('rung'); }
+  if (law && w.siege && law.eta > 0 && !law.here) { s = taught.has('rung') ? '' : 'The police are on their way. <b>Hold out</b>'; if (coming(w) < lv.siege!.waves.length - 1) teach('rung'); }
   if (escaped(w)) s = 'He\u2019s gone. <b>Leave</b>';
   if (w.fuse && !w.done && w.fuse > T.fuse - 4) s = 'They\u2019ve seen you. <b>The clock\u2019s running</b>';
   if (w.dying) s = noteT > 0 && noteKey === 'dying' ? note : ''; else if (w.cleared) s = law && (law.more > 0 || w.guards.some((g) => g.cop && g.rope)) ? 'More police. <b>By helicopter</b>' : settled(w) ? 'All clear' : 'That\u2019s everyone. <b>Now the bombs</b>';
-  else if (w.done) s = lv.out?.rail || lv.out?.road ? 'Job done. <b>Jump off the back</b>' : 'Job done. <b>Get out</b>';
+  else if (w.done && !(noteT > 0 && noteKey === 'rescued')) s = lv.out?.rail || lv.out?.road ? 'Job done. <b>Jump off the back</b>' : 'Job done. <b>Get out</b>';
   else if (th) s = w.cops?.in && w.guards.some((g) => g.cop && upright(g) && Math.hypot(g.x - th.x, g.y - th.y) < 11) ? 'He\u2019s seen the police. <b>Take him down</b>' : '<b>Take him down</b> or <b>get out of sight</b>';
   else if (ra) s = 'He\u2019s calling for help. <b>Stop him</b>';
   else if (taught.has('leap') && w.hostages.length && !taught.has('free') && w.hostages.some((q) => q.st === 'held' && Math.abs(q.y - h.y) < 0.6 && Math.abs(q.x - h.x) < 5)) s = '<b>Untie them</b>';
@@ -514,7 +514,7 @@ const hogged = (t: ReturnType<typeof tally>) => !t.left && t.police + t.arrests 
 /** Put a finished call in the books, once: the reward, and what the city makes of it. */
 function book(t: ReturnType<typeof tally>, a: string, b: string) {
   if (booked) return; booked = true; dropLive(); develop(); const at = run.next.indexOf(t.id), other = at < 0 ? [] : run.next.filter((c) => c !== t.id), word = kept(run.asks[at], t); judged = verdict(t); if (word) { const q = ASKS[run.asks[at] as keyof typeof ASKS]; judged.push([q.line, q.rep]); }
-  run.done.push({ bill: t.bill, id: t.id, a, b, dead: t.dead, saved: t.saved, lost: t.lost, left: t.left, at: Math.max(0, at), ...(t.goal === 'lord' ? { boss: t.boss } : {}), miss: missed(other) }); judged.push(...skip(run, other)); wasRep = run.rep; run.rep = moved(run.rep, judged); run.seen ||= band(run.rep) !== 0 || run.done.length >= 3; run.hurt = w.hero.wounds > 0 && band(run.rep) !== 2; run.names = judge(run.names, t, band(run.rep) === -2); if (w.pal?.st === 'dead') bury(run);
+  run.done.push({ bill: t.bill, id: t.id, a, b, dead: t.dead, saved: t.saved, lost: t.lost, left: t.left && t.bag !== 'gone', at: Math.max(0, at), ...(t.goal === 'lord' ? { boss: t.boss } : {}), miss: missed(other) }); judged.push(...skip(run, other)); wasRep = run.rep; run.rep = moved(run.rep, judged); run.seen ||= band(run.rep) !== 0 || run.done.length >= 3; run.hurt = w.hero.wounds > 0 && band(run.rep) !== 2; run.names = judge(run.names, t, band(run.rep) === -2); if (w.pal?.st === 'dead') bury(run);
   if (run.done.length < CALLS) { adapt(run, { glass: t.windows, dark: (t.spotted ? 0 : 1) + (w.lights.some((l, i) => lv.rooms[i].on && !l) ? 1 : 0), dead: t.dead, hard: Math.max(t.brawl, t.rammed) }); run.offer = t.left || fogged() ? [] : rewards(run, Math.random, word).slice(0, hogged(t) ? -1 : undefined); run.next = []; } saveRun();
 }
 /** The papers' version of whatever you didn't go to. */
