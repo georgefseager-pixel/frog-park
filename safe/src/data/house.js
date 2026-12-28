@@ -15,7 +15,7 @@ export const HOUSE = {
 
   drill: 3,            // sessions that count as one fight
   rested: { aim: 10 },
-  bond: [1, 2, 3],     // how many times round the office for each level. The fourth level isn't written yet
+  bond: [1, 2, 3, 4],   // how many times round the office for each level
 };
 // how many times round the workshop each thing takes
 export const WORK = { flares: 4, soles: 4, dressing: 4, glass: 4, sleeve: 4, drum: 5, keen: 5, boots: 5, shot: 5, spare: 5, scope: 6, hollow: 6, cell: 6, plates: 6 };
@@ -31,6 +31,7 @@ export const BONDS = [
   { name: 'Talking', perk: 'Hold on', text: 'They last a turn longer when they are bleeding out.' },
   { name: 'Trust', perk: 'Your word', text: 'Once in every fight, you can talk them into another action.' },
   { name: 'Close', perk: 'At their best' },   // what that means is in BETTER
+  { name: 'Best friends', perk: 'Something to come back for', text: "Once in a run, the blow that should have killed them doesn't. They hold on until somebody gets to them." },   // or something more. It's worth the same
 ];
 // the third level: one of their powers gets better. change goes over the top of what's in data/powers.js
 export const BETTER = {

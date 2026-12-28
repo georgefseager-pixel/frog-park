@@ -33,3 +33,14 @@ export const CHAT = {
     train: ["I've put a face on the bag.", 'Does running away count?'], shop: ["It's not a bomb. It's a surprise.", 'Who wants to press the button?'], lab: ['What if I tap the glass?', 'Can we keep it?'], siren: ["That one wasn't me.", 'Showtime.'],
   },
 };
+// the same, from somebody you've got as close to as you can. Said about half the time, when you pick them up or put them down in your office
+export const DEAR = {
+  rabbit: { friend: ['Put me down, or I tell everybody your middle name.', 'Oi. Best friends ASK.'], more: ["...Go on, then. Don't let them see.", 'You could just hold my hand.'] },
+  frog: { friend: ['Ah. You again. Good.', 'Mind the hair. Friends may mind it for me.'], more: ['One could get used to this.', "People are looking. Let them."] },
+  lizard: { friend: ["Um. Hello. It's you."], more: ['Um. Hi.', "You don't have to put me down yet."] },
+  doctor: { friend: ['Best friend! Mind my notes!'], more: ['Nineteen beats. Every time.', "I'm adding this to the graph."] },
+  wasp: { friend: ["Oh, it's you, dear. Lovely.", 'Have you had your dinner?'], more: ['Cold hands, dear. Come here.', 'I heard you coming, for once.'] },
+  shark: { friend: ['Best friend!', 'I saved you the end bit.'], more: ['I could carry YOU, you know.', 'Hello, you.'] },
+  alien: { friend: ['Fine. But only you.'], more: ["...Don't put me down.", 'Five more minutes. You as well.'] },
+  ghost: { friend: ['All right, best friend. Check your pockets.'], more: ['Missed me, did you?', 'Still got your watch.'] },
+};

@@ -173,16 +173,20 @@ Where everybody is between one siren and the next: the hub. Not one job each, li
 | Workshop | One step of the equipment you've picked. Anybody can carry on what somebody else started | 26 | 2 |
 | Lab | One step of an experiment. For now that's opening up a kind of Ant you've killed, and everybody does 1 more damage to them for the rest of the run | 24 | 1 |
 
-**Knowing people.** Three levels, at one, two and three more goes in the office:
+**Knowing people.** Four levels, at one, two, three and four more goes in the office. Each one has a short scene, and all of them are first drafts for George to change (`src/data/closer.js`):
 
-1. **Hold on.** They bleed out a turn slower. There's a short scene in your office: these eight are the first drafts, for George to check.
+1. **Hold on.** They bleed out a turn slower.
 2. **Your word.** Once a fight, you can talk them into another action.
 3. **At their best.** One of their powers gets better.
-4. **Later:** best friends or something more, whichever you choose, for anybody, one romance at a time. Once a run, a killing blow only knocks them down.
+4. **Something to come back for.** The scene ends with you saying what the two of you are: best friends or something more, for anybody, one romance a run (it's still taken if they die). It's worth the same either way. Once a run, the blow that should have killed them doesn't, bleeding out included: they're still down, but steady. Not on the last stand of the first day.
+
+**Scenes you've seen don't play again,** in any run. The level still has to be earned and you still get the card saying what it's worth. The choice at the fourth level is always asked, and the ending only plays the first time you pick it, so the other way is still there to see. A level somebody reaches while you're out waits until you're back. The scenes never name anybody else in the squad, who might be dead or not found yet.
+
+After a run where you were with somebody, Grub talks about them on the way back.
 
 They forget you when a run starts again. You don't. A Grub upgrade ("Something familiar", at 460) starts anybody you've ever got to know at level 1.
 
-**Later:** scenes for the other levels, friendships in the squad, people being better in certain rooms, a wall of names, more experiments, everybody in their own clothes.
+**Later:** friendships in the squad, people being better in certain rooms, a wall of names, more experiments, everybody in their own clothes.
 
 **Decided:** no room for Grub and no radio room for now. The commander you didn't pick isn't in the game.
 

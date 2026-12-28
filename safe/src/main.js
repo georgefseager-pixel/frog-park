@@ -1,4 +1,4 @@
-import './ui/touch.js'; import { welcome } from './data/back.js'; import { Stage } from './view/stage.js'; import { buildCity } from './view/city.js'; import { STREET } from './data/street.js'; import { Fight } from './sim/fight.js'; import { Hud } from './ui/hud.js'; import { Game } from './ui/game.js'; import { Screens } from './ui/screens.js'; import { Run } from './sim/run.js'; import { makeLevel } from './sim/mapgen.js'; import { DISTRICTS } from './data/districts.js'; import { Sound } from './ui/sound.js'; import { looks } from './view/heads.js'; import { models } from './view/models.js'; import { HEADS, REST } from './ui/portraits.js'; import { ahead, load as fetchNow } from './ui/pics.js'; import { Tale } from './ui/tale.js'; import { Guide } from './ui/guide.js'; import { CALLS } from './data/lessons.js'; import { SCENES, FALL, HELD, DAY, MORNING, HERE } from './data/story.js'; import { SQUAD } from './data/units.js'; import { worth, helps } from './data/grub.js'; import { Base } from './ui/house.js'; import { CLOSER } from './data/closer.js';
+import './ui/touch.js'; import { welcome } from './data/back.js'; import { Stage } from './view/stage.js'; import { buildCity } from './view/city.js'; import { STREET } from './data/street.js'; import { Fight } from './sim/fight.js'; import { Hud } from './ui/hud.js'; import { Game } from './ui/game.js'; import { Screens } from './ui/screens.js'; import { Run } from './sim/run.js'; import { makeLevel } from './sim/mapgen.js'; import { DISTRICTS } from './data/districts.js'; import { Sound } from './ui/sound.js'; import { looks } from './view/heads.js'; import { models } from './view/models.js'; import { HEADS, REST } from './ui/portraits.js'; import { ahead, load as fetchNow } from './ui/pics.js'; import { Tale } from './ui/tale.js'; import { Guide } from './ui/guide.js'; import { CALLS } from './data/lessons.js'; import { SCENES, FALL, HELD, DAY, MORNING, HERE } from './data/story.js'; import { SQUAD } from './data/units.js'; import { worth, helps } from './data/grub.js'; import { Base } from './ui/house.js'; import { CLOSER, LOVED } from './data/closer.js'; import { love } from './sim/house.js'; import { WORDS } from './data/chatter.js';
 
 const BUILD = window.BUILD || 'dev', $ = id => document.getElementById(id), canvas = $('c'), snd = new Sound(), hud = new Hud($('hud'), snd), screens = new Screens($('screens'), snd), tale = new Tale(screens, snd); let stage, city, game = null, base = null, R = null, attract = true, paused = false;
 const dock = document.querySelector('.dock'), topBar = document.querySelector('.top');
@@ -12,8 +12,10 @@ const read = k => { try { return JSON.parse(localStorage.getItem(k)?.replaceAll(
 const oldRun = () => { const s = read('safe/run'); return s?.v === 1 && !(s.over && s.stage !== 'after') ? new Run(s) : null; };
 // the story: who you are, how far through the first day you've got, how many times it's happened, and how big Grub is
 const B = { v: 1, who: null, at: 0, told: false, loops: 0, xp: 0, owed: null, said: {}, ...read('safe/story') }, saveStory = () => write('safe/story', B);
+// the talks in your office you've already had, in any run. They still have to be earned again, but not sat through again
+B.seen ||= Object.fromEntries((B.known || []).map(k => [k, [1]])); const seen = (k, n) => !!B.seen[k]?.includes(n), saw = (k, n) => { if (!seen(k, n)) (B.seen[k] ||= []).push(n); saveStory(); };
 // how a run ended, written down for Grub. owed: what she hasn't been shown growing from yet
-function count() { const L = R.ledger(); write('safe/ledger', [{ ...L, at: Date.now() }, ...past()].slice(0, 30)); if (!B.told) return; const rows = worth(L), n = rows.reduce((a, r) => a + r[2], 0); B.owed = { from: B.owed?.from ?? B.xp, to: B.xp + n, won: L.won, rows }; B.xp += n; B.loops++; saveStory(); }
+function count() { const L = R.ledger(); write('safe/ledger', [{ ...L, at: Date.now() }, ...past()].slice(0, 30)); if (!B.told) return; const rows = worth(L), n = rows.reduce((a, r) => a + r[2], 0); B.owed = { from: B.owed?.from ?? B.xp, to: B.xp + n, won: L.won, rows }; const L2 = love(R); if (L2) B.owed.love = [L2.kind, L2.state === 'ok' && L.won]; B.xp += n; B.loops++; saveStory(); }
 // the starts of the last two turns, in case Grub is asked to take one back
 const turns = () => read('safe/turns') || [], canUndo = () => !!R && R.s.undos > 0 && turns().length > 0;
 function keep(F) {
@@ -48,8 +50,10 @@ async function lesson(k) {
 }
 // ---- after a run: Grub takes you back ----
 const pickOne = (list, key) => { let n; do { n = Math.floor(Math.random() * list.length); } while (list.length > 1 && n === B.said[key]); B.said[key] = n; saveStory(); return list[n]; };
+// somebody who meant a lot to you, and won't remember it
+const missed = (k, lived) => { const n = SQUAD[k].name, [he, him] = WORDS[n]; return pickOne(LOVED.slice(0, lived ? 3 : 2), 'love').map(([who, t, m]) => [who, t.replace('{name}', n).replace('{he}', he).replace('{He}', he[0].toUpperCase() + he.slice(1)).replace('{him}', him), m]); };
 async function goBack() {
-  const o = B.owed; clear('done'); if (o) { await tale.play({ room: o.won ? 'echo' : 'dark', grub: true, lines: pickOne(o.won ? HELD : FALL, o.won ? 'held' : 'fall') }, me()); await tale.grow(o.from, o.to, o.rows); B.owed = null; saveStory(); } fresh({}, 'again');
+  const o = B.owed; clear('done'); if (o) { await tale.play({ room: o.won ? 'echo' : 'dark', grub: true, lines: o.love ? missed(...o.love) : pickOne(o.won ? HELD : FALL, o.won ? 'held' : 'fall') }, me()); await tale.grow(o.from, o.to, o.rows); B.owed = null; saveStory(); } fresh({}, 'again');
 }
 async function lookAtGrub() { clear('attract'); snd.tune('grub'); await tale.grow(B.xp, B.xp, null, 'Back'); toTitle(); }
 // a new run. day: 'again' if Grub is winding everything back for it, 'first' if they've skipped the story and don't know about her
@@ -64,7 +68,12 @@ function morning(again) {
 }
 // the S.A.F.E. House, between one siren and the next. It stays standing while somebody's file is open or somebody is talking
 function home() {
-  if (base?.R === R) { clear('done', true); return base.show(); } clear('done'); base = new Base({ stage, screens, snd, R, me: me(), save: saveRun, scene: async (k, lv) => { knew(); if (CLOSER[k]?.[lv]) await tale.play(CLOSER[k][lv], me()); }, go: to => { if (to === 'map') { R.siren(); onward(); } else if (to === 'people') { clear('done', true); screens.squad(onward, R); } else toTitle(); } });
+  if (base?.R === R) { clear('done', true); return base.show(); } clear('done'); base = new Base({ stage, screens, snd, R, me: me(), save: saveRun, fresh: (k, lv) => lv > 3 || !seen(k, lv), scene: closer, go: to => { if (to === 'map') { R.siren(); onward(); } else if (to === 'people') { clear('done', true); screens.squad(onward, R); } else toTitle(); } });
+}
+// a talk in your office. The fourth ends with you saying what the two of you are, and that has to be said every run
+async function closer(k, lv) {
+  knew(); const S = CLOSER[k][lv]; if (lv < 4) { await tale.play(S, me()); return saw(k, lv); } const L = love(R), nm = q => SQUAD[q.kind].name; let how;
+  await tale.play({ room: S.room, here: k, rest: [...S.friend, ...S.more], lines: [...(seen(k, 4) ? [] : S.lines), { ask: S.ask, who: k, title: `You and ${SQUAD[k].name}`, no: L && L.kind !== k && (L.state === 'ok' ? `You're with ${nm(L)}.` : `Not so soon after ${nm(L)}.`), then: h => { how = h; saw(k, 4); return seen(k, h) ? [] : [['you', S.ask[h], 'happy'], ...S[h]]; } }] }, me()); saw(k, how); return how;
 }
 // Grub remembers who you've got to know, in case she can bring some of it back with you
 function knew() { if (!R) return; const n = R.s.roster.filter(p => p.bond?.lv > 0 && !(B.known ||= []).includes(p.kind)).map(p => p.kind); if (n.length) { B.known.push(...n); saveStory(); } }

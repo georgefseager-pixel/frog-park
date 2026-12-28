@@ -1,26 +1,27 @@
 // The S.A.F.E. House under your fingers: picking people up, the circles over their heads, choosing what to build and starting the clock.
 // The rules are in sim/house.js and the rooms are in view/house.js. This is the only thing that moves time on.
-import * as H from '../sim/house.js'; import { House } from '../view/house.js'; import { SETS } from '../view/rooms.js'; import { ROOMS, HOUSE, BONDS, EXPERIMENTS, WORK } from '../data/house.js'; import { SQUAD } from '../data/units.js'; import { KIT, WOUNDS } from '../data/kit.js'; import { T } from '../data/tuning.js'; import { rankOf } from '../sim/run.js'; import { CHAT } from '../data/home.js'; import { portrait } from './portraits.js'; import { icon } from './icons.js'; import { el } from './hud.js';
+import * as H from '../sim/house.js'; import { House } from '../view/house.js'; import { SETS } from '../view/rooms.js'; import { ROOMS, HOUSE, BONDS, EXPERIMENTS, WORK } from '../data/house.js'; import { SQUAD } from '../data/units.js'; import { KIT, WOUNDS } from '../data/kit.js'; import { T } from '../data/tuning.js'; import { rankOf } from '../sim/run.js'; import { CHAT, DEAR } from '../data/home.js'; import { portrait } from './portraits.js'; import { icon } from './icons.js'; import { el } from './hud.js';
 
 const nm = k => SQUAD[k].name, pic = (k, hurt) => `<div class="pic">${portrait(k, SQUAD[k].color, { look: hurt ? 'pain' : 'armour' })}</div>`, ROUND = 2 * Math.PI * 15, any = l => l[Math.floor(Math.random() * l.length)], FAST = 4;
-const hearts = lv => `<i class="hs-hearts" aria-label="Bond ${lv} of 3">${[0, 1, 2].map(k => `<b class="${k < lv ? 'on' : ''}">${icon(k < lv ? 'heart' : 'heart0')}</b>`).join('')}</i>`;
+const hearts = lv => `<i class="hs-hearts" aria-label="Bond ${lv} of 4">${[0, 1, 2, 3].map(k => `<b class="${k < lv ? 'on' : ''}">${icon(k < lv ? 'heart' : 'heart0')}</b>`).join('')}</i>`;
+const what = p => p.bond?.how === 'more' ? 'Together' : p.bond?.how ? BONDS[4].name : '';   // what the two of you are
 const LEARN = ['Everybody is in the break room. Pick somebody up and drop them in another room.', 'Now find something for everybody else to do, then start the clock.', 'The clock stops whenever somebody finishes, so you can move them. Nobody knows when the siren will go.'];
 
 export class Base {
-  // o: stage, screens, snd, R, me ('george' or 'rosie'), save(), go('map' | 'title' | 'people'), scene(kind, level): plays it and comes back
-  constructor(o) { Object.assign(this, o); this.house = new House(o.stage, o.me === 'george' ? '#a9e8ae' : '#ffb7cb'); this.house.noise = n => this.noise(n); this.on = false; this.fast = false; this.pops = []; this.queue = []; this.told = +(localStorage.getItem('safe/house') || 0); this.fill(); this.show(); }
+  // o: stage, screens, snd, R, me ('george' or 'rosie'), save(), go('map' | 'title' | 'people'), scene(kind, level): plays it and comes back, with 'friend' or 'more' if it's the fourth. fresh(kind, level): is there anything to play, or have they seen it?
+  constructor(o) { Object.assign(this, o); this.house = new House(o.stage, o.me === 'george' ? '#a9e8ae' : '#ffb7cb'); this.house.noise = n => this.noise(n); this.on = false; this.fast = false; this.pops = []; this.queue = []; this.told = +(localStorage.getItem('safe/house') || 0); for (const p of o.R.alive) if (p.bond?.lv > 1 && !p.bond.due) p.bond.due = [2, 3].filter(n => n <= p.bond.lv);   /* a run from before those talks were written */ this.fill(); this.show(); }
   get h() { return this.R.s.house; }
   fill() { const slot = {}; for (const p of this.R.alive) { const r = this.h.at[p.kind]?.room || 'rest'; slot[r] ??= 0; this.house.add(p.kind).enter(r, Array.isArray(SETS[r].spots) ? slot[r]++ : 0); } }
   noise(n) { if (!this.on && n !== 'land') return; const S = { hammer: ['tink', 0.28], punch: ['thump', 0.22], solder: ['zap', 0.05], land: ['land', 0.4] }[n]; if (S) this.snd.play(S[0], { v: S[1], vary: 0.14 }); }
 
   // ---- the page ----
-  show() {
+  show(mid) {   // mid: in between a talk and what it was worth
     const R = this.R, last = R.s.night >= T.nights; document.body.classList.add('home'); this.snd.tune('home');
     const s = this.el = this.screens.open('hs', `<div class="hs-top"><div class="hs-night"><b>${last ? 'The last night' : `Night ${R.s.night} of ${T.nights}`}</b><span class="hs-sky"></span></div><button class="sq" data-go="people" aria-label="The squad">${icon('people')}</button><button class="sq" data-go="title" aria-label="Leave">${icon('x')}</button></div><div class="hs-over"></div><div class="hs-dock"><p class="hs-hint" aria-live="polite"></p><div class="hs-row"><button class="hs-b" data-go="again">${icon('keep')}<span>Same as before</span></button><button class="hs-b hs-play" data-go="play"></button><button class="hs-b" data-go="fast">${icon('fast')}<span>Faster</span></button></div></div>`, (go, b) => this.press(go, b));
     this.over = s.querySelector('.hs-over'); this.hintEl = s.querySelector('.hs-hint'); this.rings = new Map(); this.plates = {}; this.pops = [];
     for (const k in ROOMS) { const p = this.plates[k] = el('button', 'hs-plate', `<i>${icon(ROOMS[k].icon)}</i><span><b>${ROOMS[k].name}</b><small></small></span>`); p.dataset.go = 'room'; p.dataset.room = k; p.style.setProperty('--tint', SETS[k].tint); this.over.append(p); }
     s.addEventListener('pointerdown', e => this.down(e)); s.addEventListener('pointermove', e => this.move(e)); for (const n of ['pointerup', 'pointercancel']) s.addEventListener(n, e => this.up(e));
-    this.size(); this.draw(); if (this.h.rung) this.alarm(true); else if (this.h.news?.length) this.news(); else this.hint();
+    this.size(); this.draw(); if (this.h.rung) this.alarm(true); else if (this.h.news?.length) this.news(); else { this.hint(); if (!mid && !this.queue.length && (this.queue = H.dues(R)).length) this.wait = 1.1; }
   }
   size() { if (!this.el) return; const t = this.el.querySelector('.hs-top'), d = this.el.querySelector('.hs-dock'); this.house.resize(t.offsetHeight, d.offsetHeight); this.place(); }
   // labels hang in front of people's legs: tapping one is the room, dragging from one is whoever's behind it
@@ -37,7 +38,7 @@ export class Base {
   // ---- buttons ----
   press(go, b) {
     const R = this.R, d = b.dataset; if (this.dragged) return; if (go === 'play') return this.h.rung ? 0 : this.on ? this.stop() : this.start(); if (go === 'fast') { this.fast = !this.fast; return this.draw(); }
-    if (go === 'answer') return this.go('map'); if (go === 'title' || go === 'people') { this.stop(); return this.go(go); } if (go === 'shut') return this.shut(); if (go === 'news') { this.h.news = []; this.save(); this.shut(); return this.next(); }
+    if (go === 'answer') return this.go('map'); if (go === 'title' || go === 'people') { this.stop(); return this.go(go); } if (go === 'shut') { this.shut(); if (this.queue.length) this.wait = 0.3; return; } if (go === 'news') { this.h.news = []; this.save(); this.shut(); return this.next(); }
     if (go === 'again') { for (const k of H.again(R)) { const w = this.h.at[k]; this.house.people.get(k).enter(w.room, this.slot(w.room, k), 'door'); } this.snd.tap(); this.learn(0); this.save(); this.draw(); return this.hint(); }
     if (go === 'room') return this.h.rung ? 0 : d.room === 'shop' || d.room === 'lab' ? this.choose(d.room) : this.about(d.room);
     if (go === 'keep') { H.keep(R, d.kind); this.save(); return this.card(d.kind); } if (go === 'set') { (d.room === 'shop' ? H.setBuild : H.setStudy)(R, d.id); this.save(); this.shut(); this.draw(); return this.hint(); }
@@ -47,7 +48,7 @@ export class Base {
 
   // ---- fingers ----
   down(e) {
-    this.dragged = false; if (e.target.closest('button,.hs-card') || this.h.rung || this.held) return; const p = this.house.who(e.clientX, e.clientY); this.at = { x: e.clientX, y: e.clientY, p, id: e.pointerId, k: this.plateAt(e.clientX, e.clientY) }; if (this.sheet) this.shut();
+    this.dragged = false; if (e.target.closest('button,.hs-card') || this.h.rung || this.held) return; const p = this.house.who(e.clientX, e.clientY); this.at = { x: e.clientX, y: e.clientY, p, id: e.pointerId, k: this.plateAt(e.clientX, e.clientY) }; if (this.sheet) { this.shut(); if (this.queue.length) this.wait = 0.6; }
   }
   move(e) {
     const a = this.at; if (!a || e.pointerId !== a.id) return; if (!this.held) { if (!a.p || Math.hypot(e.clientX - a.x, e.clientY - a.y) < 7) return; this.lift(a.p); try { this.el.setPointerCapture(e.pointerId); } catch {} } this.carry(e.clientX, e.clientY);
@@ -70,7 +71,7 @@ export class Base {
   shut() { this.sheet?.remove(); this.sheet = null; }
   open(html, cls = '') { this.shut(); this.sheet = el('div', 'hs-card ' + cls, html); this.el.append(this.sheet); return this.sheet; }
   card(kind) {
-    const R = this.R, p = R.who(kind), q = R.sheet(p), w = this.h.at[kind], b = H.bondOf(p), o = H.offer(R, kind, w.room), rest = w.room === 'rest'; this.snd.tap(); this.open(`<div class="hs-who" style="--c:${SQUAD[kind].color}">${pic(kind, p.wounds.length)}<div><b>${nm(kind)}</b><small>${SQUAD[kind].role}, ${rankOf(p).name.toLowerCase()}</small><small class="${p.wounds.length ? 'bad' : ''}">${q.hp} health${p.wounds.length ? `. ${p.wounds.map(x => WOUNDS[x.id].name).join(', ')}` : p.rested ? '. Well rested' : ''}</small>${hearts(b.lv)}</div><button class="sq" data-go="shut" aria-label="Close">${icon('x')}</button></div>${b.lv ? `<p class="hs-perk"><b>${BONDS[b.lv].perk}</b> ${H.perkText(kind, b.lv)}</p>` : ''}<div class="hs-do"><span><b>${ROOMS[w.room].name}</b><small>${o.text}</small></span>${o.ok && !rest ? `<button class="hs-keep ${w.keep ? 'on' : ''}" data-go="keep" data-kind="${kind}" aria-pressed="${!!w.keep}">${icon('keep')}${w.keep ? 'Keeping at it' : 'Keep at it'}</button>` : ''}</div>`);
+    const R = this.R, p = R.who(kind), q = R.sheet(p), w = this.h.at[kind], b = H.bondOf(p), o = H.offer(R, kind, w.room), rest = w.room === 'rest'; this.snd.tap(); this.open(`<div class="hs-who" style="--c:${SQUAD[kind].color}">${pic(kind, p.wounds.length)}<div><b>${nm(kind)}</b><small>${SQUAD[kind].role}, ${rankOf(p).name.toLowerCase()}</small><small class="${p.wounds.length ? 'bad' : ''}">${q.hp} health${p.wounds.length ? `. ${p.wounds.map(x => WOUNDS[x.id].name).join(', ')}` : p.rested ? '. Well rested' : ''}</small>${hearts(b.lv)}${b.how ? `<small class="hs-us">${what(p)}</small>` : ''}</div><button class="sq" data-go="shut" aria-label="Close">${icon('x')}</button></div>${b.lv ? `<p class="hs-perk"><b>${BONDS[b.lv].perk}</b> ${H.perkText(kind, b.lv)}</p>` : ''}<div class="hs-do"><span><b>${ROOMS[w.room].name}</b><small>${o.text}</small></span>${o.ok && !rest ? `<button class="hs-keep ${w.keep ? 'on' : ''}" data-go="keep" data-kind="${kind}" aria-pressed="${!!w.keep}">${icon('keep')}${w.keep ? 'Keeping at it' : 'Keep at it'}</button>` : ''}</div>`);
   }
   about(k) { const r = ROOMS[k], n = H.inside(this.R, k).length; this.snd.tap(); this.open(`<div class="hs-head"><i class="ic">${icon(r.icon)}</i><h2>${r.name}</h2><button class="sq" data-go="shut" aria-label="Close">${icon('x')}</button></div><p>${r.text}</p><p class="dim">${k === 'rest' ? 'Room for everybody.' : `Room for ${r.spaces === 1 ? 'one' : 'two'}${n ? `. ${n === r.spaces ? 'Full' : 'One in there now'}` : ''}.`}</p>`); }
   choose(k) {
@@ -78,14 +79,14 @@ export class Base {
     this.open(`<div class="hs-head"><i class="ic">${icon(ROOMS[k].icon)}</i><h2>${ROOMS[k].name}</h2><button class="sq" data-go="shut" aria-label="Close">${icon('x')}</button></div><p>${ROOMS[k].text}</p><div class="hs-list">${list.map(x => `<button class="gear ${x.on ? 'on' : ''}" data-go="set" data-room="${k}" data-id="${x.id}" ${x.open ? '' : 'disabled'}><i class="ic">${icon(x.icon)}</i><span><b>${x.name}</b><small>${x.known ? 'Done. ' + x.text : x.open ? x.text : x.locked}</small></span><i class="hs-pips" aria-label="${x.n} of ${x.loops} done">${x.known ? '' : Array.from({ length: x.loops }, (_, i) => `<b class="${i < x.n ? 'on' : ''}"></b>`).join('')}</i></button>`).join('') || '<p class="dim">Nothing left to build.</p>'}</div>`, 'tall');
   }
   // what the ones who stayed behind got done
-  news() { const L = this.h.news; this.queue = L.filter(e => e.level).map(e => e); this.open(`<div class="hs-head"><h2>While you were out</h2></div><div class="hs-news">${L.map(e => `<div style="--c:${SQUAD[e.kind].color}">${pic(e.kind)}<span><b>${nm(e.kind)}</b><small>${ROOMS[e.room].name}: ${e.text}</small></span></div>`).join('')}</div><button class="big" data-go="news">Right</button>`); this.hint(' '); }
+  news() { const L = this.h.news; this.queue = H.dues(this.R); this.open(`<div class="hs-head"><h2>While you were out</h2></div><div class="hs-news">${L.map(e => `<div style="--c:${SQUAD[e.kind].color}">${pic(e.kind)}<span><b>${nm(e.kind)}</b><small>${ROOMS[e.room].name}: ${e.text}</small></span></div>`).join('')}</div><button class="big" data-go="news">Right</button>`); this.hint(' '); }
 
   // ---- things happening ----
-  say(kind, what, odds = 1) { const L = CHAT[kind]?.[what]; if (!L || Math.random() > odds) return; const now = this.house.t; if (this.saidAt && now - this.saidAt < 2.5) return; this.saidAt = now; this.pop(kind, any(L), 'speak', 2.6); }
+  say(kind, what, odds = 1) { const how = this.R.who(kind)?.bond?.how, L = (what === 'held' || what === 'office') && how && Math.random() < 0.6 ? DEAR[kind][how] : CHAT[kind]?.[what]; if (!L || Math.random() > odds) return; const now = this.house.t; if (this.saidAt && now - this.saidAt < 2.5) return; this.saidAt = now; this.pop(kind, any(L), 'speak', 2.6); }
   pop(kind, text, cls, life = 1.7) { const p = this.house.people.get(kind); if (!p || !this.over) return; for (const o of [...this.pops]) if (o.p === p && o.cls === cls) { o.e.remove(); this.pops.splice(this.pops.indexOf(o), 1); } const e = el('div', 'hs-pop ' + cls, text); this.over.append(e); this.pops.push({ e, p, t: 0, life, cls }); }
   happen(ev) {
     let halt = false; for (const e of ev) {
-      if (e.siren) { this.alarm(); return; } const p = this.house.people.get(e.kind); if (!e.keep) { halt = true; p.done = 1.3; } this.pop(e.kind, e.text, e.big ? 'big' : 'good', e.big ? 2.6 : 1.7); this.snd.play(e.big ? 'saved' : 'heal', { v: e.big ? 0.8 : 0.5 }); if (e.level) this.queue.push(e); this.last = e;
+      if (e.siren) { this.alarm(); return; } const p = this.house.people.get(e.kind); if (!e.keep) { halt = true; p.done = 1.3; } this.pop(e.kind, e.text, e.big ? 'grand' : 'good', e.big ? 2.6 : 1.7); this.snd.play(e.big ? 'saved' : 'heal', { v: e.big ? 0.8 : 0.5 }); if (e.level) this.queue = H.dues(this.R); this.last = e;
       if (e.made || e.study) for (const w of H.inside(this.R, e.room)) if (w.kind !== e.kind) this.house.people.get(w.kind).done = 1.3;
     }
     if (halt || this.queue.length) { this.on = false; const e = ev.find(q => !q.keep) || ev[0], o = H.offer(this.R, e.kind, this.h.at[e.kind].room), n = nm(e.kind); this.learn(2); this.hint(e.made ? `<b>${KIT[e.made].name}</b> is finished, and in the stores.` : e.study ? `<b>${EXPERIMENTS[e.study].name}</b> is finished. ${EXPERIMENTS[e.study].text}` : `${n} is done. ${o.ok ? 'Move them, or start the clock for another go.' : 'Find them something else to do.'}`, 'good'); this.wait = this.queue.length ? 1.2 : 0; }
@@ -93,8 +94,9 @@ export class Base {
   }
   // a bond's got to the next level: talk about it, then say what it does
   async next() {
-    const e = this.queue.shift(); if (!e) { if (!this.sheet && this.el) this.hint(); return; } const R = this.R, p = R.who(e.kind); this.stop(); if (e.level === 1 && !p.bond.told) { p.bond.told = 1; this.save(); await this.leave(); await this.scene(e.kind, 1); if (this.gone) return; this.show(); }
-    this.snd.play('bloom', { v: 0.8 }); this.open(`<div class="hs-bond" style="--c:${SQUAD[e.kind].color}">${pic(e.kind)}<div>${hearts(e.level)}<small>${nm(e.kind)}</small><h2>${BONDS[e.level].perk}</h2><p>${H.perkText(e.kind, e.level)}</p></div></div><button class="big" data-go="shut">Good to know</button>`);
+    if (this.h.rung) return; const e = this.queue.shift(); if (!e) { if (!this.sheet && this.el) this.hint(); return; } const R = this.R, p = R.who(e.kind), play = this.fresh(e.kind, e.level); this.stop();
+    if (play) { this.leave(); const how = await this.scene(e.kind, e.level); if (this.gone) return; if (e.level > 3) p.bond.how = how || 'friend'; } H.talked(p, e.level); this.save(); if (play) this.show(true);
+    this.snd.play('bloom', { v: 0.8 }); this.open(`<div class="hs-bond" style="--c:${SQUAD[e.kind].color}">${pic(e.kind)}<div>${hearts(e.level)}<small>${nm(e.kind)}${e.level > 3 ? `. ${what(p)}` : ''}</small><h2>${BONDS[e.level].perk}</h2><p>${H.perkText(e.kind, e.level)}</p></div></div><button class="big" data-go="shut">Good to know</button>`);
   }
   alarm(quiet) { this.on = false; this.shut(); this.draw(); this.save(); this.el.classList.add('rung'); if (this.held) this.drop(true); this.snd.tune('none'); this.snd.siren(); this.hint(' '); const d = this.el.querySelector('.hs-row'); d.innerHTML = '<button class="big" data-go="answer">Answer the call</button>'; if (!quiet) { const k = any(this.R.alive).kind; setTimeout(() => this.el && this.say(k, 'siren'), 700); } }
 

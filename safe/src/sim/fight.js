@@ -149,6 +149,8 @@ export class Fight {
     const soak = this.soak(t); if (soak && !opt.pierce) dmg = Math.max(1, dmg - soak); if (opt.bite && mod(t, 'bite')) dmg = Math.max(1, dmg - mod(t, 'bite'));
     if (t.alone) dmg = Math.max(1, dmg - T.dugIn); if (t.curl) return Math.min(dmg, T.curlMost); return this.shielded(t) ? Math.max(1, dmg - T.curlBeside) : dmg;
   }
+  // the one time they should have died and don't: they've got something to come back for. They're still down, but they've stopped bleeding
+  stays(t) { if (t.side !== 'squad' || t.state !== 'down' || t.stayed || !mod(t, 'stay') || this.level.doom) return false; t.stayed = t.steady = true; t.hp = 0; this.ev.push({ t: 'stay', id: t.id }); return true; }
   harm(t, dmg, by, opt = {}) {
     if (t.state === 'dead' || t.state === 'gone') return;
     dmg = this.through(t, dmg, opt); const held = !!t.curl || this.shielded(t);
@@ -160,6 +162,7 @@ export class Fight {
     t.hp = 0; if (t.side === 'squad' && t.state === 'ok' && mod(t, 'adrenaline') && !t.surged) { t.surged = true; t.hp = 1; this.ev.push({ t: 'status', id: t.id, what: 'adrenaline' }); return; }
     t.ow = t.brace = t.guard = t.curl = false; t.hid = false;
     if (t.side === 'squad' && t.state === 'ok') { t.state = 'down'; t.fell = true; t.bleed = T.bleedTurns + mod(t, 'bleed'); t.ap = 0; this.ev.push({ t: 'down', id: t.id }); const f = this.team.find(u => u !== t); if (f) this.say(f.id, 'mate_down'); }
+    else if (this.stays(t)) return;
     else {
       t.state = 'dead'; this.ev.push({ t: 'dead', id: t.id, by: by?.id });
       if (t.side === 'squad') { const f = this.team[0]; if (f) this.say(f.id, 'mate_dead'); }
@@ -343,7 +346,7 @@ export class Fight {
   endTurn() {
     if (this.s.over || this.s.side !== 'squad') return [];
     this.s.side = 'moth'; this.ev.push({ t: 'turn', side: 'moth', turn: this.s.turn }); for (const m of this.moths) if (m.mark) m.mark--;
-    for (const u of this.squad) if (u.state === 'down' && !u.steady) { u.bleed--; if (u.bleed <= 0) { u.state = 'dead'; this.ev.push({ t: 'dead', id: u.id, bled: true }); const f = this.team[0]; if (f) this.say(f.id, 'mate_dead'); this.check(); } else this.ev.push({ t: 'bleed', id: u.id, left: u.bleed }); }
+    for (const u of this.squad) if (u.state === 'down' && !u.steady) { u.bleed--; if (u.bleed <= 0 && this.stays(u)) continue; if (u.bleed <= 0) { u.state = 'dead'; this.ev.push({ t: 'dead', id: u.id, bled: true }); const f = this.team[0]; if (f) this.say(f.id, 'mate_dead'); this.check(); } else this.ev.push({ t: 'bleed', id: u.id, left: u.bleed }); }
     if (!this.s.over) this.level.doom ? this.level.doom(this) : mothTurn(this);
     if (!this.s.over && !this.level.doom) this.hatch();
     if (!this.s.over && this.kind === 'hold' && !this.s.failed && this.s.turn >= this.job.turns) this.finish('win');

@@ -60,7 +60,7 @@ export class Run {
     for (const u of F.squad) {
       // whoever we went out for: they're one of us now, or they're dead, or they're still out there
       if (u.id === F.s.call) { const dead = u.state === 'dead'; if (!dead && !win) continue; s.waiting = s.waiting.filter(k => k !== u.kind); this.join(u.kind).found = true; if (!dead) res.joined = u.kind; }
-      const p = this.who(u.kind), was = rankOf(p).name, o = { kind: u.kind, kills: u.kills, dead: u.state === 'dead' }; res.people.push(o); p.kills += u.kills;
+      const p = this.who(u.kind), was = rankOf(p).name; if (u.stayed && p.bond) p.bond.spent = true; const o = { kind: u.kind, kills: u.kills, dead: u.state === 'dead' }; res.people.push(o); p.kills += u.kills;
       if (o.dead) { p.state = 'dead'; p.died = { night: s.night, street, left: !!u.left }; if (win) { s.stash.push(...p.kit); res.back.push(...p.kit); } p.kit = []; continue; }
       p.rested = false; p.fights++; if (rankOf(p).name !== was) { o.rank = rankOf(p).name; }
       if (u.fell) { p.falls++; const w = r.of(Object.keys(WOUNDS).filter(k => !p.wounds.some(x => x.id === k)).concat(p.wounds.length > 2 ? ['ribs'] : [])); if (w && !p.wounds.some(x => x.id === w)) { p.wounds.push({ id: w, nights: T.woundNights }); o.wound = w; } }
