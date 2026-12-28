@@ -239,7 +239,7 @@ def doug_s2(E):
     E.decal('b', 0, .163, .052, a, sel=b); E.decal('f', .128, .2335, .046, a, turn=-10, sel=E.prt == E.part[E.at('f', .128, .2335)])
 WHO['doug']['shape'] = doug_h; also('doug', 'fix', doug_f2); also('doug', 'spots', doug_s2)
 def robin_s3(E):
-    q_ = E.pos; E.paint((np.abs(q_[:, 0] - .018) > .055) & (q_[:, 2] > -.009) & (q_[:, 2] < .007) & (q_[:, 1] > .365) & (q_[:, 1] < .42), 'suit')
+    q_ = E.pos; E.paint((q_[:, 0] > .073) & (q_[:, 2] > -.0042) & (q_[:, 2] < .0036) & (q_[:, 1] > .374) & (q_[:, 1] < .42), 'suit')
     from scipy.spatial import cKDTree; p = E.pos; mb = E.prt == E.main; th = mb & (p[:, 1] > -.19) & (p[:, 1] < -.025) & (p[:, 2] > -.06); L_, R_ = np.where(th & (p[:, 0] < .018))[0], np.where(th & (p[:, 0] >= .018))[0]; q = p[R_] * [-1, 1, 1] + [.036, 0, 0]; near = E.cls[L_[cKDTree(p[L_]).query(q, k=15, workers=4)[1]]]; pk = I(E, 'pink'); E.cls[R_] = np.where((near == pk).mean(1) > .5, pk, I(E, 'suit'))     # the right thigh is the left one seen in a mirror
     leg = mb & (np.abs(p[:, 0] - .018) > .02); E.paint(leg & (p[:, 1] < -.34) & (p[:, 1] > -.41), 'suit'); E.paint(leg & (p[:, 1] < -.3655) & (p[:, 1] > -.3925), 'pink')
     for s in (1, -1): X = .018 + s * .0645; E.paint(mb & (np.abs(p[:, 0] - X) < .045) & (p[:, 1] > -.25) & (p[:, 1] < -.178) & (p[:, 2] > .02), 'suit'); dot(E, 'f', X, -.2125, .0272, 'pink', mb)
@@ -434,3 +434,28 @@ WHO['rae'].update(fix=rae_f, spots=rae_s, only=dict(skin=lambda p, part: p[:, 1]
 
 # skin the same as round the edge of the face that goes on top (face.py), so nobody can see where it stops
 for k_, c_ in dict(freddie='#f0b48b', beatrix='#a56447', doug='#ca835d', robin='#dea096', jensen='#bd8262', gregor='#eba692', willow='#e6b39a').items(): WHO[k_]['colours']['skin'] = c_
+def gregor_f3(E):   # the locks that hang in front of his ears are hair: two on his right, one wide one on his left. The ear is behind them
+    ids(E, 'hair', 240, 2015, 977, 521, 2731, 522, 168, 167, 1727, 860, 855, 886, 454, 729, 730, 287, 288, 2243)
+also('gregor', 'fix', gregor_f3)
+def robin_s4(E):   # her armour has to look like armour: a thick dark rim round each thigh plate and dark bolts, exactly where they're sculpted. Without them the pink reads as bare skin under an orange light
+    from scipy.spatial import cKDTree; p = E.pos; b = E.prt == E.main; th = b & (p[:, 1] > -.195) & (p[:, 1] < -.02) & (p[:, 2] > -.07); plate = th & np.isin(E.pat[E.fid], [E.pat[E.at('l', .034, -.11)], E.pat[E.at('r', .034, -.11)]])
+    bolts = [(v, z, y) for v in 'lr' for z, y in ((.034, -.0683), (.0342, -.147))] + [('f', -.0293, -.1333), ('f', .0724, -.1333), ('f', -.0147, .0504), ('f', .0564, .0504), ('f', -.0255, .1405), ('f', .0676, .1395), ('f', -.0505, .2099), ('f', .0964, .2104), ('b', -.0548, .2088), ('b', .0956, .2088)]
+    pk = I(E, 'pink')
+    for v, x, y in (('l', .034, -.0683), ('r', .034, -.0683), ('l', .034, -.147), ('r', .034, -.147), ('f', -.0293, -.1333), ('f', .0724, -.1333), ('f', -.0285, .139), ('f', .0655, .139), ('f', -.014, .0445), ('f', .0505, .0445), ('f', -.0465, .2035), ('f', .090, .2095), ('b', .0995, .209), ('b', -.0575, .201)): dot(E, v, x, y, .0105 if y < 0 else .0068, 'pink')
+    for d_, to in ((.006, 'pink'), (.0150, 'suit')):      # fill the bites out of its edge, then bring the whole edge in
+        a_ = np.where(th & (E.cls == pk))[0]; o_ = np.where(th & (E.cls != pk))[0]
+        if to == 'pink': d, _ = cKDTree(p[a_[::3]]).query(p[o_], distance_upper_bound=d_, workers=4); o_ = o_[np.isfinite(d) & plate[o_]]; E.cls[o_] = pk
+        else: d, _ = cKDTree(p[o_[::3]]).query(p[a_], distance_upper_bound=d_, workers=4); E.cls[a_[np.isfinite(d)]] = I(E, 'suit')
+    E.calm(('pink', 'suit'), .005, 2, th)
+    for v, x, y in bolts: dot(E, v, x, y, .0066 if y < 0 else .0058, 'suit')
+also('robin', 'spots', robin_s4)
+def freddie_f5(E):   # and one in front of his right ear
+    x = E.fc[:, 0]; T = E.V[E.F]; q = np.all([E.inside((T[:, k, 2], T[:, k, 1]), [(.0177, .3545), (.0054, .3545), (.0014, .3439), (.0061, .3370), (.0100, .3314), (.0148, .3275), (.0185, .3272), (.0172, .33778), (.0172, .3471), (.0179, .3511)]) for k in range(3)], 0); E.set(q & (x > .03) & (E.lab == I(E, 'skin')), 'hair'); ids(E, 'hair', 925, 982, 1021)
+also('freddie', 'fix', freddie_f5)
+def doug_s4(E):   # his hair is shaved short and dark round the back, from behind his ears down to the collar
+    x, y, z = E.pos.T; m = (E.cls == I(E, 'skin')) & (z < .0075) & (y > .24); low = np.interp(z, [-.06, -.03, .0075], [.286, .291, .3055]); t = np.clip((y - low) / .006, 0, 1) * np.clip((.0075 - z) / .003, 0, 1); t = (t * t * (3 - 2 * t))[:, None]; c = np.array([66, 62, 74.]) * t + np.array([0x5b, 0x83, 0xca]) * (1 - t); E.colour[m] = c[m]
+also('doug', 'spots', doug_s4)
+def robin_f5(E):   # hair is hair right up to the headset: the tops of the locks behind it, the bits under the lower cups and beside the stalks were going grey
+    x, y, z = E.fc.T; ids(E, 'pink', 431, 494, 646, 1020, 1021, 1071, 1076, 1276, 1399, 1618, 1821, 1822, 174, 175, 176, 415, 951, 952, 1028, 1029, 1089, 1090, 1417, 1452, 1528, 1529, 1675, 1761, 950, 1798, 1860, 1861, 1402)
+    E.set((E.part == E.part[E.at('f', .018, .42)]) & (E.lab == I(E, 'suit')) & (np.abs(x - .018) > .045) & (y > .262) & (y < .325) & (np.hypot(z - .0227, y - .3064) > .0282) & (np.hypot(z - .012, y - .350) > .0345), 'pink')
+also('robin', 'fix', robin_f5)

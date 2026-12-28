@@ -190,5 +190,15 @@ tex = np.zeros((T, T, 3), np.float32); tex[ok] = np.clip(c, 0, 255)
 # where skin meets hair or a collar, the last little bit of skin takes the other's colour, darker. The graphics card blurs neighbouring dots together, and without this it's the hair that gets a skin-coloured edge
 bare = np.zeros((T, T), bool); bare[ok] = cls == sk_; other = ok & ~bare; d_, i_ = cv2.distanceTransformWithLabels((~other).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); wh = np.zeros((T, T, 3), np.float32); wh[ok] = pos; l3 = np.zeros((i_.max() + 1, 3), np.float32); l3[i_[other]] = wh[other]; m_t = bare & (d_ < T / 640); m_t[m_t] = np.linalg.norm(l3[i_[m_t]] - wh[m_t], axis=1) < .006; lt = np.zeros((i_.max() + 1, 3), np.float32); lt[i_[other]] = tex[other]; tex[m_t] = lt[i_[m_t]] * .82
 hole = (~ok).astype(np.uint8); _, ix = cv2.distanceTransformWithLabels(hole, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)[:2]; lut = np.zeros((ix.max() + 1, 3), np.float32); lut[ix[ok]] = tex[ok]; tex = lut[ix]
+# a few triangles are too thin to have a dot of their own, or were unfolded on top of somebody else's, and show skin in the hair or hair on the skin. Each of those is pointed at a clean dot of its own colour close by
+CM = np.full((T, T), -1); CM[ok] = cls; bad = np.zeros(len(F), int)
+for w_ in [(i / 14, j / 14, (14 - i - j) / 14) for i in range(1, 13) for j in range(1, 14 - i)]:
+    q_ = np.clip((np.einsum('k,fkc->fc', np.array(w_), uv[F2]) * T).astype(int), 0, T - 1); on = I[q_[:, 1], q_[:, 0]]; cl = CM[q_[:, 1], q_[:, 0]]; bad += (on != np.arange(len(F))) & (cl != lab) & ((cl == sk_) | (lab == sk_))
+bad = np.where((bad >= 1) & ((lab != sk_) | (np.bincount(fid, minlength=len(F)) == 0)))[0]; dots = np.full((T, T, 2), 0); dots[..., 1], dots[..., 0] = np.mgrid[:T, :T]; new_ = 0
+for l_ in np.unique(lab[bad]) if len(bad) else []:
+    clean = cv2.erode(((CM == l_) | ~ok).astype(np.uint8), np.ones((9, 9))).astype(bool) & (CM == l_); k_ = clean[ok]
+    if not k_.any(): continue
+    fs = bad[lab[bad] == l_]; hit_ = np.where(k_)[0][cKDTree(pos[k_]).query(fc[fs])[1]]; n0 = len(uv); V2 = np.vstack([V2, V2[F2[fs]].reshape(-1, 3)]); N2 = np.vstack([N2, N2[F2[fs]].reshape(-1, 3)]); P2 = np.concatenate([P2, P2[F2[fs]].reshape(-1)]); uv = np.vstack([uv, np.repeat((dots[ok][hit_] + .5) / T, 3, 0).astype(uv.dtype)]); F2[fs] = n0 + np.arange(len(fs) * 3).reshape(-1, 3); new_ += len(fs)
+said('pointed at a clean dot:', new_)
 cv2.imwrite(S + who + '-tex.png', tex.astype(np.uint8)); fl = np.zeros((T, T, 3), np.float32); fl[ok] = hx[cls]; lut[ix[ok]] = fl[ok]; cv2.imwrite(S + who + '-flat.png', lut[ix].astype(np.uint8)); np.savez(S + who + '-baked.npz', V=V2, N=N2, F=F2, uv=uv, part=P2, pat=pat, lab=lab, names=np.array(names))
 m = trimesh.Trimesh(V2, F2, vertex_normals=N2, process=False, visual=trimesh.visual.TextureVisuals(uv=np.stack([uv[:, 0], 1 - uv[:, 1]], -1), material=trimesh.visual.material.PBRMaterial(baseColorTexture=__import__('PIL.Image').Image.open(S + who + '-tex.png')))); m.export(S + who + '-col.glb'); said('done')
