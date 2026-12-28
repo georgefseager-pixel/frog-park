@@ -121,6 +121,8 @@ The player only ever reads "Ant". In the code and in saved games they are still 
 
 **Between runs.** Losing sends you back again. Grub keeps what she's learned, and that's what carries over from run to run.
 
+**The shape of a run (from George, not built yet).** To win, you finish a run. Runs come in phases: after a certain number of random fights there's a set boss stage, and the bosses are what move the story on. Grub growing is about giving you tools to get further in each run. It isn't a second way to win, so nothing about the ending unlocks from it.
+
 ### How it plays (built)
 
 Seven narrated pictures of the war, choosing George or Rosie, meeting all eight, then four fights with scenes between them:
@@ -150,7 +152,7 @@ A run is worth 10 for each night held, 1 for each Ant, 3 for each person saved, 
 | 460 | Anybody who's ever got to know you starts out already talking to you |
 | 550 | Take back a turn twice a run |
 | 770 | Keep two pieces of equipment |
-| 1020 | Go and find the Queen. **This part isn't written** |
+| 1020 | Go and find the Queen. **Wrong: to come out.** See the shape of a run, above |
 
 **Mine, not George's:** the exact words everybody says, the order they die in, the table above, and that winning a run also goes back to the first day because Grub isn't grown yet.
 
