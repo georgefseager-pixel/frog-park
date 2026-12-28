@@ -22,3 +22,5 @@ export const WOUNDS = {
 };
 // Coming back alive makes people better. fights: how many it takes.
 export const RANKS = [{ fights: 0, name: 'New', mod: {} }, { fights: 2, name: 'Steady', mod: { aim: 5 } }, { fights: 4, name: 'Seasoned', mod: { aim: 5, hp: 1 } }, { fights: 6, name: 'Veteran', mod: { aim: 10, hp: 2 } }];
+// drill: sessions in the training room. Three of those count as a fight
+export const rankOf = p => [...RANKS].reverse().find(r => p.fights + (p.drill || 0) / 3 >= r.fights - 1e-6);

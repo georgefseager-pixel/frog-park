@@ -17,5 +17,6 @@ export const POWERS = {
   swap:    { name: 'Swap', icon: 'swap', target: 'any', cost: 1, cd: 3, range: 10, text: 'Trades places with anybody in sight: ours, theirs, or a civilian.' },
   flare:   { name: 'Flare', icon: 'flare', target: 'tile', cost: 1, uses: 2, range: 10, radius: 'flareRadius', text: 'Lights up 4 tiles all round for 2 turns. Ants in the light can be seen by everybody and are easier to hit.' },
   salvo:   { name: 'Salvo', icon: 'salvo', target: 'self', cost: 1, ends: true, cd: 4, text: 'One shot at every Ant in sight, with 15 less aim. Uses 1 ammo in all.' },
+  word:    { name: 'Your word', icon: 'radio', target: 'self', cost: 0, uses: 1, text: 'You talk to them. One more action, even if their turn is over. Once in every fight.' },   // not anybody's own: it comes from knowing you
   mine:    { name: 'Mine', icon: 'mine', target: 'tile', cost: 1, uses: 2, range: 6, dmg: 4, text: 'Goes off under the first Ant to come next to it. Safe for people.' },
 };

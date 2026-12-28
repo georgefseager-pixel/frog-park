@@ -91,7 +91,7 @@ export class Talk {
     cues.sort((a, b) => b.pri - a.pri || a.at - b.at); const used = new Set();
     for (const c of cues) {
       const must = c.pri >= 4 || (c.pri === 3 && c.p === 1); if (!must && (room <= 0 || out.some(o => Math.abs(o.at - c.at) < 4))) continue; if (this.rand() > c.p * (c.pri < 2 ? gap : 1)) continue;
-      const g = this.find(c.key, c); if (!g || used.has(g.id) || (c.pri < 3 && this.heard.indexOf(g.id) >= Math.max(0, this.heard.length - 90) && this.rand() < 0.75)) continue;   // better to say nothing than to say it again so soon
+      const g = this.find(c.key, c); if (!g || used.has(g.id) || (c.pri < 3 && this.heard.indexOf(g.id) >= Math.max(0, this.heard.length - 190) && this.rand() < 0.92)) continue;   // better to say nothing than to say it again so soon
       used.add(g.id); room--;
       if (c.key === 'dead') { const l = g.lines[0], more = this.up.length > 2 && BOOK.dead[c.by.kind].filter(e => e.lines[0].who !== l.who && this.up.some(u => u.kind === e.lines[0].who)), m = more?.length && more[Math.floor(this.rand() * more.length)], u = m && this.up.find(q => q.kind === m.lines[0].who); out.push({ at: c.at, e: { t: 'cry', list: [l, ...(u ? [{ who: u.kind, id: u.id, text: m.lines[0].text }] : [])] } }); continue; }
       out.push({ at: c.at, e: { t: 'talk', key: c.key, pri: c.pri, hold: c.hold, ...g } });

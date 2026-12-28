@@ -1,6 +1,7 @@
+// HOUSE=lazy (everybody lies about all day) or HOUSE=none, and TUNE='{"heal":[1,2]}' to try other numbers from tuning.js
 // node tools/balance.mjs [runs]   plays that many whole runs, spread over the processor's cores, and says how hard they were
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'; import { cpus } from 'node:os';
-import { playRun } from './bot.mjs';
+import { playRun } from './bot.mjs'; import { T } from '../data/tuning.js'; if (process.env.TUNE) Object.assign(T, JSON.parse(process.env.TUNE));
 if (!isMainThread) { const out = []; for (let s = workerData.from; s <= workerData.to; s += workerData.step) { const fights = [], R = playRun(s * 7919, (R, F, r) => fights.push({ kind: r.kind, night: r.night, threat: R.s.job.threat, how: r.how, turns: r.turns, went: r.people.length, dead: r.people.filter(p => p.dead).map(p => p.kind), fell: F.squad.filter(u => u.fell).length, stuck: !!F.s.stuck, sent: r.people.map(p => p.kind) })); out.push({ over: R.s.over, night: R.s.night, fights, dark: R.dark, alive: R.alive.length }); } parentPort.postMessage(out); }
 else {
   const N = +process.argv[2] || 100, cores = Math.min(cpus().length, 8), t0 = Date.now(), all = (await Promise.all(Array.from({ length: cores }, (_, k) => new Promise((ok, no) => { const w = new Worker(new URL(import.meta.url), { workerData: { from: k + 1, to: N, step: cores } }); w.on('message', ok); w.on('error', no); })))).flat();

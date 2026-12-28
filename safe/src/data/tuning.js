@@ -34,9 +34,9 @@ export const T = {
   nights: 8,            // the last one is the nest
   roster: 4,            // people at the start
   carry: 2,             // things one person can carry
-  budget: [11, 1.5],    // moths on a street: first number, plus the second for each night
+  budget: [12, 2.6],    // moths on a street: first number, plus the second for each night
   threat: [0.82, 0.95, 1.12],
   darkBudget: 1.2,      // more on the last night for every district that has gone dark
-  heal: [3, 6],         // health got back overnight: after a fight, and after a night off
+  heal: [1, 2],         // health got back overnight without the Medbay: after a fight, and after a night off
   woundNights: 3,       // a night off counts double
 };

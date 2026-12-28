@@ -1,5 +1,5 @@
 // Turns fingers into orders.
-import { def, gun, dist, moveOf } from '../sim/fight.js'; import { POWERS } from '../data/powers.js'; import { T } from '../data/tuning.js'; import { Play } from '../view/play.js'; import { Talk } from '../sim/talk.js'; import { Marks } from '../view/marks.js';
+import { def, gun, dist, moveOf, pow } from '../sim/fight.js'; import { POWERS } from '../data/powers.js'; import { T } from '../data/tuning.js'; import { Play } from '../view/play.js'; import { Talk } from '../sim/talk.js'; import { Marks } from '../view/marks.js';
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 export class Game {
@@ -23,7 +23,7 @@ export class Game {
   }
   setMode(id) {
     const u = this.sel, F = this.F; if (this.busy || !u || (this.guide && !this.guide.ok('mode', id))) return; if (this.mode === id) return this.cancel(); if (!F.can(u, id)) { this.snd.no(); const p = POWERS[id]; this.hud.ask(p?.name || ({ switch: 'Switch on', fire: 'Fire', overwatch: 'Overwatch', brace: 'Brace', reload: 'Reload' })[id], u.cd[id] > 0 ? `Ready in ${plural(u.cd[id], 'turn')}. ${p.text}` : u.ammo < 1 && (id === 'fire' || id === 'overwatch') ? 'Out of ammo. Reload first.' : u.ap < 1 ? 'No actions left this turn.' : p ? p.text : 'Not now.', '', false); return; }
-    this.snd.tap(); this.clear(); this.mode = id; const p = POWERS[id];
+    this.snd.tap(); this.clear(); this.mode = id; const p = pow(u, id);
     if (id === 'fire') { const L = F.targets(u); if (!L.length) { this.mode = 'move'; this.snd.no(); this.refresh(); this.hud.ask('Nothing in sight', 'Nobody to shoot from here.', '', false); return; } this.list = L.sort((a, b) => F.odds(u, b).hit - F.odds(u, a).hit); this.aim(this.list[0]); }
     else if (id === 'overwatch') this.hud.ask('Overwatch', 'Ends the turn. Shoots the first thing that moves where you can see it.', 'Hold'); else if (id === 'brace') this.hud.ask('Brace', 'Ends the turn. Takes another 20 off the aim of anything shooting at them until their next turn. Only works in cover.', 'Brace'); else if (id === 'reload') { this.mode = 'move'; return this.act(() => F.reload(u)); }
     else if (id === 'steady') { this.target = F.savable(u)[0]; this.hud.ask(`Save ${def(this.target).callsign}`, 'Stops the bleeding. They stay down until the fight is over.', 'Save'); }
@@ -31,7 +31,7 @@ export class Game {
     else if (id === 'salvo') { const L = F.targets(u); if (!L.length || u.ammo < 1) { this.mode = 'move'; this.refresh(); this.snd.no(); this.hud.ask(p.name, `${u.ammo < 1 ? 'Out of ammo.' : 'Nobody to shoot from here.'} ${p.text}`, '', false); return; } for (const m of L) this.hud.chip(m.id, `${F.odds(u, m, { salvo: true }).hit}%`, 'odds'); this.hud.ask(p.name, `${plural(L.length, 'shot')}, one at each. Uses 1 ammo in all.`, p.name); }
     else if (id === 'curl') { this.marks.disc('zone', u.x, u.z, 1.5, '#8fe8c8', this.play.floor(u.x, u.z)); for (const o of F.beside(u)) this.hud.chip(o.id, 'Shielded', 'pick'); this.hud.ask(p.name, p.text, p.name); }
     else if (p.target === 'self' && !p.radius) this.hud.ask(p.name, p.text, p.name);
-    else if (p.target === 'self') { this.marks.disc('zone', u.x, u.z, T[p.radius], '#ff4d5e', this.play.floor(u.x, u.z)); const n = F.blast(u.x, u.z, T[p.radius]); for (const m of n) if (F.visible(m)) this.hud.chip(m.id, `-${Math.max(1, p.dmg - F.soak(m))}`, 'hit'); this.hud.ask(p.name, n.length ? `Catches ${plural(n.length, 'Ant')}. ${p.text}` : `Nothing close enough yet. ${p.text}`, p.name); }
+    else if (p.target === 'self') { this.marks.disc('zone', u.x, u.z, T[p.radius], '#ff4d5e', this.play.floor(u.x, u.z)); const n = F.blast(u.x, u.z, T[p.radius]); for (const m of n) if (F.visible(m)) this.hud.chip(m.id, `-${Math.max(1, p.dmg + F.known(m) - F.soak(m))}`, 'hit'); this.hud.ask(p.name, n.length ? `Catches ${plural(n.length, 'Ant')}. ${p.text}` : `Nothing close enough yet. ${p.text}`, p.name); }
     else if (p.target === 'move') { this.reach = F.range(u); this.marks.area('one', [...this.reach.cost].filter(([, c]) => c <= moveOf(u) + 0.01).map(([i]) => i), '#ff4d5e', { wash: 0.12 }); this.hud.ask(p.name, `Pick a tile. ${p.text}`, '', false); }
     else if (p.target === 'leap') { this.spots = F.leapSpots(u); this.marks.area('one', this.spots.map(([x, z]) => F.field.i(x, z)), '#7ee04a', { wash: 0.1 }); this.hud.ask(p.name, `Pick a tile. ${p.text}`, '', false); }
     else if (p.target === 'tile') { this.marks.disc('range', u.x, u.z, p.range, '#ffb02e'); this.hud.ask(p.name, `Pick a tile. ${p.text}`, '', false); const near = F.inView().filter(m => dist(m, u) <= p.range).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (near && id === 'frag') this.tapTile(near.x, near.z); }
@@ -39,8 +39,8 @@ export class Game {
     this.hud.actions(u); this.guide?.point();
   }
   choose(t) {   // for powers used on somebody
-    const id = this.mode, p = POWERS[id], F = this.F; this.target = t; this.ringOn(t, id === 'arc' ? '#45b8ff' : t.side === 'moth' ? '#ff4d5e' : '#8dffb0'); this.st.look(t.x + 0.5, t.z + 0.5); if (id === 'arc') { this.hud.noChips(); const c = F.arcChain(t); for (const m of c) this.hud.chip(m.id, '-2', 'hit'); this.hud.ask(p.name, `Hits ${plural(c.length, 'Ant')} and staggers ${c.length > 1 ? 'them' : 'it'}. Never misses.`, 'Arc'); }
-    else if (id === 'lunge') { const u = this.sel, path = F.lungeAt(u, t), [a, b] = p.dmg, k = F.soak(t), more = (u.mod?.dmg || 0) + (t.mark ? T.markDmg : 0); this.marks.path([[u.x, u.z], ...(path || [])], def(u).color); this.hud.chip(t.id, `-${Math.max(1, a + more - k)} to ${Math.max(1, b + more - k)}`, 'hit'); this.hud.ask(`${p.name}: ${def(t).name}`, 'Runs in and cuts it. Never misses. Ends the turn.', p.name); }
+    const id = this.mode, p = pow(this.sel, id), F = this.F; this.target = t; this.ringOn(t, id === 'arc' ? '#45b8ff' : t.side === 'moth' ? '#ff4d5e' : '#8dffb0'); this.st.look(t.x + 0.5, t.z + 0.5); if (id === 'arc') { this.hud.noChips(); const c = F.arcChain(t); for (const m of c) this.hud.chip(m.id, `-${p.dmg + F.known(m)}`, 'hit'); this.hud.ask(p.name, `Hits ${plural(c.length, 'Ant')} and staggers ${c.length > 1 ? 'them' : 'it'}. Never misses.`, 'Arc'); }
+    else if (id === 'lunge') { const u = this.sel, path = F.lungeAt(u, t), [a, b] = p.dmg, k = F.soak(t), more = (u.mod?.dmg || 0) + (t.mark ? T.markDmg : 0) + F.known(t); this.marks.path([[u.x, u.z], ...(path || [])], def(u).color); this.hud.chip(t.id, `-${Math.max(1, a + more - k)} to ${Math.max(1, b + more - k)}`, 'hit'); this.hud.ask(`${p.name}: ${def(t).name}`, 'Runs in and cuts it. Never misses. Ends the turn.', p.name); }
     else this.hud.ask(`${p.name}: ${t === this.sel ? 'themselves' : t.side === 'civ' ? 'civilian' : def(t).callsign || def(t).name}`, p.text, p.name);
   }
   ringOn(t, c) { const r = this.marks.ring('mark', c, 0.5); r.position.set(t.x + 0.5, this.play.floor(t.x, t.z) + 0.06, t.z + 0.5); }
@@ -65,7 +65,7 @@ export class Game {
     }
     if (POWERS[id]?.target === 'tile') {
       const p = POWERS[id]; if (dist(u, { x, z }) > p.range + 0.01) { this.snd.no(); return; } if (same) return this.go(); this.spot = [x, z]; this.snd.tap(); this.hud.noChips();
-      if (id === 'frag') { this.marks.disc('zone', x, z, T[p.radius], '#ff8a3c', this.play.floor(x, z)); const hit = F.blast(x, z, T[p.radius], true).filter(o => o.side !== 'moth' || F.visible(o)), own = hit.filter(o => o.side !== 'moth').length; for (const o of hit) this.hud.chip(o.id, `-${F.through(o, p.dmg, { pierce: true })}`, o.side === 'moth' ? 'hit' : 'oops'); this.hud.ask(p.name, own ? `Careful: this hits ${own} of ours.` : hit.length ? `Hits ${plural(hit.length, 'Ant')}, and destroys low cover.` : 'Destroys low cover. Nothing in the blast.', 'Throw', true, own ? 'warn' : ''); }
+      if (id === 'frag') { this.marks.disc('zone', x, z, T[p.radius], '#ff8a3c', this.play.floor(x, z)); const hit = F.blast(x, z, T[p.radius], true).filter(o => o.side !== 'moth' || F.visible(o)), own = hit.filter(o => o.side !== 'moth').length; for (const o of hit) this.hud.chip(o.id, `-${F.through(o, p.dmg + F.known(o), { pierce: true })}`, o.side === 'moth' ? 'hit' : 'oops'); this.hud.ask(p.name, own ? `Careful: this hits ${own} of ours.` : hit.length ? `Hits ${plural(hit.length, 'Ant')}, and destroys low cover.` : 'Destroys low cover. Nothing in the blast.', 'Throw', true, own ? 'warn' : ''); }
       else if (id === 'flare') { this.marks.disc('zone', x, z, T.flareRadius, '#ff8fbe', 0); this.hud.ask(p.name, p.text, 'Fire it'); }
       else if (id === 'mine') { if (!F.mineSpot(u, x, z)) { this.snd.no(); this.spot = null; return; } this.marks.disc('zone', x, z, T.mineReach, '#b07aff', 0); this.hud.ask(p.name, p.text, 'Set it'); }
       else { const c = F.barrierTiles(u, x, z); if (!c.length) { this.snd.no(); return; } this.marks.area('zone', c.map(([a, b]) => f.i(a, b)), '#8fe8c8', { wash: 0.35 }); this.hud.ask(p.name, p.text, 'Raise it'); } return;

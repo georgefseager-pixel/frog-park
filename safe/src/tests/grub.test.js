@@ -2,9 +2,9 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { GROWTH, levelOf, helps, worth } from '../data/grub.js'; import { Run } from '../sim/run.js'; import { KIT } from '../data/kit.js'; import { SQUAD } from '../data/units.js';
 
 test('Grub only ever gets better', () => {
-  let last = helps(0); assert.deepEqual(last, { gifts: 0, undos: 0, want: false, fights: 0 }); assert.equal(levelOf(0), 1);
+  let last = helps(0); assert.deepEqual(last, { gifts: 0, undos: 0, want: false, fights: 0, close: false }); assert.equal(levelOf(0), 1);
   for (const g of GROWTH.slice(1)) { assert.equal(levelOf(g.at - 1) + 1, levelOf(g.at)); const h = helps(g.at); for (const k in h) assert.ok(+h[k] >= +last[k], g.id + ' took away ' + k); last = h; }
-  assert.deepEqual(last, { gifts: 2, undos: 2, want: true, fights: 2 });
+  assert.deepEqual(last, { gifts: 2, undos: 2, want: true, fights: 2, close: true });
 });
 
 test('a longer run is worth more, and even the worst one is worth something by the second night', () => {
