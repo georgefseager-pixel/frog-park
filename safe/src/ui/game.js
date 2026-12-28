@@ -1,14 +1,14 @@
 // Turns fingers into orders.
-import { def, gun, dist, moveOf } from '../sim/fight.js'; import { POWERS } from '../data/powers.js'; import { T } from '../data/tuning.js'; import { Play } from '../view/play.js'; import { Marks } from '../view/marks.js';
+import { def, gun, dist, moveOf } from '../sim/fight.js'; import { POWERS } from '../data/powers.js'; import { T } from '../data/tuning.js'; import { Play } from '../view/play.js'; import { Talk } from '../sim/talk.js'; import { Marks } from '../view/marks.js';
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 export class Game {
-  constructor({ stage, city, fight, hud, snd, keep, over, guide }) {   // keep: called to save, after every order. guide: a lesson, if this is one
-    Object.assign(this, { st: stage, F: fight, hud, snd, keep, over, guide, mode: 'move', sel: null, busy: false }); this.play = new Play(stage, city, fight, hud, snd); this.play.rate = localStorage.getItem('safe/fast') === 'on' ? 1.7 : 1; this.marks = new Marks(stage, fight.field); hud.attach(this); guide?.attach(this); this.save();
+  constructor({ stage, city, fight, hud, snd, keep, over, guide, me = 'george', heard, info, hear }) {   // keep: called to save, after every order. guide: a lesson, if this is one
+    Object.assign(this, { st: stage, F: fight, hud, snd, keep, over, guide, me, talk: new Talk(fight, { heard, info, keep: hear, lesson: !!guide }), mode: 'move', sel: null, busy: false }); this.play = new Play(stage, city, fight, hud, snd); this.play.rate = localStorage.getItem('safe/fast') === 'on' ? 1.7 : 1; this.marks = new Marks(stage, fight.field); hud.attach(this); guide?.attach(this); this.save();
   }
   save() { this.keep?.(this.F); }
   dispose() { this.play.dispose(); this.marks.drop(...Object.keys(this.marks.parts)); this.st.scene.remove(this.marks.g); this.guide?.drop(); this.gone = true; }
-  async start() { if (this.guide) { this.sel = this.F.up[0]; this.st.look(this.sel.x + 0.5, this.sel.z - 1.5, { dist: this.st.wide ? 20 : 24 }); this.mood(); this.busy = true; this.hud.root.classList.add('busy'); await new Promise(r => setTimeout(r, 1300)); await this.guide.advance(); if (this.gone) return; this.busy = false; this.hud.root.classList.remove('busy'); } const u = this.F.up.find(o => o.ap > 0) || this.F.up[0]; this.pick(u, true); this.mood(); this.hud.tip('move'); }
+  async start() { if (this.guide) { this.sel = this.F.up[0]; this.st.look(this.sel.x + 0.5, this.sel.z - 1.5, { dist: this.st.wide ? 20 : 24 }); this.mood(); this.busy = true; this.hud.root.classList.add('busy'); await new Promise(r => setTimeout(r, 1300)); await this.guide.advance(); if (this.gone) return; this.busy = false; this.hud.root.classList.remove('busy'); } const u = this.F.up.find(o => o.ap > 0) || this.F.up[0]; this.pick(u, true); this.mood(); this.hud.tip('move'); if (!this.guide && this.F.s.turn === 1 && this.F.up.every(o => o.ap > 1)) { await new Promise(r => setTimeout(r, 1500)); const o = !this.gone && !this.busy && this.talk.open(); if (o) { this.hud.talk(o.lines, o.pri); this.talk.said(o.id); } } }
   mood() { this.snd.mood(this.F.moths.some(m => m.awake && m.kind !== 'clutch') ? Math.min(1, 0.55 + this.F.inView().length * 0.12) : 0.12); }
 
   // ---- choosing ----
@@ -78,7 +78,7 @@ export class Game {
   }
   nextTarget() { if (this.mode !== 'fire') return; const k = this.list.indexOf(this.target); this.snd.tap(); this.aim(this.list[(k + 1) % this.list.length]); }
   async act(f) {
-    const ev = f(); if (!ev.length) { this.snd.no(); return this.cancel(); } this.save(); this.busy = true; this.mode = 'move'; this.clear(); this.marks.drop('ringPick'); this.hud.root.classList.add('busy'); this.mood(); await this.play.play(ev); if (this.gone) return; if (this.guide && !this.F.s.over) { await this.guide.advance(); if (this.gone) return; } this.busy = false; this.hud.root.classList.remove('busy'); this.mood(); if (this.F.s.over) return this.over(this.F);
+    const ev = f(); if (!ev.length) { this.snd.no(); return this.cancel(); } this.save(); this.busy = true; this.mode = 'move'; this.clear(); this.marks.drop('ringPick'); this.hud.root.classList.add('busy'); this.mood(); await this.play.play(this.talk.weave(ev)); if (this.gone) return; if (this.guide && !this.F.s.over) { await this.guide.advance(); if (this.gone) return; } this.busy = false; this.hud.root.classList.remove('busy'); this.mood(); if (this.F.s.over) return this.over(this.F);
     const u = this.sel; if (this.guide?.who()) this.pick(u); else if (u.state === 'ok' && (u.ap > 0 || (this.F.can(u, 'bolt') && u.red))) this.refresh(); else this.next(); if (this.sel.state !== 'ok') this.pick(this.F.up[0]); this.hud.sync(); const tips = this.F.inView().some(m => m.awake) ? ['cover', 'fire', 'watch'] : this.F.up.every(o => o.ap < 1) ? ['end'] : ['two', 'cover']; for (const k of tips) if (!this.hud.done.has(k)) { this.hud.tip(k); if (k === 'two' || k === 'cover') setTimeout(() => this.hud.tipDone(k), 9000); break; }
   }
   leave() { if (this.busy) return; this.act(() => this.F.leave()); }

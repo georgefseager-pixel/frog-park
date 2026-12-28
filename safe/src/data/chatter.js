@@ -1,0 +1,355 @@
+// What people say in a fight. sim/talk.js decides when, and who's there to say it.
+//
+// How to read it, and change it:
+//   "Rae: Next."                          Rae says it. She has to be there and on her feet.
+//   ["Rae: Next.", "Freddie: One each."]  An exchange. Everybody in it has to be there, or it isn't used.
+//   "[atlas] Rae: Timber."                Only when that's true. Several can go in one pair of brackets, with commas.
+//   "Next."                               No name in front: it's whoever the list belongs to.
+//   "them: Cheers."                       Whoever it was done to.
+//   "Boss: Keep moving."                  The commander, on the radio.
+//   {who} {he} {him} {his}                The other person: the one it was done to, or the one who's hurt.
+//
+// What can go in the brackets:
+//   the job      clutch rescue hold relight last          the weather   rain drizzle storm
+//   the Ant      nipper duster hawk weaver luna atlas
+//   people       with Doug, to Doug (done to), by Doug (done by), gone Doug (lost earlier in the run), new Doug (just joined), sore Doug (wounded)
+//   shots        crit lucky (a bad chance came off) sure (a good chance missed) again (missed twice running) far near roof marked watch (overwatch)
+//   kills        three five end (that was the last one)
+//   being hurt   big low
+//   the night    early late
+//   the end      clean (nobody hurt) close (a near thing) lost (somebody died)
+export const CHATTER = {
+  // ---- before anything has happened ----
+  open: [
+    ["[clutch] Boss: One clutch, somewhere up that street. Find it. Finish it.", "Rae: Finally. One I can remember."],
+    ["[clutch] Willow: They like to lay somewhere warm. Try the middle of the street.", "Robin: Great. Love knowing that."],
+    ["[clutch] Jensen: I brought something for it.", "Freddie: Is it ticking?", "Jensen: ...Not yet."],
+    ["[clutch] Doug: Do we have to do the clutch? They're only just hatched.", "Willow: They eat people, Doug.", "Doug: ...Fair enough."],
+    ["[clutch] Boss: Every minute that thing stands, there are more of them.", "Freddie: Then we shan't dawdle."],
+    ["[rescue] Boss: Five people in there. I want them home.", "Doug: Right then. Nobody gets left."],
+    ["[rescue] Beatrix: They'll be frightened. Speak softly to them, please.", "Rae: I AM speaking softly."],
+    ["[rescue] Gregor: Um. I can carry two.", "Boss: I know you can."],
+    ["[rescue] Doug: Should I go first, or will I scare them?", "Beatrix: Visor up, love. You've got a kind face."],
+    ["[rescue] Robin: Five heartbeats. Four of them are going really fast.", "Boss: And the other one?", "Robin: ...Going really slow."],
+    ["[rescue] Freddie: People first. Ants second. My reputation third.", "Rae: That's new."],
+    ["[hold] Boss: That generator is all the light this district has got left. Stand in front of it.", "Gregor: I can do that."],
+    ["[hold] Robin: One light on in the whole district, and we're stood next to it.", "Jensen: Cosy."],
+    ["[hold] Rae: So we just wait here and they come to us?", "Boss: Yes.", "Rae: ...I love this one."],
+    ["[hold] Freddie: Pick a window each. Nobody shoots mine.", "Doug: Which one's yours?", "Freddie: All of them."],
+    ["[relight] Boss: Three fuse boxes. They'll come running every time you touch one.", "Jensen: So it's a doorbell."],
+    ["[relight] Robin: I can't see a thing.", "Beatrix: No. Neither can they, if we're quiet."],
+    ["[relight] Willow: They steer by light. So this is about to get interesting.", "Freddie: I do wish you'd stop using that word."],
+    ["[relight] Gregor: It's very dark.", "Rae: You're not scared of the dark, are you?", "Gregor: Um. No.", "Rae: ...Stick by me anyway."],
+    ["[last] Boss: This is where they come from. All of them. It ends tonight.", "Rae: Good."],
+    ["[last] Doug: If this goes wrong, I just wanted to say-", "Rae: Don't.", "Doug: ...All right."],
+    ["[last] Jensen: I haven't got a joke for this one.", "Robin: ...That's the scariest thing you've ever said."],
+    ["[last] Freddie: It has been a privilege. I shan't be saying it twice.", "Willow: That's fine. I recorded it."],
+    ["[last] Gregor: Everybody stay behind me. Please. Just tonight.", "Beatrix: Not tonight, love. Beside you."],
+    ["[storm] Gregor: I don't love thunder.", "Doug: Me neither, mate. We'll stick together."],
+    ["[storm] Freddie: Fire on the thunder. They'll never hear it.", "Rae: Or fire whenever you like, and let them hear it."],
+    ["[storm] Boss: The storm's sitting right on top of you. Keep off the metal."],
+    ["[storm] Willow: Lightning, wet streets, and I'm holding two electrodes.", "Jensen: Everyone stand near somebody else."],
+    ["[rain] Robin: It's raining. I had a blanket.", "Beatrix: I packed you one. It's in the van.", "Robin: ...Thanks."],
+    ["[rain] Rae: I'm soaked.", "Freddie: It's bracing.", "Rae: I'll brace you in a minute."],
+    ["[rain] Doug: Nice bit of rain.", "Robin: You and I have never agreed on anything."],
+    ["[drizzle] Beatrix: Mind the road. It's slippery, and I don't want to have to say so twice."],
+    ["[drizzle] Jensen: Good night for it.", "Gregor: Is it?", "Jensen: No. I'm being brave."],
+    ["[early] Boss: Nobody be a hero. I'd sooner have you back."],
+    ["[early] Rae: You're not going to talk the whole time, are you?", "Boss: Only when you're doing it wrong.", "Rae: ...So the whole time."],
+    ["[late] Boss: They're getting worse. So are the streets. Stay close to each other."],
+    ["[late] Doug: I'm so tired I could sleep stood up.", "Gregor: You did. On the way here."],
+    ["[late] Freddie: Remember when it was only one or two of them?", "Beatrix: I try not to, dear."],
+    // somebody who's only just joined
+    ["[new Rae] Rae: Am I in front? I'm in front.", "Boss: You've been back a day.", "Rae: And I've been bored for all of it."],
+    ["[new Freddie] Freddie: Do try to keep up. I shall endeavour to leave you some."],
+    ["[new Beatrix] Beatrix: It's nice to be out with everybody again. Shall we?"],
+    ["[new Doug] Doug: First one back. Don't worry about me. Actually, do a bit."],
+    ["[new Robin] Robin: For the record, I'd like it known I was asleep.", "Boss: Noted."],
+    ["[new Jensen] Jensen: Miss me?", "Boss: Four people have checked their pockets.", "Jensen: So, yes."],
+    ["[new Gregor] Gregor: Um. I'm back. I'll just go at the front, if that's all right."],
+    ["[new Willow] Willow: I've had two whole days to read. I've got SO many ideas."],
+    // somebody who's hurt, and came anyway
+    ["[sore Rae] Boss: Rae, you should be in bed.", "Rae: You should mind your own business."],
+    ["[sore Freddie] Boss: Freddie, how's the wound?", "Freddie: Terribly dashing, thank you."],
+    ["[sore Beatrix] Boss: Beatrix, you're limping.", "Beatrix: Only a little. Quietly."],
+    ["[sore Doug] Boss: Doug, you're not healed.", "Doug: I'm healed enough to stand in front of somebody."],
+    ["[sore Robin] Boss: Robin, are you fit for this?", "Robin: I've never been fit for this."],
+    ["[sore Jensen] Boss: Jensen, take it slowly.", "Jensen: Everything's slow. The painkillers are lovely."],
+    ["[sore Gregor] Boss: Gregor, you're still bandaged.", "Gregor: Sorry. I'll try not to bleed on anything."],
+    ["[sore Willow] Boss: Willow, who signed you off?", "Willow: I did. I was very thorough."],
+    // somebody who isn't here any more
+    ["[gone Rae] Boss: Somebody has to go through the door first.", "Doug: That was Rae's job."],
+    ["[gone Rae] Freddie: It's horribly quiet with nobody insulting me."],
+    ["[gone Freddie] Rae: Nobody say 'after you'. I mean it."],
+    ["[gone Freddie] Willow: The roof looks empty."],
+    ["[gone Beatrix] Doug: Nobody did the flask. She always did the flask."],
+    ["[gone Beatrix] Robin: I keep looking behind me. She was always just behind me."],
+    ["[gone Doug] Gregor: There's a lot more room in the van.", "Boss: ...I know."],
+    ["[gone Doug] Rae: This one's for Doug. All of it. All of them."],
+    ["[gone Robin] Jensen: She'd have told us what's round that corner by now."],
+    ["[gone Robin] Beatrix: I brought her blanket. I don't know why."],
+    ["[gone Jensen] Robin: Nothing in my boots this morning. I checked twice."],
+    ["[gone Jensen] Freddie: I found his buckets. I couldn't take them down."],
+    ["[gone Gregor] Willow: Nobody's stood in front of us. It feels cold."],
+    ["[gone Gregor] Rae: Stay behind... No. Never mind. Come on."],
+    ["[gone Willow] Doug: Try not to get hurt. There's nobody to... Just try not to."],
+    ["[gone Willow] Freddie: She'd have told us it was interesting."],
+  ],
+
+  // ---- nothing in sight, and nobody bleeding ----
+  quiet: [
+    ["Rae: Hurry up, Freddie.", "Freddie: One doesn't hurry a rifle."],
+    ["Freddie: You've blood on your ears.", "Rae: They're not my ears. And it's not my blood."],
+    ["Rae: You could just knock, you know. When you come up behind people.", "Beatrix: I did, dear."],
+    ["Rae: Doug. Why do you say sorry to them?", "Doug: Manners."],
+    ["Robin: Rae, there's nothing behind that door.", "Rae: I'm kicking it anyway.", "Robin: I know. I'm just saying."],
+    ["Rae: Where's my other glove?", "Jensen: Which glove?", "Rae: JENSEN."],
+    ["Gregor: Rae? You can walk behind me. If you want.", "Rae: I don't walk behind anybody.", "Rae: ...Beside. I'll do beside."],
+    ["Willow: Your heart rate's a hundred and forty.", "Rae: That's just what it does, Doc.", "Willow: Not a doctor. And it shouldn't."],
+    ["Beatrix: You take it black, don't you, Freddie? No sugar.", "Freddie: ...I've never told anybody that."],
+    ["Doug: Freddie, what's it like, being posh?", "Freddie: Quiet. You'd hate it."],
+    ["Freddie: Robin, what do you see?", "Robin: Street. More street. Your big head."],
+    ["Freddie: There's something in my scope.", "Jensen: Is it a moustache?", "Freddie: ...It is a moustache."],
+    ["Freddie: Gregor, you needn't duck. The doorway's nine feet high.", "Gregor: Sorry. Habit."],
+    ["Willow: Is it true your father's a general?", "Freddie: Is it true you've four degrees?", "Willow: One of them's useful. I haven't worked out which."],
+    ["Beatrix: Doug, you've a button loose. I'll see to it when we're home.", "Doug: You're the best, Bea."],
+    ["Beatrix: Have you eaten today, Robin?", "Robin: Define eaten.", "Beatrix: Oh, sweetheart."],
+    ["Jensen: How do you do it? Nobody ever hears you coming.", "Beatrix: Slippers.", "Jensen: ...Is that a joke?"],
+    ["Beatrix: You're humming, Gregor.", "Gregor: Sorry.", "Beatrix: No, don't stop."],
+    ["Willow: Beatrix, how did you learn to walk like that?", "Beatrix: You put the other foot down first."],
+    ["Doug: Robin, do you want my jacket?", "Robin: It'd be a tent.", "Doug: Do you want a tent?"],
+    ["Doug: Who's been in my bread?", "Jensen: Define bread."],
+    ["Doug: You all right up there, Gregor?", "Gregor: We're the same height.", "Doug: I know. It's just nice to say it to somebody."],
+    ["Willow: Doug, you had eleven stitches in that arm yesterday.", "Doug: Nine. Two fell out."],
+    ["Jensen: Rob, if you had to be stuck in a lift with one of us?", "Robin: The lift."],
+    ["Robin: Gregor, move left a bit. No, other left.", "Gregor: Sorry.", "Robin: That's better. You're a good wall."],
+    ["Willow: Their eyesight's extraordinary, you know.", "Robin: So is mine. Nobody writes papers about me.", "Willow: ...Could I?"],
+    ["Jensen: Greg. Hold this a second.", "Gregor: What is it?", "Jensen: Don't squeeze it."],
+    ["Willow: Jensen, is one of those round things missing from your belt?", "Jensen: ...It's fine.", "Willow: Where IS it?"],
+    ["Gregor: Willow? I've got a splinter.", "Willow: You've got a piece of LAMP POST in you.", "Gregor: Oh. That's why it hurts."],
+    ["Boss: You're all very quiet. What have you done?", "Jensen: Why does everybody look at me?"],
+    ["Boss: Spread out a little. If I can see you all at once, so can they."],
+    ["Boss: Quiet street. I don't trust it.", "Robin: You don't trust anything.", "Boss: It's served me well."],
+    ["Boss: How is everybody holding up?", "Doug: Bit peckish."],
+    ["Boss: You're doing well. All of you. Don't let it go to your heads.", "Freddie: Too late by about twenty years."],
+    ["[gone Doug] Robin: I keep leaving room for Doug to get past."],
+    ["[gone Jensen] Rae: I found my glove. In my own pocket. He'd put it back."],
+    ["[gone Beatrix] Freddie: I had to make my own tea this morning. It was dreadful."],
+    ["[gone Gregor] Doug: I said sorry to a door today. I think I was doing it for him."],
+    ["[gone Rae] Jensen: I left her locker alone. First time ever."],
+    ["[gone Freddie] Beatrix: Somebody's darned his jumper. I think it was Rae."],
+    ["[gone Robin] Doug: Her headphones are still playing. I haven't liked to turn them off."],
+    ["[gone Willow] Gregor: I've still got her pencil. She'd want it back."],
+    ["[storm] Robin: That was thunder, right?", "Doug: Yep.", "Robin: That one wasn't."],
+    ["[relight] Beatrix: It's rather peaceful in the dark, isn't it?", "Rae: You're so weird, Bea."],
+    ["[rescue] Gregor: I can hear somebody crying. That way, I think."],
+    ["[last] Robin: Nobody's talking.", "Willow: No.", "Robin: I'd actually like somebody to talk."],
+  ],
+
+  // ---- they've been seen ----
+  contact: [
+    "Boss: Contact. Ants, ahead of you.", "Boss: Eyes up. You have company.", "Boss: Movement ahead. They've seen you.",
+    ["Robin: Told you. Straight ahead.", "Boss: Everybody into cover."],
+    ["Rae: THERE they are.", "Boss: Rae, wait for the-", "Rae: Too late."],
+    ["Freddie: I see them. Do hold still, everybody."], ["Beatrix: Company. Heads down, please."], ["Doug: Here we go, then. Stay close to me."],
+    ["Jensen: Ooh. Visitors."], ["Gregor: Um. There. Over there. Sorry, I should have said."], ["Willow: Contact! Look at the way they move together. Look at that!"],
+    ["[nipper] Willow: Nippers. All jaw and no patience.", "Rae: I like them already."],
+    ["[nipper] Boss: Nippers. Cover won't stop a bite, so don't let them reach you."],
+    ["[nipper] Robin: Fast ones. Low down. Watch your ankles."],
+    ["[duster] Freddie: Dusters, and they've found cover. Somebody go round the side."],
+    ["[duster] Jensen: Dusters. They always hide. I respect it."],
+    ["[duster] Boss: Dusters. Get round the side of them, or they'll sit there all night."],
+    ["[hawk] Robin: Something fast, up high. I can't keep a lock on it."],
+    ["[hawk] Boss: Hawk. It'll dive on you and be gone. Set a watch and catch it on the way in."],
+    ["[hawk] Freddie: A Hawk. At last, something worth a bullet."],
+    ["[hawk] Doug: Up there! Look UP!"], ["[hawk] Willow: Look at that wing-loading! ...And DUCK!"], ["[hawk] Rae: Come down here and say that!"], ["[hawk] Jensen: Fast one. I can't throw at that."],
+    ["[weaver] Boss: Weaver. Stay out of its line. That silk will pin you."],
+    ["[weaver] Willow: That's a Weaver! Do you know how strong that silk is?", "Rae: Doc. I don't want to find out."],
+    ["[weaver] Beatrix: A Weaver. I don't care for those at all."],
+    ["[weaver] Freddie: Weaver. I shall need this coat cleaned."], ["[weaver] Doug: It's one of the sticky ones!"], ["[weaver] Gregor: Weaver. Don't let it see you. Let it see me."], ["[weaver] Jensen: Oh, I hate these. I've only just got the last lot off."],
+    ["[luna] Boss: The pale one. Everything near it is harder to hurt. Take it first."],
+    ["[luna] Willow: The pale one's protecting the rest. Kill that, and they come apart."],
+    ["[luna] Doug: It's sort of beautiful.", "Rae: Shoot it, Doug."],
+    ["[atlas] Boss: That's an Atlas. Don't let it get its hands on anybody."],
+    ["[atlas] Doug: That one's bigger than me.", "Gregor: And me."],
+    ["[atlas] Rae: Oh, HELLO. Mine.", "Boss: Rae, it's armoured."],
+    ["[atlas] Robin: Nope. Big one. Nope.", "Boss: Hold your nerve, Robin."],
+    ["[atlas] Gregor: It'll come straight through that cover. Don't stay behind it."],
+  ],
+  many: [   // four or more in sight at once
+    ["Robin: That's a lot. That's too many. That's a lot.", "Boss: One at a time. Closest first."], ["Freddie: One does hate a crowd."], ["Rae: More for me."],
+    ["Doug: Everybody behind me. I mean it this time."], ["Jensen: They've bunched up. That's the nicest thing anyone's ever done for me."], ["Beatrix: There are rather a lot of them. Stay together, please."],
+    ["Gregor: There's too many. Get in close to me. Please."], ["Willow: I count... no. I'd rather not count."], "Boss: Too many to stand and trade with. Fall back if you have to.",
+  ],
+  see_clutch: [
+    "Boss: There's the clutch. While it stands, they keep coming.", ["Willow: That's it. That's the clutch. It's still wet.", "Robin: I'm going to be sick."], ["Jensen: That's what I brought the round things for."],
+    ["Rae: Found it. Can I?", "Boss: You can."], ["Beatrix: There's the nest. Poor things. Let's be quick about it."],
+  ],
+  hatch: ["Boss: Another one out of the clutch.", "Boss: It's still hatching. You need to end it.", "Rae: They're making MORE of them?", "Willow: Another one's hatched. That was faster than the last.", "Doug: There's another little one. Oh, it bites."],
+  wave_north: ["Boss: More of them, north end.", "Boss: Movement to the north. They're coming down the street.", ["Robin: More. Top of the street.", "Freddie: Naturally."], "Beatrix: More of them up ahead. Mind yourselves.", ["Rae: Oh, good. I was getting bored.", "Boss: Top of the street. Several."], ["Freddie: Reinforcements, dead ahead. Theirs, sadly."], "Doug: There's more coming down the road!", ["Jensen: More guests. Did anybody invite more guests?"], "Gregor: Straight ahead. A lot of them. Um. Quite a lot.", ["Willow: Another wave! They must be calling each other.", "Robin: Can they stop?"], "Boss: Here they come again. North end. Hold your ground."],
+  wave_west: ["Boss: More of them, from the west.", "Boss: West side. Watch your flank.", ["Robin: Left. LEFT. I said it was left."], "Gregor: Left side. I'll go. I'll stand there.", "Freddie: Movement on our left. Do turn round, somebody.", "Rae: LEFT! Coming in on the left!", "Doug: Left side! Watch your left!", "Beatrix: To the left, everybody. Quickly, please.", "Willow: They're coming round the west side! They're flanking! That's clever!", "Jensen: Company on the left. Nobody panic. I'm panicking a bit."],
+  wave_east: ["Boss: More of them, from the east.", "Boss: East side. Watch your flank.", ["Robin: Right-hand side. Lots of legs."], "Doug: More on the right. I've got them. I think I've got them.", "Freddie: On our right. How very tiresome.", "Rae: RIGHT SIDE! Look right!", "Beatrix: Something's coming in from the right.", "Gregor: Right side. Get behind me.", "Willow: East side! I can hear them clicking!", "Jensen: Right-hand side. Wave hello."],
+  lights: ["Boss: Power's on. They'll have noticed.", "Boss: That's one more lit. Something is moving towards it.", ["Robin: Lights. Finally. I take back nothing."], ["Doug: That's better. You can see their faces.", "Rae: That's not better."], "Willow: Light's on. And here come the ones who like it."],
+  clutch_dead: ["Boss: The clutch is down. Everything left on that street is coming for you.", ["Jensen: And that's the clutch.", "Boss: Well done. Now turn round."], ["Rae: Burn, you horrible thing.", "Boss: The rest of them felt that. Get ready."]],
+  one_down: ["Boss: That's one. They felt it. Keep going.", "Boss: One more down. Don't stop."],
+  last_dead: ["Boss: That was the last of them. Listen. The whole city's gone quiet."],
+  civ_dead: ["Boss: We lost one. Keep moving.", "Boss: Civilian down. That one's on me. Keep going.", "Doug: They were right there. They were right THERE.", "Beatrix: Oh, no. Oh, I'm so sorry.", "Rae: They were just trying to get HOME!", "Gregor: I was too slow.", "Robin: ...I saw them. I saw them and I didn't say."],
+  genny_dead: ["Boss: The generator's gone. We can't hold this. Get back to the van."], too_few: ["Boss: There's nobody left to reach. Come home."],
+  bolt: ["Boss: Rae. Rae, wait for the others. RAE!", ["Freddie: Rabbit's running. Of course she is."], "Boss: RAE!", ["Robin: And she's off.", "Boss: RAE!"], ["Doug: Wait for me! ...She never waits for me."], ["Gregor: Rae! Rae, not on your own!"]],
+
+  // ---- got one ----
+  kill: {
+    Rae: ["Next.", "Stay down.", "Pathetic.", "Is that it?", "Who's next? You? You look like you're next.", "[near] Close enough to smell it. Yuck.", "[nipper] Bite THAT.", "[duster] Come out from behind that, did you? Shame.", "[atlas] The bigger they are, the more I like it.", "[hawk] Not so fast now, are you?", "[crit] Did you SEE that?", "[three] That's three. I'm just getting warm.", "[five] Five! Five! Somebody write that down!", "[lucky] Never doubted it. Shut up.",
+      ["That was for the bus.", "Doug: What bus?", "It KNOWS what bus."], ["Mine!", "Freddie: That was very clearly mine."], ["[end] That's all of them? Really? That's IT?"], ["[saved] Get your teeth OFF {him}!", "them: ...Cheers, Rae."], ["[crit] Oi, Freddie. Beat that.", "Freddie: Give me a moment."]],
+    Freddie: ["One does try.", "Quite dead, I think.", "You may thank me later.", "Next, please.", "[far] From here, if you please. Did everybody see that?", "[roof] The view really is superb.", "[hawk] Clean through the wing. Like grouse.", "[atlas] One in the eye. They all have an eye.", "[crit] I'd frame that one.", "[lucky] Perfectly ordinary shot. Perfectly ordinary.", "[three] Three. One tries not to count. Three, though.", "[five] That's five. I shall be mentioning that to my father.",
+      ["There. All yours, Rae.", "Rae: It's DEAD, Freddie.", "You're welcome."], ["[watch] I was hoping it would do that."], ["[saved] Do step away from {him}. Thank you.", "them: Good shot, Freddie."], ["[end] And that, I believe, is that."]],
+    Beatrix: ["There. All done.", "It never saw me.", "Shh. Go to sleep.", "I did ask nicely.", "[near] It didn't feel a thing. I made sure.", "[weaver] No more knitting for you.", "[atlas] Such a big thing. Down you go.", "[crit] Oh, that was a good one. Sorry. It was, though.", "[three] That's three. I do hope nobody's counting.", "[five] I'd rather not say how many that is.", "[lucky] Goodness. I didn't think that would work.",
+      ["[near] Excuse me.", "Jensen: Bea, that was TERRIFYING.", "Thank you, dear."], ["[saved] Nobody touches {who}. Nobody at all.", "them: ...Remind me never to upset you."], ["[end] That's everybody, I think. Is anybody hurt?"]],
+    Doug: ["Sorry. Got a bit carried away.", "There. That was quick, at least.", "It came at me first.", "I've got it. I've got it. Got it.", "[near] Too close. You came too close.", "[nipper] Only little. Sorry, little one.", "[atlas] And I'm the GENTLE one.", "[crit] ...Was that me? That was me.", "[three] That's three, is it? I lost count. I went a bit red.", "[five] I'd like to sit down for a minute after this.",
+      ["Sorry!", "Rae: Stop saying SORRY to them!"], ["[near] Is it dead?", "Willow: Doug, it's in two pieces.", "But is it DEAD?"], ["[saved] You leave {him} ALONE.", "them: Thanks, big man."], ["[end] All done? Is everybody all right?"]],
+    Robin: ["Called it.", "That's one. Obviously.", "Too slow.", "Saw that coming from the van.", "[far] I'm better at a distance. With everything.", "[hawk] Fast. Not faster than me.", "[atlas] Boss down.", "[crit] Clip that. Somebody clip that.", "[lucky] Skill. That was skill.", "[three] Three. That's basically a streak.", "[five] Okay, five. I'm actually kind of enjoying this. Don't tell anyone.",
+      ["Got one. Can I go home?", "Boss: No.", "Worth asking."], ["[saved] Get off my friend. My... colleague.", "them: You said friend.", "I said colleague."], ["[end] That's the lot. I checked. I always check."]],
+    Jensen: ["Wasn't me.", "Boo.", "That one's going in the book.", "They never look down.", "Nobody saw that, did they?", "[near] Knock, knock.", "[duster] Found you. My turn to hide.", "[atlas] Timber.", "[crit] Oh, that's going to leave a mark. And a hole.", "[three] Three! I'd bow, but I'm busy.", "[five] Five. I should be on a poster.", "[lucky] Totally planned.",
+      ["Did you like that one, Freddie?", "Freddie: You've got some on my BOOTS.", "So that's a yes."], ["[saved] Behind you, {who}! ...Got it. It's got. You're fine.", "them: You didn't even make a joke.", "Give me a second."], ["[end] Is that everyone? I had a big finish planned."]],
+    Gregor: ["Sorry.", "That one is finished.", "Um. Done.", "It's all right. It's gone.", "[near] I did tell it to stop.", "[atlas] It was bigger than me. That doesn't happen much.", "[watch] I said nobody gets past.", "[crit] Oh. That was a lot. Sorry.", "[three] I don't want to know how many that is.", "[five] Please don't tell anybody I'm good at this.",
+      ["Sorry.", "Jensen: Greg, it's an ANT.", "Still."], ["[saved] You're all right, {who}. It can't reach you now.", "them: Thanks, Gregor."], ["[end] It's quiet. Is it over? I think it's over."]],
+    Willow: ["Oh. That worked.", "Interesting.", "I'll want to look at that later.", "As predicted. Roughly.", "[nipper] Weak behind the head. I knew it!", "[atlas] The joints! Aim for the joints! It works!", "[luna] That's the shield down. Go, go, go!", "[weaver] Could somebody save me some of that silk?", "[crit] Right through the ganglion! Oh, that's textbook!", "[three] Three. That's nearly a sample size.", "[five] Five! That IS a sample size!", "[lucky] Statistically, that shouldn't have happened.",
+      ["Nobody step on that one. I want it.", "Rae: That's disgusting, Doc.", "Not a doctor."], ["[saved] Not my patient! Get away from my patient!", "them: I'm your patient?", "You're all my patients."], ["[end] That's all of them. Does anybody need anything? Anybody? No?"]],
+  },
+  double: {   // more than one at once
+    Rae: ["TWO! Get IN!", "Two for one!"], Freddie: ["Two birds. You know the rest."], Beatrix: ["Oh, both of them. How tidy."], Doug: ["Both of them? I only meant the one!"], Robin: ["Double kill. Yes, I'm going to say it. Double kill."],
+    Jensen: [["And THAT'S why I carry so many.", "Boss: How many do you HAVE?"], "Ta-da.", "They were standing so nicely together."], Gregor: ["Oh. That was more than one. Sorry."], Willow: [["It JUMPED! Did you see it jump?", "Robin: I'm still seeing it."], "Two at once. That's just efficient."],
+  },
+  gang: {   // somebody else has something to say about it
+    Rae: ["Freddie: Subtle as ever.", "Beatrix: Lovely, Rae. Now come back a bit.", "Doug: Go on, Rae!", "Robin: She's terrifying. I'm so glad she's ours.", "Gregor: Rae, be careful. Please.", "Willow: Rae, you're bleeding. Is that yours?", "Boss: Good. Now breathe."],
+    Freddie: ["Rae: Yeah, all right. That was good. Don't look at me.", "Doug: Every time! He does it every TIME!", "Robin: Nice shot. I'm not saying it again.", "Jensen: I'd clap, but his head's big enough.", "Boss: Your father would be proud. I certainly am."],
+    Beatrix: ["Rae: Remind me never to nick your biscuits.", "Doug: She's so nice, and then she does THAT.", "Robin: I didn't even see her move. I see everything.", "Jensen: I'm never hiding her teapot again.", "Boss: Beautifully done, Beatrix."],
+    Doug: ["Rae: YES, Doug!", "Freddie: Remind me to stay on your good side.", "Beatrix: Very good, love. You can put it down now.", "Robin: Okay. Doug's gone. That's fight Doug.", "Jensen: And that's the man who shares his toast.", "Boss: Easy, Doug. It's dead."],
+    Robin: ["Rae: Get you! Look at that!", "Beatrix: Well done, sweetheart.", "Doug: Robin got one! Did everybody see?", "Jensen: She smiled. I saw it. That's twice.", "Boss: Good eyes, Robin."],
+    Jensen: ["Rae: Bit close to my HEAD, Jensen.", "Freddie: I'll be hearing that in my sleep.", "Beatrix: Very loud, dear. Well done.", "Gregor: Was that supposed to be that big?", "Boss: I'm going to pretend that was the plan."],
+    Gregor: ["Rae: That's what I'm TALKING about, Lizard!", "Freddie: Solid work, Gregor.", "Beatrix: Thank you, Gregor. That was brave.", "Doug: Good lad!", "Jensen: Don't say sorry. Do NOT say sorry.", "Boss: That's exactly where I needed you."],
+    Willow: ["Rae: Nice one, Doc.", "Freddie: Is there anything you haven't read about?", "Doug: She got it! With SCIENCE!", "Robin: Nerd. Good nerd.", "Boss: Well done. Take notes later."],
+  },
+
+  // ---- missed ----
+  miss: {
+    Rae: ["Oh, come ON.", "Hold STILL.", "[sure] It was RIGHT THERE!", "[again] This gun is BROKEN.", ["[sure] Who built this thing?", "Willow: It's not the gun, Rae.", "It IS the gun."], ["Not a word, Freddie.", "Freddie: I was merely going to cough."]],
+    Freddie: ["That was the wind.", "Hm. Not like me.", "[sure] I don't miss those. I simply don't.", "[again] We shall never speak of this.", ["[sure] ...", "Rae: Say it. Say you missed.", "I grazed it with intent."]],
+    Beatrix: ["Oh, bother.", "Sorry. Once more.", "[sure] Goodness. I'm better than that.", "[again] Now I'm getting cross."],
+    Doug: ["Stay still. I was going to be nice about it.", "Fine. By hand, then.", "[again] I'm no good at the far away ones."],
+    Robin: ["Lag.", "That was in. I'm telling you that was in.", "[sure] Ninety percent, my foot.", "[again] I want to speak to whoever made this."],
+    Jensen: ["Wait for it. No. No, that's just a miss.", "That was a warm-up.", "[sure] It dodged. They're not supposed to dodge.", "[again] Okay, now it's just embarrassing."],
+    Gregor: ["Sorry. My fault.", "I'll do better.", "[again] Sorry. Sorry, everybody.", ["Sorry!", "Beatrix: Don't you worry, love. Try again."]],
+    Willow: ["That was a test shot.", "Hm. I forgot the wind.", "[sure] That's very unlikely. That's actually quite interesting.", "[again] I'm going to need a bigger sample."],
+  },
+  dodged: {   // it went for them, and missed
+    Rae: ["HA! Missed me!", "Is that all you've got?"], Freddie: ["That was my good ear.", "Rather close."], Beatrix: ["Oh! That was rude."], Doug: ["Went right past me!", "Missed. Everybody's missing. Good."], Robin: ["Nope. Nope. Too close.", "That went past my FACE."], Jensen: ["Whoa. Okay. Hi.", "Missed! ...I should move."], Gregor: ["It missed. It's all right. It missed."], Willow: ["That was about four centimetres. I'd say four."],
+  },
+
+  // ---- hurt, and still on their feet ----
+  hurt: {
+    Rae: ["It bit me. It actually BIT me.", "I'm fine. Shut up. I'm fine.", "[big] OW! Right. RIGHT. You're mine.", "[low] I've had worse. I've had worse than this off a DOOR.", ["[low] I can keep going!", "Boss: Rae, get back. That's an order.", "I said I can KEEP GOING!"], "[big] Freddie: Rae? You're hit. Rae, fall back!", "[low] Gregor: Rae, get behind me. NOW."],
+    Freddie: ["Steady on.", "I felt that one.", "[big] Good God. That's rather a lot of blood.", "[low] I'm quite all right. I'm going to stop looking at it.", "[big] Rae: Freddie! Get DOWN, you idiot!", "[low] Beatrix: Freddie's badly hurt. Somebody get to him."],
+    Beatrix: ["It saw me. How did it see me?", "I'm quite all right. See to the others.", "[big] Oh. Oh, that's a deep one.", "[low] I think I'd like to sit down.", "[big] Doug: Bea! They HURT Bea!", "[low] Rae: Bea, get out of there! GET OUT!"],
+    Doug: ["Right. I was being nice.", "That'll be another scar, then.", "[big] OW! That HURT!", "[low] I'm still up. I'm still up. Just about.", "[low] Beatrix: Doug, that's enough now. Come back to us.", "[big] Willow: Doug, that needs a doctor! A real one!"],
+    Robin: ["This is why I don't go outside.", "Ow. Okay. Ow.", "[big] That's my arm. I USE that arm.", "[low] Somebody. Anybody. Help would be good.", "[big] Doug: Robin! Get behind me! NOW!", "[low] Jensen: Rob, get out of there. I'm not messing about."],
+    Jensen: ["Okay. That one wasn't funny.", "Ow. All right. Good one.", "[big] That was MY blood. I was using that.", "[low] I'm fine. Look at me smiling. I've got it painted on.", "[low] Robin: He's stopped joking. Somebody go and get him.", "[big] Beatrix: Jensen, how bad is it? The truth, please."],
+    Gregor: ["I'm all right. Please don't stop.", "It's fine. I'm big.", "[big] Ah. That... that got through.", "[low] I can still stand. I'm still standing.", "[low] Willow: Gregor, you're not a wall! Walls don't BLEED!", "[big] Rae: Gregor! It HURT him! It hurt GREGOR!"],
+    Willow: ["That's bleeding. That's mine.", "I'm fine. I've read about this.", "[big] That's deep. That's really very deep.", "[low] I can tell you exactly how bad this is. I'd rather not.", "[low] Gregor: Willow's hurt. Everybody get to Willow.", "[big] Rae: Doc! Get your head DOWN!"],
+  },
+  web: { Rae: ["What IS this? Get it OFF me!", "It's on my HANDS. I'm going to be SICK.", ["I can't MOVE!", "Freddie: Now she stops."], ["GET IT OFF!", "Gregor: I'm coming, Rae. Hold still.", "I've got no CHOICE!"]], Freddie: ["I appear to be stuck. How undignified.", "This coat is ruined. Utterly ruined.", ["I've been... glued.", "Rae: HA!"]], Beatrix: ["Oh, it's all in my hair.", "I seem to be caught. Do carry on without me."], Doug: ["I can't move my arms. I can't move my ARMS.", "It's really strong, this stuff. It's REALLY strong."], Robin: ["Nope. Nope nope nope. It's on me.", "I'm stunlocked. I hate being stunlocked."], Jensen: ["Okay, who's got scissors?", "I'm stuck. Nobody look. ...You're all looking."], Gregor: ["I'm stuck. Go round me. I'm sorry.", "It's all right. I wasn't going far.", ["I can't get my arms out.", "Willow: Don't pull! It tightens if you pull!"]], Willow: ["It's setting! Ooh. It's really setting.", ["I'm stuck, but look at the TENSILE STRENGTH.", "Rae: Doc. Priorities."]] },
+
+  // ---- down, and bleeding ----
+  down: {
+    Rae: ["Freddie: Rae? RAE. Get up, that's an ORDER!", "Beatrix: Rae's hurt. Somebody go to her. Now, please.", "Doug: Rae's down! I'm coming! Don't you move!", "Robin: No. No, no, no. She's the one who doesn't go down.", "Jensen: Rae? Say something rude. Come on. Anything.", "Gregor: Get AWAY from her!", "Willow: She's still swearing. That means she's breathing. I'm coming!", "I'm fine. I'm FINE. I just need to lie here a second."],
+    Freddie: ["Rae: Freddie! Get up, you posh idiot, get UP!", "Beatrix: Freddie, darling, press on it. Hard as you can.", "Doug: They got Freddie. Right. RIGHT.", "Robin: Freddie's down. He's not even complaining. That's bad.", "Jensen: Freddie? Mate? Tell me off. Go on.", "Gregor: Hold on, Freddie. I'm going to stand in front of you.", "Willow: Freddie, keep talking! Tell me about your father! Anything!", "It would appear that I'm bleeding. How very tiresome."],
+    Beatrix: ["Rae: They got Bea? Which one? WHICH ONE?", "Freddie: Beatrix! Cover her! Somebody cover her!", "Doug: Not her. Not HER. Get off her!", "Robin: Bea's down. She didn't even make a noise.", "Jensen: Bea? No. No, not you. You're the nice one.", "Gregor: I'm coming, Beatrix. I'm coming.", "Willow: Beatrix, don't you DARE be polite about this. Shout!", "I'm so sorry. I seem to have fallen over."],
+    Doug: ["Rae: DOUG! Nobody puts Doug on the floor. NOBODY!", "Freddie: Doug's down. If it can do that to Doug, everybody get BACK!", "Beatrix: Doug, my love, stay with me. Look at me.", "Robin: Doug fell over. Doug doesn't fall over.", "Jensen: Big man? Come on, big man. Up you get.", "Gregor: I can carry him. I'm the only one who can. Cover me!", "Willow: He's losing a lot of blood. There's a lot of him to lose it. Hold on, Doug!", "I'm all right. I'm all right. Is everybody else all right?"],
+    Robin: ["Rae: ROBIN! You're not getting out of this that easy!", "Freddie: Robin's hit! We're blind without her. Get to her!", "Beatrix: Robin, sweetheart, I'm here. We're all here.", "Doug: Get off her! She's half your size! GET OFF!", "Jensen: Rob? Don't you log off. Don't you DARE log off.", "Gregor: Somebody help her. Please. PLEASE.", "Willow: Robin, how many fingers? Robin. ROBIN.", "Ow. I knew it. I knew I should have stayed in."],
+    Jensen: ["Rae: Get up, Jensen. It's not funny. GET UP!", "Freddie: If this is one of yours, Garrett, I'll never forgive you. ...Garrett?", "Beatrix: Jensen, that's quite enough now. Jensen?", "Doug: He's not messing about. He's really hurt!", "Robin: That's not a bit. That's real blood. THAT'S REAL BLOOD.", "Gregor: He's gone quiet. He never goes quiet. Somebody get to him!", "Willow: Jensen, hold still and don't be clever. I'm coming.", "Knock, knock. ...No? Okay. Ow."],
+    Gregor: ["Rae: Gregor! Oh, you're DEAD. Every one of you is DEAD!", "Freddie: Gregor's down. Good God. Close up, close UP!", "Beatrix: Oh, Gregor. You shouldn't have to stand in front of everybody.", "Doug: Gregor! I'm coming, mate! I'll carry you!", "Robin: The wall's down. I mean Gregor. GREGOR'S down.", "Jensen: Greg? Greg. Say sorry for something. Please.", "Willow: He's trying to get up. Gregor, STOP trying to get up!", "Sorry. I'm sorry. I'm in the way."],
+    Willow: ["Rae: The Doc's down! Who does the Doc when it's the DOC?", "Freddie: Willow's hit. Willow, tell me what to do. Tell me what to DO!", "Beatrix: You showed me this, Willow. I remember. I'm coming.", "Doug: They went for the Doctor! Leave her ALONE!", "Robin: She'd know what to do. She's the one who KNOWS what to do!", "Jensen: Doctor? Doctor! ...She didn't correct me. She always corrects me.", "Gregor: I've got plasters. It's not enough. Somebody help!", "That's an artery. No, it isn't. Is it? Could somebody check?"],
+  },
+  bleed: {   // one turn left
+    any: ["Boss: {who} has got a minute, if that. Somebody get to {him}!", "Boss: We're about to lose {who}. Drop everything. GO.", "Rae: Hang ON, {who}! I'm coming, all right? Hang ON!", "Freddie: {who}, eyes open. That is not a request.", "Beatrix: Stay awake, {who}. Tell me what you want for breakfast.", "Doug: Don't you go. Don't you go anywhere, {who}!", "Robin: {who}'s fading. I can see it on my screen. PLEASE hurry.", "Jensen: Stay with us, {who}. I haven't finished annoying you.", "Gregor: {who}'s gone very still. We have to go NOW.", "Willow: {who}'s got about a minute. I've done the maths. RUN!"],
+  },
+  // ---- gone. Shouted right across the screen, so keep them short ----
+  dead: {
+    Rae: ["Freddie: No. No! You don't get to DIE on me!", "Beatrix: Not Rae. Oh, not our Rae.", "Doug: She was just there. She was just THERE!", "Robin: Get up. You always get up. GET UP!", "Jensen: She owes me a fight. She OWES me one!", "Gregor: RAE!", "Willow: Let me GO! I can bring her back!"],
+    Freddie: ["Rae: FREDDIE! You don't go first! You DON'T!", "Beatrix: Oh, Freddie. Oh, my dear.", "Doug: He said 'after you'. He always says after YOU!", "Robin: He doesn't miss, and he doesn't DIE!", "Jensen: FREDDIE! Say something smug!", "Gregor: I should have been next to him!", "Willow: He was just TALKING to me!"],
+    Beatrix: ["Rae: BEA! I'll burn every last ONE of you!", "Freddie: She never made a sound. She never made a SOUND!", "Doug: She was the best of us! NOT HER!", "Robin: She always packed me a BLANKET!", "Jensen: Bea? ...Bea, please. PLEASE.", "Gregor: Give her BACK!", "Willow: Why is there no PULSE?"],
+    Doug: ["Rae: DOUG! NO! Get OFF him!", "Freddie: They've killed Doug. They've killed DOUG!", "Beatrix: Oh, Doug. What have they done to you?", "Robin: He said he'd be fine. He SAID!", "Jensen: Big man? ...No. No, no, no, NO!", "Gregor: He was my FRIEND!", "Willow: I couldn't stop it! There was too MUCH!"],
+    Robin: ["Rae: ROBIN! No! We only just got her OUTSIDE!", "Freddie: She saw everything. How did she not see THAT?", "Beatrix: She was so brave. She'd have hated me saying it.", "Doug: She didn't even want to COME!", "Jensen: Rob? ...I saved you a seat. ROB!", "Gregor: She was RIGHT behind me!", "Willow: Robin, don't you DARE! ROBIN!"],
+    Jensen: ["Rae: JENSEN! Tell me it's a joke! TELL ME!", "Freddie: Get up, man. The joke's over. ...Garrett?", "Beatrix: He only ever teased the ones he loved.", "Doug: He was only just LAUGHING!", "Robin: This isn't FUNNY, Jensen!", "Gregor: Jensen? ...It's gone so quiet.", "Willow: I've got his sock. Why have I got his SOCK?"],
+    Gregor: ["Rae: GREGOR! Right. That's IT. Every last ONE!", "Freddie: He stood in front of us. He always DID!", "Beatrix: He never hurt a thing he didn't have to.", "Doug: It should've been me! It should've been ME!", "Robin: He said he'd be right behind me. He SAID!", "Jensen: Greg? ...Say sorry. Please say sorry.", "Willow: He wouldn't STOP trying to stand up!"],
+    Willow: ["Rae: DOC! Somebody fix her! She always fixes US!", "Freddie: Four degrees, and she died in a GUTTER!", "Beatrix: She'd have known what to do. She'd have KNOWN!", "Doug: She patched me up this morning. This MORNING!", "Robin: She was the only one who got it. NO!", "Jensen: Say 'not yet'! Doctor, say NOT YET!", "Gregor: I've got all these PLASTERS!"],
+  },
+  after_dead: ["Boss: ...Keep moving. All of you. We'll do this later. Keep MOVING.", "Boss: Look at me. Look at the street. Not down there. We're getting the rest of you home.", "Boss: I've got {him}. I'll bring {him} home. You keep fighting.", "Boss: Don't stop. {who} wouldn't have.", "Boss: ...That one's mine. I'll carry it. You hold that line."],
+  alone: {   // the last one standing
+    Rae: [["Just me, then. Good. GOOD. Come ON!", "Boss: Rae, get to the van.", "Make me."]], Freddie: [["It seems I'm to do it all myself.", "Boss: Get out of there, Freddie.", "Not without them."]], Beatrix: ["It's only me. That's all right. I'm very quiet, and I'm very angry."], Doug: ["Nobody left to be nice for. Come here."], Robin: [["Everyone's gone. Everyone's gone and it's just me and it's OUTSIDE.", "Boss: I'm right here, Robin. I'm not going anywhere."]], Jensen: ["No audience, then. Fine. I'll do it for me."], Gregor: ["I'm still here. You'll have to go through me. Nobody ever has."], Willow: [["I can fix this. I can fix all of them. I just need ten minutes.", "Boss: You've got two. GO."]],
+  },
+
+  // ---- somebody is seen to ----
+  steady: {   // the bleeding's stopped, and they're still down
+    Rae: ["You're not dying. I've decided.", ["[to Freddie] That's stopped it. You OWE me, Fraygill.", "Freddie: Put it on my account."]], Freddie: ["There. Lie still, and don't argue.", ["[to Rae] Stop wriggling.", "Rae: Stop PRESSING.", "Never."]], Beatrix: ["There we are. You rest now. I've got you."], Doug: ["I've got you. Big hands. Good for this."], Robin: ["I looked it up. You just push. I'm pushing. Don't die."], Jensen: ["Lie there and look pretty, {who}."], Gregor: ["It's stopped. You're all right. I'll be right here."], Willow: ["Bleeding's stopped. Don't move. I mean it. I'll know."],
+  },
+  patch: {
+    Rae: ["Hold still. I'm being GENTLE."], Freddie: ["I did a course. Half a course."], Beatrix: ["There. Good as new."], Doug: ["That's you sorted. Off you go."], Robin: ["Healing. I'm never playing support again."], Jensen: ["That'll hold. Probably. No, it will."], Gregor: ["It's got a pattern on it. The plaster. Sorry."],
+    Willow: ["Hold still. This is the easy part.", "You might feel something. Most people do.", "There. Don't look at it.", ["Clear!", "them: OW!", "See? That's a GOOD sign."], ["[to Doug] You're due another nine stitches after this.", "Doug: Can I have the blue thread?"], ["[to Freddie] It'll scar.", "Freddie: Visibly?", "Very.", "Freddie: Excellent."], ["[to Rae] All done. You were very brave.", "Rae: Say that again and I'll bite you."], ["[to Gregor] You could have said something sooner.", "Gregor: You looked busy."], ["[to Robin] There. You're fine.", "Robin: Is that a medical opinion, Doctor?", "Not yet."], ["[to Jensen] Stop laughing, I'll miss the vein.", "Jensen: It TICKLES."], ["[to Beatrix] Why didn't you say you were hurt?", "Beatrix: I didn't want to be a bother."]],
+  },
+  back_up: {   // up again
+    Rae: ["Took you long enough.", "Where is it? Where's the one that got me?"], Freddie: ["Much obliged.", "Right. Where had we got to?"], Beatrix: ["Thank you. That was very kind.", "I'm up. Goodness. How embarrassing."], Doug: ["Cheers. Now, where was I?", "Did I miss much?"], Robin: ["I was having a nice lie down.", "Respawned. Great. Hate it."], Jensen: ["Did you miss me?", "I saw a light. It was a street light. Bit disappointing."], Gregor: ["Sorry. Thank you.", "I'm up. I'm all right. Who's hurt?"], Willow: ["Ow. Fascinating. Ow.", "I'm writing this up. I was CLINICALLY annoyed."],
+  },
+
+  // ---- people running for the van ----
+  rescue: {
+    Rae: ["Run. That way. Now.", "Move your feet!", ["Go on, go, GO!", "Beatrix: Rae. Softly.", "...Please go."]], Freddie: ["This way, please. Quick as you can.", "You're quite safe. Off you go."], Beatrix: ["You're all right now. Nice and quiet.", "Mind the step. That's it."], Doug: ["You're all right. Stay behind me.", "I know. I look worse than I am. Off you go."], Robin: ["That way. White van. Go on.", "Please don't hug me. Just run."], Jensen: ["That way. Don't tread on anything round.", "Go on. I'll make some noise."], Gregor: ["Um. Behind me, please.", "You're safe. I'll walk behind you."], Willow: ["You're safe. Mostly. Go that way.", "Go on. I'm right behind you."],
+  },
+  enough: ["Boss: That's enough of them. Everybody back to the van. NOW.", ["Boss: That's three home. Get yourselves back here.", "Doug: What about the others?", "Boss: ...If you can. Not if you can't."]],
+
+  // ---- powers, and what people think of them ----
+  red: { Rae: ["I'm not finished.", "More.", "Who else wants some?", "AGAIN!", "Still going!", "One's never enough.", ["And another thing!", "Boss: Rae, breathe."], ["NEXT!", "Doug: She's off again!"]] },
+  after: { Freddie: [["After you.", "them: Cheers."], ["Please. I insist."], ["[to Rae] After you, Rae.", "Rae: ...Ta."], ["[to Rae] Ladies first.", "Rae: Where?"], ["[to Doug] After you, Doug.", "Doug: Oh, no, after you.", "Freddie: DOUG."], ["[to Gregor] After you, Gregor.", "Gregor: Sorry. Thank you. Sorry."], ["[to Robin] After you.", "Robin: You just don't want to go first."], ["[to Jensen] After you, Garrett.", "Jensen: What's behind me? Why am I first?"], ["[to Beatrix] After you, Beatrix.", "Beatrix: How lovely. Thank you."], ["[to Willow] After you, Doctor.", "Willow: Not yet. But thank you."]] },
+  leap: { Freddie: ["Better view up here.", "I have the high ground, for what it is worth.", ["Up we go.", "Rae: Show-off."], ["Much better.", "Gregor: Please don't fall off."]] },
+  slip: { Beatrix: ["Back in a moment.", "You won't know I'm there.", ["Excuse me a moment.", "Robin: ...Where'd she go? Where did she GO?"], ["Don't wait for me.", "Doug: Bea? ...She's gone. I hate it when she does that."]] },
+  mark: { Beatrix: ["That one, please.", "It's looking the wrong way. Now.", ["There. Just under the arm.", "Freddie: Much obliged."], ["That one, Rae.", "Rae: Oh, I like you."], ["That one, please, Doug.", "Doug: On it."]] },
+  guard: { Doug: ["Come on, then.", "Get behind me. I'll be fine.", ["Nothing gets past me.", "Gregor: I know the feeling."]] },
+  lunge: { Doug: ["Coming through!", "SORRY!", ["Here I come!", "Freddie: He does announce himself, doesn't he?"]] },
+  swap: { Robin: [["You were standing in the wrong place. Fixed it.", "them: Whoa."], ["Swap. You're welcome."], ["[to Rae] Swap.", "Rae: WARN me!"], ["[to Freddie] Swap.", "Freddie: I was COMFORTABLE there."], ["[to Doug] Swap. Sorry, Doug.", "Doug: I left my stomach over there."], ["[to Gregor] Need you over here.", "Gregor: Oh. Hello."], ["[to Jensen] Swap.", "Jensen: Again! Do it again!"], ["[to Willow] Swap.", "Willow: How does that even WORK?"], ["[to Beatrix] Swap.", "Beatrix: Oh! You might have said, dear."]] },
+  flare: { Robin: ["Lights on. You're welcome.", "There. Now you can see what I see.", ["Say cheese.", "Freddie: Ah. There you all are."]] },
+  salvo: { Jensen: ["Surprise.", "One each. No pushing.", ["Everybody might want to duck.", "Freddie: Might?"]] },
+  mine: { Jensen: ["Nobody step there. I'm serious, for once.", "Leave that. Trust me.", ["That's a present. It's not for you.", "Gregor: Which bit do I not step on?", "The bit that's beeping."]] },
+  barrier: { Gregor: ["Get behind this. Please.", "There. That should hold.", ["Everybody in behind here.", "Beatrix: Thank you, Gregor."], ["That'll hold for a bit.", "Robin: Good wall. You and it."]] },
+  curl: { Gregor: ["Behind me, please.", "Come in close. I have you.", ["Stay right beside me.", "Willow: I'm not going anywhere."], ["Get in close. I don't mind.", "Rae: ...Budge up, then."]] },
+  thump: { Rae: ["Feel THAT?", "I said, get OFF!", ["BOOM!", "Freddie: She does her own sound effects."]] },
+  arc: { Willow: ["Stand clear!", "Everybody let go of the metal.", "Two hundred joules!", "This is technically for hearts.", ["Hands off the lamp posts!", "Gregor: Sorry. Sorry."], ["And... NOW!", "Rae: I love it when she does that."], ["Clear!", "Jensen: She loves saying that."], ["Charging!", "Doug: My hair's gone up. Has your hair gone up?"]] },
+  empty: {   // that was the last shot in it
+    Rae: ["I'm out!", "Empty! Cover me!"], Freddie: ["Dry. One moment."], Beatrix: ["Oh, I'm all out."], Doug: ["Empty. I've still got hands."], Robin: ["Reloading. Don't let anything touch me."], Jensen: ["Out! Nobody tell them!"], Gregor: ["I'm empty. Sorry. Sorry."], Willow: ["That was the last one! I did count!"],
+  },
+  watch: {
+    Rae: ["Go on. Move. I DARE you.", "I hate waiting.", ["Watching.", "Freddie: She can stand still. Who knew?"]], Freddie: ["Take your time. I have all night.", "First thing that twitches."], Beatrix: ["I'll keep an eye out.", "Off you go. I've got your back."], Doug: ["Nothing's getting past.", "I'll stand here and look big."], Robin: ["Watching. It's what I do.", "Camping. It's a valid strategy."], Jensen: ["Hide and seek. I'm seeking.", "Ready when you are, creepy."], Gregor: ["I'll watch the road. You go.", "I'll stay here. I don't mind staying."], Willow: ["Observing. Patiently. For me.", "First one that moves goes in my notes."],
+  },
+
+  // ---- how it's going, at the start of a turn ----
+  lonely: {   // a long way in front of everybody else, with Ants about
+    Rae: ["Boss: Rae, you're a long way out on your own.", "Freddie: Rae, would you please WAIT?", "Gregor: Rae, you're too far. I can't reach you."], Freddie: ["Boss: Freddie, you've nobody near you. Watch your back.", "Rae: Oi, Freddie! You having a private party?"], Beatrix: ["Boss: Beatrix, that's far enough.", "Doug: Where's Bea? She's miles away."], Doug: ["Boss: Doug, let them catch up with you.", "Beatrix: Doug, love, you've got a bit ahead."], Robin: ["Boss: Robin, you're exposed. Get back to somebody.", "Doug: Robin's all on her own over there!"], Jensen: ["Boss: Jensen, whatever you're planning, do it nearer the others.", "Robin: Jensen, you're on your own out there. Come back."], Gregor: ["Boss: Gregor, there's nobody left behind you to protect. Come back.", "Willow: Gregor, wait for us!"], Willow: ["Boss: Willow, get back to the others. That's not a sample, it's an Ant.", "Gregor: Willow's too far away. I'm going to her."],
+  },
+  bad: [   // more than one of them hurt or down, and plenty of Ants left
+    ["Boss: This is going badly. There's no shame in the van."], ["Doug: We're all right. We're all right. Are we all right?", "Boss: We will be."], ["Robin: I'm looking at the numbers and I don't like the numbers.", "Boss: Stop looking at the numbers."], ["Freddie: I've been in tighter spots.", "Rae: When?", "Freddie: ...I'm thinking."], ["Rae: We're not losing to THESE."], ["Beatrix: Deep breaths, everybody. One thing at a time."], ["Willow: If nobody else gets hurt, we live. That's the whole plan."], ["Gregor: I'm not letting anybody else fall over. Not one more."], ["Jensen: So when does the good bit start?"],
+  ],
+  good: [   // nobody hurt, and hardly any left
+    ["Boss: That's how it's done. Finish it."], ["Freddie: I believe we're winning.", "Rae: Don't SAY it!"], ["Doug: Nearly there! Nearly there, everybody!"], ["Robin: Not many left. Don't get cocky.", "Jensen: Me? Cocky?"], ["Beatrix: Nearly done. Then I'll put the kettle on."], ["Rae: That's all you've got? That's ALL?"], ["Gregor: Is everybody still here? Good. That's good."], ["Willow: No casualties. I've got all these bandages and nobody to put them on.", "Rae: Sorry to let you down, Doc."],
+  ],
+  nearly: ["Boss: One more push. Hold that generator and it's done.", ["Boss: Nearly there. Do not let them near it.", "Gregor: They won't get near it."], ["Freddie: Last stretch. Nobody do anything heroic.", "Rae: No promises."], "Doug: Almost morning. Come on, come ON."],
+  one_box: ["Boss: One box left. Get to it.", ["Robin: One more light. Then I'm turning them ALL on at home.", "Boss: Get to it."], "Jensen: One more doorbell to ring."],
+
+  // ---- and out ----
+  win: [
+    ["Boss: Street's clear. Come home."], ["Boss: That's it. That's the job. Good work."], ["Rae: And STAY out."], ["Freddie: And that, I think, will do."], ["Beatrix: That's the last of it. Mind how you go on the way back."], ["Doug: Is that us? Are we done? Can we have toast?"], ["Robin: Done. Bed. Goodbye."], ["Jensen: Thank you, you've been a lovely audience."], ["Gregor: It's over. Listen. You can hear the rain."], ["Willow: Can I have five minutes with the big one?", "Boss: No.", "Willow: THREE minutes?"], ["Boss: One more street with its lights on. That's you. You did that."], ["[clean] Boss: Not a scratch on any of you. I'm almost impressed.", "Rae: Almost?"], ["[clean] Beatrix: Everybody home in one piece. Tea, I think."], ["[clean] Doug: All of us! ALL of us! Look!"], ["[clean] Freddie: Textbook. I'd like it noted that it was textbook."],
+    ["[lost] Boss: ...It's done. Bring {him} home."], ["[lost] Doug: We won. It doesn't feel like it."], ["[lost] Rae: Don't. Nobody say 'well done'."], ["[lost] Gregor: I'll carry {him}. Nobody else. I'll do it."], ["[lost] Robin: ...Can somebody else talk, please?"], ["[lost] Jensen: ..."], ["[lost] Freddie: {who} had that. {who} very nearly had that."], ["[lost] Willow: I wasn't fast enough. I'll be faster."], ["[lost] Beatrix: Come along, everybody. Let's take {him} home."],
+    ["[close] Boss: That was far too close. Get in the van."], ["[close] Robin: We lived. How did we live?"], ["[close] Willow: Everybody sit down. I'm going to need more thread."], ["[close] Rae: Easy.", "Freddie: You're being CARRIED, Rae."], ["[close] Jensen: Again! Again! ...No, I'm kidding. Never again."],
+  ],
+};
+
+// he, him, his
+export const WORDS = { Rae: ['she', 'her', 'her'], Freddie: ['he', 'him', 'his'], Beatrix: ['she', 'her', 'her'], Doug: ['he', 'him', 'his'], Robin: ['she', 'her', 'her'], Jensen: ['he', 'him', 'his'], Gregor: ['he', 'him', 'his'], Willow: ['she', 'her', 'her'] };

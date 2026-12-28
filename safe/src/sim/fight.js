@@ -174,7 +174,7 @@ export class Fight {
     if (this.level.soft && t.side !== 'moth' && this.through(t, dmg, { bite: !!def(a).melee }) >= t.hp) hit = false;   // nobody goes down while they're still learning
     a.shots = (a.shots || 0) + 1; if (hit) a.hits = (a.hits || 0) + 1;
     if (w && a.side === 'squad' && !opt.salvo) a.ammo--;
-    this.ev.push({ t: def(a).melee ? 'bite' : 'shot', from: a.id, to: t.id, hit, crit, reaction: !!opt.reaction, more: !!opt.more });
+    this.ev.push({ t: def(a).melee ? 'bite' : 'shot', from: a.id, to: t.id, hit, crit, p: o.hit, reaction: !!opt.reaction, more: !!opt.more });
     if (a.side === 'squad') this.noise(a.x, a.z);
     if (hit) { a.dial = null; this.harm(t, dmg, a, { crit, bite: !!def(a).melee }); if (w?.webs && t.side === 'squad' && t.state === 'ok') { t.web = true; this.ev.push({ t: 'status', id: t.id, what: 'web' }); } } else { a.dial = t.id; if (a.side === 'squad' && !opt.reaction) this.say(a.id, 'miss'); }
     return hit;

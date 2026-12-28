@@ -45,6 +45,8 @@ export class Run {
   // give somebody a thing from the stash (or take one back, with id null)
   equip(kind, slot, id) { const p = this.who(kind), s = this.s; if (!p || p.state !== 'ok') return false; if (id && !s.stash.includes(id)) return false; const was = p.kit[slot], top = this.maxHp(p); if (id) s.stash.splice(s.stash.indexOf(id), 1); if (was) s.stash.push(was); p.kit.splice(slot, was ? 1 : 0, ...(id ? [id] : [])); p.kit = p.kit.slice(0, T.carry); p.hp = Math.max(1, p.hp + this.maxHp(p) - top); return true; }
 
+  // what there is to talk about on the way there: who's gone, who's new, who's hurt
+  news() { const s = this.s; return { gone: s.roster.filter(p => p.state === 'dead' && p.died && p.died.night < s.night).map(p => p.kind), fresh: this.alive.filter(p => p.since > 1 && !p.fights).map(p => p.kind), sore: this.alive.filter(p => p.wounds.length).map(p => p.kind) }; }
   level() { return makeLevel(this.s.job); }
   fighters() { return this.s.going.map(k => { const p = this.who(k); return { kind: k, hp: p.hp, mod: this.mods(p), extra: p.kit.map(i => KIT[i].power).filter(Boolean) }; }); }
   start() { this.s.stage = 'fight'; return Fight.begin(this.level(), this.s.job.seed ^ 0x5bd1e995, this.fighters()); }

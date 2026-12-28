@@ -148,3 +148,6 @@ svg{display:block;width:100%;height:100%}h1,h2,h3,p,dl,dd{margin:0}
 .tag .long{display:block;width:112px;height:9px;border-radius:3px;background:#0b0e1ae6;border:2px solid #0b0e1a;box-shadow:0 0 0 1px #ff8a0099}.tag .long b{display:block;height:100%;background:linear-gradient(#ffb23e,#e0522f);border-radius:1px;transition:width .3s}
 @media (orientation:landscape) and (max-height:560px){.cries.on{grid-auto-rows:min(30vh,150px)}.cutin.yell img{--w:36vw}.cutin.yell p{font-size:clamp(22px,4.4vw,40px)}}
 @media (prefers-reduced-motion:reduce){.cutin.yell p{animation:none}}
+/* whoever's talking on the radio has a little speech mark over them */
+.tag.speak::before{content:"";width:28px;height:20px;margin-bottom:3px;background:radial-gradient(circle at 26% 38%,#0b0e1a 2px,#0000 2.6px),radial-gradient(circle at 50% 38%,#0b0e1a 2px,#0000 2.6px),radial-gradient(circle at 74% 38%,#0b0e1a 2px,#0000 2.6px),#fff;clip-path:polygon(0 0,100% 4%,96% 76%,62% 76%,46% 100%,42% 76%,4% 74%);animation:chat .4s ease-in-out infinite alternate}@keyframes chat{to{transform:translateY(-3px)}}@media (prefers-reduced-motion:reduce){.tag.speak::before{animation:none}}
+.msg .pic .boss img{width:215%;left:-57%}

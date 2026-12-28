@@ -7,7 +7,7 @@ const AIM = (l = 0) => ({ fold: 1, gun: [-0.07, 0.37 - l * 0.02, 0.2], gr: [0, 0
 
 // how each of them moves: top speed, how long they take to get up to it, and how far one stride carries
 const GAIT = { grub: { v: 3.7, up: 0.3 }, duster: { v: 3.4, up: 0.5 }, hawk: { v: 5.6, up: 0.45 }, weaver: { v: 2.8, up: 0.4 }, luna: { v: 2.8, up: 0.7 }, atlas: { v: 2.3, up: 0.6 }, squad: { v: 4.9, up: 0.2 }, civ: { v: 4.8, up: 0.2 } };
-const KEEP = new Set(['hurt', 'stun', 'dead', 'say', 'smash', 'vis', 'cut', 'fail', 'cry']);   // things that happen while a close-up is still on
+const KEEP = new Set(['hurt', 'stun', 'dead', 'talk', 'smash', 'vis', 'cut', 'fail', 'cry']);   // things that happen while a close-up is still on
 
 class Actor {
   constructor(play, u) {
@@ -113,7 +113,7 @@ export class Play {
     let n = 0; await Promise.all(list.map(m => { const w = m.seen.some(Boolean) ? n++ * 0.28 : 0; return this.wait(w).then(() => this.on_move(m, true)); }));
   }
   async on_vis(e) { this.see(e.vis); }
-  async on_say(e) { this.hud.say(e.who, e.key); }
+  async on_talk(e) { const secs = this.hud.talk(e.lines, e.pri); if (secs) this.hud.game.talk.said(e.id); if (e.hold) await this.wait(Math.min(3.4, secs)); }
   async on_line(e) { const a = e.who && this.of(e.who); if (a) { this.st.look(a.x, a.z, { dist: 12 }); a.rig.face?.('shout'); } this.hud.line(e.who && this.F.unit(e.who), e.text); await this.wait(1.15); }
   async on_turn(e) { this.busyness = 0; this.hud.turn(e.side, e.turn); this.snd.turn(e.side); await this.wait(e.side === 'moth' ? 0.75 : 0.45); }
   async on_focus(e) {   // one of theirs is about to do something: go and look at it, and let it gather itself
