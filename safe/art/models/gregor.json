@@ -1,0 +1,33 @@
+{
+ "id": "01a2bc09-d5f7-751d-8f2c-1cfd3cf30742",
+ "type": "image-to-3d",
+ "name": null,
+ "status": "SUCCEEDED",
+ "progress": 100,
+ "created_at": 1798451092613,
+ "started_at": 1798451092624,
+ "finished_at": 1798451207114,
+ "expires_at": 1798710407114,
+ "preceding_tasks": 0,
+ "consumed_credits": 5,
+ "task_error": null,
+ "input": {
+  "ai_model": "meshy-t2.5",
+  "image_url": "https://assets.meshy.ai/66f0e47c-a8d2-4705-b302-2631cce97723/uploads/0_01a2bc09-d5f7-751d-8f2c-1cfd3cf30742.png?Expires=1798588800&Signature=YVu~I9bNQauiAPosWPaJQKKtE-chrIGTlC5PrubkadBYch~FrVc2P0gIkiZtDN53mkC1oGLxJMp3QcGSE79p8VgxBvYNpj7vXYSZANyPaGFY9rTQXmNMnvsDCH0mu9yCT2XIaGspxEb3pkia1sdlhiWcOgFhzdeY~6SFFQtLTq9wfOF~Ald~qPFnq--csp8qHiaIEhOXoPSlprmAR40tPVNgHe3ZMLehFDzggKmt1MeIw7wUBzlOmI0tOZZ3MKsbVEmXxaXOU-DKBt0rUeHMm8LPh6e7bRNgt6ABgok0ZZKALTkXUcisLihCd3XARjXTI4lZc~~rC4-vfToPxfeB3w__&Key-Pair-Id=K1VGYTHIYLM9UM",
+  "should_texture": false,
+  "target_formats": [
+   "glb"
+  ],
+  "target_polycount": 16000
+ },
+ "output": {
+  "model_urls": {
+   "glb": "https://assets.meshy.ai/66f0e47c-a8d2-4705-b302-2631cce97723/tasks/01a2bc09-d5f7-751d-8f2c-1cfd3cf30742/output/model.glb?Expires=1798710407&Signature=cFKyVE-9Sg7Q3~b5SpmLvyUUNEUK42yefgPW~uPDtfHZcuXsMy7C9VJlVM3mrNRjPrrgLNBUrVQbBN8Kz3Y5-0dd5Tdz-HYEllypbTsY7LuHOD4n9NBq5EYh30BqBVh0N52dE2cudGXvb~oXveRsV37LUf0LBSiBcPS50SVmjvuxlhhQhIcdrIgbGroe-PTYhxCvDBpoxw49QIuQ9KsjtzV3P7x6fw6GxeAYCwDi2j-fER0O7fYeVNFtnR7xOwoTEP3meq3cDp9Q6NIaquP857WdT76GoO-cJCZ0Gsj4RAYVZdfh2wmJzYSASnk7cQFFIRMgUycxXc81uaOY35auFQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  },
+  "thumbnail_url": "https://assets.meshy.ai/66f0e47c-a8d2-4705-b302-2631cce97723/tasks/01a2bc09-d5f7-751d-8f2c-1cfd3cf30742/output/preview.png?Expires=1798710407&Signature=Sq4oZZjgf4gaMoJRByWPu-H-q2TrtoouSlL0E-1LR5e793SMNBW0vCxZg7eO-5ljnqrJEpBqAlou4zNK6KeiFwBliJPCxuPM2WcUNImxUbQQOHLnp5qFR13B7XLt8Z2mQShJ~ND6ebWIf1l5NmxIyclw6iloWe1d-8rL2IROCgj3l7dj9y1g7YOs5hoN-ouDwlYd2upyPw5UrmUkFwemuJrQXOzPXkwtC0xBDgg7qyJCkA6GkuJo9gV5ZG8KKnBYuZJRzVmtDpdARLxyHz0VQ7Z2uI~KnQgRWQ5u-utBVHHt3SRtrOTs2EjLoc501oZPKp0jIn53tgjgpplI5KMpqw__&Key-Pair-Id=K1VGYTHIYLM9UM",
+  "thumbnail_urls": null,
+  "texture_urls": [],
+  "target_polycount": 16000,
+  "face_count": 16567
+ }
+}
