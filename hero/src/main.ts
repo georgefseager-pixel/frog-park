@@ -374,7 +374,7 @@ function teachStep(dt: number) {
   if (law && w.siege && law.eta > 0 && !law.here) { s = taught.has('rung') ? '' : 'The police are on their way. <b>Hold out</b>'; if (coming(w) < lv.siege!.waves.length - 1) teach('rung'); }
   if (escaped(w)) s = 'He\u2019s gone. <b>Leave</b>';
   if (w.fuse && !w.done && w.fuse > T.fuse - 4) s = 'They\u2019ve seen you. <b>The clock\u2019s running</b>';
-  if (w.dying) s = noteT > 0 && noteKey === 'dying' ? note : ''; else if (w.cleared) s = law && (law.more > 0 || w.guards.some((g) => g.cop && g.rope)) ? 'More police. <b>By helicopter</b>' : settled(w) ? 'All clear' : 'That\u2019s everyone. <b>Now the bombs</b>';
+  if (w.dying) s = noteT > 0 && noteKey === 'dying' ? note : ''; else if (w.cleared && !(noteT > 0 && noteKey === 'rescued')) s = law && (law.more > 0 || w.guards.some((g) => g.cop && g.rope)) ? 'More police. <b>By helicopter</b>' : settled(w) ? 'All clear' : 'That\u2019s everyone. <b>Now the bombs</b>';
   else if (w.done && !(noteT > 0 && noteKey === 'rescued')) s = lv.out?.rail || lv.out?.road ? 'Job done. <b>Jump off the back</b>' : 'Job done. <b>Get out</b>';
   else if (th) s = w.cops?.in && w.guards.some((g) => g.cop && upright(g) && Math.hypot(g.x - th.x, g.y - th.y) < 11) ? 'He\u2019s seen the police. <b>Take him down</b>' : '<b>Take him down</b> or <b>get out of sight</b>';
   else if (ra) s = 'He\u2019s calling for help. <b>Stop him</b>';
