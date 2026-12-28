@@ -1,6 +1,6 @@
-import { Stage } from './view/stage.js'; import { buildCity } from './view/city.js'; import { STREET } from './data/street.js'; import { Fight } from './sim/fight.js'; import { Hud } from './ui/hud.js'; import { Game } from './ui/game.js'; import { Screens } from './ui/screens.js'; import { Run } from './sim/run.js'; import { makeLevel } from './sim/mapgen.js'; import { DISTRICTS } from './data/districts.js'; import { Sound } from './ui/sound.js'; import { looks } from './view/heads.js'; import { fetchPictures } from './ui/portraits.js';
+import { Stage } from './view/stage.js'; import { buildCity } from './view/city.js'; import { STREET } from './data/street.js'; import { Fight } from './sim/fight.js'; import { Hud } from './ui/hud.js'; import { Game } from './ui/game.js'; import { Screens } from './ui/screens.js'; import { Run } from './sim/run.js'; import { makeLevel } from './sim/mapgen.js'; import { DISTRICTS } from './data/districts.js'; import { Sound } from './ui/sound.js'; import { looks } from './view/heads.js'; import { fetchPictures } from './ui/portraits.js'; import { Tale } from './ui/tale.js'; import { Guide } from './ui/guide.js'; import { CALLS } from './data/lessons.js'; import { SCENES, FALL, HELD, DAY } from './data/story.js'; import { worth, helps } from './data/grub.js';
 
-const BUILD = window.BUILD || 'dev', $ = id => document.getElementById(id), canvas = $('c'), snd = new Sound(), hud = new Hud($('hud'), snd), screens = new Screens($('screens'), snd); let stage, city, game = null, R = null, attract = true, paused = false;
+const BUILD = window.BUILD || 'dev', $ = id => document.getElementById(id), canvas = $('c'), snd = new Sound(), hud = new Hud($('hud'), snd), screens = new Screens($('screens'), snd), tale = new Tale(screens, snd); let stage, city, game = null, R = null, attract = true, paused = false;
 const dock = document.querySelector('.dock'), topBar = document.querySelector('.top');
 // keep the middle of the action in the part of the screen that isn't covered
 const clearView = () => { stage.wantLift = game && !attract ? Math.max(0, (dock.offsetHeight * (stage.wide ? 0.8 : 1) - topBar.offsetHeight) / 2) : 0; };
@@ -10,38 +10,71 @@ const seed = () => +(new URLSearchParams(location.search).get('seed')) || (Math.
 // ---- saving: the run after every step, and the fight after every order ----
 const read = k => { try { return JSON.parse(localStorage.getItem(k)?.replaceAll('"five"', '"wasp"').replaceAll('"six"', '"shark"').replaceAll('"seven"', '"alien"').replaceAll('"eight"', '"ghost"').replaceAll('"three"', '"lizard"').replaceAll('"four"', '"doctor"') ?? null); } catch { return null; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }, saveRun = () => write('safe/run', R.s), past = () => read('safe/ledger') || [];
 const oldRun = () => { const s = read('safe/run'); return s?.v === 1 && !(s.over && s.stage !== 'after') ? new Run(s) : null; };
+// the story: who you are, how far through the first day you've got, how many times it's happened, and how big Grub is
+const B = { v: 1, who: null, at: 0, told: false, loops: 0, xp: 0, owed: null, said: {}, ...read('safe/story') }, saveStory = () => write('safe/story', B);
+// how a run ended, written down for Grub. owed: what she hasn't been shown growing from yet
+function count() { const L = R.ledger(); write('safe/ledger', [{ ...L, at: Date.now() }, ...past()].slice(0, 30)); if (!B.told) return; const rows = worth(L), n = rows.reduce((a, r) => a + r[2], 0); B.owed = { from: B.owed?.from ?? B.xp, to: B.xp + n, won: L.won, rows }; B.xp += n; B.loops++; saveStory(); }
+// the starts of the last two turns, in case Grub is asked to take one back
+const turns = () => read('safe/turns') || [], canUndo = () => !!R && R.s.undos > 0 && turns().length > 0;
 function keep(F) {
-  if (!R) return; if (!F.s.over) return write('safe/fight', F.s); localStorage.removeItem('safe/fight');
-  if (R.s.stage === 'fight') { R.finish(F); if (R.s.over) write('safe/ledger', [{ ...R.ledger(), at: Date.now() }, ...past()].slice(0, 30)); saveRun(); }   // written down before it is acted out, so closing the page changes nothing
+  if (!R) return; if (!F.s.over) { if (R.s.undos && F.s.side === 'squad') { const t = turns(); if (t.at(-1)?.turn !== F.s.turn) write('safe/turns', [...t, F.s].slice(-2)); } return write('safe/fight', F.s); }
+  if (F.s.over === 'lose' && canUndo()) return write('safe/fight', F.s);   // not finished with yet: she might take it back
+  settle(F);
+}
+function settle(F) {
+  localStorage.removeItem('safe/fight'); localStorage.removeItem('safe/turns');
+  if (R.s.stage === 'fight') { R.finish(F); if (R.s.over) count(); saveRun(); }   // written down before it is acted out, so closing the page changes nothing
 }
 
 // ---- where you are ----
 function clear(cls) { game?.dispose(); game = null; attract = true; paused = false; document.body.className = cls; snd.mood(0); clearView(); }
 function toTitle() {
   clear('attract'); stage.want.fill(1); stage.stale = true; Object.assign(stage.goal, { x: 9.5, z: 15, dist: innerWidth > innerHeight ? 34 : 40, tilt: 0.62 }); const run = oldRun(), old = past(); R = null;
-  screens.title(run?.s, old.length > 0, go => { if (go === 'resume') { R = run; onward(); } else if (go === 'squad') screens.squad(toTitle); else if (go === 'past') screens.past(old, toTitle); else if (run && !run.s.over) screens.sure('Start again?', `The run you have going, on night ${run.s.night}, will be gone.`, 'New run', go => go === 'yes' ? fresh() : toTitle()); else fresh(); }, BUILD);
+  screens.title({ run: run?.s, past: old.length > 0, told: B.told, at: B.at }, go => { if (go === 'resume') { R = run; onward(); } else if (go === 'story') { if (B.told) B.at = 0; tell(); } else if (go === 'skip') screens.sure('Skip the story?', "You won't be shown how to play, or why you're here. It can be watched later.", 'Skip it', async go => { if (go !== 'yes') return toTitle(); clear('done'); B.who = await tale.choose(); B.told = true; saveStory(); fresh(); }); else if (go === 'grub') lookAtGrub(); else if (go === 'squad') screens.squad(toTitle); else if (go === 'past') screens.past(old, toTitle); else if (run && !run.s.over) screens.sure('Start again?', `The run you have going, on night ${run.s.night}, will be gone.`, 'New run', go => go === 'yes' ? fresh() : toTitle()); else fresh(); }, BUILD);
 }
-function fresh() { localStorage.removeItem('safe/fight'); R = Run.begin(seed()); saveRun(); screens.shift(R, () => onward()); }
+// ---- the first day: scenes and lessons, one after another, saved after each ----
+const DAYS = ['war', 'choose', 'arrive', 'call1', 'back1', 'call2', 'back2', 'call3', 'back3', 'stand', 'alone', 'rewind', 'again'], me = () => B.who || 'rosie';
+async function tell() {
+  clear('done'); R = null; while (DAYS[B.at]) { const k = DAYS[B.at]; saveStory(); if (k === 'war') await tale.war(); else if (k === 'choose') B.who = await tale.choose(); else if (k === 'rewind') await tale.rewind(me()); else if (CALLS[k]) await lesson(k); else await tale.play(SCENES[k], me()); B.at++; }
+  const again = B.told; B.told = true; B.at = 0; saveStory(); if (again && oldRun()) toTitle(); else fresh(again ? {} : { first: ['rabbit', 'lizard', 'frog', 'doctor'] });
+}
+async function lesson(k) {
+  const C = CALLS[k], L = C.level(), t = performance.now(); snd.siren(); await show(L.name, C.name); screens.close(); clear('done'); build(L); return new Promise(done => { const F = Fight.begin(L, seed(), C.who); begin(F, new Guide(C, me()), () => { game.dispose(); game = null; clear('done'); done(); }); setTimeout(() => cover.classList.add('off'), Math.max(0, 1300 - (performance.now() - t))); });
+}
+// ---- after a run: Grub takes you back ----
+const pickOne = (list, key) => { let n; do { n = Math.floor(Math.random() * list.length); } while (list.length > 1 && n === B.said[key]); B.said[key] = n; saveStory(); return list[n]; };
+async function goBack() {
+  const o = B.owed; clear('done'); if (o) { await tale.play({ room: o.won ? 'echo' : 'dark', grub: true, lines: pickOne(o.won ? HELD : FALL, o.won ? 'held' : 'fall') }, me()); await tale.grow(o.from, o.to, o.rows); B.owed = null; saveStory(); } await tale.rewind(me()); fresh({}, true);
+}
+async function lookAtGrub() { clear('attract'); await tale.grow(B.xp, B.xp, null, 'Back'); toTitle(); }
+async function fresh(o = {}, day) {
+  for (const k of ['fight', 'turns', 'run']) localStorage.removeItem('safe/' + k); const h = B.told ? helps(B.xp) : {}; clear('done'); if (h.want && !o.first) o = { ...o, first: [await new Promise(r => screens.want(r))] };
+  R = Run.begin(seed(), { ...o, fights: h.fights, undos: h.undos, gifts: h.gifts }); saveRun(); if (day) { const d = pickOne(DAY, 'day'), who = R.s.roster[Math.floor(Math.random() * R.s.roster.length)].kind; await tale.play({ room: 'echo', grub: true, lines: [{ place: ['Day one', `Time number ${B.loops + 1}`] }, [who, ...d.a], ['you', ...d.you]] }, me()); }
+  screens.shift(R, () => onward());
+}
 function onward() {   // pick up the run wherever it is
-  const s = R.s; if (s.stage === 'fight') return deploy(read('safe/fight')); clear('done'); saveRun();
+  const s = R.s; if (s.stage === 'fight') { const f = read('safe/fight'); return f?.over ? lost(f) : deploy(f); } clear('done'); saveRun(); if (s.gifts) return screens.gift(R, (go, id) => { R.gift(id); onward(); });
   if (s.stage === 'map') screens.map(R, (go, n) => { if (go === 'pick') { R.choose(n); onward(); } else if (go === 'people') screens.squad(onward, R); else toTitle(); });
   else if (s.stage === 'ready') screens.ready(R, (go, d) => { if (go === 'back') { R.back(); onward(); } else if (go === 'toggle') { R.toggle(d.kind) ? onward() : snd.no(); } else if (go === 'slot') carry(d.kind, +d.k); else deploy(); });
   else screens.tally(R, go => { if (go === 'finds') finds(); else if (go === 'end') ending(); else { R.next(); onward(); } });
 }
 const carry = (kind, k) => screens.kit(R, kind, k, (go, slot, id) => { if (go === 'give') R.equip(kind, slot, id); onward(); });
 const finds = () => screens.finds(R, (go, id) => { R.take(id); saveRun(); if (R.s.finds) finds(); else { R.next(); onward(); } });
-const ending = () => screens.end(R, go => { localStorage.removeItem('safe/run'); go === 'new' ? fresh() : toTitle(); });
+const ending = () => screens.end(R, Object.assign(go => { localStorage.removeItem('safe/run'); if (go !== 'new') toTitle(); else if (B.told) goBack(); else tell(); }, { told: B.told }));
+// everybody is down, but Grub has a turn left in her
+async function lost(state) { clear('done'); const yes = canUndo() && await tale.offer(R.s.undos, 'Everybody is gone. She can put you back to the start of your last turn, before any of this happened.'); if (yes) return undo(); settle(new Fight(R.level(), state)); onward(); }
+async function undo() { const t = turns()[0]; R.s.undos--; saveRun(); t.rng = (t.rng ^ (Math.random() * 4e9)) >>> 0 || 1; write('safe/turns', [t]); write('safe/fight', t); game?.dispose(); game = null; await tale.undo(); deploy(t, true); }
 
 // ---- into the street ----
 const cover = $('cover'), show = (a, b) => { cover.querySelector('b').textContent = a; $('note').textContent = b; cover.classList.remove('off'); return new Promise(r => setTimeout(r, 60)); };
 function build(L) { if (stage.level === L) return; city = buildCity(L); stage.setLevel(L, city); }
-async function deploy(state) {
-  const L = R.level(), t = performance.now(); if (state?.v !== 2 || state.job?.seed !== R.s.job.seed) state = null; if (!state) snd.siren(); await show(L.name, `${DISTRICTS[R.s.job.district].name}, night ${R.s.night}`); screens.close(); clear('done'); build(L);
+async function deploy(state, quick) {
+  const L = R.level(), t = performance.now() - (quick ? 900 : 0); if (state?.v !== 2 || state.job?.seed !== R.s.job.seed) state = null; if (!state) { snd.siren(); localStorage.removeItem('safe/turns'); } await show(L.name, `${DISTRICTS[R.s.job.district].name}, night ${R.s.night}`); screens.close(); clear('done'); build(L);
   const F = state ? new Fight(L, state) : R.start(); saveRun(); begin(F); await new Promise(r => setTimeout(r, Math.max(0, 1100 - (performance.now() - t)))); cover.classList.add('off');
 }
-function begin(F) { game?.dispose(); screens.close(); attract = false; paused = false; document.body.className = 'fight'; Object.assign(stage.goal, { tilt: 0.92, yaw: 0.42 }); game = new Game({ stage, city, fight: F, hud, snd, keep, over: f => { f.s.over === 'win' ? snd.win() : snd.lose(); if (!R) return toTitle(); onward(); } }); window.game = game; sizeUp(); game.start(); }
+function begin(F, guide, done) { game?.dispose(); screens.close(); attract = false; paused = false; document.body.className = 'fight'; Object.assign(stage.goal, { tilt: 0.92, yaw: 0.42 }); game = new Game({ stage, city, fight: F, hud, snd, keep, guide, over: f => { f.s.over === 'win' ? snd.win() : snd.lose(); if (done) return done(); if (!R) return toTitle(); onward(); } }); game.undo = canUndo; game.pass = done; window.game = game; sizeUp(); game.start(); }
 // for the checking tools: straight into a fight, with nothing saved. job: a street to build, or none for the hand-made one
-window.deploy = (n, who, job) => { R = null; build(job ? makeLevel(job) : STREET); begin(Fight.begin(stage.level, n, who)); }; window.run = () => R;
+window.deploy = (n, who, job) => { R = null; build(job ? makeLevel(job) : STREET); begin(Fight.begin(stage.level, n, who)); }; window.run = () => R; window.tale = tale; window.story = B;
 
 // ---- fingers ----
 const pts = new Map(); let moved = 0, start = null, two = null;
@@ -52,9 +85,10 @@ canvas.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if
 const lift = e => { const p = pts.get(e.pointerId); if (!p) return; pts.delete(e.pointerId); if (pts.size === 1) { two = null; } if (e.type === 'pointerup' && pts.size === 0 && moved < 9 && game && !paused) game.tap(e.clientX, e.clientY); }; canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift);
 canvas.addEventListener('wheel', e => { if (!game) return; e.preventDefault(); stage.goal.dist = Math.max(9, Math.min(38, stage.goal.dist * Math.exp(e.deltaY * 0.001))); }, { passive: false });
 for (const n of ['gesturestart', 'gesturechange', 'contextmenu', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false }); for (const n of ['touchend', 'pointerup', 'keydown']) addEventListener(n, () => snd.wake(), { capture: true, passive: true });
-const orders = { menu: pause, turnL() { stage.goal.yaw += Math.PI / 4; snd.tap(); }, centre() { const u = game.sel; if (u) stage.look(u.x + 0.5, u.z + 0.5, { yaw: 0.42, dist: stage.wide ? 19 : 22 }); snd.tap(); }, end() { game.end(); }, leave() { game.leave(); }, cancel() { game.cancel(); }, go() { game.go(); }, next() { game.nextTarget(); } };
+const orders = { menu: pause, turnL() { stage.goal.yaw += Math.PI / 4; snd.tap(); }, centre() { const u = game.sel; if (u) stage.look(u.x + 0.5, u.z + 0.5, { yaw: 0.42, dist: stage.wide ? 19 : 22 }); snd.tap(); }, end() { game.end(); }, undo() { askUndo(); }, leave() { game.leave(); }, cancel() { game.cancel(); }, go() { game.go(); }, next() { game.nextTarget(); } };
 $('hud').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !game || paused) return; if (b.dataset.do) return orders[b.dataset.do]?.(); if (game.busy) return; if (b.dataset.act) return game.setMode(b.dataset.act); if (b.dataset.unit) { const u = game.F.unit(+b.dataset.unit); if (game.mode !== 'move' && game.mode !== 'fire' && game.list?.includes(u)) return game.choose(u); snd.tap(); if (u.state === 'ok') game.pick(u); else stage.look(u.x + 0.5, u.z + 0.5); } });
-function pause() { if (paused || !game) return; paused = true; screens.menu(go => { if (go === 'back') { screens.close(); paused = false; } else if (go === 'sound') snd.mute(!snd.on); else if (go === 'fast') { const f = localStorage.getItem('safe/fast') === 'on'; localStorage.setItem('safe/fast', f ? 'off' : 'on'); game.play.rate = f ? 1 : 1.7; } else if (go === 'film') localStorage.setItem('safe/film', localStorage.getItem('safe/film') === 'off' ? 'on' : 'off'); else if (go === 'hints') { hud.done.clear(); localStorage.removeItem('safe/hints'); } else if (go === 'leave') { screens.close(); paused = false; game.leave(); } else if (go === 'quit') { screens.close(); toTitle(); } }, snd, game.F.canLeave() && !game.busy); }
+function askUndo() { if (game.busy || !canUndo()) return; paused = true; screens.sure('Take back the turn?', `Grub puts you back to the start of your last turn. ${R.s.undos === 1 ? 'She can only do this once more this run.' : `She can do this ${R.s.undos} times this run.`}`, 'Take it back', go => { screens.close(); paused = false; if (go === 'yes') undo(); }); }
+function pause() { if (paused || !game) return; paused = true; screens.menu(go => { if (go === 'back') { screens.close(); paused = false; } else if (go === 'sound') snd.mute(!snd.on); else if (go === 'fast') { const f = localStorage.getItem('safe/fast') === 'on'; localStorage.setItem('safe/fast', f ? 'off' : 'on'); game.play.rate = f ? 1 : 1.7; } else if (go === 'film') localStorage.setItem('safe/film', localStorage.getItem('safe/film') === 'off' ? 'on' : 'off'); else if (go === 'hints') { hud.done.clear(); localStorage.removeItem('safe/hints'); } else if (go === 'leave') { screens.close(); paused = false; game.leave(); } else if (go === 'pass') { screens.close(); paused = false; game.pass(); } else if (go === 'quit') { screens.close(); toTitle(); } }, snd, game.F.canLeave() && !game.busy && !game.pass, !!game.pass); }
 addEventListener('keydown', e => { if (!game || paused) { if (e.key === 'Escape' && paused) { screens.close(); paused = false; } return; } const k = e.key; if (k === 'Escape') game.mode !== 'move' || game.spot ? game.cancel() : pause(); else if (k === 'Enter' || k === ' ') game.go(); else if (k === 'Tab') { e.preventDefault(); if (!game.busy) game.next(); } else if (k === 'q' || k === 'e') stage.goal.yaw += (k === 'q' ? 1 : -1) * Math.PI / 4; else if (/^[1-9]$/.test(k)) document.querySelectorAll('.act')[k - 1]?.click(); });
 addEventListener('resize', () => { sizeUp(); setTimeout(sizeUp, 250); }); document.addEventListener('visibilitychange', () => { last = performance.now(); pts.clear(); if (document.hidden) snd.c?.suspend?.(); });
 

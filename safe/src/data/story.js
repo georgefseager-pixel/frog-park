@@ -4,13 +4,13 @@
 
 // ---- the war, before you've chosen who you are. Each one has a picture of its own in ui/war.js ----
 export const WAR = [
-  { art: 'fall', text: 'They came out of nowhere.' },
-  { art: 'signal', text: 'We sent every message we could think of. Nothing ever answered.' },
-  { art: 'eye', text: "Nobody knows if there's a mind in there to answer." },
-  { art: 'fleet', text: 'So we fight them out in the dark.' },
-  { art: 'hunt', text: 'And we hunt for the world they came from, to end it for good.' },
-  { art: 'city', text: 'And all the while, more of them come down here.' },
-  { art: 'walk', text: 'In the middle of all this, one war hero is being sent away from the front line.' },
+  { art: 'fall', text: 'They came out of *nowhere.*' },
+  { art: 'signal', text: 'We sent every message we could think of. *Nothing ever answered.*' },
+  { art: 'eye', text: "Nobody knows if there's *a mind* in there to answer." },
+  { art: 'fleet', text: 'So we fight them *out in the dark.*' },
+  { art: 'hunt', text: 'And we hunt for the world they came from, to end it *for good.*' },
+  { art: 'city', text: 'And all the while, *more of them* come down here.' },
+  { art: 'walk', text: 'In the middle of all this, one *war hero* is being sent away from the front line.' },
 ];
 
 export const SCENES = {

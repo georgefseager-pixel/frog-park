@@ -19,7 +19,7 @@ export const CALLS = {
       { by: 'rabbit', text: 'Next!', who: 'rabbit', do: 'fire', on: 'grub', sure: true, how: 'Her first kill each turn gives her an action back. Use it.' },
       { by: 'you', text: "There's a Duster behind that car. Freddie, get up high.", who: 'frog', do: 'leap', at: [[11, 25], [12, 25], [11, 26], [12, 26]], how: 'Tap Leap, then the roof of the van. Tap it again to go.', before: F => come(F, [['duster', 8, 17]]) },
       { by: 'frog', text: 'Much better view.', who: 'frog', do: 'fire', on: 'duster', sure: true, how: 'He hits harder from high ground, and more often.' },
-      { by: 'you', text: "More of them. You know what to do. Do it your way.", free: true, how: 'Everybody has 2 actions. Blue tiles cost 1, amber tiles cost both.', before: F => { come(F, [['grub', 8, 8], ['grub', 12, 8], ['duster', 10, 8]]); F.s.held = false; } },
+      { by: 'you', text: "More of them. You know what to do. Do it your way.", free: true, how: 'Tap their pictures to choose who goes. Blue tiles cost 1 action, amber tiles cost both.', before: F => { come(F, [['grub', 8, 8], ['grub', 12, 8], ['duster', 10, 8]]); F.s.held = false; } },
     ],
   },
   call2: {
@@ -54,7 +54,7 @@ export const CALLS = {
   },
   stand: {
     name: 'All eight', who: ['rabbit', 'frog', 'wasp', 'shark', 'alien', 'ghost', 'lizard', 'doctor'], doomed: true,
-    level: () => { const L = road(31, 'last', 'bellwether'); return { ...L, id: 'stand', pods: [{ at: [[[7, 17], [10, 18], [12, 17], [8, 15]]], who: ['grub', 'grub', 'grub', 'duster'] }, { at: [[[11, 14], [6, 13]]], who: ['duster', 'grub'] }], civilians: [], civilianCount: 0, awake: true, doom, setup: F => { F.s.sure = true; for (const m of F.clutches) m.awake = false; }, start: [[9, 22], [10, 23], [8, 22], [7, 21], [11, 23], [12, 23], [7, 23], [9, 24]] }; },
-    steps: [{ by: 'you', text: "All eight of you, on one street. Let's finish this.", free: true, how: 'Hit them with everything.' }],
+    level: () => { const L = road(31, 'last', 'bellwether'); return { ...L, id: 'stand', pods: [{ at: [[[7, 17], [10, 18], [12, 17], [8, 15]]], who: ['grub', 'grub', 'grub', 'duster'] }, { at: [[[11, 14], [6, 13]]], who: ['duster', 'grub'] }], civilians: [], civilianCount: 0, awake: true, doom, setup: F => { F.s.sure = F.s.held = true; for (const m of F.clutches) m.awake = false; }, start: [[9, 22], [10, 23], [8, 22], [7, 21], [11, 23], [12, 23], [7, 23], [9, 24]] }; },
+    steps: [{ by: 'you', text: "All eight of you, on one street. Let's finish this.", free: true, how: 'Hit them with everything.', turns: { 2: ['you', 'Everybody stay together! Get back to the van!', 'Get as many of them out as you can.'], 3: ['you', "Hold on. All of you, just hold on. I'm coming."] } }],
   },
 };

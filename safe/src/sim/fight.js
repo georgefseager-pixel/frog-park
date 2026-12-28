@@ -171,7 +171,7 @@ export class Fight {
     a.hid = false; if (def(a).melee) { this.riposte(a, t); if (a.state !== 'ok') return false; }
     const o = this.odds(a, t, opt), w = gun(a), sure = this.s.sure && a.side === 'squad'; let hit = this.roll(100) < o.hit || sure; const crit = hit && this.roll(100) < o.crit;
     let dmg = (sure ? o.dmg[1] : this.between(o.dmg)) + (crit ? (w?.critDmg ?? 2) : 0);
-    if (this.level.soft && t.side === 'squad' && this.through(t, dmg, { bite: !!def(a).melee }) >= t.hp) hit = false;   // nobody goes down while they're still learning
+    if (this.level.soft && t.side !== 'moth' && this.through(t, dmg, { bite: !!def(a).melee }) >= t.hp) hit = false;   // nobody goes down while they're still learning
     a.shots = (a.shots || 0) + 1; if (hit) a.hits = (a.hits || 0) + 1;
     if (w && a.side === 'squad' && !opt.salvo) a.ammo--;
     this.ev.push({ t: def(a).melee ? 'bite' : 'shot', from: a.id, to: t.id, hit, crit, reaction: !!opt.reaction, more: !!opt.more });
