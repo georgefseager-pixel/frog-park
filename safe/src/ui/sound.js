@@ -5,7 +5,8 @@ import { LEAD, CLICK, MUSIC, ALONE, FX } from '../data/sounds.js'; import { SQUA
 const RATE = 32000, files = {};   // enough for a phone, and a third less memory than keeping it all at 48000
 const get = n => files[n] ??= fetch(`sounds/${n}.mp3?b=${window.BUILD || 0}`).then(r => { if (!r.ok) throw r; return r.arrayBuffer(); }).catch(e => { delete files[n]; throw e; });
 // doesn't need a finger on the screen first, so it can all be ready before the first tap
-const open = async n => { const O = window.OfflineAudioContext || window.webkitOfflineAudioContext, b = (await get(n)).slice(0); return new Promise((ok, no) => { new O(1, 1, RATE).decodeAudioData(b, ok, no)?.catch?.(no); }); };
+const decode = (buf, rate) => { const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; return new Promise((ok, no) => { new O(1, 1, rate).decodeAudioData(buf.slice(0), ok, no)?.catch?.(no); }); };
+const open = async n => { const b = await get(n); return decode(b, RATE).catch(() => decode(b, 44100)); };
 
 // what's playing, how loud each layer of it is, and how hard it's raining
 const TUNES = {
@@ -16,7 +17,7 @@ const LOUD = 0.72, OPEN = 18000, saved = k => localStorage.getItem('safe/' + k),
 
 export class Sound {
   constructor() { this.on = saved('sound') !== 'off'; this.tunes = (saved('music') ?? saved('sound')) !== 'off'; this.want = 'none'; this.last = {}; this.count = 0; this.slowed = 0; this.load(); }
-  load() { this.pcm ||= {}; for (const n of ['effects', 'siren', 'rain']) open(n).then(b => { this.pcm[n] = b; if (n === 'effects') { const d = b.getChannelData(0); let i = 0; while (i < RATE * 0.4 && Math.abs(d[i]) < 0.35) i++; this.slip = i / RATE - CLICK; } if (n === 'rain') this.rain(); }).catch(() => setTimeout(() => this.pcm[n] || this.load(), 8000)); }
+  load() { this.pcm ||= {}; for (const n of ['effects', 'siren', 'rain']) open(n).then(b => { this.pcm[n] = b; if (n === 'effects') { const d = b.getChannelData(0); let i = 0; while (i < b.sampleRate * 0.4 && Math.abs(d[i]) < 0.35) i++; this.slip = i / b.sampleRate - CLICK; } if (n === 'rain') this.rain(); }).catch(() => setTimeout(() => this.pcm[n] || this.load(), 8000)); }
   // iPhones only let sound start once a finger has lifted
   wake() {
     if (!this.c) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; try { navigator.audioSession.type = 'ambient'; } catch {}   // plays along with whatever else the phone is playing, and keeps quiet when it's on silent

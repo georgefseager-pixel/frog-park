@@ -34,7 +34,7 @@ export class Tale {
 
   // ---- who are you? ----
   async choose() {
-    await load(['rosie-neutral.webp', 'george-neutral.webp', 'rosie-happy.webp', 'george-happy.webp']); const half = k => `<button class="half ${k}" data-k="${k}" style="--c:${ME[k].color};--d:${ME[k].deep}" aria-label="${ME[k].name}"><i></i><img src="${file(k + '-neutral.webp')}" alt="" draggable="false"><b>${ME[k].name}</b></button>`;
+    this.snd.tune('talk');     await load(['rosie-neutral.webp', 'george-neutral.webp', 'rosie-happy.webp', 'george-happy.webp']); const half = k => `<button class="half ${k}" data-k="${k}" style="--c:${ME[k].color};--d:${ME[k].deep}" aria-label="${ME[k].name}"><i></i><img src="${file(k + '-neutral.webp')}" alt="" draggable="false"><b>${ME[k].name}</b></button>`;
     const s = this.open('choose', `${half('rosie')}${half('george')}<i class="cut"></i><h2><span>Who are you?</span></h2><div class="sworn"><p></p><button class="big yes">Take command</button><button class="big ghost no">Go back</button></div>`); this.snd.slam();
     return new Promise(done => s.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k && !s.dataset.pick) { s.dataset.pick = b.dataset.k; this.snd.swipe(); this.snd.slam(); b.querySelector('img').src = file(b.dataset.k + '-happy.webp'); s.querySelector('p').innerHTML = `<b>General ${ME[b.dataset.k].name}</b>Decorated. Off the front line as of this morning.`; } else if (b.classList.contains('no')) { this.snd.tap(); s.querySelector(`.${s.dataset.pick} img`).src = file(s.dataset.pick + '-neutral.webp'); delete s.dataset.pick; } else if (b.classList.contains('yes')) { this.snd.win(); done(s.dataset.pick); } }));
   }
