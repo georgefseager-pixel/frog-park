@@ -15,8 +15,8 @@ def fit(nme,sg):
             sim=np.vstack([q]+[q+st*(np.arange(8)==i)*(1 if r%2==0 else -1)*(.6**r) for i in range(8)]); R=minimize(cost,q,method='Nelder-Mead',options=dict(initial_simplex=sim,maxiter=330,xatol=1e-5,fatol=1e-6)); q=R.x
         print(nme,k0,'off',round(R.fun,4),np.round(q,4),flush=True)
         if best is None or R.fun<best[0]: best=(R.fun,q)
-    q=best[1]; U,z=cam(V,q,sg); D,I,B=raster(U*H,z,F,H,H); m=I>=0; a=a>0; print(nme,'overlap',round((a&m).sum()/(a|m).sum(),4)); o=im[...,:3].copy(); o[~a]=235; o[m&~a]=(255,80,0); o[a&~m]=(0,0,255); e=cv2.Canny((np.where(m,D,-1)*200+100).clip(0,255).astype(np.uint8),6,16)>0; o[e]=(0,255,0); cv2.imwrite(S+f'al-{nme}.png',o); return q.tolist()
+    q=best[1]; U,z=cam(V,q,sg); D,I,B=raster(U*H,z,F,H,H); m=I>=0; a=a>0; print(nme,'overlap',round((a&m).sum()/(a|m).sum(),4)); o=im[...,:3].copy(); o[~a]=235; o[m&~a]=(255,80,0); o[a&~m]=(0,0,255); e=cv2.Canny((np.where(m,D,-1)*200+100).clip(0,255).astype(np.uint8),6,16)>0; o[e]=(0,255,0); cv2.imwrite(S+f'{who}-al-{nme}.png',o); return q.tolist()
 from concurrent.futures import ProcessPoolExecutor as E
 if __name__=='__main__':
     with E(2) as p: r=[f.result() for f in [p.submit(fit,'front',1),p.submit(fit,'back',-1)]]
-    json.dump(dict(front=r[0],back=r[1]),open(S+who+'-cam.json','w')); a,b=[cv2.imread(S+f'al-{n}.png') for n in ('front','back')]; cv2.imwrite(S+'al.png',np.hstack([a,cv2.resize(b,(a.shape[1],a.shape[0]))]))
+    json.dump(dict(front=r[0],back=r[1]),open(S+who+'-cam.json','w')); a,b=[cv2.imread(S+f'{who}-al-{n}.png') for n in ('front','back')]; cv2.imwrite(S+who+'-al.png',np.hstack([a,cv2.resize(b,(a.shape[1],a.shape[0]))]))
