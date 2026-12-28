@@ -19,7 +19,7 @@ A test for any new line or picture: would it hold up for somebody who had never 
 
 ## The name
 
-**Special Assault Force Echo.** George chose "Special Assault"; the rest is my suggestion and can still change. Echo is the radio word for E, so it sounds like a real unit, and it leaves a question hanging: what happened to Alpha, Bravo, Charlie and Delta? That could stay a dark little detail or grow into the story.
+**Special Assault Force Echo.** The E is Echo, so it's never "S.A.F.E. Echo": say S.A.F.E., or Echo, not both. George chose "Special Assault"; the rest is my suggestion and can still change. Echo is the radio word for E, so it sounds like a real unit, and it leaves a question hanging: what happened to Alpha, Bravo, Charlie and Delta? That could stay a dark little detail or grow into the story.
 
 Others that start the same way:
 

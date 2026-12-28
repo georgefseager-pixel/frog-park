@@ -16,7 +16,7 @@ export const WAR = [
 export const SCENES = {
   // ---- the first day ----
   arrive: { room: 'echo', lines: [
-    { place: ['Day one', 'S.A.F.E. Echo, last squad in the city'] },
+    { place: ['Day one', 'S.A.F.E., last squad in the city'] },
     { all: [['rabbit', 'Touch my locker again. See what happens.', 'upset'], ['ghost', "Nobody's proved anything.", 'happy'], ['frog', 'Some of us are trying to read.', 'upset'], ['shark', 'Has somebody had my bread?', 'casual'], ['alien', 'Can you all do this quieter.', 'casual'], ['wasp', "There's tea, if anybody wants tea.", 'happy'], ['lizard', "Um. Sorry. Somebody's here.", 'casual'], ['doctor', 'Is that a real general?', 'happy']] },
     ['you', 'Attention.'],
     ['ghost', '...', 'casual'],

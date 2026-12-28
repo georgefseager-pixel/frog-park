@@ -60,7 +60,7 @@ async function fresh(o = {}, day) {
 // the four who are here this time, all in the middle of something
 function morning(again) {
   const four = R.s.roster.map(p => p.kind), any = l => l[Math.floor(Math.random() * l.length)], nm = k => SQUAD[k].name.split(' ')[0], names = four.map(nm), out = Object.keys(SQUAD).filter(k => !four.includes(k)), d = pickOne(DAY, 'day'), said = { four: `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`, out: nm(any(out)) };
-  return { room: 'echo', grub: again, lines: [{ place: ['Day one', again && B.loops ? `Time number ${B.loops + 1}` : 'S.A.F.E. Echo'] }, { all: four.map(k => [k, ...any(MORNING[k])]), names: true }, ...(again ? pickOne(HERE, 'here').map(([who, t, m]) => [who, t.replace('{four}', said.four).replace('{out}', said.out), m]) : []), [any(four), ...d.a], ['you', ...d.you]] };
+  return { room: 'echo', grub: again, lines: [{ place: ['Day one', again && B.loops ? `Time number ${B.loops + 1}` : 'S.A.F.E., last squad in the city'] }, { all: four.map(k => [k, ...any(MORNING[k])]), names: true }, ...(again ? pickOne(HERE, 'here').map(([who, t, m]) => [who, t.replace('{four}', said.four).replace('{out}', said.out), m]) : []), [any(four), ...d.a], ['you', ...d.you]] };
 }
 // the S.A.F.E. House, between one siren and the next. It stays standing while somebody's file is open or somebody is talking
 function home() {
