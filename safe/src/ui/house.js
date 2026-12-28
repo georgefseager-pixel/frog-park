@@ -23,12 +23,14 @@ export class Base {
     this.size(); this.draw(); if (this.h.rung) this.alarm(true); else if (this.h.news?.length) this.news(); else this.hint();
   }
   size() { if (!this.el) return; const t = this.el.querySelector('.hs-top'), d = this.el.querySelector('.hs-dock'); this.house.resize(t.offsetHeight, d.offsetHeight); this.place(); }
-  place() { for (const k in this.plates) { const f = this.house.frameOf(k), p = this.plates[k]; p.style.transform = `translate(${Math.round(f.x + 3)}px,${Math.round(f.y + 3)}px)`; p.style.maxWidth = Math.round(f.w - 6) + 'px'; } }
+  // labels hang in front of people's legs: tapping one is the room, dragging from one is whoever's behind it
+  plateAt(x, y) { for (const k in this.plates) { const r = this.plates[k].getBoundingClientRect(); if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return k; } return null; }
+  place() { for (const k in this.plates) { const f = this.house.frameOf(k), p = this.plates[k]; p.style.transform = `translate(${Math.round(f.x + 3)}px,${Math.round(f.y + f.h - 3)}px) translateY(-100%)`; /* along the floor: at the top they covered people's faces */ p.style.maxWidth = Math.round(f.w - 6) + 'px'; } }
   hint(text, cls = '') { const n = this.told; this.hintEl.className = 'hs-hint ' + cls; this.hintEl.innerHTML = text || (n < LEARN.length ? LEARN[n] : H.busy(this.R).length ? (this.on ? 'Tap anybody to see how they are.' : 'Move anybody you like, then start the clock.') : 'Nobody has anything to do.'); }
   learn(n) { if (this.told === n) { this.told++; localStorage.setItem('safe/house', this.told); } }
   draw() {
     const R = this.R, h = this.h, q = c => this.el.querySelector(c), play = q('.hs-play'), sh = h.build && H.builds(R).find(b => b.id === h.build), st = h.study && H.studies(R).find(e => e.id === h.study); play.innerHTML = `${icon(this.on ? 'pause' : 'play')}<span>${this.on ? 'Stop' : 'Start'}</span>`; play.classList.toggle('on', this.on); q('[data-go=fast]').classList.toggle('on', this.fast); q('[data-go=again]').disabled = !Object.entries(h.last || {}).some(([k, w]) => w.room !== 'rest' && h.at[k]?.room === 'rest');
-    const say = { shop: sh ? `${KIT[sh.id].name}, ${sh.n} of ${sh.loops}` : H.builds(R).length ? 'Choose what to build' : '', lab: st ? `${st.name}, ${st.n} of ${st.loops}` : H.studies(R).some(e => e.open) ? 'Choose an experiment' : '' }; for (const k in this.plates) { const s = this.plates[k].querySelector('small'); s.textContent = say[k] || ''; this.plates[k].classList.toggle('ask', !!say[k] && !(k === 'shop' ? sh : st)); }
+    const say = { shop: sh ? `${sh.n}/${sh.loops} ${KIT[sh.id].name}` : H.builds(R).length ? 'Choose what to build' : '', lab: st ? `${st.n}/${st.loops} ${st.name}` : H.studies(R).some(e => e.open) ? 'Choose an experiment' : '' }; for (const k in this.plates) { const s = this.plates[k].querySelector('small'); s.textContent = say[k] || ''; this.plates[k].classList.toggle('ask', !!say[k] && !(k === 'shop' ? sh : st)); }
     this.occ = {}; for (const p of R.alive) if (h.at[p.kind]) this.occ[h.at[p.kind].room] = 1; this.piece = !!h.build;
   }
 
@@ -45,13 +47,13 @@ export class Base {
 
   // ---- fingers ----
   down(e) {
-    this.dragged = false; if (e.target.closest('button,.hs-card') || this.h.rung || this.held) return; const p = this.house.who(e.clientX, e.clientY); this.at = { x: e.clientX, y: e.clientY, p, id: e.pointerId }; if (this.sheet) this.shut();
+    this.dragged = false; if (e.target.closest('button,.hs-card') || this.h.rung || this.held) return; const p = this.house.who(e.clientX, e.clientY); this.at = { x: e.clientX, y: e.clientY, p, id: e.pointerId, k: this.plateAt(e.clientX, e.clientY) }; if (this.sheet) this.shut();
   }
   move(e) {
     const a = this.at; if (!a || e.pointerId !== a.id) return; if (!this.held) { if (!a.p || Math.hypot(e.clientX - a.x, e.clientY - a.y) < 7) return; this.lift(a.p); try { this.el.setPointerCapture(e.pointerId); } catch {} } this.carry(e.clientX, e.clientY);
   }
   up(e) {
-    const a = this.at; if (!a || e.pointerId !== a.id) return; this.at = null; if (this.held) return this.drop(e.type === 'pointercancel'); if (e.type === 'pointercancel') return; if (a.p) return this.card(a.p.kind); const q = this.house.pick(a.x, a.y), k = this.house.roomAt(q.x, q.y, 0); if (k && ROOMS[k]) this.press('room', this.plates[k]);
+    const a = this.at; if (!a || e.pointerId !== a.id) return; this.at = null; if (this.held) return this.drop(e.type === 'pointercancel'); if (e.type === 'pointercancel') return; if (a.k) return this.press('room', this.plates[a.k]); if (a.p) return this.card(a.p.kind); const q = this.house.pick(a.x, a.y), k = this.house.roomAt(q.x, q.y, 0); if (k && ROOMS[k]) this.press('room', this.plates[k]);
   }
   lift(p) { const kind = p.kind; this.held = p; this.dragged = true; p.held = true; p.way = []; p.show = 1; p.drop = undefined; p.vx = 0; this.can = {}; for (const k in ROOMS) { const o = H.offer(this.R, kind, k); this.can[k] = k === 'rest' || o.ok || o.pick; const s = this.plates[k].querySelector('small'); s.textContent = k === 'rest' && !o.ok ? 'Sit down' : o.text; this.plates[k].classList.toggle('no', !this.can[k]); } this.el.classList.add('carrying'); this.snd.play('whoosh', { v: 0.35, rate: 1.3 }); this.say(kind, 'held', 0.6); }
   carry(x, y) { const p = this.held, q = this.house.pick(x, y, 0.55), px = this.px ?? q.x; p.vx += ((q.x - px) * 9 - p.vx) * 0.5; this.px = q.x; p.x = q.x; p.y = q.y - 0.55; this.finger = q; const k = this.house.roomAt(q.x, q.y), r = k && ROOMS[k] ? k : null; if (r !== this.hot) { this.hot = r; for (const n in this.plates) this.plates[n].classList.toggle('hot', n === r); if (r) this.snd.play('click', { v: 0.25, rate: this.can[r] ? 1.2 : 0.7 }); const s = r && H.offer(this.R, p.kind, r).text; this.hint(r ? `<b>${ROOMS[r].name}</b>${s ? `: ${s.charAt(0).toLowerCase() + s.slice(1)}` : ''}` : `Drop ${nm(p.kind)} in a room.`, r && !this.can[r] ? 'no' : ''); } }
