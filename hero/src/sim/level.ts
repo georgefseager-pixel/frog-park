@@ -1,4 +1,5 @@
 import type { Parcel } from './parcel';
+import type { Mech } from './mech';
 import type { Road } from './road';
 import { FOES, type FoeId } from './foes';
 import type { Lair } from './lair';
@@ -50,7 +51,7 @@ export interface Fly { x: number; w: number; h: number; y: number; top: number; 
 export interface Seats { y: number; x0: number; x1: number; f: number }
 /** There's a play on. `rail`: the floor the ropes are tied off at, how high the gallery over it is, and which side of the ropes that is. `lip`: the edges the audience is on the other side of. */
 export interface Show { play: Play; title: string; stage: Rect; house: Rect[]; lip: { x: number; f: number }[]; traps: Trap[]; lever: Spot; flies: Fly[]; rail: { y: number; up: number; side: number; edge: number }; seats: Seats[]; pit?: Rect }
-export interface Outdoors { ships?: Ship[]; rides?: Ride[]; rail?: Rail; road?: Road; crane?: Crane; wheel?: Wheel; /** Deep water, all with the same surface. */ sea?: number; water?: Rect[]; /** Floor that throws you back. */ bounce?: Rect[] }
+export interface Outdoors { ships?: Ship[]; rides?: Ride[]; rail?: Rail; road?: Road; /** It's walking. */ mech?: Mech; crane?: Crane; wheel?: Wheel; /** Deep water, all with the same surface. */ sea?: number; water?: Rect[]; /** Floor that throws you back. */ bounce?: Rect[] }
 export interface Level {
   /** Generated buildings carry these; the hand-made ones are looked up by id. */
   /** Every officer who might turn up, by the car at x. `here`: already outside when you arrive. */
@@ -197,7 +198,7 @@ export function regroup(l: Level): Level {
 const inside = (l: Level, x: number, y: number) => l.rooms.some((r) => x >= r.x0 - 0.1 && x <= r.x1 + 0.1 && y - 0.8 > r.y0 - 0.3 && y - 0.8 <= r.y1);
 /** Give a man on a roof a rifle, and the two ends of it to look over. A long roof he only keeps the near end of. */
 export function perch(l: Level, q: GuardDef): boolean {
-  if (inside(l, q.x, q.y) || q.y > -2 || l.out?.rail || l.out?.road) return false; const s = l.spans.find((o) => Math.abs(o.y - q.y) < 0.1 && q.x >= o.x0 - 0.1 && q.x <= o.x1 + 0.1); if (!s || s.x1 - s.x0 < 3) return false;
+  if (inside(l, q.x, q.y) || q.y > -2 || l.out?.rail || l.out?.road || l.out?.mech) return false; const s = l.spans.find((o) => Math.abs(o.y - q.y) < 0.1 && q.x >= o.x0 - 0.1 && q.x <= o.x1 + 0.1); if (!s || s.x1 - s.x0 < 3) return false;
   const near = l.start.x < (l.building.x0 + l.building.x1) / 2 ? -1 : 1, len = Math.min(s.x1 - s.x0 - 0.8, 9); q.kind = 'snipe'; q.wait = 6.5; q.a = near < 0 ? s.x0 + 0.4 : s.x1 - 0.4 - len; q.b = q.a + len; q.x = near < 0 ? q.b - 1 : q.a + 1; q.f = near; return true;
 }
 /** Every stretch of roof, and how high it is. `free`: nothing's kept up there. */

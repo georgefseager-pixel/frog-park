@@ -5,7 +5,7 @@ import { dress, mirrored } from './lair';
 import { isJail, lockup, snags, type Jail } from './cell';
 import { Builder, deal, H, least, LEVELS, outer, perch, WALL, walled, type Goal, type GoalKind, type GuardDef, type Kind, type Level, type Solid, type Span, type Spot } from './level';
 import { near, shape, type Gap, type Mass, type Plan, type R } from './shape';
-import { flaws, isOutside, outdoors, OUTSIDE, reversed, turned as turnedOut, type Outside } from './out';
+import { flaws, isOutside, outdoors, OUTSIDE, reversed, TRIAL, turned as turnedOut, type Outside } from './out';
 import { streetWay, waysIn } from './ways';
 /** Buildings made by rule, from a code like "flats-7k3f-2": what sort, which one, and how dangerous. The same code always gives the same building. */
 export type Sort = 'flats' | 'bank' | 'depot' | 'tower' | 'house' | 'museum' | 'club' | 'hospital' | 'lord';
@@ -17,7 +17,7 @@ export const PLACES: (Sort | Outside)[] = [...SORTS, ...OUTSIDE];
 export const BUDGET = [7, 9, 10.5, 12, 13.5, 15];
 export const WEIGHT: Record<Kind, number> = { thug: 1, gun: 1.5, look: 1.5, shot: 2, taker: 2, snipe: 2 };
 export const danger = (l: Level) => l.guards.reduce((a, g) => a + (g.off ? 0 : WEIGHT[g.kind]), 0);
-const CODE = /^(flats|bank|depot|tower|house|museum|club|hospital|lord|twins|surgeon|major|overtime|switch|everyman|hush|clown|whaler|inspector|foreman|cells|den|train|site|docks|fair|road|theatre)-([0-9a-z]{1,6})-([0-5])$/;
+const CODE = /^(flats|bank|depot|tower|house|museum|club|hospital|lord|twins|surgeon|major|overtime|switch|everyman|hush|clown|whaler|inspector|foreman|cells|den|train|site|docks|fair|road|theatre|mech)-([0-9a-z]{1,6})-([0-5])$/;
 export const isCode = (s: string) => CODE.test(s);
 export const newCode = (sort: Sort | FoeId | Jail | Outside, step: number, rnd: () => number) => `${sort}-${Math.floor(rnd() * 36 ** 4).toString(36).padStart(4, '0')}-${Math.max(0, Math.min(BUDGET.length - 1, step))}`;
 /** Any building, hand-made or not, by its id. */
@@ -35,7 +35,7 @@ export function newPlace(sort: Parameters<typeof newCode>[0], step: number, rnd:
   const had = seen.filter((q) => q.startsWith(sort + ':')).slice(-4).map((q) => q.slice(sort.length + 1)); let best = '', low = 9; for (let i = 0; i < 4 && low > 0.35; i++) { const c = roll(); if (!had.length) return c; const p = generate(c).plan ?? '', k = Math.max(...had.map((q) => alike(p, q))); if (k < low) { low = k; best = c; } } return best;
 }
 /** Rooms you ought to be able to leap into from outside, where it isn't three. */
-const WAYS: Partial<Record<Outside, number>> = { train: 1, road: 1 };
+const WAYS: Partial<Record<Outside, number>> = { train: 1, road: 1, mech: 1 };
 const last = new Map<string, Level>();
 /** Late in the week, some of the lookouts have rifles. Rolled on its own so nothing else in the building moves. */
 function rifles(l: Level, seed: number, step: number): Level {
@@ -53,7 +53,7 @@ export const handed = (code: string): boolean => { const m = CODE.exec(code)!; r
 /** The building as it stands, before anybody's decided to come after somebody in it. */
 export function plain(code: string): Level {
   const had = last.get(code); if (had) return had; const m = CODE.exec(code)!, seed = parseInt(m[2], 36), step = +m[3]; let lv: Level | null = null; if (isJail(m[1])) { for (let k = 0; k < 60; k++) { const r = dice(seed * 1213 + k * 5381 + step * 37 + (m[1] === 'den' ? 7 : 0)), q = lockup(m[1], r, step, code); if (snags((lv = r.yes(0.5) ? flip(q, q.building.x1) : q)).length === 0) break; } last.set(code, lv!); return lv!; }
-  const v = isFoe(m[1]) ? m[1] : undefined, home = v ? FOES[v].home : m[1]; if (isOutside(home)) { const kind = home; for (let k = 0; k < 80; k++) { const r = dice(seed * 1409 + k * 6607 + step * 41 + (OUTSIDE.indexOf(kind) + (v ? 5 : 0)) * 90011); r.foe = v; const q = outdoors(kind, r, step, code); if (v && !dress(q, v, r)) { lv ??= q; continue; } if (flaws((lv = r.yes(0.5) && kind !== 'road' ? flip(q, q.building.x1) : q)).length === 0 && waysIn(lv, WAYS[kind] ?? 3).size >= (WAYS[kind] ?? 3)) break; } if (last.size > 40) last.clear(); last.set(code, v ? lv! : rifles(lv!, seed, step)); return lv!; }
+  const v = isFoe(m[1]) ? m[1] : undefined, home = v ? FOES[v].home : m[1]; if (isOutside(home)) { const kind = home; for (let k = 0; k < 80; k++) { const r = dice(seed * 1409 + k * 6607 + step * 41 + ([...OUTSIDE, ...TRIAL].indexOf(kind) + (v ? 5 : 0)) * 90011); r.foe = v; const q = outdoors(kind, r, step, code); if (v && !dress(q, v, r)) { lv ??= q; continue; } if (flaws((lv = r.yes(0.5) && kind !== 'road' ? flip(q, q.building.x1) : q)).length === 0 && waysIn(lv, WAYS[kind] ?? 3).size >= (WAYS[kind] ?? 3)) break; } if (last.size > 40) last.clear(); last.set(code, v ? lv! : rifles(lv!, seed, step)); return lv!; }
   for (let k = 0; k < 90; k++) { const r = dice(seed * 977 + k * 7919 + step * 31 + (v ? 8 + ALL_FOES.indexOf(v) : SORTS.indexOf(m[1] as Sort)) * 104729), q = draft(home as Sort, r, step, code, v); if (v && !dress(q, v, r)) { lv ??= q; continue; } lv = r.half ? flip(q, q.building.x1) : q; if (!faults(q).length && waysIn(q, 3).size >= 3) break; }
   if (last.size > 40) last.clear(); last.set(code, v ? lv! : rifles(lv!, seed, step)); return lv!;
 }

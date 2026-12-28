@@ -6,7 +6,7 @@ export function waysIn(lv: Level, enough = 99): Set<number> {
   for (const s of lv.solids) if (s.k === 'out') { const l = s.x1 <= B.x0, e = l ? s.x1 - 0.5 : s.x0 + 0.5; at.push([e, s.y0, 'ground', -1]); }
   lv.pipes.forEach((p, i) => { for (let y = p.y0 + 1; y < p.y1 - 1; y += 1.6) at.push([p.x, y, 'climb', i]); }); for (const b of lv.balconies) at.push([(b.x0 + b.x1) / 2, b.y, 'ground', -1]); at.push([B.x0 - 3, 0, 'ground', -1], [B.x1 + 3, 0, 'ground', -1]);
   const inside = (x: number, y: number) => { const r = roomAt(lv, x, y - 0.8); if (r >= 0) out.add(r); };
-  for (const [x, y, st, pipe] of at) { if (out.size >= enough) break; Object.assign(w.hero, { x, y, px: x, py: y, vx: 0, vy: 0, st, pipe, peak: y, h: 1.7 }); const d = Math.sign((B.x0 + B.x1) / 2 - x); for (let a = -0.4; a < 1.4; a += 0.2) for (const p of [0.6, 1]) { const f = forecast(w, leapVel(w, d * Math.cos(a), -Math.sin(a), p)); if (f.end !== 'dead') inside(f.x, f.y); } }
+  for (const [x, y, st, pipe] of at) { if (out.size >= enough) break; Object.assign(w.hero, { x, y, px: x, py: y, vx: 0, vy: 0, st, pipe, peak: y, h: 1.7 }); const d = Math.sign((B.x0 + B.x1) / 2 - x); for (let a = -0.4; a < 1.4; a += 0.2) for (const p of [0.6, 1]) { const f = forecast(w, leapVel(w, d * Math.cos(a), -Math.sin(a), p)); if (f.end !== 'dead' && f.end !== 'off') inside(f.x, f.y); } }
   return out;
 }
 /** A door or a window you can open at street level on this side, so nobody who ends up out there is stuck. */
@@ -20,7 +20,7 @@ export function stranded(lv: Level): number[] {
   put(lv.start.x, lv.start.y, 'ground'); floor(at(lv.start.x, lv.start.y)); for (const s of lv.solids) if (s.k === 'out') put((s.x0 + s.x1) / 2 + (s.x1 <= lv.building.x0 ? 2 : -2), s.y0, 'ground');
   while (todo.length && left()) {
     const [x, y, st, side, n] = todo.shift()!; Object.assign(w.hero, { x, y, px: x, py: y, vx: 0, vy: 0, st, side, pipe: n, peak: y, h: st === 'ground' ? 1.7 : 1.4, t: 1, f: side || 1, leapt: false });
-    for (let a = 0.15; a < 3; a += 0.24) for (const p of [0.7, 1]) { if (st !== 'ground' && Math.cos(a) * side > 0.35) continue; const f = forecast(w, leapVel(w, Math.cos(a), -Math.sin(a), p)); if (f.end === 'dead' || f.end === 'pin') continue; const i = at(f.x, f.y); if (i >= 0) floor(i); else if (f.end === 'land' || f.end === 'mantle') put(f.x, f.y, 'ground'); else if (f.end === 'cling') { const q = lv.pipes.findIndex((o) => Math.abs(o.x - f.x) < 0.7 && f.y > o.y0 && f.y < o.y1 + 0.2); if (q >= 0) pipe(q); else put(f.x, f.y, 'cling', f.pts[f.pts.length - 1][0] >= f.pts[Math.max(0, f.pts.length - 3)][0] ? 1 : -1); } }
+    for (let a = 0.15; a < 3; a += 0.24) for (const p of [0.7, 1]) { if (st !== 'ground' && Math.cos(a) * side > 0.35) continue; const f = forecast(w, leapVel(w, Math.cos(a), -Math.sin(a), p)); if (f.end === 'dead' || f.end === 'pin' || f.end === 'off') continue; const i = at(f.x, f.y); if (i >= 0) floor(i); else if (f.end === 'land' || f.end === 'mantle') put(f.x, f.y, 'ground'); else if (f.end === 'cling') { const q = lv.pipes.findIndex((o) => Math.abs(o.x - f.x) < 0.7 && f.y > o.y0 && f.y < o.y1 + 0.2); if (q >= 0) pipe(q); else put(f.x, f.y, 'cling', f.pts[f.pts.length - 1][0] >= f.pts[Math.max(0, f.pts.length - 3)][0] ? 1 : -1); } }
   }
   return lv.guards.filter((_, i) => !got.has(post[i])).map((g) => lv.guards.indexOf(g));
 }

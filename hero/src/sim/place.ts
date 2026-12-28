@@ -1,6 +1,7 @@
 import { getUp } from './chair';
 import { isDying } from './mend';
 import type { Level, Rect, Solid } from './level';
+import type { Mech } from './mech';
 import { bridgeAt, LOOM, mood, PARTS, rearOf, rigAt, ROAD, TAR, traffic, type Road } from './road';
 import { segBox } from './geom';
 import { down, DT, fair, free, fx, has, hurt, HW, kill, killHostage, knockOut, launch, letGo, noise, recruit, roomAt, say, settled, toAir, upright, cutFloor, type Guard, type Hostage, type World } from './sim';
@@ -29,8 +30,12 @@ export function inTunnel(lv: Level, t: number): [number, number] | null {
 }
 export const under = (w: World, x: number) => { const q = w.place && inTunnel(w.lv, w.place.t); return !!q && x > q[0] && x < q[1]; };
 /** Which way it's going, how fast, and how long till there's something overhead here. */
-export const heading = (l: Level) => l.out?.rail?.f ?? 1;
-export const going = (w: World) => (w.lv.out?.rail ? SPEED * pace(w.lv, w.place!.t) : ROAD);
+export const heading = (l: Level) => l.out?.rail?.f ?? l.out?.mech?.f ?? 1;
+/** Is the whole place on its way somewhere? */
+export const moving = (l: Level) => !!(l.out?.rail || l.out?.road || l.out?.mech);
+/** Where the ground is that it's going over. */
+export const verge = (l: Level) => l.out?.mech?.street ?? 1.2;
+export const going = (w: World) => w.lv.out?.mech?.v ?? (w.lv.out?.rail ? SPEED * pace(w.lv, w.place!.t) : ROAD);
 export const overhead = (w: World, x: number, secs: number) => { const o = w.lv.out, t = w.place?.t ?? 0; return !!o?.rail ? under(w, x) || tunnelAt(w.lv, t, x) < secs : !!o?.road && bridgeAt(w.lv, t, x) < secs; };
 /** How long before the roof of a tunnel, or a bridge, goes over this spot at head height. A lot, if he isn't up where it'd catch him. */
 export function clearance(w: World, x: number, y: number, tall = 1.7) {
@@ -91,16 +96,24 @@ export function leapOff(w: World, jump = true) {
 const drag = (t: number) => Math.min(1, t / 1.4) ** 1.5;
 /** The ground's where it always was. It's the train that's going somewhere. */
 export function adrift(w: World) {
-  const h = w.hero, f = heading(w.lv), dead = h.st === 'dead'; h.t += DT; h.vy = Math.min(26, h.vy + T.gravity * DT); h.x += h.vx * DT; h.y += h.vy * DT; if (h.y < 1.2) return;
-  if (h.st === 'air') { h.st = 'ground'; h.t = 0; h.roll = 1.3; fx(w, 'land', h.x, 1.2, 9); fx(w, 'thump', h.x, 1.2); } h.y = h.peak = 1.2; h.vy = 0; h.vx = toward(h.vx, 0, 5 * DT); h.x -= f * going(w) * drag(h.t) * DT;
+  const h = w.hero, f = heading(w.lv), dead = h.st === 'dead', low = verge(w.lv); h.t += DT; h.vy = Math.min(26, h.vy + T.gravity * DT); h.x += h.vx * DT; h.y += h.vy * DT; if (h.y < low) return;
+  if (h.st === 'air') { h.st = 'ground'; h.t = 0; h.roll = 1.3; fx(w, 'land', h.x, low, 9); fx(w, 'thump', h.x, low); } h.y = h.peak = low; h.vy = 0; h.vx = toward(h.vx, 0, 5 * DT); h.x -= f * going(w) * drag(h.t) * DT;
   if (!dead && h.roll > 0 && (h.roll -= DT) <= 0) { h.roll = 0; h.h = 1.7; h.vx = 0; h.f = f; }
-  for (const q of team(w)) if (q.st !== 'dead' && !q.off) { q.x = h.x - f * (1.1 + q.slot * 0.8); q.y = 1.2; q.px = q.x; q.py = q.y; q.f = f; }
+  for (const q of team(w)) if (q.st !== 'dead' && !q.off) { q.x = h.x - f * (1.1 + q.slot * 0.8); q.y = low; q.px = q.x; q.py = q.y; q.f = f; }
+  if (w.fuse > 0 && !w.done && !w.boom && h.t > 1.6) { w.boom = true; w.items.forEach((q, i) => { if (!q) fx(w, 'boom', w.lv.items![i].x, w.lv.items![i].y - 1, 6); }); } // you left it ticking
 }
 /** Somebody you've freed, on the way home. Off a train there's only one way down. Off a lorry there's something coming up behind, so they go out to the side and it goes by them. */
 export function homeward(w: World, q: Hostage) {
-  const o = w.lv.out, f = o?.rail ? o.rail.f : 1; q.out += DT; q.moving = true; if (q.out > 5 && !(o?.road && q.out < 60 && q.x > w.lv.bounds.x0 - 30)) return; if (!o?.rail && !o?.road) { const f = Math.sign(w.lv.safe.x - (w.lv.building.x0 + w.lv.building.x1) / 2) || 1; q.f = f; q.x += f * 4.4 * DT; return; }
+  const o = w.lv.out, f = heading(w.lv); q.out += DT; q.moving = true; if (o?.mech) return chute(w, q, o.mech); if (q.out > 5 && !(o?.road && q.out < 60 && q.x > w.lv.bounds.x0 - 30)) return; if (!o?.rail && !o?.road) { const f = Math.sign(w.lv.safe.x - (w.lv.building.x0 + w.lv.building.x1) / 2) || 1; q.f = f; q.x += f * 4.4 * DT; return; }
   const low = o.road ? VERGE : 1.2; if (q.out <= DT * 1.5) { q.t = 0; q.vx = -f * (o.road ? 1.6 : 3); q.vy = o.road ? -5 : -4.6; q.f = -f; } q.vy = Math.min(26, q.vy + T.gravity * DT); q.x += q.vx * DT; q.y += q.vy * DT; if (q.y >= low) { q.y = low; if (o.road && q.vy > 3) { fx(w, 'thump', q.x, low); q.vy *= -0.42; } else { q.vy = 0; q.vx = toward(q.vx, 0, 5 * DT); } if (!q.t) q.t = DT; }
   if (q.t) { q.t += DT; q.x -= f * going(w) * drag(q.t) * DT; } // he's stopping. It isn't
+}
+/** How long after jumping it opens, and how fast you come down under it. */
+export const RIP = 0.45, FLOAT = 2.6;
+/** There's a rack of parachutes by the way out. */
+function chute(w: World, q: Hostage, m: Mech) {
+  if (q.y >= m.street) { if (!q.t) q.t = DT; q.t += DT; q.x -= m.f * m.v * DT; return; } if (q.out <= DT * 1.5) { q.t = 0; q.vx = -m.f * 2.6; q.vy = -4.4; q.f = -m.f; } const open = q.out > RIP;
+  q.vy = open ? toward(q.vy, FLOAT, 16 * DT) : q.vy + T.gravity * DT; q.vx = toward(q.vx, open ? -m.f * m.v * 0.8 : q.vx, 5 * DT); q.x += q.vx * DT; q.y = Math.min(m.street, q.y + q.vy * DT); // it's walking away from them
 }
 /** The hard shoulder: this side of everything on the road. */
 const VERGE = TAR + 0.85;
@@ -167,6 +180,11 @@ function onRoad(w: World, r: Road, dt: number) {
   if (p.sw || p.left || w.over || h.st === 'dead') return; if (h.haste <= 0 && h.st !== 'fly' && h.y > TAR - 0.06 && (h.st !== 'air' || h.vy >= 0)) return spilled(w);
   if (h.y - h.h < r.ceil && h.phase <= 0 && h.tiny <= 0 && roomAt(w.lv, h.x, h.y - 0.8) < 0 && h.y > r.ceil - 1.2 && bridgeAt(w.lv, p.t, h.x) < 0.02) spilled(w, true);
 }
+/** It's a long way down, and it isn't going to stop for you. */
+function walks(w: World, m: Mech, dt: number) {
+  const h = w.hero, p = w.place!, by = m.f * m.v * dt; for (const g of w.guards) if (g.y > m.street - 0.15 && g.st !== 'away' && g.gone <= 0 && g.st !== 'pinned' && g.st !== 'held' && Math.abs(g.x) < 200) { if (upright(g)) knockOut(w, g, false); g.found = true; g.x -= by; } for (const q of w.chairs) if (q.y > m.street - 0.15 && h.seat !== q.id) q.x -= by;
+  if (h.st === 'dead' && h.y > m.street - 0.15 && !p.left) { p.left = true; h.vx = 0; } if (p.left || w.over || h.st === 'dead' || h.y < m.street - 0.6) return; if (w.ghost) p.off = true; else leapOff(w, false);
+}
 /** Where somebody who wants no more to do with it goes. */
 export const haven = (w: World, x: number) => (w.lv.out?.road ? rigAt(w.lv, x).cab : w.lv.safe);
 // ---------------------------------------------------------------- the crane
@@ -220,5 +238,5 @@ export function stirs(w: World, moved = true) {
     if (p.ice.length) { p.ice = p.ice.map((q) => ({ ...q, t: q.t - dt })).filter((q) => q.t > 0); for (const q of p.ice) now.push({ k: 'load', x0: q.x0, x1: q.x1, y0: o.sea - 0.1, y1: o.sea + 0.25 }); }
     if (h.haste > 0 && open(w, h.x) && h.y < o.sea + 0.1) now.push({ k: 'car', x0: h.x - 1.2, x1: h.x + 1.2, y0: o.sea - 0.08, y1: o.sea + 0.2 }); // too quick to sink
   }
-  if (o.road) now.push(...motorway(w, o.road, dt)); w.cars = now; if (o.rail) train(w, dt); if (o.road) onRoad(w, o.road, dt);
+  if (o.road) now.push(...motorway(w, o.road, dt)); w.cars = now; if (o.rail) train(w, dt); if (o.road) onRoad(w, o.road, dt); if (o.mech) walks(w, o.mech, dt);
 }

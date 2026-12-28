@@ -67,7 +67,7 @@ export class Understudy {
     const h = w.hero, d = Math.sign(t.x - h.x) || h.f, wild = this.whim || Math.random() < 0.006, free = lost || h.st !== 'ground', ready = w.tick >= this.rest || free, shut = free && wall(w, d); let best: { v: [number, number]; s: number } | null = null;
     for (let n = 0; n < 8; n++) {
       const side = wild && Math.random() < 0.5 ? -d : d, a = -0.25 + Math.random() * 1.75, v = leapVel(w, Math.cos(a) * side, -Math.sin(a), (wild ? 0.75 : 0.35) + Math.random() * (wild ? 0.25 : 0.65)), f: Forecast = forecast(w, v);
-      if (f.end === 'pin' && (h.st === 'pin' || w.tick >= this.rest)) return Math.random() < 0.3 ? leapVel(w, Math.cos(a) * side + (Math.random() - 0.5) * 0.5, -Math.sin(a) - Math.random() * 0.3, 0.4 + Math.random() * 0.6) : Math.random() < 0.4 ? v : null; if (f.end === 'dead' || f.end === 'fall' || f.end === 'pin' || !ready) continue;
+      if (f.end === 'pin' && (h.st === 'pin' || w.tick >= this.rest)) return Math.random() < 0.3 ? leapVel(w, Math.cos(a) * side + (Math.random() - 0.5) * 0.5, -Math.sin(a) - Math.random() * 0.3, 0.4 + Math.random() * 0.6) : Math.random() < 0.4 ? v : null; if (f.end === 'dead' || f.end === 'fall' || f.end === 'off' || f.end === 'pin' || !ready) continue;
       const s = wild ? Math.hypot(f.x - h.x, f.y - h.y) : now - way.from(f.x, f.y) - (f.end === 'cling' ? 2 : 0) + (shut && f.end !== 'land' && (f.y < h.y - 0.6 || w.lv.out?.road) ? 5 : 0); if (s > (wild ? 4 : free ? 1.2 : 4) && (!best || s > best.s)) best = { v, s };
     }
     return best && best.v;
