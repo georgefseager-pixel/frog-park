@@ -1,5 +1,6 @@
 import { levelOf, newCode, PLACES } from './sim/gen';
 import { ALL_POWERS, POWERS, slotted, type PowerId } from './sim/powers';
+import { inPen } from './sim/pens';
 import { rigAt } from './sim/road';
 import { mood } from './sim/police';
 import { bagman, running } from './sim/courier';
@@ -12,6 +13,8 @@ export const venue = () => { let c = ''; do c = newCode(pick(PLACES), 2 + Math.f
 export function bag(): PowerId[] { const l: PowerId[] = []; for (const f of [(k: PowerId) => POWERS[k].use === 'aim', (k: PowerId) => POWERS[k].use === 'tap', () => true]) l.push(pick(CAN.filter((k) => f(k) && !l.includes(k)))); return l; }
 /** Something in the way, too tall to step over. */
 const wall = (w: World, d: number) => { const h = w.hero, x = h.x + d * 0.75; return [...w.lv.solids, ...w.cars].some((s) => x > s.x0 && x < s.x1 && s.y0 < h.y - 0.6 && s.y1 > h.y - 0.9); };
+/** The next step's the one over the edge, and there's something down there. */
+const brink = (w: World, d: number) => { const h = w.hero, x = h.x + d * 0.8; return !!w.zoo && w.lv.out!.zoo!.pens.some((p) => x > p.x0 && x < p.x1 && h.y < p.y - 1.5 && !w.lv.spans.some((s) => x > s.x0 - 0.1 && x < s.x1 + 0.1 && s.y > h.y - 0.3 && s.y < p.y - 1.5)); };
 /** Along the motorway: out on to the roof, up to the edge, and over to the next one when there's a jump that gets there. Null when who you're after is on the same one as you. */
 export function onward(w: World, t: { x: number; y: number }, rnd: () => number): Cmd | null {
   if (!w.lv.out?.road) return null; const h = w.hero, a = rigAt(w.lv, h.x), b = rigAt(w.lv, t.x), on = h.x > a.x0 - 0.4 && h.x < a.x1 + 0.4; if (on && a === b) return null; const d = Math.sign(t.x - h.x) || 1;
@@ -60,14 +63,14 @@ export class Understudy {
     const dx = t.x - h.x, d = Math.sign(dx) || 1, n = i % 6; if (h.st === 'fly') return (this.c = { mx: Math.abs(dx) < 0.4 ? 0 : d, my: Math.max(-1, Math.min(1, (t.y - h.y) / 1.5)) }); if (h.st === 'swim') return (this.c = { mx: d, my: -1 });
     if (h.st === 'cling') return !w.lv.out?.road && w.lv.spans[spanOf(w, h.x, h.y)].y - h.y < 0.6 ? { mx: 0, my: 1 } : h.t < 0.5 || w.lv.out?.road ? { mx: 0, my: -1 } : h.t > 1.6 ? { mx: -h.side, my: 0 } : no; if (h.st === 'climb') return { mx: 0, my: t.y < h.y - 1 ? -1 : 1 }; if (h.st === 'hang') return { mx: d, my: h.t > 2.5 ? 1 : 0 }; if (h.st === 'pin') return { mx: d, my: 0 }; if (h.st !== 'ground') return no;
     if (!n || this.c.my) { const e = way.next(h.x, h.y), s = w.lv.spans[spanOf(w, h.x, h.y)]; if (!lost || h.x < s.x0 + 0.6 || h.x > s.x1 - 0.6) this.round = null; else if (this.round === null && Math.abs(dx) < 2.5 && Math.abs(t.y - h.y) > 1.5) this.round = h.x - s.x0 > s.x1 - h.x ? s.x0 : s.x1; const x = e ? e.x : this.round ?? t.x, by = Math.abs(x - h.x); this.c = e && by < 0.6 ? { mx: 0, my: e.my } : { mx: !e && by < 0.8 && Math.abs(t.y - h.y) < 0.6 ? 0 : Math.sign(x - h.x), my: 0 }; } // on foot, then
-    return this.c;
+    if (this.c.mx && h.st === 'ground' && brink(w, Math.sign(this.c.mx))) { this.whim = true; return (this.c = { mx: 0, my: 0 }); } return this.c;
   }
   /** On to him if he can. Nearer to him if he can't. Anywhere at all, the further the better, if that's not working; and now and then for no reason. */
   private leap(w: World, t: { x: number; y: number }, way: Way, now: number, lost: boolean): [number, number] | null {
-    const h = w.hero, d = Math.sign(t.x - h.x) || h.f, wild = this.whim || Math.random() < 0.006, free = lost || h.st !== 'ground', ready = w.tick >= this.rest || free, shut = free && wall(w, d); let best: { v: [number, number]; s: number } | null = null;
+    const h = w.hero, d = Math.sign(t.x - h.x) || h.f, wild = this.whim || Math.random() < 0.006, free = lost || h.st !== 'ground', pit = !!w.zoo && inPen(w, h) >= 0, ready = w.tick >= this.rest || free || pit, shut = free && wall(w, d); let best: { v: [number, number]; s: number } | null = null;
     for (let n = 0; n < 8; n++) {
       const side = wild && Math.random() < 0.5 ? -d : d, a = -0.25 + Math.random() * 1.75, v = leapVel(w, Math.cos(a) * side, -Math.sin(a), (wild ? 0.75 : 0.35) + Math.random() * (wild ? 0.25 : 0.65)), f: Forecast = forecast(w, v);
-      if (f.end === 'pin' && (h.st === 'pin' || w.tick >= this.rest)) return Math.random() < 0.3 ? leapVel(w, Math.cos(a) * side + (Math.random() - 0.5) * 0.5, -Math.sin(a) - Math.random() * 0.3, 0.4 + Math.random() * 0.6) : Math.random() < 0.4 ? v : null; if (f.end === 'dead' || f.end === 'fall' || f.end === 'off' || f.end === 'pin' || !ready) continue;
+      if (f.end === 'pin' && (h.st === 'pin' || w.tick >= this.rest)) return Math.random() < 0.3 ? leapVel(w, Math.cos(a) * side + (Math.random() - 0.5) * 0.5, -Math.sin(a) - Math.random() * 0.3, 0.4 + Math.random() * 0.6) : Math.random() < 0.4 ? v : null; if (f.end === 'dead' || f.end === 'fall' || f.end === 'off' || f.end === 'pin' || !ready || (w.zoo && !pit && inPen(w, { x: f.x, y: f.y }) >= 0)) continue; if (pit) { const s = h.y - f.y; if (s > 0.6 && (!best || s > best.s)) best = { v, s }; continue; }
       const s = wild ? Math.hypot(f.x - h.x, f.y - h.y) : now - way.from(f.x, f.y) - (f.end === 'cling' ? 2 : 0) + (shut && f.end !== 'land' && (f.y < h.y - 0.6 || w.lv.out?.road) ? 5 : 0); if (s > (wild ? 4 : free ? 1.2 : 4) && (!best || s > best.s)) best = { v, s };
     }
     return best && best.v;

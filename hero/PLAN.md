@@ -961,6 +961,19 @@ A sixth place that isn't an ordinary building (`src/sim/playhouse.ts` builds it,
 - **Four kinds of house:** grand (stage, stalls, boxes, fly tower, dressing rooms), one below the street, a room over a pub, and one with seats on both sides of the stage.
 - Checked by `test/show.test.ts`, `test/gen-theatre.test.ts` and `test/bot-new-theatre.test.ts`.
 
+**Added in 0.43.0: the zoo**
+An eighth place that isn't an ordinary building (`src/sim/zoo.ts` builds it, `src/sim/pens.ts` is the rules, `src/view/zoo.ts`, `src/view/beasts4.ts` and `src/view/quad.ts` draw it). Offered during the week with the usual jobs, and couriers turn up there. Laid out differently every time: two or three pits, a goat, houses, and one or two of the monkeys, flamingos, big animals, a glasshouse, a tower and somewhere to sit.
+- **Pits.** Lions (two), a tiger, a bear, or crocodiles (two, in water). You cross over on a glass floor, a walkway, a glass walkway, past a ledge that sticks out over it, or through a house with a gallery. The glass breaks like any other, and then it isn't a floor.
+- **Falling in.** They growl, then they run, then they leap: between half a second and just over one from the growl (`WILD`). A man is dead, knocked out or not, and dragged off. If you put him there, you killed him. You're bitten once and thrown clear, and the second one kills you. Hostages and friends are fair game. Men who see it say so.
+- **What stops them.** Dinner: there's a bucket by every pit, it keeps them busy for 25 seconds, whoever drops in, and there's only one. Being a giant, riding a goat, a loose goat or a roar sends them into the den. A cardboard box or playing dead and they just sniff at you. A force field stops the bite. Land on one's head and it has to sit down (not crocodiles).
+- **The goat** in Pets' corner. Open the gate and it's the same goat as the power, on its own side.
+- **The monkeys.** Open the cage and each of them takes a gun off somebody and sits on a roof with it. Nobody's hurt.
+- **The flamingos** put up with walking. Run through and they all go up, and everybody within 15 metres hears.
+- **Zebras, a giraffe, an elephant and penguins** only look. Penguins follow you up and down.
+- A courier who falls in leaves the case in there with him.
+- The player behind the main menu (`src/demo.ts`) knows not to walk over the edge.
+- Checked by `test/zoo.test.ts`, `test/gen-zoo.test.ts` and `test/bot-new-zoo.test.ts`.
+
 **Added in 0.42.0: mechs in the week, and stopping one**
 The mech is in `OUTSIDE` now, so it's offered like anywhere else, with the four jobs that suit it (`GOALS.mech`): free the hostages, take them all down, take down a villain, and the new one, which comes up twice as often as each of the others.
 - **Stop the mech** (goal `stop`). It's on its way to a gasworks, a power station, an oil refinery or a fireworks factory (`src/sim/panels.ts`). The clock runs from the moment you're aboard, seen or not: 70 to 100 seconds, worked out from how far it is round the panels on foot (`clock` in `src/sim/mech.ts`). It's on the card and in the briefing.

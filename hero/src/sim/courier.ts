@@ -1,5 +1,6 @@
 import { clamp } from './geom';
 import type { Level } from './level';
+import { inPen } from './pens';
 import { checkWin, clear, fx, goTo, noise, say, spanOf, startle, takeItem, upright, type Guard, type World } from './sim';
 import { T } from './tuning';
 /** One of them has what you came for, in a case. He carries it about, puts it down wherever he stops, and runs for the car the moment he knows about you. */
@@ -27,6 +28,7 @@ export const listens = (w: World, g: Guard) => { const c = w.courier; return !!c
 export const running = (w: World) => !!w.courier && (w.courier.ph === 'bolt' || w.courier.ph === 'car');
 /** The floor under it. */
 function floor(w: World, x: number, y: number): { x: number; y: number } {
+  const n = inPen(w, { x, y }), p = w.lv.out?.zoo?.pens[n]; if (p) { const X = clamp(x, p.x0 + 0.4, p.x1 - 0.4), q = p.wade; return { x: !q || X < q[0] || X > q[1] ? X : q[0] > p.x0 + 1 ? q[0] - 0.5 : q[1] + 0.5, y: p.y }; } // in with the lions
   const S = w.lv.spans, l = S.filter((s) => s.y > y - 0.4 && x > s.x0 - 0.3 && x < s.x1 + 0.3).sort((a, b) => a.y - b.y)[0] ?? S[spanOf(w, x, y)]; return { x: clamp(x, l.x0 + 0.2, l.x1 - 0.2), y: l.y };
 }
 /** Out of his hand, one way or another. */

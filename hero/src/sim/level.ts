@@ -53,7 +53,15 @@ export interface Fly { x: number; w: number; h: number; y: number; top: number; 
 export interface Seats { y: number; x0: number; x1: number; f: number }
 /** There's a play on. `rail`: the floor the ropes are tied off at, how high the gallery over it is, and which side of the ropes that is. `lip`: the edges the audience is on the other side of. */
 export interface Show { play: Play; title: string; stage: Rect; house: Rect[]; lip: { x: number; f: number }[]; traps: Trap[]; lever: Spot; flies: Fly[]; rail: { y: number; up: number; side: number; edge: number }; seats: Seats[]; pit?: Rect }
-export interface Outdoors { ships?: Ship[]; rides?: Ride[]; rail?: Rail; road?: Road; /** It's walking. */ mech?: Mech; crane?: Crane; wheel?: Wheel; /** Deep water, all with the same surface. */ sea?: number; water?: Rect[]; /** Floor that throws you back. */ bounce?: Rect[] }
+/** Things at the zoo that would eat you. */
+export type Beast = 'lion' | 'tiger' | 'bear' | 'croc';
+/** Somewhere they live, with a rail round it. `y`: the floor; `lip`: how high the ground is on each side; `den`: where they go in; `wade`: past here it's water; `meat`: where the bucket is. */
+export interface Pen { k: Beast; n: number; x0: number; x1: number; y: number; lip: [number, number]; den: number; wade?: [number, number]; meat: Spot }
+/** Something that can be let out: where the pen is, how high, and where the gate is. */
+export interface Hutch { x0: number; x1: number; y: number; top: number; gate: number }
+/** Everything that lives here. `glass`: bits of floor you can see through. */
+export interface Zoo { pens: Pen[]; glass: number[]; goat: Hutch; apes?: Hutch & { n: number }; birds?: { x0: number; x1: number; y: number; n: number }; /** To look at, from behind a fence. */ big: { k: 'elephant' | 'giraffe' | 'zebra' | 'penguin'; x0: number; x1: number; y: number }[] }
+export interface Outdoors { zoo?: Zoo; ships?: Ship[]; rides?: Ride[]; rail?: Rail; road?: Road; /** It's walking. */ mech?: Mech; crane?: Crane; wheel?: Wheel; /** Deep water, all with the same surface. */ sea?: number; water?: Rect[]; /** Floor that throws you back. */ bounce?: Rect[] }
 export interface Level {
   /** Generated buildings carry these; the hand-made ones are looked up by id. */
   /** Every officer who might turn up, by the car at x. `here`: already outside when you arrive. */
@@ -68,7 +76,7 @@ export interface Level {
 
 // Metres. y grows downwards; a floor's y is the surface you stand on.
 /** Rooms with no walls to them. */
-export const OPEN = new Set(['raw', 'deck', 'yard', 'midway', 'wagon']);
+export const OPEN = new Set(['raw', 'deck', 'yard', 'midway', 'wagon', 'park']);
 /** Where the lights hang in a room. */
 export const lamps = (r: { x0: number; x1: number }): number[] => { const W = r.x1 - r.x0, n = Math.max(1, Math.round(W / 4.4)); return Array.from({ length: n }, (_, k) => r.x0 + (W * (k + 0.5)) / n); };
 /** Has it got walls and a ceiling? */

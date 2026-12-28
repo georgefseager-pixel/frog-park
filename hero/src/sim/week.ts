@@ -47,7 +47,7 @@ export function meanwhile(l: Pick<Level, 'goal' | 'place' | 'name'>, used: strin
 const SICK: Story[] = [['Hero takes day off', 'Crime does not'], ['No sign of hero', 'Pharmacy reports large sale of bandages'], ['Hero “resting”, says someone', 'City had a bad night']];
 export const rested = (r: Run): Story => SICK[r.done.filter((d) => d.rest).length % SICK.length];
 /** How it ended. */
-export type Cause = 'tunnel' | 'road' | 'load' | 'shot' | 'police' | 'bomb' | 'crash' | 'fall' | 'foe' | 'taker' | 'tail';
+export type Cause = 'tunnel' | 'road' | 'load' | 'shot' | 'police' | 'bomb' | 'crash' | 'fall' | 'foe' | 'taker' | 'tail' | 'pen';
 /** Complications make for a better death. */
 const DIED_OF: Record<WoeId, Story> = {
   blind: ['Hero didn\u2019t see it coming', 'Or the two sofas before that'], amnesia: ['Nobody knows who hero was', 'He\u2019d been asking all week'], thin: ['Hero killed by one bullet', 'They\u2019d brought a whole box'],
@@ -63,6 +63,7 @@ export function obituary(r: Run, why: Cause, had: string[] = []): Story {
   if (why === 'crash') l.push(['Hero misses his stop', 'It was the last one'], ['Hero was still aboard', 'Robot had been asked to slow down']);
   if (why === 'tunnel') l.push(['Hero meets tunnel', 'The tunnel was there first'], ['Hero dies on roof of train', 'Railway: “There were seats”']);
   if (why === 'road') l.push(['Hero found on hard shoulder', 'And some of the middle lane'], ['Hero dies on motorway', 'One lane closed. Delays expected'], ['Man in cape hits road', 'Lorry driver: “I thought I’d dropped something”']);
+  if (why === 'pen') l.push(['Hero eaten at zoo', 'There was a sign'], ['Zoo animals refuse breakfast', 'Police would like the cape back'], ['Hero found in enclosure', 'Some of him, anyway']);
   if (why === 'load') l.push(['Hero flattened at building site', 'Hard hats were provided'], ['Ton of bricks lands on hero', 'He had just let go of it']);
   if (why === 'fall') l.push(fly ? ['Flying man falls', 'He knew how, say friends. He just didn’t'] : ['Hero jumps, building shorter than expected', 'Pavement unhurt'], ['Gravity stops hero', 'It had been trying all week']);
   if (why === 'police') l.push(b === 2 ? ['Police shoot city’s favourite', 'Station gets a lot of angry cake'] : ['Police shoot hero', 'Resisting arrest, says the report'], ...(n > 3 ? [['Officers end week-long hunt', 'He was in a cape. It took a week'] as Story] : []));

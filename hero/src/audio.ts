@@ -235,6 +235,23 @@ export class Sound {
       case 'twinkle': this.o('sine', 2600, 2600, 0.5, 0.12); this.o('sine', 3900, 3900, 0.35, 0.07, 0.07); break;
       case 'upup': this.o('sine', 420, 2300, 0.55, 0.2); break;
       case 'bell': this.o('sine', 1318, 1310, 0.7, 0.3, 0.35); this.o('sine', 1046, 1040, 0.9, 0.3, 0.7); break;
+      // the zoo
+      case 'growl': if (v) { this.n(0.7, 'bandpass', 700, 420, 0.5, 1.6); this.n(0.5, 'highpass', 2600, 1700, 0.12, 1, 0.05); this.o('sine', 58, 44, 0.7, 0.5); } else { this.o('sawtooth', 96, 66, 0.75, 0.3); this.o('sawtooth', 61, 47, 0.8, 0.3, 0.03); for (let i = 0; i < 9; i++) this.n(0.05, 'lowpass', 900 - i * 40, 260, 0.34, 1, i * 0.075); } break;
+      case 'sprang': this.o('sawtooth', 150, 210, 0.16, 0.24); this.o('sawtooth', 205, 92, 0.34, 0.26, 0.12); this.n(0.3, 'bandpass', 500, 2100, 0.4); break;
+      case 'chomped': this.n(0.06, 'highpass', 1700, 800, 0.8); this.n(0.12, 'lowpass', 1500, 160, 0.9, 1, 0.01); this.o('sine', 140, 40, 0.24, 0.85); [0.16, 0.3, 0.43].forEach((t) => { this.n(0.1, 'bandpass', 900, 380, 0.45, 1.4, t); this.o('sawtooth', 88, 62, 0.13, 0.2, t); }); break;
+      case 'jaws': this.n(0.04, 'highpass', 1900, 900, 0.9); this.o('triangle', 420, 90, 0.09, 0.6); this.o('sine', 110, 36, 0.25, 0.8); this.n(0.7, 'lowpass', 1900, 300, 0.6, 1, 0.05); break;
+      case 'pawed': this.n(0.12, 'lowpass', 520, 120, 0.5); this.o('sine', 86, 40, 0.14, 0.4); break;
+      case 'winded': this.o('sine', 150, 46, 0.2, 0.8); this.n(0.4, 'bandpass', 640, 260, 0.5, 1.3, 0.04); this.o('sawtooth', 190, 80, 0.3, 0.16, 0.06); break;
+      case 'sunk': for (let i = 0; i < 6; i++) this.o('sine', 210 + (i % 3) * 70, 420 + (i % 3) * 90, 0.08, 0.2, i * 0.12 + r * 0.04); this.n(0.5, 'lowpass', 700, 200, 0.3); break;
+      case 'denned': for (const t of [0, 0.26, 0.5]) { this.n(0.11, 'bandpass', 1000, 420, 0.24, 1.6, t); this.n(0.03, 'highpass', 2300, 1500, 0.16, 1, t + 0.06); } break;
+      case 'cowed': this.o('triangle', 520, 330, 0.24, 0.16); this.o('triangle', 480, 290, 0.3, 0.14, 0.28); break;
+      case 'nosed': for (const t of [0, 0.15, 0.33]) this.n(0.1, 'bandpass', 700, 1500, 0.3, 2, t); break;
+      case 'curled': this.n(0.6, 'bandpass', 380, 240, 0.26, 1.2); break;
+      case 'flock': for (let i = 0; i < 9; i++) { const t = i * 0.085 + r * 0.05, f = 430 + ((i * 97) % 260); this.o('sawtooth', f, f * 1.3, 0.06, 0.13, t); this.o('sawtooth', f * 1.3, f * 0.8, 0.09, 0.12, t + 0.06); } for (let i = 0; i < 10; i++) this.n(0.06, 'lowpass', 1100, 380, 0.34, 1, 0.05 + i * 0.09); break;
+      case 'snatched': this.n(0.09, 'bandpass', 900, 2600, 0.4); for (let i = 0; i < 5; i++) this.o('triangle', 760 + (i % 2) * 260, 1080 + (i % 2) * 200, 0.055, 0.2, 0.05 + i * 0.07); break;
+      case 'fedthem': this.o('triangle', 640, 520, 0.09, 0.2); this.n(0.12, 'lowpass', 900, 200, 0.5, 1, 0.22); this.n(0.16, 'lowpass', 700, 160, 0.6, 1, 0.38); break;
+      case 'gateopen': this.o('sawtooth', 340, 520, 0.16, 0.06); this.o('sawtooth', 500, 390, 0.22, 0.06, 0.15); this.n(0.06, 'bandpass', 1500, 700, 0.5, 1.4, 0.38); [0, 0.1, 0.2, 0.3].forEach((t, i) => this.o('sawtooth', 430 - i * 12 + (i % 2) * 40, 390 - i * 12 + (i % 2) * 36, 0.13, 0.15, 0.5 + t)); break;
+      case 'cageopen': [520, 905, 1370].forEach((q, i) => this.o('triangle', q, q * 0.97, 0.32 - i * 0.07, 0.2 / (i + 1))); this.n(0.08, 'bandpass', 1900, 700, 0.5); for (let i = 0; i < 8; i++) this.o('triangle', 620 + ((i * 131) % 420), 980 + ((i * 89) % 380), 0.07, 0.17, 0.16 + i * 0.075); break;
       case 'huff': this.n(1.1, 'bandpass', 250, 1600, 1, 0.8); this.n(0.9, 'lowpass', 900, 200, 0.7, 1, 0.3); break;
       case 'herd': case 'mount': [0, 0.1, 0.2, 0.3, 0.4].forEach((t, i) => this.o('sawtooth', 415 - i * 14 + (i % 2) * 46, 372 - i * 14 + (i % 2) * 40, 0.13, 0.15, t)); break;
       case 'paw': for (let i = 0; i < 3; i++) this.n(0.09, 'bandpass', 900, 380, 0.34, 2, i * 0.17); break;

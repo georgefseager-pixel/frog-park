@@ -1,6 +1,7 @@
 import { breakPane, clear, down, fair as fine, free, fx, goTo, letGo, move, noise, openDoor, ram, say, toAir, under, type Guard, type Walker, type World } from './sim';
 import { T } from './tuning';
 import { along } from './level';
+import { wet } from './place';
 /** A goat. It goes for anything that moves, and it isn't on anybody's side. */
 export interface Goat extends Walker { st: 'look' | 'walk' | 'paw' | 'run' | 'daze' | 'lie'; /** How many more times it can be bothered. */ n: number; /** Who it's got its eye on. -1 is you. */ eye: number; /** Seconds since anything caught its eye. */ dull: number }
 const DT = 1 / 60;
@@ -48,7 +49,7 @@ export function stepGoats(w: World) {
     if (m.wall && q.st === 'run') { const i = m.hit; if (i?.kind === 'd') { openDoor(w, i.id, q.f, 8); q.vx = v * 0.8; } else if (i?.kind === 'p') { breakPane(w, i.id, q.x, q.y - 0.6, v, 0); q.vx = v * 0.8; } else { fx(w, 'bonk', q.x + q.f * 0.6, q.y - 0.8, q.f); noise(w, q.x, q.y, 8, 'thud'); q.vx = -q.f * 1.5; spent(q, 'daze'); } }
     if (m.floor && fell > 7) { fx(w, 'thump', q.x, q.y); noise(w, q.x, q.y, 6, 'thud'); const g = w.guards.find((p) => fair(w, p) && Math.abs(p.x - q.x) < 0.7 && Math.abs(p.y - q.y) < 0.7); if (g) ram(w, g, q.f * 4, -3); } // goats land on their feet, and on other people's
   }
-  const sea = w.lv.out?.sea; if (w.goats.some((q) => q.y > (sea === undefined ? w.lv.bounds.y1 + 3 : sea + 0.7))) w.goats = w.goats.filter((q) => { const out = q.y > (sea === undefined ? w.lv.bounds.y1 + 3 : sea + 0.7); if (out && sea !== undefined) fx(w, 'splash', q.x, sea, 8); return !out; });
+  const sea = w.lv.out?.sea; const lost = (q: Goat) => q.y > w.lv.bounds.y1 + 3 || (sea !== undefined && q.y > sea + 0.7 && (!w.zoo || wet(w, q.x, q.y - 0.4))); if (w.goats.some(lost)) w.goats = w.goats.filter((q) => { const out = lost(q); if (out && sea !== undefined) fx(w, 'splash', q.x, sea, 8); return !out; });
 }
 /** It won't stand for that for long. */
 export const rideable = (w: World, q: Goat) => q.st !== 'lie' && q.st !== 'run' && q.stair < 0 && Math.abs(q.x - w.hero.x) < 1.25 && Math.abs(q.y - w.hero.y) < 0.6;

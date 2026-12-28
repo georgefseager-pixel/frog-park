@@ -286,6 +286,13 @@ export const HERE: Record<string, Four[]> = {
     ['Did you read the little signs?', 'Which ones?', 'Any of them.', 'I’ve missed the whole thing.'],
     ['There’s a gift shop.', 'Is it open?', 'It could be.', 'They do a nice pencil.'],
   ],
+  zoo: [
+    ['Have you seen the size of those teeth?', 'I’ve seen them, yeah.', 'And you’re standing here?', '…I’ll stand further back.'],
+    ['What’s your favourite animal?', 'Otters.', 'They hold hands when they sleep.', '…I need a minute.'],
+    ['Did you read the sign?', 'Don’t feed the animals.', 'And what are you made of?', '…Oh. Yeah. Right.'],
+    ['When were they last fed?', 'Who?', 'All of them.', 'I’ll wait in the gift shop.'],
+    ['Have you got a ticket?', 'We came over the wall.', 'It’s two for one tonight.', '…Is it? I’ll ring my sister.'],
+  ],
   docks: [
     ['What’s that smell?', 'It’s the fish.', 'It’s you.', '…It is me.'],
     ['Can you swim?', 'No.', 'You work on a dock.', '…I hadn’t joined that up.'],
