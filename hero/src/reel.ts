@@ -1,4 +1,5 @@
 import { H, type Pane } from './sim/level';
+import { running } from './sim/courier';
 import { FOES } from './sim/foes';
 import { down, roomAt, upright, type Guard, type World } from './sim/sim';
 import { PAIRS, UPS } from './sim/ups';
@@ -30,7 +31,7 @@ const DEAR: Record<string, [number, string]> = {
   servers: [48, 'Have you tried turning it off?'], van: [58, 'It was a rental'], ambulance: [66, 'Somebody call an ambulance'], scanner: [60, 'Results in six weeks'], dj: [50, 'Any requests?'], disco: [54, 'Mind your heads'], cannon: [56, 'The big finish'], engine: [52, 'We apologise for the delay'], forklift: [48, 'He had a licence for that'], bar: [40, 'Last orders'], barrels: [44, 'No smoking'], trophy: [34, 'Oh deer'],
 };
 export class Scout {
-  beats: Beat[] = []; private was: { st: Guard['st']; aim: number; t: number; top: number; fight: boolean }[] = []; private glass: { n: number; x: number; y: number }[] = []; private falls: { n: number; x: number; y: number }[] = []; /** What's been broken lately, and what it cost. */ private mess: { n: number; cost: number }[] = []; private wall = -999; private box = -999; private tumbling = false; private top = 0;
+  beats: Beat[] = []; /** Was he running for it a moment ago? */ private ran = false; private was: { st: Guard['st']; aim: number; t: number; top: number; fight: boolean }[] = []; private glass: { n: number; x: number; y: number }[] = []; private falls: { n: number; x: number; y: number }[] = []; /** What's been broken lately, and what it cost. */ private mess: { n: number; cost: number }[] = []; private wall = -999; private box = -999; private tumbling = false; private top = 0;
   /** Whoever's in the air because of you: since when, and from where. */ private flying: ({ n: number; x: number; y: number } | null)[] = []; /** Things worth slowing down for that aren't worth a caption. */ private marks: Hit[] = []; /** Every time his feet left the ground on purpose. */ private leaps: number[] = []; private f = 1;
   private add(n: number, v: number, kind: string, line: string, x: number, y: number, who?: number) { this.beats.push({ n, v, kind, line, x, y, f: this.f, ...(who === undefined ? {} : { who }) }); }
   /** Call once a tick, straight after the step. `n` counts ticks from the start of the recording. */
@@ -59,6 +60,7 @@ export class Scout {
       if (e.name === 'smash') { this.wall = n; add(30, 'smash', 'That was a wall', e.x, e.y); }
       if (e.name === 'boom') this.box = n;
       if (e.name === 'toppled') { const n = w.guards.filter((q) => q.st === 'stun' && w.siege?.men[q.id]?.way === e.g && q.t > 1.2).length; if (n) add(58 + n * 10, 'topple', n > 1 ? 'Both of them were on it' : 'He was still on it', e.x, e.y); }
+      if (e.name === 'casedrop' && this.ran && g) { const d = Math.abs(g.x - w.lv.parcel!.car.x) + Math.abs(g.y); add(d < 9 ? 88 : 70, 'caught', d < 9 ? 'He could nearly touch the car' : 'And where are you going?', e.x, e.y - 0.5, e.g); } if (e.name === 'rescued') add(66, 'rescued', 'Better late than never', e.x, e.y);
       if (e.name === 'crush') add(56, 'fall', 'It\u2019s a long way down', e.x, e.y, e.g);
       if (e.name === 'road') add(56, 'fall', 'Mind the traffic', e.x, e.y, e.g);
       if (e.name === 'shatter') add(50, 'ice', 'Into a hundred pieces', e.x, e.y);
@@ -71,7 +73,7 @@ export class Scout {
       if (e.name === 'death') add(1000, 'death', w.boom ? 'He nearly made it' : 'Could have gone better', e.x, e.y - 0.8);
     }
     if (h.tumble > 0 && !this.tumbling) add(54, 'stairs', 'Mind the stairs'); this.tumbling = h.tumble > 0;
-    w.guards.forEach((g, i) => {
+    this.ran = running(w); w.guards.forEach((g, i) => {
       const b = this.was[i]; if (b && !g.cop && !down({ st: b.st } as Guard) && down(g) && b.st !== 'away') {
         const x = g.x, y = g.y - 0.7; this.falls = [...this.falls.filter((q) => n - q.n < 90), { n, x, y }]; const c = this.falls.length;
         if (g.boss && w.lv.goal?.v && w.guards.every((q) => !q.boss || down(q))) add(95, 'villain', `Goodnight, ${FOES[w.lv.goal.v].name}`, x, y, i);

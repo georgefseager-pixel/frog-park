@@ -12,9 +12,9 @@ import type { Lent } from './pairs';
 import { S } from './scale';
 import { Motor } from './vehicles';
 /** The van, the ladders and what the witness has to say about it. What any of it does is in the sim. */
-export const ASSAULT = new Set(['raise', 'propped', 'toppled', 'dropped', 'pickup', 'van', 'raid', 'found', 'nicked', 'told', 'comeon', 'refuse', 'gotthem', 'bolted', 'clear', 'burst']);
+export const ASSAULT = new Set(['raise', 'propped', 'toppled', 'dropped', 'pickup', 'van', 'raid', 'found', 'nicked', 'told', 'comeon', 'refuse', 'gotthem', 'bolted', 'clear', 'burst', 'rescued']);
 const SAYS: Record<string, string[]> = {
-  told: ['Here?', 'Behind this?', 'How long for?'], comeon: ['Coming.', 'Right behind you.', 'Wait for me.'], refuse: ['I\u2019m not going out there.', 'Out there? That\u2019s where they are.', 'I\u2019ll wait here.'], nicked: ['They\u2019ve shot me!', 'I\u2019m bleeding!'], clear: ['Is that all of them?', 'Is it over?', 'Can I go home now?'], first: ['Is that them?', 'They\u2019re here!', 'Oh no.'],
+  told: ['Here?', 'Behind this?', 'How long for?'], comeon: ['Coming.', 'Right behind you.', 'Wait for me.'], refuse: ['I\u2019m not going out there.', 'Out there? That\u2019s where they are.', 'I\u2019ll wait here.'], nicked: ['They\u2019ve shot me!', 'I\u2019m bleeding!'], rescued: ['Is that the police?', 'It took them long enough.', 'In here! We\u2019re in here!'], clear: ['Is that all of them?', 'Is it over?', 'Can I go home now?'], first: ['Is that them?', 'They\u2019re here!', 'Oh no.'],
   loved: ['You came!', 'Thank God. It\u2019s you.'], feared: ['Are you here for me?', 'Please don\u2019t hurt me.'], new: ['Who are you?', 'Did the police send you?'],
 };
 const VANS: [number, number][] = [[0x39415c, 0x272d42], [0x6b3a3f, 0x4a272b], [0x3f5a50, 0x2b3f38], [0x7d7666, 0x585246]];
@@ -44,7 +44,7 @@ export class Assault {
     if (n === 'bolted') o.bits('spark', 4, x, y, 0, -1, 1.6, 0.03, 0.25);
     if (n === 'nicked') o.bits('wet', 1, x, y, v * 2, -1, 0.5, 0.01, 0.1);
     if (n === 'raid' && v === 0) this.speak('first', t);
-    if (n === 'clear' && w.hostages[0].st !== 'dead') this.speak('clear', t);
+    if (n === 'clear' && w.hostages[0].st !== 'dead' && !w.siege?.safe) this.speak('clear', t);
     if (n in SAYS && n !== 'clear') this.speak(n, t);
   }
   /** Vans in the street, ladders on the wall, bars across the doors. Behind everybody. `P`: how much of the clock's running. */
