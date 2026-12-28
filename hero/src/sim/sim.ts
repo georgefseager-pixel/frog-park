@@ -1498,7 +1498,7 @@ export function use(w: World, kind: TargetKind, id: number) {
 
 export function lightsOut(w: World, room: number, spooky = false) {
   const r = w.lv.rooms[room]; let asked = false;
-  for (const g of w.guards) if ((g.st === 'calm' || g.st === 'curious') && roomAt(w.lv, g.x, g.y - 0.8) === room) {
+  for (const g of w.guards) if ((g.st === 'calm' || g.st === 'curious') && roomAt(w.lv, g.x, g.y - 0.8) === room && !dozing(w, g)) {
     g.job = 'light'; g.jobId = room; g.st = 'curious'; g.t = 0; g.tx = r.sw; g.ty = r.y1; g.urge = 0; g.delay = 0.8;
     if (!asked) say(w, g, spooky ? ['Not funny.', 'Is it him?', 'Kevin?', 'I want to go home.', 'Who did that?'][g.id % 5] : g.wary ? 'Lights again?' : 'Lights?'); g.wary = Math.max(g.wary, 0.5); asked = true;
   }

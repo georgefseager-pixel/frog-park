@@ -394,6 +394,8 @@ export class Sound {
       case 'ladderdown': this.n(0.05, 'bandpass', 1500, 900, 0.3, 2); this.o('triangle', 560, 510, 0.16, 0.1); break; case 'pickup': this.o('triangle', 610, 700, 0.07, 0.07); break;
       case 'bolted': this.n(0.05, 'bandpass', 1500, 2100, 0.3, 4); this.n(0.03, 'highpass', 2100, 1400, 0.5, 1, 0.12); this.o('square', 190, 120, 0.05, 0.14, 0.12); break;
       case 'ringing': for (let k = 0; k < 2; k++) [880, 1109, 1319, 1109].forEach((q, i) => this.o('square', q, q, 0.07, 0.035, k * 0.42 + i * 0.085)); break;
+      case 'retch': this.o('sawtooth', 150, 82, 0.34, 0.1); this.n(0.32, 'bandpass', 520, 260, 0.26, 3); this.n(0.4, 'lowpass', 1300, 500, 0.2, 1, 0.3); break;
+      case 'reeled': for (let k = 0; k < 9; k++) this.n(0.012, 'highpass', 3200, 2800, 0.12, 1, k * 0.05); this.n(0.3, 'lowpass', 1500, 400, 0.2, 1, 0.1); break;
       case 'brewed': this.n(0.02, 'highpass', 2600, 1800, 0.25); this.n(0.7, 'bandpass', 900, 1700, 0.09, 2, 0.05); break;
       case 'casedown': this.n(0.05, 'lowpass', 700, 220, 0.4); this.o('sine', 150, 80, 0.08, 0.25); this.n(0.02, 'highpass', 3200, 2600, 0.12, 1, 0.03); break;
       case 'caseup': this.n(0.03, 'bandpass', 2400, 1700, 0.25, 4); this.n(0.12, 'bandpass', 700, 1200, 0.15, 1.5, 0.03); break;

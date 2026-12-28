@@ -22,7 +22,7 @@ describe('snipers', () => {
     // how far off the first thing he's pointing at is, if it's what he's standing on
     const floor = (w: World) => w.guards.filter((g) => g.kind === 'snipe' && ['calm', 'curious', 'search', 'fight'].includes(g.st) && !g.moving && g.scan > 0.35).filter((g) => { const x = g.x + (g.f * 1.45) / Math.tan(g.scan); return !clear(w, g.x, g.y - 1.45, x, g.y + 0.05) && Math.abs(x - g.x) < 3 && clear(w, g.x, g.y - 1.45, g.x + (x - g.x) * 0.93, g.y - 0.1); });
     for (const k of codes) for (const how of ['calm', 'noise', 'lost', 'under']) {
-      const w = newWorld(twist(generate(k), ['snipe'])), l = w.guards.filter((g) => g.kind === 'snipe'); w.guards = w.guards.filter((g) => g.kind === 'snipe'); w.guards.forEach((g, i) => (g.id = i)); w.hero.hid = 99; seen += l.length; run(w, 0.2);
+      const w = newWorld({ ...twist(generate(k), ['snipe']), rota: undefined, meets: undefined }), l = w.guards.filter((g) => g.kind === 'snipe'); w.guards = w.guards.filter((g) => g.kind === 'snipe'); w.guards.forEach((g, i) => (g.id = i)); w.hero.hid = 99; seen += l.length; run(w, 0.2);
       for (const g of l) { if (how === 'noise') Object.assign(g, { st: 'curious', t: 0, tx: g.x, ty: g.y }); if (how === 'lost') Object.assign(g, { st: 'search', t: 0, tx: g.x + 0.2, ty: g.y }); if (how === 'under') Object.assign(g, { st: 'search', t: 0, tx: g.x - 0.4, ty: g.y + 6 }); }
       let on = 0, n = 0; for (let i = 0; i < 60 * (how === 'calm' ? 14 : 5); i++) { step(w, N); w.hero.hid = 99; n++; on += floor(w).length ? 1 : 0; } if (on / n > 0.04) bad.push(`${k} ${how} ${(on / n).toFixed(2)}`);
     }

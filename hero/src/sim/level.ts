@@ -29,11 +29,11 @@ export interface Breach { k: 'door' | 'ladder' | 'plank'; side: number; x0: numb
 /** Somebody they'd rather didn't talk, the ways they can get at them, and who comes when. `quiet`: seconds before the first of them. */
 export interface Siege { who: string; /** What they saw, in a sentence. */ why: string; at: Spot; ways: Breach[]; waves: { way: number; men: number[] }[][]; quiet: number }
 /** What one of them does with his day, if he doesn't just walk up and down. */
-export type Habit = 'rounds' | 'smoke' | 'phone' | 'telly' | 'nap' | 'chat' | 'cards' | 'tea' | 'door';
+export type Habit = 'rounds' | 'smoke' | 'phone' | 'telly' | 'nap' | 'chat' | 'cards' | 'tea' | 'door' | 'fish' | 'feed' | 'sick';
 /** Somewhere to stand, and which way to look. */
 export interface Stop { x: number; y: number; f: number }
 /** `stops`: where he goes, in order; for a man who's one of a pair or more, where he'd look round if the others went missing. `pane`: the window he smokes at. `set`: which of the arrangements below he's part of. */
-export interface Rota { k: Habit; stops: Stop[]; pane?: number; set?: number }
+export interface Rota { k: Habit; stops: Stop[]; pane?: number; set?: number; /** Which animals, for each stop. */ pens?: number[] }
 /** Something two or more of them do together. `at`: where each of them stands or sits; `every`: seconds between; `wait`: how long before somebody wonders where somebody is. */
 export interface Meet { k: 'chat' | 'cards' | 'tea' | 'door'; men: number[]; x: number; y: number; at: Stop[]; first: number; every: number; wait: number }
 export interface Goal { k: GoalKind; what: string; boss?: number; /** Which villain, and where the other one is if there are two. */ v?: FoeId; two?: number; /** For a Pacifist: from this item on, they're evidence, and finding it all will do instead. */ proof?: number; /** Seconds before it gets there. */ secs?: number }

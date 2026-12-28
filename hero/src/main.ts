@@ -233,7 +233,7 @@ const TRICK: Record<string, string> = { rewound: 'He went back. <b>Hit him again
 const beat = new Beat(); let thumpAt = 0;
 /** Somebody's come down on the floor, or into a wall. */
 /** Things they do all day long, which you only hear if you're near. */
-const AFAR = new Set(['door', 'slide', 'ringing', 'brewed']);
+const AFAR = new Set(['door', 'slide', 'ringing', 'brewed', 'retch', 'reeled', 'fedthem']);
 const heard = (v: number, wall: boolean) => { if (mode === 'title' || mode === 'scene') return; if (performance.now() - thumpAt > 160) snd.play(wall ? 'bodywall' : 'body', v); if (v > 6) { beat.hit(Math.min(0.055, v * 0.0042), 0.6, 0.12); buzz(Math.min(50, v * 3)); } };
 /** He hit somebody while everything was stopped, and it's only just got there. */
 const landed = (e: { x: number; y: number; name: string; v?: number }) => { if (mode === 'title' || mode === 'scene') return; snd.play(e.name, e.v); beat.hit(e.name === 'punch' ? 0.03 : 0.05, 0.4, 0.12); buzz(45); };

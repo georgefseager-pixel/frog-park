@@ -1,5 +1,5 @@
 import { clamp } from './geom';
-import type { Level, Meet, Spot, Stop } from './level';
+import type { Habit, Level, Meet, Rota, Spot, Stop } from './level';
 import { T } from './tuning';
 import { boarded, clear, DT, down, fx, goTo, roomAt, say, spanOf, upright, type Guard, type World } from './sim';
 
@@ -13,14 +13,14 @@ export const gather0 = (l: Level): Gather[] => (l.meets ?? []).map((m) => ({ on:
 /** The first man on the door is already standing there. */
 export function clockOn(w: World) {
   for (const m of w.lv.meets ?? []) if (m.k === 'door') { const g = w.guards[m.men[0]], q = m.at[0]; g.x = g.px = q.x; g.y = g.py = g.top = q.y; g.f = q.f; }
-  w.lv.rota?.forEach((q, i) => { const S = w.shift[i], g = w.guards[i]; if (!q) return; S.t = q.k === 'smoke' ? 4 + ((i * 7) % 5) * 1.6 : q.k === 'phone' ? 14 : 0; if (q.k === 'telly' && w.lights.every((o) => !o)) S.n = 1; if (q.k === 'rounds') g.waitT = 0.6 + (i % 3) * 0.8; }); // no power, no telly
+  w.lv.rota?.forEach((q, i) => { const S = w.shift[i], g = w.guards[i]; if (!q) return; S.t = q.k === 'smoke' || q.k === 'sick' || q.k === 'feed' ? 4 + ((i * 7) % 5) * 1.6 : q.k === 'phone' ? 14 : 0; if (q.k === 'telly' && w.lights.every((o) => !o)) S.n = 1; if (q.k === 'rounds') g.waitT = 0.6 + (i % 3) * 0.8; }); // no power, no telly
 }
 const rota = (w: World, g: Guard) => { const S = w.shift[g.id]; return S && !S.off ? w.lv.rota![g.id] : undefined; };
 /** What anybody looking at him would say he was doing. */
-export type Doing = 'smoke' | 'phone' | 'telly' | 'nap' | 'chat' | 'cards' | 'brew' | 'mug' | 'tea' | 'door' | 'wait';
+export type Doing = 'fish' | 'feed' | 'sick' | 'smoke' | 'phone' | 'telly' | 'nap' | 'chat' | 'cards' | 'brew' | 'mug' | 'tea' | 'door' | 'wait';
 export function doing(w: World, g: Guard): Doing | null {
   const S = w.shift[g.id], R = rota(w, g); if (!S || !R || g.st !== 'calm' || g.stair >= 0 || S.miss >= 0 || S.hunt || S.last < w.tick - 2) return null;
-  if (R.k === 'phone') return S.ph === 0 ? 'phone' : null; if (R.k === 'telly' || R.k === 'nap') return S.ph === 2 ? (R.k === 'nap' || S.n ? 'nap' : 'telly') : null; if (R.k === 'smoke') return S.ph === 2 ? 'smoke' : null; if (R.set === undefined) return null;
+  if (R.k === 'phone') return S.ph === 0 ? 'phone' : null; if (R.k === 'telly' || R.k === 'nap') return S.ph === 2 ? (R.k === 'nap' || S.n ? 'nap' : 'telly') : null; if (R.k === 'smoke' || R.k === 'fish' || R.k === 'feed' || R.k === 'sick') return S.ph === 2 ? R.k : null; if (R.set === undefined) return null;
   const m = w.meets[R.set], M = w.lv.meets![R.set], k = M.men.indexOf(g.id);
   if (M.k === 'chat') return m.on === 2 && !g.moving ? 'chat' : m.on === 1 && S.ph === 1 && !g.moving ? 'wait' : null; if (M.k === 'cards') return S.ph === 1 ? 'cards' : null; if (M.k === 'door') return S.ph === 1 && !g.moving ? 'door' : null;
   if (k === 0) return m.on === 1 && S.ph === 1 ? 'brew' : m.on === 2 ? 'mug' : m.on === 3 && m.t < 0.7 ? 'mug' : m.on === 3 ? 'chat' : null; return m.on === 3 ? (m.t < 0.7 ? 'chat' : 'tea') : m.on === 0 && m.n > 0 && m.t > M.every - 7 ? 'tea' : null;
@@ -28,9 +28,9 @@ export function doing(w: World, g: Guard): Doing | null {
 /** Dead to the world. */
 export const dozing = (w: World, g: Guard) => !!w.shift[g.id] && doing(w, g) === 'nap';
 /** How far away a noise seems, to a man with something else going on. */
-export const muffled = (w: World, g: Guard): number => { const d = w.shift[g.id] ? doing(w, g) : null; return d === 'nap' ? 2.4 : d === 'phone' || d === 'telly' ? 1.8 : d === 'chat' || d === 'cards' ? 1.3 : 1; };
+export const muffled = (w: World, g: Guard): number => { const d = w.shift[g.id] ? doing(w, g) : null; return d === 'nap' ? 2.4 : d === 'phone' || d === 'telly' ? 1.8 : d === 'chat' || d === 'cards' || d === 'sick' ? 1.3 : 1; };
 /** How long it takes him to notice what's in front of him, for the same reason. */
-export const absent = (w: World, g: Guard): number => { const d = w.shift[g.id] ? doing(w, g) : null; return d === 'phone' || d === 'telly' || d === 'cards' ? 1.8 : d === 'chat' || d === 'smoke' || d === 'tea' ? 1.4 : 1; };
+export const absent = (w: World, g: Guard): number => { const d = w.shift[g.id] ? doing(w, g) : null; return d === 'phone' || d === 'telly' || d === 'cards' || d === 'sick' ? 1.8 : d === 'chat' || d === 'smoke' || d === 'tea' || d === 'fish' || d === 'feed' ? 1.4 : 1; };
 /** That's the end of that. Nobody goes back to a game of cards. */
 export function knockOff(w: World, g: Guard) { const S = w.shift[g.id]; if (!S) return; S.off = true; const R = w.lv.rota![g.id]; if (R?.set !== undefined && w.meets[R.set].on !== OVER && w.lv.meets![R.set].men.filter((i) => !w.shift[i].off && upright(w.guards[i])).length < 2) w.meets[R.set].on = OVER; }
 /** This is his bit of floor from now on. */
@@ -60,7 +60,7 @@ function walk(w: World, g: Guard, q: Spot, speed = T.guardWalk, r = 0.12): boole
 /** The things they do together. Once a tick, before any of them moves. */
 export function stepMeets(w: World) {
   w.meets.forEach((m, i) => {
-    if (m.on === OVER) return; const M = w.lv.meets![i], men = M.men.map((k) => w.guards[k]), S = (g: Guard) => w.shift[g.id], ready = men.filter((g) => about(w, g));
+    if (m.on === OVER) return; const M = w.lv.meets![i], men = M.men.map((k) => w.guards[k]); if (men.some((g) => !g)) return; const S = (g: Guard) => w.shift[g.id], ready = men.filter((g) => about(w, g));
     if (men.some((g) => down(g) && g.found) || men.every((g) => !upright(g) || S(g).off || S(g).hunt)) { m.on = OVER; return; } if (!ready.length || men.some((g) => S(g).miss >= 0)) return;
     if (M.k === 'chat') {
       if (m.on === 0) { if ((m.t -= DT) <= 0) begin(w, m, men, 1); return; } m.t += DT;
@@ -88,10 +88,10 @@ function begin(w: World, m: Gather, men: Guard[], on: number) { m.on = on; m.t =
 
 /** A calm man getting on with his day. False if all there is to it at the moment is walking up and down. */
 export function routine(w: World, g: Guard): boolean {
-  const S = w.shift[g.id], R = rota(w, g); if (!S || !R) return false; const cut = S.last < w.tick - 2; S.last = w.tick; if (cut) { S.w = 0; if (R.k === 'nap' && S.ph === 2) { S.ph = 1; S.t = 11; } else if (R.k === 'telly') S.ph = 0; if (R.k === 'smoke' && S.ph === 2) S.ph = 1; }
+  const S = w.shift[g.id], R = rota(w, g); if (!S || !R) return false; const cut = S.last < w.tick - 2; S.last = w.tick; if (cut) { S.w = 0; if (R.k === 'nap' && S.ph === 2) { S.ph = 1; S.t = 11; } else if (R.k === 'telly') S.ph = 0; if (AWAY[R.k] && S.ph === 2) S.ph = 1; }
   if (S.miss >= 0) return looking(w, g, S); if (S.hunt || R.k === 'rounds') return walksRound(w, g, S, R.stops);
   if (R.set !== undefined) return together(w, g, S, R.set);
-  if (R.k === 'smoke') return smokes(w, g, S, R.stops[0], R.pane); if (R.k === 'phone') return natters(w, g, S); return sits(w, g, S, R.stops[0], R.k === 'nap' || S.n > 0);
+  const A = AWAY[R.k]; if (A) return smokes(w, g, S, R, A); if (R.k === 'phone') return natters(w, g, S); return sits(w, g, S, R.stops[0], R.k === 'nap' || S.n > 0);
 }
 /** One room after another. A good look both ways in each. */
 function walksRound(w: World, g: Guard, S: Shift, l: Stop[]): boolean {
@@ -104,11 +104,20 @@ function looking(w: World, g: Guard, S: Shift): boolean {
   if (S.ph === 0) { if (walk(w, g, S, T.guardWalk * 1.35, 0.3)) { S.ph = 1; S.t = 0; } return true; } const was = S.t; S.t += DT; g.vx = 0; if (Math.floor(S.t / 0.9) !== Math.floor(was / 0.9)) g.f = -g.f;
   if (S.t > 2.4) { done(); S.hunt = true; S.i = 0; g.wary = 1; g.waitT = 0.4; say(w, g, one(['He\u2019s not here.', 'That\u2019s not like him.', 'I don\u2019t like this.'], g.id + w.tick)); fx(w, 'curious', g.x, g.y, 0, g.id); if (m) m.on = OVER; } return true;
 }
-/** Up to the window, open it, lean out, have one, shut it. */
-function smokes(w: World, g: Guard, S: Shift, q: Stop, i?: number): boolean {
-  if (S.ph === 0) { S.t -= DT; if (S.t > 0 || (i !== undefined && boarded(w, i))) return false; S.ph = 1; S.w = 0; g.waitT = 0; if (Math.abs(g.x - q.x) > 2.5) mutter(w, g, one(['Back in a minute.', 'I need some air.', 'Just popping out.'], g.id + w.tick)); return true; }
+/** Things he goes off and does by himself at the edge of something: how long it takes, how long till he does it again, and what he says about it on the way and while he's there. */
+const AWAY: Partial<Record<Habit, { stay: number; gap: number; off: readonly string[]; on: readonly string[] }>> = {
+  smoke: { stay: 9.5, gap: 12, off: ['Back in a minute.', 'I need some air.', 'Just popping out.'], on: [] }, sick: { stay: 7, gap: 10, off: ['Oh no.', 'Excuse me.', 'Not again.'], on: ['I\u2019m fine.', 'I said I\u2019d get the train.', 'It\u2019s the swaying.', 'Never again.'] },
+  fish: { stay: 19, gap: 8, off: ['Back to it.', 'They\u2019ll be biting now.'], on: ['Come on.', 'That was one.', 'I can see it.', 'Any minute now.'] }, feed: { stay: 7, gap: 11, off: ['Dinner time.', 'I\u2019ll do the animals.'], on: ['Not the hand.', 'One each.', 'Who\u2019s a good boy?', 'Don\u2019t look at me like that.'] },
+};
+/** Out to the edge, or up to the window (which he opens, and shuts after himself), do it, and back to his floor. */
+function smokes(w: World, g: Guard, S: Shift, R: Rota, A: NonNullable<(typeof AWAY)[Habit]>): boolean {
+  const i = R.pane, n = S.n % R.stops.length, q = R.stops[n];
+  if (S.ph === 0) { S.t -= DT; if (S.t > 0 || (i !== undefined && boarded(w, i))) return false; S.ph = 1; S.w = 0; g.waitT = 0; if (Math.abs(g.x - q.x) > 2.5) mutter(w, g, one(A.off, g.id + w.tick)); return true; }
   if (S.ph === 1) { if (walk(w, g, q)) { S.ph = 2; S.t = 0; g.f = q.f; const p = i === undefined ? null : w.panes[i]; if (p && p.st === 0 && i !== undefined && !boarded(w, i)) { p.st = 1; p.noted = true; const L = w.lv.panes[i]; fx(w, 'slide', L.x0, (L.y0 + L.y1) / 2); } } return true; }
-  g.vx = 0; g.f = q.f; S.t += DT; if (S.t < 9.5) return true; const p = i === undefined ? null : w.panes[i], L = i === undefined ? null : w.lv.panes[i]; if (p && L && p.st === 1 && Math.hypot(w.hero.x - (L.x0 + L.x1) / 2, w.hero.y - w.hero.h / 2 - (L.y0 + L.y1) / 2) > 1.2) { p.st = 0; p.noted = false; fx(w, 'slide', L.x0, (L.y0 + L.y1) / 2); } S.ph = 0; S.t = 12; S.n++; g.goal ^= 1; return true;
+  const was = S.t, past = (t: number) => was < t && S.t >= t; g.vx = 0; g.f = q.f; S.t += DT; if (A.on.length && past(R.k === 'fish' ? 6 : 4.4)) mutter(w, g, one(A.on, g.id * 3 + S.n));
+  if (R.k === 'sick' && (past(0.9) || past(2.8))) fx(w, 'retch', g.x + g.f * 0.6, g.y - 0.8, g.f, g.id); if (R.k === 'fish' && past(14.5)) fx(w, 'reeled', g.x + g.f * 1.4, g.y, 0, g.id);
+  if (R.k === 'feed' && w.zoo && past(1.1)) { const k = R.pens![n]; if (w.zoo.fed[k] < 0) mutter(w, g, 'Who\u2019s had the bucket?'); else { w.zoo.snack[k] = A.stay + 1; fx(w, 'fedthem', q.x, q.y - 0.9, q.f, k); } }
+  if (S.t < A.stay) return true; const p = i === undefined ? null : w.panes[i], L = i === undefined ? null : w.lv.panes[i]; if (p && L && p.st === 1 && Math.hypot(w.hero.x - (L.x0 + L.x1) / 2, w.hero.y - w.hero.h / 2 - (L.y0 + L.y1) / 2) > 1.2) { p.st = 0; p.noted = false; fx(w, 'slide', L.x0, (L.y0 + L.y1) / 2); } S.ph = 0; S.t = A.gap; S.n++; g.goal ^= 1; return true;
 }
 /** Up and down with his mother in his ear. */
 function natters(w: World, g: Guard, S: Shift): boolean {
@@ -119,7 +128,8 @@ function natters(w: World, g: Guard, S: Shift): boolean {
 /** In front of the telly, or asleep. */
 function sits(w: World, g: Guard, S: Shift, q: Stop, nap: boolean): boolean {
   if (S.ph === 1) { S.t -= DT; if (S.t > 0) return false; S.ph = 0; S.w = 0; g.waitT = 0; return true; } if (S.ph === 0) { if (walk(w, g, q)) { S.ph = 2; S.t = 0; g.f = q.f; } return true; }
-  g.vx = 0; g.f = q.f; S.t += DT; if (!nap) return true; g.aware = 0; const o = S.t > 5 ? w.guards.find((p) => p !== g && !p.cop && p.st === 'calm' && p.moving && p.stair < 0 && Math.abs(p.y - g.y) < 0.4 && Math.abs(p.x - g.x) < 1.4 && !dozing(w, p)) : undefined; // somebody always does
+  g.vx = 0; g.f = q.f; S.t += DT; if (!nap) { const r = roomAt(w.lv, q.x, q.y - 0.8); if (r >= 0 && w.blown[r] > 0 && S.t > 4) { S.n = 1; S.t = 0; } return true; } // nothing on, so he nods off
+  g.aware = 0; const o = S.t > 5 ? w.guards.find((p) => p !== g && !p.cop && p.st === 'calm' && p.moving && p.stair < 0 && Math.abs(p.y - g.y) < 0.4 && Math.abs(p.x - g.x) < 1.4 && !dozing(w, p)) : undefined; // somebody always does
   if (o) { say(w, o, one(['Wake up.', 'Oi. Up.', 'Are you asleep?'], o.id + w.tick)); o.f = Math.sign(g.x - o.x) || o.f; o.waitT = 1.3; S.ph = 1; S.t = 13; g.waitT = 1.4; mutter(w, g, 'I was resting my eyes.'); } return true;
 }
 function together(w: World, g: Guard, S: Shift, n: number): boolean {

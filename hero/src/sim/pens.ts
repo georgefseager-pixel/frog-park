@@ -13,7 +13,7 @@ export type Mood = 'doze' | 'walk' | 'watch' | 'rouse' | 'run' | 'spring' | 'lan
 export interface Cat { id: number; n: number; k: Beast; x: number; y: number; px: number; py: number; vx: number; vy: number; f: number; st: Mood; t: number; at: number; /** Seconds till it'll have another go. */ gap: number; /** Where it's strolling to. */ tx: number }
 /** Out of the cage: going for a gun, or off with one. */
 export interface Ape { id: number; x: number; y: number; px: number; py: number; f: number; st: 'in' | 'go' | 'off' | 'sit'; t: number; at: number; again: number; pts: [number, number][]; /** What it's got hold of. */ gun: string }
-export interface ZooS { cats: Cat[]; /** Seconds of dinner left, for each pen. -1: there's no more in the bucket. */ fed: number[]; /** Seconds of hiding, for each pen. */ shy: number[]; /** Is the goat out? */ goat: boolean; apes: Ape[]; /** Seconds since the birds went. */ birds: number; /** Glass that isn't floor any more. */ cut: number[]; /** How many men, and what had the last one. */ eaten: number; ate: Beast; /** Which of the men has already remarked on it. */ told: number }
+export interface ZooS { cats: Cat[]; /** Seconds of dinner left, for each pen. -1: there's no more in the bucket. */ fed: number[]; /** The same, when it's one of them feeding them. */ snack: number[]; /** Seconds of hiding, for each pen. */ shy: number[]; /** Is the goat out? */ goat: boolean; apes: Ape[]; /** Seconds since the birds went. */ birds: number; /** Glass that isn't floor any more. */ cut: number[]; /** How many men, and what had the last one. */ eaten: number; ate: Beast; /** Which of the men has already remarked on it. */ told: number }
 /** How fast it runs; how long you've got from when it sees you; how far it leaps, and how high up it can get you; how long before it comes again; and how hard it hits. */
 export const WILD: Record<Beast, { run: number; warn: number; reach: number; up: number; gap: number; hit: number; tall: number }> = {
   lion: { run: 7.4, warn: 0.8, reach: 2.7, up: 1.75, gap: 1.6, hit: 5.5, tall: 1.15 }, tiger: { run: 9.2, warn: 0.6, reach: 3.6, up: 2.9, gap: 1.8, hit: 5.5, tall: 1.1 }, bear: { run: 6, warn: 1.1, reach: 1.7, up: 2, gap: 2, hit: 9, tall: 1.3 }, croc: { run: 7, warn: 0.5, reach: 2, up: 1.1, gap: 1.8, hit: 5, tall: 0.5 },
@@ -22,9 +22,9 @@ const DINNER = 25, CALM = new Set<Mood>(['doze', 'walk', 'watch', 'sit']);
 export const zoo0 = (l: Level): ZooS | null => {
   const z = l.out?.zoo; if (!z) return null; let id = 0; const cats = z.pens.flatMap((p, n) => Array.from({ length: p.n }, (_, i): Cat => { const x = p.x0 + (p.x1 - p.x0) * (p.n > 1 ? 0.3 + i * 0.4 : 0.5), y = footing(l, p, x); return { id: id++, n, k: p.k, x, y, px: x, py: y, vx: 0, vy: 0, f: i % 2 ? -1 : 1, st: i % 2 ? 'walk' : 'doze', t: i * 2, at: -9, gap: 0, tx: x }; }));
   const c = z.apes, apes = c ? Array.from({ length: c.n }, (_, i): Ape => { const x = c.x0 + (c.x1 - c.x0) * ((i + 1) / (c.n + 1)), y = i % 2 ? c.y : c.top + 1.6; return { id: i, x, y, px: x, py: y, f: i % 2 ? 1 : -1, st: 'in', t: i * 1.3, at: -9, again: 0, pts: [], gun: '' }; }) : [];
-  return { cats, fed: z.pens.map(() => 0), shy: z.pens.map(() => 0), goat: false, apes, birds: 0, cut: [], eaten: 0, ate: 'lion', told: -99 };
+  return { cats, fed: z.pens.map(() => 0), snack: z.pens.map(() => 0), shy: z.pens.map(() => 0), goat: false, apes, birds: 0, cut: [], eaten: 0, ate: 'lion', told: -99 };
 };
-export const zoo1 = (z: ZooS | null): ZooS | null => z && { ...z, cats: z.cats.map((c) => ({ ...c })), apes: z.apes.map((a) => ({ ...a })), fed: z.fed.slice(), shy: z.shy.slice(), cut: z.cut.slice() };
+export const zoo1 = (z: ZooS | null): ZooS | null => z && { ...z, cats: z.cats.map((c) => ({ ...c })), apes: z.apes.map((a) => ({ ...a })), fed: z.fed.slice(), snack: z.snack.slice(), shy: z.shy.slice(), cut: z.cut.slice() };
 /** What it stands on: the floor of the pen, or the water. */
 function footing(l: Level, p: Pen, x: number) { const w = p.wade, sea = l.out!.sea; return w && sea !== undefined && x > w[0] && x < w[1] ? sea + 0.3 : p.y; }
 const rnd = (w: World, n: number) => { const s = Math.sin(n * 78.233 + Math.floor(w.tick / 7) * 12.9898) * 43758.5453; return s - Math.floor(s); };
@@ -96,7 +96,7 @@ function stepCat(w: World, c: Cat) {
   }
   if (s.shy[c.n] > 0) { if (c.st === 'cower') { still(); return settle(); } if (go(p.den, B.run, 0.35)) { set(c, 'cower'); fx(w, 'cowed', c.x, c.y - 0.6, 0, c.id); } else c.st = 'walk'; return settle(); }
   if (c.st === 'cower') { set(c, 'watch'); c.gap = Math.max(c.gap, 0.8); } if (c.st === 'den') { still(); if (c.t > 6) { set(c, 'doze'); } else return settle(); }
-  if (s.fed[c.n] > 0) { const x = clamp(p.meat.x, p.x0 + 1.5, p.x1 - 1.5) + (c.id % 2 ? 0.9 : -0.2); if (go(x, 4, 0.3)) { if (c.st !== 'eat') set(c, 'eat'); c.f = p.meat.x < (p.x0 + p.x1) / 2 ? -1 : 1; } else c.st = 'walk'; return settle(); } if (c.st === 'eat') set(c, 'doze');
+  if (s.fed[c.n] > 0 || s.snack[c.n] > 0) { const x = clamp(p.meat.x, p.x0 + 1.5, p.x1 - 1.5) + (c.id % 2 ? 0.9 : -0.2); if (go(x, 4, 0.3)) { if (c.st !== 'eat') set(c, 'eat'); c.f = p.meat.x < (p.x0 + p.x1) / 2 ? -1 : 1; } else c.st = 'walk'; return settle(); } if (c.st === 'eat') set(c, 'doze');
   const l = prey(w, c.n, c.k), mates = s.cats.filter((o) => o !== c && o.n === c.n), cost = (q: Prey) => Math.abs(q.x - c.x) + (q.flat ? 4 : 0) + (mates.some((o) => o.at === q.id && !CALM.has(o.st)) ? 5 : 0) - (q.id === c.at ? 1 : 0), q = l.sort((a, b) => cost(a) - cost(b))[0];
   if (!q) {
     if (!w.over && inPen(w, hero) === c.n && hero.st !== 'dead' && (hero.box || hero.sham > 0)) { if (go(hero.x - Math.sign(hero.x - c.x || 1) * 1.1, 2, 0.35)) { if (c.st !== 'sit') { set(c, 'sit'); fx(w, 'nosed', c.x, c.y - 0.7, 0, c.id); } c.f = Math.sign(hero.x - c.x) || c.f; } else if (c.st !== 'walk') set(c, 'walk'); return settle(); } // it's a box
@@ -146,7 +146,7 @@ export function opens(w: World, kind: 'meat' | 'gate' | 'cage', id: number) {
 
 /** Once a tick. */
 export function stepPens(w: World) {
-  const q = w.lv.out?.zoo, s = w.zoo, h = w.hero; if (!q || !s) return; s.fed = s.fed.map((t) => (t > 0 ? (t - DT <= 0 ? -1 : t - DT) : t)); s.shy = s.shy.map((t) => Math.max(0, t - DT));
+  const q = w.lv.out?.zoo, s = w.zoo, h = w.hero; if (!q || !s) return; s.fed = s.fed.map((t) => (t > 0 ? (t - DT <= 0 ? -1 : t - DT) : t)); s.shy = s.shy.map((t) => Math.max(0, t - DT)); if (s.snack.some((t) => t > 0)) s.snack = s.snack.map((t) => Math.max(0, t - DT));
   for (const i of q.glass) if (w.panes[i].st === 2 && !s.cut.includes(i)) { // nobody walks where it was
     s.cut = [...s.cut, i]; const p = w.lv.panes[i]; w.lv = { ...w.lv, spans: w.lv.spans.flatMap((o) => (Math.abs(o.y - p.y0) > 0.1 || o.x1 < p.x0 || o.x0 > p.x1 ? [o] : [{ ...o, x1: p.x0 - 0.25 }, { ...o, x0: p.x1 + 0.25 }].filter((r) => r.x1 - r.x0 > 0.15))) };
   }

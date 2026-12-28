@@ -5,7 +5,7 @@ import type { Habit, Level } from '../src/sim/level';
 import { outer } from '../src/sim/level';
 import { dozing, doing } from '../src/sim/routine';
 import { trek } from '../src/sim/rota';
-import { cloneWorld, hearers, newWorld, noise, step, type World } from '../src/sim/sim';
+import { cloneWorld, down, hearers, lightsOut, newWorld, noise, step, targets, type World } from '../src/sim/sim';
 
 const idle = { mx: 0, my: 0 }, codes = SORTS.filter((s) => s !== 'lord').flatMap((s) => Array.from({ length: 14 }, (_, i) => `${s}-${(i * 677 + 91).toString(36)}-${i % 6}`)), all = codes.map((c) => levelOf(c)).filter((l) => !l.siege);
 /** Nobody about but them. */
@@ -44,4 +44,21 @@ describe('what they do all day', () => {
   it('a man on the phone doesn\u2019t hear much', () => { const { l, i } = find('phone'), { w, run } = alone(l), g = w.guards[i]; run(3, () => doing(w, g) === 'phone'); const r = 4; expect(hearers(w, g.x + 3, g.y, r).includes(g)).toBe(false); w.shift[i].off = true; expect(hearers(w, g.x + 0.5, g.y, r).includes(g)).toBe(true); });
   it('nobody goes back to it once there\u2019s been trouble', () => { const { l, i } = find('cards'), { w, run } = alone(l), g = w.guards[i]; run(5); Object.assign(g, { st: 'search', t: 8.9, urge: 0, delay: 0, job: 'none', tx: g.x, ty: g.y }); run(2); expect(g.st).toBe('calm'); expect(w.shift[i].off).toBe(true); });
   it('looking ahead doesn\u2019t change anything', () => { const { l } = find('chat'), { w, run } = alone(l); run(9); const a = JSON.stringify([w.shift, w.meets, w.panes]), c = cloneWorld(w); for (let k = 0; k < 900; k++) step(c, idle); expect(JSON.stringify([w.shift, w.meets, w.panes])).toBe(a); });
+  it('you can have a smoker out of his window from outside', () => {
+    const { l, i } = find('smoke', (q, n) => { const R = q.rota![n]!, o = R.stops[0]; return R.pane !== undefined && o.y < -3 && ![0.5, 1.2, 2].some((u) => q.solids.some((z) => o.x + o.f * (0.6 + u) > z.x0 && o.x + o.f * (0.6 + u) < z.x1 && o.y + 0.3 > z.y0 && o.y < z.y1)); }), p = l.panes[l.rota![i]!.pane!], { w, run } = alone(l), g = w.guards[i]; w.guards.forEach((o) => { if (o !== g) gone(w, o.id); }); expect(run(40, () => doing(w, g) === 'smoke')).toBe(true);
+    const x = (p.x0 + p.x1) / 2 + g.f * 0.45; Object.assign(w.hero, { hid: 9, x, px: x, y: g.y + 1.1, py: g.y + 1.1, vx: 0, vy: 0, peak: g.y, st: 'cling', side: -g.f }); const t = targets(w).find((o) => o.kind === 'pull'); expect(t?.id).toBe(g.id); step(w, { ...idle, use: ['pull', g.id] }); expect(down(g)).toBe(true); for (let k = 0; k < 150; k++) step(w, idle); expect(g.y).toBeGreaterThan(l.rota![i]!.stops[0].y + 2);
+  });
+  it('turn the lights off and a man in a chair stays asleep; pull the plug on the telly and he nods off as well', () => {
+    const { l, i } = find('nap'), { w, run } = alone(l), g = w.guards[i]; run(6, () => dozing(w, g)); lightsOut(w, l.rooms.findIndex((r) => g.x > r.x0 && g.x < r.x1 && g.y > r.y0 && g.y < r.y1 + 0.3)); expect(g.st).toBe('calm');
+    const o = find('telly'), v = alone(o.l), e = v.w.guards[o.i]; v.run(6, () => doing(v.w, e) === 'telly'); const r = o.l.rooms.findIndex((q) => e.x > q.x0 && e.x < q.x1 && e.y > q.y0 && e.y < q.y1 + 0.3); v.w.blown[r] = 9999; expect(v.run(12, () => dozing(v.w, e))).toBe(true);
+  });
+});
+
+const out = (['docks', 'site', 'fair', 'zoo', 'blimp', 'mech', 'train', 'theatre'] as const).flatMap((s) => Array.from({ length: 10 }, (_, i) => levelOf(`${s}-${(i * 677 + 91).toString(36)}-${i % 6}`))).filter((l) => !l.siege), seek = (k: Habit) => { for (const l of out) { const i = l.rota?.findIndex((q) => q?.k === k) ?? -1; if (i >= 0) return { l, i }; } throw new Error('nobody does ' + k); };
+describe('and out of doors', () => {
+  it('there\u2019s plenty going on there too, and nobody gives up on it', () => { let men = 0, busy = 0; out.forEach((l, n) => { men += l.guards.length; busy += (l.rota ?? []).filter(Boolean).length; if (n % 4) return; const { w, run } = alone(l); run(45); expect(w.shift.filter((s) => s.off || s.hunt || s.miss >= 0).length, l.id).toBe(0); expect(w.guards.filter((g) => g.st !== 'calm' && !g.cop && !l.guards[g.id]?.off).map((g) => [l.id, g.id, g.st]), l.id).toEqual([]); }); expect(busy / men).toBeGreaterThan(0.5); });
+  it('nobody wanders on in the middle of the play, or up where the tunnels are', () => { for (const l of out) { const S = l.show?.stage; (l.rota ?? []).forEach((q, i) => { for (const s of [...(q?.stops ?? []), ...(q?.set === undefined ? [] : l.meets![q.set].at)]) { if (S) expect(s.x > S.x0 && s.x < S.x1 && Math.abs(s.y - S.y1) < 0.6, `${l.id} ${i}`).toBe(false); if (l.out?.rail) expect(s.y < -5, `${l.id} ${i}`).toBe(false); } }); } });
+  it('the animals get fed, and leave you alone while they are', () => { const { l, i } = seek('feed'), n = l.rota![i]!.pens![0], { w, run } = alone(l); expect(run(50, () => w.zoo!.snack[n] > 0)).toBe(true); expect(w.zoo!.fed[n]).toBe(0); run(4); expect(w.zoo!.cats.filter((c) => c.n === n).every((c) => c.st === 'eat' || c.st === 'walk')).toBe(true); });
+  it('a man fishing sits at the edge with his back to everything', () => { const { l, i } = seek('fish'), { w, run } = alone(l), g = w.guards[i]; expect(run(60, () => doing(w, g) === 'fish')).toBe(true); expect(g.f).toBe(l.rota![i]!.stops[0].f); });
+  it('and one on the blimp isn\u2019t well', () => { const { l, i } = seek('sick'), { w, run } = alone(l), g = w.guards[i]; let n = 0; expect(run(60, () => { n += w.ev.filter((e) => e.k === 'fx' && e.name === 'retch' && e.g === i).length; return n > 1; })).toBe(true); expect(doing(w, g)).toBe('sick'); });
 });

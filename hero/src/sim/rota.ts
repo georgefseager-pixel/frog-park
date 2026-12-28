@@ -1,4 +1,4 @@
-import { type GuardDef, type Level, type Meet, type Rota, type Spot, type Stop, outer, reach, spanAt, walled } from './level';
+import { type GuardDef, type Habit, type Level, type Meet, type Rota, type Spot, type Stop, outer, reach, spanAt, walled } from './level';
 
 /** Who does what all day. Worked out once the building's finished, with dice of its own, so the building stays exactly as it was. */
 export type R = (() => number) & { in(a: number, b: number): number; of<X>(l: readonly X[]): X; yes(p: number): boolean };
@@ -16,8 +16,8 @@ export function way(l: Level, a: Spot, b: Spot): Spot[] | null {
   }
   return null;
 }
-/** How far that is, or a very long way. */
-export const trek = (l: Level, a: Spot, b: Spot): number => { const p = way(l, a, b); if (!p) return 999; let d = 0; for (let i = 1; i < p.length; i++) d += Math.hypot(p[i].x - p[i - 1].x, p[i].y - p[i - 1].y); return d; };
+/** How far that is, or a very long way. Nobody walks across in the middle of the play. */
+export const trek = (l: Level, a: Spot, b: Spot): number => { const p = way(l, a, b), S = l.show?.stage; if (!p) return 999; let d = 0; for (let i = 1; i < p.length; i++) if (S && p[i].y === p[i - 1].y && Math.abs(p[i].y - S.y1) < 0.6 && Math.min(p[i].x, p[i - 1].x) < S.x1 && Math.max(p[i].x, p[i - 1].x) > S.x0) return 999; else d += Math.hypot(p[i].x - p[i - 1].x, p[i].y - p[i - 1].y); return d; };
 /** All the way round and back again. */
 const lap = (l: Level, p: Spot[]) => p.reduce((d, q, i) => d + trek(l, q, p[(i + 1) % p.length]), 0);
 /** Shortest order to do them in, starting where he starts. There are never more than four. */
@@ -27,12 +27,27 @@ function order<S extends Spot>(l: Level, home: Spot, p: S[]): S[] {
 
 /** Give most of them something to do. */
 export function employ(l: Level, r: R): Level {
-  if (l.siege || l.training || l.jail || l.out || l.show || l.goal?.v) return l;
+  if (l.siege || l.training || l.jail || l.out?.road) return l;
   const n = l.guards.length, guards = l.guards.map((g) => ({ ...g })), rota: (Rota | undefined)[] = guards.map(() => undefined), meets: Meet[] = [], ok = reach(l, l.safe.x, l.safe.y), keep = new Set([0, l.goal?.boss, l.goal?.two, l.parcel?.id, l.parcel?.mind]);
-  const bits: Bit[] = l.rooms.flatMap((q, room) => l.spans.filter((s, i) => ok.has(i) && s.y < q.y1 + 0.15 && s.y > q.y0 + 1.5).map((s) => ({ x0: Math.max(s.x0, q.x0) + 0.8, x1: Math.min(s.x1, q.x1) - 0.8, y: s.y, room, open: !walled(q) }))).filter((b) => b.x1 - b.x0 > 1.2);
+  const far = (q: Spot, d = 10.5) => Math.hypot(q.x - l.start.x, q.y - l.start.y) > d, stop = (x: number, y: number, f = r.yes(0.5) ? 1 : -1): Stop => ({ x: near(x), y, f });
+  const stage = l.show?.stage, out = !!l.out || !!l.show, floors = l.spans.filter((_, i) => ok.has(i));
+  /** Not in front of an audience, and not where there might be a tunnel. */
+  const apt = (b: Bit): Bit[] => { if (l.out?.rail && b.open && b.y < -1) return []; if (!stage || b.x1 < stage.x0 || b.x0 > stage.x1 || Math.abs(b.y - stage.y1) > 0.6) return [b]; return [{ ...b, x1: Math.min(b.x1, stage.x0 - 1) }, { ...b, x0: Math.max(b.x0, stage.x1 + 1) }]; };
+  const inside: Bit[] = l.rooms.flatMap((q, room) => floors.filter((s) => s.y < q.y1 + 0.15 && s.y > q.y0 + 1.5).map((s) => ({ x0: Math.max(s.x0, q.x0) + 0.8, x1: Math.min(s.x1, q.x1) - 0.8, y: s.y, room, open: !walled(q) }))), gaps: Bit[] = []; // and, out of doors, whatever's between them
+  if (out) for (const s of floors) { let x = s.x0; for (const b of [...inside.filter((q) => q.y === s.y && q.x1 > s.x0 && q.x0 < s.x1).sort((p, q) => p.x0 - q.x0), null]) { const e = b ? b.x0 - 0.8 : s.x1; if (e - x > 2.8) gaps.push({ x0: x + 0.8, x1: e - 0.8, y: s.y, room: -1, open: true }); if (b) x = Math.max(x, b.x1 + 0.8); } }
+  const bits = [...inside, ...gaps].flatMap(apt).filter((b) => b.x1 - b.x0 > 1.2);
+  const solid = (x: number, y: number) => l.solids.some((q) => x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1);
+  /** What's under there: how far, and is it the sea? */
+  const fall = (x: number, y: number): [number, boolean] => { for (let d = 0.2; d < 30; d += 0.2) { if (solid(x, y + d)) return [d, false]; if (l.out?.water?.some((q) => x > q.x0 && x < q.x1 && y + d > q.y0 && y + d < q.y1)) return [d, true]; } return [30, false]; };
+  /** Somewhere to stand with nothing in front of him. `down`: how far it is; `wet`: into the water. */
+  const edges = out ? floors.flatMap((s) => ([[s.x0, -1], [s.x1, 1]] as const).flatMap(([e, f]) => {
+    const foot = (x: number) => solid(x, s.y + 0.05); let x = e; for (let k = 0; k < 14 && foot(x); k++) x += f * 0.05; if (foot(x)) return []; for (let k = 0; k < 24 && !foot(x); k++) x -= f * 0.05; if (!foot(x)) return [];
+    if ([0.3, 0.9, 1.5].some((u) => solid(x + f * 0.4, s.y - u) || solid(x, s.y - u)) || l.panes.some((q) => !q.flat && Math.abs((q.x0 + q.x1) / 2 - x) < 0.6 && q.y1 > s.y - 1.6 && q.y0 < s.y) || l.doors.some((q) => Math.abs(q.x - x) < 0.8 && Math.abs(q.y - s.y) < 1.5) || l.stairs.some((q) => (Math.abs(q.y0 - s.y) < 0.2 && Math.abs(q.x0 - x) < 0.8) || (Math.abs(q.y1 - s.y) < 0.2 && Math.abs(q.x1 - x) < 0.8))) return [];
+    const [down] = fall(x + f * 0.8, s.y), [deep, wet] = fall(x + f * 1.9, s.y); const q = stop(x - f * 0.42, s.y, f); if (stage && x > stage.x0 - 1 && x < stage.x1 + 1 && Math.abs(s.y - stage.y1) < 0.6) return []; return down > 0.6 && far(q, 12) ? [{ q, down, wet: wet && deep < 9 && !solid(x + f * 1.9, s.y - 1) }] : [];
+  })) : [];
   const home = (g: GuardDef) => bits.find((b) => Math.abs(b.y - g.y) < 0.2 && g.x > b.x0 - 0.9 && g.x < b.x1 + 0.9), free = (i: number) => !rota[i] && !keep.has(i) && !guards[i].fake && !guards[i].off && ['gun', 'thug', 'shot'].includes(guards[i].kind) && !!home(guards[i]);
-  const far = (q: Spot, d = 10.5) => Math.hypot(q.x - l.start.x, q.y - l.start.y) > d, men = () => guards.map((_, i) => i).filter(free).map((i) => ({ i, k: r() })).sort((a, b) => a.k - b.k).map((q) => q.i);
-  const stop = (x: number, y: number, f = r.yes(0.5) ? 1 : -1): Stop => ({ x: near(x), y, f }), held = (b: Bit) => l.hostages.some((h) => Math.abs(h.y - b.y) < 0.3 && h.x > b.x0 - 1 && h.x < b.x1 + 1);
+  const men = () => guards.map((_, i) => i).filter(free).map((i) => ({ i, k: r() })).sort((a, b) => a.k - b.k).map((q) => q.i);
+  const held = (b: Bit) => l.hostages.some((h) => Math.abs(h.y - b.y) < 0.3 && h.x > b.x0 - 1 && h.x < b.x1 + 1);
   /** Room for something `half` wide each side, with as little as possible already there. */
   const space = (b: Bit, half: number): number | null => { let best: number | null = null, low = 1.4; for (let x = b.x0 + half - 0.4; x <= b.x1 - half + 0.4; x += 0.25) { if (l.stairs.some((s) => (Math.abs(s.y0 - b.y) < 0.2 && Math.abs(s.x0 - x) < half + 0.3) || (Math.abs(s.y1 - b.y) < 0.2 && Math.abs(s.x1 - x) < half + 0.3) || (Math.min(s.y0, s.y1) < b.y - 0.5 && Math.max(s.y0, s.y1) > b.y - 0.5 && x > Math.min(s.x0, s.x1) - half && x < Math.max(s.x0, s.x1) + half)) || (l.items ?? []).some((q) => Math.abs(q.y - b.y) < 0.3 && Math.abs(q.x - x) < half + 0.6) || l.hostages.some((q) => Math.abs(q.y - b.y) < 0.3 && Math.abs(q.x - x) < half + 0.6) || !far({ x, y: b.y }, 11.5)) continue; const c = l.props.reduce((a, p) => a + (Math.abs(p.y - b.y) < 0.3 ? Math.max(0, half + 0.8 - Math.abs(p.x - x)) : 0), 0) + r() * 0.3; if (c < low + (best === null ? 9 : 0)) { low = c; best = x; } } return best === null ? null : near(best); };
   /** A few other rooms, there and back in half a minute. */
@@ -42,9 +57,16 @@ export function employ(l: Level, r: R): Level {
     for (const { q } of l2) { if (got.length >= most) break; const t = order(l, from, [...got, q]); if (lap(l, [from, ...t]) <= max) got = t; } return got;
   };
   const rounds = (): boolean => { for (const i of men()) { const g = guards[i], t = tour(g, 46, 3); if (t.length && lap(l, [g, ...t]) > 13) { rota[i] = { k: 'rounds', stops: [stop(g.x, g.y, g.f), ...t] }; return true; } } return false; };
+  /** Windows somebody could lean out of. */
+  const sills = () => { const used = new Set(rota.map((q) => q?.pane)); return l.panes.flatMap((p, k) => { if (p.flat || used.has(k) || p.y1 - p.y0 > 2.4 || !outer(l.rooms, p)) return []; const x = (p.x0 + p.x1) / 2, out = l.rooms.some((q) => walled(q) && x + 0.7 > q.x0 && x + 0.7 < q.x1 && p.y1 - 0.6 > q.y0 && p.y1 - 0.6 < q.y1) ? -1 : 1, b = bits.find((o) => Math.abs(o.y - p.y1 - 0.3) < 0.35 && x - out * 1.2 > o.x0 - 0.9 && x - out * 1.2 < o.x1 + 0.9); return b && !b.open && far({ x, y: b.y }, 13) ? [{ k: k as number | undefined, q: stop(x - out * 0.58, b.y, out), up: b.y < -1 }] : []; }); };
+  const taken = (q: Spot) => rota.some((o) => o && !o.set && ['smoke', 'fish', 'sick', 'feed'].includes(o.k) && o.stops.some((p) => Math.abs(p.y - q.y) < 0.3 && Math.abs(p.x - q.x) < 1.2));
+  /** The nearest man to one of these, if he's near enough. */
+  const post = (k: Habit, at: { q: Stop; k?: number }[], max: number): boolean => { const o = men().flatMap((i) => at.filter((o) => !taken(o.q)).map((o) => ({ ...o, i, d: trek(l, guards[i], o.q) }))).filter((c) => c.d < max && c.d > 1).sort((a, b) => a.d - b.d)[0]; if (!o) return false; rota[o.i] = { k, stops: [o.q], ...(o.k === undefined ? {} : { pane: o.k }) }; return true; };
+  const fish = () => post('fish', [...edges.filter((o) => o.wet), ...sills().filter(({ q }) => { const [d, wet] = fall(q.x + q.f * 2.4, q.y); return wet && d < 12; })], 26), sick = () => post('sick', [...edges.filter((o) => !o.wet && o.down > 8), ...sills().filter(({ q }) => fall(q.x + q.f * 1.4, q.y)[0] > 8)], 24);
+  const feed = (): boolean => { const z = l.out?.zoo; if (!z) return false; const at = z.pens.map((p, n) => ({ n, q: stop(p.meat.x, p.meat.y, Math.sign((p.x0 + p.x1) / 2 - p.meat.x)) })).filter(({ q }) => far(q, 12)); for (const i of men()) { const near2 = at.map((o) => ({ ...o, d: trek(l, guards[i], o.q) })).filter((o) => o.d < 20 && !taken(o.q)).sort((a, b) => a.d - b.d).slice(0, 2); if (!near2.length) continue; if (near2.length > 1 && trek(l, near2[0].q, near2[1].q) > 16) near2.pop(); rota[i] = { k: 'feed', stops: near2.map((o) => o.q), pens: near2.map((o) => o.n) }; return true; } return false; };
   const smoke = (): boolean => {
-    const used = new Set(rota.map((q) => q?.pane)), at = l.panes.flatMap((p, k) => { if (p.flat || used.has(k) || p.y1 - p.y0 > 2.4 || !outer(l.rooms, p)) return []; const x = (p.x0 + p.x1) / 2, out = l.rooms.some((q) => walled(q) && x + 0.7 > q.x0 && x + 0.7 < q.x1 && p.y1 - 0.6 > q.y0 && p.y1 - 0.6 < q.y1) ? -1 : 1, b = bits.find((o) => Math.abs(o.y - p.y1 - 0.3) < 0.35 && x - out * 1.2 > o.x0 - 0.9 && x - out * 1.2 < o.x1 + 0.9); return b && !b.open && far({ x, y: b.y }, 13) ? [{ k, q: stop(x - out * 0.58, b.y, out), up: b.y < -1 }] : []; });
-    for (const i of men()) { const g = guards[i], c = at.map((o) => ({ ...o, d: trek(l, g, o.q) })).filter((o) => o.d > 1.5 && o.d < 15).sort((a, b) => +b.up - +a.up || a.d - b.d); if (c.length) { const o = c[Math.floor(r() * Math.min(3, c.length))]; rota[i] = { k: 'smoke', stops: [o.q], pane: o.k }; return true; } } return false;
+    const at = sills().concat(edges.filter((o) => !o.wet && o.down > 2 && !taken(o.q)).map((o) => ({ k: undefined, q: o.q, up: false })));
+    for (const i of men()) { const g = guards[i], c = at.map((o) => ({ ...o, d: trek(l, g, o.q) })).filter((o) => o.d > 1.5 && o.d < 15).sort((a, b) => +b.up - +a.up || a.d - b.d); if (c.length) { const o = c[Math.floor(r() * Math.min(3, c.length))]; rota[i] = { k: 'smoke', stops: [o.q], ...(o.k === undefined ? {} : { pane: o.k }) }; return true; } } return false;
   };
   const phone = (): boolean => { for (const i of men()) { const g = guards[i], b = home(g)!; if (b.x1 - b.x0 < 4.5 || !far({ x: b.x0, y: b.y }) || !far({ x: b.x1, y: b.y })) continue; const w = Math.min(4.5, (b.x1 - b.x0) / 2), c = clamp(g.x, b.x0 + w, b.x1 - w); g.a = near(c - w); g.b = near(c + w); rota[i] = { k: 'phone', stops: [] }; return true; } return false; };
   /** In a chair. `half`: how much room it takes up, with whatever he's looking at. */
@@ -61,7 +83,7 @@ export function employ(l: Level, r: R): Level {
     o.by.forEach(({ i }, k) => Object.assign(guards[i], { x: at[k].x, y: o.b.y, f: at[k].f, a: near(o.b.x0), b: near(o.b.x1) }));
     const stops = o.by.map((_, k) => { const t = was[k], d = trek(l, at[k], t); return [...(d > 2.5 ? [stop(t.x, t.y)] : []), ...tour(d > 2.5 ? t : at[k], 20, 1)]; }); return join({ k: 'cards', men: o.by.map((q) => q.i), x: o.x, y: o.b.y, at, first: near(r.in(5, 9)), every: near(r.in(8, 11)), wait: near(Math.max(...stops.map((s, k) => lap(l, [at[k], ...s]))) / 1.3 + 12) }, stops);
   };
-  const m = men().length, most = Math.round(m * 0.9), used = () => rota.filter(Boolean).length; if (m >= 3) rounds();
+  const m = men().length, most = Math.round(m * 0.9), used = () => rota.filter(Boolean).length; if (m >= 3) rounds(); if (l.out?.sea !== undefined && !l.out.zoo) { fish(); if (m > 5 && r.yes(0.5)) fish(); } if (l.out?.zoo) { feed(); if (m > 6) feed(); } if (l.out?.blimp) sick();
   const todo = [smoke, chat, door, cards, phone, () => sit('telly', 1.9), () => sit('nap', 0.8), tea, m > 5 ? rounds : smoke].map((q, i) => ({ q, k: r() * (i < 3 ? 0.65 : 1) })).sort((a, b) => a.k - b.k).map((o) => o.q); for (const q of [...todo, phone, rounds, chat]) { if (used() >= most) break; q(); }
   return used() || n < 0 ? { ...l, guards, rota, ...(meets.length ? { meets } : {}) } : l;
 }

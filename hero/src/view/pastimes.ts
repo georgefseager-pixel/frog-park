@@ -33,9 +33,26 @@ function kettle(g: Graphics, x: number, y: number, on: boolean, t: number) { con
 /** Steam, or smoke. */
 function wisp(g: Graphics, x: number, y: number, t: number, k: number, high: number, drift = 0) { for (let i = 0; i < 2; i++) for (let n = 0; n < 6; n++) { const at = (q: number): [number, number] => [(x + Math.sin(q * 6 - t * 2.6 + i * 2.1) * 0.05 * (0.3 + q) + drift * q * q) * S, (y - q * high) * S]; g.moveTo(...at(n / 6)).lineTo(...at((n + 1) / 6)).stroke({ width: 4 - n * 0.3, color: 0xffffff, alpha: 0.5 * k * (1 - (n + 1) / 6.4), cap: 'round' }); } }
 
+/** How far into it he is. */
+const into = (w: World, e: Guard) => w.shift[e.id]?.t ?? 0;
+/** The rod, the line, and now and then something on the end of it. */
+export function angle(g: Graphics, w: World, e: Guard, hand: [number, number], t: number) {
+  const f = e.f < 0 ? -1 : 1, T = into(w, e), up = soft((T - 14.3) / 0.6) * (1 - soft((T - 17.6) / 0.6)), nod = Math.sin(t * 1.4 + e.id) * 0.02 + (T > 13.4 && T < 14.4 ? Math.sin(t * 26) * 0.05 : 0), hx = hand[0] / S, hy = hand[1] / S, tx = hx + f * lerp(1.45, 0.9, up), ty = hy - lerp(0.62, 1.25, up) + nod, sea = w.lv.out?.sea ?? hy + 2, by = lerp(sea + 0.02 + Math.sin(t * 2.2) * 0.03, ty + 1.05, up), bx = tx + f * (0.12 - 0.1 * up) + Math.sin(t * 5) * 0.05 * up;
+  g.moveTo((hx - f * 0.22) * S, (hy + 0.12) * S).lineTo(hx * S, hy * S).stroke({ width: 4, color: INK, cap: 'round' }); g.moveTo(hx * S, hy * S).quadraticCurveTo((hx + f * 0.8) * S, (hy - lerp(0.55, 0.95, up)) * S, tx * S, ty * S).stroke({ width: 2.6, color: OAK, cap: 'round' }); g.circle((hx + f * 0.08) * S, (hy + 0.03) * S, 3.2).fill(STEEL);
+  g.moveTo(tx * S, ty * S).quadraticCurveTo((tx + f * 0.02) * S, ((ty + by) / 2) * S, bx * S, by * S).stroke({ width: 1.2, color: 0xffffff, alpha: 0.65 }); if (up < 0.15) { g.circle(bx * S, by * S, 3.4).fill(0xe0483a); g.circle(bx * S, by * S - 2, 2).fill(0xffffff); return; }
+  const q = stood(g, bx, by + 0.36, f); if ((w.shift[e.id].n + e.id) % 3) q.p(0x3c2e22, -0.12, 0.34, 0.06, 0.34, 0.07, 0.12, 0.22, 0.08, 0.22, 0, -0.12, 0).p(0x5a4636, -0.13, 0.36, 0.07, 0.36, 0.07, 0.29, -0.13, 0.29); // a boot
+  else q.p(0x9fb4c8, 0, 0.36, 0.09, 0.22, 0.03, 0.06, 0.1, -0.03, -0.1, -0.03, -0.03, 0.06, -0.09, 0.22).c(0.02, 0.28, 0.018, INK);
+}
+/** A bit of dinner, on its way over the rail. */
+export function lob(g: Graphics, w: World, e: Guard, x: number, y: number) {
+  const f = e.f < 0 ? -1 : 1, T = into(w, e); if (T > 6.6) return; const k = ((T - 1.1) % 1.8) / 0.75; if (T < 1.1 || k > 1) return; const px = x + f * (0.4 + k * 2.3), py = y - 1.7 - k * 1.6 + k * k * 4.2, a = k * 7, c = Math.cos(a), n = Math.sin(a), q = stood(g, px, py), P = (u: number, v: number) => [u * c + v * n, -u * n + v * c];
+  q.p(0xc0392b, ...P(-0.12, -0.07), ...P(0.1, -0.08), ...P(0.13, 0.05), ...P(-0.08, 0.09)).p(CREAM, ...P(0.08, -0.03), ...P(0.22, -0.03), ...P(0.22, 0.03), ...P(0.08, 0.03));
+}
+
 /** Everything there is to sit on, behind whoever's sitting on it. */
 export function furnish(g: Graphics, w: World, t: number, near: (x: number, y: number) => boolean) {
   w.lv.rota?.forEach((R, i) => { const q = R?.stops[0]; if (!R || !q || (R.k !== 'telly' && R.k !== 'nap') || !near(q.x, q.y)) return; const e = w.guards[i], d = e ? doing(w, e) : null; armchair(stood(g, q.x, q.y, q.f), false, i); if (R.k === 'telly') { const r = w.lv.rooms.findIndex((o) => q.x > o.x0 && q.x < o.x1 && q.y > o.y0 && q.y < o.y1 + 0.3); set(g, q.x + q.f * 1.9, q.y, q.f, t, d !== 'nap' && !(w.shift[i]?.n > 0) && !(r >= 0 && w.blown[r] > 0)); } });
+  w.lv.rota?.forEach((R) => { const q = R?.stops[0]; if (R?.k !== 'fish' || !q || R.pane !== undefined || !near(q.x, q.y)) return; stood(g, q.x - q.f * 0.12, q.y).p(0x4a5674, -0.17, 0, 0.17, 0, 0.13, 0.42, -0.13, 0.42).p(0x6a7694, -0.14, 0.38, 0.14, 0.38, 0.13, 0.44, -0.13, 0.44); stood(g, q.x - q.f * 0.72, q.y).p(0x3f6a58, -0.2, 0, 0.2, 0, 0.2, 0.2, -0.2, 0.2).p(0x58907a, -0.22, 0.2, 0.22, 0.2, 0.22, 0.26, -0.22, 0.26).l(0.02, STEEL, -0.08, 0.26, 0, 0.34, 0.08, 0.26); });
   w.lv.meets?.forEach((M, i) => {
     if (!near(M.x, M.y)) return; if (M.k === 'tea') { const m = w.meets[i], a = w.guards[M.men[0]]; kettle(g, M.x + 0.42 * 1, M.y, m.on === 1 && !!a && doing(w, a) === 'brew', t); }
     if (M.k === 'cards') M.at.forEach((q, n) => { if (n < 2) folding(stood(g, q.x, q.y, q.f)); else stood(g, q.x, q.y).p(0x3a4460, -0.2, 0.42, 0.2, 0.42, 0.2, 0.48, -0.2, 0.48).l(0.04, STEEL, -0.16, 0, -0.14, 0.44).l(0.04, STEEL, 0.16, 0, 0.14, 0.44); });
@@ -49,9 +66,12 @@ export function overlay(g: Graphics, w: World, near: (x: number, y: number) => b
 /** His hands are full, or he's sat on it. */
 export const idling = (d: Doing | null) => !!d && d !== 'door' && d !== 'wait';
 /** How he's standing, or sitting, or neither. `walk`: how he'd be walking, if he is. `talks`: his mouth's going. */
-export function pastime(g: Guard, d: Doing, t0: number, walk: () => Pose, idle: () => Pose, talks: boolean): Pose | null {
+export function pastime(g: Guard, d: Doing, t0: number, walk: () => Pose, idle: () => Pose, talks: boolean, into = 0, sits = true): Pose | null {
   const t = t0 + g.id * 2.7, b = Math.sin(t * 1.9) * 0.008, say = talks ? 1 : 0;
   if (d === 'smoke') { const k = now(t, 3.6, 1.5); return pose({ hip: [0.08, 0.9], neck: [0.34, 1.36 + b], head: [0.46, 1.54 + b], hl: [0.42, 1.12], hr: [lerp(0.72, 0.56, k), lerp(1.12, 1.52, k)], fl: [-0.2, 0], fr: [0.1, 0] }); }
+  if (d === 'fish') { const up = soft((into - 14.3) / 0.6) * (1 - soft((into - 17.6) / 0.6)), j = (into > 13.4 && into < 14.4 ? Math.sin(t0 * 26) * 0.03 : 0) + b, hr: [number, number] = [0.42, lerp(0.92, 1.08, up) + j]; if (!sits) return pose({ hip: [0.04, 0.9], neck: [0.2, 1.4 + b], head: [0.31, 1.59 + b], hl: [0.34, 1.02], hr: [0.52, 1.12 + j], fl: [-0.18, 0], fr: [0.12, 0] }); return pose({ hip: [-0.12, 0.5], neck: [lerp(-0.02, -0.12, up), 1.02 + b], head: [lerp(0.06, -0.02, up), 1.22 + b], hl: [0.26, lerp(0.8, 0.94, up) + j], hr, fl: [0.16, 0.01], fr: [0.3, 0.02] }); }
+  if (d === 'feed') { const c = into < 0.5 || into > 6.6 ? 0 : ((into - 0.4) % 1.8) / 1.8, k = c < 0.22 ? soft(c / 0.22) : c < 0.45 ? 1 - soft((c - 0.22) / 0.23) : 0, up = c >= 0.22 && c < 0.7 ? Math.sin(((c - 0.22) / 0.48) * Math.PI) : 0; return pose({ hip: [-0.06 * k, 0.9 - 0.12 * k], neck: [0.04 + 0.26 * k + 0.05 * up, 1.42 - 0.26 * k], head: [0.1 + 0.36 * k + 0.08 * up, 1.61 - 0.3 * k], hl: [0.2, 0.98 - 0.12 * k], hr: [lerp(lerp(0.24, 0.3, k), 0.5, up), lerp(lerp(1.0, 0.42, k), 1.78, up)], fl: [-0.17, 0], fr: [0.16, 0] }); }
+  if (d === 'sick') { const a = 1 - soft((into - 4.2) / 0.7), v = Math.max(0, 1 - Math.abs(into - 1.05) / 0.35, 1 - Math.abs(into - 2.95) / 0.35), wipe = into > 5 ? now(into - 5, 9, 1.3) : 0; return pose({ hip: [lerp(0, -0.14, a), 0.88], neck: [lerp(0.06, 0.3, a) + 0.05 * v, lerp(1.4, 1.14, a) - 0.05 * v + b], head: [lerp(0.13, 0.49, a) + 0.06 * v, lerp(1.59, 1.14, a) - 0.1 * v + b], hl: [lerp(0.14, 0.24, a), lerp(0.92, 0.66, a)], hr: [lerp(lerp(0.2, 0.18, wipe), 0.38, a), lerp(lerp(0.9, 1.5, wipe), 0.82, a)], fl: [-0.2, 0], fr: [0.14, 0] }); }
   if (d === 'phone') { const p = g.moving ? walk() : idle(), k = say * (0.5 + 0.5 * Math.sin(t * 5)); p.hr = [p.head[0] - 0.07, p.head[1] - 0.07]; if (say) p.hl = [0.24 + k * 0.1, 1.1 + k * 0.22]; p.er = [p.neck[0] + 0.12, 1.16]; return p; }
   if (d === 'chat' || d === 'tea') { const p = idle(); if (talks) { const k = Math.sin(t * 4.3), j = Math.sin(t * 2.1); p.hr = [0.34 + k * 0.05, 1.12 + j * 0.1]; if (j > 0) p.hl = [0.26 - k * 0.05, 1.08 + j * 0.08]; p.head = [p.head[0] + 0.03, p.head[1] + Math.sin(t * 6) * 0.01]; } else { const n = now(t, 3.1, 0.7) * Math.sin(t * 11) * 0.02; p.head = [p.head[0] + 0.02, p.head[1] - Math.abs(n)]; p.hl = [0.14, 0.96]; if (d === 'chat') p.hr = [0.2, 0.92]; } if (d === 'tea') { const k = now(t, 3.4, 1.4); p.hr = [lerp(0.27, 0.17, k), lerp(1.14, 1.52, k)]; } return p; }
   if (d === 'cards' || d === 'telly' || d === 'nap') {
@@ -85,5 +105,8 @@ export function chip(g: Graphics, k: string, x: number, y: number, r = 0.34) {
   else if (k === 'nap') q.l(0.045, W, -0.14, 0.12, 0.08, 0.12, -0.14, -0.12, 0.08, -0.12).l(0.03, W, 0.1, 0.19, 0.2, 0.19, 0.1, 0.07, 0.2, 0.07);
   else if (k === 'phone') q.p(W, -0.09, -0.19, 0.09, -0.19, 0.09, 0.19, -0.09, 0.19).p(0x3a78b8, -0.065, -0.1, 0.065, -0.1, 0.065, 0.13, -0.065, 0.13).c(0, -0.145, 0.022, INK);
   else if (k === 'tea') q.p(W, -0.14, 0.08, 0.08, 0.08, 0.05, -0.15, -0.11, -0.15).l(0.035, W, 0.07, 0.03, 0.15, 0.01, 0.13, -0.08, 0.06, -0.08).l(0.022, 0xc9d3e6, -0.07, 0.12, -0.04, 0.2).l(0.022, 0xc9d3e6, 0.02, 0.12, 0.05, 0.2);
+  else if (k === 'fish') q.p(W, 0.2, 0.02, 0.06, 0.12, -0.08, 0.03, -0.19, 0.12, -0.19, -0.1, -0.08, -0.01, 0.06, -0.09).c(0.1, 0.035, 0.024, INK);
+  else if (k === 'feed') q.l(0.06, W, -0.1, -0.08, 0.1, 0.08).c(-0.14, -0.06, 0.05, W).c(-0.08, -0.13, 0.05, W).c(0.14, 0.06, 0.05, W).c(0.08, 0.13, 0.05, W);
+  else if (k === 'sick') q.c(0, 0.02, 0.17, 0x9fd36a).l(0.026, INK, -0.1, 0.1, -0.05, 0.05).l(0.026, INK, -0.1, 0.05, -0.05, 0.1).l(0.026, INK, 0.05, 0.1, 0.1, 0.05).l(0.026, INK, 0.05, 0.05, 0.1, 0.1).l(0.028, INK, -0.08, -0.06, -0.03, -0.03, 0.02, -0.07, 0.07, -0.03);
   else if (k === 'door') q.l(0.045, W, -0.14, -0.1, 0.12, 0.1).l(0.045, W, 0.12, 0.1, 0.12, -0.03).l(0.045, W, 0.12, 0.1, 0, 0.1).l(0.045, 0xffd34d, 0.14, -0.14, -0.1, -0.14);
 }
