@@ -97,7 +97,8 @@ function* stories(t: Tally): Generator<[string, string]> {
   if (t.bag === 'you' && t.bolted) yield [`Courier caught running with ${t.what}`, `The car was already moving, say people near ${at}`];
   if (t.police >= t.men / 2) yield [`Police raid leaves ${few(t.police)} dead`, `Hero was at ${at}, but police did the shooting`];
   if (t.arrests > 2) yield [`Police arrest ${low(men(t.arrests))}`, `Hero at ${at} let them take the credit`];
-  if (t.spotted === 0 && t.dead === 0 && t.windows + t.walls + t.burst === 0) yield [`${men(t.men)} caught, nobody saw how`, `${at} left without a scratch`];
+  if (t.halted && t.lost === 0) yield ['Walking robot abandoned in road', 'It has already had a parking ticket'];
+  if (t.spotted === 0 && t.dead === 0 && t.windows + t.walls + t.burst + t.smashed === 0) yield [`${men(t.men)} caught, nobody saw how`, `${at} left without a scratch`];
   if (t.tied > 1 && t.dead === 0) yield [`${men(t.tied)} left tied up for police`, 'Officers call it “thoughtful”'];
   if (t.returned > 1) yield [`${Them} shot by their own bullets`, 'Shots bounced off hero, say witnesses'];
   if (t.crushed > 0) yield [t.crushed === 1 ? 'Ton of bricks lands on man' : `Ton of bricks lands on ${few(t.crushed)} men`, 'Crane driver was at home in bed'];
@@ -105,7 +106,7 @@ function* stories(t: Tally): Generator<[string, string]> {
   if (t.soaked > 1) yield [`${men(t.soaked)} drown at ${at}`, 'None of them had planned to swim'];
   if (t.sort === 'train' && t.lost === 0) yield t.time < 80 ? ['Train robbery over by next stop', 'Passengers asked if this was normal'] : ['Hero rides train without ticket', `${t.dead ? 'Fine has been waived' : `${Them} were travelling without one too`}`];
   if (t.sort === 'road' && t.lost === 0) yield t.time < 90 ? ['Hijack over before next exit', 'Traffic never slowed down'] : ['Man seen running along lorries', `${Them} now being collected from the verge`];
-  if (t.sort === 'mech' && t.lost === 0) { if (t.halted) yield ['Walking robot abandoned in road', 'It has already had a parking ticket']; else yield t.time < 100 ? [`Hero on and off ${at} in four streets`, 'Walking robot did not break step'] : [`${at} walks on without crew`, 'Council asks who left it running']; yield [`${Them} thrown off walking robot`, 'Several parked cars will not be recovering']; }
+  if (t.sort === 'mech' && t.lost === 0) { if (!t.halted) yield t.time < 100 ? [`Hero on and off ${at} in four streets`, 'Walking robot did not break step'] : [`${at} walks on without crew`, 'Council asks who left it running']; yield [`${Them} thrown off walking robot`, 'Several parked cars will not be recovering']; }
   if (t.sort === 'fair' && t.lost === 0) yield [`Hero clears ${at}`, 'Rides ran throughout. No refunds']; if (t.sort === 'docks' && t.lost === 0 && !t.spotted) yield [`${Them} caught at ${at}`, 'Only clue was a wet footprint']; if (t.sort === 'site' && t.lost === 0 && t.spotted > 1) yield [`Gang beaten at ${at}`, 'He was the only one there without a hard hat'];
   if (t.shattered > 0) yield ['Man frozen solid, then smashed', `Police at ${at} ask for a dustpan`];
   if (t.burnt > 1) yield [`Hero’s eyes burn ${low(men(t.burnt))}`, 'Public advised not to stare back'];

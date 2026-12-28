@@ -961,6 +961,15 @@ A sixth place that isn't an ordinary building (`src/sim/playhouse.ts` builds it,
 - **Four kinds of house:** grand (stage, stalls, boxes, fly tower, dressing rooms), one below the street, a room over a pub, and one with seats on both sides of the stage.
 - Checked by `test/show.test.ts`, `test/gen-theatre.test.ts` and `test/bot-new-theatre.test.ts`.
 
+**Added in 0.41.0: the walking mech, in Practice only**
+Practice, Other places, Walking mech. `src/sim/mech.ts` builds it, `src/sim/place.ts` has the rules, `src/view/mech.ts` draws it and `town` in `src/view/street.ts` draws the city. It's in `TRIAL` (`src/sim/yard.ts`), so it's never offered during the week.
+- **The place.** Rooms inside, with ladders and hatches between them, and decks outside: arms, claws, tails, necks, shoulders, balconies and the roofs. The level itself never moves. The street goes past eight or nine metres below, and the legs keep up with it.
+- **Four bodies:** two legs (guns or hands for arms), four legs (a head on a neck, sometimes a tail), six legs (claws) and somebody's house on chicken legs. Different rooms, floors, limbs, colours and names each time.
+- **Jumping off leaves.** Anywhere you go over the side, you've left: the job's done if it was done, and not if it wasn't. The aim turns yellow and the hint says so before you let go. You can't walk off by accident: he stops at the last bit of floor until the job's done. Nobody dies of the drop; you roll in the road and it walks away from you.
+- **Everybody else.** A man knocked over the side is dead in the road and left behind. Hostages you free go off the back by parachute. The police come down from a helicopter. Bombs you leave ticking go off.
+- **The controls** (`cockpit`, or `helm` where the room's too small). Smash them and it winds down to a stop. Nothing else changes: it's just something you can do.
+- Checked by `test/mech.test.ts`, `test/gen-mech.test.ts` and `test/bot-new-mech.test.ts`.
+
 **Fixed in 0.40.1: things going through ceilings, and the bridge that never came**
 - **Furniture** (`furnish` in `src/sim/yard.ts`, `test/room.test.ts`). Outdoor places (docks, train, fair, site, motorway, and the villains who live there) now know how wide each thing is (`WIDE`), and how high (`HEAD`), so nothing goes through a wall, a gallery or a ceiling. What hangs (`HUNG`) can hang over furniture, but not over a light. Low rooms get things that fit: `torpedo`, `still`, `harmonium`, `mirrorball`. The test draws everything in every kind of place and measures it.
 - **Warnings** (`warn` in `src/sim/place.ts`). The horn and the shout used to go off when a bridge or a tunnel was a few seconds from the front of the queue, which at the back was six seconds early. They're now timed to you, or to whoever's shouting if he's further forward, and only somebody near you shouts.

@@ -191,8 +191,8 @@ export class Sound {
       case 'toss': case 'roll': case 'whiff': this.n(0.18, 'bandpass', 700, 1700, 0.35); break;
       case 'guise': this.n(0.12, 'highpass', 1500, 3200, 0.3); this.n(0.14, 'highpass', 1900, 3800, 0.3, 0.14); break;
       case 'flutter': for (let i = 0; i < 9; i++) this.n(0.05, 'bandpass', 900 + Math.random() * 500, 420, 0.13 * (1 - i / 11), 1.1, i * 0.052 + Math.random() * 0.012); this.o('sine', 520 + r * 60, 410, 0.12, 0.03, 0.05); break;
-      case 'tread': this.o('sine', 58, 24, 0.42, 0.75 * v); this.n(0.28, 'lowpass', 210, 60, 0.55 * v, 1); this.n(0.3, 'bandpass', 1100, 700, 0.05 * v, 6, 0.28); break; // a great foot, and then the knee
-      case 'halt': this.o('sawtooth', 190, 26, 2, 0.3); this.o('sawtooth', 96, 20, 2.2, 0.3); this.n(2, 'bandpass', 900, 120, 0.35, 2); this.o('sine', 60, 24, 0.4, 0.8, 2); break;
+      case 'tread': this.o('sine', 58, 24, 0.42, 0.45 * v); this.n(0.28, 'lowpass', 210, 60, 0.35 * v, 1); this.o('triangle', 150, 48, 0.2, 0.15 * v); this.n(0.3, 'bandpass', 1100, 700, 0.05 * v, 6, 0.28); break; // a great foot, and then the knee
+      case 'halt': this.o('sawtooth', 190, 26, 2, 0.1); this.o('sawtooth', 96, 20, 2.2, 0.1); this.n(2, 'bandpass', 900, 120, 0.22, 2); this.o('sine', 60, 24, 0.4, 0.45, 2); break;
       case 'chop': this.n(0.07, 'lowpass', 260, 90, 0.5 * v * v, 1); this.o('sine', 62, 40, 0.07, 0.4 * v * v); break;
       case 'ropes': this.n(0.9, 'bandpass', 900, 400, 0.18, 2); break;
       case 'iced': this.n(0.4, 'highpass', 4000, 7000, 0.25); this.o('triangle', 1760, 2637, 0.25, 0.12); break;
