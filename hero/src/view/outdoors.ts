@@ -66,10 +66,10 @@ export class Outside {
     for (const s of l.solids) if (s.k === 'slab' && Math.abs(s.y0 + 3.4) < 0.1 && l.props.some((p) => p.k === 'car' && Math.abs(p.y - s.y0) < 0.1 && p.x > s.x0 && p.x < s.x1)) { for (let i = 0; i <= 4; i++) { const x = s.x0 + 0.15 + (i * (s.x1 - s.x0 - 0.4)) / 4; d.r(x, s.y1, 0.12, -s.y1, 0x9c5a2c); if (i < 4) d.l([x, i % 2 ? s.y1 : 0, x + (s.x1 - s.x0 - 0.4) / 4, i % 2 ? 0 : s.y1], 0.04, 0x6a3c1e); } }
   }
   /** `cx`: where the camera is. */
-  draw(w: World, dt: number, gdt: number, cx = 0, half = 34, al = 1) {
+  draw(w: World, dt: number, gdt: number, cx = 0, half = 34, al = 1, low = 1e9) {
     const o = w.lv.out, p = w.place; if (!o || !p) { if (w.cops) { this.t += gdt; this.copter(w, new Draw(this.front.clear()), gdt); } return; } this.t += gdt; const M = new Draw(this.mid.clear()), F = new Draw(this.front.clear()), K = new Draw(this.b.clear()), W = new Draw(this.win.clear()), B = w.lv.building; void dt;
     if (o.road) { this.road.draw(w.lv, w, gdt, cx, half, K, M, F, W); if (!p.left) this.off = this.road.run; this.slide = this.road.run - this.off; }
-    if (this.walker) { this.walker.draw(w, dt, gdt, cx, half, al); if (!p.left) this.off = this.walker.run; this.slide = o.mech!.f * (this.walker.run - this.off); }
+    if (this.walker) { this.walker.draw(w, dt, gdt, cx, half, al, low); if (!p.left) this.off = this.walker.run; this.slide = o.mech!.f * (this.walker.run - this.off); }
     if (o.rail) {
       const r = o.rail, f = r.f, stop = w.hero.stop > 0; if (!stop) this.run += gdt * SPEED * pace(w.lv, p.t); if (!p.left) this.off = this.run; this.slide = f * (this.run - this.off);
       // things far off move less past the camera, whether that's the train going or you leaving it

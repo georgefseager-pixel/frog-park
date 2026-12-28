@@ -185,7 +185,7 @@ function onRoad(w: World, r: Road, dt: number) {
 }
 /** It's a long way down, and it isn't going to stop for you. */
 function walks(w: World, m: Mech, dt: number) {
-  const h = w.hero, p = w.place!, by = m.f * going(w) * dt; if (p.halt) p.halt += dt; else { const q = things(w.lv).find((o) => o.k === 'cockpit'); if (q && !whole(w, q)) { p.halt = dt; fx(w, 'halt', q.x, q.y - 1); noise(w, q.x, q.y, 14, 'thud'); } } for (const g of w.guards) if (g.y > m.street - 0.15 && g.st !== 'away' && g.gone <= 0 && g.st !== 'pinned' && g.st !== 'held' && Math.abs(g.x) < 200) { if (upright(g)) knockOut(w, g, false); g.found = true; g.x -= by; } for (const q of w.chairs) if (q.y > m.street - 0.15 && h.seat !== q.id) q.x -= by;
+  const h = w.hero, p = w.place!, by = m.f * going(w) * dt; if (p.halt) p.halt += dt; else { const q = things(w.lv).find((o) => o.k === 'cockpit' || o.k === 'helm'); if (q && !whole(w, q)) { p.halt = dt; fx(w, 'halt', q.x, q.y - 1); noise(w, q.x, q.y, 14, 'thud'); } } for (const g of w.guards) if (g.y > m.street - 0.15 && g.st !== 'away' && g.gone <= 0 && g.st !== 'pinned' && g.st !== 'held' && Math.abs(g.x) < 200) { if (upright(g)) knockOut(w, g, false); g.found = true; g.x -= by; } for (const q of w.chairs) if (q.y > m.street - 0.15 && h.seat !== q.id) q.x -= by;
   if (h.st === 'dead' && h.y > m.street - 0.15 && !p.left) { p.left = true; h.vx = 0; } if (p.left || w.over || h.st === 'dead' || h.y < m.street - 0.6) return; if (w.ghost) p.off = true; else leapOff(w, false);
 }
 /** The last bit of floor before the street. You don't walk off it by accident: you jump, or the job's done. */

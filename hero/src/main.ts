@@ -313,7 +313,7 @@ function frame(now: number) {
   scale = slow ? Math.max(T.slowmo, scale - dt * 14) : brokeT > 1.5 && live ? 0.08 : mode === 'dead' ? Math.min(1, scale + dt) : 1; { const f = slow || (live && (w.hero.dread > 0 || !!w.bead)) ? 620 : live && w.hero.stop > 0 ? 300 : live && w.hero.hush > 0 ? 850 : 0; snd.slow(!!f, f); if (live && w.hero.stop > 0) { if ((tickT -= dt) <= 0) { tickT = w.hero.stop < 1.5 ? 0.25 : 0.5; snd.play('tock'); } } else tickT = 0; }
   if (!still) { g = beat.take(dt) * scale; if (!beat.held && (pend.leap || pend.shoot || pend.draw || pend.cast || pend.pick) && acc < DT) acc = DT; acc += g; let n = 0; while (acc >= DT && n++ < 5) { acc -= DT; tick(); if (beat.held) { acc = Math.min(acc, DT * 0.1); break; } } if (n >= 5) acc = 0; const m = beat.reach(acc, DT, dt); acc += m; g += m; }
   if (live) sweep(); const real0 = w; if (live && (input.aim || w.hero.tool)) w = told(w); // nobody's going to tell you what you can't see
-  const thrown = live && input.aim && casting() && (w.hero.tool === 'force' || w.hero.grip >= 0) ? throwForecast(w, castVec(input.aim)) : null, out = live && input.aim && w.hero.nook >= 0 && has(w, 'peek.out') ? nookAt(w, input.aim.dx, input.aim.dy) : null, aim = thrown ?? (live && input.aim && !out && !casting() && !w.hero.gun && canLeap(w.hero) ? look(input.aim) : null), shot = live && input.aim && canShoot(w.hero) ? sight(input.aim) : null, spell = (out ? { k: 'out' as const, x: out.x, y: out.y1 - 0.8, q: out } : castView()); w = real0; shown = prompts();
+  const thrown = live && input.aim && casting() && (w.hero.tool === 'force' || w.hero.grip >= 0) ? throwForecast(w, castVec(input.aim)) : null, out = live && input.aim && w.hero.nook >= 0 && has(w, 'peek.out') ? nookAt(w, input.aim.dx, input.aim.dy) : null, aim = thrown ?? (live && input.aim && !out && !casting() && !w.hero.gun && canLeap(w.hero) ? look(input.aim) : null), shot = live && input.aim && canShoot(w.hero) ? sight(input.aim) : null, spell = (out ? { k: 'out' as const, x: out.x, y: out.y1 - 0.8, q: out } : castView()); w = real0; offish = aim?.end === 'off' && !settled(w); shown = prompts();
   scene.draw(w, Math.min(1, acc / DT), dt, g, { aim, gun: shot, cast: spell, prompts: shown, slow: slow ? 1 : 0 }); app.renderer.render(app.stage); if (live || mode === 'replay') { tape.go(dt); if (w.hero.kit.includes('rewind')) tape.keep(app.canvas, w.tick, far(w) + 15, scene.cam); }
   if (scene.flutter) { scene.flutter = false; snd.play('flutter'); }
   if ((chopT -= dt) <= 0 && scene.out.chop > 0.02 && mode !== 'paused') { chopT = 0.095; snd.play('chop', scene.out.chop); }
@@ -352,6 +352,8 @@ function hud() {
 // ---------------------------------------------------------------- teaching, a line at a time
 
 let hintT = 0; const teach = (k: string) => { taught.add(k); };
+/** He's lining up a leap that ends in the street. */
+let offish = false;
 function teachStep(dt: number) {
   if (tut.on) { const s = mode === 'play' ? tut.tip(dt) : ''; noteT = 0; if (mode !== 'paused') { if (hint.innerHTML !== s) hint.innerHTML = s; hint.hidden = !s; } return; }
   if (mode === 'replay') { hint.hidden = false; hint.innerHTML = 'Watching it back'; return; } if (mode !== 'play') { if (mode !== 'paused') hint.hidden = true; return; } hintT += dt; const h = w.hero, tch = input.last === 'touch', pad = input.last === 'pad'; let s = '';
@@ -383,7 +385,7 @@ function teachStep(dt: number) {
   else if (taught.has('leap') && w.hostages.length && !taught.has('free') && w.hostages.some((q) => q.st === 'held' && Math.abs(q.y - h.y) < 0.6 && Math.abs(q.x - h.x) < 5)) s = '<b>Untie them</b>';
   if (w.hostages.some((q) => q.st === 'free')) teach('free');
   if (h.st === 'cling' && h.y > h.py) teach('slide'); if (h.st === 'cling' && !taught.has('slide') && hintT > 1) s = tch ? '<b>Pull down</b> to slide' : pad ? '<b>Left stick down</b> to slide' : '<b>S</b> to slide';
-  if (brokeT > 0) s = ''; if (quiet) teach('sneak'); if (hint.innerHTML !== s) hint.innerHTML = s; hint.hidden = !s;
+  if (offish) s = '<b>Off the edge.</b> You\u2019d be leaving'; if (brokeT > 0) s = ''; if (quiet) teach('sneak'); if (hint.innerHTML !== s) hint.innerHTML = s; hint.hidden = !s;
 }
 
 // ---------------------------------------------------------------- screens

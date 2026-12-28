@@ -14,6 +14,7 @@ export class Mini {
     box(b.x0 - 0.6, b.y0 - 0.6, b.x1 + 0.6, y1 + 0.3, 'rgba(7,11,24,.8)');
     for (const r of lv.rooms) box(r.x0, r.y0, r.x1, r.y1, 'rgba(46,62,120,.95)');
     for (const q of lv.solids) if (q.k === 'hull' || q.k === 'engine') box(q.x0, q.y0, q.x1, q.y1, 'rgba(241,234,217,.8)'); for (const q of lv.out?.water ?? []) box(Math.max(b.x0, q.x0), q.y0, Math.min(b.x1, q.x1), Math.min(q.y1, y1), 'rgba(60,130,200,.55)');
+    const m = lv.out?.mech; if (m) { g.strokeStyle = 'rgba(241,234,217,.8)'; g.lineWidth = 5; g.lineJoin = 'round'; m.legs.forEach((x, i) => { const u = (i % 2 ? 1 : -1) * m.f, bend = m.body === 'house' ? -m.f : m.body === 'titan' ? m.f : x < b.x1 / 2 ? -1 : 1; g.beginPath(); g.moveTo(...this.at(x, 0.2)); g.lineTo(...this.at(x + bend * 1.6 + u * 0.6, m.street * 0.5)); g.lineTo(...this.at(x + u * 1.6, m.street)); g.stroke(); }); }
     g.strokeStyle = 'rgba(205,214,238,.6)'; g.lineWidth = 2; for (const t of lv.stairs) { g.beginPath(); g.moveTo(...this.at(t.x0, t.y0)); g.lineTo(...this.at(t.x1, t.y1)); g.stroke(); }
     for (const q of lv.solids) if ((q.k === 'wall' || q.k === 'slab' || q.k === 'cab' || q.k === 'cargo') && q.x1 > b.x0 - 0.5 && q.x0 < b.x1 + 0.5 && q.y0 >= b.y0 - 0.5 && q.y0 < y1 - 0.2) box(Math.max(q.x0, b.x0 - 0.3), q.y0, Math.min(q.x1, b.x1 + 0.3), Math.min(q.y1, y1), 'rgba(241,234,217,.8)');
   }
