@@ -67,7 +67,7 @@ How a twist looks in a chapter is that chapter's `skin` in `js/chapters.js`.
   every visit until its "I Love You" button is pressed (saved as `loved`); after that the heart in the title screen's
   top right corner brings it back. The words are his: leave them exactly as they are.
 - DLCs (`DLC` in `chapters.js`): extra sets of chapters, marked `dlc: '<id>'`, in their own part of the menu above Completed.
-  A DLC with `live: false` is left out of the game altogether, unless "Show DLC stages" is on in Debug. The first is
+  A DLC with `live: false` is left out of the game altogether, unless "Show DLC stages" is on in Debug. The first, live since v66, is
   Exotic Frogs (Skelefrog, Froglien, Frobbit, Reverse Mermiggle, Toadsie, Frorge). To put one live: `live: true`,
   and raise the ranks for the experience it adds. The second is Life in the Corner (Little Ebi, Pengin, Neko,
   Tonkatsu, Ebi, Big Pengin, On the Bookshelf): `tools/art/corner-kit.mjs` draws the plushies in every level picture, and
@@ -77,8 +77,8 @@ How a twist looks in a chapter is that chapter's `skin` in `js/chapters.js`.
   is four green frames like the frogs' (waiting, eating, asleep, full), so it is recoloured the same way; `mouth` is where the
   tongue starts. The game's own words say "rabbit" for "frog" in such a chapter. A chapter with more than three moods
   can say which go with which occasion (`faces`).
-- The app icon changes with each DLC: Froglien for Exotic Frogs, Pengin for Life in the Corner. Both wait in `tools/icons`
-  (not published, not in use). When a DLC goes live, run `python3 tools/make_icon.py use froglien` (or `pengin`) and publish.
+- The app icon changes with each DLC: Froglien for Exotic Frogs, Pengin for Life in the Corner. Froglien is in use since v66;
+  Pengin waits in `tools/icons` (not published). When a DLC goes live, run `python3 tools/make_icon.py use pengin` and publish.
   Android changes the icon on the home screen by itself, some days later; an iPhone keeps the one it was added with.
 - The DLC announcement (`#dlc`, `showDlc` in `ui.js`; the crate's artwork is in `art/dlc`, cut by `tools/cut_crate.py`): a
   crate lands, three pulls take its lid off, and the frogs jump out. Life in the Corner has a scene of its own, all in
