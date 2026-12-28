@@ -10,7 +10,7 @@ const open = async n => { const b = await get(n); return decode(b, RATE).catch((
 
 // what's playing, how loud each layer of it is, and how hard it's raining
 const TUNES = {
-  title: ['title', { calm: 1, beat: 1 }, 0.55], talk: ['title', { calm: 1.35, beat: 0 }, 0.3], fight: ['fight', { stalk: 1.7, hunt: 0, fight: 0 }, 1],
+  title: ['title', { calm: 1, beat: 1 }, 0.55], talk: ['title', { calm: 1.35, beat: 0 }, 0.3], home: ['title', { calm: 1.1, beat: 0 }, 0.18], fight: ['fight', { stalk: 1.7, hunt: 0, fight: 0 }, 1],
   dread: ['dread', { all: 0.95 }, 0.7], grub: ['grub', { all: 0.8 }, 0.12], none: [null, {}, 1],
 };
 const LOUD = 0.72, OPEN = 18000, saved = k => localStorage.getItem('safe/' + k), pick = (a, b) => a + Math.random() * (b - a);

@@ -1,7 +1,7 @@
 // An iPhone takes a long press, or a tap and then a hold, for somebody picking out words, and brings up its magnifying glass. Turning off
 // text selection doesn't stop it. So the page takes every touch for itself, which means pressing the buttons for itself as well.
 let at = null;
-const gone = () => { at?.b?.classList.remove('held'); at = null; }, rolls = e => { const s = e.closest?.('.screen,.grow'); return !!s && s.scrollHeight > s.clientHeight + 2; };   // a page long enough to scroll has to be left to the phone until the finger lifts
+const gone = () => { at?.b?.classList.remove('held'); at = null; }, rolls = e => { const s = e.closest?.('.hs-list,.screen,.grow'); return !!s && s.scrollHeight > s.clientHeight + 2; };   // a page long enough to scroll has to be left to the phone until the finger lifts
 const on = (n, f) => document.addEventListener(n, f, { capture: true, passive: false }), mine = e => { if (e.cancelable) e.preventDefault(); };
 
 on('touchstart', e => {

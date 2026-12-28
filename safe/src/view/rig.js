@@ -78,15 +78,15 @@ export class Rig {
   limbs(P, f) {
     const o = this.bone, d = this.d, pole = V(), to = V(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), H = P.hip * f.hip;
     for (const [s, e, w, wy] of [[1, 'L', P.fL, P.fLy], [-1, 'R', P.fR, P.fRy]]) {
-      const up = o['leg' + e], low = o['shin' + e], foot = o['foot' + e], lift = Math.min(1, wy * 4); to.set(w[0] * f.wide - P.sway, f.sole + wy * f.hip - H, w[1] * f.hip - P.back); pole.set(...P['k' + e]); if (P.pel) { to.applyAxisAngle(ACROSS, -P.pel); pole.applyAxisAngle(ACROSS, -P.pel); } reach(up, low, up.position, to, f.thigh, f.shin, pole); const T = P['t' + e], W = P.own;
+      const up = o['leg' + e], low = o['shin' + e], foot = o['foot' + e], lift = Math.min(1, wy * 4); to.set(w[0] * f.wide - P.sway, f.sole + wy * f.hip - H, w[1] * f.hip - P.back); pole.set(...P['k' + e]); if (P.pel) { to.applyAxisAngle(ACROSS, -P.pel); pole.applyAxisAngle(ACROSS, -P.pel); } const T = P['t' + e], W = P.own; if (this.skin && s < 0) this.skin.leg(e, to, pole, a.set(0, 0, 1).applyEuler(new THREE.Euler(T[0] * W, T[1] * W, T[2] * W)).clone().applyAxisAngle(ACROSS, -P.pel)); reach(up, low, up.position, to, f.thigh, f.shin, pole);
       qa.copy(o.hips.quaternion).multiply(up.quaternion).multiply(low.quaternion); foot.quaternion.copy(qa.invert()).multiply(qb.setFromEuler(new THREE.Euler(lift * (w[1] < 0 ? 0.9 : -0.25) * (1 - W) + T[0] * W, s * 0.1 * (1 - W) + T[1] * W, T[2] * W))); o['knee' + e].quaternion.copy(NONE).slerp(qa.copy(low.quaternion).multiply(f['shin' + e]), 0.5); }
-    this.hold(P, f);
+    this.hold(P, f); if (this.skin) this.skin.ready();
     for (const [s, e, h, i] of [[1, 'L', P.hL, 1], [-1, 'R', P.hR, 0]]) {
       const up = o['arm' + e], low = o['fore' + e], hand = o['hand' + e], held = d.grip && !this.free && !(s > 0 && this.freeL), two = s > 0 && d.twin && d.gun, G = two ? o.gun2 : o.gun; pole.set(s * 0.7, -0.9, -0.35);
       if (held && d.gun) {   // round the grip, or under the barrel as far along as they can reach
         qa.copy(G.quaternion).multiply(two ? OTHER : s > 0 ? UNDER : ROUND); const palm = V().set(s * f.hand.x, f.hand.y - 0.03, f.hand.z).applyQuaternion(qa), at = d.grip[two ? 0 : i], far = f.arm + f.fore - 0.012; let z = at[2] + (s > 0 && !two && d.gun.how === 'pump' ? this.slid || 0 : 0);
         for (let k = 0; k < 9; k++) { to.set(at[0], at[1], z).applyMatrix4(G.matrix).sub(palm); if (s < 0 || two || z < 0.13 || to.distanceTo(up.position) < far) break; z -= 0.025; }
-      } else if (held) { qa.copy(o.gun.quaternion).multiply(s > 0 ? UNDER : ROUND); to.set(s * f.hand.x, f.hand.y - 0.03, f.hand.z).applyQuaternion(qa).negate().add(a.set(...d.grip[i]).multiplyScalar(i ? 0.8 : 1).applyMatrix4(o.gun.matrix)); } else { pole.set(...P['p' + e]); to.set(h[0], h[1] * f.up, h[2] * f.out); }
+      } else if (held) { qa.copy(o.gun.quaternion).multiply(s > 0 ? UNDER : ROUND); to.set(s * f.hand.x, f.hand.y - 0.03, f.hand.z).applyQuaternion(qa).negate().add(a.set(...d.grip[i]).multiplyScalar(i ? 0.8 : 1).applyMatrix4(o.gun.matrix)); } else { pole.set(...P['p' + e]); to.set(h[0], h[1] * f.up, h[2] * f.out); this.skin?.arm(e, to, pole); }
       reach(up, low, up.position, to.clone(), f.arm, f.fore, pole.clone()); if (held) hand.quaternion.slerpQuaternions(f['easy' + e], qb.copy(up.quaternion).multiply(low.quaternion).invert().multiply(qa), 0.85); else hand.quaternion.copy(f['easy' + e]).multiply(qb.setFromEuler(new THREE.Euler(...P['w' + e]))); o['pad' + e].quaternion.copy(NONE).slerp(qa.copy(up.quaternion).multiply(f['arm' + e]), 0.5); }
   }
   // where the gun is. Down at the ready it's wherever the pose says; aimed, it goes where this person's shoulder and eye are

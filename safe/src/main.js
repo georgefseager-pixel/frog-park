@@ -1,10 +1,10 @@
-import './ui/touch.js'; import { welcome } from './data/back.js'; import { Stage } from './view/stage.js'; import { buildCity } from './view/city.js'; import { STREET } from './data/street.js'; import { Fight } from './sim/fight.js'; import { Hud } from './ui/hud.js'; import { Game } from './ui/game.js'; import { Screens } from './ui/screens.js'; import { Run } from './sim/run.js'; import { makeLevel } from './sim/mapgen.js'; import { DISTRICTS } from './data/districts.js'; import { Sound } from './ui/sound.js'; import { looks } from './view/heads.js'; import { models } from './view/models.js'; import { fetchPictures } from './ui/portraits.js'; import { Tale } from './ui/tale.js'; import { Guide } from './ui/guide.js'; import { CALLS } from './data/lessons.js'; import { SCENES, FALL, HELD, DAY, MORNING, HERE } from './data/story.js'; import { SQUAD } from './data/units.js'; import { worth, helps } from './data/grub.js';
+import './ui/touch.js'; import { welcome } from './data/back.js'; import { Stage } from './view/stage.js'; import { buildCity } from './view/city.js'; import { STREET } from './data/street.js'; import { Fight } from './sim/fight.js'; import { Hud } from './ui/hud.js'; import { Game } from './ui/game.js'; import { Screens } from './ui/screens.js'; import { Run } from './sim/run.js'; import { makeLevel } from './sim/mapgen.js'; import { DISTRICTS } from './data/districts.js'; import { Sound } from './ui/sound.js'; import { looks } from './view/heads.js'; import { models } from './view/models.js'; import { fetchPictures } from './ui/portraits.js'; import { Tale } from './ui/tale.js'; import { Guide } from './ui/guide.js'; import { CALLS } from './data/lessons.js'; import { SCENES, FALL, HELD, DAY, MORNING, HERE } from './data/story.js'; import { SQUAD } from './data/units.js'; import { worth, helps } from './data/grub.js'; import { Base } from './ui/house.js'; import { CLOSER } from './data/closer.js';
 
-const BUILD = window.BUILD || 'dev', $ = id => document.getElementById(id), canvas = $('c'), snd = new Sound(), hud = new Hud($('hud'), snd), screens = new Screens($('screens'), snd), tale = new Tale(screens, snd); let stage, city, game = null, R = null, attract = true, paused = false;
+const BUILD = window.BUILD || 'dev', $ = id => document.getElementById(id), canvas = $('c'), snd = new Sound(), hud = new Hud($('hud'), snd), screens = new Screens($('screens'), snd), tale = new Tale(screens, snd); let stage, city, game = null, base = null, R = null, attract = true, paused = false;
 const dock = document.querySelector('.dock'), topBar = document.querySelector('.top');
 // keep the middle of the action in the part of the screen that isn't covered
 const clearView = () => { const c = game?.guide?.box, top = c?.classList.contains('on') && !stage.wide ? c.offsetTop + c.offsetHeight : topBar.offsetHeight; stage.wantLift = game && !attract ? (dock.offsetHeight * (stage.wide ? 0.8 : 1) - top) / 2 : 0; if (!c) stage.wantLift = Math.max(0, stage.wantLift); stage.wantSide = !attract && stage.wide && innerHeight < 561 && c?.classList.contains('on') ? (c.offsetLeft + c.offsetWidth) / 2 : 0; };
-const sizeUp = () => { if (!stage) return; stage.resize(); clearView(); };
+const sizeUp = () => { if (!stage) return; stage.resize(); base?.size(); clearView(); };
 const seed = () => +(new URLSearchParams(location.search).get('seed')) || (Math.random() * 4e9) >>> 0;
 
 // ---- saving: the run after every step, and the fight after every order ----
@@ -27,7 +27,7 @@ function settle(F) {
 }
 
 // ---- where you are ----
-function clear(cls) { game?.dispose(); game = null; attract = true; paused = false; document.body.className = cls; clearView(); }
+function clear(cls, stay) { game?.dispose(); game = null; if (base) { if (stay) base.leave(); else { knew(); base.dispose(); base = null; } } attract = true; paused = false; document.body.className = cls; clearView(); }
 function toTitle() {
   clear('attract'); snd.tune('title'); stage.want.fill(1); stage.stale = true; Object.assign(stage.goal, { x: 9.5, z: 15, dist: innerWidth > innerHeight ? 34 : 40, tilt: 0.62 }); const run = oldRun(), old = past(); R = null;
   screens.title({ run: run?.s, past: old.length > 0, told: B.told, at: B.at }, go => { if (go === 'resume') { R = run; onward(); } else if (go === 'story') { if (B.told) B.at = 0; tell(); } else if (go === 'skip') screens.sure('Skip the story?', "You won't be shown how to play, or why you're here. It can be watched later.", 'Skip it', async go => { if (go !== 'yes') return toTitle(); clear('done'); B.who = await tale.choose(); B.told = true; saveStory(); fresh({}, 'first'); }); else if (go === 'grub') lookAtGrub(); else if (go === 'squad') screens.squad(toTitle); else if (go === 'past') screens.past(old, toTitle); else if (run && !run.s.over) screens.sure('Start again?', `The run you have going, on night ${run.s.night}, will be gone.`, 'New run', go => { if (go !== 'yes') return toTitle(); B.loops++; saveStory(); goBack(); }); else goBack(); }, BUILD);
@@ -50,26 +50,33 @@ async function lookAtGrub() { clear('attract'); snd.tune('grub'); await tale.gro
 // a new run. day: 'again' if Grub is winding everything back for it, 'first' if they've skipped the story and don't know about her
 async function fresh(o = {}, day) {
   for (const k of ['fight', 'turns', 'run']) localStorage.removeItem('safe/' + k); const h = B.told ? helps(B.xp) : {}; clear('done'); if (h.want && !o.first) o = { ...o, first: [await new Promise(r => screens.want(r))] };
-  R = Run.begin(seed(), { ...o, fights: h.fights, undos: h.undos, gifts: h.gifts }); saveRun(); if (day) { if (day === 'again') await tale.rewind(me()); await tale.play(morning(day === 'again'), me()); } snd.tune('title'); screens.shift(R, () => onward());
+  R = Run.begin(seed(), { ...o, fights: h.fights, undos: h.undos, gifts: h.gifts, close: h.close ? B.known : null }); saveRun(); if (day) { if (day === 'again') await tale.rewind(me()); await tale.play(morning(day === 'again'), me()); } snd.tune('title'); screens.shift(R, () => { R.home(); onward(); });
 }
 // the four who are here this time, all in the middle of something
 function morning(again) {
   const four = R.s.roster.map(p => p.kind), any = l => l[Math.floor(Math.random() * l.length)], nm = k => SQUAD[k].name.split(' ')[0], names = four.map(nm), out = Object.keys(SQUAD).filter(k => !four.includes(k)), d = pickOne(DAY, 'day'), said = { four: `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`, out: nm(any(out)) };
   return { room: 'echo', grub: again, lines: [{ place: ['Day one', again && B.loops ? `Time number ${B.loops + 1}` : 'S.A.F.E. Echo'] }, { all: four.map(k => [k, ...any(MORNING[k])]), names: true }, ...(again ? pickOne(HERE, 'here').map(([who, t, m]) => [who, t.replace('{four}', said.four).replace('{out}', said.out), m]) : []), [any(four), ...d.a], ['you', ...d.you]] };
 }
+// the S.A.F.E. House, between one siren and the next. It stays standing while somebody's file is open or somebody is talking
+function home() {
+  if (base?.R === R) { clear('done', true); return base.show(); } clear('done'); base = new Base({ stage, screens, snd, R, me: me(), save: saveRun, scene: async (k, lv) => { knew(); if (CLOSER[k]?.[lv]) await tale.play(CLOSER[k][lv], me()); }, go: to => { if (to === 'map') { R.siren(); onward(); } else if (to === 'people') { clear('done', true); screens.squad(onward, R); } else toTitle(); } });
+}
+// Grub remembers who you've got to know, in case she can bring some of it back with you
+function knew() { if (!R) return; const n = R.s.roster.filter(p => p.bond?.lv > 0 && !(B.known ||= []).includes(p.kind)).map(p => p.kind); if (n.length) { B.known.push(...n); saveStory(); } }
 function onward() {   // pick up the run wherever it is
-  const s = R.s; if (s.stage === 'fight') { const f = read('safe/fight'); return f?.over ? lost(f) : deploy(f); } clear('done'); snd.tune(s.over && s.over !== 'win' ? 'talk' : 'title'); saveRun(); if (s.gifts) return screens.gift(R, (go, id) => { R.gift(id); onward(); });
+  const s = R.s; if (s.stage === 'house') { if (!s.gifts) { saveRun(); return home(); } } if (s.stage === 'fight') { const f = read('safe/fight'); return f?.over ? lost(f) : deploy(f); } clear('done'); snd.tune(s.over && s.over !== 'win' ? 'talk' : 'title'); saveRun(); if (s.gifts) return screens.gift(R, (go, id) => { R.gift(id); onward(); });
   if (s.stage === 'map') screens.map(R, (go, n) => { if (go === 'pick') { R.choose(n); onward(); } else if (go === 'people') screens.squad(onward, R); else toTitle(); });
   else if (s.stage === 'ready') screens.ready(R, (go, d) => { if (go === 'back') { R.back(); onward(); } else if (go === 'toggle') { R.toggle(d.kind) ? onward() : snd.no(); } else if (go === 'slot') carry(d.kind, +d.k); else deploy(); });
-  else screens.tally(R, go => { if (go === 'finds') finds(); else if (go === 'end') ending(); else if (R.s.result?.joined && !R.s.result.met) backAgain(); else { R.next(); onward(); } });
+  else screens.tally(R, go => { if (go === 'finds') finds(); else if (go === 'end') ending(); else if (R.s.result?.joined && !R.s.result.met) backAgain(); else { dayOver(); } });
 }
+const dayOver = () => { R.next(); if (!R.s.over && R.s.stage === 'map') R.home(); onward(); };
 // somebody's been found: they come in and say hello before the next night
 async function backAgain() {
   const s = R.s, k = s.result.joined, first = B.told && !B.met; clear('done'); await tale.play(welcome(k, { mates: R.alive.map(p => p.kind), gone: s.roster.filter(p => p.state === 'dead').sort((a, b) => a.died.night - b.died.night).map(p => ({ kind: p.kind, street: p.died.street })), night: s.night, first }), me());
-  if (first) { B.met = 1; saveStory(); } s.result.met = true; saveRun(); R.next(); onward();
+  if (first) { B.met = 1; saveStory(); } s.result.met = true; saveRun(); dayOver();
 }
 const carry = (kind, k) => screens.kit(R, kind, k, (go, slot, id) => { if (go === 'give') R.equip(kind, slot, id); onward(); });
-const finds = () => screens.finds(R, (go, id) => { R.take(id); saveRun(); if (R.s.finds) finds(); else { R.next(); onward(); } });
+const finds = () => screens.finds(R, (go, id) => { R.take(id); saveRun(); if (R.s.finds) finds(); else dayOver(); });
 const ending = () => screens.end(R, Object.assign(go => { localStorage.removeItem('safe/run'); if (go !== 'new') toTitle(); else if (B.told) goBack(); else tell(); }, { told: B.told }));
 // everybody is down, but Grub has a turn left in her
 async function lost(state) { clear('done'); const yes = canUndo() && await tale.offer(R.s.undos, 'Everybody is gone. She can put you back to the start of your last turn, before any of this happened.'); if (yes) return undo(); settle(new Fight(R.level(), state)); onward(); }
@@ -85,7 +92,7 @@ async function deploy(state, quick) {
 }
 function begin(F, guide, done) { snd.tune('fight'); snd.mood(0); game?.dispose(); screens.close(); attract = false; paused = false; document.body.className = 'fight'; Object.assign(stage.goal, { tilt: 0.92, yaw: 0.42 }); game = new Game({ stage, city, fight: F, hud, snd, keep, guide, me: me(), heard: read('safe/heard') || [], hear: h => write('safe/heard', h), info: R ? R.news() : {}, over: f => { if (f.s.over !== 'win') snd.lose(); else if (!f.level.won) snd.win(); if (done) return done(f); if (!R) return toTitle(); onward(); } }); game.undo = canUndo; game.pass = done && (() => done()); window.game = game; sizeUp(); game.start(); }
 // for the checking tools: straight into a fight, with nothing saved. job: a street to build, or none for the hand-made one
-window.deploy = (n, who, job) => { R = null; build(job ? makeLevel(job) : STREET); begin(Fight.begin(stage.level, n, who)); }; window.run = () => R; window.tale = tale; window.story = B;
+window.deploy = (n, who, job) => { R = null; build(job ? makeLevel(job) : STREET); begin(Fight.begin(stage.level, n, who)); }; window.run = () => R; window.home = () => base; window.tale = tale; window.story = B;
 
 // ---- fingers ----
 const pts = new Map(); let moved = 0, start = null, two = null;
@@ -105,7 +112,7 @@ addEventListener('resize', () => { sizeUp(); setTimeout(sizeUp, 250); }); docume
 
 // ---- the clock, and a softer picture if the phone is struggling ----
 let last = performance.now(), slow = 0, ready = false;
-function frame(now) { requestAnimationFrame(frame); snd.still(paused); if (!ready) return; if (screens.now?.classList.contains('solid')) { last = now; return; } const raw = (now - last) / 1000; last = now; const dt = Math.min(0.05, raw); if (raw < 0.2) { slow = slow * 0.97 + raw * 0.03; if (slow > 0.036 && stage.t > 6 && (stage.sharp || 2) > 1.1) { stage.sharp = Math.max(1, (stage.sharp || Math.min(2, devicePixelRatio)) - 0.35); slow = 0.02; stage.resize(); } } if (attract) stage.goal.yaw = 0.42 + Math.sin(stage.t * 0.09) * 0.3; if (stage.frame % 6 === 0) clearView(); if (!paused) game?.tick(dt); stage.tick(dt); }
+function frame(now) { requestAnimationFrame(frame); snd.still(paused); if (!ready) return; if (screens.now?.classList.contains('solid')) { last = now; return; } const raw = (now - last) / 1000; last = now; const dt = Math.min(0.05, raw); if (raw < 0.2) { slow = slow * 0.97 + raw * 0.03; if (slow > 0.036 && stage.t > 6 && (stage.sharp || 2) > 1.1) { stage.sharp = Math.max(1, (stage.sharp || Math.min(2, devicePixelRatio)) - 0.35); slow = 0.02; stage.resize(); } } if (attract) stage.goal.yaw = 0.42 + Math.sin(stage.t * 0.09) * 0.3; if (stage.frame % 6 === 0) clearView(); if (base) return base.tick(dt); if (!paused) game?.tick(dt); stage.tick(dt); }
 async function load() {
   const note = $('note'); try {
     await Promise.all(['700 20px "Barlow Condensed"', '600 20px "Barlow Condensed"', '500 20px "Barlow Condensed"', '20px "Saira Stencil One"'].map(f => document.fonts.load(f).catch(() => {}))); note.textContent = 'Building the street'; await new Promise(r => setTimeout(r, 30));
