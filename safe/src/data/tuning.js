@@ -36,7 +36,8 @@ export const T = {
   nights: 8,            // the last one is the nest
   roster: 4,            // people at the start
   carry: 2,             // things one person can carry
-  flareOdds: 0.7,       // how likely one of the others is to call for help on a night, when nothing makes it certain
+  flareOdds: 0.3,       // how likely one of the others is to call for help on a night
+  flareGap: 3,          // nights after one call before there can be another, unless there are less than four of you
   budget: [12, 2.6],    // moths on a street: first number, plus the second for each night
   threat: [0.82, 0.95, 1.12],
   darkBudget: 1.2,      // more on the last night for every district that has gone dark

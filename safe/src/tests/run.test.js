@@ -91,11 +91,17 @@ test('a hit on somebody cut off does 1 less; if they die, it is over; if only th
 });
 
 // ---- the run ----
-test('one of the others calls on the first night, and always when there are less than four of you, but never two nights running otherwise', () => {
-  for (let s = 1; s < 120; s++) { const R = Run.begin(s), calls = () => R.s.offers.filter(o => o.kind === 'join'); assert.equal(calls().length, 1); assert.equal(calls()[0].who, R.s.waiting[0]); assert.equal(calls()[0].reward, 'recruit'); assert.equal(R.s.offers.filter(o => o.reward === 'recruit').length, 1); R.s.night = 3; R.s.log = [{ kind: 'join' }]; for (const d of Object.keys(R.s.lights).slice(0, 1 + s % 4)) R.s.lights[d] = 0; R.dawn(); assert.equal(calls().length, 0); assert.equal(new Set(R.s.offers.map(o => o.kind)).size, 3); R.alive[0].state = 'dead'; R.dawn(); assert.equal(calls().length, 1); assert.equal(new Set(R.s.offers.map(o => o.kind)).size, 3, R.s.offers.map(o => o.kind).join()); assert.equal(new Set(R.s.offers.map(o => o.district)).size, 3); }
+// a run on its third night, with one of the others calling
+const calling = s => { const R = Run.begin(s); R.s.night = 3; for (let n = 0; n < 200 && !R.s.offers.some(o => o.kind === 'join'); n++) { R.s.called = 0; R.dawn(); } return R; };
+test('one of the others calls now and then: never on the first night, not again for a while, and always when there are less than four of you, but not two nights running', () => {
+  let some = 0; for (let s = 1; s < 120; s++) {
+    const R = Run.begin(s), calls = () => R.s.offers.filter(o => o.kind === 'join'), fine = () => { assert.equal(new Set(R.s.offers.map(o => o.kind)).size, 3, R.s.offers.map(o => o.kind).join()); assert.equal(new Set(R.s.offers.map(o => o.district)).size, 3); }; assert.equal(calls().length, 0);
+    let last = 0; for (let n = 2; n < T.nights; n++) { R.s.night = n; R.dawn(); fine(); if (!calls().length) continue; some++; assert.ok(!last || n - last > T.flareGap, `nights ${last} and ${n}`); last = n; assert.equal(calls()[0].who, R.s.waiting[0]); assert.equal(calls()[0].reward, 'recruit'); assert.equal(R.s.offers.filter(o => o.reward === 'recruit').length, 1); }
+    for (const d of Object.keys(R.s.lights).slice(0, 1 + s % 4)) R.s.lights[d] = 0; R.alive[0].state = 'dead'; R.s.called = 3; R.s.night = 4; R.dawn(); assert.equal(calls().length, 0); R.s.night = 5; R.dawn(); assert.equal(calls().length, 1); fine();
+  } assert.ok(some > 90 && some < 200, some + ' calls in 119 runs');
 });
 test('who you went for joins if they get home, dies if they die, and is still out there if you leave them', () => {
-  const go = how => { const R = Run.begin(6), n = R.s.offers.findIndex(o => o.kind === 'join'), k = R.s.offers[n].who; R.choose(n); const F = R.start(), c = F.caller; assert.equal(c.kind, k); if (how === 'home') { c.alone = false; c.kills = 3; c.fell = true; F.s.over = 'win'; } else if (how === 'dead') { c.state = 'dead'; F.s.over = 'fail'; } else F.s.over = 'fail'; return { R, k, res: R.finish(F), p: R.who(k) }; };
+  const go = how => { const R = calling(6), n = R.s.offers.findIndex(o => o.kind === 'join'), k = R.s.offers[n].who; R.choose(n); const F = R.start(), c = F.caller; assert.equal(c.kind, k); if (how === 'home') { c.alone = false; c.kills = 3; c.fell = true; F.s.over = 'win'; } else if (how === 'dead') { c.state = 'dead'; F.s.over = 'fail'; } else F.s.over = 'fail'; return { R, k, res: R.finish(F), p: R.who(k) }; };
   const a = go('home'); assert.equal(a.res.joined, a.k); assert.ok(a.p.state === 'ok' && a.p.kills === 3 && a.p.wounds.length === 1 && a.p.fights === 1); assert.ok(!a.R.s.waiting.includes(a.k)); a.R.next(); assert.equal(a.p.wounds[0].nights, T.woundNights - 1); assert.ok(a.R.news().fresh.includes(a.k)); assert.equal(a.R.alive.length, 5);
   const b = go('dead'); assert.ok(!b.res.joined && b.p.state === 'dead' && !b.R.s.waiting.includes(b.k)); assert.ok(b.res.people.some(p => p.kind === b.k && p.dead)); assert.equal(b.R.alive.length, 4);
   const c = go('left'); assert.ok(!c.res.joined && !c.p); assert.equal(c.R.s.waiting[0], c.k); assert.equal(c.res.people.length, 4);

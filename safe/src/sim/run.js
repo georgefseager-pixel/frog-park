@@ -33,10 +33,10 @@ export class Run {
     const s = this.s, r = this.dice(); s.stage = 'map'; s.job = null; s.going = []; s.result = null; s.finds = null;
     if (s.night >= T.nights) { s.offers = [{ seed: r.n(1e9) + 1, kind: 'last', district: 'bellwether', night: s.night, threat: 3, dark: this.dark, reward: null }]; return; }
     const kinds = r.mix(['clutch', 'rescue', 'hold', 'relight']), places = r.mix(Object.keys(DISTRICTS)).sort((a, b) => (s.lights[a] <= 0) - (s.lights[b] <= 0)), hurt = this.alive.reduce((n, p) => n + p.wounds.length, 0);
-    // One of the others puts a flare up: always on the first night, always when there are less than four of you, and otherwise on most nights, but never two running
-    const flare = s.waiting.length && (this.alive.length < T.roster || s.night === 1 || (s.log.at(-1)?.kind !== 'join' && r() < T.flareOdds)), wants = r.mix(['kit', hurt > 1 ? 'medic' : 'kit', flare ? 'recruit' : hurt ? 'medic' : 'kit']);
+    // One of the others puts a flare up. It doesn't happen often: never on the first night, and not for a few nights after the last time, whether you went or not. When there are less than four of you it always does, but never two nights running
+    const since = s.night - (s.called || -9), short = this.alive.length < T.roster, flare = s.waiting.length && s.night > 1 && (short ? since > 1 : since > T.flareGap && r() < T.flareOdds), wants = r.mix(['kit', hurt > 1 ? 'medic' : 'kit', flare ? 'recruit' : hurt ? 'medic' : 'kit']);
     const threats = s.night === 1 ? [1, 1, 2] : [1, 2, 3]; wants.sort((a, b) => (a !== 'kit') - (b !== 'kit') || r() - 0.5); if (r() < 0.4) wants.reverse();   // the best pay is usually, but not always, for the worst street
-    s.offers = [0, 1, 2].map(n => ({ seed: r.n(1e9) + 1, kind: kinds[n], district: places[n], night: s.night, threat: threats[n], dark: 0, reward: wants[n], ...(wants[n] === 'recruit' && { kind: 'join', who: s.waiting[0] }) }));
+    s.offers = [0, 1, 2].map(n => ({ seed: r.n(1e9) + 1, kind: kinds[n], district: places[n], night: s.night, threat: threats[n], dark: 0, reward: wants[n], ...(wants[n] === 'recruit' && { kind: 'join', who: s.waiting[0] }) })); if (flare) s.called = s.night;
     // somewhere that has gone dark can always be turned back on
     const out = Object.keys(DISTRICTS).filter(d => s.lights[d] <= 0 && !s.offers.some(o => o.district === d)); if (out.length && r() < 0.6) { const o = s.offers.find(o => o.kind === 'relight') || s.offers.filter(o => o.kind !== 'join').at(-1); o.kind = 'relight'; o.district = r.of(out); const seen = new Set(); for (const q of s.offers) { if (seen.has(q.kind)) q.kind = kinds.find(k => !s.offers.some(o => o.kind === k)); seen.add(q.kind); } }
   }

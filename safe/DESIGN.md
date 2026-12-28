@@ -223,7 +223,7 @@ This is the only way anybody new joins.
 - **Get anybody next to them** and they're one of the squad, with two actions and full ammo straight away. That makes five for the way back.
 - **More Ants come for the flare** on turn 4 and every third turn after, and they go for whoever's cut off.
 - **If they die, they're dead for the run.** If you pull out without them, they're still out there and may put another flare up.
-- **When it comes up:** always on the first night, always when there are fewer than four of you, and most other nights while there's still somebody to find. It's one of three calls, so going means leaving the other two.
+- **It's rare:** about one a run, sometimes two, now and then none. Never on the first night, and never within three nights of the last one, whether you went or not. If there are fewer than four of you, somebody always calls, but not two nights running. It's one of three calls, so going means leaving the other two.
 - They talk to you over the radio while they wait, and they say hello to the team when they get home.
 
 ### How hard it is
