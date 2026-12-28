@@ -118,6 +118,36 @@ The player only ever reads "Ant". In the code and in saved games they are still 
 
 **Between runs.** Losing sends you back again. Grub keeps what she's learned, and that's what carries over from run to run.
 
+### How it plays (built)
+
+Seven narrated pictures of the war, choosing George or Rosie, meeting all eight, then four fights with scenes between them:
+
+| Fight | Who | What it teaches |
+|---|---|---|
+| **First call** | Rae, Freddie | Moving, cover, ending a turn, firing, high ground |
+| **Second call** | Beatrix, Doug, Robin, Jensen | Working together, overwatch, shooting from the side |
+| **Third call** | Gregor, Willow, Freddie, Rae | Somebody down, shielding, handing over an action, getting a civilian out |
+| **All eight** | Everybody | Nothing. They all die, whatever you do, over three turns |
+
+In the first three the commander talks and only the right button works, and then you're left to finish the fight. Nobody can die in them. Every scene and fight can be skipped, or the whole story from the title screen, and it can be watched again from there. The page can be closed at any point.
+
+### Grub growing (my numbers, for George to change)
+
+A run is worth 10 for each night held, 1 for each Ant, 3 for each person saved, and 60 for getting through to morning.
+
+| Needs | What she can do |
+|---|---|
+| 0 | Send you back to the first day |
+| 40 | Keep one piece of equipment, chosen from three |
+| 120 | Take back your last turn, once a run, even after losing everybody |
+| 230 | Let you choose one of the four who'll be there |
+| 370 | Everybody starts out Steady |
+| 550 | Take back a turn twice a run |
+| 770 | Keep two pieces of equipment |
+| 1020 | Go and find the Queen. **This part isn't written** |
+
+**Mine, not George's:** the exact words everybody says, the order they die in, the table above, and that winning a run also goes back to the first day because Grub isn't grown yet.
+
 ## The base (later)
 
 Almost a small life sim. Between sirens you move people around a building and they get on with things: train, sleep, cook, argue, build equipment, visit the infirmary. You see them in their own clothes. Time passes until the siren goes, and whoever is closest to ready goes out.
@@ -134,13 +164,13 @@ This part is built, except for anything marked "later".
 
 - **Eight nights.** Each night there are three calls, in three districts, and you can answer one. The other two districts lose a light. A district has three lights, and at none it goes dark.
 - **The last night** is at the nest, in the middle of the city. Every district that has gone dark makes it harder.
-- **Four to start.** At random from the eight. Some jobs pay in a new person.
+- **Four to start.** Rae, Gregor, Freddie and Willow the first time, then at random from the eight. Some jobs pay in a new person.
 - **Dead is dead** for that run. In the next one, everybody is alive again.
 - **Wounds last.** Anybody who goes down and is saved comes back with a wound: cracked ribs, a bad arm, a bad leg or blurred sight. It takes a few nights to heal, fewer for people who stay behind.
 - **Experience.** People get steadier, tougher and better shots the more fights they come back from.
 - **Equipment.** 14 things to find, and two slots each. If somebody dies on a job you win, their kit comes home. If you lose, it doesn't.
 - **Pulling out.** Get everybody who can walk back to the van and drive away. The job is lost and the people aren't.
-- **No going back.** The game saves after every order, and a death is written down before you see it.
+- **No going back,** unless Grub can take back a turn. The game saves after every order, and a death is written down before you see it.
 - **Past runs** are kept: how far you got, and who was lost and where.
 - **Later:** something to unlock after a loss, such as a file on a character or a scene you hadn't seen.
 
@@ -165,9 +195,9 @@ A test player that is sensible but not clever gets through the last night in abo
 | | What it adds | What it needs from George |
 |---|---|---|
 | **1. One street** (done) | One full fight on one map, 4 fighters, 8 powers, 4 enemies, rescues, placeholder art, sound, saving | |
-| **2. A run of fights** (now) | Maps that change each time, four kinds of job and a last night, wounds that last, permadeath, a random starting squad, equipment, 8 fighters, 7 Ants | Is it fun? Is it too hard, too easy, too slow? |
+| **2. A run of fights** (done) | Maps that change each time, four kinds of job and a last night, wounds that last, permadeath, a random starting squad, equipment, 8 fighters, 7 Ants | Is it fun? Is it too hard, too easy, too slow? |
 | **3. The base, first version** | One building, people wandering about off duty, training, healing, building kit, the siren | How much control, and what rooms |
-| **4. Cast and story** | The real squad, their voices and scenes, a reason for all of it | The cast sheets, and the story |
+| **4. Cast and story** (the squad, the intro and the loop are in) | The real squad, their voices and scenes, a reason for all of it | What he'd change in the intro, and how the Queen's part goes |
 | **5. Depth** | Friendships and grudges, traits, equipment trees, bosses, an ending | What the ending should be |
 | **6. Final art and sound** | Real portraits, 3D characters, music and voices where they earn it | **Permission to use paid art services**, and sign-off on each character |
 
@@ -176,14 +206,14 @@ Phases 4 and 6 can move earlier once the cast exists. The street, cars and build
 ## Look and sound
 
 - **3D:** stylised, flat bands of light, ink outlines, rain, wet roads, pools of lamplight. Cartoon shapes in a serious mood.
-- **Portraits:** bold, sharp game portraits with a lot of attitude and practical, layered kit. Thick black outlines, flat colour, hard shadows. Each one is a cut-out on a transparent background, head to just above the knee. Five for each character: off duty in three moods (positive, neutral, negative) and in armour in two (normal, in pain). The whole picture is for dialogue, and just the head goes in the combat boxes. Everybody who has been cast is in the game: heads in the boxes (the hurt one when they've just been hit or are nearly down), the whole figure in the squad file. The moods wait for dialogue. Their 3D figures are built to match, and something gets knocked loose when they're badly hurt: one of Rae's ears, one of Beatrix's buns, Doug's visor, one of Robin's aerials, Jensen's hood and half his mask, the front of Gregor's collar, one of Willow's paddles (and a lens of her glasses).
+- **Portraits:** bold, sharp game portraits with a lot of attitude and practical, layered kit. Thick black outlines, flat colour, hard shadows. Each one is a cut-out on a transparent background, head to just above the knee. Five for each character: off duty in three moods (positive, neutral, negative) and in armour in two (normal, in pain). The whole picture is for dialogue, and just the head goes in the combat boxes. Everybody who has been cast is in the game: heads in the boxes (the hurt one when they've just been hit or are nearly down), the whole figure in the squad file. The moods are for the story scenes. Their 3D figures are built to match, and something gets knocked loose when they're badly hurt: one of Rae's ears, one of Beatrix's buns, Doug's visor, one of Robin's aerials, Jensen's hood and half his mask, the front of Gregor's collar, one of Willow's paddles (and a lens of her glasses).
 - **Sound:** all made in code for now. Low, slow music that tightens when something is hunting you.
 - **Portraits are the only paid art so far**, made a picture or two at a time with George's say-so.
 
 ## Questions, most useful first
 
 1. How does a run feel to play? Too hard, too slow, too long, anything annoying on the phone?
-2. Is there anything about the intro and the story to change?
+2. What would you change in the intro: anybody's lines, the last stand, what Grub gets better at?
 3. Special Assault Force Echo: does it stay?
 4. How hands-on should the base be?
 5. Which kinds of Ant would you like next?

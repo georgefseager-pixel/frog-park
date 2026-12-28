@@ -11,11 +11,11 @@ A turn-based squad game for phones, for one particular player. Read `DESIGN.md` 
 - George plays on an iPhone. It should work on Android too. Send a link, not an artifact.
 
 ## Where things are (`src/`)
-- `data/`: every number, name and line of speech. `tuning.js` holds the combat numbers, `street.js` the hand-made street behind the title, `blocks.js` the pieces the other streets are made from, `districts.js` the city, the jobs and what they pay, `kit.js` equipment, wounds and ranks.
-- `sim/`: the rules. No graphics in here. `fight.js` is one fight, `run.js` the eight nights around it, `mapgen.js` builds a street from a job. State is one plain object, and every order returns a list of events.
+- `data/`: every number, name and line of speech. `tuning.js` holds the combat numbers, `street.js` the hand-made street behind the title, `blocks.js` the pieces the other streets are made from, `districts.js` the city, the jobs and what they pay, `kit.js` equipment, wounds and ranks, `story.js` every line of the story, `lessons.js` the four fights of the first day step by step, `grub.js` what she can do at each size.
+- `sim/`: the rules. No graphics in here. `fight.js` is one fight, `run.js` the eight nights around it, `mapgen.js` builds a street from a job, `stand.js` is the last stand and who dies when. State is one plain object, and every order returns a list of events.
 - `view/`: acts those events out in 3D. `shade.js` is the look, `city.js` the street, `scenery.js` what each district looks like, `people.js` and `monsters.js` the models (`kitted()` is the armour most of them wear, `combed()` is Beatrix's, `plated()` is Doug's, `domed()` is Robin's, `coated()` is Jensen's, `scaled()` is Gregor's, `packed()` is Willow's), `play.js` the acting, `acts.js` the acting for the newer powers and jobs, `fx.js` the sparks, `lens.js` picks camera spots for close-ups, `echo.js` the last-seen shapes, `heads.js` faces and hair, `sky.js` the skyline.
-- `ui/`: touch, buttons, portraits, sound. `screens.js` is the title, files and menu, `nights.js` every screen between fights, `city.js` the map of the city.
-- `main.js`: which screen you're on, and saving. A result is saved before it's acted out, so closing the page can't undo a death.
+- `ui/`: touch, buttons, portraits, sound. `screens.js` is the title, files and menu, `nights.js` every screen between fights, `city.js` the map of the city, `tale.js` the story screens (talking, choosing, Grub growing, going back), `war.js` the drawn pictures behind them, `guide.js` the box and arrows in a lesson and what it lets you tap.
+- `main.js`: which screen you're on, and saving. `DAYS` is the order of the first day, and `safe/story` in the phone's storage is how far they've got and how big Grub is. `safe/turns` is the start of each recent turn, for taking one back. A result is saved before it's acted out, so closing the page can't undo a death.
 - `tools/`: building, checking, deploying. `art.py` buys one portrait.
 - `../art/`: approved portraits as they arrived (`masters/`) and the words that made them (`words/`). `style.txt` goes in front of every character's own words. Rae's picture is the style guide for everybody else's. A new mood is `style-armour.txt`, then `same-person.txt`, then the mood's words, with that person's approved picture as the reference. `art.py` refuses to spend anything if the words don't start with the style text. They arrive very slightly see-through: `clean-art.py` fixes that. `white-art.py` turns creamy cloth properly white, which Willow's coat needed. `tools/pictures.py` makes the phone-sized ones in `src/pictures/`: a new person needs a line in `WHO`, two in `HEAD` (where to crop the face) and one in `PAINTED` in `ui/portraits.js`. `style-creature.txt` is for anything that isn't a person, and three moods of a small creature fit in one picture, which costs a third as much. `bubble.svg` is the bubble that goes over Grub. `python3 tools/pictures.py doctor` does one person; without a name it does everybody and takes three minutes. `TRIM` in `view/people.js` holds the colours of their 3D kit, and `tools/pages/pair.js` shows the figures close to.
 
@@ -30,6 +30,12 @@ node tools/nights.mjs <folder> [WxH]    # a run through every screen, with givin
 node tools/phone.mjs <folder>           # iPhone, Android and desktop sizes, with real touches and pictures
 node tools/memory.mjs                   # nine streets in a row: do the counts stay level?
 node tools/scenes.mjs <folder> [names]  # pictures of each power part way through
+node tools/story.mjs <folder> 390x664 call1 back1   # plays the first day with real taps, from one part to another
+node tools/tales.mjs <folder> 390x664 arrive        # pictures of every line of a scene, checking the words fit
+node tools/loop.mjs <folder> 390x664 small          # losing, Grub growing, going back. `big`: taking back turns too
+node tools/others.mjs                   # old saves, skipping the story, watching it again
 bash tools/deploy.sh "what changed"     # builds with the next number and pushes to gh-pages
 ```
+The story's class names are kept away from the fight's, because the style sheet is shared: check for a clash before using a short one. The checks that start at New run use `tools/told.mjs` to say the story has been seen.
+
 The page asks for `version.txt` when it opens and reloads itself if it's an old copy, so the build number has to go up each time. `deploy.sh` does that.
