@@ -80,7 +80,7 @@ describe('the powers you show off for', () => {
 describe('showing off', () => {
   const calls = ALL_MILES.filter((m) => MILES[m].call), base = () => { const w = at([], [], 14, [[3, 18]]); return { ...tally(w, 0, 0, 0), inside: true, leaps: 1, time: 90, spotted: 1, up: 2, men: 7 } as Tally; }, got = (o: Partial<Tally>) => showOff(fresh(), { ...base(), ...o })[1];
   it('each is won by its own feat, there and then, and only once', () => {
-    expect(got({})).toEqual([]); const want: [MileId, Partial<Tally>][] = [['late', { time: 19.9 }], ['spare', { flurry: 5 }], ['rain', { outed: 3 }], ['deep', { plunge: 10.2 }], ['feet', { leaps: 0, inside: true }], ['goal', { friendly: 3 }], ['hands', { spotted: 0, up: 0 }], ['sofa', { inside: false }], ['limp', { hurtful: 6 }]]; expect(want.map(([m]) => m).sort()).toEqual([...calls].sort());
+    expect(got({})).toEqual([]); const want: [MileId, Partial<Tally>][] = [['late', { time: 19.9 }], ['spare', { flurry: 5 }], ['rain', { outed: 3 }], ['deep', { plunge: 10.2 }], ['feet', { leaps: 0, inside: true }], ['goal', { friendly: 3 }], ['hands', { spotted: 0, up: 0 }], ['sofa', { inside: false }], ['limp', { hurtful: 6 }], ['fed', { eaten: 1 }]]; expect(want.map(([m]) => m).sort()).toEqual([...calls].sort());
     for (const [m, o] of want) { expect(got(o), m).toEqual([m]); const [p] = showOff(fresh(), { ...base(), ...o }); expect(p.looks).toEqual([MILES[m].look]); expect(showOff(p, { ...base(), ...o })[1]).toEqual([]); }
     expect(got({ time: 21 })).toEqual([]); expect(got({ spotted: 0, up: 0, used: 1 })).toEqual([]); expect(got({ plunge: 6.8 })).toEqual([]); expect(GROUPS.find(([n]) => n === 'Show off')![1].slice().sort()).toEqual([...calls].sort());
   });

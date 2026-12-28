@@ -282,7 +282,7 @@ export const UPS: Record<string, Up> = {
   'lunge.more': { p: 'lunge', name: 'Springy', does: 'One more use.', uses: 1 },
   'wolf.more': { p: 'wolf', name: 'Wolf pack', does: 'One more use.', uses: 1 },
   'ape.hop': { p: 'ape', name: 'You\u2019re next', does: 'It jumps on whoever took a swing at it. Twice at most.', not: 'ape.gun' },
-  'ape.gun': { p: 'ape', name: 'Light fingers', does: 'It takes his gun with it when it goes.', not: 'ape.hop' },
+  'ape.gun': { p: 'ape', name: 'Thieving monkey', does: 'It takes his gun with it when it goes.', not: 'ape.hop' },
   'ape.more': { p: 'ape', name: 'Spare monkey', does: 'One more use.', uses: 1 },
   'bees.again': { p: 'bees', name: 'Second hive', does: 'One more use.', uses: 1 },
   'regrow.more': { p: 'regrow', name: 'Healthy diet', does: 'One more use.', uses: 1 },

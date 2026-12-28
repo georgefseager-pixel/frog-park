@@ -964,7 +964,7 @@ A sixth place that isn't an ordinary building (`src/sim/playhouse.ts` builds it,
 **Added in 0.45.0: feeding the animals, and things left in the road**
 - **Milestone: Don’t feed the animals** (Show off). Feed a man to an animal at the zoo. Costume: *In a while*, a crocodile with your face in its mouth. Power: *Monkey*.
 - **Monkey** (`src/sim/monkey.ts`; two uses). Drag to a man. It runs there by any way that’s open, gets on his head and covers his eyes for eight seconds, four for a boss. He can’t see or shoot, and wanders the way he was facing: turns round at walls, barges through doors, walks off edges and into enclosures. A man who comes to help takes a swing at it, misses, and knocks him out (nobody’s takedown but his own, so a Pacifist can use it). Then it runs back to you.
-- Its upgrades: *You’re next* (it jumps on whoever took the swing, twice at most) or *Light fingers* (it takes his gun), and *Spare monkey*. With the goat: *Jockey*, a monkey on the goat, which jumps on the next man when the goat hits one.
+- Its upgrades: *You’re next* (it jumps on whoever took the swing, twice at most) or *Thieving monkey* (it takes his gun), and *Spare monkey*. With the goat: *Jockey*, a monkey on the goat, which jumps on the next man when the goat hits one.
 - **Things that land on moving ground go with it.** On the motorway, the train, the mech and the blimp, a goat dropped over the side sat there as if it was parked. Now it gallops after you on the hard shoulder, tires and is left behind (`chases` in `src/sim/goat.ts`), and you can have another. Trampolines and a dead sidekick are swept away too (`leaves` in `src/sim/place.ts`).
 - Checked by `test/tricks.test.ts`, `test/pairs.test.ts` and “anything you drop in the road” in `test/road.test.ts`.
 
