@@ -4,7 +4,7 @@ A turn-based squad game for phones, for one particular player. Read `DESIGN.md` 
 
 ## Rules from George
 - **Never push to main.** Source goes on the working branch. The playable build goes to `gh-pages`, in `safe/` only.
-- **Paid services cost George real money.** Portraits have been agreed, through OpenAI only, a picture or two at a time: say what it will cost, make it, stop and show it. Meshy is agreed for one thing: 3D models of the eight characters. There are about 100 credits and no more coming, so George checks each character's base picture before anything goes to Meshy. No other art, sound or AI service (PixelLab or any other) until George says so in as many words.
+- **Paid services cost George real money.** Portraits have been agreed, through OpenAI only, a picture or two at a time: say what it will cost, make it, stop and show it. Meshy is agreed for one thing: 3D models of the eight characters. There were 101 credits on 28 December 2026 and they are precious, so George checks each character's base picture before anything goes to Meshy. No other art, sound or AI service (PixelLab or any other) until George says so in as many words.
 - **The cast comes from George and nobody else.** Don't invent, name or characterise anybody. The other games in this repo get some characters wrong on purpose, so don't read them for reference.
 - **Play it straight.** The characters are based on toys. The game never says so and never jokes about it.
 - **The enemy is the A.N.T., "the Ants"**: extraterrestrial, bug-like, not only moths. The player never reads "moth". The code and the saves still say `moth`, so don't rename those. The one that bites is `grub` in the code and **Nipper** on the screen, because **Grub** is somebody in the story.
