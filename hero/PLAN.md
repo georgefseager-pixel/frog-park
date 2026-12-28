@@ -961,6 +961,12 @@ A sixth place that isn't an ordinary building (`src/sim/playhouse.ts` builds it,
 - **Four kinds of house:** grand (stage, stalls, boxes, fly tower, dressing rooms), one below the street, a room over a pub, and one with seats on both sides of the stage.
 - Checked by `test/show.test.ts`, `test/gen-theatre.test.ts` and `test/bot-new-theatre.test.ts`.
 
+**Fixed in 0.44.1: the bomb under the blimp**
+- On the ships with two balloons there's an open deck slung between the cabins. The only way on to it was through the cabin doors on the lowest floor, so from the walkway right above it a bomb down there looked as if it was hanging in the sky. There's a ladder down to it now, on every one of them (`drop` in `src/sim/blimp.ts`).
+- `flaws` in `src/sim/out.ts` turns down a place where two ladders start less than a metre apart on the same floor. You could only ever take the nearer.
+- What a bomb (or anything else you came for) stands on is steel, everywhere (`steel` in `src/sim/sim.ts`). A hole there left it hanging in the air, and on a blimp there's no ground underneath to stop you making one.
+- Checked by "getting to everything" in `test/blimp.test.ts`.
+
 **Added in 0.44.0: the blimp**
 Another moving place (`src/sim/blimp.ts` builds it, `src/sim/aloft.ts` is the rules, `src/view/blimp.ts` and `src/view/chute.ts` draw it). Offered during the week and in Practice (Other places, Blimp; and Bring down a blimp). Laid out differently every time.
 - **Three shapes.** One long rigid ship with the rooms inside the hull and gondolas slung under it; one big soft balloon with the rooms hanging below; and two balloons side by side with a bridge over the top. Ladders run up through the balloon to the top deck. Different rooms, colours, names and adverts.

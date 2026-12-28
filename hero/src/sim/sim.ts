@@ -294,8 +294,11 @@ export const fair = (w: World, g: Guard) => upright(g) && !g.risen && g.gone <= 
 interface Body { x: number; y: number; vx: number; vy: number }
 interface MoveOut { wall: number; floor: boolean; ceil: boolean; hit: Hit | null; speed: number }
 
-/** The floor at the top and bottom of every staircase can't be broken, or you could cut a floor off for good. */
-export const steel = (lv: Level): Rect[] => lv.stairs.flatMap((s) => [s.y0, s.y1].flatMap((y) => { const x0 = Math.min(s.x0, s.x1) - 0.8, x1 = Math.max(s.x0, s.x1) + 0.8; return lv.solids.filter((b) => b.k === 'slab' && Math.abs(b.y0 - y) < 0.05 && b.x1 > x0 && b.x0 < x1).map((b) => ({ x0: Math.max(x0, b.x0), x1: Math.min(x1, b.x1), y0: b.y0, y1: b.y1 })); }));
+/** The floor at the top and bottom of every staircase can't be broken, or you could cut a floor off for good. Nor can what a bomb's standing on, or anything else you came for: a hole there and it's hanging in the air. */
+export const steel = (lv: Level): Rect[] => {
+  const at = (y: number, x0: number, x1: number): Rect[] => lv.solids.filter((b) => b.k === 'slab' && Math.abs(b.y0 - y) < 0.05 && b.x1 > x0 && b.x0 < x1).map((b) => ({ x0: Math.max(x0, b.x0), x1: Math.min(x1, b.x1), y0: b.y0, y1: b.y1 }));
+  return [...lv.stairs.flatMap((s) => [s.y0, s.y1].flatMap((y) => at(y, Math.min(s.x0, s.x1) - 0.8, Math.max(s.x0, s.x1) + 0.8))), ...(lv.items ?? []).flatMap((q) => at(q.y, q.x - 0.8, q.x + 0.8))];
+};
 /** Something heavy goes through a floor. Not if that would take the stairs with it. */
 export function cutFloor(w: World, s: Solid, x0: number, x1: number): boolean {
   if (s.k !== 'slab' || steel(w.lv).some((q) => Math.abs(q.y0 - s.y0) < 0.05 && q.x0 < x1 && q.x1 > x0)) return false; const cut: Rect = { x0: Math.max(s.x0, x0), x1: Math.min(s.x1, x1), y0: s.y0, y1: s.y1 };
