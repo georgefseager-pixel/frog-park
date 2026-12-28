@@ -57,6 +57,6 @@ bash tools/deploy.sh "what changed"     # builds with the next number and pushes
 ```
 Don't have more than about eight browser pages open at once, over all the checks together: past that they get killed for lack of memory, and what looks like a broken check is only that.
 
-The story's class names are kept away from the fight's, because the style sheet is shared: check for a clash before using a short one, and remember the body itself is called `done`, `attract` or `fight`. The checks that start at New run use `tools/told.mjs` to say the story has been seen, and its `siren(p)` to get through the House.
+The story's class names are kept away from the fight's, because the style sheet is shared: check for a clash before using a short one, and remember the body itself is called `done`, `attract` or `fight`. It has gone wrong before: the turn banner was called `go`, like a button, so its words went black on black, and being hurt was called `flash`, like the story's, so it went white. `tools/radio.mjs` checks both now. The checks that start at New run use `tools/told.mjs` to say the story has been seen, and its `siren(p)` to get through the House.
 
 The page asks for `version.txt` when it opens and reloads itself if it's an old copy, so the build number has to go up each time. `deploy.sh` does that.
