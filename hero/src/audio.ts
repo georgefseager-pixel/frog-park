@@ -1,7 +1,7 @@
 /** All sound is made in code. Nothing to download. */
 export class Sound {
   private c: AudioContext | null = null; private out!: GainNode; private nb!: AudioBuffer; private layers: GainNode[] = []; private low!: BiquadFilterNode; vol = 0.8; private beat = 0; private next = 0; private tension = 0;
-  /** Rain on the way in. */ private rainy: { g: GainNode; f: BiquadFilterNode } | null = null; private stale = false; /** Somebody left the music on. */ club = false;
+  private airy: { o: OscillatorNode[]; g: GainNode; u: GainNode } | null = null; /** Rain on the way in. */ private rainy: { g: GainNode; f: BiquadFilterNode } | null = null; private stale = false; /** Somebody left the music on. */ club = false;
   /** Called on every touch. Phones often won't restart audio after you've been in another tab, or say they have and stay silent, so the first touch back starts afresh. */
   unlock() {
     if (this.c && this.stale) { const old = this.c; this.c = null; this.layers = []; this.rainy = null; this.stale = false; try { void old.close().catch(() => {}); } catch { /* already closed */ } }
@@ -18,6 +18,11 @@ export class Sound {
   rain(v: number, cut = 7000) {
     const c = this.c; if (!c || c.state !== 'running' || (!this.rainy && v <= 0)) return; if (!this.rainy) { const s = c.createBufferSource(), h = c.createBiquadFilter(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.nb; s.loop = true; h.type = 'highpass'; h.frequency.value = 420; f.type = 'lowpass'; f.frequency.value = cut; g.gain.value = 0; s.connect(h).connect(f).connect(g).connect(this.out); s.start(); this.rainy = { g, f }; }
     this.rainy.g.gain.setTargetAtTime(v, c.currentTime, 0.2); this.rainy.f.frequency.setTargetAtTime(cut, c.currentTime, 0.12);
+  }
+  /** An airship's engines, and the wind if you're out in it. */
+  aloft(v: number, wind: number) {
+    const c = this.c; if (!c || c.state !== 'running' || (!this.airy && v + wind <= 0)) return; if (!this.airy) { const g = c.createGain(), f = c.createBiquadFilter(), o = [44, 44.7, 66.4].map((q, i) => { const s = c.createOscillator(); s.type = i < 2 ? 'sawtooth' : 'triangle'; s.frequency.value = q; s.connect(f); s.start(); return s; }), s = c.createBufferSource(), b = c.createBiquadFilter(), u = c.createGain(); f.type = 'lowpass'; f.frequency.value = 170; g.gain.value = 0; f.connect(g).connect(this.out); s.buffer = this.nb; s.loop = true; b.type = 'bandpass'; b.frequency.value = 480; b.Q.value = 0.7; u.gain.value = 0; s.connect(b).connect(u).connect(this.out); s.start(); this.airy = { o, g, u }; }
+    const t = c.currentTime, q = this.airy; q.g.gain.setTargetAtTime(v * 0.085, t, 0.25); q.u.gain.setTargetAtTime(wind, t, 0.3); q.o.forEach((s, i) => s.frequency.setTargetAtTime([44, 44.7, 66.4][i] * (0.45 + 0.55 * v), t, 0.4));
   }
   get state() { return this.c?.state ?? 'none'; }
   slow(on: boolean, f = 620) { if (this.c) this.low.frequency.setTargetAtTime(on ? f : 18000, this.c.currentTime, on ? 0.05 : 0.02); }
@@ -195,6 +200,15 @@ export class Sound {
       case 'halt': this.o('sawtooth', 190, 26, 2, 0.17); this.o('sawtooth', 96, 20, 2.2, 0.18); this.n(2, 'bandpass', 900, 120, 0.4, 2); this.n(0.9, 'highpass', 2600, 1800, 0.1, 1, 1.1); break;
       case 'settle': this.o('sine', 62, 20, 0.7, 0.75); this.n(0.5, 'lowpass', 260, 50, 0.6, 1); this.o('triangle', 130, 40, 0.3, 0.2); this.n(1.7, 'highpass', 3200, 1500, 0.12, 1, 0.12); this.n(0.12, 'bandpass', 1300, 900, 0.1, 5, 0.5); this.n(0.1, 'bandpass', 1000, 700, 0.07, 5, 0.86); break; // both feet, and then the steam
       case 'panel': this.n(0.05, 'bandpass', 1500, 500, 1, 2); this.o('square', 140, 60, 0.09, 0.34); this.o('sawtooth', 330, 38, 0.95, 0.16, 0.06); this.n(0.3, 'bandpass', 700, 240, 0.3, 2, 0.1); break; // a big switch, and whatever it was running
+      case 'vent': this.n(0.12, 'bandpass', 700, 1500, 0.3, 4); this.n(3.1, 'highpass', 3600, 1700, 0.3, 1, 0.15); this.n(3.1, 'bandpass', 5200, 1900, 0.18, 6, 0.15); break; // round it goes, and then you hear it
+      case 'burstbag': this.n(0.1, 'lowpass', 2400, 300, 0.9); this.o('sine', 120, 34, 0.4, 0.6); this.n(1.5, 'highpass', 2400, 700, 0.5, 1, 0.06); for (let i = 0; i < 8; i++) this.n(0.05, 'bandpass', 500 + ((i * 370) % 400), 260, 0.24 * (1 - i / 9), 2, 0.12 + i * 0.09); break;
+      case 'lurch': this.o('sawtooth', 74, 41, 1.1, 0.13); this.o('sawtooth', 121, 63, 0.9, 0.09, 0.12); this.n(0.9, 'bandpass', 420, 170, 0.32, 9); this.n(0.12, 'bandpass', 1300, 900, 0.12, 5, 0.42); break; // all of it complains at once
+      case 'cutout': this.n(0.06, 'highpass', 2000, 900, 0.5); for (let i = 0; i < 4; i++) this.n(0.09, 'lowpass', 520 - i * 90, 90, 0.5, 1, [0, 0.16, 0.4, 0.78][i]); break; // cough, cough
+      case 'sinking': this.n(5.2, 'bandpass', 260, 900, 0.34, 1.2); this.o('sine', 210, 70, 5.2, 0.09); break;
+      case 'touchdown': this.o('sine', 70, 19, 1, 0.9); this.n(0.7, 'lowpass', 700, 50, 0.9, 1); this.n(1.3, 'bandpass', 900, 260, 0.3, 3, 0.1); for (let i = 0; i < 6; i++) this.n(0.06, 'bandpass', 900 + ((i * 410) % 1500), 500, 0.2, 5, 0.18 + i * 0.13); break;
+      case 'canopy': this.n(0.2, 'bandpass', 500, 1800, 0.35, 1); this.n(0.12, 'lowpass', 900, 140, 0.8, 1, 0.2); this.o('sine', 130, 60, 0.14, 0.3, 0.2); break;
+      case 'gone': this.n(2.4, 'lowpass', 900, 200, 0.4, 1); break;
+      case 'squeal': for (let i = 0; i < 4; i++) this.o('triangle', 1150 + ((i * 530 + r * 90) % 420), 900 + ((i * 290) % 380), 0.05, 0.07, i * 0.075); break; // helium
       case 'toolate': for (const q of [0, 0.42, 0.84, 1.26]) { this.o('sawtooth', 466, 440, 0.32, 0.1, q); this.o('sawtooth', 349, 330, 0.32, 0.08, q); } break;
       case 'crunch': this.n(0.8, 'lowpass', 1400, 120, 0.7, 1); this.o('sine', 74, 24, 0.6, 0.6); for (let i = 0; i < 6; i++) this.n(0.07, 'bandpass', 500 + ((i * 370) % 900), 220, 0.26, 2, 0.08 + i * 0.075); break;
       case 'goesup': this.o('sine', 100, 22, 0.7, 0.4); this.n(0.6, 'lowpass', 2200, 60, 0.42, 1); break;

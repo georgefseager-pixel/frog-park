@@ -301,7 +301,8 @@ let count = 0, liveT = 0; /** How far the sight's still got to go, in metres. */
 /** Rain, and how much wall there is between you and it. */
 /** You can hear the play from anywhere in the building, a bit. */
 const aired = () => { const q = w.lv.show, s = w.show, h = w.hero, on = !!q && !!s?.on && s.black <= 0 && mode !== 'title' && mode !== 'scene' && mode !== 'reel', i = roomAt(w.lv, h.x, h.y - 0.8), st = i < 0 ? '' : w.lv.rooms[i].style, near = st === 'stalls' || st === 'boards' || st === 'flies'; snd.stage(q?.play ?? '', !on ? 0 : near ? 0.4 : i < 0 ? 0.09 : 0.2, near ? 9000 : i < 0 ? 380 : 620); };
-const soak = () => { const on = w.woes.includes('storm') && mode !== 'title' && mode !== 'scene', h = w.hero, out = roomAt(w.lv, h.x, h.y - 0.8) < 0; snd.rain(!on ? 0 : out ? 0.15 : h.y > 0.2 ? 0.035 : 0.075, out ? 7500 : h.y > 0.2 ? 320 : 1500); };
+const aloft = () => { const q = scene.out.ship, h = w.hero, on = q && mode !== 'title' && mode !== 'scene' && mode !== 'paused'; snd.aloft(on ? q.hum * (roomAt(w.lv, h.x, h.y - 0.8) < 0 ? 1 : 0.7) : 0, on && roomAt(w.lv, h.x, h.y - 0.8) < 0 && !w.air?.down ? 0.07 : 0); };
+const soak = () => { aloft(); const on = w.woes.includes('storm') && mode !== 'title' && mode !== 'scene', h = w.hero, out = roomAt(w.lv, h.x, h.y - 0.8) < 0; snd.rain(!on ? 0 : out ? 0.15 : h.y > 0.2 ? 0.035 : 0.075, out ? 7500 : h.y > 0.2 ? 320 : 1500); };
 let prev = performance.now(), frames = 0, worst = 0;
 function frame(now: number) {
   requestAnimationFrame(frame); const dt = Math.max(0, Math.min(0.05, (now - prev) / 1000)); if (frames++ > 30) worst = Math.max(worst, now - prev); prev = now;

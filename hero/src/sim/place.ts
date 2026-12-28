@@ -108,7 +108,7 @@ export function leapOff(w: World, jump = true) {
 const drag = (t: number) => Math.min(1, t / 1.4) ** 1.5;
 /** The ground's where it always was. It's the train that's going somewhere. */
 export function adrift(w: World) {
-  const o = w.lv.out, h = w.hero, f = heading(w.lv), dead = h.st === 'dead', low = ground(w); h.t += DT; if (w.air && !dead && (h.canopy || (h.t > RIP && low - h.y > 7))) { if (!h.canopy) { h.canopy = true; fx(w, 'canopy', h.x, h.y - 1.4, 1); } h.vy = toward(h.vy, FLOAT, 30 * DT); h.vx = toward(h.vx, -f * Math.max(1.2, going(w) * 0.7), 6 * DT); h.y -= w.air.vs * DT; if (h.y >= low) h.canopy = false; } else h.vy = Math.min(26, h.vy + T.gravity * DT); h.x += h.vx * DT; h.y += h.vy * DT; if (h.y < low) return;
+  const o = w.lv.out, h = w.hero, f = heading(w.lv), dead = h.st === 'dead', low = ground(w); h.t += DT; if (w.air && !dead && (h.canopy || (h.t > RIP && low - h.y > 7))) { if (!h.canopy) { h.canopy = true; fx(w, 'canopy', h.x, h.y - 1.4, 1); } h.vy = toward(h.vy, FLOAT, 30 * DT); h.vx = toward(h.vx, -f * Math.max(1.2, going(w) * 0.7), 6 * DT); h.y -= w.air.vs * DT; if (h.y >= low) { h.canopy = false; h.st = 'ground'; h.t = 0; h.h = 1.7; h.vx = -f * going(w); h.f = f; fx(w, 'land', h.x, low, 3); } } else h.vy = Math.min(26, h.vy + T.gravity * DT); h.x += h.vx * DT; h.y += h.vy * DT; if (h.y < low) return;
   if (h.st === 'air') { h.st = 'ground'; h.t = 0; h.roll = 1.3; fx(w, 'land', h.x, low, 9); fx(w, 'thump', h.x, low); } h.y = h.peak = low; h.vy = 0; h.vx = toward(h.vx, 0, 5 * DT); h.x -= f * going(w) * drag(h.t) * DT;
   if (!dead && h.roll > 0 && (h.roll -= DT) <= 0) { h.roll = 0; h.h = 1.7; h.vx = 0; h.f = f; }
   for (const q of team(w)) if (q.st !== 'dead' && !q.off) { q.x = h.x - f * (1.1 + q.slot * 0.8); q.y = low; q.px = q.x; q.py = q.y; q.f = f; }
@@ -117,7 +117,7 @@ export function adrift(w: World) {
 }
 /** Somebody you've freed, on the way home. Off a train there's only one way down. Off a lorry there's something coming up behind, so they go out to the side and it goes by them. */
 export function homeward(w: World, q: Hostage) {
-  const o = w.lv.out, f = heading(w.lv); q.out += DT; q.moving = true; if (o?.mech || o?.blimp) return chute(w, q, heading(w.lv), ground(w)); if (q.out > 5 && !(o?.road && q.out < 60 && q.x > w.lv.bounds.x0 - 30)) return; if (!o?.rail && !o?.road) { const f = Math.sign(w.lv.safe.x - (w.lv.building.x0 + w.lv.building.x1) / 2) || 1; q.f = f; q.x += f * 4.4 * DT; return; }
+  const o = w.lv.out, f = heading(w.lv); q.out += DT; q.moving = true; if ((o?.mech || o?.blimp) && q.out <= DT * 1.5 && w.hostages.some((p) => p !== q && p.st === 'safe' && !p.t && p.out < 1 && (p.id < q.id || p.out > DT * 1.5))) { q.out = DT * 0.1; q.moving = false; q.vx = q.vy = 0; return; } /* one at a time */ if (o?.mech || o?.blimp) return chute(w, q, heading(w.lv), ground(w)); if (q.out > 5 && !(o?.road && q.out < 60 && q.x > w.lv.bounds.x0 - 30)) return; if (!o?.rail && !o?.road) { const f = Math.sign(w.lv.safe.x - (w.lv.building.x0 + w.lv.building.x1) / 2) || 1; q.f = f; q.x += f * 4.4 * DT; return; }
   const low = o.road ? VERGE : 1.2; if (q.out <= DT * 1.5) { q.t = 0; q.vx = -f * (o.road ? 1.6 : 3); q.vy = o.road ? -5 : -4.6; q.f = -f; } q.vy = Math.min(26, q.vy + T.gravity * DT); q.x += q.vx * DT; q.y += q.vy * DT; if (q.y >= low) { q.y = low; if (o.road && q.vy > 3) { fx(w, 'thump', q.x, low); q.vy *= -0.42; } else { q.vy = 0; q.vx = toward(q.vx, 0, 5 * DT); } if (!q.t) q.t = DT; }
   if (q.t) { q.t += DT; q.x -= f * going(w) * drag(q.t) * DT; } // he's stopping. It isn't
 }
@@ -125,7 +125,7 @@ export function homeward(w: World, q: Hostage) {
 export const RIP = 0.45, FLOAT = 2.6;
 /** There's a rack of parachutes by the way out. */
 function chute(w: World, q: Hostage, f: number, low: number) {
-  if (q.y >= low - 0.01) { q.y = low; if (!q.t) q.t = DT; q.t += DT; q.x -= f * going(w) * DT; return; } if (q.out <= DT * 1.5) { q.t = 0; q.vx = -f * 2.6; q.vy = -4.4; q.f = -f; } const open = q.out > RIP;
+  if (q.y >= low - 0.01) { q.y = low; if (!q.t) q.t = DT; q.t += DT; q.x -= f * going(w) * DT; return; } if (q.out <= DT * 1.5) { q.t = 0; q.vx = -f * 2.6; q.vy = -4.4; q.f = -f; } const open = q.out > RIP && !(w.air && w.air.down > 0 && q.out < w.air.down);
   q.vy = open ? toward(q.vy, FLOAT, 16 * DT) : q.vy + T.gravity * DT; q.vx = toward(q.vx, open ? -f * Math.max(1.6, going(w) * 0.8) : q.vx, 5 * DT); q.x += q.vx * DT; q.y = Math.min(low, q.y + (q.vy - (w.air?.vs ?? 0)) * DT); // it's walking away from them
 }
 /** The hard shoulder: this side of everything on the road. */
