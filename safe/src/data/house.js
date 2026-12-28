@@ -5,14 +5,14 @@ import { MOTHS } from './units.js';
 export const ROOMS = {
   rest:   { name: 'Break room', icon: 'mug', spaces: 8, secs: 12, text: 'Where everybody ends up if you leave them alone. A proper rest gives them 10 more aim in their next fight.' },
   office: { name: 'Your office', icon: 'talk', spaces: 1, secs: 20, text: 'Time with you, one at a time. The better they know you, the more they can do.' },
-  med:    { name: 'Medbay', icon: 'patch', spaces: 2, secs: 16, text: 'Heals 4 health at a time. Once they have all of it back, it clears a wound.' },
+  med:    { name: 'Medbay', icon: 'patch', spaces: 2, secs: 16, text: 'Clears one injury at a time, like cracked ribs or a bad arm. Ordinary health comes back by itself between fights.' },
   train:  { name: 'Training room', icon: 'drill', spaces: 2, secs: 22, text: 'Three sessions are worth as much as one real fight.' },
   shop:   { name: 'Workshop', icon: 'spanner', spaces: 2, secs: 26, text: 'Builds one piece of equipment at a time. Anybody can carry on what somebody else started.' },
   lab:    { name: 'Lab', icon: 'flask', spaces: 1, secs: 24, text: 'Runs one experiment at a time, for everybody.' },
 };
 export const HOUSE = {
   siren: [38, 84],     // it goes somewhere between these, in seconds, and nobody knows when
-  heal: 4,
+
   drill: 3,            // sessions that count as one fight
   rested: { aim: 10 },
   bond: [1, 2, 3],     // how many times round the office for each level. The fourth level isn't written yet

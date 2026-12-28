@@ -1,4 +1,4 @@
-// HOUSE=lazy (everybody lies about all day) or HOUSE=none, and TUNE='{"heal":[1,2]}' to try other numbers from tuning.js
+// HOUSE=lazy (everybody lies about all day) or HOUSE=none, and TUNE='{"woundNights":4}' to try other numbers from tuning.js
 // node tools/balance.mjs [runs]   plays that many whole runs, spread over the processor's cores, and says how hard they were
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'; import { cpus } from 'node:os';
 import { playRun } from './bot.mjs'; import { T } from '../data/tuning.js'; if (process.env.TUNE) Object.assign(T, JSON.parse(process.env.TUNE));

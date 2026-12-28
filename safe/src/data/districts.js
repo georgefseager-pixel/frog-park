@@ -19,5 +19,5 @@ export const MISSIONS = {
 export const REWARDS = {
   kit: { name: 'Equipment', text: 'Choose something to bring back. Two things, if the threat is high.' },
   recruit: { name: 'Somebody new', text: 'Another of ours is working that street. Win, and they join you.' },
-  medic: { name: 'A surgeon', text: 'Everybody is patched up, and old wounds are gone.' },
+  medic: { name: 'A surgeon', text: 'Clears every injury, for everybody.' },
 };

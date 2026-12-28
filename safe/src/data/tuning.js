@@ -37,6 +37,5 @@ export const T = {
   budget: [12, 2.6],    // moths on a street: first number, plus the second for each night
   threat: [0.82, 0.95, 1.12],
   darkBudget: 1.2,      // more on the last night for every district that has gone dark
-  heal: [1, 2],         // health got back overnight without the Medbay: after a fight, and after a night off
-  woundNights: 3,       // a night off counts double
+  woundNights: 3,       // how long an injury takes to go without the Medbay. A night off counts double
 };

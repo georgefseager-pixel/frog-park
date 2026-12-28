@@ -167,7 +167,7 @@ Where everybody is between one siren and the next: the hub. Not one job each, li
 | Room | Each full circle | Seconds | Room for |
 |---|---|---|---|
 | Break room | Well rested: 10 more aim in their next fight | 12 | Everybody |
-| Medbay | 4 health back, or a wound gone | 16 | 2 |
+| Medbay | An injury gone | 16 | 2 |
 | Your office | Brings them closer to you | 20 | 1 |
 | Training room | A third of the way to being a fight more experienced | 22 | 2 |
 | Workshop | One step of the equipment you've picked. Anybody can carry on what somebody else started | 26 | 2 |
@@ -194,7 +194,7 @@ This part is built, except for anything marked "later".
 - **The last night** is at the nest, in the middle of the city. Every district that has gone dark makes it harder.
 - **Four to start.** Rae, Gregor, Freddie and Willow the first time, then at random from the eight. Some jobs pay in a new person.
 - **Dead is dead** for that run. In the next one, everybody is alive again.
-- **Wounds last.** Anybody who goes down and is saved comes back with a wound: cracked ribs, a bad arm, a bad leg or blurred sight. It takes a few nights to heal, or one go in the Medbay.
+- **Injuries last, health doesn't.** Everybody starts every fight with all their health. But anybody who goes down and is saved comes back with an injury: cracked ribs, a bad arm, a bad leg or blurred sight. It takes a few nights to heal, or one go in the Medbay.
 - **Experience.** People get steadier, tougher and better shots the more fights they come back from.
 - **Equipment.** 14 things to find, and two slots each. If somebody dies on a job you win, their kit comes home. If you lose, it doesn't.
 - **Pulling out.** Get everybody who can walk back to the van and drive away. The job is lost and the people aren't.
@@ -216,7 +216,7 @@ The streets are put together from pieces, so no two are alike. There are six dis
 
 ### How hard it is
 
-A test player that is sensible but not clever gets through the last night in about 6 runs out of 10. The first few nights are kind, and it loses somebody about one fight in three by night 7. On the last night it loses one or two. A person who plans will do better, and somebody new to this kind of game will do worse. All of it is easy to change.
+A test player that is sensible but not clever, and keeps the House busy, gets through the last night in about 8 runs out of 10. One that leaves everybody in the break room manages far fewer. The first few nights are kind, and it loses somebody about one fight in three by night 7. On the last night it loses one or two. A person who plans will do better, and somebody new to this kind of game will do worse. All of it is easy to change.
 
 ## Phases
 

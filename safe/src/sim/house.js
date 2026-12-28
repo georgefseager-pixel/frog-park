@@ -30,7 +30,7 @@ export const setStudy = (R, id) => { if (!canStudy(R, id)) return false; H(R).st
 export function offer(R, kind, room) {
   const p = R.who(kind), h = H(R); if (!p || p.state !== 'ok') return { ok: false, text: '' };
   if (room === 'rest') return p.rested ? { ok: false, text: 'Well rested' } : { ok: true, text: `Rest: ${HOUSE.rested.aim} more aim next fight` };
-  if (room === 'med') { const lost = R.maxHp(p) - p.hp; if (lost > 0) return { ok: true, text: `Heals ${Math.min(lost, HOUSE.heal)}` }; return p.wounds.length ? { ok: true, text: `Clears: ${WOUNDS[p.wounds[0].id].name.toLowerCase()}` } : { ok: false, text: 'Nothing wrong with them' }; }
+  if (room === 'med') { return p.wounds.length ? { ok: true, text: `Clears: ${WOUNDS[p.wounds[0].id].name.toLowerCase()}` } : { ok: false, text: 'No injuries' }; }
   if (room === 'train') { const top = RANKS[RANKS.length - 1]; if (rankOf(p) === top) return { ok: false, text: 'As good as it gets' }; const nx = RANKS[RANKS.indexOf(rankOf(p)) + 1], left = Math.ceil((nx.fights - p.fights) * HOUSE.drill - (p.drill || 0) - NEAR); return { ok: true, text: left === 1 ? `Makes them ${nx.name}` : `${left} more to ${nx.name}` }; }
   if (room === 'office') { const b = bondOf(p), need = HOUSE.bond[b.lv]; return need ? { ok: true, text: need - b.n === 1 ? `Bond ${b.lv + 1}` : `Bond ${b.lv + 1}: ${need - b.n} more` } : { ok: false, text: 'As close as you get, for now' }; }
   if (room === 'shop') { if (h.build && builds(R).some(b => b.id === h.build)) { const n = WORK[h.build] - (h.made[h.build] || 0); return { ok: true, text: n === 1 ? `Finishes the ${KIT[h.build].name.toLowerCase()}` : `${KIT[h.build].name}: ${n} more` }; } return builds(R).length ? { ok: false, pick: true, text: 'Choose what to build' } : { ok: false, text: 'Nothing left to build' }; }
@@ -58,8 +58,8 @@ export function tick(R, dt) {
 export function finish(R, kind, room) {
   const h = H(R), p = R.who(kind), e = { kind, room, keep: !!h.at[kind]?.keep }; (h.done[kind] ||= {})[room] = 0;
   if (room === 'rest') { p.rested = true; e.text = 'Well rested'; }
-  else if (room === 'med') { const max = R.maxHp(p); if (p.hp < max) { const was = p.hp; p.hp = Math.min(max, p.hp + HOUSE.heal); e.text = `+${p.hp - was} health`; } else if (p.wounds.length) { const w = p.wounds.shift(); e.text = `${WOUNDS[w.id].name}: gone`; } }
-  else if (room === 'train') { const was = rankOf(p), max = R.maxHp(p); p.drill = (p.drill || 0) + 1; const now = rankOf(p); if (now !== was) { e.rank = now.name; e.text = `Now ${now.name}`; e.big = true; p.hp += R.maxHp(p) - max; } else e.text = 'Getting better'; }
+  else if (room === 'med') { const w = p.wounds.shift(); e.text = `${WOUNDS[w.id].name}: gone`; }
+  else if (room === 'train') { const was = rankOf(p); p.drill = (p.drill || 0) + 1; const now = rankOf(p); if (now !== was) { e.rank = now.name; e.text = `Now ${now.name}`; e.big = true; } else e.text = 'Getting better'; }
   else if (room === 'office') { const b = bondOf(p); b.n++; if (b.n >= HOUSE.bond[b.lv]) { b.lv++; b.n = 0; e.level = b.lv; e.big = true; e.text = `Bond ${b.lv}`; } else e.text = 'Getting closer'; }
   else if (room === 'shop' && h.build) { const id = h.build; h.made[id] = (h.made[id] || 0) + 1; if (h.made[id] >= WORK[id]) { delete h.made[id]; h.build = null; R.s.stash.push(id); e.made = id; e.big = true; e.text = `${KIT[id].name}: done`; } else e.text = `${h.made[id]} of ${WORK[id]}`; }
   else if (room === 'lab' && h.study) { const id = h.study, x = EXPERIMENTS[id]; h.found[id] = (h.found[id] || 0) + 1; if (h.found[id] >= x.loops) { delete h.found[id]; h.study = null; if (x.gives.known) h.known.push(x.gives.known); e.study = id; e.big = true; e.text = `${x.name}: done`; } else e.text = `${h.found[id]} of ${x.loops}`; }

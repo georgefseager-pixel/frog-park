@@ -65,7 +65,7 @@ export function day(R, how = 'sensible', say) {
   const place = () => {
     House.wander(R); if (how === 'lazy') return; const open = room => House.inside(R, room).length < ROOMS[room].spaces, free = () => R.alive.filter(p => s.house.at[p.kind].room === 'rest'), go = (p, room) => { if (p && open(room)) House.put(R, p.kind, room); };
     if (!s.house.build) { const b = House.builds(R).sort((a, b) => b.n - a.n || a.loops - b.loops)[0]; if (b) House.setBuild(R, b.id); } if (!s.house.study) { const e = House.studies(R).filter(e => e.open).sort((a, b) => b.n - a.n || (s.slain[b.gives.known] || 0) - (s.slain[a.gives.known] || 0))[0]; if (e) House.setStudy(R, e.id); }
-    for (const p of free().sort((a, b) => a.hp / R.maxHp(a) - b.hp / R.maxHp(b))) if (p.hp < R.maxHp(p) * 0.75 || p.wounds.length) go(p, 'med');
+    for (const p of free().sort((a, b) => b.wounds.length - a.wounds.length)) if (p.wounds.length) go(p, 'med');
     for (const p of best) if (free().includes(p) && House.offer(R, p.kind, 'office').ok) go(p, 'office');
     for (const room of ['lab', 'shop', 'train', 'shop', 'train', 'med']) go(free().find(p => House.offer(R, p.kind, room).ok), room);
   };

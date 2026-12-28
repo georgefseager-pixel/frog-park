@@ -26,9 +26,9 @@ test('moving somebody keeps what they had half done, and it is still there the n
 test('rooms fill up, and whoever makes way goes back to the break room', () => {
   const R = start(); H.put(R, 'rabbit', 'office'); const r = H.put(R, 'frog', 'office'); assert.equal(r.moved, 'rabbit'); assert.equal(R.s.house.at.rabbit.room, 'rest'); assert.deepEqual(H.inside(R, 'office').map(p => p.kind), ['frog']); H.put(R, 'rabbit', 'shop'); H.put(R, 'lizard', 'shop'); assert.equal(H.put(R, 'doctor', 'shop', 'lizard').moved, 'lizard'); assert.equal(H.inside(R, 'shop').length, 2);
 });
-test('the Medbay heals, then clears wounds, then has nothing left to do', () => {
-  const R = start(), p = R.who('doctor'); p.hp = R.maxHp(p) - 5; p.wounds = [{ id: 'arm', nights: 3 }]; H.put(R, 'doctor', 'med'); assert.equal(H.offer(R, 'doctor', 'med').text, 'Heals 4'); const next = () => { let e; do e = until(R).find(e => e.kind === 'doctor'); while (!e); return e; };
-  assert.equal(next().text, '+4 health'); assert.equal(H.offer(R, 'doctor', 'med').text, 'Heals 1'); next(); assert.equal(p.hp, R.maxHp(p)); assert.equal(p.wounds.length, 1); next(); assert.equal(p.wounds.length, 0); assert.equal(H.offer(R, 'doctor', 'med').ok, false); assert.ok(H.wander(R).includes('doctor')); assert.equal(R.s.house.at.doctor.room, 'rest');
+test('the Medbay clears injuries one at a time, then has nothing left to do', () => {
+  const R = start(), p = R.who('doctor'); assert.equal(H.offer(R, 'doctor', 'med').text, 'No injuries'); p.wounds = [{ id: 'arm', nights: 3 }, { id: 'ribs', nights: 2 }]; assert.ok(H.put(R, 'doctor', 'med').ok); assert.equal(H.offer(R, 'doctor', 'med').text, 'Clears: bad arm'); const next = () => { let e; do e = until(R).find(e => e.kind === 'doctor'); while (!e); return e; };
+  assert.equal(next().text, 'Bad arm: gone'); assert.equal(p.wounds.length, 1); next(); assert.equal(p.wounds.length, 0); assert.equal(H.offer(R, 'doctor', 'med').ok, false); assert.ok(H.wander(R).includes('doctor')); assert.equal(R.s.house.at.doctor.room, 'rest');
 });
 test('three sessions are worth one fight', () => { const R = start(), p = R.who('frog'); p.fights = 1; H.put(R, 'frog', 'train'); assert.equal(H.offer(R, 'frog', 'train').text, '3 more to Steady'); for (let k = 0; k < 3; k++) H.finish(R, 'frog', 'train'); assert.equal(rankOf(p).name, 'Steady'); p.fights = 9; assert.equal(H.offer(R, 'frog', 'train').ok, false); });
 test('anybody can carry on what somebody else was building, and it ends up in the stores', () => {

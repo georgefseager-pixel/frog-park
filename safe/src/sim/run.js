@@ -19,36 +19,37 @@ export class Run {
     const want = o.first || [], all = [...want, ...r.mix(Object.keys(SQUAD)).filter(k => !want.includes(k))], first = all.slice(0, T.roster); for (const k of Object.keys(SQUAD)) if (first.includes(k)) R.join(k); for (const p of s.roster) if (o.close?.includes(p.kind)) p.bond = { lv: 1, n: 0 }; s.waiting = all.slice(T.roster); for (const p of s.roster) p.fights = o.fights || 0; R.dawn(); if (o.gifts) { s.gifts = r.mix(Object.keys(KIT)).slice(0, 2 + o.gifts); s.picks = o.gifts; } return R;
   }
   dice() { return dice(this.s.seed * 131 + ++this.s.step * 7919); }
-  join(kind) { const p = { kind, state: 'ok', hp: 0, kit: [], wounds: [], fights: 0, kills: 0, falls: 0, saved: 0, since: this.s.night }; p.hp = this.maxHp(p); this.s.roster.push(p); return p; }
+  join(kind) { const p = { kind, state: 'ok', kit: [], wounds: [], fights: 0, kills: 0, falls: 0, saved: 0, since: this.s.night }; this.s.roster.push(p); return p; }
   who(kind) { return this.s.roster.find(p => p.kind === kind); }
   get alive() { return this.s.roster.filter(p => p.state === 'ok'); }
   get dark() { return Object.values(this.s.lights).filter(n => n <= 0).length; }
   mods(p) { return sum(rankOf(p).mod, bondMods(p), p.rested ? HOUSE.rested : {}, ...p.kit.map(k => KIT[k].mod || {}), ...p.wounds.map(w => WOUNDS[w.id].mod)); }
   maxHp(p) { return Math.max(1, SQUAD[p.kind].hp + (this.mods(p).hp || 0)); }
   // the numbers as they'll be on the street, for the file on the screen
-  sheet(p) { const d = SQUAD[p.kind], m = this.mods(p); return { hp: Math.min(p.hp, this.maxHp(p)), max: this.maxHp(p), move: d.move + (m.move || 0), aim: d.aim + (m.aim || 0), ammo: WEAPONS[d.weapon].ammo + (m.ammo || 0) }; }
+  sheet(p) { const d = SQUAD[p.kind], m = this.mods(p); return { hp: this.maxHp(p), move: d.move + (m.move || 0), aim: d.aim + (m.aim || 0), ammo: WEAPONS[d.weapon].ammo + (m.ammo || 0) }; }
 
   // ---- what has been reported tonight ----
   dawn() {
     const s = this.s, r = this.dice(); s.stage = 'map'; s.job = null; s.going = []; s.result = null; s.finds = null;
     if (s.night >= T.nights) { s.offers = [{ seed: r.n(1e9) + 1, kind: 'last', district: 'bellwether', night: s.night, threat: 3, dark: this.dark, reward: null }]; return; }
     const kinds = r.mix(['clutch', 'rescue', 'hold', 'relight']), places = r.mix(Object.keys(DISTRICTS)).sort((a, b) => (s.lights[a] <= 0) - (s.lights[b] <= 0)), wants = r.mix(['kit', 'kit', s.waiting.length ? 'recruit' : 'medic']);
-    if (s.waiting.length && this.alive.length < T.roster && !wants.includes('recruit')) wants[0] = 'recruit'; const hurt = this.alive.reduce((n, p) => n + p.wounds.length + (p.hp < this.maxHp(p) / 2 ? 1 : 0), 0); if (hurt >= 2) { const k = wants.indexOf('kit'); if (k >= 0) wants[k] = 'medic'; }
+    if (s.waiting.length && this.alive.length < T.roster && !wants.includes('recruit')) wants[0] = 'recruit'; const hurt = this.alive.reduce((n, p) => n + p.wounds.length, 0); if (hurt >= 2) { const k = wants.indexOf('kit'); if (k >= 0) wants[k] = 'medic'; }
     const threats = s.night === 1 ? [1, 1, 2] : [1, 2, 3]; wants.sort((a, b) => (a !== 'kit') - (b !== 'kit') || r() - 0.5); if (r() < 0.4) wants.reverse();   // the best pay is usually, but not always, for the worst street
     s.offers = [0, 1, 2].map(n => ({ seed: r.n(1e9) + 1, kind: kinds[n], district: places[n], night: s.night, threat: threats[n], dark: 0, reward: wants[n] }));
     // somewhere that has gone dark can always be turned back on
     const out = Object.keys(DISTRICTS).filter(d => s.lights[d] <= 0 && !s.offers.some(o => o.district === d)); if (out.length && r() < 0.6) { const o = s.offers.find(o => o.kind === 'relight') || s.offers[2]; o.kind = 'relight'; o.district = r.of(out); const seen = new Set(); for (const q of s.offers) { if (seen.has(q.kind)) q.kind = kinds[3]; seen.add(q.kind); } }
   }
-  choose(n) { const s = this.s; if (s.stage !== 'map' || !s.offers[n]) return false; s.job = s.offers[n]; s.stage = 'ready'; const fit = [...this.alive].sort((a, b) => b.hp / this.maxHp(b) - b.wounds.length * 0.3 - (a.hp / this.maxHp(a) - a.wounds.length * 0.3)); s.going = fit.slice(0, T.roster).map(p => p.kind); return true; }
+  choose(n) { const s = this.s; if (s.stage !== 'map' || !s.offers[n]) return false; s.job = s.offers[n]; s.stage = 'ready'; const fit = [...this.alive].sort((a, b) => a.wounds.length - b.wounds.length); s.going = fit.slice(0, T.roster).map(p => p.kind); return true; }
   back() { if (this.s.stage === 'ready') { this.s.stage = 'map'; this.s.job = null; } }
   toggle(kind) { const s = this.s, p = this.who(kind); if (!p || p.state !== 'ok') return false; if (s.going.includes(kind)) { if (s.going.length < 2) return false; s.going = s.going.filter(k => k !== kind); } else { if (s.going.length >= T.roster) return false; s.going.push(kind); } return true; }
   // give somebody a thing from the stash (or take one back, with id null)
-  equip(kind, slot, id) { const p = this.who(kind), s = this.s; if (!p || p.state !== 'ok') return false; if (id && !s.stash.includes(id)) return false; const was = p.kit[slot], top = this.maxHp(p); if (id) s.stash.splice(s.stash.indexOf(id), 1); if (was) s.stash.push(was); p.kit.splice(slot, was ? 1 : 0, ...(id ? [id] : [])); p.kit = p.kit.slice(0, T.carry); p.hp = Math.max(1, p.hp + this.maxHp(p) - top); return true; }
+  equip(kind, slot, id) { const p = this.who(kind), s = this.s; if (!p || p.state !== 'ok') return false; if (id && !s.stash.includes(id)) return false; const was = p.kit[slot]; if (id) s.stash.splice(s.stash.indexOf(id), 1); if (was) s.stash.push(was); p.kit.splice(slot, was ? 1 : 0, ...(id ? [id] : [])); p.kit = p.kit.slice(0, T.carry); return true; }
 
   // what there is to talk about on the way there: who's gone, who's new, who's hurt
   news() { const s = this.s; return { gone: s.roster.filter(p => p.state === 'dead' && p.died && p.died.night < s.night).map(p => p.kind), fresh: this.alive.filter(p => p.since > 1 && !p.fights).map(p => p.kind), sore: this.alive.filter(p => p.wounds.length).map(p => p.kind) }; }
   level() { return makeLevel(this.s.job); }
-  fighters() { return this.s.going.map(k => { const p = this.who(k); return { kind: k, hp: p.hp, mod: this.mods(p), extra: [...p.kit.map(i => KIT[i].power).filter(Boolean), ...bondPowers(p)] }; }); }
+  // everybody starts a fight with all their health: only injuries last from one to the next
+  fighters() { return this.s.going.map(k => { const p = this.who(k); return { kind: k, mod: this.mods(p), extra: [...p.kit.map(i => KIT[i].power).filter(Boolean), ...bondPowers(p)] }; }); }
   start() { this.s.stage = 'fight'; return Fight.begin(this.level(), this.s.job.seed ^ 0x5bd1e995, this.fighters(), { known: this.s.house?.known }); }
 
   // ---- afterwards ----
@@ -56,9 +57,9 @@ export class Run {
     const s = this.s, r = this.dice(), win = F.s.over === 'win', job = s.job, street = F.level.name, res = { how: F.s.over, kind: job.kind, district: job.district, street, night: s.night, people: [], saved: F.s.stats.saved, lost: F.s.stats.lost, kills: F.s.stats.kills, turns: F.s.turn, lights: [], back: [], reward: win ? job.reward : null, joined: null };
     s.slain ||= {}; for (const u of F.s.units) if (u.side === 'moth' && u.state === 'dead') s.slain[u.kind] = (s.slain[u.kind] || 0) + 1;
     for (const u of F.squad) {
-      const p = this.who(u.kind), was = rankOf(p).name, o = { kind: u.kind, kills: u.kills, hp: Math.max(0, u.hp), dead: u.state === 'dead' }; res.people.push(o); p.kills += u.kills;
-      if (o.dead) { p.state = 'dead'; p.hp = 0; p.died = { night: s.night, street, left: !!u.left }; if (win) { s.stash.push(...p.kit); res.back.push(...p.kit); } p.kit = []; continue; }
-      p.rested = false; p.fights++; p.hp = Math.min(this.maxHp(p), Math.max(1, u.hp)); if (rankOf(p).name !== was) { o.rank = rankOf(p).name; }
+      const p = this.who(u.kind), was = rankOf(p).name, o = { kind: u.kind, kills: u.kills, dead: u.state === 'dead' }; res.people.push(o); p.kills += u.kills;
+      if (o.dead) { p.state = 'dead'; p.died = { night: s.night, street, left: !!u.left }; if (win) { s.stash.push(...p.kit); res.back.push(...p.kit); } p.kit = []; continue; }
+      p.rested = false; p.fights++; if (rankOf(p).name !== was) { o.rank = rankOf(p).name; }
       if (u.fell) { p.falls++; const w = r.of(Object.keys(WOUNDS).filter(k => !p.wounds.some(x => x.id === k)).concat(p.wounds.length > 2 ? ['ribs'] : [])); if (w && !p.wounds.some(x => x.id === w)) { p.wounds.push({ id: w, nights: T.woundNights }); o.wound = w; } }
     }
     s.kills += res.kills; s.saved += res.saved;
@@ -66,7 +67,7 @@ export class Run {
     if (job.kind !== 'last') { light(job.district, win ? (job.kind === 'relight' ? 2 : 1) : -1); for (const o of s.offers) if (o !== job && o.seed !== job.seed) light(o.district, -1); }
     s.log.push({ night: s.night, kind: job.kind, district: job.district, street, how: res.how, dead: res.people.filter(p => p.dead).map(p => p.kind) });
     if (win && job.reward === 'recruit' && s.waiting.length) { res.joined = s.waiting.shift(); this.join(res.joined); }
-    if (win && job.reward === 'medic') for (const p of this.alive) { p.wounds = []; p.hp = this.maxHp(p); }
+    if (win && job.reward === 'medic') for (const p of this.alive) p.wounds = [];
     if (win && job.reward === 'kit') { const have = [...s.stash, ...this.alive.flatMap(p => p.kit)]; s.finds = r.mix(Object.keys(KIT).filter(k => have.filter(h => h === k).length < 1)).slice(0, job.threat === 3 ? 4 : 3); s.picks = Math.min(s.finds.length, job.threat === 3 ? 2 : 1); if (!s.finds.length) s.finds = null; }
     s.result = res; s.stage = 'after';
     if (job.kind === 'last') s.over = win ? 'win' : 'lose'; else if (!this.alive.length) s.over = 'lose';
@@ -76,7 +77,7 @@ export class Run {
   gift(id) { const s = this.s; if (!s.gifts?.includes(id)) return false; s.stash.push(id); s.gifts = --s.picks > 0 ? s.gifts.filter(k => k !== id) : null; return true; }
   // sleep on it
   next() {
-    const s = this.s; if (s.over) return false; const out = s.going; away(this, out); for (const p of this.alive) { const off = !out.includes(p.kind) && p.since <= s.night; p.wounds = p.wounds.map(w => ({ ...w, nights: w.nights - (off ? 2 : 1) })).filter(w => w.nights > 0); p.hp = Math.min(this.maxHp(p), p.hp + T.heal[off ? 1 : 0]); }
+    const s = this.s; if (s.over) return false; const out = s.going; away(this, out); for (const p of this.alive) { const off = !out.includes(p.kind) && p.since <= s.night; p.wounds = p.wounds.map(w => ({ ...w, nights: w.nights - (off ? 2 : 1) })).filter(w => w.nights > 0); }
     s.night++; this.dawn(); return true;
   }
   // a day in the House, until the siren goes. Then it's the map, and who goes
