@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { levelOf } from '../src/sim/gen';
-import { SORTS } from '../src/sim/gen';
+import { faults, levelOf, plain, SORTS } from '../src/sim/gen';
+import { flaws } from '../src/sim/out';
 import type { Habit, Level } from '../src/sim/level';
 import { outer } from '../src/sim/level';
 import { dozing, doing } from '../src/sim/routine';
@@ -19,6 +19,7 @@ describe('what they do all day', () => {
     let men = 0, busy = 0; for (const l of all) { const q = l.guards.map((_, i) => l.rota?.[i]?.k).filter(Boolean); men += l.guards.length; busy += q.length; if (l.guards.length > 5) expect(new Set(q).size, l.id).toBeGreaterThan(1); } expect(busy / men).toBeGreaterThan(0.6);
     const seen = new Set(all.flatMap((l) => (l.rota ?? []).flatMap((q) => (q ? [q.k] : [])))); for (const k of ['rounds', 'smoke', 'phone', 'telly', 'nap', 'chat', 'cards', 'tea', 'door']) expect(seen.has(k as Habit), k).toBe(true);
   });
+  it('and the building\u2019s no worse for it', () => { for (const l of all) if (!l.parcel) expect(faults(l), l.id).toEqual(faults(plain(l.id))); for (const l of out) if (!l.parcel) expect(flaws(l), l.id).toEqual(flaws(plain(l.id))); });
   it('the same building every time', () => { const c = codes[5]; expect(JSON.stringify(levelOf(c).rota)).toBe(JSON.stringify(levelOf(c).rota)); });
   it('nobody has further to go than half a minute there and back, and nobody starts out looking at you', () => {
     for (const l of all) { l.rota?.forEach((q, i) => { if (q?.k !== 'rounds') return; let d = 0; q.stops.forEach((s, n) => { d += trek(l, s, q.stops[(n + 1) % q.stops.length]); expect(Math.hypot(s.x - l.start.x, s.y - l.start.y), l.id).toBeGreaterThan(9.5); }); expect(d, `${l.id} ${i}`).toBeLessThan(47); }); for (const m of l.meets ?? []) for (const s of m.at) expect(Math.hypot(s.x - l.start.x, s.y - l.start.y), `${l.id} ${m.k}`).toBeGreaterThan(9.5); }

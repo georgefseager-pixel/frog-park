@@ -961,6 +961,16 @@ A sixth place that isn't an ordinary building (`src/sim/playhouse.ts` builds it,
 - **Four kinds of house:** grand (stage, stalls, boxes, fly tower, dressing rooms), one below the street, a room over a pub, and one with seats on both sides of the stage.
 - Checked by `test/show.test.ts`, `test/gen-theatre.test.ts` and `test/bot-new-theatre.test.ts`.
 
+**Added in 0.46.0: what they do all day, and the courier’s car**
+- **Routines.** Most men have something to do now. `src/sim/rota.ts` decides who does what once the building’s finished, with dice of its own, so the buildings themselves haven’t changed. `src/sim/routine.ts` is them doing it. `src/view/pastimes.ts` draws it. The plan view shows each man’s whole route and a small picture of what he stops for.
+- **Rounds:** walks to two or three other rooms and back, stairs included, in about half a minute. **Smoke:** opens a window, leans out, shuts it after him (out of doors he finds an edge). **Chat:** two of them meet and talk. **Cards:** two to four round a table, one of them getting up now and then to look round. **Tea:** makes one and takes it to somebody. **On the door:** two take turns by whatever you came for. **Phone:** paces about talking to his mum. **Telly:** in an armchair. **Asleep:** likewise, till somebody walks past and wakes him.
+- **Places:** fishing off the docks and the pier; feeding the animals at the zoo (they come to the bucket, and leave everything else alone while they eat); being sick over the side of the blimp.
+- **Not paying attention.** Phone, telly, cards and being sick: slow to notice you. Phone and telly: hardly hear. Asleep: only something loud. Kill the power and the man watching telly nods off.
+- **They miss each other.** If one doesn’t turn up for his chat, his go, his tea or his turn on the door, the other goes to where he should be. If he finds him, fine. If he doesn’t, he’s on his guard and walks the whole floor from then on. Anybody who’s had a fright doesn’t go back to what he was doing.
+- Left as they were: the boss, lookouts, snipers, hostage-takers, the man on the front door, the courier and his minder, anyone in a jail, the motorway, and anywhere you’re looking after a witness. Nobody’s routine takes him near where you start, across the stage during the play, or up on the train roof.
+- **The courier’s car.** Block the exhaust (a potato). It coughs, and somebody may come to look. When he gets to it, it won’t start, and he’s stuck there. Wrecking it works too (`src/sim/courier.ts`).
+- Checked by `test/routine.test.ts` and `test/courier.test.ts`.
+
 **Added in 0.45.0: feeding the animals, and things left in the road**
 - **Milestone: Don’t feed the animals** (Show off). Feed a man to an animal at the zoo. Costume: *In a while*, a crocodile with your face in its mouth. Power: *Monkey*.
 - **Monkey** (`src/sim/monkey.ts`; two uses). Drag to a man. It runs there by any way that’s open, gets on his head and covers his eyes for eight seconds, four for a boss. He can’t see or shoot, and wanders the way he was facing: turns round at walls, barges through doors, walks off edges and into enclosures. A man who comes to help takes a swing at it, misses, and knocks him out (nobody’s takedown but his own, so a Pacifist can use it). Then it runs back to you.
