@@ -147,21 +147,44 @@ A run is worth 10 for each night held, 1 for each Ant, 3 for each person saved, 
 | 120 | Take back your last turn, once a run, even after losing everybody |
 | 230 | Let you choose one of the four who'll be there |
 | 370 | Everybody starts out Steady |
+| 460 | Anybody who's ever got to know you starts out already talking to you |
 | 550 | Take back a turn twice a run |
 | 770 | Keep two pieces of equipment |
 | 1020 | Go and find the Queen. **This part isn't written** |
 
 **Mine, not George's:** the exact words everybody says, the order they die in, the table above, and that winning a run also goes back to the first day because Grub isn't grown yet.
 
-## The base (later)
+## The S.A.F.E. House (first version built)
 
-Almost a small life sim. Between sirens you move people around a building and they get on with things: train, sleep, cook, argue, build equipment, visit the infirmary. You see them in their own clothes. Time passes until the siren goes, and whoever is closest to ready goes out.
+Where everybody is between one siren and the next: the hub. Not one job each, like other games, but a doll's house you keep busy.
 
-- **What people do** changes how they fight: skills trained, wounds healed, kit built.
-- **Who they do it with** changes how they fight together. Friends cover for each other. A death hits whoever was close.
-- **The place fills up** with what has happened: a wall of names, an empty bunk, somebody's mug.
+- **It starts lazy.** Everybody's in the break room, lounging about in their own way, and time is stopped. You pick somebody up with a finger and drop them in another room.
+- **A circle fills up** while they're there. When it's full they've done it, everything stops, and you can move them or leave them for another go. "Keep at it" (on their card) means it doesn't stop for them. There's a faster button for once everybody is where you want them.
+- **Nobody knows when the siren will go.** It's somewhere between 38 and 84 seconds of House time, which is about two to four goes at most things. The sky gets darker, but that's no real clue. When it goes you choose a call and four people, as before.
+- **Nothing half done is lost.** They carry on from where they were next time. Anybody who doesn't go out finishes the circle they were on.
+- **All six rooms fit on the screen at once,** whichever way up the phone is.
 
-**Open.** How much direct control do you want: placing people yourself, giving them jobs and letting them get on with it, or mostly watching?
+| Room | Each full circle | Seconds | Room for |
+|---|---|---|---|
+| Break room | Well rested: 10 more aim in their next fight | 12 | Everybody |
+| Medbay | 4 health back, or a wound gone | 16 | 2 |
+| Your office | Brings them closer to you | 20 | 1 |
+| Training room | A third of the way to being a fight more experienced | 22 | 2 |
+| Workshop | One step of the equipment you've picked. Anybody can carry on what somebody else started | 26 | 2 |
+| Lab | One step of an experiment. For now that's opening up a kind of Ant you've killed, and everybody does 1 more damage to them for the rest of the run | 24 | 1 |
+
+**Knowing people.** Three levels, at one, two and three more goes in the office:
+
+1. **Hold on.** They bleed out a turn slower. There's a short scene in your office: these eight are the first drafts, for George to check.
+2. **Your word.** Once a fight, you can talk them into another action.
+3. **At their best.** One of their powers gets better.
+4. **Later:** best friends or something more, whichever you choose, for anybody, one romance at a time. Once a run, a killing blow only knocks them down.
+
+They forget you when a run starts again. You don't. A Grub upgrade ("Something familiar", at 460) starts anybody you've ever got to know at level 1.
+
+**Later:** scenes for the other levels, friendships in the squad, people being better in certain rooms, a wall of names, more experiments, everybody in their own clothes.
+
+**Decided:** no room for Grub and no radio room for now. The commander you didn't pick isn't in the game.
 
 ## A run
 
@@ -171,7 +194,7 @@ This part is built, except for anything marked "later".
 - **The last night** is at the nest, in the middle of the city. Every district that has gone dark makes it harder.
 - **Four to start.** Rae, Gregor, Freddie and Willow the first time, then at random from the eight. Some jobs pay in a new person.
 - **Dead is dead** for that run. In the next one, everybody is alive again.
-- **Wounds last.** Anybody who goes down and is saved comes back with a wound: cracked ribs, a bad arm, a bad leg or blurred sight. It takes a few nights to heal, fewer for people who stay behind.
+- **Wounds last.** Anybody who goes down and is saved comes back with a wound: cracked ribs, a bad arm, a bad leg or blurred sight. It takes a few nights to heal, or one go in the Medbay.
 - **Experience.** People get steadier, tougher and better shots the more fights they come back from.
 - **Equipment.** 14 things to find, and two slots each. If somebody dies on a job you win, their kit comes home. If you lose, it doesn't.
 - **Pulling out.** Get everybody who can walk back to the van and drive away. The job is lost and the people aren't.
@@ -201,7 +224,7 @@ A test player that is sensible but not clever gets through the last night in abo
 |---|---|---|
 | **1. One street** (done) | One full fight on one map, 4 fighters, 8 powers, 4 enemies, rescues, placeholder art, sound, saving | |
 | **2. A run of fights** (done) | Maps that change each time, four kinds of job and a last night, wounds that last, permadeath, a random starting squad, equipment, 8 fighters, 7 Ants | Is it fun? Is it too hard, too easy, too slow? |
-| **3. The base, first version** | One building, people wandering about off duty, training, healing, building kit, the siren | How much control, and what rooms |
+| **3. The S.A.F.E. House** (first version is in) | Six rooms, picking people up, the circles, the siren, getting to know people | Whether the eight first scenes sound right |
 | **4. Cast and story** (the squad, the intro and the loop are in) | The real squad, their voices and scenes, a reason for all of it | What he'd change in the intro, and how the Queen's part goes |
 | **5. Depth** | Friendships and grudges, traits, equipment trees, bosses, an ending | What the ending should be |
 | **6. Final art and sound** | Real portraits, 3D characters, music and voices where they earn it | **Permission to use paid art services**, and sign-off on each character |
@@ -221,5 +244,5 @@ Phases 4 and 6 can move earlier once the cast exists. The street, cars and build
 1. How does a run feel to play? Too hard, too slow, too long, anything annoying on the phone?
 2. What would you change in the intro: anybody's lines, the last stand, what Grub gets better at?
 3. Special Assault Force Echo: does it stay?
-4. How hands-on should the base be?
+4. Do the eight first scenes in your office sound like them? The rest get written once these are right
 5. Which kinds of Ant would you like next?
