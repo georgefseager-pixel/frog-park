@@ -208,7 +208,7 @@ export class Sound {
       case 'touchdown': this.o('sine', 70, 19, 1, 0.9); this.n(0.7, 'lowpass', 700, 50, 0.9, 1); this.n(1.3, 'bandpass', 900, 260, 0.3, 3, 0.1); for (let i = 0; i < 6; i++) this.n(0.06, 'bandpass', 900 + ((i * 410) % 1500), 500, 0.2, 5, 0.18 + i * 0.13); break;
       case 'canopy': this.n(0.2, 'bandpass', 500, 1800, 0.35, 1); this.n(0.12, 'lowpass', 900, 140, 0.8, 1, 0.2); this.o('sine', 130, 60, 0.14, 0.3, 0.2); break;
       case 'gone': this.n(2.4, 'lowpass', 900, 200, 0.4, 1); break;
-      case 'squeal': for (let i = 0; i < 4; i++) this.o('triangle', 1150 + ((i * 530 + r * 90) % 420), 900 + ((i * 290) % 380), 0.05, 0.07, i * 0.075); break; // helium
+      case 'squeaky': for (let i = 0; i < 4; i++) this.o('triangle', 1150 + ((i * 530 + r * 90) % 420), 900 + ((i * 290) % 380), 0.05, 0.07, i * 0.075); break; // helium
       case 'toolate': for (const q of [0, 0.42, 0.84, 1.26]) { this.o('sawtooth', 466, 440, 0.32, 0.1, q); this.o('sawtooth', 349, 330, 0.32, 0.08, q); } break;
       case 'crunch': this.n(0.8, 'lowpass', 1400, 120, 0.7, 1); this.o('sine', 74, 24, 0.6, 0.6); for (let i = 0; i < 6; i++) this.n(0.07, 'bandpass', 500 + ((i * 370) % 900), 220, 0.26, 2, 0.08 + i * 0.075); break;
       case 'goesup': this.o('sine', 100, 22, 0.7, 0.4); this.n(0.6, 'lowpass', 2200, 60, 0.42, 1); break;
