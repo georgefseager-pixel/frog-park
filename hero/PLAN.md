@@ -961,6 +961,11 @@ A sixth place that isn't an ordinary building (`src/sim/playhouse.ts` builds it,
 - **Four kinds of house:** grand (stage, stalls, boxes, fly tower, dressing rooms), one below the street, a room over a pub, and one with seats on both sides of the stage.
 - Checked by `test/show.test.ts`, `test/gen-theatre.test.ts` and `test/bot-new-theatre.test.ts`.
 
+**Fixed in 0.40.1: things going through ceilings, and the bridge that never came**
+- **Furniture** (`furnish` in `src/sim/yard.ts`, `test/room.test.ts`). Outdoor places (docks, train, fair, site, motorway, and the villains who live there) now know how wide each thing is (`WIDE`), and how high (`HEAD`), so nothing goes through a wall, a gallery or a ceiling. What hangs (`HUNG`) can hang over furniture, but not over a light. Low rooms get things that fit: `torpedo`, `still`, `harmonium`, `mirrorball`. The test draws everything in every kind of place and measures it.
+- **Warnings** (`warn` in `src/sim/place.ts`). The horn and the shout used to go off when a bridge or a tunnel was a few seconds from the front of the queue, which at the back was six seconds early. They're now timed to you, or to whoever's shouting if he's further forward, and only somebody near you shouts.
+- **Bridges** are five metres across (`SPAN`), on two pillars, with a shadow that goes over the traffic and a sound (`swoop`) as they go over you, so there's something to see from the road.
+
 **Added in 0.40.0: the courier, holding out for the police, and a call for Pacifists**
 - **Offers** (`scout` in `src/sim/run.ts`, `test/peace.test.ts`). Every pair of calls has at least one a Pacifist can do: free hostages, steal something, or defuse bombs (`gentle`). The villain on Sunday can already be arrested on evidence. The two are still never the same kind of job or the same kind of place. A Quitter only gets one call, so it's that one.
 - **The witness** no longer needs everybody down. They ring the police as the first lot arrive; that's 50 seconds, plus 20 for each further lot (half for The Badge, double for an Outlaw). If the witness is alive when the police get there the job's done, the gang run for it, and men who got away aren't counted as beaten. Losing the witness still loses the job.

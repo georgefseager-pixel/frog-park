@@ -136,7 +136,7 @@ function stepTraps(w: World) {
 // ---------------------------------------------------------------- inside the furniture
 
 /** Nowhere to put yourself. */
-const TIGHT = new Set(['lamp', 'rope', 'poles', 'poles2', 'easel', 'drip', 'stools', 'bunting', 'column', 'monitor', 'trophy', 'art', 'clock', 'whiteboard', 'screens', 'xray', 'disco', 'bikes', 'golf', 'barrow', 'stove', 'fire', 'atm', 'vault', 'boiler', 'net', 'banquet', 'table', 'cards', 'barrels']);
+const TIGHT = new Set(['lamp', 'rope', 'poles', 'poles2', 'easel', 'drip', 'stools', 'bunting', 'column', 'monitor', 'trophy', 'art', 'clock', 'whiteboard', 'screens', 'xray', 'disco', 'mirrorball', 'bikes', 'golf', 'barrow', 'stove', 'fire', 'atm', 'vault', 'boiler', 'net', 'banquet', 'table', 'cards', 'barrels']);
 export const roomy = (w: World, q: Thing) => !TIGHT.has(q.k) && whole(w, q) && q.x1 - q.x0 >= 0.6 && q.y1 - q.y0 >= 0.75;
 /** What you'd get into from here. */
 export const nookNear = (w: World): Thing | null => { const h = w.hero; return things(w.lv).filter((q) => roomy(w, q) && Math.abs(q.y1 - h.y) < 0.35 && Math.abs(h.x - clamp(h.x, q.x0, q.x1)) < 1.1 && clear(w, h.x, h.y - 1, q.x, h.y - 1) && !w.guards.some((g) => g.nook === q.i)).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0] ?? null; };

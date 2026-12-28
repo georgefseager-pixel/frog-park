@@ -11,7 +11,7 @@ import { carry, FULL, fromOf, isUp, lethalOf, PAIRS, pairsWith, partner, UPS } f
 import { isCode, levelOf, newCode, newPlace, PLACES, sight as looksLike, SORTS, handed, wanted } from './sim/gen';
 import { bag, Understudy, venue } from './demo';
 import { OUTSIDE, type Outside } from './sim/out';
-import { bridgeAt } from './sim/road';
+import { bridgeAt, LOOM } from './sim/road';
 import { sunk, tunnelAt, windy } from './sim/place';
 import { pounds, silenced, things } from './sim/wreck';
 import { coming, early } from './sim/siege';
@@ -72,7 +72,7 @@ const listenUp = () => { if (w.told === listened) return; listened = w.told; con
 const saveRun = () => mem.set('run', run), gear = (): [PowerId[], string[], City[], number, TitleId[], number, WoeId[], string[]] => (tut.on ? [tutKit, [], [], 0, [], 0, [], []] : real ? [run.kit.slice(), run.ups.slice(), run.city.slice(), band(run.rep) || (run.seen ? 0.5 : 0), carried(run.names), run.hurt ? 1 : 0, woes(), lately] : [night.kit.slice(), night.ups.slice(), [], night.rep, night.titles.slice(), 0, night.woes.filter(isWoe), lately]);
 /** What's wrong with you this week. */
 const woes = (): WoeId[] => (run.woes ?? []).filter(isWoe), fogged = () => woes().includes('amnesia');
-const VERSION = '0.40.0'; /** The buildings aren't what they were: a call you'd started can't be finished, and the ones on offer have to be looked up again. */ if (mem.get('ver', { v: '' }).v !== VERSION) { if (run.on && !run.cell) { run.next = []; saveRun(); } mem.set('live', { s: '' }); mem.set('ver', { v: VERSION }); }
+const VERSION = '0.40.1'; /** The buildings aren't what they were: a call you'd started can't be finished, and the ones on offer have to be looked up again. */ if (mem.get('ver', { v: '' }).v !== VERSION) { if (run.on && !run.cell) { run.next = []; saveRun(); } mem.set('live', { s: '' }); mem.set('ver', { v: VERSION }); }
 /** What stays with you between weeks. Anyone who played before there was anything to unlock keeps every origin they had. */
 let prog = mem.get<Prog>('prog', { ...newProg(), far: localStorageHas('run') ? 4 : 0 }); prog.beat ??= (prog as Prog & { lord?: boolean }).lord ? ['lord'] : []; prog.foe ??= ''; prog.used ??= ['gadget', 'alien', 'rad', 'occult']; prog.four ??= []; prog.miles ??= []; for (const f of prog.beat as FoeId[]) if (!prog.miles.includes(f)) { prog.miles.push(f); prog.looks.push(MILES[f].look); } prog.tried ??= []; const keepProg = () => mem.set('prog', prog); keepProg();
 const dressed = mem.get<{ id: LookId }>('worn', { id: 'rags' }); worn.id = dressed.id in LOOKS && prog.looks.includes(dressed.id) ? dressed.id : 'rags';
@@ -364,7 +364,7 @@ function teachStep(dt: number) {
   if (w.bead) s = ''; if (noteT > 0) { noteT -= dt; s = note; if (noteT <= 0) teach(noteKey); }
   const yi = w.guards.some((g) => g.st === 'yield'), bat = w.guards.some((g) => g.kind === 'thug' && g.st === 'fight' && g.seen && !g.knows && !g.desperate);
   if (h.st === 'bound') s = h.pull < 0 ? 'Wait till he\u2019s <b>not looking</b>' : h.pull > 0 || hintT < 7 ? '<b>Move</b> to work the ropes loose' : '<b>Leap</b> to snap them. Loud';
-  { const o = lv.out, p = w.place; if (o?.rail && p && windy(w) && h.y - h.h < o.rail.ceil && h.phase <= 0 && h.tiny <= 0 && tunnelAt(lv, p.t, h.x) < 5.5) s = 'Tunnel. <b>Get off the high roof</b>'; if (o?.road && p && h.y - h.h < o.road.ceil + 0.3 && bridgeAt(lv, p.t, h.x) < 2.6) s = 'Low bridge. <b>Get down</b>'; if (sunk(w)) teach('dive'); if (h.st === 'swim' && !taught.has('dive')) s = tch ? '<b>Pull down</b> to dive. Nobody can see you' : `<b>${pad ? 'Left stick down' : 'S'}</b> to dive. Nobody can see you`; if (p?.load) teach('load'); if (p && !p.load && o?.crane && !taught.has('load') && Math.abs(h.x - o.crane.lever.x) < 4 && h.y > -1) s = 'That lever <b>drops the load</b>'; }
+  { const o = lv.out, p = w.place; if (o?.rail && p && windy(w) && h.y - h.h < o.rail.ceil && h.phase <= 0 && h.tiny <= 0 && tunnelAt(lv, p.t, h.x) < 5.5) s = 'Tunnel. <b>Get off the high roof</b>'; if (o?.road && p && h.y - h.h < o.road.ceil + 0.3 && bridgeAt(lv, p.t, h.x) < LOOM) s = 'Low bridge. <b>Get down</b>'; if (sunk(w)) teach('dive'); if (h.st === 'swim' && !taught.has('dive')) s = tch ? '<b>Pull down</b> to dive. Nobody can see you' : `<b>${pad ? 'Left stick down' : 'S'}</b> to dive. Nobody can see you`; if (p?.load) teach('load'); if (p && !p.load && o?.crane && !taught.has('load') && Math.abs(h.x - o.crane.lever.x) < 4 && h.y > -1) s = 'That lever <b>drops the load</b>'; }
   if (h.gun && taught.has('walk') && h.st !== 'pin') s = '';
   if (h.gun && !taught.has('shoot')) s = tch ? '<b>Drag on the right</b> to fire' : pad ? '<b>Right stick</b> to aim, <b>right trigger</b> to fire' : '<b>Hold the mouse</b> to fire';
   if (h.gun && h.rounds <= 0 && h.st !== 'pin' && !w.guards.some((g) => g.knows)) s = 'Empty. <b>They don\u2019t know that</b>';

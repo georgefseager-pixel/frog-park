@@ -9,6 +9,8 @@ export type Cargo = 'digger' | 'pipes' | 'head' | 'boat' | 'house' | 'box' | 'ta
 /** One of the big ones: where it starts, where the body ends, where the cab does, how high the roof is, and what's on the back. */
 export interface Rig { k: Big; x0: number; body: number; x1: number; top: number; hue: number; /** Where people go to be out of it: next to the driver. */ cab: Spot; cargo?: { k: Cargo; x: number; w: number }; /** Two boxes, and the space between them. */ gap?: [number, number] }
 export interface Road { cars: Vehicle[]; rigs: Rig[]; /** Low bridges: when each gets to the front. */ bridges: number[]; ceil: number }
+/** How far it is from one side of a bridge to the other, and how long before it gets to you that anybody says so. */
+export const SPAN = 5, LOOM = 2.6;
 /** How far down the tarmac is, how fast it goes by, how long a change of place takes, how long the whole pattern is, and how much notice you get. */
 export const TAR = 1.2, ROAD = 27, SHIFT = 3.4, ROUND = 48, NOTICE = 0.7;
 export const PARTS: Record<Ride, { L: number; parts: Vehicle['parts']; /** Where you land if it scoops you up. */ on: [number, number] }> = {
@@ -23,9 +25,9 @@ export const rearOf = (c: Vehicle, t: number) => { const q = wrap(t); let x = la
 export function mood(c: Vehicle, t: number): number { const q = wrap(t); let was = last(c); for (const [s, to] of c.goes) { if (q >= s - NOTICE && q < s + SHIFT * 0.85) return Math.sign(to - was); was = to; } return 0; }
 /** All of the small ones that's solid, as it is at that moment. `n` is whose it is. */
 export const traffic = (r: Road, t: number): Solid[] => r.cars.flatMap((c, n) => { const x = rearOf(c, t); return c.parts.map(([k, a, b, y0, y1]) => ({ k, x0: x + a, x1: x + b, y0, y1, n })); });
-/** Where the next bridge is, if there's one about. */
+/** Where the near side of the next bridge is, if there's one about. */
 export function bridge(l: Level, t: number): number | null { const r = l.out?.road; if (!r) return null; const q = r.bridges.find((b) => t < b + (l.building.x1 + 45) / ROAD); return q === undefined ? null : l.building.x1 + 8 + (q - t) * ROAD; }
-/** Seconds till it's overhead here. */
-export const bridgeAt = (l: Level, t: number, x: number) => { const r = l.out?.road; if (!r) return 99; const X = l.building.x1 + 8 - x, q = r.bridges.find((b) => b - t + X / ROAD > -0.06); return q === undefined ? 99 : q - t + X / ROAD; };
+/** Seconds till it's overhead here. Less than nothing while it is. */
+export const bridgeAt = (l: Level, t: number, x: number) => { const r = l.out?.road; if (!r) return 99; const X = l.building.x1 + 8 - x, q = r.bridges.find((b) => b - t + X / ROAD > -SPAN / ROAD); return q === undefined ? 99 : q - t + X / ROAD; };
 /** Which of the big ones this is on, or the nearest. */
 export const rigAt = (l: Level, x: number): Rig => l.out!.road!.rigs.reduce((a, q) => { const d = (o: Rig) => Math.max(o.x0 - x, x - o.x1, 0); return d(q) < d(a) ? q : a; });

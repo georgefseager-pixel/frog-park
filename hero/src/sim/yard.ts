@@ -1,6 +1,6 @@
 
 import { FOES, type FoeId } from './foes';
-import { Builder, H, least, type Goal, type GoalKind, type GuardDef, type Kind, type Level, type Pipe, type Span, type Spot, type Stair } from './level';
+import { Builder, H, lamps, least, type Goal, type GoalKind, type GuardDef, type Kind, type Level, type Pipe, type Span, type Spot, type Stair } from './level';
 /** Places that aren't like the others: a moving train, a building site, the docks, a funfair, a motorway, and a theatre with a play on. */
 export type Outside = 'train' | 'site' | 'docks' | 'fair' | 'road' | 'theatre';
 export const OUTSIDE: Outside[] = ['train', 'site', 'docks', 'fair', 'road', 'theatre'];
@@ -13,7 +13,11 @@ const LOOT: Record<Outside, string[]> = { train: ['mail', 'diamonds', 'briefcase
 const BOSSES = ['Big Sal', 'The Accountant', 'Mother Quill', 'Tommy Teeth', 'The Dentist', 'Uncle Benny', 'Lady Wick', 'Two-Times', 'The Upholsterer', 'Nice Dave', 'Aunt Agatha', 'Mister Pike'];
 const THEM: Record<Outside, string> = { train: 'train robbers', site: 'gunmen', docks: 'smugglers', fair: 'gangsters', road: 'hijackers', theatre: 'ticket touts' };
 export const STREET = ['Larkin', 'Dorsey', 'Penhallow', 'Quill', 'Ashby', 'Marlowe', 'Tanner', 'Bellweather', 'Cutter', 'Sable', 'Finch', 'Harrow', 'Osprey', 'Vesper', 'Lantern', 'Orchard', 'Pike', 'Garnet', 'Hollis', 'Wick'];
-const WIDE: Record<string, number> = { bed: 1.4, sofa: 1.3, table: 1.2, reception: 1.4, bench: 1.1, boxes: 1, crates: 1, bar: 1.7, mixer: 0.8, bricks: 0.9, stall: 1.3, seats2: 1.5, bunks: 1.3, engine: 1.6, coffin: 0.7, benches: 2, cannon: 1.2, containerbox: 1.2, wheelhouse: 0.9, casks: 1.1, booth: 1.4, mailbags: 1, luggage: 0.8, poles2: 0.9, net: 0.9, cards: 1.1, banquet: 2, stalls: 1.4, billiards: 1.4, vanity: 0.9, props: 1, rail: 1.1, wigs: 0.75, winch: 0.8, mattress: 1.1, trunk: 0.8, cello: 0.7, sewing: 0.8 }, UP = new Set(['art', 'clock', 'disco', 'bunting', 'poster', 'darts']);
+const WIDE: Record<string, number> = { bed: 1.4, sofa: 1.3, table: 1.2, reception: 1.4, bench: 1.1, boxes: 1, crates: 1, bar: 1.7, mixer: 0.8, bricks: 0.9, stall: 1.3, seats2: 1.5, bunks: 1.3, engine: 1.6, coffin: 0.7, benches: 2, cannon: 1.2, containerbox: 1.2, wheelhouse: 0.9, casks: 1.1, booth: 1.4, mailbags: 1, luggage: 0.8, poles2: 0.9, net: 0.9, cards: 1.1, banquet: 2, stalls: 1.4, billiards: 1.4, vanity: 0.9, props: 1, rail: 1.1, wigs: 0.75, winch: 0.8, mattress: 1.1, trunk: 0.8, cello: 0.7, sewing: 0.8, boat: 2.8, ring: 2.4, car: 1.9, aquarium: 1.9, piano: 1.6, organ: 1.65, tree: 1.6, racking: 1.5, fountain: 1.3, forklift: 1.35, container: 1.7, bunting: 2, dj: 1.2, roulette: 1.15, slots: 1.05, screens: 1.05, bath: 1.05, seats: 1.05, gurney: 1.1, slab: 1.05, cubicle: 1.05, chandelier: 1, parasol: 1.05, lounger: 1, bikes: 1, bins: 1, rope: 1, poles: 1.05, weights: 1, moped: 0.95, planter: 0.95, bookcase: 0.95, tank: 0.9, bench2: 0.9, gold: 0.9, boiler: 0.9, carcass: 0.9, whiteboard: 0.85, wine: 0.85, cash: 0.85, torpedo: 1.55, still: 1.05, harmonium: 1.2 }, UP = new Set(['art', 'clock', 'disco', 'bunting', 'poster', 'darts', 'chandelier', 'mirrorball']);
+/** From the ceiling: over the furniture, not instead of it. */
+const HUNG = new Set(['disco', 'bunting', 'chandelier', 'mirrorball']);
+/** How high it goes, if that's higher than one floor: it can't stand under a gallery. */
+const HEAD: Record<string, number> = { chandelier: 6.5, disco: 6.3, bunting: 5.4, tree: 5, organ: 5, racking: 4.7 };
 /** Somewhere a man can walk up and down. `far`: how deep in it is; `solo`: he can't leave it, so only a lookout goes there. */
 export interface Area { y: number; x0: number; x1: number; room: number; men: number; far: number; solo?: boolean; keep?: boolean; /** Where the passengers are. */ folk?: boolean; /** In front of everybody: no place to keep a hostage. */ crowd?: boolean }
 export class Yard extends Builder {
@@ -79,8 +83,8 @@ export class Yard extends Builder {
   }
   /** Stairs don't go through furniture, and nobody walks into a wardrobe. */
   furnish(y: number, x0: number, x1: number, sw: number, l: string[]) {
-    const took: number[][] = [], busy = this.stairs.filter((s) => Math.abs(s.y0 - y) < 0.1).map((s) => [Math.min(s.x0, s.x1) - (s.ladder ? 0.45 : 0.3), Math.max(s.x0, s.x1) + (s.ladder ? 0.45 : 0.3)]);
-    for (const k of l) for (let i = 0; i < 16; i++) { const h = WIDE[k] ?? 0.65; if (x1 - x0 < h * 2 + 0.6) break; const c = near(this.r.in(x0 + h + 0.2, x1 - h - 0.2)); if ((!UP.has(k) && busy.some(([a, q]) => c + h > a && c - h < q)) || took.some(([a, q]) => c + h > a && c - h < q) || Math.abs(c - sw) < h + 0.2) continue; took.push([c - h, c + h]); this.props.push({ k, x: c, y }); break; }
+    const took: number[][] = [], up = lamps({ x0, x1 }).map((q) => [q - 0.35, q + 0.35]), busy = this.stairs.filter((s) => Math.abs(s.y0 - y) < 0.1).map((s) => [Math.min(s.x0, s.x1) - (s.ladder ? 0.45 : 0.3), Math.max(s.x0, s.x1) + (s.ladder ? 0.45 : 0.3)]);
+    for (const k of l) for (let i = 0, all = k === 'bunting' ? [] : HUNG.has(k) ? up : took, h = WIDE[k] ?? 0.65, top = y - (HEAD[k] ?? 0) + 0.05, lids = HEAD[k] ? this.solids.filter((s) => s.y1 > top && s.y1 < y - 0.6) : []; i < 24; i++) { if (x1 - x0 < h * 2 + 0.6) break; const c = near(this.r.in(x0 + h + 0.2, x1 - h - 0.2)); if (lids.some((s) => c + h > s.x0 && c - h < s.x1) || (!UP.has(k) && busy.some(([a, q]) => c + h > a && c - h < q)) || all.some(([a, q]) => c + h > a && c - h < q) || (all === took && Math.abs(c - sw) < h + 0.2)) continue; all.push([c - h, c + h]); this.props.push({ k, x: c, y }); break; }
   }
   /** A room, or a stretch of outdoors with its own lights, and somebody to stand in it. */
   put(d: Deco, y: number, x0: number, x1: number, far: number, h = H, walk: [number, number] = [x0, x1]) {

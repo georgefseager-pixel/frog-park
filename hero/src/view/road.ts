@@ -1,6 +1,6 @@
 import { Container, Graphics, Text } from 'pixi.js';
-import type { Level } from '../sim/level';
-import { bridge, mood, rearOf, ROAD, TAR, type Rig } from '../sim/road';
+import { walled, type Level } from '../sim/level';
+import { bridge, mood, rearOf, ROAD, SPAN, TAR, traffic, type Rig } from '../sim/road';
 import type { World } from '../sim/sim';
 import { Draw } from './furniture';
 import { S } from './scale';
@@ -98,6 +98,13 @@ export class RoadArt {
       M.c(q.x0, -0.78, 0.09, 0xff3b4e); bloom(M, q.x0, -0.78, 0.7, 0xff3b4e, 0.9, 7);
       for (const R of l.rooms) if (bus && R.style === 'coach' && R.x0 > q.x0 && R.x1 <= q.x1) for (let x = R.x0 + 0.7; x < R.x1 - 1.3; x += 1.8) { const y = R.y1 - 2.35; G.rr(x - 0.05, y - 0.05, 1.5, 1.05, 0.12, 0x4a5c8a).rr(x, y, 1.4, 0.95, 0.09, 0x16224a); for (let i = 0; i < 4; i++) { const g = (((i * 17 - D * 0.8) % 68) + 68) % 68, u = q.x0 - 20 + g, e = Math.max(x, u), b = Math.min(x + 1.4, u + 0.8); if (b > e) G.r(e, y + 0.3 + (i % 3) * 0.16, b - e, 0.05, 0xffcf7a, 0.8); } }
     });
-    K.oy = M.oy = 0; const b = bridge(l, p.go ? p.t : -99); if (b !== null && b > x0 - 4 && b < x1 + 4) { const y = r.ceil; F.r(b - 0.9, y - 1.9, 1.8, 1.95, 0x33426b).r(b - 0.9, y - 0.05, 1.8, 0.1, 0x8fa6da).r(b - 0.9, y - 0.75, 1.8, 0.5, 0xffc24a); for (let q = 0; q < 3; q++) F.p([b - 0.8 + q * 0.6, y - 0.25, b - 0.55 + q * 0.6, y - 0.25, b - 0.3 + q * 0.6, y - 0.75, b - 0.55 + q * 0.6, y - 0.75], INK); F.r(b - 0.9, y - 2.8, 0.06, 0.9, 0x5a70ac).r(b + 0.84, y - 2.8, 0.06, 0.9, 0x5a70ac).r(b - 0.9, y - 2.8, 1.8, 0.06, 0x5a70ac); K.r(b - 0.65, y, 1.3, TAR - y, 0x3f4d78).r(b - 0.65, y, 0.14, TAR - y, 0x6a7cb0).r(b + 0.35, y, 0.3, TAR - y, 0x2c3760); }
+    K.oy = M.oy = 0; const b = bridge(l, p.go ? p.t : -99); if (b === null || b < x0 - SPAN - 2 || b > x1 + 3) return; const y = r.ceil, a = b - 0.4, z = a + SPAN;
+    for (const q of [a + 0.4, z - 1.6]) K.r(q, y, 1.2, TAR - 0.62 - y, 0x7484b4).r(q, y, 0.2, TAR - 0.62 - y, 0xb4c2ec).r(q + 0.86, y, 0.34, TAR - 0.62 - y, 0x4c5a86).r(q - 0.12, -0.7, 1.44, 0.7, 0x5f6e9c); K.r(a + 0.1, y, SPAN - 0.2, 0.55, 0x5f6e9c);
+    { // its shadow goes over the road, and everything on it that isn't lit from inside
+      const roofed = l.rooms.filter((q) => walled(q) && q.x1 > a && q.x0 < z), tall = [...r.rigs.flatMap((q) => [[q.x0 + 1.3, q.body, q.top], [q.body + 0.4, q.x1, l.solids.find((o) => o.k === 'cab' && Math.abs(o.x1 - q.x1) < 0.05)?.y0 ?? -2.4]]), ...traffic(r, p.t).map((q) => [q.x0, q.x1, q.y0])].filter((q) => q[1] > a && q[0] < z);
+      const cuts = [a, z, ...roofed.flatMap((q) => [q.x0, q.x1]), ...tall.flatMap((q) => [q[0], q[1]])].filter((q) => q >= a && q <= z).sort((p1, p2) => p1 - p2);
+      for (let i = 1; i < cuts.length; i++) { const u = cuts[i - 1], v = cuts[i], on = (o: number, e: number) => o < v - 0.01 && e > u + 0.01; if (v - u < 0.02) continue; let top = Math.min(-0.06, ...tall.filter((q) => on(q[0], q[1])).map((q) => q[2])); for (const q of roofed.filter((o) => on(o.x0, o.x1)).sort((p1, p2) => p1.y0 - p2.y0)) { if (q.y0 > top) F.r(u, top, v - u, q.y0 - top, 0x05070f, 0.55); top = Math.max(top, q.y1); } F.r(u, top, v - u, Math.max(0, 6 - top), 0x05070f, 0.55); }
+    }
+    F.r(a, y - 1.9, SPAN, 1.95, 0x33426b).r(a, y - 0.05, SPAN, 0.1, 0x8fa6da).r(a, y - 0.75, SPAN, 0.5, 0xffc24a); for (let q = a + 0.1; q < z - 0.4; q += 0.6) F.p([q, y - 0.25, q + 0.25, y - 0.25, q + 0.5, y - 0.75, q + 0.25, y - 0.75], INK); for (let q = a; q <= z; q += (SPAN - 0.06) / 4) F.r(q, y - 2.8, 0.06, 0.9, 0x5a70ac); F.r(a, y - 2.8, SPAN, 0.06, 0x5a70ac).r(a, y - 1.9, SPAN, 0.05, 0x8fa6da);
   }
 }

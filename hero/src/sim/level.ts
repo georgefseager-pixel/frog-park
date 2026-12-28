@@ -66,6 +66,8 @@ export interface Level {
 // Metres. y grows downwards; a floor's y is the surface you stand on.
 /** Rooms with no walls to them. */
 export const OPEN = new Set(['raw', 'deck', 'yard', 'midway', 'wagon']);
+/** Where the lights hang in a room. */
+export const lamps = (r: { x0: number; x1: number }): number[] => { const W = r.x1 - r.x0, n = Math.max(1, Math.round(W / 4.4)); return Array.from({ length: n }, (_, k) => r.x0 + (W * (k + 0.5)) / n); };
 /** Has it got walls and a ceiling? */
 export const walled = (r: { style: string }) => !OPEN.has(r.style);
 const within = (l: readonly Room[], x: number, y: number) => l.some((r) => walled(r) && x > r.x0 - 0.05 && x < r.x1 + 0.05 && y > r.y0 && y < r.y1);

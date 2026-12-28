@@ -1,5 +1,5 @@
 import { boarded, breakPane, clear, cone, down, fair, fx, has, inCone, knockOut, lightsOut, noise, openDoor, racket, ram, roomAt, toAir, under, type World } from './sim';
-import type { Level } from './level';
+import { lamps, type Level } from './level';
 import { holeSize } from './wonders';
 import { clamp, segBox } from './geom';
 import { T } from './tuning';
@@ -51,15 +51,14 @@ const ALL: Record<string, Row> = {
   sculpture: [0.75, 2.6, 3, 88000, 'modern art', 'metal'], totem: [0.6, 2.76, 3, 61000, 'totem poles', 'wood'], skeleton: [0.4, 2, 1, 260, 'skeleton', 'stone'], telescope: [0.7, 1.75, 1, 2700, 'telescope', 'metal'], gold: [0.85, 1.06, 4, 900000, 'gold', 'metal'], fountain: [1.25, 2.1, 4, 16000, 'fountain', 'stone', 0, 'wet'],
   tree: [1.2, 5, 4, 3800, 'tree', 'green'], newsdesk: [1.6, 1.36, 2, 9600, 'news desk', 'wood'], camera: [0.45, 1.88, 1, 36000, 'cameras', 'spark'], slide: [2.3, 3.1, 3, 6200, 'slide', 'metal'], pingpong: [1.22, 1.05, 1, 420, 'ping-pong table', 'wood'], vending: [0.45, 1.95, 2, 3400, 'vending machines', 'drink'], weights: [0.95, 1.46, 3, 780, 'weights', 'metal'],
   racking: [1.4, 4.7, 4, 5200, 'racking', 'wood'], boat: [2.6, 2.75, 5, 46000, 'boat', 'wood'], press: [1.05, 3, 6, 68000, 'presses', 'metal'], conveyor: [1.85, 1.4, 3, 11000, 'conveyor belts', 'metal'], vat: [0.95, 4.5, 4, 14000, 'vats', 'drink', 0, 'wet'], car: [1.85, 1.45, 5, 18000, 'cars', 'metal', 0, 'alarm'], carlift: [1.8, 2.8, 6, 27000, 'car on the lift', 'metal', 0, 'alarm'], moped: [0.85, 1.3, 2, 1400, 'mopeds', 'metal'],
-  organ: [1.6, 5, 4, 230000, 'organ', 'metal'], pews: [1.35, 1.1, 2, 900, 'pews', 'wood'], pool: [2.95, 1.15, 5, 32000, 'pool', 'water', 0, 'wet'], palm: [0.55, 2.6, 1, 240, 'palms', 'green'],
+  organ: [1.6, 5, 4, 230000, 'organ', 'metal'], harmonium: [1.15, 2.85, 3, 38000, 'organ', 'metal'], still: [1, 2.62, 3, 5800, 'still', 'drink', 0, 'wet'], torpedo: [1.5, 1.7, 5, 310000, 'torpedoes', 'metal'], mirrorball: [0.34, 2.8, 1, 900, 'glitter ball', 'glass', 2.12, 'drop'], pews: [1.35, 1.1, 2, 900, 'pews', 'wood'], pool: [2.95, 1.15, 5, 32000, 'pool', 'water', 0, 'wet'], palm: [0.55, 2.6, 1, 240, 'palms', 'green'],
   planter: [0.85, 1.1, 2, 130, 'flower beds', 'green'], parasol: [1, 2.7, 1, 210, 'parasols', 'cloth'], lounger: [0.95, 0.98, 1, 180, 'sun loungers', 'cloth'], hvac: [0.9, 1.2, 4, 7600, 'air conditioning', 'metal', 0, 'steam'], dish: [0.5, 1.55, 1, 480, 'satellite dishes', 'metal'], bins: [0.7, 1.06, 2, 70, 'bins', 'metal'], washing: [1.42, 1.95, 1, 60, 'washing', 'cloth'], bbq: [0.42, 1.02, 1, 160, 'barbecue', 'metal'], pigeons: [1, 1.95, 2, 340, 'pigeon loft', 'wood'], heli: [3.1, 2.5, 8, 1900000, 'helicopter', 'metal', 0, 'alarm'],
 };
 /** One of them, where it is. */
 export interface Thing { i: number; k: string; x: number; y: number; x0: number; x1: number; y0: number; y1: number; hp: number; cost: number; name: string; of: Stuff; does?: Does; /** Which room it lights. */ room: number }
 /** These would look like part of whatever you've come for, if they stood next to it. */
 const STANDS = new Set(['case', 'vase', 'statue', 'gem', 'column', 'armour', 'mummy', 'bear', 'plant', 'globe', 'basket', 'safe', 'cash', 'gold', 'totem', 'palm', 'skeleton', 'champagne']);
-/** Where the lights hang in a room. */
-export const lamps = (r: { x0: number; x1: number }): number[] => { const W = r.x1 - r.x0, n = Math.max(1, Math.round(W / 4.4)); return Array.from({ length: n }, (_, k) => r.x0 + (W * (k + 0.5)) / n); };
+export { lamps };
 const known = new WeakMap<object, Thing[]>();
 /** Everything there is to break: the furniture first, in order, then the lights. */
 export function things(lv: Level): Thing[] {
