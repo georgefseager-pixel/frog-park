@@ -1,10 +1,8 @@
 // The story, acted out: the opening, choosing who you are, people talking, and going back. The words are in data/story.js.
-import { ART, ROOMS } from './war.js'; import { WAR, VOICE } from '../data/story.js'; import { SQUAD } from '../data/units.js'; import { GROWTH, levelOf } from '../data/grub.js'; import { icon } from './icons.js'; import { el } from './hud.js';
+import { ART, ROOMS } from './war.js'; import { WAR, VOICE } from '../data/story.js'; import { SQUAD } from '../data/units.js'; import { FACE, ARMED } from '../data/faces.js'; import { GROWTH, levelOf } from '../data/grub.js'; import { icon } from './icons.js'; import { el } from './hud.js';
 
 export const ME = { rosie: { name: 'Rosie', color: '#ffb7cb', deep: '#8c3d58' }, george: { name: 'George', color: '#b9e6a6', deep: '#3f6b3a' } };
-const FACE = { rabbit: [46, 22], frog: [56, 13], wasp: [50, 18], shark: [56, 16], alien: [48, 27], ghost: [54, 17], lizard: [49, 20], doctor: [51, 19] };   // where the eyes are, per cent across and down
 const file = n => `pictures/${n}?b=${window.BUILD || 0}`, wait = s => new Promise(r => setTimeout(r, s * 1000)), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const ARMED = { rabbit: [52, 29], frog: [55, 11], wasp: [50, 23], shark: [56, 20], alien: [56, 25], ghost: [52, 17], lizard: [50, 13], doctor: [54, 18] };   // and in their armour
 const load = list => Promise.race([wait(3), Promise.all([...new Set(list)].map(n => { const i = new Image(); i.src = file(n); return i.decode().catch(() => {}); }))]);
 const bubble = m => `<div class="orb"><img src="${file(`grub-${m}.webp`)}" alt="" draggable="false"><img src="${file('bubble.svg')}" alt="" draggable="false"></div>`;
 

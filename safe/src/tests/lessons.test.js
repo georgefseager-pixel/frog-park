@@ -1,5 +1,5 @@
 // The first day has to work exactly as written: every step possible, by the person it asks, on the tile it points at.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { CALLS } from '../data/lessons.js'; import { Fight, moveOf } from '../sim/fight.js'; import { POWERS } from '../data/powers.js'; import { SCENES, WAR, FALL, HELD } from '../data/story.js'; import { SQUAD } from '../data/units.js';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { CALLS } from '../data/lessons.js'; import { Fight, moveOf } from '../sim/fight.js'; import { POWERS } from '../data/powers.js'; import { SCENES, WAR, FALL, HELD } from '../data/story.js'; import { SQUAD } from '../data/units.js'; import { ORDER, TURNS } from '../sim/stand.js';
 
 const NAMES = Object.keys(SQUAD);
 function step(F, s, seed) {
@@ -20,10 +20,18 @@ for (const id of ['call1', 'call2', 'call3']) test(`${CALLS[id].name} works from
   }
 });
 test('nobody can go down while they are learning', () => { for (const id of ['call1', 'call2']) for (let seed = 1; seed < 12; seed++) { const C = CALLS[id], F = Fight.begin(C.level(), seed, C.who); C.steps.at(-1).before(F); for (let t = 0; t < 14; t++) F.endTurn(); assert.equal(F.up.length, C.who.length); assert.equal(F.s.over, null); } });
-test('the last stand always ends the same way', () => {
-  for (let seed = 1; seed <= 30; seed++) { const C = CALLS.stand, F = Fight.begin(C.level(), seed * 31, C.who); assert.equal(F.squad.length, 8); assert.ok(F.inView().length >= 3, 'something to shoot'); const left = [];
-    for (let t = 0; t < 3; t++) { for (const u of F.up) { const m = F.targets(u); if (m.length && F.can(u, 'fire')) F.shoot(u, m[0]); } assert.equal(F.s.over, null, 'not won by accident'); const ev = F.endTurn(); left.push(F.up.length); for (const e of ev) if (e.t === 'bite') assert.ok(F.unit(e.from), 'something did it'); assert.equal(ev.filter(e => e.t === 'bite').length, [2, 3, 3][t], `seed ${seed} turn ${t + 1}: each one is killed by an Ant`); }
-    assert.deepEqual(left, [6, 3, 0]); assert.equal(F.s.over, 'stand'); assert.ok(F.moths.length < 20); }
+test('the last stand always ends the same way, and only one thing does it', () => {
+  let nest = 0, home = 0, low = 1; for (let seed = 1; seed <= 40; seed++) { const C = CALLS.stand, F = Fight.begin(C.level(), seed * 31, C.who), run = seed % 2, left = [], order = []; assert.equal(F.squad.length, 8); assert.ok(F.inView().some(m => m.kind === 'clutch'), 'the nest is in sight');
+    for (let t = 1; t <= TURNS; t++) {
+      if (t === 1) for (const u of F.up) assert.ok(F.targets(u).some(m => m.kind === 'clutch'), `${u.kind} can hit the nest from where they start`);
+      for (const u of F.up) { const m = F.targets(u).sort((a, b) => (b.kind === 'clutch') - (a.kind === 'clutch') || (b.kind === 'dread') - (a.kind === 'dread')); if (t === 2 && run) while (u.ap > 0 && !F.inZone(u)) { const r = F.range(u), i = [...r.cost].filter(([, c]) => c > 0 && c <= moveOf(u) + 0.01).map(([i]) => i).sort((a, b) => Math.floor(b / 20) - Math.floor(a / 20))[0]; F.move(u, i % 20, Math.floor(i / 20)); } else if (m.length && F.can(u, 'fire')) F.shoot(u, m[0]); else if (F.can(u, 'reload')) F.reload(u); if (F.can(u, 'overwatch') && u.ap) F.overwatch(u); }
+      if (t === 1 && !F.clutches.length) nest++; if (t === 2 && run && F.up.every(u => F.inZone(u))) home++; assert.equal(F.s.over, null, 'not won by accident'); assert.equal(F.level.aim(F, 'Rosie').length, 2);
+      const up = F.up.length, ev = F.endTurn(), killed = ev.filter(e => e.t === 'dead' && F.unit(e.id).side === 'squad'); left.push(F.up.length); order.push(...killed.map(e => F.unit(e.id).kind)); assert.equal(killed.length, up - F.up.length); const beast = F.moths.find(m => m.kind === 'dread'); assert.ok(beast, 'it is still standing'); low = Math.min(low, beast.hp / beast.max);
+      for (const e of killed) assert.equal(F.unit(e.by).kind, 'dread', 'nobody is killed by anything small'); assert.ok(!ev.some(e => e.t === 'bite')); for (const e of ev) if (e.t === 'slay') { const a = ev.slice(0, ev.indexOf(e)).filter(o => o.t === 'swoop' || o.t === 'land').pop(); assert.ok(a, 'it goes to them first'); }
+      for (const k of killed) { const n = ev.indexOf(k); if (F.up.length || k !== killed.at(-1)) assert.ok(ev.slice(n).some(e => e.t === 'cry'), `somebody reacts to ${F.unit(k.id).kind}`); } for (const e of ev) if (e.t === 'cry') for (const l of e.list) { assert.ok(l.who === 'you' || F.unit(l.id), l.who); assert.ok(l.text.length < 62, `too long to shout: ${l.text}`); }
+    }
+    assert.deepEqual(left, [7, 5, 3, 0]); assert.deepEqual(order, ORDER.flat()); assert.equal(F.s.over, 'stand'); }
+  assert.equal(nest, 40, 'the nest really can be destroyed'); assert.ok(home >= 18, `everybody can reach the van in time: ${home} of 20`); assert.ok(low > 0.07 && low < 0.45, `it looks like they might do it: ${low}`); console.log(`  nest ${nest}, van ${home}, lowest ${low.toFixed(2)}`);
 });
 test('the script only uses people and faces that exist', () => {
   const who = new Set(['you', 'grub', 'ant', 'voice', '', ...NAMES]), faces = { you: ['neutral', 'happy', 'upset'], grub: ['neutral', 'happy', 'upset'] };

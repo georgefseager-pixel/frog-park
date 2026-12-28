@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Build, box, cyl, ball, rock, pill, ring, slab, spin } from './kit.js';
 import { Rig } from './rig.js';
 import { MAT } from './shade.js';
+import { dread } from './dread.js';
 
 const BONE = '#d8cdb8', FUR = '#a89a94', FUR2 = '#7d6f78', SHELL = '#4a3f58', DARK = '#2a2236', EYE = '#ffb347';
 const wing = (s, k) => slab([[0, 0.05], [0.18, 0.2], [0.5, 0.28], [0.72, 0.18], [0.7, -0.06], [0.6, -0.2], [0.62, -0.42], [0.46, -0.62], [0.36, -0.52], [0.26, -0.74], [0.12, -0.56], [0.03, -0.2]].map(([x, y]) => [x * s * k, y * s]), 0.02);
@@ -89,4 +90,4 @@ export class Item {
   set1(on) { this.on = on; if (this.red) { this.red.visible = !on; this.green.visible = on; } }
   solve(dt) { this.t += dt; if (this.kind === 'genny') this.tip.position.y = Math.sin(this.t * 40) * 0.004; }
 }
-const BODIES = { duster, hawk, weaver, luna, atlas }; export const monster = k => k === 'grub' ? new Grub() : k === 'clutch' ? new Clutch() : BODIES[k]();
+const BODIES = { duster, hawk, weaver, luna, atlas, dread }; export const monster = k => k === 'grub' ? new Grub() : k === 'clutch' ? new Clutch() : BODIES[k]();

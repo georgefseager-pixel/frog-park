@@ -250,7 +250,7 @@ export function buildCity(level) {
   // things that give cover
   level.props.forEach((p, n) => { const b = new Build(); PROPS[p.kind](b, p); const m = b.mesh(); m.position.set(p.x + p.w / 2, 0, p.z + p.d / 2); g.add(m); out.props[n] = m; });
   out.glows.push(...D.glows);
-  const vanSign = sign('S.A.F.E.', 1.3, 0.42, '#2a3147', '#f4f0e8', 0.4, '"Saira Stencil One", sans-serif'); vanSign.position.set(11.98 - 0.76, 1.05, 26.55); vanSign.rotation.y = -Math.PI / 2 + 0.06; g.add(vanSign); const vs2 = vanSign.clone(); vs2.position.set(12.02 + 0.76, 1.05, 26.5); vs2.rotation.y = Math.PI / 2 + 0.06; g.add(vs2);
+  const vanSign = sign('S.A.F.E.', 1.3, 0.42, '#2a3147', '#f4f0e8', 0.4, '"Saira Stencil One", sans-serif'); vanSign.position.set(11.98 - 0.76, 1.05, 26.55); vanSign.rotation.y = -Math.PI / 2 + 0.06; g.add(vanSign); const vs2 = vanSign.clone(); vs2.position.set(12.02 + 0.76, 1.05, 26.5); vs2.rotation.y = Math.PI / 2 + 0.06; g.add(vs2); out.signs = [vanSign, vs2];
 
   // the buildings. face: which way the front looks (0 south, 1 east, 2 north, 3 west)
   const put = (o, x, z, face, faces = [face]) => {

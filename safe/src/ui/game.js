@@ -18,7 +18,7 @@ export class Game {
   cancel() { this.mode = 'move'; this.clear(); this.refresh(); this.snd.tap(); }
   refresh() {
     const u = this.sel, F = this.F; if (!u || this.busy || this.gone) return; this.hud.sync(); this.hud.actions(u); if (u.state !== 'ok') { this.marks.drop('ringPick'); return; } const r = this.marks.pick(def(u).color); r.position.set(u.x + 0.5, this.play.floor(u.x, u.z) + 0.05, u.z + 0.5);
-    if (!this.marks.parts.ringZone && (F.s.failed || (F.kind === 'rescue' && F.s.stats.saved >= F.job.need))) { const w = F.field.w; this.marks.area('ringZone', [...Array(w * F.field.h).keys()].filter(i => i >= T.zone * w && F.field.f.stand[i] === 0), '#8dffb0', { wash: 0.05 }); }
+    const home = F.level.zone?.(F); if (F.level.zone && !home) this.marks.drop('ringZone'); if (!this.marks.parts.ringZone && (home || F.s.failed || (F.kind === 'rescue' && F.s.stats.saved >= F.job.need))) { const w = F.field.w; this.marks.area('ringZone', [...Array(w * F.field.h).keys()].filter(i => i >= T.zone * w && F.field.f.stand[i] === 0), '#8dffb0', { wash: home ? 0.16 : 0.05 }); }
     this.guide?.point(); if (this.mode === 'move' && this.guide && !this.guide.moving) { this.reach = F.range(u); this.marks.drop('one', 'two'); } else if (this.mode === 'move') { this.reach = F.range(u); if (u.ap > 0) { const one = [], two = []; for (const [i, c] of this.reach.cost) (c <= moveOf(u) + 0.01 ? one : two).push(i); if (u.ap > 1) this.marks.area('two', [...one, ...two], '#ffb23e', { k: 0.7, wash: 0.03, w: 0.04 }); this.marks.area('one', one, '#58c8ff', { wash: 0.09 }); } else this.marks.drop('one', 'two'); }
   }
   setMode(id) {

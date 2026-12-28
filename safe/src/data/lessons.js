@@ -1,7 +1,7 @@
 // The first day: three calls that teach the game, and one that can't be won. Streets are the ordinary ones with the Ants put in by hand.
 // A step: who has to do it, what (do) and where (at) or to what (on). by and text: who's talking, and what they say. how: what to tap.
 // before(F): anything that changes first, and what happened is acted out. sure: the squad can't miss until the next step. free: play on until it's won.
-import { STREET } from './street.js'; import { makeLevel } from '../sim/mapgen.js'; import { doom } from '../sim/stand.js';
+import { STREET } from './street.js'; import { makeLevel } from '../sim/mapgen.js'; import { doom, struck, aim, zone } from '../sim/stand.js';
 
 const bare = (L, o) => ({ ...L, props: L.props.filter(p => p.kind !== 'silk'), nests: [], pods: [], civilians: [], civilianCount: 0, awake: true, soft: true, setup: F => { F.s.held = true; }, ...o });
 const road = (seed, kind, district) => makeLevel({ seed, kind, district, night: 1, threat: 1, dark: 0 });
@@ -56,7 +56,10 @@ export const CALLS = {
   },
   stand: {
     name: 'All eight', who: ['rabbit', 'frog', 'wasp', 'shark', 'alien', 'ghost', 'lizard', 'doctor'], doomed: true,
-    level: () => { const L = road(31, 'last', 'bellwether'); return { ...L, id: 'stand', pods: [{ at: [[[7, 17], [10, 18], [12, 17], [8, 15]]], who: ['grub', 'grub', 'grub', 'duster'] }, { at: [[[11, 14], [6, 13]]], who: ['duster', 'grub'] }], civilians: [], civilianCount: 0, awake: true, doom, setup: F => { F.s.sure = F.s.held = true; for (const m of F.clutches) m.awake = false; }, start: [[9, 22], [10, 23], [8, 22], [7, 21], [11, 23], [12, 23], [7, 23], [9, 24]] }; },
-    steps: [{ by: 'you', text: "All eight of you, on one street. Let's finish this.", free: true, how: 'Hit them with everything.', turns: { 2: ['you', 'Everybody stay together! Get back to the van!', 'Get as many of them out as you can.'], 3: ['you', "Hold on. All of you, just hold on. I'm coming."] } }],
+    level: () => { const L = road(31, 'last', 'bellwether'); return { ...L, id: 'stand', props: L.props.filter(p => p.kind !== 'silk'), nests: [[9, 8]], pods: [{ at: [[[7, 10], [11, 10], [9, 11]]], who: ['grub', 'grub', 'grub'] }, { at: [[[6, 7], [13, 8]]], who: ['duster', 'duster'] }], civilians: [], civilianCount: 0, awake: true, doom, struck, aim, zone, start: [[8, 13], [12, 14], [10, 13], [9, 14], [11, 13], [6, 14], [7, 13], [10, 15]], setup: F => { F.s.sure = F.s.held = true; for (const m of F.clutches) { m.awake = false; m.hp = m.max = 14; } } }; },
+    steps: [{ by: 'you', text: "All eight of you, on one street. There's the nest. Take it down and this is over.", free: true, how: 'Tap the nest and fire. Everybody can reach it.', turns: {
+      2: ['you', 'Back to the van! All of you! NOW!', 'Get everybody into the green end of the street.', 'upset'],
+      3: ['you', "Stay alive. I'm two minutes away. Just stay ALIVE!", 'Hold out for 2 turns. It can be hurt, so keep shooting.', 'upset'],
+      4: ['you', "I'm nearly there! Don't you DARE give up on me!", 'Hold out for 1 more turn.', 'upset'] } }],
   },
 };

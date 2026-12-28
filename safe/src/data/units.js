@@ -60,5 +60,6 @@ export const MOTHS = {
   weaver: { name: 'Weaver', cost: 1.7, from: 3, hp: 5, move: 4, aim: 65, weapon: 'silk', cover: true, climbs: true, tip: 'Spits silk. Anybody it hits loses an action next turn.' },
   luna:   { name: 'Luna', cost: 2.4, from: 4, hp: 6, move: 5, aim: 0, cover: true, climbs: true, flies: true, wards: true, tip: 'Every Ant within 4 tiles of it takes 1 less damage. Kill it first.' },
   atlas:  { name: 'Atlas', cost: 3.2, from: 3, hp: 10, move: 4, aim: 75, melee: [3, 5], armour: 1, cover: false, smashes: true, tip: 'Armoured. Goes through low cover to reach you.' },
+  dread:  { name: '???', hp: 100, move: 0, aim: 0, cover: false, tip: "This one isn't in the book." },
   clutch: { name: 'Clutch', hp: 12, move: 0, aim: 0, cover: false, still: true, tip: 'A Nipper crawls out of it every few turns. Destroy it.' },
 };

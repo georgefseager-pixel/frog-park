@@ -127,7 +127,9 @@ Seven narrated pictures of the war, choosing George or Rosie, meeting all eight,
 | **First call** | Rae, Freddie | Moving, cover, ending a turn, firing, high ground |
 | **Second call** | Beatrix, Doug, Robin, Jensen | Working together, overwatch, shooting from the side |
 | **Third call** | Gregor, Willow, Freddie, Rae | Somebody down, shielding, handing over an action, getting a civilian out |
-| **All eight** | Everybody | Nothing. They all die, whatever you do, over three turns |
+| **All eight** | Everybody | Nothing. They all die, whatever you do, over four turns |
+
+The last stand always has something to work towards, and it's always taken away at the last second. **Turn 1:** destroy the nest, which really can be done. Then the great Ant from the portrait drops out of the sky and kills Doug. **Turn 2:** get everybody to the van, which can also be done. It lands on the van. Robin, then Beatrix. **Turns 3 and 4:** hold on, the commander is two minutes away, and the thing can be hurt, just not enough. Jensen and Freddie, then Gregor, Willow and Rae. Nobody is killed by anything small: once it arrives the other Ants stop and watch. Every death gets a close-up, and the survivors shout across the whole screen, more of them and louder each time, until there's only Rae. All the words are in `src/sim/stand.js`.
 
 In the first three the commander talks and only the right button works, and then you're left to finish the fight. Nobody can die in them. Winning one gets a moment in the street, then a victory screen with who did what, then a sweep back to base. Every scene and fight can be skipped, or the whole story from the title screen, and it can be watched again from there. The page can be closed at any point.
 

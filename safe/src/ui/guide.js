@@ -4,6 +4,8 @@ import { SQUAD } from '../data/units.js'; import { portrait } from './portraits.
 
 export class Guide {
   constructor(call, me) { this.call = call; this.steps = call.steps; this.me = me; this.n = -1; }
+  get boss() { return ME[this.me].name; }
+  get tint() { return ME[this.me].color; }
   attach(game) { this.G = game; this.hud = game.hud; this.box = el('div', 'coach'); this.hud.root.append(this.box); this.hud.root.classList.add('guided'); this.watch = new ResizeObserver(() => this.hud.root.style.setProperty('--coach', this.box.offsetHeight + 'px')); this.watch.observe(this.box); }
   drop() { this.watch?.disconnect(); this.box?.remove(); this.hud?.root.classList.remove('guided', 'learning'); this.G?.marks.drop('ringGuide'); }
   get step() { return this.steps[this.n]; }
@@ -27,8 +29,8 @@ export class Guide {
     this.say(s.by, s.text, s.how); this.hud.root.classList.toggle('learning', !this.free);
   }
   turnTalk() { const F = this.G.F, t = this.step.turns?.[F.s.turn]; if (t && this.turn !== F.s.turn) { this.turn = F.s.turn; this.say(...t); } else this.hide(); }
-  say(by, text, how) {
-    const d = SQUAD[by], c = d ? d.color : ME[this.me].color; this.box.style.setProperty('--c', c); this.box.innerHTML = `<i class="edge"></i><i class="fill"></i><div class="pic">${d ? portrait(by, d.color) : `<div class="shot boss" style="--bg:${ME[this.me].deep}"><img src="pictures/${this.me}-neutral.webp?b=${window.BUILD || 0}" alt="" draggable="false"></div>`}</div><p><b>${d ? d.name : ME[this.me].name}</b>${text}</p>${how ? `<em>${how}</em>` : ''}`; this.box.className = 'coach'; void this.box.offsetWidth; this.box.className = 'coach on'; this.G.snd.swipe();
+  say(by, text, how, mood = 'neutral') {
+    const d = SQUAD[by], c = d ? d.color : ME[this.me].color; this.box.style.setProperty('--c', c); this.box.innerHTML = `<i class="edge"></i><i class="fill"></i><div class="pic">${d ? portrait(by, d.color) : `<div class="shot boss" style="--bg:${ME[this.me].deep}"><img src="pictures/${this.me}-${mood}.webp?b=${window.BUILD || 0}" alt="" draggable="false"></div>`}</div><p><b>${d ? d.name : ME[this.me].name}</b>${text}</p>${how ? `<em>${how}</em>` : ''}`; this.box.className = 'coach'; void this.box.offsetWidth; this.box.className = 'coach on'; this.G.snd.swipe();
   }
   hide() { this.box.className = 'coach'; }
 
@@ -39,7 +41,7 @@ export class Guide {
   }
   ready() { const s = this.step, g = this.G; return (!s.on || g.target?.kind === s.on) && (!s.at || (!!g.spot && s.at.some(([x, z]) => x === g.spot[0] && z === g.spot[1]))); }
   point() {   // arrows over the tiles, or over whoever it's to be done to
-    const s = this.step, G = this.G; if (this.free) return G.marks.drop('ringGuide'); const at = s.at && (s.do === 'move' || G.mode === s.do) ? s.at.map(([x, z]) => [x, z, G.play.floor(x, z), 1]) : s.on ? G.F.s.units.filter(u => u.kind === s.on && u.state !== 'dead' && (u.side === 'squad' || G.F.visible(u))).map(u => [u.x, u.z, G.play.floor(u.x, u.z), 0, u.kind]) : []; G.marks.arrows('ringGuide', at, '#ffb23e');
+    const s = this.step, G = this.G; if (this.free) { const c = this.call.doomed && G.F.clutches[0]; return c && !G.busy ? G.marks.arrows('ringGuide', [[c.x, c.z, 0, 0, 'clutch']], '#ffb23e') : G.marks.drop('ringGuide'); } const at = s.at && (s.do === 'move' || G.mode === s.do) ? s.at.map(([x, z]) => [x, z, G.play.floor(x, z), 1]) : s.on ? G.F.s.units.filter(u => u.kind === s.on && u.state !== 'dead' && (u.side === 'squad' || G.F.visible(u))).map(u => [u.x, u.z, G.play.floor(u.x, u.z), 0, u.kind]) : []; G.marks.arrows('ringGuide', at, '#ffb23e');
   }
   look() { const s = this.step, G = this.G, u = this.who(); if (!u || this.free) return; const to = s.at ? s.at[0] : s.on ? (t => t && [t.x, t.z])(G.F.s.units.find(o => o.kind === s.on && o.state !== 'dead')) : null; if (to) G.st.look((u.x + to[0]) / 2 + 0.5, (u.z + to[1]) / 2 + 0.5, { dist: Math.max(G.st.wide ? 17 : 20, Math.hypot(u.x - to[0], u.z - to[1]) * 1.5 + 10) }); }
 }
