@@ -1,5 +1,4 @@
-import { reach } from './besiege';
-import { BOLTS, deal, parcelLine, walled, type GuardDef, type Level, type Spot } from './level';
+import { BOLTS, deal, parcelLine, reach, walled, type GuardDef, type Level, type Spot } from './level';
 /** Any ordinary place with nobody tied up in it: one of the men has what you're after, and there's a car waiting for him. */
 type R = () => number;
 /** What's in the case, by sort of place. */

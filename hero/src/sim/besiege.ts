@@ -1,4 +1,4 @@
-import { SLOWER, deal, DOOR, H, outer, walled, type Breach, type GuardDef, type Level, type Rect, type Siege } from './level';
+import { SLOWER, spanAt, reach, deal, DOOR, H, outer, walled, type Breach, type GuardDef, type Level, type Rect, type Siege } from './level';
 import { segBox } from './geom';
 import { things } from './wreck';
 /** Any ordinary building, turned inside out: you and somebody who saw something are in it, and everyone who was in it is on the way. */
@@ -17,11 +17,6 @@ export const WITNESS: Record<string, [who: string, why: string][]> = {
 const TALL = 1.75;
 /** Nothing solid between here and there. */
 const open = (l: Level, x0: number, y0: number, x1: number, y1: number, but?: (s: Rect) => boolean) => !l.solids.some((s) => !(but && but(s)) && segBox(x0, y0, x1 - x0, y1 - y0, s) < 1) && !l.doors.some((d) => segBox(x0, y0, x1 - x0, y1 - y0, { x0: d.x - 0.08, x1: d.x + 0.08, y0: d.y - d.h, y1: d.y }) < 1);
-const spanAt = (l: Level, x: number, y: number) => l.spans.findIndex((s) => Math.abs(s.y - y) < 0.2 && x >= s.x0 - 0.35 && x <= s.x1 + 0.35);
-/** Everywhere you can walk to from there, doors and stairs and all. */
-export function reach(l: Level, x: number, y: number): Set<number> {
-  const got = new Set<number>(), todo = [spanAt(l, x, y)]; while (todo.length) { const n = todo.pop()!; if (n < 0 || got.has(n)) continue; got.add(n); for (const s of l.stairs) { const a = spanAt(l, s.x0, s.y0), b = spanAt(l, s.x1, s.y1); if (a === n) todo.push(b); if (b === n) todo.push(a); } } return got;
-}
 /** The buildings either side: where the edge of the roof is, and how high. */
 export const beside = (l: Level, side: number) => l.solids.filter((s) => s.k === 'out' && s.y1 > -0.1 && (side < 0 ? s.x1 <= l.building.x0 + 0.1 : s.x0 >= l.building.x1 - 0.1)).sort((a, b) => (side < 0 ? b.x1 - a.x1 : a.x0 - b.x0))[0];
 /** Places there's a way in from outside, above the street: a window, or the edge of anything flat. `x`, `y`: where the end of a ladder goes. */

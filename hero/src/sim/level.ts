@@ -216,10 +216,15 @@ export const boardable = (l: Level, i: number) => !l.panes[i].flat && !onStreet(
 /** What changed in a building because of what you did earlier in the week. */
 export type Twist = 'proof' | 'eyes' | 'shot' | 'bright' | 'cut' | 'helmet' | 'boards' | 'torch' | 'man' | 'gun' | 'bait' | 'hunt' | 'snipe';
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen'];
+export const spanAt = (l: Level, x: number, y: number) => l.spans.findIndex((s) => Math.abs(s.y - y) < 0.2 && x >= s.x0 - 0.35 && x <= s.x1 + 0.35);
+/** Everywhere you can walk to from there, doors and stairs and all. */
+export function reach(l: Level, x: number, y: number): Set<number> {
+  const got = new Set<number>(), todo = [spanAt(l, x, y)]; while (todo.length) { const n = todo.pop()!; if (n < 0 || got.has(n)) continue; got.add(n); for (const s of l.stairs) { const a = spanAt(l, s.x0, s.y0), b = spanAt(l, s.x1, s.y1); if (a === n) todo.push(b); if (b === n) todo.push(a); } } return got;
+}
 /** Three things that would look bad in court, spread about the building. */
 function evidence(o: Level) {
   if (o.goal?.k !== 'lord') return; const had = o.items ?? [], b = o.goal.boss === undefined ? null : o.guards[o.goal.boss], got: Spot[] = [], gap = (a: Spot, q: Spot) => Math.hypot(a.x - q.x, (a.y - q.y) * 2.5);
-  const all = o.rooms.flatMap((r) => o.spans.filter((s) => Math.abs(s.y - r.y1) < 0.1).map((s) => ({ y: r.y1, x0: Math.max(s.x0, r.x0) + 0.9, x1: Math.min(s.x1, r.x1) - 0.9 }))).filter((q) => q.x1 - q.x0 > 1).flatMap((q) => [0.2, 0.5, 0.8].map((k): Spot => ({ x: q.x0 + (q.x1 - q.x0) * k, y: q.y }))).filter((q) => !o.lair?.traps?.some((t) => Math.abs(t.y - q.y) < 0.2 && Math.abs(t.x - q.x) < 1.2));
+  const on = reach(o, o.safe.x, o.safe.y), all = o.rooms.flatMap((r) => o.spans.filter((s, i) => on.has(i) && Math.abs(s.y - r.y1) < 0.1).map((s) => ({ y: r.y1, x0: Math.max(s.x0, r.x0) + 0.9, x1: Math.min(s.x1, r.x1) - 0.9 }))).filter((q) => q.x1 - q.x0 > 1).flatMap((q) => [0.2, 0.5, 0.8].map((k): Spot => ({ x: q.x0 + (q.x1 - q.x0) * k, y: q.y }))).filter((q) => !o.lair?.traps?.some((t) => Math.abs(t.y - q.y) < 0.2 && Math.abs(t.x - q.x) < 1.2));
   while (got.length < 3 && all.length) { const far = (q: Spot) => Math.min(gap(q, o.start) * 0.7, ...had.map((a) => gap(a, q) * 2), ...got.map((a) => gap(a, q)), b ? gap(b, q) : 99); all.sort((p, q) => far(q) - far(p)); got.push(all.shift()!); }
   o.items = [...had, ...got]; o.goal = { ...o.goal, proof: had.length };
 }

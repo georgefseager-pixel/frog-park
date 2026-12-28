@@ -1,6 +1,6 @@
 import { clamp } from './geom';
-import { beside, reach } from './besiege';
-import { walled, type Breach, type Level } from './level';
+import { beside } from './besiege';
+import { reach, walled, type Breach, type Level } from './level';
 import { breakPane, checkWin, clear, down, fx, goTo, killHostage, lightAt, noise, roomAt, say, spanOf, stun, upright, type Guard, type Hostage, type Target, type World } from './sim';
 import { bolt, locked } from './kit';
 import { brawls } from './police';
