@@ -46,7 +46,7 @@ node tools/reel.mjs <folder> shot:rae:hawk:kill:0.7 ant:doug:duster:kill   # fil
 node tools/shot.mjs tools/pages/falls.js <folder> "a=kind=squad&seed=3&cam=0"   # does anybody end up inside anything? (or kind=ants, kind=civ)
 node tools/story.mjs <folder> 390x664 call1 back1   # plays the first day with real taps, from one part to another
 node tools/stand.mjs <folder> 390x664 2 rosie 0.5     # the last stand, a picture every half second of turn 2
-node tools/tales.mjs <folder> 390x664 arrive        # (or back:shark, Doug being found) pictures of every line of a scene, checking the words fit
+node tools/tales.mjs <folder> 390x664 arrive        # (or back:shark, Doug being found, or office:shark, his first talk in your office) pictures of every line of a scene, checking the words fit
 node tools/loop.mjs <folder> 390x664 small          # losing, Grub growing, going back. `big`: taking back turns too
 node tools/listen.mjs <folder>         # records what the page really plays: title, fight, effects, changing from one tune to another. Measure the wavs with tools/sound/ears.py
 node tools/touch.mjs <folder>          # real fingers: long presses, scrolling, dragging, pinching
