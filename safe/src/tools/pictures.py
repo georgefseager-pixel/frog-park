@@ -13,4 +13,18 @@ for kind, who in WHO.items():
         jobs = [(f'{kind}-{look}', i.resize((800, 1200), Image.LANCZOS))]
         if (h := HEAD.get(f'{kind}-{look}')): jobs.append((f'{kind}-{look}-head', i.crop((h[0], h[1], h[0] + h[2], h[1] + h[2] * 5 // 4)).resize((320, 400), Image.LANCZOS)))
         for n, p in jobs: p.save(f'{OUT}{n}.webp', quality=84, method=6); s = os.path.getsize(f'{OUT}{n}.webp'); total += s; print(f'{n:22} {s / 1024:.0f} kB')
+# ---- the people in the story ----
+def save(n, p, q=84): global total; p.save(f'{OUT}{n}.webp', quality=q, method=6); s = os.path.getsize(f'{OUT}{n}.webp'); total += s; print(f'{n:22} {s / 1024:.0f} kB')
+def master(n): a = np.array(Image.open(f'{SRC}{n}.png').convert('RGBA')).astype(float); a[..., 3] = np.clip((a[..., 3] - 30) / 220, 0, 1) * 255; a[a[..., 3] == 0] = 0; return Image.fromarray(a.round().astype('uint8'))
+# the commanders' other two moods come side by side in one picture, a bit smaller. Where to cut, how much bigger, and where the buckle is in each, so nobody jumps when their mood changes
+MOODS = {'rosie': (835, 1.45, (352, 1173), 517), 'george': (820, 1.46, (386, 1200), 534)}
+for who, (cut, k, at, x) in MOODS.items():
+    if sys.argv[1:] and who not in sys.argv[1:]: continue
+    save(f'{who}-neutral', master(f'{who}-commander-neutral').resize((800, 1200), Image.LANCZOS)); two = master(f'{who}-commander-moods')
+    for n, look in enumerate(('happy', 'upset')):
+        half = two.crop((0, 0, cut, 1024) if n == 0 else (cut, 0, 1536, 1024)); left = 0 if n == 0 else cut; half = half.resize((round(half.width * k), round(1024 * k)), Image.LANCZOS); page = Image.new('RGBA', (1024, 1536)); page.paste(half, (round(x - (at[n] - left) * k), 1536 - half.height)); save(f'{who}-{look}', page.resize((800, 1200), Image.LANCZOS))
+if not sys.argv[1:] or 'ant' in sys.argv[1:]: save('ant', master('ant').resize((800, 1200), Image.LANCZOS))
+if not sys.argv[1:] or 'grub' in sys.argv[1:]:
+    g = master('grub-moods'); solid = (np.array(g)[..., 3] > 40).any(0); edge = np.flatnonzero(np.diff(np.r_[0, solid, 0])); runs = [(a, b) for a, b in zip(edge[::2], edge[1::2]) if b - a > 80]; assert len(runs) == 3, runs
+    for look, (a, b) in zip(('neutral', 'happy', 'upset'), runs): p = g.crop((a, 0, b, g.height)); p = p.crop(p.getbbox()); z = {'neutral': 1.1, 'happy': 1.04, 'upset': 1.12}[look] * 0.56; p = p.resize((round(p.width * z), round(p.height * z)), Image.LANCZOS); page = Image.new('RGBA', (560, 560)); page.paste(p, ((560 - p.width) // 2, (560 - p.height) // 2)); save(f'grub-{look}', page)
 print(f'{total / 1024:.0f} kB in all')

@@ -37,13 +37,14 @@ export class Fight {
     for (const [x, z] of level.boxes || []) F.add({ side: 'item', kind: 'box', x, z, hp: 1, max: 1, on: false });
     const spots = [...level.civilians]; for (let k = 0; k < level.civilianCount && spots.length; k++) { const [c] = spots.splice(F.roll(spots.length), 1); if (!F.at(c[0], c[1])) F.add({ side: 'civ', kind: 'civ', x: c[0], z: c[1], hp: 2, max: 2, look: F.roll(4) }); }
     if (F.job.every) s.wave = F.job.first;
+    if (level.awake) F.wakeAll(); level.setup?.(F);   // the first day's fights are set up by hand: data/lessons.js
     F.look(); F.ev = [];
     return F;
   }
 
   // ---- the job ----
   get kind() { return this.level.mission || 'clutch'; }
-  get job() { return MISSIONS[this.kind]; }
+  get job() { return this.level.terms ? { ...MISSIONS[this.kind], ...this.level.terms } : MISSIONS[this.kind]; }
   get clutches() { return this.moths.filter(m => m.kind === 'clutch'); }
   get items() { return this.s.units.filter(u => u.side === 'item' && u.state === 'ok'); }
   get genny() { return this.items.find(u => u.kind === 'genny'); }
@@ -168,8 +169,9 @@ export class Fight {
   }
   fire(a, t, opt = {}) {
     a.hid = false; if (def(a).melee) { this.riposte(a, t); if (a.state !== 'ok') return false; }
-    const o = this.odds(a, t, opt), hit = this.roll(100) < o.hit, crit = hit && this.roll(100) < o.crit, w = gun(a);
-    let dmg = this.between(o.dmg) + (crit ? (w?.critDmg ?? 2) : 0);
+    const o = this.odds(a, t, opt), w = gun(a), sure = this.s.sure && a.side === 'squad'; let hit = this.roll(100) < o.hit || sure; const crit = hit && this.roll(100) < o.crit;
+    let dmg = (sure ? o.dmg[1] : this.between(o.dmg)) + (crit ? (w?.critDmg ?? 2) : 0);
+    if (this.level.soft && t.side === 'squad' && this.through(t, dmg, { bite: !!def(a).melee }) >= t.hp) hit = false;   // nobody goes down while they're still learning
     a.shots = (a.shots || 0) + 1; if (hit) a.hits = (a.hits || 0) + 1;
     if (w && a.side === 'squad' && !opt.salvo) a.ammo--;
     this.ev.push({ t: def(a).melee ? 'bite' : 'shot', from: a.id, to: t.id, hit, crit, reaction: !!opt.reaction, more: !!opt.more });
@@ -326,8 +328,8 @@ export class Fight {
     if (this.s.over || this.s.side !== 'squad') return [];
     this.s.side = 'moth'; this.ev.push({ t: 'turn', side: 'moth', turn: this.s.turn }); for (const m of this.moths) if (m.mark) m.mark--;
     for (const u of this.squad) if (u.state === 'down' && !u.steady) { u.bleed--; if (u.bleed <= 0) { u.state = 'dead'; this.ev.push({ t: 'dead', id: u.id, bled: true }); const f = this.up[0]; if (f) this.say(f.id, 'mate_dead'); this.check(); } else this.ev.push({ t: 'bleed', id: u.id, left: u.bleed }); }
-    if (!this.s.over) mothTurn(this);
-    if (!this.s.over) this.hatch();
+    if (!this.s.over) this.level.doom ? this.level.doom(this) : mothTurn(this);
+    if (!this.s.over && !this.level.doom) this.hatch();
     if (!this.s.over && this.kind === 'hold' && !this.s.failed && this.s.turn >= this.job.turns) this.finish('win');
     if (!this.s.over && this.s.wave !== null && !this.s.failed && --this.s.wave <= 0) { this.s.wave = this.job.every; if (!(this.kind === 'hold' && this.s.turn >= this.job.turns - 1)) this.reinforce(); }
     if (!this.s.over) {
@@ -360,7 +362,7 @@ export class Fight {
     if (this.s.over) return; const k = this.kind;
     if (!this.up.length) return this.finish('lose');
     if (this.s.failed) return;
-    if (k === 'clutch') { if (!this.moths.length) this.finish('win'); }
+    if (this.s.held) return; if (k === 'clutch') { if (!this.moths.length) this.finish('win'); }
     else if (k === 'last') { if (!this.clutches.length) this.finish('win'); }
     else if (k === 'relight') { if (this.boxes.every(b => b.on)) this.finish('win'); }
     else if (k === 'rescue') { if (this.s.stats.saved >= this.job.need) { if (this.up.every(u => this.inZone(u))) this.finish('win'); } else if (this.s.stats.saved + this.civs.length < this.job.need) this.fail('too_few'); }

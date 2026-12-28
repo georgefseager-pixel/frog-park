@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <!-- Grub's bubble. It goes over the top of her -->
+  <circle cx="500" cy="500" r="480" fill="#b9d8ff" fill-opacity=".12"/>
+  <path d="M846 178 A472 472 0 0 1 178 846 A548 548 0 0 0 846 178Z" fill="#c9a6ff" fill-opacity=".2"/>
+  <circle cx="500" cy="500" r="486" fill="none" stroke="#0d090c" stroke-width="14"/>
+  <circle cx="500" cy="500" r="474" fill="none" stroke="#e9f3ff" stroke-width="10" stroke-opacity=".85"/>
+  <path d="M74 396 Q116 206 282 110 L304 142 Q166 238 118 404Z" fill="#fff" fill-opacity=".92"/>
+  <path d="M66 452 L108 456 Q106 494 112 528 L70 534 Q63 492 66 452Z" fill="#fff" fill-opacity=".92"/>
+  <path d="M800 838 Q872 770 906 684 L930 694 Q896 790 818 858Z" fill="#fff" fill-opacity=".75"/>
+</svg>
