@@ -4,13 +4,14 @@ import type { Level, Rect, Solid } from './level';
 import type { Mech } from './mech';
 import { bridgeAt, LOOM, mood, PARTS, rearOf, rigAt, ROAD, TAR, traffic, type Road } from './road';
 import { segBox } from './geom';
-import { down, DT, fair, free, fx, has, hurt, HW, kill, killHostage, knockOut, launch, letGo, noise, recruit, roomAt, say, settled, toAir, upright, cutFloor, type Guard, type Hostage, type World } from './sim';
+import { down, DT, fair, free, fx, grounded, has, hurt, HW, kill, killHostage, knockOut, launch, letGo, noise, recruit, roomAt, say, settled, toAir, upright, cutFloor, type Guard, type Hostage, type World } from './sim';
 import { toward } from './geom';
 import { team } from './pal';
+import { things, whole } from './wreck';
 import { T } from './tuning';
 /** What the outdoors is up to. It all stops when you stop time. */
-export interface PlaceS { /** Nothing's due until you've made a move. */ go: boolean; /** What finished you, if it wasn't a man. */ by: '' | 'tunnel' | 'load' | 'road'; /** Seconds on the clock. */ t: number; /** How far round the wheel has gone. */ spin: number; /** The load: hanging, falling or in bits; how low it's got; how fast; how many floors it's been through. */ load: 0 | 1 | 2; ly: number; lv: number; hit: number; /** Water you've frozen, and for how long. */ ice: { x0: number; x1: number; t: number }[]; /** Somebody else has got on. */ on: boolean; warned: number; /** Only in a forecast: this leap ends on the track. */ off: boolean; /** You've jumped off, and it's going on without you. */ left: boolean; /** Knocked back along the train: tumbling, then grabbing for the ladder; for how long, and where the grab started. */ sw: 0 | 1 | 2; swt: number; swx: number; swy: number; swd: number; /** On the road: which of the small ones you're on, how fast it's changing place, which one's scooping you up, and how often you've come off. */ ride: number; rv: number; pick: number; spills: number }
-export const place0 = (lv: Level): PlaceS | null => (lv.out ? { go: false, by: '', t: 0, spin: 0, load: 0, ly: lv.out.crane?.y ?? 0, lv: 0, hit: 0, ice: [], on: false, warned: -1, off: false, left: false, sw: 0, swt: 0, swx: 0, swy: 0, swd: 0, ride: -1, rv: 0, pick: 0, spills: 0 } : null);
+export interface PlaceS { /** Nothing's due until you've made a move. */ go: boolean; /** What finished you, if it wasn't a man. */ by: '' | 'tunnel' | 'load' | 'road'; /** Seconds on the clock. */ t: number; /** How far round the wheel has gone. */ spin: number; /** Seconds since somebody smashed the controls. */ halt: number; /** The load: hanging, falling or in bits; how low it's got; how fast; how many floors it's been through. */ load: 0 | 1 | 2; ly: number; lv: number; hit: number; /** Water you've frozen, and for how long. */ ice: { x0: number; x1: number; t: number }[]; /** Somebody else has got on. */ on: boolean; warned: number; /** Only in a forecast: this leap ends on the track. */ off: boolean; /** You've jumped off, and it's going on without you. */ left: boolean; /** Knocked back along the train: tumbling, then grabbing for the ladder; for how long, and where the grab started. */ sw: 0 | 1 | 2; swt: number; swx: number; swy: number; swd: number; /** On the road: which of the small ones you're on, how fast it's changing place, which one's scooping you up, and how often you've come off. */ ride: number; rv: number; pick: number; spills: number }
+export const place0 = (lv: Level): PlaceS | null => (lv.out ? { go: false, by: '', t: 0, spin: 0, halt: 0, load: 0, ly: lv.out.crane?.y ?? 0, lv: 0, hit: 0, ice: [], on: false, warned: -1, off: false, left: false, sw: 0, swt: 0, swx: 0, swy: 0, swd: 0, ride: -1, rv: 0, pick: 0, spills: 0 } : null);
 /** The power's off, all of it. */
 export const powerless = (w: World) => w.blown.length > 0 && w.blown.every((b) => b > 0);
 // ---------------------------------------------------------------- the train
@@ -35,7 +36,9 @@ export const heading = (l: Level) => l.out?.rail?.f ?? l.out?.mech?.f ?? 1;
 export const moving = (l: Level) => !!(l.out?.rail || l.out?.road || l.out?.mech);
 /** Where the ground is that it's going over. */
 export const verge = (l: Level) => l.out?.mech?.street ?? 1.2;
-export const going = (w: World) => w.lv.out?.mech?.v ?? (w.lv.out?.rail ? SPEED * pace(w.lv, w.place!.t) : ROAD);
+/** How fast it's all going by. Smash the controls and it comes to a stop. */
+export const going = (w: World) => (w.lv.out?.mech ? w.lv.out.mech.v * Math.max(0, 1 - w.place!.halt / HALT) : w.lv.out?.rail ? SPEED * pace(w.lv, w.place!.t) : ROAD);
+const HALT = 2.2;
 export const overhead = (w: World, x: number, secs: number) => { const o = w.lv.out, t = w.place?.t ?? 0; return !!o?.rail ? under(w, x) || tunnelAt(w.lv, t, x) < secs : !!o?.road && bridgeAt(w.lv, t, x) < secs; };
 /** How long before the roof of a tunnel, or a bridge, goes over this spot at head height. A lot, if he isn't up where it'd catch him. */
 export function clearance(w: World, x: number, y: number, tall = 1.7) {
@@ -112,8 +115,8 @@ export function homeward(w: World, q: Hostage) {
 export const RIP = 0.45, FLOAT = 2.6;
 /** There's a rack of parachutes by the way out. */
 function chute(w: World, q: Hostage, m: Mech) {
-  if (q.y >= m.street) { if (!q.t) q.t = DT; q.t += DT; q.x -= m.f * m.v * DT; return; } if (q.out <= DT * 1.5) { q.t = 0; q.vx = -m.f * 2.6; q.vy = -4.4; q.f = -m.f; } const open = q.out > RIP;
-  q.vy = open ? toward(q.vy, FLOAT, 16 * DT) : q.vy + T.gravity * DT; q.vx = toward(q.vx, open ? -m.f * m.v * 0.8 : q.vx, 5 * DT); q.x += q.vx * DT; q.y = Math.min(m.street, q.y + q.vy * DT); // it's walking away from them
+  if (q.y >= m.street) { if (!q.t) q.t = DT; q.t += DT; q.x -= m.f * going(w) * DT; return; } if (q.out <= DT * 1.5) { q.t = 0; q.vx = -m.f * 2.6; q.vy = -4.4; q.f = -m.f; } const open = q.out > RIP;
+  q.vy = open ? toward(q.vy, FLOAT, 16 * DT) : q.vy + T.gravity * DT; q.vx = toward(q.vx, open ? -m.f * Math.max(1.6, going(w) * 0.8) : q.vx, 5 * DT); q.x += q.vx * DT; q.y = Math.min(m.street, q.y + q.vy * DT); // it's walking away from them
 }
 /** The hard shoulder: this side of everything on the road. */
 const VERGE = TAR + 0.85;
@@ -182,9 +185,11 @@ function onRoad(w: World, r: Road, dt: number) {
 }
 /** It's a long way down, and it isn't going to stop for you. */
 function walks(w: World, m: Mech, dt: number) {
-  const h = w.hero, p = w.place!, by = m.f * m.v * dt; for (const g of w.guards) if (g.y > m.street - 0.15 && g.st !== 'away' && g.gone <= 0 && g.st !== 'pinned' && g.st !== 'held' && Math.abs(g.x) < 200) { if (upright(g)) knockOut(w, g, false); g.found = true; g.x -= by; } for (const q of w.chairs) if (q.y > m.street - 0.15 && h.seat !== q.id) q.x -= by;
+  const h = w.hero, p = w.place!, by = m.f * going(w) * dt; if (p.halt) p.halt += dt; else { const q = things(w.lv).find((o) => o.k === 'cockpit'); if (q && !whole(w, q)) { p.halt = dt; fx(w, 'halt', q.x, q.y - 1); noise(w, q.x, q.y, 14, 'thud'); } } for (const g of w.guards) if (g.y > m.street - 0.15 && g.st !== 'away' && g.gone <= 0 && g.st !== 'pinned' && g.st !== 'held' && Math.abs(g.x) < 200) { if (upright(g)) knockOut(w, g, false); g.found = true; g.x -= by; } for (const q of w.chairs) if (q.y > m.street - 0.15 && h.seat !== q.id) q.x -= by;
   if (h.st === 'dead' && h.y > m.street - 0.15 && !p.left) { p.left = true; h.vx = 0; } if (p.left || w.over || h.st === 'dead' || h.y < m.street - 0.6) return; if (w.ghost) p.off = true; else leapOff(w, false);
 }
+/** The last bit of floor before the street. You don't walk off it by accident: you jump, or the job's done. */
+export function lip(w: World, x: number, y: number) { const m = w.lv.out!.mech!; return !settled(w) && w.over === 0 && !grounded(w, x, y) && !w.lv.solids.some((s) => (s.k === 'slab' || s.k === 'cargo') && x > s.x0 - 0.1 && x < s.x1 + 0.1 && s.y0 > y + 0.1 && s.y0 < m.street - 0.5); }
 /** Where somebody who wants no more to do with it goes. */
 export const haven = (w: World, x: number) => (w.lv.out?.road ? rigAt(w.lv, x).cab : w.lv.safe);
 // ---------------------------------------------------------------- the crane

@@ -24,6 +24,6 @@ function pokes(l: Level): string[] {
 }
 let seed = 77; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 describe('the furniture', () => {
-  for (const [name, all] of [['places', PLACES], ['villains', ALL_FOES]] as const) it(`fits in the room it\u2019s in: ${name}`, () => { for (const v of all) for (let n = 0; n < 14; n++) expect(pokes(generate(newCode(v, n % 6, rnd)))).toEqual([]); }, 60000);
+  for (const [name, all] of [['places', PLACES], ['villains', ALL_FOES], ['mechs', ['mech', 'mech', 'mech', 'mech']]] as const) it(`fits in the room it\u2019s in: ${name}`, () => { for (const v of all) for (let n = 0; n < 14; n++) expect(pokes(generate(newCode(v, n % 6, rnd)))).toEqual([]); }, 60000);
   it('a torpedo room has torpedoes in it', () => { let n = 0; for (let i = 0; i < 60; i++) { const l = generate(newCode('docks', i % 6, rnd)), r = l.rooms.find((q) => q.name === 'Torpedo room'); if (r) { n++; expect(l.props.some((p) => p.k === 'torpedo' && p.x > r.x0 && p.x < r.x1)).toBe(true); } } expect(n).toBeGreaterThan(2); }, 60000);
 });

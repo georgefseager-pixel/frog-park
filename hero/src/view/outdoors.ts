@@ -5,6 +5,7 @@ import { cars, heading, HOVER, inTunnel, overhead, pace, powerless, SPEED } from
 import type { World } from '../sim/sim';
 import { Draw } from './furniture';
 import { RoadArt } from './road';
+import { Walker } from './mech';
 import { S } from './scale';
 import { Loco } from './vehicles';
 /** How far off the station is, in seconds at full speed. */
@@ -12,17 +13,17 @@ const away = (d: number) => (d < -5 ? -2 + (d + 5) : d < -1 ? -((-1 - d) ** 2) /
 const HUE = [0xff5c5c, 0xffd34d, 0x4fd6ff, 0x7dff9a, 0xff8ae0];
 /** Everything out of doors that moves, floats, swings or goes past. */
 export class Outside {
-  /** What it's going through. */ private scene = 0; private road = new RoadArt(); back = new Container(); win = new Graphics(); mid = new Graphics(); front = new Graphics();
+  /** What it's going through. */ private scene = 0; private road = new RoadArt(); /** If it's got legs. */ walker: Walker | null = null; back = new Container(); win = new Graphics(); mid = new Graphics(); front = new Graphics();
   private b = new Graphics(); private still = new Graphics(); private run = 0; private off = 0; /** How far the ground's gone by since you got off. */ slide = 0; private t = 0; private hang = 0; private heli: { x: number; y: number; v: number } | null = null; /** How loud the helicopter is, 0 to 1. */ chop = 0; /** Nobody's out of it till he's below this. */ hatch = -99;
   /** How high the water is there, this instant. */ swell(sea: number, x: number) { return sea + Math.sin(x * 1.3 + this.t * 1.6) * 0.05 + Math.sin(x * 0.6 - this.t) * 0.04; }
-  constructor(private lv: Level) { this.scene = [...(lv.plan ?? '')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 4; this.back.addChild(this.b, this.still); if (lv.out) { this.fixed(); this.board(); } if (lv.out?.road) { this.back.addChild(...this.road.fixed(lv, new Draw(this.still))); this.back.addChildAt(this.road.far, 0); this.rides.addChild(this.road.rides); } if (lv.solids.some((s) => s.k === 'engine')) this.rides.addChild((this.loco = new Loco(lv.out!.rail!.f)).root); }
+  constructor(private lv: Level) { this.scene = [...(lv.plan ?? '')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 4; this.back.addChild(this.b, this.still); if (lv.out) { this.fixed(); this.board(); } if (lv.out?.road) { this.back.addChild(...this.road.fixed(lv, new Draw(this.still))); this.back.addChildAt(this.road.far, 0); this.rides.addChild(this.road.rides); } if (lv.out?.mech) { this.walker = new Walker(lv); this.back.addChildAt(this.walker.back, 0); this.rides.addChild(this.walker.front); } if (lv.solids.some((s) => s.k === 'engine')) this.rides.addChild((this.loco = new Loco(lv.out!.rail!.f)).root); }
   /** Everything with an engine, and whoever's driving it. */
   rides = new Container(); private loco: Loco | null = null;
   /** Something went off. */
   loud(x: number, y: number) { this.road.loud(x, y); const e = this.lv.solids.find((s) => s.k === 'engine'); if (e && x > e.x0 - 7 && x < e.x1 + 7 && y > -9) this.loco?.scare(); }
   /** The name, on a board by the way in. */
   private board() {
-    const l = this.lv, o = l.out!; if (o.rail || o.road) return; const fun = l.sort === 'fair', left = l.start.x < l.building.x0, x = left ? l.building.x0 - 2.9 : l.building.x1 + 2.9, t = new Text({ text: (l.place ?? l.name).toUpperCase().replace(/^THE /, ''), style: { fontFamily: 'Anton', fontSize: 34, fill: fun ? 0xffd34d : o.crane ? 0x141a2c : 0xf1ead9, letterSpacing: 2 }, resolution: 2 }); t.anchor.set(0.5); const k = Math.min(1, (4 * S) / t.width); t.scale.set(k); t.position.set(x * S, -2.75 * S);
+    const l = this.lv, o = l.out!; if (o.rail || o.road || o.mech) return; const fun = l.sort === 'fair', left = l.start.x < l.building.x0, x = left ? l.building.x0 - 2.9 : l.building.x1 + 2.9, t = new Text({ text: (l.place ?? l.name).toUpperCase().replace(/^THE /, ''), style: { fontFamily: 'Anton', fontSize: 34, fill: fun ? 0xffd34d : o.crane ? 0x141a2c : 0xf1ead9, letterSpacing: 2 }, resolution: 2 }); t.anchor.set(0.5); const k = Math.min(1, (4 * S) / t.width); t.scale.set(k); t.position.set(x * S, -2.75 * S);
     const w = t.width / S + 0.4, d = new Draw(this.still); d.r(x - w / 2 + 0.15, -2.4, 0.09, 2.4, 0x35467a).r(x + w / 2 - 0.24, -2.4, 0.09, 2.4, 0x35467a).rr(x - w / 2, -3.12, w, 0.74, 0.06, fun ? 0x7a1f3d : o.crane ? 0xffc24a : 0x1f4058).rr(x - w / 2 + 0.05, -3.07, w - 0.1, 0.64, 0.05, fun ? 0x9c2c4f : o.crane ? 0xffd34d : 0x2a5674); this.back.addChild(t);
   }
   private fixed() {
@@ -65,9 +66,10 @@ export class Outside {
     for (const s of l.solids) if (s.k === 'slab' && Math.abs(s.y0 + 3.4) < 0.1 && l.props.some((p) => p.k === 'car' && Math.abs(p.y - s.y0) < 0.1 && p.x > s.x0 && p.x < s.x1)) { for (let i = 0; i <= 4; i++) { const x = s.x0 + 0.15 + (i * (s.x1 - s.x0 - 0.4)) / 4; d.r(x, s.y1, 0.12, -s.y1, 0x9c5a2c); if (i < 4) d.l([x, i % 2 ? s.y1 : 0, x + (s.x1 - s.x0 - 0.4) / 4, i % 2 ? 0 : s.y1], 0.04, 0x6a3c1e); } }
   }
   /** `cx`: where the camera is. */
-  draw(w: World, dt: number, gdt: number, cx = 0, half = 34) {
+  draw(w: World, dt: number, gdt: number, cx = 0, half = 34, al = 1) {
     const o = w.lv.out, p = w.place; if (!o || !p) { if (w.cops) { this.t += gdt; this.copter(w, new Draw(this.front.clear()), gdt); } return; } this.t += gdt; const M = new Draw(this.mid.clear()), F = new Draw(this.front.clear()), K = new Draw(this.b.clear()), W = new Draw(this.win.clear()), B = w.lv.building; void dt;
     if (o.road) { this.road.draw(w.lv, w, gdt, cx, half, K, M, F, W); if (!p.left) this.off = this.road.run; this.slide = this.road.run - this.off; }
+    if (this.walker) { this.walker.draw(w, dt, gdt, cx, half, al); if (!p.left) this.off = this.walker.run; this.slide = o.mech!.f * (this.walker.run - this.off); }
     if (o.rail) {
       const r = o.rail, f = r.f, stop = w.hero.stop > 0; if (!stop) this.run += gdt * SPEED * pace(w.lv, p.t); if (!p.left) this.off = this.run; this.slide = f * (this.run - this.off);
       // things far off move less past the camera, whether that's the train going or you leaving it

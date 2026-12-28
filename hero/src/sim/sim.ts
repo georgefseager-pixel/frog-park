@@ -23,7 +23,7 @@ import { alarm, anger, brawl, cops0, crooks, minded, mood, police, posts, stepCo
 import { T } from './tuning';
 import { bait, blast, crackle, dolled, fallout, heft, leadOn, movable, parcelled, sticksTo, gnaw, handy, hop, howl, hung, landed, loose, luggage, nick, P, pair, pairs0, pairs1, passes, pitch, pop as wallOut, punt, reclaim, refill, release, settle, shed, sinkIn, skate, smoky, snap, sonic, steamed, stepPairs, strafe, touchy, towed, trade, tunnelling, threw, tuckIn, speaking, type PairS } from './pairs';
 import { aimed, closeBy, extras, work } from './extras';
-import { adrift, alight, bouncy, cable, clearance, dropLoad, flat, floats, freeze, heading, homeward, leapOff, moving, place0, plunge, powerless, snip, stirs, sunk, swept, wet, type PlaceS } from './place';
+import { adrift, alight, bouncy, cable, clearance, dropLoad, flat, floats, freeze, heading, homeward, leapOff, lip, moving, place0, plunge, powerless, snip, stirs, sunk, swept, wet, type PlaceS } from './place';
 import { things, silenced, stepWreck } from './wreck';
 import { attend, begin as strikeUp, butIn, chatOf, facing, greeted, lines, mine, preachTo, tell, type Aside, type Chat } from './chat';
 import { doze, flashing, fright, nap, restless, rumbling, stepWoes, type WoeId } from './woes';
@@ -170,7 +170,7 @@ function touching(w: World, x: number, y: number, h: number, ghost = false, slip
   return null;
 }
 export const free = (w: World, x: number, y: number, h: number) => !touching(w, x, y, h);
-const grounded = (w: World, x: number, y: number) => !!touching(w, x, y + 0.03, 0.03);
+export const grounded = (w: World, x: number, y: number) => !!touching(w, x, y + 0.03, 0.03);
 
 const on = (b: Rect, x: number, y: number) => x > b.x0 && x < b.x1 && y + 0.03 > b.y0 && y < b.y1;
 /** Is there floor under this exact point? */
@@ -1254,6 +1254,7 @@ function stepHero(w: World, c: Cmd) {
       if (h.phase > 0 && c.my > 0.7 && has(w, 'phase.floor')) { const t = touching(w, h.x, h.y + 0.03, 0.03); if (t?.kind === 's' && (t.box as Solid).k === 'slab' && free(w, h.x, t.box.y1 + 1.12, 1.1)) { h.y = t.box.y1 + 1.12; toAir(h); h.peak = h.y; h.leapt = false; fx(w, 'phase', h.x, h.y - 0.5); break; } }
       const ox = h.x; h.vy = 0;
       if (h.leapt && !dir && h.vx && !grounded(w, h.x + h.vx * DT + Math.sign(h.vx) * -HW * 0.6, h.y)) h.vx = 0; // a slide stops at an edge
+      if (h.vx && w.lv.out?.mech && lip(w, h.x + h.vx * DT + Math.sign(h.vx) * HW * 0.6, h.y)) { h.vx = 0; if (w.tick % 40 === 0) fx(w, 'brink', h.x, h.y); }
       if (h.giant > 0) for (const g of w.guards) if (upright(g) && !g.risen && g.gone <= 0 && !ally(w, g) && dir && Math.abs(g.y - h.y) < 0.6 && (g.x - h.x) * dir > -0.2 && Math.abs(g.x - h.x) < 1.15 && clear(w, h.x, h.y - 0.9, g.x, g.y - 0.9)) { fx(w, 'pounce', g.x, g.y - 0.9, 9, g.id); noise(w, g.x, g.y, 6, 'scuffle'); if (shielded(w, g)) knockOut(w, g, false); else ram(w, g, dir * 11, -5); }
       const m = move(w, h, h.h, false);
       if (h.giant > 0 && m.wall && dir === m.wall && m.hit) { const q = m.hit; if (q.kind === 'd') { w.doors[q.id].open = true; w.doors[q.id].dir = dir; w.doors[q.id].auto = 0; const L = w.lv.doors[q.id]; fx(w, 'burst', L.x, L.y - 1.1, dir); noise(w, L.x, L.y, 10, 'door'); } else if (q.kind === 'p') breakPane(w, q.id, h.x, h.y - 0.6, dir * 7, 0); else if ((q.box as Solid).k === 'wall') { const V = [h.vy, h.mighty, h.up]; h.vx = dir * 9; knockThrough(w, h, q.box as Solid, false); h.vx = dir * 3; [h.vy, h.mighty, h.up] = V; } }
