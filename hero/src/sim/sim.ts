@@ -5,6 +5,7 @@ import { bumping, chairNear, coast, getUp, seated, shove, sit, squirt, stepChair
 import { drift, flee, haunts, home, leaveBody, slam, type Soul } from './soul';
 import { draw, stepBead, type Bead } from './bead';
 import { afloat, bleed, isDying, lay, mended, patient, spare, stepDying, within, type Dying } from './mend';
+import { absent, clockOn, dozing, gather0, knockOff, muffled, routine, settleHere, shifts0, stepMeets, type Gather, type Shift } from './routine';
 import { otherwise, sipping, tucked, untuck, type Ball, type Haunt, type Mug, type Trap } from './famous';
 import { holeSize, opponent, spitOut, AIMS, scores, sinks, justABox, stepBox, stepWonders, TAPS, unbox, wonder, wonderCast } from './wonders';
 import { settleIn, striking, stuckIn } from './lair';
@@ -103,6 +104,7 @@ export interface World {
   /** Your sidekick, and what you've shown him: 1 knocks out, 2 kills. */ pal: Pal | null; /** Officers or henchmen who came in with you. */ crew: Pal[]; /** Somebody's already frozen at the sight of you. */ awed: boolean; lead: 0 | 1 | 2; drone: Drone | null;
   /** Locked up: until someone looks in; who that is; whether they know. */ check: number; checker: number; loose: boolean;
   /** Out of doors: what it's up to, and everything solid that moves. */ place: PlaceS | null; cars: Solid[];
+  /** What each of them is in the middle of, and what they're doing together. */ shift: Shift[]; meets: Gather[];
   tick: number; seed: number; lv: Level; ups: string[]; city: City[]; rep: number; titles: TitleId[]; broke: TitleId[]; items: boolean[]; /** Bombs with ice on. */ iced: number[]; done: number; fuse: number; boom: boolean; eye: number; eyeRoom: number; called: number; carried: number; v: Vile; decoy: { x: number; y: number; f: number; t: number; /** Up in the air on its strings: how much longer, and from how high. */ hop?: number; y0?: number } | null; /** On its way. */ wolf: Wolf | null; /** What's been left on the floor. */ snares: { x: number; y: number }[]; /** Staircases nobody fancies just now, in seconds. */ ambush: number[]; /** What they've already noticed is missing: things, then hostages from 10. */ lost: boolean[]; mark: { x: number; y: number } | null; past: World[]; smoke: Puff[]; charge: { x: number; y: number; /** Who it's stuck to. */ on?: number } | null; cops: Cops | null; hero: Hero; guards: Guard[]; hostages: Hostage[]; entered: number; cleared: number; panes: PaneS[]; doors: DoorS[]; lights: boolean[]; blown: number[]; holes: Rect[];
   /** You've been inside. */ went: boolean; /** Signs, and how many more it's good for. */ wet: { x: number; y: number; n: number; /** Nobody's put a sign out. */ spill?: boolean; /** What lives in it has had its dinner. */ fed?: boolean; /** How many have gone over on it. */ out?: number }[]; /** How much everything's taken so far, in the order things() has them; holes we've already dropped the furniture through; barrels about to go; car alarms; and what's floating. */ harm: number[]; /** The loudest of it, till the end of the tick. */ din: { x: number; y: number; r: number; from: number } | null; gaps: number; bangs: { x: number; y: number; t: number; mine: boolean }[]; wail: { x: number; y: number; t: number }[]; adrift: { x: number; y: number; R: number; t: number; all: boolean } | null; /** The ones you learn by showing off. */ /** Quick draw: everything's stopped while you choose. */ bead: Bead | null; /** Somebody's got half a minute, and whether you've had your one. */ dying: Dying | null; spared: boolean; hole: { x: number; y: number; t: number; /** Bullets and guns it's swallowed, whether it's kept anyone, and which way they're coming out. */ lead: number; guns: number; ate: boolean; out: [number, number] | null } | null; chairs: Chair[]; goats: Goat[]; /** When people went down, lately. */ downs: number[];
   /** Who's talking to whom; and whether the city's heard of you and can't agree. */ chats: Chat[]; asides: Aside[]; mixed: boolean;
@@ -129,7 +131,7 @@ export const recruit = (lv: Level, city: City[], d: Level['guards'][0], id: numb
 export function newWorld(lv: Level, kit: PowerId[] = [], ups: string[] = FULL, city: City[] = [], rep = 0, titles: TitleId[] = [], wounds = 0, woes: WoeId[] = [], /** What people have said to you lately. */ heard: string[] = []): World {
   if (lv.extra) city = [...new Set([...city, ...lv.extra])]; const man = (d: Level['guards'][0], id: number) => recruit(lv, city, d, id, titles);
   const w: World = {
-    siege: siege0(lv), courier: courier0(lv), loot: lv.items ?? [], place: place0(lv), cars: lv.out?.road ? traffic(lv.out.road, 0) : lids(lv, show0(lv)), show: show0(lv), zoo: zoo0(lv), air: aloft0(lv), check: lv.jail ? T.checkIn : 0, checker: -1, loose: false, woes: lv.training ? [] : woes, hic: 6, sky: 99, tail: null, snuff: [], mugs: [], haunt: null, traps: [], ball: null, x: pairs0(), k: kit0(), lastK: null, lastT: -9999, magic: false,
+    shift: shifts0(lv), meets: gather0(lv), siege: siege0(lv), courier: courier0(lv), loot: lv.items ?? [], place: place0(lv), cars: lv.out?.road ? traffic(lv.out.road, 0) : lids(lv, show0(lv)), show: show0(lv), zoo: zoo0(lv), air: aloft0(lv), check: lv.jail ? T.checkIn : 0, checker: -1, loose: false, woes: lv.training ? [] : woes, hic: 6, sky: 99, tail: null, snuff: [], mugs: [], haunt: null, traps: [], ball: null, x: pairs0(), k: kit0(), lastK: null, lastT: -9999, magic: false,
     pal: kit.includes('side') ? pal0(lv.start.x, lv.start.y, ups) : null, crew: [], awed: false, lead: 0, drone: null, gone: 0, went: false, hole: null, bead: null, dying: null, spared: false, goats: [], chairs: [], wet: [], harm: [], din: null, gaps: 0, bangs: [], wail: [], adrift: null, downs: [], tick: 0, seed: 7, ups, city, rep: Math.trunc(rep), mixed: rep % 1 !== 0, chats: [], asides: [], titles, broke: [], items: lv.parcel ? [false] : (lv.items ?? []).map(() => false), done: 0, fuse: lv.goal?.secs ?? 0, boom: false, eye: 0, eyeRoom: -1, called: 0, carried: wounds, v: vile(), decoy: null, wolf: null, snares: [], ambush: lv.stairs.map(() => -9), lost: [], mark: null, past: [], smoke: [], charge: null, cops: cops0(lv), entered: 0, cleared: 0, lv, gab: null, told: heard.slice(), mum: 0, money: null, ev: [], ghost: false, over: 0,
     hero: {
       x: lv.start.x, y: lv.start.y, px: lv.start.x, py: lv.start.y, vx: 0, vy: 0, h: lv.jail ? 1.3 : 1.7, f: lv.jail && lv.start.x > (lv.building.x0 + lv.building.x1) / 2 ? -1 : 1, st: lv.jail ? 'bound' : 'ground', t: 0, coyote: 0, tie: 0, pull: 0,
@@ -142,12 +144,12 @@ export function newWorld(lv: Level, kit: PowerId[] = [], ups: string[] = FULL, c
     lights: lv.rooms.map((r) => r.on),
     stats: { leaps: 0, plunge: 0, spotted: 0, shots: 0, noise: 0, glass: 0, fired: 0, oops: 0, walls: 0, volts: 0, flown: 0, voices: 0, disarmed: 0, thrown: 0, burnt: 0, shattered: 0, rammed: 0, crushed: 0, soaked: 0, mown: 0, returned: 0, friendly: 0, untied: 0, ported: 0, bounced: 0, far: 0, executed: 0, brawl: 0, burst: 0, puppets: 0, copDown: 0, copKill: 0, copLost: 0, copFreed: 0, police: 0, arrests: 0, felled: 0, pulled: 0, turned: 0, used: 0, zaps: 0, flurry: 0, hurtful: 0, outed: 0, smashed: 0 },
   };
-  if (lv.siege) { for (const g of w.guards) if (!g.cop) { g.st = 'away'; g.y = g.py = 900; } w.hostages[0].st = 'free'; } if (lv.lair) settleIn(w); if (lv.out?.blimp) for (const g of w.guards) { const r = roomAt(lv, g.x, g.y - 0.8); if (r < 0 || lv.rooms[r].style === 'deck') g.pack = 1; } if (lv.parcel) w.guards[lv.parcel.id].bare = true; /* he's only got the one spare hand */ w.crew = crew0(w); tail0(w); return w;
+  if (lv.siege) { for (const g of w.guards) if (!g.cop) { g.st = 'away'; g.y = g.py = 900; } w.hostages[0].st = 'free'; } if (lv.lair) settleIn(w); if (lv.out?.blimp) for (const g of w.guards) { const r = roomAt(lv, g.x, g.y - 0.8); if (r < 0 || lv.rooms[r].style === 'deck') g.pack = 1; } if (lv.parcel) w.guards[lv.parcel.id].bare = true; /* he's only got the one spare hand */ if (lv.rota) clockOn(w); w.crew = crew0(w); tail0(w); return w;
 }
 
 export function cloneWorld(w: World): World {
   return {
-    ...w, ev: [], ghost: true, place: w.place && { ...w.place }, siege: siege1(w.siege), courier: courier1(w.courier), show: show1(w.show), zoo: zoo1(w.zoo), air: aloft1(w.air), pal: w.pal && { ...w.pal, path: w.pal.path.slice(), off: w.pal.off && { ...w.pal.off } }, crew: w.crew.map((p) => ({ ...p, path: p.path.slice(), off: p.off && { ...p.off } })), drone: w.drone && { ...w.drone }, v: { ...w.v, past: w.v.past.slice(), up: { ...w.v.up } }, decoy: w.decoy && { ...w.decoy }, wolf: w.wolf && { ...w.wolf }, hole: w.hole && { ...w.hole }, bead: w.bead && { ...w.bead }, dying: w.dying && { ...w.dying }, tail: w.tail && { ...w.tail }, mugs: w.mugs.map((q) => ({ ...q })), haunt: w.haunt && { ...w.haunt }, traps: w.traps.map((q) => ({ ...q, ate: q.ate.slice() })), ball: w.ball && { ...w.ball }, x: pairs1(w.x), k: kit1(w.k), goats: w.goats.map((b) => ({ ...b })), chairs: w.chairs.map((b) => ({ ...b })), wet: w.wet.map((q) => ({ ...q })), harm: w.harm.slice(), wail: w.wail.map((q) => ({ ...q })), adrift: w.adrift && { ...w.adrift }, snares: w.snares.map((q) => ({ ...q })), ambush: w.ambush.slice(), lost: w.lost.slice(), mark: w.mark && { ...w.mark }, hero: { ...w.hero, wait: { ...w.hero.wait }, ammo: { ...w.hero.ammo }, soul: w.hero.soul && { ...w.hero.soul } }, items: w.items.slice(), smoke: w.smoke.map((s) => ({ ...s })), blown: w.blown.slice(), guards: w.guards.map((g) => ({ ...g, was: { ...g.was } })), hostages: w.hostages.map((q) => ({ ...q })), panes: w.panes.map((p) => ({ ...p })),
+    ...w, ev: [], ghost: true, shift: w.shift.map((q) => ({ ...q })), meets: w.meets.map((q) => ({ ...q })), place: w.place && { ...w.place }, siege: siege1(w.siege), courier: courier1(w.courier), show: show1(w.show), zoo: zoo1(w.zoo), air: aloft1(w.air), pal: w.pal && { ...w.pal, path: w.pal.path.slice(), off: w.pal.off && { ...w.pal.off } }, crew: w.crew.map((p) => ({ ...p, path: p.path.slice(), off: p.off && { ...p.off } })), drone: w.drone && { ...w.drone }, v: { ...w.v, past: w.v.past.slice(), up: { ...w.v.up } }, decoy: w.decoy && { ...w.decoy }, wolf: w.wolf && { ...w.wolf }, hole: w.hole && { ...w.hole }, bead: w.bead && { ...w.bead }, dying: w.dying && { ...w.dying }, tail: w.tail && { ...w.tail }, mugs: w.mugs.map((q) => ({ ...q })), haunt: w.haunt && { ...w.haunt }, traps: w.traps.map((q) => ({ ...q, ate: q.ate.slice() })), ball: w.ball && { ...w.ball }, x: pairs1(w.x), k: kit1(w.k), goats: w.goats.map((b) => ({ ...b })), chairs: w.chairs.map((b) => ({ ...b })), wet: w.wet.map((q) => ({ ...q })), harm: w.harm.slice(), wail: w.wail.map((q) => ({ ...q })), adrift: w.adrift && { ...w.adrift }, snares: w.snares.map((q) => ({ ...q })), ambush: w.ambush.slice(), lost: w.lost.slice(), mark: w.mark && { ...w.mark }, hero: { ...w.hero, wait: { ...w.hero.wait }, ammo: { ...w.hero.ammo }, soul: w.hero.soul && { ...w.hero.soul } }, items: w.items.slice(), smoke: w.smoke.map((s) => ({ ...s })), blown: w.blown.slice(), guards: w.guards.map((g) => ({ ...g, was: { ...g.was } })), hostages: w.hostages.map((q) => ({ ...q })), panes: w.panes.map((p) => ({ ...p })),
     cops: w.cops && { ...w.cops }, doors: w.doors.map((d) => ({ ...d })), lights: w.lights.slice(), stats: { ...w.stats },
   };
 }
@@ -247,7 +249,7 @@ export function hearers(w: World, x: number, y: number, r: number, from = -1): G
   const out: Guard[] = [];
   for (const g of w.guards) {
     if (g.id === from || g.tail || !upright(g)) continue;
-    const gx = g.x, gy = g.y - 1.4, sharp = r >= 8 && listens(w, g) ? 0.5 : 1; let d = Math.hypot(gx - x, gy - y) * sharp;
+    const gx = g.x, gy = g.y - 1.4, sharp = r >= 8 && listens(w, g) ? 0.5 : muffled(w, g); let d = Math.hypot(gx - x, gy - y) * sharp;
     if (d > r) continue;
     if (r < 40) {
       const sy = y - 0.6;
@@ -1751,10 +1753,11 @@ function stepGuard(w: World, g: Guard) {
   if (g.cop) { stepCop(w, g); return weigh(w, g); } if (g.tail && g.mind <= 0 && g.st !== 'stun') { if (!stepTail(w, g)) weigh(w, g); return; }
   if (g.st === 'fight' || g.st === 'threat') g.was.onto = true; else if (g.st === 'calm' || g.st === 'curious' || g.st === 'search') g.was.onto = false; // a stunned or frozen man keeps whichever he was
   if ((g.yawn > 0 || g.grudge >= 0 || g.agog > 0) && ['calm', 'curious', 'search'].includes(g.st) && settle(w, g)) return weigh(w, g); if (brawl(w, g)) { g.seen = false; return weigh(w, g); }
+  if (w.shift.length && g.st === 'calm' && dozing(w, g)) { g.seen = false; routine(w, g); return weigh(w, g); }
   const look = sees(w, g); if (mobbed(w, g, look) || (w.siege && beset(w, g, look)) || (w.courier && legs(w, g, look))) { g.seen = look === 2; return weigh(w, g); } g.seen = look === 2; if (look && g.was.balk && g.st === 'search') spot(w, g); if (look && (g.st === 'fight' || g.st === 'threat') && g.kind !== 'thug' && giveUp(w, g)) return weigh(w, g); // just what he was waiting for
   if (g.st !== 'fight' && g.st !== 'stun' && g.st !== 'threat' && g.st !== 'yield') {
     if (look) {
-      const d = Math.hypot(h.x - g.x, h.y - g.y), full = (T.noticeNear + (T.noticeFar - T.noticeNear) * clamp((d - 1.5) / 8, 0, 1)) * (w.city.includes('grim') ? 0.7 : 1) * (w.titles.includes('ghost') ? 1.6 : 1) * (w.titles.includes('untouched') ? 0.75 : 1) * (h.box ? 2.6 : 1); // boxes don't, usually
+      const d = Math.hypot(h.x - g.x, h.y - g.y), full = (T.noticeNear + (T.noticeFar - T.noticeNear) * clamp((d - 1.5) / 8, 0, 1)) * (w.city.includes('grim') ? 0.7 : 1) * (w.titles.includes('ghost') ? 1.6 : 1) * (w.titles.includes('untouched') ? 0.75 : 1) * (w.shift.length ? absent(w, g) : 1) * (h.box ? 2.6 : 1); // boxes don't, usually
       const before = g.aware; g.aware += (DT / full) * (g.st === 'search' ? 1.6 : g.wary ? 1.25 : 1); if (look === 1) g.aware = Math.min(g.aware, Math.max(before, 0.6));
       if (g.aware >= 0.5 && before < 0.5 && (g.st === 'calm' || g.st === 'curious')) { if (g.st === 'calm') say(w, g, h.box ? 'Did that box move?' : w.titles.includes('ghost') ? ['It\u2019s just the pipes.', 'No such thing.', 'Not tonight. Please.'][(g.id + w.tick) % 3] : 'Who\u2019s there?'); g.st = 'curious'; g.job = 'none'; g.t = 0; g.tx = h.x; g.ty = h.y; g.urge = 0; g.delay = 0.7; }
       if (g.aware >= 1) spot(w, g);
@@ -1774,6 +1777,7 @@ function stepGuard(w: World, g: Guard) {
   switch (g.st) {
     case 'calm': {
       if ((w.siege && prowl(w, g)) || (w.courier && strolls(w, g))) break;
+      if (w.shift.length && !w.siege && routine(w, g)) break;
       const gx = g.goal ? g.b : g.a;
       if (g.waitT > 0) { g.waitT -= DT; g.vx = 0; if (g.waitT <= 0) g.goal ^= 1; }
       else if (goTo(w, g, gx, g.homeY, T.guardWalk)) g.waitT = g.wait;
@@ -1819,7 +1823,7 @@ function stepGuard(w: World, g: Guard) {
       else {
         const p = Math.floor(g.t / 1.7), side = (p + g.id) % 2 ? 1 : -1;
         if (g.t % 1.7 < 0.95) goTo(w, g, g.tx + side * 3, g.y, T.guardWalk * 1.4); else g.f = side;
-        if (g.t > 9) { g.st = 'calm'; g.waitT = 0.4; g.aware = 0; say(w, g, 'Lost him.'); if (g.kind !== 'taker') { const s = w.lv.spans[spanOf(w, g.x, g.y)], q = w.lv.rooms[roomAt(w.lv, g.x, g.y - 0.8)], lo = Math.max(s.x0, q ? q.x0 + 0.35 : -99), hi = Math.min(s.x1, q ? q.x1 - 0.35 : 999); g.homeY = s.y; g.a = clamp(g.x - 2.5, lo + 0.3, hi - 0.3); g.b = clamp(g.x + 2.5, lo + 0.3, hi - 0.3); } } // never quite relaxes: he keeps watch where the trouble was
+        if (g.t > 9) { g.st = 'calm'; g.waitT = 0.4; g.aware = 0; say(w, g, 'Lost him.'); if (g.kind !== 'taker') { settleHere(w, g); knockOff(w, g); } } // never quite relaxes: he keeps watch where the trouble was
       }
       break;
     }
@@ -2007,6 +2011,7 @@ export function step(w: World, c: Cmd) {
   const crawl = (h.haste > 0 || h.dread > 0) && w.tick % Math.round(T.speedSlow) !== 0; // super speed: everyone else gets one tick in six
   w.magic = true; stepWonders(w); stepFeats(w); stepDying(w); stepPairs(w);
   if (!crawl || h.mount >= 0) stepGoats(w); stepChairs(w, crawl); if (!crawl) { stepPal(w); stepDrone(w, (g) => { if (has(w, 'drone.out') && !w.drone!.hit) knockOut(w, g, true); else stun(g, 3); w.drone!.hit = true; if (has(w, 'x.paps')) snap(w, g); }); } w.magic = false; if (w.siege && !crawl) stepSiege(w); if (w.courier && !crawl) stepCourier(w);
+  if (w.meets.length && !crawl) stepMeets(w);
   for (const g of w.guards) if (!crawl || g.st === 'pinned' || g.st === 'held') { g.px = g.x; g.py = g.y; stepGuard(w, g); } w.x.who = -1; if (w.zoo && !crawl) stepPens(w); w.magic = true; stepBeasts(w); stepSnags(w); lateSpoils(w); stepWreck(w, crawl); scores(w); gossip(w); if (crawl && !w.over) return;
   police(w); if (w.over) for (const g of w.guards) if (g.risen) lie(w, g); // the dead are counted as dead
   for (const q of w.hostages) { q.px = q.x; q.py = q.y; stepHostage(w, q); }

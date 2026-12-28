@@ -28,6 +28,14 @@ export type GoalKind = 'clear' | 'free' | 'steal' | 'boss' | 'bomb' | 'lord' | '
 export interface Breach { k: 'door' | 'ladder' | 'plank'; side: number; x0: number; y0: number; x1: number; y1: number; in: Spot; pane?: number; door?: number }
 /** Somebody they'd rather didn't talk, the ways they can get at them, and who comes when. `quiet`: seconds before the first of them. */
 export interface Siege { who: string; /** What they saw, in a sentence. */ why: string; at: Spot; ways: Breach[]; waves: { way: number; men: number[] }[][]; quiet: number }
+/** What one of them does with his day, if he doesn't just walk up and down. */
+export type Habit = 'rounds' | 'smoke' | 'phone' | 'telly' | 'nap' | 'chat' | 'cards' | 'tea' | 'door';
+/** Somewhere to stand, and which way to look. */
+export interface Stop { x: number; y: number; f: number }
+/** `stops`: where he goes, in order; for a man who's one of a pair or more, where he'd look round if the others went missing. `pane`: the window he smokes at. `set`: which of the arrangements below he's part of. */
+export interface Rota { k: Habit; stops: Stop[]; pane?: number; set?: number }
+/** Something two or more of them do together. `at`: where each of them stands or sits; `every`: seconds between; `wait`: how long before somebody wonders where somebody is. */
+export interface Meet { k: 'chat' | 'cards' | 'tea' | 'door'; men: number[]; x: number; y: number; at: Stop[]; first: number; every: number; wait: number }
 export interface Goal { k: GoalKind; what: string; boss?: number; /** Which villain, and where the other one is if there are two. */ v?: FoeId; two?: number; /** For a Pacifist: from this item on, they're evidence, and finding it all will do instead. */ proof?: number; /** Seconds before it gets there. */ secs?: number }
 /** What there is to know about something that's on its way. */
 export const dueLine = (g: Goal, n: number) => g.what === 'clouds' ? `${['', 'One gas valve', 'Two gas valves', 'Three gas valves'][n]}. ${g.secs}\u00a0seconds.` : `${g.what[0].toUpperCase() + g.what.slice(1)} in ${g.secs} seconds. ${['', 'One control panel', 'Two control panels', 'Three control panels'][n]} to switch off.`;
@@ -73,6 +81,7 @@ export interface Level {
   /** Out of doors, and what's peculiar to it. */ out?: Outdoors; /** What a villain's done with the place. */ lair?: Lair; /** What's on. */ show?: Show; /** They're on their way to you. */ siege?: Siege; /** What you came for is on one of them. */ parcel?: Parcel;
   place?: string; them?: string; danger?: number; goal?: Goal; items?: Spot[]; music?: boolean; sort?: string; /** Tonight only: things the city hasn't otherwise learned to do. */ extra?: ('helmet' | 'boards' | 'torch')[];
   id: string; name: string; /** What shape it is, in a word: two with the same one look alike. */ plan?: string; brief: string; call: string; solids: Solid[]; hostages: Spot[]; safe: Spot; exits: Spot[]; deep: number; training?: boolean; /** Lit from end to end, outdoors too. */ bright?: boolean; /** No way off the edge of the map. */ sealed?: boolean; balconies: { x0: number; x1: number; y: number }[]; rooms: Room[]; panes: Pane[]; doors: DoorDef[]; stairs: Stair[];
+  /** What each of them does all day, by number, and what they do together. */ rota?: (Rota | undefined)[]; meets?: Meet[];
   spans: Span[]; pipes: Pipe[]; guards: GuardDef[]; start: { x: number; y: number }; bounds: Rect;
   building: Rect; props: { k: string; x: number; y: number; f?: number }[];
 }

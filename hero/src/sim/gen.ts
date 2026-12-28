@@ -1,3 +1,4 @@
+import { employ } from './rota';
 import { besiege } from './besiege';
 import { CARRIED, load } from './parcel';
 import { ALL_FOES, FOES, isFoe, type FoeId } from './foes';
@@ -44,7 +45,7 @@ function rifles(l: Level, seed: number, step: number): Level {
 const sent = new Map<string, Level>();
 export function generate(code: string): Level {
   const had = sent.get(code); if (had) return had; const l = plain(code), m = CODE.exec(code)!, step = +m[3], seed = parseInt(m[2], 36); if (sent.size > 40) sent.clear();
-  const k = wanted(code) ? besiege(l, dice(seed * 89 + step * 17 + 1)) : handed(code) ? load(l, dice(seed * 101 + step * 23 + 5)) : null; sent.set(code, k ?? l); return k ?? l;
+  const k = wanted(code) ? besiege(l, dice(seed * 89 + step * 17 + 1)) : handed(code) ? load(l, dice(seed * 101 + step * 23 + 5)) : null, o = employ(k ?? l, dice(seed * 127 + step * 29 + 11)); sent.set(code, o); return o;
 }
 /** Is anybody after anybody there? Quick to ask, and right unless there turns out to be no way in for them. */
 export const wanted = (code: string): boolean => { const m = CODE.exec(code)!, n = SORTS.indexOf(m[1] as Sort); return n >= 0 && +m[3] > 0 && dice(parseInt(m[2], 36) * 53 + +m[3] * 11 + n * 7919 + 3)() < KEEP; };
