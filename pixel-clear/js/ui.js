@@ -4,13 +4,13 @@
 // has to wait for the others.
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
-import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=66';
-import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE, NEWS, DLC } from './chapters.js?v=66';
-import { MOTIFS, INK } from './motifs.js?v=66';
-import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=66';
-import { Music } from './music.js?v=66';
-import { makeBook } from './book.js?v=66';
-import { createState, tap, whyNot, freeSlots, canEat, analyse, exposed, ANY } from './rules.js?v=66';
+import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=67';
+import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE, NEWS, DLC } from './chapters.js?v=67';
+import { MOTIFS, INK } from './motifs.js?v=67';
+import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=67';
+import { Music, Chimes, CHIME_GAP } from './music.js?v=67';
+import { makeBook } from './book.js?v=67';
+import { createState, tap, whyNot, freeSlots, canEat, analyse, exposed, ANY } from './rules.js?v=67';
 
 // A chapter is in the game once its levels are made. One that is still being
 // drawn (listed in chapters.js, with no levels yet) does not appear anywhere.
@@ -671,6 +671,9 @@ function slurp(v, m, t, dt, rate) {
     m.hx = tx; m.hy = ty;
     const born = now - m.nextAt > step ? now : m.nextAt; // on the beat unless the tip had to travel
     m.nextAt = born + step;
+    // and sings: the next note of this frog's scale, or, when that was all it had room for, the last
+    const full = !!v.q.length && v.q[0].t !== 'take';
+    if (full || !(born - v.sangAt < CHIME_GAP)) { chimes.sing(m.k, (v.sung = (v.sung ?? -1) + 1), t - born, full); v.sangAt = born; }
     const node = document.createElement('div');
     node.className = 'px';
     node.style.cssText = `width:${cell}px;height:${cell}px;background:${level.palette[next.c]}`;
@@ -1678,14 +1681,18 @@ if (back) $('splash').classList.add('passing'); else if (!store.loved) showLette
 // lets no sound start before the first touch, so every touch offers to start it, and it
 // stops while the page is out of sight.
 const music = new Music(store.music !== false);
-const MUSIC_SWITCHES = ['btnMusic', 'menuMusic'];
-function paintMusic() {
-  for (const id of MUSIC_SWITCHES) { $(id).setAttribute('aria-pressed', String(music.on)); $(id).setAttribute('aria-label', music.on ? 'Music: on' : 'Music: off'); }
+// The tongues' little scales (music.js too), on in the same way. The cog in the top bar and on the menu has a switch for each.
+const chimes = new Chimes(store.chimes !== false);
+function paintSettings() {
+  for (const [id, on] of [['setMusic', music.on], ['setChimes', chimes.on]]) $(id).setAttribute('aria-checked', String(on));
 }
-for (const id of MUSIC_SWITCHES) $(id).addEventListener('click', () => { store.music = !music.on; saveStore(); music.set(store.music); paintMusic(); });
-paintMusic();
-for (const touch of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(touch, () => music.wake(), true);
-document.addEventListener('visibilitychange', () => (document.hidden ? music.hush() : music.wake()));
+for (const id of ['setMusic', 'setChimes']) $(id).setAttribute('role', 'switch');
+$('setMusic').addEventListener('click', () => { store.music = !music.on; saveStore(); music.set(store.music); paintSettings(); });
+$('setChimes').addEventListener('click', () => { store.chimes = !chimes.on; saveStore(); chimes.set(store.chimes); if (chimes.on) chimes.taste(); paintSettings(); });
+for (const id of ['btnSettings', 'menuSettings']) $(id).addEventListener('click', () => { paintSettings(); $('settingsCard').hidden = false; });
+$('settingsOk').addEventListener('click', () => { $('settingsCard').hidden = true; });
+for (const touch of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(touch, () => { music.wake(); chimes.wake(); }, true);
+document.addEventListener('visibilitychange', () => { for (const sound of [music, chimes]) if (document.hidden) sound.hush(); else sound.wake(); });
 
 // The title screen: the frogs pop up to say hello. They bob up from the bottom
 // edge or lean in from a side, a few at a time and never the same frog twice

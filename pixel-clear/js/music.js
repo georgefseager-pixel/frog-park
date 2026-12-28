@@ -253,3 +253,92 @@ export class Music {
     this.ctx.suspend();
   }
 }
+
+// ---------- the tongues' little scales ----------
+
+// A frog's treats sing as its tongue takes them: runs of seven notes up the music's own five-note scale, each run
+// starting two steps higher than the last, so the sound climbs as the frog fills up. Being the same five notes, it is
+// in tune with the music and with every other frog. n: which note of this frog's meal; from: where on the scale the
+// frog starts (each place in the row has its own, so that two eating at once are in harmony, not in unison).
+const RUN = 7, RISE = 2, HIGHEST = 13; // a long meal ends up repeating its highest run
+export const chimeStep = (n, from = 0) => {
+  const lift = Math.min(Math.floor(n / RUN) * RISE, HIGHEST - (RUN - 1) - from);
+  return from + lift + (n % RUN);
+};
+// The last treat of a frog that is now full: the next F up, which is home.
+export const homeStep = (step) => (Math.floor(step / 5) + 1) * 5;
+const STARTS = [0, 2, 1, 3, 0, 2];
+export const CHIME_GAP = 95; // at least this many milliseconds between one frog's notes, however fast it eats
+
+export class Chimes {
+  constructor(on = true) { this.on = on; this.ctx = null; }
+
+  // As for the music: call it from a touch. Safe to call on every one.
+  wake() {
+    if (!this.on) return;
+    if (!this.ctx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      this.use(new Ctx({ latencyHint: 'interactive' }));
+    }
+    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+  }
+
+  use(ctx) {
+    this.ctx = ctx;
+    this.out = ctx.createGain();
+    const even = ctx.createDynamicsCompressor(); // several frogs at once are not much louder than one
+    even.threshold.value = -24;
+    even.ratio.value = 5;
+    even.attack.value = 0.004;
+    even.release.value = 0.15;
+    this.out.connect(even);
+    even.connect(ctx.destination);
+  }
+
+  set(on) {
+    this.on = on;
+    if (on) this.wake(); else this.hush();
+  }
+
+  hush() { if (this.ctx) this.ctx.suspend(); }
+
+  // One treat taken by the frog in place k, its nth note, `ago` milliseconds before now; `full`: it was the frog's last.
+  sing(k, n, ago = 0, full = false) {
+    if (!this.on || !this.ctx || this.ctx.state !== 'running') return;
+    const t = this.ctx.currentTime + Math.max(0, 0.03 - ago / 1000), step = chimeStep(n, STARTS[k % STARTS.length]);
+    if (!full) return this.plip(noteAt(step), t, 0.8 + 0.2 * ((n % RUN) / RUN));
+    const home = homeStep(Math.max(step, n ? chimeStep(n - 1, STARTS[k % STARTS.length]) : 0)); // above everything it has sung lately
+    this.plip(noteAt(home - 2), t, 0.8);
+    this.plip(noteAt(home), t + 0.075, 1, 0.2);
+  }
+
+  // Half water drop, half toy xylophone: a sine that slides up into its note and is gone, with a tiny tap on the front.
+  plip(note, t, loud, ring = 0.075) {
+    const { ctx } = this, f = hz(note), gain = ctx.createGain(), tap = ctx.createGain(), osc = ctx.createOscillator(), osc2 = ctx.createOscillator();
+    osc.frequency.setValueAtTime(f * 0.84, t);
+    osc.frequency.exponentialRampToValueAtTime(f, t + 0.022);
+    osc2.frequency.value = f * 3;
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(CHIME_LEVEL * loud * Math.min(1, (700 / f) ** 0.5), t + 0.004); // (the ear finds high notes louder)
+    gain.gain.setTargetAtTime(0, t + 0.012, ring);
+    tap.gain.setValueAtTime(0.16, t);
+    tap.gain.setTargetAtTime(0, t, 0.014);
+    osc.connect(gain);
+    osc2.connect(tap);
+    tap.connect(gain);
+    gain.connect(this.out);
+    for (const o of [osc, osc2]) o.start(t);
+    osc.stop(t + ring * 7);
+    osc2.stop(t + 0.12);
+  }
+
+  // A short taste, for when they are switched on.
+  taste() {
+    this.wake();
+    if (!this.ctx) return;
+    const go = () => { for (let n = 0; n < 7; n++) this.sing(0, n, -n * CHIME_GAP); this.sing(0, 7, -7 * CHIME_GAP, true); };
+    if (this.ctx.state === 'running') go(); else this.ctx.resume().then(go, () => {});
+  }
+}
+const CHIME_LEVEL = 0.16; // a frog alone is a little louder than the music
