@@ -39,10 +39,12 @@ const ELSEWHERE: Partial<Record<GoalKind, ((at: string, what: string) => Story)[
   bomb: [(at) => [`Explosion destroys ${at}`, 'Heard eleven streets away'], (at) => [`Not much left of ${at}`, 'It took four seconds'], (at) => [`Bombers hit ${at}`, 'Callers had asked for the hero by name'], (at) => [`Four hurt in ${at} blast`, 'Clock found stopped at midnight'], (at) => [`Bomb goes off at ${at}`, 'There had been a warning. It ticked']],
   stop: [(_, x) => [`Walking robot flattens ${x}`, 'It has not apologised'], (at, x) => [`${x[0].toUpperCase() + x.slice(1)} gone by teatime`, `${at} seen wiping its feet`], (at, x) => [`${at} walks through ${x}`, 'And out of the other side'], (at, x) => [`Glow in sky \u201cwas the ${x}\u201d`, `${at} last seen heading for the coast`], (at, x) => [`${x[0].toUpperCase() + x.slice(1)} closed until further notice`, `It is under ${at}`]],
 };
+/** The same, if it was an airship they were getting away in. */
+const ALOFT: ((at: string) => Story)[] = [(at) => [`${at} lost in cloud`, 'Police waited underneath until four'], () => ['Gang gets away in airship', 'It was doing twenty miles an hour'], (at) => [`${at} last seen over Belgium`, 'Owner would like it back'], () => ['Airship vanishes into cloud', 'Weather presenter “did say”'], (at) => [`No sign of ${at}`, 'Everyone has been asked to look up']];
 /** Page four: what happened at the one you didn't go to. */
 export function meanwhile(l: Pick<Level, 'goal' | 'place' | 'name'>, used: string[], n: number): Story {
-  const g = l.goal!, k = g.k === 'lord' ? 'clear' : g.k, all = ELSEWHERE[k]!.map((f) => f(l.place ?? l.name, g.what)), i = n % all.length, turn = [...all.slice(i), ...all.slice(0, i)];
-  return turn.find(([a], q) => !used.some((u) => u === a || ELSEWHERE[k]![(i + q) % all.length]('\u0001', '\u0002')[1] === u)) ?? turn.find(([a]) => !used.includes(a)) ?? turn[0];
+  const g = l.goal!, k = g.k === 'lord' ? 'clear' : g.k, from = g.what === 'clouds' ? ALOFT : ELSEWHERE[k]!, all = from.map((f) => f(l.place ?? l.name, g.what)), i = n % all.length, turn = [...all.slice(i), ...all.slice(0, i)];
+  return turn.find(([a], q) => !used.some((u) => u === a || from[(i + q) % all.length]('\u0001', '\u0002')[1] === u)) ?? turn.find(([a]) => !used.includes(a)) ?? turn[0];
 }
 const SICK: Story[] = [['Hero takes day off', 'Crime does not'], ['No sign of hero', 'Pharmacy reports large sale of bandages'], ['Hero “resting”, says someone', 'City had a bad night']];
 export const rested = (r: Run): Story => SICK[r.done.filter((d) => d.rest).length % SICK.length];

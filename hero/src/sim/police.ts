@@ -1,4 +1,4 @@
-import { SQUAD, type Level } from './level';
+import { craft, SQUAD, type Level } from './level';
 import { segBox, clamp } from './geom';
 import type { Band } from './rep';
 import { steady } from './rep';
@@ -47,7 +47,7 @@ function winch(w: World, c: Cops) {
 }
 /** The roof, if there's a way down from it and nothing overhead. Otherwise the street, where the first lot pulled up. */
 function landing(w: World): [number, number] {
-  const p = w.lv.police!, S = w.lv.spans, h = w.hero; if (w.lv.out?.road || w.lv.out?.mech) return aboard(w); if (p.air) return [p.x, 0]; const to = spanOf(w, h.x, h.y);
+  const p = w.lv.police!, S = w.lv.spans, h = w.hero; if (w.lv.out?.road || craft(w.lv)) return aboard(w); if (p.air) return [p.x, 0]; const to = spanOf(w, h.x, h.y);
   for (const i of S.map((_, q) => q).sort((a, b) => S[a].y - S[b].y || Math.abs(clamp(h.x, S[a].x0, S[a].x1) - h.x) - Math.abs(clamp(h.x, S[b].x0, S[b].x1) - h.x))) {
     const s = S[i]; if (s.y > w.lv.building.y0 + 1) break; if (s.x1 - s.x0 < 3 || (i !== to && !route(w, i, to))) continue;
     for (const d of [0, 1.5, -1.5, 3, -3, 5, -5, 8, -8]) { const x = clamp(h.x + d, s.x0 + 1.2, s.x1 - 1.2); if (clear(w, x, s.y - 0.3, x, s.y - 14) && free(w, x, s.y - 0.02, 1.8)) return [x, s.y]; }
@@ -65,7 +65,7 @@ function backup(w: World, c: Cops) {
   w.guards = [...w.guards, ...l]; fx(w, 'ropes', c.ax, c.ay + HOVER); fx(w, 'siren', c.ax, c.ay); say(w, l[0], 'Go, go, go!'); noise(w, c.ax, c.ay, 16, 'siren', n);
 }
 export function police(w: World) {
-  const c = w.cops; if (!c || w.over) return; backup(w, c); const road = !!(w.lv.out?.road || w.lv.out?.mech); if (road) { winch(w, c); if (!c.here && c.eta > 9 && c.eta - DT <= 9) [c.ax, c.ay] = landing(w); }
+  const c = w.cops; if (!c || w.over) return; backup(w, c); const road = !!(w.lv.out?.road || craft(w.lv)); if (road) { winch(w, c); if (!c.here && c.eta > 9 && c.eta - DT <= 9) [c.ax, c.ay] = landing(w); }
   if (w.cleared && c.here && !c.in && c.eta <= 0) c.eta = 2.5; // all quiet: they come in to clear up
   if (c.eta > 0 && (c.eta -= DT) <= 0) {
     if (w.lv.police!.air && overhead(w, road ? c.ax : w.lv.police!.x, road ? 3 : 5)) { c.eta = 0.5; return; } // not with a tunnel coming

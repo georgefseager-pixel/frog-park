@@ -9,9 +9,10 @@ export class Mini {
   constructor(private c: HTMLCanvasElement) { c.width = this.back.width = 124 * K; c.height = this.back.height = 70 * K; }
   private at(x: number, y: number): [number, number] { return [this.ox + x * this.s, this.oy + y * this.s]; }
   private build(lv: Level) {
-    this.lv = lv; const b = lv.building, y1 = b.y1 + lv.deep, { width: W, height: H } = this.c, g = this.back.getContext('2d')!; this.s = Math.min((W - 28) / (b.x1 - b.x0), (H - 16) / (y1 - b.y0)); this.ox = W - 14 - b.x1 * this.s; this.oy = 10 - b.y0 * this.s;
+    this.lv = lv; const f = lv.out?.blimp, b = f ? { ...lv.building, x0: Math.min(lv.building.x0, ...f.skins.map((s) => s.x0)), x1: Math.max(lv.building.x1, ...f.skins.map((s) => s.x1)) } : lv.building, y1 = f ? 1.5 : b.y1 + lv.deep, { width: W, height: H } = this.c, g = this.back.getContext('2d')!; this.s = Math.min((W - 28) / (b.x1 - b.x0), (H - 16) / (y1 - b.y0)); this.ox = W - 14 - b.x1 * this.s; this.oy = 10 - b.y0 * this.s;
     g.clearRect(0, 0, W, H); const box = (x0: number, y0: number, x1: number, y1: number, c: string) => { const [a, d] = this.at(x0, y0), [e, f] = this.at(x1, y1); g.fillStyle = c; g.fillRect(a, d, Math.max(2, e - a), Math.max(2, f - d)); };
     box(b.x0 - 0.6, b.y0 - 0.6, b.x1 + 0.6, y1 + 0.3, 'rgba(7,11,24,.8)');
+    if (f) { g.fillStyle = 'rgba(120,140,200,.45)'; for (const s of f.skins) { g.beginPath(); g.ellipse(...this.at(s.cx, s.cy), s.a * this.s, s.b * this.s, 0, 0, 7); g.fill(); } }
     for (const r of lv.rooms) box(r.x0, r.y0, r.x1, r.y1, 'rgba(46,62,120,.95)');
     for (const q of lv.solids) if (q.k === 'hull' || q.k === 'engine') box(q.x0, q.y0, q.x1, q.y1, 'rgba(241,234,217,.8)'); for (const q of lv.out?.water ?? []) box(Math.max(b.x0, q.x0), q.y0, Math.min(b.x1, q.x1), Math.min(q.y1, y1), 'rgba(60,130,200,.55)');
     const m = lv.out?.mech; if (m) { g.strokeStyle = 'rgba(241,234,217,.8)'; g.lineWidth = 5; g.lineJoin = 'round'; m.legs.forEach((x, i) => { const u = (i % 2 ? 1 : -1) * m.f, bend = m.body === 'house' ? -m.f : m.body === 'titan' ? m.f : x < b.x1 / 2 ? -1 : 1; g.beginPath(); g.moveTo(...this.at(x, 0.2)); g.lineTo(...this.at(x + bend * 1.6 + u * 0.6, m.street * 0.5)); g.lineTo(...this.at(x + u * 1.6, m.street)); g.stroke(); }); }

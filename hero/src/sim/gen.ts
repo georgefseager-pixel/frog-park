@@ -17,7 +17,7 @@ export const PLACES: (Sort | Outside)[] = [...SORTS, ...OUTSIDE];
 export const BUDGET = [7, 9, 10.5, 12, 13.5, 15];
 export const WEIGHT: Record<Kind, number> = { thug: 1, gun: 1.5, look: 1.5, shot: 2, taker: 2, snipe: 2 };
 export const danger = (l: Level) => l.guards.reduce((a, g) => a + (g.off ? 0 : WEIGHT[g.kind]), 0);
-const CODE = /^(flats|bank|depot|tower|house|museum|club|hospital|lord|twins|surgeon|major|overtime|switch|everyman|hush|clown|whaler|inspector|foreman|cells|den|train|site|docks|fair|road|theatre|mech|zoo)-([0-9a-z]{1,6})-([0-5])$/;
+const CODE = /^(flats|bank|depot|tower|house|museum|club|hospital|lord|twins|surgeon|major|overtime|switch|everyman|hush|clown|whaler|inspector|foreman|cells|den|train|site|docks|fair|road|theatre|mech|zoo|blimp)-([0-9a-z]{1,6})-([0-5])$/;
 export const isCode = (s: string) => CODE.test(s);
 export const newCode = (sort: Sort | FoeId | Jail | Outside, step: number, rnd: () => number) => `${sort}-${Math.floor(rnd() * 36 ** 4).toString(36).padStart(4, '0')}-${Math.max(0, Math.min(BUDGET.length - 1, step))}`;
 /** Any building, hand-made or not, by its id. */
@@ -35,7 +35,7 @@ export function newPlace(sort: Parameters<typeof newCode>[0], step: number, rnd:
   const had = seen.filter((q) => q.startsWith(sort + ':')).slice(-4).map((q) => q.slice(sort.length + 1)); let best = '', low = 9; for (let i = 0; i < 4 && low > 0.35; i++) { const c = roll(); if (!had.length) return c; const p = generate(c).plan ?? '', k = Math.max(...had.map((q) => alike(p, q))); if (k < low) { low = k; best = c; } } return best;
 }
 /** Rooms you ought to be able to leap into from outside, where it isn't three. */
-const WAYS: Partial<Record<Outside, number>> = { train: 1, road: 1, mech: 1, zoo: 2 };
+const WAYS: Partial<Record<Outside, number>> = { train: 1, road: 1, mech: 1, zoo: 2, blimp: 1 };
 const last = new Map<string, Level>();
 /** Late in the week, some of the lookouts have rifles. Rolled on its own so nothing else in the building moves. */
 function rifles(l: Level, seed: number, step: number): Level {

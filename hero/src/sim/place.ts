@@ -1,7 +1,8 @@
 import { getUp } from './chair';
+import { alt, crown, cruising, flies, springy, WARY } from './aloft';
 import { theirs } from './pens';
 import { isDying } from './mend';
-import type { Level, Rect, Solid } from './level';
+import { craft, type Level, type Rect, type Solid } from './level';
 import type { Mech } from './mech';
 import { bridgeAt, LOOM, mood, PARTS, rearOf, rigAt, ROAD, TAR, traffic, type Road } from './road';
 import { segBox } from './geom';
@@ -32,13 +33,15 @@ export function inTunnel(lv: Level, t: number): [number, number] | null {
 }
 export const under = (w: World, x: number) => { const q = w.place && inTunnel(w.lv, w.place.t); return !!q && x > q[0] && x < q[1]; };
 /** Which way it's going, how fast, and how long till there's something overhead here. */
-export const heading = (l: Level) => l.out?.rail?.f ?? l.out?.mech?.f ?? 1;
+export const heading = (l: Level) => l.out?.rail?.f ?? craft(l)?.f ?? 1;
 /** Is the whole place on its way somewhere? */
-export const moving = (l: Level) => !!(l.out?.rail || l.out?.road || l.out?.mech);
+export const moving = (l: Level) => !!(l.out?.rail || l.out?.road || craft(l));
 /** Where the ground is that it's going over. */
-export const verge = (l: Level) => l.out?.mech?.street ?? 1.2;
+export const verge = (l: Level) => craft(l)?.street ?? 1.2;
+/** And where it is now, if it's on its way down. */
+export const ground = (w: World) => (w.air ? alt(w) : verge(w.lv));
 /** How fast it's all going by. Smash the controls and it comes to a stop. */
-export const going = (w: World) => (w.lv.out?.mech ? (w.boom && w.place!.crash ? 0 : w.lv.out.mech.v * Math.max(0, 1 - w.place!.halt / HALT)) : w.lv.out?.rail ? SPEED * pace(w.lv, w.place!.t) : ROAD);
+export const going = (w: World) => (w.lv.out?.blimp ? cruising(w) : w.lv.out?.mech ? (w.boom && w.place!.crash ? 0 : w.lv.out.mech.v * Math.max(0, 1 - w.place!.halt / HALT)) : w.lv.out?.rail ? SPEED * pace(w.lv, w.place!.t) : ROAD);
 /** How long it takes to stop. */
 export const HALT = 2.2;
 /** How many steps short of it the clock says it's there: once it's this close there's no stopping it in time. */
@@ -105,25 +108,25 @@ export function leapOff(w: World, jump = true) {
 const drag = (t: number) => Math.min(1, t / 1.4) ** 1.5;
 /** The ground's where it always was. It's the train that's going somewhere. */
 export function adrift(w: World) {
-  const o = w.lv.out, h = w.hero, f = heading(w.lv), dead = h.st === 'dead', low = verge(w.lv); h.t += DT; h.vy = Math.min(26, h.vy + T.gravity * DT); h.x += h.vx * DT; h.y += h.vy * DT; if (h.y < low) return;
+  const o = w.lv.out, h = w.hero, f = heading(w.lv), dead = h.st === 'dead', low = ground(w); h.t += DT; if (w.air && !dead && (h.canopy || (h.t > RIP && low - h.y > 7))) { if (!h.canopy) { h.canopy = true; fx(w, 'canopy', h.x, h.y - 1.4, 1); } h.vy = toward(h.vy, FLOAT, 30 * DT); h.vx = toward(h.vx, -f * Math.max(1.2, going(w) * 0.7), 6 * DT); h.y -= w.air.vs * DT; if (h.y >= low) h.canopy = false; } else h.vy = Math.min(26, h.vy + T.gravity * DT); h.x += h.vx * DT; h.y += h.vy * DT; if (h.y < low) return;
   if (h.st === 'air') { h.st = 'ground'; h.t = 0; h.roll = 1.3; fx(w, 'land', h.x, low, 9); fx(w, 'thump', h.x, low); } h.y = h.peak = low; h.vy = 0; h.vx = toward(h.vx, 0, 5 * DT); h.x -= f * going(w) * drag(h.t) * DT;
   if (!dead && h.roll > 0 && (h.roll -= DT) <= 0) { h.roll = 0; h.h = 1.7; h.vx = 0; h.f = f; }
   for (const q of team(w)) if (q.st !== 'dead' && !q.off) { q.x = h.x - f * (1.1 + q.slot * 0.8); q.y = low; q.px = q.x; q.py = q.y; q.f = f; }
-  if (o?.mech && w.lv.goal?.k === 'stop') { if (!w.done && !w.boom && h.t > 1.6) { w.boom = true; fx(w, 'arrive', h.x + f * 60, low); } return; } // it carries on without you
+  if (o?.blimp && w.lv.goal?.k === 'stop') return; if (o?.mech && w.lv.goal?.k === 'stop') { if (!w.done && !w.boom && h.t > 1.6) { w.boom = true; fx(w, 'arrive', h.x + f * 60, low); } return; } // it carries on without you
   if (w.fuse > 0 && !w.done && !w.boom && h.t > 1.6) { w.boom = true; w.items.forEach((q, i) => { if (!q) fx(w, 'boom', w.lv.items![i].x, w.lv.items![i].y - 1, 6); }); } // you left it ticking
 }
 /** Somebody you've freed, on the way home. Off a train there's only one way down. Off a lorry there's something coming up behind, so they go out to the side and it goes by them. */
 export function homeward(w: World, q: Hostage) {
-  const o = w.lv.out, f = heading(w.lv); q.out += DT; q.moving = true; if (o?.mech) return chute(w, q, o.mech); if (q.out > 5 && !(o?.road && q.out < 60 && q.x > w.lv.bounds.x0 - 30)) return; if (!o?.rail && !o?.road) { const f = Math.sign(w.lv.safe.x - (w.lv.building.x0 + w.lv.building.x1) / 2) || 1; q.f = f; q.x += f * 4.4 * DT; return; }
+  const o = w.lv.out, f = heading(w.lv); q.out += DT; q.moving = true; if (o?.mech || o?.blimp) return chute(w, q, heading(w.lv), ground(w)); if (q.out > 5 && !(o?.road && q.out < 60 && q.x > w.lv.bounds.x0 - 30)) return; if (!o?.rail && !o?.road) { const f = Math.sign(w.lv.safe.x - (w.lv.building.x0 + w.lv.building.x1) / 2) || 1; q.f = f; q.x += f * 4.4 * DT; return; }
   const low = o.road ? VERGE : 1.2; if (q.out <= DT * 1.5) { q.t = 0; q.vx = -f * (o.road ? 1.6 : 3); q.vy = o.road ? -5 : -4.6; q.f = -f; } q.vy = Math.min(26, q.vy + T.gravity * DT); q.x += q.vx * DT; q.y += q.vy * DT; if (q.y >= low) { q.y = low; if (o.road && q.vy > 3) { fx(w, 'thump', q.x, low); q.vy *= -0.42; } else { q.vy = 0; q.vx = toward(q.vx, 0, 5 * DT); } if (!q.t) q.t = DT; }
   if (q.t) { q.t += DT; q.x -= f * going(w) * drag(q.t) * DT; } // he's stopping. It isn't
 }
 /** How long after jumping it opens, and how fast you come down under it. */
 export const RIP = 0.45, FLOAT = 2.6;
 /** There's a rack of parachutes by the way out. */
-function chute(w: World, q: Hostage, m: Mech) {
-  if (q.y >= m.street) { if (!q.t) q.t = DT; q.t += DT; q.x -= m.f * going(w) * DT; return; } if (q.out <= DT * 1.5) { q.t = 0; q.vx = -m.f * 2.6; q.vy = -4.4; q.f = -m.f; } const open = q.out > RIP;
-  q.vy = open ? toward(q.vy, FLOAT, 16 * DT) : q.vy + T.gravity * DT; q.vx = toward(q.vx, open ? -m.f * Math.max(1.6, going(w) * 0.8) : q.vx, 5 * DT); q.x += q.vx * DT; q.y = Math.min(m.street, q.y + q.vy * DT); // it's walking away from them
+function chute(w: World, q: Hostage, f: number, low: number) {
+  if (q.y >= low - 0.01) { q.y = low; if (!q.t) q.t = DT; q.t += DT; q.x -= f * going(w) * DT; return; } if (q.out <= DT * 1.5) { q.t = 0; q.vx = -f * 2.6; q.vy = -4.4; q.f = -f; } const open = q.out > RIP;
+  q.vy = open ? toward(q.vy, FLOAT, 16 * DT) : q.vy + T.gravity * DT; q.vx = toward(q.vx, open ? -f * Math.max(1.6, going(w) * 0.8) : q.vx, 5 * DT); q.x += q.vx * DT; q.y = Math.min(low, q.y + (q.vy - (w.air?.vs ?? 0)) * DT); // it's walking away from them
 }
 /** The hard shoulder: this side of everything on the road. */
 const VERGE = TAR + 0.85;
@@ -196,15 +199,16 @@ function walks(w: World, m: Mech, dt: number) {
   if (h.st === 'dead' && h.y > m.street - 0.15 && !p.left) { p.left = true; h.vx = 0; } if (p.left || w.over || h.st === 'dead' || h.y < m.street - 0.6) return; if (w.ghost) p.off = true; else leapOff(w, false);
 }
 /** Broken is as good as off. */
-export function panels(w: World) { w.loot.forEach((q, i) => { if (!w.items[i] && things(w.lv).some((o) => o.k === 'panel' && Math.abs(o.x - q.x) < 0.2 && Math.abs(o.y - q.y) < 0.2 && !whole(w, o))) takeItem(w, i); }); }
+export function panels(w: World) { w.loot.forEach((q, i) => { if (!w.items[i] && things(w.lv).some((o) => (o.k === 'panel' || o.k === 'valve') && Math.abs(o.x - q.x) < 0.2 && Math.abs(o.y - q.y) < 0.2 && !whole(w, o))) takeItem(w, i); }); }
 /** That's it, it's stopping. You knew that was coming. Everybody else is on his way to the front of it. */
 export function stops(w: World, x: number, y: number) {
+  if (w.air) return; // it's got further to go
   const m = w.lv.out!.mech!, f = m.f; w.place!.halt = DT; fx(w, 'halt', x, y - 1);
   for (const g of w.guards) if (upright(g) && !['stun', 'yield', 'away'].includes(g.st) && g.y < m.street - 0.6 && g.stair < 0 && g.gone <= 0 && g.float <= 0 && g.ice <= 0 && g.frog <= 0 && g.flung <= 0 && g.seat < 0 && !g.rope && grounded(w, g.x, g.y)) { stun(g, 2.3 + (g.id % 4) * 0.35); g.excused = true; const s = w.lv.spans.find((o) => Math.abs(o.y - g.y) < 0.2 && g.x > o.x0 - 0.3 && g.x < o.x1 + 0.3); if (s && g.x + f * 1.1 > s.x0 && g.x + f * 1.1 < s.x1) g.vx = f * 3.4; }
   for (const q of w.chairs) if (w.hero.seat !== q.id && q.y < m.street - 0.6) q.vx += f * 3.6;
 }
 /** The last bit of floor before the street. You don't walk off it by accident: you jump, or the job's done. */
-export function lip(w: World, x: number, y: number) { const m = w.lv.out!.mech!; return !settled(w) && w.over === 0 && !grounded(w, x, y) && !w.lv.solids.some((s) => (s.k === 'slab' || s.k === 'cargo') && x > s.x0 - 0.1 && x < s.x1 + 0.1 && s.y0 > y + 0.1 && s.y0 < m.street - 0.5); }
+export function lip(w: World, x: number, y: number) { const m = craft(w.lv)!; if (w.air?.down) return false; const c = w.air && crown(w.lv, x); if (c && y > c.y - 0.5 && y < c.y + 0.2) return !settled(w) && !w.over && Math.abs(c.slope) > WARY && (x - w.hero.x) * c.slope > 0; return !settled(w) && w.over === 0 && !grounded(w, x, y) && !w.lv.solids.some((s) => (s.k === 'slab' || s.k === 'cargo' || s.k === 'skin') && x > s.x0 - 0.1 && x < s.x1 + 0.1 && s.y0 > y + 0.1 && s.y0 < m.street - 0.5); }
 /** Where somebody who wants no more to do with it goes. */
 export const haven = (w: World, x: number) => (w.lv.out?.road ? rigAt(w.lv, x).cab : w.lv.safe);
 // ---------------------------------------------------------------- the crane
@@ -243,7 +247,7 @@ export function floats(w: World, g: Guard): boolean {
 /** Everyone standing in, on or right beside the water, if that's where you let it off. */
 export function soaked(w: World): Guard[] { const h = w.hero, l = w.lv.out?.water, sea = w.lv.out?.sea; if (!l || sea === undefined) return []; const by = (x: number, y: number) => y > sea - 1.6 && l.some((q) => q.y0 === sea && x > q.x0 - 1.6 && x < q.x1 + 1.6); return by(h.x, h.y) ? w.guards.filter((g) => fair(w, g) && by(g.x, g.y)) : []; }
 // ---------------------------------------------------------------- the fair
-export const bouncy = (w: World, x: number, y: number) => !!w.lv.out?.bounce?.some((q) => x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 + 0.1);
+export const bouncy = (w: World, x: number, y: number) => springy(w.lv, x, y) || !!w.lv.out?.bounce?.some((q) => x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 + 0.1);
 const TURN = 46;
 export function cars(lv: Level, spin: number): Solid[] { const q = lv.out?.wheel; return !q ? [] : Array.from({ length: q.n }, (_, i) => { const a = spin + (i / q.n) * Math.PI * 2, x = q.x + Math.cos(a) * q.r, y = q.y + Math.sin(a) * q.r; return { k: 'car' as const, x0: x - 1.05, x1: x + 1.05, y0: y, y1: y + 0.28 }; }); }
 // ---------------------------------------------------------------- all of it, once a tick
@@ -258,5 +262,5 @@ export function stirs(w: World, moved = true) {
     if (p.ice.length) { p.ice = p.ice.map((q) => ({ ...q, t: q.t - dt })).filter((q) => q.t > 0); for (const q of p.ice) now.push({ k: 'load', x0: q.x0, x1: q.x1, y0: o.sea - 0.1, y1: o.sea + 0.25 }); }
     if (h.haste > 0 && open(w, h.x) && h.y < o.sea + 0.1) now.push({ k: 'car', x0: h.x - 1.2, x1: h.x + 1.2, y0: o.sea - 0.08, y1: o.sea + 0.2 }); // too quick to sink
   }
-  if (o.road) now.push(...motorway(w, o.road, dt)); w.cars = now; if (o.rail) train(w, dt); if (o.road) onRoad(w, o.road, dt); if (o.mech) walks(w, o.mech, dt);
+  if (o.road) now.push(...motorway(w, o.road, dt)); w.cars = now; if (o.rail) train(w, dt); if (o.road) onRoad(w, o.road, dt); if (o.mech) walks(w, o.mech, dt); if (o.blimp) flies(w, o.blimp, dt);
 }

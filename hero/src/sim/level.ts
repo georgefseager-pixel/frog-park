@@ -1,10 +1,11 @@
 import type { Parcel } from './parcel';
+import type { Blimp } from './blimp';
 import type { Mech } from './mech';
 import type { Road } from './road';
 import { FOES, type FoeId } from './foes';
 import type { Lair } from './lair';
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
-export interface Solid extends Rect { k: 'ground' | 'out' | 'slab' | 'wall' | 'hut' | 'skip' | 'jib' | 'hull' | 'engine' | 'car' | 'load' | 'cab' | 'cargo' | 'trap'; /** On the road: which of them it's part of. Of the trapdoors: which. */ n?: number }
+export interface Solid extends Rect { k: 'ground' | 'out' | 'slab' | 'wall' | 'hut' | 'skip' | 'jib' | 'hull' | 'engine' | 'car' | 'load' | 'cab' | 'cargo' | 'trap' | 'skin'; /** On the road: which of them it's part of. Of the trapdoors: which. */ n?: number }
 export interface Room extends Rect { name: string; on: boolean; sw: number; style: string }
 export interface Pane extends Rect { flat: boolean }
 export interface DoorDef { x: number; y: number; h: number }
@@ -29,12 +30,12 @@ export interface Breach { k: 'door' | 'ladder' | 'plank'; side: number; x0: numb
 export interface Siege { who: string; /** What they saw, in a sentence. */ why: string; at: Spot; ways: Breach[]; waves: { way: number; men: number[] }[][]; quiet: number }
 export interface Goal { k: GoalKind; what: string; boss?: number; /** Which villain, and where the other one is if there are two. */ v?: FoeId; two?: number; /** For a Pacifist: from this item on, they're evidence, and finding it all will do instead. */ proof?: number; /** Seconds before it gets there. */ secs?: number }
 /** What there is to know about something that's on its way. */
-export const dueLine = (g: Goal, n: number) => `${g.what[0].toUpperCase() + g.what.slice(1)} in ${g.secs} seconds. ${['', 'One control panel', 'Two control panels', 'Three control panels'][n]} to switch off.`;
+export const dueLine = (g: Goal, n: number) => g.what === 'clouds' ? `In the clouds in ${g.secs} seconds. ${['', 'One gas valve', 'Two gas valves', 'Three gas valves'][n]} to open.` : `${g.what[0].toUpperCase() + g.what.slice(1)} in ${g.secs} seconds. ${['', 'One control panel', 'Two control panels', 'Three control panels'][n]} to switch off.`;
 /** What to say about whoever's got it. */
 export const parcelLine = (what: string) => `One of them has the ${what}.`;
 /** What else there is to know before you go: the police are coming to one of these, and he'll be going from the other. */
 export const SLOWER = ' So are the police, but slower.', BOLTS = ' He\u2019ll run if he knows you\u2019re there.';
-export const goalLine = (l: Level): string => { const g = l.goal; return g?.k === 'out' ? 'Get out' : g?.k === 'keep' ? `Protect ${g.what}` : g?.k === 'courier' ? `Get the ${g.what} off the courier` : !g || g.k === 'clear' ? 'Take them all down' : g.k === 'free' ? 'Free the hostages' : g.k === 'steal' ? `Recover the ${g.what}` : g.k === 'boss' || g.k === 'lord' ? `Take down ${g.what}${g.proof === undefined ? '' : ', or find the evidence'}` : g.k === 'stop' ? 'Stop the mech' : 'Defuse the bombs'; };
+export const goalLine = (l: Level): string => { const g = l.goal; return g?.k === 'out' ? 'Get out' : g?.k === 'keep' ? `Protect ${g.what}` : g?.k === 'courier' ? `Get the ${g.what} off the courier` : !g || g.k === 'clear' ? 'Take them all down' : g.k === 'free' ? 'Free the hostages' : g.k === 'steal' ? `Recover the ${g.what}` : g.k === 'boss' || g.k === 'lord' ? `Take down ${g.what}${g.proof === undefined ? '' : ', or find the evidence'}` : g.k === 'stop' ? (g.what === 'clouds' ? 'Bring down the blimp' : 'Stop the mech') : 'Defuse the bombs'; };
 /** On the move: which way, how high the tunnels are, when they come (in seconds), and when a couple more get on. */
 export interface Rail { f: number; ceil: number; tunnels: number[]; stop: number; more: number; on: Spot; /** Where you catch hold if you come off. */ back: { pipe: number } }
 export interface Crane { x: number; w: number; h: number; y: number; jib: number; mast: number; lever: Spot }
@@ -61,7 +62,9 @@ export interface Pen { k: Beast; n: number; x0: number; x1: number; y: number; l
 export interface Hutch { x0: number; x1: number; y: number; top: number; gate: number }
 /** Everything that lives here. `glass`: bits of floor you can see through. */
 export interface Zoo { pens: Pen[]; glass: number[]; goat: Hutch; apes?: Hutch & { n: number }; birds?: { x0: number; x1: number; y: number; n: number }; /** To look at, from behind a fence. */ big: { k: 'elephant' | 'giraffe' | 'zebra' | 'penguin'; x0: number; x1: number; y: number }[] }
-export interface Outdoors { zoo?: Zoo; ships?: Ship[]; rides?: Ride[]; rail?: Rail; road?: Road; /** It's walking. */ mech?: Mech; crane?: Crane; wheel?: Wheel; /** Deep water, all with the same surface. */ sea?: number; water?: Rect[]; /** Floor that throws you back. */ bounce?: Rect[] }
+export interface Outdoors { zoo?: Zoo; ships?: Ship[]; rides?: Ride[]; rail?: Rail; road?: Road; /** It's walking. */ mech?: Mech; /** It's flying. */ blimp?: Blimp; crane?: Crane; wheel?: Wheel; /** Deep water, all with the same surface. */ sea?: number; water?: Rect[]; /** Floor that throws you back. */ bounce?: Rect[] }
+/** Somewhere you live in and it does the moving, a long way off the ground. */
+export const craft = (l: Level): Mech | Blimp | undefined => l.out?.mech ?? l.out?.blimp;
 export interface Level {
   /** Generated buildings carry these; the hand-made ones are looked up by id. */
   /** Every officer who might turn up, by the car at x. `here`: already outside when you arrive. */
@@ -208,7 +211,7 @@ export function regroup(l: Level): Level {
 const inside = (l: Level, x: number, y: number) => l.rooms.some((r) => x >= r.x0 - 0.1 && x <= r.x1 + 0.1 && y - 0.8 > r.y0 - 0.3 && y - 0.8 <= r.y1);
 /** Give a man on a roof a rifle, and the two ends of it to look over. A long roof he only keeps the near end of. */
 export function perch(l: Level, q: GuardDef): boolean {
-  if (inside(l, q.x, q.y) || q.y > -2 || l.out?.rail || l.out?.road || l.out?.mech) return false; const s = l.spans.find((o) => Math.abs(o.y - q.y) < 0.1 && q.x >= o.x0 - 0.1 && q.x <= o.x1 + 0.1); if (!s || s.x1 - s.x0 < 3) return false;
+  if (inside(l, q.x, q.y) || q.y > -2 || l.out?.rail || l.out?.road || craft(l)) return false; const s = l.spans.find((o) => Math.abs(o.y - q.y) < 0.1 && q.x >= o.x0 - 0.1 && q.x <= o.x1 + 0.1); if (!s || s.x1 - s.x0 < 3) return false;
   const near = l.start.x < (l.building.x0 + l.building.x1) / 2 ? -1 : 1, len = Math.min(s.x1 - s.x0 - 0.8, 9); q.kind = 'snipe'; q.wait = 6.5; q.a = near < 0 ? s.x0 + 0.4 : s.x1 - 0.4 - len; q.b = q.a + len; q.x = near < 0 ? q.b - 1 : q.a + 1; q.f = near; return true;
 }
 /** Every stretch of roof, and how high it is. `free`: nothing's kept up there. */

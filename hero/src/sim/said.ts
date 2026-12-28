@@ -341,6 +341,15 @@ export const HERE: Record<string, Four[]> = {
     ['How do you get off this?', 'You jump.', 'From up here?', '…I’ll wait till it sits down.'],
     ['Did you want a robot?', 'I wanted a van.', 'What happened?', 'They’d run out of vans.'],
   ],
+  blimp: [
+    ['What’s holding us up?', 'Gas.', 'Just gas?', '…I wish you hadn’t asked.'],
+    ['Is this the fastest it goes?', 'It is, yeah.', 'We got overtaken by a goose.', 'It was a fast goose.'],
+    ['Have you got a parachute?', 'I’ve got a coat.', 'That’s not the same.', '…It’s quite a big coat.'],
+    ['Who packed your parachute?', 'My brother-in-law.', 'Do you get on?', '…I’m going to go and check it.'],
+    ['Why do we call ourselves pirates?', 'We stole an airship.', 'Fair enough.', 'You could say “Arr”.'],
+    ['What does this valve do?', 'Don’t touch it.', 'But what does it DO?', 'It makes us land.'],
+    ['I can see my house from here.', 'Which one?', 'The one with the police outside.', '…Ah.'],
+  ],
 };
 /** One of them to another. */
 export const MATES: Four[] = [
