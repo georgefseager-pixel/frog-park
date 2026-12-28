@@ -16,20 +16,20 @@ export const XP_FOR = [0, 10, 20, 30, 40, 50, 80, 120, 180];
 export const RANKS = [
   { id: 'tadpole', name: 'Tadpole', xp: 0, opens: 1 },
   { id: 'polliwog', name: 'Polliwog', xp: 250, opens: 2 },
-  { id: 'froglet', name: 'Froglet', xp: 900, opens: 3 },
-  { id: 'hopper', name: 'Hopper', xp: 2500 },
-  { id: 'lilyleaper', name: 'Lily Leaper', xp: 4500, opens: 4 },
-  { id: 'flycatcher', name: 'Fly Catcher', xp: 7000 },
-  { id: 'treefrog', name: 'Tree Frog', xp: 11000, opens: 5 },
-  { id: 'bullfrog', name: 'Bullfrog', xp: 15000 },
-  { id: 'guardian', name: 'Pond Guardian', xp: 19000, opens: 6 },
-  { id: 'frogprincess', name: 'Frog Princess', xp: 23000 },
-  { id: 'frogqueen', name: 'Frog Queen', xp: 27000, opens: 7 },
-  { id: 'frogempress', name: 'Frog Empress', xp: 34000 },
-  { id: 'fairyfrogmother', name: 'Fairy Frogmother', xp: 41000, opens: 8 },
-  { id: 'froggoddess', name: 'Frog Goddess', xp: 49000 },
+  { id: 'froglet', name: 'Froglet', xp: 1050, opens: 3 },
+  { id: 'hopper', name: 'Hopper', xp: 2900 },
+  { id: 'lilyleaper', name: 'Lily Leaper', xp: 5250, opens: 4 },
+  { id: 'flycatcher', name: 'Fly Catcher', xp: 8200 },
+  { id: 'treefrog', name: 'Tree Frog', xp: 12500, opens: 5 },
+  { id: 'bullfrog', name: 'Bullfrog', xp: 17000 },
+  { id: 'guardian', name: 'Pond Guardian', xp: 21800, opens: 6 },
+  { id: 'frogprincess', name: 'Frog Princess', xp: 26500 },
+  { id: 'frogqueen', name: 'Frog Queen', xp: 31000, opens: 7 },
+  { id: 'frogempress', name: 'Frog Empress', xp: 39500 },
+  { id: 'fairyfrogmother', name: 'Fairy Frogmother', xp: 48000, opens: 8 },
+  { id: 'froggoddess', name: 'Frog Goddess', xp: 57000 },
 ];
-export const BEYOND = 72000;
+export const BEYOND = 84000;
 
 // The ranks ask for more as chapters are added. A rank once reached is never
 // taken back: the game remembers the highest (ui.js). WAS is what the first

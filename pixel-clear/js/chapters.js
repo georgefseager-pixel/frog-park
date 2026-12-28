@@ -65,7 +65,7 @@ export const NEWS = { id: 'hat-and-retro', title: 'New in the pond!', chapters: 
 // ranks for the experience it adds (js/ranks.js).
 export const DLC = [
   {
-    id: 'exotic', name: 'Exotic Frogs', live: false,
+    id: 'exotic', name: 'Exotic Frogs', live: true,
     // the announcement (showDlc in ui.js): its scene and words, what is heard before it is opened, and at each pull
     show: { scene: 'crate', title: ['Exotic Frogs'], ribbon: 'Special delivery!', note: 'Something is hopping in there...', buttons: ['Open it!', 'Pull harder!', 'Once more!'], count: 'new frogs', go: 'Meet them!', open: 'Open the crate' },
     inside: ['Psst! Is anybody out there?', 'Is my Frorge in here?', 'Who is standing on my foot bones?', 'Zibbit?', 'Blub blub blub.', 'Are there any carrots out there?'],
