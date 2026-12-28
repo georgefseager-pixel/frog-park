@@ -62,7 +62,7 @@ export class Scout {
       if (e.name === 'smash') { this.wall = n; add(30, 'smash', 'That was a wall', e.x, e.y); }
       if (e.name === 'boom') this.box = n;
       if (e.name === 'toppled') { const n = w.guards.filter((q) => q.st === 'stun' && w.siege?.men[q.id]?.way === e.g && q.t > 1.2).length; if (n) add(58 + n * 10, 'topple', n > 1 ? 'Both of them were on it' : 'He was still on it', e.x, e.y); }
-      if (e.name === 'casedrop' && this.ran && g) { const d = Math.abs(g.x - w.lv.parcel!.car.x) + Math.abs(g.y); add(d < 9 ? 88 : 70, 'caught', d < 9 ? 'He could nearly touch the car' : 'And where are you going?', e.x, e.y - 0.5, e.g); } if (e.name === 'rescued') add(66, 'rescued', 'Better late than never', e.x, e.y);
+      if (e.name === 'casedrop' && this.ran && g) { const d = Math.abs(g.x - w.lv.parcel!.car.x) + Math.abs(g.y); add(d < 9 ? 88 : 70, 'caught', d < 9 ? 'He could nearly touch the car' : 'And where are you going?', e.x, e.y - 0.5, e.g); } if (e.name === 'stalled') add(84, 'stalled', w.courier?.car.bad === 1 ? 'One potato' : 'It was fine this morning', e.x, e.y - 0.5, e.g); if (e.name === 'rescued') add(66, 'rescued', 'Better late than never', e.x, e.y);
       if (e.name === 'crush') add(56, 'fall', 'It\u2019s a long way down', e.x, e.y, e.g);
       if (e.name === 'road') add(56, 'fall', 'Mind the traffic', e.x, e.y, e.g); if (e.name === 'canopy' && (e.g ?? -1) >= 0) add(58, 'chute', 'He came prepared', e.x, e.y, e.g); if (e.name === 'touchdown') add(82, 'touchdown', 'Mind the parked cars', w.hero.x, w.hero.y - 0.8);
       if (e.name === 'shatter') add(50, 'ice', 'Into a hundred pieces', e.x, e.y);

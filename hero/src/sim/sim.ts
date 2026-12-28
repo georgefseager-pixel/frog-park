@@ -33,7 +33,7 @@ import { abduct, changePlaces, deliver, dodging, kneeling, skyward, spew, swapAt
 import { groping, letGoApe, swatting } from './monkey';
 import { hauled, hive, kennel, loose as unleash, petrified, smelt, stepBeasts, tracked, treading, type Wolf } from './beasts';
 import { lateSpoils, popIt } from './spoils';
-import { courier0, courier1, escaped, legs, listens, stepCourier, strolls, type CourierS } from './courier';
+import { courier0, courier1, escaped, jam, legs, listens, stepCourier, strolls, tailpipe, wreckCar, type CourierS } from './courier';
 import { beset, busy, deaf, early, needed, obeys, order, orders, prowl, raid, siege0, siege1, stepSiege, wound, type SiegeS } from './siege';
 import { barred, domino, fold, follow, halts, heroKit, keyed, kit0, kit1, owed, pickUp, plough, ride, scoped, shy, through, wired, type KitS } from './kit';
 import { acting, cover, drop, fell, hands, hushed, inIt, lids, onStage, open as openTrap, reacts, severs, show0, show1, stagehand, stepShow, type ShowS } from './show';
@@ -46,7 +46,7 @@ export const HW = 0.29; // half width of a body
 
 export type HeroState = 'ground' | 'air' | 'cling' | 'climb' | 'stairs' | 'mantle' | 'pin' | 'strike' | 'choke' | 'untie' | 'tie' | 'work' | 'mend' | 'zip' | 'fly' | 'hang' | 'bound' | 'swim' | 'dead';
 export type GuardState = 'calm' | 'curious' | 'search' | 'fight' | 'threat' | 'yield' | 'stun' | 'pinned' | 'held' | 'lift' | 'ko' | 'dead' | 'away';
-export type TargetKind = 'door' | 'switch' | 'pane' | 'guard' | 'hostage' | 'exit' | 'finish' | 'tie' | 'item' | 'pull' | 'drop' | 'goat' | 'mend' | 'chair' | 'laces' | 'wire' | 'tramp' | 'possess' | 'trap' | 'lever' | 'fly' | 'meat' | 'gate' | 'cage' | 'valve' | 'escort' | 'shove' | 'bolt' | 'ready';
+export type TargetKind = 'jam' | 'door' | 'switch' | 'pane' | 'guard' | 'hostage' | 'exit' | 'finish' | 'tie' | 'item' | 'pull' | 'drop' | 'goat' | 'mend' | 'chair' | 'laces' | 'wire' | 'tramp' | 'possess' | 'trap' | 'lever' | 'fly' | 'meat' | 'gate' | 'cage' | 'valve' | 'escort' | 'shove' | 'bolt' | 'ready';
 export interface Target { kind: TargetKind; id: number; x: number; y: number; label: string }
 export interface Cmd { mx: number; my: number; leap?: [number, number]; use?: [TargetKind, number]; hit?: boolean; draw?: boolean; shoot?: [number, number]; pick?: PowerId; /** Where, and if it takes two of them, who with. */ cast?: [number, number, number?] }
 
@@ -421,6 +421,7 @@ export function targets(w: World): Target[] {
     for (const g of w.guards) if (g.st === 'ko' && g.nook === -1 && !g.cop && !g.was.mended && !isDying(w, 'guard', g.id) && Math.abs(g.y - h.y) < 0.6 && Math.abs(g.x - h.x) < 1.1) { if (restless(w, g)) out.push({ kind: 'tie', id: g.id, x: g.x, y: g.y - 0.9, label: 'Tie up' }); out.push({ kind: 'finish', id: g.id, x: g.x, y: g.y - 0.9, label: 'Finish off' }); }
     for (const q of w.hostages) if (q.st === 'held' && Math.abs(q.y - h.y) < 0.6 && Math.abs(q.x - h.x) < 1.2) out.push({ kind: 'hostage', id: q.id, x: q.x, y: q.y - 1.5, label: 'Untie' });
     w.loot.forEach((q, i) => { if (!w.items[i] && Math.abs(q.y - h.y) < 0.6 && Math.abs(q.x - h.x) < 1.2) out.push({ kind: 'item', id: i, x: q.x, y: q.y - 1.5, label: w.lv.goal?.k === 'bomb' ? 'Defuse' : w.lv.goal?.k === 'stop' ? (w.air ? 'Let the gas out' : 'Switch it off') : w.lv.goal?.k === 'lord' && i < (w.lv.goal.proof ?? 99) ? 'Cut it' : w.courier ? 'Take the case' : 'Take it' }); });
+    { const q = tailpipe(w); if (q) out.push({ kind: 'jam', id: 0, x: q.x, y: -1.5, label: 'Block the exhaust' }); }
     if (mayLeave(w)) w.lv.exits.forEach((q, i) => { if (Math.abs(q.x - h.x) < 1.1 && Math.abs(q.y - h.y) < 0.6) out.push({ kind: 'exit', id: i, x: q.x, y: q.y - 2.2, label: moving(w.lv) && !w.air?.down ? 'Jump off' : needed(w) ? 'Leave them' : 'Leave' }); });
   }
   { const g = ankles(w); if (g) out.push({ kind: 'pull', id: g.id, x: g.x, y: g.y - 2.15, label: dropAt(w, h.x, g.y + 0.3) + 0.3 >= T.deadlyFall ? 'Pull him to his death' : 'Pull him down' }); }
@@ -784,7 +785,7 @@ export function blow(w: World, x: number, y: number, soft?: boolean) {
   w.lv.panes.forEach((p, i) => { if (w.panes[i].st !== 2 && Math.hypot(clamp(x, p.x0, p.x1) - x, clamp(y, p.y0, p.y1) - y) < R.push) breakPane(w, i, p.x0, y, Math.sign(p.x0 - x) * 9, -2); });
   w.lv.doors.forEach((L, i) => { if (!w.doors[i].open && d(L) < R.push) { w.doors[i].open = true; w.doors[i].auto = 0; w.doors[i].dir = Math.sign(L.x - x) || 1; w.stats.burst++; fx(w, 'burst', L.x, L.y - 1.1, w.doors[i].dir); } });
   for (const g of w.guards) { if (g.st === 'dead' || !(d(g) < R.push)) continue; if (d(g) < R.kill) { g.vx = Math.sign(g.x - x) * 6; g.vy = -4; kill(w, g, 'burn'); } else if ((soft ? fair(w, g) : upright(g) && g.gone <= 0) && clear(w, x, y - 0.3, g.x, g.y - 0.9)) ram(w, g, (Math.sign(g.x - x) || 1) * 10, -5); }
-  if (!soft) for (const q of extras(w, 'laser')) if (Math.hypot(q.x - x, q.y - y) < R.kill) { fx(w, 'zapped', q.x, q.y); takeItem(w, q.id); }
+  if (!soft) wreckCar(w, x, y, R.push * 0.8); if (!soft) for (const q of extras(w, 'laser')) if (Math.hypot(q.x - x, q.y - y) < R.kill) { fx(w, 'zapped', q.x, q.y); takeItem(w, q.id); }
   for (const q of w.hostages) if ((q.st === 'held' || q.st === 'free') && d(q) < R.kill) { w.stats.oops++; killHostage(w, q); } if (d(h) < R.kill) hurt(w, Math.sign(h.x - x) || 1); for (const p of palsNear(w, x, y, R.kill)) hitPal(w, p, Math.sign(p.x - x) || 1, 9); noise(w, x, y, 40, 'blast');
 }
 /** Where the line would catch, and who it would catch on the way. */
@@ -1403,7 +1404,8 @@ function stepHero(w: World, c: Cmd) {
     }
     case 'mend': { h.vx = 0; const q = patient(w); if (!q) { h.st = afloat(w) ? 'swim' : 'ground'; break; } if (h.t >= T.mend) { h.st = afloat(w) ? 'swim' : 'ground'; h.t = 0; mended(w); } break; }
     case 'work': {
-      h.vx = 0; if (w.items[h.g] || !w.loot[h.g] || (dir && h.t > 0.25)) { h.st = 'ground'; h.g = -1; break; }
+      h.vx = 0; if (h.g === JAM) { const q = tailpipe(w); if (!q || (dir && h.t > 0.25)) { h.st = 'ground'; h.g = -1; } else if (h.t >= T.jam) { h.st = 'ground'; h.t = 0; h.g = -1; jam(w); } break; }
+      if (w.items[h.g] || !w.loot[h.g] || (dir && h.t > 0.25)) { h.st = 'ground'; h.g = -1; break; }
       if (h.t >= (w.lv.goal?.k === 'bomb' || w.lv.goal?.k === 'stop' || (w.lv.goal?.v === 'lord' && h.g < (w.lv.goal.proof ?? 99)) ? T.defuse : 0.35)) { const i = h.g; h.st = 'ground'; h.t = 0; h.g = -1; takeItem(w, i); } break;
     }
     case 'zip': {
@@ -1461,10 +1463,13 @@ function alarmed(w: World, g: Guard) {
   if (w.lv.goal?.k === 'steal') w.lv.items!.forEach((q, i) => { if (w.items[i] && !w.lost[i] && see(q.x, q.y, 6)) { w.lost[i] = true; go(q.x, q.y, 'It\u2019s gone!'); } });
   w.lv.hostages.forEach((q, i) => { const o = w.hostages[i], k = 10 + i; if (!o || w.lost[k] || o.st === 'held' || o.st === 'dead' || Math.abs(o.x - q.x) + Math.abs(o.y - q.y) < 2 || !see(q.x, q.y, 6)) return; w.lost[k] = true; go(q.x, q.y, 'Where\u2019s the hostage?'); });
 }
+/** What he's got hold of, when it's the back of a car. */
+export const JAM = -7;
 export function use(w: World, kind: TargetKind, id: number) {
   const h = w.hero; if (kind === 'exit' && id === -1) { if (quiet(w)) { w.over = 2; fx(w, 'leave', h.x, h.y); } return; }
   if (kind === 'ready') { if (w.siege) order(w, kind, 0); return; } if (!targets(w).some((t) => t.kind === kind && t.id === id)) return; if (kind === 'escort' || kind === 'shove' || kind === 'bolt') return order(w, kind, id);
   if (kind === 'trap' || kind === 'lever' || kind === 'fly') return hands(w, kind, id); if (kind === 'meat' || kind === 'gate' || kind === 'cage') return opens(w, kind, id); if (kind === 'valve') { h.f = Math.sign(w.lv.out!.blimp!.cells[id].x - h.x) || h.f; vent(w, id); return; } if (kind === 'drop') { dropLoad(w); return; } if (kind === 'goat') { mount(w, id); return; } if (kind === 'chair') { sit(w, id); return; } if (kind === 'wire') return ride(w); if (kind === 'tramp') return pickUp(w, id); if (kind === 'door' && h.soul) { slam(w, id); return; } if (kind === 'possess') { const g = w.guards[id]; h.ammo.mind!--; pair(w, 'x.snatch', g.x, g.y - 1); possess(w, g); return; }
+  if (kind === 'jam') { const q = tailpipe(w)!; h.st = 'work'; h.g = JAM; h.t = 0; h.vx = 0; h.gun = false; h.f = w.lv.parcel!.car.f; if (free(w, q.x - h.f * 0.62, h.y - 0.001, h.h)) h.x = q.x - h.f * 0.62; fx(w, 'untie', h.x, h.y - 0.5); return; }
   if (kind === 'mend') { const q = patient(w)!; h.st = 'mend'; h.t = 0; h.vx = h.vy = 0; h.g = -1; h.gun = false; h.tool = null; h.f = Math.sign(q.x - h.x) || h.f; fx(w, 'untie', h.x, h.y - 0.7); return; }
   if (kind === 'pull') { yank(w, w.guards[id]); return; } if (kind === 'laces') { const g = w.guards[id]; g.was.laced = true; h.f = Math.sign(g.x - h.x) || h.f; fx(w, 'laced', g.x, g.y - 0.1, 0, g.id); return; }
   if (kind === 'switch' && w.blown[id] > 0) { fx(w, 'empty', w.lv.rooms[id].sw, w.lv.rooms[id].y1 - 1.3); return; }

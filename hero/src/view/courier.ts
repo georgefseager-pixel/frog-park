@@ -1,15 +1,16 @@
-import type { Container, Graphics } from 'pixi.js';
+import { Graphics, type Container } from 'pixi.js';
 import { bagman } from '../sim/courier';
 import { clamp, lerp } from '../sim/geom';
 import type { Level } from '../sim/level';
-import type { Guard, World } from '../sim/sim';
+import { JAM, type Guard, type World } from '../sim/sim';
+import { T } from '../sim/tuning';
 import { pose, type Drawn, type Pose } from './figure';
 import { Draw } from './furniture';
 import type { Lent } from './pairs';
 import { S } from './scale';
 import { Motor } from './vehicles';
 /** The case, whoever's got it, and the car that's waiting for him. What any of it does is in the sim. */
-export const BAG = new Set(['casedown', 'casedrop', 'caseup', 'scarper', 'cardoor', 'getaway']);
+export const BAG = new Set(['casedown', 'casedrop', 'caseup', 'scarper', 'cardoor', 'getaway', 'jammed', 'crank', 'stalled', 'wrecked']);
 type Pts = number[];
 const DARK = 0x1c1626, HIDE = 0x8a4f2a, LIT = 0xb8754a, DEEP = 0x5f351c, BRASS = 0xffd65a;
 /** A briefcase, measured from the middle of its base. `at` puts it wherever it's got to. */
@@ -23,19 +24,24 @@ const CARS: [number, number][] = [[0x2c3246, 0x1d2233], [0x6a2a36, 0x481c26], [0
 /** How long putting it down and picking it up take to look at. */
 const BEND = 0.42;
 export class Getaway {
-  private car: Motor | null = null; private was = NaN; private wheel = 0; private puff = 0; private bend: { id: number; t: number } | null = null; private sway = 0; private two = false;
+  private car: Motor | null = null; private was = NaN; private wheel = 0; private puff = 0; private bend: { id: number; t: number } | null = null; private sway = 0; private two = false; private spud = new Graphics(); private shake = 0; private hue = 0;
   constructor(private lv: Level, private rides: Container) {}
-  reset() { this.was = NaN; this.bend = null; }
+  reset() { this.was = NaN; this.bend = null; this.shake = 0; }
   event(n: string, x: number, y: number, v: number, g: number, o: Lent) {
     if (n === 'casedown' || n === 'caseup') this.bend = { id: g, t: 0 }; if (n === 'casedrop') o.bits('dust', 7, x, y + 0.1, 0, -0.5, 1.8, 0.09, 0.4);
+    if (n === 'jammed') { this.shake = 0.9; o.bits('dust', 9, x - v * 0.1, y, -v * 1.2, -0.5, 1.1, 0.14, 0.9); } if (n === 'crank') { this.shake = 0.75; o.bits('dust', 3, x - this.lv.parcel!.car.f * 2.2, -0.5, 0, -0.9, 0.7, 0.12, 0.8); }
+    if (n === 'stalled') { const f = this.lv.parcel!.car.f; o.bits('dust', 12, this.lv.parcel!.car.x + f * 1.3, -1.05, 0, -1.4, 0.8, 0.2, 1.4); } if (n === 'wrecked') { this.shake = 0.5; o.bits('spark', 16, x, y, 0, -4, 4, 0.06, 0.5); o.bits('glass', 14, x - v * 0.8, y - 0.4, 0, -3, 3.4, 0.06, 0.8); }
     if (n === 'getaway') { const X = this.lv.parcel!.car.x - v * 1.4; o.bits('dust', 26, X, -0.1, -v * 4, -0.7, 2.4, 0.22, 0.9); o.shake(v * 0.12, 0.03); }
   }
   /** Out in the street with the engine running. */
   back(w: World, dt: number, t: number, o: Lent) {
     const c = w.courier, P = this.lv.parcel; if (!c || !P) return; if (this.bend && (this.bend.t += dt) > BEND) this.bend = null;
-    if (!this.car) { const [a, b] = CARS[(this.lv.id.charCodeAt(this.lv.id.length - 3) + this.lv.id.length) % CARS.length]; this.car = new Motor('hatch', a, b, 2).car(2, '').mob(false); this.two = false; this.rides.addChild(this.car.root); }
+    if (!this.car) { const [a, b] = CARS[(this.lv.id.charCodeAt(this.lv.id.length - 3) + this.lv.id.length) % CARS.length]; this.hue = a; this.car = new Motor('hatch', a, b, 2).car(2, '').mob(false); this.two = false; this.car.root.addChild(this.spud); this.rides.addChild(this.car.root); }
     if (c.car.full !== this.two) this.car.mob((this.two = c.car.full)); const m = this.car, f = P.car.f, go = c.car.st ? Math.max(0, c.car.t - 0.18) : 0, x = P.car.x - f * 2.3 + f * 4.6 * go * go, far = Number.isNaN(this.was) ? 0 : (x - this.was) * f; m.root.visible = c.car.st < 2; if (!m.root.visible) return; this.was = x; this.wheel += far / 0.33;
-    const jolt = c.ph === 'car' ? Math.sin(t * 34) * 0.012 : 0; m.root.position.set(x * S, (Math.sin(t * 41) * 0.005 + jolt) * S); m.root.scale.set(f, 1); m.root.rotation = go > 0 ? -f * 0.035 * Math.exp(-go * 1.6) : 0; m.live(t, dt, this.wheel, false, false, c.car.st === 0);
+    const bad = c.car.bad; this.shake = Math.max(0, this.shake - dt); const jolt = this.shake > 0 ? Math.sin(t * 46) * 0.03 * Math.min(1, this.shake * 3) : c.ph === 'car' && !bad ? Math.sin(t * 34) * 0.012 : 0; m.root.position.set(x * S, ((bad ? 0 : Math.sin(t * 41) * 0.005) + jolt) * S); m.root.scale.set(f, 1); m.root.rotation = go > 0 ? -f * 0.035 * Math.exp(-go * 1.6) : 0; m.live(t, dt, this.wheel, false, false, c.car.st === 0);
+    const h = w.hero, k = bad === 1 ? 1 : h.st === 'work' && h.g === JAM ? clamp(h.t / T.jam, 0, 1) : -1, d = new Draw(this.spud.clear()); d.rr(-0.13, -0.35, 0.22, 0.1, 0.03, DARK).rr(-0.13, -0.34, 0.05, 0.08, 0.02, 0x9aa6bd);
+    if (k >= 0) { const X = lerp(-0.42, -0.13, k) + (k < 1 ? Math.sin(t * 22) * 0.025 : 0); d.e(X, -0.3, 0.135, 0.1, 0x4a3118).e(X, -0.3, 0.11, 0.076, 0xd2a45e).e(X - 0.02, -0.325, 0.05, 0.025, 0xecc886).c(X + 0.03, -0.28, 0.011, 0x8a6232).c(X - 0.05, -0.285, 0.01, 0x8a6232); }
+    if (bad === 2) { d.p([3.02, -0.98, 3.0, -1.72, 3.12, -1.76, 3.2, -1.0], 0x1c1626).p([3.05, -1.0, 3.04, -1.68, 3.1, -1.7, 3.16, -1.0], this.hue).p([3.1, -0.99, 4.2, -0.9, 4.2, -0.8, 3.1, -0.84], 0x14161f).c(3.5, -0.93, 0.12, 0x2a3042).c(3.85, -0.9, 0.09, 0x2a3042).e(3.6, -0.6, 0.62, 0.3, 0x0b0d16, 0.4); if ((this.puff += dt) > 0.07) { this.puff = 0; o.bits('dust', 1, x + f * (3.4 + Math.sin(t * 9) * 0.3), -1.05, -f * 0.25, -1.9, 0.45, 0.24, 1.9); } return; } if (bad) return;
     if ((this.puff += dt) > (c.car.st ? 0.05 : 0.34)) { this.puff = 0; o.bits('dust', 1, x - f * 0.05, -0.3, -f * 0.7, -0.25, 0.25, 0.11, 1.1); }
   }
   /** Putting it down, picking it up, looking at his watch, and what he does about a car door that's locked. */

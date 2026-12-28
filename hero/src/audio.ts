@@ -398,6 +398,10 @@ export class Sound {
       case 'casedrop': this.n(0.06, 'lowpass', 1200, 260, 0.7); this.o('sine', 170, 62, 0.15, 0.55); this.n(0.03, 'bandpass', 2900, 2100, 0.4, 4, 0.02); this.n(0.05, 'lowpass', 900, 220, 0.32, 1, 0.2); this.n(0.02, 'bandpass', 2600, 2000, 0.2, 4, 0.2); break;
       case 'scarper': this.o('triangle', 392, 392, 0.1, 0.22); this.o('triangle', 392, 392, 0.1, 0.22, 0.13); this.o('triangle', 587, 587, 0.26, 0.24, 0.26); break;
       case 'cardoor': for (const t of [0, 0.24, 0.48]) { this.n(0.04, 'bandpass', 1300, 800, 0.4, 3, t); this.o('square', 170, 110, 0.05, 0.14, t); } this.o('sawtooth', 58, 74, 1.6, 0.13, 0.3); break;
+      case 'jammed': this.n(0.05, 'lowpass', 500, 200, 0.5); for (const [i, t] of [0.08, 0.27, 0.52, 0.86].entries()) { this.o('sawtooth', 62 - i * 9, 40 - i * 5, 0.13, 0.26 - i * 0.045, t); this.n(0.09, 'lowpass', 420, 160, 0.4 - i * 0.07, 1, t); } break; // coughs, and gives up
+      case 'crank': for (let i = 0; i < 6; i++) { this.o('sawtooth', 88 - i * 3, 70 - i * 3, 0.07, 0.16, i * 0.105); this.n(0.05, 'bandpass', 900, 500, 0.13, 3, i * 0.105); } break;
+      case 'stalled': this.n(0.09, 'lowpass', 900, 160, 0.9); this.o('sine', 120, 45, 0.2, 0.6); this.n(0.9, 'bandpass', 1500, 500, 0.12, 1, 0.12); break;
+      case 'wrecked': this.n(0.5, 'bandpass', 2600, 700, 0.3, 1.5); this.o('triangle', 240, 90, 0.4, 0.2); break;
       case 'getaway': this.n(0.09, 'lowpass', 800, 160, 0.6); this.n(1.1, 'bandpass', 1900, 1250, 0.3, 6, 0.1); this.o('sawtooth', 70, 210, 1.1, 0.24, 0.1); this.o('sawtooth', 120, 190, 1.5, 0.13, 1.15); this.n(1.7, 'lowpass', 900, 200, 0.28, 1, 0.9); break;
       case 'rescued': this.o('triangle', 523, 523, 0.14, 0.2); this.o('triangle', 659, 659, 0.14, 0.2, 0.14); this.o('triangle', 784, 784, 0.4, 0.22, 0.28); break;
       case 'found': this.o('triangle', 440, 440, 0.12, 0.22); this.o('triangle', 622, 622, 0.3, 0.24, 0.11); break;

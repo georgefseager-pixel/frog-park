@@ -257,8 +257,8 @@ function handle() {
       }
       if (w.courier) {
         const what = lv.goal!.what, tell = (t: string, k: string, len: number, b = 0) => { note = t; noteKey = k; noteT = len; if (b) buzz(b); }, way = lv.parcel!.car.f < 0 ? 'left' : 'right';
-        if (n === 'scarper') tell(w.courier.ph === 'stuck' ? `<b>He\u2019s running.</b> There\u2019s no car` : `<b>He\u2019s running.</b> His car\u2019s on the ${way}`, 'scarper', 4, 120); if (n === 'casedrop') { stop(0.05, 0.5, 0.2); tell('<b>He\u2019s dropped it.</b> Pick it up', 'casedrop', 4, 60); } if (n === 'cardoor') tell('<b>He\u2019s in the car.</b>', 'cardoor', 2, 160);
-        if (n === 'getaway' && e.g) { beat.hit(0.12, 0.3, 0.4); tell(`<b>He got away</b> with the ${what}`, 'getaway', 5, 250); } else if (n === 'getaway' && !w.items[0]) tell('<b>His car\u2019s gone without him.</b>', 'nocar', 4, 60);
+        if (n === 'scarper') tell(w.courier.ph === 'stuck' ? `<b>He\u2019s running.</b> There\u2019s no car` : w.courier.car.bad ? '<b>He\u2019s running.</b> He doesn\u2019t know about the car' : `<b>He\u2019s running.</b> His car\u2019s on the ${way}`, 'scarper', 4, 120); if (n === 'casedrop') { stop(0.05, 0.5, 0.2); tell('<b>He\u2019s dropped it.</b> Pick it up', 'casedrop', 4, 60); } if (n === 'cardoor') tell('<b>He\u2019s in the car.</b>', 'cardoor', 2, 160);
+        if (n === 'stalled') tell('<b>It won\u2019t start.</b>', 'stalled', 4, 120); if (n === 'getaway' && e.g) { beat.hit(0.12, 0.3, 0.4); tell(`<b>He got away</b> with the ${what}`, 'getaway', 5, 250); } else if (n === 'getaway' && !w.items[0]) tell('<b>His car\u2019s gone without him.</b>', 'nocar', 4, 60);
       }
       if (n === 'loose') { note = '<b>They know you\u2019re out.</b>'; noteKey = 'loose'; noteT = 3; buzz(150); }
       if (n === 'palgone') { note = '<b>Your sidekick is dead.</b>'; noteKey = 'pal'; noteT = 3; buzz(150); }

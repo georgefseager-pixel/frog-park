@@ -9,9 +9,9 @@ const DT = 1 / 60;
 export interface CourierS {
   /** Who's got hold of it: nobody (-1), or you (-2). */ by: number; /** Whose it is to look after. */ own: number; ph: 'round' | 'bolt' | 'car' | 'gone' | 'stuck'; /** Where he's off to next, and how long he's been at whatever he's doing. */ i: number; t: number;
   /** He's put it down for a minute, and which side of it he's standing. */ set: boolean; side: number; /** He's laid eyes on you since he started running; how many times you've turned him back; how much longer he's running the other way, and to where. */ seen: boolean; turns: number; dodge: number; tx: number; ty: number;
-  /** Who's coming to pick it up. */ next: number; /** When it last hit the floor. */ fell: number; /** How many times anybody's run for it. */ runs: number; /** The police have got it. */ law: boolean; /** Waiting, leaving, left; how long it's been leaving; and whether he's in it. */ car: { st: 0 | 1 | 2; t: number; full: boolean };
+  /** Who's coming to pick it up. */ next: number; /** When it last hit the floor. */ fell: number; /** How many times anybody's run for it. */ runs: number; /** The police have got it. */ law: boolean; /** Waiting, leaving, left; how long it's been leaving; whether he's in it; and whether it'll go at all: something up the exhaust (1), or blown up (2). */ car: { st: 0 | 1 | 2; t: number; full: boolean; bad: 0 | 1 | 2 };
 }
-export const courier0 = (l: Level): CourierS | null => (l.parcel ? { by: l.parcel.id, own: l.parcel.id, ph: 'round', i: 0, t: 0, set: false, side: 1, seen: false, turns: 0, dodge: 0, tx: 0, ty: 0, next: -1, fell: -999, runs: 0, law: false, car: { st: 0, t: 0, full: false } } : null);
+export const courier0 = (l: Level): CourierS | null => (l.parcel ? { by: l.parcel.id, own: l.parcel.id, ph: 'round', i: 0, t: 0, set: false, side: 1, seen: false, turns: 0, dodge: 0, tx: 0, ty: 0, next: -1, fell: -999, runs: 0, law: false, car: { st: 0, t: 0, full: false, bad: 0 } } : null);
 export const courier1 = (c: CourierS | null): CourierS | null => c && { ...c, car: { ...c.car } };
 /** Away with it, and there's nothing more to be done. */
 export const escaped = (w: World) => w.courier?.ph === 'gone';
@@ -40,18 +40,31 @@ export function whip(w: World) { const c = w.courier, g = carrier(w); if (!c || 
 /** Can a power get at it where it is? */
 export const inHand = (w: World): { x: number; y: number } | null => { const g = carrier(w); return g && able(g) && g.st !== 'pinned' && w.courier!.ph !== 'car' ? { x: g.x + g.f * 0.3, y: g.y - 0.75 } : null; };
 
-function leave(w: World, full: boolean) { const c = w.courier!, q = w.lv.parcel!.car; c.car = { st: 1, t: 0, full }; fx(w, 'getaway', q.x, -0.6, q.f, full ? 1 : 0); }
+/** Its back end's nearest the building. */
+export const exhaust = (l: Level) => { const q = l.parcel!.car; return { x: q.x - q.f * 2.38, y: 0 }; };
+/** Near enough to put something up it. */
+export const tailpipe = (w: World) => { const c = w.courier, h = w.hero; if (!c || !w.lv.parcel || c.car.st || c.car.bad || w.done) return null; const q = exhaust(w.lv); return Math.abs(h.x - q.x) < 1.25 && Math.abs(h.y) < 0.4 ? q : null; };
+/** It coughs, and that's that. Whoever's near enough to hear it wonders what's up. */
+export function jam(w: World) { const q = exhaust(w.lv); w.courier!.car.bad = 1; fx(w, 'jammed', q.x, -0.3, w.lv.parcel!.car.f); noise(w, q.x, 0, T.jamNoise, 'stall'); }
+/** Something's gone off near it. */
+export function wreckCar(w: World, x: number, y: number, r: number) { const c = w.courier, P = w.lv.parcel; if (!c || !P || c.car.st || c.car.bad === 2 || Math.hypot(clamp(x, P.car.x - 2.1, P.car.x + 2.1) - x, y + 0.6) > r) return; c.car.bad = 2; fx(w, 'wrecked', P.car.x + P.car.f * 1.5, -0.8, P.car.f); }
+function leave(w: World, full: boolean) { const c = w.courier!, q = w.lv.parcel!.car; if (c.car.bad) return; c.car = { st: 1, t: 0, full, bad: 0 }; fx(w, 'getaway', q.x, -0.6, q.f, full ? 1 : 0); }
 /** The case and the car. He sees to himself. */
 export function stepCourier(w: World) {
   const c = w.courier, P = w.lv.parcel; if (!c || !P) return; if (c.car.st === 1 && (c.car.t += DT) > 3.2) c.car.st = 2; if (w.over || c.ph === 'gone') return;
   if (w.items[0]) { if (c.by !== -2) { c.by = -2; if (!c.law) c.next = -1; c.t = c.set ? c.t : 0; if (c.ph !== 'stuck') c.ph = 'round'; } if (c.car.st === 0 && w.done && w.tick - w.done > 240) leave(w, false); return; }
-  if (c.car.st === 0 && c.ph !== 'car' && w.cops && (w.cops.in || (w.cops.eta > 0 && w.cops.eta < 3))) { leave(w, false); if (c.ph === 'bolt') c.ph = 'stuck'; const g = carrier(w); if (g && able(g) && Math.abs(g.y) < 0.6 && Math.abs(g.x - P.car.x) < 12) say(w, g, 'Oi! Wait for me!'); } // nobody waits for a siren
+  if (c.car.st === 0 && c.ph !== 'car' && c.ph !== 'stuck' && w.cops && (w.cops.in || (w.cops.eta > 0 && w.cops.eta < 3)) && (!c.car.bad || c.ph === 'bolt')) { const bad = c.car.bad; leave(w, false); if (bad) { c.ph = 'stuck'; return; } if (c.ph === 'bolt') c.ph = 'stuck'; const g = carrier(w); if (g && able(g) && Math.abs(g.y) < 0.6 && Math.abs(g.x - P.car.x) < 12) say(w, g, 'Oi! Wait for me!'); } // nobody waits for a siren
   const g = c.by >= 0 ? w.guards[c.by] : null; if (g && !able(g)) { letFall(w, g); return; }
   if (c.set && !able(w.guards[c.own])) c.set = false; if (c.by !== -1 || c.set) return; const at = w.loot[0];
   if (w.cops?.in) { const o = w.guards.find((q) => q.cop && upright(q) && q.st !== 'fight' && q.stair < 0 && Math.abs(q.y - at.y) < 0.5 && Math.abs(q.x - at.x) < 2.2); if (o) { c.law = true; c.next = o.id; say(w, o, 'I\u2019ll take that.'); takeItem(w, 0); return; } }
   if (c.next >= 0 && !able(w.guards[c.next])) c.next = -1; if (c.next >= 0 || w.tick % 8) return; // the next man who sees it lying there
   let best = 1e9; for (const o of w.guards) { const d = Math.abs(o.x - at.x), mine = o.id === c.own; if (!able(o) || o.stair >= 0 || Math.abs(o.y - at.y) > 0.5 || d > (mine ? 10 : 7) || d > best || (o.st === 'fight' && !mine) || (!mine && d > 1.2 && (at.x - o.x) * o.f < 0) || !clear(w, o.x, o.y - 1.4, at.x, at.y - 0.4)) continue; best = d; c.next = o.id; }
   if (c.next >= 0) { c.t = 0; const o = w.guards[c.next]; if (o.id !== c.own) say(w, o, w.guards[c.own].st === 'yield' ? 'Give me that.' : 'The case!'); }
+}
+/** He's in the back, and they're still here. */
+function wontGo(w: World, g: Guard): boolean {
+  const c = w.courier!, n = Math.floor((c.t - T.carStart) / 1.1); if (n !== Math.floor((c.t - T.carStart - DT) / 1.1)) { if (n === 0) say(w, g, 'Go! Go!'); if (n < 3) { fx(w, 'crank', w.lv.parcel!.car.x, -0.6, n, g.id); noise(w, g.x, 0, T.jamNoise, 'stall', g.id); } }
+  if (c.t < T.carStart + T.carDead) return true; Object.assign(c, { ph: 'stuck', t: 0 }); fx(w, 'stalled', g.x, g.y - 1, 0, g.id); say(w, g, ['It was fine this morning.', 'You said you\u2019d had it serviced.', 'We should have got a taxi.'][(g.id + w.tick) % 3]); noise(w, g.x, g.y, T.callReach, 'call', g.id); g.lx = w.hero.x; g.ly = w.hero.y; g.f = -w.lv.parcel!.car.f; return true;
 }
 function bolt(w: World, g: Guard): boolean {
   const c = w.courier!; c.runs++; Object.assign(c, { ph: c.car.st === 0 ? 'bolt' : 'stuck', t: 0, turns: 0, dodge: 0, seen: g.st === 'fight' }); say(w, g, ['Start the car!', 'I\u2019m off.', 'Keep him busy!', 'Tell him I\u2019m coming!'][(g.id + w.tick) % 4]); fx(w, 'scarper', g.x, g.y - 2, 0, g.id); noise(w, g.x, g.y, T.callReach, 'call', g.id); return c.car.st === 0;
@@ -66,7 +79,7 @@ export function legs(w: World, g: Guard, look: number): boolean {
   if (g.id !== (c.set ? c.own : c.by) || c.ph === 'stuck') return false;
   if (c.ph === 'round') { if (g.st !== 'fight' && g.st !== 'search') return false; if (!bolt(w, g)) return false; }
   calmly(); g.vx = 0; c.t += DT; if (look === 2 && !c.seen) { c.seen = true; w.stats.spotted++; g.lx = w.hero.x; g.ly = w.hero.y; say(w, g, 'He\u2019s here!'); fx(w, 'spotted', g.x, g.y - 2, 0, g.id); }
-  if (c.ph === 'car') { g.f = P.car.f; if (c.t < T.carStart) return true; Object.assign(g, { st: 'away', y: 900, py: 900, top: 900 }); c.ph = 'gone'; c.by = g.id; leave(w, true); checkWin(w); return true; }
+  if (c.ph === 'car') { g.f = P.car.f; if (c.t < T.carStart) return true; if (c.car.bad) return wontGo(w, g); Object.assign(g, { st: 'away', y: 900, py: 900, top: 900 }); c.ph = 'gone'; c.by = g.id; leave(w, true); checkWin(w); return true; }
   if (c.t < 0.8) return true; // takes a moment to sink in
   if (c.set) { if (Math.abs(g.x - at.x) > 0.45 || Math.abs(g.y - at.y) > 0.5) goTo(w, g, at.x, at.y, T.courierRun, 0.35); else { Object.assign(c, { by: g.id, set: false }); w.loot = []; fx(w, 'caseup', g.x, g.y - 0.6, 0, g.id); } return true; }
   const h = w.hero; if (c.dodge > 0) { c.dodge -= DT; goTo(w, g, c.tx, c.ty, T.courierRun, 0.3); return true; }
