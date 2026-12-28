@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Build } from './kit.js';
 import { MAT, toon } from './shade.js'; import { weld } from './models.js';
 
-const DOWN = new THREE.Vector3(0, -1, 0), V = () => new THREE.Vector3(), a = V(), b = V(), c = V(), p = V(), q = new THREE.Quaternion(), qi = new THREE.Quaternion();
+const DOWN = new THREE.Vector3(0, -1, 0), ACROSS = new THREE.Vector3(1, 0, 0), V = () => new THREE.Vector3(), a = V(), b = V(), c = V(), p = V(), q = new THREE.Quaternion(), qi = new THREE.Quaternion();
 // bend two bones so the end of the second reaches `to` (in the frame the first hangs in)
 // show: which way the outside of the lower one should face, for somebody with a shield on it. side: 1 left, -1 right
 function reach(up, low, from, to, L1, L2, pole, show, side) {
@@ -44,7 +44,7 @@ export class Rig {
       h0.position.set(s * f.hand.x, f.hand.y - 0.03, f.hand.z); h0.quaternion.setFromUnitVectors(DOWN, c.clone().sub(b).normalize()); o['hand' + e].add(h0); h0.add(o['held' + e]); o['held' + e].position.set(0, 0, 0); f['fist' + e] = h0;   // what's in a fist: down is away from the elbow
       const r = j.ear[s > 0 ? 0 : 1]; if (r) o['ear' + e].position.set(r[0], r[1] - neck.y, r[2] - neck.z); }
   }
-  rest() { const d = this.d; return { hip: d.hip, sway: 0, back: 0, lean: 0, twist: 0, roll: 0, hx: 0, hy: 0, fL: [d.stance * 1.2, 0.02], fR: [-d.stance * 1.2, -0.02], fLy: 0, fRy: 0, gun: [0, 0.2, 0.2], gr: [0, 0, 0], hL: [0.05, 0.2, 0.2], hR: [-0.08, 0.2, 0.2], tipX: 0, tipY: 0, wing: 0, ear: 0, fold: 0, edge: 0, aim: 0, up: 0 }; }   // aim: 1 is stock to the shoulder and an eye to the sights. up: how far above level they're pointing
+  rest() { const d = this.d; return { hip: d.hip, sway: 0, back: 0, lean: 0, twist: 0, roll: 0, hx: 0, hy: 0, fL: [d.stance * 1.2, 0.02], fR: [-d.stance * 1.2, -0.02], fLy: 0, fRy: 0, gun: [0, 0.2, 0.2], gr: [0, 0, 0], hL: [0.05, 0.2, 0.2], hR: [-0.08, 0.2, 0.2], tipX: 0, tipY: 0, wing: 0, ear: 0, fold: 0, edge: 0, aim: 0, up: 0, pel: 0, kL: [0.16, 0.1, 1], kR: [-0.16, 0.1, 1], pL: [0.7, -0.9, -0.35], pR: [-0.7, -0.9, -0.35], own: 0, tL: [0, 0.1, 0], tR: [0, -0.1, 0], wL: [0, 0, 0], wR: [0, 0, 0] }; }   // for sitting and lying about: pel tips the hips (back is less than 0), k and p are which way the knees and elbows point, own: 1 means the feet turn how tL and tR say instead of staying flat, w turns the hands. aim: 1 is stock to the shoulder and an eye to the sights. up: how far above level they're pointing
   set(o) { this.goal = { ...this.rest(), ...o }; this.nod = this.goal.hx; }
   snap(o) { if (o) this.set(o); this.pose = JSON.parse(JSON.stringify(this.goal)); }
   // ---- firing. k: how hard it kicks. left: the pistol in the other hand ----
@@ -60,7 +60,7 @@ export class Rig {
   solve(dt) {
     if (this.rag) { this.t += dt; this.rag.tick(dt); return; } const P = this.pose, G = this.goal, k = 1 - Math.exp(-dt * this.speed); for (const n in G) { if (Array.isArray(G[n])) for (let i = 0; i < G[n].length; i++) P[n][i] += (G[n][i] - P[n][i]) * k; else P[n] += (G[n] - P[n]) * k; }
     this.springs(dt); const j = this.jolt, o = this.bone, d = this.d, f = this.fit, A = f && d.gun ? P.aim : 0, tw = P.twist + ((d.twin ? 0.04 : -0.5) - P.twist) * A - j.body * 0.35 * (1 - A * 0.3) * (d.twin ? (j.left ? -1 : 1) : 1), lean = P.lean - j.body * 0.5;
-    o.hips.position.set(P.sway, P.hip * (f ? f.hip : 1), P.back - j.body * 0.09); o.hips.rotation.set(0, tw * 0.35, P.roll); o.spine.rotation.set(lean, tw, 0); o.head.rotation.set(P.hx - lean * 0.7 - j.body * 0.22, P.hy - tw * (0.8 + 0.5 * A), -P.roll + (d.twin ? 0 : 0.17 * A));
+    o.hips.position.set(P.sway, P.hip * (f ? f.hip : 1), P.back - j.body * 0.09); o.hips.rotation.set(P.pel, tw * 0.35, P.roll); o.spine.rotation.set(lean, tw, 0); o.head.rotation.set(P.hx - lean * 0.7 - j.body * 0.22, P.hy - tw * (0.8 + 0.5 * A), -P.roll + (d.twin ? 0 : 0.17 * A));
     if (f) this.limbs(P, f); else { const hy = P.hip, knee = V().set(0, 0, 1); for (const [s, up, low, f, fy] of [[1, o.legL, o.shinL, P.fL, P.fLy], [-1, o.legR, o.shinR, P.fR, P.fRy]]) { const to = V().set(f[0] - P.sway, fy + 0.0 - hy, f[1] - P.back); reach(up, low, up.position, to, d.thigh, d.shin, knee.set(s * 0.18, 0.1, 1)); }
     o.gun.position.set(P.gun[0], P.gun[1], P.gun[2] - j.back); o.gun.rotation.set(P.gr[0] - j.rise, P.gr[1], P.gr[2]); o.gun.updateMatrix(); const L = V().set(...P.hL), R = V().set(...P.hR); if (d.grip && !this.free) { R.set(...d.grip[0]).applyMatrix4(o.gun.matrix); L.set(...d.grip[1]).applyMatrix4(o.gun.matrix); if (this.freeL) L.set(...P.hL); }
     if (d.scythes) { o.heldL.rotation.z = P.fold; o.heldR.rotation.z = -P.fold; o.heldL.rotation.y = P.edge; o.heldR.rotation.y = -P.edge; } const out = q => d.scythes ? V().set(q, 0.15, 0.25) : d.gorget && V().set(q * 0.75, 0.2, 0.75); reach(o.armL, o.foreL, o.armL.position, L, d.arm, d.fore, p.set(0.7, -0.9, -0.35).clone(), out(1), 1); reach(o.armR, o.foreR, o.armR.position, R, d.arm, d.fore, p.set(-0.7, -0.9, -0.35).clone(), out(-1), -1); }
@@ -78,16 +78,16 @@ export class Rig {
   limbs(P, f) {
     const o = this.bone, d = this.d, pole = V(), to = V(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), H = P.hip * f.hip;
     for (const [s, e, w, wy] of [[1, 'L', P.fL, P.fLy], [-1, 'R', P.fR, P.fRy]]) {
-      const up = o['leg' + e], low = o['shin' + e], foot = o['foot' + e], lift = Math.min(1, wy * 4); to.set(w[0] * f.wide - P.sway, f.sole + wy * f.hip - H, w[1] * f.hip - P.back); reach(up, low, up.position, to, f.thigh, f.shin, pole.set(s * 0.16, 0.1, 1));
-      qa.copy(o.hips.quaternion).multiply(up.quaternion).multiply(low.quaternion); foot.quaternion.copy(qa.invert()).multiply(qb.setFromEuler(new THREE.Euler(lift * (w[1] < 0 ? 0.9 : -0.25), s * 0.1, 0))); o['knee' + e].quaternion.copy(NONE).slerp(qa.copy(low.quaternion).multiply(f['shin' + e]), 0.5); }
+      const up = o['leg' + e], low = o['shin' + e], foot = o['foot' + e], lift = Math.min(1, wy * 4); to.set(w[0] * f.wide - P.sway, f.sole + wy * f.hip - H, w[1] * f.hip - P.back); pole.set(...P['k' + e]); if (P.pel) { to.applyAxisAngle(ACROSS, -P.pel); pole.applyAxisAngle(ACROSS, -P.pel); } reach(up, low, up.position, to, f.thigh, f.shin, pole); const T = P['t' + e], W = P.own;
+      qa.copy(o.hips.quaternion).multiply(up.quaternion).multiply(low.quaternion); foot.quaternion.copy(qa.invert()).multiply(qb.setFromEuler(new THREE.Euler(lift * (w[1] < 0 ? 0.9 : -0.25) * (1 - W) + T[0] * W, s * 0.1 * (1 - W) + T[1] * W, T[2] * W))); o['knee' + e].quaternion.copy(NONE).slerp(qa.copy(low.quaternion).multiply(f['shin' + e]), 0.5); }
     this.hold(P, f);
     for (const [s, e, h, i] of [[1, 'L', P.hL, 1], [-1, 'R', P.hR, 0]]) {
       const up = o['arm' + e], low = o['fore' + e], hand = o['hand' + e], held = d.grip && !this.free && !(s > 0 && this.freeL), two = s > 0 && d.twin && d.gun, G = two ? o.gun2 : o.gun; pole.set(s * 0.7, -0.9, -0.35);
       if (held && d.gun) {   // round the grip, or under the barrel as far along as they can reach
         qa.copy(G.quaternion).multiply(two ? OTHER : s > 0 ? UNDER : ROUND); const palm = V().set(s * f.hand.x, f.hand.y - 0.03, f.hand.z).applyQuaternion(qa), at = d.grip[two ? 0 : i], far = f.arm + f.fore - 0.012; let z = at[2] + (s > 0 && !two && d.gun.how === 'pump' ? this.slid || 0 : 0);
         for (let k = 0; k < 9; k++) { to.set(at[0], at[1], z).applyMatrix4(G.matrix).sub(palm); if (s < 0 || two || z < 0.13 || to.distanceTo(up.position) < far) break; z -= 0.025; }
-      } else if (held) { qa.copy(o.gun.quaternion).multiply(s > 0 ? UNDER : ROUND); to.set(s * f.hand.x, f.hand.y - 0.03, f.hand.z).applyQuaternion(qa).negate().add(a.set(...d.grip[i]).multiplyScalar(i ? 0.8 : 1).applyMatrix4(o.gun.matrix)); } else to.set(h[0], h[1] * f.up, h[2] * f.out);
-      reach(up, low, up.position, to.clone(), f.arm, f.fore, pole.clone()); if (held) hand.quaternion.slerpQuaternions(f['easy' + e], qb.copy(up.quaternion).multiply(low.quaternion).invert().multiply(qa), 0.85); else hand.quaternion.copy(f['easy' + e]); o['pad' + e].quaternion.copy(NONE).slerp(qa.copy(up.quaternion).multiply(f['arm' + e]), 0.5); }
+      } else if (held) { qa.copy(o.gun.quaternion).multiply(s > 0 ? UNDER : ROUND); to.set(s * f.hand.x, f.hand.y - 0.03, f.hand.z).applyQuaternion(qa).negate().add(a.set(...d.grip[i]).multiplyScalar(i ? 0.8 : 1).applyMatrix4(o.gun.matrix)); } else { pole.set(...P['p' + e]); to.set(h[0], h[1] * f.up, h[2] * f.out); }
+      reach(up, low, up.position, to.clone(), f.arm, f.fore, pole.clone()); if (held) hand.quaternion.slerpQuaternions(f['easy' + e], qb.copy(up.quaternion).multiply(low.quaternion).invert().multiply(qa), 0.85); else hand.quaternion.copy(f['easy' + e]).multiply(qb.setFromEuler(new THREE.Euler(...P['w' + e]))); o['pad' + e].quaternion.copy(NONE).slerp(qa.copy(up.quaternion).multiply(f['arm' + e]), 0.5); }
   }
   // where the gun is. Down at the ready it's wherever the pose says; aimed, it goes where this person's shoulder and eye are
   hold(P, f) {
