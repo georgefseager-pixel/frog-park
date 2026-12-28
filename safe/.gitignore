@@ -5,3 +5,7 @@
 /manifest.webmanifest
 /fonts/
 /pictures/
+/models/
+/art/models/*.png
+/art/models/*.npz
+/art/models/*-col.glb
