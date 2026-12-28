@@ -45,7 +45,8 @@ export class Talk {
 
   // ---- after every order ----
   weave(ev) {
-    const F = this.F, told = this.lesson || F.level.doom, cues = [], cue = (at, key, pri, p, o = {}) => cues.push({ at, key, pri, p, ...o }), U = id => this.u.get(id); let shot = null, reveal = [], to = null, dead = null, theirs = false, kills = [], fell = false; this.order++;
+    const F = this.F, told = this.lesson || F.level.doom, cues = [], cue = (at, key, pri, p, o = {}) => cues.push({ at, key, pri, p, ...o }), U = id => id === undefined || id === null ? undefined : this.u.get(id) || (F.unit(id) && this.meet(F.unit(id)));   // lessons bring people in by hand, so there can be somebody it hasn't met
+    let shot = null, reveal = [], to = null, dead = null, theirs = false, kills = [], fell = false; this.order++;
     ev.forEach((e, n) => {
       const t = e.t, a = U(e.id);
       if (t === 'spawn') { const u = F.unit(e.id); if (u) this.meet({ ...u, x: e.x, z: e.z, state: 'ok', hp: u.max }); }
@@ -76,6 +77,7 @@ export class Talk {
         else cue(n, e.key, ['civ_dead', 'genny_dead', 'too_few', 'last_dead'].includes(e.key) ? 4 : 3, 1);
       }
     });
+    for (const u of F.s.units) { const m = U(u.id); Object.assign(m, { state: u.state, hp: u.hp, x: u.x, z: u.z }); }
     // two or more at once is worth more than two separate remarks
     for (const by of new Set(kills.map(k => k.by))) { const mine = kills.filter(k => k.by === by); if (mine.length > 1 && !theirs) { for (let k = cues.length; k--;) if (cues[k].by === by && ['kill', 'gang'].includes(cues[k].key)) cues.splice(k, 1); cue(mine.at(-1).at, 'double', 2, 1, { by }); } }
     if (dead) { const last = Math.max(...cues.filter(c => c.key === 'dead').map(c => c.at)); if (!F.s.over && this.up.length && !told) cue(last, 'after_dead', 5, 0.8, { them: dead }); for (let k = cues.length; k--;) if (cues[k].pri < 3 || cues[k].key === 'down' && cues[k].by.state === 'dead') cues.splice(k, 1); }

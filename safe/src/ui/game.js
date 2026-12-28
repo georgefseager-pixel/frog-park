@@ -78,9 +78,11 @@ export class Game {
   }
   nextTarget() { if (this.mode !== 'fire') return; const k = this.list.indexOf(this.target); this.snd.tap(); this.aim(this.list[(k + 1) % this.list.length]); }
   async act(f) {
-    const ev = f(); if (!ev.length) { this.snd.no(); return this.cancel(); } this.save(); this.busy = true; this.mode = 'move'; this.clear(); this.marks.drop('ringPick'); this.hud.root.classList.add('busy'); this.mood(); await this.play.play(this.talk.weave(ev)); if (this.gone) return; if (this.guide && !this.F.s.over) { await this.guide.advance(); if (this.gone) return; } this.busy = false; this.hud.root.classList.remove('busy'); this.mood(); if (this.F.s.over) return this.over(this.F);
+    const ev = f(); if (!ev.length) { this.snd.no(); return this.cancel(); } this.save(); this.busy = true; this.mode = 'move'; this.clear(); this.marks.drop('ringPick'); this.hud.root.classList.add('busy'); this.mood(); await this.play.play(this.chat(ev)); if (this.gone) return; if (this.guide && !this.F.s.over) { await this.guide.advance(); if (this.gone) return; } this.busy = false; this.hud.root.classList.remove('busy'); this.mood(); if (this.F.s.over) return this.over(this.F);
     const u = this.sel; if (this.guide?.who()) this.pick(u); else if (u.state === 'ok' && (u.ap > 0 || (this.F.can(u, 'bolt') && u.red))) this.refresh(); else this.next(); if (this.sel.state !== 'ok') this.pick(this.F.up[0]); this.hud.sync(); const tips = this.F.inView().some(m => m.awake) ? ['cover', 'fire', 'watch'] : this.F.up.every(o => o.ap < 1) ? ['end'] : ['two', 'cover']; for (const k of tips) if (!this.hud.done.has(k)) { this.hud.tip(k); if (k === 'two' || k === 'cover') setTimeout(() => this.hud.tipDone(k), 9000); break; }
   }
+  // whatever goes wrong with the talking, the fight carries on
+  chat(ev) { try { return this.talk.weave(ev); } catch (e) { setTimeout(() => { throw e; }); return ev.filter(o => o.t !== 'say'); } }
   leave() { if (this.busy) return; this.act(() => this.F.leave()); }
   async end() { if (this.busy || (this.guide && !this.guide.ok('end'))) return; this.hud.tipDone('end'); this.snd.tap(); await this.act(() => this.F.endTurn()); if (this.gone || this.F.s.over) return; const u = this.sel?.state === 'ok' ? this.sel : this.F.up[0]; this.pick(u); this.hud.tip('two'); }
   // a finger came down and up in the same place

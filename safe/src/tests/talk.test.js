@@ -1,6 +1,6 @@
 // People talking in fights: only ever the right people, only when it's true, and not all the time.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { BOOK, Talk } from '../sim/talk.js'; import { Fight } from '../sim/fight.js'; import { makeLevel, dice } from '../sim/mapgen.js'; import { SQUAD } from '../data/units.js'; import { finishFight } from '../tools/bot.mjs'; import { hear, job } from '../tools/hear.mjs';
+import { BOOK, Talk } from '../sim/talk.js'; import { Fight } from '../sim/fight.js'; import { makeLevel, dice } from '../sim/mapgen.js'; import { SQUAD } from '../data/units.js'; import { finishFight } from '../tools/bot.mjs'; import { BACK, welcome } from '../data/back.js'; import { SCENES } from '../data/story.js'; import { hear, job } from '../tools/hear.mjs';
 
 const ALL = Object.keys(SQUAD), four = seed => dice(seed).mix(ALL).slice(0, 4), FIRST = ['rabbit', 'frog', 'lizard', 'doctor'];
 
@@ -26,3 +26,13 @@ test('people who are new, hurt or gone get talked about', () => {
   assert.ok(count(at(['rabbit', 'frog', 'shark', 'doctor']), { fresh: ['shark'] }, /First one back/) > 6); const F = at(FIRST); assert.ok(count(F, { gone: ['shark'] }, /for Doug|lot more room/) > 1); assert.equal(count(F, {}, /for Doug|lot more room/, 200), 0, 'nobody mourns the living');
 });
 test('nothing said changes the fight', () => { const a = hear(12, FIRST, { kind: 'hold' }).F.s, F = Fight.begin(makeLevel(job(12, 'hold')), 12, FIRST); finishFight(F, 30); assert.equal(JSON.stringify(a), JSON.stringify(F.s)); });
+
+test('whoever is found says hello to the people who are there, and nobody who is not', () => {
+  const most = Math.max(...Object.values(SCENES).flatMap(S => S.lines).filter(Array.isArray).map(l => l[1].length)); for (const k of ALL) { for (const b of ALL) assert.ok(k === b || BACK[k].to[b], `${k} and ${b}`);
+    for (let s = 1; s <= 60; s++) { const r = dice(s * 7 + 1), rest = r.mix(ALL.filter(q => q !== k)), n = 1 + s % 5, mates = rest.slice(0, n), gone = rest.slice(n, n + s % 4).map(kind => ({ kind, street: 'Station Approach' })), W = welcome(k, { mates, gone, night: 1 + s % 8, first: s % 6 === 0, rand: r }), talk = W.lines.filter(Array.isArray); assert.ok(talk.length >= 5 && talk.length <= 19, talk.length + ' lines');
+      assert.ok(talk.some(l => l[0] === k) && talk.some(l => mates.includes(l[0])), k); for (const [who, text, mood] of talk) { assert.ok(['you', 'grub', k, ...mates].includes(who), `${who} isn't there: ${text}`); assert.ok(!/[{}]|undefined/.test(text.replace('{you}', '')), text); assert.ok(text.length <= most, `${text.length} of ${most}: ${text}`); assert.ok((who === 'you' || who === 'grub' ? ['neutral', 'happy', 'upset'] : ['casual', 'happy', 'upset']).includes(mood), `${mood}: ${text}`); assert.ok(!/moth/i.test(text), text); } if (gone.length === 1) assert.ok(talk.some(l => l[1].includes(SQUAD[gone[0].kind].name)), 'nobody noticed'); } }
+});
+
+test('somebody brought in by hand, as the lessons do, does not trip it up', () => {
+  const F = Fight.begin(makeLevel(job(3, 'clutch')), 3, FIRST), T = new Talk(F, { lesson: true, rand: dice(2) }); for (let k = 0; k < 6; k++) { const u = F.up[k % F.up.length], m = F.add({ side: 'moth', kind: 'grub', x: u.x, z: u.z - 1, pod: 400 + k, awake: true }); F.fire(u, m); F.harm(m, 9, u); for (const e of T.weave(F.done())) assert.notEqual(e.t, 'say'); }
+});

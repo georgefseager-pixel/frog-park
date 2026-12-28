@@ -1,4 +1,4 @@
-import { Stage } from './view/stage.js'; import { buildCity } from './view/city.js'; import { STREET } from './data/street.js'; import { Fight } from './sim/fight.js'; import { Hud } from './ui/hud.js'; import { Game } from './ui/game.js'; import { Screens } from './ui/screens.js'; import { Run } from './sim/run.js'; import { makeLevel } from './sim/mapgen.js'; import { DISTRICTS } from './data/districts.js'; import { Sound } from './ui/sound.js'; import { looks } from './view/heads.js'; import { fetchPictures } from './ui/portraits.js'; import { Tale } from './ui/tale.js'; import { Guide } from './ui/guide.js'; import { CALLS } from './data/lessons.js'; import { SCENES, FALL, HELD, DAY } from './data/story.js'; import { worth, helps } from './data/grub.js';
+import { welcome } from './data/back.js'; import { Stage } from './view/stage.js'; import { buildCity } from './view/city.js'; import { STREET } from './data/street.js'; import { Fight } from './sim/fight.js'; import { Hud } from './ui/hud.js'; import { Game } from './ui/game.js'; import { Screens } from './ui/screens.js'; import { Run } from './sim/run.js'; import { makeLevel } from './sim/mapgen.js'; import { DISTRICTS } from './data/districts.js'; import { Sound } from './ui/sound.js'; import { looks } from './view/heads.js'; import { fetchPictures } from './ui/portraits.js'; import { Tale } from './ui/tale.js'; import { Guide } from './ui/guide.js'; import { CALLS } from './data/lessons.js'; import { SCENES, FALL, HELD, DAY } from './data/story.js'; import { worth, helps } from './data/grub.js';
 
 const BUILD = window.BUILD || 'dev', $ = id => document.getElementById(id), canvas = $('c'), snd = new Sound(), hud = new Hud($('hud'), snd), screens = new Screens($('screens'), snd), tale = new Tale(screens, snd); let stage, city, game = null, R = null, attract = true, paused = false;
 const dock = document.querySelector('.dock'), topBar = document.querySelector('.top');
@@ -56,7 +56,12 @@ function onward() {   // pick up the run wherever it is
   const s = R.s; if (s.stage === 'fight') { const f = read('safe/fight'); return f?.over ? lost(f) : deploy(f); } clear('done'); saveRun(); if (s.gifts) return screens.gift(R, (go, id) => { R.gift(id); onward(); });
   if (s.stage === 'map') screens.map(R, (go, n) => { if (go === 'pick') { R.choose(n); onward(); } else if (go === 'people') screens.squad(onward, R); else toTitle(); });
   else if (s.stage === 'ready') screens.ready(R, (go, d) => { if (go === 'back') { R.back(); onward(); } else if (go === 'toggle') { R.toggle(d.kind) ? onward() : snd.no(); } else if (go === 'slot') carry(d.kind, +d.k); else deploy(); });
-  else screens.tally(R, go => { if (go === 'finds') finds(); else if (go === 'end') ending(); else { R.next(); onward(); } });
+  else screens.tally(R, go => { if (go === 'finds') finds(); else if (go === 'end') ending(); else if (R.s.result?.joined && !R.s.result.met) backAgain(); else { R.next(); onward(); } });
+}
+// somebody's been found: they come in and say hello before the next night
+async function backAgain() {
+  const s = R.s, k = s.result.joined, first = B.told && !B.met; clear('done'); await tale.play(welcome(k, { mates: R.alive.map(p => p.kind), gone: s.roster.filter(p => p.state === 'dead').sort((a, b) => a.died.night - b.died.night).map(p => ({ kind: p.kind, street: p.died.street })), night: s.night, first }), me());
+  if (first) { B.met = 1; saveStory(); } s.result.met = true; saveRun(); R.next(); onward();
 }
 const carry = (kind, k) => screens.kit(R, kind, k, (go, slot, id) => { if (go === 'give') R.equip(kind, slot, id); onward(); });
 const finds = () => screens.finds(R, (go, id) => { R.take(id); saveRun(); if (R.s.finds) finds(); else { R.next(); onward(); } });

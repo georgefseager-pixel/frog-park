@@ -320,7 +320,7 @@ export const CHATTER = {
   salvo: { Jensen: ["Surprise.", "One each. No pushing.", ["Everybody might want to duck.", "Freddie: Might?"]] },
   mine: { Jensen: ["Nobody step there. I'm serious, for once.", "Leave that. Trust me.", ["That's a present. It's not for you.", "Gregor: Which bit do I not step on?", "The bit that's beeping."]] },
   barrier: { Gregor: ["Get behind this. Please.", "There. That should hold.", ["Everybody in behind here.", "Beatrix: Thank you, Gregor."], ["That'll hold for a bit.", "Robin: Good wall. You and it."]] },
-  curl: { Gregor: ["Behind me, please.", "Come in close. I have you.", ["Stay right beside me.", "Willow: I'm not going anywhere."], ["Get in close. I don't mind.", "Rae: ...Budge up, then."]] },
+  curl: { Gregor: ["I've got you. Stay close.", "Come in close. I have you.", ["Stay right beside me.", "Willow: I'm not going anywhere."], ["Get in close. I don't mind.", "Rae: ...Budge up, then."]] },
   thump: { Rae: ["Feel THAT?", "I said, get OFF!", ["BOOM!", "Freddie: She does her own sound effects."]] },
   arc: { Willow: ["Stand clear!", "Everybody let go of the metal.", "Two hundred joules!", "This is technically for hearts.", ["Hands off the lamp posts!", "Gregor: Sorry. Sorry."], ["And... NOW!", "Rae: I love it when she does that."], ["Clear!", "Jensen: She loves saying that."], ["Charging!", "Doug: My hair's gone up. Has your hair gone up?"]] },
   empty: {   // that was the last shot in it
