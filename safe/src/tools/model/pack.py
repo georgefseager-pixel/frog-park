@@ -1,4 +1,4 @@
-# step 5: python3 pack.py rae rabbit ../../models     bends the fingers, decides what moves with which bone (<who>-joints.json says where the joints are) and writes the two files the game loads
+# step 5: python3 pack.py rae rabbit ../../models 1280     bends the fingers, decides what moves with which bone (<who>-joints.json says where the joints are) and writes the two files the game loads
 import sys,json,struct,numpy as np,cv2; import os; HERE=os.path.dirname(os.path.abspath(__file__)); S=HERE+'/../../../art/models/'; who,kind,out=sys.argv[1:4]; T=int(sys.argv[4]) if len(sys.argv)>4 else 1024
 J=json.load(open(S+who+'-joints.json')); d=np.load(S+who+'-baked.npz'); V,N,F,uv,part=[d[k].astype(float) if k in 'VNuv' else d[k] for k in ('V','N','F','uv','part')]; V=V.copy(); N=N.copy(); V[:,0]-=J.get('mid',0); a0,rs=J.get('right',[.09,1]); q=V[:,0]<-a0; V[q,0]=-a0+(V[q,0]+a0)*rs; ax=np.abs(V[:,0]); sg=np.sign(V[:,0]); x,y,z=V.T
 C=json.load(open(S+who+'-cam.json'))['front']; V0=d['V'].astype(float)

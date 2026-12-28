@@ -63,7 +63,7 @@ const share = (sh) => { for (const k in U) sh.uniforms[k] = U[k]; };
 export function toon(o = {}) {
   const m = new THREE.MeshToonMaterial({ vertexColors: o.map && !o.skin ? false : true, gradientMap: steps, map: o.map || null, side: o.side ?? THREE.FrontSide, transparent: !!o.transparent, opacity: o.opacity ?? 1 });
   if (o.melt) m.melt = { uMelt: { value: 1 }, uBurn: { value: 0 }, uHid: { value: 0 } };
-  m.onBeforeCompile = sh => { share(sh); if (m.melt) Object.assign(sh.uniforms, m.melt); sh.vertexShader = (o.skin ? 'attribute float skin; varying float vSkin;\n' : '') + VERT_HEAD + sh.vertexShader.replace('#include <project_vertex>', VERT + (o.skin ? ' vSkin = skin;' : '')); sh.fragmentShader = (o.melt ? 'uniform float uMelt, uBurn, uHid;\n' : '') + (o.skin ? 'varying float vSkin;\n' : '') + FRAG_HEAD + (o.skin ? sh.fragmentShader.replace('#include <map_fragment>', 'if (vSkin > 0.5) { vec3 c = texture2D(map, vMapUv).rgb; diffuseColor.rgb *= c; }') : sh.fragmentShader).replace('#include <opaque_fragment>', FRAG(o)); };
+  m.onBeforeCompile = sh => { share(sh); if (m.melt) Object.assign(sh.uniforms, m.melt); sh.vertexShader = (o.skin ? 'attribute float skin; varying float vSkin;\n' : '') + VERT_HEAD + sh.vertexShader.replace('#include <project_vertex>', VERT + (o.skin ? ' vSkin = skin;' : '')); sh.fragmentShader = (o.melt ? 'uniform float uMelt, uBurn, uHid;\n' : '') + (o.skin ? 'varying float vSkin; uniform float uFine;\n' : '') + FRAG_HEAD + (o.skin ? sh.fragmentShader.replace('#include <map_fragment>', 'if (vSkin > 0.5) { vec3 c = texture2D(map, vMapUv).rgb; c *= mix(1.0, min(pow(max(dot(c, vec3(0.3, 0.59, 0.11)), 0.004), -0.34) * 1.12, 4.0), smoothstep(0.62, 1.0, uFine)); diffuseColor.rgb *= c; }') : sh.fragmentShader).replace('#include <opaque_fragment>', FRAG(o)); };
   m.customProgramCacheKey = () => 'toon' + JSON.stringify([!!o.ground, o.rim, o.noDark, !!o.map, !!o.melt, !!o.skin]);
   return m;
 }
@@ -74,7 +74,7 @@ export function ink(width = 0.016, color = 0x05060c, melt = null) {
   m.customProgramCacheKey = () => 'ink' + !!melt; return m;
 }
 export const MAT = {};
-export function materials() { MAT.city = toon({ rim: 0.12 }); MAT.body = toon({ rim: 0.75, noDark: true }); MAT.ground = null; MAT.ink = ink(0.014); MAT.inkBody = ink(0.017); MAT.inkFine = ink(0.0095); return MAT; }
+export function materials() { MAT.city = toon({ rim: 0.12 }); MAT.body = toon({ rim: 0.75, noDark: true }); MAT.ground = null; MAT.ink = ink(0.014); MAT.inkBody = ink(0.017); MAT.inkFine = ink(0.0115); return MAT; }
 
 // a soft ball of light round a lamp: a square that always faces the camera
 export function halo(color, size, k) {
