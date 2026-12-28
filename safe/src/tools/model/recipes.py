@@ -3,12 +3,12 @@
 import numpy as np
 head = lambda y: lambda p, part: p[:, 1] > y
 WHO = {
-  'beatrix': dict(sees=dict(suit=['#3f3b40', '#59565c', '#2a272b'], hair=['#2c2628', '#1c181a'], skin=['#c0745a', '#8a4c38', '#d98f74'], yellow=['#f2dc1c', '#a8920c'], metal=['#b4b1b6']), face=[475, 150, 122], colours=dict(suit='#46454f', hair='#33303a', skin='#b8714f', yellow='#f4d81e', white='#f4f2f0', metal='#b4b2ba'), only=dict(hair=head(.25), skin=head(.232), white=lambda p, _: p[:, 1] < .22)),
-  'doug': dict(sees=dict(suit=['#3c363a', '#2a262a'], steel=['#86868c', '#65646a', '#a5a5ab', '#58575d'], hair=['#b4b4ba', '#d0d0d4'], skin=['#d88e66', '#a05c3c'], orange=['#e87410', '#b04c08'], dark=['#1c1a1e']), face=[455, 150, 96], colours=dict(suit='#45434c', steel='#8c8e98', hair='#b4b7c2', skin='#d08c64', orange='#ee7a16', white='#f4f0ec', dark='#23222a'), only=dict(hair=head(.31), skin=head(.2), white=lambda p, _: p[:, 1] < .28, dark=head(.3))),
-  'robin': dict(sees=dict(suit=['#3f3c42', '#5a575e', '#29272b'], pink=['#ec86ac', '#b85a80', '#f6b0cc'], skin=['#f6cdbd', '#d89a86'], metal=['#9a9096']), face=[502, 165, 108], colours=dict(suit='#484754', pink='#f08fb4', skin='#f6cdba', metal='#8d8a98', white='#f4f0f2'), only=dict(skin=head(.24), white=lambda p, _: p[:, 1] < .24)),
-  'jensen': dict(sees=dict(suit=['#38353a', '#504d53', '#242226'], violet=['#62349a', '#3e1f66', '#7a48b4'], bright=['#8440d8'], deep=['#3c2c58'], skin=['#dd9a70', '#9a6040']), face=[484, 135, 122], colours=dict(suit='#424049', violet='#6a3aa4', bright='#8f4be4', deep='#48356a', skin='#cf8a5e', white='#f0ecf0', metal='#aaa8b2'), only=dict(skin=head(.24), white=lambda p, _: (p[:, 1] < .24) | (p[:, 1] < .31))),
+  'beatrix': dict(sees=dict(suit=['#3f3b40', '#59565c', '#2a272b'], hair=['#2c2628', '#1c181a'], skin=['#c0745a', '#8a4c38', '#d98f74'], yellow=['#f2dc1c', '#a8920c'], metal=['#b4b1b6']), face=[475, 150, 122], colours=dict(suit='#46454f', hair='#33303a', skin='#ad6c4e', yellow='#f0d014', white='#f4f2f0', metal='#b4b2ba'), only=dict(hair=head(.25), skin=head(.232), white=lambda p, _: p[:, 1] < .22)),
+  'doug': dict(sees=dict(suit=['#3c363a', '#2a262a'], steel=['#86868c', '#65646a', '#a5a5ab', '#58575d'], hair=['#b4b4ba', '#d0d0d4'], skin=['#d88e66', '#a05c3c'], orange=['#e87410', '#b04c08'], dark=['#1c1a1e']), face=[455, 150, 96], colours=dict(suit='#45434c', steel='#6d7280', hair='#878c9c', skin='#c4865f', orange='#ee7a16', white='#f4f0ec', dark='#23222a'), only=dict(hair=head(.31), skin=head(.2), white=lambda p, _: p[:, 1] < .28, dark=head(.3))),
+  'robin': dict(sees=dict(suit=['#3f3c42', '#5a575e', '#29272b'], pink=['#ec86ac', '#b85a80', '#f6b0cc'], skin=['#f6cdbd', '#d89a86'], metal=['#9a9096']), face=[502, 165, 108], colours=dict(suit='#484754', pink='#e681a8', skin='#f6cdba', metal='#8d8a98', white='#f4f0f2'), only=dict(skin=head(.24), white=lambda p, _: p[:, 1] < .24)),
+  'jensen': dict(sees=dict(suit=['#38353a', '#504d53', '#242226'], violet=['#62349a', '#3e1f66', '#7a48b4'], bright=['#8440d8'], deep=['#3c2c58'], skin=['#dd9a70', '#9a6040']), face=[484, 135, 122], colours=dict(suit='#424049', violet='#51308a', bright='#7f43cc', deep='#3a2b56', skin='#cf8a5e', white='#f0ecf0', metal='#aaa8b2'), only=dict(skin=head(.24), white=lambda p, _: (p[:, 1] < .24) | (p[:, 1] < .31))),
   'gregor': dict(sees=dict(suit=['#3f3b42', '#57535a', '#29272c'], blue=['#1f3fb4', '#12267a', '#2c54d0'], edge=['#4a90ee', '#3470c4'], purple=['#8a45c0', '#5a2888'], mint=['#9ce0b4'], skin=['#f0b89c', '#b87c60']), face=[466, 92, 100], colours=dict(suit='#474650', blue='#2344bd', edge='#4f97f0', purple='#8f49c8', mint='#9ce2b6', skin='#efb594', metal='#a8a6b0', white='#eff0f4'), only=dict(skin=head(.3), purple=lambda p, _: (p[:, 1] > .2), mint=lambda p, _: p[:, 1] < .36)),
-  'willow': dict(sees=dict(suit=['#5c5a60', '#38363c', '#77757b'], white=['#ecebec', '#c4c3c6'], peach=['#f0b094', '#d08e72'], hair=['#5c3224', '#3a1e14', '#7a4a36'], skin=['#f6c8b0', '#d8a48a'], metal=['#8e8c92']), face=[470, 150, 124], colours=dict(suit='#5a5a66', white='#e6e6ea', peach='#f2b398', hair='#63392a', skin='#f4c4a6', yellow='#eeb030', metal='#92929c', red='#e8626a'), only=dict(hair=head(.24), skin=head(.23), yellow=head(.37), red=head(.37))),
+  'willow': dict(sees=dict(suit=['#5c5a60', '#38363c', '#77757b'], white=['#ecebec', '#c4c3c6'], peach=['#f0b094', '#d08e72'], hair=['#5c3224', '#3a1e14', '#7a4a36'], skin=['#f6c8b0', '#d8a48a'], metal=['#8e8c92']), face=[470, 150, 124], colours=dict(suit='#5a5a66', white='#c9cad4', peach='#de9c82', hair='#63392a', skin='#f4c4a6', yellow='#eeb030', metal='#92929c', red='#e8626a'), only=dict(hair=head(.24), skin=head(.23), yellow=head(.37), red=head(.37))),
 }
 
 I = lambda E, n: E.names.index(n)
@@ -179,7 +179,9 @@ def curve(pts, mirror=None, k=10):   # a smooth closed line through some points.
     return np.array(o)
 def inset(poly, k): c = np.mean(poly, 0); return c + (np.array(poly, float) - c) * k
 def dot(E, v, x, y, r, name, sel=None):
-    a = np.linspace(0, 2 * np.pi, 24, endpoint=False); m = E.lasso(v, np.stack([x + r * np.cos(a), y + r * np.sin(a)], 1)); E.paint(m if sel is None else m & sel, name)
+    a = np.linspace(0, 2 * np.pi, 24, endpoint=False); m = E.lasso(v, np.stack([x + r * np.cos(a), y + r * np.sin(a)], 1)); m = m if sel is None else m & sel
+    if m.any(): u = E.pos[m][:, [2 if v in 'rl' else 0, 2 if v in 'tu' else 1]]; c = E.pos[m][np.hypot(u[:, 0] - x, u[:, 1] - y).argmin()]; m = np.linalg.norm(E.pos - c, axis=1) < r; m = m if sel is None else m & sel   # round on the surface itself, not only from straight in front
+    E.paint(m, name)
 def line(E, v, pts, w, name, sel=None):   # a stroke of that width along some points
     from scipy.spatial import cKDTree; p = np.array(pts, float); q = np.vstack([p[i] + (p[i + 1] - p[i]) * np.linspace(0, 1, 60)[:, None] for i in range(len(p) - 1)]); P = E.pos; u = np.stack([P[:, 2] if v in 'rl' else P[:, 0], P[:, 2] if v in 'tu' else P[:, 1]], 1); m = cKDTree(q).query(u, distance_upper_bound=w / 2)[0] < w / 2; m[m] = E.visible(v, P[m]); E.paint(m if sel is None else m & sel, name)
 def hexagon(x, y, r, turn=0): a = np.radians(turn) + np.arange(6) * np.pi / 3; return np.stack([x + r * np.cos(a), y + r * np.sin(a)], 1)
@@ -272,7 +274,7 @@ def jensen_s2(E):
     fa = b & (ax > .185) & (ax < .262) & (y > .185) & np.isin(E.cls, [I(E, k) for k in ('deep', 'bright', 'metal')]); E.paint(fa, 'bright'); E.paint(fa & (ax < .2525) & (y > .1985) & (ax > .2115 - (y - .19) * .43), 'deep'); [dot(E, v, s * a, .2045, .0034, 'metal', b) for v in 'fb' for s in (1, -1) for a in (.216, .244)]
     E.paint((E.prt == E.main) & (np.hypot(x, z) < .052) & (y < .284) & (y > .2) & (E.cls == I(E, 'skin')), 'suit'); b = E.prt == E.main; vi = b & (E.cls == I(E, 'violet'))
     for p in (1, 2, 4, 5): c = E.pos[E.prt == p]; g = E.prt == p; yc = -.006; E.paint(g, 'suit'); E.paint(g & (np.abs(y - yc) < .0052) & (np.hypot(x - np.median(c[:, 0]), z - np.median(c[:, 2])) > .016), 'bright'); E.paint(g & (y > .0145), 'metal')
-    E.paint(b & (z < -.02) & (y > .0) & (y < .09) & (E.nor[:, 2] < -.2) & (E.cls == I(E, 'suit')) & ((np.abs(x) > .02) | (y > .04) | (z < -.052)), 'violet'); leg = b & (np.abs(x) > .03) & (y < -.33) & (y > -.40); E.paint(leg, 'suit'); E.paint(leg & (y < -.3535) & (y > -.3785), 'violet'); vi = b & (E.cls == I(E, 'violet')); E.paint(vi & (y > .028) & (y < .060) & (z < .0), 'suit'); [frame(E, 'b', s * .035, .044, .012, .036, 0, 'suit', .002) for s in (1, -1)]
+    E.paint(b & (z < -.02) & (y > .0) & (y < .09) & (E.nor[:, 2] < -.2) & (E.cls == I(E, 'suit')) & ((np.abs(x) > .02) | (y > .04) | (z < -.052)), 'violet'); leg = b & (np.abs(x) > .03) & (y < -.33) & (y > -.40); E.paint(leg, 'suit'); E.paint(leg & (y < -.3535) & (y > -.3785), 'violet'); vi = b & (E.cls == I(E, 'violet')); E.paint(vi & (y > .028) & (y < .060), 'suit'); [frame(E, 'b', s * .035, .044, .012, .036, 0, 'suit', .002) for s in (1, -1)]
     q = curve([(-.0, .205), (-.0, .205)]) if 0 else np.array([(0, .206), (.037, .192), (.037, .155), (.026, .128), (0, .112), (-.026, .128), (-.037, .155), (-.037, .192), (0, .206)]); line(E, 'b', q, .0075, 'bright', b & (z < 0))
     for v, X, Y, w, h, t in (('f', .1495, .213, .022, .024, -8), ('f', -.1375, .213, .022, .024, 8), ('f', .062, -.052, .017, .016, 24), ('f', -.062, -.052, .017, .016, -24)): frame(E, v, X, Y, w, h, t, 'metal')
     E.decal('f', .117, .236, .030, shield(), turn=-12, sel=b)
@@ -342,3 +344,69 @@ def willow_s2(E):
     nr = (E.nor[:, 0] * x + E.nor[:, 2] * (z + .005)) > 0; ax = np.abs(x); su = E.cls == I(E, 'suit'); E.paint(b & su & nr & (y > .205) & (y < .275) & ((z < -.036) | (ax > .046) & (z < .03)) & (z < .03), 'white'); E.paint(b & (E.cls == I(E, 'hair')) & (ax > .029) & (y < .2695) & (y > .2) & (z < -.02), 'white'); E.paint(b & su & (x < 0) & (z < 0) & (y > .335) & (y < .43), 'hair'); E.paint(b & (x > .055) & (np.hypot(z - .027, y - .306) < .033) & (E.cls == I(E, 'hair')), 'suit')
     E.paint(b & (z < -.03) & (y < .0) & (y > -.26) & (np.abs(x) < (-y) * .075), 'suit'); E.decal('b', 0, .122, .066, shield(fill='#4a4954')); E.decal('f', .132, .206, .032, shield(), turn=-10, sel=b)
 WHO['willow']['shape'] = willow_h; also('willow', 'fix', willow_f2); also('willow', 'spots', willow_s2)
+
+# ---- freddie ---- (his shape came from Meshy's other model: one piece, rounder edges. His goggles and their strap are built here, and his plates are drawn on)
+WHO['freddie'] = dict(file='freddie-mesh.glb', sees=dict(suit=['#3b373a', '#565256', '#262326'], green=['#2f4a38', '#1f3226', '#3c5a46'], lime=['#9fd41c', '#6f9a10'], skin=['#f0b48e', '#b87a58'], hair=['#a9683a', '#6e3f20', '#c98a54'], white=['#f0eeec', '#c4c2c4'], red=['#e85a50', '#a83a34'], metal=['#b0a8a8']), face=[475, 110, 106],
+  colours=dict(suit='#434148', green='#33523f', lime='#a2d822', skin='#eab493', hair='#9b7145', white='#f2f0ee', red='#e4564c', metal='#b2aeb2'), only=dict(hair=head(.27), skin=head(.215), white=lambda p, _: (p[:, 1] < .28) & (p[:, 1] > .1), red=lambda p, _: (p[:, 1] < .26) & (p[:, 1] > .1) & (np.abs(p[:, 0]) < .05)))
+def lathe(c, d, prof, n=16):   # something round, from (how far along d, how wide) pairs
+    d = np.array(d, float); d /= np.linalg.norm(d); return tube([np.array(c) + d * t for t, _ in prof], [r for _, r in prof], n)
+def band(V, y, up, lo, hi, th=.0045, n=30):   # a strap round the head, resting on the hair, from angle lo to hi (0 is straight ahead, round by +x)
+    a = np.linspace(lo, hi, n); ang = np.arctan2(V[:, 0], V[:, 2]); R = np.hypot(V[:, 0], V[:, 2]); Y = y(a); r = []
+    for t, h in zip(a, Y): q = (np.abs((ang - t + np.pi) % (2 * np.pi) - np.pi) < .16) & (np.abs(V[:, 1] - h) < up); r.append(np.percentile(R[q], 72))
+    r = np.convolve(np.pad(r, 3, mode='edge'), np.array([1, 2, 3, 4, 3, 2, 1]) / 16, 'valid'); P, F = [], []
+    for t, h, k in zip(a, Y, r): u = np.array([np.sin(t), 0, np.cos(t)]); P += [u * (k + e) + [0, h + s * up, 0] for e, s in ((-.012, -1), (th, -1), (th, 1), (-.012, 1))]
+    for i in range(n - 1): F += [q for j in range(4) for A, B in [(i * 4 + j, i * 4 + (j + 1) % 4)] for q in ((A, A + 4, B), (B, A + 4, B + 4))]
+    e = (n - 1) * 4; F += [(0, 1, 2), (0, 2, 3), (e, e + 2, e + 1), (e, e + 3, e + 2)]; P, F = np.array(P), np.array(F); return P, (F if vol(P, F) > 0 else F[:, ::-1])
+EYES = [(-.0445, .4205, .0545), (.0425, .4205, .0545)]; TILT = (0, .36, .93)
+def freddie_h(V, F, part):
+    N = list(WHO['freddie']['colours']); D, M, Lm = (N.index(k) for k in ('dark', 'suit', 'lime')); new = []
+    for i, c in enumerate(EYES):
+        d = np.array([(-.10, .10)[i], *TILT[1:]]); new += [(*lathe(c, d, [(-.020, .021), (-.010, .0272), (.010, .0280), (.0145, .0268), (.0165, .0245), (.0165, .0218), (.012, .0205)], 18), D), (*lathe(c, d, [(.006, .0212), (.0135, .0206), (.0168, .0165), (.0188, .0100), (.0195, .0035)], 18), Lm)]
+    y = lambda a: .4125 - .034 * np.clip((np.abs((a + np.pi) % (2 * np.pi) - np.pi) - .9) / 1.6, 0, 1); new += [(*tube([(-.024, .420, .058), (-.010, .424, .063), (.008, .424, .063), (.022, .420, .058)], .0075, 8), D), (*band(V, y, .0105, .82, 2 * np.pi - .82), D)]
+    return build(V, F, part, [], new)
+def panel(E, v, sel, body, edge, width, walls=True):   # a plate seen flat on from v: its colour in the middle, the edge colour round the outline and down the sides
+    import cv2; k = 2000; a, b = (E.pos[:, 2], E.pos[:, 1]) if v in 'rl' else ((E.pos[:, 0], E.pos[:, 2]) if v in 'tu' else (E.pos[:, 0], E.pos[:, 1])); P = E.V[E.F[sel]]; c = (P[..., [2, 1]] if v in 'rl' else P[..., [0, 2]] if v in 'tu' else P[..., :2]) * k + k / 2; m = np.zeros((k, k), np.uint8); [cv2.fillPoly(m, [np.int32(np.round(t))], 255) for t in c]
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((9, 9))); m = cv2.GaussianBlur(cv2.medianBlur(m, 31), (0, 0), 5); w = cv2.distanceTransform((m > 127).astype(np.uint8), cv2.DIST_L2, 5) / k; t = sel[E.fid]; deep_ = w[np.clip((b * k + k / 2).astype(int), 0, k - 1), np.clip((a * k + k / 2).astype(int), 0, k - 1)]; flat = E.nor[:, {'f': 2, 'b': 2, 'r': 0, 'l': 0, 't': 1, 'u': 1}[v]] * (1 if v in 'frt' else -1) > .25
+    if walls: E.paint(t, edge); E.paint(t & (deep_ > width) & flat, body)
+    else: E.paint(t & (deep_ < width) & flat, edge)
+def freddie_f(E):
+    x, y, z = E.fc.T; ax = np.abs(x); m0 = E.part == E.main; L = E.lab; P = lambda *n: np.isin(L, [I(E, k) for k in n]); up = m0 & (y > .295)
+    gog = up & (y < .4475) & (z > .024) & (np.min([np.linalg.norm(E.fc - c, axis=1) for c in EYES], 0) < .0285) & P('lime', 'suit', 'green'); E.set(up & P('suit', 'lime', 'green', 'white', 'red', 'metal'), 'hair'); E.set(gog, 'dark'); E.set(up & (ax < .025) & (y > .402) & (y < .437) & (z > .055) & (E.fn[:, 2] > .3) & P('hair') & (y < .432) & (np.abs(x) < .02) & (z < .074) & (y > .412), 'dark')
+    E.set(m0 & (y > .19) & (y < .285) & (ax > .064) & (ax < .16) & (P('green', 'lime') | E.lasso('f', [(.083, .226), (.128, .226), (.145, .25), (.13, .274), (.095, .274), (.082, .25)], E.fc)), 'green'); E.set(m0 & (y > .1) & (y < .235) & (ax < .075) & (z < -.03) & P('lime'), 'green'); E.set(m0 & (y < -.02) & (y > -.25) & P('lime'), 'green'); E.set(m0 & (ax > .078) & (ax < .148) & (y > .237) & (y < .288), 'green'); E.set(up & (y > .352) & (z > .052) & (x < -.03) & (E.fn[:, 0] < -.25) & (z < .066), 'hair'); E.set(m0 & (ax > .17) & (ax < .285) & (y > .17) & P('lime'), 'green'); E.crumbs(3e-4, where=up); g = E.lab == I(E, 'green')
+    for s in (1, -1): E.rims += [(g & (x * s > .06) & (x * s < .16) & (y > .19), .0095, 'lime'), (g & (x * s > .17) & (y > .17), .0068, 'lime'), (g & (x * s > .02) & (y < -.16) & (y > -.25), .0085, 'lime'), (g & (x * s > .04) & (y < -.015) & (y > -.155), .0072, 'lime')]
+def freddie_s(E):
+    x, y, z = E.pos.T; b = E.prt == E.main; ax = np.abs(x); X, Y, Z = E.fc.T; AX = np.abs(X); g = E.lab == I(E, 'green'); a = shield(fill='#33523f')
+    panel(E, 'b', g & (Z < -.03) & (Y > .09) & (Y < .24) & (AX < .075), 'green', 'lime', .0072)
+    for q in ([(-.0795, .272), (-.0815, .2165), (-.1155, .2050), (-.154, .236)], [(.0725, .272), (.0765, .2165), (.1145, .2045), (.152, .236)]): line(E, 'f', q, .0095, 'lime', b & (E.cls == I(E, 'green')))
+    c = [(-.036, .1935), (.036, .1935), (.0565, .166), (.047, .145), (.021, .1365), (-.021, .1365), (-.047, .145), (-.0565, .166), (-.036, .1935)]; line(E, 'f', c, .0068, 'lime', b & (E.cls == I(E, 'green')))
+    ring(E, -.391, -.372, 'lime', b, 1); E.paint(E.lasso('f', [(-.0230, .0165), (.0222, .0165), (.0222, .0595), (-.0230, .0595)]) & b & (z > .04), 'metal')
+    dk = b & (E.cls != I(E, 'skin')) & (E.cls != I(E, 'hair')); E.paint(E.lasso('f', [(-.031, .296), (-.041, .277), (-.022, .252), (-.012, .213), (.012, .213), (.021, .2535), (.035, .281), (.031, .296)]) & dk & (E.cls != I(E, 'red')), 'white'); E.paint(dk & (y > .2885) & (y < .302) & (z < .03) & (ax < .06), 'white')
+    for s in (1, -1): [E.paint(E.lasso(v, [(s * .081 + p, q) for p, q in ((-.0085, .024), (.0085, .024), (.0085, .049), (-.0085, .049))]) & (np.abs(E.nor[:, 2]) > .55), 'lime') for v in 'fb']
+    for v, X_, Y_, w, h, t in (('f', -.0425, .2145, .022, .019, -18), ('f', .0425, .2145, .022, .019, 18), ('f', -.043, -.0365, .023, .021, -20), ('f', -.0195, -.1175, .017, .025, 0), ('f', .0245, -.1175, .017, .025, 0)): frame(E, v, X_, Y_, w, h, t, 'metal')
+    for v, X_, Y_ in (('f', -.112, .226), ('f', .1145, .2205), ('b', .1145, .222), ('b', -.1145, .222), ('f', -.043, .1835), ('f', -.0345, .1245), ('f', .0345, .1245), ('b', .024, .124), ('b', -.024, .124)): dot(E, v, X_, Y_, .0045, 'metal', b)
+    for s, cx in ((1, .066), (-1, -.069)): [dot(E, 'f', cx + p, q, .0036, 'metal', b) for p, q in ((-.027, -.191), (.027, -.191), (-.025, -.216), (.025, -.216))]; [dot(E, v, s * .2425, .2085, .0040, 'metal', b) for v in 'fb']; dot(E, 'f', s * .080, -.066, .0042, 'metal', b); dot(E, 'f', s * .086, -.112, .0042, 'metal', b)
+    E.decal('b', 0, .182, .052, a, sel=b); E.decal('f', .1135, .2475, .036, shield(), turn=-10, sel=b)
+    for i, c in enumerate(EYES): d = np.array([(-.10, .10)[i], *TILT[1:]]); d /= np.linalg.norm(d); q = E.prt == 100 + 2 * i + 1; r = E.pos - (np.array(c) + d * .019); m = q & (np.hypot(r[:, 0] + .0065, r[:, 1] - .0045) < .0042); E.colour[m] = (235, 255, 245)
+WHO['freddie']['colours']['dark'] = '#3a383f'; WHO['freddie']['sees']['dark'] = ['#00ff00']; WHO['freddie'].update(shape=freddie_h, fix=freddie_f, spots=freddie_s)
+
+# ================= the last few, found by turning each of them round in the game =================
+def tops(E, sel, bins=90):   # how high some of the corners go, all the way round the middle: for a rim along the top of a collar
+    a = np.arctan2(E.pos[:, 0], E.pos[:, 2]); k = ((a / (2 * np.pi) + .5) * bins).astype(int) % bins; t = np.full(bins, -9.); np.maximum.at(t, k[sel], E.pos[sel, 1]); t = np.where(t < -8, np.nan, t); ok = np.isfinite(t); i = np.arange(bins); t = np.interp(i, i[ok], t[ok], period=bins); t = (np.roll(t, 1) + t * 2 + np.roll(t, -1)) / 4; f = (a / (2 * np.pi) + .5) * bins - .5; i = np.floor(f).astype(int); f = f - i; return t[i % bins] * (1 - f) + t[(i + 1) % bins] * f
+def gregor_s3(E):   # one clean rim along the top of his collar
+    x, y, z = E.pos.T; r = np.hypot(x, z); out = (E.nor[:, 0] * x + E.nor[:, 2] * z) / np.maximum(r, 1e-6); c = (E.prt == E.main) & (y > .30) & (y < .368) & (r > .066) & (np.abs(x) < .125) & np.isin(E.cls, [I(E, 'blue'), I(E, 'edge')]); w = c & (out > .1); t = tops(E, w); E.paint(c & (y > t - .0085), 'edge'); E.paint(w & (y < t - .0085) & (y > t - .03) & (y > .312 + .0 * x), 'blue')
+def willow_f3(E):   # the bare stretch of headband, the top of her coat collar, and the backs of the paddles
+    x, y, z = E.fc.T; m0 = E.part == 0; h = E.lab == I(E, 'hair'); E.set(m0 & h & (x > .05) & (y > .350) & (y < .380) & (z > .014) & (z < .062) & (E.fn[:, 0] > .3), 'suit')
+def willow_s3(E):
+    x, y, z = E.pos.T; b = E.prt == 0; r = np.hypot(x, z); ax = np.abs(x); out = E.nor[:, 0] * x + E.nor[:, 2] * z > 0; bad = np.isin(E.cls, [I(E, k) for k in ('hair', 'suit', 'skin', 'peach')]); E.paint(b & bad & (z < -.012) & (y > .2) & (y < .2715) & (ax < .075) & out & (r > .0455) & ((E.cls != I(E, 'hair')) | (y < .2655)), 'white'); E.paint(b & (E.cls == I(E, 'hair')) & (r > .043) & (z < .046) & (z > -.05) & (np.abs(y - (.2565 - .427 * z)) < .0062) & (y < .2735), 'white')
+    E.paint(b & bad & (z < -.03) & (y > .2) & (y < .2725) & (ax < .066) & ((E.cls != I(E, 'hair')) | (y < .2725)) & (E.nor[:, 2] < .1), 'white')
+    E.paint(b & (x > .05) & (y > .350) & (y < .382) & (z > .012) & (z < .064) & (E.nor[:, 0] > .25) & (E.cls == I(E, 'hair')) & (z < .062), 'suit'); E.paint(np.isin(E.prt, (2, 5)) & (E.nor[:, 2] < -.25), 'white')
+def doug_s3(E): x, y, z = E.pos.T; E.paint((E.prt == E.main) & (E.cls == I(E, 'steel')) & (np.abs(x) < .034) & (y > .2106) & (y < .225) & (z > .0), 'skin')
+def freddie_s3(E): x, y, z = E.pos.T; b = E.prt == E.main; E.paint(b & (E.cls == I(E, 'skin')) & (y > .386) & ((np.abs(x) > .045) | (z < .03)), 'hair')
+def jensen_f3(E):   # the inside of the hood is all lining
+    x, y, z = E.fc.T; r = np.hypot(x, z); inn = (E.fn[:, 0] * x + E.fn[:, 2] * z) / np.maximum(r, 1e-6); E.set((E.part == E.main) & np.isin(E.lab, [I(E, 'violet'), I(E, 'bright'), I(E, 'deep')]) & (y > .215) & (y < .46) & (inn < -.35) & (r > .045) & (z < .04), 'suit')
+also('gregor', 'spots', gregor_s3); also('willow', 'fix', willow_f3); also('willow', 'spots', willow_s3); also('doug', 'spots', doug_s3); also('freddie', 'spots', freddie_s3); also('jensen', 'fix', jensen_f3)
+
+# ================= rae =================
+# Her shape is the one bake.py finished (rae-mesh.glb): the same bought model, with her headband built for real and the ears cut loose
+WHO['rae'] = dict(file='rae-mesh.glb', face=[500, 190, 112], sees=dict(suit=['#38343a', '#4c484e', '#242125'], plate=['#6e696c', '#5b565a', '#847f82'], red=['#c8352b', '#8f2822', '#e2493b'], hair=['#cfa268', '#a87c46', '#e8c894'], skin=['#cf8c66', '#a5603f', '#e5a680'], pink=['#db7480', '#b4505e'], metal=['#a9a3a5'], mesh=['#00ff00'], white=['#00ff00']),
+    colours=dict(suit='#45434c', plate='#6b6871', red='#cf3b31', hair='#cfa062', skin='#d99570', pink='#e57f8b', metal='#b2aeb4', mesh='#a84853', white='#efeaea'))
