@@ -64,7 +64,7 @@ export class Scout {
       if (e.name === 'toppled') { const n = w.guards.filter((q) => q.st === 'stun' && w.siege?.men[q.id]?.way === e.g && q.t > 1.2).length; if (n) add(58 + n * 10, 'topple', n > 1 ? 'Both of them were on it' : 'He was still on it', e.x, e.y); }
       if (e.name === 'casedrop' && this.ran && g) { const d = Math.abs(g.x - w.lv.parcel!.car.x) + Math.abs(g.y); add(d < 9 ? 88 : 70, 'caught', d < 9 ? 'He could nearly touch the car' : 'And where are you going?', e.x, e.y - 0.5, e.g); } if (e.name === 'rescued') add(66, 'rescued', 'Better late than never', e.x, e.y);
       if (e.name === 'crush') add(56, 'fall', 'It\u2019s a long way down', e.x, e.y, e.g);
-      if (e.name === 'road') add(56, 'fall', 'Mind the traffic', e.x, e.y, e.g);
+      if (e.name === 'road') add(56, 'fall', 'Mind the traffic', e.x, e.y, e.g); if (e.name === 'canopy' && (e.g ?? -1) >= 0) add(58, 'chute', 'He came prepared', e.x, e.y, e.g); if (e.name === 'touchdown') add(82, 'touchdown', 'Mind the parked cars', w.hero.x, w.hero.y - 0.8);
       if (e.name === 'shatter') add(50, 'ice', 'Into a hundred pieces', e.x, e.y);
       if (e.name === 'blocked' && (h.field > 0 || h.skin > 0)) add(26, 'blocked', 'Is that all?', e.x, e.y);
       if (e.name === 'scoop') add(38, 'chair', 'Have a seat', e.x, e.y, e.g); if (e.name === 'boo') add(30, 'boo', 'Boo', e.x, e.y, e.g);

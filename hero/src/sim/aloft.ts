@@ -17,12 +17,14 @@ export function crown(l: Level, x: number): { y: number; slope: number; s: Skin 
 /** Feet on the balloon. */
 export function perched(l: Level, x: number, y: number) { const c = crown(l, x); return !!c && Math.abs(c.slope) <= STEEP && Math.abs(y - c.y) < 0.07; }
 /** Too steep to stop on. */
-export const slick = (l: Level, x: number, y: number) => { const c = crown(l, x); return !!c && Math.abs(c.slope) > STEEP && y > c.y - 0.1 && y < c.y + 0.6; };
+export const slick = (l: Level, x: number, y: number) => { const c = crown(l, x); return !!c && Math.abs(c.slope) > STEEP && y > c.y - 0.1 && y < c.y + 0.6 && !decked(l, x, y, c.y); };
+/** There's a deck over that bit, and he's on it. */
+function decked(l: Level, x: number, y: number, top: number) { return l.solids.some((s) => s.k === 'slab' && s.x0 < x && s.x1 > x && s.y0 < top + 0.02 && s.y0 > top - 1.2 && y < s.y0 + 0.1); }
 /** Nothing holding you up but gas. */
-export const springy = (l: Level, x: number, y: number) => { const c = crown(l, x); return !!c && c.slope !== 0 && Math.abs(y - c.y) < 0.12; };
+export const springy = (l: Level, x: number, y: number) => { const c = crown(l, x); return !!c && c.slope !== 0 && Math.abs(y - c.y) < 0.12 && !decked(l, x, y, c.y); };
 /** Coming down on it, or walking along it. True if it'll hold him. Too steep, and he's off down the side. */
 export function lands(l: Level, b: { x: number; y: number; vx: number; vy: number }, x: number, y: number): boolean {
-  const c = crown(l, b.x); if (!c) return false; const o = crown(l, x), on = !!o && Math.abs(y - o.y) < 0.07 && b.vy >= -0.01; if (b.y < c.y && !(on && b.y > c.y - 0.16) ) return false; if (b.y > c.y + 0.55 || y > (o?.y ?? c.y) + 0.55) return false;
+  const c = crown(l, b.x); if (!c) return false; const o = crown(l, x), on = !!o && Math.abs(y - o.y) < 0.07 && b.vy >= -0.01; if (b.y < c.y && !(on && b.y > c.y - 0.16) ) return false; if (b.y > c.y + 0.55 || y > (o?.y ?? c.y) + 0.55) return false; if (decked(l, b.x, b.y, c.y)) return false;
   b.y = c.y; if (Math.abs(c.slope) <= STEEP) return true; const d = Math.sign(c.slope), v = Math.max(3, Math.abs(b.vx), b.vy * 0.6); b.vx = d * Math.min(9, v); b.vy = Math.min(14, Math.abs(c.slope) * v * 0.6); return false;
 }
 /** How far down the street is now. */
@@ -68,11 +70,12 @@ export function drops(w: World, g: Guard): boolean {
 export const wears = (g: Guard) => g.pack === 1 || g.cop;
 function overboard(w: World, by: number) {
   const low = alt(w), edge = Math.min(3, low - 0.3); for (const g of w.guards) {
+    if (g.y > low && g.st !== 'away' && g.gone <= 0) { const v = g.vy; g.y = low; g.vy = Math.min(0, v); if (g.pack === 3 || g.st === 'dead') g.top = low; } // it comes up to meet them
     if (g.y < edge || g.st === 'away' || g.gone > 0 || g.st === 'pinned' || g.st === 'held' || g.st === 'lift' || g.rope || g.pack === 2 || Math.abs(g.x) > 260) continue; if (g.pack === 3 || g.st === 'dead') { if (g.y > low - 0.2) g.x -= by; continue; }
     if (low > 8 && wears(g)) { if (g.vy < 6) continue; g.ice = 0; g.helm = false; if (upright(g)) knockOut(w, g, true, false); if ((g.st as string) === 'dead') continue; g.st = 'ko'; g.pack = 2; g.nap = 0; g.flung = 0; g.slip = -1; g.found = true; g.t = 0; fx(w, 'canopy', g.x, g.y - 1.4, 0, g.id); continue; }
     if (low < 8 && g.y > low - 0.2) { if (upright(g)) knockOut(w, g, false); g.found = true; g.x -= by; continue; } if (g.y > low - 0.4 && upright(g)) kill(w, g, 'crush');
   }
-  for (const q of w.chairs) if (q.y > low - 0.2 && w.hero.seat !== q.id) q.x -= by; for (const q of w.hostages) if (q.y > low - 0.4 && q.st !== 'safe' && q.st !== 'dead') killHostage(w, q);
+  for (const q of w.chairs) if (q.y > low) { q.y = low; q.vy = Math.min(0, q.vy); } for (const q of w.chairs) if (q.y > low - 0.2 && w.hero.seat !== q.id) q.x -= by; for (const q of w.hostages) if (q.y > low - 0.4 && q.st !== 'safe' && q.st !== 'dead') killHostage(w, q);
 }
 /** Once a tick. */
 export function flies(w: World, o: Blimp, dt: number) {
@@ -83,7 +86,7 @@ export function flies(w: World, o: Blimp, dt: number) {
   a.due.forEach((v, i) => { if (v <= 0) return; a.due = a.due.map((q, k) => (k === i ? q - dt : q)); if (a.due[i] > 0) return; const s = o.cells[i].side; a.to = Math.max(-1, Math.min(1, a.to + s * 0.75)); lurch(w, s, 1); });
   a.list += (a.to - a.list) * Math.min(1, dt * 1.5); const n = a.open.filter(Boolean).length, all = n === a.open.length;
   if (!a.down) { const was = a.sunk; if (all && a.due.every((v) => v <= 0)) { if (!a.fall) { a.fall = DT; if (!p.halt) p.halt = DT; a.from = a.sunk; fx(w, 'sinking', h.x, h.y); } a.fall += dt; const k = a.fall / SINK; a.sunk = a.from! + (o.street - LANDED - a.from!) * ease(k); a.to = o.f * -0.25 * (1 - k); if (k >= 1 && !w.ghost) { touchdown(w); return; } } else a.sunk += (n * 3 - a.sunk) * Math.min(1, dt * 0.7); a.vs = dt > 0 ? (a.sunk - was) / dt : 0; } else a.down += dt;
-  for (const g of w.guards) { if (g.stair >= 0 || g.gone > 0 || g.rope || g.st === 'away' || g.st === 'pinned' || g.st === 'held' || g.st === 'lift' || g.float > 0) continue; const c = crown(w.lv, g.x); if (!c || c.slope === 0 || Math.abs(g.y - c.y) > 0.12) continue; const d = Math.sign(c.slope); if (upright(g)) { if (g.st !== 'stun') { stun(g, 1); if (!w.ghost) say(w, g, ['Whoa.', 'No, no, no.', 'Who polishes this?'][g.id % 3]); } g.vx = d * Math.min(7, Math.max(2.4, Math.abs(g.vx) + 6 * dt)); } else if (down(g)) g.vx += d * (Math.abs(c.slope) + 0.45) * 17 * dt; } // it's a balloon: there's nothing to hold on to
+  for (const g of w.guards) { if (g.stair >= 0 || g.gone > 0 || g.rope || g.st === 'away' || g.st === 'pinned' || g.st === 'held' || g.st === 'lift' || g.float > 0) continue; const c = crown(w.lv, g.x); if (!c || c.slope === 0 || Math.abs(g.y - c.y) > 0.12 || decked(w.lv, g.x, g.y, c.y)) continue; const d = Math.sign(c.slope); if (upright(g)) { if (g.st !== 'stun') { stun(g, 1); if (!w.ghost) say(w, g, ['Whoa.', 'No, no, no.', 'Who polishes this?'][g.id % 3]); } g.vx = d * Math.min(7, Math.max(2.4, Math.abs(g.vx) + 6 * dt)); } else if (down(g)) g.vx += d * (Math.abs(c.slope) + 0.45) * 17 * dt; } // it's a balloon: there's nothing to hold on to
   overboard(w, by); if (h.st === 'dead' && h.y > past(w) && !p.left) { p.left = true; } if (p.left || w.over || h.st === 'dead' || h.st === 'fly' || h.y < past(w) || p.crash) return; if (w.ghost) p.off = true; else leapOff(w, false);
 }
 /** They're in the clouds, and that's the last anybody sees of them. */

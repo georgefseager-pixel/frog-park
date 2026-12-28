@@ -30,7 +30,7 @@ export interface Breach { k: 'door' | 'ladder' | 'plank'; side: number; x0: numb
 export interface Siege { who: string; /** What they saw, in a sentence. */ why: string; at: Spot; ways: Breach[]; waves: { way: number; men: number[] }[][]; quiet: number }
 export interface Goal { k: GoalKind; what: string; boss?: number; /** Which villain, and where the other one is if there are two. */ v?: FoeId; two?: number; /** For a Pacifist: from this item on, they're evidence, and finding it all will do instead. */ proof?: number; /** Seconds before it gets there. */ secs?: number }
 /** What there is to know about something that's on its way. */
-export const dueLine = (g: Goal, n: number) => g.what === 'clouds' ? `In the clouds in ${g.secs} seconds. ${['', 'One gas valve', 'Two gas valves', 'Three gas valves'][n]} to open.` : `${g.what[0].toUpperCase() + g.what.slice(1)} in ${g.secs} seconds. ${['', 'One control panel', 'Two control panels', 'Three control panels'][n]} to switch off.`;
+export const dueLine = (g: Goal, n: number) => g.what === 'clouds' ? `${['', 'One gas valve', 'Two gas valves', 'Three gas valves'][n]}. ${g.secs}\u00a0seconds.` : `${g.what[0].toUpperCase() + g.what.slice(1)} in ${g.secs} seconds. ${['', 'One control panel', 'Two control panels', 'Three control panels'][n]} to switch off.`;
 /** What to say about whoever's got it. */
 export const parcelLine = (what: string) => `One of them has the ${what}.`;
 /** What else there is to know before you go: the police are coming to one of these, and he'll be going from the other. */

@@ -70,7 +70,7 @@ export function police(w: World) {
   if (c.eta > 0 && (c.eta -= DT) <= 0) {
     if (w.lv.police!.air && overhead(w, road ? c.ax : w.lv.police!.x, road ? 3 : 5)) { c.eta = 0.5; return; } // not with a tunnel coming
     c.eta = 0; c.in = true; const l = road ? posts(w.lv).map((q) => ({ ...q, x: c.ax, y: c.ay })) : posts(w.lv), y = l[0].y, mine = w.guards.filter((g) => g.cop);
-    if (!c.here) { c.here = true; mine.forEach((g, i) => { if (g.st === 'away') Object.assign(g, { st: 'search', x: l[0].x, y, px: l[0].x, py: y, top: y, f: l[i].f }); if (w.lv.police!.air) { g.rope = true; g.drop = y; g.y = g.py = g.top = y + HOVER + 0.6 - i * 2.6; } }); if (w.lv.police!.air) fx(w, 'ropes', l[0].x, y + HOVER); }
+    if (!c.here) { c.here = true; mine.forEach((g, i) => { if (g.st === 'away') Object.assign(g, { st: 'search', x: l[0].x, y, px: l[0].x, py: y, top: y, f: l[i].f, ...(craft(w.lv) ? { lx: w.hero.x, ly: w.hero.y } : {}) }); if (w.lv.police!.air) { g.rope = true; g.drop = y; g.y = g.py = g.top = y + HOVER + 0.6 - i * 2.6; } }); if (w.lv.police!.air) fx(w, 'ropes', l[0].x, y + HOVER); }
     mine.forEach((g, i) => { g.delay = i * 0.55; }); if (mine.some(upright)) { fx(w, 'siren', l[0].x, 0); noise(w, l[0].x, 0, w.cleared ? 4 : 16, 'siren', mine[0].id); }
   }
   c.cuff = clamp(c.cuff + (c.touch ? DT / T.cuff : -DT * 2), 0, 1); c.touch = false;

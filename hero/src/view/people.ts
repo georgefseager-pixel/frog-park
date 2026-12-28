@@ -343,7 +343,7 @@ const IN: Record<string, string[]> = {
   flats: ['curlers', 'student', 'pyjamas', 'granny'], bank: ['teller', 'banker', 'shopper', 'clerk'], depot: ['packer', 'clerk', 'docker', 'manager'], tower: ['office', 'manager', 'it', 'clerk'], house: ['butler', 'lady', 'chef', 'granny'],
   museum: ['guide', 'tourist', 'professor', 'student'], club: ['barman', 'dancer', 'dj', 'lady'], hospital: ['nurse', 'patient', 'doctor', 'pyjamas'], train: ['conductor', 'commuter', 'granny', 'student'], site: ['builder', 'architect', 'builder', 'manager'],
   docks: ['fisher', 'docker', 'packer', 'fisher'], fair: ['clown', 'vendor', 'strongman', 'dancer'], road: ['commuter', 'student', 'granny', 'tourist'], lord: ['pyjamas', 'granny', 'student', 'curlers'],
-  zoo: ['keeper', 'tourist', 'mascot', 'vendor'],
+  zoo: ['keeper', 'tourist', 'mascot', 'vendor'], blimp: ['lady', 'professor', 'tourist', 'chef'],
   theatre: ['usher', 'ballerina', 'dresser', 'understudy'], panto: ['dame', 'hero2'], opera: ['soprano', 'tenor'], mystery: ['detective', 'maid', 'colonel'], tragedy: ['dane', 'king'], fiddle: ['barman'],
 };
 const some = ['office', 'shopper', 'student', 'commuter', 'granny', 'teller'];
