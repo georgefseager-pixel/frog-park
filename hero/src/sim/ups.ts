@@ -236,7 +236,7 @@ export const UPS: Record<string, Up> = {
   'x.serve': { p: 'coin', and: 'pan', name: 'New balls, please', does: 'You serve your coins with the frying pan. A man who doesn\u2019t see it coming is out cold.' },
   'x.derby': { p: 'box', and: 'chair', name: 'Soapbox derby', does: 'Your box has wheels. Nobody minds a box going past.' },
   'x.goat': { p: 'rocket', and: 'herd', name: 'Goat launcher', does: 'There\u2019s a goat in every rocket.' },
-  'x.jockey': { p: 'herd', and: 'ape', name: 'Jockey', does: 'There\u2019s a monkey on the goat. When the goat hits a man, it jumps on the next one.' },
+  'x.jockey': { p: 'herd', and: 'ape', name: 'Jockey', does: 'There\u2019s a monkey on the goat. When the goat hits a man, the monkey jumps on the next one.' },
   'x.fair': { p: 'abduct', and: 'herd', name: 'Fair exchange', does: 'The light takes a man and leaves a goat.' },
   'x.nado': { p: 'huff', and: 'shark', name: 'Weather warning', does: 'Blow, and there\u2019s a shark in the wind.', lethal: 'Lethal' },
   'x.deep': { p: 'wet', and: 'shark', name: 'Deep end', does: 'There\u2019s a shark in your wet floors.', lethal: 'Lethal' },
