@@ -60,7 +60,7 @@ function lurch(w: World, side: number, hard: number) {
 /** It's down. The ground's where it ought to be. */
 function touchdown(w: World) {
   const a = w.air!, o = w.lv.out!, s = LANDED - o.blimp!.street; a.down = DT; a.vs = 0; w.lv = { ...w.lv, deep: LANDED, solids: w.lv.solids.map((q) => (q.k === 'ground' ? { ...q, y0: q.y0 + s, y1: q.y1 + s } : q)), out: { ...o, blimp: { ...o.blimp!, street: LANDED } } }; a.sunk = 0; a.to = 0;
-  for (const b of [w.hero, ...w.guards, ...w.hostages, ...w.chairs]) if (b.y > LANDED) { b.y += Math.max(LANDED - b.y, s); b.py = b.y; } fx(w, 'touchdown', (w.lv.building.x0 + w.lv.building.x1) / 2, LANDED); lurch(w, 0, 0); noise(w, w.hero.x, w.hero.y, 30, 'thud');
+  for (const b of [w.hero, ...w.guards, ...w.hostages, ...w.chairs, ...w.goats]) if (b.y > LANDED) { b.y += Math.max(LANDED - b.y, s); b.py = b.y; } fx(w, 'touchdown', (w.lv.building.x0 + w.lv.building.x1) / 2, LANDED); lurch(w, 0, 0); noise(w, w.hero.x, w.hero.y, 30, 'thud');
 }
 /** Off the side. Anybody who works outside wears a parachute, and it doesn't need him awake. */
 export function drops(w: World, g: Guard): boolean {

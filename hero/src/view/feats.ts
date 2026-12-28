@@ -4,6 +4,7 @@ import type { Fin } from '../sim/beasts';
 import { has, type World } from '../sim/sim';
 import { T } from '../sim/tuning';
 import type { Thing } from '../sim/wreck';
+import { drawApe } from './beasts4';
 import { drawFigure, pose, type Pose } from './figure';
 import type { Lent } from './pairs';
 import { S } from './scale';
@@ -15,7 +16,7 @@ export type FeatView =
   | { k: 'jolt'; x: number; y: number; lamps: Thing[]; q: { q: Thing; men: { id: number; x: number; y: number }[] } | null }
   | { k: 'fin'; x: number; y: number; q: { x: number; y: number; x0: number; x1: number } | null }
   | { k: 'strand'; x: number; y: number; q: { x: number; y0: number; y1: number } | null; men?: number[] }
-  | { k: 'trail'; id: number; x: number; y: number; pts: [number, number][]; what: 'bees' | 'wolf'; men?: number[] }
+  | { k: 'trail'; id: number; x: number; y: number; pts: [number, number][]; what: 'bees' | 'wolf' | 'ape'; men?: number[] }
   | { k: 'lamp'; id: number; x: number; y: number; men?: number[] }
   | { k: 'drop'; x: number; y: number; q: { x: number; y: number; out: number[]; dead: number[] } | null }
   | { k: 'trade'; g: number; q: number; x: number; y: number; hosts: number[]; men?: number[] };
@@ -58,14 +59,16 @@ export function wire(g: Graphics, x: number, y: number, x2: number, y2: number, 
 export function windswept(t: number, id: number): Pose { const z = Math.sin(t * 23 + id) * 0.03, u = Math.sin(t * 9 + id) * 0.06; return pose({ hip: [-0.1, 0.72], neck: [0.2, 1.17 + z * 0.3], head: [0.34, 1.29 + z], hl: [0.6, 1.36 + z], hr: [0.54, 1.2 - z], fl: [-0.46 + u, 0], fr: [0.16 + u * 0.6, 0.0], tl: 0.35, tr: 0.35 }); }
 /** Hanging on to the frame, and flying from it like washing. */
 export function washing(t: number, id: number): Pose { const z = Math.sin(t * 17 + id) * 0.07, y = Math.sin(t * 13 + id) * 0.05; return pose({ hip: [-0.92, 1.18 + y], neck: [-0.44, 1.26], head: [-0.27, 1.38 + z * 0.2], hl: [0.06, 1.44], hr: [0.08, 1.14], fl: [-1.6, 1.1 + z], fr: [-1.52, 1.32 - z], tl: 1.4, tr: 1.4 }); }
+/** Something's got its hands over his eyes. One of his is trying to get them off, and the other's feeling for the wall. */
+export function blindfold(t: number, ph: number, v: number): Pose { const k = soft(v / 1.2), z = Math.sin(t * 15) * 0.03, s = Math.sin(t * 3.7) * 0.07, u = Math.sin(ph) * 0.3 * k, a = Math.max(0, Math.cos(ph)) * 0.12 * k, b = Math.max(0, -Math.cos(ph)) * 0.12 * k; return pose({ hip: [-0.06 + s * 0.5, 0.83], neck: [-0.02 + s, 1.34], head: [0.03 + s * 1.2, 1.52], hl: [0.08 + s + z, 1.62 + z], hr: [0.56 + Math.sin(t * 5.3) * 0.07, 1.26 + Math.sin(t * 4.1) * 0.18], fl: [-0.19 - u, b], fr: [0.17 + u, a] }); }
 /** On your knees with your hands behind your back, and keeping your head down. */
 export const captive = (t: number): Pose => { const z = Math.sin(t * 2.1) * 0.006; return pose({ hip: [-0.06, 0.53], neck: [0.02, 1.03 + z], head: [0.12, 1.17 + z], hl: [-0.24, 0.6], hr: [-0.22, 0.56], fl: [-0.5, 0], fr: [-0.46, 0], tl: -1.1, tr: -1.1 }); };
 /** Nothing holding you down. */
 export const weightless = (t: number, vx: number, vy: number): Pose => { const v = Math.min(1, Math.hypot(vx, vy) / 5), z = Math.sin(t * 2.2) * 0.06, y = Math.cos(t * 1.7) * 0.05; return pose({ rot: Math.sin(t * 0.9) * 0.16 * (1 - v) + v * 0.95, hip: [-0.05, 0.88], neck: [0.03, 1.4], head: [0.08, 1.6], hl: [-0.42 - z, 1.3 + y - v * 0.5], hr: [0.3 + v * 0.1, 1.52 + z + v * 0.3], fl: [-0.3, 0.2 + z], fr: [0.16, 0.24 - z] }); };
 
 export class Feats {
-  private ways = new Map<string, number>(); private out = 0; private puff = 0; private dir = 1; private last: Fin | null = null;
-  reset() { this.ways.clear(); this.out = this.puff = 0; this.last = null; }
+  private ways = new Map<string, number>(); private out = 0; private puff = 0; private dir = 1; private last: Fin | null = null; private pets = new Map<object | number, [number, number, number]>();
+  reset() { this.ways.clear(); this.out = this.puff = 0; this.last = null; this.pets.clear(); }
 
   event(w: World, n: string, x: number, y: number, v: number, o: Lent) {
     const { F } = o; switch (n) {
@@ -96,9 +99,17 @@ export class Feats {
   }
   /** In front of the men. */
   front(g: Graphics, w: World, dt: number, t: number) {
+    this.apes(g, w, dt, t);
     const k = w.k, q = k.fin; for (const o of k.webs) if (o.pull > 0 || w.guards.some((e) => e.web > 0 && Math.abs(e.x - o.x) < 0.5)) web(g, o, 1, t, 1, 0.45);
     if (q) this.last = { ...q }; const hid = !q || q.busy > 0, f = q ?? this.last; this.out = clamp(this.out + (hid ? -dt * 6 : dt * 3.2), 0, 1); if (f && this.out > 0) { const go = clamp((Math.abs(f.v) - 1.6) / 5, 0, 1); this.dir += (f.f - this.dir) * (1 - Math.exp(-dt * 14)); fin(g, f.x, f.y, this.dir < 0 ? -1 : 1, soft(this.out) * (0.62 + go * 0.38), go, t); } if (!q && this.out <= 0) this.last = null;
     for (const b of k.bees) { const [x2, y2] = b.pts[0] ?? [b.x, b.y], m = Math.hypot(x2 - b.x, y2 - b.y) || 1, k2 = Math.min(1, b.t * 3); for (let i = 1; i < 7; i++) g.circle((b.x - ((x2 - b.x) / m) * i * 0.2 + Math.sin(t * 20 + i * 2) * 0.05) * S, (b.y - ((y2 - b.y) / m) * i * 0.2 + Math.cos(t * 17 + i) * 0.05) * S, 3.2 - i * 0.35).fill({ color: i % 2 ? 0xffc62e : 0x2a1c08, alpha: 0.7 - i * 0.09 }); swarm(g, b.x, b.y, t, Math.round(5 + k2 * 11), 0.2 + k2 * 0.22, ((x2 - b.x) / m) * 5); }
+  }
+  /** On its way there, or on its way back. It runs where there's something to run on. */
+  apes(g: Graphics, w: World, dt: number, t: number) {
+    if (!w.k.apes.length) { if (this.pets.size) this.pets.clear(); return; } w.k.apes.forEach((q, i) => {
+      if (q.st === 'on') { this.pets.set(i, [q.x, q.y + 0.2, 0]); return; } const m = q.st === 'go' ? w.guards[q.id] : null, far = m ? Math.hypot(m.x - q.x, m.y - 1.2 - q.y) : 9, fl = floorOf(w, q.x, q.y - 0.2), run = fl - q.y < 1.75 && far > 1.9, y = run ? fl : q.y + 0.35, was = this.pets.get(i) ?? [q.x, y, 0], jump = Math.hypot(q.x - was[0], q.y - was[1]) > 3.5, k = 1 - Math.exp(-dt * 16), p: [number, number, number] = jump ? [q.x, y, 0] : [lerp(was[0], q.x, 1 - Math.exp(-dt * 40)), lerp(was[1], y, k), 0];
+      this.pets.set(i, p); drawApe(g, p[0], p[1], q.f, t, run && Math.abs(p[1] - fl) < 0.22 ? 'run' : 'leap', S, q.gun ? (h, a, f) => gun(g, h, a, f, q.gun === 'shot' || q.gun === 'snipe') : null, q.id, 0);
+    });
   }
   /** All that breath has to go somewhere. */
   gusts(w: World, dt: number, blow: (q: Wind) => void) {
@@ -115,8 +126,8 @@ export class Feats {
       for (const m of c.q.men) { const e = men[m.id]; if (m.x !== q.x || Math.abs(m.y - q.y0 - 0.5) > 0.1) line([[m.x, m.y], [e.x, e.y - 1]], VOLT, 0.9, 4); ring(e, VOLT); }
     } else if (c.k === 'strand') { const q = c.q; if (!q) { if (!Number.isNaN(c.x)) { line([[hx, hy], [c.x, c.y]], RED); no(c.x, c.y); } return; } line([[hx, hy], [q.x, clamp(c.y, q.y0 + 0.3, q.y1 - 0.3)]], SILK); web(g, q, 1, t, 0, 0.85); g.moveTo((q.x - 0.5) * S, q.y1 * S).lineTo((q.x + 0.5) * S, q.y1 * S).moveTo((q.x - 0.5) * S, q.y0 * S).lineTo((q.x + 0.5) * S, q.y0 * S).stroke({ width: 5, color: OK, cap: 'round' });
     } else if (c.k === 'trail') {
-      const e = men[c.id]; if (!e || !c.pts.length) { if (!Number.isNaN(c.x)) g.circle(c.x * S, c.y * S, 7).stroke({ width: 3, color: 0xffffff, alpha: 0.6 }); return; } const col = c.what === 'bees' ? 0xffc62e : 0xe6ecf8; let d = c.what === 'bees' ? 0 : 0.5, n = 0; const gap = c.what === 'bees' ? 0.4 : 0.62;
-      for (let i = 1; i < c.pts.length; i++) { const [x, y] = c.pts[i - 1], dx = c.pts[i][0] - x, dy = c.pts[i][1] - y, L = Math.hypot(dx, dy); if (L < 0.01) continue; for (; d < L; d += gap) { const X = x + (dx / L) * d, Y = y + (dy / L) * d, z = 0.6 + 0.4 * Math.sin(t * 9 - n * 0.7); if (c.what === 'bees') g.circle(X * S, (Y + Math.sin(n * 1.3 + t * 7) * 0.05) * S, 4.6).fill({ color: n % 2 ? col : 0x2a1c08, alpha: 0.95 }); else paw(g, X, Y - 0.04 + (n % 2) * 0.08, Math.atan2(dy, dx), col, z); n++; } d -= L; } ring(e, c.what === 'bees' ? 0xffc62e : 0xe6ecf8);
+      const e = men[c.id]; if (!e || !c.pts.length) { if (!Number.isNaN(c.x)) g.circle(c.x * S, c.y * S, 7).stroke({ width: 3, color: 0xffffff, alpha: 0.6 }); return; } const col = c.what === 'bees' ? 0xffc62e : c.what === 'ape' ? 0xeac39a : 0xe6ecf8; let d = c.what === 'wolf' ? 0.5 : 0, n = 0; const gap = c.what === 'bees' ? 0.4 : c.what === 'ape' ? 0.85 : 0.62;
+      for (let i = 1; i < c.pts.length; i++) { const [x, y] = c.pts[i - 1], dx = c.pts[i][0] - x, dy = c.pts[i][1] - y, L = Math.hypot(dx, dy); if (L < 0.01) continue; for (; d < L; d += gap) { const X = x + (dx / L) * d, Y = y + (dy / L) * d, z = 0.6 + 0.4 * Math.sin(t * 9 - n * 0.7); if (c.what === 'bees') g.circle(X * S, (Y + Math.sin(n * 1.3 + t * 7) * 0.05) * S, 4.6).fill({ color: n % 2 ? col : 0x2a1c08, alpha: 0.95 }); else if (c.what === 'ape') { const u = ((t * 1.6) % 1) * gap, A = X + (dx / L) * u, B = Y + (dy / L) * u; g.moveTo((A - 0.26) * S, (B + 0.12) * S).quadraticCurveTo(A * S, (B - 0.3) * S, (A + 0.26) * S, (B + 0.12) * S).stroke({ width: 8, color: 0x3a2418, alpha: z, cap: 'round' }).stroke({ width: 4, color: col, cap: 'round' }); } else paw(g, X, Y - 0.04 + (n % 2) * 0.08, Math.atan2(dy, dx), col, z); n++; } d -= L; } ring(e, col);
     } else if (c.k === 'fin') {
       if (!c.q) { line([[hx, hy], [c.x, c.y]], RED); return void no(c.x, c.y); } const { x, y, x0, x1 } = c.q; line([[hx, hy], [x, y - 0.4]], 0x8fd0ff); g.rect(x0 * S, (y - 0.1) * S, (x1 - x0) * S, 0.17 * S).fill({ color: 0x3f8fc4, alpha: 0.5 }); for (let u = x0 + ((t * 0.5) % 1) * 0.8; u < x1; u += 0.8) g.moveTo(u * S, (y - 0.02) * S).quadraticCurveTo((u + 0.2) * S, (y - 0.09) * S, (u + 0.4) * S, (y - 0.02) * S); g.stroke({ width: 3, color: 0xd9f4ff, alpha: 0.85, cap: 'round' }); fin(g, x, y, x < h.x ? -1 : 1, 1, 0.3, t, 0.95);
     } else if (c.k === 'lamp') {
@@ -131,6 +142,7 @@ export class Feats {
 }
 const key = (x: number) => x.toFixed(2);
 /** What's under there. */
+const gun = (g: Graphics, h: [number, number], a: number, f: number, long: boolean) => { const c = Math.cos(a) * f, s = Math.sin(a), L = long ? 0.5 : 0.2; g.moveTo(h[0], h[1]).lineTo(h[0] + c * L * S, h[1] + s * L * S).stroke({ width: 0.07 * S, color: 0x23283a, cap: 'round' }).moveTo(h[0], h[1]).lineTo(h[0] - c * 0.03 * S, h[1] + 0.1 * S).stroke({ width: 0.06 * S, color: 0x23283a, cap: 'round' }); };
 function floorOf(w: World, x: number, y: number): number { let best = y + 9; for (const s of w.lv.solids) if (x > s.x0 && x < s.x1 && s.y0 > y && s.y0 < best) best = s.y0; return best; }
 /** From wherever they're parked. */
 function shaft(g: Graphics, w: World, x: number, y: number, k: number, col = BEAM) { const top = (w.lv.building.y0 - 14) * S, X = x * S, Y = y * S; g.poly([X - 0.3 * S, top, X + 0.3 * S, top, X + 0.75 * S, Y, X - 0.75 * S, Y]).fill({ color: col, alpha: 0.3 * k }).poly([X - 0.14 * S, top, X + 0.14 * S, top, X + 0.36 * S, Y, X - 0.36 * S, Y]).fill({ color: 0xffffff, alpha: 0.25 * k }).ellipse(X, Y, 0.75 * S, 0.11 * S).fill({ color: 0xffffff, alpha: 0.6 * k }); }

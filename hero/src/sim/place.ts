@@ -129,7 +129,7 @@ function chute(w: World, q: Hostage, f: number, low: number) {
   q.vy = open ? toward(q.vy, FLOAT, 16 * DT) : q.vy + T.gravity * DT; q.vx = toward(q.vx, open ? -f * Math.max(1.6, going(w) * 0.8) : q.vx, 5 * DT); q.x += q.vx * DT; q.y = Math.min(low, q.y + (q.vy - (w.air?.vs ?? 0)) * DT); // it's walking away from them
 }
 /** The hard shoulder: this side of everything on the road. */
-const VERGE = TAR + 0.85;
+export const VERGE = TAR + 0.85;
 /** Where they get off: the back of whatever they're on, or as near as they can get to it. */
 export const alight = (w: World, x: number) => (w.lv.out?.road ? { x: rigAt(w.lv, x).x0 + 0.5, y: 0 } : w.lv.safe);
 /** Out past the back of it all, with nothing coming up behind. Not in front of it, and not in between. */
@@ -156,14 +156,15 @@ function aboard(w: World, on: (b: { x: number; y: number }) => readonly [number,
   const h = w.hero, go = (b: { x: number; y: number }) => { const d = on(b); if (d) { b.x += d[0]; b.y += d[1]; } return b; };
   for (const q of team(w)) if (on(q)) { q.path = q.path.map((o) => (on(o) ? (go({ ...o }) as typeof o) : o)); /* new ones: whoever's looking ahead has hold of the old ones */ go(q); }
   if (w.tail) { const q = w.tail; q.path = q.path.map((o, i) => (i >= q.i && on(o) ? (go({ ...o }) as typeof o) : o)); go(q); }
-  for (const q of w.goats) if (h.mount !== q.id) go(q); for (const q of w.chairs) if (h.seat !== q.id) go(q); w.wet.forEach(go); w.snares.forEach(go); if (w.mark) go(w.mark); if (w.decoy) go(w.decoy);
+  for (const q of w.goats) if (h.mount !== q.id) go(q); for (const q of w.chairs) if (h.seat !== q.id) go(q); w.wet.forEach(go); w.snares.forEach(go); if (w.mark) go(w.mark); if (w.decoy) go(w.decoy); w.mugs.forEach(go); w.traps.forEach(go);
+  if (w.k.tramps.some(on)) w.k.tramps = w.k.tramps.map((q) => go({ ...q }) as typeof q); if (w.k.gates.some(on)) w.k.gates = w.k.gates.map((q) => go({ ...q }) as typeof q);
   if (w.charge) { const d = on({ x: w.charge.x, y: w.charge.y + 0.1 }); if (d) w.charge = { ...w.charge, x: w.charge.x + d[0], y: w.charge.y + d[1] }; }
 }
 function motorway(w: World, r: Road, dt: number): Solid[] {
   const p = w.place!, h = w.hero, on = p.sw ? -1 : holding(w, h.x), was = p.t - (p.go ? dt : 0), l = traffic(r, p.t), by = r.cars.map((c) => rearOf(c, p.t) - rearOf(c, was));
   const clip = (b: { x: number; y: number }, tall: number) => { for (const s of l) if (b.x + HW > s.x0 && b.x - HW < s.x1 && b.y > s.y0 + 0.12 && b.y - tall < s.y1) { const left = Math.abs(b.x + HW - s.x0) < Math.abs(b.x - HW - s.x1), X = left ? s.x0 - HW : s.x1 + HW; if (Math.abs(X - b.x) < 0.6) b.x = X; } }; // it runs into you
   const rider = (b: { x: number; y: number }) => w.cars.find((s) => Math.abs(b.y - s.y0) < 0.1 && b.x > s.x0 - HW && b.x < s.x1 + HW)?.n ?? -1;
-  for (const g of w.guards) if (g.y < TAR - 0.1 && g.st !== 'away' && !g.rope) { const n = rider(g); if (n >= 0) g.x += by[n]; } aboard(w, (b) => { const n = rider(b); return n >= 0 && by[n] ? [by[n], 0] : null; }); for (const q of w.chairs) { if (q.y > TAR - 0.15) q.x -= ROAD * dt; if (w.hero.seat !== q.id) clip(q, 0.95); }
+  for (const g of w.guards) if (g.y < TAR - 0.1 && g.st !== 'away' && !g.rope) { const n = rider(g); if (n >= 0) g.x += by[n]; } aboard(w, (b) => { const n = rider(b); return n >= 0 && by[n] ? [by[n], 0] : null; }); for (const q of w.chairs) { if (q.y > TAR - 0.15) q.x -= ROAD * dt; else if (w.hero.seat !== q.id) clip(q, 0.95); }
   if (on >= 0) { const d = by[on]; h.x += d; h.mx0 += d; h.mx1 += d; p.rv = d / DT; } else if (p.ride >= 0 && h.st === 'air') h.vx += p.rv; // you leave with whatever it was doing
   if (on < 0 && !p.sw && !p.left && h.st !== 'dead') clip(h, h.h);
   p.ride = on; if (!w.ghost && p.go) r.cars.forEach((c, i) => { const m = mood(c, p.t); if (m && !mood(c, was) && Math.abs(rearOf(c, p.t) + c.L / 2 - h.x) < 16) fx(w, m < 0 ? 'brakes' : 'revs', rearOf(c, p.t) + (m < 0 ? 0 : c.L), 0.4, i); }); return l;
@@ -251,6 +252,10 @@ export const bouncy = (w: World, x: number, y: number) => springy(w.lv, x, y) ||
 const TURN = 46;
 export function cars(lv: Level, spin: number): Solid[] { const q = lv.out?.wheel; return !q ? [] : Array.from({ length: q.n }, (_, i) => { const a = spin + (i / q.n) * Math.PI * 2, x = q.x + Math.cos(a) * q.r, y = q.y + Math.sin(a) * q.r; return { k: 'car' as const, x0: x - 1.05, x1: x + 1.05, y0: y, y1: y + 0.28 }; }); }
 // ---------------------------------------------------------------- all of it, once a tick
+function leaves(w: World, dt: number) { // whatever else has come off it, and nobody's coming back for
+  const by = heading(w.lv) * going(w) * dt, low = ground(w), off = (q: { y: number }) => q.y > low - 0.15; for (const q of w.goats) if (q.st !== 'off' && w.hero.mount !== q.id && off(q)) { q.x -= by; if (q.y > low) { q.y = low; q.vy = Math.min(0, q.vy); } }
+  for (const p of team(w)) if (p.st === 'dead' && off(p)) { p.x -= by; if (w.air) p.y = Math.min(p.y, low); } if (w.k.tramps.some(off)) w.k.tramps = w.k.tramps.map((q) => (off(q) ? { ...q, x: q.x - by, y: Math.min(q.y, low) } : q)).filter((q) => q.x > w.lv.bounds.x0 - 60 && q.x < w.lv.bounds.x1 + 60);
+}
 export function stirs(w: World, moved = true) {
   const p = w.place, o = w.lv.out, h = w.hero; if (!p || !o) return; const dt = h.haste > 0 ? DT / T.speedSlow : DT; p.go ||= moved; if (p.go || !(o.rail || o.road)) p.t += dt; const now: Solid[] = [];
   if (o.wheel) {
@@ -262,5 +267,5 @@ export function stirs(w: World, moved = true) {
     if (p.ice.length) { p.ice = p.ice.map((q) => ({ ...q, t: q.t - dt })).filter((q) => q.t > 0); for (const q of p.ice) now.push({ k: 'load', x0: q.x0, x1: q.x1, y0: o.sea - 0.1, y1: o.sea + 0.25 }); }
     if (h.haste > 0 && open(w, h.x) && h.y < o.sea + 0.1) now.push({ k: 'car', x0: h.x - 1.2, x1: h.x + 1.2, y0: o.sea - 0.08, y1: o.sea + 0.2 }); // too quick to sink
   }
-  if (o.road) now.push(...motorway(w, o.road, dt)); w.cars = now; if (o.rail) train(w, dt); if (o.road) onRoad(w, o.road, dt); if (o.mech) walks(w, o.mech, dt); if (o.blimp) flies(w, o.blimp, dt);
+  if (o.road) now.push(...motorway(w, o.road, dt)); w.cars = now; if (o.rail) train(w, dt); if (o.road) onRoad(w, o.road, dt); if (o.mech) walks(w, o.mech, dt); if (o.blimp) flies(w, o.blimp, dt); if (moving(w.lv)) leaves(w, dt);
 }

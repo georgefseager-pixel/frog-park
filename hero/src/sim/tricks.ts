@@ -1,5 +1,5 @@
 import { meant } from './feats';
-import { goat } from './goat';
+import { goat, loose } from './goat';
 import { pair } from './pairs';
 import { T } from './tuning';
 import { beamUp, canCast, clear, cloneWorld, cutFloor, down, DT, fair, free, fx, goTo, has, knockOut, launch, mindAt, noise, odd, reach, say, sleep, spanOf, steel, step, stun, under, upright, type Guard, type Hostage, type World } from './sim';
@@ -26,7 +26,7 @@ export const skyward = (w: World, g: Guard) => { const h = w.hero; return g.stai
 export function abduct(w: World, g: Guard) {
   const h = w.hero, s = over(w, g.x, g.y).length ? roof(w, g) : null; if (s) { cutFloor(w, s, g.x - 0.95, g.x + 0.95); fx(w, 'skylight', g.x, s.y0, 0.95); noise(w, g.x, g.y - 3, 8, 'smash'); }
   h.wait.abduct = T.abductWait; h.tool = 'abduct'; fx(w, 'abduct', g.x, g.y - 1, 0, g.id); noise(w, h.x, h.y, 2, 'click'); const x = g.x, y = g.y, f = g.f; beamUp(g); w.k.beam = { id: g.id, t: T.abductTime };
-  if (has(w, 'x.fair') && !w.goats.some((q) => q.st !== 'lie')) { w.goats = [...w.goats, goat(w.tick * 2 + 1, x, y - 0.1, f)]; pair(w, 'x.fair', x, y - 0.6); }
+  if (has(w, 'x.fair') && !loose(w)) { w.goats = [...w.goats, goat(w.tick * 2 + 1, x, y - 0.1, f)]; pair(w, 'x.fair', x, y - 0.6); }
 }
 /** Where the light would put him: the first thing under the sky there, whatever that is, and properly on it. */
 export function setDown(w: World, dx: number): { x: number; y: number; on: number } | null {

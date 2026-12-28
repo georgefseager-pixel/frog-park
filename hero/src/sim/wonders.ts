@@ -5,7 +5,7 @@ import { perform, point, stepFamous } from './famous';
 import { stepChats } from './chat';
 import { puff } from './feats';
 import { aimed, work } from './extras';
-import { goat } from './goat';
+import { goat, loose } from './goat';
 import { segBox } from './geom';
 import { deep, opened, pair, sharknado } from './pairs';
 import { balloon, harpoon, lumber, shunt, stepSpoils } from './spoils';
@@ -32,8 +32,8 @@ export function wonder(w: World, k: PowerId) {
   if (k === 'box') { if (h.st !== 'ground' || h.giant > 0 || h.tiny > 0 || h.haste > 0 || !under(w, h.x, h.y) || !free(w, h.x, h.y - 0.01, 1)) return nope(w); halt(h); h.pan = 0; h.box = true; h.wait.box = 0.5; h.vx = 0; h.gun = false; h.guise = h.hid = 0; h.tool = null; fx(w, k, h.x, h.y - 0.5, h.f); return; }
   if (k === 'wet') { if (!under(w, h.x, h.y) || w.wet.some((q) => Math.abs(q.y - h.y) < 0.3 && Math.abs(q.x - h.x) < 1.2)) return nope(w); h.wait.wet = 0.6; w.wet = [...w.wet, { x: h.x, y: h.y, n: has(w, 'wet.mop') ? 99 : 3 }]; fx(w, k, h.x, h.y - 0.3); return; }
   if (k === 'huff') { const up = !under(w, h.x, h.y); if (w.k.gale || (up && !(has(w, 'x.thrust') && (h.st === 'air' || h.st === 'fly'))) || (!up && h.st !== 'ground')) return nope(w); h.wait.huff = 1; if (!up) h.vx = 0; puff(w, up); if (has(w, 'x.nado')) for (const f of w.k.gale!.ways) sharknado(w, f); if (up) { const both = has(w, 'huff.both'); toAir(h); h.vx = both ? h.vx * 0.5 : -h.f * 11; h.vy = both ? -9.5 : -5; h.leapt = true; pair(w, 'x.thrust', h.x, h.y - 0.9); } return; }
-  if (!under(w, h.x, h.y) || w.goats.some((q) => q.st !== 'lie')) return nope(w); h.wait.herd = 1; fx(w, k, h.x + h.f, h.y - 0.6, h.f);
-  for (const f of has(w, 'herd.up') ? [h.f, -h.f] : [h.f]) { const x = [0.9, 0.4, 0].map((d) => h.x + f * d).find((q) => free(w, q, h.y - 0.02, 0.95) && under(w, q, h.y)) ?? h.x; w.goats = [...w.goats, goat(w.tick * 2 + (f > 0 ? 1 : 0), x, h.y - 0.05, f)]; }
+  if (!under(w, h.x, h.y) || loose(w)) return nope(w); h.wait.herd = 1; fx(w, k, h.x + h.f, h.y - 0.6, h.f);
+  for (const f of has(w, 'herd.up') ? [h.f, -h.f] : [h.f]) { const x = [0.9, 0.4, 0].map((d) => h.x + f * d).find((q) => free(w, q, h.y - 0.02, 0.95) && under(w, q, h.y)) ?? h.x; w.goats = [...w.goats, { ...goat(w.tick * 2 + (f > 0 ? 1 : 0), x, h.y - 0.05, f), rider: has(w, 'x.jockey') }]; }
 }
 /** Who it hits on the way round, and in what order. */
 export function rangMen(w: World, dx: number, dy: number) {

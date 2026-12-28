@@ -204,7 +204,7 @@ function stepGale(w: World) {
 
 // ---------------------------------------------------------------- what there is to point at
 
-const MEN: PowerId[] = ['mind', 'hex', 'swap', 'abduct', 'link', 'sink', 'bees', 'wolf', 'talk', 'lunge'];
+const MEN: PowerId[] = ['mind', 'hex', 'swap', 'abduct', 'link', 'sink', 'bees', 'ape', 'wolf', 'talk', 'lunge'];
 /** Is there anything here for it to do? */
 export function apt(w: World, k: PowerId): boolean {
   if (k === 'volt') return wiring(w).length > 0 || soaked(w).length > 0 || (has(w, 'x.safety') && w.wet.length > 0) || closeBy(w, 'volt').length > 0;

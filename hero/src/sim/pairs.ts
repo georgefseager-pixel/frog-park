@@ -1,7 +1,7 @@
 import { nightfall, armed, blow, breakPane, clean, clear, clearShot, cutFloor, disarm, down, fair, floored, footing, free, fx, goTo, gripped, halt, has, kill, knockOut, latch, launch, lightAt, meltdown, more, move, noise, odd, offFlight, openDoor, pierce, prey, ram, reach, roomAt, say, sleep, stick, stun, surprise, swarm, toAir, under, upright, using, willing, type Guard, type Hero, type Shot, type World } from './sim';
 import { hoisted } from './show';
 import { nookOf, roomy } from './famous';
-import { goat } from './goat';
+import { goat, loose as atLarge } from './goat';
 import { away } from './stow';
 import { clamp, segBox } from './geom';
 import { hurl } from './feats';
@@ -119,7 +119,7 @@ export function howl(w: World, l: Guard[]) {
   if (has(w, 'x.call') && kennel(w)) { const p = w.guards.filter((g) => fair(w, g) && g.st !== 'yield' && tracked(w, g)).sort((a, b) => trek(w, h.x, h.y, a.x, a.y) - trek(w, h.x, h.y, b.x, b.y))[0]; if (p) { unleash(w, p); pair(w, 'x.call', h.x, h.y - 1.5); } }
 }
 /** The wolf's got a friend. It's after somebody else. */
-export function flock(w: World, x: number, y: number, id: number) { if (!has(w, 'x.sheep') || w.goats.some((q) => q.st !== 'lie')) return; const o = w.guards.filter((g) => g.id !== id && fair(w, g) && g.stair < 0 && Math.abs(g.y - y) < 1).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0], f = o ? Math.sign(o.x - x) || 1 : -w.hero.f; w.goats = [...w.goats, goat(w.tick * 4 + w.goats.length, x, y - 0.3, f)]; fx(w, 'herd', x, y - 0.5, f); pair(w, 'x.sheep', x, y - 0.6); }
+export function flock(w: World, x: number, y: number, id: number) { if (!has(w, 'x.sheep') || atLarge(w)) return; const o = w.guards.filter((g) => g.id !== id && fair(w, g) && g.stair < 0 && Math.abs(g.y - y) < 1).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0], f = o ? Math.sign(o.x - x) || 1 : -w.hero.f; w.goats = [...w.goats, goat(w.tick * 4 + w.goats.length, x, y - 0.3, f)]; fx(w, 'herd', x, y - 0.5, f); pair(w, 'x.sheep', x, y - 0.6); }
 /** You're out of the box. It isn't empty. */
 export function opened(w: World) {
   const h = w.hero; if (h.st === 'dead') return;

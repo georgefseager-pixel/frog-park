@@ -8,9 +8,9 @@ export interface Look { x: number; y: number; head: number; crouch: number; run:
 export const look0 = (q: Goat): Look => ({ x: q.x, y: q.y, head: 0, crouch: 0, run: 0, ph: 0, f: q.f, seen: false });
 const WOOL = 0xe9e4d6, FAR = 0xb3ab99, HORN = 0x3a3026, HOOF = 0x2a231d;
 export function drawGoat(g: Graphics, q: Goat, v: Look, t: number, dt: number, S: number) {
-  const ease = (k: number) => 1 - Math.exp(-dt * k), fast = q.st === 'run' || (q.moving && Math.abs(q.vx) > 4), walk = q.moving && !fast, was = v.x;
-  v.x = mix(v.x, q.x, Math.abs(q.x - v.x) > 1.5 ? 1 : ease(34)); v.y = mix(v.y, q.y, Math.abs(q.y - v.y) > 1.5 ? 1 : ease(34)); v.f = mix(v.f, q.f, ease(16)); v.run = mix(v.run, fast ? 1 : walk ? 0.45 : 0, ease(12)); v.ph += Math.abs(v.x - was) * 4.6;
-  v.head = mix(v.head, q.st === 'paw' ? 1 : q.st === 'run' ? 0.85 : q.st === 'daze' ? 0.35 : q.st === 'lie' ? -0.1 : 0, ease(q.st === 'paw' ? 9 : 14)); v.crouch = mix(v.crouch, q.st === 'lie' ? 1 : 0, ease(5));
+  const ease = (k: number) => 1 - Math.exp(-dt * k), fast = q.st === 'run' || q.st === 'off' || (q.moving && Math.abs(q.vx) > 4), walk = q.moving && !fast, was = v.x;
+  v.x = mix(v.x, q.x, Math.abs(q.x - v.x) > 1.5 ? 1 : ease(34)); v.y = mix(v.y, q.y, Math.abs(q.y - v.y) > 1.5 ? 1 : ease(34)); v.f = mix(v.f, q.f, ease(16)); v.run = mix(v.run, fast ? 1 : walk ? 0.45 : 0, ease(12)); v.ph += (q.st === 'off' ? dt * Math.abs(q.vx) : Math.abs(v.x - was)) * 4.6;
+  v.head = mix(v.head, q.st === 'paw' ? 1 : q.st === 'run' ? 0.85 : q.st === 'off' ? 0.45 : q.st === 'daze' ? 0.35 : q.st === 'lie' ? -0.1 : 0, ease(q.st === 'paw' ? 9 : 14)); v.crouch = mix(v.crouch, q.st === 'lie' ? 1 : 0, ease(5));
   const w = 1.24, sq = Math.abs(v.f) < 0.25 ? 0.25 * (Math.sign(v.f) || q.f) : v.f, bob = Math.abs(Math.sin(v.ph)) * 0.13 * v.run + (q.st === 'look' ? Math.sin(t * 2.2) * 0.008 : 0) - v.crouch * 0.4, sway = q.st === 'daze' ? Math.sin(t * 7) * 0.05 : 0, tilt = v.run > 0.6 ? Math.sin(v.ph + 0.7) * 0.1 : 0;
   const P = (a: number, b: number): P2 => { const y = b + bob + a * tilt; return [(v.x + (a + sway * b) * w * sq) * S, (v.y - y * w) * S]; }, G = (a: number, b: number): P2 => [(v.x + a * w * sq) * S, (v.y - b * w) * S];
   const line = (pts: P2[], width: number, color: number) => { g.moveTo(...pts[0]); for (const p of pts.slice(1)) g.lineTo(...p); g.stroke({ width: width * S, color, cap: 'round', join: 'round' }); };

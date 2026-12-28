@@ -19,7 +19,7 @@ const BLOWS = ['tackle', 'drop', 'crash', 'wall'], MANY = ['', '', 'Two', 'Three
 /** What a power looks like at its best, and what there is to say about it. */
 const TURNS: Record<string, [number, string]> = {
   punt: [66, 'Over the bar'], boot: [62, 'Goal kick'], tripped: [48, 'Double knot'], skid: [46, 'Caution, wet floor'], hexed: [42, 'Ribbit'], abduct: [48, 'Going up'], sink: [52, 'Ground floor'], drain: [42, 'Just a nibble'],
-  rise: [44, 'Up you get'], snagged: [50, 'Hanging about'], melt: [38, 'Somebody open a window'], guise: [24, 'That\u2019s his good suit'], butt: [46, 'Goat'], bees: [42, 'Bees'], slap: [36, 'Order, order'], swapped: [36, 'After you'],
+  rise: [44, 'Up you get'], snagged: [50, 'Hanging about'], melt: [38, 'Somebody open a window'], guise: [24, 'That\u2019s his good suit'], butt: [46, 'Goat'], bees: [42, 'Bees'], aped: [40, 'Guess who'], swat: [60, 'Hold still'], slap: [36, 'Order, order'], swapped: [36, 'After you'],
   magnet: [34, 'I\u2019ll take those'], lift: [36, 'Heads up'], huff: [36, 'Bless you'], holed: [50, 'Catch'],
   livewire: [44, 'Caution, live wires'], stuck: [44, 'Hold still'], gripped: [54, 'Hanging on'], splat: [54, 'Docking complete'], skylight: [62, 'Through the roof'], beamdown: [46, 'He\u2019s back'], haul: [50, 'Fetch'], panic: [38, 'Everybody out'], lugged: [50, 'Coming through'],
   tunnelhit: [66, 'Mind your head'], bridgehit: [64, 'Low bridge'],

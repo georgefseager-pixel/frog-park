@@ -1,3 +1,4 @@
+import { stepApes, type Monkey } from './monkey';
 import { flock } from './pairs';
 import { T } from './tuning';
 import { armed, clean, clear, disarm, down, DT, fair, fast, free, fx, goTo, has, hurt, knockOut, letGo, noise, offFlight, openDoor, route, say, spanOf, stun, swarm, toAir, under, upright, type Guard, type Hostage, type Walker, type World } from './sim';
@@ -8,9 +9,9 @@ import { toward } from './geom';
 export interface Wolf extends Walker { /** Who it's after is `id`. How many more it'll go for. */ n: number; /** Who it's got. */ haul: number; /** Off after him, on its way back with him, or done. */ ph: 0 | 1 | 2; age: number; had: number[]; /** Nowhere to go. */ lost: number; /** The way it's come since it got him. */ way: [number, number][] }
 export interface Cloud { id: number; x: number; y: number; pts: [number, number][]; t: number; again: number }
 export interface Fin { y: number; x0: number; x1: number; x: number; f: number; v: number; t: number; /** How many more it's got room for. */ n: number; /** Who it's after: a man, -1 for you, or -2. */ at: number; /** Where it last heard something. */ ear: number; /** Busy eating. */ busy: number; /** Who daren't move. */ stiff: number[] }
-export interface BeastS { bees: Cloud[]; fin: Fin | null }
-export const beast0 = (): BeastS => ({ bees: [], fin: null });
-export const beast1 = (k: BeastS): BeastS => ({ bees: k.bees.length ? k.bees.map((q) => ({ ...q })) : k.bees, fin: k.fin && { ...k.fin } });
+export interface BeastS { bees: Cloud[]; apes: Monkey[]; fin: Fin | null }
+export const beast0 = (): BeastS => ({ bees: [], apes: [], fin: null });
+export const beast1 = (k: BeastS): BeastS => ({ bees: k.bees.length ? k.bees.map((q) => ({ ...q })) : k.bees, apes: k.apes.length ? k.apes.map((q) => ({ ...q })) : k.apes, fin: k.fin && { ...k.fin } });
 const FAR = 1e9, one = <X>(l: readonly X[], n: number) => l[Math.abs(Math.floor(n)) % l.length];
 
 // ---------------------------------------------------------------- the wolf
@@ -138,4 +139,4 @@ function stepFin(w: World) {
 function scare(w: World, l: Guard[]) { const q = w.k.fin; if (!q || !l.length) return; q.stiff = [...q.stiff, ...l.map((g) => g.id)]; l.forEach((g, i) => { g.vx = 0; g.aimT = 0; g.job = 'none'; g.f = Math.sign(q.x - g.x) || g.f; fx(w, 'frozen stiff', g.x, g.y - 1.6, 0, g.id); if (i < 2) say(w, g, one(EEK, g.id + w.tick + i)); }); }
 
 /** A tick of all of them, once everybody's moved. */
-export function stepBeasts(w: World) { stepWolf(w); stepBees(w); stepFin(w); }
+export function stepBeasts(w: World) { stepWolf(w); stepBees(w); stepApes(w); stepFin(w); }

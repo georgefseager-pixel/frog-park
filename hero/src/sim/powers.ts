@@ -1,4 +1,4 @@
-export type PowerId = 'spear' | 'laugh' | 'shunt' | 'plank' | 'rifle' | 'portal' | 'hard' | 'bounce' | 'behind' | 'keys' | 'inch' | 'flurry' | 'tea' | 'goo' | 'haunt' | 'shark' | 'peek' | 'crane' | 'wet' | 'sink' | 'sense' | 'box' | 'huff' | 'herd' | 'soul' | 'hole' | 'rang' | 'fly' | 'forget' | 'stop' | 'sham' | 'side' | 'coin' | 'pan' | 'chair' | 'clip' | 'trip' | 'drone' | 'shadow' | 'voice' | 'tele' | 'volt' | 'force' | 'skin' | 'laser' | 'speed' | 'ice' | 'hide' | 'blast' | 'field' | 'hook' | 'smoke' | 'blade' | 'bomb' | 'phase' | 'mind' | 'rewind' | 'swap' | 'decoy' | 'hush' | 'claw' | 'web' | 'crawl' | 'roar' | 'lunge' | 'counter' | 'toss' | 'guise' | 'nerve' | 'roll' | 'magnet' | 'lift' | 'abduct' | 'grow' | 'shrink' | 'raise' | 'hex' | 'wolf' | 'bees' | 'glide' | 'link' | 'drain' | 'regrow' | 'bull' | 'snare' | 'talk' | 'quick' | 'melt' | 'blink' | 'recall' | 'rocket' | 'bang' | 'lucky';
+export type PowerId = 'ape' | 'spear' | 'laugh' | 'shunt' | 'plank' | 'rifle' | 'portal' | 'hard' | 'bounce' | 'behind' | 'keys' | 'inch' | 'flurry' | 'tea' | 'goo' | 'haunt' | 'shark' | 'peek' | 'crane' | 'wet' | 'sink' | 'sense' | 'box' | 'huff' | 'herd' | 'soul' | 'hole' | 'rang' | 'fly' | 'forget' | 'stop' | 'sham' | 'side' | 'coin' | 'pan' | 'chair' | 'clip' | 'trip' | 'drone' | 'shadow' | 'voice' | 'tele' | 'volt' | 'force' | 'skin' | 'laser' | 'speed' | 'ice' | 'hide' | 'blast' | 'field' | 'hook' | 'smoke' | 'blade' | 'bomb' | 'phase' | 'mind' | 'rewind' | 'swap' | 'decoy' | 'hush' | 'claw' | 'web' | 'crawl' | 'roar' | 'lunge' | 'counter' | 'toss' | 'guise' | 'nerve' | 'roll' | 'magnet' | 'lift' | 'abduct' | 'grow' | 'shrink' | 'raise' | 'hex' | 'wolf' | 'bees' | 'glide' | 'link' | 'drain' | 'regrow' | 'bull' | 'snare' | 'talk' | 'quick' | 'melt' | 'blink' | 'recall' | 'rocket' | 'bang' | 'lucky';
 /** Where it all came from. You pick one at the start, and most of what you're offered comes from it. */
 export type Origin = 'gadget' | 'alien' | 'rad' | 'occult' | 'beast' | 'skill' | 'none' | 'any';
 export const ORIGINS: Record<Origin, { name: string; line: string; limit: string }> = {
@@ -72,6 +72,7 @@ export const POWERS: Record<PowerId, Power> = {
   hex: { from: 'occult', name: 'Hex', family: 'control', use: 'aim', big: true, does: 'Turn a man into a frog, then kick him at somebody.', catch: '', how: '<b>Drag</b> to a man', suits: ['raise', 'hide'] },
   wolf: { from: 'beast', name: 'Wolf', family: 'force', use: 'aim', big: true, does: 'It goes and gets a man, and drags him back to you.', catch: '', how: '<b>Drag</b> to a man', suits: ['roar', 'bees'] },
   bees: { from: 'beast', name: 'Bees', family: 'control', use: 'aim', big: true, does: 'He drops his gun and runs. The bees don\u2019t stop.', catch: '', how: '<b>Drag</b> to a man', suits: ['wolf', 'web'] },
+  ape: { from: 'beast', name: 'Monkey', family: 'control', use: 'aim', big: true, does: 'It jumps on a man\u2019s head and covers his eyes. Anyone who takes a swing at it hits him.', catch: '', how: '<b>Drag</b> to a man', suits: ['herd', 'wolf'] },
   link: { from: 'occult', name: 'Shared fate', family: 'control', use: 'aim', big: true, does: 'Tie two men together. Whatever happens to one happens to the other.', catch: '', how: '<b>Drag</b> from one man to another', suits: ['hex', 'hide'] },
   drain: { from: 'occult', lethal: 'Lethal', name: 'Drain', family: 'endure', use: 'tap', big: true, does: 'Take a man\u2019s life. It mends one of your wounds.', catch: '', how: '', suits: ['hide', 'shadow'] },
   regrow: { from: 'beast', name: 'Grow back', family: 'endure', use: 'tap', big: true, does: 'Your wounds close up.', catch: '', how: '', suits: ['claw', 'bull'] },
@@ -119,7 +120,7 @@ export const AMMO: Partial<Record<PowerId, number>> = {
   laser: 2, ice: 2, swap: 1, lift: 1, abduct: 2, forget: 1, huff: 1, portal: 1, goo: 2, shunt: 1,
   speed: 1, blast: 1, field: 1, volt: 2, phase: 2, rewind: 1, stop: 1, grow: 1, shrink: 2, melt: 1, hole: 1, sink: 2, hard: 2,
   hide: 2, mind: 1, hush: 2, raise: 1, hex: 2, link: 2, drain: 2, soul: 1, haunt: 1, peek: 2,
-  web: 2, roar: 1, lunge: 2, sham: 1, wolf: 2, bees: 2, regrow: 1, bull: 1, sense: 1, herd: 1, shark: 1,
+  web: 2, roar: 1, lunge: 2, sham: 1, wolf: 2, bees: 2, ape: 2, regrow: 1, bull: 1, sense: 1, herd: 1, shark: 1,
   coin: 3, pan: 2, chair: 1, clip: 2, trip: 1, box: 2, wet: 1, tea: 2, bounce: 1, keys: 3, plank: 1,
 };
 /** Trained heroes share their moves out: two to start with, and a takedown nobody saw wins one back, twice a call at most. */
