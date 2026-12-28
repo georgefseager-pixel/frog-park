@@ -73,7 +73,7 @@ export function stepChairs(w: World, crawl = false) {
     if (q.y > w.lv.bounds.y1 + 3 || q.x < w.lv.bounds.x0 - 60 || q.x > w.lv.bounds.x1 + 60) gone.push(q);
     if (on && Math.abs(q.vx) > 3) for (const o of w.guards) if (o.id !== q.who && fair(w, o) && Math.abs(o.y - q.y) < 0.6 && Math.abs(o.x - q.x) < 0.62 && (o.x - q.x) * f > -0.35) { if (q.who < 0) scoop(w, q, o); else if (o.st !== 'stun' || o.t < 1) { clip(w, o, q.vx); q.vx *= 0.6; } }
     if (on && Math.abs(q.vx) > 1.5) { const i = flight(w, q.x, q.y, q.px, f); if (i >= 0) { q.stair = i; q.k = 0; continue; } }
-    if (q.back && bounce && h.st === 'ground' && h.seat < 0 && Math.abs(h.y - q.y) < 0.4 && (h.x - q.x) * f > 0 && Math.abs(h.x - q.x) < 0.8) { q.vx = 0; fx(w, 'caught', q.x, q.y - 0.6, -f); } // and into your hand
+    if (q.back && bounce && h.st === 'ground' && h.seat < 0 && Math.abs(h.y - q.y) < 0.4 && (h.x - q.x) * f > 0 && Math.abs(h.x - q.x) < 0.8) { q.vx = 0; fx(w, 'seated', q.x, q.y - 0.6, -f); } // and into your hand
     if (m.floor && Math.abs(q.vx) < 0.2) { q.vx = 0; q.back = false; const o = w.guards[q.who]; if (o && q.who >= 0) tip(w, q, o, f || q.f, q.hurt); }
   }
   if (gone.length) { for (const q of gone) { const g = w.guards[q.who]; if (g && g.seat === q.id) g.seat = -1; } w.chairs = w.chairs.filter((q) => !gone.includes(q)); }

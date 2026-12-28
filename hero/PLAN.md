@@ -961,6 +961,16 @@ A sixth place that isn't an ordinary building (`src/sim/playhouse.ts` builds it,
 - **Four kinds of house:** grand (stage, stalls, boxes, fly tower, dressing rooms), one below the street, a room over a pub, and one with seats on both sides of the stage.
 - Checked by `test/show.test.ts`, `test/gen-theatre.test.ts` and `test/bot-new-theatre.test.ts`.
 
+**Added in 0.42.0: mechs in the week, and stopping one**
+The mech is in `OUTSIDE` now, so it's offered like anywhere else, with the four jobs that suit it (`GOALS.mech`): free the hostages, take them all down, take down a villain, and the new one, which comes up twice as often as each of the others.
+- **Stop the mech** (goal `stop`). It's on its way to a gasworks, a power station, an oil refinery or a fireworks factory (`src/sim/panels.ts`). The clock runs from the moment you're aboard, seen or not: 70 to 100 seconds, worked out from how far it is round the panels on foot (`clock` in `src/sim/mech.ts`). It's on the card and in the briefing.
+- **Control panels:** two on the easiest, otherwise three, each with a man nearby. One is where the driver would sit. Switch them off by hand (a second each) or break them. Powers that reach things reach these too.
+- **The last one off.** It takes 2.2 seconds to stop (`HALT`): the legs brace, it vents steam, the headlamp dies, the camera pulls back to show it and the street stops going past. It always stops short, even with a second left (`SHORT`). Everybody aboard but you is thrown forwards. Then you jump off.
+- **Too late.** An alarm, the camera pulls back, and it walks into the place. Everybody aboard dies. Get off early and you live, but it gets there without you: a flash over the rooftops, and the front page says so. It counts as running out on the job.
+- Works out as gentle (`gentle`), so it can be the Pacifist's call. What yesterday did to today (extra men, helmets and so on) leaves the clock and the panels alone.
+- **Sounds:** seven names were used twice in `src/audio.ts`, so the second of each was never heard. Being arrested, raising the dead and a few others had somebody else's sound. Renamed, with a test.
+- Checked by `test/stop.test.ts` and `test/mech.test.ts`.
+
 **Added in 0.41.0: the walking mech, in Practice only**
 Practice, Other places, Walking mech. `src/sim/mech.ts` builds it, `src/sim/place.ts` has the rules, `src/view/mech.ts` draws it and `town` in `src/view/street.ts` draws the city. It's in `TRIAL` (`src/sim/yard.ts`), so it's never offered during the week.
 - **The place.** Rooms inside, with ladders and hatches between them, and decks outside: arms, claws, tails, necks, shoulders, balconies and the roofs. The level itself never moves. The street goes past eight or nine metres below, and the legs keep up with it.

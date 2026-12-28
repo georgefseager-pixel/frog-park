@@ -98,7 +98,7 @@ export function house(w: World) {
 export function humming(w: World) { const q = w.lv.lair?.copier; if (!q) return false; const i = roomAt(w.lv, q.x, q.y - 0.8), o = things(w.lv).find((t) => t.k === 'copier' && Math.abs(t.x - q.x) < 0.1 && Math.abs(t.y - q.y) < 0.2); return !!o && whole(w, o) && !(i >= 0 && w.blown[i] > 0); }
 /** They're his traps, and his men know where they are. Knowing doesn't help when you're thrown into one. */
 function traps(w: World, dt: number) {
-  const V = w.v, h = w.hero, l = w.lv.lair?.traps ?? []; if (V.held > 0 && (V.held -= dt) <= 0) fx(w, 'freed', h.x, h.y - 0.2);
+  const V = w.v, h = w.hero, l = w.lv.lair?.traps ?? []; if (V.held > 0 && (V.held -= dt) <= 0) fx(w, 'untrapped', h.x, h.y - 0.2);
   l.forEach((q, i) => { if (V.used.includes(i)) return; const shut = () => { V.used = [...V.used, i]; fx(w, 'sprung', q.x, q.y - 0.1); noise(w, q.x, q.y, 11, 'clang', 999); };
     if (about(w) && h.st === 'ground' && h.g < 0 && Math.abs(h.x - q.x) < 0.3 && Math.abs(h.y - q.y) < 0.2 && h.tiny <= 0 && !h.box && h.mount < 0 && h.seat < 0 && h.crawl <= 0) { shut(); if (h.field <= 0 && h.giant <= 0) { V.held = 1.3; h.x = h.px = q.x; h.vx = 0; h.roll = h.rush = 0; } const G = chief(w)!; if (upright(G)) say(w, G, ['Got something.', 'Hold still.', 'Ah.'][V.used.length % 3]); return; }
     for (const g of w.guards) if (Math.abs(g.x - q.x) < 0.5 && Math.abs(g.y - q.y) < 0.35 && ((hits(g) && g.stair < 0 && (g.st === 'stun' || g.mind > 0)) || (g.st === 'ko' && g.flung > 0))) { shut(); if (hits(g)) { offFeet(w, g); knockOut(w, g, false); } break; } });

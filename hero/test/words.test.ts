@@ -24,3 +24,4 @@ it('every front page, whatever happened', () => {
   if (import.meta.env.VITE_SAY) console.log([...seen].map(([a, b]) => `${b} | ${a}`).join('\n'));
 }, 60000);
 function isLair(q: string) { return (ALL_FOES as string[]).includes(q); }
+it('no two sounds share a name: the second would never be heard', async () => { const s = (await import('../src/audio.ts?raw')).default as string, l = [...s.slice(s.indexOf('play(k: string')).matchAll(/case '([a-z0-9]+)':/g)].map((m) => m[1]); expect(l.length).toBeGreaterThan(100); expect(l.filter((k, i) => l.indexOf(k) !== i)).toEqual([]); });

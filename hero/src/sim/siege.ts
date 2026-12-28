@@ -49,7 +49,7 @@ export function stepSiege(w: World) {
   for (const g of w.guards) { const r = s.men[g.id]; if (r && r.ph === 'due' && r.t < 0 && (r.t += DT) >= 0) enter(w, g, r); }
   s.rigs.forEach((o, i) => {
     const p = S.ways[i], b = o.by >= 0 ? w.guards[o.by] : null, r = b && s.men[b.id]; if (o.st === 3) { o.t += DT; return; }
-    if (b && r) { if (!sober(b) || b.st === 'fight' || !['foot', 'roof', 'wait'].includes(r.ph) || r.way !== i) { o.by = -1; if (o.st === 1) { o.st = 0; o.t = 0; } fx(w, 'dropped', b.x, b.y - 0.2, 0, i); } else if (o.st === 0) { o.x = b.x; o.y = b.y; } }
+    if (b && r) { if (!sober(b) || b.st === 'fight' || !['foot', 'roof', 'wait'].includes(r.ph) || r.way !== i) { o.by = -1; if (o.st === 1) { o.st = 0; o.t = 0; } fx(w, 'ladderdown', b.x, b.y - 0.2, 0, i); } else if (o.st === 0) { o.x = b.x; o.y = b.y; } }
     if (o.st === 1 && b && (o.t += DT / 1.3) >= 1) { o.st = 2; o.t = 0; o.by = -1; fx(w, 'propped', p.x1, p.y1, 0, i); noise(w, p.x1, p.y1, 7, 'thud', b.id); }
   });
 }
@@ -110,7 +110,7 @@ export function prowl(w: World, g: Guard): boolean {
     if (r.ph === 'foot') { goTo(w, g, to, 0, 2.7, 0.1); return true; } g.f = Math.sign(d); g.vx = g.f * 3; g.moving = true; return true;
   }
   if (r.ph === 'wait') {
-    g.vx = 0; g.f = -b.side; if (o.st === 0) { if (o.by === g.id) { o.st = 1; o.t = 0; fx(w, 'raise', b.x0, b.y0, 0, r.way); } else if (o.by < 0) r.ph = side ? 'roof' : 'foot'; return true; }
+    g.vx = 0; g.f = -b.side; if (o.st === 0) { if (o.by === g.id) { o.st = 1; o.t = 0; fx(w, 'ladderup', b.x0, b.y0, 0, r.way); } else if (o.by < 0) r.ph = side ? 'roof' : 'foot'; return true; }
     if (o.st === 2 && r.t > 0.3) { const first = w.guards.every((q) => q === g || s.men[q.id]?.way !== r.way || !upright(q) || (s.men[q.id].ph === 'on' ? s.men[q.id].t > 0.42 : s.men[q.id].ph !== 'wait' || Math.abs(q.x - b.x0) >= Math.abs(g.x - b.x0) - 0.01)); if (first && Math.abs(g.x - b.x0) > 0.12) { g.f = Math.sign(b.x0 - g.x); g.vx = g.f * 1.6; g.moving = true; return true; } if (first) { r.ph = 'on'; r.t = 0; g.x = b.x0; g.y = b.y0; } } return true;
   }
   if (r.ph !== 'in') return false;
@@ -155,7 +155,7 @@ export function beset(w: World, g: Guard, you: number): boolean {
 const DOWN = 3.2;
 /** Once puts them on the floor. Twice is what they came for. */
 export function wound(w: World, q: Hostage, dir: number) {
-  const s = w.siege; if (!s) return killHostage(w, q); if (s.sore > 0 || q.st === 'dead') return; s.hits++; s.sore = DOWN; if (s.hits > 1) return killHostage(w, q); fx(w, 'nicked', q.x, q.y - 1, dir, q.id); q.vx = 0; q.hide = false;
+  const s = w.siege; if (!s) return killHostage(w, q); if (s.sore > 0 || q.st === 'dead') return; s.hits++; s.sore = DOWN; if (s.hits > 1) return killHostage(w, q); fx(w, 'winged', q.x, q.y - 1, dir, q.id); q.vx = 0; q.hide = false;
 }
 const mine = (w: World, q: Hostage) => w.guards.filter((g) => w.siege!.men[g.id] && upright(g) && g.st !== 'yield' && g.st !== 'stun' && g.mind <= 0 && !g.risen && w.siege!.men[g.id].ph === 'in' && Math.abs(g.y - q.y) < 0.8 && Math.abs(g.x - q.x) < 7 && clear(w, q.x, q.y - 0.8, g.x, g.y - 0.9)).sort((a, b) => Math.abs(a.x - q.x) - Math.abs(b.x - q.x))[0];
 /** Does as you say, within reason. True while there's anything to be frightened of. */

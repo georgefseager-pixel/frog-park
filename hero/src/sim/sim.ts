@@ -1081,7 +1081,7 @@ export const merciless = (w: World, g: { x: number; y: number; cop?: boolean }) 
 export function offStairs(w: World, g: Guard) { if (g.stair < 0) return; const s = w.lv.stairs[g.stair]; g.top = s.ladder ? g.y : s.y0; g.vy = 0; if (w.hero.g !== g.id) g.slip = g.stair; g.stair = -1; }
 /** Down a ladder without touching the rungs. */
 /** Hands on the rails, all the way down. */
-function slides(w: World, q: { x: number; y: number }, s: Stair) { const up = s.y0 - q.y; if (w.tick % 6 === 0 && up > 0.3 && up < (s.y0 - s.y1) * RUNGS) fx(w, 'slide', q.x, q.y - 1.2); }
+function slides(w: World, q: { x: number; y: number }, s: Stair) { const up = s.y0 - q.y; if (w.tick % 6 === 0 && up > 0.3 && up < (s.y0 - s.y1) * RUNGS) fx(w, 'rungs', q.x, q.y - 1.2); }
 function plummet(w: World, g: Guard, s: Stair) { g.vy = Math.min(g.vy + T.gravity * DT, 26); const t = Math.max(0, (s.y0 - g.y - g.vy * DT) / (s.y0 - s.y1)); [g.x, g.y] = along(s, t); g.moving = false; if (t <= 0) { g.vy = 0; g.stair = g.slip = -1; fallen(w, g); } }
 export function knockOut(w: World, g: Guard, quiet: boolean, mine = true) {
   if (g.risen) return lie(w, g); if (mine && g.tail) { if (!quiet) ambush(w, g); reveal(w); return knockOut(w, g, quiet, false); } if (mine && merciless(w, g)) return kill(w, g, 'kill');
