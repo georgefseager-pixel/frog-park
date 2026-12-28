@@ -35,11 +35,11 @@ function toTitle() {
 // ---- the first day: scenes and lessons, one after another, saved after each ----
 const DAYS = ['war', 'choose', 'arrive', 'call1', 'back1', 'call2', 'back2', 'call3', 'back3', 'stand', 'alone', 'rewind', 'again'], me = () => B.who || 'rosie';
 async function tell() {
-  clear('done'); R = null; while (DAYS[B.at]) { const k = DAYS[B.at]; saveStory(); if (k === 'war') await tale.war(); else if (k === 'choose') B.who = await tale.choose(); else if (k === 'rewind') await tale.rewind(me()); else if (CALLS[k]) await lesson(k); else await tale.play(SCENES[k], me()); B.at++; }
+  clear('done'); R = null; while (DAYS[B.at]) { const k = DAYS[B.at]; saveStory(); if (k === 'war') await tale.war(); else if (k === 'choose') B.who = await tale.choose(); else if (k === 'rewind') await tale.rewind(me()); else if (CALLS[k]) { const F = await lesson(k); if (F?.s.over === 'win') { B.at++; saveStory(); await tale.won(CALLS[k], F, SCENES[DAYS[B.at]], me()); continue; } } else await tale.play(SCENES[k], me()); B.at++; }
   const again = B.told; B.told = true; B.at = 0; saveStory(); if (again && oldRun()) toTitle(); else fresh(again ? {} : { first: ['rabbit', 'lizard', 'frog', 'doctor'] });
 }
 async function lesson(k) {
-  const C = CALLS[k], L = C.level(), t = performance.now(); snd.siren(); await show(L.name, C.name); screens.close(); clear('done'); build(L); return new Promise(done => { const F = Fight.begin(L, seed(), C.who); begin(F, new Guide(C, me()), () => { game.dispose(); game = null; clear('done'); done(); }); setTimeout(() => cover.classList.add('off'), Math.max(0, 1300 - (performance.now() - t))); });
+  const C = CALLS[k], L = { ...C.level(), won: C.won }, t = performance.now(); snd.siren(); await show(L.name, C.name); screens.close(); clear('done'); build(L); return new Promise(done => { const F = Fight.begin(L, seed(), C.who); begin(F, new Guide(C, me()), async f => { if (game) game.busy = true; await tale.sheet(C.doomed ? 'slow' : ''); clear('done'); done(f); }); setTimeout(() => cover.classList.add('off'), Math.max(0, 1300 - (performance.now() - t))); });
 }
 // ---- after a run: Grub takes you back ----
 const pickOne = (list, key) => { let n; do { n = Math.floor(Math.random() * list.length); } while (list.length > 1 && n === B.said[key]); B.said[key] = n; saveStory(); return list[n]; };
@@ -72,7 +72,7 @@ async function deploy(state, quick) {
   const L = R.level(), t = performance.now() - (quick ? 900 : 0); if (state?.v !== 2 || state.job?.seed !== R.s.job.seed) state = null; if (!state) { snd.siren(); localStorage.removeItem('safe/turns'); } await show(L.name, `${DISTRICTS[R.s.job.district].name}, night ${R.s.night}`); screens.close(); clear('done'); build(L);
   const F = state ? new Fight(L, state) : R.start(); saveRun(); begin(F); await new Promise(r => setTimeout(r, Math.max(0, 1100 - (performance.now() - t)))); cover.classList.add('off');
 }
-function begin(F, guide, done) { game?.dispose(); screens.close(); attract = false; paused = false; document.body.className = 'fight'; Object.assign(stage.goal, { tilt: 0.92, yaw: 0.42 }); game = new Game({ stage, city, fight: F, hud, snd, keep, guide, over: f => { f.s.over === 'win' ? snd.win() : snd.lose(); if (done) return done(); if (!R) return toTitle(); onward(); } }); game.undo = canUndo; game.pass = done; window.game = game; sizeUp(); game.start(); }
+function begin(F, guide, done) { game?.dispose(); screens.close(); attract = false; paused = false; document.body.className = 'fight'; Object.assign(stage.goal, { tilt: 0.92, yaw: 0.42 }); game = new Game({ stage, city, fight: F, hud, snd, keep, guide, over: f => { if (f.s.over !== 'win') snd.lose(); else if (!f.level.won) snd.win(); if (done) return done(f); if (!R) return toTitle(); onward(); } }); game.undo = canUndo; game.pass = done && (() => done()); window.game = game; sizeUp(); game.start(); }
 // for the checking tools: straight into a fight, with nothing saved. job: a street to build, or none for the hand-made one
 window.deploy = (n, who, job) => { R = null; build(job ? makeLevel(job) : STREET); begin(Fight.begin(stage.level, n, who)); }; window.run = () => R; window.tale = tale; window.story = B;
 

@@ -51,6 +51,7 @@ export const SCENES = {
 
   // ---- after the first call ----
   back1: { room: 'echo', lines: [
+    { place: ['Back at base', 'Twenty minutes later'] },
     ['frog', 'I had that perfectly under control.', 'casual'],
     ['rabbit', "You were stood on a van admiring yourself.", 'casual'],
     ['frog', 'I was on high ground. Admiring myself was extra.', 'happy'],
@@ -68,6 +69,7 @@ export const SCENES = {
 
   // ---- after the second ----
   back2: { room: 'echo', lines: [
+    { place: ['Back at base', 'An hour later'] },
     ['shark', 'Did you see that? She points at it, I get there, it falls over!', 'happy'],
     ['wasp', 'You were very good, Doug.', 'happy'],
     ['alien', "It was fine. I didn't hate it.", 'happy'],

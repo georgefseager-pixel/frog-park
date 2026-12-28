@@ -11,7 +11,7 @@ const fresh = F => { F.s.held = false; for (const u of F.up) u.ap = 2; };   // o
 
 export const CALLS = {
   call1: {
-    name: 'The first call', who: ['rabbit', 'frog'],
+    name: 'The first call', won: 'Street clear', who: ['rabbit', 'frog'],
     level: () => bare(STREET, { id: 'call1', mission: 'clutch', start: [[9, 26], [8, 26]], pods: [{ at: [[[9, 11], [10, 9]]], who: ['grub', 'grub'] }] }),
     steps: [
       { by: 'you', text: "Rae. Get behind that barrier.", who: 'rabbit', do: 'move', at: [[9, 23]], how: 'Tap the marked tile. Tap it again to go.' },
@@ -25,7 +25,7 @@ export const CALLS = {
     ],
   },
   call2: {
-    name: 'The second call', who: ['wasp', 'shark', 'alien', 'ghost'],
+    name: 'The second call', won: 'Street clear', who: ['wasp', 'shark', 'alien', 'ghost'],
     level: () => bare(road(11, 'clutch', 'docks'), { id: 'call2', start: [[8, 25], [9, 24], [7, 26], [9, 26]], pods: [{ at: [[[8, 20]]], who: ['atlas'] }], setup: F => { F.s.held = true; F.moths[0].hp = 8; } }),
     steps: [
       { by: 'you', text: "That's an Atlas. It's armoured. Beatrix, show them where to hit it.", who: 'wasp', do: 'mark', on: 'atlas', how: 'Tap Mark. Everybody hits a marked Ant more often, and harder.' },
@@ -40,7 +40,7 @@ export const CALLS = {
     ],
   },
   call3: {
-    name: 'The third call', who: ['lizard', 'doctor', 'frog', 'rabbit'],
+    name: 'The third call', won: 'Everybody out', who: ['lizard', 'doctor', 'frog', 'rabbit'],
     level: () => bare(road(21, 'clutch', 'lanes'), { id: 'call3', mission: 'rescue', terms: { need: 1, count: 1, every: 0 }, start: [[9, 23], [8, 23], [10, 22], [9, 19]], pods: [{ at: [[[7, 14], [11, 14]]], who: ['grub', 'grub'] }], setup: F => { const r = F.squad.find(u => u.kind === 'rabbit'); Object.assign(r, { state: 'down', hp: 0, ap: 0, bleed: 3 }); F.add({ side: 'civ', kind: 'civ', x: 14, z: 16, hp: 2, max: 2, look: 1 }); } }),
     steps: [
       { by: 'doctor', text: "Rae's down! I can reach her from here.", who: 'doctor', do: 'patch', on: 'rabbit', how: "Tap Patch up. Somebody who's down has 3 turns before it's too late." },

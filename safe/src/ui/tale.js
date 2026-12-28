@@ -4,6 +4,7 @@ import { ART, ROOMS } from './war.js'; import { WAR, VOICE } from '../data/story
 export const ME = { rosie: { name: 'Rosie', color: '#ffb7cb', deep: '#8c3d58' }, george: { name: 'George', color: '#b9e6a6', deep: '#3f6b3a' } };
 const FACE = { rabbit: [46, 22], frog: [56, 13], wasp: [50, 18], shark: [56, 16], alien: [48, 27], ghost: [54, 17], lizard: [49, 20], doctor: [51, 19] };   // where the eyes are, per cent across and down
 const file = n => `pictures/${n}?b=${window.BUILD || 0}`, wait = s => new Promise(r => setTimeout(r, s * 1000)), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const ARMED = { rabbit: [52, 29], frog: [55, 11], wasp: [50, 23], shark: [56, 20], alien: [56, 25], ghost: [52, 17], lizard: [50, 13], doctor: [54, 18] };   // and in their armour
 const load = list => Promise.race([wait(3), Promise.all([...new Set(list)].map(n => { const i = new Image(); i.src = file(n); return i.decode().catch(() => {}); }))]);
 const bubble = m => `<div class="orb"><img src="${file(`grub-${m}.webp`)}" alt="" draggable="false"><img src="${file('bubble.svg')}" alt="" draggable="false"></div>`;
 
@@ -11,12 +12,17 @@ export class Tale {
   constructor(screens, snd) { this.screens = screens; this.snd = snd; addEventListener('keydown', e => { if (this.box?.isConnected && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this.poke?.(); } }); }
   // a fresh screen. Everything on it is still going until the screen after it opens
   open(cls, html, draw) {
-    this.screens.close(); const s = this.box = this.screens.now = el('section', 'tale solid ' + cls, html); this.screens.root.append(s); this.quit = false; this.poke = null;
+    this.screens.close(); const s = this.box = this.screens.now = el('section', 'tale solid ' + cls, html); this.screens.root.append(s); this.quit = false; this.poke = null; this.lift?.();
     s.addEventListener('click', e => { const b = e.target.closest('button'); if (b?.classList.contains('skip')) { this.snd.click(); if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Skip it?'; setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Skip'; }, 2200); return; } this.quit = true; } else if (b) return; this.snd.wake(); this.poke?.(); });
     const c = s.querySelector('canvas'); if (c && draw) { const g = c.getContext('2d'), k = Math.min(2, devicePixelRatio || 1); let t0 = performance.now(), W = 0, H = 0; this.restart = () => { t0 = performance.now(); }; const f = now => { if (!c.isConnected) return; if (W !== innerWidth || H !== innerHeight) { W = innerWidth; H = innerHeight; c.width = W * k; c.height = H * k; } g.setTransform(k, 0, 0, k, 0, 0); draw(g, W, H, (now - t0) / 1000); requestAnimationFrame(f); }; f(t0); }
     return s;
   }
   tap(s) { return new Promise(r => { const done = () => { this.poke = null; clearTimeout(t); r(); }, t = s ? setTimeout(done, s * 1000) : 0; if (this.quit) return done(); this.poke = done; }); }
+
+  // strips that slam across everything, and wait there until the next screen is ready behind them. slow: the lights going out instead
+  async sheet(how = '') {
+    this.lift?.(); const q = el('div', 'sheet ' + how, '<i></i><i></i><i></i>'); document.body.append(q); if (!how) this.snd.swipe(); this.lift = () => { this.lift = null; if (!how) this.snd.swipe(); requestAnimationFrame(() => q.classList.add('off')); setTimeout(() => q.remove(), 900); }; await wait(how ? 1.3 : 0.44);
+  }
 
   // ---- how it started ----
   async war() {
@@ -35,10 +41,22 @@ export class Tale {
     return new Promise(done => s.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k && !s.dataset.pick) { s.dataset.pick = b.dataset.k; this.snd.swipe(); this.snd.slam(); b.querySelector('img').src = file(b.dataset.k + '-happy.webp'); s.querySelector('p').innerHTML = `<b>General ${ME[b.dataset.k].name}</b>Decorated. Off the front line as of this morning.`; } else if (b.classList.contains('no')) { this.snd.tap(); s.querySelector(`.${s.dataset.pick} img`).src = file(s.dataset.pick + '-neutral.webp'); delete s.dataset.pick; } else if (b.classList.contains('yes')) { this.snd.win(); done(s.dataset.pick); } }));
   }
 
+  // ---- a call answered. C: the lesson, F: how it went, S: the scene after it, fetched while they're looking ----
+  async won(C, F, S, me) {
+    const who = F.squad, most = Math.max(...who.map(u => u.kills || 0)), top = who.find(u => (u.kills || 0) === most), n = who.length, sums = [['Ants killed', F.s.stats.kills], [F.s.turn === 1 ? 'Turn' : 'Turns', F.s.turn], ...(F.kind === 'rescue' ? [['People saved', F.s.stats.saved]] : [])]; await load(who.map(u => u.kind + '-armour.webp')); load(this.needs(S, me));
+    const s = this.open('triumph', `<div class="heroes" style="--n:${n}" data-n="${n}">${who.map((u, k) => { const d = SQUAD[u.kind], [x, y] = ARMED[u.kind]; return `<div class="hero ${k % 2 ? 'b' : 'a'}" style="--c:${d.color};--x:${x / 100};--y:${y / 100}"><i></i><img src="${file(u.kind + '-armour.webp')}" alt="" draggable="false"><p><b>${d.name}</b><span>${u.kills ? `${u.kills} Ant${u.kills === 1 ? '' : 's'}` : ''}</span></p>${u === top && most ? '<em>Top score</em>' : ''}</div>`; }).join('')}</div><canvas></canvas><div class="plate"><i></i><b>${C.won}</b><span>${C.name}</span></div><dl class="sums">${sums.map(([a, b]) => `<div><dd data-to="${b}">0</dd><dt>${a}</dt></div>`).join('')}</dl><button class="big onward">Back to base</button>`, (c, w, h, t) => {   // bits of paper, in their colours
+      c.clearRect(0, 0, w, h); if (still || t < 0.5) return; for (let q = 0; q < 46; q++) { const v = 0.16 + (q * 0.37 % 1) * 0.2, a = (t - 0.5) * v + (q * 0.618 % 1) - 1, y = a < 0 ? -1 : (a % 1.1) * h, x = (q * 0.754 % 1) * w + Math.sin(t * 1.4 + q) * 22, r = t * (1 + q % 3) + q, z = 5 + q % 4 * 2.5; if (y < 0) continue; c.fillStyle = q % 5 === 4 ? '#f1ede4' : SQUAD[who[q % n].kind].color; c.save(); c.translate(x, y); c.rotate(r); c.scale(1, Math.cos(r * 1.7)); c.fillRect(-z, -z * 0.5, z * 2, z); c.restore(); } });
+    let rush = false; this.poke = () => { rush = true; }; const beat = t => rush ? wait(0.03) : wait(t); await beat(0.3);
+    for (const [k, e] of [...s.querySelectorAll('.hero')].entries()) { e.classList.add('in'); this.snd.swipe(); this.snd.blip(VOICE[who[k].kind]); await beat(0.17); } await beat(0.16); s.classList.add('named', 'jolt'); this.snd.slam(); await beat(0.5); s.classList.add('counted'); await beat(0.2);
+    for (const d of s.querySelectorAll('dd')) { const to = +d.dataset.to; for (let k = 1; k <= to; k++) { d.textContent = k; if (!rush) this.snd.blip([380 + k * 22, 'triangle']); await beat(Math.min(0.09, 0.6 / to)); } d.classList.add('hit'); await beat(0.12); }
+    s.classList.add('tallied'); this.snd.slam(); this.poke = null; await new Promise(r => { const go = () => { this.poke = null; r(); }, b = s.querySelector('.onward'); b.addEventListener('click', go); b.focus?.({ preventScroll: true }); }); this.snd.click(); await this.sheet();
+  }
+
   // ---- people talking ----
+  needs(S, me) { return ['bubble.svg'].concat(S.lines.flatMap(l => l.all ? l.all.map(q => q[0] + '-casual.webp') : l.ant ? ['ant.webp'] : Array.isArray(l) && l[0] === 'you' ? [`${me}-${l[2] || 'neutral'}.webp`] : Array.isArray(l) && l[0] === 'grub' ? [`grub-${l[2] || 'neutral'}.webp`] : Array.isArray(l) && SQUAD[l[0]] ? [`${l[0]}-${l[2] || 'casual'}.webp`] : []), S.grub ? ['grub-neutral.webp'] : []); }
   // S: one of SCENES. o: { me, grub: is she there already, start }.  Comes back with 'skip' if they'd had enough
   async play(S, me, o = {}) {
-    this.me = me; const need = ['bubble.svg'].concat(S.lines.flatMap(l => l.all ? l.all.map(q => q[0] + '-casual.webp') : l.ant ? ['ant.webp'] : Array.isArray(l) && l[0] === 'you' ? [`${me}-${l[2] || 'neutral'}.webp`] : Array.isArray(l) && l[0] === 'grub' ? [`grub-${l[2] || 'neutral'}.webp`] : Array.isArray(l) && SQUAD[l[0]] ? [`${l[0]}-${l[2] || 'casual'}.webp`] : []), S.grub ? ['grub-neutral.webp'] : []); await load(need);
+    this.me = me; await load(this.needs(S, me));
     const s = this.open('talk room-' + S.room, `<canvas></canvas><i class="blade"></i><div class="pal left"></div><div class="pal right"></div><div class="ant"><img src="${file('ant.webp')}" alt="" draggable="false"></div><div class="perch"></div><div class="say"><i class="edge"></i><i class="fill"></i><b class="nm"></b><p><span></span><span class="un"></span></p><i class="more"></i></div><i class="flash"></i><i class="wipe"></i><div class="over"></div><button class="skip">Skip</button>`, (c, w, h, t) => ROOMS[S.room](c, w, h, t));
     this.on = null; this.right = null; this.left = null; if (S.grub) this.shoulder(s, 'neutral'); s.style.setProperty('--c', ME[me].color);
     for (const l of S.lines) { if (this.quit) break; if (l.all) await this.shout(s, l.all); else if (l.place) await this.card(s, l.place, 'place'); else if (l.title) await this.card(s, l.title, 'final'); else if (l.fx === 'siren') await this.alarm(s); else if (l.ant) await this.beast(s, l.ant); else if (l.grub) { this.snd.warp(); s.classList.add('glow'); await wait(0.5); } else await this.line(s, l, S); }

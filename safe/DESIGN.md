@@ -129,7 +129,7 @@ Seven narrated pictures of the war, choosing George or Rosie, meeting all eight,
 | **Third call** | Gregor, Willow, Freddie, Rae | Somebody down, shielding, handing over an action, getting a civilian out |
 | **All eight** | Everybody | Nothing. They all die, whatever you do, over three turns |
 
-In the first three the commander talks and only the right button works, and then you're left to finish the fight. Nobody can die in them. Every scene and fight can be skipped, or the whole story from the title screen, and it can be watched again from there. The page can be closed at any point.
+In the first three the commander talks and only the right button works, and then you're left to finish the fight. Nobody can die in them. Winning one gets a moment in the street, then a victory screen with who did what, then a sweep back to base. Every scene and fight can be skipped, or the whole story from the title screen, and it can be watched again from there. The page can be closed at any point.
 
 ### Grub growing (my numbers, for George to change)
 
