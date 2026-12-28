@@ -95,8 +95,8 @@ export class Rig {
     if (twin) { if (!this.free) { G.position.set(Math.min(P.gun[0], -0.2), P.gun[1] * f.up - 0.12, P.gun[2] * f.out); G.rotation.set(P.gr[0] + 0.25, -0.12, 0); } o.gun2.position.set(-G.position.x, G.position.y, G.position.z); o.gun2.rotation.set(G.rotation.x, -G.rotation.y, -G.rotation.z); }
     if (g && P.aim > 0.01) {
       o.hips.updateMatrix(); o.spine.updateMatrix(); const m = new THREE.Matrix4().multiplyMatrices(o.hips.matrix, o.spine.matrix), qs = new THREE.Quaternion().setFromRotationMatrix(m), un = m.clone().invert(), qu = qs.clone().invert(), eye = V().set(0, d.eye, 0.02).applyQuaternion(o.head.quaternion).add(o.head.position).applyMatrix4(m), sh = o.armR.position.clone().applyMatrix4(m), k = P.aim * P.aim * (3 - 2 * P.aim);
-      const at = twin ? V().set(eye.x - 0.1, eye.y - g.sight - 0.045, sh.z + 0.33) : V().set(eye.x - d.cheek, eye.y - g.sight - (d.drop || 0), sh.z + 0.055 - g.butt), turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(-P.up, 0, twin ? 0.16 : 0.05)); const put = (b, at, turn) => { b.position.lerp(at.applyMatrix4(un), k); b.quaternion.slerp(turn.premultiply(qu), k); };
-      if (twin) put(o.gun2, at.clone().setX(eye.x + 0.1), new THREE.Quaternion().setFromEuler(new THREE.Euler(-P.up, 0, -0.16))); put(G, at, turn);
+      const at = twin ? V().set(eye.x - 0.13, eye.y - g.sight - 0.15, sh.z + 0.35) : V().set(eye.x - d.cheek, eye.y - g.sight - (d.drop || 0), sh.z + 0.055 - g.butt), turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(-P.up, 0, twin ? 0.16 : 0.05)); const put = (b, at, turn) => { b.position.lerp(at.applyMatrix4(un), k); b.quaternion.slerp(turn.premultiply(qu), k); };
+      if (twin) put(o.gun2, at.clone().setX(eye.x + 0.13), new THREE.Quaternion().setFromEuler(new THREE.Euler(-P.up, 0, -0.16))); put(G, at, turn);
     }
     const kick = (b, w) => { a.set(0, 0, -j.back * w).applyQuaternion(b.quaternion); b.position.add(a); b.quaternion.multiply(q.setFromEuler(new THREE.Euler(-j.rise * w, -j.side * 0.4 * w, j.side * w))); b.updateMatrix(); }; kick(G, twin && j.left ? 0.15 : 1); if (twin) kick(o.gun2, j.left ? 1 : 0.15);
   }
