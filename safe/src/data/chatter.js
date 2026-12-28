@@ -7,10 +7,10 @@
 //   "Next."                               No name in front: it's whoever the list belongs to.
 //   "them: Cheers."                       Whoever it was done to.
 //   "Boss: Keep moving."                  The commander, on the radio.
-//   {who} {he} {him} {his}                The other person: the one it was done to, or the one who's hurt.
+//   {who} {he} {him} {his} {He} {His}      The other person: the one it was done to, or the one who's hurt.
 //
 // What can go in the brackets:
-//   the job      clutch rescue hold relight last          the weather   rain drizzle storm
+//   the job      clutch rescue hold relight join last          the weather   rain drizzle storm
 //   the Ant      nipper duster hawk weaver luna atlas
 //   people       with Doug, to Doug (done to), by Doug (done by), gone Doug (lost earlier in the run), new Doug (just joined), sore Doug (wounded)
 //   shots        crit lucky (a bad chance came off) sure (a good chance missed) again (missed twice running) far near roof marked watch (overwatch)
@@ -197,6 +197,44 @@ export const CHATTER = {
   genny_dead: ["Boss: The generator's gone. We can't hold this. Get back to the van."], too_few: ["Boss: There's nobody left to reach. Come home."],
   bolt: ["Boss: Rae. Rae, wait for the others. RAE!", ["Freddie: Rabbit's running. Of course she is."], "Boss: RAE!", ["Robin: And she's off.", "Boss: RAE!"], ["Doug: Wait for me! ...She never waits for me."], ["Gregor: Rae! Rae, not on your own!"]],
 
+  // ---- one of the others has put a flare up ----
+  // the first word from them, over the radio, before anybody has moved
+  called: {
+    Rae: [["I'm FINE. There's just loads of them.", "Boss: We're coming to you, Rae.", "Well, hurry up, before I've had them all."], ["Nobody said you had to come and get me.", "Boss: You put a flare up.", "...I was aiming at one of them."], ["Is that a VAN? Did you bring the van?", "Boss: Stay where you are, Rae.", "No promises."]],
+    Freddie: [["I appear to be in a spot of bother.", "Boss: How many of them, Freddie?", "I stopped counting when it got rude."], ["If anybody's passing, I could use a hand. No rush.", "Boss: How long have you got?", "...A little rush."], ["Lovely evening. I'm surrounded.", "Boss: Keep your head down. We're coming."]],
+    Beatrix: [["Hello, dear. I'm so sorry to be a nuisance.", "Boss: How many of them are there?", "Oh, quite a few. They haven't noticed me yet."], ["I've put a light up for you. I hope that's all right.", "Boss: Stay there, Beatrix. We're coming to you."], ["I don't want anybody getting hurt on my account.", "Boss: Nor do we. Sit tight."]],
+    Doug: [["Hello? It's Doug. I don't want to be a bother.", "Boss: You're not a bother. Where are you?", "Under the big red light."], ["There's a lot of them, and there's one of me.", "Boss: Not for long."], ["Is that you? Is that really you?", "Boss: It's us, Doug. Stay where you are.", "Okay. I'm staying. I'm REALLY staying."]],
+    Robin: [["I went outside. ONE time.", "Boss: Stay down, Robin. We're coming to you.", "I'm not going anywhere. That's sort of the problem."], ["They can all see that flare, can't they?", "Boss: So can we.", "...Okay. Hurry. Please."], ["That's your van. I can hear your van. Everything can hear your van.", "Boss: Keep your head down, Robin."]],
+    Jensen: [["Good news. I've found all of the Ants.", "Boss: Stay hidden, Jensen. We're on our way.", "I'm right behind you. ...No, I'm not. Worth a try."], ["Knock, knock.", "Boss: Jensen, where are you?", "Big red light. Quick as you like."], ["I'd like to stop playing hide and seek now.", "Boss: Five more minutes. We're coming."]],
+    Gregor: [["Um. Hello. I'm a bit stuck.", "Boss: We're coming to get you, Gregor.", "Mind how you go. There's quite a lot of them."], ["I can hold them for a while. Not for ages.", "Boss: You won't have to."], ["You don't have to come. If it's dangerous.", "Boss: We're coming."]],
+    Willow: [["Hello! I'm completely surrounded. It's fascinating.", "Boss: Willow, keep your head down.", "I AM. I'm drawing them."], ["I've got bandages for everybody except me.", "Boss: Stay put, Doctor. We're coming.", "Not a doctor yet! But thank you!"], ["They like the flare! I didn't know they'd like the flare!", "Boss: Get behind something, Willow."]],
+  },
+  // still waiting
+  waiting: {
+    Rae: ["Any time you like!", "I'm not hiding. I'm RESTING.", "There's one looking at me. I'm looking at it back."],
+    Freddie: ["I don't wish to nag.", "Still here. Still dashing.", "One does feel a little outnumbered."],
+    Beatrix: ["I can hear you. You're getting closer, aren't you?", "Mind yourselves on the way. I'm quite all right.", "I do hope nobody's hurrying on my account. ...Perhaps a little."],
+    Doug: ["I can hear shooting. Is that you? I hope it's you.", "I'm not worried. I'm a bit worried.", "I'm still here! Just so you know!"],
+    Robin: ["I can see you from here. You're SO slow.", "Lots of heartbeats. One of them's mine. Hurry.", "I'm being really quiet, and I'd like some credit for it."],
+    Jensen: ["Not to rush you, but one of them just sniffed my foot.", "I've been quiet for ages. It's killing me.", "I'd wave, but, you know."],
+    Gregor: ["I'm still here.", "Don't get hurt coming for me. Please.", "It's all right. I can wait."],
+    Willow: ["There's one about a metre away. It's GORGEOUS.", "I've run out of things to write on.", "If you could hurry AND not frighten them, that'd be ideal."],
+  },
+  // somebody's got to them. "them" is whoever it was
+  reached: {
+    Rae: [["What took you so long?", "them: You're welcome."], ["[to Freddie] Oh, not YOU.", "them: I can go away again, if you'd prefer."], ["[to Doug] Don't hug me. There's a WAR on.", "them: Later, then."], ["[to Gregor] ...Hello, Lizard.", "them: Hello, Rae. Um. Are you hurt?", "Shut up. No. A bit."], ["Right. MY turn.", "Boss: You're with us now, Rae. Then it's back to the van. All of you."]],
+    Freddie: [["There you are. I was about to start without you.", "them: Are you hurt?", "Only my pride."], ["[to Rae] Rae. I've never been so pleased to see you.", "them: Say that again. LOUDER."], ["[to Beatrix] Beatrix. Thank heavens.", "them: Up you get, dear. Tea's in the van."], ["Splendid. Shall we?", "Boss: Good to have you, Freddie. Back to the van, everybody."]],
+    Beatrix: [["Oh, you came all this way. Thank you.", "them: Always."], ["[to Doug] Hello, love. Have you eaten?", "them: Bea! I'm rescuing you!"], ["[to Jensen] Jensen, dear, you're shaking.", "them: That's you, Bea.", "So it is."], ["There we are. Now, then. Which of them was it you were having trouble with?"], ["Thank you, dear. I'll take it from here.", "Boss: Back to the van, Beatrix. All of you."]],
+    Doug: [["You came! You actually came!", "them: Of course we came."], ["[to Gregor] Hello, mate.", "them: Hello, mate."], ["[to Rae] RAE! You're-", "them: Hug me when we're in the VAN, Doug."], ["Right. Get behind me. I've got you.", "Boss: Good to have you, Doug. Now bring them home."]],
+    Robin: [["You took your time.", "them: Nice to see you too."], ["[to Jensen] If you jump out at me, I'll scream.", "them: I would never. ...Not today."], ["[to Doug] I'm not crying. It's the smoke.", "them: There isn't any smoke.", "It's the SMOKE, Doug."], ["Okay. Good. Great. Can we go now?", "Boss: Back to the van. All of you."]],
+    Jensen: [["Boo.", "them: ...I came ALL this way."], ["[to Robin] You came outside for me?", "them: Don't make it a thing."], ["[to Freddie] My hero.", "them: Do get up, Garrett."], ["Took you long enough. I'd nearly run out of material.", "Boss: Save it for the van. Everybody out."]],
+    Gregor: [["You came for me.", "them: Obviously."], ["[to Rae] Hello, Rae.", "them: Get UP, you big lump. We're going home."], ["[to Willow] I'm all right. Um. Mostly.", "them: Mostly isn't a number, Gregor."], ["Thank you. I'll go in front now.", "Boss: Good to have you, Gregor. Back to the van, everybody."]],
+    Willow: [["Oh, good! Is anybody hurt?", "them: We came to save YOU.", "Yes, but is anybody HURT?"], ["[to Beatrix] Did you bring a flask?", "them: Of course I did, dear."], ["[to Robin] You're out of the house!", "them: Yes. And I want it noted."], ["Perfect timing. I've got samples.", "Boss: Bring them with you. Back to the van, everybody."]],
+  },
+  got_down: ["Boss: You've got {him}. Stop the bleeding, then bring {him} home.", "Boss: {He}'s still breathing. Don't let that change.", ["Boss: Is {he} alive?", "Beatrix: Yes. Only just. Quickly, now."], ["Doug: It's all right, {who}. We're here. We're here."], ["Rae: Don't you DARE, {who}. Not after we came all this way."]],
+  wave_flare: ["Boss: They've seen the flare. More of them, going for {who}.", "Boss: {who}, heads down. You've got company.", "Boss: More of them, and it's {who} they're after. Move.", ["Robin: They're not coming for us. They're going for {who}.", "Boss: Then go faster."], ["Rae: Oi! Leave {him} ALONE!"], ["Doug: They're all going after {who}! Come on!"], ["Freddie: They seem rather taken with {who}. We should hurry."], ["Gregor: They're going for {who}. I need to be over there."]],
+  too_late: ["Boss: ...We were too late. Come home.", "Boss: That's it. {He}'s gone. Back to the van, all of you.", "Boss: We were so close. ...Get back to the van.", ["Doug: We were nearly THERE.", "Boss: I know. Come home, Doug."], ["Robin: I can still hear {his} radio.", "Boss: Turn it off, Robin. Come back."]],
+
   // ---- got one ----
   kill: {
     Rae: ["Next.", "Stay down.", "Pathetic.", "Is that it?", "Who's next? You? You look like you're next.", "[near] Close enough to smell it. Yuck.", "[nipper] Bite THAT.", "[duster] Come out from behind that, did you? Shame.", "[atlas] The bigger they are, the more I like it.", "[hawk] Not so fast now, are you?", "[crit] Did you SEE that?", "[three] That's three. I'm just getting warm.", "[five] Five! Five! Somebody write that down!", "[lucky] Never doubted it. Shut up.",
@@ -346,7 +384,7 @@ export const CHATTER = {
   // ---- and out ----
   win: [
     ["Boss: Street's clear. Come home."], ["Boss: That's it. That's the job. Good work."], ["Rae: And STAY out."], ["Freddie: And that, I think, will do."], ["Beatrix: That's the last of it. Mind how you go on the way back."], ["Doug: Is that us? Are we done? Can we have toast?"], ["Robin: Done. Bed. Goodbye."], ["Jensen: Thank you, you've been a lovely audience."], ["Gregor: It's over. Listen. You can hear the rain."], ["Willow: Can I have five minutes with the big one?", "Boss: No.", "Willow: THREE minutes?"], ["Boss: One more street with its lights on. That's you. You did that."], ["[clean] Boss: Not a scratch on any of you. I'm almost impressed.", "Rae: Almost?"], ["[clean] Beatrix: Everybody home in one piece. Tea, I think."], ["[clean] Doug: All of us! ALL of us! Look!"], ["[clean] Freddie: Textbook. I'd like it noted that it was textbook."],
-    ["[lost] Boss: ...It's done. Bring {him} home."], ["[lost] Doug: We won. It doesn't feel like it."], ["[lost] Rae: Don't. Nobody say 'well done'."], ["[lost] Gregor: I'll carry {him}. Nobody else. I'll do it."], ["[lost] Robin: ...Can somebody else talk, please?"], ["[lost] Jensen: ..."], ["[lost] Freddie: {who} had that. {who} very nearly had that."], ["[lost] Willow: I wasn't fast enough. I'll be faster."], ["[lost] Beatrix: Come along, everybody. Let's take {him} home."],
+    ["[lost] Boss: ...It's done. Bring {him} home."], ["[join, !lost] Boss: You went out for one person, and you brought {him} back. Good."], ["[join, !lost] Boss: Everybody in? Count again. ...One more than we left with. That's the job."], ["[join, !lost] Doug: We got {him}! We actually got {him}!"], ["[join, !lost] Rae: Budge up. There's one more of us."], ["[join, !lost] Beatrix: Budge up, everybody. Make some room for {who}."], ["[lost] Doug: We won. It doesn't feel like it."], ["[lost] Rae: Don't. Nobody say 'well done'."], ["[lost] Gregor: I'll carry {him}. Nobody else. I'll do it."], ["[lost] Robin: ...Can somebody else talk, please?"], ["[lost] Jensen: ..."], ["[lost] Freddie: {who} had that. {who} very nearly had that."], ["[lost] Willow: I wasn't fast enough. I'll be faster."], ["[lost] Beatrix: Come along, everybody. Let's take {him} home."],
     ["[close] Boss: That was far too close. Get in the van."], ["[close] Robin: We lived. How did we live?"], ["[close] Willow: Everybody sit down. I'm going to need more thread."], ["[close] Rae: Easy.", "Freddie: You're being CARRIED, Rae."], ["[close] Jensen: Again! Again! ...No, I'm kidding. Never again."],
   ],
 };

@@ -1,7 +1,7 @@
 // Records what the real page plays, since a picture can't show it.   node tools/listen.mjs <folder> [title fight stand talk switch]   -> <folder>/<part>.wav, which tools/sound/ears.py can measure
 import { told } from './told.mjs'; import { createServer } from 'node:http'; import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'; import { createRequire } from 'node:module';
 const { chromium } = createRequire('/')('playwright'), root = new URL('../../', import.meta.url).pathname, out = process.argv[2] || '.ears', only = process.argv.slice(3); mkdirSync(out, { recursive: true });
-const type = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2', mp3: 'audio/mpeg' };
+const type = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2', svg: 'image/svg+xml', mp3: 'audio/mpeg' };
 const srv = createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; if (!existsSync(root + p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': type[p.split('.').pop()] || 'application/octet-stream' }); r.end(readFileSync(root + p)); }).listen(0); await new Promise(ok => srv.once('listening', ok)); const url = `http://localhost:${srv.address().port}/?seed=7`;
 const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] }); let bad = 0; const wait = s => new Promise(r => setTimeout(r, s * 1000));
 // everything on its way to the speaker is copied out as it goes by

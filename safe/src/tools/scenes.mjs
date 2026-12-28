@@ -1,7 +1,7 @@
 // Acts out powers and events in the real game and takes pictures part way through.   node tools/scenes.mjs <outdir> [name…]
 import { told } from './told.mjs'; import { SET, scenes } from './sets.mjs'; import { build } from 'esbuild'; import { createServer } from 'node:http'; import { readFileSync, existsSync, mkdirSync } from 'node:fs'; import { createRequire } from 'node:module';
 const { chromium } = createRequire('/')('playwright'), root = new URL('../../', import.meta.url).pathname, out = process.argv[2], only = process.argv.slice(3); mkdirSync(out, { recursive: true });
-const type = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2' };
+const type = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2', svg: 'image/svg+xml' };
 const srv = createServer((q, r) => { let p = q.url.split('?')[0]; if (p === '/') p = '/index.html'; if (!existsSync(root + p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': type[p.split('.').pop()] || 'application/octet-stream' }); r.end(readFileSync(root + p)); }).listen(0); await new Promise(ok => srv.once('listening', ok));
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let bad = 0; const list = Object.entries(scenes).filter(([n]) => !only.length || only.includes(n));
 const open = async () => {

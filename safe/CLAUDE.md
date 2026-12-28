@@ -34,12 +34,13 @@ npm install
 npm test                                # the rules
 node tools/balance.mjs 60               # how hard a whole run is
 npm run build                           # writes the playable page into safe/
-SEED=100 node tools/fights.mjs 4        # whole fights in the real page: does the picture agree with the rules? Every seed is a different job and street
-node tools/nights.mjs <folder> [WxH]    # a run through every screen, with giving up, closing the page mid-fight and coming back
+SEED=100 node tools/fights.mjs 4        # whole fights in the real page: does the picture agree with the rules? Every seed is a different job and street (KIND=join for one kind)
+node tools/nights.mjs <folder> [WxH] [a|b|c]   # a run through every screen, in three parts side by side: giving up and closing the page mid-fight, bringing somebody home, not bringing them home
+node tools/flare.mjs <folder> [WxH] [who] [seed]   # the job where you go and get somebody, from the flare to the van. CALL=1 for the opening shot only
 node tools/house.mjs <folder> [WxH]     # the S.A.F.E. House with real fingers: a first night, a bond and the siren, and a week in, side by side
 node tools/shot.mjs tools/pages/clip.js <folder> "a=rooms=rest,office" "b=rooms=med" "c=rooms=train,lab" "d=rooms=shop"   # does anybody go through the furniture, or themselves?
 node tools/shot.mjs tools/pages/poses.js <folder> "a=who=rabbit:train&n=6&step=0.25"   # one person in one room, as a strip of moments
-node tools/phone.mjs <folder>           # iPhone, Android and desktop sizes, with real touches and pictures
+node tools/phone.mjs <folder> [iphone|side|pixel|desk]   # iPhone, Android and desktop sizes, with real touches and pictures. One size at a time is much quicker
 node tools/memory.mjs                   # nine streets in a row: do the counts stay level?
 node tools/scenes.mjs <folder> [names]  # pictures of each power part way through
 node tools/reel.mjs <folder> shot:rae:hawk:kill:0.7 ant:doug:duster:kill   # films an action as a strip of pictures with the time on each. The only way to judge how a shot or a fall looks

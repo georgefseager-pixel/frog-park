@@ -7,7 +7,7 @@ export const BACK = {
   rabbit: {
     in: [
       [['rabbit', "What? Stop staring. I'm back.", 'casual'], ['you', "Rae. You've been missing for {days}."], ['rabbit', "I wasn't missing. I was busy.", 'casual'], ['you', 'Doing what?'], ['rabbit', 'Them.', 'happy']],
-      [['rabbit', "Who's had my locker open?", 'upset'], ['you', 'Welcome back, Rae.'], ['rabbit', "And who's THIS?", 'casual'], ['you', '{you}. New commander.'], ['rabbit', 'The last one did five days.', 'casual'], ['you', "I'm planning on longer.", 'happy']],
+      [['rabbit', "Who's had my locker open?", 'upset'], ['you', 'Welcome back, Rae.'], ['rabbit', "So it's YOU that's been shouting in my ear.", 'casual'], ['you', '{you}. New commander.'], ['rabbit', 'The last one did five days.', 'casual'], ['you', "I'm planning on longer.", 'happy']],
     ],
     to: {
       frog: [['frog', "We'd only just got used to the quiet.", 'casual'], ['rabbit', 'Missed you too, posh boy.', 'happy']],
@@ -23,7 +23,7 @@ export const BACK = {
   },
   frog: {
     in: [
-      [['frog', "Do forgive the state of me. I've been living on a roof.", 'casual'], ['you', 'For how long?'], ['frog', '{days}. The view was tremendous. The plumbing was not.', 'happy'], ['you', "I'm {you}. I'm in command here."], ['frog', 'Freddie Fraygill. You may have heard of my father.', 'casual'], ['you', "I've heard of you."], ['frog', '...Have you, really?', 'happy']],
+      [['frog', "Do forgive the state of me. I've been living on a roof.", 'casual'], ['you', 'For how long?'], ['frog', '{days}. The view was tremendous. The plumbing was not.', 'happy'], ['you', "We haven't met properly. I'm {you}."], ['frog', 'Freddie Fraygill. You may have heard of my father.', 'casual'], ['you', "I've heard of you."], ['frog', '...Have you, really?', 'happy']],
       [['frog', 'I counted forty-one of them from up there. I had forty shots.', 'casual'], ['you', 'And the last one?'], ['frog', 'I dropped a chimney on it.', 'happy'], ['you', 'Good to have you, Freddie.', 'happy']],
     ],
     to: {
@@ -41,7 +41,7 @@ export const BACK = {
   wasp: {
     in: [
       [['wasp', "I'm so sorry I'm late.", 'casual'], ['you', "You've been out there for {days}."], ['wasp', "Yes. I did try to ring, but everything's broken.", 'upset'], ['you', 'How many of them were there?'], ['wasp', "I'd rather not say in front of everybody.", 'casual']],
-      [['you', "Where's Beatrix? She was right behind the van."], ['wasp', "I've been stood here for five minutes, dear. I didn't like to interrupt.", 'casual'], ['you', '...Welcome back.', 'happy'], ['wasp', "You must be new. I'm Beatrix. How do you take your tea?", 'happy']],
+      [['you', "Where's Beatrix? She was right behind the van."], ['wasp', "I've been stood here for five minutes, dear. I didn't like to interrupt.", 'casual'], ['you', '...Welcome back.', 'happy'], ['wasp', "And you're the voice on the radio. How do you take your tea?", 'happy']],
     ],
     to: {
       rabbit: [['rabbit', "Bea! You're all right!", 'happy'], ['wasp', "Of course I am. You've not been eating.", 'upset'], ['rabbit', "Don't start.", 'happy']],
@@ -57,7 +57,7 @@ export const BACK = {
   },
   shark: {
     in: [
-      [['shark', "Hello! Is it all right if I come in? I'm a bit messy.", 'casual'], ['you', 'Is any of that yours?'], ['shark', 'The boots are.', 'casual'], ['you', 'Good to have you back, Doug.', 'happy'], ['shark', 'Do I know you? I feel like you know me.', 'casual'], ['you', "I'm {you}. I'm in charge. Let's start there."]],
+      [['shark', "Hello! Is it all right if I come in? I'm a bit messy.", 'casual'], ['you', 'Is any of that yours?'], ['shark', 'The boots are.', 'casual'], ['you', 'Good to have you back, Doug.', 'happy'], ['shark', 'Have we met? Before tonight, I mean. I feel like you know me.', 'casual'], ['you', "I'm {you}. I'm in charge. Let's start there."]],
       [['shark', 'I held a door shut for {days}.', 'casual'], ['you', 'On your own?'], ['shark', 'There were people behind it. So, yeah.', 'casual'], ['you', 'They all got out, Doug. Every one of them.', 'happy'], ['shark', "Oh. Oh, that's good. I'm going to sit on the floor for a bit.", 'happy']],
     ],
     to: {
@@ -108,7 +108,7 @@ export const BACK = {
   },
   lizard: {
     in: [
-      [['lizard', 'Um. Hello. Sorry about the door.', 'casual'], ['you', 'What happened to the door?'], ['lizard', 'I knocked.', 'upset'], ['you', 'Good to see you, Gregor.', 'happy'], ['lizard', 'You too. Um. Who are you?', 'casual'], ['you', "{you}. I'm in charge. Come and sit down.", 'happy']],
+      [['lizard', 'Um. Hello. Sorry about the door.', 'casual'], ['you', 'What happened to the door?'], ['lizard', 'I knocked.', 'upset'], ['you', 'Good to see you, Gregor.', 'happy'], ['lizard', "You too. Um. I thought you'd be taller. From the radio.", 'casual'], ['you', "I'm {you}. Come and sit down.", 'happy']],
       [['lizard', 'There was a family, in a lift. I held the doors.', 'casual'], ['you', 'For how long?'], ['lizard', 'Till they stopped coming. My arms went to sleep before I did.', 'casual'], ['you', "They're safe. They asked after you.", 'happy'], ['lizard', "Did they? That's nice.", 'happy']],
     ],
     to: {

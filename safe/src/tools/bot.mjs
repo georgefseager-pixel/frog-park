@@ -14,6 +14,7 @@ const best = (F, u, x = u.x, z = u.z) => { let v = 0, t = null; if (u.ammo < 1) 
 function aim(F, u) {
   const k = F.kind, van = { id: 'van', x: F.level.exit[0], z: F.level.exit[1] }, near = l => [...l].sort((a, b) => dist(a, u) - dist(b, u))[0];
   if (F.s.failed) return van;
+  if (k === 'join') { const c = F.caller; return c.alone ? c : van; }
   if (k === 'rescue') { const need = F.job.need; return F.s.stats.saved >= need ? van : near(F.civs) || van; }
   if (k === 'hold') return F.genny || van;
   if (k === 'relight') return near(F.boxes.filter(b => !b.on)) || van;
@@ -24,6 +25,7 @@ export function act(F, u) {
   if (has('patch')) { const h = F.powerTargets(u, 'patch').find(o => o.state === 'down' || o.hp <= o.max - 4); if (h) return F.power(u, 'patch', h); }
   if (F.savable(u).length) return F.steady(u, F.savable(u)[0]);
   if (F.can(u, 'switch') && (!foes.length || F.boxes.filter(b => !b.on).length === 1 || u.ap === 1)) return F.switchOn(u);
+  const c = F.caller; if (c?.alone && !F.s.failed) { const r = F.range(u), m = [...r.cost].filter(([, q]) => q <= mv * u.ap).map(([i, q]) => ({ x: i % F.field.w, z: Math.floor(i / F.field.w), q })).filter(p => Math.max(Math.abs(p.x - c.x), Math.abs(p.z - c.z)) === 1 && F.field.clear(p.x, p.z, c.x, c.z)).sort((a, b) => a.q - b.q)[0]; if (m) return F.move(u, m.x, m.z); }
   if (has('thump') && F.blast(u.x, u.z, 2.3).length >= 2) return F.power(u, 'thump');
   if (has('arc')) { const t = F.powerTargets(u, 'arc').find(m => F.arcChain(m).length >= 2 || m.hp <= 2); if (t) return F.power(u, 'arc', t); }
   if (has('frag')) for (const m of foes) if (dist(m, u) <= 8) { const b = F.blast(m.x, m.z, 1.9, true); if (b.length >= 2 && b.every(o => o.side === 'moth')) return F.power(u, 'frag', [m.x, m.z]); }
@@ -36,7 +38,7 @@ export function act(F, u) {
   if (u.ammo < 1) return F.reload(u);
   const here = best(F, u), r = F.range(u), list = [...r.cost].filter(([, c]) => c <= mv * Math.min(1, u.ap));
   const danger = (x, z) => { let s = 0; for (const m of foes) if (!def(m).still && F.field.sees(m.x, m.z, x, z)) s += def(m).cover ? [3, 1.4, .5][F.field.coverFrom(x, z, m.x, m.z)] : Math.hypot(m.x - x, m.z - z) < 7 ? 1.2 : 0; return s; };
-  const goal = down[0] || aim(F, u); if (!goal) return; const k = F.kind, hurry = F.s.failed || k === 'relight' || (k === 'rescue');
+  const goal = down[0] || aim(F, u); if (!goal) return; const k = F.kind, hurry = F.s.failed || k === 'relight' || k === 'rescue' || k === 'join';
   const key = goal.id; F._g ??= {}; F._g[key] ??= F.field.reach(goal.x, goal.z, 60).cost; const far = i => { const d = F._g[key].get(i) ?? 60; return k === 'hold' && !F.s.failed ? Math.max(0, d - 4) : d; };
   if (u.ap === 2 || (!here.t && (F.s.turn < 2 || hurry))) {
     let bi = null, bs = -1e9;

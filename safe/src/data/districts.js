@@ -13,11 +13,13 @@ export const MISSIONS = {
   rescue: { name: 'Get them out', short: 'Rescue', icon: 'people', need: 3, count: 5, every: 3, first: 3, brief: 'Five people are stuck on {street} and it is filling up. Reach at least three, then get everybody back to the van.' },
   hold: { name: 'Hold the generator', short: 'Hold', icon: 'genny', turns: 6, every: 1, first: 1, brief: 'One generator is keeping the lights on around {street}, and they can all see it. Keep it running for 6 turns.' },
   relight: { name: 'Relight the street', short: 'Relight', icon: 'lamp', brief: '{street} has gone completely dark. Three fuse boxes will bring it back. Every one you switch on will bring them running.' },
+  // one of the others, cut off at the far end of the street. {who} {he} {him} {his} are filled in for whoever called
+  join: { name: 'Get to {who}', short: 'Get to them', icon: 'flare', every: 3, first: 4, brief: '{who} is cut off at the far end of {street}, and {he} has put a flare up. We can all see it, and so can they. Get somebody next to {him}, then get everybody back to the van.' },
   last: { name: 'The last night', short: 'The nest', icon: 'clutch', brief: 'This is where they have been coming from. Three clutches, in the middle of the city. Destroy every one of them.' },
 };
 // what a job pays
 export const REWARDS = {
   kit: { name: 'Equipment', text: 'Choose something to bring back. Two things, if the threat is high.' },
-  recruit: { name: 'Somebody new', text: 'Another of ours is working that street. Win, and they join you.' },
+  recruit: { name: 'Somebody new', text: 'Another of ours is on that street. Win, and they join you.' },
   medic: { name: 'A surgeon', text: 'Clears every injury, for everybody.' },
 };

@@ -192,7 +192,7 @@ This part is built, except for anything marked "later".
 
 - **Eight nights.** Each night there are three calls, in three districts, and you can answer one. The other two districts lose a light. A district has three lights, and at none it goes dark.
 - **The last night** is at the nest, in the middle of the city. Every district that has gone dark makes it harder.
-- **Four to start.** Rae, Gregor, Freddie and Willow the first time, then at random from the eight. Some jobs pay in a new person.
+- **Four to start.** Rae, Gregor, Freddie and Willow the first time, then at random from the eight. The rest come in one at a time, by being got to: see **Get to them** below.
 - **Dead is dead** for that run. In the next one, everybody is alive again.
 - **Injuries last, health doesn't.** Everybody starts every fight with all their health. But anybody who goes down and is saved comes back with an injury: cracked ribs, a bad arm, a bad leg or blurred sight. It takes a few nights to heal, or one go in the Medbay.
 - **Experience.** People get steadier, tougher and better shots the more fights they come back from.
@@ -210,9 +210,21 @@ This part is built, except for anything marked "later".
 | **Get them out** | Reach at least three of five people, and get back to the van |
 | **Hold the generator** | Keep it running for 6 turns while they come at it from every side |
 | **Relight the street** | Switch on three fuse boxes in the dark. Every one brings more of them |
+| **Get to them** | One of the others is cut off at the far end of the street, with a red flare up. Get somebody next to them, then get everybody back to the van |
 | **The last night** | Three clutches |
 
 The streets are put together from pieces, so no two are alike. There are six districts, each with its own look: Bellwether, Old Docks, The Lanes, Linden Park, Cinder Row and Gallows Hill.
+
+### Get to them
+
+This is the only way anybody new joins.
+
+- **They're there from the start,** in full view, holding on. They can't be given orders. They keep their head down (every hit does 1 less) and shoot at the first thing that moves.
+- **Get anybody next to them** and they're one of the squad, with two actions and full ammo straight away. That makes five for the way back.
+- **More Ants come for the flare** on turn 4 and every third turn after, and they go for whoever's cut off.
+- **If they die, they're dead for the run.** If you pull out without them, they're still out there and may put another flare up.
+- **When it comes up:** always on the first night, always when there are fewer than four of you, and most other nights while there's still somebody to find. It's one of three calls, so going means leaving the other two.
+- They talk to you over the radio while they wait, and they say hello to the team when they get home.
 
 ### How hard it is
 

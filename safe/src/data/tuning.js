@@ -28,12 +28,15 @@ export const T = {
   mineReach: 1.5,
   curlMost: 1, curlBeside: 2,   // the most a hit does to somebody curled up, and what it takes off a hit on anybody beside them
   ward: 4.2,            // how close to a Luna its protection reaches
+  dugIn: 1,             // taken off every hit on somebody who's cut off, until one of you gets to them
+  callWave: 1.9,        // how much of the budget goes after them at a time, at the most
   zone: 24,             // the van's end of the street: everything from this row south
   gennyHp: 14,
   // ---- the run ----
   nights: 8,            // the last one is the nest
   roster: 4,            // people at the start
   carry: 2,             // things one person can carry
+  flareOdds: 0.7,       // how likely one of the others is to call for help on a night, when nothing makes it certain
   budget: [12, 2.6],    // moths on a street: first number, plus the second for each night
   threat: [0.82, 0.95, 1.12],
   darkBudget: 1.2,      // more on the last night for every district that has gone dark

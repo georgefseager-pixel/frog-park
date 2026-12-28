@@ -24,8 +24,9 @@ export class Talk {
   constructor(F, { heard = [], info = {}, lesson = false, rand = Math.random, keep } = {}) {
     Object.assign(this, { F, heard, info, lesson, rand, keep, once: new Set(), idle: 0, badAt: -9, order: 0, last: -9 }); this.u = new Map(); for (const u of F.s.units) this.meet(u); this.saved = F.s.stats.saved;
   }
-  meet(u) { const m = { id: u.id, kind: u.kind, side: u.side, state: u.state, hp: u.hp, max: u.max, x: u.x, z: u.z, kills: u.kills || 0, row: 0 }; this.u.set(u.id, m); return m; }
-  get squad() { return [...this.u.values()].filter(u => u.side === 'squad'); }
+  meet(u) { const m = { id: u.id, kind: u.kind, side: u.side, state: u.state, hp: u.hp, max: u.max, x: u.x, z: u.z, kills: u.kills || 0, row: 0, alone: u.alone }; this.u.set(u.id, m); return m; }
+  get squad() { return [...this.u.values()].filter(u => u.side === 'squad' && !u.alone); }   // whoever's cut off is only on the end of the radio
+  get caller() { return this.u.get(this.F.s.call); }
   get up() { return this.squad.filter(u => u.state === 'ok'); }
   get place() { const F = this.F, n = F.level.job?.night || 1; return [F.kind, F.level.weather, n <= 2 ? 'early' : n >= 6 ? 'late' : '', ...(this.info.gone || []).map(k => 'gone ' + k), ...(this.info.fresh || []).map(k => 'new ' + k), ...(this.info.sore || []).map(k => 'sore ' + k), ...this.up.map(u => 'with ' + u.kind)]; }
 
@@ -35,13 +36,13 @@ export class Talk {
     const mine = set.all || [...(set[by?.kind] || []), ...(set.any || [])], can = who => who === 'you' || (who === undefined ? by && (by.state === 'ok' || key === 'down') : who === 'them' ? them?.side === 'squad' && them.state === 'ok' && them !== by : up.has(who) && !(key === 'bleed' && up.get(who) === them));
     const fit = mine.filter(e => e.need.every(t => t[0] === '!' ? !have.has(t.slice(1)) : have.has(t)) && (!need || e.need.includes(need)) && e.lines.every(l => can(l.who) && !(l.text.includes('{') && !them && !by))); if (!fit.length) return null;
     const w = fit.map(e => { const h = this.heard.indexOf(e.id), fresh = h < 0 ? 1 : 0.002 + 0.12 * (1 - h / this.heard.length) ** 3; return fresh * (1 + e.need.reduce((s, t) => s + (/^(new|sore)/.test(t) ? 9 : /^gone/.test(t) ? 3 : 1.4), 0) + 0.5 * (e.lines.length - 1)); }); let r = this.rand() * w.reduce((a, b) => a + b, 0), k = 0; while (k < fit.length - 1 && (r -= w[k]) > 0) k++;
-    const e = fit[k], other = them?.side === 'squad' ? them : by, p = other && WORDS[nameOf(other.kind)], fill = s => !p ? s : s.replace(/\{(who|he|him|his)\}/g, (_, q) => q === 'who' ? nameOf(other.kind) : p[{ he: 0, him: 1, his: 2 }[q]]).replace(/^./, c => c.toUpperCase());
+    const e = fit[k], other = them?.side === 'squad' ? them : by, p = other && WORDS[nameOf(other.kind)], fill = s => !p ? s : s.replace(/\{(who|he|him|his|He|His)\}/g, (_, q) => { const w = q === 'who' ? nameOf(other.kind) : p[{ he: 0, him: 1, his: 2 }[q.toLowerCase()]]; return q[0] === 'H' ? w[0].toUpperCase() + w.slice(1) : w; }).replace(/^./, c => c.toUpperCase());
     return { id: e.id, need: e.need, lines: e.lines.map(l => { const u = l.who === 'you' ? null : l.who === undefined ? by : l.who === 'them' ? them : up.get(l.who); return { who: u ? u.kind : 'you', id: u ? u.id : null, text: fill(l.text) }; }) };
   }
   said(id) { const h = this.heard; const k = h.indexOf(id); if (k >= 0) h.splice(k, 1); h.push(id); if (h.length > 320) h.shift(); this.keep?.(h); }
 
   // ---- before the first order ----
-  open() { const g = this.find('open'); return g && { t: 'talk', key: 'open', pri: 2, ...g }; }
+  open() { const c = this.caller, g = c?.alone ? this.find('called', { by: c }) : this.find('open'); return g && { t: 'talk', key: 'open', pri: 2, ...g }; }
 
   // ---- after every order ----
   weave(ev) {
@@ -68,16 +69,17 @@ export class Talk {
       else if (t === 'swap') { [a.x, a.z] = e.to; const o = U(e.with); [o.x, o.z] = e.from; to = o; }
       else if (t === 'reveal') { reveal = e.ids.map(i => ANT[F.unit(i)?.kind]); }
       else if (t === 'rescue') { this.saved++; const enough = F.kind === 'rescue' && this.saved === F.job.need; if (enough && !told) cue(n, 'enough', 4, 1); else cue(n, 'rescue', 2, 0.85, { by: U(e.by) }); const c = U(e.id); if (c) c.state = 'gone'; }
+      else if (t === 'joined') { a.alone = false; if (e.down) cue(n, 'got_down', 4, 1, { by: U(e.by), them: a }); else cue(n, 'reached', 4, 1, { by: a, them: U(e.by) }); }
       else if (t === 'bleed' && e.left === 1) { const k = ev.findIndex((o, q) => q > n && o.t === 'turn' && o.side === 'squad'); if (k >= 0) cue(k, 'bleed', 4, 1, { them: a }); }
       else if (t === 'turn') { theirs ||= e.side === 'moth'; if (e.side === 'squad') { for (const u of this.squad) if (u.state === 'ok') u.hp = F.unit(u.id)?.hp ?? u.hp; if (!told) this.turn(n, cue, fell); } }
-      else if (t === 'over') { if (e.win && !told && F.kind !== 'last') { const S = this.squad, lost = S.filter(u => u.state === 'dead').pop(), ok = this.up; cue(n - 1, 'win', 4, 1, { them: lost, tags: [lost ? 'lost' : S.some(u => u.state === 'down') || ok.filter(u => u.hp <= u.max / 2).length > 1 ? 'close' : S.every(u => (F.unit(u.id)?.hp ?? 0) >= u.max) ? 'clean' : ''], hold: true }); } }
+      else if (t === 'over') { if (e.win && !told && F.kind !== 'last') { const S = this.squad, lost = S.filter(u => u.state === 'dead').pop(), ok = this.up; cue(n - 1, 'win', 4, 1, { them: lost || this.caller, tags: [lost ? 'lost' : S.some(u => u.state === 'down') || ok.filter(u => u.hp <= u.max / 2).length > 1 ? 'close' : S.every(u => (F.unit(u.id)?.hp ?? 0) >= u.max) ? 'clean' : ''], hold: true }); } }
       else if (t === 'say') {
         if (QUIET_SAYS.has(e.key)) return; const by = U(e.who); if (by) return cue(n, e.key, e.key === 'back_up' ? 3 : 2, e.key === 'back_up' ? 1 : 0.75, { by, them: ['after', 'swap', 'patch', 'mark'].includes(e.key) ? to : null });
         if (e.key === 'contact' || (e.key.startsWith('see_') && e.key !== 'see_clutch')) { const special = e.key !== 'contact' && e.key.slice(4); if (!special && F.inView().length > 3 && this.rand() < 0.6) cue(n, 'many', 3, 1); else cue(n, 'contact', 3, 1, { tags: reveal, need: special || undefined }); }
-        else cue(n, e.key, ['civ_dead', 'genny_dead', 'too_few', 'last_dead'].includes(e.key) ? 4 : 3, 1);
+        else cue(n, e.key, ['civ_dead', 'genny_dead', 'too_few', 'too_late', 'last_dead'].includes(e.key) ? 4 : 3, 1, ['too_late', 'wave_flare'].includes(e.key) ? { them: this.caller } : {});
       }
     });
-    for (const u of F.s.units) { const m = U(u.id); Object.assign(m, { state: u.state, hp: u.hp, x: u.x, z: u.z }); }
+    for (const u of F.s.units) { const m = U(u.id); Object.assign(m, { state: u.state, hp: u.hp, x: u.x, z: u.z, alone: u.alone }); }
     // two or more at once is worth more than two separate remarks
     for (const by of new Set(kills.map(k => k.by))) { const mine = kills.filter(k => k.by === by); if (mine.length > 1 && !theirs) { for (let k = cues.length; k--;) if (cues[k].by === by && ['kill', 'gang'].includes(cues[k].key)) cues.splice(k, 1); cue(mine.at(-1).at, 'double', 2, 1, { by }); } }
     if (dead) { const last = Math.max(...cues.filter(c => c.key === 'dead').map(c => c.at)); if (!F.s.over && this.up.length && !told) cue(last, 'after_dead', 5, 0.8, { them: dead }); for (let k = cues.length; k--;) if (cues[k].pri < 3 || cues[k].key === 'down' && cues[k].by.state === 'dead') cues.splice(k, 1); }
@@ -103,7 +105,7 @@ export class Talk {
   turn(at, cue, fell) {
     const F = this.F, up = this.up, seen = F.inView(), awake = F.moths.filter(m => m.awake && m.kind !== 'clutch'), hurt = this.squad.filter(u => u.state !== 'ok' || u.hp <= u.max / 2).length, down = this.squad.some(u => u.state === 'down'), n = F.s.turn, say = (k, o) => { this.idle = n; cue(at, k, 2, 1, o); };
     if (F.s.over || !up.length) return; if (up.length === 1 && this.squad.length > 1 && !this.once.has('alone')) { this.once.add('alone'); return cue(at, 'alone', 4, 1, { by: up[0] }); }
-    if (fell) return; if (F.kind === 'hold' && n === F.job.turns && !F.s.failed) return cue(at, 'nearly', 3, 1); if (F.kind === 'relight' && F.boxes.filter(b => !b.on).length === 1 && !this.once.has('box')) { this.once.add('box'); return cue(at, 'one_box', 3, 1); }
+    if (fell) return; const c = this.caller; if (c?.alone && c.state === 'ok' && this.idle < n - 1 && this.rand() < 0.7) return say('waiting', { by: c }); if (F.kind === 'hold' && n === F.job.turns && !F.s.failed) return cue(at, 'nearly', 3, 1); if (F.kind === 'relight' && F.boxes.filter(b => !b.on).length === 1 && !this.once.has('box')) { this.once.add('box'); return cue(at, 'one_box', 3, 1); }
     const far = seen.length && up.length > 1 && up.find(u => Math.min(...up.filter(o => o !== u).map(o => near(o, u))) >= 8); if (far && this.idle < n - 1 && this.rand() < 0.7) return say('lonely', { by: far });
     if (hurt > 1 && awake.length > 1 && n - this.badAt > 2) { this.badAt = n; return say('bad'); }
     if (!hurt && awake.length < 3 && F.s.stats.kills > 3 && !this.once.has('good') && F.kind !== 'hold') { this.once.add('good'); return say('good'); }
