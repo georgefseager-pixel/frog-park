@@ -77,6 +77,8 @@ This part is built. All the numbers live in `src/data/`, so they're quick to cha
 - **Overwatch.** Hold your shot for the first thing that moves.
 - **High ground.** 15 better aim. The bus and the van roof both count.
 - **Destruction.** Blasts and big Ants break low cover for good.
+- **Shooting.** They bring the gun up to their eye, breathe out and fire. Each gun kicks, flashes and sounds different, empties come out of the side, and a miss hits whatever's behind. The Ant is knocked back on the same frame it's hit.
+- **Falling.** Nobody drops like a plank. Knees buckle, and they go down the way they were hit and lie on or against whatever's there, with their gun beside them. One of the squad going down always gets a close-up. The dead stay where they fell.
 - **Going down.** At 0 health somebody bleeds out over 3 turns. A teammate can stop the bleeding, and a medic can get them up. If nobody comes, they're dead.
 - **Close-ups.** Shots and most powers cut to a camera at street level. The game looks for an angle with nothing in the way, and stays overhead if there isn't one. Tapping hurries things along, and the menu can turn close-ups off.
 - **Honest odds.** The number shown is the number rolled, and the panel lists everything that went into it.

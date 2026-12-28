@@ -52,7 +52,7 @@ class Actor {
 export class Play {
   constructor(stage, city, fight, hud, snd) {
     Object.assign(this, { st: stage, city, F: fight, hud, snd, actors: new Map(), tweens: [], t: 0, rate: 1, slow: 1, slowLeft: 0, hurry: false, echoes: new Map(), lens: new Lens(stage, city, fight.level), panes: new Map(), laid: new Map(), flares: new Map(), hold: HOLD, aimPose: AIM, world: new THREE.Group() }); stage.scene.add(this.world); this.fx = new Fx(stage, this.world);
-    for (const u of fight.s.units) this.actor(u); for (const n of fight.s.f.gone) this.breakProp(n, true); for (const b of fight.s.barriers) this.raise(b.cells); this.props(); this.sync(true); stage.see(fight.s.vis, fight.s.seen, true);
+    for (const n of fight.s.f.gone) this.breakProp(n, true); for (const b of fight.s.barriers) this.raise(b.cells); for (const u of fight.s.units) this.actor(u); this.props(); this.sync(true); stage.see(fight.s.vis, fight.s.seen, true);
   }
   dispose() { this.stop = true; this.tidy(); this.st.unfilm(true); this.hud.film(false); for (const id of [...this.echoes.keys()]) this.forget(id); this.st.scene.remove(this.world); free(this.world); for (const a of this.actors.values()) if (a.rig.root) free(a.rig.root); for (const m of this.city.props) { m.visible = true; m.broken = false; } }
   floor(x, z) { return Math.max(0, this.F.field.standAt(x, z)); }
@@ -93,7 +93,8 @@ export class Play {
   }
   async cam(x, z, o = {}) { const v = this.st.view, far = Math.hypot(v.x - x, v.z - z); if (far < (o.slack ?? 2.2) && !o.dist) return; this.st.look(x, z, o); await this.wait(Math.min(0.55, 0.16 + far * 0.03)); }
   raise(cells) { const [a, b] = [cells[0], cells[cells.length - 1]], along = a[0] === b[0] && cells.length > 1; for (const [x, z] of cells) { const p = pane(); p.position.set(x + 0.5, 0, z + 0.5); p.rotation.y = along ? Math.PI / 2 : 0; p.rise = 0; this.world.add(p); this.panes.set(x + ',' + z, p); } }
-  breakProp(n, quiet) { const m = this.city.props[n], p = this.F.level.props[n]; if (!m || m.broken) return; m.broken = true; m.visible = false; const d = debris(p.w, p.d); d.position.copy(m.position); this.world.add(d); if (!quiet) { this.fx.rubble([m.position.x, 0.3, m.position.z], p.w, p.d, p.kind === 'planter' ? ['#33573f', '#8b8795'] : p.kind === 'barrier' ? ['#a9a6b0', '#e0522f'] : ['#a5774a', '#7d7a88', '#5e5b6b']); this.snd.crash(); } }
+  breakProp(n, quiet) { const m = this.city.props[n], p = this.F.level.props[n]; if (!m || m.broken) return; m.broken = true; m.visible = false; const d = debris(p.w, p.d); d.position.copy(m.position); this.world.add(d); if (!quiet) { this.fx.rubble([m.position.x, 0.3, m.position.z], p.w, p.d, p.kind === 'planter' ? ['#33573f', '#8b8795'] : p.kind === 'barrier' ? ['#a9a6b0', '#e0522f'] : ['#a5774a', '#7d7a88', '#5e5b6b']); this.snd.crash(); }
+    for (const a of this.actors?.values() || []) if (a.on && a.rig.rag && Math.hypot(a.rig.rag.heart[0] - m.position.x, a.rig.rag.heart[2] - m.position.z) < 2.6) a.rig.rag.wake(this.lens); }   // whoever was lying on it comes down with it
 
   async play(ev) {
     this.playing = true; this.hurry = false; for (let k = 0; k < ev.length; k++) {
