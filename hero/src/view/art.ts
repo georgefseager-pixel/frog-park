@@ -1,7 +1,7 @@
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { steel } from '../sim/sim';
 import type { Level, Room, Rect } from '../sim/level';
-import { PAINT, S } from './scale';
+import { PAINT, S, SKIN } from './scale';
 import { crest, OPEN, outer, tops, walled } from '../sim/level';
 import { BLACK, CLEAR } from '../sim/woes';
 import { lamp } from './decor';
@@ -10,7 +10,7 @@ import type { Bulb } from './wreck';
 export { S, beamTex };
 export const C = { ink: 0x070b18, slab: 0x0d1426, edge: 0x24345c, mint: 0x2ff3d0, danger: 0xff3b4e, warn: 0xffc24a, paper: 0xf1ead9 };
 
-function canvasTex(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): Texture {
+export function canvasTex(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): Texture {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); return Texture.from(c);
 }
 const once = (f: () => Texture) => { let t: Texture | null = null; return () => (t ??= f()); };
@@ -136,7 +136,7 @@ export function stairs(lv: Level): Graphics {
 export function shell(lv: Level, holes: Rect[] = [], g = new Graphics()): Graphics {
   const B = lv.building, R = (x0: number, y0: number, x1: number, y1: number, c: number) => g.rect(x0 * S, y0 * S, (x1 - x0) * S, (y1 - y0) * S).fill(c); g.clear();
   for (const h of holes) { R(h.x0, h.y0, h.x1, h.y1, 0x1a1420); }
-  const base = lv.out?.mech ? mix(C.slab, PAINT[lv.out.mech.hue], 0.3) : C.slab; for (const s of lv.solids) if (s.k === 'slab' || s.k === 'wall') R(s.x0, s.y0, s.x1, s.y1, base);
+  const base = lv.out?.mech ? mix(C.slab, PAINT[lv.out.mech.hue], 0.3) : lv.out?.blimp ? mix(C.slab, SKIN[lv.out.blimp.hue % SKIN.length][0], lv.out.blimp.body === 'long' ? 0.34 : 0.2) : C.slab; for (const s of lv.solids) if (s.k === 'slab' || s.k === 'wall') R(s.x0, s.y0, s.x1, s.y1, base);
   for (const s of lv.solids) {
     if (s.k === 'slab') R(s.x0, s.y0, s.x1, s.y0 + 0.05, lv.out ? (s.y0 <= B.y0 + 0.01 ? 0x6f8cd0 : 0x33426b) : 0x33426b);
     if (s.k === 'hut') { const m = (s.x0 + s.x1) / 2; R(s.x0, s.y0, s.x1, s.y1, C.slab); R(s.x0, s.y0, s.x1, s.y0 + 0.06, 0x6f8cd0); R(m - 0.45, Math.max(s.y0 + 0.3, s.y1 - 1.95), m + 0.45, s.y1, 0x182240); }

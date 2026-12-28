@@ -178,6 +178,15 @@ export function drawPanel(D: Draw, x: number, y: number, t: number, off: number,
   if (off < 0 && !bare) hoop(D, x, y - 1.2, 1.05, t, 0xffd34d, 0.9);
 }
 
+/** The wheel on a gas valve. `off`: how long it's been open, or -1. `left`: how much gas there is, 1 to 0. */
+export function drawValve(D: Draw, x: number, y: number, t: number, off: number, left: number) {
+  const d = new Pen(D, x, y), k = off < 0 ? 0 : Math.min(1, off / 0.9), a = (1 - (1 - k) ** 3) * 10 + (off >= 0 && left > 0.03 ? Math.sin(t * 47) * 0.03 : 0), Y = -1.1, R = 0.33, red = off < 0 ? 0xe0463e : 0xa83430; d.c(0, Y, R + 0.07, INK).c(0, Y, R + 0.045, red).c(0, Y, R - 0.035, 0x39466e).c(0, Y, R - 0.06, 0x232d52);
+  for (let i = 0; i < 3; i++) { const u = a + (i * Math.PI) / 3; d.l([Math.cos(u) * R, Y + Math.sin(u) * R, -Math.cos(u) * R, Y - Math.sin(u) * R], 0.06, red); } d.c(0, Y, 0.1, INK).c(0, Y, 0.075, 0xffd34d).c(-0.02, Y - 0.02, 0.025, 0xfff3c8).c(Math.cos(a - 1) * R, Y + Math.sin(a - 1) * R, 0.07, INK).c(Math.cos(a - 1) * R, Y + Math.sin(a - 1) * R, 0.05, 0xffb0a8);
+  const q = -2.2 + left * 3.6 + (off >= 0 && left > 0.03 ? Math.sin(t * 60) * 0.12 : Math.sin(t * 1.7 + x) * 0.05); d.l([-0.36, -1.76, -0.36 + Math.sin(q) * 0.12, -1.76 - Math.cos(q) * 0.12], 0.028, 0xb8392f).c(-0.36, -1.76, 0.025, INK);
+}
+/** Here, this one. */
+export const ringed = (D: Draw, x: number, y: number, t: number) => hoop(D, x, y - 1.2, 1.05, t, 0xffd34d, 0.9);
+
 /** What he's got: up in the air for a look, and then he's wearing it, or it's on his back. */
 export class Swag {
   root = new Container(); private strap = new Graphics(); private thing = new Graphics(); private had: boolean[] | null = null; private got: { i: number; t: number; x: number; y: number } | null = null;
