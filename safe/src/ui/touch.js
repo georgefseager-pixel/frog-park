@@ -1,0 +1,16 @@
+// An iPhone takes a long press, or a tap and then a hold, for somebody picking out words, and brings up its magnifying glass. Turning off
+// text selection doesn't stop it. So the page takes every touch for itself, which means pressing the buttons for itself as well.
+let at = null;
+const gone = () => { at?.b?.classList.remove('held'); at = null; }, rolls = e => { const s = e.closest?.('.screen,.grow'); return !!s && s.scrollHeight > s.clientHeight + 2; };   // a page long enough to scroll has to be left to the phone until the finger lifts
+const on = (n, f) => document.addEventListener(n, f, { capture: true, passive: false }), mine = e => { if (e.cancelable) e.preventDefault(); };
+
+on('touchstart', e => {
+  if (!rolls(e.target)) mine(e); gone(); if (e.touches.length > 1) return; const t = e.changedTouches[0], el = e.target, b = el.closest?.('button'); at = { el, b, x: t.clientX, y: t.clientY }; b?.classList.add('held');
+});
+// sliding off a button lets go of it
+on('touchmove', e => { if (!at) return; const t = e.changedTouches[0]; if (at.b ? !at.b.contains(document.elementFromPoint(t.clientX, t.clientY)) : Math.hypot(t.clientX - at.x, t.clientY - at.y) > 14) gone(); });
+on('touchend', e => {
+  mine(e); if (!at) return; const { el, b } = at, t = e.changedTouches[0]; gone(); if (el.tagName === 'CANVAS' || b?.disabled) return;   // the street listens for fingers itself, in main.js
+  el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: t.clientX, clientY: t.clientY }));
+});
+on('touchcancel', gone);

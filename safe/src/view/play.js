@@ -120,7 +120,7 @@ export class Play {
   }
   async on_vis(e) { this.see(e.vis); }
   async on_talk(e) { const secs = this.hud.talk(e.lines, e.pri); if (secs) this.hud.game.talk.said(e.id); if (e.hold) await this.wait(Math.min(3.4, secs)); }
-  async on_line(e) { const a = e.who && this.of(e.who); if (a) { this.st.look(a.x, a.z, { dist: 12 }); a.rig.face?.('shout'); } this.hud.line(e.who && this.F.unit(e.who), e.text); await this.wait(1.15); }
+  async on_line(e) { const a = e.who && this.of(e.who); if (a) { this.st.look(a.x, a.z, { dist: 12 }); a.rig.face?.('shout'); } this.hud.line(e.who && this.F.unit(e.who), e.text); await this.wait(Math.max(1.15, 0.75 + e.text.length * 0.036)); }
   async on_turn(e) { this.busyness = 0; this.hud.turn(e.side, e.turn); this.snd.turn(e.side); await this.wait(e.side === 'moth' ? 0.75 : 0.45); }
   async on_focus(e) {   // one of theirs is about to do something: go and look at it, and let it gather itself
     const a = this.of(e.id); this.hurry = false; if (!a.on) return; const n0 = this.busyness = (this.busyness || 0) + 1, w = n0 < 3 ? 1 : n0 < 5 ? 0.65 : 0.4; await this.wait(0.2 * w);   // the more of them have been already, the less each one makes of it

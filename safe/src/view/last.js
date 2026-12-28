@@ -1,6 +1,8 @@
 // The end of the first day: the great Ant coming down, going for somebody, and what it does. Added on to Play, like acts.js.
 import * as THREE from 'three';
 import { SQUAD } from '../data/units.js'; import { VOICE } from '../data/story.js'; import { DREAD } from './dread.js';
+// how long to look at what's just happened before anybody says anything about it, and which of those they're all looking at rather than at whoever is talking
+const BEAT = { dead: 1.15, land: 0.55, rise: 0.45, shove: 0.4, swoop: 0.3, line: 0.5, cry: 0.25, other: 0.4 }, SAW = new Set(['dead', 'land', 'rise', 'swoop']);
 const ease = t => t * t * (3 - 2 * t), up = (B, a, d, y) => [B[0] + Math.sin(a) * d, y, B[2] + Math.cos(a) * d];
 
 export const LAST = {
@@ -29,7 +31,7 @@ export const LAST = {
   async on_slay(e) {
     const a = this.of(e.from), t = this.of(e.to), r = a.rig, w = this.st.wide; a.aimAt(t.x, t.z); t.aimAt(a.x, a.z); t.moving = false; t.rest(); t.rig.face?.('shout'); const S = [t.x, t.y, t.z], B = [a.x, a.y, a.z], f = this.lens.frame(S, B), list = [];
     for (const q of [1, -1]) for (const [back, side, h] of [[1.9, 0.75, 1.0], [1.6, 1.2, 1.2], [2.3, 0.4, 1.9]]) { const s = q * this.lens.flip; list.push({ kind: 'both', need: 'T', secs: 1.5, fov: w ? 50 : 62, at: this.lens.put(S, f, -back, s * side, h), look: this.lens.put(B, f, 0, 0, 1.75), to: { at: this.lens.put(S, f, -back * 0.85, s * side * 0.9, h * 0.85), look: this.lens.put(B, f, 0, 0, 1.9), fov: w ? 46 : 57 } }); }
-    this.film(this.room(list, [a, t]), { T: [a.x, a.y + 1.8, a.z] }, [a, t], ['', ''], []); if (!this.filmed) this.st.look((a.x + t.x) / 2, (a.z + t.z) / 2, { dist: 11 }); r.speed = 6; r.set(DREAD.raise); this.snd.growl('atlas'); await this.wait(0.62); const x = a.x, z = a.z, dx = t.x - x, dz = t.z - z, d = Math.hypot(dx, dz) || 1, go = Math.max(0, d - 1.25);
+    this.film(this.room(list, [a, t]), { T: [a.x, a.y + 1.8, a.z] }, [a, t], ['', ''], []); if (!this.filmed) this.st.look((a.x + t.x) / 2, (a.z + t.z) / 2, { dist: 11 }); r.speed = 6; r.set(DREAD.raise); this.snd.growl('atlas'); this.busyness = 0; await this.wait(0.85); const x = a.x, z = a.z, dx = t.x - x, dz = t.z - z, d = Math.hypot(dx, dz) || 1, go = Math.max(0, d - 1.25);
     r.speed = 32; r.set(DREAD.strike); this.snd.slash(); await this.tween(0.1, k => { a.x = x + dx / d * go * k; a.z = z + dz / d * go * k; }); this.st.shake = 0.7; this.snd.bite(); this.snd.thump(); this.hud.jolt(); t.body = true; t.push = [dx / d, dz / d]; t.blow = 1.7; t.rest(); this.slowmo(0.22, 0.28); this.wait(0.7).then(() => { a.rest(); this.tween(0.4, k => { if (a.moving) return; a.x = x + dx / d * go * (1 - k); a.z = z + dz / d * go * (1 - k); }); });
   },
   // shots with nobody else's head right in front of the camera come first
@@ -37,10 +39,17 @@ export const LAST = {
   // somebody knocked off the roof
   async on_shove(e) { const a = this.of(e.id), x = a.x, z = a.z, y = a.y, Y = this.floor(e.x, e.z); a.aimAt(e.x + 0.5, e.z + 0.5); this.snd.leap(); await this.tween(0.4, k => { a.x = x + (e.x + 0.5 - x) * k; a.z = z + (e.z + 0.5 - z) * k; a.y = y + (Y - y) * k; a.lift = Math.sin(k * Math.PI) * 0.6; }); a.lift = 0; a.rest(); },
   crush(n) { const m = this.city.props[n]; if (!m) return; m.scale.y = 0.44; m.rotation.z = 0.05; m.rotation.x = -0.03; for (const s of this.city.signs || []) { s.position.y *= 0.5; s.scale.y = 0.5; } const p = [m.position.x, 0.7, m.position.z]; this.fx.rubble(p, 2, 3, ['#2a3147', '#3b4562', '#7fc4e8', '#ffb02e']); this.fx.boom([p[0], 0.4, p[2]], 1.6); this.snd.crash(); this.smoke = { p, t: 0 }; },
-  // people shouting over each other. The words are bigger than anything else on the screen
-  async on_cry(e) {
-    this.hurry = false; for (const [n, l] of e.list.entries()) { const a = l.id && this.of(l.id); if (a) { a.rig.face?.('shout'); a.pop = 0.35; } if (!n) { this.hud.cry(e.list.length); if (a && !this.filmed) this.st.look(a.x, a.z, { dist: 15 }); } this.hud.yell(l, n); if (l.how === 'quiet') { this.snd.blip(VOICE[l.who]); await this.wait(1.5); continue; } this.snd.swipe(); this.snd.shout(l.who === 'you' ? [150, 'triangle'] : VOICE[l.who]); this.st.shake = Math.max(this.st.shake, l.how ? 0.08 : 0.22); await this.wait(0.42); }
-    const long = Math.max(...e.list.map(l => l.text.length)); if (this.filmed) { await this.wait(0.35); await this.cutBack(0); } await this.wait(0.55 + long * 0.016); this.hud.cry(0); await this.wait(0.12);
+  // people shouting. What they're shouting about gets a moment to itself first, with nothing in front of it. Then one at a time along the bottom, long enough to read, and a breath between each. A tap moves on to the next
+  async on_cry(e, ev, k) {
+    const rest = secs => { this.busyness = 0; return this.wait(secs); }, before = ev.slice(0, k).findLast(q => q.t !== 'vis' && q.t !== 'talk'), who = SAW.has(before?.t) && this.of(before.t === 'swoop' ? before.to : before.id), fell = before?.t === 'dead' && who.rig.rag?.heart, at = fell ? { x: fell[0], z: fell[2] } : who, look = (o, dist = 15) => { this.st.speed = 4; this.st.look(o.x, o.z, { dist }); }; this.hurry = false;
+    // somebody's dead: out of the close-up, and a look at where they've ended up with that thing standing over them
+    if (fell) { const b = this.F.moths.map(m => this.of(m.id)).find(q => q?.kind === 'dread'); await rest(0.35); look(b ? { x: (b.x + at.x) / 2, z: (b.z + at.z) / 2 } : at, b ? Math.max(14, Math.min(19, 11 + Math.hypot(b.x - at.x, b.z - at.z) * 1.6)) : 13); await this.cutBack(0); this.hurry = false; } await rest(BEAT[before?.t] ?? BEAT.other); this.hurry = false;
+    if (this.filmed) await this.cutBack(0); for (const [n, l] of e.list.entries()) {
+      const a = l.id && this.of(l.id); this.hurry = false; if (a) { a.rig.face?.('shout'); a.pop = 0.35; } if (at) { if (!n && !fell) look(at); } else if (a) { look(a); await rest(0.2); }
+      this.hud.yell(l, n); if (l.how === 'quiet') this.snd.blip(VOICE[l.who]); else { this.snd.swipe(); this.snd.shout(l.who === 'you' ? [150, 'triangle'] : VOICE[l.who]); this.st.shake = Math.max(this.st.shake, l.how ? 0.05 : 0.14); }
+      await rest(0.85 + l.text.length * 0.041 + (l.how === 'quiet' ? 0.7 : 0)); this.hurry = false; this.hud.hush(); await rest(0.34);
+    }
+    await rest(0.2);
   },
   async on_hush(e) { const a = this.of(e.id); this.hud.bannerEl.className = 'banner'; this.snd.mood(0); this.snd.duck(true); await this.cutBack(0); this.st.speed = 2.5; this.st.look(a.x, a.z, { dist: 10 }); a.rig.face?.('hurt'); await this.wait(1.1); },
 };

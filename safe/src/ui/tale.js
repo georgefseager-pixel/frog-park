@@ -57,7 +57,7 @@ export class Tale {
     this.me = me; await load(this.needs(S, me));
     const s = this.open('talk room-' + S.room, `<canvas></canvas><i class="blade"></i><div class="pal left"></div><div class="pal right"></div><div class="ant"><img src="${file('ant.webp')}" alt="" draggable="false"></div><div class="perch"></div><div class="say"><i class="edge"></i><i class="fill"></i><b class="nm"></b><p><span></span><span class="un"></span></p><i class="more"></i></div><i class="flash"></i><i class="wipe"></i><div class="over"></div><button class="skip">Skip</button>`, (c, w, h, t) => ROOMS[S.room](c, w, h, t));
     this.on = null; this.right = null; this.left = null; if (S.grub) this.shoulder(s, 'neutral'); s.style.setProperty('--c', ME[me].color);
-    for (const l of S.lines) { if (this.quit) break; if (l.all) await this.shout(s, l.all); else if (l.place) await this.card(s, l.place, 'place'); else if (l.title) await this.card(s, l.title, 'final'); else if (l.pause) await this.leave(s, l.pause); else if (l.fx === 'siren') await this.alarm(s); else if (l.ant) await this.beast(s, l.ant); else if (l.grub) { this.snd.warp(); s.classList.add('glow'); await wait(0.5); } else await this.line(s, l, S); }
+    for (const l of S.lines) { if (this.quit) break; if (l.all) await this.shout(s, l.all, l.names); else if (l.place) await this.card(s, l.place, 'place'); else if (l.title) await this.card(s, l.title, 'final'); else if (l.pause) await this.leave(s, l.pause); else if (l.fx === 'siren') await this.alarm(s); else if (l.ant) await this.beast(s, l.ant); else if (l.grub) { this.snd.warp(); s.classList.add('glow'); await wait(0.5); } else await this.line(s, l, S); }
     this.poke = null; return this.quit ? 'skip' : 'done';
   }
   face(box, src, cls = '') { const old = box.querySelector('.fig:not(.run)'); if (old?.dataset.src === src) return; const kind = src.split('-')[0], same = old && old.dataset.src.split('-')[0] === kind, f = el('div', `fig ${cls} ${same ? 'hop' : 'in'}`, cls.includes('orbit') ? bubble(src.split('-')[1]) : `<img src="${file(src + '.webp')}" alt="" draggable="false">`); f.dataset.src = src; if (old) { if (same) old.remove(); else { old.classList.remove('in', 'hop'); old.classList.add('run'); setTimeout(() => old.remove(), 260); } } box.append(f); }
@@ -73,16 +73,18 @@ export class Tale {
     a.textContent = text; b.textContent = ''; s.classList.add('wait'); await this.tap(); if (!this.quit) this.snd.tap(); s.classList.remove('wait');
   }
   // everybody at once: strips across the screen, one after another
-  async shout(s, list) {
+  async shout(s, list, names) {
     s.dataset.side = 'all'; this.hush(s); const o = s.querySelector('.over'); o.className = 'over all'; o.style.setProperty('--n', list.length); let rush = false; this.poke = () => { rush = true; };
-    for (const [n, [k, text, mood]] of list.entries()) { if (this.quit) break; const [x, y] = FACE[k], e = el('div', `cutin ${n % 2 ? 'b' : 'a'}`, `<i></i><img src="${file(`${k}-casual.webp`)}" alt="" draggable="false" style="--x:${x / 100};--y:${y / 100}"><p>${text}</p>`); e.style.setProperty('--c', SQUAD[k].color); o.append(e); this.snd.swipe(); this.snd.blip(VOICE[k]); if (mood === 'upset') this.snd.slam(); await (rush ? wait(0.05) : wait(list.length > 5 ? 0.62 : 0.75)); }
+    for (const [n, [k, text, mood]] of list.entries()) { if (this.quit) break; const [x, y] = FACE[k], e = el('div', `cutin ${n % 2 ? 'b' : 'a'}`, `<i></i><img src="${file(`${k}-casual.webp`)}" alt="" draggable="false" style="--x:${x / 100};--y:${y / 100}"><p>${names ? `<b>${SQUAD[k].name}</b>` : ''}${text}</p>`); e.style.setProperty('--c', SQUAD[k].color); o.append(e); this.snd.swipe(); this.snd.blip(VOICE[k]); if (mood === 'upset') this.snd.slam(); await (rush ? wait(0.05) : wait(list.length > 5 ? 0.62 : 0.75)); }
     s.classList.add('wait'); await this.tap(); s.classList.remove('wait'); o.classList.add('away'); this.snd.swipe(); await wait(0.3); o.className = 'over'; o.innerHTML = '';
   }
   async card(s, [a, b], cls) { s.dataset.side = 'none'; this.hush(s); const o = s.querySelector('.over'); o.className = 'over ' + cls; o.innerHTML = `<div class="plate"><i></i><b>${a}</b><span>${b}</span></div>`; this.snd.slam(); await wait(0.35); await this.tap(cls === 'final' ? 0 : 3); o.classList.add('away'); await wait(0.25); o.className = 'over'; o.innerHTML = ''; }
   async alarm(s) { this.snd.siren(); s.classList.add('siren'); this.hush(s); await this.tap(1.5); setTimeout(() => s.classList.remove('siren'), 2500); }
   async beast(s, k) {
     const a = s.querySelector('.ant'); if (k === 'in') { this.hush(s); s.querySelector('.pal.left').classList.add('low'); s.querySelector('.blade').className = 'blade none'; await wait(0.7); a.className = 'ant in'; this.snd.contact(); this.snd.growl('atlas'); s.classList.add('jolt'); await wait(1.1); s.classList.remove('jolt'); }
-    else if (k === 'strike') { this.hush(s); a.className = 'ant here strike'; this.snd.growl('atlas'); await wait(0.62); this.snd.slash(); s.querySelector('.flash').className = 'flash run'; await wait(1.5); a.className = 'ant here'; }
+    // it comes down at you, and stops dead with the claw almost touching. It stays there, that close, while it's talked about
+    else if (k === 'strike') { this.hush(s); a.className = 'ant strike'; this.snd.growl('atlas'); await wait(0.8); this.snd.slash(); s.querySelector('.flash').className = 'flash run'; await wait(2.1); a.className = 'ant held'; }
+    else if (k === 'sniff') { this.hush(s); a.className = 'ant held low'; this.snd.growl('atlas', 0.4); await wait(1.5); }
     else { a.className = 'ant out'; this.snd.step('atlas'); await wait(0.5); this.snd.step('atlas'); await wait(0.7); a.className = 'ant'; s.querySelector('.pal.left').classList.remove('low'); }
   }
 

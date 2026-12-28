@@ -123,6 +123,7 @@ export const SCENES = {
     ['', 'It lifts a claw as long as you are.'],
     { ant: 'strike' },
     ['', 'And stops.'],
+    { ant: 'sniff' },
     ['', 'It lowers its head. It breathes you in.'],
     { ant: 'out' },
     ['', 'Then it turns round, and walks away.'],
@@ -204,12 +205,29 @@ export const HELD = [   // the city made it to the morning
   [['you', 'The sun came up. We did it.', 'happy'], ['grub', "You did. And she won't have it. I can feel her winding it all back.", 'upset'], ['you', 'Then what was it for?', 'upset'], ['grub', "For me. I've never had eight whole nights before. Look how big I am!", 'happy']],
   [['you', 'Held it again.', 'happy'], ['grub', "She's furious. It's wonderful. Hold on, here it comes.", 'happy']],
 ];
-export const DAY = [   // the first day, however many times it's been. Whoever is there says it: {a} and {b}
+export const DAY = [   // the first day, however many times it's been. One of the four says it, and the commander answers
   { a: ["Who's this, then?", 'casual'], you: ["Your new commander. They're called the Ants. Shall we get on?", 'happy'] },
   { a: ['There should be a handover.', 'casual'], you: ["There won't be. I know where everything is.", 'neutral'] },
   { a: ["You look like you've been up for a week.", 'casual'], you: ['Something like that. Get your boots on.', 'happy'] },
   { a: ['Have we met?', 'casual'], you: ['Not yet.', 'happy'] },
   { a: ['Nobody lasts long in this job, you know.', 'upset'], you: ["I'm getting better at it.", 'neutral'] },
+];
+export const MORNING = {   // what each of them is in the middle of when you walk in. Whichever four are here say one each
+  rabbit: [['Touch my locker again. See what happens.', 'upset'], ['Who moved my boots?', 'upset'], ["I'm not late. You're all early.", 'casual']],
+  frog: [['Some of us are trying to read.', 'upset'], ['Boots off the table. Please.', 'upset'], ["That's my chair, actually.", 'casual']],
+  wasp: [["There's tea, if anybody wants tea.", 'happy'], ['I saved everybody a biscuit.', 'happy'], ["Careful. It's only just been mopped.", 'casual']],
+  shark: [['Has somebody had my bread?', 'casual'], ['Morning. Mind the toast.', 'happy'], ['I was going to eat that.', 'upset']],
+  alien: [['Can you all do this quieter.', 'casual'], ['I was asleep. I was actually asleep.', 'upset'], ["It's too early to be a person.", 'casual']],
+  ghost: [["Nobody's proved anything.", 'happy'], ["Don't open that door. No reason.", 'happy'], ["Bucket? What bucket?", 'happy']],
+  lizard: [["Um. Sorry. Somebody's here.", 'casual'], ["Um. I think that's a general.", 'casual'], ['Sorry. Was that your foot?', 'upset']],
+  doctor: [['Is that a real general?', 'happy'], ["That's not a rash. I looked it up.", 'happy'], ["I'm not that kind of doctor.", 'casual']],
+};
+export const HERE = [   // who's landed here this time. {four}: their names. {out}: somebody who hasn't
+  [['grub', "{four}. That's who we've got this time.", 'neutral'], ['you', 'And the others?', 'upset'], ['grub', "Out in the city. We'll have to go and get them.", 'neutral']],
+  [['grub', "It's landed differently. {four}.", 'neutral'], ['you', 'I can work with that.', 'happy']],
+  [['you', "{four}. Where's {out}?", 'upset'], ['grub', "Out there somewhere, and alive. That's what counts.", 'happy']],
+  [['you', '{four}. All of them breathing.', 'happy'], ['grub', "Don't stare. They'll think you're strange.", 'happy']],
+  [['grub', '{four}, this time. Everybody else is out there on their own.', 'upset'], ['you', 'Not for long.', 'neutral']],
 ];
 
 // what the squad shout while the first call, and the next two, are going on. Kept with the lessons in data/lessons.js
