@@ -50,7 +50,7 @@ function strider(r: R): Kit {
 /** Low and wide, a turret on top of it, and a claw at each end. */
 function crab(r: R): Kit {
   const rows: Row[] = [], plats: Plat[] = [], W = r.in(24, 29), at = r.in(0.32, 0.68), w1 = r.in(11.5, 14), x = Math.max(2.8, Math.min(W - w1 - 2.8, W * at - w1 / 2)), w2 = r.in(7, 8.6), y = x + (w1 - w2) * r.in(0.2, 0.8), hall = r.yes(0.4), n = r.of([3, 4]);
-  if (hall) { rows.push({ k: 0, a: x + w1 - 9, c: x + w1, part: 'shell', tall: true }, { k: 0, a: 0, c: x + w1 - 9, part: 'shell', n: x + w1 - 9 > 9.4 ? 2 : 1 }); if (W - x - w1 > 4.4) rows.push({ k: 0, a: x + w1, c: W, part: 'shell' }); if (w1 - 9 > 3.4) rows.push({ k: 1, a: x, c: x + w1 - 9, part: 'turret' }); }
+  if (hall) { rows.push({ k: 0, a: x + w1 - 9, c: x + w1, part: 'shell', tall: true }, { k: 0, a: 0, c: x + w1 - 9, part: 'shell', n: x + w1 - 9 > 13.5 ? 3 : x + w1 - 9 > 9.4 ? 2 : 1 }); if (W - x - w1 > 4.4) rows.push({ k: 0, a: x + w1, c: W, part: 'shell' }); if (w1 - 9 > 3.4) rows.push({ k: 1, a: x, c: x + w1 - 9, part: 'turret' }); }
   else rows.push({ k: 0, a: 0, c: W, part: 'shell', n }, { k: 1, a: x, c: x + w1, part: 'turret', n: 2 });
   rows.push({ k: 2, a: y, c: y + w2, part: 'head', d: [r.of(BRIDGE)], far: 1.5 }); const end = rows.filter((q) => q.k === 0).reduce((m, q) => Math.max(m, q.c), 0), stub = end - (x + w1) > 2.4 ? end : 0;
   const fk = stub || end - x - w1 > 1 ? 1 : 0, arm = r.in(4, 5.6), claw = r.in(4.6, 5.8); plats.push({ k: fk, a: end, c: end + arm, part: 'arm' }, { k: fk, a: end + arm, c: end + arm + claw, part: 'hand', d: ['Claw', 'deck', 0.7, r.of([['car'], ['containerbox'], ['crates', 'casks']])] }, { k: 1, a: -r.in(4.4, 5.6), c: 0, part: 'hand' });
