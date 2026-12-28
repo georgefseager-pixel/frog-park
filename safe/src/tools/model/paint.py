@@ -145,6 +145,7 @@ d, i = cKDTree(mids).query(pos, distance_upper_bound=.014, workers=4); nr = np.i
 st = max(1, len(pos) // 600000); pick = np.arange(0, len(pos), st)
 for rd in (.007, .005):
     q = np.where(line)[0]; tr = cKDTree(pos[pick]); d, i = tr.query(pos[q], k=24, workers=4, distance_upper_bound=rd * 1.6); no = ~np.isfinite(d); j = pick[np.where(no, 0, i)]; no |= (nor[j] * nor[q][:, None]).sum(-1) < .5; ww = np.where(no, 0, np.exp(-(d / rd) ** 2)); vt = np.zeros((len(q), n)); [np.add.at(vt, (np.arange(len(q)), cls[j[:, k]]), ww[:, k]) for k in range(24)]; cls[q] = np.where(vt.max(1) > 0, vt.argmax(1), cls[q])
+sk_ = names.index('skin'); of_ = lab[fid]; q = (cls != of_) & ((cls == sk_) | (of_ == sk_)); cls[q] = of_[q]     # skin starts and stops exactly on the sculpted edge, never a bit over it
 for v, x0, x1, y0, y1, *what in R.get('trust', []):   # small flat drawings the shape knows nothing of
     x_, _ = AX[v](pos); y_ = up(v, pos); q = (x_ > x0) & (x_ < x1) & (y_ > y0) & (y_ < y1) & (rel > .3) & (pic >= 0) & visible(v, pos)
     if what: q &= np.isin(pic, [names.index(c) for c in what])
@@ -156,6 +157,13 @@ def decal(v, cx, cy, w, art, turn=0, sel=None):   # a drawing put on by hand, sq
     if sel is not None: q &= sel
     k = art.shape[1]; s_ = look(art, (np.stack([u, t], -1)[q] * k).astype(np.float32)); al = s_[:, 3:] / 255; idx = np.where(q)[0]; base = np.where(np.isnan(own_c[idx]), hexes[cls[idx]].astype(np.float32), own_c[idx]); hit = al[:, 0] > .02; own_c[idx[hit]] = (base * (1 - al) + s_[:, :3] * al)[hit]
 E_.decal = decal
+def calm(two, rd=.006, times=2, where=None):   # the line between two colours, with the wobble taken out
+    k = [names.index(c) for c in two]
+    for _ in range(times):
+        q = np.isin(cls, k)
+        if where is not None: q &= where
+        q = np.where(q)[0]; tr = cKDTree(pos[q[::3]]); w = (cls[q[::3]] == k[0]).astype(np.float32); d, i = tr.query(pos[q], k=40, workers=4, distance_upper_bound=rd); no = ~np.isfinite(d); i = np.where(no, 0, i); ww = np.where(no, 0, 1.) * ((nor[q[::3]][i] * nor[q][:, None]).sum(-1) > .3); cls[q] = np.where((w[i] * ww).sum(1) > ww.sum(1) / 2, k[0], k[1])
+E_.calm = calm
 for m_f, w_, k_, *z_ in E_.rims: rim(m_f, w_, k_, *z_)
 for c_, n_, r_, k_ in E_.studs: cls[(np.linalg.norm(pos - c_, axis=1) < r_) & (nor @ n_ > .2)] = names.index(k_)
 if 'spots' in R: R['spots'](E_)         # single spots: E.cls, E.colour, E.decal
@@ -178,6 +186,9 @@ shade_ = (.50 + .54 * np.clip(aot * 1.22, 0, 1) ** .85) * (1 + .07 * nor[:, 1] +
 sk = np.isin(cls, [names.index(c) for c in names if c == 'skin'])[:, None]; cool = np.where(sk, np.array([.80, .90, 1.02], np.float32) ** (np.clip(1 - shade_, 0, .6)[:, None] * 1.4), cool)     # skin goes warm in the shade, everything else goes cool
 c = base * shade_[:, None] * cool * tint
 if 'after' in R: E_.out = c; E_.shade = shade_; R['after'](E_); c = E_.out
-tex = np.zeros((T, T, 3), np.float32); tex[ok] = np.clip(c, 0, 255); hole = (~ok).astype(np.uint8); _, ix = cv2.distanceTransformWithLabels(hole, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)[:2]; lut = np.zeros((ix.max() + 1, 3), np.float32); lut[ix[ok]] = tex[ok]; tex = lut[ix]
+tex = np.zeros((T, T, 3), np.float32); tex[ok] = np.clip(c, 0, 255)
+# where skin meets hair or a collar, the last little bit of skin takes the other's colour, darker. The graphics card blurs neighbouring dots together, and without this it's the hair that gets a skin-coloured edge
+bare = np.zeros((T, T), bool); bare[ok] = cls == sk_; other = ok & ~bare; d_, i_ = cv2.distanceTransformWithLabels((~other).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); wh = np.zeros((T, T, 3), np.float32); wh[ok] = pos; l3 = np.zeros((i_.max() + 1, 3), np.float32); l3[i_[other]] = wh[other]; m_t = bare & (d_ < T / 640); m_t[m_t] = np.linalg.norm(l3[i_[m_t]] - wh[m_t], axis=1) < .006; lt = np.zeros((i_.max() + 1, 3), np.float32); lt[i_[other]] = tex[other]; tex[m_t] = lt[i_[m_t]] * .82
+hole = (~ok).astype(np.uint8); _, ix = cv2.distanceTransformWithLabels(hole, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)[:2]; lut = np.zeros((ix.max() + 1, 3), np.float32); lut[ix[ok]] = tex[ok]; tex = lut[ix]
 cv2.imwrite(S + who + '-tex.png', tex.astype(np.uint8)); fl = np.zeros((T, T, 3), np.float32); fl[ok] = hx[cls]; lut[ix[ok]] = fl[ok]; cv2.imwrite(S + who + '-flat.png', lut[ix].astype(np.uint8)); np.savez(S + who + '-baked.npz', V=V2, N=N2, F=F2, uv=uv, part=P2, pat=pat, lab=lab, names=np.array(names))
 m = trimesh.Trimesh(V2, F2, vertex_normals=N2, process=False, visual=trimesh.visual.TextureVisuals(uv=np.stack([uv[:, 0], 1 - uv[:, 1]], -1), material=trimesh.visual.material.PBRMaterial(baseColorTexture=__import__('PIL.Image').Image.open(S + who + '-tex.png')))); m.export(S + who + '-col.glb'); said('done')

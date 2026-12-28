@@ -12,4 +12,5 @@
 /art/models/[a-z]*.json
 !/art/models/*-joints.json
 !/art/models/*-cam.json
+!/art/models/faces.json
 __pycache__/

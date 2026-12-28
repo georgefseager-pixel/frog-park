@@ -393,7 +393,7 @@ WHO['freddie']['colours']['dark'] = '#3a383f'; WHO['freddie']['sees']['dark'] = 
 def tops(E, sel, bins=90):   # how high some of the corners go, all the way round the middle: for a rim along the top of a collar
     a = np.arctan2(E.pos[:, 0], E.pos[:, 2]); k = ((a / (2 * np.pi) + .5) * bins).astype(int) % bins; t = np.full(bins, -9.); np.maximum.at(t, k[sel], E.pos[sel, 1]); t = np.where(t < -8, np.nan, t); ok = np.isfinite(t); i = np.arange(bins); t = np.interp(i, i[ok], t[ok], period=bins); t = (np.roll(t, 1) + t * 2 + np.roll(t, -1)) / 4; f = (a / (2 * np.pi) + .5) * bins - .5; i = np.floor(f).astype(int); f = f - i; return t[i % bins] * (1 - f) + t[(i + 1) % bins] * f
 def gregor_s3(E):   # one clean rim along the top of his collar
-    x, y, z = E.pos.T; r = np.hypot(x, z); out = (E.nor[:, 0] * x + E.nor[:, 2] * z) / np.maximum(r, 1e-6); c = (E.prt == E.main) & (y > .30) & (y < .368) & (r > .066) & (np.abs(x) < .125) & np.isin(E.cls, [I(E, 'blue'), I(E, 'edge')]); w = c & (out > .1); t = tops(E, w); E.paint(c & (y > t - .0085), 'edge'); E.paint(w & (y < t - .0085) & (y > t - .03) & (y > .312 + .0 * x), 'blue')
+    x, y, z = E.pos.T; r = np.hypot(x, z); out = (E.nor[:, 0] * x + E.nor[:, 2] * z) / np.maximum(r, 1e-6); c = (E.prt == E.main) & (y > .30) & (y < .368) & (r > .066) & (np.abs(x) < .125) & np.isin(E.cls, [I(E, 'blue'), I(E, 'edge')]); w = c & (out > .1); t = tops(E, w); E.paint(c & (y > t - .0085), 'edge'); E.paint(w & (y < t - .0085) & (y > t - .03) & (y > .312 + .0 * x), 'blue'); E.calm(('blue', 'edge'), .0075, 3)
 def willow_f3(E):   # the bare stretch of headband, the top of her coat collar, and the backs of the paddles
     x, y, z = E.fc.T; m0 = E.part == 0; h = E.lab == I(E, 'hair'); E.set(m0 & h & (x > .05) & (y > .350) & (y < .380) & (z > .014) & (z < .062) & (E.fn[:, 0] > .3), 'suit')
 def willow_s3(E):
@@ -406,7 +406,31 @@ def jensen_f3(E):   # the inside of the hood is all lining
     x, y, z = E.fc.T; r = np.hypot(x, z); inn = (E.fn[:, 0] * x + E.fn[:, 2] * z) / np.maximum(r, 1e-6); E.set((E.part == E.main) & np.isin(E.lab, [I(E, 'violet'), I(E, 'bright'), I(E, 'deep')]) & (y > .215) & (y < .46) & (inn < -.35) & (r > .045) & (z < .04), 'suit')
 also('gregor', 'spots', gregor_s3); also('willow', 'fix', willow_f3); also('willow', 'spots', willow_s3); also('doug', 'spots', doug_s3); also('freddie', 'spots', freddie_s3); also('jensen', 'fix', jensen_f3)
 
+# single faces that went to the wrong side of a line
+def beatrix_f4(E): x, y, z = E.fc.T; ax = np.abs(x); hr = E.lab == I(E, 'hair'); E.set(hr & E.lasso('f', [(-.0445, .357), (-.0405, .3735), (-.02, .3725), (-.0135, .3675), (-.006, .3665), (0, .3705), (.006, .3665), (.0135, .3675), (.02, .3725), (.034, .3735), (.0365, .356), (.0315, .349), (.0275, .349), (.0275, .33), (-.0275, .33), (-.0275, .345)], E.fc) & (E.fn[:, 2] > .3) & (E.fn[:, 1] > -.45) & (z < .096), 'skin'); E.set((ax < .052) & (y > .285) & (y < .312) & (z > .035) & hr & (E.area < 1.2e-5), 'skin'); E.set((E.lab == I(E, 'skin')) & (y > .335) & (y < .374) & (z > .045) & ((x < np.interp(y, [.336, .343, .347, .356, .365, .374], [-.029, -.0265, -.0265, -.0315, -.0325, -.030]) - .0015) | (x < -.024) & (E.fn[:, 2] < .25)), 'hair')     # where her hair starts on her forehead is a smooth line painted in face.py (CAP)
+def freddie_f4(E): E.set((E.lab == I(E, 'skin')) & E.lasso('f', [(-.0205, .390), (-.0245, .3865), (-.0335, .3685), (-.0365, .3535), (-.0335, .3465), (-.0322, .3525), (-.0312, .362), (-.0268, .3725), (-.0215, .3825)], E.fc) & (E.fc[:, 2] > .055), 'hair'); E.set((E.lab == I(E, 'skin')) & (E.fc[:, 0] > -.036) & (E.fc[:, 0] < -.0215) & (E.fc[:, 1] > .345) & (E.fc[:, 1] < .39) & (E.fc[:, 2] > .05) & (E.fn[:, 0] > .5), 'hair'); E.set((E.lab == I(E, 'dark')) & (E.part < 100) & (E.fc[:, 2] > .02) & (E.fc[:, 1] < .41), 'hair')
+def robin_f4(E): x, y, z = E.fc.T; ad = np.abs(x - .018); hd = (E.lab == I(E, 'suit')) & (E.part == E.part[E.at('f', .018, .42)]); E.set(hd & (y > .262) & (y < .332) & (ad > .03) & (ad < .0595) & (z > .012), 'pink'); E.set(hd & (y > .337) & (y < .3565) & (z > .0465) & (ad < .069) & (E.fn[:, 1] > np.where(y > .3525, -.1, -.95)), 'pink')
+def willow_f5(E): x, y, z = E.fc.T; E.set((E.lab == I(E, 'hair')) & (np.hypot(z - .027, y - .306) < .036) & (np.abs(x) > .0545) & (np.abs(x) < .085) & (E.part == 0), 'suit')
+also('beatrix', 'fix', beatrix_f4); also('freddie', 'fix', freddie_f4); also('robin', 'fix', robin_f4); also('willow', 'fix', willow_f5)
+
 # ================= rae =================
 # Her shape is the one bake.py finished (rae-mesh.glb): the same bought model, with her headband built for real and the ears cut loose
 WHO['rae'] = dict(file='rae-mesh.glb', face=[500, 190, 112], sees=dict(suit=['#38343a', '#4c484e', '#242125'], plate=['#6e696c', '#5b565a', '#847f82'], red=['#c8352b', '#8f2822', '#e2493b'], hair=['#cfa268', '#a87c46', '#e8c894'], skin=['#cf8c66', '#a5603f', '#e5a680'], pink=['#db7480', '#b4505e'], metal=['#a9a3a5'], mesh=['#00ff00'], white=['#00ff00']),
     colours=dict(suit='#45434c', plate='#6b6871', red='#cf3b31', hair='#cfa062', skin='#d99570', pink='#e57f8b', metal='#b2aeb4', mesh='#a84853', white='#efeaea'))
+
+RC = .02    # her middle isn't quite at 0
+def rae_f(E):
+    x, y, z = E.fc.T; dx = x - RC; ad = np.abs(dx); m0 = E.part == E.main; L = E.lab; P = lambda *n: np.isin(L, [I(E, k) for k in n]); nx, ny, nz = E.fn.T; r = np.hypot(dx, z); at = lambda *q: [E.pat[E.at(*p)] for p in q]; of = lambda *q: np.isin(E.pat, at(*q))
+    # cloth first, and then what goes on top of it
+    E.set(m0 & (y < .215) & P('hair', 'skin', 'pink', 'white', 'mesh'), 'suit'); E.set(m0 & (y < -.02) & P('red'), 'suit'); E.set(m0 & (y < .06) & (y > -.03), 'suit'); collar = of(('b', RC, .20)) | (r < .056) & (y < .243) & (z < .06)
+    hr = m0 & (y > .225) & (ad < .13) & ~collar; E.set(hr, 'hair'); E.set(collar & (y > .15) & m0, 'suit')
+    face = of(('f', .040, .286), ('f', .023, .261), ('f', .023, .247)) | hr & (ad < .036) & (y > .236) & (y < .272) & (z > .03) & (nz > .1); E.set(face & m0, 'skin'); E.set(m0 & (r < .04) & (y > .226) & (y < .262) & (z > -.02) & (ny < .8), 'skin')
+    E.set(E.part == 4, 'suit'); E.set(np.isin(E.part, (5, 7)), 'pink'); E.set(np.isin(E.part, (2, 8)), 'suit'); E.set(np.isin(E.part, (3, 6)), 'suit')
+    ears = np.isin(E.part, (1, 9)); E.set(ears, 'plate')
+def rae_s(E):
+    x, y, z = E.pos.T; b = E.prt == E.main; ad = np.abs(x - RC); nx, ny, nz = E.nor.T; back = [(.077, .130), (.043, .088), (-.012, .088), (-.044, .128), (-.044, .155), (-.022, .180), (.055, .180), (.077, .155)]; k = E.lasso('b', back) & b & (z < 0); E.paint(k, 'red'); E.paint(E.lasso('b', inset(back, .86)) & k, 'plate')
+    for q, c in (((.060, .1575), .0045), ((-.027, .1575), .0045), ((.037, .1015), .0042), ((-.006, .1015), .0042)): dot(E, 'b', *q, c, 'metal', b)
+WHO['rae'].update(fix=rae_f, spots=rae_s, only=dict(skin=lambda p, part: p[:, 1] > .22, hair=lambda p, part: p[:, 1] > .215))
+
+# skin the same as round the edge of the face that goes on top (face.py), so nobody can see where it stops
+for k_, c_ in dict(freddie='#f0b48b', beatrix='#a56447', doug='#ca835d', robin='#dea096', jensen='#bd8262', gregor='#eba692', willow='#e6b39a').items(): WHO[k_]['colours']['skin'] = c_
