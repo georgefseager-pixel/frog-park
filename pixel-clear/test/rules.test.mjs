@@ -6,7 +6,7 @@ import { createState, tap, whyNot, legalTaps, validateLevel, analyse, exposed, f
 import { LEVEL_COUNT, LEVEL_SIGS } from '../js/levels/index.js';
 import { CHAPTERS, DLC } from '../js/chapters.js';
 import { RANKS, XP_FOR, BEYOND, rankAt, gateFor } from '../js/ranks.js';
-import { composer, SCALE, CHORDS, BPM } from '../js/music.js';
+import { composer, SCALE, CHORDS, BPM, chimeStep, homeStep } from '../js/music.js';
 import { PAGES, PROPS, RATIO, BASE, SIZES, FULL, stickerSrc, tidy, onSticker } from '../js/book.js';
 import { replay } from '../tools/generate.mjs';
 
@@ -499,6 +499,19 @@ test('ranks: every difficulty has a gate, and each gate can be reached from what
   // finishing everything reaches the last rank with room to spare, and still stops short of the mystery rank above it
   assert.equal(rankAt(total), RANKS.length - 1);
   assert.ok(total < BEYOND && RANKS[RANKS.length - 1].xp < total);
+});
+
+test('the tongues climb the scale: runs that rise, never too high, and end at home', () => {
+  for (let from = 0; from < 4; from++) {
+    const steps = Array.from({ length: 80 }, (_, n) => chimeStep(n, from));
+    assert.equal(steps[0], from);
+    steps.forEach((s, n) => {
+      assert.ok(Number.isInteger(s) && s >= 0 && s <= 13, `note ${n}: step ${s}`);
+      if (n % 7) assert.equal(s, steps[n - 1] + 1, 'one step at a time within a run');
+      if (n >= 7) assert.ok(s >= steps[n - 7], 'no run is lower than the one before');
+      assert.ok(homeStep(s) % 5 === 0 && homeStep(s) > s, 'the last note is an F, and the highest');
+    });
+  }
 });
 
 test('music: in key, sparse, and never the same tune twice', () => {

@@ -105,10 +105,13 @@ How a twist looks in a chapter is that chapter's `skin` in `js/chapters.js`.
 - `js/music.js`: low-key background music, made in code with the Web Audio API (there are no sound files): a slow
   four-chord round in F with a soft pad, a bass note a bar and a sparse plucked tune that is different every visit.
   `composer()` decides the notes (the tests read it), `Tune` plays them, `Music` is the switch. It starts on the first
-  touch (browsers allow no sound before one), stops while the page is hidden, and the note button in the top bar and
-  beside the menu's logo turns it off and on (remembered as `music` in the save). Rendered offline it measures about
+  touch (browsers allow no sound before one), stops while the page is hidden, and has a switch in
+  Settings (the cog in the top bar and beside the menu's logo; remembered as `music` in the save). Rendered offline it measures about
   -24 dBFS RMS with peaks near -10: quiet on purpose. It was written and measured, not listened to, so judge it by
   ear and change `LEVEL`, `BPM`, `CHORDS` or the three voices in `Tune` to taste.
+- The tongues' scales (`Chimes` in `js/music.js`): each frog's treats sing as its tongue takes them, in rising runs on the
+  music's own five notes (`chimeStep`), with a last note that goes home when the frog is full. However fast the eating, one
+  frog sings no more than a note every `CHIME_GAP` ms. Its switch is in Settings too (saved as `chimes`).
 - `js/motifs.js`: tiny pixel pictures (crowns, teacups, bones...). Each frog's `look` in `chapters.js` names two
   of them plus a background and a button colour; the menu card, chapter page and end card are styled from that.
 - `js/rules.js`: the pure rules (state, `tap()`, settling, reachability, twists, win and lose). No graphics.
