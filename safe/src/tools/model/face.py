@@ -54,7 +54,8 @@ def lift(who):
     m = ease(np.clip(near(bad, 7.5 * k) * 1.25, 0, 1)); hold = cv2.GaussianBlur(grow(lines, 6).astype(np.float32), (0, 0), 3.5); m = np.maximum(m * (1 - np.clip(hold * 1.3, 0, 1)), cv2.GaussianBlur(bad.astype(np.float32), (0, 0), 1.6)); m = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 1.2)[..., None]; out = im * (1 - m) + skin * m
     if 'twin' in W:     # the brow that's under the hair
         mx, (a, b, c, d), dn = W['twin']; box = np.zeros((Q, Q), bool); (xa, yc), (xb, yd) = P((a, c)), P((b, d)); box[max(yc, 0):yd, xa:min(xb, Q)] = True; cc = cv2.connectedComponentsWithStats(cv2.morphologyEx((box & ~sk & ~hair).astype(np.uint8), cv2.MORPH_OPEN, np.ones((9, 9)))); big = cc[1] == 1 + cc[2][1:, 4].argmax(); bm = cv2.GaussianBlur(grow(big, 2).astype(np.float32), (0, 0), 1.6); M = np.float32([[-1, 0, 2 * (mx - x0) * k], [0, 1, dn * k]]); f = lambda v: cv2.warpAffine(v, M, (Q, Q)); a2 = f(bm)[..., None]; out = out * (1 - a2) + f(im).astype(np.float32) * a2
-    if 'low' in W: keep &= face
+    if 'low' in W:     # Jensen's mask: a shine on its teeth that doesn't move with the light looks like a stain
+        keep &= face; tooth = np.clip((Y / k + y0 - 197) / 4, 0, 1)[..., None]; flat = cv2.medianBlur(np.clip(out, 0, 255).astype(np.uint8), 9).astype(np.float32); hot = cv2.GaussianBlur((flat.max(2) > 176).astype(np.float32), (0, 0), 3)[..., None]; low = np.minimum(flat, 168 + (flat - 168) * .12); out = out * (1 - tooth * hot) + low * tooth * hot
     al = np.clip(1 - cv2.distanceTransform((~(face | keep & ~hair)).astype(np.uint8), cv2.DIST_L2, 5) / (7 * k), 0, 1); al = cv2.GaussianBlur((al * al * (3 - 2 * al)).astype(np.float32), (0, 0), 3); t = np.clip((Y / k + y0 - W.get('low', 999)) / 6, 0, 1); al = al * (1 - t) + cv2.GaussianBlur(face.astype(np.float32), (0, 0), 3) * t
     return np.clip(out, 0, 255), al, clean, im, bad, skin
 def flow_in(im, clean):   # skin carried on under whatever was there, as smooth as it can be, from the places where it's plainly skin
@@ -83,7 +84,7 @@ def cap(who, rgb, al):
     h, ps = CAP[who]; x, y, w = OUT[who]; k = Q / w; m = np.zeros((Q, Q), np.uint8)
     for p in ps: p = np.array(p + p[:2], float); t = np.arange(len(p)); from scipy.interpolate import PchipInterpolator as I; u = np.linspace(0, len(p) - 1, 300); cv2.fillPoly(m, [((np.stack([I(t, p[:, 0])(u), I(t, p[:, 1])(u)], 1) - [x, y]) * k * 16).astype(np.int32)], 1, shift=4)
     a = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 1.5); d = cv2.distanceTransform(1 - m, cv2.DIST_L2, 5) / k; rgb = rgb * (1 - .45 * np.exp(-(d / 2.6) ** 2))[..., None]; c = np.array([int(h[i:i + 2], 16) for i in (5, 3, 1)], np.float32); return rgb * (1 - a[..., None]) + c * a[..., None], np.maximum(al, a)
-def looks(who, im): return [im] * 4
+def looks(who, im): from mood import mood; return [im] + [mood(who, n, im, *OUT[who]) for n in ('aim', 'shout', 'hurt')]     # the order models.js has them in
 if __name__ == '__main__':
     out = []
     for who in sys.argv[1:] or WHO:
