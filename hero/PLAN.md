@@ -961,6 +961,16 @@ A sixth place that isn't an ordinary building (`src/sim/playhouse.ts` builds it,
 - **Four kinds of house:** grand (stage, stalls, boxes, fly tower, dressing rooms), one below the street, a room over a pub, and one with seats on both sides of the stage.
 - Checked by `test/show.test.ts`, `test/gen-theatre.test.ts` and `test/bot-new-theatre.test.ts`.
 
+**Added in 0.44.0: the blimp**
+Another moving place (`src/sim/blimp.ts` builds it, `src/sim/aloft.ts` is the rules, `src/view/blimp.ts` and `src/view/chute.ts` draw it). Offered during the week and in Practice (Other places, Blimp; and Bring down a blimp). Laid out differently every time.
+- **Three shapes.** One long rigid ship with the rooms inside the hull and gondolas slung under it; one big soft balloon with the rooms hanging below; and two balloons side by side with a bridge over the top. Ladders run up through the balloon to the top deck. Different rooms, colours, names and adverts.
+- **The balloon** is a curved skin you can walk on near the top and bounce off if you drop on it. Past a certain slope you slide. The men can't stand on it at all: they slide off.
+- **Off the side.** Going over the side leaves, as on the mech. Your cape is your parachute. The men who work outside wear one (you can see the pack), and so do the police: they float down asleep, and it isn't a killing. Anybody else who goes over dies. Hostages jump off the back, one at a time.
+- **The gas.** Two or three valves, each for one bag. Open one (or shoot the bag) and that end drops: men stagger, men on the open decks slide along, and some of them go over. Anybody near a leak talks in a squeaky voice for a bit. Open them all and the ship sinks and lands in the street, and you can walk off. Smash the controls and the engines cut out.
+- **Jobs** (`GOALS.blimp`): the usual ones except the witness and the courier, plus **Bring down the blimp** (goal `stop`, `what: 'clouds'`), which comes up most. The clock runs from the moment you're aboard. Open every valve before it gets into the clouds. Too late and it's gone, and you with it, alive. Counts as gentle, so it can be the Pacifist's call.
+- **The briefing** says how many men and what the job is, and only names the men worth knowing about.
+- Checked by `test/blimp.test.ts`, `test/gen-blimp.test.ts` and `test/bot-new-blimp.test.ts`.
+
 **Added in 0.43.0: the zoo**
 An eighth place that isn't an ordinary building (`src/sim/zoo.ts` builds it, `src/sim/pens.ts` is the rules, `src/view/zoo.ts`, `src/view/beasts4.ts` and `src/view/quad.ts` draw it). Offered during the week with the usual jobs, and couriers turn up there. Laid out differently every time: two or three pits, a goat, houses, and one or two of the monkeys, flamingos, big animals, a glasshouse, a tower and somewhere to sit.
 - **Pits.** Lions (two), a tiger, a bear, or crocodiles (two, in water). You cross over on a glass floor, a walkway, a glass walkway, past a ledge that sticks out over it, or through a house with a gallery. The glass breaks like any other, and then it isn't a floor.
