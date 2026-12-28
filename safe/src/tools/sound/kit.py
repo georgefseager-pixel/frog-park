@@ -3,6 +3,7 @@ Sounds are numpy arrays at 44100 a second, mono (n,) or stereo (n, 2)."""
 import numpy as np
 from numba import njit
 from scipy import signal
+from scipy.ndimage import maximum_filter1d, uniform_filter1d
 
 SR = 44100
 rng = np.random.default_rng(7)
@@ -117,6 +118,11 @@ def sweep(x, f, q=0.8, mode='low'):
 
 # ---- the desk ----
 def drive(x, k): return np.tanh(x * k) / np.tanh(k)
+def small(x, k=0.7):
+    """what a phone's speaker can't play it can hint at: the ear fills in a low note from the ones above it"""
+    low = lp(x, 170, 2); h = np.tanh(low / (np.abs(low).max() + 1e-9) * 5); return x + bp(h, 260, 1300, 1) * k * np.abs(low).max()
+
+
 def norm(x, peak=0.9): return x * (peak / (np.abs(x).max() + 1e-9))
 def pan(x, p=0.0):
     """-1 left, 1 right"""
@@ -175,7 +181,6 @@ def squash(x, thr=-18, ratio=3, a=0.008, r=0.12, gain=0):
 
 def limit(x, top=0.89):
     """nothing over top, turned down smoothly just before it would be"""
-    from scipy.ndimage import maximum_filter1d, uniform_filter1d
     m = np.abs(x) if x.ndim == 1 else np.abs(x).max(1); w = N(0.004); g = np.minimum(1, top / np.maximum(1e-9, maximum_filter1d(m, 2 * w + 1))); g = uniform_filter1d(g, w); return np.clip(x * (g if x.ndim == 1 else g[:, None]), -top, top)
 
 
@@ -216,9 +221,9 @@ def upright(n, d, v=0.8):
 
 @njit(cache=True)
 def _string(n, p, damp, bright, burst):
-    L = int(p); fr = p - L; buf = burst[:L + 2].copy(); y = np.empty(n); i = 0; last = 0.0; M = L + 1
+    M = int(p) + 1; buf = burst[:M + 1].copy(); y = np.empty(n); i = 0; last = 0.0
     for k in range(n):
-        j = (i + 1) % M; s = buf[i] * (1 - fr) + buf[j] * fr if False else buf[i]; y[k] = s; o = (1 - bright) * 0.5 * (s + last) + bright * s; last = s; buf[i] = o * damp; i = j
+        j = (i + 1) % M; s = buf[i]; y[k] = s; o = (1 - bright) * 0.5 * (s + last) + bright * s; last = s; buf[i] = o * damp; i = j
     return y
 
 
@@ -259,7 +264,7 @@ def choir(notes, d, v=0.6, a=0.6, r=1.0, say='ah'):
     m = N(d + r); t = np.arange(m) / SR; out = np.zeros((m, 2)); e = adsr(d, a, 1.0, 0.9, r)[:m]
     for q in notes:
         for k in range(6):
-            j = lp(rng.standard_normal(m // 400 + 2), 0.2 * SR, 1) if False else np.interp(np.arange(m), np.arange(m // 4000 + 3) * 4000, rng.normal(0, 0.0022, m // 4000 + 3)); f = hz(q + rng.normal(0, 0.07)) * (1 + j + 0.005 * np.sin(2 * np.pi * (4.8 + rng.random()) * t + rng.random() * 7)); g = saw(f) + noise(m) * 0.1; y = sum(ring(g, F, qf) * l for F, qf, l in VOWEL[say]); out += pan(y, (k - 2.5) / 2.9) * 0.3
+            j = np.interp(np.arange(m), np.arange(m // 4000 + 3) * 4000, rng.normal(0, 0.0022, m // 4000 + 3)); f = hz(q + rng.normal(0, 0.07)) * (1 + j + 0.005 * np.sin(2 * np.pi * (4.8 + rng.random()) * t + rng.random() * 7)); g = saw(f) + noise(m) * 0.1; y = sum(ring(g, F, qf) * l for F, qf, l in VOWEL[say]); out += pan(y, (k - 2.5) / 2.9) * 0.3
     return hp(out, 130, 1) * e[:, None] * v
 
 
@@ -285,7 +290,7 @@ def lead(seq, v=0.6, glide=0.05, bright=2600, r=0.35):
         m = N(d); f[i:i + m] = q or last
         if q: last = q; w = N(d * 0.93); t = np.arange(w) / SR; e[i:i + w] = np.minimum(1, t / 0.025) * (0.75 + 0.25 * np.exp(-t * 5))
         i += m
-    f[i:] = last; g = N(glide); b = np.ones(g) / g; f = np.convolve(np.pad(f, (g, 0), 'edge'), b)[g:g + n]; e = lp(e, 24, 1); t = np.arange(n) / SR; hold = np.clip(np.convolve(e, np.ones(N(0.3)) / N(0.3))[:n], 0, 1); F = hz(f) * (1 + 0.0055 * hold ** 3 * np.sin(2 * np.pi * 5.2 * t))
+    f[i:] = last; f = uniform_filter1d(f, N(glide), mode='nearest', origin=(N(glide) - 1) // 2); e = lp(e, 24, 1); t = np.arange(n) / SR; hold = np.clip(uniform_filter1d(e, N(0.3), mode='constant', origin=(N(0.3) - 1) // 2), 0, 1); F = hz(f) * (1 + 0.0055 * hold ** 3 * np.sin(2 * np.pi * 5.2 * t))
     y = saw(F) * 0.5 + saw(F * 1.004) * 0.4 + pulse(F * 0.998, w=0.3) * 0.35; y = sweep(y, 350 + bright * e * (0.5 + v), 1.1); return bell(y, 1500, 3) * e * v * 0.55
 
 
@@ -320,7 +325,7 @@ def taiko(v=1.0, f=58):
 
 def clank(v=1.0, f=310, long=0.7, seed=1):
     """something big and metal, hit"""
-    r = np.random.default_rng(seed); m = N(long + 0.05); t = np.arange(m) / SR; y = sum(np.sin(2 * np.pi * f * k * t + r.random() * 6) * np.exp(-t * (5 + k * 1.6) / long) / k ** 0.6 for k in (1, 1.52, 2.36, 2.97, 4.11, 5.43, 6.71, 8.2) for _ in (0,)); y += bp(noise(m), 1500, 8000, 1) * np.exp(-t * 140) * 2; return drive(y * 0.3 * v, 1.6) * 0.5 * fade(m, 0.0005, 0.04)
+    r = np.random.default_rng(seed); m = N(long + 0.05); t = np.arange(m) / SR; y = sum(np.sin(2 * np.pi * f * k * t + r.random() * 6) * np.exp(-t * (5 + k * 1.6) / long) / k ** 0.6 for k in (1, 1.52, 2.36, 2.97, 4.11, 5.43, 6.71, 8.2)); y += bp(noise(m), 1500, 8000, 1) * np.exp(-t * 140) * 2; return drive(y * 0.3 * v, 1.6) * 0.5 * fade(m, 0.0005, 0.04)
 
 
 def crash(v=1.0, long=1.9, tone=1.0):

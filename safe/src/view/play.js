@@ -81,7 +81,7 @@ export class Play {
     this.st.film(s); this.filmed = true; this.hud.film(true, tags.map(o => o.id), label); return s;
   }
   async cutBack(pause = 0.3) { if (!this.filmed) return; await this.wait(pause); this.filmed = false; this.hurry = false; this.hud.film(false); const st = this.st; Object.assign(st.view, st.goal); const d = new THREE.Vector3(); st.cam.getWorldDirection(d); const steep = -(d.x * Math.sin(st.view.yaw) + d.z * Math.cos(st.view.yaw)) < 0.25; st.unfilm(steep); await this.wait(steep ? 0.15 : 0.4); }
-  slowmo(k, secs) { this.slow = k; this.slowLeft = secs; }
+  slowmo(k, secs) { this.slow = k; this.slowLeft = secs; if (secs > 0.2) this.snd.slow(secs); }
   // stepping out of cover to shoot: the tile to lean towards, for each of them
   lean(a, t) { const f = this.F.field, A = [Math.floor(a.x), Math.floor(a.z)], B = [Math.floor(t.x), Math.floor(t.z)]; if (f.clear(...A, ...B)) return null; for (const p of f.leans(...A)) for (const q of f.leans(...B)) if (f.clear(...p, ...q)) return { a: [p[0] - A[0], p[1] - A[1]], t: [q[0] - B[0], q[1] - B[1]] }; return null; }
   shift(a, v, dur, k = 0.6) { if (!v || (!v[0] && !v[1])) return; const x = a.x, z = a.z; return this.tween(dur, q => { a.x = x + v[0] * k * ease(q); a.z = z + v[1] * k * ease(q); }); }
