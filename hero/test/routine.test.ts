@@ -62,4 +62,9 @@ describe('and out of doors', () => {
   it('the animals get fed, and leave you alone while they are', () => { const { l, i } = seek('feed'), n = l.rota![i]!.pens![0], { w, run } = alone(l); expect(run(50, () => w.zoo!.snack[n] > 0)).toBe(true); expect(w.zoo!.fed[n]).toBe(0); run(4); expect(w.zoo!.cats.filter((c) => c.n === n).every((c) => c.st === 'eat' || c.st === 'walk')).toBe(true); });
   it('a man fishing sits at the edge with his back to everything', () => { const { l, i } = seek('fish'), { w, run } = alone(l), g = w.guards[i]; expect(run(60, () => doing(w, g) === 'fish')).toBe(true); expect(g.f).toBe(l.rota![i]!.stops[0].f); });
   it('and one on the blimp isn\u2019t well', () => { const { l, i } = seek('sick'), { w, run } = alone(l), g = w.guards[i]; let n = 0; expect(run(60, () => { n += w.ev.filter((e) => e.k === 'fx' && e.name === 'retch' && e.g === i).length; return n > 1; })).toBe(true); expect(doing(w, g)).toBe('sick'); });
+  it('nobody strolls out into the street, least of all to the police', () => {
+    let n = 0; for (const l of out) for (const q of l.rota ?? []) if (q && q.k !== 'fish') for (const s of q.stops) expect([l.id, q.k, s.x > l.building.x0 && s.x < l.building.x1]).toEqual([l.id, q.k, true]);
+    for (const c of ['zoo-wj-2', 'zoo-zm-2', 'zoo-2nl-4', 'site-2rd-2', 'site-5r1-5', 'docks-3vi-2', 'docks-55s-5', 'fair-2mn-2', 'fair-vd-3', 'fair-3m2-2']) { const l = levelOf(c); if (!l.police?.here || !l.rota) continue; n++; const { w, run } = alone(l); expect([c, run(35, () => w.guards.some((g) => g.st === 'fight' || down(g)))]).toEqual([c, false]); } expect(n).toBeGreaterThan(7);
+  }, 30000);
+  it('and nobody\u2019s card table makes a crowd', () => { for (const l of [...all, ...out, levelOf('foreman-a9sx-5')]) if (l.rota?.some((q) => q?.k === 'cards')) for (const g of l.guards) expect(l.guards.filter((q) => Math.abs(q.y - g.y) < 1 && Math.abs(q.x - g.x) < 2.5).length, l.id).toBeLessThan(5); });
 });
