@@ -73,4 +73,23 @@ export const ACTS = {
   async wreck(a) { a.state = 'dead'; this.hud.bars(); const at = [a.x, a.y + 0.3, a.z]; for (let k = 0; k < 4; k++) { this.fx.impact([a.x + (Math.random() - 0.5) * 0.6, 0.7, a.z + 0.2], '#ffe28a', 12); this.snd.zap(); await this.wait(0.12); } this.fx.boom(at, 1.7); this.snd.boom(); this.st.shake = 0.5; const d = debris(1, 1); d.position.set(a.x, 0, a.z); this.world.add(d); await this.wait(0.8); },
   // reinforcements run in from off the edge of the map
   async enter(e, a) { const F = this.F.field, o = e.x === 0 ? [-1.8, 0] : e.x === F.w - 1 ? [1.8, 0] : e.z === 0 ? [0, -1.8] : [0, 0]; a.on = true; a.fade = 0; a.awake = true; a.moving = true; a.face = a.a = Math.atan2(-o[0], -o[1]); await this.cam(a.x, a.z, { slack: 3 }); const x = a.x, z = a.z, fly = MOTHS[a.kind].flies; await this.tween(0.6, (k, dt) => { a.x = x + o[0] * (1 - k); a.z = z + o[1] * (1 - k); fly ? a.fly() : a.run(dt || 0.016, 3); }); a.moving = false; a.lift = 0; a.rest(); this.snd.growl(a.kind, 0.5); await this.wait(0.15); },
+
+  // ---- Willow's paddles: off the headset, rubbed together, held up, then pushed at whoever needs it (or doesn't) ----
+  tips(a, up) { const q = up ? 0.36 : 0.13, f = up ? 0.12 : 0.78, h = up ? 1.62 : 1.0, s = Math.sin(a.a), c = Math.cos(a.a); return [1, -1].map(k => [a.x + s * f + c * q * k, a.y + h, a.z + c * f - s * q * k]); },
+  async charge(a, near) {
+    const r = a.rig; r.free = true; r.out = true; r.show = false; r.speed = 16; r.set({ hL: [0.07, 0.2, 0.3], hR: [-0.07, 0.15, 0.3], lean: 0.05, hip: 0.57, fL: [0.13, 0.13], fR: [-0.14, -0.12] }); await this.wait(near ? 0.24 : 0.12);
+    for (let k = 0; k < (near ? 3 : 1); k++) { r.set({ ...r.goal, hL: [0.07, 0.2 - (k % 2) * 0.07, 0.3], hR: [-0.07, 0.14 + (k % 2) * 0.07, 0.3] }); this.fx.impact([a.x + Math.sin(a.a) * 0.62, a.y + 0.92, a.z + Math.cos(a.a) * 0.62], '#ffd9c4', 5); this.snd.click?.(); await this.wait(0.09); }
+    r.speed = 18; r.show = true; r.set({ hL: [0.3, 0.72, 0.1], hR: [-0.3, 0.72, 0.1], lean: -0.04, hx: 0.05, hip: 0.59, fL: [0.14, 0.12], fR: [-0.15, -0.1] }); r.face?.('shout'); await this.wait(near ? 0.24 : 0.14);
+    for (let k = 0; k < (near ? 2 : 1); k++) { const [L, R] = this.tips(a, true); this.snd.zap(); this.fx.bolt(L, R, '#8fd2ff', 0.3); await this.wait(near ? 0.2 : 0.1); }
+  },
+  push(a, o = {}) { const r = a.rig, [L, R] = this.tips(a); r.speed = 34; r.show = false; r.set({ hL: [0.13, 0.34, 0.44], hR: [-0.13, 0.34, 0.44], lean: 0.26, hip: 0.53, fL: [0.13, 0.24], fR: [-0.14, -0.2], ...o }); return [0, 1, 2].map(k => (L[k] + R[k]) / 2); },
+  stow(a) { a.rig.out = a.rig.show = false; a.rest(); a.rig.face?.('calm'); },
+  async jolt(e) {
+    const { a, S, label, head } = this.aimFrom({ id: e.by }, 'Patch up'), t = this.of(e.id), self = t === a, Q = this.lens, P = [t.x, t.y, t.z], d = Math.hypot(P[0] - S[0], P[2] - S[2]), F = self ? [S[0] + Math.sin(a.a), S[1], S[2] + Math.cos(a.a)] : P; if (!self) a.aimAt(t.x, t.z); let shot = this.film(Q.front(S, F, 1.2), head, [a], label); if (!shot) await this.cam((a.x + t.x) / 2, (a.z + t.z) / 2, { slack: 1.5 });
+    await this.charge(a, !!shot); if (self) { this.push(a, { hL: [0.15, 0.12, 0.2], hR: [-0.15, 0.12, 0.2], lean: -0.02, hx: 0.12 }); await this.wait(0.12); this.snd.zap(); this.fx.flash(a.chest(), 0x9fdcff, 40); this.fx.impact(a.chest(), '#bfe6ff', 12); a.pop = 0.5; }
+    else {
+      if (shot) { shot = this.film(d < 2.4 ? [...Q.both(P, S, 1), ...Q.wide(S, P, 0.7)] : Q.wide(S, P, 0.7), { T: [P[0], P[1] + 0.4, P[2]] }, [a, t], label, [t]); await this.wait(0.16); } const from = this.push(a), to = e.up ? [t.x, t.y + 0.25, t.z] : t.chest(); await this.wait(0.08); this.snd.zap(); this.fx.bolt(d < 1.2 ? [from[0], to[1] + 0.3, from[2]] : from, to, '#bfe6ff'); this.st.shake = 0.12; t.pop = e.up ? 0.7 : 0.4; await this.wait(0.22); if (e.up) { this.snd.zap(); this.fx.bolt(from, to, '#bfe6ff'); t.pop = 0.8; await this.wait(0.14); }
+    }
+    this.mended(e); a.rig.face?.('calm'); if (e.up) t.rig.speed = 7; await this.wait(shot ? 0.85 : 0.6); this.stow(a);
+  },
 };
