@@ -10,7 +10,7 @@ on('touchstart', e => {
 // sliding off a button lets go of it
 on('touchmove', e => { if (!at) return; const t = e.changedTouches[0]; if (at.b ? !at.b.contains(document.elementFromPoint(t.clientX, t.clientY)) : Math.hypot(t.clientX - at.x, t.clientY - at.y) > 14) gone(); });
 on('touchend', e => {
-  mine(e); if (!at) return; const { el, b } = at, t = e.changedTouches[0]; gone(); if (el.tagName === 'CANVAS' || b?.disabled) return;   // the street listens for fingers itself, in main.js
+  mine(e); if (!at) return; const { el, b } = at, t = e.changedTouches[0]; gone(); if (el.id === 'c' || b?.disabled) return;   // the street listens for fingers itself, in main.js. Only that one: story scenes have a canvas behind them too, and a tap on it has to count
   el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: t.clientX, clientY: t.clientY }));
 });
 on('touchcancel', gone);

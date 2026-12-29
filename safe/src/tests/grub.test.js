@@ -1,10 +1,15 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { GROWTH, levelOf, helps, worth, total, together, regrow, bigger } from '../data/grub.js'; import { Run } from '../sim/run.js'; import { KIT } from '../data/kit.js'; import { SQUAD } from '../data/units.js';
+import { GROWTH, FORMS, formOf, levelOf, helps, worth, total, together, regrow, bigger } from '../data/grub.js'; import { Run } from '../sim/run.js'; import { KIT } from '../data/kit.js'; import { SQUAD } from '../data/units.js'; import { existsSync } from 'node:fs';
 
 test('Grub only ever gets better', () => {
   let last = helps(0); assert.deepEqual(last, { gifts: 0, undos: 0, want: false, fights: 0, more: 0, close: false }); assert.equal(levelOf(0), 1);
   for (const g of GROWTH.slice(1)) { assert.equal(levelOf(g.at - 1) + 1, levelOf(g.at)); const h = helps(g.at); for (const k in h) assert.ok(+h[k] >= +last[k], g.id + ' took away ' + k); last = h; }
   assert.deepEqual(last, { gifts: 2, undos: 2, want: true, fights: 2, more: 1, close: true });
+});
+
+test('she changes shape a few times on the way, only when she learns something, and never by much', () => {
+  assert.equal(FORMS[0].at, 0); for (const [k, f] of FORMS.entries()) { assert.ok(GROWTH.some(g => g.at === f.at), 'not at one of her sizes: ' + f.at); assert.equal(formOf(f.at), k); if (!k) continue; assert.equal(formOf(f.at - 1), k - 1); const by = f.size / FORMS[k - 1].size; assert.ok(by > 1.04 && by < 1.15, `${by}`); assert.ok(f.name && f.text && f.lines.length); for (const l of f.lines) assert.ok(['you', 'grub'].includes(l[0]) && ['neutral', 'happy', 'upset'].includes(l[2]), l.join()); for (const m of ['neutral', 'happy', 'upset']) assert.ok(existsSync(new URL(`../pictures/grub-${m}-${k + 1}.webp`, import.meta.url)), 'no picture'); }
+  assert.ok(FORMS.length < GROWTH.length / 2, 'not for every one'); assert.equal(formOf(1e6), FORMS.length - 1);
 });
 
 test('growing got slower in build 31, and nobody lost anything by it', () => {

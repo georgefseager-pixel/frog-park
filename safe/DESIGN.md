@@ -166,6 +166,8 @@ A run is worth 10 for each night held, 1 for each Ant, 3 for each person saved, 
 
 George found the first set of numbers low (40 up to 840: everything in about five runs), so from build 31 there's a good four times as far to go. These come at about the run in the second column, going by the test player. A story from before that keeps everything Grub could do, and she's just as far on towards the next thing.
 
+**She changes shape as well (from George).** Not for every new thing she can do, only at key points: at 600 and at 2100, so about runs 4 and 11. Each one is only a little bigger, and so is her bubble. The first time she gets yellow tips to her feelers, two more spots, another ring and two buds on her back. The second time the buds have opened into small wings, and she has a soft collar. She does it in front of you on the EXP screen, and the two of you talk about it once, on the next first day. The words, and that she worries about looking like her mother, are mine for George to change.
+
 At the end of every run the EXP is added up on its own screen: each line slams in with how many and how much, the bosses biggest, then the total, then all of it goes into Grub, and anything new she can do gets the whole screen.
 
 | Needs | About run | What she can do |

@@ -12,6 +12,16 @@ export const GROWTH = [
   { at: 2800, id: 'undo2', name: 'Not like that either', icon: 'turn', text: 'She can take back a turn twice in a run.' },
   { at: 3600, id: 'gift2', name: 'Both arms full', icon: 'plus', text: 'She can hold on to two pieces of equipment, and one of them can be out of the nest.' },
 ];
+// She doesn't only get stronger. At a few of those she changes shape as well. size: how big her bubble is next to the first one. Only a little at a time, because it has to stay clear of people's heads and words.
+// lines: what you say to each other the next morning, once. Another shape needs another three pictures (tools/pictures.py) and a line here.
+export const FORMS = [
+  { at: 0, size: 1 },
+  { at: 600, size: 1.08, name: "Grub's bigger", text: "There's something on her back.", lines: [
+    ['you', "You're bigger.", 'happy'], ['grub', 'Am I? I thought the bubble had shrunk.', 'neutral'], ['you', "There's something on your back.", 'neutral'], ['grub', 'I know. It itches.', 'upset']] },
+  { at: 2100, size: 1.15, name: 'Bigger again', text: 'They were wings.', lines: [
+    ['you', 'Grub. Those are wings.', 'happy'], ['grub', "They don't do anything. I've been trying.", 'upset'], ['you', 'They will.', 'happy'], ['grub', 'What if I end up looking like my mother?', 'upset'], ['you', 'You look like Grub.', 'happy'], ['grub', '...Good.', 'happy']] },
+];
+export const formOf = xp => FORMS.filter(f => xp >= f.at).length - 1;
 // up to build 30 they came much too quickly. Whoever was already growing by then keeps everything she could do, and is just as far on to the next
 const WAS = [0, 40, 110, 190, 290, 420, 540, 680, 840];
 export const regrow = xp => { const n = WAS.filter(a => xp >= a).length, a = WAS[n - 1], b = WAS[n], A = GROWTH[n - 1].at, B = GROWTH[n]?.at; return b ? Math.min(B - 1, Math.round(A + (xp - a) / (b - a) * (B - A))) : A + xp - a; };
