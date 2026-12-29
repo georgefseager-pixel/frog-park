@@ -89,7 +89,7 @@ How hard it is overall is under "A run" below.
 
 From George: the enemy is an extraterrestrial force called **Arthropoid Non-Terrestrials**, or **A.N.T.** Everybody at S.A.F.E. calls them **the Ants**. The start of a run says so. They don't all have to look like moths, but they keep a general bug feeling, so what's in the game now stays, and new kinds can be any sort of bug.
 
-The player only ever reads "Ant". In the code and in saved games they are still called moths.
+The player only ever reads "Ant", with one exception: the great one is **the Moth**, because that's what the squad names it (from George). In the code and in saved games all of them are still called moths.
 
 | Ant | What it does | What it makes you do |
 |---|---|---|
@@ -100,6 +100,7 @@ The player only ever reads "Ant". In the code and in saved games they are still 
 | **Weaver** | Webs people, who then get 1 action | Take it out first, or cover for whoever is stuck |
 | **Luna** | Shields the Ants around it | Kill it first, or draw it away |
 | **Clutch** | Hatches more Nippers until destroyed | Push forward |
+| **The Moth** | The second boss. See **The two bosses** below | |
 
 ## The story (from George)
 
@@ -121,7 +122,13 @@ The player only ever reads "Ant". In the code and in saved games they are still 
 
 **Between runs.** Losing sends you back again. Grub keeps what she's learned, and that's what carries over from run to run.
 
-**The shape of a run (from George, not built yet).** To win, you finish a run. Runs come in phases: after a certain number of random fights there's a set boss stage, and the bosses are what move the story on. Grub growing is about giving you tools to get further in each run. It isn't a second way to win, so nothing about the ending unlocks from it.
+**The shape of a run (from George).** To win, you finish a run. Runs come in phases: after a certain number of random fights there's a set boss stage, and the bosses are what move the story on. Grub growing is about giving you tools to get further in each run. It isn't a second way to win, so nothing about the ending unlocks from it.
+
+**The end of phase 1 (from George).** Every siren goes at once. It's that nest again, and the commander is scared the big Ant will be there, because they're not ready. You take your four in. Afterwards the four celebrate and the commander is relieved: it never came. The first time you ever win it, once they've all gone home, the big Ant does come, and looks at what they've done.
+
+**The end of phase 2 (from George).** The big Ant is seen on Gallows Hill. The commander knows it the moment the footage comes up. They name it the Moth. Are they ready? Grub thinks so. When it's dead, Grub insists the body comes home: there's something strange about it. More phases will follow. For now that's the end, and it sends you back for another run.
+
+**Later runs get shorter scenes,** and they know what's happened. There's one set for never having beaten that boss but having lost to it, and another for having beaten it before. Nobody but Grub knows the commander has done this already, so the others wonder how you knew.
 
 ### How it plays (built)
 
@@ -140,19 +147,19 @@ In the first three the commander talks and only the right button works, and then
 
 ### Grub growing (my numbers, for George to change)
 
-A run is worth 10 for each night held, 1 for each Ant, 3 for each person saved, and 60 for getting through to morning.
+A run is worth 10 for each night held, 1 for each Ant, 3 for each person saved, 40 for the nest and 80 for the Moth. Dying at the nest is worth about 90, dying to the Moth about 260, and killing it about 350.
 
 | Needs | What she can do |
 |---|---|
 | 0 | Send you back to the first day |
 | 40 | Keep one piece of equipment, chosen from three |
-| 120 | Take back your last turn, once a run, even after losing everybody |
-| 230 | Let you choose one of the four who'll be there |
-| 370 | Everybody starts out Steady |
-| 460 | Anybody who's ever got to know you starts out already talking to you |
-| 550 | Take back a turn twice a run |
-| 770 | Keep two pieces of equipment |
-| 1020 | Go and find the Queen. **Wrong: to come out.** See the shape of a run, above |
+| 110 | Take back your last turn, once a run, even after losing everybody |
+| 190 | Let you choose one of the four who'll be there |
+| 290 | Everybody starts out Steady, with better aim |
+| 420 | Five of them are there on the first day, not four |
+| 540 | Anybody who's ever got to know you starts out already talking to you |
+| 680 | Take back a turn twice a run |
+| 840 | Keep two pieces of equipment, and one can be out of the nest |
 
 **Mine, not George's:** the exact words everybody says, the order they die in, the table above, and that winning a run also goes back to the first day because Grub isn't grown yet.
 
@@ -186,7 +193,7 @@ Where everybody is between one siren and the next: the hub. Not one job each, li
 
 After a run where you were with somebody, Grub talks about them on the way back.
 
-They forget you when a run starts again. You don't. A Grub upgrade ("Something familiar", at 460) starts anybody you've ever got to know at level 1.
+They forget you when a run starts again. You don't. A Grub upgrade ("Something familiar", at 540) starts anybody you've ever got to know at level 1.
 
 **Later:** friendships in the squad, people being better in certain rooms, a wall of names, more experiments, everybody in their own clothes.
 
@@ -196,8 +203,10 @@ They forget you when a run starts again. You don't. A Grub upgrade ("Something f
 
 This part is built, except for anything marked "later".
 
-- **Eight nights.** Each night there are three calls, in three districts, and you can answer one. The other two districts lose a light. A district has three lights, and at none it goes dark.
-- **The last night** is at the nest, in the middle of the city. Every district that has gone dark makes it harder.
+- **Two phases, nine nights.** Three nights of calls and then the nest, then four harder nights and then the Moth. The House counts down to whichever is next (the second is only "Something big" until you've met it), but the siren still goes whenever it likes. More phases slot in after these: `src/data/phases.js`.
+- **Each night of calls** there are three, in three districts, and you can answer one. The other two districts lose a light. A district has three lights, and at none it goes dark.
+- **A boss has to be beaten.** Lose, or pull out, and the run is over. Every district that has gone dark makes them harder, and beating one gives every district a light back.
+- **Beating the nest** gives you one of three things you can't get anywhere else: Shell plates, Resin rounds, Silk wraps or a Hawk eye.
 - **Four to start.** Rae, Gregor, Freddie and Willow the first time, then at random from the eight. The rest come in one at a time, by being got to: see **Get to them** below.
 - **Dead is dead** for that run. In the next one, everybody is alive again.
 - **Injuries last, health doesn't.** Everybody starts every fight with all their health. But anybody who goes down and is saved comes back with an injury: cracked ribs, a bad arm, a bad leg or blurred sight. It takes a few nights to heal, or one go in the Medbay.
@@ -217,9 +226,20 @@ This part is built, except for anything marked "later".
 | **Hold the generator** | Keep it running for 6 turns while they come at it from every side |
 | **Relight the street** | Switch on three fuse boxes in the dark. Every one brings more of them |
 | **Get to them** | One of the others is cut off at the far end of the street, with a red flare up. Get somebody next to them, then get everybody back to the van |
-| **The last night** | Three clutches |
+| **The nest** (boss) | Three clutches with an Atlas among them |
+| **The Moth** (boss) | Kill it |
 
 The streets are put together from pieces, so no two are alike. There are six districts, each with its own look: Bellwether, Old Docks, The Lanes, Linden Park, Cinder Row and Gallows Hill.
+
+### The two bosses
+
+**The nest.** The same shape as the first day's last stand, only this one can be won: three clutches up a long street, all of them hatching, and heavier Ants dug in round them.
+
+**The Moth.** 76 health, and 4 more for every dark district. It always shows what it's going to do a turn before it does it, so the fight is about using that turn (my design, for George to change, in `src/sim/moth.js`):
+
+- **It looks at somebody.** They get a red ring. If it can still see them on its turn, it's on them. If they've got out of its sight it comes looking, but it can't touch them. It doesn't like going for the same person twice running.
+- **It goes up.** After going for people twice it leaves the street, calling more Ants as it goes, and its shadow settles where most of the squad are. Next turn it comes down there. Anybody underneath is hurt. If nobody is, its claws are stuck in the road for a turn, and that's the time to hit it.
+- **Hurt, it changes.** At two thirds of its health and again at one third it goes straight up. After the second one it looks at two people at once.
 
 ### Get to them
 
@@ -234,20 +254,21 @@ This is the only way anybody new joins.
 
 ### How hard it is
 
-A test player that is sensible but not clever, and keeps the House busy, gets through the last night in about 8 runs out of 10. One that leaves everybody in the break room manages far fewer. The first few nights are kind, and it loses somebody about one fight in three by night 7. On the last night it loses one or two. A person who plans will do better, and somebody new to this kind of game will do worse. All of it is easy to change.
+A test player that is sensible but not clever, and keeps the House busy, dies at the nest in about half of its first runs, and gets to the end of about one in five. With Grub at 290 it wins about one in three, and with everything she can do about half. The first few nights are kind. A person who plans will do better, and somebody new to this kind of game will do worse. All of it is easy to change. `HELP=290 node tools/balance.mjs 100` tries a run with Grub that size.
 
 ## Phases
 
 | | What it adds | What it needs from George |
 |---|---|---|
 | **1. One street** (done) | One full fight on one map, 4 fighters, 8 powers, 4 enemies, rescues, placeholder art, sound, saving | |
-| **2. A run of fights** (done) | Maps that change each time, four kinds of job and a last night, wounds that last, permadeath, a random starting squad, equipment, 8 fighters, 7 Ants | Is it fun? Is it too hard, too easy, too slow? |
+| **2. A run of fights** (done) | Maps that change each time, four kinds of job, wounds that last, permadeath, a random starting squad, equipment, 8 fighters, 7 Ants | Is it fun? Is it too hard, too easy, too slow? |
 | **3. The S.A.F.E. House** (first version is in) | Six rooms, picking people up, the circles, the siren, getting to know people | Whether the eight first scenes sound right |
 | **4. Cast and story** (the squad, the intro and the loop are in) | The real squad, their voices and scenes, a reason for all of it | What he'd change in the intro, and how the Queen's part goes |
-| **5. Depth** | Friendships and grudges, traits, equipment trees, bosses, an ending | What the ending should be |
-| **6. Final art and sound** | Real portraits, 3D characters, music and voices where they earn it | **Permission to use paid art services**, and sign-off on each character |
+| **5. Phases of a run** (two are in: the nest and the Moth) | Bosses that move the story on | What the third one is, and what Grub finds in the Moth |
+| **6. Depth** | Friendships and grudges, traits, equipment trees, an ending | What the ending should be |
+| **7. Final art and sound** | Real portraits, 3D characters, music and voices where they earn it | **Permission to use paid art services**, and sign-off on each character |
 
-Phases 4 and 6 can move earlier once the cast exists. The street, cars and buildings were made to last, and shouldn't need replacing.
+Parts 4 and 7 can move earlier once the cast exists. The street, cars and buildings were made to last, and shouldn't need replacing.
 
 ## Look and sound
 

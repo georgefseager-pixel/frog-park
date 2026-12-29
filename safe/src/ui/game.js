@@ -98,7 +98,10 @@ export class Game {
   // a finger came down and up in the same place
   tap(px, py) {
     if (this.busy) { this.play.hurry = true; return; } const S = this.st; let best = null, bd = 1e9; for (const u of this.F.s.units) { if ((u.state !== 'ok' && u.state !== 'down') || (u.kind === 'box' && u.on)) continue; const a = this.play.of(u.id); if (!a?.on) continue; const p = S.screen(a.x, a.y + (a.top - a.y) * 0.5, a.z), q = S.screen(a.x, a.y, a.z), d = Math.min(Math.hypot(p.x - px, p.y - py), Math.hypot(q.x - px, q.y - py) + 6), r = Math.max(24, 620 / S.view.dist); if (d < r && d < bd) { bd = d; best = u; } }
-    const tile = this.tileAt(px, py), aiming = ['move', 'bolt', 'leap'].includes(this.mode) && this.spot && tile && tile[0] === this.spot[0] && tile[1] === this.spot[1]; if (tile && this.guide?.wants(...tile)) return this.tapTile(...tile); if (best && !aiming && !(best === this.sel && !this.list?.includes(best) && tile && (tile[0] !== best.x || tile[1] !== best.z))) return this.tapUnit(best); if (tile) this.tapTile(...tile); else this.cancel();
+    const tile = this.tileAt(px, py), aiming = ['move', 'bolt', 'leap'].includes(this.mode) && this.spot && tile && tile[0] === this.spot[0] && tile[1] === this.spot[1]; if (tile && this.guide?.wants(...tile)) return this.tapTile(...tile);
+    // next to a fuse box is just where you'd want to stand, so whichever of the two the finger is nearer gets it
+    if (best?.side === 'item' && this.mode === 'move' && tile && (tile[0] !== best.x || tile[1] !== best.z) && this.reach?.cost.has(this.F.field.i(...tile))) { const c = S.screen(tile[0] + 0.5, this.play.floor(...tile), tile[1] + 0.5); if (Math.hypot(c.x - px, c.y - py) < bd) return this.tapTile(...tile); }
+    if (best && !aiming && !(best === this.sel && !this.list?.includes(best) && tile && (tile[0] !== best.x || tile[1] !== best.z))) return this.tapUnit(best); if (tile) this.tapTile(...tile); else this.cancel();
   }
   tileAt(px, py) { const f = this.F.field, S = this.st; for (const y of [1.7, 1.6, 0]) { const p = S.pick(px, py, y); if (!p) continue; const x = Math.floor(p.x), z = Math.floor(p.z); if (!f.inside(x, z)) continue; if (y === 0 || Math.abs(f.standAt(x, z) - y) < 0.05) return [x, z]; } return null; }
   tick(dt) { this.play.tick(dt); this.marks.tick(dt); this.hud.place(); }
