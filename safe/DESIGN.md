@@ -90,20 +90,28 @@ How hard it is overall is under "A run" below.
 
 ## The Ants
 
-From George: the enemy is an extraterrestrial force called **Arthropoid Non-Terrestrials**, or **A.N.T.** Everybody at S.A.F.E. calls them **the Ants**. The start of a run says so. They don't all have to look like moths, but they keep a general bug feeling, so what's in the game now stays, and new kinds can be any sort of bug.
+From George: the enemy is an extraterrestrial force called **Arthropoid Non-Terrestrials**, or **A.N.T.** Everybody at S.A.F.E. calls them **the Ants**. The start of a run says so. They're insects of every kind, and none of them is a moth except the Moth (George: "we definitely don't want more moth-y ones"). Every one of them was sculpted again for build 41, out of overlapping dark plates with a lit edge and one part that burns, after the Moth's portrait. The part that burns is always the part to know about.
 
 The player only ever reads "Ant", with one exception: the great one is **the Moth**, because that's what the squad names it (from George). In the code and in saved games all of them are still called moths.
 
-| Ant | What it does | What it makes you do |
-|---|---|---|
-| **Nipper** | Fast, bites, cover is no help | Kill it before it arrives |
-| **Duster** | Shoots from cover | Get round the side |
+New kinds keep turning up as a run goes on, and later nights have more kinds at once. George asked for variety with different mechanics, and for later levels to be harder. The names, and which insect each one is, are stand-ins George hasn't chosen.
+
+| Ant | From night | What it does | What it makes you do |
+|---|---|---|---|
+| **Nipper**, a segmented grub | 1 | Fast, bites, cover is no help | Kill it before it arrives |
+| **Duster**, a locust | 1 | Shoots from cover | Get round the side |
 | **Atlas** | Huge, armoured, walks through low cover | Focus fire, keep moving |
-| **Hawk** | Flies over cover and dives | Watch the sky, use overwatch |
-| **Weaver** | Webs people, who then get 1 action | Take it out first, or cover for whoever is stuck |
-| **Luna** | Shields the Ants around it | Kill it first, or draw it away |
-| **Clutch** | Hatches more Nippers until destroyed | Push forward |
-| **The Moth** | The second boss. See **The two bosses** below | |
+| **Hawk**, a dragonfly | 2 | Flies over cover and dives | Watch the sky, use overwatch |
+| **Blister**, a swollen aphid | 2 | Bursts when it dies or gets to you, and hurts everything beside it, its friends as well | Shoot it early, next to them |
+| **Bombardier**, a bombardier beetle | 3 | Aims for a turn, then drops acid on the marked spot. The acid eats low cover | Move, or kill it first |
+| **Weaver**, a silk spinner | 3 | Webs people, who then get 1 action | Take it out first, or cover for whoever is stuck |
+| **Luna**, a lacewing | 5 | Shields the Ants around it | Kill it first, or draw it away |
+| **Hornet** | 5 | Hovers, so low cover is no good against it. Its sting poisons for three turns, but never takes the last bit of health | Put something tall in the way. It has nowhere to hide either |
+| **Stag**, a stag beetle | 6 | Its shell takes 3 off anything from in front, and it shoves people two tiles | Get behind it |
+| **Mantis** | 7 | Can't be seen until it's close. Strikes, then vanishes again | Stay together, and kill it while it's showing |
+| **Cicada** | 8 | Winds up for a turn, then screams: anybody near loses an action | Kill it or get away from it |
+| **Clutch** | | Hatches more Nippers until destroyed | Push forward |
+| **The Moth** | 9 | The second boss. See **The two bosses** below | |
 
 ## The story (from George)
 
@@ -291,7 +299,7 @@ This is the only way anybody new joins.
 
 ### How hard it is
 
-A test player that is sensible but not clever, and keeps the House busy, dies at the nest in about half of its first runs, and gets to the end of about one in five. With Grub at 1000 it wins about one in three, and with everything she can do about half. The first few nights are kind. A person who plans will do better, and somebody new to this kind of game will do worse. All of it is easy to change. `HELP=1000 node tools/balance.mjs 100` tries a run with Grub that size.
+A test player that is sensible but not clever, and keeps the House busy, dies at the nest in about four in ten of its first runs, and gets to the end of about one in six. With Grub at 1000 it wins between one in five and one in four. That's harder than before the new Ants (it was just over one in four), which George asked for. The first few nights are kind. A person who plans will do better, and somebody new to this kind of game will do worse. All of it is easy to change. `HELP=1000 node tools/balance.mjs 100` tries a run with Grub that size.
 
 ## Phases
 
@@ -314,6 +322,8 @@ Parts 4 and 7 can move earlier once the cast exists. The street, cars and buildi
 - **Music:** one tune through the whole game, built on the two notes of a British police siren. A slow, late-night, jazzy version for the title and the time between nights, and only its quiet half while people are talking. In a fight it comes in three layers: a low pulse on an empty street, bass and strings once Ants are hunting you, then drums, guitar and brass when they're in front of you. A heavy one for the war and the great Ant, a music box for Grub, and short pieces for winning and losing. It drops away under gunfire and goes muffled when time slows down.
 - **Screens:** ink black, one bold colour each, everything on a slant, big stencil lettering, no boxes, few words, and one obvious thing to press. The title has somebody from the squad down one side, a different one each time (whoever's still alive, if there's a run going), and four or five words: Continue, New run, Grub, Files, Options. Pausing a fight looks the same, with whoever was picked. Results are the people who went, side by side. Red means it went badly, blue is equipment, purple is Grub and the Moth, and somebody's own file is in their own colour.
 - **Fights** get the same look (George: it "doesn't really carry over to the battles"). Whoever's picked leans in over a slab of their own colour along the bottom, with their buttons on ink plates. Aiming clears everything else away for one huge number and one Fire button. A new turn is a band across the screen, a critical is their eyes, a kill is a stamp, a close-up has slanted black bars with their name on. The street itself is printed: ink dots grow in the shadows and get biggest where nobody can see (`shade.js`). Stripes on the ground were tried and hid the street.
+- **The S.A.F.E. House** too (George asked whether it had been done, and it had only been half done). You lean in at the bottom over a slab of your own colour, and whoever you pick up, or whoever has just finished, takes your place on theirs. Rooms have stencil labels on a slant, with a question in amber when there's something to choose. Tapping somebody puts them up large on their colour. A new night, something finished and the siren are bands across the screen, and a bond going up is the whole screen: rays, their happiest picture and the hearts. The siren turns all of it red.
+- **No empty halves.** A short list has somebody large in the room under it (or beside it, with the phone on its side): whoever carries the things, whoever did best tonight, somebody from the last run, or Grub.
 - **Sounds:** a wartime siren winding up over the rooftops at the start of a call, with two more answering from further off. Every gun has its own bang, with the echo off the houses. Anything heard often has several versions, so it never repeats itself exactly. Music and sounds can be turned off separately, on the title screen and in the pause menu. That's the only thing that turns them off: an iPhone set to silent still plays them. All made in code, so it cost nothing.
 - **Portraits are the only paid art so far**, made a picture or two at a time with George's say-so.
 
