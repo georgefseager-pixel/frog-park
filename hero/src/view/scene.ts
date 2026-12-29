@@ -236,7 +236,7 @@ export class Scene {
       case 'reboot': this.burst('spark', 9, e.x, e.y, 0, -2, 4, 0.045, 0.45, f); if (r) jolt(r.b, 'head', 0, 5); break;
       case 'scrap': this.burst('dust', 8, e.x, e.y, 0, -0.8, 2.4, 0.14, 0.5, f); this.about.bits(5, e.x, e.y, 0, -3, [0x9aa6b4, 0x6d7988, 0xa8623a]); break;
       case 'hatch': this.burst('dust', 4, e.x, e.y + 0.3, 0, 0.3, 1.2, 0.08, 0.5, f); break;
-      case 'bulb': this.burst('spark', 4, e.x, e.y, 0, 1, 1.5, 0.04, 0.35, f); break;
+      case 'relamp': this.burst('spark', 4, e.x, e.y, 0, 1, 1.5, 0.04, 0.35, f); break;
       case 'patched': this.burst('dust', 7, e.x, e.y, 0, -0.5, 2, 0.13, 0.5, f); break;
       case 'sore': this.burst('dust', 3, e.x, e.y, 0, -0.4, 1, 0.07, 0.3, f); break;
       case 'tea': this.burst('dust', 4, e.x, f - 0.05, 0, -0.5, 1.4, 0.08, 0.35, f); break;

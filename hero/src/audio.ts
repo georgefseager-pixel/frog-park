@@ -271,14 +271,14 @@ export class Sound {
       case 'grassed': [392, 311].forEach((q, i) => this.o('sawtooth', q, q, 0.16, 0.1, i * 0.13)); break;
       case 'escaped': [523, 659, 784].forEach((q, i) => this.o('triangle', q, q, 0.13, 0.1, i * 0.08)); break;
       // the lock-up
-      case 'served': this.n(0.09, 'lowpass', 900, 240, 0.7); this.o('sine', 210, 95, 0.11, 0.45); this.n(0.12, 'highpass', 2600, 4200, 0.1, 1, 0.02); break;
+      case 'lobbed': this.n(0.09, 'lowpass', 900, 240, 0.7); this.o('sine', 210, 95, 0.11, 0.45); this.n(0.12, 'highpass', 2600, 4200, 0.1, 1, 0.02); break;
       case 'pock': this.o('sine', 620, 340, 0.05, 0.3); this.n(0.03, 'bandpass', 1500, 900, 0.3); break;
       case 'pat': this.o('sine', 240, 130, 0.07, 0.35); this.n(0.05, 'lowpass', 900, 300, 0.35); break;
       case 'flag': this.n(0.05, 'bandpass', 1300, 2600, 0.35, 1.4); this.o('triangle', 330, 660, 0.07, 0.16); this.n(0.14, 'highpass', 1800, 2600, 0.08, 1, 0.05); break;
       case 'reboot': [523, 392, 659, 1046].forEach((q, i) => this.o('square', q, q, 0.07, 0.05, i * 0.085)); this.n(0.05, 'highpass', 3000, 5000, 0.12); break;
       case 'scrap': for (let i = 0; i < 5; i++) { const q = 420 + r * 200 + ((i * 173) % 400); this.o('triangle', q, q * 0.9, 0.12, 0.13, i * 0.06); this.n(0.05, 'bandpass', 1900, 900, 0.3, 1.5, i * 0.06); } break;
       case 'hatch': this.o('triangle', 260, 240, 0.25, 0.22); this.n(0.08, 'bandpass', 1500, 600, 0.45, 1.5); for (let i = 0; i < 7; i++) this.n(0.025, 'bandpass', 1700, 1300, 0.16, 2, 0.16 + i * 0.085); break;
-      case 'bulb': this.o('triangle', 2400, 2600, 0.05, 0.05); this.n(0.014, 'highpass', 2600, 2200, 0.3, 1, 0.09); this.o('square', 60, 58, 0.05, 0.04, 0.1); break;
+      case 'relamp': this.o('triangle', 2400, 2600, 0.05, 0.05); this.n(0.014, 'highpass', 2600, 2200, 0.3, 1, 0.09); this.o('square', 60, 58, 0.05, 0.04, 0.1); break;
       case 'patched': for (const t of [0, 0.13, 0.26]) { this.n(0.04, 'bandpass', 1700, 1100, 0.3, 1.4, t); this.o('triangle', 300, 220, 0.05, 0.16, t); } break;
       case 'rearm': this.n(0.03, 'highpass', 2400, 1700, 0.3); this.n(0.04, 'bandpass', 1500, 900, 0.35, 1.4, 0.1); break;
       case 'toughen': this.o('triangle', 196, 294, 0.16, 0.16); this.n(0.1, 'lowpass', 800, 300, 0.2); break;

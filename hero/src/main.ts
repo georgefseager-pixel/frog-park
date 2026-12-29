@@ -250,7 +250,7 @@ const listen = () => { scene.heard = heard; scene.landed = landed; scene.play = 
 function handle() {
   let hard = false; const h = w.hero; if (w.wail.length && w.tick % 28 === 0) snd.play('wail', (w.tick / 28) % 2);
   for (const e of w.ev) {
-    const late = scene.event(w, e); if (e.k === 'glass') snd.play('glass'); if (e.k === 'wreck' && e.done) { const q = things(w.lv).find((o) => o.i === e.i)!; if (q.does === 'music') snd.club = false; if (Math.hypot(e.x - h.x, e.y - h.y) < 14 && q.k !== 'lamp') buzz(12 + q.hp * 6); } if (e.k === 'shot') { snd.play(e.ball ? 'served' : e.zap ? 'zapped' : e.big ? 'bigshot' : 'shot'); if (e.g === -1) buzz(45); }
+    const late = scene.event(w, e); if (e.k === 'glass') snd.play('glass'); if (e.k === 'wreck' && e.done) { const q = things(w.lv).find((o) => o.i === e.i)!; if (q.does === 'music') snd.club = false; if (Math.hypot(e.x - h.x, e.y - h.y) < 14 && q.k !== 'lamp') buzz(12 + q.hp * 6); } if (e.k === 'shot') { snd.play(e.ball ? 'lobbed' : e.zap ? 'zapped' : e.big ? 'bigshot' : 'shot'); if (e.g === -1) buzz(45); }
     if (e.k === 'fx') {
       if (!(AFAR.has(e.name) && Math.hypot(e.x - w.hero.x, (e.y - w.hero.y) * 1.4) > 14)) snd.play(late ? 'dull' : e.name === 'blast' && w.ups.includes('blast.hush') ? 'whump' : e.name, e.v); const n = e.name; if (n === 'pair') duet(e.v);
       const v = e.v ?? 0, near = Math.hypot(e.x - h.x, (e.y - h.y) * 1.4) < 12, stop = (t: number, low?: number, len?: number) => { if (near && !late) beat.hit(t, low, len); }; if (near && ['pounce', 'ko', 'kill', 'crush', 'road', 'shotdead'].includes(n)) hard = true;

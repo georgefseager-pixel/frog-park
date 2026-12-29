@@ -118,6 +118,6 @@ export function stepLab(w: World) {
   });
   if (w.wet.length > 4) w.wet = w.wet.slice(-4); if (w.snares.length > 4) w.snares = w.snares.slice(-4);
   if (w.mob) { const l = w.mob.lags.filter((o) => o.st === 'out'); if (l.length > 2) { l[0].st = 'down'; l[0].t = 0; const g = w.guards[l[0].id]; g.vx = 0; fx(w, 'hatched', g.x, g.y, 0, g.id); } } // that's enough of them
-  if (k !== 'trip' && w.blown.some((n) => n > 0)) { if ((q.dim += DT) > 3) { q.dim = 0; w.blown = w.blown.map((n, i) => { if (n > 0 && q.base.rooms[i].on) { w.lights[i] = true; fx(w, 'bulb', (q.base.rooms[i].x0 + q.base.rooms[i].x1) / 2, q.base.rooms[i].y0 + 0.6); } return 0; }); } } else q.dim = 0; // somebody's put a new bulb in
+  if (k !== 'trip' && w.blown.some((n) => n > 0)) { if ((q.dim += DT) > 3) { q.dim = 0; w.blown = w.blown.map((n, i) => { if (n > 0 && q.base.rooms[i].on) { w.lights[i] = true; fx(w, 'relamp', (q.base.rooms[i].x0 + q.base.rooms[i].x1) / 2, q.base.rooms[i].y0 + 0.6); } return 0; }); } } else q.dim = 0; // somebody's put a new bulb in
   const s = state(w); if (s !== q.was) { q.was = s; q.still = 0; } else if (!FINE.test(s)) { q.still += DT; const wait = k === 'trip' && w.lights.some((l) => !l) ? 9 : 5; if (q.still > wait && !w.ball && !w.hole && !w.haunt && h.giant <= 0 && clearOf(w)) { putRight(w); noise(w, h.x, h.y, 0, 'mend'); q.still = 0; } }
 }
