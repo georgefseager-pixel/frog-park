@@ -158,11 +158,22 @@ export function lagPose(w: World, g: Guard, q: Lag, ph: number, v: number, hit: 
   if (w.nick!.con?.lag === g.id) { const a = Math.sin(t * 3.4), b = Math.sin(t * 2.1 + 1); return pose({ hip: [0, 0.91], neck: [0.06, 1.43], head: [0.12 + b * 0.02, 1.62], hr: [0.46 + a * 0.06, 1.2 + a * 0.12], hl: [0.32 - b * 0.07, 1.06 + b * 0.1], fl: [-0.14, 0], fr: [0.2, 0] }); }
   const p = go ? walkPose(ph, pace(v)) : still(); if (q.crime === 'assault' && !go) { p.hr = [0.34, 1.2]; p.hl = [0.26, 1.24]; } if (q.crime === 'informing') { p.head = [p.head[0] + 0.05, p.head[1] - 0.05]; p.neck = [p.neck[0] + 0.03, p.neck[1] - 0.04]; } return p;
 }
+/** On hands and knees, or getting up or down a hole. */
+function onKnees(a: number, up: number): Pose {
+  const s = Math.sin(a) * 0.16, c = Math.cos(a); if (Math.abs(up) > 0.6) return pose({ hip: [-0.06, 0.62], neck: [0.02, 1.1], head: [0.06, 1.28], hl: [-0.24, 1.4 + s], hr: [0.28, 1.4 - s], fl: [-0.2, 0.2 - s * 0.6], fr: [0.2, 0.2 + s * 0.6] });
+  return pose({ hip: [-0.3, 0.5], neck: [0.2, 0.62], head: [0.4, 0.68], hr: [0.36 + s, 0.05 + Math.max(0, c) * 0.09], hl: [0.32 - s, 0.05 + Math.max(0, -c) * 0.09], fl: [-0.78 - s * 0.7, 0.08], fr: [-0.7 + s * 0.7, 0.08], tl: -1.2, tr: -1.2 });
+}
+/** Whoever's come down the tunnel after you. */
+export function mole(w: World, x: number, y: number): Pose | null {
+  const l = w.lv.nick?.dig; if (!l || w.nick?.trip === undefined) return null; for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], m = Math.hypot(b.x - a.x, b.y - a.y) || 1, k = Math.max(0, Math.min(1, ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / (m * m))); if (Math.hypot(a.x + (b.x - a.x) * k - x, a.y + (b.y - a.y) * k - y) > 0.3) continue; const up = (b.y - a.y) / m; if ((i === 1 && k < 0.12) || (i === l.length - 1 && k > 0.88)) return null; return onKnees((x + y) * 4.4, up); } return null;
+}
 /** On your hands and knees; or flat on your back, feet first. */
 export function burrowing(w: World, t: number): Pose | null {
   const q = w.nick?.trip; if (!q) return null; if (q.wash) { const z = Math.sin(t * 17) * 0.03; return pose({ rot: -0.35, hip: [-0.05, 0.3], neck: [-0.42, 0.62], head: [-0.5, 0.82], hl: [-0.2, 1.1 + z], hr: [-0.06, 1.14 - z], fl: [0.5, 0.5], fr: [0.56, 0.38] }); }
-  const a = q.d * 4.4, s = Math.sin(a) * 0.16, c = Math.cos(a), up = along(q.way, q.d).up; if (Math.abs(up) > 0.6) return pose({ hip: [-0.06, 0.62], neck: [0.02, 1.1], head: [0.06, 1.28], hl: [-0.24, 1.4 + s], hr: [0.28, 1.4 - s], fl: [-0.2, 0.2 - s * 0.6], fr: [0.2, 0.2 + s * 0.6] });
-  return pose({ hip: [-0.3, 0.5], neck: [0.2, 0.62], head: [0.4, 0.68], hr: [0.36 + s, 0.05 + Math.max(0, c) * 0.09], hl: [0.32 - s, 0.05 + Math.max(0, -c) * 0.09], fl: [-0.78 - s * 0.7, 0.08], fr: [-0.7 + s * 0.7, 0.08], tl: -1.2, tr: -1.2 });
+  return onKnees(q.d * 4.4, along(q.way, q.d).up);
 }
 /** Behind the poster, or the flap. */
-export const unseen = (w: World) => { const t = w.nick!.trip!, h = w.hero, B = w.lv.building, d = w.lv.nick!.dig; return t.wash ? t.d < 0.5 : !!d && h.y < d[0].y + 0.75 && h.x > B.x0 - 0.1 && h.x < B.x1 && !w.lv.nick!.horse; };
+export const unseen = (w: World) => (w.nick!.trip!.wash ? w.nick!.trip!.d < 0.5 : inWall(w, w.hero.x, w.hero.y));
+const inWall = (w: World, x: number, y: number) => { const B = w.lv.building, d = w.lv.nick!.dig; return !!d && y < d[0].y + 0.75 && x > B.x0 - 0.1 && x < B.x1 && !w.lv.nick!.horse; };
+/** And so is he, if he's coming too. */
+export const lost = (w: World, x: number, y: number) => !!mole(w, x, y) && inWall(w, x, y);

@@ -38,7 +38,7 @@ describe('a lockdown', () => {
     const l = find((q) => gated(q, 0, 4)), g = l.nick!.gates[0], { w, men: [m] } = set(l, g.x - 2.5, g.y, [[g.x + 2.5, g.y, -1]]); w.nick!.st = 2; run(w, 0.4); m.kind = 'thug'; m.bare = true; w.lights = w.lights.map(() => true); expect(sees(w, m)).toBeGreaterThan(0); w.hero.inv = 99; spot(w, m); run(w, 5); expect(m.x).toBeGreaterThan(g.x + 0.2); expect(w.hero.wounds).toBe(0);
   });
   it('is what a man does about you if there\u2019s a handle near him, unless you get to him first', () => {
-    const l = find((q) => q.nick!.gates.length > 0 && q.nick!.alarms.some((a) => { const s = span(q, a.x, a.y); return s && a.x - s.x0 > 5 && a.x - 8.5 > s.x0; })), a = l.nick!.alarms.find((q) => { const s = span(l, q.x, q.y); return s && q.x - 8.5 > s.x0; })!;
+    const fits = (q: Level, a: { x: number; y: number }) => { const s = span(q, a.x, a.y); return !!s && a.x - 8.5 > s.x0 && !q.doors.some((d) => Math.abs(d.y - a.y) < 0.1 && d.x > a.x - 9 && d.x < a.x + 0.5); }, l = find((q) => q.nick!.gates.length > 0 && q.nick!.alarms.some((a) => fits(q, a))), a = l.nick!.alarms.find((q) => fits(l, q))!;
     for (const stop of [false, true]) { const { w, men: [m] } = set(l, a.x - 8, a.y, [[a.x - 3, a.y, -1]]); w.lights = w.lights.map(() => true); w.hero.inv = 99; spot(w, m); let keen = false; run(w, 4, N, () => { keen ||= w.nick!.keen === m.id; if (stop && w.nick!.keen === m.id) { Object.assign(m, { st: 'ko', t: 0 }); } return w.nick!.st > 0; }); expect(keen).toBe(true); expect(w.nick!.st > 0).toBe(!stop); if (!stop) expect(w.nick!.by).toBe(m.id); }
   });
   it('can\u2019t happen without any electricity, and stops if it goes off', () => {
