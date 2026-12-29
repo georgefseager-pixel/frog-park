@@ -18,12 +18,12 @@ export interface NickS {
   /** Nets you've had down. */ cut: boolean[]; lags: Lag[]; /** The searchlight: which side, which way it's pointing and going, going round, and how long it's had you. */ on: boolean; side: number; a: number; dir: number; dark: number; got: number;
   /** Somebody's being sold something; who has been; who hasn't noticed yet. */ con: { lag: number; man: number; t: number } | null; had: number[]; late: { id: number; t: number }[];
   /** Who's seen the man from the end cell, lately; and when one of them last said so. */ seen: Record<number, number>; cry: number;
-  /** In the tunnel, or down the chute: how far along it, and which way. */ trip: { way: Spot[]; d: number; v: number; wash: boolean } | null; /** Who's in the washing. */ wash: number[]; said: number; /** How many got clean away, and whether it was the whole lot at once. */ free: number; riot: boolean;
+  /** In the tunnel, or down the chute: how far along it, and which way. */ trip: { way: Spot[]; d: number; v: number; wash: boolean } | null; /** Who's in the washing. */ wash: number[]; said: number; /** How many got clean away, and whether it was the whole lot at once. */ free: number; riot: boolean; /** How many of them have been stood under one of the gates. */ flat: number;
 }
 export const WARN = 1.4, FALL = 0.25, SHUT = 14, LIFT = 1.1, AGAIN = 10, BEAM = 0.13, TURN = 0.6, REACH = 24, CRAWL = 6.5, GAP = 0.36;
 const SWEEP = 0.38, HAD = 0.7, NET = 0.14;
 
-export const nick0 = (lv: Level): NickS | null => { const q = lv.nick; return !q ? null : { st: 0, t: 0, cd: 0, by: -1, down: 0, bent: q.gates.map(() => false), keen: -1, to: 0, cut: q.nets.map(() => false), lags: [], on: true, side: lv.start.x < (q.lamp?.x ?? 0) ? 1 : -1, a: q.lamp?.lo ?? 0, dir: 1, dark: 0, got: 0, con: null, had: [], late: [], seen: {}, cry: -999, trip: null, wash: [], said: -999, free: 0, riot: false }; };
+export const nick0 = (lv: Level): NickS | null => { const q = lv.nick; return !q ? null : { st: 0, t: 0, cd: 0, by: -1, down: 0, bent: q.gates.map(() => false), keen: -1, to: 0, cut: q.nets.map(() => false), lags: [], on: true, side: lv.start.x < (q.lamp?.x ?? 0) ? 1 : -1, a: q.lamp?.lo ?? 0, dir: 1, dark: 0, got: 0, con: null, had: [], late: [], seen: {}, flat: 0, cry: -999, trip: null, wash: [], said: -999, free: 0, riot: false }; };
 export const nick1 = (n: NickS | null): NickS | null => n && { ...n, lags: n.lags.map((q) => ({ ...q })), con: n.con && { ...n.con }, late: n.late.map((q) => ({ ...q })), seen: { ...n.seen }, trip: n.trip && { ...n.trip } };
 const HP: Record<Crime, number> = { assault: 3, fraud: 1, escape: 2, informing: 1, stay: 1, quiet: 1 };
 /** Everybody who's still locked up. Until he's let out he isn't anywhere. */
@@ -55,7 +55,7 @@ export function bend(w: World, s: Solid): boolean {
 function clonk(w: World, i: number) {
   const g = w.lv.nick!.gates[i], h = w.hero, low = g.y - g.h * (1 - w.nick!.down), at = (b: Spot, tall: number) => Math.abs(b.x - g.x) < HW + 0.06 && b.y < g.y + 0.3 && b.y > g.y - g.h && b.y - tall < low;
   const shift = (b: { x: number; y: number; px?: number }) => { const f = Math.sign(b.x - g.x) || 1, x = [f, -f].map((d) => g.x + d * (HW + 0.07)).find((X) => !w.lv.solids.some((s) => s.k === 'wall' && X > s.x0 - HW && X < s.x1 + HW && b.y > s.y0 && b.y - 1 < s.y1)) ?? g.x + f * (HW + 0.07); b.x = x; };
-  for (const o of w.guards) if (o.st !== 'away' && o.stair < 0 && at(o, upright(o) ? 1.7 : 0.4)) { const hit = upright(o) && !o.risen; shift(o); if (!hit) continue; fx(w, 'clonk', o.x, o.y - 1.7, 0, o.id); if (o.cop) { stun(o, 2); continue; } knockOut(w, o, false, w.nick!.by < 0); }
+  for (const o of w.guards) if (o.st !== 'away' && o.stair < 0 && at(o, upright(o) ? 1.7 : 0.4)) { const hit = upright(o) && !o.risen; shift(o); if (!hit) continue; fx(w, 'clonk', o.x, o.y - 1.7, 0, o.id); if (o.cop) { stun(o, 2); continue; } if (!o.tail) w.nick!.flat++; knockOut(w, o, false, w.nick!.by < 0); }
   for (const o of w.hostages) if (o.stair < 0 && at(o, 1)) shift(o); for (const o of team(w)) if (at(o, 1)) shift(o);
   if (h.st !== 'dead' && h.st !== 'stairs' && h.st !== 'zip' && h.phase <= 0 && h.tiny <= 0 && at(h, h.h)) { const f = Math.sign(h.x - g.x) || 1; shift(h); if (h.st !== 'pin' && h.st !== 'choke') h.vx = f * 2; hurt(w, f); }
 }
@@ -120,6 +120,8 @@ function leave(w: World, g: Guard, q: Lag, speed: number): void {
   if (to.dig) { const d = w.lv.nick!.dig!; q.st = 'under'; q.t = d.reduce((s, p, i) => (i ? s + Math.hypot(p.x - d[i - 1].x, p.y - d[i - 1].y) : 0), 0) / CRAWL + 0.6; fx(w, 'burrow', g.x, g.y - 0.4, 0, g.id); Object.assign(g, { st: 'away', x: -900, px: -900, y: 900, py: 900 }); return; }
   q.st = 'gone'; q.t = 0; n.free++; fx(w, 'escaped', g.x, g.y - 1, n.free, g.id);
 }
+/** Somebody you've let out, and no reason to hit him: he isn't telling on you, or coming for you. */
+export const pals = (w: World, g: Guard): boolean => { const q = g.tail ? lagOf(w, g) : undefined; return !!q && q.crime !== 'informing' && !(q.crime === 'assault' && q.chat && !q.off); };
 /** He's hit somebody, or somebody's hit him. */
 const swings = (q: Lag, d: number) => { if (q.wind > 0) return (q.wind -= DT) <= 0 ? 2 : 1; if (d < 1 && q.cd <= 0) { q.wind = 0.35; return 1; } return 0; };
 /** True if that was the end of it: it was one of the prisoners, and he's been seen to. */

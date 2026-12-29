@@ -40,7 +40,7 @@ const WAYS: Partial<Record<Outside, number>> = { train: 1, road: 1, mech: 1, zoo
 const last = new Map<string, Level>();
 /** Late in the week, some of the lookouts have rifles. Rolled on its own so nothing else in the building moves. */
 function rifles(l: Level, seed: number, step: number): Level {
-  if (step < 2 || dice(seed * 31 + step * 7 + 5)() > (step > 3 ? 0.6 : 0.45)) return l; if (l.guards.some((g, i) => g.kind === 'look' && i !== l.goal?.boss && perch(l, g))) l.call = l.call.replace('Lookout on', 'Sniper on').replace(/ (Mind the edges|Nobody looks in the water\. None of them can swim|The music covers a lot|The animals haven\u2019t been fed)\./, ' Sniper up top.'); return l;
+  if (step < 2 || dice(seed * 31 + step * 7 + 5)() > (step > 3 ? 0.6 : 0.45)) return l; if (l.guards.some((g, i) => g.kind === 'look' && i !== l.goal?.boss && perch(l, g))) l.call = l.call.replace('Lookout on', 'Sniper on').replace(/ (Mind the edges|Nobody looks in the water\. None of them can swim|The music covers a lot|The animals haven\u2019t been fed|Some of the cells are taken)\./, ' Sniper up top.'); return l;
 }
 const sent = new Map<string, Level>();
 export function generate(code: string): Level {

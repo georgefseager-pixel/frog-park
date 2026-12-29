@@ -222,6 +222,13 @@ export const HURT: Four[] = [
 ];
 /** Where you are. */
 export const HERE: Record<string, Four[]> = {
+  prison: [
+    ['Have you been in one of these before?', 'Eighteen months.', 'What for?', '…I came back for my coat.'],
+    ['What are you in for?', 'I’m not in. I’m robbing it.', 'You’re in a prison.', '…I’ve gone wrong somewhere.'],
+    ['My mum said I’d end up here.', 'Mine said the same.', 'Shall we ring them?', '…Let’s just go.'],
+    ['Who’s in the end cell?', 'We don’t talk about him.', 'Has he got the key?', '…I’m going home.'],
+    ['How do you get out of here?', 'Good behaviour.', 'How long does that take?', '…I’ll make a start now.'],
+  ],
   theatre: [
     ['Have you got a ticket?', 'No.', 'It’s forty quid for the stalls.', 'I’ll wait outside.'],
     ['When’s the interval?', 'Ten minutes.', 'There’ll be a queue for the bar.', '…I’d better go now.'],

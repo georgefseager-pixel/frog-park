@@ -4,7 +4,7 @@ type R = () => number;
 /** What's in the case, by sort of place. */
 export const CARRIED: Record<string, string[]> = {
   flats: ['passports', 'savings'], bank: ['diamonds', 'bonds'], depot: ['microchips', 'gold coins'], tower: ['blueprints', 'payroll'], house: ['silver', 'pearls'], museum: ['coins', 'emeralds'], club: ['takings', 'tapes'], hospital: ['vaccines', 'medical records'],
-  site: ['wages', 'blueprints'], docks: ['diamonds', 'passports'], fair: ['takings', 'prize money'], zoo: ['takings', 'rare eggs'],
+  site: ['wages', 'blueprints'], docks: ['diamonds', 'passports'], fair: ['takings', 'prize money'], zoo: ['takings', 'rare eggs'], prison: ['prison records', 'wages'],
 };
 /** `id`: who's got it. `stops`: where he goes, in turn. `car`: what's waiting for him, and which way it leaves. `mind`: who goes everywhere with him. */
 export interface Parcel { id: number; stops: Spot[]; car: { x: number; f: number }; mind?: number }

@@ -39,7 +39,7 @@ import { beset, busy, deaf, early, needed, obeys, order, orders, prowl, raid, si
 import { barred, domino, fold, follow, halts, heroKit, keyed, kit0, kit1, owed, pickUp, plough, ride, scoped, shy, through, wired, type KitS } from './kit';
 import { acting, cover, drop, fell, hands, hushed, inIt, lids, onStage, open as openTrap, reacts, severs, show0, show1, stagehand, stepShow, type ShowS } from './show';
 import { aloft0, aloft1, drops, lands, perched, slick, valves, vanish, vent, type AloftS } from './aloft';
-import { barred as prisony, bars, beamed, bend, intake, lagOf, nick0, nick1, raises, rioted, sold, stepLag, stepNick, struck, turnkey, warder, type NickS } from './nick';
+import { barred as prisony, bars, beamed, bend, intake, lagOf, nick0, nick1, pals, raises, rioted, sold, stepLag, stepNick, struck, turnkey, warder, type NickS } from './nick';
 import { keeper, opens, startled, stepPens, zoo0, zoo1, type ZooS } from './pens';
 import { crew0, hitPal, inWay, mobbed, pal0, palsNear, stepDrone, stepPal, team, type Drone, type Pal } from './pal';
 
@@ -415,7 +415,7 @@ export function targets(w: World): Target[] {
   if (h.nook >= 0 || h.mount >= 0 || h.seat >= 0 || h.st === 'pin' || h.st === 'dead' || h.st === 'choke' || h.st === 'untie' || h.st === 'work' || h.st === 'mend' || h.st === 'zip' || h.st === 'tie' || h.st === 'strike' || h.st === 'mantle' || h.st === 'stairs' || h.st === 'air' || h.st === 'bound') return out;
   const cy = h.y - 0.9; { const q = within(w); if (q) out.push({ kind: 'mend', id: w.dying!.id, x: q.x, y: q.y - 1.3, label: 'Stabilise' }); }
   if (h.st === 'ground' && h.tiny <= 0) for (const g of w.guards) {
-    if (!upright(g) || g.risen || g.gone > 0 || (g.cop && mood(w) >= 0) || (Math.abs(g.y - h.y) > 0.6 && !(g.float > 0 && h.y > g.y && h.y - g.y < 1.85)) || Math.abs(g.x - h.x) > 1.5 || !clear(w, h.x, cy, g.x, g.y - 0.9)) continue;
+    if (!upright(g) || g.risen || g.gone > 0 || (w.nick && pals(w, g)) || (g.cop && mood(w) >= 0) || (Math.abs(g.y - h.y) > 0.6 && !(g.float > 0 && h.y > g.y && h.y - g.y < 1.85)) || Math.abs(g.x - h.x) > 1.5 || !clear(w, h.x, cy, g.x, g.y - 0.9)) continue;
     if (g.st === 'yield' || (g.ice > 0 && has(w, 'ice.hold') && !(h.tool === 'force' && has(w, 'x.slap')))) { if (Math.abs(g.x - h.x) < 1.3) out.push({ kind: 'tie', id: g.id, x: g.x, y: g.y - 2.15, label: 'Tie up' }); continue; }
     out.push({ kind: 'guard', id: g.id, x: g.x, y: g.float > 0 ? g.y - 0.5 : g.y - 2.15, label: merciless(w, g) ? 'Kill' : g.frog > 0 ? 'Punt' : g.float > 0 ? 'Boot' : silentOk(h, g) ? 'Take down' : g.stoop > 0 ? 'Boot' : 'Strike' });
   }
