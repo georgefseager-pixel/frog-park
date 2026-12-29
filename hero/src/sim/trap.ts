@@ -64,7 +64,7 @@ export const wallAt = (q: TrapS, L: Set1) => { const a = L.x0 + (q.by === 'lord'
 function sides(w: World, q: TrapS) {
   const L = setting(w.lv), x = q.by === 'major' ? (q.st === 'done' ? -99 : L.x0 + 2.05) : q.by === 'lord' || (q.by === 'surgeon' && q.st === 'on') ? wallAt(q, L) : -99; if (x < L.x0) return;
   const f = w.lv.trap!.f, h = w.hero; for (const o of [h, ...w.guards, ...team(w)]) { const X = turned(w.lv, o.x); if (o.y < L.y - 3 || o.y > L.y + 0.3 || X >= x + 0.27 || X < L.x0 - 0.5 || (o === h && (h.st === 'bound' || h.st === 'dead' || h.phase > 0))) continue;
-    if (q.by !== 'surgeon') { o.x = turned(w.lv, x + 0.27); if ('vx' in o && o.vx * f < 0) o.vx = 0; } else if (o === h && X > x - 0.3 && h.inv <= 0) { hurt(w, f); o.x = turned(w.lv, x + 0.4); } }
+    if (q.by !== 'surgeon') { o.x = turned(w.lv, x + 0.27); if ('vx' in o && o.vx * f < 0) o.vx = 0; } else if (o === h && X > x - 0.3 && h.inv <= 0) { hurt(w, f); o.x = turned(w.lv, x + 0.4); if (w.over === 1) q.got = true; } }
 }
 /** The noise it makes, closer together all the time. */
 function beat(w: World, q: TrapS): boolean { const P = TRAPS[q.by]; if ((q.next -= DT) > 0) return false; q.next += P.beat * (1 + (P.rush - 1) * q.k); q.n++; fx(w, 'trapgo', w.lv.trap!.x, w.lv.trap!.y - 1, FOE_NO.indexOf(q.by)); return true; }
