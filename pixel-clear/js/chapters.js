@@ -77,7 +77,7 @@ export const DLC = [
     inside: ['(Something rustles.)', '(Somebody is being very, very quiet.)', '(A small sneeze.)', '(Whispering: budge up.)', '(Nobody is here. Please carry on.)', '(Shuffle, shuffle.)'],
     pulls: ['(Oh. She has been spotted.)', '(Holds very still. It might still work.)'],
   },
-  { id: 'rabbits', name: 'Here Be Rabbits', live: false }, // rabbits invade the pond: they do the eating too (`model`). No announcement of its own yet.
+  { id: 'rabbits', name: 'Ravenous Rabbits', live: false }, // rabbits invade the pond: they do the eating too (`model`). No announcement of its own yet.
 ];
 
 export const CHAPTERS = [

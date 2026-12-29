@@ -67,7 +67,7 @@ SHEETS = {
     'made-exotic-2': (2, 2, ['skelefrog-sad', 'frobbit-neutral', 'frobbit-happy', 'frobbit-sad']),
     # Toadsie and Frorge, who are in love: their hair and glasses are those of the couple the game was made for, described in words.
     'made-exotic-3': (3, 2, ['toadsie-neutral', 'toadsie-happy', 'toadsie-sad', 'frorge-neutral', 'frorge-happy', 'frorge-sad']),
-    # Here Be Rabbits (a DLC): Rae Rabbit, the owner's own sheet, with all six of her moods in use.
+    # Ravenous Rabbits (a DLC): Rae Rabbit, the owner's own sheet, with all six of her moods in use.
     'yours-rae': (3, 2, ['rae-neutral', 'rae-happy', 'rae-angry', 'rae-sad', 'rae-smug', 'rae-shock']),
     # Life in the Corner (a DLC): the calm Pengin, Neko and Tonkatsu, their other moods, then Ebi and Big Pengin.
     'yours-corner': (2, 2, ['pengin-neutral', 'neko-neutral', None, 'tonkatsu-neutral']),

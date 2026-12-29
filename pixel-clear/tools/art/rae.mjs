@@ -1,4 +1,4 @@
-// Rae Rabbit (the Here Be Rabbits DLC). The two halves take turns, and the chapter ends on 'rae asleep at last'.
+// Rae Rabbit (the Ravenous Rabbits DLC). The two halves take turns, and the chapter ends on 'rae asleep at last'.
 import { pictures as first } from './rae-a.mjs';
 import { pictures as second } from './rae-b.mjs';
 
