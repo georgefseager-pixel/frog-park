@@ -227,4 +227,4 @@ export const HERE = [   // who's landed here this time. {four}: their names. {ou
 ];
 
 // what the squad shout while the first call, and the next two, are going on. Kept with the lessons in data/lessons.js
-export const VOICE = { you: [150, 'triangle'], rabbit: [240, 'square'], frog: [165, 'triangle'], wasp: [290, 'sine'], shark: [105, 'triangle'], alien: [230, 'sine'], ghost: [185, 'square'], lizard: [92, 'sine'], doctor: [265, 'triangle'], grub: [620, 'sine'], voice: [620, 'sine'], ant: [46, 'sawtooth'], '': [0, 'sine'] };
+export const VOICE = { you: [150, 'triangle'], rabbit: [240, 'square'], frog: [165, 'triangle'], wasp: [290, 'sine'], shark: [105, 'triangle'], alien: [230, 'sine'], ghost: [185, 'square'], lizard: [92, 'sine'], doctor: [265, 'triangle'], general: [78, 'sawtooth'], grub: [620, 'sine'], voice: [620, 'sine'], ant: [46, 'sawtooth'], '': [0, 'sine'] };

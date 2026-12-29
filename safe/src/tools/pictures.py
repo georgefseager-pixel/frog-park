@@ -27,4 +27,14 @@ if not sys.argv[1:] or 'ant' in sys.argv[1:]: save('ant', master('ant').resize((
 if not sys.argv[1:] or 'grub' in sys.argv[1:]:
     g = master('grub-moods'); solid = (np.array(g)[..., 3] > 40).any(0); edge = np.flatnonzero(np.diff(np.r_[0, solid, 0])); runs = [(a, b) for a, b in zip(edge[::2], edge[1::2]) if b - a > 80]; assert len(runs) == 3, runs
     for look, (a, b) in zip(('neutral', 'happy', 'upset'), runs): p = g.crop((a, 0, b, g.height)); p = p.crop(p.getbbox()); z = {'neutral': 1.1, 'happy': 1.04, 'upset': 1.12}[look] * 0.56; p = p.resize((round(p.width * z), round(p.height * z)), Image.LANCZOS); page = Image.new('RGBA', (560, 560)); page.paste(p, ((560 - p.width) // 2, (560 - p.height) // 2)); save(f'grub-{look}', page)
+# what's found on the Moth. Only the tie, with nothing round it. The crest's middle is 49% across and 74% down: style.css goes in close on that
+if not sys.argv[1:] or 'tie' in sys.argv[1:]: save('tie', master('tie').crop((270, 20, 740, 1530)))
+# Freddie's father, only ever on a screen, so only his head and shoulders. He was drawn with brown hair and he's a blond man, so the hair, brows and beard are recoloured: anything that's a middling brown with more of the same round it, inside a box round his head, and not his nose
+if not sys.argv[1:] or 'general' in sys.argv[1:]:
+    from PIL import ImageFilter
+    g = np.array(master('general-moods')).astype(float); c = g[..., :3] / 255; r, q, b = c[..., 0], c[..., 1], c[..., 2]; v = c.max(-1); d = v - c.min(-1); k = np.where(d == 0, 1, d); hue = np.where(v == r, ((q - b) / k) % 6, np.where(v == q, (b - r) / k + 2, (r - q) / k + 4)) / 6; sat = d / np.where(v == 0, 1, v); y, x = np.mgrid[:g.shape[0], :g.shape[1]]
+    near = (hue > 0.045) & (hue < 0.115) & (sat > 0.28) & (sat < 0.62) & (y < 600) & (((x > 190) & (x < 590)) | ((x > 960) & (x < 1355))) & ~((y > 285) & (y < 324) & (x > 372) & (x < 428)); soft = np.array(Image.fromarray((near & (v > 0.45) & (v < 0.815)).astype('uint8') * 255).filter(ImageFilter.GaussianBlur(4))) / 255
+    m = near * np.clip((soft - 0.35) / 0.35, 0, 1) * np.clip((v - 0.12) / 0.28, 0, 1); H, C, V = 0.105 * 6, np.clip(sat * 1.12, 0, 1), np.clip(v * 1.17, 0, 0.93); blond = np.dstack([V - V * C * np.clip(np.minimum((n + H) % 6, 4 - (n + H) % 6), 0, 1) for n in (5, 3, 1)])
+    g[..., :3] = (c * (1 - m[..., None]) + blond * m[..., None]) * 255; g = Image.fromarray(g.round().astype('uint8'))
+    for look, (x, y) in {'neutral': (392, 25), 'upset': (1166, 57)}.items(): save(f'general-{look}', g.crop((x - 350, y, x + 350, y + 700)))
 print(f'{total / 1024:.0f} kB in all')

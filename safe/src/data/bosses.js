@@ -2,8 +2,8 @@
 //
 // How to change it. A scene is a list of lines, like data/story.js, with three more kinds:
 //   { any: 'sirens' }       one of the people who are there says something, out of SAY.sirens below. Never the same person twice running
-//   { all: 'cheer' }        everybody who's there at once, the same way
-//   { if: 'dead', ... }     only when it's true (dead: somebody didn't come home. clean: everybody did. few: there are four or fewer of them left. once / often: beaten by it one time, or more. moth: you know what's coming after the nest)
+//   { all: 'cheer' }        everybody who's there at once, the same way. but: 'frog' leaves him out of it
+//   { if: 'dead', ... }     only when it's true (dead: somebody didn't come home. clean: everybody did. few: there are four or fewer of them left. once / often: beaten by it one time, or more. moth: you know what's coming after the nest. '!' in front: only when it isn't)
 // 'you' is the commander, either of them, so nobody ever says "he" or "she" about you. Grub only talks to you: the others can't hear her, or see her.
 // {night} which night it is, {dead} who didn't come home, {left} how many did, {times} how many times it's beaten you.
 //
@@ -11,7 +11,10 @@
 //   first   it's never been beaten, and it's never beaten you
 //   lost    it's beaten you, and you've never beaten it
 //   won     you've beaten it before, even if you've lost to it since
+//   known   (the Moth) you know whose tie that is. Those, and what happens after it, are in data/tie.js
+import { TIE, KNOWN, LOST, SAY as MORE } from './tie.js';
 export const SAY = {
+  ...MORE,
   // every siren in the city, all at once
   sirens: {
     rabbit: ["Is that ALL of them?", 'upset'], frog: ["That's every siren in the city. All of them.", 'upset'], wasp: ["Oh my. They've never all gone off at once.", 'upset'], shark: ["Why are they all going off? They never all go off.", 'upset'],
@@ -133,6 +136,7 @@ export const BOSSES = {
   },
   moth: {
     before: {
+      known: KNOWN,
       first: [[
         { room: 'echo', lines: [{ place: NIGHT }, { fx: 'sirens' }, { any: 'footage' }, { ant: 'film' }, ['you', "...", 'upset'], ['you', "That's it.", 'upset'], { any: 'seenit' }, ['you', '...In a report. Once.', 'neutral'], { any: 'report' }, ['you', "It doesn't matter. It's here, and we need something to call it.", 'neutral'], { any: 'dub' }, ['you', 'The Moth, then.', 'neutral'], { any: 'named' }] },
         { room: 'office', lines: [{ place: DOOR }, ['you', "That's what killed them, Grub. All eight.", 'upset'], ['grub', 'I know. I felt it come down.', 'upset'], ['you', 'Are they ready?', 'upset'], ['grub', '...', 'neutral'], ['grub', 'I think so.', 'neutral'], ['you', 'You think so.', 'neutral'], ['grub', "Back then, they'd had one day, and they'd only just met you.", 'happy'], ['grub', "And it always looks at somebody before it goes for them. I can feel it looking. I'll tell you who.", 'neutral'], ['you', "...Then let's go and get it.", 'neutral'], { title: ['The Moth', 'Choose who goes'] }] },
@@ -152,44 +156,24 @@ export const BOSSES = {
         { room: 'office', lines: [{ place: DOOR }, ['you', 'One more time, then.', 'neutral'], ['grub', "It won't be any easier because you've done it before.", 'neutral'], ['you', 'No. But I know that it can be done.', 'neutral'], ['grub', 'So do I. Go on. I want to know what it is.', 'happy'], { title: ['The Moth', 'Choose who goes'] }] },
       ]],
     },
-    after: {
-      first: [[
-        { room: 'dawn', lines: [{ place: HILL }, { if: 'clean', line: { all: 'itsdead' } }, { if: 'dead', line: { any: 'itsdead' } }, { if: 'dead', line: ['you', 'Say that again.', 'neutral'] }, { if: 'dead', line: { any: 'itsdead' } }, { if: 'clean', line: ['you', "It's dead. It's really dead. And you're all still there.", 'happy'] }, { if: 'clean', line: { any: 'glad' } }, { if: 'clean', line: ['you', "You've no idea how long I've waited for that.", 'happy'] }, { if: 'dead', line: ['you', "It's dead. {dead} should have seen it.", 'upset'] }, { if: 'dead', line: { any: 'cost' } }, { pause: 0.8 }, ['grub', 'Bring it home.', 'neutral'], ['you', 'What?', 'neutral'], ['grub', 'The Moth. All of it. Bring it here.', 'neutral'], ['you', "It's bigger than the van, Grub.", 'neutral'], ['grub', "Please. I have to look at it. There's something wrong with it.", 'upset'], ['you', "...One more job, everybody. We're bringing it back with us.", 'neutral'], { any: 'bringit' }] },
-        { room: 'bay', tune: 'grub', lines: [{ place: BAY }, ['you', "There. It's dead. It can't hurt anybody.", 'neutral'], ['grub', 'Closer, please.', 'neutral'], ['you', "...", 'neutral'], ['grub', '...Oh.', 'upset'], ['you', 'What is it?', 'neutral'], ['grub', "It isn't right.", 'upset'], ['you', "None of them are right. They're Ants.", 'neutral'], ['grub', "No. This one's strange. I've never felt anything like it.", 'upset'], ['you', 'Strange how?', 'upset'], ['grub', "I don't know yet. I need longer with it.", 'neutral'], ['you', 'Then take as long as you need.', 'neutral'], ['grub', "I don't think we've got long.", 'upset']] },
-      ]],
-      won: [[
-        { room: 'dawn', lines: [{ place: HILL }, { if: 'clean', line: { all: 'itsdead' } }, { if: 'dead', line: { any: 'itsdead' } }, { if: 'dead', line: ['you', "It's dead. {dead} should have seen it.", 'upset'] }, ['you', "Well done. Now bring it home. All of it.", 'neutral'], { any: 'bringit' }, ['you', "Don't ask. Mind the claws.", 'happy']] },
-        { room: 'bay', tune: 'grub', lines: [{ place: BAY }, ['grub', 'Closer. Bit closer. There.', 'neutral'], ['you', 'Is it the same as last time?', 'neutral'], ['grub', "Yes. That's what I don't like about it.", 'upset'], ['you', 'Have you worked it out?', 'neutral'], ['grub', 'I nearly had it. Hold it still.', 'neutral'], ['you', "It's dead, Grub.", 'neutral'], ['grub', "Then it shouldn't be difficult.", 'happy']] },
-      ], [
-        { room: 'dawn', lines: [{ place: HILL }, { any: 'itsdead' }, { any: 'itsdead', if: 'clean' }, { if: 'clean', line: ['you', 'All of you, and it. That never gets old.', 'happy'] }, { if: 'clean', line: { any: 'firsttime' } }, { if: 'dead', line: { any: 'cost' } }, ['you', "Put it in the van. Grub's- I've got something to check.", 'neutral'], { any: 'bringit' }] },
-        { room: 'bay', tune: 'grub', lines: [{ place: BAY }, ['you', 'Quickly. How long have we got?', 'neutral'], ['grub', 'Not long. Shh. I am looking.', 'neutral'], ['grub', "...It's still strange. It's strange in more places than I thought.", 'upset'], ['you', 'Is that good?', 'neutral'], ['grub', "It's interesting. I don't think it's good.", 'neutral']] },
-      ]],
-    },
+    after: TIE,   // what's found on it
     fall: {
+      known: LOST,
       all: [[['you', 'It just kept looking at them.', 'upset'], ['grub', "Next time, don't let it. It can't go for what it can't see.", 'neutral']], [['you', "It's too big.", 'upset'], ['grub', "It bled. I saw it. If it can bleed, it can stop.", 'neutral']], [['you', 'I told you they were ready.', 'upset'], ['grub', 'No. I told YOU. I said I thought so.', 'upset'], ['you', '...Take me back.', 'upset']]],
       some: [[['you', 'We got out.', 'neutral'], ['grub', "It's coming down the hill behind you. I can feel it.", 'upset'], ['you', '...Take us back, then.', 'upset']]],
     },
   },
 };
-// she's hardly had time to look at it. The first time you kill the Moth, and then every time after that
-export const DAWN = {
-  first: [['you', "The sun's coming up. We did it. We actually did it.", 'happy'], ['grub', "You did. And my mother won't have it. I can feel her winding it all back.", 'upset'], ['you', "What about the Moth? You've hardly started.", 'upset'], ['grub', "I had a good look. I'll remember it. She can't take that.", 'neutral'], ['you', 'And was there something?', 'neutral'], ['grub', 'There was something. Bring me another one.', 'happy']],
-  won: [
-    [['you', 'Held it again.', 'happy'], ['grub', "She's furious. It's wonderful. Hold on, here it comes.", 'happy']],
-    [['grub', 'Not yet! I was just getting to the good bit!', 'upset'], ['you', 'Is she doing it now?', 'neutral'], ['grub', "Yes. I'll need another one.", 'upset'], ['you', "I'll see what I can do.", 'happy']],
-    [['you', 'Did you get anything?', 'neutral'], ['grub', "A bit more. It's like trying to read a book while somebody shuts it.", 'neutral'], ['you', "Then we'll open it again.", 'happy']],
-  ],
-};
-
 // ---- putting a scene together: only the people who are there, and only what's true ----
 const NUM = ['Nobody', 'One of them', 'Two of them', 'Three of them', 'Four of them'], TIMES = ['', 'once', 'twice'];
 const listed = a => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`;
-// id: which boss. when: 'before' or 'after'. how: first, lost or won. o: { who: whoever is there, alive: how many there are altogether, dead: names, night, lost: how often it's beaten you, moth: have you met what comes next, pick(list, key): choose one }
+// id: which boss. when: 'before' or 'after'. how: first, lost or won. o: { who: whoever is there, alive: how many there are altogether, dead: names, night, lost: how often it's beaten you, moth: have you met what comes next, home: everybody who's alive, frog: how Freddie is (went, stayed, joins, tonight, gone), pick(list, key): choose one }
 export function scene(id, when, how, o) {
-  const rand = o.rand || Math.random, pick = o.pick || (l => l[Math.floor(rand() * l.length)]), is = { dead: !!o.dead?.length, clean: !o.dead?.length, few: o.alive <= 4, once: o.lost === 1, often: o.lost > 1, moth: !!o.moth }, ok = t => !t || (t[0] === '!' ? !is[t.slice(1)] : is[t]);
+  const rand = o.rand || Math.random, pick = o.pick || (l => l[Math.floor(rand() * l.length)]), is = { dead: !!o.dead?.length, clean: !o.dead?.length, few: o.alive <= 4, once: o.lost === 1, often: o.lost > 1, moth: !!o.moth, frog: ['went', 'stayed', 'joins'].includes(o.frog), [o.frog || 'none']: true, doctor: !!o.home?.includes('doctor'), others: !!o.home?.some(k => k !== 'frog') }, ok = t => !t || (t[0] === '!' ? !is[t.slice(1)] : is[t]);
   const fill = s => s.replace('{night}', o.night).replaceAll('{dead}', listed(o.dead || [])).replace('{left}', NUM[Math.min(4, o.who.length)]).replace('{times}', TIMES[o.lost] || `${o.lost} times`);
-  let bag = []; const next = last => { if (!bag.length) bag = [...o.who].sort(() => rand() - 0.5); const n = o.who.length > 1 && bag[0] === last ? 1 : 0; if (n && bag.length < 2) bag.push(...[...o.who].filter(k => k !== last).sort(() => rand() - 0.5)); return bag.splice(n, 1)[0]; }; let last = null; const said = {};
+  let bag = [], here = o.who; const next = last => { if (!bag.length) bag = [...here].sort(() => rand() - 0.5); const n = here.length > 1 && bag[0] === last ? 1 : 0; if (n && bag.length < 2) bag.push(...[...here].filter(k => k !== last).sort(() => rand() - 0.5)); return bag.splice(n, 1)[0]; }; let last = null; const said = {};
   // whoever has already said theirs doesn't say it again
-  const one = key => { const left = o.who.filter(k => !said[key]?.includes(k)); if (!left.length) return null; let k = next(last), n = 0; while (!left.includes(k) && n++ < 20) k = next(last); if (!left.includes(k)) k = left[0]; last = k; (said[key] ||= []).push(k); return [k, ...SAY[key][k]]; };
-  return pick(BOSSES[id][when][how], `${id}_${when}_${how}`).map(S => ({ ...S, grub: true, lines: S.lines.filter(l => ok(l.if)).map(l => l.line || l).map(l => l.any ? one(l.any) : l.all ? (o.who.length > 1 ? (said[l.all] = [...o.who], { all: o.who.map(k => [k, ...SAY[l.all][k]]), names: true }) : one(l.all)) : l.place ? { place: l.place.map(fill) } : Array.isArray(l) ? [l[0], fill(l[1]), l[2]] : l).filter(Boolean) }));
+  const one = (key, but) => { const left = here.filter(k => k !== but && !said[key]?.includes(k)); if (!left.length) return null; let k = next(last), n = 0; while (!left.includes(k) && n++ < 20) k = next(last); if (!left.includes(k)) k = left[0]; last = k; (said[key] ||= []).push(k); return [k, ...SAY[key][k]]; };
+  const all = (key, but) => { const w = here.filter(k => k !== but); if (w.length < 2) return w.length ? one(key, but) : null; said[key] = w; return { all: w.map(k => [k, ...SAY[key][k]]), names: true }; };
+  return pick(BOSSES[id][when][how], `${id}_${when}_${how}`).map(S => { here = S.home ? o.home : o.who; bag = []; return { ...S, grub: true, lines: S.lines.filter(l => ok(l.if)).map(l => l.line || l).map(l => l.any ? one(l.any) : l.all ? all(l.all, l.but) : l.place ? { place: l.place.map(fill) } : Array.isArray(l) ? [l[0], fill(l[1]), l[2]] : l).filter(Boolean) }; });
 }

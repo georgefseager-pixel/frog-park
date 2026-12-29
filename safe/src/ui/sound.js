@@ -88,6 +88,8 @@ export class Sound {
   screech(v = 1) { this.play('screech', { v, rate: v < 1 ? 1.15 : 1 }); if (this.c) this.dip(0.35, 1.2 * v); }
   boom() { this.play('boom'); if (this.c) this.dip(0.3, 0.4); }
   contact() { this.play('contact', { vary: 0 }); if (this.c) this.dip(0.45, 1); }
+  // an old telephone, twice
+  ring() { for (let k = 0; k < 2; k++) for (let n = 0; n < 9; n++) this.tone({ f: [n % 2 ? 1180 : 940, n % 2 ? 1180 : 940], d: 0.055, v: 0.16, type: 'triangle', at: k * 0.75 + n * 0.045, room: 0.5 }); }
   toll() { this.play('toll', { vary: 0 }); if (this.c) this.dip(0.45, 1.4); }
   unwind() { this.play('unwind', { vary: 0 }); }
   win() { this.sting('win'); } lose() { this.sting('lose'); }

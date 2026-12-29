@@ -1,4 +1,4 @@
-import './ui/touch.js'; import { welcome } from './data/back.js'; import { Stage } from './view/stage.js'; import { buildCity } from './view/city.js'; import { STREET } from './data/street.js'; import { Fight } from './sim/fight.js'; import { Hud } from './ui/hud.js'; import { burn } from './view/after.js'; import { Game } from './ui/game.js'; import { Screens } from './ui/screens.js'; import { Run } from './sim/run.js'; import { makeLevel } from './sim/mapgen.js'; import { DISTRICTS } from './data/districts.js'; import { Sound } from './ui/sound.js'; import { looks } from './view/heads.js'; import { models } from './view/models.js'; import { HEADS, REST } from './ui/portraits.js'; import { ahead, load as fetchNow } from './ui/pics.js'; import { Tale } from './ui/tale.js'; import { Guide } from './ui/guide.js'; import { CALLS } from './data/lessons.js'; import { SCENES, FALL, DAY, MORNING, HERE } from './data/story.js'; import { scene, BOSSES, DAWN } from './data/bosses.js'; import { PHASES } from './data/phases.js'; import { SQUAD } from './data/units.js'; import { worth, helps, total, together, bigger } from './data/grub.js'; import { Base } from './ui/house.js'; import { CLOSER, LOVED } from './data/closer.js'; import { love } from './sim/house.js'; import { WORDS } from './data/chatter.js';
+import './ui/touch.js'; import { welcome } from './data/back.js'; import { Stage } from './view/stage.js'; import { buildCity } from './view/city.js'; import { STREET } from './data/street.js'; import { Fight } from './sim/fight.js'; import { Hud } from './ui/hud.js'; import { burn } from './view/after.js'; import { Game } from './ui/game.js'; import { Screens } from './ui/screens.js'; import { Run } from './sim/run.js'; import { makeLevel } from './sim/mapgen.js'; import { DISTRICTS } from './data/districts.js'; import { Sound } from './ui/sound.js'; import { looks } from './view/heads.js'; import { models } from './view/models.js'; import { HEADS, REST } from './ui/portraits.js'; import { ahead, load as fetchNow } from './ui/pics.js'; import { Tale } from './ui/tale.js'; import { Guide } from './ui/guide.js'; import { CALLS } from './data/lessons.js'; import { SCENES, FALL, DAY, MORNING, HERE } from './data/story.js'; import { scene, BOSSES } from './data/bosses.js'; import { TIE, DAWN, which, after } from './data/tie.js'; import { PHASES } from './data/phases.js'; import { SQUAD } from './data/units.js'; import { worth, helps, total, together, bigger } from './data/grub.js'; import { Base } from './ui/house.js'; import { CLOSER, LOVED } from './data/closer.js'; import { love } from './sim/house.js'; import { WORDS } from './data/chatter.js';
 
 const BUILD = window.BUILD || 'dev', $ = id => document.getElementById(id), canvas = $('c'), snd = new Sound(), hud = new Hud($('hud'), snd), screens = new Screens($('screens'), snd), tale = new Tale(screens, snd); let stage, city, game = null, base = null, R = null, attract = true, paused = false;
 const dock = document.querySelector('.dock'), topBar = document.querySelector('.top');
@@ -17,7 +17,7 @@ B.seen ||= Object.fromEntries((B.known || []).map(k => [k, [1]])); const seen = 
 // how often each boss has been faced, beaten, and beaten you, in any run. how(): which of its scenes that makes it time for
 B.boss ||= {}; for (const p of PHASES) B.boss[p.id] ||= { seen: 0, won: 0, lost: 0 }; const how = id => B.boss[id].won ? 'won' : B.boss[id].lost ? 'lost' : 'first';
 // how a run ended, written down for Grub. owed: what she hasn't been shown growing from yet
-function count() { const L = R.ledger(), before = past(); write('safe/ledger', [{ ...L, at: Date.now() }, ...before].slice(0, 30)); if (!B.told) return; const rows = worth(L), n = total(L); B.owed = { from: B.owed?.from ?? B.xp, to: B.xp + n, won: L.won, rows: B.owed ? together(B.owed.rows, rows) : rows, how: L.won ? 'The Moth is dead' : L.at === 'nest' ? 'Lost at the nest' : L.at === 'moth' ? 'Lost to the Moth' : `Lost on night ${L.night}`, best: before.length > 0 && n > Math.max(...before.map(total)) }; const L2 = love(R), last = R.s.result; if (L2) B.owed.love = [L2.kind, L2.state === 'ok' && L.won]; if (last?.boss) { B.owed.boss = last.boss; B.owed.some = last.people.some(p => !p.dead); B.owed.first = L.won && last.past !== 'won'; } B.xp += n; B.loops++; saveStory(); }
+function count() { const L = R.ledger(), before = past(); write('safe/ledger', [{ ...L, at: Date.now() }, ...before].slice(0, 30)); if (!B.told) return; const rows = worth(L), n = total(L); B.owed = { from: B.owed?.from ?? B.xp, to: B.xp + n, won: L.won, rows: B.owed ? together(B.owed.rows, rows) : rows, how: L.won ? 'The Moth is dead' : L.at === 'nest' ? 'Lost at the nest' : L.at === 'moth' ? 'Lost to the Moth' : `Lost on night ${L.night}`, best: before.length > 0 && n > Math.max(...before.map(total)) }; const L2 = love(R), last = R.s.result; if (L2) B.owed.love = [L2.kind, L2.state === 'ok' && L.won]; if (last?.boss) { B.owed.boss = last.boss; B.owed.some = last.people.some(p => !p.dead); B.owed.tie = last.tie; } B.xp += n; B.loops++; saveStory(); }
 // the starts of the last two turns, in case Grub is asked to take one back
 const turns = () => read('safe/turns') || [], canUndo = () => !!R && R.s.undos > 0 && turns().length > 0;
 function keep(F) {
@@ -25,9 +25,14 @@ function keep(F) {
   if (F.s.over === 'lose' && canUndo()) return write('safe/fight', F.s);   // not finished with yet: she might take it back
   settle(F);
 }
+// the Moth's dead, and there's something on it. Which scene that is, and how Freddie comes into it. If he's never been found this run, the first time ever he turns up by himself
+function whose(r) {
+  const s = R.s, f = R.who('frog'), went = r.people.find(p => p.kind === 'frog'); r.tie = which(B.tie, f?.state); r.frog = f?.state === 'dead' ? (went ? 'tonight' : 'gone') : f ? (went ? 'went' : 'stayed') : null;
+  if (r.tie === 'frog' && !f) { s.waiting = s.waiting.filter(k => k !== 'frog'); R.join('frog').found = true; r.frog = 'joins'; }
+}
 function settle(F) {
   localStorage.removeItem('safe/fight'); localStorage.removeItem('safe/turns');
-  if (R.s.stage === 'fight') { const r = R.finish(F); if (r.boss) { r.past = how(r.boss); B.boss[r.boss][r.how === 'win' ? 'won' : 'lost']++; saveStory(); } if (R.s.over) count(); saveRun(); }   // written down before it is acted out, so closing the page changes nothing
+  if (R.s.stage === 'fight') { const r = R.finish(F); if (r.boss) { r.past = how(r.boss); B.boss[r.boss][r.how === 'win' ? 'won' : 'lost']++; saveStory(); if (r.boss === 'moth' && r.how === 'win') whose(r); } if (R.s.over) count(); saveRun(); }   // written down before it is acted out, so closing the page changes nothing
 }
 
 // ---- where you are ----
@@ -57,7 +62,7 @@ const pickOne = (list, key) => { let n; do { n = Math.floor(Math.random() * list
 // somebody who meant a lot to you, and won't remember it
 const missed = (k, lived) => { const n = SQUAD[k].name, [he, him] = WORDS[n]; return pickOne(LOVED.slice(0, lived ? 3 : 2), 'love').map(([who, t, m]) => [who, t.replace('{name}', n).replace('{he}', he).replace('{He}', he[0].toUpperCase() + he.slice(1)).replace('{him}', him), m]); };
 async function goBack() {
-  const o = B.owed; clear('done'); if (o) { const said = o.won ? (o.first ? DAWN.first : pickOne(DAWN.won, 'dawn')) : o.boss ? pickOne(BOSSES[o.boss].fall[o.some ? 'some' : 'all'], 'fall_' + o.boss + (o.some ? 2 : '')) : o.love ? [] : pickOne(FALL, 'fall'); await tale.play({ room: o.won ? 'bay' : 'dark', tune: 'grub', grub: true, lines: [...said, ...(o.love ? missed(...o.love) : [])] }, me()); await tale.grow(o.from, o.to, o.rows, undefined, o); B.owed = null; saveStory(); } fresh({}, 'again');
+  const o = B.owed; clear('done'); if (o) { const said = o.won ? pickOne(DAWN[o.tie] || DAWN.none, 'dawn') : o.boss ? pickOne(BOSSES[o.boss].fall[o.some ? 'some' : o.boss === 'moth' && B.tie ? 'known' : 'all'], 'fall_' + o.boss + (o.some ? 2 : '')) : o.love ? [] : pickOne(FALL, 'fall'); await tale.play({ room: o.won ? 'bay' : 'dark', tune: 'grub', grub: true, lines: [...said, ...(o.love ? missed(...o.love) : [])] }, me()); await tale.grow(o.from, o.to, o.rows, undefined, o); B.owed = null; saveStory(); } fresh({}, 'again');
 }
 async function lookAtGrub() { clear('attract'); snd.tune('grub'); await tale.grow(B.xp, B.xp, null, 'Back'); toTitle(); }
 // a new run. day: 'again' if Grub is winding everything back for it, 'first' if they've skipped the story and don't know about her
@@ -91,13 +96,18 @@ function onward() {   // pick up the run wherever it is
 const first = k => SQUAD[k].name.split(' ')[0], acts = async list => { for (const [n, S] of list.entries()) { if (n) await tale.sheet(); if (await tale.play(S, me()) === 'skip') return; } };
 // every siren in the city goes, and it's this one
 async function facing() {
-  const s = R.s, id = R.boss.id, M = B.boss[id]; clear('done'); saveRun(); await acts(scene(id, 'before', how(id), { who: R.alive.map(p => p.kind), alive: R.alive.length, night: s.night, lost: M.lost, moth: B.boss.moth.seen > 0, pick: pickOne }));
+  const s = R.s, id = R.boss.id, M = B.boss[id]; clear('done'); saveRun(); await acts(scene(id, 'before', id === 'moth' && B.tie ? 'known' : how(id), { who: R.alive.map(p => p.kind), alive: R.alive.length, night: s.night, lost: M.lost, moth: B.boss.moth.seen > 0, frog: R.who('frog')?.state === 'ok' ? 'stayed' : null, pick: pickOne }));
   M.seen++; saveStory(); s.faced = s.night; R.choose(0); onward();
 }
 // you've beaten it. Whoever went is there, and nobody else
 async function beaten() {
-  const s = R.s, r = s.result, here = r.people.filter(p => !p.dead).map(p => p.kind); clear('done'); saveRun(); await acts(scene(r.boss, 'after', r.past === 'won' ? 'won' : 'first', { who: here, alive: R.alive.length, dead: r.people.filter(p => p.dead).map(p => first(p.kind)), night: s.night, moth: B.boss.moth.seen > 0, pick: pickOne }));
-  if (r.boss === 'nest' && r.past !== 'won') await arrival(); r.told = true; saveRun(); onward(); tale.lift?.();
+  const s = R.s, r = s.result, here = r.people.filter(p => !p.dead).map(p => p.kind); if (r.boss === 'moth' && !r.tie) whose(r); clear('done'); saveRun(); await acts(scene(r.boss, 'after', r.tie || (r.past === 'won' ? 'won' : 'first'), { who: here, home: R.alive.map(p => p.kind), frog: r.frog, alive: R.alive.length, dead: r.people.filter(p => p.dead).map(p => first(p.kind)), night: s.night, moth: B.boss.moth.seen > 0, pick: pickOne }));
+  if (r.boss === 'nest' && r.past !== 'won') await arrival(); if (r.tie) { B.tie = after(B.tie, r.tie); saveStory(); } r.told = true; saveRun(); onward(); tale.lift?.();
+}
+// for George: ?see=frog, father, told or again after the address plays what happens once the Moth's dead, without having to kill it. Nothing is saved
+function peek() {
+  const how = new URLSearchParams(location.search).get('see'); if (!Object.hasOwn(TIE, how || '')) return false; const gone = how === 'father', all = Object.keys(SQUAD).filter(k => !gone || k !== 'frog');
+  clear('done'); acts(scene('moth', 'after', how, { who: ['rabbit', gone ? 'wasp' : 'frog', 'shark', 'doctor'], home: all, frog: gone ? 'gone' : 'went', alive: all.length, dead: [], night: 9, pick: l => l[0] })).then(() => { history.replaceState(null, '', location.pathname); toTitle(); tale.lift?.(); }); return true;
 }
 // the first time you've ever beaten the nest: what turns up to look at it once everybody has gone
 async function arrival() {
@@ -151,7 +161,7 @@ function frame(now) { requestAnimationFrame(frame); snd.still(paused); if (!read
 async function load() {
   const note = $('note'); try {
     await Promise.all(['700 20px "Barlow Condensed"', '600 20px "Barlow Condensed"', '500 20px "Barlow Condensed"', '20px "Saira Stencil One"'].map(f => document.fonts.load(f).catch(() => {}))); note.textContent = 'Building the street'; await new Promise(r => setTimeout(r, 30));
-    stage = new Stage(canvas); stage.thunder = () => { if (game) snd.thunder(); }; build(STREET); Object.assign(stage.view, { x: 9.5, z: 15, dist: 46, tilt: 0.55 }); figures = Promise.all([looks(), models()]); await soon(3); ready = true; last = performance.now(); requestAnimationFrame(frame); toTitle(); cover.classList.add('off'); const more = () => ahead(pictures()); if (document.readyState === 'complete') more(); else addEventListener('load', more, { once: true });
+    stage = new Stage(canvas); stage.thunder = () => { if (game) snd.thunder(); }; build(STREET); Object.assign(stage.view, { x: 9.5, z: 15, dist: 46, tilt: 0.55 }); figures = Promise.all([looks(), models()]); await soon(3); ready = true; last = performance.now(); requestAnimationFrame(frame); if (!peek()) toTitle(); cover.classList.add('off'); const more = () => ahead(pictures()); if (document.readyState === 'complete') more(); else addEventListener('load', more, { once: true });
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload(); });
   } catch (e) { console.error(e); note.textContent = "This phone's browser couldn't start the 3D view. Reload the page to try again. (" + (e.message || e) + ')'; }
 }

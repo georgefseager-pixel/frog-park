@@ -128,7 +128,16 @@ The player only ever reads "Ant", with one exception: the great one is **the Mot
 
 **The end of phase 1 (from George).** Every siren goes at once. It's that nest again, and the commander is scared the big Ant will be there, because they're not ready. You take your four in. Afterwards the four celebrate and the commander is relieved: it never came. The first time you ever win it, once they've all gone home, the big Ant does come, and looks at what they've done.
 
-**The end of phase 2 (from George).** The big Ant is seen on Gallows Hill. The commander knows it the moment the footage comes up. They name it the Moth. Are they ready? Grub thinks so. When it's dead, Grub insists the body comes home: there's something strange about it. More phases will follow. For now that's the end, and it sends you back for another run.
+**The end of phase 2 (from George).** The big Ant is seen on Gallows Hill. The commander knows it the moment the footage comes up. They name it the Moth. Are they ready? Grub thinks so. When it's dead, Grub insists there's something strange about it and urges you to look.
+
+**What's on the Moth (from George).** Before the autopsy can even start, there's something there: a light grey tie with the Fraygill crest on it, spattered with blood. It belongs to Freddie's brother, **Timmy Fraygill**. Tiny Timmy, he used to call him. He was in Alpha. The Ants took him away and turned him into this. The missing soldiers might still be alive, or they might already be going through something worse than death. The gang have to find them, and the team agrees. The story stops there for now and carries on from that point. For now it still sends you back for another run.
+
+- **The first time, with Freddie.** If he's never been found this run he turns up by himself on Gallows Hill and rejoins, this once.
+- **The first time, if Freddie's dead.** His father, **General J. Fraygill**, rings up on the screen. He's an older blond man with a beard and a moustache, very grizzled and gruff.
+- **The first time you beat it with Freddie after that.** You know already and he doesn't, so you're the one who has to tell him.
+- **Every time after that** it's short. In the fight before it, you and Grub know who it is and nobody else does.
+
+Small things that are mine, for George to change: the crest is a green frog on a shield with a crown over it, the general had one tie made for each son (Freddie's is the red one he wears), Freddie taught Timmy the knot, nobody from the four squads was ever found, and Grub could hear something small underneath her mother in that one Ant.
 
 **Later runs get shorter scenes,** and they know what's happened. There's one set for never having beaten that boss but having lost to it, and another for having beaten it before. Nobody but Grub knows the commander has done this already, so the others wonder how you knew.
 
@@ -270,7 +279,7 @@ A test player that is sensible but not clever, and keeps the House busy, dies at
 | **2. A run of fights** (done) | Maps that change each time, four kinds of job, wounds that last, permadeath, a random starting squad, equipment, 8 fighters, 7 Ants | Is it fun? Is it too hard, too easy, too slow? |
 | **3. The S.A.F.E. House** (first version is in) | Six rooms, picking people up, the circles, the siren, getting to know people | Whether the eight first scenes sound right |
 | **4. Cast and story** (the squad, the intro and the loop are in) | The real squad, their voices and scenes, a reason for all of it | What he'd change in the intro, and how the Queen's part goes |
-| **5. Phases of a run** (two are in: the nest and the Moth) | Bosses that move the story on | What the third one is, and what Grub finds in the Moth |
+| **5. Phases of a run** (two are in: the nest and the Moth) | Bosses that move the story on | What the third one is, and where the missing soldiers are |
 | **6. Depth** | Friendships and grudges, traits, equipment trees, an ending | What the ending should be |
 | **7. Final art and sound** | Real portraits, 3D characters, music and voices where they earn it | **Permission to use paid art services**, and sign-off on each character |
 
