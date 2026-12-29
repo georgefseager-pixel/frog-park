@@ -297,7 +297,7 @@ export const UPS: Record<string, Up> = {
   'huff.straw': { p: 'huff', name: 'Made of straw', does: 'Walls come down, too.', not: 'huff.both' },
   'huff.more': { p: 'huff', name: 'Third little pig', does: 'One more use.', uses: 1 },
   'mate.two': { p: 'mate', name: 'Bunk beds', does: 'Two of them turn up.', not: 'mate.stay' },
-  'mate.stay': { p: 'mate', name: 'Life sentence', does: 'He doesn\u2019t stop at three.', not: 'mate.two' },
+  'mate.stay': { p: 'mate', name: 'Owes you one', does: 'He\u2019ll see to five of them, not three.', not: 'mate.two' },
   'mate.more': { p: 'mate', name: 'Repeat offender', does: 'One more use.', uses: 1 },
   'herd.back': { p: 'herd', name: 'Giddy up', does: 'You can ride it, for as long as it lets you.', not: 'herd.up' },
   'herd.up': { p: 'herd', name: 'More goat', does: 'Two at once.', not: 'herd.back' },

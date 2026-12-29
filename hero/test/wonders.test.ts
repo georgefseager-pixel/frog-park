@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { F, LEVELS } from '../src/sim/level';
+import { F, LEVELS, type Crime } from '../src/sim/level';
 import { generate, plain } from '../src/sim/gen';
 import { ALL_MILES, GROUPS, MILES, type MileId } from '../src/sim/miles';
 import type { PowerId } from '../src/sim/powers';
@@ -66,6 +66,16 @@ describe('the powers you show off for', () => {
     const go = (u: string[], men: Man[] = [[3, 12.5, { a: 12.5, b: 20 }], [4, 17.4]]) => { const w = at(['wet'], u, 15, men); tap(w, 'wet'); w.hero.x = w.hero.px = -300; w.guards[3].waitT = 0; run(w, 6); return w; }, a = go([]);
     const solo: Man[] = [[3, 12.5, { a: 12.5, b: 20 }]]; expect([st(a), st(a, 4), a.hero.ammo.wet, a.wet[0].n]).toEqual(['ko', 'ko', 0, 2]); expect(a.guards[3].x).toBeGreaterThan(16); expect(go(['wet.mop']).wet[0].n).toBe(98); expect(go(['wet.wax'], solo).guards[3].x).toBeGreaterThan(go([], solo).guards[3].x + 1.5);
     const c = at(['wet'], [], 15, [[3, 15.4]]); tap(c, 'wet'); c.hero.x = -300; run(c, 1); expect(st(c)).toBe('calm'); // standing still's quite safe
+  });
+  up('mate.two mate.stay', () => {
+    const men: Man[] = [[0, 16.5], [1, 18.5], [2, 20.5], [3, 22.5], [4, 24.5]], go = (u: string[], who: Crime, m = men) => { const w = at(['mate'], u, 14, m); w.hero.hid = 1e9; tap(w, 'mate'); for (const q of w.mob!.lags) if (q.st === 'up') Object.assign(q, { crime: who, hp: 9 }); return w; }, lagged = (w: World) => w.mob!.lags.find((q) => q.st !== 'in')!, out = (w: World) => w.mob!.lags.filter((q) => q.st !== 'in').length;
+    const a = go([], 'assault'); expect([a.hero.ammo.mate, out(a)]).toEqual([0, 1]); const m = a.guards[a.mob!.lags.find((q) => q.st === 'up')!.id]; expect(targets(a).some((t) => t.kind === 'guard' && t.id === m.id)).toBe(false); expect(a.guards.filter((g) => sees(a, g)).length).toBe(0); run(a, 1); expect(m.st).toBe('calm'); expect(m.y).toBeCloseTo(F[2], 1); run(a, 25); expect(lagged(a).done).toBe(3); expect(a.guards.slice(0, 5).filter(down).length).toBeGreaterThan(0); expect(m.y).toBeGreaterThan(800); expect(a.hero.wounds).toBe(0); // three, and back down his hole
+    const b = go(['mate.stay'], 'assault'); run(b, 25); expect(lagged(b).done).toBe(5);
+    expect(out(go(['mate.two'], 'assault'))).toBe(2); expect(out(go([], 'assault'))).toBe(1);
+    const c = go([], 'fraud', [[3, 17]]); run(c, 14); expect(st(c)).not.toBe('dead'); expect(c.guards[3].bare).toBe(true); expect(lagged(c).done).toBeGreaterThan(0);
+    const d = go([], 'escape', []), e = d.guards[d.mob!.lags.find((q) => q.st === 'up')!.id]; run(d, 40); expect(e.y).toBeGreaterThan(800); expect(d.over).not.toBe(1);
+    const f = go([], 'quiet', [[3, 18]]); let ran = 0; for (let i = 0; i < 600; i++) { step(f, N); if (f.guards[3].boo > 0) ran++; } expect(ran).toBeGreaterThan(20);
+    const g = at(['mate'], [], 14, men), h = cloneWorld(g); tap(h, 'mate'); expect([out(h), out(g), g.hero.ammo.mate]).toEqual([1, 0, 1]);
   });
   it('the boomerang brings things back', () => { const w = newWorld(plain('museum-pol-3'), ['rang'], []); const q = w.lv.items![0]; w.guards.forEach((g) => { g.st = 'ko'; g.x = 500; }); Object.assign(w.hero, { x: q.x - 2, px: q.x - 2, y: q.y, py: q.y, peak: q.y, st: 'ground' }); step(w, N); cast(w, 'rang', 5, 0); expect(w.items[0]).toBe(true); });
   it('none left out', () => { const all = [...TAPS, ...AIMS, 'sense'].filter((k) => !FAMOUS.includes(k as PowerId) && !EIGHT.includes(k) && !REDONE.includes(k)); expect([...seen].sort()).toEqual(Object.keys(UPS).filter((u) => (!UPS[u].and || seen.has(u)) && (all.includes(UPS[u].p as PowerId) && !MORE.includes(u))).sort()); });

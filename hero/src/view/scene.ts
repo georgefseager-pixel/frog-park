@@ -50,6 +50,7 @@ import { LAIRS, Lairs } from './lairs';
 import { Playhouse, STAGED } from './theatre';
 import { burrowing, Jailhouse, lost, mole, unseen, lagPose, LOCKED, sunk, trapdoor } from './jail';
 import { lagOf } from '../sim/lags';
+import { LOOK, PULL } from '../sim/tidy';
 import { hushed, inIt, inView, onStage } from '../sim/show';
 import { mated, tucked } from '../sim/lair';
 import { DUO, Duos, held, hopOn, shove, storm, wheels, type Lent } from './pairs';
@@ -77,6 +78,10 @@ interface Rig { p: Pose; b: Body; /** Lit up from the inside; too scared to look
 /** Down a thermal sight: them, and anybody who isn't one of them. */
 const HEAT = { near: 0xff8f24, far: 0xd84d1a, body: 0xffb93d, head: 0xfff0a8, leg: 0xff8420, legFar: 0xc8431a, boot: 0xb53a1a, hand: 0xffe48a, cuff: undefined, shin: undefined }, WARM = { ...HEAT, near: 0xd4f4ff, far: 0x9fc9ea, body: 0xf2fdff, head: 0xffffff, leg: 0xcfeeff, legFar: 0x93bfe2, boot: 0x86b0d6, hand: 0xffffff };
 const near = (a: number, b: number) => [16, 8, 0].every((s) => Math.abs(((a >> s) & 255) - ((b >> s) & 255)) < 6);
+/** How far down he's pulled the window, 0 to 1. */
+const drawn = (t: number) => { const k = clamp((t - LOOK) / (PULL - LOOK), 0, 1); return k * k * (3 - 2 * k) * 0.97; };
+/** His head out of it, up for the frame, and down. */
+const sashing = (t: number): Pose => { if (t < LOOK - 0.22) { const q = Math.sin(t * 5) * 0.03; return pose({ hip: [0.06, 0.9], neck: [0.3, 1.36], head: [0.45 + q, 1.54], hl: [0.46, 1.36], hr: [0.1, 0.9], fl: [-0.22, 0], fr: [0.12, 0] }); } const k = drawn(t); return pose({ hip: [lerp(0, -0.2, k), lerp(0.92, 0.72, k)], neck: [lerp(0.1, 0.22, k), lerp(1.45, 1.12, k)], head: [lerp(0.18, 0.36, k), lerp(1.64, 1.28, k)], hl: [0.46, lerp(1.8, 0.5, k)], hr: [lerp(0.02, -0.2, k), lerp(0.9, 0.68, k)], fl: [-0.18, 0], fr: [0.14, 0] }); };
 /** Out to full size and a touch over, 0 to 1. */
 const spring = (k: number) => { const q = k - 1; return 1 + 2.4 * q * q * q + 1.4 * q * q; };
 const mix = (a: number, b: number, t: number) => { const f = (s: number) => Math.round(lerp((a >> s) & 255, (b >> s) & 255, t)) << s; return f(16) | f(8) | f(0); };
@@ -137,7 +142,7 @@ export class Scene {
   blame(w: World) { const q = this.hit; if (!q || q.tick !== w.tick) return; const [x, y] = this.toScreen(q.x, q.y); this.killer = { x: q.x, y: q.y, g: q.g, t: 0, far: x < 30 || x > this.w - 30 || y < 20 || y > this.h - 20 }; }
   reset(w: World, again = false) {
     this.killer = this.hit = null; this.odd.reset(); this.duo.reset(); this.lairs.reset(); this.house.reset(); this.clink.reset(); this.raid.reset(); this.flit.reset(); this.kits.reset(); this.spoils.reset(); this.feats.reset(); this.drop2 = null; this.veil.clear(w.woes.includes('blind'));
-    this.folk = w.hostages.map(() => rig()); this.gswing.clear(); this.heaved.clear();
+    this.folk = w.hostages.map(() => rig()); this.gswing.clear(); this.flicks.clear(); this.heaved.clear();
     this.bits = []; this.rings = []; this.shots = []; this.stars = []; this.beams = []; this.waves = []; this.booms = []; this.winds = []; this.trail = []; this.offs = []; this.wide = this.finale = null; this.held = []; this.due = []; this.chill = 0; this.flair.clear(); this.lag = []; this.flick = this.tallV = 0; this.tall1 = this.wash.t = 1; this.inWall = this.fast = false; this.hit2.clear(); if (!again) this.stains.clear(); for (const s of this.says.values()) s.txt.destroy(); this.says.clear();
     this.extras = new Set(w.lv.show ? w.lv.guards.flatMap((q, i) => (onStage(w, q) ? [i] : [])) : []); this.helmed = new Set(w.guards.filter((q) => q.helm && !q.boss).map((q) => q.id)); this.rigs = w.guards.map(() => rig(1, 0.1)); this.hero = rig(); this.dip = this.dipV = this.slam = this.rest = 0; this.swung = this.blow = 9; this.act2 = null; this.swag.reset(); this.cape = []; this.asks.clear(); this.leaf = []; this.sash = []; this.back = 0; this.limbs = null; this.through = 0;
     for (let i = 0; i < 9; i++) this.cape.push({ x: w.hero.x - i * 0.08, y: w.hero.y - 1.4 + i * 0.12, ox: w.hero.x - i * 0.08, oy: w.hero.y - 1.4 + i * 0.12 });
@@ -201,7 +206,7 @@ export class Scene {
     if (n === 'zapped' && this.rigs[e.g ?? -1]) this.rigs[e.g!].zap = 0.46;
     if (n === 'boom' || n === 'flash' || n === 'melt') this.veil.dazzle(0.6); if (n === 'lightning') this.weather.strike(this.eye); if (n === 'thunder') { this.shake(0, 0.09); this.mount.rock(0.05 * T.shake); }
     if (n === 'hic') { this.utter(-1, 'Hic.'); this.tall1 = 1.09; jolt(this.hero.b, 'neck', 0, 8); jolt(this.hero.b, 'head', 0, 13); jolt(this.hero.b, 'hl', 2, 5); jolt(this.hero.b, 'hr', 2, 5); } if (n === 'cured') this.utter(-1, w.hic < 0 ? 'They\u2019ve gone.' : 'Well, that\u2019s stopped them.');
-    if (n === 'stir' && this.rigs[e.g ?? -1]) this.rigs[e.g!].jar = 0.45; if (n === 'cosh') this.gswing.set(e.g!, 0.26); if (n === 'toot' || n === 'carol') this.veil.note(e.x, e.y, v);
+    if (n === 'stir' && this.rigs[e.g ?? -1]) this.rigs[e.g!].jar = 0.45; if (n === 'cosh') this.gswing.set(e.g!, 0.26); if (n === 'switch' && e.g !== undefined) this.flicks.set(e.g, 0.4); if (n === 'toot' || n === 'carol') this.veil.note(e.x, e.y, v);
     if (n === 'snuff' && this.roomArt[v]) { this.roomArt[v].level = 1.5; this.burst('spark', 4, e.x, e.y, 0, 1, 2, 0.04, 0.4, f); }
     if (n === 'volt') { this.flick = 0.42; w.lv.rooms.forEach((r, i) => { this.lag[i] = this.roomArt[i].level > 0.5 && !w.lights[i] ? 0.42 : 0; }); }
     if (n === 'trip') w.lv.rooms.forEach((r, i) => { this.lag[i] = this.roomArt[i].level > 0.5 ? Math.min(0.85, 0.05 + Math.hypot((r.x0 + r.x1) / 2 - h.x, (r.y0 + r.y1) / 2 - h.y) * 0.045) : 0; });
@@ -422,6 +427,7 @@ export class Scene {
     if (g.salute > 0 && !g.moving && g.st !== 'fight') return pose({ neck: [0.0, 1.43], head: [0.02, 1.63], hr: [0.16, 1.68], hl: [-0.06, 0.84], fl: [-0.07, 0], fr: [0.08, 0] });
     if (g.cop && g.hold > 0 && (g.job === 'cuff' || g.job === 'free') && !g.moving) return pose({ hip: [-0.1, 0.5], neck: [0.14, 0.96], head: [0.24, 1.12], hl: [0.42, 0.55], hr: [0.46, 0.45], fl: [-0.28, 0], fr: [0.2, 0] });
     if (g.st === 'search' && g.job === 'body' && g.cd > 0 && !g.moving) { const k = Math.sin(this.time * 13) * 0.07; return pose({ hip: [-0.14, 0.44], neck: [0.12, 0.88], head: [0.26, 1.02], hl: [0.44 + k, 0.42], hr: [0.5 - k, 0.34], fl: [-0.34, 0], fr: [0.2, 0] }); }
+    if (g.st === 'curious' && g.job === 'window' && g.waitT >= 100) return sashing(g.t); { const t = this.flicks.get(g.id) ?? 0; if (t > 0) { this.flicks.set(g.id, t - this.gdt); if (upright(g) && !g.moving && g.stair < 0 && g.st === 'calm') return { ...this.idle(g), hl: [0.3, 1.36] }; } }
     if (g.st === 'threat') return pose({ neck: [0.05, 1.42], hr: [0.44, 0.98], hl: [0.36, 0.74], fl: [-0.2, 0], fr: [0.22, 0] });
     { const q = g.tail ? lagOf(w, g) : undefined; if (q && g.stair < 0 && g.mind <= 0) return lagPose(w, g, q, r.ph, r.v, this.gswing.get(g.id) ?? 0, this.time, () => this.idle(g)); if (g.tail && !q && g.mind <= 0) return this.shady(w, g, r); } { const k = this.batting(w, g); if (k >= 0) return g.kind === 'thug' ? batPose(k) : cuffPose(k); }
     if (g.kind === 'look' && g.st === 'fight' && !g.radioed) return pose({ hr: [0.16, 1.55], hl: [0.4, 1.2] });
@@ -440,7 +446,7 @@ export class Scene {
   /** Is he past looking after himself? Being sat on, or out cold, or worse. Not if he's tied up, hung up or a frog. */
   /** He fights it for a bit. */
   private writhe(g: Guard) { const t = this.time - (this.spun.get(g.id) ?? -9); return Math.sin(this.time * 1.6 + g.id) * 0.035 + (t < 3 ? Math.sin(t * 21) * 0.13 * (1 - t / 3) : 0); }
-  private spun = new Map<number, number>();
+  private spun = new Map<number, number>(); /** A hand on the light switch. */ private flicks = new Map<number, number>();
   private loose(w: World, g: Guard) { if (g.pack === 2 || g.hung || w.wolf?.haul === g.id || (g.cup && g.st === 'ko' && g.flung <= 0 && Math.abs(g.vy) < 2 && !this.rigs[g.id]?.limp.rag)) return ''; if (w.hero.g === g.id && w.hero.st === 'pin') return w.hero.tumble > 0 ? '' : 'under'; return g.st === 'pinned' || (g.was.floored && g.st === 'stun' && w.wolf?.haul !== g.id) || (down(g) && !g.tied && !g.snag && g.frog <= 0 && g.gone <= 0) ? 'down' : ''; }
   private gdt = 0;
   /** What everybody who works outside has got on. */
@@ -456,7 +462,7 @@ export class Scene {
   /** What he came in. */
   private wear(w: World, e: Guard) { const o = this.suit(w, e); return e.was.robbed ? barely(o, e.boss ? 'boss' : e.look, e.id) : o; }
   /** What you've got on over the top. */ private garb(w: World) { const h = w.hero, o = w.guards[h.garb]; return h.clip ? oneFolk('doctor') : o ? this.suit(w, o) : guardWear('gun', 5); }
-  private shroud(w: World, e: Guard) { const q = lagOf(w, e); return q ? lagWear(q.wear) : macWear(w.guards.filter((o) => o.tail && o.id < e.id && !lagOf(w, o)).length); }
+  private shroud(w: World, e: Guard) { const q = lagOf(w, e); return q ? (q.wear >= 0 ? lagWear(q.wear) : law(w) ? copWear(e.id, false) : w.lv.goal?.v ? crewWear(w.lv.goal.v, 'gun', e.id) : guardWear('gun', e.id)) : macWear(w.guards.filter((o) => o.tail && o.id < e.id && !lagOf(w, o)).length); }
   private suit(w: World, e: Guard) { return e.boss || e.fake ? bossWear(w.lv.goal?.v) : e.cop || law(w) ? copWear(e.id, e.vest || law(w)) : e.tail ? this.shroud(w, e) : w.lv.goal?.v ? crewWear(w.lv.goal.v, e.look, mated(w, e)) : this.extras.has(e.id) ? castWear(w.lv.show!.play, e.look, e.id) : guardWear(e.look, e.id); }
   /** Men who've put themselves in the play. */ private extras = new Set<number>();
   /** Who last had a go at a monkey. */ private swiped = -1;
@@ -774,12 +780,13 @@ case 'hang': return hangPose(h.x * h.f);
 
   private drawFixtures(w: World, dt: number) {
     const g = this.fixtures.clear(), R = (x: number, y: number, a: number, b: number, col: number, al = 1) => g.rect(x * S, y * S, a * S, b * S).fill({ color: col, alpha: al });
+    const pulls = w.guards.filter((q) => q.job === 'window' && q.st === 'curious' && q.waitT >= 100);
     w.lv.panes.forEach((p, i) => {
-      const s = w.panes[i].st, L = p.x1 - p.x0, H = p.y1 - p.y0, slid = (this.sash[i] = s === 1 ? Math.min(1, (this.sash[i] ?? 1) + dt * 5) : 0), k1 = 1 - (1 - slid) ** 2;
+      const s = w.panes[i].st, L = p.x1 - p.x0, H = p.y1 - p.y0, u = s === 1 ? pulls.find((q) => q.jobId === i) : undefined, was = this.sash[i] ?? s, slid = (this.sash[i] = s === 2 ? 0 : u ? Math.min(was, 1 - drawn(u.t)) : s === 1 ? Math.min(1, was + dt * 5) : Math.max(0, was - dt * 6)), k1 = 1 - (1 - slid) ** 2;
       if (p.flat) { R(p.x0, p.y0 + 0.12, L, 0.08, 0x24345c, s === 2 ? 0.4 : 1); if (s === 0) { R(p.x0, p.y0, L, 0.12, 0xa9d4ff, 0.5); R(p.x0 + L * 0.2, p.y0, L * 0.2, 0.04, 0xffffff, 0.8); } if (s === 1) R(p.x0, p.y0, L * (1 - 0.88 * k1), 0.12, 0xa9d4ff, 0.6); return; }
       R(p.x0 - 0.1, p.y0 - 0.05, 0.3, 0.06, 0x3a4b7c); R(p.x0 - 0.16, p.y1, 0.42, 0.07, 0x5a70ac);
       if (boarded(w, i)) { R(p.x0 - 0.05, p.y0, L + 0.1, H, 0x1a1420); for (let k = 0; k < 4; k++) { const y = p.y0 + 0.08 + (k * (H - 0.1)) / 4, q = (k % 2 ? 1 : -1) * 0.05; g.poly([(p.x0 - 0.12) * S, (y + q) * S, (p.x1 + 0.12) * S, (y - q) * S, (p.x1 + 0.12) * S, (y - q + H / 5.2) * S, (p.x0 - 0.12) * S, (y + q + H / 5.2) * S]).fill(k % 2 ? 0xb98552 : 0xa06f41); g.circle(p.x0 * S, (y + H / 10) * S, 2).circle(p.x1 * S, (y + H / 10) * S, 2).fill(0x2a1a10); } return; }
-      if (s === 0) { R(p.x0, p.y0, L, H, 0xa9d4ff, 0.42); R(p.x0 + 0.02, p.y0 + 0.2, 0.03, H * 0.4, 0xffffff, 0.75); R(p.x0 - 0.03, p.y0 + H / 2, 0.16, 0.05, 0x3a4b7c); }
+      if (s === 0 && slid > 0.03) { R(p.x0, p.y0, L, H * (1 - 0.8 * k1), 0xa9d4ff, 0.5); return; } if (s === 0) { R(p.x0, p.y0, L, H, 0xa9d4ff, 0.42); R(p.x0 + 0.02, p.y0 + 0.2, 0.03, H * 0.4, 0xffffff, 0.75); R(p.x0 - 0.03, p.y0 + H / 2, 0.16, 0.05, 0x3a4b7c); }
       if (s === 1) { R(p.x0, p.y0, L, H * (1 - 0.8 * k1), 0xa9d4ff, 0.5); }
       if (s === 2) for (const [a, b, c] of [[0, 0.25, 0], [0.04, 0.14, 0], [0, 0.18, 1], [0.05, 0.3, 1]]) g.poly([(p.x0 + a) * S, (c ? p.y1 : p.y0) * S, (p.x1) * S, (c ? p.y1 : p.y0) * S, (p.x0 + 0.05) * S, (c ? p.y1 - b : p.y0 + b) * S]).fill({ color: 0xcfe8ff, alpha: 0.75 });
     });

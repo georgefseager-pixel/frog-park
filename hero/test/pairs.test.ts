@@ -126,6 +126,7 @@ describe('odd couples', () => {
   up('x.helium', (u, on) => { const w = cast(at(['laugh', 'lift'], u, 12, [[3, 18]]), 'laugh', 6, -1); run(w, 0.5); tap(w, 'laugh'); tick(w); run(w, 1); went(w, 'x.helium', on); expect(w.guards[3].y < F[2] - 0.8).toBe(on); });
   up('x.loose', (u, on) => { const w = cast(at(['shunt', 'haunt'], u, 20, [[3, 22], [4, 24], [2, 17]]), 'shunt', 3); went(w, 'x.loose', on); expect(did(w).includes('hefted')).toBe(on); });
   up('x.tome', (u, on) => { const w = tap(at(['plank', 'side'], u, 18, [[3, 21], [4, 15]]), 'plank'); Object.assign(w.pal!, { st: 'up', x: 17, px: 17, y: F[2], py: F[2] }); run(w, 0.4); w.hero.f = -1; tick(w); went(w, 'x.tome', on); expect(out(w)).toBe(on); expect(w.k.plank!.left).toBe(on ? 2 : 3); });
+  up('x.garb', (u, on) => { const w = at(['mate', 'guise'], u, 14, [[3, 19, { f: -1 }], [4, 21, { f: -1 }]]); w.hero.hid = 1e9; tap(w, 'mate'); const q = w.mob!.lags.find((o) => o.st === 'up')!, m = w.guards[q.id]; Object.assign(q, { crime: 'assault', hp: 9 }); expect(q.wear < 0).toBe(on); let first = 0; for (let i = 0; i < 600 && !q.done; i++) { tick(w); if (!first && (w.guards[3].st === 'fight' || w.guards[4].st === 'fight')) first = i; } expect(q.done).toBeGreaterThan(0); expect(m.st).toBe('calm'); expect(first > 0).toBe(!on); if (on) did(w).push('x.garb'); }); // they let him walk right up to them
   up('x.rest', (u, on) => { const w = at(['side', 'raise'], u, 14, []); Object.assign(w.pal!, { st: 'dead', t: 0 }); run(w, 2.2); went(w, 'x.rest', on); expect(w.pal!.st).toBe(on ? 'up' : 'dead'); });
 });
 

@@ -87,7 +87,7 @@ export function stepLag(w: World, g: Guard): void {
       if (c.t < 5.6) return; n.con = null; n.had = [...n.had, o.id]; q.done++; q.cd = 1; q.on = -1; const had = o.kind !== 'thug'; if (had) { o.kind = 'thug'; o.bare = true; o.aimT = 0; } n.late.push({ id: o.id, t: 2.6 }); fx(w, 'conned', o.x, o.y - 1.2, had ? 1 : 0, o.id); return;
     }
     if (wake || q.at === 0) { q.at = 1; q.on = q.done >= enough(w) ? -1 : (nearest(w, g, (o) => ['calm', 'curious'].includes(o.st) && !n.had.includes(o.id) && !o.boss && o.id !== w.lv.parcel?.id && !gripped(o))?.id ?? -1); } const o = w.guards[q.on];
-    if (!o || !fair(w, o)) { if (!q.chat && q.done) { q.chat = true; say(w, g, 'Pleasure doing business.'); } return q.from ? bored(w, g, q) : leave(w, g, q, 2.2); } if (Math.abs(o.y - g.y) < 0.5 && Math.abs(o.x - g.x) < 1.5 && q.cd <= 0 && o.stair < 0) { if (['calm', 'curious'].includes(o.st)) n.con = { lag: g.id, man: o.id, t: 0 }; return; } goTo(w, g, o.x, o.y, 2.6, 1.1); return;
+    if (!o || !fair(w, o)) { if (!q.chat && q.done) { q.chat = true; say(w, g, 'Pleasure doing business.'); } return q.from ? bored(w, g, q) : leave(w, g, q, 2.2); } if (Math.abs(o.y - g.y) < 0.5 && Math.abs(o.x - g.x) < 1.5 && q.cd <= 0 && o.stair < 0) { if (['calm', 'curious'].includes(o.st) && !n.con) n.con = { lag: g.id, man: o.id, t: 0 }; return; } goTo(w, g, o.x, o.y, 2.6, 1.1); return;
   }
   if (q.crime === 'informing') {
     if (q.done) { const c = w.lv.nick!.cells[q.cell]; if (goTo(w, g, c.x, c.y, 2.4, 0.2) && Math.abs(c.y - g.y) < 0.3) { q.st = 'in'; q.done = 1; fx(w, 'cellshut', c.x, c.y - 1, q.cell); Object.assign(g, { st: 'away', x: -900, px: -900, y: 900, py: 900 }); } return; } // was never here
@@ -109,7 +109,9 @@ export function rioted(w: World, g: Guard, look: number): boolean {
 export function sold(w: World, g: Guard): boolean { const c = w.mob!.con; if (!c || c.man !== g.id || !['calm', 'curious'].includes(g.st)) return false; g.vx = 0; g.moving = false; g.seen = false; g.aware = 0; g.st = 'calm'; g.t = 0; g.waitT = Math.max(g.waitT, 1); g.f = Math.sign(w.guards[c.lag].x - g.x) || g.f; return true; }
 /** Nobody stays where he can see them. */
 export function dread(w: World) {
-  const n = w.mob!, q = n.lags.find((o) => o.crime === 'quiet' && o.st === 'out'); if (!q) return; const m = w.guards[q.id], h = w.hero; if (!upright(m) || m.st !== 'calm' || q.t < 0.5) return;
+  const n = w.mob!, h = w.hero; for (const q of n.lags) { if (q.crime !== 'quiet' || q.st !== 'out') continue; const m = w.guards[q.id]; if (upright(m) && m.st === 'calm' && q.t >= 0.5) scares(w, n, m, h); }
+}
+function scares(w: World, n: MobS, m: Guard, h: World['hero']) {
   for (const g of w.guards) {
     if (!foeOf(w, g) || g.stair >= 0 || g.nook !== -1 || g.st === 'yield' || g.st === 'stun' || gripped(g) || w.tick - (n.seen[g.id] ?? -9999) < 540) continue; const dx = m.x - g.x, d = Math.hypot(dx, m.y - g.y); if (d > 7.5 || Math.abs(m.y - g.y) > 2 || (d > 2.4 && dx * g.f < 0) || !clear(w, g.x, g.y - 1.45, m.x, m.y - 1)) continue;
     const X = h.x, kind = g.kind; n.seen[g.id] = w.tick; h.x = m.x; g.kind = 'thug'; panic(w, g, 9); g.kind = kind; h.x = X; g.lx = g.x; g.ly = g.y; if (w.tick - n.cry > 50) { n.cry = w.tick; say(w, g, ['That\u2019s HIM.', 'No. No, no, no.', 'Who opened that door?', 'Put him back! Put him back!'][(g.id + w.tick) % 4]); }
@@ -130,7 +132,7 @@ export const RISE = 0.85;
 const FRIENDS: Record<Crime, number> = { assault: 36, fraud: 30, escape: 16, quiet: 18, informing: 0, stay: 0 };
 const HERE: Partial<Record<Crime, string>> = { assault: 'Right. Which ones?', fraud: 'I\u2019ve gone straight. Watch this.', escape: 'This isn\u2019t Portugal.', quiet: 'You whistled.' };
 /** That's what he owed you. */
-const enough = (w: World) => (has(w, 'mate.stay') ? 99 : 3);
+const enough = (w: World) => (has(w, 'mate.stay') ? 5 : 3);
 /** Nobody for him to do anything about. */
 function bored(w: World, g: Guard, q: Lag) { if (!q.chat) { q.chat = true; say(w, g, q.done ? 'That\u2019s the lot.' : 'Got me up for this?'); } leave(w, g, q, 3); }
 /** They're all out there somewhere. */

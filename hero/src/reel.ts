@@ -23,7 +23,7 @@ const TURNS: Record<string, [number, string]> = {
   magnet: [34, 'I\u2019ll take those'], lift: [36, 'Heads up'], huff: [36, 'Bless you'], holed: [50, 'Catch'],
   livewire: [44, 'Caution, live wires'], stuck: [44, 'Hold still'], gripped: [54, 'Hanging on'], splat: [54, 'Docking complete'], skylight: [62, 'Through the roof'], beamdown: [46, 'He\u2019s back'], haul: [50, 'Fetch'], panic: [38, 'Everybody out'], lugged: [50, 'Coming through'],
   tunnelhit: [66, 'Mind your head'], bridgehit: [64, 'Low bridge'],
-  gobble: [60, 'Eating between meals'], spatout: [58, 'Send it back'], chomp: [72, 'No swimming'], stuffed: [60, 'Put away'], sniped: [70, 'Long distance'], warp: [58, 'Revolving door'], boing: [50, 'What goes up'], slammed: [44, 'No entry'], inched: [54, 'Knock knock'], flurried: [72, 'Blink and you\u2019ll miss it'], swung: [74, 'Knocked through'], hurled: [58, 'Fully furnished'], sip: [40, 'Milk and two sugars'], pocket: [24, 'Keep the change'],
+  gobble: [60, 'Eating between meals'], spatout: [58, 'Send it back'], chomp: [72, 'No swimming'], stuffed: [60, 'Put away'], sniped: [70, 'Long distance'], warp: [58, 'Revolving door'], boing: [50, 'What goes up'], slammed: [44, 'No entry'], inched: [54, 'Knock knock'], flurried: [72, 'Blink and you\u2019ll miss it'], swung: [74, 'Knocked through'], hurled: [58, 'Fully furnished'], sip: [40, 'Milk and two sugars'], pocket: [24, 'Keep the change'], hatched: [46, 'An old friend'],
 };
 /** Things it's a shame to break, and worth watching you do it. */
 const DEAR: Record<string, [number, string]> = {
