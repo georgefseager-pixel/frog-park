@@ -14,7 +14,7 @@ import { ALL_WOES } from '../src/sim/woes';
 import { harm, things } from '../src/sim/wreck';
 import { cloneWorld, cutFloor, DT, forecast, knockThrough, leapVel, newWorld, route, settled, spanOf, step, targets, type Cmd, type Guard, type World } from '../src/sim/sim';
 
-const N: Cmd = { mx: 0, my: 0 }, ALL = Array.from({ length: 72 }, (_, i) => `blimp-${(i * 257 + 40).toString(36)}-${i % 6}`).map(levelOf), JOBS = ALL.filter((l) => l.goal!.k === 'stop'), ship = (l: Level) => l.out!.blimp!, of = (b: string, n = 5) => ALL.filter((l) => ship(l).body === b).slice(0, n);
+const N: Cmd = { mx: 0, my: 0 }, ALL = Array.from({ length: 72 }, (_, i) => `blimp-${(i * 257 + 40).toString(36)}-${i % 6}`).map((c) => levelOf(c)), JOBS = ALL.filter((l) => l.goal!.k === 'stop'), ship = (l: Level) => l.out!.blimp!, of = (b: string, n = 5) => ALL.filter((l) => ship(l).body === b).slice(0, n);
 const run = (w: World, s: number, c: Partial<Cmd> = {}, each?: (w: World) => boolean | void) => { for (let i = 0; i < s / DT; i++) { step(w, { ...N, ...c }); if (each?.(w)) return true; } return false; };
 /** The hero aboard, and nobody else. */
 const alone = (l = ALL[0], kit: PowerId[] = [], ups: string[] = [], titles: TitleId[] = []) => { const w = newWorld(l, kit, ups, [], 0, titles); w.guards.forEach((g) => { g.st = 'away'; g.x = 400; g.y = 900; }); step(w, N); return w; };

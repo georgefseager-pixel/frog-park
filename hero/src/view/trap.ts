@@ -2,6 +2,7 @@ import { Graphics } from 'pixi.js';
 import { HIM, setting, STEP, TOO, TRAPS, turned, wallAt, type Set1, type TrapS } from '../sim/trap';
 import type { World } from '../sim/sim';
 import { T } from '../sim/tuning';
+import { tempo } from '../sim/ease';
 import { clamp, lerp } from '../sim/geom';
 import { drawFigure, easePose, pose, type Pose } from './figure';
 import { walkPose } from './motion';
@@ -12,7 +13,7 @@ import { Draw } from './furniture';
 import { S } from './scale';
 
 /** What there is to draw with: behind you and in front, where the ceiling is, how long since the last noise (0 to 1), and the time. */
-interface Kit { b: Draw; f: Draw; q: TrapS; L: Set1; top: number; u: number; t: number; /** -1: it's all been turned round, so anything you'd read has to be turned back. */ m: number }
+interface Kit { /** How long you get, all told. */ secs: number; b: Draw; f: Draw; q: TrapS; L: Set1; top: number; u: number; t: number; /** -1: it's all been turned round, so anything you'd read has to be turned back. */ m: number }
 const STEEL = 0x8a95a8, PALE = 0xc9d2e0, DARK = 0x2b3246, INK = 0x141a2e, RED = 0xd0323f, GOLD = 0xe9c476, WOOD = 0x6b4a2c, WHITE = 0xffffff;
 const soft = (k: number) => { const u = clamp(k, 0, 1); return u * u * (3 - 2 * u); }, wob = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
 /** 0 when he's gone, 1 when it's you: it's already moving while he's talking. */
@@ -74,9 +75,9 @@ const DRAWN: Record<TrapS['by'], (o: Kit) => void> = {
     P([-1.05, -0.5, 1.05, -0.5, 1.05, -0.2, -1.05, -0.2], 0x1b1f2e); P([-1.0, -0.56, 0.95, -0.56, 1.05, -0.5, -1.05, -0.5], 0x39415a); P([-1.12, -0.34, -0.5, -0.34, -0.5, -0.24, -1.12, -0.24], 0xf6efd8); for (let i = 0; i < 5; i++) P([-1.08 + i * 0.115, -0.34, -1.02 + i * 0.115, -0.34, -1.02 + i * 0.115, -0.29, -1.08 + i * 0.115, -0.29], INK); if (!fell || q.t < 0.12) { P([-0.9, -0.62, 0.8, -1.02, 0.9, -0.98, 0.9, -0.56], 0x23283a); for (const v of [-0.85, 0.05, 0.85]) P([v - 0.05, -0.2, v + 0.05, -0.2, v + 0.03, 0.1, v - 0.03, 0.1], 0x1b1f2e); } else { P([-1.2, -0.52, 0.5, -0.9, 0.56, -0.84, -1.1, -0.46], 0x23283a); for (let i = 0; i < 7; i++) f.r(x - 1.5 + wob(i) * 3, y - 0.05, 0.12, 0.05, i % 3 ? 0xf6efd8 : INK); for (let i = 0; i < 4; i++) f.l([x - 0.4 + i * 0.3, y - 0.62, x - 0.3 + i * 0.34, y - 1.0 - wob(i) * 0.3, x - 0.1 + i * 0.36, y - 0.95 - wob(i + 3) * 0.2], 0.012, GOLD); sticks(f, x, y, 1.2); }
   },
   // the sort of briefcase you wouldn't leave on a train
-  everyman: ({ b, f, q, L, t, u, m }) => {
+  everyman: ({ b, f, q, L, t, u, m, secs }) => {
     if (q.st === 'done') { b.e(L.x - 0.8, L.y - 0.02, 1.5, 0.08, INK, 0.75).p([L.x - 1.5, L.y - 0.2, L.x - 0.9, L.y - 1.3, L.x - 0.2, L.y - 0.7, L.x + 0.4, L.y - 0.9, L.x + 0.2, L.y - 0.1], INK, 0.28); sticks(f, L.x + 0.6, L.y, 0.9); if (q.t < 4) for (let i = 0; i < 4; i++) { const k = (t * 0.5 + i / 4) % 1; f.c(L.x - 0.8 + Math.sin(i * 4 + t) * 0.2, L.y - 0.1 - k * 1.4, 0.1 + k * 0.2, 0x9aa3b4, 0.3 * (1 - k) * (1 - q.t / 4)); } return; }
-    const x = L.x - 0.82, y = L.y, left = Math.max(0, Math.ceil(((1 - q.k) / 0.8) * T.trap)), lit = q.run > 0, hot = lit && u < 0.3; f.rr(x - 0.42, y - 0.24, 0.84, 0.24, 0.03, 0x3a2a20).r(x - 0.42, y - 0.15, 0.84, 0.03, GOLD).r(x - 0.12, y - 0.13, 0.24, 0.04, 0x231812); f.p([x - 0.42, y - 0.24, x + 0.42, y - 0.24, x + 0.5, y - 0.82, x - 0.34, y - 0.82], 0x4a3628).p([x - 0.36, y - 0.27, x + 0.37, y - 0.27, x + 0.43, y - 0.77, x - 0.28, y - 0.77], 0x9a7040);
+    const x = L.x - 0.82, y = L.y, left = Math.max(0, Math.ceil(((1 - q.k) / 0.8) * secs)), lit = q.run > 0, hot = lit && u < 0.3; f.rr(x - 0.42, y - 0.24, 0.84, 0.24, 0.03, 0x3a2a20).r(x - 0.42, y - 0.15, 0.84, 0.03, GOLD).r(x - 0.12, y - 0.13, 0.24, 0.04, 0x231812); f.p([x - 0.42, y - 0.24, x + 0.42, y - 0.24, x + 0.5, y - 0.82, x - 0.34, y - 0.82], 0x4a3628).p([x - 0.36, y - 0.27, x + 0.37, y - 0.27, x + 0.43, y - 0.77, x - 0.28, y - 0.77], 0x9a7040);
     for (let i = 0; i < 4; i++) f.r(x - 0.3 + i * 0.13, y - 0.4, 0.11, 0.17, RED).r(x - 0.3 + i * 0.13, y - 0.35, 0.11, 0.03, 0xf6efd8); f.l([x - 0.24, y - 0.4, x - 0.12, y - 0.5, x + 0.08, y - 0.47, x + 0.2, y - 0.52], 0.02, 0x3b7bff).l([x - 0.1, y - 0.4, x + 0.1, y - 0.56, x + 0.24, y - 0.5], 0.02, 0xf0c81f); f.rr(x - 0.14, y - 0.74, 0.42, 0.24, 0.03, INK); if (lit) { sum(f, x - 0.08, y - 0.71, 0.18, [0, Math.floor(left / 10) % 10, left % 10], 0.115, 0xff3b4e, m); } f.c(x + 0.32, y - 0.32, 0.035, hot ? 0xff5a5a : 0x5a1a1c); if (hot) f.c(x + 0.32, y - 0.32, 0.16, 0xff3b4e, 0.35 * (1 - u / 0.3));
   },
   // you can't hear it
@@ -125,7 +126,7 @@ export class Rack {
   /** `gob`: how far open his mouth is; `place`: where his words come from; `lit`: how light it is in there. */
   draw(w: World, dt: number, t: number, al: number, gob: (id: number) => number, place: (id: number, x: number, y: number) => void, lit: number) {
     const b = this.back.clear(), f = this.front.clear(), q = w.trap; this.cam = null; if (!q || !w.lv.trap) return; const L = setting(w.lv), m = w.lv.trap.f, room = w.lv.rooms.find((r) => L.x > r.x0 && L.x < r.x1 && Math.abs(r.y1 - L.y) < 0.1), top = room?.y0 ?? L.y - 3.1, P = TRAPS[q.by], len = P.beat * (1 + (P.rush - 1) * q.k), u = clamp(1 - q.next / len, 0, 1), B = new Draw(b), F = new Draw(f); f.tint = mix(0x5a6286, 0xffffff, lit); for (const g of [b, f]) { g.scale.x = m; g.position.x = m > 0 ? 0 : 2 * L.x * S; } const at0 = (id: number, x: number, y: number) => place(id, turned(w.lv, x), y);
-    this.lift(B, q, L, dt, t, al, gob, at0); DRAWN[q.by]({ b: B, f: F, q, L, top, u, t, m }); if (q.by === 'major') this.lion(b, q, L, dt, t);
+    this.lift(B, q, L, dt, t, al, gob, at0); DRAWN[q.by]({ b: B, f: F, q, L, top, u, t, m, secs: T.trap * tempo(w).clock }); if (q.by === 'major') this.lion(b, q, L, dt, t);
     const h = w.hero; if (q.st === 'talk') { const at = q.step >= STEP.walk ? lerp(L.x + 0.6, (L.x + L.lift) / 2 + 0.3, 0.6) : q.step === STEP.start ? L.x - 0.35 : L.x + 0.75; this.cam = { x: turned(w.lv, at), y: L.y - 1.5, z: q.step === STEP.start ? 0.5 : 0.46 }; } else if (h.st === 'bound' && q.st === 'on') this.cam = { x: turned(w.lv, L.x + 0.5), y: L.y - 1.55, z: 0.66 };
   }
   /** Him, and the lift he's leaving by. */

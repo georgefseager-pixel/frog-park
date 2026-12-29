@@ -13,7 +13,7 @@ const M = (w: World) => w.lv.out!.mech!, put = (w: World, x: number, y: number, 
 const goal = (k: string) => { for (const c of CODES) if (levelOf(c).goal!.k === k) return c; throw new Error(k); }, ends = (w: World) => { const B = w.lv.building; return [B.x0 - 1.4, B.x1 + 1.4]; };
 describe('the walking mech', () => {
   it('turns up in the week, and it\u2019s never the same one twice', () => {
-    expect([...PLACES, ...OUTSIDE]).toContain('mech'); const L = CODES.map(levelOf), plans = new Set(L.map((l) => l.plan)); expect(plans.size).toBeGreaterThan(CODES.length * 0.8); expect(new Set(L.map((l) => l.out!.mech!.body)).size).toBe(4); expect(new Set(L.map((l) => l.out!.mech!.f)).size).toBe(2); expect(new Set(L.map((l) => l.goal!.k)).size).toBeGreaterThan(3);
+    expect([...PLACES, ...OUTSIDE]).toContain('mech'); const L = CODES.map((c) => levelOf(c)), plans = new Set(L.map((l) => l.plan)); expect(plans.size).toBeGreaterThan(CODES.length * 0.8); expect(new Set(L.map((l) => l.out!.mech!.body)).size).toBe(4); expect(new Set(L.map((l) => l.out!.mech!.f)).size).toBe(2); expect(new Set(L.map((l) => l.goal!.k)).size).toBeGreaterThan(3);
     for (const l of L) { const m = l.out!.mech!, r = l.rooms.filter((q) => !['deck'].includes(q.style)); expect(r.length, l.id).toBeGreaterThan(4); expect(l.balconies.length, l.id).toBeGreaterThan(0); expect(m.legs.length % 2).toBe(0); for (const x of m.legs) expect(l.solids.some((s) => s.k === 'hull' && x > s.x0 && x < s.x1), l.id).toBe(true); expect((l.start.x - (l.building.x0 + l.building.x1) / 2) * m.f, l.id).toBeLessThan(0); } // you get on at the back
   });
   it('off the front, off the back or off the top of its head, you\u2019ve left', () => {

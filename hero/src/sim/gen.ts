@@ -1,10 +1,11 @@
 import { employ } from './rota';
+import { eased, isEase, type Ease } from './ease';
 import { besiege } from './besiege';
 import { CARRIED, load } from './parcel';
 import { ALL_FOES, BOSSES, FOES, isFoe, type FoeId } from './foes';
 import { dress, mirrored } from './lair';
 import { isJail, lockup, snags, type Jail } from './cell';
-import { Builder, deal, H, least, LEVELS, outer, perch, WALL, walled, type Goal, type GoalKind, type GuardDef, type Kind, type Level, type Solid, type Span, type Spot } from './level';
+import { Builder, deal, H, least, LEVELS, outer, perch, regroup, twist, WALL, walled, type Goal, type GoalKind, type GuardDef, type Kind, type Level, type Solid, type Span, type Spot, type Twist } from './level';
 import { near, shape, type Gap, type Mass, type Plan, type R } from './shape';
 import { flaws, isOutside, outdoors, OUTSIDE, inverted, reversed, turned as turnedOut, type Outside } from './out';
 import { streetWay, waysIn } from './ways';
@@ -22,7 +23,9 @@ const CODE = /^(flats|bank|depot|tower|house|museum|club|hospital|lord|twins|sur
 export const isCode = (s: string) => CODE.test(s);
 export const newCode = (sort: Sort | FoeId | Jail | Outside, step: number, rnd: () => number) => `${sort}-${Math.floor(rnd() * 36 ** 4).toString(36).padStart(4, '0')}-${Math.max(0, Math.min(BUDGET.length - 1, step))}`;
 /** Any building, hand-made or not, by its id. */
-export const levelOf = (id: string): Level => (isCode(id) ? generate(id) : (LEVELS[id] ?? LEVELS.mercer)());
+export const levelOf = (id: string, ease?: Ease): Level => { if (isCode(id)) return generate(id, ease); const l = (LEVELS[id] ?? LEVELS.mercer)(); return ease ? eased(l, ease, dice(id.length * 131 + 7)) : l; };
+/** And the way it is tonight. */
+export const tonightAt = (id: string, tw: Twist[], again = false): Level => { const l = levelOf(id, tw.find(isEase)); return twist(again ? regroup(l) : l, tw); };
 
 const mulberry = (a: number) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const dice = (seed: number): R => { const r = mulberry(seed); return Object.assign(() => r(), { in: (a: number, b: number) => a + r() * (b - a), of: <X>(l: readonly X[]) => l[Math.floor(r() * l.length)], yes: (p: number) => r() < p }); };
@@ -43,9 +46,9 @@ function rifles(l: Level, seed: number, step: number): Level {
   if (step < 2 || dice(seed * 31 + step * 7 + 5)() > (step > 3 ? 0.6 : 0.45)) return l; if (l.guards.some((g, i) => g.kind === 'look' && i !== l.goal?.boss && perch(l, g))) l.call = l.call.replace('Lookout on', 'Sniper on').replace(/ (Mind the edges|Nobody looks in the water\. None of them can swim|The music covers a lot|The animals haven\u2019t been fed|Some of the cells are taken)\./, ' Sniper up top.'); return l;
 }
 const sent = new Map<string, Level>();
-export function generate(code: string): Level {
-  const had = sent.get(code); if (had) return had; const l = plain(code), m = CODE.exec(code)!, step = +m[3], seed = parseInt(m[2], 36); if (sent.size > 40) sent.clear();
-  const k = wanted(code) ? besiege(l, dice(seed * 89 + step * 17 + 1)) : handed(code) ? load(l, dice(seed * 101 + step * 23 + 5)) : null, o = employ(k ?? l, dice(seed * 127 + step * 29 + 11)); sent.set(code, o); return o;
+export function generate(code: string, ease?: Ease): Level {
+  const key = code + (ease ?? ''), had = sent.get(key); if (had) return had; const l = plain(code), m = CODE.exec(code)!, step = +m[3], seed = parseInt(m[2], 36); if (sent.size > 40) sent.clear();
+  const k = wanted(code) ? besiege(l, dice(seed * 89 + step * 17 + 1)) : handed(code) ? load(l, dice(seed * 101 + step * 23 + 5)) : null, o = employ(ease ? eased(k ?? l, ease, dice(seed * 149 + step * 31 + 13)) : k ?? l, dice(seed * 127 + step * 29 + 11)); sent.set(key, o); return o;
 }
 /** Is anybody after anybody there? Quick to ask, and right unless there turns out to be no way in for them. */
 export const wanted = (code: string): boolean => { const m = CODE.exec(code)!, n = SORTS.indexOf(m[1] as Sort); return n >= 0 && +m[3] > 0 && dice(parseInt(m[2], 36) * 53 + +m[3] * 11 + n * 7919 + 3)() < KEEP; };

@@ -2,7 +2,7 @@ import { DT, down, fx, noise, say, under, wake, type Guard, type World } from '.
 import { isDying } from './mend';
 import { stepTrail } from './tail';
 
-/** Complications: things that make the week harder, if you ask for them. None of them minds how you go about it. */
+/** Complications: what makes Custom worse than Hard. You need one, and you can have the lot. None of them minds how you go about it. */
 export type WoeId = 'blind' | 'amnesia' | 'thin' | 'jitters' | 'hiccups' | 'insomnia' | 'storm' | 'paranoia' | 'monday';
 export const WOES: Record<WoeId, { name: string; does: string }> = {
   blind: { name: 'Blindness', does: 'You can only see what\u2019s near you. You can hear the rest.' },
@@ -16,8 +16,6 @@ export const WOES: Record<WoeId, { name: string; does: string }> = {
   monday: { name: 'Monday Blues', does: 'Monday starts as hard as Thursday.' },
 };
 export const ALL_WOES = Object.keys(WOES) as WoeId[];
-/** Nobody needs more than this wrong with them. */
-export const MOST = 3;
 export const isWoe = (k: string): k is WoeId => k in WOES;
 
 const num = (s: string) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 99991; return h; };

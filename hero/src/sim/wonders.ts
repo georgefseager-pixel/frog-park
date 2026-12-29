@@ -10,6 +10,7 @@ import { segBox } from './geom';
 import { deep, opened, pair, sharknado } from './pairs';
 import { balloon, harpoon, lumber, shunt, stepSpoils } from './spoils';
 import { whistle } from './lags';
+import { tempo } from './ease';
 import { T } from './tuning';
 /** The powers you only learn by showing off. */
 export const TAPS: PowerId[] = ['box', 'huff', 'herd', 'wet', 'tea', 'goo', 'peek', 'behind', 'keys', 'plank', 'mate'], AIMS: PowerId[] = ['hole', 'rang', 'sink', 'haunt', 'shark', 'crane', 'rifle', 'portal', 'hard', 'bounce', 'inch', 'flurry', 'spear', 'laugh', 'shunt'];
@@ -91,7 +92,7 @@ export function wonderCast(w: World, k: PowerId, dx: number, dy: number, to = -1
 /** Someone's finger is on the trigger and you're what's in front of it. */
 function hackles(w: World) {
   const h = w.hero; if (h.dread > 0) { h.dread -= DT; return; } if (!h.kit.includes('sense') || !h.ammo.sense || h.field > 0 || h.phase > 0 || h.par > 0 || h.haste > 0 || h.st === 'dead' || w.over) return;
-  const g = w.guards.find((o) => o.st === 'fight' && armed(o) && o.seen && o.mind <= 0 && o.kind !== 'taker' && o.kind !== 'look' && o.aimT >= T.aimRaise + steadies(o) - 0.32); if (!g) return; h.ammo.sense--; h.dread = T.dreadTime * (has(w, 'sense.long') ? 2 : 1); fx(w, 'dread', h.x, h.y - 1.7, Math.sign(g.x - h.x));
+  const g = w.guards.find((o) => o.st === 'fight' && armed(o) && o.seen && o.mind <= 0 && o.kind !== 'taker' && o.kind !== 'look' && o.aimT >= T.aimRaise + steadies(o) * tempo(w).quick - 0.32); if (!g) return; h.ammo.sense--; h.dread = T.dreadTime * (has(w, 'sense.long') ? 2 : 1); fx(w, 'dread', h.x, h.y - 1.7, Math.sign(g.x - h.x));
 }
 /** A tick of everything that takes a moment. */
 export function stepWonders(w: World) {

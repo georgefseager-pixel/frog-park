@@ -4,6 +4,7 @@ import type { Mech } from './mech';
 import type { Road } from './road';
 import { FOES, soreOf, squadOf, trapOf, type FoeId } from './foes';
 import type { Lair } from './lair';
+import { isEase, type Ease } from './ease';
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
 export interface Solid extends Rect { k: 'ground' | 'out' | 'slab' | 'wall' | 'hut' | 'skip' | 'jib' | 'hull' | 'engine' | 'car' | 'load' | 'cab' | 'cargo' | 'trap' | 'skin' | 'gate' | 'net'; /** On the road: which of them it's part of. Of the trapdoors: which. */ n?: number }
 export interface Room extends Rect { name: string; on: boolean; sw: number; style: string }
@@ -89,7 +90,7 @@ export interface Level {
   police?: { x: number; here: boolean; /** No road to it: they come by helicopter. */ air?: boolean };
   /** You wake up here, tied to a chair. */ jail?: 'cells' | 'den'; /** And in front of something: whose it is, where the chair is, which way the door is, how wide the room is, and where he goes afterwards. */ trap?: { by: FoeId; x: number; y: number; f: number; x0: number; x1: number; lift: number }; /** You were in his, and got out. */ sore?: FoeId;
   /** Out of doors, and what's peculiar to it. */ out?: Outdoors; /** What a villain's done with the place. */ lair?: Lair; /** What's on. */ show?: Show; /** Who's locked up in it, and what with. */ nick?: Nick; /** They're on their way to you. */ siege?: Siege; /** What you came for is on one of them. */ parcel?: Parcel;
-  /** Who's got men on call tonight. Nobody tells you. */ squad?: FoeId; place?: string; them?: string; danger?: number; goal?: Goal; items?: Spot[]; music?: boolean; sort?: string; /** Tonight only: things the city hasn't otherwise learned to do. */ extra?: ('helmet' | 'boards' | 'torch')[];
+  /** How hard it is, if it isn't the usual. */ ease?: Ease; /** Who's got men on call tonight. Nobody tells you. */ squad?: FoeId; place?: string; them?: string; danger?: number; goal?: Goal; items?: Spot[]; music?: boolean; sort?: string; /** Tonight only: things the city hasn't otherwise learned to do. */ extra?: ('helmet' | 'boards' | 'torch')[];
   id: string; name: string; /** What shape it is, in a word: two with the same one look alike. */ plan?: string; brief: string; call: string; solids: Solid[]; hostages: Spot[]; safe: Spot; exits: Spot[]; deep: number; training?: boolean; /** Lit from end to end, outdoors too. */ bright?: boolean; /** No way off the edge of the map. */ sealed?: boolean; balconies: { x0: number; x1: number; y: number }[]; rooms: Room[]; panes: Pane[]; doors: DoorDef[]; stairs: Stair[];
   /** What each of them does all day, by number, and what they do together. */ rota?: (Rota | undefined)[]; meets?: Meet[];
   spans: Span[]; pipes: Pipe[]; guards: GuardDef[]; start: { x: number; y: number }; bounds: Rect;
@@ -249,7 +250,7 @@ export const onStreet = (l: Level, p: Rect & { flat?: boolean }) => !p.flat && p
 /** The ones they'd nail boards over, if they were going to: not the ones facing the pavement, and not all of them. */
 export const boardable = (l: Level, i: number) => !l.panes[i].flat && !onStreet(l, l.panes[i]) && i % 3 !== 0;
 /** What changed in a building because of what you did earlier in the week. */
-export type Twist = 'proof' | 'eyes' | 'shot' | 'bright' | 'cut' | 'helmet' | 'boards' | 'torch' | 'man' | 'gun' | 'bait' | 'hunt' | 'snipe' | `hit-${FoeId}` | `trap-${FoeId}` | `back-${FoeId}`;
+export type Twist = 'easy' | 'hard' | 'proof' | 'eyes' | 'shot' | 'bright' | 'cut' | 'helmet' | 'boards' | 'torch' | 'man' | 'gun' | 'bait' | 'hunt' | 'snipe' | `hit-${FoeId}` | `trap-${FoeId}` | `back-${FoeId}`;
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen'];
 export const spanAt = (l: Level, x: number, y: number) => l.spans.findIndex((s) => Math.abs(s.y - y) < 0.2 && x >= s.x0 - 0.35 && x <= s.x1 + 0.35);
 /** Everywhere you can walk to from there, doors and stairs and all. */
@@ -272,6 +273,7 @@ function rig(l: Level, by: FoeId): Level {
   return { ...l, start: { x, y }, rooms: l.rooms.map((r, n) => (n === i ? { ...r, on: true, name: LAIR[by][0], style: LAIR[by][1] } : r)), guards: l.guards.map((g, n) => (n ? { ...g } : { ...g, x: f > 0 ? Math.min(b, a + 1) : Math.max(a, b - 1), a, b })), props: l.props.filter((p) => !(Math.abs(p.y - y) < 0.2 && p.x > q.x0 && p.x < q.x1)), trap: { by, x, y, f, x0: q.x0, x1: q.x1, lift: n1(f > 0 ? q.x1 - 1.55 : q.x0 + 1.55) } };
 }
 export function twist(l: Level, list: Twist[]): Level {
+  if (list.some(isEase)) return twist(l, list.filter((t) => !isEase(t))); // that's been seen to: it's built that way
   { const t = list.find((q) => trapOf(q) || soreOf(q)); if (t) { const o = twist(l, list.filter((q) => q !== t)), by = trapOf(t); return by ? rig(o, by) : { ...o, sore: soreOf(t)! }; } }
   { const s = list.map(squadOf).find((q) => q); if (s) return { ...twist(l, list.filter((t) => !squadOf(t))), squad: s }; }
   if (!list.length) return l; const o = { ...l, guards: l.guards.map((q) => ({ ...q })), hostages: l.hostages.slice() };

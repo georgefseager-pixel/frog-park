@@ -2,6 +2,7 @@ import { chief, foe, rouse } from './foe';
 import type { FoeId } from './foes';
 import { H, SLAB, WALL, walled, type GuardDef, type Level, type Solid, type Spot } from './level';
 import { clear, down, DT, free, fx, hurt, knockOut, launch, letGo, noise, reach, roomAt, say, toAir, upright, type Cmd, type Guard, type World } from './sim';
+import { tempo } from './ease';
 import { T } from './tuning';
 import { burst, things, whole } from './wreck';
 /** Whose place it is, and what's wrong with it. What's been put where; the rules are further down. */
@@ -162,7 +163,7 @@ function harpoon(w: World, G: Guard, dt: number) {
 function sweep(w: World, dt: number) {
   const V = w.v, h = w.hero, l = w.lv.lair?.lamp; if (!l) return; const s = shone(w), B = 0.6, i = roomAt(w.lv, h.x, h.y - 0.8), out = i < 0 || !walled(w.lv.rooms[i]), dx = s - l.x, dy = B - l.y, m = Math.hypot(dx, dy), off = Math.abs((h.x - l.x) * dy - (h.y - 0.9 - l.y) * dx) / m, far = ((h.x - l.x) * dx + (h.y - 0.9 - l.y) * dy) / m, seen = out && about(w) && h.hid <= 0 && !h.box && far > 0 && off < 0.5 + far * 0.055 && Math.hypot(h.x - w.lv.start.x, h.y - w.lv.start.y) > 4 && clear(w, l.x, l.y, h.x, h.y - 0.9);
   if (V.lit > 0) { V.lit -= dt; if (seen) { const t = l.x + ((h.x - l.x) * dy) / Math.max(1, h.y - 0.9 - l.y); V.spot += clamp(t - V.spot, -4 * dt, 4 * dt); if (w.tick % 90 === 0) noise(w, h.x, h.y, 14, 'camera'); } return; }
-  V.found = seen ? V.found + dt : 0; if (V.found < 0.4) return; V.found = 0; V.lit = 4; V.spot = s; fx(w, 'spotlit', h.x, h.y - 1.5); noise(w, h.x, h.y, 17, 'camera');
+  V.found = seen ? V.found + dt : 0; if (V.found < 0.4 * tempo(w).quick) return; V.found = 0; V.lit = 4; V.spot = s; fx(w, 'spotlit', h.x, h.y - 1.5); noise(w, h.x, h.y, 17, 'camera');
 }
 /** You, and somebody else. */
 function swaps(w: World, G: Guard, up: boolean, dt: number, now: boolean) {

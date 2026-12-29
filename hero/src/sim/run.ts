@@ -2,12 +2,13 @@ import { ALL_POWERS, POWERS, slotted, type Origin, type PowerId } from './powers
 import { fromOf, open, UPS } from './ups';
 import { band } from './rep';
 import type { Jail } from './cell';
-import { generate, levelOf, newCode, newPlace, PLACES } from './gen';
+import { generate, levelOf, newCode, newPlace, PLACES, tonightAt } from './gen';
+import { odds, type Diff } from './ease';
 import { type ComboId, nobody, type Names } from './titles';
-import { twist, type Level, type Twist } from './level';
+import type { Level, Twist } from './level';
 import { ALL_FOES, teacher, type FoeId } from './foes';
 import { mileOf } from './miles';
-import { asksFor, skipOf, SKIPS, twists, type Ask } from './week';
+import { asksFor, harder, skipOf, SKIPS, twists, type Ask } from './week';
 import type { WoeId } from './woes';
 /** One run is a week: seven calls, Monday to Sunday, each a choice of two buildings that have never been seen before. The last is whoever has been behind it all week. */
 export const CALLS = 7;
@@ -29,7 +30,7 @@ export type Boon = keyof typeof BOONS;
 export const isBoon = (k: string): k is Boon => k in BOONS;
 /** Locked up somewhere: where, what you'd done by then, and what it did to your name. */
 export interface Held { id: string; /** Whoever's behind it all has something set up for you. */ trap?: boolean; dead: number; saved: number; lost: number; judged: [string, number][] }
-export interface Run { on: boolean; /** The night whoever's behind it has men standing by, if there is one: -1 if there isn't. */ hit?: number; /** You've been in whatever he had set up, and he only does that once. */ sore?: boolean; /** Been captured this week; where you are now; a Lucky Break in hand. */ held?: boolean; cell?: Held | null; luck?: boolean; kit: PowerId[]; ups: string[]; city: City[]; log: Log; done: Done[]; offer: string[]; next: string[]; /** Joined names you've been told about. */ both?: ComboId[]; news: City | ''; rep: number; told: number; /** Has been something other than Unknown this week. */ seen: boolean; origin: Origin | ''; names: Names; /** Still bleeding from last time. */ hurt: boolean; /** What ignoring yesterday's other crime did to today's. */ due: Twist[]; asks: (Ask | '')[]; /** Which price goes with which call. */ cost?: Record<string, number>; /** Has been told they're Divisive. */ mixed: boolean; /** Who's behind it all. */ foe: FoeId; /** What you've learned from people like that. */ knows: PowerId[]; /** You had a sidekick. */ lostPal?: boolean; /** Complications, once you've been asked. */ woes?: WoeId[]; /** Amnesia: what you've woken up with so far, and the last night you did. */ had?: PowerId[]; woke?: number }
+export interface Run { on: boolean; /** The night whoever's behind it has men standing by, if there is one: -1 if there isn't. */ hit?: number; /** You've been in whatever he had set up, and he only does that once. */ sore?: boolean; /** Been captured this week; where you are now; a Lucky Break in hand. */ held?: boolean; cell?: Held | null; luck?: boolean; kit: PowerId[]; ups: string[]; city: City[]; log: Log; done: Done[]; offer: string[]; next: string[]; /** Joined names you've been told about. */ both?: ComboId[]; news: City | ''; rep: number; told: number; /** Has been something other than Unknown this week. */ seen: boolean; origin: Origin | ''; names: Names; /** Still bleeding from last time. */ hurt: boolean; /** What ignoring yesterday's other crime did to today's. */ due: Twist[]; asks: (Ask | '')[]; /** Which price goes with which call. */ cost?: Record<string, number>; /** Has been told they're Divisive. */ mixed: boolean; /** Who's behind it all. */ foe: FoeId; /** What you've learned from people like that. */ knows: PowerId[]; /** You had a sidekick. */ lostPal?: boolean; /** How hard you asked for it to be, once you've been asked, and what's wrong with you if that's Custom. */ diff?: Diff; woes?: WoeId[]; /** Amnesia: what you've woken up with so far, and the last night you did. */ had?: PowerId[]; woke?: number }
 export const newRun = (): Run => ({ on: false, kit: [], ups: [], city: [], log: { glass: 0, dark: 0, dead: 0, hard: 0 }, done: [], offer: [], next: [], news: '', rep: 0, told: 0, seen: false, origin: '', names: nobody(), hurt: false, due: [], asks: [], mixed: false, foe: 'lord', knows: [] });
 export const isFoeId = (f: unknown): f is FoeId => (ALL_FOES as unknown[]).includes(f);
 /** Somebody has to teach you this one, or you have to earn it. */
@@ -58,7 +59,7 @@ export function scout(r: Run, rnd: () => number, seen: string[] = []): string[] 
   const a = asksFor(r), who = rnd() < 0.65 ? (rnd() < 0.5 ? 0 : 1) : -1, ask = a[Math.floor(rnd() * a.length)]; r.asks = [0, 1].map((i) => (i === who ? ask : '')); return r.next;
 }
 /** A building as it stands today, with whatever the week has done to it. */
-export const site = (r: Run, id: string): Level => twist(levelOf(id), twists(r));
+export const site = (r: Run, id: string): Level => tonightAt(id, twists(r));
 /** The crimes you didn't stop have their say. Returns what it did to your name. */
 export function skip(r: Run, ids: string[]): [string, number][] {
   r.due = []; const l: [string, number][] = []; for (const id of ids) { const g = levelOf(id), q = skipOf(g, r.cost); if (q.t) r.due.push(q.t); if (q.rep) l.push([`Didn\u2019t come to ${g.place ?? g.name}`, q.rep]); } return l;
@@ -106,11 +107,9 @@ export function renown(r: Run): [string, string] {
   if (lost > saved) return ['The Liability', 'People have started asking you not to help.']; if (band(r.rep) === 2 && dead) return ['The Beloved', dead < 4 ? 'They forgave you the odd one. There\u2019s a mural.' : 'They\u2019d forgive you anything. There\u2019s a mural.']; if (dead + lost === 0) return ['The Good Neighbour', 'You’ve been asked to judge the cakes at the fete.']; if (dead >= n.length * 4 || band(r.rep) === -2) return ['The Executioner', 'Crime is right down, and so is the population.'];
   if (left > n.length / 2) return ['The Passer-by', 'You were definitely there, for a while.']; if (saved > 5) return ['The Rescuer', `${saved} people owe you a drink.`]; return ['The Vigilante', 'Half the city wants your autograph. The other half wants your address.'];
 }
-/** The odds of being taken alive, the once. */
-export const TAKEN = 0.2;
-/** They'd rather have you alive. Where you'll wake up, if so: `by` is who got you, or nobody. */
-export function seized(r: Run, by: Jail | '', roll: number, arrest = false): Jail | '' { return arrest ? (r.held ? '' : by) : r.luck ? by || 'cells' : !r.held && by && roll < TAKEN ? by : ''; }
+/** They'd rather have you alive. Where you'll wake up, if so: `by` is who got you, or nobody. It's the once in a week, unless you've asked for it easy. */
+export function seized(r: Run, by: Jail | '', roll: number, arrest = false): Jail | '' { const had = r.held && r.diff !== 'easy'; return arrest ? (had ? '' : by) : r.luck ? by || 'cells' : !had && by && roll < odds(r.diff) ? by : ''; }
 /** Off you go. A wound is still a wound, unless you mend yourself or somebody there likes you. */
 export function lock(r: Run, where: Jail, wounds: number, dead: boolean, had: Omit<Held, 'id'>, rnd: () => number, seen: string[] = []) { if (dead) r.luck = false; r.held = true; r.cell = { id: newPlace(where, r.done.length >= CALLS - 1 ? r.done.length : grade(r), rnd, seen), ...had }; if (where === 'den' && r.done.length >= CALLS - 1 && !r.sore) r.sore = r.cell.trap = true; r.hurt = (dead || wounds > 0) && !r.kit.includes('regrow') && !(where === 'cells' && band(r.rep) > 0); }
 /** What you wake up in front of, if he caught you himself. */
-export const rack = (r: Run): Twist[] => (r.cell?.trap ? [`trap-${r.foe}`] : []);
+export const rack = (r: Run): Twist[] => [...harder(r), ...(r.cell?.trap ? [`trap-${r.foe}` as const] : [])];

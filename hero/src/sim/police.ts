@@ -1,7 +1,8 @@
 import { craft, SQUAD, type Level } from './level';
 import { segBox, clamp } from './geom';
 import type { Band } from './rep';
-import { steady } from './rep';
+import { tempo } from './ease';
+import { steady, swing } from './rep';
 import { T } from './tuning';
 import { HOVER, overhead } from './place';
 import { drove } from './courier';
@@ -33,7 +34,7 @@ const LOUD = new Set(['shot', 'smash', 'blast']);
 export function alarm(w: World, r: number, what: string) {
   if (r >= 12 && LOUD.has(what) && !w.over && !early(w)) called(w); const c = w.cops; if (!c || c.in || c.eta > 0 || w.over || r < 12 || !LOUD.has(what) || early(w)) return; // nothing to tell them yet
   if (c.here) { c.eta = 1.2; const g = officers(w)[0]; if (g) say(w, g, 'Go, go, go!'); fx(w, 'storm', g?.x ?? 0, 0); }
-  else { c.eta = T.police * (w.titles.includes('badge') ? 0.5 : 1) * (w.titles.includes('outlaw') ? 2 : 1); fx(w, 'called', w.hero.x, w.hero.y, c.eta); }
+  else { c.eta = T.police * tempo(w).wait * (w.titles.includes('badge') ? 0.5 : 1) * (w.titles.includes('outlaw') ? 2 : 1); fx(w, 'called', w.hero.x, w.hero.y, c.eta); }
 }
 /** Out in the open, on whatever you're on, or as near as they can get. */
 export const joined = (w: World, a: number, b: number) => a === b || !!route(w, a, b);
@@ -59,7 +60,7 @@ export function landing(w: World, p: { x: number; air?: boolean } = w.lv.police!
 const standing = (w: World) => w.guards.some((g) => g.cop && g.st !== 'ko' && g.st !== 'dead' && g.gone <= 0);
 /** You've put the lot of them down. That's not the end of it: a while later there's a helicopter. */
 function backup(w: World, c: Cops) {
-  if (w.place?.left) return; if (c.more <= 0) { if (!c.heat || !c.here || c.eta > 0 || standing(w)) return; c.more = T.backup * (w.titles.includes('outlaw') ? 2 : 1); fx(w, 'called', w.hero.x, w.hero.y, c.more); return; }
+  if (w.place?.left) return; if (c.more <= 0) { if (!c.heat || !c.here || c.eta > 0 || standing(w)) return; c.more = T.backup * tempo(w).wait * (w.titles.includes('outlaw') ? 2 : 1); fx(w, 'called', w.hero.x, w.hero.y, c.more); return; }
   const was = c.more; c.more -= DT; if (was > 9 && c.more <= 9) [c.ax, c.ay] = landing(w); if (c.more > 0) return;
   if (w.lv.police!.air && overhead(w, c.ax, w.lv.out?.road ? 3 : 5)) { c.more = 0.5; return; }
   c.more = 0; c.in = true; c.clear = false; const n = w.guards.length, h = w.hero, f = Math.sign(h.x - c.ax) || 1;
@@ -91,7 +92,7 @@ function aimAt(w: World, g: Guard, x: number, y: number, wild: number, hold: boo
   if (g.cd > 0) return;
   if (hold) { g.aimT = Math.min(g.aimT + DT, T.aimRaise); return; } g.aimT += DT;
   if (g.aimT < need - T.aimLock) { const dx = x - g.x, dy = y - (g.y - 1.4), m = Math.hypot(dx, dy) || 1; g.adx = dx / m; g.ady = dy / m; }
-  if (g.aimT < need) return; const a = (chance(w, g) - 0.5) * wild, c = Math.cos(a), s = Math.sin(a), X = g.adx, Y = g.ady; g.adx = X * c - Y * s; g.ady = X * s + Y * c; shoot(w, g); g.aimT = 0; g.cd = reloads(g);
+  if (g.aimT < need) return; const a = (chance(w, g) - 0.5) * wild, c = Math.cos(a), s = Math.sin(a), X = g.adx, Y = g.ady; g.adx = X * c - Y * s; g.ady = X * s + Y * c; shoot(w, g); g.aimT = 0; g.cd = reloads(w, g);
 }
 const spy = (w: World, g: Guard, o: { x: number; y: number }, all: boolean) => { const d = Math.hypot(o.x - g.x, o.y - g.y); return d < 11 && (all || d < 3 || (o.x - g.x) * g.f > 0) && clear(w, g.x, g.y - 1.45, o.x, o.y - 0.95) && !veiled(w, g.x, g.y - 1.45, o.x, o.y - 0.95); };
 const nearest = (g: Guard, l: Guard[]) => l.reduce<Guard | null>((a, o) => (!a || Math.hypot(o.x - g.x, o.y - g.y) < Math.hypot(a.x - g.x, a.y - g.y) ? o : a), null);
@@ -107,7 +108,7 @@ export function brawl(w: World, g: Guard): boolean {
   if (g.st !== 'fight') { g.aimT = 0; g.cd = 0.25; if (g.lx !== o.x) say(w, g, o.risen ? 'He was DEAD!' : ours ? 'He\u2019s gone mad!' : g.kind === 'thug' && d > 2.5 ? 'All right! All right!' : 'Police!'); if (!ours && g.kind === 'thug' && d > 2.5) { g.st = 'yield'; g.quietT = 0; g.vx = 0; return true; } } // a bat against a gun: he gives up
   g.st = 'fight'; g.t = 0; g.wary = 1; g.job = 'none'; g.blind = 0; g.lx = o.x; g.ly = o.y; g.vx = 0; if (g.cd > 0) g.cd -= DT;
   if (g.kind === 'thug') {
-    if (g.aimT > 0) { g.aimT += DT; if (g.aimT >= T.thugSwing) { g.aimT = 0; g.cd = 0.8; fx(w, 'gswing', g.x, g.y - 1.2); if (d < 1.3) { fx(w, 'punch', o.x, o.y - 1.2, 1, o.id); if (!ours) knock(w, o); else floored(w, o); } } }
+    if (g.aimT > 0) { g.aimT += DT; if (g.aimT >= swing(w)) { g.aimT = 0; g.cd = 0.8; fx(w, 'gswing', g.x, g.y - 1.2); if (d < 1.3) { fx(w, 'punch', o.x, o.y - 1.2, 1, o.id); if (!ours) knock(w, o); else floored(w, o); } } }
     else if (d < 1.1) { g.f = Math.sign(o.x - g.x) || g.f; g.aimT = DT; } else goTo(w, g, o.x, o.y, T.thugRun, 0.8); return true;
   }
   if (g.kind === 'shot' && d > T.shotRange * 0.8) { goTo(w, g, o.x, o.y, T.guardRun * 0.7, 2); return true; }
@@ -116,7 +117,7 @@ export function brawl(w: World, g: Guard): boolean {
 /** The same, against someone who isn't one of theirs or the law: your friend. */
 export function brawls(w: World, g: Guard, x: number, y: number, up: number, d: number, land: () => void, but?: Guard) {
   g.st = 'fight'; g.t = 0; g.wary = 1; g.job = 'none'; g.blind = 0; g.lx = x; g.ly = y; g.vx = 0; if (g.cd > 0) g.cd -= DT;
-  if (g.kind === 'thug') { if (g.aimT > 0) { g.aimT += DT; if (g.aimT >= T.thugSwing) { g.aimT = 0; g.cd = 0.9; fx(w, 'gswing', g.x, g.y - 1.2); if (d < 1.3) land(); } } else if (d < 1.1) { g.f = Math.sign(x - g.x) || g.f; if (g.cd <= 0) g.aimT = DT; } else goTo(w, g, x, y, T.thugRun, 0.8); return; }
+  if (g.kind === 'thug') { if (g.aimT > 0) { g.aimT += DT; if (g.aimT >= swing(w)) { g.aimT = 0; g.cd = 0.9; fx(w, 'gswing', g.x, g.y - 1.2); if (d < 1.3) land(); } } else if (d < 1.1) { g.f = Math.sign(x - g.x) || g.f; if (g.cd <= 0) g.aimT = DT; } else goTo(w, g, x, y, T.thugRun, 0.8); return; }
   if (g.kind === 'shot' && d > T.shotRange * 0.8) { goTo(w, g, x, y, T.guardRun * 0.7, 2); return; } aimAt(w, g, x, y - up, T.crookWild, mate(w, g, x, y - up, but));
 }
 /** Somebody else is driving him, and he's shown it. Until he does, nobody knows. The dead don't get the benefit of the doubt. */

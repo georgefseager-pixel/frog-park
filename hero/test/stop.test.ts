@@ -13,7 +13,7 @@ import { harm, things } from '../src/sim/wreck';
 import { checkWin, cloneWorld, DT, down, newWorld, quiet, settled, step, targets, type Cmd, type World } from '../src/sim/sim';
 import { ALL_WOES } from '../src/sim/woes';
 const N: Cmd = { mx: 0, my: 0 }, run = (w: World, s: number, c: Partial<Cmd> = {}) => { for (let i = 0; i < s / DT && !w.over; i++) step(w, { ...N, ...c }); return w; };
-const ALL = Array.from({ length: 90 }, (_, i) => `mech-${(i * 257 + 40).toString(36)}-${i % 6}`).map(levelOf), JOBS = ALL.filter((l) => l.goal!.k === 'stop');
+const ALL = Array.from({ length: 90 }, (_, i) => `mech-${(i * 257 + 40).toString(36)}-${i % 6}`).map((c) => levelOf(c)), JOBS = ALL.filter((l) => l.goal!.k === 'stop');
 /** The hero aboard, and everybody else held where he is with his back turned. */
 const still = (l = JOBS[0], kit: PowerId[] = [], ups: string[] = []) => { const w = newWorld(l, kit, ups); w.guards.forEach((g) => { g.x = g.px = 400 + g.id * 9; g.st = 'held'; g.waitT = 999; }); step(w, N); return w; };
 const stand = (w: World, x: number, y: number) => { Object.assign(w.hero, { x, px: x, y, py: y, peak: y, st: 'ground', vx: 0, vy: 0 }); step(w, N); return w; };

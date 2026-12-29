@@ -3,6 +3,7 @@ import { clamp, segBox, toward } from './geom';
 import { powerless } from './place';
 import { team } from './pal';
 import { HELLO, letOut, PACE } from './lags';
+import { tempo } from './ease';
 import { clear, down, DT, fair, free, fx, gripped, goTo, HW, hurt, knockOut, noise, say, spanOf, spot, stun, toAir, under, upright, type Guard, type Target, type TargetKind, type World } from './sim';
 
 /** A prison with the gang loose in it. Gates that come down when somebody sounds the alarm; people in the cells you can let out, whether or not you ought to; nets; a searchlight; and two ways of getting about that aren't the stairs. */
@@ -84,7 +85,7 @@ function stepLamp(w: World, dt: number) {
     const sure = g.seen || me, X = sure ? h.x : g.lx, Y = sure ? h.y - h.h * 0.5 : g.ly - 0.9, side = Math.sign(X - q.x) || n.side; if (side !== n.side && Math.abs(X - q.x) > q.w) { n.dark = TURN; return; } n.a = toward(n.a, clamp(Math.atan2((X - a.x) * n.side, Y - a.y) + (sure ? 0 : Math.sin(w.tick / 50) * 0.3), 0.05, q.hi + 0.3), (sure ? 1.3 : 0.7) * dt);
   }
   else { n.a += n.dir * SWEEP * dt; if (n.a >= q.hi) n.dir = -1; else if (n.a <= q.lo && n.dir < 0) { n.dark = TURN; return; } }
-  if (!me) { n.got = Math.max(0, n.got - dt); return; } if ((n.got += dt) < HAD) return; n.got = 0; if (g.st !== 'fight') { spot(w, g); if ((g.st as string) === 'fight') { say(w, g, 'There! By the wall!'); lock(w, g.id, q.at.x, q.at.y); } }
+  if (!me) { n.got = Math.max(0, n.got - dt); return; } if ((n.got += dt) < HAD * tempo(w).quick) return; n.got = 0; if (g.st !== 'fight') { spot(w, g); if ((g.st as string) === 'fight') { say(w, g, 'There! By the wall!'); lock(w, g.id, q.at.x, q.at.y); } }
 }
 
 // ---------------------------------------------------------------- nets, tunnels and laundry

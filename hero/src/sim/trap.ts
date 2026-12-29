@@ -2,6 +2,7 @@ import type { Level } from './level';
 import type { FoeId } from './foes';
 import { clamp } from './geom';
 import { hitPal, team } from './pal';
+import { tempo } from './ease';
 import { T } from './tuning';
 import { DT, fx, hurt, kill, say, type Cmd, type World } from './sim';
 
@@ -74,7 +75,7 @@ export function stepTrap(w: World) {
   if (q.st === 'back') { const g = w.guards.find((o) => o.boss && !o.fake && o.st === 'fight' && o.seen); if (g && !w.over && h.st !== 'dead') { q.st = 'told'; if (TRAPS[q.by].back) say(w, g, TRAPS[q.by].back); } return; }
   const L = setting(w.lv); q.t += DT; q.run += DT; sides(w, q); const P = TRAPS[q.by]; if (q.st === 'done') { if (!q.dry && q.t >= P.land - 1e-6 && q.t - DT < P.land - 1e-6) strike(w, q, L); return; } const sea = q.by === 'whaler';
   if (sea && w.lv.doors.some((d, i) => w.doors[i].open && Math.abs(d.y - L.y) < 0.2 && Math.abs(turned(w.lv, d.x) - L.x1) < 0.5)) { q.dry = true; q.st = 'done'; q.t = 0; fx(w, 'drained', turned(w.lv, L.x1), L.y - 0.5); return; }
-  const tick = beat(w, q); q.k = Math.min(1, q.k + ((1 - HEAD) * DT) / T.trap); if (q.k < 1 || (q.by === 'overtime' && !tick)) return; /* a pendulum's only over you at the bottom of its swing */
+  const tick = beat(w, q); q.k = Math.min(1, q.k + ((1 - HEAD) * DT) / (T.trap * tempo(w).clock)); if (q.k < 1 || (q.by === 'overtime' && !tick)) return; /* a pendulum's only over you at the bottom of its swing */
   q.st = 'done'; q.t = 0; fx(w, 'trapend', L.x, L.y - 0.8, FOE_NO.indexOf(q.by)); if (!P.land) strike(w, q, L);
 }
 /** And there it is. */

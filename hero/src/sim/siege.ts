@@ -4,6 +4,7 @@ import { reach, walled, type Breach, type Level } from './level';
 import { breakPane, checkWin, clear, down, fx, goTo, killHostage, lightAt, noise, roomAt, say, spanOf, stun, upright, type Guard, type Hostage, type Target, type World } from './sim';
 import { bolt, locked } from './kit';
 import { brawls } from './police';
+import { tempo } from './ease';
 import { T } from './tuning';
 import { things, whole } from './wreck';
 /** Somebody saw something, and they're coming to see that nobody hears about it. The job the other way round: you're in, they're out. */
@@ -61,7 +62,7 @@ function land(w: World, s: SiegeS, n: number) {
     const b = S.ways[p.way], o = s.rigs[p.way]; if (o.st === 3) s.rigs[p.way] = { st: 0, t: 0, by: -1, x: b.x0, y: b.y0, here: false }; const roof = b.k === 'plank'; let wait = 0.5; if (!roof) { const had = s.vans.filter((v) => v.side === b.side).length; if (had < 2) { s.vans = [...s.vans, { side: b.side, t: 0, n: had }]; wait = 2.4; fx(w, 'van', b.x0, 0, b.side); } }
     p.men.forEach((id, i) => { const r = s.men[id]; if (r.ph === 'due') { r.way = p.way; r.t = -(wait + i * 0.65); } });
   }
-  fx(w, 'raid', w.hero.x, w.hero.y, n); s.known = null; const c = w.cops; if (!n && c && !c.in && c.eta <= 0) { c.eta = (20 * (S.waves.length - 1) + T.hold) * (w.titles.includes('badge') ? 0.5 : 1) * (w.titles.includes('outlaw') ? 2 : 1); fx(w, 'called', w.hero.x, w.hero.y, c.eta); } // the first thing anybody would do
+  fx(w, 'raid', w.hero.x, w.hero.y, n); s.known = null; const c = w.cops; if (!n && c && !c.in && c.eta <= 0) { c.eta = ((20 * (S.waves.length - 1) + T.hold) / tempo(w).clock) * (w.titles.includes('badge') ? 0.5 : 1) * (w.titles.includes('outlaw') ? 2 : 1); fx(w, 'called', w.hero.x, w.hero.y, c.eta); } // the first thing anybody would do
 }
 /** Out of the back of the van, or along next door's roof. */
 function enter(w: World, g: Guard, r: Raider) {

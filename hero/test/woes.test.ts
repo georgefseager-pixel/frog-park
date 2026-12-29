@@ -12,7 +12,7 @@ import { cloneWorld, forecast, hurt, kill, knockOut, lightAt, newWorld, noise, s
 import { LAG, MACS, NEXT } from '../src/sim/tail';
 import type { TitleId } from '../src/sim/titles';
 import { UPS } from '../src/sim/ups';
-import { ALL_WOES, CLAP, FLASH, flashing, inSight, known, MOST, ROLL, rumbling, WOES, type WoeId } from '../src/sim/woes';
+import { ALL_WOES, CLAP, FLASH, flashing, inSight, known, ROLL, rumbling, WOES, type WoeId } from '../src/sim/woes';
 import { fresh, unlock } from '../src/sim/week';
 import { things } from '../src/sim/wreck';
 const N: Cmd = { mx: 0, my: 0 }, y = -6.8;
@@ -29,8 +29,8 @@ const ROOF = find('tower', 2, (l) => l.start.x < -10.6 && l.start.y < -7).id;
 const alone = (code: string, titles: TitleId[] = []) => { const w = newWorld(levelOf(code), [], [], [], 0, titles, 0, ['paranoia']); w.cops = null; w.guards.forEach((g) => { if (!g.tail) Object.assign(g, g.id === 0 ? { st: 'stun', t: 9999, ice: 9999 } : { st: 'ko', found: true, tied: true, put: 2, x: 500, px: 500 }); }); return { w, him: (): Guard => w.guards[w.tail!.id] }; };
 
 describe('complications', () => {
-  it('there are nine, you can have three, and none of them turns up in the tutorial', () => {
-    expect([ALL_WOES.length, MOST]).toEqual([9, 3]); for (const k of ALL_WOES) { expect(WOES[k].does.length, k).toBeLessThan(75); expect(WOES[k].does).toMatch(/\.$/); }
+  it('there are nine, and none of them turns up in the tutorial', () => {
+    expect(ALL_WOES.length).toBe(9); for (const k of ALL_WOES) { expect(WOES[k].does.length, k).toBeLessThan(75); expect(WOES[k].does).toMatch(/\.$/); }
     const w = newWorld({ ...LEVELS.mercer(), training: true } as never, [], [], [], 0, [], 0, ALL_WOES); expect(w.woes).toEqual([]); expect(w.tail).toBe(null); expect(newWorld(LEVELS.mercer()).woes).toEqual([]);
   });
   it('a call played with them plays back the same', () => {
@@ -38,9 +38,9 @@ describe('complications', () => {
     const rec = new Recorder('tower-i7pq-2', ['blast'], [], [], false, 0, [], 0, [], ['storm', 'hiccups', 'paranoia']), l: Cmd[] = []; for (let i = 0; i < 1500; i++) { const c: Cmd = { mx: i % 400 < 260 ? 1 : i % 400 < 300 ? -1 : 0, my: 0, ...(i % 330 === 200 ? { leap: [7, -7] as [number, number] } : {}) }; l.push(c); rec.push(c); }
     const d = load(rec.save()); expect(d.woes).toEqual(['storm', 'hiccups', 'paranoia']); expect(go(d.cmds, d.woes)).toEqual(go(l, ['storm', 'hiccups', 'paranoia'])); expect(load(JSON.stringify({ ...JSON.parse(rec.save()), woes: ['storm', 'nonsense'] })).woes).toEqual(['storm']);
   });
-  it('they come with your first win, and the ones you\u2019ve got through a week with are kept', () => {
+  it('the ones you\u2019ve got through a week with are kept, and how hard it was', () => {
     const r = newRun(); r.origin = 'gadget'; r.foe = 'lord'; for (let i = 0; i < CALLS; i++) r.done.push({ id: i === CALLS - 1 ? 'lord-7k31-6' : 'x', a: '', b: '', dead: 0, saved: 0, lost: 0, left: false, ...(i === CALLS - 1 ? { boss: 'ko' } : {}) } as never);
-    const [p, won] = unlock(fresh(), r, true); expect(p.beat).toEqual(['lord']); expect(won.woes).toBe(true); expect(p.woes ?? []).toEqual([]); const [q, again] = unlock(p, { ...r, woes: ['blind', 'storm'] }, true); expect(again.woes).toBe(false); expect(q.woes).toEqual(['blind', 'storm']);
+    const [p] = unlock(fresh(), r, true); expect(p.beat).toEqual(['lord']); expect([p.woes ?? [], p.diffs]).toEqual([[], ['normal']]); const [q] = unlock(p, { ...r, diff: 'custom', woes: ['blind', 'storm'] }, true); expect([q.woes, q.diffs]).toEqual([['blind', 'storm'], ['normal', 'custom']]);
   });
 });
 

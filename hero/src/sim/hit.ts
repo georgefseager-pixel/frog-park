@@ -3,6 +3,7 @@ import { FOES, type FoeId } from './foes';
 import { clamp } from './geom';
 import { HOVER, moving, overhead } from './place';
 import { joined, landing, rehoist } from './police';
+import { tempo } from './ease';
 import { T } from './tuning';
 import { was0, DT, fx, goTo, recruit, say, spanOf, upright, type Guard, type World } from './sim';
 
@@ -56,7 +57,7 @@ const high = (w: World) => w.hero.y < w.lv.building.y0 * 0.5;
 /** Somebody's heard, and it isn't only the police who get a call. */
 export function called(w: World) {
   const q = w.hit, h = w.hero; if (!q || q.st !== 'ready' || w.gone || w.place?.left || w.done) return; const k = kerb(w.lv), up = !k || (high(w) && landing(w, { x: k.x })[1] < -3);
-  q.st = 'called'; q.t = T.squad; q.air = up; q.tip = { x: h.x, y: h.y }; if (k) { q.x = k.x; q.f = k.f; } fx(w, 'hitcall', h.x, h.y, up ? 1 : 0);
+  q.st = 'called'; q.t = T.squad * tempo(w).wait; q.air = up; q.tip = { x: h.x, y: h.y }; if (k) { q.x = k.x; q.f = k.f; } fx(w, 'hitcall', h.x, h.y, up ? 1 : 0);
 }
 /** What it sounds like: nothing at all, a car, a very small car, or an ambulance. */
 const din = (f: FoeId) => (f === 'hush' ? 0 : f === 'clown' ? 2 : f === 'surgeon' ? 3 : 1);
@@ -64,11 +65,13 @@ const din = (f: FoeId) => (f === 'hush' ? 0 : f === 'clown' ? 2 : f === 'surgeon
 function places(l: Level, on: Set<number> | null): Spot[] {
   const B = l.building, pens = l.out?.zoo?.pens ?? []; return l.spans.flatMap((s, i) => { const a = on ? Math.max(s.x0, B.x0 - 1) : s.x0, b = on ? Math.min(s.x1, B.x1 + 1) : s.x1, k = Math.max(1, Math.round((b - a) / 7)); return (on && !on.has(i)) || b - a < 1.2 ? [] : Array.from({ length: k }, (_, j) => ({ x: a + ((b - a) * (j + 0.5)) / k, y: s.y })); }).filter((o) => !pens.some((p) => Math.abs(p.y - o.y) < 0.5 && o.x > p.x0 && o.x < p.x1));
 }
+/** One fewer of them, or one more. */
+const party = (w: World, by: FoeId): Kind[] => { const k = SQUADS[by].kinds; return w.lv.ease === 'easy' ? k.slice(0, -1) : w.lv.ease === 'hard' ? [...k, 'gun'] : k; };
 function arrive(w: World, q: HitS) {
-  const S = SQUADS[q.by], n = w.guards.length, f = q.air ? Math.sign(q.tip.x - q.x) || 1 : q.f, on = reach(w.lv, q.x, q.y); q.st = 'here'; q.t = 0; q.from = n; q.n = S.kinds.length; q.out = 0;
-  w.guards = [...w.guards, ...S.kinds.map((kind, i): Guard => ({ ...recruit(w.lv, [], { kind, x: q.x, y: q.y, f, a: q.x, b: q.x, wait: 1 }, n + i), was: was0(), boss: false, helm: false, st: 'away', y: 900, py: 900, wary: 1, pack: w.lv.out?.blimp ? 1 : 0 }))];
+  const kinds = party(w, q.by), n = w.guards.length, f = q.air ? Math.sign(q.tip.x - q.x) || 1 : q.f, on = reach(w.lv, q.x, q.y); q.st = 'here'; q.t = 0; q.from = n; q.n = kinds.length; q.out = 0;
+  w.guards = [...w.guards, ...kinds.map((kind, i): Guard => ({ ...recruit(w.lv, [], { kind, x: q.x, y: q.y, f, a: q.x, b: q.x, wait: 1 }, n + i), was: was0(), boss: false, helm: false, st: 'away', y: 900, py: 900, wary: 1, pack: w.lv.out?.blimp ? 1 : 0 }))];
   q.spots = places(w.lv, w.lv.out?.road ? null : on);
-  q.seen = q.spots.map(() => -99999); q.aim = S.kinds.map(() => -1); q.at = S.kinds.map(() => 0); q.due = S.kinds.map(() => 0); fx(w, q.air ? 'ropes' : 'hithere', q.x, q.air ? q.y + HOVER : q.y, din(q.by));
+  q.seen = q.spots.map(() => -99999); q.aim = kinds.map(() => -1); q.at = kinds.map(() => 0); q.due = kinds.map(() => 0); fx(w, q.air ? 'ropes' : 'hithere', q.x, q.air ? q.y + HOVER : q.y, din(q.by));
 }
 /** One at a time, out of the car or down the rope. */
 function alight(w: World, q: HitS) {
@@ -92,7 +95,7 @@ export function stepHit(w: World) {
   if (w.lv.out?.road && w.tick % 20 === 0) { const l = places(w.lv, null); if (l.length === q.spots.length) q.spots = l; } // the lorries don't keep still
   q.t += DT; while (q.out < q.n && q.t >= q.out * T.hop && !(q.air && overhead(w, q.x, 1.5))) alight(w, q);
   if (q.air && (w.lv.out?.road || craft(w.lv)) && q.out === q.n) rehoist(w, q, squad(w).filter(upright), true, SQUADS[q.by].got && 'There he is!');
-  const eye = squad(w).find((g) => g.st === 'fight' && g.seen && g.mind <= 0); q.eye = eye ? q.eye + DT : Math.max(0, q.eye - DT); if (eye && q.eye > T.spots && w.tick - q.told > 480) radio(w, q, eye);
+  const eye = squad(w).find((g) => g.st === 'fight' && g.seen && g.mind <= 0); q.eye = eye ? q.eye + DT : Math.max(0, q.eye - DT); if (eye && q.eye > T.spots * tempo(w).quick && w.tick - q.told > 480) radio(w, q, eye);
   for (const g of squad(w)) if (upright(g) && !g.rope) for (let i = 0; i < q.spots.length; i++) if (Math.abs(q.spots[i].y - g.y) < 0.5 && Math.abs(q.spots[i].x - g.x) < 1.6) q.seen[i] = w.tick;
 }
 /** Not everybody to the same place: where nobody's been lately, not far off, and nowhere near where the others are going. */
