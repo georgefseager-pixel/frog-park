@@ -1,6 +1,6 @@
 // Who says something, and when. It reads the events an order gave back, and puts people's words in among them.
 // The words are in data/chatter.js. Nothing here changes the fight, so it uses its own dice.
-import { CHATTER, WORDS } from '../data/chatter.js';
+import { CHATTER, WORDS, MURMUR } from '../data/chatter.js';
 import { SQUAD, MOTHS } from '../data/units.js';
 
 const KIND = Object.fromEntries(Object.entries(SQUAD).map(([k, d]) => [d.name, k])), nameOf = k => SQUAD[k].name, WHO = new RegExp(`^(${Object.keys(KIND).join('|')}|Boss|them): `);
@@ -20,7 +20,7 @@ export { BOOK };
 const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const QUIET_SAYS = new Set(['kill', 'miss', 'hurt', 'mate_down', 'mate_dead', 'rescue']);   // worked out from what happened instead
 export class Talk {
-  // heard: what's been said lately, so it isn't said again. info: gone, fresh and sore are lists of people. lesson: only what's happening, no small talk
+  // heard: what's been said lately, so it isn't said again. info: gone, fresh and sore are lists of people, and known is whether you've found out who the Moth is. lesson: only what's happening, no small talk
   constructor(F, { heard = [], info = {}, lesson = false, rand = Math.random, keep } = {}) {
     Object.assign(this, { F, heard, info, lesson, rand, keep, once: new Set(), idle: 0, badAt: -9, order: 0, last: -9 }); this.u = new Map(); for (const u of F.s.units) this.meet(u); this.saved = F.s.stats.saved;
   }
@@ -28,7 +28,7 @@ export class Talk {
   get squad() { return [...this.u.values()].filter(u => u.side === 'squad' && !u.alone); }   // whoever's cut off is only on the end of the radio
   get caller() { return this.u.get(this.F.s.call); }
   get up() { return this.squad.filter(u => u.state === 'ok'); }
-  get place() { const F = this.F, n = F.level.job?.night || 1; return [F.kind, F.level.weather, n <= 2 ? 'early' : n >= 6 ? 'late' : '', ...(this.info.gone || []).map(k => 'gone ' + k), ...(this.info.fresh || []).map(k => 'new ' + k), ...(this.info.sore || []).map(k => 'sore ' + k), ...this.up.map(u => 'with ' + u.kind)]; }
+  get place() { const F = this.F, n = F.level.job?.night || 1; return [F.kind, F.level.weather, n <= 2 ? 'early' : n >= 6 ? 'late' : '', this.info.known ? 'known' : '', ...(this.info.gone || []).map(k => 'gone ' + k), ...(this.info.fresh || []).map(k => 'new ' + k), ...(this.info.sore || []).map(k => 'sore ' + k), ...this.up.map(u => 'with ' + u.kind)]; }
 
   // ---- finding the words ----
   find(key, { by, them, tags = [], need } = {}) {
@@ -43,6 +43,15 @@ export class Talk {
 
   // ---- before the first order ----
   open() { const c = this.caller, g = c?.alone ? this.find('called', { by: c }) : this.find('open', { need: ['last', 'beast'].includes(this.F.kind) && this.rand() < 0.8 ? this.F.kind : undefined }); return g && { t: 'talk', key: 'open', pri: 2, ...g }; }
+
+  // ---- the Moth, trying to say something ----
+  // One at a time. The first thing it ever says is only a noise, or as near to a word as it has been hurt. The first of each kind always comes, and after that only now and then. What it says is only for show, and so is when
+  murmur(e, n, cue) {
+    const M = this.mur ||= { got: {}, used: new Set(), at: -1, looks: 0 }, m = this.F.unit(e.id), hurt = m.hp <= m.max / 3 ? 'word' : m.hp <= m.max * 2 / 3 ? 'nearly' : 'noise'; if (e.t === 'watch' && !M.looks++ && this.F.s.turn < 4) return; if (M.at === this.order) return;
+    const who = e.t === 'watch' ? e.who.map(i => this.u.get(i)) : [this.u.get(e.to)], frog = hurt !== 'noise' && who.find(u => u?.kind === 'frog'), fresh = !Object.keys(M.got).length, kind = fresh ? hurt : e.t === 'lost' ? 'where' : e.t === 'stuck' ? 'stuck' : frog && !M.got.ff ? 'ff' : hurt, first = !M.got[kind]; if (!first && this.rand() > 0.35) return;
+    M.at = this.order; M.got[kind] = (M.got[kind] || 0) + 1; const them = e.t === 'stuck' ? null : frog || who[0]; cue(e.t === 'watch' ? n - 1 : n, 'murmur', 3, 1, { them, tags: [kind], need: ['where', 'stuck', 'ff'].includes(kind) ? kind : undefined, mute: !first && this.rand() < 0.5, hold: true, says: { t: 'murmur', id: e.id, to: them?.id, how: kind, text: this.mutter(kind) } });   // before it settles on somebody, while it's still making up its mind
+  }
+  mutter(kind) { const M = this.mur ||= { got: {}, used: new Set(), at: -1, looks: 0 }, all = MURMUR[kind], left = all.filter(t => !M.used.has(t)), t = (left.length ? left : all)[Math.floor(this.rand() * (left.length || all.length))]; M.used.add(t); return t; }
 
   // ---- after every order ----
   weave(ev) {
@@ -73,7 +82,9 @@ export class Talk {
       else if (t === 'bleed' && e.left === 1) { const k = ev.findIndex((o, q) => q > n && o.t === 'turn' && o.side === 'squad'); if (k >= 0) cue(k, 'bleed', 4, 1, { them: a }); }
       else if (t === 'turn') { theirs ||= e.side === 'moth'; if (e.side === 'squad') { for (const u of this.squad) if (u.state === 'ok') u.hp = F.unit(u.id)?.hp ?? u.hp; if (!told) this.turn(n, cue, fell); } }
       else if (t === 'over') { if (e.win && !told && F.kind !== 'last' && F.kind !== 'beast') { const S = this.squad, lost = S.filter(u => u.state === 'dead').pop(), ok = this.up; cue(n - 1, 'win', 4, 1, { them: lost || this.caller, tags: [lost ? 'lost' : S.some(u => u.state === 'down') || ok.filter(u => u.hp <= u.max / 2).length > 1 ? 'close' : S.every(u => (F.unit(u.id)?.hp ?? 0) >= u.max) ? 'clean' : ''], hold: true }); } }
+      else if (['watch', 'lost', 'stuck'].includes(t)) { if (!told) this.murmur(e, n, cue); }
       else if (t === 'say') {
+        if (e.key === 'moth_dead') { const m = F.unit(F.s.moth?.id); return cue(n, e.key, 4, 1, { need: this.info.known ? 'known' : '!known', hold: true, says: m && { t: 'murmur', id: m.id, how: 'last', last: true, text: this.mutter('last') } }); }
         if (QUIET_SAYS.has(e.key)) return; const by = U(e.who); if (by) return cue(n, e.key, e.key === 'back_up' ? 3 : 2, e.key === 'back_up' ? 1 : 0.75, { by, them: ['after', 'swap', 'patch', 'mark'].includes(e.key) ? to : null });
         if (e.key === 'contact' || (e.key.startsWith('see_') && e.key !== 'see_clutch')) { const special = e.key !== 'contact' && e.key.slice(4); if (!special && F.inView().length > 3 && this.rand() < 0.6) cue(n, 'many', 3, 1); else cue(n, 'contact', 3, 1, { tags: reveal, need: special || undefined }); }
         else cue(n, e.key, ['civ_dead', 'genny_dead', 'too_few', 'too_late', 'last_dead', 'moth_dead'].includes(e.key) ? 4 : 3, 1, ['too_late', 'wave_flare'].includes(e.key) ? { them: this.caller } : {});
@@ -82,7 +93,7 @@ export class Talk {
     for (const u of F.s.units) { const m = U(u.id); Object.assign(m, { state: u.state, hp: u.hp, x: u.x, z: u.z, alone: u.alone }); }
     // two or more at once is worth more than two separate remarks
     for (const by of new Set(kills.map(k => k.by))) { const mine = kills.filter(k => k.by === by); if (mine.length > 1 && !theirs) { for (let k = cues.length; k--;) if (cues[k].by === by && ['kill', 'gang'].includes(cues[k].key)) cues.splice(k, 1); cue(mine.at(-1).at, 'double', 2, 1, { by }); } }
-    if (dead) { const last = Math.max(...cues.filter(c => c.key === 'dead').map(c => c.at)); if (!F.s.over && this.up.length && !told) cue(last, 'after_dead', 5, 0.8, { them: dead }); for (let k = cues.length; k--;) if (cues[k].pri < 3 || cues[k].key === 'down' && cues[k].by.state === 'dead') cues.splice(k, 1); }
+    if (dead) { const last = Math.max(...cues.filter(c => c.key === 'dead').map(c => c.at)); if (!F.s.over && this.up.length && !told) cue(last, 'after_dead', 5, 0.8, { them: dead }); for (let k = cues.length; k--;) if (cues[k].pri < 3 || cues[k].key === 'murmur' || cues[k].key === 'down' && cues[k].by.state === 'dead') cues.splice(k, 1); }
     return this.place_(ev, cues, told, theirs);
   }
   place_(ev, cues, told, theirs) {
@@ -93,7 +104,8 @@ export class Talk {
     cues.sort((a, b) => b.pri - a.pri || a.at - b.at); const used = new Set();
     for (const c of cues) {
       const must = c.pri >= 4 || (c.pri === 3 && c.p === 1); if (!must && (room <= 0 || out.some(o => Math.abs(o.at - c.at) < 4))) continue; if (this.rand() > c.p * (c.pri < 2 ? gap : 1)) continue;
-      const g = this.find(c.key, c); if (!g || used.has(g.id) || (c.pri < 3 && this.heard.indexOf(g.id) >= Math.max(0, this.heard.length - 190) && this.rand() < 0.92)) continue;   // better to say nothing than to say it again so soon
+      if (c.says) out.push({ at: c.at, e: c.says }); if (c.mute) continue;
+      const g = this.find(c.key, c) || (c.says && this.find(c.key, { ...c, need: undefined })); if (!g || used.has(g.id) || (c.pri < 3 && this.heard.indexOf(g.id) >= Math.max(0, this.heard.length - 190) && this.rand() < 0.92)) continue;   // better to say nothing than to say it again so soon
       used.add(g.id); room--;
       if (c.key === 'dead') { const l = g.lines[0], more = this.up.length > 2 && BOOK.dead[c.by.kind].filter(e => e.lines[0].who !== l.who && this.up.some(u => u.kind === e.lines[0].who)), m = more?.length && more[Math.floor(this.rand() * more.length)], u = m && this.up.find(q => q.kind === m.lines[0].who); out.push({ at: c.at, e: { t: 'cry', list: [l, ...(u ? [{ who: u.kind, id: u.id, text: m.lines[0].text }] : [])] } }); continue; }
       out.push({ at: c.at, e: { t: 'talk', key: c.key, pri: c.pri, hold: c.hold, ...g } });

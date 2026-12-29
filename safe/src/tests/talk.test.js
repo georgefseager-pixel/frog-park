@@ -9,7 +9,7 @@ test('every line can be read, is short enough, and never says moth', () => {
   assert.ok(n > 700, n + ' lines'); for (const k of ['down', 'dead']) for (const a of ALL) for (const b of ALL) if (a !== b) assert.ok(BOOK[k][a].some(e => e.lines[0].who === b), `${b} says nothing when ${a} is ${k}`);
 });
 test('the brackets are all things that can happen', () => {
-  const ok = /^!?(clutch|rescue|hold|relight|join|last|beast|rain|drizzle|storm|early|late|nipper|duster|hawk|weaver|luna|atlas|crit|lucky|sure|again|far|near|roof|marked|watch|three|five|end|saved|big|low|clean|close|lost|(with|to|by|gone|new|sore) (rabbit|frog|wasp|shark|alien|ghost|lizard|doctor))$/;
+  const ok = /^!?(clutch|rescue|hold|relight|join|last|beast|rain|drizzle|storm|early|late|nipper|duster|hawk|weaver|luna|atlas|crit|lucky|sure|again|far|near|roof|marked|watch|three|five|end|saved|big|low|clean|close|lost|known|noise|nearly|word|where|stuck|ff|(with|to|by|gone|new|sore) (rabbit|frog|wasp|shark|alien|ghost|lizard|doctor))$/;
   for (const [key, set] of Object.entries(BOOK)) for (const list of Object.values(set)) for (const e of list) for (const t of e.need) assert.match(t, ok, `${key}: ${t}`);
 });
 test('nobody speaks who is not there, or not on their feet', () => {
@@ -18,6 +18,21 @@ test('nobody speaks who is not there, or not on their feet', () => {
   assert.equal(kinds.size, 9); for (const k of ['open', 'quiet', 'contact', 'kill', 'gang', 'miss', 'hurt', 'down', 'cry', 'after_dead', 'win', 'bad', 'rescue', 'lights', 'double', 'bleed', 'waiting', 'reached', 'wave_flare']) assert.ok(keys.has(k), 'never heard: ' + k);
   const per = said / N, rate = said / orders; assert.ok(per > 14 && per < 70 && rate < 0.75, `${per.toFixed(1)} lines a fight, ${rate.toFixed(2)} an order, ${(turns / N).toFixed(1)} turns`);
 });
+// somebody can be dead, or never have been found. So nobody's name comes up in a fight unless something already says that they're there, or that they're gone
+test('nobody is talked about as if they were there when they might not be', () => {
+  const N = Object.fromEntries(Object.entries(SQUAD).flatMap(([k, d]) => [[d.name.split(' ')[0], k], [d.callsign, k]])); N.Bea = 'wasp';
+  for (const [key, set] of Object.entries(BOOK)) for (const [own, list] of Object.entries(set)) for (const e of list) { const here = new Set([own, ...e.lines.map(l => l.who), ...e.need.filter(t => /^(with|to|by|gone|new|sore) /.test(t)).map(t => t.split(' ')[1]), ...(key === 'bolt' ? ['rabbit'] : [])]); for (const l of e.lines) for (const w of l.text.match(/\b[A-Z][a-z]+\b/g) || []) if (N[w]) assert.ok(here.has(N[w]) || (w === 'Doctor' && here.has('doctor')), `${key}: ${w} might not be there: ${l.text}`); }
+});
+test('the Moth murmurs: only a noise to begin with, nearer to a word the more it is hurt, and home at the very end', () => {
+  const how = new Set(), said = new Set(); let won = 0, many = 0, react = 0; const N = 40;
+  for (let s = 1; s <= N; s++) for (const known of [false, true]) {
+    const who = s % 2 ? four(s) : [...new Set(['frog', ...four(s)])].slice(0, 4), r = hear(s, who, { kind: 'beast', info: { known } }), M = r.murmurs, F = r.F, last = M.filter(m => m.last); many += M.length - last.length; if (F.s.over === 'win') { won++; assert.equal(last.length, 1); assert.equal(M.at(-1), last[0]); const g = r.out.at(-1); assert.equal(g.key, 'moth_dead'); assert.ok(r.out.length > last[0].after); } else assert.equal(last.length, 0);
+    for (const m of M) { how.add(m.how); assert.ok(/^\.\.\.[a-z. ]+\.\.\.$/.test(m.text), m.text); assert.ok(!/fred|tim|frayg|brother/i.test(m.text), 'too plain: ' + m.text); if (m.last) continue; assert.ok(!m.fell, 'not while somebody is dying'); if (m.how === 'noise') assert.ok(m.hp > 2 / 3); if (m.how === 'nearly') assert.ok(m.hp <= 2 / 3 && m.hp > 1 / 3); if (m.how === 'word') assert.ok(m.hp <= 1 / 3); if (m.how === 'ff') assert.equal(F.unit(m.to).kind, 'frog'); }
+    assert.ok(M.every((m, k) => !k || m.n > M[k - 1].n), 'one at a time'); for (const g of r.out) if (g.key === 'murmur') { react++; for (const l of g.lines) { said.add(l.who); assert.ok(l.who === 'you' || who.includes(l.who), `${l.who} isn't there: ${l.text}`); assert.ok(l.who === 'you' || g.alive.has(l.id), `${l.who} is down: ${l.text}`); if (!known) assert.ok(!/nearly over|Try not to listen|Who are you talking/.test(l.text), l.text); else assert.ok(!/They don't talk|only noise/.test(l.text), l.text); } }
+  }
+  assert.ok(won > 5, won + ' won'); for (const k of ['noise', 'nearly', 'word', 'where', 'stuck', 'ff', 'last']) assert.ok(how.has(k), 'never heard: ' + k); assert.equal(said.size, 9); const per = many / N / 2; assert.ok(per > 2 && per < 7, per.toFixed(1) + ' a fight'); assert.ok(react / many > 0.75, `${react} of ${many} got an answer`);
+});
+test('whoever is there, somebody has something to say about it', () => { for (const k of ALL) for (const known of [false, true]) { const T = hear(3, [k, ALL.find(q => q !== k)], { kind: 'clutch' }).T; for (const how of ['noise', 'nearly', 'word', 'stuck', 'where']) assert.ok(BOOK.murmur.all.some(e => e.need.includes(how) && e.lines[0].who === k) || BOOK.murmur.all.some(e => e.need.includes(how) && e.lines[0].who === 'you'), `${k}: ${how}`); assert.ok(BOOK.moth_dead.all.some(e => e.need.includes(known ? 'known' : '!known')) && T); } });
 test('it does not repeat itself from one fight to the next', () => {
   const heard = [], seen = []; for (let s = 1; s <= 8; s++) for (const g of hear(s, FIRST, { heard }).out) if (g.key !== 'cry') seen.push(g.lines[0].text); const twice = seen.length - new Set(seen).size; assert.ok(twice / seen.length < 0.22, `${twice} of ${seen.length} heard before`);
 });

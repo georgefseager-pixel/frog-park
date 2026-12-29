@@ -1,6 +1,7 @@
-// Two things that only go wrong on somebody's phone.   node tools/words.mjs
+// Three things that only go wrong on somebody's phone.   node tools/words.mjs
 // 1. Every line anybody says in the story, typed out a letter at a time at five screen sizes: no word may change lines on the way.
-// 2. The sound: starts on the first tap, plays on an iPhone that's on silent, and starts again by itself if the phone cuts it off.
+// 2. When the whole screen shakes, it never shows what's behind the edge of it.
+// 3. The sound: starts on the first tap, plays on an iPhone that's on silent, and starts again by itself if the phone cuts it off.
 import { build } from 'esbuild'; import { createServer } from 'node:http'; import { readFileSync, existsSync } from 'node:fs'; import { createRequire } from 'node:module';
 const { chromium } = createRequire('/')('playwright'), root = new URL('../../', import.meta.url).pathname, type = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2', webp: 'image/webp', svg: 'image/svg+xml', mp3: 'audio/mpeg' };
 const text = (await build({ stdin: { contents: "export * as story from './data/story.js'; export * as bonds from './data/closer.js'; export * as back from './data/back.js'; export * as tie from './data/tie.js';", resolveDir: root + 'src' }, bundle: true, format: 'iife', globalName: 'Words', write: false, logLevel: 'silent' }).catch(e => { console.log(e.message); process.exit(1); })).outputFiles[0].text;
@@ -21,6 +22,10 @@ for (let s; (s = left.shift());) { const [W, H] = s;
   }); console.log(`${W}x${H}: ${r[0]} lines, ${r[1]} steps`); for (const m of r[2].slice(0, 6)) wrong(`${W}x${H} a word changes lines: ${m}`); if (r[2].length > 6) wrong(`and ${r[2].length - 6} more`); for (const m of r[3]) wrong(`${W}x${H} does not fit: ${m}`);
 } };
 await Promise.all([sizes(p), ...[1, 2].map(async () => { const c = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), q = await open(390, 664, c); await sizes(q); await c.close(); })]);
+// ---- shaking ----
+for (const [W, H] of [[320, 568], [390, 664], [430, 932], [568, 320], [844, 340], [1280, 800]]) { await p.setViewportSize({ width: W, height: H }); const gaps = await p.evaluate(() => ['tale solid talk', 'tale solid triumph', 'sp on'].map(cls => { const s = document.createElement('section'); s.className = cls; s.style.transition = 'none'; document.body.append(s); s.classList.add('jolt'); const a = s.getAnimations().find(q => q.animationName === 'jolt'); if (!a) { s.remove(); return [cls, 'does not shake']; } a.pause(); let gap = 0, move = 0; for (let t = 0; t <= 500; t += 4) { a.currentTime = t; const r = s.getBoundingClientRect(); gap = Math.max(gap, r.left, r.top, innerWidth - r.right, innerHeight - r.bottom); move = Math.max(move, Math.abs((r.left + r.right - innerWidth) / 2)); } s.remove(); return [cls, gap, move]; })); for (const [cls, gap, move] of gaps) { if (!(gap <= 0.01)) wrong(`${W}x${H} ${cls}: the edge shows by ${gap}`); if (!(move > 5)) wrong(`${W}x${H} ${cls} hardly shakes: ${move}`); } }
+console.log('shaking: the edges never show'.slice(0, bad ? 0 : 99)); await p.setViewportSize({ width: 390, height: 664 });
+
 // ---- the sound ----
 await p.setViewportSize({ width: 390, height: 664 }); const st = () => p.evaluate(() => { const s = window.tale.snd; return { state: s.c?.state, t: s.c?.currentTime, kind: navigator.audioSession.type, tune: s.track?.name, on: Object.values(s.track?.layers || {}).filter(l => l.v > 0).length, rain: !!s.drops, fx: !!s.pcm.effects }; }), tap = () => p.touchscreen.tap(195, 120);
 await p.waitForFunction(() => window.tale.snd.pcm.effects && window.tale.snd.pcm.rain, null, { timeout: 20000 }); await tap(); await p.waitForTimeout(2500); let s = await st(); console.log('first tap:', JSON.stringify(s)); if (s.state !== 'running' || !s.on || !s.rain) wrong('nothing playing after the first tap'); if (s.kind !== 'playback') wrong('it would be quiet on an iPhone set to silent');

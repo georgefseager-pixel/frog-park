@@ -1,5 +1,5 @@
 // The scenes round the two bosses: only people who are there, only what's true, and nothing too long for the box.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { SAY, BOSSES, scene } from '../data/bosses.js'; import { TIE, DAWN, which, after } from '../data/tie.js'; import { SCENES } from '../data/story.js'; import { SQUAD } from '../data/units.js'; import { PHASES } from '../data/phases.js'; import { Run } from '../sim/run.js';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { SAY, BOSSES, scene } from '../data/bosses.js'; import { TIE, DAWN, which, after } from '../data/tie.js'; import { SCENES } from '../data/story.js'; import { SQUAD } from '../data/units.js'; import { PHASES } from '../data/phases.js'; import { Run } from '../sim/run.js'; import { dice } from '../sim/mapgen.js';
 const ALL = Object.keys(SQUAD), MOODS = { you: ['neutral', 'happy', 'upset'], grub: ['neutral', 'happy', 'upset'], general: ['neutral', 'upset'], '': [undefined] }, longest = Math.max(...Object.values(SCENES).flatMap(s => s.lines || s).filter(Array.isArray).map(l => l[1].length));
 // how Freddie can be, for each of the ways it can go once the Moth's dead
 const FROG = { frog: ['went', 'stayed', 'joins'], father: ['tonight', 'gone'], told: ['went', 'stayed'], again: ['went', 'stayed', 'tonight', 'gone', null] };
@@ -14,6 +14,14 @@ test('nobody who is not there says anything, nothing is left to fill in, and it 
     if (l.place) assert.ok(!/[{}]|undefined/.test(l.place.join(''))); } assert.ok(!rung, 'nobody hung up'); } } assert.ok(n > 2000);
 });
 const words = acts => acts.flatMap(S => S.lines).flatMap(l => Array.isArray(l) ? [l[1]] : (l.all || []).map(a => a[1])).join(' | ');
+test('and nobody is talked about as if they were there when they are not, whoever is left', () => {
+  const N = Object.fromEntries(Object.entries(SQUAD).map(([k, d]) => [d.name.split(' ')[0], k])), mix = dice(11);
+  for (const [id, B] of Object.entries(BOSSES)) for (const when of ['before', 'after']) for (const how of Object.keys(B[when])) for (let v = 0; v < B[when][how].length; v++) for (let n = 0; n < 60; n++) {
+    const home = mix.mix(ALL).slice(0, 1 + n % 8), dead = when === 'after' && n % 3 === 0 ? ALL.filter(k => !home.includes(k)).slice(0, 2) : [], in_ = home.includes('frog'); if (when === 'after' && (how === 'frog' || how === 'told') && !in_) home[0] = 'frog'; const gone = when === 'after' && how === 'father'; if (gone && home.includes('frog')) { home.splice(home.indexOf('frog'), 1); if (!home.length) home.push('wasp'); } const ok = home.includes('frog'), who = when === 'before' ? home : mix.mix(home).slice(0, 4);
+    for (const A of scene(id, when, how, { who, home, frog: ok ? (who.includes('frog') ? 'went' : 'stayed') : gone ? 'gone' : null, alive: home.length, dead: dead.filter(k => !home.includes(k)).map(k => SQUAD[k].name.split(' ')[0]), night: 9, lost: 1, moth: true, pick: l => l[v], rand: mix })) for (const l of A.lines) for (const [k, t] of l.all ? l.all : Array.isArray(l) ? [l] : []) {
+      if (SQUAD[k]) assert.ok(home.includes(k), `${id} ${how}: ${k} isn't there: ${t}`); for (const w of t.match(/\b[A-Z][a-z]+\b/g) || []) if (N[w] && !home.includes(N[w]) && !dead.includes(N[w])) assert.ok(N[w] === 'frog' && (gone || how === 'again'), `${id} ${when} ${how}: ${w} isn't there: ${t}`); }
+  }
+});
 test('what is said is true: it is only dead people who are missed, and only a boss that has beaten you that you have lost to', () => {
   for (const [id, when, how, acts, o] of every()) { const t = words(acts); if (when === 'after' && !o.dead.length) assert.ok(!/should have seen|would be proud|got us there/.test(t), t); if (when === 'after' && o.dead.length) assert.ok(o.dead.every(d => t.includes(d)) || ['won', 'again'].includes(how), `${id} ${how}: nobody mentions ${o.dead}: ${t}`); if (how === 'first') assert.ok(!/beaten before|lost them there/.test(t), t); if (when === 'before' && id === 'nest') assert.ok(!/the Moth/.test(t) || o.moth, 'it gives the Moth away: ' + t); if (when === 'before' && how !== 'known') assert.ok(!/Timmy|brother/.test(t), 'it gives Timmy away: ' + t); }
 });

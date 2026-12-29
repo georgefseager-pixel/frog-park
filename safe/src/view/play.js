@@ -7,7 +7,7 @@ const AIM = (l = 0) => ({ aim: 1, fold: 1, gun: [-0.07, 0.37 - l * 0.02, 0.2], g
 
 // how each of them moves: top speed, how long they take to get up to it, and how far one stride carries
 const GAIT = { grub: { v: 3.7, up: 0.3 }, duster: { v: 3.4, up: 0.5 }, hawk: { v: 5.6, up: 0.45 }, weaver: { v: 2.8, up: 0.4 }, luna: { v: 2.8, up: 0.7 }, atlas: { v: 2.3, up: 0.6 }, squad: { v: 4.9, up: 0.2 }, civ: { v: 4.8, up: 0.2 } };
-const KEEP = new Set(['hurt', 'stun', 'dead', 'down', 'talk', 'smash', 'vis', 'cut', 'fail', 'cry']);   // things that happen while a close-up is still on
+const KEEP = new Set(['hurt', 'stun', 'dead', 'down', 'talk', 'smash', 'vis', 'cut', 'fail', 'cry', 'murmur']);   // things that happen while a close-up is still on
 
 class Actor {
   constructor(play, u) {

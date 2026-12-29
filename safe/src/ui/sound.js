@@ -100,4 +100,4 @@ export class Sound {
   shout([f, type] = [180, 'square']) { for (let k = 0; k < 3; k++) { const n = f * (2.1 - k * 0.12 + Math.random() * 0.25); this.tone({ f: [n * 1.12, n * 0.86], d: 0.1, v: type === 'square' ? 0.07 : 0.17, type, at: k * 0.085, room: 0.5 }); } this.play('slam', { v: 0.7 }); }
 }
 // the ones that only need playing
-for (const n of ['rack', 'tink', 'slash', 'draw', 'warp', 'lock', 'flare', 'lamp', 'thump', 'zap', 'shield', 'whoosh', 'leap', 'land', 'throw', 'crash', 'fall', 'hurt', 'squelch', 'bite', 'miss', 'hatch', 'down', 'heal', 'saved', 'bloom', 'reload', 'click', 'tap', 'no', 'swipe', 'slam']) Sound.prototype[n] = function (v = 1) { this.play(n, { v }); };
+for (const n of ['rack', 'tink', 'slash', 'draw', 'warp', 'lock', 'flare', 'lamp', 'thump', 'zap', 'shield', 'whoosh', 'leap', 'land', 'throw', 'crash', 'fall', 'hurt', 'squelch', 'bite', 'miss', 'hatch', 'down', 'heal', 'saved', 'bloom', 'reload', 'click', 'tap', 'no', 'swipe', 'slam', 'mutter', 'utter', 'huff', 'home']) Sound.prototype[n] = function (v = 1) { this.play(n, { v }); };

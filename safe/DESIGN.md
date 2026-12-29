@@ -132,6 +132,10 @@ The player only ever reads "Ant", with one exception: the great one is **the Mot
 
 **What's on the Moth (from George).** Before the autopsy can even start, there's something there: a light grey tie with the Fraygill crest on it, spattered with blood. It belongs to Freddie's brother, **Timmy Fraygill**. Tiny Timmy, he used to call him. He was in Alpha. The Ants took him away and turned him into this. The missing soldiers might still be alive, or they might already be going through something worse than death. The gang have to find them, and the team agrees. The story stops there for now and carries on from that point. For now it still sends you back for another run.
 
+**It's trying to speak (from George).** In the fight the Moth murmurs, and the squad notice: it's almost like it's trying to say something. It turns to somebody, leans in and tries. At first it's only a noise. The more it's hurt, the nearer it gets to a word: cold, dark, please, home. It says "where" when it loses somebody, "no" when it's stuck, and there's one noise it only ever makes at Freddie. The last thing it does is say "home". The first time, the commander tells them that Ants don't talk. Once you know who it is, the commander can't say that any more, and has to keep going anyway. It never says a name: the tie is the reveal.
+
+**Nobody is ever talked about as if they were there when they aren't.** Anybody can be dead, or not found yet this run. The tests check who speaks and who is named, in every fight line and every scene.
+
 - **The first time, with Freddie.** If he's never been found this run he turns up by himself on Gallows Hill and rejoins, this once.
 - **The first time, if Freddie's dead.** His father, **General J. Fraygill**, rings up on the screen. He's an older blond man with a beard and a moustache, very grizzled and gruff.
 - **The first time you beat it with Freddie after that.** You know already and he doesn't, so you're the one who has to tell him.

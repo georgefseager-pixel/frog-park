@@ -18,6 +18,8 @@
 //   being hurt   big low
 //   the night    early late
 //   the end      clean (nobody hurt) close (a near thing) lost (somebody died)
+//   the Moth     known (you've seen the tie, so you know who it is. !known is before that)
+//                what it's just murmured: noise (only a noise yet), nearly (nearly words), word (that was a word), where (it can't find somebody), stuck, ff (the one it only ever makes at Freddie)
 export const CHATTER = {
   // ---- before anything has happened ----
   open: [
@@ -145,7 +147,7 @@ export const CHATTER = {
     ["[gone Beatrix] Freddie: I had to make my own tea this morning. It was dreadful."],
     ["[gone Gregor] Doug: I said sorry to a door today. I think I was doing it for him."],
     ["[gone Rae] Jensen: I left her locker alone. First time ever."],
-    ["[gone Freddie] Beatrix: Somebody's darned his jumper. I think it was Rae."],
+    ["[gone Freddie] Beatrix: Somebody's darned his jumper. I think it was Rae.", "Rae: ...It had a hole in it."],
     ["[gone Robin] Doug: Her headphones are still playing. I haven't liked to turn them off."],
     ["[gone Willow] Gregor: I've still got her pencil. She'd want it back."],
     ["[storm] Robin: That was thunder, right?", "Doug: Yep.", "Robin: That one wasn't."],
@@ -213,7 +215,39 @@ export const CHATTER = {
   moth_two: ["Boss: It's watching two of you. {who}, you're one. Both of you, get out of its sight.", "Boss: Two of you this time. It's hurt, and it's angry.", "Robin: It's looking at two people at once. How is it DOING that?", "Willow: It's picked two! It's never picked two!"],
   moth_up: ["Boss: It's gone up. Find the shadow, and don't be under it.", "Boss: It's coming down where that shadow is. Everybody out.", ["Robin: Where's it gone? Where's it GONE?", "Boss: Up. Watch for the shadow."], "Freddie: Straight up. How very unsporting.", ["Rae: Come back down here!", "Beatrix: It will, dear. Do move."], "Gregor: The ground's gone dark over there. Get out of it. Please."],
   moth_stuck: ["Boss: It's stuck. Everything you've got, NOW.", "Boss: Nobody under it. It's stuck. Hit it!", "Willow: Its claws are in the road! Shoot it while it's stuck!", ["Rae: MISSED!", "Boss: Its turn's over. Yours isn't. Hit it."], "Doug: It's stuck! Go on, go on, go ON!", "Freddie: Much obliged. I do like them to hold still.", "Jensen: Aw. Did you have a fall?"],
-  moth_dead: ["Boss: It's down. Stay back from it. ...It's down.", "Boss: That's it. That's it. It's not getting up."],
+  // it's murmured something (MURMUR, at the bottom). {who} is whoever it's looking at, or looking for. None of them know what it is. You might
+  murmur: [
+    // only a noise
+    "[noise] Rae: What's it doing? What's that NOISE?", "[noise] Freddie: Is it humming? Why is it humming?", "[noise] Beatrix: Listen. It's making a sort of a sound.", "[noise] Doug: Is that it breathing? It doesn't sound like breathing.",
+    "[noise] Robin: That isn't clicking. They always click. Why isn't it clicking?", "[noise] Jensen: Is it muttering? I think it's muttering.", "[noise] Gregor: Um. It's making a noise. It sounds sad.", "[noise] Willow: That's not a noise they make. I've got a list.",
+    "[noise, !known] Boss: What is that noise? ...Never mind. Keep at it.", ["[noise, known] Robin: That isn't clicking. They always click.", "Boss: ...Try not to listen to it."],
+    // nearly words
+    ["[nearly, !known] Rae: It's like it's trying to TALK.", "Boss: It's an Ant, Rae. They don't talk."], ["[nearly, known] Rae: It's like it's trying to TALK.", "Boss: ...I know. Don't stop."],
+    "[nearly] Freddie: This will sound absurd, but I think it's trying to say something.", "[nearly] Beatrix: It's almost as though it's trying to speak, isn't it?",
+    ["[nearly, !known] Doug: Is it talking? It's not talking. Is it?", "Boss: No. Eyes on it, Doug."], ["[nearly, known] Doug: Is it talking? It's not talking. Is it?", "Boss: ...Keep your head down, Doug."],
+    "[nearly] Robin: It's trying to say something. I can hear it trying.", "[nearly] Jensen: Did it just say something? That wasn't me. I swear that wasn't me.", "[nearly] Gregor: Um. I think it wants to tell us something.",
+    ["[nearly, !known] Willow: It's almost like it's trying to speak! They can't speak!", "Boss: Then write it down later."], ["[nearly, known] Willow: It's almost like it's trying to speak! They can't speak!", "Boss: I know, Willow. Don't stop."],
+    // that was a word
+    "[word] Rae: That was a WORD. Tell me that wasn't a word.", "[word] Freddie: That was very nearly English.", "[word] Beatrix: Oh, don't. It sounds almost like a person.", "[word] Doug: I don't like this. It sounds like somebody.",
+    "[word] Robin: It said a word. It said a WORD.", "[word] Jensen: I can do any voice there is. I couldn't do that one.", "[word] Gregor: Um. I don't think it's angry. I think it's frightened.", "[word] Willow: That was a vowel. Ants do NOT have vowels.",
+    "[word, !known] Boss: Don't listen to it. Finish it.", "[word, known] Boss: It's all right. It's nearly over.", ["[word, known] Boss: It's all right. It's nearly over.", "Robin: Who are you talking to?", "Boss: ...Nobody. Keep going."],
+    // it's saying it to them
+    "[to Rae, !noise] Rae: If you've got something to say to me, SAY it!", "[to Beatrix, !noise] Beatrix: I'm sorry, dear. I can't understand you.", "[to Doug, !noise] Doug: I don't know what you want! I'm sorry!", "[to Robin, !noise] Robin: It's talking to me. Why is it talking to ME?",
+    "[to Jensen, !noise] Jensen: I don't speak Ant.", "[to Gregor, !noise] Gregor: Um. Hello.", "[to Willow, !noise] Willow: Say that again! No. Don't say that again.",
+    // it can't find somebody
+    "[where] Boss: Stay hidden, {who}. Don't answer it.", "[where, !to Rae] Rae: Is it calling for {who}?", "[where, !to Freddie] Freddie: Did it just ask where {who} was?", "[where, !to Doug] Doug: Did it just say 'where'?", "[where, !to Robin] Robin: It's looking for {who}. It sounds like it's asking.",
+    "[where, !to Jensen] Jensen: Nobody answer that.", "[where, !to Willow] Willow: That sounded like a question!", "[where, to Beatrix] Beatrix: I very nearly answered it.", "[where, to Gregor] Gregor: I nearly said 'here'.", "[where, to Jensen] Jensen: I'm not in.", "[where, to Robin] Robin: Do NOT tell it where I am.",
+    // it's stuck, and it doesn't like it
+    "[stuck] Rae: Stop making that NOISE!", "[stuck] Freddie: I do wish it wouldn't do that.", "[stuck] Beatrix: Oh, that's a horrible sound. Quickly, everybody.", "[stuck] Doug: It sounds like it's hurting.", "[stuck] Robin: Make it stop. Please make it stop.", "[stuck] Jensen: That's not funny. Even I don't think that's funny.",
+    ["[stuck, !known] Gregor: Um. It sounds like it's asking us to stop.", "Boss: They don't ask, Gregor."], ["[stuck, known] Gregor: Um. It sounds like it's asking us to stop.", "Boss: ...Keep going, Gregor."], "[stuck] Willow: That sounded like 'no'. It can't have been.", "[stuck, !known] Boss: Ignore it. It's only noise.", "[stuck, known] Boss: Be quick. Please.",
+    // the one it only makes at Freddie
+    "[ff, !known] Freddie: It made a noise at me. Only at me.", "[ff] Freddie: I could have sworn it was about to say- No. Never mind.", ["[ff, !known] Robin: It doesn't make that noise at anybody else, Freddie.", "Freddie: How flattering."], ["[ff, known] Freddie: Why does it only make that noise at me?", "Boss: ...Keep your head down, Freddie."], ["[ff, known] Rae: Why's it like that with YOU?", "Freddie: I haven't the faintest idea.", "Boss: Stay back from it, Freddie. Please."],
+  ],
+  // it's down, and the last thing it does is say something
+  moth_dead: ["Boss: It's down. Stay back from it. ...It's down.", "[known] Boss: That's it. It's over. ...I'm so sorry.", "[known] Boss: You can stop now. It's all right. You can stop.",
+    ["[!known] Rae: What did it say? It SAID something.", "Boss: It's down. Come away from it, Rae."], ["[!known] Freddie: I could swear it spoke.", "Boss: It's down. That's what matters."], ["[!known] Beatrix: It said something, dear. Just then.", "Boss: Come away from it, all of you."], ["[!known] Doug: It said something. Right at the end.", "Boss: It's down, Doug. Come away."],
+    ["[!known] Robin: ...Did it just say 'home'?", "Boss: It's down. Come away from it, Robin."], ["[!known] Jensen: That wasn't me. That was... that was IT.", "Boss: It's down. Stay back from it."], ["[!known] Gregor: Um. I think it said 'home'.", "Boss: It's over, Gregor. Come away."], ["[!known] Willow: That was a word. That was definitely a word.", "Boss: It's down. Nobody touch it."],
+    ["[known] Robin: ...Did it just say 'home'?", "Boss: ...Yes. I think it did."], ["[known] Gregor: Um. I think it said 'home'.", "Boss: I know. Come away, Gregor."], ["[known] Beatrix: It said something, dear. Just then.", "Boss: I know. I heard it, too."], ["[known] Freddie: I could swear it spoke.", "Boss: ...Come away from it, Freddie."]],
   civ_dead: ["Boss: We lost one. Keep moving.", "Boss: Civilian down. That one's on me. Keep going.", "Doug: They were right there. They were right THERE.", "Beatrix: Oh, no. Oh, I'm so sorry.", "Rae: They were just trying to get HOME!", "Gregor: I was too slow.", "Robin: ...I saw them. I saw them and I didn't say."],
   genny_dead: ["Boss: The generator's gone. We can't hold this. Get back to the van."], too_few: ["Boss: There's nobody left to reach. Come home."],
   bolt: ["Boss: Rae. Rae, wait for the others. RAE!", ["Freddie: Rabbit's running. Of course she is."], "Boss: RAE!", ["Robin: And she's off.", "Boss: RAE!"], ["Doug: Wait for me! ...She never waits for me."], ["Gregor: Rae! Rae, not on your own!"]],
@@ -412,3 +446,14 @@ export const CHATTER = {
 
 // he, him, his
 export const WORDS = { Rae: ['she', 'her', 'her'], Freddie: ['he', 'him', 'his'], Beatrix: ['she', 'her', 'her'], Doug: ['he', 'him', 'his'], Robin: ['she', 'her', 'her'], Jensen: ['he', 'him', 'his'], Gregor: ['he', 'him', 'his'], Willow: ['she', 'her', 'her'] };
+
+// What the Moth murmurs, over its own head. It gets nearer to a word the more it's hurt. What anybody makes of it is `murmur` and `moth_dead`, further up. George wants it vague: nobody should be able to guess who it is from this.
+export const MURMUR = {
+  noise: ['...hhhhh...', '...mmm... mmmh...', '...hhh... nnn...', '...sss... hhh...'],
+  nearly: ['...hhh... ohhh... mm...', '...ohh... mmm...', '...kkh... ohh... ll...', '...lll... eeese...', '...hhh... elll...'],
+  word: ['...hhh... ome...', '...c... cold...', '...d... dark...', '...pl... ease...'],
+  where: ['...whh... ere...', '...w... where...'],
+  stuck: ['...nnn... no...', '...hhh... urt...'],
+  ff: ['...ff... fff...', '...fff... rrr...'],
+  last: ['...h... home...'],
+};
