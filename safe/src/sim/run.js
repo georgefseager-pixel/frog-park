@@ -1,5 +1,5 @@
 // A run: nights of calls with a boss at the end of each lot, a map of the city, and whoever is still alive. State is one plain object, saved after every step.
-import { DISTRICTS, MISSIONS, REWARDS, LIGHTS } from '../data/districts.js'; import { PHASES } from '../data/phases.js';
+import { PLACES } from '../data/places.js'; import { DISTRICTS, MISSIONS, REWARDS, LIGHTS } from '../data/districts.js'; import { PHASES } from '../data/phases.js';
 import { KIT, PLAIN, RARE, WOUNDS, rankOf } from '../data/kit.js'; import { HOUSE } from '../data/house.js'; import { open, away, bondMods, bondPowers } from './house.js';
 import { SQUAD } from '../data/units.js'; import { WORDS } from '../data/chatter.js';
 import { WEAPONS } from '../data/weapons.js';
@@ -47,6 +47,8 @@ export class Run {
     s.offers = [0, 1, 2].map(n => ({ seed: r.n(1e9) + 1, kind: kinds[n], district: places[n], night: s.night, threat: threats[n], dark: 0, reward: wants[n], ...(wants[n] === 'recruit' && { kind: 'join', who: s.waiting[0] }) })); if (flare) s.called = s.night;
     // somewhere that has gone dark can always be turned back on
     const out = Object.keys(DISTRICTS).filter(d => s.lights[d] <= 0 && !s.offers.some(o => o.district === d)); if (out.length && r() < 0.6) { const o = s.offers.find(o => o.kind === 'relight') || s.offers.filter(o => o.kind !== 'join').at(-1); o.kind = 'relight'; o.district = r.of(out); const seen = new Set(); for (const q of s.offers) { if (seen.has(q.kind)) q.kind = kinds.find(k => !s.offers.some(o => o.kind === k)); seen.add(q.kind); } }
+    // and most of them aren't on a street at all. Never the same sort of place twice in a night, or anywhere you've just been
+    for (const o of s.offers) { const near = Object.keys(PLACES).filter(p => PLACES[p].in[o.district] && !s.offers.some(q => q.place === p) && !(s.been || []).slice(-3).includes(p)), w = near.map(p => PLACES[p].in[o.district]); if (!near.length || r() > T.elsewhere) continue; let k = r() * w.reduce((a, b) => a + b, 0), n = 0; while ((k -= w[n]) > 0) n++; o.place = near[n]; }
   }
   choose(n) { const s = this.s; if (s.stage !== 'map' || !s.offers[n]) return false; s.job = s.offers[n]; s.stage = 'ready'; const fit = [...this.alive].sort((a, b) => a.wounds.length - b.wounds.length); s.going = fit.slice(0, T.roster).map(p => p.kind); return true; }
   back() { if (this.s.stage === 'ready') { this.s.stage = 'map'; this.s.job = null; } }
@@ -59,7 +61,7 @@ export class Run {
   level() { return makeLevel(this.s.job); }
   // everybody starts a fight with all their health: only injuries last from one to the next
   fighters() { return this.s.going.map(k => { const p = this.who(k); return { kind: k, mod: this.mods(p), extra: [...p.kit.map(i => KIT[i].power).filter(Boolean), ...bondPowers(p)] }; }); }
-  start() { this.s.stage = 'fight'; return Fight.begin(this.level(), this.s.job.seed ^ 0x5bd1e995, this.fighters(), { known: this.s.house?.known }); }
+  start() { this.s.stage = 'fight'; (this.s.been ||= []).push(this.s.job.place || 'street'); return Fight.begin(this.level(), this.s.job.seed ^ 0x5bd1e995, this.fighters(), { known: this.s.house?.known }); }
 
   // ---- afterwards ----
   finish(F) {

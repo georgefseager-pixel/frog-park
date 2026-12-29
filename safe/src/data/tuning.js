@@ -41,6 +41,7 @@ export const T = {
   // ---- the run ----
   roster: 4,            // people at the start
   carry: 2,             // things one person can carry
+  elsewhere: 0.7,       // how many jobs are somewhere that isn't a street: data/places.js
   flareOdds: 0.3,       // how likely one of the others is to call for help on a night
   flareGap: 3,          // nights after one call before there can be another, unless there are less than four of you
   budget: [13, 3],    // moths on a street: first number, plus the second for each night

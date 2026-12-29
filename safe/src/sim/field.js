@@ -3,7 +3,7 @@
 import { T } from '../data/tuning.js';
 
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];   // north, east, south, west
-export const WALL = { wall: 9, brick: 1.6, window: 0.7, rail: 0.7, parapet: 0.7 };
+export const WALL = { wall: 9, brick: 1.6, window: 0.7, rail: 0.7, parapet: 0.7, stage: 1.2 };   // stage: the rail round something raised
 const LOW = 0.5, HIGH = 1.15;
 
 export class Field {
@@ -26,16 +26,16 @@ export class Field {
 
   // height of the wall on the d side of a tile
   wall(x, z, d) {
-    if (d === 0) return z > 0 ? this.f.south[this.i(x, z - 1)] : 9;
+    const rim = this.level.rim ?? 9; if (d === 0) return z > 0 ? this.f.south[this.i(x, z - 1)] : rim; if (d === 1 && x === this.w - 1 || d === 2 && z === this.h - 1) return rim;
     if (d === 1) return this.f.east[this.i(x, z)];
     if (d === 2) return this.f.south[this.i(x, z)];
-    return x > 0 ? this.f.east[this.i(x - 1, z)] : 9;
+    return x > 0 ? this.f.east[this.i(x - 1, z)] : rim;
   }
 
   // how high the shelter on the d side of a tile is, measured from where you stand
   shelter(x, z, d) {
     const [dx, dz] = DIRS[d], base = Math.max(0, this.standAt(x, z)), nx = x + dx, nz = z + dz;
-    const w = this.wall(x, z, d), b = this.inside(nx, nz) ? this.f.block[this.i(nx, nz)] : 9;
+    const w = this.wall(x, z, d), b = this.inside(nx, nz) ? this.f.block[this.i(nx, nz)] : this.level.rim ?? 9;
     return Math.max(w, b) - base;
   }
   // 0 none, 1 low, 2 high, for each side

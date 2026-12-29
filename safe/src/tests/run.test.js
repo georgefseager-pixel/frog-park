@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { makeLevel, budgetFor } from '../sim/mapgen.js'; import { Run, rankOf } from '../sim/run.js'; import { Fight, def, dist, moveOf, ammoOf } from '../sim/fight.js'; import { Field } from '../sim/field.js';
-import { DISTRICTS, MISSIONS, LIGHTS } from '../data/districts.js'; import { BLOCKS, KINDS } from '../data/blocks.js'; import { KIT, WOUNDS } from '../data/kit.js'; import { SQUAD, MOTHS } from '../data/units.js'; import { POWERS } from '../data/powers.js'; import { WEAPONS } from '../data/weapons.js'; import { T } from '../data/tuning.js'; import { LONG } from '../data/phases.js';
+import { DISTRICTS, MISSIONS, LIGHTS } from '../data/districts.js'; import { BLOCKS, KINDS } from '../data/blocks.js'; import { KIT, WOUNDS } from '../data/kit.js'; import { SQUAD, MOTHS } from '../data/units.js'; import { POWERS } from '../data/powers.js'; import { WEAPONS } from '../data/weapons.js'; import { T } from '../data/tuning.js'; import { PLACES as ELSE, whereabouts } from '../data/places.js'; import { LONG } from '../data/phases.js';
 import { playRun, playFight, finishFight } from '../tools/bot.mjs';
 
 const KINDS5 = Object.keys(MISSIONS), PLACES = Object.keys(DISTRICTS), job = (seed, kind, o = {}) => ({ ...(kind === 'join' && { who: 'rabbit' }), seed, kind, district: PLACES[seed % 6], night: 1 + seed % 9, threat: 1 + seed % 3, dark: seed % 4, ...o });
@@ -20,6 +20,26 @@ test('a thousand streets: nothing blocked, nothing overlapping, everybody reacha
     if (kind === 'relight') assert.equal(L.boxes.length, 3); if (kind === 'rescue') assert.ok(L.civilians.length >= 5); if (kind === 'last') assert.equal(L.nests.length, 3); assert.equal(!!L.lair, kind === 'beast'); assert.equal(!!L.far, kind === 'join'); if (L.far) { assert.ok(L.far[1] < 6 && Math.max(...F.covers(...L.far)) > 0, say); assert.ok(L.pods.every(p => p.at[0].every(q => Math.hypot(q[0] - L.far[0], q[1] - L.far[1]) > 2)), say); } assert.ok(budgetFor(J) > 5);
   }
 });
+// ---- everywhere that isn't a street ----
+test('every piece of every place is the right shape and only uses things that exist', () => {
+  for (const [name, P] of Object.entries(ELSE)) { for (const d in P.in) assert.ok(DISTRICTS[d] && P.names[d]?.length, `${name}: ${d}`); for (const [k, b] of Object.entries(P.pieces)) {
+    const id = `${name} ${k}`; assert.equal(b.ground.length, 8, id); for (const r of b.ground) assert.equal(r.length, 20, id); const cells = new Set();
+    for (const p of [...b.props, ...(b.maybe || [])]) { for (const q of [p[0]].flat()) assert.ok(KINDS[q], `${id}: ${q}`); assert.ok(p[1] + p[3] <= 20 && p[2] + p[4] <= 8, `${id}: ${p}`); for (let z = p[2]; z < p[2] + p[4]; z++) for (let x = p[1]; x < p[1] + p[3]; x++) { assert.ok(!'#w'.includes(b.ground[z][x]), `${id}: ${p} is in something`); assert.ok(!cells.has(x + ',' + z), `${id}: ${p} overlaps`); cells.add(x + ',' + z); } }
+    for (const [x, z] of [...(b.civ || []), ...(b.box || []), ...(b.hole || [])]) assert.ok(!'#w'.includes(b.ground[z][x]), `${id}: ${x},${z}`);
+  } }
+});
+test('every place, for every job it can have: nothing blocked, everybody reachable, nothing waiting in sight of the van', () => {
+  for (const [name, P] of Object.entries(ELSE)) { const looks = new Set(); for (const kind of ['clutch', 'rescue', 'hold', 'relight', 'join']) for (let s = 1; s <= 24; s++) {
+    const J = job(s * 53, kind, { place: name, district: Object.keys(P.in)[s % Object.keys(P.in).length] }), L = makeLevel(J), F = new Field(L), r = F.reach(...L.start[0], 200), say = `${name} ${kind} ${s * 53}`; looks.add(JSON.stringify(L.props)); assert.equal(L.ground.length, 28, say); assert.ok(P.names[J.district].includes(L.name)); assert.ok(P.weather.includes(L.weather), say); assert.ok(L.edges.length >= 3, say + ': few ways in');
+    const who = [...L.start, ...L.pods.flatMap(p => p.at[0]), ...L.civilians, ...L.boxes, ...L.nests, ...(L.genny ? [L.genny] : []), ...(L.far ? [L.far] : [])]; assert.equal(new Set(who.map(String)).size, who.length, say + ': two in one place'); for (const p of [...who, L.exit, ...L.edges]) { assert.equal(F.standAt(...p), 0, `${say}: ${p} is blocked`); assert.ok(r.cost.has(F.i(...p)), `${say}: ${p} can't be reached`); }
+    for (const p of L.pods) for (const q of p.at[0]) for (const a of L.start) assert.ok(!F.sees(...a, ...q), say + ': in sight of the van'); if (kind === 'relight') assert.equal(L.boxes.length, 3); if (kind === 'rescue') assert.ok(L.civilians.length >= 5); assert.equal(!!L.far, kind === 'join'); assert.equal(!!L.genny, kind === 'hold');
+  } assert.ok(looks.size > 60, `${name}: only ${looks.size} different ones`); }
+});
+test('a run goes to all sorts of places, never twice the same in a night or straight after, and a boss is always on a street', () => {
+  const seen = {}; let n = 0; for (let s = 1; s <= 60; s++) { const R = Run.begin(s * 7), been = []; for (let k = 0; k < 10; k++) { const O = R.s.offers, W = O.map(o => o.place).filter(Boolean); assert.equal(new Set(W).size, W.length); for (const o of O) { n++; seen[o.place || 'street'] = (seen[o.place || 'street'] || 0) + 1; if (o.place) { assert.ok(!R.boss, 'a boss'); assert.ok(ELSE[o.place].in[o.district], `${o.place} in ${o.district}`); assert.ok(!been.slice(-3).includes(o.place), 'been there'); } } R.s.job = O[k % O.length]; been.push(R.s.job.place || 'street'); R.start(); R.s.job = null; R.s.night = 2 + k % 4; R.dawn(); } }
+  for (const k of [...Object.keys(ELSE), 'street']) assert.ok(seen[k] > n * 0.04, `${k}: ${seen[k]} of ${n}`); assert.ok(seen.street < n * 0.5, `street: ${seen.street} of ${n}`);
+});
+test('where it was, in words', () => { const t = 'We lost {who} on {street}.'; assert.equal(whereabouts(t, 'Station Approach'), 'We lost {who} on Station Approach.'); assert.equal(whereabouts(t, 'The Mercer Arcade'), 'We lost {who} in the Mercer Arcade.'); assert.equal(whereabouts(t, 'Cinder Row Station'), 'We lost {who} at Cinder Row Station.'); assert.equal(whereabouts(t, 'the street'), 'We lost {who} on the street.'); });
 test('the same job always makes the same street, and different ones differ', () => { assert.deepEqual(makeLevel(job(5, 'hold')), makeLevel(job(5, 'hold'))); const all = new Set(); for (let s = 1; s <= 40; s++) all.add(makeLevel(job(s, 'clutch')).ground.join() + JSON.stringify(makeLevel(job(s, 'clutch')).props)); assert.equal(all.size, 40); });
 
 // ---- the jobs ----

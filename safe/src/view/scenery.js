@@ -14,12 +14,13 @@ const SHOPS = ['LAUNDERETTE', 'FISH BAR', 'RECORDS', 'CHEMIST', 'BAKERY', 'TAILO
 const NEON = [['OPEN LATE', '#ff5f9f'], ['24 HOURS', '#7dffb0'], ['HOT FOOD', '#ff9d4a'], ['ROOMS', '#58c8ff'], ['BAR', '#ff4d5e']], PAINT = ['#2d6b56', '#7a2f55', '#3f5f8f', '#4a4f77', '#8a5a2c', '#6b2f3a', '#2f5f6b', '#6b3f2f'];
 const CORNER = { bellwether: 'BELLWETHER NEWS', docks: 'QUAYSIDE STORES', lanes: 'THE LANES MINIMART', linden: 'PARK GATE STORES', cinder: 'CINDER ROW STORES', gallows: 'HILL TOP STORES' };
 
-export function scenery(L) {
+// o, from view/places.js: lamp (how its lights differ), shine (what else gives off light: [colour, how far, how strong])
+export function scenery(L, o = {}) {
   const place = LOOK[L.job.district], R = rng(L.job.seed + 3), pick = a => a[Math.floor(R() * a.length)], dark = L.dark, D = { lamps: [], pools: [], spots: [], beacons: [], cones: [], glows: [], shopSign: CORNER[L.job.district] };
   const row = z => L.ground[Math.max(0, Math.min(L.h - 1, z))], street = z => row(z).slice(5, 15) === 'prrrrrrrrp', lead = (z, s) => { const r = s < 0 ? row(z) : [...row(z)].reverse().join(''); let n = 0; while (r[n] === '#') n++; return n; };
   // street lights. On a dark street they are there, but off until somebody finds the fuse box
-  L.lamps.forEach(([x, z]) => { const l = { x, z, r: 6.2, c: place.lamp, k: 1, off: dark }; if (dark) l.later = Math.min(2, Math.floor(z / 8)); D.lamps.push(l); if (!dark) { D.pools.push(l); D.spots.push({ ...l, r: 0.55 }); } });
-  D.lampsIn = n => D.lamps.filter(l => l.later === n).map(l => ({ x: l.x, z: l.z, r: 6.2, c: l.c, k: 1, spot: 0.55 }));
+  const one = { r: 6.2, c: place.lamp, k: 1, ...o.lamp }; L.lamps.forEach(([x, z]) => { const l = { x, z, ...one, ...(z >= 24 && { r: 6.2, c: place.lamp, k: 1 }), off: dark || (o.dead && z < 24 && R() < o.dead) }; if (dark) l.later = Math.min(2, Math.floor(z / 8)); D.lamps.push(l); if (!l.off) { D.pools.push(l); D.spots.push({ ...l, r: 0.55 }); } });
+  D.lampsIn = n => D.lamps.filter(l => l.later === n).map(l => ({ x: l.x, z: l.z, r: l.r, c: l.c, k: l.k, spot: 0.55 }));
   const pool = (x, z, r, c, k) => D.pools.push({ x, z, r, c, k }), spot = (x, z, r, c, k, sy) => D.spots.push({ x, z, r, c, k, sy }), halo = (x, y, z, c, s, k, o) => D.glows.push({ p: [x, y, z], c, s, k, ...o });
   pool(12, 23.4, 3.8, '#dfeaff', 0.75); pool(12.5, 21.6, 2.6, '#dfeaff', 0.5); spot(12, 24.6, 0.6, '#dfeaff', 0.8);   // the van's headlights
   if (L.shop && !dark) { const x = L.shop.flip ? L.shop.x : L.shop.x + L.shop.w, s = L.shop.flip ? -1 : 1, z = L.shop.z + L.shop.d / 2; pool(x - s * 2.4, z, 4.4, '#bff0ff', 0.62); pool(x + s * 0.8, z, 3.6, '#aee8ff', 0.6); spot(x + s * 0.1, z, 0.8, '#aee8ff', 0.9, 3); }
@@ -28,6 +29,7 @@ export function scenery(L) {
   for (const [x, z] of L.fires) { pool(x, z, 4.2, '#ff7a3c', 0.65); spot(x, z, 0.7, '#ff7a3c', 0.8); halo(x, 2, z, '#ff7a3c', 4, 0.4, { breathe: 1 }); }
   if (!dark) for (const [x, z, c] of L.glows) { pool(x, z, 4.4, c, 0.7); spot(x, z, 0.8, c, 0.8); }
   for (const p of L.props) { const x = p.x + p.w / 2, z = p.z + p.d / 2; if (p.kind === 'phonebox') { pool(x, z, 2.4, '#ff8a70', 0.5); spot(x, z, 0.5, '#ff8a70', 0.8); halo(x, 1.3, z, '#ff8a5a', 2.4, 0.25); } if (p.kind === 'police' && !dark) pool(x, z + (p.d > p.w ? -2 : 0), 2.4, '#cfe0ff', 0.45); if (p.kind === 'shelter' || p.kind === 'stall' || p.kind === 'pump') { if (!dark) pool(x, z + 0.5, 2.2, p.kind === 'stall' ? '#ffd9a0' : '#e8f4ff', 0.4); } if (p.kind === 'cab') pool(x + 1.6, z, 2.2, '#ffca7a', 0.35); }
+  if (o.shine && !dark) for (const p of L.props) { const s = o.shine[p.kind], x = p.x + p.w / 2, z = p.z + p.d / 2; if (!s) continue; pool(x, z, s[1], s[0], s[2]); spot(x, z, 0.5, s[0], 0.7); if (s[3]) halo(x, s[3], z, s[0], s[1] * 0.9, 0.2); }
   if (street(22) && street(23)) D.beacons = [[5.8, 22.8], [14.2, 25.1]];
   for (let n = 0; n < 5; n++) { const x = 5.5 + R() * 9, z = 2 + R() * 22; if ('pry'.includes(row(Math.floor(z))[Math.floor(x)]) && !L.props.some(p => x > p.x - 0.4 && x < p.x + p.w + 0.4 && z > p.z - 0.4 && z < p.z + p.d + 0.4)) D.cones.push([x, z]); }
 
@@ -42,14 +44,16 @@ export function scenery(L) {
   };
 
   // houses wherever the map is built up, and something behind the places where it isn't
+  D.pool = pool; D.spot = spot; D.halo = halo; D.pick = pick; D.R = R;
   D.houses = put => {
+    const top = L.place ? 24 : -6;   // anywhere else, only what's either side of the van
     const names = [...SHOPS].sort(() => R() - 0.5), home = (w, d, x, z, face, back) => {
       const seed = 1 + Math.floor(R() * 9999), shop = !back && w >= 3 && R() < place.shops, lit = !dark && R() < 0.55, neon = shop && lit && R() < 0.45 ? pick(NEON) : null, o = { w, d, floors: place.tall[0] + Math.floor(R() * (place.tall[1] - place.tall[0] + 1)), seed, wall: pick(place.brick), flat: R() < place.flat, ground: back ? 'plain' : shop ? 'shop' : w >= 2.4 ? 'door' : 'plain', color: pick(PAINT), lit, dark, awning: R() < 0.4 };
       if (shop) { o.sign = names.pop() || 'STORES'; o.glow = dark ? 0.04 : 0.3; } if (neon) [o.neon, o.neonC] = neon; put(o, x, z, face);
       if (shop && lit) { const dx = [0, 1, 0, -1][face], dz = [1, 0, -1, 0][face], c = neon ? neon[1] : '#ffb878'; pool(x + dx * 0.7, z + dz * 0.7, 2.8, c, 0.5); spot(x + dx * 0.15, z + dz * 0.15, 0.8, c, 0.8, dx ? 1.5 : 1); }
     };
     for (const s of [-1, 1]) {
-      const face = s < 0 ? 1 : 3, X = w => s < 0 ? w : L.w - w; let z = -6;
+      const face = s < 0 ? 1 : 3, X = w => s < 0 ? w : L.w - w; let z = top;
       while (z < 32) {
         const w = z < 0 || z >= 28 ? 4 : lead(z, s), k = z < 0 || z >= 28 ? '#' : s < 0 ? row(z)[0] : row(z)[19]; let e = z + 1; while (e < 32 && (e < 0 || e >= 28 ? 4 : lead(e, s)) === w && (e < 0) === (z < 0) && (e >= 28) === (z >= 28) && (w || (s < 0 ? row(e)[0] : row(e)[19]) === k)) e++;
         if (w) { let a = z; while (a < e - 0.1) { let len = Math.min(e - a, 3.4 + R() * 1.8); if (e - a - len < 2.6) len = e - a > 6 ? (e - a) / 2 : e - a; home(len, Math.max(3, w + 0.4), X(w), a + len / 2, face); a += len; } }
@@ -59,7 +63,7 @@ export function scenery(L) {
       }
       for (const [a, b] of L.cross) { const x = s < 0 ? -3.1 : L.w + 3.1; home(6, 5, x, a - 1, 0); home(6, 5, x, b + 1, 2); }
     }
-    home(5, 4, 7, -6.2, 0); home(5.2, 4, 12.2, -6.2, 0); home(4, 4, 17, -6.2, 0); home(4, 4, 2.4, -6.2, 0);
+    if (L.place) return; home(5, 4, 7, -6.2, 0); home(5.2, 4, 12.2, -6.2, 0); home(4, 4, 17, -6.2, 0); home(4, 4, 2.4, -6.2, 0);
   };
   D.extra = () => {
     const b = new Build(); for (const s of [-1, 1]) for (let z = 0; z < 28; z++) { const k = s < 0 ? row(z)[0] : row(z)[19], X = s < 0 ? -1 : 1, x0 = s < 0 ? 0 : L.w; if (k === 'g') { for (let j = 0; j < 2; j++) if (R() < 0.45) { tree(b, x0 + X * (1.2 + j * 2.4 + R()), z + R(), R, 0.9 + R() * 0.5); } b.base.identity(); b.add(rock(0.45), pick(['#2b4a3c', '#33573f']), { p: [x0 + X * 0.45, 0.32, z + 0.5], r: [R() * 3, R() * 3, 0], s: [1, 0.9, 1.2] }); } if (k === 'w' && R() < 0.4) { b.base.identity(); b.add(box(1.6, 0.3, 0.7, 0.1), '#3a2c34', { p: [x0 + X * 3, 0.1, z + 0.5], r: [0, R() * 0.6, 0] }); } }

@@ -1,13 +1,13 @@
 // Does anybody shoot through things? Goes through a lot of streets, stands everybody in places the rules let them shoot from, and checks the line that would be drawn against the real shapes in the street.
 // node tools/aim.mjs [streets a page] [first seed] [pictures' folder]     says how many have no clear line, what's in the way, and how long working it out takes
-import { told } from './told.mjs'; import { createServer } from 'node:http'; import { readFileSync, existsSync } from 'node:fs'; import { createRequire } from 'node:module';
+import { told } from './told.mjs'; import { where } from './where.mjs'; import { createServer } from 'node:http'; import { readFileSync, existsSync } from 'node:fs'; import { createRequire } from 'node:module';
 const { chromium } = createRequire('/')('playwright'), root = new URL('../../', import.meta.url).pathname, n = +(process.argv[2] || 4), first = +(process.argv[3] || 1), type = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2', svg: 'image/svg+xml' };
 const srv = createServer((q, r) => { let p = q.url.split('?')[0]; if (p === '/') p = '/index.html'; if (!existsSync(root + p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': type[p.split('.').pop()] || 'application/octet-stream' }); r.end(readFileSync(root + p)); }).listen(0); await new Promise(ok => srv.once('listening', ok));
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), PAGES = 2, all = { shots: 0, before: 0, bad: 0, moved: 0, both: 0, ms: [], why: {}, list: [] }; let bad = 0;
 await Promise.all(Array.from({ length: PAGES }, async (_, k) => {
   const p = await (await b.newContext({ viewport: { width: 320, height: 460 } })).newPage(); p.on('pageerror', e => { bad++; console.log('ERROR', e.message, e.stack?.split('\n').slice(1, 3).join(' ').slice(0, 300)); }); await p.addInitScript(told); await p.goto(`http://localhost:${srv.address().port}/?seed=1`); await p.waitForSelector('[data-go=new]', { timeout: 60000 });
   for (let i = 0; i < n; i++) {
-    const seed = first + k * n + i, places = ['docks', 'lanes', 'linden', 'cinder', 'gallows', 'bellwether'], kinds = ['clutch', 'rescue', 'hold', 'relight', 'last'], job = { seed: seed * 7919 + 1, kind: kinds[seed % 5], district: places[seed % 6], night: 5, threat: 2, dark: 0, reward: 'kit' };
+    const seed = first + k * n + i, places = ['docks', 'lanes', 'linden', 'cinder', 'gallows', 'bellwether'], kinds = ['clutch', 'rescue', 'hold', 'relight', 'last'], job = where({ seed: seed * 7919 + 1, kind: kinds[seed % 5], district: places[seed % 6], night: 5, threat: 2, dark: 0, reward: 'kit' }, seed);
     await p.evaluate(([s, job]) => window.deploy(s, undefined, job), [seed, job]); await p.waitForTimeout(150);
     const r = await p.evaluate(seed => {
       const G = window.game, F = G.F, P = G.play, f = F.field, L = P.lens, out = { shots: 0, before: 0, bad: 0, moved: 0, both: 0, ms: [], why: {}, list: [] }; let s = seed * 9301 + 7; const R = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;

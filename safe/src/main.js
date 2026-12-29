@@ -135,7 +135,7 @@ async function undo() { const t = turns()[0]; R.s.undos--; saveRun(); t.rng = (t
 // ---- into the street ----
 let figures; const soon = secs => Promise.race([figures, new Promise(r => setTimeout(r, secs * 1000))]);   // the people. Nobody goes out until they've arrived, unless it's taking too long, and then they're made of blocks
 const cover = $('cover'), show = (a, b) => { cover.querySelector('b').textContent = a; $('note').textContent = b; cover.classList.remove('off'); return new Promise(r => setTimeout(r, 60)); };
-function build(L) { if (stage.level === L) return; city = buildCity(L); stage.setLevel(L, city); }
+function build(L) { if (stage.level === L) return; city = buildCity(L); stage.setLevel(L, city); snd.weather(L.weather); }
 async function deploy(state, quick) {
   const L = R.level(), t = performance.now() - (quick ? 900 : 0); if (state?.v !== 3 || state.job?.seed !== R.s.job.seed) state = null; if (!state) { snd.siren(); localStorage.removeItem('safe/turns'); } await show(L.name, `${DISTRICTS[R.s.job.district].name}, night ${R.s.night}`); screens.close(); clear('done'); build(L); await Promise.all([soon(15), fetchNow(HEADS(undefined, me()), 6)]);
   const F = state ? new Fight(L, state) : R.start(); saveRun(); begin(F); await new Promise(r => setTimeout(r, Math.max(0, 1100 - (performance.now() - t)))); cover.classList.add('off');

@@ -1,12 +1,12 @@
 // The line somebody runs between tiles: does it start and finish where the rules say, keep out of everything on the way, and never lurch?
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { makeLevel, dice } from '../sim/mapgen.js'; import { Field, DIRS } from '../sim/field.js'; import { route, GAIT, SKID } from '../view/gait.js';
+import { makeLevel, dice } from '../sim/mapgen.js'; import { Field, DIRS } from '../sim/field.js'; import { PLACES } from '../data/places.js'; import { route, GAIT, SKID } from '../view/gait.js';
 
 const wrap = d => { d %= Math.PI * 2; return d > Math.PI ? d - Math.PI * 2 : d < -Math.PI ? d + Math.PI * 2 : d; };
 test('runs are smooth, and go round things', () => {
   let n = 0, shorter = 0, skids = 0, worst = 0, slow = 0; const ways = Object.values(SKID).map(s => s.far);
-  for (let seed = 1; seed <= 24; seed++) {
-    const level = makeLevel({ seed: seed * 31, kind: ['clutch', 'rescue', 'hold', 'relight', 'last'][seed % 5], district: ['docks', 'lanes', 'linden', 'cinder', 'gallows', 'bellwether'][seed % 6], night: 1 + seed % 9, threat: 2, dark: 0 }), F = new Field(level), r = dice(seed), y = (x, z) => Math.max(0, F.standAt(x, z)), free = []; for (let z = 0; z < F.h; z++) for (let x = 0; x < F.w; x++) if (F.standAt(x, z) >= 0) free.push([x, z]);
+  for (let seed = 1; seed <= 48; seed++) {
+    const elsewhere = seed > 24 && Object.keys(PLACES)[seed % 8], level = makeLevel({ seed: seed * 31, kind: ['clutch', 'rescue', 'hold', 'relight', 'last'][seed % 5], district: ['docks', 'lanes', 'linden', 'cinder', 'gallows', 'bellwether'][seed % 6], night: 1 + seed % 9, threat: 2, dark: 0, ...(elsewhere && { place: elsewhere, kind: ['clutch', 'rescue', 'hold', 'relight'][seed % 4], district: Object.keys(PLACES[elsewhere].in)[0] }) }), F = new Field(level), r = dice(seed), y = (x, z) => Math.max(0, F.standAt(x, z)), free = []; for (let z = 0; z < F.h; z++) for (let x = 0; x < F.w; x++) if (F.standAt(x, z) >= 0) free.push([x, z]);
     for (let k = 0; k < 24; k++) {
       const [x, z] = free[Math.floor(r() * free.length)], R = F.reach(x, z, 12, new Set(), { climbs: k % 5 === 0 }), to = [...R.cost.keys()][Math.floor(r() * R.cost.size)], P = R.path(to); if (P.length < 2) continue;
       const hop = P.slice(1).map(([a, b], i) => { const [c, d] = P[i]; return Math.abs(y(a, b) - y(c, d)) > 0.4 || (Math.abs(a - c) + Math.abs(b - d) === 1 && F.wall(c, d, DIRS.findIndex(q => q[0] === a - c && q[1] === b - d)) === 0.7); }), skid = k % 2 ? ways[k % 8] : 0, W = route(F, P, y, hop, new Set(), k % 7 ? GAIT.squad : GAIT.bolt, skid), old = P.slice(1).reduce((s, [a, b], i) => s + Math.hypot(a - P[i][0], b - P[i][1]), 0); n++; if (W.all < old - 0.05) shorter++; if (W.far) skids++; assert.ok(W.all <= old + 0.01, `longer: ${W.all} for ${old}`);

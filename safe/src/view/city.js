@@ -2,7 +2,7 @@
 // from shapes in code. Tiles are 1 unit; the middle of tile (x, z) is (x + 0.5, z + 0.5).
 import * as THREE from 'three';
 import { Build, box, cyl, ball, rock, pill, ring, slab, spin, board, rng, free } from './kit.js';
-import { MAT, U, toon } from './shade.js'; import { scenery, MORE } from './scenery.js';
+import { MAT, U, toon } from './shade.js'; import { scenery, MORE } from './scenery.js'; import { THINGS } from './things.js'; import { place } from './places.js';
 
 const X0 = -8, Z0 = -8, AW = 36, AD = 44;
 const INK = '#0b0d16', GLASS = '#1b2a44', LIT = '#ffcf87', COLD = '#a8e6ff';
@@ -36,12 +36,12 @@ const mix = (hex, k) => { const c = new THREE.Color(hex); return '#' + c.multipl
 
 // ---------- the ground ----------
 // what the ground is, on the map and carrying on past the edge of it
-const groundAt = level => (x, z) => { const cx = Math.max(0, Math.min(level.w - 1, x)), cz = Math.max(0, Math.min(level.h - 1, z)); let k = level.ground[cz][cx]; if (level.handmade) { if (k === '#') k = z < 7 ? 'p' : 'r'; if (z >= level.h && (x === 4 || x === 5 || x === 14 || x === 15)) k = 'p'; if (x < 0 && z !== 7 && z !== 8) k = 'p'; } else if (k === '#' || (k === 'i' && cx !== x)) k = 'p'; return k; };
+const groundAt = (level, D) => D?.at ? D.at : (x, z) => { const cx = Math.max(0, Math.min(level.w - 1, x)), cz = Math.max(0, Math.min(level.h - 1, z)); let k = level.ground[cz][cx]; if (level.handmade) { if (k === '#') k = z < 7 ? 'p' : 'r'; if (z >= level.h && (x === 4 || x === 5 || x === 14 || x === 15)) k = 'p'; if (x < 0 && z !== 7 && z !== 8) k = 'p'; } else if (k === '#' || (k === 'i' && cx !== x)) k = 'p'; return k; };
 function paintGround(level, scene) {
-  const S = 52, c = document.createElement('canvas'), W = level.w + 12, D = level.h + 14; c.width = W * S; c.height = D * S; const g = c.getContext('2d'), R = rng(7), OX = 6, OZ = 6, at = groundAt(level);
+  const S = 52, c = document.createElement('canvas'), W = level.w + 12, D = level.h + 14; c.width = W * S; c.height = D * S; const g = c.getContext('2d'), R = rng(7), OX = 6, OZ = 6, at = groundAt(level, scene);
   const col = { p: ['#6d7083', '#646779', '#757889'], r: ['#4b4e60', '#484b5e', '#4e5163'], y: ['#5a5560', '#46424f', '#4f4a55'], i: ['#c9c2ae', '#8f3f45'], g: ['#33483f', '#2d4038', '#3a5246'], w: ['#141c30', '#141c30', '#141c30'] };
   for (let z = -OZ; z < D - OZ; z++) for (let x = -OX; x < W - OX; x++) {
-    const k = at(x, z), px = (x + OX) * S, pz = (z + OZ) * S;
+    const k = at(x, z), px = (x + OX) * S, pz = (z + OZ) * S; if (k === 'v') { g.fillStyle = scene.void || '#0b0e1c'; g.fillRect(px, pz, S + 1, S + 1); continue; } if (scene.floor?.[k] && !(z >= 24 && scene.inside)) { scene.floor[k](g, px, pz, S, R, x, z); continue; }
     if (k === 'i') { for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { g.fillStyle = col.i[(a + b) % 2]; g.fillRect(px + a * S / 2, pz + b * S / 2, S / 2, S / 2); } continue; }
     g.fillStyle = k === 'p' ? '#50536a' : col[k][0]; g.fillRect(px, pz, S + 1, S + 1);
     if (k === 'w') continue; if (k === 'g') { for (let n = 0; n < 60; n++) { g.strokeStyle = R() < 0.5 ? 'rgba(120,160,120,.20)' : 'rgba(10,20,20,.28)'; g.lineWidth = 1 + R() * 1.5; const a = px + R() * S, b = pz + R() * S; g.beginPath(); g.moveTo(a, b); g.lineTo(a + (R() - 0.5) * 5, b - 3 - R() * 6); g.stroke(); } continue; }
@@ -54,13 +54,14 @@ function paintGround(level, scene) {
   g.restore();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.flipY = false; return { t, W, D, OX, OZ };
 }
-function wetMap(level) {
-  const at = groundAt(level);
+function wetMap(level, D) {
+  const at = groundAt(level, D);
   const px = 10, c = document.createElement('canvas'); c.width = AW * px; c.height = AD * px; const g = c.getContext('2d'), R = rng(21); g.fillStyle = '#404040'; g.fillRect(0, 0, c.width, c.height);
   const blob = (x, z, r, a) => { g.save(); g.translate((x - X0) * px, (z - Z0) * px); g.scale(1, 0.6 + R() * 0.8); const q = g.createRadialGradient(0, 0, 0, 0, 0, r * px); q.addColorStop(0, `rgba(255,255,255,${a})`); q.addColorStop(0.7, `rgba(255,255,255,${a * 0.5})`); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, r * px, 0, 7); g.fill(); g.restore(); };
-  for (let n = 0; n < 90; n++) { const x = R() * 32 - 6, z = R() * 38 - 4, road = level.ground[Math.floor(z)]?.[Math.floor(x)] === 'r'; blob(x, z, 0.5 + R() * (road ? 1.7 : 0.8), road ? 0.85 : 0.45); }
-  for (let z = 9; z < 30; z += 0.8) { blob(6.3, z, 0.5, 0.6); blob(13.7, z, 0.5, 0.6); }
-  for (let z = -6; z < 34; z++) for (let x = -6; x < 26; x++) { const k = at(x, z); if (k === 'i' || k === 'w' || k === 'g') { g.fillStyle = k === 'w' ? '#fff' : k === 'i' ? '#000' : 'rgba(0,0,0,.7)'; g.fillRect((x - X0) * px, (z - Z0) * px, px, px); } }
+  if (D.wet) for (let z = -6; z < 36; z++) for (let x = -6; x < 26; x++) { const v = Math.round((D.wet[at(x, z)] ?? (z >= 24 ? 0.25 : 0)) * 255); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect((x - X0) * px, (z - Z0) * px, px, px); }
+  for (let n = D.inside ? 70 : 0; n < (D.dry ? 0 : 90); n++) { const x = R() * 32 - 6, z = D.inside ? 24.6 + R() * 6 : R() * 38 - 4, road = level.ground[Math.floor(z)]?.[Math.floor(x)] === 'r'; blob(x, z, 0.5 + R() * (road ? 1.7 : 0.8), road ? 0.85 : 0.45); }
+  if (!D.wet) for (let z = 9; z < 30; z += 0.8) { blob(6.3, z, 0.5, 0.6); blob(13.7, z, 0.5, 0.6); }
+  if (!D.wet) for (let z = -6; z < 34; z++) for (let x = -6; x < 26; x++) { const k = at(x, z); if (k === 'i' || k === 'w' || k === 'g') { g.fillStyle = k === 'w' ? '#fff' : k === 'i' ? '#000' : 'rgba(0,0,0,.7)'; g.fillRect((x - X0) * px, (z - Z0) * px, px, px); } }
   const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t;
 }
 
@@ -158,7 +159,7 @@ export const PROPS = {
   silk(b, p) { const R = rng(p.x * 3 + p.z), tall = p.h > 1; for (let k = 0; k < 5 * p.w * p.d; k++) b.add(ball(0.26 + R() * 0.2, 9, 7), ['#cfc4dc', '#bfb2d0', '#ddd4e6'][k % 3], { p: [(R() - 0.5) * (p.w - 0.35), (tall ? 0.7 : 0.25) * R() + 0.2, (R() - 0.5) * (p.d - 0.35)], s: [1, 1.2 + R() * 0.7, 1], shade: 0.5 }); for (let k = 0; k < 4 * p.w * p.d; k++) b.add(ball(0.12, 7, 6), '#c77dff', { p: [(R() - 0.5) * (p.w - 0.3), 0.35 + R() * (tall ? 0.9 : 0.35), (R() - 0.5) * (p.d - 0.2)], glow: 0.55, noInk: true }); },
 };
 
-Object.assign(PROPS, MORE);
+Object.assign(PROPS, MORE, THINGS);
 
 const inkblot = g => (x, z, r, a) => { const q = g.createRadialGradient(x, z, 0, x, z, r); q.addColorStop(0, `rgba(6,5,12,${a})`); q.addColorStop(1, 'rgba(6,5,12,0)'); g.fillStyle = q; g.beginPath(); g.arc(x, z, r, 0, 7); g.fill(); };
 function drains(g, covers, gullies) {
@@ -209,26 +210,27 @@ const BELLWETHER = {
 };
 // ---------- putting it together ----------
 export function buildCity(level) {
-  const D = level.handmade ? BELLWETHER : scenery(level), g = new THREE.Group(), out = { group: g, props: [], houses: [], glows: [], tops: [] }; U.uGrid.value.set(level.w, level.h);
+  const D = level.handmade ? BELLWETHER : level.place ? place(level) : scenery(level), g = new THREE.Group(), out = { group: g, props: [], houses: [], glows: [], tops: [] }; U.uGrid.value.set(level.w, level.h);
   const LM = glowMap(D.pools, 12), SM = glowMap(D.spots, 12), more = out.lights = new Map(); out.lampsIn = D.lampsIn; U.uLight.value = LM; U.uSpots.value = SM;
   // light that comes and goes: flares, and lamps being switched back on. lit: [{ x, z, r, c, k, spot }]
-  out.light = (id, lit) => { if (lit) more.set(id, lit); else if (!more.delete(id)) return; const all = [...more.values()].flat(); glowMap([...D.pools, ...all], 12, LM); glowMap([...D.spots, ...all.filter(l => l.spot).map(l => ({ ...l, r: l.spot, k: 1 }))], 12, SM); }; const wet = U.uWet.value = wetMap(level);
-  const P = paintGround(level, D); MAT.ground = toon({ map: P.t, ground: true });
-  const pg = new THREE.PlaneGeometry(P.W, P.D); pg.rotateX(-Math.PI / 2); pg.translate(P.W / 2 - P.OX, 0, P.D / 2 - P.OZ); pg.setAttribute('glow', new THREE.Float32BufferAttribute([0, 0, 0, 0], 1)); const uv = pg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
+  out.light = (id, lit) => { if (lit) more.set(id, lit); else if (!more.delete(id)) return; const all = [...more.values()].flat(); glowMap([...D.pools, ...all], 12, LM); glowMap([...D.spots, ...all.filter(l => l.spot).map(l => ({ ...l, r: l.spot, k: 1 }))], 12, SM); }; const wet = U.uWet.value = wetMap(level, D); out.air = D.air;
+  const P = paintGround(level, D); MAT.ground = toon({ map: P.t, ground: true, gloss: D.gloss });
+  const pg = D.at ? D.lie(P, g) : new THREE.PlaneGeometry(P.W, P.D); if (!D.at) { pg.rotateX(-Math.PI / 2); pg.translate(P.W / 2 - P.OX, 0, P.D / 2 - P.OZ); pg.setAttribute('glow', new THREE.Float32BufferAttribute([0, 0, 0, 0], 1)); const uv = pg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); }
   const ground = new THREE.Mesh(pg, MAT.ground); ground.receiveShadow = true; g.add(ground);
-  const far = new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0b0e1c })); far.position.set(10, -0.03, 14); g.add(far);
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: D.void || 0x0b0e1c })); far.position.set(10, D.drop || -0.03, 14); g.add(far);
 
   // kerbs, street furniture that nobody can hide behind
   const s = new Build(), kerb = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; s.add(box(x0 === x1 ? 0.16 : L / n - 0.02, 0.1, x0 === x1 ? L / n - 0.02 : 0.16, 0.02), k % 2 ? '#8f92a4' : '#9a9daf', { p: [x0 + (x1 - x0) * t, 0.03, z0 + (z1 - z0) * t], noInk: true }); } };
-  if (level.handmade) { kerb(6, 9, 6, 34); kerb(14, 9, 14, 34); kerb(-6, 7, 26, 7); kerb(-6, 9, 6, 9); kerb(14, 9, 26, 9); } else { const at = groundAt(level), hard = k => k === 'p' || k === 'i'; for (let z = -6; z < 34; z++) for (let x = -6; x < 26; x++) { if (hard(at(x, z)) !== hard(at(x + 1, z))) kerb(x + 1, z, x + 1, z + 1); if (hard(at(x, z)) !== hard(at(x, z + 1))) kerb(x, z + 1, x + 1, z + 1); } }
+  if (D.edge) D.edge(s); else if (level.handmade) { kerb(6, 9, 6, 34); kerb(14, 9, 14, 34); kerb(-6, 7, 26, 7); kerb(-6, 9, 6, 9); kerb(14, 9, 26, 9); } else { const at = groundAt(level), hard = k => k === 'p' || k === 'i'; for (let z = -6; z < 34; z++) for (let x = -6; x < 26; x++) { if (hard(at(x, z)) !== hard(at(x + 1, z))) kerb(x + 1, z, x + 1, z + 1); if (hard(at(x, z)) !== hard(at(x, z + 1))) kerb(x, z + 1, x + 1, z + 1); } }
   for (const l of D.lamps) {
+    if (D.lamp && !(D.inside && l.z >= 24)) { const h = D.lamp(s, l); if (h && (!l.off || l.later !== undefined)) out.glows.push({ later: l.later, ...h }); continue; }
     const x = l.x, z = l.z, side = x < 10 ? 1 : -1, iron = '#262a3e'; s.add(cyl(0.13, 0.17, 0.4, 8), iron, { p: [x, 0.2, z] }); s.add(cyl(0.05, 0.075, 3.1, 8), iron, { p: [x, 1.75, z] }); s.add(ring(0.3, 0.035, 10, Math.PI / 2), iron, { p: [x + side * 0.3, 3.2, z], r: [0, side > 0 ? 0 : Math.PI, Math.PI / 2] }); s.add(cyl(0.07, 0.2, 0.18, 8), iron, { p: [x + side * 0.33, 3.45, z] }); s.add(ball(0.13, 10, 8), l.off ? '#3a3e55' : '#ffe2b0', { p: [x + side * 0.33, 3.32, z], glow: l.off ? 0 : 2, noInk: true });
     if (!l.off || l.later !== undefined) out.glows.push({ p: [x + side * 0.33, 3.3, z], c: l.c, s: 3.2, k: 0.75, later: l.later });
   }
   for (const [x, z] of D.beacons) { for (let k = 0; k < 6; k++) s.add(cyl(0.05, 0.05, 0.32, 8), k % 2 ? '#14151f' : '#e8e6ea', { p: [x, 0.16 + k * 0.32, z], shade: 0 }); s.add(ball(0.17, 12, 9), '#ffab2e', { p: [x, 2.08, z], glow: 1.3 }); out.glows.push({ p: [x, 2.08, z], c: '#ff9a2e', s: 1.3, k: 0.55, blink: 1 }); }
   // walls you can see over from above: the shop, and the yard
   const wallH = 1.5; for (const w of level.walls) {
-    const e = w.side === 'e', cx = e ? w.x + 1 : w.x + 0.5, cz = e ? w.z + 0.5 : w.z + 1; s.at(cx, 0, cz, e ? Math.PI / 2 : 0);
+    const e = w.side === 'e', cx = e ? w.x + 1 : w.x + 0.5, cz = e ? w.z + 0.5 : w.z + 1; s.at(cx, 0, cz, e ? Math.PI / 2 : 0); if (D.wall?.(s, w, wallH)) continue;
     if (w.kind === 'brick') { s.add(box(1.02, 1.5, 0.2, 0.02), '#7d4a4a', { p: [0, 0.75, 0], shade: 0.4 }); s.add(box(1.06, 0.09, 0.28, 0.02), '#a8a2aa', { p: [0, 1.53, 0] }); const R = rng(w.z * 9); for (let k = 0; k < 9; k++) for (const q of [-1, 1]) s.add(box(0.2, 0.08, 0.02, 0.005), R() < 0.5 ? '#935a58' : '#66393d', { p: [(R() - 0.5) * 0.8, 0.15 + R() * 1.2, q * 0.1], noInk: true, shade: 0 }); }
     else if (w.kind === 'rail') { for (let k = 0; k < 6; k++) { s.add(cyl(0.022, 0.022, 0.86, 6), '#1c2032', { p: [-0.42 + k * 0.17, 0.43, 0], noInk: true }); s.add(ball(0.035, 6, 5), '#2c3148', { p: [-0.42 + k * 0.17, 0.88, 0], noInk: true }); } for (const y of [0.16, 0.74]) s.add(box(1.02, 0.05, 0.05, 0.01), '#262b40', { p: [0, y, 0] }); }
     else if (w.kind === 'parapet') { s.add(box(1.02, 0.6, 0.24, 0.02), '#6f6a7c', { p: [0, 0.3, 0], shade: 0.4 }); s.add(box(1.06, 0.12, 0.36, 0.03), '#a09bab', { p: [0, 0.66, 0] }); }
@@ -243,7 +245,7 @@ export function buildCity(level) {
   }
   if (level.handmade) { s.add(box(0.7, 0.05, 1.6, 0.01), '#8a3f3f', { p: [0.5, 0.03, 14.6] }); for (let k = 0; k < 5; k++) s.add(box(0.24, 0.2, 0.2, 0.01), ['#e8b23c', '#4a8fd0', '#d8443c', '#58a864', '#e8e2dc'][k], { p: [0.3 + (k % 2) * 0.3, 0.12 + (k > 2 ? 0.2 : 0), 15 - k * 0.22] }); }
   // litter: papers, cones, broken glass
-  const R = rng(99); for (let k = 0; k < 70; k++) { const x = R() * 20, z = R() * 28, q = level.ground[Math.floor(z)][Math.floor(x)]; if (q === '#' || q === 'i' || q === 'w') continue; s.add(box(0.14 + R() * 0.1, 0.012, 0.1 + R() * 0.08, 0.002), R() < 0.7 ? '#c9c5cf' : '#d8a05c', { p: [x, 0.02, z], r: [0, R() * 7, 0], noInk: true, shade: 0 }); }
+  const R = rng(99); if (D.litter) D.litter(s, R); else for (let k = 0; k < 70; k++) { const x = R() * 20, z = R() * 28, q = level.ground[Math.floor(z)][Math.floor(x)]; if (q === '#' || q === 'i' || q === 'w') continue; s.add(box(0.14 + R() * 0.1, 0.012, 0.1 + R() * 0.08, 0.002), R() < 0.7 ? '#c9c5cf' : '#d8a05c', { p: [x, 0.02, z], r: [0, R() * 7, 0], noInk: true, shade: 0 }); }
   // what's left of a clutch once it's been dealt with: only the scene after the nest is beaten asks for it
   if (level.burnt) for (const [x, z, far] of level.burnt) for (let k = 0; k < far * 18; k++) { const a = R() * 7, r = Math.sqrt(R()) * far, hot = k % 6 === 0, q = hot ? 0.09 + R() * 0.07 : 0.12 + R() * 0.2 * (1.5 - r * 0.6); s.add(ball(q, 7, 5), !hot ? ['#17121d', '#211a28', '#2c222f'][k % 3] : '#ff7a3c', { p: [x + Math.cos(a) * r, hot ? q * 1.8 : q * 0.35, z + Math.sin(a) * r], r: [0, R() * 7, 0], ...(hot ? { noInk: true, shade: 0 } : {}) }); }
   if (!level.burnt) for (const [x, z] of D.cones) { s.add(cyl(0.03, 0.15, 0.42, 9), '#f0642c', { p: [x, 0.23, z] }); s.add(cyl(0.085, 0.11, 0.1, 9), '#f4eee8', { p: [x, 0.27, z], noInk: true }); s.add(box(0.36, 0.04, 0.36, 0.01), '#d2501f', { p: [x, 0.02, z] }); }
@@ -263,6 +265,8 @@ export function buildCity(level) {
     out.houses.push({ full: m, stub: sm, faces: faces.map(f => [[0, 1], [1, 0], [0, -1], [-1, 0]][f]), x, z });
   };
   D.houses(put, level); const x = D.extra?.(); if (x) g.add(x.mesh());
+  // the inside of a building: outer walls that drop away when they're between you and the room, and a roof that's only there from the ground
+  D.shell?.((full, low, x, z, faces, o = {}) => { const h = new THREE.Group(), m = full.mesh({ cast: false }), q = low ? low.mesh({ cast: false }) : new THREE.Group(); h.add(m, q); q.visible = false; for (const b of o.boards || []) m.add(b); g.add(h); out.houses.push({ full: m, stub: q, faces, x, z }); for (const l of o.glows || []) out.glows.push({ ...l, house: out.houses.length - 1 }); }, sign);
   out.dispose = () => { free(g); LM.dispose(); SM.dispose(); wet.dispose(); };
   return out;
 }

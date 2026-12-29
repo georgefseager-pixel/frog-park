@@ -1,7 +1,7 @@
 // Somebody's been found, and walks back in. Each of them has two ways of coming through the door, something to say to
 // everybody else (only used if that person's alive), how they hear that somebody isn't, and a last word.
 // A line is [who, words, mood], the same as story.js. {who} {he} {him} is the person who's gone, {street} is where, {days} is how long they've been missing.
-import { SQUAD } from './units.js'; import { WORDS } from './chatter.js';
+import { whereabouts } from './places.js'; import { SQUAD } from './units.js'; import { WORDS } from './chatter.js';
 
 export const BACK = {
   rabbit: {
@@ -158,7 +158,7 @@ const NUM = ['', 'a whole day', 'two days', 'three days', 'four days', 'five day
 // kind: who's back. mates: who's alive to see it. gone: [{ kind, street }], the latest one last. first: nobody has ever come back before
 export function welcome(kind, { mates = [], gone = [], night = 2, first = false, rand = Math.random } = {}) {
   const B = BACK[kind], one = l => l[Math.floor(rand() * l.length)], mix = [...mates].filter(m => m !== kind).sort(() => rand() - 0.5), last = gone.at(-1), words = k => WORDS[SQUAD[k].name];
-  const fill = k => ([who, s, mood]) => { const w = k && words(k); return [who, up(s.replaceAll('{days}', NUM[Math.min(8, Math.max(1, night))]).replaceAll('{street}', last?.street || 'the street').replaceAll('{who}', k ? SQUAD[k].name : '').replaceAll('{he}', w?.[0]).replaceAll('{him}', w?.[1]).replaceAll('{He}', w && up(w[0]))), mood || (who === 'you' ? 'neutral' : 'casual')]; };
+  const fill = k => ([who, s, mood]) => { const w = k && words(k); return [who, up(whereabouts(s, last?.street || 'the street').replaceAll('{days}', NUM[Math.min(8, Math.max(1, night))]).replaceAll('{who}', k ? SQUAD[k].name : '').replaceAll('{he}', w?.[0]).replaceAll('{him}', w?.[1]).replaceAll('{He}', w && up(w[0]))), mood || (who === 'you' ? 'neutral' : 'casual')]; };
   const door = one(B.in), lines = [{ place: ['Back at base', `${SQUAD[kind].name} is home`] }, ...door.map(fill())]; for (const m of mix.slice(0, last || first || door.length > 5 ? 1 : 2)) lines.push(...B.to[m].map(fill()));
   if (gone.length > 2) lines.push(...FEW.map(l => l.length === 3 ? l : [kind, ...l])); else if (last) lines.push(...B.gone.map(fill(last.kind)));
   lines.push(...one(B.out).map(fill())); if (first) lines.push({ pause: 1 }, ...GRUB.first.map(fill(kind))); else if (rand() < 0.35) lines.push({ pause: 1 }, ...one(GRUB.after).map(fill(kind))); return { room: 'echo', grub: true, lines };

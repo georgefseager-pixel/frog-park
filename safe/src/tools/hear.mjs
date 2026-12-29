@@ -1,8 +1,8 @@
 // Plays a fight with the test player and prints everything anybody says.   node tools/hear.mjs [seed] [job] [rabbit,frog,...] [known]   known: you've found out who the Moth is
 import { Talk } from '../sim/talk.js'; import { Fight } from '../sim/fight.js'; import { makeLevel, dice } from '../sim/mapgen.js'; import { finishFight } from './bot.mjs';
-import { SQUAD } from '../data/units.js';
+import { SQUAD } from '../data/units.js'; import { where } from './where.mjs';
 const KINDS = ['clutch', 'rescue', 'hold', 'relight', 'join', 'last', 'beast'];
-export const job = (seed, kind, going = []) => ({ ...(kind === 'join' && { who: dice(seed + 3).mix(Object.keys(SQUAD).filter(k => !going.includes(k)))[0] }), seed: seed * 7919 + 1, kind, district: 'docks', night: 3 + seed % 5, threat: 1 + seed % 3, dark: 0, reward: 'kit' });
+export const job = (seed, kind, going = []) => where({ ...(kind === 'join' && { who: dice(seed + 3).mix(Object.keys(SQUAD).filter(k => !going.includes(k)))[0] }), seed: seed * 7919 + 1, kind, district: 'docks', night: 3 + seed % 5, threat: 1 + seed % 3, dark: 0, reward: 'kit' }, seed);
 export function hear(seed, who, o = {}) {
   const F = Fight.begin(makeLevel(job(seed, o.kind || KINDS[seed % KINDS.length], who)), seed, who), T = new Talk(F, { rand: dice(seed + 9), heard: o.heard || [], info: o.info }), out = [], murmurs = [], alive = new Set(F.squad.filter(u => u.state === 'ok').map(u => u.id)); let orders = 0;
   const first = T.open(); if (first) { out.push({ n: 0, key: 'open', lines: first.lines, alive: new Set(alive), turn: 1 }); T.said(first.id); }

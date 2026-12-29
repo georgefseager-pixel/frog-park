@@ -43,7 +43,7 @@ export class Sound {
 
   // ---- music ----
   tune(name) {
-    if (this.want === name) return; this.want = name; if (!this.c) return; const [track, mix, wet] = TUNES[name]; if (this.drops) this.ease(this.drops.gain, wet, 1.2); this.mix = { ...mix };
+    if (this.want === name) return; this.want = name; if (!this.c) return; const [track, mix, wet] = TUNES[name]; if (this.drops) this.ease(this.drops.gain, wet * this.falling, 1.2); this.mix = { ...mix };
     const real = this.tunes ? track : null; if (this.track && this.track.name !== real) { this.stop(this.track); this.track = null; } if (!real) return; if (!this.track) this.start(real); else this.level(1.1);
   }
   start(name) {
@@ -64,7 +64,10 @@ export class Sound {
   slow(secs) { if (!this.c) return; const p = this.dull.frequency, t = this.c.currentTime; this.slowed = t + secs; p.cancelScheduledValues(t); p.setTargetAtTime(420, t, 0.03); p.setTargetAtTime(this.quiet ? 700 : OPEN, t + secs, 0.14); }
   still(on) { if (this.quiet === on || !this.c) return; this.quiet = on; this.ease(this.dull.frequency, on ? 700 : OPEN, 0.12); }   // the menu's up
   sting(name) { if (!this.c || !this.tunes) return; const p = this.gap.gain, t = this.c.currentTime, d = MUSIC[name].secs; open(`${name}-all`).then(b => { const s = this.c.createBufferSource(); s.buffer = b; s.connect(this.g(0.85, this.dips)); s.start(); }).catch(() => {}); p.cancelScheduledValues(t); p.setTargetAtTime(0, t, 0.05); p.setTargetAtTime(1, t + d * 0.72, 0.9); }
-  rain() { if (!this.c || !this.pcm.rain || this.drops) return; const [secs, v] = ALONE.rain, s = this.c.createBufferSource(); this.drops = this.g(TUNES[this.want || 'none'][2]); s.buffer = this.pcm.rain; s.loop = true; s.loopStart = LEAD; s.loopEnd = LEAD + secs; s.connect(this.g(v, this.drops)); s.start(0, LEAD); }
+  // what the weather's doing in a fight, or none outside one. Indoors it's on the roof
+  weather(w) { this.above = w === 'in'; this.sky = { in: 0.55, clear: 0, mist: 0, drizzle: 0.6 }[w] ?? 1; if (!this.c || !this.drops) return; this.ease(this.roof.frequency, this.above ? 650 : 20000, 0.6); this.ease(this.drops.gain, TUNES[this.want || 'none'][2] * this.falling, 0.8); }
+  get falling() { return ['fight', 'dread'].includes(this.want) ? this.sky ?? 1 : 1; }
+  rain() { if (!this.c || !this.pcm.rain || this.drops) return; const [secs, v] = ALONE.rain, s = this.c.createBufferSource(); this.drops = this.g(TUNES[this.want || 'none'][2] * this.falling); this.roof = this.c.createBiquadFilter(); this.roof.type = 'lowpass'; this.roof.frequency.value = this.above ? 650 : 20000; s.buffer = this.pcm.rain; s.loop = true; s.loopStart = LEAD; s.loopEnd = LEAD + secs; s.connect(this.g(v, this.roof)); this.roof.connect(this.drops); s.start(0, LEAD); }
 
   // ---- effects. rate: 1 is as it was made, less is lower and slower. dull: takes the edge off, for something far away ----
   play(name, { v = 1, rate = 1, at = 0, pan = 0, dull = 0, vary = 0.05 } = {}) {

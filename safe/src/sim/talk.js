@@ -28,7 +28,7 @@ export class Talk {
   get squad() { return [...this.u.values()].filter(u => u.side === 'squad' && !u.alone); }   // whoever's cut off is only on the end of the radio
   get caller() { return this.u.get(this.F.s.call); }
   get up() { return this.squad.filter(u => u.state === 'ok'); }
-  get place() { const F = this.F, n = F.level.job?.night || 1; return [F.kind, F.level.weather, n <= 2 ? 'early' : n >= 6 ? 'late' : '', this.info.known ? 'known' : '', ...(this.info.gone || []).map(k => 'gone ' + k), ...(this.info.fresh || []).map(k => 'new ' + k), ...(this.info.sore || []).map(k => 'sore ' + k), ...this.up.map(u => 'with ' + u.kind)]; }
+  get place() { const F = this.F, n = F.level.job?.night || 1; return [F.kind, F.level.place || 'street', F.level.weather === 'in' ? 'inside' : F.level.weather, n <= 2 ? 'early' : n >= 6 ? 'late' : '', this.info.known ? 'known' : '', ...(this.info.gone || []).map(k => 'gone ' + k), ...(this.info.fresh || []).map(k => 'new ' + k), ...(this.info.sore || []).map(k => 'sore ' + k), ...this.up.map(u => 'with ' + u.kind)]; }
 
   // ---- finding the words ----
   find(key, { by, them, tags = [], need } = {}) {

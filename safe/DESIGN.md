@@ -243,15 +243,30 @@ This part is built, except for anything marked "later".
 
 | Job | What you do |
 |---|---|
-| **Destroy a clutch** | Burn the nest, then clear the street |
+| **Destroy a clutch** | Burn the nest, then deal with the rest |
 | **Get them out** | Reach at least three of five people, and get back to the van |
 | **Hold the generator** | Keep it running for 6 turns while they come at it from every side |
-| **Relight the street** | Switch on three fuse boxes in the dark. Every one brings more of them |
-| **Get to them** | One of the others is cut off at the far end of the street, with a red flare up. Get somebody next to them, then get everybody back to the van |
+| **Turn the lights on** | Switch on three fuse boxes in the dark. Every one brings more of them |
+| **Get to them** | One of the others is cut off at the far end, with a red flare up. Get somebody next to them, then get everybody back to the van |
 | **The nest** (boss) | Three clutches with an Atlas among them |
 | **The Moth** (boss) | Kill it |
 
 The streets are put together from pieces, so no two are alike. There are six districts, each with its own look: Bellwether, Old Docks, The Lanes, Linden Park, Cinder Row and Gallows Hill.
+
+George wanted levels that feel different from each other, "like interiors or parks". So about seven jobs in ten aren't on a street:
+
+| Where | Which districts | What's different about it |
+|---|---|---|
+| **Shopping arcade** | Bellwether, The Lanes | Indoors. Shop fronts you can see and shoot through, a food court, escalators |
+| **Railway station** | Bellwether, Cinder Row, Linden Park | Indoors. Two platforms and the tracks, with a train you can fight through |
+| **Warehouse** | Old Docks, Cinder Row | Indoors. Long aisles between high shelves, crates to climb |
+| **Swimming baths** | The Lanes, Linden Park | Indoors. Pools nobody can cross, but everybody can shoot over |
+| **Park** | Linden Park, Gallows Hill | A lake, a bandstand, a playground, trees |
+| **Pier** | Old Docks | Sea on both sides, stalls, rides. They climb up over the edge |
+| **Car park roof** | Cinder Row, Gallows Hill, Bellwether | High up over the city, cars for cover, a drop all round |
+| **Cemetery** | Gallows Hill | Mist, rows of stones, open graves |
+
+Never the same sort of place twice in a night, or one of the last three you've been to. Bosses are always on a street. Indoors the rain is only on the roof, and more of them come in through holes in the walls. Every place has its own light, weather and things people say.
 
 ### The two bosses
 

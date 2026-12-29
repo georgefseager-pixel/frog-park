@@ -7,6 +7,7 @@ import * as THREE from 'three';
 export const U = {
   uLight: { value: null }, uSpots: { value: null }, uWet: { value: null }, uSeen: { value: null },
   uArea: { value: new THREE.Vector4(-8, -8, 36, 44) },   // x0, z0, width, depth covered by the light map
+  uDry: { value: new THREE.Vector4(0, 0, 0, 0) },   // x0, z0, x1, z1: under a roof, so no rain falls there
   uGrid: { value: new THREE.Vector2(20, 28) }, uTime: { value: 0 }, uLamp: { value: 1.5 }, uRain: { value: 1 }, uFine: { value: 1 }, uGuns: { value: null }, uDot: { value: 6 },   // uFine: thinner ink when the camera is close
 };
 
@@ -28,6 +29,13 @@ const FRAG_HEAD = `uniform sampler2D uLight, uSpots, uWet, uSeen; uniform vec4 u
     vec2 sum = vec2(0.0);
     for (int k = 0; k < 2; k++) { vec2 q = p * (3.4 + float(k) * 1.3) + float(k) * 7.3, c = floor(q), f = fract(q) - 0.5; float h = hash21(c + float(k)), t = fract(uTime * 0.9 + h * 7.0); vec2 o = f - (vec2(h, fract(h * 13.1)) - 0.5) * 0.5; float d = length(o), r = t * 0.42; sum += o / (d + 0.001) * smoothstep(0.07, 0.0, abs(d - r)) * (1.0 - t) * step(0.45, h); }
     return sum; }\n`;
+// anything to look down into. lit: what's under it, sea: black and moving, pond: still, with the sky on it
+const WATER = {
+  pool: `{ vec2 p = vW.xz; float a = vnoise(p * 1.5 + vec2(uTime * 0.33, uTime * 0.21)), b = vnoise(p * 1.7 + vec2(-uTime * 0.27, uTime * 0.18) + 9.0), ca = pow(clamp(1.0 - abs(a - b) * 3.4, 0.0, 1.0), 5.0); vec2 n = (vec2(a, b) - 0.5) * 0.3; vec2 away = -V.xz / max(V.y, 0.25); vec3 refl = vec3(0.0); for (int k = 0; k < 5; k++) { float h = float(k) * 0.7; refl += texture2D(uSpots, lu + (away * h + n * (0.8 + h)) / uArea.zw).rgb; }
+    outgoingLight += vec3(0.42, 0.95, 1.0) * ca * (0.12 + 0.5 * vGlow) + refl * 0.34; }`,
+  sea: `{ vec2 p = vW.xz; float t = uTime * 0.5, a = vnoise(p * vec2(0.55, 1.3) + vec2(t * 0.5, t)), b = vnoise(p * vec2(1.1, 2.4) + vec2(-t * 0.7, t * 1.2) + 5.0), h = a * 0.65 + b * 0.35; vec2 n = (vec2(a, b) - 0.5) * 0.9; vec2 away = -V.xz / max(V.y, 0.25); vec3 refl = vec3(0.0); for (int k = 0; k < 7; k++) { float q = float(k) * 0.7; refl += texture2D(uSpots, lu + (away * q + n * (0.5 + q * 0.6)) / uArea.zw).rgb; }
+    outgoingLight = outgoingLight * (0.45 + h * 0.8) + vec3(0.16, 0.26, 0.42) * smoothstep(0.66, 0.72, h) * 0.5 + lamp * diffuseColor.rgb * 0.8 + refl * 0.42 + vec3(0.34, 0.42, 0.6) * smoothstep(0.80, 0.86, h) * 0.5; }`,
+};
 const FRAG = (o) => `
   { vec2 lu = (vW.xz - uArea.xy) / uArea.zw; vec3 lamp = texture2D(uLight, lu).rgb; lamp *= lamp;
     float up = vWN.y * 0.5 + 0.5, hf = exp(-max(vW.y - 1.6, 0.0) * 0.42);
@@ -39,8 +47,9 @@ const FRAG = (o) => `
       vec2 away = -V.xz / max(V.y, 0.25); vec3 refl = vec3(0.0);
       for (int k = 0; k < 8; k++) { float h = float(k) * 0.52; refl += texture2D(uSpots, lu + (away * h + n * (0.6 + h)) / uArea.zw).rgb * (1.0 - float(k) * 0.07); }
       vec3 sky = mix(vec3(0.055, 0.075, 0.14), vec3(0.02, 0.03, 0.06), up) + lamp * 0.10;
-      outgoingLight = mix(outgoingLight, outgoingLight * 0.42 + sky, pud); outgoingLight += refl * mix(0.13 * damp, 0.72, pud);
+      outgoingLight = mix(outgoingLight, outgoingLight * 0.42 + sky, pud); outgoingLight += refl * mix(${(o.gloss || 0.13).toFixed(2)} * damp, 0.72, pud);
       outgoingLight += (vec3(0.30, 0.38, 0.52) + lamp) * smoothstep(0.02, 0.06, length(ripple(vW.xz))) * 0.045 * pud * uRain;` : ''}
+    ${o.water ? WATER[o.water] : ''}
     outgoingLight += diffuseColor.rgb * vGlow * 1.9;
     ${o.rim ? `outgoingLight += vec3(0.30, 0.42, 0.62) * ${o.rim.toFixed(2)} * smoothstep(0.55, 0.85, 1.0 - max(dot(V, vWN), 0.0)) * (0.35 + 0.65 * up);` : ''}
     ${o.noDark ? '' : `
@@ -67,7 +76,7 @@ export function toon(o = {}) {
   const m = new THREE.MeshToonMaterial({ vertexColors: o.map && !o.skin ? false : true, gradientMap: steps, map: o.map || null, side: o.side ?? THREE.FrontSide, transparent: !!o.transparent, opacity: o.opacity ?? 1 });
   if (o.melt) m.melt = { uMelt: { value: 1 }, uBurn: { value: 0 }, uHid: { value: 0 } };
   m.onBeforeCompile = sh => { share(sh); if (m.melt) Object.assign(sh.uniforms, m.melt); sh.vertexShader = (o.skin ? 'attribute float skin; varying float vSkin;\n' : '') + VERT_HEAD + sh.vertexShader.replace('#include <project_vertex>', VERT + (o.skin ? ' vSkin = skin;' : '')); sh.fragmentShader = (o.melt ? 'uniform float uMelt, uBurn, uHid;\n' : '') + (o.skin ? 'varying float vSkin; uniform float uFine; uniform sampler2D uGuns;\n' : '') + FRAG_HEAD + (o.skin ? sh.fragmentShader.replace('#include <map_fragment>', 'if (vSkin > 0.5) { vec3 c = vSkin > 1.5 ? texture2D(uGuns, vMapUv).rgb * 0.62 : texture2D(map, vMapUv).rgb; c *= mix(1.0, min(pow(max(dot(c, vec3(0.3, 0.59, 0.11)), 0.004), -0.34) * 1.12, 4.0), smoothstep(0.62, 1.0, uFine)); diffuseColor.rgb *= c; }') : sh.fragmentShader).replace('#include <opaque_fragment>', FRAG(o)); };
-  m.customProgramCacheKey = () => 'toon' + JSON.stringify([!!o.ground, o.rim, o.noDark, !!o.map, !!o.melt, !!o.skin]);
+  m.customProgramCacheKey = () => 'toon' + JSON.stringify([!!o.ground, o.gloss, o.water, o.rim, o.noDark, !!o.map, !!o.melt, !!o.skin]);
   return m;
 }
 // The ink line: the same shape again, a little fatter, drawn inside out

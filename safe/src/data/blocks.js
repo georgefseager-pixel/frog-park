@@ -6,6 +6,15 @@ export const KINDS = {   // h: height in metres. low: can be destroyed. top: can
   car: { h: 0.9 }, cab: { h: 0.95 }, police: { h: 0.95 }, bus: { h: 1.7, top: true }, van: { h: 1.6, top: true }, container: { h: 1.7, top: true }, digger: { h: 1.5 },
   planter: { h: 0.7, low: true }, bench: { h: 0.6, low: true }, bins: { h: 0.8, low: true }, barrier: { h: 0.7, low: true }, crates: { h: 0.8, low: true }, stack: { h: 1.4, as: 'crates' }, hedge: { h: 0.7, low: true }, grave: { h: 0.7, low: true }, stall: { h: 0.8, low: true }, heap: { h: 0.7, low: true }, pipes: { h: 0.7, low: true }, table: { h: 0.7, low: true }, counter: { h: 0.75, low: true }, freezer: { h: 0.7, low: true },
   statue: { h: 2.4 }, phonebox: { h: 2 }, pillarbox: { h: 1 }, shelter: { h: 1.9 }, skip: { h: 0.9 }, shelf: { h: 1.4 }, tree: { h: 2.4 }, tomb: { h: 0.85 }, fountain: { h: 0.8 }, pump: { h: 1.2 }, kiosk: { h: 2 }, fuse: { h: 1.2 },
+  // what's in the other places (data/places.js)
+  rail: { h: 1.1, low: true }, mannequin: { h: 1.6 }, display: { h: 0.75, low: true }, sofa: { h: 0.6, low: true }, diner: { h: 0.75, low: true }, palm: { h: 2.2 }, pillar: { h: 2.6 }, column: { h: 2.6 }, photobooth: { h: 2 }, escalator: { h: 2 },
+  seats: { h: 0.8, low: true }, luggage: { h: 0.9, low: true }, vending: { h: 1.8 }, trolley: { h: 0.8, low: true }, steps: { h: 2 }, buffer: { h: 1.1 }, gate: { h: 0.95 },
+  racking: { h: 2.2 }, pallet: { h: 0.9, low: true }, drums: { h: 0.9, low: true }, forklift: { h: 1.6 }, belt: { h: 0.75, low: true },
+  block: { h: 0.6, low: true }, chair: { h: 1.8 }, floats: { h: 0.7, low: true }, towels: { h: 0.9, low: true }, board: { h: 2.4 }, tiers: { h: 1.05, top: true }, cubicle: { h: 2 }, lockers: { h: 1.8 },
+  bandstand: { h: 0.5, top: true }, boat: { h: 0.7, low: true }, log: { h: 0.6, low: true }, picnic: { h: 0.7, low: true }, slide: { h: 1.6 }, roundabout: { h: 0.6 }, frame: { h: 1.7 }, seesaw: { h: 0.7, low: true }, spring: { h: 0.8, low: true }, roses: { h: 0.8, low: true }, yew: { h: 1.6 }, hut: { h: 2.2 },
+  carousel: { h: 2.4 }, booth: { h: 2.2 }, striker: { h: 2.6 }, popcorn: { h: 1.5 }, deckchairs: { h: 0.7, low: true }, slots: { h: 1.6 }, pooltable: { h: 0.75 }, lifeboat: { h: 1.2 }, windbreak: { h: 1.8 }, telescope: { h: 1.3 }, helter: { h: 2.6 }, dodgem: { h: 0.75 },
+  bollards: { h: 0.8, low: true }, trolleys: { h: 0.9, low: true }, machine: { h: 1.6 }, chiller: { h: 1.4 }, tank: { h: 2.4 }, duct: { h: 0.75 }, skylight: { h: 0.6 }, vent: { h: 1 },
+  cross: { h: 0.9, low: true }, crypt: { h: 2.4 }, urn: { h: 1.3 }, yewtree: { h: 2.4 }, pew: { h: 0.75, low: true }, altar: { h: 0.95 }, broken: { h: 1.5 }, angel: { h: 2.4 },
 };
 const T = '####pprrrrrrrrpp####', all = r => Array(8).fill(r), edge = (x, zs, kind) => zs.map(z => ({ x, z, side: 'e', kind }));
 // props: [kind, x, z, w, d]. maybe: the same, but only there some of the time. A list of kinds means one of them.
