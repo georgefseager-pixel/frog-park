@@ -83,10 +83,10 @@ export class Sound {
   thud(k = 1) { this.play('thud', { v: 0.4 + 0.6 * k }); }
   drop(big) { this.play(big ? 'fellbig' : 'fell'); }
   chip() { this.play('chip', { pan: pick(-0.4, 0.4) }); if (Math.random() < 0.35) this.play('ping', { at: 0.01, pan: pick(-0.6, 0.6) }); }   // a wall. Now and then one sings off it
-  step(k) { if (k === 'atlas' || k === 'dread') this.play('stomp', { v: 0.8 }); else if (SQUAD[k]) this.play('step', { rate: k === 'shark' ? 0.86 : 1, v: k === 'shark' ? 1.3 : 1, pan: pick(-0.12, 0.12) }); else this.play('skit', { rate: k === 'grub' ? 1.25 : 1, pan: pick(-0.25, 0.25) }); }
+  step(k) { if (k === 'atlas' || k === 'stag' || k === 'dread') this.play('stomp', { v: k === 'stag' ? 0.65 : 0.8, rate: k === 'stag' ? 1.15 : 1 }); else if (SQUAD[k]) this.play('step', { rate: k === 'shark' ? 0.86 : 1, v: k === 'shark' ? 1.3 : 1, pan: pick(-0.12, 0.12) }); else this.play('skit', { rate: { grub: 1.25, bombardier: 0.8, weaver: 0.9, cicada: 0.85 }[k] || 1, pan: pick(-0.25, 0.25) }); }
   skid(k, v = 5) { this.play('skid', { v: Math.min(1.2, 0.45 + v * 0.09) * (k === 'shark' || k === 'lizard' ? 1.15 : 1), rate: k === 'shark' || k === 'lizard' ? 0.86 : 1, vary: 0.08 }); }
-  growl(k, v = 1) { if (k === 'atlas') this.play('rumble', { v }); else if (k === 'dread') this.play('rumble', { v: 1.3 * v, rate: 0.72 }); else this.play('chitter', { v, rate: k === 'grub' ? 1.3 : k === 'clutch' ? 0.75 : 1, vary: 0.08 }); }
-  death(k) { if (k === 'atlas' || k === 'clutch') this.play('bigdie'); else this.play('antdie', { rate: k === 'grub' ? 1.35 : 1, v: k === 'grub' ? 0.7 : 1, vary: 0.08 }); }
+  growl(k, v = 1) { if (k === 'atlas' || k === 'stag') this.play('rumble', { v, rate: k === 'stag' ? 1.18 : 1 }); else if (k === 'hornet') this.play('buzz', { v: 1.5 * v }); else if (k === 'cicada') this.play('windup', { v: 0.5 * v, rate: 1.4 }); else if (k === 'dread') this.play('rumble', { v: 1.3 * v, rate: 0.72 }); else this.play('chitter', { v, rate: { grub: 1.3, clutch: 0.75, blister: 1.45, bombardier: 0.7, weaver: 0.88, hawk: 1.15, mantis: 0.8, luna: 1.1 }[k] || 1, vary: 0.08 }); }
+  death(k) { if (k === 'atlas' || k === 'stag' || k === 'clutch') this.play('bigdie'); else this.play('antdie', { rate: { grub: 1.35, bombardier: 0.8, mantis: 0.85, cicada: 0.9, hornet: 1.2 }[k] || 1, v: k === 'grub' ? 0.7 : 1, vary: 0.08 }); }
   turn(side) { this.play(side === 'moth' ? 'turnant' : 'turn', { vary: 0 }); }
   thunder() { this.play('thunder', { at: pick(0.35, 1.2), vary: 0.12, pan: pick(-0.5, 0.5) }); }
   screech(v = 1) { this.play('screech', { v, rate: v < 1 ? 1.15 : 1 }); if (this.c) this.dip(0.35, 1.2 * v); }

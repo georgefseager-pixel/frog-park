@@ -4,7 +4,7 @@ import { tube, plate, sheet, segs, curve, thorn, limb, level, turn } from './chi
 import { Rig } from './rig.js';
 
 // EMBER: how bright the bright bits really are. Any more and every colour burns out to the same pale pink
-const { sin, cos, PI } = Math, B = '#e6d3b4', EMBER = 0.24, make = (d, dress, o) => { const r = new Rig(d, a => dress((b, g, c, o = {}) => a(b, g, c, o.glow ? { ...o, glow: o.glow * EMBER } : o))); r.free = true; Object.assign(r, { kind: d.key }, o); return r; };
+const { sin, cos, PI } = Math, B = '#e6d3b4', EMBER = 0.24, make = (d, dress, o) => { const r = new Rig(d, a => dress((b, g, c, o = {}) => a(b, g, c, o.glow ? { ...o, glow: o.glow * EMBER } : o))); r.free = true; Object.assign(r, { kind: d.key }, o); const w = WAYS[d.key]; if (w.crawl) r.goal0 = w.rest.hL[2]; r.snap(w.rest); return r; };
 const both = f => { for (const [s, q] of [['L', 1], ['R', -1]]) f(s, q); }, put = (a, bone) => (g, c, o) => a(bone, g, c, o);
 // a jointed leg with spurs down the back and a hooked foot. up, low: which bones. L1, L2: how long. r: how thick
 function leg(a, up, low, L1, L2, r, c, c2, { spurs = 3, toes = [-0.7, 0, 0.7], claw = 0.13, back = -1, flat = 1.3 } = {}) {
@@ -51,7 +51,7 @@ export function bombardier() {
 }
 // Hornet: never comes down. A waist like a wire, and a sting as long as your arm
 export function hornet() {
-  const K = '#231520', K2 = '#120b14', HOT = '#e8641a', V = '#a030ff', d = { key: 'hornet', hip: 0.72, thigh: 0.3, shin: 0.36, spine: 0.34, shoulder: 0.15, arm: 0.27, fore: 0.32, stance: 0.06, neck: 0.07, headZ: 0.13, ear: [0.04, 0.12, 0.05], splay: 0 };
+  const K = '#231520', K2 = '#120b14', HOT = '#e8641a', V = '#a030ff', d = { key: 'hornet', buzz: 0.42, hip: 0.72, thigh: 0.3, shin: 0.36, spine: 0.34, shoulder: 0.15, arm: 0.27, fore: 0.32, stance: 0.06, neck: 0.07, headZ: 0.13, ear: [0.04, 0.12, 0.05], splay: 0 };
   return make(d, a => {
     const H = put(a, 'hips'), S = put(a, 'spine'), D = put(a, 'head');
     H(tube([[0, 0.05, 0], [0, -0.02, -0.06], [0, -0.07, -0.14]], [0.07, 0.03, 0.05], { n: 6 }), K2); segs([[0, -0.06, -0.13], [0, -0.2, -0.3], [0, -0.48, -0.36], [0, -0.74, -0.2], [0, -0.88, 0.02]], [0.06, 0.17, 0.175, 0.11, 0.035], 7, { n: 8, up: [0, 0, 1], rim: 1.9, lip: 0.14, ridge: 0.15 }).forEach((g, k) => H(g, k % 2 ? HOT : K, { shade: 0.25, glow: k % 2 ? 0.12 : 0 })); H(tube([[0, -0.86, 0.0], [0, -0.92, 0.12]], [0.05, 0.03], { n: 6 }), V, { glow: 1.3, noInk: true }); H(tube([[0, -0.9, 0.08], [0, -0.95, 0.24], [0, -0.93, 0.46]], [0.034, 0.022, 0.001], { n: 5, t: [0.8, 1.1, 1.5] }), B);

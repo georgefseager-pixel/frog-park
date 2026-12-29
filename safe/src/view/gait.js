@@ -4,7 +4,7 @@ import { DIRS } from '../sim/field.js';
 const { hypot, min, max, abs, sin, cos, PI, floor, sqrt, atan2, sign } = Math, STEP = 0.06, ease = k => k * k * (3 - 2 * k), wrap = d => { d %= PI * 2; return d > PI ? d - PI * 2 : d < -PI ? d + PI * 2 : d; };
 
 // how each of them moves. v: top speed. up, down: how hard they get going and stop. grip: how fast they dare take a corner. wide: half how much room they need
-export const GAIT = { grub: { v: 3.9, up: 11, down: 14, grip: 16, wide: 0.24 }, duster: { v: 3.6, up: 7, down: 10, grip: 9, wide: 0.3 }, hawk: { v: 5.8, up: 11, down: 12, grip: 14, wide: 0.32 }, weaver: { v: 3, up: 7, down: 10, grip: 9, wide: 0.32 }, luna: { v: 3, up: 4.5, down: 7, grip: 7, wide: 0.32 }, atlas: { v: 2.5, up: 4.5, down: 9, grip: 5, wide: 0.44 }, squad: { v: 5.7, up: 14, down: 15, grip: 15, wide: 0.3 }, civ: { v: 5, up: 14, down: 14, grip: 15, wide: 0.28 }, bolt: { v: 9.8, up: 55, down: 30, grip: 60, wide: 0.3 } };
+export const GAIT = { grub: { v: 3.9, up: 11, down: 14, grip: 16, wide: 0.24 }, duster: { v: 3.6, up: 7, down: 10, grip: 9, wide: 0.3 }, hawk: { v: 5.8, up: 11, down: 12, grip: 14, wide: 0.32 }, weaver: { v: 3, up: 7, down: 10, grip: 9, wide: 0.32 }, luna: { v: 3, up: 4.5, down: 7, grip: 7, wide: 0.32 }, atlas: { v: 2.5, up: 4.5, down: 9, grip: 5, wide: 0.44 }, blister: { v: 3.4, up: 8, down: 12, grip: 11, wide: 0.34 }, bombardier: { v: 2.7, up: 6, down: 9, grip: 7, wide: 0.4 }, hornet: { v: 5, up: 9, down: 9, grip: 11, wide: 0.3 }, stag: { v: 4.4, up: 5, down: 12, grip: 6, wide: 0.46 }, mantis: { v: 6.2, up: 16, down: 18, grip: 15, wide: 0.32 }, cicada: { v: 2.6, up: 6, down: 10, grip: 7, wide: 0.38 }, squad: { v: 5.7, up: 14, down: 15, grip: 15, wide: 0.3 }, civ: { v: 5, up: 14, down: 14, grip: 15, wide: 0.28 }, bolt: { v: 9.8, up: 55, down: 30, grip: 60, wide: 0.3 } };
 // how each of the squad goes into cover. far: metres on one knee. hand: the free one trails along the ground. back: how far they lean away from it. grit: how much of the road comes with them
 export const SKID = { rabbit: { far: 2.1, hand: 1, back: 0.34, grit: 1.4 }, frog: { far: 1.3, back: 0.1, grit: 0.7 }, wasp: { far: 1.7, back: 0.24, grit: 0.9 }, shark: { far: 1.3, back: 0.16, grit: 1.8 }, alien: { far: 1.6, hand: 1, back: 0.26, grit: 1 }, ghost: { far: 2, hand: 1, back: 0.36, grit: 0.7 }, lizard: { far: 1.4, back: 0.14, grit: 1.6 }, doctor: { far: 1.4, back: 0.2, grit: 1 } };
 
@@ -17,6 +17,14 @@ export function fits(F, x, z, r, on) {
 }
 const line = (F, a, b, r, on) => { const L = hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 0.1); for (let i = 0; i <= n; i++) if (!fits(F, a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, r, on)) return false; return true; };
 
+// which steps mean going over something, and how high it is: up or down a level, or a wall. An Ant can get over a brick wall, and it used to walk straight through one
+export function hops(F, P, y) {
+  const side = (x, z, dx, dz) => dx || dz ? F.wall(x, z, DIRS.findIndex(d => d[0] === dx && d[1] === dz)) : 0;
+  return P.slice(1).map(([x, z], i) => { const [X, Z] = P[i], dx = x - X, dz = z - Z, wall = abs(dx) + abs(dz) === 1 ? side(X, Z, dx, dz) : max(side(X, Z, dx, 0), side(X, Z, 0, dz), side(x, Z, 0, dz), side(X, z, dx, 0)); return wall > 0 ? wall : abs(y(x, z) - y(X, Z)) > 0.4 ? 0.5 : 0; });
+}
+// how far off the ground they are at that moment
+export const lift = (p, low = 0.52) => p.over ? sin(p.over * PI) * (p.high > 1 && p.high < 3 ? p.high + 0.05 : p.drop < -0.4 ? 0.28 : low) : 0;
+
 // P: the tiles. y(x, z): how high the ground is. hop[k]: getting from tile k to the next means going over something. busy: tiles with somebody on them. g: a row of GAIT. skid: how many metres of it to finish on one knee. through: they're still going at the end of it
 export function route(F, P, y, hop, busy, g, skid = 0, through = false) {
   const C = P.map(([x, z]) => [x + 0.5, z + 0.5]), H = P.map(([x, z]) => y(x, z)), n = P.length - 1, on = k => (x, z) => F.inside(x, z) && F.standAt(x, z) >= 0 && abs(y(x, z) - H[k]) < 0.2 && !busy.has(F.i(x, z));
@@ -28,7 +36,7 @@ export function route(F, P, y, hop, busy, g, skid = 0, through = false) {
     for (let t = 0; t < 5; t++, d *= 0.62) { A = [b[0] + u[0] * d, b[1] + u[1] * d]; B = [b[0] + w[0] * d, b[1] + w[1] * d]; bend = Array.from({ length: 13 }, (_, i) => { const k = i / 12, j = 1 - k; return [A[0] * j * j + b[0] * 2 * j * k + B[0] * k * k, A[1] * j * j + b[1] * 2 * j * k + B[1] * k * k]; }); if (over || bend.every(p => fits(F, p[0], p[1], g.wide - 0.02, on(N[q + 1])))) break; }
     run(from, A, q); bend.forEach((p, i) => put(p, i < 7 ? q : q + 1)); from = B;
   }
-  const m = pts.length - 1; let s = 0; pts.forEach((p, i) => { if (i) s += hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z); p.s = s; const k = N[p.q], e = N[p.q + 1], [ax, az] = C[k], [bx, bz] = C[e], L2 = (bx - ax) ** 2 + (bz - az) ** 2, f = max(0, min(1, ((p.x - ax) * (bx - ax) + (p.z - az) * (bz - az)) / L2)); p.y = H[k] + (H[e] - H[k]) * ease(f); p.over = hop[k] ? f : 0; p.drop = H[e] - H[k]; }); const all = s;
+  const m = pts.length - 1; let s = 0; pts.forEach((p, i) => { if (i) s += hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z); p.s = s; const k = N[p.q], e = N[p.q + 1], [ax, az] = C[k], [bx, bz] = C[e], L2 = (bx - ax) ** 2 + (bz - az) ** 2, f = max(0, min(1, ((p.x - ax) * (bx - ax) + (p.z - az) * (bz - az)) / L2)); p.y = H[k] + (H[e] - H[k]) * ease(f); p.over = hop[k] ? f : 0; p.high = hop[k]; p.drop = H[e] - H[k]; }); const all = s;
   // which way they're facing and how sharply it bends, over a hand's width either side so it never twitches
   pts.forEach((p, i) => { const a = pts[max(0, i - 2)], b = pts[min(m, i + 2)]; p.a = atan2(b.x - a.x, b.z - a.z); }); pts.forEach((p, i) => { const a = pts[max(0, i - 3)], b = pts[min(m, i + 3)]; p.c = b.s > a.s ? wrap(b.a - a.a) / (b.s - a.s) : 0; });
   // no skidding round a corner: only as much of the end as is nearly straight
@@ -38,12 +46,12 @@ export function route(F, P, y, hop, busy, g, skid = 0, through = false) {
   if (far) { const i0 = pts.findIndex(p => p.s >= all - far), v0 = pts[i0].v; for (let i = i0; i <= m; i++) pts[i].v = max(0.3, v0 * sqrt(max(0, 1 - (pts[i].s - pts[i0].s) / far))); }   // a knee on tarmac slows you down evenly
   let t = 0; pts.forEach((p, i) => { if (i) t += 2 * (p.s - pts[i - 1].s) / (p.v + pts[i - 1].v); p.t = t; }); let i = 0;
   const at = C.map((c, k) => { if (!k) return 0; if (k === n) return all; let b = 1e9, j = i; for (let q = i; q <= m; q++) { const d = hypot(pts[q].x - c[0], pts[q].z - c[1]); if (d < b) { b = d; j = q; } else if (d > b + 2) break; } i = j; return pts[j].s; }); let c = 0;
-  return { all, time: t, far, at, pts, spot(T) { while (c > 0 && pts[c].t > T) c--; while (c < m - 1 && pts[c + 1].t <= T) c++; const a = pts[c], b = pts[min(m, c + 1)], k = b.t > a.t ? max(0, min(1, (T - a.t) / (b.t - a.t))) : 1, mix = n => a[n] + (b[n] - a[n]) * k; return { x: mix('x'), z: mix('z'), y: mix('y'), s: mix('s'), v: mix('v'), c: mix('c'), a: a.a + wrap(b.a - a.a) * k, over: b.over || a.over ? mix('over') : 0, drop: a.drop, push: b.t > a.t ? (b.v - a.v) / (b.t - a.t) : 0 }; } };
+  return { all, time: t, far, at, pts, spot(T) { while (c > 0 && pts[c].t > T) c--; while (c < m - 1 && pts[c + 1].t <= T) c++; const a = pts[c], b = pts[min(m, c + 1)], k = b.t > a.t ? max(0, min(1, (T - a.t) / (b.t - a.t))) : 1, mix = n => a[n] + (b[n] - a[n]) * k; return { x: mix('x'), z: mix('z'), y: mix('y'), s: mix('s'), v: mix('v'), c: mix('c'), a: a.a + wrap(b.a - a.a) * k, over: b.over || a.over ? mix('over') : 0, drop: a.drop, high: a.high, push: b.t > a.t ? (b.v - a.v) / (b.t - a.t) : 0 }; } };
 }
 
 // ---- legs ----
 // where one foot is. f: how far through its stride, 0 to 1. on: how much of that it's on the ground. While it is, it goes back exactly as fast as the ground does, so it doesn't slide
-const foot = (f, on, a, b, kick) => { if (f < on) { const k = f / on; return [a - (a + b) * k, 0]; } const k = (f - on) / (1 - on), e = ease(k); return [-b + (a + b) * e + sin(PI * k) * sin(PI * k * 0.5) * 0.1, kick * sin(PI * k ** 0.72)]; };
+export const foot = (f, on, a, b, kick) => { if (f < on) { const k = f / on; return [a - (a + b) * k, 0]; } const k = (f - on) / (1 - on), e = ease(k); return [-b + (a + b) * e + sin(PI * k) * sin(PI * k * 0.5) * 0.1, kick * sin(PI * k ** 0.72)]; };
 // f: how far through the stride. d: their sizes. Gives a pose, and how long one stride is at this speed
 export const strideAt = (v, big) => big ? 1.5 + 0.12 * v : 1.15 + 0.25 * v;
 export function legs(f, v, d, big) {
