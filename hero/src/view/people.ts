@@ -131,6 +131,78 @@ const BOSS: Outfit = {
   hat: (q) => q.p(0xf6f1e4, -0.13, 0.05, -0.125, 0.2, -0.03, 0.235, 0.01, 0.205, 0.06, 0.235, 0.13, 0.205, 0.145, 0.05).p(0xd1286a, -0.132, 0.06, 0.146, 0.06, 0.142, 0.108, -0.128, 0.108).p(0xdcd4c0, -0.28, 0.035, -0.14, 0.075, 0.15, 0.075, 0.3, 0.035, 0.28, 0.005, -0.26, 0.005),
   chest: (c) => { shirt(c, 0xd1286a, 0x2a2433); lapel(c, 0xd8d1c0); c.c(-0.06, 0.8, 0.032, 0xd1286a).c(-0.06, 0.8, 0.014, 0x8a1a46); }, face: (q, _i, t, m) => { shades(q); cigar(q, t, m); },
 };
+/** The ones with a name. All in white, so you can still pick them out, and no two of them the same person. */
+const PINK = 0xd1286a, CLOTH = 0xf6f1e4, SHADE = 0xd8d1c0, DEEP = 0xc4bba6;
+const inWhite = (tone: number, bulk: number, o: { leg?: number; boot?: number; hand?: number; sleeve?: number } = {}) => wear({ ...white, tone, bulk, ...o });
+const LEADERS: Record<string, Outfit> = {
+  'Big Sal': { ...BOSS, skin: inWhite(0xe0ab88, 1.62) },
+  'The Accountant': { // eyeshade, red glasses, and everything in its own pocket
+    skin: inWhite(0x7d4e34, 0.95), hair: 0x14121a, coat: 0.2,
+    hat: (q) => q.p(0x1f7a4e, 0.0, 0.075, 0.115, 0.075, 0.27, 0.0, 0.25, 0.045, 0.12, 0.115, 0.0, 0.118).p(0x5fd69a, 0.12, 0.08, 0.255, 0.012, 0.24, 0.042, 0.125, 0.105).l(0.03, 0x14532f, -0.165, 0.055, 0.11, 0.097),
+    under: (q) => hair.bob(q, 0x14121a), chest: (c) => { shirt(c, undefined, 0x2a2433); lapel(c, SHADE); for (const [i, k] of [RED, 0x2f6fd8, 0x14121a].entries()) c.l(0.016, k, -0.13 + i * 0.035, 0.7, -0.13 + i * 0.035, 0.82); c.p(SHADE, -0.155, 0.71, -0.03, 0.71, -0.03, 0.6, -0.155, 0.6).p(0x3a4460, 0.05, 0.4, 0.15, 0.4, 0.15, 0.2, 0.05, 0.2).p(0xa8e0b8, 0.065, 0.385, 0.135, 0.385, 0.135, 0.335, 0.065, 0.335); for (const v of [0.3, 0.255]) c.l(0.018, WHITE, 0.07, v, 0.13, v); },
+    face: (q) => { specs(q, RED); q.l(0.022, 0xb8323f, 0.078, -0.075, 0.118, -0.073).c(-0.034, -0.058, 0.017, GOLD); },
+  },
+  'Mother Quill': { // a feather through her bun, and glasses she looks over
+    skin: inWhite(0xf0c8a6, 1.02, { boot: 0x3a2a34 }), hair: 0xb9bcc6, coat: 0.8,
+    under: (q) => q.c(-0.1, 0.175, 0.095, 0xa6a9b6).c(-0.115, 0.185, 0.06, 0xc9ccd6).p(0xb9bcc6, -0.145, -0.07, -0.16, 0.06, -0.08, 0.14, 0.03, 0.155, 0.125, 0.08, 0.06, 0.075, -0.02, 0.05, -0.07, -0.05).p(PINK, -0.02, 0.15, -0.24, 0.3, -0.43, 0.5, -0.38, 0.32, -0.27, 0.2).l(0.014, 0xffd6e6, 0.05, 0.1, -0.22, 0.25, -0.42, 0.48),
+    chest: (c) => { c.p(0x3a3044, -0.2, 1.06, 0.14, 1.06, 0.19, 0.72, 0.1, 0.5, 0.0, 0.74, -0.18, 0.56).p(CLOTH, 0.03, 1.1, 0.15, 1.09, 0.15, 0.98, 0.04, 0.98).c(0.1, 0.94, 0.036, PINK).c(0.1, 0.94, 0.018, 0xffd6e6); for (const u of [-0.13, -0.05, 0.03, 0.12]) c.l(0.012, 0x3a3044, u, 0.66, u, 0.53); c.l(0.028, PINK, -0.15, 0.1, 0.15, 0.1); },
+    face: (q) => { q.o(0.088, -0.022, 0.038, 0.012, GOLD).l(0.01, GOLD, -0.05, 0.012, 0.05, -0.018); q.l(0.012, mix(0xf0c8a6, 0x3a1614, 0.4), 0.02, -0.055, 0.045, -0.085).l(0.018, 0x9a2f4a, 0.074, -0.077, 0.114, -0.077).c(-0.034, -0.058, 0.016, WHITE); },
+  },
+  'Tommy Teeth': { // you see them before you see him
+    skin: inWhite(0xe8b894, 1.12), hair: 0xb0532a, coat: 0.22,
+    under: (q) => q.p(0xb0532a, -0.155, -0.07, -0.16, 0.06, -0.09, 0.17, 0.02, 0.245, 0.17, 0.235, 0.2, 0.15, 0.13, 0.085, 0.04, 0.075, -0.045, 0.04, -0.07, -0.05).l(0.016, 0xe08a52, -0.08, 0.15, 0.03, 0.2, 0.15, 0.19).p(0xb0532a, -0.06, 0.03, -0.015, 0.02, -0.02, -0.07, -0.05, -0.06),
+    chest: (c) => { c.p(0xe8b894, 0.02, 1.04, 0.155, 1.02, 0.17, 0.72, 0.12, 0.62); lapel(c, SHADE); c.p(PINK, -0.02, 1.07, 0.03, 1.08, 0.075, 0.82, 0.02, 0.86).l(0.026, GOLD, 0.04, 0.98, 0.1, 0.78, 0.15, 0.96); belt(c, 0x2a2433); },
+    face: (q, _i, t, m) => { if (m === 'dead' || m === 'out') return; q.p(MOUTH, 0.005, -0.036, 0.152, -0.032, 0.142, -0.105, 0.09, -0.125, 0.03, -0.105); q.p(0xffffff, 0.012, -0.042, 0.148, -0.038, 0.142, -0.071, 0.02, -0.074).p(0xffffff, 0.026, -0.082, 0.14, -0.08, 0.128, -0.105, 0.045, -0.105); for (const u of [0.04, 0.068, 0.096, 0.124]) q.l(0.007, 0xa8a2b4, u, -0.04, u, -0.103); q.p(GOLD, 0.07, -0.042, 0.095, -0.042, 0.095, -0.072, 0.07, -0.073); const k = Math.max(0, Math.sin(t * 1.9)) ** 20; if (k > 0.05) q.l(0.012, 0xffffff, 0.082, -0.057 - 0.07 * k, 0.082, -0.057 + 0.07 * k).l(0.012, 0xffffff, 0.082 - 0.07 * k, -0.057, 0.082 + 0.07 * k, -0.057); },
+  },
+  'The Dentist': { // his own mask, and the mirror's for you
+    skin: inWhite(0xc98f6d, 1.08, { hand: 0x8fd8c8, leg: 0xe9e4d8, boot: 0xf1ede2 }), hair: 0x5a5662, coat: 0.3,
+    under: (q) => { hair.tufts(q, 0x5a5662); q.l(0.034, 0x3a3f50, -0.145, 0.055, 0.12, 0.078).c(0.09, 0.115, 0.066, 0x9aa6bf).c(0.09, 0.115, 0.054, 0xe6f2ff).c(0.09, 0.115, 0.016, 0x3a3f50).l(0.012, 0xffffff, 0.06, 0.135, 0.08, 0.15); },
+    chest: (c) => { c.p(SHADE, 0.02, 1.09, 0.15, 1.07, 0.15, 0.99, 0.02, 1.0).l(0.016, DEEP, 0.0, 1.0, 0.03, 0.03); for (const v of [0.86, 0.66, 0.46, 0.26]) c.c(-0.035, v, 0.017, PINK); c.p(SHADE, 0.06, 0.74, 0.165, 0.73, 0.165, 0.6, 0.06, 0.6).l(0.013, 0x8a94aa, 0.085, 0.7, 0.085, 0.86, 0.105, 0.875).l(0.013, 0x8a94aa, 0.125, 0.7, 0.125, 0.84).c(0.125, 0.86, 0.02, 0xc9d3e6); },
+    face: (q) => q.p(PINK, 0.0, -0.035, 0.15, -0.02, 0.145, -0.1, 0.09, -0.145, 0.0, -0.11).l(0.01, 0xe8709c, 0.02, -0.065, 0.14, -0.058).l(0.01, 0xe8709c, 0.03, -0.095, 0.13, -0.09).l(0.012, 0xe8709c, 0.0, -0.05, -0.05, 0.0),
+  },
+  'Uncle Benny': { // cardigan, cap, and a jumper on under it
+    skin: inWhite(0xe8b894, 1.5), hair: 0xe9eaf0, coat: 0.12,
+    hat: (q) => q.p(CLOTH, -0.17, 0.035, -0.18, 0.13, -0.06, 0.2, 0.1, 0.165, 0.21, 0.075, 0.12, 0.05).p(DEEP, 0.05, 0.045, 0.25, 0.028, 0.23, 0.07, 0.09, 0.085).l(0.012, DEEP, -0.15, 0.09, -0.02, 0.13, 0.17, 0.09).c(-0.03, 0.19, 0.02, DEEP),
+    under: (q) => hair.tufts(q, 0xe9eaf0), chest: (c) => { cardy(c, 0xe4dcc8, 0xf0a8c0); c.p(PINK, 0.045, 1.01, 0.1, 0.965, 0.045, 0.92).p(PINK, 0.155, 1.01, 0.1, 0.965, 0.155, 0.92).c(0.1, 0.965, 0.016, 0x8a1a46); for (const v of [0.72, 0.52, 0.32]) c.c(0.06, v, 0.019, 0x8a5a34); c.p(DEEP, -0.15, 0.28, -0.02, 0.28, -0.02, 0.12, -0.15, 0.12).p(PINK, -0.12, 0.33, -0.05, 0.33, -0.06, 0.27, -0.12, 0.27); },
+    face: (q) => { q.c(0.04, -0.038, 0.03, 0xe07a6c, 0.5); moustache(q, 0xf4f5fa, 0.045); specs(q, 0x8a6a2c); },
+  },
+  'Lady Wick': { // hat, gloves, and a cigarette at the end of something
+    skin: inWhite(0xf4d6bc, 0.88, { hand: PINK, boot: PINK, leg: CLOTH }), hair: 0xa83a24, coat: 0.86,
+    hat: (q) => q.p(CLOTH, -0.13, 0.08, -0.12, 0.19, -0.02, 0.225, 0.09, 0.195, 0.12, 0.09).p(PINK, -0.132, 0.085, 0.124, 0.095, 0.12, 0.135, -0.13, 0.13).p(SHADE, -0.36, -0.035, -0.2, 0.06, -0.1, 0.1, 0.13, 0.105, 0.24, 0.075, 0.36, -0.01, 0.2, 0.045, -0.12, 0.05).p(PINK, -0.1, 0.12, -0.27, 0.25, -0.3, 0.14, -0.21, 0.09),
+    under: (q) => hair.long(q, 0xa83a24), chest: (c) => { c.p(0xf4d6bc, -0.02, 1.06, 0.14, 1.04, 0.13, 0.86, 0.05, 0.82).p(SHADE, -0.24, 1.0, -0.1, 0.86, 0.06, 0.72, 0.2, 0.86, 0.2, 0.72, 0.06, 0.58, -0.12, 0.68, -0.24, 0.84); necklace(c, WHITE); c.l(0.03, PINK, -0.12, 0.12, 0.13, 0.12); },
+    face: (q, _i, t, m) => { q.l(0.016, 0x2a1a22, 0.05, 0.034, 0.104, 0.036, 0.118, 0.052).l(0.024, 0xc8203c, 0.076, -0.076, 0.118, -0.073).c(-0.032, -0.062, 0.02, WHITE); if (m === 'dead' || m === 'out' || m === 'shock') return; q.l(0.013, 0x2a2433, 0.112, -0.076, 0.3, -0.045).l(0.02, WHITE, 0.3, -0.045, 0.345, -0.038).c(0.35, -0.037, 0.013, 0xff7a3a).c(0.36 + (t % 1.4) * 0.03, 0.0 + (t % 1.4) * 0.17, 0.014 + (t % 1.4) * 0.02, 0xdfe3ee, 0.35 * (1 - (t % 1.4) / 1.4)); },
+  },
+  'Two-Times': { // two of everything he could get two of
+    skin: inWhite(0xa86c48, 1.22), hair: 0x14121a, coat: 0.34,
+    hat: (q) => { for (const y of [0, 0.15]) q.p(CLOTH, -0.13, 0.05 + y, -0.125, 0.19 + y, -0.03, 0.22 + y, 0.01, 0.195 + y, 0.06, 0.22 + y, 0.13, 0.195 + y, 0.145, 0.05 + y).p(PINK, -0.132, 0.06 + y, 0.146, 0.06 + y, 0.142, 0.1 + y, -0.128, 0.1 + y).p(SHADE, -0.27, 0.032 + y, -0.14, 0.072 + y, 0.15, 0.072 + y, 0.29, 0.032 + y, 0.27, 0.008 + y, -0.25, 0.008 + y); },
+    under: (q) => hair.short(q, 0x14121a), chest: (c) => { shirt(c, undefined, 0x2a2433); lapel(c, SHADE); c.p(PINK, 0.05, 0.98, 0.095, 0.98, 0.11, 0.66, 0.075, 0.56, 0.05, 0.68).p(GOLD, 0.115, 0.97, 0.155, 0.96, 0.18, 0.68, 0.155, 0.57, 0.13, 0.67); for (const v of [0.8, 0.68]) c.c(-0.08, v, 0.03, PINK).c(-0.08, v, 0.013, 0x8a1a46); for (const v of [0.42, 0.3]) c.l(0.013, GOLD, 0.02, v, 0.07, v - 0.07, 0.13, v + 0.02); },
+    face: (q) => { stubble(q, 0xa86c48); moustache(q, 0x14121a); q.p(0x14121a, 0.07, -0.108, 0.115, -0.105, 0.1, -0.165, 0.08, -0.15); },
+  },
+  'The Upholsterer': { // buttoned like a sofa, with her tape round her neck
+    skin: inWhite(0xc98a62, 1.32, { boot: 0x7a4a2c }), hair: 0x3a2119, coat: 0.16,
+    hat: (q) => { q.p(PINK, -0.165, 0.01, -0.17, 0.12, -0.06, 0.195, 0.07, 0.18, 0.135, 0.075, 0.0, 0.1, -0.09, 0.045).p(PINK, -0.15, 0.05, -0.29, 0.1, -0.24, 0.01).p(0x9a1a4c, -0.15, 0.04, -0.27, -0.06, -0.19, -0.05); for (const [u, v] of [[-0.12, 0.09], [-0.05, 0.145], [0.04, 0.145]]) q.c(u, v, 0.014, 0xffd6e6); },
+    under: (q) => { hair.short(q, 0x3a2119); for (const [u, v] of [[0.1, 0.085], [0.06, 0.1], [0.12, 0.05]]) q.c(u, v, 0.032, 0x3a2119); }, chest: (c) => { for (let i = 0; i < 5; i++) c.l(0.01, DEEP, -0.14, 0.08 + i * 0.2, 0.12, 0.25 + i * 0.2).l(0.01, DEEP, -0.14, 0.25 + i * 0.2, 0.12, 0.08 + i * 0.2); for (let i = 0; i < 5; i++) for (const u of [-0.09, 0.07]) c.c(u + (i % 2) * 0.03, 0.17 + i * 0.18, 0.017, PINK); c.l(0.034, 0xffd34d, -0.1, 0.36, -0.06, 1.02).l(0.034, 0xffd34d, 0.13, 0.5, 0.1, 1.02); for (const v of [0.45, 0.58, 0.71, 0.84]) c.l(0.01, INK, -0.105, v, -0.085, v); belt(c, 0x7a4a2c); },
+    face: (q) => { q.l(0.022, 0xb8425a, 0.078, -0.076, 0.118, -0.074).c(-0.034, -0.058, 0.02, GOLD).l(0.008, 0xdfe6f2, 0.115, -0.08, 0.18, -0.07).l(0.008, 0xdfe6f2, 0.112, -0.085, 0.175, -0.095); },
+  },
+  'Nice Dave': { // no hat, no glasses, nothing up his sleeve
+    skin: inWhite(0xf0c8a6, 1.24, { boot: 0x8a5a34 }), hair: 0xe2bd62,
+    under: (q) => q.p(0xe2bd62, -0.15, -0.055, -0.165, 0.06, -0.1, 0.145, 0.02, 0.165, 0.12, 0.13, 0.15, 0.06, 0.1, 0.045, 0.07, 0.085, 0.01, 0.06, -0.05, 0.03, -0.08, -0.05).l(0.013, 0xf8e2a2, -0.1, 0.11, 0.0, 0.14, 0.09, 0.115), chest: (c) => { c.p(CLOTH, -0.03, 1.12, 0.14, 1.1, 0.15, 0.98, -0.04, 0.99).l(0.012, DEEP, -0.03, 1.02, 0.145, 1.0); for (const u of [-0.12, -0.03, 0.06, 0.14]) for (let i = 0; i < 5; i++) c.l(0.013, SHADE, u - 0.018, 0.1 + i * 0.17, u + 0.018, 0.185 + i * 0.17, u - 0.018, 0.27 + i * 0.17); c.c(-0.055, 0.7, 0.036, PINK).c(0.0, 0.7, 0.036, PINK).p(PINK, -0.088, 0.685, 0.033, 0.685, -0.027, 0.6).p(SHADE, -0.165, -0.02, 0.165, -0.02, 0.165, 0.05, -0.165, 0.05); },
+    face: (q, _i, _t, m) => { q.c(0.045, -0.04, 0.026, 0xf08a7c, 0.55); if (m === 'calm' || m === 'wary' || m === 'cross') q.p(MOUTH, 0.045, -0.05, 0.13, -0.046, 0.11, -0.1, 0.066, -0.098).p(0xffffff, 0.05, -0.051, 0.127, -0.047, 0.122, -0.067, 0.057, -0.068); },
+  },
+  'Aunt Agatha': { // a good hat, a better handbag
+    skin: inWhite(0xf0c8a6, 1.12, { boot: 0x9a5a72, leg: 0xe8c8b4 }), hair: 0xc9b9e6, coat: 0.5,
+    hat: (q) => { q.p(CLOTH, -0.12, 0.13, -0.1, 0.225, 0.05, 0.235, 0.09, 0.14).p(SHADE, -0.19, 0.115, 0.17, 0.13, 0.16, 0.16, -0.17, 0.15).p(PINK, -0.115, 0.15, 0.088, 0.158, 0.083, 0.185, -0.108, 0.18); for (const [u, v, k] of [[-0.03, 0.225, 0xff8ac0], [0.02, 0.24, GOLD], [0.06, 0.215, 0xff8ac0]]) q.c(u, v, 0.034, k).c(u, v, 0.012, 0x8a1a46); },
+    under: (q) => hair.curls(q, 0xc9b9e6), chest: (c) => { cardy(c, CLOTH, 0xf7c6d8); necklace(c, WHITE); c.c(-0.07, 0.82, 0.032, 0x3f9f92).c(-0.07, 0.82, 0.014, 0xc8fff2); for (const v of [0.7, 0.5, 0.3]) c.c(0.055, v, 0.016, PINK); c.l(0.016, 0x7a2f4c, -0.2, 0.34, -0.13, 0.5, -0.06, 0.34).p(0x9a3a60, -0.24, 0.34, -0.02, 0.34, 0.0, 0.1, -0.26, 0.1).p(0x7a2f4c, -0.24, 0.34, -0.02, 0.34, -0.03, 0.26, -0.23, 0.26).c(-0.13, 0.26, 0.017, GOLD); },
+    face: (q) => { specs(q, PINK); q.c(0.035, -0.045, 0.026, 0xf08aa0, 0.5).l(0.022, PINK, 0.076, -0.077, 0.116, -0.075).c(-0.034, -0.06, 0.018, WHITE); },
+  },
+  'Mister Pike': { // thin, long, and pointed at one end
+    skin: inWhite(0xd9c0b0, 0.82, { leg: 0xd8d1c0 }), hair: 0x4a5a66, coat: 0.7,
+    hat: (q) => q.p(CLOTH, -0.12, 0.07, -0.13, 0.36, 0.125, 0.36, 0.125, 0.075).p(PINK, -0.123, 0.08, 0.128, 0.08, 0.128, 0.125, -0.124, 0.125).p(SHADE, -0.22, 0.04, -0.13, 0.078, 0.13, 0.082, 0.24, 0.045, 0.2, 0.022, -0.19, 0.02).l(0.018, 0xffffff, -0.08, 0.16, -0.085, 0.33),
+    under: (q) => hair.slick(q, 0x4a5a66), chest: (c) => { shirt(c, 0x4a5a66); lapel(c, SHADE); c.p(0x9fb8c4, 0.085, 0.79, 0.15, 0.82, 0.19, 0.8, 0.15, 0.765).p(0x9fb8c4, 0.09, 0.79, 0.055, 0.82, 0.055, 0.755).c(0.165, 0.798, 0.007, INK); for (const v of [0.46, 0.32]) c.c(0.06, v, 0.016, PINK); },
+    face: (q) => { q.p(0xd9c0b0, 0.1, 0.04, 0.235, -0.045, 0.1, -0.055).l(0.012, 0xa88a7c, 0.13, -0.05, 0.2, -0.045); q.o(0.08, 0.014, 0.044, 0.013, GOLD).l(0.009, GOLD, 0.05, -0.02, 0.0, -0.14); moustache(q, 0x4a5a66, -0.01); q.p(0x4a5a66, 0.075, -0.115, 0.115, -0.11, 0.115, -0.22); },
+  },
+};
+export const LED = Object.keys(LEADERS);
 const FOE: Record<FoeId, Outfit> = {
   lord: {
     skin: wear({ top: 0x3a3048, sleeve: 0x30273d, leg: 0x4a4658, boot: 0x100d16, tone: 0xe8b894, bulk: 1.3, hand: 0xf1ede2 }), hair: 0xdfe0e8, coat: 0.4,
@@ -278,7 +350,8 @@ export function newspaper(g: Graphics, X: number, Y: number, f: number, t: numbe
   g.poly(P(0.16, 0.2, 0.37, 0.225, 0.37, 0.165, 0.16, 0.14)).fill(0x2a2733); for (let i = 0; i < 4; i++) g.moveTo(...(P(0.165, -0.06 - i * 0.05) as [number, number])).lineTo(...(P(i === 3 ? 0.27 : 0.365, -0.045 - i * 0.045) as [number, number])); g.stroke({ width: 2.2, color: 0x8a8578 });
   for (const u of [0.215, 0.315]) { g.ellipse(...(P(u, 0.055) as [number, number]), 0.034 * S, 0.042 * S).fill(0x14111b); g.circle(...(P(u + 0.008 + Math.sin(t * 0.7) * 0.008, 0.052) as [number, number]), 0.017 * S).fill(0xffffff); } // he's thought of everything
 }
-export const bossWear = (v?: FoeId | null) => (v ? FOE[v] : BOSS);
+/** `who`: what he's called, if he's only running a gang. */
+export const bossWear = (v?: FoeId | null, who = ''): Outfit => (v ? FOE[v] : LEADERS[who] ?? BOSS);
 
 // ---- Everybody else ----
 interface Folk { top: number; sleeve?: number; leg?: number; boot?: number; tone: number; hair: number; cut?: Hair; hand?: number; bare?: boolean; bulk?: number; coat?: number; hat?: On; face?: On; chest?: On }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_FOES, boss, FOES, teacher, type FoeId } from '../src/sim/foes';
+import { ALL_FOES, boss, BOSSES, FOES, teacher, WOMEN, woman, type FoeId } from '../src/sim/foes';
 import { generate, newCode } from '../src/sim/gen';
 import { down, forecast, newWorld, noise, step, upright, type Cmd, type World } from '../src/sim/sim';
 import { ALL_POWERS, POWERS, slotted, type PowerId } from '../src/sim/powers';
@@ -38,4 +38,16 @@ describe('what they teach you', () => {
   it('hush hush.long hush.room', () => { const go = (u: string[], on = true) => { const w = at('hush', u, 14, [[3, 19], [4, 24]]); w.guards[3].f = w.guards[4].f = 1; if (on) step(w, { ...N, pick: 'hush' }); return w; }; const a = go([], false); noise(a, 15, F[2], 9, 'glass'); expect(a.guards[3].st).not.toBe('calm'); const b = go([]); noise(b, 15, F[2], 9, 'glass'); expect(b.guards[3].st).toBe('calm'); expect(b.hero.hush).toBeGreaterThan(7); expect(go(['hush.long']).hero.hush).toBeGreaterThan(13); const shout = (u: string[]) => { const w = go(u); noise(w, 19, F[2], 9, 'shout', 3); return w.guards[4].st; }; expect(shout([])).not.toBe('calm'); expect(shout(['hush.room'])).toBe('calm'); });
   it('forecasts stay clean with a villain and all four', () => { const w = lair('everyman'); w.hero.kit = ALL_POWERS.slice(); Object.assign(w.hero, { x: w.lv.start.x, y: w.lv.start.y }); run(w, 1); const s = (q: World) => JSON.stringify({ ...q, lv: 0, ev: 0 }), a = s(w); forecast(w, [4, -9]); expect(s(w)).toBe(a); });
   it('survives an hour of nonsense, and plays back the same', () => { let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; for (const v of ALL_FOES) { const kit = ['rewind', 'swap', 'decoy', 'hush', 'force', 'mind'] as PowerId[], mk = () => newWorld(generate(`${v}-7k3f-5`), kit, ['swap.far', 'decoy.walk']), a = mk(), b = mk(); for (let i = 0; i < 60 * 40; i++) { const c: Cmd = { mx: rnd() < 0.7 ? 1 : -1, my: Math.sign(rnd() - 0.5) }; if (rnd() < 0.03) c.pick = kit[Math.floor(rnd() * 6)]; if (rnd() < 0.05) c.cast = [rnd() * 12 - 6, rnd() * 8 - 4]; if (rnd() < 0.05) c.leap = [rnd() * 24 - 12, -rnd() * 14]; if (rnd() < 0.2) c.hit = true; a.hero.inv = b.hero.inv = 9; step(a, c); step(b, c); } expect(Number.isFinite(a.hero.x + a.hero.y) && a.guards.every((g) => Number.isFinite(g.x + g.y)), v).toBe(true); expect([a.hero.x, a.hero.y, a.guards.map((g) => g.st + g.x)].join(), v).toBe([b.hero.x, b.hero.y, b.guards.map((g) => g.st + g.x)].join()); } }, 60000);
+});
+describe('the ones who only run a gang', () => {
+  it('each have their own clothes, and all of them white', async () => {
+    const { LED, bossWear } = await import('../src/view/people'), plain = bossWear(null), bright = (c: number) => Math.min(c >> 16, (c >> 8) & 255, c & 255);
+    expect(LED.slice().sort()).toEqual(BOSSES.slice().sort()); expect(new Set(BOSSES.map((n) => bossWear(null, n))).size).toBe(BOSSES.length);
+    for (const n of BOSSES) { const o = bossWear(null, n); expect(o, n).not.toBe(plain); expect(bright(o.skin.body), n).toBeGreaterThan(200); }
+    expect(bossWear('lord', 'the Landlord')).not.toBe(bossWear(null, 'Big Sal'));
+  });
+  it('and the women get called her', () => {
+    for (const n of ['Mother Quill', 'Lady Wick', 'Aunt Agatha']) expect(WOMEN.has(n)).toBe(true); for (const n of ['Uncle Benny', 'Mister Pike', 'Nice Dave', 'Tommy Teeth']) expect(WOMEN.has(n)).toBe(false);
+    expect(woman('<b>Tie him up</b>')).toBe('<b>Tie her up</b>'); expect(woman('His back is turned. He\u2019s asleep')).toBe('Her back is turned. She\u2019s asleep'); expect(woman('This is the other one')).toBe('This is the other one');
+  });
 });

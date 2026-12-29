@@ -2,7 +2,7 @@ import { chairView } from './sim/chair';
 import { Fresh } from './fresh';
 import { recall as chatted } from './sim/chat';
 import { booView, nearest } from './sim/soul';
-import { ALL_FOES, boss, FOES, teacher, type FoeId } from './sim/foes';
+import { ALL_FOES, boss, FOES, teacher, WOMEN, woman, type FoeId } from './sim/foes';
 import './style.css';
 import { Application } from 'pixi.js';
 import { craft, goalLine, JOBS, LEVELS, regroup, twist, type Level, type Twist } from './sim/level';
@@ -43,7 +43,7 @@ import { cloneWorld, lightAt, roomAt, SLIPS, works, tossMen, webMen, bladeMen, c
 import { isJail, JAILS, type Jail } from './sim/cell';
 import { crooks, mood } from './sim/police';
 import { aimed, extras } from './sim/extras';
-import { route, settled, spanOf, upright } from './sim/sim';
+import { route, settled, spanOf, upright, type Guard } from './sim/sim';
 import { DEFAULTS, T, type Tuning } from './sim/tuning';
 import { load, quantise, Recorder } from './sim/replay';
 import { Scene, type CastView, type Marks, type Prompt } from './view/scene';
@@ -357,15 +357,18 @@ function hud() {
 let hintT = 0; const teach = (k: string) => { taught.add(k); };
 /** He's lining up a leap that ends in the street. */
 let offish = false;
+/** What to call whoever it's about: only the ones in charge have a name to go by. */
+const hers = (s: string, g?: Guard) => (g?.boss && WOMEN.has(lv.goal!.what) ? woman(s) : s);
 function teachStep(dt: number) {
   if (tut.on) { const s = mode === 'play' ? tut.tip(dt) : ''; noteT = 0; if (mode !== 'paused') { if (hint.innerHTML !== s) hint.innerHTML = s; hint.hidden = !s; } return; }
   if (mode === 'replay') { hint.hidden = false; hint.innerHTML = 'Watching it back'; return; } if (mode !== 'play') { if (mode !== 'paused') hint.hidden = true; return; } hintT += dt; const g0 = lv.goal?.k, h = w.hero, tch = input.last === 'touch', pad = input.last === 'pad'; let s = '';
   if (Math.abs(h.x - lv.start.x) > 1.5) teach('walk'); if (w.guards.some((g) => g.st === 'ko' || g.st === 'dead')) { teach('hit'); }
+  const turned = w.guards.find((g) => g.st === 'calm' && Math.abs(g.y - h.y) < 0.5 && Math.abs(g.x - h.x) < 9 && (h.x - g.x) * g.f < 0);
   if (!taught.has('walk')) s = tch ? '<b>Left thumb</b> to move' : pad ? '<b>Left stick</b> to move' : '<b>A and D</b> to move';
   else if (!taught.has('leap')) s = tch ? '<b>Drag on the right</b> to leap' : pad ? '<b>Right stick</b> to aim, <b>right trigger</b> to leap' : '<b>Hold the mouse</b> to leap';
-  else if (h.st === 'pin' && !taught.has('hit')) s = tch ? '<b>Tap</b> to knock him out' : pad ? '<b>X</b> to knock him out' : '<b>Click</b> to knock him out';
+  else if (h.st === 'pin' && !taught.has('hit')) s = hers(tch ? '<b>Tap</b> to knock him out' : pad ? '<b>X</b> to knock him out' : '<b>Click</b> to knock him out', w.guards.find((g) => g.st === 'pinned'));
   else if (!taught.has('hit') && hintT < 45) s = '<b>Leap into someone</b>. Windows won\u2019t stop you';
-  else if (taught.has('hit') && !taught.has('sneak') && hintT < 90 && w.guards.some((g) => g.st === 'calm' && Math.abs(g.y - h.y) < 0.5 && Math.abs(g.x - h.x) < 9 && (h.x - g.x) * g.f < 0)) s = 'His back is turned. <b>Creep up</b>';
+  else if (taught.has('hit') && !taught.has('sneak') && hintT < 90 && turned) s = hers('His back is turned. <b>Creep up</b>', turned);
   const th = w.guards.find((g) => g.st === 'threat'), ra = w.guards.some((g) => g.kind === 'look' && g.st === 'fight' && !g.radioed);
   if (noteT <= 0 && h.st === 'ground' && !w.done) for (const k of h.kit) { const q = extras(w, k).find((o) => Math.hypot(o.x - h.x, o.y - h.y + 0.9) < 8 && Math.hypot(o.x - h.x, o.y - h.y + 0.9) > 1.5 && Math.abs(o.y - h.y) < 2 && !taught.has(`e:${k}:${o.kind}`) && sightline(w, h.x, h.y - 1, o.x, o.y)); if (q && (!AMMO[k] || h.ammo[k])) { note = `${POWERS[k].name}: <b>${q.label}</b>`; noteKey = `e:${k}:${q.kind}`; noteT = 5; break; } }
   if (w.bead) s = ''; if (noteT > 0) { noteT -= dt; s = note; if (noteT <= 0) teach(noteKey); }
@@ -376,7 +379,7 @@ function teachStep(dt: number) {
   if (h.gun && !taught.has('shoot')) s = tch ? '<b>Drag on the right</b> to fire' : pad ? '<b>Right stick</b> to aim, <b>right trigger</b> to fire' : '<b>Hold the mouse</b> to fire';
   if (h.gun && h.rounds <= 0 && h.st !== 'pin' && !w.guards.some((g) => g.knows)) s = 'Empty. <b>They don\u2019t know that</b>';
   if (bat && w.rep <= 0 && has(w, 'p.gun') && !h.gun && !taught.has('yield')) s = tch ? 'He\u2019s only got a bat. <b>Draw your pistol</b>' : `He\u2019s only got a bat. <b>${pad ? 'LB' : 'Q'}</b> to draw your pistol`;
-  if (yi && !w.cops?.in) s = '<b>Tie him up</b>';
+  if (yi && !w.cops?.in) s = hers('<b>Tie him up</b>', w.guards.find((g) => g.st === 'yield'));
   const law = w.cops; if (law && law.eta > 0 && !law.here && !taught.has('called')) { s = `Somebody heard that. <b>Police ${lv.police?.air ? 'helicopter ' : ''}on the way</b>`; if (law.eta < T.police - 5) teach('called'); } if (law && law.cuff > 0.05) s = 'You\u2019re being arrested. <b>Get away</b>';
   if (law && w.siege && law.eta > 0 && !law.here) { s = taught.has('rung') ? '' : 'The police are on their way. <b>Hold out</b>'; if (coming(w) < lv.siege!.waves.length - 1) teach('rung'); }
   if (escaped(w)) s = 'He\u2019s gone. <b>Leave</b>';

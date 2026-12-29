@@ -48,6 +48,12 @@ export const FOES: Record<FoeId, Foe> = {
     dead: ['The Foreman dead on site', 'No days since last accident'], caught: ['The Foreman arrested', 'His lawyer\u2019s office is still standing, for now'], left: ['Hero walks off building site', 'So did most of the builders, at five'], obit: ['Hero flattened', 'He\u2019s under the new car park'] },
 };
 FOES.hush.news[5] = ['“...”', 'Hush Private Bank, tonight'];
+/** The ones who only run a gang. */
+export const BOSSES = ['Big Sal', 'The Accountant', 'Mother Quill', 'Tommy Teeth', 'The Dentist', 'Uncle Benny', 'Lady Wick', 'Two-Times', 'The Upholsterer', 'Nice Dave', 'Aunt Agatha', 'Mister Pike'];
+/** Which of them, and of the villains, are women. */
+export const WOMEN = new Set(['The Accountant', 'Mother Quill', 'Lady Wick', 'The Upholsterer', 'Aunt Agatha', 'Doctor Again', 'Switch', 'Hush']);
+/** The same line about a woman. */
+export const woman = (s: string) => s.replace(/\b(him|his|he)\b/gi, (q) => { const o = q.toLowerCase() === 'he' ? 'she' : 'her'; return q[0] === 'H' ? o[0].toUpperCase() + o.slice(1) : o; });
 export const ALL_FOES = Object.keys(FOES) as FoeId[];
 export const isFoe = (s: string): s is FoeId => s in FOES;
 /** Whose power this is, if you have to beat someone for it. */

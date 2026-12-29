@@ -460,10 +460,10 @@ export class Scene {
     const up = sea !== undefined && q.st === 'dead' && wet(w, x, y - 0.05) ? this.out.swell(sea, x) : undefined; r.at = undefined; const t = l.go(w, r.b, r.p, q, x, y, gdt, { ...o, adrift: o.adrift || up !== undefined, wet: up, time: this.time + id }); if (t) this.thud(t);
   }
   /** What he came in. */
-  private wear(w: World, e: Guard) { const o = this.suit(w, e); return e.was.robbed ? barely(o, e.boss ? 'boss' : e.look, e.id) : o; }
+  private wear(w: World, e: Guard) { const o = this.suit(w, e); return e.was.robbed ? barely(o, e.boss ? 'boss' + (w.lv.goal?.what ?? '') : e.look, e.id) : o; }
   /** What you've got on over the top. */ private garb(w: World) { const h = w.hero, o = w.guards[h.garb]; return h.clip ? oneFolk('doctor') : o ? this.suit(w, o) : guardWear('gun', 5); }
   private shroud(w: World, e: Guard) { const q = lagOf(w, e); return q ? (q.wear >= 0 ? lagWear(q.wear) : law(w) ? copWear(e.id, false) : w.lv.goal?.v ? crewWear(w.lv.goal.v, 'gun', e.id) : guardWear('gun', e.id)) : macWear(w.guards.filter((o) => o.tail && o.id < e.id && !lagOf(w, o)).length); }
-  private suit(w: World, e: Guard) { return e.boss || e.fake ? bossWear(w.lv.goal?.v) : e.cop || law(w) ? copWear(e.id, e.vest || law(w)) : e.tail ? this.shroud(w, e) : w.lv.goal?.v ? crewWear(w.lv.goal.v, e.look, mated(w, e)) : this.extras.has(e.id) ? castWear(w.lv.show!.play, e.look, e.id) : guardWear(e.look, e.id); }
+  private suit(w: World, e: Guard) { return e.boss || e.fake ? bossWear(w.lv.goal?.v, w.lv.goal?.what) : e.cop || law(w) ? copWear(e.id, e.vest || law(w)) : e.tail ? this.shroud(w, e) : w.lv.goal?.v ? crewWear(w.lv.goal.v, e.look, mated(w, e)) : this.extras.has(e.id) ? castWear(w.lv.show!.play, e.look, e.id) : guardWear(e.look, e.id); }
   /** Men who've put themselves in the play. */ private extras = new Set<number>();
   /** Who last had a go at a monkey. */ private swiped = -1;
   /** Not in front of all these people. */ private coy(w: World, g: Guard) { return g.kind !== 'thug' && !!w.show?.on && hushed(w, g) && (g.st === 'fight' || inView(w, g.x, g.y)); }

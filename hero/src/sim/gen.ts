@@ -1,7 +1,7 @@
 import { employ } from './rota';
 import { besiege } from './besiege';
 import { CARRIED, load } from './parcel';
-import { ALL_FOES, FOES, isFoe, type FoeId } from './foes';
+import { ALL_FOES, BOSSES, FOES, isFoe, type FoeId } from './foes';
 import { dress, mirrored } from './lair';
 import { isJail, lockup, snags, type Jail } from './cell';
 import { Builder, deal, H, least, LEVELS, outer, perch, WALL, walled, type Goal, type GoalKind, type GuardDef, type Kind, type Level, type Solid, type Span, type Spot } from './level';
@@ -131,7 +131,6 @@ const ROOMS: Record<Sort, Stock> = {
 /** The job, by sort of place. */
 const GOALS: Record<Sort, GoalKind[]> = { flats: ['free', 'free', 'clear', 'boss', 'steal'], bank: ['free', 'free', 'steal', 'clear'], depot: ['bomb', 'boss', 'steal', 'clear'], tower: ['steal', 'bomb', 'boss', 'clear'], house: ['boss', 'steal', 'free', 'clear'], museum: ['steal', 'steal', 'bomb', 'clear'], club: ['boss', 'boss', 'free', 'steal', 'clear'], hospital: ['free', 'bomb', 'free', 'steal', 'clear'], lord: ['lord'] };
 const LOOT: Record<Sort, string[]> = { flats: ['ledger'], bank: ['bonds', 'ledger'], depot: ['manifest', 'prototype'], tower: ['hard drive', 'contract'], house: ['will', 'necklace'], museum: ['mask', 'crown', 'idol'], club: ['ledger', 'tape'], hospital: ['vaccine'], lord: [] };
-const BOSSES = ['Big Sal', 'The Accountant', 'Mother Quill', 'Tommy Teeth', 'The Dentist', 'Uncle Benny', 'Lady Wick', 'Two-Times', 'The Upholsterer', 'Nice Dave', 'Aunt Agatha', 'Mister Pike'];
 /** Not taking everyone on is easier, so there are a few more of them. */
 export const allowed = (l: { danger?: number; goal?: Goal }) => BUDGET[l.danger ?? 0] + (l.goal && l.goal.k !== 'clear' ? 1 : 0);
 interface Area { floor: number; x0: number; x1: number; room: number; men: number; held: number; open?: boolean }
