@@ -12,6 +12,8 @@ export type Does = 'bang' | 'wet' | 'steam' | 'dark' | 'cash' | 'drop' | 'alarm'
 /** Half as wide as it is, how high it goes, how much it takes, what it cost, what the paper calls it, what it's made of, how far off the floor it starts, and what it does. */
 type Row = [w: number, h: number, hp: number, cost: number, name: string, of: Stuff, lo?: number, does?: Does];
 const ALL: Record<string, Row> = {
+  // the lock-up
+  corkboard: [1.1, 2.55, 1, 20, 'corkboard', 'paper', 1.25], mat: [1.5, 0.12, 4, 60, 'crash mat', 'soft'], punchbag: [0.6, 2.4, 2, 90, 'punchbag', 'soft'], tarp: [1.4, 1.2, 4, 9000, 'whatever that was', 'metal'], circle: [0.9, 2.42, 9, 5, 'candles', 'soft'], cattree: [0.55, 2.2, 1, 70, 'cat tree', 'wood'], dummy: [0.45, 1.75, 2, 120, 'training dummy', 'wood'],
   // offices
   cubicle: [1.03, 1.5, 2, 900, 'cubicles', 'paper'], servers: [0.5, 2.2, 2, 38000, 'servers', 'spark', 0, 'dark'], meeting: [1.8, 1.03, 2, 2600, 'boardroom table', 'wood'], whiteboard: [0.85, 2.35, 1, 140, 'whiteboards', 'wood', 1.25], cooler: [0.28, 1.45, 1, 180, 'water coolers', 'water', 0, 'wet'],
   copier: [0.68, 1.12, 2, 3200, 'photocopiers', 'paper'], cabinet: [0.5, 1.45, 2, 160, 'filing', 'paper'], reception: [1.25, 1.48, 2, 4800, 'front desk', 'wood'], golf: [0.92, 0.8, 1, 60, 'indoor golf', 'soft'],
@@ -125,7 +127,7 @@ export const hovering = (w: World): Thing[] => { const a = w.adrift; return !a ?
 export function stepWreck(w: World, still = false) {
   const l = things(w.lv), h = w.hero, N = w.ev.length; if (!l.length) return;
   for (let e = 0; e < N; e++) {
-    const v = w.ev[e]; if (v.k === 'shot') { // bullets go through things. Yours go through whatever you pointed at
+    const v = w.ev[e]; if (v.k === 'shot' && v.ball) continue; if (v.k === 'shot') { // bullets go through things. Yours go through whatever you pointed at
       const mine = v.g < 0, hit = inLine(w, v.x, v.y, v.x2, v.y2); if (!hit.length) continue; const d = Math.hypot(v.x2 - v.x, v.y2 - v.y) || 1, ux = (v.x2 - v.x) / d, uy = (v.y2 - v.y) / d, one = luck(w.tick, v.g, e) < 0.8 ? hit[Math.floor(luck(w.tick, e, 3) * hit.length)] : null;
       for (const q of hit) if (q === one || (mine && (q.does === 'bang' || q.does === 'lamp'))) harm(w, q, 1, ux * 7, uy * 5 - 2, mine, v.g);
     } else if (v.k === 'beam') {

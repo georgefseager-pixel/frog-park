@@ -1,3 +1,4 @@
+import type { PowerId } from './powers';
 import type { Parcel } from './parcel';
 import type { Blimp } from './blimp';
 import type { Mech } from './mech';
@@ -85,6 +86,7 @@ export interface Outdoors { zoo?: Zoo; ships?: Ship[]; rides?: Ride[]; rail?: Ra
 /** Somewhere you live in and it does the moving, a long way off the ground. */
 export const craft = (l: Level): Mech | Blimp | undefined => l.out?.mech ?? l.out?.blimp;
 export interface Level {
+  /** Nobody's here but you: what you've come to try out. */ lab?: PowerId;
   /** Generated buildings carry these; the hand-made ones are looked up by id. */
   /** Every officer who might turn up, by the car at x. `here`: already outside when you arrive. */
   police?: { x: number; here: boolean; /** No road to it: they come by helicopter. */ air?: boolean };
