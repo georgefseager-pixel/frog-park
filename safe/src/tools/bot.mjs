@@ -9,7 +9,7 @@ export function playTurn(F) {
     if (s.failed && F.canLeave()) { F.leave(); }
   }
 }
-const best = (F, u, x = u.x, z = u.z) => { let v = 0, t = null; if (u.ammo < 1) return { v, t }; for (const m of F.targets(u, x, z)) { const o = F.odds(u, m, { x, z }), avg = Math.max(1, (o.dmg[0] + o.dmg[1]) / 2 - F.soak(m)); let q = o.hit / 100 * avg + (avg >= m.hp ? o.hit / 40 : 0) + o.crit / 100; if (m.kind === 'clutch' && F.inView().length > 1) q *= 0.4; if (m.kind === 'luna') q *= 1.3; if (m.kind === 'great') q *= 1.15; if (q > v) { v = q; t = m; } } return { v, t }; };
+const best = (F, u, x = u.x, z = u.z) => { let v = 0, t = null; if (u.ammo < 1) return { v, t }; for (const m of F.targets(u, x, z)) { const o = F.odds(u, m, { x, z }), avg = Math.max(1, (o.dmg[0] + o.dmg[1]) / 2 - F.soak(m, { x, z })); let q = o.hit / 100 * avg + (avg >= m.hp ? o.hit / 40 : 0) + o.crit / 100; if (m.kind === 'clutch' && F.inView().length > 1) q *= 0.4; if (m.kind === 'luna') q *= 1.3; if (m.kind === 'great') q *= 1.15; if (m.lob) q *= 1.25; if (m.wind) q *= 1.4; if (m.kind === 'mantis') q *= 1.3; if (m.kind === 'blister') q *= F.up.some(o => Math.hypot((o === u ? x : o.x) - m.x, (o === u ? z : o.z) - m.z) <= T.burst) ? 0.15 : F.moths.some(o => o !== m && dist(o, m) <= T.burst) ? 1.5 : 1.1; if (q > v) { v = q; t = m; } } return { v, t }; };
 // where the job wants somebody to be
 function aim(F, u) {
   const k = F.kind, van = { id: 'van', x: F.level.exit[0], z: F.level.exit[1] }, near = l => [...l].sort((a, b) => dist(a, u) - dist(b, u))[0];
@@ -39,12 +39,13 @@ export function act(F, u) {
   if (u.ammo < 1) return F.reload(u);
   const here = best(F, u), r = F.range(u), list = [...r.cost].filter(([, c]) => c <= mv * Math.min(1, u.ap));
   const plan = planOf(F), big = mothOf(F), prey = hunted(F, u);   // out from under its shadow, and out of its sight if it's coming for them
-  const danger = (x, z) => { let s = plan?.do === 'drop' && under(F, plan, { x, z }) ? 40 : prey && F.field.sees(big.x, big.z, x, z, T.mothSight) ? 2.5 : 0; for (const m of foes) if (!def(m).still && F.field.sees(m.x, m.z, x, z)) s += def(m).cover ? [3, 1.4, .5][F.field.coverFrom(x, z, m.x, m.z)] : Math.hypot(m.x - x, m.z - z) < 7 ? 1.2 : 0; return s; };
+  const acid = (x, z) => F.moths.some(m => m.lob && Math.hypot(m.lob[0] - x, m.lob[1] - z) <= T.acid), loud = (x, z) => F.moths.some(m => m.wind && Math.hypot(m.x - x, m.z - z) <= T.scream);
+  const danger = (x, z) => { let s = (acid(x, z) ? 30 : 0) + (loud(x, z) ? 2 : 0) + (plan?.do === 'drop' && under(F, plan, { x, z }) ? 40 : prey && F.field.sees(big.x, big.z, x, z, T.mothSight) ? 2.5 : 0); for (const m of foes) if (!def(m).still && F.field.sees(m.x, m.z, x, z)) s += def(m).cover ? [3, 1.4, .5][F.field.coverFrom(x, z, m.x, m.z)] : Math.hypot(m.x - x, m.z - z) < 7 ? 1.2 : 0; return s; };
   const goal = down[0] || aim(F, u); if (!goal) return; const k = F.kind, hurry = F.s.failed || k === 'relight' || k === 'rescue' || k === 'join';
   const key = goal.id; F._g ??= {}; F._g[key] ??= F.field.reach(goal.x, goal.z, 60).cost; const far = i => { const d = F._g[key].get(i) ?? 60; return k === 'hold' && !F.s.failed ? Math.max(0, d - 4) : d; };
-  if (u.ap === 2 || (plan?.do === 'drop' && under(F, plan, u)) || (!here.t && (F.s.turn < 2 || hurry))) {
+  if (u.ap === 2 || acid(u.x, u.z) || (plan?.do === 'drop' && under(F, plan, u)) || (!here.t && (F.s.turn < 2 || hurry))) {
     let bi = null, bs = -1e9;
-    for (const [i, c] of list) { const x = i % F.field.w, z = Math.floor(i / F.field.w), b = best(F, u, x, z), cov = Math.max(...F.field.covers(x, z)); const s = (u.ap === 2 ? b.v * 1.6 : 0) - danger(x, z) * (F.s.turn > 20 ? 0.3 : 1) - far(i) * (foes.length ? (hurry ? 0.14 : 0.03) + Math.max(0, F.s.turn - 14) * 0.03 : 0.25) + cov * 0.4 - c * 0.02 - (F.up.some(o => o !== u && Math.hypot(o.x - x, o.z - z) < 1.5) ? 0.3 : 0); if (s > bs) { bs = s; bi = i; } }
+    for (const [i, c] of list) { const x = i % F.field.w, z = Math.floor(i / F.field.w), b = best(F, u, x, z), cov = Math.max(...F.field.covers(x, z)); const s = (u.ap === 2 ? b.v * 1.6 : 0) - danger(x, z) * (F.s.turn > 20 ? 0.3 : 1) - far(i) * (foes.length ? (hurry ? 0.14 : 0.03) + Math.max(0, F.s.turn - 14) * 0.03 : 0.25) + cov * (foes.length ? 0.4 : 0.15) - c * 0.02 - (F.up.some(o => o !== u && Math.hypot(o.x - x, o.z - z) < 1.5) ? 0.3 : 0); if (s > bs) { bs = s; bi = i; } }
     if (bi !== null && bi !== r.start) return F.move(u, bi % F.field.w, Math.floor(bi / F.field.w));
   }
   if (here.t && F.odds(u, here.t).hit >= 25) return F.shoot(u, here.t);

@@ -1,0 +1,6 @@
+// The newer Ants on their own, turning round. ?who=stag,mantis&yaw=0.4&d=5&pose=1
+import * as THREE from 'three'; import { Stage } from '../../view/stage.js'; import { buildCity } from '../../view/city.js'; import { STREET } from '../../data/street.js'; import { BUGS, WAYS } from '../../view/bugs.js'; import { monster } from '../../view/monsters.js';
+await document.fonts.load('700 20px "Barlow Condensed"'); const q = new URLSearchParams(location.search), s = new Stage(document.getElementById('c')), city = buildCity(STREET); s.setLevel(STREET, city); s.see(new Array(STREET.w * STREET.h).fill(1), [], true);
+const Z = +(q.get('z') || 23.6), who = (q.get('who') || 'blister,bombardier,hornet,stag,mantis,cicada').split(','), gap = +(q.get('gap') || 1.5), all = who.map((k, i) => { const m = BUGS[k]?.() || monster(k); m.root.position.set(9.4 + (i - (who.length - 1) / 2) * gap, WAYS[k]?.hover || 0, Z); m.root.rotation.y = +(q.get('a') || 0.35); s.scene.add(m.root); if (m.snap) m.snap({ ...m.rest(), ...(WAYS[k]?.[q.get('pose') || 'rest'] || {}) }); return m; });
+s.look(9.4, Z - 0.4, { dist: +(q.get('d') || 9), yaw: +(q.get('yaw') || 0), now: true }); s.goal.tilt = s.view.tilt = +(q.get('tilt') || 0.3); void THREE;
+for (let i = 0; i < 4; i++) { for (const m of all) m.solve(0.033); s.tick(0.033); } document.title = 'ready';

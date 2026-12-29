@@ -18,6 +18,8 @@ export function scatter(F, m) {
   for (const p of list) { const s = d.cover ? -danger(F, p.x, p.z) - Math.abs(near(p) - 7) - p.c * 0.3 : -Math.abs(near(p) - 5) * 1.5 - (F.up.some(u => F.field.sees(u.x, u.z, p.x, p.z)) ? 4 : 0) - p.c * 0.1; if (s > bs) { bs = s; best = p; } }
   if (best && best.i !== r.start) go(F, m, r, best.i, true);
 }
+// something with a shell turns it to whoever's closest
+export function square(F, m) { if (!def(m).shell || m.state !== 'ok' || !F.up.length) return; const t = nearest(F, m) || [...F.up].sort((a, b) => dist(a, m) - dist(b, m))[0]; m.way = Math.atan2(t.x - m.x, t.z - m.z); F.ev.push({ t: 'face', id: m.id, way: m.way }); }
 
 // civilians are only in danger once you can see them: nobody should die where you couldn't have known
 const prey = F => [...seen(F), ...F.civs.filter(c => F.visible(c)), ...F.items.filter(i => i.kind === 'genny')];
@@ -72,7 +74,40 @@ function keeper(F, m) {
   if (best && best.c > 0) go(F, m, r, best.i);
 }
 
-const ORDER = ['great', 'weaver', 'duster', 'atlas', 'grub', 'hawk', 'luna', 'clutch'];
+// ---- the later ones ----
+const gap = (F, p) => Math.min(...F.up.map(u => Math.hypot(u.x - p.x, u.z - p.z)), 40), beside = (F, p, t) => Math.max(Math.abs(p.x - t.x), Math.abs(p.z - t.z)) === 1 && F.field.clear(p.x, p.z, t.x, t.z);
+// Blister: walks up to as many of them as it can find in one place, and goes off
+function burster(F, m) {
+  const d = def(m), once = spots(F, m, d.move), worth = p => F.blast(p.x, p.z, T.burst, true).reduce((s, o) => s + (o === m ? 0 : o.side === 'moth' ? -7 : o.side === 'squad' ? 10 + (o.hp <= T.burstDmg[1] ? 5 : 0) : 4), 0); let best = null, bs = 0;
+  if (!m.stun) for (const p of once.list) if (prey(F).some(t => beside(F, p, t))) { const s = worth(p) - p.c * 0.3 - danger(F, p.x, p.z) * 0.03; if (s > bs) { bs = s; best = p; } }
+  if (best) { go(F, m, once.r, best.i); if (m.state === 'ok' && !F.s.over && prey(F).some(t => beside(F, m, t))) F.pop(m); return; }
+  closer(F, m, m.stun ? d.move : d.move * 2);
+}
+// nearer to somebody, and not in the open for the sake of it
+function closer(F, m, far, shy = 0) { const { r, list } = spots(F, m, far), goal = nearest(F, m); if (!goal) return; let best = null, bs = -1e9; for (const p of list) { const s = -pathGuess(F, p, goal) - (danger(F, p.x, p.z) ? 1.5 : 0) - (shy && gap(F, p) <= shy ? 30 : 0); if (s > bs) { bs = s; best = p; } } if (best && best.c > 0) go(F, m, r, best.i); }
+// Bombardier: lets go of what it was aiming, finds somewhere out of the way, and aims again
+function lobber(F, m) {
+  if (m.lob) { const [x, z] = m.lob; m.lob = null; F.ev.push({ t: 'acid', id: m.id, x, z }); const hit = F.blast(x, z, T.acid, true); F.shatter(x, z, 1.2); F.look(); for (const o of hit) if (!F.s.over) F.harm(o, F.between(T.acidDmg), m, { pierce: true }); if (F.s.over || m.state !== 'ok') return; if (!hit.some(o => o.side === 'squad')) F.say(null, 'acid_miss'); }
+  const { r, list } = spots(F, m, def(m).move); let best = null, bs = -1e9; if (!m.stun) for (const p of list) { const n = gap(F, p), s = -danger(F, p.x, p.z) * 0.8 - Math.abs(n - 8) * 1.2 - (n > T.lob ? 20 : 0) - p.c * 0.2; if (s > bs) { bs = s; best = p; } } if (best && best.c > 0) go(F, m, r, best.i); if (m.state !== 'ok' || F.s.over || m.stun) return;
+  let at = null, most = 0; for (const u of seen(F)) if (dist(u, m) <= T.lob) for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const p = { x: u.x + dx, z: u.z + dz }; if (!F.field.inside(p.x, p.z) || F.field.standAt(p.x, p.z) < 0) continue; const s = F.up.reduce((q, o) => q + (Math.hypot(o.x - p.x, o.z - p.z) <= T.acid ? 10 + Math.max(...F.field.covers(o.x, o.z)) * 1.5 + (o.hp <= T.acidDmg[1] ? 3 : 0) - (o.mod?.move || 0) : 0), 0) - F.moths.filter(o => Math.hypot(o.x - p.x, o.z - p.z) <= T.acid).length * 8 - (dx || dz ? 1 : 0) - (F.moths.some(o => o.lob && Math.hypot(o.lob[0] - p.x, o.lob[1] - p.z) < 3) ? 9 : 0) + F.rand(); if (s > most) { most = s; at = [p.x, p.z]; } }
+  if (at) { m.lob = at; F.ev.push({ t: 'lob', id: m.id, x: at[0], z: at[1] }); F.say(null, 'acid'); }
+}
+// Mantis: comes in where it can't be seen, cuts somebody, and has to be there for a turn before it can get away again
+function lurker(F, m) {
+  if (m.stun) return; const d = def(m), once = spots(F, m, d.move); let best = null, bs = -1e9;
+  if (!m.struck) for (const t of prey(F)) for (const p of once.list) if (beside(F, p, t)) { const s = 20 - p.c * 0.3 + (t.side !== 'squad' ? -14 : 0) + (t.hp <= d.melee[1] ? 8 : 0) - F.up.filter(u => u !== t && Math.hypot(u.x - t.x, u.z - t.z) < 4).length * 2; if (s > bs) { bs = s; best = { p, t }; } }
+  if (best) { go(F, m, once.r, best.p.i); if (m.state !== 'ok' || F.s.over) return; m.hid = false; F.ev.push({ t: 'unhide', id: m.id }); if (beside(F, m, best.t) && best.t.state === 'ok') { F.fire(m, best.t); m.struck = true; } return; }
+  const was = m.hid; m.struck = false; if (was) { closer(F, m, d.move, T.lurk + 0.6); if (!F.visible(m) && gap(F, m) < 11) { F.ev.push({ t: 'rustle', x: m.x + F.roll(3) - 1, z: m.z + F.roll(3) - 1 }); F.say(null, 'rustle'); } return; }
+  const away = spots(F, m, d.move * 1.5); let bp = null; bs = -1e9; for (const p of away.list) { const n = gap(F, p), s = (n <= T.lurk ? -40 : 0) - danger(F, p.x, p.z) * 0.1 - Math.abs(n - 7) - p.c * 0.05; if (s > bs) { bs = s; bp = p; } } if (bp && bp.c > 0) go(F, m, away.r, bp.i); if (m.state === 'ok' && gap(F, m) > T.lurk && !F.isLit(m.x, m.z)) { m.hid = true; F.ev.push({ t: 'vanish', id: m.id }); F.say(null, 'vanish'); }
+}
+// Cicada: gets in among them and winds itself up. A turn later it goes off
+function screamer(F, m) {
+  if (m.wind) { m.wind = 0; const hit = F.up.filter(u => dist(u, m) <= T.scream); F.ev.push({ t: 'scream', id: m.id, x: m.x, z: m.z }); for (const u of hit) { u.daze = true; F.ev.push({ t: 'status', id: u.id, what: 'daze' }); } if (hit.length) F.say(hit[0].id, 'daze'); else F.say(null, 'scream_miss'); for (const o of F.moths) if (!o.awake && !def(o).still) { o.awake = true; o.fresh = true; } return; }
+  if (m.stun) return; const { r, list } = spots(F, m, def(m).move); let best = null, bs = -1e9; const all = p => F.up.filter(u => Math.hypot(u.x - p.x, u.z - p.z) <= T.scream - 0.6).length; for (const p of list) { const s = all(p) * 7 - danger(F, p.x, p.z) * 0.35 - gap(F, p) * 0.6 - (gap(F, p) < 2.5 ? 6 : 0) - p.c * 0.1; if (s > bs) { bs = s; best = p; } } if (best && best.c > 0) go(F, m, r, best.i);
+  if (m.state === 'ok' && !F.s.over && all(m)) { m.wind = 1; F.ev.push({ t: 'wind', id: m.id }); F.say(null, 'wind'); }
+}
+
+const ORDER = ['great', 'bombardier', 'cicada', 'weaver', 'hornet', 'duster', 'stag', 'atlas', 'mantis', 'grub', 'hawk', 'blister', 'luna', 'clutch'];
 export function mothTurn(F) {
   for (const m of F.moths) m.ow = false;
   for (const m of [...F.moths].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind))) {
@@ -82,8 +117,8 @@ export function mothTurn(F) {
     if (!prey(F).length) break;
     if (def(m).big) { stalk(F, m); continue; }
     if (F.visible(m)) F.ev.push({ t: 'focus', id: m.id });
-    if (def(m).wards) keeper(F, m); else if (def(m).melee) biter(F, m); else shooter(F, m);
-    m.stun = false;
+    const d = def(m); if (d.wards) keeper(F, m); else if (d.bursts) burster(F, m); else if (d.lobs) lobber(F, m); else if (d.lurks) lurker(F, m); else if (d.screams) screamer(F, m); else if (d.melee) biter(F, m); else shooter(F, m);
+    m.stun = false; if (m.state === 'ok' && !F.s.over) square(F, m);
   }
   F.look();
 }

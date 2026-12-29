@@ -32,6 +32,13 @@ export const T = {
   callWave: 1.9,        // how much of the budget goes after them at a time, at the most
   zone: 24,             // the van's end of the street: everything from this row south
   gennyHp: 14,
+  // ---- what the later Ants do ----
+  burst: 1.6, burstDmg: [3, 4],     // a Blister going off: how wide, and how hard
+  acid: 1.7, acidDmg: [2, 4], lob: 13,   // where a Bombardier's acid lands: how wide, how hard, and how far it can throw
+  venomTurns: 3,        // turns a Hornet's sting goes on hurting, 1 each. It never takes the last one
+  shellArc: 0.15,       // how far round a Stag's shell goes: 0 is exactly half way, 1 all the way
+  lurk: 3.2,            // how close a Mantis has to be before anybody sees it
+  scream: 5.6,          // how far a Cicada's scream reaches
   // ---- the Moth ----
   mothHp: 76, mothDark: 4,   // its health, and how much more for every district that has gone dark
   mothSight: 24,        // how far it can see

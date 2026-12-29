@@ -22,7 +22,7 @@ export const WORK = { flares: 4, soles: 4, dressing: 4, glass: 4, sleeve: 4, dru
 
 // What the Lab can do. when: what has to have happened first (slain: a kind of Ant killed this run, night: how late in the run, known: how many
 // kinds are already understood). gives: what it does for good. known: everybody does 1 more damage to that kind
-const MANY = { grub: 'Nippers', duster: 'Dusters', hawk: 'Hawks', weaver: 'Weavers', luna: 'Lunas', atlas: 'Atlases', clutch: 'clutches' }, LOOPS = { atlas: 4, clutch: 4 };
+const MANY = { grub: 'Nippers', duster: 'Dusters', hawk: 'Hawks', weaver: 'Weavers', luna: 'Lunas', atlas: 'Atlases', blister: 'Blisters', bombardier: 'Bombardiers', hornet: 'Hornets', stag: 'Stags', mantis: 'Mantises', cicada: 'Cicadas', clutch: 'clutches' }, LOOPS = { atlas: 4, stag: 4, mantis: 4, clutch: 4 };
 export const EXPERIMENTS = Object.fromEntries(Object.entries(MANY).map(([k, many]) => ['open_' + k, { name: `Open up ${k === 'atlas' ? 'an' : 'a'} ${MOTHS[k].name}`, icon: 'flask', loops: LOOPS[k] || 3, when: { slain: k }, locked: `Kill one first`, gives: { known: k }, text: `Everybody does 1 more damage to ${many}, for the rest of the run.` }]));
 
 // ---- bonds ----

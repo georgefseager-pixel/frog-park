@@ -19,6 +19,7 @@ export { BOOK };
 
 const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const QUIET_SAYS = new Set(['kill', 'miss', 'hurt', 'mate_down', 'mate_dead', 'rescue']);   // worked out from what happened instead
+const OFTEN = new Set(['acid', 'acid_miss', 'rustle', 'found', 'vanish', 'wind', 'scream_miss']);   // these can happen every turn. Always worth mentioning once
 export class Talk {
   // heard: what's been said lately, so it isn't said again. info: gone, fresh and sore are lists of people, and known is whether you've found out who the Moth is. lesson: only what's happening, no small talk
   constructor(F, { heard = [], info = {}, lesson = false, rand = Math.random, keep } = {}) {
@@ -65,7 +66,7 @@ export class Talk {
         shot = e; const by = U(e.from), on = U(e.to); if (by?.side === 'squad') { if (e.hit) by.row = 0; else { by.row++; const tags = [e.p >= 80 && 'sure', by.row > 1 && 'again', near(by, on) >= 9 && 'far', near(by, on) < 2.5 && 'near'].filter(Boolean); if (!e.more) cue(n, 'miss', tags.includes('sure') || tags.includes('again') ? 2 : 1, tags[0] === 'sure' || tags.includes('again') ? 0.8 : 0.4, { by, tags }); } if (t === 'shot' && F.unit(e.from)?.ammo === 0) cue(n, 'empty', 0, 0.4, { by }); }
         else if (on?.side === 'squad' && !e.hit) cue(n, 'dodged', 0, 0.25, { by: on });
       } else if (t === 'cut') { shot = { ...e, cut: true }; if (!e.guard) cue(n, 'lunge', 1, 0.45, { by: U(e.from) }); }
-      else if (['arc', 'thump', 'frag', 'mineGo'].includes(t)) { shot = null; if (t === 'thump') cue(n, 'thump', 1, 0.6, { by: a }); }
+      else if (t === 'burst' || t === 'acid') shot = { from: e.id }; else if (t === 'shove') cue(n, 'shove', 2, 0.7, { by: a }); else if (['arc', 'thump', 'frag', 'mineGo'].includes(t)) { shot = null; if (t === 'thump') cue(n, 'thump', 1, 0.6, { by: a }); }
       else if (t === 'hurt' && a) { a.hp = e.hp; if (a.side === 'squad' && e.hp > 0) { const tags = [e.dmg >= 4 && 'big', e.hp <= a.max / 3 && 'low', ANT[U(shot?.from)?.kind]].filter(Boolean), bad = e.dmg >= 4 || e.hp <= a.max / 3; cue(n, 'hurt', bad ? 3 : 1, bad ? 0.95 : 0.4, { by: a, tags }); } }
       else if (t === 'down') { a.state = 'down'; a.hp = 0; cue(n, 'down', 4, 1, { by: a }); }
       else if (t === 'dead' && a) {
@@ -74,7 +75,7 @@ export class Talk {
           const by = U(e.by); if (by?.side !== 'squad') return; by.kills++; const s = shot && (shot.to === e.id) ? shot : null, saved = this.up.find(u => u !== by && near(u, a) < 1.7 && u.hp <= u.max / 2), left = F.moths.length, d = near(by, a), tags = [ANT[a.kind], s?.crit && 'crit', s?.reaction && 'watch', s && s.p <= 45 && 'lucky', d >= 9 && 'far', d < 2 && 'near', F.high?.(F.unit(by.id)) > 1 && 'roof', F.unit(a.id)?.mark && 'marked', by.kills === 3 && 'three', by.kills === 5 && 'five', !left && 'end', saved && 'saved'].filter(Boolean), big = ['crit', 'lucky', 'three', 'five', 'end', 'saved', 'atlas'].filter(q => tags.includes(q)).length;
           kills.push({ at: n, by }); cue(n, 'kill', big ? 2 : 1, big ? 0.85 : 0.5, { by, tags, them: saved }); if (this.up.length > 1) cue(n, 'gang', big ? 2 : 1, big ? 0.3 : 0.14, { by, tags });
         }
-      } else if (t === 'heal' && a) { a.hp = e.hp; if (a.state === 'down') a.state = 'ok'; to = a; } else if (t === 'status') { if (e.by !== undefined && e.by !== e.id) to = a; if (e.what === 'steady') cue(n, 'steady', 3, 1, { by: U(e.by), them: a }); else if (e.what === 'web') cue(n, 'web', 2, 0.9, { by: a }); else if (e.what === 'overwatch') cue(n, 'watch', 0, 0.25, { by: a }); }
+      } else if (t === 'heal' && a) { a.hp = e.hp; if (a.state === 'down') a.state = 'ok'; to = a; } else if (t === 'status') { if (e.by !== undefined && e.by !== e.id) to = a; if (e.what === 'steady') cue(n, 'steady', 3, 1, { by: U(e.by), them: a }); else if (['web', 'venom', 'daze'].includes(e.what)) { if (!(e.what === 'daze' && cues.some(c => c.key === 'daze'))) cue(n, e.what, 2, 0.9, { by: a }); } else if (e.what === 'overwatch') cue(n, 'watch', 0, 0.25, { by: a }); }
       else if (t === 'swap') { [a.x, a.z] = e.to; const o = U(e.with); [o.x, o.z] = e.from; to = o; }
       else if (t === 'reveal') { reveal = e.ids.map(i => ANT[F.unit(i)?.kind]); }
       else if (t === 'rescue') { this.saved++; const enough = F.kind === 'rescue' && this.saved === F.job.need; if (enough && !told) cue(n, 'enough', 4, 1); else cue(n, 'rescue', 2, 0.85, { by: U(e.by) }); const c = U(e.id); if (c) c.state = 'gone'; }
@@ -85,8 +86,9 @@ export class Talk {
       else if (['watch', 'lost', 'stuck'].includes(t)) { if (!told) this.murmur(e, n, cue); }
       else if (t === 'say') {
         if (e.key === 'moth_dead') { const m = F.unit(F.s.moth?.id); return cue(n, e.key, 4, 1, { need: this.info.known ? 'known' : '!known', hold: true, says: m && { t: 'murmur', id: m.id, how: 'last', last: true, text: this.mutter('last') } }); }
-        if (QUIET_SAYS.has(e.key)) return; const by = U(e.who); if (by) return cue(n, e.key, e.key === 'back_up' ? 3 : 2, e.key === 'back_up' ? 1 : 0.75, { by, them: ['after', 'swap', 'patch', 'mark'].includes(e.key) ? to : null });
+        if (QUIET_SAYS.has(e.key) || e.key === 'daze') return; const by = U(e.who); if (by) return cue(n, e.key, e.key === 'back_up' ? 3 : 2, e.key === 'back_up' ? 1 : 0.75, { by, them: ['after', 'swap', 'patch', 'mark'].includes(e.key) ? to : null });
         if (e.key === 'contact' || (e.key.startsWith('see_') && e.key !== 'see_clutch')) { const special = e.key !== 'contact' && e.key.slice(4); if (!special && F.inView().length > 3 && this.rand() < 0.6) cue(n, 'many', 3, 1); else cue(n, 'contact', 3, 1, { tags: reveal, need: special || undefined }); }
+        else if (OFTEN.has(e.key)) { const first = !this.once.has(e.key); this.once.add(e.key); cue(n, e.key, first ? 3 : 2, first ? 1 : 0.4); }
         else cue(n, e.key, ['civ_dead', 'genny_dead', 'too_few', 'too_late', 'last_dead', 'moth_dead'].includes(e.key) ? 4 : 3, 1, ['too_late', 'wave_flare'].includes(e.key) ? { them: this.caller } : {});
       }
     });
