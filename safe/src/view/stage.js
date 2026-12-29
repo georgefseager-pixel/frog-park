@@ -11,7 +11,7 @@ export class Stage {
     this.siren = new THREE.PointLight(0x3a6bff, 0, 7, 1.6); s.add(this.siren); this.flash = new THREE.PointLight(0xffd9a0, 0, 9, 1.5); s.add(this.flash);
     s.add(this.sky = sky()); this.k = 0; this.night = new THREE.Color(0x0b0f1f); this.haze = new THREE.Color(HAZE); this.rain(); this.t = 0; this.busy = 0; this.frame = 0; this.dusk = 1; this.resize();
   }
-  resize() { const w = innerWidth, h = innerHeight; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, this.sharp || 2)); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.wide = w > h; this.cam.fov = this.fov0 = this.wide ? 27 : 37; this.cam.updateProjectionMatrix(); }
+  resize() { const w = innerWidth, h = innerHeight; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, this.sharp || 2)); this.r.setSize(w, h, false); U.uDot.value = 5.2 * this.r.getPixelRatio(); this.cam.aspect = w / h; this.wide = w > h; this.cam.fov = this.fov0 = this.wide ? 27 : 37; this.cam.updateProjectionMatrix(); }
   // Put a street on the stage, and take the last one off
   setLevel(level, city) {
     if (this.city) { this.scene.remove(this.city.group); for (const l of this.lights) { this.scene.remove(l.m); l.m.geometry.dispose(); l.m.material.dispose(); } this.city.dispose(); this.seenTex.dispose(); }

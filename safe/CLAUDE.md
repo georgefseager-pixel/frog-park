@@ -52,6 +52,7 @@ node tools/story.mjs <folder> 390x664 call1 back1   # plays the first day with r
 node tools/words.mjs                # every line in the story typed out at five sizes: does a word ever change lines? When the screen shakes, does the edge of it ever show? And does the sound start, play on silent, and come back if the phone cuts it off?
 node tools/stand.mjs <folder> 390x664 2 rosie 0.5     # the last stand, a picture every half second of turn 2
 node tools/tales.mjs <folder> 390x664 arrive        # (or back:shark, Doug being found, or office:shark, his first talk in your office, or nest-before-first-0, moth-after-frog-0-went: a boss's scenes. `ONLY=b FROM=20 TO=40` in front for part of a long one) pictures of every line of a scene, checking the words fit
+node tools/dress.mjs <folder> [WxH] [names]   # how a fight looks: whoever's picked taking over the bottom, aiming, a new turn, somebody down, a critical, a kill. Lists what's off the edge or on top of something
 node tools/quips.mjs <folder> [WxH ...]           # every quote on the title: does it fit, and is it clear of the face, the name and the buttons?
 node tools/menus.mjs <folder> 390x664           # every page off the title: Options, Files, the squad's files, Grub
 node tools/spoils.mjs <folder> 390x664 win      # the EXP screen at the end of a run, straight to it. Also nest, early, two, big, old

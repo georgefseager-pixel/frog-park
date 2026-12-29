@@ -54,6 +54,7 @@ export const SHOOT = {
     t.push = [u[0], u[2]]; t.blow = F ? (F.heavy ? 1.6 : 0.95) : 0.7;
     if (!squad) { await this.wait(e.reaction || e.more ? 0.22 : 0.6); if (this.stop) return; await this.dusted(e, a, t, w, d, chest, off, kill); after(null); if (e.hit) return; await this.wait(0.4); return; }
     await this.wait(shot ? (e.reaction ? 0.36 : 0.62) : e.reaction || e.more ? 0.26 : 0.46); if (this.stop) return;
+    if (shot && !e.reaction && e.hit && ev?.slice?.(k + 1, k + 4).some(o => o.t === 'hurt' && o.id === t.id && o.crit)) { this.snd.slam(); await this.wait(this.hud.glare(a.kind, this.rate)); this.hud.glare(); if (this.stop) return; }   // this is going to be a good one
     if (shot) this.st.tight(e.reaction ? 0.1 : 0.2); a.rig.speed = 16; await this.wait(shot && !e.reaction ? 0.2 : 0.06); if (this.stop) return;   // breathe out
     const one = F.n === 1, n = shot || one ? F.n : Math.min(F.n, 4), cut = e.hit && shot && shot.kind !== 'both', first = cut ? (one ? 1 : Math.ceil(n * 0.5)) : n, near = p => p.map((q, i) => q - dir[i] * Math.min(d * 0.8, 2.6)); let i = 0;
     for (; i < first; i++) {   // from where they're standing

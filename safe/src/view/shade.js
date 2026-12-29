@@ -7,7 +7,7 @@ import * as THREE from 'three';
 export const U = {
   uLight: { value: null }, uSpots: { value: null }, uWet: { value: null }, uSeen: { value: null },
   uArea: { value: new THREE.Vector4(-8, -8, 36, 44) },   // x0, z0, width, depth covered by the light map
-  uGrid: { value: new THREE.Vector2(20, 28) }, uTime: { value: 0 }, uLamp: { value: 1.5 }, uRain: { value: 1 }, uFine: { value: 1 }, uGuns: { value: null },   // uFine: thinner ink when the camera is close
+  uGrid: { value: new THREE.Vector2(20, 28) }, uTime: { value: 0 }, uLamp: { value: 1.5 }, uRain: { value: 1 }, uFine: { value: 1 }, uGuns: { value: null }, uDot: { value: 6 },   // uFine: thinner ink when the camera is close
 };
 
 const steps = (() => { const d = new Uint8Array([70, 70, 70, 255, 150, 150, 150, 255, 215, 215, 215, 255, 255, 255, 255, 255]); const t = new THREE.DataTexture(d, 4, 1, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
@@ -19,7 +19,7 @@ const VERT = `#include <project_vertex>
     q = instanceMatrix * q;
   #endif
   vW = (modelMatrix * q).xyz; vWN = inverseTransformDirection(transformedNormal, viewMatrix); vGlow = glow; vL = position; }`;
-const FRAG_HEAD = `uniform sampler2D uLight, uSpots, uWet, uSeen; uniform vec4 uArea; uniform vec2 uGrid; uniform float uTime, uLamp, uRain;
+const FRAG_HEAD = `uniform sampler2D uLight, uSpots, uWet, uSeen; uniform vec4 uArea; uniform vec2 uGrid; uniform float uTime, uLamp, uRain, uDot;
   varying vec3 vL; varying vec3 vW; varying vec3 vWN; varying float vGlow;
   float hash21(vec2 p) { p = fract(p * vec2(234.34, 435.345)); p += dot(p, p + 34.23); return fract(p.x * p.y); }
   float dark(vec2 p) { return texture2D(uSeen, p / uGrid).r; }
@@ -45,7 +45,10 @@ const FRAG = (o) => `
     ${o.rim ? `outgoingLight += vec3(0.30, 0.42, 0.62) * ${o.rim.toFixed(2)} * smoothstep(0.55, 0.85, 1.0 - max(dot(V, vWN), 0.0)) * (0.35 + 0.65 * up);` : ''}
     ${o.noDark ? '' : `
       float s = dark(vW.xz + vWN.xz * 0.35); float g = dot(outgoingLight, vec3(0.3, 0.59, 0.11));
-      outgoingLight = mix(vec3(g) * vec3(0.30, 0.38, 0.62) * (0.35 + s) + outgoingLight * 0.10 * vGlow, outgoingLight, smoothstep(0.25, 1.0, s));`}
+      outgoingLight = mix(vec3(g) * vec3(0.30, 0.38, 0.62) * (0.35 + s) + outgoingLight * 0.10 * vGlow, outgoingLight, smoothstep(0.25, 1.0, s));
+      // printed dots: bigger the darker it is, and biggest of all where nobody can see
+      float lum = dot(outgoingLight, vec3(0.3, 0.59, 0.11)), tone = max(smoothstep(0.17, 0.02, lum) * 0.75, 1.0 - smoothstep(0.12, 0.95, s)) * (1.0 - step(0.4, vGlow)); vec2 dq = fract(mat2(0.7071, -0.7071, 0.7071, 0.7071) * gl_FragCoord.xy / uDot) - 0.5;
+      outgoingLight *= 1.0 - 0.62 * smoothstep(0.02, -0.07, length(dq) - 0.62 * sqrt(tone) * 0.8) * step(0.02, tone);`}
     ${o.melt ? `
     if (uHid > 0.01) {                        // slipped out of sight: a see-through, moonlit version of themselves
       if (mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 1.0) discard;
