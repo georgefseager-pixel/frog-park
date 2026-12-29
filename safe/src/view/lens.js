@@ -1,15 +1,41 @@
 // Finds somewhere to put a street-level camera: tries the shots it would like, in order, and takes the first with nothing in the way.
 import * as THREE from 'three';
 import { MAT } from './shade.js';
-const ray = new THREE.Raycaster(), A = new THREE.Vector3(), B = new THREE.Vector3();
+// Everything solid in the street, cut into triangles and sorted by which tile it's over, so a line only has to be tested against what it passes
+class Grid {
+  constructor(solid) {
+    const v = new THREE.Vector3(), M = new THREE.Matrix4(), T = [], own = []; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+    solid.forEach((s, n) => { const g = s.o.geometry, P = g.attributes.position, I = g.index, count = I ? I.count : P.count; for (let k = 0; k < (s.o.isInstancedMesh ? s.o.count : 1); k++) { if (s.o.isInstancedMesh) { s.o.getMatrixAt(k, M); M.premultiply(s.o.matrixWorld); } else M.copy(s.o.matrixWorld); for (let i = 0; i < count; i++) { v.fromBufferAttribute(P, I ? I.getX(i) : i).applyMatrix4(M); T.push(v.x, v.y, v.z); } for (let i = 0; i < count / 3; i++) own.push(n); } });
+    this.t = new Float32Array(T); this.own = new Uint16Array(own); this.solid = solid; for (let i = 0; i < T.length; i += 3) { x0 = Math.min(x0, T[i]); x1 = Math.max(x1, T[i]); z0 = Math.min(z0, T[i + 2]); z1 = Math.max(z1, T[i + 2]); }
+    this.x0 = Math.floor(x0); this.z0 = Math.floor(z0); this.w = Math.floor(x1) - this.x0 + 1; this.h = Math.floor(z1) - this.z0 + 1; const cells = Array.from({ length: this.w * this.h }, () => []);
+    for (let n = 0; n < own.length; n++) { const i = n * 9, a = q => Math.floor(Math.min(T[i + q], T[i + 3 + q], T[i + 6 + q])), b = q => Math.floor(Math.max(T[i + q], T[i + 3 + q], T[i + 6 + q])); for (let z = a(2) - this.z0; z <= b(2) - this.z0; z++) for (let x = a(0) - this.x0; x <= b(0) - this.x0; x++) cells[z * this.w + x].push(n); }
+    this.cells = cells.map(c => c.length ? new Uint32Array(c) : null); this.seen = new Uint32Array(own.length); this.stamp = 0;
+  }
+  // how far along `d` (one long) from `o` the first solid thing is, or 0 for nothing. any: the first one found will do. fixed: only what can't be broken
+  hit(o, d, near, far, any, fixed) {
+    const { t, own, solid, cells, w, h, seen } = this, stamp = ++this.stamp, [ox, oy, oz] = o, [dx, dy, dz] = d; let best = 0, x = Math.floor(ox) - this.x0, z = Math.floor(oz) - this.z0; const sx = dx < 0 ? -1 : 1, sz = dz < 0 ? -1 : 1, ax = Math.abs(1 / dx), az = Math.abs(1 / dz); let nx = dx ? (dx < 0 ? ox - Math.floor(ox) : Math.floor(ox) + 1 - ox) * ax : Infinity, nz = dz ? (dz < 0 ? oz - Math.floor(oz) : Math.floor(oz) + 1 - oz) * az : Infinity;
+    for (let from = 0; from <= far && !(best && best < from);) {
+      const c = x >= 0 && z >= 0 && x < w && z < h && cells[z * w + x];
+      if (c) for (let q = 0; q < c.length; q++) {
+        const n = c[q]; if (seen[n] === stamp) continue; seen[n] = stamp; const s = solid[own[n]].prop; if (s && (fixed || s.broken)) continue; const i = n * 9;
+        const ex = t[i + 3] - t[i], ey = t[i + 4] - t[i + 1], ez = t[i + 5] - t[i + 2], fx = t[i + 6] - t[i], fy = t[i + 7] - t[i + 1], fz = t[i + 8] - t[i + 2], px = dy * fz - dz * fy, py = dz * fx - dx * fz, pz = dx * fy - dy * fx, det = ex * px + ey * py + ez * pz; if (det < 1e-9) continue;   // the back of something doesn't count
+        const rx = ox - t[i], ry = oy - t[i + 1], rz = oz - t[i + 2], u = rx * px + ry * py + rz * pz; if (u < 0 || u > det) continue; const qx = ry * ez - rz * ey, qy = rz * ex - rx * ez, qz = rx * ey - ry * ex, v = dx * qx + dy * qy + dz * qz; if (v < 0 || u + v > det) continue; const k = (fx * qx + fy * qy + fz * qz) / det;
+        if (k >= near && k <= far && (!best || k < best)) { best = k; if (any) return k; }
+      }
+      if (nx < nz) { from = nx; nx += ax; x += sx; } else { from = nz; nz += az; z += sz; } if (from === Infinity) break;
+    }
+    return best;
+  }
+}
+const line = (a, b) => { const v = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], d = Math.hypot(...v) || 1e-6; return [v.map(q => q / d), d]; };
 export class Lens {
-  constructor(stage, city, level) { this.st = stage; this.city = city; this.level = level; this.flip = 1; const stubs = new Set(); for (const h of city.houses) h.stub.traverse(o => stubs.add(o)); this.solid = []; city.group.updateMatrixWorld(true); city.group.traverse(o => { if (o.isMesh && !stubs.has(o) && o.material === MAT.city) { let p = o, prop = null; while (p) { if (city.props.includes(p)) prop = p; p = p.parent; } this.solid.push({ o, prop }); } }); }
+  constructor(stage, city, level) { this.st = stage; this.city = city; this.level = level; this.flip = 1; const stubs = new Set(); for (const h of city.houses) h.stub.traverse(o => stubs.add(o)); this.solid = []; city.group.updateMatrixWorld(true); city.group.traverse(o => { if (o.isMesh && !stubs.has(o) && o.material === MAT.city) { let p = o, prop = null; while (p) { if (city.props.includes(p)) prop = p; p = p.parent; } this.solid.push({ o, prop }); } }); this.grid = new Grid(this.solid); }
   // nothing solid between two points, and a little room behind the second
-  clear(a, b, room = 0.3) { A.set(...a); B.set(...b).sub(A); const d = B.length(); ray.set(A, B.normalize()); ray.near = 0.02; ray.far = d + room; for (const s of this.solid) if ((!s.prop || !s.prop.broken) && ray.intersectObject(s.o, false).length) return false; return true; }
+  clear(a, b, room = 0.3) { const [d, L] = line(a, b); return !this.grid.hit(a, d, 0.02, L + room, true); }
   // the first solid thing along a line, for a round that missed
-  first(a, dir, far) { A.set(...a); ray.set(A, B.set(...dir).normalize()); ray.near = 0.02; ray.far = far; let best = null; for (const s of this.solid) if (!s.prop || !s.prop.broken) for (const h of ray.intersectObject(s.o, false)) if (!best || h.distance < best.distance) best = h; return best && best.point.toArray(); }
+  first(a, dir, far) { const [d] = line([0, 0, 0], dir), k = this.grid.hit(a, d, 0.02, far); return k ? a.map((v, i) => v + d[i] * k) : null; }
   // would a camera going straight from one to the other go through a building?
-  walled(a, b) { A.set(...a); B.set(...b).sub(A); const d = B.length(); ray.set(A, B.normalize()); ray.near = 0; ray.far = d; return this.solid.some(s => !s.prop && ray.intersectObject(s.o, false).length > 0); }
+  walled(a, b) { const [d, L] = line(a, b); return !!this.grid.hit(a, d, 0, L, true, true); }
   // somebody in view properly: their middle, and either side of it
   whole(p, at) { const dx = at[0] - p[0], dz = at[2] - p[2], d = Math.hypot(dx, dz) || 1, r = 0.27; return this.clear(p, at) && [r, -r].every(q => this.clear([p[0] - dz / d * q, p[1] - 0.1, p[2] + dx / d * q], at, 0)); }
   floor(p, at) { const dx = at[0] - p[0], dz = at[2] - p[2], d = Math.hypot(dx, dz) || 1; return [0, 0.8, -0.8].every(q => this.clear([p[0] - dz / d * q, p[1], p[2] + dx / d * q], at)); }

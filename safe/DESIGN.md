@@ -77,6 +77,7 @@ This part is built. All the numbers live in `src/data/`, so they're quick to cha
 - **Somebody down.** The squad can step over a fallen teammate but not stop on them, so nobody gets shut in behind a body. Ants have to go round.
 - **Losing sight.** An Ant that slips out of view breaks up into the dark, eyes last, and leaves a faint shape marked "Last seen". The shape stays until you can see that spot again, or the Ant itself.
 - **Overwatch.** Hold your shot for the first thing that moves.
+- **Moving and shooting look like people doing it.** The tiles are only for the rules. They cut corners, build up speed and lean into bends, go over low things, and slide the last couple of metres into cover on one knee (from George), then get their back to it or look over the top. To shoot, they step out as far as they need for a clear line, and nobody shoots through anything (also from George).
 - **High ground.** 15 better aim. The bus and the van roof both count.
 - **Destruction.** Blasts and big Ants break low cover for good.
 - **Shooting.** They bring the gun up to their eye, breathe out and fire. Each gun kicks, flashes and sounds different, empties come out of the side, and a miss hits whatever's behind. The Ant is knocked back on the same frame it's hit.

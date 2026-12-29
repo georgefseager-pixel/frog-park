@@ -1,0 +1,26 @@
+// Does anybody shoot through things? Goes through a lot of streets, stands everybody in places the rules let them shoot from, and checks the line that would be drawn against the real shapes in the street.
+// node tools/aim.mjs [streets a page] [first seed] [pictures' folder]     says how many have no clear line, what's in the way, and how long working it out takes
+import { told } from './told.mjs'; import { createServer } from 'node:http'; import { readFileSync, existsSync } from 'node:fs'; import { createRequire } from 'node:module';
+const { chromium } = createRequire('/')('playwright'), root = new URL('../../', import.meta.url).pathname, n = +(process.argv[2] || 4), first = +(process.argv[3] || 1), type = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2', svg: 'image/svg+xml' };
+const srv = createServer((q, r) => { let p = q.url.split('?')[0]; if (p === '/') p = '/index.html'; if (!existsSync(root + p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': type[p.split('.').pop()] || 'application/octet-stream' }); r.end(readFileSync(root + p)); }).listen(0); await new Promise(ok => srv.once('listening', ok));
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), PAGES = 2, all = { shots: 0, before: 0, bad: 0, moved: 0, both: 0, ms: [], why: {}, list: [] }; let bad = 0;
+await Promise.all(Array.from({ length: PAGES }, async (_, k) => {
+  const p = await (await b.newContext({ viewport: { width: 320, height: 460 } })).newPage(); p.on('pageerror', e => { bad++; console.log('ERROR', e.message, e.stack?.split('\n').slice(1, 3).join(' ').slice(0, 300)); }); await p.addInitScript(told); await p.goto(`http://localhost:${srv.address().port}/?seed=1`); await p.waitForSelector('[data-go=new]', { timeout: 60000 });
+  for (let i = 0; i < n; i++) {
+    const seed = first + k * n + i, places = ['docks', 'lanes', 'linden', 'cinder', 'gallows', 'bellwether'], kinds = ['clutch', 'rescue', 'hold', 'relight', 'last'], job = { seed: seed * 7919 + 1, kind: kinds[seed % 5], district: places[seed % 6], night: 5, threat: 2, dark: 0, reward: 'kit' };
+    await p.evaluate(([s, job]) => window.deploy(s, undefined, job), [seed, job]); await p.waitForTimeout(150);
+    const r = await p.evaluate(seed => {
+      const G = window.game, F = G.F, P = G.play, f = F.field, L = P.lens, out = { shots: 0, before: 0, bad: 0, moved: 0, both: 0, ms: [], why: {}, list: [] }; let s = seed * 9301 + 7; const R = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+      const sq = F.squad.map(u => P.of(u.id)), an = F.moths.filter(m => ['duster', 'weaver'].includes(m.kind)).map(u => P.of(u.id)); P.stop = true; for (const o of P.actors.values()) { o.x = o.z = -50; }
+      const nip = F.moths.filter(m => ['grub', 'luna', 'hawk', 'atlas'].includes(m.kind)).map(u => P.of(u.id)); const open = []; for (let z = 0; z < f.h; z++) for (let x = 0; x < f.w; x++) if (f.standAt(x, z) >= 0) open.push([x, z]);
+      const put = (o, [x, z]) => { o.x = x + 0.5; o.z = z + 0.5; o.y = Math.max(0, f.standAt(x, z)); o.g.position.set(o.x, o.y, o.z); };
+      for (let tries = 0; tries < 6000 && out.shots < 70; tries++) {
+        const A = open[Math.floor(R() * open.length)], B = open[Math.floor(R() * open.length)]; if (!f.covers(...A).some(Boolean) && R() < 0.8) continue; if (Math.hypot(A[0] - B[0], A[1] - B[1]) < 1.1 || !f.sees(...A, ...B)) continue; const a = sq[Math.floor(R() * sq.length)], t = an[Math.floor(R() * an.length)], flip = t && R() < 0.4, [x, y] = flip ? [t, a] : [a, t && R() < 0.4 ? t : nip[Math.floor(R() * nip.length)] || t]; if (!y) continue; put(x, A); put(y, B); out.shots++;
+        if (!L.clear([x.x, x.y + 1.27, x.z], y.chest(), 0)) out.before++; const t0 = performance.now(), c = P.clean(x, y); out.ms.push(performance.now() - t0); if (Math.hypot(c.a[0] - x.x, c.a[1] - x.z) > 0.02) out.moved++; if (Math.hypot(c.at[0] - y.x, c.at[1] - y.z) > 0.02) out.both++;
+        if (!c.ok) { out.bad++; const p = f.level.props.filter(q => q.x + q.w > Math.min(A[0], B[0]) && q.x < Math.max(A[0], B[0]) + 1 && q.z + q.d > Math.min(A[1], B[1]) && q.z < Math.max(A[1], B[1]) + 1).map(q => q.kind); for (const q of new Set(p)) out.why[q] = (out.why[q] || 0) + 1; out.list.push([seed, x.kind, A.join(), f.standAt(...A).toFixed(1), y.kind, B.join(), f.standAt(...B).toFixed(1), f.clear(...A, ...B) ? 'straight' : 'leaning', p.join(' ')]); }
+        x.x = y.x = x.z = y.z = -50;
+      } return out;
+    }, seed); for (const q of ['shots', 'before', 'bad', 'moved', 'both']) all[q] += r[q]; all.ms.push(...r.ms); all.list.push(...r.list); for (const q in r.why) all.why[q] = (all.why[q] || 0) + r.why[q];
+  }
+})); await b.close(); srv.close(); all.ms.sort((p, q) => p - q); console.log(`${all.shots} shots. Used to go through something: ${all.before}. Now: ${all.bad}. Shooter steps out in ${all.moved}, target too in ${all.both}. Working it out: half under ${all.ms[all.ms.length >> 1].toFixed(1)} ms, worst ${all.ms.at(-1).toFixed(0)} ms`); if (all.bad) console.log(JSON.stringify(all.why), '\n' + all.list.slice(0, 40).map(l => l.join(' | ')).join('\n'));
+bad += all.bad > all.shots * 0.01 ? 1 : 0; console.log(bad ? 'problems' : 'all fine'); process.exit(bad ? 1 : 0);
