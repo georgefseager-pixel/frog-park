@@ -15,7 +15,7 @@ export const STORE = [
   { id: 'more', name: 'Room for one more', icon: 'more', levels: [
     { cost: 500, text: 'Five of them on the first day, not four.' }, { cost: 1200, text: 'Six of them on the first day.' }] },
   { id: 'close', name: 'Something familiar', icon: 'talk', levels: [
-    { cost: 400, text: 'Old friends start out already talking to you.' }] },
+    { cost: 400, text: 'Old friends start with a bond.' }] },
 ];
 // Never call one of them five, six, seven or eight: old saves had people called that, and main.js puts it right when it reads one
 // B is the story: B.xp is everything she's ever been given, B.spent what's gone over the counter, and B.bought how many steps of each
