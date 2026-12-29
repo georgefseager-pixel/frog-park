@@ -25,7 +25,7 @@ export const ASKS: Record<Ask, { says: string; line: string; rep: number }> = {
 export const kept = (a: Ask | '' | undefined, t: { left: boolean; dead: number; lost: number; copKill: number; copLost: number; spotted: number; men: number }) => !!a && !t.left && (a === 'spare' ? t.dead + t.lost + t.copKill + t.copLost === 0 : a === 'unseen' ? t.spotted === 0 : t.men > 0 && t.dead === t.men);
 export const asksFor = (r: Run): Ask[] => { const b = band(r.rep); return b > 0 ? ['spare', 'unseen', 'spare'] : b < 0 ? ['example', 'unseen', 'example'] : ['spare', 'unseen', 'example']; };
 /** From Friday they're ready for you in particular: people who care get hostages, people who kill get shotguns. */
-export function twists(r: Run): Twist[] { const n = r.done.length, t: Twist = band(r.rep) > 0 ? 'bait' : 'hunt', on = band(r.rep) !== 0; return [...(r.due ?? []), ...(on && n >= 4 ? [t] : []), ...(on && n >= CALLS - 1 ? [t] : []), ...(n >= CALLS - 1 && r.names.worn.includes('pacifist') ? ['proof' as const] : []), ...(r.hit === n && n < CALLS - 1 ? [`hit-${r.foe}` as const] : [])]; }
+export function twists(r: Run): Twist[] { const n = r.done.length, t: Twist = band(r.rep) > 0 ? 'bait' : 'hunt', on = band(r.rep) !== 0; return [...(r.due ?? []), ...(on && n >= 4 ? [t] : []), ...(on && n >= CALLS - 1 ? [t] : []), ...(n >= CALLS - 1 && r.names.worn.includes('pacifist') ? ['proof' as const] : []), ...(r.hit === n && n < CALLS - 1 ? [`hit-${r.foe}` as const] : []), ...(r.sore && n >= CALLS - 1 ? [`back-${r.foe}` as const] : [])]; }
 /** Two weeks in three, one night of it, and never the first or the last: some men standing by, in case you make a noise. */
 export const standby = (rnd: () => number): number => { const a = rnd(), b = rnd(); return a < 2 / 3 ? 1 + Math.floor(b * (CALLS - 2)) : -1; };
 export const READY: Record<'bait' | 'hunt', string> = { bait: 'They\u2019ve taken a hostage, just for you', hunt: 'They\u2019ve hired a shotgun, just for you' };
@@ -51,7 +51,7 @@ export function meanwhile(l: Pick<Level, 'goal' | 'place' | 'name'>, used: strin
 const SICK: Story[] = [['Hero takes day off', 'Crime does not'], ['No sign of hero', 'Pharmacy reports large sale of bandages'], ['Hero “resting”, says someone', 'City had a bad night']];
 export const rested = (r: Run): Story => SICK[r.done.filter((d) => d.rest).length % SICK.length];
 /** How it ended. */
-export type Cause = 'tunnel' | 'road' | 'load' | 'shot' | 'police' | 'bomb' | 'crash' | 'fall' | 'foe' | 'taker' | 'tail' | 'pen' | 'squad';
+export type Cause = 'tunnel' | 'road' | 'load' | 'shot' | 'police' | 'bomb' | 'crash' | 'fall' | 'foe' | 'taker' | 'tail' | 'pen' | 'squad' | 'trap';
 /** Complications make for a better death. */
 const DIED_OF: Record<WoeId, Story> = {
   blind: ['Hero didn\u2019t see it coming', 'Or the two sofas before that'], amnesia: ['Nobody knows who hero was', 'He\u2019d been asking all week'], thin: ['Hero killed by one bullet', 'They\u2019d brought a whole box'],
@@ -60,6 +60,12 @@ const DIED_OF: Record<WoeId, Story> = {
 };
 const sum = (r: Run) => { const n = r.done.filter((d) => !d.rest), s = (f: (d: Run['done'][0]) => number) => n.reduce((a, d) => a + f(d), 0); return { n: n.length, dead: s((d) => d.dead), saved: s((d) => d.saved), lost: s((d) => d.lost), left: n.filter((d) => d.left).length }; };
 const word = (n: number) => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][n] ?? String(n);
+/** What it says if you stayed in the chair. */
+const TRAPPED: Record<FoeId, Story> = {
+  lord: ['Hero found in city\u2019s smallest flat', 'Landlord already has a tenant for it'], twins: ['Hero goes halves with Proctors', 'They\u2019re still arguing over which half'], surgeon: ['Operation on hero a success', 'Doctor Again says she got all of it'], major: ['Lion fed', 'Keepers thank the man in the cape'],
+  overtime: ['Hero runs out of time', 'Overtime says he had plenty'], switch: ['Hero killed by falling piano', 'It was in B flat. So was he'], everyman: ['Hero let go', 'Everyman Holdings wishes him well'], hush: ['Hero missing', 'Police have found a lot of sand'],
+  clown: ['Hero hit by cannonball', 'Chuckles says you had to be there'], whaler: ['Hero eaten by shark', 'He was indoors at the time'], inspector: ['Hero hit by the 9.14', 'It was running late. He wasn\u2019t'], foreman: ['Hero laid to rest under car park', 'The Foreman did both jobs himself'],
+};
 /** The death notice: most particular thing first, and not one you've had lately. */
 export function obituary(r: Run, why: Cause, had: string[] = []): Story {
   const { n, dead, saved, lost, left } = sum(r), l: Story[] = [], is = (t: string) => ([...r.names.worn, ...r.names.bad] as string[]).includes(t), b = band(r.rep), fly = r.kit.includes('fly');
@@ -69,6 +75,7 @@ export function obituary(r: Run, why: Cause, had: string[] = []): Story {
   if (why === 'road') l.push(['Hero found on hard shoulder', 'And some of the middle lane'], ['Hero dies on motorway', 'One lane closed. Delays expected'], ['Man in cape hits road', 'Lorry driver: “I thought I’d dropped something”']);
   if (why === 'pen') l.push(['Hero eaten at zoo', 'There was a sign'], ['Zoo animals refuse breakfast', 'Police would like the cape back'], ['Hero found in enclosure', 'Some of him, anyway']);
   if (why === 'squad') l.push(['Hit squad finds hero', 'He had been easy to hear'], [`${FOES[r.foe].name} ${r.foe === 'twins' ? 'send' : 'sends'} men for hero`, 'They were back in time for tea'], ['Hero outnumbered', 'He had been given twelve seconds to leave']);
+  if (why === 'trap') l.push(TRAPPED[r.foe], ['Hero tied to chair, dies', 'Nobody stayed to watch']);
   if (why === 'load') l.push(['Hero flattened at building site', 'Hard hats were provided'], ['Ton of bricks lands on hero', 'He had just let go of it']);
   if (why === 'fall') l.push(fly ? ['Flying man falls', 'He knew how, say friends. He just didn’t'] : ['Hero jumps, building shorter than expected', 'Pavement unhurt'], ['Gravity stops hero', 'It had been trying all week']);
   if (why === 'police') l.push(b === 2 ? ['Police shoot city’s favourite', 'Station gets a lot of angry cake'] : ['Police shoot hero', 'Resisting arrest, says the report'], ...(n > 3 ? [['Officers end week-long hunt', 'He was in a cape. It took a week'] as Story] : []));

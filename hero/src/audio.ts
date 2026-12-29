@@ -510,6 +510,36 @@ export class Sound {
       case 'title': this.o('sine', 70, 32, 0.9, 1); this.n(0.3, 'lowpass', 1800, 90, 0.8); [147, 220, 294, 370, 440].forEach((q, i) => this.o('sawtooth', q, q, 1.6, 0.07, 0.12 + i * 0.05)); [587, 880, 1175].forEach((q, i) => this.o('triangle', q, q, 1.2, 0.09, 0.5 + i * 0.09)); break;
       case 'broke': this.n(0.05, 'highpass', 2500, 5000, 0.9); this.n(0.9, 'highpass', 4200, 7000, 0.4); this.o('sine', 82, 22, 1.8, 1); [440, 415, 311, 208].forEach((q, i) => this.o('sawtooth', q, q * 0.7, 1.3, 0.1, i * 0.12)); break;
       case 'called': [660, 660].forEach((q, i) => this.o('sine', q, q, 0.4, 0.12, i * 0.5)); this.n(0.3, 'bandpass', 1900, 1700, 0.2, 4, 0.2); break;
+      // what he's sat you down in front of, in the order they come in the list
+      case 'liftopen': this.o('sine', 1320, 1320, 0.5, 0.16); this.o('sine', 1046, 1046, 0.7, 0.14, 0.16); this.n(0.55, 'bandpass', 500, 900, 0.16, 2, 0.1); break;
+      case 'liftshut': this.n(0.5, 'bandpass', 900, 450, 0.16, 2); this.n(0.06, 'lowpass', 500, 160, 0.4, 1, 0.5); this.o('sine', 70, 110, 1.4, 0.16, 0.6); break;
+      case 'drained': this.n(1.6, 'lowpass', 1500, 220, 0.6); this.n(1.2, 'bandpass', 900, 260, 0.35, 2, 0.4); break;
+      case 'trapon': this.n(0.04, 'highpass', 2500, 1800, 0.3); if (v === 7) break; this.n(0.12, 'lowpass', 900, 140, 0.7, 1, 0.45); this.o('sine', 96, 44, 0.5, 0.6, 0.45); this.o('sawtooth', 58, 52, 0.9, 0.1, 0.5); break;
+      case 'trapgo':
+        if (v === 0) { this.n(1.1, 'lowpass', 260, 120, 0.42); this.o('sawtooth', 52, 46, 1.0, 0.09); this.n(0.08, 'lowpass', 700, 160, 0.35, 1, 1.0); }
+        if (v === 1) { this.o('sawtooth', 430, 455, 0.62, 0.055); this.o('sawtooth', 646, 660, 0.62, 0.035); this.n(0.6, 'bandpass', 3600, 3900, 0.09, 6); }
+        if (v === 2) { this.o('sine', 1180, 1230, 0.48, 0.05); this.n(0.45, 'highpass', 4200, 5200, 0.1); this.o('square', 88, 90, 0.48, 0.035); }
+        if (v === 3) { this.o('sawtooth', 92 + r * 14, 54, 0.95, 0.24, 0.05); this.n(0.9, 'lowpass', 520, 170, 0.45, 3, 0.05); for (let i = 0; i < 3; i++) this.n(0.05, 'bandpass', 1700, 1300, 0.22, 3, 1.2 + i * 0.16); }
+        if (v === 4) { this.n(0.5, 'bandpass', 300, 950, 0.4, 1.4); this.o('square', 760, 720, 0.03, 0.09, 0.26); this.o('sine', 110, 82, 0.5, 0.2); }
+        if (v === 5) { this.o('triangle', 1500 + r * 500, 900, 0.09, 0.2); this.n(0.07, 'highpass', 2600, 1700, 0.3); this.n(0.5, 'bandpass', 300, 220, 0.24, 7, 0.14); [131, 165, 196].forEach((q, i) => this.o('triangle', q, q, 0.8, 0.05, 0.05 + i * 0.01)); }
+        if (v === 6) { this.o('square', 1050, 1050, 0.07, 0.11); this.o('sine', 1050, 1050, 0.12, 0.08); }
+        if (v === 8) { this.n(0.4, 'highpass', 3800, 6200, 0.16); this.n(0.12, 'bandpass', 2300, 3300, 0.12, 3, r * 0.2); }
+        if (v === 9) { this.n(0.85, 'lowpass', 1100, 760, 0.22); this.o('sine', 260 + r * 120, 420, 0.1, 0.07, r * 0.5); this.o('triangle', 82, 87, 0.3, 0.2); this.o('triangle', 87, 82, 0.22, 0.2, 0.36); }
+        if (v === 10) { this.n(0.09, 'lowpass', 420, 110, 0.5); this.n(0.09, 'lowpass', 420, 110, 0.42, 1, 0.17); this.o('sine', 50, 44, 0.6, 0.3); }
+        if (v === 11) { this.o('sine', 78, 27, 0.55, 1); this.n(0.14, 'lowpass', 1500, 120, 0.9); this.o('triangle', 420, 390, 0.28, 0.12); this.n(0.5, 'bandpass', 700, 1500, 0.12, 2, 0.5); }
+        break;
+      case 'trapend':
+        if (v === 7) { this.n(1.2, 'lowpass', 380, 90, 0.16); break; }
+        if (v === 0 || v === 11) { this.o('sine', 90, 22, 0.9, 1); this.n(0.3, 'lowpass', 1900, 90, 1); }
+        if (v === 1) { this.o('sawtooth', 700, 1500, 0.7, 0.2); this.n(0.8, 'highpass', 3200, 6200, 0.5); this.n(0.5, 'bandpass', 1200, 500, 0.5, 2, 0.1); }
+        if (v === 2) { this.play('laser'); this.n(0.3, 'bandpass', 1200, 380, 0.5, 2, 0.2); }
+        if (v === 3) { this.o('sawtooth', 150, 48, 1.1, 0.5); this.o('sawtooth', 212, 70, 1.0, 0.25); this.n(1.1, 'lowpass', 900, 160, 0.8, 2); this.n(0.3, 'bandpass', 900, 300, 0.5, 2, 0.4); }
+        if (v === 4) { this.n(0.5, 'bandpass', 400, 2200, 0.7, 1.2); this.n(0.25, 'bandpass', 1300, 380, 0.7, 2, 0.32); this.o('triangle', 523, 520, 1.6, 0.2, 0.5); this.o('triangle', 392, 390, 1.9, 0.2, 0.9); }
+        if (v === 5) { this.n(0.1, 'highpass', 2600, 1600, 0.4); this.o('sine', 74, 26, 1.0, 1, 0.14); this.n(0.4, 'lowpass', 2300, 120, 1, 1, 0.14); [65, 98, 117, 156, 185, 233, 277, 311, 370, 466].forEach((q, i) => this.o('triangle', q, q * 0.995, 2.6 - i * 0.12, 0.13, 0.15 + (i % 3) * 0.012)); }
+        if (v === 8) { this.o('sine', 105, 24, 0.9, 1); this.n(0.6, 'lowpass', 2600, 80, 1); this.n(0.2, 'bandpass', 1100, 380, 0.6, 2, 0.14); this.n(0.3, 'lowpass', 260, 90, 0.4, 1, 0.5); }
+        if (v === 9) { this.n(0.6, 'lowpass', 2100, 260, 0.9); this.n(0.12, 'bandpass', 1600, 500, 0.7, 2, 0.18); this.n(0.12, 'bandpass', 1500, 480, 0.6, 2, 0.42); }
+        if (v === 10) { [311, 370, 466].forEach((q) => this.o('sawtooth', q, q * 0.94, 1.1, 0.12)); this.n(1.7, 'highpass', 2300, 1300, 0.28, 3, 0.2); this.o('sine', 64, 24, 1.4, 1, 0.08); this.n(0.5, 'lowpass', 1900, 90, 1, 1, 0.1); }
+        break;
       case 'hitcall': for (const t of [0, 0.3]) { this.o('sawtooth', 98, 92, t ? 0.8 : 0.22, 0.24, t); this.o('sawtooth', 147, 138, t ? 0.8 : 0.22, 0.14, t); this.o('sine', 49, 40, t ? 0.9 : 0.25, 0.6, t); } break;
       case 'hitcar': if (!v) break; this.n(6, 'lowpass', 90, 520, 0.32, 1); this.o('sawtooth', v === 2 ? 130 : 48, v === 2 ? 250 : 96, 5.6, 0.07, 0.3); if (v === 3) for (let i = 0; i < 5; i++) { this.o('triangle', 760, 760, 0.44, 0.03 + i * 0.022, 0.6 + i * 1.02); this.o('triangle', 570, 570, 0.44, 0.03 + i * 0.022, 1.1 + i * 1.02); } if (v === 2) for (const t of [3.4, 4.6]) { this.o('sawtooth', 420, 410, 0.12, 0.12, t); this.o('sawtooth', 420, 330, 0.2, 0.12, t + 0.17); } break;
       case 'hithere': if (!v) break; this.n(0.45, 'bandpass', 2300, 1500, 0.4, 7); this.n(0.25, 'lowpass', 500, 90, 0.7, 1, 0.35); if (v === 2) { this.o('sawtooth', 420, 410, 0.12, 0.2, 0.3); this.o('sawtooth', 420, 330, 0.24, 0.2, 0.47); } break;

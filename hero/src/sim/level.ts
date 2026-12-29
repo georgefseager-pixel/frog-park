@@ -2,7 +2,7 @@ import type { Parcel } from './parcel';
 import type { Blimp } from './blimp';
 import type { Mech } from './mech';
 import type { Road } from './road';
-import { FOES, squadOf, type FoeId } from './foes';
+import { FOES, soreOf, squadOf, trapOf, type FoeId } from './foes';
 import type { Lair } from './lair';
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
 export interface Solid extends Rect { k: 'ground' | 'out' | 'slab' | 'wall' | 'hut' | 'skip' | 'jib' | 'hull' | 'engine' | 'car' | 'load' | 'cab' | 'cargo' | 'trap' | 'skin' | 'gate' | 'net'; /** On the road: which of them it's part of. Of the trapdoors: which. */ n?: number }
@@ -87,7 +87,7 @@ export interface Level {
   /** Generated buildings carry these; the hand-made ones are looked up by id. */
   /** Every officer who might turn up, by the car at x. `here`: already outside when you arrive. */
   police?: { x: number; here: boolean; /** No road to it: they come by helicopter. */ air?: boolean };
-  /** You wake up here, tied to a chair. */ jail?: 'cells' | 'den';
+  /** You wake up here, tied to a chair. */ jail?: 'cells' | 'den'; /** And in front of something: whose it is, where the chair is, which way the door is, how wide the room is, and where he goes afterwards. */ trap?: { by: FoeId; x: number; y: number; f: number; x0: number; x1: number; lift: number }; /** You were in his, and got out. */ sore?: FoeId;
   /** Out of doors, and what's peculiar to it. */ out?: Outdoors; /** What a villain's done with the place. */ lair?: Lair; /** What's on. */ show?: Show; /** Who's locked up in it, and what with. */ nick?: Nick; /** They're on their way to you. */ siege?: Siege; /** What you came for is on one of them. */ parcel?: Parcel;
   /** Who's got men on call tonight. Nobody tells you. */ squad?: FoeId; place?: string; them?: string; danger?: number; goal?: Goal; items?: Spot[]; music?: boolean; sort?: string; /** Tonight only: things the city hasn't otherwise learned to do. */ extra?: ('helmet' | 'boards' | 'torch')[];
   id: string; name: string; /** What shape it is, in a word: two with the same one look alike. */ plan?: string; brief: string; call: string; solids: Solid[]; hostages: Spot[]; safe: Spot; exits: Spot[]; deep: number; training?: boolean; /** Lit from end to end, outdoors too. */ bright?: boolean; /** No way off the edge of the map. */ sealed?: boolean; balconies: { x0: number; x1: number; y: number }[]; rooms: Room[]; panes: Pane[]; doors: DoorDef[]; stairs: Stair[];
@@ -249,7 +249,7 @@ export const onStreet = (l: Level, p: Rect & { flat?: boolean }) => !p.flat && p
 /** The ones they'd nail boards over, if they were going to: not the ones facing the pavement, and not all of them. */
 export const boardable = (l: Level, i: number) => !l.panes[i].flat && !onStreet(l, l.panes[i]) && i % 3 !== 0;
 /** What changed in a building because of what you did earlier in the week. */
-export type Twist = 'proof' | 'eyes' | 'shot' | 'bright' | 'cut' | 'helmet' | 'boards' | 'torch' | 'man' | 'gun' | 'bait' | 'hunt' | 'snipe' | `hit-${FoeId}`;
+export type Twist = 'proof' | 'eyes' | 'shot' | 'bright' | 'cut' | 'helmet' | 'boards' | 'torch' | 'man' | 'gun' | 'bait' | 'hunt' | 'snipe' | `hit-${FoeId}` | `trap-${FoeId}` | `back-${FoeId}`;
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen'];
 export const spanAt = (l: Level, x: number, y: number) => l.spans.findIndex((s) => Math.abs(s.y - y) < 0.2 && x >= s.x0 - 0.35 && x <= s.x1 + 0.35);
 /** Everywhere you can walk to from there, doors and stairs and all. */
@@ -263,7 +263,16 @@ function evidence(o: Level) {
   while (got.length < 3 && all.length) { const far = (q: Spot) => Math.min(gap(q, o.start) * 0.7, ...had.map((a) => gap(a, q) * 2), ...got.map((a) => gap(a, q)), b ? gap(b, q) : 99); all.sort((p, q) => far(q) - far(p)); got.push(all.shift()!); }
   o.items = [...had, ...got]; o.goal = { ...o.goal, proof: had.length };
 }
+/** What he keeps his in. */
+const LAIR: Record<FoeId, [string, string]> = { lord: ['Box room', 'marble'], twins: ['Under the club', 'store'], surgeon: ['Theatre two', 'ward'], major: ['Trophy room', 'library'], overtime: ['Clock room', 'panel'], switch: ['Storage', 'store'], everyman: ['Meeting room', 'office'], hush: ['Deposit vault', 'steel'], clown: ['Big top', 'retro'], whaler: ['Fish tank', 'cold'], inspector: ['Siding', 'brick'], foreman: ['Foundations', 'bay'] };
+/** The room you're in, cleared out for it, and the one who'd be keeping an eye on you outside the door. */
+function rig(l: Level, by: FoeId): Level {
+  const { y } = l.start, i = l.rooms.findIndex((r) => Math.abs(r.y1 - y) < 0.1 && l.start.x > r.x0 && l.start.x < r.x1), q = l.rooms[i]; if (l.jail !== 'den' || !q) return l; const n1 = (v: number) => Math.round(v * 10) / 10, f = l.doors.some((d) => Math.abs(d.y - y) < 0.1 && Math.abs(d.x - q.x1) < 0.5) ? 1 : -1, x = n1(f > 0 ? q.x0 + 3.3 : q.x1 - 3.3);
+  const next = l.rooms.filter((r) => Math.abs(r.y1 - y) < 0.1 && (f > 0 ? r.x0 > q.x1 - 0.1 : r.x1 < q.x0 + 0.1)).sort((a, b) => (a.x0 - b.x0) * f)[0], a = f > 0 ? next.x0 + 0.8 : Math.max(next.x0 + 0.8, next.x1 - 5.3), b = f > 0 ? Math.min(next.x1 - 0.8, a + 4.5) : next.x1 - 0.8;
+  return { ...l, start: { x, y }, rooms: l.rooms.map((r, n) => (n === i ? { ...r, on: true, name: LAIR[by][0], style: LAIR[by][1] } : r)), guards: l.guards.map((g, n) => (n ? { ...g } : { ...g, x: f > 0 ? Math.min(b, a + 1) : Math.max(a, b - 1), a, b })), props: l.props.filter((p) => !(Math.abs(p.y - y) < 0.2 && p.x > q.x0 && p.x < q.x1)), trap: { by, x, y, f, x0: q.x0, x1: q.x1, lift: n1(f > 0 ? q.x1 - 1.55 : q.x0 + 1.55) } };
+}
 export function twist(l: Level, list: Twist[]): Level {
+  { const t = list.find((q) => trapOf(q) || soreOf(q)); if (t) { const o = twist(l, list.filter((q) => q !== t)), by = trapOf(t); return by ? rig(o, by) : { ...o, sore: soreOf(t)! }; } }
   { const s = list.map(squadOf).find((q) => q); if (s) return { ...twist(l, list.filter((t) => !squadOf(t))), squad: s }; }
   if (!list.length) return l; const o = { ...l, guards: l.guards.map((q) => ({ ...q })), hostages: l.hostages.slice() };
   /** Floor someone can stand on that's out of sight of where you start: emptiest first, then biggest. */

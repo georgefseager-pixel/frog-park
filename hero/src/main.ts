@@ -18,7 +18,8 @@ import { coming, early } from './sim/siege';
 import { escaped, running } from './sim/courier';
 import { band, BANDS, MIXED, moved, standing, verdict, type Band } from './sim/rep';
 import { ALL_COMBOS, ALL_TITLES, carried, COMBOS, desert, together, joined, type ComboId, GOOD, judge, clash, recall, shun, streak, TITLES, wear, type TitleId } from './sim/titles';
-import { adapt, CALLS, DAYS, scout, site, skip, CITY, newRun, firsts, renown, rewards, bury, take, finished, type City, type Run, isFoeId, wild, secret, BOONS, isBoon, lock, seized, forget } from './sim/run';
+import { adapt, CALLS, DAYS, scout, site, skip, CITY, newRun, firsts, renown, rewards, bury, take, finished, type City, type Run, isFoeId, wild, secret, BOONS, isBoon, lock, rack, seized, forget } from './sim/run';
+import { lecture } from './sim/trap';
 import { ASKS, choices, fresh as newProg, kept, known as open, meanwhile, obituary, READY, rested, learned, skipOf, standby, sunday, survivedBy, twists, unlock, showOff, type Cause, type Prog, type Won } from './sim/week';
 import { blank, frame as framed, pace, pick, Scout, until, type Clip, type Reel } from './reel';
 import { powered } from './sim/lord';
@@ -73,7 +74,7 @@ const listenUp = () => { if (w.told === listened) return; listened = w.told; con
 const saveRun = () => mem.set('run', run), gear = (): [PowerId[], string[], City[], number, TitleId[], number, WoeId[], string[]] => (tut.on ? [tutKit, [], [], 0, [], 0, [], []] : real ? [run.kit.slice(), run.ups.slice(), run.city.slice(), band(run.rep) || (run.seen ? 0.5 : 0), carried(run.names), run.hurt ? 1 : 0, woes(), lately] : [night.kit.slice(), night.ups.slice(), [], night.rep, night.titles.slice(), 0, night.woes.filter(isWoe), lately]);
 /** What's wrong with you this week. */
 const woes = (): WoeId[] => (run.woes ?? []).filter(isWoe), fogged = () => woes().includes('amnesia');
-const VERSION = '0.49.0'; /** The buildings aren't what they were: a call you'd started can't be finished, and the ones on offer have to be looked up again. */ if (mem.get('ver', { v: '' }).v !== VERSION) { if (run.on && !run.cell) { run.next = []; saveRun(); } mem.set('live', { s: '' }); mem.set('ver', { v: VERSION }); }
+const VERSION = '0.50.0'; /** The buildings aren't what they were: a call you'd started can't be finished, and the ones on offer have to be looked up again. */ if (mem.get('ver', { v: '' }).v !== VERSION) { if (run.on && !run.cell) { run.next = []; saveRun(); } mem.set('live', { s: '' }); mem.set('ver', { v: VERSION }); }
 /** What stays with you between weeks. Anyone who played before there was anything to unlock keeps every origin they had. */
 let prog = mem.get<Prog>('prog', { ...newProg(), far: localStorageHas('run') ? 4 : 0 }); prog.beat ??= (prog as Prog & { lord?: boolean }).lord ? ['lord'] : []; prog.foe ??= ''; prog.used ??= ['gadget', 'alien', 'rad', 'occult']; prog.four ??= []; prog.miles ??= []; for (const f of prog.beat as FoeId[]) if (!prog.miles.includes(f)) { prog.miles.push(f); prog.looks.push(MILES[f].look); } prog.tried ??= []; const keepProg = () => mem.set('prog', prog); keepProg();
 const dressed = mem.get<{ id: LookId }>('worn', { id: 'rags' }); worn.id = dressed.id in LOOKS && prog.looks.includes(dressed.id) ? dressed.id : 'rags';
@@ -202,14 +203,14 @@ input.overPrompt = (x, y) => !!near(x, y, 26) || w.hero.st === 'pin'; input.hero
 input.onLook = (dx, dy) => { const k = scene.world.scale.x * 48; scene.cam.panX = Math.max(-26, Math.min(26, scene.cam.panX - dx / k)); scene.cam.panY = Math.max(-14, Math.min(12, scene.cam.panY - dy / k)); };
 let lastPick: PowerId | null = null;
 input.claim = (x, y) => mode === 'play' && !w.hero.gun && casting() && (drawing() || (pairing() && !!between(...spot(x, y), tied)));
-input.onLeap = (a) => { if (mode === 'play' && w.bead) { const v = castVec(a), l = targetsFor(w).map((m) => ({ m, d: Math.abs(Math.atan2(Math.sin(Math.atan2(m.y - w.hero.y + 1.2, m.x - w.hero.x) - Math.atan2(v[1], v[0])), Math.cos(Math.atan2(m.y - w.hero.y + 1.2, m.x - w.hero.x) - Math.atan2(v[1], v[0])))) })).sort((p, q) => p.d - q.d)[0]; if (l && l.d < 0.4) queue.push([l.m.x, l.m.y]); return; }
+input.onLeap = (a) => { if (mode === 'play' && lecture(w)) return; if (mode === 'play' && w.bead) { const v = castVec(a), l = targetsFor(w).map((m) => ({ m, d: Math.abs(Math.atan2(Math.sin(Math.atan2(m.y - w.hero.y + 1.2, m.x - w.hero.x) - Math.atan2(v[1], v[0])), Math.cos(Math.atan2(m.y - w.hero.y + 1.2, m.x - w.hero.x) - Math.atan2(v[1], v[0])))) })).sort((p, q) => p.d - q.d)[0]; if (l && l.d < 0.4) queue.push([l.m.x, l.m.y]); return; }
   if (mode === 'play' && casting() && pairing()) { const s = sides(a); if (s.a >= 0) pickOf(s.a, s.b); return; }
   if (mode === 'play' && w.k.scope) { pend.fire = true; return; }
   if (mode === 'play' && casting() && drawing()) { sweep(); pend.sent = drawn(a); return; }
   if (mode === 'play' && casting()) { pend.cast = a; return; } if (mode === 'play' && w.hero.gun) { pend.shoot = a; return; } if (mode === 'play') { pend.leap = a; pend.age = 0; } };
 const choose = (p: Prompt | undefined) => { if (!p) return; if (p.key === 'up' || p.key === 'down') { autoMy = p.key === 'up' ? -1 : 1; autoT = 8; return; } const t = usable().find((q) => q.kind + ':' + q.id === p.key); if (t) pend.use = t; };
 input.onTap = (x, y) => {
-  if (mode === 'replay') return endFilm(); if (mode !== 'play') return; if (w.k.scope) { pend.fire = true; return; } if (w.bead) { const p = spot(x, y); queue.push([w.hero.x + p[0], w.hero.y - 1.2 + p[1]]); return; } if (w.hero.st === 'pin') { pend.hit = true; return; }
+  if (mode === 'replay') return endFilm(); if (mode !== 'play') return; if (lecture(w)) { pend.hit = true; return; } if (w.k.scope) { pend.fire = true; return; } if (w.bead) { const p = spot(x, y); queue.push([w.hero.x + p[0], w.hero.y - 1.2 + p[1]]); return; } if (w.hero.st === 'pin') { pend.hit = true; return; }
   if (casting() && pairing()) { const g = between(...spot(x, y), tied); if (g) { pickOf(...(tied >= 0 ? [tied, g.id] : [g.id, -1]) as [number, number]); return; } }
   if (w.hero.tool === 'chair') { const [a, b] = spot(x, y), t = usable().find((o) => o.kind === 'chair'), q = w.chairs.find((o) => o.id === t?.id); if (t && q && Math.abs(w.hero.x + a - q.x) < 0.7 && Math.abs(w.hero.y - 1.2 + b - q.y + 0.7) < 1) { pend.use = t; return; } }
   const p = near(x, y, 58); if (p) choose(p); else if (input.last === 'touch') choose(shown.find((q) => q.key.startsWith('guard') || q.key.startsWith('tie') || q.key.startsWith('hostage')));
@@ -218,7 +219,7 @@ input.onKey = (k) => {
   if (mode === 'scene') return void (k === 'hop' || k === 'use' ? tut.tap() : 0); if (tut.on && (k === 'done' || k === 'restart')) return; if (k === 'done') { if (mode === 'plan') go(); else finish(); return; }
   if (k === 'pause') { if (mode === 'play') pause(); else if (mode === 'paused') resume(); else if (mode === 'replay') endFilm(); return; }
   if (k === 'restart') { if (!real && (mode === 'play' || mode === 'dead' || mode === 'won')) start(); return; }
-  if (mode === 'plan') { if (k === 'hop' || k === 'use') go(); return; } if (mode === 'title') return; if (mode === 'won') { if (k === 'hop') { if (real) next(); else start(); } return; } if (mode === 'dead') { if (over > 0.4 && !real) start(); return; } if (mode === 'replay') return endFilm(); if (mode !== 'play') return;
+  if (mode === 'plan') { if (k === 'hop' || k === 'use') go(); return; } if (mode === 'title') return; if (mode === 'won') { if (k === 'hop') { if (real) next(); else start(); } return; } if (mode === 'dead') { if (over > 0.4 && !real) start(); return; } if (mode === 'replay') return endFilm(); if (mode !== 'play') return; if (lecture(w)) { if (k === 'hop' || k === 'use') pend.hit = true; return; }
   if (k === 'gun') { gun(); return; } if (k === 'p1' || k === 'p2' || k === 'p3') { pickSlot(slotted(w.hero.kit)[+k[1] - 1]); return; }
   if (k === 'cycle') { const l = slotted(w.hero.kit); pickSlot(l[(l.indexOf(w.hero.tool ?? lastPick!) + 1) % l.length]); return; }
   if (k === 'use' && w.bead) { const b = w.bead, l = targetsFor(w).filter((q) => !b.marks.some((r) => r.k === q.k && r.id === q.id)); if (l[0]) queue.push([l[0].x, l[0].y]); return; }
@@ -264,6 +265,7 @@ function handle() {
         if (n === 'stalled') tell('<b>It won\u2019t start.</b>', 'stalled', 4, 120); if (n === 'getaway' && e.g) { beat.hit(0.12, 0.3, 0.4); tell(`<b>He got away</b> with the ${what}`, 'getaway', 5, 250); } else if (n === 'getaway' && !w.items[0]) tell('<b>His car\u2019s gone without him.</b>', 'nocar', 4, 60);
       }
       if (n === 'hitcall') { sentT = 4.5; beat.hit(0.14, 0.3, 0.4); buzz(180); }
+      if (n === 'yours' && mode === 'play') { knots(); buzz(60); } if (n === 'trapon') buzz(90); if (n === 'trapend') { beat.hit(0.1, 0.3, 0.35); buzz(220); }
       if (n === 'loose') { note = '<b>They know you\u2019re out.</b>'; noteKey = 'loose'; noteT = 3; buzz(150); }
       if (n === 'palgone') { note = '<b>Your sidekick is dead.</b>'; noteKey = 'pal'; noteT = 3; buzz(150); }
       if (n === 'brink' && noteT <= 0) { note = '<b>Jump off</b> to leave'; noteKey = 'brink'; noteT = 2.2; }
@@ -310,10 +312,10 @@ const soak = () => { aloft(); const on = w.woes.includes('storm') && mode !== 't
 let prev = performance.now(), frames = 0, worst = 0;
 function frame(now: number) {
   requestAnimationFrame(frame); const dt = Math.max(0, Math.min(0.05, (now - prev) / 1000)); if (frames++ > 30) worst = Math.max(worst, now - prev); prev = now;
-  input.taps = mode === 'play' && !!w.bead; input.pan = mode === 'play' && w.k.scope ? scan : null; input.enabled = mode === 'play' || mode === 'replay'; input.poll();
+  root.classList.toggle('talk', lecture(w) && (mode === 'play' || mode === 'paused')); input.taps = mode === 'play' && !!w.bead; input.pan = mode === 'play' && w.k.scope ? scan : null; input.enabled = mode === 'play' || mode === 'replay'; input.poll();
   if (mode === 'reel') { soak(); return roll(dt); }
   if (mode === 'scene') { const g = tut.roll(dt); if (mode !== 'scene') return; scene.draw(w, tut.alpha, dt, g, { aim: null, gun: null, cast: null, prompts: [], slow: 0 }); app.renderer.render(app.stage); hud(); hint.hidden = true; snd.music(tut.mood); return; }
-  const still = mode === 'paused' || tape.on, live = mode === 'play', slow = live && !!input.aim && !w.woes.includes('jitters') && (casting() ? !pend.cast : w.hero.gun ? canShoot(w.hero) && !pend.shoot : canLeap(w.hero) && !pend.leap); let g = 0;
+  const still = mode === 'paused' || tape.on, live = mode === 'play' && !lecture(w), slow = live && !!input.aim && !w.woes.includes('jitters') && (casting() ? !pend.cast : w.hero.gun ? canShoot(w.hero) && !pend.shoot : canLeap(w.hero) && !pend.leap); let g = 0;
   if (brokeT > 0 && mode !== 'paused' && (brokeT -= dt) <= 0) $('broke').hidden = true;
   scale = slow ? Math.max(T.slowmo, scale - dt * 14) : brokeT > 1.5 && live ? 0.08 : mode === 'dead' ? Math.min(1, scale + dt) : 1; { const f = slow || (live && (w.hero.dread > 0 || !!w.bead)) ? 620 : live && w.hero.stop > 0 ? 300 : live && w.hero.hush > 0 ? 850 : 0; snd.slow(!!f, f); if (live && w.hero.stop > 0) { if ((tickT -= dt) <= 0) { tickT = w.hero.stop < 1.5 ? 0.25 : 0.5; snd.play('tock'); } } else tickT = 0; }
   if (!still) { g = beat.take(dt) * scale; if (!beat.held && (pend.leap || pend.shoot || pend.draw || pend.cast || pend.pick) && acc < DT) acc = DT; acc += g; let n = 0; while (acc >= DT && n++ < 5) { acc -= DT; tick(); if (beat.held) { acc = Math.min(acc, DT * 0.1); break; } } if (n >= 5) acc = 0; const m = beat.reach(acc, DT, dt); acc += m; g += m; }
@@ -373,9 +375,9 @@ function teachStep(dt: number) {
   else if (taught.has('hit') && !taught.has('sneak') && hintT < 90 && turned) s = hers('His back is turned. <b>Creep up</b>', turned);
   const th = w.guards.find((g) => g.st === 'threat'), ra = w.guards.some((g) => g.kind === 'look' && g.st === 'fight' && !g.radioed);
   if (noteT <= 0 && h.st === 'ground' && !w.done) for (const k of h.kit) { const q = extras(w, k).find((o) => Math.hypot(o.x - h.x, o.y - h.y + 0.9) < 8 && Math.hypot(o.x - h.x, o.y - h.y + 0.9) > 1.5 && Math.abs(o.y - h.y) < 2 && !taught.has(`e:${k}:${o.kind}`) && sightline(w, h.x, h.y - 1, o.x, o.y)); if (q && (!AMMO[k] || h.ammo[k])) { note = `${POWERS[k].name}: <b>${q.label}</b>`; noteKey = `e:${k}:${q.kind}`; noteT = 5; break; } }
-  if (w.bead) s = ''; if (noteT > 0) { noteT -= dt; s = note; if (noteT <= 0) teach(noteKey); }
+  if (w.bead) s = ''; if (noteKey === 'ropes' && h.st !== 'bound') { noteT = 0; noteKey = ''; } if (noteT > 0) { noteT -= dt; s = note; if (noteT <= 0) teach(noteKey); }
   const yi = w.guards.some((g) => g.st === 'yield'), bat = w.guards.some((g) => g.kind === 'thug' && g.st === 'fight' && g.seen && !g.knows && !g.desperate);
-  if (h.st === 'bound') s = h.pull < 0 ? 'Wait till he\u2019s <b>not looking</b>' : h.pull > 0 || hintT < 7 ? '<b>Move</b> to work the ropes loose' : '<b>Leap</b> to snap them. Loud';
+  if (h.st === 'bound') s = w.trap?.st === 'on' && w.trap.k > 0.62 ? '<b>Leap</b> to snap them. Loud' : h.pull < 0 ? 'Wait till he\u2019s <b>not looking</b>' : h.pull > 0 || hintT < 7 ? '<b>Move</b> to work the ropes loose' : '<b>Leap</b> to snap them. Loud';
   { const o = lv.out, p = w.place; if (o?.rail && p && windy(w) && h.y - h.h < o.rail.ceil && h.phase <= 0 && h.tiny <= 0 && tunnelAt(lv, p.t, h.x) < 5.5) s = 'Tunnel. <b>Get off the high roof</b>'; if (o?.road && p && h.y - h.h < o.road.ceil + 0.3 && bridgeAt(lv, p.t, h.x) < LOOM) s = 'Low bridge. <b>Get down</b>'; if (sunk(w)) teach('dive'); if (h.st === 'swim' && !taught.has('dive')) s = tch ? '<b>Pull down</b> to dive. Nobody can see you' : `<b>${pad ? 'Left stick down' : 'S'}</b> to dive. Nobody can see you`; if (p?.load) teach('load'); if (p && !p.load && o?.crane && !taught.has('load') && Math.abs(h.x - o.crane.lever.x) < 4 && h.y > -1) s = 'That lever <b>drops the load</b>'; }
   if (h.gun && taught.has('walk') && h.st !== 'pin') s = '';
   if (h.gun && !taught.has('shoot')) s = tch ? '<b>Drag on the right</b> to fire' : pad ? '<b>Right stick</b> to aim, <b>right trigger</b> to fire' : '<b>Hold the mouse</b> to fire';
@@ -419,14 +421,16 @@ function newer() {
 /** Look the whole building over first, with everyone going about their business. */
 function enter() { start(); mode = 'plan'; brief(); }
 /** Practice. */
-function job(id: string, tw: Twist[] = []) { real = false; use(id, false, tw); if (lv.jail) wake(id); else enter(); }
+function job(id: string, tw: Twist[] = []) { real = false; use(id, false, tw); if (lv.jail) wake(id, tw); else enter(); }
 
 // ---------------------------------------------------------------- the week
 
 /** Answer a call for real. */
 function answer(id: string) { real = true; use(id, false, twists(run)); enter(); }
 /** You come round. No looking the place over first: you've never seen it before. */
-function wake(id: string) { use(id); start(); note = input.last === 'touch' ? '<b>Left thumb</b> to work the ropes loose' : '<b>Move</b> to work the ropes loose'; const k = slotted(w.hero.kit).find((q) => SLIPS[q] && SLIPS[q] !== 'help'); const no = slotted(w.hero.kit).find((q) => SLIPS[q]); if (k) note += `, or use <b>${POWERS[k].name}</b>`; else if (no) note += `. <b>${POWERS[no].name}</b> still works`; noteKey = 'ropes'; noteT = 9; }
+function wake(id: string, tw: Twist[] = []) { use(id, false, tw); start(); if (!w.trap) knots(); }
+/** What to do about the ropes. */
+function knots() { hintT = 0; note = input.last === 'touch' ? '<b>Left thumb</b> to work the ropes loose' : '<b>Move</b> to work the ropes loose'; const k = slotted(w.hero.kit).find((q) => SLIPS[q] && SLIPS[q] !== 'help'); const no = slotted(w.hero.kit).find((q) => SLIPS[q]); if (k) note += `, or use <b>${POWERS[k].name}</b>`; else if (no) note += `. <b>${POWERS[no].name}</b> still works`; noteKey = 'ropes'; noteT = 9; }
 /** Half-way through a call, saved as every move you've made so far. Closing the game mid-leap puts you back mid-leap. */
 const saveLive = () => { if (real && !booked && (mode === 'play' || mode === 'plan' || mode === 'paused' || mode === 'dead' || mode === 'won')) mem.set('live', { s: rec.save() }); }, dropLive = () => mem.set('live', { s: '' });
 /** So the next one isn't the same again. */
@@ -461,7 +465,7 @@ function sketch(l: Level): string {
 }
 /** Start the week, or pick it up where you left off. */
 function tonight() {
-  real = true; const live = mem.get('live', { s: '' }).s; if (live) { if (run.on) return rejoin(live); dropLive(); } if (!run.on) { run = newRun(); reel = blank(VERSION); mem.set('reel', reel); run.on = true; run.foe = prog.foe = prog.grudge ? 'lord' : boss(prog.beat, prog.foe, Math.random); prog.grudge = false; run.knows = learned(prog); keepProg(); saveRun(); } if (run.cell) return wake(run.cell.id); begin('title');
+  real = true; const live = mem.get('live', { s: '' }).s; if (live) { if (run.on) return rejoin(live); dropLive(); } if (!run.on) { run = newRun(); reel = blank(VERSION); mem.set('reel', reel); run.on = true; run.foe = prog.foe = prog.grudge ? 'lord' : boss(prog.beat, prog.foe, Math.random); prog.grudge = false; run.knows = learned(prog); keepProg(); saveRun(); } if (run.cell) return wake(run.cell.id, rack(run)); begin('title');
   if (!run.origin) return run.woes || !prog.beat.length ? pickOrigin() : trouble(); if (fogged()) run.offer = []; else if (!run.kit.length && !run.offer.length) run.offer = firsts(run.origin, Math.random, run.knows, run.knows.filter((k) => !prog.tried.includes(k)), woes());
   if (run.names.won.length) return earned(); const mud = run.names.news.find(([t, on]) => on && TITLES[t].bad); if (mud) return branded(mud[0]); { const now = together(carried(run.names)); run.both = (run.both ?? []).filter((c) => now.includes(c)); const c = now.find((q) => !run.both!.includes(q)); if (c) return merged(c); } if (finished(run)) return ending(false); if (fogged() && run.woke !== run.done.length) return woke(); if (band(run.rep) !== run.told || (run.seen && band(run.rep) === 0 && !run.mixed)) return known(); if (run.offer.length) return pickOne();
   run.hit ??= standby(Math.random);
@@ -544,7 +548,7 @@ const stripped = () => { const l = run.names.news.filter(([, on]) => !on).map(([
 const next = () => { run.names = { ...run.names, news: run.names.news.filter(([t, on]) => on && TITLES[t].bad) }; saveRun(); tonight(); };
 /** The last page: who you were, going by the whole week. */
 let last: { run: Run; dead: boolean; page: [string, string]; won: Won } | null = null;
-function why(): Cause { return w.tail?.did ? 'tail' : w.place?.by ? w.place.by : w.boom ? (w.place?.crash ? 'crash' : 'bomb') : w.cops?.shot ? 'police' : w.hit?.shot ? 'squad' : w.hero.wounds < 2 ? 'fall' : w.lv.goal?.v ? 'foe' : 'shot'; }
+function why(): Cause { return w.trap?.got ? 'trap' : w.tail?.did ? 'tail' : w.place?.by ? w.place.by : w.boom ? (w.place?.crash ? 'crash' : 'bomb') : w.cops?.shot ? 'police' : w.hit?.shot ? 'squad' : w.hero.wounds < 2 ? 'fall' : w.lv.goal?.v ? 'foe' : 'shot'; }
 let shown0 = 0, bonus: MileId[] = [];
 const did = (how: string) => how.replace(/^(\w+)/, (v) => ({ Win: 'You won', Beat: 'You beat', Finish: 'You finished', Put: 'You put', Send: 'You sent', Get: 'You got', Take: 'You took', Feed: 'You fed', Drop: 'You dropped' })[v] ?? v);
 /** On from the paper, by way of anything you've just earned. */
@@ -586,9 +590,11 @@ function title() {
 /** What you've done, what you can wear and what you could be. */
 const den = (t: Tab) => locker({ show: (h, b) => { show(h, true, b); return panel; }, prog: () => prog, wear: (l) => { worn.id = l; mem.set('worn', { id: l }); }, back: title, tap: () => snd.play('tap') }, t);
 function practice() {
-  real = false; begin('title'); show(`<div class="offer"><div class="top"><h2>Practice</h2><button class="b q" data-k="back">Back</button></div><p>${night.kit.length ? 'With ' + night.kit.map((k) => POWERS[k].name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1') + '.' : ''}</p><div class="jobs">${JOBS.map(men).join('')}</div><div class="row more"><button class="b q" data-k="any">New building</button><button class="b q" data-k="outs">Other places</button><button class="b q" data-k="foes">Villains</button><button class="b q" data-k="keep">Witness</button><button class="b q" data-k="bag">Courier</button><button class="b q" data-k="halt">Stop the mech</button><button class="b q" data-k="sink">Bring down a blimp</button><button class="b q" data-k="sent">Hit squad</button><button class="b q" data-k="jail">Break out</button><button class="b q" data-k="code">Enter a code</button><button class="b q" data-k="roof">Training roof</button><button class="b q" data-k="pow">Choose powers</button></div></div>`, true, { back: title, pow: () => powers(practice), any: () => job(another(PLACES[Math.floor(Math.random() * PLACES.length)])), code: enterCode, foes: rogues, outs: outdoors, keep: () => { for (let i = 0; i < 4000; i++) { const c = newCode(SORTS[Math.floor(Math.random() * SORTS.length)], 1 + Math.floor(Math.random() * 5), Math.random); if (wanted(c) && levelOf(c).siege) return job(c); } }, bag: () => { for (let i = 0; i < 4000; i++) { const c = newCode(PLACES[Math.floor(Math.random() * PLACES.length)], 1 + Math.floor(Math.random() * 5), Math.random); if (!wanted(c) && handed(c) && levelOf(c).parcel) return job(c); } }, halt: () => stopping('mech'), sink: () => stopping('blimp'), sent: manhunt, jail: () => { real = false; which = ''; wake(another(JAILS[Math.floor(Math.random() * 2)])); }, ...Object.fromEntries(Object.keys(LEVELS).map((k) => [k, () => job(k)])) });
+  real = false; begin('title'); show(`<div class="offer"><div class="top"><h2>Practice</h2><button class="b q" data-k="back">Back</button></div><p>${night.kit.length ? 'With ' + night.kit.map((k) => POWERS[k].name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1') + '.' : ''}</p><div class="jobs">${JOBS.map(men).join('')}</div><div class="row more"><button class="b q" data-k="any">New building</button><button class="b q" data-k="outs">Other places</button><button class="b q" data-k="foes">Villains</button><button class="b q" data-k="keep">Witness</button><button class="b q" data-k="bag">Courier</button><button class="b q" data-k="halt">Stop the mech</button><button class="b q" data-k="sink">Bring down a blimp</button><button class="b q" data-k="sent">Hit squad</button><button class="b q" data-k="jail">Break out</button><button class="b q" data-k="rack">Death trap</button><button class="b q" data-k="code">Enter a code</button><button class="b q" data-k="roof">Training roof</button><button class="b q" data-k="pow">Choose powers</button></div></div>`, true, { back: title, pow: () => powers(practice), any: () => job(another(PLACES[Math.floor(Math.random() * PLACES.length)])), code: enterCode, foes: rogues, outs: outdoors, keep: () => { for (let i = 0; i < 4000; i++) { const c = newCode(SORTS[Math.floor(Math.random() * SORTS.length)], 1 + Math.floor(Math.random() * 5), Math.random); if (wanted(c) && levelOf(c).siege) return job(c); } }, bag: () => { for (let i = 0; i < 4000; i++) { const c = newCode(PLACES[Math.floor(Math.random() * PLACES.length)], 1 + Math.floor(Math.random() * 5), Math.random); if (!wanted(c) && handed(c) && levelOf(c).parcel) return job(c); } }, halt: () => stopping('mech'), sink: () => stopping('blimp'), sent: manhunt, rack: ordeal, jail: () => { real = false; which = ''; wake(another(JAILS[Math.floor(Math.random() * 2)])); }, ...Object.fromEntries(Object.keys(LEVELS).map((k) => [k, () => job(k)])) });
 }
 /** Somebody else's men, standing by for the first loud noise. */
+/** Whoever it is, he's got a chair ready. */
+function ordeal() { job(another('den'), [`trap-${ALL_FOES[Math.floor(Math.random() * ALL_FOES.length)]}`]); }
 function manhunt() { const f = ALL_FOES[Math.floor(Math.random() * ALL_FOES.length)]; for (let i = 0; i < 400; i++) { const c = another(PLACES[Math.floor(Math.random() * PLACES.length)]), l = levelOf(c); if (!l.siege && !l.jail && !l.show) { job(c, [`hit-${f}`]); note = '<b>Make a noise</b> and they\u2019ll come'; noteKey = 'hunt'; noteT = 6; return; } } }
 /** One that wants stopping. */
 const stopping = (k: 'mech' | 'blimp') => { for (let i = 0; i < 400; i++) { const c = another(k); if (levelOf(c).goal?.k === 'stop') return job(c); } };
@@ -613,12 +619,12 @@ function resume() { hide(); mode = 'play'; }
 /** How it ended, noted at the time: the highlights reuse the stage. */
 let died: { run: Run | null; why: Cause; line: string } = { run: null, why: 'shot', line: '' };
 /** Not dead: taken. A roll of the dice, once a week, or a Lucky Break. */
-const by = (): Jail | '' => lv.jail ?? (w.over === 3 || w.cops?.shot ? 'cells' : w.boom || w.hero.wounds < 2 ? '' : 'den'), fate = () => (real && run.on && !run.cell !== !!lv.jail && !booked ? seized(run, by(), ((w.tick * 7919 + run.done.length * 31) % 1000) / 1000, w.over === 3) : '');
+const by = (): Jail | '' => w.trap?.got ? '' : lv.jail ?? (w.over === 3 || w.cops?.shot ? 'cells' : w.boom || w.hero.wounds < 2 ? '' : 'den'), fate = () => (real && run.on && !run.cell !== !!lv.jail && !booked ? seized(run, by(), ((w.tick * 7919 + run.done.length * 31) % 1000) / 1000, w.over === 3) : '');
 function taken(where: Jail) {
   const t = tally(w, pounces, quiet, falls), dead = w.over === 1, lucky = dead && !!run.luck, was = run.cell; booked = true; dropLive(); develop(); if (w.pal?.st === 'dead') bury(run);
   run.names = judge(run.names, { ...t, left: true, nicked: true }, band(run.rep) === -2); lock(run, where, w.hero.wounds, dead, { dead: t.dead + t.copKill + (was?.dead ?? 0), saved: t.saved + (was?.saved ?? 0), lost: t.lost + (was?.lost ?? 0), judged: [...(was?.judged ?? []), ...verdict({ ...t, left: true })] }, Math.random, prog.sights); saveRun(); jailed(lucky);
 }
-const jailed = (lucky = false) => { const c = run.cell!.id.startsWith('cells'); snd.play('title'); show(`<div class="died"><h2>Captured</h2><p>${lucky ? 'Lucky Break. ' : ''}${c ? 'The police want a word with you.' : 'They\u2019d rather have you alive.'}</p><div class="row"><button class="b" data-k="wake">Wake up</button></div></div>`, false, { wake: tonight }); };
+const jailed = (lucky = false) => { const c = run.cell!.id.startsWith('cells'); snd.play('title'); show(`<div class="died"><h2>Captured</h2><p>${lucky ? 'Lucky Break. ' : ''}${c ? 'The police want a word with you.' : run.cell!.trap ? `${FOES[run.foe].what[0].toUpperCase() + FOES[run.foe].what.slice(1)} would like a word.` : 'They\u2019d rather have you alive.'}</p><div class="row"><button class="b" data-k="wake">Wake up</button></div></div>`, false, { wake: tonight }); };
 /** Out. The day's gone, and so are both calls, but you get another go at Sunday. */
 function fled() {
   const c = run.cell; if (!c || booked) return tonight(); const t = tally(w, pounces, quiet, falls), sat = run.done.length >= CALLS - 1, ids = sat ? [] : run.next.slice(), [a, b] = headline(t, run.done.map((d): [string, string] => [d.a, d.b])), had = run.names.news; booked = true; dropLive(); develop();
@@ -629,7 +635,7 @@ function fled() {
 function showDead() {
   if (tut.on) return tut.dead();
   if (real && run.on && run.cell && booked) return jailed(); const f = fate(); if (f) return taken(f);
-  const l = real && died.run === run ? died.line : w.place?.crash && !w.air ? 'It arrived on time.' : w.tail?.did ? 'You were being followed.' : w.cops?.shot ? 'Resisting arrest, says the report.' : w.hit?.shot ? 'They were sent to find you. They did.' : ['He saw you coming.', 'Capes are not bulletproof.', 'Somebody heard that.', 'Next time, from behind.', 'There’ll be a small plaque.'][w.tick % 5];
+  const l = real && died.run === run ? died.line : w.trap?.got ? 'Nobody stayed to watch.' : w.place?.crash && !w.air ? 'It arrived on time.' : w.tail?.did ? 'You were being followed.' : w.cops?.shot ? 'Resisting arrest, says the report.' : w.hit?.shot ? 'They were sent to find you. They did.' : ['He saw you coming.', 'Capes are not bulletproof.', 'Somebody heard that.', 'Next time, from behind.', 'There’ll be a small plaque.'][w.tick % 5];
   if (real) { if (run.on || died.run !== run) { if (run.on) develop(); died = { run, why: why(), line: l }; } run.on = false; dropLive(); saveRun(); return show(`<div class="died"><h2>Dead</h2><p>${l}</p><div class="row"><button class="b" data-k="obit">Obituary</button>${pick(reel).length ? '<button class="b q" data-k="reel">Highlights</button>' : ''}<button class="b q" data-k="film">Watch it back</button></div></div>`, false, { obit: () => ending(true), reel: () => premiere(() => { real = true; showDead(); }), film: () => play(lastRec, 'dead') }); }
   show(`<div class="died"><h2>Dead</h2><p>${l}</p><div class="row"><button class="b" data-k="re">Again</button><button class="b q" data-k="film">Watch it back</button><button class="b q" data-k="out">Other buildings</button></div></div>`, false, { re: start, out: practice, film: () => play(lastRec, 'dead') });
 }
