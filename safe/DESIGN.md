@@ -169,27 +169,26 @@ The last stand always has something to work towards, and it's always taken away 
 
 In the first three the commander talks and only the right button works, and then you're left to finish the fight. Nobody can die in them. Winning one gets a moment in the street, then a victory screen with who did what, then a sweep back to base. Every scene and fight can be skipped, or the whole story from the title screen, and it can be watched again from there. The page can be closed at any point.
 
-### Grub growing (my numbers, for George to change)
+### Grub's shop (from George; the prices and the words are mine, for him to change)
 
-A run is worth 10 for each night held, 1 for each Ant, 3 for each person saved, 40 for the nest and 80 for the Moth. Dying at the nest is worth about 90, dying to the Moth about 260, and killing it about 350.
+A run is worth 10 for each night held, 1 for each Ant, 3 for each person saved, 40 for the nest and 80 for the Moth. Dying at the nest is worth about 90, dying to the Moth about 260, and killing it about 350. At the end of every run the EXP is added up on its own screen: each line slams in with how many and how much, the bosses biggest, then the total. Then it's yours to spend.
 
-George found the first set of numbers low (40 up to 840: everything in about five runs), so from build 31 there's a good four times as far to go. These come at about the run in the second column, going by the test player. A story from before that keeps everything Grub could do, and she's just as far on towards the next thing.
+There aren't any levels. Grub used to be given one of these by herself every so often. Now they're for sale, in any order, each can be bought more than once, and every step costs more than the one before. The first step of the first one costs less than anybody's first run is worth. All of it is 6,780 EXP. "Back to the first day" is something she's always been able to do, so it isn't in the shop.
 
-**She changes shape as well (from George).** Not for every new thing she can do, only at key points: at 600 and at 2100, so about runs 4 and 11. Each one is only a little bigger, and so is her bubble. The first time she gets yellow tips to her feelers, two more spots, another ring and two buds on her back. The second time the buds have opened into small wings, and she has a soft collar. She does it in front of you on the EXP screen, and the two of you talk about it once, on the next first day. The words, and that she worries about looking like her mother, are mine for George to change.
+| | First | Second | Third |
+|---|---|---|---|
+| **Something kept** | 80: start each run by choosing a piece of equipment | 300: choose two | 700: some of them can be out of the nest |
+| **Not like that** | 150: take back a turn, once in a run | 500: twice | 1,000: three times |
+| **Somebody you know** | 200: choose somebody who'll be there on the first day | 500: choose two | |
+| **Their hands remember** | 350: everybody starts Steady | 900: everybody starts Seasoned | |
+| **Room for one more** | 500: five on the first day | 1,200: six | |
+| **Something familiar** | 400: anybody who's ever got to know you starts at bond level 1 | | |
 
-At the end of every run the EXP is added up on its own screen: each line slams in with how many and how much, the bosses biggest, then the total, then all of it goes into Grub, and anything new she can do gets the whole screen.
+**She's out of her bubble in there, and big,** because it's only the two of you. She talks the whole time: when you come in, about whatever you're looking at (something new if you tap it again), when you buy, when you can't afford it, and if you poke her. All of it is in `src/data/stall.js`. It opens after every run and from the title, where Grub has your EXP next to her name if there's anything you could buy.
 
-| Needs | About run | What she can do |
-|---|---|---|
-| 0 | | Send you back to the first day |
-| 100 | 1 | Keep one piece of equipment, chosen from three |
-| 300 | 2 | Take back your last turn, once a run, even after losing everybody |
-| 600 | 4 | Let you choose one of the four who'll be there |
-| 1000 | 6 | Everybody starts out Steady, with better aim |
-| 1500 | 9 | Five of them are there on the first day, not four |
-| 2100 | 11 | Anybody who's ever got to know you starts out already talking to you |
-| 2800 | 15 | Take back a turn twice a run |
-| 3600 | 18 | Keep two pieces of equipment, and one can be out of the nest |
+**She grows when you've spent enough:** 500 and then 2,000 EXP, ABOUTRUNS. Nothing on the screen says so, but she starts complaining that her back itches when it's close. The one that does it turns the lights out, she shakes, flickers white, and there she is, and the two of you talk about it there and then. Each shape is only a little bigger, and so is her bubble everywhere else. The first time she gets yellow tips to her feelers, two more spots, another ring and two buds on her back. The second time the buds have opened into small wings, and she has a soft collar. That she worries about looking like her mother is mine, for George to change.
+
+A story from before the shop keeps everything Grub could do, and her shape, and whatever was left over is there to spend.
 
 **Mine, not George's:** the exact words everybody says, the order they die in, the table above, and that winning a run also goes back to the first day because Grub isn't grown yet.
 
@@ -223,7 +222,7 @@ Where everybody is between one siren and the next: the hub. Not one job each, li
 
 After a run where you were with somebody, Grub talks about them on the way back.
 
-They forget you when a run starts again. You don't. A Grub upgrade ("Something familiar", at 2100) starts anybody you've ever got to know at level 1.
+They forget you when a run starts again. You don't. Something in Grub's shop ("Something familiar", 400 EXP) starts anybody you've ever got to know at level 1.
 
 **Later:** friendships in the squad, people being better in certain rooms, a wall of names, more experiments, everybody in their own clothes.
 
@@ -299,7 +298,7 @@ This is the only way anybody new joins.
 
 ### How hard it is
 
-A test player that is sensible but not clever, and keeps the House busy, dies at the nest in about four in ten of its first runs, and gets to the end of about one in six. With Grub at 1000 it wins between one in five and one in four. That's harder than before the new Ants (it was just over one in four), which George asked for. The first few nights are kind. A person who plans will do better, and somebody new to this kind of game will do worse. All of it is easy to change. `HELP=1000 node tools/balance.mjs 100` tries a run with Grub that size.
+A test player that is sensible but not clever, and keeps the House busy, dies at the nest in about four in ten of its first runs, and gets to the end of about one in six. With 1,000 EXP spent in Grub's shop it wins about one in five, and with everything in it nearly two in five. That's harder than before the new Ants (it was just over one in four), which George asked for. The first few nights are kind. A person who plans will do better, and somebody new to this kind of game will do worse. All of it is easy to change. `HELP=1000 node tools/balance.mjs 100` tries a run with that much spent in the shop.
 
 ## Phases
 
@@ -330,6 +329,6 @@ Parts 4 and 7 can move earlier once the cast exists. The street, cars and buildi
 ## Questions, most useful first
 
 1. How does a run feel to play? Too hard, too slow, too long, anything annoying on the phone?
-2. What would you change in the intro: anybody's lines, the last stand, what Grub gets better at?
+2. What would you change in the intro: anybody's lines, the last stand, what's in Grub's shop and what it costs?
 3. Do the eight first scenes in your office sound like them? The rest get written once these are right
 4. Which kinds of Ant would you like next?

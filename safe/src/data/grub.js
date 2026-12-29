@@ -1,30 +1,48 @@
-// Grub remembers every time round, and it makes her stronger. This is what's kept between runs.
-// at: how much she has to have grown. The first is what she could always do. Every one of them is something to get you further next time. A run is worth 90 or so if it ends at the nest and 350 for killing the Moth, so these come at about runs 1, 2, 4, 6, 9, 11, 15 and 18.
+// Grub remembers every time round, and that's worth something. What a run was worth is EXP, it's kept for good, and you spend it in her shop (ui/stall.js). What she says in there is in data/stall.js.
 import { MOTHS } from './units.js';
-export const GROWTH = [
-  { at: 0, id: 'back', name: 'Back to the first day', icon: 'turn', text: 'When it all goes wrong, she can put you back to where it started.' },
-  { at: 100, id: 'gift', name: 'Something kept', icon: 'plus', text: 'She can hold on to one piece of equipment. Choose it at the start of each run.' },
-  { at: 300, id: 'undo', name: 'Not like that', icon: 'turn', text: 'Once in a run, she can take back your last turn.' },
-  { at: 600, id: 'want', name: 'Somebody you know', icon: 'people', text: "Choose somebody who'll be there on the first day." },
-  { at: 1000, id: 'hands', name: "Their hands remember", icon: 'armour', text: "They don't remember any of it. But they all start out Steady, with better aim." },
-  { at: 1500, id: 'five', name: 'Room for one more', icon: 'people', text: "Five of them are there on the first day, not four." },
-  { at: 2100, id: 'close', name: 'Something familiar', icon: 'talk', text: "Anybody who got to know you in an earlier run starts out already talking to you. They can't say why." },
-  { at: 2800, id: 'undo2', name: 'Not like that either', icon: 'turn', text: 'She can take back a turn twice in a run.' },
-  { at: 3600, id: 'gift2', name: 'Both arms full', icon: 'plus', text: 'She can hold on to two pieces of equipment, and one of them can be out of the nest.' },
+// Each thing for sale can be bought more than once, and every step of it costs more than the last. A run is worth 90 or so if it ends at the nest and 350 for killing the Moth.
+// The first step of the first one costs less than anybody's first run is worth, so there's always something to buy. All of it together is 6,780, which is about 30 runs.
+export const STORE = [
+  { id: 'gift', name: 'Something kept', icon: 'armour', levels: [
+    { cost: 80, text: 'Start each run by choosing a piece of equipment to keep.' }, { cost: 300, text: 'Choose two pieces of equipment to keep.' }, { cost: 700, text: 'Things from the nest turn up in the choice as well.' }] },
+  { id: 'undo', name: 'Not like that', icon: 'turn', levels: [
+    { cost: 150, text: 'Take back your last turn, once in a run.' }, { cost: 500, text: 'Take back a turn twice in a run.' }, { cost: 1000, text: 'Take back a turn three times in a run.' }] },
+  { id: 'want', name: 'Somebody you know', icon: 'people', levels: [
+    { cost: 200, text: "Choose somebody who'll be there on the first day." }, { cost: 500, text: "Choose two people who'll be there on the first day." }] },
+  { id: 'hands', name: 'Their hands remember', icon: 'star', levels: [
+    { cost: 350, text: 'They all start out Steady, with better aim.' }, { cost: 900, text: 'They all start out Seasoned, with 1 more health too.' }] },
+  { id: 'more', name: 'Room for one more', icon: 'plus', levels: [
+    { cost: 500, text: 'Five of them are there on the first day, not four.' }, { cost: 1200, text: 'Six of them are there on the first day.' }] },
+  { id: 'close', name: 'Something familiar', icon: 'talk', levels: [
+    { cost: 400, text: 'Anybody who got to know you in an earlier run starts out already talking to you.' }] },
 ];
-// She doesn't only get stronger. At a few of those she changes shape as well. size: how big her bubble is next to the first one. Only a little at a time, because it has to stay clear of people's heads and words.
-// lines: what you say to each other the next morning, once. Another shape needs another three pictures (tools/pictures.py) and a line here.
+// Never call one of them five, six, seven or eight: old saves had people called that, and main.js puts it right when it reads one
+// B is the story: B.xp is everything she's ever been given, B.spent what's gone over the counter, and B.bought how many steps of each
+const thing = id => STORE.find(t => t.id === id);
+export const had = (B, id) => B.bought?.[id] || 0;
+export const price = (B, id) => thing(id).levels[had(B, id)]?.cost ?? null;   // nothing, once they've had all of it
+// what there is to spend. The last run's isn't in it until it's been added up in front of you
+export const purse = B => B.xp - (B.spent || 0) - (B.owed && !B.owed.shown ? B.owed.to - B.owed.from : 0);
+export const cheapest = B => Math.min(...STORE.map(t => price(B, t.id) ?? Infinity));
+export function buy(B, id) { const c = price(B, id); if (c === null || purse(B) < c) return false; B.bought = { ...B.bought, [id]: had(B, id) + 1 }; B.spent = (B.spent || 0) + c; return true; }
+// how a new run starts, with all that
+export const helps = (bought = {}) => { const n = id => bought[id] || 0; return { gifts: Math.min(2, n('gift')), rare: n('gift') > 2, undos: n('undo'), want: n('want'), fights: n('hands') * 2, more: n('more'), close: n('close') > 0 }; };
+// Up to build 43 she got one of these by herself every so often. Whoever was already playing keeps everything they'd been given, and whatever was over goes in the purse
+const WERE = [0, 100, 300, 600, 1000, 1500, 2100, 2800, 3600], GAVE = [null, ['gift', 1], ['undo', 1], ['want', 1], ['hands', 1], ['more', 1], ['close', 1], ['undo', 2], ['gift', 3]];
+export function stock(B) { if (B.bought) return; const n = WERE.filter(a => (B.owed?.from ?? B.xp) >= a).length; B.bought = {}; for (const [id, lv] of GAVE.slice(1, n)) B.bought[id] = lv; B.spent = WERE[n - 1]; }
+// Spend enough and she grows. at: how much has gone over the counter. size: how big she is next to the first one. Only a little at a time, because her bubble has to stay clear of people's heads and words.
+// before: what she says as it starts. lines: what you say to each other straight afterwards. Another shape needs another six pictures (tools/pictures.py) and a line here.
 export const FORMS = [
   { at: 0, size: 1 },
-  { at: 600, size: 1.08, name: "Grub's bigger", text: "There's something on her back.", lines: [
+  { at: 500, size: 1.08, before: ['Something\'s happening.', 'upset'], name: "Grub's bigger", text: "There's something on her back.", lines: [
     ['you', "You're bigger.", 'happy'], ['grub', 'Am I? I thought the bubble had shrunk.', 'neutral'], ['you', "There's something on your back.", 'neutral'], ['grub', 'I know. It itches.', 'upset']] },
-  { at: 2100, size: 1.15, name: 'Bigger again', text: 'They were wings.', lines: [
+  { at: 2000, size: 1.15, before: ["It's my back. They're opening.", 'upset'], name: 'Bigger again', text: 'They were wings.', lines: [
     ['you', 'Grub. Those are wings.', 'happy'], ['grub', "They don't do anything. I've been trying.", 'upset'], ['you', 'They will.', 'happy'], ['grub', 'What if I end up looking like my mother?', 'upset'], ['you', 'You look like Grub.', 'happy'], ['grub', '...Good.', 'happy']] },
 ];
-export const formOf = xp => FORMS.filter(f => xp >= f.at).length - 1;
-// up to build 30 they came much too quickly. Whoever was already growing by then keeps everything she could do, and is just as far on to the next
+export const formOf = spent => FORMS.filter(f => spent >= f.at).length - 1;
+// and up to build 30 they came much too quickly, so those are put right first
 const WAS = [0, 40, 110, 190, 290, 420, 540, 680, 840];
-export const regrow = xp => { const n = WAS.filter(a => xp >= a).length, a = WAS[n - 1], b = WAS[n], A = GROWTH[n - 1].at, B = GROWTH[n]?.at; return b ? Math.min(B - 1, Math.round(A + (xp - a) / (b - a) * (B - A))) : A + xp - a; };
+export const regrow = xp => { const n = WAS.filter(a => xp >= a).length, a = WAS[n - 1], b = WAS[n], A = WERE[n - 1], B = WERE[n]; return b ? Math.min(B - 1, Math.round(A + (xp - a) / (b - a) * (B - A))) : A + xp - a; };
 export function bigger(B) { if (B.grown) return; B.grown = 1; const o = B.owed, id = { 'Nights held': 'night', 'Ants killed': 'kill', 'People saved': 'saved', 'The nest destroyed': 'nest', 'The Moth killed': 'moth' }; if (!o) { B.xp = regrow(B.xp); return; } const n = o.to - o.from; o.from = regrow(o.from); B.xp = o.to = o.from + n; o.rows = o.rows.map(r => [r[0], r[1], r[2], id[r[0]]]); }
 export const EARN = { night: 10, kill: 1, saved: 3, nest: 40, moth: 80 };
 const BEATEN = { nest: 'The nest destroyed', moth: 'The Moth killed' };
@@ -37,7 +55,3 @@ export function worth(L) {
 // two runs she hasn't been shown yet, as one
 export const together = (a, b) => { const out = b.map(r => [...r]); for (const r of a) { const q = out.find(q => q[3] === r[3]); if (!q) out.push(r); else { if (q[1] !== '') q[1] += r[1]; q[2] += r[2]; q[4] = undefined; } } return out; };
 export const total = L => worth(L).reduce((n, r) => n + r[2], 0);
-export const levelOf = xp => GROWTH.filter(g => xp >= g.at).length;
-const has = (xp, id) => xp >= GROWTH.find(g => g.id === id).at;
-// how a new run starts, for somebody this size
-export const helps = xp => ({ gifts: has(xp, 'gift2') ? 2 : has(xp, 'gift') ? 1 : 0, undos: has(xp, 'undo2') ? 2 : has(xp, 'undo') ? 1 : 0, want: has(xp, 'want'), fights: has(xp, 'hands') ? 2 : 0, more: has(xp, 'five') ? 1 : 0, close: has(xp, 'close') });

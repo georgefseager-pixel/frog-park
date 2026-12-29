@@ -20,11 +20,11 @@ export class Run {
   get left() { return Math.max(0, this.s.due - this.s.night); }
   // what everybody is counting down to, in words. knows: the ones you've come up against before, in any run
   get soon() { const P = this.phase, n = this.left; return { name: P.first && !this.s.knows?.includes(P.id) ? P.first : P.soon, when: n > 1 ? `in ${n} nights` : n ? 'tomorrow night' : 'tonight' }; }
-  // o, from Grub: first: who has to be there, more: how many extra, fights: what they've already been through, undos: turns she can take back, gifts: things she kept
+  // o, from Grub: first: who has to be there, more: how many extra, fights: what they've already been through, undos: turns she can take back, gifts: how many things she kept, rare: some of them may be out of the nest
   static begin(seed, o = {}) {
     const s = { v: 1, seed: seed >>> 0 || 1, step: 0, night: 1, stage: 'map', roster: [], waiting: [], stash: [], lights: Object.fromEntries(Object.keys(DISTRICTS).map(d => [d, LIGHTS])), offers: [], job: null, going: [], result: null, finds: null, picks: 0, over: null, log: [], kills: 0, saved: 0, undos: o.undos || 0, gifts: null, phase: 0, due: PHASES[0].nights + 1, beaten: [] }, R = new Run(s), r = R.dice();
-    // four of the eight, or five if she can manage it. The others join later, in this order
-    const want = o.first || [], all = [...want, ...r.mix(Object.keys(SQUAD)).filter(k => !want.includes(k))], first = all.slice(0, T.roster + (o.more || 0)); for (const k of Object.keys(SQUAD)) if (first.includes(k)) R.join(k); for (const p of s.roster) if (o.close?.includes(p.kind)) p.bond = { lv: 1, n: 0 }; s.waiting = all.slice(first.length); for (const p of s.roster) p.fights = o.fights || 0; R.dawn(); if (o.gifts) { s.gifts = [...r.mix(PLAIN).slice(0, 2 + o.gifts), ...(o.gifts > 1 ? r.mix(RARE).slice(0, 2) : [])]; s.picks = o.gifts; } return R;
+    // four of the eight, or up to six if she can manage it. The others join later, in this order
+    const want = o.first || [], all = [...want, ...r.mix(Object.keys(SQUAD)).filter(k => !want.includes(k))], first = all.slice(0, T.roster + (o.more || 0)); for (const k of Object.keys(SQUAD)) if (first.includes(k)) R.join(k); for (const p of s.roster) if (o.close?.includes(p.kind)) p.bond = { lv: 1, n: 0 }; s.waiting = all.slice(first.length); for (const p of s.roster) p.fights = o.fights || 0; R.dawn(); if (o.gifts) { s.gifts = [...r.mix(PLAIN).slice(0, 2 + o.gifts), ...(o.rare ? r.mix(RARE).slice(0, 2) : [])]; s.picks = o.gifts; } return R;
   }
   dice() { return dice(this.s.seed * 131 + ++this.s.step * 7919); }
   join(kind) { const p = { kind, state: 'ok', kit: [], wounds: [], fights: 0, kills: 0, falls: 0, saved: 0, since: this.s.night }; this.s.roster.push(p); return p; }

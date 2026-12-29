@@ -17,9 +17,9 @@ export class Screens {
   options(more = []) { const snd = this.snd, is = (k, d) => (localStorage.getItem('safe/' + k) || d) === 'on'; return [item('music', 'Music', snd.tunes ? 'On' : 'Off'), item('sound', 'Sounds', snd.on ? 'On' : 'Off'), item('fast', 'Speed', is('fast', 'off') ? 'Fast' : 'Normal'), item('film', 'Close-ups', is('film', 'on') ? 'On' : 'Off'), ...more]; }
   flip(go) { const snd = this.snd, turn = (k, d) => localStorage.setItem('safe/' + k, (localStorage.getItem('safe/' + k) || d) === 'on' ? 'off' : 'on'); if (go === 'music') snd.hush(snd.tunes); else if (go === 'sound') snd.mute(!snd.on); else if (go === 'fast') turn('fast', 'off'); else if (go === 'film') turn('film', 'on'); else return false; return true; }
   // o.run: one that's going. o.told: they've been through the first day. o.at: how far into it they'd got. o.who: whose picture
-  title({ run, past, told, at, who }, on, build) {
+  title({ run, past, told, at, who, coins }, on, build) {
     const s = this.poster('title', who, '<h1>SAFE</h1><p>Last Echo</p>', {
-      main: () => [run && item('resume', 'Continue', `Night ${run.night}`, 'on'), told ? item('new', 'New run', '', run ? '' : 'on') : item('story', at ? 'Back to the first day' : 'Begin', '', run ? '' : 'on'), told ? item('grub', 'Grub') : item('skip', 'Skip the story'), (told || past) && item('files', 'Files'), item('options', 'Options')],
+      main: () => [run && item('resume', 'Continue', `Night ${run.night}`, 'on'), told ? item('new', 'New run', '', run ? '' : 'on') : item('story', at ? 'Back to the first day' : 'Begin', '', run ? '' : 'on'), told ? item('grub', 'Grub', coins ? `${coins.toLocaleString('en-GB')} EXP` : '') : item('skip', 'Skip the story'), (told || past) && item('files', 'Files'), item('options', 'Options')],
       files: () => [item('squad', 'The squad'), past && item('past', 'Past runs'), told && item('story', 'The first day')], options: () => this.options(),
     }, go => this.flip(go) ? 'stay' : on(go), `<footer>Build ${build}</footer>`); quips(s, who, s.querySelector('.ps-who')); return s;
   }
