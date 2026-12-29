@@ -1,6 +1,6 @@
 // The 3D models of the squad: a shape from Meshy, coloured from George's approved pictures by tools/model/, one .bin and one .webp each.
 // Anybody whose files don't arrive is built out of blocks by people.js as before.
-import * as THREE from 'three'; import { toon, U } from './shade.js';
+import * as THREE from 'three'; import { toon, U } from './shade.js'; import { folk } from './folk.js';
 // Everybody but Rae has <kind>-face.webp as well: their face off George's approved picture (tools/model/face.py), four looks in one square
 const LOOKS = ['calm', 'aim', 'shout', 'hurt'], FACED = ['frog', 'wasp', 'shark', 'alien', 'ghost', 'lizard', 'doctor'];
 
@@ -29,7 +29,7 @@ export function looksOn(bone, m) {
   const mat = toon({ map: m.looks.calm, transparent: true, noDark: true }); mat.depthWrite = false; mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -2; const f = new THREE.Mesh(m.face, mat); f.renderOrder = 2; bone.add(f); let now = 'calm'; const set = l => { if (l !== now) { now = l; mat.map = m.looks?.[l] || m.looks?.calm; } }; set.crack = () => {}; set.mesh = f; return set;
 }
 export const MODELS = {}, HAVE = ['rabbit', 'frog', 'wasp', 'shark', 'alien', 'ghost', 'lizard', 'doctor'];
-export async function models(at = 'models/') { await Promise.all([ARMS.shotgun || arms(at).catch(() => {}), ...HAVE.map(k => MODELS[k] || one(k, at).then(m => { MODELS[k] = m; }).catch(() => {}))]); }
+export async function models(at = 'models/') { await Promise.all([ARMS.shotgun || arms(at).catch(() => {}), folk(at), ...HAVE.map(k => MODELS[k] || one(k, at).then(m => { MODELS[k] = m; }).catch(() => {}))]); }
 // ---- what they're carrying: tools/model/guns.py makes them. All eight are in one file, with one picture between them ----
 export const ARMS = {};
 async function arms(dir) {
@@ -39,15 +39,19 @@ async function arms(dir) {
     g.pos = Float32Array.from(q, v => v / 65535 * 2.4 - 1.2); g.uv = Float32Array.from(uv, v => v / 65535); g.nor = three(nor); g.fat = three(fat); g.moves = Uint8Array.from({ length: N }, (_, i) => nor[i * 4 + 3]); g.glow = Float32Array.from({ length: N }, (_, i) => fat[i * 4 + 3] * 0.9); g.index = take(Uint16Array, g.tris * 3); ARMS[k] = g; }
 }
 async function one(kind, dir) {
-  const [buf, map] = await Promise.all([fetch(`${dir}${kind}.bin`).then(r => { if (!r.ok) throw r; return r.arrayBuffer(); }), new THREE.TextureLoader().loadAsync(`${dir}${kind}.webp`)]);
+  const [buf, map] = await Promise.all([fetch(`${dir}${kind}.bin`).then(r => { if (!r.ok) throw r; return r.arrayBuffer(); }), new THREE.TextureLoader().loadAsync(`${dir}${kind}.webp`)]), m = unpack(buf); if (m.face) m.looks = await painted(kind, dir);
+  // how thick the outline is at each corner (joint.py says). None round Rae's lips: from the side it swallowed them
+  const off = FACE[kind] ? [[...FACE[kind].mouth, 26, 15]] : [], F = m.fat;
+  if (m.soft && off.length) m.soft.at.forEach((v, i) => { const u = (m.soft.f[i * 2] / 65535 * 3 - 1) * 112, w = (m.soft.f[i * 2 + 1] / 65535 * 3 - 1) * 112, far = Math.min(...off.map(([x, y, a, b]) => Math.hypot((u - x) / a, (w - y) / b))), k = Math.max(0, Math.min(1, (far - 0.75) / 0.5)) * 1.4 - 0.4; for (let j = 0; j < 3; j++) F[v * 3 + j] *= k; });
+  map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.keep = true; m.map = map; return m;
+}
+// the shape out of a .bin: joint.py and folk.py write them
+export function unpack(buf) {
   const n = new DataView(buf).getUint32(0, true), m = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), V = m.n; let p = 4 + n; const take = (T, c) => { const a = new T(buf, p, c); p += Math.ceil(a.byteLength / 4) * 4; return a; };
   const q = take(Uint16Array, V * 3), uv = take(Uint16Array, V * 2), nor = take(Int8Array, V * 4); m.bone = take(Uint8Array, V * 4); m.weight = take(Uint8Array, V * 4); m.index = take(Uint16Array, m.tris * 3);
   m.pos = Float32Array.from(q, (v, i) => m.lo[i % 3] + v / 65535 * m.size[i % 3]); m.nor = new Float32Array(V * 3); for (let i = 0; i < V; i++) for (let k = 0; k < 3; k++) m.nor[i * 3 + k] = nor[i * 4 + k] / 127; m.uv = Float32Array.from(uv, v => v / 65535);
-  if (p < buf.byteLength) { const d = new DataView(buf), a = d.getUint32(p, true), t = d.getUint32(p + 4, true); p += 8; const at = take(Uint16Array, a), f = take(Uint16Array, a * 2), g = new THREE.BufferGeometry(), N = m.joints.neck, P = new Float32Array(a * 3), n = new Float32Array(a * 3); at.forEach((v, i) => { for (let k = 0; k < 3; k++) { P[i * 3 + k] = m.pos[v * 3 + k] - N[k]; n[i * 3 + k] = m.nor[v * 3 + k]; } }); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); g.setAttribute('glow', new THREE.BufferAttribute(new Float32Array(a), 1)); g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(f, v => v / 65535 * 3 - 1), 2)); g.setIndex(new THREE.BufferAttribute(take(Uint16Array, t * 3), 1)); m.face = g; m.soft = { at, f }; m.looks = await painted(kind, dir); }
-  // how thick the outline is at each corner (joint.py says). None round Rae's lips: from the side it swallowed them
-  const off = FACE[kind] ? [[...FACE[kind].mouth, 26, 15]] : [], F = m.fat = m.nor.slice(); for (let i = 0; i < V; i++) { const k = nor[i * 4 + 3]; if (k) for (let j = 0; j < 3; j++) F[i * 3 + j] *= k / 127; }
-  if (m.soft && off.length) m.soft.at.forEach((v, i) => { const u = (m.soft.f[i * 2] / 65535 * 3 - 1) * 112, w = (m.soft.f[i * 2 + 1] / 65535 * 3 - 1) * 112, far = Math.min(...off.map(([x, y, a, b]) => Math.hypot((u - x) / a, (w - y) / b))), k = Math.max(0, Math.min(1, (far - 0.75) / 0.5)) * 1.4 - 0.4; for (let j = 0; j < 3; j++) F[v * 3 + j] *= k; });
-  map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.keep = true; m.map = map; return m;
+  if (p < buf.byteLength) { const d = new DataView(buf), a = d.getUint32(p, true), t = d.getUint32(p + 4, true); p += 8; const at = take(Uint16Array, a), f = take(Uint16Array, a * 2), g = new THREE.BufferGeometry(), N = m.joints.neck, P = new Float32Array(a * 3), n = new Float32Array(a * 3); at.forEach((v, i) => { for (let k = 0; k < 3; k++) { P[i * 3 + k] = m.pos[v * 3 + k] - N[k]; n[i * 3 + k] = m.nor[v * 3 + k]; } }); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); g.setAttribute('glow', new THREE.BufferAttribute(new Float32Array(a), 1)); g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(f, v => v / 65535 * 3 - 1), 2)); g.setIndex(new THREE.BufferAttribute(take(Uint16Array, t * 3), 1)); m.face = g; m.soft = { at, f }; }
+  const F = m.fat = m.nor.slice(); for (let i = 0; i < V; i++) { const k = nor[i * 4 + 3]; if (k) for (let j = 0; j < 3; j++) F[i * 3 + j] *= k / 127; } return m;
 }
 // one shape out of several: the model, whatever is built out of blocks to go with it, and what they're carrying. `skin` says where a corner gets its colour: 0 its own, 1 the person's picture, 2 the guns' picture
 // guns: [{ g, bone, moves, turns, at }]: which bones it, its sliding part and its drum hang from, and where it is before anybody's posed it

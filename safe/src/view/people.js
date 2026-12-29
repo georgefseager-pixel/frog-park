@@ -1,7 +1,7 @@
 // The squad in the field, and the people they are there for.
 import * as THREE from 'three';
 import { box, cyl, ball, rock, pill, ring, slab, spin, drape, cloth } from './kit.js';
-import { Rig } from './rig.js'; import { MODELS, ARMS, looksOn } from './models.js'; import { skull, lock, tipped, wave, wavy, curl, fringe, faceOn } from './heads.js';
+import { Rig } from './rig.js'; import { FOLK } from './folk.js'; import { MODELS, ARMS, looksOn } from './models.js'; import { skull, lock, tipped, wave, wavy, curl, fringe, faceOn } from './heads.js';
 
 const SUIT = '#2b3044', SUIT2 = '#3b4260', PLATE = '#4d5677', STRAP = '#191c2a', METAL = '#7d86a3', DARK = '#12141f';
 const GUNS = {   // each points along +z, held at [right hand, left hand]
@@ -389,6 +389,7 @@ export function soldier(kind, d) {
 }
 const COATS = ['#8a5a6b', '#4f7a78', '#a8763f', '#5b6aa0', '#6f8a4f', '#9a4f4f'];
 export function civilian(n) {
+  const m = FOLK.length && FOLK[n % FOLK.length]; if (m) { const r = new Rig({ model: m, key: 'folk-' + m.name, tails: m.tails }, () => {}); r.kind = 'civ'; r.top = 1.1; r.bone.head.scale.setScalar(0.96); r.face = looksOn(r.bone.head, m); return r; }
   const c = COATS[n % 6], skin = ['#e8b594', '#8d5a3c', '#c98f68', '#f0c8ac'][n % 4], hair = ['#2a1f24', '#6b4530', '#b9b2ba', '#15131c'][(n * 3) % 4];
   const r = new Rig({ shoulder: 0.18 }, a => { a('hips', box(0.28, 0.24, 0.22, 0.06), c); a('spine', box(0.3, 0.42, 0.22, 0.08, [1.1, 1]), c, { p: [0, 0.2, 0] }); a('spine', cyl(0.11, 0.13, 0.09, 10), '#e8e2dc', { p: [0, 0.44, 0] }); face(a, { skin }); a('head', ball(0.182, 16, 12), hair, { p: [0, 0.138, -0.035] }); fringe(a, [[-0.9, 0.12, 0.055, 0.14, 0.2, hair], [-0.45, 0.155, 0.058, 0.13, 0.4, hair], [0, 0.165, 0.058, 0.12, 0.3, hair], [0.45, 0.155, 0.058, 0.13, -0.3, hair], [0.9, 0.12, 0.055, 0.15, -0.2, hair]]); for (const S of ['L', 'R']) { a('arm' + S, pill(0.065, 0.13), c, { p: [0, -0.1, 0] }); a('fore' + S, pill(0.058, 0.12), c, { p: [0, -0.09, 0] }); a('fore' + S, ball(0.055, 8, 6), skin, { p: [0, -0.21, 0] }); a('leg' + S, pill(0.08, 0.17), '#2f3348', { p: [0, -0.13, 0] }); a('shin' + S, pill(0.068, 0.17), '#2f3348', { p: [0, -0.12, 0] }); a('shin' + S, box(0.13, 0.08, 0.24, 0.03), '#1a1a24', { p: [0, -0.26, 0.04] }); } }); r.top = 1.1; r.kind = 'civ'; r.face = faceOn(r.bone.head, 'civ'); return r;
 }
