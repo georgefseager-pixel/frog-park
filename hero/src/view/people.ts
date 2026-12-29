@@ -296,7 +296,8 @@ export const guardWear = (look: Kind, id: number) => keep(look + (id % 12), () =
 /** Skin and hair. */
 export const looksOf = (id: number): [number, number] => [TONES[(id * 5 + 2) % 6], HAIRS[(id * 3 + 1) % 5]];
 /** The same men, in whatever this villain makes them wear. */
-export const crewWear = (v: FoeId, look: Kind, id: number): Outfit => { const q = CREW[v], o = guardWear(look, id); if (!q || v === 'lord') return o; return keep('crew' + v + look + (id % 12), () => {
+/** `own`: sent by him in person, and not just whoever rents the place. */
+export const crewWear = (v: FoeId, look: Kind, id: number, own = false): Outfit => { const q = CREW[v], o = guardWear(look, id); if (!q || (v === 'lord' && !own)) return o; return keep('crew' + v + look + (id % 12), () => {
   const m = (c: number) => mix(c, q.c, q.k), s = o.skin, near = m(s.near), leg = q.leg, swap = q.hat && look !== 'snipe' && look !== 'shot';
   return { ...o, skin: { ...s, near: s.bare ? s.near : near, far: s.bare ? s.far : dark(near, 0.32), body: m(s.body), leg, legFar: dark(leg, 0.32) }, hat: swap ? q.hat : o.hat && ((h, i, t, k) => o.hat!(h.dyed(q.c, 0.5), i, t, k)), loose: swap ? true : o.loose, under: o.masked ? o.under : q.under ?? o.under ?? ((h) => hair.short(h, o.hair)),
     chest: (c, i, t, k) => { o.chest?.(c.dyed(q.c, 0.45), i, t, k); q.chest?.(c, i, t, k); }, face: (h, i, t, k) => { o.face?.(h, i, t, k); if (!o.masked) q.face?.(h, i, t, k); } };

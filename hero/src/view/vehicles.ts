@@ -124,6 +124,10 @@ export class Motor {
   }
   /** A man who's paid not to ask. `two`: and the one he was waiting for. */
   mob(two: boolean) { this.seats = [{ who: 'getaway', x: 2.05, y: -0.53, w: [2.51, -1.09], k: 0.86 }]; if (two) this.seats.unshift({ who: 'fare', x: 1.24, y: -0.52, w: [1.62, -0.86], k: 0.86 }); return this; }
+  /** Somebody's own men, dressed for it. `dark`: with the lights off. */
+  crew(dark: boolean) { for (const q of this.seats) if (q.who !== 'dog') q.who = 'getaway'; if (dark) for (const g of this.beams) g.visible = false; return this; }
+  /** Going that way: whatever's written on it still reads from left to right. */
+  face(f: number) { for (const c of this.root.children) if (c instanceof Text) c.scale.x = Math.abs(c.scale.x) * f; return this; }
   /** Nobody in it now. */ empty() { this.people.clear(); }
   /** Left somewhere with nobody in it. */
   parked() { this.brake.visible = this.beacon.visible = false; for (const g of this.beams) g.visible = false; return this.root; }

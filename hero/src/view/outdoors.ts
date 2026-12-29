@@ -1,3 +1,4 @@
+import { chopper, LAW } from './posse';
 import { Container, Graphics, Text } from 'pixi.js';
 import { OPEN, type Level, type Ride, type Ship } from '../sim/level';
 import { clamp } from '../sim/geom';
@@ -116,17 +117,14 @@ export class Outside {
   }
   /** The police, when there's no road. It catches the train up, hangs over the back while they come down, then keeps pace, and goes up and over when there's a tunnel. */
   private copter(w: World, F: Draw, dt: number) {
-    const p = w.lv.police, c = w.cops; this.chop = 0; if (!p || !c) return; const air = !!p.air, busy = w.guards.some((g) => g.rope), t = c.more > 0 ? c.more : c.here || !air ? 0 : c.eta, here = c.here && (air || busy), away = c.more > 9 || (!here && !(t > 0 && t <= 9)); if (busy) this.hang = 1.4; else this.hang -= dt; if (this.heli && !air && this.hang > 0) this.heli.v *= 0.98;
+    const p = w.lv.police, c = w.cops; this.chop = 0; if (!p || !c) return; const air = !!p.air, busy = w.guards.some((g) => g.rope && g.cop), t = c.more > 0 ? c.more : c.here || !air ? 0 : c.eta, here = c.here && (air || busy), away = c.more > 9 || (!here && !(t > 0 && t <= 9)); if (busy) this.hang = 1.4; else this.hang -= dt; if (this.heli && !air && this.hang > 0) this.heli.v *= 0.98;
     if (away && this.hang <= 0 && (!this.heli || Math.abs(this.heli.x - c.ax) > 55)) { this.heli = null; return; }
     const B = w.lv.building, f = air ? heading(w.lv) : Math.sign((B.x0 + B.x1) / 2 - c.ax) || 1, fly = away && this.hang <= 0, k = t > 0 && t <= 9 ? Math.min(1, Math.max(0, (t - 0.5) / 8)) : 0, low = air && c.here && !fly && !t && overhead(w, c.ax, 1.8), X = w.place?.left ? w.hero.x + f * 60 : fly ? c.ax - f * 75 : c.ax - f * (busy || !air || t > 0 ? k * k * 60 : 3), Y = low ? B.y0 - 26 : c.ay + HOVER - (busy || t > 0 || !air ? 0 : 1.2) - k * 4 - (fly ? 5 : 0);
     const q = (this.heli ??= { x: X, y: Y, v: 0 }), e = 1 - Math.exp(-dt * 2.2), was = q.x; q.x += fly ? clamp((X - q.x) * e, -16 * dt, 16 * dt) : (X - q.x) * (t > 0 && c.more <= 0 ? 1 : e); q.y += (Y - q.y) * e; q.v += ((dt > 0 ? (q.x - was) / dt : 0) * 0.02 - q.v) * e; const x = q.x, y = q.y + Math.sin(this.t * 1.7) * 0.15, u = (v: number) => x + f * v; this.hatch = y; this.chop = Math.max(0, 1 - Math.hypot(x - w.hero.x, y - w.hero.y) / 45);
     // the light it carries, on the train
     const gx = u(1.5), gy = c.ay - (this.ship ? 2 : 4.6) + (air ? 0 : 2.6), sw = Math.sin(this.t * 0.7) * 2.2; F.p([u(1.9), y + 0.75, gx + sw - 1.7, gy + 2, gx + sw + 1.7, gy + 2], 0xeaf4ff, 0.13).c(u(1.9), y + 0.75, 0.14, 0xffffff);
     if (busy) F.l([c.ax, y + 0.8, c.ax, c.ay - 0.2], 0.045, 0xd8c79a);
-    F.p([u(-1.6), y - 0.35, u(-5.4), y - 0.75, u(-5.4), y - 0.5, u(-1.4), y + 0.35], 0x2456c8).p([u(-5.1), y - 0.7, u(-5.8), y - 1.5, u(-5.35), y - 1.5, u(-4.8), y - 0.65], 0xffd83a).e(x, y, 1.95, 0.85, 0xe9eef8).p([u(-1.8), y + 0.05, u(1.9), y + 0.05, u(1.7), y + 0.4, u(-1.5), y + 0.4], 0x2456c8).p([u(0.75), y - 0.66, u(1.5), y - 0.45, u(1.88), y - 0.02, u(0.75), y - 0.02], 0x18233f).r(Math.min(u(-0.75), u(0.5)), y - 0.55, 1.25, 0.95, busy ? 0x0b0f1f : 0x9fb4dc);
-    F.r(Math.min(u(-1.5), u(1.7)), y + 1.12, 3.2, 0.08, 0x4a5c8a).l([u(-0.8), y + 0.75, u(-1), y + 1.12], 0.06, 0x4a5c8a).l([u(0.8), y + 0.75, u(1), y + 1.12], 0.06, 0x4a5c8a).r(x - 0.06, y - 1.2, 0.12, 0.45, 0x4a5c8a);
-    const a = Math.abs(Math.sin(this.t * 17)) * 2.6 + 1.2; F.r(x - 3.9, y - 1.24, 7.8, 0.05, 0xc8d4ee, 0.35).r(x - a, y - 1.26, a * 2, 0.08, 0xc8d4ee, 0.8).c(u(-5.6), y - 1.05, 0.5, 0xc8d4ee, 0.3);
-    const on = Math.sin(this.t * 7) > 0; F.c(u(0.2), y + 0.86, 0.1, on ? 0x3b7bff : 0x26304e).c(u(-0.2), y + 0.86, 0.1, on ? 0x4a1520 : 0xff3b4e).c(u(on ? 0.2 : -0.2), y + 0.86, 0.9, on ? 0x3b7bff : 0xff3b4e, 0.14);
+    chopper(F, x, y, f, this.t, busy, LAW);
   }
   private wheel(d: Draw, x: number, y: number, r: number, a: number) { d.c(x, y, r, 0x141a2c).o(x, y, r - 0.04, 0.07, 0x8fa6da); for (let i = 0; i < 3; i++) { const b = a + (i * Math.PI) / 3; d.l([x - Math.cos(b) * r * 0.8, y - Math.sin(b) * r * 0.8, x + Math.cos(b) * r * 0.8, y + Math.sin(b) * r * 0.8], 0.045, 0x5a70ac); } }
   private engine(d: Draw, e: { x0: number; x1: number }, f: number, a: number, q: [number, number] | null, w: World, dt: number) {

@@ -58,12 +58,14 @@ export function called(w: World) {
   const q = w.hit, h = w.hero; if (!q || q.st !== 'ready' || w.gone || w.place?.left || w.done) return; const k = kerb(w.lv), up = !k || (high(w) && landing(w, { x: k.x })[1] < -3);
   q.st = 'called'; q.t = T.squad; q.air = up; q.tip = { x: h.x, y: h.y }; if (k) { q.x = k.x; q.f = k.f; } fx(w, 'hitcall', h.x, h.y, up ? 1 : 0);
 }
+/** What it sounds like: nothing at all, a car, a very small car, or an ambulance. */
+const din = (f: FoeId) => (f === 'hush' ? 0 : f === 'clown' ? 2 : f === 'surgeon' ? 3 : 1);
 function arrive(w: World, q: HitS) {
   const S = SQUADS[q.by], n = w.guards.length, f = q.air ? Math.sign(q.tip.x - q.x) || 1 : q.f, on = reach(w.lv, q.x, q.y); q.st = 'here'; q.t = 0; q.from = n; q.n = S.kinds.length; q.out = 0;
   w.guards = [...w.guards, ...S.kinds.map((kind, i): Guard => ({ ...recruit(w.lv, [], { kind, x: q.x, y: q.y, f, a: q.x, b: q.x, wait: 1 }, n + i), was: was0(), boss: false, helm: false, st: 'away', y: 900, py: 900, wary: 1, pack: w.lv.out?.blimp ? 1 : 0 }))];
   const B = w.lv.building, pens = w.lv.out?.zoo?.pens ?? [];
   q.spots = w.lv.spans.flatMap((s, i) => { const a = Math.max(s.x0, B.x0 - 1), b = Math.min(s.x1, B.x1 + 1), k = Math.max(1, Math.round((b - a) / 7)); return !on.has(i) || b - a < 1.2 ? [] : Array.from({ length: k }, (_, j) => ({ x: a + ((b - a) * (j + 0.5)) / k, y: s.y })); }).filter((o) => !pens.some((p) => Math.abs(p.y - o.y) < 0.5 && o.x > p.x0 && o.x < p.x1));
-  q.seen = q.spots.map(() => -99999); q.aim = S.kinds.map(() => -1); q.at = S.kinds.map(() => 0); q.due = S.kinds.map(() => 0); fx(w, q.air ? 'ropes' : 'hithere', q.x, q.air ? q.y + HOVER : q.y, q.f);
+  q.seen = q.spots.map(() => -99999); q.aim = S.kinds.map(() => -1); q.at = S.kinds.map(() => 0); q.due = S.kinds.map(() => 0); fx(w, q.air ? 'ropes' : 'hithere', q.x, q.air ? q.y + HOVER : q.y, din(q.by));
 }
 /** One at a time, out of the car or down the rope. */
 function alight(w: World, q: HitS) {
@@ -81,7 +83,7 @@ export function stepHit(w: World) {
   const q = w.hit; if (!q || q.st === 'ready' || w.over) return;
   if (q.st === 'called') {
     if (w.place?.left || w.gone) return; const was = q.t; q.t -= DT;
-    if (was > 6 && q.t <= 6) { if (q.air) [q.x, q.y] = landing(w, { x: q.x || w.lv.police?.x || w.lv.safe.x }); fx(w, q.air ? 'hitair' : 'hitcar', q.x, q.y); }
+    if (was > 6 && q.t <= 6) { if (q.air) [q.x, q.y] = landing(w, { x: q.x || w.lv.police?.x || w.lv.safe.x }); fx(w, q.air ? 'hitair' : 'hitcar', q.x, q.y, din(q.by)); }
     if (q.t > 0) return; if (q.air && overhead(w, q.x, w.lv.out?.road ? 3 : 5)) { q.t = 0.5; return; } arrive(w, q); return;
   }
   q.t += DT; while (q.out < q.n && q.t >= q.out * T.hop && !(q.air && overhead(w, q.x, 1.5))) alight(w, q);
