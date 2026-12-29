@@ -28,7 +28,7 @@ const SET: Partial<Record<PowerId, Setup>> = {
   mind: { men: back(7, 10, 12.8) }, link: { men: back(6.8, 11) }, hex: { men: back(6.8, 11) }, wolf: { men: walk(8, 12) }, bees: { men: walk(8, 12) }, ape: { men: [{ x: 7, stay: true }, { x: 9.4, kind: 'thug', stay: true }, { x: 12, stay: true }] }, goo: { men: back(5, 10) }, spear: { men: back(6.8, 11) }, side: { men: walk(8, 11.5) }, mate: { men: walk(8, 11.5) }, soul: { men: walk(8, 12) }, haunt: { men: walk(7.5, 12) }, shark: { men: walk(7.5, 12) },
   guise: { men: [{ x: 4.6, stay: true, out: 'ko' }, { x: 11 }], at: [3.2, 0] }, raise: { men: [{ x: 5, stay: true, out: 'dead' }, ...back(9.6, 12.4)] },
   coin: { men: walk(8, 12) }, tea: { men: [{ x: 8, ...ROUND }], busy: true }, wet: { men: [{ x: 7, ...ROUND }, { x: 11.5, ...ROUND }], busy: true }, snare: { men: [{ x: 8, ...ROUND }], busy: true }, laugh: { men: walk(8, 12) }, peek: { men: [{ x: 9, ...ROUND }], busy: true }, talk: { men: back(8, 12) }, behind: { men: [{ x: 5, a: 4, b: 14 }] }, keys: { men: [{ x: 19, f: -1, a: 10, b: 19 }], at: [13.7, 0] },
-  shrink: { men: [...face(9), { x: 18.5 }] }, inch: { men: [{ x: 16.3, stay: true }, { x: 13.2, up: 1, stay: true }], at: [13.4, 0] },
+  shrink: { men: [...face(9), { x: 18.5 }] }, inch: { men: [{ x: 16.3, stay: true }, { x: 18.4, up: 1, stay: true }], at: [13.4, 0] },
   abduct: { men: [{ x: -6.4, stay: true }, { x: -9.4, stay: true }], at: [-2, 0] }, crane: { men: [{ x: 3.4, stay: true }, { x: 6, stay: true }], at: [11.5, 0] }, huff: { men: [{ x: 17.2, up: 1, f: 1, stay: true }, { x: 19, up: 1, f: 1, stay: true }], at: [23, 1] }, sink: { men: [{ x: 19.6, up: 1, stay: true }, { x: 19.6, stay: true }], at: [24, 1] }, rifle: { men: [{ x: 13, stay: true }, { x: 17.4, up: 1, f: -1, stay: true }, { x: -9.6, f: -1, stay: true }], at: [1.6, 0] },
 };
 const setup = (k: PowerId): Setup => SET[k] ?? ONE;
@@ -53,9 +53,9 @@ export function lockup(k: PowerId, whose: Source): Level {
   };
 }
 
-/** How long each has been out of action, and how long he'll leave you alone for; how long since anything was broken, and what was; the place as it was; how long since you were last hurt, or your skin was last dented; and your friend, if you've lost him. */
-export interface LabS { out: number[]; rest: number[]; still: number; was: string; base: Level; ache: number; balls: boolean; pal: number }
-export const lab0 = (lv: Level): LabS | null => (lv.lab ? { out: lv.guards.map(() => 0), rest: lv.guards.map(() => 0), still: 0, was: '', base: lv, ache: 0, balls: !!setup(lv.lab).balls, pal: 0 } : null);
+/** How long each has been out of action, and how long he'll leave you alone for; how long since anything was broken, and what was; the place as it was; how long since you were last hurt, or your skin was last dented; your friend, if you've lost him; and how long it's been since a light went. */
+export interface LabS { out: number[]; rest: number[]; still: number; was: string; base: Level; ache: number; balls: boolean; pal: number; dim: number }
+export const lab0 = (lv: Level): LabS | null => (lv.lab ? { out: lv.guards.map(() => 0), rest: lv.guards.map(() => 0), still: 0, was: '', base: lv, ache: 0, balls: !!setup(lv.lab).balls, pal: 0, dim: 0 } : null);
 export const lab1 = (q: LabS | null): LabS | null => q && { ...q, out: q.out.slice(), rest: q.rest.slice() };
 /** As you find it. */
 export function setOut(w: World) {
@@ -79,7 +79,7 @@ export function mock(w: World, g: Guard): boolean { if (!w.lab || g.mind > 0 || 
 /** He's a long way from where he's meant to be, and there's nothing on. */
 export const hurried = (w: World, g: Guard) => !!w.lab && (Math.abs(g.y - g.homeY) > 0.5 || g.x < g.a - 3 || g.x > g.b + 3);
 /** You've got hold of him, one way or another, or something of yours has. */
-const kept = (w: World, g: Guard) => { const h = w.hero; return h.g === g.id || h.grip === g.id || h.lug === g.id || h.bite === g.id || h.nookG === g.id || g.gone > 0 || g.flung > 0 || g.float > 0 || w.k.beam?.id === g.id || (g.nook === -2 && !!w.k.gut) || Math.abs(g.vx) > 0.4 || (!!w.hole && g.sucked); };
+const kept = (w: World, g: Guard) => { const h = w.hero; return h.g === g.id || h.grip === g.id || h.lug === g.id || (h.goo > 0 && h.bite === g.id) || h.nookG === g.id || g.gone > 0 || g.flung > 0 || g.float > 0 || w.k.beam?.id === g.id || (g.nook === -2 && !!w.k.gut) || Math.abs(g.vx) > 0.4 || (!!w.hole && g.sucked); };
 /** On a floor he could get up off and walk home from. */
 const footed = (w: World, g: Guard) => !g.tied && !g.snag && !g.hung && g.nook < 0 && g.stair < 0 && g.slip < 0 && w.lv.spans.some((s) => Math.abs(s.y - g.y) < 0.12 && g.x > s.x0 && g.x < s.x1) && under(w, g.x, g.y) && free(w, g.x, g.y - 0.02, 1.7);
 /** Where the next one comes down from: a hopper over each of them. */
@@ -90,14 +90,14 @@ function another(w: World, g: Guard, i: number, up: boolean) {
   const top = hopper(q.base, d) + 0.1; g.y = g.py = g.top = top; if (o) { g.st = o; g.found = true; g.y = g.py = g.top = top + 0.6; } else { g.rope = true; g.drop = d.y; } fx(w, 'hatch', d.x, top, 0, i);
 }
 /** Every part of it that's been knocked about, in a word. */
-const state = (w: World) => `${w.holes.length}|${w.panes.map((p) => p.st).join('')}|${w.harm.map((n) => n ?? 0).join('')}|${w.doors.map((d) => +(d.open && d.auto <= 0)).join('')}|${w.lights.map((l, i) => +(l !== w.lab!.base.rooms[i].on)).join('')}`;
+const state = (w: World) => `${w.holes.length}|${w.panes.map((p) => p.st).join('')}|${w.harm.map((n) => n ?? 0).join('')}|${w.doors.map((d) => +(d.open && d.auto <= 0)).join('')}|${w.lights.map((l, i) => +(w.lv.lab === 'trip' && l !== w.lab!.base.rooms[i].on)).join('')}`;
 const FINE = /^0\|0*\|0*\|0*\|0*$/;
 /** Nobody's standing where it's got to go. */
 const clearOf = (w: World) => { const l = w.lab!.base.solids.filter((s) => !w.lv.solids.includes(s)), d = w.lv.doors; return ![w.hero, ...w.guards].some((b) => l.some((s) => b.x > s.x0 - 0.35 && b.x < s.x1 + 0.35 && b.y > s.y0 - 0.02 && b.y - 1.75 < s.y1) || d.some((q, i) => w.doors[i].open && Math.abs(q.x - b.x) < 0.6 && Math.abs(q.y - b.y) < 1)); };
 /** Good as new. */
 function putRight(w: World) {
   const q = w.lab!; if (w.holes.length) for (const s of w.holes) fx(w, 'patched', (s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2); w.panes.forEach((p, i) => { if (p.st) { const o = w.lv.panes[i]; fx(w, 'patched', (o.x0 + o.x1) / 2, (o.y0 + o.y1) / 2); } });
-  if (w.harm.some((n) => n > 0)) fx(w, 'patched', w.hero.x + 2, w.hero.y - 0.4, 1); w.lv = q.base; w.holes = []; w.panes = q.base.panes.map(() => ({ st: 0, noted: false })); w.harm = []; w.gaps = 0; w.blown = w.blown.map(() => 0); w.lights = q.base.rooms.map((r) => r.on); w.doors.forEach((d) => { d.open = false; d.auto = 0; });
+  if (w.harm.some((n) => n > 0)) fx(w, 'patched', w.hero.x + 2, w.hero.y - 0.4, 1); w.lv = q.base; w.holes = []; w.panes = q.base.panes.map(() => ({ st: 0, noted: false })); w.harm = []; w.gaps = 0; w.lights = w.lights.map((l, i) => (w.blown[i] > 0 || w.lv.lab === 'trip' ? q.base.rooms[i].on : l)); w.blown = w.blown.map(() => 0); w.doors.forEach((d) => { d.open = false; d.auto = 0; });
 }
 /** You've got something going, and it'll finish when it finishes. */
 const midway = (w: World) => { const h = w.hero; return h.haste > 0 || h.hid > 0 || h.field > 0 || h.phase > 0 || h.hush > 0 || h.stop > 0 || h.sham > 0 || h.pan > 0 || h.crawl > 0 || h.par > 0 || h.guise > 0 || h.roll > 0 || h.rush > 0 || h.giant > 0 || h.tiny > 0 || h.glide > 0 || h.goo > 0 || !!h.soul || !!w.drone || !!w.decoy || !!w.haunt || !!w.wolf || !!w.ball || !!w.hole; };
@@ -118,5 +118,6 @@ export function stepLab(w: World) {
   });
   if (w.wet.length > 4) w.wet = w.wet.slice(-4); if (w.snares.length > 4) w.snares = w.snares.slice(-4);
   if (w.mob) { const l = w.mob.lags.filter((o) => o.st === 'out'); if (l.length > 2) { l[0].st = 'down'; l[0].t = 0; const g = w.guards[l[0].id]; g.vx = 0; fx(w, 'hatched', g.x, g.y, 0, g.id); } } // that's enough of them
-  const s = state(w); if (s !== q.was) { q.was = s; q.still = 0; } else if (!FINE.test(s)) { q.still += DT; const wait = k === 'volt' ? 3 : w.blown.some((n) => n > 0) || (k === 'trip' && w.lights.some((l) => !l)) ? 9 : 5; if (q.still > wait && !w.ball && !w.hole && !w.haunt && h.giant <= 0 && clearOf(w)) { putRight(w); noise(w, h.x, h.y, 0, 'mend'); q.still = 0; } }
+  if (k !== 'trip' && w.blown.some((n) => n > 0)) { if ((q.dim += DT) > 3) { q.dim = 0; w.blown = w.blown.map((n, i) => { if (n > 0 && q.base.rooms[i].on) { w.lights[i] = true; fx(w, 'bulb', (q.base.rooms[i].x0 + q.base.rooms[i].x1) / 2, q.base.rooms[i].y0 + 0.6); } return 0; }); } } else q.dim = 0; // somebody's put a new bulb in
+  const s = state(w); if (s !== q.was) { q.was = s; q.still = 0; } else if (!FINE.test(s)) { q.still += DT; const wait = k === 'trip' && w.lights.some((l) => !l) ? 9 : 5; if (q.still > wait && !w.ball && !w.hole && !w.haunt && h.giant <= 0 && clearOf(w)) { putRight(w); noise(w, h.x, h.y, 0, 'mend'); q.still = 0; } }
 }

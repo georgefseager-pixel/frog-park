@@ -35,8 +35,6 @@ export function tinman(id: number, bare = false): Outfit {
     chest: (c, i) => { FRONTS[k](c, i); for (const [u, v] of [[-0.12, 0.92], [0.15, 0.94], [-0.1, 0.1], [0.12, 0.1]]) c.c(u, v, 0.013, INK); c.l(0.016, 0x5a6472, -0.13, 0.2, 0.14, 0.2); } };
   worn.set(k, o); return o;
 }
-/** Joints, on top of everything, so nobody takes him for a person in a bucket. */
-export const jointed = (g: Graphics, d: { hand: [number, number]; hip: [number, number]; neck: [number, number] }) => { g.circle(d.hand[0], d.hand[1], 0.065 * S).fill(0x2a2f38).circle(d.hand[0], d.hand[1], 0.034 * S).fill(0xb8c2cc); g.circle(d.hip[0], d.hip[1], 0.055 * S).fill(0x2a2f38).circle(d.hip[0], d.hip[1], 0.026 * S).fill(0xb8c2cc); };
 
 // ---------------------------------------------------------------- what's in it
 type D = (d: Draw, x: number, y: number) => void;
@@ -53,6 +51,7 @@ export const KIT: Record<string, D> = {
 // ---------------------------------------------------------------- round the outside, and over the top
 const brick = (d: Draw, x0: number, y0: number, x1: number, y1: number, c: number, line: number) => { d.r(x0, y0, x1 - x0, y1 - y0, c); for (let y = y0 + 0.24, k = 0; y < y1; y += 0.24, k++) { d.r(x0, y, x1 - x0, 0.02, line, 0.7); for (let x = x0 + (k % 2) * 0.3; x < x1; x += 0.6) d.r(x, y - 0.24, 0.02, 0.24, line, 0.5); } };
 interface Flap { t: number; x: number; y: number }
+/** Seconds he stands there with it. */ const FLAG = 1.7;
 export class Workshop {
   /** Behind everybody. */ back = new Container(); /** In front of whoever's still in the hopper. */ front = new Container();
   private live = new Graphics(); private flaps = new Map<number, Flap>(); private flags: { id: number; t: number }[] = []; private on: boolean;
@@ -61,7 +60,7 @@ export class Workshop {
     brick(b, YARD - 9, -4.4, YARD, 0, 0x4a3a40, 0x332830); b.r(YARD - 9, -4.52, 9.08, 0.14, 0x7a6a70); for (let x = YARD - 8.6; x < YARD; x += 0.5) b.l([x, -4.52, x + 0.14, -4.72, x + 0.28, -4.52], 0.02, 0x8a94a4); // the yard wall, and what's along the top of it
     brick(b, END, TOP - 3.6, END + 24, 0, W, L); for (let x = END + 4; x < END + 22; x += 9) { b.c(x + 2.6, -3.1, 2.6, 0x2b1d20).r(x, -3.1, 5.2, 3.1, 0x2b1d20).o(x + 2.6, -3.1, 2.7, 0.2, 0x7a5248); } // more of the same, bricked up
     brick(f, 0, TOP - 3.6, END, TOP, W, L); f.r(-0.35, TOP - 3.75, END + 25, 0.3, 0x8a6a5c).r(-0.35, TOP - 3.45, END + 25, 0.06, 0x2b1d20).r(-0.2, TOP - 0.02, END + 0.2, 0.09, 0x2b1d20); for (let x = 1.2; x < END; x += 2.6) f.r(x, TOP - 3.42, 0.5, 0.3, 0x6e4a40);
-    for (const d of lv.guards) { const y = hopper(lv, d), x = d.x, yard = x < 0; if (yard) { for (const u of [-0.62, 0.54]) f.r(x + u, y, 0.08, -y, 0x3a424e); f.l([x - 0.58, -1.6, x + 0.58, -0.4], 0.04, 0x3a424e).l([x + 0.58, -1.6, x - 0.58, -0.4], 0.04, 0x3a424e).r(x - 0.7, y - 0.08, 1.4, 0.1, 0x3a424e); } if (yard || y > -5) f.r(x - 0.46, yard ? y - 2.1 : TOP + SLAB, 0.92, yard ? 2.1 : F1 - TOP - SLAB, 0x6a7684).r(x - 0.46, yard ? y - 2.1 : TOP + SLAB, 0.2, yard ? 2.1 : F1 - TOP - SLAB, 0x515c6a).r(x - 0.46, yard ? y - 1.2 : F1 - 1.6, 0.92, 0.07, 0x3a424e).r(x - 0.46, yard ? y - 2.1 : F1 - 2.7, 0.92, 0.07, 0x3a424e).r(x - 0.46, F1, yard ? 0 : 0.92, yard ? 0 : SLAB, 0x515c6a); f.p([x - 0.5, y - 0.04, x + 0.5, y - 0.04, x + 0.62, y + 0.3, x - 0.62, y + 0.3], 0x7f8b99).p([x - 0.5, y - 0.04, x - 0.28, y - 0.04, x - 0.36, y + 0.3, x - 0.62, y + 0.3], 0x5d6876).r(x - 0.64, y + 0.28, 1.28, 0.06, 0x3a424e); }
+    for (const d of lv.guards) { const y = hopper(lv, d), x = d.x, yard = x < 0; if (yard) { for (const u of [-0.62, 0.54]) f.r(x + u, y, 0.08, -y, 0x3a424e); f.l([x - 0.58, -1.6, x + 0.58, -0.4], 0.04, 0x3a424e).l([x + 0.58, -1.6, x - 0.58, -0.4], 0.04, 0x3a424e).r(x - 0.7, y - 0.08, 1.4, 0.1, 0x3a424e); } if (yard || y > -5) (yard ? f : b).r(x - 0.46, yard ? y - 2.1 : TOP + SLAB, 0.92, yard ? 2.1 : F1 - TOP - SLAB, 0x6a7684).r(x - 0.46, yard ? y - 2.1 : TOP + SLAB, 0.2, yard ? 2.1 : F1 - TOP - SLAB, 0x515c6a).r(x - 0.46, yard ? y - 1.2 : F1 - 1.6, 0.92, 0.07, 0x3a424e).r(x - 0.46, yard ? y - 2.1 : F1 - 2.7, 0.92, 0.07, 0x3a424e).r(x - 0.46, F1, yard ? 0 : 0.92, yard ? 0 : SLAB, 0x515c6a); f.p([x - 0.5, y - 0.04, x + 0.5, y - 0.04, x + 0.62, y + 0.3, x - 0.62, y + 0.3], 0x7f8b99).p([x - 0.5, y - 0.04, x - 0.28, y - 0.04, x - 0.36, y + 0.3, x - 0.62, y + 0.3], 0x5d6876).r(x - 0.64, y + 0.28, 1.28, 0.06, 0x3a424e); }
     this.back.addChild(b.g); this.front.addChild(this.live, f.g);
   }
   reset() { this.flaps.clear(); this.flags = []; }
@@ -69,12 +68,13 @@ export class Workshop {
   /** The cable he's on, and the lid. */
   draw(w: World, dt: number) {
     if (!this.on || !w.lab) return; const d = new Pen(this.live.clear()); for (const [id, q] of this.flaps) { q.t += dt; const g = w.guards[id]; if (g?.rope) { d.l([q.x, q.y - 0.4, g.x + 0.02, g.y - 1.7], 0.035, 0x1c2028); q.t = Math.min(q.t, 0.5); } if (q.t > 1.1) this.flaps.delete(id); }
-    for (const q of this.flags) q.t += dt; this.flags = this.flags.filter((q) => q.t < 3.2);
+    for (const q of this.flags) q.t += dt; this.flags = this.flags.filter((q) => q.t < FLAG);
     for (const d2 of w.lab.base.guards) { const x = d2.x, y = hopper(w.lab.base, d2) + 0.33, a = Math.max(0, ...[...this.flaps.values()].filter((q) => Math.abs(q.x - x) < 0.1).map((q) => Math.min(1, q.t * 7) * Math.min(1, (1.1 - q.t) * 5))) * 1.35; for (const s of [-1, 1]) d.l([x + s * 0.56, y, x + s * (0.56 - Math.cos(a) * 0.54), y + Math.sin(a) * 0.54], 0.05, 0x9aa6b4); }
   }
+  /** He's still got it out. */ flagged(id: number) { return this.flags.some((q) => q.id === id); }
   /** What comes out of the end of his gun. `u`: which way it's pointing. */
   flag(g: Graphics, id: number, X: number, Y: number, ux: number, uy: number) {
-    const q = this.flags.find((o) => o.id === id); if (!q) return; const k = Math.min(1, q.t * 9) * Math.min(1, (3.2 - q.t) * 6), over = 1 + Math.exp(-q.t * 7) * Math.sin(q.t * 26) * 0.25, x = X + ux * 0.27 * S, y = Y + uy * 0.27 * S, L = 0.3 * k * over * S, sway = Math.sin(q.t * 5) * 0.03 * S, s = ux < 0 ? -1 : 1, x1 = x + ux * L, y1 = y + uy * L, w = 0.5 * k * S, h = 0.32 * k * S; g.moveTo(x, y).lineTo(x1, y1).stroke({ width: 0.025 * S, color: 0x8a5c30 });
+    const q = this.flags.find((o) => o.id === id); if (!q) return; const k = Math.min(1, q.t * 9) * Math.min(1, (FLAG - q.t) * 6), over = 1 + Math.exp(-q.t * 7) * Math.sin(q.t * 26) * 0.25, x = X + ux * 0.27 * S, y = Y + uy * 0.27 * S, L = 0.3 * k * over * S, sway = Math.sin(q.t * 5) * 0.03 * S, s = ux < 0 ? -1 : 1, x1 = x + ux * L, y1 = y + uy * L, w = 0.5 * k * S, h = 0.32 * k * S; g.moveTo(X + ux * 0.16 * S, Y + uy * 0.16 * S).lineTo(x1, y1).stroke({ width: 0.045 * S, color: 0x4a2f1a });
     g.poly([x1, y1, x1 + s * w, y1 + sway, x1 + s * w, y1 + h + sway, x1, y1 + h]).fill(0xf1ede2).stroke({ width: 0.02 * S, color: 0xd0323f }); const b = (n: number) => x1 + s * w * 0.5 + (n * w) / 5.4, m = y1 + h / 2 + sway / 2, z = h * 0.24, t = Math.max(1.4, 0.032 * S * k); // BANG
     g.moveTo(b(-1.75), m - z).lineTo(b(-1.75), m + z).lineTo(b(-1.25), m + z * 0.5).lineTo(b(-1.75), m).lineTo(b(-1.3), m - z * 0.5).lineTo(b(-1.75), m - z).moveTo(b(-0.95), m + z).lineTo(b(-0.65), m - z).lineTo(b(-0.35), m + z).moveTo(b(-0.85), m + z * 0.25).lineTo(b(-0.45), m + z * 0.25).moveTo(b(0), m + z).lineTo(b(0), m - z).lineTo(b(0.55), m + z).lineTo(b(0.55), m - z).moveTo(b(1.6), m - z * 0.7).lineTo(b(1.25), m - z).lineTo(b(0.95), m - z * 0.3).lineTo(b(0.95), m + z * 0.4).lineTo(b(1.25), m + z).lineTo(b(1.6), m + z * 0.6).lineTo(b(1.6), m).lineTo(b(1.3), m).stroke({ width: t, color: 0xd0323f, join: 'round', cap: 'round' });
   }

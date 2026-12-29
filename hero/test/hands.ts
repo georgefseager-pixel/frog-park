@@ -12,7 +12,7 @@ export function hands(k: PowerId) {
   /** Where to point it. */
   const aim = (w: World, l: Guard[]): Cmd['cast'] => {
     const h = w.hero, g = l.filter((q) => clear(w, h.x, h.y - 1.1, q.x, q.y - 0.9))[0] ?? l[0]; n++;
-    if (k === 'volt') return [7.65 - h.x, -6.2 - (h.y - 1.1)]; if (k === 'voice') return [n % 2 ? 6 : 3, 0]; if (k === 'hook') return n % 2 ? [3, -5] : [6, -4]; if (k === 'shadow') return [20 - h.x, 0]; if (k === 'hard') return n % 2 ? [1.6, 0.2, 1060] : [3, -1, 60]; if (k === 'haunt') return [7 - h.x, -2]; if (k === 'shark') return [4, 1.1]; if (k === 'crane') return [-7.5, 0]; if (k === 'bounce') return [2.4, 1]; if (k === 'inch') return n % 2 ? [2, 0] : [0, -3]; if (k === 'plank') return [4, 0]; if (k === 'blink') return [n % 2 ? 4 : -3, 0]; if (k === 'link' && l[1]) { const a = l[0]; return [...toHim(w, a), l[1].id]; }
+    if (k === 'volt') return [(n % 2 ? 7.65 : 12.55) - h.x, -6.2 - (h.y - 1.1)]; if (k === 'voice') return [n % 2 ? 6 : 3, 0]; if (k === 'hook') return n % 2 ? [3, -5] : [6, -4]; if (k === 'shadow') return [20 - h.x, 0]; if (k === 'hard') return n % 2 ? [1.6, 0.2, 1060] : [3, -1, 60]; if (k === 'haunt') return [7 - h.x, -2]; if (k === 'shark') return [4, 1.1]; if (k === 'crane') return [-7.5, 0]; if (k === 'bounce') return [2.4, 1]; if (k === 'inch') return n % 2 ? [2, 0] : [0, -3]; if (k === 'plank') return [4, 0]; if (k === 'blink') return [n % 2 ? 4 : -3, 0]; if (k === 'link' && l[1]) { const a = l[0]; return [...toHim(w, a), l[1].id]; }
     if (k === 'portal') return n % 2 ? [3, 0] : [-1.6, 0]; if (k === 'spear' && !g) return [6, 0]; return g ? toHim(w, g) : [h.f * 5, 0];
   };
   return (w: World): Cmd => {

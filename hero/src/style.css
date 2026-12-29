@@ -265,4 +265,5 @@ body #app .title .tops{display:flex;gap:8px;align-items:center;width:100%;margin
 @media (prefers-reduced-motion:reduce){.worse h2.pop{animation:none}}
 /* Try it before you choose it. */
 .trio:has(.try){display:grid;grid-template-rows:1fr auto;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;row-gap:6px}.trio:has(.try)>:not(.try){grid-row:1}.trio .try{grid-row:2;flex:none;min-height:0;align-items:center;justify-self:center;padding:6px 20px 7px;border-radius:7px;font:700 17px/1.1 'Barlow Condensed',sans-serif;color:var(--paper);background:#24356e}
-#slots em.inf{font:700 19px/12px 'Barlow Condensed',sans-serif;color:var(--mint)}
+#slots em.inf{font:700 19px/12px 'Barlow Condensed',sans-serif;color:var(--mint)}#slots .on em.inf{color:#06231d}
+:has(>#bback:not([hidden]))>#shield,:has(>#bback:not([hidden]))>#wound{top:calc(66px + var(--st))!important}

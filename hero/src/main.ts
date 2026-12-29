@@ -78,7 +78,7 @@ const saveRun = () => mem.set('run', run), gear = (): [PowerId[], string[], City
 let trial: PowerId | null = null, home: { lv: Level; which: string; bent: Twist[] } | null = null;
 /** What's wrong with you this week. */
 const woes = (): WoeId[] => (run.woes ?? []).filter(isWoe), fogged = () => woes().includes('amnesia');
-const VERSION = '0.51.0'; /** The buildings aren't what they were: a call you'd started can't be finished, and the ones on offer have to be looked up again. */ if (mem.get('ver', { v: '' }).v !== VERSION) { if (run.on && !run.cell) { run.next = []; saveRun(); } mem.set('live', { s: '' }); mem.set('ver', { v: VERSION }); }
+const VERSION = '0.52.0'; /** The buildings aren't what they were: a call you'd started can't be finished, and the ones on offer have to be looked up again. */ if (mem.get('ver', { v: '' }).v !== VERSION) { if (run.on && !run.cell) { run.next = []; saveRun(); } mem.set('live', { s: '' }); mem.set('ver', { v: VERSION }); }
 /** What stays with you between weeks. Anyone who played before there was anything to unlock keeps every origin they had. */
 let prog = mem.get<Prog>('prog', { ...newProg(), far: localStorageHas('run') ? 4 : 0 }); prog.beat ??= (prog as Prog & { lord?: boolean }).lord ? ['lord'] : []; prog.foe ??= ''; prog.used ??= ['gadget', 'alien', 'rad', 'occult']; prog.four ??= []; prog.miles ??= []; for (const f of prog.beat as FoeId[]) if (!prog.miles.includes(f)) { prog.miles.push(f); prog.looks.push(MILES[f].look); } prog.tried ??= []; const keepProg = () => mem.set('prog', prog); keepProg();
 const dressed = mem.get<{ id: LookId }>('worn', { id: 'rags' }); worn.id = dressed.id in LOOKS && prog.looks.includes(dressed.id) ? dressed.id : 'rags';

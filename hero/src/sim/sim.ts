@@ -234,7 +234,7 @@ export const sightRange = (l: Light, kind: Kind = 'gun', torch = false) => (kind
 // ---------------------------------------------------------------- sound
 
 export const fx = (w: World, name: string, x: number, y: number, v?: number, g?: number) => { w.ev.push({ k: 'fx', name, x, y, v, g }); };
-export const say = (w: World, g: Guard, text: string) => { if (!mute(w, g)) w.ev.push({ k: 'say', g: g.id, text: w.lab ? drone(text) : text }); };
+export const say = (w: World, g: Guard, text: string) => { if (!mute(w, g)) w.ev.push({ k: 'say', g: g.id, text: w.lab?.base.guards[g.id] ? drone(text) : text }); };
 
 /** Make a noise. Each wall or closed door in the way costs 3 metres, each floor 3.5. */
 /** Sounds that aren't you. */
