@@ -4,13 +4,13 @@
 // has to wait for the others.
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
-import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=67';
-import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE, NEWS, DLC } from './chapters.js?v=67';
-import { MOTIFS, INK } from './motifs.js?v=67';
-import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=67';
-import { Music, Chimes, CHIME_GAP } from './music.js?v=67';
-import { makeBook } from './book.js?v=67';
-import { createState, tap, whyNot, freeSlots, canEat, analyse, exposed, ANY } from './rules.js?v=67';
+import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=68';
+import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE, NEWS, DLC } from './chapters.js?v=68';
+import { MOTIFS, INK } from './motifs.js?v=68';
+import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=68';
+import { Music, Chimes, CHIME_GAP } from './music.js?v=68';
+import { makeBook } from './book.js?v=68';
+import { createState, tap, whyNot, freeSlots, canEat, analyse, exposed, ANY } from './rules.js?v=68';
 
 // A chapter is in the game once its levels are made. One that is still being
 // drawn (listed in chapters.js, with no levels yet) does not appear anywhere.
