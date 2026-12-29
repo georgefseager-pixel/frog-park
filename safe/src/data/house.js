@@ -7,8 +7,8 @@ export const ROOMS = {
   office: { name: 'Your office', icon: 'talk', spaces: 1, secs: 20, text: 'Time with you, one at a time. The better they know you, the more they can do.' },
   med:    { name: 'Medbay', icon: 'patch', spaces: 2, secs: 16, text: 'Clears one injury at a time, like cracked ribs or a bad arm. Ordinary health comes back by itself between fights.' },
   train:  { name: 'Training room', icon: 'drill', spaces: 2, secs: 22, text: 'Three sessions are worth as much as one real fight.' },
-  shop:   { name: 'Workshop', icon: 'spanner', spaces: 2, secs: 26, text: 'Builds one piece of equipment at a time. Anybody can carry on what somebody else started.' },
-  lab:    { name: 'Lab', icon: 'flask', spaces: 1, secs: 24, text: 'Runs one experiment at a time, for everybody.' },
+  shop:   { name: 'Workshop', icon: 'spanner', spaces: 2, secs: 26, text: 'Builds one piece of equipment at a time. Anybody can carry on what somebody else started.', line: 'One thing at a time. Anybody can finish it.' },
+  lab:    { name: 'Lab', icon: 'flask', spaces: 1, secs: 24, text: 'Runs one experiment at a time, for everybody.', line: 'Open one up, and everybody does 1 more damage to that kind.' },
 };
 export const HOUSE = {
   siren: [38, 84],     // it goes somewhere between these, in seconds, and nobody knows when

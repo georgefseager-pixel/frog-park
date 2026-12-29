@@ -16,7 +16,7 @@ await shot('home'); const over = await p.evaluate(() => [...document.querySelect
 // a tap opens somebody's card, and doesn't pick them up
 const a0 = await at(who[0]); await touch('touchStart', a0.x, a0.y); await touch('touchEnd'); await wait(250); wrong(await p.locator('.hs-who').count() === 1, 'no card'); await shot('card'); await tap('[data-go=shut]');
 await drag(who[0], 'office', 'carrying'); wrong(await where(who[0]) === 'office', 'not in the office'); await wait(250); await shot('dropped'); await drag(who[1], 'train'); wrong(await where(who[1]) === 'train', 'not training');
-await drag(who[2], 'med'); wrong(await where(who[2]) === 'rest', 'somebody with nothing wrong with them went to bed'); await shot('no'); await drag(who[2], 'shop'); await p.waitForSelector('.hs-list', { timeout: 5000 }); await wait(250); await shot('choose'); await tap('.hs-list .gear'); wrong(await p.evaluate(() => !!window.run().s.house.build), 'nothing being built'); await wait(1500); await shot('ready');
+await drag(who[2], 'med'); wrong(await where(who[2]) === 'rest', 'somebody with nothing wrong with them went to bed'); await shot('no'); await drag(who[2], 'shop'); await p.waitForSelector('.hs-list', { timeout: 5000 }); await wait(250); await shot('choose'); await tap('.hs-list .hs-tile'); wrong(await p.evaluate(() => !!window.run().s.house.build), 'nothing being built'); await wait(1500); await shot('ready');
 // the clock: it stops by itself when somebody finishes
 const T0 = Date.now(); await p.evaluate(() => { window.home().h.siren = 70; }); await tap('[data-go=fast]'); await tap('[data-go=play]'); await wait(1500); await shot('running'); await p.evaluate(() => { const h = window.home().h; for (const k in h.done) for (const r in h.done[k]) h.done[k][r] += 0.55; }); await until(() => !window.home().on || window.home().h.rung || document.querySelector('.talk')); await wait(500); await shot('done'); console.log('first stop after', ((Date.now() - T0) / 1000).toFixed(1), 's');
 }
@@ -37,7 +37,7 @@ await drag(all[1], 'med'); await drag(all[2], 'med'); await drag(all[0], 'train'
 // one too many: somebody has to come out
 await drag(all[7], 'train'); wrong(await p.evaluate(() => Object.values(window.run().s.house.at).filter(q => q.room === 'train').length) === 2, 'three people training'); await wait(500); await shot('swapped');
 } else {
-await drag(all[4], 'lab'); await p.waitForSelector('.hs-list'); await wait(300); await shot('lab'); await tap('.hs-list .gear'); await drag(all[5], 'shop'); await p.waitForSelector('.hs-list'); await tap('.hs-list .gear'); await drag(all[6], 'office'); await wait(1600);
+await drag(all[4], 'lab'); await p.waitForSelector('.hs-list'); await wait(300); await shot('lab'); await tap('.hs-list .hs-tile'); await drag(all[5], 'shop'); await p.waitForSelector('.hs-list'); await tap('.hs-list .hs-tile'); await drag(all[6], 'office'); await wait(1600);
 // a label hangs in front of people's legs: a tap on it is still the room
 const l = await p.evaluate(() => { const r = document.querySelector('.hs-plate[data-room=shop]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); await touch('touchStart', ...l); await touch('touchEnd'); await wait(300); wrong(await p.locator('.hs-list').count() === 1, 'tapping the workshop label did not open the workshop'); await tap('[data-go=shut]'); await tap('[data-go=play]'); await wait(2200); await shot('everybody');
 }
