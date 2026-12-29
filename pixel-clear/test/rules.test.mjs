@@ -629,3 +629,10 @@ test('treats leave the picture front first: every take is of a pixel that is exp
     assert.equal(s.status, 'won');
   }
 });
+
+test('nothing scrolls the page itself: scrollIntoView pushes the top buttons off the screen', () => {
+  for (const f of ['ui.js', 'book.js', 'music.js']) {
+    const code = readFileSync(new URL('../js/' + f, import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
+    assert.ok(!code.includes('scrollIntoView'), f);
+  }
+});
