@@ -1,5 +1,6 @@
 import { clamp } from './geom';
 import type { Level } from './level';
+import { sent } from './hit';
 import { inPen } from './pens';
 import { checkWin, clear, fx, goTo, noise, say, spanOf, startle, takeItem, upright, type Guard, type World } from './sim';
 import { T } from './tuning';
@@ -58,7 +59,7 @@ export function stepCourier(w: World) {
   if (c.set && !able(w.guards[c.own])) c.set = false; if (c.by !== -1 || c.set) return; const at = w.loot[0];
   if (w.cops?.in) { const o = w.guards.find((q) => q.cop && upright(q) && q.st !== 'fight' && q.stair < 0 && Math.abs(q.y - at.y) < 0.5 && Math.abs(q.x - at.x) < 2.2); if (o) { c.law = true; c.next = o.id; say(w, o, 'I\u2019ll take that.'); takeItem(w, 0); return; } }
   if (c.next >= 0 && !able(w.guards[c.next])) c.next = -1; if (c.next >= 0 || w.tick % 8) return; // the next man who sees it lying there
-  let best = 1e9; for (const o of w.guards) { const d = Math.abs(o.x - at.x), mine = o.id === c.own; if (!able(o) || o.stair >= 0 || Math.abs(o.y - at.y) > 0.5 || d > (mine ? 10 : 7) || d > best || (o.st === 'fight' && !mine) || (!mine && d > 1.2 && (at.x - o.x) * o.f < 0) || !clear(w, o.x, o.y - 1.4, at.x, at.y - 0.4)) continue; best = d; c.next = o.id; }
+  let best = 1e9; for (const o of w.guards) { const d = Math.abs(o.x - at.x), mine = o.id === c.own; if (!able(o) || sent(w, o) || o.stair >= 0 || Math.abs(o.y - at.y) > 0.5 || d > (mine ? 10 : 7) || d > best || (o.st === 'fight' && !mine) || (!mine && d > 1.2 && (at.x - o.x) * o.f < 0) || !clear(w, o.x, o.y - 1.4, at.x, at.y - 0.4)) continue; best = d; c.next = o.id; }
   if (c.next >= 0) { c.t = 0; const o = w.guards[c.next]; if (o.id !== c.own) say(w, o, w.guards[c.own].st === 'yield' ? 'Give me that.' : 'The case!'); }
 }
 /** He's in the back, and they're still here. */

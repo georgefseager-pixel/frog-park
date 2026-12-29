@@ -2,7 +2,7 @@ import type { Parcel } from './parcel';
 import type { Blimp } from './blimp';
 import type { Mech } from './mech';
 import type { Road } from './road';
-import { FOES, type FoeId } from './foes';
+import { FOES, squadOf, type FoeId } from './foes';
 import type { Lair } from './lair';
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
 export interface Solid extends Rect { k: 'ground' | 'out' | 'slab' | 'wall' | 'hut' | 'skip' | 'jib' | 'hull' | 'engine' | 'car' | 'load' | 'cab' | 'cargo' | 'trap' | 'skin' | 'gate' | 'net'; /** On the road: which of them it's part of. Of the trapdoors: which. */ n?: number }
@@ -89,7 +89,7 @@ export interface Level {
   police?: { x: number; here: boolean; /** No road to it: they come by helicopter. */ air?: boolean };
   /** You wake up here, tied to a chair. */ jail?: 'cells' | 'den';
   /** Out of doors, and what's peculiar to it. */ out?: Outdoors; /** What a villain's done with the place. */ lair?: Lair; /** What's on. */ show?: Show; /** Who's locked up in it, and what with. */ nick?: Nick; /** They're on their way to you. */ siege?: Siege; /** What you came for is on one of them. */ parcel?: Parcel;
-  place?: string; them?: string; danger?: number; goal?: Goal; items?: Spot[]; music?: boolean; sort?: string; /** Tonight only: things the city hasn't otherwise learned to do. */ extra?: ('helmet' | 'boards' | 'torch')[];
+  /** Who's got men on call tonight. Nobody tells you. */ squad?: FoeId; place?: string; them?: string; danger?: number; goal?: Goal; items?: Spot[]; music?: boolean; sort?: string; /** Tonight only: things the city hasn't otherwise learned to do. */ extra?: ('helmet' | 'boards' | 'torch')[];
   id: string; name: string; /** What shape it is, in a word: two with the same one look alike. */ plan?: string; brief: string; call: string; solids: Solid[]; hostages: Spot[]; safe: Spot; exits: Spot[]; deep: number; training?: boolean; /** Lit from end to end, outdoors too. */ bright?: boolean; /** No way off the edge of the map. */ sealed?: boolean; balconies: { x0: number; x1: number; y: number }[]; rooms: Room[]; panes: Pane[]; doors: DoorDef[]; stairs: Stair[];
   /** What each of them does all day, by number, and what they do together. */ rota?: (Rota | undefined)[]; meets?: Meet[];
   spans: Span[]; pipes: Pipe[]; guards: GuardDef[]; start: { x: number; y: number }; bounds: Rect;
@@ -249,7 +249,7 @@ export const onStreet = (l: Level, p: Rect & { flat?: boolean }) => !p.flat && p
 /** The ones they'd nail boards over, if they were going to: not the ones facing the pavement, and not all of them. */
 export const boardable = (l: Level, i: number) => !l.panes[i].flat && !onStreet(l, l.panes[i]) && i % 3 !== 0;
 /** What changed in a building because of what you did earlier in the week. */
-export type Twist = 'proof' | 'eyes' | 'shot' | 'bright' | 'cut' | 'helmet' | 'boards' | 'torch' | 'man' | 'gun' | 'bait' | 'hunt' | 'snipe';
+export type Twist = 'proof' | 'eyes' | 'shot' | 'bright' | 'cut' | 'helmet' | 'boards' | 'torch' | 'man' | 'gun' | 'bait' | 'hunt' | 'snipe' | `hit-${FoeId}`;
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen'];
 export const spanAt = (l: Level, x: number, y: number) => l.spans.findIndex((s) => Math.abs(s.y - y) < 0.2 && x >= s.x0 - 0.35 && x <= s.x1 + 0.35);
 /** Everywhere you can walk to from there, doors and stairs and all. */
@@ -264,6 +264,7 @@ function evidence(o: Level) {
   o.items = [...had, ...got]; o.goal = { ...o.goal, proof: had.length };
 }
 export function twist(l: Level, list: Twist[]): Level {
+  { const s = list.map(squadOf).find((q) => q); if (s) return { ...twist(l, list.filter((t) => !squadOf(t))), squad: s }; }
   if (!list.length) return l; const o = { ...l, guards: l.guards.map((q) => ({ ...q })), hostages: l.hostages.slice() };
   /** Floor someone can stand on that's out of sight of where you start: emptiest first, then biggest. */
   const space = () => l.rooms.flatMap((r) => l.spans.filter((s) => Math.abs(s.y - r.y1) < 0.1).map((s) => ({ y: r.y1, x0: Math.max(s.x0, r.x0) + 0.9, x1: Math.min(s.x1, r.x1) - 0.9 }))).filter((q) => q.x1 - q.x0 > 1.6 && Math.min(Math.abs(q.x0 - l.start.x), Math.abs(q.x1 - l.start.x)) > 9.8)

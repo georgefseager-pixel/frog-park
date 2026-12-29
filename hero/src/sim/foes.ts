@@ -56,6 +56,8 @@ export const WOMEN = new Set(['The Accountant', 'Mother Quill', 'Lady Wick', 'Th
 export const woman = (s: string) => s.replace(/\b(him|his|he)\b/gi, (q) => { const o = q.toLowerCase() === 'he' ? 'she' : 'her'; return q[0] === 'H' ? o[0].toUpperCase() + o.slice(1) : o; });
 export const ALL_FOES = Object.keys(FOES) as FoeId[];
 export const isFoe = (s: string): s is FoeId => s in FOES;
+/** Whose men are on call, going by what's been said about tonight. */
+export const squadOf = (t: string): FoeId | null => { const s = t.startsWith('hit-') ? t.slice(4) : ''; return isFoe(s) ? s : null; };
 /** Whose power this is, if you have to beat someone for it. */
 export const teacher = (p: string): FoeId | undefined => ALL_FOES.find((f) => FOES[f].power === p);
 /** Who's in charge this week: somebody you haven't beaten, for as long as there is one, and never the same one twice running. */
