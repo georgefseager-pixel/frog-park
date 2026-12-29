@@ -97,7 +97,7 @@ export class Run {
   // a day in the House, until the siren goes. Then it's the map, and who goes
   home() { if (this.s.over) return false; open(this); return true; }
   siren() { if (this.s.stage !== 'house') return false; this.s.stage = 'map'; return true; }
-  ledger() { const s = this.s; return { won: s.over === 'win', night: s.night, kills: s.kills, saved: s.saved, dark: this.dark, bosses: [...s.beaten], at: s.over === 'lose' ? s.result?.boss || null : null, people: s.roster.map(p => ({ kind: p.kind, dead: p.state === 'dead', night: p.died?.night, street: p.died?.street, kills: p.kills })) }; }
+  ledger() { const s = this.s; return { won: s.over === 'win', night: s.night, kills: s.kills, slain: { ...s.slain }, saved: s.saved, dark: this.dark, bosses: [...s.beaten], at: s.over === 'lose' ? s.result?.boss || null : null, people: s.roster.map(p => ({ kind: p.kind, dead: p.state === 'dead', night: p.died?.night, street: p.died?.street, kills: p.kills })) }; }
 }
 export const describe = job => {
   const M = MISSIONS[job.kind], P = job.who && SQUAD[job.who], w = P && WORDS[P.name], fill = s => !P ? s : s.replaceAll('{who}', P.name).replaceAll('{he}', w[0]).replaceAll('{him}', w[1]).replaceAll('{his}', w[2]).replaceAll('{He}', w[0].replace(/^./, c => c.toUpperCase()));

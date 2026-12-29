@@ -1,4 +1,4 @@
-// HELP=370 (what a run is like once Grub has grown that much; HELP=9999 is all of it), HOUSE=lazy (everybody lies about all day) or HOUSE=none, and TUNE='{"woundNights":4}' to try other numbers from tuning.js
+// HELP=1000 (what a run is like once Grub has grown that much; HELP=9999 is all of it), HOUSE=lazy (everybody lies about all day) or HOUSE=none, and TUNE='{"woundNights":4}' to try other numbers from tuning.js
 // node tools/balance.mjs [runs]   plays that many whole runs, spread over the processor's cores, and says how hard they were
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'; import { cpus } from 'node:os';
 import { playRun } from './bot.mjs'; import { T } from '../data/tuning.js'; import { helps } from '../data/grub.js'; import { LONG } from '../data/phases.js'; import { MISSIONS } from '../data/districts.js'; import { SQUAD } from '../data/units.js'; const h = helps(+process.env.HELP || 0), HELP = { ...h, close: h.close ? Object.keys(SQUAD) : null }, NIGHTS = Array.from({ length: LONG }, (_, n) => n + 1); if (process.env.TUNE) Object.assign(T, JSON.parse(process.env.TUNE));

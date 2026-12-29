@@ -149,17 +149,21 @@ In the first three the commander talks and only the right button works, and then
 
 A run is worth 10 for each night held, 1 for each Ant, 3 for each person saved, 40 for the nest and 80 for the Moth. Dying at the nest is worth about 90, dying to the Moth about 260, and killing it about 350.
 
-| Needs | What she can do |
-|---|---|
-| 0 | Send you back to the first day |
-| 40 | Keep one piece of equipment, chosen from three |
-| 110 | Take back your last turn, once a run, even after losing everybody |
-| 190 | Let you choose one of the four who'll be there |
-| 290 | Everybody starts out Steady, with better aim |
-| 420 | Five of them are there on the first day, not four |
-| 540 | Anybody who's ever got to know you starts out already talking to you |
-| 680 | Take back a turn twice a run |
-| 840 | Keep two pieces of equipment, and one can be out of the nest |
+George found the first set of numbers low (40 up to 840: everything in about five runs), so from build 31 there's a good four times as far to go. These come at about the run in the second column, going by the test player. A story from before that keeps everything Grub could do, and she's just as far on towards the next thing.
+
+At the end of every run the EXP is added up on its own screen: each line slams in with how many and how much, the bosses biggest, then the total, then all of it goes into Grub, and anything new she can do gets the whole screen.
+
+| Needs | About run | What she can do |
+|---|---|---|
+| 0 | | Send you back to the first day |
+| 100 | 1 | Keep one piece of equipment, chosen from three |
+| 300 | 2 | Take back your last turn, once a run, even after losing everybody |
+| 600 | 4 | Let you choose one of the four who'll be there |
+| 1000 | 6 | Everybody starts out Steady, with better aim |
+| 1500 | 9 | Five of them are there on the first day, not four |
+| 2100 | 11 | Anybody who's ever got to know you starts out already talking to you |
+| 2800 | 15 | Take back a turn twice a run |
+| 3600 | 18 | Keep two pieces of equipment, and one can be out of the nest |
 
 **Mine, not George's:** the exact words everybody says, the order they die in, the table above, and that winning a run also goes back to the first day because Grub isn't grown yet.
 
@@ -193,7 +197,7 @@ Where everybody is between one siren and the next: the hub. Not one job each, li
 
 After a run where you were with somebody, Grub talks about them on the way back.
 
-They forget you when a run starts again. You don't. A Grub upgrade ("Something familiar", at 540) starts anybody you've ever got to know at level 1.
+They forget you when a run starts again. You don't. A Grub upgrade ("Something familiar", at 2100) starts anybody you've ever got to know at level 1.
 
 **Later:** friendships in the squad, people being better in certain rooms, a wall of names, more experiments, everybody in their own clothes.
 
@@ -254,7 +258,7 @@ This is the only way anybody new joins.
 
 ### How hard it is
 
-A test player that is sensible but not clever, and keeps the House busy, dies at the nest in about half of its first runs, and gets to the end of about one in five. With Grub at 290 it wins about one in three, and with everything she can do about half. The first few nights are kind. A person who plans will do better, and somebody new to this kind of game will do worse. All of it is easy to change. `HELP=290 node tools/balance.mjs 100` tries a run with Grub that size.
+A test player that is sensible but not clever, and keeps the House busy, dies at the nest in about half of its first runs, and gets to the end of about one in five. With Grub at 1000 it wins about one in three, and with everything she can do about half. The first few nights are kind. A person who plans will do better, and somebody new to this kind of game will do worse. All of it is easy to change. `HELP=1000 node tools/balance.mjs 100` tries a run with Grub that size.
 
 ## Phases
 

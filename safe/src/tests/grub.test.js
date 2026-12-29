@@ -1,10 +1,21 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { GROWTH, levelOf, helps, worth } from '../data/grub.js'; import { Run } from '../sim/run.js'; import { KIT } from '../data/kit.js'; import { SQUAD } from '../data/units.js';
+import { GROWTH, levelOf, helps, worth, total, together, regrow, bigger } from '../data/grub.js'; import { Run } from '../sim/run.js'; import { KIT } from '../data/kit.js'; import { SQUAD } from '../data/units.js';
 
 test('Grub only ever gets better', () => {
   let last = helps(0); assert.deepEqual(last, { gifts: 0, undos: 0, want: false, fights: 0, more: 0, close: false }); assert.equal(levelOf(0), 1);
   for (const g of GROWTH.slice(1)) { assert.equal(levelOf(g.at - 1) + 1, levelOf(g.at)); const h = helps(g.at); for (const k in h) assert.ok(+h[k] >= +last[k], g.id + ' took away ' + k); last = h; }
   assert.deepEqual(last, { gifts: 2, undos: 2, want: true, fights: 2, more: 1, close: true });
+});
+
+test('growing got slower in build 31, and nobody lost anything by it', () => {
+  const was = [0, 40, 110, 190, 290, 420, 540, 680, 840]; let last = -1; for (let xp = 0; xp < 1500; xp++) { const now = regrow(xp); assert.equal(levelOf(now), was.filter(a => xp >= a).length, `${xp}`); assert.ok(now >= last, 'always as far on as before'); last = now; }
+  const B = { xp: 480 }; bigger(B); const x = B.xp; bigger(B); assert.equal(B.xp, x, 'only once'); assert.equal(levelOf(x), 6);
+  const O = { xp: 123, owed: { from: 40, to: 123, won: false, rows: [['Nights held', 3, 30], ['Ants killed', 38, 38], ['People saved', 5, 15]] } }; bigger(O); assert.equal(O.owed.from, 100); assert.equal(O.xp, 183); assert.equal(O.owed.to, 183); assert.deepEqual(O.owed.rows[1], ['Ants killed', 38, 38, 'kill']);
+});
+
+test('what a run was worth, line by line', () => {
+  const L = { won: false, night: 5, kills: 20, saved: 2, slain: { grub: 11, duster: 1, hawk: 5, weaver: 3 }, bosses: ['nest'], at: null }, rows = worth(L); assert.equal(rows[1][4], '11 Nippers, 5 Hawks, 3 Weavers'); assert.equal(total(L), 40 + 20 + 6 + 40); assert.equal(total({ ...L, slain: undefined }), total(L), 'runs from before it was written down');
+  assert.equal(worth({ ...L, slain: { atlas: 2, clutch: 2, great: 1 } })[1][4], '2 Atlases, 2 Clutches'); const two = together(rows, worth({ ...L, bosses: [] })); assert.equal(two.reduce((n, r) => n + r[2], 0), total(L) + total({ ...L, bosses: [] })); assert.equal(two.length, 4); assert.equal(rows[0][1], 4, 'the first is left alone');
 });
 
 test('a longer run is worth more, and even the worst one is worth something by the second night', () => {
