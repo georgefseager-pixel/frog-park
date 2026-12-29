@@ -1,6 +1,6 @@
 import type { Graphics } from 'pixi.js';
 import type { FoeId } from '../sim/foes';
-import type { Crime, Kind, Play } from '../sim/level';
+import type { Kind, Play } from '../sim/level';
 import { flatOut, onChest, onHead, type Drawn, type Pose, type Skin, behind, nape, showsBehind } from './figure';
 import { S } from './scale';
 /** Everybody you'll meet: what they've got on, and what their face is doing about it. */
@@ -353,15 +353,15 @@ const IN: Record<string, string[]> = {
 };
 /** Whoever's in the cells. They've all been issued the same thing, and they've all done something to it. */
 const ORANGE = 0xe07a2c, number = (c: Pin) => { c.p(0xf1ead9, 0.02, 0.84, 0.14, 0.84, 0.15, 0.74, 0.02, 0.74); for (const u of [0.04, 0.075, 0.11]) c.l(0.012, INK, u, 0.82, u, 0.765); }, tattoo = (c: Pin) => c.l(0.02, 0x3a5a7c, -0.1, 0.7, -0.02, 0.62, -0.09, 0.55);
-const LAGS: Record<Crime, Folk> = {
-  assault: { top: 0xe9e4d6, sleeve: 0xd9a07c, leg: ORANGE, boot: 0x2a1a14, tone: 0xd9a07c, hair: 0x2a1a12, cut: 'tufts', bulk: 1.5, chest: (c) => { tattoo(c); belt(c, 0xc0621c, 0xc0621c); c.p(ORANGE, -0.2, 0.12, 0.2, 0.12, 0.2, 0.02, -0.2, 0.02); }, face: (h) => { beard(h, 0x2a1a12); h.l(0.016, 0xa8604a, 0.03, 0.06, 0.09, -0.02); } },
-  fraud: { top: ORANGE, leg: ORANGE, boot: 0x5a2a1a, tone: 0xf0c8a6, hair: 0x14121a, cut: 'slick', chest: (c) => { shirt(c, 0x2f5fa8); lapel(c, 0xb85a14); c.p(0xf1ead9, -0.11, 0.8, -0.04, 0.82, -0.03, 0.74, -0.1, 0.73); }, face: (h) => h.l(0.018, 0x14121a, 0.08, -0.062, 0.15, -0.066) },
-  escape: { top: 0xe9e4d6, sleeve: 0xe9e4d6, leg: 0xe9e4d6, boot: 0x3a2a1c, tone: 0xe8b894, hair: 0x5a3a20, cut: 'curls', bulk: 0.92, chest: (c) => { for (const v of [0.95, 0.75, 0.55, 0.35, 0.15]) c.l(0.07, 0x23263a, -0.17, v, 0.17, v - 0.01); }, hat: (h) => h.p(0xe9e4d6, -0.14, 0.06, -0.15, 0.16, 0.0, 0.2, 0.12, 0.15, 0.12, 0.07).p(0x23263a, -0.15, 0.1, -0.15, 0.135, 0.12, 0.14, 0.123, 0.1), face: (h) => h.c(0.05, -0.05, 0.035, 0x6a4a34, 0.6).c(0.1, 0.02, 0.025, 0x6a4a34, 0.6) },
-  informing: { top: ORANGE, leg: ORANGE, boot: 0x3a3a44, tone: 0xe8c4a8, hair: 0x8a7a5a, cut: 'short', bulk: 0.88, chest: number, face: (h) => specs(h) },
-  stay: { top: 0x7a5a7c, sleeve: 0x6a4c6c, leg: ORANGE, boot: 0x9c3f4a, tone: 0xe8b894, hair: 0xe9eaf0, cut: 'tufts', coat: 0.12, chest: (c) => { c.p(ORANGE, 0.03, 1.02, 0.15, 1.0, 0.185, 0.3, 0.09, 0.3); for (const v of [0.72, 0.52, 0.32]) c.c(0.045, v, 0.018, 0xf1ead9); }, face: (h) => { beard(h, 0xe9eaf0, 0.07); specs(h, 0x8a6a2c); } },
-  quiet: { top: 0xf1f2f6, sleeve: 0xe2e5ee, leg: 0xf1f2f6, boot: 0x14121a, tone: 0xf0d8c8, hair: 0x3a3a44, cut: 'slick', chest: (c) => { c.l(0.012, 0xb9bfd0, 0.1, 1.0, 0.13, 0.04); c.p(0xd9dce6, -0.13, 1.06, 0.1, 1.05, 0.12, 0.99, -0.12, 0.99); } },
-};
-export const lagWear = (n: Crime): Outfit => keep('lag' + n, () => { const q = LAGS[n], cut = q.cut ?? 'short'; return { skin: wear({ ...q, bulk: (q.bulk ?? 1) * 0.95 }), hair: q.hair, coat: q.coat, under: (h) => hair[cut](h, q.hair), hat: q.hat, face: q.face, chest: q.chest }; });
+const LAGS: Folk[] = [
+  { top: 0xe9e4d6, sleeve: 0xd9a07c, leg: ORANGE, boot: 0x2a1a14, tone: 0xd9a07c, hair: 0x2a1a12, cut: 'tufts', bulk: 1.5, chest: (c) => { tattoo(c); belt(c, 0xc0621c, 0xc0621c); c.p(ORANGE, -0.2, 0.12, 0.2, 0.12, 0.2, 0.02, -0.2, 0.02); }, face: (h) => { beard(h, 0x2a1a12); h.l(0.016, 0xa8604a, 0.03, 0.06, 0.09, -0.02); } },
+  { top: ORANGE, leg: ORANGE, boot: 0x5a2a1a, tone: 0xf0c8a6, hair: 0x14121a, cut: 'slick', chest: (c) => { shirt(c, 0x2f5fa8); lapel(c, 0xb85a14); c.p(0xf1ead9, -0.11, 0.8, -0.04, 0.82, -0.03, 0.74, -0.1, 0.73); }, face: (h) => h.l(0.018, 0x14121a, 0.08, -0.062, 0.15, -0.066) },
+  { top: 0xe9e4d6, sleeve: 0xe9e4d6, leg: 0xe9e4d6, boot: 0x3a2a1c, tone: 0xe8b894, hair: 0x5a3a20, cut: 'curls', bulk: 0.92, chest: (c) => { for (const v of [0.95, 0.75, 0.55, 0.35, 0.15]) c.l(0.07, 0x23263a, -0.17, v, 0.17, v - 0.01); }, hat: (h) => h.p(0xe9e4d6, -0.14, 0.06, -0.15, 0.16, 0.0, 0.2, 0.12, 0.15, 0.12, 0.07).p(0x23263a, -0.15, 0.1, -0.15, 0.135, 0.12, 0.14, 0.123, 0.1), face: (h) => h.c(0.05, -0.05, 0.035, 0x6a4a34, 0.6).c(0.1, 0.02, 0.025, 0x6a4a34, 0.6) },
+  { top: ORANGE, leg: ORANGE, boot: 0x3a3a44, tone: 0xe8c4a8, hair: 0x8a7a5a, cut: 'short', bulk: 0.88, chest: number, face: (h) => specs(h) },
+  { top: 0x7a5a7c, sleeve: 0x6a4c6c, leg: ORANGE, boot: 0x9c3f4a, tone: 0xe8b894, hair: 0xe9eaf0, cut: 'tufts', coat: 0.12, chest: (c) => { c.p(ORANGE, 0.03, 1.02, 0.15, 1.0, 0.185, 0.3, 0.09, 0.3); for (const v of [0.72, 0.52, 0.32]) c.c(0.045, v, 0.018, 0xf1ead9); }, face: (h) => { beard(h, 0xe9eaf0, 0.07); specs(h, 0x8a6a2c); } },
+  { top: 0xf1f2f6, sleeve: 0xe2e5ee, leg: 0xf1f2f6, boot: 0x14121a, tone: 0xf0d8c8, hair: 0x3a3a44, cut: 'slick', chest: (c) => { c.l(0.012, 0xb9bfd0, 0.1, 1.0, 0.13, 0.04); c.p(0xd9dce6, -0.13, 1.06, 0.1, 1.05, 0.12, 0.99, -0.12, 0.99); } },
+];
+export const lagWear = (n: number): Outfit => keep('lag' + n, () => { const q = LAGS[n], cut = q.cut ?? 'short'; return { skin: wear({ ...q, bulk: (q.bulk ?? 1) * 0.95 }), hair: q.hair, coat: q.coat, under: (h) => hair[cut](h, q.hair), hat: q.hat, face: q.face, chest: q.chest }; });
 const some = ['office', 'shopper', 'student', 'commuter', 'granny', 'teller'];
 export const folkWear = (sort: string | undefined, id: number): Outfit => { const l = IN[sort ?? ''] ?? some, n = l[id % l.length]; return keep('f' + n, () => { const q = FOLK[n], cut = q.cut ?? 'short'; return { skin: wear({ ...q, sleeve: q.sleeve ?? (q.bare ? q.top : undefined), bulk: (q.bulk ?? 1) * 0.92 }), hair: q.hair, coat: q.coat, under: (h) => hair[cut](h, q.hair), hat: q.hat, face: q.face, chest: q.chest }; }); };
 export const ALL_FOLK = Object.keys(FOLK);

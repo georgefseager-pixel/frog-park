@@ -157,7 +157,7 @@ function aboard(w: World, on: (b: { x: number; y: number }) => readonly [number,
   const h = w.hero, go = (b: { x: number; y: number }) => { const d = on(b); if (d) { b.x += d[0]; b.y += d[1]; } return b; };
   for (const q of team(w)) if (on(q)) { q.path = q.path.map((o) => (on(o) ? (go({ ...o }) as typeof o) : o)); /* new ones: whoever's looking ahead has hold of the old ones */ go(q); }
   if (w.tail) { const q = w.tail; q.path = q.path.map((o, i) => (i >= q.i && on(o) ? (go({ ...o }) as typeof o) : o)); go(q); }
-  for (const q of w.goats) if (h.mount !== q.id) go(q); for (const q of w.chairs) if (h.seat !== q.id) go(q); w.wet.forEach(go); w.snares.forEach(go); if (w.mark) go(w.mark); if (w.decoy) go(w.decoy); w.mugs.forEach(go); w.traps.forEach(go);
+  for (const q of w.goats) if (h.mount !== q.id) go(q); for (const q of w.chairs) if (h.seat !== q.id) go(q); w.wet.forEach(go); w.snares.forEach(go); if (w.mark) go(w.mark); if (w.decoy) go(w.decoy); w.mugs.forEach(go); for (const q of w.mob?.lags ?? []) if (q.from) go(q.from); w.traps.forEach(go);
   if (w.k.tramps.some(on)) w.k.tramps = w.k.tramps.map((q) => go({ ...q }) as typeof q); if (w.k.gates.some(on)) w.k.gates = w.k.gates.map((q) => go({ ...q }) as typeof q);
   if (w.charge) { const d = on({ x: w.charge.x, y: w.charge.y + 0.1 }); if (d) w.charge = { ...w.charge, x: w.charge.x + d[0], y: w.charge.y + d[1] }; }
 }

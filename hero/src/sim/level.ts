@@ -62,10 +62,10 @@ export interface Fly { x: number; w: number; h: number; y: number; top: number; 
 export interface Seats { y: number; x0: number; x1: number; f: number }
 /** There's a play on. `rail`: the floor the ropes are tied off at, how high the gallery over it is, and which side of the ropes that is. `lip`: the edges the audience is on the other side of. */
 export interface Show { play: Play; title: string; stage: Rect; house: Rect[]; lip: { x: number; f: number }[]; traps: Trap[]; lever: Spot; flies: Fly[]; rail: { y: number; up: number; side: number; edge: number }; seats: Seats[]; pit?: Rect }
-/** What somebody's in for. `stay`: he isn't coming out. `quiet`: nobody's quite sure. */
+/** What somebody does with being let out. `stay`: he isn't coming. `quiet`: nobody's quite sure. */
 export type Crime = 'assault' | 'fraud' | 'escape' | 'informing' | 'stay' | 'quiet';
 /** One man's cell, in the wall at the back. */
-export interface Cell { x: number; y: number; /** Still in there. */ who?: Crime }
+export interface Cell { x: number; y: number; /** Still in there: what he's got on, and how he passes the time. Neither of them tells you what he'll do. */ who?: { wear: number; pass: number } }
 /** Bars that come down out of the ceiling. `y`: the floor they come down to. */
 export interface Gate { x: number; y: number; h: number }
 /** The tower the searchlight's on. It hangs off whichever side it's pointing: `w` is how far out. `lo` and `hi`: how near its own feet it looks, and how far up. */

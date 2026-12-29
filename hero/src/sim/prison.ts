@@ -1,4 +1,4 @@
-import { deal, H, SLAB, WALL, type Cell, type Crime, type Lamp, type Level, type Nick, type Rect, type Spot } from './level';
+import { deal, H, SLAB, WALL, type Cell, type Lamp, type Level, type Nick, type Rect, type Spot } from './level';
 import { cast, level, near, STREET, Yard, type Area, type Deco, type R } from './yard';
 /** A prison, with the gang on the wrong side of the bars: a long wing with galleries down it; a round one with a tower in the middle; two blocks and a yard; and one that goes down instead of up. */
 type Plan = 'wing' | 'drum' | 'yard' | 'down';
@@ -114,9 +114,9 @@ function fit(b: Yard, N: Nick, halls: { y: number; x0: number; x1: number }[], w
   // cells, and who's still in them. A stair can go up past one, but nobody has to come out from behind it
   const good: Cell[] = [], open = (x: number, y: number) => !b.doors.some((q) => Math.abs(q.y - y) < 0.1 && Math.abs(q.x - x) < 1.05) && !b.rooms.some((q) => Math.abs(q.y1 - y) < 0.1 && Math.abs(q.sw - x) < 0.95) && !N.gates.some((q) => Math.abs(q.y - y) < 0.1 && Math.abs(q.x - x) < 0.95) && !N.alarms.some((q) => Math.abs(q.y - y) < 0.1 && Math.abs(q.x - x) < 0.98) && !N.chute?.some((q) => Math.abs(q.y - y) < 0.1 && Math.abs(q.x - x) < 1.3) && !(N.panel && Math.abs(N.panel.y - y) < 0.1 && Math.abs(N.panel.x - x) < 1.3);
   for (const h of halls) { const L = h.x1 - h.x0 - 0.5, k = Math.floor(L / PITCH), o = h.x0 + 0.25 + (L - k * PITCH) / 2; for (let i = 0; i < k; i++) { const x = near(o + (i + 0.5) * PITCH); if (on(x, h.y) && open(x, h.y)) { N.cells.push({ x, y: h.y }); if (clear(x, h.y, 0.5, 0.7) && !taken(x, h.y, 1.15)) good.push(N.cells[N.cells.length - 1]); } } }
-  const far = (c: Cell) => c.y * 3 + c.x, deepest = good.slice().sort((p, q) => far(q) - far(p))[0]; if (deepest && r.yes(plan === 'down' ? 0.7 : 0.3)) deepest.who = 'quiet';
+  const far = (c: Cell) => c.y * 3 + c.x, deepest = good.slice().sort((p, q) => far(q) - far(p))[0]; if (deepest && r.yes(plan === 'down' ? 0.7 : 0.3)) deepest.who = { wear: 0, pass: 0 };
   if (r.yes(0.72)) burrow(b, N, good, plan, W, (x, y, d) => clear(x, y, d) && !taken(x, y, d + 0.4));
-  const kinds = deal<Crime>(r, ['assault', 'fraud', 'escape', ...(r.yes(0.6) ? (['assault'] as const) : []), ...(r.yes(0.55) ? (['informing'] as const) : []), ...(r.yes(0.4) ? (['stay'] as const) : [])]), free = some(good.filter((c) => !c.who && !(N.dig && N.dig[0].x === c.x && N.dig[0].y === c.y)), kinds.length); free.forEach((c, i) => { c.who = kinds[i]; });
+  const many = 3 + [0.6, 0.55, 0.4].filter((p) => r.yes(p)).length, free = some(good.filter((c) => !c.who && !(N.dig && N.dig[0].x === c.x && N.dig[0].y === c.y)), many), wears = deal(r, [0, 1, 2, 3, 4, 5]), does = deal(r, [0, 1, 2, 3, 4, 5]); [...(deepest?.who ? [deepest] : []), ...free].forEach((c, i) => { c.who = { wear: wears[i % 6], pass: does[i % 6] }; });
   // nothing stood in front of any of that
   const bare: [Spot, number][] = [...N.alarms, ...(N.panel ? [N.panel] : [])].map((q): [Spot, number] => [q, 0.2]).concat(N.cells.filter((c) => c.who).map((q): [Spot, number] => [q, 0.35]), N.dig && !N.horse ? [[N.dig[0], 0.5]] : []); b.props = b.props.filter((o) => !bare.some(([q, d]) => Math.abs(o.y - q.y) < 0.1 && Math.abs(o.x - q.x) < b.broad(o.k) + d));
 }

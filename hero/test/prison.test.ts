@@ -3,13 +3,17 @@ import { generate } from '../src/sim/gen';
 import { H, type Crime, type Level } from '../src/sim/level';
 import { cloneWorld, down, free, goTo, lightAt, newWorld, sees, spot, step, targets, under, use, type Cmd, type Guard, type World } from '../src/sim/sim';
 import { headline, tally } from '../src/headline';
-import { beamed, lagOf, lampAt, SHUT, WARN } from '../src/sim/nick';
+import { beamed, lampAt, SHUT, WARN } from '../src/sim/nick';
+import { HELLO, lagOf, turnsOut } from '../src/sim/lags';
+import { MILES } from '../src/sim/miles';
 const N: Cmd = { mx: 0, my: 0 }, run = (w: World, s: number, c: Cmd = N, each?: () => boolean | void) => { for (let i = 0; i < s * 60; i++) { step(w, c); if (each?.()) return; } };
 const made: Level[] = [], nth = (i: number) => (made[i] ??= generate(`prison-${((i + 1) * 131 + 7).toString(36)}-${(i + 1) % 6}`));
 const all = (ok: (l: Level) => boolean, n = 160): Level[] => Array.from({ length: n }, (_, i) => nth(i)).filter(ok), find = (ok: (l: Level) => boolean): Level => { for (let i = 0; i < 400; i++) if (ok(nth(i))) return nth(i); throw new Error('none'); };
+/** Somebody we've decided about. */
+let fixed: [number, Crime] | null = null;
 /** Everybody out of it but these, and you put somewhere. The prisoners stay where they are. */
 const set = (l: Level, x: number, y: number, men: [number, number, number][] = [], kit: never[] = []) => {
-  const w = newWorld(l, kit), keep = w.guards.filter((g) => !g.cop && !g.boss && !g.tail && g.kind === 'gun').slice(0, men.length); w.cops = null; w.shift = []; w.meets = []; if (keep.length < men.length) throw new Error('short of men');
+  const w = newWorld(l, kit); if (fixed) { w.mob!.lags.find((q) => q.cell === fixed![0])!.crime = fixed[1]; fixed = null; } const keep = w.guards.filter((g) => !g.cop && !g.boss && !g.tail && g.kind === 'gun').slice(0, men.length); w.cops = null; w.shift = []; w.meets = []; if (keep.length < men.length) throw new Error('short of men');
   for (const g of w.guards) if (!g.tail && !keep.includes(g)) Object.assign(g, { st: 'dead', x: -900, y: 900, found: true }); keep.forEach((g, i) => { const [X, Y, f] = men[i]; Object.assign(g, { x: X, px: X, y: Y, py: Y, top: Y, homeY: Y, a: X, b: X, f, wait: 99, waitT: 99, helm: false }); });
   Object.assign(w.hero, { x, px: x, y, py: y, peak: y, st: 'ground' }); return { w, men: keep };
 };
@@ -51,11 +55,12 @@ describe('a lockdown', () => {
 });
 
 /** A prison with one of those in it, on a floor with room on it. */
-const inside = (who: Crime, d = 3) => find((l) => l.nick!.cells.some((c) => { const s = c.who === who && span(l, c.x, c.y); return s && c.x - s.x0 > d && s.x1 - c.x > d && !l.nick!.gates.some((g) => Math.abs(g.y - c.y) < 0.1 && Math.abs(g.x - c.x) < 1); }));
-const cell = (l: Level, who: Crime) => l.nick!.cells.find((c) => { const s = c.who === who && span(l, c.x, c.y); return s && c.x - s.x0 > 3 && s.x1 - c.x > 3; })!, lag = (w: World, who: Crime): Guard => w.guards[w.nick!.lags.find((q) => q.crime === who)!.id];
+const inside = (who: Crime, d = 3) => find((l) => l.nick!.cells.some((c) => { void who; const s = c.who && span(l, c.x, c.y); return s && c.x - s.x0 > d && s.x1 - c.x > d && !l.nick!.gates.some((g) => Math.abs(g.y - c.y) < 0.1 && Math.abs(g.x - c.x) < 1) && !l.doors.some((q) => Math.abs(q.y - c.y) < 0.1 && q.x > c.x && q.x < c.x + d + 0.5); }));
+/** Whoever's in there, and what he'll turn out to be: nobody can tell from outside. */
+const cell = (l: Level, who: Crime) => { const at = (d: number) => l.nick!.cells.find((o) => { const s = o.who && span(l, o.x, o.y); return s && o.x - s.x0 > d && s.x1 - o.x > d && !l.nick!.gates.some((g) => Math.abs(g.y - o.y) < 0.1 && Math.abs(g.x - o.x) < 1) && !l.doors.some((q) => Math.abs(q.y - o.y) < 0.1 && q.x > o.x && q.x < o.x + d + 0.5); }), c = (at(4) ?? at(3))!; fixed = [l.nick!.cells.indexOf(c), who]; return c; }, lag = (w: World, who: Crime): Guard => w.guards[w.mob!.lags.find((q) => q.crime === who)!.id];
 const open = (w: World) => { const t = has(w, 'cell'); expect(t?.label).toBe('Let him out'); use(w, 'cell', t!.id); };
 describe('the prisoners', () => {
-  it('have a word with you when you go past, once', () => { const l = inside('fraud'), c = cell(l, 'fraud'), { w } = set(l, c.x + 0.4, c.y), out: string[] = []; run(w, 6, N, said(w, out)); expect(out).toEqual(['Do you own a timeshare?']); });
+  it('have a word with you when you go past, once', () => { const l = inside('fraud'), c = cell(l, 'fraud'), { w } = set(l, c.x + 0.4, c.y), out: string[] = []; run(w, 6, N, said(w, out)); expect(out).toHaveLength(1); expect(HELLO).toContain(out[0]); });
   it('hit whoever\u2019s nearest, if that\u2019s what they\u2019re in for, and it isn\u2019t held against you', () => {
     const l = inside('assault', 4), c = cell(l, 'assault'), { w, men: [m] } = set(l, c.x, c.y, [[c.x + 3, c.y, 1]]); w.titles = ['pacifist']; open(w); run(w, 4, N, () => down(m)); expect(m.st).toBe('ko'); expect(m.put).toBe(0); expect(w.titles).toContain('pacifist');
   });
@@ -64,24 +69,30 @@ describe('the prisoners', () => {
   it('talk a man out of his gun', () => {
     const l = inside('fraud', 4), c = cell(l, 'fraud'), { w, men: [m] } = set(l, c.x, c.y, [[c.x + 3, c.y, 1]]), out: string[] = []; w.hero.hid = 99; open(w); run(w, 14, N, said(w, out)); expect(m.kind).toBe('thug'); expect(m.bare).toBe(true); expect(upright(m)).toBe(true); expect(out).toContain('Hang on. Where\u2019s my gun?'); expect(w.stats.disarmed).toBe(0);
   });
-  it('don\u2019t let him look at anything else in the meantime', () => { const l = inside('fraud', 4), c = cell(l, 'fraud'), { w, men: [m] } = set(l, c.x, c.y, [[c.x + 3, c.y, 1]]); w.hero.hid = 99; open(w); run(w, 6, N, () => w.nick!.con !== null && w.nick!.con.t > 0.3); expect(w.nick!.con?.man).toBe(m.id); w.hero.hid = 0; w.lights = w.lights.map(() => true); run(w, 2); expect(m.st).toBe('calm'); expect(w.stats.spotted).toBe(0); });
-  it('run for it', () => { const l = inside('escape'), c = cell(l, 'escape'), { w } = set(l, c.x, c.y); open(w); run(w, 40, N, () => w.nick!.free > 0); expect(w.nick!.free).toBe(1); run(w, 2); expect(lag(w, 'escape').st).toBe('away'); });
+  it('don\u2019t let him look at anything else in the meantime', () => { const l = inside('fraud', 4), c = cell(l, 'fraud'), { w, men: [m] } = set(l, c.x, c.y, [[c.x + 3, c.y, 1]]); w.hero.hid = 99; open(w); run(w, 6, N, () => w.mob!.con !== null && w.mob!.con.t > 0.3); expect(w.mob!.con?.man).toBe(m.id); w.hero.hid = 0; w.lights = w.lights.map(() => true); run(w, 2); expect(m.st).toBe('calm'); expect(w.stats.spotted).toBe(0); });
+  it('run for it', () => { const l = inside('escape'), c = cell(l, 'escape'), { w } = set(l, c.x, c.y); open(w); run(w, 40, N, () => w.mob!.free > 0); expect(w.mob!.free).toBe(1); run(w, 2); expect(lag(w, 'escape').st).toBe('away'); });
   it('tell somebody where you are, and go home', () => {
-    const l = inside('informing', 4), c = cell(l, 'informing'), { w, men: [m] } = set(l, c.x, c.y, [[c.x + 3.5, c.y, 1]]), out: string[] = []; w.hero.hid = 99; open(w); run(w, 4, N, said(w, out)); expect(out).toContain('He\u2019s in here. I\u2019ll show you.'); expect(m.wary).toBe(1); run(w, 14); expect(w.nick!.lags.find((q) => q.crime === 'informing')!.st).toBe('in');
+    const l = inside('informing', 4), c = cell(l, 'informing'), { w, men: [m] } = set(l, c.x, c.y, [[c.x + 3.5, c.y, 1]]), out: string[] = []; w.hero.hid = 99; open(w); run(w, 4, N, said(w, out)); expect(out).toContain('He\u2019s in here. I\u2019ll show you.'); expect(m.wary).toBe(1); run(w, 14); expect(w.mob!.lags.find((q) => q.crime === 'informing')!.st).toBe('in');
   });
-  it('won\u2019t come out, some of them', () => { const l = inside('stay'), c = cell(l, 'stay'), { w } = set(l, c.x, c.y), out: string[] = []; open(w); run(w, 1, N, said(w, out)); expect(w.nick!.lags.find((q) => q.crime === 'stay')!.st).toBe('in'); expect(has(w, 'cell')).toBeFalsy(); });
+  it('won\u2019t come out, some of them', () => { const l = inside('stay'), c = cell(l, 'stay'), { w } = set(l, c.x, c.y), out: string[] = []; open(w); run(w, 1, N, said(w, out)); expect(w.mob!.lags.find((q) => q.crime === 'stay')!.st).toBe('in'); expect(has(w, 'cell')).toBeFalsy(); });
   it('are nobody you\u2019d want to meet, one of them', () => {
-    const l = inside('quiet', 4), c = cell(l, 'quiet'), { w, men: [m] } = set(l, c.x, c.y, [[c.x + 4, c.y, -1]]), out: string[] = []; w.hero.hid = 99; open(w); let ran = false, kind = m.kind; run(w, 5, N, () => { said(w, out)(); ran ||= m.boo > 0; }); expect(ran).toBe(true); expect(m.kind).toBe(kind); expect(w.stats.disarmed).toBe(0); expect(out.some((s) => /HIM|No\. No|Who opened|Put him back/.test(s))).toBe(true); run(w, 90, N, () => w.nick!.free > 0); expect(w.nick!.free).toBe(1); expect(w.hero.wounds).toBe(0);
+    const l = inside('quiet', 4), c = cell(l, 'quiet'), { w, men: [m] } = set(l, c.x, c.y, [[c.x + 4, c.y, -1]]), out: string[] = []; w.hero.hid = 99; open(w); let ran = false, kind = m.kind; run(w, 5, N, () => { said(w, out)(); ran ||= m.boo > 0; }); expect(ran).toBe(true); expect(m.kind).toBe(kind); expect(w.stats.disarmed).toBe(0); expect(out.some((s) => /HIM|No\. No|Who opened|Put him back/.test(s))).toBe(true); run(w, 90, N, () => w.mob!.free > 0); expect(w.mob!.free).toBe(1); expect(w.hero.wounds).toBe(0);
   });
-  it('all come out at once, if you find the lever', () => { const l = find((q) => !!q.nick!.panel && q.nick!.cells.filter((c) => c.who && c.who !== 'stay').length >= 3), p = l.nick!.panel!, { w } = set(l, p.x, p.y); const n = l.nick!.cells.filter((c) => c.who && c.who !== 'stay').length; const t = has(w, 'cells'); expect(t).toBeTruthy(); use(w, 'cells', 0); expect(w.nick!.lags.filter((q) => q.st === 'out')).toHaveLength(n); run(w, 0.5); expect(has(w, 'cells')).toBeFalsy(); });
+  it('all come out at once, if you find the lever', () => { const l = find((q) => !!q.nick!.panel && q.nick!.cells.filter((c) => c.who).length >= 5), p = l.nick!.panel!, { w } = set(l, p.x, p.y); const t = has(w, 'cells'); expect(t).toBeTruthy(); use(w, 'cells', 0); expect(w.mob!.lags.every((q) => (q.crime === 'stay' ? q.st === 'in' : q.st === 'out'))).toBe(true); expect(w.nick!.riot).toBe(true); expect(MILES.open.call!(tally(w, 0, 0, 0))).toBe(true); expect(MILES.open.call!(tally(newWorld(l), 0, 0, 0))).toBe(false); run(w, 0.5); expect(has(w, 'cells')).toBeFalsy(); });
+  it('could turn out to be anybody, and it\u2019s different every time', () => {
+    const l = find((q) => q.nick!.cells.filter((c) => c.who).length >= 5), seen: Record<string, number> = {}, N1 = 900; for (let i = 0; i < N1; i++) { const w = newWorld(l); w.tick = 100 + i * 7; const k = turnsOut(w, w.mob!.lags[0]); seen[k] = (seen[k] ?? 0) + 1; const v = cloneWorld(w); expect(turnsOut(v, v.mob!.lags[0])).toBe(turnsOut(w, w.mob!.lags[0])); }
+    const share = (k: Crime) => (seen[k] ?? 0) / N1; for (const [k, p] of [['assault', 0.3], ['fraud', 0.22], ['escape', 0.18], ['informing', 0.12], ['stay', 0.1], ['quiet', 0.08]] as [Crime, number][]) expect([k, Math.abs(share(k) - p) < 0.05]).toEqual([k, true]);
+    for (let i = 0; i < 60; i++) { const w = newWorld(l); w.tick = 50 + i * 31; for (const q of w.mob!.lags) q.crime = turnsOut(w, q); for (const k of ['informing', 'stay', 'quiet']) expect(w.mob!.lags.filter((q) => q.crime === k).length).toBeLessThan(2); expect(new Set(w.mob!.lags.map((q) => q.crime)).size).toBeGreaterThan(1); }
+  });
+  it('doesn\u2019t show, from outside', () => { const l = find((q) => q.nick!.cells.filter((c) => c.who).length >= 4), w = newWorld(l); expect(w.mob!.lags.every((q) => q.crime === null)).toBe(true); expect(new Set(w.mob!.lags.map((q) => q.wear)).size).toBeGreaterThan(3); });
   it('aren\u2019t offered to you as somebody to hit, unless they\u2019re telling on you or after you', () => {
     for (const [who, yes] of [['fraud', false], ['escape', false], ['informing', true]] as const) { const l = inside(who, 4), c = cell(l, who), { w } = set(l, c.x, c.y, [[c.x + 3.4, c.y, 1]]); w.hero.hid = 99; open(w); run(w, 0.3); const g = lag(w, who); expect(upright(g)).toBe(true); expect(targets(w).some((t) => t.kind === 'guard' && t.id === g.id)).toBe(yes); }
     const l = inside('assault', 4), c = cell(l, 'assault'), { w } = set(l, c.x, c.y); open(w); const g = lag(w, 'assault'), on = () => targets(w).some((t) => t.kind === 'guard' && t.id === g.id); run(w, 0.3); expect(on()).toBe(false); let ever = false; run(w, 3, N, () => { ever ||= on(); }); expect(ever).toBe(true);
   });
   it('can be let out by a ghost', () => {
-    const l = inside('fraud'), c = cell(l, 'fraud'), { w } = set(l, c.x + 1.5, c.y, [], ['soul'] as never[]); step(w, { ...N, pick: 'soul' }); run(w, 0.4); expect(w.hero.soul).toBeTruthy(); Object.assign(w.hero.soul!, { x: c.x, y: c.y - 0.9 }); const t = has(w, 'cell'); expect(t?.label).toBe('Let him out'); step(w, { ...N, use: ['cell', t!.id] }); run(w, 0.5); expect(w.nick!.lags.find((q) => q.crime === 'fraud')!.st).toBe('out');
+    const l = inside('fraud'), c = cell(l, 'fraud'), { w } = set(l, c.x + 1.5, c.y, [], ['soul'] as never[]); step(w, { ...N, pick: 'soul' }); run(w, 0.4); expect(w.hero.soul).toBeTruthy(); Object.assign(w.hero.soul!, { x: c.x, y: c.y - 0.9 }); const t = has(w, 'cell'); expect(t?.label).toBe('Let him out'); step(w, { ...N, use: ['cell', t!.id] }); run(w, 0.5); expect(w.mob!.lags.find((q) => q.crime === 'fraud')!.st).toBe('out');
   });
-  it('don\u2019t count towards the job', () => { const l = inside('assault'), { w } = set(l, l.start.x, l.start.y); run(w, 0.2); expect(w.nick!.lags.length).toBeGreaterThan(0); expect(w.guards.filter((g) => g.tail).every((g) => g.st === 'away')).toBe(true); });
+  it('don\u2019t count towards the job', () => { const l = inside('assault'), { w } = set(l, l.start.x, l.start.y); run(w, 0.2); expect(w.mob!.lags.length).toBeGreaterThan(0); expect(w.guards.filter((g) => g.tail).every((g) => g.st === 'away')).toBe(true); });
 });
 const upright = (g: Guard) => !down(g) && g.st !== 'away';
 
@@ -117,7 +128,7 @@ describe('the rest of it', () => {
 describe('the paper', () => {
   it('has something to say about whoever got out', () => {
     const l = find((q) => q.goal!.k === 'clear'), { w } = set(l, l.start.x, l.start.y), t = tally(w, 0, 0, 0); expect(t.nick).toEqual({ free: 0, riot: false, flat: 0, quiet: false }); const q = { ...t, up: 0, ko: t.men, dead: 0, left: false, spotted: 1 };
-    expect(headline({ ...q, nick: { free: 3, riot: true, flat: 0, quiet: false } })[0]).toBe(`Riot at ${l.place}`); expect(headline({ ...q, nick: { free: 1, riot: false, flat: 0, quiet: true } })[0]).toBe('Man in end cell let out'); expect(headline({ ...q, nick: { free: 1, riot: false, flat: 0, quiet: false } })[0]).toBe(`One prisoner missing from ${l.place}`);
+    expect(headline({ ...q, nick: { free: 3, riot: true, flat: 0, quiet: false } })[0]).toBe(`Riot at ${l.place}`); expect(headline({ ...q, nick: { free: 1, riot: false, flat: 0, quiet: true } })[0]).toBe('Wrong man let out'); expect(headline({ ...q, nick: { free: 1, riot: false, flat: 0, quiet: false } })[0]).toBe(`One prisoner missing from ${l.place}`);
   });
 });
 void goTo;

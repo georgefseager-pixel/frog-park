@@ -1,7 +1,8 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import { clamp, lerp } from '../sim/geom';
-import { H, type Crime, type Level, type Spot } from '../sim/level';
-import { along, FALL, lampAt, REACH, SHUT, shining, WARN, type Lag } from '../sim/nick';
+import { H, type Level, type Spot } from '../sim/level';
+import { along, FALL, lampAt, REACH, SHUT, shining, WARN } from '../sim/nick';
+import { RISE, type Lag } from '../sim/lags';
 import { powerless } from '../sim/place';
 import type { Guard, World } from '../sim/sim';
 import { drawFigure, pose, type Pose } from './figure';
@@ -14,7 +15,6 @@ import { S } from './scale';
 export const LOCKED = new Set(['klaxon', 'gates', 'gatedown', 'gatesup', 'bent', 'lampon', 'cellopen', 'cellshut', 'burrow', 'surfaced', 'escaped', 'conned', 'grassed', 'unlocked', 'netcut', 'netted', 'beamed', 'posted', 'chuted', 'laundered', 'scrape', 'boing']);
 const rnd = (n: number) => { const v = Math.sin(n * 91.7 + 1.3) * 43758.5; return v - Math.floor(v); }, soft = (k: number) => { const q = clamp(k, 0, 1); return q * q * (3 - 2 * q); };
 const INK = 0x14121a, STEEL = 0x6b7787, BAR = 0x46505f, SHINE = 0x8d99ab, RED = 0xd0323f, AMBER = 0xffb43a, GREEN = 0x3ff0a8, CREAM = 0xf1e6d0, ROPE = 0xc9b48a, SOIL = 0x2a1c16, SOIL2 = 0x3b281d, WOOD = 0x7a4a2c;
-const PLATE: Record<Crime, string> = { assault: 'ASSAULT \u00d714', fraud: 'FRAUD', escape: 'ESCAPING', informing: 'PERJURY', stay: 'LIFE', quiet: 'DO NOT OPEN' };
 /** Half as wide as a cell is, and how tall. */
 const CW = 0.84, CH = 2.22;
 
@@ -25,23 +25,23 @@ export class Jailhouse {
   private swing: number[] = []; private sag: { v: number; d: number }[] = []; private fell: { i: number; t: number }[] = []; private pull: number[] = []; private lever = 0; private sheets: { x: number; y: number; vx: number; vy: number; r: number; vr: number; t: number; c: number }[] = []; private last = 0; private jolt = 0; private poster = 0;
   constructor(private lv: Level) {
     this.beams.blendMode = 'add'; const q = lv.nick; if (!q) return; const d = new Draw(new Graphics()), rim = new Draw(new Graphics()); this.set.addChild(d.g, rim.g);
-    if (q.legs) this.legs(d); if (q.chute) this.duct(d, q.chute); q.cells.forEach((c, i) => { const dig = !!q.dig && !q.horse && q.dig[0].x === c.x && q.dig[0].y === c.y; this.cell(d, c.x, c.y, i, c.who, dig); if (!c.who) this.bars(rim, c.x, c.y, dig ? 0.8 : rnd(i * 5.3 + c.x) > 0.62 ? 0.8 : 0); this.plate(c.x, c.y, c.who ? PLATE[c.who] : String(11 + i), !!c.who); });
+    if (q.legs) this.legs(d); if (q.chute) this.duct(d, q.chute); q.cells.forEach((c, i) => { const dig = !!q.dig && !q.horse && q.dig[0].x === c.x && q.dig[0].y === c.y; this.cell(d, c.x, c.y, i, c.who?.pass, dig); if (!c.who) this.bars(rim, c.x, c.y, dig ? 0.8 : rnd(i * 5.3 + c.x) > 0.62 ? 0.8 : 0); this.plate(c.x, c.y, String(11 + i), !!c.who); });
     for (const g of q.gates) this.hatch(rim, g.x, g.y); if (q.dig) this.tunnel(new Draw(this.dug), q.dig, !!q.horse); this.crowd.addChild(this.dug, this.folk, this.front);
   }
   reset() { this.swing = this.lv.nick?.cells.map(() => 0) ?? []; this.sag = this.lv.nick?.nets.map(() => ({ v: 0, d: 0 })) ?? []; this.fell = []; this.pull = this.lv.nick?.alarms.map(() => 0) ?? []; this.lever = 0; this.sheets = []; this.jolt = this.poster = 0; }
 
   // ---------------------------------------------------------------- painted once
   private plate(x: number, y: number, text: string, on: boolean) { const t = new Text({ text, style: { fontFamily: 'Barlow Condensed', fontWeight: '700', fontSize: 24, fill: on ? 0x1a1626 : 0x5b5648, letterSpacing: 0.5 }, resolution: 2 }); t.anchor.set(0.5); const W = Math.min(CW * 2 - 0.1, Math.max(0.34, (t.width * 0.2) / (24 / 48) / S / 1.15 + 0.16)), d = new Graphics(); new Draw(d).rr(x - W / 2 - 0.02, y - 2.67, W + 0.04, 0.29, 0.03, 0x2a2620, 0.6).rr(x - W / 2, y - 2.65, W, 0.25, 0.02, on ? CREAM : 0xa79f86).c(x - W / 2 + 0.035, y - 2.525, 0.012, 0x6a6250).c(x + W / 2 - 0.035, y - 2.525, 0.012, 0x6a6250); t.scale.set(Math.min(((W - 0.12) * S) / t.width, (0.24 * S) / t.height)); t.position.set(x * S, (y - 2.522) * S); this.set.addChild(d, t); }
-  private cell(d: Draw, x: number, y: number, i: number, who: Crime | undefined, dig: boolean) {
-    const k = rnd(i * 3.1 + x), l = x - CW, r = x + CW, t = y - CH, f = k > 0.5 ? 1 : -1; d.r(l - 0.07, t - 0.07, CW * 2 + 0.14, CH + 0.07, 0x6f6a58).r(l, t, CW * 2, CH, who === 'quiet' ? 0x2c3036 : 0x34343a); d.r(l, y - 1.1, CW * 2, 1.1, 0x000000, 0.12); for (let v = 0; v < 6; v++) for (let u = 0; u < 3; u++) d.r(l + 0.06 + ((u + (v % 2) * 0.5) * CW * 2) / 3, t + 0.12 + v * 0.36, 0.4, 0.012, 0x000000, 0.18);
+  private cell(d: Draw, x: number, y: number, i: number, pass: number | undefined, dig: boolean) {
+    const k = rnd(i * 3.1 + x), l = x - CW, r = x + CW, t = y - CH, f = k > 0.5 ? 1 : -1; d.r(l - 0.07, t - 0.07, CW * 2 + 0.14, CH + 0.07, 0x6f6a58).r(l, t, CW * 2, CH, pass === 5 ? 0x2c3036 : 0x34343a); d.r(l, y - 1.1, CW * 2, 1.1, 0x000000, 0.12); for (let v = 0; v < 6; v++) for (let u = 0; u < 3; u++) d.r(l + 0.06 + ((u + (v % 2) * 0.5) * CW * 2) / 3, t + 0.12 + v * 0.36, 0.4, 0.012, 0x000000, 0.18);
     d.p([l, y, l + 0.14, y - 0.12, r - 0.14, y - 0.12, r, y], 0x24242a); d.r(l + 0.14, t, 0.015, CH - 0.12, 0x000000, 0.25).r(r - 0.155, t, 0.015, CH - 0.12, 0x000000, 0.25); // the back wall's a bit further off
     { const X = x + f * 0.08, w = 0.42; d.r(X - w / 2 - 0.03, t + 0.13, w + 0.06, 0.38, 0x23232a).r(X - w / 2, t + 0.16, w, 0.32, 0x2a4a86).c(X + w * 0.2, t + 0.25, 0.05, 0xdfe6ff, 0.8); for (let u = 0; u < 4; u++) d.r(X - w / 2 + 0.06 + u * 0.1, t + 0.16, 0.022, 0.32, 0x15151b); }
     // a bunk, and a bucket
-    const bx = f > 0 ? l + 0.12 : r - 1.12; d.r(bx, y - 0.62, 1.0, 0.05, STEEL).r(bx + 0.02, y - 0.6, 0.05, 0.5, STEEL).r(bx + 0.93, y - 0.6, 0.05, 0.5, STEEL).rr(bx + 0.03, y - 0.74, 0.94, 0.13, 0.05, who === 'quiet' ? 0xd9dee6 : [0x6a7690, 0x7a6a5a, 0x5f7a6a][i % 3]).rr(f > 0 ? bx + 0.04 : bx + 0.7, y - 0.82, 0.26, 0.11, 0.05, 0xc9cdd6); if (who !== 'quiet' && k < 0.6) d.p([bx + 0.3, y - 0.74, bx + 0.8, y - 0.74, bx + 0.74, y - 0.42, bx + 0.42, y - 0.5], 0x4d566c);
+    const bx = f > 0 ? l + 0.12 : r - 1.12; d.r(bx, y - 0.62, 1.0, 0.05, STEEL).r(bx + 0.02, y - 0.6, 0.05, 0.5, STEEL).r(bx + 0.93, y - 0.6, 0.05, 0.5, STEEL).rr(bx + 0.03, y - 0.74, 0.94, 0.13, 0.05, pass === 5 ? 0xd9dee6 : [0x6a7690, 0x7a6a5a, 0x5f7a6a][i % 3]).rr(f > 0 ? bx + 0.04 : bx + 0.7, y - 0.82, 0.26, 0.11, 0.05, 0xc9cdd6); if (pass !== 5 && k < 0.6) d.p([bx + 0.3, y - 0.74, bx + 0.8, y - 0.74, bx + 0.74, y - 0.42, bx + 0.42, y - 0.5], 0x4d566c);
     const X = f > 0 ? r - 0.3 : l + 0.3; d.p([X - 0.14, y - 0.4, X + 0.14, y - 0.4, X + 0.1, y - 0.1, X - 0.1, y - 0.1], 0x9aa4b2).e(X, y - 0.4, 0.14, 0.035, INK);
     if (dig) return; const m = Math.floor(k * 97) % 5, u = x - f * 0.36, v = y - 1.42; // something on the wall
-    if (who === 'quiet') { d.r(x - 0.5, y - 1.36, 1, 0.035, 0x8a8f9c); for (let q = 0; q < 7; q++) d.r(x - 0.44 + q * 0.09, y - 1.6 + (q % 3) * 0.02, 0.07, 0.24 - (q % 3) * 0.02, [0x5a2430, 0x24405a, 0x3a3a44][q % 3]); d.p([x + 0.28, y - 1.36, x + 0.3, y - 1.46, x + 0.34, y - 1.5, x + 0.38, y - 1.46, x + 0.4, y - 1.36], CREAM); return; } // it's very tidy
-    if (who === 'stay') { for (let q = 0; q < 38; q++) { const a = l + 0.22 + (q % 13) * 0.1, b = t + 0.72 + Math.floor(q / 13) * 0.2; if (q % 5 === 4) d.l([a - 0.4, b + 0.12, a - 0.02, b + 0.02], 0.014, 0xb9b5a4, 0.8); else d.l([a, b, a, b + 0.13], 0.014, 0xb9b5a4, 0.8); } return; } // it's been a while
+    if (pass === 5) { d.r(x - 0.5, y - 1.36, 1, 0.035, 0x8a8f9c); for (let q = 0; q < 7; q++) d.r(x - 0.44 + q * 0.09, y - 1.6 + (q % 3) * 0.02, 0.07, 0.24 - (q % 3) * 0.02, [0x5a2430, 0x24405a, 0x3a3a44][q % 3]); d.p([x + 0.28, y - 1.36, x + 0.3, y - 1.46, x + 0.34, y - 1.5, x + 0.38, y - 1.46, x + 0.4, y - 1.36], CREAM); return; } // it's very tidy
+    if (pass === 4) { for (let q = 0; q < 38; q++) { const a = l + 0.22 + (q % 13) * 0.1, b = t + 0.72 + Math.floor(q / 13) * 0.2; if (q % 5 === 4) d.l([a - 0.4, b + 0.12, a - 0.02, b + 0.02], 0.014, 0xb9b5a4, 0.8); else d.l([a, b, a, b + 0.13], 0.014, 0xb9b5a4, 0.8); } return; } // it's been a while
     if (m === 0) for (let q = 0; q < 14; q++) { const a = u - 0.2 + (q % 5) * 0.08, b = v - 0.2 + Math.floor(q / 5) * 0.18; if (q % 5 === 4) d.l([a - 0.34, b + 0.11, a - 0.03, b + 0.02], 0.014, 0xb9b5a4, 0.7); else d.l([a, b, a, b + 0.12], 0.014, 0xb9b5a4, 0.7); }
     else if (m === 1) { d.r(u - 0.17, v - 0.24, 0.34, 0.44, 0xd9cda6).p([u - 0.12, v + 0.14, u, v - 0.12, u + 0.13, v + 0.14], 0x4f7a9c).c(u + 0.08, v - 0.13, 0.035, 0xe9c476); } else if (m === 2) { for (const [a, b, c] of [[-0.12, -0.16, 0xc0585a], [0.05, -0.1, 0xd9dee6], [-0.06, 0.06, 0xe9c476]]) d.r(u + a, v + b, 0.14, 0.18, c).r(u + a + 0.02, v + b + 0.02, 0.1, 0.1, 0x2a2434, 0.5); }
     else if (m === 3) { d.r(u - 0.2, v + 0.1, 0.42, 0.03, STEEL).rr(u - 0.14, v - 0.02, 0.09, 0.12, 0.02, 0x4f7a9c).r(u + 0.02, v - 0.07, 0.06, 0.17, 0x9c3140).r(u + 0.09, v - 0.05, 0.05, 0.15, 0x3f7a58); }
@@ -90,9 +90,9 @@ export class Jailhouse {
   draw(w: World, dt: number, t: number, near: (x: number, y: number, m: number) => boolean, reach: (x: number, y: number, dx: number, dy: number) => number, say: (id: number, at: Spot | null) => void) {
     const L = w.lv.nick, n = w.nick; if (!L || !n) return; const F = this.folk.clear(), f = new Draw(this.front.clear()), r = new Draw(this.rig.clear()), b = new Draw(this.beams.clear()), o = new Draw(this.fore.clear()), h = w.hero, out = powerless(w), red = n.st > 0 && n.st < 4, spin = t * 5.2;
     // who's in, and his bars
-    for (const q of n.lags) {
-      const c = L.cells[q.cell], to = q.st === 'in' && !q.done ? 0 : q.crime === 'informing' && q.st === 'in' ? 0 : 1; this.swing[q.cell] += clamp(to - this.swing[q.cell], -dt * 3, dt * 3); const k = soft(this.swing[q.cell]); if (q.st === 'in') say(q.id, { x: c.x, y: c.y - 2.05 }); else say(q.id, null); if (!near(c.x, c.y, 2)) continue;
-      if (q.st === 'in') { const s = this.within(q, c.x, h.x, Math.abs(h.x - c.x) < 3 && Math.abs(h.y - c.y) < 1.5, t), K = lagWear(q.crime); drawFigure(F, c.x + s.x, c.y - 0.08, s.f, s.p, K.skin, S, (d) => dress(F, d, s.p, K, { id: q.id, t, mood: q.crime === 'quiet' ? 'calm' : 'glad', f: s.f, say: s.say })); s.draw?.(new Draw(F), c.x + s.x, c.y - 0.08); }
+    for (const q of w.mob?.lags ?? []) {
+      const c = L.cells[q.cell], who = c?.who; if (!who) continue; const to = q.st === 'in' && !q.done ? 0 : q.crime === 'informing' && q.st === 'in' ? 0 : 1; this.swing[q.cell] += clamp(to - this.swing[q.cell], -dt * 3, dt * 3); const k = soft(this.swing[q.cell]); if (q.st === 'in') say(q.id, { x: c.x, y: c.y - 2.05 }); else say(q.id, null); if (!near(c.x, c.y, 2)) continue;
+      if (q.st === 'in') { const s = this.within(q.id, who.pass, c.x, h.x, Math.abs(h.x - c.x) < 3 && Math.abs(h.y - c.y) < 1.5, t), K = lagWear(q.wear); drawFigure(F, c.x + s.x, c.y - 0.08, s.f, s.p, K.skin, S, (d) => dress(F, d, s.p, K, { id: q.id, t, mood: who.pass === 5 ? 'calm' : 'glad', f: s.f, say: s.say })); s.draw?.(new Draw(F), c.x + s.x, c.y - 0.08); }
       this.bars(f, c.x, c.y, k * 0.8);
     }
     // handles, and the big lever
@@ -100,7 +100,7 @@ export class Jailhouse {
       this.pull[i] = red ? Math.min(1, this.pull[i] + (n.by !== -1 && this.pull[i] > 0 ? dt * 8 : 0)) : Math.max(0, this.pull[i] - dt * 1.2); if (!near(q.x, q.y, 1)) return; const { x, y } = q, k = soft(this.pull[i]), a = lerp(-0.9, 0.95, k), ok = !out && !red && n.cd <= 0; r.rr(x - 0.2, y - 1.62, 0.4, 0.62, 0.05, 0x4a1218).rr(x - 0.17, y - 1.59, 0.34, 0.56, 0.04, RED).rr(x - 0.1, y - 1.47, 0.12, 0.36, 0.03, 0x4a1218); const X = x - 0.04 + Math.cos(a) * 0.2, Y = y - 1.29 + Math.sin(a) * 0.2; r.l([x - 0.04, y - 1.29, X, Y], 0.05, 0xd9dee6).c(X, Y, 0.05, INK).c(x + 0.1, y - 1.5, 0.032, out ? 0x3a1218 : red ? 0xffe2d0 : ok ? GREEN : AMBER);
       r.rr(x - 0.1, y - 2.42, 0.2, 0.07, 0.02, 0x3a4250).rr(x - 0.075, y - 2.58, 0.15, 0.17, 0.05, red ? 0xff5a4a : 0x7a1e26); if (red) this.beacon(b, x, y - 2.5, spin);
     });
-    if (L.panel && near(L.panel.x, L.panel.y, 1)) { const { x, y } = L.panel, k = soft(this.lever = n.riot ? 1 : Math.max(0, this.lever - dt)); r.rr(x - 0.36, y - 1.86, 0.72, 0.98, 0.04, 0x2a3140).rr(x - 0.32, y - 1.82, 0.64, 0.9, 0.03, 0x46505f); L.cells.slice(0, 15).forEach((_, i) => { const q = n.lags.find((p) => p.cell === i); r.c(x - 0.24 + (i % 5) * 0.12, y - 1.73 + Math.floor(i / 5) * 0.1, 0.03, out ? INK : q && q.st === 'in' && !q.done ? RED : q ? GREEN : 0x20262f); }); r.rr(x - 0.035, y - 1.42, 0.07, 0.42, 0.02, INK).l([x, y - 1.21, x, y - 1.36 + k * 0.32], 0.05, 0xd9dee6).rr(x - 0.13, y - 1.42 + k * 0.32, 0.26, 0.08, 0.03, RED); }
+    if (L.panel && near(L.panel.x, L.panel.y, 1)) { const { x, y } = L.panel, k = soft(this.lever = n.riot ? 1 : Math.max(0, this.lever - dt)); r.rr(x - 0.36, y - 1.86, 0.72, 0.98, 0.04, 0x2a3140).rr(x - 0.32, y - 1.82, 0.64, 0.9, 0.03, 0x46505f); L.cells.slice(0, 15).forEach((_, i) => { const q = w.mob?.lags.find((p) => p.cell === i); r.c(x - 0.24 + (i % 5) * 0.12, y - 1.73 + Math.floor(i / 5) * 0.1, 0.03, out ? INK : q && q.st === 'in' && !q.done ? RED : q ? GREEN : 0x20262f); }); r.rr(x - 0.035, y - 1.42, 0.07, 0.42, 0.02, INK).l([x, y - 1.21, x, y - 1.36 + k * 0.32], 0.05, 0xd9dee6).rr(x - 0.13, y - 1.42 + k * 0.32, 0.26, 0.08, 0.03, RED); }
     // bars that come down
     this.jolt = Math.max(0, this.jolt - dt * 4); L.gates.forEach((g, i) => { if (near(g.x, g.y, 2)) this.gate(r, b, g.x, g.y, g.h, n.bent[i], n.down, n.st, n.t, t, i, out); });
     // nets
@@ -113,13 +113,13 @@ export class Jailhouse {
     this.light(w, r, b, near, reach, t, dt);
   }
   /** What he does all day. */
-  private within(q: Lag, x: number, hx: number, by: boolean, t: number): { x: number; f: number; p: Pose; say?: number; draw?: (d: Draw, x: number, y: number) => void } {
-    const s = Math.sin(t * 2 + q.id), f = by ? Math.sign(hx - x) || 1 : rnd(q.id) > 0.5 ? 1 : -1;
-    if (q.crime === 'assault') { if (by) return { x: f * 0.12, f, p: pose({ hip: [-0.02, 0.88], neck: [0.1, 1.42], head: [0.2, 1.6], hr: [0.4, 1.36], hl: [0.3, 1.3], fl: [-0.26, 0], fr: [0.22, 0] }) }; const k = Math.max(0, Math.sin(t * 2.4 + q.id)); return { x: 0, f, p: pose({ hip: [0, 0.5 + k * 0.42], neck: [0.02, 1.02 + k * 0.42], head: [0.05, 1.22 + k * 0.42], hl: [-0.24, 1.94], hr: [0.28, 1.94], fl: [-0.2, 0.2 + k * 0.4], fr: [-0.12, 0.14 + k * 0.4] }), draw: (d, X, y) => { d.r(X - 0.7, y - 2.0, 1.4, 0.05, STEEL); } }; } // pull-ups
-    if (q.crime === 'fraud') return { x: f * 0.2, f, p: by ? pose({ hip: [-0.02, 0.9], neck: [0.06, 1.44], head: [0.13, 1.63], hr: [0.46, 1.16 + s * 0.07], hl: [-0.08, 0.95], fl: [-0.12, 0], fr: [0.2, 0] }) : pose({ hip: [-0.05, 0.9], neck: [-0.05, 1.44], head: [-0.02, 1.64], hr: [0.2, 1.15], hl: [0.22, 1.1], fl: [-0.1, 0], fr: [0.14, 0] }) };
-    if (q.crime === 'escape') { if (by) return { x: -f * 0.3, f, p: pose({ neck: [-0.02, 1.43], head: [-0.02, 1.64 + s * 0.01], hl: [-0.24, 0.92], hr: [-0.2, 0.88], fl: [-0.08, 0], fr: [0.1, 0] }) }; const k = Math.sin(t * 9) * 0.07; return { x: -f * 0.2, f: -f, p: pose({ hip: [-0.12, 0.45], neck: [0.12, 0.9], head: [0.24, 1.05], hr: [0.5 + k, 0.5 + k], hl: [0.36, 0.62], fl: [-0.34, 0], fr: [0.2, 0] }), draw: (d, X, y) => { const Y = y - 0.5 - k, Z = X - f * (0.56 + k); d.l([Z, Y, Z - f * 0.14, Y + 0.05], 0.03, 0xd9e2f0).c(Z - f * 0.18, Y + 0.06, 0.04, 0xd9e2f0); } }; }
-    if (q.crime === 'informing') return { x: f * 0.3, f, p: pose({ hip: [-0.06, 0.86], neck: [0.12, 1.34], head: [0.27, 1.49 + (by ? s * 0.02 : 0)], hr: [0.4, 1.46], hl: [0.34, 1.08], fl: [-0.2, 0], fr: [0.16, 0] }) };
-    if (q.crime === 'stay') { const T = Math.sin(t * 5) * 0.03; return { x: -0.12, f: 1, p: pose({ hip: [-0.12, 0.8], neck: [-0.06, 1.32], head: [0.02, 1.5], hr: [0.24, 1.1 + T], hl: [0.2, 1.08 - T], fl: [0.24, 0.18], fr: [0.34, 0.16] }), draw: (d, X, y) => { d.l([X + 0.18, y - 1.02 - T, X + 0.44, y - 1.2], 0.018, 0xd9dee6).l([X + 0.2, y - 1.12 + T, X + 0.46, y - 1.0], 0.018, 0xd9dee6).p([X + 0.16, y - 1.02, X + 0.36, y - 1.02, X + 0.4, y - 0.52, X + 0.2, y - 0.5], 0x9c3f6a).r(X + 0.18, y - 0.86, 0.2, 0.06, 0xf1ead9).r(X + 0.19, y - 0.7, 0.2, 0.06, 0xf1ead9); } }; } // knitting
+  private within(id: number, pass: number, x: number, hx: number, by: boolean, t: number): { x: number; f: number; p: Pose; say?: number; draw?: (d: Draw, x: number, y: number) => void } {
+    const s = Math.sin(t * 2 + id), f = by ? Math.sign(hx - x) || 1 : rnd(id) > 0.5 ? 1 : -1;
+    if (pass === 0) { if (by) return { x: f * 0.12, f, p: pose({ hip: [-0.02, 0.88], neck: [0.1, 1.42], head: [0.2, 1.6], hr: [0.4, 1.36], hl: [0.3, 1.3], fl: [-0.26, 0], fr: [0.22, 0] }) }; const k = Math.max(0, Math.sin(t * 2.4 + id)); return { x: 0, f, p: pose({ hip: [0, 0.5 + k * 0.42], neck: [0.02, 1.02 + k * 0.42], head: [0.05, 1.22 + k * 0.42], hl: [-0.24, 1.94], hr: [0.28, 1.94], fl: [-0.2, 0.2 + k * 0.4], fr: [-0.12, 0.14 + k * 0.4] }), draw: (d, X, y) => { d.r(X - 0.7, y - 2.0, 1.4, 0.05, STEEL); } }; } // pull-ups
+    if (pass === 1) return { x: f * 0.2, f, p: by ? pose({ hip: [-0.02, 0.9], neck: [0.06, 1.44], head: [0.13, 1.63], hr: [0.46, 1.16 + s * 0.07], hl: [-0.08, 0.95], fl: [-0.12, 0], fr: [0.2, 0] }) : pose({ hip: [-0.05, 0.9], neck: [-0.05, 1.44], head: [-0.02, 1.64], hr: [0.2, 1.15], hl: [0.22, 1.1], fl: [-0.1, 0], fr: [0.14, 0] }) };
+    if (pass === 2) { if (by) return { x: -f * 0.3, f, p: pose({ neck: [-0.02, 1.43], head: [-0.02, 1.64 + s * 0.01], hl: [-0.24, 0.92], hr: [-0.2, 0.88], fl: [-0.08, 0], fr: [0.1, 0] }) }; const k = Math.sin(t * 9) * 0.07; return { x: -f * 0.2, f: -f, p: pose({ hip: [-0.12, 0.45], neck: [0.12, 0.9], head: [0.24, 1.05], hr: [0.5 + k, 0.5 + k], hl: [0.36, 0.62], fl: [-0.34, 0], fr: [0.2, 0] }), draw: (d, X, y) => { const Y = y - 0.5 - k, Z = X - f * (0.56 + k); d.l([Z, Y, Z - f * 0.14, Y + 0.05], 0.03, 0xd9e2f0).c(Z - f * 0.18, Y + 0.06, 0.04, 0xd9e2f0); } }; }
+    if (pass === 3) return { x: f * 0.3, f, p: pose({ hip: [-0.06, 0.86], neck: [0.12, 1.34], head: [0.27, 1.49 + (by ? s * 0.02 : 0)], hr: [0.4, 1.46], hl: [0.34, 1.08], fl: [-0.2, 0], fr: [0.16, 0] }) };
+    if (pass === 4) { const T = Math.sin(t * 5) * 0.03; return { x: -0.12, f: 1, p: pose({ hip: [-0.12, 0.8], neck: [-0.06, 1.32], head: [0.02, 1.5], hr: [0.24, 1.1 + T], hl: [0.2, 1.08 - T], fl: [0.24, 0.18], fr: [0.34, 0.16] }), draw: (d, X, y) => { d.l([X + 0.18, y - 1.02 - T, X + 0.44, y - 1.2], 0.018, 0xd9dee6).l([X + 0.2, y - 1.12 + T, X + 0.46, y - 1.0], 0.018, 0xd9dee6).p([X + 0.16, y - 1.02, X + 0.36, y - 1.02, X + 0.4, y - 0.52, X + 0.2, y - 0.5], 0x9c3f6a).r(X + 0.18, y - 0.86, 0.2, 0.06, 0xf1ead9).r(X + 0.19, y - 0.7, 0.2, 0.06, 0xf1ead9); } }; } // knitting
     return { x: 0, f: Math.sign(hx - x) || 1, p: pose({ hip: [0, 0.94], neck: [0.0, 1.48], head: [0.02, 1.68], hl: [-0.17, 0.86], hr: [-0.13, 0.84], fl: [-0.07, 0], fr: [0.08, 0] }) };
   }
   private gate(d: Draw, b: Draw, x: number, y: number, h: number, bent: boolean, down: number, st: number, age: number, t: number, i: number, out: boolean) {
@@ -151,11 +151,25 @@ export class Jailhouse {
     b.p(edge(H1), C, 0.17 * A); b.p(edge(H1 * 0.62), C, 0.12 * A); b.c(...(P(0.3, 0) as [number, number]), 0.5, C, 0.3 * A); const R = Math.min(1, reach(a.x, a.y, dx * REACH, dy * REACH)) * REACH; if (R < REACH - 0.5) b.e(a.x + dx * R, a.y + dy * R, Math.min(1.6, R * 0.13 / Math.max(0.35, dy)), 0.13, C, 0.35 * A);
   }
 }
-/** On his feet, and what he's in for. `hit`: his arm's still out. */
+/** How far down the hole he is, in metres. */
+export const sunk = (q: Lag | undefined): number => { if (!q || (q.st !== 'up' && q.st !== 'down')) return 0; const k = clamp(q.st === 'up' ? q.t / RISE : 1 - q.t / (RISE * 0.72), 0, 1); return k < 0.16 ? 1.9 : k < 0.36 ? lerp(1.9, 1.12, soft((k - 0.16) / 0.2)) : k < 0.84 ? lerp(1.12, 0, soft((k - 0.36) / 0.48)) : 0; };
+/** Up on his hands, then a knee, then his feet. */
+function hauling(at: number): Pose {
+  const rim = at + 0.02; if (at > 1) return pose({ hip: [0, 0.92], neck: [0.02, 1.44], head: [0.05, 1.63], hr: [0.38, rim], hl: [-0.36, rim], fl: [-0.1, 0.1], fr: [0.12, 0] }); if (at > 0.45) return pose({ hip: [-0.02, 0.92], neck: [0.12, 1.42], head: [0.2, 1.6], hr: [0.36, rim], hl: [-0.3, rim], fl: [-0.1, 0], fr: [0.3, 0.45] });
+  return pose({ hip: [-0.05, 0.72 + (0.45 - at) * 0.4], neck: [0.12, 1.2 + (0.45 - at) * 0.5], head: [0.2, 1.4 + (0.45 - at) * 0.5], hr: [0.3, Math.max(rim, 0.55)], hl: [-0.22, 0.75], fl: [-0.16, 0], fr: [0.26, at] });
+}
+/** A bit of the floor that opens. */
+export function trapdoor(g: Graphics, q: Lag, f: number) {
+  if (!q.from || !['up', 'out', 'down'].includes(q.st)) return; const { x, y } = q.from, k = q.st === 'up' ? (q.t < 0 ? 0 : q.t < 0.11 ? soft(q.t / 0.11) : 1 - Math.sin(Math.min(1, (q.t - 0.11) / 0.25) * Math.PI) * 0.1) : q.st === 'out' ? 1 - soft((q.t - 0.15) / 0.22) : q.t < 0.12 ? soft(q.t / 0.12) : 1 - soft((q.t - RISE * 0.78) / 0.16), d = new Draw(g), a = k * 1.95, s = f || 1, X = x + s * 0.47, ux = -s * Math.cos(a), uy = -Math.sin(a), L = 0.94, W = 0.055, nx = -uy * s, ny = ux * s;
+  if (k > 0.03) d.p([x - 0.47, y, x + 0.47, y, x + 0.4, y + 0.045, x - 0.4, y + 0.045], INK); d.r(x - 0.52, y - 0.012, 0.06, 0.05, 0x46505f).r(x + 0.46, y - 0.012, 0.06, 0.05, 0x46505f);
+  d.p([X, y, X + ux * L, y + uy * L, X + ux * L - nx * W, y + uy * L - ny * W, X - nx * W, y - ny * W], 0x8a5634).p([X, y, X + ux * L, y + uy * L, X + ux * L - nx * 0.018, y + uy * L - ny * 0.018, X - nx * 0.018, y - ny * 0.018], 0x5a3420); for (const v of [0.3, 0.62]) d.l([X + ux * L * v, y + uy * L * v, X + ux * L * v - nx * W, y + uy * L * v - ny * W], 0.014, 0x5a3420); d.c(X + ux * L * 0.88 - nx * (W + 0.02), y + uy * L * 0.88 - ny * (W + 0.02), 0.03, SHINE).c(X, y - 0.02, 0.035, 0x46505f);
+}
+/** On his feet, and what he turned out to be. `hit`: his arm's still out. */
 export function lagPose(w: World, g: Guard, q: Lag, ph: number, v: number, hit: number, t: number, still: () => Pose): Pose {
+  if (q.st === 'up' || q.st === 'down') return hauling(sunk(q));
   if (q.wind > 0 || hit > 0) return cuffPose(hit > 0 ? 1 + (0.26 - hit) / 0.2 : clamp(1 - q.wind / 0.35, 0, 1) * 0.74); const go = Math.abs(g.vx) > 0.3;
   if (q.crime === 'quiet') { const p = go ? walkPose(ph, pace(v)) : pose({ neck: [0.01, 1.47], head: [0.03, 1.67], fl: [-0.07, 0], fr: [0.08, 0] }); p.hl = [-0.17, 0.88]; p.hr = [-0.13, 0.85]; return p; }
-  if (w.nick!.con?.lag === g.id) { const a = Math.sin(t * 3.4), b = Math.sin(t * 2.1 + 1); return pose({ hip: [0, 0.91], neck: [0.06, 1.43], head: [0.12 + b * 0.02, 1.62], hr: [0.46 + a * 0.06, 1.2 + a * 0.12], hl: [0.32 - b * 0.07, 1.06 + b * 0.1], fl: [-0.14, 0], fr: [0.2, 0] }); }
+  if (w.mob!.con?.lag === g.id) { const a = Math.sin(t * 3.4), b = Math.sin(t * 2.1 + 1); return pose({ hip: [0, 0.91], neck: [0.06, 1.43], head: [0.12 + b * 0.02, 1.62], hr: [0.46 + a * 0.06, 1.2 + a * 0.12], hl: [0.32 - b * 0.07, 1.06 + b * 0.1], fl: [-0.14, 0], fr: [0.2, 0] }); }
   const p = go ? walkPose(ph, pace(v)) : still(); if (q.crime === 'assault' && !go) { p.hr = [0.34, 1.2]; p.hl = [0.26, 1.24]; } if (q.crime === 'informing') { p.head = [p.head[0] + 0.05, p.head[1] - 0.05]; p.neck = [p.neck[0] + 0.03, p.neck[1] - 0.04]; } return p;
 }
 /** On hands and knees, or getting up or down a hole. */

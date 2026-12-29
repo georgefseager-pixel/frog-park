@@ -349,6 +349,8 @@ export class Sound {
       case 'puffed': this.n(0.3, 'bandpass', 1100, 340, 0.3, 1.2); break;
       case 'gripped': this.n(0.05, 'lowpass', 1500, 380, 0.5); for (const t of [0.09, 0.2]) this.o('sawtooth', 150, 172, 0.08, 0.05, t); break;
       case 'dropped': this.n(0.1, 'lowpass', 800, 140, 0.55); this.o('sine', 110, 48, 0.15, 0.4); break;
+      case 'mate': this.o('sine', 1500, 2500, 0.16, 0.2); this.o('sine', 2500, 1700, 0.2, 0.2, 0.17); this.n(0.34, 'highpass', 3200, 3600, 0.05); break;
+      case 'hatched': this.n(0.12, 'bandpass', 700, 1300, 0.3, 4); this.n(0.08, 'lowpass', 900, 160, 0.6, 1, 0.1); this.o('triangle', 150, 70, 0.1, 0.25, 0.1); break;
       case 'ape': this.n(0.06, 'bandpass', 700, 420, 0.3, 3); for (let i = 0; i < 4; i++) this.o('triangle', 700 + (i % 2) * 240, 980 + (i % 2) * 220, 0.055, 0.18, 0.04 + i * 0.075); break;
       case 'aped': this.n(0.08, 'lowpass', 900, 260, 0.45); for (let i = 0; i < 7; i++) this.o('triangle', 820 + (i % 2) * 300, 1180 + (i % 2) * 240, 0.05, 0.2, 0.05 + i * 0.062); break;
       case 'swat': this.n(0.05, 'bandpass', 1500, 600, 0.5); for (let i = 0; i < 3; i++) this.o('triangle', 1100 + i * 160, 1500 + i * 160, 0.05, 0.16, 0.1 + i * 0.06); break;
