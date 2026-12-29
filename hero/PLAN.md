@@ -969,6 +969,8 @@ A sixth place that isn't an ordinary building (`src/sim/playhouse.ts` builds it,
 - Orange figures at the top once they’re here. Their own headlines and obituaries. *Hit squad* in Practice.
 - **Gang leaders.** Twelve different people to look at, all in white, and the women are women: The Accountant, Mother Quill, Lady Wick, The Upholsterer and Aunt Agatha. Hints say “her” for them, and for Doctor Again, Switch and Hush.
 - Writing on a car now reads the right way round when it’s driving left (the police car’s didn’t).
+- Something that knocked you off your feet in the middle of a punch, or while you were tying or untying somebody, left you still doing it to nobody, and could stop the game dead. `letGo` in `src/sim/sim.ts` now ends whatever your hands were doing.
+- Somebody searching for you who ends up right up against you now sees you. Before, he could stand on your toes and look over your head.
 - Checked by `test/hit.test.ts`, `test/foes.test.ts` and `test/week.test.ts`.
 
 **Added in 0.48.0: prisoners who could be anybody, men who tidy up, and an old cellmate**
