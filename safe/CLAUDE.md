@@ -51,6 +51,7 @@ node tools/story.mjs <folder> 390x664 call1 back1   # plays the first day with r
 node tools/words.mjs                # every line in the story typed out at five sizes: does a word ever change lines? And does the sound start, play on silent, and come back if the phone cuts it off?
 node tools/stand.mjs <folder> 390x664 2 rosie 0.5     # the last stand, a picture every half second of turn 2
 node tools/tales.mjs <folder> 390x664 arrive        # (or back:shark, Doug being found, or office:shark, his first talk in your office, or nest-before-first-0, moth-after-won-1-dead: a boss's scenes) pictures of every line of a scene, checking the words fit
+node tools/menus.mjs <folder> 390x664           # every page off the title: Options, Files, the squad's files, Grub
 node tools/spoils.mjs <folder> 390x664 win      # the EXP screen at the end of a run, straight to it. Also nest, early, two, big, old
 node tools/loop.mjs <folder> 390x664 small          # losing, Grub growing, going back. `big`: taking back turns too
 node tools/listen.mjs <folder>         # records what the page really plays: title, fight, effects, changing from one tune to another. Measure the wavs with tools/sound/ears.py
@@ -61,6 +62,8 @@ node tools/radio.mjs <folder> 390x664   # people talking in the real page: do th
 bash tools/deploy.sh "what changed"     # builds with the next number and pushes to gh-pages
 ```
 Don't have more than about eight browser pages open at once, over all the checks together: past that they get killed for lack of memory, and what looks like a broken check is only that.
+
+**How every screen looks.** George asked for stylish and uncluttered, on all of it. Ink black, one bold colour a screen (`--k`), everything on a slant, stencil lettering for headings, no outlines, no rounded corners, as few words as will do, and one big thing to press. `poster()` in `ui/screens.js` is the title and the pause menu: somebody from the squad down one side and a short list of words. `bar()` in `ui/nights.js` is the slanted strip across the top of every other screen, and `lineup()` is people cut into strips. A slanted button is drawn on its `::before` and coloured with `--bg`, never `background`, or it comes out as a rectangle, or in the same colour as what's behind it. Anything that slides in from off the page goes inside something with `overflow:hidden`, or the page counts as a long one while it moves.
 
 The story's class names are kept away from the fight's, because the style sheet is shared: check for a clash before using a short one, and remember the body itself is called `done`, `attract` or `fight`. It has gone wrong before: the turn banner was called `go`, like a button, so its words went black on black, and being hurt was called `flash`, like the story's, so it went white. `tools/radio.mjs` checks both now. The checks that start at New run use `tools/told.mjs` to say the story has been seen, and its `siren(p)` to get through the House.
 
