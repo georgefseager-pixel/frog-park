@@ -43,7 +43,7 @@ export const LAST = {
   // shots with nobody else's head right in front of the camera come first
   room(list, star) { const o = [...this.actors.values()].filter(q => q.on && !star.includes(q) && q.state === 'ok'), bad = s => o.some(q => Math.hypot(q.x - s.at[0], q.z - s.at[2]) < 1.7 && s.at[1] < 2.2); return list.filter(s => !bad(s)).concat(list.filter(bad)); },
   // somebody knocked off the roof
-  async on_shove(e) { const a = this.of(e.id), x = a.x, z = a.z, y = a.y, Y = this.floor(e.x, e.z); a.aimAt(e.x + 0.5, e.z + 0.5); this.snd.leap(); await this.tween(0.4, k => { a.x = x + (e.x + 0.5 - x) * k; a.z = z + (e.z + 0.5 - z) * k; a.y = y + (Y - y) * k; a.lift = Math.sin(k * Math.PI) * 0.6; }); a.lift = 0; a.rest(); },
+  async on_jumpoff(e) { const a = this.of(e.id), x = a.x, z = a.z, y = a.y, Y = this.floor(e.x, e.z); a.aimAt(e.x + 0.5, e.z + 0.5); this.snd.leap(); await this.tween(0.4, k => { a.x = x + (e.x + 0.5 - x) * k; a.z = z + (e.z + 0.5 - z) * k; a.y = y + (Y - y) * k; a.lift = Math.sin(k * Math.PI) * 0.6; }); a.lift = 0; a.rest(); },
   crush(n) { const m = this.city.props[n]; if (!m) return; m.scale.y = 0.44; m.rotation.z = 0.05; m.rotation.x = -0.03; for (const s of this.city.signs || []) { s.position.y *= 0.5; s.scale.y = 0.5; } const p = [m.position.x, 0.7, m.position.z]; this.fx.rubble(p, 2, 3, ['#2a3147', '#3b4562', '#7fc4e8', '#ffb02e']); this.fx.boom([p[0], 0.4, p[2]], 1.6); this.snd.crash(); this.smoke = { p, t: 0 }; },
   // people shouting. What they're shouting about gets a moment to itself first, with nothing in front of it. Then one at a time along the bottom, long enough to read, and a breath between each. A tap moves on to the next
   async on_cry(e, ev, k) {

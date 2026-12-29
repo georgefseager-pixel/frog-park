@@ -37,7 +37,7 @@ const PARTS = [
   },
   function second(F) {
     for (const u of F.up) u.mod = { ...u.mod, move: 0 };     const all = F.up.every(u => F.inZone(u)), d = beast(F), n = van(F), p = F.level.props[n]; cry(F, all ? ['doctor', "That's everybody! Go! GO!"] : ['doctor', "Run! It's right behind you, RUN!"]); F.ev.push({ t: 'rise', id: d.id }); line(F, 'ghost', "Where'd it go? Where did it GO?"); cry(F, ['alien', 'Above us.']);
-    for (const u of F.up) if (F.field.propAt(u.x, u.z) === n) { const q = F.free(p.x - 2, u.z); if (q) { u.x = q[0]; u.z = q[1]; F.ev.push({ t: 'shove', id: u.id, x: u.x, z: u.z }); } }   // nobody is still on the roof
+    for (const u of F.up) if (F.field.propAt(u.x, u.z) === n) { const q = F.free(p.x - 2, u.z); if (q) { u.x = q[0]; u.z = q[1]; F.ev.push({ t: 'jumpoff', id: u.id, x: u.x, z: u.z }); } }   // nobody is still on the roof
     d.x = p.x; d.z = p.z + 1; F.s.wreck = true; F.ev.push({ t: 'land', id: d.id, x: d.x, z: d.z, van: n }); see(F); cry(F, ['lizard', 'The van! It got the VAN!']);
     const a = kin(F, 'alien'), w = kin(F, 'wasp'); if (a) { swoop(F, a); slay(F, a); cry(F, ['ghost', 'ROBIN!'], ['frog', "Shoot it! For God's sake, SHOOT IT!"]); }
     if (w) { cry(F, ['wasp', 'You give them BACK!']); rush(F, w, d); if (away(w, d.x, d.z) > 3) swoop(F, w); slay(F, w); cry(F, ['rabbit', 'BEATRIX!'], ['lizard', 'She never shouts. She NEVER shouts!'], ['doctor', "I can't get to them! I can't get to ANY of them!"]); }

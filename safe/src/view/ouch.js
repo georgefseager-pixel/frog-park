@@ -43,15 +43,15 @@ export const OUCH = {
   // do these one after another, unless something more important happens to them. rest() leaves them alone until it's over
   async act(a, steps, quick = 1) {
     const n = a.acting = a.acts = (a.acts || 0) + 1, r = a.rig, twin = r.d.twin; for (const [secs, pose, o = {}] of steps) { if (a.acting !== n || this.stop) return false; r.speed = (o.speed || 12) * (0.6 + 0.4 * quick); r.freeL = !!o.hand && !twin; r.free = !!o.free; r.set(pose); o.now?.(); await this.tween(secs / quick, o.each && (q => { if (a.acting === n) o.each(q, r); })); }
-    if (a.acting !== n || this.stop) return false; this.over(a, 7); return true;
+    if (a.acting !== n || this.stop) return false; this.recover(a, 7); return true;
   },
-  over(a, speed) { a.acting = 0; if (a.state !== 'ok') return; a.rest(); if (speed) a.rig.speed = speed; },
+  recover(a, speed) { a.acting = 0; if (a.state !== 'ok') return; a.rest(); if (speed) a.rig.speed = speed; },
   // which way that was, for them: l to their left, f forwards
   shoved(a, legs) { const [x, z] = a.push || [0, 0], d = Math.hypot(x, z), s = Math.sin(a.a), c = Math.cos(a.a), l = d ? (x * c - z * s) / d : rnd(0.4), f = d ? (x * s + z * c) / d : -0.9; return { l, f, s: Math.abs(l) > 0.45 ? Math.sign(l) : Math.random() < 0.5 ? 1 : -1, legs }; },
   // is there room to be knocked that way?
-  room(a, far) { const [x, z] = a.push || [0, 0], p = [a.x, a.y + 0.75, a.z]; return !(x || z) || this.lens.clear(p, [p[0] + x * far, p[1], p[2] + z * far], 0.12); },
+  space(a, far) { const [x, z] = a.push || [0, 0], p = [a.x, a.y + 0.75, a.z]; return !(x || z) || this.lens.clear(p, [p[0] + x * far, p[1], p[2] + z * far], 0.12); },
   takes(a, e) {
-    const by = a.by || {}, low = e.hp <= a.max / 3, hard = e.crit || e.dmg >= 4 || (by.blast && e.dmg > 1); if (hard && a.y < 0.25 && !a.web && !a.wall) return 'floor'; if (low && !a.wall) return 'knee'; if (!this.room(a, 0.55)) return a.low ? 'rock' : 'slam'; if (a.low) return 'rock'; if (a.wall) return hard ? 'stagger' : by.dust ? 'choke' : 'flinch'; if (hard) return 'stagger'; if (by.dust && Math.random() < 0.75) return 'choke'; if (by.leg) return 'leg'; return e.dmg > 2 || (e.dmg > 1 && Math.random() < 0.4) ? 'stagger' : 'flinch';
+    const by = a.by || {}, low = e.hp <= a.max / 3, hard = e.crit || e.dmg >= 4 || (by.blast && e.dmg > 1); if (hard && a.y < 0.25 && !a.web && !a.wall) return 'floor'; if (low && !a.wall) return 'knee'; if (!this.space(a, 0.55)) return a.low ? 'rock' : 'slam'; if (a.low) return 'rock'; if (a.wall) return hard ? 'stagger' : by.dust ? 'choke' : 'flinch'; if (hard) return 'stagger'; if (by.dust && Math.random() < 0.75) return 'choke'; if (by.leg) return 'leg'; return e.dmg > 2 || (e.dmg > 1 && Math.random() < 0.4) ? 'stagger' : 'flinch';
   },
   // The camera on whoever's about to be hurt: the first time each of them is in a turn, and any time it matters. from: who's doing it
   peek(t, ev, k, from) {
