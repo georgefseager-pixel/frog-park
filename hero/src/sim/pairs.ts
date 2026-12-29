@@ -1,5 +1,6 @@
 import { nightfall, armed, blow, breakPane, clean, clear, clearShot, cutFloor, disarm, down, fair, floored, footing, free, fx, goTo, gripped, halt, has, kill, knockOut, latch, launch, lightAt, meltdown, more, move, noise, odd, offFlight, openDoor, pierce, prey, ram, reach, roomAt, say, sleep, stick, stun, surprise, swarm, toAir, under, upright, using, willing, type Guard, type Hero, type Shot, type World } from './sim';
 import { hoisted } from './show';
+import { tunnelled } from './nick';
 import { nookOf, roomy } from './famous';
 import { goat, loose as atLarge } from './goat';
 import { away } from './stow';
@@ -51,7 +52,7 @@ export function towed(w: World) {
   const h = w.hero; h.h = 1.1; h.vx = h.vy = 0; h.pipe = -1; h.peak = h.y;
   if (h.tow === 1) { const q = w.x.ride; if (!q || !put(w, q.x - q.ux * 0.9, q.y - q.uy * 0.9 + 0.55)) return drop(h, q ? q.ux * 6 : 0, -2); h.f = Math.sign(q.ux) || h.f; }
   else if (h.tow === 2) { const b = w.ball; h.inv = Math.max(h.inv, 0.5); if (!b || b.ph !== 1 || !put(w, b.x - b.d * 1.3, b.y - 0.4)) return drop(h, b ? b.d * 4 : 0, -3); h.f = b.d; }
-  else if (h.tow === 5) return dash(w); else if (h.tow === 6) return hoisted(w);
+  else if (h.tow === 5) return dash(w); else if (h.tow === 6) return hoisted(w); else if (h.tow === 7) return tunnelled(w);
   else if (h.tow === 3) { const q = w.hole; h.inv = Math.max(h.inv, 0.3); if (!q) { put(w, h.x, h.y); return drop(h, 0, 0); } h.x = q.x; h.y = q.y + 0.55; }
   else {
     const q = w.x.yoyo; if (!q || h.t > 1.4) { w.x.yoyo = null; return drop(h, 0, 0); } const dx = q.x - h.x, dy = q.y - h.y, d = Math.hypot(dx, dy), s = P.reel * DT;

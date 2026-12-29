@@ -1,3 +1,4 @@
+import { slits } from './nick';
 import { H, type Level, type Rect, type Solid } from './level';
 import { clamp, segBox } from './geom';
 import { alarm } from './police';
@@ -65,7 +66,7 @@ export function open(w: World, i: number) { const s = w.show, q = w.lv.show?.tra
 /** Whatever's holding it up isn't. */
 export function drop(w: World, i: number) { const s = w.show, q = w.lv.show?.flies[i]; if (!s || !q || s.flies[i].st) return; s.flies = s.flies.map((o, k) => (k === i ? { ...o, st: 1, v: 0 } : o)); fx(w, 'loosed', q.x, q.y - q.h, i); }
 /** A bullet, a blade or a beam from here to there. */
-export function severs(w: World, x: number, y: number, x2: number, y2: number) { const q = w.lv.show; if (q && w.show) q.flies.forEach((f, i) => { if (!w.show!.flies[i].st && lines(w, i).some((r) => segBox(x, y, x2 - x, y2 - y, r) <= 1)) drop(w, i); }); }
+export function severs(w: World, x: number, y: number, x2: number, y2: number) { if (w.nick) slits(w, x, y, x2, y2); const q = w.lv.show; if (q && w.show) q.flies.forEach((f, i) => { if (!w.show!.flies[i].st && lines(w, i).some((r) => segBox(x, y, x2 - x, y2 - y, r) <= 1)) drop(w, i); }); }
 /** Where its rope runs: down to where it's tied, and down to what's on the end of it. */
 export const lines = (w: World, i: number): Rect[] => { const q = w.lv.show!, f = q.flies[i]; return [{ x0: f.rope - 0.05, x1: f.rope + 0.05, y0: f.top, y1: q.rail.y - 0.8 }, { x0: f.x - 0.05, x1: f.x + 0.05, y0: f.top, y1: f.y - f.h }]; };
 const over = (w: World, i: number, b: At) => { const f = w.lv.show!.flies[i]; return Math.abs(b.x - f.x) < f.w / 2 && Math.abs(b.y - f.floor) < 0.4; };

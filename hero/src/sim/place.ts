@@ -1,4 +1,5 @@
 import { getUp } from './chair';
+import { strung } from './nick';
 import { alt, crown, cruising, flies, springy, WARY } from './aloft';
 import { theirs } from './pens';
 import { isDying } from './mend';
@@ -248,7 +249,7 @@ export function floats(w: World, g: Guard): boolean {
 /** Everyone standing in, on or right beside the water, if that's where you let it off. */
 export function soaked(w: World): Guard[] { const h = w.hero, l = w.lv.out?.water, sea = w.lv.out?.sea; if (!l || sea === undefined) return []; const by = (x: number, y: number) => y > sea - 1.6 && l.some((q) => q.y0 === sea && x > q.x0 - 1.6 && x < q.x1 + 1.6); return by(h.x, h.y) ? w.guards.filter((g) => fair(w, g) && by(g.x, g.y)) : []; }
 // ---------------------------------------------------------------- the fair
-export const bouncy = (w: World, x: number, y: number) => springy(w.lv, x, y) || !!w.lv.out?.bounce?.some((q) => x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 + 0.1);
+export const bouncy = (w: World, x: number, y: number) => springy(w.lv, x, y) || (!!w.nick && strung(w, x, y)) || !!w.lv.out?.bounce?.some((q) => x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 + 0.1);
 const TURN = 46;
 export function cars(lv: Level, spin: number): Solid[] { const q = lv.out?.wheel; return !q ? [] : Array.from({ length: q.n }, (_, i) => { const a = spin + (i / q.n) * Math.PI * 2, x = q.x + Math.cos(a) * q.r, y = q.y + Math.sin(a) * q.r; return { k: 'car' as const, x0: x - 1.05, x1: x + 1.05, y0: y, y1: y + 0.28 }; }); }
 // ---------------------------------------------------------------- all of it, once a tick
