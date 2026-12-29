@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mercer, F } from '../src/sim/level';
-import { canLeap, cloneWorld, down, forecast, leapVel, newWorld, sees, step, targets, type Cmd, type World } from '../src/sim/sim';
+import { canLeap, cloneWorld, down, forecast, leapVel, letGo, newWorld, sees, step, targets, type Cmd, type World } from '../src/sim/sim';
 import { load, quantise, Recorder } from '../src/sim/replay';
 
 const N: Cmd = { mx: 0, my: 0 };
@@ -90,3 +90,4 @@ it('replays play back identically', () => {
   const w2 = fresh(); for (const c of load(r.save()).cmds) step(w2, c); expect(w2.hero).toEqual(w.hero); expect(w2.guards).toEqual(w.guards); expect(r.save().length).toBeLessThan(12000);
 });
 it('copying the world leaves the original alone', () => { const w = fresh(), c = cloneWorld(w); run(c, 3, { mx: 1, my: 0 }); expect(w.tick).toBe(0); expect(w.hero.x).toBe(-10); expect(sees(w, w.guards[0])).toBe(0); });
+it.each(['strike', 'tie', 'untie', 'work', 'pin', 'choke'] as const)('knocked off your feet in the middle of %s, you stop', (st) => { const w = fresh(); Object.assign(w.hero, { st, g: 0, push: 1, t: 0 }); letGo(w); run(w, 1); expect(w.hero.g).toBe(-1); expect(w.hero.st).toBe('ground'); });

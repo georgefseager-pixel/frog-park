@@ -36,7 +36,7 @@ export function alarm(w: World, r: number, what: string) {
   else { c.eta = T.police * (w.titles.includes('badge') ? 0.5 : 1) * (w.titles.includes('outlaw') ? 2 : 1); fx(w, 'called', w.hero.x, w.hero.y, c.eta); }
 }
 /** Out in the open, on whatever you're on, or as near as they can get. */
-const joined = (w: World, a: number, b: number) => a === b || !!route(w, a, b);
+export const joined = (w: World, a: number, b: number) => a === b || !!route(w, a, b);
 function aboard(w: World, px: number): [number, number] {
   const h = w.hero, S = w.lv.spans, to = spanOf(w, h.x, h.y); let best: [number, number] = [px, 0], bd = 1e9; S.forEach((s, i) => { if (s.x1 - s.x0 < 2.4) return; const near = clamp(h.x, s.x0 + 1, s.x1 - 1); for (const x of [near, near + 1.8, near - 1.8, near + 4, near - 4]) { if (x < s.x0 + 0.9 || x > s.x1 - 0.9 || !clear(w, x, s.y - 0.3, x, s.y - 14) || !free(w, x, s.y - 0.02, 1.8)) continue; const d = Math.abs(x - h.x) + (joined(w, i, to) ? 0 : 12) + Math.abs(s.y - h.y) * 0.3; if (d < bd) { bd = d; best = [x, s.y]; } } }); return best;
 }

@@ -30,9 +30,9 @@ describe('a hit squad', () => {
     for (const c of ['train-i4p-2', 'road-l5-4', 'mech-m2b-3', 'blimp-190-2']) { const q = empty(c, 'major'); loud(q); expect(q.hit!.air, c).toBe(true); }
   });
   it.each(ALL_FOES)('%s sends their own', (by) => {
-    const w = empty(ROAD, by, 10); loud(w); const seen: number[] = []; go(w, 20, (q) => { const n = squad(q).filter((g) => g.st !== 'away').length; if (n !== seen[seen.length - 1]) seen.push(n); });
+    const w = empty(ROAD, by, 10); loud(w); const seen: number[] = []; let lines = 0; go(w, 20, (q) => { for (const e of q.ev) if (e.k === 'say' && sent(q, q.guards[e.g])) lines++; const n = squad(q).filter((g) => g.st !== 'away').length; if (n !== seen[seen.length - 1]) seen.push(n); });
     const n = SQUADS[by].kinds.length; expect(seen).toEqual(Array.from({ length: n + 1 }, (_, i) => i)); expect(squad(w).map((g) => g.kind)).toEqual(SQUADS[by].kinds); expect(n).toBeGreaterThan(2); expect(whose(by)).toMatch(/^[A-Z].*\u2019s?$/);
-    if (by === 'hush') expect(squad(w).every((g) => !g.say)).toBe(true);
+    if (by === 'hush') expect(lines).toBe(0); else expect(lines).toBeGreaterThan(0);
   });
   it('splits up, and looks everywhere', () => {
     const w = empty(ROAD, 'overtime', 10); w.hero.hid = 1e9; loud(w); let far = 0; go(w, 75, (q) => { const l = squad(q).filter((g) => g.st !== 'away'); far = Math.max(far, ...l.flatMap((a) => l.map((b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) * 2))); }); expect(far).toBeGreaterThan(12); expect(w.hit!.seen.filter((t) => t > 0).length / w.hit!.seen.length).toBeGreaterThan(0.85);
@@ -45,6 +45,16 @@ describe('a hit squad', () => {
   });
   it('isn\u2019t sent where somebody\u2019s already coming, or to his own front door', () => {
     const l = generate(ROAD), S = (q: Partial<Level>) => newWorld({ ...l, squad: 'whaler', ...q }, []).hit; expect(S({})).not.toBeNull(); expect(S({ goal: { k: 'lord', what: '', v: 'whaler' } })).toBeNull(); expect(S({ training: true } as never)).toBeNull();
+  });
+  it('sees you when he\u2019s standing on your toes', () => {
+    const w = empty('road-mx1-0', 'hush', 27.1); loud(w); go(w, 40); expect(squad(w).every((g) => g.st === 'fight')).toBe(true);
+  });
+  it('keeps moving on a deck with no way off it', () => {
+    const w = empty('mech-nab-5', 'everyman', 4.8, -13.6); w.hero.hid = 1e9; loud(w); go(w, T.squad + 8); const l = squad(w), lo = l.map((g) => g.x), hi = lo.slice(); expect(l.every((g) => Math.abs(g.y + 13.6) < 0.5)).toBe(true);
+    go(w, 12, () => l.forEach((g, i) => { lo[i] = Math.min(lo[i], g.x); hi[i] = Math.max(hi[i], g.x); })); l.forEach((_, i) => expect(hi[i] - lo[i]).toBeGreaterThan(2));
+  });
+  it('finds a lorry again after it\u2019s moved', () => {
+    const w = empty('road-g6d-0', 'twins', 74.9); w.hero.hid = 1e9; loud(w); go(w, 40, (q) => { if (q.hit!.st === 'here') for (const o of q.hit!.spots) expect(q.lv.spans.some((s) => Math.abs(s.y - o.y) < 0.01 && o.x > s.x0 - 1 && o.x < s.x1 + 1)).toBe(true); }); expect(w.hit!.spots.length).toBeGreaterThan(3);
   });
   it('leaves the courier\u2019s case alone', () => {
     let n = 0; for (let i = 0; i < 400 && n < 6; i++) { const c = `bank-${(i * 977).toString(36)}-2`, l = generate(c); if (!l.parcel) continue; n++; const w = empty(c, 'switch', 10); loud(w); go(w, 45); expect(w.courier!.by >= 0 && sent(w, w.guards[w.courier!.by]), c).toBe(false); } expect(n).toBeGreaterThan(3);

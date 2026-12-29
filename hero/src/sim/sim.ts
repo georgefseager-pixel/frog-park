@@ -1065,7 +1065,7 @@ function bottom(w: World) {
   fx(w, 'thump', h.x, h.y); noise(w, h.x, h.y, 8, 'thud');
 }
 export function letGo(w: World) {
-  const h = w.hero, g = w.guards[h.g]; if (h.tumble > 0) bottom(w); h.g = -1; if (h.st === 'pin' || h.st === 'choke') { h.st = 'ground'; h.t = 0; }
+  const h = w.hero, g = w.guards[h.g]; if (h.tumble > 0) bottom(w); h.g = -1; if (['pin', 'choke', 'strike', 'tie', 'untie', 'work'].includes(h.st)) { h.st = 'ground'; h.t = 0; } // whatever his hands were doing, they've stopped
   if (g && (g.st === 'pinned' || g.st === 'held')) { const again = g.braced > 0; g.low = again ? T.upAgain : 0.55; stun(g, again ? T.upAgain : 1.1); g.was.keen = again; g.vx = 0; g.braced = T.braced; }
 }
 /** He's not falling for that twice: come at his face and he catches you and puts you back where you came from. Come from behind, or drop on him, and he can't. The third time, he doesn't even wait to be up. */
@@ -1594,6 +1594,7 @@ export function sees(w: World, g: Guard): 0 | 1 | 2 {
   if (g.st === 'threat' && g.quietT < 1) return clear(w, g.x, ey, hx, hy) || clear(w, g.x, ey, hx, h.y - h.h + 0.15) ? 2 : 0; // he keeps his eyes on you whichever way he's walking
   const front = dx * g.f, ang = Math.abs(dy) / Math.max(0.01, front), alert = g.st === 'fight' || g.st === 'search';
   if ((d < 0.9 || Math.hypot(dx, h.y - g.y) < 1.1) && g.st === 'fight') return clear(w, ex, ey, hx, hy) ? 2 : 0;
+  if (g.st === 'search' && front > 0 && dx * dx < 0.36 && Math.abs(h.y - g.y) < 0.3 && clear(w, ex, ey, hx, hy)) return 2; // nose to nose, and he's looking for you
   if (front <= 0 || ang > (alert ? 1.3 : 1.0) || (dy < 0 && ang > looksUp(g))) return 0;
   if (!clear(w, ex, ey, hx, hy) && !clear(w, ex, ey, hx, h.y - h.h + 0.15)) return 0;
   return ang > (alert ? 1.1 : 0.7) || (d > range * 0.9 && !alert) ? 1 : 2;
