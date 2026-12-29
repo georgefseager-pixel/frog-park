@@ -15,7 +15,7 @@ export const TRICKS = {
   // green stuff, thrown about. up: how high it goes
   goo(p, n, k = 1, up = 1) { for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = (0.6 + Math.random() * 2.6) * k; this.fx.puffs.add({ p: [p[0] + rnd(0.15), p[1] + rnd(0.15), p[2] + rnd(0.15)], v: [Math.cos(a) * v, (1 + Math.random() * 3.2) * up, Math.sin(a) * v], c: GOO[i % 3], s: 0.035 + Math.random() * 0.05, long: 0.02, life: 0.55 + Math.random() * 0.5, g: 9.5, floor: 0.03 }); } },
   // who's about to be hurt by it gets thrown the right way
-  blown(ev, k, x, z, blow) { for (const q of ev.slice(k + 1)) { if (q.t !== 'hurt') continue; const o = this.of(q.id), d = Math.hypot(o.x - x, o.z - z) || 1; o.push = [(o.x - x) / d, (o.z - z) / d]; o.blow = blow; } },
+  blown(ev, k, x, z, blow) { for (const q of ev.slice(k + 1)) { if (q.t !== 'hurt') continue; const o = this.of(q.id), d = Math.hypot(o.x - x, o.z - z) || 1; o.push = [(o.x - x) / d, (o.z - z) / d]; o.blow = blow; o.by = { blast: blow > 1 }; } },
 
   // it swells up, and there's nothing left. self: it did it on purpose, right next to somebody
   async swell(a, self) {
@@ -45,17 +45,17 @@ export const TRICKS = {
   // poison, and having your ears rung
   async ail(e) {
     const a = this.of(e.id); if (e.what === 'venom') { a.venom = T.venomTurns; this.hud.float(a, 'Poisoned', 'ouch', 0.25); this.goo(a.chest(), 6, 0.35, 0.4); }
-    else { a.daze = true; this.hud.float(a, 'Loses an action', 'ouch', 0.1); a.pop = 0.35; if (a.rig.pose) { a.rig.pose.hx += 0.5; a.rig.speed = 6; a.rig.set({ ...a.rig.goal, hx: 0.35, lean: 0.3 }); this.wait(1.3).then(() => { if (a.state === 'ok' && !a.moving && !a.firing) a.rest(); }); } a.rig.face?.('hurt'); this.wait(1.2).then(() => a.rig.face?.('calm')); }
+    else { a.daze = true; this.hud.float(a, 'Loses an action', 'ouch', 0.1); if (a.side === 'squad') this.suffer(a, 'ears'); else if (a.rig.pose) { a.rig.pose.hx += 0.5; a.rig.speed = 6; a.rig.set({ ...a.rig.goal, hx: 0.35, lean: 0.3 }); this.wait(1.3).then(() => { if (a.state === 'ok' && !a.moving && !a.firing) a.rest(); }); } a.rig.face?.('hurt'); this.wait(1.2).then(() => a.rig.face?.('calm')); }
     this.hud.bars(); await this.wait(0.2);
   },
-  async on_venom(e) { const a = this.of(e.id); await this.cam(a.x, a.z, { slack: 5 }); a.hp = e.hp; a.venom = e.left; this.hud.float(a, '-1', 'ouch'); this.hud.float(a, 'Poison', 'miss', 0.15); this.hud.ouch(a.id); this.snd.squelch(); this.goo(a.chest(), 6, 0.35, 0.4); if (a.rig.pose) a.rig.pose.hx += 0.3; a.rig.face?.('hurt'); this.wait(0.7).then(() => a.rig.face?.('calm')); this.hud.bars(); await this.wait(0.45); },
+  async on_venom(e) { const a = this.of(e.id); await this.cam(a.x, a.z, { slack: 5 }); a.hp = e.hp; a.venom = e.left; this.hud.float(a, '-1', 'ouch'); this.hud.float(a, 'Poison', 'miss', 0.15); this.hud.ouch(a.id); this.snd.squelch(); this.goo(a.chest(), 6, 0.35, 0.4); this.suffer(a, 'sick'); a.rig.face?.('hurt'); this.wait(0.7).then(() => a.rig.face?.('calm')); this.hud.bars(); await this.wait(0.45); },
 
   // knocked back, on their feet if they can manage it. by: a Stag
   async on_shove(e) {
     const a = this.of(e.id), by = this.of(e.by), [X, Z] = e.path.at(-1).map(v => v + 0.5), x = a.x, z = a.z, y = a.y, far = Math.hypot(X - x, Z - z), Y = this.floor(X - 0.5, Z - 0.5), r = a.rig; a.moving = true; a.snug = [0, 0]; a.aimAt(by.x, by.z); this.st.look(X, Z);
     if (far > 0.3) { this.snd.skid(a.kind, 5); if (r.set) { r.speed = 18; r.set({ ...r.goal, aim: 0, lean: -0.3, hx: 0.35, hip: r.d.hip * 0.8, fL: [0.19, 0.3], fR: [-0.19, 0.16] }); } let t = 0; await this.tween(0.16 + far * 0.13, (q, dt = 0.016) => { const s = 1 - (1 - q) ** 2; a.x = x + (X - x) * s; a.z = z + (Z - z) * s; a.y = y + (Y - y) * s; if ((t += dt) > 0.03) { t = 0; this.fx.dust([a.x, a.y, a.z], 2, undefined, 0.1, 0.4); } }); }
     else { this.snd.thud(1); this.st.shake = Math.max(this.st.shake, 0.3); this.fx.dust([x, y, z], 8, undefined, 0.14, 0.5); a.pop = 0.4; }   // nowhere to go
-    [a.x, a.z, a.y] = [X, Z, Y]; a.moving = false; this.see(e.vis); a.rest(); await this.wait(0.2);
+    [a.x, a.z, a.y] = [X, Z, Y]; a.tile = [Math.floor(X), Math.floor(Z)]; a.moving = false; this.see(e.vis); a.rest(); await this.wait(0.2);
   },
   // the shell comes round
   async on_face(e) { const a = this.of(e.id); a.face = e.way; if (!a.on) return; a.rest(); this.wait(0.12).then(() => { if (a.on) this.footfall(a); }); await this.wait(0.22); },
