@@ -964,13 +964,14 @@ A sixth place that isn't an ordinary building (`src/sim/playhouse.ts` builds it,
 **Added in 0.52.0: Test it**
 
 - **A small *Test it* button** under each power on offer. Upgrades and skills don’t get one. It takes you to a lock-up under a railway arch with that power and nothing else, and *Back* returns you to the same choice.
+- **From the main menu too** (0.52.1): *Powers* has the same button under every power, the ones you haven’t earned included. The lock-up belongs to whoever would have that power, *Back* returns you to the same one, and a call you’re half way through is still there.
 - **The lock-up** (`src/sim/lab.ts` is the rules, `src/view/lab.ts` draws it): a two-storey hall, a dark store, a loft over it and a yard outside. Whose it is depends on your origin: servers and screens, a tarpaulin over something, barrels, a chalk circle, a cat tree, a training dummy, a ping-pong table.
 - **The robots.** Home-made: a bucket, a toaster or a saucepan for a head. They behave like anybody else, so they patrol, notice you, turn round and look for you, but when one shoots a flag comes out with BANG on it, and then he leaves you alone for a bit. Knocked over, he reboots where he is. Wrecked, another is let down through a hatch.
 - **Set out for the power.** `SET` says how many robots, where they stand, which way they face and where you start. Anything about being shot at gets robots that fire tennis balls. Disguise and Raise the dead start with one already on the floor. Grow back and Drain start you with a wound. Crane, Abduction, Sniper rifle and Huff and puff start you where they’re any use. Traps get robots that walk the whole hall.
 - **Unlimited uses**, one second’s wait at most. Whatever you break is mended after a few seconds, once nobody’s standing where it goes.
 - **None of it counts:** no money, titles, milestones, highlights or replay, nothing saved, no police and no complications. Closing the game in there brings you back to the choice.
 - **Fixed:** police and hit squads coming down a rope weren’t drawn until they landed.
-- Checked by `test/lab.test.ts` (`test/hands.ts` tries every power out) and `node tools/screens.cjs <url> lab`.
+- Checked by `test/lab.test.ts` (`test/hands.ts` tries every power out) and `node tools/screens.cjs <url> lab,labmenu,labma,labmb,labmc`.
 
 **Added in 0.51.0: how hard do you want it?**
 

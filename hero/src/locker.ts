@@ -8,7 +8,7 @@ import { UPS } from './sim/ups';
 import { learned, type Prog } from './sim/week';
 /** Everything you've done, everything you own and everything you could be: one screen, three tabs. A list on the left, and whatever you tapped on the right. */
 export type Tab = 'miles' | 'wear' | 'book';
-export interface Shelf { show: (html: string, bind: Record<string, () => void>) => HTMLElement; prog: () => Prog; wear: (l: LookId) => void; back: () => void; tap: () => void }
+export interface Shelf { show: (html: string, bind: Record<string, () => void>) => HTMLElement; prog: () => Prog; wear: (l: LookId) => void; back: () => void; tap: () => void; test: (k: PowerId) => void }
 export const lookMile = (l: LookId): MileId | undefined => ALL_MILES.find((m) => MILES[m].look === l);
 const NAMES: Record<Tab, string> = { miles: 'Milestones', wear: 'Costumes', book: 'Powers' }, at: Partial<Record<Tab, string>> = {};
 const lethal = (s?: string) => (s ? `<u class="lethal">${s}</u>` : '');
@@ -37,11 +37,11 @@ export function locker(s: Shelf, tab: Tab, pick?: string) {
   const about = () => {
     if (tab === 'miles') { const m = on as MileId, q = MILES[m], got = p.miles.includes(m); return `<h2>${q.name}</h2><p>${q.how}</p>${q.also ? `<p class="needs">${q.also}</p>` : ''}${got ? '<em class="tick">Done</em>' : ''}<button class="go suit${owns(q.look as LookId) ? "" : " no"}" data-go="wear:${q.look}">${figure(q.look as LookId)}<b>${LOOKS[q.look as LookId].name}</b></button>${q.power ? powerCard(q.power) : ''}`; }
     if (tab === 'wear') { const l = on as LookId, m = lookMile(l), yes = owns(l); return `<div class="big${yes ? '' : ' no'}">${figure(l)}</div><h2>${LOOKS[l].name}</h2>${yes ? '<em class="tick">Wearing it</em>' : m ? way(m) : ''}`; }
-    const k = on as PowerId, P = POWERS[k], n = AMMO[k], m = mileOf(k), yes = have.includes(k); return `<div class="t ${P.from} name">${ICONS[k]}<h2>${P.name}</h2></div><p>${P.does}</p>${P.lethal || n ? `<p class="bits">${lethal(P.lethal)}${n ? `<small>${n} a call</small>` : ''}</p>` : ''}${!yes && m ? way(m) : ''}${tree(k, have)}`;
+    const k = on as PowerId, P = POWERS[k], n = AMMO[k], m = mileOf(k), yes = have.includes(k); return `<div class="t ${P.from} name">${ICONS[k]}<h2>${P.name}</h2></div><p>${P.does}</p>${P.lethal || n ? `<p class="bits">${lethal(P.lethal)}${n ? `<small>${n} a call</small>` : ''}</p>` : ''}<button class="try" data-try="${k}">Test it</button>${!yes && m ? way(m) : ''}${tree(k, have)}`;
   };
   const root = s.show(`<div class="locker"><nav>${(Object.keys(NAMES) as Tab[]).map((t) => `<button data-k="${t}" class="${t === tab ? 'on' : ''}">${NAMES[t]}<small>${count[t][0]}/${count[t][1]}</small></button>`).join('')}<button class="b q" data-k="back">Back</button></nav><div class="list">${list()}</div><aside class="about">${about()}</aside></div>`, { back: s.back, ...Object.fromEntries((Object.keys(NAMES) as Tab[]).filter((t) => t !== tab).map((t) => [t, () => locker(s, t)])) });
   const box = root.querySelector<HTMLElement>('.list')!, side = root.querySelector<HTMLElement>('.about')!, mark = () => { at[tab] = on; for (const b of box.querySelectorAll<HTMLElement>('[data-i]')) { b.classList.toggle('on', b.dataset.i === on); if (tab === 'wear') b.classList.toggle('worn', b.dataset.i === worn.id); } };
   mark(); const cur = box.querySelector<HTMLElement>('.on'); if (cur && cur.offsetTop + cur.offsetHeight > box.clientHeight) box.scrollTop = cur.offsetTop - box.clientHeight / 2 + cur.offsetHeight / 2;
   box.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'); if (!b) return; s.tap(); on = b.dataset.i!; if (tab === 'wear' && owns(on as LookId)) s.wear(on as LookId); mark(); side.innerHTML = about(); side.scrollTop = 0; });
-  side.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-go]'); if (!b) return; s.tap(); const [t, i] = b.dataset.go!.split(':') as [Tab, string]; locker(s, t, i); });
+  side.addEventListener('click', (e) => { const go = (e.target as HTMLElement).closest<HTMLElement>('[data-try]'); if (go) { s.tap(); return s.test(go.dataset.try as PowerId); } const b = (e.target as HTMLElement).closest<HTMLElement>('[data-go]'); if (!b) return; s.tap(); const [t, i] = b.dataset.go!.split(':') as [Tab, string]; locker(s, t, i); });
 }
