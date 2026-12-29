@@ -42,7 +42,7 @@ export class Talk {
   said(id) { const h = this.heard; const k = h.indexOf(id); if (k >= 0) h.splice(k, 1); h.push(id); if (h.length > 320) h.shift(); this.keep?.(h); }
 
   // ---- before the first order ----
-  open() { const c = this.caller, g = c?.alone ? this.find('called', { by: c }) : this.find('open'); return g && { t: 'talk', key: 'open', pri: 2, ...g }; }
+  open() { const c = this.caller, g = c?.alone ? this.find('called', { by: c }) : this.find('open', { need: ['last', 'beast'].includes(this.F.kind) && this.rand() < 0.8 ? this.F.kind : undefined }); return g && { t: 'talk', key: 'open', pri: 2, ...g }; }
 
   // ---- after every order ----
   weave(ev) {
@@ -72,11 +72,11 @@ export class Talk {
       else if (t === 'joined') { a.alone = false; if (e.down) cue(n, 'got_down', 4, 1, { by: U(e.by), them: a }); else cue(n, 'reached', 4, 1, { by: a, them: U(e.by) }); }
       else if (t === 'bleed' && e.left === 1) { const k = ev.findIndex((o, q) => q > n && o.t === 'turn' && o.side === 'squad'); if (k >= 0) cue(k, 'bleed', 4, 1, { them: a }); }
       else if (t === 'turn') { theirs ||= e.side === 'moth'; if (e.side === 'squad') { for (const u of this.squad) if (u.state === 'ok') u.hp = F.unit(u.id)?.hp ?? u.hp; if (!told) this.turn(n, cue, fell); } }
-      else if (t === 'over') { if (e.win && !told && F.kind !== 'last') { const S = this.squad, lost = S.filter(u => u.state === 'dead').pop(), ok = this.up; cue(n - 1, 'win', 4, 1, { them: lost || this.caller, tags: [lost ? 'lost' : S.some(u => u.state === 'down') || ok.filter(u => u.hp <= u.max / 2).length > 1 ? 'close' : S.every(u => (F.unit(u.id)?.hp ?? 0) >= u.max) ? 'clean' : ''], hold: true }); } }
+      else if (t === 'over') { if (e.win && !told && F.kind !== 'last' && F.kind !== 'beast') { const S = this.squad, lost = S.filter(u => u.state === 'dead').pop(), ok = this.up; cue(n - 1, 'win', 4, 1, { them: lost || this.caller, tags: [lost ? 'lost' : S.some(u => u.state === 'down') || ok.filter(u => u.hp <= u.max / 2).length > 1 ? 'close' : S.every(u => (F.unit(u.id)?.hp ?? 0) >= u.max) ? 'clean' : ''], hold: true }); } }
       else if (t === 'say') {
         if (QUIET_SAYS.has(e.key)) return; const by = U(e.who); if (by) return cue(n, e.key, e.key === 'back_up' ? 3 : 2, e.key === 'back_up' ? 1 : 0.75, { by, them: ['after', 'swap', 'patch', 'mark'].includes(e.key) ? to : null });
         if (e.key === 'contact' || (e.key.startsWith('see_') && e.key !== 'see_clutch')) { const special = e.key !== 'contact' && e.key.slice(4); if (!special && F.inView().length > 3 && this.rand() < 0.6) cue(n, 'many', 3, 1); else cue(n, 'contact', 3, 1, { tags: reveal, need: special || undefined }); }
-        else cue(n, e.key, ['civ_dead', 'genny_dead', 'too_few', 'too_late', 'last_dead'].includes(e.key) ? 4 : 3, 1, ['too_late', 'wave_flare'].includes(e.key) ? { them: this.caller } : {});
+        else cue(n, e.key, ['civ_dead', 'genny_dead', 'too_few', 'too_late', 'last_dead', 'moth_dead'].includes(e.key) ? 4 : 3, 1, ['too_late', 'wave_flare'].includes(e.key) ? { them: this.caller } : {});
       }
     });
     for (const u of F.s.units) { const m = U(u.id); Object.assign(m, { state: u.state, hp: u.hp, x: u.x, z: u.z, alone: u.alone }); }

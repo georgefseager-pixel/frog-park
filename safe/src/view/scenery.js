@@ -23,7 +23,8 @@ export function scenery(L) {
   const pool = (x, z, r, c, k) => D.pools.push({ x, z, r, c, k }), spot = (x, z, r, c, k, sy) => D.spots.push({ x, z, r, c, k, sy }), halo = (x, y, z, c, s, k, o) => D.glows.push({ p: [x, y, z], c, s, k, ...o });
   pool(12, 23.4, 3.8, '#dfeaff', 0.75); pool(12.5, 21.6, 2.6, '#dfeaff', 0.5); spot(12, 24.6, 0.6, '#dfeaff', 0.8);   // the van's headlights
   if (L.shop && !dark) { const x = L.shop.flip ? L.shop.x : L.shop.x + L.shop.w, s = L.shop.flip ? -1 : 1, z = L.shop.z + L.shop.d / 2; pool(x - s * 2.4, z, 4.4, '#bff0ff', 0.62); pool(x + s * 0.8, z, 3.6, '#aee8ff', 0.6); spot(x + s * 0.1, z, 0.8, '#aee8ff', 0.9, 3); }
-  for (const [x, z] of L.nests) { pool(x, z + 0.6, 5.2, '#c77dff', 0.7); pool(x, z - 1, 3.6, '#ff7ab8', 0.3); spot(x, z, 1.2, '#c77dff', 0.9); halo(x + 0.5, 1.3, z, '#c77dff', 5, 0.36, { breathe: 1 }); }
+  if (L.burnt) for (const [x, z] of L.nests) { pool(x, z + 0.4, 2.4, '#ff7a3c', 0.2); halo(x + 0.5, 0.4, z, '#ff7a3c', 2.2, 0.16, { breathe: 1 }); }
+  else for (const [x, z] of L.nests) { pool(x, z + 0.6, 5.2, '#c77dff', 0.7); pool(x, z - 1, 3.6, '#ff7ab8', 0.3); spot(x, z, 1.2, '#c77dff', 0.9); halo(x + 0.5, 1.3, z, '#c77dff', 5, 0.36, { breathe: 1 }); }
   for (const [x, z] of L.fires) { pool(x, z, 4.2, '#ff7a3c', 0.65); spot(x, z, 0.7, '#ff7a3c', 0.8); halo(x, 2, z, '#ff7a3c', 4, 0.4, { breathe: 1 }); }
   if (!dark) for (const [x, z, c] of L.glows) { pool(x, z, 4.4, c, 0.7); spot(x, z, 0.8, c, 0.8); }
   for (const p of L.props) { const x = p.x + p.w / 2, z = p.z + p.d / 2; if (p.kind === 'phonebox') { pool(x, z, 2.4, '#ff8a70', 0.5); spot(x, z, 0.5, '#ff8a70', 0.8); halo(x, 1.3, z, '#ff8a5a', 2.4, 0.25); } if (p.kind === 'police' && !dark) pool(x, z + (p.d > p.w ? -2 : 0), 2.4, '#cfe0ff', 0.45); if (p.kind === 'shelter' || p.kind === 'stall' || p.kind === 'pump') { if (!dark) pool(x, z + 0.5, 2.2, p.kind === 'stall' ? '#ffd9a0' : '#e8f4ff', 0.4); } if (p.kind === 'cab') pool(x + 1.6, z, 2.2, '#ffca7a', 0.35); }
@@ -36,8 +37,8 @@ export function scenery(L) {
     for (const [a, b] of L.cross) { g.fillStyle = paint; for (let x = -6; x < 26; x += 2) if (x < 5 || x > 13) g.fillRect(x, (a + b) / 2 - 0.06, 1.1, 0.12); for (let x = 6.1; x < 13.8; x += 0.4) { g.fillRect(x, a - 0.3, 0.22, 0.09); g.fillRect(x, b + 0.2, 0.22, 0.09); } }
     if (zebra) { g.fillStyle = 'rgba(214,214,220,.88)'; for (let x = 6.15; x < 13.9; x += 1) g.fillRect(x, 23.05, 0.52, 1.9); }
     g.lineCap = 'round'; for (const [x, z] of L.fires) for (const o of [0, 0.5]) { g.strokeStyle = 'rgba(8,8,14,.45)'; g.lineWidth = 0.16; g.beginPath(); g.moveTo(11.8 + o, z + 13); g.bezierCurveTo(12 + o, z + 8, 9 + o, z + 6, x + 0.6 + o, z + 2); g.stroke(); }
-    for (const [x, z] of L.fires) blot(x, z + 1, 4, 0.75); for (const [x, z] of L.nests) blot(x, z, 3.4, 0.6); for (const p of L.props) if (['car', 'cab', 'police', 'skip', 'digger', 'container'].includes(p.kind)) blot(p.x + p.w / 2, p.z + p.d / 2, Math.max(p.w, p.d) * 0.62, 0.42);
-    const covers = []; for (let n = 0; n < 9 && covers.length < 3; n++) { const z = 2 + Math.floor(R() * 24); if (street(z)) covers.push([7 + R() * 6, z + 0.5]); } T.drains(g, covers, L.lamps.filter(([, z]) => street(Math.floor(z))).map(([x, z]) => [x < 10 ? 6.1 : 13.5, z])); T.cracks(g, R); for (const [x, z] of L.nests) T.silkOn(g, R, x, z);
+    for (const [x, z] of L.fires) blot(x, z + 1, 4, 0.75); for (const [x, z] of L.nests) { blot(x, z, 3.4, 0.6); if (L.burnt) { blot(x, z, 4.6, 0.8); blot(x + 0.5, z + 0.8, 3, 0.8); } } for (const p of L.props) if (['car', 'cab', 'police', 'skip', 'digger', 'container'].includes(p.kind)) blot(p.x + p.w / 2, p.z + p.d / 2, Math.max(p.w, p.d) * 0.62, 0.42);
+    const covers = []; for (let n = 0; n < 9 && covers.length < 3; n++) { const z = 2 + Math.floor(R() * 24); if (street(z)) covers.push([7 + R() * 6, z + 0.5]); } T.drains(g, covers, L.lamps.filter(([, z]) => street(Math.floor(z))).map(([x, z]) => [x < 10 ? 6.1 : 13.5, z])); T.cracks(g, R); if (!L.burnt) for (const [x, z] of L.nests) T.silkOn(g, R, x, z);
   };
 
   // houses wherever the map is built up, and something behind the places where it isn't

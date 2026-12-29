@@ -1,5 +1,5 @@
 // The first day has to work exactly as written: every step possible, by the person it asks, on the tile it points at.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { CALLS } from '../data/lessons.js'; import { Fight, moveOf } from '../sim/fight.js'; import { POWERS } from '../data/powers.js'; import { SCENES, WAR, FALL, HELD } from '../data/story.js'; import { SQUAD } from '../data/units.js'; import { ORDER, TURNS } from '../sim/stand.js';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { CALLS } from '../data/lessons.js'; import { BOSSES, DAWN } from '../data/bosses.js'; import { Fight, moveOf } from '../sim/fight.js'; import { POWERS } from '../data/powers.js'; import { SCENES, WAR, FALL } from '../data/story.js'; import { SQUAD } from '../data/units.js'; import { ORDER, TURNS } from '../sim/stand.js';
 
 const NAMES = Object.keys(SQUAD);
 function step(F, s, seed) {
@@ -35,6 +35,6 @@ test('the last stand always ends the same way, and only one thing does it', () =
 });
 test('the script only uses people and faces that exist', () => {
   const who = new Set(['you', 'grub', 'ant', 'voice', '', ...NAMES]), faces = { you: ['neutral', 'happy', 'upset'], grub: ['neutral', 'happy', 'upset'] };
-  const line = ([w, text, mood], at) => { assert.ok(who.has(w), `${at}: who is ${w}?`); assert.ok(text.length <= 125, `${at}: too long for a phone: ${text}`); assert.ok(!/\bmoths?\b/i.test(text), text); if (mood) assert.ok((faces[w] || ['casual', 'happy', 'upset', ...(w in faces || NAMES.includes(w) ? [] : ['neutral'])]).includes(mood), `${at}: ${w} has no ${mood} face`); };
-  for (const [k, s] of Object.entries(SCENES)) for (const l of s.lines) if (Array.isArray(l)) line(l, k); else if (l.all) for (const q of l.all) line(q, k); for (const L of [...FALL, ...HELD]) for (const l of L) line(l, 'after a run'); assert.equal(WAR.length, 7);
+  const line = ([w, text, mood], at) => { assert.ok(who.has(w), `${at}: who is ${w}?`); assert.ok(text.length <= 125, `${at}: too long for a phone: ${text}`); assert.ok(!/\bmoths?\b/i.test(at === "after a boss" ? text.replaceAll("the Moth", "") : text), text); if (mood) assert.ok((faces[w] || ['casual', 'happy', 'upset', ...(w in faces || NAMES.includes(w) ? [] : ['neutral'])]).includes(mood), `${at}: ${w} has no ${mood} face`); };
+  for (const [k, s] of Object.entries(SCENES)) for (const l of s.lines) if (Array.isArray(l)) line(l, k); else if (l.all) for (const q of l.all) line(q, k); for (const L of FALL) for (const l of L) line(l, "after a run"); for (const L of [DAWN.first, ...DAWN.won, ...Object.values(BOSSES).flatMap(B => [...B.fall.all, ...B.fall.some])]) for (const l of L) line(l, "after a boss"); assert.equal(WAR.length, 7);
 });

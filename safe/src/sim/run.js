@@ -18,6 +18,8 @@ export class Run {
   get phase() { return PHASES[Math.min(this.s.phase, PHASES.length - 1)]; }
   get boss() { return this.s.night >= this.s.due ? this.phase : null; }
   get left() { return Math.max(0, this.s.due - this.s.night); }
+  // what everybody is counting down to, in words. knows: the ones you've come up against before, in any run
+  get soon() { const P = this.phase, n = this.left; return { name: P.first && !this.s.knows?.includes(P.id) ? P.first : P.soon, when: n > 1 ? `in ${n} nights` : n ? 'tomorrow night' : 'tonight' }; }
   // o, from Grub: first: who has to be there, more: how many extra, fights: what they've already been through, undos: turns she can take back, gifts: things she kept
   static begin(seed, o = {}) {
     const s = { v: 1, seed: seed >>> 0 || 1, step: 0, night: 1, stage: 'map', roster: [], waiting: [], stash: [], lights: Object.fromEntries(Object.keys(DISTRICTS).map(d => [d, LIGHTS])), offers: [], job: null, going: [], result: null, finds: null, picks: 0, over: null, log: [], kills: 0, saved: 0, undos: o.undos || 0, gifts: null, phase: 0, due: PHASES[0].nights + 1, beaten: [] }, R = new Run(s), r = R.dice();
@@ -95,7 +97,7 @@ export class Run {
   // a day in the House, until the siren goes. Then it's the map, and who goes
   home() { if (this.s.over) return false; open(this); return true; }
   siren() { if (this.s.stage !== 'house') return false; this.s.stage = 'map'; return true; }
-  ledger() { const s = this.s; return { won: s.over === 'win', night: s.night, kills: s.kills, saved: s.saved, dark: this.dark, bosses: [...s.beaten], people: s.roster.map(p => ({ kind: p.kind, dead: p.state === 'dead', night: p.died?.night, street: p.died?.street, kills: p.kills })) }; }
+  ledger() { const s = this.s; return { won: s.over === 'win', night: s.night, kills: s.kills, saved: s.saved, dark: this.dark, bosses: [...s.beaten], at: s.over === 'lose' ? s.result?.boss || null : null, people: s.roster.map(p => ({ kind: p.kind, dead: p.state === 'dead', night: p.died?.night, street: p.died?.street, kills: p.kills })) }; }
 }
 export const describe = job => {
   const M = MISSIONS[job.kind], P = job.who && SQUAD[job.who], w = P && WORDS[P.name], fill = s => !P ? s : s.replaceAll('{who}', P.name).replaceAll('{he}', w[0]).replaceAll('{him}', w[1]).replaceAll('{his}', w[2]).replaceAll('{He}', w[0].replace(/^./, c => c.toUpperCase()));

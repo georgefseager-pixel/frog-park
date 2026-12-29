@@ -201,10 +201,6 @@ export const FALL = [   // the squad is gone
   [['you', 'Does it hurt you, doing this?', 'upset'], ['grub', "Only a bit. It's how I grow.", 'happy']],
   [['you', "They'll never know, will they? Any of it.", 'upset'], ['grub', "You will. I will. That's two.", 'neutral']],
 ];
-export const HELD = [   // the city made it to the morning
-  [['you', 'The sun came up. We did it.', 'happy'], ['grub', "You did. And she won't have it. I can feel her winding it all back.", 'upset'], ['you', 'Then what was it for?', 'upset'], ['grub', "For me. I've never had eight whole nights before. Look how big I am!", 'happy']],
-  [['you', 'Held it again.', 'happy'], ['grub', "She's furious. It's wonderful. Hold on, here it comes.", 'happy']],
-];
 export const DAY = [   // the first day, however many times it's been. One of the four says it, and the commander answers
   { a: ["Who's this, then?", 'casual'], you: ["Your new commander. They're called the Ants. Shall we get on?", 'happy'] },
   { a: ['There should be a handover.', 'casual'], you: ["There won't be. I know where everything is.", 'neutral'] },

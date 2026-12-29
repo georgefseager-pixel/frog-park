@@ -244,7 +244,9 @@ export function buildCity(level) {
   if (level.handmade) { s.add(box(0.7, 0.05, 1.6, 0.01), '#8a3f3f', { p: [0.5, 0.03, 14.6] }); for (let k = 0; k < 5; k++) s.add(box(0.24, 0.2, 0.2, 0.01), ['#e8b23c', '#4a8fd0', '#d8443c', '#58a864', '#e8e2dc'][k], { p: [0.3 + (k % 2) * 0.3, 0.12 + (k > 2 ? 0.2 : 0), 15 - k * 0.22] }); }
   // litter: papers, cones, broken glass
   const R = rng(99); for (let k = 0; k < 70; k++) { const x = R() * 20, z = R() * 28, q = level.ground[Math.floor(z)][Math.floor(x)]; if (q === '#' || q === 'i' || q === 'w') continue; s.add(box(0.14 + R() * 0.1, 0.012, 0.1 + R() * 0.08, 0.002), R() < 0.7 ? '#c9c5cf' : '#d8a05c', { p: [x, 0.02, z], r: [0, R() * 7, 0], noInk: true, shade: 0 }); }
-  for (const [x, z] of D.cones) { s.add(cyl(0.03, 0.15, 0.42, 9), '#f0642c', { p: [x, 0.23, z] }); s.add(cyl(0.085, 0.11, 0.1, 9), '#f4eee8', { p: [x, 0.27, z], noInk: true }); s.add(box(0.36, 0.04, 0.36, 0.01), '#d2501f', { p: [x, 0.02, z] }); }
+  // what's left of a clutch once it's been dealt with: only the scene after the nest is beaten asks for it
+  if (level.burnt) for (const [x, z, far] of level.burnt) for (let k = 0; k < far * 18; k++) { const a = R() * 7, r = Math.sqrt(R()) * far, hot = k % 6 === 0, q = hot ? 0.09 + R() * 0.07 : 0.12 + R() * 0.2 * (1.5 - r * 0.6); s.add(ball(q, 7, 5), !hot ? ['#17121d', '#211a28', '#2c222f'][k % 3] : '#ff7a3c', { p: [x + Math.cos(a) * r, hot ? q * 1.8 : q * 0.35, z + Math.sin(a) * r], r: [0, R() * 7, 0], ...(hot ? { noInk: true, shade: 0 } : {}) }); }
+  if (!level.burnt) for (const [x, z] of D.cones) { s.add(cyl(0.03, 0.15, 0.42, 9), '#f0642c', { p: [x, 0.23, z] }); s.add(cyl(0.085, 0.11, 0.1, 9), '#f4eee8', { p: [x, 0.27, z], noInk: true }); s.add(box(0.36, 0.04, 0.36, 0.01), '#d2501f', { p: [x, 0.02, z] }); }
   g.add(s.mesh());
 
   // things that give cover

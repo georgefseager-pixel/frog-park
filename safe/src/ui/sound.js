@@ -72,7 +72,8 @@ export class Sound {
     const [from, secs, loud] = all[k], s = c.createBufferSource(), t = c.currentTime + at, r = rate * pick(1 - vary, 1 + vary) * (t < this.slowed ? 0.72 : 1); let to = this.fx; if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; p.connect(to); to = p; } if (dull) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = dull; f.connect(to); to = f; }
     const g = this.g(v * loud, to); s.buffer = b; s.playbackRate.value = r; s.connect(g); s.start(t, from + (this.slip || 0), secs); this.count++; s.onended = () => { this.count--; g.disconnect(); };
   }
-  siren() { const b = this.pcm.siren; if (!this.c || !this.on || !b) return; const s = this.c.createBufferSource(); s.buffer = b; s.connect(this.g(ALONE.siren[1])); s.start(); this.dip(0.5, 3.5); }
+  // all: every one in the city, near and far, none of them quite together
+  siren(all) { const b = this.pcm.siren; if (!this.c || !this.on || !b) return; for (const [at, rate, v, pan] of all ? [[0, 1, 1, 0], [0.45, 0.944, 0.6, -0.7], [0.85, 1.06, 0.5, 0.75], [1.5, 0.89, 0.42, -0.3], [2.1, 1, 0.34, 0.45]] : [[0, 1, 1, 0]]) { const s = this.c.createBufferSource(), g = this.g(ALONE.siren[1] * v); s.buffer = b; s.playbackRate.value = rate; if (pan && this.c.createStereoPanner) { const p = this.c.createStereoPanner(); p.pan.value = pan; s.connect(p); p.connect(g); } else s.connect(g); s.start(this.c.currentTime + at); } this.dip(all ? 0.4 : 0.5, all ? 5 : 3.5); }
 
   // n: which round of a burst. there: heard from where it lands
   shot(k, n = 0, there) { if (!FX[k]) k = 'dust'; this.play(k, { v: there ? 0.55 : 1, dull: there ? 3000 : 0, rate: n && n % 2 ? 0.97 : 1, vary: 0.03 }); if (this.c && !there) this.dip(k === 'shotgun' || k === 'rifle' ? 0.4 : 0.6, 0.15); }

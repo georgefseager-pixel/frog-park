@@ -5,11 +5,11 @@ import { BOOK, Talk } from '../sim/talk.js'; import { Fight } from '../sim/fight
 const ALL = Object.keys(SQUAD), four = seed => dice(seed).mix(ALL).slice(0, 4), FIRST = ['rabbit', 'frog', 'lizard', 'doctor'];
 
 test('every line can be read, is short enough, and never says moth', () => {
-  let n = 0; for (const [key, set] of Object.entries(BOOK)) for (const [who, list] of Object.entries(set)) { assert.ok(['all', 'any'].includes(who) || SQUAD[who], `${key}: ${who}`); for (const e of list) for (const l of e.lines) { n++; assert.ok(l.text.length > 0 && l.text.length <= (key === 'dead' ? 58 : 100), `${key} ${l.text.length}: ${l.text}`); assert.ok(!/moth/i.test(l.text), l.text); assert.ok(!/^\[|^[A-Z][a-z]+: /.test(l.text), l.text); if (l.who === undefined) assert.notEqual(who, 'all', `${key}: nobody to say "${l.text}"`); } }
+  let n = 0; for (const [key, set] of Object.entries(BOOK)) for (const [who, list] of Object.entries(set)) { assert.ok(['all', 'any'].includes(who) || SQUAD[who], `${key}: ${who}`); for (const e of list) for (const l of e.lines) { n++; assert.ok(l.text.length > 0 && l.text.length <= (key === 'dead' ? 58 : 100), `${key} ${l.text.length}: ${l.text}`); assert.ok(!/moth/i.test(l.text) || (/the Moth/.test(l.text) && (e.need.includes('beast') || key.startsWith('moth_'))), l.text); assert.ok(!/^\[|^[A-Z][a-z]+: /.test(l.text), l.text); if (l.who === undefined) assert.notEqual(who, 'all', `${key}: nobody to say "${l.text}"`); } }
   assert.ok(n > 700, n + ' lines'); for (const k of ['down', 'dead']) for (const a of ALL) for (const b of ALL) if (a !== b) assert.ok(BOOK[k][a].some(e => e.lines[0].who === b), `${b} says nothing when ${a} is ${k}`);
 });
 test('the brackets are all things that can happen', () => {
-  const ok = /^!?(clutch|rescue|hold|relight|join|last|rain|drizzle|storm|early|late|nipper|duster|hawk|weaver|luna|atlas|crit|lucky|sure|again|far|near|roof|marked|watch|three|five|end|saved|big|low|clean|close|lost|(with|to|by|gone|new|sore) (rabbit|frog|wasp|shark|alien|ghost|lizard|doctor))$/;
+  const ok = /^!?(clutch|rescue|hold|relight|join|last|beast|rain|drizzle|storm|early|late|nipper|duster|hawk|weaver|luna|atlas|crit|lucky|sure|again|far|near|roof|marked|watch|three|five|end|saved|big|low|clean|close|lost|(with|to|by|gone|new|sore) (rabbit|frog|wasp|shark|alien|ghost|lizard|doctor))$/;
   for (const [key, set] of Object.entries(BOOK)) for (const list of Object.values(set)) for (const e of list) for (const t of e.need) assert.match(t, ok, `${key}: ${t}`);
 });
 test('nobody speaks who is not there, or not on their feet', () => {

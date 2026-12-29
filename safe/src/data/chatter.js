@@ -10,7 +10,7 @@
 //   {who} {he} {him} {his} {He} {His}      The other person: the one it was done to, or the one who's hurt.
 //
 // What can go in the brackets:
-//   the job      clutch rescue hold relight join last          the weather   rain drizzle storm
+//   the job      clutch rescue hold relight join last (the nest) beast (the Moth)          the weather   rain drizzle storm
 //   the Ant      nipper duster hawk weaver luna atlas
 //   people       with Doug, to Doug (done to), by Doug (done by), gone Doug (lost earlier in the run), new Doug (just joined), sore Doug (wounded)
 //   shots        crit lucky (a bad chance came off) sure (a good chance missed) again (missed twice running) far near roof marked watch (overwatch)
@@ -40,11 +40,19 @@ export const CHATTER = {
     ["[relight] Robin: I can't see a thing.", "Beatrix: No. Neither can they, if we're quiet."],
     ["[relight] Willow: They steer by light. So this is about to get interesting.", "Freddie: I do wish you'd stop using that word."],
     ["[relight] Gregor: It's very dark.", "Rae: You're not scared of the dark, are you?", "Gregor: Um. No.", "Rae: ...Stick by me anyway."],
-    ["[last] Boss: This is where they come from. All of them. It ends tonight.", "Rae: Good."],
+    ["[last] Boss: This is where they come from. Three of them, and all three have to go.", "Rae: Good."],
     ["[last] Doug: If this goes wrong, I just wanted to say-", "Rae: Don't.", "Doug: ...All right."],
     ["[last] Jensen: I haven't got a joke for this one.", "Robin: ...That's the scariest thing you've ever said."],
     ["[last] Freddie: It has been a privilege. I shan't be saying it twice.", "Willow: That's fine. I recorded it."],
     ["[last] Gregor: Everybody stay behind me. Please. Just tonight.", "Beatrix: Not tonight, love. Beside you."],
+    // the Moth. By now it's been given its name
+    ["[beast] Boss: There it is. Nobody take their eyes off it.", "Robin: I can't. I've tried."],
+    ["[beast] Boss: It picks somebody, and then it goes for them. If it's you, get out of its sight.", "Rae: Or I could just hit it.", "Boss: Rae."],
+    ["[beast] Willow: Look at the size of those wings.", "Freddie: I should prefer to look at them from further off."],
+    ["[beast] Doug: It's looking at us.", "Beatrix: Then look back, love. All of us."],
+    ["[beast] Gregor: Um. That's bigger than me.", "Doug: It's bigger than both of us, mate."],
+    ["[beast] Jensen: I'm going to need a bigger round thing.", "Boss: Use all of the small ones."],
+    ["[beast] Boss: You've beaten everything they've sent. This is one more. Take it apart."],
     ["[storm] Gregor: I don't love thunder.", "Doug: Me neither, mate. We'll stick together."],
     ["[storm] Freddie: Fire on the thunder. They'll never hear it.", "Rae: Or fire whenever you like, and let them hear it."],
     ["[storm] Boss: The storm's sitting right on top of you. Keep off the metal."],
@@ -192,7 +200,20 @@ export const CHATTER = {
   lights: ["Boss: Power's on. They'll have noticed.", "Boss: That's one more lit. Something is moving towards it.", ["Robin: Lights. Finally. I take back nothing."], ["Doug: That's better. You can see their faces.", "Rae: That's not better."], "Willow: Light's on. And here come the ones who like it."],
   clutch_dead: ["Boss: The clutch is down. Everything left on that street is coming for you.", ["Jensen: And that's the clutch.", "Boss: Well done. Now turn round."], ["Rae: Burn, you horrible thing.", "Boss: The rest of them felt that. Get ready."]],
   one_down: ["Boss: That's one. They felt it. Keep going.", "Boss: One more down. Don't stop."],
-  last_dead: ["Boss: That was the last of them. Listen. The whole city's gone quiet."],
+  last_dead: ["Boss: That was the last of them. Listen. It's gone quiet.", "Boss: That's all three. That's the whole nest."],
+
+  // ---- the Moth. {who} is whoever it's looking at ----
+  moth_watch: [
+    "Boss: {who}, it's looking at you. Get something solid between you.", "Boss: It's picked {who}. Get out of its sight.", "Boss: {who}, it's you it wants. Move.", "Boss: Next one's you, {who}. Don't be where it can see you.",
+    "[!by Rae] Rae: {who}! MOVE!", "[!by Freddie] Freddie: {who}, you appear to have an admirer.", "[!by Beatrix] Beatrix: {who}, dear. Out of the way, as quick as you can.", "[!by Doug] Doug: {who}, it's looking right at you! Get behind something!",
+    "[!by Robin] Robin: It's looking at {who}. It's ONLY looking at {who}.", "[!by Jensen] Jensen: {who}. Don't look now.", "[!by Gregor] Gregor: {who}. Get behind something. Please.", "[!by Willow] Willow: It turns its head before it goes. {who}, it's going for you!",
+    "[by Rae] Rae: What are YOU looking at?", "[by Freddie] Freddie: Yes. I see it. It has rather seen me, too.", "[by Beatrix] Beatrix: Oh. It's me, is it?", "[by Doug] Doug: It's me it wants. Everybody stay away from me.",
+    "[by Robin] Robin: No. No no no. Not me.", "[by Jensen] Jensen: I don't like being looked at. It's sort of my whole thing.", "[by Gregor] Gregor: Good. Let it look at me.", "[by Willow] Willow: It's looking at me. I'd really like it to stop.",
+  ],
+  moth_two: ["Boss: It's watching two of you. {who}, you're one. Both of you, get out of its sight.", "Boss: Two of you this time. It's hurt, and it's angry.", "Robin: It's looking at two people at once. How is it DOING that?", "Willow: It's picked two! It's never picked two!"],
+  moth_up: ["Boss: It's gone up. Find the shadow, and don't be under it.", "Boss: It's coming down where that shadow is. Everybody out.", ["Robin: Where's it gone? Where's it GONE?", "Boss: Up. Watch for the shadow."], "Freddie: Straight up. How very unsporting.", ["Rae: Come back down here!", "Beatrix: It will, dear. Do move."], "Gregor: The ground's gone dark over there. Get out of it. Please."],
+  moth_stuck: ["Boss: It's stuck. Everything you've got, NOW.", "Boss: Nobody under it. It's stuck. Hit it!", "Willow: Its claws are in the road! Shoot it while it's stuck!", ["Rae: MISSED!", "Boss: Its turn's over. Yours isn't. Hit it."], "Doug: It's stuck! Go on, go on, go ON!", "Freddie: Much obliged. I do like them to hold still.", "Jensen: Aw. Did you have a fall?"],
+  moth_dead: ["Boss: It's down. Stay back from it. ...It's down.", "Boss: That's it. That's it. It's not getting up."],
   civ_dead: ["Boss: We lost one. Keep moving.", "Boss: Civilian down. That one's on me. Keep going.", "Doug: They were right there. They were right THERE.", "Beatrix: Oh, no. Oh, I'm so sorry.", "Rae: They were just trying to get HOME!", "Gregor: I was too slow.", "Robin: ...I saw them. I saw them and I didn't say."],
   genny_dead: ["Boss: The generator's gone. We can't hold this. Get back to the van."], too_few: ["Boss: There's nobody left to reach. Come home."],
   bolt: ["Boss: Rae. Rae, wait for the others. RAE!", ["Freddie: Rabbit's running. Of course she is."], "Boss: RAE!", ["Robin: And she's off.", "Boss: RAE!"], ["Doug: Wait for me! ...She never waits for me."], ["Gregor: Rae! Rae, not on your own!"]],

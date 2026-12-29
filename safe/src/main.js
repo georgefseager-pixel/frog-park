@@ -1,4 +1,4 @@
-import './ui/touch.js'; import { welcome } from './data/back.js'; import { Stage } from './view/stage.js'; import { buildCity } from './view/city.js'; import { STREET } from './data/street.js'; import { Fight } from './sim/fight.js'; import { Hud } from './ui/hud.js'; import { Game } from './ui/game.js'; import { Screens } from './ui/screens.js'; import { Run } from './sim/run.js'; import { makeLevel } from './sim/mapgen.js'; import { DISTRICTS } from './data/districts.js'; import { Sound } from './ui/sound.js'; import { looks } from './view/heads.js'; import { models } from './view/models.js'; import { HEADS, REST } from './ui/portraits.js'; import { ahead, load as fetchNow } from './ui/pics.js'; import { Tale } from './ui/tale.js'; import { Guide } from './ui/guide.js'; import { CALLS } from './data/lessons.js'; import { SCENES, FALL, HELD, DAY, MORNING, HERE } from './data/story.js'; import { SQUAD } from './data/units.js'; import { worth, helps } from './data/grub.js'; import { Base } from './ui/house.js'; import { CLOSER, LOVED } from './data/closer.js'; import { love } from './sim/house.js'; import { WORDS } from './data/chatter.js';
+import './ui/touch.js'; import { welcome } from './data/back.js'; import { Stage } from './view/stage.js'; import { buildCity } from './view/city.js'; import { STREET } from './data/street.js'; import { Fight } from './sim/fight.js'; import { Hud } from './ui/hud.js'; import { burn } from './view/after.js'; import { Game } from './ui/game.js'; import { Screens } from './ui/screens.js'; import { Run } from './sim/run.js'; import { makeLevel } from './sim/mapgen.js'; import { DISTRICTS } from './data/districts.js'; import { Sound } from './ui/sound.js'; import { looks } from './view/heads.js'; import { models } from './view/models.js'; import { HEADS, REST } from './ui/portraits.js'; import { ahead, load as fetchNow } from './ui/pics.js'; import { Tale } from './ui/tale.js'; import { Guide } from './ui/guide.js'; import { CALLS } from './data/lessons.js'; import { SCENES, FALL, DAY, MORNING, HERE } from './data/story.js'; import { scene, BOSSES, DAWN } from './data/bosses.js'; import { PHASES } from './data/phases.js'; import { SQUAD } from './data/units.js'; import { worth, helps } from './data/grub.js'; import { Base } from './ui/house.js'; import { CLOSER, LOVED } from './data/closer.js'; import { love } from './sim/house.js'; import { WORDS } from './data/chatter.js';
 
 const BUILD = window.BUILD || 'dev', $ = id => document.getElementById(id), canvas = $('c'), snd = new Sound(), hud = new Hud($('hud'), snd), screens = new Screens($('screens'), snd), tale = new Tale(screens, snd); let stage, city, game = null, base = null, R = null, attract = true, paused = false;
 const dock = document.querySelector('.dock'), topBar = document.querySelector('.top');
@@ -14,8 +14,10 @@ const oldRun = () => { const s = read('safe/run'); return s?.v === 1 && !(s.over
 const B = { v: 1, who: null, at: 0, told: false, loops: 0, xp: 0, owed: null, said: {}, ...read('safe/story') }, saveStory = () => write('safe/story', B);
 // the talks in your office you've already had, in any run. They still have to be earned again, but not sat through again
 B.seen ||= Object.fromEntries((B.known || []).map(k => [k, [1]])); const seen = (k, n) => !!B.seen[k]?.includes(n), saw = (k, n) => { if (!seen(k, n)) (B.seen[k] ||= []).push(n); saveStory(); };
+// how often each boss has been faced, beaten, and beaten you, in any run. how(): which of its scenes that makes it time for
+B.boss ||= {}; for (const p of PHASES) B.boss[p.id] ||= { seen: 0, won: 0, lost: 0 }; const how = id => B.boss[id].won ? 'won' : B.boss[id].lost ? 'lost' : 'first';
 // how a run ended, written down for Grub. owed: what she hasn't been shown growing from yet
-function count() { const L = R.ledger(); write('safe/ledger', [{ ...L, at: Date.now() }, ...past()].slice(0, 30)); if (!B.told) return; const rows = worth(L), n = rows.reduce((a, r) => a + r[2], 0); B.owed = { from: B.owed?.from ?? B.xp, to: B.xp + n, won: L.won, rows }; const L2 = love(R); if (L2) B.owed.love = [L2.kind, L2.state === 'ok' && L.won]; B.xp += n; B.loops++; saveStory(); }
+function count() { const L = R.ledger(); write('safe/ledger', [{ ...L, at: Date.now() }, ...past()].slice(0, 30)); if (!B.told) return; const rows = worth(L), n = rows.reduce((a, r) => a + r[2], 0); B.owed = { from: B.owed?.from ?? B.xp, to: B.xp + n, won: L.won, rows }; const L2 = love(R), last = R.s.result; if (L2) B.owed.love = [L2.kind, L2.state === 'ok' && L.won]; if (last?.boss) { B.owed.boss = last.boss; B.owed.some = last.people.some(p => !p.dead); B.owed.first = L.won && last.past !== 'won'; } B.xp += n; B.loops++; saveStory(); }
 // the starts of the last two turns, in case Grub is asked to take one back
 const turns = () => read('safe/turns') || [], canUndo = () => !!R && R.s.undos > 0 && turns().length > 0;
 function keep(F) {
@@ -25,7 +27,7 @@ function keep(F) {
 }
 function settle(F) {
   localStorage.removeItem('safe/fight'); localStorage.removeItem('safe/turns');
-  if (R.s.stage === 'fight') { R.finish(F); if (R.s.over) count(); saveRun(); }   // written down before it is acted out, so closing the page changes nothing
+  if (R.s.stage === 'fight') { const r = R.finish(F); if (r.boss) { r.past = how(r.boss); B.boss[r.boss][r.how === 'win' ? 'won' : 'lost']++; saveStory(); } if (R.s.over) count(); saveRun(); }   // written down before it is acted out, so closing the page changes nothing
 }
 
 // ---- where you are ----
@@ -53,13 +55,13 @@ const pickOne = (list, key) => { let n; do { n = Math.floor(Math.random() * list
 // somebody who meant a lot to you, and won't remember it
 const missed = (k, lived) => { const n = SQUAD[k].name, [he, him] = WORDS[n]; return pickOne(LOVED.slice(0, lived ? 3 : 2), 'love').map(([who, t, m]) => [who, t.replace('{name}', n).replace('{he}', he).replace('{He}', he[0].toUpperCase() + he.slice(1)).replace('{him}', him), m]); };
 async function goBack() {
-  const o = B.owed; clear('done'); if (o) { await tale.play({ room: o.won ? 'echo' : 'dark', grub: true, lines: o.love ? missed(...o.love) : pickOne(o.won ? HELD : FALL, o.won ? 'held' : 'fall') }, me()); await tale.grow(o.from, o.to, o.rows); B.owed = null; saveStory(); } fresh({}, 'again');
+  const o = B.owed; clear('done'); if (o) { const said = o.won ? (o.first ? DAWN.first : pickOne(DAWN.won, 'dawn')) : o.boss ? pickOne(BOSSES[o.boss].fall[o.some ? 'some' : 'all'], 'fall_' + o.boss + (o.some ? 2 : '')) : o.love ? [] : pickOne(FALL, 'fall'); await tale.play({ room: o.won ? 'bay' : 'dark', tune: 'grub', grub: true, lines: [...said, ...(o.love ? missed(...o.love) : [])] }, me()); await tale.grow(o.from, o.to, o.rows); B.owed = null; saveStory(); } fresh({}, 'again');
 }
 async function lookAtGrub() { clear('attract'); snd.tune('grub'); await tale.grow(B.xp, B.xp, null, 'Back'); toTitle(); }
 // a new run. day: 'again' if Grub is winding everything back for it, 'first' if they've skipped the story and don't know about her
 async function fresh(o = {}, day) {
   for (const k of ['fight', 'turns', 'run']) localStorage.removeItem('safe/' + k); const h = B.told ? helps(B.xp) : {}; clear('done'); if (h.want && !o.first) o = { ...o, first: [await new Promise(r => screens.want(r))] };
-  R = Run.begin(seed(), { ...o, fights: h.fights, undos: h.undos, gifts: h.gifts, close: h.close ? B.known : null }); saveRun(); if (day) { if (day === 'again') await tale.rewind(me()); await tale.play(morning(day === 'again'), me()); } snd.tune('title'); screens.shift(R, () => { R.home(); onward(); });
+  R = Run.begin(seed(), { ...o, fights: h.fights, undos: h.undos, gifts: h.gifts, more: h.more, close: h.close ? B.known : null }); saveRun(); if (day) { if (day === 'again') await tale.rewind(me()); await tale.play(morning(day === 'again'), me()); } snd.tune('title'); screens.shift(R, () => { R.home(); onward(); });
 }
 // the four who are here this time, all in the middle of something
 function morning(again) {
@@ -78,10 +80,27 @@ async function closer(k, lv) {
 // Grub remembers who you've got to know, in case she can bring some of it back with you
 function knew() { if (!R) return; const n = R.s.roster.filter(p => p.bond?.lv > 0 && !(B.known ||= []).includes(p.kind)).map(p => p.kind); if (n.length) { B.known.push(...n); saveStory(); } }
 function onward() {   // pick up the run wherever it is
-  const s = R.s; if (s.stage === 'house') { if (!s.gifts) { saveRun(); return home(); } } if (s.stage === 'fight') { const f = read('safe/fight'); return f?.over ? lost(f) : deploy(f); } clear('done'); snd.tune(s.over && s.over !== 'win' ? 'talk' : 'title'); saveRun(); if (s.gifts) return screens.gift(R, (go, id) => { R.gift(id); onward(); });
+  const s = R.s; s.knows = PHASES.filter(p => B.boss[p.id].seen).map(p => p.id); if (s.stage === 'house') { if (!s.gifts) { saveRun(); return home(); } } if (s.stage === 'fight') { const f = read('safe/fight'); return f?.over ? lost(f) : deploy(f); } if (s.stage === 'map' && R.boss && s.faced !== s.night) return facing(); if (s.stage === 'after' && s.result.boss && s.result.how === 'win' && !s.result.told) return beaten(); clear('done'); snd.tune(s.over && s.over !== 'win' ? 'talk' : R.boss && s.stage !== 'after' ? 'dread' : 'title'); saveRun(); if (s.gifts) return screens.gift(R, (go, id) => { R.gift(id); onward(); });
   if (s.stage === 'map') screens.map(R, (go, n) => { if (go === 'pick') { R.choose(n); onward(); } else if (go === 'people') screens.squad(onward, R); else toTitle(); });
   else if (s.stage === 'ready') screens.ready(R, (go, d) => { if (go === 'back') { R.back(); onward(); } else if (go === 'toggle') { R.toggle(d.kind) ? onward() : snd.no(); } else if (go === 'slot') carry(d.kind, +d.k); else deploy(); });
   else screens.tally(R, go => { if (go === 'finds') finds(); else if (go === 'end') ending(); else if (R.s.result?.joined && !R.s.result.met) backAgain(); else { dayOver(); } });
+}
+// ---- the two that end a phase. The words are in data/bosses.js ----
+const first = k => SQUAD[k].name.split(' ')[0], acts = async list => { for (const [n, S] of list.entries()) { if (n) await tale.sheet(); if (await tale.play(S, me()) === 'skip') return; } };
+// every siren in the city goes, and it's this one
+async function facing() {
+  const s = R.s, id = R.boss.id, M = B.boss[id]; clear('done'); saveRun(); await acts(scene(id, 'before', how(id), { who: R.alive.map(p => p.kind), alive: R.alive.length, night: s.night, lost: M.lost, moth: B.boss.moth.seen > 0, pick: pickOne }));
+  M.seen++; saveStory(); s.faced = s.night; R.choose(0); onward();
+}
+// you've beaten it. Whoever went is there, and nobody else
+async function beaten() {
+  const s = R.s, r = s.result, here = r.people.filter(p => !p.dead).map(p => p.kind); clear('done'); saveRun(); await acts(scene(r.boss, 'after', r.past === 'won' ? 'won' : 'first', { who: here, alive: R.alive.length, dead: r.people.filter(p => p.dead).map(p => first(p.kind)), night: s.night, moth: B.boss.moth.seen > 0, pick: pickOne }));
+  if (r.boss === 'nest' && r.past !== 'won') await arrival(); r.told = true; saveRun(); onward(); tale.lift?.();
+}
+// the first time you've ever beaten the nest: what turns up to look at it once everybody has gone
+async function arrival() {
+  await tale.sheet('slow'); const L = burn(R.level()); clear('done'); build(L); await soon(15); const F = Fight.begin(L, 5, [R.s.roster[0].kind]); attract = false; game = new Game({ stage, city, fight: F, hud, snd, me: me() }); game.busy = true; const G = game; G.play.deserted(); screens.close();
+  const bars = document.createElement('div'); bars.className = 'letter'; bars.innerHTML = `<i></i><i></i><p>${L.name}<small>When everybody had gone home</small></p>`; document.body.append(bars); const rush = () => { G.play.hurry = true; }; addEventListener('pointerdown', rush); await new Promise(r => setTimeout(r, 80)); tale.lift?.(); await G.play.arrive(on => bars.querySelector('p').classList.toggle('on', on)); removeEventListener('pointerdown', rush); await tale.sheet('slow'); bars.remove(); stage.speed = 7;
 }
 const dayOver = () => { R.next(); if (!R.s.over && R.s.stage === 'map') R.home(); onward(); };
 // somebody's been found: they come in and say hello before the next night
@@ -106,7 +125,7 @@ async function deploy(state, quick) {
 }
 function begin(F, guide, done) { snd.tune(F.kind === 'beast' ? 'dread' : 'fight'); snd.mood(0); game?.dispose(); screens.close(); attract = false; paused = false; document.body.className = 'fight'; Object.assign(stage.goal, { tilt: 0.92, yaw: 0.42 }); game = new Game({ stage, city, fight: F, hud, snd, keep, guide, me: me(), heard: read('safe/heard') || [], hear: h => write('safe/heard', h), info: R ? R.news() : {}, over: f => { if (f.s.over !== 'win') snd.lose(); else if (!f.level.won) snd.win(); if (done) return done(f); if (!R) return toTitle(); onward(); } }); game.undo = canUndo; game.pass = done && (() => done()); window.game = game; sizeUp(); game.start(); }
 // for the checking tools: straight into a fight, with nothing saved. job: a street to build, or none for the hand-made one
-window.deploy = (n, who, job) => { R = null; build(job ? makeLevel(job) : STREET); begin(Fight.begin(stage.level, n, who)); }; window.run = () => R; window.home = () => base; window.tale = tale; window.story = B;
+window.deploy = (n, who, job) => { R = null; const L = job ? makeLevel(job) : STREET; build(job?.burnt ? burn(L) : L); begin(Fight.begin(stage.level, n, who)); }; window.run = () => R; window.home = () => base; window.tale = tale; window.story = B;
 
 // ---- fingers ----
 const pts = new Map(); let moved = 0, start = null, two = null;
