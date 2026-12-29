@@ -14,7 +14,13 @@ export const KIT = {
   dressing: { name: 'Field dressing', icon: 'patch', text: 'Can use Patch up once in every fight.', power: ['patch', 1] },
   flares: { name: 'Flare pistol', icon: 'flare', text: 'Can use Flare once in every fight.', power: ['flare', 1] },
   spare: { name: 'Frag grenade', icon: 'frag', text: 'Can use Frag once in every fight.', power: ['frag', 1] },
+  // made out of what was in the nest. They only come from there
+  shell: { name: 'Shell plates', icon: 'armour', text: '3 more health, and bites do 1 less damage.', mod: { hp: 3, bite: 1 }, rare: true },
+  resin: { name: 'Resin rounds', icon: 'fire', text: '1 more damage and 20 more critical chance.', mod: { dmg: 1, crit: 20 }, rare: true },
+  wraps: { name: 'Silk wraps', icon: 'boot', text: 'Moves 1 tile further. Reaction shots at them are half as likely to hit.', mod: { move: 1, light: 1 }, rare: true },
+  lens: { name: 'Hawk eye', icon: 'eye', text: '15 more aim, and sees 2 tiles further.', mod: { aim: 15, sight: 2 }, rare: true },
 };
+export const PLAIN = Object.keys(KIT).filter(k => !KIT[k].rare), RARE = Object.keys(KIT).filter(k => KIT[k].rare);
 // What going down leaves you with, if you live. It wears off, sooner if you rest.
 export const WOUNDS = {
   ribs: { name: 'Cracked ribs', text: '2 less health', mod: { hp: -2 } }, arm: { name: 'Bad arm', text: '10 less aim', mod: { aim: -10 } },

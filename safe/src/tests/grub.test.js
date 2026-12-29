@@ -2,14 +2,14 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { GROWTH, levelOf, helps, worth } from '../data/grub.js'; import { Run } from '../sim/run.js'; import { KIT } from '../data/kit.js'; import { SQUAD } from '../data/units.js';
 
 test('Grub only ever gets better', () => {
-  let last = helps(0); assert.deepEqual(last, { gifts: 0, undos: 0, want: false, fights: 0, close: false }); assert.equal(levelOf(0), 1);
+  let last = helps(0); assert.deepEqual(last, { gifts: 0, undos: 0, want: false, fights: 0, more: 0, close: false }); assert.equal(levelOf(0), 1);
   for (const g of GROWTH.slice(1)) { assert.equal(levelOf(g.at - 1) + 1, levelOf(g.at)); const h = helps(g.at); for (const k in h) assert.ok(+h[k] >= +last[k], g.id + ' took away ' + k); last = h; }
-  assert.deepEqual(last, { gifts: 2, undos: 2, want: true, fights: 2, close: true });
+  assert.deepEqual(last, { gifts: 2, undos: 2, want: true, fights: 2, more: 1, close: true });
 });
 
 test('a longer run is worth more, and even the worst one is worth something by the second night', () => {
   const sum = L => worth(L).reduce((n, r) => n + r[2], 0), run = (night, won = false) => ({ night, won, kills: night * 6, saved: night });
-  for (let n = 1; n < 8; n++) assert.ok(sum(run(n + 1)) > sum(run(n))); assert.ok(sum(run(8, true)) > sum(run(8))); assert.ok(sum(run(1)) > 0); assert.ok(sum(run(8, true)) < GROWTH.at(-1).at / 3, 'not all of it in a couple of goes');
+  for (let n = 1; n < 9; n++) assert.ok(sum(run(n + 1)) > sum(run(n))); assert.ok(sum(run(9, true)) > sum(run(9))); assert.ok(sum(run(1)) > 0); const nest = { ...run(9), bosses: ['nest'] }, all = { ...run(9, true), bosses: ['nest', 'moth'] }; assert.ok(sum(all) > sum(nest) && sum(nest) > sum(run(9)), 'every boss counts'); assert.ok(sum(all) < GROWTH.at(-1).at / 2, 'not all of it in a couple of goes');
 });
 
 test('the first day has who the story says, and what she kept', () => {
@@ -17,6 +17,6 @@ test('the first day has who the story says, and what she kept', () => {
     const R = Run.begin(seed, { first: ['rabbit', 'lizard', 'frog', 'doctor'] }); assert.deepEqual(R.s.roster.map(r => r.kind).sort(), ['doctor', 'frog', 'lizard', 'rabbit']); assert.equal(R.s.undos, 0); assert.equal(R.s.gifts, null);
     const Q = Run.begin(seed, { first: ['ghost'], fights: 2, undos: 2, gifts: 2 }); assert.equal(Q.s.roster.length, 4); assert.equal(new Set(Q.s.roster.map(r => r.kind)).size, 4); assert.ok(Q.s.roster.some(r => r.kind === 'ghost')); assert.ok(Q.s.roster.every(r => r.fights === 2 && SQUAD[r.kind])); assert.equal(Q.s.undos, 2);
     const g = Q.s.gifts; assert.equal(new Set(g).size, g.length); assert.ok(g.length > 2 && g.every(k => KIT[k])); assert.equal(Q.gift('nothing'), false); assert.ok(Q.gift(g[0])); assert.ok(!Q.s.gifts.includes(g[0])); assert.equal(Q.gift(g[0]), false); assert.ok(Q.gift(g[1])); assert.equal(Q.s.gifts, null); assert.deepEqual(Q.s.stash, [g[0], g[1]]); assert.equal(Q.gift(g[2]), false);
-    assert.deepEqual(JSON.parse(JSON.stringify(Q.s)), Q.s);
+    assert.deepEqual(JSON.parse(JSON.stringify(Q.s)), Q.s); assert.equal(Run.begin(seed, { more: 1 }).alive.length, 5); assert.equal(Run.begin(seed, { more: 1 }).s.waiting.length, 3);
   }
 });

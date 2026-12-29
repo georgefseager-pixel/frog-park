@@ -1,6 +1,6 @@
 // The S.A.F.E. House between fights. Everything it knows is in run.s.house and on the people, and it's saved with the run.
 // Time only passes when tick() is called. It stops at the first thing that happens, and says what it was.
-import { ROOMS, HOUSE, WORK, EXPERIMENTS, BONDS, BETTER } from '../data/house.js'; import { KIT, WOUNDS, RANKS, rankOf } from '../data/kit.js';
+import { ROOMS, HOUSE, WORK, EXPERIMENTS, BONDS, BETTER } from '../data/house.js'; import { KIT, PLAIN, WOUNDS, RANKS, rankOf } from '../data/kit.js';
 
 const NEAR = 1e-6;
 export const bondOf = p => p.bond ||= { lv: 0, n: 0 };
@@ -24,7 +24,7 @@ export const inside = (R, room) => R.alive.filter(p => H(R).at[p.kind]?.room ===
 export const doneIn = (R, kind, room) => H(R).done[kind]?.[room] || 0;
 // what can be built, and what can be looked into
 export const owned = R => [...R.s.stash, ...R.alive.flatMap(p => p.kit)];
-export const builds = R => { const have = owned(R); return Object.keys(KIT).filter(k => !have.includes(k)).map(id => ({ id, ...KIT[id], loops: WORK[id], n: H(R).made[id] || 0 })); };
+export const builds = R => { const have = owned(R); return PLAIN.filter(k => !have.includes(k)).map(id => ({ id, ...KIT[id], loops: WORK[id], n: H(R).made[id] || 0 })); };
 export const canStudy = (R, id) => { const w = EXPERIMENTS[id]?.when || {}, h = H(R); return !!EXPERIMENTS[id] && !known(R, id) && (!w.slain || (R.s.slain?.[w.slain] || 0) > 0) && (!w.night || R.s.night >= w.night) && (!w.known || h.known.length >= w.known); };
 const known = (R, id) => H(R).known.includes(EXPERIMENTS[id].gives.known);
 export const studies = R => Object.entries(EXPERIMENTS).map(([id, e]) => ({ id, ...e, n: H(R).found[id] || 0, known: known(R, id), open: canStudy(R, id) }));

@@ -1,6 +1,6 @@
-// A run: eight nights, a map of the city, and whoever is still alive. State is one plain object, saved after every step.
-import { DISTRICTS, MISSIONS, REWARDS, LIGHTS } from '../data/districts.js';
-import { KIT, WOUNDS, rankOf } from '../data/kit.js'; import { HOUSE } from '../data/house.js'; import { open, away, bondMods, bondPowers } from './house.js';
+// A run: nights of calls with a boss at the end of each lot, a map of the city, and whoever is still alive. State is one plain object, saved after every step.
+import { DISTRICTS, MISSIONS, REWARDS, LIGHTS } from '../data/districts.js'; import { PHASES } from '../data/phases.js';
+import { KIT, PLAIN, RARE, WOUNDS, rankOf } from '../data/kit.js'; import { HOUSE } from '../data/house.js'; import { open, away, bondMods, bondPowers } from './house.js';
 import { SQUAD } from '../data/units.js'; import { WORDS } from '../data/chatter.js';
 import { WEAPONS } from '../data/weapons.js';
 import { T } from '../data/tuning.js';
@@ -11,12 +11,18 @@ export { rankOf };
 const sum = (...m) => { const o = {}; for (const a of m) for (const k in a) o[k] = (o[k] || 0) + a[k]; return o; };
 
 export class Run {
-  constructor(state) { this.s = state; }
-  // o, from Grub: first: who has to be there, fights: what they've already been through, undos: turns she can take back, gifts: things she kept
+  constructor(state) {
+    this.s = state; if (state.phase === undefined) { state.phase = 0; state.beaten = []; state.due = state.offers?.[0]?.kind === 'last' || state.job?.kind === 'last' ? state.night : Math.max(PHASES[0].nights, state.night) + 1; }   // a run from before there were phases: the nest is next
+  }
+  // which lot of nights this is, whether tonight is the boss at the end of it, and how many nights there are to go if not
+  get phase() { return PHASES[Math.min(this.s.phase, PHASES.length - 1)]; }
+  get boss() { return this.s.night >= this.s.due ? this.phase : null; }
+  get left() { return Math.max(0, this.s.due - this.s.night); }
+  // o, from Grub: first: who has to be there, more: how many extra, fights: what they've already been through, undos: turns she can take back, gifts: things she kept
   static begin(seed, o = {}) {
-    const s = { v: 1, seed: seed >>> 0 || 1, step: 0, night: 1, stage: 'map', roster: [], waiting: [], stash: [], lights: Object.fromEntries(Object.keys(DISTRICTS).map(d => [d, LIGHTS])), offers: [], job: null, going: [], result: null, finds: null, picks: 0, over: null, log: [], kills: 0, saved: 0, undos: o.undos || 0, gifts: null }, R = new Run(s), r = R.dice();
-    // four of the eight. The others join later, in this order
-    const want = o.first || [], all = [...want, ...r.mix(Object.keys(SQUAD)).filter(k => !want.includes(k))], first = all.slice(0, T.roster); for (const k of Object.keys(SQUAD)) if (first.includes(k)) R.join(k); for (const p of s.roster) if (o.close?.includes(p.kind)) p.bond = { lv: 1, n: 0 }; s.waiting = all.slice(T.roster); for (const p of s.roster) p.fights = o.fights || 0; R.dawn(); if (o.gifts) { s.gifts = r.mix(Object.keys(KIT)).slice(0, 2 + o.gifts); s.picks = o.gifts; } return R;
+    const s = { v: 1, seed: seed >>> 0 || 1, step: 0, night: 1, stage: 'map', roster: [], waiting: [], stash: [], lights: Object.fromEntries(Object.keys(DISTRICTS).map(d => [d, LIGHTS])), offers: [], job: null, going: [], result: null, finds: null, picks: 0, over: null, log: [], kills: 0, saved: 0, undos: o.undos || 0, gifts: null, phase: 0, due: PHASES[0].nights + 1, beaten: [] }, R = new Run(s), r = R.dice();
+    // four of the eight, or five if she can manage it. The others join later, in this order
+    const want = o.first || [], all = [...want, ...r.mix(Object.keys(SQUAD)).filter(k => !want.includes(k))], first = all.slice(0, T.roster + (o.more || 0)); for (const k of Object.keys(SQUAD)) if (first.includes(k)) R.join(k); for (const p of s.roster) if (o.close?.includes(p.kind)) p.bond = { lv: 1, n: 0 }; s.waiting = all.slice(first.length); for (const p of s.roster) p.fights = o.fights || 0; R.dawn(); if (o.gifts) { s.gifts = [...r.mix(PLAIN).slice(0, 2 + o.gifts), ...(o.gifts > 1 ? r.mix(RARE).slice(0, 2) : [])]; s.picks = o.gifts; } return R;
   }
   dice() { return dice(this.s.seed * 131 + ++this.s.step * 7919); }
   join(kind) { const p = { kind, state: 'ok', kit: [], wounds: [], fights: 0, kills: 0, falls: 0, saved: 0, since: this.s.night }; this.s.roster.push(p); return p; }
@@ -31,7 +37,7 @@ export class Run {
   // ---- what has been reported tonight ----
   dawn() {
     const s = this.s, r = this.dice(); s.stage = 'map'; s.job = null; s.going = []; s.result = null; s.finds = null;
-    if (s.night >= T.nights) { s.offers = [{ seed: r.n(1e9) + 1, kind: 'last', district: 'bellwether', night: s.night, threat: 3, dark: this.dark, reward: null }]; return; }
+    const B = this.boss; if (B) { s.offers = [{ seed: r.n(1e9) + 1, kind: B.kind, district: B.district, night: s.night, threat: B.threat, dark: this.dark, reward: B.prize || null }]; return; }
     const kinds = r.mix(['clutch', 'rescue', 'hold', 'relight']), places = r.mix(Object.keys(DISTRICTS)).sort((a, b) => (s.lights[a] <= 0) - (s.lights[b] <= 0)), hurt = this.alive.reduce((n, p) => n + p.wounds.length, 0);
     // One of the others puts a flare up. It doesn't happen often: never on the first night, and not for a few nights after the last time, whether you went or not. When there are less than four of you it always does, but never two nights running
     const since = s.night - (s.called || -9), short = this.alive.length < T.roster, flare = s.waiting.length && s.night > 1 && (short ? since > 1 : since > T.flareGap && r() < T.flareOdds), wants = r.mix(['kit', hurt > 1 ? 'medic' : 'kit', flare ? 'recruit' : hurt ? 'medic' : 'kit']);
@@ -55,7 +61,7 @@ export class Run {
 
   // ---- afterwards ----
   finish(F) {
-    const s = this.s, r = this.dice(), win = F.s.over === 'win', job = s.job, street = F.level.name, res = { how: F.s.over, kind: job.kind, district: job.district, street, night: s.night, people: [], saved: F.s.stats.saved, lost: F.s.stats.lost, kills: F.s.stats.kills, turns: F.s.turn, lights: [], back: [], reward: win ? job.reward : null, joined: null, who: job.who || null };
+    const s = this.s, r = this.dice(), win = F.s.over === 'win', job = s.job, B = PHASES.find(p => p.kind === job.kind), street = F.level.name, res = { how: F.s.over, kind: job.kind, district: job.district, street, night: s.night, people: [], saved: F.s.stats.saved, lost: F.s.stats.lost, kills: F.s.stats.kills, turns: F.s.turn, lights: [], back: [], reward: win ? job.reward : null, joined: null, who: job.who || null, boss: B?.id || null };
     s.slain ||= {}; for (const u of F.s.units) if (u.side === 'moth' && u.state === 'dead') s.slain[u.kind] = (s.slain[u.kind] || 0) + 1;
     for (const u of F.squad) {
       // whoever we went out for: they're one of us now, or they're dead, or they're still out there
@@ -67,13 +73,16 @@ export class Run {
     }
     s.kills += res.kills; s.saved += res.saved;
     const light = (d, by) => { const a = s.lights[d]; s.lights[d] = Math.max(0, Math.min(LIGHTS, a + by)); if (s.lights[d] !== a) res.lights.push([d, a, s.lights[d]]); };
-    if (job.kind !== 'last') { light(job.district, win ? (job.kind === 'relight' ? 2 : 1) : -1); for (const o of s.offers) if (o !== job && o.seed !== job.seed) light(o.district, -1); }
+    if (B) { if (win) for (const d of Object.keys(s.lights)) light(d, 1); }
+    else { light(job.district, win ? (job.kind === 'relight' ? 2 : 1) : -1); for (const o of s.offers) if (o !== job && o.seed !== job.seed) light(o.district, -1); }
     s.log.push({ night: s.night, kind: job.kind, district: job.district, street, how: res.how, dead: res.people.filter(p => p.dead).map(p => p.kind) });
     if (win && job.reward === 'recruit' && !job.who && s.waiting.length) { res.joined = s.waiting.shift(); this.join(res.joined); }
     if (win && job.reward === 'medic') for (const p of this.alive) p.wounds = [];
-    if (win && job.reward === 'kit') { const have = [...s.stash, ...this.alive.flatMap(p => p.kit)]; s.finds = r.mix(Object.keys(KIT).filter(k => have.filter(h => h === k).length < 1)).slice(0, job.threat === 3 ? 4 : 3); s.picks = Math.min(s.finds.length, job.threat === 3 ? 2 : 1); if (!s.finds.length) s.finds = null; }
+    const have = [...s.stash, ...this.alive.flatMap(p => p.kit)]; if (win && job.reward === 'rare') { s.finds = r.mix(RARE.filter(k => !have.includes(k))).slice(0, 3); s.picks = 1; if (!s.finds.length) s.finds = null; }
+    if (win && job.reward === 'kit') { s.finds = r.mix(PLAIN.filter(k => !have.includes(k))).slice(0, job.threat === 3 ? 4 : 3); s.picks = Math.min(s.finds.length, job.threat === 3 ? 2 : 1); if (!s.finds.length) s.finds = null; }
     s.result = res; s.stage = 'after';
-    if (job.kind === 'last') s.over = win ? 'win' : 'lose'; else if (!this.alive.length) s.over = 'lose';
+    // a boss has to be beaten: anything else is the end of the run. Beating the last one there is wins it
+    if (B && win) { s.beaten.push(B.id); if (++s.phase >= PHASES.length) s.over = 'win'; else s.due = s.night + PHASES[s.phase].nights + 1; } else if (B || !this.alive.length) s.over = 'lose';
     if (s.over) { s.finds = null; } return res;
   }
   take(id) { const s = this.s; if (!s.finds?.includes(id)) return false; s.stash.push(id); s.finds = --s.picks > 0 ? s.finds.filter(k => k !== id) : null; return true; }
@@ -86,7 +95,7 @@ export class Run {
   // a day in the House, until the siren goes. Then it's the map, and who goes
   home() { if (this.s.over) return false; open(this); return true; }
   siren() { if (this.s.stage !== 'house') return false; this.s.stage = 'map'; return true; }
-  ledger() { const s = this.s; return { won: s.over === 'win', night: s.night, kills: s.kills, saved: s.saved, dark: this.dark, people: s.roster.map(p => ({ kind: p.kind, dead: p.state === 'dead', night: p.died?.night, street: p.died?.street, kills: p.kills })) }; }
+  ledger() { const s = this.s; return { won: s.over === 'win', night: s.night, kills: s.kills, saved: s.saved, dark: this.dark, bosses: [...s.beaten], people: s.roster.map(p => ({ kind: p.kind, dead: p.state === 'dead', night: p.died?.night, street: p.died?.street, kills: p.kills })) }; }
 }
 export const describe = job => {
   const M = MISSIONS[job.kind], P = job.who && SQUAD[job.who], w = P && WORDS[P.name], fill = s => !P ? s : s.replaceAll('{who}', P.name).replaceAll('{he}', w[0]).replaceAll('{him}', w[1]).replaceAll('{his}', w[2]).replaceAll('{He}', w[0].replace(/^./, c => c.toUpperCase()));

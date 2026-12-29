@@ -90,4 +90,4 @@ export class Item {
   set1(on) { this.on = on; if (this.red) { this.red.visible = !on; this.green.visible = on; } }
   solve(dt) { this.t += dt; if (this.kind === 'genny') this.tip.position.y = Math.sin(this.t * 40) * 0.004; }
 }
-const BODIES = { duster, hawk, weaver, luna, atlas, dread }; export const monster = k => k === 'grub' ? new Grub() : k === 'clutch' ? new Clutch() : BODIES[k]();
+const BODIES = { duster, hawk, weaver, luna, atlas, dread, great: dread }; export const monster = k => k === 'grub' ? new Grub() : k === 'clutch' ? new Clutch() : BODIES[k]();

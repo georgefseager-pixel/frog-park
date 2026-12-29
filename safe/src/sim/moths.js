@@ -1,6 +1,6 @@
 // What the moths do with their turn.
 import { T } from '../data/tuning.js';
-import { def, dist, gun } from './fight.js';
+import { def, dist, gun } from './fight.js'; import { stalk } from './moth.js';
 
 const seen = F => F.up.filter(u => !u.hid);   // anybody who has slipped out of sight can't be gone after
 
@@ -72,7 +72,7 @@ function keeper(F, m) {
   if (best && best.c > 0) go(F, m, r, best.i);
 }
 
-const ORDER = ['weaver', 'duster', 'atlas', 'grub', 'hawk', 'luna', 'clutch'];
+const ORDER = ['great', 'weaver', 'duster', 'atlas', 'grub', 'hawk', 'luna', 'clutch'];
 export function mothTurn(F) {
   for (const m of F.moths) m.ow = false;
   for (const m of [...F.moths].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind))) {
@@ -80,6 +80,7 @@ export function mothTurn(F) {
     if (!m.awake) { wander(F, m); continue; }
     if (m.fresh) { m.fresh = false; continue; }          // only just met: it had its scramble
     if (!prey(F).length) break;
+    if (def(m).big) { stalk(F, m); continue; }
     if (F.visible(m)) F.ev.push({ t: 'focus', id: m.id });
     if (def(m).wards) keeper(F, m); else if (def(m).melee) biter(F, m); else shooter(F, m);
     m.stun = false;

@@ -61,5 +61,7 @@ export const MOTHS = {
   luna:   { name: 'Luna', cost: 2.4, from: 4, hp: 6, move: 5, aim: 0, cover: true, climbs: true, flies: true, wards: true, tip: 'Every Ant within 4 tiles of it takes 1 less damage. Kill it first.' },
   atlas:  { name: 'Atlas', cost: 3.2, from: 3, hp: 10, move: 4, aim: 75, melee: [3, 5], armour: 1, cover: false, smashes: true, tip: 'Armoured. Goes through low cover to reach you.' },
   dread:  { name: '???', hp: 100, move: 0, aim: 0, cover: false, tip: "This one isn't in the book." },
+  // the same one, on a night you can beat it: sim/moth.js is how it fights. big: it can't be missed, staggered or swapped with, and nothing protects it
+  great:  { name: 'The Moth', hp: 76, move: 0, aim: 95, melee: [5, 7], cover: false, big: true, tip: 'It goes for whoever it was watching, or comes down where its shadow is.' },
   clutch: { name: 'Clutch', hp: 12, move: 0, aim: 0, cover: false, still: true, tip: 'A Nipper crawls out of it every few turns. Destroy it.' },
 };

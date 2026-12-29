@@ -10,14 +10,14 @@ const see = F => { F.look(); F.ev.push({ t: 'vis', vis: [...F.s.vis] }); };
 const van = F => F.level.props.findIndex(p => p.kind === 'van');
 
 // somewhere with room for it, about a blade's length from them
-function near(F, t) {
-  const f = F.field, me = beast(F); let best = null, low = 1e9; for (let z = t.z - 3; z <= t.z + 3; z++) for (let x = t.x - 3; x <= t.x + 3; x++) {
+export function room(F, t, me = beast(F)) {
+  const f = F.field; let best = null, low = 1e9; for (let z = t.z - 3; z <= t.z + 3; z++) for (let x = t.x - 3; x <= t.x + 3; x++) {
     if (x < 1 || z < 1 || x >= f.w - 1 || z >= f.h - 1 || f.standAt(x, z) !== 0) continue; const o = F.at(x, z); if (o && o !== me && o.state !== 'dead') continue; const d = away(t, x, z); if (d < 1.3 || d > 3.2) continue; let c = Math.abs(d - 2) * 2; if (!f.clear(x, z, t.x, t.z)) c += 6;
     for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (f.standAt(x + a, z + b) !== 0) c += 0.7; for (const u of F.up) if (u !== t && away(u, x, z) < 1.5) c += 2; if (z > t.z) c += 0.4; if (c < low) { low = c; best = [x, z]; }
   }
   return best || F.free(t.x, t.z - 1);
 }
-function swoop(F, t) { const d = beast(F), [x, z] = near(F, t); d.x = x; d.z = z; F.ev.push({ t: 'swoop', id: d.id, x, z, to: t.id }); see(F); F.reactions(d); }   // anybody on overwatch still gets their shot
+function swoop(F, t) { const d = beast(F), [x, z] = room(F, t); d.x = x; d.z = z; F.ev.push({ t: 'swoop', id: d.id, x, z, to: t.id }); see(F); F.reactions(d); }   // anybody on overwatch still gets their shot
 function slay(F, t) {
   const d = beast(F), dmg = Math.max(t.hp, 1) + 9; Object.assign(t, { hp: 0, state: 'dead', ap: 0 }); t.ow = t.brace = t.guard = t.curl = t.hid = false;
   F.ev.push({ t: 'slay', from: d.id, to: t.id }, { t: 'hurt', id: t.id, dmg, crit: true, hp: 0, slain: true }, { t: 'dead', id: t.id, by: d.id, slain: true }); see(F);
@@ -31,7 +31,7 @@ function rush(F, u, to) {
 const PARTS = [
   function first(F) {
     const won = !F.clutches.length, t = kin(F, 'shark'); if (won) cry(F, ['rabbit', 'YES! Get in!', 'glad'], ['shark', "That's the nest! That's all of it!", 'glad'], ['ghost', 'We actually did it?', 'glad']); line(F, 'alien', won ? '...Wait. The Ants have stopped moving.' : 'The Ants have stopped. All of them. All at once.');
-    const p = near(F, t); F.arrive('dread', p, { pod: 900, least: 8, big: true }); const e = F.ev.pop(); F.ev.push({ t: 'land', id: e.id, x: e.x, z: e.z }); see(F);
+    const p = room(F, t); F.arrive('dread', p, { pod: 900, least: 8, big: true }); const e = F.ev.pop(); F.ev.push({ t: 'land', id: e.id, x: e.x, z: e.z }); see(F);
     cry(F, ['frog', 'What in God\'s name is THAT?']); cry(F, ['shark', "Everyone behind me! I've got it!"]); slay(F, t);
     cry(F, ['wasp', 'DOUG!'], ['rabbit', 'Get OFF him!'], ['doctor', 'No, no, no, let me get to him!']); cry(F, ['frog', "He's gone. Willow, he's GONE!"], ['you', 'Fall back! Get to the van! MOVE!']); for (const u of F.up) u.mod = { ...u.mod, move: 3 };   // running for their lives, so all of them can make it
   },

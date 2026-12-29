@@ -1,13 +1,13 @@
 // The S.A.F.E. House: time only moves when it should, nothing gets lost, and nobody can be in two places.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Run, rankOf } from '../sim/run.js'; import * as H from '../sim/house.js'; import { ROOMS, HOUSE, WORK, EXPERIMENTS, BETTER, BONDS } from '../data/house.js'; import { KIT } from '../data/kit.js'; import { CLOSER, STAY } from '../data/closer.js'; import { DEAR } from '../data/home.js'; import { POWERS } from '../data/powers.js'; import { SQUAD, MOTHS } from '../data/units.js'; import { Fight, pow, powersOf, def } from '../sim/fight.js'; import { makeLevel } from '../sim/mapgen.js'; import { finishFight, day } from '../tools/bot.mjs';
+import { Run, rankOf } from '../sim/run.js'; import * as H from '../sim/house.js'; import { ROOMS, HOUSE, WORK, EXPERIMENTS, BETTER, BONDS } from '../data/house.js'; import { KIT, PLAIN } from '../data/kit.js'; import { CLOSER, STAY } from '../data/closer.js'; import { DEAR } from '../data/home.js'; import { POWERS } from '../data/powers.js'; import { SQUAD, MOTHS } from '../data/units.js'; import { Fight, pow, powersOf, def } from '../sim/fight.js'; import { makeLevel } from '../sim/mapgen.js'; import { finishFight, day } from '../tools/bot.mjs';
 
 const FIRST = ['rabbit', 'frog', 'lizard', 'doctor'], start = (seed = 5, o = {}) => { const R = Run.begin(seed, { first: FIRST, ...o }); R.home(); R.s.house.siren = 1e6; return R; };
 // let it run until something happens
 const until = (R, max = 1000) => { let ev = [], n = 0; while (!ev.length && n++ < max) ev = H.tick(R, 0.25); return ev; };
 
 test('everything on offer is real', () => {
-  assert.deepEqual(Object.keys(WORK).sort(), Object.keys(KIT).sort()); for (const k in SQUAD) { const b = BETTER[k]; assert.ok(SQUAD[k].powers.includes(b.id), k); assert.ok(b.text.length < 60); for (const q in b.change) assert.ok(q === 'turns' || q in POWERS[b.id], q); }
+  assert.deepEqual(Object.keys(WORK).sort(), PLAIN.slice().sort()); for (const k in SQUAD) { const b = BETTER[k]; assert.ok(SQUAD[k].powers.includes(b.id), k); assert.ok(b.text.length < 60); for (const q in b.change) assert.ok(q === 'turns' || q in POWERS[b.id], q); }
   for (const e of Object.values(EXPERIMENTS)) { assert.ok(MOTHS[e.gives.known]); assert.ok(e.loops > 0); assert.ok(!/moth/i.test(e.name + e.text)); }
   for (const r of Object.values(ROOMS)) assert.ok(r.name && r.secs > 5 && r.spaces > 0 && !/moth/i.test(r.text));
 });

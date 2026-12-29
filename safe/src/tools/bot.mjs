@@ -1,5 +1,5 @@
 // A test player: sensible, not clever. Used to check that fights finish and roughly how hard they are.
-import { Fight, def, dist, moveOf, ammoOf, powersOf } from '../sim/fight.js'; import { Run } from '../sim/run.js'; import { T } from '../data/tuning.js'; import * as House from '../sim/house.js'; import { ROOMS } from '../data/house.js';
+import { Fight, def, dist, moveOf, ammoOf, powersOf } from '../sim/fight.js'; import { Run } from '../sim/run.js'; import { T } from '../data/tuning.js'; import * as House from '../sim/house.js'; import { ROOMS } from '../data/house.js'; import { planOf, mothOf, hunted, under } from '../sim/moth.js';
 export function playTurn(F) {
   const s = F.s; F._g = {};
   for (let guard = 0; guard < 40 && !s.over; guard++) {
@@ -9,7 +9,7 @@ export function playTurn(F) {
     if (s.failed && F.canLeave()) { F.leave(); }
   }
 }
-const best = (F, u, x = u.x, z = u.z) => { let v = 0, t = null; if (u.ammo < 1) return { v, t }; for (const m of F.targets(u, x, z)) { const o = F.odds(u, m, { x, z }), avg = Math.max(1, (o.dmg[0] + o.dmg[1]) / 2 - F.soak(m)); let q = o.hit / 100 * avg + (avg >= m.hp ? o.hit / 40 : 0) + o.crit / 100; if (m.kind === 'clutch' && F.inView().length > 1) q *= 0.4; if (m.kind === 'luna') q *= 1.3; if (q > v) { v = q; t = m; } } return { v, t }; };
+const best = (F, u, x = u.x, z = u.z) => { let v = 0, t = null; if (u.ammo < 1) return { v, t }; for (const m of F.targets(u, x, z)) { const o = F.odds(u, m, { x, z }), avg = Math.max(1, (o.dmg[0] + o.dmg[1]) / 2 - F.soak(m)); let q = o.hit / 100 * avg + (avg >= m.hp ? o.hit / 40 : 0) + o.crit / 100; if (m.kind === 'clutch' && F.inView().length > 1) q *= 0.4; if (m.kind === 'luna') q *= 1.3; if (m.kind === 'great') q *= 1.15; if (q > v) { v = q; t = m; } } return { v, t }; };
 // where the job wants somebody to be
 function aim(F, u) {
   const k = F.kind, van = { id: 'van', x: F.level.exit[0], z: F.level.exit[1] }, near = l => [...l].sort((a, b) => dist(a, u) - dist(b, u))[0];
@@ -18,7 +18,7 @@ function aim(F, u) {
   if (k === 'rescue') { const need = F.job.need; return F.s.stats.saved >= need ? van : near(F.civs) || van; }
   if (k === 'hold') return F.genny || van;
   if (k === 'relight') return near(F.boxes.filter(b => !b.on)) || van;
-  return near(F.clutches) || near(F.moths);
+  return near(F.clutches) || near(F.moths.filter(m => !m.up)) || near(F.up.filter(o => o !== u)) || van;
 }
 export function act(F, u) {
   const mv = moveOf(u), P = powersOf(u), down = F.squad.filter(o => o.state === 'down' && !o.steady), foes = F.inView(), has = p => P.includes(p) && F.can(u, p);
@@ -33,14 +33,16 @@ export function act(F, u) {
   if (has('salvo') && F.targets(u).length >= 3 && u.ammo > 0) return F.power(u, 'salvo');
   if (has('lunge')) { const t = F.powerTargets(u, 'lunge').sort((a, b) => (a.hp > 6) - (b.hp > 6) || b.hp - a.hp)[0]; if (t && (t.hp <= 6 || foes.length === 1)) return F.power(u, 'lunge', t); }
   if (has('mine') && u.ap === 2 && foes.length) { const m = foes.filter(o => def(o).melee && !def(o).flies).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (m) { const x = Math.round(u.x + (m.x - u.x) * 0.5), z = Math.round(u.z + (m.z - u.z) * 0.5); if (F.mineSpot(u, x, z)) return F.power(u, 'mine', [x, z]); } }
+  if (has('curl') && u.ap === 1 && hunted(F, u)) return F.power(u, 'curl'); if (has('slip') && u.ap === 1 && hunted(F, u)) return F.power(u, 'slip');
   if (has('guard') && u.ap === 1 && foes.some(m => def(m).melee && dist(m, u) < 7)) return F.power(u, 'guard');
   if (has('curl') && u.ap === 1) { const near = foes.filter(m => def(m).melee && dist(m, u) < 8).length, shy = F.up.filter(o => o !== u && Math.max(Math.abs(o.x - u.x), Math.abs(o.z - u.z)) <= 1).length; if (near >= 2 && (near + shy >= 3 || u.hp <= 5)) return F.power(u, 'curl'); }
   if (u.ammo < 1) return F.reload(u);
   const here = best(F, u), r = F.range(u), list = [...r.cost].filter(([, c]) => c <= mv * Math.min(1, u.ap));
-  const danger = (x, z) => { let s = 0; for (const m of foes) if (!def(m).still && F.field.sees(m.x, m.z, x, z)) s += def(m).cover ? [3, 1.4, .5][F.field.coverFrom(x, z, m.x, m.z)] : Math.hypot(m.x - x, m.z - z) < 7 ? 1.2 : 0; return s; };
+  const plan = planOf(F), big = mothOf(F), prey = hunted(F, u);   // out from under its shadow, and out of its sight if it's coming for them
+  const danger = (x, z) => { let s = plan?.do === 'drop' && under(F, plan, { x, z }) ? 40 : prey && F.field.sees(big.x, big.z, x, z, T.mothSight) ? 2.5 : 0; for (const m of foes) if (!def(m).still && F.field.sees(m.x, m.z, x, z)) s += def(m).cover ? [3, 1.4, .5][F.field.coverFrom(x, z, m.x, m.z)] : Math.hypot(m.x - x, m.z - z) < 7 ? 1.2 : 0; return s; };
   const goal = down[0] || aim(F, u); if (!goal) return; const k = F.kind, hurry = F.s.failed || k === 'relight' || k === 'rescue' || k === 'join';
   const key = goal.id; F._g ??= {}; F._g[key] ??= F.field.reach(goal.x, goal.z, 60).cost; const far = i => { const d = F._g[key].get(i) ?? 60; return k === 'hold' && !F.s.failed ? Math.max(0, d - 4) : d; };
-  if (u.ap === 2 || (!here.t && (F.s.turn < 2 || hurry))) {
+  if (u.ap === 2 || (plan?.do === 'drop' && under(F, plan, u)) || (!here.t && (F.s.turn < 2 || hurry))) {
     let bi = null, bs = -1e9;
     for (const [i, c] of list) { const x = i % F.field.w, z = Math.floor(i / F.field.w), b = best(F, u, x, z), cov = Math.max(...F.field.covers(x, z)); const s = (u.ap === 2 ? b.v * 1.6 : 0) - danger(x, z) * (F.s.turn > 20 ? 0.3 : 1) - far(i) * (foes.length ? (hurry ? 0.14 : 0.03) + Math.max(0, F.s.turn - 14) * 0.03 : 0.25) + cov * 0.4 - c * 0.02 - (F.up.some(o => o !== u && Math.hypot(o.x - x, o.z - z) < 1.5) ? 0.3 : 0); if (s > bs) { bs = s; bi = i; } }
     if (bi !== null && bi !== r.start) return F.move(u, bi % F.field.w, Math.floor(bi / F.field.w));
@@ -52,8 +54,8 @@ export function act(F, u) {
 export function finishFight(F, max = 45) { while (!F.s.over && F.s.turn < max) { playTurn(F); F.endTurn(); } return F; }
 export function playFight(level, seed, who) { return finishFight(Fight.begin(level, seed, who)); }
 // plays a whole run and says how it went
-export function playRun(seed, each, how = process.env.HOUSE || 'sensible') {
-  const R = Run.begin(seed); while (!R.s.over) {
+export function playRun(seed, each, how = process.env.HOUSE || 'sensible', help = {}) {   // help: what Grub is big enough to do, as helps() gives it
+  const R = Run.begin(seed, help); while (R.s.gifts) R.gift(R.s.gifts[0]); while (!R.s.over) {
     if (how !== 'none') day(R, how);
     const v = o => (o.reward === 'recruit' ? (R.alive.length < 6 ? 3 : 1) : o.reward === 'medic' ? 1.4 : 1.5) - o.threat * 0.45 + (R.s.lights[o.district] === 1 ? 0.5 : 0); const pick = R.s.offers.map((o, n) => [v(o), n]).sort((a, b) => b[0] - a[0])[0][1]; R.choose(pick);
     for (const id of [...R.s.stash]) { const p = R.alive.filter(p => p.kit.length < T.carry).sort((a, b) => a.kit.length - b.kit.length)[0]; if (p) R.equip(p.kind, p.kit.length, id); }

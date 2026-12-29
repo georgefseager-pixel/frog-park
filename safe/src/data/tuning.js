@@ -32,14 +32,20 @@ export const T = {
   callWave: 1.9,        // how much of the budget goes after them at a time, at the most
   zone: 24,             // the van's end of the street: everything from this row south
   gennyHp: 14,
+  // ---- the Moth ----
+  mothHp: 76, mothDark: 4,   // its health, and how much more for every district that has gone dark
+  mothSight: 24,        // how far it can see
+  mothHunts: 2,         // times it goes for somebody before it takes to the air again
+  mothPack: 4,          // no more are called in while this many of the others are alive
+  dropRadius: 2.3, dropDmg: [5, 7], openDmg: 1,   // coming down: how wide, how hard, and how much more every hit does while it's stuck
   // ---- the run ----
-  nights: 8,            // the last one is the nest
   roster: 4,            // people at the start
   carry: 2,             // things one person can carry
   flareOdds: 0.3,       // how likely one of the others is to call for help on a night
   flareGap: 3,          // nights after one call before there can be another, unless there are less than four of you
-  budget: [12, 2.6],    // moths on a street: first number, plus the second for each night
+  budget: [13, 3],    // moths on a street: first number, plus the second for each night
   threat: [0.82, 0.95, 1.12],
-  darkBudget: 1.2,      // more on the last night for every district that has gone dark
+  nestBudget: 1.32, mothBudget: 0.6,   // the two bosses: times what an ordinary street would have that night
+  darkBudget: 1.2,      // more in the nest for every district that has gone dark
   woundNights: 3,       // how long an injury takes to go without the Medbay. A night off counts double
 };

@@ -50,5 +50,9 @@ export const DREAD = {
   still: { hL: [0.66, 0.95, 0.3], hR: [-0.66, 0.95, 0.3], fold: 2.6, edge: 0.5, lean: 0.2, hip: 1.0, fL: [0.32, 0.2], fR: [-0.32, -0.16], wing: 0 },
   raise: { hL: [0.55, 1.95, -0.1], hR: [-0.55, 1.95, -0.1], fold: 1.9, edge: 0.9, lean: -0.22, hip: 1.14, fL: [0.34, 0.3], fR: [-0.34, -0.26], wing: 0.6 },
   strike: { hL: [0.22, 0.12, 1.0], hR: [-0.22, 0.12, 1.0], fold: 0.35, edge: 1.3, lean: 0.72, hip: 0.86, fL: [0.34, 0.52], fR: [-0.34, -0.36], wing: 0.3 },
+  // both blades in the road
+  stuck: { hL: [0.34, -0.42, 0.95], hR: [-0.34, -0.42, 0.95], fold: 0.1, edge: 1.2, lean: 0.95, hip: 0.8, fL: [0.42, 0.1], fR: [-0.42, -0.3], wing: 0.7 },
+  // face down, everything out to the sides
+  fallen: { hL: [1.05, 1.0, 0.1], hR: [-0.95, 0.75, 0.15], fold: 1.2, edge: 0.4, lean: 0.1, hip: 1.05, fL: [0.42, -0.1], fR: [-0.36, 0.05], wing: 0.85, hx: -0.35 },
   curl: { hL: [0.5, 0.5, 0.7], hR: [-0.5, 0.5, 0.7], fold: 2.3, edge: 0.6, lean: 0.75, hip: 0.72, fL: [0.4, 0.3], fR: [-0.4, -0.2], wing: 0.1, hx: 0.3 },
 };

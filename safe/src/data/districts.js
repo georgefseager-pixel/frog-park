@@ -15,11 +15,14 @@ export const MISSIONS = {
   relight: { name: 'Relight the street', short: 'Relight', icon: 'lamp', brief: '{street} has gone completely dark. Three fuse boxes will bring it back. Every one you switch on will bring them running.' },
   // one of the others, cut off at the far end of the street. {who} {he} {him} {his} are filled in for whoever called
   join: { name: 'Get to {who}', short: 'Get to them', icon: 'flare', every: 3, first: 4, brief: '{who} is cut off at the far end of {street}, and {he} has put a flare up. We can all see it, and so can they. Get somebody next to {him}, then get everybody back to the van.' },
-  last: { name: 'The last night', short: 'The nest', icon: 'clutch', brief: 'This is where they have been coming from. Three clutches, in the middle of the city. Destroy every one of them.' },
+  // the two at the end of a phase: data/phases.js
+  last: { name: 'The nest', short: 'The nest', icon: 'clutch', brief: 'This is where they have been coming from. Three clutches, in the middle of the city, and something big guarding them. Destroy every one.' },
+  beast: { name: 'The Moth', short: 'The Moth', icon: 'eye', brief: "It's on {street}. It shows you what it's going to do before it does it. Watch it, get out of its way, and keep shooting." },
 };
 // what a job pays
 export const REWARDS = {
   kit: { name: 'Equipment', text: 'Choose something to bring back. Two things, if the threat is high.' },
   recruit: { name: 'Somebody new', text: 'Another of ours is on that street. Win, and they join you.' },
   medic: { name: 'A surgeon', text: 'Clears every injury, for everybody.' },
+  rare: { name: 'Out of the nest', win: 'something rare', text: "Equipment you can't get anywhere else. Every district gets a light back as well." },
 };
