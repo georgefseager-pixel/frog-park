@@ -144,11 +144,11 @@ function room(w: World, no: number[]): number | null {
 }
 /** One of them comes up through the floor. True if there was anybody, and anywhere. */
 export function whistle(w: World): boolean {
-  const h = w.hero, n = w.mob, at: number[] = []; if (!n) return false;
+  const h = w.hero, n = w.mob, at: number[] = [], who: Partial<Record<Crime, number>> = {}; if (!n) return false;
   for (let i = 0; i < (has(w, 'mate.two') ? 2 : 1); i++) {
     const q = n.lags.find((o) => o.cell < 0 && o.st === 'in') ?? n.lags.find((o) => o.cell < 0 && o.st === 'gone' && w.guards[o.id].st === 'away'), x = q && room(w, at); if (!q || x === null || x === undefined) break; at.push(x); const g = w.guards[q.id], calm = w.guards.some((o) => foeOf(w, o) && ['calm', 'curious'].includes(o.st) && !o.boss);
     Object.assign(g, { st: 'calm', x, px: x, y: h.y, py: h.y, top: h.y, vx: 0, vy: 0, stair: -1, f: -Math.sign(x - h.x) || 1, t: 0, mind: 0 }); Object.assign(q, { st: 'up', t: -0.25 * i, wind: 0, cd: 0, on: -1, at: 0, done: 0, chat: false, off: false, from: { x, y: h.y } });
-    q.crime = turnsOut(w, q, { ...FRIENDS, ...(calm ? {} : { fraud: 0 }), ...(joined(w, g, w.lv.safe.x, w.lv.safe.y) ? {} : { escape: 0 }) }); q.hp = HP[q.crime]; fx(w, 'hatched', x, h.y, 1, g.id);
+    q.crime = turnsOut(w, q, { ...FRIENDS, ...(calm ? {} : { fraud: 0 }), ...(joined(w, g, w.lv.safe.x, w.lv.safe.y) ? {} : { escape: 0 }), ...who }); who[q.crime] = 0; /* never two the same */ q.hp = HP[q.crime]; fx(w, 'hatched', x, h.y, 1, g.id);
   }
   return at.length > 0;
 }
