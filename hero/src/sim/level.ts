@@ -5,7 +5,7 @@ import type { Road } from './road';
 import { FOES, type FoeId } from './foes';
 import type { Lair } from './lair';
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
-export interface Solid extends Rect { k: 'ground' | 'out' | 'slab' | 'wall' | 'hut' | 'skip' | 'jib' | 'hull' | 'engine' | 'car' | 'load' | 'cab' | 'cargo' | 'trap' | 'skin'; /** On the road: which of them it's part of. Of the trapdoors: which. */ n?: number }
+export interface Solid extends Rect { k: 'ground' | 'out' | 'slab' | 'wall' | 'hut' | 'skip' | 'jib' | 'hull' | 'engine' | 'car' | 'load' | 'cab' | 'cargo' | 'trap' | 'skin' | 'gate' | 'net'; /** On the road: which of them it's part of. Of the trapdoors: which. */ n?: number }
 export interface Room extends Rect { name: string; on: boolean; sw: number; style: string }
 export interface Pane extends Rect { flat: boolean }
 export interface DoorDef { x: number; y: number; h: number }
@@ -62,6 +62,16 @@ export interface Fly { x: number; w: number; h: number; y: number; top: number; 
 export interface Seats { y: number; x0: number; x1: number; f: number }
 /** There's a play on. `rail`: the floor the ropes are tied off at, how high the gallery over it is, and which side of the ropes that is. `lip`: the edges the audience is on the other side of. */
 export interface Show { play: Play; title: string; stage: Rect; house: Rect[]; lip: { x: number; f: number }[]; traps: Trap[]; lever: Spot; flies: Fly[]; rail: { y: number; up: number; side: number; edge: number }; seats: Seats[]; pit?: Rect }
+/** What somebody's in for. `stay`: he isn't coming out. `quiet`: nobody's quite sure. */
+export type Crime = 'assault' | 'fraud' | 'escape' | 'informing' | 'stay' | 'quiet';
+/** One man's cell, in the wall at the back. */
+export interface Cell { x: number; y: number; /** Still in there. */ who?: Crime }
+/** Bars that come down out of the ceiling. `y`: the floor they come down to. */
+export interface Gate { x: number; y: number; h: number }
+/** The tower the searchlight's on. It hangs off whichever side it's pointing: `w` is how far out. `lo` and `hi`: how near its own feet it looks, and how far up. */
+export interface Lamp { x: number; y: number; w: number; lo: number; hi: number; man: number; at: Spot }
+/** A prison. `alarms`: handles on the wall; `panel`: the lever that opens every cell; `nets`: strung across the drop; `dig`: every corner of a tunnel, from the cell it starts in; `chute`: where the washing goes in and where it comes out; `legs`: what's holding a tower up. */
+export interface Nick { cells: Cell[]; gates: Gate[]; alarms: Spot[]; panel?: Spot; nets: { x0: number; x1: number; y: number }[]; lamp?: Lamp; dig?: Spot[]; /** It starts under one of these, not behind a poster. */ horse?: boolean; chute?: [Spot, Spot]; legs?: Rect }
 /** Things at the zoo that would eat you. */
 export type Beast = 'lion' | 'tiger' | 'bear' | 'croc';
 /** Somewhere they live, with a rail round it. `y`: the floor; `lip`: how high the ground is on each side; `den`: where they go in; `wade`: past here it's water; `meat`: where the bucket is. */
@@ -78,7 +88,7 @@ export interface Level {
   /** Every officer who might turn up, by the car at x. `here`: already outside when you arrive. */
   police?: { x: number; here: boolean; /** No road to it: they come by helicopter. */ air?: boolean };
   /** You wake up here, tied to a chair. */ jail?: 'cells' | 'den';
-  /** Out of doors, and what's peculiar to it. */ out?: Outdoors; /** What a villain's done with the place. */ lair?: Lair; /** What's on. */ show?: Show; /** They're on their way to you. */ siege?: Siege; /** What you came for is on one of them. */ parcel?: Parcel;
+  /** Out of doors, and what's peculiar to it. */ out?: Outdoors; /** What a villain's done with the place. */ lair?: Lair; /** What's on. */ show?: Show; /** Who's locked up in it, and what with. */ nick?: Nick; /** They're on their way to you. */ siege?: Siege; /** What you came for is on one of them. */ parcel?: Parcel;
   place?: string; them?: string; danger?: number; goal?: Goal; items?: Spot[]; music?: boolean; sort?: string; /** Tonight only: things the city hasn't otherwise learned to do. */ extra?: ('helmet' | 'boards' | 'torch')[];
   id: string; name: string; /** What shape it is, in a word: two with the same one look alike. */ plan?: string; brief: string; call: string; solids: Solid[]; hostages: Spot[]; safe: Spot; exits: Spot[]; deep: number; training?: boolean; /** Lit from end to end, outdoors too. */ bright?: boolean; /** No way off the edge of the map. */ sealed?: boolean; balconies: { x0: number; x1: number; y: number }[]; rooms: Room[]; panes: Pane[]; doors: DoorDef[]; stairs: Stair[];
   /** What each of them does all day, by number, and what they do together. */ rota?: (Rota | undefined)[]; meets?: Meet[];

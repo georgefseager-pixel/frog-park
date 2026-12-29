@@ -2,15 +2,16 @@ import { blimp } from './blimp';
 import { fair } from './fun';
 import { motorway } from './haul';
 import { theatre } from './playhouse';
-import type { Level, Outdoors, Show } from './level';
+import type { Level, Nick, Outdoors, Show } from './level';
 import { mech } from './mech';
+import { prison } from './prison';
 import { docks } from './quay';
 import { train } from './rails';
 import { site } from './works';
 import { zoo } from './zoo';
 import { BUDGET, cutOff, near, WEIGH, type Outside, type R } from './yard';
 export { isOutside, OUTSIDE, type Outside } from './yard';
-export const outdoors = (kind: Outside, r: R, step: number, code: string): Level => ({ train, site, docks, fair, road: motorway, theatre, mech, zoo, blimp })[kind](r, step, code);
+export const outdoors = (kind: Outside, r: R, step: number, code: string): Level => ({ train, site, docks, fair, road: motorway, theatre, mech, zoo, blimp, prison })[kind](r, step, code);
 /** The other way round. The rest of the building is turned over elsewhere. */
 export function turned(o: Outdoors, W: number): Outdoors {
   const X = (x: number) => near(W - x), B = <T extends { x0: number; x1: number }>(q: T): T => ({ ...q, x0: X(q.x1), x1: X(q.x0) });
@@ -20,6 +21,11 @@ export function turned(o: Outdoors, W: number): Outdoors {
 export function reversed(o: Show, W: number): Show {
   const X = (x: number) => near(W - x), B = <T extends { x0: number; x1: number }>(q: T): T => ({ ...q, x0: X(q.x1), x1: X(q.x0) });
   return { ...o, stage: B(o.stage), house: o.house.map(B), lip: o.lip.map((q) => ({ x: X(q.x), f: -q.f })), traps: o.traps.map(B), lever: { ...o.lever, x: X(o.lever.x) }, flies: o.flies.map((q) => ({ ...q, x: X(q.x), rope: X(q.rope) })), rail: { ...o.rail, side: -o.rail.side, edge: X(o.rail.edge) }, seats: o.seats.map((q) => ({ ...B(q), f: -q.f })), ...(o.pit ? { pit: B(o.pit) } : {}) };
+}
+/** And so does everything in a prison. */
+export function inverted(o: Nick, W: number): Nick {
+  const X = (x: number) => near(W - x), B = <T extends { x0: number; x1: number }>(q: T): T => ({ ...q, x0: X(q.x1), x1: X(q.x0) }), P = <T extends { x: number }>(q: T): T => ({ ...q, x: X(q.x) });
+  return { cells: o.cells.map(P), gates: o.gates.map(P), alarms: o.alarms.map(P), nets: o.nets.map(B), ...(o.panel ? { panel: P(o.panel) } : {}), ...(o.lamp ? { lamp: { ...P(o.lamp), at: P(o.lamp.at) } } : {}), ...(o.dig ? { dig: o.dig.map(P) } : {}), ...(o.horse ? { horse: true } : {}), ...(o.chute ? { chute: [P(o.chute[0]), P(o.chute[1])] as [typeof o.chute[0], typeof o.chute[1]] } : {}), ...(o.legs ? { legs: B(o.legs) } : {}) };
 }
 /** Anything wrong with it that can be told by looking. */
 export function flaws(l: Level): string[] {
