@@ -1,6 +1,6 @@
 // The title, the squad's files and the menu. The screens between fights are in nights.js.
 // How all of it looks: one bold colour a screen (--k), everything on a slant, stencil for headings, no boxes, one big thing to press, and as few words as will do.
-import { SQUAD } from '../data/units.js'; import { POWERS } from '../data/powers.js'; import { WEAPONS } from '../data/weapons.js'; import { portrait } from './portraits.js'; import { icon } from './icons.js'; import { file } from './pics.js'; import { ARMED } from '../data/faces.js'; import { el } from './hud.js'; import { NIGHTS, bar } from './nights.js'; import { KIT, WOUNDS } from '../data/kit.js'; import { rankOf } from '../sim/run.js';
+import { SQUAD } from '../data/units.js'; import { POWERS } from '../data/powers.js'; import { WEAPONS } from '../data/weapons.js'; import { portrait } from './portraits.js'; import { icon } from './icons.js'; import { file } from './pics.js'; import { ARMED } from '../data/faces.js'; import { el } from './hud.js'; import { NIGHTS, bar } from './nights.js'; import { KIT, WOUNDS } from '../data/kit.js'; import { rankOf } from '../sim/run.js'; import { quips } from './quips.js';
 
 const item = (go, text, small = '', cls = '') => `<button class="ps ${cls}" data-go="${go}"><b>${text}</b>${small ? `<small>${small}</small>` : ''}</button>`;
 export class Screens {
@@ -18,10 +18,10 @@ export class Screens {
   flip(go) { const snd = this.snd, turn = (k, d) => localStorage.setItem('safe/' + k, (localStorage.getItem('safe/' + k) || d) === 'on' ? 'off' : 'on'); if (go === 'music') snd.hush(snd.tunes); else if (go === 'sound') snd.mute(!snd.on); else if (go === 'fast') turn('fast', 'off'); else if (go === 'film') turn('film', 'on'); else return false; return true; }
   // o.run: one that's going. o.told: they've been through the first day. o.at: how far into it they'd got. o.who: whose picture
   title({ run, past, told, at, who }, on, build) {
-    return this.poster('title', who, '<h1>SAFE</h1><p>Last Echo</p>', {
+    const s = this.poster('title', who, '<h1>SAFE</h1><p>Last Echo</p>', {
       main: () => [run && item('resume', 'Continue', `Night ${run.night}`, 'on'), told ? item('new', 'New run', '', run ? '' : 'on') : item('story', at ? 'Back to the first day' : 'Begin', '', run ? '' : 'on'), told ? item('grub', 'Grub') : item('skip', 'Skip the story'), (told || past) && item('files', 'Files'), item('options', 'Options')],
       files: () => [item('squad', 'The squad'), past && item('past', 'Past runs'), told && item('story', 'The first day')], options: () => this.options(),
-    }, go => this.flip(go) ? 'stay' : on(go), `<footer>Build ${build}</footer>`);
+    }, go => this.flip(go) ? 'stay' : on(go), `<footer>Build ${build}</footer>`); quips(s, who, s.querySelector('.ps-who')); return s;
   }
   // everybody's file. R: the run they are in, if there is one
   squad(on, R) {
