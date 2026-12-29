@@ -201,6 +201,12 @@ export const FALL = [   // the squad is gone
   [['you', 'Does it hurt you, doing this?', 'upset'], ['grub', "Only a bit. It's how I grow.", 'happy']],
   [['you', "They'll never know, will they? Any of it.", 'upset'], ['grub', "You will. I will. That's two.", 'neutral']],
 ];
+export const STOP = [   // you gave up with some of them still alive
+  [['you', "That's enough. Take us back.", 'upset'], ['grub', "All right. I've got everybody. The ones still standing, too.", 'neutral']],
+  [['you', "I can't ask them to go out there again. Not like this.", 'upset'], ['grub', "Then don't. Ask them on the first day instead.", 'neutral']],
+  [['grub', "You could go on, you know. There's still somebody left.", 'upset'], ['you', "I know. I want all of them.", 'upset']],
+  [['you', 'Is it cheating, stopping before the end?', 'upset'], ['grub', "My mother would say so. I like you better.", 'happy']],
+];
 export const DAY = [   // the first day, however many times it's been. One of the four says it, and the commander answers
   { a: ["Who's this, then?", 'casual'], you: ["Your new commander. They're called the Ants. Shall we get on?", 'happy'] },
   { a: ['There should be a handover.', 'casual'], you: ["There won't be. I know where everything is.", 'neutral'] },

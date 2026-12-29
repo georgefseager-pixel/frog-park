@@ -36,7 +36,7 @@ export const STALL = {
     s.addEventListener('click', async e => {
       const b = e.target.closest('button'); snd.wake(); if (!b || busy || s.querySelector('.sp')) return;
       if (b === her) { snd.tap(); return void speak(any(TALK.poke, 'poke'), 0, 'squash'); }
-      if (b.dataset.id) { const id = b.dataset.id, was = sel; sel = id; if (was !== id) snd.swipe(); else snd.tap(); draw(); if (was !== id) again(what, 'in'); const l = price(B, id) === null ? TALK.gone : TALK.look[id][had(B, id)], k = price(B, id) === null ? 'gone' : id + had(B, id); looks[k] = (looks[k] ?? -1) + 1; return void speak(l[looks[k] % l.length]); }
+      if (b.dataset.id) { const id = b.dataset.id; if (id === sel) return; sel = id; snd.swipe(); draw(); again(what, 'in'); const l = price(B, id) === null ? TALK.gone : TALK.look[id][had(B, id)], k = price(B, id) === null ? 'gone' : id + had(B, id); looks[k] = (looks[k] ?? -1) + 1; return void speak(l[looks[k] % l.length]); }
       if (b.classList.contains('st-leave')) { snd.click(); word++; return leave('done'); }
       if (b !== buy) return; const c = price(B, sel); if (c === null) { snd.no(); return void speak(any(TALK.gone, 'gone')); } if (c > purse(B)) { snd.no(); again($('.st-purse'), 'nope'); return void speak(any(TALK.short, 'short'), c - purse(B)); }
       // sold

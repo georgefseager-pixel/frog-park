@@ -5,7 +5,8 @@ import { SQUAD } from '../data/units.js'; import { POWERS } from '../data/powers
 const item = (go, text, small = '', cls = '') => `<button class="ps ${cls}" data-go="${go}"><b>${text}</b>${small ? `<small>${small}</small>` : ''}</button>`;
 export class Screens {
   constructor(root, snd) { this.root = root; this.snd = snd; }
-  open(cls, html, on) { this.close(); const s = el('section', 'screen ' + cls, html); this.root.append(s); this.now = s; s.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b) return; this.snd.wake(); this.snd.click(); on(b.dataset.go, b); }); return s; }
+  // the same page over again, with something on it changed, is just there: it only slides in when it's a different one
+  open(cls, html, on) { const was = this.now, s = el('section', 'screen ' + cls, html), head = q => q?.querySelector('h2')?.textContent; if (was && head(was) && head(was) === head(s)) s.classList.add('still'); this.close(); this.root.append(s); this.now = s; s.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b) return; this.snd.wake(); this.snd.click(); on(b.dataset.go, b); }); return s; }
   close() { this.now?.remove(); this.now = null; }
   // somebody down one side, and a few things to press. pages: { main: () => [items], ... }: pressing the name of one turns to it, and the ones after 'main' can go back
   poster(cls, who, head, pages, on, foot = '') {
@@ -25,7 +26,8 @@ export class Screens {
   }
   // everybody's file. R: the run they are in, if there is one
   squad(on, R) {
-    let off = false, k = 0; const ids = R ? R.s.roster.map(p => p.kind) : Object.keys(SQUAD), s = this.open('brief solid', '', (go, b) => { if (go === 'tab') { k = +b.dataset.k; off = false; draw(); } else if (go === 'look') { off = b.dataset.off === '1'; draw(); } else on(go); });
+    let off = false, k = 0; const ids = R ? R.s.roster.map(p => p.kind) : Object.keys(SQUAD), s = this.open('brief solid', '', (go, b) => { if (go === 'tab') { if (k === +b.dataset.k) return; k = +b.dataset.k; off = false; draw(); } else if (go === 'look') { if (off !== (b.dataset.off === '1')) { off = !off; dress(); } } else on(go); });
+    const dress = () => { const a = s.querySelector('.art'), i = document.createElement('template'); i.innerHTML = portrait(ids[k], SQUAD[ids[k]].color, { whole: true, look: off ? 'casual' : 'armour' }); i.content.firstChild.classList.add('change'); a.querySelector('.shot').replaceWith(i.content); for (const b of a.querySelectorAll('.looks button')) b.classList.toggle('on', (b.dataset.off === '1') === off); };   // the same person in different clothes: nothing moves but the picture
     const draw = () => { const d = SQUAD[ids[k]], w = WEAPONS[d.weapon], p = R?.who(ids[k]), dead = p?.state === 'dead', q = p && !dead ? R.sheet(p) : null, line = (i, a, b, c = '') => `<p class="kit ${c}">${icon(i)}<span><b>${a}</b> ${b}</span></p>`; s.style.setProperty('--c', d.color); s.style.setProperty('--k', d.color); s.innerHTML = `${bar(d.callsign, q ? `${d.role}, ${rankOf(p).name.toLowerCase()}` : d.role, { back: true })}
       <div class="tabs" style="--n:${Math.max(5, ids.length)}">${ids.map((q, n) => `<button data-go="tab" data-k="${n}" aria-label="${SQUAD[q].callsign}" class="${n === k ? 'on' : ''} ${R?.who(q).state === 'dead' ? 'kia' : ''}" style="--c:${SQUAD[q].color}"><div class="pic">${portrait(q, SQUAD[q].color)}</div></button>`).join('')}</div>
       <div class="file"><div class="art ${dead ? 'kia' : ''} tall"><i class="slab"${d.card ? ` style="background:${d.card}"` : ''}></i>${portrait(ids[k], d.color, { whole: true, look: off ? 'casual' : 'armour' })}<div class="looks"><button data-go="look" data-off="0" class="${off ? '' : 'on'}">Uniform</button><button data-go="look" data-off="1" class="${off ? 'on' : ''}">Off duty</button></div></div>

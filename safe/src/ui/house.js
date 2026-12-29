@@ -80,7 +80,7 @@ export class Base {
 
   // ---- cards ----
   shut() { this.sheet?.remove(); this.sheet = null; }
-  open(html, cls = '', color) { this.shut(); this.sheet = el('div', 'hs-card ' + cls, html); if (color) this.sheet.style.setProperty('--c', color); this.el.append(this.sheet); return this.sheet; }
+  open(html, cls = '', color) { const head = q => q?.querySelector('h2')?.textContent, was = head(this.sheet); this.shut(); this.sheet = el('div', 'hs-card ' + cls, html); if (was && was === head(this.sheet)) this.sheet.classList.add('still'); if (color) this.sheet.style.setProperty('--c', color); this.el.append(this.sheet); return this.sheet; }
   head(title, color, ic, shut = true) { return `<div class="hs-head" style="--c:${color}">${ic ? `<i class="ic">${icon(ic)}</i>` : ''}<h2>${title}</h2>${shut ? `<button class="sq" data-go="shut" aria-label="Close">${icon('x')}</button>` : ''}</div>`; }
   // everything about somebody, with them leaning in beside it
   card(kind) {
