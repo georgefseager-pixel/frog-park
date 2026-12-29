@@ -1,6 +1,6 @@
 {
-  "name": "S.A.F.E.",
-  "short_name": "S.A.F.E.",
+  "name": "SAFE: Last Echo",
+  "short_name": "Last Echo",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
