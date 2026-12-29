@@ -197,7 +197,7 @@ A story from before the shop keeps everything Grub could do, and her shape, and 
 Where everybody is between one siren and the next: the hub. Not one job each, like other games, but a doll's house you keep busy.
 
 - **It starts lazy.** Everybody's in the break room, lounging about in their own way, and time is stopped. You pick somebody up with a finger and drop them in another room.
-- **A circle fills up** while they're there. When it's full they've done it, everything stops, and you can move them or leave them for another go. "Keep at it" (on their card) means it doesn't stop for them. There's a faster button for once everybody is where you want them.
+- **A circle fills up** while they're there. When it's full they've done one go, and they carry straight on with the next. Time only stops when something's really finished (George's rule): the equipment is made, the experiment's done, their last injury has gone, they're rested, or there's something to talk about in your office. Never for 1 of 3, and never for training. There's a faster button for once everybody is where you want them.
 - **Nobody knows when the siren will go.** It's somewhere between 38 and 84 seconds of House time, which is about two to four goes at most things. The sky gets darker, but that's no real clue. When it goes you choose a call and four people, as before.
 - **Nothing half done is lost.** They carry on from where they were next time. Anybody who doesn't go out finishes the circle they were on.
 - **All six rooms fit on the screen at once,** whichever way up the phone is.

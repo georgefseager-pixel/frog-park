@@ -1,5 +1,5 @@
 // The S.A.F.E. House between fights. Everything it knows is in run.s.house and on the people, and it's saved with the run.
-// Time only passes when tick() is called. It stops at the first thing that happens, and says what it was.
+// Time only passes when tick() is called. It stops at the first thing that happens, and says what it was. Whether the clock then stops for the player is `end` in what comes back: George didn't want it stopping at 1 of 3.
 import { ROOMS, HOUSE, WORK, EXPERIMENTS, BONDS, BETTER } from '../data/house.js'; import { KIT, PLAIN, WOUNDS, RANKS, rankOf } from '../data/kit.js';
 
 const NEAR = 1e-6;
@@ -18,7 +18,7 @@ const fresh = () => ({ t: 0, siren: 60, rung: false, at: {}, done: {}, build: nu
 const H = R => R.s.house ||= fresh();
 // a new day: everybody starts out in the break room, with whatever they were half way through still half done
 export function open(R) {
-  const h = H(R), r = R.dice(), [a, b] = HOUSE.siren; R.s.stage = 'house'; R.s.offers = R.s.offers || []; h.last = Object.fromEntries(Object.entries(h.at).filter(([k]) => R.who(k)?.state === 'ok').map(([k, w]) => [k, { ...w }])); Object.assign(h, { t: 0, siren: Math.round(a + (b - a) * r()), rung: false, at: {} }); for (const p of R.alive) h.at[p.kind] = { room: 'rest', keep: false }; return h;
+  const h = H(R), r = R.dice(), [a, b] = HOUSE.siren; R.s.stage = 'house'; R.s.offers = R.s.offers || []; h.last = Object.fromEntries(Object.entries(h.at).filter(([k]) => R.who(k)?.state === 'ok').map(([k, w]) => [k, { ...w }])); Object.assign(h, { t: 0, siren: Math.round(a + (b - a) * r()), rung: false, at: {} }); for (const p of R.alive) h.at[p.kind] = { room: 'rest' }; return h;
 }
 export const inside = (R, room) => R.alive.filter(p => H(R).at[p.kind]?.room === room);
 export const doneIn = (R, kind, room) => H(R).done[kind]?.[room] || 0;
@@ -45,13 +45,12 @@ export function offer(R, kind, room) {
 // Put somebody somewhere. If it's full, whoever is nearest the door (or out) goes back to the break room. Returns who had to move
 export function put(R, kind, room, out) {
   const h = H(R), p = R.who(kind); if (!p || p.state !== 'ok' || !ROOMS[room] || h.rung) return { ok: false }; const w = h.at[kind]; if (w?.room === room) return { ok: true, same: true };
-  const there = inside(R, room), moved = there.length >= ROOMS[room].spaces ? (there.find(q => q.kind === out) || there[0]).kind : null; if (moved) h.at[moved] = { room: 'rest', keep: false }; h.at[kind] = { room, keep: false }; return { ok: true, moved };
+  const there = inside(R, room), moved = there.length >= ROOMS[room].spaces ? (there.find(q => q.kind === out) || there[0]).kind : null; if (moved) h.at[moved] = { room: 'rest' }; h.at[kind] = { room }; return { ok: true, moved };
 }
-export const keep = (R, kind, on) => { const w = H(R).at[kind]; if (w) w.keep = on ?? !w.keep; return !!w?.keep; };
 // everybody back to where they were when the last siren went, as far as there's any point
 export function again(R) { const h = H(R), out = []; for (const [k, w] of Object.entries(h.last || {})) if (w.room !== 'rest' && h.at[k]?.room === 'rest' && inside(R, w.room).length < ROOMS[w.room].spaces && (offer(R, k, w.room).ok || offer(R, k, w.room).pick)) { h.at[k] = { ...w }; out.push(k); } return out; }
 // anybody standing about in a room with nothing to do there wanders back to the break room
-export function wander(R) { const h = H(R), out = []; for (const p of R.alive) { const w = h.at[p.kind]; if (w && w.room !== 'rest' && !offer(R, p.kind, w.room).ok) { h.at[p.kind] = { room: 'rest', keep: false }; out.push(p.kind); } } return out; }
+export function wander(R) { const h = H(R), out = []; for (const p of R.alive) { const w = h.at[p.kind]; if (w && w.room !== 'rest' && !offer(R, p.kind, w.room).ok) { h.at[p.kind] = { room: 'rest' }; out.push(p.kind); } } return out; }
 export const busy = R => R.alive.map(p => ({ kind: p.kind, ...H(R).at[p.kind] })).filter(w => w.room && offer(R, w.kind, w.room).ok);
 
 export function tick(R, dt) {
@@ -61,14 +60,14 @@ export function tick(R, dt) {
 }
 // somebody has got to the end of what they were doing
 export function finish(R, kind, room) {
-  const h = H(R), p = R.who(kind), e = { kind, room, keep: !!h.at[kind]?.keep }; (h.done[kind] ||= {})[room] = 0;
+  const h = H(R), p = R.who(kind), e = { kind, room }; (h.done[kind] ||= {})[room] = 0;
   if (room === 'rest') { p.rested = true; e.text = 'Well rested'; }
   else if (room === 'med') { const w = p.wounds.shift(); e.text = `${WOUNDS[w.id].name}: gone`; }
   else if (room === 'train') { const was = rankOf(p); p.drill = (p.drill || 0) + 1; const now = rankOf(p); if (now !== was) { e.rank = now.name; e.text = `Now ${now.name}`; e.big = true; } else e.text = 'Getting better'; }
   else if (room === 'office') { const b = bondOf(p); b.n++; if (b.n >= HOUSE.bond[b.lv]) { b.lv++; b.n = 0; (b.due ||= []).push(b.lv); e.level = b.lv; e.big = true; e.text = `Bond ${b.lv}`; } else e.text = 'Getting closer'; }
   else if (room === 'shop' && h.build) { const id = h.build; h.made[id] = (h.made[id] || 0) + 1; if (h.made[id] >= WORK[id]) { delete h.made[id]; h.build = null; R.s.stash.push(id); e.made = id; e.big = true; e.text = `${KIT[id].name}: done`; } else e.text = `${h.made[id]} of ${WORK[id]}`; }
   else if (room === 'lab' && h.study) { const id = h.study, x = EXPERIMENTS[id]; h.found[id] = (h.found[id] || 0) + 1; if (h.found[id] >= x.loops) { delete h.found[id]; h.study = null; if (x.gives.known) h.known.push(x.gives.known); e.study = id; e.big = true; e.text = `${x.name}: done`; } else e.text = `${h.found[id]} of ${x.loops}`; }
-  if (!offer(R, kind, room).ok) e.keep = false; return e;
+  e.end = !offer(R, kind, room).ok; return e;   // end: that's everything they can do in there for now. Until then they carry on by themselves
 }
 // The siren's gone and four of them have left. Whoever stayed behind gets to the end of what they were on
 export function away(R, gone) {

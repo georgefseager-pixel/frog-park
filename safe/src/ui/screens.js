@@ -8,6 +8,10 @@ export class Screens {
   // the same page over again, with something on it changed, is just there: it only slides in when it's a different one
   open(cls, html, on) { const was = this.now, s = el('section', 'screen ' + cls, html), head = q => q?.querySelector('h2')?.textContent; if (was && head(was) && head(was) === head(s)) s.classList.add('still'); this.close(); this.root.append(s); this.now = s; s.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b) return; this.snd.wake(); this.snd.click(); on(b.dataset.go, b); }); return s; }
   close() { this.now?.remove(); this.now = null; }
+  // are you sure? On top of whatever's there, which is still there afterwards
+  over(title, text, yes) {
+    const s = el('section', 'screen ask on-top', `<div class="hold"><div class="box"><h2>${title}</h2><p>${text}</p><div class="two"><button class="big ghost" data-go="no">Go back</button><button class="big" data-go="yes">${yes}</button></div></div></div>`); this.root.append(s); this.snd.slam(); return new Promise(ok => s.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-go]'); if (!b) return; this.snd.click(); s.remove(); ok(b.dataset.go === 'yes'); }));
+  }
   // somebody down one side, and a few things to press. pages: { main: () => [items], ... }: pressing the name of one turns to it, and the ones after 'main' can go back
   poster(cls, who, head, pages, on, foot = '') {
     const [x, y] = ARMED[who]; let at = 'main'; const s = this.open('poster ' + cls, `<div class="hold"><i class="ps-slab"></i><img class="ps-who" src="${file(who + '-armour.webp')}" alt="" draggable="false"></div><div class="ps-head">${head}</div><nav></nav>${foot}`, go => { if (go === 'main' || pages[go]) { at = go; return draw(true); } if (on(go) === 'stay') draw(); });
@@ -35,9 +39,9 @@ export class Screens {
       ${p ? p.wounds.map(x => line('patch', WOUNDS[x.id].name, `${WOUNDS[x.id].text}. ${x.nights === 1 ? 'One more night' : `${x.nights} more nights`}, or once round in the Medbay.`, 'bad')).join('') + p.kit.map(i => line(KIT[i].icon, KIT[i].name, KIT[i].text)).join('') : ''}<p class="kit">${icon('fire')}<span><b>${w.name}</b> ${w.dmg.join(' to ')} damage</span></p>${d.powers.map(p => line(POWERS[p].icon, POWERS[p].name, POWERS[p].text)).join('')}${line('armour', d.passive.name, d.passive.text)}</div></div><div class="pad"></div>`; }; draw();
   }
   // the fight, stopped. o.away: can the squad drive off from where it is? o.lesson: one of the first day's. o.who: whose picture
-  menu(on, { away, lesson, who }) {
+  menu(on, { away, lesson, again, who }) {
     let sure = false, tips = false; return this.poster('menu', who, '<h1>Paused</h1>', {
-      main: () => [item('back', 'Back to the fight', '', 'on'), item('options', 'Options'), lesson && item('pass', 'Skip this fight'), away && item('leave', sure ? 'Sure?' : 'Give up', sure ? 'The job fails' : '', sure ? 'warn' : ''), item('quit', 'Title screen', lesson ? 'Starts this fight again' : 'Saved')],
+      main: () => [item('back', 'Back to the fight', '', 'on'), item('options', 'Options'), lesson && item('pass', 'Skip this fight'), away && item('leave', sure ? 'Sure?' : 'Give up', sure ? 'The job fails' : '', sure ? 'warn' : ''), again ? item('quit', 'Leave the first day') : item('quit', 'Title screen', lesson ? 'Starts this fight again' : 'Saved')],
       options: () => [...this.options(lesson ? [] : [item('hints', 'Tips', tips ? 'On' : 'Show again')]), `<p>Drag to move the view. Pinch to zoom, twist to turn.${away || lesson ? '' : ' To give up on a job, get everybody back to the van.'}</p>`],
     }, go => { if (go === 'leave' && !sure) { sure = true; return 'stay'; } if (go === 'hints') tips = true; const mine = this.flip(go); on(go); return mine || go === 'hints' ? 'stay' : 0; });
   }
