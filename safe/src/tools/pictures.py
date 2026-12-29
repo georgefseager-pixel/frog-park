@@ -41,4 +41,12 @@ if not sys.argv[1:] or 'general' in sys.argv[1:]:
     m = near * np.clip((soft - 0.35) / 0.35, 0, 1) * np.clip((v - 0.12) / 0.28, 0, 1); H, C, V = 0.105 * 6, np.clip(sat * 1.12, 0, 1), np.clip(v * 1.17, 0, 0.93); blond = np.dstack([V - V * C * np.clip(np.minimum((n + H) % 6, 4 - (n + H) % 6), 0, 1) for n in (5, 3, 1)])
     g[..., :3] = (c * (1 - m[..., None]) + blond * m[..., None]) * 255; g = Image.fromarray(g.round().astype('uint8'))
     for look, (x, y) in {'neutral': (392, 25), 'upset': (1166, 57)}.items(): save(f'general-{look}', g.crop((x - 350, y, x + 350, y + 700)))
+if not sys.argv[1:] or 'kit' in sys.argv[1:]:
+    # equipment: two sheets of nine, cut into squares, each one trimmed to whatever's in it. Something small keeps its size next to something big
+    KITS = {'kit-1': 'plates scope boots keen drum sleeve cell glass hollow', 'kit-2': 'shot dressing soles flares spare shell resin wraps lens'}
+    for sheet, names in KITS.items():
+        i = master(sheet); c = i.width // 3
+        for n, name in enumerate(names.split()):
+            p = i.crop((n % 3 * c, n // 3 * c, (n % 3 + 1) * c, (n // 3 + 1) * c)); a = np.array(p); from scipy import ndimage as nd; lab, k = nd.label(a[..., 3] > 8); size = nd.sum(a[..., 3] > 8, lab, range(1, k + 1)); a[~np.isin(lab, [q + 1 for q in range(k) if size[q] > 400])] = 0   # crumbs off the one next door
+            p = Image.fromarray(a); p = p.crop(p.getbbox()); save('kit-' + name, p, 82)
 print(f'{total / 1024:.0f} kB in all')

@@ -1,6 +1,8 @@
 // Pictures that have to be there the moment somebody opens their mouth.
 // ahead() fetches them long before they're wanted, a few at a time. ready() waits until the very ones about to be shown can be painted.
 export const file = n => `pictures/${n}?b=${window.BUILD || 0}`;
+// a piece of equipment
+export const thing = id => `<img class="thing" src="${file(`kit-${id}.webp`)}" alt="" draggable="false">`;
 const wait = s => new Promise(r => setTimeout(r, s * 1000)), held = new Map(), queue = []; let busy = 0;   // held: kept, so the phone doesn't let go of them
 const get = n => { if (!held.has(n)) { const i = new Image(), h = { i, done: new Promise(r => { i.onload = r; i.onerror = () => { held.delete(n); r(); }; }) }; i.src = file(n); held.set(n, h); } return held.get(n).done; };
 const pump = () => { while (busy < 3 && queue.length) { busy++; get(queue.shift()).then(() => { busy--; pump(); }); } };
