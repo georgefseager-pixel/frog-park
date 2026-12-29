@@ -82,4 +82,7 @@ export const MOTIFS = {
   tombstone: ['.WWW.', 'WWWWW', 'WKKKW', 'WWKWW', 'WWWWW'],
   fly: ['W...W', 'WW.WW', '.KKK.', '.KKK.', '..K..'],
   lilypad: ['.DDDD.', 'DDD.DD', 'DDDDDD', 'DDDDDD', '.DDDD.'],
+  satchel: ['..NNN..', '.N...N.', 'OOOOOOO', 'OOOWOOO', 'NNNONNN', 'OOOOOOO'],
+  boot: ['WWW...', 'OOO...', 'OOO...', 'OOOOO.', 'OOOOOO', 'NNNNNN'],
+  shoptag: ['.W.....', 'W.WWW..', '.WWWWW.', '.WKWKWW', '.WWKWKW', '.WWWWWW'],
 };

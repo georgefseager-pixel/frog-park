@@ -60,6 +60,8 @@ SHEETS = {
     # Frog Hat (from the owner's photo of the hat) and Friggle in his first outfit (from a photo of it). On the sad hat a stray
     # second pair of eyes was painted out and lids were drawn on the real ones before the sheet was saved here.
     'made-froghat-retro': (3, 2, ['froghat-neutral', 'froghat-happy', 'froghat-sad', 'retro-neutral', 'retro-happy', 'retro-sad']),
+    # Mr Frog (from the owner's plush, described in words) and Fraggle Friggle before he was dyed, with the name on his shop tag
+    'made-mrfrog-original': (3, 2, ['mrfrog-neutral', 'mrfrog-happy', 'mrfrog-sad', 'original-neutral', 'original-happy', 'original-sad']),
     'made-village-frigglies': (3, 2, ['village-neutral', 'village-happy', 'village-sad', 'frigglies-neutral', 'frigglies-happy', 'frigglies-sad']),
     # The Exotic Frogs (a DLC): one row each. A gill line that looked like a second smile was painted out of the fish's face.
     # The sad Skelefrog's eyes sat below their bumps and Frobbit was more rabbit than frog, so those four were made again.

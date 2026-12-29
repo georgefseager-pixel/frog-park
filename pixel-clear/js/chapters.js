@@ -56,7 +56,7 @@ export const FINALE = [
 
 // What the last update added. A game already under way is told once, when it next starts (see showNews in ui.js).
 // For the next update: a new id, and the one, two or three chapters that are new.
-export const NEWS = { id: 'hat-and-retro', title: 'New in the pond!', chapters: ['froghat', 'retro'] };
+export const NEWS = { id: 'mrfrog-and-original', title: 'New in the pond!', chapters: ['mrfrog', 'original'] };
 
 // The DLCs: extra sets of chapters, each with its own part of the menu, under everything else and above Completed.
 // Until `live` is true a DLC is nowhere in the game (not the menu, the sticker book, the ranks or the title screen)
@@ -236,6 +236,32 @@ export const CHAPTERS = [
     tight: ["Uh oh, we're crammed like a cookie jar!", 'The tray is nearly full!', 'Careful! No room for more dough!'],
     cheer: ['Yummy!', 'Sweet!', 'Ding! Done!'],
     done: ['You finished the whole bakery! You are the best friend a gingerbread frog ever had!'],
+  },
+  {
+    id: 'mrfrog', name: 'Mr Frog', theme: 'A very long journey', tint: '#8d9b62', rung: 9.5,
+    stars: 3, extras: ['mystery', 'links', 'lock', 'timer', 'closed'], skin: { mystery: 'leaf', timer: 'bubble' },
+    look: { bg: 'linear-gradient(170deg, #f6ecd6, #cdbb8e 55%, #97a56c)', accent: '#a9552b', accentInk: '#fff', motifs: ['satchel', 'boot'] },
+    moods: ['neutral', 'happy', 'sad'],
+    hello: ['Good afternoon. I am Mr Frog. I have come a very long way.', 'How do you do? I have just crossed the great desert. It had tassels.', 'Good day. I have seen the whole world. It is mostly carpet.', 'Do sit down, please. I have been travelling since breakfast.', 'Hello. Excuse my boots. I have climbed all thirteen stairs.'],
+    win: ['Well done. I shall write about this in my journal.', 'Thank you. That was a proper adventure.', 'Remarkable. I have not seen the like since the laundry mountain.', 'How very kind. I shall keep a crumb of it in my satchel.', 'We made it. I was only frightened for most of it.'],
+    lose: ['Oh. I believe we are lost.', 'Never mind. I was once lost behind the sofa for a whole afternoon.', 'Ah. The long way round, then. After you.', 'Excuse me. Could we please try that again?'],
+    start: ['Satchel, jumper, frog. All present.', 'Onwards, if you please.', 'It is a long road. I have packed a crumb.'],
+    tight: ['Pardon me. It is a little crowded on this expedition.', 'I have been in tighter spots. A teapot, once.', 'One lily pad left. I shall breathe in.'],
+    cheer: ['How splendid.', 'Most nourishing. Thank you.', 'Excuse me. I am full.'],
+    done: ['There. All the way around the world, and home in time for tea. I have met a great many people on my travels, and you were the kindest of them all. Thank you for having me.'],
+  },
+  {
+    id: 'original', call: '"Friggle"', name: 'Fraggle Friggle (Original)', theme: 'Definitely Friggle', tint: '#6fce3a', rung: 9.5,
+    stars: 3, extras: ['mystery', 'nap', 'links', 'timer', 'lock'], skin: { mystery: 'disguise', timer: 'bubble' },
+    look: { bg: 'linear-gradient(170deg, #eefbd0, #a5dc6a 55%, #5c3f8f)', accent: '#5b3a94', accentInk: '#fff', motifs: ['shoptag', 'eyes'] },
+    moods: ['neutral', 'happy', 'sad'],
+    hello: ['Good day! It is I, Friggle Fraggle. The real one. Why do you ask?', 'How do you do? I am Friggle. I like tea, and manners, and... other Friggle things.', 'Emily? Who is Emily? Ignore the tag. I am Friggle!', 'Where is my suit? It is at the cleaners. Stop asking questions!', 'Splendid to see you! I am certainly not up to anything.'],
+    win: ['Splendid! Thank you ever so much! ...Is that how he says it?', 'Bravo! All according to my evil... my evening plans!', 'Mwaha... ahem. I mean, how perfectly delightful!', 'Jolly good! Now nobody will ever suspect... that I am having a lovely time!', 'Marvellous! Friggle is pleased. I am Friggle. I am pleased.'],
+    lose: ['Curses! ...I mean, oh dear, what a pity.', 'Drat and double... dear me. Shall we try again?', 'A true gentleman never sulks. *sulks*', 'This would never happen to Friggle! Which is me! So it did!'],
+    start: ['After you! No, really. Go first. Heh heh.', 'Tea first, mischief later. I mean, tea later!', 'Pinky up. Is that right? Pinky up.'],
+    tight: ['I say, it is rather... get OFF my foot!', 'Pardon me! Mind the tag!', 'Remain calm. What would Friggle do? What would I do!'],
+    cheer: ['Much obliged! Heh heh.', 'How frightfully polite of me!', 'He suspects nothing!'],
+    done: ['All right, all right! I am not Friggle. And I am NOT Emily! Nobody has told me who I am yet. But you never once sent me back to the shop... so I think I shall stay. One day I shall have a cape. You will see. Mwahaha!'],
   },
   {
     id: 'girlbosses', wide: 1.2, name: 'Girlbosses', theme: 'Running the show', tint: '#e0559a', rung: 9.5,

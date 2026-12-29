@@ -5,7 +5,7 @@ lily pad; it eats matching treats it can reach from below until its number runs 
 In the code a frog is a "box" and a lily pad is a "slot".
 Only the front box and the next two in each column are shown (`VISIBLE` in `js/ui.js`).
 
-The game is split into 39 chapters of 30 levels, one chapter for each of the family's frogs. The main menu is the
+The game is split into 41 chapters of 30 levels, one chapter for each of the family's frogs. The main menu is the
 list of frogs, easiest first, under a bar for each difficulty (one to five stars, then a single skull for Jiggle Jaggle's chapter and the three trios', `stars: 6`, two skulls, `stars: 7`, and three skulls, "Impossible", for the one chapter with every frog in it, The Frigging Gang, `stars: 8`); a chapter with every level
 finished moves to a Completed section at the bottom. Every chapter is open from the start. The frog talks in
 their own voice on the chapter screen, on the win and lose cards, and now and then during play, and gives a
@@ -123,6 +123,7 @@ How a twist looks in a chapter is that chapter's `skin` in `js/chapters.js`.
   `gang-kit.mjs` draws each of the nineteen frogs at three sizes, so that a frog looks the same in every picture
   (`gang-kit-demo.mjs` shows them all: `sheet.mjs gang-kit-demo out.png`).
   In the same way `froghat-kit.mjs` draws the Frog Hat for its chapter, and `wear()` puts it on a head.
+  `duo-kit.mjs` does the same for Mr Frog and Fraggle Friggle (Original).
 - `tools/generate.mjs`: offline level generator. `node pixel-clear/tools/generate.mjs [chapters...]` turns the
   pictures into levels: it writes `js/levels/` and `tools/solutions/` (one winning order per level). How hard
   each level should be is `specFor()` near the top. Every design is graded twice. First by the best of
