@@ -1,20 +1,21 @@
 // Grub remembers every time round, and that's worth something. What a run was worth is EXP, it's kept for good, and you spend it in her shop (ui/stall.js). What she says in there is in data/stall.js.
 import { MOTHS } from './units.js';
 // Each thing for sale can be bought more than once, and every step of it costs more than the last. A run is worth 90 or so if it ends at the nest and 350 for killing the Moth.
+// text: one line on a small phone, so 46 letters or so.
 // The first step of the first one costs less than anybody's first run is worth, so there's always something to buy. All of it together is 6,780, which is about 30 runs.
 export const STORE = [
   { id: 'gift', name: 'Something kept', icon: 'armour', levels: [
-    { cost: 80, text: 'Start each run by choosing a piece of equipment to keep.' }, { cost: 300, text: 'Choose two pieces of equipment to keep.' }, { cost: 700, text: 'Things from the nest turn up in the choice as well.' }] },
+    { cost: 80, text: 'Choose a piece of equipment to start with.' }, { cost: 300, text: 'Choose two pieces of equipment to start with.' }, { cost: 700, text: 'Some of them can be things out of the nest.' }] },
   { id: 'undo', name: 'Not like that', icon: 'turn', levels: [
     { cost: 150, text: 'Take back your last turn, once in a run.' }, { cost: 500, text: 'Take back a turn twice in a run.' }, { cost: 1000, text: 'Take back a turn three times in a run.' }] },
   { id: 'want', name: 'Somebody you know', icon: 'people', levels: [
-    { cost: 200, text: "Choose somebody who'll be there on the first day." }, { cost: 500, text: "Choose two people who'll be there on the first day." }] },
+    { cost: 200, text: "Choose one who's there on the first day." }, { cost: 500, text: 'Choose two who are there on the first day.' }] },
   { id: 'hands', name: 'Their hands remember', icon: 'star', levels: [
-    { cost: 350, text: 'They all start out Steady, with better aim.' }, { cost: 900, text: 'They all start out Seasoned, with 1 more health too.' }] },
-  { id: 'more', name: 'Room for one more', icon: 'plus', levels: [
-    { cost: 500, text: 'Five of them are there on the first day, not four.' }, { cost: 1200, text: 'Six of them are there on the first day.' }] },
+    { cost: 350, text: 'They all start out Steady, with better aim.' }, { cost: 900, text: 'They all start out Seasoned, with more health.' }] },
+  { id: 'more', name: 'Room for one more', icon: 'more', levels: [
+    { cost: 500, text: 'Five of them on the first day, not four.' }, { cost: 1200, text: 'Six of them on the first day.' }] },
   { id: 'close', name: 'Something familiar', icon: 'talk', levels: [
-    { cost: 400, text: 'Anybody who got to know you in an earlier run starts out already talking to you.' }] },
+    { cost: 400, text: 'Old friends start out already talking to you.' }] },
 ];
 // Never call one of them five, six, seven or eight: old saves had people called that, and main.js puts it right when it reads one
 // B is the story: B.xp is everything she's ever been given, B.spent what's gone over the counter, and B.bought how many steps of each
