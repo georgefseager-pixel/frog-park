@@ -10,7 +10,7 @@ export function check(code: string): string[] {
   if (w.stats.spotted) bad.push('you are seen at the start'); if (w.guards.some((g) => !g.cop && g.st !== 'calm')) bad.push('someone is upset before you arrive'); if (w.stats.glass) bad.push('glass broke by itself');
   ways.forEach((s) => { if (s.size < 2) bad.push('a man who never turns round'); }); move.forEach(([a, b], i) => { if (b - a < 0.8 || a < lv.guards[i].a - 0.6 || b > lv.guards[i].b + 0.6) bad.push(`a beat that goes wrong ${lv.guards[i].kind} ${a.toFixed(1)}-${b.toFixed(1)} of ${lv.guards[i].a.toFixed(1)}-${lv.guards[i].b.toFixed(1)}`); });
   if (lv.hostages.length) { const q = newWorld(lv); q.guards.forEach((g) => { g.st = 'ko'; g.found = true; g.x = 500; }); q.over = 2; q.hostages.forEach((h) => (h.st = 'free')); let t = 0; while (t++ < 70 && q.hostages.some((h) => h.st !== 'safe')) run(q, 1); if (t > 70) bad.push('a hostage who never gets out'); }
-  if (waysIn(lv).size < (['train', 'road', 'mech', 'blimp'].includes(lv.sort ?? '') ? 1 : lv.sort === 'zoo' ? 2 : 3)) bad.push('fewer than three rooms you can leap into'); if (stranded(lv).length) bad.push('a man you could never get to'); return bad;
+  if (waysIn(lv).size < (['train', 'road', 'mech', 'blimp'].includes(lv.sort ?? '') ? 1 : ['zoo', 'prison'].includes(lv.sort ?? '') ? 2 : 3)) bad.push('fewer than three rooms you can leap into'); if (stranded(lv).length) bad.push('a man you could never get to'); return bad;
 }
 /** Somebody's coming for a witness: every man finds his way in, and nobody's there before he should be. */
 export function held(code: string): string[] {

@@ -21,7 +21,7 @@ export interface NickS {
   /** In the tunnel, or down the chute: how far along it, and which way. */ trip: { way: Spot[]; d: number; v: number; wash: boolean } | null; /** Who's in the washing. */ wash: number[]; said: number; /** How many got clean away, and whether it was the whole lot at once. */ free: number; riot: boolean; /** How many of them have been stood under one of the gates. */ flat: number;
 }
 export const WARN = 1.4, FALL = 0.25, SHUT = 14, LIFT = 1.1, AGAIN = 10, BEAM = 0.13, TURN = 0.6, REACH = 24, CRAWL = 6.5, GAP = 0.36;
-const SWEEP = 0.38, HAD = 0.7, NET = 0.14;
+const SWEEP = 0.38, HAD = 0.5, NET = 0.14;
 
 export const nick0 = (lv: Level): NickS | null => { const q = lv.nick; return !q ? null : { st: 0, t: 0, cd: 0, by: -1, down: 0, bent: q.gates.map(() => false), keen: -1, to: 0, cut: q.nets.map(() => false), lags: [], on: true, side: lv.start.x < (q.lamp?.x ?? 0) ? 1 : -1, a: q.lamp?.lo ?? 0, dir: 1, dark: 0, got: 0, con: null, had: [], late: [], seen: {}, flat: 0, cry: -999, trip: null, wash: [], said: -999, free: 0, riot: false }; };
 export const nick1 = (n: NickS | null): NickS | null => n && { ...n, lags: n.lags.map((q) => ({ ...q })), con: n.con && { ...n.con }, late: n.late.map((q) => ({ ...q })), seen: { ...n.seen }, trip: n.trip && { ...n.trip } };
@@ -94,7 +94,9 @@ function stepLamp(w: World, dt: number) {
   const n = w.nick!, q = w.lv.nick!.lamp, h = w.hero; if (!q || !n.on || powerless(w)) return; const g = w.guards[q.man], up = upright(g) && g.st !== 'stun' && g.st !== 'yield' && !gripped(g) && g.mind <= 0 && Math.abs(g.x - q.at.x) < 5 && Math.abs(g.y - q.at.y) < 1;
   if (n.dark > 0) { if (up && (n.dark -= dt) <= 0) { n.dark = 0; n.side = -n.side; n.a = q.lo; n.dir = 1; fx(w, 'lampon', q.x + n.side * q.w, q.y); } return; } if (!up) { n.got = 0; return; }
   const me = h.st !== 'dead' && h.st !== 'zip' && h.hid <= 0 && !h.box && h.nook < 0 && h.sham <= 0 && beamed(w, h.x, h.y - h.h * 0.6), a = lampAt(w);
-  if (g.st === 'fight' && h.st !== 'dead' && (g.seen || me)) { const side = Math.sign(h.x - q.x) || n.side; if (side !== n.side && Math.abs(h.x - q.x) > q.w) { n.dark = TURN; return; } n.a = toward(n.a, clamp(Math.atan2((h.x - a.x) * n.side, h.y - h.h * 0.5 - a.y), 0.05, q.hi + 0.3), 1.3 * dt); }
+  if ((g.st === 'fight' || g.st === 'search') && h.st !== 'dead') { // on you if he's got you; about where you were if he hasn't
+    const sure = g.seen || me, X = sure ? h.x : g.lx, Y = sure ? h.y - h.h * 0.5 : g.ly - 0.9, side = Math.sign(X - q.x) || n.side; if (side !== n.side && Math.abs(X - q.x) > q.w) { n.dark = TURN; return; } n.a = toward(n.a, clamp(Math.atan2((X - a.x) * n.side, Y - a.y) + (sure ? 0 : Math.sin(w.tick / 50) * 0.3), 0.05, q.hi + 0.3), (sure ? 1.3 : 0.7) * dt);
+  }
   else { n.a += n.dir * SWEEP * dt; if (n.a >= q.hi) n.dir = -1; else if (n.a <= q.lo && n.dir < 0) { n.dark = TURN; return; } }
   if (!me) { n.got = Math.max(0, n.got - dt); return; } if ((n.got += dt) < HAD) return; n.got = 0; if (g.st !== 'fight') { spot(w, g); if ((g.st as string) === 'fight') { say(w, g, 'There! By the wall!'); lock(w, g.id, q.at.x, q.at.y); } }
 }
@@ -122,6 +124,8 @@ function leave(w: World, g: Guard, q: Lag, speed: number): void {
 }
 /** Somebody you've let out, and no reason to hit him: he isn't telling on you, or coming for you. */
 export const pals = (w: World, g: Guard): boolean => { const q = g.tail ? lagOf(w, g) : undefined; return !!q && q.crime !== 'informing' && !(q.crime === 'assault' && q.chat && !q.off); };
+/** Only one of them at a time: there's enough going on. */
+const pipe = (w: World, g: Guard, l: string) => { const n = w.nick!; if (w.tick - n.said > 100 || w.tick < n.said) { n.said = w.tick; say(w, g, l); } };
 /** He's hit somebody, or somebody's hit him. */
 const swings = (q: Lag, d: number) => { if (q.wind > 0) return (q.wind -= DT) <= 0 ? 2 : 1; if (d < 1 && q.cd <= 0) { q.wind = 0.35; return 1; } return 0; };
 /** True if that was the end of it: it was one of the prisoners, and he's been seen to. */
@@ -138,7 +142,7 @@ export function stepLag(w: World, g: Guard): void {
   if (q.crime === 'assault') {
     if (q.off) return leave(w, g, q, 3); if (wake || q.at === 0) { q.at = 1; if (q.wind <= 0) q.on = nearest(w, g, (o) => o.st !== 'yield')?.id ?? -1; } const o = w.guards[q.on];
     if (o && fair(w, o)) {
-      const d = Math.hypot(o.x - g.x, o.y - g.y), s = swings(q, d); if (s) { g.f = Math.sign(o.x - g.x) || g.f; if (s < 2) return; q.cd = 1.1; q.on = -1; q.at = 0; fx(w, 'gswing', g.x, g.y - 1.2, 0, g.id); if (d > 1.4) return; fx(w, 'punch', o.x, o.y - 1.4, 1, o.id); noise(w, o.x, o.y, 5, 'scuffle', g.id); o.vx = g.f * 3; knockOut(w, o, false, false); if (!q.done++) say(w, g, 'Next.'); return; }
+      const d = Math.hypot(o.x - g.x, o.y - g.y), s = swings(q, d); if (s) { g.f = Math.sign(o.x - g.x) || g.f; if (s < 2) return; q.cd = 1.1; q.on = -1; q.at = 0; fx(w, 'gswing', g.x, g.y - 1.2, 0, g.id); if (d > 1.4) return; fx(w, 'punch', o.x, o.y - 1.4, 1, o.id); noise(w, o.x, o.y, 5, 'scuffle', g.id); o.vx = g.f * 3; knockOut(w, o, false, false); if (!q.done++) pipe(w, g, 'Next.'); return; }
       goTo(w, g, o.x, o.y, 4.1, 0.75); return;
     }
     const d = Math.hypot(h.x - g.x, h.y - g.y); if (q.done > 90 || h.st === 'dead' || h.hid > 0 || h.box || h.st === 'zip' || !joined(w, g, h.x, h.y) || Math.abs(h.y - g.y) > 8 || d > 26) { q.wind = 0; return leave(w, g, q, 3); } // nobody else to hit
@@ -167,7 +171,7 @@ export function stepLag(w: World, g: Guard): void {
 export function rioted(w: World, g: Guard, look: number): boolean {
   const n = w.nick!, h = w.hero; if (g.stair >= 0 || g.kind === 'look' || g.kind === 'taker' || !['calm', 'curious', 'search', 'fight'].includes(g.st)) return false; const far = (q: Lag) => Math.hypot(w.guards[q.id].x - g.x, w.guards[q.id].y - g.y);
   const q = n.lags.filter((o) => { const m = w.guards[o.id]; return o.st === 'out' && (o.crime === 'assault' || o.crime === 'escape') && upright(m) && m.st !== 'stun' && far(o) < 9.5 && (g.st === 'fight' || far(o) < 2.6 || (m.x - g.x) * g.f > 0) && clear(w, g.x, g.y - 1.45, m.x, m.y - 0.95); }).sort((a, b) => far(a) - far(b))[0]; if (!q) return false; const d = far(q), m = w.guards[q.id];
-  if (look > 0 && Math.hypot(h.x - g.x, h.y - g.y) < d + 1) return false; if (g.st !== 'fight') { g.aimT = 0; g.cd = 0.45; say(w, g, q.crime === 'escape' ? ['Nobody leaves!', 'Oi! Get back in there!'][g.id % 2] : ['Who let HIM out?', 'He\u2019s out! He\u2019s out!'][g.id % 2]); } brawls(w, g, m.x, m.y, 0.95, d, () => struck(w, m, g.f, false), m); return true;
+  if (look > 0 && Math.hypot(h.x - g.x, h.y - g.y) < d + 1) return false; if (g.st !== 'fight') { g.aimT = 0; g.cd = 0.45; pipe(w, g, q.crime === 'escape' ? ['Nobody leaves!', 'Oi! Get back in there!'][g.id % 2] : ['Who let HIM out?', 'He\u2019s out! He\u2019s out!'][g.id % 2]); } brawls(w, g, m.x, m.y, 0.95, d, () => struck(w, m, g.f, false), m); return true;
 }
 /** He's being sold something, and he's very interested. */
 export function sold(w: World, g: Guard): boolean { const c = w.nick!.con; if (!c || c.man !== g.id || !['calm', 'curious'].includes(g.st)) return false; g.vx = 0; g.moving = false; g.seen = false; g.aware = 0; g.st = 'calm'; g.t = 0; g.waitT = Math.max(g.waitT, 1); g.f = Math.sign(w.guards[c.lag].x - g.x) || g.f; return true; }

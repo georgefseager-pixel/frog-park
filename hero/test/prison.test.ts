@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { generate } from '../src/sim/gen';
 import { H, type Crime, type Level } from '../src/sim/level';
 import { cloneWorld, down, free, goTo, lightAt, newWorld, sees, spot, step, targets, under, use, type Cmd, type Guard, type World } from '../src/sim/sim';
+import { headline, tally } from '../src/headline';
 import { beamed, lagOf, lampAt, SHUT, WARN } from '../src/sim/nick';
 const N: Cmd = { mx: 0, my: 0 }, run = (w: World, s: number, c: Cmd = N, each?: () => boolean | void) => { for (let i = 0; i < s * 60; i++) { step(w, c); if (each?.()) return; } };
 const made: Level[] = [], nth = (i: number) => (made[i] ??= generate(`prison-${((i + 1) * 131 + 7).toString(36)}-${(i + 1) % 6}`));
@@ -73,6 +74,13 @@ describe('the prisoners', () => {
     const l = inside('quiet', 4), c = cell(l, 'quiet'), { w, men: [m] } = set(l, c.x, c.y, [[c.x + 4, c.y, -1]]), out: string[] = []; w.hero.hid = 99; open(w); let ran = false, kind = m.kind; run(w, 5, N, () => { said(w, out)(); ran ||= m.boo > 0; }); expect(ran).toBe(true); expect(m.kind).toBe(kind); expect(w.stats.disarmed).toBe(0); expect(out.some((s) => /HIM|No\. No|Who opened|Put him back/.test(s))).toBe(true); run(w, 90, N, () => w.nick!.free > 0); expect(w.nick!.free).toBe(1); expect(w.hero.wounds).toBe(0);
   });
   it('all come out at once, if you find the lever', () => { const l = find((q) => !!q.nick!.panel && q.nick!.cells.filter((c) => c.who && c.who !== 'stay').length >= 3), p = l.nick!.panel!, { w } = set(l, p.x, p.y); const n = l.nick!.cells.filter((c) => c.who && c.who !== 'stay').length; const t = has(w, 'cells'); expect(t).toBeTruthy(); use(w, 'cells', 0); expect(w.nick!.lags.filter((q) => q.st === 'out')).toHaveLength(n); run(w, 0.5); expect(has(w, 'cells')).toBeFalsy(); });
+  it('aren\u2019t offered to you as somebody to hit, unless they\u2019re telling on you or after you', () => {
+    for (const [who, yes] of [['fraud', false], ['escape', false], ['informing', true]] as const) { const l = inside(who, 4), c = cell(l, who), { w } = set(l, c.x, c.y, [[c.x + 3.4, c.y, 1]]); w.hero.hid = 99; open(w); run(w, 0.3); const g = lag(w, who); expect(upright(g)).toBe(true); expect(targets(w).some((t) => t.kind === 'guard' && t.id === g.id)).toBe(yes); }
+    const l = inside('assault', 4), c = cell(l, 'assault'), { w } = set(l, c.x, c.y); open(w); const g = lag(w, 'assault'), on = () => targets(w).some((t) => t.kind === 'guard' && t.id === g.id); run(w, 0.3); expect(on()).toBe(false); let ever = false; run(w, 3, N, () => { ever ||= on(); }); expect(ever).toBe(true);
+  });
+  it('can be let out by a ghost', () => {
+    const l = inside('fraud'), c = cell(l, 'fraud'), { w } = set(l, c.x + 1.5, c.y, [], ['soul'] as never[]); step(w, { ...N, pick: 'soul' }); run(w, 0.4); expect(w.hero.soul).toBeTruthy(); Object.assign(w.hero.soul!, { x: c.x, y: c.y - 0.9 }); const t = has(w, 'cell'); expect(t?.label).toBe('Let him out'); step(w, { ...N, use: ['cell', t!.id] }); run(w, 0.5); expect(w.nick!.lags.find((q) => q.crime === 'fraud')!.st).toBe('out');
+  });
   it('don\u2019t count towards the job', () => { const l = inside('assault'), { w } = set(l, l.start.x, l.start.y); run(w, 0.2); expect(w.nick!.lags.length).toBeGreaterThan(0); expect(w.guards.filter((g) => g.tail).every((g) => g.st === 'away')).toBe(true); });
 });
 const upright = (g: Guard) => !down(g) && g.st !== 'away';
@@ -93,12 +101,23 @@ describe('the rest of it', () => {
     let lit = 0, sides = new Set<number>(); run(v, 20, N, () => { sides.add(v.nick!.side); for (const s of v.lv.spans) for (let x = s.x0; x < s.x1; x += 1) if (beamed(v, x, s.y - 0.9)) { lit++; if (lit === 1) expect(lightAt(v, x, s.y)).toBe('lit'); } }); expect(lit).toBeGreaterThan(50); expect(sides.size).toBe(2);
     v.nick!.dark = 0; v.nick!.a = q.lo; const a = lampAt(v); let hit = false; for (let k = q.lo; k < q.hi && !hit; k += 0.02) { v.nick!.a = k; for (const s of v.lv.spans) for (let x = s.x0; x < s.x1; x += 0.5) if (!hit && Math.hypot(x - a.x, s.y - a.y) > 3 && beamed(v, x, s.y - 1)) { hit = true; Object.assign(v.hero, { x, px: x, y: s.y, py: s.y, st: 'ground' }); } } expect(hit).toBe(true); const at = v.nick!.a, X = v.hero.x; run(v, 1.2, N, () => { v.nick!.a = at; Object.assign(v.hero, { x: X, inv: 9 }); return v.nick!.st > 0; }); expect(v.nick!.st).toBe(1); expect(v.guards[q.man].st).toBe('fight');
   });
+  it('if you stand about in it', () => {
+    let caught = 0, n = 0; for (const l of all((q) => !!q.nick!.lamp, 60)) { const q = l.nick!.lamp!, { w } = set(l, l.start.x, l.start.y), g = w.guards[q.man]; Object.assign(g, { st: 'calm', ...{ x: q.at.x, px: q.at.x, y: q.at.y, py: q.at.y, top: q.at.y }, found: false }); const side = w.nick!.side, a = lampAt(w), x = a.x + side * 5, s = l.spans.find((o) => Math.abs(o.y) < 0.1 && x > o.x0 + 1 && x < o.x1 - 1); if (!s || !free(w, x, -0.01, 1.7)) continue;
+      Object.assign(w.hero, { x, px: x, y: 0, py: 0, peak: 0 }); w.nick!.a = q.lo; let lit = false; run(w, 8, N, () => { lit ||= beamed(w, x, -1); return g.st === 'fight'; }); if (!lit) continue; n++; if (g.st === 'fight') caught++; }
+    expect(n).toBeGreaterThan(5); expect(caught).toBe(n);
+  });
   it('which stops where it is when there\u2019s nobody working it, and has a switch', () => { const l = find((q) => !!q.nick!.lamp), q = l.nick!.lamp!, { w } = set(l, q.at.x, q.at.y); w.nick!.dark = 0; const a = w.nick!.a; run(w, 1); expect(w.nick!.a).toBe(a); const t = has(w, 'beam'); expect(t?.label).toBe('Searchlight off'); use(w, 'beam', 0); expect(w.nick!.on).toBe(false); });
   it('has a tunnel that goes both ways', () => {
     for (const l of all((q) => !!q.nick!.dig, 60)) { const d = l.nick!.dig!, e = d[d.length - 1], { w } = set(l, d[0].x, d[0].y); use(w, 'dig', 0); expect(w.hero.st).toBe('zip'); run(w, 12, N, () => w.hero.st !== 'zip'); expect(w.hero.st).toBe('ground'); expect(Math.hypot(w.hero.x - e.x, w.hero.y - e.y)).toBeLessThan(0.3); use(w, 'dig', 1); run(w, 12, N, () => w.hero.st !== 'zip'); expect(w.hero.st).toBe('ground'); expect(Math.hypot(w.hero.x - d[0].x, w.hero.y - d[0].y)).toBeLessThan(0.3); }
   });
   it('has a laundry chute, for you or for somebody who\u2019s asleep', () => {
     const l = find((q) => !!q.nick!.chute), [a, b] = l.nick!.chute!, { w, men: [m] } = set(l, a.x, a.y, [[a.x + 0.5, a.y, 1]]); m.st = 'ko'; expect(has(w, 'chute')?.label).toBe('Send him down'); use(w, 'chute', 1); expect(Math.hypot(m.x - b.x, m.y - b.y)).toBeLessThan(0.1); run(w, 0.5); expect(has(w, 'chute')?.label).toBe('Down the chute'); use(w, 'chute', 0); run(w, 4, N, () => w.hero.st !== 'zip'); expect(w.hero.st).toBe('ground'); expect(Math.hypot(w.hero.x - b.x, w.hero.y - b.y)).toBeLessThan(0.3); expect(m.st).toBe('ko');
+  });
+});
+describe('the paper', () => {
+  it('has something to say about whoever got out', () => {
+    const l = find((q) => q.goal!.k === 'clear'), { w } = set(l, l.start.x, l.start.y), t = tally(w, 0, 0, 0); expect(t.nick).toEqual({ free: 0, riot: false, flat: 0, quiet: false }); const q = { ...t, up: 0, ko: t.men, dead: 0, left: false, spotted: 1 };
+    expect(headline({ ...q, nick: { free: 3, riot: true, flat: 0, quiet: false } })[0]).toBe(`Riot at ${l.place}`); expect(headline({ ...q, nick: { free: 1, riot: false, flat: 0, quiet: true } })[0]).toBe('Man in end cell let out'); expect(headline({ ...q, nick: { free: 1, riot: false, flat: 0, quiet: false } })[0]).toBe(`One prisoner missing from ${l.place}`);
   });
 });
 void goTo;

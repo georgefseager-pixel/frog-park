@@ -1,4 +1,5 @@
 import { boarded, breakPane, clean, cloneWorld, down, fair as fine, fallen, fast, free, fx, has, move, noise, openDoor, say, stun, toAir, under, upright, use, type Cmd, type Guard, type Target, type World } from './sim';
+import { warder } from './nick';
 import { stagehand } from './show';
 import { glass } from './chair';
 import { bolt } from './feats';
@@ -26,7 +27,7 @@ export function haunts(w: World): Target[] {
   const q = w.hero.soul!, out: Target[] = [], by = (x: number, y: number) => Math.abs(x - q.x) < 1.5 && Math.abs(y - q.y) < 1.7;
   w.lv.doors.forEach((d, i) => { if (by(d.x, d.y - 1.1)) out.push({ kind: 'door', id: i, x: d.x, y: d.y - 1.2, label: 'Slam' }); }); w.lv.rooms.forEach((r, i) => { if (by(r.sw, r.y1 - 1.3)) out.push({ kind: 'switch', id: i, x: r.sw, y: r.y1 - 1.35, label: w.lights[i] ? 'Lights off' : 'Lights on' }); });
   { const o = vessel(w); if (o) out.push({ kind: 'possess', id: o.id, x: o.x, y: o.y - 2.15, label: 'Possess' }); }
-  if (w.show) out.push(...stagehand(w)); const c = w.lv.out?.crane; if (c && w.place?.load === 0 && by(c.lever.x, c.lever.y - 1)) out.push({ kind: 'drop', id: 0, x: c.lever.x, y: c.lever.y - 1.9, label: 'Drop the load' }); return out.sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y));
+  if (w.show) out.push(...stagehand(w)); if (w.nick) out.push(...warder(w)); const c = w.lv.out?.crane; if (c && w.place?.load === 0 && by(c.lever.x, c.lever.y - 1)) out.push({ kind: 'drop', id: 0, x: c.lever.x, y: c.lever.y - 1.9, label: 'Drop the load' }); return out.sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y));
 }
 /** Open or shut, but either way hard. Whoever's standing in it knows about it. */
 export function slam(w: World, i: number) {
