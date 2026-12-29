@@ -10,12 +10,12 @@ export interface NickS {
   /** The gates: 0 up, 1 about to come down, 2 coming down, 3 down, 4 on their way up. How long it's been that; how long before anybody can do it again; who did it: -1 is you. */ st: 0 | 1 | 2 | 3 | 4; t: number; cd: number; by: number; down: number; bent: boolean[];
   /** Somebody's on his way to a handle, and which. */ keen: number; to: number;
   /** Nets you've had down. */ cut: boolean[]; /** The searchlight: which side, which way it's pointing and going, going round, and how long it's had you. */ on: boolean; side: number; a: number; dir: number; dark: number; got: number;
-  /** In the tunnel, or down the chute: how far along it, and which way. */ trip: { way: Spot[]; d: number; v: number; wash: boolean } | null; /** Who's in the washing. */ wash: number[]; /** Whether you let the whole lot out at once. */ riot: boolean; /** How many of them have been stood under one of the gates. */ flat: number;
+  /** In the tunnel, or down the chute: how far along it, and which way. */ trip: { way: Spot[]; d: number; v: number; wash: boolean } | null; /** Who's in the washing. */ wash: number[]; /** Whether you've let the whole lot out, and whether that was with the lever. */ riot: boolean; thrown: boolean; /** How many of them have been stood under one of the gates. */ flat: number;
 }
 export const WARN = 1.4, FALL = 0.25, SHUT = 14, LIFT = 1.1, AGAIN = 10, BEAM = 0.13, TURN = 0.6, REACH = 24, GAP = 0.36;
 const SWEEP = 0.38, HAD = 0.5, NET = 0.14;
 
-export const nick0 = (lv: Level): NickS | null => { const q = lv.nick; return !q ? null : { st: 0, t: 0, cd: 0, by: -1, down: 0, bent: q.gates.map(() => false), keen: -1, to: 0, cut: q.nets.map(() => false), on: true, side: lv.start.x < (q.lamp?.x ?? 0) ? 1 : -1, a: q.lamp?.lo ?? 0, dir: 1, dark: 0, got: 0, flat: 0, trip: null, wash: [], riot: false }; };
+export const nick0 = (lv: Level): NickS | null => { const q = lv.nick; return !q ? null : { st: 0, t: 0, cd: 0, by: -1, down: 0, bent: q.gates.map(() => false), keen: -1, to: 0, cut: q.nets.map(() => false), on: true, side: lv.start.x < (q.lamp?.x ?? 0) ? 1 : -1, a: q.lamp?.lo ?? 0, dir: 1, dark: 0, got: 0, flat: 0, trip: null, wash: [], riot: false, thrown: false }; };
 export const nick1 = (n: NickS | null): NickS | null => n && { ...n, trip: n.trip && { ...n.trip } };
 /** Bars that are down, and nets that are up. */
 export const bars = (lv: Level, n: NickS | null): Solid[] => { const q = lv.nick; return !q || !n ? [] : [...q.nets.flatMap((o, i) => (n.cut[i] ? [] : [{ k: 'net' as const, x0: o.x0, x1: o.x1, y0: o.y, y1: o.y + NET, n: i }])), ...(n.down > 0 ? q.gates.flatMap((g, i) => (n.bent[i] ? [] : [{ k: 'gate' as const, x0: g.x - 0.05, x1: g.x + 0.05, y0: g.y - g.h, y1: g.y - g.h * (1 - n.down), n: i }])) : [])]; };
@@ -112,8 +112,8 @@ export function warder(w: World): Target[] {
 export function turnkey(w: World, kind: TargetKind, id: number) {
   const L = w.lv.nick!, n = w.nick!, h = w.hero, face = (x: number) => { h.f = Math.sign(x - h.x) || h.f; };
   if (kind === 'alarm') { const q = L.alarms[id]; if (!h.soul) face(q.x); lock(w, -1, q.x, q.y); return; } if (kind === 'net') { face((L.nets[id].x0 + L.nets[id].x1) / 2); cutNet(w, id); return; }
-  if (kind === 'cells') { const q = L.panel!; fx(w, 'unlocked', q.x, q.y - 1.3); noise(w, q.x, q.y - 1, 13, 'clang'); n.riot = true; w.mob!.said = w.tick - 61; for (const o of w.mob!.lags) if (o.cell >= 0) letOut(w, o, true); return; }
-  if (kind === 'cell') { const q = w.mob!.lags.find((o) => o.id === id); if (q) letOut(w, q); return; } if (kind === 'beam') { n.on = !n.on; n.got = 0; fx(w, 'beamed', L.lamp!.at.x, L.lamp!.at.y - 1.3, n.on ? 1 : 0); return; }
+  if (kind === 'cells') { const q = L.panel!; fx(w, 'unlocked', q.x, q.y - 1.3); noise(w, q.x, q.y - 1, 13, 'clang'); n.riot = n.thrown = true; w.mob!.said = w.tick - 61; for (const o of w.mob!.lags) if (o.cell >= 0) letOut(w, o, true); return; }
+  if (kind === 'cell') { const q = w.mob!.lags.find((o) => o.id === id); if (q) letOut(w, q); const l = w.mob!.lags.filter((o) => o.cell >= 0); if (l.length > 1 && l.every((o) => o.st !== 'in' || o.done)) n.riot = true; return; } /* the hard way */ if (kind === 'beam') { n.on = !n.on; n.got = 0; fx(w, 'beamed', L.lamp!.at.x, L.lamp!.at.y - 1.3, n.on ? 1 : 0); return; }
   if (kind === 'chute' && id === 1) { const g = washable(w); if (!g) return; const q = L.chute![1]; fx(w, 'posted', g.x, g.y - 0.8, 0, g.id); Object.assign(g, { x: q.x, y: q.y, px: q.x, py: q.y, top: q.y, vx: 0, vy: 0, nook: -2, tied: true, found: true }); n.wash = [...n.wash, g.id]; noise(w, L.chute![0].x, L.chute![0].y, 3, 'thud'); return; }
   const wash = kind === 'chute', way = wash ? [L.chute![0], { x: (L.chute![0].x + L.chute![1].x) / 2, y: L.chute![0].y + H * 0.7 }, L.chute![1]] : id ? L.dig!.slice().reverse() : L.dig!; n.trip = { way, d: 0, v: wash ? 1.5 : PACE, wash }; Object.assign(h, { st: 'zip', tow: 7, t: 0, vx: 0, vy: 0, h: 1.1, pipe: -1, leapt: false, tool: null, gun: false }); fx(w, wash ? 'chuted' : 'burrow', way[0].x, way[0].y - 0.6);
 }
