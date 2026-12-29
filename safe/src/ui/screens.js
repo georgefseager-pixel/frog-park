@@ -18,7 +18,7 @@ export class Screens {
   flip(go) { const snd = this.snd, turn = (k, d) => localStorage.setItem('safe/' + k, (localStorage.getItem('safe/' + k) || d) === 'on' ? 'off' : 'on'); if (go === 'music') snd.hush(snd.tunes); else if (go === 'sound') snd.mute(!snd.on); else if (go === 'fast') turn('fast', 'off'); else if (go === 'film') turn('film', 'on'); else return false; return true; }
   // o.run: one that's going. o.told: they've been through the first day. o.at: how far into it they'd got. o.who: whose picture
   title({ run, past, told, at, who }, on, build) {
-    return this.poster('title', who, '<h1>S.A.F.E.</h1><p>Special Assault Force Echo</p>', {
+    return this.poster('title', who, '<h1>SAFE</h1><p>Last Echo</p>', {
       main: () => [run && item('resume', 'Continue', `Night ${run.night}`, 'on'), told ? item('new', 'New run', '', run ? '' : 'on') : item('story', at ? 'Back to the first day' : 'Begin', '', run ? '' : 'on'), told ? item('grub', 'Grub') : item('skip', 'Skip the story'), (told || past) && item('files', 'Files'), item('options', 'Options')],
       files: () => [item('squad', 'The squad'), past && item('past', 'Past runs'), told && item('story', 'The first day')], options: () => this.options(),
     }, go => this.flip(go) ? 'stay' : on(go), `<footer>Build ${build}</footer>`);

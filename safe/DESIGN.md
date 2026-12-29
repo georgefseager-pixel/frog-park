@@ -1,4 +1,4 @@
-# S.A.F.E. design doc
+# SAFE: Last Echo, design doc
 
 Version 1. This is a rough draft and all of it can change. Anything marked **Open** needs a decision from George, and none of those are holding anything up.
 
@@ -19,7 +19,9 @@ A test for any new line or picture: would it hold up for somebody who had never 
 
 ## The name
 
-**Special Assault Force Echo.** The E is Echo, so it's never "S.A.F.E. Echo": say S.A.F.E., or Echo, not both. George chose "Special Assault"; the rest is my suggestion and can still change. Echo is the radio word for E, so it sounds like a real unit, and it leaves a question hanging: what happened to Alpha, Bravo, Charlie and Delta? That could stay a dark little detail or grow into the story.
+**SAFE: Last Echo** is the game, chosen by George. They're the last squad left, and the day keeps coming round again. It's written without the dots; the squad itself is S.A.F.E., with them. On a Home Screen it's Last Echo, because the whole thing doesn't fit.
+
+What the squad's letters stand for: **Special Assault Force Echo.** The E is Echo, so it's never "S.A.F.E. Echo": say S.A.F.E., or Echo, not both. George chose "Special Assault"; the rest is my suggestion and can still change. Echo is the radio word for E, so it sounds like a real unit, and it leaves a question hanging: what happened to Alpha, Bravo, Charlie and Delta? That could stay a dark little detail or grow into the story.
 
 Others that start the same way:
 
@@ -287,6 +289,5 @@ Parts 4 and 7 can move earlier once the cast exists. The street, cars and buildi
 
 1. How does a run feel to play? Too hard, too slow, too long, anything annoying on the phone?
 2. What would you change in the intro: anybody's lines, the last stand, what Grub gets better at?
-3. Special Assault Force Echo: does it stay?
-4. Do the eight first scenes in your office sound like them? The rest get written once these are right
-5. Which kinds of Ant would you like next?
+3. Do the eight first scenes in your office sound like them? The rest get written once these are right
+4. Which kinds of Ant would you like next?

@@ -7,6 +7,7 @@ A turn-based squad game for phones, for one particular player. Read `DESIGN.md` 
 - **Paid services cost George real money.** Portraits have been agreed, through OpenAI only, a picture or two at a time: say what it will cost, make it, stop and show it. Meshy was agreed for one thing: 3D models of the eight characters. All eight shapes are bought, at 5 credits each, and 61 credits are left (28 December 2026). They are precious: ask before spending any more. No other art, sound or AI service (PixelLab or any other) until George says so in as many words.
 - **The cast comes from George and nobody else.** Don't invent, name or characterise anybody. The other games in this repo get some characters wrong on purpose, so don't read them for reference.
 - **Play it straight.** The characters are based on toys. The game never says so and never jokes about it.
+- **The game is called "SAFE: Last Echo"**, no dots, chosen by George. The squad is S.A.F.E., Special Assault Force Echo, with the dots. Never "S.A.F.E. Echo": the E is Echo.
 - **The enemy is the A.N.T., "the Ants"**: extraterrestrial, bug-like, not only moths. The player never reads "moth", except for **the Moth**, which is what the squad call the great one from the end of phase 2 on. The code and the saves still say `moth` for all of them, so don't rename those. The one that bites is `grub` in the code and **Nipper** on the screen, because **Grub** is somebody in the story.
 - George plays on an iPhone. It should work on Android too. Send a link, not an artifact.
 
