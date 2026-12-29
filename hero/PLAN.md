@@ -961,6 +961,15 @@ A sixth place that isn't an ordinary building (`src/sim/playhouse.ts` builds it,
 - **Four kinds of house:** grand (stage, stalls, boxes, fly tower, dressing rooms), one below the street, a room over a pub, and one with seats on both sides of the stage.
 - Checked by `test/show.test.ts`, `test/gen-theatre.test.ts` and `test/bot-new-theatre.test.ts`.
 
+**Added in 0.51.0: how hard do you want it?**
+
+- **First page of a new week: Easy, Normal, Hard, Custom.** Kept as a twist on every call (`src/sim/ease.ts`), so replays, highlights and coming back half-way all remember it. Practice has it too.
+- **What changes** (Easy / Hard against Normal). Men: about 30% fewer / 25% more, never the ones who matter to the job. Time to notice you, aim and swing: 1.6 / 0.7. Reloading, police, hostage countdowns, hit squads and the cell guard's rounds: 1.4 / 0.8. Bombs: 60 s / 45 s / 40 s. Death traps: 19 s / 14 s / 12 s. Hit squad: one fewer / one more. A siege is over sooner on Easy.
+- **Taken alive instead of shot:** 60% on Easy, any number of times; 20% on Normal, once a week; 5% on Hard, once a week.
+- **Custom is Hard plus complications**, at least one and up to all nine, available from the start. Each one renames it: Very Hard, Too Hard, Unfair, Inhumane, Cruel and Unusual, Against Medical Advice, A Cry for Help, Obituary Already Written, Die Trying.
+- **Milestones, costumes, powers and titles pay no attention to it.** The page ticks off the ones you've won a week on.
+- **Measured** with a blunt automated player and no powers, 473 calls across every place: it dies on 15% of calls on Easy, 28% on Normal, 47% on Hard, and wins 64%, 54% and 36%.
+
 **Added in 0.50.0: death traps**
 - **When.** Caught alive on the last night by the villain’s own men (not the police), you wake up in something he’s set up for you. Once a week at most, and the odds of being caught at all are what they were: one in five, once a week, or always with a Lucky Break. `lock` in `src/sim/run.ts` decides, `rack` hands the hideout a twist called `trap-<villain>`.
 - **What happens** (`src/sim/trap.ts` is the rules, `src/view/trap.ts` draws it). Black bars. He says two things, sets it going with a remote, walks to a lift, says one more and he’s gone. About ten to fifteen seconds; a tap moves him on, and once it’s been set going a tap takes you straight to the chair. Nothing else you press counts, nobody looks in and the clocks don’t run. Then 14 seconds (`T.trap`) before it gets you. The ropes take 7.5 of them if you’re quiet; jumping snaps them at once and is loud. After that it’s the same hideout and the same way out.
@@ -970,15 +979,6 @@ A sixth place that isn't an ordinary building (`src/sim/playhouse.ts` builds it,
 - **Afterwards.** The papers have a headline for each if you get out and a notice for each if you don’t. Go back for him and he’s got something to say about it. *Death trap* in Practice picks one at random.
 - The hint about the ropes goes once you’re out of them.
 - Checked by `test/trap.test.ts` and `node tools/screens.cjs <url> rack`.
-
-**Added in 0.51.0: how hard do you want it?**
-
-- **First page of a new week: Easy, Normal, Hard, Custom.** Kept as a twist on every call (`src/sim/ease.ts`), so replays, highlights and coming back half-way all remember it. Practice has it too.
-- **What changes** (Easy / Hard against Normal). Men: about 30% fewer / 25% more, never the ones who matter to the job. Time to notice you, aim and swing: 1.6 / 0.7. Reloading, police, hostage countdowns, hit squads and the cell guard's rounds: 1.4 / 0.8. Bombs: 60 s / 45 s / 40 s. Death traps: 19 s / 14 s / 12 s. Hit squad: one fewer / one more. A siege is over sooner on Easy.
-- **Taken alive instead of shot:** 60% on Easy, any number of times; 20% on Normal, once a week; 5% on Hard, once a week.
-- **Custom is Hard plus complications**, at least one and up to all nine, available from the start. Each one renames it: Very Hard, Too Hard, Unfair, Inhumane, Cruel and Unusual, Against Medical Advice, A Cry for Help, Obituary Already Written, Die Trying.
-- **Milestones, costumes, powers and titles pay no attention to it.** The page ticks off the ones you've won a week on.
-- **Measured** with a blunt automated player and no powers, 473 calls across every place: it dies on 15% of calls on Easy, 28% on Normal, 47% on Hard, and wins 64%, 54% and 36%.
 
 **Added in 0.49.0: hit squads, and gang leaders who are somebody**
 - **Hit squads** (`src/sim/hit.ts` is the rules, `src/view/posse.ts` draws what they come in). Two weeks in three have one night, Tuesday to Saturday, when the villain of the week has men standing by (`Run.hit`, a twist called `hit-<villain>`). Nothing says so beforehand. The first noise that would bring the police brings them too: it says whose they are, a countdown starts, and they’re there in 12 seconds (the police take 35). Stay quiet and they never come. Never the first night or the last, and never when somebody’s breaking in, when you’ve been captured or at the villain’s own base.
