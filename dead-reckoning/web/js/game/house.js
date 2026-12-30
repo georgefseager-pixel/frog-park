@@ -34,7 +34,7 @@ function scene(g, key, art, who, pose, esc, { said, extra = '', night, out } = {
 const few = w => w.length > 4 ? `${w.slice(0, 3).map(p => p.name).join(', ')} and ${w.length - 3} others` : sentence(w.map(p => p.name)), is = w => w.length > 1 ? 'are' : 'is';
 const card = (esc, id, name, pane, say, { more = '', bar: b = null, act = '', attr = `data-open="${id}"` } = {}) => `<article class="task" data-key="${id}" data-room="${id}"><button class="face1" ${attr} aria-label="${esc(name)}">${esc(name)}</button>${pane}<div class="words"><p>${esc(say)}</p>${b !== null ? bar(b) : ''}${more ? `<small>${esc(more)}</small>` : ''}${act}</div></article>`;
 const slip = (esc, id, art, name, text, { act = '', bad, attr = `data-open="${id}"`, small = '', bar: b = null } = {}) => `<article class="task brief${bad ? ' bad' : ''}" data-key="${id}" data-room="${id}"><button class="tapper" ${attr}><span class="thumb">${pic(art)}</span><span><b>${esc(name)}</b><span>${esc(text)}</span>${b !== null ? bar(b) : ''}${small ? `<small>${esc(small)}</small>` : ''}</span></button>${act}</article>`;
-export const fixer = (s, id) => s?.fix ? `<button class="go fix" data-fix="${s.fix}" data-id="${id}">${s.act}</button>` : '';
+export const fixer = (s, id) => s?.fix ? `<button class="go fix" data-fix="${s.fix}" data-id="${id}">${s.act}${s.small ? `<small>${s.small}</small>` : ''}</button>` : '';
 export const artof = (g, j) => j.w ? 'atroad' : j.seal ? picture(j.b) : j.b ? JOB[j.b.work.job][3] : j.id === 'board' ? 'atdoor' : 'atkitchen';
 function dressing(g, j, live) {                                      // how far along it is, in the picture
   if (j.w) { const up = j.w.made < 1 ? j.w.made : 1; return over('atwall', `${(78 - up * 78).toFixed(1)}% 0 0 0`); }

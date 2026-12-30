@@ -228,7 +228,7 @@ function arrive(g, r) {
 /* Life at home */
 export const need = g => { const w = living(g); return { food: (1 - .28 * doing(g, 'kitchen')) * w.reduce((s, p) => s + 2 * (has(p, 'small') ? .5 : has(p, 'big') ? 1.5 : 1), 0) + (g.kit.dog ? 1 : 0), water: w.length * 2 }; };
 export const days = (g, k) => { const n = need(g)[k]; return n ? g.stock[k] / n : 0; };
-export const asleep = (g, p) => p.task !== 'watch' && (hour(g.t) >= 22 || hour(g.t) < 6 || p.lie > g.t && p.task === 'rest');      // through the night, or the morning after sitting up through one
+export const asleep = (g, p) => p.task !== 'watch' && !(g.late > g.t && ['wall', 'board', 'fit'].includes(p.task)) && (hour(g.t) >= 22 || hour(g.t) < 6 || p.lie > g.t && p.task === 'rest');      // through the night, or the morning after sitting up through one
 // Slowly, and not in the middle of anything else, so it has to be told on its own
 export function fade(g, p, n, how) { lose(g, p.id, n, how); if (p.dead) (g.gone ||= []).push({ id: p.id, how, out: out(g, p) }); }
 function meal(g) {
@@ -319,7 +319,7 @@ function street(g) {
 }
 function disturbed(g) {                                              // some of them find people working on a barricade
   if (!g.dead) return; const noisy = loud(g), near_ = noisy.length && outside(g)[0];
-  if (near_ && R(g) < .03) { if (go(g, near_, g.base.x, g.base.y, 'hunt')) { near_.told = true; note(g, 'They’ve heard the hammering.', 'hurt'); g.toast = g.log.at(-1).text; } } else if (!near_ && noisy.length && g.t % 60 === 0 && R(g) < .06) stir(g, g.base.x, g.base.y, .1);
+  if (near_ && R(g) < .03 * (dark(g.t) ? 2 : 1)) { if (go(g, near_, g.base.x, g.base.y, 'hunt')) { near_.told = true; note(g, 'They’ve heard the hammering.', 'hurt'); g.toast = g.log.at(-1).text; } } else if (!near_ && noisy.length && g.t % 60 === 0 && R(g) < (dark(g.t) ? .2 : .06)) stir(g, g.base.x, g.base.y, .1);
   const crew = home(g).filter(p => posted(g, p)), w = crew.length && next(g); if (!w || w.made >= 1) return;
   const q = g.dead.find(q => !(q.spared > g.t) && Math.hypot(q.x - w.at[0], q.y - w.at[1]) < 36 && !behind(g, q.x, q.y)); if (q) { q.spared = g.t + 270; ask(g, 'caught', null, { gid: q.id, wid: w.id, n: q.n, st: w.st || 'the alley', who: crew.map(p => p.id) }); }
   else if (g.t % 60 === 0 && R(g) < .16) stir(g, ...w.at, .08);

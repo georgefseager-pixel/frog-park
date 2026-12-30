@@ -6,7 +6,7 @@ import { outside } from './dead.js';
 
 export const DAWN = 6.5, DOWN = 20, DUSK = 19, SOUND = 10;          // when the tools come out and go away, when somebody goes up to the window, and how many boards make a decent front door
 export const full = g => g.thick ? MAXBOARDS : SOUND, WORK = { wall: 'Barricades', board: 'Front door', boil: 'Boiling water', watch: 'Night watch', fit: 'Fitting out', rest: 'Rest' };
-const EPS = .25, tools = g => hour(g.t) >= DAWN && hour(g.t) < DOWN, H = t => `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(Math.floor(t) % 60).padStart(2, '0')}`, round = t => H(Math.round(t / 10) * 10), lc = t => t[0].toLowerCase() + t.slice(1);
+const EPS = .25, tools = g => g.late > g.t || hour(g.t) >= DAWN && hour(g.t) < DOWN, H = t => `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(Math.floor(t) % 60).padStart(2, '0')}`, round = t => H(Math.round(t / 10) * 10), lc = t => t[0].toLowerCase() + t.slice(1);
 
 export function ready(g) {                                          // and saves from before there was a list
   g.order ||= ['board']; g.skip ||= []; if (g.still && typeof g.still === 'object') g.still = true; delete g.rota;
@@ -31,6 +31,8 @@ export const find = (g, id) => jobs(g).find(j => j.id === id), hands = (g, id) =
 // The last thing you asked for gets the materials first, and somebody to do it even if they have to be taken off something else
 export function first(g, id) { ready(g); g.now = id; g.order = [id, ...g.order.filter(o => o !== id)]; g.skip = g.skip.filter(o => o !== id); share(g); }
 export function pause(g, id, on = !g.skip.includes(id)) { ready(g); g.skip = g.skip.filter(o => o !== id); if (on) { g.skip.push(id); if (g.now === id) delete g.now; } share(g); }
+// On through the night, till it's light or they drop. You can hear it three streets away
+export function late(g, id) { g.late = g.t - g.t % 1440 + (hour(g.t) < DAWN ? 0 : 1440) + DAWN * 60; first(g, id); }
 // Out of bed, worn out or not, and on to this until it's done or they drop
 export function rouse(g, id) { const p = member(g, tired(g)[0]?.id); if (!p) return first(g, id); p.up = id; p.worn = false; delete p.lie; first(g, id); return p; }
 const tired = g => home(g).filter(p => well(p) && p.own !== 'rest' && (p.worn || p.lie > g.t) && p.tired < 94).sort((a, b) => a.tired - b.tired);
@@ -75,7 +77,7 @@ export function stopped(g, j) {
   if (j.dry) return { why: 'materials', text: `No materials left. It needs ${more} more.`, fix: 'materials', act: 'Find some' };
   if (!at.length) return { why: 'out', text: `Everybody’s out. They’ll ${again} when they’re back.`, calm: true };
   if (g.still) return { why: 'quiet', text: 'They’re right outside, and hammering’s loud.', fix: 'outside', act: 'What can we do?' };
-  if (!tools(g)) return { why: 'night', text: `Nobody hammers in the dark. They’ll ${again} at half past six.`, calm: true };
+  if (!tools(g)) return { why: 'night', text: `Stopped for the night. They’ll ${again} at 06:30.`, fix: 'late', act: 'Work through tonight', small: 'Hammering carries at night', calm: true };
   if (j.id === 'wall' && g.spook > g.t) return { why: 'spook', text: `They were chased off it. They’ll go back about ${round(g.spook)}.`, calm: true };
   if (!able.length) return { why: 'hurt', text: at.length > 1 ? 'Nobody in the house is well enough.' : `${at[0].name} isn’t well enough.` };
   const up = able.filter(p => p.own !== 'rest').map(p => [wakes(g, p), p]).sort((a, b) => a[0] - b[0])[0]; if (!up) return { why: 'told', text: 'You’ve told everybody to rest.', fix: 'who', act: 'Pick somebody' };
@@ -91,7 +93,7 @@ export const soon = (g, t) => Math.floor(t / 1440) > Math.floor(g.t / 1440) && h
 /* How it's going, in words */
 export const on = w => w.st ? `on ${w.st}` : 'in the alley';
 const are = w => `${sentence(w.map(p => p.name))} ${w.length > 1 ? 'are' : 'is'}`, a = t => `${/^[aeiou]/i.test(t) ? 'an' : 'a'} ${t}`, into = j => j === 'water' ? 'somewhere to catch rain' : a(JOB[j][0].toLowerCase());
-export function done(g, hrs) { if (!(hrs < 1e6)) return ''; if (hrs < .3) return 'Nearly done'; const h = hour(g.t) + hrs; return h <= DOWN + .2 ? `Done about ${round(g.t + hrs * 60)}` : h - DOWN <= DOWN - DAWN ? 'Done tomorrow' : `Done in ${Math.ceil((h - DOWN) / (DOWN - DAWN))} days`; }
+export function done(g, hrs) { if (!(hrs < 1e6)) return ''; if (hrs < .3) return 'Nearly done'; if (g.late > g.t && g.t + hrs * 60 < g.late) return `Done about ${round(g.t + hrs * 60)}`; const h = hour(g.t) + hrs; return h <= DOWN + .2 ? `Done about ${round(g.t + hrs * 60)}` : h - DOWN <= DOWN - DAWN ? 'Done tomorrow' : `Done in ${Math.ceil((h - DOWN) / (DOWN - DAWN))} days`; }
 export function going(g, j) {
   const w = hands(g, j.id), s = stopped(g, j), left = g.stock.materials, lack = !s && j.got < j.cost - .5 ? (n => `It needs ${n} more material${n > 1 ? 's' : ''} to finish.`)(Math.ceil(j.cost - j.got)) : '', run = f => w.reduce((n, p) => n + f(p), 0);
   if (j.w) { const o = j.w, todo = unfinished(g).length, all_ = g.walls.length, v = run(p => quick(g, p, o)), kind = o.made < 1 ? 'build' : o.hp < 1 || o.want <= o.lvl || !o.want ? 'mend' : 'raise', bit = o.made < 1 ? 1 - o.made : kind === 'mend' ? .3 : 1 - (o.up || 0);
