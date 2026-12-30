@@ -27,6 +27,7 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 - `tools/`: builds the map from OpenStreetMap and Overture. See `tools/README.md`. Not needed for ordinary game work.
 - `tests/house.js`: time passing in the house, moving people, fitting out a room, no pictures redrawn, nobody repeating themselves.
 - `tests/sense.mjs`: plays six games and compares everything the game says with what's true at the time. `tests/take.js`: taking a building over, running from one, losing one and getting it back. `tests/back.js`: a building is just as they left it when they go back.
+- `tests/exit.js`: being hurt or killed on the way out of a building never locks the screen.
 - `tests/horde.js`: the dead shamble, stay put, block routes, gather outside, and can be dealt with.
 - `tests/press.js [webkit]`: holds down every button on every screen and checks no picture disappears.
 - `tests/play.js`: map, search, choosing a base, turning the map. `tests/game.js`: a whole game, from first run to losing. `tests/hold.js`: barricades, the ring, taking buildings, sieges, sound, and a save from the last version. `tests/raid.js`: deaths, losing a whole team, and finding someone alive, inside a building. `tests/pinch.js`: zooming with two fingers on every part of the screen. `tests/steps.js` taps where a finger could really land, and fails if something's in the way. `tests/offline.js`: opening with no signal. All use a phone-sized screen; give any of them a web address to test the live one.
@@ -52,6 +53,7 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 - Anything that takes time must show how far along it is and be done a bit at a time (`chores()` and `fit()`), never all at once on the hour.
 - Don't rebuild a button unless it's changed. If it's replaced between a finger going down and coming up, an iPhone drops the tap.
 - A card with one button closes wherever you tap. Taps in its first third of a second are ignored.
+- Leaving a building is two steps: `slip()` decides what happens on the way out, the screen acts it out, and only then does `finish()` end the raid. Ending it first froze the game whenever somebody was hurt leaving. If a test times out, find out what's on the screen before blaming a slow machine.
 - While the raid screen is busy it ignores every tap except picking things up, which queue. Anything that waits for the player in the middle of a turn must clear `busy` first, or the game freezes.
 - The clock races (`HURRY` in `ui.js`) while people are only waiting. Keep it that way.
 - Saves go through `web/js/save.js`. Bump `v` and convert old saves there; never drop one.

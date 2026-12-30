@@ -152,10 +152,12 @@ export const todo = z => z.rooms.filter((q, i) => !q.seen || z.dead.some(a => a.
 /* Making it yours. Only somewhere next to what you hold, only with every room looked in and nothing left in there, and never with more of them on the way */
 export const wanted = g => { const r = run(g); return !!r && canClaim(g, r.stops[r.leg]); }, safe = z => cleared(z) && !z.coming.length;
 export function secure(g) { const z = g.raid, r = run(g); if (!wanted(g) || !safe(z)) return []; const who = [...r.who]; r.mine = z.id; z.turn += 5; finish(g, r); return [{ e: 'mine', who }]; }
-export function leave(g, k) {                                        // by a door, or through a window if there's no door you'd want
-  const z = g.raid, r = run(g), ev = []; if (k === 'window') { ev.push({ e: 'window' }); if (R(g) < odds(g, 'window')) harm(g, ev, `a fall from a window at ${z.title}`); } else if (z.at >= 0 && R(g) < odds(g, 'go')) harm(g, ev, `getting out of ${z.title}`);
-  if (!z.over) finish(g, r); return ev;
+// By a door, or through a window if there's no door you'd want. It isn't over until finish(), so the screen can act out what happened on the way first
+export function slip(g, k) {
+  const z = g.raid, ev = []; if (k === 'window') { ev.push({ e: 'window' }); if (R(g) < odds(g, 'window')) harm(g, ev, `a fall from a window at ${z.title}`); } else if (z.at >= 0 && R(g) < odds(g, 'go')) harm(g, ev, `getting out of ${z.title}`);
+  z.gone = true; return ev;
 }
+export function leave(g, k) { const z = g.raid, ev = slip(g, k); if (!z.over) finish(g, run(g)); return ev; }
 export function finish(g, r) {
   const z = g.raid, pl = g.places[z.id], s = r.stops[r.leg]; pl.all = sum(pl.left) + (pl.find ? 1 : 0); pl.been = (pl.been || 0) + (z.at >= 0 ? 1 : 0); const left = todo(z), ran = z.coming.reduce((t, c) => t + c.n, 0); if (z.at >= 0) for (const c of z.coming) { wake_(z, z.exits[0].room, c.n, false, true); z.rooms[z.exits[0].room].seen = false; }      // if they run, whoever was coming up the road gets in
   const n = z.dead.reduce((t, q) => t + q.n, 0); pl.nest = n > 1; pl.locked = false; pl.killed = (pl.killed || 0) + z.killed; if (z.at >= 0) heat(g, s.x, s.y, Math.min(.16, z.made * .009));
