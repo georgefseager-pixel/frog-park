@@ -102,7 +102,7 @@ export function makeInside({ $, esc, keep, done, errand }) {
   const shake = () => still.matches || $('#floor').animate([{ translate: '0 0' }, { translate: '-7px 3px' }, { translate: '6px -4px' }, { translate: '-3px 2px' }, { translate: '0 0' }], 260);
   async function act(fn) {
     if (busy || !g) return []; busy = true; ask = null; $('#ask').hidden = true; $('#ask').innerHTML = ''; el.classList.add('busy'); const ev = fn() || []; let said = false; const tell = (key, v, id) => { said = true; speak(key, v, id); };
-    for (const e of ev) {
+    try { for (const e of ev) {
       const at = z.at >= 0 ? spots[z.at].crew : front();
       if (e.e === 'go') { sound.play('step', { near: .5 }); if (talk && !e.by) talk.text = ''; look(); show(); await wait(240); }
       else if (e.e === 'lit') { show(); await wait(80); }
@@ -129,8 +129,8 @@ export function makeInside({ $, esc, keep, done, errand }) {
       else if (e.e === 'letter') { show(); const x = errand.gone(g); question(x.p, x.name, x.text, [[x.act, () => { D.letter(g, e.item); errand.done(g, 'gone'); ask = null; show(); keep(); }]]); }
       else if (e.e === 'kin') { show(); sound.play('groan', { near: .5 }); const x = errand.turned(g); question(x.p, x.name, x.text, [...x.acts.map(([l, how]) => [l, () => { errand.done(g, how); act(() => D.mercy(g, how)); }])]); }
       else if (e.e === 'lost') { await wait(500); }
-    }
-    keep(); if (!g) return; if (z.over || !g.raid) return shut(); busy = false; el.classList.remove('busy');
+    } } catch (e) { setTimeout(() => { throw e; }); }                  // whatever goes wrong in the telling, they can always carry on
+    if (g && g.raid?.gone && !z.over) D.finish(g, D.run(g)); keep(); if (!g) return; if (z.over || !g.raid) return shut(); busy = false; el.classList.remove('busy');
     if (z.at >= 0 && !z.told && !ask && D.wanted(g) && D.safe(z)) { z.told = said = true; speak('all'); sound.play('good', { near: .4 }); }
     if (!said && !ask && Math.random() < .25 && D.beside(z, z.at).some(b => D.heard(z, b.to))) speak('hear'); show();
     if (ask || trouble(ev)) want = []; else if (want.length) { const id = want.shift(); setTimeout(() => pick(id), 0); } return ev;
@@ -166,9 +166,9 @@ export function makeInside({ $, esc, keep, done, errand }) {
     if (!g) return; const c = s => e.target.closest(s); let n; chain++;
     if (busy) { if ((n = c('[data-it]')) && !want.includes(+n.dataset.it) && want.length < 6) { want.push(+n.dataset.it); n.classList.add('picked'); } return; }
     if (ask) { if (performance.now() - ask.shown < 320) return; if (n = c('[data-ask]')) return ask.acts[+n.dataset.ask][1](); if (ask.acts.length === 1) return ask.acts[0][1](); return still.matches || $('#ask .acts2').animate([{ scale: 1 }, { scale: 1.05 }, { scale: 1 }], 220); }
-    if (n = c('[data-act]')) { const k = n.dataset.act; if (k === 'away') return away(); if (k.startsWith('in')) return act(() => D.enter(g, +k.slice(2))); if (k === 'hit') return act(() => D.strike(g)); if (k === 'gun') return act(() => D.strike(g, true)); if (k.startsWith('wedge')) return act(() => D.wedge(g, +k.slice(5))); if (k === 'all') return all(); if (k === 'mine') return act(() => D.secure(g)); if (k === 'brace') return act(() => D.brace(g)); if (k === 'back') return out_(); return act(() => D.leave(g, k === 'window' ? k : +k.slice(3))); }
+    if (n = c('[data-act]')) { const k = n.dataset.act; if (k === 'away') return away(); if (k.startsWith('in')) return act(() => D.enter(g, +k.slice(2))); if (k === 'hit') return act(() => D.strike(g)); if (k === 'gun') return act(() => D.strike(g, true)); if (k.startsWith('wedge')) return act(() => D.wedge(g, +k.slice(5))); if (k === 'all') return all(); if (k === 'mine') return act(() => D.secure(g)); if (k === 'brace') return act(() => D.brace(g)); if (k === 'back') return out_(); return act(() => D.slip(g, k === 'window' ? k : +k.slice(3))); }
     if (n = c('.dd')) return z.dead.some(q => q.id === +n.dataset.id && q.room === z.at) && act(() => D.strike(g)); if (n = c('[data-it]')) return pick(+n.dataset.it);
-    if (n = c('.way.can')) { const i = +n.dataset.way; return act(() => z.at < 0 ? D.enter(g, i) : D.leave(g, i)); } if (n = c('[data-go]')) { const i = +n.dataset.go; if (z.at >= 0 && i !== z.at && (near(i) || z.rooms[i].seen)) return walk(i); if (z.at < 0 && z.exits[0].room === i) return act(() => D.enter(g, 0)); }
+    if (n = c('.way.can')) { const i = +n.dataset.way; return act(() => z.at < 0 ? D.enter(g, i) : D.slip(g, i)); } if (n = c('[data-go]')) { const i = +n.dataset.go; if (z.at >= 0 && i !== z.at && (near(i) || z.rooms[i].seen)) return walk(i); if (z.at < 0 && z.exits[0].room === i) return act(() => D.enter(g, 0)); }
   });
   function away() { busy = true; const r = D.run(g); D.finish(g, r); if (!r.home) r.home = true; keep(); shut(); }
 
@@ -182,7 +182,7 @@ export function makeInside({ $, esc, keep, done, errand }) {
     zoom, async open(game, r) {
       g = game; el.hidden = false; el.classList.add('in'); setTimeout(() => el.classList.remove('in'), 600); const s = r.stops[r.leg]; quick = ''; talk = ask = null; want = []; chain++; $('#ask').hidden = true; $('#here').innerHTML = ''; $('#in-title').textContent = s.title; $('#floor').innerHTML = $('#say').innerHTML = $('#bag').innerHTML = $('#do').innerHTML = $('#noise').innerHTML = ''; $('#in-room').textContent = '';
       if (!g.raid || g.raid.run !== r.id) { let ring = null; try { ring = await outline(s.id); } catch { /* a plain box, then */ } if (g !== game) return; D.start(g, r, D.plan(g, r, ring)); keep(); }
-      z = g.raid; build(); sound.play('door', { near: .25 }); if (z.at < 0) speak(z.back || (z.exits.length > 1 ? 'door' : 'one')); show(); if (z.at >= 0) { const t = z.rooms[z.at].items.find(a => a.who || a.dog); if (t) act(() => [{ e: t.who ? 'meet' : 'dog', item: t.id }]); else if (D.here(z).some(q => q.kin)) act(() => [{ e: 'kin' }]); }
+      z = g.raid; build(); sound.play('door', { near: .25 }); if (z.at < 0) speak(z.back || (z.exits.length > 1 ? 'door' : 'one')); show(); if (z.gone) act(() => []); else if (z.at >= 0) { const t = z.rooms[z.at].items.find(a => a.who || a.dog); if (t) act(() => [{ e: t.who ? 'meet' : 'dog', item: t.id }]); else if (D.here(z).some(q => q.kin)) act(() => [{ e: 'kin' }]); }
     },
     get on() { return !!g; }, get z() { return z; }, show: () => show(), get busy() { return busy || !g; }, crew: who
   };
