@@ -12,11 +12,14 @@ const RINGS = [30, 60, 100, 150, 210].map(size => ground.ring(base, { size })).f
 const T0 = performance.now();
 
 for (let n = 1; n <= +games && performance.now() - T0 < 50000; n++) {
-  const g = sim.begin(site(base), n * 7919, hands), seen = {}, gone = new Set([base.id]), out = { closed: 0, shut: 0, sieges: 0, breaches: 0, claimed: 0 }; let day0 = 0, today = 0, on = 0, asked = 0, hits = 0, sent = 0, walked = 0, was = null, stage = 0, took = 0;
+  const g = sim.begin(site(base), n * 7919, hands), seen = {}, gone = new Set([base.id]), out = { closed: 0, shut: 0, sieges: 0, breaches: 0, claimed: 0 }; let day0 = 0, today = 0, on = 0, asked = 0, hits = 0, sent = 0, walked = 0, was = null, stage = 0, took = 0, stuck = 0;
+  const rounds = new Set();
   while (sim.day(g.t) <= LAST && !sim.over(g)) {
     if (g.event?.kind === 'inside') { const r = g.runs.find(q => q.id === g.event.run); g.event = null; if (r) { const l = await raid(g, r); raids.push(l); hits += l.hits; if (!g.places[r.stops[Math.min(r.leg, r.stops.length - 1)].id]?.all) gone.add(r.stops[r.leg].id); } continue; }
     if (g.event) { if (g.event.kind === 'closed') out.closed ||= sim.day(g.t); if (g.event.kind === 'claimed') out.claimed++; g.event = null; }
+    if (dead.outside && g.t % 10 === 0 && g.dead) { const o = sim.home(g).length && dead.outside(g).length; if (o) { if (!stuck) out.stuck = (out.stuck || 0) + 1; stuck += 10; out.mins = (out.mins || 0) + 10; out.long = Math.max(out.long || 0, stuck); } else stuck = 0; }
     if (was && !g.zone) out.breaches++; was = g.zone;
+    for (const r of g.runs) if (r.round && !rounds.has(r.round)) { rounds.add(r.round); out.round = (out.round || 0) + 1; }
     if (g.ask) {
       const a = g.ask, o = sim.options(g), r = g.runs.find(q => q.id === a.run); asked++; seen[a.kind] = (seen[a.kind] || 0) + 1; if (a.kind === 'siege' && !a.c.round) out.sieges++;
       if (!o.length || o.some(x => x.risk !== undefined && !(x.risk > 0 && x.risk < 1))) bad.push(a.kind);
@@ -56,6 +59,7 @@ const med = k => { const v = rows.map(r => r[k] || 0).sort((a, b) => a - b); ret
 const avg = f => (raids.reduce((t, l) => t + f(l), 0) / (raids.length || 1)).toFixed(2); const top = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + (v / rows.length).toFixed(1)).join(', ');
 console.log(`${where} ${style}${open ? ' no barricades' : ''}, ${base.title}: days ${rows.map(r => r.d).sort((a, b) => a - b).join(' ')} | middle ${med('d')}, first death day ${med('first')}, choices a day ${med('asked').toFixed(1)}, runs a day ${med('sent').toFixed(1)}, hurt ${med('hits')}, walk ${Math.round(med('walk'))} m, save ${Math.round(med('size') / 1000)} KB, ${Math.round((performance.now() - T0) / rows.length)} ms a game
    ring: closed on day ${rows.map(r => r.closed || '–').join(' ')} | shut ${med('shut')} days, sieges ${med('sieges')}, broken ${med('breaches')}, taken ${med('claimed')}, kept ${med('held')}, barricades at the end ${med('sides')}, leaks ${med('leak')} | rings on offer ${RINGS.map(r => `${r.add.length} for ${r.n}`).join(', ')}
+   right outside: ${med('stuck')} times, ${(med('mins') / 60).toFixed(0)} hours of ${med('d') * 24}, longest ${(med('long') / 60).toFixed(1)} | went round without asking ${med('round')}
    raids: ${(raids.length / rows.length).toFixed(0)} a game, turns ${avg(l => l.turns)}, got ${avg(l => l.got)}, hurt ${avg(l => l.hits)}, somebody died in ${raids.filter(l => l.died).length}, street came in ${raids.filter(l => l.street).length}, met ${raids.filter(l => l.met).length} of ${raids.length}
    deaths: ${top(how)}\n   trouble a game: ${top(kinds)}
    day: food, water (days), health, medicine, materials, groups: ${Object.entries(curve).map(([d, v]) => d + ': ' + v[0].map((_, i) => { const q = v.map(x => x[i]).sort((a, b) => a - b); return +q[q.length >> 1].toFixed(i < 2 ? 1 : 0); }).join(' ')).join(' | ')}${bad.length ? '\n   BROKEN: ' + [...new Set(bad)].slice(0, 6) : ''}`);

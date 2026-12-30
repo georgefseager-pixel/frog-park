@@ -181,7 +181,7 @@ I tried this on 20 real bases across London. A first block takes 2 to 10 barrica
 
 - **Where they are** follows the real city: stations, shopping streets and tower blocks are thick with them, suburbs thinner.
 - **Noise draws them.** Gunfire, engines and building work all carry.
-- **Hordes** move through the streets in groups you can see coming, if you have lookouts.
+- **Hordes** shamble. They stand about in a street for hours, then shuffle on to the next one, so you plan round them: your usual way might be shut, and the long way costs daylight. You see them coming if you have lookouts, and you remember where you last saw the rest. Sometimes they gather right outside your door. They don't know you're in, and until they move on you're stuck: keep quiet and wait, draw them off, slip out the back, or fight.
 - **Attacks** come down real roads to specific barricades. You choose who defends and what they do, round by round, and when to fall back.
 
 ### Other survivors

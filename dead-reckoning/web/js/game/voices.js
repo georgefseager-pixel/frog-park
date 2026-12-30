@@ -22,6 +22,7 @@ const LINES = {
   out: ['Go, go, go.', 'Home. Don’t run. All right, run a bit.', 'And breathe.'],
   // on the road
   walk: ['Stay off the main road.', 'I’ve never heard {st} this quiet.', 'Past the bus. Not through the bus.', 'Somebody’s left their washing out.', 'If we’d had this traffic before, I’d have cycled.', 'There’s a fox watching us. He looks well.', '{st}. I had a terrible date on {st}.', 'Keep left. Old habits.'],
+  round: ['There’s a crowd on {st}. We’re going round.', 'Not that way. {st}’s full of them.', '{N} on {st}. Round the back, quick.', 'They’re all over {st}. Left here instead.'],
   heavy: ['My arms are going to fall off. Worth it.', 'Nearly there. Don’t drop the tins.', 'I’d kill for a trolley.', 'Whoever’s on the door better open it.'],
   light: ['We’ll say we were looking.', 'Don’t say anything when we get in.', 'Well, we’ve had a nice walk.'],
   // when they get in

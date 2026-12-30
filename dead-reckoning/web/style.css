@@ -237,6 +237,17 @@ body.open .hint { display: none }
  body:has(#ring:not([hidden])) .hint { display: block; bottom: auto; top: calc(var(--t) + 70px) } body:has(#ring:not([hidden])) .hint[hidden] { display: none }
 .mob { position: absolute; z-index: 1; padding: 0; border: 0; background: none; pointer-events: none; will-change: transform } .mob svg { display: block; overflow: visible; pointer-events: none; transition: scale .2s } .mob svg g { pointer-events: auto }
 .mob .patch { fill: #191f24; opacity: .2 } .mob.hunt .patch { fill: var(--pen); opacity: .5 } .mob.hunt .edge { stroke: var(--pen) } .far .mob svg { scale: .5 }
+/* The dead sway where they stand, and lurch when they walk: a few steps a second, like everything else that's drawn */
+.mob.old { opacity: .38 } .mob.old .patch { opacity: 0 }
+.s0, .s1, .s2, .s3 { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 3.400s steps(4) infinite alternate } .s1 { animation-duration: 4.300s } .s2 { animation-duration: 3s; animation-direction: alternate-reverse } .s3 { animation-duration: 5.100s }
+.on :is(.s0, .s1, .s2, .s3) { animation-name: lurch; animation-duration: 1.300s; animation-timing-function: steps(3) } .on .s1 { animation-delay: -.500s } .on .s2 { animation-delay: -.900s; animation-duration: 1.500s } .on .s3 { animation-delay: -.300s; animation-duration: 1.700s } .hunt :is(.s0, .s1, .s2, .s3) { animation-duration: .900s }
+.old :is(.s0, .s1, .s2, .s3), .far .mob :is(.s0, .s1, .s2, .s3) { animation: none }
+@keyframes sway { from { transform: rotate(-3deg) } to { transform: rotate(4deg) } } @keyframes lurch { from { transform: rotate(-9deg) } to { transform: rotate(8deg) translateY(-1.500px) } }
+@media (prefers-reduced-motion: reduce) { .s0, .s1, .s2, .s3 { animation: none !important } }
+.house.low .room.wide { height: 84px } .street { position: sticky; bottom: 0; z-index: 5; display: grid; grid-template-columns: auto 1fr; gap: 0 12px; align-items: center; width: 100%; height: 58px; margin-top: 6px; padding: 2px 12px 2px 14px; border: 3px solid var(--ink); border-radius: 5px; background: linear-gradient(#a7aeb0 58%, #6d7478 58%); text-align: left; overflow: hidden } .street .lot { grid-row: 1 / 3 } .street .lot svg { display: block; height: 50px; width: auto; max-width: 120px } .street b { align-self: end; font-size: 16px; line-height: 1.15 } .street small { align-self: start; font-size: 14px; font-weight: 700; color: #fff } .street:active { border-color: var(--gold, #f2c14e) }
+.lot .patch, .inway .patch { opacity: .25; fill: #191f24 }
+.inway { display: grid; grid-template-columns: 46px 1fr; gap: 10px; align-items: center; margin: 0 0 9px; padding: 7px 0 0; border-top: 2px solid var(--rule); font-size: 15px; line-height: 1.25 } .inway svg { display: block; width: 46px; height: 38px }
+.today small.bad { color: var(--pen); font-weight: 700 }
 .ripple { width: 0; height: 0; pointer-events: none } .ripple i { position: absolute; left: 0; top: 0; width: var(--w); height: var(--w); margin: calc(var(--w) / -2) 0 0 calc(var(--w) / -2); border: 3px solid var(--pen); border-radius: 50%; opacity: 0 }
 .nudge { padding: 11px 0 13px; border-bottom: 2px solid var(--rule) } .nudge p { font: 700 18px/1.28 Hand, Cabin, sans-serif; color: var(--pen); margin-bottom: 9px; text-wrap: balance }
 .posts { gap: 6px !important; padding: 2px 0 4px } .posts .chip { min-height: 48px; padding: 4px 8px } .posts .chip .face { width: 34px; height: 34px; margin: 0 7px 0 -3px } .posts .chip[aria-pressed="false"] .face { opacity: .5 }
