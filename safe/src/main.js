@@ -1,4 +1,4 @@
-import './ui/touch.js'; import { welcome } from './data/back.js'; import { Stage } from './view/stage.js'; import { buildCity } from './view/city.js'; import { STREET } from './data/street.js'; import { Fight } from './sim/fight.js'; import { Hud } from './ui/hud.js'; import { burn } from './view/after.js'; import { Game } from './ui/game.js'; import { Screens } from './ui/screens.js'; import { Run } from './sim/run.js'; import { makeLevel } from './sim/mapgen.js'; import { DISTRICTS } from './data/districts.js'; import { KIT } from './data/kit.js'; import { Sound } from './ui/sound.js'; import { looks } from './view/heads.js'; import { models } from './view/models.js'; import { HEADS, REST } from './ui/portraits.js'; import { ahead, load as fetchNow } from './ui/pics.js'; import { Tale } from './ui/tale.js'; import { Guide } from './ui/guide.js'; import { CALLS } from './data/lessons.js'; import { SCENES, FALL, STOP, DAY, MORNING, HERE } from './data/story.js'; import { scene, BOSSES } from './data/bosses.js'; import { TIE, DAWN, which, after } from './data/tie.js'; import { PHASES } from './data/phases.js'; import { SQUAD } from './data/units.js'; import { worth, helps, total, together, bigger, stock, buy, purse, cheapest, formOf, FORMS } from './data/grub.js'; import { GRUB } from './ui/orb.js'; import { Base } from './ui/house.js'; import { CLOSER, LOVED } from './data/closer.js'; import { love } from './sim/house.js'; import { WORDS } from './data/chatter.js';
+import './ui/touch.js'; import { welcome } from './data/back.js'; import { Stage } from './view/stage.js'; import { buildCity } from './view/city.js'; import { STREET } from './data/street.js'; import { Fight } from './sim/fight.js'; import { Hud } from './ui/hud.js'; import { burn } from './view/after.js'; import { Game } from './ui/game.js'; import { Screens } from './ui/screens.js'; import { Run } from './sim/run.js'; import { makeLevel } from './sim/mapgen.js'; import { DISTRICTS } from './data/districts.js'; import { KIT } from './data/kit.js'; import { Sound } from './ui/sound.js'; import { looks } from './view/heads.js'; import { models, offDuty } from './view/models.js'; import { HEADS, REST } from './ui/portraits.js'; import { ahead, load as fetchNow } from './ui/pics.js'; import { Tale } from './ui/tale.js'; import { Guide } from './ui/guide.js'; import { CALLS } from './data/lessons.js'; import { SCENES, FALL, STOP, DAY, MORNING, HERE } from './data/story.js'; import { scene, BOSSES } from './data/bosses.js'; import { TIE, DAWN, which, after } from './data/tie.js'; import { PHASES } from './data/phases.js'; import { SQUAD } from './data/units.js'; import { worth, helps, total, together, bigger, stock, buy, purse, cheapest, formOf, FORMS } from './data/grub.js'; import { GRUB } from './ui/orb.js'; import { Base } from './ui/house.js'; import { CLOSER, LOVED } from './data/closer.js'; import { love } from './sim/house.js'; import { WORDS } from './data/chatter.js'; import { wear } from './view/wear.js';
 
 const BUILD = window.BUILD || 'dev', $ = id => document.getElementById(id), canvas = $('c'), snd = new Sound(), hud = new Hud($('hud'), snd), screens = new Screens($('screens'), snd), tale = new Tale(screens, snd); let stage, city, game = null, base = null, R = null, attract = true, paused = false;
 const dock = document.querySelector('.dock'), topBar = document.querySelector('.top');
@@ -38,7 +38,7 @@ function settle(F) {
 }
 
 // ---- where you are ----
-function clear(cls, stay) { game?.dispose(); game = null; if (base) { if (stay) base.leave(); else { knew(); base.dispose(); base = null; } } attract = true; paused = false; document.body.className = cls; clearView(); }
+function clear(cls, stay) { game?.dispose(); game = null; if (base) { if (stay) base.leave(); else { knew(); base.dispose(); base = null; } } attract = true; paused = false; document.body.className = cls; clearView(); wear(B.told && !B.was ? B.off : []); }   // on the first day everybody's in uniform
 // somebody for the front of it: whoever's still going, somebody else every time
 const front = run => { const l = (run?.alive.length ? run.alive : run?.s.roster)?.map(p => p.kind) || (B.told ? Object.keys(SQUAD) : ['rabbit']); return l.length > 1 ? pickOne(l, 'front') : l[0]; };
 function toTitle() {
@@ -87,7 +87,7 @@ async function lookAtGrub() { const run = oldRun(); clear('done'); await shop(B,
 // a new run. day: 'again' if Grub is winding everything back for it, 'first' if they've skipped the story and don't know about her
 async function fresh(o = {}, day) {
   GRUB.show(B.form); for (const k of ['fight', 'turns', 'run']) localStorage.removeItem('safe/' + k); const h = B.told ? helps(B.bought) : {}; clear('done'); if (h.want && !o.first) o = { ...o, first: await new Promise(r => screens.want(r, h.want)) };
-  R = Run.begin(seed(), { ...o, fights: h.fights, undos: h.undos, gifts: h.gifts, rare: h.rare, more: h.more, close: h.close ? B.known : null }); saveRun(); if (day) { if (day === 'again') await tale.rewind(me()); await tale.play(morning(day === 'again'), me()); } snd.tune('title'); screens.shift(R, () => { R.home(); onward(); });
+  R = Run.begin(seed(), { ...o, fights: h.fights, undos: h.undos, gifts: h.gifts, rare: h.rare, more: h.more, close: h.close ? B.known : null }); saveRun(); figures.then(() => offDuty(R?.alive.map(p => p.kind) || [])); if (day) { if (day === 'again') await tale.rewind(me()); await tale.play(morning(day === 'again'), me()); } snd.tune('title'); screens.shift(R, () => { R.home(); onward(); });
 }
 // the four who are here this time, all in the middle of something
 function morning(again) {
@@ -96,6 +96,7 @@ function morning(again) {
 }
 // the S.A.F.E. House, between one siren and the next. It stays standing while somebody's file is open or somebody is talking
 function home() {
+  offDuty(R.alive.map(p => p.kind));   // (they've usually arrived long before this)
   if (base?.R === R) { clear('done', true); return base.show(); } clear('done'); base = new Base({ stage, screens, snd, R, me: me(), save: saveRun, fresh: (k, lv) => lv > 3 || !seen(k, lv), scene: closer, go: to => { if (to === 'map') { R.siren(); onward(); } else if (to === 'people') { clear('done', true); screens.squad(onward, R); } else toTitle(); } });
 }
 // a talk in your office. The fourth ends with you saying what the two of you are, and that has to be said every run
@@ -108,7 +109,7 @@ function knew() { if (!R) return; const n = R.s.roster.filter(p => p.bond?.lv > 
 function onward() {   // pick up the run wherever it is
   const s = R.s; s.knows = PHASES.filter(p => B.boss[p.id].seen).map(p => p.id); if (s.stage === 'house') { if (!s.gifts) { saveRun(); return home(); } } if (s.stage === 'fight') { const f = read('safe/fight'); return f?.over ? lost(f) : deploy(f); } if (s.stage === 'map' && R.boss && s.faced !== s.night) return facing(); if (s.stage === 'after' && s.result.boss && s.result.how === 'win' && !s.result.told) return beaten(); clear('done'); snd.tune(s.over && s.over !== 'win' ? 'talk' : R.boss && s.stage !== 'after' ? 'dread' : 'title'); saveRun(); if (s.gifts) return screens.gift(R, (go, id) => { R.gift(id); onward(); });
   if (s.stage === 'map') screens.map(R, (go, n) => { if (go === 'pick') { R.choose(n); onward(); } else if (go === 'people') screens.squad(onward, R); else toTitle(); });
-  else if (s.stage === 'ready') screens.ready(R, (go, d) => { if (go === 'back') { R.back(); onward(); } else if (go === 'toggle') { R.toggle(d.kind) ? onward() : snd.no(); } else if (go === 'slot') carry(d.kind, +d.k); else deploy(); });
+  else if (s.stage === 'ready') screens.ready(R, (go, d) => { if (go === 'back') { R.back(); onward(); } else if (go === 'wear') outfits(); else if (go === 'toggle') { R.toggle(d.kind) ? onward() : snd.no(); } else if (go === 'slot') carry(d.kind, +d.k); else deploy(); }, (B.clothes || []).filter(k => R.who(k)?.state === 'ok'));
   else screens.tally(R, go => { if (go === 'finds') finds(); else if (go === 'end') ending(); else if (go === 'stop') giveUp(); else if (R.s.result?.joined && !R.s.result.met) backAgain(); else { dayOver(); } });
 }
 // ---- the two that end a phase. The words are in data/bosses.js ----
@@ -143,6 +144,8 @@ async function backAgain() {
   const s = R.s, k = s.result.joined, first = B.told && !B.met; clear('done'); await tale.play(welcome(k, { mates: R.alive.map(p => p.kind), gone: s.roster.filter(p => p.state === 'dead').sort((a, b) => a.died.night - b.died.night).map(p => ({ kind: p.kind, street: p.died.street })), night: s.night, first }), me());
   if (first) { B.met = 1; saveStory(); } s.result.met = true; saveRun(); dayOver();
 }
+// who's fighting in their own clothes. Only the ones Grub's found them for
+const outfits = () => screens.outfits(R, B.clothes, (go, k) => { if (go !== 'swap') return onward(); if (!B.clothes.includes(k)) return snd.no(); const l = B.off || []; B.off = l.includes(k) ? l.filter(q => q !== k) : [...l, k]; saveStory(); wear(B.off); ahead(HEADS([k]), true); snd.swipe(); return true; });
 const carry = (kind, k) => screens.kit(R, kind, k, (go, slot, id) => { if (go === 'give') R.equip(kind, slot, id); onward(); });
 const finds = () => screens.finds(R, (go, id) => { R.take(id); saveRun(); if (R.s.finds) finds(); else dayOver(); });
 const ending = () => screens.end(R, Object.assign(go => { localStorage.removeItem('safe/run'); if (go !== 'new') toTitle(); else if (B.told) goBack(); else tell(); }, { told: B.told }));
@@ -155,7 +158,7 @@ let figures; const soon = secs => Promise.race([figures, new Promise(r => setTim
 const cover = $('cover'), show = (a, b) => { cover.querySelector('b').textContent = a; $('note').textContent = b; cover.classList.remove('off'); return new Promise(r => setTimeout(r, 60)); };
 function build(L) { if (stage.level === L) return; city = buildCity(L); stage.setLevel(L, city); snd.weather(L.weather); }
 async function deploy(state, quick) {
-  const L = R.level(), t = performance.now() - (quick ? 900 : 0); if (state?.v !== 3 || state.job?.seed !== R.s.job.seed) state = null; if (!state) { snd.siren(); localStorage.removeItem('safe/turns'); } await show(L.name, `${DISTRICTS[R.s.job.district].name}, night ${R.s.night}`); screens.close(); clear('done'); build(L); await Promise.all([soon(15), fetchNow(HEADS(undefined, me()), 6)]);
+  const L = R.level(), t = performance.now() - (quick ? 900 : 0); if (state?.v !== 3 || state.job?.seed !== R.s.job.seed) state = null; if (!state) { snd.siren(); localStorage.removeItem('safe/turns'); } await show(L.name, `${DISTRICTS[R.s.job.district].name}, night ${R.s.night}`); screens.close(); clear('done'); build(L); await Promise.all([soon(15), Promise.race([offDuty(B.off || []), new Promise(r => setTimeout(r, 6000))]), fetchNow(HEADS(undefined, me()), 6)]);
   const F = state ? new Fight(L, state) : R.start(); saveRun(); begin(F); await new Promise(r => setTimeout(r, Math.max(0, 1100 - (performance.now() - t)))); cover.classList.add('off');
 }
 function begin(F, guide, done) { snd.tune(F.kind === 'beast' ? 'dread' : 'fight'); snd.mood(0); game?.dispose(); screens.close(); attract = false; paused = false; document.body.className = 'fight'; Object.assign(stage.goal, { tilt: 0.92, yaw: 0.42 }); game = new Game({ stage, city, fight: F, hud, snd, keep, guide, me: me(), heard: read('safe/heard') || [], hear: h => write('safe/heard', h), info: R ? { ...R.news(), known: !!B.tie } : {}, over: f => { if (f.s.over !== 'win') snd.lose(); else if (!f.level.won) snd.win(); if (done) return done(f); if (!R) return toTitle(); onward(); } }); game.undo = canUndo; game.pass = done && (() => done()); window.game = game; sizeUp(); game.start(); }
@@ -184,7 +187,7 @@ function frame(now) { requestAnimationFrame(frame); snd.still(paused); if (!read
 async function load() {
   const note = $('note'); try {
     await Promise.all(['700 20px "Barlow Condensed"', '600 20px "Barlow Condensed"', '500 20px "Barlow Condensed"', '20px "Saira Stencil One"'].map(f => document.fonts.load(f).catch(() => {}))); note.textContent = 'Building the street'; await new Promise(r => setTimeout(r, 30));
-    stage = new Stage(canvas); stage.thunder = () => { if (game) snd.thunder(); }; build(STREET); Object.assign(stage.view, { x: 9.5, z: 15, dist: 46, tilt: 0.55 }); figures = Promise.all([looks(), models()]); await soon(3); ready = true; last = performance.now(); requestAnimationFrame(frame); if (!peek()) toTitle(); cover.classList.add('off'); const more = () => ahead(pictures()); if (document.readyState === 'complete') more(); else addEventListener('load', more, { once: true });
+    stage = new Stage(canvas); stage.thunder = () => { if (game) snd.thunder(); }; build(STREET); Object.assign(stage.view, { x: 9.5, z: 15, dist: 46, tilt: 0.55 }); figures = Promise.all([looks(), models()]); figures.then(() => offDuty((oldRun()?.alive || []).map(p => p.kind))); await soon(3); ready = true; last = performance.now(); requestAnimationFrame(frame); if (!peek()) toTitle(); cover.classList.add('off'); const more = () => ahead(pictures()); if (document.readyState === 'complete') more(); else addEventListener('load', more, { once: true });
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload(); });
   } catch (e) { console.error(e); note.textContent = "This phone's browser couldn't start the 3D view. Reload the page to try again. (" + (e.message || e) + ')'; }
 }

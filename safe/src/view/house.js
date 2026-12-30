@@ -1,6 +1,6 @@
 // The S.A.F.E. House in 3D: the rooms, who's in them and what they're up to. The rules are in sim/house.js, and the buttons and rings in ui/house.js.
 import * as THREE from 'three';
-import { SETS, SKY, H, D, T, W, frame, skyline } from './rooms.js'; import { soldier } from './people.js'; import { Build, box, cyl, ball, ring, free } from './kit.js'; import { MAT, U, toon, halo } from './shade.js'; import { SQUAD } from '../data/units.js'; import { ACTS, HOLDS } from './lounge.js'; import { Skin } from './skin.js';
+import { SETS, SKY, H, D, T, W, frame, skyline } from './rooms.js'; import { soldier } from './people.js'; import { Build, box, cyl, ball, ring, free } from './kit.js'; import { MAT, U, toon, halo } from './shade.js'; import { SQUAD } from '../data/units.js'; import { ACTS, HOLDS } from './lounge.js'; import { Skin } from './skin.js'; import { offDuty, rest } from './models.js';
 
 export const PLANS = { tall: [['office', 'lab'], ['rest', 'rest'], ['med', 'train'], ['garage', 'shop']], wide: [['office', 'rest', 'rest', 'lab'], ['garage', 'shop', 'train', 'med']] };
 const sin = Math.sin, abs = Math.abs, max = Math.max, min = Math.min, pi = Math.PI, ease = k => k * k * (3 - 2 * k), near = (a, b) => { let d = (b - a) % (pi * 2); return d > pi ? d - pi * 2 : d < -pi ? d + pi * 2 : d; }, clamp = (v, a, b) => max(a, min(b, v)), BIG = { lizard: 1.03 };
@@ -8,7 +8,11 @@ const built = q => { const g = q.build.mesh(); g.body.material = MAT.home; q.add
 
 class Person {
   constructor(home, kind) {
-    this.home = home; this.kind = kind; const r = this.rig = soldier(kind, SQUAD[kind]); r.free = true; if (r.fit) r.skin = new Skin(r); this.g = r.root; this.g.scale.setScalar(BIG[kind] || 1); home.scene.add(this.g); this.t = Math.random() * 20; this.k = Math.random() * 3; this.x = this.y = this.z = 0; this.a = 0; this.way = []; this.act = 'stand'; this.room = null; this.swing = 0; this.vs = 0; this.kit = {}; this.show = 1; r.snap(ACTS.stand(0));
+    this.home = home; this.kind = kind; this.kit = {}; this.change(); if (!this.rig.off) offDuty([kind], home.models).then(() => { if (home.people.get(kind) === this) this.change(); }); this.t = Math.random() * 20; this.k = Math.random() * 3; this.x = this.y = this.z = 0; this.a = 0; this.way = []; this.act = 'stand'; this.room = null; this.swing = 0; this.vs = 0; this.show = 1; this.rig.snap(ACTS.stand(0));
+  }
+  // into their own clothes. If those haven't arrived yet they're in armour until they do
+  change() {
+    const was = this.rig, r = this.rig = soldier(this.kind, SQUAD[this.kind], 'home'); r.free = true; if (r.fit) r.skin = new Skin(r); if (was) { this.home.scene.remove(this.g); free(this.g); this.kit = {}; } this.g = r.root; this.g.scale.setScalar(BIG[this.kind] || 1); this.home.scene.add(this.g); if (was) { r.snap(was.pose); this.g.position.copy(was.root.position); this.g.rotation.copy(was.root.rotation); this.dress(); }
   }
   get spot() { const S = SETS[this.room], s = Array.isArray(S.spots) ? S.spots[this.slot || 0] : S.spots[this.kind], o = this.home.at[this.room]; return { x: o[0] + s.x, y: o[1] + (s.y || 0), z: s.z, a: s.a || 0, act: s.act }; }
   jump() { const s = this.spot; Object.assign(this, s); this.way = []; this.rig.snap(ACTS[s.act](this.t, this.k)); this.done = 0; this.dress(); }
@@ -49,8 +53,8 @@ class Person {
 }
 
 export class House {
-  constructor(stage, me) {
-    this.st = stage; const s = this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(11, 1, 5, 220); MAT.home ||= toon({ rim: 0.1, noDark: true });
+  constructor(stage, me, models) {
+    this.st = stage; this.models = models; rest(false); const s = this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(11, 1, 5, 220); MAT.home ||= toon({ rim: 0.1, noDark: true });
     s.add(new THREE.HemisphereLight(0xfff2e4, 0x6a6088, 2.1)); const l = this.sun = new THREE.DirectionalLight(0xfff0dc, 1.9); l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.bias = -0.0008; l.shadow.normalBias = 0.03; s.add(l, l.target);
     this.rooms = {}; this.at = {}; for (const [k, S] of Object.entries(SETS)) { const g = new THREE.Group(), b = new Build(), out = {}, w = S.big ? W * 2 + T : W; S.build(b, w, g, me, out); const mat = toon({ rim: 0.1, noDark: true }), m = b.mesh({ mat }); g.add(m); for (const n in out) if (out[n].build) { const q = built(out[n]); q.body.material = mat; } const glow = new THREE.Mesh(new THREE.PlaneGeometry(w, H), new THREE.MeshBasicMaterial({ color: S.tint, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false })); glow.position.set(w / 2, H / 2, 0.02); glow.renderOrder = 6; g.add(glow); s.add(g); this.rooms[k] = { g, mat, glow, out, w, lit: k === 'rest' ? 1 : 0.55, hot: 0 }; }
     this.sky = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ ...SKY, depthWrite: false, uniforms: { uK: { value: 0 }, uT: { value: 0 }, uRed: { value: 0 } } })); this.sky.renderOrder = -5; s.add(this.sky); this.city = skyline().mesh({ mat: toon({ rim: 0, noDark: true }), ink: false, cast: false }); s.add(this.city);
@@ -96,5 +100,5 @@ export class House {
     bag.rotation.z = this.ba = clamp(this.ba, -0.5, 0.55);
   }
   draw() { const r = this.st.r, lamp = U.uLamp.value, fine = U.uFine.value; U.uLamp.value = 0; U.uFine.value = 0.85; r.shadowMap.autoUpdate = false; if (this.frame++ % 2 === 0) r.shadowMap.needsUpdate = true; r.render(this.scene, this.cam); U.uLamp.value = lamp; U.uFine.value = fine; }
-  dispose() { for (const b of this.bits) b.m.material.dispose(); free(this.scene); this.sky.material.dispose(); this.people.clear(); this.sun.shadow.map?.dispose(); }
+  dispose() { rest(true); for (const b of this.bits) b.m.material.dispose(); free(this.scene); this.sky.material.dispose(); this.people.clear(); this.sun.shadow.map?.dispose(); }
 }

@@ -1,5 +1,5 @@
 // A test player: sensible, not clever. Used to check that fights finish and roughly how hard they are.
-import { STORE, price, purse, cheapest, buy } from '../data/grub.js'; import { Fight, def, dist, moveOf, ammoOf, powersOf } from '../sim/fight.js'; import { Run } from '../sim/run.js'; import { T } from '../data/tuning.js'; import * as House from '../sim/house.js'; import { ROOMS } from '../data/house.js'; import { planOf, mothOf, hunted, under } from '../sim/moth.js';
+import { STORE, price, purse, buy } from '../data/grub.js'; import { Fight, def, dist, moveOf, ammoOf, powersOf } from '../sim/fight.js'; import { Run } from '../sim/run.js'; import { T } from '../data/tuning.js'; import * as House from '../sim/house.js'; import { ROOMS } from '../data/house.js'; import { planOf, mothOf, hunted, under } from '../sim/moth.js';
 export function playTurn(F) {
   const s = F.s; F._g = {};
   for (let guard = 0; guard < 40 && !s.over; guard++) {
@@ -55,8 +55,9 @@ export function act(F, u) {
 export function finishFight(F, max = 45) { while (!F.s.over && F.s.turn < max) { playTurn(F); F.endTurn(); } return F; }
 export function playFight(level, seed, who) { return finishFight(Fight.begin(level, seed, who)); }
 // plays a whole run and says how it went
-// what somebody has who's spent this much in Grub's shop, always on the cheapest thing in it
-export function spree(xp) { const B = { xp }; while (cheapest(B) <= purse(B)) buy(B, STORE.find(t => price(B, t.id) === cheapest(B)).id); return B; }
+// what somebody has who's spent this much in Grub's shop, always on the cheapest thing in it that's any help in a fight
+const USEFUL = STORE.filter(t => t.id !== 'dress');
+export function spree(xp) { const B = { xp }, least = () => Math.min(...USEFUL.map(t => price(B, t.id) ?? Infinity)); while (least() <= purse(B)) buy(B, USEFUL.find(t => price(B, t.id) === least()).id); return B; }
 export function playRun(seed, each, how = process.env.HOUSE || 'sensible', help = {}) {   // help: what Grub is big enough to do, as helps() gives it
   const R = Run.begin(seed, help); while (R.s.gifts) R.gift(R.s.gifts[0]); while (!R.s.over) {
     if (how !== 'none') day(R, how);

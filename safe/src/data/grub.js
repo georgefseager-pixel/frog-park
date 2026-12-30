@@ -1,8 +1,8 @@
 // Grub remembers every time round, and that's worth something. What a run was worth is EXP, it's kept for good, and you spend it in her shop (ui/stall.js). What she says in there is in data/stall.js.
-import { MOTHS } from './units.js';
+import { MOTHS, SQUAD } from './units.js';
 // Each thing for sale can be bought more than once, and every step of it costs more than the last. A run is worth 90 or so if it ends at the nest and 350 for killing the Moth.
 // text: one line on a small phone, so 46 letters or so.
-// The first step of the first one costs less than anybody's first run is worth, so there's always something to buy. All of it together is 6,780, which is about 30 runs.
+// The first step of the first one costs less than anybody's first run is worth, so there's always something to buy. All of it together is 7,300, which is about 30 runs.
 export const STORE = [
   { id: 'gift', name: 'Something kept', icon: 'armour', levels: [
     { cost: 80, text: 'Choose a piece of equipment to start with.' }, { cost: 300, text: 'Choose two pieces of equipment to start with.' }, { cost: 700, text: 'Some of them can be things out of the nest.' }] },
@@ -16,6 +16,8 @@ export const STORE = [
     { cost: 500, text: 'Five of them on the first day, not four.' }, { cost: 1200, text: 'Six of them on the first day.' }] },
   { id: 'close', name: 'Something familiar', icon: 'talk', levels: [
     { cost: 400, text: 'Old friends start with a bond.' }] },
+  // only for looks, so it's cheap. One for each of them, and Grub picks who (buy(), below)
+  { id: 'dress', name: 'Dress Down', icon: 'shirt', levels: [30, 40, 50, 60, 70, 80, 90, 100].map((cost, k) => ({ cost, text: k === 7 ? 'Everybody can fight in their own clothes.' : `${k ? 'Somebody else' : 'One of them'} can fight in their own clothes.` })) },
 ];
 // Never call one of them five, six, seven or eight: old saves had people called that, and main.js puts it right when it reads one
 // B is the story: B.xp is everything she's ever been given, B.spent what's gone over the counter, and B.bought how many steps of each
@@ -25,7 +27,9 @@ export const price = (B, id) => thing(id).levels[had(B, id)]?.cost ?? null;   //
 // what there is to spend. The last run's isn't in it until it's been added up in front of you
 export const purse = B => B.xp - (B.spent || 0) - (B.owed && !B.owed.shown ? B.owed.to - B.owed.from : 0);
 export const cheapest = B => Math.min(...STORE.map(t => price(B, t.id) ?? Infinity));
-export function buy(B, id) { const c = price(B, id); if (c === null || purse(B) < c) return false; B.bought = { ...B.bought, [id]: had(B, id) + 1 }; B.spent = (B.spent || 0) + c; return true; }
+export function buy(B, id) { const c = price(B, id); if (c === null || purse(B) < c) return false; B.bought = { ...B.bought, [id]: had(B, id) + 1 }; B.spent = (B.spent || 0) + c; if (id === 'dress') dress(B); return true; }
+// clothes: who's been dressed down, in the order it happened. off: which of them are wearing it, which is everybody until you say so (the line-up, main.js)
+export function dress(B) { const l = Object.keys(SQUAD).filter(k => !B.clothes?.includes(k)), k = l[Math.floor(Math.random() * l.length)]; if (!k) return; B.clothes = [...B.clothes || [], k]; B.off = [...B.off || [], k]; }
 // how a new run starts, with all that
 export const helps = (bought = {}) => { const n = id => bought[id] || 0; return { gifts: Math.min(2, n('gift')), rare: n('gift') > 2, undos: n('undo'), want: n('want'), fights: n('hands') * 2, more: n('more'), close: n('close') > 0 }; };
 // Up to build 43 she got one of these by herself every so often. Whoever was already playing keeps everything they'd been given, and whatever was over goes in the purse

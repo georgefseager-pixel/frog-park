@@ -5,12 +5,18 @@ const none = { gifts: 0, rare: false, undos: 0, want: 0, fights: 0, more: 0, clo
 
 test('everything in the shop costs more the more of it you have, and nothing ever takes anything away', () => {
   assert.deepEqual(helps(), none); const B = { xp: 1e6 }; let last = helps(B.bought), spent = 0, n = 0;
-  for (const t of STORE) { assert.ok(t.name && t.levels.length); assert.ok(!['three', 'four', 'five', 'six', 'seven', 'eight'].includes(t.id), 'main.js would read it as somebody'); for (const [k, l] of t.levels.entries()) { assert.ok(l.text && l.text.length < 47, l.text); if (k) assert.ok(l.cost > t.levels[k - 1].cost, t.id + ' gets cheaper'); assert.equal(price(B, t.id), l.cost); assert.equal(buy(B, t.id), true); spent += l.cost; n++; assert.equal(B.spent, spent); assert.equal(purse(B), 1e6 - spent); assert.equal(had(B, t.id), k + 1); const h = helps(B.bought); assert.notDeepEqual(h, last, `${t.id} ${k + 1} does nothing`); for (const q in h) assert.ok(+h[q] >= +last[q], t.id + ' took away ' + q); last = h; } assert.equal(price(B, t.id), null); assert.equal(buy(B, t.id), false); assert.equal(B.spent, spent, 'charged for nothing'); }
-  assert.deepEqual(last, everything); assert.equal(cheapest(B), Infinity); assert.equal(n, 13); assert.ok(spent > 6000 && spent < 8000, `${spent}`);
+  for (const t of STORE) { assert.ok(t.name && t.levels.length); assert.ok(!['three', 'four', 'five', 'six', 'seven', 'eight'].includes(t.id), 'main.js would read it as somebody'); for (const [k, l] of t.levels.entries()) { assert.ok(l.text && l.text.length < 47, l.text); if (k) assert.ok(l.cost > t.levels[k - 1].cost, t.id + ' gets cheaper'); assert.equal(price(B, t.id), l.cost); assert.equal(buy(B, t.id), true); spent += l.cost; n++; assert.equal(B.spent, spent); assert.equal(purse(B), 1e6 - spent); assert.equal(had(B, t.id), k + 1); const h = helps(B.bought); if (t.id === 'dress') assert.equal(new Set(B.clothes).size, k + 1); else assert.notDeepEqual(h, last, `${t.id} ${k + 1} does nothing`); for (const q in h) assert.ok(+h[q] >= +last[q], t.id + ' took away ' + q); last = h; } assert.equal(price(B, t.id), null); assert.equal(buy(B, t.id), false); assert.equal(B.spent, spent, 'charged for nothing'); }
+  assert.deepEqual(last, everything); assert.equal(cheapest(B), Infinity); assert.equal(n, 21); assert.ok(spent > 6000 && spent < 8000, `${spent}`);
+});
+
+test('Dress Down finds somebody new every time, whoever that is, until it has found everybody', () => {
+  const first = {}, L = STORE.find(t => t.id === 'dress').levels; assert.equal(L.length, Object.keys(SQUAD).length); assert.ok(L.reduce((n, l) => n + l.cost, 0) < 600, 'it is only for looks');
+  for (let n = 0; n < 400; n++) { const B = { xp: 1e4 }; for (const _ of L) { const was = B.clothes || []; assert.equal(buy(B, 'dress'), true); assert.deepEqual(B.clothes.slice(0, -1), was); assert.deepEqual(B.off, B.clothes, 'they put it on straight away'); } assert.deepEqual([...B.clothes].sort(), Object.keys(SQUAD).sort()); assert.equal(buy(B, 'dress'), false); assert.equal(B.clothes.length, L.length); first[B.clothes[0]] = 1 + (first[B.clothes[0]] || 0); } for (const k in SQUAD) assert.ok(first[k] > 15, `${k} hardly ever comes first`);
+  const B = { xp: 1e4, bought: { dress: 2 }, clothes: ['frog', 'shark'], off: ['shark'] }; buy(B, 'dress'); assert.ok(!B.off.includes('frog'), 'somebody back in uniform stays in it'); assert.deepEqual(helps(B.bought), none, 'and it is no help at all');
 });
 
 test('you can only have what you can pay for', () => {
-  const B = { xp: 79 }; assert.equal(buy(B, 'gift'), false); assert.equal(purse(B), 79); assert.ok(!B.spent && !had(B, 'gift')); B.xp = 80; assert.equal(cheapest(B), 80); assert.equal(buy(B, 'gift'), true); assert.equal(purse(B), 0); assert.equal(price(B, 'gift'), 300); assert.deepEqual(JSON.parse(JSON.stringify(B)), B);
+  const B = { xp: 79 }; assert.equal(buy(B, 'gift'), false); assert.equal(purse(B), 79); assert.ok(!B.spent && !had(B, 'gift')); B.xp = 80; assert.equal(cheapest(B), 30); assert.equal(buy(B, 'gift'), true); assert.equal(purse(B), 0); assert.equal(price(B, 'gift'), 300); assert.deepEqual(JSON.parse(JSON.stringify(B)), B);
   const O = { xp: 200, owed: { from: 90, to: 200 } }; assert.equal(purse(O), 90, 'not before it has been added up'); O.owed.shown = true; assert.equal(purse(O), 200);
 });
 

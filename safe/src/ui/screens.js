@@ -6,7 +6,7 @@ const item = (go, text, small = '', cls = '') => `<button class="ps ${cls}" data
 export class Screens {
   constructor(root, snd) { this.root = root; this.snd = snd; }
   // the same page over again, with something on it changed, is just there: it only slides in when it's a different one
-  open(cls, html, on) { const was = this.now, s = el('section', 'screen ' + cls, html), head = q => q?.querySelector('h2')?.textContent; if (was && head(was) && head(was) === head(s)) s.classList.add('still'); this.close(); this.root.append(s); this.now = s; s.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b) return; this.snd.wake(); this.snd.click(); on(b.dataset.go, b); }); return s; }
+  open(cls, html, on) { const was = this.now, s = el('section', 'screen ' + cls, html), head = q => q?.querySelector('h2')?.textContent; if (was && head(was) && head(was) === head(s)) s.classList.add('still'); if (was?.classList.contains('solid')) s.classList.add('flat'); this.close(); this.root.append(s); this.now = s; s.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b) return; this.snd.wake(); this.snd.click(); on(b.dataset.go, b); }); return s; }
   close() { this.now?.remove(); this.now = null; }
   // are you sure? On top of whatever's there, which is still there afterwards
   over(title, text, yes) {

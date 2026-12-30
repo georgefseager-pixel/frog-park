@@ -29,6 +29,8 @@ export const TALK = {
     more: [[["There's room for one more on the first day. I just have to lean on it.", 'neutral'], ["I like it when there's more of them.", 'happy']],
       [["Six. It'll be loud.", 'happy']]],
     close: [[["If somebody got to know you before, I can leave the door open a bit.", 'neutral'], ["They'll trust you, and they won't know why. Is that all right?", 'upset']]],
+    dress: [[["They've all got other clothes. I've seen them. It won't help, but they'd like it.", 'happy'], ["I pick who. You have to not know, or it isn't a present.", 'neutral']],
+      [['Somebody else wants a go now.', 'happy']], [["It's only what it looks like. They're just as hard to bite.", 'neutral']], [["That'd be half of them.", 'happy']], [['One of them keeps thinking about pockets.', 'neutral']], [["I haven't got any clothes. I'm not upset about it.", 'upset']], [["There's two left. I know which two.", 'happy']], [["There's only one left, so you know who it is.", 'neutral']]],
   },
   // you've had all of it
   gone: [["That's all there is of that one.", 'neutral'], ["You've had all of that. I checked.", 'neutral'], ["I can't do any more with that. Not yet.", 'upset']],
@@ -36,6 +38,8 @@ export const TALK = {
   short: [['Not yet. {n} more.', 'neutral'], ["I can't. I did try. {n} more.", 'upset'], ["{n} more and it's yours.", 'neutral']],
   // you've bought something
   sold: [["There. It's in.", 'happy'], ['That tickles.', 'happy'], ['I felt that one.', 'happy'], ["Done. You'll notice it next time.", 'happy'], ['Good choice. I was hoping you would.', 'happy']],
+  // and if it was somebody's clothes, once you've seen whose
+  dressed: [['They feel more like themselves. I can hear it.', 'happy'], ["They won't know why they put that on this morning.", 'neutral'], ["I like that one. It looks like it'd be soft.", 'happy'], ['It smells of outside.', 'happy']],
   // she's nearly ready to grow. One list for each time. She says one now and then, after you've bought something
   soon: [[['My back itches. Is there something on it?', 'neutral'], ["I'm hungry. I don't even eat.", 'upset']], [["They keep twitching. The things on my back.", 'upset'], ['I keep bumping into things.', 'neutral']]],
   // you've poked her

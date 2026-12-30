@@ -33,6 +33,8 @@ const coming = {}, fetched = (k, at) => MODELS[k] || (coming[k] ||= one(k, at).t
 export async function models(at = 'models/') { await Promise.all([ARMS.shotgun || arms(at).catch(() => {}), folk(at), ...HAVE.map(k => fetched(k, at))]); }
 // the same people off duty (<kind>-off): only fetched when there's somebody about to be seen in their own clothes. If one doesn't arrive, they're in armour
 export const offDuty = (kinds = HAVE, at = 'models/') => Promise.all(kinds.map(k => fetched(k + '-off', at)));
+// one set of clothes at a time on the graphics chip: the other set's pictures come off it, and go back on by themselves the next time they're drawn
+export const rest = off => { for (const k of HAVE) { const m = MODELS[k + (off ? '-off' : '')]; m?.map.dispose(); for (const l in m?.looks || {}) m.looks[l].dispose(); } };
 // ---- what they're carrying: tools/model/guns.py makes them. All eight are in one file, with one picture between them ----
 export const ARMS = {};
 async function arms(dir) {

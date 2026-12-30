@@ -1,6 +1,9 @@
 // Pictures that have to be there the moment somebody opens their mouth.
 // ahead() fetches them long before they're wanted, a few at a time. ready() waits until the very ones about to be shown can be painted.
+import { look } from '../view/wear.js';
 export const file = n => `pictures/${n}?b=${window.BUILD || 0}`;
+// somebody in whatever they're wearing at the moment
+export const full = (kind, hurt) => file(`${kind}-${look(kind, hurt)}.webp`);
 // a piece of equipment
 export const thing = id => `<img class="thing" src="${file(`kit-${id}.webp`)}" alt="" draggable="false">`;
 const wait = s => new Promise(r => setTimeout(r, s * 1000)), held = new Map(), queue = []; let busy = 0;   // held: kept, so the phone doesn't let go of them

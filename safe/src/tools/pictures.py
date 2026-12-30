@@ -1,10 +1,11 @@
 # Makes the phone-sized portraits in pictures/ from the originals in ../art/masters/.   python3 tools/pictures.py [doctor ...]
-# Each look gets the whole figure, and the armoured ones a head to go in the small boxes as well.
+# Each look gets the whole figure, and all but the happy ones a head to go in the small boxes as well.
 import os, sys; from PIL import Image; import numpy as np
 SRC, OUT = '../art/masters/', 'pictures/'; os.chdir(os.path.dirname(os.path.abspath(__file__)) + '/..'); os.makedirs(OUT, exist_ok=True)
 WHO = {'rabbit': 'rae', 'frog': 'freddie', 'wasp': 'beatrix', 'shark': 'doug', 'alien': 'robin', 'ghost': 'jensen', 'lizard': 'gregor', 'doctor': 'willow'}; LOOK = {'armour': 'armour-normal', 'pain': 'armour-pain', 'casual': 'casual-neutral', 'happy': 'casual-positive', 'upset': 'casual-negative'}
 # where the head is: left edge, top and width. Every box is 4 wide by 5 high, with the eyes about a third of the way down
-HEAD = {'rabbit-armour': (222, 170, 600), 'rabbit-pain': (232, 190, 600), 'frog-armour': (308, 0, 480), 'frog-pain': (334, 0, 480), 'wasp-armour': (202, 18, 620), 'wasp-pain': (222, 18, 620), 'shark-armour': (310, 50, 520), 'shark-pain': (345, 55, 540), 'alien-armour': (300, 90, 540), 'alien-pain': (240, 60, 540), 'ghost-armour': (232, -14, 520), 'ghost-pain': (166, 78, 520), 'lizard-armour': (285, 22, 460), 'lizard-pain': (292, 55, 460), 'doctor-armour': (262, 92, 520), 'doctor-pain': (250, 180, 520)}
+HEAD = {'rabbit-armour': (222, 170, 600), 'rabbit-pain': (232, 190, 600), 'frog-armour': (308, 0, 480), 'frog-pain': (334, 0, 480), 'wasp-armour': (202, 18, 620), 'wasp-pain': (222, 18, 620), 'shark-armour': (310, 50, 520), 'shark-pain': (345, 55, 540), 'alien-armour': (300, 90, 540), 'alien-pain': (240, 60, 540), 'ghost-armour': (232, -14, 520), 'ghost-pain': (166, 78, 520), 'lizard-armour': (285, 22, 460), 'lizard-pain': (292, 55, 460), 'doctor-armour': (262, 92, 520), 'doctor-pain': (250, 180, 520),
+    'rabbit-casual': (260, 99, 500), 'rabbit-upset': (262, 92, 500), 'frog-casual': (336, 0, 440), 'frog-upset': (309, 35, 440), 'wasp-casual': (212, 10, 600), 'wasp-upset': (212, 30, 600), 'shark-casual': (323, 0, 480), 'shark-upset': (306, 64, 480), 'alien-casual': (255, 150, 480), 'alien-upset': (255, 210, 480), 'ghost-casual': (333, 25, 460), 'ghost-upset': (299, 100, 460), 'lizard-casual': (292, 50, 440), 'lizard-upset': (275, 175, 440), 'doctor-casual': (289, 85, 480), 'doctor-upset': (289, 166, 480)}      # and in their own clothes, for the House and for Dress Down
 total = 0
 for kind, who in WHO.items():
     if sys.argv[1:] and kind not in sys.argv[1:]: continue
