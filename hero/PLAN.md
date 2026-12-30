@@ -961,6 +961,11 @@ A sixth place that isn't an ordinary building (`src/sim/playhouse.ts` builds it,
 - **Four kinds of house:** grand (stage, stalls, boxes, fly tower, dressing rooms), one below the street, a room over a pub, and one with seats on both sides of the stage.
 - Checked by `test/show.test.ts`, `test/gen-theatre.test.ts` and `test/bot-new-theatre.test.ts`.
 
+**Changed in 0.52.3: letting prisoners out costs you a little trust**
+
+- One point off for each prisoner you let out at the prison, by the door or with the lever (`loosed` in `src/headline.ts`, `verdict` in `src/sim/rep.ts`). It's on the front page with the rest: “3 prisoners freed −3”. Knocking a man out is worth two the other way.
+- The one who won't come out doesn't count, and neither does your old cellmate. It counts whatever happens to them afterwards.
+
 **Changed in 0.52.2: knocking a man off the blimp kills him**
 
 - Nearly everybody you could reach the edge with wears a parachute, and it opened by itself, for men who were out cold, and out of sight. So he dropped off the bottom of the screen and was marked as knocked out.

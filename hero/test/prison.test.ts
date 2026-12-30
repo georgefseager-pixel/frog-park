@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { generate } from '../src/sim/gen';
 import { H, type Crime, type Level } from '../src/sim/level';
-import { cloneWorld, down, free, goTo, lightAt, newWorld, sees, spot, step, targets, under, use, type Cmd, type Guard, type World } from '../src/sim/sim';
+import { cloneWorld, down, free, goTo, lightAt, knockOut, newWorld, sees, spot, step, targets, under, use, type Cmd, type Guard, type World } from '../src/sim/sim';
 import { headline, tally } from '../src/headline';
 import { beamed, lampAt, SHUT, WARN } from '../src/sim/nick';
 import { HELLO, lagOf, turnsOut } from '../src/sim/lags';
 import { MILES } from '../src/sim/miles';
+import { verdict } from '../src/sim/rep';
 const N: Cmd = { mx: 0, my: 0 }, run = (w: World, s: number, c: Cmd = N, each?: () => boolean | void) => { for (let i = 0; i < s * 60; i++) { step(w, c); if (each?.()) return; } };
 const made: Level[] = [], nth = (i: number) => (made[i] ??= generate(`prison-${((i + 1) * 131 + 7).toString(36)}-${(i + 1) % 6}`));
 const all = (ok: (l: Level) => boolean, n = 160): Level[] => Array.from({ length: n }, (_, i) => nth(i)).filter(ok), find = (ok: (l: Level) => boolean): Level => { for (let i = 0; i < 400; i++) if (ok(nth(i))) return nth(i); throw new Error('none'); };
@@ -79,6 +80,12 @@ describe('the prisoners', () => {
     const l = inside('quiet', 4), c = cell(l, 'quiet'), { w, men: [m] } = set(l, c.x, c.y, [[c.x + 4, c.y, -1]]), out: string[] = []; w.hero.hid = 99; open(w); let ran = false, kind = m.kind; run(w, 5, N, () => { said(w, out)(); ran ||= m.boo > 0; }); expect(ran).toBe(true); expect(m.kind).toBe(kind); expect(w.stats.disarmed).toBe(0); expect(out.some((s) => /HIM|No\. No|Who opened|Put him back/.test(s))).toBe(true); run(w, 90, N, () => w.mob!.free > 0); expect(w.mob!.free).toBe(1); expect(w.hero.wounds).toBe(0);
   });
   it('all come out at once, if you find the lever', () => { const l = find((q) => !!q.nick!.panel && q.nick!.cells.filter((c) => c.who).length >= 5), p = l.nick!.panel!, { w } = set(l, p.x, p.y); const t = has(w, 'cells'); expect(t).toBeTruthy(); use(w, 'cells', 0); expect(w.mob!.lags.every((q) => (q.crime === 'stay' ? q.st === 'in' : q.st === 'out'))).toBe(true); expect(w.nick!.riot).toBe(true); expect(MILES.open.call!(tally(w, 0, 0, 0))).toBe(true); expect(MILES.open.call!(tally(newWorld(l), 0, 0, 0))).toBe(false); run(w, 0.5); expect(has(w, 'cells')).toBeFalsy(); });
+  it('cost you a bit of your good name, one point each, unless he won\u2019t come out', () => {
+    const l = find((q) => q.nick!.cells.filter((c) => c.who).length >= 4), w = newWorld(l), all = w.mob!.lags, bits = () => verdict(tally(w, 0, 0, 0)).filter(([q]) => /risoner/.test(q)), door = (i: number) => { const c = l.nick!.cells[all[i].cell]; Object.assign(w.hero, { x: c.x, px: c.x, y: c.y, py: c.y, peak: c.y, st: 'ground' }); use(w, 'cell', all[i].id); }; all.forEach((q, i) => (q.crime = i ? 'escape' : 'stay')); expect(bits()).toEqual([]);
+    door(0); expect(bits()).toEqual([]); door(1); expect(bits()).toEqual([['Prisoner freed', -1]]); door(2); expect(bits()).toEqual([['2 prisoners freed', -2]]); knockOut(w, w.guards[all[1].id], false); expect(bits()).toEqual([['2 prisoners freed', -2]]);
+    const p = newWorld(find((q) => !!q.nick!.panel && q.nick!.cells.filter((c) => c.who).length >= 5)); p.mob!.lags.forEach((q) => (q.crime = 'fraud')); const at = p.lv.nick!.panel!; Object.assign(p.hero, { x: at.x, px: at.x, y: at.y, py: at.y, peak: at.y, st: 'ground' }); use(p, 'cells', 0); const n = p.mob!.lags.length; expect(verdict(tally(p, 0, 0, 0))).toContainEqual([`${n} prisoners freed`, -n]);
+    const m = newWorld(l, ['mate'] as never[]); expect(tally(m, 0, 0, 0).loosed).toBeUndefined();
+  });
   it('are a riot if you let out every one of them, however long it takes you', () => { const l = find((q) => q.nick!.cells.filter((c) => c.who).length >= 4), w = newWorld(l), all = w.mob!.lags; all.forEach((q, i) => { expect(w.nick!.riot).toBe(false); const c = l.nick!.cells[q.cell]; Object.assign(w.hero, { x: c.x, px: c.x, y: c.y, py: c.y, peak: c.y, st: 'ground' }); use(w, 'cell', q.id); expect(w.nick!.riot).toBe(i === all.length - 1); }); expect(w.nick!.thrown).toBe(false); expect(MILES.open.call!(tally(w, 0, 0, 0))).toBe(true); });
   it('are in nearly every prison, three or more as a rule', () => { const n = Array.from({ length: 160 }, (_, i) => nth(i).nick!.cells.filter((c) => c.who).length); expect(n.filter((q) => !q).length).toBeLessThan(6); expect(n.filter((q) => q > 2).length).toBeGreaterThan(115); });
   it('don\u2019t include somebody you know from another one', () => { const l = find((q) => !!q.nick!.panel && q.nick!.cells.filter((c) => c.who).length >= 5), w = newWorld(l, ['mate']), p = l.nick!.panel!; Object.assign(w.hero, { x: p.x, px: p.x, y: p.y, py: p.y, peak: p.y, st: 'ground' }); expect(w.mob!.lags.filter((q) => q.cell < 0)).toHaveLength(4); use(w, 'cells', 0); expect(w.mob!.lags.every((q) => (q.cell < 0 ? q.st === 'in' && !q.crime : !!q.crime))).toBe(true); });

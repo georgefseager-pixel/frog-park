@@ -27,6 +27,8 @@ const HP: Record<Crime, number> = { assault: 3, fraud: 1, escape: 2, informing: 
 export function intake(w: World) {
   if (w.lv.nick) w.mob = mob0(); mates(w); if (!w.lv.nick) return; w.lv.nick.cells.forEach((c, i) => { if (c.who) inmate(w, c.x, c.y, i, c.who.wear); });
 }
+/** How many you've let out. Opening the door for somebody who won't come out doesn't count. */
+export const freed = (w: World): number => w.mob?.lags.filter((q) => q.cell >= 0 && q.st !== 'in').length ?? 0;
 export const lagOf = (w: World, g: Guard): Lag | undefined => w.mob?.lags.find((q) => q.id === g.id);
 
 /** What you get going past a door. None of it means anything. */
