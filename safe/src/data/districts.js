@@ -4,11 +4,11 @@
 // many times as long a room in the House takes. siren: how much of a day there is left
 export const DISTRICTS = {
   bellwether: { name: 'Bellwether', streets: ['Bellwether Street', 'Mercer Street', 'Station Approach'], at: [50, 48], lost: { icon: 'siren', short: 'Shorter days', why: "There's nobody left in the middle of the city to warn us.", text: 'The siren goes sooner.', back: 'The days are back to their full length.', siren: 0.8 } },
-  docks: { name: 'Old Docks', streets: ['Ropewalk', 'Tarpaulin Quay', "Cooper's Wharf"], at: [80, 74], lost: { icon: 'spanner', short: 'Slow Workshop', why: 'Nothing is coming in by river any more.', text: 'The Workshop takes twice as long.', back: 'The Workshop is back to full speed.', slow: { shop: 2 } } },
+  docks: { name: 'Old Docks', streets: ['Ropewalk', 'Tarpaulin Quay', "Cooper's Wharf"], at: [80, 71], lost: { icon: 'spanner', short: 'Slow Workshop', why: 'Nothing is coming in by river any more.', text: 'The Workshop takes twice as long.', back: 'The Workshop is back to full speed.', slow: { shop: 2 } } },
   lanes: { name: 'The Lanes', streets: ['Needle Lane', 'Threadgold Row', 'Button Alley'], at: [27, 66], lost: { icon: 'patch', short: 'Bleed out sooner', why: "That's where the bandages came from.", text: 'Anybody who goes down bleeds out a turn sooner.', back: 'There are bandages again.', mod: { bleed: -1 } } },
   linden: { name: 'Linden Park', streets: ['Linden Gate', 'Parade Walk', 'Boathouse Road'], at: [22, 28], lost: { icon: 'moon', short: '1 less health', why: 'You can hear them in the trees all night. Nobody is sleeping.', text: 'Everybody has 1 less health.', back: 'Everybody can sleep again.', mod: { hp: -1 } } },
   cinder: { name: 'Cinder Row', streets: ['Cinder Row', 'Furnace Street', 'Kiln Road'], at: [78, 38], lost: { icon: 'reload', short: '1 less round', why: 'The foundry has gone cold, and it made our ammunition.', text: 'Everybody carries 1 less round.', back: 'Everybody has all their ammunition again.', mod: { ammo: -1 } } },
-  gallows: { name: 'Gallows Hill', streets: ['Gallows Hill', "Sexton's Way", 'Bell Street'], at: [56, 16], lost: { icon: 'eye', short: '2 tiles less sight', why: 'Nobody is keeping watch from the hill.', text: 'Everybody sees 2 tiles less.', back: 'Somebody is keeping watch again.', mod: { dim: 2 } } },
+  gallows: { name: 'Gallows Hill', streets: ['Gallows Hill', "Sexton's Way", 'Bell Street'], at: [54, 18], lost: { icon: 'eye', short: '2 tiles less sight', why: 'Nobody is keeping watch from the hill.', text: 'Everybody sees 2 tiles less.', back: 'Somebody is keeping watch again.', mod: { dim: 2 } } },
 };
 export const LIGHTS = 3;   // how many lights a district has before it goes dark
 export const MISSIONS = {

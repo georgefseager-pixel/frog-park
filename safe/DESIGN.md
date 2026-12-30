@@ -281,7 +281,8 @@ There's only ever one of each. Something that gives a power to somebody who has 
 This part is built, except for anything marked "later".
 
 - **Two phases, nine nights.** Three nights of calls and then the nest, then four harder nights and then the Moth. The House counts down to whichever is next (the second is only "Something big" until you've met it), but the siren still goes whenever it likes. More phases slot in after these: `src/data/phases.js`.
-- **Each night of calls** there are three, in three districts, and you can answer one. The other two districts lose a light. A district has three lights, and at none it goes dark.
+- **Each night of calls** there are three, in three districts, and you can answer one. The other two districts lose a light. A district has three lights, and at none it goes dark. Every run starts with two of the six already a light down.
+- **Losing a district costs you**, until it's lit again: see **When a district goes dark** below.
 - **A boss has to be beaten.** Lose, or pull out, and the run is over. Every district that has gone dark makes them harder, and beating one gives every district a light back.
 - **Beating the nest** gives you one of three things that are Nest-made, the best there is.
 - **Four to start.** Rae, Gregor, Freddie and Willow the first time, then at random from the eight. The rest come in one at a time, by being got to: see **Get to them** below.
@@ -293,6 +294,27 @@ This part is built, except for anything marked "later".
 - **No going back,** unless Grub can take back a turn. The game saves after every order, and a death is written down before you see it.
 - **Past runs** are kept: how far you got, and who was lost and where.
 - **Later:** something to unlock after a loss, such as a file on a character or a scene you hadn't seen.
+
+
+### When a district goes dark
+From George: losing one should matter more, and it should only ever be a cost, not something you're paid for keeping. So nothing here is a bonus. A district you've still got does nothing for you; one you've lost takes something away until it's lit again. What each one costs, and why, are my ideas for him to change (`src/data/districts.js`, `lost`).
+
+**Every dark district** sends more Ants to every fight, wherever it is. The Moth has 4 more health for each instead.
+
+| District | What it costs | Why |
+|---|---|---|
+| **Bellwether** | The siren goes sooner: a fifth off every day in the House | There's nobody left in the middle of the city to warn you |
+| **Old Docks** | The Workshop takes twice as long | Nothing's coming in by river |
+| **The Lanes** | Anybody who goes down bleeds out a turn sooner | That's where the bandages came from |
+| **Linden Park** | Everybody has 1 less health | You can hear them in the trees all night, and nobody's sleeping |
+| **Cinder Row** | Everybody carries 1 less round | The foundry made the ammunition |
+| **Gallows Hill** | Everybody sees 2 tiles less, except where it was dark already | Nobody's keeping watch from the hill |
+
+- **You can see it coming.** A call in a district on its last light says so, and what losing it would cost. What you're already paying is in red over the calls.
+- **The moment it happens** gets a screen of its own: the lights go out across that part of the city, one lot at a time, and then what it's cost you.
+- **Putting it right:** win any job there for one light, or "Turn the lights on" for two. When somewhere's dark there's usually (three nights in four) a call to do just that. Beating a boss lights everywhere.
+- **People notice.** There's something about it in the House in the mornings, on the radio at the start of a fight, on the Workshop's page and in everybody's file.
+- **How much it matters.** A district goes dark about once in a run. Having one dark from start to finish, with nothing done about it, takes a test player that wins 35% of its runs down to about 24%. A test player who takes no notice of the lights wins about 8% less often than one who does.
 
 ### Ranks
 
@@ -390,7 +412,7 @@ This is the only way anybody new joins.
 
 ### How hard it is
 
-A test player that is sensible but not clever, and keeps the House busy, dies at the nest in about one in three of its first runs, and gets to the end of about one in three. With 2,000 EXP spent in Grub's shop it wins nearly half. The first few nights are kind. A person who plans will do better, and somebody new to this kind of game will do worse. All of it is easy to change. `HELP=2000 node tools/balance.mjs 200` tries a run with that much spent in the shop. It's touchy: 0.3 more on `budget` for each night halves how many it wins.
+A test player that is sensible but not clever, and keeps the House busy, dies at the nest in about one in three of its first runs, and gets to the end of about one in three. With 2,000 EXP spent in Grub's shop it wins about half. The first few nights are kind. A person who plans will do better, and somebody new to this kind of game will do worse. All of it is easy to change. `HELP=2000 node tools/balance.mjs 200` tries a run with that much spent in the shop. It's touchy: 0.3 more on `budget` for each night halves how many it wins.
 
 ## Phases
 

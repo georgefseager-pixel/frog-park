@@ -55,9 +55,9 @@ export const T = {
   elsewhere: 0.7,       // how many jobs are somewhere that isn't a street: data/places.js
   flareOdds: 0.3,       // how likely one of the others is to call for help on a night
   flareGap: 3,          // nights after one call before there can be another, unless there are less than four of you
-  budget: [12.8, 3],  // moths on a street: first number, plus the second for each night
+  budget: [12.6, 3],  // moths on a street: first number, plus the second for each night
   threat: [0.82, 0.95, 1.12],
-  nestBudget: 1.32, mothBudget: 0.63,   // the two bosses: times what an ordinary street would have that night
+  nestBudget: 1.32, mothBudget: 0.62,   // the two bosses: times what an ordinary street would have that night
   darkBudget: 1,        // more Ants in every fight, for every district that has gone dark. What else each one costs is in data/districts.js
   relight: 0.75,        // how likely there is to be a call to turn one back on, on a night when somewhere's dark
   worn: 2,              // how many districts are a light down when a run starts
