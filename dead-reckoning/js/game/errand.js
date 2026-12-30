@@ -2,6 +2,7 @@
 import { R, living, member, note, party } from './sim.js';
 import { FAMILY, stranger, whose } from './people.js';
 import { older } from './face.js';
+import { freshId } from './lives.js';
 const REL = ['mum', 'dad', 'sister', 'brother', 'nan', 'best friend', 'ex', 'son', 'daughter', 'flatmate'];
 const SIDE = { mum: 0, nan: 0, sister: 0, daughter: 0, dad: 1, brother: 1, son: 1 }, AGED = { mum: true, dad: true, nan: true, son: false, daughter: false, sister: false, brother: false };
 const pick = (g, a) => a[Math.floor(R(g) * a.length)], big = t => t[0].toUpperCase() + t.slice(1), asker = g => member(g, g.errand.who);
@@ -14,7 +15,7 @@ const LETTERS = ['“{who}. Gone with the neighbours, by the river. I waited as 
 export function ready(g, near) {                                     // does anybody want to ask?
   if (g.errand && g.errand.state !== 'done') return null; const n = (g.asked ||= []).length, d = Math.floor(g.t / 1440) + 1; if (d < 2 || d < (g.askday || 0)) return null; const who = living(g).filter(p => !g.asked.includes(p.id) && !g.runs.some(r => r.who.includes(p.id))); if (!who.length || !near.length) return null;
   const homes = near.filter(b => b.kind === 'home' && b.street && b.away > 180 && b.away < 640 && b.area > 45 && !g.places[b.id]); if (!homes.length) return null;
-  const p = pick(g, who), b = pick(g, homes), grown = older(p), rel = pick(g, REL.filter(r => !(r in SIDE) || FAMILY[whose(p.name)[0]][SIDE[r]].some(q => !g.people.some(o => o.name === q))).filter(r => grown ? r !== 'nan' : r !== 'son' && r !== 'daughter')), x = R(g), fate = n === 0 ? x < .5 ? 'alive' : 'gone' : x < .34 ? 'alive' : x < .66 ? 'gone' : 'turned', taken = g.people.map(q => q.name), left = rel in SIDE ? FAMILY[whose(p.name)[0]][SIDE[rel]].filter(q => !taken.includes(q)) : [], person = stranger(() => R(g), g.people, 1 + Math.max(...g.people.map(q => q.id)), left.length ? pick(g, left) : null);
+  const p = pick(g, who), b = pick(g, homes), grown = older(p), rel = pick(g, REL.filter(r => !(r in SIDE) || FAMILY[whose(p.name)[0]][SIDE[r]].some(q => !g.people.some(o => o.name === q))).filter(r => grown ? r !== 'nan' : r !== 'son' && r !== 'daughter')), x = R(g), fate = n === 0 ? x < .5 ? 'alive' : 'gone' : x < .34 ? 'alive' : x < .66 ? 'gone' : 'turned', taken = g.people.map(q => q.name), left = rel in SIDE ? FAMILY[whose(p.name)[0]][SIDE[rel]].filter(q => !taken.includes(q)) : [], person = stranger(() => R(g), g.people, freshId(g), left.length ? pick(g, left) : null);
   if (rel in AGED) person.old = AGED[rel]; g.asked.push(p.id); g.askday = d + 4; g.errand = { id: b.id, x: b.x, y: b.y, title: b.title, st: b.street, who: p.id, rel, fate, person, state: 'ask', text: pick(g, ASK[rel]).replace('{st}', b.street) }; note(g, `${p.name}’s ${rel} lives on ${b.street}.`); return g.errand;
 }
 export const alive = g => { const p = asker(g), with_ = party(g, g.runs.find(r => r.id === g.raid.run)).includes(p); return with_ ? `${p.name}? Oh, you took your time. You took your bloody time.` : `Did ${p.name} send you? I knew it. I told the cat. I said, ${p.name}’ll come.`; };

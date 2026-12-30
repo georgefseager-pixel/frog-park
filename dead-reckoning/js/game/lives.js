@@ -19,9 +19,16 @@ export const zeal = p => p.mood === undefined ? 1 : .82 + .0032 * p.mood;       
 
 /* Anybody who hasn't got a life yet gets one: new people, and games begun before there were any */
 export function ready(g) {
-  g.ties ||= {}; g.left ||= []; for (const p of g.people) if (p.mood === undefined) { p.mood = p.from ? 46 : 60; p.heard = 0; p.did = { runs: 0, got: 0, nights: 0 }; p.keeps = []; const used = new Set([...g.people, ...g.left].map(q => q.tale)), free = TALES.map((_, i) => i).filter(i => !used.has(i)); if (!p.dead && free.length) p.tale = pick(g, free); }
+  g.ties ||= {}; g.left ||= []; alone(g); for (const p of g.people) if (p.mood === undefined) { p.mood = p.from ? 46 : 60; p.heard = 0; p.did = { runs: 0, got: 0, nights: 0 }; p.keeps = []; const used = new Set([...g.people, ...g.left].map(q => q.tale)), free = TALES.map((_, i) => i).filter(i => !used.has(i)); if (!p.dead && free.length) p.tale = pick(g, free); }
 }
-export const freshId = g => g.ids = Math.max(g.ids || 0, ...g.people.map(p => p.id), ...(g.left || []).map(p => p.id)) + 1;
+export const freshId = g => g.ids = Math.max(g.ids || 0, ...g.people.map(p => p.id), ...(g.left || []).map(p => p.id), g.errand?.person?.id || 0) + 1;
+// Nobody shares a number. Some older games have two people who do, and whatever happened to one of them happened to the other
+export function alone(g) {
+  const seen = new Set(), twins = []; for (const p of g.people) { if (!seen.has(p.id)) { seen.add(p.id); continue; } const was = p.id; p.id = freshId(g); seen.add(p.id); twins.push(p);
+    for (const r of g.runs) { const i = r.who.lastIndexOf(was); if (r.who.indexOf(was) !== i || r.new === was) { r.who[i] = p.id; if (r.new === was) r.new = p.id; } }
+    }
+  return twins;
+}
 export const heard = p => p.tale === undefined ? [] : TALES[p.tale].tell.slice(0, p.heard), carries = p => p.tale === undefined ? '' : TALES[p.tale].keep;
 
 /* How many can live here without being on top of each other */

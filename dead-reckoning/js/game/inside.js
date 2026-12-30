@@ -172,7 +172,15 @@ export function makeInside({ $, esc, keep, done, errand }) {
   });
   function away() { busy = true; const r = D.run(g); D.finish(g, r); if (!r.home) r.home = true; keep(); shut(); }
 
-  // Two fingers look round the building. It settles again when they next move
+  // One finger drags the building about, wherever it lands. A tap's still a tap
+  { const f = $('#floor'); let at = null, dragged = 0; const end = () => { if (at?.on) dragged = performance.now(); at = null; };
+    f.addEventListener('pointerdown', e => { if (!e.isPrimary) { end(); return; } at = g && !ask && e.button === 0 ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null; });
+    addEventListener('pointermove', e => { if (!at || e.pointerId !== at.id) return; const dx = e.clientX - at.x, dy = e.clientY - at.y, svg = f.querySelector('svg'); if (!svg || !g) return end(); if (!at.on) { if (Math.hypot(dx, dy) < 9) return; at.on = true; at.x = e.clientX; at.y = e.clientY; going++; return; }
+      const v = svg.viewBox.baseVal, r = svg.getBoundingClientRect(), k = Math.min(r.width / v.width, r.height / v.height), lim = (x, a, b) => Math.max(a, Math.min(b, x)); at.x = e.clientX; at.y = e.clientY; cam = [lim(v.x + v.width / 2 - dx / k, 0, 100) - v.width / 2, lim(v.y + v.height / 2 - dy / k, 0, z.H) - v.height / 2, v.width, v.height]; svg.setAttribute('viewBox', cam.map(num).join(' ')); });
+    addEventListener('pointerup', end); addEventListener('pointercancel', end); addEventListener('touchstart', e => { if (e.touches.length > 1) end(); }, { passive: true });
+    f.addEventListener('click', e => { if (performance.now() - dragged < 60) { e.stopPropagation(); e.preventDefault(); } }, true); }
+
+  // Two fingers zoom it. It settles again when they next move
   function zoom(m0) {
     const svg = $('#floor svg'); if (!svg || ask) return null; going++; const v = svg.viewBox.baseVal, w0 = v.width, h0 = v.height, r = svg.getBoundingClientRect(), mx = r.x + r.width / 2, my = r.y + r.height / 2, k0 = Math.min(r.width / w0, r.height / h0), p = [v.x + w0 / 2 + (m0[0] - mx) / k0, v.y + h0 / 2 + (m0[1] - my) / k0];
     return { move(f, m) { const s = Math.max(32 / w0, Math.min(170 / w0, 1 / f)), k = k0 / s, lim = (x, a, b) => Math.max(a, Math.min(b, x)), cx = lim(p[0] - (m[0] - mx) / k, 0, 100), cy = lim(p[1] - (m[1] - my) / k, 0, z.H); cam = [cx - w0 * s / 2, cy - h0 * s / 2, w0 * s, h0 * s]; svg.setAttribute('viewBox', cam.map(num).join(' ')); } };
