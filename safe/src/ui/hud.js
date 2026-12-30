@@ -83,7 +83,7 @@ export class Hud {
   // people on the radio, one after another. lines: [{ who, id, text }]. Anything that matters less than what's being said is let go. Gives back how long it takes, in seconds
   talk(lines, pri = 1, key) {
     const now = performance.now(), busy = this.queue.length > 0 || now < this.until; if (busy && (pri < this.pri || (pri === this.pri && pri < 3))) return 0;
-    if (pri > this.pri || !busy) this.queue = []; this.pri = pri; this.queue.push(...lines.map(l => ({ ...l, pri, loud: key === 'crit' }))); if (!this.timer) this.speak(); return this.queue.reduce((s, l) => s + this.reads(l.text), 0) / 1000;
+    const loud = key === 'crit'; if (loud && this.timer) { clearTimeout(this.timer); this.timer = null; } if (pri > this.pri || !busy || loud) this.queue = []; this.pri = pri; this.queue.push(...lines.map(l => ({ ...l, pri, loud }))); if (!this.timer) this.speak(); return this.queue.reduce((s, l) => s + this.reads(l.text), 0) / 1000;
   }
   reads(text) { return (650 + text.length * 34) * (this.game?.play.rate > 1 ? 0.75 : 1); }
   speak() {
