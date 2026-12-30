@@ -83,7 +83,7 @@ export class Hud {
     const draw = now => {
       if (!e.isConnected) return; if (!w) { w = c.clientWidth; h = c.clientHeight; if (!w) return requestAnimationFrame(draw); c.width = w * 2; c.height = h * 2; x.scale(2, 2); x.lineJoin = 'bevel'; }
       if (now - was > (still ? 200 : 30)) { was = now; const on = snd.wave(buf), n = Math.round(w / 5); x.clearRect(0, 0, w, h); x.beginPath(); for (let i = 0; i <= n; i++) { let m = 0; if (on) for (let k = Math.floor(i / (n + 1) * 1900), q = k + 26; k < q; k++) m = Math.max(m, Math.abs(buf[k])); const y = h / 2 + (i % 2 ? 1 : -1) * Math.tanh(m * 3.4) * (h / 2 - 2) * Math.min(1, i / 3, (n - i) / 3); x[i ? 'lineTo' : 'moveTo'](i * w / n, y); } x.strokeStyle = col; x.lineWidth = 4; x.stroke(); x.strokeStyle = '#fff'; x.lineWidth = 1.4; x.stroke(); }
-      if (now < end) requestAnimationFrame(draw); else e.classList.add('off');
+      if (now < end) requestAnimationFrame(draw); else e.classList.add('hushed');
     }; requestAnimationFrame(draw);
   }
   // secs: how long they can be heard for, if it's a recording. cut: when it stops, if it's their last

@@ -18,7 +18,8 @@ export class Screens {
   poster(cls, who, head, pages, on, foot = '') {
     const [x, y] = ARMED[who]; let at = 'main'; const s = this.open('poster ' + cls, `<div class="hold"><i class="ps-slab"></i><img class="ps-who" src="${file(who + '-armour.webp')}" alt="" draggable="false"></div><div class="ps-head">${head}</div><nav></nav>${foot}`, go => { if (go === 'main' || pages[go]) { at = go; return draw(true); } if (on(go) === 'stay') draw(); });
     for (const [k, v] of [['--c', SQUAD[who].color], ['--x', x / 100], ['--y', y / 100]]) s.style.setProperty(k, v); const pic = s.querySelector('.ps-who'), nav = s.querySelector('nav'); pic.decode?.().catch(() => {}).then(() => s.classList.add('here'));
-    const draw = fresh => { nav.className = fresh ? 'in' : ''; if (fresh) void nav.offsetWidth; nav.innerHTML = pages[at]().filter(Boolean).join('') + (at === 'main' ? '' : item('main', 'Back', '', 'back')); }; draw(true); return s;
+    // --more: the list leans, so the taller it gets the further in it has to start
+    const draw = fresh => { nav.className = fresh ? 'in' : ''; if (fresh) void nav.offsetWidth; const all = pages[at]().filter(Boolean); if (at !== 'main') all.push(item('main', 'Back', '', 'back')); nav.style.setProperty('--more', Math.max(0, all.length - 5)); nav.innerHTML = all.join(''); }; draw(true); return s;
   }
   // everything that can be turned on and off. Pressing one gives back whether it was one of these
   options(more = []) { const snd = this.snd, is = (k, d) => (localStorage.getItem('safe/' + k) || d) === 'on'; return [item('music', 'Music', snd.tunes ? 'On' : 'Off'), item('sound', 'Sounds', snd.on ? 'On' : 'Off'), item('voices', 'Voices', snd.voices ? 'On' : 'Off'), item('fast', 'Speed', is('fast', 'off') ? 'Fast' : 'Normal'), item('film', 'Close-ups', is('film', 'on') ? 'On' : 'Off'), ...more]; }

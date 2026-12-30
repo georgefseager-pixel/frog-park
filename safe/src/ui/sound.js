@@ -106,7 +106,7 @@ export class Sound {
   // ---- voices ----
   // the recordings, all as if over a radio. say: how long it'll take, or 0 if there isn't one (or nobody wants them) and it'll have to be tones. lost: somebody's died. How long until it cuts out. bled: they'd been lying there
   say(kind, words) { const at = CRIT[kind]?.[words]; return at && this.radio(at) ? at[1] : 0; }
-  lost(kind, bled) { const all = (bled ? BLED : DIE)[kind], key = 'lost ' + kind + !!bled; let k = Math.floor(Math.random() * all.length); if (all.length > 1 && k === this.last[key]) k = (k + 1) % all.length; if (!this.radio(all[k], bled ? 1 : 1.1)) return 0; this.last[key] = k; return all[k][2]; }
+  lost(kind, bled) { const all = (bled ? BLED : DIE)[kind]; if (!all) return 0; const key = 'lost ' + kind + !!bled; let k = Math.floor(Math.random() * all.length); if (all.length > 1 && k === this.last[key]) k = (k + 1) % all.length; if (!this.radio(all[k], bled ? 1 : 1.1)) return 0; this.last[key] = k; return all[k][2]; }
   radio([from, secs], v = 1.15) {
     const c = this.c, b = this.pcm.voices; if (!c || c.state !== 'running' || !this.on || !this.voices || !b || document.hidden) return false; this.cut();
     const s = c.createBufferSource(), g = this.g(v), e = this.ear = c.createAnalyser(); e.fftSize = 2048; s.buffer = b; s.connect(g); s.connect(e); s.start(c.currentTime, from + (this.slip?.voices || 0), secs); s.onended = () => { g.disconnect(); if (this.air?.s === s) this.air = this.ear = null; }; this.air = { s, g }; this.dip(0.5, secs); return true;
