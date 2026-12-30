@@ -89,7 +89,7 @@ export class Hud {
   // their eyes, right across the screen, for something special. Gives back how long to wait
   glare(kind, rate = 1) { const g = this.glareEl; clearTimeout(this.glared); if (!kind) { g.className = 'glare'; g.innerHTML = ''; return 0; } const d = SQUAD[kind], [x, y] = ARMED[kind]; g.style.setProperty('--d', `${0.66 / rate}s`); g.style.setProperty('--c', d.color); g.innerHTML = `<i></i><img src="${file(kind + '-armour.webp')}" alt="" decoding="sync" draggable="false" style="--x:${x / 100};--y:${y / 100}">`; g.className = 'glare'; void g.offsetWidth; g.className = 'glare on'; this.glared = setTimeout(() => this.glare(), 1500); return 0.62; }
   // one more dead, and how many that makes this turn
-  stamp() { const t = this.game?.F.s.turn, k = this.killed; if (k[0] !== t) { k[0] = t; k[1] = 0; } k[1]++; const e = this.stampEl; e.innerHTML = `<b>Kill</b>${k[1] > 1 ? `<i>${k[1]}</i>` : ''}`; e.className = 'stamp'; void e.offsetWidth; e.className = 'stamp on'; }
+  stamp(word) { const t = this.game?.F.s.turn, k = this.killed; if (k[0] !== t) { k[0] = t; k[1] = 0; } k[1]++; const e = this.stampEl; e.innerHTML = `<b>${word || 'Kill'}</b>${k[1] > 1 && !word ? `<i>${k[1]}</i>` : ''}`; e.className = 'stamp'; void e.offsetWidth; e.className = `stamp on${word ? ' long' : ''}`; }
   turn(side, n) { this.shown = [side, n]; this.banner(side === 'moth' ? 'Their move' : `Turn <b>${n}</b>`, side === 'moth' ? 'bad turn' : 'turn'); this.root.classList.toggle('theirs', side === 'moth'); this.root.classList.toggle('helpless', side === 'moth' && this.game?.F.level.id === 'stand'); }
   jolt() { const f = this.flashEl; f.className = 'wince'; void f.offsetWidth; f.className = 'wince hit'; }
   // ---- the panel that explains what you're about to do ----

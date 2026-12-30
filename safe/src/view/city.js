@@ -213,7 +213,10 @@ export function buildCity(level) {
   const D = level.handmade ? BELLWETHER : level.place ? place(level) : scenery(level), g = new THREE.Group(), out = { group: g, props: [], houses: [], glows: [], tops: [] }; U.uGrid.value.set(level.w, level.h);
   const LM = glowMap(D.pools, 12), SM = glowMap(D.spots, 12), more = out.lights = new Map(); out.lampsIn = D.lampsIn; U.uLight.value = LM; U.uSpots.value = SM;
   // light that comes and goes: flares, and lamps being switched back on. lit: [{ x, z, r, c, k, spot }]
-  out.light = (id, lit) => { if (lit) more.set(id, lit); else if (!more.delete(id)) return; const all = [...more.values()].flat(); glowMap([...D.pools, ...all], 12, LM); glowMap([...D.spots, ...all.filter(l => l.spot).map(l => ({ ...l, r: l.spot, k: 1 }))], 12, SM); }; const wet = U.uWet.value = wetMap(level, D); out.air = D.air;
+  const out1 = new Map(), dim = l => { const k = out1.get(l); return k === undefined ? l : { ...l, k: (l.k ?? 1) * k }; }, redo = () => { const all = [...more.values()].flat(); glowMap([...D.pools.map(dim), ...all], 12, LM); glowMap([...D.spots.map(dim), ...all.filter(l => l.spot).map(l => ({ ...l, r: l.spot, k: 1 }))], 12, SM); };
+  out.light = (id, lit) => { if (lit) more.set(id, lit); else if (!more.delete(id)) return; redo(); };
+  // the light a clutch at x, z gives off, going out. k: how much is left
+  out.snuff = (x, z, k) => { const mine = l => ['#c77dff', '#ff7ab8'].includes(l.c) && Math.hypot(l.x - x, l.z - z) < 2.2, step = Math.round(k * 5) / 5; for (const l of out.glows) if (l.c === '#c77dff' && Math.hypot(l.p[0] - x, l.p[2] - z) < 1.6) l.fade = k; const all = [...D.pools, ...D.spots].filter(mine); if (!all.length || all.every(l => out1.get(l) === step)) return; for (const l of all) out1.set(l, step); redo(); }; const wet = U.uWet.value = wetMap(level, D); out.air = D.air;
   const P = paintGround(level, D); MAT.ground = toon({ map: P.t, ground: true, gloss: D.gloss });
   const pg = D.at ? D.lie(P, g) : new THREE.PlaneGeometry(P.W, P.D); if (!D.at) { pg.rotateX(-Math.PI / 2); pg.translate(P.W / 2 - P.OX, 0, P.D / 2 - P.OZ); pg.setAttribute('glow', new THREE.Float32BufferAttribute([0, 0, 0, 0], 1)); const uv = pg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); }
   const ground = new THREE.Mesh(pg, MAT.ground); ground.receiveShadow = true; g.add(ground);

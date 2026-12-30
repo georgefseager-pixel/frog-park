@@ -32,7 +32,7 @@ export const SHOOT = {
     if (last) { this.st.shake = Math.max(this.st.shake, F.heavy ? 0.16 : 0.1); this.stop1(F.heavy ? 0.07 : 0.05, kill ? [0.55, 0.36] : null); }
   },
   // the body takes it: the shoulders go back (or forward, if it came from behind), and the feet slide a bit
-  struck(t, dir, k) { const j = t.rig.jolt, d = Math.hypot(dir[0], dir[2]) || 1, on = -(dir[0] * Math.sin(t.a) + dir[2] * Math.cos(t.a)) / d, heft = t.how?.heft || { dread: 0.12, clutch: 0.2 }[t.kind] || 1; if (j) { j.vy += 11 * k * heft * (on >= 0 ? 0.35 + on * 0.65 : -0.35 + on * 0.65); j.vs += rnd(3) * k * heft; } else { t.pop = Math.max(t.pop, 0.25 * k * heft); if (t.rig.bones) t.rig.rear += 0.35 * k; } if (t.rig.pose && t.state === 'ok') t.rig.pose.hx -= 0.25 * k * on; (t.nudge ||= [0, 0]); t.nudge[0] += dir[0] / d * 0.09 * k * heft; t.nudge[1] += dir[2] / d * 0.09 * k * heft; },
+  struck(t, dir, k) { const j = t.rig.jolt, d = Math.hypot(dir[0], dir[2]) || 1, on = -(dir[0] * Math.sin(t.a) + dir[2] * Math.cos(t.a)) / d, heft = t.how?.heft || { dread: 0.12, clutch: 0.2 }[t.kind] || 1; if (j) { j.vy += 11 * k * heft * (on >= 0 ? 0.35 + on * 0.65 : -0.35 + on * 0.65); j.vs += rnd(3) * k * heft; } else { t.pop = Math.max(t.pop, 0.25 * k * heft); if (t.rig.bones) t.rig.rear += 0.35 * k; t.rig.flinch?.(k); } if (t.rig.pose && t.state === 'ok') t.rig.pose.hx -= 0.25 * k * on; (t.nudge ||= [0, 0]); t.nudge[0] += dir[0] / d * 0.09 * k * heft; t.nudge[1] += dir[2] / d * 0.09 * k * heft; },
   // everything holds still for an instant, then (for a kill) goes slow
   stop1(secs, then) { this.slowmo(0.03, secs); this.slowNext = then || null; },
   // what's behind them, for a round that misses: the first solid thing, or the ground

@@ -39,10 +39,12 @@ export class Lens {
   // somebody in view properly: their middle, and either side of it
   whole(p, at) { const dx = at[0] - p[0], dz = at[2] - p[2], d = Math.hypot(dx, dz) || 1, r = 0.27; return this.clear(p, at) && [r, -r].every(q => this.clear([p[0] - dz / d * q, p[1] - 0.1, p[2] + dx / d * q], at, 0)); }
   floor(p, at) { const dx = at[0] - p[0], dz = at[2] - p[2], d = Math.hypot(dx, dz) || 1; return [0, 0.8, -0.8].every(q => this.clear([p[0] - dz / d * q, p[1], p[2] + dx / d * q], at)); }
+  // is this inside a phone box, a bus or a shelter? You can see out through the glass of one, so nothing else notices
+  inside(at) { return this.level.props.some((p, n) => { const x = at[0] - p.x, z = at[2] - p.z; return x > -0.12 && z > -0.12 && x < p.w + 0.12 && z < p.d + 0.12 && p.h >= 1.2 && at[1] < 2.6 && !this.city.props[n]?.broken; }); }
   // list: shots. see: { S, T }, the points that must be in view (each shot says which it needs). crowd: people who shouldn't be stood in front of the camera
   pick(list, see, crowd = []) {
     for (const s of list) { const need = [...(s.need || { front: 'S', hit: 'T', past: 'T', wide: 'T' }[s.kind] || 'ST')].map(k => see[k]).filter(Boolean);
-      const at = typeof s.at === 'function' ? s.at(0) : s.at; if (at[1] < 0.15) at[1] = 0.15; if (crowd.some(p => need.some(q => near(p, at, q) < 0.42))) continue;
+      const at = typeof s.at === 'function' ? s.at(0) : s.at; if (at[1] < 0.15) at[1] = 0.15; if (this.inside(at) || (s.to?.at && this.inside(s.to.at))) continue; if (crowd.some(p => need.some(q => near(p, at, q) < 0.42))) continue;
       if (s.near && !this.floor(s.near, at)) continue;   // the ground in front has to show, not the roof of a bus
       if (need.every(p => this.whole(p, at)) && (!s.to?.at || (this.clear(at, s.to.at, 0.2) && need.every(p => this.whole(p, s.to.at))))) return s;
     }

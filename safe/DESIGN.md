@@ -250,7 +250,7 @@ This part is built, except for anything marked "later".
 
 | Job | What you do |
 |---|---|
-| **Destroy a clutch** | Burn the nest, then deal with the rest |
+| **Destroy a clutch** | Burn the nest, then deal with the rest. Its little eggs pop as it's hurt, and killing it is the big moment of the job: they all go, it swells with light, everything stops for a breath, and it tears itself open and lies there |
 | **Get them out** | Reach at least three of five people, and get back to the van |
 | **Hold the generator** | Keep it running for 6 turns while they come at it from every side |
 | **Turn the lights on** | Switch on three fuse boxes in the dark. Every one brings more of them |

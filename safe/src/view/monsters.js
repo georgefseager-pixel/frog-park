@@ -1,8 +1,8 @@
-// The Nipper, a nest's eggs, and the things a job is about. The rest of the Ants are in bugs.js, and the Moth is in dread.js.
+// The Nipper, and the things a job is about. The rest of the Ants are in bugs.js, the Moth is in dread.js and a clutch is in nest.js.
 import * as THREE from 'three';
-import { Build, box, cyl, ball, slab } from './kit.js'; import { tube, plate, segs, curve, thorn, turn } from './chitin.js';
+import { Build, box, cyl, ball, slab } from './kit.js'; import { tube, plate, thorn } from './chitin.js';
 import { MAT } from './shade.js';
-import { dread } from './dread.js'; import { BUGS } from './bugs.js';
+import { dread } from './dread.js'; import { BUGS } from './bugs.js'; import { Clutch } from './nest.js';
 
 const { sin, cos, PI } = Math, B = '#e6d3b4', C1 = '#40304c', C2 = '#231a2c', FLESH = '#8c7480', HOT = '#a040f0', EYE = '#ffa01f', put = (b, i) => (g, c, o = {}) => b.add(g, c, { ...o, bone: i });
 // the Nipper: a string of armoured segments that ripples along the ground, with a pair of sickles on the front
@@ -21,19 +21,6 @@ export class Grub {
     this.t = Math.random() * 9; this.kind = 'grub'; this.top = 0.75; this.go = 0; this.rear = 0; this.want = 0;
   }
   solve(dt) { this.t += dt * (this.go ? 17 : 2.4); this.rear += (this.want - this.rear) * (1 - Math.exp(-dt * 12)); this.bones.forEach((b, i) => { const a = Math.sin(this.t - i * 0.95) * (this.go ? 0.075 : 0.018), f = Math.max(0, 1 - i / 2.6) * this.rear; b.position.set(Math.sin(this.t * 0.5 - i * 0.7) * (this.go ? 0.05 : 0.02), 0.19 + a + f * 0.34, 0.36 - i * 0.16 - f * 0.1); b.rotation.x = -f * 0.9 + a * 2; }); }
-}
-// a nest's eggs: claws of shell that have come up through the ground and closed round them
-export class Clutch {
-  constructor() {
-    this.root = new THREE.Group(); this.tip = new THREE.Group(); this.root.add(this.tip); const b = new Build(), a = (g, c, o) => b.add(g, c, o), egg = (x, y, z, r, h, lean) => { a(tube([[0, -h * 0.5, 0], [0, -h * 0.28, 0], [0, 0.02, 0], [0, h * 0.3, 0], [0, h * 0.5, 0]], [r * 0.45, r * 0.9, r, r * 0.72, r * 0.12], { n: 9, up: [0, 0, 1], t: [0.6, 0.8, 1, 1.2, 1.4] }), HOT, { p: [x, y, z], r: lean, glow: 0.18, shade: 0.4 }); };
-    egg(0, 0.86, 0, 0.36, 1.3, [0, 0, 0]); for (const [t, d, r, h] of [[0.5, 0.42, 0.2, 0.62], [1.9, 0.44, 0.17, 0.5], [3.0, 0.4, 0.21, 0.66], [4.2, 0.45, 0.16, 0.46], [5.4, 0.42, 0.19, 0.58]]) egg(sin(t) * d, h * 0.46, cos(t) * d, r, h, [cos(t) * 0.28, 0, -sin(t) * 0.28]);
-    // something curled up inside the big one
-    for (const [i, y] of [[0, 1.08], [1, 0.92], [2, 0.76], [3, 0.64]]) a(tube([[-0.1 + i * 0.02, y + 0.03, 0.31], [0.02, y, 0.355], [0.12 - i * 0.02, y + 0.03, 0.31]], [0.012, 0.045 - i * 0.006, 0.012], { n: 5 }), '#4a1f66', { noInk: true });
-    for (let k = 0; k < 7; k++) { const t = k / 7 * PI * 2 + 0.25, s = sin(t), c = cos(t), h = 1.45 + (k % 3) * 0.22, at = (r, y) => [s * r, y, c * r], P = curve([at(0.74, -0.05), at(0.66, 0.3), at(0.56, 0.8), at(0.42, h * 0.8), at(0.16, h)], 6); segs([at(0.74, -0.05), at(0.66, 0.3), at(0.56, 0.8), at(0.42, h * 0.8), at(0.16, h)], [[0.16, 0.1], [0.13, 0.09], [0.1, 0.075], [0.07, 0.055], [0.008, 0.008]], 6, { n: 6, up: [s, 0.2, c], rim: 2.3, lip: 0.14, ridge: 0.35 }).forEach((g, i) => a(g, i % 2 ? C2 : C1, {})); for (const i of [2, 4]) thorn((g, col, o) => a(g, col, o), P[i], [s, 0.5, c], 0.2 - i * 0.02, 0.04, B, [0, 0.3, 0]); }
-    for (let k = 0; k < 9; k++) { const t = k / 9 * PI * 2, s = sin(t), c = cos(t); a(plate([[0.1, 0.05, 0.6], [0.2, -0.06, 1], [0.13, -0.26, 1], [0, -0.42, 0.6]], { bulge: 0.08, wrap: 0.05, rim: 2 }), k % 2 ? C1 : C2, { p: [s * 0.5, 0.18, c * 0.5], r: turn([c, 0, -s], [-s, 0.42, -c]) }); }
-    const m = b.mesh({ mat: MAT.body }); this.tip.add(m); this.body = m.body; this.line = m.line; this.t = 0; this.kind = 'clutch'; this.top = 1.7;
-  }
-  solve(dt) { this.t += dt; const k = 1 + Math.sin(this.t * 1.6) * 0.025; this.tip.scale.set(k, 2 - k, k); }
 }
 // Things the job is about: they stand still, and have health of their own
 export class Item {
