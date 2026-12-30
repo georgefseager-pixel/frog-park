@@ -9,7 +9,8 @@ from pedalboard import Pedalboard, Compressor, Distortion, Chorus, HighpassFilte
 from kit import SR, N, note, lp, bell, loopwet, wet, room, pan as _pan
 warnings.filterwarnings('ignore', category=wavfile.WavFileWarning)
 HOME = os.environ.get('BAND', '')
-FONT = {'m': next(iter(glob.glob(HOME + '/**/MuseScore_General_Full.sf3', recursive=True)), ''), 'f': next(iter(glob.glob(HOME + '/**/FluidR3_GM.sf2', recursive=True)), '')}
+find = lambda f: next(iter(glob.glob(f'{HOME}/**/{f}', recursive=True)), '') if HOME else ''   # with nowhere to look it would go through the whole disk
+FONT = {'m': find('MuseScore_General_Full.sf3'), 'f': find('FluidR3_GM.sf2')}
 loud = pyloudnorm.Meter(SR).integrated_loudness
 TICK = 4800   # ticks in a second
 # how long each of them takes to speak once told to, in seconds: they're told that much sooner, or everybody drags behind the drums
