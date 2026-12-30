@@ -17,6 +17,8 @@ tools/build.sh web/map/1             # about five minutes
 | `check.py` | Prints how some famous places came out. Read it before publishing |
 | `search.py` | Search list, postcodes, labels and the London outline |
 | `tiles.py` | The map tiles. `sample` as a second argument builds a few |
+| `crowd.py` | How busy each 250 m square was, which sets how dangerous it is now |
+| `streets.py` | The streets people walk along, in 2 km squares, in `web/map/streets-1/` |
 
 `kinds.py` is where map tags become game terms.
 

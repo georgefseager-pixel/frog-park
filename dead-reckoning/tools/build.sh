@@ -9,3 +9,5 @@ $PY tools/walk.py
 $PY tools/check.py
 $PY tools/search.py "$OUT"
 $PY tools/tiles.py "$OUT"
+$PY tools/crowd.py "$OUT"
+mkdir -p "$OUT/../streets-1"; $PY tools/streets.py "$OUT/../streets-1"

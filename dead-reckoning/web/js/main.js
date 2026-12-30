@@ -2,7 +2,9 @@ import { makeMap } from './map.js';
 import { load, save } from './save.js';
 import { read, NEAR } from './building.js';
 import { KEY, COLOUR, svg } from './kinds.js';
+import { picture } from './game/face.js';
 import { toLL, toM, idToLL } from './geo.js';
+import { makeGame } from './game/ui.js';
 import { warm, search, lucky } from './search.js';
 
 const $ = s => document.querySelector(s);
@@ -12,20 +14,19 @@ const state = load();
 let picked = null, lit = null, turn = 0;
 
 const START = { at: [-0.0885, 51.5045], zoom: 14.6 };
-const M = makeMap($('#map'), state.view || (state.base ? { at: idToLL(state.base.id), zoom: 16 } : START), {
+const M = makeMap($('#map'), state.view || START, {
   building: (id, p) => showBuilding(id, p),
   ground: () => close(),
   far: at => fly([at.lng, at.lat], 15.6),
-  flag: () => goBase(),
+  flag: () => game.on ? game.goHome() : state.base && visit(state.base.id),
   error: e => console.warn(e)
 });
 const { map } = M;
-window.DR = { M, state, go: visit }; $('#fail').hidden = true;
 
 /* Panels: one at a time */
-const panels = ['#card', '#key', '#credits'];
+const panels = ['#card', '#key', '#credits', '#home', '#plan'];
 function open(id) { for (const p of panels) $(p).hidden = p !== id; document.body.classList.toggle('open', !!id); $('#open-key').setAttribute('aria-expanded', id === '#key'); hint(); }
-function close() { picked = null; M.pick(null); M.pin(null); light(null); open(null); }
+function close() { picked = null; M.pick(null); M.pin(null); open(null); game?.resume(); }
 
 /* Moving about */
 const wide = () => innerWidth >= 760 || innerWidth > innerHeight;
@@ -40,61 +41,53 @@ async function visit(id) {
   const p = await M.find(id); if (me !== turn) return;
   if (p) showBuilding(id, p); else hint('That part of the map didn’t load. Check your signal.');
 }
-const goBase = () => state.base && visit(state.base.id);
+let game = null;
 
 /* The building card */
 function showBuilding(id, p) {
-  turn++; const b = picked = read(id, p); M.pick(id); M.pin(null); M.flat = b;
-  const mine = state.base?.id === id, sub = [b.name ? b.what : '', b.name ? b.street : '', b.borough].filter(Boolean).join(', ');
+  turn++; if (game.isBase(id)) return game.goHome();
+  const b = picked = read(id, p); M.pick(id); M.pin(null); $('#picking').hidden = true;
+  if (game.on) { $('#card').innerHTML = game.card(b); game.distance(b); return shown(id); }
+  const sub = [b.name ? b.what : '', b.name ? b.street : ''].filter(Boolean).join(', ');
   $('#card').innerHTML = `
-    <header><h2>${esc(b.title)}</h2><button class="x" data-close aria-label="Close"></button>
-      <p class="sub">${esc(sub)} <span class="ref">Page ${b.ref.page}, ${b.ref.square}</span></p></header>
-    <div class="body">
+    <header class="pic" style="background-image:url(art/${picture(b)}.webp)"><div class="plate"><h2>${esc(b.title)}</h2><small>${esc(b.borough)}</small></div><button class="x" data-close aria-label="Close"></button></header>
+    <div class="body"><p class="sub">${esc(sub)} <span class="ref">Page ${b.ref.page}, ${b.ref.square}</span></p>
       <p class="verdict">${esc(b.verdict)}</p>
-      ${mine ? '<p class="also">This is your base. Surviving in it comes in the next version.</p>' : ''}
       ${b.also ? `<p class="also">Also in here: ${esc(b.also)}.</p>` : ''}
-      ${b.guess ? '<p class="also">The map doesn’t say what this is. Going by its size and the street, that’s our best guess.</p>' : ''}
       <dl class="marks">${b.ratings.map(r => `<div><dt>${r.label}</dt><dd><span class="boxes" role="img" aria-label="${r.score} out of 5">${'<i class="on"></i>'.repeat(r.score)}${'<i></i>'.repeat(5 - r.score)}</span><span>${esc(r.note)}</span></dd></div>`).join('')}</dl>
       <h3>Within ten minutes’ walk</h3>
       <ul class="near">${NEAR.map(([k, l]) => `<li class="${b.near[k] ? '' : 'nil'}">${svg(k, COLOUR[k])}<b>${b.near[k] > 10 ? b.near[k] + '+' : b.near[k] || 'None'}</b><span>${l}</span></li>`).join('')}</ul>
     </div>
-    <footer>${mine ? '<button class="go plain" data-do="leave">Give it up</button>' : `<button class="go" data-do="claim">${state.base ? 'Move my base here' : 'Make this my base'}</button>`}</footer>`;
+    <footer><button class="go" data-do="claim">Make this my base</button></footer>`;
+  shown(id);
+}
+function shown(id) {
   open('#card'); $('#card .body').scrollTop = 0;
   // Slide the map if the card has covered the building
   const at = map.project(idToLL(id)), space = pad(true);
   if (at.y > innerHeight - space.bottom - 30 || at.y < space.top + 10 || at.x < space.left + 20 || at.x > innerWidth - 20) fly(idToLL(id), map.getZoom(), space);
 }
-function claim() {
-  const b = picked; if (!b) return;
-  const kept = save({ base: { id: b.id, title: b.title, what: b.what, kind: b.kind, since: Date.now() }, met: true });
-  navigator.storage?.persist?.().catch(() => {});
-  baseChanged(); again();
-  if (!kept) hint('Your phone won’t let this page save, so it’ll forget this base when you close it.');
-}
-function leave() { save({ base: null }); baseChanged(); again(); }
-async function again() { const id = picked.id, p = await M.find(id); if (p && picked?.id === id) showBuilding(id, p); }
-function baseChanged() { M.base(state.base?.id ?? null); $('#go-base').hidden = !state.base; }
-
 /* The key */
-$('#key').innerHTML = `<header><h2>Key</h2><button class="x" data-close aria-label="Close"></button><p class="sub">Tap one to pick it out on the map.</p></header>
-  <div class="body"><ul class="keys">${KEY.map(k => `<li><button data-key="${k.id}" aria-pressed="false">${svg(k.kinds[0], COLOUR[k.kinds[0]])}<span><b>${k.label}</b>${k.gives ? `<small>${k.gives}</small>` : ''}</span></button></li>`).join('')}</ul></div>`;
+$('#key').innerHTML = `<header><h2>Key</h2><button class="x" data-close aria-label="Close"></button></header>
+  <div class="body"><ul class="keys"><li><button data-danger aria-pressed="false"><i class="wash"></i><span><b>Danger</b></span></button></li>${KEY.map(k => `<li><button data-key="${k.id}" aria-pressed="false">${svg(k.kinds[0], COLOUR[k.kinds[0]])}<span><b>${k.label}</b>${k.gives ? `<small>${k.gives}</small>` : ''}</span></button></li>`).join('')}</ul></div>`;
 function light(id) {
   if (lit === id) return;
   lit = id; M.light(id ? KEY.find(k => k.id === id).kinds : null);
   for (const b of document.querySelectorAll('[data-key]')) b.setAttribute('aria-pressed', b.dataset.key === id);
 }
-$('#key').addEventListener('click', e => { const b = e.target.closest('[data-key]'); if (b) light(lit === b.dataset.key ? null : b.dataset.key); });
+let washed = false;
+$('#key').addEventListener('click', e => { const d = e.target.closest('[data-danger]'); if (d) { washed = !washed; game.wash(washed); d.setAttribute('aria-pressed', washed); return; } const b = e.target.closest('[data-key]'); if (b) light(lit === b.dataset.key ? null : b.dataset.key); });
 
 $('#credits').innerHTML = `<header><h2>Credits</h2><button class="x" data-close aria-label="Close"></button></header><div class="body prose">
   <p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, by way of <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps Foundation</a> and <a href="https://download.bbbike.org/osm/" target="_blank" rel="noopener">BBBike</a>. Some building outlines are from Microsoft. Some shop branches are from Overture’s places data (Meta, Microsoft, Foursquare, AllThePlaces and others).</p>
-  <p>The processed map is available under the same <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">Open Database Licence</a>. It was changed for the game: building uses, floors and ratings are often estimates.</p>
+  <p>The processed map is available under the same <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">Open Database Licence</a>. It was changed for the game.</p>
   <p>Drawn with <a href="https://maplibre.org" target="_blank" rel="noopener">MapLibre</a>. Type is Cabin and Shantell Sans, under the Open Font Licence.</p>
   <p>The places are real. What happens to them isn’t.</p></div>`;
 
 /* Search */
 let asked = 0;
 function openFind() { warm(); $('#find').hidden = false; $('#q').focus(); $('#q').select(); run(); }
-function closeFind() { $('#find').hidden = true; $('#q').blur(); }
+function closeFind() { $('#find').hidden = true; $('#q').blur(); game.resume(); }
 const say = t => { $('#results').innerHTML = `<p class="empty">${t}</p>`; };
 async function run() {
   const me = ++asked, q = $('#q').value.trim();
@@ -129,22 +122,25 @@ $('#intro').addEventListener('click', e => { const d = e.target.dataset.do; if (
 let hush;
 function hint(t) {
   clearTimeout(hush); const h = $('#hint');
-  if (!t && map.getZoom() < M.DETAIL && $('#intro').hidden) t = 'Zoom in to choose a building'; else if (t) hush = setTimeout(hint, 6000);
+  if (t) hush = setTimeout(hint, 6000);
   h.textContent = t || ''; h.hidden = !t;
 }
 
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-close]'); if (t) return t.closest('#find') ? closeFind() : close();
-  const d = e.target.closest('#card [data-do]')?.dataset.do; if (d === 'claim') claim(); if (d === 'leave') leave();
+  const d = e.target.closest('#card [data-do]')?.dataset.do; if (d === 'claim' && picked) { const b = picked; game.begin(b); } if (d === 'run' && picked) game.addStop(picked); if (d === 'plan') game.showPlan();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#find').hidden ? close() : closeFind(); });
 $('#open-find').onclick = openFind;
-$('#open-key').onclick = () => { if (!$('#key').hidden) return close(); picked = null; M.pick(null); open('#key'); };
+$('#open-key').onclick = () => { if (!$('#key').hidden) return close(); picked = null; M.pick(null); light(lit); open('#key'); };
 $('#open-credits').onclick = () => { picked = null; M.pick(null); open('#credits'); };
-$('#go-base').onclick = goBase;
-map.on('zoomend', () => hint());
-map.on('moveend', () => { const c = map.getCenter(); save({ view: { at: [+c.lng.toFixed(5), +c.lat.toFixed(5)], zoom: +map.getZoom().toFixed(2) } }); });
+$('#north').onclick = () => map.easeTo({ bearing: 0, duration: calm.matches ? 0 : 350 });
+const compass = () => { const b = map.getBearing(); $('#north').hidden = Math.abs(b) < .5; $('#north svg').style.rotate = -b + 'deg'; };
+map.on('rotate', compass); compass();
+map.on('moveend', () => { const c = map.getCenter(); save({ view: { at: [+c.lng.toFixed(5), +c.lat.toFixed(5)], zoom: +map.getZoom().toFixed(2), turn: +map.getBearing().toFixed(1) } }); });
 
-$('#intro').hidden = state.met || !!state.base;
-map.once('load', () => { baseChanged(); hint(); });
+game = makeGame({ M, $, esc, open, close, fly, hint, state, save, visit });
+$('#intro').hidden = state.met || !!state.base || game.on;
+map.once('load', () => { if (!game.on && state.base) { M.base(state.base.id); visit(state.base.id); } hint(); });
+window.DR = { M, state, game, go: visit }; $('#fail').hidden = true;
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

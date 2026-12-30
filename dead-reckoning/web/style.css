@@ -3,11 +3,12 @@
 @font-face { font-family: Cabin; src: url(fonts/cabin-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F }
 @font-face { font-family: Cabin; src: url(fonts/cabin-latin-ext-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0100-02AF, U+1E00-1EFF, U+2020-20BF }
 @font-face { font-family: Cabin; src: url(fonts/cabin-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F }
+@font-face { font-family: "Cabin Condensed"; src: url(fonts/cabin-condensed-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap }
 @font-face { font-family: Hand; src: url(fonts/shantell-sans-latin-ext-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0100-02AF, U+1E00-1EFF }
 @font-face { font-family: Hand; src: url(fonts/shantell-sans-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F }
 
 :root {
-  --ink: #22292d; --soft: #575d5e; --paper: #e8e4d6; --card: #fbfaf4; --rule: #a9c4d3; --pen: #c4281c;
+  --ink: #191f24; --soft: #5c4f38; --paper: #eadcb8; --card: #f8efd8; --rule: #c9b27e; --pen: #c4281c; --mark: #f0c55a;
   --t: env(safe-area-inset-top, 0px); --b: env(safe-area-inset-bottom, 0px); --l: env(safe-area-inset-left, 0px); --r: env(safe-area-inset-right, 0px);
   color-scheme: light;
 }
@@ -33,12 +34,33 @@ h1, h2 { font-family: Hand, Cabin, sans-serif; font-weight: 700; line-height: 1.
 .field svg { width: 22px; height: 22px }
 .tab { min-height: 46px; min-width: 46px; padding: 0 14px; font-weight: 700; text-align: center; white-space: nowrap }
 .tab[aria-expanded="true"] { background: var(--ink); color: var(--card) }
-.base { position: absolute; z-index: 1; right: calc(var(--r) + 10px); bottom: calc(var(--b) + 40px); color: var(--pen); border-color: var(--pen) }
+.tab.dark { background: var(--ink); color: var(--card) }
+.north { position: absolute; z-index: 2; right: calc(var(--r) + 10px); top: calc(var(--t) + 66px); padding: 0; display: grid; place-items: center }
+.north svg { width: 28px; height: 28px }
+.north .n { fill: var(--pen) } .north .s { fill: none; stroke: var(--ink); stroke-width: 1.4 }
+#night { position: absolute; inset: 0; z-index: 1; background: #101c3a; opacity: 0; pointer-events: none; transition: opacity .8s }
 .hint { position: absolute; z-index: 1; left: 50%; bottom: calc(var(--b) + 96px); translate: -50%; width: max-content; max-width: calc(100% - 40px); padding: 8px 14px; text-align: center; pointer-events: none }
 .credit { position: absolute; z-index: 1; right: calc(var(--r) + 4px); bottom: var(--b); padding: 11px 8px; font-size: 12px; line-height: 1; color: var(--ink); text-shadow: 0 0 3px var(--paper), 0 0 3px var(--paper) }
 .maplibregl-ctrl-bottom-left { left: var(--l); bottom: var(--b); z-index: 1 }
 .maplibregl-ctrl-scale { background: none !important; border: 1.5px solid var(--ink) !important; border-top: 0 !important; color: var(--ink) !important; font: 400 12px/1.3 Cabin, sans-serif !important; text-shadow: 0 0 3px var(--paper), 0 0 3px var(--paper) }
-body.open .hint, body.open .base { display: none }
+body.open .hint { display: none }
+
+/* The dock: clock and supplies */
+.dock { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: 8px calc(var(--r) + 10px) calc(var(--b) + 8px) calc(var(--l) + 10px); background: var(--card); border-top: 1.5px solid var(--ink); box-shadow: 0 -3px 10px #22292d2e }
+.clock { display: flex; gap: 6px; align-items: center }
+.clock p { flex: 1; line-height: 1.1; font-variant-numeric: tabular-nums }
+.clock p b { display: block; font-size: 22px } .clock p span { font-size: 14px; color: var(--soft); white-space: nowrap }
+.dock .tab { box-shadow: none } .clock [data-speed] { padding: 0; width: 48px; display: grid; place-items: center }
+.clock svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round } .clock .f { fill: currentColor; stroke-width: 1.5; stroke-linejoin: round }
+.clock [aria-pressed="true"] { background: #f0c55a }
+.stock { display: flex; justify-content: space-between; padding: 8px 2px 0 }
+.stock li { display: flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums } .stock .ic { width: 24px; height: 24px; padding: 4px }
+.stock .low b { color: var(--pen); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px }
+.playing .credit, .playing .maplibregl-ctrl-bottom-left { bottom: calc(var(--b) + 97px) }
+.playing .hint { bottom: calc(var(--b) + 134px) }
+.picking { position: absolute; z-index: 3; left: 50%; translate: -50%; bottom: calc(var(--b) + 134px); display: flex; gap: 8px; width: max-content }
+.walker { width: 46px; height: 46px; display: grid; place-items: center }
+.walker span { min-width: 32px; height: 32px; padding: 0 7px; display: grid; place-items: center; border: 2.5px solid var(--pen); border-radius: 17px; background: var(--card); color: var(--pen); font: 700 15px/1 Hand, Cabin, sans-serif; box-shadow: 0 2px 5px #22292d59 }
 
 /* The flag on your base */
 .flag { width: 44px; height: 52px; overflow: visible }
@@ -48,6 +70,7 @@ body.open .hint, body.open .base { display: none }
 
 /* Index card */
 .sheet { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; max-height: 64%; display: flex; flex-direction: column; background: var(--card); border-top: 1.5px solid var(--ink); box-shadow: 0 -4px 14px #22292d33; padding: 0 calc(var(--r) + 16px) calc(var(--b) + 12px) calc(var(--l) + 16px) }
+.sheet.tall { max-height: 80% }
 .sheet header { position: relative; padding: 13px 48px 9px 0; border-bottom: 2px solid var(--pen); flex: none }
 .sheet h2 { font-size: 23px }
 .sub { margin-top: 3px }
@@ -76,12 +99,38 @@ body.open .hint, body.open .base { display: none }
 .go { display: block; width: 100%; min-height: 48px; padding: 10px 16px; border: 1.5px solid var(--ink); border-radius: 3px; background: var(--ink); color: var(--card); font-weight: 700; font-size: 17px; text-align: center }
 .go:active, .tab:active, .field:active { translate: 0 1px; box-shadow: none }
 .go.plain { background: none; color: var(--ink) }
+.go:disabled, .chip:disabled { opacity: .4; cursor: default }
+.bad { color: var(--pen) !important; font-weight: 700 }
+.marks dd.one { display: block }
+
+.goods { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 9px 10px; padding-bottom: 12px }
+.goods li { display: grid; grid-template-columns: 28px 1fr; column-gap: 8px; align-items: center; line-height: 1.15 } .goods .ic { grid-row: 1 / 3 } .goods span { font-size: 14px; color: var(--soft) }
+.goods li > span:only-child { grid-column: 1 / -1 }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; padding-bottom: 4px } .chips.two { display: grid; grid-template-columns: 1fr 1fr }
+.chip { min-height: 44px; padding: 6px 12px; border: 1.5px solid #9aa3a3; border-radius: 3px; line-height: 1.2 } .chip b { font-weight: 400; display: block } .chip small { font-size: 13px; color: var(--soft) }
+.chip[aria-pressed="true"] { background: #f0c55a; border-color: var(--ink) } .chip[aria-pressed="true"] b { font-weight: 700 }
+.chips.first { padding-top: 10px } .chips.two .chip { padding: 5px 11px } #plan .chips { padding-bottom: 7px }
+.wants { display: grid; grid-template-columns: auto repeat(6, 1fr); gap: 6px; padding-bottom: 9px } .wants .chip { display: grid; place-items: center; padding: 4px 8px } .wants .ic { width: 27px; height: 27px }
+.stops { margin: 0; padding: 0 0 0 22px } .stops li { padding: 9px 0; border-bottom: 1px solid var(--rule); position: relative } .stops li::marker { font-weight: 700 } .stops span { display: block; padding-right: 44px }
+.x.small { top: -2px; right: -8px }
+.sum { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; margin: 0 0 8px } .sum dt { font-size: 14px; color: var(--soft) } .sum dd { font-weight: 700; font-size: 18px }
+.kit { font-size: 14px; padding-bottom: 8px; color: var(--soft) }
+.pair { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px }
+
+.folk li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 0; border-bottom: 1px solid var(--rule) } .folk li > * { grid-column: 1 / -1 } .folk li > b { grid-column: 1; font-size: 18px } .folk li > span { grid-column: 2; align-self: center }
+.folk small { font-size: 14px; line-height: 1.3; color: var(--soft) } .folk .chips { padding-top: 6px; gap: 6px } .folk .chip { padding: 6px 10px; font-size: 15px }
+.hp { display: block; height: 7px; border: 1.5px solid var(--ink); border-radius: 2px; margin: 2px 0 3px } .hp i { display: block; height: 100%; background: var(--ink) } .hp i.bad { background: var(--pen) }
+.gone b { text-decoration: line-through; text-decoration-color: var(--pen); text-decoration-thickness: 2px }
+.diary li { display: grid; grid-template-columns: 50px 1fr; gap: 4px; padding: 5px 0; font-size: 15px; line-height: 1.35 } .diary time { color: var(--soft); font-variant-numeric: tabular-nums }
+.diary .day { display: block; font: 700 17px Hand, Cabin, sans-serif; color: var(--pen); border-top: 1px solid var(--rule); padding-top: 9px; margin-top: 4px } .diary .scrap span { font-style: italic } .diary .dead span { font-weight: 700; color: var(--pen) }
+.saves { display: grid; gap: 8px; padding: 16px 0 6px }
 
 .keys { padding-bottom: 6px }
 .keys button { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 7px 4px; border-bottom: 1px solid var(--rule); line-height: 1.25 }
 .keys b, .results b { display: block }
 .keys small, .results small { font-size: 14px; color: var(--soft) }
-.keys [aria-pressed="true"] { background: #f4e3b5; box-shadow: -16px 0 #f4e3b5, 16px 0 #f4e3b5 }
+.keys [aria-pressed="true"] { background: #f0c55a; box-shadow: -16px 0 #f0c55a, 16px 0 #f0c55a }
+.keys .wash { flex: none; width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(#b01c12, #b01c1230) }
 .prose p { padding: 10px 0 0; max-width: 62ch }
 .prose a { color: #255f80 }
 
@@ -102,10 +151,16 @@ body.open .hint, body.open .base { display: none }
 .note h1 { font-size: 34px; color: var(--pen); padding-bottom: 10px; margin-bottom: 12px; border-bottom: 2px solid var(--pen) }
 .note p { margin-bottom: 10px; font-size: 17px }
 .note .go { margin-top: 9px }
+.note .sub { color: var(--soft); font-size: 15px; margin: -6px 0 8px }
+.low { background: none } .low .note { rotate: none; box-shadow: 0 4px 20px #22292d80 }
+.low h1 { font-size: 25px; padding-bottom: 8px; margin-bottom: 10px }
+.asking .low { align-items: end; padding: 10px 10px calc(var(--b) + 10px) } .asking .low .note { max-width: 460px; padding: 15px 16px 16px }
+.opt { display: block; width: 100%; min-height: 50px; padding: 8px 13px; margin-top: 8px; border: 1.5px solid var(--ink); border-radius: 3px; line-height: 1.25 } .opt:active { background: #f0c55a } .opt b { display: block; font-size: 17px } .opt small { font-size: 14.500px; color: var(--soft) }
+.crew { margin-bottom: 12px } .crew li { padding: 8px 0; border-bottom: 1px solid var(--rule); line-height: 1.3 } .crew b { font-size: 18px } .crew span, .crew small { display: block; font-size: 15px } .crew small { color: var(--soft) }
 
 /* Sideways or on something bigger, the card stands at the left instead */
 @media (min-width: 760px), (orientation: landscape) {
-  .sheet { right: auto; top: 0; width: calc(360px + var(--l)); max-height: none; border-top: 0; border-right: 1.5px solid var(--ink); padding-top: var(--t); padding-right: 16px; box-shadow: 4px 0 14px #22292d33 }
+  .sheet, .sheet.tall { right: auto; top: 0; width: calc(360px + var(--l)); max-height: none; border-top: 0; border-right: 1.5px solid var(--ink); padding-top: var(--t); padding-right: 16px; box-shadow: 4px 0 14px #22292d33 }
   body.open .top { left: calc(var(--l) + 370px) }
   body.open .maplibregl-ctrl-bottom-left { left: calc(var(--l) + 360px) }
 }
@@ -113,3 +168,64 @@ body.open .hint, body.open .base { display: none }
   .sheet { animation: up .22s cubic-bezier(.2, .8, .3, 1) }
   @keyframes up { from { translate: 0 24px; opacity: 0 } }
 }
+
+/* ---- The look: torn paper, card, tape and ink ---- */
+.sheet, .note, .full, .field, .tab, .hint { background-color: var(--card) }
+.sheet, .note, .full { background-image: url(art/paper.webp); background-size: 420px }
+.field, .tab, .hint, .go, .opt, .chip { border: 2.5px solid var(--ink); border-radius: 9px 4px 10px 5px / 5px 10px 4px 9px }
+.field, .tab { box-shadow: 2px 3px 0 #191f2499 }
+.field { color: var(--ink) }
+.tab.dark, .go { background: var(--ink); color: var(--card) } .tab[aria-pressed="true"], .clock [aria-pressed="true"] { background: var(--mark) }
+.go { font-size: 18px; min-height: 52px; box-shadow: 0 3px 0 #191f2455 } .go.plain, .go.pale { background: var(--card); color: var(--ink) } .go.red { background: var(--pen) }
+.chip { background: #fbf5e4 } .chip[aria-pressed="true"] { background: var(--mark); border-color: var(--ink) } .chip { border-color: #a08c5e; border-width: 2px }
+.hint { background: var(--mark); font-weight: 700; rotate: -.7deg; line-height: 1.25 }
+
+/* Cards tear along the top */
+.sheet { border-top: 0; box-shadow: none; filter: drop-shadow(0 -3px 5px #191f2455) }
+.sheet::before { content: ""; position: absolute; left: 0; right: 0; top: -11px; height: 12px; background: url(art/paper.webp) 0 0 / 420px; --torn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='390' height='12' preserveAspectRatio='none' viewBox='0 0 390 12'%3E%3Cpath d='M0 12V7l9-3 13 4 11-5 17 3 8-4 15 5 12-2 10 4 16-6 14 4 9-2 17 5 11-6 15 3 13 3 8-5 18 2 10 4 14-5 12 2 16 4 9-6 15 3 13 2 11-4 14 4 10-5 17 5 12-3 9 4 16-4 12 1V12z'/%3E%3C/svg%3E"); -webkit-mask: var(--torn) 0 0 / 390px 12px repeat-x; mask: var(--torn) 0 0 / 390px 12px repeat-x }
+.sheet header { border-bottom: 3px solid var(--pen) }
+.sheet header.pic { height: 132px; margin: 0 calc((var(--r) + 16px) * -1) 0 calc((var(--l) + 16px) * -1); padding: 0; background-size: cover; background-position: 50% 62%; border-bottom: 4px solid var(--ink) }
+.tall header.pic { height: 118px }
+.plate { position: absolute; left: 12px; bottom: -13px; max-width: calc(100% - 78px); padding: 5px 13px 5px; background: #fbf7ea; border: 3px solid var(--ink); border-radius: 5px; box-shadow: inset 0 0 0 2px #fbf7ea, inset 0 0 0 3px #191f2466, 2px 3px 0 #191f2480; rotate: -1deg }
+.plate h2 { font: 700 20px/1.08 "Cabin Condensed", Cabin, sans-serif; text-transform: uppercase; letter-spacing: .02em; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden }
+.plate small { display: block; font: 700 12px/1.25 "Cabin Condensed", Cabin, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--pen) }
+.pic .x { top: 8px; right: 10px; width: 44px; height: 44px; border-radius: 50%; background: var(--card); border: 2.5px solid var(--ink) } .pic .x::before, .pic .x::after { left: 10px; right: 10px; top: 18px; height: 3px }
+.pic + .body { margin-top: 15px } .pic + .body .sub { margin: 3px 0 6px }
+.verdict { font-size: 18px } .boxes i { border-width: 2px; border-radius: 2px 1px 3px 1px } .marks .boxes i.on { background: var(--pen) } #card .marks .boxes i.on, #home .marks .boxes i.on { background: var(--ink) } #card .marks .danger .boxes i.on { background: var(--pen) } .sum .boxes i.on { background: var(--pen) }
+.ref { color: #2f5a68 }
+.ic { border: 2px solid var(--ink) } .near .ic { width: 30px; height: 30px }
+.thing { width: 34px; height: 34px; flex: none; display: block } .goods li { grid-template-columns: 38px 1fr } .goods .thing { grid-row: 1 / 3 } .goods b { font-size: 17px }
+.wants .thing { width: 28px; height: 28px } .wants .chip { padding: 3px 4px } .wants { grid-template-columns: auto repeat(6, minmax(0, 1fr)); gap: 5px }
+
+/* Dock: a strip of cardboard, and a watch */
+.dock { background: url(art/card.webp) 0 0 / 300px; border-top: 3px solid var(--ink); box-shadow: 0 -4px 9px #191f2455 }
+.dock .tab { box-shadow: 1px 2px 0 #191f2499; min-height: 48px } .clock { gap: 7px } .clock .tab.dark { padding: 0 13px }
+.watch { flex: 1; min-width: 0; max-width: 150px; margin-right: auto; padding: 5px 9px 4px; background: #a3ad86; border: 4px solid var(--ink); border-radius: 9px; box-shadow: inset 0 2px 5px #191f2488; color: #1d2a1e }
+.watch span { display: flex; justify-content: space-between; align-items: center; font: 700 12px/1 "Cabin Condensed", Cabin, sans-serif; letter-spacing: .08em; margin-top: 3px; height: 12px }
+.clock .watch svg { width: 18px; height: 13px; stroke-width: 2.4 } .clock .watch .lcd { width: 100%; height: 25px; fill: #1d2a1e; stroke: none; display: block; max-width: 84px } .lcd .off { opacity: .08 }
+.stock { padding-top: 6px } .stock li { gap: 2px } .stock .thing { width: 31px; height: 31px } .stock b { font: 700 20px/1 "Cabin Condensed", Cabin, sans-serif; color: var(--ink) }
+.stock .low { background: var(--pen); border-radius: 6px; box-shadow: 0 0 0 3px var(--pen) } .stock .low b { color: #fff; text-decoration: none }
+.playing .credit, .playing .maplibregl-ctrl-bottom-left { bottom: calc(var(--b) + 103px) } .playing .hint { bottom: calc(var(--b) + 140px) }
+
+/* Faces */
+.face { display: block; width: 56px; height: 56px; border: 2.5px solid var(--ink); border-radius: 4px } .face.lost { filter: grayscale(1) contrast(.85) }
+.walker { width: auto; min-width: 48px; height: 52px; z-index: 2 } .walker span { display: flex; min-width: 0; height: auto; padding: 0; border: 0; background: none; box-shadow: none; filter: drop-shadow(0 3px 2px #191f2470) }
+.walker .face { width: 38px; height: 38px; border-radius: 50%; border: 3px solid var(--pen); background: var(--card) } .walker .face + .face { margin-left: -13px }
+.crew li { display: grid; grid-template-columns: 70px 1fr; column-gap: 12px; align-content: center; border-color: var(--rule) } .crew li > * { grid-column: 2 } .crew .face { grid-column: 1; grid-row: 1 / 5; width: 70px; height: 70px } .crew li:nth-child(odd) .face { rotate: -2deg } .crew li:nth-child(even) .face { rotate: 1.5deg } .crew b { line-height: 1.1; align-self: end }
+.folk li { grid-template-columns: 62px 1fr auto; column-gap: 11px; border-bottom-width: 2px } .folk li > * { grid-column: 2 / -1 } .folk li > .face { grid-column: 1; grid-row: 1 / 4; width: 62px; height: 62px } .folk li > b { grid-column: 2 } .folk li > span { grid-column: 3 } .folk .chips { grid-column: 1 / -1 } .folk .chip { flex: 1 1 auto; padding: 6px 4px; text-align: center; min-width: 0 } .gone .face { width: 44px !important; height: 44px !important }
+.hp { height: 9px; border-width: 2px; background: #fbf5e4 } .hp i { background: #66773f }
+.chip .face { width: 40px; height: 40px; float: left; margin: -1px 9px -1px -5px; border-width: 2px } .first .chip { min-height: 52px }
+
+/* Trouble: a picture, then what to do about it */
+.note { border: 3px solid var(--ink); border-radius: 5px; rotate: none; box-shadow: 0 6px 0 #191f2455, 0 10px 30px #191f2488 }
+.note.scene { padding-top: 0 !important; overflow: hidden } .shot { position: relative; height: 158px; margin: 0 -20px 14px; background-size: cover; background-position: 50% 60%; border-bottom: 4px solid var(--ink) } .asking .shot, .low .scene .shot { margin: 0 -16px 12px }
+.low .scene { padding: 0 16px 16px } .faces { position: absolute; right: 10px; bottom: -20px; display: flex } .faces .face { width: 54px; height: 54px; box-shadow: 0 2px 3px #191f2466 } .faces .face:nth-child(odd) { rotate: -4deg } .faces .face:nth-child(even) { rotate: 3deg; margin-left: -4px }
+.scene h1 { border: 0; padding: 0 118px 0 0; margin: 0 0 6px } .scene .sub { margin: 0 0 6px } .scene p { line-height: 1.32 }
+.opt { display: grid; grid-template-columns: 1fr auto; column-gap: 10px; align-items: center; background: #fbf5e4 } .opt b, .opt small { grid-column: 1 }
+.risk { grid-column: 2; grid-row: 1 / 3; display: grid; justify-items: center; font: 700 15px/1.1 Cabin, sans-serif; color: var(--ink); min-width: 48px } .risk svg { width: 34px; height: 21px; fill: #e8c9a0; stroke: var(--ink); stroke-width: 2 } .risk .r { stroke: var(--pen); stroke-width: 2.600 } .risk.high { color: var(--pen) }
+
+/* The poster */
+.poster { position: absolute; inset: 0; z-index: 6; background: #191f24 url(art/title.webp) 50% 0 / 100% auto no-repeat; display: grid; align-items: end; justify-items: center; overflow-y: auto }
+.poster > div { width: 100%; max-width: 460px; padding: 0 18px calc(var(--b) + 20px); display: grid; grid-template-columns: 1fr 1fr; gap: 12px } .poster .red { grid-column: 1 / -1 } .poster h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) } .poster .go { margin: 0; padding: 0 8px; border-color: #191f24; box-shadow: 0 0 0 2.5px var(--card), 0 5px 8px #000a }
+@media (min-aspect-ratio: 5/4) { .poster { background-size: auto 142%; background-position: 0 0; justify-items: end; align-items: center } .poster > div { width: calc(100% - 82vh); padding: 0 24px; margin-right: var(--r) } }
+@media (min-width: 760px), (orientation: landscape) { .sheet::before { display: none } .sheet { filter: none; box-shadow: 4px 0 14px #191f2444; border-right: 3px solid var(--ink) } .dock { left: auto; right: 0; width: min(420px, 100%); border-left: 3px solid var(--ink); border-top-left-radius: 8px } }

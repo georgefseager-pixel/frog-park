@@ -1,11 +1,12 @@
 // Fetching map files. They're stored compressed, and mobile signal drops, so each gets three goes.
 const wait = ms => new Promise(r => setTimeout(r, ms));
-export const MAP = new URL('../map/1/', import.meta.url).href;
+export const MAP = new URL('../map/', import.meta.url).href;
+const place = p => p.startsWith('streets-') ? p : '1/' + p;          // tiles and lists sit in map/1, streets beside it
 
 export async function get(path, signal) {
   for (let go = 0; ; go++) {
     try {
-      const r = await fetch(MAP + path, { signal });
+      const r = await fetch(MAP + place(path), { signal });
       if (r.status === 404) return null;
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const raw = new Uint8Array(await r.arrayBuffer());

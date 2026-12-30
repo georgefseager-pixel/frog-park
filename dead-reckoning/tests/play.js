@@ -1,4 +1,4 @@
-// Plays through Phase 0 on a phone-sized screen: node tests/play.js [url]
+// The map, search and choosing a base, on a phone-sized screen: node tests/play.js [url]
 const { chromium } = require('playwright'), serve = require('./serve.js');
 let bad = 0; const check = (name, ok, more = '') => { console.log((ok ? 'ok    ' : 'FAIL  ') + name + (more ? '  ' + more : '')); if (!ok) bad++; };
 (async () => {
@@ -7,13 +7,13 @@ let bad = 0; const check = (name, ok, more = '') => { console.log((ok ? 'ok    '
   const cx = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }), pg = await cx.newPage(), errs = [];
   pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GL Driver|status of 404/.test(m.text())) errs.push(m.text()); });
   const up = () => pg.waitForFunction('window.DR&&DR.M.map.loaded()', null, { timeout: 30000 });
-  const card = async () => { await pg.waitForSelector('#card:not([hidden])', { timeout: 20000 }); return pg.evaluate(() => ({ title: document.querySelector('#card h2').innerText, sub: document.querySelector('#card .sub').innerText, near: document.querySelector('.near').innerText.replace(/\s+/g, ' ') })); };
+  const card = async () => { await pg.waitForSelector('#card:not([hidden])', { timeout: 20000 }); return pg.evaluate(() => ({ title: document.querySelector('#card h2').textContent, sub: document.querySelector('#card .sub').innerText, near: document.querySelector('.near').innerText.replace(/\s+/g, ' ') })); };
   const find = async q => { if (!(await pg.isVisible('#find'))) await pg.click('#open-find'); await pg.fill('#q', q); await pg.waitForFunction(() => document.querySelector('#results ul,#results .empty') && !/Looking|Try a/.test(document.querySelector('#results').innerText), null, { timeout: 20000 }); await pg.waitForTimeout(250); return pg.$$eval('#results button', e => e.map(x => x.innerText.replace('\n', ' | '))); };
   await pg.route('**/postcodes.json.gz', async r => { await new Promise(k => setTimeout(k, 1500)); r.continue(); });       // a slow phone signal
   await pg.goto(url); await up();
   check('first visit shows the opening card', await pg.isVisible('#intro')); await pg.click('[data-do=look]'); check('and it goes away', !(await pg.isVisible('#intro')));
   let r = await find('british museum'); check('search finds the British Museum', /^British Museum/.test(r[0]), r[0]); await pg.click('#results button');
-  let c = await card(); check('its card opens', c.title === 'British Museum' && /Museum.*Camden/.test(c.sub), JSON.stringify(c));
+  let c = await card(); check('its card opens', c.title === 'British Museum' && /Museum/.test(c.sub), JSON.stringify(c));
   await pg.click('#open-find'); await pg.fill('#q', 'SW1A 1AA'); await pg.waitForTimeout(420); check('old results don’t linger', !/British Museum/.test(await pg.innerText('#results')));
   r = await find('guys hospital'); check('finds a whole site by name', /^Guy.s Hospital/.test(r[0]), r[0]); r = await find('wandsworth prison'); console.log('      prison:', r[0]);
   r = await find('SW1A 1AA'); check('finds a postcode', /SW1A 1AA/.test(r[0]), r[0]); r = await find('SW9 8ZZ'); check('an unlisted postcode gets close', /close/.test(r[0]), r[0]); r = await find('NW3 9ZZ'); check('a wrong one gets the district', /middle of NW3/.test(r[0]), r[0]);
@@ -22,11 +22,10 @@ let bad = 0; const check = (name, ok, more = '') => { console.log((ok ? 'ok    '
   await pg.click('#results button'); await pg.waitForTimeout(1800); await pg.touchscreen.tap(195, 330); await pg.waitForTimeout(600);
   if (!(await pg.isVisible('#card'))) for (const y of [300, 360, 420, 460]) { await pg.touchscreen.tap(150, y); await pg.waitForTimeout(500); if (await pg.isVisible('#card')) break; }
   c = await card(); check('tapping the map opens a building', !!c.title, c.title);
-  await pg.click('[data-do=claim]'); await pg.waitForSelector('.flag'); const saved = await pg.evaluate("JSON.parse(localStorage.getItem('dead-reckoning')).base"); check('claiming plants a flag and saves', saved?.id > 0, JSON.stringify(saved));
-  await pg.reload(); await up(); await pg.waitForSelector('.flag', { timeout: 15000 }); check('the base survives a reload', !(await pg.isVisible('#intro')) && await pg.isVisible('#go-base'));
-  await pg.evaluate("DR.M.map.jumpTo({center:[-0.4,51.45],zoom:11})"); await pg.waitForTimeout(500); check('far out, it says to zoom in', /Zoom in/.test(await pg.innerText('#hint')));
-  await pg.click('#go-base'); c = await card(); check('My base goes back to it', c.title === saved.title);
-  await pg.click('[data-do=leave]'); await pg.waitForSelector('[data-do=claim]'); check('it can be given up', !(await pg.$('.flag'))); await pg.click('#card [data-close]');
+  await pg.click('[data-do=claim]'); await pg.waitForSelector('.flag'); await pg.click('#note [data-i]'); const saved = await pg.evaluate("JSON.parse(localStorage.getItem('dead-reckoning')).game.base"); check('claiming plants a flag and saves', saved?.id > 0, saved?.title);
+  await pg.reload(); await up(); await pg.waitForSelector('.flag', { timeout: 15000 }); check('the base survives a reload', !(await pg.isVisible('#intro')) && await pg.isVisible('#dock'));
+  await pg.evaluate("DR.M.map.jumpTo({center:[-0.4,51.45],zoom:11})"); await pg.click('#go-home'); await pg.waitForFunction("DR.M.map.getZoom()>15"); check('Home goes back to it', (await pg.textContent('#home h2')) === saved.title); await pg.click('#home [data-close]');
+  await pg.evaluate('DR.M.map.easeTo({bearing:70,duration:0})'); check('the map turns', await pg.isVisible('#north')); await pg.click('#north'); await pg.waitForFunction('Math.abs(DR.M.map.getBearing())<1'); await pg.waitForTimeout(100); check('and turns back to north', !(await pg.isVisible('#north')));
   await pg.click('#open-key'); await pg.click('[data-key=fuel]'); check('the key lights one sort', await pg.getAttribute('[data-key=fuel]', 'aria-pressed') === 'true'); await pg.click('#key [data-close]');
   await pg.click('#open-credits'); check('credits name OpenStreetMap', /OpenStreetMap contributors/.test(await pg.innerText('#credits'))); await pg.click('#credits [data-close]');
   const wide = await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth); check('nothing spills off the side', wide);

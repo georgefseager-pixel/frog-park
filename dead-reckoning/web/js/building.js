@@ -33,7 +33,7 @@ export function read(id, p) {
 
   const b = {
     id, x, y, kind, what: p.t, name: p.n || '', also: p.m || '', street: p.d || '', borough: BOROUGHS[p.b] || '', ref,
-    guess: p.q >= 3 && p.q !== 4, near, sleeps, floors: p.f, area: p.a,
+    near, sleeps, floors: p.f, area: p.a, mask: p.w || 0, strength: p.s, cover,
     ratings: [
       { id: 'room', label: 'Room', score: room, note: sleeps > 500 ? 'Sleeps hundreds' : `Sleeps about ${about(sleeps)}` + (p.f > 1 ? `, over ${p.f} floors` : ', all on one floor') },
       { id: 'strength', label: 'Strength', score: p.s, note: ['A stiff breeze would do it', 'Ordinary doors and windows', 'Solid enough, with work', 'Thick walls, few ways in', 'Built to keep people out'][p.s - 1] },
@@ -66,3 +66,6 @@ function verdict(b) {
   if (room >= 5) return 'Room for everyone. Doors for everyone, too.';
   return 'It’s a roof.';
 }
+
+// The little of a building that the game needs to keep
+export const site = b => ({ id: b.id, x: b.x, y: b.y, kind: b.kind, what: b.what, title: b.title, area: b.area, floors: b.floors, mask: b.mask, strength: b.strength, cover: b.cover });

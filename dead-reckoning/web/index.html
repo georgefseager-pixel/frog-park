@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#e8e4d6">
+<meta name="theme-color" content="#eadcb8">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dead Reckoning">
@@ -24,7 +24,10 @@
   <button id="open-key" class="tab" aria-expanded="false">Key</button>
 </div>
 <p id="hint" class="hint" hidden></p>
-<button id="go-base" class="tab base" hidden>My base</button>
+<button id="north" class="tab north" aria-label="Turn north up" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="n" d="M12 2l5 10H7z"/><path class="s" d="M12 22l5-10H7z"/></svg></button>
+<div id="night" aria-hidden="true"></div>
+<div id="dock" class="dock" hidden></div>
+<div id="picking" class="picking" hidden><button class="tab dark" data-do="plan">Done</button><button class="tab" data-do="cancel">Cancel the run</button></div>
 <button id="open-credits" class="credit">© OpenStreetMap, Overture</button>
 
 <section id="card" class="sheet" aria-label="Building" hidden></section>
@@ -38,18 +41,20 @@
 </section>
 
 <section id="key" class="sheet" aria-label="Key" hidden></section>
+<section id="home" class="sheet tall" aria-label="Home" hidden></section>
+<section id="plan" class="sheet tall" aria-label="Plan a run" hidden></section>
 <section id="credits" class="sheet" aria-label="Credits" hidden></section>
 
-<section id="intro" class="intro" aria-labelledby="intro-t" hidden>
-  <div class="note">
+<section id="intro" class="poster" aria-labelledby="intro-t" hidden>
+  <div>
     <h1 id="intro-t">Dead Reckoning</h1>
-    <p>London has fallen. Somewhere on this map is the building you’re going to hold.</p>
-    <p>Every one of them is real. Find yours and tap it.</p>
-    <button class="go" data-do="find">Search for a place</button>
-    <button class="go plain" data-do="random">Pick one for me</button>
-    <button class="go plain" data-do="look">Look around first</button>
+    <button class="go red" data-do="find">Search for a place</button>
+    <button class="go pale" data-do="random">Pick one for me</button>
+    <button class="go pale" data-do="look">Look around</button>
   </div>
 </section>
+
+<section id="note" class="intro low" role="dialog" aria-live="polite" hidden></section>
 
 <div id="fail" class="intro" role="alert" hidden><div class="note"><h1>The map won’t open</h1><p id="fail-why"></p><button class="go" onclick="location.reload()">Try again</button></div></div>
 <script>
