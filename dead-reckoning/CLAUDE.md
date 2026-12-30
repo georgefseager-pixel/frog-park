@@ -15,7 +15,7 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 - `web/`: the game, plain JavaScript with no build step. What's here is what gets published.
 - `web/js/game/`: the rules (`sim.js`, `stock.js`, `people.js`, `trouble.js`, `hold.js`, `dead.js`) and `raid.js`, `errand.js`, `matter.js` know nothing about the screen, so games can be played without a browser. `ui.js`, `inside.js`, `rooms.js` and `house.js` draw the interface; `face.js` draws people and `mob.js` the dead.
 - `web/js/game/raid.js`: what happens inside a building, turn by turn, which the player plays by hand. `web/js/plan.js` turns a real building's outline into rooms and doors; `rooms.js` furnishes them; `inside.js` is the screen for it.
-- `web/js/game/matter.js`: picks the one thing worth doing now, and who says so. `voices.js`: people's lines. `errand.js`: somebody's relative at a real address nearby. `house.js`: the cutaway of home, with people in its rooms.
+- `web/js/game/matter.js`: picks the one thing worth doing now, and who says so. `voices.js`: people's lines. `errand.js`: somebody's relative at a real address nearby. `house.js`: the cutaway of home, with people at work in its rooms and time passing. `folk.js`: people from head to foot, one drawing per pose; the movement is in `style.css`.
 - `web/js/game/hold.js`: barricades, the ring, buildings you've taken. `web/js/game/dead.js`: the groups walking the streets. `web/js/ground.js`: works out the cheapest ring round whatever you want inside (a minimum cut on the street network).
 - `web/js/tiles.js`: reads buildings from the map tiles without drawing them. `web/js/sound.js`: every sound, made in code.
 - `web/js/streets.js`: finds routes along the real streets. `web/js/crowd.js`: how busy each area was, which sets the danger.
@@ -23,6 +23,7 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 - `web/map/`: the built map (75 MB): `1/` and `streets-1/`. Not kept on this branch: `tools/get-map.sh` copies it back from `gh-pages`.
 - `web/art/`: pictures, printed from `tools/art/` with `node tools/art/print.js [names]` (about 2 seconds). Edit the drawing, not the picture.
 - `tools/`: builds the map from OpenStreetMap and Overture. See `tools/README.md`. Not needed for ordinary game work.
+- `tests/house.js`: time passing in the house, moving people, fitting out a room, no pictures redrawn, nobody repeating themselves.
 - `tests/play.js`: map, search, choosing a base, turning the map. `tests/game.js`: a whole game, from first run to losing. `tests/hold.js`: barricades, the ring, taking buildings, sieges, sound, and a save from the last version. `tests/raid.js`: deaths, losing a whole team, and finding someone alive, inside a building. `tests/pinch.js`: zooming with two fingers on every part of the screen. `tests/steps.js` taps where a finger could really land, and fails if something's in the way. `tests/offline.js`: opening with no signal. All use a phone-sized screen; give any of them a web address to test the live one.
 - `tests/balance.mjs [place] [games] [person|slow|idle|careful|greedy] [open]`: plays many games without a screen and says how long people last. `open` never builds a barricade: people should last longer with them than without. `auto` leaves people to search on their own. Run it after changing any number in the rules. `tests/raider.mjs [place] [raids]` plays only the insides of buildings.
 
@@ -38,6 +39,8 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 - George plays on an iPhone in Safari, about 390 by 663 with the browser's bars showing. Playwright here is Chromium only, so iPhone quirks have to be reasoned about.
 - `web/js/pinch.js` keeps two fingers zooming the game and never the page. Give every new scrolling panel nothing special: the `* { touch-action }` rule covers it. Don't use `touch-action: manipulation` or `auto` on containers.
 - Class names are shared across the whole page. `.full` once turned the bags into a blank screen, so check `style.css` before naming a new one.
+- The clock runs while the house is open, and it redraws about three times a second through `patch()`. Give every part of it a `data-key`, or parts get shuffled and the pictures flicker black on a phone. `data-still` marks a part `patch()` must leave alone.
+- Anything that takes time must show how far along it is and be done a bit at a time (`chores()` and `fit()`), never all at once on the hour.
 - Don't rebuild a button unless it's changed. If it's replaced between a finger going down and coming up, an iPhone drops the tap.
 - A card with one button closes wherever you tap. Taps in its first third of a second are ignored.
 - While the raid screen is busy it ignores every tap except picking things up, which queue. Anything that waits for the player in the middle of a turn must clear `busy` first, or the game freezes.

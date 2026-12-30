@@ -81,7 +81,7 @@ Free to use. The game must credit "© OpenStreetMap contributors" and Overture's
 
 ### The clock
 
-The game runs on a clock you can pause, with normal and fast speeds. A day lasts about 8 minutes at normal speed. It pauses itself whenever you have a decision to make. Nothing happens while the app is closed, and there are no real-world waiting timers.
+The game runs on a clock you can pause, with normal and fast speeds. A day lasts about 8 minutes at normal speed. It pauses itself whenever you have a decision to make, but keeps going while you look round the house. Nothing happens while the app is closed, and there are no real-world waiting timers.
 
 - **Morning:** see what the night cost you and set everyone's jobs.
 - **Day:** send out runs, build, clear, claim ground.
@@ -162,11 +162,13 @@ Survivors are named individuals with a former job, one main skill, two traits, a
 
 You find people out on runs, and where you find them fits who they were: a nurse near a hospital, a mechanic near a garage. Every new arrival is a pair of hands and another mouth.
 
+Home is a house with the front off. You see everyone from head to foot, doing whatever job they're on: hammering, stirring, pacing the roof, asleep. The sky outside is the time of day, water and meals show as they come and go, and work fills up while you watch. Tap somebody and then a room, or a room and then somebody, or drag them.
+
 ### Expanding and reinforcing
 
 - **Claim** a building next to one you hold: clear it, then keep it staffed.
 - **Reinforce** it: boarded windows, barred doors, a watch post. Taller buildings see further.
-- **Give it a job:** beds, kitchen, infirmary, workshop, water store, armoury, farm.
+- **Fit it out:** pantry, rain butts, bunk room, sick bay, workshop, watch post, gun room. Each says what it will do for you before you choose. It takes one person about four hours, and the new room appears bit by bit. Your base has a spare room to start with, and every building you take adds another to the house.
 - **Close streets:** when your barricades, buildings and natural barriers form a full loop, everything inside becomes a **safe zone** where the dead no longer wander in.
 
 Closing streets is the signature mechanic, and was the riskiest to get right, because real streets are messy. So the game always knows which few barricades would shut your own street, and shows them as gaps to fill. Build them one at a time, all at once, or put one on any street you like. Rivers, railways and long walls count for free, so a good spot needs far fewer.

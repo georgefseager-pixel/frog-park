@@ -71,10 +71,10 @@ const weeds = (y, seed, c = P.moss, count = 20, W = 800) => { const R = rng(seed
 const horde = (x0, x1, y, h, c, count, seed, o = {}) => { const R = rng(seed); let s = ''; for (let i = 0; i < count; i++) s += at(x0 + (x1 - x0) * (i + .5 + (R() - .5) * .7) / count, y + R() * 8, h / 100 * (.88 + R() * .24), dead({ c, seed: seed * 31 + i, ...o }), 0, o.face || (R() < .5 ? 1 : -1)); return s; };
 
 // Colour sits slightly off the line work, everything's edges are a bit chewed, and the ink didn't quite take
-const sheet = (W, H, body, seed = 1) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs>${FONTS}
+const sheet = (W, H, body, seed = 1, cut = [], over = false) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs>${FONTS}
   <filter id="rough" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="${seed}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5.500" xChannelSelector="R" yChannelSelector="G"/></filter>
   <filter id="wear" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="${seed + 4}"/><feColorMatrix values="0 0 0 0 .97  0 0 0 0 .93  0 0 0 0 .84  0 0 0 9 -5.900"/></filter>
-  <filter id="blot" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".016" numOctaves="3" seed="${seed + 9}"/><feColorMatrix values="0 0 0 0 .1  0 0 0 0 .12  0 0 0 0 .14  0 0 0 3 -1.650"/></filter></defs>
-  <g filter="url(#rough)">${body}</g><rect width="${W}" height="${H}" filter="url(#blot)" opacity=".2"/><rect width="${W}" height="${H}" filter="url(#wear)" opacity=".42"/></svg>`;
+  <filter id="blot" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".016" numOctaves="3" seed="${seed + 9}"/><feColorMatrix values="0 0 0 0 .1  0 0 0 0 .12  0 0 0 0 .14  0 0 0 3 -1.650"/></filter><mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#fff"/><g filter="url(#rough)">${cut.map(([x, y, w, h]) => rect(x, y, w, h, '#000')).join('')}</g></mask></defs>
+  <g${cut.length ? ' mask="url(#cut)"' : ''}><g filter="url(#rough)">${body}</g>${over ? '' : `<rect width="${W}" height="${H}" filter="url(#blot)" opacity=".2"/><rect width="${W}" height="${H}" filter="url(#wear)" opacity=".42"/>`}</g></svg>`;
 let FONTS = ''; const fonts = f => { FONTS = f; };
 module.exports = { P, rng, n, rect, poly, path, circ, line, at, text, hand, dead, alive, win, smashed, boarded, skyline, terrace, lamp, car, bus, tins, blood, birds, weeds, horde, sheet, fonts };

@@ -29,24 +29,24 @@ const STYLE = {                                                       // [behind
   turban: (h, c) => ['', s('M22 36Q16 6 50 5Q84 6 78 36Q64 24 50 24Q36 24 22 36z', c) + s('M26 26Q44 8 72 14M34 26Q52 12 76 22', 'none', 2.4)]
 };
 
-export function face(p) {
+export const face = p => { const h = head(p); return `<svg class="face${p.dead ? ' lost' : ''}" viewBox="0 0 100 100" aria-hidden="true">${h.back + h.behind + h.chest + h.front}</svg>`; };
+export function head(p, shut) {
   const f = seed(p), any = a => a[Math.floor(f() * a.length)], [fam, him] = whose(p.name), [skins, fair, hers, his] = SUITS[fam];
   const [skin, shade] = SKIN[any(skins)]; f(); const old = older(p), beardy = him === 1, hair = old ? HAIR[5 + (f() < .4)] : HAIR[Math.floor(f() * fair)], top = any(TOP[p.skill]), wear = any(['#c4281c', '#33608c', '#66773f', '#dfa23b', '#48606f']);
   let style = any(beardy ? old ? [...his, 'grey', 'grey', 'bald'] : his : old ? hers.filter(x => x !== 'crop' && x !== 'beanie') : hers); if (style === 'turban' && p.name !== 'Raj') style = 'crop'; const [behind, front] = STYLE[style](hair, wear);
   const bad = p.dead ? 3 : p.hp < 35 ? 2 : p.hp < 65 || p.wound ? 1 : 0, tired = p.tired > 65, w = any([0, 0, 1.5, -1.5]), beard = beardy && f() < .5, stubble = beardy && !beard && f() < .4, specs = f() < .24, brow = p.skill === 'fight' ? 2 : 0;
-  let o = `<rect width="100" height="100" fill="${BACK[p.skill]}"/>` + behind;
-  o += s('M6 106Q8 82 34 77L50 84L66 77Q92 82 94 106z', top) + s(`M41 60V76Q50 86 59 76V60z`, shade);
+  const back = `<rect width="100" height="100" fill="${BACK[p.skill]}"/>`; let o = s('M6 106Q8 82 34 77L50 84L66 77Q92 82 94 106z', top) + s(`M41 60V76Q50 86 59 76V60z`, shade);
   o += p.skill === 'build' ? s('M24 80L30 104M76 80L70 104', 'none', 6, '#f8f1de') : p.skill === 'heal' ? s('M38 77L50 94L62 77', 'none') : p.skill === 'fight' ? s('M36 76Q50 90 64 76', 'none') : s('M38 77L46 90L50 84L54 90L62 77', wear);
-  o += `<g stroke="${INK}" stroke-width="3.200"><circle cx="${26 - w}" cy="47" r="5" fill="${skin}"/><circle cx="${74 + w}" cy="47" r="5" fill="${skin}"/></g>` + s(`M${28 - w} 40Q28 17 50 17Q72 17 ${72 + w} 40Q${73 + w} 58 62 68Q50 76 38 68Q${27 - w} 58 ${28 - w} 40z`, skin);
+  const chest = o; o = `<g stroke="${INK}" stroke-width="3.200"><circle cx="${26 - w}" cy="47" r="5" fill="${skin}"/><circle cx="${74 + w}" cy="47" r="5" fill="${skin}"/></g>` + s(`M${28 - w} 40Q28 17 50 17Q72 17 ${72 + w} 40Q${73 + w} 58 62 68Q50 76 38 68Q${27 - w} 58 ${28 - w} 40z`, skin);
   o += `<path d="M54 19Q72 20 ${71 + w} 41Q${71 + w} 57 61 66Q55 70 50 71Q62 46 54 19z" fill="${shade}" opacity=".55"/>`;
   if (beard) o += s('M29 48Q31 58 38 57Q50 51 62 57Q69 58 71 48Q74 66 62 74Q50 82 38 74Q26 66 29 48z', hair, 3) + s('M43 62Q50 65 57 62', 'none', 3, skin); else if (stubble) o += `<path d="M31 56Q38 60 50 56Q62 60 69 56Q66 70 50 73Q34 70 31 56z" fill="${hair}" opacity=".28"/>`;
   const e = 45; if (p.dead) o += s(`M37 ${e - 3}l6 6M43 ${e - 3}l-6 6M57 ${e - 3}l6 6M63 ${e - 3}l-6 6`, 'none', 3);
-  else o += `<circle cx="40" cy="${e}" r="2.800" fill="${INK}"/><circle cx="60" cy="${e}" r="2.800" fill="${INK}"/>` + (tired ? s(`M35 ${e - 2}Q40 ${e - 5} 45 ${e - 2}M55 ${e - 2}Q60 ${e - 5} 65 ${e - 2}`, 'none', 2.6) + s(`M36 ${e + 5}Q40 ${e + 7} 44 ${e + 5}M56 ${e + 5}Q60 ${e + 7} 64 ${e + 5}`, 'none', 1.8, shade) : '');
+  else if (shut) o += s(`M35 ${e}Q40 ${e + 4} 45 ${e}M55 ${e}Q60 ${e + 4} 65 ${e}`, 'none', 3); else o += `<circle cx="40" cy="${e}" r="2.800" fill="${INK}"/><circle cx="60" cy="${e}" r="2.800" fill="${INK}"/>` + (tired ? s(`M35 ${e - 2}Q40 ${e - 5} 45 ${e - 2}M55 ${e - 2}Q60 ${e - 5} 65 ${e - 2}`, 'none', 2.6) + s(`M36 ${e + 5}Q40 ${e + 7} 44 ${e + 5}M56 ${e + 5}Q60 ${e + 7} 64 ${e + 5}`, 'none', 1.8, shade) : '');
   o += s(bad ? `M34 ${e - 7}L45 ${e - 10}M55 ${e - 10}L66 ${e - 7}` : `M34 ${e - 9}L45 ${e - 9 + brow}M55 ${e - 9 + brow}L66 ${e - 9}`, 'none', 3, style === 'bald' ? INK : hair === HAIR[6] ? '#8d8d88' : hair) + s('M50 47L47 55H51', 'none', 2.4);
   if (!beard) o += s(bad > 1 ? 'M43 65Q50 60 57 65' : bad ? 'M43 63H56' : f() < .5 ? 'M42 61Q50 66 58 61' : 'M43 62H57', 'none', 3);
   o += front; if (specs) o += `<g fill="#f8f1de" fill-opacity=".25" stroke="${INK}" stroke-width="2.600"><circle cx="40" cy="${e}" r="7.500"/><circle cx="60" cy="${e}" r="7.500"/><path d="M47.500 ${e}H52.500"/></g>`;
   if (bad === 1) o += `<g transform="rotate(-24 62 56)">${s('M54 53h16v6H54z', '#e8c9a0', 2)}</g>`; if (bad > 1) o += s('M27 30Q50 22 73 30V39Q50 31 27 39z', '#f8f1de', 2.6) + '<path d="M58 28q7 1 6 7q-6 1-9-2z" fill="#c4281c"/>' + s('M64 37Q66 48 63 58', 'none', 2.6, '#c4281c');
-  return `<svg class="face${p.dead ? ' lost' : ''}" viewBox="0 0 100 100" aria-hidden="true">${o}</svg>`;
+  return { back, behind, chest, front: o, skin, shade, top };
 }
 
 // Which picture goes at the top of a building's card

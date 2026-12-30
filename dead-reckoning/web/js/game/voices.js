@@ -33,6 +33,17 @@ const LINES = {
   // somebody you find
   found: ['Don’t. Please. I’m not one of them. I’m {name}. I’m {job}.', 'Are you real? Say something. Say something normal.', 'Took you long enough. Is anyone else out there?', 'I’ve been in here nine days. I’ve talked to that mop.'],
   thanks: ['I can work. I’ll carry anything.', 'Does it have a door? A door that shuts?', 'I won’t be any trouble. I’ll be a bit of trouble.'],
+  // at home, to nobody in particular
+  atwatch: ['Nothing. Lovely, lovely nothing.', 'That one’s wearing my old school tie.', 'There’s a light on across the river. There. No. Gone.', 'I can see my flat from here. The roof of it.', 'Pigeon. Pigeon. Pigeon. Not a pigeon.', 'If that bus moves I’m resigning.'],
+  atrest: ['Five minutes. Then I’ll be useful.', 'Does anyone else miss adverts?', 'I had tickets for something this week.', 'This mug says World’s Best Dad. I’m keeping it.', 'Somebody’s got to rest. I’ve volunteered.', 'I keep checking my phone. It’s been dead for days.'],
+  atboil: ['It’s brown, but it’s hot and brown.', 'A watched pot. Go on, then.', 'I’m calling it soup.', 'That’s the frog out. Now it’s drinkable.', 'Give it another minute. And then another.'],
+  atboard: ['Mind your thumbs. I didn’t.', 'That’s not coming off. Unless it does.', 'I was in marketing.', 'Pass me the long one. The other long one.', 'If this holds I’m having it on my gravestone.'],
+  atfit: ['Who puts wallpaper on wallpaper?', 'It’ll look like something in a minute.', 'I’ve found forty takeaway menus and no screws.', 'Left a bit. No. My left.', 'This is going to be lovely. Lovely-ish.'],
+  atwall: ['Hold that end. That’s the wrong end.', 'Cars, sofas, somebody’s piano. It’s a good wall.', 'If they want in, they can go round.', 'It leans, but it leans outwards.'],
+  attired: ['I’m fine. I’ve been standing asleep.', 'What day is it? Don’t tell me.', 'My eyes keep closing one at a time.'],
+  athungry: ['I could eat the wallpaper.', 'Was that my stomach or the door?', 'Don’t say the word toast.'],
+  athurt: ['It only hurts when I’m awake.', 'Is it meant to be that colour?', 'I’ve had worse. I haven’t, actually.'],
+  atnight: ['Did you hear that? No. Good.', 'It’s quieter when it’s dark. I don’t like it.', 'Everyone’s asleep. Somebody talks about boats.'],
   dog: ['All ribs. It’s looking at the bags.']
 };
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
