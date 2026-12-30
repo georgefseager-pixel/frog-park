@@ -16,3 +16,4 @@
 __pycache__/
 /sounds/
 /src/tools/sound/work/
+/art/models/*-off-mesh*.glb

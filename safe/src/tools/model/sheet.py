@@ -40,4 +40,12 @@ if who == 'beatrix': # wire-thin curls and the microphone's arm would come out a
     k = cv2.GaussianBlur(((s < 60) & (v > 60) & (xx > 442) & (xx < 454) & (yy > 185) & (yy < 226)).astype(np.float32), (0, 0), .8)[..., None]; b = b * (1 - k) + (b * .45 + np.array([18, 16, 18])) * k   # what's left of its arm is a curl by her ear
     c = cv2.GaussianBlur(cut, (0, 0), .5); a = np.clip(a * (1 - c), 0, 255).astype(np.uint8)
     n, lab, st, _ = cv2.connectedComponentsWithStats((a > 20).astype(np.uint8)); a[~np.isin(lab, [k for k in range(1, n) if st[k, 4] > 20000])] = 0
+if who == 'rae-off':   # rings through her nose are too thin to be a shape
+    m = np.zeros((H, W), np.uint8)
+    for x0, x1 in ((396, 403), (415, 422)): m[173:188, x0:x1] = 255
+    k = cv2.inpaint(b.clip(0, 255).astype(np.uint8), m, 4, cv2.INPAINT_TELEA).astype(np.float32); f = cv2.GaussianBlur(m.astype(np.float32) / 255, (0, 0), 1)[..., None]; b = b * (1 - f) + k * f
+if who == 'beatrix-off':   # and so are the curls that hang below her ears: they stop level with them
+    dark = ((v < 95) & (s < 90)).astype(np.float32); cut = np.zeros((H, W), np.float32)
+    for x0, x1, tip in ((312, 344, 334), (440, 468, 444)): box = np.zeros((H, W), np.float32); box[216:266, x0:x1] = 1; cut = np.maximum(cut, box * dark * (yy > 224.5 - ((xx - tip) / 7.) ** 2 * 4))
+    cut = cv2.GaussianBlur(cv2.dilate(cut, np.ones((3, 3))) * (yy > 217), (0, 0), .6); cut[226:266, 312:342] = 1; cut[226:266, 443:468] = 1; a = np.clip(a * (1 - cut), 0, 255); a[a < 40] = 0; a = a.astype(np.uint8); n, lab, st, _ = cv2.connectedComponentsWithStats((a > 20).astype(np.uint8)); a[~np.isin(lab, [k for k in range(1, n) if st[k, 4] > 20000])] = 0
 cv2.imwrite(dst, np.dstack([b.clip(0, 255).astype(np.uint8), a]))

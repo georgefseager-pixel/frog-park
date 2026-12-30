@@ -1,6 +1,6 @@
 # step 3: python3 fit.py rae      finds the camera that lines the bought shape up with the picture. About a minute
 import sys; import trimesh,numpy as np,cv2,json; from lib3 import raster; from scipy.optimize import minimize
-import os; HERE=os.path.dirname(os.path.abspath(__file__)); S=HERE+'/../../../art/models/'; who=sys.argv[1]; g=trimesh.load(S+who+'.glb',force='mesh',process=False); V=np.asarray(g.vertices); F=np.asarray(g.faces); np.random.seed(1); pts,_=trimesh.sample.sample_surface(g,90000,seed=1); pts=np.asarray(pts); N=265
+import os; HERE=os.path.dirname(os.path.abspath(__file__)); S=HERE+'/../../../art/models/'; who=sys.argv[1]; g=trimesh.load(S+who+('-mesh.glb' if who.endswith('-off') else '.glb'),force='mesh',process=False); V=np.asarray(g.vertices); F=np.asarray(g.faces); np.random.seed(1); pts,_=trimesh.sample.sample_surface(g,90000,seed=1); pts=np.asarray(pts); N=265
 def cam(P,q,sg):   # yaw, pitch, roll, perspective, scale, x, y, squash
     ya,pi,ro,k,s,tx,ty,sq=q; X=P*np.array([1,1,1]); c,d=np.cos(ya),np.sin(ya); x=c*X[:,0]+d*X[:,2]; z=-d*X[:,0]+c*X[:,2]; y=X[:,1]; c,d=np.cos(pi),np.sin(pi); y,z=c*y-d*z,d*y+c*z
     x,z=x*sg,z*sg; w=1/(1-k*z); x,y=x*w,y*w*sq; c,d=np.cos(ro),np.sin(ro); x,y=c*x-d*y,d*x+c*y; return np.stack([.5+s*x+tx,.5-s*y+ty],-1),z
