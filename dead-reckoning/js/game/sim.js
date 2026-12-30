@@ -8,7 +8,7 @@ import { SCRAPS } from './scraps.js';
 import { bump, fill, gone, raid, ready, seen, stir, walk } from './dead.js';
 import { behind, canClaim, claim, creep, doing, enclosed, held, inside as held_in, next, posted, power, price, thrift, unfinished, work } from './hold.js';
 
-export const DAY = 1440, MAXBOARDS = 20;
+export const DAY = 1440, MAXBOARDS = 20, POT = 9;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const day = t => Math.floor(t / DAY) + 1, hour = t => t % DAY / 60, dark = t => hour(t) < 5.5 || hour(t) >= 20.5;
 export const clock = t => `${String(Math.floor(hour(t))).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -64,9 +64,9 @@ export function forecast(g, { who, mode, stops, legs, armed }) {
   return { back, cap, kit, ammo, risk, first: legs[0].len / v, len: legs.reduce((s, l) => s + l.len, 0) };
 }
 // `legs` go base, stop, stop…; `homes[i]` is the way back from stop i
-export function send(g, { who, mode, want = 'need', stops, legs, homes, armed, claim }) {
+export function send(g, { who, mode, want = 'need', stops, legs, homes, armed, claim, due }) {
   const w = who.map(id => member(g, id)), { kit, ammo } = packing(g, w, armed);
-  const r = { id: g.next++, who: [...who], mode, want, stops, legs, homes, kit, ammo, cap: carry(w, kit, mode), leg: 0, path: legs[0], d: 0, home: false, phase: 'walk', wait: 0, bag: {}, met: 0, left: g.t, ...(claim && { claim }) };
+  const r = { id: g.next++, who: [...who], mode, want, stops, legs, homes, kit, ammo, cap: carry(w, kit, mode), leg: 0, path: legs[0], d: 0, home: false, phase: 'walk', wait: 0, bag: {}, met: 0, left: g.t, due, ...(claim && { claim }) };
   g.stock.ammo -= ammo; for (const p of w) { p.task = 'rest'; p.tired = Math.min(100, p.tired + 8); }
   g.runs.push(r); log(g, claim ? `${sentence(w.map(p => p.name))} went to see about ${stops[0].title}.` : `${sentence(w.map(p => p.name))} set off for ${sentence(stops.map(s => s.title))}.`); return r;
 }
@@ -189,7 +189,7 @@ function arrive(g, r) {
 }
 
 /* Life at home */
-export const TASK = { rest: 'Rest', watch: 'Watch', board: 'Board up', wall: 'Barricade', boil: 'Boil' };
+export const TASK = { rest: 'Rest', watch: 'Watch', board: 'Board up', fit: 'Fit out', wall: 'Barricade', boil: 'Boil' };
 export const need = g => { const w = living(g); return { food: (1 - .28 * doing(g, 'kitchen')) * w.reduce((s, p) => s + 2 * (has(p, 'small') ? .5 : has(p, 'big') ? 1.5 : 1), 0) + (g.kit.dog ? 1 : 0), water: w.length * 2 }; };
 export const days = (g, k) => { const n = need(g)[k]; return n ? g.stock[k] / n : 0; };
 export const asleep = (g, p) => (hour(g.t) >= 22 || hour(g.t) < 6) && p.task !== 'watch';
@@ -212,14 +212,20 @@ function hourly(g) {
     } else if (!away && !p.hungry && !p.dry && !p.dead) p.hp = Math.min(100, p.hp + (.08 + (p.task === 'rest' ? .07 : 0)) * (has(p, 'tough') ? 1.6 : 1) * (1 + .5 * doing(g, 'beds') + 1.1 * doing(g, 'infirmary')));
     if (away || p.dead || sleep) continue;
     if (p.tired >= 90 && p.task !== 'rest') { p.task = 'rest'; log(g, `${p.name} can’t keep their eyes open.`); }
-    if (p.task === 'board' && g.boards < MAXBOARDS && g.stock.materials >= .5) { const n = Math.min(p.skill === 'build' ? 1 : .5, g.stock.materials / 1.5, MAXBOARDS - g.boards); spend(g, 'materials', n * 1.5 * thrift(g)); g.boards += n; if (g.boards > 5) g.broke = false; }
-    if (p.task === 'boil') { if (!(p.pot > 0) && g.stock.fuel >= 1) { spend(g, 'fuel', 1); p.pot = 2; } if (p.pot > 0 && --p.pot === 0) g.stock.water += 8; }
   }
   if (h === 8 || h === 13 || h === 19) meal(g);
   if (h === 0) { g.heat = g.heat.map(([x, y, v]) => [x, y, v * .55]).filter(q => q[2] > .02); g.night = 60 + Math.floor(R(g) * 210); }
   if (h % 4 === 2) fill(g);
   if (h === 6) morning(g);
   if (h === 10 && at.length && !g.runs.some(r => r.phase === 'x') && day(g.t) > 2 && R(g) < .13) trader(g);
+}
+// Every ten minutes, so nothing's lost if they're called away
+function chores(g) {
+  for (const p of home(g)) {
+    if (p.dead || asleep(g, p)) continue;
+    if (p.task === 'board' && g.boards < MAXBOARDS && g.stock.materials >= .5) { const n = Math.min((p.skill === 'build' ? 1 : .5) / 6, g.stock.materials / 1.5, MAXBOARDS - g.boards); spend(g, 'materials', n * 1.5 * thrift(g)); g.boards += n; if (g.boards > 5) g.broke = false; }
+    if (p.task === 'boil') { if (!(p.pot > 0) && g.stock.fuel >= 1) { spend(g, 'fuel', 1); p.pot = POT; } if (p.pot > 0 && --p.pot === 0) g.stock.water += 8; }
+  }
 }
 function morning(g) {
   const at = home(g), medic = at.some(p => p.skill === 'heal'), treated = [];
@@ -257,7 +263,7 @@ export function tick(g) {
   if (g.ask || over(g)) return false; if (g.backs?.length && !g.event) g.event = { kind: 'back', ...g.backs.shift() };
   g.t++; if (g.t % 60 === 0) hourly(g);
   if (g.night && g.t % DAY === g.night && !g.ask) night(g);
-  if (g.t % 10 === 0) { work(g); if (g.sweep) { g.sweep = false; shutIn(g); } if (!g.ask) disturbed(g); }
+  if (g.t % 10 === 0) { chores(g); work(g); if (g.sweep) { g.sweep = false; shutIn(g); } if (!g.ask) disturbed(g); }
   const met = walk(g); if (g.dead) look(g); if (met && !g.ask) besiege(g, met); if (!g.ask) { const b = bump(g); if (b && !(g.hands && b.r.crossed)) { b.r.crossed = true; crossed(g, b); } }
   for (const r of [...g.runs]) { if (g.ask) break; tidy(g, r); if (g.runs.includes(r)) move(g, r); }
   return true;

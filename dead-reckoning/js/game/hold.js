@@ -8,17 +8,22 @@ import { ready } from './dead.js';
 
 export const world = { near: [] };                                   // buildings round the base, filled in from the map
 export const TOUGH = [0, 45, 95, 160], LEVEL = ['', 'Bins and doors', 'Timber and scaffold', 'Cars, two deep'];
+// What the spare room, or a place next door, can be: its name, what it does somewhere made for it, what it does anywhere else, and its picture
 export const JOB = {
-  beds: ['Beds', 'Sleep does more good'], kitchen: ['Kitchen', 'Food goes further'], infirmary: ['Infirmary', 'People mend faster'], workshop: ['Workshop', 'Materials go further'],
-  water: ['Rain butts', 'Water every morning'], lookout: ['Lookout', 'See them sooner'], armoury: ['Armoury', 'They drop faster']
+  kitchen: ['Pantry', 'Food goes 40% further', 'Food goes 20% further', 'pantry'], water: ['Rain butts', '6 water every morning', '4 water every morning', 'butts'], beds: ['Bunk room', 'Sleep does half as much good again', 'Sleep does a quarter more good', 'bunks'],
+  infirmary: ['Sick bay', 'The hurt mend twice as fast', 'The hurt mend half as fast again', 'sickbay'], workshop: ['Workshop', 'Building costs a third less', 'Building costs a sixth less', 'workshop'],
+  lookout: ['Watch post', 'Somebody’s always half awake, and sees for streets', 'You see them coming a bit sooner', 'post'], armoury: ['Gun room', 'Everybody fights 40% better', 'Everybody fights 20% better', 'armoury']
 };
-export const FITOUT = 4, BOARD = 5;
+export const FITOUT = 4, BOARD = 5, HOURS = 4;                      // materials, materials, and how long it takes a builder
 const SUITS = { home: ['beds'], hotel: ['beds', 'kitchen'], eats: ['kitchen'], food: ['kitchen'], medicine: ['infirmary'], tools: ['workshop'], industry: ['workshop'], fuel: ['workshop'], outbuilding: ['workshop'], arms: ['armoury'], gear: ['armoury'], worship: ['lookout'], landmark: ['lookout'], station: ['lookout'], learning: ['beds'], office: ['lookout'], civic: ['beds'], shop: ['workshop'], tech: ['workshop'], farm: ['kitchen'] };
 export const suits = b => [...(SUITS[b.kind] || []), ...(b.area >= 450 ? ['water'] : []), ...(b.floors >= 5 && !(SUITS[b.kind] || []).includes('lookout') ? ['lookout'] : [])];
 export const all = g => [g.base, ...g.held], held = (g, id) => all(g).find(b => b.id === id);
 export const doing = (g, job) => { const b = all(g).find(b => b.job === job); return b ? suits(b).includes(job) ? 1 : .55 : 0; };
 export function lookout(g) { const b = all(g).find(b => b.job === 'lookout'); return b && { x: b.x, y: b.y, reach: (170 + Math.min(b.floors, 20) * 32) * (.5 + .5 * doing(g, 'lookout')) }; }
 export const thrift = g => 1 - .3 * doing(g, 'workshop');
+export const does = (b, j) => JOB[j][suits(b).includes(j) ? 1 : 2], price1 = (g, b) => b.work ? 0 : b.fitted ? 1 : Math.ceil(FITOUT * thrift(g)), project = g => all(g).find(b => b.work);
+const pace = (g, p) => (p.skill === 'build' ? 1 : .6) * (1 + .5 * doing(g, 'workshop')) / HOURS, on = (g, p) => p.task === 'fit' && !p.dead && !asleep(g, p) && !!project(g);
+export const fitting = g => home(g).filter(p => on(g, p)), hoursLeft = g => { const b = project(g), v = fitting(g).reduce((s, p) => s + pace(g, p), 0); return b && v ? (1 - b.work.made) / v : Infinity; };
 
 /* Barricades */
 export const solid = g => g.walls.filter(w => w.made >= 1 && w.hp > 0), unfinished = g => g.walls.filter(w => w.made < 1);
@@ -40,7 +45,15 @@ export function next(g) {
   return sort(unfinished(g)) || sort(g.walls.filter(w => w.hp < TOUGH[w.lvl] * .97)) || sort(g.walls.filter(w => w.want > w.lvl));
 }
 export const posted = (g, p) => p.task === 'wall' && !p.dead && hour(g.t) >= 6.5 && hour(g.t) < 20 && !asleep(g, p) ? next(g) : null;
+// Turning a room into something, a bit at a time
+function fit(g) {
+  const b = project(g), w = fitting(g); if (!b) { for (const p of home(g)) if (p.task === 'fit') p.task = 'rest'; return; }
+  for (const p of w) b.work.made += pace(g, p) / 6; if (b.work.made < 1 - 1e-6) return;
+  const { job } = b.work; for (const o of all(g)) if (o.job === job) o.job = null; b.job = job; b.fitted = true; delete b.work; for (const p of w) p.task = 'rest';
+  note(g, `${b === g.base ? 'The spare room' : b.title}: ${JOB[job][0].toLowerCase()}, now.`, 'joined'); g.event ||= { kind: 'fitted', id: b.id, job, who: w.map(p => p.id) };
+}
 export function work(g) {                                            // every ten minutes
+  fit(g);
   const crew = home(g).filter(p => posted(g, p)); if (!crew.length) return;
   for (const p of crew) {
     const w = next(g); if (!w) break; const quick = (p.skill === 'build' ? 1 : .55) * (1 + .5 * doing(g, 'workshop')) / 6 / WORK[w.cls], full = MATERIALS[w.cls] * thrift(g);
@@ -93,7 +106,10 @@ export function claim(g, s, p) {
   g.held.push({ ...s, job: null, shut: false }); const got = GOODS.filter(k => p.left[k] >= 1).map(k => [k, p.left[k]]); for (const [k, n] of got) { g.stock[k] += n; p.left[k] = 0; } p.all = 0;
   g.event = { kind: 'claimed', id: s.id, title: s.title, got }; note(g, `${s.title} is yours.`, 'won');
 }
-export function fitOut(g, b, job) { for (const o of all(g)) if (o.job === job) o.job = null; if (b.job !== job) { spend(g, 'materials', b.fitted ? 1 : FITOUT * thrift(g)); b.job = job; b.fitted = true; } }
+export function fitOut(g, b, job) {                                 // start on it, and put whoever's best at it to work
+  if (b.job === job && !b.work) return; for (const o of all(g)) if (o !== b) delete o.work; if (!b.work) spend(g, 'materials', b.fitted ? 1 : FITOUT * thrift(g)); b.work = { job, made: b.work?.job === job ? b.work.made : 0 }; if (b.job === job) { delete b.work; return; }
+  const w = home(g); if (!w.some(p => p.task === 'fit')) { const p = w.filter(p => p.hp >= 30 && p.tired < 85).sort((a, c) => (c.skill === 'build') - (a.skill === 'build') || (a.task !== 'rest') - (c.task !== 'rest') || a.tired - c.tired)[0]; if (p) p.task = 'fit'; return p; }
+}
 export function boardUp(g, b) { spend(g, 'materials', BOARD * thrift(g)); b.shut = true; }
 export function creep(g) {                                           // at night, into anything of yours the ring doesn't cover
   for (const b of [...g.held]) if (!enclosed(g, b.id) && R(g) < danger(g, b.x, b.y) * .26 * (b.shut ? .2 : 1)) { g.held = g.held.filter(o => o !== b); (g.places[b.id] ||= { left: Object.fromEntries(GOODS.map(k => [k, 0])), all: 0, day: day(g.t) }).nest = true; note(g, `Something got into ${b.title} in the night. It’s theirs now.`, 'hurt'); }
