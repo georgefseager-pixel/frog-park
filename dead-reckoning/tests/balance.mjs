@@ -1,9 +1,10 @@
 // Plays whole games on its own from different parts of London: node tests/balance.mjs [place] [games] [person|slow|idle|careful|greedy] [open]
-// "open" never builds a barricade, to see what they're worth
+// "auto" leaves people to search on their own. "open" never builds a barricade, to see what they're worth
 import { around, sim, site, stock, streets, crowds, ground, holding as H, dead } from './world.mjs';
+import { raid } from './raider.mjs';
 const PLACES = { soho: [-.1335, 51.5135], brixton: [-.1145, 51.4625], tower: [-.0759, 51.5081], walthamstow: [-.021, 51.584], bigginhill: [.034, 51.313], barnes: [-.243, 51.472] };
-const [, , where = 'brixton', games = 8, style = 'person', open] = process.argv, near = await around(...PLACES[where]), { GOODS } = stock, LAST = 45;
-const base = near.find(b => b.what === 'Pub') || near.find(b => b.ratings[0].score >= 3), memo = new Map(), bad = [], curve = {}, rows = [];
+const [, , where = 'brixton', games = 8, style = 'person', ...more] = process.argv, open = more.includes('open'), hands = !more.includes('auto'), near = await around(...PLACES[where]), { GOODS } = stock, LAST = 45;
+const base = near.find(b => b.what === 'Pub') || near.find(b => b.ratings[0].score >= 3), memo = new Map(), bad = [], curve = {}, rows = [], raids = [];
 await streets.load(base.x - 1100, base.y - 1100, base.x + 1100, base.y + 1100); H.world.near = near.filter(b => Math.hypot(b.x - base.x, b.y - base.y) < 700);
 const path = async (a, b, mode) => { const k = a.id + '>' + b.id + mode; if (!memo.has(k)) memo.set(k, await streets.route(a, b, mode, crowds.crowd)); return memo.get(k); };
 const shy = 'person slow idle'.includes(style) ? .26 : .13, perDay = { person: 4, slow: 3, idle: 2 }[style] || 99, soft = /Turn back|Leave it$|Drop/;
@@ -11,8 +12,9 @@ const RINGS = [30, 60, 100, 150, 210].map(size => ground.ring(base, { size })).f
 const T0 = performance.now();
 
 for (let n = 1; n <= +games && performance.now() - T0 < 50000; n++) {
-  const g = sim.begin(site(base), n * 7919), seen = {}, gone = new Set([base.id]), out = { closed: 0, shut: 0, sieges: 0, breaches: 0, claimed: 0 }; let day0 = 0, today = 0, on = 0, asked = 0, hits = 0, sent = 0, walked = 0, was = null, stage = 0, took = 0;
+  const g = sim.begin(site(base), n * 7919, hands), seen = {}, gone = new Set([base.id]), out = { closed: 0, shut: 0, sieges: 0, breaches: 0, claimed: 0 }; let day0 = 0, today = 0, on = 0, asked = 0, hits = 0, sent = 0, walked = 0, was = null, stage = 0, took = 0;
   while (sim.day(g.t) <= LAST && !sim.over(g)) {
+    if (g.event?.kind === 'inside') { const r = g.runs.find(q => q.id === g.event.run); g.event = null; if (r) { const l = await raid(g, r); raids.push(l); hits += l.hits; if (!g.places[r.stops[Math.min(r.leg, r.stops.length - 1)].id]?.all) gone.add(r.stops[r.leg].id); } continue; }
     if (g.event) { if (g.event.kind === 'closed') out.closed ||= sim.day(g.t); if (g.event.kind === 'claimed') out.claimed++; g.event = null; }
     if (was && !g.zone) out.breaches++; was = g.zone;
     if (g.ask) {
@@ -33,7 +35,7 @@ for (let n = 1; n <= +games && performance.now() - T0 < 50000; n++) {
       if (on !== sim.day(g.t)) { on = sim.day(g.t); today = 0; }
       if (h >= 7 && h < 16.5 && today < perDay) {
         const ok = at.filter(p => sim.fit(p) && p.hp > 45 && p.tired < 62 && !p.wound).sort((a, b) => (a.task === 'wall') - (b.task === 'wall') || a.tired - b.tired), short = Math.min(sim.days(g, 'food'), sim.days(g, 'water')); if (h === 7 && day0 !== sim.day(g.t)) { day0 = sim.day(g.t); if (short < 1) for (const id in g.places) if (g.places[id].all) gone.delete(+id); }
-        const go = ok.slice(0, 2), mode = style === 'greedy' ? 'fast' : 'quiet', worth = b => { const e = g.places[b.id]?.left || (g.places[b.id] ? {} : stock.expect(b)); return Math.min(18, GOODS.reduce((s, k) => s + (e[k] || 0) * .6 * ({ food: 1, water: 1, medicine: 1.5, materials: H.unfinished(g).length ? 1 : .4, fuel: .6, ammo: .6 }[k]) / (.4 + g.stock[k] / 26), 0)); };
+        const go = ok.slice(0, 2), mode = style === 'greedy' ? 'fast' : 'quiet', worth = b => { const e = g.places[b.id]?.left || (g.places[b.id] ? {} : stock.expect(b, sim.rich(g))); return Math.min(18, GOODS.reduce((s, k) => s + (e[k] || 0) * .6 * ({ food: 1, water: 1, medicine: 1.5, materials: H.unfinished(g).length ? 1 : .4, fuel: .6, ammo: .6 }[k]) / (.4 + g.stock[k] / 26), 0)); };
         if (go.length === 2 && took !== sim.day(g.t) && h >= 9) {                                 // take somewhere next door
           const c = H.world.near.filter(b => !gone.has(b.id) && H.canClaim(g, b) && sim.siteDanger(g, b) < .6 && worth(b) > .5 && !(g.places[b.id] && !g.places[b.id].all)).sort((a, b) => worth(b) - worth(a))[0];
           if (c) { const a = await path(base, c, mode), z = await path(c, base, mode); took = sim.day(g.t); if (a && z) { sim.send(g, { who: go.map(p => p.id), mode, stops: [site(c)], legs: [a], homes: [z], claim: true }); continue; } }
@@ -51,9 +53,10 @@ for (let n = 1; n <= +games && performance.now() - T0 < 50000; n++) {
   const d = sim.day(g.t); rows.push({ d, asked: asked / d, sent: sent / d, hits, walk: walked / (sent || 1), first: Math.min(...g.people.filter(p => p.dead).map(p => sim.day(p.dead.t)), 99), how: g.people.filter(p => p.dead).map(p => p.dead.how), seen, size: JSON.stringify(g).length, ...out, held: g.held.length, sides: g.walls.length });
 }
 const med = k => { const v = rows.map(r => r[k] || 0).sort((a, b) => a - b); return v[v.length >> 1]; }, how = {}, kinds = {}; for (const r of rows) { for (const h of r.how) how[h] = (how[h] || 0) + 1; for (const [k, v] of Object.entries(r.seen)) kinds[k] = (kinds[k] || 0) + v; }
-const top = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + (v / rows.length).toFixed(1)).join(', ');
+const avg = f => (raids.reduce((t, l) => t + f(l), 0) / (raids.length || 1)).toFixed(2); const top = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + (v / rows.length).toFixed(1)).join(', ');
 console.log(`${where} ${style}${open ? ' no barricades' : ''}, ${base.title}: days ${rows.map(r => r.d).sort((a, b) => a - b).join(' ')} | middle ${med('d')}, first death day ${med('first')}, choices a day ${med('asked').toFixed(1)}, runs a day ${med('sent').toFixed(1)}, hurt ${med('hits')}, walk ${Math.round(med('walk'))} m, save ${Math.round(med('size') / 1000)} KB, ${Math.round((performance.now() - T0) / rows.length)} ms a game
    ring: closed on day ${rows.map(r => r.closed || '–').join(' ')} | shut ${med('shut')} days, sieges ${med('sieges')}, broken ${med('breaches')}, taken ${med('claimed')}, kept ${med('held')}, barricades at the end ${med('sides')}, leaks ${med('leak')} | rings on offer ${RINGS.map(r => `${r.add.length} for ${r.n}`).join(', ')}
+   raids: ${(raids.length / rows.length).toFixed(0)} a game, turns ${avg(l => l.turns)}, got ${avg(l => l.got)}, hurt ${avg(l => l.hits)}, somebody died in ${raids.filter(l => l.died).length}, street came in ${raids.filter(l => l.street).length}, met ${raids.filter(l => l.met).length} of ${raids.length}
    deaths: ${top(how)}\n   trouble a game: ${top(kinds)}
    day: food, water (days), health, medicine, materials, groups: ${Object.entries(curve).map(([d, v]) => d + ': ' + v[0].map((_, i) => { const q = v.map(x => x[i]).sort((a, b) => a - b); return +q[q.length >> 1].toFixed(i < 2 ? 1 : 0); }).join(' ')).join(' | ')}${bad.length ? '\n   BROKEN: ' + [...new Set(bad)].slice(0, 6) : ''}`);
 process.exit(bad.length ? 1 : 0);

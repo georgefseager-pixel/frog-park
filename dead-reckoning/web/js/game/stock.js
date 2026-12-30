@@ -55,14 +55,14 @@ function whole(s) {
   return r;
 }
 
-export const expect = s => { const r = whole(s), o = {}; for (const g of GOODS) if (r[g] && r[g][1] >= 1) o[g] = (r[g][0] + r[g][1]) / 2 * .3; return o; };
+export const expect = (s, rich = 1) => { const r = whole(s), o = {}; for (const g of GOODS) if (r[g] && r[g][1] >= 1) o[g] = (r[g][0] + r[g][1]) / 2 * .3 * rich; return o; };
 export const amount = n => n < 2.5 ? 'Maybe a little' : n < 7 ? 'A little' : n < 16 ? 'Some' : n < 40 ? 'Plenty' : 'Loads';
 
 const WANTED = { food: 1, medicine: .9, arms: 1, fuel: .8, eats: .6, tools: .45, gear: .6, shop: .3, hotel: .4, home: .35, station: .4 };
-export function stock(s, seed, day) {
+export function stock(s, seed, day, rich = 1) {
   const f = rand(Math.imul(s.id % 4294967296 ^ seed, 2654435761)), r = whole(s), left = {}; let all = 0;
   const luck = .1 + f() * .36, others = 1 - Math.min(.45, .014 * (day - 1)), stripped = f() < Math.min(.6, .05 + (WANTED[s.kind] ?? .2) * .028 * (day - 1));
-  for (const g of GOODS) { const [a, b] = r[g] || [0, 0], n = (a + (b - a) * f()) * luck * others * (stripped ? .15 : 1); left[g] = Math.floor(n) + (f() < n % 1 ? 1 : 0); all += left[g]; }
+  for (const g of GOODS) { const [a, b] = r[g] || [0, 0], n = (a + (b - a) * f()) * rich * luck * others * (stripped ? .15 : 1); left[g] = Math.floor(n) + (f() < n % 1 ? 1 : 0); all += left[g]; }
   let find = null; const q = f(), has = k => s.kind === k || s.mask >> SUPPLY.indexOf(k) & 1;
   if (!stripped) {
     if (has('gear') && q < .75) find = 'pack'; else if (has('arms') && q < .7) find = 'vest'; else if (has('tech') && q < .55) find = 'radio';

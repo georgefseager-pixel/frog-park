@@ -230,6 +230,13 @@ export function makeMap(el, view, on) {
       const el = document.createElement('button'), m = new gl.Marker({ element: el, anchor: 'center' }); el.className = 'mob'; el.addEventListener('click', e => { e.stopPropagation(); tap(); }); let was = '', on = false;
       return { move(at, n, how, name) { m.setLngLat(at); if (!on) { on = true; m.addTo(map); } const s = mob(n), k = s.length + how; if (k !== was) { was = k; el.innerHTML = s; el.className = `mob ${how}`; } el.setAttribute('aria-label', name); }, remove() { m.remove(); } };
     },
+    target(at, html, tap) {                           // somewhere worth going
+      it._t?.remove(); it._t = null; if (!at) return; const el = document.createElement('button'); el.className = 'target'; el.innerHTML = `<i></i><span>${html}</span>`; el.addEventListener('click', e => { e.stopPropagation(); tap(); }); it._t = new gl.Marker({ element: el, anchor: 'bottom' }).setLngLat(at).addTo(map); el.setAttribute('aria-label', 'Go there');
+    },
+    badges(list, tap) {                               // how far along each barricade is
+      const all = it._b ||= new Map(), here = new Set(); for (const b of list) { here.add(b.id); let m = all.get(b.id); if (!m) { const el = document.createElement('button'); el.addEventListener('click', e => { e.stopPropagation(); m.tap(b.id); }); m = { el, m: new gl.Marker({ element: el }), k: '' }; all.set(b.id, m); m.m.setLngLat(b.at).addTo(map); } m.tap = tap; if (m.k !== b.html + b.cls) { m.k = b.html + b.cls; m.el.className = 'bdg ' + b.cls; m.el.innerHTML = b.html; m.el.setAttribute('aria-label', b.name); } }
+      for (const [id, m] of all) if (!here.has(id)) { m.m.remove(); all.delete(id); }
+    },
     ripple(at, size) { const el = document.createElement('div'), m = new gl.Marker({ element: el }).setLngLat(at).addTo(map); el.className = 'ripple'; el.innerHTML = '<i></i><i></i>'; el.style.setProperty('--w', Math.round(size) + 'px'); setTimeout(() => m.remove(), 2200); },
     danger(p) {                                       // the red wash
       if (map.getLayer('danger')) { map.removeLayer('danger'); map.removeSource('danger'); }

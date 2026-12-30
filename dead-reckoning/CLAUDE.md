@@ -7,12 +7,15 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 - Publish to the **`gh-pages` branch, inside `dead-reckoning/` only**. Never touch `main`, or any other game's folder.
 - Use `tools/publish.sh`. It refuses if anything outside the folder would change.
 - **No paid art services** (OpenAI, Meshy, PixelLab) without George's express permission. All art so far is drawn by code in this repository.
-- **The game never explains itself.** No notes about what the map doesn't know, what's estimated, what's coming later, or how the screen works.
+- **No disclaimers.** The game never says what the map data doesn't know, what's estimated or what's coming later.
+- **It must be clear and it must have feeling.** George found the first two phases clunky, unclear and flat, and sending people out dull. Say what to do through the people in it (`matter.js`, `voices.js`), one thing at a time, with one obvious button. Show state on the thing itself. Never put a wait where nothing happens.
 
 ## Layout
 
 - `web/`: the game, plain JavaScript with no build step. What's here is what gets published.
-- `web/js/game/`: the rules (`sim.js`, `stock.js`, `people.js`, `trouble.js`, `hold.js`, `dead.js`) know nothing about the screen, so games can be played without a browser. `ui.js` is the only file there that draws the interface; `face.js` draws people and `mob.js` the dead.
+- `web/js/game/`: the rules (`sim.js`, `stock.js`, `people.js`, `trouble.js`, `hold.js`, `dead.js`) and `raid.js`, `errand.js`, `matter.js` know nothing about the screen, so games can be played without a browser. `ui.js`, `inside.js`, `rooms.js` and `house.js` draw the interface; `face.js` draws people and `mob.js` the dead.
+- `web/js/game/raid.js`: what happens inside a building, turn by turn, which the player plays by hand. `web/js/plan.js` turns a real building's outline into rooms and doors; `rooms.js` furnishes them; `inside.js` is the screen for it.
+- `web/js/game/matter.js`: picks the one thing worth doing now, and who says so. `voices.js`: people's lines. `errand.js`: somebody's relative at a real address nearby. `house.js`: the cutaway of home, with people in its rooms.
 - `web/js/game/hold.js`: barricades, the ring, buildings you've taken. `web/js/game/dead.js`: the groups walking the streets. `web/js/ground.js`: works out the cheapest ring round whatever you want inside (a minimum cut on the street network).
 - `web/js/tiles.js`: reads buildings from the map tiles without drawing them. `web/js/sound.js`: every sound, made in code.
 - `web/js/streets.js`: finds routes along the real streets. `web/js/crowd.js`: how busy each area was, which sets the danger.
@@ -20,8 +23,8 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 - `web/map/`: the built map (75 MB): `1/` and `streets-1/`. Not kept on this branch: `tools/get-map.sh` copies it back from `gh-pages`.
 - `web/art/`: pictures, printed from `tools/art/` with `node tools/art/print.js [names]` (about 2 seconds). Edit the drawing, not the picture.
 - `tools/`: builds the map from OpenStreetMap and Overture. See `tools/README.md`. Not needed for ordinary game work.
-- `tests/play.js`: map, search, choosing a base, turning the map. `tests/game.js`: a whole game, from first run to losing. `tests/hold.js`: barricades, the ring, taking buildings, sieges, sound, and a save from the last version. `tests/offline.js`: opening with no signal. All use a phone-sized screen; give any of them a web address to test the live one.
-- `tests/balance.mjs [place] [games] [person|slow|idle|careful|greedy] [open]`: plays many games without a screen and says how long people last. `open` never builds a barricade: people should last longer with them than without. Run it after changing any number in the rules.
+- `tests/play.js`: map, search, choosing a base, turning the map. `tests/game.js`: a whole game, from first run to losing. `tests/hold.js`: barricades, the ring, taking buildings, sieges, sound, and a save from the last version. `tests/raid.js`: deaths, losing a whole team, and finding someone alive, inside a building. `tests/offline.js`: opening with no signal. All use a phone-sized screen; give any of them a web address to test the live one.
+- `tests/balance.mjs [place] [games] [person|slow|idle|careful|greedy] [open]`: plays many games without a screen and says how long people last. `open` never builds a barricade: people should last longer with them than without. `auto` leaves people to search on their own. Run it after changing any number in the rules. `tests/raider.mjs [place] [raids]` plays only the insides of buildings.
 
 ## Things to know
 
@@ -31,4 +34,7 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 - New files in `web/` must be added to the list in `sw.js`, or they won't open without a signal.
 - Streets and junctions are numbered as they load, so those numbers must never be saved. Save positions in metres.
 - Nothing walks and no ring can be planned until the streets round the base have loaded (`DR.game.ground`).
+- Runs are played by hand when `g.hands` is set, which the screen always does. Without it, people search on their own as they used to; only the balance test uses that.
+- While the raid screen is busy it ignores every tap. Anything that waits for the player in the middle of a turn must clear `busy` first, or the game freezes.
+- The clock races (`HURRY` in `ui.js`) while people are only waiting. Keep it that way.
 - Saves go through `web/js/save.js`. Bump `v` and convert old saves there; never drop one.

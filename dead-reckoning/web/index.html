@@ -26,6 +26,7 @@
 <p id="hint" class="hint" hidden></p>
 <button id="north" class="tab north" aria-label="Turn north up" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="n" d="M12 2l5 10H7z"/><path class="s" d="M12 22l5-10H7z"/></svg></button>
 <div id="night" aria-hidden="true"></div>
+<div id="voice" class="voice saying" aria-live="polite" hidden></div>
 <div id="dock" class="dock" hidden></div>
 <button id="open-ring" class="tab block" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v5H3zM6 13v6M18 13v6M7 8l-3 5M13 8l-3 5M19 8l-3 5M6 8V5M18 8V5"/></svg>Barricades</button>
 <div id="picking" class="picking" hidden><button class="tab dark" data-do="plan">Done</button><button class="tab" data-do="cancel">Cancel the run</button></div>
@@ -51,9 +52,16 @@
   <div>
     <h1 id="intro-t">Dead Reckoning</h1>
     <button class="go red" data-do="find">Search for a place</button>
+    <button class="go pale" data-do="here">Where I am now</button>
     <button class="go pale" data-do="random">Pick one for me</button>
     <button class="go pale" data-do="look">Look around</button>
   </div>
+</section>
+
+<section id="inside" class="inside" aria-label="Inside" hidden>
+  <header><div class="plate"><h2 id="in-title"></h2><small id="in-room"></small></div><div id="noise" class="noise" role="img" aria-label="Noise"></div></header>
+  <div id="floor" class="floor"></div>
+  <footer><div id="say" class="saying" aria-live="polite"></div><div id="bag" class="bag" aria-label="Bags"></div><div id="do" class="acts2"></div></footer>
 </section>
 
 <section id="note" class="intro low" role="dialog" aria-live="polite" hidden></section>

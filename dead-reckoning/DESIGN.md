@@ -2,7 +2,7 @@
 
 *A zombie-apocalypse management game played on the real map of London, for your phone.*
 
-**Where it's up to:** Phase 0 is done. Phases 1 and 2 are built and published. Phase 1 passes when you want to play day 11 after reaching day 10. Phase 2 passes when closing off your first block feels like a real win.
+**Where it's up to:** Phase 0 is done. Phases 1 and 2 are built, but didn't pass: they were clunky, unclear and didn't make you feel anything. They've been reworked, with raids you play yourself, people who talk, and barricades built one at a time. Finding survivors and some personal stories came forward from Phase 3. Phase 1 passes when you want to play day 11 after reaching day 10. Phase 2 passes when closing off your first block feels like a real win.
 
 ## 1. The game in short
 
@@ -130,11 +130,31 @@ Six things to manage, plus morale: **food, water, medicine, materials, fuel, amm
 ### Scouting runs
 
 1. Tap a target, or several for a round trip.
-2. Pick one to four people and what they carry.
-3. Choose **quiet** (slow, safer) or **fast** (loud, more hauled).
-4. Watch them walk the real streets there and back.
+2. Pick who goes, one to four people.
+3. Send them.
+4. Watch them walk the real streets there.
+5. **Go in with them.** You play the inside of the building yourself.
+6. Get them home.
 
 Trouble on the way comes as short choices: *"The road's blocked at the junction. Go round, or push through?"* You see the risk before choosing. A long run may mean a night away from home.
+
+### Inside a building
+
+The floor plan is cut from the building's real outline, so a corner shop is a corner shop and the hospital is enormous. Rooms are dark until you step into one.
+
+- **Every move is a turn.** Step into a room, take something, force a box, fight, wedge a door.
+- **Noise is the clock.** Everything you do adds to it. Sleepers wake, and in the end the street hears and comes in.
+- **You hear before you see.** A door with something behind it is marked, but not with how many.
+- **Bags are small.** What you leave is still there next time.
+- **You always choose when to go**, and that is the whole game: one more room, or out.
+
+A search takes a minute or two. The clock then races until they're on the way home.
+
+### What to do next
+
+One person at a time says what's worrying them, and points at a real place: a shop, a street to close, somebody's mum. One button does it. You can ignore them all.
+
+Some of it is personal. Each game, somebody has a relative at a real address nearby. They might be alive. They might have left a note. They might be standing in the front room.
 
 ### Your people
 
@@ -149,7 +169,9 @@ You find people out on runs, and where you find them fits who they were: a nurse
 - **Give it a job:** beds, kitchen, infirmary, workshop, water store, armoury, farm.
 - **Close streets:** when your barricades, buildings and natural barriers form a full loop, everything inside becomes a **safe zone** where the dead no longer wander in.
 
-Closing streets is the signature mechanic, and was the riskiest to get right, because real streets are messy. So you never close streets one at a time. You say what you want inside, by tapping places in or out or asking for bigger or smaller, and the game works out the cheapest complete ring of barricades. A plan can't have a gap in it. Rivers, railways and long walls count for free, so a good spot needs far fewer.
+Closing streets is the signature mechanic, and was the riskiest to get right, because real streets are messy. So the game always knows which few barricades would shut your own street, and shows them as gaps to fill. Build them one at a time, all at once, or put one on any street you like. Rivers, railways and long walls count for free, so a good spot needs far fewer.
+
+Each barricade wears its own progress: a gap, a dial filling up, then planks and a tick. Once you're shut in, you grow by picking a finished one and pushing it further down its street, usually for about three new barricades. The old ones come down and give back their timber.
 
 I tried this on 20 real bases across London. A first block takes 2 to 10 barricades, usually 4 to 7, and about 10 to 35 materials.
 
@@ -183,7 +205,7 @@ The screen should feel like a survivor's own paper street map, marked up as you 
 - **Art** is screen-print style: a few strong colours, rough edges, black silhouettes. There's a scene for each kind of trouble, a drawing for each kind of building, and a title poster.
 - **People** have faces, which get worse as they do.
 - **The interface** is made of things: torn paper, a cardboard supply box, a digital watch, street-sign nameplates.
-- **It never explains itself.** No help text, no footnotes about the data.
+- **No footnotes about the data.** What you need to know, somebody in the house tells you.
 - All of it is drawn by code, with no paid art services.
 
 The map turns with two fingers. A compass appears when north isn't up, and tapping it puts north back.
@@ -246,7 +268,7 @@ Each phase ends with something published that you can play on your phone. We don
 
 *A group you care about.*
 
-- Finding and recruiting survivors, up to around 40.
+- More survivors, up to around 40. (Finding them is in already.)
 - Skills, traits, injuries, infection and morale.
 - Events inside the base: arguments, illness, hard choices.
 
@@ -294,7 +316,7 @@ Each phase ends with something published that you can play on your phone. We don
 ## 6. Main risks
 
 1. **The map is slow on a phone.** Tested first, in Phase 0. If MapLibre can't cope, I write a simpler renderer around the 20 MB format.
-2. **Closing streets is fiddly.** Settled in Phase 2: the game finds the ring, so there's nothing to line up.
+2. **Closing streets is fiddly.** The first version asked for a whole ring at once, which was hard to read. Now it's one barricade at a time, and the game finds the gaps.
 3. **Some areas are dull or impossible.** The base ratings warn you beforehand, and Phase 6 evens out the extremes.
 4. **It grows too big to finish.** Each phase is a playable game by itself, so stopping early still leaves you with something.
 

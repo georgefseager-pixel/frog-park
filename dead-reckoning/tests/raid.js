@@ -1,0 +1,32 @@
+// Inside a building when it goes wrong, and when it goes right: node tests/raid.js [url|local] [folder for pictures]
+const { chromium } = require('playwright'), { indoors, meet } = require('./steps.js'), serve = require('./serve.js');
+let bad = 0; const check = (name, ok, more = '') => { console.log((ok ? 'ok    ' : 'FAIL  ') + name + (more ? '  ' + more : '')); if (!ok) bad++; };
+(async () => {
+  const port = +process.env.PORT || 8139, live = /^http/.test(process.argv[2] || ''), url = live ? process.argv[2] : `http://localhost:${port}/`, dir = process.argv[3], s = live ? null : await serve(port), errs = [];
+  const b = await chromium.launch({ ...(live && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {}), args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
+  const visit = async (name, set, then) => {
+    const cx = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }), pg = await cx.newPage(); pg.setDefaultTimeout(12000); pg.on('pageerror', e => errs.push(e.message + (e.stack || '').split('\n').slice(1, 5).join(' ')));
+    await cx.addInitScript(() => { if (!localStorage.getItem('dead-reckoning')) localStorage.setItem('dead-reckoning', JSON.stringify({ v: 1, base: null, view: { at: [-0.1137, 51.4617], zoom: 16.5 }, met: true })); });
+    await pg.goto(url); await pg.waitForFunction('window.DR&&DR.M.map.loaded()', null, { timeout: 30000 }); await pg.waitForTimeout(300); const id = await pg.evaluate(() => DR.M.map.queryRenderedFeatures({ layers: ['buildings'] }).find(f => f.properties.t === 'Pub').id);
+    await pg.evaluate(i => DR.go(i), id); await pg.click('[data-do=claim]'); await meet(pg); await pg.waitForFunction('DR.game.ground'); await pg.click('#voice [data-v=yes]'); await pg.waitForSelector('[data-do=send]:not([disabled])'); await pg.click('[data-do=send]');
+    await pg.waitForFunction(() => { const n = document.querySelector('#note:not([hidden]) [data-i]'); if (n) n.click(); return DR.game.inside.on && !DR.game.inside.busy && document.querySelector('#inside [data-act]'); }, null, { timeout: 25000 }); await pg.evaluate("DR.game.g.raid.dead=[];DR.game.g.raid.noise=0;DR.game.g.raid.rooms.forEach(r=>{r.items=r.items.filter(i=>i.k)})");
+    if (await indoors(pg) !== 'in') await indoors(pg); await pg.evaluate(set); const shot = n => dir && pg.waitForTimeout(500).then(() => pg.screenshot({ path: `${dir}/r-${n}.png` }));
+    // Everybody's own way home from wherever this leaves them
+    const home = async () => { for (let i = 0; i < 120; i++) { if (await indoors(pg) === 'over') break; } return pg.waitForFunction(() => { const n = document.querySelector('#note:not([hidden])'); if (n) { if (n.querySelector('.saying') || /everyone/.test(n.textContent)) return n.innerText.replace(/\s+/g, ' '); n.querySelector('[data-i]').click(); } DR.game.setSpeed(2); return false; }, null, { timeout: 20000 }).then(h => h.jsonValue()); };
+    try { await then(pg, shot, home); } catch (e) { check(name, false, String(e.message).split('\n')[0]); } await cx.close();
+  };
+  const pack = n => `(g=>{const z=g.raid;z.dead.push({id:99,n:${n},room:z.at,up:true});DR.game.inside.show()})(DR.game.g)`, weak = who => `(g=>g.runs[0].who.slice(0,${who}).forEach(id=>{g.people.find(p=>p.id===id).hp=1}))(DR.game.g);`;
+  const fight = async (pg, until) => { for (let i = 0; i < 60; i++) { if (await pg.evaluate(until)) return true; await pg.evaluate(() => { for (const p of DR.game.g.people) if (!p.dead && p.hp > 1) p.hp = 100; if (DR.game.g.raid?.dead[0]) DR.game.g.raid.dead[0].n = 9; document.querySelector('#inside:not(.busy) [data-act=hit]')?.click(); }); await pg.waitForTimeout(120); } return false; };
+  await Promise.all([
+    visit('losing one', weak(1) + pack(9), async (pg, shot, home) => {
+      check('somebody can die in there', await fight(pg, "!!document.querySelector('#inside [data-ask]')"), await pg.innerText('#say')); await shot('died'); await pg.tap('#inside [data-ask]'); await pg.waitForFunction("!DR.game.inside.busy"); check('and the others carry on', !(await pg.$('#inside [data-ask]')) && await pg.evaluate('DR.game.g.runs[0].who.length===1'));
+      await pg.evaluate("DR.game.g.raid.dead=[];DR.game.g.raid.noise=0"); const t = await home(); check('home, one short', /Not all of them/.test(t), t.slice(0, 90)); await shot('lost');
+    }),
+    visit('losing both', weak(2) + pack(12), async (pg, shot, home) => {
+      check('nobody might come back', await fight(pg, "!DR.game.inside.on||!!document.querySelector('#inside [data-ask]')")); if (await pg.$('#inside:not([hidden]) [data-ask]')) await pg.tap('#inside [data-ask]'); await fight(pg, '!DR.game.inside.on'); check('and the game goes on without them', await pg.evaluate("!DR.game.inside.on&&!DR.game.g.runs.length&&DR.game.g.people.filter(p=>p.dead).length===2"), await pg.evaluate('DR.game.g.log.at(-1).text')); check('and it isn’t passed over', /Nobody’s coming back/.test(await pg.innerText('#note')), (await pg.innerText('#note .note')).replace(/\s+/g, ' ').slice(0, 120)); await shot('both');
+    })]);
+  await visit('meeting somebody', "import(new URL('js/game/people.js',location.href)).then(P=>{const g=DR.game.g,z=g.raid,i=z.links.find(l=>l.a===z.at||l.b===z.at),to=i.a===z.at?i.b:i.a;i.hold=0;z.rooms[to].items=[{id:777,who:P.stranger(Math.random,g.people,50,'Bernard')}];z.rooms[to].seen=false;return to}).then(to=>document.querySelector(`[data-go=\"${to}\"]`).dispatchEvent(new MouseEvent('click',{bubbles:true})))", async (pg, shot, home) => {
+    await pg.waitForSelector('#inside [data-ask]'); check('you can find somebody alive', /Bernard/i.test(await pg.innerText('#say')), (await pg.innerText('#say')).replace(/\s+/g, ' ')); await pg.waitForFunction('!DR.game.inside.busy'); await shot('meet'); await pg.tap('#inside [data-ask="0"]'); await pg.waitForFunction("!DR.game.inside.busy&&!document.querySelector('#inside [data-ask]')"); check('and bring them along', await pg.evaluate("DR.game.g.runs[0].who.length===3")); const t = await home(); check('home, one more', /makes five/.test(t), t.slice(0, 90)); await shot('five');
+  });
+  check('no errors along the way', !errs.length, [...new Set(errs)].slice(0, 4).join(' / ').slice(0, 600)); await b.close(); s?.close(); console.log(bad ? `${bad} failed` : 'all good'); process.exit(bad ? 1 : 0);
+})().catch(e => { console.error(String(e.message).slice(0, 700)); process.exit(1); });
