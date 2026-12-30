@@ -1,6 +1,8 @@
 # Dead Reckoning: design document
 
-*Working title. A zombie-apocalypse management game played on the real map of London, for your phone.*
+*A zombie-apocalypse management game played on the real map of London, for your phone.*
+
+**Where it's up to:** Phase 0 is built and published. It passes when it runs smoothly on your phone and the streets you know look right.
 
 ## 1. The game in short
 
@@ -40,9 +42,9 @@ So OpenStreetMap decides what a building is, and Overture only fills in missing 
 ### What I measured
 
 - **1.46 million buildings**, ignoring sheds and anything else under 25 m².
-- **The whole of London is about 50 MB** as standard map tiles (estimated from a sample; likely range 35–63 MB). A tighter custom format got it to 20 MB.
-- **Your phone loads only what you look at.** A central tile, roughly 1.5 km across, is 90–160 KB.
-- **It fits on GitHub Pages.** Your published games total 179 MB and the limit is 1 GB.
+- **The whole of London is 64 MB**, including search and postcodes. A tighter custom format would get the map itself to about 20 MB if we ever need it.
+- **Your phone loads only what you look at.** A tile roughly 1.5 km across is usually about 70 KB, and up to 290 KB in the very centre.
+- **It fits on GitHub Pages.** With this added, your published games total about 245 MB and the limit is 1 GB.
 
 ### How each building gets its use
 
@@ -57,12 +59,13 @@ The game tries these in order and stops at the first that fits:
 
 Step 1 is only 2% of buildings, but that is about 33,000 places to raid.
 
-### What needs cleaning up
+### What was cleaned up
 
-- **Big sites need filling in.** Guy's Hospital is recorded as one place, so only one of its buildings came out red. We'll use the site's boundary to mark the rest.
-- **Chains need their own list** when borrowing from Overture. It files 134 of its Boots listings under "beauty supply" instead of pharmacy.
-- **Private names stay out.** Many of Overture's listings look like firms registered to a home address. We take only known chains from it, which keeps private individuals out of a public game.
-- **Heights are patchy.** Only 39% of buildings have one. The rest are estimated from type and size.
+- **Big sites are filled in.** A hospital or school boundary marks all of its buildings, and a shop in the lobby doesn't turn the hospital into a shop.
+- **Many shops under one roof** become a shopping centre, a market or a row of shops, and remember everything inside.
+- **Missing chain branches are borrowed.** 172 branches of well-known chains came from Overture where OpenStreetMap had none nearby.
+- **Private names stay out.** Only well-known chains are taken from Overture, because many of its other listings look like firms registered to a home address.
+- **Heights are patchy.** Only 39% of buildings have one. The rest are estimated from similar buildings nearby.
 
 ### What I ruled out
 
@@ -91,8 +94,8 @@ Search or scroll to any building and tap it. You see four ratings, all worked ou
 
 - **Room:** floor area, so how many people it sleeps.
 - **Strength:** what kind of building it is.
-- **Exposure:** how many sides and streets it can be attacked from.
-- **Supplies:** what's within walking distance.
+- **Cover:** how hemmed in it is, and how few streets run past.
+- **Supplies:** what's within ten minutes' walk along real streets, so the far bank of the river doesn't count unless there's a bridge.
 
 These vary a lot without any design work. Counts within 500 m, from OpenStreetMap before any clean-up:
 
@@ -178,8 +181,8 @@ The screen should feel like a survivor's own paper street map, marked up as you 
 ## 4. How it's built
 
 - **A web page**, like your other games, that you can add to your home screen.
-- **MapLibre**, a free map engine, for drawing, pinch-zoom and street names. My test drew the picture above with it. Phone speed is not yet proven, which is why it's the first test in Phase 0.
-- **Two levels of detail.** Building by building around your base; the rest of London in 1 km squares, about 1,700 of them, each tracking hordes and who holds it. That keeps the whole city alive without draining the phone.
+- **MapLibre**, a free map engine, for drawing, pinch-zoom and street names. Phone speed is the first thing Phase 0 tests.
+- **Two levels of detail.** Building by building around your base; the rest of London in 1 km squares, about 1,700 of them (already printed on the map, with street-atlas page numbers), each tracking hordes and who holds it. That keeps the whole city alive without draining the phone.
 - **Small saves.** Only what has changed is stored on your phone. Phones can clear a website's storage, so you'll be able to export a save and load it back.
 - **Offline play** for areas you've already opened.
 
@@ -189,7 +192,7 @@ The screen should feel like a survivor's own paper street map, marked up as you 
 - **`main` is never touched.**
 - Source and this document live on the working branch.
 - It will be at `georgefseager-pixel.github.io/frog-park/dead-reckoning/`.
-- The map is rebuilt rarely, because each rebuild adds about 50 MB to the repository's history.
+- The map is rebuilt rarely, because each rebuild adds about 64 MB to the repository's history.
 
 ## 5. Phases
 
@@ -285,14 +288,12 @@ Each phase ends with something published that you can play on your phone. We don
 3. **Some areas are dull or impossible.** The base ratings warn you beforehand, and Phase 6 evens out the extremes.
 4. **It grows too big to finish.** Each phase is a playable game by itself, so stopping early still leaves you with something.
 
-## 7. Decisions for you
+## 7. Decisions made
 
-I'll go with my suggestion on any you don't mind about.
-
-1. **Clock or turns?** I suggest a clock you can pause, because watching people cross real streets is half the appeal.
-2. **Endless, or with endings?** I suggest endless, with the three optional goals.
-3. **Tone?** I suggest played straight: tense and a bit bleak, with dry humour in the writing.
-4. **Name?** *Dead Reckoning* is a placeholder, and it sets the folder and web address, so it's easiest to change before Phase 0 is published.
+- **A clock you can pause**, not turns.
+- **Endless, with three optional goals:** rebuild, escape or cure.
+- **Played straight:** tense and a bit bleak, with dry humour in the writing.
+- **The name is *Dead Reckoning*.**
 
 ---
 

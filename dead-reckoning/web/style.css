@@ -1,0 +1,115 @@
+/* A paper street atlas, with an index card laid on top. */
+@font-face { font-family: Cabin; src: url(fonts/cabin-latin-ext-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0100-02AF, U+1E00-1EFF, U+2020-20BF }
+@font-face { font-family: Cabin; src: url(fonts/cabin-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F }
+@font-face { font-family: Cabin; src: url(fonts/cabin-latin-ext-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0100-02AF, U+1E00-1EFF, U+2020-20BF }
+@font-face { font-family: Cabin; src: url(fonts/cabin-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F }
+@font-face { font-family: Hand; src: url(fonts/shantell-sans-latin-ext-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0100-02AF, U+1E00-1EFF }
+@font-face { font-family: Hand; src: url(fonts/shantell-sans-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F }
+
+:root {
+  --ink: #22292d; --soft: #575d5e; --paper: #e8e4d6; --card: #fbfaf4; --rule: #a9c4d3; --pen: #c4281c;
+  --t: env(safe-area-inset-top, 0px); --b: env(safe-area-inset-bottom, 0px); --l: env(safe-area-inset-left, 0px); --r: env(safe-area-inset-right, 0px);
+  color-scheme: light;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: var(--paper) }
+body { position: fixed; inset: 0; font: 400 16px/1.4 Cabin, "Gill Sans", sans-serif; color: var(--ink); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; touch-action: manipulation }
+:focus-visible { outline: 3px solid var(--pen); outline-offset: 2px }
+h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0 }
+ul { list-style: none }
+h1, h2 { font-family: Hand, Cabin, sans-serif; font-weight: 700; line-height: 1.12; text-wrap: balance; overflow-wrap: anywhere }
+
+#map { position: absolute; inset: 0; touch-action: none; font-family: Cabin, sans-serif }
+#map canvas:focus-visible { outline: none }
+
+/* Things lying on the map */
+.top { position: absolute; z-index: 2; top: calc(var(--t) + 10px); left: calc(var(--l) + 10px); right: calc(var(--r) + 10px); display: flex; gap: 8px; pointer-events: none }
+.top > * { pointer-events: auto }
+.field, .tab, .hint { background: var(--card); border: 1.5px solid var(--ink); border-radius: 3px; box-shadow: 0 2px 5px #22292d40 }
+.field { flex: 1; max-width: 420px; min-height: 46px; padding: 0 12px; display: flex; align-items: center; gap: 9px; color: var(--soft) }
+.field svg, .ic { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.field svg { width: 22px; height: 22px }
+.tab { min-height: 46px; min-width: 46px; padding: 0 14px; font-weight: 700; text-align: center; white-space: nowrap }
+.tab[aria-expanded="true"] { background: var(--ink); color: var(--card) }
+.base { position: absolute; z-index: 1; right: calc(var(--r) + 10px); bottom: calc(var(--b) + 40px); color: var(--pen); border-color: var(--pen) }
+.hint { position: absolute; z-index: 1; left: 50%; bottom: calc(var(--b) + 96px); translate: -50%; width: max-content; max-width: calc(100% - 40px); padding: 8px 14px; text-align: center; pointer-events: none }
+.credit { position: absolute; z-index: 1; right: calc(var(--r) + 4px); bottom: var(--b); padding: 11px 8px; font-size: 12px; line-height: 1; color: var(--ink); text-shadow: 0 0 3px var(--paper), 0 0 3px var(--paper) }
+.maplibregl-ctrl-bottom-left { left: var(--l); bottom: var(--b); z-index: 1 }
+.maplibregl-ctrl-scale { background: none !important; border: 1.5px solid var(--ink) !important; border-top: 0 !important; color: var(--ink) !important; font: 400 12px/1.3 Cabin, sans-serif !important; text-shadow: 0 0 3px var(--paper), 0 0 3px var(--paper) }
+body.open .hint, body.open .base { display: none }
+
+/* The flag on your base */
+.flag { width: 44px; height: 52px; overflow: visible }
+.flag svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 2px #22292d55) }
+.flag .pole { fill: none; stroke: var(--ink); stroke-width: 3.4; stroke-linecap: round }
+.flag .cloth { fill: var(--pen); stroke: #8d1a11; stroke-width: 1.4; stroke-linejoin: round }
+
+/* Index card */
+.sheet { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; max-height: 64%; display: flex; flex-direction: column; background: var(--card); border-top: 1.5px solid var(--ink); box-shadow: 0 -4px 14px #22292d33; padding: 0 calc(var(--r) + 16px) calc(var(--b) + 12px) calc(var(--l) + 16px) }
+.sheet header { position: relative; padding: 13px 48px 9px 0; border-bottom: 2px solid var(--pen); flex: none }
+.sheet h2 { font-size: 23px }
+.sub { margin-top: 3px }
+.ref { color: #35617b; font-size: 14px; display: inline-block }
+.x { position: absolute; top: 4px; right: -10px; width: 46px; height: 46px }
+.x::before, .x::after { content: ""; position: absolute; left: 13px; right: 13px; top: 22px; height: 2.6px; border-radius: 2px; background: var(--ink); rotate: 45deg }
+.x::after { rotate: -45deg }
+.body { overflow-y: auto; overscroll-behavior: contain; flex: 1 1 auto; min-height: 0; -webkit-overflow-scrolling: touch }
+.also { padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 15px; color: var(--soft) }
+.marks > div { display: grid; grid-template-columns: 74px 1fr; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--rule) }
+.marks dt { font-weight: 700 }
+.marks dd { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: baseline; font-size: 15px; line-height: 1.25 }
+.boxes { display: inline-flex; gap: 3px; translate: 0 1px }
+.boxes i { width: 12px; height: 12px; border: 1.5px solid var(--ink); border-radius: 1px }
+.boxes i.on { background: var(--ink) }
+.sheet h3 { font-size: 15px; font-weight: 700; padding: 10px 0 6px }
+.near { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px 6px; padding-bottom: 12px }
+.near li { display: grid; grid-template-columns: 28px 1fr; column-gap: 6px; align-items: center }
+.near b { font-size: 16px; line-height: 1 }
+.near span { grid-column: 1 / -1; font-size: 13px; line-height: 1.2; color: var(--soft) }
+.near .nil b { font-weight: 400 }
+.near .nil .ic { --c: #a7a599 !important }
+.ic { width: 28px; height: 28px; border-radius: 50%; background: var(--c, var(--ink)); color: #fff; padding: 5px }
+.verdict { padding: 9px 0; border-bottom: 1px solid var(--rule); font-family: Hand, Cabin, sans-serif; font-weight: 700; font-size: 17px; line-height: 1.25; color: var(--pen); text-wrap: balance }
+.sheet footer { flex: none; padding-top: 10px; border-top: 1px solid var(--rule) }
+.go { display: block; width: 100%; min-height: 48px; padding: 10px 16px; border: 1.5px solid var(--ink); border-radius: 3px; background: var(--ink); color: var(--card); font-weight: 700; font-size: 17px; text-align: center }
+.go:active, .tab:active, .field:active { translate: 0 1px; box-shadow: none }
+.go.plain { background: none; color: var(--ink) }
+
+.keys { padding-bottom: 6px }
+.keys button { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 7px 4px; border-bottom: 1px solid var(--rule); line-height: 1.25 }
+.keys b, .results b { display: block }
+.keys small, .results small { font-size: 14px; color: var(--soft) }
+.keys [aria-pressed="true"] { background: #f4e3b5; box-shadow: -16px 0 #f4e3b5, 16px 0 #f4e3b5 }
+.prose p { padding: 10px 0 0; max-width: 62ch }
+.prose a { color: #255f80 }
+
+/* Search */
+.full { position: absolute; inset: 0; z-index: 5; background: var(--card); display: flex; flex-direction: column; padding: calc(var(--t) + 10px) calc(var(--r) + 10px) 0 calc(var(--l) + 10px) }
+.findbar { display: flex; gap: 8px; max-width: 700px; width: 100%; margin: 0 auto }
+.findbar input { flex: 1; min-width: 0; min-height: 46px; padding: 0 12px; font: 400 17px Cabin, sans-serif; color: var(--ink); background: #fff; border: 1.5px solid var(--ink); border-radius: 3px; appearance: none; -webkit-appearance: none; user-select: text; -webkit-user-select: text }
+.findbar .tab { box-shadow: none }
+.results { flex: 1; overflow-y: auto; overscroll-behavior: contain; margin-top: 8px; padding-bottom: calc(var(--b) + 20px) }
+.results > * { max-width: 700px; margin: 0 auto }
+.results button { width: 100%; min-height: 54px; display: flex; align-items: center; gap: 12px; padding: 7px 2px; border-bottom: 1px solid var(--rule); line-height: 1.25 }
+.results .ic { --c: var(--soft) }
+.empty { padding: 16px 4px; color: var(--soft) }
+
+/* First time */
+.intro { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: 20px; background: #22292d59; overflow-y: auto }
+.note { width: 100%; max-width: 380px; background: var(--card); border: 1.5px solid var(--ink); border-radius: 3px; padding: 20px 20px 22px; box-shadow: 0 8px 26px #22292d66; rotate: -.6deg }
+.note h1 { font-size: 34px; color: var(--pen); padding-bottom: 10px; margin-bottom: 12px; border-bottom: 2px solid var(--pen) }
+.note p { margin-bottom: 10px; font-size: 17px }
+.note .go { margin-top: 9px }
+
+/* Sideways or on something bigger, the card stands at the left instead */
+@media (min-width: 760px), (orientation: landscape) {
+  .sheet { right: auto; top: 0; width: calc(360px + var(--l)); max-height: none; border-top: 0; border-right: 1.5px solid var(--ink); padding-top: var(--t); padding-right: 16px; box-shadow: 4px 0 14px #22292d33 }
+  body.open .top { left: calc(var(--l) + 370px) }
+  body.open .maplibregl-ctrl-bottom-left { left: calc(var(--l) + 360px) }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet { animation: up .22s cubic-bezier(.2, .8, .3, 1) }
+  @keyframes up { from { translate: 0 24px; opacity: 0 } }
+}
