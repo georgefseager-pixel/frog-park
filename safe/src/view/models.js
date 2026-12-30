@@ -2,7 +2,7 @@
 // Anybody whose files don't arrive is built out of blocks by people.js as before.
 import * as THREE from 'three'; import { toon, U } from './shade.js'; import { folk } from './folk.js';
 // Everybody but Rae has <kind>-face.webp as well: their face off George's approved picture (tools/model/face.py), four looks in one square
-const LOOKS = ['calm', 'aim', 'shout', 'hurt'], FACED = ['frog', 'wasp', 'shark', 'alien', 'ghost', 'lizard', 'doctor'];
+const LOOKS = ['calm', 'aim', 'shout', 'hurt'], FACED = kind => kind !== 'rabbit';
 
 // what changes on a painted face when they aim, shout or get hurt. Drawn on a square laid over the front of the face (see `face` in tools/model), over the top of what's painted there
 const INK = '#160d10', FACE = {
@@ -16,7 +16,7 @@ const MOUTHS = {
 };
 const load = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 async function painted(kind, at) {
-  const f = FACE[kind], out = {}, sheet = FACED.includes(kind) && await load(`${at}${kind}-face.webp`); if (!f && !sheet) return null; const over = f && { calm: '', aim: shut(f), shout: MOUTHS.shout(f), hurt: shut(f, true) + MOUTHS.grit(f) };
+  const f = FACE[kind], out = {}, sheet = FACED(kind) && await load(`${at}${kind}-face.webp`); if (!f && !sheet) return null; const over = f && { calm: '', aim: shut(f), shout: MOUTHS.shout(f), hurt: shut(f, true) + MOUTHS.grit(f) };
   for (const [n, look] of LOOKS.entries()) {
     const art = over?.[look], c = document.createElement('canvas'); c.width = c.height = sheet || art ? 512 : 4; const t = out[look] = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.flipY = false; t.keep = true;
     if (sheet) { const w = sheet.width / 2; c.getContext('2d').drawImage(sheet, n % 2 * w, (n >> 1) * w, w, w, 0, 0, 512, 512); } else if (art) { const i = await load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 112 112"><filter id="s" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.5"/></filter>${art}</svg>`)); i && c.getContext('2d').drawImage(i, 0, 0, 512, 512); }
@@ -29,7 +29,10 @@ export function looksOn(bone, m) {
   const mat = toon({ map: m.looks.calm, transparent: true, noDark: true }); mat.depthWrite = false; mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -2; const f = new THREE.Mesh(m.face, mat); f.renderOrder = 2; bone.add(f); let now = 'calm'; const set = l => { if (l !== now) { now = l; mat.map = m.looks?.[l] || m.looks?.calm; } }; set.crack = () => {}; set.mesh = f; return set;
 }
 export const MODELS = {}, HAVE = ['rabbit', 'frog', 'wasp', 'shark', 'alien', 'ghost', 'lizard', 'doctor'];
-export async function models(at = 'models/') { await Promise.all([ARMS.shotgun || arms(at).catch(() => {}), folk(at), ...HAVE.map(k => MODELS[k] || one(k, at).then(m => { MODELS[k] = m; }).catch(() => {}))]); }
+const coming = {}, fetched = (k, at) => MODELS[k] || (coming[k] ||= one(k, at).then(m => { MODELS[k] = m; }).catch(() => { delete coming[k]; }));
+export async function models(at = 'models/') { await Promise.all([ARMS.shotgun || arms(at).catch(() => {}), folk(at), ...HAVE.map(k => fetched(k, at))]); }
+// the same people off duty (<kind>-off): only fetched when there's somebody about to be seen in their own clothes. If one doesn't arrive, they're in armour
+export const offDuty = (kinds = HAVE, at = 'models/') => Promise.all(kinds.map(k => fetched(k + '-off', at)));
 // ---- what they're carrying: tools/model/guns.py makes them. All eight are in one file, with one picture between them ----
 export const ARMS = {};
 async function arms(dir) {

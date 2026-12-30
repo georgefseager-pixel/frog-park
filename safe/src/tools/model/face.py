@@ -26,7 +26,9 @@ PINS = {
     'gregor': [((493, 134), (496, 135.5)), ((536, 134), (539.5, 135.5)), ((533, 116.5), (537, 116.5)), ((494, 117), (497.5, 117.5)), ((514.5, 162), (518, 163.5)), ((506, 160), (509.5, 161)), ((524, 160), (527.5, 161)), ((478, 150), (480, 151)), ((555, 150), (556, 151))],
     'willow': [((499.3, 207.6), (500.5, 212.5)), ((557, 207), (558, 212.3)), ((501, 201), (502, 205.8)), ((554, 201), (555, 205.8)), ((553, 177), (554, 181)), ((502, 179), (502, 183)), ((528, 231), (527.5, 237)), ((529, 245.5), (529, 250)), ((509.5, 242), (511, 246.5)), ((549, 242), (548, 246.5)), ((530, 270.5), (530, 273)), ((482, 235), (483, 237)), ((574, 235), (575, 237))],
 }
+from faces_off import OFF; WHO.update(OFF)      # everybody off duty. Their pictures aren't bent at all: bend.py has already moved the shape to fit
 def fit(who, *ims):   # bend what was cut from the picture onto the shape
+    if who not in PINS: Y, X = np.mgrid[:Q, :Q].astype(np.float32); e = np.minimum.reduce([X * 3, Y, Q * 3 - 3 - X * 3, Q * 3 - 3 - Y * 3]) / 100.; return [ims[0], ims[1] * np.clip(e, 0, 1)] + list(ims[2:])
     from scipy.interpolate import RBFInterpolator; a, b = [np.array(p, float) for p in zip(*PINS[who])]; x, y, w = OUT[who]; x0, y0, w0 = AT[who]; g = np.linspace(0, 1, 65); gx, gy = np.meshgrid(x + g * w, y + g * w); d = RBFInterpolator(b, a - b, smoothing=1.5, kernel='thin_plate_spline')(np.stack([gx, gy], -1).reshape(-1, 2)).reshape(65, 65, 2); d = cv2.resize(d.astype(np.float32), (Q, Q), interpolation=cv2.INTER_CUBIC)
     Y, X = np.mgrid[:Q, :Q].astype(np.float32); px = (x + (X + .5) / Q * w + d[..., 0] - x0) / w0 * Q - .5; py = (y + (Y + .5) / Q * w + d[..., 1] - y0) / w0 * Q - .5; out = [cv2.remap(i.astype(np.float32), px.astype(np.float32), py.astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE) for i in ims]
     e = np.minimum.reduce([X * 3, Y, Q * 3 - 3 - X * 3, Q * 3 - 3 - Y * 3]) / 100.; return [np.clip(out[0], 0, 255), np.clip(out[1], 0, 1) * np.clip(e, 0, 1)] + out[2:]
@@ -41,7 +43,7 @@ def lift(who):
     hsv = cv2.cvtColor(im, cv2.COLOR_BGR2HSV); h0, h1, s0, v0 = W['skin']; sk = ((hsv[..., 0] >= h0) & (hsv[..., 0] <= h1) | (h0 == 0) & (hsv[..., 0] > 174)) & (hsv[..., 1] > s0) & (hsv[..., 2] > v0); face = poly(W['face']) > 0; hair = poly(*W['hair']) > 0; keep = np.zeros((Q, Q), np.uint8)
     [cv2.ellipse(keep, tuple(map(int, P((x, y)))), (int(a * k), int(b * k)), 0, 0, 360, 1, -1) for x, y, a, b in W['keep']]; keep = keep > 0; Y, X = np.mgrid[:Q, :Q]
     if 'lens' in W:
-        d = np.min([np.hypot(X - (x - x0) * k, Y - (y - y0) * k) - r * k for x, y, r in W['lens']], 0); rims = (d > 0) & (d < 5.2 * k) | poly([(517, 199), (540, 199), (540, 208), (517, 208)]) > 0; keep &= ~rims; sk &= ~rims; hair |= rims & face & ~((Y < (186 - y0) * k) & keep)
+        d = np.min([np.hypot(X - (x - x0) * k, Y - (y - y0) * k) - r * k for x, y, r in W['lens']], 0); rims = (d > 0) & (d < 5.2 * k) | poly(W.get('bridge', [(517, 199), (540, 199), (540, 208), (517, 208)])) > 0; keep &= ~rims; sk &= ~rims; hair |= rims & face & ~((Y < (186 - y0) * k) & keep)
     # a thin bright line round the ink comes from blowing the picture up: nothing next to a line is lighter than the skin further off
     eyes = np.min([np.hypot((X - (x - x0) * k) / (a * k), (Y - (y - y0) * k) / (b * k)) for x, y, a, b in W['keep'][:2]], 0) < .8
     if 'never' in W: a, b, c = W['never']; keep &= eyes | ~((hsv[..., 0] >= a) & (hsv[..., 0] <= b) & (hsv[..., 1] > c) & (hsv[..., 2] > 120))
@@ -54,6 +56,8 @@ def lift(who):
     m = ease(np.clip(near(bad, 7.5 * k) * 1.25, 0, 1)); hold = cv2.GaussianBlur(grow(lines, 6).astype(np.float32), (0, 0), 3.5); m = np.maximum(m * (1 - np.clip(hold * 1.3, 0, 1)), cv2.GaussianBlur(bad.astype(np.float32), (0, 0), 1.6)); m = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 1.2)[..., None]; out = im * (1 - m) + skin * m
     if 'twin' in W:     # the brow that's under the hair
         mx, (a, b, c, d), dn = W['twin']; box = np.zeros((Q, Q), bool); (xa, yc), (xb, yd) = P((a, c)), P((b, d)); box[max(yc, 0):yd, xa:min(xb, Q)] = True; cc = cv2.connectedComponentsWithStats(cv2.morphologyEx((box & ~sk & ~hair).astype(np.uint8), cv2.MORPH_OPEN, np.ones((9, 9)))); big = cc[1] == 1 + cc[2][1:, 4].argmax(); bm = cv2.GaussianBlur(grow(big, 2).astype(np.float32), (0, 0), 1.6); M = np.float32([[-1, 0, 2 * (mx - x0) * k], [0, 1, dn * k]]); f = lambda v: cv2.warpAffine(v, M, (Q, Q)); a2 = f(bm)[..., None]; out = out * (1 - a2) + f(im).astype(np.float32) * a2
+    for q in W.get('fill', []):
+        g = poly(q) > 0; own = g & ink & ~bad; c = np.median(im[own], 0) if own.sum() > 40 else np.array([50, 40, 45.]); g = cv2.GaussianBlur((g & grow(m[..., 0] > .1, 2)).astype(np.float32), (0, 0), 1.6)[..., None]; out = out * (1 - g) + c * g
     if 'low' in W: keep &= face
     al = np.clip(1 - cv2.distanceTransform((~(face | keep & ~hair)).astype(np.uint8), cv2.DIST_L2, 5) / (7 * k), 0, 1); al = cv2.GaussianBlur((al * al * (3 - 2 * al)).astype(np.float32), (0, 0), 3); t = np.clip((Y / k + y0 - W.get('low', 999)) / 6, 0, 1); al = al * (1 - t) + cv2.GaussianBlur(face.astype(np.float32), (0, 0), 3) * t
     return np.clip(out, 0, 255), al, clean, im, bad, skin
@@ -62,12 +66,12 @@ def flow_in(im, clean):   # skin carried on under whatever was there, as smooth 
     for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
         Y, X = yy + dy, xx + dx; ok = (Y >= 0) & (Y < n) & (X >= 0) & (X < n); j = np.full(N, -1); j[ok] = ix[Y[ok], X[ok]]; inn = ok & (j >= 0); out = ok & (j < 0); r += list(np.where(inn)[0]); q += list(j[inn]); b[out] += v0[Y[out], X[out]]; deg += ok
     L = splu((diags(deg + 1e-5) - coo_matrix((np.ones(len(r)), (r, q)), (N, N))).tocsc()); v0[h] = L.solve(b); return cv2.resize(cv2.GaussianBlur(v0.astype(np.float32), (0, 0), 1.2), (Q, Q), interpolation=cv2.INTER_CUBIC)
-KIND = dict(freddie='frog', beatrix='wasp', doug='shark', robin='alien', jensen='ghost', gregor='lizard', willow='doctor')
+KIND = dict(rae='rabbit', freddie='frog', beatrix='wasp', doug='shark', robin='alien', jensen='ghost', gregor='lizard', willow='doctor'); KIND.update({k + '-off': v + '-off' for k, v in KIND.items()})
 def front(p, q):   # where a spot on the shape is in their front picture (0 to 1), and how near
     ya, pi, ro, k, s, tx, ty, sq = q; c, e = np.cos(ya), np.sin(ya); X = c * p[:, 0] + e * p[:, 2]; Z = -e * p[:, 0] + c * p[:, 2]; Y = p[:, 1]; c, e = np.cos(pi), np.sin(pi); Y, Z = c * Y - e * Z, e * Y + c * Z; w = 1 / (1 - k * Z); X, Y = X * w, Y * w * sq; c, e = np.cos(ro), np.sin(ro); X, Y = c * X - e * Y, e * X + c * Y; return np.stack([.5 + s * X + tx, .5 - s * Y + ty], -1), Z
 def gloom(r): return 1 - .62 * np.clip(1 - r, 0, .5)      # how dark a crease goes on skin, from how dark paint.py made it (r). The same here and in joint.py, or the edge of the face shows
 def skins(who):   # everything about the painted shape that's skin: corners, faces, and how light each spot of the texture is (1: open, less: in a crease)
-    d = np.load(S + who + '-baked.npz'); t = cv2.imread(S + who + '-tex.png').astype(np.float32); n = [str(x) for x in d['names']]; V, F, l = d['V'].astype(float), d['F'], d['lab'] == n.index('skin'); import recipes; h = recipes.WHO[who]['colours']['skin']; h = np.array([int(h[i:i + 2], 16) for i in (5, 3, 1)], float); return d, V, F, l, t, (t / h).mean(2) / 1.03
+    d = np.load(S + who + '-baked.npz'); t = cv2.imread(S + who + '-tex.png').astype(np.float32); n = [str(x) for x in d['names']]; V, F, l = d['V'].astype(float), d['F'], d['lab'] == n.index('skin'); import recipes, recipes_off; h = (recipes_off.WHO[who[:-4]] if who.endswith('-off') else recipes.WHO[who])['colours']['skin']; h = np.array([int(h[i:i + 2], 16) for i in (5, 3, 1)], float); return d, V, F, l, t, (t / h).mean(2) / 1.03
 ease = lambda t: t * t * (3 - 2 * t)
 def shade(who):   # hair and brows throw a bit of shadow on the face, so it sits under them
     from lib3 import raster; d, V, F, l, t, r = skins(who); x, y, w = OUT[who]; H = cv2.imread(S + who + '-front.png', -1).shape[0]; u, z = front(V, json.load(open(S + who + '-cam.json'))['front']); R = 256; D, I, B = raster((u * H - [x, y]) / w * R, z, F[l], R, R); m = I >= 0; T = t.shape[0]; over = (raster((u * H - [x, y]) / w * R, z, F[mask(V, F, d['lab'], [str(q) for q in d['names']], json.load(open(S + who + '-cam.json'))['front'], H)], R, R)[1] >= 0) if who == 'jensen' else None; uv = (d['uv'][F[l][I[m]]] * B[m][..., None]).sum(1); g = np.ones((R, R), np.float32); g[m] = r[np.clip((uv[:, 1] * T).astype(int), 0, T - 1), np.clip((uv[:, 0] * T).astype(int), 0, T - 1)]
@@ -84,10 +88,10 @@ def cap(who, rgb, al):
     h, ps = CAP[who]; x, y, w = OUT[who]; k = Q / w; m = np.zeros((Q, Q), np.uint8)
     for p in ps: p = np.array(p + p[:2], float); t = np.arange(len(p)); from scipy.interpolate import PchipInterpolator as I; u = np.linspace(0, len(p) - 1, 300); cv2.fillPoly(m, [((np.stack([I(t, p[:, 0])(u), I(t, p[:, 1])(u)], 1) - [x, y]) * k * 16).astype(np.int32)], 1, shift=4)
     a = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 1.5); d = cv2.distanceTransform(1 - m, cv2.DIST_L2, 5) / k; rgb = rgb * (1 - .45 * np.exp(-(d / 2.6) ** 2))[..., None]; c = np.array([int(h[i:i + 2], 16) for i in (5, 3, 1)], np.float32); return rgb * (1 - a[..., None]) + c * a[..., None], np.maximum(al, a)
-def looks(who, im): from mood import mood; return [im] + [mood(who, n, im, *OUT[who]) for n in ('aim', 'shout', 'hurt')]     # the order models.js has them in
+def looks(who, im, lid=None): from mood import mood; return [im] + [mood(who, n, im, *OUT[who], lid=lid if who.endswith('-off') else None) for n in ('aim', 'shout', 'hurt')]     # the order models.js has them in
 if __name__ == '__main__':
     out = []
     for who in sys.argv[1:] or WHO:
         rgb, al, clean, im, bad, skin = lift(who); rgb, al, skin = fit(who, rgb, al, skin); np.savez(S + who + '-skin.npz', skin=cv2.resize(skin, (256, 256), interpolation=cv2.INTER_AREA)); rgb = edge(who, rgb, skin) if who == 'jensen' else rgb; side, dim = shade(who); al = al * np.clip(side, 0, 1); rgb = rgb * dim[..., None]; rgb, al = cap(who, rgb, al); red = im.copy(); red[bad] = red[bad] // 2 + np.array([127, 0, 127], np.uint8); red[clean] = red[clean] // 2 + np.array([0, 127, 0], np.uint8); lay = rgb * al[..., None] + 90 * (1 - al[..., None]); out.append(np.vstack([cv2.resize(np.clip(v, 0, 255).astype(np.uint8), (460, 460), interpolation=cv2.INTER_AREA) for v in (red, rgb, lay)]))
-        one = [cv2.resize(np.dstack([v, al * 255]).astype(np.uint8), (512, 512), interpolation=cv2.INTER_AREA) for v in looks(who, rgb)]; cv2.imwrite(f'{HERE}/../../models/{KIND[who]}-face.webp', np.vstack([np.hstack(one[:2]), np.hstack(one[2:])]), [cv2.IMWRITE_WEBP_QUALITY, 88])
-    cv2.imwrite('/tmp/claude-0/s/670083319031/scratchpad/now/FC.png', np.hstack(out))
+        one = [cv2.resize(np.dstack([v, al * 255]).astype(np.uint8), (512, 512), interpolation=cv2.INTER_AREA) for v in looks(who, rgb, skin * dim[..., None])]; cv2.imwrite(f'{HERE}/../../models/{KIND[who]}-face.webp', np.vstack([np.hstack(one[:2]), np.hstack(one[2:])]), [cv2.IMWRITE_WEBP_QUALITY, 88])
+    cv2.imwrite(os.environ.get('LOOK', '/tmp/FC') + '.png', np.hstack(out))

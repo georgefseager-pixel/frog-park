@@ -16,6 +16,7 @@ WHO = {
     'gregor': dict(scale=1.93, shoulder=(.118, .215), elbow=(.213, .187), wrist=(.282, .182), palm=(.312, .18), fingers=(.325, .345), thumb=(.055, .32, .178), hip=(.065, -.03), knee=(.095, -.22), ankle=(.1, -.38), neck=.32, longer=1.12, start=.15),
     'willow': dict(scale=1.88, shoulder=(.085, .163), elbow=(.165, .158), wrist=(.258, .155), palm=(.287, .15), fingers=(.3, .325), thumb=(.046, .309, .17), hip=(.045, -.03), knee=(.05, -.235), ankle=(.07, -.39), neck=.237, longer=1.13),
 }
+import joints_off; WHO.update({k + '-off': v for k, v in joints_off.WHO.items()})      # everybody off duty
 sm = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
 
 # what moves with what, person by person. m: material test for corners. Returns: head (0..1), pads, knees, and pieces that go somewhere of their own {bone: corners}
@@ -71,9 +72,10 @@ if __name__ == '__main__':
     _, g = np.unique(np.round(V0, 5), axis=0, return_inverse=True); g = g.reshape(-1); G = g[F]; touch = np.zeros((g.max() + 1, len(names)), bool)   # corners of the unfolded shape that are really the same corner
     for k in range(3): touch[G[:, k], lab] = True
     m = lambda *w: touch[:, [names.index(n) for n in w if n in names]].any(1)[g]
-    hd, pad, knee, own = globals()[who](x, ax, y, z, m, part)
+    off = who[:-4] if who.endswith('-off') else None; hd, pad, knee, own = (getattr(joints_off, off) if off else globals()[who])(x, ax, y, z, m, part)
     sh, el, wr, pa, hp, kn, an = [np.array(J[k] + (0.,)) for k in ('shoulder', 'elbow', 'wrist', 'palm', 'hip', 'knee', 'ankle')]; nk = np.array([0, J['neck'], J.get('neckz', -.015)])
     skirt = np.zeros(len(V), bool)
+    if off in joints_off.SKIRT: skirt = coat(who, V, G, joints_off.SKIRT[off][0]) & main
     if who == 'jensen': skirt = coat(who, V, G, .03) & main
     if who == 'willow': skirt = (coat(who, V, G, -.05) & main) | (main & (y >= -.05) & (y < .01) & ((x / .096) ** 2 + (z / np.where(z > 0, .062, .074)) ** 2 > 1))
     for j, X, r in ((sh, sh[0] + .03, .012), (el, el[0], .012), (wr, wr[0] - .008, .01), (pa, pa[0], .01)): q = (np.abs(ax - X) < r) & (np.abs(y - j[1]) < .05) & main; j[2] = (z[q].min() + z[q].max()) / 2
@@ -93,7 +95,7 @@ if __name__ == '__main__':
         for b, v in (('head', hd), ('spine', (1 - hd) * spine), ('hips', (1 - hd) * (1 - spine))): W[q, ix[b]] = v[q] * r
     # the skirts of a coat: the front goes with the leg under it, the back hangs from the belt (wingL and wingR, which stream out when they run), and it all starts at the belt
     if skirt.any():
-        top = {'jensen': .02, 'willow': .005}[who]; go = sm(top, top - .085, y); fr = sm(-.045, .035, z); lw = go * (.32 + .63 * fr); share = sm(-.05, .05, x); W[skirt] = 0
+        top = joints_off.SKIRT[off][1] if off else {'jensen': .02, 'willow': .005}[who]; go = sm(top, top - .085, y); fr = sm(-.045, .035, z); lw = go * (.32 + .63 * fr); share = sm(-.05, .05, x); W[skirt] = 0
         for b, v in (('hips', 1 - go), ('legL', lw * share), ('legR', lw * (1 - share)), ('wingL', (go - lw) * share), ('wingR', (go - lw) * (1 - share))): W[skirt, ix[b]] = v[skirt]
     if who in PLATED:
         mats, rule = PLATED[who]; l = plates(V0, F, G, np.isin(lab, [names.index(n) for n in mats if n in names]) & main[F[:, 0]]); ids, cnt = np.unique(l[l >= 0], return_counts=True)
@@ -113,7 +115,7 @@ if __name__ == '__main__':
     # rivets and other loose bits go with whatever they're sitting on
     tree = cKDTree(V0[main]); wm = W[main]; loose = [p for p in np.unique(part) if not main[part == p].any() and not stiff[part == p].any()]
     for p in loose: q = np.where(part == p)[0]; r = tree.query(V0[q])[1]; W[q] = wm[r].mean(0)
-    k = J.get('longer', 1); s0 = J.get('start', .1); reach = np.clip(ax, s0, wr[0]) - s0; armish = main & (y > sh[1] - .09) & (y < .3) & (hd < .5) & ~skirt; armish |= np.isin(part, loose) & (y > sh[1] - .06) & (y < .3) & (ax > .1); far = np.where(armish, reach * (k - 1), 0)
+    s0 = J.get('start', .1); k = J.get('longer', 1) if 'reach' not in J else np.clip(1 + (J['reach'] / J['scale'] - (wr[0] - sh[0])) / (wr[0] - s0), 1, 1.2); print('arms longer by', round(float(k), 3)); reach = np.clip(ax, s0, wr[0]) - s0; armish = main & (y > sh[1] - .09) & (y < .3) & (hd < .5) & ~skirt; armish |= np.isin(part, loose) & (y > sh[1] - .06) & (y < .3) & (ax > .1); far = np.where(armish, reach * (k - 1), 0)
     for p in loose: q = part == p; far[q] = far[q].mean()
     if who == 'doug': q = np.isin(part, (2, 4)); far[q] = 0
     V[:, 0] += sg * far

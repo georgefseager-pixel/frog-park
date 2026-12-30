@@ -47,6 +47,7 @@ def lay(who, V, F, N, pos, nor, C, R):   # both pictures on the shape: each spot
         es = np.clip(edges(nm) * 60 + np.clip(jump * 9000, 0, 255), 0, 255) * m; gy, gx = np.mgrid[:H, :H].astype(np.float32); f = np.zeros((H, H, 2), np.float32) + warp; el = cv2.cvtColor(np.clip(rgb, 0, 255).astype(np.uint8), cv2.COLOR_BGR2LAB)
         for sig, wide in ((5, 26), (2.5, 15)):
             wp = cv2.remap(np.clip(edges(el) * 1.6, 0, 255).astype(np.float32), gx + f[..., 0], gy + f[..., 1], cv2.INTER_LINEAR); u8 = lambda x: np.clip(G(x, sig) * (2.2 if sig > 3 else 1.5), 0, 255).astype(np.uint8); dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); dis.setFinestScale(1); fl = dis.calc(u8(es), u8(wp), None); conf = np.minimum(G(es, 6), G(wp, 6)) * m + 1e-3; fl = G(fl * conf[..., None], wide) / G(conf, wide)[..., None]; mag = np.linalg.norm(fl, axis=-1, keepdims=True); f = (f + fl * np.minimum(1, R.get('reach', 7) / (mag + 1e-6)) * .9).astype(np.float32)
+        if sg > 0: fx, fy, fk = R['face']; still = cv2.GaussianBlur(((gx > fx - 6) & (gx < fx + fk + 6) & (gy > fy - 6) & (gy < fy + fk + 6)).astype(np.float32), (0, 0), 5)[..., None]; f = f * (1 - still)      # the face is never bent: bend.py has already moved the shape to fit it
         chk = cv2.remap(rgb, gx + f[..., 0], gy + f[..., 1], cv2.INTER_LINEAR); chk[es > 95] = (60, 60, 255); chk[~m] = 235; cv2.imwrite(S + f'{who}-lines-{nme}.png', chk)
         u, zz = cam(pos, q, sg); u = (u * H).astype(np.float32); s = u + look(f, u); c = look(rgb, s, cv2.INTER_CUBIC); Dm = np.where(m, D, -9).astype(np.float32); iy, ix = np.clip(u[:, 1].astype(int), 0, H - 1), np.clip(u[:, 0].astype(int), 0, H - 1); top = cv2.dilate(Dm, np.ones((3, 3)))[iy, ix]; vis = (zz > Dm[iy, ix] - .007) & (top - zz < .03)
         beside = cv2.dilate((jump > .013).astype(np.uint8), np.ones((R.get('shy', 5),) * 2))[iy, ix] > 0; nz = np.clip(nor[:, 2] * sg, 0, 1); inside = look(cv2.dilate(a.astype(np.uint8), np.ones((9, 9))), s) > .5; r = (np.where(vis & inside, np.clip((nz - .15) / .45, 0, 1), 0) * np.where(beside, .25, 1)).astype(np.float32); t = r > rel; col[t], rel[t] = c[t], r[t]
@@ -54,7 +55,7 @@ def lay(who, V, F, N, pos, nor, C, R):   # both pictures on the shape: each spot
 
 class E: pass
 def main(name):
-    import recipes_off; who = name + '-off'; R = recipes_off.WHO[name]; C = json.load(open(S + who + '-cam.json')); d = np.load(S + who + '-mid.npz'); V, F = d['V'], d['F'].astype(int)
+    import recipes_off; who = name + '-off'; R = recipes_off.WHO[name]; C = json.load(open(S + who + '-cam.json')); d = np.load(S + who + '-mid.npz'); V, F = d['V'], d['F'].astype(int); HOOD = d['skin'] if 'skin' in d and len(d['skin']) else None
     if 'shape' in R: V, F = R['shape'](V, F, 'mid')
     g = trimesh.load(S + who + '-mesh.glb', force='mesh', process=False); VL, FL, NL = np.array(g.vertices, float), np.array(g.faces), np.array(g.vertex_normals, float)
     if 'shape' in R: VL, FL, NL = R['shape'](VL, FL, 'thin', NL)
@@ -135,13 +136,19 @@ def main(name):
             for p_, q_ in ((a, b), (b, a)): ring[q_[(ring[p_] == k_ - 1) & (ring[q_] > k_)]] = k_
         c2 = cost.copy(); sure = area * 2 * np.array([.06, .2, .5, 1., 1.4, 1.5])[ring]; c2[told] = (sure[:, None] * (np.arange(n) != lab[:, None]))[told]; lab[:] = settle(c2)
     told[:] = False
+    if HOOD is not None:    # the head was cut into skin and hair by hand (bend.py), down to the chin. px: where each face is in the 900 squares of heads.py
+        import faces_off; x0_, y0_, sc_ = faces_off.scale(who[:-4]); H_ = cv2.imread(S + who + '-front.png', -1).shape[0]; at9 = lambda p: (cam(p, C['front'], 1)[0] * H_ - [x0_, y0_]) * sc_; e_.px, e_.PX = at9(fc), at9(pos); chin = max(q[1] for q in faces_off.WHO[who[:-4]]['face']) - 6; in_ = (e_.px[:, 1] < chin) & (e_.px[:, 1] > -60) & (np.abs(fc[:, 0]) < .13) & (fc[:, 2] > -.06); lab[HOOD & in_] = ID('skin'); lab[~HOOD & in_ & (lab == ID('skin'))] = ID('hair'); e_.hood = HOOD & in_; e_.head = in_
     if 'fix' in R: R['fix'](e_)             # exactly this and no further
     crumbs(R.get('crumb', 2.5e-5), [k for k in R.get('keep', ('metal',)) if k in names]); said('settled', {names[k]: int(v) for k, v in enumerate(np.bincount(lab, minlength=n))})
     # ---- spots: the face they're on decides. Where two materials meet on a smooth curve the picture may draw the line; then the line is rounded off ----
-    cls = lab[fid].copy(); edge = lab[a] != lab[b]; mids = np.concatenate([V[ev[edge, 0]] * (1 - t) + V[ev[edge, 1]] * t for t in (0, .5, 1)]); sm_ = np.tile(ang[edge] < 14, 3); prs = np.tile(np.stack([lab[a[edge]], lab[b[edge]]], 1), (3, 1)); dl, il = cKDTree(mids).query(pos, distance_upper_bound=.011, workers=3); nr = np.isfinite(dl); il = np.where(nr, il, 0)
+    cls = lab[fid].copy(); edge = lab[a] != lab[b]; mids = np.concatenate([V[ev[edge, 0]] * (1 - t) + V[ev[edge, 1]] * t for t in (0, .5, 1)]); sm_ = np.tile(ang[edge] < 14, 3); prs = np.tile(np.stack([lab[a[edge]], lab[b[edge]]], 1), (3, 1)); dl, il = cKDTree(mids).query(pos, distance_upper_bound=.011, workers=3); nr = np.isfinite(dl); fixed = np.zeros(len(pos), bool); il = np.where(nr, il, 0)
     if 'draw' in R: q = nr & (rel > .3) & ((prs[il, 0] == pic) | (prs[il, 1] == pic)) & R['draw'](pos); cls[q] = pic[q]
+    for v_, poly_, mats_ in R.get('see', []): q = lasso(v_, poly_) & (rel > .22) & np.isin(pic, [ID(c) for c in mats_]) & np.isin(cls, [ID(c) for c in mats_]); cls[q] = pic[q]; fixed[q] = True
+    if fixed.any():       # and their edges tidied, very finely
+        q = np.where(fixed)[0]; d, i = cKDTree(pos[q]).query(pos[q], k=16, workers=3); ww = np.exp(-(d / R.get('fine', .0016)) ** 2); vt = np.zeros((len(q), n)); [np.add.at(vt, (np.arange(len(q)), cls[q][i[:, k]]), ww[:, k]) for k in range(16)]; cls[q] = vt.argmax(1)
     if 'flat' in R:       # smooth cloth with a pattern on it: nothing but the picture knows where that goes
         for where, two in R['flat']: q = where(pos) & np.isin(cls, [ID(c) for c in two]) & np.isin(pic, [ID(c) for c in two]) & (rel > .25); cls[q] = pic[q]; nr |= where(pos) & np.isin(cls, [ID(c) for c in two])
+    nr &= ~fixed
     pick = np.arange(0, len(pos), max(1, len(pos) // 600000)); tr = cKDTree(pos[pick]); q = np.where(nr)[0]
     for rd in R.get('round', (.006, .0045)):
         d, i = tr.query(pos[q], k=24, workers=3, distance_upper_bound=rd * 1.6); no = ~np.isfinite(d); j = pick[np.where(no, 0, i)]; no |= (nor[j] * nor[q][:, None]).sum(-1) < .3; ww = np.where(no, 0, np.exp(-(d / rd) ** 2)); vt = np.zeros((len(q), n)); [np.add.at(vt, (np.arange(len(q)), cls[j[:, k]]), ww[:, k]) for k in range(24)]; cls[q] = np.where(vt.max(1) > 0, vt.argmax(1), cls[q])
@@ -153,12 +160,22 @@ def main(name):
         k = art.shape[1]; s_ = look(art, (np.stack([u, t], -1)[q] * k).astype(np.float32)); al = s_[:, 3:] / 255; idx = np.where(q)[0]; base = np.where(np.isnan(own_c[idx]), hexes[cls[idx]].astype(np.float32), own_c[idx]); hit = al[:, 0] > .02; own_c[idx[hit]] = (base * (1 - al) + s_[:, :3] * al)[hit]
     e_.decal = decal
     if 'spots' in R: R['spots'](e_)         # single spots: E.cls, E.colour, E.decal
+    # ---- folds, stitches and strands: the picture's own, laid over the plain colour. How light each dot is against the average of the same stuff near it, so nothing changes where the front picture ends and the back one starts ----
+    lum = lab_(col)[:, 0]; ratio = np.ones(len(pos), np.float32); hue = np.zeros((len(pos), 2), np.float32); DC = np.stack([D[:, OF == k].min(1) for k in range(n)], 1); same = np.sqrt(np.take_along_axis(DC, cls[:, None], 1)[:, 0]) < np.sqrt(DC.min(1)) + R.get('near', 9); al_ = np.clip((rel - .12) / .45, 0, 1); al_ = al_ * al_ * (3 - 2 * al_) * same; sk1 = np.isin(cls, [ID(c) for c in R.get('plain', ['skin'])]); al_[sk1] *= np.where(np.abs(pos[sk1, 0]) > .12, .6, 0); from scipy.ndimage import gaussian_filter, map_coordinates; ab = lab_(col)[:, 1:]
+    for l_ in np.unique(cls):
+        for sd in (1, -1):
+            q = np.where((cls == l_) & (nor[:, 2] * sd > 0))[0]; g_ = q[al_[q] > .2]
+            if len(g_) < 50: al_[q] *= 0; continue
+            lo_ = pos[q].min(0) - .06; cell = .008; sh_ = ((pos[q].max(0) + .06 - lo_) / cell).astype(int) + 2; ix_ = ((pos[g_] - lo_) / cell).round().astype(int); w0 = np.zeros(sh_); fl_ = [np.zeros(sh_) for _ in range(3)]; tt = tuple(ix_.T); np.add.at(w0, tt, al_[g_])
+            for f_, v_ in zip(fl_, (lum[g_], ab[g_, 0], ab[g_, 1])): np.add.at(f_, tt, al_[g_] * v_)
+            sg = R.get('fold', .024) / cell; W0 = gaussian_filter(w0, sg) + 1e-6; at3 = ((pos[q] - lo_) / cell).T; mean = [map_coordinates(gaussian_filter(f_, sg), at3, order=1) / map_coordinates(W0, at3, order=1) for f_ in fl_]; ratio[q] = (lum[q] + 14) / (np.maximum(mean[0], 1) + 14); hue[q] = np.stack([ab[q, 0] - mean[1], ab[q, 1] - mean[2]], 1)
+    amount = R.get('detail', .9); ratio = np.clip(ratio, .5, 1.75) ** (amount * 1.25); ratio = np.where(ratio > 1, 1 + (ratio - 1) * R.get('shine', .55), ratio); ratio = 1 + (ratio - 1) * al_
     # ---- colour: the material, times light and shade ----
     aot = (ao[F[fid]] * bar).sum(1); hx = hexes.astype(np.float32); base = hx[cls].copy(); q = ~np.isnan(own_c[:, 0]); base[q] = own_c[q]; sg_ = np.where(dent, -1, 1) * np.clip(ang, 0, 70) / 70 * ln; cu, cw = np.zeros(len(V)), np.zeros(len(V))
     for t in (0, 1): np.add.at(cu, ev[:, t], sg_); np.add.at(cw, ev[:, t], ln)
     cu = cu / (cw + 1e-9); cu = cu * .4 + .6 * np.bincount(np.r_[ev[:, 0], ev[:, 1]], np.r_[cu[ev[:, 1]], cu[ev[:, 0]]], len(V)) / np.maximum(np.bincount(np.r_[ev[:, 0], ev[:, 1]], minlength=len(V)), 1); cut = (cu[F[fid]] * bar).sum(1) * 1.9; plain = e_.on(*[c for c in R.get('plain', ['skin'])])
     shade = (.50 + .54 * np.clip(aot * 1.22, 0, 1) ** .85) * (1 + .07 * nor[:, 1] + .03 * nor[:, 2]) * (1 + np.where(plain, .05, .34) * np.clip(cut, -.4, .4)); warm = np.array([1.12, 1.0, .96], np.float32); cool = warm ** np.clip(1 - shade, 0, .5)[:, None]; sk = e_.on('skin')[:, None]; cool = np.where(sk, np.array([.80, .90, 1.02], np.float32) ** (np.clip(1 - shade, 0, .6)[:, None] * 1.4), cool)     # skin goes warm in the shade, everything else goes cool
-    c = base * shade[:, None] * cool * tint; tex = np.zeros((T, T, 3), np.float32); tex[ok] = np.clip(c, 0, 255)
+    c = base * shade[:, None] * cool * tint * ratio[:, None]; tex = np.zeros((T, T, 3), np.float32); tex[ok] = np.clip(c, 0, 255)
     # where skin meets hair or a collar, the last little bit of skin takes the other's colour, darker, or the graphics card gives the hair a skin-coloured edge
     sk_ = ID('skin'); bare = np.zeros((T, T), bool); bare[ok] = cls == sk_; other = ok & ~bare; d_, i_ = cv2.distanceTransformWithLabels((~other).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); wh = np.zeros((T, T, 3), np.float32); wh[ok] = pos; l3 = np.zeros((i_.max() + 1, 3), np.float32); l3[i_[other]] = wh[other]; m_t = bare & (d_ < T / 640); m_t[m_t] = np.linalg.norm(l3[i_[m_t]] - wh[m_t], axis=1) < .006; lt = np.zeros((i_.max() + 1, 3), np.float32); lt[i_[other]] = tex[other]; tex[m_t] = lt[i_[m_t]] * .82
     hole = (~ok).astype(np.uint8); _, ix = cv2.distanceTransformWithLabels(hole, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)[:2]; lut = np.zeros((ix.max() + 1, 3), np.float32); lut[ix[ok]] = tex[ok]; tex = lut[ix]

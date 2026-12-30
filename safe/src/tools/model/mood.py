@@ -21,28 +21,35 @@ BROW = {'freddie': ([(490, 141), (517, 146), (538, 146), (562, 137)], .5), 'beat
 #        lids: (upper down, lower up) for their right eye, then their left. brows: outer, inner, down in pixels. mouth: (upper lip up, lower lip down, narrower, corners down)
 MOOD = {'aim': dict(lids=((.24, .08), (.78, .22)), brow=(.4, 2.2), mouth=None), 'shout': dict(lids=((.06, 0), (.06, 0)), brow=(-1.6, 2.6), mouth=(.06, .27, .24, 2.2)), 'hurt': dict(lids=((.36, .2), (.55, .45)), brow=(.6, 2.6), mouth=(.045, .075, .08, 2.2))}
 SAD = {'freddie': 1.3, 'beatrix': 1.4, 'willow': 1.9, 'doug': 1}; TIGHT = {'doug': {'aim': ((.2, .1), (.42, .3)), 'hurt': ((.3, .25), (.42, .5))}}     # his brows sit right on his eyes, so his lids can't come down far
+import faces_off; [t.update(u) for t, u in zip((EYES, LINE, BROW), faces_off.MOOD)]
+for t in (SAD, TIGHT): t.update({k + '-off': v for k, v in list(t.items())})
 smooth = lambda t: (lambda c: c * c * (3 - 2 * c))(np.clip(t, 0, 1))
+SMILE = {'doug': [(481, 219.5), (490, 229), (503, 234), (516, 229), (525, 219.5)], 'doug-off': [faces_off.px('doug', p) for p in ((312, 520), (380, 580), (470, 612), (560, 580), (632, 520))]}      # the bottom of Doug's teeth
 def curve(p, X, straight=False):
     p = np.array(p, float); c = np.clip(X, p[0, 0], p[-1, 0]); return np.interp(c, p[:, 0], p[:, 1]) if straight else PchipInterpolator(p[:, 0], p[:, 1])(c)
-def mood(who, name, im, x0, y0, w):
+def mood(who, name, im, x0, y0, w, lid=None):     # lid: plain skin, for the off-duty faces. Their eyelids come down over the eye like a blind, and nothing above the lashes moves
     Q = im.shape[0]; m = MOOD[name]; Y, X = np.mgrid[:Q, :Q].astype(np.float32); X = x0 + (X + .5) / Q * w; Y = y0 + (Y + .5) / Q * w; col = X[0]; gap = None
     if m['mouth'] and who in LINE:
-        p = LINE[who]; wide = p[-1][0] - p[0][0]; cx, cy = (p[0][0] + p[-1][0]) / 2, np.mean([v[1] for v in p]); up, dn, thin, sad = m['mouth']; toothy = who == 'doug'
+        p = LINE[who]; wide = p[-1][0] - p[0][0]; cx, cy = (p[0][0] + p[-1][0]) / 2, np.mean([v[1] for v in p]); up, dn, thin, sad = m['mouth']; toothy = who.startswith('doug')
         sad *= SAD.get(who, 1)
         if toothy and name == 'hurt': up = dn = 0; thin = .1; sad = 5
         far = np.hypot((X - cx) / (wide * .95), (Y - cy) / (wide * .8)); near = smooth((1 - far) / .55); X = cx + (X - cx) * (1 + thin * near); Y = Y - sad * near * np.clip(np.abs(X - cx) / (wide / 2), 0, 1.3) ** 2
         if up or dn:
             L = curve(p, X, toothy); t = np.clip((X - cx) / (wide / 2), -1, 1); o = np.sqrt(np.clip(1 - np.abs(t) ** 2.6, 0, 1)); a = up * wide * o; b = dn * wide * o * (.8 if toothy else 1); hi, lo = L - a, L + b; hold = 1.5 if not toothy else 2.5; R = wide * .55
-            f = lambda s, d: d * np.clip(1 - np.maximum(s - hold, 0) / R, 0, 1); inside = (Y > hi) & (Y < lo); gap = (inside, (Y - hi) / np.maximum(lo - hi, 1e-3), t, lo - hi, Y - hi, lo - Y); Y = np.where(Y <= hi, Y + f(hi - Y, a), np.where(Y >= lo, Y - f(Y - lo if not toothy else Y - b - curve([(481, 219.5), (490, 229), (503, 234), (516, 229), (525, 219.5)], X), b), L))
-    ends, room = BROW[who]
+            f = lambda s, d: d * np.clip(1 - np.maximum(s - hold, 0) / R, 0, 1); inside = (Y > hi) & (Y < lo); gap = (inside, (Y - hi) / np.maximum(lo - hi, 1e-3), t, lo - hi, Y - hi, lo - Y); Y = np.where(Y <= hi, Y + f(hi - Y, a), np.where(Y >= lo, Y - f(Y - lo if not toothy else Y - b - curve(SMILE[who], X), b), L))
+    ends, room = BROW[who]; blind = np.zeros_like(X); deep_ = np.zeros_like(X); lash = np.zeros_like(X)
     for (T, B), (c, e), br in zip((EYES[who][:2], EYES[who][2:]), TIGHT.get(who, {}).get(name, m['lids']), (ends[:2], ends[2:])):
-        end = smooth(np.minimum(X - T[0][0], T[-1][0] - X) / 3) * (.9 if c + e > .9 else 0); t, b = curve(T, X) - end, curve(B, X) + end; hold = 3.4 if who != 'doug' else 1.2; yb = np.interp(X, [br[0][0], br[1][0]], [br[0][1], br[1][1]]) + 2.6; o = np.maximum(b - t, 0) * ((X > T[0][0]) & (X < T[-1][0])); a, u = o * c, o * e; s = t + a - Y; r = a + np.maximum(t - hold - yb, 1); v = Y - (b - u); q = np.maximum(u.max() * 1.8, 4)
+        end = smooth(np.minimum(X - T[0][0], T[-1][0] - X) / 3) * (.9 if c + e > .9 else 0); t, b = curve(T, X) - end, curve(B, X) + end; hold = 3.4 if not who.startswith('doug') else 1.2; yb = np.interp(X, [br[0][0], br[1][0]], [br[0][1], br[1][1]]) + 2.6; o = np.maximum(b - t, 0) * ((X > T[0][0]) & (X < T[-1][0])); a, u = o * c, o * e; s = t + a - Y; r = a + np.maximum(t - hold - yb, 1); v = Y - (b - u); q = np.maximum(u.max() * 1.8, 4)
+        if lid is not None:
+            on = (X > T[0][0]) & (X < T[-1][0]) & (a > .3); band = np.clip((s - hold + .5) / 1., 0, 1) * np.clip((Y - (t - hold)) / 1. + .5, 0, 1) * on; blind = np.maximum(blind, band); lash = np.maximum(lash, np.where(on & (c + e > .8), np.clip(1.25 * np.sqrt(np.clip((X - T[0][0]) * (T[-1][0] - X) / ((T[-1][0] - T[0][0]) / 2) ** 2, 0, 1)) + .3 - np.abs(Y - (t + a) + .3), 0, .7) / .7, 0)); deep_ = np.where(on, np.clip((Y - (t - hold)) / np.maximum(a, 1), 0, 1), deep_)
+            Y = np.where((s >= 0) & (s < hold + .5) & on, Y - a, np.where((v >= 0) & (Y > t), Y + u * np.clip(1 - np.maximum(v - 1, 0) / q, 0, 1), Y)); continue
         Y = np.where(s >= 0, Y - a * np.clip(1 - np.maximum(s - hold, 0) / r, 0, 1), np.where(v >= 0, Y + u * np.clip(1 - np.maximum(v - 1, 0) / q, 0, 1), Y))
     out, inn = m['brow']; d = 0
     for (x, y), k in zip(ends, (out, inn, inn, out)): d = d + k * room * np.exp(-((X - x) / 11) ** 2 - ((Y + k * room * .5 - y) / 7.5) ** 2)
     Y = Y - d; f = lambda v: v.astype(np.float32); new = cv2.remap(im.astype(np.float32), f((X - x0) / w * Q - .5), f((Y - y0) / w * Q - .5), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    if lid is not None: g = cv2.GaussianBlur(blind.astype(np.float32), (0, 0), 1.6)[..., None]; k_ = deep_[..., None]; new = new * (1 - g) + lid * (.86 + .1 * np.sin(np.pi * np.clip(k_, 0, 1)) - .04 * k_) * g; e_ = cv2.GaussianBlur(lash.astype(np.float32), (0, 0), 1.4)[..., None] * .9; new = new * (1 - e_) + lid * np.array([.22, .2, .24], np.float32) * e_
     if gap:     # the inside of the mouth: dark, darker at the top, with teeth behind the upper lip and a tongue
-        ins, k, t, tall, below, above = gap; c = lambda h: np.array([int(h[i:i + 2], 16) for i in (5, 3, 1)], np.float32); k = np.clip(k, 0, 1)[..., None]; fill = c('#2c0a12') * (1 - k) + c('#4d1620') * k; toothy = who == 'doug'; px = lambda v: np.clip(v, 0, 1)[..., None]
+        ins, k, t, tall, below, above = gap; c = lambda h: np.array([int(h[i:i + 2], 16) for i in (5, 3, 1)], np.float32); k = np.clip(k, 0, 1)[..., None]; fill = c('#2c0a12') * (1 - k) + c('#4d1620') * k; toothy = who.startswith('doug'); px = lambda v: np.clip(v, 0, 1)[..., None]
         if name == 'hurt': fill = c('#ece2da') * ((.7 + .3 * smooth(np.minimum(below, above) / 1.5)) * (1 - .16 * smooth((k[..., 0] - .5) * tall / .5)))[..., None]; lines = np.clip(1 - np.abs((np.abs(t) * 3.2 + .5) % 1 - .5) / .05, 0, 1) * (np.abs(t) < .8) * smooth(1.2 - np.abs(k[..., 0] - .4) * 2); fill = fill * (1 - .22 * lines[..., None])
         else:
             tongue = px(1.4 - np.hypot(t / .62, (1 - k[..., 0]) / .42) * 1.4) * (0 if toothy else 1); fill = fill * (1 - tongue) + c('#a5414b') * tongue
