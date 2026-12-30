@@ -9,10 +9,13 @@ let bad = 0; const check = (name, ok, more = '') => { console.log((ok ? 'ok    '
   const up = () => pg.waitForFunction('window.DR&&DR.M.map.loaded()', null, { timeout: 30000 });
   const card = async () => { await pg.waitForSelector('#card:not([hidden])', { timeout: 20000 }); return pg.evaluate(() => ({ title: document.querySelector('#card h2').innerText, sub: document.querySelector('#card .sub').innerText, near: document.querySelector('.near').innerText.replace(/\s+/g, ' ') })); };
   const find = async q => { if (!(await pg.isVisible('#find'))) await pg.click('#open-find'); await pg.fill('#q', q); await pg.waitForFunction(() => document.querySelector('#results ul,#results .empty') && !/Looking|Try a/.test(document.querySelector('#results').innerText), null, { timeout: 20000 }); await pg.waitForTimeout(250); return pg.$$eval('#results button', e => e.map(x => x.innerText.replace('\n', ' | '))); };
+  await pg.route('**/postcodes.json.gz', async r => { await new Promise(k => setTimeout(k, 1500)); r.continue(); });       // a slow phone signal
   await pg.goto(url); await up();
   check('first visit shows the opening card', await pg.isVisible('#intro')); await pg.click('[data-do=look]'); check('and it goes away', !(await pg.isVisible('#intro')));
   let r = await find('british museum'); check('search finds the British Museum', /^British Museum/.test(r[0]), r[0]); await pg.click('#results button');
   let c = await card(); check('its card opens', c.title === 'British Museum' && /Museum.*Camden/.test(c.sub), JSON.stringify(c));
+  await pg.click('#open-find'); await pg.fill('#q', 'SW1A 1AA'); await pg.waitForTimeout(420); check('old results don’t linger', !/British Museum/.test(await pg.innerText('#results')));
+  r = await find('guys hospital'); check('finds a whole site by name', /^Guy.s Hospital/.test(r[0]), r[0]); r = await find('wandsworth prison'); console.log('      prison:', r[0]);
   r = await find('SW1A 1AA'); check('finds a postcode', /SW1A 1AA/.test(r[0]), r[0]); r = await find('SW9 8ZZ'); check('an unlisted postcode gets close', /close/.test(r[0]), r[0]); r = await find('NW3 9ZZ'); check('a wrong one gets the district', /middle of NW3/.test(r[0]), r[0]);
   r = await find('zzzzqq'); check('nonsense says so', r.length === 0 && /Nothing called/.test(await pg.innerText('#results')));
   r = await find('<img src=x>'); check('odd characters are harmless', !(await pg.$('#results img'))); r = await find('electric avenue brixton'); check('finds a street', /Electric Avenue/.test(r[0]), r[0]);

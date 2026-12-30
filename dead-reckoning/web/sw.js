@@ -3,7 +3,7 @@
 const SHELL = 'dead-reckoning-shell', MAP = 'dead-reckoning-map-1';
 const FILES = ['./', 'style.css', 'js/main.js', 'js/map.js', 'js/save.js', 'js/building.js', 'js/kinds.js', 'js/geo.js', 'js/search.js', 'js/net.js',
   'lib/maplibre-gl.mjs', 'lib/maplibre-gl-worker.mjs', 'lib/maplibre-gl.css', 'manifest.webmanifest',
-  'map/1/labels.json.gz', 'map/1/search.json.gz'];
+  'map/1/labels.json.gz', 'map/1/search-2.json.gz', 'map/1/postcodes.json.gz'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(Promise.all(FILES.map(f => (f.startsWith('map/') ? fetch(f).then(r => r.ok && caches.open(MAP).then(c => c.put(f, r))) : caches.open(SHELL).then(c => c.add(new Request(f, { cache: 'no-cache' })))).catch(() => {})))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('dead-reckoning-') && n !== SHELL && n !== MAP).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

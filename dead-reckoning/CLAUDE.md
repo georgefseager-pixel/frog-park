@@ -18,5 +18,5 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 
 - A building's id is its centre in metres (`x * 65536 + y`), so the id alone gives its place (`web/js/geo.js`). Saves store it.
 - `KINDS` in `tools/common.py` and `web/js/kinds.js` must match, and only ever grow at the end.
-- Map files are cached on the phone for good. If the map changes, put it in `map/2/` and update `net.js` and `sw.js`.
+- Map files are cached on the phone for good. If the tiles change, put them in `map/2/` and update `net.js` and `sw.js`. If one of the lists changes, give the file a new name (`search-2` was the first).
 - Saves go through `web/js/save.js`. Bump `v` and convert old saves there; never drop one.

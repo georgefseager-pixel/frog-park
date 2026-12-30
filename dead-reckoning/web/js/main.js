@@ -3,7 +3,7 @@ import { load, save } from './save.js';
 import { read, NEAR } from './building.js';
 import { KEY, COLOUR, svg } from './kinds.js';
 import { toLL, toM, idToLL } from './geo.js';
-import { ready, search, lucky } from './search.js';
+import { warm, search, lucky } from './search.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -93,18 +93,19 @@ $('#credits').innerHTML = `<header><h2>Credits</h2><button class="x" data-close 
 
 /* Search */
 let asked = 0;
-function openFind() { $('#find').hidden = false; $('#q').focus(); $('#q').select(); run(); }
+function openFind() { warm(); $('#find').hidden = false; $('#q').focus(); $('#q').select(); run(); }
 function closeFind() { $('#find').hidden = true; $('#q').blur(); }
 const say = t => { $('#results').innerHTML = `<p class="empty">${t}</p>`; };
 async function run() {
   const me = ++asked, q = $('#q').value.trim();
-  if (q.length < 2) { say('Try a street, a pub, a station, a postcode, or something like “church Hackney”.'); ready().catch(() => {}); return; }
-  if (!$('#results ul')) say('Looking…');
+  if (q.length < 2) { say('Try a street, a pub, a station, a postcode, or something like “church Hackney”.'); found = []; return; }
+  const slow = setTimeout(() => { if (me === asked) { found = []; say('Looking…'); } }, 180);      // never leave the last search's answers up
   try {
     const c = map.getCenter(), r = await search(q, toM(c.lng, c.lat)); if (me !== asked) return;
-    if (!r.length) return say(`Nothing called “${esc(q)}” in Greater London.`);
-    found = r; $('#results').innerHTML = `<ul>${r.map((i, n) => `<li><button data-n="${n}">${svg(i.kind || i.type, COLOUR[i.kind])}<span><b>${esc(i.n)}</b><small>${esc(i.sub)}</small></span></button></li>`).join('')}</ul>`; $('#results').scrollTop = 0;
+    found = r; if (!r.length) return say(`Nothing called “${esc(q)}” in Greater London.`);
+    $('#results').innerHTML = `<ul>${r.map((i, n) => `<li><button data-n="${n}">${svg(i.kind || i.type, COLOUR[i.kind])}<span><b>${esc(i.n)}</b><small>${esc(i.sub)}</small></span></button></li>`).join('')}</ul>`; $('#results').scrollTop = 0;
   } catch { if (me === asked) say('The search list didn’t load. Check your signal and try again.'); }
+  finally { clearTimeout(slow); }
 }
 let found = [], timer;
 $('#q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 90); });

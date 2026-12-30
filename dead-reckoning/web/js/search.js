@@ -6,8 +6,9 @@ import { idToM } from './geo.js';
 const flat = s => (/[^\x00-\x7f]/.test(s) ? s.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : s).toLowerCase().replace(/['’.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const TYPE = { area: 0, station: .15, street: .35, place: .45 };
 let index = null;
+export const warm = () => { json('postcodes').catch(() => {}); ready().catch(() => {}); };
 
-export const ready = () => index ||= json('search').then(d => {
+export const ready = () => index ||= json('search-2').then(d => {
   const list = [], where = d.where.map(flat);
   const add = (type, n, sub, w, x, y, id, kind) => list.push({ type, n, sub, key: flat(n), w, x, y, id, kind });
   for (const [n, , x, y] of d.areas) add('area', n, 'Area', '', x, y);

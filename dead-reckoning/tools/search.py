@@ -46,7 +46,14 @@ for n, L in by.items():
         left &= ~grp; j = L[grp]; c = mid[j].mean(0); S.append((n, *mid[j[np.argmin(np.hypot(*(mid[j] - c).T))]].astype(int).tolist(), int(ln[j].sum())))
 loc = locality(np.array([s[1:3] for s in S])); names = sorted({*loc}); at = {n: i for i, n in enumerate(names)}
 # Places: every building with a name of its own
-j = [i for i in range(len(D['id'])) if D['name'][i] and D['src'][i] in (1, 2)]; pl = locality(D['xy'][j]); names += [n for n in sorted({*pl}) if n not in at]; at = {n: i for i, n in enumerate(names)}
+j = [i for i in range(len(D['id'])) if D['name'][i] and D['src'][i] in (1, 2)]
+#    and the biggest building of each hospital, school and so on that was filled in from its boundary
+have = {D['name'][i] for i in j}; site = {}
+for i in np.flatnonzero(D['src'] == 4):
+    n = D['name'][i]
+    if n and n not in have and (n not in site or D['area'][i] > D['area'][site[n]]): site[n] = i
+print(len(site), 'sites added'); j += [int(i) for i in site.values()]
+pl = locality(D['xy'][j]); names += [n for n in sorted({*pl}) if n not in at]; at = {n: i for i, n in enumerate(names)}
 whats = sorted({D['what'][i] for i in j}); wa = {w: i for i, w in enumerate(whats)}
 P = [[D['name'][i], int(D['id'][i]), wa[D['what'][i]], at[l]] for i, l in zip(j, pl)]
 stations = {}
@@ -56,7 +63,7 @@ for tags, x, y, _ in O['places'] + O['sites']:
         if inside(m)[0] and not (n in stations and np.hypot(*(stations[n] - m[0])) < 600): stations[n] = m[0]
 ST = [(n, int(m[0]), int(m[1])) for n, m in stations.items()]
 kinds = {D['what'][i]: int(D['kind'][i]) for i in j}
-save('search', {'where': names, 'what': whats, 'kind': [kinds[w] for w in whats], 'areas': A, 'stations': ST, 'streets': [[n, x, y, at[l]] for (n, x, y, _), l in zip(S, loc)], 'places': P})
+save('search-2', {'where': names, 'what': whats, 'kind': [kinds[w] for w in whats], 'areas': A, 'stations': ST, 'streets': [[n, x, y, at[l]] for (n, x, y, _), l in zip(S, loc)], 'places': P})
 print(len(A), 'areas', len(ST), 'stations', len(S), 'streets', len(P), 'places')
 
 # Postcodes: the middle of everything tagged with each one, to 10 m
