@@ -20,7 +20,7 @@ const M = makeMap($('#map'), state.view || (state.base ? { at: idToLL(state.base
   error: e => console.warn(e)
 });
 const { map } = M;
-window.DR = { M, state, go: visit };
+window.DR = { M, state, go: visit }; $('#fail').hidden = true;
 
 /* Panels: one at a time */
 const panels = ['#card', '#key', '#credits'];
