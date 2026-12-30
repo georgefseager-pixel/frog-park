@@ -1,6 +1,6 @@
 // Pictures that have to be there the moment somebody opens their mouth.
 // ahead() fetches them long before they're wanted, a few at a time. ready() waits until the very ones about to be shown can be painted.
-import { look } from '../view/wear.js'; import { KIT, TIERS } from '../data/kit.js';
+import { look } from '../view/wear.js'; import { KIT, TIERS } from '../data/kit.js'; import { MISSIONS, DISTRICTS } from '../data/districts.js';
 export const file = n => `pictures/${n}?b=${window.BUILD || 0}`;
 // somebody in whatever they're wearing at the moment
 export const full = (kind, hurt) => file(`${kind}-${look(kind, hurt)}.webp`);
@@ -8,6 +8,9 @@ export const full = (kind, hurt) => file(`${kind}-${look(kind, hurt)}.webp`);
 // one that's come out of the workshop, a street, or the nest, and how good it is: a flash of its tier's colour with the name of it. The colour is --t on whatever it's in
 export const tier = id => { const t = TIERS[KIT[id].tier]; return `<strong class="tier">${t.name}</strong>`; }, toned = id => `--t:${TIERS[KIT[id].tier].color}`;
 export const thing = id => `<img class="thing" src="${file(`kit-${id}.webp`)}" alt="" draggable="false">`;
+// a job, or what it costs when a district goes dark: `art` in data/districts.js. Painted, and cut out like a sticker
+export const sign = n => `<img class="sign" src="${file(`icon-${n}.webp`)}" alt="" draggable="false">`;
+export const SIGNS = [...Object.values(MISSIONS), ...Object.values(DISTRICTS).map(d => d.lost)].map(q => q.art).concat('ants').map(n => `icon-${n}.webp`);
 const wait = s => new Promise(r => setTimeout(r, s * 1000)), held = new Map(), queue = []; let busy = 0;   // held: kept, so the phone doesn't let go of them
 const get = n => { if (!held.has(n)) { const i = new Image(), h = { i, done: new Promise(r => { i.onload = r; i.onerror = () => { held.delete(n); r(); }; }) }; i.src = file(n); held.set(n, h); } return held.get(n).done; };
 const pump = () => { while (busy < 3 && queue.length) { busy++; get(queue.shift()).then(() => { busy--; pump(); }); } };
