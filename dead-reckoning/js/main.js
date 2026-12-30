@@ -1,3 +1,4 @@
+import { patch, pic, warm as fetchArt } from './patch.js';
 import { pinch, zoomer } from './pinch.js';
 import { makeMap } from './map.js';
 import { load, save } from './save.js';
@@ -24,7 +25,7 @@ const M = makeMap($('#map'), state.view || START, {
   flag: () => game.on ? game.goHome() : state.base && visit(state.base.id),
   error: e => console.warn(e)
 });
-const { map } = M;
+const { map } = M; map.once('idle', () => setTimeout(fetchArt, 500));
 
 /* Panels: one at a time */
 const panels = ['#card', '#key', '#credits', '#home', '#plan', '#ring'];
@@ -50,10 +51,10 @@ let game = null;
 function showBuilding(id, p) {
   turn++; if (game.isBase(id)) return game.goHome();
   const b = picked = read(id, p); M.pick(id); M.pin(null); $('#picking').hidden = true;
-  if (game.on) { $('#card').innerHTML = game.card(b); game.distance(b); return shown(id); }
+  if (game.on) { patch($('#card'), game.card(b)); game.distance(b); return shown(id); }
   const sub = [b.name ? b.what : '', b.name ? b.street : ''].filter(Boolean).join(', ');
-  $('#card').innerHTML = `
-    <header class="pic" style="background-image:url(art/${picture(b)}.webp)"><div class="plate"><h2>${esc(b.title)}</h2><small>${esc(b.borough)}</small></div><button class="x" data-close aria-label="Close"></button></header>
+  patch($('#card'), `
+    <header class="pic">${pic(picture(b))}<div class="plate"><h2>${esc(b.title)}</h2><small>${esc(b.borough)}</small></div><button class="x" data-close aria-label="Close"></button></header>
     <div class="body"><p class="sub">${esc(sub)} <span class="ref">Page ${b.ref.page}, ${b.ref.square}</span></p>
       <p class="verdict">${esc(b.verdict)}</p>
       ${b.also ? `<p class="also">Also in here: ${esc(b.also)}.</p>` : ''}
@@ -61,7 +62,7 @@ function showBuilding(id, p) {
       <h3>Within ten minutes’ walk</h3>
       <ul class="near">${NEAR.map(([k, l]) => `<li class="${b.near[k] ? '' : 'nil'}">${svg(k, COLOUR[k])}<b>${b.near[k] > 10 ? b.near[k] + '+' : b.near[k] || 'None'}</b><span>${l}</span></li>`).join('')}</ul>
     </div>
-    <footer><button class="go" data-do="claim">Make this my base</button></footer>`;
+    <footer><button class="go" data-do="claim">Make this my base</button></footer>`);
   shown(id);
 }
 function shown(id) {

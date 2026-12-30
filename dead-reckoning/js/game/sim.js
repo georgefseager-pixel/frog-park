@@ -212,7 +212,7 @@ function hourly(g) {
     } else if (!away && !p.hungry && !p.dry && !p.dead) p.hp = Math.min(100, p.hp + (.08 + (p.task === 'rest' ? .07 : 0)) * (has(p, 'tough') ? 1.6 : 1) * (1 + .5 * doing(g, 'beds') + 1.1 * doing(g, 'infirmary')));
     if (away || p.dead || sleep) continue;
     if (p.tired >= 90 && p.task !== 'rest') { p.task = 'rest'; log(g, `${p.name} can’t keep their eyes open.`); }
-    if (p.task === 'board' && g.boards < MAXBOARDS && g.stock.materials >= .5) { const n = Math.min(p.skill === 'build' ? 1 : .5, g.stock.materials / 1.5, MAXBOARDS - g.boards); spend(g, 'materials', n * 1.5 * thrift(g)); g.boards += n; }
+    if (p.task === 'board' && g.boards < MAXBOARDS && g.stock.materials >= .5) { const n = Math.min(p.skill === 'build' ? 1 : .5, g.stock.materials / 1.5, MAXBOARDS - g.boards); spend(g, 'materials', n * 1.5 * thrift(g)); g.boards += n; if (g.boards > 5) g.broke = false; }
     if (p.task === 'boil') { if (!(p.pot > 0) && g.stock.fuel >= 1) { spend(g, 'fuel', 1); p.pot = 2; } if (p.pot > 0 && --p.pot === 0) g.stock.water += 8; }
   }
   if (h === 8 || h === 13 || h === 19) meal(g);

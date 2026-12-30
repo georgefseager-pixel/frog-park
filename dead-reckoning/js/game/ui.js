@@ -1,4 +1,5 @@
 // The game on screen: the clock, the dock, planning runs, trouble, and home.
+import { patch, pic } from '../patch.js';
 import * as sim from './sim.js';
 import { SKILL, TRAIT } from './people.js';
 import { DANGER, GOODS, KIT, LABEL, amount, expect, rate } from './stock.js';
@@ -16,7 +17,7 @@ import { toLL } from '../geo.js';
 import { exportSave, importSave } from '../save.js';
 import { makeInside } from './inside.js';
 import * as errand from './errand.js';
-import { called, matter, seek } from './matter.js';
+import { called, matter, seek, later, agreed } from './matter.js';
 import { house } from './house.js';
 import { line as say } from './voices.js';
 
@@ -29,7 +30,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   const good = (k, n) => `<li>${thing(k)}<b>${n}</b><span>${LABEL[k]}</span></li>`, ll = p => toLL(p[0], p[1]);
   const names = ids => sim.sentence(ids.map(id => sim.member(g, id).name)), busy = () => party || ['#card', '#key', '#credits', '#home', '#plan', '#ring', '#find', '#note', '#picking', '#inside'].some(s => !$(s).hidden);
   const chance = p => p < .02 ? 'Tiny' : p < .4 ? `1 in ${Math.round(1 / p)}` : p < .6 ? 'Evens' : 'Likely', plaster = '<svg viewBox="0 0 32 20" aria-hidden="true"><rect x="1.500" y="3" width="29" height="14" rx="6"/><path d="M11 3v14M21 3v14"/><path class="r" d="M16 6.500v7M12.500 10h7"/></svg>';
-  const risky = p => `<i class="risk${p >= .25 ? ' high' : ''}" role="img" aria-label="Chance someone’s hurt: ${chance(p)}">${plaster}${chance(p)}</i>`, banner = (img, plate, small = '', x = 'data-close aria-label="Close"') => `<header class="pic" style="background-image:url(art/${img}.webp)"><div class="plate"><h2>${plate}</h2>${small ? `<small>${small}</small>` : ''}</div><button class="x" ${x}></button></header>`;
+  const risky = p => `<i class="risk${p >= .25 ? ' high' : ''}" role="img" aria-label="Chance someone’s hurt: ${chance(p)}">${plaster}${chance(p)}</i>`, banner = (img, plate, small = '', x = 'data-close aria-label="Close"') => `<header class="pic">${pic(img)}<div class="plate"><h2>${plate}</h2>${small ? `<small>${small}</small>` : ''}</div><button class="x" ${x}></button></header>`;
   const chip = (on, attr, label, more = '', off) => `<button class="chip" aria-pressed="${!!on}" ${attr}${off ? ' disabled' : ''}><b>${label}</b>${more ? `<small>${more}</small>` : ''}</button>`, big = t => t[0].toUpperCase() + t.slice(1);
   const keep = () => { saved = g ? g.t : 0; return save({ game: g }); };
 
@@ -48,20 +49,23 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   }
   function go() { if (rm && $('#ring').hidden) { rm = null; draw(true); } setTimeout(voice, 0); if (g && !looping && !busy()) { if (g.ask) return trouble(); if (g.event) return happened(); if (sim.over(g)) return ended(); } if (!looping && running()) { looping = true; last = performance.now(); requestAnimationFrame(loop); } else dock(); }
   /* The strip above the clock: whoever's got something to say, and one thing to do about it */
+  let times = {};
   function voice() {
     const el = $('#voice'), quiet = !g || busy() || g.ask || sim.over(g); if (quiet) { el.hidden = true; M.target(null); now_ = null; return; }
     const r = g.runs.find(q => q.phase !== 'inside'), m = r ? null : matter(g, H.world.near, ground); if (r && !chat) { el.hidden = true; M.target(null); now_ = null; return; }
-    const at = m && (m.b ? [m.b.x, m.b.y] : m.at), key = r ? 'r' + chat.text : m ? m.key + m.text + m.p.id : ''; if (now_ && now_.id === key) return; now_ = m || r ? { id: key, m } : null; el.hidden = !now_; if (!now_) return M.target(null);
+    const at = m && (m.b ? [m.b.x, m.b.y] : m.at), key = r ? 'r' + chat.text : m ? m.key + m.text + m.p.id : ''; if (now_ && now_.id === key) { if (m && !m.now && g.t - now_.t > 150) { later(g, m); now_ = null; voice(); } return; }
+    if (m && !m.now && (times[m.key] = (times[m.key] || 0) + 1) > 2) { times[m.key] = 0; later(g, m); now_ = null; return voice(); }              // said twice and not taken up: they let it go
+    now_ = m || r ? { id: key, m, t: g.t } : null; el.hidden = !now_; if (!now_) return M.target(null);
     const p = r ? sim.member(g, chat.who) : m.p; el.innerHTML = `${face(p)}<div class="bub"><b>${esc(p.name)}</b><p>${esc(r ? chat.text : m.text)}</p>${m ? `<div class="pair"><button class="go" data-v="yes">${esc(m.act)}</button><button class="go plain" data-v="no">Not now</button></div>` : ''}</div>`;
     M.target(at ? ll(at) : null, m && at ? m.b ? thing({ first: 'water', water: 'water', food: 'food', medicine: 'medicine' }[m.key] || 'materials') : face(p) : '', () => m && did(m));
     if (at) { const c = map.project(ll(at)), room = innerHeight - 300; if (c.x < 30 || c.x > innerWidth - 30 || c.y < 130 || c.y > room) frame([at, [g.base.x, g.base.y]], '#voice'); }
   }
-  function did(m) {
+  function did(m) { agreed(g, m); times[m.key] = 0;
     if (m.kind === 'go') return addStop(m.b); if (m.kind === 'see') return visit(m.b.id); if (m.kind === 'build') return openRing();
     if (m.kind === 'errand') { g.errand.state = 'go'; keep(); const b = H.world.near.find(b => b.id === g.errand.id); return b && addStop(b); }
     if (m.kind === 'task') { m.p.task = m.task; sound.play(m.task === 'board' || m.task === 'wall' ? 'hammer' : 'grab', { near: .5 }); keep(); now_ = null; if (!speed) speed = 1; go(); dock(); voice(); }
   }
-  $('#voice').addEventListener('click', e => { const v = e.target.closest('[data-v]')?.dataset.v, m = now_?.m; if (!v || !m) return; if (v === 'yes') return did(m); (g.hush ||= {})[m.key] = g.t + (m.key === 'watch' ? 300 : 600); if (m.kind === 'errand') g.hush.errand = g.t + 1440; now_ = null; keep(); voice(); });
+  $('#voice').addEventListener('click', e => { const v = e.target.closest('[data-v]')?.dataset.v, m = now_?.m; if (!v || !m) return; if (v === 'yes') return did(m); later(g, m); times[m.key] = 0; now_ = null; keep(); voice(); });
   // Out on the road: go with them, and hear what they're muttering
   let trail = 0, spoke = 0;
   function road(now) {
@@ -105,9 +109,9 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     $('#dock').hidden = !g; $('#open-ring').hidden = !g || !ground || !g.walls.length && sim.day(g.t) < 2 || !$('#picking').hidden || sim.over(g); document.body.classList.toggle('playing', !!g); if (!g) return;
     const t = sim.clock(g.t), low = k => (k === 'food' || k === 'water') && sim.days(g, k) < 1, key = [t, speed, sim.day(g.t), g.rain, ...GOODS.map(k => Math.floor(g.stock[k])), sim.living(g).length].join();
     if (key === shown) return; shown = key;
-    $('#when').innerHTML = `${lcd(t)}<span>DAY ${sim.day(g.t)}${g.rain ? ' <svg viewBox="0 0 24 18" aria-label="Raining"><path d="M6 10a4 4 0 0 1 1-8 5 5 0 0 1 9 1 3.500 3.500 0 0 1 1 7zM7 13l-1 4M12 13l-1 4M17 13l-1 4"/></svg>' : ''}</span>`;
+    patch($('#when'), `${lcd(t)}<span>DAY ${sim.day(g.t)}${g.rain ? ' <svg viewBox="0 0 24 18" aria-label="Raining"><path d="M6 10a4 4 0 0 1 1-8 5 5 0 0 1 9 1 3.500 3.500 0 0 1 1 7zM7 13l-1 4M12 13l-1 4M17 13l-1 4"/></svg>' : ''}</span>`);
     for (const b of $('#dock').querySelectorAll('[data-speed]')) b.setAttribute('aria-pressed', +b.dataset.speed === speed);
-    $('#stock').innerHTML = GOODS.map(k => `<li class="${low(k) ? 'low' : ''}" aria-label="${LABEL[k]} ${Math.floor(g.stock[k])}">${thing(k)}<b>${Math.floor(g.stock[k])}</b></li>`).join('');
+    patch($('#stock'), GOODS.map(k => `<li class="${low(k) ? 'low' : ''}" aria-label="${LABEL[k]} ${Math.floor(g.stock[k])}">${thing(k)}<b>${Math.floor(g.stock[k])}</b></li>`).join(''));
     document.body.style.setProperty('--dock', $('#dock').offsetHeight + 'px'); const h = sim.hour(g.t), n = h < 4.5 || h >= 21.5 ? 1 : h < 6 ? (6 - h) / 1.5 : h >= 19.5 ? (h - 19.5) / 2 : 0; $('#night').style.opacity = n * .42;
   }
 
@@ -154,14 +158,14 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   }
   // People talking, one after another
   function scene_(beats, then) {
-    const n = $('#note'); let i = 0; const next_ = () => { if (i >= beats.length) { n.hidden = true; n.onclick = null; document.body.classList.remove('telling'); return then(); } const [p, img, text] = beats[i++]; n.innerHTML = `<div class="note scene tell"><div class="shot" style="background-image:url(art/${img}.webp)"></div><div class="saying">${face(p)}<div class="bub"><b>${esc(p.name)}, ${esc(p.job.toLowerCase())}</b><p>${esc(text)}</p></div></div><button class="go">${i < beats.length ? 'Go on' : 'All right'}</button></div>`; sound.play('step', { near: .3 }); };
+    const n = $('#note'); let i = 0; const next_ = () => { if (i >= beats.length) { n.hidden = true; n.onclick = null; document.body.classList.remove('telling'); return then(); } const [p, img, text] = beats[i++]; patch(n, `<div class="note scene tell"><div class="shot">${pic(img)}</div><div class="saying" data-key="${i}">${face(p)}<div class="bub"><b>${esc(p.name)}, ${esc(p.job.toLowerCase())}</b><p>${esc(text)}</p></div></div><button class="go">${i < beats.length ? 'Go on' : 'All right'}</button></div>`); sound.play('step', { near: .3 }); };
     open(null); document.body.classList.add('telling'); n.hidden = false; n.onclick = next_; next_();
   }
   const traits = p => p.traits.map(t => `${TRAIT[t][0]} (${TRAIT[t][1]})`).join(', ');
 
   /* A note that needs an answer */
   function note(title, body, buttons, sub = '', img = '', who = []) {
-    $('#note').innerHTML = `<div class="note${img ? ' scene' : ''}">${img ? `<div class="shot" style="background-image:url(art/${img}.webp)">${who.length ? `<span class="faces${who.length > 2 ? ' lots' : ''}">${who.map(face).join('')}</span>` : ''}</div>` : ''}<h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}${body}<div class="acts">${buttons.map(([l, , more, plain, risk], i) => `<button class="${more || plain ? 'opt' : 'go'}" data-i="${i}"><b>${l}</b>${more ? `<small>${more}</small>` : ''}${risk !== undefined ? risky(risk) : ''}</button>`).join('')}</div></div>`;
+    patch($('#note'), `<div class="note${img ? ' scene' : ''}">${img ? `<div class="shot">${pic(img)}${who.length ? `<span class="faces${who.length > 2 ? ' lots' : ''}">${who.map(face).join('')}</span>` : ''}</div>` : ''}<h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}${body}<div class="acts">${buttons.map(([l, , more, plain, risk], i) => `<button class="${more || plain ? 'opt' : 'go'}" data-i="${i}"><b>${l}</b>${more ? `<small>${more}</small>` : ''}${risk !== undefined ? risky(risk) : ''}</button>`).join('')}</div></div>`);
     const since = performance.now(); $('#note').hidden = false; $('#note').scrollTop = 0; $('#note').onclick = e => { const f = e.target.closest('[data-def]'); if (f) { sim.defend(g, +f.dataset.def); return trouble(true); } let b = e.target.closest('[data-i]'); if (!b && buttons.length === 1 && buttons[0][0] !== 'Start again' && performance.now() - since > 350) b = $('#note [data-i]'); if (!b) return; $('#note').hidden = true; $('#note').onclick = null; buttons[b.dataset.i][1](); };
     dock();
   }
@@ -226,8 +230,8 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   function showRing(fit) {
     const { r, push } = rm, add = r?.add || [], todo = H.unfinished(g), cost = H.price(g, todo) + H.price(g, add), have = Math.floor(g.stock.materials), p = sim.home(g).find(p => p.skill === 'build') || sim.living(g)[0], st = r?.zone ? H.names(r.zone)[0] : g.zone?.name, n = (r?.ids.length || 0) - (g.zone?.ids.length || 0), num = (k, w) => `${COUNT[k] || k} ${w}${k > 1 ? 's' : ''}`;
     const text = push ? `${num(add.length, 'more barricade')} and we’ve got ${n} more buildings.` : g.zone ? todo.length ? `${num(todo.length, 'gap')} to fill.` : 'All shut. Which one do we push out?' : add.length ? g.walls.length ? `${COUNT[add.length] || add.length} more, and that’s ${st || 'the street'} shut.` : `${num(add.length, 'barricade')}, and nobody’s walking down ${st || 'here'} but us.` : `That’s all of it. ${r?.ids.length || ''} buildings inside, once they’re up.`;
-    $('#ring').innerHTML = `<div class="saying">${face(p)}<div class="bub"><b>${esc(p.name)}</b><p>${esc(text)}</p></div></div>${cost ? `<div class="cost">${thing('materials')}<b>${cost}</b><i class="fillbar${have < cost ? ' bad' : ''}"><i style="width:${Math.min(100, have / cost * 100)}%"></i></i><span>${have >= cost ? `you have ${have}` : `${have} so far`}</span></div>` : ''}
-      <footer><div class="pair"><button class="go plain" data-done>${push ? 'Leave it' : 'Done'}</button>${add.length ? `<button class="go" data-build>${add.length > 1 ? `Build all ${COUNT[add.length]?.toLowerCase() || add.length}` : 'Build it'}</button>` : todo.length ? '<button class="go" data-start>Get building</button>' : ''}</div></footer>`;
+    patch($('#ring'), `<div class="saying">${face(p)}<div class="bub"><b>${esc(p.name)}</b><p>${esc(text)}</p></div></div>${cost ? `<div class="cost">${thing('materials')}<b>${cost}</b><i class="fillbar${have < cost ? ' bad' : ''}"><i style="width:${Math.min(100, have / cost * 100)}%"></i></i><span>${have >= cost ? `you have ${have}` : `${have} so far`}</span></div>` : ''}
+      <footer><div class="pair"><button class="go plain" data-done>${push ? 'Leave it' : 'Done'}</button>${add.length ? `<button class="go" data-build>${add.length > 1 ? `Build all ${COUNT[add.length]?.toLowerCase() || add.length}` : 'Build it'}</button>` : todo.length ? '<button class="go" data-start>Get building</button>' : ''}</div></footer>`);
     open('#ring'); const z = r?.zone && !r.zone.open ? r.zone.parts.map(([id, a, b]) => stretch(id, a, b).map(ll)) : g.zone ? g.zone.ways.map(w => w.map(ll)) : []; M.zone(z, r?.ids || []); M.bars([...g.walls.map(w => plank(w, w.made >= 1 ? 1 : 0)), ...add.map(w => plank(w, 0))]); tags();
     if (fit) frame([...(push ? [H.wall(g, push)] : r?.use?.length ? r.use : g.walls), ...add].filter(Boolean).flatMap(w => [w.a, w.b]), '#ring');
   }
@@ -251,8 +255,8 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   }
   function bar(id) {                                                 // one you've built, or mean to
     const w = g && H.wall(g, id); if (!w || plan) return false; const up = w.made >= 1, s = Math.max(1, Math.ceil(w.hp / H.TOUGH[w.lvl] * 5)), more = Math.ceil(H.price(g, [{ cls: w.cls, made: 0 }]) * 1.2), back = Math.floor(H.price(g, [{ cls: w.cls, made: 0 }]) * w.made * .6);
-    $('#card').innerHTML = `<header><h2>${esc(big(H.street(w)))}</h2><button class="x" data-close aria-label="Close"></button><p class="sub">${up ? H.LEVEL[w.lvl] : w.made > 0 ? 'Half built' : 'Not started'}</p></header><div class="body"><dl class="marks">${up ? `<div><dt>Strength</dt><dd>${boxes(s)}<span>${['One good shove', 'Going', 'Knocked about', 'Holding', 'Sound'][s - 1]}</span></dd></div>` : `<div><dt>Materials</dt><dd class="one">${H.price(g, [w])} to finish</dd></div>`}${up && w.want > w.lvl ? `<div><dt>Next</dt><dd class="one">${H.LEVEL[w.want]}</dd></div>` : ''}</dl></div>
-      <footer>${up && g.zone ? '<button class="go push" data-bar="push">Push it out</button>' : ''}<div class="${up && w.lvl < 3 ? 'pair' : ''}"><button class="go plain" data-bar="off">${w.made > 0 ? `Take it down` : 'Leave it out'}</button>${up && w.lvl < 3 ? `<button class="go" data-bar="up"${w.want > w.lvl ? ' disabled' : ''}>Make it stronger<small>${more} materials</small></button>` : ''}</div></footer>`;
+    patch($('#card'), `<header><h2>${esc(big(H.street(w)))}</h2><button class="x" data-close aria-label="Close"></button><p class="sub">${up ? H.LEVEL[w.lvl] : w.made > 0 ? 'Half built' : 'Not started'}</p></header><div class="body"><dl class="marks">${up ? `<div><dt>Strength</dt><dd>${boxes(s)}<span>${['One good shove', 'Going', 'Knocked about', 'Holding', 'Sound'][s - 1]}</span></dd></div>` : `<div><dt>Materials</dt><dd class="one">${H.price(g, [w])} to finish</dd></div>`}${up && w.want > w.lvl ? `<div><dt>Next</dt><dd class="one">${H.LEVEL[w.want]}</dd></div>` : ''}</dl></div>
+      <footer>${up && g.zone ? '<button class="go push" data-bar="push">Push it out</button>' : ''}<div class="${up && w.lvl < 3 ? 'pair' : ''}"><button class="go plain" data-bar="off">${w.made > 0 ? `Take it down` : 'Leave it out'}</button>${up && w.lvl < 3 ? `<button class="go" data-bar="up"${w.want > w.lvl ? ' disabled' : ''}>Make it stronger<small>${more} materials</small></button>` : ''}</div></footer>`);
     M.pick(null); open('#card'); fly(ll(w.at), Math.max(map.getZoom(), 16.5), { top: 60, left: 0, right: 0, bottom: $('#card').offsetHeight });
     $('#card').querySelector('footer').onclick = e => { const d = e.target.closest('[data-bar]')?.dataset.bar; if (!d) return; if (d === 'push') return openRing(w.id); if (d === 'off') { const n = H.remove(g, w); hint(n ? `${n} materials back.` : ''); } else { w.want = w.lvl + 1; const p = put(); hint(p ? `${p.name} is on it.` : 'There’s nobody in to do it.'); } keep(); close(); draw(true); };
     return true;
@@ -302,12 +306,12 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   function showPlan(fresh) {
     const p = plan, ok = p.legs && !p.none, f = ok && p.who.length ? sim.forecast(g, { ...p, legs: [...p.legs, p.homes.at(-1)] }) : null, risk = f && rate(f.risk), late = f && (sim.dark(f.back) || sim.day(f.back) > sim.day(g.t));
     const top = $('#plan .body')?.scrollTop || 0;
-    $('#plan').innerHTML = `${banner(art(p.stops.at(-1)), p.stops.length > 1 ? `${p.stops.length} stops` : esc(p.stops[0].title), p.claim ? 'Clear it out and keep it' : '', 'data-do="cancel" aria-label="Cancel"')}
+    patch($('#plan'), `${banner(art(p.stops.at(-1)), p.stops.length > 1 ? `${p.stops.length} stops` : esc(p.stops[0].title), p.claim ? 'Clear it out and keep it' : '', 'data-do="cancel" aria-label="Cancel"')}
       <div class="body">${p.stops.length > 1 ? `<ol class="stops">${p.stops.map((s, i) => `<li><span>${esc(s.title)}</span><button data-drop="${i}" class="x small" aria-label="Remove ${esc(s.title)}"></button></li>`).join('')}</ol>` : ''}
       <h3>Who’s going?</h3><div class="team">${sim.living(g).map(q => { const away = sim.out(g, q), c = condition(q); return `<button class="mate" aria-pressed="${p.who.includes(q.id)}" data-who="${q.id}"${away || !sim.fit(q) ? ' disabled' : ''}>${face(q)}<b>${esc(q.name)}</b><small>${away ? 'Out' : { scavenge: 'Finds things', fight: 'Fights', build: 'Opens locks', heal: 'Patches up' }[q.skill]}</small>${!away && c !== 'Fine' ? `<em>${c}</em>` : ''}</button>`; }).join('')}</div></div>
       <footer><dl class="sum"><div><dt>Back about</dt><dd class="${late ? 'bad' : ''}">${f ? sim.clock(Math.round(f.back / 10) * 10) + (sim.day(f.back) > sim.day(g.t) ? ' tomorrow' : '') : '–'}</dd></div><div><dt>Danger</dt><dd>${f ? boxes(risk, 5, DANGER[risk - 1]) : '–'}</dd></div><div><dt>Can carry</dt><dd>${f ? f.cap : '–'}</dd></div></dl>
       ${f && Object.keys(f.kit).length ? `<p class="kit">Taking: ${kitList(f.kit)}</p>` : ''}${p.none ? '<p class="kit">There’s no way there on foot.</p>' : p.failed ? '<p class="kit">The streets didn’t load. Check your signal.</p>' : ''}
-      <div class="${p.claim ? '' : 'pair'}">${p.claim ? '' : `<button class="go plain" data-do="more"${p.stops.length >= 4 ? ' disabled' : ''}>Add a stop</button>`}<button class="go" data-do="send"${f ? '' : ' disabled'}>${p.who.length > 1 ? 'Off they go' : 'Off you go'}</button></div></footer>`;
+      <div class="${p.claim ? '' : 'pair'}">${p.claim ? '' : `<button class="go plain" data-do="more"${p.stops.length >= 4 ? ' disabled' : ''}>Add a stop</button>`}<button class="go" data-do="send"${f ? '' : ' disabled'}>${p.who.length > 1 ? 'Off they go' : 'Off you go'}</button></div></footer>`);
     open('#plan'); $('#plan .body').scrollTop = top; M.pick(null);
     if (ok) { const l = [...p.legs, p.homes.at(-1)]; M.runs(l.map(x => line(x.pts))); if (fresh) frame(l.flatMap(x => x.pts)); }
   }
@@ -330,13 +334,13 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   function runCard(id) {
     const r = g.runs.find(q => q.id === id); if (!r) return; const s = r.stops[r.leg], v = sim.pace(g, sim.party(g, r), r.mode), to = (r.path.len - r.d) / v + r.wait, w = sim.party(g, r);
     const doing = r.camp ? 'Holed up until morning' : r.phase === 'search' ? `Inside ${s.title}` : r.home ? `On the way home, ${sim.mins(to)}` : `On the way to ${s.title}, ${sim.mins(to)}`;
-    $('#card').innerHTML = `<header><h2>${esc(names(r.who))}</h2><button class="x" data-close aria-label="Close"></button><p class="sub">${esc(doing)}</p></header><div class="body">
+    patch($('#card'), `<header><h2>${esc(names(r.who))}</h2><button class="x" data-close aria-label="Close"></button><p class="sub">${esc(doing)}</p></header><div class="body">
       <ul class="folk">${w.map(person).join('')}</ul><h3>Carrying</h3>${sim.list(r.bag).length ? `<ul class="goods">${GOODS.filter(k => r.bag[k] >= 1).map(k => good(k, Math.floor(r.bag[k]))).join('')}</ul>` : '<p class="also">Nothing yet.</p>'}${Object.keys(r.kit).length || r.ammo ? `<p class="also">${[kitList(r.kit), r.ammo ? `${r.ammo} ammunition` : ''].filter(Boolean).join(', ')}</p>` : ''}</div>
-      ${r.home && r.phase !== 'walk' ? '' : `<footer><div class="${r.home || r.phase !== 'walk' || r.camp ? '' : 'pair'}">${r.phase === 'walk' && !r.camp ? `<button class="go plain" data-wait="${r.id}"${r.wait > 0 ? ' disabled' : ''}>${r.wait > 0 ? 'Waiting' : 'Wait half an hour'}</button>` : ''}${r.home ? '' : `<button class="go plain" data-recall="${r.id}">Call them home</button>`}</div></footer>`}`; M.pick(null); open('#card'); fly(ll(sim.near(r)), Math.max(map.getZoom(), 15.5), { top: 60, left: 0, right: 0, bottom: $('#card').offsetHeight });
+      ${r.home && r.phase !== 'walk' ? '' : `<footer><div class="${r.home || r.phase !== 'walk' || r.camp ? '' : 'pair'}">${r.phase === 'walk' && !r.camp ? `<button class="go plain" data-wait="${r.id}"${r.wait > 0 ? ' disabled' : ''}>${r.wait > 0 ? 'Waiting' : 'Wait half an hour'}</button>` : ''}${r.home ? '' : `<button class="go plain" data-recall="${r.id}">Call them home</button>`}</div></footer>`}`); M.pick(null); open('#card'); fly(ll(sim.near(r)), Math.max(map.getZoom(), 15.5), { top: 60, left: 0, right: 0, bottom: $('#card').offsetHeight });
   }
   $('#card').addEventListener('click', e => {
     const w = e.target.dataset.wait, j = e.target.closest('[data-job]'), s = e.target.closest('[data-shut]'); if (w) { const r = g.runs.find(q => q.id === +w); if (r) r.wait += 30; keep(); close(); }
-    if (j) { const b = use(j.dataset), top = $('#card .body').scrollTop; $('#card').innerHTML = card(b); $('#card .body').scrollTop = top; } if (s) { H.boardUp(g, H.held(g, +s.dataset.shut)); sound.play('hammer', { near: .5 }); keep(); close(); }
+    if (j) { const b = use(j.dataset), top = $('#card .body').scrollTop; patch($('#card'), card(b)); $('#card .body').scrollTop = top; } if (s) { H.boardUp(g, H.held(g, +s.dataset.shut)); sound.play('hammer', { near: .5 }); keep(); close(); }
     const id = e.target.dataset.recall; if (id) { const r = g.runs.find(q => q.id === +id); if (r) sim.back(g, r); keep(); close(); draw(true); go(); } });
 
   /* Home */
@@ -351,7 +355,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
       places: () => `${uses(g.base)}${g.held.length ? `<h3>Also yours</h3><ul class="keys">${g.held.map(b => `<li><button data-see="${b.id}"><span><b>${esc(b.title)}</b><small>${b.job ? H.JOB[b.job][0] : 'Empty'}${H.enclosed(g, b.id) ? '' : b.shut ? ', boarded up' : ', wide open at night'}</small></span></button></li>`).join('')}</ul>` : ''}<dl class="marks">${g.zone ? `<div><dt>Ground</dt><dd class="one">${g.zone.ids.length} buildings, shut in</dd></div>` : g.walls.length ? `<div><dt>Ground</dt><dd class="one bad">${H.unfinished(g).length} barricades to go</dd></div>` : ''}${Object.keys(k).length || g.kit.dog ? `<div><dt>Kit</dt><dd class="one">${[kitList(k), g.kit.dog ? 'a dog' : ''].filter(Boolean).join(', ')}</dd></div>` : ''}</dl>`,
       diary: () => `<ul class="diary">${g.log.slice(-70).reverse().map(e => e.kind === 'day' ? `<li class="day">${esc(e.text)}</li>` : `<li class="${e.kind || ''}"><time>${sim.clock(e.t)}</time><span>${e.at ? `${esc(e.at)}: ` : ''}${esc(e.text)}</span></li>`).join('')}</ul>${dead.length ? `<ul class="folk">${dead.map(p => `<li class="gone">${face(p)}<b>${esc(p.name)}</b><small>Day ${sim.day(p.dead.t)}, ${esc(p.dead.how)}</small></li>`).join('')}</ul>` : ''}`,
       game: () => `<div class="saves"><button class="go plain" data-sound aria-pressed="${sound.on}">Sound ${sound.on ? 'on' : 'off'}</button><button class="go plain" data-save="out">Save a copy</button><button class="go plain" data-save="in">Load a copy</button><button class="go plain" data-save="new">Start again</button></div>` };
-    $('#home').innerHTML = `<header class="slim at"><div class="plate"><h2>${esc(g.base.title)}</h2><small>Day ${sim.day(g.t)}, ${sim.clock(g.t)}${g.rain ? ', raining' : ''}</small></div><button class="x" data-close aria-label="Close"></button></header><nav class="tabs">${TABS.map(([t, l]) => `<button data-tab="${t}" aria-pressed="${tab === t}">${l}</button>`).join('')}</nav><div class="body">${body[tab]()}</div>`;
+    patch($('#home'), `<header class="slim at"><div class="plate"><h2>${esc(g.base.title)}</h2><small>Day ${sim.day(g.t)}, ${sim.clock(g.t)}${g.rain ? ', raining' : ''}</small></div><button class="x" data-close aria-label="Close"></button></header><nav class="tabs">${TABS.map(([t, l]) => `<button data-tab="${t}" aria-pressed="${tab === t}">${l}</button>`).join('')}</nav><div class="body">${body[tab]()}</div>`);
     $('#home').dataset.tab = tab; open('#home'); $('#home .body').scrollTop = was === tab ? top : 0;
   }
   const put_ = (id, task) => { const p = sim.member(g, id); if (!p || sim.out(g, p)) return; const r = $(`#home [data-room="${task}"]`); if (r?.classList.contains('off')) { hint(''); sound.play('thud', { near: .3 }); return showHome(); } p.task = task; chosen = 0; sound.play(task === 'board' || task === 'wall' ? 'hammer' : 'grab', { near: .45 }); keep(); showHome(); };

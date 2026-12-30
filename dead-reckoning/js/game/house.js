@@ -2,6 +2,7 @@
 import { days, hour, MAXBOARDS } from './sim.js';
 import { next, unfinished, posted } from './hold.js';
 import { face } from './face.js';
+import { pic } from '../patch.js';
 const span = n => n < .35 ? 'Hours left' : n < .8 ? 'Half a day' : n < 1.5 ? '1 day' : `${Math.round(n)} days`, bar = (v, bad) => `<i class="fillbar${bad ? ' bad' : ''}"><i style="width:${Math.round(Math.max(0, Math.min(1, v)) * 100)}%"></i></i>`;
 export function rooms(g) {
   const w = next(g), left = unfinished(g).length, B = Math.round(g.boards / MAXBOARDS * 100);
@@ -14,5 +15,5 @@ export function rooms(g) {
   ];
 }
 export function house(g, at, esc, picked) {
-  return `<div class="house${picked ? ' choosing' : ''}">${rooms(g).map(r => { const p = at.filter(q => q.task === r.id); return `<div class="room${r.off ? ' off' : ''}" data-room="${r.id}" style="background-image:url(art/${r.art}.webp)"><div class="tag"><b>${r.name}</b><small class="${r.bad?.(p) ? 'bad' : ''}">${r.note(p)}</small></div>${r.more ? `<div class="gauges">${r.more}</div>` : ''}<div class="inroom">${p.map(q => `<button class="person${picked === q.id ? ' on' : ''}" data-person="${q.id}" aria-label="${esc(q.name)}">${face(q)}<b>${esc(q.name)}</b>${q.wound || q.hp < 50 ? '<i class="cut"></i>' : ''}</button>`).join('')}</div></div>`; }).join('')}</div>`;
+  return `<div class="house${picked ? ' choosing' : ''}">${rooms(g).map(r => { const p = at.filter(q => q.task === r.id); return `<div class="room${r.off ? ' off' : ''}" data-room="${r.id}">${pic(r.art)}<div class="tag"><b>${r.name}</b><small class="${r.bad?.(p) ? 'bad' : ''}">${r.note(p)}</small></div>${r.more ? `<div class="gauges">${r.more}</div>` : ''}<div class="inroom">${p.map(q => `<button class="person${picked === q.id ? ' on' : ''}" data-person="${q.id}" aria-label="${esc(q.name)}">${face(q)}<b>${esc(q.name)}</b>${q.wound || q.hp < 50 ? '<i class="cut"></i>' : ''}</button>`).join('')}</div></div>`; }).join('')}</div>`;
 }
