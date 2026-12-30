@@ -1,13 +1,14 @@
 // The S.A.F.E. House: time only moves when it should, nothing gets lost, and nobody can be in two places.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Run, rankOf } from '../sim/run.js'; import * as H from '../sim/house.js'; import { ROOMS, HOUSE, WORK, EXPERIMENTS, BETTER, BONDS } from '../data/house.js'; import { KIT, PLAIN } from '../data/kit.js'; import { CLOSER, STAY } from '../data/closer.js'; import { DEAR } from '../data/home.js'; import { POWERS } from '../data/powers.js'; import { SQUAD, MOTHS } from '../data/units.js'; import { Fight, pow, powersOf, def } from '../sim/fight.js'; import { makeLevel } from '../sim/mapgen.js'; import { finishFight, day } from '../tools/bot.mjs';
+import { Run, rankOf } from '../sim/run.js'; import * as H from '../sim/house.js'; import { ROOMS, HOUSE, EXPERIMENTS, BETTER, BONDS } from '../data/house.js'; import { KIT, TIERS, RARE } from '../data/kit.js'; import { CLOSER, STAY } from '../data/closer.js'; import { DEAR } from '../data/home.js'; import { POWERS } from '../data/powers.js'; import { SQUAD, MOTHS } from '../data/units.js'; import { Fight, pow, powersOf, def } from '../sim/fight.js'; import { makeLevel } from '../sim/mapgen.js'; import { finishFight, day } from '../tools/bot.mjs';
 
+const can = (R, ...ids) => { R.s.house.plans = ids; };   // what there are plans for today
 const FIRST = ['rabbit', 'frog', 'lizard', 'doctor'], start = (seed = 5, o = {}) => { const R = Run.begin(seed, { first: FIRST, ...o }); R.home(); R.s.house.siren = 1e6; return R; };
 // let it run until something happens
 const until = (R, max = 1000) => { let ev = [], n = 0; while (!ev.length && n++ < max) ev = H.tick(R, 0.25); return ev; };
 
 test('everything on offer is real', () => {
-  assert.deepEqual(Object.keys(WORK).sort(), PLAIN.slice().sort()); for (const k in SQUAD) { const b = BETTER[k]; assert.ok(SQUAD[k].powers.includes(b.id), k); assert.ok(b.text.length < 60); for (const q in b.change) assert.ok(q === 'turns' || q in POWERS[b.id], q); }
+  for (const k in SQUAD) { const b = BETTER[k]; assert.ok(SQUAD[k].powers.includes(b.id), k); assert.ok(b.text.length < 60); for (const q in b.change) assert.ok(q === 'turns' || q in POWERS[b.id], q); }
   for (const e of Object.values(EXPERIMENTS)) { assert.ok(MOTHS[e.gives.known]); assert.ok(e.loops > 0); assert.ok(!/moth/i.test(e.name + e.text)); }
   for (const r of Object.values(ROOMS)) assert.ok(r.name && r.secs > 5 && r.spaces > 0 && !/moth/i.test(r.text));
 });
@@ -18,7 +19,7 @@ test('a day starts with everybody in the break room, and the siren never goes to
 test('it stops the moment somebody finishes, and says who', () => {
   const R = start(), h = R.s.house; H.put(R, 'rabbit', 'train'); let t = 0, ev = []; while (!ev.some(e => e.kind === 'rabbit')) { ev = H.tick(R, 0.25); t++; assert.ok(t < 500); } assert.ok(Math.abs(h.t - ROOMS.train.secs) < 1e-6); assert.equal(R.who('rabbit').drill, 1); assert.equal(H.doneIn(R, 'rabbit', 'train'), 0);
 });
-test('one big step is the same as lots of small ones', () => { const go = step => { const R = start(9); H.put(R, 'frog', 'office'); H.put(R, 'doctor', 'train'); H.put(R, 'lizard', 'shop'); H.setBuild(R, 'flares'); const log = []; let n = 0; while (R.s.house.t < 70 && n++ < 5000) for (const e of H.tick(R, step)) log.push([e.kind, e.room, e.text]); return log; }; assert.deepEqual(go(5), go(0.05)); });
+test('one big step is the same as lots of small ones', () => { const go = step => { const R = start(9); H.put(R, 'frog', 'office'); H.put(R, 'doctor', 'train'); H.put(R, 'lizard', 'shop'); can(R, 'flares'); H.setBuild(R, 'flares'); const log = []; let n = 0; while (R.s.house.t < 70 && n++ < 5000) for (const e of H.tick(R, step)) log.push([e.kind, e.room, e.text]); return log; }; assert.deepEqual(go(5), go(0.05)); });
 test('moving somebody keeps what they had half done, and it is still there the next night', () => {
   const R = start(), h = R.s.house; H.put(R, 'rabbit', 'train'); for (let k = 0; k < 40; k++) H.tick(R, 0.25); const half = H.doneIn(R, 'rabbit', 'train'); assert.ok(half > 0.4 && half < 0.5); H.put(R, 'rabbit', 'rest'); for (let k = 0; k < 8; k++) H.tick(R, 0.25); assert.equal(H.doneIn(R, 'rabbit', 'train'), half);
   h.siren = h.t; assert.deepEqual(H.tick(R, 1), [{ siren: true }]); assert.deepEqual(H.tick(R, 1), []); assert.equal(H.put(R, 'frog', 'med').ok, false); R.siren(); assert.equal(R.s.stage, 'map'); R.choose(0); R.finish(finishFight(R.start())); if (R.who('rabbit').state !== 'ok') return; while (R.s.finds) R.take(R.s.finds[0]); if (R.s.over) return; R.next(); R.home(); assert.equal(H.doneIn(R, 'rabbit', 'train'), half);
@@ -32,7 +33,7 @@ test('the Medbay clears injuries one at a time, then has nothing left to do', ()
 });
 test('three sessions are worth one fight', () => { const R = start(), p = R.who('frog'); p.fights = 1; H.put(R, 'frog', 'train'); assert.equal(H.offer(R, 'frog', 'train').text, '3 more to Steady'); for (let k = 0; k < 3; k++) H.finish(R, 'frog', 'train'); assert.equal(rankOf(p).name, 'Steady'); p.fights = 9; assert.equal(H.offer(R, 'frog', 'train').ok, false); });
 test('anybody can carry on what somebody else was building, and it ends up in the stores', () => {
-  const R = start(), h = R.s.house; assert.equal(H.offer(R, 'rabbit', 'shop').pick, true); assert.equal(H.offer(R, 'rabbit', 'shop').ok, false); assert.ok(H.setBuild(R, 'flares')); H.finish(R, 'rabbit', 'shop'); H.finish(R, 'frog', 'shop'); assert.equal(h.made.flares, 2); H.setBuild(R, 'boots'); H.finish(R, 'frog', 'shop'); H.setBuild(R, 'flares'); let e; for (let k = 2; k < WORK.flares; k++) e = H.finish(R, 'lizard', 'shop');
+  const R = start(), h = R.s.house, WORK = { flares: H.work('flares') }; can(R, 'flares', 'boots'); assert.equal(H.offer(R, 'rabbit', 'shop').pick, true); assert.equal(H.offer(R, 'rabbit', 'shop').ok, false); assert.ok(H.setBuild(R, 'flares')); H.finish(R, 'rabbit', 'shop'); H.finish(R, 'frog', 'shop'); assert.equal(h.made.flares, 2); H.setBuild(R, 'boots'); H.finish(R, 'frog', 'shop'); H.setBuild(R, 'flares'); let e; for (let k = 2; k < WORK.flares; k++) e = H.finish(R, 'lizard', 'shop');
   assert.equal(e.made, 'flares'); assert.deepEqual(R.s.stash, ['flares']); assert.equal(h.made.boots, 1); assert.ok(!H.builds(R).some(b => b.id === 'flares')); assert.equal(H.setBuild(R, 'flares'), false);
 });
 test('the Lab needs something to look at, and what it finds is worth 1 more damage', () => {
@@ -45,7 +46,7 @@ test('knowing you: longer to bleed, a word when it matters, and one power that g
   assert.equal(F.can(u, 'word'), false, 'they still have both'); u.ap = 0; assert.ok(F.can(u, 'word')); F.power(u, 'word'); assert.equal(u.ap, 1); u.ap = 0; assert.equal(F.can(u, 'word'), false, 'only once'); u.hp = 1; F.harm(u, 5); o.hp = 1; F.harm(o, 5); if (def(o).passive.id !== 'red') assert.equal(u.bleed, o.bleed + 1);
 });
 test('the clock only stops for something finished', () => {
-  const R = start(), ends = (k, room) => H.finish(R, k, room).end, p = R.who('rabbit'); H.setBuild(R, 'scope'); for (let n = 1; n < WORK.scope; n++) assert.equal(ends('rabbit', 'shop'), false, `${n} of ${WORK.scope}`); assert.equal(ends('rabbit', 'shop'), true, 'it is built');
+  const R = start(), ends = (k, room) => H.finish(R, k, room).end, p = R.who('rabbit'), WORK = { scope: H.work('scope') }; can(R, 'scope', 'boots'); H.setBuild(R, 'scope'); for (let n = 1; n < WORK.scope; n++) assert.equal(ends('rabbit', 'shop'), false, `${n} of ${WORK.scope}`); assert.equal(ends('rabbit', 'shop'), true, 'it is built');
   R.s.slain = { hawk: 1 }; H.setStudy(R, 'open_hawk'); for (let n = 1; n < EXPERIMENTS.open_hawk.loops; n++) assert.equal(ends('doctor', 'lab'), false); assert.equal(ends('doctor', 'lab'), true, 'it is found out');
   assert.equal(ends('frog', 'train'), false); p.wounds = [{ id: 'ribs' }, { id: 'arm' }]; assert.equal(ends('rabbit', 'med'), false, 'one injury left'); assert.equal(ends('rabbit', 'med'), true, 'none left'); assert.equal(ends('frog', 'rest'), true); let up = 0; for (let k = 0; k < 30 && !up; k++) { const e = H.finish(R, 'frog', 'train'); if (e.rank) { up = 1; assert.equal(e.end, false, 'better, and still going'); } } assert.ok(up);
 });
@@ -71,3 +72,17 @@ test('everybody has four talks, two ways for the last one to go, and something t
   const words = []; for (const k in SQUAD) { for (const n of [1, 2, 3, 4]) { const S = CLOSER[k][n], L = [...S.lines, ...(S.friend || []), ...(S.more || [])]; assert.ok(S.lines.length > 8, `${k} ${n}`); for (const l of L) if (Array.isArray(l)) { assert.ok(['', 'you', k].includes(l[0]), `${k} ${n}: ${l[0]}`); assert.ok(!l[0] || ['casual', 'neutral', 'happy', 'upset'].includes(l[2]), l[1]); assert.equal(l[0] === 'you' ? l[2] === 'casual' : l[2] === 'neutral', false, l[1]); assert.ok(l[1].length <= 126, l[1]); words.push([k, l[1]]); } } const F = CLOSER[k][4]; assert.ok(F.ask.friend && F.ask.more && F.friend.length > 4 && F.more.length > 4); assert.ok(STAY[k]); assert.ok(DEAR[k].friend.length && DEAR[k].more.length); }
   for (const [k, t] of words) for (const o in SQUAD) if (o !== k) assert.ok(!t.includes(SQUAD[o].name.split(' ')[0]), `${k} names ${o}, who might be dead: ${t}`);
 });
+
+test('there is a different lot to build every day, and again once something is finished. Whatever is half built stays', () => {
+  let same = 0, n = 0; for (let seed = 1; seed < 60; seed++) {
+    const R = start(seed), h = R.s.house, one = [...h.plans]; assert.equal(one.length, HOUSE.plans); assert.equal(new Set(one).size, one.length); assert.ok(H.builds(R).every(b => b.loops === TIERS[b.tier].loops && b.n === 0)); assert.ok(H.setBuild(R, one[0])); assert.equal(H.setBuild(R, Object.keys(KIT).find(k => !one.includes(k))), false, 'there are no plans for that');
+    H.finish(R, 'rabbit', 'shop'); R.s.stage = 'map'; R.home(); const two = H.builds(R); assert.equal(two[0].id, one[0], 'half built and gone'); assert.equal(two[0].n, 1); assert.equal(two.length, HOUSE.plans + 1); same += two.filter(b => one.slice(1).includes(b.id)).length; n += HOUSE.plans;
+    const list = two.map(b => b.id); let e; H.setBuild(R, one[0]); while (!e?.made) e = H.finish(R, 'frog', 'shop'); const three = H.builds(R).map(b => b.id); assert.ok(!three.includes(one[0]), 'there is only one of each'); assert.equal(three.length, HOUSE.plans); assert.ok(three.some(k => !list.includes(k)));
+  } assert.ok(same < n * 0.12, `${same} of ${n} came straight back`);
+});
+test('the workshop gets better: with what Grub has whispered to it, and after the nest. Nothing out of the nest until she says how', () => {
+  const mean = (craft, phase) => { let t = 0, n = 0, nest = 0; for (let s = 1; s < 150; s++) { const R = Run.begin(s, { craft }); R.s.phase = phase; R.home(); for (const b of H.builds(R)) { t += b.tier; n++; if (b.tier === 4) nest++; } } return [t / n, nest / n]; }, all = [mean(0, 0), mean(1, 0), mean(2, 0), mean(3, 0)];
+  for (let k = 1; k < 4; k++) assert.ok(all[k][0] > all[k - 1][0] + 0.2, `step ${k} is hardly any better: ${all.map(a => a[0].toFixed(2))}`); assert.ok(mean(0, 1)[0] > all[0][0] + 0.2); assert.ok(all[0][0] < 1.5); for (const [c, p] of [[0, 0], [1, 0], [2, 0], [0, 1], [2, 1]]) assert.equal(mean(c, p)[1], 0, 'made something out of the nest'); assert.ok(all[3][1] > 0.03 && mean(3, 1)[1] > 0.1);
+  const R = start(); R.s.stash = Object.keys(KIT).filter(k => !RARE.includes(k)); H.plan(R); assert.deepEqual(H.builds(R), [], 'and nothing at all once there is nothing left it can make'); const Q = start(3); delete Q.s.house.plans; delete Q.s.craft; assert.equal(H.builds(Q).length, HOUSE.plans, 'a day from before there were plans');
+});
+test('what the Lab found out can be there from the first night', () => { const R = Run.begin(4, { known: ['hawk', 'grub'] }); R.home(); assert.deepEqual(R.s.house.known, ['hawk', 'grub']); assert.deepEqual(R.s.kept, ['hawk', 'grub']); assert.equal(H.studies(R).filter(e => e.known).length, 2); assert.equal(H.setStudy(R, 'open_hawk'), false); R.s.house.siren = 0.1; H.tick(R, 1); R.siren(); R.choose(0); assert.deepEqual(R.start().s.known, ['hawk', 'grub']); assert.deepEqual(R.ledger().known, ['hawk', 'grub']); assert.ok(!Run.begin(4).s.kept); });

@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { makeLevel, budgetFor } from '../sim/mapgen.js'; import { Run, rankOf } from '../sim/run.js'; import { Fight, def, dist, moveOf, ammoOf } from '../sim/fight.js'; import { Field } from '../sim/field.js';
-import { DISTRICTS, MISSIONS, LIGHTS } from '../data/districts.js'; import { BLOCKS, KINDS } from '../data/blocks.js'; import { KIT, WOUNDS } from '../data/kit.js'; import { SQUAD, MOTHS } from '../data/units.js'; import { POWERS } from '../data/powers.js'; import { WEAPONS } from '../data/weapons.js'; import { T } from '../data/tuning.js'; import { PLACES as ELSE, whereabouts } from '../data/places.js'; import { LONG } from '../data/phases.js';
+import { DISTRICTS, MISSIONS, LIGHTS } from '../data/districts.js'; import { BLOCKS, KINDS } from '../data/blocks.js'; import { KIT, TIERS, WOUNDS } from '../data/kit.js'; import { SQUAD, MOTHS } from '../data/units.js'; import { POWERS } from '../data/powers.js'; import { WEAPONS } from '../data/weapons.js'; import { T } from '../data/tuning.js'; import { PLACES as ELSE, whereabouts } from '../data/places.js'; import { LONG } from '../data/phases.js'; import { existsSync } from 'node:fs';
 import { playRun, playFight, finishFight } from '../tools/bot.mjs';
 
 const KINDS5 = Object.keys(MISSIONS), PLACES = Object.keys(DISTRICTS), job = (seed, kind, o = {}) => ({ ...(kind === 'join' && { who: 'rabbit' }), seed, kind, district: PLACES[seed % 6], night: 1 + seed % 9, threat: 1 + seed % 3, dark: seed % 4, ...o });
@@ -81,7 +81,7 @@ test('Salvo: one shot each for one round; a mine only minds moths', () => { cons
 test('equipment and wounds change the numbers they say they change', () => {
   const F = Fight.begin(flat({ nests: [[7, 1]] }), 1, [{ kind: 'rabbit', mod: { hp: 2, move: 1, ammo: 2, aim: 10, dmg: 1, crit: 20, cd: 1, bite: 1, adrenaline: 1 }, extra: [['frag', 1], ['patch', 1]] }, 'doctor']), [u, willow] = F.squad; assert.equal(u.max, SQUAD.rabbit.hp + 2); assert.equal(moveOf(u), SQUAD.rabbit.move + 1); assert.equal(ammoOf(u), WEAPONS.shotgun.ammo + 2); assert.ok(F.can(u, 'frag') && u.uses.frag === 1); assert.equal(willow.uses.patch, POWERS.patch.uses);
   const m = F.add({ side: 'moth', kind: 'atlas', x: 2, z: 21, pod: 3, awake: true }); F.look(); const o = F.odds(u, m); assert.deepEqual(o.dmg, WEAPONS.shotgun.dmg.map(d => d + 1)); F.harm(u, 99); assert.equal(u.state, 'ok'); assert.equal(u.hp, 1); F.harm(u, 99); assert.equal(u.state, 'down');
-  for (const k of Object.values(KIT)) { assert.ok(k.name && k.text && (k.mod || POWERS[k.power[0]])); } for (const w of Object.values(WOUNDS)) assert.ok(Object.values(w.mod)[0] < 0);
+  for (const [id, k] of Object.entries(KIT)) { assert.ok(k.name && k.text && (k.mod || POWERS[k.power[0]])); assert.ok(TIERS[k.tier], id); assert.ok(existsSync(new URL(`../pictures/kit-${id}.webp`, import.meta.url)), `no picture of ${id}`); assert.ok(!/moth/i.test(k.name + k.text)); } for (const w of Object.values(WOUNDS)) assert.ok(Object.values(w.mod)[0] < 0);
 });
 
 test('somebody down in a gap does not shut anybody in: the squad steps over, but never stops there or gets shot there', () => {

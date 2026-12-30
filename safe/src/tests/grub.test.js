@@ -1,12 +1,12 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { STORE, FORMS, formOf, helps, had, price, purse, cheapest, buy, stock, worth, total, together, regrow, bigger } from '../data/grub.js'; import { TALK } from '../data/stall.js'; import { Run } from '../sim/run.js'; import { KIT, RARE } from '../data/kit.js'; import { SQUAD } from '../data/units.js'; import { existsSync } from 'node:fs';
 
-const none = { gifts: 0, rare: false, undos: 0, want: 0, fights: 0, more: 0, close: false }, everything = { gifts: 2, rare: true, undos: 3, want: 2, fights: 4, more: 2, close: true };
+const none = { gifts: 0, rare: false, undos: 0, craft: 0, keep: 0, want: 0, fights: 0, more: 0, close: false }, everything = { gifts: 2, rare: true, undos: 3, craft: 3, keep: 2, want: 2, fights: 4, more: 2, close: true };
 
 test('everything in the shop costs more the more of it you have, and nothing ever takes anything away', () => {
   assert.deepEqual(helps(), none); const B = { xp: 1e6 }; let last = helps(B.bought), spent = 0, n = 0;
   for (const t of STORE) { assert.ok(t.name && t.levels.length); assert.ok(!['three', 'four', 'five', 'six', 'seven', 'eight'].includes(t.id), 'main.js would read it as somebody'); for (const [k, l] of t.levels.entries()) { assert.ok(l.text && l.text.length < 47, l.text); if (k) assert.ok(l.cost > t.levels[k - 1].cost, t.id + ' gets cheaper'); assert.equal(price(B, t.id), l.cost); assert.equal(buy(B, t.id), true); spent += l.cost; n++; assert.equal(B.spent, spent); assert.equal(purse(B), 1e6 - spent); assert.equal(had(B, t.id), k + 1); const h = helps(B.bought); if (t.id === 'dress') assert.equal(new Set(B.clothes).size, k + 1); else assert.notDeepEqual(h, last, `${t.id} ${k + 1} does nothing`); for (const q in h) assert.ok(+h[q] >= +last[q], t.id + ' took away ' + q); last = h; } assert.equal(price(B, t.id), null); assert.equal(buy(B, t.id), false); assert.equal(B.spent, spent, 'charged for nothing'); }
-  assert.deepEqual(last, everything); assert.equal(cheapest(B), Infinity); assert.equal(n, 21); assert.ok(spent > 6000 && spent < 8000, `${spent}`);
+  assert.deepEqual(last, everything); assert.equal(cheapest(B), Infinity); assert.equal(n, 26); assert.ok(spent > 8000 && spent < 10000, `${spent}`);
 });
 
 test('Dress Down finds somebody new every time, whoever that is, until it has found everybody', () => {
@@ -32,7 +32,7 @@ test('she has something to say about everything', () => {
 
 test('whoever was playing before there was a shop keeps everything they had', () => {
   const old = xp => { const B = { xp, grown: 1 }; stock(B); return B; }; assert.deepEqual(helps(old(0).bought), none); assert.equal(purse(old(60)), 60);
-  assert.deepEqual(helps(old(100).bought), { ...none, gifts: 1 }); assert.deepEqual(helps(old(1600).bought), { ...none, gifts: 1, undos: 1, want: 1, fights: 2, more: 1 }); assert.equal(purse(old(1600)), 100); assert.deepEqual(helps(old(4000).bought), { gifts: 2, rare: true, undos: 2, want: 1, fights: 2, more: 1, close: true }); assert.equal(purse(old(4000)), 400);
+  assert.deepEqual(helps(old(100).bought), { ...none, gifts: 1 }); assert.deepEqual(helps(old(1600).bought), { ...none, gifts: 1, undos: 1, want: 1, fights: 2, more: 1 }); assert.equal(purse(old(1600)), 100); assert.deepEqual(helps(old(4000).bought), { ...none, gifts: 2, rare: true, undos: 2, want: 1, fights: 2, more: 1, close: true }); assert.equal(purse(old(4000)), 400);
   let last = none; for (let xp = 0; xp < 5000; xp += 20) { const B = old(xp), h = helps(B.bought); for (const k in h) assert.ok(+h[k] >= +last[k]); assert.ok(purse(B) >= 0); last = h; } assert.equal(formOf(old(600).spent), 1, 'and her shape'); assert.equal(formOf(old(2100).spent), 2);
   const B = old(700); buy(B, 'undo'); const was = JSON.stringify(B); stock(B); assert.equal(JSON.stringify(B), was, 'only once'); const O = { xp: 183, owed: { from: 90, to: 183 } }; stock(O); assert.deepEqual(O.bought, {}); assert.equal(purse(O), 90); O.owed.shown = true; assert.equal(purse(O), 183);
 });

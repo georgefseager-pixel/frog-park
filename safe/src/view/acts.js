@@ -86,6 +86,15 @@ export const ACTS = {
   beam(a, b, c) { const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), g = new THREE.BoxGeometry(0.014, 0.014, d); g.translate(0, 0, d / 2); const m = new THREE.Mesh(g, this.fx.glow(c, 0.7)); m.position.set(...a); m.lookAt(b[0], b[1], b[2]); return m; },
   foe(a) { let b = null, d = 1e9; for (const o of this.actors.values()) if (o.side === 'moth' && o.on && o.state === 'ok') { const q = Math.hypot(o.x - a.x, o.z - a.z); if (q < d) { d = q; b = o; } } return b; },
 
+  // ---- what somebody's carrying, doing what it does ----
+  worn: {
+    async regen(a, e) { a.hp = e.hp; this.fx.mend([a.x, a.y, a.z], '#ffd76a'); this.hud.float(a, '+1', 'good'); this.snd.play('heal', { v: 0.4 }); this.hud.bars(); await this.wait(0.3); },
+    async barbs(a) { this.hud.float(a, 'Barbed', 'good', 0.1); const n = this.nearest(a), p = a.chest(); this.fx.impact(n ? [(p[0] + n.x) / 2, p[1], (p[2] + n.z) / 2] : p, '#eaf4ff', 12); this.snd.play('ping', { v: 0.9 }); await this.wait(0.16); },
+    async sealed(a) { this.hud.float(a, 'Mask holds', 'good', 0.1); this.fx.ring([a.x, a.y, a.z], 0.9, '#8fe8ff', 0.5); this.snd.shield(); await this.wait(0.35); },
+    // it's killed something, and now it can't be seen
+    async shed(a) { a.hid = true; const c = SQUAD[a.kind].color, puff = k => { a.warp = k; for (let n = 0; n < 2; n++) this.fx.sparks.add({ p: [a.x + (Math.random() - 0.5) * 0.6, a.y + Math.random() * 1.5, a.z + (Math.random() - 0.5) * 0.6], v: [0, 0.6, 0], c, s: 0.05, life: 0.5 }); }; this.snd.warp(); this.hud.float(a, 'Out of sight', 'good', 0.1); await this.tween(0.36, puff); this.tween(0.4, k => { a.warp = 1 - k; }); this.hud.bars(); },
+  },
+
   // ---- how the job is going ----
   async on_fail() { this.st.shake = 0.2; this.snd.down(); this.hud.banner('Get out of there', 'dead'); this.hud.sync(); await this.wait(1.5); },
   async wreck(a) { a.state = 'dead'; this.hud.bars(); const at = [a.x, a.y + 0.3, a.z]; for (let k = 0; k < 4; k++) { this.fx.impact([a.x + (Math.random() - 0.5) * 0.6, 0.7, a.z + 0.2], '#ffe28a', 12); this.snd.zap(); await this.wait(0.12); } this.fx.boom(at, 1.7); this.snd.boom(); this.st.shake = 0.5; const d = debris(1, 1); d.position.set(a.x, 0, a.z); this.world.add(d); await this.wait(0.8); },

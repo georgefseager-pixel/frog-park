@@ -2,10 +2,13 @@
 import { MOTHS, SQUAD } from './units.js';
 // Each thing for sale can be bought more than once, and every step of it costs more than the last. A run is worth 90 or so if it ends at the nest and 350 for killing the Moth.
 // text: one line on a small phone, so 46 letters or so.
-// The first step of the first one costs less than anybody's first run is worth, so there's always something to buy. All of it together is 7,300, which is about 30 runs.
+// The first step of the first one costs less than anybody's first run is worth, so there's always something to buy. All of it together is 9,520, which is about 35 runs.
 export const STORE = [
   { id: 'gift', name: 'Something kept', icon: 'armour', levels: [
     { cost: 80, text: 'Choose a piece of equipment to start with.' }, { cost: 300, text: 'Choose two pieces of equipment to start with.' }, { cost: 700, text: 'Some of them can be things out of the nest.' }] },
+  // what turns up in the workshop: ODDS in data/kit.js
+  { id: 'craft', name: 'Better ideas', icon: 'spanner', levels: [
+    { cost: 120, text: 'Better plans turn up in the workshop.' }, { cost: 400, text: 'Prototypes turn up in the workshop a lot.' }, { cost: 900, text: 'The workshop can build things from the nest.' }] },
   { id: 'undo', name: 'Not like that', icon: 'turn', levels: [
     { cost: 150, text: 'Take back your last turn, once in a run.' }, { cost: 500, text: 'Take back a turn twice in a run.' }, { cost: 1000, text: 'Take back a turn three times in a run.' }] },
   { id: 'want', name: 'Somebody you know', icon: 'people', levels: [
@@ -14,6 +17,8 @@ export const STORE = [
     { cost: 350, text: 'They all start out Steady, with better aim.' }, { cost: 900, text: 'They all start out Seasoned, with more health.' }] },
   { id: 'more', name: 'Room for one more', icon: 'more', levels: [
     { cost: 500, text: 'Five of them on the first day, not four.' }, { cost: 1200, text: 'Six of them on the first day.' }] },
+  { id: 'keep', name: 'What you learned', icon: 'flask', levels: [
+    { cost: 200, text: 'Keep one thing the Lab found out last run.' }, { cost: 600, text: 'Keep two things the Lab found out last run.' }] },
   { id: 'close', name: 'Something familiar', icon: 'talk', levels: [
     { cost: 400, text: 'Old friends start with a bond.' }] },
   // only for looks, so it's cheap. One for each of them, and Grub picks who (buy(), below)
@@ -31,7 +36,7 @@ export function buy(B, id) { const c = price(B, id); if (c === null || purse(B) 
 // clothes: who's been dressed down, in the order it happened. off: which of them are wearing it, which is everybody until you say so (the line-up, main.js)
 export function dress(B) { const l = Object.keys(SQUAD).filter(k => !B.clothes?.includes(k)), k = l[Math.floor(Math.random() * l.length)]; if (!k) return; B.clothes = [...B.clothes || [], k]; B.off = [...B.off || [], k]; }
 // how a new run starts, with all that
-export const helps = (bought = {}) => { const n = id => bought[id] || 0; return { gifts: Math.min(2, n('gift')), rare: n('gift') > 2, undos: n('undo'), want: n('want'), fights: n('hands') * 2, more: n('more'), close: n('close') > 0 }; };
+export const helps = (bought = {}) => { const n = id => bought[id] || 0; return { gifts: Math.min(2, n('gift')), rare: n('gift') > 2, undos: n('undo'), craft: n('craft'), keep: n('keep'), want: n('want'), fights: n('hands') * 2, more: n('more'), close: n('close') > 0 }; };
 // Up to build 43 she got one of these by herself every so often. Whoever was already playing keeps everything they'd been given, and whatever was over goes in the purse
 const WERE = [0, 100, 300, 600, 1000, 1500, 2100, 2800, 3600], GAVE = [null, ['gift', 1], ['undo', 1], ['want', 1], ['hands', 1], ['more', 1], ['close', 1], ['undo', 2], ['gift', 3]];
 export function stock(B) { if (B.bought) return; const n = WERE.filter(a => (B.owed?.from ?? B.xp) >= a).length; B.bought = {}; for (const [id, lv] of GAVE.slice(1, n)) B.bought[id] = lv; B.spent = WERE[n - 1]; }

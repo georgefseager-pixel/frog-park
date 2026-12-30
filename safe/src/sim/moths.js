@@ -1,6 +1,6 @@
 // What the moths do with their turn.
 import { T } from '../data/tuning.js';
-import { def, dist, gun } from './fight.js'; import { stalk } from './moth.js';
+import { def, dist, gun, mod } from './fight.js'; import { stalk } from './moth.js';
 
 const seen = F => F.up.filter(u => !u.hid);   // anybody who has slipped out of sight can't be gone after
 
@@ -87,7 +87,7 @@ function burster(F, m) {
 function closer(F, m, far, shy = 0) { const { r, list } = spots(F, m, far), goal = nearest(F, m); if (!goal) return; let best = null, bs = -1e9; for (const p of list) { const s = -pathGuess(F, p, goal) - (danger(F, p.x, p.z) ? 1.5 : 0) - (shy && gap(F, p) <= shy ? 30 : 0); if (s > bs) { bs = s; best = p; } } if (best && best.c > 0) go(F, m, r, best.i); }
 // Bombardier: lets go of what it was aiming, finds somewhere out of the way, and aims again
 function lobber(F, m) {
-  if (m.lob) { const [x, z] = m.lob; m.lob = null; F.ev.push({ t: 'acid', id: m.id, x, z }); const hit = F.blast(x, z, T.acid, true); F.shatter(x, z, 1.2); F.look(); for (const o of hit) if (!F.s.over) F.harm(o, F.between(T.acidDmg), m, { pierce: true }); if (F.s.over || m.state !== 'ok') return; if (!hit.some(o => o.side === 'squad')) F.say(null, 'acid_miss'); }
+  if (m.lob) { const [x, z] = m.lob; m.lob = null; F.ev.push({ t: 'acid', id: m.id, x, z }); const hit = F.blast(x, z, T.acid, true); F.shatter(x, z, 1.2); F.look(); for (const o of hit) if (!F.s.over) if (mod(o, 'sealed')) { F.ev.push({ t: 'status', id: o.id, what: 'sealed' }); F.say(o.id, 'sealed'); } else F.harm(o, F.between(T.acidDmg), m, { pierce: true }); if (F.s.over || m.state !== 'ok') return; if (!hit.some(o => o.side === 'squad')) F.say(null, 'acid_miss'); }
   const { r, list } = spots(F, m, def(m).move); let best = null, bs = -1e9; if (!m.stun) for (const p of list) { const n = gap(F, p), s = -danger(F, p.x, p.z) * 0.8 - Math.abs(n - 8) * 1.2 - (n > T.lob ? 20 : 0) - p.c * 0.2; if (s > bs) { bs = s; best = p; } } if (best && best.c > 0) go(F, m, r, best.i); if (m.state !== 'ok' || F.s.over || m.stun) return;
   let at = null, most = 0; for (const u of seen(F)) if (dist(u, m) <= T.lob) for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const p = { x: u.x + dx, z: u.z + dz }; if (!F.field.inside(p.x, p.z) || F.field.standAt(p.x, p.z) < 0) continue; const s = F.up.reduce((q, o) => q + (Math.hypot(o.x - p.x, o.z - p.z) <= T.acid ? 10 + Math.max(...F.field.covers(o.x, o.z)) * 1.5 + (o.hp <= T.acidDmg[1] ? 3 : 0) - (o.mod?.move || 0) : 0), 0) - F.moths.filter(o => Math.hypot(o.x - p.x, o.z - p.z) <= T.acid).length * 8 - (dx || dz ? 1 : 0) - (F.moths.some(o => o.lob && Math.hypot(o.lob[0] - p.x, o.lob[1] - p.z) < 3) ? 9 : 0) + F.rand(); if (s > most) { most = s; at = [p.x, p.z]; } }
   if (at) { m.lob = at; F.ev.push({ t: 'lob', id: m.id, x: at[0], z: at[1] }); F.say(null, 'acid'); }
@@ -102,7 +102,7 @@ function lurker(F, m) {
 }
 // Cicada: gets in among them and winds itself up. A turn later it goes off
 function screamer(F, m) {
-  if (m.wind) { m.wind = 0; const hit = F.up.filter(u => dist(u, m) <= T.scream); F.ev.push({ t: 'scream', id: m.id, x: m.x, z: m.z }); for (const u of hit) { u.daze = true; F.ev.push({ t: 'status', id: u.id, what: 'daze' }); } if (hit.length) F.say(hit[0].id, 'daze'); else F.say(null, 'scream_miss'); for (const o of F.moths) if (!o.awake && !def(o).still) { o.awake = true; o.fresh = true; } return; }
+  if (m.wind) { m.wind = 0; const hit = F.up.filter(u => dist(u, m) <= T.scream); F.ev.push({ t: 'scream', id: m.id, x: m.x, z: m.z }); for (const u of hit) if (mod(u, 'sealed')) F.ev.push({ t: 'status', id: u.id, what: 'sealed' }); else { u.daze = true; F.ev.push({ t: 'status', id: u.id, what: 'daze' }); } const ears = hit.find(u => u.daze); if (ears) F.say(ears.id, 'daze'); else if (hit.length) F.say(hit[0].id, 'sealed'); else F.say(null, 'scream_miss'); for (const o of F.moths) if (!o.awake && !def(o).still) { o.awake = true; o.fresh = true; } return; }
   if (m.stun) return; const { r, list } = spots(F, m, def(m).move); let best = null, bs = -1e9; const all = p => F.up.filter(u => Math.hypot(u.x - p.x, u.z - p.z) <= T.scream - 0.6).length; for (const p of list) { const s = all(p) * 7 - danger(F, p.x, p.z) * 0.35 - gap(F, p) * 0.6 - (gap(F, p) < 2.5 ? 6 : 0) - p.c * 0.1; if (s > bs) { bs = s; best = p; } } if (best && best.c > 0) go(F, m, r, best.i);
   if (m.state === 'ok' && !F.s.over && all(m)) { m.wind = 1; F.ev.push({ t: 'wind', id: m.id }); F.say(null, 'wind'); }
 }

@@ -1,6 +1,6 @@
 // The S.A.F.E. House between fights. Everything it knows is in run.s.house and on the people, and it's saved with the run.
 // Time only passes when tick() is called. It stops at the first thing that happens, and says what it was. Whether the clock then stops for the player is `end` in what comes back: George didn't want it stopping at 1 of 3.
-import { ROOMS, HOUSE, WORK, EXPERIMENTS, BONDS, BETTER } from '../data/house.js'; import { KIT, PLAIN, WOUNDS, RANKS, rankOf } from '../data/kit.js';
+import { ROOMS, HOUSE, EXPERIMENTS, BONDS, BETTER } from '../data/house.js'; import { KIT, TIERS, ODDS, ofTier, WOUNDS, RANKS, rankOf } from '../data/kit.js';
 
 const NEAR = 1e-6;
 export const bondOf = p => p.bond ||= { lv: 0, n: 0 };
@@ -14,17 +14,27 @@ export const bondMods = p => { const lv = p.bond?.lv || 0; return { bleed: lv > 
 export const bondPowers = p => (p.bond?.lv || 0) > 1 ? [['word', 1]] : [];
 export const perkText = (kind, lv) => lv === 3 ? BETTER[kind].text : BONDS[lv]?.text;
 
-const fresh = () => ({ t: 0, siren: 60, rung: false, at: {}, done: {}, build: null, made: {}, study: null, found: {}, known: [], last: {}, news: [] });
+export const fresh = () => ({ t: 0, siren: 60, rung: false, at: {}, done: {}, build: null, made: {}, study: null, found: {}, known: [], last: {}, news: [] });
 const H = R => R.s.house ||= fresh();
 // a new day: everybody starts out in the break room, with whatever they were half way through still half done
 export function open(R) {
-  const h = H(R), r = R.dice(), [a, b] = HOUSE.siren; R.s.stage = 'house'; R.s.offers = R.s.offers || []; h.last = Object.fromEntries(Object.entries(h.at).filter(([k]) => R.who(k)?.state === 'ok').map(([k, w]) => [k, { ...w }])); Object.assign(h, { t: 0, siren: Math.round(a + (b - a) * r()), rung: false, at: {} }); for (const p of R.alive) h.at[p.kind] = { room: 'rest' }; return h;
+  const h = H(R), r = R.dice(), [a, b] = HOUSE.siren; R.s.stage = 'house'; R.s.offers = R.s.offers || []; h.last = Object.fromEntries(Object.entries(h.at).filter(([k]) => R.who(k)?.state === 'ok').map(([k, w]) => [k, { ...w }])); Object.assign(h, { t: 0, siren: Math.round(a + (b - a) * r()), rung: false, at: {} }); for (const p of R.alive) h.at[p.kind] = { room: 'rest' }; plan(R); return h;
 }
 export const inside = (R, room) => R.alive.filter(p => H(R).at[p.kind]?.room === room);
 export const doneIn = (R, kind, room) => H(R).done[kind]?.[room] || 0;
 // what can be built, and what can be looked into
 export const owned = R => [...R.s.stash, ...R.alive.flatMap(p => p.kit)];
-export const builds = R => { const have = owned(R); return PLAIN.filter(k => !have.includes(k)).map(id => ({ id, ...KIT[id], loops: WORK[id], n: H(R).made[id] || 0 })); };
+export const work = id => TIERS[KIT[id].tier].loops;
+// One tier, picked by weight out of a row like the ones in data/kit.js, and then one piece of it that isn't in no. If there's none of that tier left it's the next one down, or up
+export function pull(r, row, no) { let k = r() * row.reduce((a, b) => a + b, 0), t = 1; while (t < row.length && (k -= row[t - 1]) >= 0) t++; for (const n of [t, t - 1, t - 2, t - 3, t + 1, t + 2].filter(n => n > 0 && n <= row.length)) { const l = ofTier(n).filter(id => !no.includes(id)); if (l.length && (n < 4 || row[3])) return r.of(l); } return null; }
+// How good the workshop has got: one for every step bought from Grub (craft), and one more once the nest has been beaten
+export const skill = R => Math.min(ODDS.length - 1, (R.s.craft || 0) + (R.s.phase > 0 ? 1 : 0));
+// What could be built today. There's a different lot every day, and every time something's finished, but whatever's half built stays until it's done
+export function plan(R) {
+  const h = H(R), r = R.dice(), have = owned(R), half = [...new Set([...Object.keys(h.made).filter(id => h.made[id]), h.build])].filter(id => KIT[id] && !have.includes(id)), was = (h.plans || []).filter(id => !half.includes(id)), row = [...ODDS[skill(R)]], out = []; if ((R.s.craft || 0) < 3) row[3] = 0;
+  for (let n = 0; n < HOUSE.plans; n++) { const no = [...have, ...half, ...out], id = pull(r, row, [...no, ...was]) || pull(r, row, no); if (id) out.push(id); } h.plans = [...half, ...out.sort((a, b) => KIT[b].tier - KIT[a].tier)]; return h.plans;
+}
+export const builds = R => { const h = H(R), have = owned(R); return (h.plans || plan(R)).filter(id => KIT[id] && !have.includes(id)).map(id => ({ id, ...KIT[id], loops: work(id), n: h.made[id] || 0 })); };
 export const canStudy = (R, id) => { const w = EXPERIMENTS[id]?.when || {}, h = H(R); return !!EXPERIMENTS[id] && !known(R, id) && (!w.slain || (R.s.slain?.[w.slain] || 0) > 0) && (!w.night || R.s.night >= w.night) && (!w.known || h.known.length >= w.known); };
 const known = (R, id) => H(R).known.includes(EXPERIMENTS[id].gives.known);
 export const studies = R => Object.entries(EXPERIMENTS).map(([id, e]) => ({ id, ...e, n: H(R).found[id] || 0, known: known(R, id), open: canStudy(R, id) }));
@@ -38,7 +48,7 @@ export function offer(R, kind, room) {
   if (room === 'med') { return p.wounds.length ? { ok: true, text: `Clears: ${WOUNDS[p.wounds[0].id].name.toLowerCase()}` } : { ok: false, text: 'No injuries' }; }
   if (room === 'train') { const top = RANKS[RANKS.length - 1]; if (rankOf(p) === top) return { ok: false, text: 'As good as it gets' }; const nx = RANKS[RANKS.indexOf(rankOf(p)) + 1], left = Math.ceil((nx.fights - p.fights) * HOUSE.drill - (p.drill || 0) - NEAR); return { ok: true, text: left === 1 ? `Makes them ${nx.name}` : `${left} more to ${nx.name}` }; }
   if (room === 'office') { const b = bondOf(p), need = HOUSE.bond[b.lv]; return need ? { ok: true, text: need - b.n === 1 ? `Bond ${b.lv + 1}` : `Bond ${b.lv + 1}: ${need - b.n} more` } : { ok: false, text: 'As close as you get' }; }
-  if (room === 'shop') { if (h.build && builds(R).some(b => b.id === h.build)) { const n = WORK[h.build] - (h.made[h.build] || 0); return { ok: true, text: n === 1 ? `Finishes the ${KIT[h.build].name.toLowerCase()}` : `${KIT[h.build].name}: ${n} more` }; } return builds(R).length ? { ok: false, pick: true, text: 'Choose what to build' } : { ok: false, text: 'Nothing left to build' }; }
+  if (room === 'shop') { if (h.build && builds(R).some(b => b.id === h.build)) { const n = Math.max(1, work(h.build) - (h.made[h.build] || 0)); return { ok: true, text: n === 1 ? `Finishes the ${KIT[h.build].name.toLowerCase()}` : `${KIT[h.build].name}: ${n} more` }; } return builds(R).length ? { ok: false, pick: true, text: 'Choose what to build' } : { ok: false, text: 'Nothing left to build' }; }
   if (room === 'lab') { if (h.study && canStudy(R, h.study)) { const e = EXPERIMENTS[h.study], n = e.loops - (h.found[h.study] || 0); return { ok: true, text: n === 1 ? 'Finishes the experiment' : `${e.name}: ${n} more` }; } return studies(R).some(e => e.open) ? { ok: false, pick: true, text: 'Choose an experiment' } : { ok: false, text: studies(R).every(e => e.known) ? 'Nothing left to find out' : 'Nothing to study yet' }; }
   return { ok: false, text: '' };
 }
@@ -65,7 +75,7 @@ export function finish(R, kind, room) {
   else if (room === 'med') { const w = p.wounds.shift(); e.text = `${WOUNDS[w.id].name}: gone`; }
   else if (room === 'train') { const was = rankOf(p); p.drill = (p.drill || 0) + 1; const now = rankOf(p); if (now !== was) { e.rank = now.name; e.text = `Now ${now.name}`; e.big = true; } else e.text = 'Getting better'; }
   else if (room === 'office') { const b = bondOf(p); b.n++; if (b.n >= HOUSE.bond[b.lv]) { b.lv++; b.n = 0; (b.due ||= []).push(b.lv); e.level = b.lv; e.big = true; e.text = `Bond ${b.lv}`; } else e.text = 'Getting closer'; }
-  else if (room === 'shop' && h.build) { const id = h.build; h.made[id] = (h.made[id] || 0) + 1; if (h.made[id] >= WORK[id]) { delete h.made[id]; h.build = null; R.s.stash.push(id); e.made = id; e.big = true; e.text = `${KIT[id].name}: done`; } else e.text = `${h.made[id]} of ${WORK[id]}`; }
+  else if (room === 'shop' && h.build) { const id = h.build; h.made[id] = (h.made[id] || 0) + 1; if (h.made[id] >= work(id)) { delete h.made[id]; h.build = null; R.s.stash.push(id); plan(R); e.made = id; e.big = true; e.text = `${KIT[id].name}: done`; } else e.text = `${h.made[id]} of ${work(id)}`; }
   else if (room === 'lab' && h.study) { const id = h.study, x = EXPERIMENTS[id]; h.found[id] = (h.found[id] || 0) + 1; if (h.found[id] >= x.loops) { delete h.found[id]; h.study = null; if (x.gives.known) h.known.push(x.gives.known); e.study = id; e.big = true; e.text = `${x.name}: done`; } else e.text = `${h.found[id]} of ${x.loops}`; }
   e.end = !offer(R, kind, room).ok; return e;   // end: that's everything they can do in there for now. Until then they carry on by themselves
 }

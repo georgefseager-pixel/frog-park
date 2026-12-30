@@ -54,25 +54,32 @@ export function act(F, u) {
 }
 export function finishFight(F, max = 45) { while (!F.s.over && F.s.turn < max) { playTurn(F); F.endTurn(); } return F; }
 export function playFight(level, seed, who) { return finishFight(Fight.begin(level, seed, who)); }
+// The best things in the building on whoever's going, one each before anybody gets two. Everything else goes to whoever's staying
+const LIKES = 'flares wall cell soles keen drum glass scope plates sleeve spare dressing stim mask barbs hollow shot boots motion bipod wraps loader gland trauma react brain sentry camo legs core jelly claw skin resin lens shell'.split(' ');
+export function outfit(R) {
+  const s = R.s, on = s.going.map(k => R.who(k)), off = R.alive.filter(p => !s.going.includes(p.kind)); for (const p of R.alive) while (p.kit.length) R.equip(p.kind, 0, null);
+  const l = [...s.stash].sort((a, b) => LIKES.indexOf(b) - LIKES.indexOf(a)); for (const who of [on, off]) for (let k = 0; k < T.carry; k++) for (const p of who) if (l.length) R.equip(p.kind, k, l.shift());
+}
 // plays a whole run and says how it went
 // what somebody has who's spent this much in Grub's shop, always on the cheapest thing in it that's any help in a fight
 const USEFUL = STORE.filter(t => t.id !== 'dress');
 export function spree(xp) { const B = { xp }, least = () => Math.min(...USEFUL.map(t => price(B, t.id) ?? Infinity)); while (least() <= purse(B)) buy(B, USEFUL.find(t => price(B, t.id) === least()).id); return B; }
 export function playRun(seed, each, how = process.env.HOUSE || 'sensible', help = {}) {   // help: what Grub is big enough to do, as helps() gives it
-  const R = Run.begin(seed, help); while (R.s.gifts) R.gift(R.s.gifts[0]); while (!R.s.over) {
+  const R = Run.begin(seed, help); const pick = l => [...l].sort((a, b) => LIKES.indexOf(b) - LIKES.indexOf(a))[0]; while (R.s.gifts) R.gift(pick(R.s.gifts)); while (!R.s.over) {
     if (how !== 'none') day(R, how);
-    const v = o => (o.reward === 'recruit' ? (R.alive.length < 6 ? 3 : 1) : o.reward === 'medic' ? 1.4 : 1.5) - o.threat * 0.45 + (R.s.lights[o.district] === 1 ? 0.5 : 0); const pick = R.s.offers.map((o, n) => [v(o), n]).sort((a, b) => b[0] - a[0])[0][1]; R.choose(pick);
-    for (const id of [...R.s.stash]) { const p = R.alive.filter(p => p.kit.length < T.carry).sort((a, b) => a.kit.length - b.kit.length)[0]; if (p) R.equip(p.kind, p.kit.length, id); }
-    const F = finishFight(R.start()); if (!F.s.over) { F.s.stuck = true; F.finish('lose'); } const res = R.finish(F); each?.(R, F, res); while (R.s.finds) R.take(R.s.finds[0]); R.next();
+    const v = o => (o.reward === 'recruit' ? (R.alive.length < 6 ? 3 : 1) : o.reward === 'medic' ? 1.4 : 1.5) - o.threat * 0.45 + (R.s.lights[o.district] === 1 ? 0.5 : 0); const job = R.s.offers.map((o, n) => [v(o), n]).sort((a, b) => b[0] - a[0])[0][1]; R.choose(job);
+    outfit(R);
+    const F = finishFight(R.start()); if (!F.s.over) { F.s.stuck = true; F.finish('lose'); } const res = R.finish(F); each?.(R, F, res); while (R.s.finds) R.take(pick(R.s.finds)); R.next();
   } return R;
 }
 
 // A day in the House. Sensible: the hurt to the Medbay, whoever they know best to the office, then the Lab, the workshop and training, and a rest for whoever is left
 export function day(R, how = 'sensible', say) {
+  const left = Math.max(1, R.s.due - R.s.night), worth = b => LIKES.indexOf(b.id) / b.loops * (b.loops > left * 3 + 3 ? 0.2 : 1);   // nothing too big to get done before the next boss
   R.home(); const s = R.s, best = [...R.alive].sort((a, b) => (b.bond?.lv || 0) - (a.bond?.lv || 0) || (b.bond?.n || 0) - (a.bond?.n || 0) || b.fights - a.fights); let guard = 0;
   const place = () => {
     House.wander(R); if (how === 'lazy') return; const open = room => House.inside(R, room).length < ROOMS[room].spaces, free = () => R.alive.filter(p => s.house.at[p.kind].room === 'rest'), go = (p, room) => { if (p && open(room)) House.put(R, p.kind, room); };
-    if (!s.house.build) { const b = House.builds(R).sort((a, b) => b.n - a.n || a.loops - b.loops)[0]; if (b) House.setBuild(R, b.id); } if (!s.house.study) { const e = House.studies(R).filter(e => e.open).sort((a, b) => b.n - a.n || (s.slain[b.gives.known] || 0) - (s.slain[a.gives.known] || 0))[0]; if (e) House.setStudy(R, e.id); }
+    if (!s.house.build) { const b = House.builds(R).sort((a, b) => (b.n > 0) - (a.n > 0) || worth(b) - worth(a))[0]; if (b) House.setBuild(R, b.id); } if (!s.house.study) { const e = House.studies(R).filter(e => e.open).sort((a, b) => b.n - a.n || (s.slain[b.gives.known] || 0) - (s.slain[a.gives.known] || 0))[0]; if (e) House.setStudy(R, e.id); }
     for (const p of free().sort((a, b) => b.wounds.length - a.wounds.length)) if (p.wounds.length) go(p, 'med');
     for (const p of best) if (free().includes(p) && House.offer(R, p.kind, 'office').ok) go(p, 'office');
     for (const room of ['lab', 'shop', 'train', 'shop', 'train', 'med']) go(free().find(p => House.offer(R, p.kind, room).ok), room);
