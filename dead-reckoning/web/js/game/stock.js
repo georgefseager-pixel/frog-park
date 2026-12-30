@@ -51,6 +51,7 @@ const EXTRA = { food: { food: [12, 26], water: [5, 12] }, eats: { food: [2, 7], 
 function whole(s) {
   const r = range(s);
   SUPPLY.forEach((k, i) => { if (s.mask >> i & 1 && k !== s.kind) for (const [g, [a, b]] of Object.entries(EXTRA[k])) { r[g] ||= [0, 0]; r[g] = [r[g][0] + a, r[g][1] + b]; } });
+  const doors = Math.min(14, 3 + Math.sqrt(s.area * s.floors) / 4), m = r.materials || [0, 0]; r.materials = [m[0] + 2, m[1] + doors];      // there are always doors and shelves
   return r;
 }
 
