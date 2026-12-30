@@ -21,8 +21,8 @@ export class Screens {
     const draw = fresh => { nav.className = fresh ? 'in' : ''; if (fresh) void nav.offsetWidth; nav.innerHTML = pages[at]().filter(Boolean).join('') + (at === 'main' ? '' : item('main', 'Back', '', 'back')); }; draw(true); return s;
   }
   // everything that can be turned on and off. Pressing one gives back whether it was one of these
-  options(more = []) { const snd = this.snd, is = (k, d) => (localStorage.getItem('safe/' + k) || d) === 'on'; return [item('music', 'Music', snd.tunes ? 'On' : 'Off'), item('sound', 'Sounds', snd.on ? 'On' : 'Off'), item('fast', 'Speed', is('fast', 'off') ? 'Fast' : 'Normal'), item('film', 'Close-ups', is('film', 'on') ? 'On' : 'Off'), ...more]; }
-  flip(go) { const snd = this.snd, turn = (k, d) => localStorage.setItem('safe/' + k, (localStorage.getItem('safe/' + k) || d) === 'on' ? 'off' : 'on'); if (go === 'music') snd.hush(snd.tunes); else if (go === 'sound') snd.mute(!snd.on); else if (go === 'fast') turn('fast', 'off'); else if (go === 'film') turn('film', 'on'); else return false; return true; }
+  options(more = []) { const snd = this.snd, is = (k, d) => (localStorage.getItem('safe/' + k) || d) === 'on'; return [item('music', 'Music', snd.tunes ? 'On' : 'Off'), item('sound', 'Sounds', snd.on ? 'On' : 'Off'), item('voices', 'Voices', snd.voices ? 'On' : 'Off'), item('fast', 'Speed', is('fast', 'off') ? 'Fast' : 'Normal'), item('film', 'Close-ups', is('film', 'on') ? 'On' : 'Off'), ...more]; }
+  flip(go) { const snd = this.snd, turn = (k, d) => localStorage.setItem('safe/' + k, (localStorage.getItem('safe/' + k) || d) === 'on' ? 'off' : 'on'); if (go === 'music') snd.hush(snd.tunes); else if (go === 'sound') snd.mute(!snd.on); else if (go === 'voices') snd.chat(!snd.voices); else if (go === 'fast') turn('fast', 'off'); else if (go === 'film') turn('film', 'on'); else return false; return true; }
   // o.run: one that's going. o.told: they've been through the first day. o.at: how far into it they'd got. o.who: whose picture
   title({ run, past, told, at, who, coins }, on, build) {
     const s = this.poster('title', who, '<h1>SAFE</h1><p>Last Echo</p>', {

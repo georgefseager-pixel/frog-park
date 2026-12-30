@@ -35,7 +35,8 @@ export class Talk {
   find(key, { by, them, tags = [], need } = {}) {
     const up = new Map(this.up.map(u => [u.kind, u])), have = new Set([...this.place, ...tags].filter(Boolean)), set = BOOK[key]; if (!set) return null; if (by) have.add('by ' + by.kind); if (them?.side === 'squad') have.add('to ' + them.kind);
     const mine = set.all || [...(set[by?.kind] || []), ...(set.any || [])], can = who => who === 'you' || (who === undefined ? by && (by.state === 'ok' || key === 'down') : who === 'them' ? them?.side === 'squad' && them.state === 'ok' && them !== by : up.has(who) && !(key === 'bleed' && up.get(who) === them));
-    const fit = mine.filter(e => e.need.every(t => t[0] === '!' ? !have.has(t.slice(1)) : have.has(t)) && (!need || e.need.includes(need)) && e.lines.every(l => can(l.who) && !(l.text.includes('{') && !them && !by))); if (!fit.length) return null;
+    let fit = mine.filter(e => e.need.every(t => t[0] === '!' ? !have.has(t.slice(1)) : have.has(t)) && (!need || e.need.includes(need)) && e.lines.every(l => can(l.who) && !(l.text.includes('{') && !them && !by))); if (!fit.length) return null;
+    if (key === 'crit' && fit.length > 1) { const at = e => this.heard.indexOf(e.id), was = Math.max(...fit.map(at)); if (was >= 0) fit = fit.filter(e => at(e) !== was); }   // a recording's the same every time, so never the one they said last
     const w = fit.map(e => { const h = this.heard.indexOf(e.id), fresh = h < 0 ? 1 : 0.002 + 0.12 * (1 - h / this.heard.length) ** 3; return fresh * (1 + e.need.reduce((s, t) => s + (/^(new|sore)/.test(t) ? 9 : /^gone/.test(t) ? 3 : 1.4), 0) + 0.5 * (e.lines.length - 1)); }); let r = this.rand() * w.reduce((a, b) => a + b, 0), k = 0; while (k < fit.length - 1 && (r -= w[k]) > 0) k++;
     const e = fit[k], other = them?.side === 'squad' ? them : by, p = other && WORDS[nameOf(other.kind)], fill = s => !p ? s : s.replace(/\{(who|he|him|his|He|His)\}/g, (_, q) => { const w = q === 'who' ? nameOf(other.kind) : p[{ he: 0, him: 1, his: 2 }[q.toLowerCase()]]; return q[0] === 'H' ? w[0].toUpperCase() + w.slice(1) : w; }).replace(/^./, c => c.toUpperCase());
     return { id: e.id, need: e.need, lines: e.lines.map(l => { const u = l.who === 'you' ? null : l.who === undefined ? by : l.who === 'them' ? them : up.get(l.who); return { who: u ? u.kind : 'you', id: u ? u.id : null, text: fill(l.text) }; }) };
@@ -68,6 +69,7 @@ export class Talk {
       } else if (t === 'cut') { shot = { ...e, cut: true }; if (!e.guard) cue(n, 'lunge', 1, 0.45, { by: U(e.from) }); }
       else if (t === 'burst' || t === 'acid') shot = { from: e.id }; else if (t === 'shove') cue(n, 'shove', 2, 0.7, { by: a }); else if (['arc', 'thump', 'frag', 'mineGo'].includes(t)) { shot = null; if (t === 'thump') cue(n, 'thump', 1, 0.6, { by: a }); }
       else if (t === 'hurt' && a) { a.hp = e.hp; if (a.side === 'squad' && e.hp > 0) { const tags = [e.dmg >= 4 && 'big', e.hp <= a.max / 3 && 'low', ANT[U(shot?.from)?.kind]].filter(Boolean), bad = e.dmg >= 4 || e.hp <= a.max / 3; cue(n, 'hurt', bad ? 3 : 1, bad ? 0.95 : 0.4, { by: a, tags }); } }
+      if (t === 'hurt' && a?.side === 'moth' && e.crit && a.kind !== 'great') { const by = U(shot?.from); if (by?.side === 'squad' && shot.to === e.id) cue(n, 'crit', 3, 0.9, { by, tags: [ev.some((o, q) => q > n && o.t === 'dead' && o.id === e.id) && 'kill'] }); }   // the voice comes in on the hit, not once it's finished falling over
       else if (t === 'down') { a.state = 'down'; a.hp = 0; cue(n, 'down', 4, 1, { by: a }); }
       else if (t === 'dead' && a) {
         a.state = 'dead'; if (a.side === 'squad') { dead = a; fell = true; cue(n, 'dead', 5, 1, { by: a }); }
@@ -95,14 +97,14 @@ export class Talk {
     for (const u of F.s.units) { const m = U(u.id); Object.assign(m, { state: u.state, hp: u.hp, x: u.x, z: u.z, alone: u.alone }); }
     // two or more at once is worth more than two separate remarks
     for (const by of new Set(kills.map(k => k.by))) { const mine = kills.filter(k => k.by === by); if (mine.length > 1 && !theirs) { for (let k = cues.length; k--;) if (cues[k].by === by && ['kill', 'gang'].includes(cues[k].key)) cues.splice(k, 1); cue(mine.at(-1).at, 'double', 2, 1, { by }); } }
-    if (dead) { const last = Math.max(...cues.filter(c => c.key === 'dead').map(c => c.at)); if (!F.s.over && this.up.length && !told) cue(last, 'after_dead', 5, 0.8, { them: dead }); for (let k = cues.length; k--;) if (cues[k].pri < 3 || cues[k].key === 'murmur' || cues[k].key === 'down' && cues[k].by.state === 'dead') cues.splice(k, 1); }
+    if (dead) { const last = Math.max(...cues.filter(c => c.key === 'dead').map(c => c.at)); if (!F.s.over && this.up.length && !told) cue(last, 'after_dead', 5, 0.8, { them: dead }); for (let k = cues.length; k--;) if (cues[k].pri < 3 || cues[k].key === 'murmur' || cues[k].key === 'crit' || cues[k].key === 'down' && cues[k].by.state === 'dead') cues.splice(k, 1); }
     return this.place_(ev, cues, told, theirs);
   }
   place_(ev, cues, told, theirs) {
     const F = this.F; if (F.level.doom && (F.s.turn > 1 || theirs)) return ev.filter(e => e.t !== 'say');
-    if (told) cues = cues.filter(c => ['kill', 'gang', 'double', 'miss', 'down', 'bolt', 'red', 'thump', 'after', 'leap', 'curl', 'arc', 'mark', 'lunge', 'rescue', 'hurt'].includes(c.key));
+    if (told) cues = cues.filter(c => ['crit', 'kill', 'gang', 'double', 'miss', 'down', 'bolt', 'red', 'thump', 'after', 'leap', 'curl', 'arc', 'mark', 'lunge', 'rescue', 'hurt'].includes(c.key));
     const gap = this.order - this.last < 2 ? 0.6 : 1, won = cues.some(c => c.key === 'win'), out = []; let room = theirs ? 3 : 1;
-    if (won) cues = cues.filter(c => c.pri > 3 && c.key !== 'last_dead' && c.key !== 'enough');
+    if (won) cues = cues.filter(c => (c.pri > 3 || c.key === 'crit') && c.key !== 'last_dead' && c.key !== 'enough');
     cues.sort((a, b) => b.pri - a.pri || a.at - b.at); const used = new Set();
     for (const c of cues) {
       const must = c.pri >= 4 || (c.pri === 3 && c.p === 1); if (!must && (room <= 0 || out.some(o => Math.abs(o.at - c.at) < 4))) continue; if (this.rand() > c.p * (c.pri < 2 ? gap : 1)) continue;

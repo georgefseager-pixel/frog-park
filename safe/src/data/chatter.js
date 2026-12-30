@@ -15,6 +15,7 @@
 //   the Ant      nipper duster hawk weaver luna atlas blister bombardier hornet stag mantis cicada
 //   people       with Doug, to Doug (done to), by Doug (done by), gone Doug (lost earlier in the run), new Doug (just joined), sore Doug (wounded)
 //   the city     dark (somewhere's got no lights left), dark docks (or bellwether lanes linden cinder gallows: that one has)
+//   crit         only for the critical hits people say out loud: kill (it's dead)
 //   shots        crit lucky (a bad chance came off) sure (a good chance missed) again (missed twice running) far near roof marked watch (overwatch)
 //   kills        three five end (that was the last one)
 //   being hurt   big low
@@ -402,6 +403,12 @@ export const CHATTER = {
       ["Sorry.", "Jensen: Greg, it's an ANT.", "Still."], ["[saved] You're all right, {who}. It can't reach you now.", "them: Thanks, Gregor."], ["[end] It's quiet. Is it over? I think it's over."]],
     Willow: ["Oh. That worked.", "Interesting.", "I'll want to look at that later.", "As predicted. Roughly.", "[nipper] Weak behind the head. I knew it!", "[atlas] The joints! Aim for the joints! It works!", "[luna] That's the shield down. Go, go, go!", "[weaver] Could somebody save me some of that silk?", "[crit] Right through the ganglion! Oh, that's textbook!", "[three] Three. That's nearly a sample size.", "[five] Five! That IS a sample size!", "[lucky] Statistically, that shouldn't have happened.", "[stag] No shell at the back! I SAID there was no shell at the back!", "[blister] Nobody breathe in!", "[hornet] Save me the sting! Save me the sting!",
       ["Nobody step on that one. I want it.", "Rae: That's disgusting, Doc.", "Not a doctor."], ["[saved] Not my patient! Get away from my patient!", "them: I'm your patient?", "You're all my patients."], ["[end] That's all of them. Does anybody need anything? Anybody? No?"]],
+  },
+  // a critical hit. Said out loud over the radio, so these are recordings: what's here has to be what was recorded, letter for letter (tools/sound/people.py, tests/voices.test.js). [kill]: only if it's dead
+  crit: {
+    Rae: ["[kill] Stay down!", "[kill] Next!", "Is that it?", "Did you SEE that?", "Too easy!", "Pathetic!", "Who else wants some?"], Freddie: ["Right between the eyes.", "One does try.", "Oh, beautiful shot!", "You're welcome!"], Beatrix: ["There we are!", "Oh, that was a good one!", "Sorry, dear!", "Got you!"],
+    Doug: ["Whoa, was that me?", "Sorry, mate!", "Got 'im!", "Come on, then!", "[kill] Down you go!"], Robin: ["Called it.", "Critical hit. Obviously.", "Nailed it.", "Easy.", "That was skill.", "[kill] Too slow!"], Jensen: ["Boo!", "Ooh, that's gonna leave a mark!", "Surprise!", "Ta-da!", "[kill] And it's gone!"],
+    Gregor: ["Oh! Sorry.", "That was a lot.", "Leave them alone!", "Stay back!", "Got you.", "[kill] It's all right. It's done."], Willow: ["Oh, that's textbook!", "It worked! It actually worked!", "Fascinating!", "I knew it!", "That's science!"],
   },
   double: {   // more than one at once
     Rae: ["TWO! Get IN!", "Two for one!"], Freddie: ["Two birds. You know the rest."], Beatrix: ["Oh, both of them. How tidy."], Doug: ["Both of them? I only meant the one!"], Robin: ["Double kill. Yes, I'm going to say it. Double kill."],

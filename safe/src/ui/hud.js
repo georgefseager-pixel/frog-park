@@ -66,18 +66,30 @@ export class Hud {
     this.endB.classList.toggle('ready', F.up.every(o => o.ap < 1)); G.guide?.paint();
   }
   // people on the radio, one after another. lines: [{ who, id, text }]. Anything that matters less than what's being said is let go. Gives back how long it takes, in seconds
-  talk(lines, pri = 1) {
+  talk(lines, pri = 1, key) {
     const now = performance.now(), busy = this.queue.length > 0 || now < this.until; if (busy && (pri < this.pri || (pri === this.pri && pri < 3))) return 0;
-    if (pri > this.pri || !busy) this.queue = []; this.pri = pri; this.queue.push(...lines.map(l => ({ ...l, pri }))); if (!this.timer) this.speak(); return this.queue.reduce((s, l) => s + this.reads(l.text), 0) / 1000;
+    if (pri > this.pri || !busy) this.queue = []; this.pri = pri; this.queue.push(...lines.map(l => ({ ...l, pri, loud: key === 'crit' }))); if (!this.timer) this.speak(); return this.queue.reduce((s, l) => s + this.reads(l.text), 0) / 1000;
   }
   reads(text) { return (650 + text.length * 34) * (this.game?.play.rate > 1 ? 0.75 : 1); }
   speak() {
     this.timer = null; const l = this.queue.shift(); if (!l || !this.game || this.game.gone) return; const a = l.id === null ? null : this.game.play.of(l.id); if (a && a.state === 'dead') { this.queue = []; return; }
-    const d = SQUAD[l.who]; this.line(a && { id: l.id, kind: l.who }, l.text, l.pri > 3 ? 'pain' : ''); this.game.snd.blip(VOICE[l.who]); if (l.pri > 3) a?.rig.face?.('shout'); for (const t of this.tags.values()) t.classList.remove('speak'); if (a) this.tags.get(l.id)?.classList.add('speak'); const ms = this.reads(l.text); this.until = performance.now() + ms; this.timer = setTimeout(() => { this.tags.get(l.id)?.classList.remove('speak'); this.speak(); }, ms);
+    const d = SQUAD[l.who], secs = l.loud ? this.game.snd.say(l.who, l.text) : 0; this.line(a && { id: l.id, kind: l.who }, l.text, l.pri > 3 ? 'pain' : '', secs); if (!secs) this.game.snd.blip(VOICE[l.who]); if (l.pri > 3) a?.rig.face?.('shout'); for (const t of this.tags.values()) t.classList.remove('speak', 'air'); { const t = a && this.tags.get(l.id); if (t) { t.classList.add('speak', ...(secs ? ['air'] : [])); if (secs) t.style.setProperty('--on', d.color); } } const ms = Math.max(this.reads(l.text), secs * 1000 + 120); this.until = performance.now() + ms; this.timer = setTimeout(() => { this.tags.get(l.id)?.classList.remove('speak', 'air'); this.speak(); }, ms);
   }
-  async line(u, text, look) {
-    const d = u && SQUAD[u.kind], m = ME[this.game?.me || 'george'], hurt = look || (u && this.cards.get(u.id)?.classList.contains('pain') ? 'pain' : ''), e = el('div', 'msg', `<div class="pic">${d ? portrait(u.kind, d.color, { look: hurt }) : `<div class="shot boss" style="--bg:${m.deep}"><img src="pictures/${this.game?.me || 'george'}-${hurt ? 'upset' : 'neutral'}.webp?b=${window.BUILD || 0}" alt="" decoding="sync" draggable="false"></div>`}</div><p><b>${d ? d.name : m.name}</b>${text}</p>`);
-    const G = this.game; e.style.setProperty('--c', d ? d.color : m.color); await ready(e, 1.5); if (this.game !== G || G?.gone) return; while (this.radio.children.length > 1) this.radio.firstChild.remove(); this.radio.append(e); setTimeout(() => e.classList.add('out'), 3300 + text.length * 25); setTimeout(() => e.remove(), 3700 + text.length * 25);
+  // somebody's radio going, as they die. Their face, and what's coming down the line, until there isn't anything. Gives back how long until it cuts out
+  lost(u, bled) { const cut = this.game.snd.lost(u.kind, bled); if (cut) { for (const e of this.radio.children) e.remove(); this.queue = []; this.line(u, '', 'pain', cut + 0.9, cut); } return cut; }
+  // the shape of what's on the radio this instant, drawn along the bottom of the message
+  wave(e, secs) {
+    const c = e.querySelector('canvas'), x = c.getContext('2d'), buf = new Float32Array(2048), snd = this.game.snd, col = getComputedStyle(e).getPropertyValue('--c').trim() || '#fff', end = performance.now() + secs * 1000 + 250, still = matchMedia('(prefers-reduced-motion:reduce)').matches; let w = 0, h = 0, was = 0;
+    const draw = now => {
+      if (!e.isConnected) return; if (!w) { w = c.clientWidth; h = c.clientHeight; if (!w) return requestAnimationFrame(draw); c.width = w * 2; c.height = h * 2; x.scale(2, 2); x.lineJoin = 'bevel'; }
+      if (now - was > (still ? 200 : 30)) { was = now; const on = snd.wave(buf), n = Math.round(w / 5); x.clearRect(0, 0, w, h); x.beginPath(); for (let i = 0; i <= n; i++) { let m = 0; if (on) for (let k = Math.floor(i / (n + 1) * 1900), q = k + 26; k < q; k++) m = Math.max(m, Math.abs(buf[k])); const y = h / 2 + (i % 2 ? 1 : -1) * Math.tanh(m * 3.4) * (h / 2 - 2) * Math.min(1, i / 3, (n - i) / 3); x[i ? 'lineTo' : 'moveTo'](i * w / n, y); } x.strokeStyle = col; x.lineWidth = 4; x.stroke(); x.strokeStyle = '#fff'; x.lineWidth = 1.4; x.stroke(); }
+      if (now < end) requestAnimationFrame(draw); else e.classList.add('off');
+    }; requestAnimationFrame(draw);
+  }
+  // secs: how long they can be heard for, if it's a recording. cut: when it stops, if it's their last
+  async line(u, text, look, secs = 0, cut = 0) {
+    const d = u && SQUAD[u.kind], m = ME[this.game?.me || 'george'], hurt = look || (u && this.cards.get(u.id)?.classList.contains('pain') ? 'pain' : ''), e = el('div', 'msg', `<div class="pic">${d ? portrait(u.kind, d.color, { look: hurt }) : `<div class="shot boss" style="--bg:${m.deep}"><img src="pictures/${this.game?.me || 'george'}-${hurt ? 'upset' : 'neutral'}.webp?b=${window.BUILD || 0}" alt="" decoding="sync" draggable="false"></div>`}</div><p><b>${d ? d.name : m.name}</b>${text}</p>${secs ? '<canvas></canvas>' : ''}`), t0 = performance.now(); if (secs) e.classList.add('air');
+    const G = this.game; e.style.setProperty('--c', d ? d.color : m.color); await ready(e, 1.5); if (this.game !== G || G?.gone) return; while (this.radio.children.length > 1) this.radio.firstChild.remove(); const gone = (performance.now() - t0) / 1000, stay = cut ? (secs - gone) * 1000 : 3300 + text.length * 25; this.radio.append(e); if (secs) this.wave(e, secs - gone); if (cut) setTimeout(() => e.classList.add('lost'), (cut - gone) * 1000); setTimeout(() => e.classList.add('out'), stay); setTimeout(() => e.remove(), stay + 400);
   }
   // shouting: a strip along the bottom, so what they're shouting about can still be seen above it. hush() sweeps it away again
   hush() { if (!this.cries) return; this.cries.classList.add('away'); this.gone = setTimeout(() => { this.cries.className = 'cries'; this.cries.innerHTML = ''; }, 260); }

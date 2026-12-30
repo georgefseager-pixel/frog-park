@@ -9,7 +9,7 @@ test('every line can be read, is short enough, and never says moth', () => {
   assert.ok(n > 700, n + ' lines'); for (const k of ['down', 'dead']) for (const a of ALL) for (const b of ALL) if (a !== b) assert.ok(BOOK[k][a].some(e => e.lines[0].who === b), `${b} says nothing when ${a} is ${k}`);
 });
 test('the brackets are all things that can happen', () => {
-  const ok = /^!?(clutch|rescue|hold|relight|join|last|beast|rain|drizzle|storm|clear|mist|inside|street|arcade|station|warehouse|baths|park|pier|carpark|cemetery|early|late|nipper|duster|hawk|weaver|luna|atlas|blister|bombardier|hornet|stag|mantis|cicada|crit|lucky|sure|again|far|near|roof|marked|watch|three|five|end|saved|big|low|clean|close|lost|known|noise|nearly|word|where|stuck|ff|dark( (bellwether|docks|lanes|linden|cinder|gallows))?|(with|to|by|gone|new|sore) (rabbit|frog|wasp|shark|alien|ghost|lizard|doctor))$/;
+  const ok = /^!?(clutch|rescue|hold|relight|join|last|beast|rain|drizzle|storm|clear|mist|inside|street|arcade|station|warehouse|baths|park|pier|carpark|cemetery|early|late|nipper|duster|hawk|weaver|luna|atlas|blister|bombardier|hornet|stag|mantis|cicada|crit|kill|lucky|sure|again|far|near|roof|marked|watch|three|five|end|saved|big|low|clean|close|lost|known|noise|nearly|word|where|stuck|ff|dark( (bellwether|docks|lanes|linden|cinder|gallows))?|(with|to|by|gone|new|sore) (rabbit|frog|wasp|shark|alien|ghost|lizard|doctor))$/;
   for (const [key, set] of Object.entries(BOOK)) for (const list of Object.values(set)) for (const e of list) for (const t of e.need) assert.match(t, ok, `${key}: ${t}`);
 });
 test('nobody speaks who is not there, or not on their feet', () => {

@@ -1,12 +1,12 @@
 // Everything you hear. The music and the effects are made by tools/sound/ and live in sounds/, and data/sounds.js says what's where.
-// Only people's voices are made here, out of plain tones.
-import { LEAD, CLICK, MUSIC, ALONE, FX } from '../data/sounds.js'; import { SQUAD } from '../data/units.js';
+// People talking is mostly made here, out of plain tones. What they say after a critical hit, and when they die, are recordings: tools/sound/people.py and data/voices.js.
+import { LEAD, CLICK, MUSIC, ALONE, FX } from '../data/sounds.js'; import { CRIT, DIE, BLED } from '../data/voices.js'; import { SQUAD } from '../data/units.js';
 
 const RATE = 32000, files = {};   // enough for a phone, and a third less memory than keeping it all at 48000
 const get = n => files[n] ??= fetch(`sounds/${n}.mp3?b=${window.BUILD || 0}`).then(r => { if (!r.ok) throw r; return r.arrayBuffer(); }).catch(e => { delete files[n]; throw e; });
 // doesn't need a finger on the screen first, so it can all be ready before the first tap
 const decode = (buf, rate) => { const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; return new Promise((ok, no) => { new O(1, 1, rate).decodeAudioData(buf.slice(0), ok, no)?.catch?.(no); }); };
-const open = async n => { const b = await get(n); return decode(b, RATE).catch(() => decode(b, 44100)); };
+const open = async (n, rate = RATE) => { const b = await get(n); return decode(b, rate).catch(() => decode(b, 44100)); };
 
 // what's playing, how loud each layer of it is, and how hard it's raining. Only the layers named are ever fetched and kept: each one is 20MB of memory
 const TUNES = {
@@ -16,8 +16,8 @@ const TUNES = {
 const LOUD = 0.72, OPEN = 18000, saved = k => localStorage.getItem('safe/' + k), pick = (a, b) => a + Math.random() * (b - a);
 
 export class Sound {
-  constructor() { this.on = saved('sound') !== 'off'; this.tunes = (saved('music') ?? saved('sound')) !== 'off'; this.want = 'none'; this.last = {}; this.count = 0; this.slowed = 0; this.load(); }
-  load() { this.pcm ||= {}; for (const n of ['effects', 'siren', 'rain']) if (!this.pcm[n]) open(n).then(b => { this.pcm[n] = b; if (n === 'effects') { const d = b.getChannelData(0); let i = 0; while (i < b.sampleRate * 0.4 && Math.abs(d[i]) < 0.35) i++; this.slip = i / b.sampleRate - CLICK; } if (n === 'rain') this.rain(); }).catch(() => setTimeout(() => this.load(), this.tries = Math.min(8000, (this.tries || 500) * 2)));
+  constructor() { this.on = saved('sound') !== 'off'; this.tunes = (saved('music') ?? saved('sound')) !== 'off'; this.voices = saved('voices') !== 'off'; this.want = 'none'; this.last = {}; this.count = 0; this.slowed = 0; this.load(); }
+  load() { this.pcm ||= {}; for (const n of ['effects', 'siren', 'rain', 'voices']) if (!this.pcm[n]) open(n, n === 'voices' ? 16000 : RATE).then(b => { this.pcm[n] = b; if (n === 'effects' || n === 'voices') { const d = b.getChannelData(0); let i = 0; while (i < b.sampleRate * 0.4 && Math.abs(d[i]) < 0.35) i++; (this.slip ||= {})[n] = i / b.sampleRate - CLICK; } if (n === 'rain') this.rain(); }).catch(() => setTimeout(() => this.load(), this.tries = Math.min(8000, (this.tries || 500) * 2)));
     for (const n of ['title-calm', 'dread-all', 'title-beat', 'fight-stalk', 'fight-hunt', 'fight-fight', 'win-all', 'lose-all', 'title-brush', 'grub-all', 'dread-beast']) get(n).catch(() => {}); }   // the music as well, so it's there for the first tap
   // iPhones only let sound start once a finger has lifted. Called on every tap
   wake() {
@@ -39,6 +39,7 @@ export class Sound {
   g(v, to) { const g = this.c.createGain(); g.gain.value = v; g.connect(to || this.fx); return g; }
   ease(p, v, tau, t = this.c.currentTime) { p.cancelScheduledValues(this.c.currentTime); p.setTargetAtTime(v, t, tau); }
   mute(on) { this.on = on; localStorage.setItem('safe/sound', on ? 'on' : 'off'); this.session(); if (this.c) this.ease(this.fx.gain, on ? 1 : 0, 0.04); }
+  chat(on) { this.voices = on; localStorage.setItem('safe/voices', on ? 'on' : 'off'); if (!on) this.cut(); }
   hush(on) { this.tunes = !on; localStorage.setItem('safe/music', on ? 'off' : 'on'); this.session(); if (this.c) { const w = this.want; this.want = null; this.tune(w); } }
 
   // ---- music ----
@@ -77,7 +78,7 @@ export class Sound {
   play(name, { v = 1, rate = 1, at = 0, pan = 0, dull = 0, vary = 0.05 } = {}) {
     const c = this.c, b = this.pcm.effects; if (!c || !this.on || !b || document.hidden || this.count > 30) return; const all = FX[name]; let k = Math.floor(Math.random() * all.length); if (all.length > 1 && k === this.last[name]) k = (k + 1) % all.length; this.last[name] = k;
     const [from, secs, loud] = all[k], s = c.createBufferSource(), t = c.currentTime + at, r = rate * pick(1 - vary, 1 + vary) * (t < this.slowed ? 0.72 : 1); let to = this.fx; if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; p.connect(to); to = p; } if (dull) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = dull; f.connect(to); to = f; }
-    const g = this.g(v * loud, to); s.buffer = b; s.playbackRate.value = r; s.connect(g); s.start(t, from + (this.slip || 0), secs); this.count++; s.onended = () => { this.count--; g.disconnect(); };
+    const g = this.g(v * loud, to); s.buffer = b; s.playbackRate.value = r; s.connect(g); s.start(t, from + (this.slip?.effects || 0), secs); this.count++; s.onended = () => { this.count--; g.disconnect(); };
   }
   // all: every one in the city, near and far, none of them quite together
   siren(all) { const b = this.pcm.siren; if (!this.c || !this.on || !b) return; for (const [at, rate, v, pan] of all ? [[0, 1, 1, 0], [0.45, 0.944, 0.6, -0.7], [0.85, 1.06, 0.5, 0.75], [1.5, 0.89, 0.42, -0.3], [2.1, 1, 0.34, 0.45]] : [[0, 1, 1, 0]]) { const s = this.c.createBufferSource(), g = this.g(ALONE.siren[1] * v); s.buffer = b; s.playbackRate.value = rate; if (pan && this.c.createStereoPanner) { const p = this.c.createStereoPanner(); p.pan.value = pan; s.connect(p); p.connect(g); } else s.connect(g); s.start(this.c.currentTime + at); } this.dip(all ? 0.4 : 0.5, all ? 5 : 3.5); }
@@ -103,6 +104,16 @@ export class Sound {
   win() { this.sting('win'); } lose() { this.sting('lose'); }
 
   // ---- voices ----
+  // the recordings, all as if over a radio. say: how long it'll take, or 0 if there isn't one (or nobody wants them) and it'll have to be tones. lost: somebody's died. How long until it cuts out. bled: they'd been lying there
+  say(kind, words) { const at = CRIT[kind]?.[words]; return at && this.radio(at) ? at[1] : 0; }
+  lost(kind, bled) { const all = (bled ? BLED : DIE)[kind], key = 'lost ' + kind + !!bled; let k = Math.floor(Math.random() * all.length); if (all.length > 1 && k === this.last[key]) k = (k + 1) % all.length; if (!this.radio(all[k], bled ? 1 : 1.1)) return 0; this.last[key] = k; return all[k][2]; }
+  radio([from, secs], v = 1.15) {
+    const c = this.c, b = this.pcm.voices; if (!c || c.state !== 'running' || !this.on || !this.voices || !b || document.hidden) return false; this.cut();
+    const s = c.createBufferSource(), g = this.g(v), e = this.ear = c.createAnalyser(); e.fftSize = 2048; s.buffer = b; s.connect(g); s.connect(e); s.start(c.currentTime, from + (this.slip?.voices || 0), secs); s.onended = () => { g.disconnect(); if (this.air?.s === s) this.air = this.ear = null; }; this.air = { s, g }; this.dip(0.5, secs); return true;
+  }
+  cut() { const a = this.air; if (!a) return; this.air = this.ear = null; this.ease(a.g.gain, 0, 0.015); setTimeout(() => { try { a.s.stop(); } catch {} }, 90); }   // somebody else has the radio now
+  // what the radio is doing this instant, for drawing. Nothing if nobody's on it
+  wave(to) { if (!this.ear?.getFloatTimeDomainData) return false; this.ear.getFloatTimeDomainData(to); return true; }
   tone({ f = [200, 200], d = 0.2, v = 0.3, a = 0.004, type = 'sine', at = 0, room = 0.3 }) { if (!this.c || !this.on) return; const c = this.c, t = c.currentTime + at, o = c.createOscillator(), g = this.g(0); o.type = type; o.frequency.setValueAtTime(f[0], t); o.frequency.exponentialRampToValueAtTime(Math.max(15, f[1]), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0008, t + d); o.connect(g); if (room) g.connect(this.g(room, this.room)); o.start(t); o.stop(t + d + 0.05); }
   blip([f, type] = [0]) { if (!f) return this.play('tap', { v: 0.6 }); const n = f * pick(0.92, 1.12); this.tone({ f: [n, n * 0.94], d: 0.055, v: type === 'square' || type === 'sawtooth' ? 0.04 : 0.11, type, room: 0.1 }); }
   shout([f, type] = [180, 'square']) { for (let k = 0; k < 3; k++) { const n = f * (2.1 - k * 0.12 + Math.random() * 0.25); this.tone({ f: [n * 1.12, n * 0.86], d: 0.1, v: type === 'square' ? 0.07 : 0.17, type, at: k * 0.085, room: 0.5 }); } this.play('slam', { v: 0.7 }); }

@@ -9,12 +9,15 @@ band = lambda x, lo, hi, n=4: sosfilt(butter(n, [lo, hi], 'band', fs=SR, output=
 loud = lambda x: 10 * np.log10(avg(x ** 2, N(.2)).max() + 1e-12)
 def even(x, to=-18):   # a radio squashes everything to about the same loudness
     e = np.sqrt(avg(x ** 2, N(.03)).clip(0)) + 1e-5; g = np.minimum(10 ** (to / 20) / e, 6) ** .7; return x * avg(g, N(.02))
-def radio(x, kind, seed=1):
-    k, rng = SET[kind], np.random.default_rng(seed); lead, n = N(.13), len(x) + N(.13) + N(k['tail']); y = np.zeros(n); y[lead:lead + len(x)] = x
+def chain_(y, k, rng):   # what the radio does to a voice
+    n = len(y)
     y = band(y, k['lo'] * .8, k['hi'] * 1.2, 2); y = even(y); y = np.tanh(y * 10 ** (k['drive'] * 3 / 20) * 2.2) / 1.6
     if k['bits']: q = 2 ** (k['bits'] - 1); m = np.sign(y) * np.log1p(255 * np.abs(y).clip(0, 1)) / np.log(256); m = np.round(m * q) / q; y = np.sign(m) * (256 ** np.abs(m) - 1) / 255; y = resample_poly(resample_poly(y, 80, 441), 441, 80)[:n]
     if k['flutter']: w = np.interp(np.arange(n), np.arange(0, n + N(.045), N(.045)), rng.random(len(np.arange(0, n + N(.045), N(.045))))); y *= 1 - k['flutter'] * w
-    y = band(y, k['lo'], k['hi']); mid = band(y, 1300, 2300, 1); y = y + .55 * mid; y /= 10 ** (loud(y) / 20)
+    y = band(y, k['lo'], k['hi']); mid = band(y, 1300, 2300, 1); y = y + .55 * mid; y /= 10 ** (loud(y) / 20); return y
+def radio(x, kind, seed=1):
+    k, rng = SET[kind], np.random.default_rng(seed); lead, n = N(.13), len(x) + N(.13) + N(k['tail']); y = np.zeros(n); y[lead:lead + len(x)] = x
+    y = chain_(y, k, rng)
     hiss = band(rng.standard_normal(n), 500, 4200, 2); hiss /= np.sqrt((hiss ** 2).mean()); bed = np.zeros(n); bed[:] = 10 ** (k['hiss'] / 20); bed[:N(.03)] *= 5; a = lead + len(x); bed[a:] = 10 ** (-13 / 20) * np.linspace(1, .35, n - a)   # the button going down, the hiss, and the "ksht" when it's let go
     y = y + hiss * bed
     for at, v in ((0, .5), (n - N(.012), .35)): c = np.exp(-np.arange(N(.012)) / N(.002)) * np.sin(2 * np.pi * 1900 * np.arange(N(.012)) / SR); y[at:at + len(c)] += c[:n - at] * v
