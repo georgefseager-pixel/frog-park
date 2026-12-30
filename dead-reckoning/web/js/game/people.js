@@ -14,7 +14,7 @@ export const TRAIT = {
 const GOOD = ['strong', 'quick', 'steady', 'streets', 'sleeper', 'small', 'tough'], ODD = [...GOOD, 'clumsy', 'big', 'wheezy', 'clumsy', 'big', 'wheezy'];
 // Names, each with the family it could belong to and which sort of face goes with it. face.js draws from these, so a name and a face always suit each other
 export const FAMILY = {
-  isles: [['Carol', 'Siobhan', 'Moira', 'Eilidh', 'Pauline', 'Hannah', 'Bea', 'Denise'], ['Joe', 'Dennis', 'Gary', 'Callum', 'Patrick', 'Terry', 'Neil', 'Colin', 'Derek', 'Ray']],
+  isles: [['Carol', 'Siobhan', 'Moira', 'Eilidh', 'Pauline', 'Hannah', 'Bea', 'Denise'], ['Joe', 'Ken', 'Gary', 'Callum', 'Patrick', 'Terry', 'Neil', 'Colin', 'Derek', 'Ray']],
   europe: [['Magda', 'Rosa', 'Ilona'], ['Tomasz', 'Luca', 'Stefan', 'Jan']],
   africa: [['Amara', 'Ngozi', 'Shanice', 'Ifeoma', 'Grace'], ['Kwame', 'Winston', 'Femi', 'Marlon', 'Kofi', 'Chidi']],
   india: [['Priya', 'Sunita', 'Meena'], ['Raj', 'Vikram', 'Anil']],

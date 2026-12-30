@@ -5,6 +5,7 @@ import { armed, back, camp, decoy, demand, detour, fight, heat, hold, home, hurt
 import { go, gone, group, leave as away, lure, many, outside, wide } from './dead.js';
 import { TOUGH, able, breach, power, street, wall } from './hold.js';
 import { has } from './people.js';
+import { rescue } from './lives.js';
 
 // Somebody's hurt. Say whether it worked as well
 const yet = (t, then) => !t || / didn’t make it/.test(t) ? t : `${t} ${then}`;
@@ -95,7 +96,7 @@ export const TROUBLE = {
     { label: 'Keep walking', cost: 'It’ll get worse', act: () => { lose(g, c.who, 9, 'a bad fall'); return `${name(g, c.who)} isn’t complaining. That’s the worrying part.`; } }
   ],
   shout: (g, r) => [
-    { label: 'Get them out', risk: fight(g, r, .38), cost: '25 minutes', act: o => { skip(r, 25); const f = take(r, 'food', 6), m = take(r, 'medicine', 2), t = f + m ? 'They won’t come along, but they throw down a bag by way of thanks.' : 'They won’t come along. They offer a bag. There’s no room for it.'; return o ? `${hurt(g, r, 'helping a stranger')} ${t}` : t; } },
+    { label: 'Get them out', risk: fight(g, r, .38), cost: '25 minutes', act: o => { skip(r, 25); const p = R(g) < .6 && rescue(g, r); if (p) return `${o ? hurt(g, r, 'helping a stranger', r.who.filter(id => id !== p.id).map(id => member(g, id))) + ' ' : ''}${p.name}’s coming with them. ${p.name}’s brought the bedsheet.`; const f = take(r, 'food', 6), m = take(r, 'medicine', 2), t = f + m ? 'They won’t come along, but they throw down a bag by way of thanks.' : 'They won’t come along. They offer a bag. There’s no room for it.'; return o ? `${hurt(g, r, 'helping a stranger')} ${t}` : t; } },
     { label: 'Slip by while it’s noisy', act: () => 'It was the sensible thing. Nobody talks for a while.' }
   ],
   chased: (g, r, c) => { const q = c.gid && group(g, c.gid), k = q ? .45 + q.n / 14 : 1, free = () => { if (q) { off(g, q, 90); (r.past ||= {})[q.id] = g.t + 120; } }; return [

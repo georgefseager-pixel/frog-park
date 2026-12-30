@@ -18,6 +18,7 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 - `web/js/game/`: the rules (`sim.js`, `stock.js`, `people.js`, `trouble.js`, `hold.js`, `dead.js`) and `raid.js`, `errand.js`, `matter.js` know nothing about the screen, so games can be played without a browser. `ui.js`, `inside.js`, `rooms.js` and `house.js` draw the interface; `face.js` draws people and `mob.js` the dead.
 - `web/js/game/raid.js`: what happens inside a building, turn by turn, which the player plays by hand. `web/js/plan.js` turns a real building's outline into rooms and doors; `rooms.js` furnishes them; `inside.js` is the screen for it.
 - `web/js/game/matter.js`: picks the one thing worth doing now, and who says so. `voices.js`: people's lines. `errand.js`: somebody's relative at a real address nearby. `house.js`: the cutaway of home, with people at work in its rooms and time passing. `folk.js`: people from head to foot, one drawing per pose; the movement is in `style.css`.
+- `web/js/game/lives.js`: the people in the house. How they feel and why (`feeling()`), who they're close to (`g.ties`), sitting down with somebody to hear their story (`sit()`), goodbyes (`mourn()`, `eulogy()`, `farewell()`), bites, illness, what happens between them (`BEGIN` is what's said, `CHOICE` is what you can do), and the list on the wall (`rota()`). `web/js/game/tales.js`: the 26 stories. Each has three parts, something they carry, and a line for when they're gone.
 - `web/js/game/hold.js`: barricades, the ring, buildings you've taken. `web/js/game/dead.js`: the groups in the streets. They walk at 1 to 3 metres a minute and mostly stand still (`settle()`); George found them "zooming" when they were quicker. `known()` is what the player's seen, `avoid()` and `blocks()` keep routes clear of them, `outside()` is the ones on the doorstep. `web/js/ground.js`: works out the cheapest ring round whatever you want inside (a minimum cut on the street network).
 - `web/js/tiles.js`: reads buildings from the map tiles without drawing them. `web/js/sound.js`: every sound, made in code.
 - `web/js/streets.js`: finds routes along the real streets. `web/js/crowd.js`: how busy each area was, which sets the danger.
@@ -27,6 +28,7 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 - `tools/`: builds the map from OpenStreetMap and Overture. See `tools/README.md`. Not needed for ordinary game work.
 - `tests/house.js`: time passing in the house, moving people, fitting out a room, no pictures redrawn, nobody repeating themselves.
 - `tests/sense.mjs`: plays six games and compares everything the game says with what's true at the time. `tests/take.js`: taking a building over, running from one, losing one and getting it back. `tests/back.js`: a building is just as they left it when they go back.
+- `tests/lives.mjs`: the rules about people, without a screen. `tests/people.js`: the People tab, somebody's page, talks, knocks, bites and goodbyes on screen, and a house with 22 in it.
 - `tests/exit.js`: being hurt or killed on the way out of a building never locks the screen.
 - `tests/horde.js`: the dead shamble, stay put, block routes, gather outside, and can be dealt with.
 - `tests/press.js [webkit]`: holds down every button on every screen and checks no picture disappears.
@@ -54,6 +56,9 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 - Don't rebuild a button unless it's changed. If it's replaced between a finger going down and coming up, an iPhone drops the tap.
 - A card with one button closes wherever you tap. Taps in its first third of a second are ignored.
 - Leaving a building is two steps: `slip()` decides what happens on the way out, the screen acts it out, and only then does `finish()` end the raid. Ending it first froze the game whenever somebody was hurt leaving. If a test times out, find out what's on the screen before blaming a slow machine.
+- Something that happens at home has `home: true` on `g.ask.c` (`demand()` sets it for anything in `lives.js`). It's told over the house without closing it, and the result comes on a card of its own. An answer can return `{ title, text, art }` instead of words.
+- News from `lives.js` queues in `g.post`, and `tick()` shows one at a time after deaths and returns. Somebody shut in the box room has `p.shut` and the task `apart`; people who left are in `g.left`, not `g.people`.
+- A button that changes from “back” to “close” needs a different `data-key` for each, or one tap does both: the page's own listener sees the new one.
 - While the raid screen is busy it ignores every tap except picking things up, which queue. Anything that waits for the player in the middle of a turn must clear `busy` first, or the game freezes.
 - The clock races (`HURRY` in `ui.js`) while people are only waiting. Keep it that way.
 - Saves go through `web/js/save.js`. Bump `v` and convert old saves there; never drop one.

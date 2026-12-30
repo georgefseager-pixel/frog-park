@@ -5,6 +5,7 @@ import { home, hour, asleep, spend, R, note, day, danger, sentence } from './sim
 import { has } from './people.js';
 import { GOODS } from './stock.js';
 import { ready } from './dead.js';
+import { zeal } from './lives.js';
 
 export const world = { near: [] };                                   // buildings round the base, filled in from the map
 export const TOUGH = [0, 45, 95, 160], LEVEL = ['', 'Bins and doors', 'Timber and scaffold', 'Cars, two deep'];
@@ -22,7 +23,7 @@ export const doing = (g, job) => { const b = all(g).find(b => b.job === job); re
 export function lookout(g) { const b = all(g).find(b => b.job === 'lookout'); return b && { x: b.x, y: b.y, reach: (170 + Math.min(b.floors, 20) * 32) * (.5 + .5 * doing(g, 'lookout')) }; }
 export const thrift = g => 1 - .3 * doing(g, 'workshop');
 export const does = (b, j) => JOB[j][suits(b).includes(j) ? 1 : 2], price1 = (g, b) => b.work ? 0 : b.fitted ? 1 : Math.ceil(FITOUT * thrift(g)), project = g => all(g).find(b => b.work);
-const pace = (g, p) => (p.skill === 'build' ? 1 : .6) * (1 + .5 * doing(g, 'workshop')) / HOURS, on = (g, p) => p.task === 'fit' && !p.dead && !asleep(g, p) && !!project(g);
+const pace = (g, p) => zeal(p) * (p.skill === 'build' ? 1 : .6) * (1 + .5 * doing(g, 'workshop')) / HOURS, on = (g, p) => p.task === 'fit' && !p.dead && !asleep(g, p) && !!project(g);
 export const fitting = g => home(g).filter(p => on(g, p)), hoursLeft = g => { const b = project(g), v = fitting(g).reduce((s, p) => s + pace(g, p), 0); return b && v ? (1 - b.work.made) / v : Infinity; };
 
 /* Barricades */
@@ -56,7 +57,7 @@ export function work(g) {                                            // every te
   fit(g);
   const crew = home(g).filter(p => posted(g, p)); if (!crew.length) return;
   for (const p of crew) {
-    const w = next(g); if (!w) break; const quick = (p.skill === 'build' ? 1 : .55) * (1 + .5 * doing(g, 'workshop')) / 6 / WORK[w.cls], full = MATERIALS[w.cls] * thrift(g);
+    const w = next(g); if (!w) break; const quick = zeal(p) * (p.skill === 'build' ? 1 : .55) * (1 + .5 * doing(g, 'workshop')) / 6 / WORK[w.cls], full = MATERIALS[w.cls] * thrift(g);
     const kind = w.made < 1 ? 'build' : w.hp < TOUGH[w.lvl] * .97 ? 'mend' : 'raise', step = { build: quick, mend: quick * 1.6, raise: quick * .9 }[kind], cost = full * step * { build: 1, mend: .6, raise: 1.2 }[kind];
     if (g.stock.materials < cost) { if (!g.short) { g.short = true; note(g, 'No materials left for the barricades.', 'hurt'); g.toast = g.log.at(-1).text; } return; } g.short = false; spend(g, 'materials', cost);
     if (kind === 'build') { w.made += step; if (w.made >= 1 - 1e-6) up(g, w); }
@@ -108,7 +109,7 @@ export function claim(g, s, p, r) {
 }
 export function fitOut(g, b, job) {                                 // start on it, and put whoever's best at it to work
   if (b.job === job && !b.work) return; for (const o of all(g)) if (o !== b) delete o.work; if (!b.work) spend(g, 'materials', b.fitted ? 1 : FITOUT * thrift(g)); b.work = { job, made: b.work?.job === job ? b.work.made : 0 }; if (b.job === job) { delete b.work; return; }
-  const w = home(g); if (!w.some(p => p.task === 'fit')) { const p = w.filter(p => p.hp >= 30 && p.tired < 85).sort((a, c) => (c.skill === 'build') - (a.skill === 'build') || (a.task !== 'rest') - (c.task !== 'rest') || a.tired - c.tired)[0]; if (p) p.task = 'fit'; return p; }
+  const w = home(g); if (!w.some(p => p.task === 'fit')) { const p = w.filter(p => p.hp >= 30 && p.tired < 85 && !p.shut && !p.sick).sort((a, c) => (c.skill === 'build') - (a.skill === 'build') || (a.task !== 'rest') - (c.task !== 'rest') || a.tired - c.tired)[0]; if (p) p.task = 'fit'; return p; }
 }
 export function boardUp(g, b) { spend(g, 'materials', BOARD * thrift(g)); b.shut = true; }
 export function creep(g) {                                           // in the night, into anything of yours the ring doesn't cover. It's found out in the morning, and it can be won back
@@ -116,5 +117,5 @@ export function creep(g) {                                           // in the n
 }
 
 /* Holding a line */
-export const able = g => home(g).filter(p => p.hp >= 20 && p.tired < 97);
+export const able = g => home(g).filter(p => p.hp >= 20 && p.tired < 97 && !p.shut && !p.sick);
 export const power = (g, who) => Math.max(.4, who.reduce((s, p) => s + (p.skill === 'fight' ? 1.8 : 1) * (p.hp < 45 ? .7 : 1) * (p.tired > 75 ? .8 : 1) * (has(p, 'steady') ? 1.1 : has(p, 'clumsy') ? .9 : 1), 0) * (1 + .4 * doing(g, 'armoury')) + (g.kit.crowbar ? .3 : 0));

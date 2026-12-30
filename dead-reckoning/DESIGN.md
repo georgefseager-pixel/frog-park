@@ -2,7 +2,7 @@
 
 *A zombie-apocalypse management game played on the real map of London, for your phone.*
 
-**Where it's up to:** Phase 0 is done. Phases 1 and 2 are built, but didn't pass: they were clunky, unclear and didn't make you feel anything. They've been reworked, with raids you play yourself, people who talk, and barricades built one at a time. Finding survivors and some personal stories came forward from Phase 3. Phase 1 passes when you want to play day 11 after reaching day 10. Phase 2 passes when closing off your first block feels like a real win.
+**Where it's up to:** Phase 0 is done. Phases 1 and 2 are built, but didn't pass: they were clunky, unclear and didn't make you feel anything. They've been reworked, with raids you play yourself, people who talk, and barricades built one at a time. Phase 3 is built and waiting to be played. Phase 1 passes when you want to play day 11 after reaching day 10. Phase 2 passes when closing off your first block feels like a real win. Phase 3 passes when losing someone makes you wince.
 
 ## 1. The game in short
 
@@ -271,9 +271,14 @@ Each phase ends with something published that you can play on your phone. We don
 
 *A group you care about.*
 
-- More survivors, up to around 40. (Finding them is in already.)
-- Skills, traits, injuries, infection and morale.
-- Events inside the base: arguments, illness, hard choices.
+- **Everybody has a story,** told in three parts, a part at a time, when somebody sits down with them. One a day. If they die first, you never hear the end of it, and you're told so.
+- **Spirits, with reasons.** Everybody's page says how they are and why, who they're close to, what they've told you and what they've done.
+- **Friends and enemies.** People who go out together get closer, and look out for each other. Losing a friend hurts for days.
+- **Goodbyes.** The evening after a death, the house stops. You decide who keeps what they carried.
+- **Bites.** Some people say so. Some don't, and somebody might notice.
+- **Illness** goes round the house unless you shut a door on it.
+- **Hard choices at home:** one dose for two people, a knock at the door, a thief, a row, somebody packing a bag.
+- **A bigger group,** up to 40 with enough buildings. A light in the window brings more people, and more of the dead. From six people up, somebody offers to write a list, and you needn't say who does what.
 
 **Passes when:** losing someone makes you wince.
 

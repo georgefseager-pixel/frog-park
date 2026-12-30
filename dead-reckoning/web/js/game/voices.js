@@ -21,6 +21,7 @@ const LINES = {
   force: ['Mind your toes.', 'Subtle.', 'That’ll have woken Kent.', 'Open sesame.'],
   full: ['I can’t carry any more.', 'Bags are full. Swap something, or go.', 'My arms only do this much.'],
   hurt: ['I’m fine. I’m not fine. Keep going.', 'It got me. It GOT me.', 'Is that a lot of blood? That’s a lot of blood.', 'Ow. Ow, ow, ow.'],
+  bitten: ['It bit me. It actually bit me.', 'That’s teeth. That’s teeth marks. Don’t look at it.', 'It got my arm. I think it got my arm.'],
   wedge: ['That’ll hold a minute.', 'Shove that chair under it.', 'Lean on it!'],
   burst: ['Door’s gone!', 'They’re through!'],
   hear: ['There’s something through there.', 'Listen. That wall’s breathing.', 'I’d not go in there. I mean, we will.'],
@@ -56,6 +57,11 @@ const LINES = {
   athungry: ['I could eat the wallpaper.', 'Was that my stomach or the door?', 'Don’t say the word toast.'],
   athurt: ['It only hurts when I’m awake.', 'Is it meant to be that colour?', 'I’ve had worse. I haven’t, actually.'],
   atnight: ['Did you hear that? No. Good.', 'It’s quieter when it’s dark. I don’t like it.', 'If somebody talks about boats in their sleep again, I’m moving out.'],
+  atapart: ['Is it raining out there? I can’t see from in here.', 'I spy with my little eye. A box. Another box.', 'I’m fine in here. It’s fine. It’s a nice box room.', 'Knock if anything interesting happens.'],
+  atill: ['Is it hot, or is it me? It’s me.', 'Tell my boss I’m not coming in.', 'Don’t come any closer. Actually, do. No. Don’t.'],
+  atlow: ['What’s the point of doing the washing up?', 'I’m all right. I’m just sitting.', 'I counted the ceiling tiles again. Same number.', 'Leave me be a minute.'],
+  atgrief: ['{name} would’ve hated this tea.', 'I keep thinking I can hear {name} on the stairs.', 'That was {name}’s chair.', 'I went to tell {name} something. Then I remembered.'],
+  atclose: ['Save me a seat.', 'I’ve saved you the good blanket. Don’t tell the others.', 'You snore. I’ve decided I don’t mind.'],
   dog: ['All ribs. It’s looking at the bags.']
 };
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
