@@ -1,6 +1,6 @@
 // Written by tools/sound/pack.py: what's in src/sounds/. FX: [where it starts, how long, how loud] for each take, all in effects.mp3 after a click at CLICK seconds.
 export const LEAD = 0.3, CLICK = 0.1;
-export const MUSIC = {"dread": {"secs": 41.142857, "layers": ["all"], "bars": 12}, "fight": {"secs": 35.555556, "layers": ["stalk", "hunt", "fight"], "bars": 16}, "grub": {"secs": 51.428571, "layers": ["all"], "bars": 24}, "lose": {"secs": 8.872721, "layers": ["all"]}, "title": {"secs": 81.702132, "layers": ["calm", "beat"], "bars": 32}, "win": {"secs": 5.4678, "layers": ["all"]}};
+export const MUSIC = {"dread": {"secs": 50.526327, "layers": ["all", "beast"], "bars": 16}, "fight": {"secs": 60.952381, "layers": ["stalk", "hunt", "fight"], "bars": 32}, "grub": {"secs": 51.428571, "layers": ["all"], "bars": 24}, "lose": {"secs": 9.472721, "layers": ["all"]}, "title": {"secs": 81.702132, "layers": ["calm", "brush", "beat"], "bars": 32}, "win": {"secs": 5.6678, "layers": ["all"]}};
 export const ALONE = {"siren": [8.722494, 0.495], "rain": [11.0, 0.266]};
 export const FX = {
   shotgun: [[0.4005, 1.446, 0.977], [1.9164, 1.554, 0.923], [3.5406, 1.448, 1.161]],

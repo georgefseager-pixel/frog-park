@@ -3,16 +3,16 @@ rubs: long notes a semitone off the chord they're over. late: how far off the be
 import sys
 from songs import *
 
-SCALE = {0: 'C', 1: 'C#', 2: 'D', 3: 'Eb', 4: 'E', 5: 'F', 6: 'F#', 7: 'G', 8: 'Ab', 9: 'A', 10: 'Bb', 11: 'B'}
-SONG = {'fight': ('Dm Dm Dm Dm Bb Bb Gm A7  Dm Dm F C7 Bb Gm Em A7  Gm C7 F Bb Em A7 Dm D7  Gm Gm Dm Dm Bb C7 A7 A7'.split(), CH), 'title': (['Dm9', 'Bb9', 'Gm9', 'A7+', 'Dm9', 'Bb9', 'Em7b5', 'A7b9'] * 2 + 'Gm9 C13 F9 Bb9 Em7b5 A7b9 Dm9 A7b9'.split() + ['Dm9', 'Bb9', 'Gm9', 'A7+', 'Dm9', 'Bb9', 'Em7b5', 'A7b9'], CT)}
+SCALE = 'C C# D Eb E F F# G Ab A Bb B'.split()
 def rubs(name):
-    t = globals()[name](); song, table = SONG[name]; bar = 4 * t.b; seen = {}
+    t = globals()[name](); bar = t.beats * t.b; seen = {}
+    if not t.loop: return
     for k, L in t.notes.items():
-        if t.parts[k].bank == 128 or k in ('pulse',): continue
+        if t.parts[k].bank == 128 or k in ('pulse', 'taiko'): continue
         for at, d, q, v in L:
-            n = int((at + .03) // bar) % 32; R, f, s, vv = table[song[n]]; tones = {R % 12, (R + f) % 12} | {x % 12 for x in vv}
-            if d > t.b * .55 and q % 12 not in tones and any((q - x) % 12 == 1 for x in tones): seen.setdefault((k, n + 1, song[n], SCALE[q % 12]), 0); seen[(k, n + 1, song[n], SCALE[q % 12])] += 1
-    print(name, ' | '.join(f'{k} bar {n} {c}: {q}' for (k, n, c, q) in seen) or 'nothing rubs')
+            n = int((at + .03) // bar) % t.bars; c = t.chords[n]
+            if d > t.b * .55 and q % 12 not in c and any((q - x) % 12 == 1 for x in c): seen[(k, n + 1, SCALE[q % 12])] = round(d / t.b, 1)
+    print(name, ' | '.join(f'{k} bar {n}: {q} for {d}' for (k, n, q), d in seen.items()) or 'nothing rubs')
     print('  range', '  '.join(f'{k} {min(x[2] for x in L)}-{max(x[2] for x in L)}' for k, L in t.notes.items() if t.parts[k].bank != 128 and L))
 
 

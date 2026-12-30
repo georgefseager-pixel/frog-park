@@ -1,5 +1,5 @@
 """The players. Everything in the music is played by real instruments, recorded one note at a time by the people who made two free collections:
-MuseScore General and Fluid (R3), both under the MIT licence (thanks.txt says who they are). Nothing bought.
+MuseScore General and Fluid (R3), both under the MIT licence (src/sounds/thanks.txt, which goes out with the game, says who they are). Nothing bought.
   apt-get download musescore-general-soundfont fluid-soundfont-gm, dpkg-deb -x each into $BAND, apt-get install fluidsynth, pip install mido pedalboard
 A Band is a tune: who's in it, and every note they play. mix() has fluidsynth play each part by itself, puts it through its own effects, sets it to its level, and adds up the layers."""
 import os, glob, subprocess, tempfile, warnings, numpy as np, mido, pyloudnorm
@@ -13,7 +13,7 @@ FONT = {'m': next(iter(glob.glob(HOME + '/**/MuseScore_General_Full.sf3', recurs
 loud = pyloudnorm.Meter(SR).integrated_loudness
 TICK = 4800   # ticks in a second
 # how long each of them takes to speak once told to, in seconds: they're told that much sooner, or everybody drags behind the drums
-EARLY = {'m30:48': .105, 'm40:48': .09, 'm20:48': .045, 'm25:48': .035, 'm0:61': .018, 'f0:61': .018, 'm0:57': .04, 'm0:60': .035, 'm0:52': .08, 'f0:33': .028, 'm0:49': .09, 'm20:49': .1, 'm40:49': .09, 'm0:42': .06, 'm0:32': .012, 'm0:45': .02, 'm40:45': .02, 'm50:45': .02, 'f0:29': .02, 'm20:44': .1, 'm0:65': .018, 'm0:66': .015, 'f0:66': .015}
+EARLY = {'m30:48': .105, 'm40:48': .09, 'm20:48': .045, 'm25:48': .035, 'm0:61': .018, 'f0:61': .018, 'm0:57': .04, 'm0:60': .035, 'm0:52': .08, 'f0:33': .028, 'm0:49': .09, 'm20:49': .1, 'm40:49': .09, 'm0:42': .06, 'm0:32': .012, 'm0:45': .02, 'm40:45': .02, 'm50:45': .02, 'f0:29': .02, 'm20:44': .1, 'm0:65': .018, 'm50:49': .12, 'm50:48': .1, 'm40:44': .06, 'm30:44': .06, 'm0:53': .09, 'm0:58': .03, 'm0:43': .06, 'm0:71': .03, 'm0:73': .03, 'm30:49': .09, 'm25:49': .09, 'm0:66': .015, 'f0:66': .015}
 
 
 class P:
@@ -22,10 +22,10 @@ class P:
 
 
 class Band:
-    def __init__(s, bpm, bars, parts, swing=0.0, ir=None, loop=True, tail=0.0, seed=5):
-        s.b = 60 / bpm; s.bars = bars; s.swing = swing; s.loop = loop; s.parts = parts; s.secs = bars * 4 * s.b + tail; s.n = N(s.secs); s.ir = ir if ir is not None else room(1.8); s.notes = {k: [] for k in parts}; s.ctl = {k: [] for k in parts}; s.rng = np.random.default_rng(seed)
+    def __init__(s, bpm, bars, parts, swing=0.0, ir=None, loop=True, tail=0.0, seed=5, beats=4):
+        s.b = 60 / bpm; s.bars = bars; s.beats = beats; s.raw = []; s.swing = swing; s.loop = loop; s.parts = parts; s.secs = bars * beats * s.b + tail; s.n = N(s.secs); s.ir = ir if ir is not None else room(1.8); s.notes = {k: [] for k in parts}; s.ctl = {k: [] for k in parts}; s.rng = np.random.default_rng(seed)
     def when(s, bar, step=0):
-        w = int(np.floor(step)); return (bar * 16 + step) * s.b / 4 + (s.swing * s.b / 4 if w % 2 and step == w else 0)
+        w = int(np.floor(step)); return (bar * s.beats * 4 + step) * s.b / 4 + (s.swing * s.b / 4 if w % 2 and step == w else 0)
     def play(s, part, what, bar, step=0, ln=2, v=0.7, late=0.0, strum=0.0):
         """what: a note, or several. ln in sixteenths. v: 0 to 1, which changes how it sounds as well as how loud it is"""
         P_ = s.parts[part]; what = what if isinstance(what, (list, tuple)) else [what]; at = s.when(bar, step) + late + s.rng.normal(0, P_.loose)
@@ -85,6 +85,7 @@ class Band:
         ks = [k for k in s.parts if s.notes[k] and (not solo or k in solo)]
         with ThreadPoolExecutor(4) as pool: s.stems = dict(zip(ks, pool.map(s._perform, ks)))
         out = {}
+        for L, x, lufs, air in s.raw: x = loopwet(x, s.ir, air) if s.loop else wet(x, s.ir, air, tail=False); out[L] = out.get(L, 0) + x * 10 ** ((lufs - loud(x)) / 20)
         for k in ks: L = s.parts[k].layer; out[L] = out.get(L, 0) + s.stems[k]
         return out
 

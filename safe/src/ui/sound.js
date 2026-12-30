@@ -8,17 +8,17 @@ const get = n => files[n] ??= fetch(`sounds/${n}.mp3?b=${window.BUILD || 0}`).th
 const decode = (buf, rate) => { const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; return new Promise((ok, no) => { new O(1, 1, rate).decodeAudioData(buf.slice(0), ok, no)?.catch?.(no); }); };
 const open = async n => { const b = await get(n); return decode(b, RATE).catch(() => decode(b, 44100)); };
 
-// what's playing, how loud each layer of it is, and how hard it's raining
+// what's playing, how loud each layer of it is, and how hard it's raining. Only the layers named are ever fetched and kept: each one is 20MB of memory
 const TUNES = {
-  title: ['title', { calm: 1, beat: 1 }, 0.55], talk: ['title', { calm: 1.35, beat: 0 }, 0.3], home: ['title', { calm: 1.1, beat: 0 }, 0.18], fight: ['fight', { stalk: 1.7, hunt: 0, fight: 0 }, 1],
-  dread: ['dread', { all: 0.95 }, 0.7], grub: ['grub', { all: 0.8 }, 0.12], none: [null, {}, 1],
+  title: ['title', { calm: 1, beat: 1 }, 0.55], talk: ['title', { calm: 1.35 }, 0.3], home: ['title', { calm: 1.15, brush: 1.2 }, 0.18], fight: ['fight', { stalk: 1.7, hunt: 0, fight: 0 }, 1],
+  dread: ['dread', { all: 1.35 }, 0.7], beast: ['dread', { all: 0.95, beast: 1 }, 0.7], grub: ['grub', { all: 0.8 }, 0.12], none: [null, {}, 1],
 };
 const LOUD = 0.72, OPEN = 18000, saved = k => localStorage.getItem('safe/' + k), pick = (a, b) => a + Math.random() * (b - a);
 
 export class Sound {
   constructor() { this.on = saved('sound') !== 'off'; this.tunes = (saved('music') ?? saved('sound')) !== 'off'; this.want = 'none'; this.last = {}; this.count = 0; this.slowed = 0; this.load(); }
   load() { this.pcm ||= {}; for (const n of ['effects', 'siren', 'rain']) if (!this.pcm[n]) open(n).then(b => { this.pcm[n] = b; if (n === 'effects') { const d = b.getChannelData(0); let i = 0; while (i < b.sampleRate * 0.4 && Math.abs(d[i]) < 0.35) i++; this.slip = i / b.sampleRate - CLICK; } if (n === 'rain') this.rain(); }).catch(() => setTimeout(() => this.load(), this.tries = Math.min(8000, (this.tries || 500) * 2)));
-    for (const n of ['title-calm', 'dread-all', 'title-beat', 'fight-stalk', 'fight-hunt', 'fight-fight', 'grub-all', 'win-all', 'lose-all']) get(n).catch(() => {}); }   // the music as well, so it's there for the first tap
+    for (const n of ['title-calm', 'dread-all', 'title-beat', 'fight-stalk', 'fight-hunt', 'fight-fight', 'win-all', 'lose-all', 'title-brush', 'grub-all', 'dread-beast']) get(n).catch(() => {}); }   // the music as well, so it's there for the first tap
   // iPhones only let sound start once a finger has lifted. Called on every tap
   wake() {
     if (!this.c) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; this.session(); this.c = new AC(); this.seen = null; this.build(); const w = this.want; this.want = null; this.tune(w); this.rain(); }
@@ -43,15 +43,18 @@ export class Sound {
 
   // ---- music ----
   tune(name) {
-    if (this.want === name) return; this.want = name; if (!this.c) return; const [track, mix, wet] = TUNES[name]; if (this.drops) this.ease(this.drops.gain, wet * this.falling, 1.2); this.mix = { ...mix };
-    const real = this.tunes ? track : null; if (this.track && this.track.name !== real) { this.stop(this.track); this.track = null; } if (!real) return; if (!this.track) this.start(real); else this.level(1.1);
+    if (this.want === name) return; this.want = name; if (!this.c) return; const [track, mix, wet] = TUNES[name]; if (this.drops) this.ease(this.drops.gain, wet * this.falling, 1.2); this.mix = name === 'fight' ? this.hot() : { ...mix };
+    const real = this.tunes ? track : null; if (this.track && this.track.name !== real) { this.stop(this.track); this.track = null; } if (!real) return; if (!this.track) this.start(real); else { this.bring(this.track); this.level(1.1); this.shed(this.track); }
   }
-  start(name) {
-    const T = this.track = { name, out: this.g(LOUD, this.gap), layers: {}, t0: null }, M = MUSIC[name];
-    for (const l of M.layers) open(`${name}-${l}`).then(b => {   // each one joins in where the others have got to
-      if (T.gone) return; const c = this.c, s = c.createBufferSource(), g = this.g(0, T.out), t = c.currentTime + 0.06; T.t0 ??= t; s.buffer = b; s.loop = true; s.loopStart = LEAD; s.loopEnd = LEAD + M.secs; s.connect(g); s.start(t, LEAD + (t - T.t0) % M.secs); T.layers[l] = { s, g, v: 0 }; if (this.track === T) this.level(0.5);
-    }).catch(() => { if (this.track === T && !Object.keys(T.layers).length) setTimeout(() => { if (this.track === T) { this.track = null; this.start(name); } }, 6000); });
+  start(name) { this.bring(this.track = { name, out: this.g(LOUD, this.gap), layers: {}, coming: {}, t0: null }); }
+  bring(T) {
+    const { name } = T, M = MUSIC[name];
+    for (const l of M.layers) if (l in this.mix && !T.layers[l] && !T.coming[l]) { T.coming[l] = true; open(`${name}-${l}`).then(b => {   // each one joins in where the others have got to
+      T.coming[l] = false; if (T.gone) return; const c = this.c, s = c.createBufferSource(), g = this.g(0, T.out), t = c.currentTime + 0.06; T.t0 ??= t; s.buffer = b; s.loop = true; s.loopStart = LEAD; s.loopEnd = LEAD + M.secs; s.connect(g); s.start(t, LEAD + (t - T.t0) % M.secs); T.layers[l] = { s, g, v: 0 }; if (this.track === T) this.level(0.5);
+    }).catch(() => { setTimeout(() => { T.coming[l] = false; if (this.track === T) this.bring(T); }, 6000); }); }
   }
+  // what this one doesn't use goes once it's faded out, unless it's wanted again by then
+  shed(T) { clearTimeout(T.later); const c = this.c; T.later = setTimeout(() => { if (this.c !== c || T.gone) return; for (const [k, l] of Object.entries(T.layers)) if (!(k in this.mix)) { try { l.s.stop(); } catch {} l.s.buffer = null; l.s.disconnect(); l.g.disconnect(); delete T.layers[k]; } }, 8000); }
   stop(T, tau = 0.45) { T.gone = true; this.ease(T.out.gain, 0, tau); const c = this.c; setTimeout(() => { if (this.c !== c) return; for (const l of Object.values(T.layers)) { try { l.s.stop(); } catch {} l.s.buffer = null; l.s.disconnect(); } T.out.disconnect(); }, tau * 7000); }
   // brings layers in and out. Something coming in waits for the half bar, so it lands on the beat
   level(tau) {
@@ -59,14 +62,15 @@ export class Sound {
     for (const [k, l] of Object.entries(T.layers)) { const v = this.mix[k] ?? 0; if (Math.abs(v - l.v) < 0.02) continue; const up = v > l.v, at = up && now - T.t0 > 1 ? T.t0 + Math.ceil((now - T.t0 - 0.02) / half) * half : now; l.v = v; this.ease(l.g.gain, v, up ? Math.min(tau, 0.12) + (now - T.t0 > 1 ? 0 : 0.4) : tau, at); }
   }
   // h: 0 is an empty street, about a half is Ants hunting you, more is Ants in view
-  mood(h) { this.heat = h; if (this.want !== 'fight') return; this.mix = h < 0.3 ? { stalk: 1.7, hunt: 0, fight: 0 } : { stalk: 1.1, hunt: 1.1, fight: h < 0.6 ? 0 : Math.min(1, 0.55 + (h - 0.67) * 2) }; if (this.c) this.level(1.6); }
+  hot(h = this.heat || 0) { return h < 0.3 ? { stalk: 1.7, hunt: 0, fight: 0 } : { stalk: 1.1, hunt: 1.1, fight: h < 0.6 ? 0 : Math.min(1, 0.55 + (h - 0.67) * 2) }; }
+  mood(h) { this.heat = h; if (this.want !== 'fight') return; this.mix = this.hot(); if (this.c) this.level(1.6); }
   dip(v, hold = 0.12) { const p = this.dips.gain, t = this.c.currentTime; p.cancelScheduledValues(t); p.setTargetAtTime(v, t, 0.015); p.setTargetAtTime(1, t + hold, 0.4); }
   slow(secs) { if (!this.c) return; const p = this.dull.frequency, t = this.c.currentTime; this.slowed = t + secs; p.cancelScheduledValues(t); p.setTargetAtTime(420, t, 0.03); p.setTargetAtTime(this.quiet ? 700 : OPEN, t + secs, 0.14); }
   still(on) { if (this.quiet === on || !this.c) return; this.quiet = on; this.ease(this.dull.frequency, on ? 700 : OPEN, 0.12); }   // the menu's up
   sting(name) { if (!this.c || !this.tunes) return; const p = this.gap.gain, t = this.c.currentTime, d = MUSIC[name].secs; open(`${name}-all`).then(b => { const s = this.c.createBufferSource(); s.buffer = b; s.connect(this.g(0.85, this.dips)); s.start(); }).catch(() => {}); p.cancelScheduledValues(t); p.setTargetAtTime(0, t, 0.05); p.setTargetAtTime(1, t + d * 0.72, 0.9); }
   // what the weather's doing in a fight, or none outside one. Indoors it's on the roof
   weather(w) { this.above = w === 'in'; this.sky = { in: 0.55, clear: 0, mist: 0, drizzle: 0.6 }[w] ?? 1; if (!this.c || !this.drops) return; this.ease(this.roof.frequency, this.above ? 650 : 20000, 0.6); this.ease(this.drops.gain, TUNES[this.want || 'none'][2] * this.falling, 0.8); }
-  get falling() { return ['fight', 'dread'].includes(this.want) ? this.sky ?? 1 : 1; }
+  get falling() { return ['fight', 'dread', 'beast'].includes(this.want) ? this.sky ?? 1 : 1; }
   rain() { if (!this.c || !this.pcm.rain || this.drops) return; const [secs, v] = ALONE.rain, s = this.c.createBufferSource(); this.drops = this.g(TUNES[this.want || 'none'][2] * this.falling); this.roof = this.c.createBiquadFilter(); this.roof.type = 'lowpass'; this.roof.frequency.value = this.above ? 650 : 20000; s.buffer = this.pcm.rain; s.loop = true; s.loopStart = LEAD; s.loopEnd = LEAD + secs; s.connect(this.g(v, this.roof)); this.roof.connect(this.drops); s.start(0, LEAD); }
 
   // ---- effects. rate: 1 is as it was made, less is lower and slower. dull: takes the edge off, for something far away ----
