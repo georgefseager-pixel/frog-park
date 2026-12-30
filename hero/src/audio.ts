@@ -94,6 +94,7 @@ export class Sound {
       case 'shot': this.n(0.035, 'highpass', 1500, 800, 1); this.n(0.42, 'lowpass', 4200, 150, 1); this.o('square', 190, 34, 0.17, 0.5); this.n(1.1, 'lowpass', 700, 70, 0.25, 1, 0.06); break;
       case 'rungs': this.n(0.13, 'bandpass', 1500, 900, 0.1, 3); break;
       case 'slip': this.n(0.05, 'lowpass', 420, 120, 0.28); break;
+      case 'plummet': this.o('sine', 70, 28, 0.22, 0.2, 1.7); this.n(0.16, 'lowpass', 320, 60, 0.2, 1, 1.7); break; // a long way off, and a while later
       case 'thump': this.o('sine', 85, 34, 0.24, 0.7); this.n(0.12, 'lowpass', 500, 90, 0.5); break;
       // somebody hitting the floor, or a wall: the harder the lower
       case 'body': case 'bodywall': { const q = Math.min(1, v / 14); this.o('sine', 118 - q * 34, 34, 0.12 + q * 0.2, 0.1 + q * 0.8); this.n(0.07 + q * 0.08, 'lowpass', 480 + q * 700, 90, 0.08 + q * 0.6); if (k === 'bodywall') this.n(0.09, 'bandpass', 760, 260, 0.1 + q * 0.5, 1.4); break; }

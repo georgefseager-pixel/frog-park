@@ -62,18 +62,22 @@ function touchdown(w: World) {
   const a = w.air!, o = w.lv.out!, s = LANDED - o.blimp!.street; a.down = DT; a.vs = 0; w.lv = { ...w.lv, deep: LANDED, solids: w.lv.solids.map((q) => (q.k === 'ground' ? { ...q, y0: q.y0 + s, y1: q.y1 + s } : q)), out: { ...o, blimp: { ...o.blimp!, street: LANDED } } }; a.sunk = 0; a.to = 0;
   for (const b of [w.hero, ...w.guards, ...w.hostages, ...w.chairs, ...w.goats]) if (b.y > LANDED) { b.y += Math.max(LANDED - b.y, s); b.py = b.y; } fx(w, 'touchdown', (w.lv.building.x0 + w.lv.building.x1) / 2, LANDED); lurch(w, 0, 0); noise(w, w.hero.x, w.hero.y, 30, 'thud');
 }
-/** Off the side. Anybody who works outside wears a parachute, and it doesn't need him awake. */
+/** Off the side, with a parachute, and awake enough to have opened it. */
 export function drops(w: World, g: Guard): boolean {
   if (g.pack !== 2) return false; const f = w.lv.out!.blimp!.f, low = alt(w); g.t += DT; if (g.y >= low) { g.y = low; g.vx = g.vy = 0; g.x -= f * cruising(w) * DT; g.pack = 3; return true; } g.vy = toward(g.vy, FLOAT, 30 * DT); g.vx = toward(g.vx, -f * Math.max(1.2, cruising(w) * 0.7), 5 * DT); g.x += g.vx * DT; g.y = Math.min(low, g.y + (g.vy - w.air!.vs) * DT); g.top = g.y; return true;
 }
-/** Would his open? */
+/** Anybody who works outside has one. */
 export const wears = (g: Guard) => g.pack === 1 || g.cop;
+/** Somebody's got to pull the cord, and it isn't going to be a man who's out cold. */
+const pulls = (g: Guard) => wears(g) && upright(g) && g.ice <= 0 && g.frog <= 0 && !g.risen;
+/** Nothing behind him for it to catch on. */
+const behind = (w: World, g: Guard) => { const f = w.lv.out!.blimp!.f; return !w.lv.solids.some((q) => q.k !== 'ground' && (f > 0 ? q.x0 < g.x + 0.9 : q.x1 > g.x - 0.9) && q.y1 > g.y - 4.6); };
 function overboard(w: World, by: number) {
   const low = alt(w), edge = Math.min(3, low - 0.3); for (const g of w.guards) {
     if (g.y > low && g.st !== 'away' && g.gone <= 0) { const v = g.vy; g.y = low; g.vy = Math.min(0, v); if (g.pack === 3 || g.st === 'dead') g.top = low; } // it comes up to meet them
-    if (g.y < edge || g.st === 'away' || g.gone > 0 || g.st === 'pinned' || g.st === 'held' || g.st === 'lift' || g.rope || g.pack === 2 || Math.abs(g.x) > 260) continue; if (g.pack === 3 || g.st === 'dead') { if (g.y > low - 0.2) g.x -= by; continue; }
-    if (low > 8 && wears(g)) { if (g.vy < 6) continue; g.ice = 0; g.helm = false; if (upright(g)) knockOut(w, g, true, false); if ((g.st as string) === 'dead') continue; g.st = 'ko'; g.pack = 2; g.nap = 0; g.flung = 0; g.slip = -1; g.found = true; g.t = 0; fx(w, 'canopy', g.x, g.y - 1.4, 0, g.id); continue; }
-    if (low < 8 && g.y > low - 0.2) { if (upright(g)) knockOut(w, g, false); g.found = true; g.x -= by; continue; } if (g.y > low - 0.4 && upright(g)) kill(w, g, 'crush');
+    if (g.st === 'away' || g.gone > 0 || g.st === 'pinned' || g.st === 'held' || g.st === 'lift' || g.rope || g.pack === 2 || Math.abs(g.x) > 260 || (g.y < edge && !(g.vy > 6 && low > 8 && pulls(g) && !grounded(w, g.x, g.y) && behind(w, g)))) continue; if (g.pack === 3 || g.st === 'dead') { if (g.y > low - 0.2) g.x -= by; continue; }
+    if (low > 8 && pulls(g)) { if (g.vy < 6) continue; g.helm = false; knockOut(w, g, true, false); if ((g.st as string) === 'dead') continue; g.st = 'ko'; g.pack = 2; g.nap = 0; g.flung = 0; g.slip = -1; g.found = true; g.t = 0; fx(w, 'canopy', g.x, g.y - 1.4, 0, g.id); continue; }
+    if (low < 8 && g.y > low - 0.2) { if (upright(g)) knockOut(w, g, false); g.found = true; g.x -= by; continue; } if (g.y > past(w) && low >= 8) { if (!g.cop) w.stats.plunge = Math.max(w.stats.plunge, low - g.top); g.helm = false; kill(w, g, 'plummet', !down(g) || g.by > 0); }
   }
   for (const q of w.chairs) if (q.y > low) { q.y = low; q.vy = Math.min(0, q.vy); } for (const q of w.chairs) if (q.y > low - 0.2 && w.hero.seat !== q.id) q.x -= by; for (const q of w.hostages) if (q.y > low - 0.4 && q.st !== 'safe' && q.st !== 'dead') killHostage(w, q);
 }

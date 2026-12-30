@@ -9,10 +9,10 @@ import { going } from '../src/sim/place';
 import type { PowerId } from '../src/sim/powers';
 import { load, Recorder } from '../src/sim/replay';
 import { gentle } from '../src/sim/run';
-import type { TitleId } from '../src/sim/titles';
+import { COMBOS, type TitleId } from '../src/sim/titles';
 import { ALL_WOES } from '../src/sim/woes';
 import { harm, things } from '../src/sim/wreck';
-import { cloneWorld, cutFloor, DT, forecast, knockThrough, leapVel, newWorld, route, settled, spanOf, step, targets, type Cmd, type Guard, type World } from '../src/sim/sim';
+import { cloneWorld, cutFloor, DT, forecast, knockThrough, leapVel, newWorld, ram, route, settled, spanOf, step, targets, type Cmd, type Guard, type World } from '../src/sim/sim';
 
 const N: Cmd = { mx: 0, my: 0 }, ALL = Array.from({ length: 72 }, (_, i) => `blimp-${(i * 257 + 40).toString(36)}-${i % 6}`).map((c) => levelOf(c)), JOBS = ALL.filter((l) => l.goal!.k === 'stop'), ship = (l: Level) => l.out!.blimp!, of = (b: string, n = 5) => ALL.filter((l) => ship(l).body === b).slice(0, n);
 const run = (w: World, s: number, c: Partial<Cmd> = {}, each?: (w: World) => boolean | void) => { for (let i = 0; i < s / DT; i++) { step(w, { ...N, ...c }); if (each?.(w)) return true; } return false; };
@@ -48,8 +48,17 @@ describe('off the side', () => {
   it('the aim says when a leap takes you off it', () => {
     let n = 0; for (const l of ALL.slice(0, 10)) for (const a of [0.4, 1, 2.1, 2.7]) { const w = alone(l), v = leapVel(w, Math.cos(a), -Math.sin(a), 1), f = forecast(w, v); step(w, { ...N, leap: v }); for (let i = 0; i < 240 && !w.over && w.hero.st === 'air'; i++) step(w, N); if (f.end === 'land') { n++; expect([l.id, a, w.over]).toEqual([l.id, a, 0]); } } expect(n).toBeGreaterThan(5);
   });
-  it('a man with a parachute floats down asleep, and one without doesn\u2019t', () => {
+  it('a man with a parachute floats down, and one without doesn\u2019t', () => {
     for (const l of ALL.slice(0, 8)) for (const pack of [1, 0] as const) { const w = alone(l), g = man(w, 0, off(l), 1, { pack, cop: false }); w.hero.hid = 1e9; run(w, 22); expect([l.id, pack, g.st]).toEqual([l.id, pack, pack ? 'ko' : 'dead']); }
+  });
+  it('but not if you knocked him out first: nobody\u2019s awake to open it', () => {
+    for (const l of ALL.slice(0, 8)) for (const o of [{ pack: 1 as const }, { pack: 0 as const }, { pack: 1 as const, cop: true }]) for (const t of [[], COMBOS.paragon.of] as TitleId[][]) { const w = alone(l, [], [], t), g = man(w, 0, off(l), 1, { cop: false, ...o }); w.hero.hid = 1e9; ram(w, g, aft(l) * 9, -4); expect(g.st).toBe('ko'); run(w, 1.6); expect([l.id, o, g.st, w.dying]).toEqual([l.id, o, 'dead', null]); if (!g.cop) expect(w.stats.plunge).toBeGreaterThan(30); }
+  });
+  it('off the back it opens where you can see it, and he\u2019s awake', () => {
+    let n = 0; for (const l of ALL.slice(0, 20)) { const x = aft(l) < 0 ? Math.min(...l.solids.filter((q) => q.k !== 'ground').map((q) => q.x0)) - 1.5 : Math.max(...l.solids.filter((q) => q.k !== 'ground').map((q) => q.x1)) + 1.5, w = alone(l), g = man(w, 0, x, -6, { pack: 1, cop: false, t: 1 }); w.hero.hid = 1e9; let y = 99; run(w, 1, {}, () => { if (g.pack === 2 && y > 90) y = g.y; }); n++; expect([l.id, y < -3.5]).toEqual([l.id, true]); run(w, 21); expect([l.id, g.st]).toEqual([l.id, 'ko']); } expect(n).toBe(20);
+  });
+  it('letting the gas out never drops a man who\u2019s got one and is awake to open it', () => {
+    let over = 0; for (const l of JOBS.slice(0, 12)) { const w = newWorld(l, [], [], [], 0, ['pacifist', 'nokill']); w.hero.hid = 1e9; ship(l).cells.forEach((_, i) => { open(w, i); w.hero.hid = 1e9; }); let was = w.guards.map((g) => g.st as string); const lost: number[] = []; run(w, 8, {}, () => { for (const e of w.ev) if (e.k === 'fx' && e.name === 'plummet' && w.guards[e.g!].pack && was[e.g!] !== 'ko') lost.push(e.g!); was = w.guards.map((g) => g.st); }); over += w.guards.filter((g) => g.pack > 1).length; expect([l.id, lost]).toEqual([l.id, []]); } expect(over).toBeGreaterThan(0);
   });
   it('the men outside wear them, the men inside don\u2019t, and the police always do', () => {
     let on = 0, none = 0; for (const l of ALL) { const w = newWorld(l); for (const g of w.guards) { if (g.cop) { expect(wears(g)).toBe(true); continue; } if (g.pack) on++; else none++; } } expect(on).toBeGreaterThan(60); expect(none).toBeGreaterThan(on);

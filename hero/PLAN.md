@@ -961,6 +961,13 @@ A sixth place that isn't an ordinary building (`src/sim/playhouse.ts` builds it,
 - **Four kinds of house:** grand (stage, stalls, boxes, fly tower, dressing rooms), one below the street, a room over a pub, and one with seats on both sides of the stage.
 - Checked by `test/show.test.ts`, `test/gen-theatre.test.ts` and `test/bot-new-theatre.test.ts`.
 
+**Changed in 0.52.2: knocking a man off the blimp kills him**
+
+- Nearly everybody you could reach the edge with wears a parachute, and it opened by itself, for men who were out cold, and out of sight. So he dropped off the bottom of the screen and was marked as knocked out.
+- Now a parachute wants somebody awake to open it (`pulls` in `src/sim/aloft.ts`). Knock him out and over and he's dead, parachute or not, police too. He's marked dead as he drops out of sight, and there's a thud a bit later.
+- If he goes over awake (the gas goes and the deck tips, or he slides off the balloon) he opens it. Off the back that's straight away, where you can see it. Off the front he has to drop clear of the ship first.
+- Only the blimp was like this. The mech, the train, the motorway and the rest were checked.
+
 **Added in 0.52.0: Test it**
 
 - **A small *Test it* button** under each power on offer. Upgrades and skills don’t get one. It takes you to a lock-up under a railway arch with that power and nothing else, and *Back* returns you to the same choice.
@@ -1052,7 +1059,7 @@ A tenth place that isn't an ordinary building (`src/sim/prison.ts` builds it, `s
 Another moving place (`src/sim/blimp.ts` builds it, `src/sim/aloft.ts` is the rules, `src/view/blimp.ts` and `src/view/chute.ts` draw it). Offered during the week and in Practice (Other places, Blimp; and Bring down a blimp). Laid out differently every time.
 - **Three shapes.** One long rigid ship with the rooms inside the hull and gondolas slung under it; one big soft balloon with the rooms hanging below; and two balloons side by side with a bridge over the top. Ladders run up through the balloon to the top deck. Different rooms, colours, names and adverts.
 - **The balloon** is a curved skin you can walk on near the top and bounce off if you drop on it. Past a certain slope you slide. The men can't stand on it at all: they slide off.
-- **Off the side.** Going over the side leaves, as on the mech. Your cape is your parachute. The men who work outside wear one (you can see the pack), and so do the police: they float down asleep, and it isn't a killing. Anybody else who goes over dies. Hostages jump off the back, one at a time.
+- **Off the side.** Going over the side leaves, as on the mech. Your cape is your parachute. The men who work outside wear one (you can see the pack), and so do the police, but somebody's got to be awake to open it (see 0.52.2). Anybody else who goes over dies. Hostages jump off the back, one at a time.
 - **The gas.** Two or three valves, each for one bag. Open one (or shoot the bag) and that end drops: men stagger, men on the open decks slide along, and some of them go over. Anybody near a leak talks in a squeaky voice for a bit. Open them all and the ship sinks and lands in the street, and you can walk off. Smash the controls and the engines cut out.
 - **Jobs** (`GOALS.blimp`): the usual ones except the witness and the courier, plus **Bring down the blimp** (goal `stop`, `what: 'clouds'`), which comes up most. The clock runs from the moment you're aboard. Open every valve before it gets into the clouds. Too late and it's gone, and you with it, alive. Counts as gentle, so it can be the Pacifist's call.
 - **The briefing** says how many men and what the job is, and only names the men worth knowing about.
