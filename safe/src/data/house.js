@@ -3,12 +3,12 @@ import { MOTHS } from './units.js';
 
 // secs: how long one time round takes, before anybody speeds it up. spaces: how many people fit
 export const ROOMS = {
-  rest:   { name: 'Break room', icon: 'mug', spaces: 8, secs: 12, text: 'Where everybody ends up if you leave them alone. A proper rest gives them 10 more aim in their next fight.' },
-  office: { name: 'Your office', icon: 'talk', spaces: 1, secs: 20, text: 'Time with you, one at a time. The better they know you, the more they can do.' },
-  med:    { name: 'Medbay', icon: 'patch', spaces: 2, secs: 16, text: 'Clears one injury at a time, like cracked ribs or a bad arm. Ordinary health comes back by itself between fights.' },
-  train:  { name: 'Training room', icon: 'drill', spaces: 2, secs: 22, text: 'Three sessions are worth as much as one real fight.' },
-  shop:   { name: 'Workshop', icon: 'spanner', spaces: 2, secs: 26, text: 'Builds one piece of equipment at a time, from a different lot of plans every day.', line: 'Different plans every day. Whatever you start stays.' },
-  lab:    { name: 'Lab', icon: 'flask', spaces: 1, secs: 24, text: 'Runs one experiment at a time, for everybody.', line: 'Open one up, and everybody does 1 more damage to that kind.' },
+  rest:   { name: 'Break room', icon: 'mug', art: 'mug', spaces: 8, secs: 12, text: 'Where everybody ends up if you leave them alone. A proper rest gives them 10 more aim in their next fight.' },
+  office: { name: 'Your office', icon: 'talk', art: 'talk', spaces: 1, secs: 20, text: 'Time with you, one at a time. The better they know you, the more they can do.' },
+  med:    { name: 'Medbay', icon: 'patch', art: 'cross', spaces: 2, secs: 16, text: 'Clears one injury at a time, like cracked ribs or a bad arm. Ordinary health comes back by itself between fights.' },
+  train:  { name: 'Training room', icon: 'drill', art: 'glove', spaces: 2, secs: 22, text: 'Three sessions are worth as much as one real fight.' },
+  shop:   { name: 'Workshop', icon: 'spanner', art: 'tools', spaces: 2, secs: 26, text: 'Builds one piece of equipment at a time, from a different lot of plans every day.', line: 'Different plans every day. Whatever you start stays.' },
+  lab:    { name: 'Lab', icon: 'flask', art: 'flask', spaces: 1, secs: 24, text: 'Runs one experiment at a time, for everybody.', line: 'Open one up, and everybody does 1 more damage to that kind.' },
 };
 export const HOUSE = {
   siren: [38, 84],     // it goes somewhere between these, in seconds, and nobody knows when

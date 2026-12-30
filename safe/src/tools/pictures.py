@@ -52,14 +52,15 @@ if not sys.argv[1:] or 'kit' in sys.argv[1:]:
             p = i.crop((n % 3 * c, n // 3 * c, (n % 3 + 1) * c, (n // 3 + 1) * c)); a = np.array(p); from scipy import ndimage as nd; lab, k = nd.label(a[..., 3] > 8); size = nd.sum(a[..., 3] > 8, lab, range(1, k + 1)); a[~np.isin(lab, [q + 1 for q in range(k) if size[q] > 400])] = 0   # crumbs off the one next door
             p = Image.fromarray(a); p = p.crop(p.getbbox()); save('kit-' + name, p, 82)
 if not sys.argv[1:] or 'icons' in sys.argv[1:]:
-    # the map's icons: a sheet of twelve, each cut out like a sticker, with a pale edge and a hard black shadow, so it stands out on any colour. The Moth is the head off its own portrait, and the one for "more Ants" is a Hawk's picture off the Lab's wall
+    # the icons on the map, the rooms and Grub's counter: two sheets of twelve, each cut out like a sticker, with a pale edge and a hard black shadow, so it stands out on any colour. The Moth is the head off its own portrait, and the one for "more Ants" is a Hawk's picture off the Lab's wall
     from scipy import ndimage as nd
     def sticker(name, p, size=232, edge=0.034):
         a = np.array(p.convert('RGBA')); lab, k = nd.label(a[..., 3] > 8); big = nd.sum(a[..., 3] > 8, lab, range(1, k + 1)); a[~np.isin(lab, [q + 1 for q in range(k) if big[q] > max(big) * 0.02])] = 0; p = Image.fromarray(a); p = p.crop(p.getbbox())
         z = 3 * size / max(p.size); p = p.resize((round(p.width * z), round(p.height * z)), Image.LANCZOS); e = round(3 * size * edge); page = Image.new('RGBA', (p.width + e * 4, p.height + e * 4)); page.paste(p, (e, e)); solid = np.array(page)[..., 3] > 110; rim = nd.distance_transform_edt(~solid) <= e; rim = nd.binary_fill_holes(nd.binary_closing(rim, iterations=6))
         drop = np.zeros_like(rim); d = round(e * 1.15); drop[d:, d:] = rim[:-d, :-d]; out = np.zeros(rim.shape + (4,), 'uint8'); out[drop] = (11, 14, 26, 255); out[rim] = (255, 241, 208, 255); q = Image.alpha_composite(Image.fromarray(out), page); q = q.crop(q.getbbox()); save('icon-' + name, q.resize((q.width // 3, q.height // 3), Image.LANCZOS), 88)
-    i = master('icons-1'); c = i.width // 4
-    for n, name in enumerate('lamp rescue genny clutch flare nest siren spanner bandage heart mag binos'.split()): sticker(name, i.crop((n % 4 * c, n // 4 * c, (n % 4 + 1) * c, (n // 4 + 1) * c)))
+    for sheet, names in {'icons-1': 'lamp rescue genny clutch flare nest siren spanner bandage heart mag binos', 'icons-2': 'mug talk cross glove tools flask crate back pass fist helmet shirt'}.items():
+        i = master(sheet); c = i.width // 4
+        for n, name in enumerate(names.split()): sticker(name, i.crop((n % 4 * c, n // 4 * c, (n % 4 + 1) * c, (n // 4 + 1) * c)))
     # its head, cut out round the ruff by hand: half of it, and the same again the other way round. The feelers are whatever's above that isn't a claw
     half = [(685, 35), (612, 86), (600, 130), (527, 116), (500, 172), (478, 82), (447, 128), (386, 64), (404, 124), (314, 122), (372, 184), (232, 142), (288, 226), (192, 236), (252, 276), (62, 360), (162, 362), (120, 430), (196, 432), (158, 486), (246, 494), (296, 548), (324, 612), (362, 614), (374, 692), (412, 668), (412, 748), (468, 706), (506, 802), (538, 748), (588, 832), (612, 776), (636, 756), (684, 800)]
     from PIL import ImageDraw

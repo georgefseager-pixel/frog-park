@@ -4,25 +4,25 @@ import { MOTHS, SQUAD } from './units.js';
 // text: one line on a small phone, so 46 letters or so.
 // The first step of the first one costs less than anybody's first run is worth, so there's always something to buy. All of it together is 10,920, which is about 40 runs.
 export const STORE = [
-  { id: 'gift', name: 'Something kept', icon: 'armour', levels: [
+  { id: 'gift', name: 'Something kept', icon: 'armour', art: 'crate', levels: [
     { cost: 80, text: 'Choose a piece of equipment to start with.' }, { cost: 300, text: 'Choose two pieces of equipment to start with.' }, { cost: 700, text: 'Some of them can be things out of the nest.' }] },
   // what turns up in the workshop: ODDS in data/kit.js
-  { id: 'craft', name: 'Better ideas', icon: 'spanner', levels: [
+  { id: 'craft', name: 'Better ideas', icon: 'spanner', art: 'tools', levels: [
     { cost: 120, text: 'Better plans turn up in the workshop.' }, { cost: 400, text: 'Prototypes turn up in the workshop a lot.' }, { cost: 900, text: 'The workshop can build things from the nest.' }] },
-  { id: 'undo', name: 'Not like that', icon: 'turn', levels: [
+  { id: 'undo', name: 'Not like that', icon: 'turn', art: 'back', levels: [
     { cost: 150, text: 'Take back your last turn, once in a run.' }, { cost: 500, text: 'Take back a turn twice in a run.' }, { cost: 1000, text: 'Take back a turn three times in a run.' }] },
-  { id: 'want', name: 'Somebody you know', icon: 'people', levels: [
+  { id: 'want', name: 'Somebody you know', icon: 'people', art: 'pass', levels: [
     { cost: 200, text: "Choose one who's there on the first day." }, { cost: 500, text: 'Choose two who are there on the first day.' }] },
-  { id: 'hands', name: 'Their hands remember', icon: 'star', levels: [
+  { id: 'hands', name: 'Their hands remember', icon: 'star', art: 'fist', levels: [
     { cost: 350, text: 'They all start out Steady, with better aim.' }, { cost: 900, text: 'They all start out Seasoned, with more health.' }] },
-  { id: 'more', name: 'Room for one more', icon: 'more', levels: [
+  { id: 'more', name: 'Room for one more', icon: 'more', art: 'helmet', levels: [
     { cost: 500, text: 'Five of them on the first day, not four.' }, { cost: 1200, text: 'Six of them on the first day.' }] },
-  { id: 'keep', name: 'What you learned', icon: 'flask', levels: [
+  { id: 'keep', name: 'What you learned', icon: 'flask', art: 'flask', levels: [
     { cost: 200, text: 'Keep one thing the Lab found out last run.' }, { cost: 600, text: 'Keep two things the Lab found out last run.' }, { cost: 1400, text: 'Keep three things the Lab found out last run.' }] },
-  { id: 'close', name: 'Something familiar', icon: 'talk', levels: [
+  { id: 'close', name: 'Something familiar', icon: 'talk', art: 'talk', levels: [
     { cost: 400, text: 'Old friends start with a bond.' }] },
   // only for looks, so it's cheap. One for each of them, and Grub picks who (buy(), below)
-  { id: 'dress', name: 'Dress Down', icon: 'shirt', levels: [30, 40, 50, 60, 70, 80, 90, 100].map((cost, k) => ({ cost, text: k === 7 ? 'Everybody can fight in their own clothes.' : `${k ? 'Somebody else' : 'One of them'} can fight in their own clothes.` })) },
+  { id: 'dress', name: 'Dress Down', icon: 'shirt', art: 'shirt', levels: [30, 40, 50, 60, 70, 80, 90, 100].map((cost, k) => ({ cost, text: k === 7 ? 'Everybody can fight in their own clothes.' : `${k ? 'Somebody else' : 'One of them'} can fight in their own clothes.` })) },
 ];
 // Never call one of them five, six, seven or eight: old saves had people called that, and main.js puts it right when it reads one
 // B is the story: B.xp is everything she's ever been given, B.spent what's gone over the counter, and B.bought how many steps of each
