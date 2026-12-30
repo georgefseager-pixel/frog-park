@@ -80,13 +80,13 @@ export function toon(o = {}) {
   return m;
 }
 // The ink line: the same shape again, a little fatter, drawn inside out
-export function ink(width = 0.016, color = 0x05060c, melt = null) {
+export function ink(width = 0.016, color = 0x05060c, melt = null, gaps = !!melt) {      // gaps: leaves the line off wherever `fat` says 9 (see unpack() in models.js)
   const m = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide });
-  m.onBeforeCompile = sh => { sh.uniforms.uInk = { value: width }; sh.uniforms.uFine = U.uFine; if (melt) { sh.uniforms.uMelt = melt.uMelt; sh.uniforms.uHid = melt.uHid; sh.fragmentShader = 'uniform float uMelt, uHid;\n' + sh.fragmentShader.replace('void main() {', 'void main() { if (uMelt < 0.72 || (uHid > 0.01 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 1.0)) discard;'); } sh.vertexShader = 'attribute vec3 fat; uniform float uInk, uFine;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += fat * uInk * uFine;'); };
-  m.customProgramCacheKey = () => 'ink' + !!melt; return m;
+  m.onBeforeCompile = sh => { sh.uniforms.uInk = { value: width }; sh.uniforms.uFine = U.uFine; if (gaps) sh.fragmentShader = 'varying float vGone;\n' + sh.fragmentShader.replace('void main() {', 'void main() { if (vGone > 0.01) discard;'); if (melt) { sh.uniforms.uMelt = melt.uMelt; sh.uniforms.uHid = melt.uHid; sh.fragmentShader = 'uniform float uMelt, uHid;\n' + sh.fragmentShader.replace('void main() {', 'void main() { if (uMelt < 0.72 || (uHid > 0.01 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 1.0)) discard;'); } sh.vertexShader = 'attribute vec3 fat; uniform float uInk, uFine;\n' + (gaps ? 'varying float vGone;\n' : '') + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (gaps ? ' vGone = fat.x > 5.0 ? 1.0 : 0.0; if (vGone < 0.5)' : '') + ' transformed += fat * uInk * uFine;'); };
+  m.customProgramCacheKey = () => 'ink' + !!melt + gaps; return m;
 }
 export const MAT = {};
-export function materials() { MAT.city = toon({ rim: 0.12 }); MAT.body = toon({ rim: 0.75, noDark: true }); MAT.ground = null; MAT.ink = ink(0.014); MAT.inkBody = ink(0.017); MAT.inkFine = ink(0.0115); return MAT; }
+export function materials() { MAT.city = toon({ rim: 0.12 }); MAT.body = toon({ rim: 0.75, noDark: true }); MAT.ground = null; MAT.ink = ink(0.014); MAT.inkBody = ink(0.017); MAT.inkFine = ink(0.0115, undefined, null, true); return MAT; }
 
 // a soft ball of light round a lamp: a square that always faces the camera
 export function halo(color, size, k) {
