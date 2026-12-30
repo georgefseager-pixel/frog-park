@@ -18,8 +18,10 @@ export const fresh = () => ({ t: 0, siren: 60, rung: false, at: {}, done: {}, bu
 const H = R => R.s.house ||= fresh();
 // a new day: everybody starts out in the break room, with whatever they were half way through still half done
 export function open(R) {
-  const h = H(R), r = R.dice(), [a, b] = HOUSE.siren; R.s.stage = 'house'; R.s.offers = R.s.offers || []; h.last = Object.fromEntries(Object.entries(h.at).filter(([k]) => R.who(k)?.state === 'ok').map(([k, w]) => [k, { ...w }])); Object.assign(h, { t: 0, siren: Math.round(a + (b - a) * r()), rung: false, at: {} }); for (const p of R.alive) h.at[p.kind] = { room: 'rest' }; plan(R); return h;
+  const h = H(R), r = R.dice(), [a, b] = HOUSE.siren; R.s.stage = 'house'; R.s.offers = R.s.offers || []; h.last = Object.fromEntries(Object.entries(h.at).filter(([k]) => R.who(k)?.state === 'ok').map(([k, w]) => [k, { ...w }])); Object.assign(h, { t: 0, siren: Math.round((a + (b - a) * r()) * R.lost.reduce((n, l) => n * (l.siren || 1), 1)), rung: false, at: {} }); for (const p of R.alive) h.at[p.kind] = { room: 'rest' }; plan(R); return h;
 }
+// how long one time round takes today: longer if whatever the room needs came from somewhere that's gone dark
+export const secsOf = (R, room) => ROOMS[room].secs * R.lost.reduce((n, l) => n * (l.slow?.[room] || 1), 1);
 export const inside = (R, room) => R.alive.filter(p => H(R).at[p.kind]?.room === room);
 export const doneIn = (R, kind, room) => H(R).done[kind]?.[room] || 0;
 // what can be built, and what can be looked into
@@ -64,8 +66,8 @@ export function wander(R) { const h = H(R), out = []; for (const p of R.alive) {
 export const busy = R => R.alive.map(p => ({ kind: p.kind, ...H(R).at[p.kind] })).filter(w => w.room && offer(R, w.kind, w.room).ok);
 
 export function tick(R, dt) {
-  const h = H(R), ev = []; if (h.rung || R.s.stage !== 'house') return ev; const on = busy(R); let step = Math.min(dt, h.siren - h.t); for (const w of on) step = Math.min(step, (1 - doneIn(R, w.kind, w.room)) * ROOMS[w.room].secs); step = Math.max(0, step);
-  h.t += step; for (const w of on) { const d = h.done[w.kind] ||= {}; d[w.room] = (d[w.room] || 0) + step / ROOMS[w.room].secs; } for (const w of on) if (doneIn(R, w.kind, w.room) >= 1 - NEAR) ev.push(finish(R, w.kind, w.room));
+  const h = H(R), ev = []; if (h.rung || R.s.stage !== 'house') return ev; const on = busy(R); let step = Math.min(dt, h.siren - h.t); for (const w of on) step = Math.min(step, (1 - doneIn(R, w.kind, w.room)) * secsOf(R, w.room)); step = Math.max(0, step);
+  h.t += step; for (const w of on) { const d = h.done[w.kind] ||= {}; d[w.room] = (d[w.room] || 0) + step / secsOf(R, w.room); } for (const w of on) if (doneIn(R, w.kind, w.room) >= 1 - NEAR) ev.push(finish(R, w.kind, w.room));
   if (h.t >= h.siren - NEAR) { h.rung = true; ev.push({ siren: true }); } return ev;
 }
 // somebody has got to the end of what they were doing

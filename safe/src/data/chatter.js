@@ -14,6 +14,7 @@
 //   where        street arcade station warehouse baths park pier carpark cemetery (!street is anywhere else)
 //   the Ant      nipper duster hawk weaver luna atlas blister bombardier hornet stag mantis cicada
 //   people       with Doug, to Doug (done to), by Doug (done by), gone Doug (lost earlier in the run), new Doug (just joined), sore Doug (wounded)
+//   the city     dark (somewhere's got no lights left), dark docks (or bellwether lanes linden cinder gallows: that one has)
 //   shots        crit lucky (a bad chance came off) sure (a good chance missed) again (missed twice running) far near roof marked watch (overwatch)
 //   kills        three five end (that was the last one)
 //   being hurt   big low
@@ -24,6 +25,14 @@
 export const CHATTER = {
   // ---- before anything has happened ----
   open: [
+    // what it's costing when a district's gone dark: data/districts.js
+    ["[dark] Rae: There's more of them than there used to be.", "Freddie: They do seem to like it dark."], ["[dark] Boss: There are more of them about since the lights went. Count them as you go."],
+    ["[dark cinder] Freddie: One doesn't seem to have been given a full magazine.", "Rae: None of us have. So don't miss."], ["[dark cinder] Boss: Go easy on the ammunition. There's no more coming from Cinder Row."],
+    ["[dark linden] Willow: Did anybody sleep?", "Robin: I could hear them in the trees. All night.", "Willow: ...Nobody, then."], ["[dark linden] Boss: I know nobody's slept. Stay close, and look after each other."],
+    ["[dark gallows] Boss: There's nobody watching from the hill any more. You won't see them until they're close."], ["[dark gallows] Jensen: I can't see a thing.", "Gregor: Um. I don't think they mind."],
+    ["[dark lanes] Willow: I'm nearly out of bandages. Nobody go down, please.", "Rae: Wasn't planning to."], ["[dark lanes] Boss: We're short of bandages. If somebody goes down, get to them fast."],
+    ["[dark docks] Doug: The docks are all dark now. I liked the docks.", "Beatrix: We'll get them back, dear."],
+    ["[dark bellwether] Robin: The whole middle of the city's off. It's so quiet.", "Beatrix: That isn't as nice as it sounds, is it?"],
     ["[clutch, street] Boss: One clutch, somewhere up that street. Find it. Finish it.", "Rae: Finally. One I can remember."],
     ["[clutch] Willow: They like to lay somewhere warm. It won't be far in.", "Robin: Great. Love knowing that."],
     ["[clutch] Jensen: I brought something for it.", "Freddie: Is it ticking?", "Jensen: ...Not yet."],

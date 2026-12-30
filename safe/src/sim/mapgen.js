@@ -1,5 +1,5 @@
 // Builds the street for a job. The same job always makes the same street, so only the job has to be saved.
-// job: { seed, kind, district, place (one of data/places.js, or nothing for a street), night, threat, dark: how many districts have gone dark (only matters for the two bosses) }
+// job: { seed, kind, district, place (one of data/places.js, or nothing for a street), night, threat, dark: how many districts have gone dark }
 import { BLOCKS, FOOT, KINDS } from '../data/blocks.js'; import { PLACES } from '../data/places.js';
 import { DISTRICTS, MISSIONS } from '../data/districts.js';
 import { MOTHS } from '../data/units.js';
@@ -58,7 +58,7 @@ function indoors(L, P, job, r) {
 }
 
 // Fill a street with moths, up to its budget
-export const budgetFor = job => (T.budget[0] + T.budget[1] * (job.night - 1)) * T.threat[(job.threat || 2) - 1] * ({ hold: 1.75, relight: 1.2, rescue: 1.25, join: 1.15, last: T.nestBudget, beast: T.mothBudget }[job.kind] || 1) + (job.kind === 'last' ? (job.dark || 0) * T.darkBudget : 0);
+export const budgetFor = job => (T.budget[0] + T.budget[1] * (job.night - 1)) * T.threat[(job.threat || 2) - 1] * ({ hold: 1.75, relight: 1.2, rescue: 1.25, join: 1.15, last: T.nestBudget, beast: T.mothBudget }[job.kind] || 1) + (job.kind === 'beast' ? 0 : (job.dark || 0) * T.darkBudget);   // the Moth has more health instead: mothDark
 const LATE = 9, likely = (k, night) => { const [a, b] = MOTHS[k].often; return a + (b - a) * Math.min(1, (night - 1) / (LATE - 1)); }, able = (k, budget, night, out) => MOTHS[k].cost && MOTHS[k].cost <= budget + 0.01 && MOTHS[k].from <= night && out.filter(o => o === k).length < (MOTHS[k].most || 9) && !(k === 'luna' && !out.length);
 // a kind of Ant nobody has seen before tonight, if there is one
 const debut = (r, night) => { const l = Object.keys(MOTHS).filter(k => MOTHS[k].cost && MOTHS[k].from === night && night > 1 && k !== 'luna'); return l.length ? r.of(l) : null; };

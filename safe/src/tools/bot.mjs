@@ -85,7 +85,7 @@ export function spree(xp) { const B = { xp }, least = () => Math.min(...USEFUL.m
 export function playRun(seed, each, how = process.env.HOUSE || 'sensible', help = {}) {   // help: what Grub is big enough to do, as helps() gives it
   const R = Run.begin(seed, help); const pick = l => [...l].sort((a, b) => LIKES.indexOf(b) - LIKES.indexOf(a))[0]; while (R.s.gifts) R.gift(pick(R.s.gifts)); while (!R.s.over) {
     if (how !== 'none') day(R, how);
-    const v = o => (o.reward === 'recruit' ? (R.alive.length < 6 ? 3 : 1) : o.reward === 'medic' ? 1.4 : 1.5) - o.threat * 0.45 + (R.s.lights[o.district] === 1 ? 0.5 : 0); const job = R.s.offers.map((o, n) => [v(o), n]).sort((a, b) => b[0] - a[0])[0][1]; R.choose(job); choose(R, help.skill);
+    const v = o => (o.reward === 'recruit' ? (R.alive.length < 6 ? 3 : 1) : o.reward === 'medic' ? 1.4 : 1.5) - o.threat * 0.45 + (+(process.env.CARE ?? 1) && [0.6, 0.8, 0, 0][R.s.lights[o.district]]); const job = R.s.offers.map((o, n) => [v(o), n]).sort((a, b) => b[0] - a[0])[0][1]; R.choose(job); choose(R, help.skill);
     outfit(R);
     const F = finishFight(R.start()); if (!F.s.over) { F.s.stuck = true; F.finish('lose'); } const res = R.finish(F); each?.(R, F, res); while (R.s.finds) R.take(pick(R.s.finds)); R.next();
   } return R;

@@ -93,7 +93,7 @@ export class Fight {
   high(u) { return Math.max(0, this.field.standAt(u.x, u.z)); }
 
   // ---- seeing ----
-  sightOf(u) { return (this.level.dark ? T.darkSight : T.sight) + mod(u, 'sight'); }
+  sightOf(u) { return (this.level.dark ? T.darkSight : T.sight - mod(u, 'dim')) + mod(u, 'sight'); }   // dim: nobody's keeping watch from the hill. It's no worse than a street with no lights at all
   isLit(x, z) { return this.s.lit.some(l => Math.hypot(l.x - x, l.z - z) <= l.r); }
   sees(a, b) { return this.field.sees(a.x, a.z, b.x, b.z, this.isLit(b.x, b.z) ? Math.max(T.sight, this.sightOf(a)) : this.sightOf(a)); }
   still(u) { return !!def(u).still; }

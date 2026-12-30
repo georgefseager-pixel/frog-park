@@ -141,7 +141,8 @@ async function arrival() {
 }
 // a job went wrong, and what's left of you isn't worth going on with
 const giveUp = () => screens.sure('Give up the run?', `It ends here, on night ${R.s.night}, and you go back to the first day. Grub keeps the EXP.`, 'Give up', go => { if (go === 'yes' && R.stop()) { count(); saveRun(); ending(); } else onward(); });
-const dayOver = () => { R.next(); if (!R.s.over && R.s.stage === 'map') R.home(); onward(); };
+// somewhere's last light went out tonight: that gets a moment of its own, once
+const dayOver = () => { const r = R.s.result, gone = r && !r.boss && !r.mourned ? r.lights.filter(([, a, b]) => a && !b).map(([d]) => d) : []; if (gone.length) { clear('done'); return screens.blackout(R, gone, () => { r.mourned = true; dayOver(); }); } R.next(); if (!R.s.over && R.s.stage === 'map') R.home(); onward(); };
 // somebody's been found: they come in and say hello before the next night
 async function backAgain() {
   const s = R.s, k = s.result.joined, first = B.told && !B.met; clear('done'); await tale.play(welcome(k, { mates: R.alive.map(p => p.kind), gone: s.roster.filter(p => p.state === 'dead').sort((a, b) => a.died.night - b.died.night).map(p => ({ kind: p.kind, street: p.died.street })), night: s.night, first }), me());
