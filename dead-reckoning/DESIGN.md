@@ -136,6 +136,8 @@ Six things to manage, plus morale: **food, water, medicine, materials, fuel, amm
 5. **Go in with them.** You play the inside of the building yourself.
 6. Get them home.
 
+**Walking is the dangerous part.** Within about 850 metres of home you can see the crowds and plan round them. Past that nobody knows what's there, and every hundred metres might have something in it. Trips are planned with that in view: the building says how far and how often they'd meet trouble, whoever'd be on their own says what they think of it, and nobody sets off on a walk they'd be too tired to get home from (about five kilometres each way, fresh). Alone, it goes badly more often and hurts more.
+
 Trouble on the way comes as short choices: *"The road's blocked at the junction. Go round, or push through?"* You see the risk before choosing. A long run may mean a night away from home.
 
 ### Inside a building
@@ -162,18 +164,20 @@ Survivors are named individuals with a former job, one main skill, two traits, a
 
 You find people out on runs, and where you find them fits who they were: a nurse near a hospital, a mechanic near a garage. Every new arrival is a pair of hands and another mouth.
 
-Home is a house with the front off. You see everyone from head to foot, doing whatever job they're on: hammering, stirring, pacing the roof, asleep. The sky outside is the time of day, water and meals show as they come and go, and work fills up while you watch. Tap somebody and then a room, or a room and then somebody, or drag them.
+**You say what gets done. They sort out who does it.** Home is a list of jobs, each a picture with the people on it at work, a bar that fills, and when it'll be done. The last thing you ask for goes first. They rest when they're tired and take turns at the window at night. You can ask for somebody by name, but you never have to.
+
+**Nothing stops without saying why.** No materials, dark outside, everybody worn out, the dead at the door: every stopped job gives its reason in words, with a button that does something about it. The same reason is on the map beside the barricade, and along the bottom of the screen.
 
 ### Expanding and reinforcing
 
-- **Claim** a building next to one you hold: clear it, then keep it staffed.
+- **Claim** a building next to one you hold: clear every room, then bar the door. Everything still in it is yours, carried or not.
 - **Reinforce** it: boarded windows, barred doors, a watch post. Taller buildings see further.
-- **Fit it out:** pantry, rain butts, bunk room, sick bay, workshop, watch post, gun room. Each says what it will do for you before you choose. It takes one person about four hours, and the new room appears bit by bit. Your base has a spare room to start with, and every building you take adds another to the house.
+- **Fit it out:** pantry, rain butts, bunk room, sick bay, workshop, watch post, gun room. Each says what it will do for you and what it costs, before you choose. You can choose without the materials: it waits, and says so. They're used up as the work goes. It takes one person about four hours, and the new room appears bit by bit. Your base has a spare room to start with, and every building you take adds another to the house.
 - **Close streets:** when your barricades, buildings and natural barriers form a full loop, everything inside becomes a **safe zone** where the dead no longer wander in.
 
 Closing streets is the signature mechanic, and was the riskiest to get right, because real streets are messy. So the game always knows which few barricades would shut your own street, and shows them as gaps to fill. Build them one at a time, all at once, or put one on any street you like. Rivers, railways and long walls count for free, so a good spot needs far fewer.
 
-Each barricade wears its own progress: a gap, a dial filling up, then planks and a tick. Once you're shut in, you grow by picking a finished one and pushing it further down its street, usually for about three new barricades. The old ones come down and give back their timber.
+Each barricade starts as a chalk outline across the road and fills in with timber from one end. A small sign beside it says where it is in the line, who's on it or why it's stopped. When it's up it gets a tick. Once you're shut in, you grow by picking a finished one and pushing it further down its street, usually for about three new barricades. The old ones come down and give back their timber.
 
 I tried this on 20 real bases across London. A first block takes 2 to 10 barricades, usually 4 to 7, and about 10 to 35 materials.
 
@@ -278,7 +282,7 @@ Each phase ends with something published that you can play on your phone. We don
 - **Bites.** Some people say so. Some don't, and somebody might notice.
 - **Illness** goes round the house unless you shut a door on it.
 - **Hard choices at home:** one dose for two people, a knock at the door, a thief, a row, somebody packing a bag.
-- **A bigger group,** up to 40 with enough buildings. A light in the window brings more people, and more of the dead. From six people up, somebody offers to write a list, and you needn't say who does what.
+- **A bigger group,** up to 40 with enough buildings. A light in the window brings more people, and more of the dead.
 
 **Passes when:** losing someone makes you wince.
 

@@ -114,7 +114,7 @@ export function raid(g) {                                            // some of 
 
 /* Who can see what */
 export function sight(g) {
-  const night = dark(g.t) ? .6 : 1, home = g.people.filter(p => !p.dead && !g.runs.some(r => r.who.includes(p.id))), w = home.some(p => p.task === 'watch') ? 130 : 0;
+  const night = dark(g.t) ? .6 : 1, home = g.people.filter(p => !p.dead && !g.runs.some(r => r.who.includes(p.id))), w = home.some(p => p.task === 'watch' || !dark(g.t) && p.task === 'rest' && !p.shut && !p.sick) ? 130 : 0;
   const o = [[g.base.x, g.base.y, (home.length ? 190 + Math.min(g.base.floors, 14) * 20 + w : 0) * night]]; const l = lookout(g); if (l) o.push([l.x, l.y, l.reach * (.4 + .6 * night)]);
   for (const r of g.runs) if (r.phase === 'walk') { const [x, y] = near(r); o.push([x, y, 160 * night + 20]); } for (const s of solid(g)) o.push([...s.at, 55]); return o;
 }

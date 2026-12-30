@@ -85,7 +85,7 @@ export function makeInside({ $, esc, keep, done, errand }) {
   function actions() {
     const r = D.run(g), out = []; if (z.at < 0) { z.exits.forEach((e, i) => out.push([e.locked ? i ? 'Force the back door' : 'Force the front door' : i ? 'Round the back' : 'Front door', 'in' + i, `<small>${e.locked ? 'Locked. Loud' : i ? 'Slower, quieter' : 'Quick'}</small>`, i > 0])); out.push(['Go home', 'away', '', true]); return out; }
     const q = D.here(z), n = q.reduce((s, a) => s + a.n, 0), e = z.exits.findIndex(x => x.room === z.at), chased = z.dead.some(a => a.up) || z.coming.length; if (n) { out.push([n > 1 ? 'Fight them' : 'Put it down', 'hit', risky(D.odds(g, 'strike'))]); if (r.ammo >= 2) out.push([`Shoot`, 'gun', risky(D.odds(g, 'shoot')) + '<small>Very loud</small>', true]); }
-    const ours = !n && !chased && D.wanted(g) && D.safe(z); if (ours) out.push(['Make it ours', 'mine', '<small>Bar the doors. Every room’s clear</small>']);
+    const ours = !n && !chased && D.wanted(g) && D.safe(z); if (ours) out.push(['Make it ours', 'mine', '<small>Every room’s clear. We keep all that’s in it</small>']);
     if (n === 0 && z.coming.length && z.exits[0].room === z.at) out.push(['Meet them at the door', 'brace', '<small>Better odds than being found</small>']);
     if (!chased && spoils().length) out.push(['Take it all', 'all', '', n > 0 || ours]); else if (!chased && !n && !ours && row.at === z.run + ':' + z.at && row.cells.length) out.push([D.room(g) > 0 ? 'All taken' : 'Bags full', '', '', true]);              // left where it was, so the way out doesn't slide in under a finger
     for (const b of D.beside(z, z.at)) if (!n && b.l.hold <= 0 && z.dead.some(a => a.up && a.room === b.to)) { out.push([`Block the door`, 'wedge' + b.k, '', false]); break; }

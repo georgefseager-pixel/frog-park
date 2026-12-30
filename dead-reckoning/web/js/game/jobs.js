@@ -1,0 +1,103 @@
+// What needs doing, who's doing it, and if nobody is, why not. The player says what gets done. People sort out who between them,
+// rest when they're worn out and go back to it, unless they've been asked for by name. No screen in here.
+import { asleep, clock, dark, days, home, hour, living, MAXBOARDS, member, note, out, sentence, spend } from './sim.js';
+import { all, held, JOB, BOARD, fixes, line, next, pace, price1, quick, street, thrift, unfinished } from './hold.js';
+import { outside } from './dead.js';
+
+export const DAWN = 6.5, DOWN = 20, DUSK = 19, SOUND = 10;          // when the tools come out and go away, when somebody goes up to the window, and how many boards make a decent front door
+export const full = g => g.thick ? MAXBOARDS : SOUND, WORK = { wall: 'Barricades', board: 'Front door', boil: 'Boiling water', watch: 'Night watch', fit: 'Fitting out', rest: 'Rest' };
+const EPS = .25, tools = g => hour(g.t) >= DAWN && hour(g.t) < DOWN, H = t => `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(Math.floor(t) % 60).padStart(2, '0')}`, round = t => H(Math.round(t / 10) * 10), lc = t => t[0].toLowerCase() + t.slice(1);
+
+export function ready(g) {                                          // and saves from before there was a list
+  g.order ||= ['board']; g.skip ||= []; if (g.still && typeof g.still === 'object') g.still = true; delete g.rota;
+  for (const b of all(g)) if (b.work && b.work.cost === undefined) b.work.cost = 0; for (const p of g.people) delete p.set; return g;
+}
+
+/* The list, in the order it'll be done, and what's left of the materials by the time each one gets some */
+export const place = (g, b) => b === g.base ? 'the spare room' : b.title;
+export function jobs(g) {
+  ready(g); const L = [], w = next(g), at = id => { const i = g.order.indexOf(id); return i < 0 ? 99 : i; };
+  if (w) L.push({ id: 'wall', task: 'wall', name: 'Barricades', the: 'the barricades', max: 4, cost: fixes(g), w });
+  for (const b of all(g)) {
+    if (b.work) L.push({ id: 'fit' + b.id, task: 'fit', b, name: JOB[b.work.job][0], the: `the ${JOB[b.work.job][0].toLowerCase()}`, max: 2, cost: b.work.cost * (1 - b.work.made) });
+    if (b.seal !== undefined) L.push({ id: 'shut' + b.id, task: 'fit', b, seal: true, name: b.title, the: b.title, max: 1, cost: BOARD * thrift(g) * (1 - b.seal) });
+  }
+  if (g.boards < full(g) - 2 || g.boards < full(g) - .05 && g.people.some(p => p.task === 'board')) L.push({ id: 'board', task: 'board', name: 'Front door', the: 'the front door', max: 1, cost: (full(g) - g.boards) * 1.5 * thrift(g) });
+  L.sort((a, b) => at(a.id) - at(b.id)); let left = g.stock.materials, before = null;
+  for (const j of L) { if (g.skip.includes(j.id)) { j.hold = true; j.got = 0; continue; } j.got = Math.min(left, j.cost); j.dry = j.cost > .02 && j.got < Math.min(EPS, j.cost); if (j.dry && before && g.stock.materials > EPS) j.after = before; left = Math.max(0, left - j.cost); before = j; }
+  return L;
+}
+export const find = (g, id) => jobs(g).find(j => j.id === id), hands = (g, id) => home(g).filter(p => !p.dead && p.doing === id && !asleep(g, p));
+// The last thing you asked for is what gets the materials first
+export function first(g, id) { ready(g); g.order = [id, ...g.order.filter(o => o !== id)]; g.skip = g.skip.filter(o => o !== id); share(g); }
+export function pause(g, id, on = !g.skip.includes(id)) { ready(g); g.skip = g.skip.filter(o => o !== id); if (on) g.skip.push(id); share(g); }
+
+/* Water on the stove: when it's running low, or when you've said so */
+export const boils = g => !g.skip?.includes('boil') && (g.people.some(p => p.pot > 0) || g.stock.fuel >= 1 && (!!g.boil || days(g, 'water') < 3));
+
+/* Who does what. Worked out every ten minutes, and whenever anything changes */
+export const well = p => !p.dead && !p.shut && !p.sick && !p.wound && p.hp >= 35;
+export const TASKS = ['wall', 'board', 'fit', 'boil', 'watch', 'rest'];
+export function put(g, p, own) { ready(g); if (own) p.own = own; else delete p.own; if (own && own !== 'rest') { delete p.lie; p.worn = false; } share(g); }
+const can = (g, j) => !j.hold && !j.dry && tools(g) && !g.still && !(j.id === 'wall' && g.spook > g.t);
+export function share(g) {
+  const at = home(g), J = jobs(g), h = hour(g.t), night = h >= DUSK || h < 6, on = new Set(), set = (p, task, id = '') => { p.task = task; if (id) p.doing = id; else delete p.doing; on.add(p); };
+  for (const p of at) { p.worn = p.tired >= (p.own && p.own !== 'rest' ? 92 : 80) || !!p.worn && p.tired > 45; if (!well(p) || p.own === 'rest') set(p, p.shut ? 'apart' : 'rest'); }
+  const able = at.filter(p => well(p)), free = () => able.filter(p => !on.has(p));
+  // Somebody at the window, dusk to dawn, and in bed till noon after it
+  if (night) {
+    const n = at.length > 12 ? 2 : at.length > 1 || able[0]?.tired < 40 ? 1 : 0, mine = free().filter(p => p.own === 'watch' && p.tired < 97), tonight = p => p.task === 'watch' && p.tired < 97, v = p => p.tired + (g.t - (p.sat ?? -9999) < 2000 ? 45 : 0) + (p.skill === 'build' ? 12 : 0) + (p.own ? 25 : 0);
+    for (const p of mine) set(p, 'watch', 'watch'); for (const p of free().filter(p => p.tired < 97).sort((a, b) => tonight(b) - tonight(a) || v(a) - v(b))) { if (able.filter(q => on.has(q) && q.task === 'watch').length >= n) break; set(p, 'watch', 'watch'); }
+    for (const p of on) if (p.task === 'watch') p.sat = g.t;
+  } else for (const p of free()) if (p.task === 'watch') { p.lie = g.t - (g.t % 60) + 360; set(p, 'rest'); }
+  for (const p of free()) if (p.lie > g.t || p.worn) set(p, 'rest'); else delete p.lie;
+  const W = [...(boils(g) && h >= 6 && h < 22 ? [{ id: 'boil', task: 'boil', max: 1 }] : []), ...J.filter(j => can(g, j))], n = id => able.filter(p => on.has(p) && p.doing === id).length, take = (p, j) => set(p, j.task, j.id);
+  for (const p of free()) if (p.own) { const lot = W.filter(j => j.task === p.own), j = lot.find(j => j.id === p.doing) || lot.sort((a, b) => n(a.id) - n(b.id))[0]; if (j) take(p, j); }
+  const best = j => free().map(p => [(p.doing === j.id ? 30 : 0) + (p.skill === 'build' ? j.id === 'boil' ? -60 : 60 : 0) - p.tired, p]).sort((a, b) => b[0] - a[0])[0]?.[1];
+  for (const j of W) if (!n(j.id)) { const p = best(j); if (p) take(p, j); }                 // everything gets somebody, if there's somebody
+  for (const j of W) while (n(j.id) < j.max && able.filter(p => on.has(p) && p.doing).length < Math.ceil(able.length / 2)) { const p = best(j); if (!p) break; take(p, j); }
+  for (const p of free()) set(p, 'rest');
+  const was = g.stops || {}; g.stops = {}; for (const j of J) { const s = stopped(g, j, J); g.stops[j.id] = s ? s.why : ''; if (s?.why === 'materials' && was[j.id] === '') { note(g, `No materials left for ${j.the}.`, 'hurt'); g.toast = `${j.name === 'Barricades' ? 'The barricades have' : `${j.the[0].toUpperCase() + j.the.slice(1)} has`} stopped. There’s nothing left to build with.`; } }
+}
+
+/* Why nobody's on it, and what would help. `calm` ones sort themselves out */
+export function stopped(g, j) {
+  if (hands(g, j.id).length) return null; const at = home(g), able = at.filter(well), more = Math.max(1, Math.ceil(j.cost - g.stock.materials)), again = (j.w ? g.walls.some(w => w.made > 0) : j.seal ? j.b.seal > 0 : j.b ? j.b.work.made > 0 : g.boards > 1) ? 'go back to it' : 'start';
+  if (j.hold) return { why: 'hold', text: 'On hold, because you said so.', fix: 'go', act: 'Carry on' };
+  if (j.after) return { why: 'after', text: `The materials are going on ${j.after.the} first.`, fix: 'first', act: 'Do this first', calm: true };
+  if (j.dry) return { why: 'materials', text: `No materials left. It needs ${more} more.`, fix: 'materials', act: 'Find some' };
+  if (!at.length) return { why: 'out', text: `Everybody’s out. They’ll ${again} when they’re back.`, calm: true };
+  if (g.still) return { why: 'quiet', text: 'They’re right outside, and hammering’s loud.', fix: 'outside', act: 'What can we do?' };
+  if (!tools(g)) return { why: 'night', text: `Nobody hammers in the dark. They’ll ${again} at half past six.`, calm: true };
+  if (j.id === 'wall' && g.spook > g.t) return { why: 'spook', text: `They were chased off it. They’ll go back about ${round(g.spook)}.`, calm: true };
+  if (!able.length) return { why: 'hurt', text: at.length > 1 ? 'Nobody in the house is well enough.' : `${at[0].name} isn’t well enough.` };
+  const up = able.filter(p => p.own !== 'rest').map(p => [wakes(g, p), p]).sort((a, b) => a[0] - b[0])[0]; if (!up) return { why: 'told', text: 'You’ve told everybody to rest.', fix: 'who', act: 'Pick somebody' };
+  if (up[0] > g.t) return { why: 'tired', text: `${able.length > 1 ? 'Everybody’s' : `${up[1].name}’s`} worn out. ${up[1].name} can ${again} ${soon(g, up[0])}.`, fix: 'who', act: 'Pick somebody', calm: true };
+  return { why: 'busy', text: 'Everybody who’s up to it is on something else.', fix: 'first', act: 'Do this first' };
+}
+// When they'll be fit for work again
+export function wakes(g, p) { if (p.lie > g.t) return p.lie; if (!p.worn && !asleep(g, p)) return g.t; const h = hour(g.t), t = g.t + (p.tired - 45) / 2 * 60, bed = h >= 22 || h < 6, six = g.t - g.t % 1440 + (h < DAWN ? 0 : 1440) + DAWN * 60; return bed || t > six ? six : hour(t) >= DOWN || hour(t) < DAWN ? six : t; }
+export const soon = (g, t) => Math.floor(t / 1440) > Math.floor(g.t / 1440) && hour(t) <= 7 ? 'in the morning' : hour(t) === DAWN ? 'at half past six' : `about ${round(t)}`;
+
+/* How it's going, in words */
+export const on = w => w.st ? `on ${w.st}` : 'in the alley';
+const are = w => `${sentence(w.map(p => p.name))} ${w.length > 1 ? 'are' : 'is'}`, a = t => `${/^[aeiou]/i.test(t) ? 'an' : 'a'} ${t}`, into = j => j === 'water' ? 'somewhere to catch rain' : a(JOB[j][0].toLowerCase());
+export function done(g, hrs) { if (!(hrs < 1e6)) return ''; if (hrs < .3) return 'Nearly done'; const h = hour(g.t) + hrs; return h <= DOWN + .2 ? `Done about ${round(g.t + hrs * 60)}` : h - DOWN <= DOWN - DAWN ? 'Done tomorrow' : `Done in ${Math.ceil((h - DOWN) / (DOWN - DAWN))} days`; }
+export function going(g, j) {
+  const w = hands(g, j.id), s = stopped(g, j), left = g.stock.materials, lack = !s && j.got < j.cost - .5 ? (n => `It needs ${n} more material${n > 1 ? 's' : ''} to finish.`)(Math.ceil(j.cost - j.got)) : '', run = f => w.reduce((n, p) => n + f(p), 0);
+  if (j.w) { const o = j.w, todo = unfinished(g).length, all_ = g.walls.length, v = run(p => quick(g, p, o)), kind = o.made < 1 ? 'build' : o.hp < 1 || o.want <= o.lvl || !o.want ? 'mend' : 'raise', bit = o.made < 1 ? 1 - o.made : kind === 'mend' ? .3 : 1 - (o.up || 0);
+    return { who: w, stop: s, say: w.length ? `${are(w)} ${{ build: 'building', mend: 'mending', raise: 'making it stronger' }[kind]} ${on(o)}.` : '', bar: kind === 'raise' ? o.up || 0 : o.made < 1 ? o.made : null, more: [todo ? `${all_ - todo} of ${all_} up.` : 'All up.', w.length && done(g, bit / v) && `${todo > 1 ? `This one: ${lc(done(g, bit / v))}` : done(g, bit / v)}.`, lack].filter(Boolean).join(' ') }; }
+  if (j.b) { const m = j.seal ? j.b.seal : j.b.work.made, v = run(p => j.seal ? pace(g, p) * 1.6 : pace(g, p)); return { who: w, stop: s, say: w.length ? j.seal ? `${are(w)} boarding up ${j.b.title}.` : `${are(w)} turning ${place(g, j.b)} into ${into(j.b.work.job)}.` : '', bar: m, more: [w.length && `${done(g, (1 - m) / v)}.`, lack].filter(Boolean).join(' ') }; }
+  const v = run(p => p.skill === 'build' ? 1 : .5); return { who: w, stop: s, say: w.length ? `${are(w)} boarding up the front door.` : '', bar: g.boards / full(g), more: [w.length && `${done(g, (full(g) - g.boards) / v)}.`, lack].filter(Boolean).join(' ') };
+}
+// One person, in a few words
+export function busyat(g, p) {
+  const r = g.runs.find(r => r.who.includes(p.id)); if (r) { const s = r.stops[Math.min(r.leg, r.stops.length - 1)]; return r.lure ? 'Out, drawing them off' : r.camp ? `Out, holed up in ${s.title}` : r.home ? 'On the way home' : r.phase === 'walk' ? `On the way to ${s.title}` : `At ${s.title}`; }
+  if (p.shut) return 'Shut in the box room'; if (p.sick) return 'Ill in bed'; const j = p.doing && p.doing !== 'watch' && p.doing !== 'boil' ? find(g, p.doing) : null;
+  if (p.task === 'watch') return 'On watch'; if (asleep(g, p)) return p.lie > g.t ? 'Asleep. Up all night' : 'Asleep'; if (p.task === 'boil') return 'Boiling water'; if (p.task === 'board') return 'Boarding up the front door'; if (p.task === 'wall' && j) return `Building ${on(j.w)}`; if (p.task === 'fit' && j) return j.seal ? `Boarding up ${j.b.title}` : `Fitting out the ${JOB[j.b.work.job][0].toLowerCase()}`;
+  return p.wound || p.hp < 35 ? 'Resting. Hurt' : p.own === 'rest' ? 'Resting. You said so' : p.worn ? `Resting. Worn out till ${soon(g, wakes(g, p)).replace(/^(in|about) /, '')}` : 'Free';
+}
+export const idle = (g, p) => !out(g, p) && well(p) && p.task === 'rest' && !p.worn && !asleep(g, p) && p.own !== 'rest';
+// How good they'd be at it
+export const suited = (p, task) => task === 'watch' || task === 'boil' || task === 'rest' ? '' : p.skill === 'build' ? 'Twice as quick' : '';
+export const queue = (g, w) => line(g).indexOf(w);
