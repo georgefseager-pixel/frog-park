@@ -173,15 +173,17 @@ In the first three the commander talks and only the right button works, and then
 
 A run is worth 10 for each night held, 1 for each Ant, 3 for each person saved, 40 for the nest and 80 for the Moth. Dying at the nest is worth about 90, dying to the Moth about 260, and killing it about 350. At the end of every run the EXP is added up on its own screen: each line slams in with how many and how much, the bosses biggest, then the total. Then it's yours to spend.
 
-There aren't any levels. Grub used to be given one of these by herself every so often. Now they're for sale, in any order, each can be bought more than once, and every step costs more than the one before. The first step of the first one costs less than anybody's first run is worth. All of it is 7,300 EXP. "Back to the first day" is something she's always been able to do, so it isn't in the shop.
+There aren't any levels. Grub used to be given one of these by herself every so often. Now they're for sale, in any order, each can be bought more than once, and every step costs more than the one before. The first step of the first one costs less than anybody's first run is worth. All of it is 9,520 EXP. "Back to the first day" is something she's always been able to do, so it isn't in the shop.
 
 | | First | Second | Third |
 |---|---|---|---|
 | **Something kept** | 80: start each run by choosing a piece of equipment | 300: choose two | 700: some of them can be out of the nest |
+| **Better ideas** (George's idea) | 120: better plans turn up in the workshop | 400: better still | 900: Nest-made ones too |
 | **Not like that** | 150: take back a turn, once in a run | 500: twice | 1,000: three times |
 | **Somebody you know** | 200: choose somebody who'll be there on the first day | 500: choose two | |
 | **Their hands remember** | 350: everybody starts Steady | 900: everybody starts Seasoned | |
 | **Room for one more** | 500: five on the first day | 1,200: six | |
+| **What you learned** (George's idea) | 200: keep one thing the Lab found out last run | 600: keep two | |
 | **Something familiar** | 400: anybody who's ever got to know you starts at bond level 1 | | |
 
 And **Dress Down** (George's name and idea), which is only for looks, so it's cheap: 30, then 10 more each time, 520 for all eight. Each one gives somebody in the squad their own clothes to fight in, model and pictures both. Grub picks who, never the same person twice, and they're shown off as it happens. They put it on straight away. The shirt at the top of the line-up opens a page with everybody on it, and tapping somebody changes them between uniform and off duty. It's remembered from one run to the next.
@@ -210,7 +212,7 @@ Where everybody is between one siren and the next: the hub. Not one job each, li
 | Medbay | An injury gone | 16 | 2 |
 | Your office | Brings them closer to you | 20 | 1 |
 | Training room | A third of the way to being a fight more experienced | 22 | 2 |
-| Workshop | One step of the equipment you've picked. Anybody can carry on what somebody else started | 26 | 2 |
+| Workshop | One step of the equipment you've picked, from that day's four plans. Anybody can carry on what somebody else started | 26 | 2 |
 | Lab | One step of an experiment. For now that's opening up a kind of Ant you've killed, and everybody does 1 more damage to them for the rest of the run | 24 | 1 |
 
 **Knowing people.** Four levels, at one, two, three and four more goes in the office. Each one has a short scene, and all of them are first drafts for George to change (`src/data/closer.js`):
@@ -230,6 +232,50 @@ They forget you when a run starts again. You don't. Something in Grub's shop ("S
 
 **Decided:** no room for Grub and no radio room for now. The commander you didn't pick isn't in the game.
 
+## Equipment
+
+George wanted it balanced, with rarity, and to feel that you can improve and get to the good stuff. The four tiers, what's in them and all the numbers are mine, for him to change (`src/data/kit.js`).
+
+| Tier | Goes round the workshop | Where from |
+|---|---|---|
+| **Standard** | 2 times | Everyday jobs, and the workshop |
+| **Custom** | 4 times | Harder jobs, and the workshop |
+| **Prototype** | 6 times | The worst jobs, the workshop now and then |
+| **Nest-made** | 8 times | The nest, and the workshop once Grub has shown it how |
+
+**Standard:** Ceramic plates (2 more health); Smart scope (10 more aim); Bigger magazine (2 more shots before reloading); Laser sight (20 more critical chance); Bite sleeves (bites do 1 less damage); Night glasses (sees 3 tiles further); Soft soles (reaction shots at them are half as likely to hit); Flare pistol (can use Flare once in every fight); Frag grenade (can use Frag once in every fight).
+
+**Custom:** Running boots (moves 1 tile further on each action); Hollow points (1 more damage with every shot that hits); Auto-loader (1 more shot, and reloading costs no action); Spare battery (their powers are ready a turn sooner); Field dressing (can use Patch up once in every fight); Bipod (20 more aim, if they haven't moved this turn); Barbed plates (1 more health. Anything that bites them takes 2 damage); Sealed mask (1 more health. Acid, poison and screams do nothing to them); Motion tracker (sees 2 tiles further, and 25 more aim on reaction shots); Stim patches (one more action on the first turn of every fight).
+
+**Prototype:** Powered legs (moves 2 tiles further on each action); Targeting computer (15 more aim and 25 more critical chance); Adrenaline (the first time they would go down in a fight, they stay up with 1 health); Reactive plates (2 more health. The first hit in every fight only does 1 damage); Tungsten rounds (1 more damage. Goes straight through armour and low cover); Optic cloak (can use Slip, or use it 2 turns sooner); Barrier projector (can use Barrier, or use it 2 turns sooner); Trauma kit (can use Patch up twice in every fight); Sentry rig (overwatch takes two shots, not one, with 15 more aim).
+
+**Nest-made:** Shell plates (4 more health, and bites do 1 less damage); Resin rounds (2 more damage with every shot that hits); Silk wraps (moves 2 tiles further, and nothing gets a reaction shot at them); Hawk eye (25 more aim, and sees 3 tiles further); Royal jelly (2 more health, and gets 1 back at the start of every turn); Mantis claw (2 more health. Can use Lunge, or use it every turn); Shed skin (10 more aim. After a kill, nothing can see them until their next turn); Blister rounds (1 more damage. Anything they shoot dead bursts: 3 to every Ant beside it).
+
+There's only ever one of each. Something that gives a power to somebody who has it already makes theirs ready two turns sooner instead.
+
+**The workshop has four plans a day,** different every day, and a new lot as soon as something's finished. Whatever's been started stays until it's done, however long that takes. How good they are goes up a row with every step of Better ideas, and one more once the nest is beaten:
+
+| | Standard | Custom | Prototype | Nest-made |
+|---|---|---|---|---|
+| To begin with | 62% | 33% | 5% |  |
+| One step better | 42% | 44% | 14% |  |
+| Two | 22% | 48% | 30% |  |
+| Three | 8% | 40% | 40% | 12% |
+| Four |  | 28% | 50% | 22% |
+
+**Jobs pay better the worse the street is.** The tier is on the map and on the job's own page before you say yes. It's the best of what you'll be offered; the others are the same or lower.
+
+| How bad the street is | Standard | Custom | Prototype |
+|---|---|---|---|
+| One | 55% | 40% | 5% |
+| Two, or one after the nest | 22% | 62% | 16% |
+| Three, or two after the nest |  | 65% | 35% |
+| Three, after the nest |  | 45% | 55% |
+
+**How it was balanced.** `tools/kit.mjs` plays the same few hundred hard fights with everybody carrying one thing, and says how much trouble it takes away. Standard comes out at about 7%, Custom 10%, Prototype 16% and Nest-made 28%. The test player can't plan, so anything that needs planning (Bipod, Optic cloak, Sentry rig, moving further) is worth more than that to a person. A first run is as hard as it was before up to the nest, and a little kinder after it.
+
+**What the Lab found out can be kept** for the next run, with What you learned: one thing, then two. If there's more than that to choose from, you choose, at the start of the run.
+
 ## A run
 
 This part is built, except for anything marked "later".
@@ -237,12 +283,12 @@ This part is built, except for anything marked "later".
 - **Two phases, nine nights.** Three nights of calls and then the nest, then four harder nights and then the Moth. The House counts down to whichever is next (the second is only "Something big" until you've met it), but the siren still goes whenever it likes. More phases slot in after these: `src/data/phases.js`.
 - **Each night of calls** there are three, in three districts, and you can answer one. The other two districts lose a light. A district has three lights, and at none it goes dark.
 - **A boss has to be beaten.** Lose, or pull out, and the run is over. Every district that has gone dark makes them harder, and beating one gives every district a light back.
-- **Beating the nest** gives you one of three things you can't get anywhere else: Shell plates, Resin rounds, Silk wraps or a Hawk eye.
+- **Beating the nest** gives you one of three things that are Nest-made, the best there is.
 - **Four to start.** Rae, Gregor, Freddie and Willow the first time, then at random from the eight. The rest come in one at a time, by being got to: see **Get to them** below.
 - **Dead is dead** for that run. In the next one, everybody is alive again.
 - **Injuries last, health doesn't.** Everybody starts every fight with all their health. But anybody who goes down and is saved comes back with an injury: cracked ribs, a bad arm, a bad leg or blurred sight. It takes a few nights to heal, or one go in the Medbay.
 - **Experience.** People get steadier, tougher and better shots the more fights they come back from.
-- **Equipment.** 14 things to find, and two slots each. If somebody dies on a job you win, their kit comes home. If you lose, it doesn't.
+- **Equipment.** Two slots each, and 36 things to put in them: see **Equipment** below. If somebody dies on a job you win, their kit comes home. If you lose, it doesn't.
 - **Pulling out.** Get everybody who can walk back to the van and drive away. The job is lost and the people aren't.
 - **No going back,** unless Grub can take back a turn. The game saves after every order, and a death is written down before you see it.
 - **Past runs** are kept: how far you got, and who was lost and where.

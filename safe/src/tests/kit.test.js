@@ -13,7 +13,7 @@ test('there are enough of every tier, with a name, a colour and somewhere to com
   for (const T of [ODDS, PAYS]) for (const [k, row] of T.entries()) { assert.equal(row.reduce((a, b) => a + b, 0), 100); if (k) { const m = r => r.reduce((s, n, i) => s + n * (i + 1), 0); assert.ok(m(row) > m(T[k - 1]), 'later is better'); } }
 });
 test('pulling one out: as likely as it says, never one you have, and the next best if there are none left', () => {
-  const r = dice(4), n = [0, 0, 0, 0]; for (let k = 0; k < 4000; k++) n[KIT[pull(r, ODDS[4].map((w, i) => i ? w : 0), [])].tier - 1]++; assert.equal(n[0], 0); assert.ok(Math.abs(n[1] / 40 - 32) < 4 && Math.abs(n[3] / 40 - 18) < 4, n.join());
+  const r = dice(4), n = [0, 0, 0, 0]; for (let k = 0; k < 4000; k++) n[KIT[pull(r, ODDS[4].map((w, i) => i ? w : 0), [])].tier - 1]++; assert.equal(n[0], 0); for (const k of [1, 2, 3]) assert.ok(Math.abs(n[k] / 40 - ODDS[4][k]) < 4, n.join());
   for (let k = 0; k < 300; k++) { const id = pull(r, [0, 0, 1, 0], ofTier(3)); assert.equal(KIT[id].tier, 2); assert.equal(pull(r, [0, 0, 1, 0], Object.keys(KIT).filter(q => KIT[q].tier < 4)), null, 'not out of the nest'); }
 });
 test('a job says how good what it pays is, and pays it', () => {

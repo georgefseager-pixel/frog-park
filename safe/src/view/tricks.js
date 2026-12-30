@@ -19,11 +19,11 @@ export const TRICKS = {
 
   // it swells up, and there's nothing left. self: it did it on purpose, right next to somebody
   async swell(a, self) {
-    a.state = 'dead'; a.dying = 0; const r = a.rig; if (self) { this.st.speed = 6; await this.cam(a.x, a.z, { slack: 1, dist: Math.min(14, this.st.goal.dist) }); this.snd.growl(a.kind); } else this.hud.stamp(); this.hud.bars(); this.forget(a.id); this.omens(a.id); r.speed = 10; r.set(a.how.up); const b = r.bone.hips, s0 = b.scale.x;
+    a.state = 'dead'; a.dying = 0; const r = a.rig; if (self) { this.st.speed = 6; await this.cam(a.x, a.z, { slack: 1, dist: Math.min(14, this.st.goal.dist) }); this.snd.growl(a.kind); } else { this.hud.stamp(); if (a.kind !== 'blister') this.snd.death(a.kind); } this.hud.bars(); this.forget(a.id); this.omens(a.id); r.speed = 10; if (a.how?.up) r.set(a.how.up); const b = r.bone?.hips || r.tip, s0 = b.scale.x;
     await this.tween(self ? 0.55 : 0.3, k => { b.scale.setScalar(s0 * (1 + k * k * 0.34 + Math.sin(k * 60) * 0.03 * k)); }); b.scale.setScalar(s0 * 1.4);
   },
   async on_burst(e, ev, k) {
-    const a = this.of(e.id), p = [a.x, a.y + 0.55, a.z], on = [a.x, a.y, a.z]; this.snd.play('pop'); if (this.snd.c) this.snd.dip(0.45, 0.25); this.fx.flash(p, 0xc8f04a, 80); this.fx.ring(on, T.burst + 0.35, GREEN, 0.45); this.fx.ring(on, T.burst * 0.7, '#f4ffc8', 0.3); this.goo(p, 46, 1.5, 1.2); this.fx.ichor(p, 2); this.fx.dust(on, 16, ['#9ab04a', '#5a6a3a', '#7a6a86'], 0.2, 0.8); this.st.shake = Math.max(this.st.shake, 0.55); a.gone = true; a.lift = 0;
+    const a = this.of(e.id), p = [a.x, a.y + 0.55 * (a.kind === 'blister' ? 1 : a.how?.tall || 1), a.z], on = [a.x, a.y, a.z]; this.snd.play('pop'); if (this.snd.c) this.snd.dip(0.45, 0.25); this.fx.flash(p, 0xc8f04a, 80); this.fx.ring(on, T.burst + 0.35, GREEN, 0.45); this.fx.ring(on, T.burst * 0.7, '#f4ffc8', 0.3); this.goo(p, 46, 1.5, 1.2); this.fx.ichor(p, 2); this.fx.dust(on, 16, ['#9ab04a', '#5a6a3a', '#7a6a86'], 0.2, 0.8); this.st.shake = Math.max(this.st.shake, 0.55); a.gone = true; a.lift = 0;
     this.blown(ev, k, a.x, a.z, 1.15); this.slowmo(0.2, 0.12); await this.wait(0.16); if (this.filmed) { await this.wait(0.35); await this.cutBack(0); }
   },
 

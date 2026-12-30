@@ -89,7 +89,7 @@ export const ACTS = {
   // ---- what somebody's carrying, doing what it does ----
   worn: {
     async regen(a, e) { a.hp = e.hp; this.fx.mend([a.x, a.y, a.z], '#ffd76a'); this.hud.float(a, '+1', 'good'); this.snd.play('heal', { v: 0.4 }); this.hud.bars(); await this.wait(0.3); },
-    async barbs(a) { this.hud.float(a, 'Barbed', 'good', 0.1); const n = this.nearest(a), p = a.chest(); this.fx.impact(n ? [(p[0] + n.x) / 2, p[1], (p[2] + n.z) / 2] : p, '#eaf4ff', 12); this.snd.play('ping', { v: 0.9 }); await this.wait(0.16); },
+    async barbs(a, e) { this.hud.float(a, 'Barbed', 'good', 0.1); const n = this.of(e.on), p = a.chest(); this.fx.impact(n ? [(p[0] + n.x) / 2, p[1], (p[2] + n.z) / 2] : p, '#eaf4ff', 12); this.snd.play('ping', { v: 0.9 }); await this.wait(0.16); },
     async sealed(a) { this.hud.float(a, 'Mask holds', 'good', 0.1); this.fx.ring([a.x, a.y, a.z], 0.9, '#8fe8ff', 0.5); this.snd.shield(); await this.wait(0.35); },
     // it's killed something, and now it can't be seen
     async shed(a) { a.hid = true; const c = SQUAD[a.kind].color, puff = k => { a.warp = k; for (let n = 0; n < 2; n++) this.fx.sparks.add({ p: [a.x + (Math.random() - 0.5) * 0.6, a.y + Math.random() * 1.5, a.z + (Math.random() - 0.5) * 0.6], v: [0, 0.6, 0], c, s: 0.05, life: 0.5 }); }; this.snd.warp(); this.hud.float(a, 'Out of sight', 'good', 0.1); await this.tween(0.36, puff); this.tween(0.4, k => { a.warp = 1 - k; }); this.hud.bars(); },

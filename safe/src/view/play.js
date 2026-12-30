@@ -214,10 +214,11 @@ export class Play {
   async on_stay(e) { const a = this.of(e.id); a.bleed = 0; await this.wait(0.35); await this.cam(a.x, a.z, { dist: 11 }); this.snd.thud(0.7); await this.wait(0.22); this.snd.thud(0.7); await this.wait(0.45); this.snd.saved(); this.fx.mend([a.x, a.y, a.z], '#ff9cc4'); this.hud.banner(`${SQUAD[a.kind].callsign} won't go`); this.hud.line(this.F.unit(e.id), STAY[a.kind]); this.snd.blip(VOICE[a.kind]); this.hud.sync(); await this.wait(1.5); }
   async on_down(e) { const a = this.of(e.id); a.state = 'down'; this.st.look(a.x, a.z, { dist: 13 }); this.snd.down(); a.rest(); a.rig.speed = 6; this.hud.banner(`${SQUAD[a.kind].callsign} is down`, 'bad', a.kind); await this.wait(this.filmed ? 1.1 : 0.7); this.st.goal.dist = 21; await this.wait(0.3); this.hud.sync(); }
   async on_bleed(e) { const a = this.of(e.id); a.bleed = e.left; await this.cam(a.x, a.z); this.snd.play('hurt', { v: 0.55, rate: 0.8 }); this.hud.float(a, `Bleeding out: ${e.left}`, 'ouch'); await this.wait(0.6); }
-  async on_dead(e) {
+  async on_dead(e, ev = [], k = 0) {
     const a = this.of(e.id); if (e.slain) { a.rest(); a.rig.speed = 7; a.rig.face?.('hurt'); this.snd.toll(); this.hud.banner(`${SQUAD[a.kind].callsign} is dead`, 'dead', a.kind); a.state = 'dead'; this.hud.sync(); await this.wait(0.8); return; }
     if (a.side === 'squad') { a.body = true; a.rest(); this.st.look(a.x, a.z, { dist: 11 }); this.snd.toll(); this.hud.banner(`${SQUAD[a.kind].callsign} is dead`, 'dead', a.kind); await this.wait(1.7); a.state = 'dead'; this.st.goal.dist = 21; this.hud.sync(); return; }
-    if (a.side === 'item') return this.wreck(a); if (a.moth) return this.felled(a); if (a.kind === 'blister') return this.swell(a, e.self); if (a.kind === 'clutch') return this.ruin(a);
+    if (a.side === 'item') return this.wreck(a); if (a.moth) return this.felled(a); if (a.kind === 'blister' || ev.some((q, n) => n > k && q.t === 'burst' && q.id === e.id)) return this.swell(a, e.self);   // (or it was shot with a Blister round)
+    if (a.kind === 'clutch') return this.ruin(a);
     if (a.side === 'civ') { this.fx.blood(a.chest()); a.rig.face?.('hurt'); this.hud.banner('Civilian lost', 'bad'); a.state = 'dead'; a.body = true; a.rest(); this.wait(2.4).then(() => { a.left = true; }); await this.wait(0.6); return; }
     this.omens(a.id); if (!a.rig.limbs) a.lift = 0; const { big } = a, r = a.rig, [px, pz] = a.push || [0, 0], x = a.x, z = a.z, at = h => [a.x, a.y + h, a.z]; a.state = 'dead'; this.hud.stamp(); this.hud.bars(); this.forget(a.id); this.snd.death(a.kind); this.fx.ichor(at(big ? 1.2 : 0.5), big ? 3 : 1.5);
     // knocked over by whatever hit it, and then it comes apart into dust

@@ -134,7 +134,7 @@ export class Fight {
     if (td?.shell) flanked = !this.shelled(t, { x: ax, z: az });
     if (t.mark) hit += add('Marked', T.markAim); if (t.side === 'moth' && this.isLit(t.x, t.z)) hit += add('In the light', T.inLight); if (opt.salvo) hit += add('Salvo', T.salvoAim);
     if (a.dial === t.id) hit += add('Dialled in', T.dialledIn);
-    if (opt.reaction && mod(a, 'watch')) hit += add('Motion tracker', mod(a, 'watch'));
+    if (opt.reaction && mod(a, 'watch')) hit += add('Ready for it', mod(a, 'watch'));
     if (opt.reaction && mod(t, 'light')) { const r = Math.round(hit * 0.5); add('Light feet', r - hit); hit = r; }
     if (opt.reaction && d.passive?.id !== 'steady') { const r = Math.round(hit * T.reaction); add('Reaction', r - hit); hit = r; }
     hit = Math.max(T.minHit, Math.min(T.maxHit, Math.round(hit)));
@@ -189,9 +189,10 @@ export class Fight {
   // everything beside it, whoever's side it's on. Whoever killed it gets the credit for the rest
   burst(m, by) { const hit = this.blast(m.x, m.z, T.burst, true).sort((a, b) => (a.side === 'moth') - (b.side === 'moth')); this.ev.push({ t: 'burst', id: m.id, x: m.x, z: m.z }); for (const o of hit) if (!this.s.over) this.harm(o, this.between(T.burstDmg), o.side === 'moth' ? by : m, { pierce: true }); }
   // Blister rounds: whatever they shoot dead goes off, and only Ants are hurt by it. One going off doesn't set off the next
-  splash(m, by) { const n = mod(by, 'gland'); if (!n || m.kind === 'clutch' || def(m).bursts || def(m).big || this.s.over) return; const hit = this.blast(m.x, m.z, T.burst); this.ev.push({ t: 'burst', id: m.id, x: m.x, z: m.z }); for (const o of hit) if (!this.s.over) this.harm(o, n + this.known(o), by, { pierce: true }); }
+  splash(m, by) { const n = mod(by, 'gland'); if (!n || m.kind === 'clutch' || def(m).bursts || def(m).big || this.s.over) return; const hit = this.blast(m.x, m.z, T.burst); this.ev.splice(this.ev.findLastIndex(e => e.t === 'dead' && e.id === m.id) + 1 || this.ev.length, 0, { t: 'burst', id: m.id, x: m.x, z: m.z });   // straight after it dies, while it's still being watched
+    for (const o of hit) if (!this.s.over) this.harm(o, n + this.known(o), by, { pierce: true }); }
   // Barbed plates: whatever bit them wishes it hadn't
-  barb(t, m) { const n = t.side === 'squad' && t.state === 'ok' && mod(t, 'barbs'); if (!n || m.state !== 'ok' || this.s.over) return; this.ev.push({ t: 'status', id: t.id, what: 'barbs' }); this.harm(m, n, t, { pierce: true }); }
+  barb(t, m) { const n = t.side === 'squad' && t.state === 'ok' && mod(t, 'barbs'); if (!n || m.state !== 'ok' || this.s.over) return; this.ev.push({ t: 'status', id: t.id, what: 'barbs', on: m.id }); this.harm(m, n, t, { pierce: true }); }
   pop(m) { m.hp = 0; m.state = 'dead'; this.ev.push({ t: 'dead', id: m.id, self: true }); this.look(); this.ev.push({ t: 'vis', vis: [...this.s.vis] }); this.burst(m); this.check(); }
   // knocked off their feet and away from it, for as far as there's room
   shove(a, t, n) {

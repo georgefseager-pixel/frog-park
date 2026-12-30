@@ -55,7 +55,7 @@ export function act(F, u) {
 export function finishFight(F, max = 45) { while (!F.s.over && F.s.turn < max) { playTurn(F); F.endTurn(); } return F; }
 export function playFight(level, seed, who) { return finishFight(Fight.begin(level, seed, who)); }
 // The best things in the building on whoever's going, one each before anybody gets two. Everything else goes to whoever's staying
-const LIKES = 'flares wall cell soles keen drum glass scope plates sleeve spare dressing stim mask barbs hollow shot boots motion bipod wraps loader gland trauma react brain sentry camo legs core jelly claw skin resin lens shell'.split(' ');
+const LIKES = 'wraps legs boots cell stim flares camo wall sentry soles drum spare keen motion claw bipod glass sleeve loader scope plates hollow barbs dressing mask gland shot brain core skin resin trauma react jelly lens shell'.split(' ');   // by what each does for this player (tools/kit.mjs), which isn't always what it would do for you
 export function outfit(R) {
   const s = R.s, on = s.going.map(k => R.who(k)), off = R.alive.filter(p => !s.going.includes(p.kind)); for (const p of R.alive) while (p.kit.length) R.equip(p.kind, 0, null);
   const l = [...s.stash].sort((a, b) => LIKES.indexOf(b) - LIKES.indexOf(a)); for (const who of [on, off]) for (let k = 0; k < T.carry; k++) for (const p of who) if (l.length) R.equip(p.kind, k, l.shift());
