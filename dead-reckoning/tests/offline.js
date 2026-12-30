@@ -10,6 +10,6 @@ const { chromium, devices } = require('playwright'), U = process.argv[2], shot =
   await cx.setOffline(true); await pg.reload(); await up(); await pg.waitForTimeout(1000);
   ok('the map still draws', await pg.evaluate("DR.M.map.queryRenderedFeatures({layers:['buildings']}).length") > 50); ok('no false alarm', !(await pg.isVisible('#fail')));
   await pg.click('#open-find'); await pg.fill('#q', 'guys hospital'); await pg.waitForSelector('#results button'); ok('search works', /Guy/.test(await pg.innerText('#results button')));
-  await pg.click('#results button'); await pg.waitForSelector('#card:not([hidden])'); await pg.waitForTimeout(1200); ok('buildings open', /Hospital/.test(await pg.innerText('#card h2'))); if (shot) await pg.screenshot({ path: shot + '2.png' });
+  await pg.click('#results button'); await pg.waitForSelector('#card:not([hidden])'); await pg.waitForTimeout(1200); ok('buildings open', /Hospital/.test(await pg.textContent('#card h2'))); if (shot) await pg.screenshot({ path: shot + '2.png' });
   await b.close();
 })().catch(e => { console.log('FAIL', e.message.slice(0, 300)); process.exit(1); });
