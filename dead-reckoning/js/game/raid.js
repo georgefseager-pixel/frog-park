@@ -5,6 +5,7 @@ import { has, stranger } from './people.js';
 import { GOODS, KIT } from './stock.js';
 import { box, layout } from '../plan.js';
 import { canClaim } from './hold.js';
+import { beds, bond, freshId, ready, together } from './lives.js';
 
 export const LOUD = 6, TURN = 3;                                     // how much noise brings the street in, and minutes a turn
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sum = b => GOODS.reduce((s, k) => s + (b[k] || 0), 0);
@@ -64,7 +65,7 @@ export function start(g, r, plan) {
   // People. Somebody you're looking for, or somebody who's just in there
   const er = g.errand; if (er?.id === s.id && er.state === 'go' && !z.errand) { const i = deep[0]; z.errand = true; z.dead = z.dead.filter(q => q.room !== i); if (er.fate === 'alive') put(i, { who: er.person }); else if (er.fate === 'gone') put(i, { letter: true }); else z.dead.push({ id: z.next++, room: i, n: 1, up: false, hear: true, kin: true }); }
   else if (known) return z;
-  else if (!pl.been && !z.first && many >= 3 && living(g).length < 7 && !s.held && R(g) < (living(g).length <= 2 ? .3 : g.raids > 5 && !g.met ? .4 : .08)) { g.met = (g.met || 0) + 1; const i = deep[0]; z.dead = z.dead.filter(q => q.room !== i); put(i, { who: stranger(() => R(g), g.people, 1 + Math.max(...g.people.map(p => p.id))) }); }
+  else if (!pl.been && !z.first && many >= 3 && living(g).length < beds(g) + 2 && !s.held && R(g) < (living(g).length <= 2 ? .3 : g.raids > 5 && !g.met ? .4 : .08)) { g.met = (g.met || 0) + 1; const i = deep[0]; z.dead = z.dead.filter(q => q.room !== i); put(i, { who: stranger(() => R(g), [...g.people, ...(g.left || [])], freshId(g)) }); }
   else if (!g.kit.dog && !z.first && R(g) < .025) put(deep[0], { dog: true });
   return z;
 }
@@ -75,12 +76,12 @@ export const run = g => g.runs.find(r => r.id === g.raid?.run), crew = g => run(
 export const beside = (z, i) => z.links.map((l, k) => ({ l, k, to: l.a === i ? l.b : l.b === i ? l.a : -1 })).filter(q => q.to >= 0);
 export const here = z => z.dead.filter(q => q.room === z.at), seenItems = (g, i) => { const keen = crew(g).some(p => p.skill === 'scavenge'); return g.raid.rooms[i].items.filter(t => !t.tucked || keen); };
 export const room = g => { const r = run(g); return r.cap - sum(r.bag); }, heard = (z, i) => !z.rooms[i].seen && z.dead.some(q => q.room === i && (q.up || q.hear));
-const nerves = w => w.reduce((m, p) => m * (has(p, 'steady') ? .87 : 1) * (has(p, 'clumsy') ? 1.17 : 1) * (p.tired > 70 ? 1.12 : 1) * (p.hp < 40 ? 1.12 : 1), 1), hush = w => w.some(p => has(p, 'clumsy')) ? 1.5 : w.some(p => has(p, 'quick') || has(p, 'steady')) ? .8 : 1;
+const nerves = w => w.reduce((m, p) => m * (has(p, 'steady') ? .87 : 1) * (has(p, 'clumsy') ? 1.17 : 1) * (p.tired > 70 ? 1.12 : 1) * (p.hp < 40 ? 1.12 : 1) * (p.mood < 25 ? 1.08 : p.mood > 72 ? .95 : 1), 1), hush = w => w.some(p => has(p, 'clumsy')) ? 1.5 : w.some(p => has(p, 'quick') || has(p, 'steady')) ? .8 : 1;
 const power = (g, w) => w.reduce((s, p) => s + (p.skill === 'fight' ? 1.8 : 1) * (p.hp < 45 ? .75 : 1), 0) + (run(g).kit.crowbar ? .6 : 0) + (g.kit.dog && run(g).dog ? .4 : 0);
 const hard = g => .82 + .18 * worse(g);
 export function odds(g, how) {                                       // the chance somebody's hurt
   const z = g.raid, w = crew(g), q = here(z), n = q.reduce((s, a) => s + a.n, 0), up = q.some(a => a.up); if (how === 'window') return clamp(.1 * nerves(w), .03, .4); if (!n) return 0;
-  const base = Math.pow(n, .85) * 2 / Math.max(.8, power(g, w)) * nerves(w) * hard(g); return clamp({ strike: up ? z.braced ? .085 : .15 : .055, shoot: .05, go: up ? .07 : 0, stay: up ? .15 : 0 }[how] * base, 0, .8);
+  const base = Math.pow(n, .85) * 2 / Math.max(.8, power(g, w)) * nerves(w) * together(g, w) * hard(g); return clamp({ strike: up ? z.braced ? .085 : .15 : .055, shoot: .05, go: up ? .07 : 0, stay: up ? .15 : 0 }[how] * base, 0, .8);
 }
 export const forcing = g => crew(g).some(p => p.skill === 'build') || run(g).kit.crowbar ? 1.1 : 2.3;
 
@@ -142,7 +143,7 @@ export function brace(g) { const z = g.raid, ev = []; z.braced = true; say(ev, '
 export function join(g, id, yes) {                                   // somebody in here with you
   const z = g.raid, q = z.rooms[z.at], t = q.items.find(a => a.id === id), r = run(g), ev = []; if (!t) return ev; q.items = q.items.filter(a => a !== t);
   if (t.dog) { if (yes) { g.kit.dog = 1; r.dog = true; note(g, `A dog, from ${z.title}. It didn’t need asking.`, 'joined'); } return pass(g, ev, .1); }
-  if (yes) { t.who.from = Math.floor(g.t); g.people.push(t.who); r.who.push(t.who.id); r.new = t.who.id; t.who.task = 'rest'; tidy(g, r); note(g, `${t.who.name} came home with them from ${z.title}.`, 'joined'); ev.push({ e: 'joined', who: t.who.id }); } else note(g, `They left ${t.who.name} in ${z.title}.`, 'left'); return pass(g, ev, .3);
+  if (yes) { t.who.from = Math.floor(g.t); g.people.push(t.who); ready(g); for (const id of r.who) bond(g, t.who, member(g, id), 16); r.who.push(t.who.id); r.new = t.who.id; t.who.task = 'rest'; tidy(g, r); note(g, `${t.who.name} came home with them from ${z.title}.`, 'joined'); ev.push({ e: 'joined', who: t.who.id }); } else note(g, `They left ${t.who.name} in ${z.title}.`, 'left'); return pass(g, ev, .3);
 }
 export function letter(g, id) { const q = g.raid.rooms[g.raid.at]; q.items = q.items.filter(a => a.id !== id); }
 export function mercy(g, how) { const z = g.raid, q = here(z).find(a => a.kin), ev = []; if (!q) return ev; if (how === 'leave') { q.kin = false; q.hear = true; return ev; } z.dead = z.dead.filter(a => a !== q); ev.push({ e: 'fell', id: q.id, n: 1, left: 0 }); return pass(g, ev, .5, { calm: true }); }
