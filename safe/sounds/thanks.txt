@@ -1,3 +1,12 @@
+When somebody in the squad dies, that's a real person you hear. All of them gave their recordings away (CC0). Thank you.
+
+  Sky Rae, https://www.skyraevoicing.com/ (Dying Voices - Female - RPG, shared by Galacti-Chron and the makers of Star Shift)
+  Cici Fyre, https://cicifyre.itch.io/ (Female RPG Voice Starter Pack)
+  HaelDB, and three others at the same microphone (Male Grunt/Yelling sounds)
+  All from https://opengameart.org/
+
+What the squad say after a critical hit is not real people. Those voices were made by a computer, with OpenAI's gpt-audio.
+
 The instruments in the music were recorded, note by note, by the people below, who gave them away. Thank you.
 
 MuseScore General (MIT, parts public domain or CC0)
