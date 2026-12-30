@@ -90,7 +90,6 @@ export function live(g, h) {
   for (const p of L) { const want = clamp(54 + feeling(g, p).reduce((s, [n]) => s + n, 0), 3); p.mood = Math.round(clamp(p.mood + clamp((want - p.mood) * .05, -2.5, 2.5)) * 10) / 10; if (p.grief && g.t > p.grief.until) delete p.grief; if (p.shut?.until && g.t >= p.shut.until && !p.bite?.known && !p.sick) { letOut(p); if (p.from && g.t - p.from < 3 * DAY) note(g, `${p.name} was let out, and had a cup of tea with everybody else.`); } }
   if (h === 3) { for (const p of at) if (p.task === 'watch') p.did.nights++; for (const [a, b] of pairs(at)) if (tie(g, a, b) < 34) bond(g, a, b, .6); }
   illness(g, h, at);
-  if (g.rota && (h === 6 || h === 12 || h === 18 || h === 21)) rota(g);
   if (g.light && dark(g.t) && at.length && R(g) < .05) stir(g, g.base.x, g.base.y, .1);
   if (!quiet(g) || !up.length) return;
   if (h >= 19 && h <= 21 && g.wakes?.length) { const id = g.wakes.shift(), p = member(g, id); if (p) post(g, { kind: 'wake', id, to: closest(g, p, up).id }); return; }
@@ -104,13 +103,6 @@ function illness(g, h, at) {
   const over = Math.max(0, living(g).length - beds(g)); if (day(g.t) >= 4 && !ill.length && at.length > 1 && !g.ask && R(g) < .035 + (g.rain ? .02 : 0) + Math.min(.15, over * .03)) { const p = [...at].sort((a, b) => a.hp - b.hp)[0]; fall(g, p); start(g, 'sick', { id: p.id }); }
 }
 const fall = (g, p) => { p.sick = Math.round(g.t + H * (34 + R(g) * 34)); if (p.task !== 'apart') p.task = 'rest'; };
-
-/* With enough people, somebody writes a list, and you needn't say who does what */
-export function rota(g) {
-  const h = hour(g.t), at = home(g).filter(p => !p.dead && !p.shut && !(p.set > g.t - 10 * H)), able = at.filter(p => p.hp >= 40 && !p.wound && !p.sick), rest = () => able.filter(p => p.task === 'rest').sort((a, b) => a.tired - b.tired), put = (n, task, skill, tired = 65) => { for (let i = home(g).filter(p => p.task === task).length; i < n; i++) { const p = rest().filter(p => p.tired < tired).sort((a, b) => (b.skill === skill) - (a.skill === skill))[0]; if (!p) return; p.task = task; } };
-  if (h >= 17.5 || h < 5) { for (const p of able) if (p.task !== 'watch') p.task = 'rest'; return put(living(g).length > 12 ? 2 : 1, 'watch', '', 99); }
-  for (const p of able) if (p.tired > 72 || p.task === 'watch') p.task = 'rest'; const n = Math.max(1, Math.floor(at.length / 4)); if (g.walls.some(w => w.made < 1 || w.hp < 60) && g.stock.materials >= 2) put(n, 'wall', 'build'); if (all(g).some(b => b.work)) put(1, 'fit', 'build'); if (g.boards < 12 && g.stock.materials >= 4) put(1, 'board', 'build'); if (days(g, 'water') < 3 && g.stock.fuel >= 1) put(1, 'boil');
-}
 
 /* Once a day or so, something happens between people who can't get away from each other */
 function stirring(g, h, at, up) {
@@ -243,7 +235,6 @@ export function murmurs(g, up) {
   const out_ = [], L = living(g), h = hour(g.t);
   const bit = up.find(p => p.bite && !p.bite.known && g.t - p.bite.t > 3 * H && !p.shut), q = bit && closest(g, bit, up); if (q) out_.push({ key: 'sleeve' + bit.id, p: q, now: true, kind: 'sleeve', id: bit.id, act: `Ask ${bit.name}`, text: `${bit.name}’s got one sleeve rolled down, and won’t say why. I don’t like it.` });
   const sad = up.filter(p => p.mood < 30 && free(g, p)).sort((a, b) => a.mood - b.mood)[0], f = sad && closest(g, sad, up); if (f && h >= 9) out_.push({ key: 'low', p: f, kind: 'sit', id: sad.id, act: `Sit with ${sad.name}`, text: S({ r: g.seed + day(g.t) }, sad.grief ? [`${sad.name} keeps laying a place for ${sad.grief.name}. Somebody should sit down with them.`, `I heard ${sad.name} talking to ${sad.grief.name}. Out loud. I’ll go and sit in there.`] : [`${sad.name}’s not said a word all day. I could go and sit with them.`, `Has anyone actually talked to ${sad.name} lately? I’ll go.`]) });
-  if (L.length >= 6 && g.rota === undefined) out_.push({ key: 'rota', p: up.find(p => p.skill === 'build') || up[0], kind: 'rota', act: 'Write one, then', text: `There’s enough of us now that somebody ought to write a list. Who’s on watch, who’s on the door. I’ll do it, if you like, and you can stop asking.` });
   if (day(g.t) >= 3 && !g.light && L.length < beds(g) && L.length < 12 && h >= 16) out_.push({ key: 'light', p: up.find(p => p.skill === 'heal') || up[0], kind: 'light', act: 'Put one up', text: S({ r: g.seed }, ['We’ve got beds going spare. If we put a light in the window, somebody might see it. Not only somebodies, I know.', 'There’s people out there with nowhere to go. A light in the window, that’s all it’d take. It’d bring the others as well, a bit.']) });
   return out_;
 }
