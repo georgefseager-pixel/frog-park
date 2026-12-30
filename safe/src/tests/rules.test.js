@@ -59,9 +59,9 @@ test('overwatch shoots once at whatever moves, and Bolt cannot be shot at', () =
   const G = fight(flat(), [['duster', 2, 6]]); G.moths[0].ow = true; const ev = G.power(G.squad[0], 'bolt', [3, 9]); assert.ok(!ev.some(e => e.t === 'react')); assert.equal(G.squad[0].ap, 2);
 });
 test('down, bleeding, steadied, patched up, and dead', () => {
-  const F = fight(flat(), [['grub', 12, 1]]), [rae, frog, , willow] = F.squad; F.harm(rae, 99); assert.equal(rae.state, 'down'); assert.equal(rae.bleed, 3);
+  const F = fight(flat(), [['grub', 12, 1]]), [rae, frog, , willow] = F.squad; F.harm(rae, 99); assert.equal(rae.state, 'down'); assert.equal(rae.bleed, T.bleedTurns);
   frog.x = 3; frog.z = 12; F.steady(frog, rae); assert.ok(rae.steady); willow.x = 3; willow.z = 11; F.power(willow, 'patch', rae); assert.equal(rae.state, 'ok'); assert.equal(rae.hp, 3);
-  F.harm(frog, 99); for (let n = 0; n < 3; n++) { F.s.side = 'squad'; F.endTurn(); } assert.equal(frog.state, 'dead');
+  F.harm(frog, 99); for (let n = 0; n < T.bleedTurns; n++) { assert.equal(frog.state, 'down'); F.s.side = 'squad'; F.endTurn(); } assert.equal(frog.state, 'dead');
 });
 test('thump and frag break low cover, a barrier makes high cover and then goes', () => {
   const F = fight(flat({ props: [box(3, 11, 0.7, true)] }), [['grub', 2, 10], ['atlas', 12, 0]]), [rae, , greg] = F.squad; F.power(rae, 'thump'); assert.equal(F.field.standAt(3, 11), 0); assert.ok(F.s.f.gone.includes(0));

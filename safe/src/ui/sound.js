@@ -1,6 +1,6 @@
 // Everything you hear. The music and the effects are made by tools/sound/ and live in sounds/, and data/sounds.js says what's where.
 // People talking is mostly made here, out of plain tones. What they say after a critical hit, and when they die, are recordings: tools/sound/people.py and data/voices.js.
-import { LEAD, CLICK, MUSIC, ALONE, FX } from '../data/sounds.js'; import { CRIT, DIE, BLED } from '../data/voices.js'; import { SQUAD } from '../data/units.js';
+import { LEAD, CLICK, MUSIC, ALONE, FX } from '../data/sounds.js'; import { CRIT, DIE } from '../data/voices.js'; import { SQUAD } from '../data/units.js';
 
 const RATE = 32000, files = {};   // enough for a phone, and a third less memory than keeping it all at 48000
 const get = n => files[n] ??= fetch(`sounds/${n}.mp3?b=${window.BUILD || 0}`).then(r => { if (!r.ok) throw r; return r.arrayBuffer(); }).catch(e => { delete files[n]; throw e; });
@@ -87,6 +87,7 @@ export class Sound {
   shot(k, n = 0, there) { if (!FX[k]) k = 'dust'; this.play(k, { v: there ? 0.55 : 1, dull: there ? 3000 : 0, rate: n && n % 2 ? 0.97 : 1, vary: 0.03 }); if (this.c && !there) this.dip(k === 'shotgun' || k === 'rifle' ? 0.4 : 0.6, 0.15); }
   thud(k = 1) { this.play('thud', { v: 0.4 + 0.6 * k }); }
   drop(big) { this.play(big ? 'fellbig' : 'fell'); }
+  found() { this.play('saved', { rate: 0.75, v: 0.8 }); }
   chip() { this.play('chip', { pan: pick(-0.4, 0.4) }); if (Math.random() < 0.35) this.play('ping', { at: 0.01, pan: pick(-0.6, 0.6) }); }   // a wall. Now and then one sings off it
   step(k) { if (k === 'atlas' || k === 'stag' || k === 'dread') this.play('stomp', { v: k === 'stag' ? 0.65 : 0.8, rate: k === 'stag' ? 1.15 : 1 }); else if (SQUAD[k]) this.play('step', { rate: k === 'shark' ? 0.86 : 1, v: k === 'shark' ? 1.3 : 1, pan: pick(-0.12, 0.12) }); else this.play('skit', { rate: { grub: 1.25, bombardier: 0.8, weaver: 0.9, cicada: 0.85 }[k] || 1, pan: pick(-0.25, 0.25) }); }
   skid(k, v = 5) { this.play('skid', { v: Math.min(1.2, 0.45 + v * 0.09) * (k === 'shark' || k === 'lizard' ? 1.15 : 1), rate: k === 'shark' || k === 'lizard' ? 0.86 : 1, vary: 0.08 }); }
@@ -104,9 +105,9 @@ export class Sound {
   win() { this.sting('win'); } lose() { this.sting('lose'); }
 
   // ---- voices ----
-  // the recordings, all as if over a radio. say: how long it'll take, or 0 if there isn't one (or nobody wants them) and it'll have to be tones. lost: somebody's died. How long until it cuts out. bled: they'd been lying there
+  // the recordings, all as if over a radio. say: how long it'll take, or 0 if there isn't one (or nobody wants them) and it'll have to be tones. lost: somebody's gone down, or been killed where they stood. How long until it cuts out
   say(kind, words) { const at = CRIT[kind]?.[words]; return at && this.radio(at) ? at[1] : 0; }
-  lost(kind, bled) { const all = (bled ? BLED : DIE)[kind]; if (!all) return 0; const key = 'lost ' + kind + !!bled; let k = Math.floor(Math.random() * all.length); if (all.length > 1 && k === this.last[key]) k = (k + 1) % all.length; if (!this.radio(all[k], bled ? 1 : 1.1)) return 0; this.last[key] = k; return all[k][2]; }
+  lost(kind) { const all = DIE[kind]; if (!all) return 0; const key = 'lost ' + kind; let k = Math.floor(Math.random() * all.length); if (all.length > 1 && k === this.last[key]) k = (k + 1) % all.length; if (!this.radio(all[k], 1.1)) return 0; this.last[key] = k; return all[k][2]; }
   radio([from, secs], v = 1.15) {
     const c = this.c, b = this.pcm.voices; if (!c || c.state !== 'running' || !this.on || !this.voices || !b || document.hidden) return false; this.cut();
     const s = c.createBufferSource(), g = this.g(v), e = this.ear = c.createAnalyser(); e.fftSize = 2048; s.buffer = b; s.connect(g); s.connect(e); s.start(c.currentTime, from + (this.slip?.voices || 0), secs); s.onended = () => { g.disconnect(); if (this.air?.s === s) this.air = this.ear = null; }; this.air = { s, g }; this.dip(0.5, secs); return true;

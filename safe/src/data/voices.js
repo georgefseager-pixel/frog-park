@@ -1,4 +1,4 @@
-// Written by tools/sound/people.py: who says what, all in sounds/voices.mp3 after a click. [where it starts, how long], and for DIE and BLED when it's cut off.
+// Written by tools/sound/people.py: who says what, all in sounds/voices.mp3 after a click. [where it starts, how long], and for DIE when it's cut off.
 export const CRIT = {
   rabbit: {"Stay down!": [0.4005, 1.27], "Is that it?": [1.7505, 0.829], "Next!": [2.6593, 0.826], "Did you SEE that?": [3.5658, 1.134], "Too easy!": [4.7799, 1.075], "Pathetic!": [5.935, 1.12], "Who else wants some?": [7.1347, 1.352]},
   frog: {"Right between the eyes.": [8.5666, 1.717], "One does try.": [10.364, 1.167], "Oh, beautiful shot!": [11.6114, 1.625], "You're welcome!": [13.3168, 0.883]},
@@ -18,14 +18,4 @@ export const DIE = {
   ghost: [[69.4045, 1.48, 0.53], [70.9645, 1.45, 0.5]],
   shark: [[72.4945, 1.93, 0.98], [74.5045, 1.63, 0.68]],
   lizard: [[76.2145, 1.7, 0.75], [77.9945, 1.55, 0.6]],
-};
-export const BLED = {
-  rabbit: [[79.6245, 1.88, 1.08]],
-  wasp: [[81.5845, 1.25, 0.45]],
-  alien: [[82.9145, 1.23, 0.43]],
-  doctor: [[84.2245, 1.33, 0.53]],
-  frog: [[85.6345, 1.53, 0.73]],
-  ghost: [[87.2445, 1.53, 0.73]],
-  shark: [[88.8545, 1.83, 1.03]],
-  lizard: [[90.7645, 1.48, 0.68]],
 };

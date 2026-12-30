@@ -41,9 +41,9 @@ export const CALLS = {
   },
   call3: {
     name: 'The third call', won: 'Everybody out', who: ['lizard', 'doctor', 'frog', 'rabbit'],
-    level: () => bare(road(21, 'clutch', 'lanes'), { id: 'call3', mission: 'rescue', terms: { need: 1, count: 1, every: 0 }, start: [[9, 23], [8, 23], [10, 22], [9, 19]], pods: [{ at: [[[7, 14], [11, 14]]], who: ['grub', 'grub'] }], setup: F => { const r = F.squad.find(u => u.kind === 'rabbit'); Object.assign(r, { state: 'down', hp: 0, ap: 0, bleed: 3 }); F.add({ side: 'civ', kind: 'civ', x: 14, z: 16, hp: 2, max: 2, look: 1 }); } }),
+    level: () => bare(road(21, 'clutch', 'lanes'), { id: 'call3', mission: 'rescue', terms: { need: 1, count: 1, every: 0 }, start: [[9, 23], [8, 23], [10, 22], [9, 19]], pods: [{ at: [[[7, 14], [11, 14]]], who: ['grub', 'grub'] }], setup: F => { const r = F.squad.find(u => u.kind === 'rabbit'); Object.assign(r, { state: 'down', hp: 0, ap: 0, bleed: 4 }); F.add({ side: 'civ', kind: 'civ', x: 14, z: 16, hp: 2, max: 2, look: 1 }); } }),
     steps: [
-      { by: 'doctor', text: "Rae's down! I can reach her from here.", who: 'doctor', do: 'patch', on: 'rabbit', how: "Tap Patch up. Somebody who's down has 3 turns before it's too late." },
+      { by: 'doctor', text: "Rae's down! I can reach her from here.", who: 'doctor', do: 'patch', on: 'rabbit', how: "Tap Patch up. Somebody who's down has 4 turns before it's too late." },
       { by: 'you', text: 'Gregor, stand with her.', who: 'lizard', do: 'move', at: [[9, 20], [8, 20], [10, 20]], how: 'Get him right beside Rae.' },
       { by: 'lizard', text: 'Um. Behind me, please.', who: 'lizard', do: 'curl', how: "Tap Curl up. It shields him, and anybody right beside him." },
       { by: 'you', text: "Freddie. She could do with a hand.", who: 'frog', do: 'after', on: 'rabbit', how: 'Tap After you, and choose Rae. It gives her an action.' },

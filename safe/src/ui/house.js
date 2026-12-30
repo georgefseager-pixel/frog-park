@@ -12,7 +12,7 @@ const leaning = (src, [x, y]) => `<i class="slant"></i><div class="lead in"><img
 
 export class Base {
   // o: stage, screens, snd, R, me ('george' or 'rosie'), save(), go('map' | 'title' | 'people'), scene(kind, level): plays it and comes back, with 'friend' or 'more' if it's the fourth. fresh(kind, level): is there anything to play, or have they seen it?
-  constructor(o) { Object.assign(this, o); this.house = new House(o.stage, o.me === 'george' ? '#a9e8ae' : '#ffb7cb'); this.house.noise = n => this.noise(n); this.on = false; this.fast = false; this.pops = []; this.queue = []; this.told = +(localStorage.getItem('safe/house') || 0); for (const p of o.R.alive) if (p.bond?.lv > 1 && !p.bond.due) p.bond.due = [2, 3].filter(n => n <= p.bond.lv);   /* a run from before those talks were written */ this.fill(); this.show(); }
+  constructor(o) { Object.assign(this, o); this.house = new House(o.stage, o.me === 'george' ? '#a9e8ae' : '#ffb7cb'); this.house.noise = n => this.noise(n); this.on = false; this.fast = false; this.pops = []; this.queue = []; this.done = []; this.told = +(localStorage.getItem('safe/house') || 0); for (const p of o.R.alive) if (p.bond?.lv > 1 && !p.bond.due) p.bond.due = [2, 3].filter(n => n <= p.bond.lv);   /* a run from before those talks were written */ this.fill(); this.show(); }
   get h() { return this.R.s.house; }
   fill() { const slot = {}; for (const p of this.R.alive) { const r = this.h.at[p.kind]?.room || 'rest'; slot[r] ??= 0; this.house.add(p.kind).enter(r, Array.isArray(SETS[r].spots) ? slot[r]++ : 0); } }
   noise(n) { if (!this.on && n !== 'land') return; const S = { hammer: ['tink', 0.28], punch: ['thump', 0.22], solder: ['zap', 0.05], land: ['land', 0.4] }[n]; if (S) this.snd.play(S[0], { v: S[1], vary: 0.14 }); }
@@ -42,7 +42,7 @@ export class Base {
     e.className = 'lead'; if (i.getAttribute('src') !== src) i.src = src; i.style.setProperty('--x', x / 100); i.style.setProperty('--y', y / 100); i.decode().catch(() => {}).then(() => { if (this.leading !== key) return; void i.offsetWidth; e.className = 'lead in'; });
   }
   // a slash across the middle, the same one as a new turn in a fight
-  slash(text, cls = '', color = '', stay, id, more) { const words = text.replace(/<[^>]*>/g, ''), b = el('div', `banner shown ${cls}`, `<i></i><span>${text}</span>`); this.slashed?.remove(); const box = this.slashed = el('div', 'hs-slash'); box.append(b); if (id) box.insertAdjacentHTML('beforeend', thing(id)); if (more) box.insertAdjacentHTML('beforeend', `<p>${more}</p>`); b.style.setProperty('--n', Math.max(words.length, 7)); if (color) b.style.setProperty('--c', color); this.el.append(box); this.snd.swipe(); if (!stay) setTimeout(() => box.remove(), cls === 'good' ? 2600 : 1250); }
+  slash(text, cls = '', color = '', stay, more) { const words = text.replace(/<[^>]*>/g, ''), b = el('div', `banner shown ${cls}`, `<i></i><span>${text}</span>`); this.slashed?.remove(); const box = this.slashed = el('div', 'hs-slash'); box.append(b); if (more) box.insertAdjacentHTML('beforeend', `<p>${more}</p>`); b.style.setProperty('--n', Math.max(words.length, 7)); if (color) b.style.setProperty('--c', color); this.el.append(box); this.snd.swipe(); if (!stay) setTimeout(() => box.remove(), cls === 'good' ? 2600 : 1250); }
   learn(n) { if (this.told === n) { this.told++; localStorage.setItem('safe/house', this.told); } }
   draw() {
     const R = this.R, h = this.h, q = c => this.el.querySelector(c), play = q('.hs-play'), sh = h.build && H.builds(R).find(b => b.id === h.build), st = h.study && H.studies(R).find(e => e.id === h.study); play.innerHTML = `${icon(this.on ? 'pause' : 'play')}<span>${this.on ? 'Stop' : 'Start'}</span>`; play.classList.toggle('on', this.on); this.el.classList.toggle('going', this.on); this.el.classList.toggle('quick', this.on && this.fast); q('[data-go=fast]').classList.toggle('on', this.fast); q('[data-go=again]').disabled = !Object.entries(h.last || {}).some(([k, w]) => w.room !== 'rest' && h.at[k]?.room === 'rest');
@@ -52,18 +52,19 @@ export class Base {
 
   // ---- buttons ----
   press(go, b) {
-    const R = this.R, d = b.dataset; if (this.dragged) return; if (go === 'play') return this.h.rung ? 0 : this.on ? this.stop() : this.start(); if (go === 'fast') { this.fast = !this.fast; return this.draw(); }
-    if (go === 'answer') return this.go('map'); if (go === 'title' || go === 'people') { this.stop(); return this.go(go); } if (go === 'shut') { this.shut(); if (this.queue.length) this.wait = 0.3; return; } if (go === 'news') { this.h.news = []; this.save(); this.shut(); return this.next(); }
+    const R = this.R, d = b.dataset; if (this.dragged || this.sudden(b)) return; if (go === 'play') return this.h.rung ? 0 : this.on ? this.stop() : this.start(); if (go === 'fast') { if (!this.on && !this.h.rung) { this.fast = true; return this.start(); } this.fast = !this.fast; return this.draw(); }   // with the clock stopped, it's a way of starting it
+   
+    if (go === 'answer') return this.go('map'); if (go === 'title' || go === 'people') { this.stop(); return this.go(go); } if (go === 'shut') { this.shut(); return this.onward(); } if (go === 'news') { this.h.news = []; this.save(); this.shut(); return this.next(); }
     if (go === 'again') { for (const k of H.again(R)) { const w = this.h.at[k]; this.house.people.get(k).enter(w.room, this.slot(w.room, k), 'door'); } this.snd.tap(); this.learn(0); this.save(); this.draw(); return this.hint(); }
     if (go === 'room') return this.h.rung ? 0 : d.room === 'shop' || d.room === 'lab' ? this.choose(d.room) : this.about(d.room);
-    if (go === 'set') { (d.room === 'shop' ? H.setBuild : H.setStudy)(R, d.id); this.save(); this.shut(); this.draw(); return this.hint(); }
+    if (go === 'set') { (d.room === 'shop' ? H.setBuild : H.setStudy)(R, d.id); this.save(); this.shut(); this.draw(); this.hint(); return this.onward(); }
   }
   start() { for (const k of H.wander(this.R)) this.house.people.get(k).enter('rest', 0, 'door'); this.shut(); this.on = true; this.front(); this.learn(1); this.snd.tap(); this.draw(); this.hint(); }
   stop() { this.on = false; this.draw(); }
 
   // ---- fingers ----
   down(e) {
-    this.dragged = false; if (e.target.closest('button,.hs-card') || this.h.rung || this.held) return; const p = this.house.who(e.clientX, e.clientY); this.at = { x: e.clientX, y: e.clientY, p, id: e.pointerId, k: this.plateAt(e.clientX, e.clientY) }; if (this.sheet) { this.shut(); if (this.queue.length) this.wait = 0.6; }
+    this.dragged = false; if (e.target.closest('button,.hs-card') || this.h.rung || this.held || this.sudden()) return; const p = this.house.who(e.clientX, e.clientY); this.at = { x: e.clientX, y: e.clientY, p, id: e.pointerId, k: this.plateAt(e.clientX, e.clientY) }; if (this.sheet) { this.shut(); this.onward(0.6); }
   }
   move(e) {
     const a = this.at; if (!a || e.pointerId !== a.id) return; if (!this.held) { if (!a.p || Math.hypot(e.clientX - a.x, e.clientY - a.y) < 7) return; this.lift(a.p); try { this.el.setPointerCapture(e.pointerId); } catch {} } this.carry(e.clientX, e.clientY);
@@ -110,11 +111,21 @@ export class Base {
   pop(kind, text, cls, life = 1.7) { const p = this.house.people.get(kind); if (!p || !this.over) return; for (const o of [...this.pops]) if (o.p === p && o.cls === cls) { o.e.remove(); this.pops.splice(this.pops.indexOf(o), 1); } const e = el('div', 'hs-pop ' + cls, text); e.style.setProperty('--c', SQUAD[kind].color); this.over.append(e); this.pops.push({ e, p, t: 0, life, cls }); }
   happen(ev) {
     let halt = false; for (const e of ev) {
-      if (e.siren) { this.alarm(); return; } const p = this.house.people.get(e.kind); if (e.end) halt = true; if (e.end || e.big) p.done = 1.3; if (e.big) this.slash(e.made ? KIT[e.made].name : e.study ? 'Found it' : e.text, 'good', e.made ? TIERS[KIT[e.made].tier].color : SQUAD[e.kind].color, false, e.made, e.more); else this.pop(e.kind, e.text, 'good'); this.snd.play(e.big ? 'saved' : 'heal', { v: e.big ? 0.8 : 0.5 }); if (e.level) this.queue = H.dues(this.R); this.last = e;
+      if (e.siren) { this.alarm(); return; } const p = this.house.people.get(e.kind); if (e.end) halt = true; if (e.end || e.big) p.done = 1.3; if (e.made || e.study) this.done.push(e); else if (e.big) this.slash(e.text, 'good', SQUAD[e.kind].color, false, e.more); else this.pop(e.kind, e.text, 'good'); this.snd.play(e.big ? 'saved' : 'heal', { v: e.big ? 0.8 : 0.5 }); if (e.level) this.queue = H.dues(this.R); this.last = e;
       if (e.made || e.study) for (const w of H.inside(this.R, e.room)) if (w.kind !== e.kind) this.house.people.get(w.kind).done = 1.3;
     }
-    if (halt || this.queue.length) { this.on = false; const e = ev.find(q => q.end && q.big) || ev.find(q => q.end) || ev[0], all = ev.filter(q => q.end && q.text === e.text).map(q => nm(q.kind)), n = all.length > 3 ? `${['Four', 'Five', 'Six', 'Seven', 'Eight'][all.length - 4]} of them` : all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : nm(e.kind); this.learn(2); this.front(e.kind); this.hint(e.made ? 'Finished, and in the stores.' : e.study ? EXPERIMENTS[e.study].text : e.text, 'good', e.made ? KIT[e.made].name : e.study ? EXPERIMENTS[e.study].name : n); this.wait = this.queue.length ? 1.2 : 0; }
-    this.save(); this.draw(); if (halt) this.shut(); else this.fresher();
+    if (halt || this.queue.length || this.done.length) { this.on = false; const e = ev.find(q => q.end && q.big) || ev.find(q => q.end) || ev[0], all = ev.filter(q => q.end && q.text === e.text).map(q => nm(q.kind)), n = all.length > 3 ? `${['Four', 'Five', 'Six', 'Seven', 'Eight'][all.length - 4]} of them` : all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : nm(e.kind); this.learn(2); this.front(e.kind); if (e.made || e.study) this.hint(''); else this.hint(e.text, 'good', n); this.wait = this.queue.length && !this.done.length ? 1.2 : 0; }
+    this.save(); this.draw(); if (halt || this.done.length) this.shut(); else this.fresher(); if (this.done.length) this.finished();
+  }
+  // whatever's waiting to be looked at: things that got finished first, and then bonds
+  onward(secs = 0.3) { if (this.done.length) this.finished(); else if (this.queue.length) this.wait = secs; }
+  // it turns up out of nowhere, so a finger that was already on its way down doesn't count
+  sudden(b) { return !!this.sheet?.classList.contains('made') && (!b || this.sheet.contains(b)) && performance.now() - this.popped < 400; }
+  // something's come off the bench, or they've got to the bottom of something in the Lab
+  finished() {
+    this.popped = performance.now();
+    const R = this.R, e = this.done.shift(), shop = !!e.made, k = shop ? 'shop' : 'lab', ant = e.study?.replace('open_', ''), by = H.inside(R, k).map(p => nm(p.kind)), more = shop ? H.builds(R).length > 0 : H.studies(R).some(x => x.open && !x.known); if (!by.includes(nm(e.kind))) by.unshift(nm(e.kind));
+    this.open(`<div class="md-art"><i class="bk"></i>${shop ? thing(e.made) : `<img class="thing" src="${file(`ant-${ant}.webp`)}" alt="" draggable="false">`}<em>${shop ? 'Built' : 'Worked out'}</em></div><div class="md-in">${shop ? tier(e.made) : ''}<h2>${shop ? KIT[e.made].name : MOTHS[ant].name}</h2><p>${shop ? KIT[e.made].text : EXPERIMENTS[e.study].text}</p><small>${shop ? `In the stores, thanks to ${by.join(' and ')}.` : `${by.join(' and ')} got to the bottom of it.`}</small><div class="md-go">${more ? `<button class="big" data-go="room" data-room="${k}">${shop ? 'Build another' : 'Study another'}</button>` : ''}<button class="big${more ? ' ghost' : ''}" data-go="shut">${more ? 'Not now' : 'Right'}</button></div></div>`, 'made', BOLD[k]); if (shop) this.sheet.style.setProperty('--t', TIERS[KIT[e.made].tier].color);
   }
   // the clock's still going behind whatever's open, so what it says about how far they've got moves along with it
   fresher() {
@@ -127,7 +138,7 @@ export class Base {
     if (play) { this.leave(); const how = await this.scene(e.kind, e.level); if (this.gone) return; if (e.level > 3) p.bond.how = how || 'friend'; } H.talked(p, e.level); this.save(); if (play) this.show(true);
     this.front(); this.snd.play('bloom', { v: 0.8 }); const [x, y] = FACE[e.kind]; this.open(`<div class="hs-bond"><i class="hs-rays"></i><img src="${file(`${e.kind}-happy.webp`)}" alt="" decoding="async" draggable="false" style="--x:${x / 100};--y:${y / 100}"><div class="hs-band">${hearts(e.level)}<em>${nm(e.kind)}${e.level > 3 ? `. ${what(p)}` : ''}</em><h2>${BONDS[e.level].perk}</h2><p>${H.perkText(e.kind, e.level)}</p></div></div><button class="big" data-go="shut">Good to know</button>`, 'bond', SQUAD[e.kind].color);
   }
-  alarm(quiet) { this.on = false; this.shut(); this.draw(); this.save(); this.el.classList.add('rung'); if (this.held) this.drop(true); this.front(this.me, 'upset'); this.el.style.setProperty('--c', RED); this.hello = 0; this.snd.tune('none'); this.snd.siren(); this.hint(''); this.slash('Siren', 'bad turn hs-cry', '', true); const d = this.el.querySelector('.hs-row'); d.innerHTML = '<button class="big" data-go="answer">Answer the call</button>'; if (!quiet) { const k = any(this.R.alive).kind; setTimeout(() => this.el && this.say(k, 'siren'), 700); } }
+  alarm(quiet) { this.on = false; this.done = []; this.shut(); this.draw(); this.save(); this.el.classList.add('rung'); if (this.held) this.drop(true); this.front(this.me, 'upset'); this.el.style.setProperty('--c', RED); this.hello = 0; this.snd.tune('none'); this.snd.siren(); this.hint(''); this.slash('Siren', 'bad turn hs-cry', '', true); const d = this.el.querySelector('.hs-row'); d.innerHTML = '<button class="big" data-go="answer">Answer the call</button>'; if (!quiet) { const k = any(this.R.alive).kind; setTimeout(() => this.el && this.say(k, 'siren'), 700); } }
 
   // ---- the clock ----
   tick(dt) {

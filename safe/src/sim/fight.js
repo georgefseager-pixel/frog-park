@@ -131,8 +131,8 @@ export class Fight {
   odds(a, t, opt = {}) {
     const d = def(a), td = def(t), ax = opt.x ?? a.x, az = opt.z ?? a.z, parts = [], F = this.field;
     const D = Math.hypot(ax - t.x, az - t.z), extra = mod(a, 'dmg') + (t.mark ? T.markDmg : 0) + (t.open ? T.openDmg : 0) + (a.side === 'squad' ? this.known(t) + this.keen(a, t) + (a.rush ? T.rush : 0) : 0), add = (n, v) => { v = Math.round(v); if (v) parts.push([n, v]); return v; };
-    if (d.melee) { const hit = Math.min(100, d.aim); return { hit, crit: 5, dmg: d.melee, parts: [['Aim', d.aim]], flanked: false, cover: 0 }; }
-    const w = WEAPONS[d.weapon]; let hit = add('Aim', d.aim + mod(a, 'aim')); if (mod(a, 'still') && !a.moved && ax === a.x && az === a.z) hit += add('Bipod', mod(a, 'still'));
+    const aim = d.aim + mod(a, 'aim') + (a.side === 'moth' && !d.big ? T.antAim : 0); if (d.melee) { const hit = Math.min(100, aim); return { hit, crit: 5, dmg: d.melee, parts: [['Aim', hit]], flanked: false, cover: 0 }; }
+    const w = WEAPONS[d.weapon]; let hit = add('Aim', aim); if (mod(a, 'still') && !a.moved && ax === a.x && az === a.z) hit += add('Bipod', mod(a, 'still'));
     hit += add(D <= 5 ? 'Close range' : 'Distance', curve(w.curve, D));
     const ha = Math.max(0, F.standAt(ax, az)), ht = this.high(t), above = ha - ht >= T.highStep;
     if (above) hit += add('High ground', T.highGround + (d.passive?.id === 'vantage' ? 10 : 0));

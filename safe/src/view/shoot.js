@@ -82,16 +82,18 @@ export const SHOOT = {
     if (shot) this.st.tight(e.reaction ? 0.1 : 0.2); a.rig.speed = 16; await this.wait(shot && !e.reaction ? 0.2 : 0.06); if (this.stop) return;   // breathe out
     const one = F.n === 1, n = shot || one ? F.n : Math.min(F.n, 4), cut = e.hit && shot && shot.kind !== 'both', first = cut ? (one ? 1 : Math.ceil(n * 0.5)) : n, near = p => p.map((q, i) => q - dir[i] * Math.min(d * 0.8, 2.6)); let i = 0;
     for (; i < first; i++) {   // from where they're standing
-      const last = i === n - 1, m = e.hit ? null : off(), p = m ? m.end : spot(); this.bang(a, w, p, { F, i }); const fly = Math.min(0.09, 0.02 + d * 0.005);
+      const last = i === n - 1, m = e.hit ? null : off(), p = m ? m.end : spot(); if (last && !cut) this.shout(ev, k); this.bang(a, w, p, { F, i }); const fly = Math.min(0.09, 0.02 + d * 0.005);
       if (!cut) { if (e.hit) { if (last) { await this.wait(fly); this.land(t, p, dir, F, true, kill); } else this.wait(fly).then(() => this.land(t, p, dir, F)); } else { if (!i) { this.wait(fly * 0.6).then(() => { this.duck(t); this.snd.miss(); }); } this.wait(fly).then(() => { this.fx.chip(p, dir, F.heavy ? 1.4 : 0.8); this.snd.chip(); }); } } if (!last) await this.wait(i === first - 1 ? 0.03 : F.gap); if (this.stop) return;
     }
     if (cut) {   // and where it lands, the moment it lands
-      await this.wait(one ? 0.13 : 0.02); const all = L.hit(S, T, th, this.size(t)), there = this.film(kill ? [...all.map(s => ({ ...s, need: 'TL' })), ...all] : all, { ...pts, L: up(T, 0.25) }, [t], label); if (there) this.follow(there, t);
+      this.shout(ev, k); await this.wait(one ? 0.13 : 0.02); const all = L.hit(S, T, th, this.size(t)), there = this.film(kill ? [...all.map(s => ({ ...s, need: 'TL' })), ...all] : all, { ...pts, L: up(T, 0.25) }, [t], label); if (there) this.follow(there, t);
       if (one) { const p = spot(); this.rounds(near(p), p, a, F); await this.wait(there ? 0.034 : 0); this.land(t, p, dir, F, true, kill); }
       else for (; i < n; i++) { const last = i === n - 1, p = spot(); if (there) { this.rounds(near(p), p, a, F); this.snd.shot(w.sound, i, true); a.rig.fire(F.kick, F.twin && i % 2 === 1); } else this.bang(a, w, p, { F, i }); await this.wait(0.025); this.land(t, p, dir, F, last, kill); if (!last) await this.wait(Math.max(0.03, F.gap - 0.02)); if (this.stop) return; }
     }
     if (!e.hit) { await this.wait(0.12); this.hud.float(t, 'Miss', 'miss'); await this.wait(shot ? 0.7 : 0.4); } after(shot);
   },
+  // whatever they've got to say about a critical goes out with the shot, so the first word comes in as it lands: a radio takes a moment to open
+  shout(ev, k) { for (let j = k + 1; j < (ev?.length || 0) && ev[j].t !== 'shot'; j++) if (ev[j].t === 'talk' && ev[j].key === 'crit' && !this.had.has(ev[j])) { this.had.add(ev[j]); return this.on_talk(ev[j]); } },
   // the camera on somebody who's been hit goes with them if they fall
   follow(shot, t) { const at = [...shot.look], from = [t.x, t.z, t.y]; let fell = false; shot.look = () => { const h = t.rig.rag?.heart; if (!h && fell) { const q = 0.07; at[0] += (t.x + shot.look0[0] - from[0] - at[0]) * q; at[1] += (shot.look0[1] - at[1]) * q; at[2] += (t.z + shot.look0[2] - from[1] - at[2]) * q; } if (h) { fell = true; const q = 0.09; at[0] += (h[0] + shot.look0[0] - from[0] - at[0]) * q; at[2] += (h[2] + shot.look0[2] - from[1] - at[2]) * q; at[1] += (Math.max(h[1] + 0.12, 0.3 + t.y) - at[1]) * q; } return at; }; shot.look0 = [...at]; this.st.shot.look = shot.look; if (this.st.shot.to) this.st.shot.to = { ...this.st.shot.to, look: undefined }; },
   // what the Ants throw: a rolling cloud of dust, or silk
