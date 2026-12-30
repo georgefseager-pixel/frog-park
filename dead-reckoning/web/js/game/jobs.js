@@ -28,9 +28,12 @@ export function jobs(g) {
   return L;
 }
 export const find = (g, id) => jobs(g).find(j => j.id === id), hands = (g, id) => home(g).filter(p => !p.dead && p.doing === id && !asleep(g, p));
-// The last thing you asked for is what gets the materials first
-export function first(g, id) { ready(g); g.order = [id, ...g.order.filter(o => o !== id)]; g.skip = g.skip.filter(o => o !== id); share(g); }
-export function pause(g, id, on = !g.skip.includes(id)) { ready(g); g.skip = g.skip.filter(o => o !== id); if (on) g.skip.push(id); share(g); }
+// The last thing you asked for gets the materials first, and somebody to do it even if they have to be taken off something else
+export function first(g, id) { ready(g); g.now = id; g.order = [id, ...g.order.filter(o => o !== id)]; g.skip = g.skip.filter(o => o !== id); share(g); }
+export function pause(g, id, on = !g.skip.includes(id)) { ready(g); g.skip = g.skip.filter(o => o !== id); if (on) { g.skip.push(id); if (g.now === id) delete g.now; } share(g); }
+// Out of bed, worn out or not, and on to this until it's done or they drop
+export function rouse(g, id) { const p = member(g, tired(g)[0]?.id); if (!p) return first(g, id); p.up = id; p.worn = false; delete p.lie; first(g, id); return p; }
+const tired = g => home(g).filter(p => well(p) && p.own !== 'rest' && (p.worn || p.lie > g.t) && p.tired < 94).sort((a, b) => a.tired - b.tired);
 
 /* Water on the stove: when it's running low, or when you've said so */
 export const boils = g => !g.skip?.includes('boil') && (g.people.some(p => p.pot > 0) || g.stock.fuel >= 1 && (!!g.boil || days(g, 'water') < 3));
@@ -39,11 +42,15 @@ export const boils = g => !g.skip?.includes('boil') && (g.people.some(p => p.pot
 export const well = p => !p.dead && !p.shut && !p.sick && !p.wound && p.hp >= 35;
 export const TASKS = ['wall', 'board', 'fit', 'boil', 'watch', 'rest'];
 export function put(g, p, own) { ready(g); if (own) p.own = own; else delete p.own; if (own && own !== 'rest') { delete p.lie; p.worn = false; } share(g); }
+const keenest = (j, w) => { const v = p => (p.up === j.id ? -200 : 0) + (p.doing === j.id ? -30 : 0) + (p.skill === 'build' ? -60 : 0) + (p.own && p.own !== j.task ? 40 : 0) + p.tired; return [...w].sort((a, b) => v(a) - v(b))[0]; };      // whoever'd be taken off something else for it
 const can = (g, j) => !j.hold && !j.dry && tools(g) && !g.still && !(j.id === 'wall' && g.spook > g.t);
 export function share(g) {
   const at = home(g), J = jobs(g), h = hour(g.t), night = h >= DUSK || h < 6, on = new Set(), set = (p, task, id = '') => { p.task = task; if (id) p.doing = id; else delete p.doing; on.add(p); };
-  for (const p of at) { p.worn = p.tired >= (p.own && p.own !== 'rest' ? 92 : 80) || !!p.worn && p.tired > 45; if (!well(p) || p.own === 'rest') set(p, p.shut ? 'apart' : 'rest'); }
+  if (g.now && !J.some(j => j.id === g.now)) delete g.now; const now = g.now && J.find(j => j.id === g.now);
+  for (const p of at) { if (p.up && (p.tired >= 97 || !J.some(j => j.id === p.up) || !tools(g))) delete p.up; p.worn = p.tired >= (p.up ? 97 : p.own && p.own !== 'rest' ? 92 : 80) || !!p.worn && p.tired > 45; if (!well(p) || p.own === 'rest') set(p, p.shut ? 'apart' : 'rest'); }
   const able = at.filter(p => well(p)), free = () => able.filter(p => !on.has(p));
+  // What you've just asked for comes before the stove and the window
+  if (now && can(g, now)) { const p = keenest(now, free().filter(p => !p.worn && !(p.lie > g.t))); if (p) set(p, now.task, now.id); }
   // Somebody at the window, dusk to dawn, and in bed till noon after it
   if (night) {
     const n = at.length > 12 ? 2 : at.length > 1 || able[0]?.tired < 40 ? 1 : 0, mine = free().filter(p => p.own === 'watch' && p.tired < 97), tonight = p => p.task === 'watch' && p.tired < 97, v = p => p.tired + (g.t - (p.sat ?? -9999) < 2000 ? 45 : 0) + (p.skill === 'build' ? 12 : 0) + (p.own ? 25 : 0);
@@ -72,8 +79,10 @@ export function stopped(g, j) {
   if (j.id === 'wall' && g.spook > g.t) return { why: 'spook', text: `They were chased off it. They’ll go back about ${round(g.spook)}.`, calm: true };
   if (!able.length) return { why: 'hurt', text: at.length > 1 ? 'Nobody in the house is well enough.' : `${at[0].name} isn’t well enough.` };
   const up = able.filter(p => p.own !== 'rest').map(p => [wakes(g, p), p]).sort((a, b) => a[0] - b[0])[0]; if (!up) return { why: 'told', text: 'You’ve told everybody to rest.', fix: 'who', act: 'Pick somebody' };
-  if (up[0] > g.t) return { why: 'tired', text: `${able.length > 1 ? 'Everybody’s' : `${up[1].name}’s`} worn out. ${up[1].name} can ${again} ${soon(g, up[0])}.`, fix: 'who', act: 'Pick somebody', calm: true };
-  return { why: 'busy', text: 'Everybody who’s up to it is on something else.', fix: 'first', act: 'Do this first' };
+  const busy = able.filter(p => p.own !== 'rest' && !p.worn && !(p.lie > g.t) && p.task !== 'rest'), rest = able.length - busy.length, nap = tired(g)[0];
+  if (busy.length) { const p = keenest(j, busy); return { why: 'busy', text: `${busy.length > 2 ? 'Everybody’s on something else' : sentence(busy.map(q => `${q.name}’s ${lc(busyat(g, q))}`))}${rest > 0 ? `${busy.length > 1 ? ',' : ''} and ${rest > 1 ? 'the others are' : `${able.find(q => !busy.includes(q)).name}’s`} worn out` : ''}.`, fix: 'first', act: `Put ${p.name} on it` }; }
+  if (up[0] > g.t) return { why: 'tired', text: `${able.length > 1 ? 'Everybody’s' : `${up[1].name}’s`} worn out. ${up[1].name} can ${again} ${soon(g, up[0])}.`, ...(nap && { fix: 'rouse', act: `Get ${nap.name} up now` }), calm: true };
+  return { why: 'busy', text: 'Nobody’s started yet.', fix: 'first', act: 'Start now' };
 }
 // When they'll be fit for work again
 export function wakes(g, p) { if (p.lie > g.t) return p.lie; if (!p.worn && !asleep(g, p)) return g.t; const h = hour(g.t), t = g.t + (p.tired - 45) / 2 * 60, bed = h >= 22 || h < 6, six = g.t - g.t % 1440 + (h < DAWN ? 0 : 1440) + DAWN * 60; return bed || t > six ? six : hour(t) >= DOWN || hour(t) < DAWN ? six : t; }
