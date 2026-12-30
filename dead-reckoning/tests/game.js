@@ -12,7 +12,7 @@ let bad = 0; const check = (name, ok, more = '') => { console.log((ok ? 'ok    '
     if (await pg.evaluate(`(g=>!!(${until}))(DR.game.g)`)) return true;
     if (await pg.evaluate('DR.game.inside.on')) { await indoors(pg); continue; }
     if (await pg.isVisible('#note')) { const o = await pg.$$('#note [data-i]'); if (dir && !(await pg.$('.done1')) && o.length > 1) { await shot('trouble'); await pg.evaluate("document.body.insertAdjacentHTML('beforeend','<i class=done1></i>')"); } await o[0].click(); continue; }
-    if (await pg.isVisible('#home')) await pg.click('#home [data-close]');
+    if (await pg.isVisible('#home')) { if (await pg.evaluate(`(g=>!!(${until}))(DR.game.g)`)) return true; await pg.click('#home [data-close]'); }
     await pg.evaluate(async n => { const m = await import(new URL('js/game/sim.js', location.href)), g = DR.game.g; for (let k = 0; k < n && !g.ask && !m.over(g); k++) m.tick(g); DR.game.setSpeed(2); }, quick); await pg.waitForTimeout(60);
   } return false; };
   await cx.addInitScript(() => { if (!localStorage.getItem('dead-reckoning')) localStorage.setItem('dead-reckoning', JSON.stringify({ v: 1, base: null, view: { at: [-0.1137, 51.4617], zoom: 16.5 }, met: true })); });

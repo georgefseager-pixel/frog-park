@@ -123,7 +123,7 @@ const turnBack = (g, r) => ({ label: 'Turn back', cost: 'Straight home', act: ()
 const leave = (g, r) => ({ label: 'Leave it', act: () => { r.skip = true; return 'It’ll still be there tomorrow. So will they.'; } });
 const shoot = (g, r, then) => armed(r) ? [{ label: 'Shoot', cost: '2 ammunition, and loud', risk: fight(g, r, .07), act: o => { r.ammo -= 2; then?.(); heat(g, ...near(r), .25); return o ? hurt(g, r, 'a gunfight, more or less') : 'That did it. The whole postcode heard.'; } }] : [];
 function broke(g) {
-  g.boards = Math.max(0, g.boards - 5); const t = hurt(g, null, 'when they got in'), k = pick(g, GOODS.filter(k => g.stock[k] >= 2)), n = k ? Math.ceil(g.stock[k] * .2) : 0; if (n) spend(g, k, n);
+  g.boards = Math.max(0, g.boards - 5); g.broke = true; for (const o of [g.hush, g.no]) if (o) delete o.board; const t = hurt(g, null, 'when they got in'), k = pick(g, GOODS.filter(k => g.stock[k] >= 2)), n = k ? Math.ceil(g.stock[k] * .2) : 0; if (n) spend(g, k, n);
   return `They got in. ${t}${n ? ` ${n} ${LABEL[k].toLowerCase()} trampled or gone.` : ''}`;
 }
 const loose = (g, r, c) => [                                          // a crowd too far from home to be on the map
