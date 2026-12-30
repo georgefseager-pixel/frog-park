@@ -4,8 +4,8 @@ import { SKILL, TRAIT } from './people.js';
 import { DANGER, GOODS, KIT, LABEL, amount, expect, rate } from './stock.js';
 import * as H from './hold.js';
 import { fill, group, many, seen, sight, spot } from './dead.js';
-import { along, load as streets, net, route, snap, stretch } from '../streets.js';
-import { nearby, ring, within } from '../ground.js';
+import { along, load as streets, net, route, snap, streetAt, stretch } from '../streets.js';
+import { MATERIALS, across, nearby, ring, within } from '../ground.js';
 import { around } from '../tiles.js';
 import { sound } from '../sound.js';
 import { crowd, picture, ready } from '../crowd.js';
@@ -14,32 +14,63 @@ import { face, picture as art } from './face.js';
 import { site } from '../building.js';
 import { toLL } from '../geo.js';
 import { exportSave, importSave } from '../save.js';
+import { makeInside } from './inside.js';
+import * as errand from './errand.js';
+import { called, matter, seek } from './matter.js';
+import { house } from './house.js';
+import { line as say } from './voices.js';
 
-const NORMAL = 3, FAST = 4, ASLEEP = 14;                              // game minutes a second, and how much quicker the fast button is
+const NORMAL = 3, FAST = 4, ASLEEP = 14, HURRY = 16;                              // game minutes a second, and how much quicker the fast button is
 sim.setup(crowd); const armedCrowd = ready().catch(() => {});
 
 export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit }) {
-  const { map } = M; let g = state.game || null, speed = 0, acc = 0, last = 0, looping = false, shown = '', saved = 0, plan = null, walkers = new Map(), mobs = new Map(), crew = null, told = 0, ground = false, rm = null, party = false, moan = 0, knock = 0;
+  const { map } = M; let g = state.game || null, speed = 0, acc = 0, last = 0, looping = false, shown = '', saved = 0, plan = null, walkers = new Map(), mobs = new Map(), crew = null, told = 0, ground = false, rm = null, party = false, moan = 0, knock = 0, now_ = null, chat = null, tab = 'rooms', chosen = 0;
   const boxes = (n, of = 5, label = '') => `<span class="boxes" role="img" aria-label="${label || `${n} out of ${of}`}">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(of - n)}</span>`;
   const good = (k, n) => `<li>${thing(k)}<b>${n}</b><span>${LABEL[k]}</span></li>`, ll = p => toLL(p[0], p[1]);
-  const names = ids => sim.sentence(ids.map(id => sim.member(g, id).name)), busy = () => party || ['#card', '#key', '#credits', '#home', '#plan', '#ring', '#find', '#note', '#picking'].some(s => !$(s).hidden);
+  const names = ids => sim.sentence(ids.map(id => sim.member(g, id).name)), busy = () => party || ['#card', '#key', '#credits', '#home', '#plan', '#ring', '#find', '#note', '#picking', '#inside'].some(s => !$(s).hidden);
   const chance = p => p < .02 ? 'Tiny' : p < .4 ? `1 in ${Math.round(1 / p)}` : p < .6 ? 'Evens' : 'Likely', plaster = '<svg viewBox="0 0 32 20" aria-hidden="true"><rect x="1.500" y="3" width="29" height="14" rx="6"/><path d="M11 3v14M21 3v14"/><path class="r" d="M16 6.500v7M12.500 10h7"/></svg>';
   const risky = p => `<i class="risk${p >= .25 ? ' high' : ''}" role="img" aria-label="Chance someone’s hurt: ${chance(p)}">${plaster}${chance(p)}</i>`, banner = (img, plate, small = '', x = 'data-close aria-label="Close"') => `<header class="pic" style="background-image:url(art/${img}.webp)"><div class="plate"><h2>${plate}</h2>${small ? `<small>${small}</small>` : ''}</div><button class="x" ${x}></button></header>`;
   const chip = (on, attr, label, more = '', off) => `<button class="chip" aria-pressed="${!!on}" ${attr}${off ? ' disabled' : ''}><b>${label}</b>${more ? `<small>${more}</small>` : ''}</button>`, big = t => t[0].toUpperCase() + t.slice(1);
   const keep = () => { saved = g ? g.t : 0; return save({ game: g }); };
+
+  const inside = makeInside({ $, esc, errand, keep: () => keep(), done: res => left(res) });
 
   /* The clock */
   const running = () => g && speed && !g.ask && !g.event && !busy() && !sim.over(g);
   function loop(now) {
     if (!running()) { looping = false; return go(); }
     const dt = Math.min(.1, (now - last) / 1000); last = now;
-    acc += dt * NORMAL * (speed === 1 ? 1 : sim.dark(g.t) && !g.runs.length ? ASLEEP : FAST);
-    while (acc >= 1) { acc--; const d = sim.day(g.t), h = Math.floor(sim.hour(g.t)); if (!sim.tick(g)) { acc = 0; break; } if (h === 5 && Math.floor(sim.hour(g.t)) === 6) { acc = 0; speed = 0; keep(); dock(); draw(); return morning(d); } if (g.ask || g.event || sim.over(g)) { acc = 0; break; } }
-    listen(now); notices(); draw(); dock(); if (g.t - saved >= 30) keep();
+    const idle = () => g.hands && g.runs.some(r => r.wait > 1 && !r.camp), rush = idle(); acc += dt * NORMAL * (rush ? HURRY : speed === 1 ? 1 : sim.dark(g.t) && !g.runs.length ? ASLEEP : FAST);
+    while (acc >= 1) { if (rush && !idle()) { acc = 0; break; } acc--; const d = sim.day(g.t), h = Math.floor(sim.hour(g.t)); if (!sim.tick(g)) { acc = 0; break; } if (h === 5 && Math.floor(sim.hour(g.t)) === 6) { acc = 0; speed = 0; keep(); dock(); draw(); return morning(d); } if (g.ask || g.event || sim.over(g)) { acc = 0; break; } }
+    listen(now); notices(); draw(); dock(); road(now); if (g.t - saved >= 30) keep();
     if (g.ask) { keep(); looping = false; return trouble(); } if (g.event) { looping = false; return happened(); } if (sim.over(g)) { keep(); looping = false; return ended(); }
     requestAnimationFrame(loop);
   }
-  function go() { if (rm && $('#ring').hidden) { rm = null; draw(true); } if (g && !looping && !busy()) { if (g.ask) return trouble(); if (g.event) return happened(); if (sim.over(g)) return ended(); } if (!looping && running()) { looping = true; last = performance.now(); requestAnimationFrame(loop); } else dock(); }
+  function go() { if (rm && $('#ring').hidden) { rm = null; draw(true); } setTimeout(voice, 0); if (g && !looping && !busy()) { if (g.ask) return trouble(); if (g.event) return happened(); if (sim.over(g)) return ended(); } if (!looping && running()) { looping = true; last = performance.now(); requestAnimationFrame(loop); } else dock(); }
+  /* The strip above the clock: whoever's got something to say, and one thing to do about it */
+  function voice() {
+    const el = $('#voice'), quiet = !g || busy() || g.ask || sim.over(g); if (quiet) { el.hidden = true; M.target(null); now_ = null; return; }
+    const r = g.runs.find(q => q.phase !== 'inside'), m = r ? null : matter(g, H.world.near, ground); if (r && !chat) { el.hidden = true; M.target(null); now_ = null; return; }
+    const at = m && (m.b ? [m.b.x, m.b.y] : m.at), key = r ? 'r' + chat.text : m ? m.key + m.text + m.p.id : ''; if (now_ && now_.id === key) return; now_ = m || r ? { id: key, m } : null; el.hidden = !now_; if (!now_) return M.target(null);
+    const p = r ? sim.member(g, chat.who) : m.p; el.innerHTML = `${face(p)}<div class="bub"><b>${esc(p.name)}</b><p>${esc(r ? chat.text : m.text)}</p>${m ? `<div class="pair"><button class="go" data-v="yes">${esc(m.act)}</button><button class="go plain" data-v="no">Not now</button></div>` : ''}</div>`;
+    M.target(at ? ll(at) : null, m && at ? m.b ? thing({ first: 'water', water: 'water', food: 'food', medicine: 'medicine' }[m.key] || 'materials') : face(p) : '', () => m && did(m));
+    if (at) { const c = map.project(ll(at)), room = innerHeight - 300; if (c.x < 30 || c.x > innerWidth - 30 || c.y < 130 || c.y > room) frame([at, [g.base.x, g.base.y]], '#voice'); }
+  }
+  function did(m) {
+    if (m.kind === 'go') return addStop(m.b); if (m.kind === 'see') return visit(m.b.id); if (m.kind === 'build') return openRing();
+    if (m.kind === 'errand') { g.errand.state = 'go'; keep(); const b = H.world.near.find(b => b.id === g.errand.id); return b && addStop(b); }
+    if (m.kind === 'task') { m.p.task = m.task; sound.play(m.task === 'board' || m.task === 'wall' ? 'hammer' : 'grab', { near: .5 }); keep(); now_ = null; if (!speed) speed = 1; go(); dock(); voice(); }
+  }
+  $('#voice').addEventListener('click', e => { const v = e.target.closest('[data-v]')?.dataset.v, m = now_?.m; if (!v || !m) return; if (v === 'yes') return did(m); (g.hush ||= {})[m.key] = g.t + (m.key === 'watch' ? 300 : 600); if (m.kind === 'errand') g.hush.errand = g.t + 1440; now_ = null; keep(); voice(); });
+  // Out on the road: go with them, and hear what they're muttering
+  let trail = 0, spoke = 0;
+  function road(now) {
+    const r = g.runs.find(q => q.phase === 'walk' && !q.camp); if (!r) { if (chat) { chat = null; now_ = null; } return voice(); }
+    if (r.id !== spoke) { spoke = r.id; chat = null; } const half = r.d > r.path.len * .25; if (half && r.told !== (r.home ? 2 : 1)) { r.told = r.home ? 2 : 1; const w = sim.party(g, r), p = w[Math.floor(Math.random() * w.length)], got = GOODS.reduce((n, k) => n + (r.bag[k] || 0), 0); chat = { who: p.id, text: say(r.home ? got > r.cap * .6 ? 'heavy' : got < 3 ? 'light' : 'walk' : 'walk', { st: streetAt(r.path, r.d) || 'this road' }) }; now_ = null; }
+    if (now > trail && !map.isMoving() && follow) { trail = now + 1100; const at = map.project(ll(sim.near(r))); if (at.x < 70 || at.x > innerWidth - 70 || at.y < 120 || at.y > innerHeight - 330) map.easeTo({ center: ll(sim.near(r)), duration: 900, padding: { top: 60, bottom: 200, left: 0, right: 0 } }); } voice();
+  }
+  let follow = true; map.on('dragstart', () => { follow = false; });
+
   function notices() {
     if (g.toast) { hint(g.toast); g.toast = null; }
     for (; told < g.log.length; told++) { const e = g.log[told]; if (e.kind === 'scrap') hint(`${e.at}: ${e.text}`); else if (e.kind === 'find') hint(e.text); else if (e.kind === 'dead') { hint(e.text); } }
@@ -71,13 +102,13 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   $('#dock').innerHTML = `<div class="clock"><div class="watch" id="when"></div><button class="tab" data-speed="0" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><button class="tab" data-speed="1" aria-label="Play"><svg viewBox="0 0 24 24"><path class="f" d="M8 5l11 7-11 7z"/></svg></button><button class="tab" data-speed="2" aria-label="Fast"><svg viewBox="0 0 24 24"><path class="f" d="M3 6l9 6-9 6zM12 6l9 6-9 6z"/></svg></button><button class="tab dark" id="go-home">Home</button></div><ul class="stock" id="stock"></ul>`;
   $('#dock').addEventListener('click', e => { const b = e.target.closest('[data-speed]'); if (b) { speed = +b.dataset.speed; if (speed) close(); go(); dock(); } if (e.target.closest('#go-home')) goHome(); });
   function dock() {
-    $('#dock').hidden = !g; $('#open-ring').hidden = !g || !ground || !$('#picking').hidden || sim.over(g); document.body.classList.toggle('playing', !!g); if (!g) return;
+    $('#dock').hidden = !g; $('#open-ring').hidden = !g || !ground || !g.walls.length && sim.day(g.t) < 2 || !$('#picking').hidden || sim.over(g); document.body.classList.toggle('playing', !!g); if (!g) return;
     const t = sim.clock(g.t), low = k => (k === 'food' || k === 'water') && sim.days(g, k) < 1, key = [t, speed, sim.day(g.t), g.rain, ...GOODS.map(k => Math.floor(g.stock[k])), sim.living(g).length].join();
     if (key === shown) return; shown = key;
     $('#when').innerHTML = `${lcd(t)}<span>DAY ${sim.day(g.t)}${g.rain ? ' <svg viewBox="0 0 24 18" aria-label="Raining"><path d="M6 10a4 4 0 0 1 1-8 5 5 0 0 1 9 1 3.500 3.500 0 0 1 1 7zM7 13l-1 4M12 13l-1 4M17 13l-1 4"/></svg>' : ''}</span>`;
     for (const b of $('#dock').querySelectorAll('[data-speed]')) b.setAttribute('aria-pressed', +b.dataset.speed === speed);
     $('#stock').innerHTML = GOODS.map(k => `<li class="${low(k) ? 'low' : ''}" aria-label="${LABEL[k]} ${Math.floor(g.stock[k])}">${thing(k)}<b>${Math.floor(g.stock[k])}</b></li>`).join('');
-    const h = sim.hour(g.t), n = h < 4.5 || h >= 21.5 ? 1 : h < 6 ? (6 - h) / 1.5 : h >= 19.5 ? (h - 19.5) / 2 : 0; $('#night').style.opacity = n * .42;
+    document.body.style.setProperty('--dock', $('#dock').offsetHeight + 'px'); const h = sim.hour(g.t), n = h < 4.5 || h >= 21.5 ? 1 : h < 6 ? (6 - h) / 1.5 : h >= 19.5 ? (h - 19.5) / 2 : 0; $('#night').style.opacity = n * .42;
   }
 
   /* What's drawn on the map */
@@ -87,15 +118,16 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     const eyes = sight(g), wide = eyes.map(([x, y, r]) => [x, y, r + 45]), here = new Set();
     for (const q of g.dead || []) if (q.told || seen(g, q, mobs.has(q.id) ? wide : eyes)) { here.add(q.id); let m = mobs.get(q.id); if (!m) mobs.set(q.id, m = M.mob(() => { const s = g && group(g, q.id); if (s) hint(`${big(many(s.n))}${s.mode === 'hunt' ? ', and they know where you live' : ''}.`); })); m.move(ll(spot(q, running() ? Math.min(1, acc) : 1)), q.n, q.mode === 'hunt' || q.mode === 'chase' ? 'hunt' : '', many(q.n)); }
     for (const [id, m] of mobs) if (!here.has(id)) { m.remove(); mobs.delete(id); }
-    const w = H.next(g), who = w ? sim.home(g).filter(p => H.posted(g, p)) : []; if (!who.length) { crew?.remove(); crew = null; } else { crew ||= M.walker(() => { const n = g && H.next(g); if (n) bar(n.id); }); crew.move(ll(w.at), who, `${names(who.map(p => p.id))}, building`); }
+    const w = H.next(g), who = w ? sim.home(g).filter(p => H.posted(g, p)) : []; if (!who.length) { crew?.remove(); crew = null; } else { crew ||= M.walker(() => { const n = g && H.next(g); if (n) bar(n.id); }); crew.move(ll(inward(w.at, 17)), who, `${names(who.map(p => p.id))}, building`); }
   }
+  const inward = ([x, y], d) => { const l = Math.hypot(g.base.x - x, g.base.y - y) || 1; return [x + (g.base.x - x) / l * d, y + (g.base.y - y) / l * d]; };
   const plank = (w, up) => { const dx = w.b[0] - w.a[0], dy = w.b[1] - w.a[1], l = Math.hypot(dx, dy) || 1, k = 2.5 / l; return { a: ll([w.a[0] - dx * k, w.a[1] - dy * k]), b: ll([w.b[0] + dx * k, w.b[1] + dy * k]), p: { id: w.id || 0, up, lvl: w.lvl || 1, hp: up ? w.hp / H.TOUGH[w.lvl] : 1 } }; };
   function ground_(force) {                                          // the ring, the barricades and what's yours
-    if (rm || party) return; const key = [g.zone?.len, g.zone?.ids.length, g.walls.map(w => [w.id, w.made >= 1, w.lvl, Math.round(w.hp / H.TOUGH[w.lvl] * 4)]), g.held.map(b => b.id + (b.job || ''))].join('|'); if (key === held && !force) return; held = key;
-    M.zone(g.zone ? g.zone.ways.map(w => w.map(ll)) : [], g.zone ? g.zone.ids : []); M.bars(g.walls.map(w => plank(w, w.made >= 1 ? 1 : 0))); M.held(g.held);
+    if (rm || party) return; const key = [g.zone?.len, g.zone?.ids.length, g.walls.map(w => [w.id, w.made >= 1, w.lvl, Math.round(w.hp / H.TOUGH[w.lvl] * 20), Math.round(w.made * 50), H.next(g) === w && sim.home(g).some(p => H.posted(g, p))]), g.held.map(b => b.id + (b.job || ''))].join('|'); if (key === held && !force) return; held = key;
+    M.zone(g.zone ? g.zone.ways.map(w => w.map(ll)) : [], g.zone ? g.zone.ids : []); M.bars(g.walls.map(w => plank(w, w.made >= 1 ? 1 : 0))); M.held(g.held); tags();
   }
   function draw(force) {
-    if (!g) { for (const s of [walkers, mobs]) { for (const m of s.values()) m.remove(); s.clear(); } crew?.remove(); crew = null; M.runs([]); M.marks([], []); M.zone([], []); M.bars([]); M.held([]); drawn = held = ''; return; }
+    if (!g) { for (const s of [walkers, mobs]) { for (const m of s.values()) m.remove(); s.clear(); } crew?.remove(); crew = null; M.runs([]); M.marks([], []); M.zone([], []); M.bars([]); M.held([]); M.badges([]); M.target(null); drawn = held = ''; return; }
     crowds(); ground_(force);
     for (const r of g.runs) {
       let m = walkers.get(r.id);
@@ -112,9 +144,18 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
 
   /* Choosing a base */
   function begin(b) {
-    g = sim.begin(site(b), (Math.random() * 4294967295) >>> 0); told = 0; speed = 0; const kept = save({ game: g, base: null, met: true }); navigator.storage?.persist?.().catch(() => {});
+    g = sim.begin(site(b), (Math.random() * 4294967295) >>> 0, true); told = 0; speed = 0; const kept = save({ game: g, base: null, met: true }); navigator.storage?.persist?.().catch(() => {});
     M.base(g.base.id); close(); land(); dock(); draw();
-    note('Four of you', `<ul class="crew">${g.people.map(p => `<li>${face(p)}<b>${esc(p.name)}</b><span>${p.job}. ${SKILL[p.skill]}.</span><small>${traits(p)}</small></li>`).join('')}</ul>`, [['Shut the door', () => { speed = 1; go(); if (!kept) hint('Your phone won’t let this page save. This game will be gone when you close it.'); }]]);
+    const by = k => g.people.find(p => p.skill === k), d = Math.round(sim.days(g, 'water')); scene_([
+      [by('build'), 'door', `Right. That’s the door shut. That, and a chest of drawers, is all there is between us and out there.`],
+      [by('fight'), 'crowd', `They didn’t follow us in. I counted ${b.kind === 'arms' ? 'nine' : 'five'} on the corner. They just… stopped looking.`],
+      [by('heal'), 'home', `So it’s us, then. Me, ${sim.sentence(g.people.filter(p => p.skill !== 'heal').map(p => p.name))}. ${d < 2 ? 'We’ve got water till tomorrow. I counted it twice.' : `We’ve got ${d} days of water. I counted it twice.`}`]
+    ], () => { speed = 0; go(); if (!kept) hint('Your phone won’t let this page save. This game will be gone when you close it.'); });
+  }
+  // People talking, one after another
+  function scene_(beats, then) {
+    const n = $('#note'); let i = 0; const next_ = () => { if (i >= beats.length) { n.hidden = true; n.onclick = null; document.body.classList.remove('telling'); return then(); } const [p, img, text] = beats[i++]; n.innerHTML = `<div class="note scene tell"><div class="shot" style="background-image:url(art/${img}.webp)"></div><div class="saying">${face(p)}<div class="bub"><b>${esc(p.name)}, ${esc(p.job.toLowerCase())}</b><p>${esc(text)}</p></div></div><button class="go">${i < beats.length ? 'Go on' : 'All right'}</button></div>`; sound.play('step', { near: .3 }); };
+    open(null); document.body.classList.add('telling'); n.hidden = false; n.onclick = next_; next_();
   }
   const traits = p => p.traits.map(t => `${TRAIT[t][0]} (${TRAIT[t][1]})`).join(', ');
 
@@ -127,7 +168,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   function trouble(again) {
     const a = g.ask, c = a.c, r = g.runs.find(q => q.id === a.run), o = sim.options(g), q = c.gid && group(g, c.gid), w = c.wid && H.wall(g, c.wid), at = r ? sim.near(r) : w ? w.at : q ? [q.x, q.y] : [g.base.x, g.base.y]; open(null); M.pick(null); draw();
     if (!again) sound.play({ siege: w ? 'thud' : 'door', door: 'door', fall: 'crash', inside: 'glass', crowd: 'groan', chased: 'groan', caught: 'groan', shutin: 'groan' }[a.kind] || 'thud', { near: a.kind === 'siege' || a.kind === 'door' ? .9 : .5 });
-    const post = a.kind === 'siege' ? `<div class="chips two posts">${H.able(g).map(p => chip(c.who.includes(p.id), `data-def="${p.id}"`, face(p) + esc(p.name), `${SKILL[p.skill]}. ${condition(p)}`)).join('')}</div>` : '', title = r ? esc(names(r.who)) : a.kind === 'swap' ? 'At the door' : a.kind === 'siege' ? w ? esc(big(H.street(w))) : 'The door' : a.kind === 'caught' ? 'On the barricade' : a.kind === 'shutin' ? 'Inside the ring' : 'Something’s outside';
+    const post = a.kind === 'siege' ? `<div class="chips two posts">${H.able(g).map(p => chip(c.who.includes(p.id), `data-def="${p.id}"`, face(p) + esc(p.name), `${SKILL[p.skill]}. ${condition(p)}`)).join('')}</div>` : '', title = r ? esc(names(r.who)) : a.kind === 'swap' ? 'At the door' : a.kind === 'siege' ? w ? esc(big(H.street(w))) : 'The door' : a.kind === 'caught' ? 'On the barricade' : a.kind === 'shutin' ? 'Behind the barricades' : 'Something’s outside';
     if (!again) fly(ll(at), Math.max(map.getZoom(), 16), { top: 60, bottom: Math.min(innerHeight * .55, 380), left: 0, right: 0 }); document.body.classList.add('asking');
     note(title, `<p>${esc(c.text)}</p>${post}`, o.map((x, i) => [esc(x.label), () => answer(i, x.label), x.cost || '', true, x.risk]), sim.clock(g.t), scene(a, r), r ? sim.party(g, r) : a.kind === 'caught' || a.kind === 'shutin' ? c.who.slice(0, 3).map(id => sim.member(g, id)) : []);
   }
@@ -143,64 +184,80 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   }
   function morning() {
     M.base(g.base.id); sound.play('dawn', { near: .5 }); const d = sim.day(g.t);
-    if (ground && d > 1 && !g.walls.length && !g.nudge) { const r = first(), p = sim.living(g).find(p => p.skill === 'build') || sim.living(g)[0]; if (r) { g.nudge = `${p.name} has paced it out. ${COUNT[r.add.length] || r.add.length} barricades would shut off ${H.names(r.zone)[0] || 'the street'}.`; sim.note(g, g.nudge, 'wall'); keep(); } }
-    goHome(true);
+    if (ground && !g.first && !g.walls.length) { const r = first(); if (r) g.first = `They walk up and down ${H.names(r.zone)[0] || 'the street'} like it’s theirs. ${COUNT[r.add.length] || r.add.length} barricades and it’s ours.`; }
+    const who = errand.ready(g, H.world.near); keep(); if (d > 1) speed = 0;
+    tab = 'rooms'; goHome(true);
   }
 
   /* Good news */
   const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
-  function happened() { const e = g.event; g.event = null; keep(); return e.kind === 'closed' ? closed(e) : taken(e); }
+  function left(res) {
+    draw(true); dock(); keep(); const gone = res?.lost ? g.people.filter(p => p.dead && p.dead.t === Math.floor(g.t)) : []; if (!gone.length || sim.over(g)) return go(); told = g.log.length; sound.play('door', { near: .3 });
+    note('Nobody’s coming back', `<p>${esc(sim.sentence(gone.map(p => p.name)))} went into ${esc(res.title)}, and nobody came out. By dark, somebody will have to say it out loud.</p>`, [['Carry on', go]], sim.clock(g.t), 'lost', gone);
+  }
+  function happened() { const e = g.event; g.event = null; keep(); if (e.kind === 'inside') { const r = g.runs.find(q => q.id === e.run); open(null); hint(); return r ? inside.open(g, r) : go(); } return e.kind === 'back' ? back(e) : e.kind === 'closed' ? closed(e) : taken(e); }
+  function back(e) {                                                 // they're in, and here's what they've got
+    const who = e.who.map(id => sim.member(g, id)).filter(Boolean), n = Object.values(e.bag).reduce((a, b) => a + b, 0), p = who[Math.floor(Math.random() * who.length)], x = g.errand?.after; if (x) g.errand.after = null; if (!who.length) return go(); draw(true); shown = ''; dock();
+    const up = [['food', 'Food'], ['water', 'Water']].filter(([k]) => e.bag[k]).map(([k, l]) => `<div><dt>${l}</dt><dd>${Math.max(0, sim.days({ ...g, stock: { ...g.stock, [k]: g.stock[k] - e.bag[k] } }, k)).toFixed(1)} → ${sim.days(g, k).toFixed(1)} <small>days</small></dd></div>`).join(''); sound.play(e.lost ? 'thud' : n ? 'good' : 'door', { near: .6 });
+    note(e.lost ? 'They’re back. Not all of them' : e.new ? `And ${esc(sim.member(g, e.new).name)} makes ${sim.living(g).length < 13 ? COUNT[sim.living(g).length].toLowerCase() : 'a crowd'}` : n || e.find ? 'They’re back' : 'Back, with nothing', `<div class="saying">${face(p)}<div class="bub"><b>${esc(p.name)}</b><p>${esc(say(e.lost ? 'lost' : e.hurt ? 'bloody' : n < 4 ? 'thin' : 'back'))}</p></div></div>${n || e.find ? `<ul class="goods land">${Object.entries(e.bag).map(([k, v]) => good(k, '+' + v)).join('')}${e.find ? `<li><span class="got">${KIT[e.find]}</span></li>` : ''}</ul>` : ''}${up ? `<dl class="sum">${up}</dl>` : ''}${e.new ? `<p>${esc(sim.member(g, e.new).name)} is standing in the hall, not touching anything.</p>` : ''}${x ? `<p>${esc(x)}</p>` : ''}`, [['Shut the door', () => { go(); }]], sim.clock(g.t));
+  }
   function closed(e) {
     if (!g.zone) return go(); open(null); M.pick(null); hint(); party = true; held = ''; const ways = g.zone.ways.map(w => [Math.hypot(w[0][0] - g.base.x, w[0][1] - g.base.y), w.map(ll)]).sort((a, b) => a[0] - b[0]).map(w => w[1]), still = matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = performance.now(), last = -1;
     M.zone([], []); M.bars(g.walls.map(w => plank(w, w.made >= 1 ? 1 : 0))); frame(g.zone.ways.flat(), null); sound.play('hammer', { near: .5 }); sound.play('bells', { near: .75, late: .7 }); let n = -1;
     const sweep = now => { if (!g?.zone) { party = false; return; } const k = still ? 1 : Math.max(0, Math.min(1, (now - t0 - 650) / 1500)), m = Math.ceil(ways.length * k); if (m !== n) { n = m; M.zone(ways.slice(0, m), k === 1 ? g.zone.ids : null); } if (k < 1) return requestAnimationFrame(sweep); setTimeout(done, still ? 300 : 1100); };
     const done = () => { party = false; if (!g) return; draw(true); const st = e.names.map(esc);
-      note(e.first ? 'The ring’s closed' : e.again ? 'Closed again' : 'A bigger ring', `<p>${e.first ? `Nobody’s coming down ${st[0] || 'here'} without knocking.` : e.again ? 'Nobody mention who left it open.' : `${e.n - e.before} more buildings than you had yesterday.`}</p><dl class="sum"><div><dt>Buildings inside</dt><dd>${e.n}</dd></div><div><dt>Barricades</dt><dd>${e.walls}</dd></div><div><dt>Day</dt><dd>${sim.day(g.t)}</dd></div></dl>`, [['Carry on', go]], sim.sentence(st), 'closed', sim.living(g).slice(0, 4)); };
+      note(e.first ? `${st[0] || 'The street'} is yours` : e.again ? 'Shut again' : 'A bit more of London', `<p>${e.first ? `Nobody’s coming down ${st[0] || 'here'} without knocking.` : e.again ? 'Nobody mention who left it open.' : `${e.n - e.before} more buildings than you had yesterday.`}</p><dl class="sum"><div><dt>Buildings inside</dt><dd>${e.n}</dd></div><div><dt>Barricades</dt><dd>${e.walls}</dd></div></dl>`, [['Carry on', go]], sim.clock(g.t), 'closed', sim.living(g).slice(0, 4)); };
     requestAnimationFrame(sweep);
   }
   function taken(e) {
     const b = H.held(g, e.id); if (!b) return go(); draw(true); sound.play('good', { near: .6 }); const rich = g.stock.materials >= H.FITOUT * H.thrift(g), s = H.suits(b), can = rich ? [...s, ...['kitchen', 'infirmary', 'beds', 'workshop'].filter(j => !s.includes(j))].filter(j => !H.doing(g, j)).slice(0, 3) : [];
-    note(esc(b.title), `<p>Yours now.</p>${e.got.length ? `<ul class="goods">${e.got.map(([k, n]) => good(k, n)).join('')}</ul>` : ''}`, [...can.map(j => [H.JOB[j][0], () => { H.fitOut(g, b, j); keep(); draw(true); go(); }, `${H.JOB[j][1]}${s.includes(j) ? '' : ', just about'}. ${Math.ceil(H.FITOUT * H.thrift(g))} materials`]), [can.length ? 'Decide later' : 'Good', go]], sim.clock(g.t), art(b));
+    note(esc(b.title), `<p>Yours now.</p>${e.got.length ? `<ul class="goods">${e.got.map(([k, n]) => good(k, n)).join('')}</ul>` : ''}`, [...can.map(j => [H.JOB[j][0], () => { H.fitOut(g, b, j); keep(); draw(true); go(); }, `${H.JOB[j][1]}${s.includes(j) ? '' : ', a bit'}. ${Math.ceil(H.FITOUT * H.thrift(g))} materials`]), [can.length ? 'Decide later' : 'Good', go]], sim.clock(g.t), art(b));
   }
 
-  /* Barricades: say what you want inside, and see what it would take */
-  const SIZES = [30, 60, 100, 150, 210, 280];
-  function plot(i, want, not) { const r = ring(g.base, { size: SIZES[i], walls: g.walls.filter(w => w.made > 0), want: [...g.held.map(b => [b.x, b.y]), ...want], not }); return r && !r.zone.open ? { ...r, i, ids: H.shutIn(r.zone).map(b => b.id) } : null; }
-  function first() { const least = Math.max(8, (g.zone?.ids.length || 0) * 1.3); let best = null; for (let i = 0; i < SIZES.length; i++) { const r = plot(i, [], []); if (r?.add.length) { best = r; if (r.ids.length >= least) break; } } return best; }
-  function openRing() {
-    if (!g || !ground) return; plan = null; const p = H.unfinished(g).length && g.plan; rm = { want: p?.want || [], not: p?.not || [], r: null, ends: {} }; rm.r = p ? plot(p.i, rm.want, rm.not) : first(); if (!rm.r && p) { rm.want = []; rm.not = []; rm.r = first(); }
-    if (!rm.r) { rm = null; return hint(g.zone ? 'That’s as much as you’ll ever hold.' : 'There’s no shutting this place off.'); } M.pick(null); M.runs([]); showRing(true);
+  /* Barricades: one street at a time. Ghosts are where they'd go; tap one, or tap any street */
+  const some = (g_, want, size) => { const r = ring(g_.base, { size, walls: g_.walls, want: [...g_.held.map(b => [b.x, b.y]), ...want] }); return r && !r.zone.open ? { ...r, ids: H.shutIn(r.zone).map(b => b.id) } : null; };
+  function first() { let best = null, cost = 1e9; for (const size of [12, 30, 60, 100]) { const r = some(g, [], size); if (r && r.ids.length >= 4 && H.price(g, r.add) < cost - 3) { best = r; cost = H.price(g, r.add); } } return best || some(g, [], 150); }
+  function plot() {
+    if (!rm.push) return g.zone ? { add: [], ids: g.zone.ids, zone: null } : first(); const w = H.wall(g, rm.push); if (!w) return null; const had = g.zone?.ids.length || 0;
+    let best = null, least = 1e9; for (let i = 0; i < 7; i++) { const p = H.beyond(g, w, i); if (!p || Math.hypot(p[0] - g.base.x, p[1] - g.base.y) > 540) break; const r = some(g, [p], 12), n = r ? r.ids.length - had : 0, score = r && r.add.length + n / 25; if (r?.add.length && n >= 3 && score < least) { best = r; least = score; } } return best;
   }
-  const bill = r => H.price(g, [...r.add, ...H.unfinished(g).filter(w => w.made > 0 && r.use.includes(w))]);
+  function openRing(push) { if (!g || !ground) return; plan = null; rm = { push: +push || 0, r: null }; M.pick(null); M.runs([]); replot(true); }
+  function replot(fit) { const r = plot(); if (!r && rm.push) { rm.push = 0; hint('There’s nowhere to push that one to.'); return replot(fit); } if (!r && !g.walls.length) { rm = null; return hint('There’s no shutting this place off.'); } rm.r = r; showRing(fit); }
   function showRing(fit) {
-    const { r, ends } = rm, cost = bill(r), have = Math.floor(g.stock.materials), todo = r.use.filter(w => !(w.made >= 1)).length, st = H.names(r.zone).slice(0, 2);
-    $('#ring').innerHTML = `<header class="slim"><h2>${esc(sim.sentence(st) || g.base.title)}</h2><button class="x" data-close aria-label="Close"></button></header>
-      <div class="body"><dl class="sum"><div><dt>Barricades</dt><dd>${todo}${r.use.length > todo ? ` <small>and ${r.use.length - todo} up</small>` : ''}</dd></div><div><dt>Materials</dt><dd class="${cost > have ? 'bad' : ''}">${cost} <small>you have ${have}</small></dd></div><div><dt>Inside</dt><dd>${r.ids.length} <small>buildings</small></dd></div></dl></div>
-      <footer><div class="three"><button class="go plain" data-step="-1"${ends[-1] === r.i ? ' disabled' : ''}>Smaller</button><button class="go plain" data-step="1"${ends[1] === r.i || r.i === SIZES.length - 1 ? ' disabled' : ''}>Bigger</button><button class="go" data-build${todo ? '' : ' disabled'}>Build it</button></div></footer>`;
-    open('#ring'); M.zone(r.zone.parts.map(([id, a, b]) => stretch(id, a, b).map(ll)), r.ids); M.bars([...g.walls.filter(w => w.made > 0).map(w => plank(w, w.made >= 1 ? 1 : 0)), ...r.add.map(w => plank(w, 0))]);
-    if (fit) frame(r.use.flatMap(w => [w.a, w.b]), '#ring');
+    const { r, push } = rm, add = r?.add || [], todo = H.unfinished(g), cost = H.price(g, todo) + H.price(g, add), have = Math.floor(g.stock.materials), p = sim.home(g).find(p => p.skill === 'build') || sim.living(g)[0], st = r?.zone ? H.names(r.zone)[0] : g.zone?.name, n = (r?.ids.length || 0) - (g.zone?.ids.length || 0), num = (k, w) => `${COUNT[k] || k} ${w}${k > 1 ? 's' : ''}`;
+    const text = push ? `${num(add.length, 'more barricade')} and we’ve got ${n} more buildings.` : g.zone ? todo.length ? `${num(todo.length, 'gap')} to fill.` : 'All shut. Which one do we push out?' : add.length ? g.walls.length ? `${COUNT[add.length] || add.length} more, and that’s ${st || 'the street'} shut.` : `${num(add.length, 'barricade')}, and nobody’s walking down ${st || 'here'} but us.` : `That’s all of it. ${r?.ids.length || ''} buildings inside, once they’re up.`;
+    $('#ring').innerHTML = `<div class="saying">${face(p)}<div class="bub"><b>${esc(p.name)}</b><p>${esc(text)}</p></div></div>${cost ? `<div class="cost">${thing('materials')}<b>${cost}</b><i class="fillbar${have < cost ? ' bad' : ''}"><i style="width:${Math.min(100, have / cost * 100)}%"></i></i><span>${have >= cost ? `you have ${have}` : `${have} so far`}</span></div>` : ''}
+      <footer><div class="pair"><button class="go plain" data-done>${push ? 'Leave it' : 'Done'}</button>${add.length ? `<button class="go" data-build>${add.length > 1 ? `Build all ${COUNT[add.length]?.toLowerCase() || add.length}` : 'Build it'}</button>` : todo.length ? '<button class="go" data-start>Get building</button>' : ''}</div></footer>`;
+    open('#ring'); const z = r?.zone && !r.zone.open ? r.zone.parts.map(([id, a, b]) => stretch(id, a, b).map(ll)) : g.zone ? g.zone.ways.map(w => w.map(ll)) : []; M.zone(z, r?.ids || []); M.bars([...g.walls.map(w => plank(w, w.made >= 1 ? 1 : 0)), ...add.map(w => plank(w, 0))]); tags();
+    if (fit) frame([...(push ? [H.wall(g, push)] : r?.use?.length ? r.use : g.walls), ...add].filter(Boolean).flatMap(w => [w.a, w.b]), '#ring');
+  }
+  // Each barricade wears its progress: a gap, a pie filling up, then a solid tick
+  const out_ = w => { const a = map.project(ll([g.base.x, g.base.y])), b = map.project(ll(w.at)); return Math.round(Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI); };
+  function tags() {
+    const list = []; if (g && !party) { const now = H.next(g), crew_ = sim.home(g).some(p => H.posted(g, p));
+      for (const w of g.walls) { const up = w.made >= 1, hp = w.hp / H.TOUGH[w.lvl], pc = Math.round(w.made * 100), name = H.street(w); list.push({ id: w.id, at: ll(w.at), name: up ? `${name}, ${hp < .6 ? 'damaged' : 'finished'}` : `${name}, ${pc} per cent built`, cls: up ? `up${hp < .6 ? ' bad' : ''}${rm && g.zone ? ' push' : ''}` : `make${now === w && crew_ ? ' busy' : ''}`, html: up ? rm && g.zone && !rm.push ? `<svg viewBox="0 0 24 24" style="rotate:${out_(w)}deg"><path d="M4 12h15M13 6l6 6-6 6"/></svg>` : hp < .97 ? `<b>${Math.round(hp * 100)}%</b>` : `<svg viewBox="0 0 24 24"><path d="M5 13l5 5 9-11"/></svg>${w.lvl > 1 ? `<i>${'•'.repeat(w.lvl)}</i>` : ''}` : `<u style="--p:${pc}%"></u><b>${pc}%</b>` }); }
+      if (rm) rm.r?.add.forEach((w, i) => list.push({ id: -1 - i - Math.round(w.at[0]) * 1e3, at: ll(w.at), name: `Block ${H.street(w)}`, cls: 'ghost', html: `<b>+</b>`, w })); }
+    M.badges(list, id => { const q = list.find(b => b.id === id); if (!q) return; if (q.w) { H.put(g, q.w); sound.play('hammer', { near: .4 }); rm.push && rm.r.add.length === 1 && (rm.push = 0); keep(); return replot(); } if (!rm) return bar(id); const w = H.wall(g, id); if (w.made >= 1 && g.zone) { rm.push = rm.push === id ? 0 : id; return replot(true); } if (w.made > 0) return hint(`${big(H.street(w))}, ${Math.round(w.made * 100)}% built.`); g.walls = g.walls.filter(o => o !== w); keep(); replot(); });
   }
   $('#ring').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b || !rm) return;
-    if (b.dataset.step) { const d = +b.dataset.step, n = rm.r.ids.length; let r = null; for (let i = rm.r.i + d; i >= 0 && i < SIZES.length; i += d) { const q = plot(i, rm.want, d < 0 ? rm.not : []); if (q && (q.ids.length - n) * d > 0) { r = q; break; } } if (r) { if (d > 0) rm.not = []; rm.r = r; rm.ends = {}; } else if (d < 0 && rm.want.length) { rm.want = []; rm.r = plot(rm.r.i, [], rm.not) || rm.r; } else rm.ends[d] = rm.r.i; showRing(!!r); }
-    if ('build' in b.dataset) { const { r, want, not } = rm; H.plan(g, r.add); g.plan = { i: r.i, want, not }; rm = null; const p = put(); keep(); close(); draw(true); hint(p ? `${p.name} is on the barricades.` : 'There’s nobody in to build it.'); if (!speed) speed = 1; go(); }
+    const b = e.target.closest('button'); if (!b || !rm) return; if ('done' in b.dataset) { if (rm.push) { rm.push = 0; return replot(true); } rm = null; close(); draw(true); return; }
+    if ('build' in b.dataset) for (const w of rm.r.add) H.put(g, w); rm = null; const p = put(); sound.play('hammer', { near: .6 }); keep(); close(); draw(true); hint(p ? `${p.name} is on the barricades.` : 'There’s nobody in to build it.'); if (!speed) speed = 1; go();
   });
-  $('#open-ring').onclick = openRing;
+  map.on('rotateend', () => rm && tags()); $('#open-ring').onclick = () => openRing();
   function put() { const at = sim.home(g); let p = at.find(p => p.task === 'wall'); if (!p) { p = at.filter(p => p.hp >= 35 && p.tired < 88).sort((a, b) => (b.skill === 'build') - (a.skill === 'build') || a.tired - b.tired)[0]; if (p) p.task = 'wall'; } return p; }
-  function tap([x, y]) {                                             // in or out
-    if (!rm) return false; const off = p => Math.hypot(p[0] - x, p[1] - y) > 45, in_ = within(rm.r.zone, x, y), d = Math.hypot(x - g.base.x, y - g.base.y); if (d > 540) { hint('Nobody’s hauling timber that far.'); return true; } if (in_ && d < 20) return true;
-    const want = in_ ? rm.want.filter(off) : [...rm.want, [x, y]], not = in_ ? [...rm.not, [x, y]] : rm.not.filter(off), r = plot(rm.r.i, want, not);
-    if (!r || within(r.zone, x, y) === in_) hint(in_ ? 'That one has to stay in.' : 'There’s no shutting that off.'); else { Object.assign(rm, { r, want, not, ends: {} }); showRing(); } return true;
+  function tap([x, y]) {                                             // a barricade wherever you like
+    if (!rm) return false; if (Math.hypot(x - g.base.x, y - g.base.y) > 540) { hint('Nobody’s hauling timber that far.'); return true; }
+    if (g.walls.some(w => Math.hypot(w.at[0] - x, w.at[1] - y) < 16)) return true; const near_ = rm.r?.add.find(w => Math.hypot(w.at[0] - x, w.at[1] - y) < 22), s = snap(x, y), w = near_ || s && across(s.id, s.along); if (!w || Math.hypot(w.at[0] - x, w.at[1] - y) > 40) return true; H.put(g, w); sound.play('hammer', { near: .4 }); rm.push = 0; keep(); replot(); return true;
   }
   function bar(id) {                                                 // one you've built, or mean to
     const w = g && H.wall(g, id); if (!w || plan) return false; const up = w.made >= 1, s = Math.max(1, Math.ceil(w.hp / H.TOUGH[w.lvl] * 5)), more = Math.ceil(H.price(g, [{ cls: w.cls, made: 0 }]) * 1.2), back = Math.floor(H.price(g, [{ cls: w.cls, made: 0 }]) * w.made * .6);
     $('#card').innerHTML = `<header><h2>${esc(big(H.street(w)))}</h2><button class="x" data-close aria-label="Close"></button><p class="sub">${up ? H.LEVEL[w.lvl] : w.made > 0 ? 'Half built' : 'Not started'}</p></header><div class="body"><dl class="marks">${up ? `<div><dt>Strength</dt><dd>${boxes(s)}<span>${['One good shove', 'Going', 'Knocked about', 'Holding', 'Sound'][s - 1]}</span></dd></div>` : `<div><dt>Materials</dt><dd class="one">${H.price(g, [w])} to finish</dd></div>`}${up && w.want > w.lvl ? `<div><dt>Next</dt><dd class="one">${H.LEVEL[w.want]}</dd></div>` : ''}</dl></div>
-      <footer><div class="pair"><button class="go plain" data-bar="off">${w.made > 0 ? `Take it down` : 'Leave it out'}</button>${up && w.lvl < 3 ? `<button class="go" data-bar="up"${w.want > w.lvl ? ' disabled' : ''}>Make it stronger<small>${more} materials</small></button>` : '<button class="go" data-bar="plan">Change the ring</button>'}</div></footer>`;
+      <footer>${up && g.zone ? '<button class="go push" data-bar="push">Push it out</button>' : ''}<div class="${up && w.lvl < 3 ? 'pair' : ''}"><button class="go plain" data-bar="off">${w.made > 0 ? `Take it down` : 'Leave it out'}</button>${up && w.lvl < 3 ? `<button class="go" data-bar="up"${w.want > w.lvl ? ' disabled' : ''}>Make it stronger<small>${more} materials</small></button>` : ''}</div></footer>`;
     M.pick(null); open('#card'); fly(ll(w.at), Math.max(map.getZoom(), 16.5), { top: 60, left: 0, right: 0, bottom: $('#card').offsetHeight });
-    $('#card').querySelector('footer').onclick = e => { const d = e.target.closest('[data-bar]')?.dataset.bar; if (!d) return; if (d === 'plan') return openRing(); if (d === 'off') { const n = H.remove(g, w); hint(n ? `${n} materials back.` : ''); } else { w.want = w.lvl + 1; const p = put(); hint(p ? `${p.name} is on it.` : 'There’s nobody in to do it.'); } keep(); close(); draw(true); };
+    $('#card').querySelector('footer').onclick = e => { const d = e.target.closest('[data-bar]')?.dataset.bar; if (!d) return; if (d === 'push') return openRing(w.id); if (d === 'off') { const n = H.remove(g, w); hint(n ? `${n} materials back.` : ''); } else { w.want = w.lvl + 1; const p = put(); hint(p ? `${p.name} is on it.` : 'There’s nobody in to do it.'); } keep(); close(); draw(true); };
     return true;
   }
-  const uses = b => { const s = H.suits(b), cost = b.fitted ? 1 : Math.ceil(H.FITOUT * H.thrift(g)); return `<h3>Used for</h3><div class="chips two">${Object.entries(H.JOB).sort((a, c) => s.includes(c[0]) - s.includes(a[0])).map(([j, [l, t]]) => chip(b.job === j, `data-job="${j}" data-b="${b.id}"`, l, s.includes(j) ? t : `${t}, just about`, b.job !== j && g.stock.materials < cost)).join('')}</div>`; };
+  const uses = b => { const s = H.suits(b), cost = b.fitted ? 1 : Math.ceil(H.FITOUT * H.thrift(g)); return `<h3>Used for</h3><div class="chips two">${Object.entries(H.JOB).sort((a, c) => s.includes(c[0]) - s.includes(a[0])).map(([j, [l, t]]) => chip(b.job === j, `data-job="${j}" data-b="${b.id}"`, l, s.includes(j) ? t : `${t}, a bit`, b.job !== j && g.stock.materials < cost)).join('')}</div>`; };
   const use = d => { const b = H.held(g, +d.b); H.fitOut(g, b, d.job); sound.play('hammer', { near: .4 }); keep(); draw(true); dock(); return b; };
 
   /* The end */
@@ -213,14 +270,14 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   /* A building, once there's a game on */
   const minutes = (len, mode = 'quiet') => sim.mins(len / ({ quiet: 55, fast: 85 })[mode]);
   function card(b) {
-    const mine = g && H.held(g, b.id); if (mine) { const safe = H.enclosed(g, b.id); return `${banner(art(b), esc(b.title), 'Yours')}<div class="body"><p class="sub">${esc([b.name ? b.what : '', b.name ? b.street : ''].filter(Boolean).join(', '))} <span class="ref">Page ${b.ref.page}, ${b.ref.square}</span></p><dl class="marks"><div><dt>At night</dt><dd class="one ${safe || mine.shut ? '' : 'bad'}">${safe ? 'Inside the ring' : mine.shut ? 'Boarded up' : 'Wide open'}</dd></div></dl>${uses(mine)}</div>${safe || mine.shut ? '' : `<footer><button class="go" data-shut="${b.id}"${g.stock.materials < H.BOARD * H.thrift(g) ? ' disabled' : ''}>Board it up<small>${Math.ceil(H.BOARD * H.thrift(g))} materials</small></button></footer>`}`; }
-    const p = g.places[b.id], d = sim.siteDanger(g, b), known = p && GOODS.filter(k => p.left[k] >= 1), guess = expect(b), sub = [b.name ? b.what : '', b.name ? b.street : ''].filter(Boolean).join(', '), adding = plan && plan.stops.length && !plan.stops.some(s => s.id === b.id);
+    const mine = g && H.held(g, b.id); if (mine) { const safe = H.enclosed(g, b.id); return `${banner(art(b), esc(b.title), 'Yours')}<div class="body"><p class="sub">${esc([b.name ? b.what : '', b.name ? b.street : ''].filter(Boolean).join(', '))} <span class="ref">Page ${b.ref.page}, ${b.ref.square}</span></p><dl class="marks"><div><dt>At night</dt><dd class="one ${safe || mine.shut ? '' : 'bad'}">${safe ? 'Behind the barricades' : mine.shut ? 'Boarded up' : 'Wide open'}</dd></div></dl>${uses(mine)}</div>${safe || mine.shut ? '' : `<footer><button class="go" data-shut="${b.id}"${g.stock.materials < H.BOARD * H.thrift(g) ? ' disabled' : ''}>Board it up<small>${Math.ceil(H.BOARD * H.thrift(g))} materials</small></button></footer>`}`; }
+    const p = g.places[b.id], d = sim.siteDanger(g, b), known = p && GOODS.filter(k => p.left[k] >= 1), guess = expect(b, sim.rich(g)), sub = [b.name ? b.what : '', b.name ? b.street : ''].filter(Boolean).join(', '), adding = plan && plan.stops.length && !plan.stops.some(s => s.id === b.id);
     const what = p ? (known.length ? `<ul class="goods">${known.map(k => good(k, p.left[k])).join('')}</ul>` : '<p class="verdict">Stripped bare.</p>') : `<ul class="goods">${Object.entries(guess).filter(([, n]) => n >= .7).sort((a, c) => c[1] - a[1]).map(([k, n]) => good(k, amount(n))).join('') || '<li><span>Not much, by the look of it</span></li>'}</ul>`;
     return `${banner(art(b), esc(b.title), esc(b.borough))}
       <div class="body"><p class="sub">${esc(sub)} <span class="ref">Page ${b.ref.page}, ${b.ref.square}</span></p>${b.also ? `<p class="also">Also in here: ${esc(b.also)}.</p>` : ''}${p?.nest && p.all ? '<p class="verdict">Something’s still in there.</p>' : p?.locked && p.all ? '<p class="verdict">Still locked.</p>' : ''}
       <dl class="marks"><div class="danger"><dt>Danger</dt><dd>${boxes(rate(d))}<span>${DANGER[rate(d) - 1]}</span></dd></div><div><dt>Distance</dt><dd class="one" id="far">…</dd></div></dl>
       <h3>${p ? 'Left inside' : 'Probably inside'}</h3>${what}</div>
-      <footer>${plan && plan.stops.some(s => s.id === b.id) ? '<button class="go" data-do="plan">Back to the run</button>' : !plan && H.canClaim(g, b) ? `<div class="pair"><button class="go plain" data-do="run"${p && !p.all ? ' disabled' : ''}>Send a run</button><button class="go" data-do="take">Take it over</button></div>` : `<button class="go" data-do="run"${p && !p.all ? ' disabled' : ''}>${adding ? 'Add this stop' : 'Send a run'}</button>`}</footer>`;
+      <footer>${plan && plan.stops.some(s => s.id === b.id) ? '<button class="go" data-do="plan">Back to the run</button>' : !plan && H.canClaim(g, b) ? `<div class="pair"><button class="go plain" data-do="run"${p && !p.all ? ' disabled' : ''}>Go there</button><button class="go" data-do="take">Take it over</button></div>` : `<button class="go" data-do="run"${p && !p.all ? ' disabled' : ''}>${adding ? 'Add this stop' : 'Go there'}</button>`}</footer>`;
   }
   async function distance(b) { try { const r = await path(g.base, b, 'quiet'), el = $('#far'); if (el) el.textContent = r ? `${r.len < 950 ? Math.round(r.len / 10) * 10 + ' m' : (r.len / 1000).toFixed(1) + ' km'}, ${minutes(r.len)}` : 'No way there on foot'; } catch { const el = $('#far'); if (el) el.textContent = 'The streets didn’t load'; } }
 
@@ -232,7 +289,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     const p = await route(a, b, mode, crowd, more); known.set(k, p); return p;
   }
   async function addStop(b, claim) {
-    if (!plan) { const w = sim.home(g).filter(p => sim.fit(p) && !p.wound && p.hp >= 45).sort((a, c) => a.tired - c.tired); plan = { stops: [], who: w.slice(0, Math.min(2, Math.max(1, w.length - 1))).map(p => p.id), mode: 'quiet', want: 'need', armed: true, claim: !!claim }; }
+    if (!plan) { const w = sim.home(g).filter(p => sim.fit(p) && !p.wound && p.hp >= 45).sort((a, c) => a.tired - c.tired); plan = { stops: [], who: w.slice(0, Math.min(2, Math.max(1, w.length - 1))).map(p => p.id), mode: 'quiet', want: 'need', armed: g.stock.ammo >= 2, claim: !!claim }; }
     if (plan.stops.length < 4) plan.stops.push(site(b)); $('#picking').hidden = true; await replan();
   }
   async function replan() {
@@ -245,19 +302,16 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   function showPlan(fresh) {
     const p = plan, ok = p.legs && !p.none, f = ok && p.who.length ? sim.forecast(g, { ...p, legs: [...p.legs, p.homes.at(-1)] }) : null, risk = f && rate(f.risk), late = f && (sim.dark(f.back) || sim.day(f.back) > sim.day(g.t));
     const top = $('#plan .body')?.scrollTop || 0;
-    $('#plan').innerHTML = `<header class="slim"><h2>${p.stops.length > 1 ? `${p.stops.length} stops` : p.claim ? `Take over ${esc(p.stops[0].title)}` : esc(p.stops[0].title)}</h2><button class="x" data-do="cancel" aria-label="Cancel"></button></header>
+    $('#plan').innerHTML = `${banner(art(p.stops.at(-1)), p.stops.length > 1 ? `${p.stops.length} stops` : esc(p.stops[0].title), p.claim ? 'Clear it out and keep it' : '', 'data-do="cancel" aria-label="Cancel"')}
       <div class="body">${p.stops.length > 1 ? `<ol class="stops">${p.stops.map((s, i) => `<li><span>${esc(s.title)}</span><button data-drop="${i}" class="x small" aria-label="Remove ${esc(s.title)}"></button></li>`).join('')}</ol>` : ''}
-      <div class="chips two first">${sim.living(g).map(q => { const away = sim.out(g, q); return chip(p.who.includes(q.id), `data-who="${q.id}"`, `${face(q)}${esc(q.name)}`, away ? 'Out' : `${SKILL[q.skill]}. ${condition(q)}`, away || !sim.fit(q)); }).join('')}</div>
-      <div class="chips two">${chip(p.mode === 'quiet', 'data-mode="quiet"', 'Quiet', 'Slow, back streets')}${chip(p.mode === 'fast', 'data-mode="fast"', 'Fast', 'Loud, carry more')}</div>
-      ${p.claim ? '' : `<div class="wants">${chip(p.want === 'need', 'data-want="need"', 'Anything')}${GOODS.map(k => `<button class="chip" aria-pressed="${p.want === k}" data-want="${k}" aria-label="${LABEL[k]}">${thing(k)}</button>`).join('')}</div>`}
-      ${g.stock.ammo >= 2 ? `<div class="chips two">${chip(p.armed, 'data-armed="1"', `Take ${Math.min(6, Math.floor(g.stock.ammo))} ammunition`)}${chip(!p.armed, 'data-armed=""', 'Go unarmed')}</div>` : ''}</div>
+      <h3>Who’s going?</h3><div class="team">${sim.living(g).map(q => { const away = sim.out(g, q), c = condition(q); return `<button class="mate" aria-pressed="${p.who.includes(q.id)}" data-who="${q.id}"${away || !sim.fit(q) ? ' disabled' : ''}>${face(q)}<b>${esc(q.name)}</b><small>${away ? 'Out' : { scavenge: 'Finds things', fight: 'Fights', build: 'Opens locks', heal: 'Patches up' }[q.skill]}</small>${!away && c !== 'Fine' ? `<em>${c}</em>` : ''}</button>`; }).join('')}</div></div>
       <footer><dl class="sum"><div><dt>Back about</dt><dd class="${late ? 'bad' : ''}">${f ? sim.clock(Math.round(f.back / 10) * 10) + (sim.day(f.back) > sim.day(g.t) ? ' tomorrow' : '') : '–'}</dd></div><div><dt>Danger</dt><dd>${f ? boxes(risk, 5, DANGER[risk - 1]) : '–'}</dd></div><div><dt>Can carry</dt><dd>${f ? f.cap : '–'}</dd></div></dl>
       ${f && Object.keys(f.kit).length ? `<p class="kit">Taking: ${kitList(f.kit)}</p>` : ''}${p.none ? '<p class="kit">There’s no way there on foot.</p>' : p.failed ? '<p class="kit">The streets didn’t load. Check your signal.</p>' : ''}
-      <div class="${p.claim ? '' : 'pair'}">${p.claim ? '' : `<button class="go plain" data-do="more"${p.stops.length >= 4 ? ' disabled' : ''}>Add a stop</button>`}<button class="go" data-do="send"${f ? '' : ' disabled'}>Send them</button></div></footer>`;
+      <div class="${p.claim ? '' : 'pair'}">${p.claim ? '' : `<button class="go plain" data-do="more"${p.stops.length >= 4 ? ' disabled' : ''}>Add a stop</button>`}<button class="go" data-do="send"${f ? '' : ' disabled'}>${p.who.length > 1 ? 'Off they go' : 'Off you go'}</button></div></footer>`;
     open('#plan'); $('#plan .body').scrollTop = top; M.pick(null);
     if (ok) { const l = [...p.legs, p.homes.at(-1)]; M.runs(l.map(x => line(x.pts))); if (fresh) frame(l.flatMap(x => x.pts)); }
   }
-  function frame(pts, over = '#plan') { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), wide = innerWidth >= 760 || innerWidth > innerHeight, h = over ? $(over).offsetHeight : 110, now = map.getPadding(), pad = wide ? { left: over ? 390 : 40, right: 30, top: 70, bottom: 30 } : { left: 34, right: 34, top: 76, bottom: Math.min(h + 20, innerHeight - 190) };
+  function frame(pts, over = '#plan') { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), wide = innerWidth >= 760 || innerWidth > innerHeight, h = over === '#voice' ? $(over).offsetHeight + $('#dock').offsetHeight : over ? $(over).offsetHeight : 110, now = map.getPadding(), pad = wide ? { left: over ? 390 : 40, right: 30, top: 70, bottom: 30 } : { left: 34, right: 34, top: over === '#voice' || over === '#plan' ? 140 : 76, bottom: Math.min(h + 20, innerHeight - 190) };
     for (const k in pad) pad[k] -= now[k] || 0;      // the map adds this to whatever it was last given
     map.fitBounds([toLL(Math.min(...xs), Math.min(...ys)), toLL(Math.max(...xs), Math.max(...ys))], { bearing: map.getBearing(), maxZoom: 17, duration: 500, padding: pad }); }
   $('#plan').addEventListener('click', e => {
@@ -266,7 +320,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     else if (d.mode) { if (plan.mode !== d.mode) { plan.mode = d.mode; replan(); } } else if (d.want) { plan.want = d.want; showPlan(); } else if (d.armed !== undefined) { plan.armed = !!d.armed; showPlan(); }
     else if (d.drop) { plan.stops.splice(+d.drop, 1); replan(); } else if (d.do === 'cancel') cancel();
     else if (d.do === 'more') { open(null); $('#picking').hidden = false; }
-    else if (d.do === 'send') { const p = plan; plan = null; sim.send(g, p); told = g.log.length; keep(); close(); draw(true); fly(ll([g.base.x, g.base.y]), Math.max(15.2, Math.min(map.getZoom(), 16.5))); if (!speed) speed = 1; go(); }
+    else if (d.do === 'send') { const p = plan; plan = null; follow = true; chat = null; sim.send(g, p); told = g.log.length; keep(); close(); draw(true); fly(ll([g.base.x, g.base.y]), Math.max(15.2, Math.min(map.getZoom(), 16.5))); if (!speed) speed = 1; go(); }
   });
   function cancel() { plan = null; $('#picking').hidden = true; close(); draw(true); go(); }
   $('#picking').addEventListener('click', e => { const d = e.target.dataset.do; if (d === 'cancel') cancel(); if (d === 'plan') { $('#picking').hidden = true; showPlan(true); } });
@@ -290,27 +344,32 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   const person = p => `<li>${face(p)}<b>${esc(p.name)}</b><span class="${p.hp < 40 || p.wound ? 'bad' : ''}">${condition(p)}</span><i class="hp" role="img" aria-label="Health ${Math.round(p.hp)} of 100"><i style="width:${Math.round(p.hp)}%"${p.hp < 40 ? ' class="bad"' : ''}></i></i></li>`;
   const span = n => n < .35 ? 'Hours' : n < .8 ? 'Half a day' : n < 1.5 ? 'One day' : `${Math.round(n)} days`;
   function goHome(wake) { if (!g) return; speed = wake ? 0 : speed; showHome(); fly(ll([g.base.x, g.base.y]), Math.max(map.getZoom(), 16), innerWidth >= 760 || innerWidth > innerHeight ? { left: 360, top: 0, right: 0, bottom: 0 } : { left: 0, right: 0, top: 60, bottom: $('#home').offsetHeight }); }
+  const TABS = [['rooms', 'Rooms'], ['places', 'Places'], ['diary', 'Diary'], ['game', 'Game']], GOODAT = { scavenge: 'Finds what other people miss', fight: 'Good in a fight', build: 'Builds fast, and opens locks quietly', heal: 'Patches people up' };
   function showHome() {
-    const top = $('#home .body')?.scrollTop || 0, dead = g.people.filter(p => p.dead), days = g.log.slice(-60).reverse(), k = Object.fromEntries(Object.entries(g.kit).filter(([i, n]) => n > 0 && i !== 'dog'));
-    $('#home').innerHTML = `${banner(art(g.base), esc(g.base.title), `Day ${sim.day(g.t)}, ${sim.clock(g.t)}${g.rain ? ', raining' : ''}`)}<div class="body">${g.nudge && ground && !g.walls.length ? `<div class="nudge"><p>${esc(g.nudge)}</p><button class="go" data-do="ring">Show me</button></div>` : ''}
-      <ul class="folk big">${sim.living(g).map(p => { const r = g.runs.find(q => q.who.includes(p.id)); return `${person(p).replace('</li>', '')}<small>${p.job}. ${traits(p)}</small>${r ? '<p>Out on a run</p>' : `<div class="chips">${Object.entries(sim.TASK).map(([t, l]) => `<button class="chip" aria-pressed="${p.task === t}" data-task="${t}" data-p="${p.id}"${t === 'boil' && g.stock.fuel < 1 && !(p.pot > 0) || t === 'wall' && !H.next(g) || t === 'board' && (g.stock.materials < 1 || g.boards >= sim.MAXBOARDS) ? ' disabled' : ''}><b>${l}</b></button>`).join('')}</div>`}</li>`; }).join('')}${dead.map(p => `<li class="gone">${face(p)}<b>${esc(p.name)}</b><small>Day ${sim.day(p.dead.t)}, ${esc(p.dead.how)}</small></li>`).join('')}</ul>
-      <dl class="marks"><div><dt>Food</dt><dd class="one ${sim.days(g, 'food') < 1 ? 'bad' : ''}">${span(sim.days(g, 'food'))}</dd></div><div><dt>Water</dt><dd class="one ${sim.days(g, 'water') < 1 ? 'bad' : ''}">${span(sim.days(g, 'water'))}</dd></div><div><dt>Boards</dt><dd>${boxes(Math.round(g.boards / 4))}<span>${['Just the door', 'A few planks', 'Windows covered', 'Solid', 'Very solid', 'Nothing’s getting in quietly'][Math.round(g.boards / 4)]}</span></dd></div>
-      ${g.zone ? `<div><dt>Ring</dt><dd class="one">Closed, ${g.zone.ids.length} buildings</dd></div>` : g.walls.length ? `<div><dt>Ring</dt><dd class="one bad">Open, ${H.unfinished(g).length} to go</dd></div>` : ''}${Object.keys(k).length || g.kit.dog ? `<div><dt>Kit</dt><dd class="one">${[kitList(k), g.kit.dog ? 'a dog' : ''].filter(Boolean).join(', ')}</dd></div>` : ''}</dl>
-      ${uses(g.base)}${g.held.length ? `<h3>Also yours</h3><ul class="keys">${g.held.map(b => `<li><button data-see="${b.id}"><span><b>${esc(b.title)}</b><small>${b.job ? H.JOB[b.job][0] : 'Empty'}${H.enclosed(g, b.id) ? '' : b.shut ? ', boarded up' : ', wide open at night'}</small></span></button></li>`).join('')}</ul>` : ''}
-      <h3>Diary</h3><ul class="diary">${days.map(e => e.kind === 'day' ? `<li class="day">${esc(e.text)}</li>` : `<li class="${e.kind || ''}"><time>${sim.clock(e.t)}</time><span>${e.at ? `${esc(e.at)}: ` : ''}${esc(e.text)}</span></li>`).join('')}</ul>
-      <div class="saves"><button class="go plain" data-sound aria-pressed="${sound.on}">Sound ${sound.on ? 'on' : 'off'}</button><button class="go plain" data-save="out">Save a copy</button><button class="go plain" data-save="in">Load a copy</button><button class="go plain" data-save="new">Start again</button></div></div>`;
-    open('#home'); $('#home .body').scrollTop = top;
+    const top = $('#home .body')?.scrollTop || 0, was = $('#home').dataset.tab, dead = g.people.filter(p => p.dead), at = sim.home(g), away = sim.living(g).filter(p => sim.out(g, p)), k = Object.fromEntries(Object.entries(g.kit).filter(([i, n]) => n > 0 && i !== 'dog')), one = at.find(p => p.id === chosen);
+    const body = { rooms: () => `${house(g, at, esc, chosen)}${one ? `<div class="who">${face(one)}<div><b>${esc(one.name)}</b> <span class="${one.hp < 40 || one.wound ? 'bad' : ''}">${condition(one)}</span><small>${one.job}. ${GOODAT[one.skill]}. ${traits(one)}.</small><i class="hp" role="img" aria-label="Health ${Math.round(one.hp)} of 100"><i style="width:${Math.round(one.hp)}%"${one.hp < 40 ? ' class="bad"' : ''}></i></i></div></div>` : ''}${away.length ? `<ul class="folk">${away.map(p => person(p).replace('</li>', '<small>Out</small></li>')).join('')}</ul>` : ''}`,
+      places: () => `${uses(g.base)}${g.held.length ? `<h3>Also yours</h3><ul class="keys">${g.held.map(b => `<li><button data-see="${b.id}"><span><b>${esc(b.title)}</b><small>${b.job ? H.JOB[b.job][0] : 'Empty'}${H.enclosed(g, b.id) ? '' : b.shut ? ', boarded up' : ', wide open at night'}</small></span></button></li>`).join('')}</ul>` : ''}<dl class="marks">${g.zone ? `<div><dt>Ground</dt><dd class="one">${g.zone.ids.length} buildings, shut in</dd></div>` : g.walls.length ? `<div><dt>Ground</dt><dd class="one bad">${H.unfinished(g).length} barricades to go</dd></div>` : ''}${Object.keys(k).length || g.kit.dog ? `<div><dt>Kit</dt><dd class="one">${[kitList(k), g.kit.dog ? 'a dog' : ''].filter(Boolean).join(', ')}</dd></div>` : ''}</dl>`,
+      diary: () => `<ul class="diary">${g.log.slice(-70).reverse().map(e => e.kind === 'day' ? `<li class="day">${esc(e.text)}</li>` : `<li class="${e.kind || ''}"><time>${sim.clock(e.t)}</time><span>${e.at ? `${esc(e.at)}: ` : ''}${esc(e.text)}</span></li>`).join('')}</ul>${dead.length ? `<ul class="folk">${dead.map(p => `<li class="gone">${face(p)}<b>${esc(p.name)}</b><small>Day ${sim.day(p.dead.t)}, ${esc(p.dead.how)}</small></li>`).join('')}</ul>` : ''}`,
+      game: () => `<div class="saves"><button class="go plain" data-sound aria-pressed="${sound.on}">Sound ${sound.on ? 'on' : 'off'}</button><button class="go plain" data-save="out">Save a copy</button><button class="go plain" data-save="in">Load a copy</button><button class="go plain" data-save="new">Start again</button></div>` };
+    $('#home').innerHTML = `<header class="slim at"><div class="plate"><h2>${esc(g.base.title)}</h2><small>Day ${sim.day(g.t)}, ${sim.clock(g.t)}${g.rain ? ', raining' : ''}</small></div><button class="x" data-close aria-label="Close"></button></header><nav class="tabs">${TABS.map(([t, l]) => `<button data-tab="${t}" aria-pressed="${tab === t}">${l}</button>`).join('')}</nav><div class="body">${body[tab]()}</div>`;
+    $('#home').dataset.tab = tab; open('#home'); $('#home .body').scrollTop = was === tab ? top : 0;
   }
+  const put_ = (id, task) => { const p = sim.member(g, id); if (!p || sim.out(g, p)) return; const r = $(`#home [data-room="${task}"]`); if (r?.classList.contains('off')) { hint(''); sound.play('thud', { near: .3 }); return showHome(); } p.task = task; chosen = 0; sound.play(task === 'board' || task === 'wall' ? 'hammer' : 'grab', { near: .45 }); keep(); showHome(); };
   $('#home').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return; if (b.dataset.do === 'ring') return openRing(); if (b.dataset.see) return visit(+b.dataset.see); if (b.dataset.job) { use(b.dataset); return showHome(); } if ('sound' in b.dataset) { sound.on = !sound.on; save({ mute: !sound.on }); sound.play('good', { near: .5 }); return showHome(); }
-    if (b.dataset.task) { sim.member(g, +b.dataset.p).task = b.dataset.task; keep(); showHome(); }
+    const b = e.target.closest('button'), r = e.target.closest('[data-room]'); if (b?.dataset.person) return; if (r && chosen && !b) return put_(chosen, r.dataset.room); if (!b) return; if (b.dataset.tab) { tab = b.dataset.tab; chosen = 0; return showHome(); } if (b.dataset.see) return visit(+b.dataset.see); if (b.dataset.job) { use(b.dataset); return showHome(); } if ('sound' in b.dataset) { sound.on = !sound.on; save({ mute: !sound.on }); sound.play('good', { near: .5 }); return showHome(); }
     if (b.dataset.save === 'out') { keep(); exportSave(`dead-reckoning-day-${sim.day(g.t)}.json`).then(t => t && hint(t)); } if (b.dataset.save === 'in') load();
     if (b.dataset.save === 'new') note('Leave them to it?', `<p>${esc(names(sim.living(g).map(p => p.id)))} won’t be here when you come back.</p>`, [['Start again', reset], ['Stay', () => showHome(), '', true]]);
+  });
+  // Pick somebody up and put them in a room
+  $('#home').addEventListener('pointerdown', e => {
+    const b = e.target.closest('[data-person]'); if (!b) return; e.preventDefault(); const id = +b.dataset.person, x0 = e.clientX, y0 = e.clientY; let ghost = null, over = null; const drop = () => { over?.classList.remove('over'); ghost?.remove(); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', stop); };
+    const move = v => { if (!ghost && Math.hypot(v.clientX - x0, v.clientY - y0) > 7) { ghost = b.cloneNode(true); ghost.className = 'person held'; document.body.append(ghost); b.style.opacity = .25; } if (!ghost) return; ghost.style.left = v.clientX + 'px'; ghost.style.top = v.clientY + 'px'; const r = document.elementFromPoint(v.clientX, v.clientY)?.closest('[data-room]'); if (r !== over) { over?.classList.remove('over'); over = r; r?.classList.add('over'); } }, stop = () => { drop(); showHome(); };
+    const up = () => { const r = over, moved = !!ghost; drop(); if (moved) return r ? put_(id, r.dataset.room) : showHome(); chosen = chosen === id ? 0 : id; showHome(); }; addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', stop);
   });
   const load = () => importSave().then(ok => { if (ok) { g = null; location.reload(); } else if (ok === false) note('That isn’t a saved game', '', [['Close', () => {}]]); });
 
   document.addEventListener('visibilitychange', () => { if (document.hidden && g) { speed = 0; keep(); dock(); } });
   addEventListener('pagehide', () => g && keep());
-  if (g) { told = g.log.length; dock(); map.once('load', () => { M.base(g.base.id); draw(true); if (sim.over(g)) ended(); else if (g.ask) trouble(); else if (g.event) happened(); }); land(); }
-  return { get on() { return !!g; }, get g() { return g; }, isBase: id => g?.base.id === id, begin, card, distance, addStop, take: b => { plan = null; addStop(b, true); }, tap, bar: id => !!g && bar(id), openRing, get ring() { return rm; }, get ground() { return ground; }, H, goHome, wash, load, resume: go, draw, get plan() { return plan; }, showPlan: () => { $('#picking').hidden = true; showPlan(true); }, setSpeed: s => { speed = s; go(); } };
+  if (g) { g.hands = true; told = g.log.length; dock(); map.once('load', () => { M.base(g.base.id); draw(true); if (sim.over(g)) ended(); else if (g.ask) trouble(); else if (g.raid) { const r = g.runs.find(q => q.id === g.raid.run); r ? inside.open(g, r) : g.raid = null; } else if (g.event) happened(); }); land(); }
+  return { inside, get on() { return !!g; }, get g() { return g; }, isBase: id => g?.base.id === id, begin, card, distance, addStop, take: b => { plan = null; addStop(b, true); }, tap, bar: id => !!g && bar(id), openRing, get ring() { return rm; }, get ground() { return ground; }, H, goHome, wash, load, resume: go, draw, get plan() { return plan; }, showPlan: () => { $('#picking').hidden = true; showPlan(true); }, setSpeed: s => { speed = s; go(); } };
 }

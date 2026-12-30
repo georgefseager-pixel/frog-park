@@ -118,7 +118,11 @@ async function random() {
   met(); hint('Somewhere…');
   try { const it = await lucky(); hint(); close(); visit(it.id); } catch { hint('The list of places didn’t load. Check your signal and try again.'); }
 }
-$('#intro').addEventListener('click', e => { const d = e.target.dataset.do; if (d === 'find') { met(); openFind(); } if (d === 'random') random(); if (d === 'look') met(); });
+function here() {                                                   // only ever used on the phone itself
+  met(); hint('Finding you…'); if (!navigator.geolocation) return hint('This phone won’t say where it is.');
+  navigator.geolocation.getCurrentPosition(p => { const { longitude: x, latitude: y } = p.coords; hint(); if (x < -.51 || x > .33 || y < 51.28 || y > 51.69) return hint('You’re not in London. Lucky you.'); fly([x, y], 17); M.pin([x, y]); }, () => hint('This phone won’t say where it is.'), { enableHighAccuracy: true, timeout: 12000 });
+}
+$('#intro').addEventListener('click', e => { const d = e.target.dataset.do; if (d === 'find') { met(); openFind(); } if (d === 'random') random(); if (d === 'here') here(); if (d === 'look') met(); });
 
 /* The odd line of help */
 let hush;

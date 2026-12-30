@@ -1,8 +1,16 @@
 // Faces, drawn from parts. The same person always looks the same, only worse.
 import { rand } from './stock.js';
+import { whose } from './people.js';
 const INK = '#191f24', SKIN = [['#f0c9a4', '#d79f78'], ['#e0ac80', '#c08355'], ['#c68a5c', '#a0663d'], ['#99623d', '#754526'], ['#6d432b', '#4e2d1b']], HAIR = ['#22201f', '#3b2820', '#6b3f22', '#a8602a', '#c99a4a', '#8d8d88', '#d9d3c4'], BACK = { scavenge: '#dfa23b', fight: '#b4522a', build: '#2f7f7c', heal: '#8fa3a4' };
 const TOP = { scavenge: ['#33608c', '#66773f', '#dfa23b'], fight: ['#191f24', '#48606f', '#c4281c'], build: ['#e5731f', '#dfa23b', '#48606f'], heal: ['#2f7f7c', '#f8f1de', '#8fbcb0'] };
-const BEARDS = ['Joe', 'Dennis', 'Yusuf', 'Kwame', 'Tomasz', 'Gary', 'Callum', 'Patrick', 'Winston', 'Femi', 'Raj', 'Omar', 'Luca', 'Terry', 'Vikram', 'Ali', 'Stefan', 'Neil', 'Colin', 'Marlon', 'Kofi', 'Jan', 'Derek', 'Ray', 'Chidi', 'Emre'];
+// What suits whom: skins, how fair their hair might be, and styles for each side of the family
+const WOMEN = ['long', 'bob', 'bun', 'curls', 'crop', 'beanie', 'long'], MEN = ['crop', 'crop', 'bald', 'curls', 'beanie', 'cap'];
+const SUITS = {
+  isles: [[0, 0, 0, 1], 5, WOMEN, MEN], europe: [[0, 0, 1], 4, WOMEN, MEN], africa: [[3, 4], 1, ['afro', 'locs', 'bun', 'curls', 'crop', 'afro'], ['crop', 'crop', 'bald', 'locs', 'afro', 'beanie', 'cap']],
+  india: [[2, 3], 2, ['long', 'bun', 'bob', 'long'], ['crop', 'crop', 'curls', 'cap', 'turban']], levant: [[1, 2, 2], 2, ['scarf', 'scarf', 'long', 'curls'], ['crop', 'crop', 'curls', 'beanie', 'cap']], east: [[0, 1], 1, ['long', 'bob', 'bun', 'long', 'crop'], ['crop', 'crop', 'cap', 'beanie']]
+};
+const seed = p => rand((p.id * 7919 + p.name.length * 104729 + [...p.name].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7) + (p.look || 0)) >>> 0);
+export const older = p => { if (p.old !== undefined) return p.old; const f = seed(p); f(); return f() > .8; };         // grey, or on the way
 const s = (d, f = 'none', w = 3.4, c = INK) => `<path d="${d}" fill="${f}" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
 
 const STYLE = {                                                       // [behind the head, in front of it]
@@ -22,9 +30,9 @@ const STYLE = {                                                       // [behind
 };
 
 export function face(p) {
-  const f = rand((p.id * 7919 + p.name.length * 104729 + [...p.name].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7) + (p.look || 0)) >>> 0), any = a => a[Math.floor(f() * a.length)];
-  const [skin, shade] = any(SKIN), beardy = BEARDS.includes(p.name), age = f(), hair = age > .8 ? HAIR[5 + (f() < .4)] : HAIR[Math.floor(f() * (skin === SKIN[0][0] ? 5 : 2))], top = any(TOP[p.skill]), wear = any(['#c4281c', '#33608c', '#66773f', '#dfa23b', '#48606f']);
-  const style = any(beardy ? ['crop', 'crop', 'bald', 'grey', 'afro', 'locs', 'beanie', 'cap', 'turban', 'curls'] : ['long', 'bob', 'bun', 'curls', 'afro', 'locs', 'scarf', 'crop', 'beanie', 'long', 'grey']), [behind, front] = STYLE[style](hair, wear);
+  const f = seed(p), any = a => a[Math.floor(f() * a.length)], [fam, him] = whose(p.name), [skins, fair, hers, his] = SUITS[fam];
+  const [skin, shade] = SKIN[any(skins)]; f(); const old = older(p), beardy = him === 1, hair = old ? HAIR[5 + (f() < .4)] : HAIR[Math.floor(f() * fair)], top = any(TOP[p.skill]), wear = any(['#c4281c', '#33608c', '#66773f', '#dfa23b', '#48606f']);
+  let style = any(beardy ? old ? [...his, 'grey', 'grey', 'bald'] : his : old ? hers.filter(x => x !== 'crop' && x !== 'beanie') : hers); if (style === 'turban' && p.name !== 'Raj') style = 'crop'; const [behind, front] = STYLE[style](hair, wear);
   const bad = p.dead ? 3 : p.hp < 35 ? 2 : p.hp < 65 || p.wound ? 1 : 0, tired = p.tired > 65, w = any([0, 0, 1.5, -1.5]), beard = beardy && f() < .5, stubble = beardy && !beard && f() < .4, specs = f() < .24, brow = p.skill === 'fight' ? 2 : 0;
   let o = `<rect width="100" height="100" fill="${BACK[p.skill]}"/>` + behind;
   o += s('M6 106Q8 82 34 77L50 84L66 77Q92 82 94 106z', top) + s(`M41 60V76Q50 86 59 76V60z`, shade);

@@ -37,5 +37,7 @@ const MAKE = {
   warn(t, to) { for (const d of [0, .3, .6]) { for (const [f, a] of [[412, .4], [655, .3], [1090, .22], [1730, .12]]) tone(to, t + d, 'square', f, f * .995, .16, a * .24); burst(to, t + d, 'bandpass', 2600, 1.2, .04, .4); } },      // somebody hitting a saucepan
   dawn(t, to) { const bird = birds++ % 3; for (let k = 0; k < 3; k++) { let s = t + k * rnd(.55, .9) + rnd(0, .3), f = [2900, 3700, 2300][(bird + k) % 3]; for (let i = 0; i < 3 + Math.floor(rnd(0, 4)); i++) { const a = f * rnd(.85, 1.2), b = f * rnd(.9, 1.45); tone(to, s, 'sine', a, b, rnd(.05, .13), .11, .015); s += rnd(.09, .19); } } },
   bells(t, to) { const f = [784, 698.5, 659.3, 587.3, 523.3, 440]; for (const [r, row] of [[0, 1, 2, 3, 4, 5], [1, 0, 3, 2, 5, 4], [1, 3, 0, 5, 2, 4]].entries()) row.forEach((n, i) => bell(to, t + (r * 6 + i) * .21, f[n] * .75, .5, 2.6)); },
+  step(t, to) { for (const d of [0, .17]) { burst(to, t + d, 'lowpass', 380, .8, .07, .4); burst(to, t + d + .03, 'bandpass', 2100, 1.5, .03, .05); } },
+  grab(t, to) { burst(to, t, 'highpass', 2600, .8, .06, .22); burst(to, t + .07, 'bandpass', 1300, 1.2, .08, .3); tone(to, t + .1, 'triangle', 240, 150, .06, .25); },
   good(t, to) { bell(to, t, 523.3, .5, 1.8); bell(to, t + .16, 784, .45, 2); }
 };
