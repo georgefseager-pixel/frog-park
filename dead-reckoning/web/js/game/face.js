@@ -45,6 +45,6 @@ export function face(p) {
 export function picture(b) {
   const w = b.what || '';
   if (w === 'Flats' || w === 'Halls of residence' || b.kind === 'home' && b.floors >= 5) return 'flats';
-  if (w === 'Supermarket' || w === 'Shopping centre' || w === 'Department store') return 'super'; if (/Hospital/.test(w)) return 'hospital'; if (w === 'Pub' || w === 'Bar' || w === 'Nightclub' || w === 'Brewery') return 'pub';
+  if (w === 'Supermarket' || w === 'Shopping centre' || w === 'Department store') return 'super'; if (/Hospital/.test(w)) return 'hospital'; if (/Gym|Leisure|Sport|Cinema|Community/i.test(w)) return 'office'; if (w === 'Pub' || w === 'Bar' || w === 'Nightclub' || w === 'Brewery') return 'pub';
   return { food: 'corner', eats: 'cafe', medicine: 'chemist', tools: 'tools', fuel: 'fuel', arms: 'police', gear: 'gear', tech: 'gear', learning: 'school', worship: 'church', office: 'office', industry: 'industry', station: 'station', farm: 'farm', shop: 'shop', landmark: 'landmark', civic: 'landmark', outbuilding: 'shed', hotel: 'hotel' }[b.kind] || (b.area * b.floors > 900 ? b.floors >= 4 ? 'office' : 'industry' : 'home');
 }

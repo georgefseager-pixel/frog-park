@@ -2,7 +2,7 @@
 
 *A zombie-apocalypse management game played on the real map of London, for your phone.*
 
-**Where it's up to:** Phase 0 is built and published. It passes when it runs smoothly on your phone and the streets you know look right.
+**Where it's up to:** Phase 0 is done. Phase 1 is built and published. It passes when you want to play day 11 after reaching day 10.
 
 ## 1. The game in short
 
@@ -176,7 +176,15 @@ You can play on for as long as you like, with three goals to aim for:
 
 ### Look and feel
 
-The screen should feel like a survivor's own paper street map, marked up as you go: red pen on lost streets, hatching over what you hold, scribbled notes, pins. It suits the subject, reads well on a small screen, and needs little artwork. Built for one thumb, held upright.
+The screen should feel like a survivor's own paper street map, marked up as you go: red pen on lost streets, hatching over what you hold, scribbled notes, pins. It suits the subject and reads well on a small screen. Built for one thumb, held upright.
+
+- **Art** is screen-print style: a few strong colours, rough edges, black silhouettes. There's a scene for each kind of trouble, a drawing for each kind of building, and a title poster.
+- **People** have faces, which get worse as they do.
+- **The interface** is made of things: torn paper, a cardboard supply box, a digital watch, street-sign nameplates.
+- **It never explains itself.** No help text, no footnotes about the data.
+- All of it is drawn by code, with no paid art services.
+
+The map turns with two fingers. A compass appears when north isn't up, and tapping it puts north back.
 
 ## 4. How it's built
 
@@ -192,7 +200,7 @@ The screen should feel like a survivor's own paper street map, marked up as you 
 - **`main` is never touched.**
 - Source and this document live on the working branch.
 - It will be at `georgefseager-pixel.github.io/frog-park/dead-reckoning/`.
-- The map is rebuilt rarely, because each rebuild adds about 64 MB to the repository's history.
+- The map is rebuilt rarely, because each rebuild adds about 75 MB to the repository's history.
 
 ## 5. Phases
 
@@ -294,6 +302,8 @@ Each phase ends with something published that you can play on your phone. We don
 - **Endless, with three optional goals:** rebuild, escape or cure.
 - **Played straight:** tense and a bit bleak, with dry humour in the writing.
 - **The name is *Dead Reckoning*.**
+- **The map turns**, with no fixed up.
+- **No paid art services** without your say-so.
 
 ---
 
