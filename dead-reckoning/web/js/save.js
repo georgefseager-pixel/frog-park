@@ -1,11 +1,12 @@
 // What's kept on the phone. Always read through load(), so old saves can be brought up to date in one place.
-const KEY = 'dead-reckoning', NEW = { v: 2, base: null, view: null, met: false, game: null, best: 0 };
+const KEY = 'dead-reckoning', NEW = { v: 3, base: null, view: null, met: false, game: null, best: 0, mute: false };
 let data = null;
 
 function upgrade(d) {
   if (!d || typeof d !== 'object' || !d.v) return null;
   if (d.v === 1) d = { ...d, v: 2, game: null, best: 0 };              // a base picked before there was a game: kept, ready to start in
-  return d.v === 2 ? { ...NEW, ...d } : null;
+  if (d.v === 2) d = { ...d, v: 3, game: d.game && { walls: [], held: [], zone: null, dead: null, ...d.game } };      // games begun before there was any ground to hold
+  return d.v === 3 ? { ...NEW, ...d } : null;
 }
 
 export function load() {

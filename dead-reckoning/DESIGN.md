@@ -2,7 +2,7 @@
 
 *A zombie-apocalypse management game played on the real map of London, for your phone.*
 
-**Where it's up to:** Phase 0 is done. Phase 1 is built and published. It passes when you want to play day 11 after reaching day 10.
+**Where it's up to:** Phase 0 is done. Phases 1 and 2 are built and published. Phase 1 passes when you want to play day 11 after reaching day 10. Phase 2 passes when closing off your first block feels like a real win.
 
 ## 1. The game in short
 
@@ -147,16 +147,18 @@ You find people out on runs, and where you find them fits who they were: a nurse
 - **Claim** a building next to one you hold: clear it, then keep it staffed.
 - **Reinforce** it: boarded windows, barred doors, a watch post. Taller buildings see further.
 - **Give it a job:** beds, kitchen, infirmary, workshop, water store, armoury, farm.
-- **Close streets:** barricade a road between two junctions. When your barricades, buildings and natural barriers form a full loop, everything inside becomes a **safe zone** where the dead no longer wander in.
+- **Close streets:** when your barricades, buildings and natural barriers form a full loop, everything inside becomes a **safe zone** where the dead no longer wander in.
 
-Closing streets is the signature mechanic, and also the riskiest to get right, because real streets are messy. If full loops prove too fiddly, the fallback is a safe zone around each cluster of buildings you hold.
+Closing streets is the signature mechanic, and was the riskiest to get right, because real streets are messy. So you never close streets one at a time. You say what you want inside, by tapping places in or out or asking for bigger or smaller, and the game works out the cheapest complete ring of barricades. A plan can't have a gap in it. Rivers, railways and long walls count for free, so a good spot needs far fewer.
+
+I tried this on 20 real bases across London. A first block takes 2 to 10 barricades, usually 4 to 7, and about 10 to 35 materials.
 
 ### Zombies
 
 - **Where they are** follows the real city: stations, shopping streets and tower blocks are thick with them, suburbs thinner.
 - **Noise draws them.** Gunfire, engines and building work all carry.
 - **Hordes** move through the streets in groups you can see coming, if you have lookouts.
-- **Attacks** come down real roads to specific barricades. You choose who defends which side and when to fall back. The fight then plays out by itself.
+- **Attacks** come down real roads to specific barricades. You choose who defends and what they do, round by round, and when to fall back.
 
 ### Other survivors
 
@@ -292,7 +294,7 @@ Each phase ends with something published that you can play on your phone. We don
 ## 6. Main risks
 
 1. **The map is slow on a phone.** Tested first, in Phase 0. If MapLibre can't cope, I write a simpler renderer around the 20 MB format.
-2. **Closing streets is fiddly.** Tested in Phase 2, with the simpler fallback above.
+2. **Closing streets is fiddly.** Settled in Phase 2: the game finds the ring, so there's nothing to line up.
 3. **Some areas are dull or impossible.** The base ratings warn you beforehand, and Phase 6 evens out the extremes.
 4. **It grows too big to finish.** Each phase is a playable game by itself, so stopping early still leaves you with something.
 

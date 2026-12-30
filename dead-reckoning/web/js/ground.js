@@ -1,5 +1,5 @@
 // Holding ground: barricades across real streets, and what's shut in behind them. No screen in here.
-import { net, snap } from './streets.js';
+import { net, snap, way } from './streets.js';
 
 export const WIDTH = [8, 15, 20, 28], MATERIALS = [2, 4, 5, 8], WORK = [1.5, 2.5, 3.5, 5];      // by street: path, side street, through road, main road
 const FAR = 650, LONGEST = 14000;                                     // a ring bigger than this isn't a ring
@@ -13,7 +13,7 @@ export function across(id, d) {
     run += l;
   }
 }
-function nearby(x, y, r = 1) { const s = new Set(), H = net.HASH, cx = Math.floor(x / H), cy = Math.floor(y / H); for (let i = cx - r; i <= cx + r; i++) for (let j = cy - r; j <= cy + r; j++) for (const id of net.bins.get(i * 4096 + j) || []) s.add(id); return s; }
+export function nearby(x, y, r = 1) { const s = new Set(), H = net.HASH, cx = Math.floor(x / H), cy = Math.floor(y / H); for (let i = cx - r; i <= cx + r; i++) for (let j = cy - r; j <= cy + r; j++) for (const id of net.bins.get(i * 4096 + j) || []) s.add(id); return s; }
 export function crossed(w) {                                         // [street, how far along it]
   const out = [], [ax, ay] = w.a, bx = w.b[0] - ax, by = w.b[1] - ay;
   for (const id of nearby(...w.at)) {
@@ -48,15 +48,28 @@ export function flood(base, cuts, far = FAR) {
 }
 export const within = (z, x, y) => { const s = snap(x, y); return !!s && z.parts.some(([id, a, b]) => id === s.id && s.along >= a && s.along <= b); };
 
+// What closes the ring once any older barricades inside a newer lot are left out of it
+export function trim(base, walls) {
+  let use = [...walls], f = use.length ? flood(base, shut(use)) : null; if (!f || f.open) return { use, f }; const off = w => Math.hypot(w.at[0] - base.x, w.at[1] - base.y);
+  for (const x of [...walls].sort((a, b) => off(a) - off(b))) { const t = use.filter(y => y !== x), q = t.length && flood(base, shut(t)); if (q && !q.open && q.len > f.len + .5) { use = t; f = q; } }
+  return { use, f };
+}
+
 /* The cheapest ring that shuts in the places you want and keeps out the ones you don't */
 const BIG = 1e6;
+let ways = { k: '', m: new Map() };                                  // the way to somewhere has to be inside too, or it's two rings
+function toward(base, x, y) {
+  const k = base.x + ',' + base.y + ',' + net.edges.length, p = x + ',' + y; if (ways.k !== k) ways = { k, m: new Map() };
+  if (!ways.m.has(p)) { const r = way(base, { x, y }, 'quiet', () => .3), s = snap(x, y), out = new Set(); if (s) out.add(net.edges[s.id].a).add(net.edges[s.id].b); for (const q of r?.pts || []) { const n = net.node(...q); if (n !== undefined) out.add(n); } ways.m.set(p, out); }
+  return ways.m.get(p);
+}
 export function ring(base, { size = 60, walls = [], want = [], not = [] } = {}) {
   const cuts = shut(walls), start = snap(base.x, base.y); if (!start) return null;
   const reach = Math.min(FAR - 40, size * 2 + 230 + Math.max(0, ...want.map(p => Math.hypot(p[0] - base.x, p[1] - base.y)))), idx = new Map(), ids = [];
   const local = n => { let i = idx.get(n); if (i === undefined) { i = idx.set(n, idx.size + 2).size + 1; ids.push(n); } return i; };
   const g = [[], []], arc = (a, b, c, id) => { (g[a] ||= []).push({ to: b, c, id, back: (g[b] ||= []).length }); g[b].push({ to: a, c, id, back: g[a].length - 1 }); };
   const todo = [net.edges[start.id].a, net.edges[start.id].b], seen = new Set(todo), used = new Set(), src = new Set(todo), out = new Set();
-  for (const [x, y] of want) { const s = snap(x, y); if (s) { src.add(net.edges[s.id].a); src.add(net.edges[s.id].b); } }
+  for (const [x, y] of want) for (const n of toward(base, x, y)) src.add(n);
   for (const [x, y] of not) { const s = snap(x, y); if (s) for (const n of [net.edges[s.id].a, net.edges[s.id].b]) if (!src.has(n)) out.add(n); }
   for (const n of src) if (!seen.has(n)) { seen.add(n); todo.push(n); }
   while (todo.length) {
@@ -87,5 +100,5 @@ function place(base, walls, edge, flow) {
     if (!best) { left = left.slice(1); continue; }
     add.push(best.w); const hit = best.c; left = left.filter(l => !hit.has(l[0]));
   }
-  return { add, zone: flood(base, shut([...walls, ...add])), flow };
+  const { use, f } = trim(base, [...walls, ...add]); return { add: add.filter(w => use.includes(w)), use, zone: f || { open: true }, flow };
 }

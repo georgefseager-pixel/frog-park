@@ -44,8 +44,6 @@ export function begin(site, seed) {
   log(g, `${sentence(g.people.map(p => p.name))} made it to ${site.title}, and shut the door.`);
   fill(g); return g;
 }
-// Games begun before there was any ground to hold
-export function mend(g) { g.walls ||= []; g.held ||= []; g.zone ||= null; g.dead ||= null; g.v = 2; return g; }
 // What a building holds: known once you've been, worked out the first time someone goes in
 export const inside = (g, s) => g.places[s.id] ||= { ...stock(s, g.seed, day(g.t)), day: day(g.t) };
 
@@ -188,7 +186,7 @@ function arrive(g, r) {
 }
 
 /* Life at home */
-export const TASK = { rest: 'Rest', watch: 'Keep watch', board: 'Board up', wall: 'Barricade', boil: 'Boil water' };
+export const TASK = { rest: 'Rest', watch: 'Watch', board: 'Board up', wall: 'Barricade', boil: 'Boil' };
 export const need = g => { const w = living(g); return { food: (1 - .28 * doing(g, 'kitchen')) * w.reduce((s, p) => s + 3 * (has(p, 'small') ? .5 : has(p, 'big') ? 1.5 : 1), 0) + (g.kit.dog ? 1 : 0), water: w.length * 3 }; };
 export const days = (g, k) => { const n = need(g)[k]; return n ? g.stock[k] / n : 0; };
 export const asleep = (g, p) => (hour(g.t) >= 22 || hour(g.t) < 6) && p.task !== 'watch';
@@ -266,8 +264,8 @@ function crossed(g, { r, q }) {                                      // a run me
 }
 function disturbed(g) {                                              // some of them find people working on a barricade
   if (!g.dead) return; const crew = home(g).filter(p => posted(g, p)), w = crew.length && next(g); if (!w || w.made >= 1) return;
-  const q = g.dead.find(q => !(q.spared > g.t) && Math.hypot(q.x - w.at[0], q.y - w.at[1]) < 42 && !behind(g, q.x, q.y)); if (q) { q.spared = g.t + 150; ask(g, 'caught', null, { gid: q.id, wid: w.id, n: q.n, st: w.st || 'the alley', who: crew.map(p => p.id) }); }
-  else if (g.t % 60 === 0 && R(g) < .3) stir(g, ...w.at, .1);
+  const q = g.dead.find(q => !(q.spared > g.t) && Math.hypot(q.x - w.at[0], q.y - w.at[1]) < 36 && !behind(g, q.x, q.y)); if (q) { q.spared = g.t + 270; ask(g, 'caught', null, { gid: q.id, wid: w.id, n: q.n, st: w.st || 'the alley', who: crew.map(p => p.id) }); }
+  else if (g.t % 60 === 0 && R(g) < .16) stir(g, ...w.at, .08);
 }
 function shutIn(g) {                                                 // closing the ring with some of them on the wrong side of it
   const q = (g.dead || []).filter(q => behind(g, q.x, q.y)); if (!q.length || g.ask) return; const [a, ...rest] = q; for (const b of rest) { a.n += b.n; gone(g, b); }

@@ -2,7 +2,7 @@
 // "open" never builds a barricade, to see what they're worth
 import { around, sim, site, stock, streets, crowds, ground, holding as H, dead } from './world.mjs';
 const PLACES = { soho: [-.1335, 51.5135], brixton: [-.1145, 51.4625], tower: [-.0759, 51.5081], walthamstow: [-.021, 51.584], bigginhill: [.034, 51.313], barnes: [-.243, 51.472] };
-const [, , where = 'brixton', games = 8, style = 'person', open] = process.argv, near = around(...PLACES[where]), { GOODS } = stock, LAST = 45;
+const [, , where = 'brixton', games = 8, style = 'person', open] = process.argv, near = await around(...PLACES[where]), { GOODS } = stock, LAST = 45;
 const base = near.find(b => b.what === 'Pub') || near.find(b => b.ratings[0].score >= 3), memo = new Map(), bad = [], curve = {}, rows = [];
 await streets.load(base.x - 1100, base.y - 1100, base.x + 1100, base.y + 1100); H.world.near = near.filter(b => Math.hypot(b.x - base.x, b.y - base.y) < 700);
 const path = async (a, b, mode) => { const k = a.id + '>' + b.id + mode; if (!memo.has(k)) memo.set(k, await streets.route(a, b, mode, crowds.crowd)); return memo.get(k); };
@@ -28,7 +28,7 @@ for (let n = 1; n <= +games && performance.now() - T0 < 50000; n++) {
       if (h === 7 && !open && sim.day(g.t) >= 2 && !H.unfinished(g).length) {                    // a ring, then a bigger one once that's settled
         const i = g.zone ? RINGS.findIndex(r => r.n > g.zone.ids.length * 1.6 && sim.day(g.t) > stage + 5) : RINGS.findIndex(r => r.n >= 8); if (i >= 0) { const old = g.walls.filter(w => w.made > 0), r = ground.ring(base, { size: [30, 60, 100, 150, 210][i], walls: old }); if (r && r.add.length && H.price(g, r.add) < 45) { H.plan(g, r.add); stage = sim.day(g.t); } }
       }
-      for (const p of at) if (h > 6 && h < 20) p.task = sim.days(g, 'water') < 2 && g.stock.fuel >= 1 && p.tired < 70 ? 'boil' : H.next(g) && g.stock.materials >= 1 && p.tired < 68 && (p.skill === 'build' || at.length > 3) ? 'wall' : p.skill === 'build' && g.stock.materials >= (H.next(g) ? 99 : 1) && g.boards < 20 && p.tired < 70 ? 'board' : 'rest';
+      for (const p of at) if (h > 6 && h < 20) p.task = sim.days(g, 'water') < 2 && g.stock.fuel >= 1 && p.tired < 70 ? 'boil' : H.next(g) && g.stock.materials >= 1 && p.tired < 68 && (p.skill === 'build' || at.length > 3 || !sim.living(g).some(q => q.skill === 'build') && p === at[0]) ? 'wall' : p.skill === 'build' && g.stock.materials >= (H.next(g) ? 99 : 1) && g.boards < 20 && p.tired < 70 ? 'board' : 'rest';
       if (h === 9 && g.stock.materials >= 7 && !H.unfinished(g).length) { const b = [...H.all(g)].find(b => !b.job); if (b) { const j = [...H.suits(b), 'kitchen', 'water', 'infirmary', 'beds'].find(j => !H.doing(g, j)); if (j) H.fitOut(g, b, j); } }
       if (on !== sim.day(g.t)) { on = sim.day(g.t); today = 0; }
       if (h >= 7 && h < 16.5 && today < perDay) {

@@ -48,10 +48,11 @@ function stopped(q, to, walls) {                                     // the firs
   return null;
 }
 // Moves everyone one minute. Says who has got where they were going: { q, wall }, { q, door } or { q, run }
+const before = new WeakMap(); export const spot = (q, k) => { const b = before.get(q); return b && Math.hypot(b[0] - q.x, b[1] - q.y) < 90 ? [b[0] + (q.x - b[0]) * k, b[1] + (q.y - b[1]) * k] : [q.x, q.y]; };      // where to draw one between minutes
 export function walk(g) {
   if (!g.dead || !ready(g)) return null; const walls = solid(g); let met = null;
   for (const q of [...g.dead]) {
-    if (q.rest > 0) { q.rest--; continue; } if (!g.dead.includes(q)) continue;
+    before.set(q, [q.x, q.y]); if (q.rest > 0) { q.rest--; continue; } if (!g.dead.includes(q)) continue;
     if (q.mode === 'chase') { const r = g.runs.find(o => o.id === q.run); if (!r) { if (R(g) < .5) go(g, q, g.base.x, g.base.y, 'hunt'); else { q.pts = null; q.mode = 'idle'; q.rest = 20; } } else if (g.t % 3 === 0 || !q.pts) go(g, q, ...near(r), 'chase'); }
     if (!q.pts) { wander(g, q); continue; }
     const v = PACE[q.mode] * (dark(g.t) && q.mode === 'idle' ? 1.7 : 1), to = Math.min(q.len, q.d + v), hit = walls.length ? stopped(q, to, walls) : null;
@@ -79,7 +80,7 @@ export function raid(g) {                                            // some of 
 /* Who can see what */
 export function sight(g) {
   const night = dark(g.t) ? .6 : 1, home = g.people.filter(p => !p.dead && !g.runs.some(r => r.who.includes(p.id))), w = home.some(p => p.task === 'watch') ? 130 : 0;
-  const o = [[g.base.x, g.base.y, (home.length ? 120 + Math.min(g.base.floors, 14) * 18 + w : 0) * night]]; const l = lookout(g); if (l) o.push([l.x, l.y, l.reach * (.4 + .6 * night)]);
-  for (const r of g.runs) if (r.phase === 'walk') { const [x, y] = near(r); o.push([x, y, 130 * night + 20]); } for (const s of solid(g)) o.push([...s.at, 55]); return o;
+  const o = [[g.base.x, g.base.y, (home.length ? 190 + Math.min(g.base.floors, 14) * 20 + w : 0) * night]]; const l = lookout(g); if (l) o.push([l.x, l.y, l.reach * (.4 + .6 * night)]);
+  for (const r of g.runs) if (r.phase === 'walk') { const [x, y] = near(r); o.push([x, y, 160 * night + 20]); } for (const s of solid(g)) o.push([...s.at, 55]); return o;
 }
 export const seen = (g, q, eyes = sight(g)) => eyes.some(([x, y, r]) => Math.hypot(q.x - x, q.y - y) < r + Math.min(q.n, 30));

@@ -229,3 +229,23 @@ body.open .hint { display: none }
 .poster > div { width: 100%; max-width: 460px; padding: 0 18px calc(var(--b) + 20px); display: grid; grid-template-columns: 1fr 1fr; gap: 12px } .poster .red { grid-column: 1 / -1 } .poster h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) } .poster .go { margin: 0; padding: 0 8px; border-color: #191f24; box-shadow: 0 0 0 2.5px var(--card), 0 5px 8px #000a }
 @media (min-aspect-ratio: 5/4) { .poster { background-size: auto 142%; background-position: 0 0; justify-items: end; align-items: center } .poster > div { width: calc(100% - 82vh); padding: 0 24px; margin-right: var(--r) } }
 @media (min-width: 760px), (orientation: landscape) { .sheet::before { display: none } .sheet { filter: none; box-shadow: 4px 0 14px #191f2444; border-right: 3px solid var(--ink) } .dock { left: auto; right: 0; width: min(420px, 100%); border-left: 3px solid var(--ink); border-top-left-radius: 8px } }
+
+/* ---- Holding ground ---- */
+.block { position: absolute; z-index: 2; left: calc(var(--l) + 10px); bottom: calc(var(--b) + 134px); display: flex; align-items: center; gap: 7px; padding: 0 13px 0 10px } .block svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round } body.open .block, .asking .block { display: none }
+.playing .hint { bottom: calc(var(--b) + 192px) }
+.three { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 8px } .three .go { padding: 8px 6px } #ring .sum { margin: 10px 0 8px } .sum small { font: 400 14px Cabin, sans-serif; color: var(--soft) } .go small { display: block; font-weight: 400; font-size: 13.500px; line-height: 1.1 }
+#ring { filter: drop-shadow(0 -3px 5px #191f2455) } body:has(#ring:not([hidden])) .hint { display: block; bottom: auto; top: calc(var(--t) + 70px) } body:has(#ring:not([hidden])) .hint[hidden] { display: none }
+.mob { position: absolute; z-index: 1; padding: 0; border: 0; background: none; pointer-events: none; will-change: transform } .mob svg { display: block; overflow: visible; pointer-events: none; transition: scale .2s } .mob svg g { pointer-events: auto }
+.mob .patch { fill: #191f24; opacity: .2 } .mob.hunt .patch { fill: var(--pen); opacity: .5 } .mob.hunt .edge { stroke: var(--pen) } .far .mob svg { scale: .5 }
+.ripple { width: 0; height: 0; pointer-events: none } .ripple i { position: absolute; left: 0; top: 0; width: var(--w); height: var(--w); margin: calc(var(--w) / -2) 0 0 calc(var(--w) / -2); border: 3px solid var(--pen); border-radius: 50%; opacity: 0 }
+.nudge { padding: 11px 0 13px; border-bottom: 2px solid var(--rule) } .nudge p { font: 700 18px/1.28 Hand, Cabin, sans-serif; color: var(--pen); margin-bottom: 9px; text-wrap: balance }
+.posts { gap: 6px !important; padding: 2px 0 4px } .posts .chip { min-height: 48px; padding: 4px 8px } .posts .chip .face { width: 34px; height: 34px; margin: 0 7px 0 -3px } .posts .chip[aria-pressed="false"] .face { filter: grayscale(1); opacity: .6 }
+.note .sum { margin: 4px 0 6px } .note .goods { padding: 2px 0 4px } .saves [data-sound] { background: none }
+@media (prefers-reduced-motion: no-preference) {
+  .ripple i { animation: ring 1.6s ease-out } .ripple i + i { animation-delay: .35s } @keyframes ring { from { scale: .1; opacity: .9 } to { scale: 1; opacity: 0 } }
+  .mob svg { animation: sway 2.4s ease-in-out infinite alternate } .mob.hunt svg { animation-duration: .7s } @keyframes sway { from { rotate: -1.6deg } to { rotate: 1.6deg } }
+}
+@media (min-width: 760px), (orientation: landscape) { .block { bottom: calc(var(--b) + 44px) } }
+.faces.lots + *, .shot:has(.lots) + h1 { padding-right: 0; margin-top: 26px }
+.folk .chips { flex-wrap: nowrap; gap: 5px } .folk .chip { font-size: 14.5px; white-space: nowrap }
+@media (max-height: 480px) { .shot, .asking .shot, .low .scene .shot { height: 92px } .faces .face { width: 44px; height: 44px } }

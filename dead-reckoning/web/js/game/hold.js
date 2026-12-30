@@ -1,6 +1,6 @@
 // What you hold: barricades, the ground shut in behind them, and the buildings you've taken.
 import { net, snap, stretch } from '../streets.js';
-import { MATERIALS, WORK, flood, shut, within } from '../ground.js';
+import { MATERIALS, WORK, flood, shut, trim, within } from '../ground.js';
 import { home, hour, asleep, spend, R, note, day, danger, sentence } from './sim.js';
 import { has } from './people.js';
 import { GOODS } from './stock.js';
@@ -13,7 +13,7 @@ export const JOB = {
   water: ['Rain butts', 'Water every morning'], lookout: ['Lookout', 'See them sooner'], armoury: ['Armoury', 'They drop faster']
 };
 export const FITOUT = 4, BOARD = 5;
-const SUITS = { home: ['beds'], hotel: ['beds', 'kitchen'], eats: ['kitchen'], food: ['kitchen'], medicine: ['infirmary'], tools: ['workshop'], industry: ['workshop'], fuel: ['workshop'], outbuilding: ['workshop'], arms: ['armoury'], gear: ['armoury'], worship: ['lookout'], landmark: ['lookout'], station: ['lookout'], learning: ['beds'], office: ['lookout'] };
+const SUITS = { home: ['beds'], hotel: ['beds', 'kitchen'], eats: ['kitchen'], food: ['kitchen'], medicine: ['infirmary'], tools: ['workshop'], industry: ['workshop'], fuel: ['workshop'], outbuilding: ['workshop'], arms: ['armoury'], gear: ['armoury'], worship: ['lookout'], landmark: ['lookout'], station: ['lookout'], learning: ['beds'], office: ['lookout'], civic: ['beds'], shop: ['workshop'], tech: ['workshop'], farm: ['kitchen'] };
 export const suits = b => [...(SUITS[b.kind] || []), ...(b.area >= 450 ? ['water'] : []), ...(b.floors >= 5 && !(SUITS[b.kind] || []).includes('lookout') ? ['lookout'] : [])];
 export const all = g => [g.base, ...g.held], held = (g, id) => all(g).find(b => b.id === id);
 export const doing = (g, job) => { const b = all(g).find(b => b.job === job); return b ? suits(b).includes(job) ? 1 : .55 : 0; };
@@ -70,9 +70,8 @@ const sets = new WeakMap(); export const enclosed = (g, id) => { if (!g.zone) re
 export const shutIn = f => { const xs = [], ys = []; for (const [id] of f.parts) { const p = net.edges[id].p; for (let i = 0; i < p.length; i += 2) { xs.push(p[i]); ys.push(p[i + 1]); } } const x0 = Math.min(...xs) - 60, x1 = Math.max(...xs) + 60, y0 = Math.min(...ys) - 60, y1 = Math.max(...ys) + 60; return world.near.filter(b => b.x > x0 && b.x < x1 && b.y > y0 && b.y < y1 && within(f, b.x, b.y)); };
 export const names = f => { const m = {}; for (const [id, a, b] of f.parts) { const s = net.edges[id].name; if (s) m[s] = (m[s] || 0) + b - a; } return Object.entries(m).sort((a, b) => b[1] - a[1]).map(e => e[0]); };
 export function settle(g, quiet) {
-  if (!ready(g)) return; const w = solid(g), was = g.zone; let use = [...w], f = w.length ? flood(g.base, shut(use)) : null;
+  if (!ready(g)) return; const w = solid(g), was = g.zone, { use, f } = trim(g.base, w);
   if (!f || f.open) { g.zone = null; return; }
-  for (const x of [...w].sort((a, b) => Math.hypot(a.at[0] - g.base.x, a.at[1] - g.base.y) - Math.hypot(b.at[0] - g.base.x, b.at[1] - g.base.y))) { const t = use.filter(y => y !== x), q = t.length && flood(g.base, shut(t)); if (q && !q.open && q.len > f.len + .5) { use = t; f = q; } }      // an old ring inside a new one
   const spare = w.filter(x => !use.includes(x)), ids = shutIn(f).map(b => b.id), r = v => Math.round(v * 2) / 2;
   g.zone = { ways: f.parts.map(([id, a, b]) => stretch(id, a, b).map(p => p.map(r))), ids: ids.length || !was ? ids : was.ids, name: names(f)[0] || g.base.title, len: Math.round(f.len), since: was?.since ?? Math.floor(g.t) };
   if (spare.length) { const back = spare.reduce((s, x) => s + Math.floor(MATERIALS[x.cls] * .6), 0); g.walls = g.walls.filter(x => !spare.includes(x)); g.stock.materials += back; note(g, `The old barricades come down: ${back} materials back.`, 'wall'); }
