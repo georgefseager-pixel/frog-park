@@ -1,5 +1,5 @@
 // The dead as you see them on the map: a clump of little black figures, more of them the more there are.
-const INK = '#191f24', one = (x, y, s, r, k) => `<g transform="translate(${x} ${y}) scale(${s}) rotate(${r})"><path d="M-2-10 -4 0M2.500-10 4.500 0M${k ? '1-18 10-19M1-16 10-14' : '-4-17-5-9M4-17 5.500-9'}"/><path class="b" d="M-3.500-19.500Q0-21.500 3.500-19.500L3-9H-3z"/><circle cx="${k ? 2.500 : 1.200}" cy="-25" r="3.600"/></g>`;
+const INK = '#191f24', one = (x, y, s, r, k) => `<g transform="translate(${x} ${y}) scale(${s}) rotate(${r})"><g class="s${Math.abs(Math.round(x * 7 + y * 3)) % 4}"><path d="M-2-10 -4 0M2.500-10 4.500 0M${k ? '1-18 10-19M1-16 10-14' : '-4-17-5-9M4-17 5.500-9'}"/><path class="b" d="M-3.500-19.500Q0-21.500 3.500-19.500L3-9H-3z"/><circle cx="${k ? 2.500 : 1.200}" cy="-25" r="3.600"/></g></g>`;
 const memo = new Map();
 export function mob(n, exact) {
   const k = exact ? Math.min(n, 9) : n < 3 ? 2 : n < 5 ? 3 : n < 8 ? 5 : n < 13 ? 7 : n < 22 ? 10 : n < 34 ? 14 : 19; if (memo.has(k + !!exact)) return memo.get(k + !!exact);

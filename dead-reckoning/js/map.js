@@ -227,8 +227,8 @@ export function makeMap(el, view, on) {
     bars(list) { map.getSource('bars')?.setData({ type: 'FeatureCollection', features: list.map(b => feat('LineString', [b.a, b.b], b.p)) }); },
     held(list) { const f = ['in', ['id'], ['literal', list.map(b => b.id)]]; map.setFilter('held-fill', f); map.setFilter('held-line', f); map.getSource('jobs')?.setData({ type: 'FeatureCollection', features: list.map(b => feat('Point', idToLL(b.id), { j: b.job || 'none' })) }); },
     mob(tap) {                                        // some of them
-      const el = document.createElement('button'), m = new gl.Marker({ element: el, anchor: 'center' }); el.className = 'mob'; el.addEventListener('click', e => { e.stopPropagation(); tap(); }); let was = '', on = false;
-      return { move(at, n, how, name) { m.setLngLat(at); if (!on) { on = true; m.addTo(map); } const s = mob(n), k = s.length + how; if (k !== was) { was = k; el.innerHTML = s; el.className = `mob ${how}`; } el.setAttribute('aria-label', name); }, remove() { m.remove(); } };
+      const el = document.createElement('button'), m = new gl.Marker({ element: el, anchor: 'center' }); el.className = 'mob'; el.addEventListener('click', e => { e.stopPropagation(); tap(); }); let was = 0, as = '', on = false;
+      return { move(at, n, how, name) { m.setLngLat(at); if (!on) { on = true; m.addTo(map); } const s = mob(n); if (s.length !== was) { was = s.length; el.innerHTML = s; } if (how !== as) { for (const c of as.split(' ')) if (c) el.classList.remove(c); for (const c of how.split(' ')) if (c) el.classList.add(c); as = how; } el.setAttribute('aria-label', name); }, remove() { m.remove(); } };
     },
     target(at, html, tap) {                           // somewhere worth going
       it._t?.remove(); it._t = null; if (!at) return; const el = document.createElement('button'); el.className = 'target'; el.innerHTML = `<i></i><span>${html}</span>`; el.addEventListener('click', e => { e.stopPropagation(); tap(); }); it._t = new gl.Marker({ element: el, anchor: 'bottom' }).setLngLat(at).addTo(map); el.setAttribute('aria-label', 'Go there');

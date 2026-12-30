@@ -1,17 +1,18 @@
 // The one thing worth saying right now, who'd say it, and what to do about it. No screen in here.
 import { days, day, hour, home, living, need, out, rich, siteDanger, MAXBOARDS } from './sim.js';
 import { GOODS, expect } from './stock.js';
+import { known, many, outside } from './dead.js';
 import { canClaim, doing, next, suits, unfinished, JOB, FITOUT, thrift, enclosed, price1, project } from './hold.js';
 
 export const mins = b => Math.max(1, Math.round(b.away * 1.35 / 55)), called = b => b.name || `${b.what === 'House' || b.what === 'Shed' ? 'a' : 'the'} ${b.what.toLowerCase()}${b.street ? ` on ${b.street}` : ' round the corner'}`;
 // Where they'd go for something: worth the walk, and not suicidal
 export function seek(g, k, near, calm = 1) {
-  let best = null, top = 0; for (const b of near) { if (b.away < 12 || b.id === g.base.id || b.area < 25) continue; const p = g.places[b.id], n = p ? p.left[k] : expect(b, rich(g))[k] || 0; if (n < 2) continue; const all = GOODS.reduce((s, q) => s + (p ? p.left[q] : expect(b, rich(g))[q] || 0), 0), v = (Math.min(n, 16) + Math.min(all, 20) * .25) / (130 + b.away) * (1 - Math.min(.9, siteDanger(g, b) * calm)) * (p?.nest ? .6 : 1) * (b.name ? 1.25 : 1); if (v > top) { top = v; best = b; } }
+  const lot = g.dead ? known(g) : []; let best = null, top = 0; for (const b of near) { if (b.away < 12 || b.id === g.base.id || b.area < 25) continue; const p = g.places[b.id], n = p ? p.left[k] : expect(b, rich(g))[k] || 0; if (n < 2) continue; const all = GOODS.reduce((s, q) => s + (p ? p.left[q] : expect(b, rich(g))[q] || 0), 0), v = (Math.min(n, 16) + Math.min(all, 20) * .25) / (130 + b.away) * (1 - Math.min(.9, siteDanger(g, b) * calm)) * (p?.nest ? .6 : 1) * (b.name ? 1.25 : 1) * (lot.some(q => Math.hypot(q.x - b.x, q.y - b.y) < 62 + q.n) ? .25 : 1); if (v > top) { top = v; best = b; } }
   return best;
 }
 const say = (g, key, a) => a[((g.said?.[key] || 0) + g.seed % 7 + (key === 'watch' ? Math.floor((g.t + 720) / 1440) : 0)) % a.length], by = (g, skill) => { const h = home(g); return h.find(p => p.skill === skill) || h[0]; }, able = (g, skill) => { const h = home(g).filter(p => p.hp >= 30 && !p.wound && p.tired < 75); return h.find(p => p.skill === skill) || h.sort((a, b) => a.tired - b.tired)[0]; };
 // Said, and answered one way or another. The next time it comes up they put it differently, and the more it's been waved away the longer they leave it
-const WAIT = { watch: 720, errand: 1440, first: 600 }, count = (g, k) => { (g.said ||= {})[k] = (g.said[k] || 0) + 1; };
+const WAIT = { watch: 720, outside: 200, errand: 1440, first: 600 }, count = (g, k) => { (g.said ||= {})[k] = (g.said[k] || 0) + 1; };
 export function later(g, m) { count(g, m.key); const n = (g.no ||= {})[m.key] = (g.no[m.key] || 0) + 1; (g.hush ||= {})[m.key] = g.t + (WAIT[m.key] || (m.now ? 600 : 1440 * [1, 3, 6][Math.min(n, 3) - 1])); if (m.b && m.key === 'claim') g.hush['claim' + m.b.id] = g.t + 1440 * 20; }
 export function agreed(g, m) { count(g, m.key); if (g.no) delete g.no[m.key]; }
 const FOR = {
@@ -22,6 +23,7 @@ const BARE = ['Those windows are just glass. Give me an hour and some planks.', 
 export function matter(g, near, ground) {
   const h = hour(g.t), at = home(g), hushed = k => (g.hush?.[k] || 0) > g.t, fill = (t, b) => { const c = b && called(b); return b ? t.replace('{B}', c[0].toUpperCase() + c.slice(1)).replace('{b}', c).replace('{m}', mins(b) < 2 ? 'a minute' : mins(b) + ' minutes') : t; }, light = h >= 5.5 && h < 18.5, free = at.filter(p => p.hp >= 30 && p.tired < 85), all = [];
   if (!at.length) return null; const go = (key, p, text, b, now) => b && all.push({ key, p, text: fill(text, b), act: 'Go there', kind: 'go', b, now });
+  const q = outside(g).sort((a, b) => b.n - a.n)[0], n = q && many(q.n), N = q && n[0].toUpperCase() + n.slice(1); if (q && !g.still && !(q.asked && g.t - q.asked < 240)) all.push({ key: 'outside', p: at.find(p => p.task === 'watch') || by(g, 'fight'), now: true, kind: 'outside', id: q.id, see: [q.x, q.y], act: 'What can we do?', text: say(g, 'outside', [`${N}, right outside. They don’t know we’re in. Nobody’s using the front door today.`, `Don’t open the curtains. There’s ${n} of them on the pavement.`, `We’ve got company. ${N}, just standing there. We’re not going anywhere till they do.`, `${N} outside. I’ve seen quicker queues at the post office.`]) });
   if (!g.runsDone && !g.raids && day(g.t) === 1 && free.length > 1 && light) go('first', by(g, 'scavenge'), 'We’ve enough for a day or two, if nobody’s greedy. {B} is {m} away. I’ll go, if somebody’ll come with me.', seek(g, 'water', near, 1.6) || seek(g, 'food', near), true);
   const e = g.errand; if (e?.state === 'ask' && at.some(p => p.id === e.who) && !hushed('errand')) all.push({ key: 'errand', p: at.find(p => p.id === e.who), text: e.text, act: 'We’ll look', kind: 'errand', now: true, at: [e.x, e.y] });
   const hurt = at.find(p => p.wound); if (hurt && g.stock.medicine < 1 && light) go('medicine', by(g, 'heal'), `${hurt.name}’s bleeding and I’ve nothing to put on it. {B}. Now, if we can.`, seek(g, 'medicine', near), true);

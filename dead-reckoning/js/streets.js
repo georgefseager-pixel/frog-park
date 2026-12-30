@@ -63,24 +63,25 @@ export function snap(x, y) {
 // Quiet keeps to back streets and away from crowds. Fast takes the main roads.
 const COST = { quiet: [.95, 1, 1.5, 2.3], fast: [1.15, 1.05, .95, .9] };
 
-export async function route(from, to, mode, crowd, more) {
+export async function route(from, to, mode, crowd, more, part) {
   const m = 700; await load(Math.min(from.x, to.x) - m, Math.min(from.y, to.y) - m, Math.max(from.x, to.x) + m, Math.max(from.y, to.y) + m);
-  return way(from, to, mode, crowd, more);
+  return way(from, to, mode, crowd, more, part);
 }
-// The same, for streets already loaded. `more(edge id)` makes a street dearer, or closed if it says Infinity
-export function way(from, to, mode, crowd, more) {
+// The same, for streets already loaded. `more(edge id)` makes a street dearer, or closed if it says Infinity. `part(points)` does it for the bit of street at either end
+export function way(from, to, mode, crowd, more, part = () => 1) {
   const A = snap(from.x, from.y), B = snap(to.x, to.y); if (!A || !B) return null;
   const w = COST[mode], own = e => e.w?.[mode] ?? ((e.w ||= {})[mode] = e.len * w[e.cls] * (mode === 'quiet' ? 1 + 1.6 * crowd(e.p[0], e.p[1]) : 1)), cost = more ? (e, id) => own(e) * more(id) : own, low = Math.min(...w);
   const ea = edges[A.id], eb = edges[B.id], best = new Map(), came = new Map(), done = new Set(), heap = [];
   const h = n => Math.hypot(at[n * 2] - B.x, at[n * 2 + 1] - B.y) * low;
   const push = (n, g, via) => { if (g >= (best.get(n) ?? Infinity)) return; best.set(n, g); came.set(n, via); add(heap, [g + h(n), n]); };
   if (A.id === B.id) return finish(slice(ea.p, A, B), ea.name, ea.cls);
-  push(ea.a, own(ea) * A.along / (ea.len || 1), null); push(ea.b, own(ea) * (1 - A.along / (ea.len || 1)), null);
+  const end_ = (n, c, k) => { if (k < Infinity) push(n, c * k, null); }, to_ = { [eb.b]: part(slice(eb.p, B, null)), [eb.a]: part(slice(eb.p, null, B)) };
+  end_(ea.a, own(ea) * A.along / (ea.len || 1), part(slice(ea.p, null, A))); end_(ea.b, own(ea) * (1 - A.along / (ea.len || 1)), part(slice(ea.p, A, null)));
   let end = null, total = Infinity;
   while (heap.length) {
     const [f, n] = take(heap); if (f >= total) break; if (done.has(n)) continue; done.add(n);
     const g = best.get(n);
-    if (n === eb.a || n === eb.b) { const t = g + own(eb) * (n === eb.a ? B.along : eb.len - B.along) / (eb.len || 1); if (t < total) { total = t; end = n; } }
+    if (n === eb.a || n === eb.b) { const t = g + (to_[n] === Infinity ? Infinity : own(eb) * to_[n] * (n === eb.a ? B.along : eb.len - B.along) / (eb.len || 1)); if (t < total) { total = t; end = n; } }
     for (const id of links[n]) { const e = edges[id], o = e.a === n ? e.b : e.a; if (!done.has(o)) { const c = cost(e, id); if (c < Infinity) push(o, g + c, [n, id]); } }
   }
   if (end === null) return null;

@@ -4,9 +4,10 @@ import * as sim from './sim.js';
 import { SKILL, TRAIT } from './people.js';
 import { DANGER, GOODS, KIT, LABEL, amount, expect, rate } from './stock.js';
 import * as H from './hold.js';
-import { fill, group, many, seen, sight, spot } from './dead.js';
+import { arrives, avoid, blocks, fill, group, known as spotted, many, outside, seen, sight, spot, upto } from './dead.js';
+import { mob } from './mob.js';
 import { along, load as streets, net, route, snap, streetAt, stretch } from '../streets.js';
-import { MATERIALS, across, nearby, ring, within } from '../ground.js';
+import { MATERIALS, across, ring, within } from '../ground.js';
 import { around } from '../tiles.js';
 import { sound } from '../sound.js';
 import { crowd, picture, ready } from '../crowd.js';
@@ -21,7 +22,7 @@ import { called, matter, seek, later, agreed } from './matter.js';
 import { ahead, choices, house, larder, strip } from './house.js';
 import { line as say } from './voices.js';
 
-const NORMAL = 3, FAST = 4, ASLEEP = 14, HURRY = 16;                              // game minutes a second, and how much quicker the fast button is
+const NORMAL = 3, STROLL = .5, FAST = 4, ASLEEP = 14, HURRY = 16;                              // game minutes a second, and how much quicker the fast button is
 sim.setup(crowd); const armedCrowd = ready().catch(() => {});
 
 export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit }) {
@@ -41,7 +42,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   function loop(now) {
     if (!running()) { looping = false; return go(); }
     const dt = Math.min(.1, (now - last) / 1000); last = now;
-    const idle = () => g.hands && g.runs.some(r => r.wait > 1 && !r.camp), rush = idle(); acc += dt * NORMAL * (rush ? HURRY : speed === 1 ? 1 : sim.dark(g.t) && !g.runs.length ? ASLEEP : FAST);
+    const idle = () => g.hands && g.runs.some(r => r.wait > 1 && !r.camp), rush = idle(); acc += dt * NORMAL * (rush ? HURRY : speed === 1 ? g.runs.some(r => r.phase === 'walk' && !r.camp) ? STROLL : 1 : sim.dark(g.t) && !g.runs.length ? ASLEEP : FAST);
     while (acc >= 1) { if (rush && !idle()) { acc = 0; break; } acc--; const d = sim.day(g.t), h = Math.floor(sim.hour(g.t)); if (!sim.tick(g)) { acc = 0; break; } if (h === 5 && Math.floor(sim.hour(g.t)) === 6) { acc = 0; speed = 0; keep(); dock(); draw(); return morning(d); } if (g.ask || g.event || sim.over(g)) { acc = 0; break; } }
     for (const r of g.runs) if (r.home && r.phase === 'walk') r.due = g.t + (r.path.len - r.d) / sim.pace(g, sim.party(g, r), r.mode) + r.wait; listen(now); notices(); draw(); dock(); road(now); if (athome() && now > fresh) { fresh = now + 300; lively(now); drawHome(); } if (g.t - saved >= 30) keep();
     if (g.ask) { keep(); looping = false; return trouble(); } if (g.event) { looping = false; return happened(); } if (sim.over(g)) { keep(); looping = false; return ended(); }
@@ -58,19 +59,26 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     now_ = m || r ? { id: key, m, t: g.t } : null; el.hidden = !now_; if (!now_) return M.target(null);
     const p = r ? sim.member(g, chat.who) : m.p; el.innerHTML = `${face(p)}<div class="bub"><b>${esc(p.name)}</b><p>${esc(r ? chat.text : m.text)}</p>${m ? `<div class="pair"><button class="go" data-v="yes">${esc(m.act)}</button><button class="go plain" data-v="no">Not now</button></div>` : ''}</div>`;
     M.target(at ? ll(at) : null, m && at ? m.b ? thing({ first: 'water', water: 'water', food: 'food', medicine: 'medicine' }[m.key] || 'materials') : face(p) : '', () => m && did(m));
-    if (at) { const c = map.project(ll(at)), room = innerHeight - 300; if (c.x < 30 || c.x > innerWidth - 30 || c.y < 130 || c.y > room) frame([at, [g.base.x, g.base.y]], '#voice'); }
+    const see = at || m?.see; if (see) { const c = map.project(ll(see)), room = innerHeight - 300; if (c.x < 30 || c.x > innerWidth - 30 || c.y < 130 || c.y > room) frame([see, [g.base.x, g.base.y]], '#voice'); }
   }
   function did(m) { agreed(g, m); times[m.key] = 0;
     if (m.kind === 'go') return addStop(m.b); if (m.kind === 'see') return visit(m.b.id); if (m.kind === 'build') return openRing(); if (m.kind === 'make') { goHome(); return makeOf(g.base.id); }
+    if (m.kind === 'outside') return eye(group(g, m.id));
     if (m.kind === 'errand') { g.errand.state = 'go'; keep(); const b = H.world.near.find(b => b.id === g.errand.id); return b && addStop(b); }
     if (m.kind === 'task') { m.p.task = m.task; sound.play(m.task === 'board' || m.task === 'wall' ? 'hammer' : 'grab', { near: .5 }); keep(); now_ = null; if (!speed) speed = 1; go(); dock(); voice(); }
   }
   $('#voice').addEventListener('click', e => { const v = e.target.closest('[data-v]')?.dataset.v, m = now_?.m; if (!v || !m) return; if (v === 'yes') return did(m); later(g, m); times[m.key] = 0; now_ = null; keep(); voice(); });
+  // A crowd you could do something about, or just want to know about
+  function eye(q) {
+    if (!q || g.ask || g.event || plan || rm) return; const st = net.edges[snap(q.x, q.y)?.id]?.name;
+    if (Math.hypot(q.x - g.base.x, q.y - g.base.y) < 260 && sim.home(g).length && (q.told || seen(g, q)) && q.mode !== 'chase') { goback ||= athome(); sim.demand(g, 'outside', null, { gid: q.id, st }); close(); return go(); }
+    hint(q.told || seen(g, q) ? `${big(many(q.n))}${st ? ` on ${st}` : ''}. ${upto(q)}` : `${big(many(q.saw?.[3] || q.n))}, last seen at ${sim.clock(q.saw?.[2] || g.t)}.`);
+  }
   // Out on the road: go with them, and hear what they're muttering
   let trail = 0, spoke = 0;
   function road(now) {
     const r = g.runs.find(q => q.phase === 'walk' && !q.camp); if (!r) { if (chat) { chat = null; now_ = null; } return voice(); }
-    if (r.id !== spoke) { spoke = r.id; chat = null; } const half = r.d > r.path.len * .25; if (half && r.told !== (r.home ? 2 : 1)) { r.told = r.home ? 2 : 1; const w = sim.party(g, r), p = w[Math.floor(Math.random() * w.length)], got = GOODS.reduce((n, k) => n + (r.bag[k] || 0), 0); chat = { who: p.id, text: say(r.home ? got > r.cap * .6 ? 'heavy' : got < 3 ? 'light' : 'walk' : 'walk', { st: streetAt(r.path, r.d) || 'this road' }) }; now_ = null; }
+    if (r.id !== spoke) { spoke = r.id; chat = null; } if (r.round && r.heard !== r.round.t) { r.heard = r.round.t; const w = sim.party(g, r); chat = { who: w[Math.floor(Math.random() * w.length)].id, text: say('round', { st: r.round.st, n: r.round.n }) }; now_ = null; sound.play('groan', { near: .3 }); return voice(); } const half = r.d > r.path.len * .25; if (half && r.told !== (r.home ? 2 : 1)) { r.told = r.home ? 2 : 1; const w = sim.party(g, r), p = w[Math.floor(Math.random() * w.length)], got = GOODS.reduce((n, k) => n + (r.bag[k] || 0), 0); chat = { who: p.id, text: say(r.home ? got > r.cap * .6 ? 'heavy' : got < 3 ? 'light' : 'walk' : 'walk', { st: streetAt(r.path, r.d) || 'this road' }) }; now_ = null; }
     if (now > trail && !map.isMoving() && follow) { trail = now + 1100; const at = map.project(ll(sim.near(r))); if (at.x < 70 || at.x > innerWidth - 70 || at.y < 120 || at.y > innerHeight - 330) map.easeTo({ center: ll(sim.near(r)), duration: 900, padding: { top: 60, bottom: 200, left: 0, right: 0 } }); } voice();
   }
   let follow = true; map.on('dragstart', () => { follow = false; }); map.on('zoomstart', e => { if (e.originalEvent) follow = false; });
@@ -84,7 +92,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   // What can be heard from home, and from the street if anyone's out on it
   const compass = (x, y) => ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(Math.atan2(x - g.base.x, y - g.base.y) / Math.PI * 4 + 8) % 8], side = (x, y, from) => { const a = map.project(ll([x, y])), b = map.project(ll(from)); return (a.x - b.x) / 260; };
   function listen(now) {
-    if (g.alert) { const q = group(g, g.alert.id), s = q && net.edges[snap(q.x, q.y)?.id]?.name; g.alert = null; if (q) { if (speed > 1) speed = 1; hint(`${big(many(q.n))}, coming ${s ? `along ${s}` : 'this way'}.`); sound.play('warn'); } }
+    if (g.alert) { const a = g.alert, q = group(g, a.id), s = q && net.edges[snap(q.x, q.y)?.id]?.name; g.alert = null; if (a.clear) hint('They’ve moved on. The street’s clear.'); else if (q) { if (speed > 1) speed = 1; hint(a.out ? `${big(many(q.n))}, right outside.` : `${big(many(q.n))}, coming ${s ? `along ${s}` : 'this way'}. Here in ${sim.mins(arrives(q))}.`); sound.play(a.out ? 'groan' : 'warn', { near: .7 }); } }
     for (const n of g.noise || []) { M.ripple(ll([n.x, n.y]), 60 + n.v * 420); } g.noise = [];
     const ears = [[g.base.x, g.base.y], ...g.runs.filter(r => r.phase === 'walk').map(sim.near)]; let near = [];
     for (const q of g.dead || []) for (const e of ears) { const d = Math.hypot(q.x - e[0], q.y - e[1]), far = q.mode === 'hunt' || q.mode === 'chase' ? 380 : 260; if (d > far) continue; near.push([q, (1 - d / far) * (.45 + Math.min(q.n, 30) / 45) * (far > 300 ? 1.15 : .7), side(q.x, q.y, e)]); if (q.mode === 'hunt' && !q.told && !q.heard && e === ears[0] && sim.home(g).length) { q.heard = true; if (speed > 1) speed = 1; hint(`Something’s out there. To the ${compass(q.x, q.y)}, and getting louder.`); } }
@@ -121,7 +129,10 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   let drawn = '', held = '';
   function crowds() {
     const eyes = sight(g), wide = eyes.map(([x, y, r]) => [x, y, r + 45]), here = new Set();
-    for (const q of g.dead || []) if (q.told || seen(g, q, mobs.has(q.id) ? wide : eyes)) { here.add(q.id); let m = mobs.get(q.id); if (!m) mobs.set(q.id, m = M.mob(() => { const s = g && group(g, q.id); if (s) hint(`${big(many(s.n))}${s.mode === 'hunt' ? ', and they know where you live' : ''}.`); })); m.move(ll(spot(q, running() ? Math.min(1, acc) : 1)), q.n, q.mode === 'hunt' || q.mode === 'chase' ? 'hunt' : '', many(q.n)); }
+    for (const q of g.dead || []) {                                  // the ones in sight, and faintly, where the others were when you last saw them
+      const now = q.told || seen(g, q, mobs.has(q.id) ? wide : eyes); if (!now && !q.saw) continue; here.add(q.id); let m = mobs.get(q.id); if (!m) mobs.set(q.id, m = M.mob(() => g && eye(group(g, q.id))));
+      if (now) m.move(ll(spot(q, running() ? Math.min(1, acc) : 1)), q.n, (q.mode === 'hunt' || q.mode === 'chase' ? 'hunt' : '') + (q.pts && !(q.rest > 0) ? ' on' : ''), many(q.n)); else m.move(ll(q.saw), q.saw[3], 'old', `${many(q.saw[3])}, last seen at ${sim.clock(q.saw[2])}`);
+    }
     for (const [id, m] of mobs) if (!here.has(id)) { m.remove(); mobs.delete(id); }
     const w = H.next(g), who = w ? sim.home(g).filter(p => H.posted(g, p)) : []; if (!who.length) { crew?.remove(); crew = null; } else { crew ||= M.walker(() => { const n = g && H.next(g); if (n) bar(n.id); }); crew.move(ll(inward(w.at, 17)), who, `${names(who.map(p => p.id))}, building`); }
   }
@@ -172,12 +183,12 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   }
   function trouble(again) { if (!again) goback ||= athome();
     const a = g.ask, c = a.c, r = g.runs.find(q => q.id === a.run), o = sim.options(g), q = c.gid && group(g, c.gid), w = c.wid && H.wall(g, c.wid), at = r ? sim.near(r) : w ? w.at : q ? [q.x, q.y] : [g.base.x, g.base.y]; open(null); M.pick(null); draw();
-    if (!again) sound.play({ siege: w ? 'thud' : 'door', door: 'door', fall: 'crash', inside: 'glass', crowd: 'groan', chased: 'groan', caught: 'groan', shutin: 'groan' }[a.kind] || 'thud', { near: a.kind === 'siege' || a.kind === 'door' ? .9 : .5 });
-    const post = a.kind === 'siege' ? `<div class="chips two posts">${H.able(g).map(p => chip(c.who.includes(p.id), `data-def="${p.id}"`, face(p) + esc(p.name), `${SKILL[p.skill]}. ${condition(p)}`)).join('')}</div>` : '', title = r ? esc(names(r.who)) : a.kind === 'swap' ? 'At the door' : a.kind === 'siege' ? w ? esc(big(H.street(w))) : 'The door' : a.kind === 'caught' ? 'On the barricade' : a.kind === 'shutin' ? 'Behind the barricades' : 'Something’s outside';
+    if (!again) sound.play({ siege: w ? 'thud' : 'door', door: 'door', fall: 'crash', inside: 'glass', crowd: 'groan', chased: 'groan', caught: 'groan', shutin: 'groan', outside: 'groan' }[a.kind] || 'thud', { near: a.kind === 'siege' || a.kind === 'door' ? .9 : .5 });
+    const post = a.kind === 'siege' ? `<div class="chips two posts">${H.able(g).map(p => chip(c.who.includes(p.id), `data-def="${p.id}"`, face(p) + esc(p.name), `${SKILL[p.skill]}. ${condition(p)}`)).join('')}</div>` : '', title = r ? esc(names(r.who)) : a.kind === 'swap' ? 'At the door' : a.kind === 'siege' ? w ? esc(big(H.street(w))) : 'The door' : a.kind === 'caught' ? 'On the barricade' : a.kind === 'shutin' ? 'Behind the barricades' : a.kind === 'outside' ? c.near ? 'Right outside' : 'Down the road' : 'Something’s outside';
     if (!again) fly(ll(at), Math.max(map.getZoom(), 16), { top: 60, bottom: Math.min(innerHeight * .55, 380), left: 0, right: 0 }); document.body.classList.add('asking');
-    note(title, `<p>${esc(c.text)}</p>${post}`, o.map((x, i) => [esc(x.label), () => answer(i, x.label), x.cost || '', true, x.risk]), sim.clock(g.t), scene(a, r), r ? sim.party(g, r) : a.kind === 'caught' || a.kind === 'shutin' ? c.who.slice(0, 3).map(id => sim.member(g, id)) : []);
+    note(title, `<p>${esc(c.text)}</p>${post}`, o.map((x, i) => [esc(x.label), () => answer(i, x.label), x.cost || '', true, x.risk]), sim.clock(g.t), scene(a, r), r ? sim.party(g, r) : a.kind === 'caught' || a.kind === 'shutin' ? c.who.slice(0, 3).map(id => sim.member(g, id)) : a.kind === 'outside' && c.who ? [sim.member(g, c.who)] : []);
   }
-  const scene = (a, r) => a.kind === 'siege' ? !a.c.wid ? 'door' : sim.dark(g.t) ? 'siege' : 'siegeday' : a.kind !== 'inside' ? a.kind : ['food', 'tools', 'medicine', 'gear', 'tech', 'shop', 'fuel'].includes(r.stops[r.leg].kind) ? 'aisle' : r.stops[r.leg].floors > 2 ? 'stairs' : 'ajar';
+  const scene = (a, r) => a.kind === 'siege' ? !a.c.wid ? 'door' : sim.dark(g.t) ? 'siege' : 'siegeday' : a.kind === 'outside' ? a.c.near ? 'crowd' : 'dusk' : a.kind !== 'inside' ? a.kind : ['food', 'tools', 'medicine', 'gear', 'tech', 'shop', 'fuel'].includes(r.stops[r.leg].kind) ? 'aisle' : r.stops[r.leg].floors > 2 ? 'stairs' : 'ajar';
   function answer(i, label = '') {
     const who = g.ask.run, shut = !!g.zone, res = sim.choose(g, i), r = g.runs.find(q => q.id === who); keep(); draw(); dock(); document.body.classList.remove('asking'); told = g.log.length;
     const through = shut && !g.zone; if (/^Shoot/.test(label)) sound.play('shot', { near: .85 }); if (through) sound.play('crash', { near: .9, late: .35 });
@@ -287,14 +298,15 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
       <h3>${p ? 'Left inside' : 'Probably inside'}</h3>${what}</div>
       <footer>${plan && plan.stops.some(s => s.id === b.id) ? '<button class="go" data-do="plan">Back to the run</button>' : !plan && H.canClaim(g, b) ? `<div class="pair"><button class="go plain" data-do="run"${p && !p.all ? ' disabled' : ''}>Go there</button><button class="go" data-do="take">Take it over</button></div>` : `<button class="go" data-do="run"${p && !p.all ? ' disabled' : ''}>${adding ? 'Add this stop' : 'Go there'}</button>`}</footer>`;
   }
-  async function distance(b) { try { const r = await path(g.base, b, 'quiet'), el = $('#far'); if (el) el.textContent = r ? `${r.len < 950 ? Math.round(r.len / 10) * 10 + ' m' : (r.len / 1000).toFixed(1) + ' km'}, ${minutes(r.len)}` : 'No way there on foot'; } catch { const el = $('#far'); if (el) el.textContent = 'The streets didn’t load'; } }
+  async function distance(b) { try { const r = await path(g.base, b, 'quiet'), el = $('#far'); if (el) el.textContent = r ? `${r.len < 950 ? Math.round(r.len / 10) * 10 + ' m' : (r.len / 1000).toFixed(1) + ' km'}, ${minutes(r.len)}${r.met ? ', past a crowd' : r.extra ? ', round a crowd' : ''}` : 'No way there on foot'; } catch { const el = $('#far'); if (el) el.textContent = 'The streets didn’t load'; } }
 
   /* Planning a run */
   let known = new Map(), then = -1;
   async function path(a, b, mode) {                                  // round the crowds you can see, if they're being careful
     await armedCrowd; if (then !== g.t) { then = g.t; known = new Map(); } const k = `${a.id}>${b.id}${mode}`; if (known.has(k)) return known.get(k);
-    let bad = null; const eyes = sight(g), more = id => { if (!bad) { bad = new Set(); for (const q of g.dead || []) if (q.told || seen(g, q, eyes)) for (const e of nearby(q.x, q.y)) { const p = net.edges[e].p; for (let i = 0; i < p.length; i += 2) if (Math.hypot(p[i] - q.x, p[i + 1] - q.y) < 55) { bad.add(e); break; } } } return bad.has(id) ? mode === 'quiet' ? 6 : 1.8 : 1; };
-    const p = await route(a, b, mode, crowd, more); known.set(k, p); return p;
+    const lot = ground ? spotted(g) : [], p = await route(a, b, mode, crowd, ...(lot.length ? avoid(lot, mode === 'quiet' ? 14 : 3) : [])); known.set(k, p); if (!p || !lot.length) return p;
+    const st = q => net.edges[snap(q.x, q.y)?.id]?.name || 'the road', met = lot.find(q => blocks(p, q)); if (met) { p.met = { n: met.n, st: st(met), id: met.id }; return p; }
+    const usual = await route(a, b, mode, crowd), q = usual && lot.find(q => blocks(usual, q)); if (q && p.len > usual.len + 25) p.extra = { st: st(q), len: p.len - usual.len }; return p;
   }
   async function addStop(b, claim) {
     if (!plan) { const w = sim.home(g).filter(p => sim.fit(p) && !p.wound && p.hp >= 45).sort((a, c) => a.tired - c.tired); plan = { stops: [], who: w.slice(0, Math.min(2, Math.max(1, w.length - 1))).map(p => p.id), mode: 'quiet', want: 'need', armed: g.stock.ammo >= 2, claim: !!claim }; }
@@ -307,13 +319,18 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     } catch { if (plan !== p) return; p.failed = true; }
     showPlan(true);
   }
+  // What the dead have done to the route: they're on the doorstep, there's no way past, or it's the long way round
+  function inway(p) {
+    const legs = [...p.legs, p.homes.at(-1)], out = sim.home(g).length ? outside(g).sort((a, b) => b.n - a.n)[0] : null, met = legs.find(l => l.met)?.met, x = legs.filter(l => l.extra), row = (n, t) => `<p class="inway"><i>${mob(Math.min(n, 9))}</i><span>${t}</span></p>`;
+    return out ? row(out.n, `${big(many(out.n))} right outside. They’d have to get past them first.`) : met ? row(met.n, `${big(many(met.n))} on ${esc(met.st)}, and no way round.`) : x.length ? row(5, `Going round a crowd on ${esc(x[0].extra.st)}. ${big(minutes(x.reduce((s, l) => s + l.extra.len, 0), p.mode))} longer.`) : '';
+  }
   function showPlan(fresh) {
     const p = plan, ok = p.legs && !p.none, f = ok && p.who.length ? sim.forecast(g, { ...p, legs: [...p.legs, p.homes.at(-1)] }) : null, risk = f && rate(f.risk), late = f && (sim.dark(f.back) || sim.day(f.back) > sim.day(g.t));
     const top = $('#plan .body')?.scrollTop || 0;
     patch($('#plan'), `${banner(art(p.stops.at(-1)), p.stops.length > 1 ? `${p.stops.length} stops` : esc(p.stops[0].title), p.claim ? 'Clear it out and keep it' : '', 'data-do="cancel" aria-label="Cancel"')}
       <div class="body">${p.stops.length > 1 ? `<ol class="stops">${p.stops.map((s, i) => `<li><span>${esc(s.title)}</span><button data-drop="${i}" class="x small" aria-label="Remove ${esc(s.title)}"></button></li>`).join('')}</ol>` : ''}
       <h3>Who’s going?</h3><div class="team">${sim.living(g).map(q => { const away = sim.out(g, q), c = condition(q); return `<button class="mate" aria-pressed="${p.who.includes(q.id)}" data-who="${q.id}"${away || !sim.fit(q) ? ' disabled' : ''}>${face(q)}<b>${esc(q.name)}</b><small>${away ? 'Out' : { scavenge: 'Finds things', fight: 'Fights', build: 'Opens locks', heal: 'Patches up' }[q.skill]}</small>${!away && c !== 'Fine' ? `<em>${c}</em>` : ''}</button>`; }).join('')}</div></div>
-      <footer><dl class="sum"><div><dt>Back about</dt><dd class="${late ? 'bad' : ''}">${f ? sim.clock(Math.round(f.back / 10) * 10) + (sim.day(f.back) > sim.day(g.t) ? ' tomorrow' : '') : '–'}</dd></div><div><dt>Danger</dt><dd>${f ? boxes(risk, 5, DANGER[risk - 1]) : '–'}</dd></div><div><dt>Can carry</dt><dd>${f ? f.cap : '–'}</dd></div></dl>
+      <footer><dl class="sum"><div><dt>Back about</dt><dd class="${late ? 'bad' : ''}">${f ? sim.clock(Math.round(f.back / 10) * 10) + (sim.day(f.back) > sim.day(g.t) ? ' tomorrow' : '') : '–'}</dd></div><div><dt>Danger</dt><dd>${f ? boxes(risk, 5, DANGER[risk - 1]) : '–'}</dd></div><div><dt>Can carry</dt><dd>${f ? f.cap : '–'}</dd></div></dl>${ok ? inway(p) : ''}
       ${f && Object.keys(f.kit).length ? `<p class="kit">Taking: ${kitList(f.kit)}</p>` : ''}${p.none ? '<p class="kit">There’s no way there on foot.</p>' : p.failed ? '<p class="kit">The streets didn’t load. Check your signal.</p>' : ''}
       <div class="${p.claim ? '' : 'pair'}">${p.claim ? '' : `<button class="go plain" data-do="more"${p.stops.length >= 4 ? ' disabled' : ''}>Add a stop</button>`}<button class="go" data-do="send"${f ? '' : ' disabled'}>${p.who.length > 1 ? 'Off they go' : 'Off you go'}</button></div></footer>`);
     open('#plan'); $('#plan .body').scrollTop = top; M.pick(null);
@@ -355,15 +372,17 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   const WHO = { watch: 'Who’s keeping watch?', rest: 'Who needs a lie-down?', boil: 'Who’s on the stove?', board: 'Who’s boarding up the door?', wall: 'Who’s on the barricades?', fit: 'Who’s fitting it out?' };
   let making = 0, doer = 0, want = '', said = null, fresh = 0, chatty = 0, before = null, goback = false, dragging = false;
   function showHome() { const was = $('#home').dataset.tab, top = $('#home .body')?.scrollTop || 0; before = null; drawHome(); open('#home'); $('#home .body').scrollTop = was === tab ? top : 0; $('#home').dataset.tab = tab; }
+  // The pavement outside, if there's anybody on it
+  const street = () => { const q = sim.home(g).length ? outside(g).sort((a, b) => b.n - a.n)[0] : null; return q ? `<button class="street" data-key="street" data-eye="${q.id}"><span class="lot" data-still="1">${mob(q.n)}</span><b>${big(many(q.n))} outside</b><small>${g.still ? 'Everyone’s keeping quiet' : 'What can we do?'}</small></button>` : ''; };
   function drawHome() {
     if (dragging) return; const dead = g.people.filter(p => p.dead), at = sim.home(g), away = sim.living(g).filter(p => sim.out(g, p)), k = Object.fromEntries(Object.entries(g.kit).filter(([i, n]) => n > 0 && i !== 'dog')), one = at.find(p => p.id === chosen), b = tab === 'make' && H.held(g, making); if (tab === 'make' && !b) tab = 'rooms';
     const facts = [g.zone ? ['Ground', `${g.zone.ids.length} buildings, shut in`] : g.walls.length ? ['Ground', `${H.unfinished(g).length} barricades to go`, true] : 0, Object.keys(k).length || g.kit.dog ? ['Kit', [kitList(k), g.kit.dog ? 'a dog' : ''].filter(Boolean).join(', ')] : 0].filter(Boolean);
-    const body = { rooms: () => `${house(g, at, esc, { picked: chosen, want, said: said && performance.now() < said.until ? said : null, still: !speed })}${away.length ? `<ul class="folk">${away.map(p => person(p).replace('</li>', '<small>Out</small></li>')).join('')}</ul>` : ''}${facts.length ? `<dl class="marks">${facts.map(([l, t, bad]) => `<div><dt>${l}</dt><dd class="one${bad ? ' bad' : ''}">${t}</dd></div>`).join('')}</dl>` : ''}`,
+    const body = { rooms: () => `${house(g, at, esc, { picked: chosen, want, said: said && performance.now() < said.until ? said : null, still: !speed, low: at.length && outside(g).length })}${street()}${away.length ? `<ul class="folk">${away.map(p => person(p).replace('</li>', '<small>Out</small></li>')).join('')}</ul>` : ''}${facts.length ? `<dl class="marks">${facts.map(([l, t, bad]) => `<div><dt>${l}</dt><dd class="one${bad ? ' bad' : ''}">${t}</dd></div>`).join('')}</dl>` : ''}`,
       make: () => choices(g, b, esc, H.price1(g, b), thing('materials')),
       diary: () => `<ul class="diary">${g.log.slice(-70).reverse().map(e => e.kind === 'day' ? `<li class="day">${esc(e.text)}</li>` : `<li class="${e.kind || ''}"><time>${sim.clock(e.t)}</time><span>${e.at ? `${esc(e.at)}: ` : ''}${esc(e.text)}</span></li>`).join('')}</ul>${dead.length ? `<ul class="folk">${dead.map(p => `<li class="gone">${face(p)}<b>${esc(p.name)}</b><small>Day ${sim.day(p.dead.t)}, ${esc(p.dead.how)}</small></li>`).join('')}</ul>` : ''}`,
       game: () => `<div class="saves"><button class="go plain" data-sound aria-pressed="${sound.on}">Sound ${sound.on ? 'on' : 'off'}</button><button class="go plain" data-save="out">Save a copy</button><button class="go plain" data-save="in">Load a copy</button><button class="go plain" data-save="new">Start again</button></div>` };
     const pace = (n, l, d) => `<button class="tab${n === 1 && !speed ? ' beckon' : ''}" data-pace="${n}" aria-pressed="${speed === n}" aria-label="${l}"><svg viewBox="0 0 24 24">${d}</svg></button>`, n = sim.living(g).length;
-    patch($('#home'), `<header class="slim at" data-key="head"><div class="plate"><h2>${b ? b === g.base ? 'The spare room' : esc(b.title) : esc(g.base.title)}</h2><small>${b ? 'What shall we make of it?' : `Day ${sim.day(g.t)}, ${n} ${n > 1 ? 'people' : 'person'}${g.rain ? ', raining' : ''}`}</small></div><button class="x" ${b ? 'data-back aria-label="Back"' : 'data-close aria-label="Close"'}></button></header>${b ? '' : `<div class="today" data-key="today">${lcd(sim.clock(g.t))}<div>${strip(g)}<small>${speed ? ahead(g) : 'Paused'}</small></div>${pace(0, 'Pause', '<path d="M8 5v14M16 5v14"/>')}${pace(1, 'Play', '<path class="f" d="M8 5l11 7-11 7z"/>')}${pace(2, 'Fast', '<path class="f" d="M3 6l9 6-9 6zM12 6l9 6-9 6z"/>')}</div>${tab === 'rooms' && one ? `<div class="who" data-key="who${one.id}">${face(one)}<div><b>${esc(one.name)}</b> <span class="${one.hp < 40 || one.wound ? 'bad' : ''}">${condition(one)}</span><small>${GOODAT[one.skill]}. ${traits(one)}.</small></div><button class="x" data-none aria-label="Never mind"></button></div>` : tab === 'rooms' && want ? `<div class="who asked" data-key="want"><b>${WHO[want]}</b><button class="x" data-none aria-label="Never mind"></button></div>` : `${tab === 'rooms' ? larder(g) : ''}<nav class="tabs" data-key="tabs">${TABS.map(([t, l]) => `<button data-tab="${t}" aria-pressed="${tab === t}">${l}</button>`).join('')}</nav>`}`}<div class="body" data-key="${tab}">${body[tab]()}</div>`);
+    patch($('#home'), `<header class="slim at" data-key="head"><div class="plate"><h2>${b ? b === g.base ? 'The spare room' : esc(b.title) : esc(g.base.title)}</h2><small>${b ? 'What shall we make of it?' : `Day ${sim.day(g.t)}, ${n} ${n > 1 ? 'people' : 'person'}${g.rain ? ', raining' : ''}`}</small></div><button class="x" ${b ? 'data-back aria-label="Back"' : 'data-close aria-label="Close"'}></button></header>${b ? '' : `<div class="today" data-key="today">${lcd(sim.clock(g.t))}<div>${strip(g)}<small${sim.home(g).length && outside(g).length ? ' class="bad">Right outside' : `>${speed ? ahead(g) : 'Paused'}`}</small></div>${pace(0, 'Pause', '<path d="M8 5v14M16 5v14"/>')}${pace(1, 'Play', '<path class="f" d="M8 5l11 7-11 7z"/>')}${pace(2, 'Fast', '<path class="f" d="M3 6l9 6-9 6zM12 6l9 6-9 6z"/>')}</div>${tab === 'rooms' && one ? `<div class="who" data-key="who${one.id}">${face(one)}<div><b>${esc(one.name)}</b> <span class="${one.hp < 40 || one.wound ? 'bad' : ''}">${condition(one)}</span><small>${GOODAT[one.skill]}. ${traits(one)}.</small></div><button class="x" data-none aria-label="Never mind"></button></div>` : tab === 'rooms' && want ? `<div class="who asked" data-key="want"><b>${WHO[want]}</b><button class="x" data-none aria-label="Never mind"></button></div>` : `${tab === 'rooms' ? larder(g) : ''}<nav class="tabs" data-key="tabs">${TABS.map(([t, l]) => `<button data-tab="${t}" aria-pressed="${tab === t}">${l}</button>`).join('')}</nav>`}`}<div class="body" data-key="${tab}">${body[tab]()}</div>`);
     arrive();
   }
   // Whoever's crossing the house gets there, even if the clock's stopped
@@ -381,7 +400,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   $('#home').addEventListener('click', e => {
     const b = e.target.closest('button'), r = e.target.closest('[data-key].room'); if (b?.dataset.person) return;
     if (r && !b) { const { room, make } = r.dataset; if (chosen) return room ? put_(chosen, room) : makeOf(+make, chosen); if (make && !(room && !sim.home(g).some(p => p.task === 'fit'))) return makeOf(+make); if (r.classList.contains('off')) { sound.play('thud', { near: .3 }); return; } want = want === room ? '' : room; return drawHome(); }
-    if (!b) return; if ('back' in b.dataset) { tab = 'rooms'; return showHome(); } if ('none' in b.dataset) { chosen = 0; want = ''; return drawHome(); } if (b.dataset.pace) { speed = +b.dataset.pace; go(); dock(); return drawHome(); } if (b.dataset.tab) { tab = b.dataset.tab; chosen = 0; want = ''; return showHome(); } if (b.dataset.job) { use(b.dataset); return showHome(); } if ('sound' in b.dataset) { sound.on = !sound.on; save({ mute: !sound.on }); sound.play('good', { near: .5 }); return drawHome(); }
+    if (!b) return; if (b.dataset.eye) return eye(group(g, +b.dataset.eye)); if ('back' in b.dataset) { tab = 'rooms'; return showHome(); } if ('none' in b.dataset) { chosen = 0; want = ''; return drawHome(); } if (b.dataset.pace) { speed = +b.dataset.pace; go(); dock(); return drawHome(); } if (b.dataset.tab) { tab = b.dataset.tab; chosen = 0; want = ''; return showHome(); } if (b.dataset.job) { use(b.dataset); return showHome(); } if ('sound' in b.dataset) { sound.on = !sound.on; save({ mute: !sound.on }); sound.play('good', { near: .5 }); return drawHome(); }
     if (b.dataset.save === 'out') { keep(); exportSave(`dead-reckoning-day-${sim.day(g.t)}.json`).then(t => t && hint(t)); } if (b.dataset.save === 'in') load();
     if (b.dataset.save === 'new') note('Leave them to it?', `<p>${esc(names(sim.living(g).map(p => p.id)))} won’t be here when you come back.</p>`, [['Start again', reset], ['Stay', () => showHome(), '', true]]);
   });
