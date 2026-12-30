@@ -59,7 +59,26 @@ export const WOUNDS = {
   ribs: { name: 'Cracked ribs', text: '2 less health', mod: { hp: -2 } }, arm: { name: 'Bad arm', text: '10 less aim', mod: { aim: -10 } },
   leg: { name: 'Bad leg', text: 'Moves 1 tile less', mod: { move: -1 } }, eye: { name: 'Blurred sight', text: 'Sees 2 tiles less', mod: { sight: -2 } },
 };
-// Coming back alive makes people better. fights: how many it takes.
-export const RANKS = [{ fights: 0, name: 'New', mod: {} }, { fights: 2, name: 'Steady', mod: { aim: 5 } }, { fights: 4, name: 'Seasoned', mod: { aim: 5, hp: 1 } }, { fights: 6, name: 'Veteran', mod: { aim: 10, hp: 2 } }];
+// Coming back alive makes people better, all the way through a run. fights: how many it takes. gives: what that step adds to everything before it, and text says so on screen.
+// George says a whole story run will be about three times as long as the nine nights there are now, so these are spread over 27. In a run that long, anybody who goes out most nights gets to 27 or so,
+// and somebody who trains every day as well gets to 36 (three sessions are a fight). In nine nights the best of them get to Elite. To add one, add a row.
+export const RANKS = [
+  { fights: 0, name: 'New', gives: {}, text: '' },
+  { fights: 1, name: 'Blooded', gives: { crit: 5 }, text: '5 more critical chance' },
+  { fights: 2, name: 'Steady', gives: { aim: 5 }, text: '5 more aim' },
+  { fights: 4, name: 'Seasoned', gives: { hp: 1 }, text: '1 more health' },
+  { fights: 6, name: 'Hardened', gives: { aim: 5, hp: 1 }, text: '5 more aim, 1 more health' },
+  { fights: 8, name: 'Veteran', gives: { crit: 10 }, text: '10 more critical chance' },
+  { fights: 11, name: 'Elite', gives: { cd: 1 }, text: 'Powers ready a turn sooner' },
+  { fights: 14, name: 'Ace', gives: { dmg: 1 }, text: '1 more damage with every shot' },
+  { fights: 17, name: 'Fearless', gives: { aim: 5, hp: 1 }, text: '5 more aim, 1 more health' },
+  { fights: 21, name: 'Relentless', gives: { move: 1 }, text: 'Moves 1 tile further' },
+  { fights: 25, name: 'Unbroken', gives: { hp: 2 }, text: '2 more health' },
+  { fights: 30, name: 'Legend', gives: { stim: 1 }, text: 'An extra action on the first turn' },
+];
+RANKS.reduce((all, r) => { r.mod = { ...all }; for (const k in r.gives) r.mod[k] = (r.mod[k] || 0) + r.gives[k]; return r.mod; }, {});   // mod: all of it so far
 // drill: sessions in the training room. Three of those count as a fight
-export const rankOf = p => [...RANKS].reverse().find(r => p.fights + (p.drill || 0) / 3 >= r.fights - 1e-6);
+const seen = p => p.fights + (p.drill || 0) / 3;
+export const rankOf = p => [...RANKS].reverse().find(r => seen(p) >= r.fights - 1e-6);
+// the one after that, and how many more fights it takes
+export const nextRank = p => { const r = RANKS[RANKS.indexOf(rankOf(p)) + 1]; return r && { ...r, left: Math.ceil(r.fights - seen(p) - 1e-6) }; };

@@ -30,7 +30,7 @@ export class Fight {
     const F = new Fight(level, s);
     const squad = who.length; if (level.far && level.job.who) who = [...who, level.job.who];   // whoever put the flare up is on the street too, at the other end of it
     who.forEach((o, n) => {
-      const w = typeof o === 'string' ? { kind: o } : o, d = SQUAD[w.kind], uses = {}, u = { side: 'squad', kind: w.kind, x: level.start[n]?.[0], z: level.start[n]?.[1], ap: w.mod?.stim ? 3 : 2, cd: {}, uses, awake: true, kills: 0, shots: 0, hits: 0, dealt: 0, mod: { ...w.mod }, extra: (w.extra || []).map(e => e[0]) };
+      const w = typeof o === 'string' ? { kind: o } : o, d = SQUAD[w.kind], uses = {}, u = { side: 'squad', kind: w.kind, x: level.start[n]?.[0], z: level.start[n]?.[1], ap: 2 + (w.mod?.stim || 0), cd: {}, uses, awake: true, kills: 0, shots: 0, hits: 0, dealt: 0, mod: { ...w.mod }, extra: (w.extra || []).map(e => e[0]) };
       for (const [p, k] of [...d.powers.map(p => [p, POWERS[p].uses]), ...(w.extra || [])]) if (k) uses[p] = (uses[p] || 0) + k; for (const [p] of w.extra || []) if (d.powers.includes(p) && !POWERS[p].uses) (u.quick ||= {})[p] = 2;   // given something they could do already: they're quicker at it
       u.max = Math.max(1, d.hp + mod(u, 'hp')); u.hp = Math.min(u.max, w.hp ?? u.max); u.ammo = ammoOf(u); F.add(u); if (n >= squad) { [u.x, u.z] = level.far; u.alone = true; s.call = u.id; F.holdOut(u); }
     });

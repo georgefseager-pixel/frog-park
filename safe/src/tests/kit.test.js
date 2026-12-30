@@ -1,6 +1,6 @@
 // Every piece of equipment does what it says on it, and nothing else.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { KIT, TIERS, ODDS, PAYS, PLAIN, RARE, ofTier } from '../data/kit.js'; import { POWERS } from '../data/powers.js'; import { T } from '../data/tuning.js'; import { SQUAD } from '../data/units.js'; import { Fight, def, moveOf, powersOf } from '../sim/fight.js'; import { Run } from '../sim/run.js'; import { pull } from '../sim/house.js'; import { dice, makeLevel } from '../sim/mapgen.js'; import { finishFight } from '../tools/bot.mjs';
+import { KIT, TIERS, ODDS, PAYS, PLAIN, RARE, RANKS, rankOf, nextRank, ofTier } from '../data/kit.js'; import { POWERS } from '../data/powers.js'; import { T } from '../data/tuning.js'; import { SQUAD } from '../data/units.js'; import { LONG } from '../data/phases.js'; import { Fight, def, moveOf, powersOf } from '../sim/fight.js'; import { Run } from '../sim/run.js'; import { pull } from '../sim/house.js'; import { dice, makeLevel } from '../sim/mapgen.js'; import { finishFight } from '../tools/bot.mjs';
 
 // an empty street with one of them on it wearing something, anybody else asked for beside them, and Ants so far to the right and down. There's a clutch in the far corner, so killing the rest isn't the end of it
 const wear = id => { const k = KIT[id]; return { mod: { ...k?.mod }, extra: k?.power ? [k.power] : [] }; };
@@ -48,3 +48,17 @@ test('jelly mends, a skin hides, and blister rounds go off', () => {
   const B = set('gland', [['duster', 3], ['duster', 4], ['duster', 4, 1]], 'frog', ['rabbit']); sure(B.F); B.F.squad[1].x = B.m[0].x; B.F.squad[1].z = B.m[0].z - 1; for (const q of B.m) q.hp = 9; B.m[0].hp = 1; const hp = B.F.squad[1].hp; B.F.ev = []; B.F.fire(B.u, B.m[0]); assert.equal(B.m[1].hp, 6); assert.equal(B.m[2].hp, 6); assert.equal(B.F.squad[1].hp, hp, 'and nobody of yours'); assert.equal(has(B.F.ev, 'burst').length, 1);
 });
 test('a whole fight works with every one of them', () => { for (const [n, id] of Object.keys(KIT).entries()) { const L = makeLevel({ seed: 90 + n, kind: ['clutch', 'rescue', 'hold', 'relight'][n % 4], district: 'docks', night: 6, threat: 3, dark: 0 }), F = finishFight(Fight.begin(L, n + 1, ['rabbit', 'frog', 'lizard', 'doctor'].map(kind => ({ kind, ...wear(id) })))); assert.ok(F.s.over, id); assert.deepEqual(JSON.parse(JSON.stringify(F.s)), F.s, `${id} doesn't survive being saved`); } });
+
+test('there is always another rank to get to, and every one gives them something', () => {
+  assert.ok(RANKS.length >= 12); assert.equal(new Set(RANKS.map(r => r.name)).size, RANKS.length); for (const [n, r] of RANKS.entries()) {
+    if (!n) { assert.equal(r.fights, 0); assert.deepEqual(r.mod, {}); continue; } const was = RANKS[n - 1]; assert.ok(r.fights > was.fights); assert.ok(Object.keys(r.gives).length && r.text.length > 5 && r.text.length < 36, r.name);
+    for (const k of new Set([...Object.keys(r.mod), ...Object.keys(was.mod)])) assert.equal(r.mod[k], (was.mod[k] || 0) + (r.gives[k] || 0), `${r.name} ${k}`); assert.equal(rankOf({ fights: r.fights }), r); assert.equal(rankOf({ fights: r.fights - 1, drill: 3 }), r, 'three sessions are a fight'); assert.equal(rankOf({ fights: r.fights - 1, drill: 2 }), was); }
+  assert.ok(RANKS.at(-1).fights > 27 && RANKS.at(-1).fights > LONG, 'nobody runs out of them just by turning up'); assert.deepEqual([nextRank({ fights: 4 }).name, nextRank({ fights: 4 }).left, nextRank({ fights: 4, drill: 4 }).left, nextRank({ fights: 99 })], ['Hardened', 2, 1, undefined]);
+  // what the four there used to be were worth, so nobody halfway through a run lost anything
+  for (const [n, aim, hp] of [[2, 5, 0], [4, 5, 1], [6, 10, 2]]) { const m = rankOf({ fights: n }).mod; assert.ok(m.aim >= aim && (m.hp || 0) >= hp); }
+});
+
+test('what a rank gives really happens in a fight', () => {
+  const go = fights => { const R = Run.begin(5, {}), p = R.s.roster[0]; p.fights = fights; R.choose(0); if (!R.s.going.includes(p.kind)) R.s.going[0] = p.kind; return R.start().squad.find(u => u.kind === p.kind); };
+  const a = go(0), b = go(30); assert.equal(b.ap, a.ap + 1); assert.equal(b.max, a.max + 5); assert.equal(moveOf(b), moveOf(a) + 1); for (const [k, n] of [['aim', 15], ['crit', 15], ['cd', 1], ['dmg', 1]]) assert.equal((b.mod[k] || 0) - (a.mod[k] || 0), n, k);
+});

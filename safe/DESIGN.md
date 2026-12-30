@@ -173,7 +173,7 @@ In the first three the commander talks and only the right button works, and then
 
 A run is worth 10 for each night held, 1 for each Ant, 3 for each person saved, 40 for the nest and 80 for the Moth. Dying at the nest is worth about 90, dying to the Moth about 260, and killing it about 350. At the end of every run the EXP is added up on its own screen: each line slams in with how many and how much, the bosses biggest, then the total. Then it's yours to spend.
 
-There aren't any levels. Grub used to be given one of these by herself every so often. Now they're for sale, in any order, each can be bought more than once, and every step costs more than the one before. The first step of the first one costs less than anybody's first run is worth. All of it is 9,520 EXP. "Back to the first day" is something she's always been able to do, so it isn't in the shop.
+There aren't any levels. Grub used to be given one of these by herself every so often. Now they're for sale, in any order, each can be bought more than once, and every step costs more than the one before. The first step of the first one costs less than anybody's first run is worth. All of it is 10,920 EXP. "Back to the first day" is something she's always been able to do, so it isn't in the shop.
 
 | | First | Second | Third |
 |---|---|---|---|
@@ -183,7 +183,7 @@ There aren't any levels. Grub used to be given one of these by herself every so 
 | **Somebody you know** | 200: choose somebody who'll be there on the first day | 500: choose two | |
 | **Their hands remember** | 350: everybody starts Steady | 900: everybody starts Seasoned | |
 | **Room for one more** | 500: five on the first day | 1,200: six | |
-| **What you learned** (George's idea) | 200: keep one thing the Lab found out last run | 600: keep two | |
+| **What you learned** (George's idea) | 200: keep one thing the Lab found out last run | 600: keep two | 1,400: keep three |
 | **Something familiar** | 400: anybody who's ever got to know you starts at bond level 1 | | |
 
 And **Dress Down** (George's name and idea), which is only for looks, so it's cheap: 30, then 10 more each time, 520 for all eight. Each one gives somebody in the squad their own clothes to fight in, model and pictures both. Grub picks who, never the same person twice, and they're shown off as it happens. They put it on straight away. The shirt at the top of the line-up opens a page with everybody on it, and tapping somebody changes them between uniform and off duty. It's remembered from one run to the next.
@@ -274,7 +274,7 @@ There's only ever one of each. Something that gives a power to somebody who has 
 
 **How it was balanced.** `tools/kit.mjs` plays the same few hundred hard fights with everybody carrying one thing, and says how much trouble it takes away. Standard comes out at about 7%, Custom 10%, Prototype 16% and Nest-made 28%. The test player can't plan, so anything that needs planning (Bipod, Optic cloak, Sentry rig, moving further) is worth more than that to a person. A first run is as hard as it was before up to the nest, and a little kinder after it.
 
-**What the Lab found out can be kept** for the next run, with What you learned: one thing, then two. If there's more than that to choose from, you choose, at the start of the run.
+**What the Lab found out can be kept** for the next run, with What you learned: one thing, then two, then three. If there's more than that to choose from, you choose, at the start of the run.
 
 ## A run
 
@@ -287,12 +287,35 @@ This part is built, except for anything marked "later".
 - **Four to start.** Rae, Gregor, Freddie and Willow the first time, then at random from the eight. The rest come in one at a time, by being got to: see **Get to them** below.
 - **Dead is dead** for that run. In the next one, everybody is alive again.
 - **Injuries last, health doesn't.** Everybody starts every fight with all their health. But anybody who goes down and is saved comes back with an injury: cracked ribs, a bad arm, a bad leg or blurred sight. It takes a few nights to heal, or one go in the Medbay.
-- **Experience.** People get steadier, tougher and better shots the more fights they come back from.
+- **Experience.** Twelve ranks, from New to Legend, for the fights they come back from: see **Ranks** below.
 - **Equipment.** Two slots each, and 36 things to put in them: see **Equipment** below. If somebody dies on a job you win, their kit comes home. If you lose, it doesn't.
 - **Pulling out.** Get everybody who can walk back to the van and drive away. The job is lost and the people aren't.
 - **No going back,** unless Grub can take back a turn. The game saves after every order, and a death is written down before you see it.
 - **Past runs** are kept: how far you got, and who was lost and where.
 - **Later:** something to unlock after a loss, such as a file on a character or a scene you hadn't seen.
+
+### Ranks
+
+George wanted more of them, because **a whole story run will be about three times as long as it is now**, so about 27 nights. The names and what they give are mine. Everything adds up as they go.
+
+| Rank | Fights | What it adds |
+|---|---|---|
+| **New** | 0 | Nothing yet |
+| **Blooded** | 1 | 5 more critical chance |
+| **Steady** | 2 | 5 more aim |
+| **Seasoned** | 4 | 1 more health |
+| **Hardened** | 6 | 5 more aim, 1 more health |
+| **Veteran** | 8 | 10 more critical chance |
+| **Elite** | 11 | Powers ready a turn sooner |
+| **Ace** | 14 | 1 more damage with every shot |
+| **Fearless** | 17 | 5 more aim, 1 more health |
+| **Relentless** | 21 | Moves 1 tile further |
+| **Unbroken** | 25 | 2 more health |
+| **Legend** | 30 | An extra action on the first turn |
+
+Three sessions in the training room count as one fight. In a run that long, anybody who goes out nearly every night has about 27 fights by the end, and somebody who trains every day as well has about 36, so Legend is for people you've leaned on the whole way. In today's nine nights the best get to Elite. What somebody's just been given is on the screen after the fight, across the House when it happens in training, and at the top of the list in their file.
+
+**When the run gets longer, look at these again too,** because they were set for nine nights: how fast the workshop gets better (`ODDS`), how fast bonds go up, what a run is worth in EXP, how hard the Ants are against people with this much on them, and whether somebody found late in a run should turn up New.
 
 ### The jobs
 

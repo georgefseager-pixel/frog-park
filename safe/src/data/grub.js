@@ -2,7 +2,7 @@
 import { MOTHS, SQUAD } from './units.js';
 // Each thing for sale can be bought more than once, and every step of it costs more than the last. A run is worth 90 or so if it ends at the nest and 350 for killing the Moth.
 // text: one line on a small phone, so 46 letters or so.
-// The first step of the first one costs less than anybody's first run is worth, so there's always something to buy. All of it together is 9,520, which is about 35 runs.
+// The first step of the first one costs less than anybody's first run is worth, so there's always something to buy. All of it together is 10,920, which is about 40 runs.
 export const STORE = [
   { id: 'gift', name: 'Something kept', icon: 'armour', levels: [
     { cost: 80, text: 'Choose a piece of equipment to start with.' }, { cost: 300, text: 'Choose two pieces of equipment to start with.' }, { cost: 700, text: 'Some of them can be things out of the nest.' }] },
@@ -18,7 +18,7 @@ export const STORE = [
   { id: 'more', name: 'Room for one more', icon: 'more', levels: [
     { cost: 500, text: 'Five of them on the first day, not four.' }, { cost: 1200, text: 'Six of them on the first day.' }] },
   { id: 'keep', name: 'What you learned', icon: 'flask', levels: [
-    { cost: 200, text: 'Keep one thing the Lab found out last run.' }, { cost: 600, text: 'Keep two things the Lab found out last run.' }] },
+    { cost: 200, text: 'Keep one thing the Lab found out last run.' }, { cost: 600, text: 'Keep two things the Lab found out last run.' }, { cost: 1400, text: 'Keep three things the Lab found out last run.' }] },
   { id: 'close', name: 'Something familiar', icon: 'talk', levels: [
     { cost: 400, text: 'Old friends start with a bond.' }] },
   // only for looks, so it's cheap. One for each of them, and Grub picks who (buy(), below)
