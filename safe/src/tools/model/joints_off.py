@@ -25,3 +25,7 @@ def gregor(x, ax, y, z, m, P): return head(.297, y, m, m('hair') & (y > .25)), N
 def willow(x, ax, y, z, m, P): return np.where(m('hair') & (y < .28), sm(.14, .26, y), head(.236, y, m, m('hair'), ('dark', 'yellow', 'red', 'metal'))), NONE(y), NONE(y), {}
 # anything loose from the belt down: (how high it starts, how high it's all loose)
 SKIRT = {'beatrix': (-.02, -.02), 'jensen': (.03, .02), 'willow': (-.05, .005)}
+# Willow's coat and legs came as one piece: what's outside her legs is coat
+def outer_willow(x, y, z):
+    ax = np.abs(x); cx = np.interp(y, [-.27, -.2, -.1], [.053, .046, .046]); leg = np.hypot(ax - cx, z - .037); return (y < .012) & (y > -.292) & np.where(y < -.1, leg > np.interp(y, [-.14, -.1], [.049, .058]), (x / .108) ** 2 + ((z - .02) / .074) ** 2 > 1)
+OUTER = {'willow': outer_willow}

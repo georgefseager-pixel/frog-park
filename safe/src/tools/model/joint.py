@@ -76,6 +76,7 @@ if __name__ == '__main__':
     sh, el, wr, pa, hp, kn, an = [np.array(J[k] + (0.,)) for k in ('shoulder', 'elbow', 'wrist', 'palm', 'hip', 'knee', 'ankle')]; nk = np.array([0, J['neck'], J.get('neckz', -.015)])
     skirt = np.zeros(len(V), bool)
     if off in joints_off.SKIRT: skirt = coat(who, V, G, joints_off.SKIRT[off][0]) & main
+    if off in joints_off.OUTER: skirt = joints_off.OUTER[off](x, y, z) & main
     if who == 'jensen': skirt = coat(who, V, G, .03) & main
     if who == 'willow': skirt = (coat(who, V, G, -.05) & main) | (main & (y >= -.05) & (y < .01) & ((x / .096) ** 2 + (z / np.where(z > 0, .062, .074)) ** 2 > 1))
     for j, X, r in ((sh, sh[0] + .03, .012), (el, el[0], .012), (wr, wr[0] - .008, .01), (pa, pa[0], .01)): q = (np.abs(ax - X) < r) & (np.abs(y - j[1]) < .05) & main; j[2] = (z[q].min() + z[q].max()) / 2
@@ -136,7 +137,10 @@ if __name__ == '__main__':
     t_ = cKDTree(cen[isk & (fn[:, 2] > .1) & (V0[F][..., 2].mean(1) > .03)]); eyeish = (np.abs(tri.mean(1)[:, 0] - .5) < .44) & (np.abs(tri.mean(1)[:, 1] - .36) < .1) & (t_.query(cen)[0] < .0075) & (who == 'robin') & (lab == names.index('pink') if who == 'robin' else False); isk |= eyeish; print('holes in the eyes filled', eyeish.sum())   # Robin: scraps of her eyelids were taken for hair
     ok = isk & ((tri > -.6) & (tri < 1.6)).all((1, 2)) & (fn[:, 2] > .1) & (V0[F][..., 2].mean(1) > .02) & (V0[F][..., 1].mean(1) > nk[1])
     # how thick the outline is at each corner: none on eyelids, lips and noses (it scribbled over them), and fine on glasses
-    far = np.hypot((fu[:, 0] - .5) / .35, (fu[:, 1] - .52) / .38); fc = np.zeros(len(V), bool); fc[F[isk].reshape(-1)] = True; fc &= (V0[:, 2] > .02) & (V0[:, 1] > nk[1]); ink = np.where(fc, np.clip((far - .75) / .5, 0, 1) * 1.4 - .4, 1); ink = np.where(np.isin(part, THIN.get(who, ())), .38, ink); ink = np.where(lock, .45, ink); ink = np.round(ink * 127); ink[ink == 0] = 1; nb = np.concatenate([np.round(N * 127), ink[:, None]], 1).astype('i1')
+    far = np.hypot((fu[:, 0] - .5) / .35, (fu[:, 1] - .52) / .38); fc = np.zeros(len(V), bool); fc[F[isk].reshape(-1)] = True; fc &= (V0[:, 2] > .02) & (V0[:, 1] > nk[1]); ink = np.where(fc, np.clip((far - .75) / .5, 0, 1) * 1.4 - .4, 1); ink = np.where(np.isin(part, THIN.get(who, ())), .38, ink); ink = np.where(lock, .45, ink)
+    if off and 'made' in d:      # where hair lies flat on the new face there's no line at all, or it comes out as dashes. Glasses and ears get a fine one
+        md = np.zeros(len(V), int); md[F.reshape(-1)] = np.repeat(d['made'], 3); fv = V0[np.unique(F[d['made'] == 2])]; fn_ = N[np.unique(F[d['made'] == 2])]; dd, ii = cKDTree(fv).query(V0, k=3); up_ = ((V0[:, None] - fv[ii]) * fn_[ii]).sum(-1).mean(1); side = np.linalg.norm(V0[:, None] - fv[ii], axis=-1).min(1); flat_ = (md == 1) & (side < .014); ink = np.where(flat_, np.minimum(ink, sm(.0035, .0075, up_)), ink); ink = np.where(md == 5, .4, np.where(md == 4, np.minimum(ink, .55), ink))
+    ink = np.round(ink * 127); ink[ink == 0] = 1; nb = np.concatenate([np.round(N * 127), ink[:, None]], 1).astype('i1')
     vi, inv = np.unique(F[ok], return_inverse=True); print('face', ok.sum(), 'tris', fu[vi].min(0).round(2), fu[vi].max(0).round(2))
     open(f'{out}/{kind}.bin', 'wb').write(struct.pack('<I', len(js)) + js + padb(q16.tobytes()) + padb(np.clip(np.round(uv * 65535), 0, 65535).astype('<u2').tobytes()) + nb.tobytes() + o.astype('u1').tobytes() + w8.astype('u1').tobytes() + padb(F.astype('<u2').tobytes()) + struct.pack('<II', len(vi), int(ok.sum())) + padb(vi.astype('<u2').tobytes()) + padb(np.round(np.clip((fu[vi] + 1) / 3, 0, 1) * 65535).astype('<u2').tobytes()) + padb(inv.reshape(-1).astype('<u2').tobytes()))
     t = bare(who, V0, F, nk[1]); t = cv2.resize(t, (T, T), interpolation=cv2.INTER_AREA); cv2.imwrite(f'{out}/{kind}.webp', t, [cv2.IMWRITE_WEBP_QUALITY, 90]); np.savez_compressed(f'/tmp/w-{who}.npz', V=V, W=W, F=F) if os.environ.get('LOOK') else None

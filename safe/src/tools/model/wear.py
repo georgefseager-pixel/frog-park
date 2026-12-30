@@ -53,20 +53,26 @@ def lay(who, V, F, N, pos, nor, C, R):   # both pictures on the shape: each spot
         beside = cv2.dilate((jump > .013).astype(np.uint8), np.ones((R.get('shy', 5),) * 2))[iy, ix] > 0; nz = np.clip(nor[:, 2] * sg, 0, 1); inside = look(cv2.dilate(a.astype(np.uint8), np.ones((9, 9))), s) > .5; r = (np.where(vis & inside, np.clip((nz - .15) / .45, 0, 1), 0) * np.where(beside, .25, 1)).astype(np.float32); t = r > rel; col[t], rel[t] = c[t], r[t]
     return np.clip(col, 0, 255), rel
 
+def ears(pos, m, nor, tint):   # a hollow in each ear (skull.py made them), darker and redder than the rest
+    for sd in (1, -1):
+        q = np.where(m & (pos[:, 0] * sd > 0))[0]
+        if len(q) < 50: continue
+        P = pos[q]; P = P - (P.max(0) + P.min(0)) / 2; h = np.ptp(P[:, 1]) / 2; ax = np.array([np.sin(np.radians(38)) * sd, 0, -np.cos(np.radians(38))]); out = np.array([np.cos(np.radians(38)) * sd, 0, np.sin(np.radians(38))]); y = P[:, 1] / h; x = P @ ax; mid = np.array([np.median(x[np.abs(y - t) < .12]) if (np.abs(y - t) < .12).any() else 0 for t in np.linspace(-.9, .9, 10)]); x = (x - np.interp(y, np.linspace(-.9, .9, 10), mid)) / (h * .56); r = np.hypot(x, y); front = np.clip((nor[q] @ out - .1) / .3, 0, 1); s = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
+        hole = s(.72, .52, np.hypot(x * 1.05 + .10, y * .96 - .08)) * front; fold = np.exp(-((np.hypot(x + .02, y - .10) - .36) / .07) ** 2) * s(.35, -.1, y * .4 + x) * front; k = np.clip(hole * .85 - fold * .35 * hole, 0, 1)[:, None]; tint[q] *= 1 - k * (1 - np.array([.40, .46, .62], np.float32))
 class E: pass
 def main(name):
-    import recipes_off; who = name + '-off'; R = recipes_off.WHO[name]; C = json.load(open(S + who + '-cam.json')); d = np.load(S + who + '-mid.npz'); V, F = d['V'], d['F'].astype(int); HOOD = d['skin'] if 'skin' in d and len(d['skin']) else None
+    import recipes_off; who = name + '-off'; R = recipes_off.WHO[name]; C = json.load(open(S + who + '-cam.json')); d = np.load(S + who + '-mid.npz'); V, F = d['V'], d['F'].astype(int); HOOD = d['skin'] if 'skin' in d and len(d['skin']) else None; MADE = d['parts'] if 'parts' in d else np.zeros(len(F), int)
     if 'shape' in R: V, F = R['shape'](V, F, 'mid')
     g = trimesh.load(S + who + '-mesh.glb', force='mesh', process=False); VL, FL, NL = np.array(g.vertices, float), np.array(g.faces), np.array(g.vertex_normals, float)
     if 'shape' in R: VL, FL, NL = R['shape'](VL, FL, 'thin', NL)
     N = norms(V, F); fnn, area = flat(V, F); fc = V[F].mean(1); key = f"{V.sum():.6f} {VL.sum():.6f} {R['face']} {R.get('reach')} {C}"; kept = S + who + '-kept.npz'; old = np.load(kept, allow_pickle=True) if os.path.exists(kept) and not os.environ.get('FRESH') else None
     if old is None or str(old['key']) != key:
         vm, F2, uv = unfold(VL, FL, NL, R, C, who); V2, N2 = VL[vm], NL[vm]; _, I, B = raster(uv * T, np.zeros(len(uv)), F2, T, T); ok = I >= 0; tri = F2[I[ok]]; b = B[ok][..., None]; pos = (V2[tri] * b).sum(1); nor = (N2[tri] * b).sum(1); nor /= np.linalg.norm(nor, axis=1, keepdims=True) + 1e-9
-        tr = cKDTree(fc); n = len(pos); fid = np.zeros(n, int); bar = np.zeros((n, 3), np.float32)
-        for i in range(0, n, 200000):
-            P, Nn = pos[i:i + 200000], nor[i:i + 200000]; _, j = tr.query(P, k=10, workers=3); best = np.full(len(P), 1e9)
-            for k in range(10):
-                f = j[:, k]; dd, bb = nearest(P, V[F[f, 0]], V[F[f, 1]], V[F[f, 2]]); dd = dd + .006 * np.clip(.35 - (fnn[f] * Nn).sum(1), 0, 2); u = dd < best; best[u] = dd[u]; fid[i:i + 200000][u] = f[u]; bar[i:i + 200000][u] = bb[u]
+        n = len(pos); fid = np.zeros(n, int); bar = np.zeros((n, 3), np.float32); PT, PL = (d['parts'], np.load(S + who + '-mesh-parts.npz')['parts']) if 'parts' in d else (np.zeros(len(F), int), np.zeros(len(FL), int)); po = PL[I[ok]]; jobs = [(pt, np.where(PT == pt)[0], q) for pt in np.unique(PL) for w_ in [np.where(po == pt)[0]] for q in np.array_split(w_, len(w_) // 200000 + 1) if len(q)]; trees = {pt: cKDTree(fc[f_]) for pt, f_, _ in jobs}
+        for pt, only_, i in jobs:      # a spot on a lock asks the finer lock, never the face under it (skull.py says which is which)
+            P, Nn = pos[i], nor[i]; _, j = trees[pt].query(P, k=min(10, len(only_)), workers=3); j = only_[j]; best = np.full(len(P), 1e9)
+            for k in range(j.shape[1]):
+                f = j[:, k]; dd, bb = nearest(P, V[F[f, 0]], V[F[f, 1]], V[F[f, 2]]); dd = dd + .006 * np.clip(.35 - (fnn[f] * Nn).sum(1), 0, 2); u = dd < best; best[u] = dd[u]; fid[i[u]] = f[u]; bar[i[u]] = bb[u]
         said('spots', n); col, rel = lay(who, V, F, N, pos, nor, C, R); said('pictures, seen well', round(float((rel > .45).mean()), 2)); ao = sky(V, F, N); said('light')
         np.savez(kept, key=key, vm=vm, F2=F2, uv=uv, I=I, pos=pos, nor=nor, fid=fid, bar=bar, col=col, rel=rel, ao=ao); old = np.load(kept)
     vm, F2, uv, I, pos, nor, fid, bar, col, rel, ao = [old[k] for k in ('vm', 'F2', 'uv', 'I', 'pos', 'nor', 'fid', 'bar', 'col', 'rel', 'ao')]; ok = I >= 0; V2, N2 = VL[vm], NL[vm]
@@ -137,7 +143,7 @@ def main(name):
         c2 = cost.copy(); sure = area * 2 * np.array([.06, .2, .5, 1., 1.4, 1.5])[ring]; c2[told] = (sure[:, None] * (np.arange(n) != lab[:, None]))[told]; lab[:] = settle(c2)
     told[:] = False
     if HOOD is not None:    # the head was cut into skin and hair by hand (bend.py), down to the chin. px: where each face is in the 900 squares of heads.py
-        import faces_off; x0_, y0_, sc_ = faces_off.scale(who[:-4]); H_ = cv2.imread(S + who + '-front.png', -1).shape[0]; at9 = lambda p: (cam(p, C['front'], 1)[0] * H_ - [x0_, y0_]) * sc_; e_.px, e_.PX = at9(fc), at9(pos); chin = max(q[1] for q in faces_off.WHO[who[:-4]]['face']) - 6; in_ = (e_.px[:, 1] < chin) & (e_.px[:, 1] > -60) & (np.abs(fc[:, 0]) < .13) & (fc[:, 2] > -.06); lab[HOOD & in_] = ID('skin'); lab[~HOOD & in_ & (lab == ID('skin'))] = ID('hair'); e_.hood = HOOD & in_; e_.head = in_
+        import faces_off; x0_, y0_, sc_ = faces_off.scale(who[:-4]); H_ = cv2.imread(S + who + '-front.png', -1).shape[0]; at9 = lambda p: (cam(p, C['front'], 1)[0] * H_ - [x0_, y0_]) * sc_; e_.px, e_.PX = at9(fc), at9(pos); chin = max(q[1] for q in faces_off.WHO[who[:-4]]['face']) - 6; in_ = (e_.px[:, 1] < chin) & (e_.px[:, 1] > -60) & (np.abs(fc[:, 0]) < .13) & (fc[:, 2] > -.06); lab[HOOD & in_] = ID('skin'); lab[~HOOD & in_ & (lab == ID('skin'))] = ID('hair'); PT = MADE; lab[(PT == 2) | (PT == 4)] = ID('skin'); lab[PT == 3] = ID('hair'); lab[PT == 5] = ID('dark') if 'dark' in names else lab[PT == 5]; e_.parts = PT; e_.hood = HOOD & in_; e_.head = in_
     if 'fix' in R: R['fix'](e_)             # exactly this and no further
     crumbs(R.get('crumb', 2.5e-5), [k for k in R.get('keep', ('metal',)) if k in names]); said('settled', {names[k]: int(v) for k, v in enumerate(np.bincount(lab, minlength=n))})
     # ---- spots: the face they're on decides. Where two materials meet on a smooth curve the picture may draw the line; then the line is rounded off ----
@@ -152,16 +158,17 @@ def main(name):
     pick = np.arange(0, len(pos), max(1, len(pos) // 600000)); tr = cKDTree(pos[pick]); q = np.where(nr)[0]
     for rd in R.get('round', (.006, .0045)):
         d, i = tr.query(pos[q], k=24, workers=3, distance_upper_bound=rd * 1.6); no = ~np.isfinite(d); j = pick[np.where(no, 0, i)]; no |= (nor[j] * nor[q][:, None]).sum(-1) < .3; ww = np.where(no, 0, np.exp(-(d / rd) ** 2)); vt = np.zeros((len(q), n)); [np.add.at(vt, (np.arange(len(q)), cls[j[:, k]]), ww[:, k]) for k in range(24)]; cls[q] = np.where(vt.max(1) > 0, vt.argmax(1), cls[q])
-    tint = np.ones((len(pos), 3), np.float32); own_c = np.full((len(pos), 3), np.nan, np.float32); e_.cls, e_.tint, e_.colour, e_.hexes = cls, tint, own_c, hexes; e_.paint = lambda m, name: cls.__setitem__(m, ID(name)); e_.on = lambda *w: np.isin(cls, [ID(k) for k in w])
+    tint = np.ones((len(pos), 3), np.float32); own_c = np.full((len(pos), 3), np.nan, np.float32); e_.cls, e_.tint, e_.colour, e_.hexes, e_.made, e_.asis = cls, tint, own_c, hexes, MADE[fid], np.zeros(len(pos), np.float32); e_.paint = lambda m, name: cls.__setitem__(m, ID(name)); e_.on = lambda *w: np.isin(cls, [ID(k) for k in w])
     def decal(v, cx, cy, w, art, turn=0, sel=None):   # a drawing put on by hand, square on to the surface there. art: h x w x 4 (BGR, see-through)
         f_ = at_(v, cx, cy); X, Z = AX[v](V); t_ = F[f_]; M = np.stack([np.r_[X[t_]], up(v, V)[t_], np.ones(3)]); p0 = np.linalg.solve(M, [cx, cy, 1.]) @ V[t_]; near = (np.linalg.norm(pos - p0, axis=1) < w * .45) & ((nor @ fnn[f_]) > .5); N0 = nor[near].mean(0); N0 /= np.linalg.norm(N0); U_ = np.array([0, 1., 0]) if v not in 'tu' else np.array([0, 0, -1.]); Y_ = U_ - N0 * (U_ @ N0); Y_ /= np.linalg.norm(Y_); X_ = np.cross(Y_, N0); r_ = pos - p0
         c, s = np.cos(np.radians(turn)), np.sin(np.radians(turn)); dx, dy = r_ @ X_, r_ @ Y_; h_ = art.shape[0] / art.shape[1]; u, t = (c * dx + s * dy) / w + .5, .5 * h_ - (-s * dx + c * dy) / w; q = (u > 0) & (u < 1) & (t > 0) & (t < h_) & (np.abs(r_ @ N0) < w * .6) & (nor @ N0 > .25)
         if sel is not None: q &= sel
         k = art.shape[1]; s_ = look(art, (np.stack([u, t], -1)[q] * k).astype(np.float32)); al = s_[:, 3:] / 255; idx = np.where(q)[0]; base = np.where(np.isnan(own_c[idx]), hexes[cls[idx]].astype(np.float32), own_c[idx]); hit = al[:, 0] > .02; own_c[idx[hit]] = (base * (1 - al) + s_[:, :3] * al)[hit]
     e_.decal = decal
+    ears(pos, MADE[fid] == 4, nor, tint)
     if 'spots' in R: R['spots'](e_)         # single spots: E.cls, E.colour, E.decal
     # ---- folds, stitches and strands: the picture's own, laid over the plain colour. How light each dot is against the average of the same stuff near it, so nothing changes where the front picture ends and the back one starts ----
-    lum = lab_(col)[:, 0]; ratio = np.ones(len(pos), np.float32); hue = np.zeros((len(pos), 2), np.float32); DC = np.stack([D[:, OF == k].min(1) for k in range(n)], 1); same = np.sqrt(np.take_along_axis(DC, cls[:, None], 1)[:, 0]) < np.sqrt(DC.min(1)) + R.get('near', 9); al_ = np.clip((rel - .12) / .45, 0, 1); al_ = al_ * al_ * (3 - 2 * al_) * same; sk1 = np.isin(cls, [ID(c) for c in R.get('plain', ['skin'])]); al_[sk1] *= np.where(np.abs(pos[sk1, 0]) > .12, .6, 0); from scipy.ndimage import gaussian_filter, map_coordinates; ab = lab_(col)[:, 1:]
+    lum = lab_(col)[:, 0]; ratio = np.ones(len(pos), np.float32); hue = np.zeros((len(pos), 2), np.float32); DC = np.stack([D[:, OF == k].min(1) for k in range(n)], 1); same = np.sqrt(np.take_along_axis(DC, cls[:, None], 1)[:, 0]) < np.sqrt(DC.min(1)) + R.get('near', 9); al_ = np.clip((rel - .12) / .45, 0, 1); al_ = al_ * al_ * (3 - 2 * al_) * same; sk1 = np.isin(cls, [ID(c) for c in R.get('plain', ['skin'])]); al_[sk1] *= np.where(np.abs(pos[sk1, 0]) > .12, .6, 0); al_ *= 1 - e_.asis; from scipy.ndimage import gaussian_filter, map_coordinates; ab = lab_(col)[:, 1:]
     for l_ in np.unique(cls):
         for sd in (1, -1):
             q = np.where((cls == l_) & (nor[:, 2] * sd > 0))[0]; g_ = q[al_[q] > .2]
@@ -175,6 +182,7 @@ def main(name):
     for t in (0, 1): np.add.at(cu, ev[:, t], sg_); np.add.at(cw, ev[:, t], ln)
     cu = cu / (cw + 1e-9); cu = cu * .4 + .6 * np.bincount(np.r_[ev[:, 0], ev[:, 1]], np.r_[cu[ev[:, 1]], cu[ev[:, 0]]], len(V)) / np.maximum(np.bincount(np.r_[ev[:, 0], ev[:, 1]], minlength=len(V)), 1); cut = (cu[F[fid]] * bar).sum(1) * 1.9; plain = e_.on(*[c for c in R.get('plain', ['skin'])])
     shade = (.50 + .54 * np.clip(aot * 1.22, 0, 1) ** .85) * (1 + .07 * nor[:, 1] + .03 * nor[:, 2]) * (1 + np.where(plain, .05, .34) * np.clip(cut, -.4, .4)); warm = np.array([1.12, 1.0, .96], np.float32); cool = warm ** np.clip(1 - shade, 0, .5)[:, None]; sk = e_.on('skin')[:, None]; cool = np.where(sk, np.array([.80, .90, 1.02], np.float32) ** (np.clip(1 - shade, 0, .6)[:, None] * 1.4), cool)     # skin goes warm in the shade, everything else goes cool
+    shade = shade + (np.maximum(shade, .93) - shade) * e_.asis * .55      # the picture has shadows of its own already
     c = base * shade[:, None] * cool * tint * ratio[:, None]; tex = np.zeros((T, T, 3), np.float32); tex[ok] = np.clip(c, 0, 255)
     # where skin meets hair or a collar, the last little bit of skin takes the other's colour, darker, or the graphics card gives the hair a skin-coloured edge
     sk_ = ID('skin'); bare = np.zeros((T, T), bool); bare[ok] = cls == sk_; other = ok & ~bare; d_, i_ = cv2.distanceTransformWithLabels((~other).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); wh = np.zeros((T, T, 3), np.float32); wh[ok] = pos; l3 = np.zeros((i_.max() + 1, 3), np.float32); l3[i_[other]] = wh[other]; m_t = bare & (d_ < T / 640); m_t[m_t] = np.linalg.norm(l3[i_[m_t]] - wh[m_t], axis=1) < .006; lt = np.zeros((i_.max() + 1, 3), np.float32); lt[i_[other]] = tex[other]; tex[m_t] = lt[i_[m_t]] * .82
@@ -185,6 +193,6 @@ def main(name):
         k_ = np.where(cls == l_)[0]; dots = np.stack(np.where(ok)[::-1], 1)
         if not len(k_): continue
         fs = np.where(~has & (low == l_))[0]; hit_ = k_[cKDTree(pos[k_]).query(mc[fs])[1]]; n0 = len(uv); V2 = np.vstack([V2, V2[F2[fs]].reshape(-1, 3)]); N2 = np.vstack([N2, N2[F2[fs]].reshape(-1, 3)]); uv = np.vstack([uv, np.repeat((dots[hit_] + .5) / T, 3, 0).astype(uv.dtype)]); F2[fs] = n0 + np.arange(len(fs) * 3).reshape(-1, 3); new += len(fs)
-    cv2.imwrite(S + who + '-tex.png', tex.astype(np.uint8)); fl = np.zeros((T, T, 3), np.float32); fl[ok] = hx[cls]; lut[ix[ok]] = fl[ok]; cv2.imwrite(S + who + '-flat.png', lut[ix].astype(np.uint8)); np.savez(S + who + '-baked.npz', V=V2, N=N2, F=F2, uv=uv, part=np.zeros(len(V2), int), pat=np.zeros(nf, int), lab=low, names=np.array(names))
+    cv2.imwrite(S + who + '-tex.png', tex.astype(np.uint8)); fl = np.zeros((T, T, 3), np.float32); fl[ok] = hx[cls]; lut[ix[ok]] = fl[ok]; cv2.imwrite(S + who + '-flat.png', lut[ix].astype(np.uint8)); np.savez(S + who + '-baked.npz', V=V2, N=N2, F=F2, uv=uv, part=np.zeros(len(V2), int), pat=np.zeros(nf, int), made=np.load(S + who + '-mesh-parts.npz')['parts'], lab=low, names=np.array(names))
     m = trimesh.Trimesh(V2, F2, vertex_normals=N2, process=False, visual=trimesh.visual.TextureVisuals(uv=np.stack([uv[:, 0], 1 - uv[:, 1]], -1), material=trimesh.visual.material.PBRMaterial(baseColorTexture=__import__('PIL.Image').Image.open(S + who + '-tex.png')))); m.export(S + who + '-col.glb'); said('done,', new, 'pointed at a clean dot')
 if __name__ == '__main__': main(sys.argv[1])
