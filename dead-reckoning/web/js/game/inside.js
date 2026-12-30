@@ -63,7 +63,7 @@ export function makeInside({ $, esc, keep, done, errand }) {
   function panel() {
     const r = D.run(g); if (!r) return; const p = talk && member(g, talk.who), units = GOODS.flatMap(k => Array(Math.floor(r.bag[k] || 0)).fill(k));
     $('#say').innerHTML = ask ? `${ask.p ? face(ask.p) : ''}<div class="bub"><b>${esc(ask.name)}</b><p>${esc(ask.text)}</p></div>` : p && talk.text ? `${face(p)}<div class="bub"><b>${esc(p.name)}</b><p>${esc(talk.text)}</p></div>` : '';
-    $('#bag').innerHTML = `${Array.from({ length: Math.max(r.cap, units.length) }, (_, i) => units[i] ? `<button data-drop="${units[i]}" aria-label="${LABEL[units[i]]}">${thing(units[i])}</button>` : '<i></i>').join('')}`; $('#bag').classList.toggle('full', units.length >= r.cap);
+    $('#bag').innerHTML = `${Array.from({ length: Math.max(r.cap, units.length) }, (_, i) => units[i] ? `<button data-drop="${units[i]}" aria-label="${LABEL[units[i]]}">${thing(units[i])}</button>` : '<i></i>').join('')}`; $('#bag').classList.toggle('crammed', units.length >= r.cap);
     $('#do').innerHTML = (ask ? ask.acts.map(([l, , x], i) => `<button class="go${i ? ' plain' : ''}" data-ask="${i}">${l}${x || ''}</button>`) : actions().map(([l, k, x, plain]) => `<button class="go${plain ? ' plain' : ''}" data-act="${k}">${l}${x || ''}</button>`)).join('');
   }
   function actions() {
