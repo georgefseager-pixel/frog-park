@@ -1,0 +1,15 @@
+// What is each ability people choose worth?   node tools/skills.mjs [fights] [who, like rabbit,frog] [which choice, 1 to 3]
+// The same hard fights with one person who has it, and with the same person without. trouble is people killed, people knocked down and jobs lost, added up: the number is how much of that it takes away.
+// The two in a pair are meant to be about as good as each other. The test player (bot.mjs, with F.clever on) isn't clever enough to get much out of Clear line, Bigger wall, Longer leads or Long jump, so those are worth more than it says.
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'; import { cpus } from 'node:os';
+import { SKILLS } from '../data/skills.js'; import { RANKS } from '../data/kit.js'; import { SQUAD } from '../data/units.js'; import { Fight } from '../sim/fight.js'; import { makeLevel, dice } from '../sim/mapgen.js'; import { finishFight } from './bot.mjs';
+const ROWS = RANKS.filter(r => r.choice), play = (s, kind, id, n) => {
+  const r = dice(s * 977), job = { seed: s * 7919 + 13, kind: ['clutch', 'rescue', 'hold', 'relight'][s % 4], district: r.of(['docks', 'lanes', 'linden', 'cinder']), night: 4 + s % 4 + n, threat: 2 }, mates = r.mix(Object.keys(SQUAD).filter(k => k !== kind)).slice(0, 3).map(kind => ({ kind, mod: ROWS[n].mod })), F = Fight.begin(makeLevel(job), s, [{ kind, mod: ROWS[n].mod, skills: id ? [id] : [] }, ...mates]); F.clever = true; finishFight(F); const u = F.squad[0];
+  return [F.squad.filter(u => u.state === 'dead').length + F.squad.filter(u => u.fell).length * 0.4 + (F.s.over === 'win' ? 0 : 2), u.kills, u.dealt];
+};
+if (!isMainThread) { const t = [0, 0, 0]; for (let s = workerData.from; s <= workerData.n; s += workerData.step) play(s, workerData.kind, workerData.id, workerData.row).forEach((v, k) => { t[k] += v; }); parentPort.postMessage(t); }
+else {
+  const n = +process.argv[2] || 120, who = process.argv[3]?.split(',') || Object.keys(SKILLS), only = (process.argv[4] || 0) - 1, cores = Math.min(cpus().length, 4), jobs = who.flatMap(kind => SKILLS[kind].flatMap((pair, row) => only >= 0 && row !== only ? [] : [null, ...pair.map(k => k.id)].flatMap(id => [1, 2].map(from => ({ kind, row, id, from, n, step: 2 }))))), got = {};
+  await Promise.all(Array.from({ length: cores }, async () => { while (jobs.length) { const j = jobs.shift(), t = await new Promise((ok, no) => { const w = new Worker(new URL(import.meta.url), { workerData: j }); w.on('message', ok); w.on('error', no); }), key = `${j.kind} ${j.row} ${j.id}`; got[key] = (got[key] || [0, 0, 0]).map((v, k) => v + t[k] / n); } }));
+  for (const kind of who) SKILLS[kind].forEach((pair, row) => { if (only >= 0 && row !== only) return; const b = got[`${kind} ${row} null`]; console.log(kind.padEnd(7), ROWS[row].name.padEnd(11), `trouble ${b[0].toFixed(2)}, damage ${b[2].toFixed(1)}   `, pair.map(k => { const g = got[`${kind} ${row} ${k.id}`]; return `${k.name}: ${Math.round((1 - g[0] / b[0]) * 100)}%, damage ${(g[2] - b[2] >= 0 ? '+' : '') + (g[2] - b[2]).toFixed(1)}`.padEnd(44); }).join('')); });
+}

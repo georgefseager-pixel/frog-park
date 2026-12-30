@@ -53,7 +53,7 @@ export const TRICKS = {
   // knocked back, on their feet if they can manage it. by: a Stag
   async on_shove(e) {
     const a = this.of(e.id), by = this.of(e.by), [X, Z] = e.path.at(-1).map(v => v + 0.5), x = a.x, z = a.z, y = a.y, far = Math.hypot(X - x, Z - z), Y = this.floor(X - 0.5, Z - 0.5), r = a.rig; a.moving = true; a.snug = [0, 0]; a.aimAt(by.x, by.z); this.st.look(X, Z);
-    if (far > 0.3) { this.snd.skid(a.kind, 5); if (r.set) { r.speed = 18; r.set({ ...r.goal, aim: 0, lean: -0.3, hx: 0.35, hip: r.d.hip * 0.8, fL: [0.19, 0.3], fR: [-0.19, 0.16] }); } let t = 0; await this.tween(0.16 + far * 0.13, (q, dt = 0.016) => { const s = 1 - (1 - q) ** 2; a.x = x + (X - x) * s; a.z = z + (Z - z) * s; a.y = y + (Y - y) * s; if ((t += dt) > 0.03) { t = 0; this.fx.dust([a.x, a.y, a.z], 2, undefined, 0.1, 0.4); } }); }
+    if (far > 0.3) { this.snd.skid(a.kind, 5); if (a.side === 'moth') { if (r.set && r.goal) { r.speed = 18; r.set({ ...r.goal, lean: (r.goal.lean || 0) - 0.35, hx: 0.3 }); } } else if (r.set) { r.speed = 18; r.set({ ...r.goal, aim: 0, lean: -0.3, hx: 0.35, hip: r.d.hip * 0.8, fL: [0.19, 0.3], fR: [-0.19, 0.16] }); } let t = 0; await this.tween(0.16 + far * 0.13, (q, dt = 0.016) => { const s = 1 - (1 - q) ** 2; a.x = x + (X - x) * s; a.z = z + (Z - z) * s; a.y = y + (Y - y) * s; if ((t += dt) > 0.03) { t = 0; this.fx.dust([a.x, a.y, a.z], 2, undefined, 0.1, 0.4); } }); }
     else { this.snd.thud(1); this.st.shake = Math.max(this.st.shake, 0.3); this.fx.dust([x, y, z], 8, undefined, 0.14, 0.5); a.pop = 0.4; }   // nowhere to go
     [a.x, a.z, a.y] = [X, Z, Y]; a.tile = [Math.floor(X), Math.floor(Z)]; a.moving = false; this.see(e.vis); a.rest(); await this.wait(0.2);
   },

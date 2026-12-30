@@ -17,14 +17,13 @@ export const T = {
   minHit: 5, maxHit: 100,
   nestEvery: 3,         // turns between grubs crawling out of the clutch
   nestLimit: 3,         // it stops while this many of its grubs are alive
-  barrierTurns: 2,
   thumpRadius: 2.3,
   fragRadius: 1.9,
   arcJump: 3.6,
-  flareRadius: 4.2, flareTurns: 2, inLight: 10,   // aim gained on something standing in the light
+  flareRadius: 4.2, inLight: 10,   // aim gained on something standing in the light
   boxLight: 6.5,        // how far a fuse box lights the street round it
   darkSight: 7,         // how far anybody sees on a street with no lights
-  markAim: 20, markDmg: 1, bloodHeal: 2, salvoAim: -15,
+  markAim: 20, markDmg: 1, bloodHeal: 2,
   mineReach: 1.5,
   curlMost: 1, curlBeside: 2,   // the most a hit does to somebody curled up, and what it takes off a hit on anybody beside them
   ward: 4.2,            // how close to a Luna its protection reaches
@@ -40,20 +39,25 @@ export const T = {
   lurk: 3.2,            // how close a Mantis has to be before anybody sees it
   scream: 5.6,          // how far a Cicada's scream reaches
   // ---- the Moth ----
-  mothHp: 76, mothDark: 4,   // its health, and how much more for every district that has gone dark
+  mothHp: 80, mothDark: 4,   // its health, and how much more for every district that has gone dark
   mothSight: 24,        // how far it can see
   mothHunts: 2,         // times it goes for somebody before it takes to the air again
   mothPack: 4,          // no more are called in while this many of the others are alive
   dropRadius: 2.3, dropDmg: [5, 7], openDmg: 1,   // coming down: how wide, how hard, and how much more every hit does while it's stuck
+  // ---- what people choose on the way up: data/skills.js ----
+  rush: 2, keen: 2, calm: 20,   // Running start, First impressions and Blood in the water, No pressure
+  hide: 2, hungry: 3,           // Thick skin, Big appetite
+  lure: 30,                     // how much more an Ant wants Gregor than anybody else, with Over here
+  near: 5.01, wardOf: 3.2, pair: 6, dazzle: 3.2, through: 6,   // how far these reach: Not today, The whole ward, And that one, Too bright, Straight through
   // ---- the run ----
   roster: 4,            // people at the start
   carry: 2,             // things one person can carry
   elsewhere: 0.7,       // how many jobs are somewhere that isn't a street: data/places.js
   flareOdds: 0.3,       // how likely one of the others is to call for help on a night
   flareGap: 3,          // nights after one call before there can be another, unless there are less than four of you
-  budget: [13, 3],    // moths on a street: first number, plus the second for each night
+  budget: [13, 3.1],  // moths on a street: first number, plus the second for each night
   threat: [0.82, 0.95, 1.12],
-  nestBudget: 1.32, mothBudget: 0.6,   // the two bosses: times what an ordinary street would have that night
+  nestBudget: 1.32, mothBudget: 0.65,   // the two bosses: times what an ordinary street would have that night
   darkBudget: 1.2,      // more in the nest for every district that has gone dark
   woundNights: 3,       // how long an injury takes to go without the Medbay. A night off counts double
 };

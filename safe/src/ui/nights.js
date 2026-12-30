@@ -1,5 +1,5 @@
 // The screens between fights: the city, who goes, what it cost, and how it ended.
-import { SQUAD, MOTHS } from '../data/units.js'; import { DISTRICTS } from '../data/districts.js'; import { KIT, WOUNDS } from '../data/kit.js'; import { PHASES } from '../data/phases.js'; import { T } from '../data/tuning.js'; import { describe, rankOf } from '../sim/run.js'; import { makeLevel, nameFor } from '../sim/mapgen.js'; import { whereabouts } from '../data/places.js'; import { portrait } from './portraits.js'; import { icon } from './icons.js'; import { cityMap } from './city.js'; import { file, full, thing, tier, toned } from './pics.js'; import { FACE } from '../data/faces.js'; import { eyes, casual } from '../view/wear.js'; import { orb } from './orb.js'; import { MANY } from '../data/house.js';
+import { SQUAD, MOTHS } from '../data/units.js'; import { DISTRICTS } from '../data/districts.js'; import { KIT, WOUNDS } from '../data/kit.js'; import { PHASES } from '../data/phases.js'; import { T } from '../data/tuning.js'; import { describe, rankOf } from '../sim/run.js'; import { makeLevel, nameFor } from '../sim/mapgen.js'; import { whereabouts } from '../data/places.js'; import { portrait } from './portraits.js'; import { icon } from './icons.js'; import { cityMap } from './city.js'; import { file, full, thing, tier, toned } from './pics.js'; import { FACE, ARMED } from '../data/faces.js'; import { eyes, casual } from '../view/wear.js'; import { orb } from './orb.js'; import { MANY } from '../data/house.js';
 
 const name = k => SQUAD[k].callsign, pic = (k, hurt) => `<div class="pic">${portrait(k, SQUAD[k].color, { look: hurt ? 'pain' : '' })}</div>`, list = a => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`;
 const place = (street, where) => street.startsWith(where) ? street : `${street}, ${where}`, threat = n => `<i class="threat" aria-label="Threat ${n} of 3">${'<b class="on"></b>'.repeat(n)}${'<b></b>'.repeat(3 - n)}</i>`, NUM = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
@@ -51,6 +51,16 @@ export const NIGHTS = {
       <div class="foot">${R.canStop ? '<button class="plain" data-go="stop">Give up the run</button>' : ''}<button class="big" data-go="${s.over ? 'end' : s.finds ? 'finds' : 'next'}">${s.over ? 'How it ended' : s.finds ? 'Choose equipment' : R.canStop ? 'Carry on' : 'Next night'}</button></div>`, on);
   },
   finds(R, on) { const s = R.s; this.open('brief solid blue show', `${bar(s.picks > 1 ? 'Choose two' : 'Choose one', s.result.boss ? 'Out of the nest' : `From ${s.result.street}`)}${prizes(s.finds)}<p class="note">Hand it out before the next job.</p>`, (go, b) => on(go, b.dataset.id)); },
+
+  // somebody's come far enough to choose between two things only they can do. c: one of R.choices. It takes a tap on one of them and then the button, because there's no going back. on(id)
+  fork(c, on) {
+    const d = SQUAD[c.kind], [x, y] = ARMED[c.kind]; let got = null; const s = this.open('poster fork solid', `<div class="hold"><i class="ps-slab"></i><img class="ps-who" src="${file(c.kind + '-armour.webp')}" alt="" draggable="false"></div><div class="ps-head"><p>${d.callsign}, now</p><h1>${c.rank}</h1></div>
+      <div class="fk-in"><div class="fk-two">${c.pair.map(k => `<button class="fk" data-go="pick" data-id="${k.id}" aria-pressed="false"><i>${icon(k.icon)}</i><span><b>${k.name}</b><small>${k.text}</small></span></button>`).join('<em>or</em>')}</div><button class="big" data-go="take" disabled>Choose one</button></div>`, (go, b) => {
+      if (go === 'pick') { if (got === b.dataset.id) return; got = b.dataset.id; for (const q of s.querySelectorAll('.fk')) { q.classList.toggle('on', q === b); q.classList.toggle('not', q !== b); q.setAttribute('aria-pressed', q === b); } const t = s.querySelector('.big'); t.disabled = false; t.textContent = 'This one'; }
+      else if (got && !s.classList.contains('done')) { s.classList.add('done'); this.snd.slam(); setTimeout(() => on(got), matchMedia('(prefers-reduced-motion:reduce)').matches ? 60 : 420); }
+    });
+    s.classList.remove('still'); for (const [k, v] of [['--c', d.color], ['--k', d.color], ['--x', x / 100], ['--y', y / 100]]) s.style.setProperty(k, v); s.querySelector('.ps-who').decode?.().catch(() => {}).then(() => { s.classList.add('here'); this.snd.slam(); });
+  },
 
   // ---- the end of a run, and the ones before it ----
   end(R, on) {

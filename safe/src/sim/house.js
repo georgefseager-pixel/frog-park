@@ -1,6 +1,6 @@
 // The S.A.F.E. House between fights. Everything it knows is in run.s.house and on the people, and it's saved with the run.
 // Time only passes when tick() is called. It stops at the first thing that happens, and says what it was. Whether the clock then stops for the player is `end` in what comes back: George didn't want it stopping at 1 of 3.
-import { ROOMS, HOUSE, EXPERIMENTS, BONDS, BETTER } from '../data/house.js'; import { KIT, TIERS, ODDS, ofTier, WOUNDS, RANKS, rankOf } from '../data/kit.js';
+import { ROOMS, HOUSE, EXPERIMENTS, BONDS, BETTER } from '../data/house.js'; import { KIT, TIERS, ODDS, ofTier, WOUNDS, RANKS, rankOf, brings } from '../data/kit.js';
 
 const NEAR = 1e-6;
 export const bondOf = p => p.bond ||= { lv: 0, n: 0 };
@@ -73,7 +73,7 @@ export function finish(R, kind, room) {
   const h = H(R), p = R.who(kind), e = { kind, room }; (h.done[kind] ||= {})[room] = 0;
   if (room === 'rest') { p.rested = true; e.text = 'Well rested'; }
   else if (room === 'med') { const w = p.wounds.shift(); e.text = `${WOUNDS[w.id].name}: gone`; }
-  else if (room === 'train') { const was = rankOf(p); p.drill = (p.drill || 0) + 1; const now = rankOf(p); if (now !== was) { e.rank = now.name; e.text = `Now ${now.name}`; e.more = now.text; e.big = true; } else e.text = 'Getting better'; }
+  else if (room === 'train') { const was = rankOf(p); p.drill = (p.drill || 0) + 1; const now = rankOf(p); if (now !== was) { e.rank = now.name; e.text = `Now ${now.name}`; e.more = brings(now); e.big = true; } else e.text = 'Getting better'; }
   else if (room === 'office') { const b = bondOf(p); b.n++; if (b.n >= HOUSE.bond[b.lv]) { b.lv++; b.n = 0; (b.due ||= []).push(b.lv); e.level = b.lv; e.big = true; e.text = `Bond ${b.lv}`; } else e.text = 'Getting closer'; }
   else if (room === 'shop' && h.build) { const id = h.build; h.made[id] = (h.made[id] || 0) + 1; if (h.made[id] >= work(id)) { delete h.made[id]; h.build = null; R.s.stash.push(id); plan(R); e.made = id; e.big = true; e.text = `${KIT[id].name}: done`; } else e.text = `${h.made[id]} of ${work(id)}`; }
   else if (room === 'lab' && h.study) { const id = h.study, x = EXPERIMENTS[id]; h.found[id] = (h.found[id] || 0) + 1; if (h.found[id] >= x.loops) { delete h.found[id]; h.study = null; if (x.gives.known) h.known.push(x.gives.known); e.study = id; e.big = true; e.text = `${x.name}: done`; } else e.text = `${h.found[id]} of ${x.loops}`; }

@@ -304,18 +304,39 @@ George wanted more of them, because **a whole story run will be about three time
 | **Blooded** | 1 | 5 more critical chance |
 | **Steady** | 2 | 5 more aim |
 | **Seasoned** | 4 | 1 more health |
-| **Hardened** | 6 | 5 more aim, 1 more health |
+| **Hardened** | 6 | 5 more aim, 1 more health, and **a choice of two abilities** |
 | **Veteran** | 8 | 10 more critical chance |
 | **Elite** | 11 | Powers ready a turn sooner |
-| **Ace** | 14 | 1 more damage with every shot |
+| **Ace** | 14 | 1 more damage with every shot, and **a choice of two abilities** |
 | **Fearless** | 17 | 5 more aim, 1 more health |
-| **Relentless** | 21 | Moves 1 tile further |
+| **Relentless** | 21 | Moves 1 tile further, and **a choice of two abilities** |
 | **Unbroken** | 25 | 2 more health |
 | **Legend** | 30 | An extra action on the first turn |
 
 Three sessions in the training room count as one fight. In a run that long, anybody who goes out nearly every night has about 27 fights by the end, and somebody who trains every day as well has about 36, so Legend is for people you've leaned on the whole way. In today's nine nights the best get to Elite. What somebody's just been given is on the screen after the fight, across the House when it happens in training, and at the top of the list in their file.
 
 **When the run gets longer, look at these again too,** because they were set for nine nights: how fast the workshop gets better (`ODDS`), how fast bonds go up, what a run is worth in EXP, how hard the Ants are against people with this much on them, and whether somebody found late in a run should turn up New.
+
+### Choosing abilities
+
+George asked for a choice between two at a few of the higher ranks, like XCOM's promotions, so that two runs with the same person feel different. Three ranks have one, and it's a different pair for each of the eight, so 48 altogether. What they are and what they're called is mine, and his to change (`src/data/skills.js`).
+
+| | Hardened | Ace | Relentless |
+|---|---|---|---|
+| **Rae** | **Flat out.** Bolt takes her half as far again.<br>or<br>**Heavy boots.** Thump reaches a tile further all round. | **Running start.** Her first shot after a Bolt does 2 more damage.<br>or<br>**Stand back.** Thump throws everything it hits 2 tiles away from her. | **Still seeing red.** Every kill gives her an action back, not just the first one each turn.<br>or<br>**Not finished.** Whenever she kills something, Bolt and Thump are ready again. |
+| **Freddie** | **Long jump.** Leap goes 3 tiles further.<br>or<br>**No pressure.** Whoever he uses After you on has 20 more aim for the rest of the turn. | **Second shot.** If he misses, he gets the action back. Once a turn.<br>or<br>**First impressions.** 2 more damage to anything that hasn't been hurt yet. | **Straight through.** What he hits, he goes through. The next Ant in line behind it is hit just as hard.<br>or<br>**Never still.** Leap costs no action. |
+| **Gregor** | **Bigger wall.** Barrier is 5 tiles wide.<br>or<br>**Room for everyone.** Curling up looks after anybody within 2 tiles, not just right beside him. | **Stop there.** Anything he hits on Overwatch stops where it is, and loses the rest of its turn.<br>or<br>**Over here.** While he's curled up, Ants go for him before anybody else. | **Dug in.** If he hasn't moved this turn, shooting doesn't end it. He can shoot twice.<br>or<br>**Not today.** The first time in a fight that anybody within 5 tiles of him would go down, they stay up with 1 health. |
+| **Willow** | **Deep pockets.** One more Patch up in every fight.<br>or<br>**Longer leads.** Patch up and Arc both reach 3 tiles further. | **Up you get.** Anybody she gets back on their feet has twice the health, and can act straight away.<br>or<br>**Stand clear.** If Arc kills something, she can use it again next turn. | **The whole ward.** Patch up does everybody within 3 tiles of whoever she uses it on.<br>or<br>**Full power.** Arc keeps on jumping until there is nothing left to jump to. |
+| **Beatrix** | **Out of nowhere.** Always a critical hit if she shoots while she can't be seen.<br>or<br>**Soft spot.** Armour and shells are no help to anything she has Marked. | **And that one.** Mark also gets the closest other Ant within 6 tiles of it.<br>or<br>**Gone again.** Whenever she kills something, Slip is ready again. | **In and out.** Shooting costs her no action and doesn't end her turn. One shot a turn.<br>or<br>**Would you mind.** When she Marks something, whoever else is closest to it shoots it straight away, for nothing. |
+| **Doug** | **Run it down.** Lunge goes half as far again.<br>or<br>**Thick skin.** While he's on Guard, every hit does 2 less to him. | **Blood in the water.** 2 more damage to anything that's already hurt. Lunge as well.<br>or<br>**Big appetite.** Everything he kills heals him by 3, however far away it is. | **Frenzy.** If Lunge kills something, he can Lunge again straight away. Once a turn.<br>or<br>**Circling.** On Guard, he gets to anything that comes within 2 tiles, and he can be on Guard every turn. |
+| **Robin** | **Slow burn.** One more Flare in every fight, and they last 2 turns longer.<br>or<br>**Clear line.** Swap works on anybody she can see, however far away they are. | **Too bright.** Any Ant within 3 tiles of where a Flare goes up is staggered.<br>or<br>**Static.** Swapping with an Ant staggers it. Swapping with one of ours gives them an action. | **All channels.** Once in every fight, everybody else gets another action, even if their turn is over.<br>or<br>**Two places at once.** Swap costs no action, and it's ready a turn sooner. |
+| **Jensen** | **Good arm.** One more Mine in every fight, and he can throw them 4 tiles further.<br>or<br>**Steady hands.** Salvo is as accurate as any other shot. | **Bigger bang.** His Mines catch everything within 2 tiles, not just what is right beside them.<br>or<br>**Crack it open.** Anything he shoots loses its armour, or its shell, for the rest of the fight. | **Fool me twice.** Every Mine goes off twice.<br>or<br>**Now you don't.** After a Salvo, nothing can see him until his next turn. |
+
+- **It's for good** (for that run), so it takes a tap on one of them and then a big button.
+- **It never stops the clock at the House.** Whoever earns one after a fight is asked before the next day starts. Whoever earns one by training is asked once the siren's gone, before the calls come in.
+- **What somebody has chosen** is in their file, straight under their rank, and it changes what their powers say about themselves everywhere.
+- **In today's nine nights** most runs get between one and six of them, nearly all Hardened and a few Ace. Relentless is waiting for the longer run.
+- **Making it even.** `tools/skills.mjs` plays the same hard fights with and without each one. The first Frenzy could go on for ever and took away more than half of all trouble, so it's once a turn. In and out started as shooting and then moving, and made no difference, so now the shot is free. The Ants bring slightly more to each night, and the Moth has 80 health instead of 76, because everybody else got stronger.
 
 ### The jobs
 
@@ -350,7 +371,7 @@ Never the same sort of place twice in a night, or one of the last three you've b
 
 **The nest.** The same shape as the first day's last stand, only this one can be won: three clutches up a long street, all of them hatching, and heavier Ants dug in round them.
 
-**The Moth.** 76 health, and 4 more for every dark district. It always shows what it's going to do a turn before it does it, so the fight is about using that turn (my design, for George to change, in `src/sim/moth.js`):
+**The Moth.** 80 health, and 4 more for every dark district. It always shows what it's going to do a turn before it does it, so the fight is about using that turn (my design, for George to change, in `src/sim/moth.js`):
 
 - **It looks at somebody.** They get a red ring. If it can still see them on its turn, it's on them. If they've got out of its sight it comes looking, but it can't touch them. It doesn't like going for the same person twice running.
 - **It goes up.** After going for people twice it leaves the street, calling more Ants as it goes, and its shadow settles where most of the squad are. Next turn it comes down there. Anybody underneath is hurt. If nobody is, its claws are stuck in the road for a turn, and that's the time to hit it.
@@ -369,7 +390,7 @@ This is the only way anybody new joins.
 
 ### How hard it is
 
-A test player that is sensible but not clever, and keeps the House busy, dies at the nest in about four in ten of its first runs, and gets to the end of about one in six. With 1,000 EXP spent in Grub's shop it wins about one in five, and with everything in it nearly two in five. That's harder than before the new Ants (it was just over one in four), which George asked for. The first few nights are kind. A person who plans will do better, and somebody new to this kind of game will do worse. All of it is easy to change. `HELP=1000 node tools/balance.mjs 100` tries a run with that much spent in the shop.
+A test player that is sensible but not clever, and keeps the House busy, dies at the nest in about one in three of its first runs, and gets to the end of about one in three. With 2,000 EXP spent in Grub's shop it wins nearly half. The first few nights are kind. A person who plans will do better, and somebody new to this kind of game will do worse. All of it is easy to change. `HELP=2000 node tools/balance.mjs 200` tries a run with that much spent in the shop. It's touchy: 0.3 more on `budget` for each night halves how many it wins.
 
 ## Phases
 

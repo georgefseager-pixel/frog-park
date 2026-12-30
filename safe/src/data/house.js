@@ -35,8 +35,8 @@ export const BONDS = [
 export const BETTER = {
   rabbit: { id: 'thump', change: { dmg: 4 }, text: 'Thump does 1 more damage.' },
   frog:   { id: 'after', change: { cd: 2 }, text: 'After you is ready a turn sooner.' },
-  lizard: { id: 'barrier', change: { turns: 3, text: 'A wall of hard light, 3 tiles wide. High cover for 3 turns.' }, text: 'His barrier stays up a turn longer.' },
-  doctor: { id: 'patch', change: { heal: 6, text: 'Restores 6 health. Gets somebody who is down back on their feet.' }, text: 'Patch up restores 2 more health.' },
+  lizard: { id: 'barrier', change: { turns: 3 }, text: 'His barrier stays up a turn longer.' },
+  doctor: { id: 'patch', change: { heal: 6 }, text: 'Patch up restores 2 more health.' },
   wasp:   { id: 'mark', change: { cd: 1 }, text: 'She can use Mark every turn.' },
   shark:  { id: 'lunge', change: { dmg: [5, 7] }, text: 'Lunge does 1 more damage.' },
   alien:  { id: 'swap', change: { cd: 2 }, text: 'Swap is ready a turn sooner.' },

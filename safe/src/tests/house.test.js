@@ -42,7 +42,7 @@ test('the Lab needs something to look at, and what it finds is worth 1 more dama
 });
 test('knowing you: longer to bleed, a word when it matters, and one power that gets better', () => {
   const R = start(), h = R.s.house, p = R.who('rabbit'); let ups = 0; for (let k = 0; k < 20 && H.offer(R, 'rabbit', 'office').ok; k++) if (H.finish(R, 'rabbit', 'office').level) ups++; assert.equal(ups, 4); assert.equal(p.bond.lv, 4); assert.equal(BONDS.length, 5); assert.deepEqual(p.bond.due, [1, 2, 3, 4]); assert.equal(h.at.rabbit.room, 'rest');
-  R.siren(); R.choose(0); if (!R.s.going.includes('rabbit')) R.s.going[0] = 'rabbit'; const F = R.start(), u = F.squad.find(u => u.kind === 'rabbit'), o = F.squad.find(u => u.kind !== 'rabbit'); assert.ok(powersOf(u).includes('word')); assert.ok(!powersOf(o).includes('word')); assert.equal(pow(u, 'thump').dmg, POWERS.thump.dmg + 1); assert.equal(pow(u, 'bolt'), POWERS.bolt);
+  R.siren(); R.choose(0); if (!R.s.going.includes('rabbit')) R.s.going[0] = 'rabbit'; const F = R.start(), u = F.squad.find(u => u.kind === 'rabbit'), o = F.squad.find(u => u.kind !== 'rabbit'); assert.ok(powersOf(u).includes('word')); assert.ok(!powersOf(o).includes('word')); assert.equal(pow(u, 'thump').dmg, POWERS.thump.dmg + 1); assert.deepEqual(pow(u, 'bolt'), POWERS.bolt);
   assert.equal(F.can(u, 'word'), false, 'they still have both'); u.ap = 0; assert.ok(F.can(u, 'word')); F.power(u, 'word'); assert.equal(u.ap, 1); u.ap = 0; assert.equal(F.can(u, 'word'), false, 'only once'); u.hp = 1; F.harm(u, 5); o.hp = 1; F.harm(o, 5); if (def(o).passive.id !== 'red') assert.equal(u.bleed, o.bleed + 1);
 });
 test('the clock only stops for something finished', () => {

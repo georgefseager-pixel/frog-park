@@ -1,6 +1,6 @@
 // A run: nights of calls with a boss at the end of each lot, a map of the city, and whoever is still alive. State is one plain object, saved after every step.
 import { PLACES } from '../data/places.js'; import { DISTRICTS, MISSIONS, REWARDS, LIGHTS } from '../data/districts.js'; import { PHASES } from '../data/phases.js';
-import { KIT, TIERS, ODDS, PAYS, RARE, WOUNDS, rankOf } from '../data/kit.js'; import { HOUSE } from '../data/house.js'; import { open, away, bondMods, bondPowers, pull, fresh } from './house.js';
+import { KIT, TIERS, ODDS, PAYS, RARE, WOUNDS, RANKS, rankOf, brings } from '../data/kit.js'; import { HOUSE } from '../data/house.js'; import { SKILLS } from '../data/skills.js'; import { open, away, bondMods, bondPowers, pull, fresh } from './house.js';
 import { SQUAD } from '../data/units.js'; import { WORDS } from '../data/chatter.js';
 import { WEAPONS } from '../data/weapons.js';
 import { T } from '../data/tuning.js';
@@ -8,6 +8,7 @@ import { dice, makeLevel } from './mapgen.js';
 import { Fight } from './fight.js';
 
 export { rankOf };
+const CHOICES = RANKS.filter(r => r.choice);
 const sum = (...m) => { const o = {}; for (const a of m) for (const k in a) o[k] = (o[k] || 0) + a[k]; return o; };
 
 export class Run {
@@ -34,6 +35,10 @@ export class Run {
   get dark() { return Object.values(this.s.lights).filter(n => n <= 0).length; }
   mods(p) { return sum(rankOf(p).mod, bondMods(p), p.rested ? HOUSE.rested : {}, ...p.kit.map(k => KIT[k].mod || {}), ...p.wounds.map(w => WOUNDS[w.id].mod)); }
   maxHp(p) { return Math.max(1, SQUAD[p.kind].hp + (this.mods(p).hp || 0)); }
+  // Anybody who's got to a rank with a choice in it and hasn't made it yet, the earliest first. pair: the two they can choose from, and rank: what for
+  get choices() { return this.alive.flatMap(p => CHOICES.map((r, n) => RANKS.indexOf(rankOf(p)) >= RANKS.indexOf(r) && !SKILLS[p.kind][n].some(k => p.skills?.includes(k.id)) && { kind: p.kind, rank: r.name, n, pair: SKILLS[p.kind][n] }).filter(Boolean)); }
+  // and which one it is. It's for good: there's no going back and having the other
+  learn(kind, id) { const c = this.choices.find(c => c.kind === kind && c.pair.some(k => k.id === id)); if (!c) return false; (this.who(kind).skills ||= []).push(id); return true; }
   // the numbers as they'll be on the street, for the file on the screen
   sheet(p) { const d = SQUAD[p.kind], m = this.mods(p); return { hp: this.maxHp(p), move: d.move + (m.move || 0), aim: d.aim + (m.aim || 0), ammo: WEAPONS[d.weapon].ammo + (m.ammo || 0) }; }
 
@@ -64,7 +69,7 @@ export class Run {
   news() { const s = this.s; return { gone: s.roster.filter(p => p.state === 'dead' && p.died && p.died.night < s.night).map(p => p.kind), fresh: this.alive.filter(p => p.found ? p.fights < 2 : p.since > 1 && !p.fights).map(p => p.kind), sore: this.alive.filter(p => p.wounds.length).map(p => p.kind) }; }
   level() { return makeLevel(this.s.job); }
   // everybody starts a fight with all their health: only injuries last from one to the next
-  fighters() { return this.s.going.map(k => { const p = this.who(k); return { kind: k, mod: this.mods(p), extra: [...p.kit.map(i => KIT[i].power).filter(Boolean), ...bondPowers(p)] }; }); }
+  fighters() { return this.s.going.map(k => { const p = this.who(k); return { kind: k, mod: this.mods(p), extra: [...p.kit.map(i => KIT[i].power).filter(Boolean), ...bondPowers(p)], skills: [...(p.skills || [])] }; }); }
   start() { this.s.stage = 'fight'; (this.s.been ||= []).push(this.s.job.place || 'street'); return Fight.begin(this.level(), this.s.job.seed ^ 0x5bd1e995, this.fighters(), { known: this.s.house?.known }); }
 
   // ---- afterwards ----
@@ -76,7 +81,7 @@ export class Run {
       if (u.id === F.s.call) { const dead = u.state === 'dead'; if (!dead && !win) continue; s.waiting = s.waiting.filter(k => k !== u.kind); this.join(u.kind).found = true; if (!dead) res.joined = u.kind; }
       const p = this.who(u.kind), was = rankOf(p).name; if (u.stayed && p.bond) p.bond.spent = true; const o = { kind: u.kind, kills: u.kills, dead: u.state === 'dead' }; res.people.push(o); p.kills += u.kills;
       if (o.dead) { p.state = 'dead'; p.died = { night: s.night, street, left: !!u.left }; if (win) { s.stash.push(...p.kit); res.back.push(...p.kit); } p.kit = []; continue; }
-      p.rested = false; p.fights++; if (rankOf(p).name !== was) { o.rank = rankOf(p).name; o.gives = rankOf(p).text; }
+      p.rested = false; p.fights++; if (rankOf(p).name !== was) { o.rank = rankOf(p).name; o.gives = brings(rankOf(p)); }
       if (u.fell) { p.falls++; const w = r.of(Object.keys(WOUNDS).filter(k => !p.wounds.some(x => x.id === k)).concat(p.wounds.length > 2 ? ['ribs'] : [])); if (w && !p.wounds.some(x => x.id === w)) { p.wounds.push({ id: w, nights: T.woundNights }); o.wound = w; } }
     }
     s.kills += res.kills; s.saved += res.saved;
