@@ -102,17 +102,17 @@ export function settle(g, quiet) {
 /* Taking buildings */
 const beside = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < (Math.sqrt(a.area) + Math.sqrt(b.area)) * .62 + 14;
 export const canClaim = (g, b) => !held(g, b.id) && (enclosed(g, b.id) || all(g).some(h => beside(h, b)));
-export function claim(g, s, p) {
-  g.held.push({ ...s, job: null, shut: false }); const got = GOODS.filter(k => p.left[k] >= 1).map(k => [k, p.left[k]]); for (const [k, n] of got) { g.stock[k] += n; p.left[k] = 0; } p.all = 0;
-  g.event = { kind: 'claimed', id: s.id, title: s.title, got }; note(g, `${s.title} is yours.`, 'won');
+export function claim(g, s, p, r) {
+  const was = g.lost?.find(b => b.id === s.id); if (was) g.lost = g.lost.filter(b => b !== was); g.held.push({ ...s, job: was?.job && !doing(g, was.job) ? was.job : null, shut: false, ...(was?.fitted && { fitted: true }) }); const got = GOODS.filter(k => p.left[k] >= 1).map(k => [k, p.left[k]]); for (const [k, n] of got) { g.stock[k] += n; p.left[k] = 0; } p.all = 0;
+  g.event = { kind: 'claimed', id: s.id, title: s.title, got, who: [...(r?.who || [])], rooms: p.kept?.rooms.length || 0, killed: p.killed || 0, again: !!was }; note(g, `${s.title} is yours${was ? ' again' : ''}.`, 'won');
 }
 export function fitOut(g, b, job) {                                 // start on it, and put whoever's best at it to work
   if (b.job === job && !b.work) return; for (const o of all(g)) if (o !== b) delete o.work; if (!b.work) spend(g, 'materials', b.fitted ? 1 : FITOUT * thrift(g)); b.work = { job, made: b.work?.job === job ? b.work.made : 0 }; if (b.job === job) { delete b.work; return; }
   const w = home(g); if (!w.some(p => p.task === 'fit')) { const p = w.filter(p => p.hp >= 30 && p.tired < 85).sort((a, c) => (c.skill === 'build') - (a.skill === 'build') || (a.task !== 'rest') - (c.task !== 'rest') || a.tired - c.tired)[0]; if (p) p.task = 'fit'; return p; }
 }
 export function boardUp(g, b) { spend(g, 'materials', BOARD * thrift(g)); b.shut = true; }
-export function creep(g) {                                           // at night, into anything of yours the ring doesn't cover
-  for (const b of [...g.held]) if (!enclosed(g, b.id) && R(g) < danger(g, b.x, b.y) * .26 * (b.shut ? .2 : 1)) { g.held = g.held.filter(o => o !== b); (g.places[b.id] ||= { left: Object.fromEntries(GOODS.map(k => [k, 0])), all: 0, day: day(g.t) }).nest = true; note(g, `Something got into ${b.title} in the night. It’s theirs now.`, 'hurt'); }
+export function creep(g) {                                           // in the night, into anything of yours the ring doesn't cover. It's found out in the morning, and it can be won back
+  if (g.event) return; for (const b of [...g.held]) if (!enclosed(g, b.id) && R(g) < danger(g, b.x, b.y, g.t - 240) * .15 * (b.shut ? .2 : 1)) { g.held = g.held.filter(o => o !== b); (g.places[b.id] ||= { left: Object.fromEntries(GOODS.map(k => [k, 0])), all: 0, day: day(g.t) }).nest = true; (g.lost ||= []).push({ id: b.id, title: b.title, job: b.job, fitted: b.fitted, t: g.t }); note(g, `Something got into ${b.title} in the night.`, 'hurt'); g.event = { kind: 'gotin', id: b.id, title: b.title, job: b.job, x: b.x, y: b.y }; return; }
 }
 
 /* Holding a line */

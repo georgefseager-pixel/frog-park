@@ -10,6 +10,8 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 - **No disclaimers.** The game never says what the map data doesn't know, what's estimated or what's coming later.
 - **It must be clear and it must have feeling.** George found the first two phases clunky, unclear and flat, and sending people out dull. Say what to do through the people in it (`matter.js`, `voices.js`), one thing at a time, with one obvious button. Show state on the thing itself. Never put a wait where nothing happens.
 
+- **It has to make sense.** George: "How is that taking over? Can we just be very conscious about stuff like this where it doesn't make sense or doesn't feel good?" Before adding anything, ask: would this really follow from what they just did? Did *they* do it, or did it just happen? Is it told properly, or is it a line that flashes past? Does what's said match what's true (who's awake, who's in, what's outside, what they're carrying)? When somebody's hurt, say whether it worked too. Nothing that matters (a death, a building won or lost) may happen only in the diary. `tests/sense.mjs` checks what it can. Run it after changing any rule or any line, and read a game through yourself with `node tests/sense.mjs brixton 9 3`.
+
 ## Layout
 
 - `web/`: the game, plain JavaScript with no build step. What's here is what gets published.
@@ -24,6 +26,7 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 - `web/art/`: pictures, printed from `tools/art/` with `node tools/art/print.js [names]` (about 2 seconds). Edit the drawing, not the picture.
 - `tools/`: builds the map from OpenStreetMap and Overture. See `tools/README.md`. Not needed for ordinary game work.
 - `tests/house.js`: time passing in the house, moving people, fitting out a room, no pictures redrawn, nobody repeating themselves.
+- `tests/sense.mjs`: plays six games and compares everything the game says with what's true at the time. `tests/take.js`: taking a building over, running from one, losing one and getting it back. `tests/back.js`: a building is just as they left it when they go back.
 - `tests/horde.js`: the dead shamble, stay put, block routes, gather outside, and can be dealt with.
 - `tests/press.js [webkit]`: holds down every button on every screen and checks no picture disappears.
 - `tests/play.js`: map, search, choosing a base, turning the map. `tests/game.js`: a whole game, from first run to losing. `tests/hold.js`: barricades, the ring, taking buildings, sieges, sound, and a save from the last version. `tests/raid.js`: deaths, losing a whole team, and finding someone alive, inside a building. `tests/pinch.js`: zooming with two fingers on every part of the screen. `tests/steps.js` taps where a finger could really land, and fails if something's in the way. `tests/offline.js`: opening with no signal. All use a phone-sized screen; give any of them a web address to test the live one.
@@ -41,6 +44,7 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 - George plays on an iPhone in Safari, about 390 by 663 with the browser's bars showing.
 - Playwright here is only Chromium, but WebKit (Safari's engine) can be had with `apt-get install webkit2gtk-driver libwebkit2gtk-4.1-0 xvfb`, and `tests/webkit.js` drives it. It isn't an iPhone, but it's much closer. `node tests/press.js webkit` holds down every button in it.
 - Pictures on an iPhone vanish easily. When something with a picture in it is pressed or chosen, change its colour or its border: never scale it, move it or filter it. No negative `z-index` and no `filter` anywhere. `tests/press.js` checks.
+- A building becomes theirs only through `secure()` in `raid.js`: next to something they hold, every room clear, nobody on the way, and the player pressed "Make it ours". Running lets whoever was coming in. Buildings remember themselves (`remember()`, `again()`; kept in `g.places[id].kept`), so nothing's reshuffled when they come back.
 - In a building, everything keeps its place until it's taken (`settle()` and `shelf()` in `inside.js`), and the panel underneath keeps its height. George found it annoying when things shuffled up.
 - `web/js/pinch.js` keeps two fingers zooming the game and never the page. Give every new scrolling panel nothing special: the `* { touch-action }` rule covers it. Don't use `touch-action: manipulation` or `auto` on containers.
 - Class names are shared across the whole page. `.full` once turned the bags into a blank screen, so check `style.css` before naming a new one.

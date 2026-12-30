@@ -3,7 +3,7 @@ import { around, sim, site, stock, streets, crowds, holding as H } from './world
 const web = new URL('../web/js/', import.meta.url), D = await import(new URL('game/raid.js', web)), P = await import(new URL('plan.js', web)), T = await import(new URL('tiles.js', web));
 const shapes = new Map(); export async function shape(s) { if (!shapes.has(s.id)) shapes.set(s.id, await T.outline(s.id) || P.box(s)); return shapes.get(s.id); }
 export async function raid(g, r, { nerve = .22 } = {}) {
-  const s = r.stops[r.leg], z = D.start(g, r, P.layout(await shape(s), s.area * s.floors, [r.path.pts.at(-1)[0], r.path.pts.at(-1)[1]], (s.id ^ g.seed) >>> 0)), log = { turns: 0, hits: 0, died: 0, noise: 0, street: 0, met: 0, rooms: z.rooms.length, dead: z.dead.reduce((t, q) => t + q.n, 0) };
+  const s = r.stops[r.leg], z = D.start(g, r, D.plan(g, r, await shape(s))), log = { turns: 0, hits: 0, died: 0, noise: 0, street: 0, met: 0, rooms: z.rooms.length, dead: z.dead.reduce((t, q) => t + q.n, 0) };
   const did = ev => { for (const e of ev || []) { if (e.e === 'hurt') log.hits++; if (e.e === 'died') { log.hits++; log.died++; } if (e.e === 'street') log.street++; if (e.e === 'meet') { log.met++; did(D.join(g, e.item, sim.living(g).length < 7)); } if (e.e === 'dog') did(D.join(g, e.item, true)); if (e.e === 'letter') D.letter(g, e.item); if (e.e === 'kin') did(D.mercy(g, 'do')); } };
   const way = (from, ok) => { const d = { [from]: [] }, q = [from]; while (q.length) { const i = q.shift(); if (ok(i) && i !== from) return d[i]; for (const { to } of D.beside(z, i)) if (d[to] === undefined && !z.dead.some(a => a.room === to && a.up && z.rooms[to].seen)) { d[to] = [...d[i], to]; q.push(to); } } return ok(from) ? [] : null; };
   did(D.enter(g, z.exits.findIndex(e => !e.locked) >= 0 ? z.exits.findIndex(e => !e.locked) : 0));
@@ -12,6 +12,7 @@ export async function raid(g, r, { nerve = .22 } = {}) {
     if (q.length && (odd < nerve || up && exit < 0 && !D.beside(z, z.at).length)) { did(D.strike(g)); continue; }
     if (up && sim.party(g, r).length && r.ammo >= 2) { did(D.strike(g, true)); continue; }
     if (!up && items.length && !(pressed && !r.claim)) { did(D.take(g, items.sort((a, b) => (b.find ? 9 : b.n || 5) - (a.find ? 9 : a.n || 5))[0].id)); continue; }
+    if (r.claim && D.wanted(g) && D.safe(z)) { did(D.secure(g)); break; }
     if (r.claim ? D.cleared(z) : full || pressed || z.rooms.every(a => a.seen)) { if (exit >= 0) { did(D.leave(g, exit)); break; } const p = way(z.at, i => z.exits.some(e => e.room === i)); if (p?.length) { did(D.go(g, p[0])); continue; } if (q.length) { did(D.strike(g)); continue; } did(D.leave(g, 'window')); break; }
     const p = way(z.at, i => !z.rooms[i].seen && !(D.heard(z, i) && !r.claim)) || way(z.at, i => !z.rooms[i].seen) || way(z.at, i => z.dead.some(a => a.room === i)); if (p?.length) { did(D.go(g, p[0])); continue; }
     if (exit >= 0) { did(D.leave(g, exit)); break; } const e = way(z.at, i => z.exits.some(x => x.room === i)); if (e?.length) did(D.go(g, e[0])); else { did(D.leave(g, 'window')); break; }

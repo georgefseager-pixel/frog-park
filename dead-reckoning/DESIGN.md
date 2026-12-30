@@ -263,6 +263,7 @@ Each phase ends with something published that you can play on your phone. We don
 - Claiming, reinforcing and giving jobs to buildings.
 - Barricades, closed streets and safe zones.
 - Basic sound, because hearing them coming matters.
+- **Taking a building** is something you do, never something that happens: get in, clear every room, be sure nobody's coming up the road, then bar the door. Run, and whoever was coming has it instead. It can be lost, and won back. Buildings stay as you left them.
 
 **Passes when:** closing off your first block feels like a real win.
 
