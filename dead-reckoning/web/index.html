@@ -54,7 +54,7 @@
 <div id="fail" class="intro" role="alert" hidden><div class="note"><h1>The map won’t open</h1><p id="fail-why"></p><button class="go" onclick="location.reload()">Try again</button></div></div>
 <script>
   // If the game itself can't start, say so rather than leaving a blank page
-  window.addEventListener('error', function (e) { if (window.DR) return; var f = document.getElementById('fail'); if (f.hidden) { f.hidden = false; document.getElementById('fail-why').textContent = 'Something didn’t load. Check your signal and try again. If it keeps happening, your browser may be too old for this map.'; } }, true);
+  window.addEventListener('error', function (e) { if (window.DR || (e.target !== window && e.target.tagName !== 'SCRIPT')) return; var f = document.getElementById('fail'); if (f.hidden) { f.hidden = false; document.getElementById('fail-why').textContent = 'Something didn’t load. Check your signal and try again. If it keeps happening, your browser may be too old for this map.'; } }, true);
 </script>
 <script type="module" src="js/main.js"></script>
 </body>

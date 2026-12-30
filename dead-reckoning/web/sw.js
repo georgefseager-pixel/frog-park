@@ -2,7 +2,9 @@
 // Everything else is fetched fresh when there's signal, and falls back to the last copy when there isn't.
 const SHELL = 'dead-reckoning-shell', MAP = 'dead-reckoning-map-1';
 const FILES = ['./', 'style.css', 'js/main.js', 'js/map.js', 'js/save.js', 'js/building.js', 'js/kinds.js', 'js/geo.js', 'js/search.js', 'js/net.js',
-  'lib/maplibre-gl.mjs', 'lib/maplibre-gl-worker.mjs', 'lib/maplibre-gl.css', 'manifest.webmanifest',
+  'lib/maplibre-gl.mjs', 'lib/maplibre-gl-worker.mjs', 'lib/maplibre-gl.css', 'manifest.webmanifest', 'icons/icon-192.png',
+  ...['cabin-latin-400', 'cabin-latin-700', 'cabin-latin-ext-400', 'cabin-latin-ext-700', 'cabin-condensed-latin-600', 'cabin-condensed-latin-700', 'cabin-condensed-latin-ext-600',
+    'cabin-condensed-latin-ext-700', 'shantell-sans-latin-700', 'shantell-sans-latin-ext-700'].map(f => `fonts/${f}-normal.woff2`),
   'map/1/labels.json.gz', 'map/1/search-2.json.gz', 'map/1/postcodes.json.gz'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(Promise.all(FILES.map(f => (f.startsWith('map/') ? fetch(f).then(r => r.ok && caches.open(MAP).then(c => c.put(f, r))) : caches.open(SHELL).then(c => c.add(new Request(f, { cache: 'no-cache' })))).catch(() => {})))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('dead-reckoning-') && n !== SHELL && n !== MAP).map(n => caches.delete(n)))).then(() => self.clients.claim())));
