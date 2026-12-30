@@ -3,6 +3,7 @@ import * as gl from '../lib/maplibre-gl.mjs';
 import { COLOUR, ICON, KINDS } from './kinds.js';
 import { SCRAWL } from './scrawl.js';
 import { face } from './game/face.js';
+import { mob } from './game/mob.js';
 import { get, json } from './net.js';
 import { LAT0, LON0, TOP, idToLL, mapRef, toLL } from './geo.js';
 
@@ -69,7 +70,7 @@ function style() {
     sources: {
       low: { type: 'vector', tiles: ['dr://t/{z}/{x}/{y}.pbf.gz'], minzoom: 10, maxzoom: 13, bounds: [-.515, 51.28, .338, 51.695] },
       detail: { type: 'vector', tiles: ['dr://t/{z}/{x}/{y}.pbf.gz'], minzoom: 14, maxzoom: 14, bounds: [-.515, 51.28, .338, 51.695] },
-      words: { type: 'geojson', data: empty() }, edges: { type: 'geojson', data: empty() }, grid: { type: 'geojson', data: empty() }, pin: { type: 'geojson', data: empty() }, runs: { type: 'geojson', data: empty() }, crosses: { type: 'geojson', data: empty() },
+      words: { type: 'geojson', data: empty() }, edges: { type: 'geojson', data: empty() }, grid: { type: 'geojson', data: empty() }, pin: { type: 'geojson', data: empty() }, runs: { type: 'geojson', data: empty() }, crosses: { type: 'geojson', data: empty() }, zone: { type: 'geojson', data: empty() }, bars: { type: 'geojson', data: empty() }, jobs: { type: 'geojson', data: empty() },
       scrawl: { type: 'geojson', data: { type: 'FeatureCollection', features: SCRAWL.map(([x, y, n]) => feat('Point', [x, y], { n })) } }, all: { type: 'geojson', data: feat('Polygon', [[[LON0 - .1, LAT0 - .05], [.45, LAT0 - .05], [.45, 51.8], [LON0 - .1, 51.8], [LON0 - .1, LAT0 - .05]]], {}) }
     },
     layers: [
@@ -78,13 +79,17 @@ function style() {
       ...roads('low', low), 
       { id: 'blocks', type: 'fill', source: 'low', 'source-layer': 'bld', minzoom: 13, maxzoom: DETAIL, paint: { 'fill-color': byKind(k => COLOUR[k], COLOUR.unknown), 'fill-antialias': false } },
       ...roads('detail', high),
+      { id: 'zone', type: 'line', source: 'zone', minzoom: 12, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffd21f', 'line-opacity': .62, 'line-width': ['interpolate', ['exponential', 2], ['zoom'], 13, 3.5, 15, 8, 17, 27, 19, 84] } },      // a highlighter pen
       { id: 'shade', type: 'fill', source: 'detail', 'source-layer': 'bld', minzoom: 14.6, paint: { 'fill-color': '#4a3a22', 'fill-opacity': .5, 'fill-antialias': false, 'fill-translate-anchor': 'viewport', 'fill-translate': ['interpolate', ['exponential', 1.6], ['zoom'], 14.6, ['literal', [.6, .8]], 17, ['literal', [3, 4]], 19, ['literal', [8, 10]]] } },
       { id: 'buildings', type: 'fill', source: 'detail', 'source-layer': 'bld', ...high, paint: { 'fill-color': byKind(k => COLOUR[k], COLOUR.unknown), 'fill-outline-color': '#6b5838' } },
       { id: 'walls', type: 'line', source: 'detail', 'source-layer': 'bld', minzoom: 15.6, layout: { 'line-join': 'round' }, paint: { 'line-color': '#3c3020', 'line-width': zoomed(15.6, .7, 16, .9, 18, 2), 'line-opacity': .9 } },
+      { id: 'held-wash', type: 'fill', source: 'detail', 'source-layer': 'bld', ...high, filter: none, paint: { 'fill-color': '#ffd21f', 'fill-opacity': .34, 'fill-antialias': false } },
       { id: 'done', type: 'fill', source: 'detail', 'source-layer': 'bld', ...high, filter: none, paint: { 'fill-color': '#8f8468' } },
       { id: 'done-hatch', type: 'fill', source: 'detail', 'source-layer': 'bld', ...high, filter: none, paint: { 'fill-pattern': 'scribble' } },
       { id: 'nest', type: 'line', source: 'detail', 'source-layer': 'bld', ...high, filter: none, paint: { 'line-color': PEN, 'line-width': zoomed(14, 1, 18, 3), 'line-dasharray': [2, 1.2] } },
       { id: 'base-fill', type: 'fill', source: 'detail', 'source-layer': 'bld', ...high, filter: none, paint: { 'fill-pattern': 'hatch' } },
+      { id: 'held-fill', type: 'fill', source: 'detail', 'source-layer': 'bld', ...high, filter: none, paint: { 'fill-pattern': 'hatch' } },
+      { id: 'held-line', type: 'line', source: 'detail', 'source-layer': 'bld', ...high, filter: none, layout: { 'line-join': 'round' }, paint: { 'line-color': PEN, 'line-width': zoomed(14, 1, 18, 3) } },
       { id: 'base-line', type: 'line', source: 'detail', 'source-layer': 'bld', ...high, filter: none, layout: { 'line-join': 'round' }, paint: { 'line-color': PEN, 'line-width': zoomed(14, 1.6, 18, 5) } },
       { id: 'pick-line', type: 'line', source: 'detail', 'source-layer': 'bld', ...high, filter: none, layout: { 'line-join': 'round' }, paint: { 'line-color': INK, 'line-width': zoomed(14, 1.6, 18, 4.5) } },
       { id: 'grain', type: 'fill', source: 'all', paint: { 'fill-pattern': 'grain', 'fill-opacity': .6 } },
@@ -97,6 +102,12 @@ function style() {
       { id: 'limit', type: 'line', source: 'edges', filter: ['==', ['get', 't'], 'beyond'], paint: { 'line-color': INK, 'line-width': zoomed(10, 1.4, 15, 3) } },
       { id: 'runs-under', type: 'line', source: 'runs', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': HALO, 'line-width': 6, 'line-opacity': .7 } },
       { id: 'runs', type: 'line', source: 'runs', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': PEN, 'line-width': 3, 'line-dasharray': [1.6, 1.7] } },
+      { id: 'bars-under', type: 'line', source: 'bars', filter: ['==', ['get', 'up'], 1], minzoom: 13, layout: { 'line-cap': 'butt' }, paint: { 'line-color': ['case', ['<', ['get', 'hp'], .5], PEN, INK], 'line-width': zoomed(13, 5, 15, 10, 17, 19, 19, 34) } },
+      { id: 'bars', type: 'line', source: 'bars', filter: ['==', ['get', 'up'], 1], minzoom: 13, paint: { 'line-color': ['match', ['get', 'lvl'], 1, '#d9954a', 2, '#f3cf72', '#a9c0ca'], 'line-width': zoomed(13, 2.6, 15, 6, 17, 13, 19, 25) } },
+      { id: 'bars-gaps', type: 'line', source: 'bars', filter: ['==', ['get', 'up'], 1], minzoom: 14.5, paint: { 'line-color': INK, 'line-width': zoomed(13, 2.6, 15, 6, 17, 13, 19, 25), 'line-dasharray': [.1, .95] } },
+      { id: 'bars-rail', type: 'line', source: 'bars', filter: ['==', ['get', 'up'], 1], minzoom: 15.5, paint: { 'line-color': INK, 'line-width': zoomed(15, .8, 17, 1.8, 19, 3.4) } },
+      { id: 'bars-plan-under', type: 'line', source: 'bars', filter: ['!=', ['get', 'up'], 1], minzoom: 13, layout: { 'line-cap': 'round' }, paint: { 'line-color': HALO, 'line-width': zoomed(13, 4, 15, 8, 17, 14, 19, 24) } },
+      { id: 'bars-plan', type: 'line', source: 'bars', filter: ['!=', ['get', 'up'], 1], minzoom: 13, paint: { 'line-color': PEN, 'line-width': zoomed(13, 2.4, 15, 4.5, 17, 8, 19, 15), 'line-dasharray': [.8, .45] } },
       // Words
       { id: 'grid-ref', type: 'symbol', source: 'grid', filter: ['==', ['get', 't'], 'ref'], minzoom: 13, layout: { ...text(['get', 'n'], 11), 'text-anchor': 'top-left', 'text-offset': [.35, .25], 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': '#3f6c86', 'text-opacity': .75 } },
       { id: 'street-names', type: 'symbol', source: 'detail', 'source-layer': 'road', ...high, filter: ['all', ['has', 'n'], ['!', cls('a', 'b', 'c', 'm')]], layout: { ...text(['get', 'n'], ['interpolate', ['linear'], ['zoom'], 14, 10.5, 17, 14, 19, 17]), 'symbol-placement': 'line', 'symbol-spacing': 260, 'text-max-angle': 32, 'text-padding': 3, 'symbol-sort-key': ['match', ['get', 'c'], 'm', 0, 'a', 1, 'b', 2, 'c', 3, 'd', 5, 7] }, paint: { ...halo(INK, 1.5) } },
@@ -111,6 +122,7 @@ function style() {
       { id: 'areas-1', type: 'symbol', source: 'words', filter: ['==', ['get', 't'], 'area1'], minzoom: 10.2, maxzoom: 16, layout: { ...text(['upcase', ['get', 'n']], ['interpolate', ['linear'], ['zoom'], 10, 11, 14, 17], '700'), 'text-letter-spacing': .08 }, paint: halo(INK, 1.8) },
       { id: 'scrawl', type: 'symbol', source: 'scrawl', minzoom: 12.2, layout: { 'text-field': ['get', 'n'], 'text-font': ['Hand 700'], 'text-size': ['interpolate', ['linear'], ['zoom'], 12, 13, 17, 24], 'text-rotate': -7, 'text-line-height': 1.05, 'text-max-width': 20, 'text-padding': 6 }, paint: { 'text-color': PEN, 'text-halo-color': HALO, 'text-halo-width': 1.6 } },
       { id: 'crosses', type: 'symbol', source: 'crosses', minzoom: 14.5, layout: { 'icon-image': ['get', 'i'], 'icon-size': ['interpolate', ['exponential', 1.5], ['zoom'], 14.5, .4, 18, 1.15], 'icon-allow-overlap': true, 'icon-ignore-placement': true } },
+      { id: 'jobs', type: 'symbol', source: 'jobs', minzoom: 14.5, layout: { 'icon-image': ['concat', 'job-', ['get', 'j']], 'icon-size': ['interpolate', ['exponential', 1.5], ['zoom'], 14.5, .55, 18, 1.1], 'icon-allow-overlap': true, 'icon-ignore-placement': true } },
       { id: 'pin', type: 'symbol', source: 'pin', layout: { 'icon-image': 'ring', 'icon-allow-overlap': true, 'icon-ignore-placement': true } }
     ]
   };
@@ -130,6 +142,7 @@ function images(map) {
     g.beginPath(); g.arc(13, 13, 12, 0, 7); g.fillStyle = INK; g.fill(); g.beginPath(); g.arc(13, 13, 10.2, 0, 7); g.fillStyle = COLOUR[k]; g.fill();
     g.translate(4.6, 4.6); g.scale(.7, .7); g.lineWidth = 2.3; g.strokeStyle = '#fff'; g.stroke(new Path2D(ICON[k] || ICON.home));
   })));
+  for (const [j, d] of Object.entries(JOBS)) map.addImage('job-' + j, ...draw(32, 32, g => { g.fillStyle = HALO; g.strokeStyle = PEN; g.lineWidth = 2.8; g.beginPath(); g.roundRect ? g.roundRect(3, 3, 26, 26, 5) : g.rect(3, 3, 26, 26); g.fill(); g.stroke(); g.translate(6, 6); g.scale(.84, .84); g.lineWidth = 2.5; g.strokeStyle = INK; g.stroke(new Path2D(d)); }));
   map.addImage('halt', ...draw(12, 12, g => { g.fillStyle = '#fbfaf5'; g.strokeStyle = INK; g.lineWidth = 2.2; g.beginPath(); g.rect(2, 2, 8, 8); g.fill(); g.stroke(); }));
   map.addImage('hatch', ...draw(12, 12, g => { g.strokeStyle = PEN; g.lineWidth = 1.7; g.lineCap = 'butt'; for (const o of [-12, 0, 12]) { g.beginPath(); g.moveTo(o - 2, 14); g.lineTo(o + 14, -2); g.stroke(); } }));
   map.addImage('scribble', ...draw(14, 14, g => { g.strokeStyle = '#55524a'; g.lineWidth = 1.1; g.lineCap = 'butt'; for (const o of [-14, 0, 14]) { g.beginPath(); g.moveTo(o - 2, -2); g.lineTo(o + 16, 16); g.stroke(); } }));
@@ -169,6 +182,9 @@ async function words(map) {
   map.getSource('edges').setData({ type: 'FeatureCollection', features: e });
 }
 
+// What a building's been given over to
+export const JOBS = { none: 'M4 12l8-7 8 7M6 11v8h12v-8', beds: 'M3 6v13M3 15h18v4M21 15v-2a3 3 0 0 0-3-3H9v5M5 11h2', kitchen: 'M5 10h14v5a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5zM3 10h18M9 3c-1 2 1 2 0 4M14 3c-1 2 1 2 0 4', infirmary: ICON.medicine, workshop: ICON.tools, water: ICON.water, lookout: 'M2 12c5-7 15-7 20 0-5 7-15 7-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', armoury: ICON.ammo };
+
 export function makeMap(el, view, on) {
   const map = new gl.Map({
     container: el, style: style(), center: view.at, zoom: view.zoom, bearing: view.turn || 0, minZoom: 9.2, maxZoom: 19, maxBounds: [[LON0 - .35, LAT0 - .2], [.7, 51.92]],
@@ -181,12 +197,14 @@ export function makeMap(el, view, on) {
   map.on('error', e => { if (e.error?.name !== 'AbortError') on.error?.(e.error); });
 
   map.on('click', e => {
+    if (on.tap?.(e.lngLat)) return; const bar = map.getZoom() >= 14 && map.queryRenderedFeatures([[e.point.x - 11, e.point.y - 11], [e.point.x + 11, e.point.y + 11]], { layers: ['bars-under', 'bars-plan-under'] })[0]; if (bar && on.bar?.(bar.properties.id)) return;
     if (map.getZoom() < DETAIL) return on.far?.(e.lngLat);
     const r = 9, hit = q => map.queryRenderedFeatures(q, { layers: ['buildings'] })[0];      // a fingertip's leeway
     const f = hit(e.point) || hit([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]]);
     f ? on.building(f.id, f.properties) : on.ground?.();
   });
 
+  const far = () => el.classList.toggle('far', map.getZoom() < 14.6); map.on('zoom', far); far();
   const only = id => ['==', ['id'], id ?? -1];
   let marker = null;
   const it = {
@@ -203,6 +221,16 @@ export function makeMap(el, view, on) {
     pin(at) { map.getSource('pin')?.setData(at ? feat('Point', at, {}) : empty()); },
     runs(lines) { map.getSource('runs')?.setData({ type: 'FeatureCollection', features: lines }); },
     marks(done, nest) { const f = a => ['in', ['id'], ['literal', a]]; map.setFilter('done', f(done)); map.setFilter('done-hatch', f(done)); map.setFilter('nest', f(nest)); map.getSource('crosses')?.setData({ type: 'FeatureCollection', features: [...done.map(id => feat('Point', idToLL(id), { i: 'cross' })), ...nest.map(id => feat('Point', idToLL(id), { i: 'skull' }))] }); },
+    zone(ways, ids) {                                 // the ground inside
+      map.getSource('zone')?.setData({ type: 'FeatureCollection', features: ways.map(p => feat('LineString', p, {})) }); if (ids) map.setFilter('held-wash', ids.length ? ['in', ['id'], ['literal', ids]] : none);
+    },
+    bars(list) { map.getSource('bars')?.setData({ type: 'FeatureCollection', features: list.map(b => feat('LineString', [b.a, b.b], b.p)) }); },
+    held(list) { const f = ['in', ['id'], ['literal', list.map(b => b.id)]]; map.setFilter('held-fill', f); map.setFilter('held-line', f); map.getSource('jobs')?.setData({ type: 'FeatureCollection', features: list.map(b => feat('Point', idToLL(b.id), { j: b.job || 'none' })) }); },
+    mob(tap) {                                        // some of them
+      const el = document.createElement('button'), m = new gl.Marker({ element: el, anchor: 'center' }); el.className = 'mob'; el.addEventListener('click', e => { e.stopPropagation(); tap(); }); let was = '', on = false;
+      return { move(at, n, how, name) { m.setLngLat(at); if (!on) { on = true; m.addTo(map); } const s = mob(n), k = s.length + how; if (k !== was) { was = k; el.innerHTML = s; el.className = `mob ${how}`; } el.setAttribute('aria-label', name); }, remove() { m.remove(); } };
+    },
+    ripple(at, size) { const el = document.createElement('div'), m = new gl.Marker({ element: el }).setLngLat(at).addTo(map); el.className = 'ripple'; el.innerHTML = '<i></i><i></i>'; el.style.setProperty('--w', Math.round(size) + 'px'); setTimeout(() => m.remove(), 2200); },
     danger(p) {                                       // the red wash
       if (map.getLayer('danger')) { map.removeLayer('danger'); map.removeSource('danger'); }
       if (p) { map.addSource('danger', { type: 'image', ...p }); map.addLayer({ id: 'danger', type: 'raster', source: 'danger', paint: { 'raster-fade-duration': 0, 'raster-opacity': .85 } }, 'grid'); }

@@ -4,6 +4,7 @@ import { read, NEAR } from './building.js';
 import { KEY, COLOUR, svg } from './kinds.js';
 import { picture } from './game/face.js';
 import { toLL, toM, idToLL } from './geo.js';
+import { sound } from './sound.js';
 import { makeGame } from './game/ui.js';
 import { warm, search, lucky } from './search.js';
 
@@ -15,6 +16,7 @@ let picked = null, lit = null, turn = 0;
 
 const START = { at: [-0.0885, 51.5045], zoom: 14.6 };
 const M = makeMap($('#map'), state.view || START, {
+  tap: at => game.tap(toM(at.lng, at.lat)), bar: id => game.bar(id),
   building: (id, p) => showBuilding(id, p),
   ground: () => close(),
   far: at => fly([at.lng, at.lat], 15.6),
@@ -24,7 +26,7 @@ const M = makeMap($('#map'), state.view || START, {
 const { map } = M;
 
 /* Panels: one at a time */
-const panels = ['#card', '#key', '#credits', '#home', '#plan'];
+const panels = ['#card', '#key', '#credits', '#home', '#plan', '#ring'];
 function open(id) { for (const p of panels) $(p).hidden = p !== id; document.body.classList.toggle('open', !!id); $('#open-key').setAttribute('aria-expanded', id === '#key'); hint(); }
 function close() { picked = null; M.pick(null); M.pin(null); open(null); game?.resume(); }
 
@@ -128,7 +130,7 @@ function hint(t) {
 
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-close]'); if (t) return t.closest('#find') ? closeFind() : close();
-  const d = e.target.closest('#card [data-do]')?.dataset.do; if (d === 'claim' && picked) { const b = picked; game.begin(b); } if (d === 'run' && picked) game.addStop(picked); if (d === 'plan') game.showPlan();
+  const d = e.target.closest('#card [data-do]')?.dataset.do; if (d === 'claim' && picked) { const b = picked; game.begin(b); } if (d === 'run' && picked) game.addStop(picked); if (d === 'take' && picked) game.take(picked); if (d === 'plan') game.showPlan();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#find').hidden ? close() : closeFind(); });
 $('#open-find').onclick = openFind;
@@ -139,6 +141,7 @@ const compass = () => { const b = map.getBearing(); $('#north').hidden = Math.ab
 map.on('rotate', compass); compass();
 map.on('moveend', () => { const c = map.getCenter(); save({ view: { at: [+c.lng.toFixed(5), +c.lat.toFixed(5)], zoom: +map.getZoom().toFixed(2), turn: +map.getBearing().toFixed(1) } }); });
 
+sound.on = !state.mute; addEventListener('pointerdown', () => sound.start(), true); addEventListener('keydown', () => sound.start(), true); document.addEventListener('visibilitychange', () => document.hidden ? sound.rest() : sound.start());
 game = makeGame({ M, $, esc, open, close, fly, hint, state, save, visit });
 $('#intro').hidden = state.met || !!state.base || game.on;
 map.once('load', () => { if (!game.on && state.base) { M.base(state.base.id); visit(state.base.id); } hint(); });

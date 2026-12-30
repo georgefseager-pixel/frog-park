@@ -1,26 +1,35 @@
 // Everything that can go wrong, and what you can do about it. Each returns { title, text, options }.
 // An option is { label, cost, risk, act }: `risk` is the chance of someone getting hurt, shown before you choose.
 import { GOODS, LABEL } from './stock.js';
-import { armed, back, camp, fight, heat, hold, hurt, list, lose, near, pick, place, R, sneak, take, skip, spend, mins } from './sim.js';
+import { armed, back, camp, demand, fight, heat, hold, hurt, list, lose, near, pick, place, press, R, sneak, take, skip, spend, mins, member } from './sim.js';
+import { go, gone, group, many } from './dead.js';
+import { TOUGH, breach, power, street, wall } from './hold.js';
 
 const S = (g, a) => a[Math.floor(R(g) * a.length)];
 // Text is chosen once, when the trouble starts, and kept with it
 export const START = {
   block: (g, r, c) => ({ way: 12 + Math.floor(R(g) * 16), text: S(g, [`Cars nose to tail across ${c.st}, doors open, and something moving between them.`, `A bus is on its side across ${c.st}. The gap round it is a foot wide and dark.`, `Somebody barricaded ${c.st}, and somebody else lost the argument. It’s not empty.`, `Scaffolding is down right across ${c.st}. There’s a way through. There’s a hand in it.`]) }),
-  crowd: (g, r, c) => ({ wait: 25 + Math.floor(R(g) * 35), text: S(g, [`About thirty of them on ${c.st}, all facing the other way. For now.`, `${c.st} is full from kerb to kerb. They’re just standing there, like a queue.`, `A slow crowd is crossing ${c.st}. It has been crossing for some time.`, `They’ve filled the junction on ${c.st}. One of them is wearing a sash that says “Birthday Girl”.`]) }),
+  crowd: (g, r, c) => c.gid ? { wait: 15 + Math.floor(R(g) * 25), text: S(g, c.n < 7 ? [`${big(c.n)} of them on ${c.st}, between here and there.`, `${big(c.n)} of them round a bus stop on ${c.st}. Old habits.`, `${big(c.n)} on ${c.st}. One’s still wearing a lanyard.`] : c.n < 20 ? [`${big(c.n)} of them on ${c.st}, facing the other way. For now.`, `${big(c.n)} coming along ${c.st} at no particular speed. It’s the no particular speed that gets you.`, `There’s a crowd on ${c.st}. ${big(c.n)}, spread across both lanes.`] : [`${c.st} is full from kerb to kerb. They’re just standing there, like a queue.`, `A slow crowd is crossing ${c.st}. It has been crossing for some time.`, `They’ve filled ${c.st}. One of them is wearing a sash that says “Birthday Girl”.`]) } : ({ wait: 25 + Math.floor(R(g) * 35), text: S(g, [`About thirty of them on ${c.st}, all facing the other way. For now.`, `${c.st} is full from kerb to kerb. They’re just standing there, like a queue.`, `A slow crowd is crossing ${c.st}. It has been crossing for some time.`, `They’ve filled the junction on ${c.st}. One of them is wearing a sash that says “Birthday Girl”.`]) }),
   van: (g, r, c) => { const what = S(g, ['food', 'water', 'medicine', 'materials', 'fuel', 'food', 'water']); return { what, n: 3 + Math.floor(R(g) * 6), text: S(g, [`A delivery van on ${c.st}, back doors swinging. Nobody’s been through it.`, `Somebody’s car on ${c.st}, packed for a long trip. They got as far as the lights.`, `A holdall on the pavement on ${c.st}, still zipped.`, `A flatbed on ${c.st} with its load under a tarpaulin. The tarpaulin isn’t moving, which is something.`]) }; },
   fall: (g, r, c) => { const p = S(g, r.who); return { who: p, text: S(g, [`${name(g, p)} has gone over on an ankle on ${c.st}.`, `${name(g, p)} caught an arm on some railings on ${c.st}. It’s a mess.`, `${name(g, p)} went through a cellar hatch on ${c.st}, up to the hip. Swearing, so probably fine.`]) }; },
   shout: (g, r, c) => ({ text: S(g, [`Someone’s shouting from a top-floor window on ${c.st}. Everything below the window is listening too.`, `There’s a bedsheet hanging on ${c.st} that says ALIVE. There’s a small crowd round the door who can’t read.`]) }),
-  chased: (g, r, c) => ({ text: S(g, [`They’ve been heard. Six or seven behind them on ${c.st}. Not quick, but not stopping.`, `A car alarm on ${c.st}. Every head in the street comes round.`, `One followed them round the corner on ${c.st}. Then the rest of its friends did.`]) }),
+  chased: (g, r, c) => ({ text: c.gid ? S(g, [`They’ve picked up a tail. ${big(c.n)}, on ${c.st}, and gaining in the way that doesn’t look like gaining.`, `${big(c.n)} have caught them up on ${c.st}.`]) : S(g, [`They’ve been heard. Six or seven behind them on ${c.st}. Not quick, but not stopping.`, `A car alarm on ${c.st}. Every head in the street comes round.`, `One followed them round the corner on ${c.st}. Then the rest of its friends did.`]) }),
   people: (g, r, c) => ({ text: S(g, [`Two people with a pushchair full of tins on ${c.st}. Nobody’s waving.`, `Three strangers on ${c.st}, one of them limping. They’ve seen the bags.`]) }),
   dusk: (g, r, c) => ({ text: S(g, [`The light’s going, and they’re still ${mins(c.left)} from home.`, `Getting dark on ${c.st}. Another ${mins(c.left)} to go.`]) }),
   locked: (g, r, c) => ({ text: S(g, [`The shutters are down at ${c.at}, and whoever locked them meant it.`, `The doors at ${c.at} are chained from the inside.`, `${c.at} is locked up tight. There’s a sign: “Back in 5 mins”.`]) }),
   inside: (g, r, c) => ({ text: S(g, [`Something’s moving about inside ${c.at}. More than one something.`, `The door of ${c.at} is open. So is the one behind it. Someone’s dragging their feet back there.`, `There are staff in ${c.at}. Still in uniform.`, `${c.at} is dark, and it smells. A tin rolls across the floor by itself.`]) }),
+  siege: (g, _, c) => { const w = c.wid && wall(g, c.wid), n = big(c.n); return { text: `${c.said ? c.said + ' ' : ''}${c.round ? (w ? S(g, [`${n} still there. ${state(w)}`, `${state(w)} ${n} left.`]) : S(g, [`${n} still at the door.`, `The door’s holding. ${n} of them would like it not to.`])) : w ? S(g, c.ready ? [`${n} of them at the barricade on ${street(w)}. Everyone’s up.`, `They’ve reached ${street(w)}. ${n}, leaning on it.`] : [`Something’s hitting the barricade on ${street(w)}. ${n}, and nobody was watching.`]) : S(g, c.ready ? [`${n} of them, right outside. Whoever’s on watch had time to say so.`, `Movement at the front. ${n}, and they’ve found the door.`] : ['Everyone wakes at once. Something’s leaning on the door.', 'Glass goes downstairs. Nobody was watching.'])}` }; },
+  caught: (g, _, c) => ({ text: S(g, [`${big(c.n)} of them have found the building work on ${c.st}.`, `Hammering carries. ${big(c.n)} have come to see about the noise on ${c.st}.`]) }),
+  shutin: (g, _, c) => ({ text: S(g, [`The last board goes on. Then somebody counts. There are ${many(c.n)} on this side of it.`, `The ring’s shut, with ${many(c.n)} of them inside it.`]) }),
   dog: (g, r, c) => ({ text: `There’s a dog in the doorway of ${c.at}. All ribs. It looks at them, then at the bags.` }),
   door: g => ({ text: g.watched ? S(g, [`Whoever’s on watch hears it first. A lot of feet, coming up the street.`, `Movement at the front. The watch counts nine, then stops counting.`]) : S(g, ['Everyone wakes at once. Something’s leaning on the door.', 'Glass goes downstairs. Nobody was watching.', 'A noise at the back. Then the same noise at the front.']) }),
   swap: (g, r, c) => ({ ...c, text: S(g, ['A woman with a handcart has stopped at the end of the street. She holds up a hand, then a tin.', 'A man on a milk float. Electric. Silent. He’s doing very well out of this.', 'A knock. An actual, polite knock.']) })
 };
-const name = (g, id) => g.people.find(p => p.id === id).name;
+const name = (g, id) => g.people.find(p => p.id === id).name, big = n => { const t = many(n); return t[0].toUpperCase() + t.slice(1); };
+const state = w => { const v = w.hp / TOUGH[w.lvl]; return v > .75 ? 'The barricade’s barely marked.' : v > .45 ? 'The barricade’s taking it.' : v > .2 ? 'The barricade’s going.' : 'There’s daylight through the barricade.'; };
+const crewOf = (g, c) => c.who.map(id => member(g, id)).filter(p => p && !p.dead), some = n => n === 1 ? 'one' : String(n);
+function thin(g, q, n) { n = Math.min(q.n, Math.max(0, Math.round(n))); q.n -= n; if (q.n < 2) { gone(g, q); return true; } return false; }
+const off = (g, q, m = 60) => { q.pts = null; q.mode = 'idle'; q.told = false; q.rest = m; };
 
 export const TROUBLE = {
   block: (g, r, c) => [
@@ -28,12 +37,34 @@ export const TROUBLE = {
     { label: 'Push through', risk: sneak(g, r, .32), act: o => o ? hurt(g, r, 'in a blocked road') : 'Through, and nobody looked round.' },
     turnBack(g, r)
   ],
-  crowd: (g, r, c) => [
-    { label: 'Wait it out', cost: `About ${c.wait} minutes`, risk: sneak(g, r, .1), act: o => { skip(r, c.wait); return o ? hurt(g, r, 'waiting for a crowd to pass') : 'They drifted off, in the end.'; } },
-    { label: 'Slip past', risk: sneak(g, r, .28), act: o => o ? hurt(g, r, 'slipping past a crowd') : 'Past them. Not one head turned.' },
-    { label: 'Run for it', risk: sneak(g, r, .42), cost: 'Loud', act: o => { heat(g, ...near(r), .2); r.d += 150; return o ? hurt(g, r, 'running from a crowd') : 'They ran, and it worked. It won’t always.'; } },
-    turnBack(g, r)
-  ],
+  crowd: (g, r, c) => { const q = c.gid && group(g, c.gid); if (!q) return loose(g, r, c); const k = .5 + q.n / 26, then = m => { (r.past ||= {})[q.id] = g.t + m; }; return [
+    { label: 'Wait for them to move on', cost: `About ${c.wait} minutes`, risk: sneak(g, r, .1 * k), act: o => { skip(r, c.wait); then(c.wait + 60); q.rest = 0; return o ? hurt(g, r, 'waiting for a crowd to pass') : 'They drifted off, in the end.'; } },
+    { label: 'Slip past', risk: sneak(g, r, .27 * k), act: o => { then(90); return o ? hurt(g, r, 'slipping past a crowd') : 'Past them. Not one head turned.'; } },
+    ...(q.n <= 12 ? [{ label: 'Take them on', risk: fight(g, r, .16 + q.n * .032), act: o => { const done = thin(g, q, o ? q.n * .6 : q.n); then(60); return o ? hurt(g, r, 'fighting in the street') : done ? 'All down. The street’s that bit quieter.' : 'Most of them. It’ll do.'; } }] : []),
+    { label: 'Run for it', cost: 'Loud', risk: sneak(g, r, .36 * k), act: o => { then(25); r.d += 110; heat(g, ...near(r), .14); if (R(g) < .6) { q.run = r.id; q.mode = 'chase'; q.pts = null; q.rest = 2; } return o ? hurt(g, r, 'running from a crowd') : 'They ran, and it worked. It won’t always.'; } },
+    ...shoot(g, r, () => { thin(g, q, 6 + R(g) * 8); then(40); }), turnBack(g, r)
+  ]; },
+  siege: (g, _, c) => { const q = group(g, c.gid), w = c.wid ? wall(g, c.wid) : null, who = crewOf(g, c), P = power(g, who), n = q.n, worn = w ? w.hp / TOUGH[w.lvl] : Math.min(.85, .05 + g.base.strength * .08 + g.boards * .018), how = w ? 'on the barricade' : 'defending the door';
+    const hit = d => { if (!w) return false; w.hp -= d; if (w.hp > 0) return false; breach(g, w); return true; }, again = said => { if (c.round >= 6) { off(g, q, 90); return said + ' Then, for no reason anyone can see, they wander off.'; } c.ready = true; c.round++; demand(g, 'siege', null, { ...c, n: q.n, said }); return ''; };
+    const after = (said, broke) => { if (!g.dead.includes(q)) return `${said} That’s the last of them.`; if (broke) { go(g, q, g.base.x, g.base.y, 'hunt'); q.told = true; return `${said} Then the barricade goes. They’re coming through.`; } return again(said); };
+    return [
+      ...(who.length ? [{ label: w ? 'Hold the barricade' : 'Hold the door', risk: press(g, who, n, w ? .44 : .8, worn, c.ready), act: o => { const k = P * (w ? 1.2 + R(g) * 1.6 : .9 + R(g) * 1.2), b = hit(n * (.25 + R(g) * .4)); thin(g, q, o ? k * .7 : k); return after(o ? hurt(g, null, how, who) : S(g, [`${some(Math.max(1, Math.round(k)))} down.`, 'Pushed back.', 'A bad ten minutes, mostly for them.']), b); } }] : []),
+      ...(g.stock.ammo >= 2 && who.length ? [{ label: 'Shoot', cost: '2 ammunition, and loud', risk: press(g, who, n, .2, worn, c.ready), act: o => { spend(g, 'ammo', 2); const b = hit(n * .2); thin(g, q, 5 + R(g) * 6 + P * .5); heat(g, q.x, q.y, .18); return after(o ? hurt(g, null, how, who) : 'Very effective. Very loud.', b); } }] : []),
+      ...(w ? [{ label: 'Keep quiet, let it take the weight', act: () => { const b = hit(n * (.45 + R(g) * .7)); if (!b && R(g) < .5 - n * .008) { off(g, q); return 'An hour of leaning. Then they lose interest.'; } return after('Nobody breathes.', b); } },
+        { label: 'Fall back to the house', cost: 'Lose the barricade', act: () => { breach(g, w); go(g, q, g.base.x, g.base.y, 'hunt'); q.told = true; return 'Everyone in. Leave it.'; } }] : [
+        ...(g.stock.materials >= 3 ? [{ label: 'Brace the door', cost: '3 materials', risk: hold(g, .22 * (.5 + n / 18) * (1.25 - worn)), act: o => { spend(g, 'materials', 3); off(g, q); if (o) return broke(g); return 'The door held. So did everyone leaning on it.'; } }] : []),
+        { label: 'Keep still and hope', risk: hold(g, .46 * (.5 + n / 18) * (1.25 - worn) * (c.ready ? 1 : 1.3)), act: o => { off(g, q); return o ? broke(g) : 'It took an hour. Then they went to bother someone else.'; } }])
+    ]; },
+  caught: (g, _, c) => { const q = group(g, c.gid), w = wall(g, c.wid), who = crewOf(g, c); return [
+    { label: 'Fight them off', risk: press(g, who, q.n, .8, w.made * .5, true), act: o => { const k = power(g, who) * (1.5 + R(g) * 1.5), last = thin(g, q, k); if (!last) off(g, q, 25); return o ? hurt(g, null, 'fighting by an unfinished barricade', who) : last ? 'Dealt with. Back to work.' : 'Enough of them to put the rest off.'; } },
+    ...(g.stock.ammo >= 2 ? [{ label: 'Shoot', cost: '2 ammunition, and loud', risk: press(g, who, q.n, .22, .5, true), act: o => { spend(g, 'ammo', 2); if (!thin(g, q, 7 + R(g) * 7)) off(g, q, 25); heat(g, q.x, q.y, .2); return o ? hurt(g, null, 'fighting by an unfinished barricade', who) : 'That cleared the site.'; } }] : []),
+    { label: 'Drop it and get indoors', cost: 'They’ll pull some of it down', risk: press(g, who, q.n, .16, .5, true), act: o => { w.made = Math.max(.01, w.made - .35); off(g, q, 40); for (const p of who) if (p.task === 'wall') p.task = 'rest'; return o ? hurt(g, null, 'running for the door', who) : 'Everyone’s in. Something’s chewing the scaffolding.'; } }
+  ]; },
+  shutin: (g, _, c) => { const q = group(g, c.gid), who = crewOf(g, c); return [
+    { label: 'Hunt them down', cost: 'Street by street', risk: press(g, who, q.n, .85, .4, true), act: o => { gone(g, q); return o ? `${hurt(g, null, 'clearing the streets inside', who)} But it’s done.` : 'Door to door, and done by teatime.'; } },
+    ...(g.stock.ammo >= 2 ? [{ label: 'Shoot them', cost: '2 ammunition, and loud', risk: press(g, who, q.n, .22, .4, true), act: o => { spend(g, 'ammo', 2); gone(g, q); heat(g, q.x, q.y, .2); return o ? hurt(g, null, 'clearing the streets inside', who) : 'Quick, and heard in Zone 6.'; } }] : []),
+    { label: 'Open up and lead them out', cost: 'A bell and a brave face', risk: press(g, who, q.n, .4, .4, true), act: o => { const a = R(g) * 6.283; q.x += Math.cos(a) * 700; q.y += Math.sin(a) * 700; off(g, q, 30); return o ? hurt(g, null, 'leading them out', who) : 'They follow the bell out, like a school trip.'; } }
+  ]; },
   van: (g, r, c) => [
     { label: 'Go through it', cost: '15 minutes', risk: sneak(g, r, .16), act: o => { skip(r, 15); const n = take(r, c.what, c.n), t = n ? `${n} ${LABEL[c.what].toLowerCase()}, just sitting there.` : 'No room left to carry any of it.'; return o ? `${t} ${hurt(g, r, 'going through a car')}` : t; } },
     { label: 'Leave it', act: () => '' }
@@ -47,12 +78,12 @@ export const TROUBLE = {
     { label: 'Get them out', risk: fight(g, r, .38), cost: '25 minutes', act: o => { skip(r, 25); const f = take(r, 'food', 6), m = take(r, 'medicine', 2), t = f + m ? 'They won’t come along, but they throw down a bag by way of thanks.' : 'They won’t come along. They offer a bag. There’s no room for it.'; return o ? `${hurt(g, r, 'helping a stranger')} ${t}` : t; } },
     { label: 'Slip by while it’s noisy', act: () => 'It was the sensible thing. Nobody talks for a while.' }
   ],
-  chased: (g, r) => [
-    { label: 'Stand and fight', risk: fight(g, r, .36), act: o => o ? hurt(g, r, 'fighting in the street') : 'Quick and ugly. All theirs.' },
-    { label: 'Lose them in the side streets', cost: '20 minutes', risk: sneak(g, r, .2), act: o => { skip(r, 20); return o ? hurt(g, r, 'being chased') : 'Left, left, right, over a wall. Gone.'; } },
-    ...(list(r.bag).length ? [{ label: 'Drop the bags and go', cost: 'Lose what they’re carrying', act: () => { r.bag = {}; return 'Empty-handed, but home’s still an option.'; } }] : []),
-    ...shoot(g, r)
-  ],
+  chased: (g, r, c) => { const q = c.gid && group(g, c.gid), k = q ? .45 + q.n / 14 : 1, free = () => { if (q) { off(g, q, 25); (r.past ||= {})[q.id] = g.t + 120; } }; return [
+    { label: 'Stand and fight', risk: fight(g, r, .34 * k), act: o => { free(); if (q) thin(g, q, o ? q.n * .5 : q.n * .9); return o ? hurt(g, r, 'fighting in the street') : 'Quick and ugly. All theirs.'; } },
+    { label: 'Lose them in the side streets', cost: '20 minutes', risk: sneak(g, r, .2 * Math.min(k, 1.7)), act: o => { free(); skip(r, 20); return o ? hurt(g, r, 'being chased') : 'Left, left, right, over a wall. Gone.'; } },
+    ...(list(r.bag).length ? [{ label: 'Drop the bags and go', cost: 'Lose what they’re carrying', act: () => { free(); r.bag = {}; return 'Empty-handed, but home’s still an option.'; } }] : []),
+    ...shoot(g, r, () => { free(); if (q) thin(g, q, 6 + R(g) * 8); })
+  ]; },
   people: (g, r) => [
     { label: 'Let them pass', act: () => 'Everyone keeps to their own side of the road.' },
     { label: 'Share some food', cost: '2 food', off: (r.bag.food || 0) < 2, act: () => { r.bag.food -= 2; const n = take(r, 'medicine', 2) || take(r, 'fuel', 2); return n ? 'They look surprised. Then they give something back.' : 'They look surprised. They say thank you. It’s been a while.'; } },
@@ -95,3 +126,9 @@ function broke(g) {
   g.boards = Math.max(0, g.boards - 5); const t = hurt(g, null, 'when they got in'), k = pick(g, GOODS.filter(k => g.stock[k] >= 2)), n = k ? Math.ceil(g.stock[k] * .2) : 0; if (n) spend(g, k, n);
   return `They got in. ${t}${n ? ` ${n} ${LABEL[k].toLowerCase()} trampled or gone.` : ''}`;
 }
+const loose = (g, r, c) => [                                          // a crowd too far from home to be on the map
+    { label: 'Wait it out', cost: `About ${c.wait} minutes`, risk: sneak(g, r, .1), act: o => { skip(r, c.wait); return o ? hurt(g, r, 'waiting for a crowd to pass') : 'They drifted off, in the end.'; } },
+    { label: 'Slip past', risk: sneak(g, r, .28), act: o => o ? hurt(g, r, 'slipping past a crowd') : 'Past them. Not one head turned.' },
+    { label: 'Run for it', risk: sneak(g, r, .42), cost: 'Loud', act: o => { heat(g, ...near(r), .2); r.d += 150; return o ? hurt(g, r, 'running from a crowd') : 'They ran, and it worked. It won’t always.'; } },
+    turnBack(g, r)
+];
