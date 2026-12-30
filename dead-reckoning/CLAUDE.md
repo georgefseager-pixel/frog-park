@@ -24,6 +24,7 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 - `web/art/`: pictures, printed from `tools/art/` with `node tools/art/print.js [names]` (about 2 seconds). Edit the drawing, not the picture.
 - `tools/`: builds the map from OpenStreetMap and Overture. See `tools/README.md`. Not needed for ordinary game work.
 - `tests/house.js`: time passing in the house, moving people, fitting out a room, no pictures redrawn, nobody repeating themselves.
+- `tests/press.js [webkit]`: holds down every button on every screen and checks no picture disappears.
 - `tests/play.js`: map, search, choosing a base, turning the map. `tests/game.js`: a whole game, from first run to losing. `tests/hold.js`: barricades, the ring, taking buildings, sieges, sound, and a save from the last version. `tests/raid.js`: deaths, losing a whole team, and finding someone alive, inside a building. `tests/pinch.js`: zooming with two fingers on every part of the screen. `tests/steps.js` taps where a finger could really land, and fails if something's in the way. `tests/offline.js`: opening with no signal. All use a phone-sized screen; give any of them a web address to test the live one.
 - `tests/balance.mjs [place] [games] [person|slow|idle|careful|greedy] [open]`: plays many games without a screen and says how long people last. `open` never builds a barricade: people should last longer with them than without. `auto` leaves people to search on their own. Run it after changing any number in the rules. `tests/raider.mjs [place] [raids]` plays only the insides of buildings.
 
@@ -36,7 +37,10 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 - Streets and junctions are numbered as they load, so those numbers must never be saved. Save positions in metres.
 - Nothing walks and no ring can be planned until the streets round the base have loaded (`DR.game.ground`).
 - Runs are played by hand when `g.hands` is set, which the screen always does. Without it, people search on their own as they used to; only the balance test uses that.
-- George plays on an iPhone in Safari, about 390 by 663 with the browser's bars showing. Playwright here is Chromium only, so iPhone quirks have to be reasoned about.
+- George plays on an iPhone in Safari, about 390 by 663 with the browser's bars showing.
+- Playwright here is only Chromium, but WebKit (Safari's engine) can be had with `apt-get install webkit2gtk-driver libwebkit2gtk-4.1-0 xvfb`, and `tests/webkit.js` drives it. It isn't an iPhone, but it's much closer. `node tests/press.js webkit` holds down every button in it.
+- Pictures on an iPhone vanish easily. When something with a picture in it is pressed or chosen, change its colour or its border: never scale it, move it or filter it. No negative `z-index` and no `filter` anywhere. `tests/press.js` checks.
+- In a building, everything keeps its place until it's taken (`settle()` and `shelf()` in `inside.js`), and the panel underneath keeps its height. George found it annoying when things shuffled up.
 - `web/js/pinch.js` keeps two fingers zooming the game and never the page. Give every new scrolling panel nothing special: the `* { touch-action }` rule covers it. Don't use `touch-action: manipulation` or `auto` on containers.
 - Class names are shared across the whole page. `.full` once turned the bags into a blank screen, so check `style.css` before naming a new one.
 - The clock runs while the house is open, and it redraws about three times a second through `patch()`. Give every part of it a `data-key`, or parts get shuffled and the pictures flicker black on a phone. `data-still` marks a part `patch()` must leave alone.
