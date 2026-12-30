@@ -1,3 +1,4 @@
+import { pinch, zoomer } from './pinch.js';
 import { makeMap } from './map.js';
 import { load, save } from './save.js';
 import { read, NEAR } from './building.js';
@@ -147,6 +148,10 @@ map.on('moveend', () => { const c = map.getCenter(); save({ view: { at: [+c.lng.
 
 sound.on = !state.mute; addEventListener('pointerdown', () => sound.start(), true); addEventListener('keydown', () => sound.start(), true); document.addEventListener('visibilitychange', () => document.hidden ? sound.rest() : sound.start());
 game = makeGame({ M, $, esc, open, close, fly, hint, state, save, visit });
+pinch((under, m) => {
+  if (game.inside.on) return game.inside.zoom(m); if (!$('#note').hidden || !$('#intro').hidden || !$('#find').hidden) return null;
+  const map = $('#map .maplibregl-canvas-container'); return under.every(n => map.contains(n)) || under.every(n => n.closest('.sheet')) ? null : zoomer(M.map, m);       // the map feels its own fingers
+});
 $('#intro').hidden = state.met || !!state.base || game.on;
 map.once('load', () => { if (!game.on && state.base) { M.base(state.base.id); visit(state.base.id); } hint(); });
 window.DR = { M, state, game, go: visit }; $('#fail').hidden = true;
