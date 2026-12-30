@@ -18,11 +18,24 @@ This was the biggest unknown, so I tested it. **It works, it's free, and it need
 
 ![Real London data at phone size](docs/map-test.png)
 
-*London Bridge, drawn from the real data at phone size. Red: medicine (the large block is Guy's Hospital). Dark green: food. Pale green: pubs, cafés and restaurants. Orange: tools and materials. Teal: gear and electronics. Brown: libraries and colleges.*
+*London Bridge, drawn from the real data at phone size. Red: medicine (the largest block is part of Guy's Hospital). Dark green: food, including Borough Market. Pale green: pubs, cafés and restaurants. Orange: tools and materials. Teal: gear and electronics. Brown: libraries and colleges.*
 
 ### Where it comes from
 
-**Overture Maps**, a free, regularly updated world map dataset. Its building shapes come mostly from OpenStreetMap, with gaps filled by Microsoft. Its business listings come from Meta, Foursquare, Microsoft and others. I downloaded the December 2026 release and cut it to the Greater London boundary.
+Two free sources, each used for what it does best:
+
+- **OpenStreetMap, for what each place is.** Volunteers tag shops, chemists, pubs, police stations and so on by hand. I used the ready-made London extract from BBBike.
+- **Overture Maps, for building shapes, roads, parks and water.** Its shapes are mostly OpenStreetMap's own, with gaps filled by Microsoft.
+
+Overture also has its own business listings. I compared the two, and OpenStreetMap was clearly better:
+
+| | OpenStreetMap | Overture listings |
+|---|---|---|
+| Food shops sitting exactly on a building | 95% | 63% |
+| Hardware and DIY shops listed | 995 | 6,498, but only 10% match a shop on OpenStreetMap |
+| Boots branches found | 238 | 291, including its opticians |
+
+So OpenStreetMap decides what a building is, and Overture only fills in missing branches of chains we recognise.
 
 ### What I measured
 
@@ -37,23 +50,19 @@ The game tries these in order and stops at the first that fits:
 
 | Step | Source | Share of buildings |
 |---|---|---|
-| 1 | A shop or service we recognise | 4% |
-| 2 | The building's own type (house, school, church…) | 47% |
-| 3 | The zone it stands in (residential, industrial…) | 47% |
+| 1 | A shop or service we recognise | 2% |
+| 2 | The building's own type (house, school, church…) | 48% |
+| 3 | The zone it stands in (residential, industrial…) | 48% |
 | 4 | Nothing known: a guess from its size | 2% |
 
-Step 1 is only 4% of buildings, but it is about 54,000 places to raid.
+Step 1 is only 2% of buildings, but that is about 33,000 places to raid.
 
 ### What needs cleaning up
 
-- **Chains need their own list.** London has 311 "Boots" listings, but 134 are filed under "beauty supply" instead of pharmacy. A short list of known brands fixes this.
-- **Some listings land on the wrong building.** Southwark Cathedral came out as a food shop because of Borough Market's stalls. Landmarks and churches will ignore nearby shop listings.
-- **There's a lot of junk.** Many listings are firms registered to somebody's home. We keep only useful types of place and drop the rest, which also keeps private individuals' names out of a public game.
+- **Big sites need filling in.** Guy's Hospital is recorded as one place, so only one of its buildings came out red. We'll use the site's boundary to mark the rest.
+- **Chains need their own list** when borrowing from Overture. It files 134 of its Boots listings under "beauty supply" instead of pharmacy.
+- **Private names stay out.** Many of Overture's listings look like firms registered to a home address. We take only known chains from it, which keeps private individuals out of a public game.
 - **Heights are patchy.** Only 39% of buildings have one. The rest are estimated from type and size.
-
-### Still to check
-
-OpenStreetMap has its own shop records, tagged by hand, which may be cleaner than these listings. Overture leaves them out. I couldn't reach a source for them while writing this, so comparing the two is the first job in Phase 0. The game works either way.
 
 ### What I ruled out
 
@@ -85,15 +94,15 @@ Search or scroll to any building and tap it. You see four ratings, all worked ou
 - **Exposure:** how many sides and streets it can be attacked from.
 - **Supplies:** what's within walking distance.
 
-These vary a lot without any design work. Listings within 500 m, before clean-up:
+These vary a lot without any design work. Counts within 500 m, from OpenStreetMap before any clean-up:
 
 | Start | Buildings | Food | Medicine |
 |---|---|---|---|
-| Soho | 1,669 | 105 | 47 |
-| Brixton | 1,444 | 51 | 19 |
-| Tower of London | 347 | 14 | 12 |
-| Biggin Hill | 1,007 | 6 | 6 |
-| Kew Gardens | 126 | 1 | 0 |
+| Soho | 1,646 | 66 | 17 |
+| Brixton | 1,423 | 67 | 3 |
+| Tower of London | 315 | 10 | 4 |
+| Biggin Hill | 923 | 4 | 2 |
+| Kew Gardens | 117 | 0 | 0 |
 
 ### Supplies
 
@@ -190,7 +199,7 @@ Each phase ends with something published that you can play on your phone. We don
 
 *All of London on your phone, with a use for every building.*
 
-- Compare the two sources of shop data, then build the cleaned-up map.
+- Build the cleaned-up map from the two sources.
 - Pan, zoom and search. Tap a building for its name, use and four ratings.
 - "Make this my base" plants a flag and is remembered.
 - First pass at the paper-map look.
@@ -287,4 +296,4 @@ I'll go with my suggestion on any you don't mind about.
 
 ---
 
-*Sources: [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits), [Google Maps Platform terms](https://cloud.google.com/maps-platform/terms), [Overture places guide](https://docs.overturemaps.org/guides/places/). Map figures were measured from Overture release 2026-12-16.0. Map data © OpenStreetMap contributors, Overture Maps Foundation, Microsoft, Meta, Foursquare.*
+*Sources: [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits), [Google Maps Platform terms](https://cloud.google.com/maps-platform/terms), [Overture places guide](https://docs.overturemaps.org/guides/places/). Map figures were measured from Overture release 2026-12-16.0 and the [BBBike](https://download.bbbike.org/osm/bbbike/London/) OpenStreetMap extract, both downloaded on 30 December 2026. Map data © OpenStreetMap contributors, Overture Maps Foundation, Microsoft, Meta, Foursquare.*
