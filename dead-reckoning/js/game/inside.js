@@ -4,7 +4,6 @@ import { inside as contents, party, member, siteDanger } from './sim.js';
 import { SKILL } from './people.js';
 import { GOODS, KIT, LABEL } from './stock.js';
 import { SCRAPS } from './scraps.js';
-import { box, layout } from '../plan.js';
 import { outline } from '../tiles.js';
 import { sound } from '../sound.js';
 import { thing } from '../kinds.js';
@@ -39,8 +38,8 @@ export function makeInside({ $, esc, keep, done, errand }) {
     cam = null; look(true);
   }
   // The view follows them in
-  function look(now) {
-    let b = [-4, -4, 104, z.H + 4]; if (z.at >= 0 && z.rooms.length > 3) { const r = [z.at, ...D.beside(z, z.at).map(q => q.to)].map(i => z.rooms[i].box); b = [Math.min(...r.map(q => q[0])) - 7, Math.min(...r.map(q => q[1])) - 7, Math.max(...r.map(q => q[2])) + 7, Math.max(...r.map(q => q[3])) + 7]; for (const e of z.exits) if (e.room === z.at) { b[0] = Math.min(b[0], e.at[0] + e.out[0] * 14 - 3); b[1] = Math.min(b[1], e.at[1] + e.out[1] * 14 - 3); b[2] = Math.max(b[2], e.at[0] + e.out[0] * 14 + 3); b[3] = Math.max(b[3], e.at[1] + e.out[1] * 14 + 3); } } else b = [-9, -12, 109, z.H + 18];
+  function look(now, whole) {
+    let b = [-4, -4, 104, z.H + 4]; if (z.at >= 0 && z.rooms.length > 3 && !whole) { const r = [z.at, ...D.beside(z, z.at).map(q => q.to)].map(i => z.rooms[i].box); b = [Math.min(...r.map(q => q[0])) - 7, Math.min(...r.map(q => q[1])) - 7, Math.max(...r.map(q => q[2])) + 7, Math.max(...r.map(q => q[3])) + 7]; for (const e of z.exits) if (e.room === z.at) { b[0] = Math.min(b[0], e.at[0] + e.out[0] * 14 - 3); b[1] = Math.min(b[1], e.at[1] + e.out[1] * 14 - 3); b[2] = Math.max(b[2], e.at[0] + e.out[0] * 14 + 3); b[3] = Math.max(b[3], e.at[1] + e.out[1] * 14 + 3); } } else b = [-9, -12, 109, z.H + 18];
     const to = [b[0], b[1], b[2] - b[0], b[3] - b[1]], svg = $('#floor svg'), from = cam || to, t0 = performance.now(), me = ++going; cam = to; if (now || still.matches) return svg.setAttribute('viewBox', to.map(num).join(' '));
     const f = t => { if (me !== going) return; const k = Math.min(1, (t - t0) / 420), e = 1 - Math.pow(1 - k, 3); svg.setAttribute('viewBox', from.map((v, i) => num(v + (to[i] - v) * e)).join(' ')); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f);
   }
@@ -70,7 +69,7 @@ export function makeInside({ $, esc, keep, done, errand }) {
   }
   const mid = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], figure = (n, how) => { const s = mob(n, true), [, W, H] = s.match(/width="(\d+)" height="(\d+)"/), k = .46; return `<g class="${how}"><g class="sway">${s.replace(/width="\d+" height="\d+"/, `x="${num(-W * k / 2)}" y="${num(-H * k + 4)}" width="${num(W * k)}" height="${num(H * k)}"`)}</g>${how === 'calm' ? `<text class="zz" x="${num(W * k * .3)}" y="${num(-H * k + 6)}">z</text>` : ''}</g>`; };
   const art = t => t.k ? thing(t.k).replace('class="thing"', 'width="32" height="32"') : (t.find ? pic(GEAR[t.find]) : pic(MISC[t.box ? 'box' : t.dog ? 'dog' : 'scrap'])).replace('class="thing"', 'width="32" height="32"'), label = t => t.k ? `${t.n} ${LABEL[t.k]}` : t.find ? KIT[t.find] : t.box || (t.who ? t.who.name : t.dog ? 'A dog' : 'A piece of paper');
-  function bar() { const n = Math.min(D.LOUD, z.noise); $('#noise').innerHTML = `<span>Noise</span><i class="ns${n >= D.LOUD - 1.5 ? ' hot' : n >= D.LOUD / 2 ? ' warm' : ''}">${Array.from({ length: 6 }, (_, i) => `<b class="${n >= (i + 1) * D.LOUD / 6 - .5 ? 'on' : ''}" style="height:${30 + i * 14}%"></b>`).join('')}</i>`; $('#in-room').textContent = z.at >= 0 ? z.rooms[z.at].name : quick || 'Outside'; }
+  function bar() { const n = Math.min(D.LOUD, z.noise); $('#noise').innerHTML = `<span>Noise</span><i class="ns${n >= D.LOUD - 1.5 ? ' hot' : n >= D.LOUD / 2 ? ' warm' : ''}">${Array.from({ length: 6 }, (_, i) => `<b class="${n >= (i + 1) * D.LOUD / 6 - .5 ? 'on' : ''}" style="height:${30 + i * 14}%"></b>`).join('')}</i>`; const can = D.wanted(g), k = z.rooms.length - D.todo(z), T = $('#todo'); T.hidden = !can; if (can) { T.setAttribute('aria-label', `${k} of ${z.rooms.length} rooms clear`); patch(T, `<span>Rooms clear</span><i>${z.rooms.map((q, i) => `<b class="${!q.seen ? '' : z.dead.some(a => a.room === i) ? 'no' : 'yes'}"></b>`).join('')}</i>`); } $('#in-room').textContent = z.at >= 0 ? z.rooms[z.at].name : quick || 'Outside'; }
 
   /* What they're saying, what they're carrying and what they can do */
   let drawn = {};
@@ -86,9 +85,11 @@ export function makeInside({ $, esc, keep, done, errand }) {
   function actions() {
     const r = D.run(g), out = []; if (z.at < 0) { z.exits.forEach((e, i) => out.push([e.locked ? i ? 'Force the back door' : 'Force the front door' : i ? 'Round the back' : 'Front door', 'in' + i, `<small>${e.locked ? 'Locked. Loud' : i ? 'Slower, quieter' : 'Quick'}</small>`, i > 0])); out.push(['Go home', 'away', '', true]); return out; }
     const q = D.here(z), n = q.reduce((s, a) => s + a.n, 0), e = z.exits.findIndex(x => x.room === z.at), chased = z.dead.some(a => a.up) || z.coming.length; if (n) { out.push([n > 1 ? 'Fight them' : 'Put it down', 'hit', risky(D.odds(g, 'strike'))]); if (r.ammo >= 2) out.push([`Shoot`, 'gun', risky(D.odds(g, 'shoot')) + '<small>Very loud</small>', true]); }
-    if (!chased && spoils().length) out.push(['Take it all', 'all', '', n > 0]); else if (!chased && !n && row.at === z.run + ':' + z.at && row.cells.length) out.push([D.room(g) > 0 ? 'All taken' : 'Bags full', '', '', true]);              // left where it was, so the way out doesn't slide in under a finger
+    const ours = !n && !chased && D.wanted(g) && D.safe(z); if (ours) out.push(['Make it ours', 'mine', '<small>Bar the doors. Every room’s clear</small>']);
+    if (n === 0 && z.coming.length && z.exits[0].room === z.at) out.push(['Meet them at the door', 'brace', '<small>Better odds than being found</small>']);
+    if (!chased && spoils().length) out.push(['Take it all', 'all', '', n > 0 || ours]); else if (!chased && !n && !ours && row.at === z.run + ':' + z.at && row.cells.length) out.push([D.room(g) > 0 ? 'All taken' : 'Bags full', '', '', true]);              // left where it was, so the way out doesn't slide in under a finger
     for (const b of D.beside(z, z.at)) if (!n && b.l.hold <= 0 && z.dead.some(a => a.up && a.room === b.to)) { out.push([`Block the door`, 'wedge' + b.k, '', false]); break; }
-    if (e >= 0) out.push([z.claim && !D.cleared(z) ? 'Give up on it' : 'Get out', 'out' + e, risky(D.odds(g, 'go')), n > 0 || !chased && (!D.cleared(z) && D.room(g) > 0 || spoils().length > 0)]); else out.push(['Head for the way out', 'back', risky(D.odds(g, 'go')), true]);
+    if (e >= 0) out.push([z.claim && !D.cleared(z) ? 'Leave it for now' : 'Get out', 'out' + e, risky(D.odds(g, 'go')), ours || n > 0 || !chased && (!D.cleared(z) && D.room(g) > 0 || spoils().length > 0)]); else out.push(['Head for the way out', 'back', risky(D.odds(g, 'go')), true]);
     if (z.coming.length || chased && (n || e < 0) && z.dead.some(a => a.up && a.n > 2)) out.push(['Out of the window', 'window', risky(D.odds(g, 'window')), true]); return out.slice(0, 4);
   }
   const speak = (key, v, id) => { const w = who(); if (!w.length) return; const p = id ? w.find(q => q.id === id) || w[0] : w[Math.floor(Math.random() * w.length)], text = line(key, v); if (text) talk = { who: p.id, text }; };
@@ -121,6 +122,7 @@ export function makeInside({ $, esc, keep, done, errand }) {
       else if (e.e === 'street') { sound.play('warn', { near: .4 }); show(); tell('street'); await wait(260); } else if (e.e === 'in') { sound.play('glass', { near: .7 }); shake(); show(); await wait(200); }
       else if (e.e === 'full') { sound.play('thud', { near: .3 }); $('#bag').animate?.([{ translate: '0' }, { translate: '-5px' }, { translate: '5px' }, { translate: '0' }], 200); tell('full'); }
       else if (e.e === 'joined') { sound.play('good', { near: .5 }); const p = member(g, e.who); talk = { who: p.id, text: line('thanks') }; said = true; show(); } else if (e.e === 'window') { sound.play('glass', { near: .7 }); await wait(160); }
+      else if (e.e === 'mine') { await claimed(e.who.map(id => member(g, id))); said = true; }
       else if (e.e === 'scrap') { g.scraps ||= []; const left = SCRAPS.map((_, i) => i).filter(i => !g.scraps.includes(i)), i = left[Math.floor(Math.random() * left.length)] ?? 0; g.scraps.push(i); g.log.push({ t: Math.floor(g.t), text: SCRAPS[i], kind: 'scrap', at: z.title }); show(); question(null, 'You find', SCRAPS[i], [['Leave it there', () => { ask = null; panel(); }]]); }
       else if (e.e === 'meet') { const t = z.rooms[z.at].items.find(a => a.id === e.item), p = t.who; show(); sound.play('good', { near: .35 }); const kin = z.errand && g.errand; await wait(200); question(p, p.name, kin ? errand.alive(g) : line('found', { name: p.name, job: `${/^[AEIOU]/.test(p.job) ? 'an' : 'a'} ${/^[A-Z]{2}/.test(p.job) ? p.job : p.job.toLowerCase()}` }), [[`Bring ${esc(p.name)} home`, () => { if (kin) errand.done(g, 'alive'); act(() => D.join(g, e.item, true)); }, `<small>${SKILL[p.skill]}. One more to feed</small>`], ...(kin ? [] : [['Leave them here', () => act(() => D.join(g, e.item, false))]])]); }
       else if (e.e === 'dog') { show(); question(null, 'A dog', line('dog'), [['Bring it', () => act(() => D.join(g, e.item, true)), '<small>Eats a little. Hears a lot</small>'], ['Leave it', () => act(() => D.join(g, e.item, false))]]); }
@@ -129,8 +131,19 @@ export function makeInside({ $, esc, keep, done, errand }) {
       else if (e.e === 'lost') { await wait(500); }
     }
     keep(); if (!g) return; if (z.over || !g.raid) return shut(); busy = false; el.classList.remove('busy');
+    if (z.at >= 0 && !z.told && !ask && D.wanted(g) && D.safe(z)) { z.told = said = true; speak('all'); sound.play('good', { near: .4 }); }
     if (!said && !ask && Math.random() < .25 && D.beside(z, z.at).some(b => D.heard(z, b.to))) speak('hear'); show();
     if (ask || trouble(ev)) want = []; else if (want.length) { const id = want.shift(); setTimeout(() => pick(id), 0); } return ev;
+  }
+  // Yours. Down to the front, bars across the doors, the lights on room by room, and your name on it
+  async function claimed(crew) {
+    const from = z.at, front_ = z.exits[0].room, prev = { [from]: -1 }, todo = [from]; while (todo.length) { const i = todo.shift(); for (const { to } of D.beside(z, i)) if (prev[to] === undefined) { prev[to] = i; todo.push(to); } } const way = []; for (let i = front_; i !== from && prev[i] !== undefined; i = prev[i]) way.unshift(i);
+    const C = $('#crew'), stand = i => { z.at = i; const c = spots[i].crew; C.style.translate = `${num(c[0])}px ${num(c[1])}px`; $('#glow').style.translate = C.style.translate; }, on = () => g && !el.hidden, say_ = key => { const p = crew[Math.floor(Math.random() * crew.length)]; patch($('#say'), `${face(p)}<div class="bub"><b>${esc(p.name)}</b><p>${esc(line(key))}</p></div>`); };
+    el.classList.add('taking'); $('#do').innerHTML = $('#here').innerHTML = $('#names').innerHTML = $('#things').innerHTML = $('#todo').innerHTML = ''; look(false, true); for (const i of way) { sound.play('step', { near: .5 }); stand(i); await wait(230); } if (!on()) return;
+    for (const n of $('#floor').querySelectorAll('.way')) { for (let i = 0; i < 2; i++) { const b = document.createElementNS('http://www.w3.org/2000/svg', 'path'); b.setAttribute('class', 'plank'); b.setAttribute('d', i ? 'M-2.500 5.500L2.500-5.500' : 'M-2.500-5.500L2.500 5.500'); n.querySelector('g').append(b); sound.play('hammer', { near: .8 }); shake(); await wait(260); if (!on()) return; } }
+    const far = { [front_]: 0 }, q = [front_]; while (q.length) { const i = q.shift(); for (const { to } of D.beside(z, i)) if (far[to] === undefined) { far[to] = far[i] + 1; q.push(to); } } const rms = [...$('#floor').querySelectorAll('.rm')], order = z.rooms.map((_, i) => i).sort((a, b) => (far[a] ?? 9) - (far[b] ?? 9)); say_('mine');
+    for (const i of order) { rms[i].classList.add('seen', 'own'); sound.play('step', { near: .35 }); await wait(150); if (!on()) return; }
+    const s = document.createElement('div'); s.className = 'stamp'; s.textContent = 'Ours'; $('#floor').append(s); sound.play('thud', { near: .9 }); sound.play('good', { near: .7, late: .12 }); shake(); await wait(still.matches ? 900 : 1500); el.classList.remove('taking');
   }
   const trouble = ev => ev.some(e => ['wake', 'arrive', 'grab', 'hurt', 'died', 'street', 'in', 'burst', 'lost'].includes(e.e));
   // Picking something up. With no room for it, they ask what to leave
@@ -153,7 +166,7 @@ export function makeInside({ $, esc, keep, done, errand }) {
     if (!g) return; const c = s => e.target.closest(s); let n; chain++;
     if (busy) { if ((n = c('[data-it]')) && !want.includes(+n.dataset.it) && want.length < 6) { want.push(+n.dataset.it); n.classList.add('picked'); } return; }
     if (ask) { if (performance.now() - ask.shown < 320) return; if (n = c('[data-ask]')) return ask.acts[+n.dataset.ask][1](); if (ask.acts.length === 1) return ask.acts[0][1](); return still.matches || $('#ask .acts2').animate([{ scale: 1 }, { scale: 1.05 }, { scale: 1 }], 220); }
-    if (n = c('[data-act]')) { const k = n.dataset.act; if (k === 'away') return away(); if (k.startsWith('in')) return act(() => D.enter(g, +k.slice(2))); if (k === 'hit') return act(() => D.strike(g)); if (k === 'gun') return act(() => D.strike(g, true)); if (k.startsWith('wedge')) return act(() => D.wedge(g, +k.slice(5))); if (k === 'all') return all(); if (k === 'back') return out_(); return act(() => D.leave(g, k === 'window' ? k : +k.slice(3))); }
+    if (n = c('[data-act]')) { const k = n.dataset.act; if (k === 'away') return away(); if (k.startsWith('in')) return act(() => D.enter(g, +k.slice(2))); if (k === 'hit') return act(() => D.strike(g)); if (k === 'gun') return act(() => D.strike(g, true)); if (k.startsWith('wedge')) return act(() => D.wedge(g, +k.slice(5))); if (k === 'all') return all(); if (k === 'mine') return act(() => D.secure(g)); if (k === 'brace') return act(() => D.brace(g)); if (k === 'back') return out_(); return act(() => D.leave(g, k === 'window' ? k : +k.slice(3))); }
     if (n = c('.dd')) return z.dead.some(q => q.id === +n.dataset.id && q.room === z.at) && act(() => D.strike(g)); if (n = c('[data-it]')) return pick(+n.dataset.it);
     if (n = c('.way.can')) { const i = +n.dataset.way; return act(() => z.at < 0 ? D.enter(g, i) : D.leave(g, i)); } if (n = c('[data-go]')) { const i = +n.dataset.go; if (z.at >= 0 && i !== z.at && (near(i) || z.rooms[i].seen)) return walk(i); if (z.at < 0 && z.exits[0].room === i) return act(() => D.enter(g, 0)); }
   });
@@ -168,8 +181,8 @@ export function makeInside({ $, esc, keep, done, errand }) {
   return {
     zoom, async open(game, r) {
       g = game; el.hidden = false; el.classList.add('in'); setTimeout(() => el.classList.remove('in'), 600); const s = r.stops[r.leg]; quick = ''; talk = ask = null; want = []; chain++; $('#ask').hidden = true; $('#here').innerHTML = ''; $('#in-title').textContent = s.title; $('#floor').innerHTML = $('#say').innerHTML = $('#bag').innerHTML = $('#do').innerHTML = $('#noise').innerHTML = ''; $('#in-room').textContent = '';
-      if (!g.raid || g.raid.run !== r.id) { let ring = null; try { ring = await outline(s.id); } catch { /* a plain box, then */ } const p = r.path.pts.at(-1); if (g !== game) return; D.start(g, r, layout(ring?.length > 3 ? ring : box(s), s.area * s.floors, [p[0], p[1]], (s.id ^ g.seed) >>> 0)); keep(); }
-      z = g.raid; build(); sound.play('door', { near: .25 }); if (z.at < 0) speak(z.exits.length > 1 ? 'door' : 'one'); show(); if (z.at >= 0) { const t = z.rooms[z.at].items.find(a => a.who || a.dog); if (t) act(() => [{ e: t.who ? 'meet' : 'dog', item: t.id }]); else if (D.here(z).some(q => q.kin)) act(() => [{ e: 'kin' }]); }
+      if (!g.raid || g.raid.run !== r.id) { let ring = null; try { ring = await outline(s.id); } catch { /* a plain box, then */ } if (g !== game) return; D.start(g, r, D.plan(g, r, ring)); keep(); }
+      z = g.raid; build(); sound.play('door', { near: .25 }); if (z.at < 0) speak(z.back || (z.exits.length > 1 ? 'door' : 'one')); show(); if (z.at >= 0) { const t = z.rooms[z.at].items.find(a => a.who || a.dog); if (t) act(() => [{ e: t.who ? 'meet' : 'dog', item: t.id }]); else if (D.here(z).some(q => q.kin)) act(() => [{ e: 'kin' }]); }
     },
     get on() { return !!g; }, get z() { return z; }, show: () => show(), get busy() { return busy || !g; }, crew: who
   };

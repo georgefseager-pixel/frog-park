@@ -16,6 +16,6 @@ export function patch(el, html) { const t = document.createElement('template'); 
 
 // A picture filling whatever it's put in. Drawn along with everything round it, never a moment later
 export const pic = name => `<img class="art" src="art/${name}.webp" alt="" decoding="sync" draggable="false">`;
-const ART = 'door crowd home aisle ajar atbeds atdoor atkitchen atwall atwatch block breach cafe card caught chased chemist church closed corner dog dusk end fall farm flats fuel gear hospital hotel hurt industry landmark locked lost office paper people police pub school shed shop shout shutin siege siegeday stairs station super swap tools van atroad spare pantry bunks sickbay workshop butts post armoury'.split(' '), have = [];
+const ART = 'door crowd home aisle ajar ours atbeds atdoor atkitchen atwall atwatch block breach cafe card caught chased chemist church closed corner dog dusk end fall farm flats fuel gear hospital hotel hurt industry landmark locked lost office paper people police pub school shed shop shout shutin siege siegeday stairs station super swap tools van atroad spare pantry bunks sickbay workshop butts post armoury'.split(' '), have = [];
 // Fetches them all quietly beforehand, so none turns up late
 export async function warm() { if (have.length) return; for (const n of ART) { const i = new Image(); have.push(i); i.src = `art/${n}.webp`; await i.decode().catch(() => {}); } }
