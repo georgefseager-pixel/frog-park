@@ -22,7 +22,8 @@ export const pow = (u, id) => {
 };
 // how far round them a power goes off
 export const wide = p => T[p.radius] + (p.wide || 0);
-export const moveOf = u => Math.max(2, def(u).move + mod(u, 'move'));
+export const moveOf = u => Math.max(2, def(u).move + mod(u, 'move') - (u.load ? T.load : 0));   // load: who they've got in their arms
+const lying = u => u.state === 'down' && !u.arms;   // arms: who's carrying them. Then they're not on the ground, and nothing can get at them
 export const ammoOf = u => gun(u).ammo + mod(u, 'ammo');
 export const def = u => (u.side === 'squad' ? SQUAD : MOTHS)[u.kind];
 export const gun = u => WEAPONS[def(u).weapon];
@@ -65,7 +66,10 @@ export class Fight {
   inZone(u) { return u.z >= T.zone; }
   canLeave() { return !this.s.over && this.s.side === 'squad' && this.team.length > 0 && this.team.every(u => this.inZone(u)); }
   // Give up and drive away. Anybody down outside the van's end of the street gets left there.
-  leave() { if (!this.canLeave()) return []; for (const u of this.squad) if (u.state === 'down') { if (this.inZone(u)) u.steady = true; else { u.state = 'dead'; u.left = true; } } this.s.over = 'fail'; this.ev.push({ t: 'over', win: false, how: 'fail' }); return this.done(); }
+  leave() { if (!this.canLeave()) return []; const won = this.homeward && !this.s.failed; for (const u of this.squad) if (u.state === 'down') { if (this.inZone(u)) u.steady = true; else { u.state = 'dead'; u.left = true; } } if (won) { this.finish('win'); return this.done(); } this.s.over = 'fail'; this.ev.push({ t: 'over', win: false, how: 'fail' }); return this.done(); }
+  // the job's done or it's gone wrong, and either way all that's left is the van
+  get homeward() { const k = this.kind; return this.s.failed || (k === 'rescue' ? this.s.stats.saved >= this.job.need : k === 'join' && !this.caller.alone && this.caller.state !== 'dead'); }
+  get strays() { return this.level.lesson || this.level.aim ? [] : this.squad.filter(u => u.state === 'down' && !u.alone && !this.inZone(u)); }   // still breathing, and not at the van. Nobody drives off without them unless they're told to
   fail(key) { if (this.s.failed || this.s.over) return; this.s.failed = true; this.ev.push({ t: 'fail' }); this.say(null, key); }
 
   // ---- small things ----
@@ -76,7 +80,7 @@ export class Fight {
   add(u) { u.id = this.s.next++; u.state = 'ok'; if (u.side === 'moth') { const d = MOTHS[u.kind]; u.hp = u.max = d.hp; u.armour = d.armour || 0; u.ap = 0; if (d.lurks) u.hid = true; if (d.shell) u.way = 0; } this.s.units.push(u); return u; }
   pod(who, at, n, guard) { const free = at.map(a => [...a]); who.forEach((k, j) => { const near = free[j % free.length]; const spot = this.free(near[0], near[1]); this.add({ side: 'moth', kind: k, x: spot[0], z: spot[1], pod: n, guard: !!guard, awake: false }); }); }
   unit(id) { return this.s.units.find(u => u.id === id); }
-  at(x, z) { return this.s.units.find(u => u.x === x && u.z === z && (u.state === 'ok' || u.state === 'down')); }
+  at(x, z) { return this.s.units.find(u => u.x === x && u.z === z && (u.state === 'ok' || lying(u))); }
   get squad() { return this.s.units.filter(u => u.side === 'squad'); }
   get up() { return this.s.units.filter(u => u.side === 'squad' && u.state === 'ok'); }
   get team() { return this.up.filter(u => !u.alone); }   // everybody you can give an order to
@@ -84,12 +88,14 @@ export class Fight {
   get caller() { return this.unit(this.s.call); }   // whoever put the flare up, if that's the job
   get moths() { return this.s.units.filter(u => u.side === 'moth' && u.state === 'ok'); }
   get civs() { return this.s.units.filter(u => u.side === 'civ' && u.state === 'ok'); }
-  taken(except) { return new Set(this.s.units.filter(u => u !== except && (u.state === 'ok' || u.state === 'down')).map(u => this.field.i(u.x, u.z)).concat(except?.side === 'moth' && this.hold || [])); }
+  taken(except) { return new Set(this.s.units.filter(u => u !== except && (u.state === 'ok' || lying(u))).map(u => this.field.i(u.x, u.z)).concat(except?.side === 'moth' && this.hold || [])); }
   free(x, z, who = {}) {   // the closest empty tile to a spot
     let best = null, bd = 1e9; for (let cz = 0; cz < this.field.h; cz++) for (let cx = 0; cx < this.field.w; cx++) { const d = Math.hypot(cx - x, cz - z); if (d < bd && this.field.standAt(cx, cz) === 0 && !this.at(cx, cz)) { bd = d; best = [cx, cz]; } } return best;
   }
   say(who, key) { this.ev.push({ t: 'say', who, key }); }
-  done() { const e = this.ev; this.ev = []; return e; }
+  done() {
+    this.tow(); if (!this.s.over && this.homeward) { const l = this.strays.filter(o => !o.arms && !o.told); for (const o of l) o.told = true; if (l.length) { this.ev.push({ t: 'stray', ids: l.map(o => o.id) }); this.say(null, 'stray'); } }   // told once each, straight away: finding out at the van is too late
+    const e = this.ev; this.ev = []; return e; }
   high(u) { return Math.max(0, this.field.standAt(u.x, u.z)); }
 
   // ---- seeing ----
@@ -103,6 +109,7 @@ export class Fight {
   shelled(t, from) { return !!def(t)?.shell && !t.bare && !(t.soft && t.mark) && Math.cos(Math.atan2(from.x - t.x, from.z - t.z) - (t.way || 0)) > -T.shellArc; }
   inView() { return this.moths.filter(m => this.visible(m)); }
   look() {
+    this.tow();
     const vis = Array(this.field.w * this.field.h).fill(0);
     for (const u of this.squad) if (u.state === 'ok') { this.field.look(u.x, u.z, vis, this.sightOf(u)); } else if (u.state === 'down') this.field.look(u.x, u.z, vis, 2);
     if (this.s.lit.length) for (let z = 0; z < this.field.h; z++) for (let x = 0; x < this.field.w; x++) if (this.isLit(x, z)) vis[this.field.i(x, z)] = 1;
@@ -159,7 +166,7 @@ export class Fight {
 
   // ---- hurting ----
   // is somebody of ours curled up right beside them, with nothing solid in between?
-  beside(g) { const r = pow(g, 'curl').reach; return this.s.units.filter(t => t !== g && t.side !== 'moth' && t.kind !== 'box' && (t.state === 'ok' || t.state === 'down') && Math.max(Math.abs(g.x - t.x), Math.abs(g.z - t.z)) <= r && this.field.clear(g.x, g.z, t.x, t.z)); }
+  beside(g) { const r = pow(g, 'curl').reach; return this.s.units.filter(t => t !== g && t.side !== 'moth' && t.kind !== 'box' && (t.state === 'ok' || lying(t)) && Math.max(Math.abs(g.x - t.x), Math.abs(g.z - t.z)) <= r && this.field.clear(g.x, g.z, t.x, t.z)); }
   shielded(t) { return this.up.some(g => g.curl && this.beside(g).includes(t)); }
   // how much of a hit gets through to them
   through(t, dmg, opt = {}) {
@@ -179,10 +186,10 @@ export class Fight {
     t.hp = 0; if (t.side === 'squad' && t.state === 'ok' && mod(t, 'adrenaline') && !t.surged) { t.surged = true; t.hp = 1; this.ev.push({ t: 'status', id: t.id, what: 'adrenaline' }); return; }
     const g = t.side === 'squad' && t.state === 'ok' && this.up.find(o => has(o, 'notyet') && !o.saved && dist(o, t) <= T.near); if (g) { g.saved = true; t.hp = 1; this.ev.push({ t: 'status', id: t.id, by: g.id, what: 'adrenaline' }); return; }
     t.ow = t.brace = t.guard = t.curl = false; t.hid = false; t.venom = t.wind = 0; t.lob = null;
-    if (t.side === 'squad' && t.state === 'ok') { t.state = 'down'; t.fell = true; t.bleed = T.bleedTurns + mod(t, 'bleed'); t.ap = 0; this.ev.push({ t: 'down', id: t.id }); const f = this.team.find(u => u !== t); if (f) this.say(f.id, 'mate_down'); }
+    if (t.side === 'squad' && t.state === 'ok') { t.state = 'down'; t.fell = true; t.bleed = T.bleedTurns + mod(t, 'bleed'); t.ap = 0; this.ev.push({ t: 'down', id: t.id }); this.lower(t); const f = this.team.find(u => u !== t); if (f) this.say(f.id, 'mate_down'); }
     else if (this.stays(t)) return;
     else {
-      t.state = 'dead'; this.ev.push({ t: 'dead', id: t.id, by: by?.id });
+      t.state = 'dead'; this.ev.push({ t: 'dead', id: t.id, by: by?.id }); this.lower(t);
       if (t.side === 'squad') { const f = this.team[0]; if (f) this.say(f.id, 'mate_dead'); }
       if (t.kind === 'genny') this.fail('genny_dead');
       if (t.side === 'civ') { this.s.stats.lost++; this.say(null, 'civ_dead'); }
@@ -287,6 +294,7 @@ export class Fight {
   // ---- what the player can do ----
   can(u, power) {
     if (this.s.over || this.s.side !== 'squad' || u.state !== 'ok' || u.alone) return false;
+    if (power === 'drop') return !!u.load; if (power === 'carry') return u.ap > 0 && !u.load && this.liftable(u).length > 0; if (u.load && !['brace', 'switch'].includes(power)) return false;   // both hands full
     if (power === 'fire') return u.ap > 0 && u.ammo > 0 && !u.shot;
     if (power === 'reload') return u.ap > 0 && u.ammo < ammoOf(u);
     if (power === 'overwatch') return u.ap > 0 && u.ammo > 0;
@@ -296,9 +304,9 @@ export class Fight {
     if (power === 'word' && u.ap > 1) return false; const p = pow(u, power); return !!p && powersOf(u).includes(power) && u.ap >= Math.max(p.cost, p.cost === 0 ? 0 : 1) && (u.ap > 0 || p.cost === 0) && !(u.cd[power] > 0) && !(p.uses && !u.uses[power]);
   }
   boxBy(u) { return this.boxes.find(b => !b.on && Math.max(Math.abs(b.x - u.x), Math.abs(b.z - u.z)) <= 1); }
-  savable(u) { const r = def(u).passive?.id === 'medic' ? 5 : 1.5; return this.squad.filter(o => o.state === 'down' && !o.steady && dist(o, u) <= r + 0.01 && this.sees(u, o)); }
+  savable(u) { const r = def(u).passive?.id === 'medic' ? 5 : 1.5; return this.squad.filter(o => lying(o) && !o.steady && dist(o, u) <= r + 0.01 && this.sees(u, o)); }
   // The squad can step over one of their own who's down, but not stop there. Otherwise somebody down in a gap shuts in whoever is behind them.
-  range(u) { const t = this.taken(u), over = this.squad.filter(o => o !== u && o.state === 'down').map(o => this.field.i(o.x, o.z)); for (const i of over) t.delete(i); const r = this.field.reach(u.x, u.z, moveOf(u) * 2, t); for (const i of over) r.cost.delete(i); return r; }
+  range(u) { const t = this.taken(u), over = this.squad.filter(o => o !== u && lying(o)).map(o => this.field.i(o.x, o.z)); for (const i of over) t.delete(i); const r = this.field.reach(u.x, u.z, moveOf(u) * 2, t); for (const i of over) r.cost.delete(i); return r; }
   leapSpots(u) {
     const r = pow(u, 'leap').range, out = [], t = this.taken(u);
     for (let z = 0; z < this.field.h; z++) for (let x = 0; x < this.field.w; x++) { const d = Math.hypot(x - u.x, z - u.z), i = this.field.i(x, z); if (d > 0 && d <= r && this.field.standAt(x, z) >= 0 && !t.has(i) && this.s.seen[i] && this.level.ground[z][x] !== 'i') out.push([x, z]); }
@@ -319,6 +327,19 @@ export class Fight {
   brace(u) { if (!this.can(u, 'brace')) return []; u.brace = true; this.spend(u, 1, true); this.ev.push({ t: 'status', id: u.id, what: 'brace' }); return this.done(); }
   steady(u, o) { if (!this.savable(u).includes(o)) return []; o.steady = true; this.spend(u, 1); this.ev.push({ t: 'status', id: o.id, by: u.id, what: 'steady' }); return this.done(); }
 
+  // ---- carrying somebody ----
+  liftable(u) { return this.squad.filter(o => o !== u && !o.alone && lying(o) && Math.max(Math.abs(o.x - u.x), Math.abs(o.z - u.z)) <= 1 && this.field.clear(u.x, u.z, o.x, o.z)); }
+  // up into their arms. Whoever's carrying keeps a hand on the wound, so they don't bleed, but there's no hand left for anything else
+  carry(u, o) { if (!this.can(u, 'carry') || !this.liftable(u).includes(o)) return []; u.load = o.id; o.arms = u.id; u.ow = u.guard = u.curl = u.hid = false; this.spend(u, 1); this.ev.push({ t: 'carry', id: o.id, by: u.id }); this.say(u.id, 'carry'); this.after(u); return this.done(); }
+  drop(u) { if (!this.can(u, 'drop')) return []; this.lower(u); this.look(); this.check(); return this.done(); }
+  // down again, as near as there's room, and behind something if there is anything
+  lower(u) {
+    const o = u.load && this.unit(u.load); if (!o) return; const f = this.field, y = f.standAt(u.x, u.z), l = [];
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const x = u.x + dx, z = u.z + dz; if ((dx || dz) && x >= 0 && z >= 0 && x < f.w && z < f.h && f.standAt(x, z) >= 0 && !this.at(x, z) && f.clear(u.x, u.z, x, z)) l.push([x, z, Math.max(...f.covers(x, z)) - Math.abs(f.standAt(x, z) - y) * 3 - (dx && dz ? 0.1 : 0) + (z >= T.zone && u.z >= T.zone ? 5 : 0)]); }
+    const [x, z] = l.sort((a, b) => b[2] - a[2])[0] || this.free(u.x, u.z); u.load = null; o.arms = null; o.x = x; o.z = z; this.ev.push({ t: 'lower', id: o.id, by: u.id, x, z });
+  }
+  tow() { for (const o of this.squad) if (o.arms) { const c = this.unit(o.arms); o.x = c.x; o.z = c.z; } }   // wherever they go, whoever they've got goes too
+
   // Switch on a fuse box: that part of the street is lit for good, and something notices
   switchOn(u) {
     const b = this.boxBy(u); if (!b || !this.can(u, 'switch')) return []; b.on = true; this.spend(u, 1); this.s.lit.push({ x: b.x, z: b.z, r: T.boxLight }); this.look(); const n = this.boxes.filter(o => o.on).length;
@@ -326,7 +347,7 @@ export class Fight {
   }
 
   // who would be caught by something going off at (x, z)
-  blast(x, z, r, all) { return this.s.units.filter(o => o.kind !== 'box' && (o.state === 'ok' || o.state === 'down') && (all || o.side === 'moth') && Math.hypot(o.x - x, o.z - z) <= r && (this.field.clear(x, z, o.x, o.z) || Math.hypot(o.x - x, o.z - z) < 1.5)); }
+  blast(x, z, r, all) { return this.s.units.filter(o => o.kind !== 'box' && (o.state === 'ok' || lying(o)) && (all || o.side === 'moth') && Math.hypot(o.x - x, o.z - z) <= r && (this.field.clear(x, z, o.x, o.z) || Math.hypot(o.x - x, o.z - z) < 1.5)); }
   shatter(x, z, r) { this.level.props.forEach((p, n) => { if (!p.low || this.s.f.gone.includes(n)) return; for (let cz = p.z; cz < p.z + p.d; cz++) for (let cx = p.x; cx < p.x + p.w; cx++) if (Math.hypot(cx - x, cz - z) <= r && this.field.smash(n)) { this.ev.push({ t: 'smash', prop: n }); return; } }); }
   barrierTiles(u, x, z) {
     const dx = x - u.x, dz = z - u.z, side = Math.abs(dx) > Math.abs(dz) ? [0, 1] : [1, 0];
@@ -366,7 +387,7 @@ export class Fight {
       if (dist(u, { x: arg[0], z: arg[1] }) > p.range) return [];
       const hit = this.blast(arg[0], arg[1], T.fragRadius, true); pay(); this.ev.push({ t: 'frag', id: u.id, x: arg[0], z: arg[1] }); this.noise(...arg); this.shatter(arg[0], arg[1], T.fragRadius);
       for (const m of hit) this.harm(m, p.dmg + this.known(m), u, { pierce: true });
-    } else if (id === 'patch') { if (!this.powerTargets(u, id).includes(arg)) return []; pay(); const was = arg.state; arg.state = 'ok'; arg.steady = false; arg.venom = 0; arg.hp = Math.min(arg.max, arg.hp + (was === 'down' ? (has(u, 'upyouget') ? 6 : 3) : p.heal)); if (was === 'down') arg.ap = has(u, 'upyouget') ? 2 : 0; this.look(); this.ev.push({ t: 'heal', id: arg.id, by: u.id, hp: arg.hp, up: was === 'down', vis: [...this.s.vis] }); this.say(...(was === 'down' && arg !== u ? [arg.id, 'back_up'] : [u.id, 'patch']));
+    } else if (id === 'patch') { if (!this.powerTargets(u, id).includes(arg)) return []; pay(); const was = arg.state; if (arg.arms) this.lower(this.unit(arg.arms)); arg.state = 'ok'; arg.steady = false; arg.venom = 0; arg.hp = Math.min(arg.max, arg.hp + (was === 'down' ? (has(u, 'upyouget') ? 6 : 3) : p.heal)); if (was === 'down') arg.ap = has(u, 'upyouget') ? 2 : 0; this.look(); this.ev.push({ t: 'heal', id: arg.id, by: u.id, hp: arg.hp, up: was === 'down', vis: [...this.s.vis] }); this.say(...(was === 'down' && arg !== u ? [arg.id, 'back_up'] : [u.id, 'patch']));
       if (has(u, 'ward')) for (const o of this.up) if (o !== arg && o.hp < o.max && dist(o, arg) <= T.wardOf) { o.venom = 0; o.hp = Math.min(o.max, o.hp + p.heal); this.ev.push({ t: 'status', id: o.id, by: u.id, what: 'ward', hp: o.hp }); } }
     else if (id === 'arc') { if (!this.powerTargets(u, id).includes(arg)) return []; const hit = this.arcChain(arg, u); pay(); this.ev.push({ t: 'arc', id: u.id, ids: hit.map(m => m.id) }); this.say(u.id, 'arc'); this.noise(u.x, u.z); for (const m of hit) this.harm(m, p.dmg + this.known(m), u, { stun: true, pierce: true }); if (has(u, 'standclear') && hit.some(m => m.state === 'dead')) u.cd.arc = Math.min(u.cd.arc, 1); }
     else if (id === 'word') { pay(); u.ap = Math.min(2, u.ap + 1); u.ow = u.shot = false; this.ev.push({ t: 'status', id: u.id, what: 'word' }); }
@@ -394,7 +415,7 @@ export class Fight {
   endTurn() {
     if (this.s.over || this.s.side !== 'squad') return [];
     this.s.side = 'moth'; this.ev.push({ t: 'turn', side: 'moth', turn: this.s.turn }); for (const m of this.moths) if (m.mark) m.mark--;
-    for (const u of this.squad) if (u.state === 'down' && !u.steady) { u.bleed--; if (u.bleed <= 0 && this.stays(u)) continue; if (u.bleed <= 0) { u.state = 'dead'; this.ev.push({ t: 'dead', id: u.id, bled: true }); const f = this.team[0]; if (f) this.say(f.id, 'mate_dead'); this.check(); } else this.ev.push({ t: 'bleed', id: u.id, left: u.bleed }); }
+    for (const u of this.squad) if (u.state === 'down' && !u.steady && !u.arms) { u.bleed--; if (u.bleed <= 0 && this.stays(u)) continue; if (u.bleed <= 0) { u.state = 'dead'; this.ev.push({ t: 'dead', id: u.id, bled: true }); const f = this.team[0]; if (f) this.say(f.id, 'mate_dead'); this.check(); } else this.ev.push({ t: 'bleed', id: u.id, left: u.bleed }); }
     if (!this.s.over) this.level.doom ? this.level.doom(this) : mothTurn(this);
     if (!this.s.over && !this.level.doom) this.hatch();
     if (!this.s.over && this.kind === 'hold' && !this.s.failed && this.s.turn >= this.job.turns) this.finish('win');
@@ -426,6 +447,7 @@ export class Fight {
   }
   finish(how) { if (this.s.over) return; this.s.over = how; if (how === 'win') { for (const u of this.squad) if (u.state === 'down') u.steady = true; if (this.kind !== 'rescue') this.s.stats.saved += this.civs.length; } else if (how === 'lose') for (const u of this.squad) if (u.state === 'down') u.state = 'dead'; this.ev.push({ t: 'over', win: how === 'win', how }); }
   check() {
+    this.tow();
     if (this.s.over) return; const k = this.kind;
     if (!this.team.length) return this.finish('lose');
     if (this.s.failed) return;
@@ -433,7 +455,7 @@ export class Fight {
     else if (k === 'last') { if (!this.clutches.length) this.finish('win'); }
     else if (k === 'beast') { if (!this.moths.some(m => def(m).big)) this.finish('win'); }
     else if (k === 'relight') { if (this.boxes.every(b => b.on)) this.finish('win'); }
-    else if (k === 'rescue') { if (this.s.stats.saved >= this.job.need) { if (this.up.every(u => this.inZone(u))) this.finish('win'); } else if (this.s.stats.saved + this.civs.length < this.job.need) this.fail('too_few'); }
-    else if (k === 'join') { const c = this.caller; if (c.state === 'dead') this.fail('too_late'); else if (!c.alone && this.up.every(u => this.inZone(u))) this.finish('win'); }
+    else if (k === 'rescue') { if (this.s.stats.saved >= this.job.need) { if (this.up.every(u => this.inZone(u)) && !this.strays.length) this.finish('win'); } else if (this.s.stats.saved + this.civs.length < this.job.need) this.fail('too_few'); }
+    else if (k === 'join') { const c = this.caller; if (c.state === 'dead') this.fail('too_late'); else if (!c.alone && this.up.every(u => this.inZone(u)) && !this.strays.length) this.finish('win'); }
   }
 }

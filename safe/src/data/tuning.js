@@ -12,6 +12,7 @@ export const T = {
   dialledIn: 15,        // aim gained on somebody you have just missed
   reaction: 0.75,       // overwatch shots are this fraction as likely to hit
   antAim: -2,           // added to every Ant's aim, apart from the Moth's
+  load: 1,              // tiles slower with somebody in your arms
   bleedTurns: 4,
   hearing: 12,          // moths within this many tiles of a shot drift towards it
   drift: 3,

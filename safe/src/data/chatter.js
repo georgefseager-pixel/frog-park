@@ -20,6 +20,7 @@
 //   kills        three five end (that was the last one)
 //   being hurt   big low
 //   the night    early late
+//   the van      two (more than one of them is still lying out there)
 //   the end      clean (nobody hurt) close (a near thing) lost (somebody died)
 //   the Moth     known (you've seen the tie, so you know who it is. !known is before that)
 //                what it's just murmured: noise (only a noise yet), nearly (nearly words), word (that was a word), where (it can't find somebody), stuck, ff (the one it only ever makes at Freddie)
@@ -506,6 +507,19 @@ export const CHATTER = {
   rescue: {
     Rae: ["Run. That way. Now.", "Move your feet!", ["Go on, go, GO!", "Beatrix: Rae. Softly.", "...Please go."]], Freddie: ["This way, please. Quick as you can.", "You're quite safe. Off you go."], Beatrix: ["You're all right now. Nice and quiet.", "Mind the step. That's it."], Doug: ["You're all right. Stay behind me.", "I know. I look worse than I am. Off you go."], Robin: ["That way. White van. Go on.", "Please don't hug me. Just run."], Jensen: ["That way. Don't tread on anything round.", "Go on. I'll make some noise."], Gregor: ["Um. Behind me, please.", "You're safe. I'll walk behind you."], Willow: ["You're safe. Mostly. Go that way.", "Go on. I'm right behind you."],
   },
+  // up into somebody's arms
+  carry: {
+    Rae: ["Got you. Don't bleed on my boots.", "Up you come, {who}. I've GOT you.", ["Come here. I'm not leaving you.", "Boss: Good. Go."]],
+    Freddie: ["Up we go. Mind the hair.", "I have {him}. Do cover us, somebody.", "Hold on to me, {who}. That's an order."],
+    Beatrix: ["There we are. I've got you, love.", "Come on, {who}. Home now.", ["I have {him}.", "Boss: Can you manage?", "I've managed worse."]],
+    Doug: ["I've got you, {who}. You're all right.", "Up you come. I won't drop you.", "Nobody shoot. I'm carrying {who}."],
+    Robin: ["Okay. Okay, I've got {him}. {He}'s heavy.", "I've got you, {who}. Your heart's still going. I can hear it."],
+    Jensen: ["Come on, {who}. You owe me for this.", "Got you. No jokes. Just hold on."],
+    Gregor: ["I've got you, {who}. You don't weigh anything.", ["I have {him}.", "Boss: I know you do."]],
+    Willow: ["Don't move. I'll do the moving.", "I've got {who}. {He}'s breathing. Don't jostle us."],
+  },
+  // it's time to go, and somebody's still lying out there
+  stray: ["Boss: {who}'s still out there. Somebody go and get {him}.", "Boss: We're not leaving {who}. Pick {him} up and bring {him} home.", "Boss: {who}'s down and {he}'s not at the van. Go and get {him}.", ["Doug: What about {who}?", "Boss: You're carrying {him}. Go."], ["Beatrix: {who}'s still breathing.", "Boss: Then somebody pick {him} up. Now."], ["Rae: We're not leaving {who}.", "Boss: Nobody said we were. Go and get {him}."], "[two] Boss: There's more than one of us still down out there. Get them all."],
   enough: ["Boss: That's enough of them. Everybody back to the van. NOW.", ["Boss: That's three home. Get yourselves back here.", "Doug: What about the others?", "Boss: ...If you can. Not if you can't."]],
 
   // ---- powers, and what people think of them ----

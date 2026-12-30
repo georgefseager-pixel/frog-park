@@ -6,7 +6,7 @@ export function playTurn(F) {
     for (const o of F.up) if (o.ap === 0 && F.can(o, 'word') && best(F, o).v > 0.5) F.power(o, 'word');
     const u = F.up.filter(o => o.ap > 0).sort((a, b) => best(F, b).v - best(F, a).v)[0]; if (!u) break;
     const n = JSON.stringify([u.ap, u.x, u.z, u.ammo]); act(F, u); if (JSON.stringify([u.ap, u.x, u.z, u.ammo]) === n) { u.ap = 0; }
-    if (s.failed && F.canLeave()) { F.leave(); }
+    if (F.homeward && F.canLeave() && (!F.strays.length || F.up.length < 2 || s.turn > 34)) { F.leave(); }
   }
 }
 const best = (F, u, x = u.x, z = u.z) => { let v = 0, t = null; if (u.ammo < 1) return { v, t }; for (const m of F.targets(u, x, z)) { const o = F.odds(u, m, { x, z }), avg = Math.max(1, (o.dmg[0] + o.dmg[1]) / 2 - F.soak(m, { x, z })); let q = o.hit / 100 * avg + (avg >= m.hp ? o.hit / 40 : 0) + o.crit / 100; if (m.kind === 'clutch' && F.inView().length > 1) q *= 0.4; if (m.kind === 'luna') q *= 1.3; if (m.kind === 'great') q *= 1.15; if (m.lob) q *= 1.25; if (m.wind) q *= 1.4; if (m.kind === 'mantis') q *= 1.3; if (m.kind === 'blister') q *= F.up.some(o => Math.hypot((o === u ? x : o.x) - m.x, (o === u ? z : o.z) - m.z) <= T.burst) ? 0.15 : F.moths.some(o => o !== m && dist(o, m) <= T.burst) ? 1.5 : 1.1; if (q > v) { v = q; t = m; } } return { v, t }; };
@@ -38,6 +38,9 @@ function more(F, u, has, foes) {
 export function act(F, u) {
   const mv = moveOf(u), P = powersOf(u), down = F.squad.filter(o => o.state === 'down' && !o.steady), foes = F.inView(), has = p => P.includes(p) && F.can(u, p);
   if (has('patch')) { const h = F.powerTargets(u, 'patch').find(o => o.state === 'down' || o.hp <= o.max - 4); if (h) return F.power(u, 'patch', h); }
+  // time to go: whoever's nearest fetches anybody who's still lying out there, and carries them straight to the van
+  if (u.load) { if (F.inZone(u)) return F.drop(u); const to = F.field.reach(F.level.exit[0], F.level.exit[1], 60).cost, [i] = [...F.range(u).cost].filter(([, c]) => c <= mv * u.ap).sort((a, b) => (to.get(a[0]) ?? 60) - (to.get(b[0]) ?? 60) || a[1] - b[1])[0]; return F.move(u, i % F.field.w, Math.floor(i / F.field.w)); }
+  const lost = F.homeward ? F.strays.filter(o => !o.arms) : []; if (lost.length && F.can(u, 'carry')) return F.carry(u, F.liftable(u)[0]);
   if (F.savable(u).length) return F.steady(u, F.savable(u)[0]);
   if (F.can(u, 'switch') && (!foes.length || F.boxes.filter(b => !b.on).length === 1 || u.ap === 1)) return F.switchOn(u);
   const c = F.caller; if (c?.alone && !F.s.failed) { const r = F.range(u), m = [...r.cost].filter(([, q]) => q <= mv * u.ap).map(([i, q]) => ({ x: i % F.field.w, z: Math.floor(i / F.field.w), q })).filter(p => Math.max(Math.abs(p.x - c.x), Math.abs(p.z - c.z)) === 1 && F.field.clear(p.x, p.z, c.x, c.z)).sort((a, b) => a.q - b.q)[0]; if (m) return F.move(u, m.x, m.z); }
@@ -57,7 +60,7 @@ export function act(F, u) {
   const plan = planOf(F), big = mothOf(F), prey = hunted(F, u);   // out from under its shadow, and out of its sight if it's coming for them
   const acid = (x, z) => F.moths.some(m => m.lob && Math.hypot(m.lob[0] - x, m.lob[1] - z) <= T.acid), loud = (x, z) => F.moths.some(m => m.wind && Math.hypot(m.x - x, m.z - z) <= T.scream);
   const danger = (x, z) => { let s = (acid(x, z) ? 30 : 0) + (loud(x, z) ? 2 : 0) + (plan?.do === 'drop' && under(F, plan, { x, z }) ? 40 : prey && F.field.sees(big.x, big.z, x, z, T.mothSight) ? 2.5 : 0); for (const m of foes) if (!def(m).still && F.field.sees(m.x, m.z, x, z)) s += def(m).cover ? [3, 1.4, .5][F.field.coverFrom(x, z, m.x, m.z)] : Math.hypot(m.x - x, m.z - z) < 7 ? 1.2 : 0; return s; };
-  const goal = down[0] || aim(F, u); if (!goal) return; const k = F.kind, hurry = F.s.failed || k === 'relight' || k === 'rescue' || k === 'join';
+  const mine = lost.find(o => F.team.filter(q => !q.load).sort((a, b) => dist(a, o) - dist(b, o))[0] === u), goal = mine || down[0] || aim(F, u); if (!goal) return; const k = F.kind, hurry = F.s.failed || k === 'relight' || k === 'rescue' || k === 'join';
   const key = goal.id; F._g ??= {}; F._g[key] ??= F.field.reach(goal.x, goal.z, 60).cost; const far = i => { const d = F._g[key].get(i) ?? 60; return k === 'hold' && !F.s.failed ? Math.max(0, d - 4) : d; };
   if (u.ap === 2 || acid(u.x, u.z) || (plan?.do === 'drop' && under(F, plan, u)) || (!here.t && (F.s.turn < 2 || hurry))) {
     let bi = null, bs = -1e9;
@@ -87,7 +90,7 @@ export function playRun(seed, each, how = process.env.HOUSE || 'sensible', help 
     if (how !== 'none') day(R, how);
     const v = o => (o.reward === 'recruit' ? (R.alive.length < 6 ? 3 : 1) : o.reward === 'medic' ? 1.4 : 1.5) - o.threat * 0.45 + (+(process.env.CARE ?? 1) && [0.6, 0.8, 0, 0][R.s.lights[o.district]]); const job = R.s.offers.map((o, n) => [v(o), n]).sort((a, b) => b[0] - a[0])[0][1]; R.choose(job); choose(R, help.skill);
     outfit(R);
-    const F = finishFight(R.start()); if (!F.s.over) { F.s.stuck = true; F.finish('lose'); } const res = R.finish(F); each?.(R, F, res); while (R.s.finds) R.take(pick(R.s.finds)); R.next();
+    const F = finishFight(R.start()); if (!F.s.over) { if (process.env.STUCK) console.error(F.kind, F.level.place, 'turn', F.s.turn, 'failed', F.s.failed, F.homeward, F.s.units.filter(u => u.side !== 'civ' || u.state === 'ok').map(u => `${u.kind} ${u.state} ${u.x},${u.z}${u.load ? ' has ' + u.load : ''}${u.steady ? ' steady' : ''}${u.alone ? ' alone' : ''}`).join(' | ')); F.s.stuck = true; F.finish('lose'); } const res = R.finish(F); each?.(R, F, res); while (R.s.finds) R.take(pick(R.s.finds)); R.next();
   } return R;
 }
 

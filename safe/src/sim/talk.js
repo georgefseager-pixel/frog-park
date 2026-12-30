@@ -18,7 +18,7 @@ const BOOK = {}; for (const [key, v] of Object.entries(CHATTER)) BOOK[key] = Arr
 export { BOOK };
 
 const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const QUIET_SAYS = new Set(['kill', 'miss', 'hurt', 'mate_down', 'mate_dead', 'rescue']);   // worked out from what happened instead
+const QUIET_SAYS = new Set(['kill', 'miss', 'hurt', 'mate_down', 'mate_dead', 'rescue', 'carry', 'stray']);   // worked out from what happened instead
 const OFTEN = new Set(['acid', 'acid_miss', 'rustle', 'found', 'vanish', 'wind', 'scream_miss']);   // these can happen every turn. Always worth mentioning once
 export class Talk {
   // heard: what's been said lately, so it isn't said again. info: gone, fresh and sore are lists of people, and known is whether you've found out who the Moth is. lesson: only what's happening, no small talk
@@ -84,6 +84,7 @@ export class Talk {
       else if (t === 'joined') { a.alone = false; if (e.down) cue(n, 'got_down', 4, 1, { by: U(e.by), them: a }); else cue(n, 'reached', 4, 1, { by: a, them: U(e.by) }); }
       else if (t === 'bleed' && e.left === 1) { const k = ev.findIndex((o, q) => q > n && o.t === 'turn' && o.side === 'squad'); if (k >= 0) cue(k, 'bleed', 4, 1, { them: a }); }
       else if (t === 'turn') { theirs ||= e.side === 'moth'; if (e.side === 'squad') { for (const u of this.squad) if (u.state === 'ok') u.hp = F.unit(u.id)?.hp ?? u.hp; if (!told) this.turn(n, cue, fell); } }
+      else if (t === 'carry') cue(n, 'carry', 3, 1, { by: U(e.by), them: a }); else if (t === 'stray') cue(n, 'stray', 5, 1, { them: a || U(e.ids[0]), tags: [e.ids.length > 1 ? 'two' : ''] });
       else if (t === 'over') { if (e.win && !told && F.kind !== 'last' && F.kind !== 'beast') { const S = this.squad, lost = S.filter(u => u.state === 'dead').pop(), ok = this.up; cue(n - 1, 'win', 4, 1, { them: lost || this.caller, tags: [lost ? 'lost' : S.some(u => u.state === 'down') || ok.filter(u => u.hp <= u.max / 2).length > 1 ? 'close' : S.every(u => (F.unit(u.id)?.hp ?? 0) >= u.max) ? 'clean' : ''], hold: true }); } }
       else if (['watch', 'lost', 'stuck'].includes(t)) { if (!told) this.murmur(e, n, cue); }
       else if (t === 'say') {
