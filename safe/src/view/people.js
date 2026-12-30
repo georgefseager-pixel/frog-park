@@ -380,10 +380,10 @@ function cape(a, m) {
 }
 const only = (which, dress) => (a, c, w) => dress((b, ...r) => which.test(b) && a(b, ...r), c, w), BIGHEAD = { rabbit: 1.12, frog: 1.2, wasp: 1.04, shark: 1.16, alien: 1.1, ghost: 1.08, lizard: 1.06, doctor: 1.06 }, EXTRA = {
   wasp: [{ cloak: true, twin: true }, (a, c, w, m) => cape(a, m)], alien: [{ saucer: true }, only(/^wing/, (a, c, w) => domed(a, c, TRIM.alien, w))], ghost: [{ tails: true }],
-  shark: [{}, (a, c, w, m) => sheath(a, TRIM.shark, m.back - 0.04)], doctor: [{ tails: true, paddles: true, dangle: 0 }, only(/^held/, (a, c, w) => packed(a, c, TRIM.doctor, w))],
+  shark: [{}, (a, c, w, m) => sheath(a, TRIM.shark, m.back - 0.04)], doctor: [{ tails: true, paddles: true, dangle: 0, pack: 0.13 }, only(/^held/, (a, c, w) => packed(a, c, TRIM.doctor, w))],
 };
 // off duty: what hangs loose from the belt (a skirt, a shirt, a coat). They keep whatever they need for a fight (Robin's saucer, Willow's paddles, Doug's axe), but the axe stays at the door when they're at home
-const OFF = { ...EXTRA, wasp: [{ tails: true, twin: true }] }, HOME = { ...OFF, shark: [{}] };
+const OFF = { ...EXTRA, wasp: [{ tails: true, twin: true }], doctor: [{ ...EXTRA.doctor[0], pack: 0 }, EXTRA.doctor[1]] }, HOME = { ...OFF, shark: [{}] };
 export function soldier(kind, d, off) {
   const gun = GUNS[d.weapon], w = { lizard: 1.24, rabbit: 0.94, wasp: 0.88, shark: 1.14, ghost: 0.92, doctor: 0.94 }[kind] || 1, tall = { lizard: 1.09, rabbit: 0.95, wasp: 0.94, shark: 1.06, alien: 0.95, ghost: 1, doctor: 0.99 }[kind] || 1;
   const own = off && MODELS[kind + '-off'], model = own || MODELS[kind], extra = (own ? off === 'home' ? HOME : OFF : EXTRA)[kind] || [{}], arm = ARMS[HOLDS[kind]]; if (model) { const r = new Rig({ model, gun: arm, grip: arm?.grip || gun.grip, ...(AIMS[kind] || {}), splay: 0, ...extra[0] }, a => { if (!arm) gun.make(a, kind === 'shark' ? TRIM.shark.edge : d.color, '#37333d'); extra[1]?.(a, d.color, w, model); }); r.off = !!own; r.tipLen = arm?.tip || gun.tip; r.kind = kind; r.bone.head.scale.setScalar(BIGHEAD[kind] || 1.1); r.top = model.top + 0.12; r.face = looksOn(r.bone.head, model); return r; }
