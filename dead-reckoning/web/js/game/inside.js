@@ -20,7 +20,7 @@ const MISC = { box: '<path d="M6 8h20v18H6z" fill="#8d8d88"/><path d="M6 14h20M1
 const plaster = '<svg viewBox="0 0 32 20" aria-hidden="true"><rect x="1.500" y="3" width="29" height="14" rx="6"/><path d="M11 3v14M21 3v14"/><path class="r" d="M16 6.500v7M12.500 10h7"/></svg>', chance = p => p < .02 ? 'Tiny' : p < .4 ? `1 in ${Math.round(1 / p)}` : p < .6 ? 'Evens' : 'Likely', risky = p => p > 0 ? `<i class="risk${p >= .25 ? ' high' : ''}" aria-label="Chance someone’s hurt: ${chance(p)}">${plaster}${chance(p)}</i>` : '';
 
 export function makeInside({ $, esc, keep, done, errand }) {
-  const el = $('#inside'); let g = null, z = null, busy = false, cam = null, spots = [], talk = null, ask = null, going = 0, quick = '';
+  const el = $('#inside'); let g = null, z = null, busy = false, cam = null, spots = [], talk = null, ask = null, going = 0, quick = '', want = [], chain = 0;
   const near = i => D.beside(z, z.at).some(q => q.to === i), who = () => D.crew(g), cap = t => t[0].toUpperCase() + t.slice(1);
 
   /* Where things stand in a room */
@@ -45,12 +45,15 @@ export function makeInside({ $, esc, keep, done, errand }) {
   }
   const front = () => { const e = z.exits[0]; return [e.at[0] + e.out[0] * 9, e.at[1] + e.out[1] * 9]; };
 
+  // A room's name, on two lines or smaller if it wouldn't fit
+  function named(r, y) { const w = r.box[2] - r.box[0] - 1, words = r.name.split(' '), wide = t => t.length * 3.05, lines = wide(r.name) > w && words.length > 1 ? [words.slice(0, -1).join(' '), words.at(-1)] : [r.name], k = Math.max(.62, Math.min(1, w / Math.max(...lines.map(wide)))); return lines.map((t, i) => `<text y="${num(y + (y < 3 ? i - (lines.length - 1) / 2 : i) * 5.2 * k)}" style="font-size:${num(5.4 * k)}px">${esc(t)}</text>`).join(''); }
+
   /* Drawing what's changed */
   function show() {
     const svg = $('#floor svg'); if (!svg || !z) return; const names = [];
-    svg.querySelectorAll('.rm').forEach((n, i) => { const r = z.rooms[i], adj = z.at >= 0 && near(i); n.setAttribute('class', `rm${r.seen ? ' seen' : ''}${z.at === i ? ' now' : ''}${adj ? ' near' : ''}${D.heard(z, i) && (adj || z.at < 0) ? ' heard' : ''}`); if (adj || z.at < 0 && r.seen || r.seen && z.at !== i) names.push(`<g class="nm${adj ? ' near' : ''}" transform="translate(${r.seen ? num(spots[i].crew[0]) + ' ' + num((r.box[1] + r.box[3]) / 2) : r.at.join(' ')})">${adj && !r.seen ? `<text class="q" y="-3">${D.heard(z, i) ? '!' : '?'}</text>` : ''}<text y="${adj && !r.seen ? 6 : 1.500}">${esc(r.name)}</text></g>`); });
+    svg.querySelectorAll('.rm').forEach((n, i) => { const r = z.rooms[i], adj = z.at >= 0 && near(i); n.setAttribute('class', `rm${r.seen ? ' seen' : ''}${z.at === i ? ' now' : ''}${adj ? ' near' : ''}${D.heard(z, i) && (adj || z.at < 0) ? ' heard' : ''}`); if (adj || z.at < 0 && r.seen || r.seen && z.at !== i) names.push(`<g class="nm${adj ? ' near' : ''}" transform="translate(${r.seen ? num(spots[i].crew[0]) + ' ' + num((r.box[1] + r.box[3]) / 2) : r.at.join(' ')})">${adj && !r.seen ? `<text class="q" y="-3">${D.heard(z, i) ? '!' : '?'}</text>` : ''}${named(r, adj && !r.seen ? 6 : 1.500)}</g>`); });
     $('#names').innerHTML = names.join(''); svg.querySelectorAll('.dr').forEach((n, i) => n.classList.toggle('shut', z.links[i].hold > 0)); svg.querySelectorAll('.way').forEach((n, i) => { const e = z.exits[i]; n.classList.toggle('can', z.at < 0 || z.at === e.room); n.querySelector('.arr').setAttribute('d', z.at < 0 ? 'M11 0H4M7-3L3.6 0L7 3' : 'M4 0h7M8-3l3.400 3-3.400 3'); const c = !i && z.coming.reduce((s, q) => s + q.n, 0); n.querySelector('.mobout').innerHTML = c ? figure(c, 'hunt') : ''; });
-    const T = $('#things'), items = z.at >= 0 ? D.seenItems(g, z.at) : [], sp = spots[z.at]; T.innerHTML = items.map((t, i) => `<g class="it${t.find || t.box ? ' rare' : ''}${t.who ? ' who' : ''}" data-it="${t.id}" role="button" aria-label="${esc(label(t))}" transform="translate(${sp.items[i % sp.items.length].map(num).join(' ')})"><g class="bob" style="animation-delay:${-i * .4}s">${t.who ? token(t.who, 0, 1) : `<circle r="6.200"/><g transform="translate(-4.600 -4.600) scale(.2875)">${art(t)}</g>${t.k ? `<g transform="translate(4.600 4.400)"><circle class="n" r="2.900"/><text y="1.400">${t.n}</text></g>` : ''}`}</g></g>`).join('');
+    const T = $('#things'), items = z.at >= 0 ? D.seenItems(g, z.at) : [], sp = spots[z.at]; T.innerHTML = items.map((t, i) => `<g class="it${t.find || t.box ? ' rare' : ''}${t.who ? ' who' : ''}" data-it="${t.id}" role="button" aria-label="${esc(label(t))}" transform="translate(${sp.items[i % sp.items.length].map(num).join(' ')})"><circle class="hit" r="10"/><g class="bob" style="animation-delay:${-i * .4}s">${t.who ? token(t.who, 0, 1) : `<circle r="6.200"/><g transform="translate(-4.600 -4.600) scale(.2875)">${art(t)}</g>${t.k ? `<g transform="translate(4.600 4.400)"><circle class="n" r="2.900"/><text y="1.400">${t.n}</text></g>` : ''}`}</g></g>`).join('');
     const G = $('#deads'), all = new Map([...G.children].map(n => [+n.dataset.id, n])); for (const q of z.dead) if (z.rooms[q.room].seen) { let n = all.get(q.id); if (!n) { n = document.createElementNS('http://www.w3.org/2000/svg', 'g'); n.dataset.id = q.id; G.append(n); } all.delete(q.id); n.setAttribute('class', `dd${q.up ? ' up' : ''}${q.kin ? ' kin' : ''}${q.room === z.at ? '' : ' off'}`); const [x, y] = q.up && q.room === z.at ? mid(spots[q.room].dead, spots[q.room].crew, .34) : spots[q.room].dead; n.style.translate = `${num(x)}px ${num(y + 5)}px`; const k = q.n + '' + q.up; if (n.dataset.k !== k) { n.dataset.k = k; n.innerHTML = figure(q.n, q.up ? 'hunt' : 'calm'); } } for (const n of all.values()) n.remove();
     const w = who(), at = z.at >= 0 ? spots[z.at].crew : front(), C = $('#crew'); C.innerHTML === '' && (C.style.transition = 'none'); const key = w.map(p => p.id + ':' + p.hp + p.wound).join(); if (C.dataset.k !== key) { C.dataset.k = key; C.innerHTML = w.map((p, i) => token(p, i, w.length)).join(''); } C.style.translate = `${num(at[0])}px ${num(at[1])}px`; C.getBoundingClientRect(); C.style.transition = ''; $('#glow').style.translate = C.style.translate;
     bar(); panel();
@@ -60,34 +63,40 @@ export function makeInside({ $, esc, keep, done, errand }) {
   function bar() { const n = Math.min(D.LOUD, z.noise); $('#noise').innerHTML = `<span>Noise</span><i class="ns${n >= D.LOUD - 1.5 ? ' hot' : n >= D.LOUD / 2 ? ' warm' : ''}">${Array.from({ length: 6 }, (_, i) => `<b class="${n >= (i + 1) * D.LOUD / 6 - .5 ? 'on' : ''}" style="height:${30 + i * 14}%"></b>`).join('')}</i>`; $('#in-room').textContent = z.at >= 0 ? z.rooms[z.at].name : quick || 'Outside'; }
 
   /* What they're saying, what they're carrying and what they can do */
-  function panel() {
+  let drawn = {};
+  function panel() { const html = {};
     const r = D.run(g); if (!r) return; const p = talk && member(g, talk.who), units = GOODS.flatMap(k => Array(Math.floor(r.bag[k] || 0)).fill(k));
-    $('#say').innerHTML = ask ? `${ask.p ? face(ask.p) : ''}<div class="bub"><b>${esc(ask.name)}</b><p>${esc(ask.text)}</p></div>` : p && talk.text ? `${face(p)}<div class="bub"><b>${esc(p.name)}</b><p>${esc(talk.text)}</p></div>` : '';
-    $('#bag').innerHTML = `${Array.from({ length: Math.max(r.cap, units.length) }, (_, i) => units[i] ? `<button data-drop="${units[i]}" aria-label="${LABEL[units[i]]}">${thing(units[i])}</button>` : '<i></i>').join('')}`; $('#bag').classList.toggle('crammed', units.length >= r.cap);
-    $('#do').innerHTML = (ask ? ask.acts.map(([l, , x], i) => `<button class="go${i ? ' plain' : ''}" data-ask="${i}">${l}${x || ''}</button>`) : actions().map(([l, k, x, plain]) => `<button class="go${plain ? ' plain' : ''}" data-act="${k}">${l}${x || ''}</button>`)).join('');
+    html['#say'] = p && talk.text ? `${face(p)}<div class="bub"><b>${esc(p.name)}</b><p>${esc(talk.text)}</p></div>` : '';
+    html['#bag'] = `${Array.from({ length: Math.max(r.cap, units.length) }, (_, i) => units[i] ? `<i class="got">${thing(units[i])}</i>` : '<i></i>').join('')}`; const things = z.at >= 0 ? D.seenItems(g, z.at).filter(t => !t.who && !t.dog && !t.letter) : [];
+    html['#here'] = things.map(t => `<button data-it="${t.id}"${t.box || t.find ? ' class="rare"' : ''} aria-label="${esc(label(t))}">${t.k ? thing(t.k) : art(t).replace('width="32" height="32"', 'class="thing"')}<span>${t.k ? `${cap(LABEL[t.k])} <b>${t.n}</b>` : t.box ? 'Force it<small>Loud</small>' : t.find ? esc(cap(KIT[t.find])) : 'Read it'}</span></button>`).join(''); $('#bag').classList.toggle('crammed', units.length >= r.cap);
+    $('#ask').hidden = !ask; if (!ask) $('#ask').innerHTML = ''; if (ask && !ask.shown) { ask.shown = performance.now(); $('#ask').innerHTML = `<div class="slip${ask.p ? '' : ' found'}">${ask.p ? face(ask.p) : ''}<b>${esc(ask.name)}</b><p>${esc(ask.text)}</p><div class="acts2">${ask.acts.map(([l, , x, plain], i) => `<button class="go${i || plain ? ' plain' : ''}" data-ask="${i}">${l}${x || ''}</button>`).join('')}</div></div>`; }
+    html['#do'] = (ask ? [] : actions().map(([l, k, x, plain]) => `<button class="go${plain ? ' plain' : ''}" data-act="${k}">${l}${x || ''}</button>`)).join('');
+    for (const id in html) if (drawn[id] !== html[id] || !$(id).innerHTML) { drawn[id] = html[id]; $(id).innerHTML = html[id]; }              // left alone unless it's changed, so a finger already on it still counts
   }
   function actions() {
     const r = D.run(g), out = []; if (z.at < 0) { z.exits.forEach((e, i) => out.push([e.locked ? i ? 'Force the back door' : 'Force the front door' : i ? 'Round the back' : 'Front door', 'in' + i, `<small>${e.locked ? 'Locked. Loud' : i ? 'Slower, quieter' : 'Quick'}</small>`, i > 0])); out.push(['Go home', 'away', '', true]); return out; }
     const q = D.here(z), n = q.reduce((s, a) => s + a.n, 0), e = z.exits.findIndex(x => x.room === z.at), chased = z.dead.some(a => a.up) || z.coming.length; if (n) { out.push([n > 1 ? 'Fight them' : 'Put it down', 'hit', risky(D.odds(g, 'strike'))]); if (r.ammo >= 2) out.push([`Shoot`, 'gun', risky(D.odds(g, 'shoot')) + '<small>Very loud</small>', true]); }
+    if (!chased && spoils().length) out.push(['Take it all', 'all', '', n > 0]);
     for (const b of D.beside(z, z.at)) if (!n && b.l.hold <= 0 && z.dead.some(a => a.up && a.room === b.to)) { out.push([`Block the door`, 'wedge' + b.k, '', false]); break; }
-    if (e >= 0) out.push([z.claim && !D.cleared(z) ? 'Give up on it' : 'Get out', 'out' + e, risky(D.odds(g, 'go')), n > 0 || !chased && !D.cleared(z) && D.room(g) > 0]); else out.push(['Head for the way out', 'back', risky(D.odds(g, 'go')), true]);
+    if (e >= 0) out.push([z.claim && !D.cleared(z) ? 'Give up on it' : 'Get out', 'out' + e, risky(D.odds(g, 'go')), n > 0 || !chased && (!D.cleared(z) && D.room(g) > 0 || spoils().length > 0)]); else out.push(['Head for the way out', 'back', risky(D.odds(g, 'go')), true]);
     if (z.coming.length || chased && (n || e < 0) && z.dead.some(a => a.up && a.n > 2)) out.push(['Out of the window', 'window', risky(D.odds(g, 'window')), true]); return out.slice(0, 4);
   }
   const speak = (key, v, id) => { const w = who(); if (!w.length) return; const p = id ? w.find(q => q.id === id) || w[0] : w[Math.floor(Math.random() * w.length)], text = line(key, v); if (text) talk = { who: p.id, text }; };
+  const spoils = () => z.at < 0 ? [] : D.seenItems(g, z.at).filter(t => t.find || t.k && D.room(g) > 0);
   const question = (p, name, text, acts) => { ask = { p, name, text, acts }; panel(); };
 
   /* Acting out what happened */
   const spot = (x, y, html, cls) => { const n = document.createElementNS('http://www.w3.org/2000/svg', 'g'); n.setAttribute('transform', `translate(${num(x)} ${num(y)})`); n.setAttribute('class', 'fx ' + cls); n.innerHTML = html; $('#fx').append(n); setTimeout(() => n.remove(), 1100); };
-  function fly(id, k) { const a = $(`#things [data-it="${id}"]`), b = $('#bag'); if (!a || still.matches) return; const s = a.getBoundingClientRect(), t = b.getBoundingClientRect(), n = document.createElement('div'); n.className = 'flying'; n.innerHTML = k; n.style.left = s.left + s.width / 2 - 20 + 'px'; n.style.top = s.top + s.height / 2 - 20 + 'px'; el.append(n); n.animate([{ transform: 'none' }, { transform: `translate(${(t.left + t.width / 2 - s.left) * .3}px, -46px) scale(1.25)`, offset: .35 }, { transform: `translate(${t.left + 40 - s.left}px, ${t.top - s.top}px) scale(.5)`, opacity: .6 }], { duration: 430, easing: 'ease-in' }).onfinish = () => n.remove(); }
+  function fly(id, k) { const a = $(`#here [data-it="${id}"]`) || $(`#things [data-it="${id}"]`), b = $('#bag'); if (!a || still.matches) return; const s = a.getBoundingClientRect(), t = b.getBoundingClientRect(), n = document.createElement('div'); n.className = 'flying'; n.innerHTML = k; n.style.left = s.left + s.width / 2 - 20 + 'px'; n.style.top = s.top + s.height / 2 - 20 + 'px'; el.append(n); n.animate([{ transform: 'none' }, { transform: `translate(${(t.left + t.width / 2 - s.left) * .3}px, -46px) scale(1.25)`, offset: .35 }, { transform: `translate(${t.left + 40 - s.left}px, ${t.top - s.top}px) scale(.5)`, opacity: .6 }], { duration: 430, easing: 'ease-in' }).onfinish = () => n.remove(); }
   const shake = () => still.matches || $('#floor').animate([{ translate: '0 0' }, { translate: '-7px 3px' }, { translate: '6px -4px' }, { translate: '-3px 2px' }, { translate: '0 0' }], 260);
   async function act(fn) {
-    if (busy || !g) return; busy = true; if (ask) $('#do').innerHTML = ''; ask = null; el.classList.add('busy'); const ev = fn() || []; let said = false; const tell = (key, v, id) => { said = true; speak(key, v, id); };
+    if (busy || !g) return []; busy = true; ask = null; $('#ask').hidden = true; $('#ask').innerHTML = ''; el.classList.add('busy'); const ev = fn() || []; let said = false; const tell = (key, v, id) => { said = true; speak(key, v, id); };
     for (const e of ev) {
       const at = z.at >= 0 ? spots[z.at].crew : front();
-      if (e.e === 'go') { sound.play('step', { near: .5 }); if (talk && !e.by) talk.text = ''; look(); show(); await wait(330); }
-      else if (e.e === 'lit') { show(); await wait(120); }
+      if (e.e === 'go') { sound.play('step', { near: .5 }); if (talk && !e.by) talk.text = ''; look(); show(); await wait(240); }
+      else if (e.e === 'lit') { show(); await wait(80); }
       else if (e.e === 'say') { tell(e.key, { n: e.n }); if (e.key === 'dead') sound.play('groan', { near: .8 }); panel(); }
-      else if (e.e === 'take') { sound.play('grab', { near: .6 }); fly(e.id, thing(e.k)); $(`#things [data-it="${e.id}"]`)?.remove(); await wait(260); show(); }
+      else if (e.e === 'take') { sound.play('grab', { near: .6 }); fly(e.id, thing(e.k)); $(`#things [data-it="${e.id}"]`)?.remove(); await wait(130); show(); }
       else if (e.e === 'find') { sound.play('good', { near: .5 }); fly(e.id, pic(GEAR[e.k])); await wait(260); show(); talk = { who: who()[0].id, text: { pack: 'A proper rucksack. We can carry more now.', crowbar: 'A crowbar. Every door’s a suggestion now.', vest: 'A stab vest. Bagsy.', radio: 'A wind-up radio. We’ll hear them moving about.' }[e.k] }; said = true; }
       else if (e.e === 'force') { sound.play('crash', { near: .55 }); shake(); await wait(200); if (!said) tell('force'); }
       else if (e.e === 'spill') { show(); await wait(120); }
@@ -111,23 +120,44 @@ export function makeInside({ $, esc, keep, done, errand }) {
     }
     keep(); if (!g) return; if (z.over || !g.raid) return shut(); busy = false; el.classList.remove('busy');
     if (!said && !ask && Math.random() < .25 && D.beside(z, z.at).some(b => D.heard(z, b.to))) speak('hear'); show();
+    if (ask || trouble(ev)) want = []; else if (want.length) { const id = want.shift(); setTimeout(() => pick(id), 0); } return ev;
+  }
+  const trouble = ev => ev.some(e => ['wake', 'arrive', 'grab', 'hurt', 'died', 'street', 'in', 'burst', 'lost'].includes(e.e));
+  // Picking something up. With no room for it, they ask what to leave
+  function pick(id) {
+    if (!g || z.at < 0) return []; const t = z.rooms[z.at].items.find(a => a.id === id); if (!t || t.who || t.dog) return []; const r = D.run(g), kinds = GOODS.filter(k => k !== t.k && r.bag[k] >= 1);
+    if (!t.k || D.room(g) > 0 || !kinds.length) return act(() => D.take(g, id)); const swap = k => () => { ask = null; D.drop(g, k); act(() => D.take(g, id)); };
+    question(who()[0], who()[0].name, `Bags are full. What do we leave behind for the ${LABEL[t.k].toLowerCase()}?`, [...kinds.map(k => [`Leave ${Math.min(3, Math.floor(r.bag[k]))} ${LABEL[k].toLowerCase()}`, swap(k), '', true]), ['Leave it here', () => { ask = null; show(); }, '', true]]); return [];
+  }
+  // One thing after another, until it's done, something happens, or you tap to stop
+  async function keepOn(next_) { const me = ++chain; while (g && me === chain && !ask) { const fn = next_(); if (!fn) break; const ev = await fn(); if (!ev?.length || trouble(ev)) break; } }
+  const all = () => keepOn(() => { const t = spoils()[0]; return t && (() => act(() => D.take(g, t.id))); }), out_ = () => keepOn(() => z.exits.some(e => e.room === z.at) ? null : () => act(() => D.go(g, toward())));
+  function walk(to) {                                                // through rooms they've seen, by the shortest way
+    const from = {}, todo = [z.at]; from[z.at] = -1; while (todo.length && from[to] === undefined) { const i = todo.shift(); for (const { to: k } of D.beside(z, i)) if (from[k] === undefined && (z.rooms[k].seen || k === to)) { from[k] = i; todo.push(k); } } if (from[to] === undefined) return;
+    const way = []; for (let i = to; i !== z.at; i = from[i]) way.unshift(i); keepOn(() => way.length ? () => act(() => D.go(g, way.shift())) : null);
   }
   const over = () => { const o = z.over; el.hidden = true; const got = { ...z.got }, title = z.title; if (o) g.raid = null; g = z = null; busy = false; el.classList.remove('busy'); going++; done({ lost: !!o, got, title }); }, shut = () => { el.classList.add('leaving'); setTimeout(() => { el.classList.remove('leaving'); over(); }, still.matches ? 0 : 260); };
 
   function toward() { const d = {}, q = z.exits.map(e => e.room); q.forEach(i => { d[i] = 0; }); while (q.length) { const i = q.shift(); for (const { to } of D.beside(z, i)) if (d[to] === undefined) { d[to] = d[i] + 1; q.push(to); } } const bad = i => z.dead.some(a => a.up && a.room === i) ? 5 : z.dead.some(a => a.room === i && z.rooms[i].seen) ? .5 : 0; return D.beside(z, z.at).sort((a, b) => d[a.to] + bad(a.to) - d[b.to] - bad(b.to))[0]?.to; }
   el.addEventListener('click', e => {
-    if (busy || !g) return; const c = s => e.target.closest(s); let n;
-    if (n = c('[data-ask]')) return ask?.acts[+n.dataset.ask][1](); if (ask) return;
-    if (n = c('[data-drop]')) { D.drop(g, n.dataset.drop); sound.play('grab', { near: .3 }); keep(); return show(); }
-    if (n = c('[data-act]')) { const k = n.dataset.act; if (k === 'away') return away(); if (k.startsWith('in')) return act(() => D.enter(g, +k.slice(2))); if (k === 'hit') return act(() => D.strike(g)); if (k === 'gun') return act(() => D.strike(g, true)); if (k.startsWith('wedge')) return act(() => D.wedge(g, +k.slice(5))); if (k === 'back') return act(() => D.go(g, toward())); return act(() => D.leave(g, k === 'window' ? k : +k.slice(3))); }
-    if (n = c('.dd')) return z.dead.some(q => q.id === +n.dataset.id && q.room === z.at) && act(() => D.strike(g)); if (n = c('[data-it]')) { const t = z.rooms[z.at].items.find(a => a.id === +n.dataset.it); if (t?.who || t?.dog) return; return act(() => D.take(g, t.id)); }
-    if (n = c('.way.can')) { const i = +n.dataset.way; return act(() => z.at < 0 ? D.enter(g, i) : D.leave(g, i)); } if (n = c('[data-go]')) { const i = +n.dataset.go; if (z.at >= 0 && near(i)) return act(() => D.go(g, i)); if (z.at < 0 && z.exits[0].room === i) return act(() => D.enter(g, 0)); }
+    if (!g) return; const c = s => e.target.closest(s); let n; chain++;
+    if (busy) { if ((n = c('[data-it]')) && !want.includes(+n.dataset.it) && want.length < 6) { want.push(+n.dataset.it); n.classList.add('picked'); } return; }
+    if (ask) { if (performance.now() - ask.shown < 320) return; if (n = c('[data-ask]')) return ask.acts[+n.dataset.ask][1](); if (ask.acts.length === 1) return ask.acts[0][1](); return still.matches || $('#ask .acts2').animate([{ scale: 1 }, { scale: 1.05 }, { scale: 1 }], 220); }
+    if (n = c('[data-act]')) { const k = n.dataset.act; if (k === 'away') return away(); if (k.startsWith('in')) return act(() => D.enter(g, +k.slice(2))); if (k === 'hit') return act(() => D.strike(g)); if (k === 'gun') return act(() => D.strike(g, true)); if (k.startsWith('wedge')) return act(() => D.wedge(g, +k.slice(5))); if (k === 'all') return all(); if (k === 'back') return out_(); return act(() => D.leave(g, k === 'window' ? k : +k.slice(3))); }
+    if (n = c('.dd')) return z.dead.some(q => q.id === +n.dataset.id && q.room === z.at) && act(() => D.strike(g)); if (n = c('[data-it]')) return pick(+n.dataset.it);
+    if (n = c('.way.can')) { const i = +n.dataset.way; return act(() => z.at < 0 ? D.enter(g, i) : D.leave(g, i)); } if (n = c('[data-go]')) { const i = +n.dataset.go; if (z.at >= 0 && i !== z.at && (near(i) || z.rooms[i].seen)) return walk(i); if (z.at < 0 && z.exits[0].room === i) return act(() => D.enter(g, 0)); }
   });
   function away() { busy = true; const r = D.run(g); D.finish(g, r); if (!r.home) r.home = true; keep(); shut(); }
 
+  // Two fingers look round the building. It settles again when they next move
+  function zoom(m0) {
+    const svg = $('#floor svg'); if (!svg || ask) return null; going++; const v = svg.viewBox.baseVal, w0 = v.width, h0 = v.height, r = svg.getBoundingClientRect(), mx = r.x + r.width / 2, my = r.y + r.height / 2, k0 = Math.min(r.width / w0, r.height / h0), p = [v.x + w0 / 2 + (m0[0] - mx) / k0, v.y + h0 / 2 + (m0[1] - my) / k0];
+    return { move(f, m) { const s = Math.max(32 / w0, Math.min(170 / w0, 1 / f)), k = k0 / s, lim = (x, a, b) => Math.max(a, Math.min(b, x)), cx = lim(p[0] - (m[0] - mx) / k, 0, 100), cy = lim(p[1] - (m[1] - my) / k, 0, z.H); cam = [cx - w0 * s / 2, cy - h0 * s / 2, w0 * s, h0 * s]; svg.setAttribute('viewBox', cam.map(num).join(' ')); } };
+  }
+
   return {
-    async open(game, r) {
-      g = game; el.hidden = false; el.classList.add('in'); setTimeout(() => el.classList.remove('in'), 600); const s = r.stops[r.leg]; quick = ''; talk = ask = null; $('#in-title').textContent = s.title; $('#floor').innerHTML = $('#say').innerHTML = $('#bag').innerHTML = $('#do').innerHTML = $('#noise').innerHTML = ''; $('#in-room').textContent = '';
+    zoom, async open(game, r) {
+      g = game; el.hidden = false; el.classList.add('in'); setTimeout(() => el.classList.remove('in'), 600); const s = r.stops[r.leg]; quick = ''; talk = ask = null; want = []; chain++; $('#ask').hidden = true; $('#here').innerHTML = ''; $('#in-title').textContent = s.title; $('#floor').innerHTML = $('#say').innerHTML = $('#bag').innerHTML = $('#do').innerHTML = $('#noise').innerHTML = ''; $('#in-room').textContent = '';
       if (!g.raid || g.raid.run !== r.id) { let ring = null; try { ring = await outline(s.id); } catch { /* a plain box, then */ } const p = r.path.pts.at(-1); if (g !== game) return; D.start(g, r, layout(ring?.length > 3 ? ring : box(s), s.area * s.floors, [p[0], p[1]], (s.id ^ g.seed) >>> 0)); keep(); }
       z = g.raid; build(); sound.play('door', { near: .25 }); if (z.at < 0) speak(z.exits.length > 1 ? 'door' : 'one'); show(); if (z.at >= 0) { const t = z.rooms[z.at].items.find(a => a.who || a.dog); if (t) act(() => [{ e: t.who ? 'meet' : 'dog', item: t.id }]); else if (D.here(z).some(q => q.kin)) act(() => [{ e: 'kin' }]); }
     },

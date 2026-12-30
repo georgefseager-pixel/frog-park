@@ -7,7 +7,7 @@ const LINES = {
   dead: ['It’s seen us.', 'It’s up. It’s up!', 'Well, it knows we’re here.', 'Move or hit it. Pick one.'],
   deads: ['{N} of them, and they’ve seen us.', 'That’s {n}. That’s too many for a hello.', '{N}. Door. Now.'],
   prize: ['Oh, now that’s worth the walk.', 'Hello. What have we here?', 'Tell me that isn’t locked.', 'That. That’s coming home with us.'],
-  loot: ['Bags.', 'Somebody left in a hurry.', 'This’ll do nicely.', 'Better than nothing. A lot better.', 'Take it. They won’t mind.', 'Quick as you like.'],
+  loot: ['Dibs.', 'Somebody left in a hurry.', 'This’ll do nicely.', 'Better than nothing. A lot better.', 'Take it. They won’t mind.', 'Quick as you like.'],
   empty: ['Nothing. Not even a biscuit.', 'Somebody’s had this place already.', 'Dust and a calendar.', 'Empty. Next.', 'Well, it’s warm.'],
   clear: ['That’s that, then.', 'Sorry, love.', 'Everyone still got all their fingers?', 'I’m going to be sick. In a minute.', 'Don’t look at the name badge.'],
   grab: ['It’s got my sleeve!', 'Get off, get OFF—', 'Too close, too close.', 'That was my good coat.'],

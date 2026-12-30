@@ -69,7 +69,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     if (r.id !== spoke) { spoke = r.id; chat = null; } const half = r.d > r.path.len * .25; if (half && r.told !== (r.home ? 2 : 1)) { r.told = r.home ? 2 : 1; const w = sim.party(g, r), p = w[Math.floor(Math.random() * w.length)], got = GOODS.reduce((n, k) => n + (r.bag[k] || 0), 0); chat = { who: p.id, text: say(r.home ? got > r.cap * .6 ? 'heavy' : got < 3 ? 'light' : 'walk' : 'walk', { st: streetAt(r.path, r.d) || 'this road' }) }; now_ = null; }
     if (now > trail && !map.isMoving() && follow) { trail = now + 1100; const at = map.project(ll(sim.near(r))); if (at.x < 70 || at.x > innerWidth - 70 || at.y < 120 || at.y > innerHeight - 330) map.easeTo({ center: ll(sim.near(r)), duration: 900, padding: { top: 60, bottom: 200, left: 0, right: 0 } }); } voice();
   }
-  let follow = true; map.on('dragstart', () => { follow = false; });
+  let follow = true; map.on('dragstart', () => { follow = false; }); map.on('zoomstart', e => { if (e.originalEvent) follow = false; });
 
   function notices() {
     if (g.toast) { hint(g.toast); g.toast = null; }
@@ -162,7 +162,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   /* A note that needs an answer */
   function note(title, body, buttons, sub = '', img = '', who = []) {
     $('#note').innerHTML = `<div class="note${img ? ' scene' : ''}">${img ? `<div class="shot" style="background-image:url(art/${img}.webp)">${who.length ? `<span class="faces${who.length > 2 ? ' lots' : ''}">${who.map(face).join('')}</span>` : ''}</div>` : ''}<h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}${body}<div class="acts">${buttons.map(([l, , more, plain, risk], i) => `<button class="${more || plain ? 'opt' : 'go'}" data-i="${i}"><b>${l}</b>${more ? `<small>${more}</small>` : ''}${risk !== undefined ? risky(risk) : ''}</button>`).join('')}</div></div>`;
-    $('#note').hidden = false; $('#note').scrollTop = 0; $('#note').onclick = e => { const f = e.target.closest('[data-def]'); if (f) { sim.defend(g, +f.dataset.def); return trouble(true); } const b = e.target.closest('[data-i]'); if (!b) return; $('#note').hidden = true; $('#note').onclick = null; buttons[b.dataset.i][1](); };
+    const since = performance.now(); $('#note').hidden = false; $('#note').scrollTop = 0; $('#note').onclick = e => { const f = e.target.closest('[data-def]'); if (f) { sim.defend(g, +f.dataset.def); return trouble(true); } let b = e.target.closest('[data-i]'); if (!b && buttons.length === 1 && buttons[0][0] !== 'Start again' && performance.now() - since > 350) b = $('#note [data-i]'); if (!b) return; $('#note').hidden = true; $('#note').onclick = null; buttons[b.dataset.i][1](); };
     dock();
   }
   function trouble(again) {
