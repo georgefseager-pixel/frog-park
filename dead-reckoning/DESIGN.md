@@ -185,7 +185,11 @@ I tried this on 20 real bases across London. A first block takes 2 to 10 barrica
 
 - **Where they are** follows the real city: stations, shopping streets and tower blocks are thick with them, suburbs thinner.
 - **Noise draws them.** Gunfire, engines and building work all carry.
-- **Hordes** shamble. They stand about in a street for hours, then shuffle on to the next one, so you plan round them: your usual way might be shut, and the long way costs daylight. You see them coming if you have lookouts, and you remember where you last saw the rest. Sometimes they gather right outside your door. They don't know you're in, and until they move on you're stuck: keep quiet and wait, draw them off, slip out the back, or fight.
+- **They're everywhere, and each one counts.** A few hundred of them stand about in the streets round your base, thick in some and thin in others. Every one is really there. They turn towards noise, and enough of them in one place becomes a horde. Clear a street and it's quieter until more wander in.
+- **You only know what you've seen.** A street nobody's been down could have anything in it, and the planner says so. What you saw this morning may have moved by tonight.
+- **Hordes** are named after the street where you first met them, and they don't disappear. They shamble. They stand about in a street for hours, then shuffle on to the next one, so you plan round them: your usual way might be shut, and the long way costs daylight. Walk round a corner into one and it's go round, push through, draw them off or turn back. They may follow you. You see them coming if you have lookouts, and you remember where you last saw the rest, and which way they were going. Sometimes they gather right outside your door. They don't know you're in, and until they move on you're stuck: keep quiet and wait, draw them off, slip out the back, or fight.
+- **Noise indoors** brings whoever's really outside. You see how many that is before you start, and make up your mind.
+- **Closing a street shuts some of them in with you.** The road has to be cleared before it's safe, and only then can anybody check the houses.
 - **Attacks** come down real roads to specific barricades. You choose who defends and what they do, round by round, and when to fall back.
 
 ### Other survivors
