@@ -173,5 +173,5 @@ export function breakout(g) {
 export function spread(g) {
   const w = able(g).length || .5, up = solid(g).length, far = g.held.filter(b => !enclosed(g, b.id)), need = 1 + up * .3 + far.reduce((s, b) => s + (b.shut ? .5 : 1), 0) + (all(g).length - 1 - far.length) * .15, thin = need / w;
   const what = [up && `${up} barricade${up > 1 ? 's' : ''}`, far.length && `${far.length} building${far.length > 1 ? 's' : ''} outside ${up ? 'them' : 'on their own'}`].filter(Boolean), n = Math.ceil(need);
-  return { thin, need: n, far, bad: thin > 1.25, text: !what.length ? '' : thin > 1.25 ? `${sentence(what)[0].toUpperCase()}${sentence(what).slice(1)}, and ${w < 1 ? 'nobody' : w === 1 ? 'one' : w} of us to watch it all. It wants ${n}. Things will get missed at night.` : far.length ? `Anything outside the barricades is the hardest to watch.` : '' };
+  return { thin, need: n, far, bad: thin > 1.25, text: !what.length ? '' : thin > 1.25 ? `${sentence(what)[0].toUpperCase()}${sentence(what).slice(1)}, and ${w < 1 ? 'nobody' : w === 1 ? 'one' : w} of us to watch it all. It needs ${n}. Things will get missed at night.` : far.length ? `Anything outside the barricades is the hardest to watch.` : '' };
 }
