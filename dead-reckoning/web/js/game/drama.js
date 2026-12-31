@@ -86,6 +86,8 @@ const CUT = {
   grabbed: [[['There’s somebody running. It sounds like one person.', 'Listen'], ['Something comes round the corner, fast.', 'Look']]], left: [[['{b} gets as far as the traffic lights, stops, and turns round.', 'Look back']]],
   corner: [[['It’s been ten minutes, and nobody’s come out of that yard.', 'Wait a bit longer'], ['It’s gone quiet in there.', 'Look']]],
   arm: [[['They pull as hard as they can, and something gives.', 'Look'], ['There’s a tearing noise.', 'Look']]], hall: [[['It’s gone quiet upstairs.', 'Go up'], ['Something falls over upstairs.', 'Go up']]], under: [[['There’s dust everywhere. You can’t see who’s still standing.', 'Wait for it to clear'], ['The front door opens, and somebody gets pulled in.', 'See who it is']]],
+  game: [[['The birds have all gone up out of the trees.', 'Look'], ['{a} keeps very still.', 'Keep watching'], ['Something’s running through the bushes.', 'Go after it']]], litter: [[['She’s stopped growling.', 'Wait'], ['She’s getting up.', 'Keep still']]],
+  dogs: [[['The barking’s stopped.', 'Look round'], ['One of them’s still growling.', 'Look round']], [['Somebody’s on the ground, and there are three dogs on top of them.', 'Get them off']]], stuck: [[['Everybody keeps still.', 'Listen'], ['There were footsteps, and now there aren’t.', 'Look round']]], grass: [[['They’ve both gone down in the long grass.', 'Go and look'], ['It’s gone quiet over there.', 'Look']]],
   close: [[['They’ve both gone down behind the car.', 'Go round and look'], ['It’s stopped moving.', 'Look'], ['{a} is on the ground.', 'Go to {a}']], [['There’s blood all over {a}’s sleeve.', 'Look at the arm']]],
   clearout: [[['They stop banging, and wait.', 'Listen'], ['It’s gone quiet in the road.', 'Look out']], [['Front doors are opening on both sides of the road.', 'See what comes out'], ['Somebody shouts, and the banging stops.', 'Look out']]],
   found: [[['It’s gone quiet in there.', 'Go in'], ['Somebody’s come to the door. There’s blood all down their front.', 'See whose it is']]],
@@ -103,24 +105,25 @@ export function commit(g, i) {
   const a = g.ask, o = options(g)[i], who = doers(g, a, o), n = (g.deeds = (g.deeds || 0) + 1), [p, q] = [who[n % Math.max(1, Math.min(who.length, 3))] ?? who[0], 0].map((id, k) => k ? P(g, who.find(x => x !== who[n % Math.max(1, Math.min(who.length, 3))])) : P(g, id));
   const set = o.beats ? [o.beats] : Object.entries(DO[a.kind] || {}).find(([k]) => new RegExp(k).test(o.label))?.[1] || ANY, lines = [...(a.kind === 'turning' ? (x => x.map(t => fill(t, P(g, a.c.id), q || p)))(set[0]) : next(g, 'do' + a.kind + o.label.slice(0, 5), set).filter(t => q || !/\{b\}|\{&\}/.test(t)).map(t => fill(t.replace('{&}', ''), p, q)))];
   if (lines.length < 2) lines.push(...ALONE.map(t => fill(t, p)).slice(0, 3 - lines.length));
-  g.ask = null; g.deed = { ask: a, label: o.label, risk: o.risk ?? null, who, a: p?.id, b: q?.id, gid: a.c.gid || 0, wid: a.c.wid || 0, run: a.run || 0, home: !!a.c.home, ...(where({ ask: a, label: o.label }) === 'out' && { at: 'out' }), t: g.t, due: g.t + (a.c.home ? 0 : lines.length * 3), lines };
+  g.ask = null; g.deed = { ask: a, label: o.label, risk: o.risk ?? null, ...(o.miss && { miss: o.miss }), ...(o.cut && { cut: o.cut }), who, a: p?.id, b: q?.id, gid: a.c.gid || 0, wid: a.c.wid || 0, run: a.run || 0, home: !!a.c.home, ...(where({ ask: a, label: o.label }) === 'out' && { at: 'out' }), t: g.t, due: g.t + (a.c.home ? 0 : lines.length * 3), lines };
   if (!a.run) rouse(g, 50); return g.deed;
 }
 // A noise like that gets everybody up, and it's a while before anybody's asleep again
 export function rouse(g, m) { for (const p of home(g)) if (!p.shut) p.roused = Math.max(p.roused || 0, g.t + m); }
 
-const cutFor = (g, d, bad) => { const k = where(d), [any, worse] = CUT[k], w = bad && worse && R(g) < .5, two_ = !!P(g, d.b), [t, b] = next(g, 'cut' + k + (w ? 'w' : ''), (w ? worse : any).filter(([t, b]) => two_ || !t.includes('{&}'))), at = x => fill(x.replace('{&}', ''), P(g, d.ask.c.a || d.ask.c.id) || P(g, d.a), P(g, d.ask.c.b) || P(g, d.b) || P(g, d.a)); return [at(t), at(b)]; };
+const cutFor = (g, d, bad) => { if (d.cut) return next(g, 'cut' + d.label.slice(0, 6), d.cut).map(t => fill(t, P(g, d.a), P(g, d.b) || P(g, d.a))); const k = where(d), [any, worse] = CUT[k], w = bad && worse && R(g) < .5, two_ = !!P(g, d.b), [t, b] = next(g, 'cut' + k + (w ? 'w' : ''), (w ? worse : any).filter(([t, b]) => two_ || !t.includes('{&}'))), at = x => fill(x.replace('{&}', ''), P(g, d.ask.c.a || d.ask.c.id) || P(g, d.a), P(g, d.ask.c.b) || P(g, d.b) || P(g, d.a)); return [at(t), at(b)]; };
 /* It's done. What came of it goes in g.event, unless it isn't over yet, and then it goes in g.ask */
 export function settle(g) {
   const r = g.runs.find(r => r.id === g.deed.run); tell(g); if (r?.behind && !r.home && g.runs.includes(r)) back(g, r);      // nobody goes on to the shops after leaving somebody behind
 }
+const CALM = ['game', 'litter', 'dogs', 'grass', 'stuck'];              // nobody gets grabbed by a street-full of the dead in the middle of these
 const after = g => { if (g.event) { (g.post ||= []).unshift(g.event); g.event = null; } };      // something else was waiting to be told. It still is
 function tell(g) {
   const d = g.deed; g.deed = null; g.ask = d.ask; const at = options(g).findIndex(o => o.label === d.label);
   if (at < 0) { g.ask = null; after(g); g.event = { kind: 'done', text: 'It was over before they got there.', run: d.run, label: d.label, was: d.ask.kind }; return; }
   const hit = d.risk !== null && R(g) < d.risk, from = d.ask.c.from;
-  if (hit && !from && !d.ask.c.home) { const s = snag(g, d); if (s) { g.ask = s; return; } }
-  g.hurts = null; let res = choose(g, at, d.risk === null ? undefined : hit, !!from); const sn = res;
+  if (hit && !from && !d.ask.c.home && !CALM.includes(d.ask.kind)) { const s = snag(g, d); if (s) { g.ask = s; return; } }
+  g.hurts = null; let res = choose(g, at, d.risk === null ? undefined : hit, !!from); if (d.miss && !g.hurts) res.hit = false; const sn = res;
   if (from) { g.fate = res.text; g.ask = from.ask; const i = options(g).findIndex(o => o.label === from.label); if (i >= 0) res = { ...choose(g, i, true, true), hit: true }; else { g.ask = null; res = { ...res, text: '' }; } res.died ||= sn.died; if (!sn.hit && !sn.died) res.hit = !!g.hurts; }
   if (g.fate) { res.text = `${g.fate} ${res.text || ''}`.trim(); g.fate = null; } if (from && !sn.hit && !sn.died && res.text) res.text = res.text.replace(/, though\.$/, '.'); if (from && res.text) note(g, res.text, sn.hit || sn.died ? 'hurt' : '');
   if (g.ask?.c.said && (res.hit || res.died || from)) { const c = g.ask.c; res.text = c.said; c.text = c.text.replace(c.said + ' ', ''); c.said = ''; } else if (g.ask && !res.died) return; const bad = res.hit || res.died, cut = !from && (bad || d.risk >= .2 || d.risk === null || R(g) < .3) || from;

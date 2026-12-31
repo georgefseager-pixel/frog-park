@@ -4,7 +4,8 @@ import { R, party, member, living, siteDanger, day, hurt, note, heat, tidy, onwa
 import { has, stranger } from './people.js';
 import { GOODS, KIT } from './stock.js';
 import { box, layout } from '../plan.js';
-import { canClaim, clear, enclosed } from './hold.js';
+import { arms, canClaim, clear, enclosed } from './hold.js';
+import * as T from './town.js';
 import * as S from './strays.js';
 import { gone } from './dead.js';
 import { flee, pounce } from './nerve.js';
@@ -74,7 +75,7 @@ export function start(g, r, plan) {
   else if (known) return z;
   else if (!pl.been && !z.first && many >= 3 && living(g).length < beds(g) + 2 && !s.held && R(g) < (living(g).length <= 2 ? .3 : g.raids > 5 && !g.met ? .4 : .08)) { g.met = (g.met || 0) + 1; const i = deep[0]; z.dead = z.dead.filter(q => q.room !== i); put(i, { who: stranger(() => R(g), [...g.people, ...(g.left || [])], freshId(g)) }); }
   else if (!g.kit.dog && !z.first && R(g) < .025) put(deep[0], { dog: true });
-  return z;
+  T.stash(g, z, s, pl, deep.find(i => i !== plan.exits[0].room && !z.rooms[i].items.some(t => t.who || t.letter || t.dog) && !z.dead.some(q => q.kin && q.room === i))); return z;
 }
 function wake_(z, room, n, up, hear) { const q = z.dead.find(q => q.room === room && q.up === up && !q.kin); if (q) { q.n += n; return q; } const o = { id: z.next++, room, n, up, hear }; z.dead.push(o); return o; }
 
@@ -84,7 +85,7 @@ export const beside = (z, i) => z.links.map((l, k) => ({ l, k, to: l.a === i ? l
 export const here = z => z.dead.filter(q => q.room === z.at), seenItems = (g, i) => { const keen = crew(g).some(p => p.skill === 'scavenge'); return g.raid.rooms[i].items.filter(t => !t.tucked || keen); };
 export const room = g => { const r = run(g); return r.cap - sum(r.bag); }, heard = (z, i) => !z.rooms[i].seen && z.dead.some(q => q.room === i && (q.up || q.hear));
 const nerves = w => w.reduce((m, p) => m * (has(p, 'steady') ? .87 : 1) * (has(p, 'clumsy') ? 1.17 : 1) * (p.tired > 70 ? 1.12 : 1) * (p.hp < 40 ? 1.12 : 1) * (p.mood < 25 ? 1.08 : p.mood > 72 ? .95 : 1), 1), hush = w => w.some(p => has(p, 'clumsy')) ? 1.5 : w.some(p => has(p, 'quick') || has(p, 'steady')) ? .8 : 1;
-const power = (g, w) => w.reduce((s, p) => s + (p.skill === 'fight' ? 1.8 : 1) * (p.hp < 45 ? .75 : 1), 0) + (run(g).kit.crowbar ? .6 : 0) + (g.kit.dog && run(g).dog ? .4 : 0);
+const power = (g, w) => w.reduce((s, p) => s + (p.skill === 'fight' ? 1.8 : 1) * (p.hp < 45 ? .75 : 1), 0) * arms(g) + (run(g).kit.crowbar ? .6 : 0) + (g.kit.dog && run(g).dog ? .4 : 0);
 const hard = g => .82 + .18 * worse(g);
 export function odds(g, how) {                                       // the chance somebody's hurt
   const z = g.raid, w = crew(g), q = here(z), n = q.reduce((s, a) => s + a.n, 0), up = q.some(a => a.up); if (how === 'window') return clamp(.1 * nerves(w), .03, .4); if (!n) return 0;
@@ -118,10 +119,14 @@ function pass(g, ev, noise, { calm = false } = {}) {                 // the turn
 }
 function dist(z, from) { const d = { [from]: 0 }, todo = [from]; while (todo.length) { const i = todo.shift(); for (const { to } of beside(z, i)) if (d[to] === undefined) { d[to] = d[i] + 1; todo.push(to); } } return d; }
 function step(z, from, to) { const d = dist(z, to); return beside(z, from).sort((a, b) => d[a.to] + a.l.hold * .6 - d[b.to] - b.l.hold * .6)[0]; }
+// Something worth taking home, however long it takes. Asked once each visit, and again if they tap it
+function bigger(g, ev) { const z = g.raid, t = z.rooms[z.at].items.find(a => a.big); if (!t || here(z).length || z.offered === t.id) return false; z.offered = t.id; T.spot(g, t.big, run(g).stops[run(g).leg]); ev.push({ e: 'big', item: t.id, k: t.big }); return true; }
+// They've got hold of it. It comes out with them
+export function haul(g, id) { const z = g.raid, r = run(g), t = z.rooms[z.at].items.find(a => a.id === id); if (!t?.big || !T.able(crew(g), t.big)) return false; T.lift(g, r, t.big); z.rooms[z.at].items = z.rooms[z.at].items.filter(a => a !== t); return true; }
 function reveal(g, ev) {
   const z = g.raid, q = z.rooms[z.at], new_ = !q.seen; q.seen = true; if (new_) ev.push({ e: 'lit', room: z.at }); const d = here(z);
   if (d.some(a => a.kin)) return ev.push({ e: 'kin' }); if (d.length) return say(ev, d.some(a => a.up) ? 'dead' : 'asleep', { n: d.reduce((s, a) => s + a.n, 0) });
-  const t = seenItems(g, z.at), w = t.find(a => a.who), l = t.find(a => a.letter), dog = t.find(a => a.dog); if (w) return ev.push({ e: 'meet', item: w.id }); if (l) return ev.push({ e: 'letter', item: l.id }); if (dog) return ev.push({ e: 'dog', item: dog.id });
+  const t = seenItems(g, z.at), w = t.find(a => a.who), l = t.find(a => a.letter), dog = t.find(a => a.dog); if (w) return ev.push({ e: 'meet', item: w.id }); if (l) return ev.push({ e: 'letter', item: l.id }); if (dog) return ev.push({ e: 'dog', item: dog.id }); if (bigger(g, ev)) return;
   if (new_) say(ev, t.length ? t.some(a => a.find || a.box) ? 'prize' : 'loot' : 'empty');
 }
 export function enter(g, k) {
@@ -147,7 +152,7 @@ export function strike(g, gun) {
   const z = g.raid, r = run(g), w = crew(g), q = here(z).sort((a, b) => b.up - a.up), ev = []; if (!q.length) return null; const risk = odds(g, gun ? 'shoot' : 'strike'), was = q.some(a => a.up); if (gun) r.ammo -= 2;
   let k = gun ? 2 + Math.floor(R(g) * 2) + (w.some(p => p.skill === 'fight') ? 1 : 0) : Math.max(1, Math.round(power(g, w) * (.55 + R(g) * .85))), n = 0; ev.push({ e: gun ? 'shoot' : 'hit' });
   for (const a of q) { const m = Math.min(k, a.n); a.n -= m; k -= m; n += m; ev.push({ e: 'fell', id: a.id, n: m, left: a.n }); } z.dead = z.dead.filter(a => a.n > 0); for (const a of here(z)) a.up = true; z.killed += n;
-  if (R(g) < risk) harm(g, ev, `a fight in ${z.title}`); if (z.over) return ev; if (!here(z).length) say(ev, 'clear'); else { const f = flee(g, r, here(z).reduce((s, a) => s + a.n, 0)); if (f) ev.push(f); }
+  if (R(g) < risk) harm(g, ev, `a fight in ${z.title}`); if (z.over) return ev; if (!here(z).length) { say(ev, 'clear'); bigger(g, ev); } else { const f = flee(g, r, here(z).reduce((s, a) => s + a.n, 0)); if (f) ev.push(f); }
   return pass(g, ev, gun ? 4 : was ? 1.2 : .6, { calm: true });
 }
 export function wedge(g, k) { const z = g.raid, l = z.links[k], ev = [{ e: 'wedge', link: k }]; l.hold = crew(g).some(p => p.skill === 'build') ? 4 : 3; return pass(g, ev, .4); }

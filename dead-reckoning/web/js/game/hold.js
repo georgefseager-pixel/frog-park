@@ -9,6 +9,8 @@ import * as S from './strays.js';
 import { zeal } from './lives.js';
 import { mark } from './morale.js';
 import { first, jobs, share, well } from './jobs.js';
+import { ASKED, FOUND, MORE } from './uses.js';
+import * as T from './town.js';
 
 export const world = { near: [] };                                   // buildings round the base, filled in from the map
 export const TOUGH = [0, 45, 95, 160], LEVEL = ['', 'Bins and doors', 'Timber and scaffold', 'Cars, two deep'];
@@ -16,24 +18,34 @@ export const TOUGH = [0, 45, 95, 160], LEVEL = ['', 'Bins and doors', 'Timber an
 export const JOB = {
   kitchen: ['Pantry', 'Food goes 40% further', 'Food goes 20% further', 'pantry'], water: ['Rain butts', '6 water every morning', '4 water every morning', 'butts'], beds: ['Bunk room', 'Sleep does half as much good again', 'Sleep does a quarter more good', 'bunks'],
   infirmary: ['Sick bay', 'The hurt mend twice as fast', 'The hurt mend half as fast again', 'sickbay'], workshop: ['Workshop', 'Building costs a third less', 'Building costs a sixth less', 'workshop'],
-  lookout: ['Watch post', 'Somebody’s always keeping an eye out, and can see for streets', 'You see them coming a bit sooner', 'post'], armoury: ['Gun room', 'Everybody fights 40% better', 'Everybody fights 20% better', 'armoury']
+  lookout: ['Watch post', 'Somebody’s always keeping an eye out, and can see for streets', 'You see them coming a bit sooner', 'post'], armoury: ['Gun room', 'Everybody fights 40% better', 'Everybody fights 20% better', 'armoury'],
+  ...MORE
 };
+export const BASIC = Object.keys(JOB).filter(j => !MORE[j]);             // what they can always make. The rest have to be thought of, or found (town.js)
+// George: "when a building is small and classified as a shed, seems like that should limit its uses". So a shed's a shed: a bench, a rack, some
+// straw, a bolt on the door. Nobody eats, sleeps or watches a film in one. A garage with room for a van is a building like any other
+const SHED = ['workshop', 'armoury', 'water', 'garden', 'cells', 'butcher', 'smokehouse', 'snares', 'hens', 'kennels'];
+export const tiny = b => b.kind === 'outbuilding' && b.area < 60, fits = (b, j) => !tiny(b) || SHED.includes(j);
 export const FITOUT = 4, BOARD = 5, HOURS = 4;                      // materials, materials, and how long it takes a builder
 const SUITS = { home: ['beds'], hotel: ['beds', 'kitchen'], eats: ['kitchen'], food: ['kitchen'], medicine: ['infirmary'], tools: ['workshop'], industry: ['workshop'], fuel: ['workshop'], outbuilding: ['workshop'], arms: ['armoury'], gear: ['armoury'], worship: ['lookout'], landmark: ['lookout'], station: ['lookout'], learning: ['beds'], office: ['lookout'], civic: ['beds'], shop: ['workshop'], tech: ['workshop'], farm: ['kitchen'] };
 export const suits = b => [...(SUITS[b.kind] || []), ...(b.area >= 450 ? ['water'] : []), ...(b.floors >= 5 && !(SUITS[b.kind] || []).includes('lookout') ? ['lookout'] : [])];
 export const all = g => [g.base, ...g.held], held = (g, id) => all(g).find(b => b.id === id);
+// The same question for anything: is this a good place for it?
+export const fine = (b, j) => BASIC.includes(j) ? suits(b).includes(j) : (q => !!q && (q.suits.includes(b.kind) || q.tall <= b.floors))(ASKED[j] || FOUND[j]);
 // You can have as many of each as you like. George: "right now can you only have one of each house type? That seems weird". Each one helps, and
 // the next one helps less, except for water, which only adds up
-const worth = (b, j) => suits(b).includes(j) ? 1 : .55, tally = (j, a) => j === 'water' ? a.reduce((s, v) => s + v, 0) : Math.min(2, a.sort((x, y) => y - x).reduce((s, v, i) => s + v * [1, .5, .3, .2][Math.min(i, 3)], 0));
-export const having = (g, job) => all(g).filter(b => b.job === job), doing = (g, job) => tally(job, having(g, job).map(b => worth(b, job)));
+const worth = (b, j) => fine(b, j) ? 1 : .55, tally = (j, a) => j === 'water' || j === 'homes' ? a.reduce((s, v) => s + v, 0) : Math.min(2, a.sort((x, y) => y - x).reduce((s, v, i) => s + v * [1, .5, .3, .2][Math.min(i, 3)], 0));
+export const having = (g, job) => all(g).filter(b => b.job === job), doing = (g, job) => tally(job, having(g, job).filter(b => !b.off).map(b => worth(b, job)));      // `off`: there's no fuel for it
 // What they do between them, and what one more here would make it
-const between = (j, d, n) => ({ kitchen: () => `food goes ${Math.round((1 / (1 - .28 * d) - 1) * 20) * 5}% further`, water: () => `there’s ${butts(d, n)} water every morning`, beds: () => `sleep does ${Math.round(d * 10) * 5}% more good`, infirmary: () => `the hurt mend ${(1 + 1.1 * d).toFixed(1).replace('.0', '')} times as fast`, workshop: () => `building costs ${Math.round(d * 6) * 5}% less`, lookout: () => 'you can see the streets round each of them', armoury: () => `everybody fights ${Math.round(d * 8) * 5}% better` })[j]();
+const between = (j, d, n) => ({ kitchen: () => `food goes ${Math.round((1 / (1 - .28 * d) - 1) * 20) * 5}% further`, water: () => `there’s ${butts(d, n)} water every morning`, beds: () => `sleep does ${Math.round(d * 10) * 5}% more good`, infirmary: () => `the hurt mend ${(1 + 1.1 * d).toFixed(1).replace('.0', '')} times as fast`, workshop: () => `building costs ${Math.round(d * 6) * 5}% less`, lookout: () => 'you can see the streets round each of them', armoury: () => `everybody fights ${Math.round(d * 8) * 5}% better`,
+  garden: () => `there’s ${Math.round(4 * d)} food every morning, once it’s grown`, hens: () => `there’s ${Math.round(4.6 * d)} food every morning`, growroom: () => `there’s ${Math.round(6.4 * d)} food every morning`, homes: () => `${housed(n, d)} people get their own front door` })[j]?.() ?? `they do ${Math.max(5, Math.round((d - 1) * 20) * 5)}% more good than one would`;
+export const housed = (n, d) => Math.round(2 * n + (d - .55 * n) / .45);      // three in somewhere that suits it, two anywhere else
 export const butts = (d, n, rain) => Math.round((rain ? 9 : 5) * d + n);
 export function together(g, j) { const n = having(g, j).length; return n > 1 ? `Between the ${['', '', 'two', 'three', 'four', 'five', 'six'][n] || n} of them, ${between(j, doing(g, j), n)}` : ''; }
 export function adds(g, b, j) { const had = having(g, j).filter(o => o !== b); return !had.length ? does(b, j) : `We’ve got ${had.length > 1 ? had.length : 'one'} already. With this as well, ${between(j, tally(j, [...had, b].map(o => worth(o, j))), had.length + 1)}`; }
 export const lookouts = g => having(g, 'lookout').map(b => ({ x: b.x, y: b.y, reach: (170 + Math.min(b.floors, 20) * 32) * (.5 + .5 * worth(b, 'lookout')) }));
 export const thrift = g => 1 - .3 * doing(g, 'workshop');
-export const does = (b, j) => JOB[j][suits(b).includes(j) ? 1 : 2], price1 = (g, b) => b.fitted ? 1 : Math.ceil(FITOUT * thrift(g));
+export const does = (b, j) => JOB[j][fine(b, j) ? 1 : 2], price1 = (g, b) => b.fitted ? 1 : Math.ceil(FITOUT * thrift(g));
 export const pace = (g, p) => zeal(p) * (p.skill === 'build' ? 1 : .6) * (1 + .5 * doing(g, 'workshop')) / HOURS;      // how much of a room somebody gets done in an hour
 
 /* Barricades */
@@ -55,14 +67,14 @@ const from = (g, w) => Math.hypot(w.at[0] - g.base.x, w.at[1] - g.base.y), sorte
 export const line = g => sorted(g, unfinished(g)), worn = w => w.made >= 1 && w.hp < TOUGH[w.lvl] * .97;
 export const next = g => line(g)[0] || sorted(g, g.walls.filter(worn))[0] || sorted(g, g.walls.filter(w => w.want > w.lvl))[0];
 export const fixes = g => g.walls.reduce((s, w) => s + MATERIALS[w.cls] * (w.made < 1 ? 1 - w.made : worn(w) ? .6 * (1 - w.hp / TOUGH[w.lvl]) : w.want > w.lvl ? 1.2 * (1 - (w.up || 0)) : 0), 0) * thrift(g);      // materials all that would take
-export const quick = (g, p, w) => zeal(p) * (p.skill === 'build' ? 1 : .55) * (1 + .5 * doing(g, 'workshop')) / WORK[w.cls];
+export const quick = (g, p, w) => zeal(p) * (p.skill === 'build' ? 1 : .55) * (1 + .5 * doing(g, 'workshop') + .3 * doing(g, 'forge')) / WORK[w.cls];
 export const posted = (g, p) => p.task === 'wall' && !p.dead && !asleep(g, p) ? next(g) : null;
 // Turning rooms into something, and boarding up what's outside the ring, a bit at a time. The materials go in as the work does
 function fit(g) {
   const crew = home(g).filter(p => p.task === 'fit' && !p.dead && !asleep(g, p));
   for (const b of all(g)) {
     if (b.work) { const w = crew.filter(p => p.doing === 'fit' + b.id), cost = b.work.cost || 0, n = Math.min(1 - b.work.made, w.reduce((s, p) => s + pace(g, p), 0) / 6, cost ? g.stock.materials / cost : 1); if (w.length && n > 0) { spend(g, 'materials', n * cost); b.work.made += n; } if (b.work.made >= 1 - 1e-6) {
-      const { job } = b.work; b.job = job; b.fitted = true; delete b.work; g.order = (g.order || []).filter(o => o !== 'fit' + b.id); note(g, `${JOB[job][0]} finished, in ${b === g.base ? 'the spare room' : b.title}.`, 'joined'); const e = { kind: 'fitted', id: b.id, job, who: w.map(p => p.id) }; if (g.event) (g.post ||= []).push(e); else g.event = e; } }
+      const { job } = b.work; b.job = job; b.fitted = true; b.since = Math.floor(g.t); delete b.off; delete b.fed; delete b.work; g.order = (g.order || []).filter(o => o !== 'fit' + b.id); note(g, `${JOB[job][0]} finished, in ${b === g.base ? 'the spare room' : b.title}.`, 'joined'); const e = { kind: 'fitted', id: b.id, job, who: w.map(p => p.id) }; if (g.event) (g.post ||= []).push(e); else g.event = e; } }
     if (b.seal !== undefined) { const w = crew.filter(p => p.doing === 'shut' + b.id), cost = BOARD * thrift(g), n = Math.min(1 - b.seal, w.reduce((s, p) => s + pace(g, p) * 1.6, 0) / 6, g.stock.materials / cost); if (w.length && n > 0) { spend(g, 'materials', n * cost); b.seal += n; } if (b.seal >= 1 - 1e-6) { delete b.seal; b.shut = true; g.order = (g.order || []).filter(o => o !== 'shut' + b.id); note(g, `${b.title} is boarded up.`, 'wall'); g.toast = g.log.at(-1).text; } }
   }
 }
@@ -121,8 +133,9 @@ export function settle(g, quiet) {
 const beside = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < (Math.sqrt(a.area) + Math.sqrt(b.area)) * .62 + 14;
 export const canClaim = (g, b) => !held(g, b.id) && (enclosed(g, b.id) || all(g).some(h => beside(h, b)));
 export function claim(g, s, p, r) {
-  const was = g.lost?.find(b => b.id === s.id); if (was) g.lost = g.lost.filter(b => b !== was); g.held.push({ ...s, job: was?.job || null, shut: false, ...(was?.fitted && { fitted: true }) }); const got = GOODS.filter(k => p.left[k] >= 1).map(k => [k, p.left[k]]); for (const [k, n] of got) { g.stock[k] += n; p.left[k] = 0; } p.all = 0; const find = p.find || null; if (find) { g.kit[find] = (g.kit[find] || 0) + 1; p.find = null; } share(g);
-  g.event = { kind: 'claimed', id: s.id, title: s.title, got, ...(find && { find }), who: [...(r?.who || [])], rooms: p.kept?.rooms.length || 0, ...(r?.easy && { easy: true }), killed: p.killed || 0, again: !!was }; if (!r?.easy) mark(g, 'took', 3, was ? 'Got a place back' : 'Somewhere new', 1.5); note(g, `${s.title} is yours${was ? ' again' : ''}.`, 'won');
+  const was = g.lost?.find(b => b.id === s.id); if (was) g.lost = g.lost.filter(b => b !== was); const big = g.finds?.find(f => f.id === s.id && f.state === 'there'); if (big) big.state = 'home'; g.held.push({ ...s, job: was?.job || big?.k || null, shut: false, ...((was?.fitted || big) && { fitted: true, since: Math.floor(g.t) }) });      // whatever they'd found in there stays where it is
+  const got = GOODS.filter(k => p.left[k] >= 1).map(k => [k, p.left[k]]); for (const [k, n] of got) { g.stock[k] += n; p.left[k] = 0; } p.all = 0; const find = p.find || null; if (find) { g.kit[find] = (g.kit[find] || 0) + 1; p.find = null; } share(g);
+  g.event = { kind: 'claimed', id: s.id, title: s.title, got, ...(find && { find }), ...(big && { big: big.k }), who: [...(r?.who || [])], rooms: p.kept?.rooms.length || 0, ...(r?.easy && { easy: true }), killed: p.killed || 0, again: !!was }; if (!r?.easy) mark(g, 'took', 3, was ? 'Got a place back' : 'Somewhere new', 1.5); note(g, `${s.title} is yours${was ? ' again' : ''}.`, 'won');
 }
 // Ask for a room to be made into something. Somebody gets on with it when there's the wood and the daylight
 export function fitOut(g, b, job) {
@@ -137,7 +150,8 @@ export function creep(g) {                                           // in the n
 
 /* Holding a line */
 export const able = g => home(g).filter(p => p.hp >= 20 && p.tired < 97 && !p.shut && !p.sick);
-export const power = (g, who) => Math.max(.4, who.reduce((s, p) => s + (p.skill === 'fight' ? 1.8 : 1) * (p.hp < 45 ? .7 : 1) * (p.tired > 75 ? .8 : 1) * (has(p, 'steady') ? 1.1 : has(p, 'clumsy') ? .9 : 1), 0) * (1 + .4 * doing(g, 'armoury')) + (g.kit.crowbar ? .3 : 0));
+export const arms = g => (1 + .4 * doing(g, 'armoury')) * T.punch(g);      // what they've got to fight with, wherever they are
+export const power = (g, who) => Math.max(.4, who.reduce((s, p) => s + (p.skill === 'fight' ? 1.8 : 1) * (p.hp < 45 ? .7 : 1) * (p.tired > 75 ? .8 : 1) * (has(p, 'steady') ? 1.1 : has(p, 'clumsy') ? .9 : 1), 0) * arms(g) + (g.kit.crowbar ? .3 : 0));
 
 /* What's shut in with you. A barricade keeps things out, and anything already inside it in */
 export const checked = (g, id) => !!held(g, id) || !!g.clear?.includes(id), unchecked = g => g.zone ? g.zone.ids.filter(id => !checked(g, id)) : [];

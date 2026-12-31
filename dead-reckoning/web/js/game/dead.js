@@ -32,7 +32,7 @@ export function notice(g) {
   else if (q.saw && (g.t - q.saw[2] > OLD || seen(g, { x: q.saw[0], y: q.saw[1], n: Math.min(q.saw[3], 30) - 24 }, eyes))) delete q.saw; S.notice(g, eyes);
 }
 // Every horde's called after the street it was first seen on, so you can keep track of which is which
-const named = (g, q) => { const s = snap(q.x, q.y), at = s && net.edges[s.id].name, taken = n => g.dead.some(o => o !== q && o.name === n), all = [at, ...[...nearby(q.x, q.y)].map(id => net.edges[id]).filter(e => e.cls).map(e => e.name)].filter(Boolean); return all.find(n => !taken(n)) || all[0] || 'back street'; };
+export const named = (g, q) => { const s = snap(q.x, q.y), at = s && net.edges[s.id].name, taken = n => g.dead.some(o => o !== q && o.name === n), all = [at, ...[...nearby(q.x, q.y)].map(id => net.edges[id]).filter(e => e.cls).map(e => e.name)].filter(Boolean); return all.find(n => !taken(n)) || all[0] || 'back street'; };
 export const called = q => q.name && q.n >= HORDE ? `the ${q.name} horde` : many(q.n);
 // Whether they're getting nearer to you (1), further off (-1) or neither, and if they'll come right past, how long till they do
 export function bound(g, q) { if (!q.pts) return 0; const a = gap(g, q), [x, y] = q.pts.at(-1), b = Math.hypot(x - g.base.x, y - g.base.y); return pass(g, q) !== null || b < a - 50 ? 1 : b > a + 50 ? -1 : 0; }

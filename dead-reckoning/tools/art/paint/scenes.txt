@@ -148,3 +148,21 @@ grown1 | wide | the hallway of a London terraced house, a row of eight different
 grown2 | wide | a London terraced street seen from an upstairs window, closed off at the end by a barricade of cars and doors, washing lines strung across between the houses, two people far below carrying water, morning
 grown3 | wide | looking down on two London streets lived in again behind barricades, smoke from chimneys, vegetable beds in the road, a handcart, a dozen tiny people going about their work, golden evening
 grown4 | wide | a whole neighbourhood of London terraces at night behind high barricades, warm lights in dozens of windows, strings of bulbs across the streets, small crowd round a fire, the dark empty city all around it
+# --- hunting in the parks
+park | wide | an overgrown London park at first light, knee-high grass, mist between huge plane trees, a leaning lamp post, an empty bench, the dark outline of terraced houses far behind, nobody there
+woods | wide | a path into an overgrown London wood in the early morning, brambles and ferns, mist between the trunks, a broken park sign with nothing written on it
+graves | wide | an overgrown Victorian London cemetery at dawn, leaning headstones and stone angels covered in ivy, long wet grass, mist
+g-pigeon | wide | forty grey city pigeons on the roof of a boarded-up park café and along the railings, overcast, overgrown grass
+g-rabbit | wide | six wild rabbits feeding at the edge of thick bushes on an overgrown London bowling green, low morning sun, dew
+g-goose | wide | a flock of Canada geese standing in an abandoned children's playground, rusty swings, long grass, one goose hissing with its neck stretched out, overcast
+g-muntjac | wide | a small brown muntjac deer half hidden in brambles in an overgrown London park, ears up, soft early light
+g-deer | wide | a red deer hind standing in tall wet grass in an abandoned London park in thick morning mist, tower blocks faint in the background
+hunthome | wide | two people seen from behind walking down an empty London street at dusk carrying a deer slung from a pole between their shoulders, abandoned cars, long shadows
+dogs | wide | a pack of six thin feral dogs spread out across an empty London street, heads low, watching, overcast evening, abandoned cars
+butcher | place | a London terraced house kitchen turned into a butcher's, a scrubbed wooden block with a cleaver in it, clean steel hooks on a rail, a cut of meat wrapped in white paper, a striped apron on the door, cold light
+smokehouse | place | a small brick outbuilding used as a smokehouse, rows of fish and joints of meat hanging in thick blue smoke, a glow of embers on the floor, a stack of logs
+snares | place | a garden shed used by a trapper, loops of thin wire hanging on nails, wooden pegs, a pair of muddy boots, rabbit skins stretched on frames, a lantern
+archery | place | a school sports hall turned into an archery range, round straw targets at the far end with arrows in them, a rack of wooden bows, a lantern, long shadows
+f-archery | place | the store cupboard of an abandoned school gym, a rack of a dozen wooden bows, round straw targets stacked against the wall, boxes of arrows, a torch beam
+kennels | place | a brick outbuilding turned into kennels, straw beds, a grey lurcher lying down with four half-grown pups round her, tin bowls, warm lamp light
+f-kennels | wide | a thin grey lurcher with a collar lying under an old park bandstand with four half-grown pups behind her, looking straight at the camera, dead leaves, grey light

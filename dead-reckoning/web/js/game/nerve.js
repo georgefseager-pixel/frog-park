@@ -11,6 +11,7 @@ import { seek, mins } from './matter.js';
 import { wound } from './drama.js';
 import * as L from './lives.js';
 import * as S from './strays.js';
+import { nerves } from './town.js';
 import { level, mark } from './morale.js';
 
 export const NATURE = {
@@ -25,7 +26,7 @@ export function nature(p) {
 }
 export const is = (p, k) => nature(p) === k, says = p => `${p.name} ${NATURE[nature(p)]}`;
 // Not all the time, or nobody'd be in charge of anything
-const GAP = 800, may = (g, gap = GAP) => !(g.wilful > g.t - gap * [.4, .65, 1, 1.4][level(g)]), odds = (g, v) => Math.min(.85, v * [1.5, 1.2, 1, .75][level(g)]), did = (g, p) => { const first = !p.shown; g.wilful = g.t; p.shown = Math.floor(g.t); return first ? p.id : 0; };
+const GAP = 800, may = (g, gap = GAP) => !(g.wilful > g.t - gap * [.4, .65, 1, 1.4][level(g)]), odds = (g, v) => Math.min(.85, v * nerves(g) * [1.5, 1.2, 1, .75][level(g)]), did = (g, p) => { const first = !p.shown; g.wilful = g.t; p.shown = Math.floor(g.t); return first ? p.id : 0; };
 const next = (g, key, list) => { const n = (g.told ||= {})[key] ??= Math.floor(R(g) * list.length); g.told[key] = n + 1; return list[n % list.length]; };
 const say = (t, a, b) => t.replace(/\{a\}/g, a?.name).replace(/\{b\}/g, b?.name), Big = t => t[0].toUpperCase() + t.slice(1), minutes = m => `${m} minute${m === 1 ? '' : 's'}`;
 
