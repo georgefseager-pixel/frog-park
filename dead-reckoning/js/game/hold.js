@@ -1,12 +1,12 @@
 // What you hold: barricades, the ground shut in behind them, and the buildings you've taken.
 import { net, snap, stretch } from '../streets.js';
 import { MATERIALS, WORK, crossed, flood, shut, trim, within } from '../ground.js';
-import { home, asleep, spend, R, note, day, danger, sentence, demand, dark } from './sim.js';
+import { home, asleep, spend, R, note, day, danger, sentence, demand, dark, hour, pickup } from './sim.js';
 import { has } from './people.js';
 import { GOODS } from './stock.js';
 import { ready } from './dead.js';
 import { zeal } from './lives.js';
-import { first, share } from './jobs.js';
+import { first, jobs, share, well } from './jobs.js';
 
 export const world = { near: [] };                                   // buildings round the base, filled in from the map
 export const TOUGH = [0, 45, 95, 160], LEVEL = ['', 'Bins and doors', 'Timber and scaffold', 'Cars, two deep'];
@@ -14,7 +14,7 @@ export const TOUGH = [0, 45, 95, 160], LEVEL = ['', 'Bins and doors', 'Timber an
 export const JOB = {
   kitchen: ['Pantry', 'Food goes 40% further', 'Food goes 20% further', 'pantry'], water: ['Rain butts', '6 water every morning', '4 water every morning', 'butts'], beds: ['Bunk room', 'Sleep does half as much good again', 'Sleep does a quarter more good', 'bunks'],
   infirmary: ['Sick bay', 'The hurt mend twice as fast', 'The hurt mend half as fast again', 'sickbay'], workshop: ['Workshop', 'Building costs a third less', 'Building costs a sixth less', 'workshop'],
-  lookout: ['Watch post', 'Somebody’s always half awake, and sees for streets', 'You see them coming a bit sooner', 'post'], armoury: ['Gun room', 'Everybody fights 40% better', 'Everybody fights 20% better', 'armoury']
+  lookout: ['Watch post', 'Somebody’s always keeping an eye out, and can see for streets', 'You see them coming a bit sooner', 'post'], armoury: ['Gun room', 'Everybody fights 40% better', 'Everybody fights 20% better', 'armoury']
 };
 export const FITOUT = 4, BOARD = 5, HOURS = 4;                      // materials, materials, and how long it takes a builder
 const SUITS = { home: ['beds'], hotel: ['beds', 'kitchen'], eats: ['kitchen'], food: ['kitchen'], medicine: ['infirmary'], tools: ['workshop'], industry: ['workshop'], fuel: ['workshop'], outbuilding: ['workshop'], arms: ['armoury'], gear: ['armoury'], worship: ['lookout'], landmark: ['lookout'], station: ['lookout'], learning: ['beds'], office: ['lookout'], civic: ['beds'], shop: ['workshop'], tech: ['workshop'], farm: ['kitchen'] };
@@ -52,7 +52,7 @@ function fit(g) {
   const crew = home(g).filter(p => p.task === 'fit' && !p.dead && !asleep(g, p));
   for (const b of all(g)) {
     if (b.work) { const w = crew.filter(p => p.doing === 'fit' + b.id), cost = b.work.cost || 0, n = Math.min(1 - b.work.made, w.reduce((s, p) => s + pace(g, p), 0) / 6, cost ? g.stock.materials / cost : 1); if (w.length && n > 0) { spend(g, 'materials', n * cost); b.work.made += n; } if (b.work.made >= 1 - 1e-6) {
-      const { job } = b.work; for (const o of all(g)) if (o.job === job) o.job = null; b.job = job; b.fitted = true; delete b.work; g.order = (g.order || []).filter(o => o !== 'fit' + b.id); note(g, `${b === g.base ? 'The spare room' : b.title}: ${JOB[job][0].toLowerCase()}, now.`, 'joined'); const e = { kind: 'fitted', id: b.id, job, who: w.map(p => p.id) }; if (g.event) (g.post ||= []).push(e); else g.event = e; } }
+      const { job } = b.work; for (const o of all(g)) if (o.job === job) o.job = null; b.job = job; b.fitted = true; delete b.work; g.order = (g.order || []).filter(o => o !== 'fit' + b.id); note(g, `${JOB[job][0]} finished, in ${b === g.base ? 'the spare room' : b.title}.`, 'joined'); const e = { kind: 'fitted', id: b.id, job, who: w.map(p => p.id) }; if (g.event) (g.post ||= []).push(e); else g.event = e; } }
     if (b.seal !== undefined) { const w = crew.filter(p => p.doing === 'shut' + b.id), cost = BOARD * thrift(g), n = Math.min(1 - b.seal, w.reduce((s, p) => s + pace(g, p) * 1.6, 0) / 6, g.stock.materials / cost); if (w.length && n > 0) { spend(g, 'materials', n * cost); b.seal += n; } if (b.seal >= 1 - 1e-6) { delete b.seal; b.shut = true; g.order = (g.order || []).filter(o => o !== 'shut' + b.id); note(g, `${b.title} is boarded up.`, 'wall'); g.toast = g.log.at(-1).text; } }
   }
 }
@@ -65,13 +65,13 @@ export function work(g) {                                            // every te
     const enough = Math.min(1, g.stock.materials / cost); step *= enough; spend(g, 'materials', cost * enough);
     if (kind === 'build') { w.made += step; if (w.made >= 1 - 1e-6) up(g, w); }
     else if (kind === 'mend') { w.hp = Math.min(TOUGH[w.lvl], w.hp + TOUGH[w.lvl] * step); if (w.hp >= TOUGH[w.lvl] * .97) { w.hp = TOUGH[w.lvl]; note(g, `The barricade ${on(w)} is sound again.`, 'wall'); } }
-    else { w.up = (w.up || 0) + step; if (w.up >= 1) { w.up = 0; w.lvl++; w.hp = TOUGH[w.lvl]; note(g, `${street(w)[0].toUpperCase() + street(w).slice(1)}: ${LEVEL[w.lvl].toLowerCase()}, now.`, 'wall'); g.toast = g.log.at(-1).text; } }
+    else { w.up = (w.up || 0) + step; if (w.up >= 1) { w.up = 0; w.lvl++; w.hp = TOUGH[w.lvl]; note(g, `The barricade ${on(w)} is stronger now. ${LEVEL[w.lvl]}.`, 'wall'); g.toast = g.log.at(-1).text; } }
   }
 }
 function up(g, w) {
   w.made = 1; delete w.first; w.hp = TOUGH[w.lvl]; settle(g); const n = unfinished(g).length; if (!g.event) { note(g, `The barricade ${on(w)} is up. ${n ? `${['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][n] || n} to go.` : ''}`.trim(), 'wall'); g.toast = g.log.at(-1).text; }
 }
-export function breach(g, w) { w.made = .4; w.hp = 0; w.lvl = 1; w.up = 0; w.want = 1; const had = g.zone; settle(g); if (had && !g.zone) note(g, `They’re through ${on(w)}. The way in’s open.`, 'hurt'); }
+export function breach(g, w) { w.made = .4; w.hp = 0; w.lvl = 1; w.up = 0; w.want = 1; const had = g.zone; settle(g); if (had && !g.zone) note(g, `They’ve broken through ${on(w)}. There’s nothing to stop them coming in.`, 'hurt'); }
 export function remove(g, w) { const back = Math.floor(MATERIALS[w.cls] * w.made * .6); g.walls = g.walls.filter(o => o !== w); g.stock.materials += back; settle(g); return back; }
 
 /* The ground inside. Kept as lines along the streets, so it's there even if the street map isn't */
@@ -107,7 +107,7 @@ const beside = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < (Math.sqrt(a.area) +
 export const canClaim = (g, b) => !held(g, b.id) && (enclosed(g, b.id) || all(g).some(h => beside(h, b)));
 export function claim(g, s, p, r) {
   const was = g.lost?.find(b => b.id === s.id); if (was) g.lost = g.lost.filter(b => b !== was); g.held.push({ ...s, job: was?.job && !doing(g, was.job) ? was.job : null, shut: false, ...(was?.fitted && { fitted: true }) }); const got = GOODS.filter(k => p.left[k] >= 1).map(k => [k, p.left[k]]); for (const [k, n] of got) { g.stock[k] += n; p.left[k] = 0; } p.all = 0; const find = p.find || null; if (find) { g.kit[find] = (g.kit[find] || 0) + 1; p.find = null; } share(g);
-  g.event = { kind: 'claimed', id: s.id, title: s.title, got, ...(find && { find }), who: [...(r?.who || [])], rooms: p.kept?.rooms.length || 0, killed: p.killed || 0, again: !!was }; note(g, `${s.title} is yours${was ? ' again' : ''}.`, 'won');
+  g.event = { kind: 'claimed', id: s.id, title: s.title, got, ...(find && { find }), who: [...(r?.who || [])], rooms: p.kept?.rooms.length || 0, ...(r?.easy && { easy: true }), killed: p.killed || 0, again: !!was }; note(g, `${s.title} is yours${was ? ' again' : ''}.`, 'won');
 }
 // Ask for a room to be made into something. Somebody gets on with it when there's the wood and the daylight
 export function fitOut(g, b, job) {
@@ -129,12 +129,38 @@ export const checked = (g, id) => !!held(g, id) || !!g.clear?.includes(id), unch
 export function clear(g, id) { g.clear ||= []; if (!g.clear.includes(id)) g.clear.push(id); }
 // Going round the houses inside the barricades, a door at a time, nearest first. Most of them are empty
 export const called = b => b.name || `the ${b.what.toLowerCase()} on ${b.street}`;
-export function house(g) { const s = g.sweeping, open = new Set(unchecked(g).filter(id => !(g.marked?.[id] > g.t))); if (s && open.has(s.id)) return world.near.find(b => b.id === s.id); let best = null, d = 1e9; for (const b of world.near) if (open.has(b.id)) { const k = Math.hypot(b.x - g.base.x, b.y - g.base.y); if (k < d) { d = k; best = b; } } return best; }
+let nextup = { k: '', list: [] }; export function doors(g) {            // everything still to look in, nearest first, leaving out what's been marked
+  const k = [g.seed, g.t, g.clear?.length, g.held.length, g.zone?.ids.length, world.near.length, Object.keys(g.marked || {}).length].join(); if (nextup.k === k) return nextup.list;
+  const open = new Set(unchecked(g).filter(id => !(g.marked?.[id] > g.t))), off = b => Math.hypot(b.x - g.base.x, b.y - g.base.y); nextup = { k, list: world.near.filter(b => open.has(b.id)).sort((a, b) => off(a) - off(b)) }; return nextup.list;
+}
+export function house(g) { const s = g.sweeping, list = doors(g); return s && list.find(b => b.id === s.id) || list[0] || null; }
+const slow = b => 3.2 * Math.max(.6, Math.min(3, Math.sqrt(b.area * b.floors) / 14)), odds = (g, b) => b.what === 'Shed' || b.what === 'Garage' ? 0 : .035 + danger(g, b.x, b.y) * .12;      // ten-minutes of one person's time, and the chance there's something in it
+/* All of them in a day. Quicker, because everybody goes and nobody looks twice, and worse if there's something in there, because they've split up */
+const RUSH = 3.5, STOP = 19.5; export const everyone = g => home(g).filter(p => well(p) && p.own !== 'rest' && !p.worn && !(p.lie > g.t)), work_ = (g, n, k = 1) => doors(g).reduce((s, b) => s + slow(b), 0) * 10 / n / k;
+export const long = (g, n) => work_(g, n, RUSH), slowly = g => Math.max(1, Math.round(work_(g, 1.5) / 60 / 13));      // minutes, and days
+export const canRush = g => !!g.zone && !g.still && !g.allout && hour(g.t) >= 6.5 && hour(g.t) < 17 && doors(g).length > 3 && everyone(g).length > 0 && jobs(g).some(j => j.id === 'sweep');
+export const hiding = g => { let n = 0; for (const b of doors(g)) if (R(g) < odds(g, b)) n += b.area * b.floors > 400 ? 2 + Math.floor(R(g) * 3) : 1 + Math.floor(R(g) * 2); return n; }, likely = g => doors(g).reduce((s, b) => s + odds(g, b) * 1.7, 0);
+export function allout(g) { g.allout = { t: g.t, n: doors(g).length, made: 0, hits: 0 }; g.swept = { n: 0, got: {} }; for (const p of everyone(g)) if (p.own && p.own !== 'sweep') delete p.own; first(g, 'sweep'); }
+export function cleared(g, ids) { for (const id of ids) clear(g, id); g.sweeping = null; delete g.swept; delete g.allout; }
+const looked = (g, b) => { const s = g.swept ||= { n: 0, got: {} }, k = pickup(g, b); s.n++; if (k) s.got[k] = (s.got[k] || 0) + 1; clear(g, b.id); };
+function finished(g, who) {                                           // that's the lot, or it's got dark on them
+  const s = g.swept || { n: 0, got: {} }, left = unchecked(g).length, o = g.allout; delete g.allout; delete g.swept; g.sweeping = null; if (g.now === 'sweep') delete g.now;
+  g.event = { kind: 'swept', n: s.n, left, dusk: !!o && doors(g).length > 0, got: GOODS.filter(k => s.got[k]).map(k => [k, s.got[k]]), who: who.map(p => p.id) }; note(g, left ? `${s.n} of the houses inside the barricades have been checked. There are ${left} left.` : 'Every house inside the barricades has been checked.', 'won'); share(g);
+}
+function rush(g, crew) {
+  const o = g.allout; if (!g.zone) { delete g.allout; return; } if (hour(g.t) >= STOP || hour(g.t) < 6 || !doors(g).length || !crew.length && !everyone(g).length) return finished(g, crew); if (!crew.length) return;
+  o.made += crew.length * RUSH; for (let k = 0, b; (b = doors(g)[0]) && o.made >= slow(b); k++) {
+    o.made -= slow(b); const p = crew[k % crew.length];
+    if (o.hits < 4 && !(o.last > g.t - 25) && R(g) < odds(g, b) * 1.3) { o.hits++; o.last = g.t; return demand(g, 'found', null, { id: b.id, at: called(b), n: 1 + Math.floor(R(g) * (b.area * b.floors > 400 ? 3 : 2)), who: [p.id], alone: true }); }
+    looked(g, b);
+  }
+  if (!doors(g).length) finished(g, crew);
+}
 export function sweep(g) {
-  const crew = home(g).filter(p => p.task === 'sweep' && !asleep(g, p)); if (!crew.length || g.ask || g.deed) return; const b = house(g); if (!b) return; if (g.sweeping?.id !== b.id) g.sweeping = { id: b.id, made: 0 };
-  const s = g.sweeping; s.made += crew.length / (3.2 * Math.max(.6, Math.min(3, Math.sqrt(b.area * b.floors) / 14))); if (s.made < 1) return;
-  if (b.what !== 'Shed' && b.what !== 'Garage' && !(g.found > g.t - 300) && R(g) < .035 + danger(g, b.x, b.y) * .12) { s.made = .7; g.found = g.t; return demand(g, 'found', null, { id: b.id, at: called(b), n: b.area * b.floors > 400 ? 2 + Math.floor(R(g) * 4) : 1 + Math.floor(R(g) * 2), who: crew.map(p => p.id) }); }
-  clear(g, b.id); g.sweeping = null; if (!unchecked(g).length) { note(g, 'Every door inside the barricades has been opened, and shut again.', 'won'); g.toast = g.log.at(-1).text; }
+  const crew = home(g).filter(p => p.task === 'sweep' && !asleep(g, p)); if (g.ask || g.deed || g.event) return; if (g.allout) return rush(g, crew); if (!crew.length) return; const b = house(g); if (!b) return; if (g.sweeping?.id !== b.id) g.sweeping = { id: b.id, made: 0 };
+  const s = g.sweeping; s.made += crew.length / slow(b); if (s.made < 1) return;
+  if (b.what !== 'Shed' && b.what !== 'Garage' && !(g.found > g.t - 300) && R(g) < odds(g, b)) { s.made = .7; g.found = g.t; return demand(g, 'found', null, { id: b.id, at: called(b), n: b.area * b.floors > 400 ? 2 + Math.floor(R(g) * 4) : 1 + Math.floor(R(g) * 2), who: crew.map(p => p.id) }); }
+  looked(g, b); g.sweeping = null; if (!unchecked(g).length) finished(g, crew);
 }
 // What's been shut in there all this time doesn't always stay shut in. Looked at every hour
 export function breakout(g) {
@@ -147,5 +173,5 @@ export function breakout(g) {
 export function spread(g) {
   const w = able(g).length || .5, up = solid(g).length, far = g.held.filter(b => !enclosed(g, b.id)), need = 1 + up * .3 + far.reduce((s, b) => s + (b.shut ? .5 : 1), 0) + (all(g).length - 1 - far.length) * .15, thin = need / w;
   const what = [up && `${up} barricade${up > 1 ? 's' : ''}`, far.length && `${far.length} building${far.length > 1 ? 's' : ''} outside ${up ? 'them' : 'on their own'}`].filter(Boolean), n = Math.ceil(need);
-  return { thin, need: n, far, bad: thin > 1.25, text: !what.length ? '' : thin > 1.25 ? `${sentence(what)[0].toUpperCase()}${sentence(what).slice(1)}, and ${w < 1 ? 'nobody' : w === 1 ? 'one' : w} of us to watch it all. It wants ${n}. Things will get missed at night.` : far.length ? `Whatever’s outside the barricades is watched least and lost first.` : '' };
+  return { thin, need: n, far, bad: thin > 1.25, text: !what.length ? '' : thin > 1.25 ? `${sentence(what)[0].toUpperCase()}${sentence(what).slice(1)}, and ${w < 1 ? 'nobody' : w === 1 ? 'one' : w} of us to watch it all. It wants ${n}. Things will get missed at night.` : far.length ? `Anything outside the barricades is the hardest to watch.` : '' };
 }

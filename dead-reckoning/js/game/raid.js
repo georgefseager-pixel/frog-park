@@ -1,10 +1,10 @@
 // Inside a building, room by room. Everything you do is a turn: you make a noise, and whatever's in there gets to move.
 // No screen in here. Each action returns what happened, in order, for the screen to act out.
-import { R, party, member, living, siteDanger, day, hurt, note, heat, tidy, onward, worse, inside as contents } from './sim.js';
+import { R, party, member, living, siteDanger, day, hurt, note, heat, tidy, onward, worse, inside as contents, emptied } from './sim.js';
 import { has, stranger } from './people.js';
 import { GOODS, KIT } from './stock.js';
 import { box, layout } from '../plan.js';
-import { canClaim, clear } from './hold.js';
+import { canClaim, clear, enclosed } from './hold.js';
 import { beds, bond, freshId, ready, together } from './lives.js';
 
 export const LOUD = 6, TURN = 3;                                     // how much noise brings the street in, and minutes a turn
@@ -48,7 +48,7 @@ function again(g, z, pl, d, many) {
 export function start(g, r, plan) {
   const s = r.stops[r.leg], pl = contents(g, s), d = siteDanger(g, s), pick = a => a[Math.floor(R(g) * a.length)], names = ROOMS[/Hospital/.test(s.what) ? 'hospital' : /Flats|Halls of/.test(s.what) ? 'flats' : s.kind] || ROOMS.home, many = plan.rooms.length, far = Math.max(...plan.rooms.map(q => q.far));
   const order = plan.rooms.map((q, i) => [i, q.far + R(g) * .9 + (plan.exits[0].room === i ? -9 : 0)]).sort((a, b) => a[1] - b[1]).map(q => q[0]), rooms = []; order.forEach((i, k) => { rooms[i] = { name: names[k] || 'Store', seen: false, items: [] }; });
-  const z = g.raid = { run: r.id, id: s.id, title: s.title, kind: s.kind, what: s.what, H: plan.H, poly: plan.poly, rooms: plan.rooms.map((q, i) => ({ ...rooms[i], p: q.p, box: q.box, at: q.at, far: q.far })), links: plan.links.map(l => ({ a: l.a, b: l.b, at: l.at, side: l.side, hold: 0 })), exits: plan.exits.map(e => ({ ...e, locked: 0 })), src: plan.src, at: -1, noise: 0, turn: 0, made: 0, dead: [], coming: [], next: 1, got: {}, killed: 0, first: !g.raids, claim: !!r.claim };
+  const z = g.raid = { run: r.id, id: s.id, title: s.title, kind: s.kind, what: s.what, H: plan.H, poly: plan.poly, rooms: plan.rooms.map((q, i) => ({ ...rooms[i], p: q.p, box: q.box, at: q.at, far: q.far })), links: plan.links.map(l => ({ a: l.a, b: l.b, at: l.at, side: l.side, hold: 0 })), exits: plan.exits.map(e => ({ ...e, locked: 0 })), src: plan.src, at: -1, noise: 0, turn: 0, made: 0, dead: [], coming: [], next: 1, got: {}, killed: 0, first: !g.raids, claim: !!r.claim, within: enclosed(g, s.id) };
   g.raids = (g.raids || 0) + 1; const deep = z.rooms.map((q, i) => i).sort((a, b) => z.rooms[b].far - z.rooms[a].far || z.rooms[b].box[2] - z.rooms[a].box[2]), put = (i, o) => z.rooms[i].items.push({ id: z.next++, ...o });
   const known = pl.kept?.rooms.length === many; if (known) again(g, z, pl, d, many); else {
   // Supplies, in handfuls, where you'd expect them
@@ -58,7 +58,7 @@ export function start(g, r, plan) {
   if (crate) put(deep[0], crate); if (pl.find) put(deep[Math.min(deep.length - 1, R(g) < .6 ? 0 : 1)], { find: pl.find });
   if (R(g) < .22) put(pick(deep), { scrap: true });
   // The dead
-  const expect = many * d * (z.first ? .3 : .8) + (pl.nest ? 2 : 0) + (pl.been ? -.6 : 0); let n = Math.max(0, Math.floor(expect + R(g) * 1.1)); if (z.first) n = 1; if (s.x === undefined) n = 0;
+  const expect = many * d * (z.first ? .3 : .8) + (pl.nest ? 2 : 0) + (pl.been ? -.6 : 0); let n = Math.max(0, Math.floor(expect + R(g) * 1.1)); if (z.first) n = 1; if (s.x === undefined || emptied(g, s.id)) n = 0;
   const lair = deep.filter(i => i !== plan.exits[0].room || many < 3); for (; n > 0;) { const q = Math.min(n, 1 + (R(g) < .4 * d + .1 ? 1 : 0) + (R(g) < d * .5 && n > 3 ? 1 : 0)); wake_(z, pick(lair.length ? lair : [0]), q, false, R(g) < .68); n -= q; }
   // Doors. Somebody locks up, now and then
   for (const e of z.exits) if (R(g) < (pl.been ? 0 : e.back ? .4 : s.kind === 'home' ? .3 : .25) && !(z.first && !e.back)) e.locked = 1; if (pl.locked) z.exits[0].locked = 1; }
@@ -101,7 +101,8 @@ function pass(g, ev, noise, { calm = false } = {}) {                 // the turn
     const from = q.room; q.room = path.to; ev.push({ e: 'walk', id: q.id, from, to: q.room }); const m = z.dead.find(o => o !== q && o.room === q.room && o.up); if (m && !q.kin && !m.kin) { m.n += q.n; z.dead = z.dead.filter(o => o !== q); ev.push({ e: 'merge', id: q.id, into: m.id }); } if (path.to === z.at) ev.push({ e: 'arrive', id: q.id });
   }
   for (const c of [...z.coming]) if (--c.eta <= 0) { z.coming = z.coming.filter(o => o !== c); const q = wake_(z, z.exits[0].room, c.n, true, true); ev.push({ e: 'in', id: q.id, n: c.n, room: q.room }); }
-  if (z.noise >= LOUD) { z.noise = 1.5; const s = run(g).stops[run(g).leg], n = 2 + Math.floor(siteDanger(g, s) * 5 * R(g) + day(g.t) * .06 + z.turn * .05); z.coming.push({ n, eta: 2 }); heat(g, s.x, s.y, .1); ev.push({ e: 'street', n }); }
+  if (z.noise >= LOUD && z.within) { z.noise = 1.5; const q = z.dead.find(q => !q.up && !q.kin); if (q) { q.up = q.new = true; ev.push({ e: 'wake', id: q.id, room: q.room }); } }      // behind the barricades there's nobody out in the street to hear
+  else if (z.noise >= LOUD) { z.noise = 1.5; const s = run(g).stops[run(g).leg], n = 2 + Math.floor(siteDanger(g, s) * 5 * R(g) + day(g.t) * .06 + z.turn * .05); z.coming.push({ n, eta: 2 }); heat(g, s.x, s.y, .1); ev.push({ e: 'street', n }); }
   return ev;
 }
 function dist(z, from) { const d = { [from]: 0 }, todo = [from]; while (todo.length) { const i = todo.shift(); for (const { to } of beside(z, i)) if (d[to] === undefined) { d[to] = d[i] + 1; todo.push(to); } } return d; }
@@ -142,7 +143,7 @@ export function wedge(g, k) { const z = g.raid, l = z.links[k], ev = [{ e: 'wedg
 export function brace(g) { const z = g.raid, ev = []; z.braced = true; say(ev, 'brace'); for (let i = 0; i < 4 && z.coming.length && !z.over; i++) pass(g, ev, 0, { calm: true }); return ev; }
 export function join(g, id, yes) {                                   // somebody in here with you
   const z = g.raid, q = z.rooms[z.at], t = q.items.find(a => a.id === id), r = run(g), ev = []; if (!t) return ev; q.items = q.items.filter(a => a !== t);
-  if (t.dog) { if (yes) { g.kit.dog = 1; r.dog = true; note(g, `A dog, from ${z.title}. It didn’t need asking.`, 'joined'); } return pass(g, ev, .1); }
+  if (t.dog) { if (yes) { g.kit.dog = 1; r.dog = true; note(g, `A dog, from ${z.title}. It followed them home.`, 'joined'); } return pass(g, ev, .1); }
   if (yes) { t.who.from = Math.floor(g.t); if (g.people.some(p => p.id === t.who.id)) t.who.id = freshId(g); g.people.push(t.who); ready(g); for (const id of r.who) bond(g, t.who, member(g, id), 16); r.who.push(t.who.id); r.new = t.who.id; t.who.task = 'rest'; tidy(g, r); note(g, `${t.who.name} came home with them from ${z.title}.`, 'joined'); ev.push({ e: 'joined', who: t.who.id }); } else note(g, `They left ${t.who.name} in ${z.title}.`, 'left'); return pass(g, ev, .3);
 }
 export function letter(g, id) { const q = g.raid.rooms[g.raid.at]; q.items = q.items.filter(a => a.id !== id); }
@@ -152,7 +153,7 @@ export function mercy(g, how) { const z = g.raid, q = here(z).find(a => a.kin), 
 export const todo = z => z.rooms.filter((q, i) => !q.seen || z.dead.some(a => a.room === i)).length, cleared = z => !todo(z);
 /* Making it yours. Only somewhere next to what you hold, only with every room looked in and nothing left in there, and never with more of them on the way */
 export const wanted = g => { const r = run(g); return !!r && canClaim(g, r.stops[r.leg]); }, safe = z => cleared(z) && !z.coming.length;
-export function secure(g) { const z = g.raid, r = run(g); if (!wanted(g) || !safe(z)) return []; const who = [...r.who]; r.mine = z.id; z.turn += 5; finish(g, r); return [{ e: 'mine', who }]; }
+export function secure(g) { const z = g.raid, r = run(g); if (!wanted(g) || !safe(z)) return []; const who = [...r.who]; r.mine = z.id; z.turn += 5; finish(g, r); return [{ e: 'mine', who, within: z.within }]; }
 // By a door, or through a window if there's no door you'd want. It isn't over until finish(), so the screen can act out what happened on the way first
 export function slip(g, k) {
   const z = g.raid, ev = []; if (k === 'window') { ev.push({ e: 'window' }); if (R(g) < odds(g, 'window')) harm(g, ev, `a fall from a window at ${z.title}`); } else if (z.at >= 0 && R(g) < odds(g, 'go')) harm(g, ev, `getting out of ${z.title}`);
