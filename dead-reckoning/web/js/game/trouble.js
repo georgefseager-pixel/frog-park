@@ -41,7 +41,7 @@ const crewOf = (g, c) => c.who.map(id => member(g, id)).filter(p => p && !p.dead
 function thin(g, q, n) { n = Math.min(q.n, Math.max(0, Math.round(n))); q.n -= n; if (q.n < 2) { gone(g, q); return true; } return false; }
 // How long until they're out of the way, and whether there's a way round
 const shift = (g, r, q) => { const p = detour(g, r, q), m = Math.round((q.pts ? 0 : q.rest) + (wide(q) + 12) / 1.3); return { wait: Math.max(15, Math.round(m / 5) * 5), ...(p && { path: { pts: p.pts, len: p.len, main: p.main, names: p.names }, more: longer(g, r, p) }) }; };
-const lurer = g => home(g).filter(p => p.hp >= 40 && !p.wound && p.tired < 85).sort((a, b) => fast(b) - fast(a) || a.tired - b.tired)[0], fast = p => has(p, 'quick') * 3 + has(p, 'streets') * 2 + (p.skill === 'scavenge') - has(p, 'wheezy') * 2 - has(p, 'clumsy');
+const lurer = g => home(g).filter(p => p.hp >= 40 && !p.shut && !p.sick && !p.wound && p.tired < 85).sort((a, b) => fast(b) - fast(a) || a.tired - b.tired)[0], fast = p => has(p, 'quick') * 3 + has(p, 'streets') * 2 + (p.skill === 'scavenge') - has(p, 'wheezy') * 2 - has(p, 'clumsy');
 const off = (g, q, m = 60) => { q.pts = null; q.mode = 'idle'; q.told = false; q.rest = m; };
 
 export const TROUBLE = {

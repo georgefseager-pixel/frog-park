@@ -84,13 +84,13 @@ export function leave(g, p, why) { letOut(p); p.left = { t: Math.floor(g.t), why
 export function soon(g) {
   if (g.ask || g.event || g.deed) return; const at = home(g);
   for (const p of at) if (p.bite) {
-    if (g.t >= p.bite.due) { if (!p.bite.takes) { const known = p.bite.known; delete p.bite; letOut(p); if (known) { p.mood = clamp(p.mood + 25); cheer(at, 6); post(g, { kind: 'news', title: `${p.name}’s fever broke`, text: `${p.name} sat up and asked if there was any toast. There isn’t any toast. There isn’t any bread. Everybody went to look anyway.`, art: 'atbeds', who: [p.id], sound: 'good' }); note(g, `${p.name} got over a bite. It happens.`); } else note(g, `${p.name} had a bad night, and won’t say why.`); return; } return start(g, p.bite.known ? 'turning' : 'turned', { id: p.id }); }
+    if (g.t >= p.bite.due) { if (!p.bite.takes) { const known = p.bite.known; delete p.bite; letOut(p); if (known) { p.mood = clamp(p.mood + 25); cheer(at, 6); post(g, { kind: 'news', title: `${p.name}’s fever broke`, text: `${p.name} sat up and asked if there was any toast. There isn’t any toast. There isn’t any bread. Everybody went to look anyway.`, art: 'atbeds', who: [p.id], sound: 'good' }); note(g, `${p.name} got over a bite. It happens.`); } else note(g, `${p.name} had a bad night, and won’t say why.`); return; } return start(g, p.bite.known ? 'turning' : p.shut && locked(g, p).length ? 'boxroom' : 'turned', { id: p.id }); }
     if (p.bite.known && !p.bite.asked && !asleep(g, p)) return start(g, 'bitten', { id: p.id });
   }
   for (const p of living(g)) if (p.bite && g.t >= p.bite.due && out(g, p)) { if (!p.bite.takes) { delete p.bite; continue; } fade(g, p, 999, 'a bite'); return; }
   if (quiet(g) && !g.post?.length && at.length) comes(g, hour(g.t));
 }
-const start = (g, kind, c) => demand(g, kind, null, c);
+const start = (g, kind, c) => demand(g, kind, null, c), locked = (g, p) => home(g).filter(q => q !== p && q.shut);      // whoever else is behind that door
 const quiet = g => !g.ask && !g.deed && !g.event && !outside(g).length && !(g.dead || []).some(q => q.mode === 'hunt');
 
 /* Every hour */
@@ -139,6 +139,7 @@ const who = (g, ...ids) => ids.map(id => member(g, id)).filter(Boolean), names =
 export const BEGIN = {
   bitten(g, r, { id }) { const [p] = who(g, id); p.bite.asked = true; return { title: `${p.name}’s been bitten`, art: 'bitten', who: [id], text: home(g).length < 2 ? `${p.name} rolls the sleeve up. Both rows of teeth. There’s nobody in to show it to.` : p.bite.seen ? `${p.bite.seen} asked, and ${p.name} rolled the sleeve up. It’s a bite. It’s been a bite for a while.` : S(g, [`${p.name} puts it on the table for everyone to see. Forearm. Both rows of teeth. “Well,” says ${p.name}. “There it is.”`, `“It’s only small,” says ${p.name}, and it is. Nobody’s looking at anything else.`]) }; },
   turning(g, r, { id }) { const [p] = who(g, id); return { title: `It’s nearly time`, art: 'bitten', who: [id], text: home(g).length < 2 ? `${p.name}’s stopped shivering, which is the bad sign. There’s nobody else in. It’s very quiet.` : `${p.name}’s stopped shivering, which is the bad sign. ${p.shut ? 'Through the door, ' : ''}${p.name} asks what the weather’s doing${p.heard ? `, and whether anybody’s written down the one about ${TALES[p.tale].of}` : ''}.` }; },
+  boxroom(g, r, { id }) { const [p] = who(g, id), qs = locked(g, p), q = closest(g, p, qs), more = qs.filter(x => x !== q); return { title: 'The box room', art: 'ajar', who: [id, q.id], text: `${p.name} was bitten, and hadn’t told anyone. Something’s walking into the wall in there, over and over. Under that, very quietly, ${q.name}’s saying “${p.name}. ${p.name}. It’s only me.”${more.length ? ` ${names(more)} ${more.length > 1 ? 'are' : 'is'} in there too.` : ''}` }; },
   turned(g, r, { id }) { const [p] = who(g, id); return { title: 'Something’s wrong indoors', art: 'ajar', who: [id], text: `${p.name} was bitten, and hadn’t told anyone. ${p.shut ? `Something’s walking into the wall in the box room, over and over. It isn’t ${p.name} any more.` : `It’s standing in the hall in ${p.name}’s jumper, and it isn’t ${p.name} any more.`}` }; },
   sick(g, r, { id }) { const [p] = who(g, id); return { title: `${p.name}’s ill`, art: 'sick', who: [id], text: S(g, [`${p.name} is burning up, and says it’s just the blankets.`, `${p.name} has coughed all night. Everybody’s awake, and everybody’s being very nice about it.`]) }; },
   knock(g, r, { folk, odd }) { const [a, b] = folk, bag = S(g, ['a suitcase with no handle', 'one carrier bag', 'a cat box with no cat in it', 'somebody else’s coat']); return { title: 'A knock at the door', art: 'knock', who: [], bag, text: `${g.light ? 'They saw the light. ' : ''}${folk.length === 1 ? `One person, on their own, with ${bag}. “I’m ${a.name}. I’m ${an(a.job)}. I can hear you breathing.”` : folk.length === 2 ? `${a.name} and ${b.name}, holding hands so hard it looks painful. They’ve got ${bag} between them.` : `Three of them on the step, with ${bag}. ${a.name} does the talking. ${b.name} hasn’t looked up.`}${odd ? ` ${folk.length > 1 ? `${odd}’s` : 'They’re'} keeping one sleeve pulled down.` : ''}` }; },
@@ -167,6 +168,25 @@ export const CHOICE = {
       { label: q ? `${q.name} sits with ${p.name}` : `Somebody sits with ${p.name}`, cost: 'Till it’s over', off: !q, by: q && [q.id], ...(!p.shut ? { risk: .22 } : { slow: true }), act: hit => { gone(g, p); q.mood = clamp(q.mood - 4); const t = `${q.name} read out loud, from whatever was on the shelf. It was the instructions for a boiler. ${p.name} said it was good, and to keep going.`; return over_(p, hit ? `${t} It was quicker than anybody thought. ${hurt(g, null, 'sitting with a friend', [q])}` : t); } },
       { label: `Let ${p.name} walk`, cost: 'While they still can', act: () => { gone(g, p); return over_(p, `${p.name} shook everybody’s hand, which was awful, and went out by the back. Nobody watched. Everybody listened.`); } },
       { label: 'Make it quick', act: () => { cheer(home(g), -6); gone(g, p); return over_(p, `It was quick. Nobody’s saying whose job it was, and nobody’s asking.`); } }
+    ];
+  },
+  // Two people went into that room, and one of them's turned
+  boxroom(g, r, { id }) {
+    const [p] = who(g, id); if (!p) return [{ label: 'Carry on', act: () => '' }]; const qs = locked(g, p), q = closest(g, p, qs), s = home(g).filter(x => x !== p && !x.shut && x.hp >= 30).sort((a, b) => (b.skill === 'fight') * 40 + b.hp - (a.skill === 'fight') * 40 - a.hp)[0], how = 'getting somebody out of the box room', free = () => qs.forEach(letOut), lost_ = () => { for (const x of qs) lose(g, x.id, 999, 'shut in with it'); gone(g, p); };
+    if (!q) return [{ label: 'Go on', act: () => { gone(g, p); return over_(p, 'It took a minute. Nobody says anything about it.'); } }]; if (!s) return [{ label: 'Go on', act: () => { lost_(); return { title: 'The box room', art: 'lost', text: 'There was nobody in to open the door.' }; } }];
+    return [
+      { label: `${s.name} goes in for ${q.name}`, by: [s.id, q.id], risk: .3, beats: ['The bolt goes back. It’s never been that loud.', 'It’s black in there. Somebody’s breathing.', `“${q.name}?” says ${s.name}. “Come towards my voice.”`], act: hit => {
+        free(); gone(g, p); bond(g, s, q, 26); if (!hit) return { title: `${q.name}’s out`, art: 'ajar', text: `${s.name} came out backwards, pulling ${q.name} by both wrists. ${q.name} was still talking to it. Then somebody went in with the shovel, and shut the door behind them.` };
+        const x = R(g) < .55 ? s : q, t = hurt(g, null, how, [x]); return { title: x.dead ? `${x.name} died` : 'The box room', art: x.dead ? 'lost' : 'hurt', text: `${x === s ? `It had hold of ${q.name}. ${s.name} got it off, and it took hold of ${s.name} instead.` : `It got to ${q.name} first, by about a second.`} ${t}${x.dead ? '' : ' They’re both out. It isn’t.'}` };
+      } },
+      { label: 'Slide a knife under the door', cost: `${q.name}’d have to do it`, by: [q.id, s.id], risk: .36, beats: ['There’s a gap. It’s just about wide enough.', `You can hear ${q.name} find it.`, 'Nobody says what it’s for.'], act: hit => {
+        q.mood = clamp(q.mood - 20); if (!hit) { free(); gone(g, p); return { title: `${q.name}’s out`, art: 'ajar', text: `${q.name} knocked on the inside of the door, twice, to be let out. There isn’t a mark on ${q.name}. ${q.name} won’t put the knife down.` }; }
+        if (R(g) < .5) { for (const x of qs) x === q || letOut(x); lose(g, q.id, 999, 'shut in with it'); gone(g, p); return { title: `${q.name} died`, art: 'lost', text: `${q.name} couldn’t do it. They listened to ${q.name} not being able to do it. Then they went in, too late, with everything they had.` }; }
+        free(); gone(g, p); const t = hurt(g, null, how, [q]); return { title: q.dead ? `${q.name} died` : 'The box room', art: q.dead ? 'lost' : 'hurt', text: `${q.name} did it, and not soon enough. ${t}` };
+      } },
+      { label: 'Nobody opens it', cost: `${q.name}’s in there with it`, by: [s.id], slow: true, beats: ['Nobody says it. Everybody’s looking at the bolt.', `“Is somebody there?” says ${q.name}. “I can hear you out there.”`, 'Somebody turns the tap on, so there’s a noise.'], act: () => {
+        lost_(); cheer(home(g), -14); for (const [a, b] of pairs(home(g))) bond(g, a, b, -5); return { title: 'The box room', art: 'lost', text: `It went quiet in the end. They waited ${dark(g.t) ? 'till it got light' : 'an hour'}, and went in with the shovel, for ${qs.length > 1 ? 'all' : 'both'} of them. Nobody’s going to use that room.` };
+      } }
     ];
   },
   turned(g, r, { id }) {

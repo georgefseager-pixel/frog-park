@@ -5,8 +5,8 @@ icon | square | one narrow London terraced house at night seen straight on, blac
 # --- buildings
 home | place | a row of Victorian brick terraced houses in London, one with boarded windows and an overturned wheelie bin outside, overcast afternoon
 flats | place | a 1960s London council tower block with walkways and washing still hanging, broken windows on the lower floors, overcast
-super | place | the front of an abandoned supermarket, trolleys scattered across the car park, one glass door smashed, grey daylight
-hospital | place | the ambulance entrance of an abandoned London hospital, two ambulances with doors open, stretchers left in the rain
+super | place | the front of an abandoned supermarket, trolleys scattered across the car park, one glass door smashed, pitch dark inside, grey daylight
+hospital | place | the ambulance bay of a big abandoned 1970s concrete London hospital, two plain yellow ambulances with their back doors open, empty stretchers left in the rain
 office | place | an abandoned open-plan office, papers across the floor, blinds half down, cold daylight
 pub | place | a traditional London corner pub with green tiles and hanging baskets gone brown, windows dark, dusk
 corner | place | a small London corner shop with an awning, empty fruit crates tipped on the pavement, shutter half down, rainy daylight
@@ -54,7 +54,7 @@ swap | wide | a wooden handcart loaded with tins, jerrycans and blankets standin
 dog | wide | a thin brown lurcher dog standing in the doorway of a dark shop, ribs showing, looking straight at the camera, wet pavement
 locked | wide | heavy double doors chained and padlocked from the inside, scratches in the paint, torchlight falling across the chain
 aisle | wide | a dark supermarket aisle with half-empty shelves, a torch beam, tins rolled across the floor, something standing out of focus at the far end
-stairs | wide | a concrete stairwell in a block of flats going up into darkness, a dropped shoe, emergency light
+stairs | wide | a concrete stairwell in a block of flats going up into darkness, a dropped shoe, a torch beam from below
 ajar | wide | a dark hallway inside a house at night with a door at the end standing slightly open, a line of cold light, wet footprints on the floorboards
 # --- trouble at home
 siege | wide | night, a crowd of the dead pressing against a street barricade of cars and planks, arms reaching through the gaps, firelight from this side

@@ -140,7 +140,7 @@ export function lose(g, id, n, how) {
 }
 export function hurt(g, r, how, who, soft = 1) {
   if (g.fate) { const t = g.fate; g.fate = null; return t; }                 // it's already happened, and you decided who to (drama.js)
-  const w = (who || (r ? party(g, r) : home(g))).filter(p => !p.dead); if (!w.length) return '';
+  const in_ = home(g), up = in_.filter(p => !p.shut), w = (who || (r ? party(g, r) : up.length ? up : in_)).filter(p => !p.dead); if (!w.length) return '';
   const odds = w.map(p => has(p, 'quick') ? .5 : 1); let x = R(g) * odds.reduce((a, b) => a + b), i = 0; while ((x -= odds[i]) > 0 && i < w.length - 1) i++;
   const p = w[i], d = clamp(r ? .2 + danger(g, ...near(r)) : .5), n = Math.round((14 + R(g) * 46 * (.5 + d)) * (r && r.kit.vest ? .6 : 1) * (r && r.who?.length ? lone(g, r) ** .6 : 1) * soft);
   const had = p.wound; lose(g, p.id, n, how); g.hurts = p.id; if (p.dead) return D.last(g, p, how, r);
