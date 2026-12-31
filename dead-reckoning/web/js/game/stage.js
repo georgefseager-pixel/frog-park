@@ -51,7 +51,6 @@ export function makeStage(M) {
     q = { n: net.edges.length, t: last, lo, hi, l: Math.max(1.5, (hi - lo) * l) }; gaps.set(w.id, q); return q;
   }
 
-  // One of the dead making for a spot. It slows as it gets there instead of stopping and starting, turns before it goes, and goes where it's facing
   // Round a parked car, not through it. Everybody keeps to the side they started on, and drifts out and back
   const sides = new Map();
   function skirt(list, dt) {
@@ -67,25 +66,34 @@ export function makeStage(M) {
     } for (const k of sides.keys()) if (!on.has(k)) sides.delete(k);
   }
   const walled = (x, y) => !!city.over(...pos(x, y));
+  // Somewhere nobody can stand: in a wall, or up against a parked car
+  const shut = (x, y) => walled(x, y) || !!city.car(...pos(x, y), .1 * big());
+  const clear = (x, y) => { const q = city.car(...pos(x, y), .13 * big()); if (!q) return [x, y]; const k = (q.c.w + .14 * big()) * (q.side < 0 ? -1 : 1) - q.side; return [x - q.c.uy * k, y + q.c.ux * k]; };      // beside it, instead
+  // One of the dead making for a spot. It slows as it gets there instead of stopping and starting, turns before it goes, and goes where it's facing. It goes round parked cars, whichever way's shorter
   function shamble(m, dx, dy, most, dt, home) {
-    const d = Math.hypot(dx, dy), far = d > (m.go ? .35 : 1.1); m.go = far; const want = far ? Math.min(most * Math.max(1, d / 9), d * .9) : 0, a = Math.atan2(dy, dx); m.v = (m.v || 0) + (want - (m.v || 0)) * (1 - Math.exp(-dt * 2.2)); if (!far && m.v < .06) { m.v = 0; return false; }
-    if (far) { const t = turn(m.yaw, a, 1 - Math.exp(-dt * 2.4)) - m.yaw; m.yaw += Math.max(-1.5 * dt, Math.min(1.5 * dt, t)); } const off = Math.cos(a - m.yaw), v = Math.min(d, m.v * (far ? Math.max(.12, off) : 1) * dt); if (d > .01) { const h = off > .3 ? m.yaw : a, x = m.x + Math.cos(h) * v, y = m.y + Math.sin(h) * v; if (!walled(x, y) || walled(m.x, m.y)) { m.x = x; m.y = y; } else { const e = Math.atan2(home[1] - m.y, home[0] - m.x), u = m.x + Math.cos(e) * v, w = m.y + Math.sin(e) * v; if (!walled(u, w)) { m.x = u; m.y = w; m.yaw = turn(m.yaw, e, 1 - Math.exp(-dt * 3)); } } } return true;      // along the wall, back towards the others, and not through it
+    const X = m.x + dx, Y = m.y + dy; if (!m.way || (m.think -= dt) <= 0 || Math.hypot(X - m.for[0], Y - m.for[1]) > 1.5) { m.think = .35 + .3 * m.luck; m.for = [X, Y]; m.way = round(m.x, m.y, [[X, Y]]); }
+    const near = .25 * big() + .1; while (m.way.length > 1 && Math.hypot(m.way[0][0] - m.x, m.way[0][1] - m.y) < near) m.way.shift(); let d = 0, px = m.x, py = m.y; for (const [x, y] of m.way) { d += Math.hypot(x - px, y - py); px = x; py = y; }
+    const [tx, ty] = m.way[0], leg = Math.hypot(tx - m.x, ty - m.y), far = d > (m.go ? .35 : 1.1); m.go = far; const want = far ? Math.min(most * Math.max(1, d / 9), d * .9) : 0, a = Math.atan2(ty - m.y, tx - m.x); m.v = (m.v || 0) + (want - (m.v || 0)) * (1 - Math.exp(-dt * 2.2)); const still = !far && m.v < .06; if (still) m.v = 0;
+    if (far) { const t = turn(m.yaw, a, 1 - Math.exp(-dt * 2.4)) - m.yaw; m.yaw += Math.max(-1.5 * dt, Math.min(1.5 * dt, t)); }
+    if (!still && leg > .01) { const off = Math.cos(a - m.yaw), v = Math.min(leg, m.v * (far ? Math.max(.12, off) : 1) * dt), h = off > .3 ? m.yaw : a, x = m.x + Math.cos(h) * v, y = m.y + Math.sin(h) * v; if (!walled(x, y) || walled(m.x, m.y)) { m.x = x; m.y = y; } else { const e = Math.atan2(home[1] - m.y, home[0] - m.x), u = m.x + Math.cos(e) * v, w = m.y + Math.sin(e) * v; if (!walled(u, w)) { m.x = u; m.y = w; m.yaw = turn(m.yaw, e, 1 - Math.exp(-dt * 3)); } } }      // along the wall, back towards the others, and not through it
+    // Up against a car: they slide along it
+    const S = big(), pad = .12 * S, q = city.car(...pos(m.x, m.y), pad); if (q) { const { c } = q, g = pad + .01, by = c.w + g - Math.abs(q.side), on = c.l + g - Math.abs(q.on), side = by <= on, k = Math.min(side ? by : on, 1.5 * Math.sqrt(S) * dt) * ((side ? q.side : q.on) < 0 ? -1 : 1), x = m.x + (side ? -c.uy : c.ux) * k, y = m.y + (side ? c.ux : c.uy) * k; if (!walled(x, y)) { m.x = x; m.y = y; } } return !still;
   }
   /* The dead. Each one follows the crowd at its own pace, so they shamble and bunch and never march */
   function pack(q, at, dt, out) {
     let k = packs.get(q.id); const want = Math.min(q.n, map_() < 15.6 ? 9 : 60); if (!k) packs.set(q.id, k = { list: [], st: null }); k.on = true;
-    if (!k.st || Math.hypot(k.st.fx - at[0], k.st.fy - at[1]) > 5) { k.st = street(...at) || { ux: 1, uy: 0, half: 4 }; k.st.fx = at[0]; k.st.fy = at[1]; }
+    if (!k.st || Math.hypot(k.st.fx - at[0], k.st.fy - at[1]) > 5) { const was = k.st; k.st = { ...(street(...at) || { ux: 1, uy: 0, half: 4 }) }; if (was && was.ux * k.st.ux + was.uy * k.st.uy < 0) { k.st.ux *= -1; k.st.uy *= -1; } k.st.fx = at[0]; k.st.fy = at[1]; }
     while (k.list.length < want) { const r = rand(q.id * 7919 + k.list.length * 104729), i = k.list.length, a = r() * 2 - 1, b = r() * 2 - 1; k.list.push({ a: a * (2.5 + Math.sqrt(i) * 2.6), b, luck: r(), size: .92 + r() * .16, top: of(TOPS, r()), legs: of(LEGS, r()), skin: of(GREY, r()), hair: of(HAIR, r()), yaw: r() * 6.28, slow: .55 + r() * .6, x: null }); } k.list.length = want;
     const w = g.ask?.c?.gid === q.id && H.wall(g, g.ask.c.wid) || g.deed?.gid === q.id && H.wall(g, g.deed.wid) || q.mode === 'hunt' && q.rest > 0 && g.walls.find(w => w.made >= 1 && Math.hypot(w.at[0] - q.x, w.at[1] - q.y) < 16), at_ = !w && (g.ask?.c?.gid === q.id && g.ask.kind === 'siege' || g.deed?.gid === q.id && g.deed.ask.kind === 'siege') && door(g.base), s = Math.min(1.6, big() * .42), { ux, uy, half } = k.st, face = w ? Math.atan2(w.at[1] - q.y, w.at[0] - q.x) : 0, up_ = !w && !at_ && q.gaze && !q.pts ? Math.atan2(q.gaze[1] - q.y, q.gaze[0] - q.x) : null;      // `gaze`: under somebody's window, looking up
     // Out in the open they don't stand inside each other. Shoved up against a barricade or a door, they do get close
-    if (!w && !at_ && up_ === null && dt > 0) { const need = .44 * big(), l = k.list, ease = Math.min(1, dt * 2.5) / 2; for (let i = 1; i < l.length; i++) if (l[i].x !== null) for (let j = 0; j < i; j++) { const a = l[i], b = l[j], dx = a.x - b.x, dy = a.y - b.y; if (Math.abs(dx) > need || Math.abs(dy) > need) continue; const d = Math.hypot(dx, dy); if (d >= need || d < 1e-4) continue; const p = (need - d) * ease / d, ax = a.x + dx * p, ay = a.y + dy * p, bx = b.x - dx * p, by = b.y - dy * p; if (!walled(ax, ay)) { a.x = ax; a.y = ay; } if (!walled(bx, by)) { b.x = bx; b.y = by; } } }
+    if (!w && !at_ && up_ === null && dt > 0) { const need = .44 * big(), l = k.list, ease = Math.min(1, dt * 2.5) / 2; for (let i = 1; i < l.length; i++) if (l[i].x !== null) for (let j = 0; j < i; j++) { const a = l[i], b = l[j], dx = a.x - b.x, dy = a.y - b.y; if (Math.abs(dx) > need || Math.abs(dy) > need) continue; const d = Math.hypot(dx, dy); if (d >= need || d < 1e-4) continue; const p = (need - d) * ease / d, ax = a.x + dx * p, ay = a.y + dy * p, bx = b.x - dx * p, by = b.y - dy * p; if (!shut(ax, ay)) { a.x = ax; a.y = ay; } if (!shut(bx, by)) { b.x = bx; b.y = by; } } }
     const keen = q.mode === 'hunt' || q.mode === 'chase' || !!(w || at_ || up_ !== null); k.list.forEach((m, i) => {
       let f = 1, x, y, look = null; do { x = at[0] + (ux * m.a * s - uy * m.b * half) * f; y = at[1] + (uy * m.a * s + ux * m.b * half) * f; } while ((f -= .2) > 0 && walled(x, y));
       if (w) { const dx = w.b[0] - w.a[0], dy = w.b[1] - w.a[1], l = Math.hypot(dx, dy) || 1, sd = Math.sign((q.x - w.at[0]) * -dy + (q.y - w.at[1]) * dx) || 1, room = gap(w), row = Math.max(2, Math.floor(room.l / (.8 * s))), t = room.lo + (room.hi - room.lo) * (i % row + .5 + m.b * .35) / row, o = 1.2 + Math.floor(i / row) * 1.15 * s + m.luck * .8; x = w.a[0] + dx * t - dy / l * sd * o; y = w.a[1] + dy * t + dx / l * sd * o; look = Math.atan2(-dx * sd, dy * sd); }
       else if (at_) { const t = m.b * 1.5, o = 1 + (i % 4) * 1.4 * s; x = at_.x - Math.cos(at_.in + t * .5) * o + at_.ux * t * 3; y = at_.y - Math.sin(at_.in + t * .5) * o + at_.uy * t * 3; look = at_.in; }
       else if (up_ !== null) { const t = (i % 5 - 2 + m.b * .3) * .85 * s, o = Math.floor(i / 5) * 1.1 * s + m.luck * .5; x = at[0] - Math.cos(up_) * o - Math.sin(up_) * t; y = at[1] - Math.sin(up_) * o + Math.cos(up_) * t; look = up_; }
-      if (m.x === null || Math.hypot(x - m.x, y - m.y) > 70) { m.x = x; m.y = y; } const dx = x - m.x, dy = y - m.y, walks = shamble(m, dx, dy, (w || at_ ? 5 : 2.6) * m.slow, dt, at); if (walks) {} else if (look !== null) m.yaw = turn(m.yaw, look, Math.min(1, dt * 3)); else if (q.mode === 'hunt') m.yaw = turn(m.yaw, Math.atan2(g.base.y - m.y, g.base.x - m.x), dt); else m.yaw += Math.sin(m.luck * 40 + spent / 4000) * .12 * dt;
-      out.push({ key: m, x: m.x, y: m.y, z: 0, yaw: m.yaw, gait: 1, dead: 1, keen, luck: m.luck, size: m.size, top: m.top, legs: m.legs, skin: m.skin, hair: m.hair });
+      if (m.x === null || Math.hypot(x - m.x, y - m.y) > 70) { [m.x, m.y] = clear(x, y); m.way = null; } const dx = x - m.x, dy = y - m.y, walks = shamble(m, dx, dy, (w || at_ ? 5 : 2.6) * m.slow, dt, at); if (walks) {} else if (look !== null) m.yaw = turn(m.yaw, look, Math.min(1, dt * 3)); else if (q.mode === 'hunt') m.yaw = turn(m.yaw, Math.atan2(g.base.y - m.y, g.base.x - m.x), dt); else m.yaw += Math.sin(m.luck * 40 + spent / 4000) * .12 * dt;
+      out.push({ key: m, own: true, x: m.x, y: m.y, z: 0, yaw: m.yaw, gait: 1, dead: 1, keen, luck: m.luck, size: m.size, top: m.top, legs: m.legs, skin: m.skin, hair: m.hair });
     });
   }
   const map_ = () => M.map.getZoom();
@@ -171,9 +179,9 @@ export function makeStage(M) {
   const singles = new Map();
   function single(q, dt, out) {
     let m = singles.get(q); if (!m) { const r = rand(Math.round(q.x * 31 + q.y * 17) >>> 0); singles.set(q, m = { x: q.x, y: q.y, o: r() * 2 - 1, luck: r(), size: .92 + r() * .16, top: of(TOPS, r()), legs: of(LEGS, r()), skin: of(GREY, r()), hair: of(HAIR, r()), yaw: r() * 6.28, slow: .6 + r() * .5, st: null, a: null }); } m.on = true;
-    if (!m.a || m.a[0] !== q.x || m.a[1] !== q.y) { m.a = [q.x, q.y]; m.st = street(q.x, q.y); const o = (m.st?.half || 3) * m.o; m.tx = q.x - (m.st?.uy || 0) * o; m.ty = q.y + (m.st?.ux || 0) * o; if (walled(m.tx, m.ty)) { m.tx = q.x; m.ty = q.y; } if (Math.hypot(m.tx - m.x, m.ty - m.y) > 60 || m.fresh === undefined) { m.x = m.tx; m.y = m.ty; m.fresh = 1; } }
+    if (!m.a || m.a[0] !== q.x || m.a[1] !== q.y) { m.a = [q.x, q.y]; m.st = street(q.x, q.y); const o = (m.st?.half || 3) * m.o; m.tx = q.x - (m.st?.uy || 0) * o; m.ty = q.y + (m.st?.ux || 0) * o; if (walled(m.tx, m.ty)) { m.tx = q.x; m.ty = q.y; } if (Math.hypot(m.tx - m.x, m.ty - m.y) > 60 || m.fresh === undefined) { [m.x, m.y] = clear(m.tx, m.ty); m.way = null; m.fresh = 1; } }
     const dx = m.tx - m.x, dy = m.ty - m.y, walks = shamble(m, dx, dy, 2.4 * m.slow, dt, [q.x, q.y]); if (!walks) m.yaw += Math.sin(m.luck * 40 + spent / 4000) * .12 * dt;
-    out.push({ key: m, x: m.x, y: m.y, z: 0, yaw: m.yaw, gait: 1, dead: 1, luck: m.luck, size: m.size, top: m.top, legs: m.legs, skin: m.skin, hair: m.hair });
+    out.push({ key: m, own: true, x: m.x, y: m.y, z: 0, yaw: m.yaw, gait: 1, dead: 1, luck: m.luck, size: m.size, top: m.top, legs: m.legs, skin: m.skin, hair: m.hair });
   }
 
   /* Barricades, made of whatever was lying about. As much of one is standing as they've built */
