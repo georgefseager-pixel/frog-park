@@ -8,20 +8,20 @@ import { pos } from '../city.js';
 import * as H from './hold.js';
 import * as sim from './sim.js';
 import { rand } from './stock.js';
+import { POSE } from './pose.js';
 
-// How each figure stands or goes (the shader in city.js knows them by number)
-export const POSE = { stand: 0, walk: 1, fight: 2, sit: 3, lie: 4, creep: 5, crouch: 6, aim: 7, look: 8, carry: 9, rummage: 10, run: 11, hands: 12 }, STAYS = new Set([2, 3, 4, 6, 7, 8, 10, 12]);
 const P = POSE, turn = (a, b, k) => { let d = (b - a) % 6.2832; if (d > 3.1416) d -= 6.2832; if (d < -3.1416) d += 6.2832; return a + d * k; }, of = (a, r) => a[Math.floor(r * a.length) % a.length];
 const TOPS = [[96, 88, 72], [70, 78, 92], [104, 70, 60], [78, 92, 70], [120, 104, 80], [62, 60, 72]], LEGS = [[44, 48, 56], [58, 52, 46], [38, 40, 44]], GREY = [[126, 132, 116], [112, 120, 110], [138, 138, 122], [98, 106, 98]], SKIN = [[208, 168, 140], [150, 108, 84], [98, 70, 56], [226, 186, 160]], HAIR = [[40, 34, 30], [66, 52, 38], [110, 100, 92], [26, 24, 24]];
 
 export function makeActs({ put, street, big, k_, door, city }) {
   const crew = new Map(); let quarry = null, last = 0, dt = 0, g = null;
-  const folk = (seed, x, y, yaw, gait = 0) => { const r = rand(seed * 7919 + 17); r(); return { x, y, z: 0, yaw, gait, dead: 0, luck: r(), size: .96 + r() * .08, top: of(TOPS, r()), legs: of(LEGS, r()), skin: of(SKIN, r()), hair: of(HAIR, r()) }; };
+  const folk = (seed, x, y, yaw, gait = 0) => { const r = rand(seed * 7919 + 17); r(); return { key: 's' + seed, x, y, z: 0, yaw, gait, dead: 0, luck: r(), size: .96 + r() * .08, top: of(TOPS, r()), legs: of(LEGS, r()), skin: of(SKIN, r()), hair: of(HAIR, r()) }; };
+  const veer = (m, a) => { const t = turn(m.yaw, a, 1 - Math.exp(-dt * 6)) - m.yaw; m.yaw += Math.max(-3 * dt, Math.min(3 * dt, t)); };      // no quicker than their feet can follow
   // Somebody going to a spot, and what they do once they're there
   function goes(p, x, y, o, out) {
     let m = crew.get(p.id); if (!m || last - m.at > 1500 || Math.hypot(m.x - x, m.y - y) > 190) crew.set(p.id, m = { x: o.x ?? x, y: o.y ?? y, yaw: o.face ?? 0 }); m.at = last;
-    const dx = x - m.x, dy = y - m.y, d = Math.hypot(dx, dy); if (d > (m.on ? .3 : 1.4)) { m.on = true; const v = Math.min(d, (o.v || 4) * Math.max(1, d / 16) * dt); m.x += dx / d * v; m.y += dy / d * v; m.yaw = turn(m.yaw, Math.atan2(dy, dx), Math.min(1, dt * 6)); out.push(put(p, m.x, m.y, m.yaw, d / (o.v || 4) > 7 ? P.walk : o.go ?? P.walk)); return m; }
-    m.on = false; if (o.face !== undefined) m.yaw = turn(m.yaw, o.face, o.now && !dt ? 1 : Math.min(1, dt * 5));      // `now`: an event's stopped the clock, and they've already looked round
+    const dx = x - m.x, dy = y - m.y, d = Math.hypot(dx, dy); if (d > (m.on ? .3 : 1.4)) { m.on = true; const v = Math.min(d, (o.v || 4) * Math.max(1, d / 16) * dt * Math.max(.25, Math.cos(Math.atan2(dy, dx) - m.yaw))); m.x += dx / d * v; m.y += dy / d * v; veer(m, Math.atan2(dy, dx)); out.push(put(p, m.x, m.y, m.yaw, d / (o.v || 4) > 7 ? P.walk : o.go ?? P.walk)); return m; }
+    m.on = false; if (o.face !== undefined) if (o.now && !dt) m.yaw = o.face; else veer(m, o.face);      // `now`: an event's stopped the clock, and they've already looked round
      out.push(put(p, m.x, m.y, m.yaw, o.pose || 0)); return m;
   }
   const facing = (m, x, y) => Math.atan2(y - m.y, x - m.x), clear = (x, y) => !city.over(...pos(x, y)), beat = d => d ? Math.max(0, Math.min(1, (g.t - d.t) / Math.max(1, d.due - d.t))) : 0;
