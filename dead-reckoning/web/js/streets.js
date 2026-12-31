@@ -116,7 +116,9 @@ function add(h, v) { let i = h.push(v) - 1; while (i) { const p = (i - 1) >> 1; 
 function take(h) { const top = h[0], v = h.pop(); if (h.length) { h[0] = v; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= h.length) break; if (c + 1 < h.length && h[c + 1][0] < h[c][0]) c++; if (h[i][0] <= h[c][0]) break; [h[c], h[i]] = [h[i], h[c]]; i = c; } } return top; }
 
 // Where someone is, a given distance along a route, and which street that's on
-export function along(rt, d) {
+export const along = (rt, d) => bend(rt, d).slice(0, 2);
+// The same, and which bend they've got to. Kept apart: that number once got passed on as how far they could see, and as how loud a gun is
+export function bend(rt, d) {
   let left = d;
   for (let i = 1; i < rt.pts.length; i++) { const [ax, ay] = rt.pts[i - 1], [bx, by] = rt.pts[i], l = Math.hypot(bx - ax, by - ay); if (left <= l) { const t = l ? left / l : 0; return [ax + (bx - ax) * t, ay + (by - ay) * t, i]; } left -= l; }
   return [...rt.pts.at(-1), rt.pts.length - 1];
@@ -124,5 +126,5 @@ export function along(rt, d) {
 export const streetAt = (rt, d) => rt.names.filter(n => n[0] <= d + 5).at(-1)?.[1] || rt.names[0]?.[1] || '';
 export const turned = rt => { const pts = [...rt.pts].reverse(); return { pts, len: rt.len, main: rt.main, names: rt.names.map((n, i, a) => [rt.len - (a[i + 1]?.[0] ?? rt.len), n[1]]).reverse() }; };
 export function cut(rt, d) {                                      // the part already walked
-  const [x, y, i] = along(rt, d); return { pts: [...rt.pts.slice(0, i), [x, y]], len: d, main: rt.main, names: rt.names.filter(n => n[0] <= d) };
+  const [x, y, i] = bend(rt, d); return { pts: [...rt.pts.slice(0, i), [x, y]], len: d, main: rt.main, names: rt.names.filter(n => n[0] <= d) };
 }

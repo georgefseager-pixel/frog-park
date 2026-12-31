@@ -2,13 +2,14 @@
 // worse - have more infighting events, etc." Everybody has their own spirits (lives.js). This is all of them together: what's behind it,
 // what it does to them, and what can be done about it. When it's low, friendships wear away, people hit each other, take food, won't go
 // out, act on their own (nerve.js), sleep on watch, and in the end they leave together.
+import { true_ } from '../place.js';
 import { R, asleep, home, hour, living, member, note, sentence, spend } from './sim.js';
 import { outside } from './dead.js';
 import * as L from './lives.js';
 import * as T from './town.js';
 
 const H = 60, DAY = 1440, clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v)), COUNT = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'], count = n => COUNT[n] || String(n), P = (g, id) => { const p = member(g, id); return p && !p.dead ? p : null; };
-const next = (g, key, list) => { const n = (g.told ||= {})[key] ??= Math.floor(R(g) * list.length); g.told[key] = n + 1; return list[n % list.length]; };
+const next = (g, key, list, f = []) => { list = true_(f, list); const n = (g.told ||= {})[key] ??= Math.floor(R(g) * list.length); g.told[key] = n + 1; return list[n % list.length]; };
 
 /* Something that happened to all of them. It fades over a few days, and it's in everybody's reasons till it has */
 export function mark(g, id, n, text, d = 2) { g.marks = (g.marks || []).filter(m => m.id !== id && g.t - m.t < m.d * DAY); g.marks.push({ id, n, text, d, t: Math.floor(g.t) }); if (g.marks.length > 14) g.marks.shift(); }

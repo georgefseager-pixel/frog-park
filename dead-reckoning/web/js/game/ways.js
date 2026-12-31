@@ -3,6 +3,7 @@
 // conflict." Three things are kept, and none of them is ever shown as a number: how frightened other people are of you, how far they trust
 // you, and how used to it your own people have got. Only what somebody lived to tell counts outside. Everybody indoors knows all of it, and
 // they don't all feel the same about it. Neither way's the right one: people who are feared get left alone, until somebody's had enough.
+import { true_ } from '../place.js';
 import { R, asleep, back, dark, day, demand, heat, home, hour, list, living, lull, member, near, note, party, pick, sentence, spend, take } from './sim.js';
 import { GOODS, LABEL } from './stock.js';
 import { has, stranger } from './people.js';
@@ -14,7 +15,7 @@ import * as L from './lives.js';
 import * as O from './others.js';
 
 const H = 60, DAY = 1440, clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v)), Big = t => t[0].toUpperCase() + t.slice(1), COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], count = n => COUNT[n] || String(n);
-const next = (g, key, all) => { const n = (g.told ||= {})[key] ??= Math.floor(R(g) * all.length); g.told[key] = n + 1; return all[n % all.length]; };
+const next = (g, key, all, f = []) => { all = true_(f, all); const n = (g.told ||= {})[key] ??= Math.floor(R(g) * all.length); g.told[key] = n + 1; return all[n % all.length]; };
 const ON = [{ label: 'Go on', act: () => '' }], up = g => home(g).filter(p => !p.shut && !p.sick && !asleep(g, p) && p.hp > 25), able = g => up(g).length ? up(g) : home(g).filter(p => p.hp > 0), some = (g, but) => { const w = able(g).filter(p => p !== but); return w[Math.floor(R(g) * w.length)] || able(g)[0]; }, room = g => L.beds(g) + 2 - living(g).length;
 const goods = o => sentence(list(o)), gain = (g, r, o) => { for (const [k, n] of Object.entries(o)) if (r) o[k] = Math.floor(take(r, k, n)); else g.stock[k] += n; return goods(o); };
 
@@ -64,7 +65,7 @@ const hand = w => w.find(p => is(p, 'rash')) || w.find(p => p.skill === 'fight')
 function mercy(g, r, c) {
   const m = O.camp(g, c.id), t = c.what === 'trader' && ways(g).trader, w = r ? party(g, r).filter(p => !p.dead) : able(g), a = hand(w), who = t ? t.name : c.many ? 'them' : 'them', lot = m?.known > 1 ? O.lot(m) : ''; if (!a) return ON;
   const theirs = ['mugger', 'raider'].includes(c.what), got = f => { const o = {}; for (const [k, n] of Object.entries(c.got || {})) { const x = Math.max(1, Math.round(n * f)); o[k] = x; } return gain(g, r, o); }, name = t ? t.name : theirs ? lot ? `one of ${lot}` : 'the one who got left behind' : 'those people';
-  const kill = { label: t ? `Kill ${t.name}` : c.many ? 'Kill them both' : 'Kill them', cost: theirs ? lot ? `${Big(lot)} will find out` : 'The others saw us' : 'So nobody hears about it', by: [a.id], slow: true, beats: [t ? `${a.name} walks round behind ${t.name}, and picks up the hammer.` : `${a.name} walks round behind ${c.many ? 'them' : 'whoever it is'}, and doesn’t say anything.`, t ? `“You don’t have to do that,” says ${t.name}.` : '“Wait,” says somebody. “Wait. Please.”'], act: () => {
+  const kill = { label: t ? `Kill ${t.name}` : c.many ? 'Kill them both' : 'Kill them', cost: theirs ? lot ? `${Big(lot)} will find out` : 'The others saw us' : 'So nobody hears about it', by: [a.id], slow: true, beats: [t ? `${a.name} walks round behind ${t.name}, and picks up the hammer.` : `${a.name} walks round behind them, and doesn’t say anything.`, t ? `“You don’t have to do that,” says ${t.name}.` : '“Wait,” says somebody. “Wait. Please.”'], act: () => {
     const q = w.find(p => p !== a && is(p, 'soft')) || w.find(p => p !== a && is(p, 'loyal')); if (q && R(g) < (rule(g) === 'take' ? .12 : is(q, 'soft') ? .42 : .22)) { L.bond(g, a, q, -22); q.shown = Math.floor(g.t); if (t) gone(g, 9); did(g, theirs ? 'threat' : 'rob', theirs ? `What we nearly did to ${name}` : `Robbing ${name}`); const l = got(1); return `“No,” said ${q.name}, and stood in the way. “You’ll have to go through me.” ${a.name} didn’t move for a long time. By then ${t ? `${t.name} had` : 'they’d'} gone.${l ? ` We’ve still got what they were carrying: ${l}.` : ''}`; }
     const l = got(1.15), seen = theirs || R(g) < .3; a.blood = { t: Math.floor(g.t), name: t ? t.name : theirs ? 'the one we caught' : 'those people' }; a.killed = (a.killed || 0) + (c.many ? 2 : 1); if (!is(a, 'rash')) a.mood = clamp((a.mood ?? 50) - 10); did(g, theirs ? 'finish' : 'kill', `Killing ${name}`, { heard: theirs, who: a.id });
     if (m) { m.mood = clamp(m.mood - 32, -100, 100); O.plan(g, m, 'nightraid', .8 + R(g) * 1.2); m.n = Math.max(3, m.n - 1); } else if (seen) later(g, 'word', .4 + R(g), { name }); if (t) { if (R(g) < .75) later(g, 'asking', 1 + R(g) * 1.6, { name: t.name, cart: CART, seen }); gone(g, 11); }

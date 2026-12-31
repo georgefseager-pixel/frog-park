@@ -83,7 +83,7 @@ export function stopped(g, j) {
   if (!at.length) return { why: 'out', text: `Everybody’s out. They’ll ${again} when they’re back.`, calm: true };
   if (g.still) return { why: 'quiet', text: j.h || j.dead ? 'They’re right outside. Nobody’s going out there.' : 'They’re right outside, and hammering’s loud.', fix: 'outside', act: 'What can we do?' };
   if (resting(g)) return { why: 'off', text: 'Everybody’s got the day off, till six tomorrow.', fix: 'work', act: 'Back to work', calm: true };
-  if (j.h && inner(g).length) return { why: 'road', text: `There are still ${inner(g).length} of them out in the road. That comes first.`, calm: true };
+  if (j.h && inner(g).length) return { why: 'road', text: `There ${inner(g).length === 1 ? 'is still one' : `are still ${inner(g).length}`} of them out in the road. That comes first.`, calm: true };
   if (!tools(g)) return { why: 'night', text: `Stopped for the night. They’ll ${again} at 06:30.`, fix: 'late', act: 'Work through tonight', small: j.h || j.dead ? 'It’s a different job in the dark' : 'Hammering carries at night', calm: true };
   if (j.id === 'wall' && g.spook > g.t) return { why: 'spook', text: `They were chased off it. They’ll go back about ${round(g.spook)}.`, calm: true };
   if (!able.length) return { why: 'hurt', text: at.length > 1 ? 'Nobody in the house is well enough.' : `${at[0].name} isn’t well enough.` };

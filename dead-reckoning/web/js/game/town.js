@@ -2,20 +2,20 @@
 // town", "new ones unlocking through events as you get more people", and "you’re searching a building and then you stumble upon arcade
 // cabinets, pinball machines and a generator to power them. Someone suggests taking them home. It’s long and difficult and risky."
 // uses.js is the list. This is how they come about, what they do, and getting the big things home. No screen in here.
+import { true_ } from '../place.js';
 import * as Wa from './ways.js';
 import { rotten } from './siege.js';
-import { R, asleep, back, dark, day, demand, heat, home, hour, hurt, living, lull, member, note, party, pick, sentence, spend } from './sim.js';
+import { R, asleep, back, dark, day, demand, heat, home, hour, hurt, living, lull, member, note, party, pick, roadAt, sentence, spend } from './sim.js';
 import { ASKED, FOUND } from './uses.js';
 import { BASIC, JOB, all, doing, fine, fits, having, held, tiny, world } from './hold.js';
 import { TRAIT, has } from './people.js';
 import { mark } from './morale.js';
-import { streetAt } from '../streets.js';
 import * as L from './lives.js';
 import * as S from './strays.js';
 import { bound, named } from './dead.js';
 
 const H = 60, DAY = 1440, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], count = n => COUNT[n] || String(n), Big = t => t[0].toUpperCase() + t.slice(1), low = t => t[0].toLowerCase() + t.slice(1);
-const next = (g, key, list) => { const n = (g.told ||= {})[key] ??= Math.floor(R(g) * list.length); g.told[key] = n + 1; return list[n % list.length]; }, up = g => home(g).filter(p => !asleep(g, p) && !p.shut && !p.sick && p.hp > 25);
+const next = (g, key, list, f = []) => { list = true_(f, list); const n = (g.told ||= {})[key] ??= Math.floor(R(g) * list.length); g.told[key] = n + 1; return list[n % list.length]; }, up = g => home(g).filter(p => !asleep(g, p) && !p.shut && !p.sick && p.hp > 25);
 
 /* ---- How big it's got. It never goes back down: they don't forget what they've had */
 export const STAGE = ['Getting by', 'A household', 'A street', 'A village', 'A town'], NEED = [null, [5, 3], [9, 5], [14, 9], [20, 14]];
@@ -135,12 +135,12 @@ export const strength = w => w.reduce((s, p) => s + (has(p, 'strong') ? 2 : 1) *
 export function spot(g, k, s) { if (find(g, k)) return; (g.finds ||= []).push({ k, id: s.id, title: s.title, x: s.x, y: s.y, state: 'there', t: Math.floor(g.t) }); note(g, `We found ${FOUND[k].the} in ${s.title}.`, 'find'); }
 export function lift(g, r, k) { const f = find(g, k); f.state = 'moving'; f.run = r.id; r.haul = k; r.mode = 'haul'; delete r.claim; for (const o of (g.places[f.id]?.kept?.rooms || [])) o[2] = o[2].filter(t => t.big !== k); }
 export function pickup(g, r, k) { const f = find(g, k, 'street'); if (!f || !able(party(g, r), k)) { note(g, f ? `There weren’t enough of them to carry ${the(k)}.` : `Somebody else had already moved ${the(k)}.`, 'hurt'); g.toast = g.log.at(-1).text; return false; } lift(g, r, k); return true; }
-export function shed(g, r, x, y) { const f = find(g, r.haul), [a, b] = x === undefined ? at(r) : [x, y]; f.state = 'street'; f.x = Math.round(a); f.y = Math.round(b); f.title = streetAt(r.path, r.d) || 'the road'; f.t = Math.floor(g.t); delete f.run; delete r.haul; r.mode = 'quiet'; return f; }
+export function shed(g, r, x, y) { const f = find(g, r.haul), [a, b] = x === undefined ? at(r) : [x, y]; f.state = 'street'; f.x = Math.round(a); f.y = Math.round(b); f.title = roadAt(r); f.t = Math.floor(g.t); delete f.run; delete r.haul; r.mode = 'quiet'; return f; }
 const at = r => { let run = 0; for (let i = 1; i < r.path.pts.length; i++) { const [a, b] = r.path.pts[i - 1], [c, d] = r.path.pts[i], l = Math.hypot(c - a, d - b); if (run + l >= r.d) { const k = l ? (r.d - run) / l : 0; return [a + (c - a) * k, b + (d - b) * k]; } run += l; } return r.path.pts.at(-1); };
 // A minute on the road with it. You can hear it coming, and it takes everybody who started
 export function heave(g, r) {
   const w = party(g, r), F = FOUND[r.haul]; if (!able(w, r.haul)) { const f = shed(g, r); note(g, `There weren’t enough of them left to carry ${F.the}. ${F.many ? 'They’re' : 'It’s'} on ${f.title}.`, 'hurt'); g.toast = g.log.at(-1).text; return true; }
-  const [x, y] = at(r); if (g.t % 6 === 0) S.hear(g, x, y, 62, .3); if (!r.stuck && r.d > r.path.len * (.3 + (r.id % 5) * .08) && r.path.len > 120) { r.stuck = true; if (R(g) < .75) { demand(g, 'stuck', r, { st: streetAt(r.path, r.d) || 'the road', x, y }); return true; } } return false;
+  const [x, y] = at(r); if (g.t % 6 === 0) S.hear(g, x, y, 62, .3); if (!r.stuck && r.d > r.path.len * (.3 + (r.id % 5) * .08) && r.path.len > 120) { r.stuck = true; if (R(g) < .75) { demand(g, 'stuck', r, { st: roadAt(r), x, y }); return true; } } return false;
 }
 // What you can't do with a piano
 export const laden = (g, r, list) => { const F = FOUND[r.haul]; return [...list.filter(o => !/^(Push through|Slip past|Run\b|Climb|Use the back door)/.test(o.label)), { label: `Leave ${F.many ? 'them' : 'it'} and run`, cost: 'Somebody can come back for it', by: r.who, risk: .07, beats: [`They let go of ${F.the} and run.`, 'Nobody looks back till the end of the road.'], act: hit => { shed(g, r); back(g, r); return hit ? `They’ve left ${F.the} in the road. ${hurt(g, r, 'running from a crowd')}` : `They’ve left ${F.the} in the road, and got away. They’re on their way home.`; } }]; };

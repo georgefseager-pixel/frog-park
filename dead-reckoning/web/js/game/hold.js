@@ -1,7 +1,7 @@
 // What you hold: barricades, the ground shut in behind them, and the buildings you've taken.
 import { net, snap, stretch } from '../streets.js';
 import { MATERIALS, WORK, crossed, flood, shut, trim, within } from '../ground.js';
-import { home, asleep, spend, R, note, day, danger, sentence, demand, dark, hour, pickup, press } from './sim.js';
+import { home, asleep, spend, R, note, day, danger, sentence, demand, dark, hour, pickup, press, wood } from './sim.js';
 import { has } from './people.js';
 import { GOODS } from './stock.js';
 import { ready } from './dead.js';
@@ -125,7 +125,7 @@ export function settle(g, quiet) {
   if (!f || f.open) { g.zone = null; return; }
   const spare = w.filter(x => !use.includes(x)), ids = shutIn(f).map(b => b.id), r = v => Math.round(v * 2) / 2;
   g.zone = { ways: f.parts.map(([id, a, b]) => stretch(id, a, b).map(p => p.map(r))), ids: ids.length || !was ? ids : was.ids, name: names(f)[0] || g.base.title, len: Math.round(f.len), since: was?.since ?? Math.floor(g.t), grew: Math.floor(g.t) };
-  if (spare.length) { const back = spare.reduce((s, x) => s + Math.floor(MATERIALS[x.cls] * .6), 0); g.walls = g.walls.filter(x => !spare.includes(x)); g.stock.materials += back; note(g, `The old barricades come down: ${back} materials back.`, 'wall'); }
+  if (spare.length) { const back = spare.reduce((s, x) => s + Math.floor(MATERIALS[x.cls] * .6), 0); g.walls = g.walls.filter(x => !spare.includes(x)); g.stock.materials += back; note(g, `The old barricades come down: ${wood(back)} back.`, 'wall'); }
   if (!was || g.zone.len > was.len + 5) g.sweep = true;
   if (!quiet && (!was || g.zone.len > was.len + 5)) { g.rings = (g.rings || 0) + 1; mark(g, 'ring', 5, was ? 'More room behind the barricades' : 'The road’s shut off', 3); g.event = { kind: 'closed', first: g.rings === 1, dead: g.loose ? g.loose.filter(q => behind(g, q.x, q.y)).length : 0, again: g.rings > 1 && !was, n: g.zone.ids.length, before: was?.ids.length || 0, walls: use.length, names: names(f).slice(0, 3) }; note(g, `${sentence(names(f).slice(0, 2)) || 'The street'} ${names(f).length > 1 ? 'are' : 'is'} shut off, and ${names(f).length > 1 ? 'they’re' : 'it’s'} yours.`, 'won'); }
 }

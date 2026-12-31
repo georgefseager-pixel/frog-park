@@ -1,10 +1,11 @@
 // What's chosen takes time to do, and nobody knows how it went until it's done. This is the bit in between: what's said while they're
 // doing it (DO), the few black screens before you find out (BLACK), the moment it goes wrong and somebody has to choose (SNAG), and the longer
 // stories at home (HOME). No screen in here.
+import { true_ } from '../place.js';
 import { R, asleep, back, choose, dark, day, demand, fight, hold, home, hurt, living, lose, member, note, options, pick, press, sentence, sneak, spend } from './sim.js';
 import { TOUGH, able, street, wall } from './hold.js';
 import { go, group, gone as cleared, outside, stir } from './dead.js';
-import { stranger } from './people.js';
+import { put, stranger } from './people.js';
 import { bosses } from './others.js';
 import * as L from './lives.js';
 import * as T from './town.js';
@@ -13,9 +14,9 @@ import { mark } from './morale.js';
 import { TALES } from './tales.js';
 
 const H = 60, DAY = 1440, clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v)), risk_ = (v, a = .02, b = .85) => Math.max(a, Math.min(b, v));
-const P = (g, id) => g.people.find(p => p.id === id), fill = (t, a, b, x = {}) => t.replace(/\{(\w+)\}/g, (m, k) => k === 'a' ? a?.name ?? 'Somebody' : k === 'b' ? b?.name ?? 'somebody' : x[k] ?? m);
+const P = (g, id) => g.people.find(p => p.id === id), fill = (t, a, b, x = {}) => put(t, { a: a || 'Somebody', b: b || 'somebody', ...x });
 // The next one along, so nothing's heard twice until everything's been heard once
-const next = (g, key, list) => { const n = (g.told ||= {})[key] ??= Math.floor(R(g) * list.length); g.told[key] = n + 1; return list[n % list.length]; };
+const next = (g, key, list, f = []) => { list = true_(f, list); const n = (g.told ||= {})[key] ??= Math.floor(R(g) * list.length); g.told[key] = n + 1; return list[n % list.length]; };
 
 /* ---- While they're doing it. {a} is whoever's in front, {b} is whoever's with them. Lines with a {b} are left out when there's nobody */
 const SHOTS = [['{a} loads, and checks the safety’s off.', '“Wait till they’re closer,” says {a}.', 'Then {a} starts firing.'], ['{a} kneels down and takes aim.', '{a} breathes out slowly and picks the nearest one.', 'The first shot echoes all the way down the street.']];
@@ -38,7 +39,7 @@ const DO = {
     'Go round': [['There’s a way round through the back gardens.', 'They get over three fences. The last one gives way and comes down with a crash.', 'In the house next door, something starts banging on the window.']],
     'Push': [['{a} climbs up on a bonnet to look for a way through.', 'There’s a gap along the wall, just wide enough to go through sideways.', 'Halfway along, something moves on the other side of the glass.']]
   },
-  van: { 'Go through': [['{a} keeps watch while somebody climbs into the back.{&}', 'Most of the boxes are taped up. They have to cut them open one at a time.', 'Something moves at the front of the van, behind the boxes.']] },
+  van: { 'Go through': [['{a} keeps watch while {b} climbs into the back.', 'Most of the boxes are taped up. They have to cut them open one at a time.', 'Something moves at the front of the van, behind the boxes.']] },
   fall: { 'Rest': [['{a} sits down on a wall. “Just give me a minute.”', 'They share out the water and watch both ends of the road.{&}', 'There’s something moving behind the hedge.']] },
   shout: { 'Get them out': [['“Stay by the window!” {a} shouts. “We’re coming up!”', 'They run up the stairs. On the third floor, something’s coming out of one of the flats.', 'The shouting upstairs has stopped.']] },
   people: { 'Take what': [['{a} steps out in front of them and tells them to stop.', '“Leave the bags and go,” says {a}. “Nobody has to get hurt.”', 'The taller one has a hand behind their back.']] },
@@ -78,7 +79,7 @@ const DO = {
   inside: { 'Clear': [['{a} knocks on the door frame, to draw them out.', 'The first one comes round the end of the counter.']], 'Grab': [['{a} goes in fast and starts filling a bag from the nearest shelf.', 'Something moves at the back of the shop.']], 'Shoot': SHOTS },
   door: { '': [['The door handle goes down, and comes up again.', '{a} stands behind the door with a hammer.']] },
   turning: { 'sits with': [['{b} sits down next to the bed and starts to read.', '{a}’s breathing gets slower, and then it stops.', '{b} carries on reading for a while.']] },
-  turned: { 'Finish': [['They stand outside the door with a hammer. Nobody wants to be the one to do it.', '“{a}?” says somebody. “{a}, can you hear me?”']] }
+  turned: { 'Finish': [['They stand outside the door with a hammer. Nobody wants to be the one to do it.', 'They say {a}’s name through the door, to be sure. Nothing says anything back.']] }
 };
 const ALONE = ['{a} checks both ways.', 'It’s very quiet.', 'There’s nobody else here to help.'];
 const ANY = [['They go quietly, and nobody talks.{&}', '{a} holds up a hand, and they all stop.{&}']];
@@ -189,7 +190,7 @@ export const SNAG = {
     return [
       { label: `${b.name} goes back for ${a.name}`, cost: close(g, a, b), by: [b.id, a.id], risk: risk_(hold(g, .4, true) + .05), beats: [`${b.name} gets both hands under it and lifts.`, 'It only moves an inch.', 'The nearest one’s about ten feet away.'], act: hit => { L.bond(g, a, b, 27); if (hit) return `${a.name} got out from under it, but ${b.name} couldn’t get clear in time. ${wound(g, b, some(g, 20, 42), how, .25)}`; knock(g, a, some(g, 6, 14)); return `${b.name} lifted it just far enough for ${a.name} to crawl out, and they both ran for the door.`; } },
       ...(rest.length > 1 ? [{ label: 'Everybody goes back', cost: w ? 'They’ll pull the barricade apart' : 'All of them at once', by: [...rest.map(p => p.id), a.id], risk: .2, beats: ['One of them turns back, and then the rest do.', 'There isn’t time to pick up anything to fight with.'], act: hit => { if (w) w.made = Math.max(.01, w.made - .3); for (const p of rest) L.bond(g, a, p, 9); if (hit) { const p = pick(g, rest); return `They got ${a.name} out, but it cost them. ${wound(g, p, some(g, 14, 32), how, .15)}`; } knock(g, a, 8); return `They all lifted at once, and carried ${a.name} back inside.`; } }] : []),
-      { label: 'Nobody stops', cost: `${a.name} can see them going`, by: [a.id, b.id], slow: true, beats: ['They get inside and bolt the door.', `“Where’s ${a.name}?” says somebody.`], act: () => { for (const p of rest) L.bond(g, a, p, -8); return `${a.name} crawled the last twenty yards to the door. ${wound(g, a, some(g, 30, 58), how, .35)}`; } }
+      { label: 'Nobody stops', cost: `${a.name} can see them going`, by: [a.id, b.id], slow: true, beats: ['They get inside and bolt the door.', rest.some(p => p !== b) ? `“Where’s ${a.name}?” says ${rest.find(p => p !== b).name}.` : `${b.name} can still hear ${a.name} out there.`], act: () => { for (const p of rest) L.bond(g, a, p, -8); return `${a.name} crawled the last twenty yards to the door. ${wound(g, a, some(g, 30, 58), how, .35)}`; } }
     ];
   }
 };
@@ -241,7 +242,7 @@ export const CHOICE = {
         if (m.end === 'dead') { laid(g, p); return { title: `It wasn’t ${p.name}`, art: 'turned', text: `${p.name} had turned. It came straight in as soon as the bolts were off. ${hurt(g, null, 'when somebody turned')}` }; }
         inside(); if (m.end === 'bit') { p.bite = { t: m.t, takes: R(g) < .8, due: Math.round(g.t + H * (7 + R(g) * 12)), known: false }; return { title: `${p.name}’s home`, text: `${p.name} was soaked through and freezing, but alive. Everybody talked at once. ${p.name} kept one sleeve pulled down, and didn’t want anybody looking at that arm.` }; }
         return { title: `${p.name}’s home`, text: by && !by.dead ? `${p.name} walked straight past ${by.name}, sat down in the kitchen, and asked if there was any tea.` : `${p.name} came in, sat down in the kitchen, and asked if there was any tea.` }; } },
-      { label: `Ask something only ${p.name} would know`, cost: 'It takes a minute, and it’s loud', slow: true, beats: [`“What was it you told us about ${T?.of || 'your old job'}?” somebody asks, through the door.`, 'Nothing.', 'The letterbox opens.'], act: () => {
+      { label: `Ask something only ${p.name} would know`, cost: 'It takes a minute, and it’s loud', slow: true, beats: [`“What was it you told us about ${T?.of || 'your old job'}?” ${(home(g).find(x => x !== p && !x.shut) || { name: 'somebody' }).name} asks, through the door.`, 'Nothing.', 'The letterbox opens.'], act: () => {
         stir(g, g.base.x, g.base.y, .08); if (m.end === 'dead') { laid(g, p); return { title: 'It didn’t answer', art: 'wake', text: `It put its fingers through the letterbox and felt around. Then it started knocking again. They sat with their backs against the door until it stopped.` }; }
         inside(); if (m.end === 'bit') { p.bite = { t: m.t, takes: R(g) < .8, due: Math.round(g.t + H * (7 + R(g) * 12)), known: true, asked: false }; return { title: `${p.name}’s home`, text: `“I’ll tell you,” said ${p.name}, “but you need to see this first.” ${p.name} put an arm through the letterbox with the sleeve rolled up. There’s a bite on it.` }; }
         return { title: `${p.name}’s home`, text: `“Are you serious?” said ${p.name}. “I’ve been hiding in a coal hole ${['all day', 'since yesterday'][day(g.t) - day(m.t)] || 'for two days'}. Open the door.”` }; } },
@@ -303,7 +304,7 @@ export const CHOICE = {
     const n = home(g).filter(p => p.hp > 35).length;
     return [
       { label: 'Pay him', cost: '8 food', off: g.stock.food < 8, act: () => { spend(g, 'food', 8); lift(g, -5); g.toll = { paid: true, t: Math.round(g.t + DAY * (5 + R(g) * 3)) }; return 'He counted them, said thank you, and left.'; } },
-      { label: 'Show him how many of us there are', cost: `${n} of us, at the windows`, risk: risk_(.62 - .085 * n, .06), beats: ['They all go to the windows and pull back the curtains.', 'They hold up whatever they’ve got.', 'He’s counting how many of us there are.'], act: hit => { if (hit) return `It didn’t put him off. One of them smashed the front window with his bat. ${hurt(g, null, 'fighting for the house')} They took what was nearest the door.${(() => { const k = Math.min(6, Math.floor(g.stock.food * .3)); spend(g, 'food', k); return k ? ` ${k} food.` : ''; })()}`; lift(g, 9); g.toll = null; return 'He had a good look, said good evening, and went. They haven’t been back.'; } },
+      ...(n < 3 ? [] : [{ label: 'Show him how many of us there are', cost: `${n} of us, at the windows`, risk: risk_(.62 - .085 * n, .06), beats: ['They all go to the windows and pull back the curtains.', 'They hold up whatever they’ve got.', 'He’s counting how many of us there are.'], act: hit => { if (hit) return `It didn’t put him off. One of them smashed the front window with his bat. ${hurt(g, null, 'fighting for the house')} They took what was nearest the door.${(() => { const k = Math.min(6, Math.floor(g.stock.food * .3)); spend(g, 'food', k); return k ? ` ${k} food.` : ''; })()}`; lift(g, 9); g.toll = null; return 'He had a good look, said good evening, and went. They haven’t been back.'; } }]),
       { label: 'Say no, and bolt the door', cost: 'He knows where we live', act: () => { g.toll = { t: Math.round(g.t + H * (20 + R(g) * 30)) }; return '“That’s a shame,” he said. “We’ll come back when you’ve had a think.”'; } }
     ];
   }
