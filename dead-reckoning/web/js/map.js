@@ -1,65 +1,52 @@
-// The map itself: a paper street atlas, drawn by MapLibre from our own tiles.
+// The map itself: the ground from our own tiles, by MapLibre, with the city stood on top of it (city.js).
 import * as gl from '../lib/maplibre-gl.mjs';
 import { COLOUR, ICON, KINDS } from './kinds.js';
 import { SCRAWL } from './scrawl.js';
-import { face } from './game/face.js';
-import { mob } from './game/mob.js';
 import { get, json } from './net.js';
-import { LAT0, LON0, TOP, idToLL, mapRef, toLL } from './geo.js';
+import { LAT0, LON0, idToLL, idToM, toLL, toM } from './geo.js';
+import { makeCity } from './city.js';
 
-const INK = '#191f24', PAPER = '#eadcb8', PEN = '#c4281c', HALO = '#f8efd8', WATER = '#7fa9b0';
-const DETAIL = 14;                       // tiles at this zoom hold every building
+const INK = '#12171b', AMBER = '#f0a63a', RED = '#c9402b', PALE = '#f1ebdd', HALO = 'rgba(14,18,22,.82)', WATER = '#47616b';
+const DETAIL = 14, SOLID = 14.75;        // tiles at DETAIL hold every building; from SOLID in, they stand up
 const font = f => new URL(`../fonts/${f}.woff2`, import.meta.url).href;
-const faces = (name, w) => [{ url: font(`${name}-latin-ext-${w}-normal`), 'unicode-range': ['U+0100-02AF', 'U+1E00-1EFF', 'U+2020-20BF'] }, { url: font(`${name}-latin-${w}-normal`) }];
+const faces = (name, w, how = 'normal') => [{ url: font(`${name}-latin-ext-${w}-${how}`), 'unicode-range': ['U+0100-02AF', 'U+1E00-1EFF', 'U+2020-20BF'] }, { url: font(`${name}-latin-${w}-${how}`) }];
 
 gl.addProtocol('dr', async (req, abort) => {
   const data = await get(req.url.slice(5), abort.signal);
   return { data: data || new ArrayBuffer(0) };
 });
 
-const byKind = (of, other) => ['match', ['get', 'k'], ...KINDS.flatMap((k, i) => [i, of(k)]), other];
 const zoomed = (...stops) => ['interpolate', ['exponential', 1.55], ['zoom'], ...stops];
 const cls = (...c) => ['in', ['get', 'c'], ['literal', c]];
+const metres = (m, least = .7) => ['interpolate', ['exponential', 2], ['zoom'], 11, least * .55, 13.4, Math.max(least, m * .22), 14, Math.max(least * 1.2, m * .336), 20, m * 21.52];       // as wide as it really is
 
-// Road widths by zoom. Casing is the grey edge that makes a road read as a road.
-const WIDTH = { m: [10, 1.4, 14, 6, 17, 26], a: [10, .9, 14, 5, 17, 24], b: [11, .7, 14, 4.2, 17, 20], c: [12, .7, 14, 3.4, 17, 17], d: [13, .6, 14, 2.2, 17, 13], p: [13, .5, 14, 2, 17, 11], s: [14, .7, 17, 6] };
-const grow = (w, by) => w.map((v, i) => i % 2 ? v + by : v);
-
+// Roads: tarmac with a pavement either side
+const WIDTH = { m: 14, a: 10.8, b: 9.6, c: 8, d: 5.8, p: 4, s: 3.6 }, LEAST = { m: 1.6, a: 1.3, b: 1, c: .8, d: .5, p: .4, s: .3 };
 function roads(src, zooms) {
-  const line = (id, c, colour, by = 0, extra = {}) => ({
-    id: `${id}-${src}`, type: 'line', source: src, 'source-layer': 'road', filter: cls(c), ...zooms,
-    layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': colour, 'line-width': zoomed(...grow(WIDTH[c], by)), ...extra }
-  });
-  const order = src === 'detail' ? ['s', 'p', 'd', 'c', 'b', 'a', 'm'] : ['d', 'c', 'b', 'a', 'm'];
-  const edge = { s: '#c2ab7c', p: '#c2ab7c', d: '#a98f5e', c: '#8f7747', b: '#8a6a26', a: '#7a4a14', m: '#22344a' };
-  const fill = { s: '#f4e9cd', p: '#f4e9cd', d: '#fdf6e3', c: '#fdf6e3', b: '#f2cf74', a: '#e5a53a', m: '#5f82a3' };
+  const line = (id, c, colour, w, extra = {}) => ({ id: `${id}-${src}`, type: 'line', source: src, 'source-layer': 'road', filter: cls(c), ...zooms, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': colour, 'line-width': w, ...extra } });
+  const order = src === 'detail' ? ['s', 'p', 'd', 'c', 'b', 'a', 'm'] : ['d', 'c', 'b', 'a', 'm'], walk = { s: .6, p: .8, d: 3.6, c: 4.4, b: 4.8, a: 5.2, m: 2 };
   return [
-    ...(src === 'detail' ? [{
-      id: 'path', type: 'line', source: src, 'source-layer': 'road', filter: cls('f'), minzoom: 15,
-      paint: { 'line-color': '#94804f', 'line-width': 1.1, 'line-dasharray': [2, 2], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 15, 0, 15.6, .8] }
-    }] : []),
-    ...order.map(c => line('edge-' + c, c, edge[c], 1.6)),
-    ...order.map(c => line('road-' + c, c, fill[c])),
-    { id: 'rail-' + src, type: 'line', source: src, 'source-layer': 'road', filter: cls('R', 'T'), ...zooms, paint: { 'line-color': '#7a766c', 'line-width': zoomed(11, .6, 14, 1.2, 17, 2) } },
-    { id: 'sleepers-' + src, type: 'line', source: src, 'source-layer': 'road', filter: cls('R'), ...zooms, minzoom: 14, paint: { 'line-color': '#7a766c', 'line-width': zoomed(14, 3, 17, 7), 'line-dasharray': [.25, 1.6] } }
+    ...(src === 'detail' ? [{ id: 'path', type: 'line', source: src, 'source-layer': 'road', filter: cls('f'), minzoom: 15, paint: { 'line-color': '#aba28c', 'line-width': metres(1.5, .4), 'line-opacity': .7 } }] : []),
+    ...order.map(c => line('edge-' + c, c, '#a39e92', metres(WIDTH[c] + walk[c], LEAST[c] * 1.5))),
+    ...order.map(c => line('road-' + c, c, src === 'low' ? '#6b6c6d' : c === 's' || c === 'p' ? '#77756f' : '#5d5f62', metres(WIDTH[c], LEAST[c]))),
+    ...(src === 'detail' ? [{ id: 'paint', type: 'line', source: src, 'source-layer': 'road', filter: cls('a', 'b', 'c'), minzoom: 16, paint: { 'line-color': '#c9c6ba', 'line-width': metres(.14, .3), 'line-dasharray': [22, 30], 'line-opacity': .55 } }] : []),
+    { id: 'rail-' + src, type: 'line', source: src, 'source-layer': 'road', filter: cls('R', 'T'), ...zooms, paint: { 'line-color': '#6a625a', 'line-width': metres(3.4, .6) } },
+    ...(src === 'detail' ? [{ id: 'rails', type: 'line', source: src, 'source-layer': 'road', filter: cls('R'), minzoom: 15.4, paint: { 'line-color': '#9b9790', 'line-gap-width': metres(1.35, .5), 'line-width': metres(.16, .35) } }] : [])
   ];
 }
 
 function ground(src, zooms) {
-  const f = (id, c, colour, more = {}) => ({ id: `${id}-${src}`, type: 'fill', source: src, 'source-layer': 'land', filter: cls(...c), ...zooms, paint: { 'fill-color': colour, 'fill-antialias': false, ...more } });
+  const f = (id, c, colour) => ({ id: `${id}-${src}`, type: 'fill', source: src, 'source-layer': 'land', filter: cls(...c), ...zooms, paint: { 'fill-color': colour, 'fill-antialias': false } });
   return [
-    f('yard', ['i', 'r'], '#d6c59d'), f('grounds', ['s', 'h'], '#e3cf98'), f('field', ['f'], '#d3c680'), f('green', ['g'], '#aab86c'), f('plots', ['a'], '#b9b75f'),
-    f('graves', ['c'], '#9aac72'), f('wood', ['w'], '#8ba25c'), f('pitch', ['p'], '#97ad5e'),
-    ...(src === 'detail' ? [['tufts', ['g', 'f']], ['trees', ['w']], ['stones', ['c']], ['rows', ['a']]].map(([p, c]) => f('p-' + p, c, '#000', { 'fill-pattern': p })) : []),
-    { id: 'stream-' + src, type: 'line', source: src, 'source-layer': 'stream', ...zooms, paint: { 'line-color': WATER, 'line-width': zoomed(12, .8, 17, 5) } },
+    f('yard', ['i', 'r'], '#8f8a7d'), f('grounds', ['s', 'h'], '#918e78'), f('field', ['f'], '#84874f'), f('green', ['g'], '#75824b'), f('plots', ['a'], '#777c4a'), f('graves', ['c'], '#6d7a4e'), f('wood', ['w'], '#5d6b3c'), f('pitch', ['p'], '#7f8d52'),
+    { id: 'stream-' + src, type: 'line', source: src, 'source-layer': 'stream', ...zooms, paint: { 'line-color': WATER, 'line-width': metres(3, .5) } },
     { id: 'water-' + src, type: 'fill', source: src, 'source-layer': 'water', ...zooms, paint: { 'fill-color': WATER, 'fill-antialias': false } },
-    { id: 'waves-' + src, type: 'fill', source: src, 'source-layer': 'water', ...zooms, paint: { 'fill-pattern': 'waves' } },
-    { id: 'bank-' + src, type: 'line', source: src, 'source-layer': 'water', ...zooms, paint: { 'line-color': '#2f5a68', 'line-width': zoomed(11, .5, 15, 1.4, 18, 2.6) } }
+    { id: 'bank-' + src, type: 'line', source: src, 'source-layer': 'water', ...zooms, paint: { 'line-color': '#8b877b', 'line-width': metres(1.4, .4) } }
   ];
 }
 
 const text = (field, size, weight = '600') => ({ 'text-field': field, 'text-font': ['Condensed ' + weight], 'text-size': size, 'text-max-width': 7 });
-const halo = (colour, w = 1.4) => ({ 'text-color': colour, 'text-halo-color': HALO, 'text-halo-width': w });
+const halo = (colour = PALE, w = 1.3) => ({ 'text-color': colour, 'text-halo-color': HALO, 'text-halo-width': w, 'text-halo-blur': .4 });
 const none = ['==', ['id'], -1];
 
 const THINGS = ['food', 'medicine', 'tools', 'fuel', 'arms', 'gear', 'tech', 'learning', 'eats', 'worship', 'landmark', 'station'], OTHERS = ['shop', 'office', 'industry', 'hotel', 'civic', 'farm', 'home'];
@@ -67,66 +54,45 @@ function style() {
   const low = { maxzoom: DETAIL }, high = { minzoom: DETAIL };
   return {
     version: 8,
-    'font-faces': { 'Condensed 600': faces('cabin-condensed', 600), 'Condensed 700': faces('cabin-condensed', 700), 'Hand 700': faces('shantell-sans', 700) },
+    'font-faces': { 'Condensed 600': faces('barlow-semi-condensed', 600), 'Condensed 700': faces('barlow-semi-condensed', 700), 'Story 500': faces('newsreader', 500, 'italic') },
     sources: {
       low: { type: 'vector', tiles: ['dr://t/{z}/{x}/{y}.pbf.gz'], minzoom: 10, maxzoom: 13, bounds: [-.515, 51.28, .338, 51.695] },
       detail: { type: 'vector', tiles: ['dr://t/{z}/{x}/{y}.pbf.gz'], minzoom: 14, maxzoom: 14, bounds: [-.515, 51.28, .338, 51.695] },
-      words: { type: 'geojson', data: empty() }, edges: { type: 'geojson', data: empty() }, grid: { type: 'geojson', data: empty() }, pin: { type: 'geojson', data: empty() }, runs: { type: 'geojson', data: empty() }, crosses: { type: 'geojson', data: empty() }, zone: { type: 'geojson', data: empty() }, bars: { type: 'geojson', data: empty() }, jobs: { type: 'geojson', data: empty() },
-      scrawl: { type: 'geojson', data: { type: 'FeatureCollection', features: SCRAWL.map(([x, y, n]) => feat('Point', [x, y], { n })) } }, all: { type: 'geojson', data: feat('Polygon', [[[LON0 - .1, LAT0 - .05], [.45, LAT0 - .05], [.45, 51.8], [LON0 - .1, 51.8], [LON0 - .1, LAT0 - .05]]], {}) }
+      words: { type: 'geojson', data: empty() }, edges: { type: 'geojson', data: empty() }, pin: { type: 'geojson', data: empty() }, runs: { type: 'geojson', data: empty() }, nests: { type: 'geojson', data: empty() }, bars: { type: 'geojson', data: empty() }, zone: { type: 'geojson', data: empty() }, jobs: { type: 'geojson', data: empty() },
+      scrawl: { type: 'geojson', data: { type: 'FeatureCollection', features: SCRAWL.map(([x, y, n]) => feat('Point', [x, y], { n })) } }
     },
     layers: [
-      { id: 'paper', type: 'background', paint: { 'background-color': PAPER } },
+      { id: 'paper', type: 'background', paint: { 'background-color': '#85836f' } },
       ...ground('low', low), ...ground('detail', high),
-      ...roads('low', low), 
-      { id: 'blocks', type: 'fill', source: 'low', 'source-layer': 'bld', minzoom: 13, maxzoom: DETAIL, paint: { 'fill-color': byKind(k => COLOUR[k], COLOUR.unknown), 'fill-antialias': false } },
+      ...roads('low', low),
+      { id: 'blocks', type: 'fill', source: 'low', 'source-layer': 'bld', minzoom: 13, maxzoom: DETAIL, paint: { 'fill-color': '#a69b88', 'fill-antialias': false } },
       ...roads('detail', high),
-      { id: 'zone', type: 'line', source: 'zone', minzoom: 12, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffd21f', 'line-opacity': .62, 'line-width': ['interpolate', ['exponential', 2], ['zoom'], 13, 3.5, 15, 8, 17, 27, 19, 84] } },      // a highlighter pen
-      { id: 'shade', type: 'fill', source: 'detail', 'source-layer': 'bld', minzoom: 14.6, paint: { 'fill-color': '#4a3a22', 'fill-opacity': .5, 'fill-antialias': false, 'fill-translate-anchor': 'viewport', 'fill-translate': ['interpolate', ['exponential', 1.6], ['zoom'], 14.6, ['literal', [.6, .8]], 17, ['literal', [3, 4]], 19, ['literal', [8, 10]]] } },
-      { id: 'buildings', type: 'fill', source: 'detail', 'source-layer': 'bld', ...high, paint: { 'fill-color': byKind(k => COLOUR[k], COLOUR.unknown), 'fill-outline-color': '#6b5838' } },
-      { id: 'walls', type: 'line', source: 'detail', 'source-layer': 'bld', minzoom: 15.6, layout: { 'line-join': 'round' }, paint: { 'line-color': '#3c3020', 'line-width': zoomed(15.6, .7, 16, .9, 18, 2), 'line-opacity': .9 } },
-      { id: 'held-wash', type: 'fill', source: 'detail', 'source-layer': 'bld', ...high, filter: none, paint: { 'fill-color': '#ffd21f', 'fill-opacity': .34, 'fill-antialias': false } },
-      { id: 'done', type: 'fill', source: 'detail', 'source-layer': 'bld', ...high, filter: none, paint: { 'fill-color': '#8f8468' } },
-      { id: 'done-hatch', type: 'fill', source: 'detail', 'source-layer': 'bld', ...high, filter: none, paint: { 'fill-pattern': 'scribble' } },
-      { id: 'nest', type: 'line', source: 'detail', 'source-layer': 'bld', ...high, filter: none, paint: { 'line-color': PEN, 'line-width': zoomed(14, 1, 18, 3), 'line-dasharray': [2, 1.2] } },
-      { id: 'base-fill', type: 'fill', source: 'detail', 'source-layer': 'bld', ...high, filter: none, paint: { 'fill-pattern': 'hatch' } },
-      { id: 'held-fill', type: 'fill', source: 'detail', 'source-layer': 'bld', ...high, filter: none, paint: { 'fill-pattern': 'hatch' } },
-      { id: 'held-line', type: 'line', source: 'detail', 'source-layer': 'bld', ...high, filter: none, layout: { 'line-join': 'round' }, paint: { 'line-color': PEN, 'line-width': zoomed(14, 1, 18, 3) } },
-      { id: 'base-line', type: 'line', source: 'detail', 'source-layer': 'bld', ...high, filter: none, layout: { 'line-join': 'round' }, paint: { 'line-color': PEN, 'line-width': zoomed(14, 1.6, 18, 5) } },
-      { id: 'pick-line', type: 'line', source: 'detail', 'source-layer': 'bld', ...high, filter: none, layout: { 'line-join': 'round' }, paint: { 'line-color': INK, 'line-width': zoomed(14, 1.6, 18, 4.5) } },
-      { id: 'grain', type: 'fill', source: 'all', paint: { 'fill-pattern': 'grain', 'fill-opacity': .6 } },
-      { id: 'grid', type: 'line', source: 'grid', filter: ['==', ['get', 't'], 'line'], minzoom: 11.5, paint: { 'line-color': '#5b87a0', 'line-width': .8, 'line-opacity': .45 } },
-      { id: 'fold-dark', type: 'line', source: 'grid', filter: ['==', ['get', 't'], 'fold'], paint: { 'line-color': '#4b4433', 'line-width': 5, 'line-blur': 5, 'line-opacity': .22, 'line-offset': 2 } },
-      { id: 'fold-light', type: 'line', source: 'grid', filter: ['==', ['get', 't'], 'fold'], paint: { 'line-color': '#fffdf5', 'line-width': 3, 'line-blur': 2, 'line-opacity': .55, 'line-offset': -1.5 } },
-      { id: 'beyond', type: 'fill', source: 'edges', filter: ['==', ['get', 't'], 'beyond'], paint: { 'fill-color': '#cdbb8c' } },
-      { id: 'beyond-hatch', type: 'fill', source: 'edges', filter: ['==', ['get', 't'], 'beyond'], paint: { 'fill-pattern': 'beyond', 'fill-opacity': .5 } },
-      { id: 'borough', type: 'line', source: 'edges', filter: ['==', ['get', 't'], 'borough'], paint: { 'line-color': '#7a5f86', 'line-width': zoomed(10, .8, 15, 2), 'line-dasharray': [4, 2, 1, 2], 'line-opacity': .6 } },
-      { id: 'limit', type: 'line', source: 'edges', filter: ['==', ['get', 't'], 'beyond'], paint: { 'line-color': INK, 'line-width': zoomed(10, 1.4, 15, 3) } },
-      { id: 'runs-under', type: 'line', source: 'runs', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': HALO, 'line-width': 6, 'line-opacity': .7 } },
-      { id: 'runs', type: 'line', source: 'runs', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': PEN, 'line-width': 3, 'line-dasharray': [1.6, 1.7] } },
-      // Not built yet: chalked out on the road
-      { id: 'bars-plan-under', type: 'line', source: 'bars', filter: ['!=', ['get', 'up'], 1], minzoom: 13, paint: { 'line-color': '#fffaf0', 'line-opacity': .72, 'line-width': zoomed(13, 3.6, 15, 8, 17, 16, 19, 30) } },
-      { id: 'bars-plan', type: 'line', source: 'bars', filter: ['!=', ['get', 'up'], 1], minzoom: 13, paint: { 'line-color': PEN, 'line-gap-width': zoomed(13, 2.6, 15, 6, 17, 13, 19, 25), 'line-width': zoomed(13, 1, 15, 1.6, 17, 2.6, 19, 4), 'line-dasharray': [2.6, 1.5] } },
-      { id: 'bars-under', type: 'line', source: 'bars', filter: ['==', ['get', 'up'], 1], minzoom: 13, layout: { 'line-cap': 'butt' }, paint: { 'line-color': ['case', ['<', ['get', 'hp'], .5], PEN, INK], 'line-width': zoomed(13, 5, 15, 10, 17, 19, 19, 34) } },
-      { id: 'bars', type: 'line', source: 'bars', filter: ['==', ['get', 'up'], 1], minzoom: 13, paint: { 'line-color': ['match', ['get', 'lvl'], 1, '#d9954a', 2, '#f3cf72', '#a9c0ca'], 'line-width': zoomed(13, 2.6, 15, 6, 17, 13, 19, 25) } },
-      { id: 'bars-gaps', type: 'line', source: 'bars', filter: ['==', ['get', 'up'], 1], minzoom: 14.5, paint: { 'line-color': INK, 'line-width': zoomed(13, 2.6, 15, 6, 17, 13, 19, 25), 'line-dasharray': [.1, .95] } },
-      { id: 'bars-rail', type: 'line', source: 'bars', filter: ['==', ['get', 'up'], 1], minzoom: 15.5, paint: { 'line-color': INK, 'line-width': zoomed(15, .8, 17, 1.8, 19, 3.4) } },
+      { id: 'buildings', type: 'fill', source: 'detail', 'source-layer': 'bld', ...high, paint: { 'fill-color': '#a69b88', 'fill-outline-color': '#6f6757' } },
+      { id: 'mine', type: 'fill', source: 'detail', 'source-layer': 'bld', ...high, filter: none, paint: { 'fill-color': AMBER } },
+      { id: 'zone', type: 'line', source: 'zone', minzoom: 12, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': AMBER, 'line-opacity': .30, 'line-width': metres(6, 1.6) } },
+      { id: 'runs-under', type: 'line', source: 'runs', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': INK, 'line-width': 6, 'line-opacity': .45 } },
+      { id: 'runs', type: 'line', source: 'runs', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff3d6', 'line-width': 2.6, 'line-dasharray': [.1, 2.1] } },
+      { id: 'bars-plan-under', type: 'line', source: 'bars', filter: ['!=', ['get', 'up'], 1], minzoom: 13, layout: { 'line-cap': 'round' }, paint: { 'line-color': INK, 'line-opacity': .4, 'line-width': zoomed(13, 3.6, 15, 6, 17, 9, 19, 14) } },
+      { id: 'bars-plan', type: 'line', source: 'bars', filter: ['!=', ['get', 'up'], 1], minzoom: 13, paint: { 'line-color': AMBER, 'line-width': zoomed(13, 1.6, 15, 3, 17, 5, 19, 8), 'line-dasharray': [1.4, 1] } },
+      { id: 'bars-under', type: 'line', source: 'bars', filter: ['==', ['get', 'up'], 1], minzoom: 13, maxzoom: SOLID, paint: { 'line-color': INK, 'line-width': zoomed(13, 5, 15, 9) } },
+      { id: 'bars', type: 'line', source: 'bars', filter: ['==', ['get', 'up'], 1], minzoom: 13, maxzoom: SOLID, paint: { 'line-color': ['case', ['<', ['get', 'hp'], .5], RED, '#d8b98a'], 'line-width': zoomed(13, 2.6, 15, 5) } },
+      // The city goes in here
+      { id: 'beyond', type: 'fill', source: 'edges', filter: ['==', ['get', 't'], 'beyond'], paint: { 'fill-color': '#1b2126', 'fill-opacity': .8 } },
+      { id: 'limit', type: 'line', source: 'edges', filter: ['==', ['get', 't'], 'beyond'], paint: { 'line-color': PALE, 'line-opacity': .4, 'line-width': zoomed(10, .8, 15, 2) } },
       // Words
-      { id: 'grid-ref', type: 'symbol', source: 'grid', filter: ['==', ['get', 't'], 'ref'], minzoom: 13, layout: { ...text(['get', 'n'], 11), 'text-anchor': 'top-left', 'text-offset': [.35, .25], 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': '#3f6c86', 'text-opacity': .75 } },
-      { id: 'street-names', type: 'symbol', source: 'detail', 'source-layer': 'road', ...high, filter: ['all', ['has', 'n'], ['!', cls('a', 'b', 'c', 'm')]], layout: { ...text(['get', 'n'], ['interpolate', ['linear'], ['zoom'], 14, 10.5, 17, 14, 19, 17]), 'symbol-placement': 'line', 'symbol-spacing': 260, 'text-max-angle': 32, 'text-padding': 3, 'symbol-sort-key': ['match', ['get', 'c'], 'm', 0, 'a', 1, 'b', 2, 'c', 3, 'd', 5, 7] }, paint: { ...halo(INK, 1.5) } },
-      // What every building is: a word on the ones with no name of their own, close up, then a picture and a name for the rest
-      { id: 'sorts', type: 'symbol', source: 'detail', 'source-layer': 'bld', minzoom: 17, filter: ['case', ['==', ['get', 'k'], 0], ['has', 'n'], ['has', 'n'], ['in', ['get', 'k'], ['literal', ['home', 'learning', 'office', 'industry', 'shop'].map(k => KINDS.indexOf(k))]], true], layout: { ...text(['case', ['<=', ['get', 'k'], 1], ['coalesce', ['get', 'n'], ['get', 't']], ['get', 't']], ['interpolate', ['linear'], ['zoom'], 17, 10.5, 19, 14]), 'text-padding': 6 }, paint: { ...halo('#6a5a3c', 1.2) } },
-      ...[['others', 16, OTHERS], ['things', 14.8, THINGS]].map(([id, minzoom, k]) => ({ id, type: 'symbol', source: 'detail', 'source-layer': 'poi', minzoom, filter: ['in', ['get', 'k'], ['literal', k.map(k => KINDS.indexOf(k))]],
-        layout: { 'icon-image': ['concat', 'k', ['to-string', ['get', 'k']]], 'icon-size': ['interpolate', ['linear'], ['zoom'], 15, .62, 18, 1], 'icon-padding': 1, 'text-optional': true, ...text(['step', ['zoom'], '', 16, ['get', 'n']], ['interpolate', ['linear'], ['zoom'], 16, 11, 17.5, 13]), 'text-anchor': 'top', 'text-offset': [0, .95], 'text-padding': 1, 'symbol-sort-key': byKind(k => ({ arms: 0, medicine: 1, fuel: 2, food: 3, tools: 4, station: 5, gear: 6, tech: 7, landmark: 8, learning: 9, worship: 10, eats: 11 }[k] ?? 12), 12) }, paint: halo(INK) })),
-      { id: 'road-names', type: 'symbol', source: 'detail', 'source-layer': 'road', ...high, filter: ['all', ['has', 'n'], cls('a', 'b', 'c', 'm')], layout: { ...text(['get', 'n'], ['interpolate', ['linear'], ['zoom'], 14, 11.5, 17, 15, 19, 18]), 'symbol-placement': 'line', 'symbol-spacing': 260, 'text-max-angle': 32, 'text-padding': 3, 'symbol-sort-key': ['match', ['get', 'c'], 'm', 0, 'a', 1, 'b', 2, 'c', 3, 'd', 5, 7] }, paint: { ...halo(INK, 1.5) } },
-      { id: 'park-names', type: 'symbol', source: 'words', filter: ['==', ['get', 't'], 'park'], minzoom: 12.5, layout: { ...text(['get', 'n'], 12), 'symbol-sort-key': ['-', 0, ['get', 'r']] }, paint: halo('#4a6330') },
-      { id: 'stations', type: 'symbol', source: 'words', filter: ['==', ['get', 't'], 'station'], minzoom: 12.8, layout: { 'icon-image': 'halt', ...text(['get', 'n'], 12, '700'), 'text-anchor': 'left', 'text-offset': [.75, 0], 'text-optional': true }, paint: halo(INK, 1.6) },
-      { id: 'areas-3', type: 'symbol', source: 'words', filter: ['==', ['get', 't'], 'area3'], minzoom: 13.2, maxzoom: 16, layout: { ...text(['upcase', ['get', 'n']], 11, '700'), 'text-letter-spacing': .08 }, paint: halo('#5a5f60') },
-      { id: 'areas-2', type: 'symbol', source: 'words', filter: ['==', ['get', 't'], 'area2'], minzoom: 12, maxzoom: 16, layout: { ...text(['upcase', ['get', 'n']], 12, '700'), 'text-letter-spacing': .08 }, paint: halo('#454c4f') },
-      { id: 'areas-1', type: 'symbol', source: 'words', filter: ['==', ['get', 't'], 'area1'], minzoom: 10.2, maxzoom: 16, layout: { ...text(['upcase', ['get', 'n']], ['interpolate', ['linear'], ['zoom'], 10, 11, 14, 17], '700'), 'text-letter-spacing': .08 }, paint: halo(INK, 1.8) },
-      { id: 'scrawl', type: 'symbol', source: 'scrawl', minzoom: 12.2, layout: { 'text-field': ['get', 'n'], 'text-font': ['Hand 700'], 'text-size': ['interpolate', ['linear'], ['zoom'], 12, 13, 17, 24], 'text-rotate': -7, 'text-line-height': 1.05, 'text-max-width': 20, 'text-padding': 6 }, paint: { 'text-color': PEN, 'text-halo-color': HALO, 'text-halo-width': 1.6 } },
-      { id: 'crosses', type: 'symbol', source: 'crosses', minzoom: 14.5, layout: { 'icon-image': ['get', 'i'], 'icon-size': ['interpolate', ['exponential', 1.5], ['zoom'], 14.5, .4, 18, 1.15], 'icon-allow-overlap': true, 'icon-ignore-placement': true } },
-      { id: 'jobs', type: 'symbol', source: 'jobs', minzoom: 14.5, layout: { 'icon-image': ['concat', 'job-', ['get', 'j']], 'icon-size': ['interpolate', ['exponential', 1.5], ['zoom'], 14.5, .55, 18, 1.1], 'icon-allow-overlap': true, ...text(['step', ['zoom'], '', 15, ['get', 'n']], ['interpolate', ['linear'], ['zoom'], 15, 12, 18, 16], '700'), 'text-anchor': 'top', 'text-offset': ['case', ['get', 'home'], ['literal', [0, .5]], ['literal', [0, 1.1]]], 'text-optional': true, 'text-max-width': 8, 'text-line-height': 1.05 }, paint: { 'text-color': PEN, 'text-halo-color': HALO, 'text-halo-width': 2 } },
-      { id: 'pin', type: 'symbol', source: 'pin', layout: { 'icon-image': 'ring', 'icon-allow-overlap': true, 'icon-ignore-placement': true } }
+      { id: 'street-names', type: 'symbol', source: 'detail', 'source-layer': 'road', minzoom: 15.6, filter: ['all', ['has', 'n'], ['!', cls('a', 'b', 'c', 'm')]], layout: { ...text(['get', 'n'], ['interpolate', ['linear'], ['zoom'], 15, 10.5, 17, 12.5, 19, 15]), 'symbol-placement': 'line', 'text-max-angle': 32, 'symbol-spacing': 420, 'text-pitch-alignment': 'map' }, paint: { ...halo('#e6e0d0', 1.2), 'text-opacity': .86 } },
+      ...[['others', 17.4, OTHERS], ['things', 15.9, THINGS]].map(([id, minzoom, k]) => ({ id, type: 'symbol', source: 'detail', 'source-layer': 'poi', minzoom, filter: ['in', ['get', 'k'], ['literal', k.map(k => KINDS.indexOf(k))]],
+        layout: { 'icon-image': ['concat', 'k', ['to-string', ['get', 'k']]], 'icon-size': ['interpolate', ['linear'], ['zoom'], 15.9, .62, 18, .9], 'icon-padding': 11, 'icon-anchor': 'bottom', 'text-optional': true, ...text(['step', ['zoom'], '', 17, ['get', 'n']], ['interpolate', ['linear'], ['zoom'], 16, 10, 19, 12.5]), 'text-anchor': 'top', 'text-offset': [0, .15], 'text-padding': 6 }, paint: halo() })),
+      { id: 'road-names', type: 'symbol', source: 'detail', 'source-layer': 'road', minzoom: 14.6, filter: ['all', ['has', 'n'], cls('a', 'b', 'c', 'm')], layout: { ...text(['get', 'n'], ['interpolate', ['linear'], ['zoom'], 14, 10.5, 17, 13.5, 19, 16]), 'symbol-placement': 'line', 'text-max-angle': 32, 'symbol-spacing': 460, 'text-pitch-alignment': 'map' }, paint: halo() },
+      { id: 'park-names', type: 'symbol', source: 'words', filter: ['==', ['get', 't'], 'park'], minzoom: 13, layout: { ...text(['get', 'n'], 11.5), 'symbol-sort-key': ['-', 0, ['get', 'r']] }, paint: halo('#cfdca6') },
+      { id: 'stations', type: 'symbol', source: 'words', filter: ['==', ['get', 't'], 'station'], minzoom: 13, layout: { 'icon-image': 'halt', ...text(['get', 'n'], 11.5, '700'), 'text-anchor': 'left', 'text-offset': [.75, 0], 'text-optional': true }, paint: halo() },
+      { id: 'areas-3', type: 'symbol', source: 'words', filter: ['==', ['get', 't'], 'area3'], minzoom: 13.2, maxzoom: 15.4, layout: { ...text(['upcase', ['get', 'n']], 10.5, '700'), 'text-letter-spacing': .1 }, paint: halo('#dcd7c9') },
+      { id: 'areas-2', type: 'symbol', source: 'words', filter: ['==', ['get', 't'], 'area2'], minzoom: 12, maxzoom: 15.4, layout: { ...text(['upcase', ['get', 'n']], 11.5, '700'), 'text-letter-spacing': .1 }, paint: halo('#e8e3d6') },
+      { id: 'areas-1', type: 'symbol', source: 'words', filter: ['==', ['get', 't'], 'area1'], minzoom: 9, maxzoom: 15.4, layout: { ...text(['upcase', ['get', 'n']], ['interpolate', ['linear'], ['zoom'], 10, 10.5, 14, 15], '700'), 'text-letter-spacing': .1 }, paint: halo() },
+      { id: 'scrawl', type: 'symbol', source: 'scrawl', minzoom: 12.2, maxzoom: 15.4, layout: { 'text-field': ['get', 'n'], 'text-font': ['Story 500'], 'text-size': ['interpolate', ['linear'], ['zoom'], 12, 12, 15, 15], 'text-line-height': 1.1, 'text-max-width': 9 }, paint: halo('#f3cf9a') },
+      { id: 'nests', type: 'symbol', source: 'nests', minzoom: 14.5, layout: { 'icon-image': 'skull', 'icon-size': ['interpolate', ['linear'], ['zoom'], 14.5, .5, 18, .9], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-anchor': 'bottom' } },
+      { id: 'jobs', type: 'symbol', source: 'jobs', minzoom: 16.8, layout: { ...text(['get', 'n'], 12, '700'), 'text-anchor': 'bottom', 'text-offset': [0, -.6], 'text-max-width': 9 }, paint: halo('#ffd896', 1.5) },
+      { id: 'pin', type: 'symbol', source: 'pin', layout: { 'icon-image': 'ring', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'map' } }
     ]
   };
 }
@@ -141,37 +107,13 @@ function draw(w, h, fn) {
 }
 
 function images(map) {
-  KINDS.forEach((k, i) => map.addImage('k' + i, ...draw(26, 26, g => {
-    g.beginPath(); g.arc(13, 13, 12, 0, 7); g.fillStyle = INK; g.fill(); g.beginPath(); g.arc(13, 13, 10.2, 0, 7); g.fillStyle = COLOUR[k]; g.fill();
-    g.translate(4.6, 4.6); g.scale(.7, .7); g.lineWidth = 2.3; g.strokeStyle = '#fff'; g.stroke(new Path2D(ICON[k] || ICON.home));
+  KINDS.forEach((k, i) => map.addImage('k' + i, ...draw(26, 30, g => {
+    g.beginPath(); g.moveTo(9.5, 23); g.lineTo(13, 28.5); g.lineTo(16.5, 23); g.closePath(); g.fillStyle = 'rgba(14,18,22,.86)'; g.fill(); g.beginPath(); g.arc(13, 13, 11.5, 0, 7); g.fill();
+    g.translate(5.2, 5.2); g.scale(.65, .65); g.lineWidth = 2.3; g.strokeStyle = COLOUR[k]; g.stroke(new Path2D(ICON[k] || ICON.home));
   })));
-  for (const [j, d] of Object.entries(JOBS)) map.addImage('job-' + j, ...draw(32, 32, g => { g.fillStyle = HALO; g.strokeStyle = PEN; g.lineWidth = 2.8; g.beginPath(); g.roundRect ? g.roundRect(3, 3, 26, 26, 5) : g.rect(3, 3, 26, 26); g.fill(); g.stroke(); g.translate(6, 6); g.scale(.84, .84); g.lineWidth = 2.5; g.strokeStyle = INK; g.stroke(new Path2D(d)); }));
-  map.addImage('job-home', ...draw(2, 2, () => {}));                 // the flag's enough
-  map.addImage('halt', ...draw(12, 12, g => { g.fillStyle = '#fbfaf5'; g.strokeStyle = INK; g.lineWidth = 2.2; g.beginPath(); g.rect(2, 2, 8, 8); g.fill(); g.stroke(); }));
-  map.addImage('hatch', ...draw(12, 12, g => { g.strokeStyle = PEN; g.lineWidth = 1.7; g.lineCap = 'butt'; for (const o of [-12, 0, 12]) { g.beginPath(); g.moveTo(o - 2, 14); g.lineTo(o + 14, -2); g.stroke(); } }));
-  map.addImage('scribble', ...draw(14, 14, g => { g.strokeStyle = '#55524a'; g.lineWidth = 1.1; g.lineCap = 'butt'; for (const o of [-14, 0, 14]) { g.beginPath(); g.moveTo(o - 2, -2); g.lineTo(o + 16, 16); g.stroke(); } }));
-  map.addImage('beyond', ...draw(16, 16, g => { g.strokeStyle = '#8f8976'; g.lineWidth = .8; g.lineCap = 'butt'; for (const o of [-16, 0, 16]) { g.beginPath(); g.moveTo(o - 2, -2); g.lineTo(o + 18, 18); g.stroke(); } }));
-  // Drawn bits: grass, trees, gravestones, water
-  const seeded = s => () => (s = s * 16807 % 2147483647) / 2147483647, spots = (n, size, gap, s) => { const R = seeded(s), a = []; for (let i = 0; i < 400 && a.length < n; i++) { const p = [gap / 2 + R() * (size - gap), gap / 2 + R() * (size - gap)]; if (a.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > gap)) a.push(p); } return a; };
-  const pen = (g, c, w) => { g.strokeStyle = c; g.lineWidth = w; };
-  map.addImage('tufts', ...draw(120, 120, g => { pen(g, '#6f7f38', 1.3); for (const [x, y] of spots(13, 120, 24, 5)) { g.beginPath(); g.moveTo(x - 4, y - 5); g.lineTo(x - 1, y); g.lineTo(x, y - 7); g.moveTo(x + 1, y); g.lineTo(x + 4, y - 5); g.stroke(); } }));
-  map.addImage('trees', ...draw(96, 96, g => { for (const [x, y] of spots(17, 96, 17, 11).sort((a, b) => a[1] - b[1])) { pen(g, '#33401c', 1.4); g.fillStyle = '#33401c55'; g.beginPath(); g.ellipse(x + 2.5, y + 4, 7, 4, 0, 0, 7); g.fill(); g.fillStyle = '#6b8240'; g.beginPath(); for (let i = 0; i <= 18; i++) { const a = i / 18 * 6.283, r = 6.4 + (i % 2) * 1.5; g.lineTo(x + Math.cos(a) * r, y - 2 + Math.sin(a) * r); } g.fill(); g.stroke(); g.beginPath(); g.arc(x - 1.5, y - 3.5, 2.6, 2.6, 4.9); g.stroke(); } }));
-  map.addImage('stones', ...draw(80, 80, g => { pen(g, '#3d4a2c', 1.3); g.fillStyle = '#d3ceb4'; for (const [x, y] of spots(10, 80, 19, 21)) { g.beginPath(); g.moveTo(x - 3, y + 4); g.lineTo(x - 3, y - 2); g.arc(x, y - 2, 3, 3.1416, 0); g.lineTo(x + 3, y + 4); g.closePath(); g.fill(); g.stroke(); } }));
-  map.addImage('rows', ...draw(24, 24, g => { pen(g, '#7b7a30', 1.5); g.setLineDash([2, 3]); for (const y of [4, 12, 20]) { g.beginPath(); g.moveTo(0, y); g.lineTo(24, y); g.stroke(); } }));
-  map.addImage('waves', ...draw(110, 110, g => { pen(g, '#4f808b', 1.4); for (const [x, y] of spots(11, 110, 27, 33)) { g.beginPath(); g.moveTo(x - 9, y); g.quadraticCurveTo(x - 6, y - 4, x - 3, y); g.quadraticCurveTo(x, y - 4, x + 3, y); g.quadraticCurveTo(x + 6, y - 4, x + 9, y); g.stroke(); } }));
-  map.addImage('cross', ...draw(44, 44, g => { g.strokeStyle = HALO; g.lineWidth = 8.5; const x = () => { g.beginPath(); g.moveTo(8, 9); g.quadraticCurveTo(20, 19, 36, 37); g.moveTo(35, 7); g.quadraticCurveTo(23, 20, 7, 36); g.stroke(); }; x(); g.strokeStyle = PEN; g.lineWidth = 5; x(); }));
-  map.addImage('skull', ...draw(44, 44, g => { g.fillStyle = PEN; g.strokeStyle = HALO; g.lineWidth = 3.5; g.beginPath(); g.moveTo(14, 38); g.lineTo(14, 31); g.quadraticCurveTo(5, 27, 6, 17); g.quadraticCurveTo(8, 5, 22, 5); g.quadraticCurveTo(36, 5, 38, 17); g.quadraticCurveTo(39, 27, 30, 31); g.lineTo(30, 38); g.closePath(); g.stroke(); g.fill(); g.fillStyle = HALO; for (const x of [15.5, 28.5]) { g.beginPath(); g.arc(x, 19, 4.6, 0, 7); g.fill(); } g.fillRect(20.6, 25, 2.8, 4); g.fillRect(18, 33, 2, 5); g.fillRect(24, 33, 2, 5); }));
-  map.addImage('grain', { width: 1, height: 1, data: new Uint8Array(4) });
-  const gr = new Image(); gr.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.drawImage(gr, 0, 0); map.removeImage('grain'); map.addImage('grain', g.getImageData(0, 0, 512, 512)); }; gr.src = new URL('../art/grain.webp', import.meta.url).href;
-  map.addImage('ring', ...draw(64, 64, g => { g.strokeStyle = PEN; g.lineWidth = 3.4; g.beginPath(); for (let i = 0; i <= 80; i++) { const a = i / 72 * Math.PI * 2 - 1.2, r = 24 + Math.sin(a * 2 + .6) * 1.6 + i * .035; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r * .94); } g.stroke(); }));
-}
-
-function gridLines() {
-  const f = [], X = 59, bottom = TOP - 48;
-  for (let x = 0; x <= X + 1; x++) f.push(feat('LineString', [toLL(x * 1000, bottom * 1000), toLL(x * 1000, TOP * 1000)], { t: x % 4 ? 'line' : 'fold' }));
-  for (let y = 0; y <= TOP - bottom; y++) f.push(feat('LineString', [toLL(0, (TOP - y) * 1000), toLL((X + 1) * 1000, (TOP - y) * 1000)], { t: y % 5 ? 'line' : 'fold' }));
-  for (let x = 0; x <= X; x++) for (let y = 0; y < TOP - bottom; y++) { const r = mapRef(x * 1000 + 500, (TOP - y) * 1000 - 500); f.push(feat('Point', toLL(x * 1000, (TOP - y) * 1000), { t: 'ref', n: `${r.page}  ${r.square}` })); }
-  return { type: 'FeatureCollection', features: f };
+  map.addImage('halt', ...draw(12, 12, g => { g.fillStyle = PALE; g.strokeStyle = INK; g.lineWidth = 1.6; g.beginPath(); g.arc(6, 6, 4, 0, 7); g.fill(); g.stroke(); }));
+  map.addImage('skull', ...draw(34, 38, g => { g.fillStyle = RED; g.beginPath(); g.moveTo(13, 30); g.lineTo(17, 37); g.lineTo(21, 30); g.closePath(); g.fill(); g.beginPath(); g.arc(17, 17, 15, 0, 7); g.fill(); g.translate(6, 5.5); g.scale(.5, .5); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(14, 38); g.lineTo(14, 31); g.quadraticCurveTo(5, 27, 6, 17); g.quadraticCurveTo(8, 5, 22, 5); g.quadraticCurveTo(36, 5, 38, 17); g.quadraticCurveTo(39, 27, 30, 31); g.lineTo(30, 38); g.closePath(); g.fill(); g.fillStyle = RED; for (const x of [15.5, 28.5]) { g.beginPath(); g.arc(x, 19, 4.6, 0, 7); g.fill(); } g.fillRect(20.6, 25, 2.8, 4); }));
+  map.addImage('ring', ...draw(64, 64, g => { g.strokeStyle = AMBER; g.lineWidth = 3; g.beginPath(); g.arc(32, 32, 25, 0, 7); g.stroke(); }));
 }
 
 async function words(map) {
@@ -189,50 +131,53 @@ async function words(map) {
 // What a building's been given over to
 export const JOBS = { none: 'M4 12l8-7 8 7M6 11v8h12v-8', beds: 'M3 6v13M3 15h18v4M21 15v-2a3 3 0 0 0-3-3H9v5M5 11h2', kitchen: 'M5 10h14v5a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5zM3 10h18M9 3c-1 2 1 2 0 4M14 3c-1 2 1 2 0 4', infirmary: ICON.medicine, workshop: ICON.tools, water: ICON.water, lookout: 'M2 12c5-7 15-7 20 0-5 7-15 7-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', armoury: ICON.ammo };
 
+// The camera leans over as you come in: flat for finding places, low enough close up to see the fronts of things
+const LEAN = 50, lean = z => { const t = Math.max(0, Math.min(1, (z - 13.6) / 2.2)); return LEAN * t * t * (3 - 2 * t); };
+
 export function makeMap(el, view, on) {
   const map = new gl.Map({
-    container: el, style: style(), center: view.at, zoom: view.zoom, bearing: view.turn || 0, minZoom: 9.2, maxZoom: 19, maxBounds: [[LON0 - .35, LAT0 - .2], [.7, 51.92]],
-    attributionControl: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0, fadeDuration: 120,
-    pixelRatio: Math.min(devicePixelRatio || 1, 2), localIdeographFontFamily: false
+    container: el, style: style(), center: view.at, zoom: view.zoom, bearing: view.turn || 0, pitch: lean(view.zoom), minZoom: 9.2, maxZoom: 19, maxBounds: [[LON0 - .35, LAT0 - .2], [.7, 51.92]],
+    attributionControl: false, pitchWithRotate: false, touchPitch: false, maxPitch: LEAN, fadeDuration: 120, transformCameraUpdate: ({ zoom }) => ({ pitch: lean(zoom) }),
+    pixelRatio: Math.min(devicePixelRatio || 1, 2), localIdeographFontFamily: false, canvasContextAttributes: { antialias: false }
   });
-  map.addControl(new gl.ScaleControl({ maxWidth: 90 }), 'bottom-left');
-  images(map);
-  map.once('load', () => { map.getSource('grid').setData(gridLines()); words(map).catch(() => {}); });
+  images(map); const bars = []; let near = null;
+  const city = makeCity(map, { kinds: KINDS.map(k => COLOUR[k]) });
+  map.once('style.load', () => { map.addLayer(city.layer, 'beyond'); map.addLayer(city.veiled); });
+  map.once('load', () => { words(map).catch(() => {}); });
   map.on('error', e => { if (e.error?.name !== 'AbortError') on.error?.(e.error); });
 
+  const away = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(a.x + dx * t - p.x, a.y + dy * t - p.y); };
   map.on('click', e => {
-    if (on.tap?.(e.lngLat)) return; const bar = map.getZoom() >= 14 && map.queryRenderedFeatures([[e.point.x - 11, e.point.y - 11], [e.point.x + 11, e.point.y + 11]], { layers: ['bars-under', 'bars-plan-under'] })[0]; if (bar && on.bar?.(bar.properties.id)) return;
+    if (on.tap?.(e.lngLat)) return;
+    if (map.getZoom() >= DETAIL) { let bar = null, least = 15; for (const b of bars) { const d = away(e.point, map.project(b.a), map.project(b.b)); if (d < least) { least = d; bar = b; } } if (bar && on.bar?.(bar.p.id)) return; }
     if (map.getZoom() < DETAIL) return on.far?.(e.lngLat);
-    const r = 9, hit = q => map.queryRenderedFeatures(q, { layers: ['buildings'] })[0];      // a fingertip's leeway
-    const f = hit(e.point) || hit([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]]);
-    f ? on.building(f.id, f.properties) : on.ground?.();
+    const r = 9, p = e.point, flat = q => map.queryRenderedFeatures(q, { layers: ['buildings'] })[0]; let id = null;      // a fingertip's leeway
+    if (city.on && map.getZoom() >= SOLID) { for (const [x, y] of [[0, 0], [0, -r], [0, r], [-r, 0], [r, 0]]) if ((id = city.pick(p.x + x, p.y + y))) break; const [x, y] = id ? idToM(id) : toM(e.lngLat.lng, e.lngLat.lat); if (!city.clear(x, y)) return on.dark?.(e.lngLat); if (id) return it.find(id).then(f => f && on.building(id, f)); return on.ground?.(); }
+    const f = flat(p) || flat([[p.x - r, p.y - r], [p.x + r, p.y + r]]); f ? on.building(f.id, f.properties) : on.ground?.();
   });
 
   const far = () => el.classList.toggle('far', map.getZoom() < 14.6); map.on('zoom', far); far();
-  const only = id => ['==', ['id'], id ?? -1];
-  let marker = null;
+  // Who's whose, all in one go. The later ones win
+  const own = { done: [], nest: [], held: [], base: null, pick: null }; let marker = null;
+  const mark = () => { const m = new Map(); for (const id of own.done) m.set(id, 3); for (const id of own.nest) m.set(id, 4); for (const id of own.held) m.set(id, 2); if (own.base != null) m.set(own.base, 1); if (own.pick != null && own.pick !== own.base) m.set(own.pick, 5); city.marks(m); if (map.getLayer('mine')) map.setFilter('mine', ['in', ['id'], ['literal', [...own.held, own.base].filter(v => v != null)]]); };
+  const data = (id, f) => map.getSource(id)?.setData({ type: 'FeatureCollection', features: f });
   const it = {
-    map, DETAIL,
-    pick(id) { map.setFilter('pick-line', only(id)); },
+    map, DETAIL, city,
+    pick(id) { own.pick = id ?? null; mark(); },
     base(id) {
-      map.setFilter('base-line', only(id)); map.setFilter('base-fill', only(id)); marker?.remove(); marker = null;
-      if (id == null) return;
-      const el = document.createElement('button'); el.className = 'flag'; el.setAttribute('aria-label', 'Your base');
-      el.innerHTML = '<svg viewBox="0 0 44 52"><path class="pole" d="M9 50 8.500 5"/><path class="cloth" d="M9 6c8-5 13 4 27-1-4 6-4 9 0 15-13 5-19-4-27 1z"/></svg>';
-      el.addEventListener('click', e => { e.stopPropagation(); on.flag(); });
-      marker = new gl.Marker({ element: el, anchor: 'bottom-left', offset: [-8, 2] }).setLngLat(idToLL(id)).addTo(map);
+      own.base = id ?? null; mark(); marker?.remove(); marker = null; if (id == null) return;
+      const el = document.createElement('button'); el.className = 'flag'; el.setAttribute('aria-label', 'Your base'); el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.500 12 5l8 6.500V20H4z"/></svg>';
+      el.addEventListener('click', e => { e.stopPropagation(); on.flag(); }); marker = new gl.Marker({ element: el, anchor: 'bottom', offset: [0, -14] }).setLngLat(idToLL(id)).addTo(map);
     },
-    pin(at) { map.getSource('pin')?.setData(at ? feat('Point', at, {}) : empty()); },
-    runs(lines) { map.getSource('runs')?.setData({ type: 'FeatureCollection', features: lines }); },
-    marks(done, nest) { const f = a => ['in', ['id'], ['literal', a]]; map.setFilter('done', f(done)); map.setFilter('done-hatch', f(done)); map.setFilter('nest', f(nest)); map.getSource('crosses')?.setData({ type: 'FeatureCollection', features: [...done.map(id => feat('Point', idToLL(id), { i: 'cross' })), ...nest.map(id => feat('Point', idToLL(id), { i: 'skull' }))] }); },
-    zone(ways, ids) {                                 // the ground inside
-      map.getSource('zone')?.setData({ type: 'FeatureCollection', features: ways.map(p => feat('LineString', p, {})) }); if (ids) map.setFilter('held-wash', ids.length ? ['in', ['id'], ['literal', ids]] : none);
-    },
-    bars(list) { map.getSource('bars')?.setData({ type: 'FeatureCollection', features: list.map(b => feat('LineString', [b.a, b.b], b.p)) }); },
-    held(list) { const f = ['in', ['id'], ['literal', list.filter(b => !b.home).map(b => b.id)]]; map.setFilter('held-fill', f); map.setFilter('held-line', f); map.getSource('jobs')?.setData({ type: 'FeatureCollection', features: list.map(b => feat('Point', idToLL(b.id), { j: b.job, n: b.name, home: !!b.home })) }); },
-    mob(tap) {                                        // some of them
-      const el = document.createElement('button'), m = new gl.Marker({ element: el, anchor: 'center' }); el.className = 'mob'; el.addEventListener('click', e => { e.stopPropagation(); tap(); }); let was = 0, as = '', on = false;
-      return { move(at, n, how, name) { m.setLngLat(at); if (!on) { on = true; m.addTo(map); } const s = mob(n); if (s.length !== was) { was = s.length; el.innerHTML = s; } if (how !== as) { for (const c of as.split(' ')) if (c) el.classList.remove(c); for (const c of how.split(' ')) if (c) el.classList.add(c); as = how; } el.setAttribute('aria-label', name); }, remove() { m.remove(); } };
+    pin(at) { data('pin', at ? [feat('Point', at, {})] : []); },
+    runs(lines) { data('runs', lines); },
+    marks(done, nest) { own.done = done; own.nest = nest; mark(); data('nests', nest.map(id => feat('Point', idToLL(id), {}))); },
+    zone(ways) { data('zone', ways.map(p => feat('LineString', p, {}))); },      // the ground inside
+    bars(list) { bars.splice(0, bars.length, ...list); data('bars', list.map(b => feat('LineString', [b.a, b.b], b.p))); },
+    held(list) { own.held = list.filter(b => !b.home).map(b => b.id); mark(); data('jobs', list.filter(b => !b.home && b.job !== 'none').map(b => feat('Point', idToLL(b.id), { n: b.name }))); },
+    mob(tap) {                                        // some of them. The figures are in the city; this is what you tap, and the word on ones out of sight
+      const el = document.createElement('button'), m = new gl.Marker({ element: el, anchor: 'center' }); el.className = 'mob'; el.addEventListener('click', e => { e.stopPropagation(); tap(); }); let was = '', as = '', on = false;
+      return { move(at, n, how, name, tag = '') { m.setLngLat(at); if (!on) { on = true; m.addTo(map); } if (tag !== was) { was = tag; el.innerHTML = tag ? `<span>${tag}</span>` : ''; } if (how !== as) { for (const c of as.split(' ')) if (c) el.classList.remove(c); for (const c of how.split(' ')) if (c) el.classList.add(c); as = how; } const w = Math.round(34 + Math.min(n, 40) * .9); if (el._w !== w) { el._w = w; el.style.setProperty('--w', w + 'px'); } if (el._n !== name) { el._n = name; el.setAttribute('aria-label', name); } }, remove() { m.remove(); } };
     },
     target(at, html, tap) {                           // somewhere worth going
       it._t?.remove(); it._t = null; if (!at) return; const el = document.createElement('button'); el.className = 'target'; el.innerHTML = `<i></i><span>${html}</span>`; el.addEventListener('click', e => { e.stopPropagation(); tap(); }); it._t = new gl.Marker({ element: el, anchor: 'bottom' }).setLngLat(at).addTo(map); el.setAttribute('aria-label', 'Go there');
@@ -244,17 +189,16 @@ export function makeMap(el, view, on) {
     ripple(at, size) { const el = document.createElement('div'), m = new gl.Marker({ element: el }).setLngLat(at).addTo(map); el.className = 'ripple'; el.innerHTML = '<i></i><i></i>'; el.style.setProperty('--w', Math.round(size) + 'px'); setTimeout(() => m.remove(), 2200); },
     danger(p) {                                       // the red wash
       if (map.getLayer('danger')) { map.removeLayer('danger'); map.removeSource('danger'); }
-      if (p) { map.addSource('danger', { type: 'image', ...p }); map.addLayer({ id: 'danger', type: 'raster', source: 'danger', paint: { 'raster-fade-duration': 0, 'raster-opacity': .85 } }, 'grid'); }
+      if (p) { map.addSource('danger', { type: 'image', ...p }); map.addLayer({ id: 'danger', type: 'raster', source: 'danger', paint: { 'raster-fade-duration': 0, 'raster-opacity': .7 } }, map.getLayer('city') ? 'city' : 'beyond'); }
     },
     walker(tap) {                                     // people out on the streets
-      const el = document.createElement('button'), m = new gl.Marker({ element: el }); el.className = 'walker'; el.addEventListener('click', e => { e.stopPropagation(); tap(); }); let on = false;
-      let was = ''; return { move(at, who, name) { m.setLngLat(at); if (!on) { on = true; m.addTo(map); } const k = who.map(p => p.id + ':' + (p.hp < 35 ? 2 : p.hp < 65 || p.wound ? 1 : 0) + (p.tired > 65)).join(); if (k !== was) { was = k; el.innerHTML = `<span>${who.map(face).join('')}</span>`; el.setAttribute('aria-label', name); } }, remove() { m.remove(); } };
+      const el = document.createElement('button'), m = new gl.Marker({ element: el, anchor: 'bottom', offset: [0, -20] }); el.className = 'walker'; el.addEventListener('click', e => { e.stopPropagation(); tap(); }); let on = false, was = '';
+      return { move(at, who, name) { m.setLngLat(at); if (!on) { on = true; m.addTo(map); } const k = who.map(p => p.name + (p.hp < 35 || p.wound ? '!' : '')).join(); if (k !== was) { was = k; el.innerHTML = `<span class="${who.some(p => p.hp < 35 || p.wound) ? 'bad' : ''}">${who.length > 2 ? `${who[0].name} +${who.length - 1}` : who.map(p => p.name).join(' & ')}</span>`; el.setAttribute('aria-label', name); } }, remove() { m.remove(); } };
     },
     light(kinds) {                                    // the key: show one sort, fade the rest
-      const v = kinds ? byKind(k => kinds.includes(k) ? 1 : .16, .16) : 1;
-      map.setPaintProperty('buildings', 'fill-opacity', v); map.setPaintProperty('blocks', 'fill-opacity', v); map.setPaintProperty('shade', 'fill-opacity', kinds ? .12 : .5);
-      const i = kinds ? kinds.map(k => KINDS.indexOf(k)) : null;
-for (const id of ['things', 'others']) for (const p of ['icon-opacity', 'text-opacity']) map.setPaintProperty(id, p, i ? ['case', ['in', ['get', 'k'], ['literal', i]], 1, .15] : 1);
+      const i = kinds ? kinds.map(k => KINDS.indexOf(k)) : null; city.kinds(i);
+      map.setPaintProperty('buildings', 'fill-color', i ? ['match', ['get', 'k'], i, COLOUR[kinds[0]], '#8d8677'] : '#a69b88');
+      for (const id of ['things', 'others']) for (const p of ['icon-opacity', 'text-opacity']) map.setPaintProperty(id, p, i ? ['case', ['in', ['get', 'k'], ['literal', i]], 1, .12] : 1);
     },
     async find(id) {                                  // the details of a building, once its tile has arrived
       const look = () => map.querySourceFeatures('detail', { sourceLayer: 'bld', filter: ['==', ['id'], id] })[0];
