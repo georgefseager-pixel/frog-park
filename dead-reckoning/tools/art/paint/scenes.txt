@@ -83,3 +83,15 @@ photo | wide | a torn family photograph and a wedding ring lying on dusty floorb
 bonfire | wide | a small group of people seen from behind sitting round a fire in an oil drum in the middle of a barricaded London street at night, warm sparks, windows lit
 paper | wide | a crumpled handwritten letter on a wooden table by candlelight, a tin mug, the writing too blurred to read
 end | tall | an empty terraced London house at dawn, front door hanging open, planks torn away, a red scarf caught on the gate, mist, nobody
+# --- the stories, each with its own
+coat | wide | the view out through a half-open front door on its chain, a man in a spotless pale overcoat standing on a London doorstep, cropped at the chin so his face is out of frame, two men behind him with cricket bats resting on their shoulders, flat grey daylight
+knockday | wide | the inside of a front door by day with a frosted glass panel, the pale blurred shape of somebody in a coat standing close on the other side, weak morning light on the hall floor
+bolt | wide | close up of a hand sliding back the top bolt of a front door in the middle of the night, seen from behind and above on the stairs, one candle
+lockup | wide | inside a dark brick lock-up garage, a candle stuck on a paint tin, blankets, two opened food tins, the shape of somebody sitting against the back wall in deep shadow
+chair | wide | one empty wooden chair at the head of a long kitchen table, mugs and a candle, other people's hands resting on the table edge, faces out of frame, tense
+calling | wide | a long London street at last light seen from a dark upstairs window, one tiny figure far down the road holding up a torch, every house dark
+lamppost | wide | one of the dead in a mustard-yellow raincoat standing perfectly still beside a London lamp post seen from behind, grey figures shambling past in morning mist
+backyard | wide | a small London back yard at night lit from an open back door, a figure standing at the far end with their back to us and a washing line tied round their waist, a plate of rice on the flagstones
+boxroom | wide | a plain white bedroom door with a heavy bolt across it at the end of a dark landing, a lantern on the floorboards, the long shadows of several people on the wall
+music | wide | an old acoustic guitar with a snapped string propped on a dusty trunk in a candlelit loft, sheet music on the boards
+bedside | wide | a chair pulled up beside a mattress, somebody lying under a blanket with their back to us and one wrist tied to the radiator with a scarf, a candle burned very low
