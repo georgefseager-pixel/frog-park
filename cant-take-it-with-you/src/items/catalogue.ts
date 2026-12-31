@@ -55,8 +55,12 @@ export type ItemType = {
   readonly rests?: readonly Rest[];
   /** Goes on a wall, turned like this so its back is to the wall and its front faces +z. */
   readonly hangs?: Turn;
-  /** How many drawers it has, each a container of its own. */
+  /** How many drawers, shelves or insides it has, each a container of its own. */
   readonly drawers?: number;
+  /** Fitted to the house. It can be opened but never carried off. */
+  readonly fixed?: true;
+  /** Travels lying on its back, so its footprint is its front. */
+  readonly onBack?: true;
   /** Lies flat on the floor under everything else. */
   readonly under?: boolean;
   /** Low and firm enough to walk on. */
@@ -305,6 +309,103 @@ const DRAWER_THINGS = {
 } as const satisfies Record<string, ItemType>;
 
 const STANDING: readonly Rest[] = [{ turn: [90, 0, 0] }, { turn: [0, 0, 0] }];
+
+/** What every house has: clothes, crockery, things for the bathroom. */
+const HOUSEHOLD = {
+  shirt: {
+    name: 'Shirt',
+    kind: 'common',
+    footprint: { cols: 2, rows: 2 },
+    size: [0.46, 0.005, 0.36],
+    model: 'shirt',
+    cloth: { ...DRAWER_THINGS.jumper.cloth, thickness: 0.005, drape: 1.05, crumple: 0.015 },
+    variations: [
+      { look: 'white', detail: 'White' },
+      { look: 'blue', detail: 'Blue stripe' },
+      { look: 'check', detail: 'Red check' },
+    ],
+  },
+  towel: {
+    name: 'Towel',
+    kind: 'common',
+    footprint: { cols: 2, rows: 2 },
+    size: [0.34, 0.008, 0.5],
+    model: 'towel',
+    cloth: { strips: sheet(0.34, 0.5), thickness: 0.008, drape: 1, crumple: 0.015 },
+    variations: [
+      { look: 'green', detail: 'Green' },
+      { look: 'pink', detail: 'Pink' },
+      { look: 'white', detail: 'White' },
+    ],
+  },
+  plate: {
+    name: 'Plate',
+    kind: 'common',
+    footprint: { cols: 3, rows: 3 },
+    size: [0.25, 0.022, 0.25],
+    model: 'plate',
+    rests: [{ turn: [0, 0, 0] }, { turn: [80, 0, 0] }],
+    variations: [
+      { look: 'white', detail: 'White' },
+      { look: 'blue', detail: 'Blue rim' },
+    ],
+  },
+  saucepan: {
+    name: 'Saucepan',
+    kind: 'common',
+    footprint: { cols: 2, rows: 4 },
+    size: [0.172, 0.108, 0.343],
+    model: 'saucepan',
+    variations: [
+      { look: 'steel', detail: 'Steel' },
+      { look: 'enamel', detail: 'Red enamel' },
+    ],
+  },
+  packet: {
+    name: 'Corn flakes',
+    kind: 'supply',
+    footprint: { cols: 2, rows: 3 },
+    size: [0.17, 0.057, 0.252],
+    model: 'packet',
+    rests: STANDING,
+    variations: [
+      { look: 'flakes', detail: 'Unopened' },
+      { look: 'oats', name: 'Porridge oats' },
+      { look: 'pasta', name: 'Pasta', detail: 'Penne' },
+    ],
+  },
+  toiletRoll: {
+    name: 'Toilet roll',
+    kind: 'common',
+    footprint: { cols: 1, rows: 1 },
+    size: [0.085, 0.085, 0.088],
+    model: 'toiletRoll',
+    rests: STANDING,
+    variations: [{ look: 'white' }],
+  },
+  shoes: {
+    name: 'Shoes',
+    kind: 'common',
+    footprint: { cols: 3, rows: 4 },
+    size: [0.19, 0.09, 0.28],
+    model: 'shoes',
+    variations: [
+      { look: 'brown', detail: 'Brown' },
+      { look: 'black', detail: 'Black' },
+    ],
+  },
+  umbrella: {
+    name: 'Umbrella',
+    kind: 'common',
+    footprint: { cols: 1, rows: 5 },
+    size: [0.065, 0.05, 0.43],
+    model: 'umbrella',
+    variations: [
+      { look: 'black', detail: 'Black' },
+      { look: 'red', detail: 'Red' },
+    ],
+  },
+} as const satisfies Record<string, ItemType>;
 
 /** Things too big for a drawer, or that belong out where you can see them. */
 const ORNAMENTS = {
@@ -558,6 +659,7 @@ const FURNITURE = {
     footprint: { cols: 3, rows: 6 },
     size: [0.82, 1.72, 0.29],
     model: 'bookcase',
+    onBack: true,
     backed: true,
     variations: [
       { look: 'pine', detail: 'Pine' },
@@ -571,6 +673,7 @@ const FURNITURE = {
     size: [0.71, 0.74, 0.51],
     model: 'chest',
     drawers: 3,
+    onBack: true,
     backed: true,
     variations: [
       { look: 'oak', detail: 'Oak' },
@@ -584,6 +687,7 @@ const FURNITURE = {
     size: [0.71, 0.35, 0.51],
     model: 'cabinet',
     drawers: 1,
+    onBack: true,
     backed: true,
     variations: [{ look: 'oak', detail: 'One drawer' }],
   },
@@ -593,6 +697,8 @@ const FURNITURE = {
     footprint: { cols: 4, rows: 6 },
     size: [0.98, 1.88, 0.56],
     model: 'wardrobe',
+    drawers: 5,
+    onBack: true,
     backed: true,
     variations: [{ look: 'walnut', detail: 'Walnut' }],
   },
@@ -629,6 +735,7 @@ const FURNITURE = {
     footprint: { cols: 2, rows: 5 },
     size: [0.42, 1.56, 0.42],
     model: 'floorLamp',
+    onBack: true,
     variations: [{ look: 'cream', detail: 'Cream' }],
   },
   longcase: {
@@ -637,6 +744,7 @@ const FURNITURE = {
     footprint: { cols: 2, rows: 7 },
     size: [0.5, 1.98, 0.29],
     model: 'longcase',
+    onBack: true,
     backed: true,
     variations: [{ look: 'mahogany', detail: 'Mahogany' }],
   },
@@ -646,6 +754,7 @@ const FURNITURE = {
     footprint: { cols: 3, rows: 2 },
     size: [0.56, 0.46, 0.43],
     model: 'television',
+    onBack: true,
     variations: [{ look: 'old', detail: 'Old' }],
   },
   mattress: {
@@ -670,9 +779,143 @@ const FURNITURE = {
       { look: 'blue', detail: 'Blue' },
     ],
   },
+  bed: {
+    name: 'Bed',
+    kind: 'furniture',
+    footprint: { cols: 6, rows: 8 },
+    size: [1.46, 0.97, 2.04],
+    model: 'bed',
+    backed: true,
+    variations: [
+      { look: 'pine', detail: 'Double, pine' },
+      { look: 'dark', detail: 'Double, dark' },
+    ],
+  },
+  bedside: {
+    name: 'Bedside table',
+    kind: 'furniture',
+    footprint: { cols: 2, rows: 2 },
+    size: [0.42, 0.52, 0.36],
+    model: 'bedside',
+    variations: [{ look: 'pine', detail: 'Pine' }],
+  },
+  sideboard: {
+    name: 'Sideboard',
+    kind: 'furniture',
+    footprint: { cols: 6, rows: 3 },
+    size: [1.41, 0.8, 0.52],
+    model: 'sideboard',
+    drawers: 4,
+    onBack: true,
+    backed: true,
+    variations: [{ look: 'teak', detail: 'Teak' }],
+  },
+  fridge: {
+    name: 'Fridge',
+    kind: 'furniture',
+    footprint: { cols: 3, rows: 6 },
+    size: [0.7, 1.5, 0.65],
+    model: 'fridge',
+    drawers: 4,
+    onBack: true,
+    backed: true,
+    variations: [{ look: 'white', detail: 'White' }],
+  },
+  cooker: {
+    name: 'Cooker',
+    kind: 'furniture',
+    footprint: { cols: 3, rows: 3 },
+    size: [0.6, 1.07, 0.66],
+    model: 'cooker',
+    backed: true,
+    variations: [{ look: 'white', detail: 'Electric' }],
+  },
+  suitcase: {
+    name: 'Suitcase',
+    kind: 'furniture',
+    footprint: { cols: 3, rows: 2 },
+    size: [0.7, 0.23, 0.57],
+    model: 'suitcase',
+    drawers: 1,
+    variations: [
+      { look: 'brown', detail: 'Brown' },
+      { look: 'red', detail: 'Red' },
+    ],
+  },
+  cardboardBox: {
+    name: 'Cardboard box',
+    kind: 'furniture',
+    footprint: { cols: 3, rows: 2 },
+    size: [0.66, 0.37, 0.49],
+    model: 'cardboardBox',
+    drawers: 1,
+    variations: [{ look: 'plain' }],
+  },
+  blanketBox: {
+    name: 'Blanket box',
+    kind: 'furniture',
+    footprint: { cols: 3, rows: 2 },
+    size: [0.73, 0.46, 0.54],
+    model: 'blanketBox',
+    drawers: 1,
+    backed: true,
+    variations: [{ look: 'pine', detail: 'Pine' }],
+  },
+  larder: {
+    name: 'Larder',
+    kind: 'furniture',
+    footprint: { cols: 3, rows: 8 },
+    size: [0.68, 2.02, 0.6],
+    model: 'larder',
+    drawers: 5,
+    fixed: true,
+    variations: [
+      { look: 'sage', detail: 'Green' },
+      { look: 'cream', detail: 'Cream' },
+    ],
+  },
+  kitchenDrawers: {
+    name: 'Kitchen drawers',
+    kind: 'furniture',
+    footprint: { cols: 3, rows: 3 },
+    size: [0.68, 0.864, 0.6],
+    model: 'kitchenDrawers',
+    drawers: 3,
+    fixed: true,
+    variations: [
+      { look: 'sage', detail: 'Green' },
+      { look: 'cream', detail: 'Cream' },
+    ],
+  },
+  kitchenCupboard: {
+    name: 'Kitchen cupboard',
+    kind: 'furniture',
+    footprint: { cols: 3, rows: 3 },
+    size: [0.68, 0.864, 0.6],
+    model: 'kitchenCupboard',
+    drawers: 2,
+    fixed: true,
+    variations: [
+      { look: 'sage', detail: 'Green' },
+      { look: 'cream', detail: 'Cream' },
+    ],
+  },
+  sinkUnit: {
+    name: 'Cupboard under the sink',
+    kind: 'furniture',
+    footprint: { cols: 3, rows: 3 },
+    size: [0.68, 0.864, 0.6],
+    model: 'sinkUnit',
+    drawers: 1,
+    fixed: true,
+    variations: [
+      { look: 'sage', detail: 'Green' },
+      { look: 'cream', detail: 'Cream' },
+    ],
+  },
 } as const satisfies Record<string, ItemType>;
 
-export const CATALOGUE = { ...DRAWER_THINGS, ...ORNAMENTS, ...FURNITURE };
+export const CATALOGUE = { ...DRAWER_THINGS, ...HOUSEHOLD, ...ORNAMENTS, ...FURNITURE };
 export type TypeKey = keyof typeof CATALOGUE;
 export const TYPE_KEYS = Object.keys(CATALOGUE) as TypeKey[];
 export const DRAWER_KEYS = Object.keys(DRAWER_THINGS) as (keyof typeof DRAWER_THINGS)[];

@@ -3,7 +3,7 @@
  * nothing costs anything; only what's falling moves. Loose cloth isn't in here at all.
  */
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { Quaternion, Vector3 } from 'three';
+import { Box3, Quaternion, Vector3 } from 'three';
 import { ConvexHull } from 'three/examples/jsm/math/ConvexHull.js';
 import type { Posed } from '../art/shapes';
 import type { Solid } from '../house/plan';
@@ -46,6 +46,7 @@ export class Solids {
   readonly #shapes = new Map<string, readonly RAPIER.Shape[]>();
   readonly #person: RAPIER.Collider;
   readonly #house: readonly Part[];
+  readonly #skirting: readonly (Box & { readonly out: Vector3 })[];
   /** An open drawer and the backpack, while they're there. */
   #guards: { readonly collider: RAPIER.Collider; readonly part: Part }[] = [];
   #stale = true;
@@ -57,13 +58,11 @@ export class Solids {
     const world = (this.#world = new rapier.World({ x: 0, y: -GRAVITY, z: 0 }));
     // Tells the solver that a fork is a sensible size for a thing to be.
     world.lengthUnit = 0.25;
-    for (const { size, at, kind } of house) {
-      const collider = world.createCollider(
-        rapier.ColliderDesc.cuboid(size[0] / 2, size[1] / 2, size[2] / 2)
-          .setTranslation(...at)
-          .setFriction(0.8)
-          .setCollisionGroups(THINGS),
-      );
+    for (const { size, at, kind, out } of house) {
+      const shape = out
+        ? rapier.ColliderDesc.convexHull(bevelled(size, out))!.setFriction(0.05)
+        : rapier.ColliderDesc.cuboid(size[0] / 2, size[1] / 2, size[2] / 2).setFriction(0.8);
+      const collider = world.createCollider(shape.setTranslation(...at).setCollisionGroups(THINGS));
       this.#tags.set(collider.handle, { id: null, kind });
     }
     this.#house = house.map(({ size, at }) => {
@@ -71,6 +70,11 @@ export class Solids {
       const low = new Vector3(...at).sub(half);
       const high = new Vector3(...at).add(half);
       return { low, high, faces: boxFaces(low, high) };
+    });
+    this.#skirting = house.flatMap(({ size, at, out }) => {
+      if (!out) return [];
+      const half = new Vector3(...size).multiplyScalar(0.5);
+      return [{ low: new Vector3(...at).sub(half), high: new Vector3(...at).add(half), out: new Vector3(out[0], 0, out[1]) }];
     });
     this.#person = world.createCollider(
       rapier.ColliderDesc.cylinder(0.8, 0.26).setTranslation(0, -50, 0).setCollisionGroups(PLAYER),
@@ -301,6 +305,18 @@ export class Solids {
     return deep > 0 ? { deep, out } : null;
   }
 
+  /** Moves something out into the room until it's clear of the skirting boards behind it. */
+  clearSkirting(posed: Posed, at: Vector3, turn: Quaternion): void {
+    for (const { low, high, out } of this.#skirting) {
+      const feet = pointsOf(posed, at, turn).filter((p) => p.y < high.y);
+      const box = new Box3().setFromPoints(feet);
+      if (box.isEmpty() || !box.intersectsBox(new Box3(low, high))) continue;
+      const face = Math.max(low.dot(out), high.dot(out));
+      const back = Math.min(...feet.map((p) => p.dot(out)));
+      if (back < face) at.addScaledVector(out, face - back + 0.0004);
+    }
+  }
+
   /** Every thing a shape would sink into at all. */
   touching(posed: Posed, at: Vector3, turn: Quaternion): Set<string> {
     this.#fresh();
@@ -414,6 +430,19 @@ export class Solids {
       Math.max((high.z - low.z) / 2, 0.001),
     ).setTranslation((low.x + high.x) / 2, (low.y + high.y) / 2, (low.z + high.z) / 2);
   }
+}
+
+/** How far down the front of a skirting board its top slopes. Too steep for anything to stay on. */
+const BEVEL = 0.05;
+function bevelled([w, h, d]: readonly [number, number, number], [ox, oz]: readonly [number, number]): Float32Array {
+  const points: number[] = [];
+  for (const x of [-1, 1]) {
+    for (const z of [-1, 1]) {
+      const front = x * ox + z * oz > 0;
+      points.push((x * w) / 2, -h / 2, (z * d) / 2, (x * w) / 2, h / 2 - (front ? BEVEL : 0), (z * d) / 2);
+    }
+  }
+  return Float32Array.from(points);
 }
 
 function boxFaces(low: Vector3, high: Vector3): Float32Array {

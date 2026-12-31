@@ -74,6 +74,11 @@ export class World {
       if (shape) this.shapes.set(item.id, shape);
       this.#settleIn(item, item.location);
     }
+    // Homes saved when skirting could still hold things up have them hanging in the air.
+    for (const id of [...this.solids.ids()]) {
+      const { y } = this.solids.box(id).low;
+      if (y > 0.1 && y < 0.17 && !this.#questions.onWall(id) && !this.steadyNow(id)) this.#release(id);
+    }
   }
 
   readonly #cloths = new Map<string, Cloth>();

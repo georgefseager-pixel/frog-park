@@ -167,7 +167,7 @@ async function start() {
     house.update(now / 1000);
     if (game.lookingDown) scene.background = dark;
     renderer.render(scene, camera);
-    if (game.drawOnTop()) {
+    game.drawOnTop(() => {
       // The room again without the room: just the drawer and the backpack, over everything.
       scene.background = null;
       house.root.visible = game.view.root.visible = false;
@@ -177,7 +177,7 @@ async function start() {
       renderer.autoClear = true;
       house.root.visible = game.view.root.visible = true;
       scene.background = background;
-    }
+    });
     canvas.classList.add('ready');
     stats(now);
   });

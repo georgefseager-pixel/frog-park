@@ -6,13 +6,14 @@ import {
   type Group,
   type Mesh,
   MeshStandardMaterial,
+  type Object3D,
   PlaneGeometry,
   SphereGeometry,
   TorusGeometry,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { between, makeRng } from '../rng';
-import { buildChest } from '../scene/chest';
+import { UNITS } from '../scene/units';
 import { blanketCheck, ticking } from '../scene/textures';
 import { dull, Parts, pieces, shiny, type XYZ } from './build';
 import { once, paint, single, speckle, tiled } from './paint';
@@ -94,45 +95,21 @@ function bookcase(look: string): Group {
   return parts.build();
 }
 
-/** The same chest you search, drawn shut and all in one piece. */
-function drawers(count: number, look: string): Group {
-  const { group } = buildChest(count, look);
+/** Something that opens, drawn shut and all in one piece. */
+function shutUnit(name: string, look: string): Group {
+  const { group, width, height, depth } = UNITS[name]!(look);
   group.updateMatrixWorld(true);
   const parts = new Parts();
-  group.traverse((child) => {
-    const mesh = child as Mesh;
-    if (!mesh.isMesh || mesh.userData.inside) return;
-    parts.add(mesh.geometry.clone().applyMatrix4(mesh.matrixWorld), mesh.material as MeshStandardMaterial);
-  });
+  const collect = (object: Object3D) => {
+    if (object.userData.inside) return;
+    const mesh = object as Mesh;
+    if (mesh.isMesh) parts.add(mesh.geometry.clone().applyMatrix4(mesh.matrixWorld), mesh.material as MeshStandardMaterial);
+    object.children.forEach(collect);
+  };
+  collect(group);
+  // Chests get the outline of the whole model instead, knobs and all.
+  if (name !== 'chest' && name !== 'cabinet') parts.solid([width, height, depth], [0, height / 2, depth / 2]);
   return parts.build();
-}
-
-function wardrobe(): Group {
-  const board = wood('walnut');
-  const brass = shiny('#9a7f49', 0.36, 0.8, 0.8);
-  const parts = new Parts();
-  const [w, d] = [0.92, 0.5];
-  plank(parts, [w, 1.62, d], board, [0, 0.95, 0]);
-  plank(parts, [w + 0.03, 0.1, d + 0.02], board, [0, 0.1, 0.004]);
-  plank(parts, [w + 0.03, 0.03, d + 0.03], board, [0, 1.77, 0.006]);
-  plank(parts, [w + 0.06, 0.03, d + 0.05], board, [0, 1.8, 0.01]);
-  // A shallow arched top board.
-  const crest = new CylinderGeometry(1.35, 1.35, 0.03, pieces(24, 8), 1, false, -0.33, 0.66);
-  crest.rotateX(Math.PI / 2);
-  crest.scale(1, 1, 1);
-  parts.add(inMetres(crest, 'x'), board, [0, 1.875 - 1.35, 0.225]);
-  for (const side of [-1, 1]) {
-    const x = side * 0.222;
-    plank(parts, [0.425, 1.48, 0.018], board, [x, 0.95, d / 2 + 0.009]);
-    // Raised frame round a sunk panel.
-    for (const edge of [-1, 1]) plank(parts, [0.06, 1.48, 0.012], board, [x + edge * 0.18, 0.95, d / 2 + 0.022]);
-    for (const y of [0.25, 0.94, 1.65]) plank(parts, [0.31, y === 0.94 ? 0.07 : 0.08, 0.012], board, [x, y, d / 2 + 0.022]);
-    parts.ball([0.013, 0.013, 0.013], brass, [side * 0.036, 0.98, d / 2 + 0.046], undefined, 14);
-    parts.rod(0.006, 0.024, brass, [side * 0.036, 0.98, d / 2 + 0.034], [Math.PI / 2, 0, 0], 8);
-    for (const z of [-d / 2 + 0.04, d / 2 - 0.03]) plank(parts, [0.05, 0.05, 0.05], board, [side * (w / 2 - 0.03), 0.025, z]);
-  }
-  parts.box([0.004, 1.48, 0.004], dull('#1c120c'), [0, 0.95, d / 2 + 0.019]);
-  return parts.solid([0.98, 1.815, 0.55], [0, 0.9075, 0.01]).build();
 }
 
 function diningTable(): Group {
@@ -488,9 +465,7 @@ export const FURNITURE_MODELS: Record<string, (look: string) => Group> = {
   sofa,
   armchair,
   bookcase,
-  chest: (look) => drawers(3, look),
-  cabinet: (look) => drawers(1, look),
-  wardrobe,
+  ...Object.fromEntries(Object.keys(UNITS).map((name) => [name, (look: string) => shutUnit(name, look)])),
   diningTable,
   chair,
   coffeeTable,

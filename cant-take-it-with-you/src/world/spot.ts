@@ -83,6 +83,9 @@ export function* seekSpot(q: Questions, held: Held, aim: Aim): Generator<undefin
     const side = new Vector3(hit.normal.x, 0, hit.normal.z);
     if (side.lengthSq() > 1e-4) target.addScaledVector(side.normalize(), reachAlong(held.posed, turn, side) + 0.012);
     if (hit.normal.y < -0.5) target.y -= held.posed.high.y + 0.02;
+    // Something tall starts no higher than the ceiling allows.
+    const ceiling = solids.ray(target, UP, 3, (tag) => tag.id !== null);
+    if (ceiling) target.y = Math.min(target.y, Math.max(ceiling.at.y - held.posed.high.y - 0.03, 0.02));
   }
   if (type.backed || held.leans) {
     const wall = nearestWall(solids, target, held.posed);
@@ -173,9 +176,11 @@ function rest(q: Questions, posed: Posed, from: Vector3, turn: Quaternion, away:
   if (!clear) return null;
   // A thing wedged between neighbours still has to come down, so ignore what it's already squashed against.
   const beside = solids.touching(posed, at, turn);
-  const drop = solids.sweep(posed, at, turn, DOWN, 4, (tag) => tag.id !== null && beside.has(tag.id));
+  // Skirting is never what something stands on: it goes past, to the floor in front.
+  const drop = solids.sweep(posed, at, turn, DOWN, 4, (tag) => tag.kind === 'skirting' || (tag.id !== null && beside.has(tag.id)));
   if (drop >= 4) return null;
   at.y -= drop;
+  solids.clearSkirting(posed, at, turn);
   // It may have come down into something it was squashed against higher up.
   const end = solids.overlap(posed, at, turn, person, rug);
   return end && end.deep > allowed + 0.004 ? null : at;
@@ -195,7 +200,7 @@ export function steady(q: Questions, posed: Posed, at: Vector3, turn: Quaternion
   const held: [number, number][] = [];
   for (const p of tries) {
     const hit = q.solids.ray(new Vector3(p.x, p.y + 0.012, p.z), DOWN, p.y - lowest + 0.03, skip);
-    if (hit) held.push([p.x, p.z]);
+    if (hit && hit.kind !== 'skirting') held.push([p.x, p.z]);
   }
   if (held.length < 2) return false;
   let [x, z, weight] = [0, 0, 0];

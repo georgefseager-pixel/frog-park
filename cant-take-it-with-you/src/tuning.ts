@@ -92,6 +92,8 @@ export const DRAWER = {
   square: 0.09,
   openSeconds: 0.62,
   closeSeconds: 0.42,
+  /** Doors and lids. */
+  swingSeconds: 0.5,
   /** Crouching down to choose a drawer, and how far back you sit to do it. */
   crouchSeconds: 0.45,
   crouchBack: 1.25,

@@ -323,6 +323,77 @@ function jumper(look: string): Texture {
   );
 }
 
+const SHIRTS: Record<string, { base: string; line: string }> = {
+  white: { base: '#d5d1c5', line: 'rgba(0,0,0,0)' },
+  blue: { base: '#c3c9cb', line: 'rgba(66,92,128,0.62)' },
+  check: { base: '#9a4f42', line: 'rgba(38,34,40,0.42)' },
+};
+
+/** Laid out like a jumper: body on the left, one sleeve on the right. */
+function shirt(look: string): Texture {
+  const { base, line } = SHIRTS[look] ?? SHIRTS.white!;
+  const rng = makeRng(117);
+  return single(
+    paint(800, 640, (ctx) => {
+      ctx.fillStyle = base;
+      ctx.fillRect(0, 0, 800, 640);
+      ctx.fillStyle = line;
+      const step = look === 'check' ? 40 : 17;
+      for (let x = 6; x < 800; x += step) ctx.fillRect(x, 0, look === 'check' ? 18 : 4, 640);
+      if (look === 'check') for (let y = 6; y < 640; y += step) ctx.fillRect(0, y, 800, 18);
+      weave(ctx, rng, 0.07);
+      // Collar, button band and cuffs.
+      ctx.fillStyle = 'rgba(30,24,18,0.13)';
+      ctx.fillRect(0, 0, 560, 40);
+      ctx.fillRect(262, 40, 3, 600);
+      ctx.fillRect(296, 40, 3, 600);
+      ctx.fillRect(576, 566, 224, 4);
+      for (let y = 74; y < 620; y += 88) {
+        ctx.fillStyle = 'rgba(34,28,22,0.5)';
+        ctx.beginPath();
+        ctx.arc(280, y + 2, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#e6e0d0';
+        ctx.beginPath();
+        ctx.arc(280, y, 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(40,32,26,0.4)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(352, 150, 104, 116);
+      speckle(ctx, rng, 5000, 0.06);
+    }),
+  );
+}
+
+const TOWELS: Record<string, string> = { green: '#75826a', pink: '#a87f74', white: '#cbc6b8' };
+
+function towel(look: string): Texture {
+  const rng = makeRng(119);
+  return single(
+    paint(WIDE, 560, (ctx) => {
+      const { width, height } = ctx.canvas;
+      ctx.fillStyle = TOWELS[look] ?? TOWELS.green!;
+      ctx.fillRect(0, 0, width, height);
+      // Looped all over, but for a flat band near each end.
+      for (let y = 0; y < height; y += 5) {
+        for (let x = 0; x < width; x += 5) {
+          ctx.fillStyle = rng() < 0.5 ? 'rgba(255,250,236,0.12)' : 'rgba(24,20,14,0.14)';
+          ctx.fillRect(x + rng() * 2, y + rng() * 2, 3, 3);
+        }
+      }
+      for (const y of [58, height - 88]) {
+        ctx.fillStyle = TOWELS[look] ?? TOWELS.green!;
+        ctx.fillRect(0, y, width, 30);
+        ctx.fillStyle = 'rgba(255,248,228,0.24)';
+        ctx.fillRect(0, y + 9, width, 4);
+        ctx.fillRect(0, y + 17, width, 4);
+      }
+      speckle(ctx, rng, 6000, 0.12);
+    }),
+  );
+}
+
 function newspaper(): Texture {
   const rng = makeRng(127);
   return single(
@@ -400,5 +471,7 @@ export const FABRICS: Record<string, { paint: (look: string) => Texture; rough: 
   teaTowel: { paint: teaTowel, rough: 1 },
   letter: { paint: letter, rough: 0.8 },
   jumper: { paint: jumper, rough: 1 },
+  shirt: { paint: shirt, rough: 0.95 },
+  towel: { paint: towel, rough: 1 },
   newspaper: { paint: () => newspaper(), rough: 0.92 },
 };

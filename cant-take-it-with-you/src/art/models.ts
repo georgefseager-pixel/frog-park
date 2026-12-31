@@ -7,6 +7,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { between, makeRng } from '../rng';
 import { dull, Parts, pieces, plate, shiny, tube, type XYZ } from './build';
 import { FURNITURE_MODELS } from './furniture';
+import { HOUSEHOLD_MODELS } from './household';
 import { ORNAMENT_MODELS } from './ornaments';
 import { once, paint, single, soft, speckle } from './paint';
 
@@ -786,4 +787,5 @@ export const MODELS: Record<string, (look: string) => Group> = {
   bearSitting,
   ...ORNAMENT_MODELS,
   ...FURNITURE_MODELS,
+  ...HOUSEHOLD_MODELS,
 };

@@ -23,7 +23,7 @@ import type { ItemStore, Location } from '../items/store';
 import { makeRng } from '../rng';
 import type { Heap } from '../save';
 import { BACKPACK, buildBackpack } from '../scene/backpack';
-import { SHUT_Z, TRAVEL, type Chest } from '../scene/chest';
+import type { Bay, Unit } from '../scene/units';
 import { DRAWER, GRIDS, TOUCH } from '../tuning';
 import type { Body } from './body';
 import { BAG_EDGE, DRAWER_EDGE, DRAWER_FRONT, type Frame } from './frame';
@@ -66,8 +66,8 @@ type Grip = {
   pulled: number;
 };
 
-/** An open drawer: which chest it's in, how far down, and what its contents are filed under. */
-export type Opened = { readonly chest: Chest; readonly index: number; readonly container: string };
+/** An open drawer or shelf: what it's part of, which one it is, and what its contents are filed under. */
+export type Opened = { readonly unit: Unit; readonly index: number; readonly container: string };
 
 /** Something let go of outside the drawer, as it was at that moment. */
 export type Thrown = {
@@ -195,17 +195,18 @@ export class Rummage {
   openDrawer(opened: Opened): void {
     this.#open = opened;
     this.#held = null;
-    const { chest, index, container } = opened;
+    const { unit, index, container } = opened;
+    const { x, floor, shut, travel, shade } = unit.bays[index]!;
     const pile = this.#pileIn(container);
-    chest.group.add(this.stage);
-    this.stage.position.set(0, chest.drawers[index]!.floor, SHUT_Z + TRAVEL);
+    unit.group.add(this.stage);
+    this.stage.position.set(x, floor, shut + travel);
     this.stage.quaternion.identity();
     this.#heap.clear();
     for (const { id } of this.store.inContainer(container)) this.#heap.add(this.#look(id).object);
     // Pulling it open jogs everything a little.
     for (const body of pile.bodies) body.vz = 0.05 + 0.05 * Math.random();
     pile.wake();
-    chest.drawers[index]!.shade(pile);
+    shade(pile);
     this.#showBag();
   }
 
@@ -248,8 +249,9 @@ export class Rummage {
   /** How far the drawer is out, and how far the backpack has come into view. */
   slide(drawerOut: number, bagIn: number): void {
     if (this.#open) {
-      this.#open.chest.drawers[this.#open.index]!.group.position.z = SHUT_Z + drawerOut * TRAVEL;
-      this.#heap.position.z = (drawerOut - 1) * TRAVEL;
+      const { group, shut, travel } = this.#open.unit.bays[this.#open.index]!;
+      group.position.z = shut + drawerOut * travel;
+      this.#heap.position.z = (drawerOut - 1) * travel;
     }
     const away = (1 - bagIn) * 0.75;
     this.#bag.position.set(this.#frame?.beside ? away : 0, -away * 0.35, this.#frame?.beside ? 0 : away);
@@ -393,7 +395,7 @@ export class Rummage {
     const pileMoving = pile.step(dt);
     const light = (x: number, y: number, z: number) => pile.light(x, y, z);
     for (const body of pile.bodies) if (body.moved) this.#look(body.id).sync(light);
-    if (pileMoving) this.#open.chest.drawers[this.#open.index]!.shade(pile);
+    if (pileMoving) this.#open.unit.bays[this.#open.index]!.shade(pile);
     if (this.#pileWasMoving && !pileMoving) {
       for (const body of pile.bodies) this.#look(body.id).sync(light);
       this.hooks.heapChanged(this.#open.container);
@@ -601,7 +603,11 @@ export class Rummage {
 
   /** The quickest way past the edge that has room for it on the far side. */
   #exitFor(body: Body, vx: number, vz: number): Exit {
-    const { left, right, near } = this.#frame!.edges;
+    const { edges } = this.#frame!;
+    const { side, front } = this.#rim;
+    const left = Math.min(edges.left, -DRAWER.width / 2 - DRAWER_EDGE - side);
+    const right = Math.max(edges.right, DRAWER.width / 2 + DRAWER_EDGE + side);
+    const near = Math.max(edges.near, DRAWER.depth / 2 + DRAWER_FRONT + front);
     const { x0, x1, z0, z1 } = spread(body);
     this.stage.updateWorldMatrix(true, false);
     const facing = this.stage.getWorldQuaternion(new Quaternion());
@@ -634,7 +640,7 @@ export class Rummage {
       const { body } = look;
       leaving.time += dt;
       const { low, z0 } = spread(body);
-      const lift = Math.min(Math.max(DRAWER.height + 0.015 - low, 0), dt * 1.6);
+      const lift = Math.min(Math.max(this.#rim.up + 0.015 - low, 0), dt * 1.6);
       const out = exit.sign * speed * dt;
       const aside = across * dt;
       // Never back over the top of the chest.
@@ -669,6 +675,10 @@ export class Rummage {
     }
     this.#forget(id);
     this.hooks.thrown({ id, at, turn, velocity, points });
+  }
+
+  get #rim(): Bay['rim'] {
+    return this.#open ? this.#open.unit.bays[this.#open.index]!.rim : { side: 0, front: 0, up: DRAWER.height };
   }
 
   /** The space the open drawer and the backpack take up, for things to fall past and not through. */

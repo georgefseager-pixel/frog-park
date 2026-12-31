@@ -61,8 +61,10 @@ export const ROOMS: readonly RoomPlan[] = [
 export type Solid = {
   readonly size: readonly [number, number, number];
   readonly at: readonly [number, number, number];
-  /** Walls are what pictures hang on. */
-  readonly kind: 'floor' | 'wall' | 'fixture';
+  /** Walls are what pictures hang on. Skirting is in the way, but nothing can stand on it. */
+  readonly kind: 'floor' | 'wall' | 'fixture' | 'skirting';
+  /** Skirting only: which way is out into the room, as x and z. Its top falls away to that side. */
+  readonly out?: readonly [number, number];
 };
 
 /** A stretch of wall, as a box, with which room and side it faces. */
@@ -149,11 +151,14 @@ export function solids(): Solid[] {
   for (const room of ROOMS) {
     out.push(...panels(room));
     for (const { side, from, to } of skirtings(room)) {
-      const deep = 0.026;
-      if (side === 'front') box('fixture', from, to, 0, 0.155, room.z0, room.z0 + deep);
-      if (side === 'back') box('fixture', from, to, 0, 0.155, room.z1 - deep, room.z1);
-      if (side === 'left') box('fixture', room.x0, room.x0 + deep, 0, 0.155, from, to);
-      if (side === 'right') box('fixture', room.x1 - deep, room.x1, 0, 0.155, from, to);
+      const [deep, tall] = [0.026, 0.155];
+      const line = { front: room.z0 + deep / 2, back: room.z1 - deep / 2, left: room.x0 + deep / 2, right: room.x1 - deep / 2 }[side];
+      const middle = (from + to) / 2;
+      out.push(
+        along(side)
+          ? { kind: 'skirting', size: [deep, tall, to - from], at: [line, tall / 2, middle], out: [side === 'left' ? 1 : -1, 0] }
+          : { kind: 'skirting', size: [to - from, tall, deep], at: [middle, tall / 2, line], out: [0, side === 'front' ? 1 : -1] },
+      );
     }
     // Window boards, and glass so nothing is thrown out into the street.
     for (const { at, width, bottom, height } of room.openings.front ?? []) {

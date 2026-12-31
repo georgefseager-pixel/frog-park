@@ -6,8 +6,9 @@ import { TYPE_KEYS, typeOf, type TypeKey } from '../src/items/catalogue';
 import { ItemStore } from '../src/items/store';
 import { CHIMNEY, COUNTER, HEIGHT, ROOMS } from '../src/house/plan';
 import { outOf, walkTo } from '../src/player/walk';
+import { DRAWER } from '../src/tuning';
 import { makeRng } from '../src/rng';
-import { buildChest } from '../src/scene/chest';
+import { UNITS } from '../src/scene/units';
 import type { Aim, Spot } from '../src/world/spot';
 import { standIn } from '../src/world/view';
 import { FOLDED, restCount, SPREAD, World } from '../src/world/world';
@@ -192,19 +193,65 @@ describe('walls', () => {
     }
   });
 
-  it('opens a chest exactly where it stands', () => {
-    for (const [type, face] of [['chest', 0], ['chest', 1.1], ['cabinet', -2.3]] as const) {
+  const OPENING = TYPE_KEYS.filter((type) => typeOf(type).drawers);
+
+  it('has the drawers and shelves the catalogue says, each with room for a heap', () => {
+    expect(OPENING.length).toBeGreaterThan(9);
+    for (const type of OPENING) {
+      const { model, drawers, variations } = typeOf(type);
+      for (const { look } of variations) {
+        const { bays, width, height } = UNITS[model]!(look);
+        expect(bays.length, type).toBe(drawers);
+        for (const { x, floor } of bays) {
+          expect(Math.abs(x) + DRAWER.width / 2, type).toBeLessThan(width / 2);
+          expect(floor, type).toBeGreaterThan(0.01);
+          expect(floor + DRAWER.height, type).toBeLessThan(height + 0.001);
+          for (const other of bays) {
+            if (other.floor > floor && Math.abs(other.x - x) < DRAWER.width) expect(other.floor - floor, type).toBeGreaterThan(DRAWER.height + 0.012);
+          }
+        }
+      }
+    }
+  });
+
+  it('opens things exactly where they stand', () => {
+    for (const [i, type] of OPENING.entries()) {
+      const face = i * 1.1;
       const world = empty();
       const { id } = hold(world, type);
       world.toss(id, new Vector3(0.3, 0, 0.4), new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), face), 0, new Vector3());
       world.settleNow();
-      const copy = buildChest(typeOf(type).drawers!).group;
+      const copy = UNITS[typeOf(type).model]!(typeOf(type).variations[0]!.look).group;
       standIn(copy, world, id);
       const { min: low, max: high } = new Box3().setFromObject(copy, true);
       const box = world.boxOf(id);
       // Knobs and mouldings aren't solid, so it's a little bigger than what you bump into, but in the same place.
-      expect(low.clone().add(high).multiplyScalar(0.5).distanceTo(box.low.clone().add(box.high).multiplyScalar(0.5)), type).toBeLessThan(0.03);
+      expect(low.clone().add(high).multiplyScalar(0.5).distanceTo(box.low.clone().add(box.high).multiplyScalar(0.5)), type).toBeLessThan(0.04);
     }
+  });
+
+  it('never rests anything on a skirting board', () => {
+    const [bedroom] = ROOMS;
+    const corner: [number, number, number] = [bedroom!.x0 + 0.02, 0.1, bedroom!.z1 - 0.02];
+    for (const type of TYPE_KEYS.filter((key) => !typeOf(key).under && !typeOf(key).cloth)) {
+      for (const at of [corner, [bedroom!.x0, 0.08, 1.2], [bedroom!.x0, 0.6, 1.2]] as [number, number, number][]) {
+        for (const spin of [0, 0.7]) {
+          const world = empty();
+          const { id } = put(world, type, lookAt(-0.6, 0.9, at), 0, spin);
+          if (placed(world, id).wall) continue;
+          expect(world.boxOf(id).low.y, `${type} at ${at}`).toBeLessThan(0.006);
+        }
+      }
+    }
+  });
+
+  it('brings down anything a skirting board was holding up in an older save', () => {
+    const store = new ItemStore();
+    const { id } = store.add('mattress', 0, { place: 'world', at: [ROOMS[0]!.x0 + 0.5, 0.155, ROOMS[0]!.z1 - 0.95], turn: [0, 0, 0, 1], rest: 0, wall: false });
+    const world = new World(RAPIER, store);
+    world.settleNow();
+    expect(world.boxOf(id).low.y).toBeLessThan(0.02);
+    expect(Math.abs(new Quaternion(...placed(world, id).turn).angleTo(new Quaternion()))).toBeLessThan(0.05);
   });
 
   it('hangs pictures, signs and heads flat on the wall, at any angle', () => {

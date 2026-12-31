@@ -20,7 +20,7 @@ import { floorAt, walkTo } from './player/walk';
 import { frameFor, RUMMAGE_FOV, type Frame } from './rummage/frame';
 import { Rummage, type Thrown } from './rummage/rummage';
 import type { Heap, Person } from './save';
-import { buildChest, CHEST, chestHeight, SHUT_Z, type Chest } from './scene/chest';
+import { swing, UNITS, type Unit } from './scene/units';
 import { BOUNCE, bounceAt, SKY, skyFrom, skyTo, type House } from './scene/house';
 import { BODY, DRAWER, RENDER, TOUCH } from './tuning';
 import { Buttons, wordsFor, type Press } from './ui';
@@ -48,8 +48,16 @@ const BAG_HEIGHT = 0.5;
 type Mode = 'walk' | 'front' | 'drawer' | 'bag';
 type Pose = { readonly at: Vector3; readonly turn: Quaternion; fov: number };
 
-/** A chest that has been swapped for one with real drawers. */
-type Live = { readonly id: string; readonly chest: Chest; readonly ajar: number[]; readonly searched: Set<number> };
+/** Furniture that has been swapped for a copy with moving parts. */
+type Live = {
+  readonly id: string;
+  readonly unit: Unit;
+  readonly ajar: number[];
+  readonly searched: Set<number>;
+  /** How far its doors or lid are open, and the furthest each can go here. */
+  swung: number;
+  readonly limits: readonly number[];
+};
 
 /** Told whenever there's something new to save. */
 export type Saving = { readonly heapChanged: (container: string) => void; readonly changed: () => void };
@@ -62,7 +70,7 @@ export class Game {
   readonly front: Group;
   readonly #buttons: Buttons;
   readonly #thumbs = new Thumbs((x, y) => this.#tap(x, y));
-  readonly #chests = new Map<string, Chest>();
+  readonly #units = new Map<string, Unit>();
   #frame!: Frame;
 
   readonly #at: { x: number; z: number };
@@ -210,7 +218,7 @@ export class Game {
   press(press: Press): void {
     const { hands } = this;
     if (press === 'close') {
-      this.#go(this.#mode === 'drawer' ? 'front' : 'walk');
+      this.#go(this.#mode === 'drawer' && this.#live!.unit.bays.length > 1 ? 'front' : 'walk');
       return;
     }
     if (this.#mode !== 'walk') return;
@@ -231,7 +239,7 @@ export class Game {
   }
 
   take(id: string): void {
-    if (this.hands.item || this.world.isMoving(id)) return;
+    if (this.hands.item || this.world.isMoving(id) || typeOf(this.store.get(id).type).fixed) return;
     // Furniture lands on its feet; things on it don't.
     this.hands.take(id);
     this.#target = null;
@@ -268,20 +276,20 @@ export class Game {
     );
   }
 
-  /** Crouches in front of a chest, to choose which drawer. */
+  /** Crouches in front of something, to choose which drawer or shelf. If there's only one, that opens straight away. */
   openFront(id: string): void {
     if (this.#mode !== 'walk' || this.hands.item) return;
     this.#stopLive();
     const item = this.store.get(id);
-    const { drawers, variations } = typeOf(item.type);
+    const { model, variations } = typeOf(item.type);
     const look = variations[item.variation]!.look;
-    const key = `${look}/${drawers}`;
-    let chest = this.#chests.get(key);
-    if (!chest) this.#chests.set(key, (chest = buildChest(drawers!, look)));
-    this.#live = { id, chest, ajar: chest.drawers.map(() => 0), searched: new Set() };
-    this.front.add(chest.group);
-    standIn(chest.group, this.world, id);
-    const blocker = this.#cramped(chest);
+    const key = `${model}/${look}`;
+    let unit = this.#units.get(key);
+    if (!unit) this.#units.set(key, (unit = UNITS[model]!(look)));
+    this.front.add(unit.group);
+    standIn(unit.group, this.world, id);
+    this.#live = { id, unit, ajar: unit.bays.map(() => 0), searched: new Set(), swung: 0, limits: this.#limits(unit, id) };
+    const blocker = this.#cramped(unit);
     if (blocker) {
       this.#blockedBy(blocker);
       this.#stopLive();
@@ -289,13 +297,25 @@ export class Game {
     }
     this.#slideDrawers();
     this.view.hide(id, true);
-    this.#go('front');
+    if (unit.bays.length > 1) this.#go('front');
+    else this.openDrawer(0);
+  }
+
+  /** Doors and lids open wide, unless there's a wall or some furniture beside them. */
+  #limits({ group, leaves, height }: Unit, id: string): number[] {
+    return leaves.map(({ pivot, axis, open }) => {
+      const from = pivot.position.clone();
+      const way = axis === 'y' ? new Vector3(Math.sign(open), 0, 0) : new Vector3(0, 0, Math.sign(open));
+      from.y = axis === 'y' ? height / 2 : height + 0.12;
+      const beside = this.world.solids.ray(group.localToWorld(from), way.applyQuaternion(group.quaternion), 0.4, (tag) => tag.id === id);
+      return beside ? 1.53 : Infinity;
+    });
   }
 
   openDrawer(index: number): void {
     const live = this.#live;
-    if (!live || this.#mode !== 'front') return;
-    const blocker = this.#inTheWay(live.chest, index);
+    if (!live || (this.#mode !== 'front' && live.unit.bays.length > 1)) return;
+    const blocker = this.#inTheWay(live.unit, index);
     if (blocker) {
       this.#blockedBy(blocker);
       return;
@@ -305,8 +325,8 @@ export class Game {
     this.#go('drawer');
     this.#frame = this.#measure();
     this.rummage.arrange(this.#frame);
-    this.rummage.openDrawer({ chest: live.chest, index, container: drawerOf(live.id, index) });
-    this.#pull = live.ajar[index]! / (DRAWER.depth + 0.012);
+    this.rummage.openDrawer({ unit: live.unit, index, container: drawerOf(live.id, index) });
+    this.#pull = live.ajar[index]! / Math.max(live.unit.bays[index]!.travel, 0.1);
     this.#bagIn = 0;
     this.#opened = index;
     live.searched.add(index);
@@ -314,41 +334,65 @@ export class Game {
   #opened = 0;
 
   #blockedBy(blocker: string): void {
-    this.#buttons.tell(blocker === 'wall' ? 'There isn’t room to open it' : `${wordsFor(this.store.get(blocker))} is in the way`);
+    this.#buttons.tell(blocker === 'wall' ? 'There isn’t room to open it' : `In the way: ${wordsFor(this.store.get(blocker))}`);
   }
 
-  /** Whatever leaves no room to crouch in front of a chest, or stops every one of its drawers. */
-  #cramped(chest: Chest): string | null {
-    const hit = this.#before(chest);
-    if (hit && hit.away < DRAWER.crouchRoom) return hit.id ?? 'wall';
-    const blockers = chest.drawers.map((_, i) => this.#inTheWay(chest, i));
+  /** Whatever leaves no room to crouch in front of something, or stops all of it opening. */
+  #cramped(unit: Unit): string | null {
+    const lidded = unit.bays.every(({ travel }) => travel === 0);
+    if (!lidded) {
+      const hit = this.#before(unit);
+      if (hit && hit.away < DRAWER.crouchRoom) return hit.id ?? 'wall';
+    }
+    const blockers = unit.bays.map((_, i) => this.#inTheWay(unit, i));
     return blockers.every((blocker) => blocker !== null) ? blockers[0]! : null;
   }
 
-  /** The first thing straight out from the middle of a chest, at the height you'd look from. */
-  #before({ group, drawers }: Chest): Hit | null {
-    const tall = chestHeight(drawers.length);
-    const from = group.localToWorld(new Vector3(0, tall * 0.5, CHEST.depth + 0.03));
+  /** The first thing straight out from the middle of something, at the height you'd look from. */
+  #before({ group, height, depth }: Unit): Hit | null {
+    const from = group.localToWorld(new Vector3(0, height * 0.5, depth + 0.03));
     return this.world.solids.ray(
       from.setY(Math.max(from.y, 0.5)),
       new Vector3(0, 0, 1).applyQuaternion(group.quaternion),
-      DRAWER.crouchBack + 0.2,
+      DRAWER.crouchBack + 1.2,
       ({ id }) => id === this.#live?.id,
     );
   }
 
-  /** Furniture or a wall that a drawer would run into. Small things just get pushed under. */
-  #inTheWay(chest: Chest, index: number): string | null {
-    const from = new Vector3(0, chest.drawers[index]!.floor + 0.06, CHEST.depth + 0.02);
-    const out = new Vector3(0, 0, 1).applyQuaternion(chest.group.quaternion);
+  /** Furniture or a wall that a drawer or door would run into, or anything standing on a lid. Small things just get pushed under. */
+  #inTheWay(unit: Unit, index: number): string | null {
+    const { group, width, height, depth, leaves } = unit;
+    const { x: middle, floor, travel } = unit.bays[index]!;
+    if (travel === 0) return this.#onTopOf(unit);
+    const out = new Vector3(0, 0, 1).applyQuaternion(group.quaternion);
+    const skip = ({ id }: { id: string | null }) =>
+      id !== null && (id === this.#live?.id || typeOf(this.store.get(id).type).kind !== 'furniture');
+    const look = (x: number, y: number, reach: number) => this.world.solids.ray(group.localToWorld(new Vector3(x, y, depth + 0.02)), out, reach, skip);
     for (const x of [-0.28, 0, 0.28]) {
-      const hit = this.world.solids.ray(
-        chest.group.localToWorld(from.clone().setX(x)),
-        out,
-        DRAWER.depth * 0.8,
-        ({ id }) => id !== null && (id === this.#live?.id || typeOf(this.store.get(id).type).kind !== 'furniture'),
-      );
+      const hit = look(middle + x, floor + 0.06, DRAWER.depth * 0.8);
       if (hit) return hit.id ?? 'wall';
+    }
+    for (const { axis, open, reach } of leaves) {
+      if (axis !== 'y') continue;
+      const hit = look(Math.sign(open) * (width / 2 - 0.05), height * 0.5, reach);
+      if (hit) return hit.id ?? 'wall';
+    }
+    return null;
+  }
+
+  /** Whatever's lying on a lid. */
+  #onTopOf({ group, width, depth, height }: Unit): string | null {
+    const up = new Vector3(0, 1, 0);
+    for (const x of [-0.38, 0, 0.38]) {
+      for (const z of [0.12, 0.5, 0.88]) {
+        const hit = this.world.solids.ray(group.localToWorld(new Vector3(x * width, height - 0.01, z * depth)), up, 0.12, ({ id }) => id === this.#live?.id);
+        if (hit?.id) return hit.id;
+      }
+    }
+    const middle = group.localToWorld(new Vector3(0, height, depth / 2));
+    for (const [id, { low, high }] of this.world.loose) {
+      const over = low.x < middle.x + 0.2 && high.x > middle.x - 0.2 && low.z < middle.z + 0.2 && high.z > middle.z - 0.2;
+      if (over && high.y > middle.y && low.y < middle.y + 0.15) return id;
     }
     return null;
   }
@@ -357,7 +401,7 @@ export class Game {
     if (!this.#live) return;
     if (this.rummage.stage.visible) this.rummage.shut();
     this.world.unguard();
-    this.#live.chest.group.removeFromParent();
+    this.#live.unit.group.removeFromParent();
     this.view.hide(this.#live.id, false);
     this.#live = null;
   }
@@ -388,14 +432,21 @@ export class Game {
       const goal = this.#mode === 'walk' ? 0 : this.#pressed === i ? DRAWER.ajar + 0.02 : live.searched.has(i) ? DRAWER.ajar : 0;
       live.ajar[i] = was + (goal - was) * share;
     });
+    const wide = this.#mode === 'front' || this.#mode === 'drawer' ? 1 : 0;
+    const was = live.swung;
+    live.swung = towards(was, wide, wide ? DRAWER.swingSeconds : DRAWER.closeSeconds);
+    if (live.swung !== was && live.unit.leaves.length) this.view.shadowsStale = true;
     this.#slideDrawers();
-    if (this.#mode === 'walk' && this.#blend === 1 && !rummage.stage.visible) this.#stopLive();
+    if (this.#mode === 'walk' && this.#blend === 1 && !rummage.stage.visible && live.swung === 0) this.#stopLive();
   }
 
   #slideDrawers(): void {
-    this.#live?.chest.drawers.forEach(({ group }, i) => {
+    const live = this.#live;
+    if (!live) return;
+    swing(live.unit, ease(live.swung), live.limits);
+    live.unit.bays.forEach(({ group, shut, travel }, i) => {
       const inUse = this.rummage.stage.visible && this.rummage.opened === i;
-      if (!inUse) group.position.z = SHUT_Z + this.#live!.ajar[i]!;
+      if (!inUse) group.position.z = shut + (travel ? live.ajar[i]! : 0);
     });
   }
 
@@ -471,19 +522,16 @@ export class Game {
   #drawerAt(px: number, py: number): number | null {
     const live = this.#live;
     if (!live) return null;
-    const { group, drawers } = live.chest;
+    const { group, bays, width, height, depth } = live.unit;
     const out = new Vector3(0, 0, 1).applyQuaternion(group.quaternion);
-    const plane = new Plane().setFromNormalAndCoplanarPoint(out, group.localToWorld(new Vector3(0, 0, CHEST.depth)));
+    const plane = new Plane().setFromNormalAndCoplanarPoint(out, group.localToWorld(new Vector3(0, 0, depth)));
     const at = this.#rayAt(px, py).intersectPlane(plane, new Vector3());
     if (!at) return null;
     group.worldToLocal(at);
-    if (Math.abs(at.x) > CHEST.width / 2 + 0.16 || at.y < -0.06 || at.y > chestHeight(drawers.length) + 0.14) return null;
-    let best = 0;
-    drawers.forEach(({ floor }, i) => {
-      const middle = (y: number) => Math.abs(at.y - y - CHEST.pitch * 0.42);
-      if (middle(floor) < middle(drawers[best]!.floor)) best = i;
-    });
-    return best;
+    if (Math.abs(at.x) > width / 2 + 0.16 || at.y < -0.06 || at.y > height + 0.14) return null;
+    // Up and down matters more: anywhere level with a shelf means that shelf.
+    const off = bays.map(({ face }) => Math.hypot(Math.max(Math.abs(at.x - face.x) - face.wide / 2, 0) * 0.5, Math.max(Math.abs(at.y - face.y) - face.tall / 2, 0)));
+    return off.indexOf(Math.min(...off));
   }
 
   #rayAt(px: number, py: number) {
@@ -603,7 +651,7 @@ export class Game {
       return;
     }
     if (this.#mode === 'front') {
-      this.#buttons.show({ close: 'Step back', words: 'Tap a drawer' });
+      this.#buttons.show({ close: 'Step back', words: this.#live!.unit.words });
       return;
     }
     if (hands.item) {
@@ -621,10 +669,11 @@ export class Game {
     const target = this.#target && this.store.has(this.#target) ? this.store.get(this.#target) : null;
     const furniture = !!target && !packable(target.type);
     const opens = !!target && this.#searchable(target.id);
+    const fixed = !!target && !!typeOf(target.type).fixed;
     this.#buttons.show({
       label: target && wordsFor(target),
-      main: target && (opens ? 'Open' : furniture ? 'Carry' : 'Take'),
-      other: opens ? 'Carry' : null,
+      main: target && (opens ? 'Open' : fixed ? null : furniture ? 'Carry' : 'Take'),
+      other: opens && !fixed ? 'Carry' : null,
       bag: 'Backpack',
     });
   }
@@ -658,7 +707,7 @@ export class Game {
         fov: RUMMAGE_FOV,
       };
     }
-    if (this.#mode === 'front') return this.#frontPose(this.#live!.chest);
+    if (this.#mode === 'front') return this.#frontPose(this.#live!.unit);
     // Tall screens need a taller view, or the room turns into a slot.
     const tall = 1 - MathUtils.smoothstep(camera.aspect, 0.5, 1.5);
     return {
@@ -668,19 +717,19 @@ export class Game {
     };
   }
 
-  /** Low down in front of a chest, close enough that each drawer is an easy thing to hit. */
-  #frontPose(chest: Chest): Pose {
-    const { group, drawers } = chest;
-    const tall = chestHeight(drawers.length);
-    const face = group.localToWorld(new Vector3(0, tall * 0.5, CHEST.depth));
+  /** Low down in front of something, close enough that each drawer is an easy thing to hit. */
+  #frontPose(unit: Unit): Pose {
+    const { group, width, height, depth } = unit;
+    const face = group.localToWorld(new Vector3(0, height * 0.5, depth));
     const out = new Vector3(0, 0, 1).applyQuaternion(group.quaternion);
-    const back = MathUtils.clamp((this.#before(chest)?.away ?? Infinity) - 0.15, DRAWER.crouchRoom - 0.15, DRAWER.crouchBack);
+    const wanted = Math.max(DRAWER.crouchBack, height * 0.95);
+    const back = MathUtils.clamp((this.#before(unit)?.away ?? Infinity) - 0.15, DRAWER.crouchRoom - 0.15, wanted);
     const at = face.clone().addScaledVector(out, back);
     at.y += 0.2 + 0.1 * back;
     const { aspect } = this.camera;
-    const wide = aspect > 1;
     // Leaves room for the words above and the buttons below.
-    const half = Math.max(tall * (wide ? 0.66 : 0.95), (CHEST.width * 0.56) / aspect);
+    const spare = aspect > 1 ? [0.66, 0.1] : [0.95, 0.3];
+    const half = Math.max(Math.min(height * spare[0]!, height * 0.5 + spare[1]!), (width * 0.56) / aspect);
     const turn = new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(at, face, new Vector3(0, 1, 0)));
     return { at, turn, fov: MathUtils.clamp(MathUtils.radToDeg(Math.atan(half / at.distanceTo(face))) * 2, 30, 100) };
   }
@@ -708,13 +757,17 @@ export class Game {
 
   /**
    * Whether to draw the drawer and backpack again on top of the room, so that nothing
-   * standing nearby can cover them. The camera is left ready for it.
+   * standing nearby can cover them.
    */
-  drawOnTop(): boolean {
-    if (!this.lookingDown) return false;
+  drawOnTop(draw: () => void): void {
+    if (!this.lookingDown) return;
     this.camera.near = 0.05;
     this.camera.updateProjectionMatrix();
-    return true;
+    // Open doors and lids stand up past the camera, so they're cut away with the walls.
+    const leaves = this.#live?.unit.leaves ?? [];
+    for (const { pivot } of leaves) pivot.visible = false;
+    draw();
+    for (const { pivot } of leaves) pivot.visible = true;
   }
 
   // Light -------------------------------------------------------------------------------
@@ -806,8 +859,9 @@ export class Game {
         return { x: ((p.x + 1) / 2) * this.canvas.clientWidth, y: ((1 - p.y) / 2) * this.canvas.clientHeight, behind: p.z > 1 };
       },
       drawer: (i: number) => {
-        const { chest } = this.#live!;
-        const at = chest.group.localToWorld(new Vector3(0, chest.drawers[i]!.floor + 0.08, CHEST.depth));
+        const { group, bays, depth } = this.#live!.unit;
+        const { face } = bays[i]!;
+        const at = group.localToWorld(new Vector3(face.x, face.y, depth));
         return this.debug.see(at.x, at.y, at.z);
       },
     };
