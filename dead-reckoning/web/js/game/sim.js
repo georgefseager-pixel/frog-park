@@ -33,7 +33,7 @@ export function danger(g, x, y, t = g.t) {
   let h = 0; for (const [hx, hy, v] of g.heat) h += v * Math.max(0, 1 - Math.hypot(hx - x, hy - y) / 450);
   return clamp(.06 + crowd(x, y) * .66 + Math.min(day(t) - 1, 30) * .011 + Math.min(h, .4) + (dark(t) ? .13 : 0) - (g.rain ? .04 : 0));
 }
-export const siteDanger = (g, s, t) => held(g, s.id) ? .02 : enclosed(g, s.id) ? clamp(.12 + grim(s) * .8) : clamp(danger(g, s.x, s.y, t) + grim(s));
+export const siteDanger = (g, s, t) => s.look ? danger(g, s.x, s.y, t) : held(g, s.id) ? .02 : enclosed(g, s.id) ? clamp(.12 + grim(s) * .8) : clamp(danger(g, s.x, s.y, t) + grim(s));
 export function heat(g, x, y, v) { stir(g, x, y, v); const o = g.heat.find(h => Math.hypot(h[0] - x, h[1] - y) < 150); if (o) o[2] = Math.min(.5, o[2] + v); else g.heat.push([Math.round(x), Math.round(y), v]); }
 export function roadDanger(g, legs, t) { let sum = 0, n = 0, top = 0; for (const l of legs) for (let d = 0; d <= l.len; d += 120) { const [x, y] = along(l, d), v = danger(g, x, y, t); sum += v; n++; top = Math.max(top, v); } return n ? .6 * sum / n + .4 * top : 0; }
 
@@ -62,7 +62,7 @@ export const carry = (who, kit, mode) => Math.round((who.reduce((s, p) => s + (h
 export const fit = p => !p.dead && p.hp >= 20 && p.tired < 90 && !p.shut && !p.sick;
 const rate = (who, mode) => who.reduce((s, p) => s + (p.skill === 'scavenge' ? 1.7 : 1), 0) * (mode === 'fast' ? .4 : .24);
 export function forecast(g, { who, mode, stops, legs, armed }) {
-  const w = who.map(id => member(g, id)), { kit, ammo } = packing(g, w, armed), cap = carry(w, kit, mode), v = pace(g, w, mode, Math.max(g.t, 0)), walk = legs.reduce((s, l) => s + l.len, 0) / v, look = stops.length * 10 + cap / rate(w, mode);
+  const w = who.map(id => member(g, id)), { kit, ammo } = packing(g, w, armed), cap = carry(w, kit, mode), v = pace(g, w, mode, Math.max(g.t, 0)), walk = legs.reduce((s, l) => s + l.len, 0) / v, look = stops.every(s => s.look) ? 12 : stops.length * 10 + cap / rate(w, mode);
   const back = g.t + walk + look, list = g.dead ? known(g) : [], met = Math.max(0, ...list.filter(q => legs.some(l => blocks(l, q))).map(q => .1 + q.n * .006)), trip = journey(g, who, legs, mode, look), here = clamp(.55 * roadDanger(g, legs, (g.t + back) / 2) + .45 * Math.max(...stops.map(s => siteDanger(g, s, g.t))) + met), risk = clamp(1 - (1 - here) * Math.exp(-trip.n * (trip.alone ? .36 : .2)));
   return { back, cap, kit, ammo, risk, trip, first: legs[0].len / v, len: legs.reduce((s, l) => s + l.len, 0) };
 }
@@ -71,8 +71,13 @@ export function send(g, { who, mode, want = 'need', stops, legs, homes, armed, c
   const w = who.map(id => member(g, id)), { kit, ammo } = packing(g, w, armed);
   const r = { id: g.next++, who: [...who], mode, want, stops, legs, homes, kit, ammo, cap: carry(w, kit, mode), leg: 0, path: legs[0], d: 0, home: false, phase: 'walk', wait: 0, bag: {}, met: 0, left: g.t, due, ...(claim && { claim }) };
   g.stock.ammo -= ammo; for (const p of w) { p.task = 'rest'; delete p.doing; delete p.lie; p.tired = Math.min(100, p.tired + 8); }
-  g.runs.push(r); log(g, claim ? `${sentence(w.map(p => p.name))} went to see about ${stops[0].title}.` : `${sentence(w.map(p => p.name))} set off for ${sentence(stops.map(s => s.title))}.`); return r;
+  g.runs.push(r); log(g, stops[0].look ? `${sentence(w.map(p => p.name))} went to see what’s out there.` : claim ? `${sentence(w.map(p => p.name))} went to see about ${stops[0].title}.` : `${sentence(w.map(p => p.name))} set off for ${sentence(stops.map(s => s.title))}.`); return r;
 }
+
+/* What's been seen of London. Everything near home, and wherever somebody's walked. The rest is dark until one of you goes and looks */
+export const KNOWN = 780, SIGHT = 190, SCOUT = 380;
+export const clear = (g, x, y) => Math.hypot(x - g.base.x, y - g.base.y) < KNOWN || !!g.known?.some(([a, b, r]) => Math.hypot(x - a, y - b) < r);
+export function scout(g, x, y, r = SIGHT) { if (Math.hypot(x - g.base.x, y - g.base.y) < KNOWN - r * .6) return; g.known ||= []; if (g.known.some(([a, b, c]) => Math.hypot(x - a, y - b) < Math.max(20, c - r * .7))) return; g.known = g.known.filter(([a, b, c]) => Math.hypot(x - a, y - b) + c > r); g.known.push([Math.round(x), Math.round(y), r]); if (g.known.length > 400) g.known.shift(); }
 
 /* On the way */
 const join = (a, b) => ({ pts: [...a.pts, ...b.pts.slice(1)], len: a.len + b.len, main: (a.main * a.len + b.main * b.len) / (a.len + b.len || 1), names: [...a.names, ...b.names.map(n => [n[0] + a.len, n[1]])] });
@@ -184,12 +189,13 @@ function move(g, r) {
   if (r.wait > 0) { r.wait--; return; }
   if (r.camp) { if (dark(g.t)) return; r.camp = false; }
   if (r.phase === 'search') return search(g, r);
-  const v = pace(g, party(g, r), r.mode); r.d += v;
+  const v = pace(g, party(g, r), r.mode); r.d += v; if (g.t % 2 === 0) scout(g, ...near(r));
   const left = (r.path.len - r.d + (r.home ? 0 : r.homes[r.leg].len)) / v;
   if (dark(g.t) && !r.dusk && hour(g.t) >= 20) { r.dusk = true; if (left > 14) return ask(g, 'dusk', r, { st: streetAt(r.path, r.d) || 'the road', left }); }
   if (!r.lure) steer(g, r); if (r.d < r.path.len) return r.lure ? 0 : meet(g, r);
   if (r.home) return arrive(g, r);
-  const s = r.stops[r.leg], first = !g.places[s.id], pl = inside(g, s), d = siteDanger(g, s); r.phase = 'search'; r.look = 0; r.settle = 6; r.grab = r.skip = false; r.d = r.path.len;
+  if (r.stops[r.leg].look) { const s = r.stops[r.leg]; scout(g, s.x, s.y, SCOUT); r.wait = 12; r.looked = { x: s.x, y: s.y, st: streetAt(r.path, r.d) || '' }; log(g, `${sentence(party(g, r).map(p => p.name))} had a good look round ${streetAt(r.path, r.d) || 'there'}.`); r.phase = 'search'; return onward(g, r); }
+  const s = r.stops[r.leg], first = !g.places[s.id], pl = inside(g, s), d = siteDanger(g, s); scout(g, s.x, s.y, SIGHT + 40); r.phase = 'search'; r.look = 0; r.settle = 6; r.grab = r.skip = false; r.d = r.path.len;
   if (g.hands && !r.auto && (pl.all || pl.find || r.claim)) { r.phase = 'inside'; return; }
   if (pl.stripped && first) { log(g, `Somebody got to ${s.title} first.`); return; }
   if (!first && !pl.all) return;
@@ -220,9 +226,9 @@ export function onward(g, r) {
 }
 function arrive(g, r) {
   for (const k of GOODS) g.stock[k] += r.bag[k] || 0; g.stock.ammo += r.ammo; g.runs = g.runs.filter(q => q !== r); g.runsDone++; { const w = party(g, r), n = GOODS.reduce((s, k) => s + (r.bag[k] || 0), 0); L.ready(g); for (const p of w) { p.did.runs++; p.did.got += n / w.length; for (const q of w) if (q.id > p.id) L.bond(g, p, q, r.hurt || r.lost ? 9 : 5); } }
-  const got = list(r.bag), who = party(g, r).map(p => p.name), t = `${sentence(who)} ${who.length > 1 ? 'are' : 'is'} back${got.length ? ` with ${sentence(got)}` : ', empty-handed'}.`;
+  const got = list(r.bag), who = party(g, r).map(p => p.name), t = `${sentence(who)} ${who.length > 1 ? 'are' : 'is'} back${got.length ? ` with ${sentence(got)}` : r.looked ? '' : ', empty-handed'}.`;
   if (r.lure) { log(g, `${who[0]}’s back. They’re still going the other way.`, 'back'); g.toast = g.log.at(-1).text; return; }
-  log(g, t, 'back'); if (g.hands) (r.took && !got.length && !r.hurt && !r.lost && !r.new && !r.found) || (g.backs ||= []).push({ ...(r.took && { took: r.took }), ...(r.miss && { miss: r.miss }), who: [...r.who], bag: Object.fromEntries(GOODS.filter(k => r.bag[k] >= 1).map(k => [k, Math.floor(r.bag[k])])), lost: r.lost || 0, hurt: r.hurt || 0, find: r.found || null, new: r.new || null }); else g.toast = t;
+  log(g, t, 'back'); if (g.hands) (r.took && !got.length && !r.hurt && !r.lost && !r.new && !r.found) || (g.backs ||= []).push({ ...(r.looked && { looked: r.looked }), ...(r.took && { took: r.took }), ...(r.miss && { miss: r.miss }), who: [...r.who], bag: Object.fromEntries(GOODS.filter(k => r.bag[k] >= 1).map(k => [k, Math.floor(r.bag[k])])), lost: r.lost || 0, hurt: r.hurt || 0, find: r.found || null, new: r.new || null }); else g.toast = t;
 }
 
 /* Life at home */

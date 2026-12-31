@@ -16,6 +16,7 @@ import { site } from '../building.js';
 import { toLL } from '../geo.js';
 import { exportSave, importSave } from '../save.js';
 import { makeInside } from './inside.js';
+import { makeStage } from './stage.js';
 import * as errand from './errand.js';
 import { matter, seek, later, agreed } from './matter.js';
 import { asks, board, choices, places, sheet, short, span, stores, safe } from './house.js';
@@ -28,7 +29,7 @@ const NORMAL = 3, STROLL = .5, FAST = 4, ASLEEP = 14, HURRY = 16;               
 sim.setup(crowd); const armedCrowd = ready().catch(() => {});
 
 export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit }) {
-  const { map } = M; let g = state.game || null, speed = 0, acc = 0, last = 0, looping = false, shown = '', saved = 0, plan = null, walkers = new Map(), mobs = new Map(), crew = null, told = 0, ground = false, rm = null, party = false, moan = 0, knock = 0, now_ = null, chat = null, tab = 'jobs', looking = 0;
+  const { map } = M; let g = state.game || null, speed = 0, acc = 0, last = 0, looping = false, shown = '', saved = 0, plan = null, walkers = new Map(), mobs = new Map(), told = 0, ground = false, rm = null, party = false, moan = 0, knock = 0, now_ = null, chat = null, tab = 'jobs', looking = 0;
   const boxes = (n, of = 5, label = '') => `<span class="boxes" role="img" aria-label="${label || `${n} out of ${of}`}">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(of - n)}</span>`;
   if (g && L.alone(g).length) save({ game: g });
   const good = (k, n) => `<li>${thing(k)}<b>${n}</b><span>${LABEL[k]}</span></li>`, ll = p => toLL(p[0], p[1]);
@@ -38,7 +39,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   const chip = (on, attr, label, more = '', off) => `<button class="chip" aria-pressed="${!!on}" ${attr}${off ? ' disabled' : ''}><b>${label}</b>${more ? `<small>${more}</small>` : ''}</button>`, big = t => t[0].toUpperCase() + t.slice(1);
   const keep = () => { if (g) J.share(g); saved = g ? g.t : 0; return save({ game: g }); };
 
-  const inside = makeInside({ $, esc, errand, keep: () => keep(), done: res => left(res) });
+  const stage = makeStage(M), inside = makeInside({ $, esc, errand, keep: () => keep(), done: res => left(res) });
 
   /* The clock */
   const running = () => g && speed && !g.ask && !g.event && !busy('#home') && !(looking && tab === 'people' && athome()) && !sim.over(g);          // the clock keeps going while you're looking round the house, but not while you're reading about somebody
@@ -105,7 +106,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     for (const q of g.dead || []) for (const e of ears) { const d = Math.hypot(q.x - e[0], q.y - e[1]), far = q.mode === 'hunt' || q.mode === 'chase' ? 380 : 260; if (d > far) continue; near.push([q, (1 - d / far) * (.45 + Math.min(q.n, 30) / 45) * (far > 300 ? 1.15 : .7), side(q.x, q.y, e)]); if (q.mode === 'hunt' && !q.told && !q.heard && e === ears[0] && sim.home(g).length) { q.heard = true; if (speed > 1) speed = 1; hint(`Something’s out there. To the ${compass(q.x, q.y)}, and getting louder.`); } }
     if (now > moan && near.length) { const [q, v, pan] = near[Math.floor(Math.random() * near.length)]; sound.play('groan', { near: Math.min(.95, v), pan }); moan = now + (q.mode === 'hunt' ? 700 : 2200) + Math.random() * 2600; }
     if (now > knock && athome() && sim.home(g).some(p => (p.task === 'board' || p.task === 'fit') && !sim.asleep(g, p))) { knock = now + 2600 + Math.random() * 3200; sound.play('hammer', { near: .3 }); }
-    if (now > knock && crew) { knock = now + 4500 + Math.random() * 5000; const w = H.next(g); if (w) sound.play('hammer', { near: .42, pan: side(...w.at, ears[0]) }); }
+    if (now > knock && sim.home(g).some(p => H.posted(g, p))) { knock = now + 4500 + Math.random() * 5000; const w = H.next(g); if (w) sound.play('hammer', { near: .42, pan: side(...w.at, ears[0]) }); }
   }
   // The streets and buildings round the base. Nothing walks and nothing's closed off until these have come
   async function land() {
@@ -138,12 +139,10 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     const eyes = sight(g), wide = eyes.map(([x, y, r]) => [x, y, r + 45]), here = new Set();
     for (const q of g.dead || []) {                                  // the ones in sight, and faintly, where the others were when you last saw them
       const now = q.told || seen(g, q, mobs.has(q.id) ? wide : eyes); if (!now && !q.saw) continue; here.add(q.id); let m = mobs.get(q.id); if (!m) mobs.set(q.id, m = M.mob(() => g && eye(group(g, q.id))));
-      if (now) m.move(ll(spot(q, running() ? Math.min(1, acc) : 1)), q.n, (q.mode === 'hunt' || q.mode === 'chase' ? 'hunt' : '') + (q.pts && !(q.rest > 0) ? ' on' : ''), many(q.n)); else m.move(ll(q.saw), q.saw[3], 'old', `${many(q.saw[3])}, last seen at ${sim.clock(q.saw[2])}`);
+      if (now) m.move(ll(spot(q, running() ? Math.min(1, acc) : 1)), q.n, q.mode === 'hunt' || q.mode === 'chase' ? 'hunt' : '', many(q.n), q.mode === 'hunt' && q.told ? 'Coming for us' : q.mode === 'chase' ? 'After somebody' : ''); else m.move(ll(q.saw), q.saw[3], 'old', `${many(q.saw[3])}, last seen at ${sim.clock(q.saw[2])}`, `${big(many(q.saw[3]))} at ${sim.clock(q.saw[2])}`);
     }
     for (const [id, m] of mobs) if (!here.has(id)) { m.remove(); mobs.delete(id); }
-    const w = H.next(g), who = w ? sim.home(g).filter(p => H.posted(g, p)) : []; if (!who.length) { crew?.remove(); crew = null; } else { crew ||= M.walker(() => { const n = g && H.next(g); if (n) bar(n.id); }); crew.move(ll(inward(w.at, 17)), who, `${names(who.map(p => p.id))}, building`); }
   }
-  const inward = ([x, y], d) => { const l = Math.hypot(g.base.x - x, g.base.y - y) || 1; return [x + (g.base.x - x) / l * d, y + (g.base.y - y) / l * d]; };
   const plank = (w, up) => { const dx = w.b[0] - w.a[0], dy = w.b[1] - w.a[1], l = Math.hypot(dx, dy) || 1, k = 2.5 / l; return { a: ll([w.a[0] - dx * k, w.a[1] - dy * k]), b: ll([w.b[0] + dx * k, w.b[1] + dy * k]), p: { id: w.id || 0, up, lvl: w.lvl || 1, hp: up ? w.hp / H.TOUGH[w.lvl] : 1 } }; };
   // Part built, it's solid as far as they've got and an outline after that
   const planks = w => { if (w.made >= 1) return [plank(w, 1)]; const all = plank(w, 0); if (!(w.made > 0)) return [all]; const k = Math.max(.12, w.made), mid = [all.a[0] + (all.b[0] - all.a[0]) * k, all.a[1] + (all.b[1] - all.a[1]) * k]; return [all, { a: all.a, b: mid, p: { ...all.p, up: 1, hp: 1 } }]; };
@@ -152,9 +151,13 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     if (rm || party) return; const key = [g.zone?.len, g.zone?.ids.length, g.walls.map(w => [w.id, w.made >= 1, w.lvl, Math.round(w.hp / H.TOUGH[w.lvl] * 20), Math.round(w.made * 50), w.first]), g.stops?.wall, J.hands(g, 'wall').length, H.all(g).map(b => [b.id, b.job, b.work?.job, b.work && Math.round(b.work.made * 20)])].join('|'); if (key === held && !force) return; held = key;
     M.zone(g.zone ? g.zone.ways.map(w => w.map(ll)) : [], g.zone ? g.zone.ids : []); M.bars(g.walls.flatMap(planks)); M.held(owned()); tags();
   }
+  // What they're saying to each other out there
+  let last_ = 0, seen_ = '';
+  function chatter() { const c = stage.chat; if (!c || athome() || map.getZoom() < 16.4 || g.runs.some(r => r.phase === 'walk')) return; const p = Math.random() < .5 ? c.a : c.b; M.say(ll([c.x, c.y]), say(p.hungry > 1 ? 'athungry' : p.hp < 45 ? 'athurt' : p.tired > 78 ? 'attired' : 'atout')); }
+  function seen_of() { const c = [[g.base.x, g.base.y, sim.KNOWN], ...(g.known || [])], k = g.base.id + ':' + c.length; if (k === seen_) return; seen_ = k; M.city.know([g.base.x, g.base.y], c); }
   function draw(force) {
-    if (!g) { for (const s of [walkers, mobs]) { for (const m of s.values()) m.remove(); s.clear(); } crew?.remove(); crew = null; M.runs([]); M.marks([], []); M.zone([], []); M.bars([]); M.held([]); M.badges([]); M.target(null); drawn = held = ''; return; }
-    crowds(); ground_(force);
+    if (!g) { for (const s of [walkers, mobs]) { for (const m of s.values()) m.remove(); s.clear(); } stage.draw(null, performance.now()); M.city.know(null); M.runs([]); M.marks([], []); M.zone([], []); M.bars([]); M.held([]); M.badges([]); M.target(null); drawn = held = ''; return; }
+    const now = performance.now(); if (!force && running() && now - last_ < (athome() ? 220 : 33)) return; last_ = now; stage.draw(g, now, running() ? Math.min(1, acc) : 1, running()); chatter(); seen_of(); crowds(); ground_(force);
     for (const r of g.runs) {
       let m = walkers.get(r.id);
       if (!m) { m = M.walker(() => runCard(r.id)); walkers.set(r.id, m); }
@@ -243,7 +246,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   function back(e) {                                                 // they're in, and here's what they've got
     const who = e.who.map(id => sim.member(g, id)).filter(Boolean), n = Object.values(e.bag).reduce((a, b) => a + b, 0), ours = who.filter(q => q.id !== e.new), p = e.hurt && !e.lost ? [...ours].sort((a, b) => a.hp - b.hp)[0] || who[0] : ours[Math.floor(Math.random() * ours.length)] || who[0], x = g.errand?.after; if (x) g.errand.after = null; if (!who.length) return go(); draw(true); shown = ''; dock();
     const up = [['food', 'Food'], ['water', 'Water']].filter(([k]) => e.bag[k]).map(([k, l]) => `<div><dt>${l}</dt><dd>${Math.max(0, sim.days({ ...g, stock: { ...g.stock, [k]: g.stock[k] - e.bag[k] } }, k)).toFixed(1)} → ${sim.days(g, k).toFixed(1)} <small>days</small></dd></div>`).join(''); sound.play(e.lost ? 'thud' : n ? 'good' : 'door', { near: .6 });
-    const miss = !e.lost && e.miss; note(e.lost ? 'They’re back. Not all of them' : miss ? miss.ran ? `They lost ${esc(miss.title)}` : 'Not ours yet' : e.new ? `And ${esc(sim.member(g, e.new).name)} makes ${sim.living(g).length < 13 ? COUNT[sim.living(g).length].toLowerCase() : 'a crowd'}` : n || e.find ? 'They’re back' : 'Back, with nothing', `<p class="line">${esc(say(e.lost ? 'lost' : miss ? miss.ran ? 'ran' : 'notyet' : e.hurt ? 'bloody' : n < 4 ? 'thin' : e.bag.food >= 5 && Math.random() < .5 ? 'dinner' : 'back'))}</p>${miss ? `<p>${miss.ran ? `Every sound carries. ${big(many(miss.ran))} came up the road, and they’re in there now.` : miss.left ? `${miss.left === 1 ? 'One room' : `${COUNT[miss.left] || miss.left} rooms`} still to clear in ${esc(miss.title)}. The clear ones stay clear.` : `${esc(miss.title)} is clear. Nobody’s barred the door.`}</p>` : ''}${n || e.find ? `<ul class="goods land">${Object.entries(e.bag).map(([k, v]) => good(k, '+' + v)).join('')}${e.find ? `<li><span class="got">${KIT[e.find]}</span></li>` : ''}</ul>` : ''}${up ? `<dl class="sum">${up}</dl>` : ''}${e.new ? `<p>${esc(sim.member(g, e.new).name)} is standing in the hall, not touching anything.</p>` : ''}${x ? `<p>${esc(x)}</p>` : ''}`, [['Shut the door', () => { go(); }]], `${esc(p.name)}, ${sim.clock(g.t)}`, p, who);
+    if (e.looked && !n && !e.lost && !e.hurt && !e.new && !e.find) { const q = e.looked; fly(ll([q.x, q.y]), 15.4, { top: 60, left: 0, right: 0, bottom: innerHeight * .4 }); return note(q.st ? `We’ve seen ${esc(q.st)}` : 'We’ve seen it', `<p class="line">${esc(say('looked'))}</p>`, [['Good', go]], `${esc(p.name)}, ${sim.clock(g.t)}`, p, who); } const miss = !e.lost && e.miss; note(e.lost ? 'They’re back. Not all of them' : miss ? miss.ran ? `They lost ${esc(miss.title)}` : 'Not ours yet' : e.new ? `And ${esc(sim.member(g, e.new).name)} makes ${sim.living(g).length < 13 ? COUNT[sim.living(g).length].toLowerCase() : 'a crowd'}` : n || e.find ? 'They’re back' : 'Back, with nothing', `<p class="line">${esc(say(e.lost ? 'lost' : miss ? miss.ran ? 'ran' : 'notyet' : e.hurt ? 'bloody' : n < 4 ? 'thin' : e.bag.food >= 5 && Math.random() < .5 ? 'dinner' : 'back'))}</p>${miss ? `<p>${miss.ran ? `Every sound carries. ${big(many(miss.ran))} came up the road, and they’re in there now.` : miss.left ? `${miss.left === 1 ? 'One room' : `${COUNT[miss.left] || miss.left} rooms`} still to clear in ${esc(miss.title)}. The clear ones stay clear.` : `${esc(miss.title)} is clear. Nobody’s barred the door.`}</p>` : ''}${n || e.find ? `<ul class="goods land">${Object.entries(e.bag).map(([k, v]) => good(k, '+' + v)).join('')}${e.find ? `<li><span class="got">${KIT[e.find]}</span></li>` : ''}</ul>` : ''}${up ? `<dl class="sum">${up}</dl>` : ''}${e.new ? `<p>${esc(sim.member(g, e.new).name)} is standing in the hall, not touching anything.</p>` : ''}${x ? `<p>${esc(x)}</p>` : ''}`, [['Shut the door', () => { go(); }]], `${esc(p.name)}, ${sim.clock(g.t)}`, p, who);
   }
   function closed(e) {
     if (!g.zone) return go(); open(null); M.pick(null); hint(); party = true; held = ''; const ways = g.zone.ways.map(w => [Math.hypot(w[0][0] - g.base.x, w[0][1] - g.base.y), w.map(ll)]).sort((a, b) => a[0] - b[0]).map(w => w[1]), still = matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = performance.now(), last = -1;
@@ -311,7 +314,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   // What's come of asking: who's on it, or why nobody is
   const told_ = id => { const j = g && J.find(g, id), q = j && J.going(g, j); return !q ? '' : q.stop ? `${j.name}: ${q.stop.text[0].toLowerCase()}${q.stop.text.slice(1)}` : q.say; };
   function tap([x, y]) {                                             // a barricade wherever you like
-    if (!rm) return false; if (Math.hypot(x - g.base.x, y - g.base.y) > 540) { hint('Nobody’s hauling timber that far.'); return true; }
+    if (!rm) { const id = g && !plan && map.getZoom() > 15.8 && stage.at(x, y); if (!id) return false; tab = 'people'; from = 'people'; looking = id; showHome(); go(); return true; } if (Math.hypot(x - g.base.x, y - g.base.y) > 540) { hint('Nobody’s hauling timber that far.'); return true; }
     if (g.walls.some(w => Math.hypot(w.at[0] - x, w.at[1] - y) < 16)) return true; const near_ = rm.r?.add.find(w => Math.hypot(w.at[0] - x, w.at[1] - y) < 22), s = snap(x, y), w = near_ || s && across(s.id, s.along); if (!w || Math.hypot(w.at[0] - x, w.at[1] - y) > 40) return true; H.put(g, w); if (!g.order?.includes('wall')) J.first(g, 'wall'); sound.play('hammer', { near: .4 }); rm.push = 0; keep(); replot(); return true;
   }
   function bar(id) {                                                 // one you've built, or mean to
@@ -356,8 +359,10 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
 
   /* A building, once there's a game on */
   const minutes = (len, mode = 'quiet') => sim.mins(len / ({ quiet: 55, fast: 85 })[mode]);
+  let murk = null; const dark_ = ([x, y]) => { if (!g || rm || g.ask) return; const b = { id: Math.round(x) * 65536 + Math.round(y), x, y, kind: 'home', title: 'Have a look round', what: '', street: '', area: 60, floors: 1, cover: 3, look: true }; M.pin(ll([x, y])); patch($('#card'), card(b)); open('#card'); distance(b); };
   function card(b) {
     const mine = g && H.held(g, b.id); if (mine) return `${banner(art(b), esc(b.title), 'Yours')}<div class="body"><dl class="marks"><div><dt>At night</dt><dd class="one ${safe(g, mine)[1] ? 'bad' : ''}">${safe(g, mine)[0]}</dd></div></dl>${uses(mine)}</div>${mine === g.base || H.enclosed(g, b.id) || mine.shut || mine.seal !== undefined ? '' : `<footer><button class="go" data-shut="${b.id}">Board it up<small>${H.boardable(g)} materials. We’ve got ${Math.floor(g.stock.materials)}</small></button></footer>`}`;
+    if (b.look || !g.places[b.id] && !sim.clear(g, b.x, b.y)) { murk = b; return `${banner('dusk', b.look ? 'Past what we know' : esc(b.title), b.look ? '' : 'Past what we know')}<div class="body"><p class="verdict">Nobody’s been out that far. Somebody would have to go and look.</p><dl class="marks"><div><dt>Distance</dt><dd class="one" id="far">…</dd></div></dl><p class="walk" id="walk" hidden></p></div><footer>${plan ? '' : '<button class="go" data-look>Send somebody to look</button>'}</footer>`; }
     const p = g.places[b.id], d = sim.siteDanger(g, b), known = p && GOODS.filter(k => p.left[k] >= 1), guess = expect(b, sim.rich(g)), sub = [b.name ? b.what : '', b.name ? b.street : ''].filter(Boolean).join(', '), adding = plan && plan.stops.length && !plan.stops.some(s => s.id === b.id);
     const what = p ? (known.length ? `<ul class="goods">${known.map(k => good(k, p.left[k])).join('')}</ul>` : '<p class="verdict">Stripped bare.</p>') : `<ul class="goods">${Object.entries(guess).filter(([, n]) => n >= .7).sort((a, c) => c[1] - a[1]).map(([k, n]) => good(k, amount(n))).join('') || '<li><span>Not much, by the look of it</span></li>'}</ul>`;
     return `${banner(art(b), esc(b.title), esc(sub || b.borough))}
@@ -372,7 +377,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   // Further than the streets they know, the walk's the dangerous part, so say so before anybody's picked
   const often = n => n < 1.5 ? 'at least once' : n < 2.5 ? 'a couple of times' : `about ${COUNT[Math.round(n)]?.toLowerCase() || Math.round(n)} times`;
   function trek(b, r) {
-    const el = $('#walk'); if (!el) return; const all = sim.home(g).filter(p => sim.fit(p)), t = all.length && sim.journey(g, [[...all].sort((x, y) => x.tired - y.tired)[0].id], [r, r]), go = document.querySelector('#card [data-do="run"]');
+    const el = $('#walk'); if (!el) return; const all = sim.home(g).filter(p => sim.fit(p)), t = all.length && sim.journey(g, [[...all].sort((x, y) => x.tired - y.tired)[0].id], [r, r]), go = document.querySelector('#card [data-do="run"], #card [data-look]');
     el.hidden = !t || !t.beat && t.n < .7; if (el.hidden) return; el.className = `walk${t.beat || t.n > 2.5 ? ' bad' : ''}`;
     el.textContent = t.beat ? `${(r.len / 1000).toFixed(0)} km each way, creeping past the dead. ${t.never ? 'They’d drop before they got home.' : 'Everybody’s too tired to walk that today.'}` : `A long walk through streets we don’t know. They’d run into trouble ${often(t.n)}.`;
     if (t.beat && go && !plan) { go.disabled = true; go.textContent = t.never ? 'Too far to walk' : 'Too far for today'; }
@@ -386,9 +391,9 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     const st = q => net.edges[snap(q.x, q.y)?.id]?.name || 'the road', met = lot.find(q => blocks(p, q)); if (met) { p.met = { n: met.n, st: st(met), id: met.id }; return p; }
     const usual = await route(a, b, mode, crowd), q = usual && lot.find(q => blocks(usual, q)); if (q && p.len > usual.len + 25) p.extra = { st: st(q), len: p.len - usual.len }; return p;
   }
-  async function addStop(b, claim) {
+  async function addStop(b, claim, look) {
     if (!plan) { const w = sim.home(g).filter(p => sim.fit(p) && !p.wound && p.hp >= 45).sort((a, c) => a.tired - c.tired); plan = { stops: [], who: w.slice(0, Math.min(2, Math.max(1, w.length - 1))).map(p => p.id), mode: 'quiet', want: 'need', armed: g.stock.ammo >= 2, claim: !!claim }; }
-    if (plan.stops.length < 4) plan.stops.push(site(b)); $('#picking').hidden = true; await replan();
+    if (plan.stops.length < 4) plan.stops.push(look ? { ...site(b), look: true } : site(b)); $('#picking').hidden = true; await replan();
   }
   async function replan() {
     const p = plan; p.legs = null; showPlan(); try {
@@ -414,7 +419,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   function showPlan(fresh) {
     const p = plan, ok = p.legs && !p.none, f = ok && p.who.length ? sim.forecast(g, { ...p, legs: [...p.legs, p.homes.at(-1)] }) : null, risk = f && rate(f.risk), late = f && (sim.dark(f.back) || sim.day(f.back) > sim.day(g.t));
     const top = $('#plan .body')?.scrollTop || 0;
-    patch($('#plan'), `${banner(art(p.stops.at(-1)), p.stops.length > 1 ? `${p.stops.length} stops` : esc(p.stops[0].title), p.claim ? 'Clear every room, bar the door, and it’s ours' : '', 'data-do="cancel" aria-label="Cancel"')}
+    patch($('#plan'), `${banner(p.stops.at(-1).look ? 'dusk' : art(p.stops.at(-1)), p.stops.length > 1 ? `${p.stops.length} stops` : esc(p.stops[0].title), p.claim ? 'Clear every room, bar the door, and it’s ours' : '', 'data-do="cancel" aria-label="Cancel"')}
       <div class="body">${p.stops.length > 1 ? `<ol class="stops">${p.stops.map((s, i) => `<li><span>${esc(s.title)}</span><button data-drop="${i}" class="x small" aria-label="Remove ${esc(s.title)}"></button></li>`).join('')}</ol>` : ''}
       <h3>Who’s going?</h3><div class="team">${[...sim.living(g)].sort((a, b) => (sim.out(g, a) || !sim.fit(a)) - (sim.out(g, b) || !sim.fit(b))).map(q => { const away = sim.out(g, q), c = condition(q); return `<button class="mate" aria-pressed="${p.who.includes(q.id)}" data-who="${q.id}"${away || !sim.fit(q) ? ' disabled' : ''}>${face(q)}<b>${esc(q.name)}</b><small>${away ? 'Out' : { scavenge: 'Finds things', fight: 'Fights', build: 'Opens locks', heal: 'Patches up' }[q.skill]}</small>${!away && c !== 'Fine' ? `<em>${c}</em>` : ''}</button>`; }).join('')}</div><p class="pals">${esc(pals(p.who))}</p></div>
       <footer><dl class="sum"><div><dt>Back about</dt><dd class="${late ? 'bad' : ''}">${f ? sim.clock(Math.round(f.back / 10) * 10) + (sim.day(f.back) > sim.day(g.t) ? ' tomorrow' : '') : '–'}</dd></div><div><dt>Danger</dt><dd>${f ? boxes(risk, 5, DANGER[risk - 1]) : '–'}</dd></div><div><dt>Can carry</dt><dd>${f ? f.cap : '–'}</dd></div></dl>${ok ? inway(p) : ''}${f ? walk_(p, f) : ''}
@@ -447,7 +452,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
       ${r.lure || r.home && r.phase !== 'walk' ? '' : `<footer><div class="${r.home || r.phase !== 'walk' || r.camp ? '' : 'pair'}">${r.phase === 'walk' && !r.camp ? `<button class="go plain" data-wait="${r.id}"${r.wait > 0 ? ' disabled' : ''}>${r.wait > 0 ? 'Waiting' : 'Wait half an hour'}</button>` : ''}${r.home ? '' : `<button class="go plain" data-recall="${r.id}">Call them home</button>`}</div></footer>`}`); M.pick(null); open('#card'); fly(ll(sim.near(r)), Math.max(map.getZoom(), 15.5), { top: 60, left: 0, right: 0, bottom: $('#card').offsetHeight });
   }
   $('#card').addEventListener('click', e => {
-    const w = e.target.dataset.wait, j = e.target.closest('[data-make]'), s = e.target.closest('[data-shut]'); if (w) { const r = g.runs.find(q => q.id === +w); if (r) r.wait += 30; keep(); close(); }
+    if (e.target.closest('[data-look]') && murk) return addStop(murk, false, true); const w = e.target.dataset.wait, j = e.target.closest('[data-make]'), s = e.target.closest('[data-shut]'); if (w) { const r = g.runs.find(q => q.id === +w); if (r) r.wait += 30; keep(); close(); }
     if (j) return makeOf(+j.dataset.make); if (s) { H.boardUp(g, H.held(g, +s.dataset.shut)); sound.play('hammer', { near: .5 }); keep(); close(); hint(told_('shut' + s.dataset.shut)); return; } const x = e.target.closest('[data-fix]'); if (x) return mend(x.dataset.fix, x.dataset.id);
     const id = e.target.dataset.recall; if (id) { const r = g.runs.find(q => q.id === +id); if (r) sim.back(g, r); keep(); close(); draw(true); go(); } });
 
@@ -509,5 +514,5 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   document.addEventListener('visibilitychange', () => { if (document.hidden && g) { speed = 0; looping = false; turn++; keep(); dock(); } });
   addEventListener('pagehide', () => g && keep());
   if (g) { g.hands = true; told = g.log.length; dock(); map.once('load', () => { M.base(g.base.id); draw(true); if (sim.over(g)) ended(); else if (g.ask) trouble(); else if (g.raid) { const r = g.runs.find(q => q.id === g.raid.run); r ? inside.open(g, r) : g.raid = null; } else if (g.event) happened(); }); land(); }
-  return { inside, get on() { return !!g; }, get g() { return g; }, isBase: id => g?.base.id === id, begin, card, distance, addStop, take: b => { plan = null; addStop(b, true); }, tap, bar: id => !!g && bar(id), openRing, get ring() { return rm; }, get ground() { return ground; }, H, goHome, wash, load, resume: go, draw, get plan() { return plan; }, dock, showPlan: () => { $('#picking').hidden = true; showPlan(true); }, setSpeed: s => { speed = s; go(); } };
+  return { inside, stage, dark: dark_, get on() { return !!g; }, get g() { return g; }, isBase: id => g?.base.id === id, begin, card, distance, addStop, take: b => { plan = null; addStop(b, true); }, tap, bar: id => !!g && bar(id), openRing, get ring() { return rm; }, get ground() { return ground; }, H, goHome, wash, load, resume: go, draw, get plan() { return plan; }, dock, showPlan: () => { $('#picking').hidden = true; showPlan(true); }, setSpeed: s => { speed = s; go(); } };
 }

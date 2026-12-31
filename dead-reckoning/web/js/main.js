@@ -20,7 +20,7 @@ const START = { at: [-0.0885, 51.5045], zoom: 14.6 };
 const M = makeMap($('#map'), state.view || START, {
   tap: at => game.tap(toM(at.lng, at.lat)), bar: id => game.bar(id),
   building: (id, p) => showBuilding(id, p),
-  ground: () => close(),
+  ground: () => close(), dark: at => game.dark(toM(at.lng, at.lat)),
   far: at => fly([at.lng, at.lat], 15.6),
   flag: () => game.on ? game.goHome() : state.base && visit(state.base.id),
   error: e => console.warn(e)
@@ -152,5 +152,5 @@ pinch((under, m) => {
 });
 $('#intro').hidden = state.met || !!state.base || game.on; showing();
 map.once('load', () => { if (!game.on && state.base) { M.base(state.base.id); visit(state.base.id); } hint(); });
-window.DR = { M, state, game, go: visit }; $('#fail').hidden = true;
+window.DR = { M, state, game, go: visit, toLL, toM }; $('#fail').hidden = true;
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

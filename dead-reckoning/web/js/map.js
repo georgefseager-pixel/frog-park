@@ -69,7 +69,7 @@ function style() {
       ...roads('detail', high),
       { id: 'buildings', type: 'fill', source: 'detail', 'source-layer': 'bld', ...high, paint: { 'fill-color': '#a69b88', 'fill-outline-color': '#6f6757' } },
       { id: 'mine', type: 'fill', source: 'detail', 'source-layer': 'bld', ...high, filter: none, paint: { 'fill-color': AMBER } },
-      { id: 'zone', type: 'line', source: 'zone', minzoom: 12, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': AMBER, 'line-opacity': .30, 'line-width': metres(6, 1.6) } },
+      { id: 'zone', type: 'line', source: 'zone', minzoom: 12, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#94784a', 'line-width': metres(5, 1.6) } },
       { id: 'runs-under', type: 'line', source: 'runs', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': INK, 'line-width': 6, 'line-opacity': .45 } },
       { id: 'runs', type: 'line', source: 'runs', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff3d6', 'line-width': 2.6, 'line-dasharray': [.1, 2.1] } },
       { id: 'bars-plan-under', type: 'line', source: 'bars', filter: ['!=', ['get', 'up'], 1], minzoom: 13, layout: { 'line-cap': 'round' }, paint: { 'line-color': INK, 'line-opacity': .4, 'line-width': zoomed(13, 3.6, 15, 6, 17, 9, 19, 14) } },
@@ -185,6 +185,9 @@ export function makeMap(el, view, on) {
     badges(list, tap) {                               // how far along each barricade is
       const all = it._b ||= new Map(), here = new Set(); for (const b of list) { here.add(b.id); let m = all.get(b.id); if (m && !!m.post !== !!b.post) { m.m.remove(); all.delete(b.id); m = null; } if (!m) { const el = document.createElement('button'); el.addEventListener('click', e => { e.stopPropagation(); m.tap(b.id); }); m = { el, m: new gl.Marker({ element: el, anchor: b.post ? 'bottom' : 'center' }), post: b.post, k: '' }; all.set(b.id, m); m.m.setLngLat(b.at).addTo(map); } m.tap = tap; if (m.k !== b.html + b.cls) { m.k = b.html + b.cls; m.el.className = 'bdg ' + b.cls; m.el.innerHTML = b.html; m.el.setAttribute('aria-label', b.name); } }
       for (const [id, m] of all) if (!here.has(id)) { m.m.remove(); all.delete(id); }
+    },
+    say(at, text, ms = 4600) {                        // something overheard
+      const el = document.createElement('div'), m = new gl.Marker({ element: el, anchor: 'bottom-left', offset: [4, -20] }).setLngLat(at).addTo(map); el.className = 'chatter'; el.textContent = text; setTimeout(() => m.remove(), ms);
     },
     ripple(at, size) { const el = document.createElement('div'), m = new gl.Marker({ element: el }).setLngLat(at).addTo(map); el.className = 'ripple'; el.innerHTML = '<i></i><i></i>'; el.style.setProperty('--w', Math.round(size) + 'px'); setTimeout(() => m.remove(), 2200); },
     danger(p) {                                       // the red wash
