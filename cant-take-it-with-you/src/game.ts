@@ -28,7 +28,7 @@ import { Hands } from './world/hands';
 import type { Hit } from './world/solids';
 import { pick } from './world/pick';
 import type { Aim } from './world/spot';
-import { WorldView, matrixFor } from './world/view';
+import { standIn, WorldView } from './world/view';
 import { lyingRest, type World } from './world/world';
 
 const find = <T extends HTMLElement>(id: string) => document.querySelector<T>(id)!;
@@ -279,13 +279,8 @@ export class Game {
     let chest = this.#chests.get(key);
     if (!chest) this.#chests.set(key, (chest = buildChest(drawers!, look)));
     this.#live = { id, chest, ajar: chest.drawers.map(() => 0), searched: new Set() };
-    // Exactly where the one-piece version was.
-    const { location } = item;
-    if (location.place !== 'world') return;
-    const place = matrixFor(this.world.posedFor(item, location.rest), new Vector3(...location.at), new Quaternion(...location.turn), new Matrix4());
-    place.decompose(chest.group.position, chest.group.quaternion, chest.group.scale);
     this.front.add(chest.group);
-    chest.group.updateMatrixWorld(true);
+    standIn(chest.group, this.world, id);
     const blocker = this.#cramped(chest);
     if (blocker) {
       this.#blockedBy(blocker);

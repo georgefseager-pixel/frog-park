@@ -11,6 +11,7 @@ import {
   Matrix4,
   Mesh,
   MeshStandardMaterial,
+  type Object3D,
   type PerspectiveCamera,
   Quaternion,
   Sphere,
@@ -295,6 +296,17 @@ export class WorldView {
     }
     mesh.material = lit;
   }
+}
+
+/** Puts a moving copy of something out in the open, such as a chest with real drawers, exactly where the thing itself is. */
+export function standIn(copy: Object3D, world: World, id: string): void {
+  const item = world.store.get(id);
+  const { location, type, variation } = item;
+  if (location.place !== 'world') throw new Error(`${id} isn't out in the open`);
+  const matrix = matrixFor(world.posedFor(item, location.rest), new Vector3(...location.at), new Quaternion(...location.turn), new Matrix4());
+  // The one everybody sees was centred when it was made, and the copy wasn't.
+  matrix.multiply(solidOf(type, variation).fit).decompose(copy.position, copy.quaternion, copy.scale);
+  copy.updateMatrixWorld(true);
 }
 
 /** Where to draw a model so that its resting shape sits at a place, turned. */

@@ -1,13 +1,15 @@
 import './canvas';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { Quaternion, Vector3 } from 'three';
+import { Box3, Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { TYPE_KEYS, typeOf, type TypeKey } from '../src/items/catalogue';
 import { ItemStore } from '../src/items/store';
 import { CHIMNEY, COUNTER, HEIGHT, ROOMS } from '../src/house/plan';
 import { outOf, walkTo } from '../src/player/walk';
 import { makeRng } from '../src/rng';
+import { buildChest } from '../src/scene/chest';
 import type { Aim, Spot } from '../src/world/spot';
+import { standIn } from '../src/world/view';
 import { FOLDED, restCount, SPREAD, World } from '../src/world/world';
 
 beforeAll(async () => {
@@ -187,6 +189,21 @@ describe('walls', () => {
         world.settleNow();
         expect(world.boxOf(id).low.y, type).toBeLessThan(0.03);
       }
+    }
+  });
+
+  it('opens a chest exactly where it stands', () => {
+    for (const [type, face] of [['chest', 0], ['chest', 1.1], ['cabinet', -2.3]] as const) {
+      const world = empty();
+      const { id } = hold(world, type);
+      world.toss(id, new Vector3(0.3, 0, 0.4), new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), face), 0, new Vector3());
+      world.settleNow();
+      const copy = buildChest(typeOf(type).drawers!).group;
+      standIn(copy, world, id);
+      const { min: low, max: high } = new Box3().setFromObject(copy, true);
+      const box = world.boxOf(id);
+      // Knobs and mouldings aren't solid, so it's a little bigger than what you bump into, but in the same place.
+      expect(low.clone().add(high).multiplyScalar(0.5).distanceTo(box.low.clone().add(box.high).multiplyScalar(0.5)), type).toBeLessThan(0.03);
     }
   });
 
