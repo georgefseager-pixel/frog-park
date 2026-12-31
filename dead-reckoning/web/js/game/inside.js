@@ -14,7 +14,7 @@ import { patch } from '../patch.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms)), still = matchMedia('(prefers-reduced-motion: reduce)'), num = v => Math.round(v * 10) / 10, d = p => `M${p.map(q => q.map(num).join(' ')).join('L')}z`;
 const within = (p, x, y) => { let o = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [a, b] = p[i], [c, e] = p[j]; if (b > y !== e > y && x < (c - a) * (y - b) / (e - b) + a) o = !o; } return o; };
-const what = t => t.k || t.find || (t.box ? 'box' : t.dog ? 'dog' : 'scrap'), chance = p => p < .02 ? 'Tiny' : p < .4 ? `1 in ${Math.round(1 / p)}` : p < .6 ? 'Evens' : 'Likely', risky = p => p > 0 ? `<i class="risk${p >= .25 ? ' high' : ''}" aria-label="Chance someone’s hurt: ${chance(p)}"><b>${chance(p)}</b>hurt</i>` : '';
+const what = t => t.k || t.find || (t.box ? 'box' : t.dog ? 'dog' : 'scrap'), chance = p => p < .02 ? 'Tiny' : p < .4 ? `1 in ${Math.round(1 / p)}` : p < .6 ? 'Evens' : 'Likely', risky = p => p > 0 ? `<i class="risk${p >= 1 / 4.5 ? ' high' : ''}" aria-label="Chance someone’s hurt: ${chance(p)}"><b>${chance(p)}</b>hurt</i>` : '';
 const disc = (src, k) => `<image href="${src}" x="${-k}" y="${-k}" width="${k * 2}" height="${k * 2}" clip-path="url(#disc)" preserveAspectRatio="xMidYMid slice"/>`;
 
 export function makeInside({ $, esc, keep, done, errand }) {

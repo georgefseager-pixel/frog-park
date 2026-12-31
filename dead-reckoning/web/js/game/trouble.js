@@ -10,7 +10,11 @@ import { rescue } from './lives.js';
 // Somebody's hurt. Say whether it worked as well
 const yet = (t, then) => !t || / didn’t make it| never came round the corner/.test(t) ? t : `${t} ${then}`;
 // Starts anywhere in the list and works through it, so nobody hears the same line twice running
-const S = (g, a) => { const h = g.heard ||= {}, k = a.length + String(a[0]).slice(-11), i = h[k] === undefined ? Math.floor(R(g) * a.length) : (h[k] + 1) % a.length; delete h[k]; h[k] = i; const old = Object.keys(h); if (old.length > 60) delete h[old[0]]; return a[i]; };
+const S = (g, a) => {
+  const h = g.heard ||= {}, k = a.length + String(a[0]).slice(-11), said = g.lately ||= [];
+  let i = h[k] === undefined ? Math.floor(R(g) * a.length) : (h[k] + 1) % a.length; for (let n = 1; n < a.length && said.includes(a[i]); n++) i = (i + 1) % a.length;      // never the same line twice running
+  delete h[k]; h[k] = i; const old = Object.keys(h); if (old.length > 60) delete h[old[0]]; said.push(a[i]); if (said.length > 8) said.shift(); return a[i];
+};
 // Text is chosen once, when the trouble starts, and kept with it
 export const START = {
   block: (g, r, c) => ({ way: 12 + Math.floor(R(g) * 16), text: S(g, [`A bus is right across ${c.st}, wing mirror against one wall. There’s a gap at the back end, a foot wide and dark.`, `There’s been a pile-up on ${c.st}. A bus, and everything that was behind it. Something’s moving about in the middle.`, `Somebody shut ${c.st} with a bus, and somebody else lost the argument. It’s not empty.`, `A bus and six cars, right across ${c.st}. There’s a way through. There’s a hand in it.`]) }),
