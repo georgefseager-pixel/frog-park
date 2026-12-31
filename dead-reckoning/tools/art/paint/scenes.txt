@@ -29,7 +29,7 @@ hotel | place | the lobby of a faded grand hotel, a dark reception desk with a r
 atbeds | wide | a living room turned into a dormitory at night, mattresses and sleeping bags on the floor, blankets hung over the windows, one lantern, empty of people
 atdoor | wide | a narrow hallway in a terraced house, the front door nailed over with planks and a chest of drawers pushed against it, a hammer on the stairs, lantern light
 atkitchen | wide | a small London kitchen at night, a dented pan of water steaming on a camping stove, tins lined up, candlelight, empty of people
-atwall | wide | a street barricade under construction between two brick terraces, parked cars, scaffold poles, doors and planks, a ladder and tools, overcast day, empty of people
+atwall | wide | a half-finished barricade across a narrow terraced street, wooden doors, pallets and planks nailed to scaffold poles on the left, still open on the right, a ladder leaning on it, a hammer and a box of nails on the road, overcast day
 atwatch | wide | the view from a dark upstairs bedroom over a moonlit London street, a chair, a thermos and binoculars on the windowsill, empty of people
 spare | wide | a bare box room with a single mattress, a small high window and a bolt on the outside of the open door, cold light
 bunks | wide | a room of home-made wooden bunk beds with patchwork blankets, a string of paper stars, lantern light, empty of people
@@ -40,7 +40,7 @@ pantry | wide | a tall kitchen larder with only a few tins and a bag of rice lef
 post | wide | a lookout on a flat London rooftop, a deckchair, sandbags and a telescope, chimneys and the misty skyline at dawn, empty of people
 armoury | wide | a back room with cricket bats, axes and a crowbar hung in rows on a pegboard, a lantern on the table
 ours | wide | a terraced house at dusk with warm light in every window and fresh planks over the door, a front-door key hanging from a nail in the foreground
-closed | wide | a finished street barricade of stacked cars, scaffolding and doors closing a London street completely, late golden light on it
+closed | wide | a high makeshift barricade seen straight on, blocking a narrow terraced street completely from house to house, wooden doors, planks, pallets, a wardrobe and an upturned car piled three metres high and lashed to scaffold poles, late golden light on it
 # --- out in the streets
 crowd | wide | a crowd of the shambling dead filling a London street seen from behind, torn office clothes, a red bus stopped among them, grey haze
 chased | wide | the dead shambling towards the camera down a narrow London street at dusk, backlit so they are dark silhouettes, one close and out of focus
