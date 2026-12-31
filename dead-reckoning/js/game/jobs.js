@@ -1,7 +1,7 @@
 // What needs doing, who's doing it, and if nobody is, why not. The player says what gets done. People sort out who between them,
 // rest when they're worn out and go back to it, unless they've been asked for by name. No screen in here.
 import { asleep, clock, dark, days, home, hour, living, MAXBOARDS, member, note, out, sentence, spend } from './sim.js';
-import { all, called, house, spread, unchecked, held, JOB, BOARD, fixes, line, next, pace, price1, quick, street, thrift, unfinished } from './hold.js';
+import { all, called, house, spread, unchecked, held, JOB, BOARD, fixes, line, next, on, pace, price1, quick, street, thrift, unfinished } from './hold.js';
 import { outside } from './dead.js';
 
 export const DAWN = 6.5, DOWN = 20, DUSK = 19, SOUND = 10;          // when the tools come out and go away, when somebody goes up to the window, and how many boards make a decent front door
@@ -92,8 +92,7 @@ export function wakes(g, p) { if (p.lie > g.t) return p.lie; if (!p.worn && !asl
 export const soon = (g, t) => Math.floor(t / 1440) > Math.floor(g.t / 1440) && hour(t) <= 7 ? 'in the morning' : hour(t) === DAWN ? 'at half past six' : `about ${round(t)}`;
 
 /* How it's going, in words */
-export const on = w => w.st ? `on ${w.st}` : 'in the alley';
-const are = w => `${sentence(w.map(p => p.name))} ${w.length > 1 ? 'are' : 'is'}`, a = t => `${/^[aeiou]/i.test(t) ? 'an' : 'a'} ${t}`, into = j => j === 'water' ? 'somewhere to catch rain' : a(JOB[j][0].toLowerCase());
+export const are = w => `${sentence(w.map(p => p.name))} ${w.length > 1 ? 'are' : 'is'}`, a = t => `${/^[aeiou]/i.test(t) ? 'an' : 'a'} ${t}`, into = j => j === 'water' ? 'somewhere to catch rain' : a(JOB[j][0].toLowerCase());
 export function done(g, hrs) { if (!(hrs < 1e6)) return ''; if (hrs < .3) return 'Nearly done'; if (g.late > g.t && g.t + hrs * 60 < g.late) return `Done about ${round(g.t + hrs * 60)}`; const h = hour(g.t) + hrs; return h <= DOWN + .2 ? `Done about ${round(g.t + hrs * 60)}` : h - DOWN <= DOWN - DAWN ? 'Done tomorrow' : `Done in ${Math.ceil((h - DOWN) / (DOWN - DAWN))} days`; }
 export function going(g, j) {
   const w = hands(g, j.id), s = stopped(g, j), left = g.stock.materials, lack = !s && j.got < j.cost - .5 ? (n => `It needs ${n} more material${n > 1 ? 's' : ''} to finish.`)(Math.ceil(j.cost - j.got)) : '', run = f => w.reduce((n, p) => n + f(p), 0);

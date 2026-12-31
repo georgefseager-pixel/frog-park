@@ -27,6 +27,14 @@ export function makeStage(M) {
     d = { n: net.edges.length, x: s.x + (b.x - s.x) / l * k, y: s.y + (b.y - s.y) / l * k, ux: s.ux, uy: s.uy, in: Math.atan2(b.y - s.y, b.x - s.x), sx: s.x, sy: s.y }; doors.set(b.id, d); return d;
   }
 
+  // How much of a barricade there's room to stand at, between the walls either side: from 0 to 1 along it, and how many metres that is
+  const gaps = new Map();
+  function gap(w) {
+    let q = gaps.get(w.id); if (q && q.n === net.edges.length && last - q.t < 4000) return q; const dx = w.b[0] - w.a[0], dy = w.b[1] - w.a[1], l = Math.hypot(dx, dy) || 1, wall = t => city.over(...pos(w.a[0] + dx * t, w.a[1] + dy * t));
+    let lo = .5, hi = .5; const d = .4 / l; if (wall(.5)) { lo = 0; hi = 1; } else { while (lo > d && !wall(lo - d)) lo -= d; while (hi < 1 - d && !wall(hi + d)) hi += d; }
+    q = { n: net.edges.length, t: last, lo, hi, l: Math.max(1.5, (hi - lo) * l) }; gaps.set(w.id, q); return q;
+  }
+
   /* The dead. Each one follows the crowd at its own pace, so they shamble and bunch and never march */
   function pack(q, at, dt, out) {
     let k = packs.get(q.id); const want = Math.min(q.n, map_() < 15.6 ? 9 : 24); if (!k) packs.set(q.id, k = { list: [], st: null }); k.on = true;
@@ -35,7 +43,7 @@ export function makeStage(M) {
     const w = g.ask?.c?.gid === q.id && H.wall(g, g.ask.c.wid) || g.deed?.gid === q.id && H.wall(g, g.deed.wid) || q.mode === 'hunt' && q.rest > 0 && g.walls.find(w => w.made >= 1 && Math.hypot(w.at[0] - q.x, w.at[1] - q.y) < 16), at_ = !w && (g.ask?.c?.gid === q.id && g.ask.kind === 'siege' || g.deed?.gid === q.id && g.deed.ask.kind === 'siege') && door(g.base), s = Math.min(1.6, big() * .42), { ux, uy, half } = k.st, face = w ? Math.atan2(w.at[1] - q.y, w.at[0] - q.x) : 0;
     k.list.forEach((m, i) => {
       let x = at[0] + ux * m.a * s - uy * m.b * half, y = at[1] + uy * m.a * s + ux * m.b * half, look = null;
-      if (w) { const dx = w.b[0] - w.a[0], dy = w.b[1] - w.a[1], l = Math.hypot(dx, dy) || 1, sd = Math.sign((q.x - w.at[0]) * -dy + (q.y - w.at[1]) * dx) || 1, t = (m.b + 1) / 2, o = 1.2 + (i % 4) * 1.5 * s + m.luck; x = w.a[0] + dx * t - dy / l * sd * o; y = w.a[1] + dy * t + dx / l * sd * o; look = Math.atan2(-dx * sd, dy * sd); }
+      if (w) { const dx = w.b[0] - w.a[0], dy = w.b[1] - w.a[1], l = Math.hypot(dx, dy) || 1, sd = Math.sign((q.x - w.at[0]) * -dy + (q.y - w.at[1]) * dx) || 1, room = gap(w), row = Math.max(2, Math.floor(room.l / (.8 * s))), t = room.lo + (room.hi - room.lo) * (i % row + .5 + m.b * .35) / row, o = 1.2 + Math.floor(i / row) * 1.15 * s + m.luck * .8; x = w.a[0] + dx * t - dy / l * sd * o; y = w.a[1] + dy * t + dx / l * sd * o; look = Math.atan2(-dx * sd, dy * sd); }
       else if (at_) { const t = m.b * 1.5, o = 1 + (i % 4) * 1.4 * s; x = at_.x - Math.cos(at_.in + t * .5) * o + at_.ux * t * 3; y = at_.y - Math.sin(at_.in + t * .5) * o + at_.uy * t * 3; look = at_.in; }
       if (m.x === null || Math.hypot(x - m.x, y - m.y) > 70) { m.x = x; m.y = y; } const dx = x - m.x, dy = y - m.y, d = Math.hypot(dx, dy), v = Math.min(d, (w || at_ ? 5 : 2.6) * m.slow * Math.max(1, d / 9) * dt), walks = d > .5 && v > 0; if (walks) { m.x += dx / d * v; m.y += dy / d * v; m.yaw = turn(m.yaw, Math.atan2(dy, dx), Math.min(1, dt * 3)); } else if (look !== null) m.yaw = turn(m.yaw, look, Math.min(1, dt * 3)); else if (q.mode === 'hunt') m.yaw = turn(m.yaw, Math.atan2(g.base.y - m.y, g.base.x - m.x), dt); else m.yaw += Math.sin(m.luck * 40 + last / 4000) * .12 * dt;
       out.push({ x: m.x, y: m.y, z: 0, yaw: m.yaw, gait: walks ? 1 : 0, dead: 1, luck: m.luck, size: m.size, top: m.top, legs: m.legs, skin: m.skin, hair: m.hair });
@@ -54,7 +62,7 @@ export function makeStage(M) {
   function about(p, i, dt, out) {                                     // wherever they've a mind to be
     let m = men.get(p.id); const b = door(g.base); if (!b) return; const night = sim.dark(g.t), h = sim.hour(g.t), safe = quiet(), up = !sim.asleep(g, p) && !p.shut && !p.sick && p.hp >= 35 && !(p.lie > g.t);
     const w = !g.ask && !g.deed && H.posted(g, p), guard = g.ask?.kind === 'siege' && g.ask.c.who.includes(p.id) || g.deed?.who?.includes(p.id) && g.deed.at !== 'out', wid = g.ask?.c?.wid || g.deed?.wid, keep = guard && wid && H.wall(g, wid);
-    if (keep || w) { const W = keep || w, dx = W.b[0] - W.a[0], dy = W.b[1] - W.a[1], l = Math.hypot(dx, dy) || 1, sd = Math.sign((g.base.x - W.at[0]) * -dy + (g.base.y - W.at[1]) * dx) || 1, n = i.n || 1, t = (i.k + .5) / n; return stand(p, m, W.a[0] + dx * t - dy / l * sd * 2.2, W.a[1] + dy * t + dx / l * sd * 2.2, Math.atan2(-dx * sd, dy * sd), 2, dt, out); }
+    if (keep || w) { const W = keep || w, dx = W.b[0] - W.a[0], dy = W.b[1] - W.a[1], l = Math.hypot(dx, dy) || 1, sd = Math.sign((g.base.x - W.at[0]) * -dy + (g.base.y - W.at[1]) * dx) || 1, n = i.n || 1, room = gap(W), t = room.lo + (room.hi - room.lo) * (i.k + .5) / n; return stand(p, m, W.a[0] + dx * t - dy / l * sd * 2.2, W.a[1] + dy * t + dx / l * sd * 2.2, Math.atan2(-dx * sd, dy * sd), 2, dt, out); }
     if (up && p.task === 'watch' && !guard) { const z = city.top(g.base.id), on = city.over(...pos(g.base.x, g.base.y)) === g.base.id; if (on) { men.delete(p.id); return out.push(put(p, g.base.x + Math.cos(p.id) * 1.5, g.base.y + Math.sin(p.id) * 1.5, last / 9000 + p.id, 0, z)); } }
     if (up && p.task === 'sweep' && !g.ask && !g.deed) { const h = H.house(g), d = h && door(h); if (d) return stand(p, m, d.x + d.ux * i.k * 1.6, d.y + d.uy * i.k * 1.6, d.in, 0, dt, out); }
     if (up && p.task === 'board' && safe) return stand(p, m, b.x + b.ux * i.k * 2, b.y + b.uy * i.k * 2, b.in, 2, dt, out);
@@ -78,7 +86,7 @@ export function makeStage(M) {
 
   /* Barricades, made of whatever was lying about. As much of one is standing as they've built */
   function wall(w, o) {
-    const r = rand(w.id * 104729), dx = w.b[0] - w.a[0], dy = w.b[1] - w.a[1], L = Math.hypot(dx, dy) || 1, yaw = Math.atan2(dy, dx), hp = w.made < 1 ? 1 : w.hp / H.TOUGH[w.lvl], made = w.made >= 1 ? 1 : w.made, at = (t, back, z, dy_, hw, hd, hh, c) => o.push([w.a[0] + dx * t - Math.sin(yaw) * back, w.a[1] + dy * t + Math.cos(yaw) * back, z, yaw + dy_, hw, hd, hh, ...c]);
+    const r = rand(w.id * 104729), { lo, hi } = gap(w), ax = w.a[0] + (w.b[0] - w.a[0]) * lo, ay = w.a[1] + (w.b[1] - w.a[1]) * lo, dx = (w.b[0] - w.a[0]) * (hi - lo), dy = (w.b[1] - w.a[1]) * (hi - lo), L = Math.hypot(dx, dy) || 1, yaw = Math.atan2(dy, dx), hp = w.made < 1 ? 1 : w.hp / H.TOUGH[w.lvl], made = w.made >= 1 ? 1 : w.made, at = (t, back, z, dy_, hw, hd, hh, c) => o.push([ax + dx * t - Math.sin(yaw) * back, ay + dy * t + Math.cos(yaw) * back, z, yaw + dy_, hw, hd, hh, ...c]);
     const n = Math.max(3, Math.round(L / 1.7)), WOOD = [[150, 118, 82], [128, 98, 66], [168, 136, 98], [112, 92, 70]], TIN = [[118, 124, 124], [96, 104, 108], [132, 110, 88]], BIN = [[52, 74, 56], [60, 64, 70], [92, 66, 48]], DOOR = [[122, 48, 40], [52, 78, 92], [188, 180, 164], [70, 88, 62]], CAR = [[126, 36, 32], [48, 66, 90], [168, 168, 162], [58, 60, 62], [150, 128, 70]];
     for (let i = 0; i < n; i++) { const t = (i + .5) / n, up = t <= made, a = r(), b = r(), c = r(), gone = c > hp + .12; if (!up) continue; const tilt = (a - .5) * .35;
       if (w.lvl === 1) { a < .45 ? at(t, (b - .5) * .7, 0, tilt, .42, .42, .62, of(BIN, b)) : at(t, (b - .5) * .4, 0, tilt, .82, .09, gone ? .45 : .98, of(DOOR, b)); if (!gone && c > .3) at(t, .5 - b, .55 + a * .35, tilt * .3, .95, .06, .11, of(WOOD, c)); if (c > .72) at(t, -.8, 0, b, .5, .4, .32, of(WOOD, a)); }
@@ -94,7 +102,7 @@ export function makeStage(M) {
   }
   const lit = () => (city.light?.night || 0) >= .02 && !g.still;
   function fixed() {                                                  // only when something's been built or knocked down
-    const key = [g.base.id, lit(), net.edges.length, Math.round(k_() * 4), g.walls.map(w => [w.id, w.lvl, Math.round(w.made * 24), Math.round(w.hp / 8)]), H.next(g)?.id, g.zone?.len, H.all(g).map(b => b.job), Math.min(9, Math.floor((g.stock.food + g.stock.water + g.stock.materials) / 14))].join(); if (key === built) return; built = key; const o = []; for (const w of g.walls) wall(w, o); camp(o); city.bits(o);
+    const key = [g.base.id, lit(), net.edges.length, Math.round(k_() * 4), g.walls.map(w => [w.id, w.lvl, Math.round(w.made * 24), Math.round(w.hp / 8), Math.round(gap(w).l)]), H.next(g)?.id, g.zone?.len, H.all(g).map(b => b.job), Math.min(9, Math.floor((g.stock.food + g.stock.water + g.stock.materials) / 14))].join(); if (key === built) return; built = key; const o = []; for (const w of g.walls) wall(w, o); camp(o); city.bits(o);
   }
   function lights() {
     const o = [], night = city.light?.night || 0; if (night < .02) { if (base) city.lamps([]); base = 0; return; } base = 1; const f = () => .88 + Math.sin(last / 90) * .06 + Math.sin(last / 37) * .06; if (fire && !g.still && quiet()) o.push([fire.x, fire.y, 2.2, 26, [2.6 * f(), 1.25 * f(), .4 * f()]]);
