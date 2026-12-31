@@ -78,7 +78,6 @@ export function bitten(g, p) { p.bite = { t: g.t, takes: R(g) < .75, due: Math.r
 export const teeth = how => !/fall|gunfight|car$|blocked|stranger|breaking in|climbing in|dark$|long way|shooting|rest$/.test(how);
 const apart = (g, p, why, until) => { p.shut = { why, until }; p.task = 'apart'; }, letOut = p => { delete p.shut; if (p.task === 'apart') p.task = 'rest'; };
 export const release = p => letOut(p), shutAway = (g, p) => apart(g, p, p.bite?.known ? 'bite' : p.sick ? 'sick' : 'you', p.sick || undefined);
-export const shutFor = (g, p) => ({ bite: 'Locked, till it’s over', sick: 'Door shut, till it’s passed', new: 'Door shut, till tomorrow' }[p.shut?.why] || 'Door shut');
 export function leave(g, p, why) { letOut(p); p.left = { t: Math.floor(g.t), why }; g.people = g.people.filter(q => q !== p); (g.left ||= []).push(p); for (const q of living(g)) if (tie(g, p, q) >= 40) q.mood = clamp(q.mood - 14); }
 
 /* Every ten minutes: things that won't wait for a good time */

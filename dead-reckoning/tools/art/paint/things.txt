@@ -3,10 +3,10 @@ food | three dented tins of food with plain worn paper labels, stacked
 water | a large clear plastic bottle of water, half full
 medicine | a small green first aid box with a white cross, and a strip of pills beside it
 materials | a short stack of rough timber planks with a coil of rope and a handful of nails
-fuel | a battered red metal jerry can
+fuel | a red plastic petrol can with a black screw cap, a moulded handle and a pouring spout, scuffed
 ammo | a small open cardboard box of brass shotgun shells and bullets
 pack | a large worn green canvas hiking rucksack
-crowbar | a heavy steel crowbar with chipped paint
+crowbar | a long steel crowbar with a big curved hooked claw at one end and a flat chisel tip at the other, chipped red paint
 vest | a black stab-proof vest with worn straps
 radio | an old wind-up emergency radio with a metal aerial
 box | a locked grey steel cash box with a padlock

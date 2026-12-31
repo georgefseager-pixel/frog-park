@@ -13,7 +13,7 @@ import { crowd, picture, ready } from '../crowd.js';
 import { thing } from '../kinds.js';
 import { age, cast, corpse, crowdOf, face, picture as art, portrait } from './face.js';
 import { site } from '../building.js';
-import { toLL, toM } from '../geo.js';
+import { idToM, toLL, toM } from '../geo.js';
 import { exportSave, importSave } from '../save.js';
 import { makeInside } from './inside.js';
 import { makeStage } from './stage.js';
@@ -127,7 +127,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   function front() { const a = stage.facing(g.base); if (a === null || Math.abs(map.getBearing()) > 1 || map.isMoving() && map.isZooming()) return; const o = { bearing: a, ...(map.getZoom() < 17.4 && Math.hypot(...['x', 'y'].map((k, i) => toM(map.getCenter().lng, map.getCenter().lat)[i] - g.base[k])) < 300 ? { zoom: 17.6, center: ll([g.base.x, g.base.y]) } : {}) }; matchMedia('(prefers-reduced-motion: reduce)').matches ? map.jumpTo(o) : map.easeTo({ ...o, duration: 1900 }); }
   // The streets and buildings round the base. Nothing walks and nothing's closed off until these have come
   async function land() {
-    const at = g.base; ground = false; H.world.near = [];
+    const at = g.base; ground = false; H.world.near = []; if (!g.known) { g.known = []; for (const id in g.places) sim.scout(g, ...idToM(+id), sim.SIGHT + 40); }      // a game from before the fog: they know where they've been
     for (let i = 0; i < 8; i++) try {
       const [, , b] = await Promise.all([armedCrowd, streets(at.x - 1100, at.y - 1100, at.x + 1100, at.y + 1100), around(at.x, at.y, 760)]); if (g?.base.id !== at.id) return;
       H.world.near = b; ground = true; fill(g); draw(true); front(); return dock();
@@ -171,7 +171,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   // What they're saying to each other out there
   let last_ = 0, seen_ = '';
   function chatter() { const c = stage.chat; if (!c || athome() || map.getZoom() < 16.4 || g.runs.some(r => r.phase === 'walk')) return; const p = Math.random() < .5 ? c.a : c.b; M.say(ll([c.x, c.y]), say(p.hungry > 1 ? 'athungry' : p.hp < 45 ? 'athurt' : p.tired > 78 ? 'attired' : 'atout')); }
-  function seen_of() { const c = [[g.base.x, g.base.y, sim.KNOWN], ...(g.known || [])], k = g.base.id + ':' + c.length; if (k === seen_) return; seen_ = k; M.city.know([g.base.x, g.base.y], c); }
+  function seen_of() { const c = [[g.base.x, g.base.y, sim.KNOWN], ...(g.known || [])], k = g.base.id + ':' + c.length + c.at(-1); if (k === seen_) return; seen_ = k; M.city.know([g.base.x, g.base.y], c); }
   function draw(force) {
     if (!g) { for (const s of [walkers, mobs]) { for (const m of s.values()) m.remove(); s.clear(); } stage.draw(null, performance.now()); M.city.know(null); M.runs([]); M.marks([], []); M.zone([], []); M.bars([]); M.held([]); M.badges([]); M.target(null); drawn = held = ''; return; }
     const now = performance.now(); if (!force && running() && now - last_ < (athome() ? 220 : 33)) return; last_ = now; stage.draw(g, now, running() ? Math.min(1, acc) : 1, running()); chatter(); seen_of(); crowds(); ground_(force);
