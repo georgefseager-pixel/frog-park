@@ -6,6 +6,8 @@ import { TOUGH, able, street, wall } from './hold.js';
 import { group, gone as cleared, outside, stir } from './dead.js';
 import { stranger } from './people.js';
 import * as L from './lives.js';
+import * as N from './nerve.js';
+import { mark } from './morale.js';
 import { TALES } from './tales.js';
 
 const H = 60, DAY = 1440, clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v)), risk_ = (v, a = .02, b = .85) => Math.max(a, Math.min(b, v));
@@ -71,6 +73,10 @@ const ANY = [['They go quietly, and nobody talks.{&}', '{a} holds up a hand, and
 /* ---- The moment before you find out. What's on the screen, and the button that shows you */
 // The first list could go either way. The second is only for when it's gone badly
 const CUT = {
+  fight: [[['It’s gone quiet in there.', 'Go and look'], ['Everybody’s standing on the stairs, listening.', 'Go in'], ['Somebody’s crying.', 'Go and look']]],
+  refuse: [[['You can hear them talking, but not what they’re saying.', 'Wait'], ['It’s been nearly half an hour.', 'Go and see']]],
+  walkout: [[['The talking’s stopped.', 'Go in'], ['The kitchen door opens.', 'Look up']]],
+  wander: [[['There are two people at the corner, talking.', 'Keep watching'], ['They’re both out of sight round the corner.', 'Wait'], ['Somebody’s shouting, further up the road.', 'Listen']]],
   step: [[['They’re past. It’s gone quiet behind them.', 'Look back'], ['They don’t stop till they get to the corner.{&}', 'Look back'], ['A curtain moves in an upstairs window.', 'Look round']], [['Somebody indoors is banging on the window and pointing.', 'Look round']]],
   wait: [[['They stand in the doorway and try not to breathe too loudly.{&}', 'Wait'], ['One of them has stopped and turned round.', 'Don’t move'], ['The footsteps have stopped.', 'Look out']], [['There’s something on the step.', 'Look down']]],
   road: [[['The noise has stopped.', 'Look back'], ['For a few seconds nobody can see {a}.{&}', 'Keep looking'], ['There’s somebody leaning against the wall at the end of the road.', 'Get closer'], ['They stop under a railway bridge to get their breath back.{&}', 'Count heads'], ['{a} stops, and listens.', 'Listen']], [['{a} is on the ground, and isn’t moving.', 'Go to {a}'], ['Somebody’s shouting for help. It’s hard to tell who.{&}', 'Listen'], ['There’s fresh blood on the road.', 'Follow it']]],
@@ -108,20 +114,21 @@ const cutFor = (g, d, bad) => { const k = where(d), [any, worse] = CUT[k], w = b
 export function settle(g) {
   const r = g.runs.find(r => r.id === g.deed.run); tell(g); if (r?.behind && !r.home && g.runs.includes(r)) back(g, r);      // nobody goes on to the shops after leaving somebody behind
 }
+const after = g => { if (g.event) { (g.post ||= []).unshift(g.event); g.event = null; } };      // something else was waiting to be told. It still is
 function tell(g) {
   const d = g.deed; g.deed = null; g.ask = d.ask; const at = options(g).findIndex(o => o.label === d.label);
-  if (at < 0) { g.ask = null; g.event = { kind: 'done', text: 'It was over before they got there.', run: d.run, label: d.label, was: d.ask.kind }; return; }
+  if (at < 0) { g.ask = null; after(g); g.event = { kind: 'done', text: 'It was over before they got there.', run: d.run, label: d.label, was: d.ask.kind }; return; }
   const hit = d.risk !== null && R(g) < d.risk, from = d.ask.c.from;
   if (hit && !from && !d.ask.c.home) { const s = snag(g, d); if (s) { g.ask = s; return; } }
   g.hurts = null; let res = choose(g, at, d.risk === null ? undefined : hit, !!from); const sn = res;
   if (from) { g.fate = res.text; g.ask = from.ask; const i = options(g).findIndex(o => o.label === from.label); if (i >= 0) res = { ...choose(g, i, true, true), hit: true }; else { g.ask = null; res = { ...res, text: '' }; } res.died ||= sn.died; if (!sn.hit && !sn.died) res.hit = !!g.hurts; }
   if (g.fate) { res.text = `${g.fate} ${res.text || ''}`.trim(); g.fate = null; } if (from && !sn.hit && !sn.died && res.text) res.text = res.text.replace(/, though\.$/, '.'); if (from && res.text) note(g, res.text, sn.hit || sn.died ? 'hurt' : '');
   if (g.ask?.c.said && (res.hit || res.died || from)) { const c = g.ask.c; res.text = c.said; c.text = c.text.replace(c.said + ' ', ''); c.said = ''; } else if (g.ask && !res.died) return; const bad = res.hit || res.died, cut = !from && (bad || d.risk >= .2 || d.risk === null || R(g) < .3) || from;
-  g.event = { kind: 'done', was: from?.ask.kind || d.ask.kind, label: from?.label || d.label, run: d.run, hurt: g.hurts || 0, a: d.a, ...(d.shut && !g.zone && { lost: true }), ...res, ...(cut && res.text && { cut: cutFor(g, d, bad) }) }; g.hurts = null;
+  after(g); g.event = { kind: 'done', was: from?.ask.kind || d.ask.kind, label: from?.label || d.label, run: d.run, hurt: g.hurts || 0, a: d.a, ...(d.shut && !g.zone && { lost: true }), ...res, ...(cut && res.text && { cut: cutFor(g, d, bad) }) }; g.hurts = null;
 }
 
 /* ---- When it goes wrong: a moment where somebody has to choose. What they choose is who gets hurt */
-const wound = (g, p, n, how, bite = 0) => { n = Math.round(n); lose(g, p.id, n, how); g.hurts = p.id; if (p.dead) return `${p.name} didn’t make it.`; p.wound = true; if (bite && day(g.t) > 2 && !p.bite && R(g) < bite) return L.bitten(g, p) ? `${p.name} has been bitten.` : `${p.name} is bleeding. ${p.name} says it was broken glass.`; return p.hp < 40 ? `${p.name} is badly hurt.` : R(g) < .3 ? `${p.name} is bleeding. ${p.name} says it was broken glass.` : `${p.name} is bleeding.`; };
+export const wound = (g, p, n, how, bite = 0) => { n = Math.round(n); lose(g, p.id, n, how); g.hurts = p.id; if (p.dead) return `${p.name} didn’t make it.`; p.wound = true; if (bite && day(g.t) > 2 && !p.bite && R(g) < bite) return L.bitten(g, p) ? `${p.name} has been bitten.` : `${p.name} is bleeding. ${p.name} says it was broken glass.`; return p.hp < 40 ? `${p.name} is badly hurt.` : R(g) < .3 ? `${p.name} is bleeding. ${p.name} says it was broken glass.` : `${p.name} is bleeding.`; };
 const some = (g, a, b) => a + R(g) * (b - a), knock = (g, p, n) => { p.hp = Math.max(1, p.hp - Math.round(n)); };
 const close = (g, a, b) => { const t = L.tie(g, a, b); return t >= 75 ? 'They’re very close' : t >= 40 ? 'They’re close' : t < 8 ? 'They’re not speaking' : ''; };
 const SAY = {
@@ -134,9 +141,9 @@ const SAY = {
 const TITLE = { grabbed: '{a}’s down', corner: 'Dead end', arm: 'They’ve got {a}', hall: 'It’s in the house', under: '{a}’s trapped' };
 function snag(g, d) {
   if (g.snagged > g.t - 200 || R(g) > .72) return null; const k = d.ask.kind, r = g.runs.find(r => r.id === d.run), who = d.who.map(id => P(g, id)).filter(p => p && !p.dead), two = who.length > 1;
-  const kind = k === 'close' ? '' : r ? k === 'van' || k === 'fall' || k === 'locked' || k === 'inside' ? '' : two ? 'grabbed' : 'corner' : d.at === 'out' ? 'corner' : !two ? '' : k === 'siege' && d.wid && !/^Keep/.test(d.label) ? 'arm' : k === 'siege' || k === 'door' || k === 'outside' && /^Go out/.test(d.label) ? 'hall' : k === 'caught' || k === 'shutin' && /^Hunt/.test(d.label) ? 'under' : ''; if (!kind) return null;
+  const kind = k === 'close' || k === 'charge' || k === 'bolted' || k === 'wander' ? '' : r ? k === 'van' || k === 'fall' || k === 'locked' || k === 'inside' ? '' : two ? 'grabbed' : 'corner' : d.at === 'out' ? 'corner' : !two ? '' : k === 'siege' && d.wid && !/^Keep/.test(d.label) ? 'arm' : k === 'siege' || k === 'door' || k === 'outside' && /^Go out/.test(d.label) ? 'hall' : k === 'caught' || k === 'shutin' && /^Hunt/.test(d.label) ? 'under' : ''; if (!kind) return null;
   const odds = who.map(p => p.traits.includes('quick') ? .5 : 1), a = who.length < 2 ? who[0] : (() => { let x = R(g) * odds.reduce((s, n) => s + n), i = 0; while ((x -= odds[i]) > 0 && i < who.length - 1) i++; return who[i]; })(), rest = who.filter(p => p !== a), b = rest.length ? R(g) < .5 ? L.closest(g, a, rest) : pick(g, rest) : null; g.snagged = g.t;
-  return { kind, run: d.run, c: { from: { ask: d.ask, label: d.label }, a: a.id, b: b?.id, gid: d.gid, wid: d.wid, who: [a.id, ...(b ? [b.id] : [])], title: fill(TITLE[kind], a, b), art: { grabbed: 'chased', corner: 'ajar', arm: 'siege', hall: 'stairs', under: 'caught' }[kind], text: fill(next(g, 'snag' + kind, SAY[kind]), a, b), snag: true } };
+  const s = { kind, run: d.run, c: { from: { ask: d.ask, label: d.label }, a: a.id, b: b?.id, gid: d.gid, wid: d.wid, who: [a.id, ...(b ? [b.id] : [])], title: fill(TITLE[kind], a, b), art: { grabbed: 'chased', corner: 'ajar', arm: 'siege', hall: 'stairs', under: 'caught' }[kind], text: fill(next(g, 'snag' + kind, SAY[kind]), a, b), snag: true } }; return N.snap(g, s, SNAG[kind](g, r, s.c));
 }
 const NO = [{ label: 'Go on', act: () => '' }], pair = (g, c) => [P(g, c.a), P(g, c.b)].map(p => p && !p.dead ? p : null);
 export const SNAG = {
@@ -186,13 +193,14 @@ export const SNAG = {
 function adrift(g, p, by, r) {
   if (r) { r.who = r.who.filter(id => id !== p.id); (r.behind ||= []).push(p.name); } g.people = g.people.filter(q => q !== p); const x = R(g);
   (g.missing ||= []).push({ p, by: by.id, t: g.t, due: Math.round(g.t + H * (10 + R(g) * 30)), end: x < .44 ? 'back' : x < .6 ? 'bit' : x < .84 ? 'dead' : 'never' });
-  by.mood = clamp(by.mood - 16); for (const q of living(g)) { q.mood = clamp(q.mood - 6 - L.tie(g, p, q) * .1); if (q !== by) L.bond(g, by, q, -4); } note(g, `${by.name} left ${p.name} behind.`, 'hurt');
+  by.mood = clamp(by.mood - 16); for (const q of living(g)) { q.mood = clamp(q.mood - 6 - L.tie(g, p, q) * .1); if (q !== by) L.bond(g, by, q, -4); } note(g, `${by.name} left ${p.name} behind.`, 'hurt'); mark(g, 'behind', -7, `${p.name} got left behind`, 3);
 }
 const home_ = (g, p, hp) => { g.missing = g.missing.filter(m => m.p !== p); p.hp = Math.min(p.hp, hp); p.tired = 80; p.task = 'rest'; delete p.doing; g.people.push(p); }, laid = (g, p) => { g.missing = g.missing.filter(m => m.p !== p); g.people.push(p); lose(g, p.id, 999, 'out there, alone'); };
 export function returns(g) {                                             // looked at every ten minutes, when nothing else is going on
   const m = (g.missing || []).find(m => g.t >= m.due); if (!m || !home(g).some(p => p.hp > 20 && !p.shut)) return false; const by = P(g, m.by), p = m.p;
   if (m.end !== 'never') { rouse(g, 60); demand(g, 'return', null, { id: p.id }); return true; }
-  const f = by && !by.dead && by || home(g)[0]; laid(g, p); L.post(g, { kind: 'news', title: `${p.name}’s coat`, text: `${f.name} found it on some railings, two streets from where it happened. There’s no sign of ${p.name}.`, art: 'photo', who: [f.id], sound: 'door', ok: 'Bring it inside' }); return true;
+  const f = by && !by.dead && by || home(g)[0]; laid(g, p); if (by && !by.dead && N.is(by, 'bolt')) { by.nature = 'loyal'; delete by.shown; }      // never again
+  L.post(g, { kind: 'news', title: `${p.name}’s coat`, text: `${f.name} found it on some railings, two streets from where it happened. There’s no sign of ${p.name}.`, art: 'photo', who: [f.id], sound: 'door', ok: 'Bring it inside' }); return true;
 }
 
 /* ---- Longer stories. Same shape as in lives.js. `beats` are told one at a time before you have to choose */

@@ -33,7 +33,7 @@ export function board(g, esc, { speed, ground, street: outside_ = '' } = {}) {
   if (!eyes.length && at.length > 1) idea('watch', 'atwatch', 'Night watch', watchers(g));
   const free = spare.length ? row(esc, 'free', team(spare), 'Free', `${few(spare)} ${spare.length > 1 ? 'have' : 'has'} nothing to do.`, { attr: 'data-tab="people"', act: g.runs.length || dark(g.t) ? '' : '<button class="go plain fix" data-fix="out">Send somebody out</button>' }) : '';
   const sec = (t, a) => a.length ? `<h3 data-key="h${t}">${t}</h3>${a.join('')}` : '';
-  return `<div class="tasks${speed ? '' : ' still'}">${outside_}${speed ? '' : '<button class="paused" data-key="paused" data-pace="1"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg><span>The clock’s stopped. Press play and they’ll get on with it.</span></button>'}${sec('Stopped', bad.map(stop))}${sec('Under way', [...working, ...out])}${sec('Waiting', [...calm.map(stop), ...(free ? [free] : [])])}${sec('We could', could)}</div>`;
+  return `<div class="tasks${speed ? '' : ' still'}">${outside_}${speed ? '' : '<button class="paused" data-key="paused" data-pace="1"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg><span>The clock’s stopped. ' + (g.off > g.t ? 'It’s their day off.' : 'Press play and they’ll get on with it.') + '</span></button>'}${sec('Stopped', bad.map(stop))}${sec('Under way', [...working, ...out])}${sec('Waiting', [...calm.map(stop), ...(free ? [free] : [])])}${sec('We could', could)}</div>`;
 }
 const watchers = g => { const w = home(g).filter(p => p.own === 'watch'); return w.length ? `${sentence(w.map(p => p.name))} ${w.length > 1 ? 'sit' : 'sits'} up every night, from seven.` : 'Somebody sits up every night, from seven. They take turns.'; };
 

@@ -3,6 +3,7 @@
 import { asleep, clock, dark, days, home, hour, living, MAXBOARDS, member, note, out, sentence, spend } from './sim.js';
 import { all, called, house, inner, long, road, spread, unchecked, held, JOB, BOARD, fixes, line, next, on, pace, price1, quick, street, thrift, unfinished } from './hold.js';
 import { outside } from './dead.js';
+import { resting } from './morale.js';
 
 export const DAWN = 6.5, DOWN = 20, DUSK = 19, SOUND = 10;          // when the tools come out and go away, when somebody goes up to the window, and how many boards make a decent front door
 export const full = g => g.thick ? MAXBOARDS : SOUND, WORK = { wall: 'Barricades', board: 'Front door', boil: 'Boiling water', watch: 'Night watch', fit: 'Fitting out', sweep: 'Checking the houses', road: 'Clearing the road', rest: 'Rest' };
@@ -47,7 +48,7 @@ export const well = p => !p.dead && !p.shut && !p.sick && !p.wound && p.hp >= 35
 export const TASKS = ['wall', 'board', 'fit', 'road', 'sweep', 'boil', 'watch', 'rest'];
 export function put(g, p, own) { ready(g); if (own) p.own = own; else delete p.own; if (own && own !== 'rest') { delete p.lie; p.worn = false; } share(g); }
 const keenest = (j, w) => { const v = p => (p.up === j.id ? -200 : 0) + (p.doing === j.id ? -30 : 0) + (p.skill === 'build' ? -60 : 0) + (p.own && p.own !== j.task ? 40 : 0) + p.tired; return [...w].sort((a, b) => v(a) - v(b))[0]; };      // whoever'd be taken off something else for it
-const can = (g, j) => !j.hold && !j.dry && tools(g) && !g.still && !(j.id === 'wall' && g.spook > g.t) && !(j.h && inner(g).length);
+const can = (g, j) => !j.hold && !j.dry && tools(g) && !g.still && !resting(g) && !(j.id === 'wall' && g.spook > g.t) && !(j.h && inner(g).length);
 export function share(g) {
   const at = home(g), J = jobs(g), h = hour(g.t), night = h >= DUSK || h < 6, on = new Set(), set = (p, task, id = '') => { p.task = task; if (id) p.doing = id; else delete p.doing; on.add(p); };
   if (g.now && !J.some(j => j.id === g.now)) delete g.now; const now = g.now && J.find(j => j.id === g.now);
@@ -80,6 +81,7 @@ export function stopped(g, j) {
   if (j.dry) return { why: 'materials', text: `No materials left. It needs ${more} more.`, fix: 'materials', act: 'Find some' };
   if (!at.length) return { why: 'out', text: `Everybody’s out. They’ll ${again} when they’re back.`, calm: true };
   if (g.still) return { why: 'quiet', text: j.h || j.dead ? 'They’re right outside. Nobody’s going out there.' : 'They’re right outside, and hammering’s loud.', fix: 'outside', act: 'What can we do?' };
+  if (resting(g)) return { why: 'off', text: 'Everybody’s got the day off, till six tomorrow.', fix: 'work', act: 'Back to work', calm: true };
   if (j.h && inner(g).length) return { why: 'road', text: `There are still ${inner(g).length} of them out in the road. That comes first.`, calm: true };
   if (!tools(g)) return { why: 'night', text: `Stopped for the night. They’ll ${again} at 06:30.`, fix: 'late', act: 'Work through tonight', small: j.h || j.dead ? 'It’s a different job in the dark' : 'Hammering carries at night', calm: true };
   if (j.id === 'wall' && g.spook > g.t) return { why: 'spook', text: `They were chased off it. They’ll go back about ${round(g.spook)}.`, calm: true };
@@ -114,9 +116,9 @@ export function busyat(g, p) {
   if (F && /^(siege|caught|shutin|door|outside)$/.test(F.k) && (!Array.isArray(F.who) || F.who.includes(p.id)) && (F.k !== 'outside' || g.deed)) return F.k === 'siege' && F.c.wid || F.k === 'caught' ? `At the barricade on ${F.c.st}` : F.k === 'shutin' ? 'Out, clearing the streets' : F.k === 'outside' ? 'Outside, with them' : 'At the front door';
   if (p.sick) return 'Ill in bed'; if (p.roused > g.t && p.task === 'rest' && dark(g.t)) return 'Up, and listening'; const j = p.doing && p.doing !== 'watch' && p.doing !== 'boil' ? find(g, p.doing) : null;
   if (p.task === 'watch') return 'On watch'; if (asleep(g, p)) return p.lie > g.t ? 'Asleep. Up all night' : 'Asleep'; if (p.task === 'boil') return 'Boiling water'; if (p.task === 'board') return 'Boarding up the front door'; if (p.task === 'wall' && j) return `Building ${on(j.w)}`; if (p.task === 'sweep') return j && !g.allout ? `Going through ${called(j.h)}` : 'Going through the houses'; if (p.task === 'road') return 'Out, clearing the road'; if (p.task === 'fit' && j) return j.seal ? `Boarding up ${j.b.title}` : `Fitting out the ${JOB[j.b.work.job][0].toLowerCase()}`;
-  return p.wound || p.hp < 35 ? 'Resting. Hurt' : p.own === 'rest' ? 'Resting. You said so' : p.worn ? `Resting. Worn out till ${soon(g, wakes(g, p)).replace(/^(in|about) /, '')}` : 'Free';
+  return p.wound || p.hp < 35 ? 'Resting. Hurt' : p.own === 'rest' ? 'Resting. You said so' : p.worn ? `Resting. Worn out till ${soon(g, wakes(g, p)).replace(/^(in|about) /, '')}` : resting(g) ? 'Got the day off' : p.strike ? 'Won’t go out' : 'Free';
 }
-export const idle = (g, p) => !out(g, p) && well(p) && p.task === 'rest' && !p.worn && !asleep(g, p) && p.own !== 'rest';
+export const idle = (g, p) => !out(g, p) && well(p) && p.task === 'rest' && !p.worn && !asleep(g, p) && p.own !== 'rest' && !resting(g);
 // How good they'd be at it
 export const suited = (p, task) => task === 'watch' || task === 'boil' || task === 'rest' ? '' : p.skill === 'build' ? 'Twice as quick' : '';
 export const queue = (g, w) => line(g).indexOf(w);
