@@ -14,7 +14,7 @@ import { help, lot, robbers } from './others.js';
 import { did, edge, rule } from './ways.js';
 import { is } from './nerve.js';
 import * as Sg from './siege.js';
-import { indoors, on as roadname, true_ } from '../place.js';
+import { fits, indoors, on as roadname, true_ } from '../place.js';
 import { FOUND } from './uses.js';
 import { along } from '../streets.js';
 
@@ -136,15 +136,17 @@ export function risen(g, r) {
 }
 // The picture for it. A handful of them isn't a crowd, one in a bedroom isn't a horde, and a shop's got shelves
 const SHELVES = ['food', 'tools', 'medicine', 'gear', 'tech', 'shop', 'fuel'];
+// What has to be there for a painting to be of it. A cobbled alley isn't Brixton Road, and a terrace isn't the middle of a park
+const SCENE = { lying: 'road built day', upstairs: 'road built day', dusk: 'road homes', dogs: 'road built', cart: 'road built day', handsup: 'road built day', rivals: 'day', park: '!road day', woods: '!road day', graves: '!road day' };
 export const pictured = (g, { kind, c }, r) => {
-  const q = group(g, c.gid), few = q && q.n < 10, at = r && r.stops[r.leg], h = g.t / 60 % 24, day_ = !dark(g.t), t = c.text || '', many_ = !day_ || c.f && !c.f.includes('road') ? '' : few ? 'few' : 'crowd', b = kind === 'found' && world.near.find(b => b.id === c.id);
-  if (kind === 'siege') return !c.wid ? 'door' : c.last === 'burn' ? 'blaze' : c.last === 'fight' ? 'overtop' : dark(g.t) ? 'siege' : 'siegeday'; if (kind === 'through') return c.last === 'burn' ? 'blaze' : dark(g.t) ? 'siege' : 'siegeday';
-  if (['outside', 'crowd', 'charge', 'bolted', 'close'].includes(kind)) return many_; if ((kind === 'chased' || kind === 'banging') && h >= 7 && h < 18.5) return many_;      // those two are painted at dusk
+  const at = r && r.stops[r.leg], day_ = !dark(g.t), t = c.text || '', b = kind === 'found' && world.near.find(b => b.id === c.id);
+  if (kind === 'siege' && !c.wid) return 'door'; if (kind === 'siege' || kind === 'through') return c.last === 'burn' ? 'blaze' : day_ && c.last !== 'fight' ? 'siegeday' : '';
+  if (['outside', 'crowd', 'charge', 'bolted', 'close', 'chased', 'banging', 'block'].includes(kind)) return '';      // they're out there on the map, as many as there are
   // A painting's only used when it's what they'd be looking at. If it isn't there's none, and they see the street itself, with the bus or the cars in it
-  const late = day_ ? '' : 'night'; if (kind === 'block') return ''; if (kind === 'dog' && late) return ''; if (kind === 'caught' || kind === 'shutin') return kind + late; if (kind === 'van') return /white van/.test(t) ? 'van' + late : ''; if (kind === 'people') return late ? /torch/.test(t) ? 'peoplenight' : '' : /pushchair/.test(t) ? 'people' : ''; if (kind === 'fall') return /hatch/.test(t) ? 'fall' : ''; if (kind === 'shout') return /top-floor/.test(t) && !/stairs/.test(t) ? 'shout' + late : '';
+  if (!day_ && ['van', 'people', 'shout', 'caught', 'shutin', 'dog'].includes(kind)) return ''; if (kind === 'van') return /white van/.test(t) ? 'van' : ''; if (kind === 'people') return /pushchair/.test(t) ? 'people' : ''; if (kind === 'fall') return /hatch/.test(t) ? 'fall' : ''; if (kind === 'shout') return /top-floor/.test(t) && !/stairs/.test(t) ? 'shout' : '';
   if (kind === 'found') return SHELVES.includes(b?.kind) ? 'aisle' : /bedroom/.test(t) ? 'turned' : 'ajar'; if (kind === 'clearout') return 'closed';
   if (kind === 'inside') return SHELVES.includes(at.kind) ? 'aisle' : at.floors > 2 ? 'stairs' : 'ajar';
-  return kind === 'banging' ? 'decoy' : c.art || kind;
+  const n = c.art ?? kind; if (n === 'painted' && !/front door/.test(t)) return ''; return !c.f || fits(c.f, SCENE[n]) ? n : '';
 };
 export const knows = (g, q) => g.t - (q.knows ?? -1e6) < 300;      // they've been at the door, and it'll be a while before they forget
 const big_ = t => t[0].toUpperCase() + t.slice(1), name = (g, id) => g.people.find(p => p.id === id).name; export const big = n => { const t = many(n); return t[0].toUpperCase() + t.slice(1); };

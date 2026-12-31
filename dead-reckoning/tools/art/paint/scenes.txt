@@ -43,7 +43,6 @@ ours | wide | a terraced house at dusk with warm light in every window and fresh
 closed | wide | a high makeshift barricade seen straight on, blocking a narrow terraced street completely from house to house, wooden doors, planks, pallets, a wardrobe and an upturned car piled three metres high and lashed to scaffold poles, late golden light on it
 # --- out in the streets
 crowd | wide | a crowd of the shambling dead filling a London street seen from behind, torn office clothes, a red bus stopped among them, grey haze
-chased | wide | the dead shambling towards the camera down a narrow London street at dusk, backlit so they are dark silhouettes, one close and out of focus
 block | wide | a red double-decker bus lying on its side across a London street, a dark gap at one end, wrecked cars, smoke
 van | wide | a white delivery van stopped in a London street, back doors hanging open, cardboard boxes inside, wet road
 fall | wide | an open cellar hatch in a London pavement beside iron railings, a single boot and a torch lying at the edge, wet flagstones
@@ -58,7 +57,6 @@ aisle | wide | a dark supermarket aisle with half-empty shelves, a torch beam, t
 stairs | wide | a concrete stairwell in a block of flats going up into darkness, a dropped shoe, a torch beam from below
 ajar | wide | a dark hallway inside a house at night with a door at the end standing slightly open, a line of cold light, wet footprints on the floorboards
 # --- trouble at home
-siege | wide | night, a crowd of the dead pressing against a street barricade of cars and planks, arms reaching through the gaps, firelight from this side
 siegeday | wide | grey daylight, seen from behind a chest-high street barricade of planks and metal fencing that fills the bottom half of the picture, a crowd of the shambling dead pressed against the other side of it, arms reaching over towards us, heads bowed, mist behind
 door | wide | inside a dark hallway at night, pale dead hands forcing through the gaps in a boarded front door, splinters, a lantern on the floor
 breach | wide | a street barricade collapsing at night, planks and scaffolding falling, dark figures climbing through the gap, dust in torchlight
@@ -66,7 +64,6 @@ caught | wide | a half-built street barricade by day with a ladder and dropped t
 shutin | wide | a quiet terraced street seen from an upstairs window, five of the dead in torn coats wandering apart from each other in the road with their backs to us, a high wooden barricade closing the far end, late light and long shadows
 knock | wide | the inside of a front door at night with a frosted glass panel, the dark silhouette of someone standing outside, hand raised
 lurk | wide | the view through a gap in wooden boards over a window, the dead standing about in a London front garden, close, grey dawn
-decoy | wide | a lone figure seen from behind, hood up, banging a saucepan with a spoon while walking away down a London back alley, a crowd of dark shapes turning to follow, dusk
 shut | wide | inside a narrow dark hallway, three people seen from behind throwing their shoulders against a closed wooden door to keep it shut, boots braced on the tiles, a lantern on the floor throwing their shadows up the wall
 # --- people
 hurt | wide | close up of two pairs of hands bandaging a bleeding forearm on a kitchen table, bowl of red water, lantern light
@@ -83,7 +80,6 @@ talkday | wide | two mugs of tea on a wooden step in a small London back garden,
 leaving | wide | an open front door at dawn seen from inside, a packed rucksack on the step, an empty misty London street beyond
 turned | wide | a figure standing with their back to us at the end of a dark bedroom, head tilted at the wrong angle, moonlight through blinds
 photo | wide | a torn family photograph and a wedding ring lying on dusty floorboards beside a dropped torch, its beam across them
-bonfire | wide | a small group of people seen from behind sitting round a fire in an oil drum in the middle of a barricaded London street at night, warm sparks, windows lit
 paper | wide | a crumpled handwritten letter on a wooden table by candlelight, a tin mug, the writing too blurred to read
 end | tall | an empty terraced London house at dawn, front door hanging open, planks torn away, a red scarf caught on the gate, mist, nobody
 # --- the stories, each with its own
@@ -169,7 +165,6 @@ kennels | place | a brick outbuilding turned into kennels, straw beds, a grey lu
 f-kennels | wide | a thin grey lurcher with a collar lying under an old park bandstand with four half-grown pups behind her, looking straight at the camera, dead leaves, grey light
 standoff | wide | three figures in dark coats standing across the far end of an empty London terraced street, seen as silhouettes against pale morning mist, one of them holding a crossbow pointed at the ground, abandoned cars
 upstairs | wide | looking up from an empty London street at a first-floor sash window pushed open, the dark shape of somebody inside aiming a crossbow down at the road, curtains, overcast
-robbers | wide | two hooded figures seen from behind blocking the middle of a narrow London alley, one of them with a length of pipe hanging from one hand, wet cobbles, dusk
 lying | wide | somebody in a green parka lying face down in the middle of an empty London road beside a spilled shopping bag, tins rolled into the gutter, dark windows on both sides, grey daylight
 envoy | wide | seen through a gap in a timber barricade, three figures in dark coats waiting in a London street with a handcart, their faces hidden by hoods, cold morning light
 raidnight | wide | looking down from an upstairs window at night into a dark London back garden, four figures with torches climbing over the wall, beams of light, wet grass
@@ -182,7 +177,6 @@ captive | place | an empty London basement room with a wooden chair in the middl
 painted | place | the front door of a London terraced house with a large rough red circle painted across it, paint still running, a tin of paint and a brush on the step, grey daylight
 rivals | wide | the front of a small abandoned London shop with two loaded trolleys standing outside, the door propped open, torchlight moving about inside, dull afternoon
 runaway | wide | a person in a torn jacket seen from behind crouching in a dark London doorway in the rain at night, holding one arm
-overtop | wide | seen from behind, three people in coats standing on crates at the top of a high barricade of doors and planks across a London terraced street at dusk, jabbing downwards over the far side with long poles, torchlight and mist beyond
 blaze | wide | a tall barricade of planks and doors across a London terraced street at night with a big fire burning in the road on its far side, orange light and thick black smoke, seen from inside the street, two people in silhouette standing well back
 heap | wide | early grey morning, a barricade of planks and doors across a London terraced street, a long low heap covered with blue tarpaulins and old blankets in the road in front of it, a shovel and a wheelbarrow standing beside it
 cart | wide | a wooden handcart tipped over on its side in an empty London street, tins and blankets spilled across the wet cobbles, one glove lying in the road
@@ -190,8 +184,3 @@ handsup | wide | seen from behind, two people in coats kneeling on the kerb of a
 looking | wide | seen from inside a dark hallway through a half open front door, a person in a long raincoat standing on the step with their back turned, a small photograph held down at their side, grey rain
 league | wide | looking down from an upstairs window at dusk at an empty London street, only ten people standing in the road below in one small group, holding torches and long poles, the rest of the street empty, parked cars, bare trees
 queue | wide | a long line of people in coats and blankets seen from behind, waiting along the front wall of a London terraced house with bowls and saucepans in their hands, cold morning mist
-vannight | wide | a white delivery van stopped in a dark London street at night, back doors hanging open, a torch beam shining on cardboard boxes inside, wet road
-peoplenight | wide | three small dark figures walking towards us far off down a London road at night, one of them holding a torch, seen from behind a parked car, wet tarmac
-shoutnight | wide | a brick London block at night with one top-floor window lit by a candle and a white bedsheet hanging out of it, dark shapes of people standing close together in the road below looking up
-caughtnight | wide | a half-built street barricade of planks at night with a ladder leaning on it and a dropped torch shining along the ground, a group of dark figures shambling up the road towards it
-shutinnight | wide | a quiet terraced street at night seen from an upstairs window, five dark figures standing apart from each other in the road with their backs to us, a high wooden barricade closing the far end, moonlight
