@@ -74,6 +74,8 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 - `hint()` is wiped by anything that opens or closes a panel, so call it last. Pressing something should leave you looking at the thing you pressed, saying who's on it.
 - While a trip's being planned (`plan` in `ui.js`) the clock's held, so Play and Fast aren't shown, and `#picking` is up whenever no other panel is: `dock()` decides, nothing else should. A plan left hanging with nothing on screen looked like a frozen game.
 - What somebody wears on their head stays on, hurt or turned (`HATS` in `paint.py`). A bandage once took off a turban and pushed back three headscarves.
+- There should always be an obvious next thing. Before there's a base, `#lead` says to tap a building. Indoors, `onward()` in `inside.js` finds the next room and one amber button goes there by name. It waits 0.7 seconds after the last thing's picked up, so a second tap never walks them through a door.
+- Nobody suggests going somewhere a team's already on its way to (`bound` in `matter.js`).
 - Don't rebuild a button unless it's changed. If it's replaced between a finger going down and coming up, an iPhone drops the tap.
 - A card with one button closes wherever you tap. Taps in its first third of a second are ignored.
 - Leaving a building is two steps: `slip()` decides what happens on the way out, the screen acts it out, and only then does `finish()` end the raid. Ending it first froze the game whenever somebody was hurt leaving. If a test times out, find out what's on the screen before blaming a slow machine.
