@@ -6,7 +6,7 @@ import { buildings } from './tiles.js';
 import { KINDS } from './kinds.js';
 import { idToM, toLL } from './geo.js';
 import { net, snap } from './streets.js';
-import { green } from './greens.js';
+import { green, lies } from './greens.js';
 
 const CELL = 64, N = 2 ** 14, tiles = new Map(), had = new Set(), bins = new Map(), SHOPS = new Set(['food', 'eats', 'medicine', 'tools', 'gear', 'tech', 'shop']), LIVE = new Set(['home', 'eats', 'shop', 'food', 'office', 'hotel', 'unknown']);
 const tx = l => Math.floor((l + 180) / 360 * N), ty = l => Math.floor((1 - Math.asinh(Math.tan(l * Math.PI / 180)) / Math.PI) / 2 * N), tile = (x, y) => { const [a, b] = toLL(x, y); return tx(a) + '/' + ty(b); };
@@ -36,10 +36,12 @@ function road(x, y) {
   return best;
 }
 /* In a few words. What isn't known isn't there: `path road wide` what they're walking on, `built homes shops up tall gardens` what's beside
-   it, `open` nothing near, `grass park` grass underfoot and a proper park */
+   it, `open` nothing near, `grass park` grass underfoot and a proper park, and then which sort: `lawn wood graves field plots`, with `pond` if there's
+   water in sight */
+export const sort = (q, x, y) => !q ? [] : [q.what === 'park' ? 'lawn' : q.what, ...(q.water?.some(w => Math.hypot(w[0] - x, w[1] - y) < 90) ? ['pond'] : [])];
 export function about(x, y) {
   const o = [], s = snap(x, y), cls = road(x, y)?.cls ?? (s && Math.hypot(s.x - x, s.y - y) < 30 ? 0 : -1), g = green(x, y);
-  if (cls === 0) o.push('path'); if (cls > 0) o.push('road'); if (cls > 1) o.push('wide'); if (g) o.push('grass'); if (g > 0) o.push('park'); if (!knows(x, y)) return o;
+  if (cls === 0) o.push('path'); if (cls > 0) o.push('road'); if (cls > 1) o.push('wide'); if (g) o.push('grass'); if (g > 0) o.push('park', ...sort(lies(x, y), x, y)); if (!knows(x, y)) return o;
   const l = round(x, y), by = l.filter(b => b[0] < 24 && b[3] !== 'outbuilding'), homes = by.filter(b => b[3] === 'home');
   if (by.length) o.push('built'); if (homes.length > 1) o.push('homes'); if (by.some(b => SHOPS.has(b[3]))) o.push('shops'); if (by.some(b => b[4] > 1)) o.push('up'); if (by.some(b => b[4] > 3)) o.push('tall'); if (cls > 0 && homes.filter(b => b[0] > 5 && b[4] < 4).length > 1) o.push('gardens'); if (!l.length) o.push('open');
   return o;
@@ -48,6 +50,8 @@ export function about(x, y) {
 export const window_ = (x, y) => knows(x, y) && round(x, y, 24).find(b => b[4] > 1 && LIVE.has(b[3])) || null;
 const CALLED = { House: 'one of the houses', Homes: 'one of the houses', 'Terraced houses': 'one of the houses', Flats: 'the flats', Building: 'the building', Hotel: 'the hotel', Offices: 'the offices', Shop: 'one of the shops', 'Row of shops': 'one of the shops', 'Empty shop': 'the empty shop' };
 export const called = b => CALLED[b[6]] || `the ${b[6].toLowerCase()}`;
+// And indoors: `house counter desks` for what you'd expect to find in a building like that, and `stairs` if it's got any
+export const indoors = b => [...(b.kind === 'home' ? ['house'] : SHOPS.has(b.kind) ? ['counter'] : b.kind === 'office' ? ['desks'] : []), ...(b.floors > 1 ? ['stairs'] : [])];
 // What you'd say you were on. A park path has no name, and it isn't the last road they walked down
 export function on(x, y, else_ = '') { const e = road(x, y); if (e) return e.name || 'the road'; const s = snap(x, y); if (!s || Math.hypot(s.x - x, s.y - y) > 30) return else_ || 'the road'; return green(x, y) ? 'the path' : net.edges[s.id].name || 'the footpath'; }
 

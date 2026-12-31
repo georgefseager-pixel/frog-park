@@ -2,7 +2,7 @@ import { patch, pic, warm as fetchArt } from './patch.js';
 import { pinch, zoomer } from './pinch.js';
 import { makeMap } from './map.js';
 import { load, save } from './save.js';
-import { read, NEAR } from './building.js';
+import { read, NEAR, roofonly } from './building.js';
 import { KEY, COLOUR, svg } from './kinds.js';
 import { picture } from './game/face.js';
 import { toLL, toM, idToLL } from './geo.js';
@@ -59,12 +59,12 @@ function showBuilding(id, p) {
     <header class="pic">${pic(picture(b))}<div class="plate"><h2>${esc(b.title)}</h2><small>${esc([sub, b.borough].filter(Boolean).join(', '))}</small></div><button class="x" data-close aria-label="Close"></button></header>
     <div class="body">
       <p class="verdict">${esc(b.verdict)}</p>
-      ${b.also ? `<p class="also">Also in here: ${esc(b.also)}.</p>` : ''}
+      ${b.also ? `<p class="also">Also in here: ${esc(b.also.replace(/\.$/, ''))}.</p>` : ''}
       <dl class="marks">${b.ratings.map(r => `<div><dt>${r.label}</dt><dd><span class="boxes" role="img" aria-label="${r.score} out of 5">${'<i class="on"></i>'.repeat(r.score)}${'<i></i>'.repeat(5 - r.score)}</span><span>${esc(r.note)}</span></dd></div>`).join('')}</dl>
       <h3>Within ten minutes’ walk</h3>
       <ul class="near">${NEAR.map(([k, l]) => `<li class="${b.near[k] ? '' : 'nil'}">${svg(k, COLOUR[k])}<b>${b.near[k] > 10 ? b.near[k] + '+' : b.near[k] || 'None'}</b><span>${l}</span></li>`).join('')}</ul>
     </div>
-    <footer><button class="go" data-do="claim">Make this my base</button></footer>`);
+    ${roofonly(b) ? '' : '<footer><button class="go" data-do="claim">Make this my base</button></footer>'}`);
   shown(id);
 }
 function shown(id) {
