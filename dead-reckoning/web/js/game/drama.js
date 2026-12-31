@@ -70,6 +70,7 @@ const ANY = [['Nobody says anything on the way.{&}', '{a} holds up a hand. Every
 /* ---- The moment before you find out. What's on the screen, and the button that shows you */
 // The first list could go either way. The second is only for when it's gone badly
 const CUT = {
+  step: [[['It goes quiet, all at once, like somebody’s shut a door on it.', 'Look back'], ['Nobody says a word till the corner.{&}', 'Look back'], ['The curtain moves, upstairs. Somebody’s watching.', 'Look round']], [['Somebody inside bangs on the window, and points.', 'Look round']]],
   wait: [[['Nobody in that doorway’s breathing.{&}', 'Wait'], ['One of them’s stopped, and turned round.', 'Don’t move'], ['Feet. Then no feet.', 'Look out']], [['There’s something on the step.', 'Look down']]],
   road: [[['It goes quiet, all at once, like somebody’s shut a door on it.', 'Look back'], ['For a second nobody can see {a}.{&}', 'Keep looking'], ['There’s a hand on the wall. It’s not clear whose hand.', 'Get closer'], ['They stop under a bridge, and somebody starts counting.{&}', 'Count heads'], ['{a} stops running, and listens.', 'Listen']], [['{a} is on the ground. {a} isn’t moving yet.', 'Go to {a}'], ['Somebody’s shouting a name. It’s hard to tell whose.{&}', 'Listen'], ['There’s blood on the road, and it’s new.', 'Follow it']]],
   wall: [[['The barricade stops moving. All of it, all at once.', 'Look over the top'], ['It’s gone quiet on the other side. It’s gone quiet on this side as well.', 'Count heads'], ['The dust’s coming down. You can’t see who’s standing.', 'Wait for it to clear']], [['Somebody’s sitting down in the road with their back to everyone.', 'Turn them round'], ['One of them’s not getting up.', 'Go over']]],
@@ -84,7 +85,7 @@ const CUT = {
   turning: [[['{b} has stopped reading.', 'Go in']]], turned: [[['The door’s open. Nobody’s come out of it.', 'Look in']]], boxroom: [[['It’s gone quiet in there.', 'Listen at the door'], ['The walking’s stopped.', 'Hold up the lamp']]], row: [[['Nothing at all, now.', 'Open the kitchen door']]], bitten: [[['The spoon’s snapped.', 'Look at the arm']]], leaving: [[['The front door opens, and shuts.', 'Look in the hall']]],
   home: [[['It’s been a long time since anybody spoke.', 'Go in']]]
 };
-const where = d => CUT[d.ask.kind] ? /keeps running$/.test(d.label) ? 'left' : d.ask.kind : d.home ? 'home' : d.run ? /^(Wait|Hole up|Rest)/.test(d.label) ? 'wait' : 'road' : d.ask.kind === 'outside' && /^Draw/.test(d.label) ? 'out' : d.wid || d.ask.kind === 'caught' || d.ask.kind === 'shutin' ? 'wall' : 'door';
+const where = d => CUT[d.ask.kind] ? /keeps running$/.test(d.label) ? 'left' : d.ask.kind : d.home ? 'home' : d.run ? /^(Wait|Hole up|Rest)/.test(d.label) ? 'wait' : d.ask.c.door ? 'step' : 'road' : d.ask.kind === 'outside' && /^Draw/.test(d.label) ? 'out' : d.wid || d.ask.kind === 'caught' || d.ask.kind === 'shutin' ? 'wall' : 'door';
 
 /* ---- Doing it */
 export const weighs = o => o.risk !== undefined || !!o.slow;             // anything with something riding on it
