@@ -160,7 +160,7 @@ g-deer | wide | a red deer hind standing in tall wet grass in an abandoned Londo
 hunthome | wide | two people seen from behind walking down an empty London street at dusk carrying a deer slung from a pole between their shoulders, abandoned cars, long shadows
 dogs | wide | a pack of six thin feral dogs spread out across an empty London street, heads low, watching, overcast evening, abandoned cars
 butcher | place | a London terraced house kitchen turned into a butcher's, a scrubbed wooden block with a cleaver in it, clean steel hooks on a rail, a cut of meat wrapped in white paper, a striped apron on the door, cold light
-smokehouse | place | a small brick outbuilding used as a smokehouse, rows of fish and joints of meat hanging in thick blue smoke, a glow of embers on the floor, a stack of logs
+smokehouse | place | a small brick outbuilding used as a smokehouse, joints of venison and whole skinned rabbits hanging in rows from hooks in thick blue smoke, a glow of embers on the floor, a stack of logs
 snares | place | a garden shed used by a trapper, loops of thin wire hanging on nails, wooden pegs, a pair of muddy boots, rabbit skins stretched on frames, a lantern
 archery | place | a school sports hall turned into an archery range, round straw targets at the far end with arrows in them, a rack of wooden bows, a lantern, long shadows
 f-archery | place | the store cupboard of an abandoned school gym, a rack of a dozen wooden bows, round straw targets stacked against the wall, boxes of arrows, a torch beam

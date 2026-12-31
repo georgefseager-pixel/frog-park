@@ -40,7 +40,10 @@ export function pass(g, q) { if (!q.pts) return null; let run = 0, best = null; 
 // The ones standing right outside your door
 export const outside = g => (g.dead || []).filter(q => q.mode !== 'hunt' && q.mode !== 'chase' && gap(g, q) < Math.sqrt(g.base.area) / 2 + 34 + Math.min(q.n, 40) * .3 && !behind(g, q.x, q.y));
 // What they look to be up to, from a safe distance
-export const upto = (q, g) => q.mode === 'hunt' ? 'They know where you live.' : q.mode === 'chase' ? 'They’re after somebody.' : q.mode === 'noise' ? 'They’ve heard something.' : q.pts ? g && bound(g, q) > 0 ? 'They’re coming this way.' : g && bound(g, q) < 0 ? 'They’re moving away from us.' : 'They’re on the move.' : q.rest > 150 ? 'Settled in for hours, by the look of it.' : q.rest > 50 ? 'An hour or two, and they’ll shuffle on.' : 'Restless. They’ll move on soon.';
+/* George: "'One is shut in here with us' - that seems oddly specific. Why give that much info? Please generally be careful about giving too much info to the player." So nobody's told more than the people in it could see or hear. A few standing in the road in front of you can be counted. Ones nobody can see, or saw hours ago, can't, and nobody knows to the minute when a crowd will turn up, or when it'll go */
+export const rough = n => n < 3 ? 'one or two' : n < 8 ? 'a few' : n < 15 ? 'a lot' : 'dozens';
+export const soon = m => m < 5 ? 'any minute' : m < 14 ? 'in a few minutes' : m < 40 ? 'before long' : 'in a while';
+export const upto = (q, g) => q.mode === 'hunt' ? 'They know where you live.' : q.mode === 'chase' ? 'They’re after somebody.' : q.mode === 'noise' ? 'They’ve heard something.' : q.pts ? g && bound(g, q) > 0 ? 'They’re coming this way.' : g && bound(g, q) < 0 ? 'They’re moving away from us.' : 'They’re on the move.' : q.rest > 50 ? 'They’ve stopped, and they don’t look like going anywhere.' : 'They’re starting to move about.';
 export const arrives = q => q.pts ? (q.len - q.d) / PACE[q.mode] : 0; // minutes until they get where they're going
 
 const local = g => { const { x, y } = g.base; return (busy(x, y) * 2 + busy(x + 400, y) + busy(x - 400, y) + busy(x, y + 400) + busy(x, y - 400)) / 6; };

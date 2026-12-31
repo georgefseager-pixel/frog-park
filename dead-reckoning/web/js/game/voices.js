@@ -29,8 +29,8 @@ const LINES = {
   out: ['Go, go, go.', 'Straight home. Don’t stop.', 'We’re out. We’re OK.'],
   // on the road
   walk: ['Stay off the main road.', 'I’ve never seen {st} so empty.', 'Keep close to the wall.', 'Somebody’s left their washing out.', 'Don’t look in the cars.', 'There’s a fox over there. It isn’t even scared of us.', 'I used to know somebody who lived on {st}.', 'Wait. No, it’s all right. Keep going.'],
-  decoy: ['Over here! That’s it, this way!', 'Come on! Follow me!', 'Over here! Come on!', 'They’re coming. Not too close, not too close.'],
-  decoyed: ['That’s far enough. I can stop now.', 'I’ve lost them. I’m coming home round the back.', 'They’re still going. They haven’t noticed I’ve stopped.'],
+  decoy: ['I’ll go round behind the houses, so they don’t see me till I’m ready.', 'Keep everybody quiet till I’m back.', 'I’ll start banging once I’m past them. Not before.', 'If they don’t all come, shut the door and leave it shut.'],
+  decoyed: ['I’ve lost them. I’m coming home round the back.', 'They’re still going. They haven’t noticed I’ve stopped.', 'I can still hear them, but they’re a long way off now.'],
   took: ['That’s another place we can use.', 'We’ll have to come back and board those windows up.', 'We’ve got more room now, anyway.'],
   fell: ['One of them was in a doorway on {st}. It’s dead now.', 'Got it. It was on its own.', 'It nearly had my sleeve. I’m all right.', 'There was one behind the bins. We’ve dealt with it.', 'That one was wearing a school lanyard. Keep walking.', 'One less on {st}.', 'It didn’t hear us coming.'],
   felltwo: ['There were two of them on {st}. We got them both.', 'Two of them, by the bus stop. They’re both down.', 'I got one and the other one nearly got me.'],

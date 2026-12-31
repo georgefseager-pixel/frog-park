@@ -2,6 +2,7 @@
 // town", "new ones unlocking through events as you get more people", and "you’re searching a building and then you stumble upon arcade
 // cabinets, pinball machines and a generator to power them. Someone suggests taking them home. It’s long and difficult and risky."
 // uses.js is the list. This is how they come about, what they do, and getting the big things home. No screen in here.
+import { rotten } from './siege.js';
 import { R, asleep, back, dark, day, demand, home, hour, hurt, living, member, note, party, pick, sentence, spend } from './sim.js';
 import { ASKED, FOUND } from './uses.js';
 import { BASIC, JOB, all, doing, fine, fits, having, held, tiny, world } from './hold.js';
@@ -47,7 +48,7 @@ export function feels(g, p) {
   if (doing(g, 'wash')) out.push([Math.round(4 * Math.min(1, doing(g, 'wash'))), 'Hot water']); if (doing(g, 'canteen')) out.push([3, 'Eating together']); if (doing(g, 'meeting')) out.push([2, 'Having a say']); else if (s >= 3) out.push([-5, 'Nobody’s in charge']); return out;
 }
 const less = (g, k, v) => 1 - v * Math.min(1, doing(g, k));      // how much of something bad is left
-export const ills = g => less(g, 'wash', .5), rows = g => less(g, 'meeting', .5) * less(g, 'boxinggym', .25), crimes = g => less(g, 'cells', .5) * less(g, 'meeting', .3), nerves = g => less(g, 'meeting', .3), padded = g => less(g, 'sewing', .22), punch = g => 1 + .2 * doing(g, 'forge') + .15 * doing(g, 'boxinggym'), wheels = g => Math.min(1.5, doing(g, 'bikes'));
+export const ills = g => less(g, 'wash', .5) * rotten(g), rows = g => less(g, 'meeting', .5) * less(g, 'boxinggym', .25), crimes = g => less(g, 'cells', .5) * less(g, 'meeting', .3), nerves = g => less(g, 'meeting', .3), padded = g => less(g, 'sewing', .22), punch = g => 1 + .2 * doing(g, 'forge') + .15 * doing(g, 'boxinggym'), wheels = g => Math.min(1.5, doing(g, 'bikes'));
 export const canteen = g => doing(g, 'canteen') >= 1;
 // Somewhere to put whoever started it, till they've had a night to think about it
 export const locks = (g, p) => doing(g, 'cells') ? [{ label: `Lock ${p.name} up till tomorrow`, cost: 'Everybody else will feel safer', act: () => { p.shut = { why: 'cells', until: (Math.floor(g.t / DAY) + 1) * DAY + 8 * H }; p.task = 'apart'; p.held = true; p.mood = clamp((p.mood ?? 50) - 6, 0, 100); for (const o of home(g)) if (o !== p) o.mood = clamp((o.mood ?? 50) + 4, 0, 100); return `${p.name} went without any fuss. There’s a mattress in there, and a bucket. Somebody will let ${p.name} out in the morning.`; } }] : [];

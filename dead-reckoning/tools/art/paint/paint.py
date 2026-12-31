@@ -31,10 +31,15 @@ def jobs():
     if WHAT == 'things':
         for n, what in rows('things'): yield n, 384, 384, THING.format(what=what), None
 todo = [j for j in jobs() if (j[0] in ONLY if ONLY else not os.path.exists(f'{OUT}/{WHAT}/{j[0]}.png'))]; os.makedirs(f'{OUT}/{WHAT}', exist_ok=True)
-pipe = (g.Image2ImagePipeline if WHAT in ('hurt', 'turned') else g.Text2ImagePipeline)(M, 'CPU'); print(len(todo), WHAT, 'to do', flush=True)
+if ONLY: todo.sort(key=lambda j: ONLY.index(j[0]))                      # in the order they were asked for
+seeded = lambda n: zlib.crc32(n.encode()) % 99991 + int(os.environ.get('SEED', 0))
+if WHAT not in ('hurt', 'turned'):                                      # from words alone: a half at a time (halves.py), in half the memory
+    import halves; print(len(todo), WHAT, 'to do', flush=True); halves.paint(M, [(n, w, h, words, seeded(n)) for n, w, h, words, _ in todo], OUT, lambda n, im: Image.fromarray(im).save(f'{OUT}/{WHAT}/{n}.png'))
+    sys.exit()
+pipe = g.Image2ImagePipeline(M, 'CPU'); print(len(todo), WHAT, 'to do', flush=True)
 for n, w, h, words, ref in todo:
     while os.path.exists(f'{OUT}/pause'): time.sleep(2)                 # so tests can have the machine to themselves
     if ref and not os.path.exists(ref): print('no picture of', n); continue
-    t = time.time(); kw = dict(width=w, height=h, num_inference_steps=4, rng_seed=zlib.crc32(n.encode()) % 99991 + int(os.environ.get('SEED', 0)))
-    im = pipe.generate(words, ov.Tensor(np.array(Image.open(ref).convert('RGB').resize((w, h), Image.LANCZOS), dtype=np.uint8)[None]), **kw) if ref else pipe.generate(words, **kw)
+    t = time.time(); kw = dict(width=w, height=h, num_inference_steps=4, rng_seed=seeded(n))
+    im = pipe.generate(words, ov.Tensor(np.array(Image.open(ref).convert('RGB').resize((w, h), Image.LANCZOS), dtype=np.uint8)[None]), **kw)
     Image.fromarray(im.data[0]).save(f'{OUT}/{WHAT}/{n}.png'); print(n, round(time.time() - t), 's', flush=True)

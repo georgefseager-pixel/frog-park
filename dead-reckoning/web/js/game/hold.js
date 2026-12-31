@@ -144,8 +144,9 @@ export function fitOut(g, b, job) {
 }
 export const boardable = g => Math.ceil(BOARD * thrift(g));
 export function boardUp(g, b) { if (b.shut) return; b.seal ??= 0; first(g, 'shut' + b.id); }
+export function taken(g, b) { g.held = g.held.filter(o => o !== b); (g.places[b.id] ||= { left: Object.fromEntries(GOODS.map(k => [k, 0])), all: 0, day: day(g.t) }).nest = true; (g.lost ||= []).push({ id: b.id, title: b.title, job: b.job, fitted: b.fitted, t: g.t }); mark(g, 'lost', -5, `Lost ${called(b)}`, 2); }
 export function creep(g) {                                           // in the night, into anything of yours the ring doesn't cover. It's found out in the morning, and it can be won back
-  if (g.event) return; const thin = Math.max(.8, Math.min(2.4, spread(g).thin)); for (const b of [...g.held]) if (!enclosed(g, b.id) && R(g) < danger(g, b.x, b.y, g.t - 240) * .15 * (b.shut ? .2 : 1) * thin) { g.held = g.held.filter(o => o !== b); (g.places[b.id] ||= { left: Object.fromEntries(GOODS.map(k => [k, 0])), all: 0, day: day(g.t) }).nest = true; (g.lost ||= []).push({ id: b.id, title: b.title, job: b.job, fitted: b.fitted, t: g.t }); note(g, `Something got into ${b.title} in the night.`, 'hurt'); mark(g, 'lost', -5, `Lost ${called(b)}`, 2); g.event = { kind: 'gotin', id: b.id, title: b.title, job: b.job, x: b.x, y: b.y }; return; }
+  if (g.event) return; const thin = Math.max(.8, Math.min(2.4, spread(g).thin)); for (const b of [...g.held]) if (!enclosed(g, b.id) && R(g) < danger(g, b.x, b.y, g.t - 240) * .15 * (b.shut ? .2 : 1) * thin) { taken(g, b); note(g, `Something got into ${b.title} in the night.`, 'hurt'); g.event = { kind: 'gotin', id: b.id, title: b.title, job: b.job, x: b.x, y: b.y }; return; }
 }
 
 /* Holding a line */

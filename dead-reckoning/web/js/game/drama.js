@@ -3,7 +3,7 @@
 // stories at home (HOME). No screen in here.
 import { R, asleep, back, choose, dark, day, demand, fight, hold, home, hurt, living, lose, member, note, options, pick, press, sentence, sneak, spend } from './sim.js';
 import { TOUGH, able, street, wall } from './hold.js';
-import { group, gone as cleared, outside, stir } from './dead.js';
+import { go, group, gone as cleared, outside, stir } from './dead.js';
 import { stranger } from './people.js';
 import * as L from './lives.js';
 import * as N from './nerve.js';
@@ -44,19 +44,30 @@ const DO = {
     'Keep going': [['It’s too dark to see the pavement. They feel their way along the wall.', '{a} counts the turnings.', 'There’s somebody walking behind them. When they stop, it stops.{&}']],
     'Hole up': [['They try four front doors before they find one with a lock that works.', 'They push the sofa against the door and lie down in their coats.', 'At about two in the morning, somebody tries the handle.']]
   },
+  banging: {
+    'Draw': [['{a} stops in the middle of the road and gets the saucepan out.', '{a} starts banging.', 'The nearest ones have turned round, and the rest are turning after them.', 'All of them are coming. {a} keeps banging, and walks backwards.'], ['{a} climbs onto the bonnet of a car, where they can all see.', '{a} bangs on the saucepan and shouts.', 'It takes them a few seconds. Then every one of them turns round.', '{a} waits until they’re close, and gets down off the car.'], ['{a} waits behind a van for a minute, breathing.', '{a} steps out into the road and starts banging.', 'They’re coming, and they’re in no hurry.', '{a} looks round to check the way out’s still clear.']]
+  },
   outside: {
-    'Draw them off': [['{a} takes the big saucepan and a wooden spoon.', '{a} goes out of the back door and over the wall.', 'Nothing happens for a few minutes. Then there’s banging, two streets away.', 'The ones outside start to turn towards it.'], ['{a} does up both laces and has a drink of water.', '“If I’m not back in an hour, don’t come looking,” says {a}.', 'The banging starts. It sounds much too close to the house.']],
     'Throw': [['{a} opens the top window and leans out.', '{a} throws it as far down the road as it’ll go.']],
     'Go out': [['“Stay near the door,” says {a}. “If it goes wrong, get straight back in.”{&}', '{a} goes out first.', 'Two of them turn round straight away.']],
     'Shoot': SHOTS
   },
   siege: {
-    'Hold the barricade': [['{a} leans on it as hard as possible, and the others join in.{&}', 'The top rail bends. An arm comes through the gap, up to the elbow.', '“Push!” shouts {a}. “Keep pushing!”'], ['They wait on the inside with whatever they could find.', '{a} and {b} take the middle, where it’s weakest.', 'The whole barricade shifts about a foot.'], ['They’ve all got their backs to it, and their feet are slipping.{&}', 'A plank breaks. {b} gets a shoulder against the hole.']],
+    'Fight them over': [['They climb up on the bonnets with whatever they’ve got.{&}', '{a} leans out over the top and starts hitting.', 'One of them gets hold of {a}’s sleeve and won’t let go.'], ['{a} goes up the ladder first.', '“Mind your hands,” says {a}. “They’ll grab anything.”{&}', '{b} hits one, and another climbs up over it.', 'They’re three deep against the boards.'], ['{a} has got a scaffold pole, and keeps jabbing it through the gap.', 'It takes four or five goes to stop each one.', 'The whole barricade is shaking.']],
+    'Shore': [['{b} holds the boards while {a} hammers.', 'The nails keep bending.', 'A hand comes through and gets hold of the hammer.'], ['They carry the wardrobe down from the front bedroom.{&}', '{a} pushes it up against the bad part and wedges it.', 'It’s moving, but not as much as before.']],
+    'Burn': [['{a} pours the petrol over the top and tries not to breathe it in.', '“Get back,” says {a}. “Further than that.”{&}', '{a} lights a rag and drops it over the side.'], ['They fill three wine bottles from the can.', '{a} throws the first one, and it goes out.', 'The second one doesn’t.']],
+    'Go round': [['{a} and {b} go over the garden walls, two doors down.', 'They come out behind the last of them. None of them have looked round.', '{a} counts to three on one hand.'], ['{a} and {b} climb out of a back window and run round the block.', 'It’s further than they thought.', 'They can see the backs of them now, all pushing the same way.']],
+    'Hold it shut': [['{a} leans on it as hard as possible, and the others join in.{&}', 'The top rail bends. An arm comes through the gap, up to the elbow.', '“Push!” shouts {a}. “Keep pushing!”'], ['They wait on the inside with whatever they could find.', '{a} and {b} take the middle, where it’s weakest.', 'The whole barricade shifts about a foot.'], ['They’ve all got their backs to it, and their feet are slipping.{&}', 'A plank breaks. {b} gets a shoulder against the hole.']],
     'Hold the door': [['They drag the chest of drawers in front of the door.', '{a} gets behind it and pushes.', 'The door opens six inches, and something gets an arm through.'], ['The screws are coming out of the hinges.', '{a} stands behind the door with a hammer.']],
     'Keep quiet': [['They sit with their backs against it and don’t say a word.', 'They can feel it move every time something leans on the other side.', '{a} needs to cough, and holds it in.'], ['They stand still and breathe as quietly as they can.', 'One of the planks starts to creak.']],
     'Brace': [['They push both tables up against the door, and then the piano.', 'The door’s still moving, a bit at a time.', 'Fingers come in through the letterbox.']],
     'Keep still': [['They put the lamps out and lie down on the floor.', 'The door handle goes down, and comes up again.', '{a} puts a hand over {b}’s mouth.'], ['They can hear it walking round the outside of the house.', 'It’s stopped at the kitchen window.']],
     'Shoot': SHOTS
+  },
+  through: {
+    'Fight': [['“Don’t let them spread out!” shouts {a}.{&}', 'They’re coming over the top of each other to get in.', '{a} hits the first one, and the second one’s already there.'], ['{a} stands in the gap with an axe.', '{b} is right behind, pulling them off the pile.', 'There’s no room to swing anything.']],
+    'Push': [['{a} gets the handbrake off. {b} and the others get behind it.', '“Push!”', 'It rolls about a foot, and stops.'], ['There’s a Volvo parked twenty feet back, and it’s facing the wrong way.', 'They put their shoulders to it.{&}', 'One of them’s round the front of it already.']],
+    'Set fire': [['{a} kicks the can over and lets it run down the gutter.', 'It takes three matches.', 'You can feel the heat from the front door.']]
   },
   caught: { 'Fight': [['All they’ve got is the hammers they were working with.', '“Get in close and stay together,” shouts {a}.', 'They back up against the scaffolding as the first ones get to them.']], 'Drop it': [['“Leave the tools,” shouts {a}. “Run!”', 'It’s about sixty yards to the door.', '{a} looks back to see how close they are.']], 'Shoot': SHOTS },
   shutin: { 'Hunt': [['They split up and work down both sides of the street.', 'They look in the gardens and the bin stores, and under the cars.', '“Over there,” says {a}, quietly.']], 'Open up': [['{a} has found an old handbell to lead them out with.', 'They pull the barricade open, just wide enough.', '{a} walks out backwards, ringing the bell.']], 'Shoot': SHOTS },
@@ -75,14 +86,13 @@ const BLACK = {
   grabbed: [/goes back$/, 'There’s somebody running. It sounds like one person.', 'Listen'],
   hall: [/goes in after it$|^Shut the door/, 'It’s gone quiet upstairs.', 'Go up'],
   under: [/goes back/, 'The front door opens, and somebody gets pulled in.', 'See who it is'],
-  out: [/^Draw/, 'The banging’s stopped.', 'Go to the back window'],
+  banging: [/^Draw/, 'The banging’s stopped.', 'Listen'],
   return: [/./, 'You can hear somebody breathing on the other side of the door.', 'Look'],
   latch: [/./, 'Something’s got in. It’s in the hall.', 'Light the lamp'],
   face: [/./, 'Somebody’s drawn the curtain.', 'Open the curtain'],
   cry: [/./, 'That was the back gate.', 'See who it is'],
   turning: [/sits with/, '{b} has stopped reading.', 'Go in']
 };
-const outing = d => d.ask.kind === 'outside' && /^Draw/.test(d.label);
 
 /* ---- Doing it */
 export const weighs = o => o.risk !== undefined || !!o.slow;             // anything with something riding on it
@@ -91,13 +101,14 @@ export function commit(g, i) {
   const a = g.ask, o = options(g)[i], who = doers(g, a, o), n = (g.deeds = (g.deeds || 0) + 1), [p, q] = [who[n % Math.max(1, Math.min(who.length, 3))] ?? who[0], 0].map((id, k) => k ? P(g, who.find(x => x !== who[n % Math.max(1, Math.min(who.length, 3))])) : P(g, id));
   const set = o.beats ? [o.beats] : Object.entries(DO[a.kind] || {}).find(([k]) => new RegExp(k).test(o.label))?.[1] || ANY, lines = [...(a.kind === 'turning' ? (x => x.map(t => fill(t, P(g, a.c.id), q || p)))(set[0]) : next(g, 'do' + a.kind + o.label.slice(0, 5), set).filter(t => q || !/\{b\}|\{&\}/.test(t)).map(t => fill(t.replace('{&}', ''), p, q)))];
   if (lines.length < 2) lines.push(...ALONE.map(t => fill(t, p)).slice(0, 3 - lines.length));
-  g.ask = null; g.deed = { ask: a, label: o.label, risk: o.risk ?? null, ...(o.miss && { miss: o.miss }), ...(o.cut && { cut: o.cut }), who, a: p?.id, b: q?.id, gid: a.c.gid || 0, wid: a.c.wid || 0, run: a.run || 0, home: !!a.c.home, ...(outing({ ask: a, label: o.label }) && { at: 'out' }), t: g.t, due: g.t + (a.c.home ? 0 : lines.length * 3), lines };
+  g.ask = null; g.deed = { ask: a, label: o.label, risk: o.risk ?? null, ...(o.miss && { miss: o.miss }), ...(o.cut && { cut: o.cut }), who, a: p?.id, b: q?.id, gid: a.c.gid || 0, wid: a.c.wid || 0, run: a.run || 0, home: !!a.c.home, t: g.t, due: g.t + (a.c.home ? 0 : lines.length * 3), lines };
+  if (a.kind === 'outside' && /^Go out/.test(o.label)) { const q = group(g, a.c.gid); if (q) { go(g, q, g.base.x, g.base.y, 'hunt'); q.told = true; } }      // they've seen the door open
   if (!a.run) rouse(g, 50); return g.deed;
 }
 // A noise like that gets everybody up, and it's a while before anybody's asleep again
 export function rouse(g, m) { for (const p of home(g)) if (!p.shut) p.roused = Math.max(p.roused || 0, g.t + m); }
 
-const blackout = (g, d) => { const b = d.cut || BLACK[outing(d) ? 'out' : d.ask.kind]; if (!b) return null; const [t, x] = d.cut ? pick(g, b) : b[0].test(d.label) ? b.slice(1) : []; return t ? [t, x].map(v => fill(v.replace('{&}', ''), P(g, d.ask.c.a || d.ask.c.id) || P(g, d.a), P(g, d.ask.c.b) || P(g, d.b) || P(g, d.a))) : null; };
+const blackout = (g, d) => { const b = d.cut || BLACK[d.ask.kind]; if (!b) return null; const [t, x] = d.cut ? pick(g, b) : b[0].test(d.label) ? b.slice(1) : []; return t ? [t, x].map(v => fill(v.replace('{&}', ''), P(g, d.ask.c.a || d.ask.c.id) || P(g, d.a), P(g, d.ask.c.b) || P(g, d.b) || P(g, d.a))) : null; };
 /* Somebody in trouble half way through (SNAG) and the black screens share one clock, so there's one every couple of days at most. Whether there's a black screen never goes by how it turned out: that would give it away */
 export const CLIFF = 40 * H; const calm_ = g => g.t - (g.snagged ?? -1e9) < CLIFF;
 /* It's done. What came of it goes in g.event, unless it isn't over yet, and then it goes in g.ask */
@@ -133,7 +144,7 @@ const SAY = {
 const TITLE = { grabbed: '{a}’s down', corner: 'Dead end', arm: 'They’ve got {a}', hall: 'It’s in the house', under: '{a}’s trapped' };
 function snag(g, d) {
   if (calm_(g) || R(g) > .72) return null; const k = d.ask.kind, r = g.runs.find(r => r.id === d.run), who = d.who.map(id => P(g, id)).filter(p => p && !p.dead), two = who.length > 1;
-  const kind = k === 'close' || k === 'charge' || k === 'bolted' || k === 'wander' ? '' : r ? k === 'van' || k === 'fall' || k === 'locked' || k === 'inside' ? '' : two ? 'grabbed' : 'corner' : d.at === 'out' ? 'corner' : !two ? '' : k === 'siege' && d.wid && !/^Keep/.test(d.label) ? 'arm' : k === 'siege' || k === 'door' || k === 'outside' && /^Go out/.test(d.label) ? 'hall' : k === 'caught' || k === 'shutin' && /^Hunt/.test(d.label) ? 'under' : ''; if (!kind) return null;
+  const kind = k === 'close' || k === 'charge' || k === 'bolted' || k === 'wander' ? '' : r ? k === 'van' || k === 'fall' || k === 'locked' || k === 'inside' ? '' : two ? 'grabbed' : 'corner' : !two ? '' : k === 'siege' && d.wid ? /^(Keep|Burn|Go round)/.test(d.label) ? '' : 'arm' : k === 'siege' || k === 'door' || k === 'outside' && /^Go out/.test(d.label) ? 'hall' : k === 'caught' || k === 'through' && !/^Set/.test(d.label) || k === 'shutin' && /^Hunt/.test(d.label) ? 'under' : ''; if (!kind) return null;
   const odds = who.map(p => p.traits.includes('quick') ? .5 : 1), a = who.length < 2 ? who[0] : (() => { let x = R(g) * odds.reduce((s, n) => s + n), i = 0; while ((x -= odds[i]) > 0 && i < who.length - 1) i++; return who[i]; })(), rest = who.filter(p => p !== a), b = rest.length ? R(g) < .5 ? L.closest(g, a, rest) : pick(g, rest) : null; g.snagged = g.t;
   const s = { kind, run: d.run, c: { from: { ask: d.ask, label: d.label }, a: a.id, b: b?.id, gid: d.gid, wid: d.wid, who: [a.id, ...(b ? [b.id] : [])], title: fill(TITLE[kind], a, b), art: { grabbed: 'chased', corner: 'ajar', arm: 'siege', hall: 'stairs', under: 'caught' }[kind], text: fill(next(g, 'snag' + kind, SAY[kind]), a, b), snag: true } }; return N.snap(g, s, SNAG[kind](g, r, s.c));
 }
@@ -184,6 +195,7 @@ export const SNAG = {
 /* ---- Left behind. They aren't dead. Nobody knows what they are */
 // Went out alone and hasn't come back. Nobody's fault, or everybody's
 export function vanish(g, p) {
+  for (const r of g.runs) if (r.lead && r.who.includes(p.id)) r.who = [];
   g.people = g.people.filter(q => q !== p); const x = R(g); (g.missing ||= []).push({ p, by: 0, t: g.t, due: Math.round(g.t + H * (9 + R(g) * 26)), end: x < .34 ? 'back' : x < .5 ? 'bit' : x < .78 ? 'dead' : 'never' });
   for (const q of living(g)) q.mood = clamp(q.mood - 7 - L.tie(g, p, q) * .1); note(g, `${p.name} went out to draw them off, and hasn’t come back.`, 'hurt'); mark(g, 'behind', -7, `${p.name} never came back from drawing them off`, 3);
 }
