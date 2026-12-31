@@ -25,6 +25,20 @@ export const FAMILY = {
 export const AGE = { Carol: 58, Siobhan: 41, Moira: 71, Eilidh: 24, Pauline: 63, Hannah: 29, Bea: 33, Denise: 52, Joe: 27, Ken: 63, Gary: 49, Callum: 22, Patrick: 57, Terry: 66, Neil: 38, Colin: 56, Derek: 69, Ray: 44, Magda: 36, Rosa: 61, Ilona: 27, Tomasz: 31, Luca: 25, Stefan: 47, Jan: 64, Amara: 26, Ngozi: 34, Shanice: 23, Ifeoma: 45, Grace: 62, Kwame: 29, Winston: 67, Femi: 33, Marlon: 40, Kofi: 51, Chidi: 21, Priya: 28, Sunita: 59, Meena: 39, Raj: 35, Vikram: 48, Anil: 65, Leila: 30, Fatima: 60, Ayesha: 24, Zainab: 42, Noor: 35, Yusuf: 26, Omar: 45, Ali: 61, Emre: 32, Mei: 56, Thuy: 27, Linh: 33, Wei: 58, Minh: 41, Huy: 24, Jun: 36 };
 export const NAMES = Object.values(FAMILY).flat(2), whose = name => Object.entries(FAMILY).flatMap(([k, two]) => two.map((l, i) => l.includes(name) && [k, i])).find(Boolean) || ['isles', 1];
 
+// He or she, to go with the face. George: "'We just couldn't leave them.' Shouldn't that be 'her'?" Give these a person or a name. "They" is for
+// more than one, or for somebody nobody's met. In a list of lines, {p} is the name, and {p.he} {p.him} {p.his} {p.hers} {p.himself} {p.He} {p.His} go with it
+export const she = p => whose(typeof p === 'string' ? p : p?.name)[1] === 0, he = p => she(p) ? 'she' : 'he', him = p => she(p) ? 'her' : 'him', his = p => she(p) ? 'her' : 'his', hers = p => she(p) ? 'hers' : 'his', himself = p => she(p) ? 'herself' : 'himself', He = p => she(p) ? 'She' : 'He', His = p => she(p) ? 'Her' : 'His';
+const WORD = { he, him, his, hers, himself, He, His };
+// Puts people into a line. `who` is { p: somebody, q: somebody else }, and can have plain words in it too
+export const put = (t, who) => t.replace(/\{(\w+)(?:\.(\w+))?\}/g, (m, k, w) => { const p = who[k]; return p === undefined || p === null ? m : w ? WORD[w] ? WORD[w](p) : m : typeof p === 'object' ? p.name : String(p); });
+
+// Somebody nobody's met, by the look of them. George: "Who are Colin and Winston? The game treats these strangers as if we know them". A name
+// comes after they've said it, and never before. seems: 'a man in his sixties'. them: 'two men', 'a man and a woman', 'three people'
+const old_ = p => AGE[p.name] || 40, tens = ['', '', 'twenties', 'thirties', 'forties', 'fifties', 'sixties', 'seventies', 'eighties'];
+export const seems = p => `${she(p) ? 'a woman' : 'a man'} in ${his(p)} ${tens[Math.floor(old_(p) / 10)] || 'forties'}`, them = l => { const w = l.filter(she).length, m = l.length - w, n = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][l.length] || l.length; return l.length === 1 ? she(l[0]) ? 'a woman' : 'a man' : w && m ? l.length === 2 ? 'a man and a woman' : `${n} people` : `${n} ${w ? 'women' : 'men'}`; };
+// Telling two of them apart before there are any names: 'the man', 'the older woman', 'the younger one'
+export const which = (p, l) => { const q = l.filter(x => x !== p); return !q.length ? `the ${she(p) ? 'woman' : 'man'}` : q.every(x => she(x) !== she(p)) ? `the ${she(p) ? 'woman' : 'man'}` : q.every(x => old_(x) < old_(p)) ? 'the older one' : q.every(x => old_(x) > old_(p)) ? 'the younger one' : 'one of them'; };
+
 export function crew(R) {
   const names = [...NAMES], pick = a => a[Math.floor(R() * a.length)], take = a => a.splice(Math.floor(R() * a.length), 1)[0];
   return Object.keys(SKILL).map((skill, i) => {

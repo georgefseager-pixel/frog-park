@@ -1,6 +1,6 @@
 // The hordes. They stand about for hours, then move on, to the next street or half a mile away. They come to a noise, they follow people home, and at night
 // some of them come for you. You only know about the ones somebody's seen, and only as of when they saw them. The ones and twos are in strays.js.
-import { net, snap, stretch, way, along } from '../streets.js';
+import { net, snap, stretch, way, along, bend } from '../streets.js';
 import { nearby } from '../ground.js';
 import { R, busy, dark, day, near } from './sim.js';
 import { barred, behind, lookouts, solid } from './hold.js';
@@ -113,10 +113,10 @@ export function walk(g) {
   for (const q of [...g.dead]) {
     before.set(q, [q.x, q.y]); if (q.rest > 0) { q.rest--; continue; } if (!g.dead.includes(q)) continue;
     // Whoever they were after has got indoors. They'll come on as far as your street as often as not
-    if (q.mode === 'chase') { const r = g.runs.find(o => o.id === q.run); if (!r) { if (gap(g, q) < 700 && R(g) < .6) { const h = R(g) < .5, m = h ? peel(g, q, sortie(g) + 4) : q; if (m !== q) settle(g, q); go(g, m, g.base.x, g.base.y, h ? 'hunt' : 'drift'); } else settle(g, q); } else if (g.t - (q.since || 0) > 100) settle(g, q); else if (g.t % 5 === 0 || !q.pts) go(g, q, ...near(r).slice(0, 2), 'chase'); }
+    if (q.mode === 'chase') { const r = g.runs.find(o => o.id === q.run); if (!r) { if (gap(g, q) < 700 && R(g) < .6) { const h = R(g) < .5, m = h ? peel(g, q, sortie(g) + 4) : q; if (m !== q) settle(g, q); go(g, m, g.base.x, g.base.y, h ? 'hunt' : 'drift'); } else settle(g, q); } else if (g.t - (q.since || 0) > 100) settle(g, q); else if (g.t % 5 === 0 || !q.pts) go(g, q, ...near(r), 'chase'); }
     if (!q.pts) { wander(g, q); continue; }
     const v = PACE[q.mode], to = Math.min(q.len, q.d + v), hit = walls.length ? stopped(q, to, walls) : null;
-    if (hit) { const [x, y] = along(q, Math.max(0, hit.d - 9)); q.x = x; q.y = y; if (q.mode === 'hunt' || q.mode === 'chase') { q.pts = null; q.rest = 3; met ||= { q, wall: hit.w }; } else { const back = q.pts.slice(0, along(q, Math.max(0, hit.d - 9))[2]).reverse(); const m = q.mode === 'idle' ? 6 : linger(g); q.from = null; if (back.length) set(q, [[x, y], ...back], 'idle'); else q.pts = null; q.rest = m; } continue; }
+    if (hit) { const [x, y] = along(q, Math.max(0, hit.d - 9)); q.x = x; q.y = y; if (q.mode === 'hunt' || q.mode === 'chase') { q.pts = null; q.rest = 3; met ||= { q, wall: hit.w }; } else { const back = q.pts.slice(0, bend(q, Math.max(0, hit.d - 9))[2]).reverse(); const m = q.mode === 'idle' ? 6 : linger(g); q.from = null; if (back.length) set(q, [[x, y], ...back], 'idle'); else q.pts = null; q.rest = m; } continue; }
     q.d = to; const [x, y] = along(q, to); q.x = x; q.y = y; if (g.t % 4 === 0 && q.n < BIG && g.loose) { const lot = g.loose.filter(o => Math.hypot(o.x - x, o.y - y) < 13); if (lot.length) { q.n += lot.length; g.loose = g.loose.filter(o => !lot.includes(o)); } }      // and they pick up whoever's in the way
     if (to >= q.len - .01) { [q.x, q.y] = q.pts.at(-1); q.pts = null; if (q.mode === 'hunt') { q.rest = 3; met ||= { q, door: true }; } else if (q.mode !== 'idle') settle(g, q, linger(g) + (q.mode === 'drift' ? 90 : 0)); else if (!((q.left -= q.len) > 0)) settle(g, q); }
   }
@@ -147,6 +147,6 @@ let own = { k: '', at: null }; const front = g => { const k = g.base.id + ':' + 
 export function sight(g) {
   const night = dark(g.t) ? .6 : 1, home = g.people.filter(p => !p.dead && !g.runs.some(r => r.who.includes(p.id))), w = home.some(p => p.task === 'watch' || !dark(g.t) && p.task === 'rest' && !p.shut && !p.sick) ? 70 : 0;
   const o = [[g.base.x, g.base.y, (home.length ? 75 + Math.min(g.base.floors, 14) * 22 + w : 0) * night]]; { const f = home.length && front(g); if (f) o.push([...f, (170 + w) * night]); } for (const l of lookouts(g)) o.push([l.x, l.y, l.reach * (.4 + .6 * night)]);
-  for (const r of g.runs) if (r.phase === 'walk' || r.phase === 'mop' || r.phase === 'hunt') { const [x, y, i] = near(r), [ax, ay] = r.path.pts[Math.max(0, i - 1)], [bx, by] = r.path.pts[i] || [x, y], d = Math.hypot(bx - ax, by - ay) || 1; o.push([x, y, 55 * night + 12, (bx - ax) / d, (by - ay) / d, 125 * night]); } for (const s of solid(g)) o.push([...s.at, 55]); return o;
+  for (const r of g.runs) if (r.phase === 'walk' || r.phase === 'mop' || r.phase === 'hunt') { const [x, y] = near(r), i = r.phase !== 'walk' && r.spot ? r.path.pts.length - 1 : bend(r.path, Math.min(r.d, r.path.len))[2], [ax, ay] = r.path.pts[Math.max(0, i - 1)], [bx, by] = r.path.pts[i] || [x, y], d = Math.hypot(bx - ax, by - ay) || 1; o.push([x, y, 55 * night + 12, (bx - ax) / d, (by - ay) / d, 125 * night]); } for (const s of solid(g)) o.push([...s.at, 55]); return o;
 }
 export const seen = (g, q, eyes = sight(g)) => { const m = q.n > 0 ? Math.min(q.n, 30) * .5 : q.n; return eyes.some(([x, y, r, ux, uy, far]) => { const dx = q.x - x, dy = q.y - y, d = Math.hypot(dx, dy); return d < r + m || far && d < far + m && Math.abs(dx * uy - dy * ux) < 14 + Math.max(0, m) * .4; }); };

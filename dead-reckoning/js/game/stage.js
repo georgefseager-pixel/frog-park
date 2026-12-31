@@ -8,8 +8,11 @@ import { outside, seen, sight, spot } from './dead.js';
 import { rand } from './stock.js';
 import { LOOKS } from './looks.js';
 import { GLOW } from './uses.js';
+import { POSE, STAYS, makeActs } from './acts.js';
 
 const TOPS = [[74, 82, 92], [92, 74, 58], [66, 78, 62], [112, 96, 74], [84, 58, 54], [58, 66, 84], [104, 104, 98], [78, 70, 86]], LEGS = [[44, 48, 56], [58, 52, 46], [38, 40, 44], [66, 66, 64]], GREY = [[126, 132, 116], [112, 120, 110], [138, 138, 122], [98, 106, 98]], HAIR = [[40, 34, 30], [66, 52, 38], [92, 88, 82], [26, 24, 24]];
+// Jobs you can see somebody doing from the road
+const OUTDOORS = { garden: POSE.rummage, hens: POSE.rummage, kennels: POSE.crouch, archery: POSE.aim, butts: POSE.aim, bikes: POSE.rummage, forge: POSE.fight, wash: POSE.rummage };
 const of = (a, r) => a[Math.floor(r * a.length) % a.length], turn = (a, b, k) => { let d = (b - a) % 6.2832; if (d > 3.1416) d -= 6.2832; if (d < -3.1416) d += 6.2832; return a + d * k; };
 
 // Nobody walks through anybody. Each keeps a sidestep of their own, which eases off when there's room, and two coming at each other pass on the same side
@@ -66,7 +69,7 @@ export function makeStage(M) {
   const looks = p => LOOKS[p.name] || { top: of(TOPS, (p.id * .37) % 1), skin: [186, 142, 116], hair: of(HAIR, (p.id * .53) % 1) }, legs = p => of(LEGS, (p.id * .61) % 1), put = (p, x, y, yaw, gait, z = 0) => { const l = looks(p); return { id: p.id, x, y, z, yaw, gait, dead: 0, luck: (p.id * .37) % 1, size: 1, top: l.top, legs: legs(p), skin: l.skin, hair: l.hair }; };
   const quiet = () => !g.still && !g.ask && !g.deed && !outside(g).length && !(g.dead || []).some(q => (q.mode === 'hunt' || Math.hypot(q.x - g.base.x, q.y - g.base.y) < 150) && !H.behind(g, q.x, q.y) && (q.told || seen(g, q)) && !g.zone) && !H.road(g).length;
   function haunts() {                                                // where there is to go
-    const o = []; for (const b of H.all(g)) { const d = door(b); if (d) o.push({ x: d.x - Math.cos(d.in) * .8, y: d.y - Math.sin(d.in) * .8, w: b === g.base ? 3 : 2 }); }
+    const o = []; for (const b of H.all(g)) { const d = door(b); if (d) o.push({ x: d.x - Math.cos(d.in) * .8, y: d.y - Math.sin(d.in) * .8, w: b === g.base ? 3 : OUTDOORS[b.job] !== undefined ? 4 : 2, ...(OUTDOORS[b.job] !== undefined && !b.work && { does: OUTDOORS[b.job] }) }); }
     if (g.zone) for (const w of g.zone.ways) for (const [x, y] of w) if (Math.hypot(x - g.base.x, y - g.base.y) < 170) o.push({ x, y, w: 1 }); return o.length ? o : [];
   }
   const path = (m, to) => { const cuts = H.barred(g), p = Math.hypot(to.x - m.x, to.y - m.y) < 14 ? null : way(m, to, 'quiet', sim.busy, id => cuts.has(id) ? Infinity : 1); m.path = p ? [...p.pts.slice(1, -1), [to.x, to.y]] : [[to.x, to.y]]; };
@@ -77,7 +80,7 @@ export function makeStage(M) {
     const foe = g.deed?.gid && g.deed.who?.includes(p.id) && /^Go (out|round)/.test(g.deed.label) && (g.dead || []).find(q => q.id === g.deed.gid);
     if (foe && (keep || g.deed.ask.kind === 'outside')) { const k = g.deed.who.indexOf(p.id) - (g.deed.who.length - 1) / 2, from = keep ? keep.at : [b.x, b.y], dx = foe.x - from[0], dy = foe.y - from[1], l = Math.hypot(dx, dy) || 1, o = keep ? l + 9 * k_() : Math.min(l * .5, 6 * k_()), s = k * 1.5 * k_(), x = from[0] + dx / l * o - dy / l * s, y = from[1] + dy / l * o + dx / l * s; if (keep && (!m || Math.hypot(m.x - x, m.y - y) > 14)) { men.delete(p.id); m = null; } return stand(p, m, x, y, Math.atan2(dy, dx) + (keep ? Math.PI : 0), 2, dt, out); }
     if (keep || w) { const W = keep || w, dx = W.b[0] - W.a[0], dy = W.b[1] - W.a[1], l = Math.hypot(dx, dy) || 1, sd = Math.sign((g.base.x - W.at[0]) * -dy + (g.base.y - W.at[1]) * dx) || 1, n = i.n || 1, room = gap(W), t = room.lo + (room.hi - room.lo) * (i.k + .5) / n; return stand(p, m, W.a[0] + dx * t - dy / l * sd * 2.2, W.a[1] + dy * t + dx / l * sd * 2.2, Math.atan2(-dx * sd, dy * sd), 2, dt, out); }
-    if (up && p.task === 'watch' && !guard) { const z = city.top(g.base.id), on = city.over(...pos(g.base.x, g.base.y)) === g.base.id; if (on) { men.delete(p.id); return out.push(put(p, g.base.x + Math.cos(p.id) * 1.5, g.base.y + Math.sin(p.id) * 1.5, last / 9000 + p.id, 0, z)); } }
+    if (up && p.task === 'watch' && !guard) { const z = city.top(g.base.id), on = city.over(...pos(g.base.x, g.base.y)) === g.base.id; if (on) { men.delete(p.id); return out.push(put(p, g.base.x + Math.cos(p.id) * 1.5, g.base.y + Math.sin(p.id) * 1.5, last / 9000 + p.id, POSE.look, z)); } }
     if (g.deed?.ask.kind === 'clearout' && guard) { const n = g.deed.who.length, s = (g.deed.who.indexOf(p.id) - (n - 1) / 2) * 1.5 * k_(); return stand(p, m, b.x - Math.cos(b.in) * 5 + b.ux * s, b.y - Math.sin(b.in) * 5 + b.uy * s, b.in + 3.14, 2, dt, out); }
     if (up && p.task === 'sweep' && !g.ask && !g.deed) { const h = g.allout && H.doors(g)[i.k] || H.house(g), d = h && door(h); if (d) return stand(p, m, d.x + d.ux * i.k * 1.6, d.y + d.uy * i.k * 1.6, d.in, 0, dt, out); }
     if (up && p.task === 'road' && !g.ask && !g.deed && !sim.dark(g.t)) { const q = H.road(g)[Math.floor(i.k / 2)] || H.road(g)[0], s = q && singles.get(q); if (q) { const x = s?.x ?? q.x, y = s?.y ?? q.y, a = p.id * 2.4 + i.k * 2.6; return stand(p, m || { ...{ x: b.x, y: b.y, yaw: b.in + 3.14, path: null, till: 0, off: (p.id * .618) % 1 } }, x + Math.cos(a) * 1.3 * k_(), y + Math.sin(a) * 1.3 * k_(), a + 3.1416, 2, dt, out); } }
@@ -93,9 +96,9 @@ export function makeStage(M) {
     if (m.home) { men.delete(p.id); return; }
     if (spent > m.till) {                                              // off somewhere else, to see somebody as often as not
       m.eye = null; const others = [...men].filter(([id, q]) => id !== p.id && !q.path?.length && !q.eye && !q.home), all = haunts(); const o = others.length && Math.random() < .55 ? others[Math.floor(Math.random() * others.length)] : null; if (o) { const s = 1.1 * k_(), a = Math.atan2(m.y - o[1].y, m.x - o[1].x); m.with = sim.member(g, o[0]); path(m, { x: o[1].x + Math.cos(a) * s, y: o[1].y + Math.sin(a) * s }); }
-      else if (all.length) { let r = Math.random() * all.reduce((s, c) => s + c.w, 0), c = 0; while ((r -= all[c].w) > 0 && c < all.length - 1) c++; const j = () => (Math.random() * 2 - 1) * 2.2; path(m, { x: all[c].x + j(), y: all[c].y + j() }); } else m.till = spent + 9000;
+      else if (all.length) { let r = Math.random() * all.reduce((s, c) => s + c.w, 0), c = 0; while ((r -= all[c].w) > 0 && c < all.length - 1) c++; const j = () => (Math.random() * 2 - 1) * 2.2; path(m, { x: all[c].x + j(), y: all[c].y + j() }); m.does = all[c].does ?? [0, POSE.look, POSE.sit][Math.floor(Math.random() * 3)]; } else m.till = spent + 9000;
     }
-    if (m.eye) m.yaw = turn(m.yaw, Math.atan2(m.eye.y - m.y, m.eye.x - m.x), Math.min(1, dt * 4)); out.push(put(p, m.x, m.y, m.yaw, 0));
+    if (m.eye) m.yaw = turn(m.yaw, Math.atan2(m.eye.y - m.y, m.eye.x - m.x), Math.min(1, dt * 4)); out.push(put(p, m.x, m.y, m.yaw, m.eye ? 0 : m.does || 0));
   }
   const k_ = () => Math.max(1, big() * .5);
   function stand(p, m, x, y, yaw, gait, dt, out) { if (!m) men.set(p.id, m = { x, y, yaw, path: null, till: 0, off: (p.id * .618) % 1 }); const dx = x - m.x, dy = y - m.y, d = Math.hypot(dx, dy); if (d > 60) { m.x = x; m.y = y; } if (d > .6 && d <= 60) { const v = Math.min(d, 3.4 * Math.sqrt(big()) * dt); m.x += dx / d * v; m.y += dy / d * v; m.yaw = turn(m.yaw, Math.atan2(dy, dx), Math.min(1, dt * 6)); return out.push(put(p, m.x, m.y, m.yaw, 1)); } m.path = null; m.yaw = turn(m.yaw, yaw, Math.min(1, dt * 6)); out.push(put(p, m.x, m.y, m.yaw, gait)); }
@@ -126,26 +129,36 @@ export function makeStage(M) {
     for (const h of H.all(g)) if (h.job === 'water') { const d = door(h); if (d) for (let i = 0; i < 4; i++) o.push([d.x + d.ux * (i * .95 - 1.4), d.y + d.uy * (i * .95 - 1.4), 0, 0, .36, .36, .6, 44, 84, 128]); }
   }
   const lit = () => (city.light?.night || 0) >= .02 && !g.still;
+  let scene_ = () => ({ key: '', o: [] });
   function fixed() {                                                  // only when something's been built or knocked down
-    const key = [g.base.id, lit(), net.edges.length, Math.round(k_() * 4), g.walls.map(w => [w.id, w.lvl, Math.round(w.made * 24), Math.round(w.hp / 8), Math.round(gap(w).l)]), H.next(g)?.id, g.zone?.len, H.all(g).map(b => b.job), Math.min(9, Math.floor((g.stock.food + g.stock.water + g.stock.materials) / 14))].join(); if (key === built) return; built = key; const o = []; for (const w of g.walls) wall(w, o); camp(o); city.bits(o);
+    const key = [g.base.id, lit(), net.edges.length, Math.round(k_() * 4), g.walls.map(w => [w.id, w.lvl, Math.round(w.made * 24), Math.round(w.hp / 8), Math.round(gap(w).l)]), H.next(g)?.id, g.zone?.len, H.all(g).map(b => b.job), Math.min(9, Math.floor((g.stock.food + g.stock.water + g.stock.materials) / 14)), scene_().key].join(); if (key === built) return; built = key; const o = []; for (const w of g.walls) wall(w, o); camp(o); o.push(...scene_().o); city.bits(o);
   }
   function lights() {
     const o = [], night = city.light?.night || 0; if (night < .02) { if (base) city.lamps([]); base = 0; return; } base = 1; const f = () => .88 + Math.sin(last / 90) * .06 + Math.sin(last / 37) * .06; if (fire && !g.still && quiet()) o.push([fire.x, fire.y, 2.2, 26, [2.6 * f(), 1.25 * f(), .4 * f()]]);
     for (const r of g.runs) if (r.phase === 'walk' && !r.camp) { const [x, y] = along(r.path, Math.min(r.d, r.path.len)); o.push([x, y, 2.4, 20, [1.5, 1.45, 1.2]]); } if (!g.still) { for (const b of H.all(g)) { const d = door(b); if (d) o.push([d.x - Math.cos(d.in), d.y - Math.sin(d.in), 3, b === g.base ? 17 : 12, !b.off && !b.work && GLOW[b.job] || [1.7, 1.05, .45]]); } for (const w of g.walls) if (w.made >= 1) o.push([w.at[0], w.at[1], 3, 15, [1.3, .85, .4]]); } city.lamps(o);
   }
 
+  const acts = makeActs({ put, street, big, k_, door, city }); scene_ = acts.scene;
   return {
     // `k` is how far through this minute it is, and `rate` how many times quicker than Play the clock's going, which everybody has to keep up with.
     // Paused, they stop where they are. George: "someone walking back from building a barricade and changing to fast forward didn't change how fast he moved"
     draw(game, now, k, running, rate = 1) {
       if (game !== g) { g = game; packs.clear(); singles.clear(); men.clear(); doors.clear(); steps.clear(); alive = []; built = ''; fire = null; } if (!g) { city.time(18.4, 0); city.folk([]); city.bits([]); city.lamps([]); return; }
-      if (map_() < 14.75) alive = []; const real = running ? Math.min(.12, (now - last) / 1000) : 0, dt = real * rate; spent += dt * 1000; last = now; city.time(sim.hour(g.t), g.rain ? 1 : 0); if (!net.edges.length || map_() < 14.75) return; fixed(); const out = [], eyes = sight(g); for (const p of packs.values()) p.on = false;
+      if (map_() < 14.75) alive = []; if (running) city.run(Math.min(.25, (now - last) / 1000)); const real = running ? Math.min(.12, (now - last) / 1000) : 0, dt = real * rate; spent += dt * 1000; last = now; city.time(sim.hour(g.t), g.rain ? 1 : 0); if (!net.edges.length || map_() < 14.75) return; acts.begin(g, now, dt); fixed(); const out = [], eyes = sight(g); for (const p of packs.values()) p.on = false;
       for (const q of g.dead || []) if (q.told || seen(g, q, eyes) || packs.has(q.id) && seen(g, q, eyes.map(([x, y, r]) => [x, y, r + 45]))) pack(q, spot(q, k), dt, out); for (const [id, p] of packs) if (!p.on) packs.delete(id);
       for (const m of singles.values()) m.on = false; if (g.loose) { let n = 0; for (const q of g.loose) if (n < 90 && seen(g, { x: q.x, y: q.y, n: singles.has(q) ? 25 : 1 }, eyes)) { n++; single(q, dt, out); } } for (const [q, m] of singles) if (!m.on) singles.delete(q);
-      for (const r of g.runs) if (r.phase === 'mop' || r.phase === 'hunt') { const [x, y] = r.spot || sim.near(r); sim.party(g, r).forEach((p, i) => { const a = i * 2.3 + 1, s = 1.2 * k_(); out.push(put(p, x + Math.cos(a) * s, y + Math.sin(a) * s, a + 3.1416, 2)); men.delete(p.id); }); }
-      for (const r of g.runs) if (r.phase === 'walk' && !r.camp) { const w = sim.party(g, r), far = running ? sim.strides(g, r) : 0, d = r.d + k * far, s = big(), them = r.lead && g.deed?.run === r.id && (g.dead || []).find(q => q.id === r.lead); if (them) { const [x, y] = along(r.path, Math.min(r.d, r.path.len)); w.forEach(p => { out.push(put(p, x, y, Math.atan2(them.y - y, them.x - x), 2)); men.delete(p.id); }); continue; } w.forEach((p, i) => { const e = Math.max(0, Math.min(d - (Math.floor(i / 2) * 1.25 + (i % 2) * .4) * s, r.path.len)), [x, y] = along(r.path, e), t = 1.6 * s, a = along(r.path, Math.max(0, e - t)), b = along(r.path, Math.min(r.path.len, e + t)), yaw = Math.atan2(b[1] - a[1], b[0] - a[0]), o = (i % 2 ? 1 : -1) * (w.length > 1 ? .55 : 0) * s; out.push(put(p, x - Math.sin(yaw) * o, y + Math.cos(yaw) * o, yaw, far > 0 ? 1 : 0)); men.delete(p.id); }); }
+      for (const r of g.runs) if (!r.camp && acts.draw(r, k, out)) for (const p of sim.party(g, r)) men.delete(p.id);
+      const seen_ = acts.scene(); out.push(...seen_.who);
+      for (const r of g.runs) if (r.phase === 'walk' && !r.camp) {
+        const w = sim.party(g, r), far = running ? sim.strides(g, r) : 0, d = r.d + k * far, s = big(), a = [g.ask, g.deed?.ask].find(a => a?.run === r.id), them = r.lead && g.deed?.run === r.id && (g.dead || []).find(q => q.id === r.lead); for (const p of w) men.delete(p.id);
+        if (them) { const [x, y] = along(r.path, Math.min(r.d, r.path.len)); for (const p of w) out.push(put(p, x, y, Math.atan2(them.y - y, them.x - x), 2)); continue; }
+        const on = w.map((p, i) => { const e = Math.max(0, Math.min(d - (Math.floor(i / 2) * 1.25 + (i % 2) * .4) * s, r.path.len)), [x, y] = along(r.path, e), t = 1.6 * s, a = along(r.path, Math.max(0, e - t)), b = along(r.path, Math.min(r.path.len, e + t)), yaw = Math.atan2(b[1] - a[1], b[0] - a[0]), o = (i % 2 ? 1 : -1) * (w.length > 1 ? .55 : 0) * s; return { p, x: x - Math.sin(yaw) * o, y: y + Math.cos(yaw) * o, yaw }; });
+        if (a) { acts.halted(r, a, on, out); continue; }
+        // on the way: running if there's something after them, hunched over what they're carrying, and down in a doorway if they're waiting for a road to clear
+        const chased = (g.dead || []).some(q => q.mode === 'chase' && q.run === r.id), sat = r.sit && (g.dead || []).find(q => q.id === r.sit.id), go = far > 0 ? chased ? POSE.run : r.haul ? POSE.carry : POSE.walk : sat ? POSE.crouch : r.wait > 0 ? POSE.look : 0; for (const { p, x, y, yaw } of on) { out.push(put(p, x, y, sat ? Math.atan2(sat.y - y, sat.x - x) : yaw, go)); acts.keep(p, x, y, yaw); }
+      }
       const at = sim.home(g), posts = {}; for (const p of at) { const c = H.posted(g, p) ? 'wall' : p.task; (posts[c] ||= []).push(p); } const g_ = ['siege', 'through'].includes(g.ask?.kind) ? g.ask.c.who : g.deed?.wid && Array.isArray(g.deed.ask.c.who) ? g.deed.ask.c.who : g.deed?.who || []; for (const p of at) { const c = posts[H.posted(g, p) ? 'wall' : p.task], i = g_.indexOf(p.id); about(p, i >= 0 ? { k: i, n: g_.length } : { k: c.indexOf(p), n: c.length }, dt, out); } for (const id of men.keys()) if (!at.some(p => p.id === id)) men.delete(id);
-      alive = out.filter(f => f.id); for (const f of alive) f.stay = f.gait > 1; apart(alive, steps, .98 * big(), real); city.folk(out); lights();
+      alive = out.filter(f => f.id); for (const f of alive) f.stay = STAYS.has(f.gait); apart(alive, steps, .98 * big(), real); city.folk(out); lights();
     },
     // Whoever's under a finger, out in the street
     at(x, y) { let best = null, d = 2.2 * k_() + 1.5; for (const f of alive) { const e = Math.hypot(f.x - x, f.y - y); if (e < d) { d = e; best = f.id; } } return best; },

@@ -3,6 +3,7 @@
 import { expect, rand, stock, grim, GOODS, LABEL } from './stock.js';
 import { crew, has } from './people.js';
 import { along, cut, net, snap, streetAt, turned, way } from '../streets.js';
+import { about, called, fits, on, true_, window_ } from '../place.js';
 import { START, TROUBLE } from './trouble.js';
 import { SCRAPS } from './scraps.js';
 import * as L from './lives.js';
@@ -24,6 +25,10 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const day = t => Math.floor(t / DAY) + 1, hour = t => t % DAY / 60, dark = t => hour(t) < 5.5 || hour(t) >= 20.5;
 export const clock = t => `${String(Math.floor(hour(t))).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 export const mins = m => m < 9.5 ? Math.round(m) < 2 ? '1 minute' : `${Math.round(m)} minutes` : m < 58 ? `${Math.max(5, Math.round(m / 5) * 5)} minutes` : m < 75 ? 'an hour' : `${(Math.round(m / 30) / 2).toString().replace('.5', '½').replace(/^0/, '')} hours`;
+// How far, for a label (`far`) and for somebody to say (`kms`). Never nought: next door's still a few metres. And materials, which come in ones as well
+export const far = m => m < 950 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1).replace('.0', '')} km`;
+export const kms = m => m < 875 ? `${Math.max(50, Math.round(m / 50) * 50)} metres` : m < 1250 ? 'a kilometre' : `${m < 4750 ? (Math.round(m / 500) / 2).toString().replace('.5', '½') : Math.round(m / 1000)} kilometres`;
+export const wood = n => `${n} material${n === 1 ? '' : 's'}`;
 export const sentence = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
 export const list = bag => GOODS.filter(k => bag[k] >= 1).map(k => `${Math.floor(bag[k])} ${LABEL[k].toLowerCase()}`.replace(/^1 materials$/, '1 material'));
 
@@ -49,7 +54,7 @@ export const siteDanger = (g, s, t, f = danger) => s.look ? f(g, s.x, s.y, t) : 
 // The same, with whoever's been seen standing about outside it. What the player's told
 export const risky = (g, s) => { if (enclosed(g, s.id)) return siteDanger(g, s); const q = known(g).filter(q => Math.hypot(q.x - s.x, q.y - s.y) < 95 + q.n * .4).sort((a, b) => b.n - a.n)[0], n = S.known(g).filter(o => Math.hypot(o.s[0] - s.x, o.s[1] - s.y) < 60).length; return clamp(siteDanger(g, s, g.t, guess) + n * .012 + (q ? .12 + q.n * .006 : 0)); };
 export function heat(g, x, y, v) { stir(g, x, y, v); if (g.rain) v *= .7;      // rain covers a lot of it
-  const o = g.heat.find(h => Math.hypot(h[0] - x, h[1] - y) < 150); if (o) o[2] = Math.min(.5, o[2] + v); else g.heat.push([Math.round(x), Math.round(y), v]); }
+  const o = g.heat.find(h => Math.hypot(h[0] - x, h[1] - y) < 150); if (o) o[2] = Math.min(.5, o[2] + v); else g.heat.push([Math.round(x), Math.round(y), Math.min(.5, v)]); }
 export function roadDanger(g, legs, t) { let sum = 0, n = 0, top = 0; for (const l of legs) for (let d = 0; d <= l.len; d += 120) { const [x, y] = along(l, d), v = guess(g, x, y, t); sum += v; n++; top = Math.max(top, v); } return n ? .6 * sum / n + .4 * top : 0; }
 
 /* Starting */
@@ -97,14 +102,26 @@ export function send(g, { who, mode, want = 'need', stops, legs, homes, armed, c
   g.runs.push(r); log(g, stops[0].hunt ? `${sentence(w.map(p => p.name))} went hunting in ${stops[0].title}.` : stops[0].fetch ? `${sentence(w.map(p => p.name))} went to fetch ${T.the(stops[0].fetch)}.` : stops[0].clear ? `${sentence(w.map(p => p.name))} went to clear ${stops[0].title}.` : stops[0].look ? `${sentence(w.map(p => p.name))} went to look round.` : claim ? `${sentence(w.map(p => p.name))} went to ${easy ? 'take over' : 'clear out'} ${stops[0].title}.` : `${sentence(w.map(p => p.name))} set off for ${sentence(stops.map(s => s.title))}.`); return r;
 }
 
-/* What's been seen of London. Everything near home, and wherever somebody's walked. The rest is dark until one of you goes and looks */
-export const KNOWN = 780, SIGHT = 190, SCOUT = 380;
+/* What's been seen of London. Everything near home, and a good way either side of wherever somebody's walked. The rest is dark until one of you
+   goes and looks. George: "It should clear out much more if you get near the edge of the known map" */
+export const KNOWN = 780, SIGHT = 340, SCOUT = 560;
 export const clear = (g, x, y) => Math.hypot(x - g.base.x, y - g.base.y) < KNOWN || !!g.known?.some(([a, b, r]) => Math.hypot(x - a, y - b) < r);
-export function scout(g, x, y, r = SIGHT) { if (Math.hypot(x - g.base.x, y - g.base.y) < KNOWN - r * .6) return; g.known ||= []; if (g.known.some(([a, b, c]) => Math.hypot(x - a, y - b) < Math.max(20, c - r * .7))) return; g.known = g.known.filter(([a, b, c]) => Math.hypot(x - a, y - b) + c > r); g.known.push([Math.round(x), Math.round(y), r]); if (g.known.length > 400) g.known.shift(); }
+export function scout(g, x, y, r = SIGHT) { if (Math.hypot(x - g.base.x, y - g.base.y) < KNOWN - r * .6) return; g.known ||= []; if (g.known.some(([a, b, c]) => Math.hypot(x - a, y - b) < Math.max(20, c - r * .7))) return; g.known = g.known.filter(([a, b, c]) => Math.hypot(x - a, y - b) + c > r); g.known.push([Math.round(x), Math.round(y), r]); if (g.known.length > 900) g.known.shift(); }
+// A game from before they could see that far, or from before there was any fog: everywhere they've been, seen properly
+export function resee(g) { if (g.known && g.far === SIGHT) return; const old = g.known || Object.keys(g.places).map(id => [Math.floor(+id / 65536), +id % 65536, SIGHT]); g.known = []; g.far = SIGHT; for (const [x, y, r] of old) scout(g, x, y, r >= 380 ? SCOUT : SIGHT); for (const h of g.heat || []) h[2] = Math.min(.5, h[2]); }
 
 /* On the way */
 const join = (a, b) => ({ pts: [...a.pts, ...b.pts.slice(1)], len: a.len + b.len, main: (a.main * a.len + b.main * b.len) / (a.len + b.len || 1), names: [...a.names, ...b.names.map(n => [n[0] + a.len, n[1]])] });
-export const near = r => (r.phase === 'mop' || r.phase === 'hunt') && r.spot ? [...r.spot, r.path.pts.length - 1] : along(r.path, Math.min(r.d, r.path.len));
+export const near = r => (r.phase === 'mop' || r.phase === 'hunt') && r.spot ? [r.spot[0], r.spot[1]] : along(r.path, Math.min(r.d, r.path.len));
+/* What's true where something's happening, in a few words: what sort of road or path, what's beside it (place.js), whether it's dark, and how many
+   of them there are. It's kept with the event as `c.f`, and every line that says there's a window, a bus or somebody else there has to ask it.
+   George: "This kind of thing is what your pass to make sure systems were integrated was meant to catch!" */
+export function here(g, r) {
+  const at = r ? near(r) : [g.base.x, g.base.y], w = r ? party(g, r) : home(g).filter(p => !p.shut), f = about(...at); f.push(dark(g.t) ? 'dark' : 'day', w.length > 1 ? 'two' : 'alone'); if (w.length > 2) f.push('three'); if (g.rain) f.push('rain');
+  if (r) { if (list(r.bag).length) f.push('bags'); if (r.ammo >= 1) f.push('gun'); if (away(g, ...at)) f.push('far'); } else { if (g.zone) f.push('walls'); if (g.kit.dog) f.push('dog'); if (g.stock.ammo >= 1) f.push('gun'); if (g.base.floors > 1) f.push('upstairs'); f.push('home'); } return f;
+}
+// What you'd call where they are, or a bit further on: the name of the road, or 'the path' in a park. Never the last road they walked down
+export const roadAt = (r, more = 0) => on(...(more ? along(r.path, Math.min(r.d + more, r.path.len)) : near(r)), streetAt(r.path, r.d + more) || 'the road');
 export function back(g, r) {                                        // the shorter of the way they came and the way on
   if (r.home) return; if (r.phase === 'hunt') Hu.leave(g, r);
   if (r.phase === 'search') { r.path = r.homes[r.leg]; r.d = 0; }
@@ -131,7 +148,7 @@ export const longer = (g, r, p) => Math.max(1, Math.round((p.len - (r.path.len -
 // They look where they're going. If it's only a few minutes, they go round without being asked
 function steer(g, r) {
   if (!g.dead?.length || !ready(g)) return; const [x, y] = near(r);
-  for (const q of g.dead) { if (q.n >= S.HORDE || r.past?.[q.id] > g.t || r.tried === q.id || Math.hypot(q.x - x, q.y - y) > 150 + wide(q) || !blocks(r.path, q, r.d, r.d + 190)) continue; r.tried = q.id; const p = detour(g, r, q), m = p && longer(g, r, p); if (!p || m > (r.mode === 'fast' ? 2 : 7)) continue; r.round = { t: g.t, n: q.n, st: streetAt(r.path, r.d + 60) || 'the road', m }; round(r, p); return; }
+  for (const q of g.dead) { if (q.n >= S.HORDE || r.past?.[q.id] > g.t || r.tried === q.id || Math.hypot(q.x - x, q.y - y) > 150 + wide(q) || !blocks(r.path, q, r.d, r.d + 190)) continue; r.tried = q.id; const p = detour(g, r, q), m = p && longer(g, r, p); if (!p || m > (r.mode === 'fast' ? 2 : 7)) continue; r.round = { t: g.t, n: q.n, st: roadAt(r, 60), m }; round(r, p); return; }
 }
 // Out past them to somewhere they'll all turn round and look. George: "Drawing off also seems to play out in the scene before they even leave the house, let alone actually drawing them off". So somebody really walks there, and nothing's told until they've started banging
 export function lead(g, p, q, odds) {
@@ -189,7 +206,7 @@ export function hurt(g, r, how, who, soft = 1) {
 /* Trouble */
 // Everything that isn't urgent waits its turn. Nobody starts on a story, or turns up wanting to borrow something, straight after a fight
 export const lull = (g, m = 50) => !(g.last > g.t - m);
-function ask(g, kind, r, c = {}) { g.last = g.t; const own = Sg.BEGIN[kind] || L.BEGIN[kind] || D.BEGIN[kind] || N.BEGIN[kind] || Mo.BEGIN[kind] || T.BEGIN[kind] || O.BEGIN[kind] || Wa.BEGIN[kind]; (g.had ||= {})[kind] = day(g.t); g.ask = { kind, run: r?.id ?? 0, c: { ...(own && { who: [] }), ...c, ...(own || START[kind] || N.START[kind] || T.START[kind] || Hu.START[kind] || O.START[kind] || Wa.START[kind])(g, r, c), ...(own && { home: true }) } }; if (r) r.met++; if (kind === 'knock') N.knocked(g); }
+function ask(g, kind, r, c = {}) { g.last = g.t; const own = Sg.BEGIN[kind] || L.BEGIN[kind] || D.BEGIN[kind] || N.BEGIN[kind] || Mo.BEGIN[kind] || T.BEGIN[kind] || O.BEGIN[kind] || Wa.BEGIN[kind]; (g.had ||= {})[kind] = day(g.t); g.ask = { kind, run: r?.id ?? 0, c: { ...(own && { who: [] }), ...c, ...(own || START[kind] || N.START[kind] || T.START[kind] || Hu.START[kind] || O.START[kind] || Wa.START[kind])(g, r, { ...c, f: c.f = here(g, r) }), ...(own && { home: true }), f: c.f } }; if (r) r.met++; if (kind === 'knock') N.knocked(g); }
 export const demand = ask;
 export function options(g) { const a = g.ask, r = g.runs.find(q => q.id === a.run); const all = (TROUBLE[a.kind] || Sg.CHOICE[a.kind] || L.CHOICE[a.kind] || D.CHOICE[a.kind] || N.CHOICE[a.kind] || Mo.CHOICE[a.kind] || T.CHOICE[a.kind] || Hu.CHOICE[a.kind] || O.CHOICE[a.kind] || Wa.CHOICE[a.kind])(g, r, a.c), left = a.c.only?.map(i => all[i]).filter(o => o && !o.off); return left?.length ? left : r?.haul && (a.kind === 'crowd' || a.kind === 'chased') ? T.laden(g, r, all.filter(o => !o.off)) : all.filter(o => !o.off); }      // `only`: somebody's already decided (nerve.js)
 export function choose(g, i, how, mum) {
@@ -215,13 +232,14 @@ export function journey(g, who, legs, mode = 'quiet', look = 40) {
   const hrs = len / pace(g, w, mode, 720) / 60, worn = p => p.tired + 8 + (hrs + look / 60) * (mode === 'fast' ? 24 : 19), beat = [...w].sort((a, b) => worn(b) - worn(a))[0];
   return { n, len, hrs, alone: w.length < 2, ...(beat && worn(beat) > 96 && { beat, never: worn(beat) - beat.tired > 96 }) };
 }
-const ROAD = [['block', 3], ['crowd', 3], ['van', 2], ['fall', 1.4], ['shout', .7], ['people', 1], ['lying', .6]];
+// How often each comes up, and what there has to be there for it to happen at all
+const ROAD = [['block', 3, 'road wide'], ['crowd', 3], ['van', 2, 'road'], ['fall', 1.4], ['shout', .9, 'up'], ['people', 1], ['lying', .6, 'road']];
 function meet(g, r) {
   const [x, y] = near(r); if (r.near && behind(g, x, y)) return; const d = danger(g, x, y), w = party(g, r), calm = (g.hands ? .45 : 1) * (w.some(p => has(p, 'streets')) ? .75 : 1) * (g.kit.radio ? .8 : 1) / (1 + r.met * .5);
   const far = away(g, x, y), real = g.dead && !far;                    // close to home, the crowds are ones you can see. Further out you walk into them
   if (far ? r.d < (r.clear || 0) || R(g) >= wilds(g, x, y, w) * pace(g, w, r.mode) / 100 * (r.mode === 'fast' ? 1.35 : 1) : R(g) >= d * (r.mode === 'fast' ? .05 : .03) * calm * (real ? .62 : 1)) return; r.clear = r.d + 220;
-  const kinds = ROAD.concat(r.mode === 'fast' ? [['chased', 4]] : [['chased', far ? 2 : .6]]).concat(far ? [['crowd', 3]] : []).filter(k => !real || k[0] !== 'crowd' && k[0] !== 'chased').filter(k => (k[0] !== 'lying' || day(g.t) > 1 && !r.robbed) && k[0] !== r.last && !((k[0] === 'van' || k[0] === 'people') && full(r))); let n = R(g) * kinds.reduce((s, k) => s + k[1], 0), k = 0; while ((n -= kinds[k][1]) > 0) k++;
-  r.last = kinds[k][0]; ask(g, r.last, r, { st: streetAt(r.path, r.d) || 'the road' });
+  const f = here(g, r), kinds = ROAD.concat(r.mode === 'fast' ? [['chased', 4]] : [['chased', far ? 2 : .6]]).concat(far ? [['crowd', 3]] : []).filter(k => !real || k[0] !== 'crowd' && k[0] !== 'chased').filter(k => fits(f, k[2]) && (k[0] !== 'shout' || window_(x, y)) && (k[0] !== 'lying' || day(g.t) > 1 && !r.robbed) && k[0] !== r.last && !((k[0] === 'van' || k[0] === 'people') && full(r))); let n = R(g) * kinds.reduce((s, k) => s + k[1], 0), k = 0; while ((n -= kinds[k][1]) > 0) k++;
+  r.last = kinds[k][0]; const b = r.last === 'shout' && window_(x, y); ask(g, r.last, r, { st: roadAt(r), ...(b && { at: [b[1], b[2], b[4]], in: called(b) }) });
 }
 
 function move(g, r) {
@@ -236,18 +254,18 @@ function move(g, r) {
   if (r.phase === 'mop') return mop(g, r); if (r.phase === 'hunt') return Hu.stalk(g, r, prowl);
   if (r.lead && !r.home) { const q = g.dead?.find(o => o.id === r.lead), [x, y] = near(r); if (r.d >= r.path.len || q && r.d > 40 && Math.hypot(q.x - x, q.y - y) < wide(q) + 3) return bang(g, r); }      // there, or they've been seen already
   const v = pace(g, party(g, r), r.mode); if (!r.lure) { const h = S.ahead(g, r, v), q = horde(g, r); if (q) return crossed(g, { r, q }); if (h) { r.d = Math.max(r.d, h.d - 4); return brush(g, r, h.lot); } }
-  for (let d = r.d; d < Math.min(r.d + v + 60, r.path.len); d += 30) S.stamp(g, ...along(r.path, d)); r.d += v; if (g.t % 2 === 0) scout(g, ...near(r)); if (r.haul && T.heave(g, r)) return; if (Hu.smells(g, r)) return ask(g, 'dogs', r, { st: streetAt(r.path, r.d) || 'the road' }); { const o = O.road(g, r); if (o) return ask(g, o[0], r, o[1]); }
+  for (let d = r.d; d < Math.min(r.d + v + 60, r.path.len); d += 30) S.stamp(g, ...along(r.path, d)); r.d += v; if (g.t % 2 === 0) scout(g, ...near(r)); if (r.haul && T.heave(g, r)) return; if (Hu.smells(g, r)) return ask(g, 'dogs', r, { st: roadAt(r) }); { const o = O.road(g, r); if (o) return ask(g, o[0], r, o[1]); }
   const left = (r.path.len - r.d + (r.home ? 0 : r.homes[r.leg].len)) / v;
-  if (dark(g.t) && !r.dusk && hour(g.t) >= 20) { r.dusk = true; if (left > 14) return ask(g, 'dusk', r, { st: streetAt(r.path, r.d) || 'the road', left }); }
+  if (dark(g.t) && !r.dusk && hour(g.t) >= 20) { r.dusk = true; if (left > 14) return ask(g, 'dusk', r, { st: roadAt(r), left }); }
   if (!r.lure) steer(g, r); if (r.d < r.path.len) return r.lure ? 0 : meet(g, r); if (r.lead && !r.home) return;
   if (r.home) return arrive(g, r);
   if (r.stops[r.leg].camp) { const s = r.stops[r.leg]; r.d = r.path.len; scout(g, s.x, s.y); r.phase = 'search'; r.skip = true; if (O.camp(g, s.camp)) return ask(g, 'theirgate', r, { id: s.camp }); log(g, `There was nobody left at ${s.title}.`); return; }
   if (r.stops[r.leg].hunt) { const s = r.stops[r.leg]; r.d = r.path.len; scout(g, s.x, s.y, SCOUT); return Hu.begin(g, r, s); }
   if (r.stops[r.leg].fetch) { const k = r.stops[r.leg].fetch; r.d = r.path.len; r.phase = 'search'; if (T.pickup(g, r, k)) { r.wait = 10; log(g, `They’ve got hold of ${T.the(k)}.`); } return onward(g, r); }
   if (r.stops[r.leg].clear) { r.phase = 'mop'; r.mop = 0; r.d = r.path.len; r.spot = null; return; }
-  if (r.stops[r.leg].look) { const s = r.stops[r.leg]; scout(g, s.x, s.y, SCOUT); r.wait = 12; r.looked = { x: s.x, y: s.y, st: streetAt(r.path, r.d) || '' }; log(g, `${sentence(party(g, r).map(p => p.name))} had a good look round ${streetAt(r.path, r.d) || 'there'}.`); r.phase = 'search'; return onward(g, r); }
+  if (r.stops[r.leg].look) { const s = r.stops[r.leg]; scout(g, s.x, s.y, SCOUT); r.wait = 12; r.looked = { x: s.x, y: s.y, st: roadAt(r) }; log(g, `${sentence(party(g, r).map(p => p.name))} had a good look round ${roadAt(r)}.`); r.phase = 'search'; return onward(g, r); }
   { const o = !r.auto && O.rival(g, r, r.stops[r.leg]); if (o) { r.d = Math.max(0, r.path.len - 1); return ask(g, 'rivals', r, o); } }
-  const s = r.stops[r.leg], first = !g.places[s.id], pl = inside(g, s), d = siteDanger(g, s); scout(g, s.x, s.y, SIGHT + 40); r.phase = 'search'; r.look = 0; r.settle = 6; r.grab = r.skip = false; r.d = r.path.len;
+  const s = r.stops[r.leg], first = !g.places[s.id], pl = inside(g, s), d = siteDanger(g, s); scout(g, s.x, s.y); r.phase = 'search'; r.look = 0; r.settle = 6; r.grab = r.skip = false; r.d = r.path.len;
   if (g.hands && !r.auto && (pl.all || pl.find || r.claim)) { r.phase = 'inside'; return; }
   if (pl.stripped && first) { const m = O.camp(g, pl.by); log(g, `${m?.known > 1 ? O.lot(m) : 'Somebody'} had already emptied ${s.title}.`); g.toast = g.log.at(-1).text; return; }
   if (!first && !pl.all || r.easy) return;
@@ -260,7 +278,7 @@ function move(g, r) {
 function horde(g, r) { const [x, y] = near(r), far = q => (q.first !== undefined && g.t - q.first > 60 ? 115 : 48 + (q.id * 37 + r.id * 53) % 68) * (dark(g.t) ? .6 : 1); return (g.dead || []).find(q => { const see = far(q); return q.n >= S.HORDE && !(r.past?.[q.id] > g.t) && !(q.mode === 'chase' && q.run === r.id) && Math.hypot(q.x - x, q.y - y) < see + 60 && blocks(r.path, q, r.d, r.d + see) && !behind(g, q.x, q.y) && seen(g, q); }); }
 // One or two of them on the way. More often than not they're dealt with, or they never look round
 function brush(g, r, lot) {
-  const w = party(g, r), n = lot.length, st = streetAt(r.path, r.d) || 'the road', [x, y] = [lot[0].x, lot[0].y];
+  const w = party(g, r), n = lot.length, st = roadAt(r), [x, y] = [lot[0].x, lot[0].y];
   if (n > 2 || n > 1 && w.length < 2) { const q = S.muster(g, lot); return crossed(g, { r, q }); }
   if (R(g) > (r.mode === 'quiet' ? .5 : .8) * (w.some(p => has(p, 'clumsy')) ? 1.3 : 1) * (dark(g.t) ? .85 : 1)) { for (const q of lot) q.pass = g.t + 20; return; }
   if (R(g) < fight(g, r, .16 * n)) { const q = S.muster(g, lot); (r.past ||= {})[q.id] = g.t + 45; return ask(g, 'close', r, { st, gid: q.id, n, who: [pick(g, w).id] }); }
@@ -268,8 +286,8 @@ function brush(g, r, lot) {
 }
 // Sent out to clear a street: one after another till there's nobody left standing in it
 function mop(g, r) {
-  const s = r.stops[r.leg], w = party(g, r), [x, y] = near(r), at = q => Math.hypot(q.x - x, q.y - y), lot = S.around(g, s.x, s.y, 95).sort((a, b) => at(a) - at(b)), st = streetAt(r.path, r.path.len) || 'the road', q = lot[0], big_ = (g.dead || []).find(q => q.n >= S.HORDE && !(r.past?.[q.id] > g.t) && Math.hypot(q.x - s.x, q.y - s.y) < 115); if (big_) return crossed(g, { r, q: big_ });
-  if (!q || r.mop >= 5 + w.length * 5 || dark(g.t)) { r.cleared = { n: r.mop, left: lot.length, st, x: s.x, y: s.y }; if (r.mop) log(g, `${sentence(w.map(p => p.name))} killed ${r.mop} of them on ${st}.`); scout(g, s.x, s.y); r.phase = 'search'; delete r.spot; return onward(g, r); }
+  const s = r.stops[r.leg], w = party(g, r), [x, y] = near(r), at = q => Math.hypot(q.x - x, q.y - y), lot = S.around(g, s.x, s.y, 95).sort((a, b) => at(a) - at(b)), st = roadAt(r, r.path.len), q = lot[0], big_ = (g.dead || []).find(q => q.n >= S.HORDE && !(r.past?.[q.id] > g.t) && Math.hypot(q.x - s.x, q.y - s.y) < 115); if (big_) return crossed(g, { r, q: big_ });
+  if (!q || r.mop >= 5 + w.length * 5 || dark(g.t)) { r.cleared = { n: r.mop, left: lot.length, st, x: s.x, y: s.y }; if (r.mop) log(g, `${sentence(w.map(p => p.name))} killed ${r.mop === 1 ? 'one' : r.mop} of them on ${st}.`); scout(g, s.x, s.y); r.phase = 'search'; delete r.spot; return onward(g, r); }
   const m = lot.filter(o => Math.hypot(o.x - q.x, o.y - q.y) < 11).slice(0, w.length + 1); r.spot = [q.x, q.y]; r.mop += m.length; r.wait = 3 + m.length * 2; S.stamp(g, q.x, q.y);
   if (R(g) < fight(g, r, .085 * m.length)) { const o = S.muster(g, m); (r.past ||= {})[o.id] = g.t + 45; return ask(g, 'close', r, { st, gid: o.id, n: m.length, who: [pick(g, w).id] }); } S.fell(g, m); S.hear(g, q.x, q.y, 45, .4);
 }
@@ -387,6 +405,12 @@ function night(g) {
   if (R(g) >= tonight(g)) { if (day(g.t) > 2 && (!g.drawn || R(g) < .1 + crowd(g.base.x, g.base.y) * .3)) g.drawn = !!drift(g, g.drawn ? 520 : 320) || g.drawn; return; } if (!ready(g) || !g.dead) { D.rouse(g, 60); return ask(g, 'door', null); }
   raid(g); if (day(g.t) > 12 && R(g) < .2 + day(g.t) * .008) raid(g);
 }
+// How the house found out, at night: who heard them, or why nobody did. George: "'Whoever was on watch' also sounds stupid". We always know who it was
+export function alarm(g) {
+  if (!dark(g.t)) return ''; const at = home(g).filter(p => !p.shut && !p.sick), w = at.filter(p => p.task === 'watch'), up = w.find(p => p.name !== g.dozed), ear = at.find(p => p.task !== 'watch' && has(p, 'sleeper')), rest = at.filter(p => !w.includes(p)), them = q => { const l = rest.filter(p => p !== q); return l.length > 1 ? 'everybody' : l[0]?.name || ''; };
+  if (g.watched === false) return up ? `${up.name} was on watch, and didn’t see them in time.` : g.dozed ? `${g.dozed} was meant to be on watch, and had gone to sleep.` : 'Nobody was on watch.';
+  if (up) return them() ? `${up.name} was on watch, and has woken ${them()} up.` : `${up.name} saw them coming.`; if (g.kit.dog || T.barks(g)) return them() ? `The dog’s barking, and it’s woken ${them()} up.` : 'The dog’s barking.'; return ear ? them(ear) ? `${ear.name} heard them, and has woken ${them(ear)} up.` : `${ear.name} heard them.` : '';
+}
 // Some of them have reached something of yours
 function besiege(g, { q, wall: w, door, run }) {
   if (door && Math.hypot(q.x - g.base.x, q.y - g.base.y) > 60) return; q.knows = g.t; const at = home(g); if (!at.length) { q.mode = 'idle'; q.rest = 60; return; }
@@ -409,7 +433,7 @@ export function tick(g) {
   return true;
 }
 function crossed(g, { r, q }) {                                      // a run meets some of them on the street
-  const at = (r.past ||= {}, near(r)), st = net.edges[snap(q.x, q.y)?.id]?.name || streetAt(r.path, r.d) || 'the road', saw = q.saw && g.t - q.saw[2] > 20 && Math.hypot(q.saw[0] - q.x, q.saw[1] - q.y) > 70 ? net.edges[snap(q.saw[0], q.saw[1])?.id]?.name : '', met = q.first !== undefined && g.t - q.first > 25, after = q.mode === 'chase' && q.run === r.id || q.mode === 'hunt'; const door = Math.hypot(q.x - g.base.x, q.y - g.base.y) < 62 + Math.sqrt(g.base.area) / 2 && (r.home || !r.leg && r.d < 90); r.past[q.id] = Math.max(r.past[q.id] || 0, g.t + 45); notice(g); const c = { st, gid: q.id, n: q.n, ...(q.n >= S.HORDE && { big: true, met, close: Math.hypot(q.x - at[0], q.y - at[1]) < 80, ...(saw && saw !== st && { was: saw }) }), ...(door && { door: r.home ? 'in' : 'out' }) }, own = !after && N.crowd(g, r, c); own ? ask(g, own[0], r, { ...own[1], ...START.crowd(g, r, c), text: '' }) : ask(g, after ? 'chased' : 'crowd', r, c);
+  const at = (r.past ||= {}, near(r)), st = net.edges[snap(q.x, q.y)?.id]?.name || roadAt(r), saw = q.saw && g.t - q.saw[2] > 20 && Math.hypot(q.saw[0] - q.x, q.saw[1] - q.y) > 70 ? net.edges[snap(q.saw[0], q.saw[1])?.id]?.name : '', met = q.first !== undefined && g.t - q.first > 25, after = q.mode === 'chase' && q.run === r.id || q.mode === 'hunt'; const door = Math.hypot(q.x - g.base.x, q.y - g.base.y) < 62 + Math.sqrt(g.base.area) / 2 && (r.home || !r.leg && r.d < 90); r.past[q.id] = Math.max(r.past[q.id] || 0, g.t + 45); notice(g); const c = { st, gid: q.id, n: q.n, ...(q.n >= S.HORDE && { big: true, met, close: Math.hypot(q.x - at[0], q.y - at[1]) < 80, ...(saw && saw !== st && { was: saw }) }), ...(door && { door: r.home ? 'in' : 'out' }) }, own = !after && N.crowd(g, r, c); own ? ask(g, own[0], r, { ...own[1], ...START.crowd(g, r, c), text: '' }) : ask(g, after ? 'chased' : 'crowd', r, c);
 }
 /* The ones right outside. They don't know you're in, and it's best if it stays that way */
 export const loud = g => home(g).filter(p => !asleep(g, p) && (['board', 'fit', 'wall'].includes(p.task)));

@@ -2,15 +2,16 @@
 // a mechanic. It can have its own rooms etc associated with it, and can be something you do in parkland - with bigger green areas having
 // more opportunities etc." The parks are the real ones (greens.js). How big one is decides what lives there and how much of it. It runs
 // down as they hunt it, and comes back over a week or so. Meat goes off, so there's a point to a smokehouse. No screen in here.
+import { told } from '../place.js';
 import { R, dark, day, demand, heat, hour, fight, hurt, lose, near, nerves, note, onward, party, pick, scout, sentence, take } from './sim.js';
 import { doing } from './hold.js';
-import { has } from './people.js';
+import { has, put } from './people.js';
 import { mark } from './morale.js';
 import { gone, group } from './dead.js';
 import * as S from './strays.js';
 
 const DAY = 1440, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), Big = t => t[0].toUpperCase() + t.slice(1), COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
-const next = (g, key, list) => { const n = (g.told ||= {})[key] ??= Math.floor(R(g) * list.length); g.told[key] = n + 1; return list[n % list.length]; };
+const next = (g, key, list, f = []) => told(g, key, list, f, R);
 
 /* What there is, how big a place has to be to have it, and how much there is to eat on one lot of it */
 export const GAME = {
@@ -33,7 +34,8 @@ export const best = (g, list, far = 1300) => (list || []).map(q => [left(g, q) *
 const bow = g => doing(g, 'archery'), dogs = g => doing(g, 'kennels'), wait_ = (g, r) => { const q = r.hunt; r.next = g.t + Math.round((18 + R(g) * 28) * Math.pow(most(q) / Math.max(.5, left(g, q)), .6) * (hour(g.t) < 9 || hour(g.t) > 17 ? .75 : 1) / (1 + .7 * Math.min(1.3, dogs(g))) / (party(g, r).some(p => p.skill === 'scavenge') ? 1.2 : 1)); };
 export function begin(g, r, s) { r.phase = 'hunt'; r.hunt = { ...s.hunt, since: g.t, seen: 0, k: 0 }; r.spot = [...r.hunt.spots[0]]; r.got = {}; wait_(g, r); }
 export function stalk(g, r, meet) {                                 // every minute they're in there
-  const q = r.hunt, w = party(g, r), to = q.spots[q.k % q.spots.length], d = Math.hypot(to[0] - r.spot[0], to[1] - r.spot[1]), v = 20; r.was = [...r.spot]; if (d < v) { r.spot = [...to]; q.k = Math.floor(R(g) * q.spots.length); } else r.spot = [r.spot[0] + (to[0] - r.spot[0]) * v / d, r.spot[1] + (to[1] - r.spot[1]) * v / d];
+  const q = r.hunt, w = party(g, r), to = q.spots[q.k % q.spots.length], d = Math.hypot(to[0] - r.spot[0], to[1] - r.spot[1]), v = 9;      // creeping about, not marching
+   r.was = [...r.spot]; if (d < v) { r.spot = [...to]; q.k = Math.floor(R(g) * q.spots.length); } else r.spot = [r.spot[0] + (to[0] - r.spot[0]) * v / d, r.spot[1] + (to[1] - r.spot[1]) * v / d];
   if (g.t % 3 === 0) S.stamp(g, ...r.spot); if (meet(g, r)) return; const full = Object.values(r.bag).reduce((s, n) => s + n, 0) >= r.cap - .5, long = g.t - q.since;
   if (full || q.done || hour(g.t) >= 19.3 || dark(g.t) || long > 230 || q.seen >= 4) return stop(g, r, full ? '' : q.done || q.seen ? '' : 'dark'); if (g.t < r.next) return;
   if (left(g, q) < .6) return stop(g, r, 'none'); const kinds = lives(q), k = kinds[(() => { let x = R(g) * kinds.reduce((s, k) => s + weight(q, k), 0), i = 0; while ((x -= weight(q, kinds[i])) > 0 && i < kinds.length - 1) i++; return i; })()];
@@ -51,17 +53,17 @@ const SEEN = {
   rabbit: ['{p} stops and points. There are rabbits all along the edge of the bushes, six or seven of them, eating.', 'There’s a bank with a dozen holes in it, and fresh droppings everywhere. Two rabbits are sitting outside, washing.', 'There are rabbits on the bowling green, about ten of them. The grass has been eaten right down.', '“Look at the state of that flower bed,” says {p}. It’s full of rabbit holes, and one of them’s sitting right on the edge.'],
   goose: ['There are about twenty geese on the grass by the water. One of them has already seen {p}, and it’s hissing.', 'The geese have taken over the playground. They’re fat, and they’re not afraid of people.', 'Five geese are walking down the middle of the path in a line, straight towards {p}.', 'There are geese asleep on the bandstand steps, with their heads under their wings.'],
   muntjac: ['Something small and brown is standing in the brambles. It’s a muntjac, about the size of a Labrador, and it’s looking the other way.', '“Get down,” whispers {p}. There’s a muntjac under the trees, thirty metres away, scratching its neck.', 'Something barks in the bushes, and it isn’t a dog. {p} moves a branch out of the way. It’s a muntjac.', 'There’s a muntjac in the rose garden, eating the last of the roses.'],
-  deer: ['There’s a deer out in the open, about sixty metres away. It’s got its head down, eating.', '{p} grabs hold of somebody’s sleeve. There are four deer at the edge of the trees, and the nearest one isn’t far away.', 'There’s a big buck lying in the long grass, on its own. It hasn’t heard them.', 'Three deer are drinking at the edge of the pond. {p} gets down on the ground, and waves at everybody else to do the same.']
+  deer: ['There’s a deer out in the open, about sixty metres away. It’s got its head down, eating.', '{p} stops dead. There are four deer at the edge of the trees, and the nearest one isn’t far away.', 'There’s a big buck lying in the long grass, on its own. It hasn’t heard them.', 'Three deer are drinking at the edge of the pond. {p} gets down on the ground, and waves at everybody else to do the same.']
 };
 export const BEGIN = {}, START = {
-  game(g, r, c) { const p = pick(g, party(g, r)); return { ...c, p: p.id, art: GAME[c.k].art, text: next(g, 'seen' + c.k, SEEN[c.k]).replaceAll('{p}', p.name) }; },
+  game(g, r, c) { const p = pick(g, party(g, r)); return { ...c, p: p.id, art: GAME[c.k].art, text: next(g, 'seen' + c.k + (party(g, r).length > 1 ? '' : 'one'), SEEN[c.k].filter(t => party(g, r).length > 1 || !/everybody|whispers/.test(t))).replaceAll('{p}', p.name) }; },
   grass(g, r, c) { const p = party(g, r).find(q => q.id === c.p) || pick(g, party(g, r)), n = c.n; return { ...c, p: p.id, title: p.name, art: 'turned', text: next(g, n > 1 ? 'grasses' : 'grass', n > 1 ? [`${p.name} stops. There are ${COUNT[n].toLowerCase()} of the dead standing under the trees, and they’ve all turned round.`, `${COUNT[n]} of them come out of the bushes behind the changing rooms, straight at ${p.name}.`] : [`One of them was lying in the long grass. It’s got ${p.name} by the ankle.`, `${p.name} was watching the trees, and didn’t see the one on the bench. It’s got hold of ${p.name}’s coat.`, `There’s one of them face down in the leaves. ${p.name} steps over it, and it grabs hold.`]) }; },
   litter(g, r, c) { const p = pick(g, party(g, r)); return { ...c, p: p.id, art: 'f-kennels', text: `There’s a lurcher lying under the bandstand with a collar on, and four half-grown pups behind her. She’s very thin. She growls at ${p.name}, but she doesn’t get up. “She’s somebody’s dog,” says ${p.name}. “They’d make good hunters, once they’ve been fed.”` }; },
   dogs(g, r, c) { const p = pick(g, party(g, r)), n = 4 + Math.floor(R(g) * 5); return { ...c, p: p.id, n, art: 'dogs', text: next(g, 'dogs', [`${p.name} looks round. There are ${COUNT[n]?.toLowerCase() || n} dogs behind them${c.st === 'the road' ? '' : ` on ${c.st}`}. They can smell the meat.`, `Something’s been following them for a while. It’s dogs, ${COUNT[n]?.toLowerCase() || n} of them, and they’re not keeping their distance any more.`]) }; }
 };
 const shot = r => r.ammo >= 1; export const care = w => nerves(w) * (w.some(p => has(p, 'quick')) ? .86 : 1);
 // What they get out of it, as much as they can carry
-function bag(g, r, k) { use(g, r.hunt, 1); const F = GAME[k], n = take(r, 'food', F.food); r.got[k] = (r.got[k] || 0) + 1; r.fresh = (r.fresh || 0) + n; g.bagged = (g.bagged || 0) + F.food; for (const p of party(g, r)) p.mood = Math.min(100, (p.mood ?? 50) + 3); wait_(g, r); return n < F.food - .5 ? ` They can only carry some of it: ${Math.round(n)} food.` : ` That’s ${F.food} food.`; }
+function bag(g, r, k) { use(g, r.hunt, 1); const F = GAME[k], n = take(r, 'food', F.food); r.got[k] = (r.got[k] || 0) + 1; r.fresh = (r.fresh || 0) + n; g.bagged = (g.bagged || 0) + F.food; for (const p of party(g, r)) p.mood = Math.min(100, (p.mood ?? 50) + 3); wait_(g, r); return n < .5 ? ' There’s no room left in the bags for any of it.' : n < F.food - .5 ? ` They can only carry some of it: ${Math.round(n)} food.` : ` That’s ${F.food} food.`; }
 const gash = (g, p, n, how) => { lose(g, p.id, Math.round(n), how); g.hurts = p.id; if (p.dead) return `${p.name} didn’t make it.`; p.wound = true; return p.hp < 40 ? `${p.name} is badly hurt.` : `${p.name} is bleeding.`; };
 const missed = (g, r, n = .7) => { use(g, r.hunt, n); wait_(g, r); };
 const HAND = {
@@ -71,7 +73,7 @@ const HAND = {
   muntjac: { label: 'Creep up on it', cost: 'Quiet, and it might hear them', risk: .52, beats: [['{a} goes down on hands and knees, with the knife.', 'It’s twenty metres. Then it’s ten.', 'It lifts its head.']], yes: ['{a} got a hand on its back leg and hung on. It was over quickly.', 'It ran the wrong way, straight at {a}.'], no: ['It heard {a} from five metres away. They didn’t even see which way it went.', 'A twig snapped, and it was gone.'] },
   deer: { label: 'Creep up on it', cost: 'Quiet. If it turns round, it could hurt somebody', risk: .62, gore: .3, beats: [['{a} takes the long way round, to stay downwind.', '{a} crawls the last thirty metres on the ground.', 'It’s close enough to hear it chewing.']], yes: ['{a} got it with the spear, and it went about fifty metres before it fell. They all ran after it.', 'It was over in a few seconds. {a} sat down next to it afterwards, and didn’t say much.'], no: ['It heard {a}, and all of them went at once. They’re on the far side of the park by now.', 'The spear went over its back, and it ran.'] }
 };
-const fill = (t, a, b) => t.replaceAll('{a}', a?.name || 'Somebody').replaceAll('{b}', b?.name || 'somebody');
+const fill = (t, a, b) => put(t, { a: a || 'Somebody', b: b || 'somebody' });
 export const CHOICE = {
   game(g, r, c) {
     if (!r?.hunt) return [{ label: 'Go on', act: () => '' }]; const w = party(g, r), F = GAME[c.k], h = HAND[c.k], a = w.find(p => p.id === c.p) || w[0], b = w.find(p => p !== a), [x, y] = r.spot, many = w.length, dog = dogs(g) ? .88 : 1, k_ = care([a]) * (a.skill === 'scavenge' ? .85 : 1) * dog, gun = w.find(p => p.skill === 'fight') || a, aim = care([gun]) * (gun.skill === 'fight' ? .72 : 1) * dog, out = [], miss = 'gets away', big_ = F.food > 5;

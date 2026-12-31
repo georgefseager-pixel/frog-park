@@ -32,7 +32,7 @@ export function read(id, p) {
   const lack = near.food && !near.medicine ? ', no medicine' : near.food >= 3 && !near.tools ? ', no tools' : '';
 
   const b = {
-    id, x, y, kind, what: p.t, name: p.n || '', also: p.m || '', street: p.d || '', borough: BOROUGHS[p.b] || '', ref,
+    id, x, y, kind, what: p.t, name: (p.n || '').replace(/\.$/, ''), also: p.m || '', street: p.d || '', borough: BOROUGHS[p.b] || '', ref,
     near, sleeps, floors: p.f, area: p.a, mask: p.w || 0, strength: p.s, cover,
     ratings: [
       { id: 'room', label: 'Room', score: room, note: sleeps > 500 ? 'Sleeps hundreds' : `Sleeps about ${about(sleeps)}` + (p.f > 1 ? `, over ${p.f} floors` : ', all on one floor') },

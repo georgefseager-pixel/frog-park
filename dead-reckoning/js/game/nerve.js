@@ -1,6 +1,7 @@
 // What people do before anybody's told them to. George: "sometimes you don't get a choice. Sometimes characters make bad decisions on
 // their own and you have to deal with it." Everybody has a way of behaving when it's bad (p.nature). Nobody knows what it is until
 // they've seen it (p.shown), and then it's on their page and in the planner, so it's something to think about when choosing who goes.
+import { told } from '../place.js';
 import { R, asleep, back, dark, day, days, demand, home, hour, lose, member, note, party, pick, round, sentence, sneak, send, busy, split } from './sim.js';
 import { along } from '../streets.js';
 import { way } from '../streets.js';
@@ -27,7 +28,7 @@ export function nature(p) {
 export const is = (p, k) => nature(p) === k, says = p => `${p.name} ${NATURE[nature(p)]}`;
 // Not all the time, or nobody'd be in charge of anything
 const GAP = 800, may = (g, gap = GAP) => !(g.wilful > g.t - gap * [.4, .65, 1, 1.4][level(g)]), odds = (g, v) => Math.min(.85, v * nerves(g) * [1.5, 1.2, 1, .75][level(g)]), did = (g, p) => { const first = !p.shown; g.wilful = g.t; p.shown = Math.floor(g.t); return first ? p.id : 0; };
-const next = (g, key, list) => { const n = (g.told ||= {})[key] ??= Math.floor(R(g) * list.length); g.told[key] = n + 1; return list[n % list.length]; };
+const next = (g, key, list, f = []) => told(g, key, list, f, R);
 const say = (t, a, b) => t.replace(/\{a\}/g, a?.name).replace(/\{b\}/g, b?.name), Big = t => t[0].toUpperCase() + t.slice(1), minutes = m => `${m} minute${m === 1 ? '' : 's'}`;
 
 /* ---- Half way through something that's gone wrong (SNAG in drama.js). Which way they've already gone, and what it looks like */
