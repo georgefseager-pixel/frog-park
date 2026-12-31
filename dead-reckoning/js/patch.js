@@ -15,7 +15,8 @@ function kids(a, b) {
 export function patch(el, html) { const t = document.createElement('template'); t.innerHTML = html; kids(el, t.content); return el; }
 
 // A picture filling whatever it's put in. Drawn along with everything round it, never a moment later
-export const pic = name => `<img class="art" src="art/${name}.webp" alt="" decoding="sync" draggable="false">`;
-const ART = 'door crowd home aisle ajar ours atbeds atdoor atkitchen atwall atwatch block breach cafe card caught chased chemist church closed corner dog dusk end fall farm flats fuel gear hospital hotel hurt industry landmark locked lost office paper people police pub school shed shop shout shutin siege siegeday stairs station super swap tools van atroad spare pantry bunks sickbay workshop butts post armoury talk talkday wake knock row sick party bitten leaving'.split(' '), have = [];
-// Fetches them all quietly beforehand, so none turns up late
-export async function warm() { if (have.length) return; for (const n of ART) { const i = new Image(); have.push(i); i.src = `art/${n}.webp`; await i.decode().catch(() => {}); } }
+export const pic = name => `<img class="art" src="pics/${name}.webp" alt="" decoding="sync" draggable="false">`;
+const ART = 'home flats super hospital office pub corner cafe chemist tools fuel police gear school church industry station farm shop landmark shed hotel atbeds atdoor atkitchen atwall atwatch spare bunks sickbay workshop butts pantry post armoury ours closed crowd chased block van fall shout dusk people swap dog locked aisle stairs ajar siege siegeday door breach caught shutin knock lurk decoy shut hurt bitten sick lost wake row party talk talkday leaving turned photo bonfire paper end coat knockday bolt lockup chair calling lamppost backyard boxroom music bedside few'.split(' '), THINGS = 'food water medicine materials fuel ammo pack crowbar vest radio box scrap dog'.split(' '), have = [];
+const fetch_ = async src => { if (have.some(i => i.src.endsWith(src))) return; const i = new Image(); have.push(i); i.src = src; await i.decode().catch(() => {}); };
+// Fetches them all quietly beforehand, so none turns up late. `names` are the people in the house: their big pictures, as they are and as they might be
+export async function warm(names = []) { for (const n of names) for (const e of ['', '-h']) await fetch_(`pics/people/big/${n.toLowerCase()}${e}.webp`); if (warm.done) return; warm.done = true; for (const n of ART) await fetch_(`pics/${n}.webp`); for (const n of THINGS) await fetch_(`pics/things/${n}.webp`); }

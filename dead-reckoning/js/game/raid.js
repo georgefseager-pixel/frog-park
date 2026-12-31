@@ -4,7 +4,7 @@ import { R, party, member, living, siteDanger, day, hurt, note, heat, tidy, onwa
 import { has, stranger } from './people.js';
 import { GOODS, KIT } from './stock.js';
 import { box, layout } from '../plan.js';
-import { canClaim } from './hold.js';
+import { canClaim, clear } from './hold.js';
 import { beds, bond, freshId, ready, together } from './lives.js';
 
 export const LOUD = 6, TURN = 3;                                     // how much noise brings the street in, and minutes a turn
@@ -160,7 +160,7 @@ export function slip(g, k) {
 }
 export function leave(g, k) { const z = g.raid, ev = slip(g, k); if (!z.over) finish(g, run(g)); return ev; }
 export function finish(g, r) {
-  const z = g.raid, pl = g.places[z.id], s = r.stops[r.leg]; pl.all = sum(pl.left) + (pl.find ? 1 : 0); pl.been = (pl.been || 0) + (z.at >= 0 ? 1 : 0); const left = todo(z), ran = z.coming.reduce((t, c) => t + c.n, 0); if (z.at >= 0) for (const c of z.coming) { wake_(z, z.exits[0].room, c.n, false, true); z.rooms[z.exits[0].room].seen = false; }      // if they run, whoever was coming up the road gets in
+  const z = g.raid, pl = g.places[z.id], s = r.stops[r.leg]; pl.all = sum(pl.left) + (pl.find ? 1 : 0); pl.been = (pl.been || 0) + (z.at >= 0 ? 1 : 0); const left = todo(z); if (!left) clear(g, z.id); const ran = z.coming.reduce((t, c) => t + c.n, 0); if (z.at >= 0) for (const c of z.coming) { wake_(z, z.exits[0].room, c.n, false, true); z.rooms[z.exits[0].room].seen = false; }      // if they run, whoever was coming up the road gets in
   const n = z.dead.reduce((t, q) => t + q.n, 0); pl.nest = n > 1; pl.locked = false; pl.killed = (pl.killed || 0) + z.killed; if (z.at >= 0) heat(g, s.x, s.y, Math.min(.16, z.made * .009));
   remember(g); r.wait = z.turn * TURN; g.raid = null; r.met = 0;
   if (r.claim && r.mine !== z.id && !r.lost) { r.miss = { title: z.title, ran, left, n }; note(g, ran ? `They had to leave ${z.title} to whatever was coming up the road.` : left ? `${z.title} isn’t clear yet. ${left === 1 ? 'One room' : `${left} rooms`} to go.` : `${z.title} is clear, and still empty.`, ran ? 'hurt' : ''); }

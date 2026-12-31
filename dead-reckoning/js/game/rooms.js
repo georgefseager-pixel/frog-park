@@ -1,7 +1,10 @@
 // What's in each room, seen from above. Drawn to fit whatever shape the room is.
 import { rand } from './stock.js';
-const INK = '#191f24', q = v => Math.round(v * 10) / 10;
-const box = (x, y, w, h, f, r = .8, s = .9) => `<rect x="${q(x)}" y="${q(y)}" width="${q(Math.max(.5, w))}" height="${q(Math.max(.5, h))}" rx="${r}" fill="${f}" stroke="${INK}" stroke-width="${s}"/>`, dot = (x, y, r, f, s = .9) => `<circle cx="${q(x)}" cy="${q(y)}" r="${q(r)}" fill="${f}" stroke="${INK}" stroke-width="${s}"/>`, line = (d, w = .8, c = INK, o = 1) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" opacity="${o}"/>`;
+const INK = '#0c1114', q = v => Math.round(v * 10) / 10, seen = {};
+// Everything's by torchlight, so every colour's taken down and cooled
+const tone = c => seen[c] ||= '#' + [1, 3, 5].map((i, k) => { const v = [1, 3, 5].map(n => parseInt(c.slice(n, n + 2), 16)), m = v[0] * .3 + v[1] * .59 + v[2] * .11; return Math.round((v[k] * .62 + m * .38) * [.52, .55, .58][k]).toString(16).padStart(2, '0'); }).join('');
+const under = (x, y, w, h, r) => `<rect x="${q(x + .5)}" y="${q(y + .9)}" width="${q(Math.max(.5, w))}" height="${q(Math.max(.5, h))}" rx="${r}" fill="#05080a" opacity=".5"/>`, small = (w, h) => w * h < 16;
+const box = (x, y, w, h, f, r = .8) => `${small(w, h) ? '' : under(x, y, w, h, r)}<rect x="${q(x)}" y="${q(y)}" width="${q(Math.max(.5, w))}" height="${q(Math.max(.5, h))}" rx="${r}" fill="${tone(f)}"/>${small(w, h) ? '' : `<rect x="${q(x + .3)}" y="${q(y + .3)}" width="${q(Math.max(.4, w - .6))}" height=".6" rx=".3" fill="#fff" opacity=".1"/>`}`, dot = (x, y, r, f) => `${r > 2.4 ? `<circle cx="${q(x + .5)}" cy="${q(y + .9)}" r="${q(r)}" fill="#05080a" opacity=".5"/>` : ''}<circle cx="${q(x)}" cy="${q(y)}" r="${q(r)}" fill="${tone(f)}"/>`, line = (d, w = .8, c = INK, o = 1) => `<path d="${d}" fill="none" stroke="${c === INK ? c : tone(c)}" stroke-width="${w}" stroke-linecap="round" opacity="${o * .8}"/>`;
 const TINS = ['#c4281c', '#dfa23b', '#2f7f7c', '#f8f1de', '#33608c', '#b4522a', '#8f9b55'];
 const DRAW = {
   shelves(x, y, w, h, R) { let s = ''; const tall = h > w, n = Math.max(1, Math.floor((tall ? w : h) / 13)); for (let i = 0; i < n; i++) { const g = (i + .5) / n, L = (tall ? h : w) * .68, a = tall ? x + w * g - 2.4 : x + w * .16, b = tall ? y + h * .16 : y + h * g - 2.4; s += tall ? box(a, b, 4.8, L, '#7b6a4c') : box(a, b, L, 4.8, '#7b6a4c'); for (let k = 2; k < L - 3; k += 3.4) if (R() < .5) s += tall ? box(a + 1, b + k, 2.8, 2.4, TINS[Math.floor(R() * 7)], .3, .4) : box(a + k, b + 1, 2.4, 2.8, TINS[Math.floor(R() * 7)], .3, .4); } return s; },
@@ -36,5 +39,5 @@ const FLOOR = { lino: ['#cdc7a6', '#b9b28e'], wood: ['#c79a63', '#a77a4b'], carp
 export function furnish(name, [x0, y0, x1, y1], seed) {
   const [, kind, floor] = LOOK.find(l => l[0].test(name)), w = x1 - x0, h = y1 - y0, [c, d] = FLOOR[floor], R = rand(seed); let grain = '';
   if (floor === 'wood') for (let y = y0 + 4; y < y1; y += 4) grain += `M${q(x0)} ${q(y)}h${q(w)}`; if (floor === 'tile' || floor === 'lino') { const g = floor === 'tile' ? 5 : 9; for (let y = y0 + g; y < y1; y += g) grain += `M${q(x0)} ${q(y)}h${q(w)}`; for (let x = x0 + g; x < x1; x += g) grain += `M${q(x)} ${q(y0)}v${q(h)}`; } if (floor === 'carpet') grain += `M${q(x0 + w * .1)} ${q(y0 + h * .1)}h${q(w * .8)}v${q(h * .8)}h${q(-w * .8)}z`; if (floor === 'stone') for (let i = 0; i < 6; i++) grain += `M${q(x0 + R() * w)} ${q(y0 + R() * h)}l${q(R() * 7 - 3)} ${q(R() * 7)}`;
-  return `<rect x="${x0}" y="${y0}" width="${q(w)}" height="${q(h)}" fill="${c}"/>${line(grain || 'M0 0', .5, d)}${DRAW[kind](x0, y0, w, h, R)}`;
+  return `<rect x="${x0}" y="${y0}" width="${q(w)}" height="${q(h)}" fill="${tone(c)}"/>${line(grain || 'M0 0', .5, d)}${DRAW[kind](x0, y0, w, h, R)}`;
 }

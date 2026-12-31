@@ -12,7 +12,7 @@ export const TRAIT = {
   clumsy: ['Clumsy', 'more goes wrong'], big: ['Big eater', 'eats half as much again'], wheezy: ['Wheezy', 'slower']
 };
 const GOOD = ['strong', 'quick', 'steady', 'streets', 'sleeper', 'small', 'tough'], ODD = [...GOOD, 'clumsy', 'big', 'wheezy', 'clumsy', 'big', 'wheezy'];
-// Names, each with the family it could belong to and which sort of face goes with it. face.js draws from these, so a name and a face always suit each other
+// Names, each with the family it could belong to and which sort of face goes with it. Each has a picture of their own, so a name and a face always go together
 export const FAMILY = {
   isles: [['Carol', 'Siobhan', 'Moira', 'Eilidh', 'Pauline', 'Hannah', 'Bea', 'Denise'], ['Joe', 'Ken', 'Gary', 'Callum', 'Patrick', 'Terry', 'Neil', 'Colin', 'Derek', 'Ray']],
   europe: [['Magda', 'Rosa', 'Ilona'], ['Tomasz', 'Luca', 'Stefan', 'Jan']],
@@ -21,6 +21,8 @@ export const FAMILY = {
   levant: [['Leila', 'Fatima', 'Ayesha', 'Zainab', 'Noor'], ['Yusuf', 'Omar', 'Ali', 'Emre']],
   east: [['Mei', 'Thuy', 'Linh'], ['Wei', 'Minh', 'Huy', 'Jun']]
 };
+// How old each of them is. The pictures of them go with this (tools/art/paint/people.txt)
+export const AGE = { Carol: 58, Siobhan: 41, Moira: 71, Eilidh: 24, Pauline: 63, Hannah: 29, Bea: 33, Denise: 52, Joe: 27, Ken: 63, Gary: 49, Callum: 22, Patrick: 57, Terry: 66, Neil: 38, Colin: 56, Derek: 69, Ray: 44, Magda: 36, Rosa: 61, Ilona: 27, Tomasz: 31, Luca: 25, Stefan: 47, Jan: 64, Amara: 26, Ngozi: 34, Shanice: 23, Ifeoma: 45, Grace: 62, Kwame: 29, Winston: 67, Femi: 33, Marlon: 40, Kofi: 51, Chidi: 21, Priya: 28, Sunita: 59, Meena: 39, Raj: 35, Vikram: 48, Anil: 65, Leila: 30, Fatima: 60, Ayesha: 24, Zainab: 42, Noor: 35, Yusuf: 26, Omar: 45, Ali: 61, Emre: 32, Mei: 56, Thuy: 27, Linh: 33, Wei: 58, Minh: 41, Huy: 24, Jun: 36 };
 export const NAMES = Object.values(FAMILY).flat(2), whose = name => Object.entries(FAMILY).flatMap(([k, two]) => two.map((l, i) => l.includes(name) && [k, i])).find(Boolean) || ['isles', 1];
 
 export function crew(R) {
