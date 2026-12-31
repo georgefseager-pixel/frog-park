@@ -37,16 +37,16 @@ const back_ = ['{b} is already running back.', '“Go! Leave me!” shouts {a}. 
 const SNAP = {
   grabbed: [['loyal', 'b', / goes back$/, back_], ['bolt', 'b', /keeps running$/, ['For a second or two {b} doesn’t move. Then {b.he} turns and runs.', '{a} shouts for help. {b} is already running the other way.', '“I can’t,” says {b}, and runs.']]],
   corner: [['bolt', 'a', /^Over/, ['{a} panics, and goes straight for the wall.', '{a} doesn’t look for another way out. {a.He}’s already climbing.']], ['rash', 'a', /^Over/, ['{a} is already climbing the wall.']], ['soft', 'a', /^Bang/, ['{a} runs to where the light is and starts banging on the glass.']]],
-  arm: [['loyal', 'b', /lets go, and pulls$/, ['{b} has already let go of the barricade.', '“Keep hold of it!” somebody shouts. {b} has already let go.']]],
-  hall: [['loyal', 'b', /goes in after it$/, ['{b} is already going in.', '“Wait,” somebody says. {b} doesn’t.']], ['rash', 'b', /goes in after it$/, ['{b} is already going in.']], ['bolt', 'a', /out of the window$/, ['{a}’s already got one leg out of the window.']]],
-  under: [['loyal', 'b', /^.* goes back for /, back_], ['bolt', 'b', /^Nobody stops/, ['{b} looks at {a}, and then carries on running. Nobody else has noticed {a.him}.']]]
+  arm: [['loyal', 'b', /lets go, and pulls$/, ['{b} has already let go of the barricade.', ['three', '“Keep hold of it!” somebody shouts. {b} has already let go.']]]],
+  hall: [['loyal', 'b', /goes in after it$/, ['{b} is already going in.', ['three', '“Wait,” somebody says. {b} doesn’t.']]], ['rash', 'b', /goes in after it$/, ['{b} is already going in.']], ['bolt', 'a', /out of the window$/, ['{a}’s already got one leg out of the window.']]],
+  under: [['loyal', 'b', /^.* goes back for /, back_], ['bolt', 'b', /^Nobody stops/, [['three', '{b} looks at {a}, and then carries on running. Nobody else has noticed {a.him}.'], ['!three', '{b} looks at {a}, and then carries on running.']]]]
 };
 /* Do they choose for you? Marks the question so there's only the one way it can go */
 export function snap(g, ask, list) {
   const c = ask.c, a = P(g, c.a), b = P(g, c.b), hit = (SNAP[ask.kind] || []).find(([k, w]) => { const p = w === 'a' ? a : b; return p && (is(p, k) || k === 'loyal' && a && b && L.tie(g, a, b) >= 78 && !is(p, 'bolt')); });
   if (!hit || !may(g, 500)) { const p = b || a; if (p && is(p, 'cool') && !p.shown && (p.waited = (p.waited || 0) + 1) > 1) p.shown = Math.floor(g.t); return ask; }
   const [k, w, re, lines] = hit, p = w === 'a' ? a : b, i = list.findIndex(o => re.test(o.label)); if (i < 0 || R(g) > odds(g, p.shown ? .5 : .62)) return ask;
-  const known_ = is(p, k) ? did(g, p) : (g.wilful = g.t, 0); c.only = [i]; c.by_ = p.id; c.learn = known_; c.text = `${c.text} ${put(next(g, 'nerve' + ask.kind + k, lines), { a, b })}`; return ask;
+  const known_ = is(p, k) ? did(g, p) : (g.wilful = g.t, 0); c.only = [i]; c.by_ = p.id; c.learn = known_; c.text = `${c.text} ${put(next(g, 'nerve' + ask.kind + k, lines, c.f), { a, b })}`; return ask;
 }
 
 /* ---- On the road, with a horde in front of them */
@@ -54,7 +54,7 @@ export function crowd(g, r, c) {
   if (!c.big || c.door || r.home && r.d < 1 || !may(g)) return null; const w = party(g, r).filter(p => !p.dead); if (w.length < 2) return null;
   const p = w.find(p => is(p, 'rash') || is(p, 'bolt')); if (!p || R(g) > odds(g, p.shown ? .38 : .55)) return null; const rest = w.filter(q => q !== p);
   if (is(p, 'rash')) return ['charge', { ...c, p: p.id, learn: did(g, p) }];
-  if (!split(g, r, p, at(g, c))) return null; const learn = did(g, p); for (const q of rest) L.bond(g, p, q, -12); note(g, `${p.name} ran for home when ${rest.length > 1 ? 'they' : `${he(p)} and ${rest[0].name}`} saw the horde.`, 'hurt'); mark(g, 'ran', -4, `${p.name} ran, and left the others`, 2); return ['bolted', { ...c, p: p.id, learn }];
+  if (!split(g, r, p, at(g, c))) return null; const learn = did(g, p); for (const q of rest) L.bond(g, p, q, -12); note(g, `${p.name} ran for home when ${rest.length > 1 ? 'they' : `${he(p)} and ${rest[0].name}`} saw the horde.`, 'hurt'); mark(g, 'ran', -4, `${p.name} ran, and left ${rest.length > 1 ? 'the others' : rest[0].name}`, 2); return ['bolted', { ...c, p: p.id, learn }];
 }
 export const START = {
   charge(g, r, c) {
@@ -117,7 +117,7 @@ export function roam(g) {
 /* Indoors. Somebody who runs out on a fight, and somebody who starts one */
 export function flee(g, r, n) {
   if (n < 3 || !may(g)) return null; const w = party(g, r).filter(p => !p.dead); if (w.length < 2) return null; const p = w.find(p => is(p, 'bolt')); if (!p || R(g) > odds(g, p.shown ? .25 : .5)) return null;
-  const first = did(g, p); split(g, r, p); for (const q of w) if (q !== p) L.bond(g, p, q, -14); note(g, `${p.name} ran for it, and left ${whoall(w.filter(q => q !== p))} there.`, 'hurt'); mark(g, 'ran', -4, `${p.name} ran, and left the others`, 2);
+  const first = did(g, p); split(g, r, p); for (const q of w) if (q !== p) L.bond(g, p, q, -14); note(g, `${p.name} ran for it, and left ${whoall(w.filter(q => q !== p))} there.`, 'hurt'); mark(g, 'ran', -4, `${p.name} ran, and left ${w.length > 2 ? 'the others' : w.find(q => q !== p).name}`, 2);
   return { e: 'ran', who: p.id, learn: first, text: next(g, 'fled', [`${p.name} has gone. ${He(p)} went out of the door and down the road without looking back.`, `“I’m sorry,” says ${p.name}, and runs. ${He(p)}’s out of the door before anybody can say anything.`, `When ${w.find(q => q !== p).name} looks round, ${p.name} isn’t there any more, and the front door’s open.`]) };
 }
 export function pounce(g, r) {
