@@ -123,3 +123,13 @@ export function creep(g) {                                           // in the n
 /* Holding a line */
 export const able = g => home(g).filter(p => p.hp >= 20 && p.tired < 97 && !p.shut && !p.sick);
 export const power = (g, who) => Math.max(.4, who.reduce((s, p) => s + (p.skill === 'fight' ? 1.8 : 1) * (p.hp < 45 ? .7 : 1) * (p.tired > 75 ? .8 : 1) * (has(p, 'steady') ? 1.1 : has(p, 'clumsy') ? .9 : 1), 0) * (1 + .4 * doing(g, 'armoury')) + (g.kit.crowbar ? .3 : 0));
+
+/* What's shut in with you. A barricade keeps things out, and anything already inside it in */
+export const checked = (g, id) => !!held(g, id) || !!g.clear?.includes(id), unchecked = g => g.zone ? g.zone.ids.filter(id => !checked(g, id)) : [];
+export function clear(g, id) { g.clear ||= []; if (!g.clear.includes(id)) g.clear.push(id); }
+// How much there is to look after, against how many there are to look after it. Over 1 and things get missed
+export function spread(g) {
+  const w = able(g).length || .5, up = solid(g).length, far = g.held.filter(b => !enclosed(g, b.id)), need = 1 + up * .3 + far.reduce((s, b) => s + (b.shut ? .5 : 1), 0) + (all(g).length - 1 - far.length) * .15, thin = need / w;
+  const what = [up && `${up} barricade${up > 1 ? 's' : ''}`, far.length && `${far.length} building${far.length > 1 ? 's' : ''} outside ${up ? 'them' : 'on their own'}`].filter(Boolean), n = Math.ceil(need);
+  return { thin, need: n, far, bad: thin > 1.25, text: !what.length ? '' : thin > 1.25 ? `${sentence(what)[0].toUpperCase()}${sentence(what).slice(1)}, and ${w < 1 ? 'nobody' : w === 1 ? 'one' : w} of us to watch it all. It wants ${n}. Things will get missed at night.` : far.length ? `Whatever’s outside the barricades is watched least and lost first.` : '' };
+}

@@ -1,0 +1,59 @@
+# name | age | who they are. The same words always make the same person
+Carol | 58 | a white British woman, short dyed-auburn hair with grey roots, laughter lines, mustard knitted jumper under a dark waxed jacket, dry and unimpressed
+Siobhan | 41 | a white Irish woman, long dark-red wavy hair tied back loosely, pale freckled skin, bottle-green cable jumper and a rucksack strap, watchful
+Moira | 71 | a white Scottish woman, white curly hair, deep wrinkles, bright shrewd eyes, plum wool coat with a tartan scarf, stubborn, chin up
+Eilidh | 24 | a white Scottish woman, blonde hair in a messy bun, smudge of soot on her nose, orange waterproof jacket, nervous energy
+Pauline | 63 | a white British woman, shoulder-length grey hair, reading glasses pushed up on her head, lilac fleece under a navy anorak, kind and worn out
+Hannah | 29 | a white British woman, straight brown hair in a fringe and ponytail, denim jacket with a sheepskin collar, thinking hard
+Bea | 33 | a white British woman, very short dark cropped hair, small nose ring, red checked flannel shirt under a black work vest, bold and steady
+Denise | 52 | a white British woman, ash-blonde bob, tired blue eyes, teal fleece and a lanyard, on the edge of tears but holding firm
+Joe | 27 | a white British man, brown stubble, floppy brown hair, faded green army-surplus jacket over a grey hoodie, uneasy half smile
+Ken | 63 | a white British man, short grey hair receding at the front, grey stubble, deep lines, navy work jacket over a black jumper, wary but kind
+Gary | 49 | a white British man, shaved head, heavy build, ginger-grey goatee, high-visibility orange jacket gone grubby, jaw set
+Callum | 22 | a white Scottish man, untidy ginger hair, freckles, light stubble, denim jacket over a mustard hoodie, shaken
+Patrick | 57 | a white Irish man, thick silver swept-back hair, bushy dark eyebrows, brown corduroy jacket and a green scarf, mournful
+Terry | 66 | a white British man, flat tweed cap, white moustache, ruddy cheeks, olive quilted jacket, suspicious squint
+Neil | 38 | a white British man, thinning blond hair, rimless glasses, red cagoule over a shirt collar, anxious
+Colin | 56 | a white British man, grey-brown combed hair, clean shaven, gaunt cheeks, burgundy jumper under a grey overcoat, resigned
+Derek | 69 | a white British man, bald with white tufts at the sides, big ears, white stubble, blue boiler suit under a donkey jacket, amused in spite of everything
+Ray | 44 | a white British man, long dark hair tied back, full dark beard with a grey streak, black leather jacket over a faded red T-shirt, calm and heavy-lidded
+Magda | 36 | a white Polish woman, dark-blonde plait over one shoulder, high cheekbones, forest-green padded jacket, unsmiling and capable
+Rosa | 61 | a Portuguese woman with olive skin, black hair going grey pulled into a bun, gold stud earrings, thick rust-red cardigan, fierce and motherly
+Ilona | 27 | a white Hungarian woman, short dark bob, dark circles under her eyes, yellow raincoat, distant stare
+Tomasz | 31 | a white Polish man, close-cropped fair hair, broken nose, trimmed beard, dark blue padded work jacket, blunt and tired
+Luca | 25 | an Italian man with olive skin, dark curly hair, thin moustache, burnt-orange beanie, brown jacket, restless
+Stefan | 47 | a white Romanian man, short salt-and-pepper hair, heavy brows, square jaw with stubble, charcoal wool coat with a red scarf, guarded
+Jan | 64 | a white Czech man, long grey hair to the collar, grey beard, round glasses, moss-green cardigan and anorak, gentle and grieving
+Amara | 26 | a Black British woman of Nigerian heritage, long box braids, orange headband, denim jacket, sharp and ready
+Ngozi | 34 | a Black British woman of Nigerian heritage, natural hair pulled back, mustard scarf, dark green parka, steady and determined
+Shanice | 23 | a Black British woman of Jamaican heritage, high puff of natural curls, hoop earrings, purple puffer jacket, defiant
+Ifeoma | 45 | a dark-skinned Black British woman of Nigerian heritage, short natural afro with a little grey, sky-blue scrubs top under a brown coat, exhausted and warm
+Grace | 62 | a Black British woman of Ghanaian heritage, grey cornrows, reading glasses on a chain, deep-red wool coat, dignified, eyes full
+Kwame | 29 | a dark-skinned Black British man of Ghanaian heritage, short fade haircut, neat short beard, bright blue waterproof jacket, focused
+Winston | 67 | a Black British man of Jamaican heritage, grey beard, dark trilby hat, camel overcoat over a jumper, wry and weary
+Femi | 33 | a Black British man of Nigerian heritage, shaved head, thick black beard, olive bomber jacket, hard stare hiding worry
+Marlon | 40 | a Black British man of Jamaican heritage, shoulder-length locs tied back, goatee, rust-orange hoodie under a black gilet, thoughtful
+Kofi | 51 | a Black British man of Ghanaian heritage, short greying hair, clean shaven, square glasses, maroon jumper and navy coat, patient
+Chidi | 21 | a slim young adult Black British man of Nigerian heritage, short twists, grey school-style rucksack straps over a yellow hoodie, frightened but trying not to show it
+Priya | 28 | a British Indian woman, long black hair in a messy plait, plum rain jacket and a rucksack strap, alert and suspicious
+Sunita | 59 | a British Indian woman, black hair streaked with silver in a low bun, small nose stud, emerald shawl over a dark coat, composed
+Meena | 39 | a British Indian woman, shoulder-length black hair tucked behind her ears, round glasses, coral jumper under a grey mac, worried
+Raj | 35 | a British Sikh man, dark navy turban, full black beard, khaki field jacket, protective and serious
+Vikram | 48 | a British Indian man, thick black hair greying at the temples, heavy moustache, brown leather jacket, unconvinced
+Anil | 65 | a British Indian man, white hair combed back, clean shaven, thick black-framed glasses, tan cardigan and a checked scarf, fretful and clever
+Leila | 30 | a British Iranian woman, long dark wavy hair, strong brows, dark-red jacket, intense
+Fatima | 60 | a British Moroccan woman, dove-grey headscarf, lined olive face, long dark-blue coat, calm and grave
+Ayesha | 24 | a British Pakistani woman, mustard-yellow headscarf, denim jacket, young and determined
+Zainab | 42 | a British Iraqi woman, dark green headscarf, brown eyes with dark circles, grey padded jacket, unshakeable
+Noor | 35 | a British Lebanese woman, short curly black hair, silver ear cuffs, black roll-neck and olive jacket, sceptical
+Yusuf | 26 | a British Turkish man, short black hair, close beard, red and black checked overshirt, scared but game
+Omar | 45 | a British Egyptian man, short black beard going grey, thick eyebrows, brown canvas coat over a blue hoodie, exhausted, half a smile
+Ali | 61 | a British Kurdish man, silver hair and thick silver moustache, brown wool waistcoat over a checked shirt, grief held in
+Emre | 32 | a British Turkish man, wavy dark hair to his ears, stubble, teal windcheater, tense
+Mei | 56 | a British Chinese woman, chin-length black hair with grey streaks, wire-framed glasses, red wool cardigan and a grey scarf, frightened but holding it together
+Thuy | 27 | a British Vietnamese woman, long straight black hair, baseball cap, green anorak, quick-eyed
+Linh | 33 | a British Vietnamese woman, black hair in a high ponytail, small scar through one eyebrow, black jacket with a blue scarf, cool and unsmiling
+Wei | 58 | a British Chinese man, short greying hair, lined face, faded navy chore jacket, quiet and stern
+Minh | 41 | a British Vietnamese man, short black hair, thin beard, orange work vest over a grey sweatshirt, practical
+Huy | 24 | a British Vietnamese man, long black fringe, headphones round his neck, mustard hoodie and a dark coat, jumpy
+Jun | 36 | a British Chinese man, undercut black hair, clean shaven, burgundy scarf and a charcoal parka, sorrowful

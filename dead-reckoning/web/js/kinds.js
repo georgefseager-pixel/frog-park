@@ -3,23 +3,23 @@ export const KINDS = ['unknown', 'home', 'food', 'eats', 'medicine', 'tools', 'f
   'learning', 'worship', 'office', 'industry', 'station', 'farm', 'shop', 'landmark', 'outbuilding', 'hotel', 'civic'];
 
 export const COLOUR = {
-  unknown: '#d2c19b', home: '#d9c8a2', food: '#5f8a3a', eats: '#a8ad4c', medicine: '#c2406a', tools: '#cc7a2c',
-  fuel: '#7a4d97', arms: '#234670', gear: '#2f7f7c', tech: '#2f7f7c', learning: '#99683f', worship: '#7f8fae',
-  office: '#b3ab98', industry: '#a8957c', station: '#626b70', farm: '#bba85f', shop: '#db9d5e', landmark: '#dcae3a',
-  outbuilding: '#e0d3b2', hotel: '#b18fb5', civic: '#93a698'
+  unknown: '#b9b2a2', home: '#c4bba6', food: '#9cc25e', eats: '#c9cc63', medicine: '#ec6d91', tools: '#f0983f',
+  fuel: '#b98ad6', arms: '#7fa6dd', gear: '#5cc0b8', tech: '#5cc0b8', learning: '#d49a63', worship: '#a9b8d6',
+  office: '#c0b9a8', industry: '#c2ad8e', station: '#a7b3ba', farm: '#d5c377', shop: '#eeb274', landmark: '#f2c14e',
+  outbuilding: '#b9b2a2', hotel: '#cfa9d3', civic: '#b0c2b2'
 };
 
-// The six supplies
-const I = 'stroke="#191f24" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round"';
+// The six supplies, as plain little marks. Lying about in a building they're photographs (`item`)
 const THING = {
-  food: `<path d="M7 8v17c0 2 4 3.500 9 3.500s9-1.500 9-3.500V8" fill="#c4281c" ${I}/><ellipse cx="16" cy="8" rx="9" ry="3.500" fill="#c3c9b8" ${I}/><path d="M7 14c2 2 16 2 18 0v7c-2 2-16 2-18 0z" fill="#f8f1de" ${I}/><circle cx="16" cy="19" r="2.600" fill="#66773f"/>`,
-  water: `<path d="M13 3h6v5c0 2 4 3 4 7v12c0 1.500-1 2-2 2H11c-1 0-2-.5-2-2V15c0-4 4-5 4-7z" fill="#9cc4cf" ${I}/><path d="M9 18h14v7H9z" fill="#33608c" ${I}/><path d="M12.500 3h7v3h-7z" fill="#191f24"/>`,
-  medicine: `<path d="M5 11h22v15H5z" fill="#f8f1de" ${I}/><path d="M11 11V7h10v4" fill="none" ${I}/><path d="M16 14v9M11.500 18.500h9" stroke="#c4281c" stroke-width="4" fill="none"/>`,
-  materials: `<path d="M3 20l22-5 3 5-22 6z" fill="#a77a4b" ${I}/><path d="M4 12l21-6 3 5L7 18z" fill="#cfa06a" ${I}/><path d="M9 14l1 0M22 10l1 0M11 22l1 0" ${I}/>`,
-  fuel: `<path d="M7 9l4-4h9l5 5v18H7z" fill="#66773f" ${I}/><path d="M12 14l8 9M20 14l-8 9" stroke="#191f24" stroke-width="2.200" fill="none"/><path d="M12 5V3h6v2" fill="none" ${I}/>`,
-  ammo: `<path d="M7 14h6v14H7zM14 11h6v17h-6zM21 14h6v14h-6z" fill="#dfa23b" ${I}/><path d="M7 14c0-4 1.500-6 3-7 1.500 1 3 3 3 7zM14 11c0-4 1.500-6 3-7 1.500 1 3 3 3 7zM21 14c0-4 1.500-6 3-7 1.500 1 3 3 3 7z" fill="#b4522a" ${I}/>`
+  food: 'M6.500 6.200v11.600c0 1.200 2.500 2.200 5.500 2.200s5.500-1 5.500-2.200V6.200M12 8.400c3 0 5.500-1 5.500-2.200S15 4 12 4 6.500 5 6.500 6.200s2.500 2.200 5.500 2.200zM6.500 10.500c1 1 3 1.500 5.500 1.500s4.500-.5 5.500-1.500',
+  water: 'M12 3.500c4.200 5.200 6 7.900 6 10.800a6 6 0 0 1-12 0c0-2.900 1.800-5.600 6-10.800zM9.200 14.600a2.900 2.900 0 0 0 2.300 2.700',
+  medicine: 'M4.500 8h15v11.500h-15zM9 8V5h6v3M12 10.800v6M9 13.800h6',
+  materials: 'M3.500 14.500 18 9.800l2.500 3.400L6 18zM3.500 14.500V11L18 6.300l2.500 3.400v3.500',
+  fuel: 'M5.500 8 9 4.500h6.500L18.500 8v11.500h-13zM9 11l6 5.500M15 11l-6 5.500M10.500 4.500V7',
+  ammo: 'M5 20v-8c0-2.600.9-4.200 2.300-5 1.400.8 2.300 2.400 2.300 5v8zM14.400 20v-8c0-2.600.9-4.200 2.300-5 1.400.8 2.300 2.400 2.300 5v8zM5 16h4.600M14.400 16H19'
 };
-export const thing = k => `<svg class="thing" viewBox="0 0 32 32" aria-hidden="true">${THING[k]}</svg>`;
+export const thing = k => `<svg class="thing" viewBox="0 0 24 24" aria-hidden="true"><path d="${THING[k]}"/></svg>`;
+export const item = k => `<img class="item" src="art/things/${k}.webp" alt="" decoding="sync" draggable="false">`;
 
 // What the key shows. `kinds` are the building sorts that light up when you tap the row.
 export const KEY = [

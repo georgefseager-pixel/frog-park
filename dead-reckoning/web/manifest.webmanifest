@@ -1,2 +1,2 @@
-{ "name": "Dead Reckoning", "short_name": "Dead Reckoning", "description": "London has fallen. Pick a building to hold.", "id": "./", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#e8e4d6", "theme_color": "#e8e4d6",
+{ "name": "Dead Reckoning", "short_name": "Dead Reckoning", "description": "London has fallen. Pick a building to hold.", "id": "./", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#0e1317", "theme_color": "#0e1317",
   "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" }, { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }] }

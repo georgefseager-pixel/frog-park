@@ -1,0 +1,83 @@
+# name | shape (wide, place, tall) | what's in it. Nobody's face, because who's really there is shown on top
+# --- buildings
+home | place | a row of Victorian brick terraced houses in London, one with boarded windows and an overturned wheelie bin outside, overcast afternoon
+flats | place | a 1960s London council tower block with walkways and washing still hanging, broken windows on the lower floors, overcast
+super | place | the front of an abandoned supermarket, trolleys scattered across the car park, one glass door smashed, grey daylight
+hospital | place | the ambulance entrance of an abandoned London hospital, two ambulances with doors open, stretchers left in the rain
+office | place | an abandoned open-plan office, papers across the floor, blinds half down, cold daylight
+pub | place | a traditional London corner pub with green tiles and hanging baskets gone brown, windows dark, dusk
+corner | place | a small London corner shop with an awning, empty fruit crates tipped on the pavement, shutter half down, rainy daylight
+cafe | place | an old-fashioned London café with steamed windows and formica tables seen from the pavement, chairs knocked over, grey morning
+chemist | place | an abandoned London high street pharmacy, plain green cross sign unlit, shelves visible through a cracked window
+tools | place | an old independent hardware shop, ladders, buckets and paint tins stacked in the doorway, dim interior
+fuel | place | a deserted petrol station at dusk, a hose lying on the ground, one car with its door open
+police | place | a brick Victorian London police station with a blue lamp by the door, sandbags and a fallen barrier, overcast
+gear | place | an outdoor and camping shop interior, rucksacks and sleeping bags on racks, some torn down, torchlight
+school | place | an empty Victorian London primary school playground, painted hopscotch, tall brick building, gate chained, overcast
+church | place | a stone London parish church with a spire among bare trees, heavy wooden door ajar, mist
+industry | place | railway arches used as workshops, corrugated shutters, stacked pallets and a forklift, drizzle
+station | place | the entrance hall of an empty London railway station, a stopped escalator going down into darkness, scattered luggage
+farm | place | London allotments behind terraced houses, bean canes, a greenhouse, tall blocks of flats beyond, soft grey light
+shop | place | a deserted London high street of small shops, shutters down, litter blowing, a bicycle on its side
+landmark | place | a grand Portland stone London building with columns and steps, pigeons, abandoned barricades and a wrecked taxi in front
+shed | place | a row of old lock-up garages down a back lane, one door half open and dark inside, puddles
+hotel | place | the lobby of a faded London hotel, dusty chandelier, suitcases abandoned by the desk, dim light
+# --- home
+atbeds | wide | a living room turned into a dormitory, mattresses and sleeping bags on the floor, blankets hung over the windows, one lantern, empty of people
+atdoor | wide | a narrow hallway in a terraced house, the front door nailed over with planks and a chest of drawers pushed against it, a hammer on the stairs, lantern light
+atkitchen | wide | a small London kitchen at night, a dented pan of water steaming on a camping stove, tins lined up, candlelight, empty of people
+atwall | wide | a street barricade under construction between two brick terraces, parked cars, scaffold poles, doors and planks, a ladder and tools, overcast day, empty of people
+atwatch | wide | the view from a dark upstairs bedroom over a moonlit London street, a chair, a thermos and binoculars on the windowsill, empty of people
+spare | wide | a bare box room with a single mattress, a small high window and a bolt on the outside of the open door, cold light
+bunks | wide | a room of home-made wooden bunk beds with patchwork blankets, a string of paper stars, lantern light, empty of people
+sickbay | wide | a makeshift sickroom, a camp bed with clean sheets, a drip hung from a coat stand, medicine on a tea tray, soft window light, empty of people
+workshop | wide | a cluttered workbench in a garage, saws and clamps on the wall, sawdust, a work lamp, half-built shutters
+butts | wide | a London back garden with a row of blue water butts and tarpaulins funnelling rain into them, terraced houses behind, rain falling
+pantry | wide | a tall kitchen larder with only a few tins and a bag of rice left on the shelves, one candle
+post | wide | a lookout on a flat London rooftop, a deckchair, sandbags and a telescope, chimneys and the misty skyline at dawn, empty of people
+armoury | wide | a back room with cricket bats, axes and a crowbar hung in rows on a pegboard, a lantern on the table
+ours | wide | a terraced house at dusk with warm light in every window and fresh planks over the door, a front-door key hanging from a nail in the foreground
+closed | wide | a finished street barricade of stacked cars, scaffolding and doors closing a London street completely, late golden light on it
+# --- out in the streets
+crowd | wide | a crowd of the shambling dead filling a London street seen from behind, torn office clothes, a red bus stopped among them, grey haze
+chased | wide | the dead shambling towards the camera down a narrow London street at dusk, backlit so they are dark silhouettes, one close and out of focus
+block | wide | a red double-decker bus lying on its side across a London street, a dark gap at one end, wrecked cars, smoke
+van | wide | a white delivery van stopped in a London street, back doors hanging open, cardboard boxes inside, wet road
+fall | wide | an open cellar hatch in a London pavement beside iron railings, a single boot and a torch lying at the edge, wet flagstones
+shout | wide | a white bedsheet hanging from a top-floor window of a brick London block, a small crowd of the dead gathered below reaching up, overcast
+dusk | wide | an empty London residential street as the light goes, long blue shadows, one crow on a car roof, a red strip of sky
+people | wide | two strangers far off down an empty London road with a pushchair piled with tins, standing still, mist
+swap | wide | a wooden handcart loaded with tins, jerrycans and blankets standing in a London street in the morning, a gloved hand resting on it
+dog | wide | a thin brown lurcher dog standing in the doorway of a dark shop, ribs showing, looking straight at the camera, wet pavement
+locked | wide | heavy double doors chained and padlocked from the inside, scratches in the paint, torchlight falling across the chain
+aisle | wide | a dark supermarket aisle with half-empty shelves, a torch beam, tins rolled across the floor, something standing out of focus at the far end
+stairs | wide | a concrete stairwell in a block of flats going up into darkness, a dropped shoe, emergency light
+ajar | wide | a dark hallway inside a house at night with a door at the end standing slightly open, a line of cold light, wet footprints on the floorboards
+# --- trouble at home
+siege | wide | night, a crowd of the dead pressing against a street barricade of cars and planks, arms reaching through the gaps, firelight from this side
+siegeday | wide | grey daylight, a crowd of the dead leaning on a street barricade of cars and planks, hands through the gaps, the timber bending
+door | wide | inside a dark hallway at night, pale dead hands forcing through the gaps in a boarded front door, splinters, a lantern on the floor
+breach | wide | a street barricade collapsing at night, planks and scaffolding falling, dark figures climbing through the gap, dust in torchlight
+caught | wide | a half-built street barricade by day with a ladder and dropped tools, a group of the dead shambling up the road towards it
+shutin | wide | five of the dead standing in the middle of a quiet terraced street that is closed off by barricades at both ends, late light
+knock | wide | the inside of a front door at night with a frosted glass panel, the dark silhouette of someone standing outside, hand raised
+lurk | wide | the view through a gap in wooden boards over a window, the dead standing about in a London front garden, close, grey dawn
+decoy | wide | a lone figure seen from behind, hood up, banging a saucepan with a spoon while walking away down a London back alley, a crowd of dark shapes turning to follow, dusk
+shut | wide | the back door of a terraced house being held shut by many hands from inside, faces out of frame, desperate, lantern swinging
+# --- people
+hurt | wide | close up of two pairs of hands bandaging a bleeding forearm on a kitchen table, bowl of red water, lantern light
+bitten | wide | close up of a forearm held out under a lantern with a ragged bite mark, dark veins spreading from it, sleeve rolled up
+sick | wide | a figure lying under blankets on a mattress turned to the wall, a bowl and a damp cloth beside them, grey window light
+lost | wide | a fresh grave in a small London back garden, a spade, a coat folded on the earth, rain, brick walls
+wake | wide | a table with candles stuck in bottles, six mismatched mugs and one empty chair, photographs leaning on a jar, dark room
+row | wide | two people in a dark kitchen facing each other across a table seen only as silhouettes against a window, tense, one leaning forward
+party | wide | a single birthday candle burning in an opened tin of peaches on a table, many spoons, paper streamers cut from newspaper, dark room
+talk | wide | two people seen from behind sitting on a windowsill at night sharing a blanket, one candle, a dark city beyond
+talkday | wide | two mugs of tea on a wooden step in a small London back garden, two pairs of boots, morning light
+leaving | wide | an open front door at dawn seen from inside, a packed rucksack on the step, an empty misty London street beyond
+turned | wide | a figure standing with their back to us at the end of a dark bedroom, head tilted at the wrong angle, moonlight through blinds
+photo | wide | a torn family photograph and a wedding ring lying on dusty floorboards beside a dropped torch, its beam across them
+bonfire | wide | a small group of people seen from behind sitting round a fire in an oil drum in the middle of a barricaded London street at night, warm sparks, windows lit
+paper | wide | a crumpled handwritten letter on a wooden table by candlelight, a tin mug, the writing too blurred to read
+end | tall | an empty terraced London house at dawn, front door hanging open, planks torn away, a red scarf caught on the gate, mist, nobody
+title | tall | four small figures with rucksacks seen from behind on a rooftop looking out over a dark ruined London skyline at dusk, the Thames and Tower Bridge far off, a few fires, a band of orange sky under heavy cloud
