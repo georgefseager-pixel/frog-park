@@ -12,7 +12,12 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <canvas id="view" aria-label="An empty room with a mattress on the floor"></canvas>
+    <canvas id="view" aria-label="A room with a chest of drawers"></canvas>
+    <div id="words" aria-live="polite" hidden><b></b><span></span></div>
+    <div id="stick" hidden><i></i></div>
+    <button id="action" type="button" hidden></button>
+    <button id="close" type="button" hidden>Close</button>
+    <div id="safe" aria-hidden="true"></div>
     <p id="problem" role="alert" hidden></p>
     <noscript>This game needs JavaScript.</noscript>
     <script type="module" src="/src/main.ts"></script>

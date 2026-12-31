@@ -28,6 +28,118 @@ body {
   opacity: 1;
 }
 
+/* Never seen: it's how the game reads the notch and home bar sizes. */
+#safe {
+  position: fixed;
+  visibility: hidden;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+#words {
+  position: fixed;
+  inset: 0 0 auto;
+  box-sizing: border-box;
+  min-height: calc(env(safe-area-inset-top) + 64px);
+  padding: calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 18px) 14px
+    calc(env(safe-area-inset-left) + 18px);
+  background: linear-gradient(rgb(18 15 12 / 0.82), rgb(18 15 12 / 0.6) 70%, transparent);
+  color: #e6dfce;
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+}
+
+#words b {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+button {
+  position: fixed;
+  box-sizing: border-box;
+  min-width: 104px;
+  height: 56px;
+  padding: 0 26px;
+  border: 1px solid rgb(230 223 206 / 0.38);
+  border-radius: 28px;
+  background: rgb(28 24 20 / 0.76);
+  color: #ece5d4;
+  font: 600 17px/1 system-ui, sans-serif;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:active {
+  background: rgb(70 61 50 / 0.9);
+}
+
+#action {
+  right: calc(env(safe-area-inset-right) + 24px);
+  bottom: calc(env(safe-area-inset-bottom) + 72px);
+}
+
+#close {
+  right: calc(env(safe-area-inset-right) + 16px);
+  bottom: calc(env(safe-area-inset-bottom) + 12px);
+}
+
+@media (orientation: landscape) {
+  #words {
+    min-height: calc(env(safe-area-inset-top) + 46px);
+    padding-block: calc(env(safe-area-inset-top) + 6px) 8px;
+    padding-inline: 130px;
+  }
+
+  #words b {
+    display: inline;
+    margin-right: 0.7em;
+  }
+
+  #action {
+    bottom: calc(env(safe-area-inset-bottom) + 40px);
+  }
+
+  #close {
+    top: calc(env(safe-area-inset-top) + 6px);
+    bottom: auto;
+    height: 44px;
+    min-width: 88px;
+    padding: 0 20px;
+  }
+}
+
+#stick {
+  position: fixed;
+  left: -54px;
+  top: -54px;
+  box-sizing: border-box;
+  width: 108px;
+  height: 108px;
+  border: 2px solid rgb(236 229 212 / 0.28);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#stick.run {
+  border-color: rgb(236 229 212 / 0.75);
+}
+
+#stick i {
+  position: absolute;
+  inset: 29px;
+  border-radius: 50%;
+  background: rgb(236 229 212 / 0.36);
+}
+
+[hidden] {
+  display: none !important;
+}
+
 #problem {
   position: fixed;
   inset: 0;

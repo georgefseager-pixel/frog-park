@@ -1,9 +1,16 @@
-import { ACESFilmicToneMapping, Color, MathUtils, PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, Color, PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { prepareReflections } from './art/build';
+import { Game } from './game';
+import { ItemStore } from './items/store';
+import { makeRng } from './rng';
+import { fillChest } from './rummage/fill';
+import { drawerName } from './rummage/rummage';
 import { buildRoom } from './scene/room';
 import { makeStats } from './stats';
-import { BODY, RENDER } from './tuning';
+import { RENDER } from './tuning';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
+const query = new URLSearchParams(location.search);
 
 function tell(message: string) {
   const box = document.querySelector<HTMLElement>('#problem')!;
@@ -17,53 +24,64 @@ function start() {
   renderer.toneMappingExposure = RENDER.exposure;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
-  // Nothing in the room moves, so the sun's shadows are drawn once.
-  renderer.shadowMap.autoUpdate = false;
-  renderer.shadowMap.needsUpdate = true;
+  prepareReflections(renderer);
+
+  // A new chest every visit. The same seed always gives the same one, for chasing bugs.
+  const seed = Number(query.get('seed')) || Math.floor(Math.random() * 1e9) + 1;
+  const store = new ItemStore();
+  fillChest(makeRng(seed)).forEach((contents, drawer) => {
+    for (const { type, variation } of contents) {
+      store.add(type, variation, { place: 'container', container: drawerName(drawer) });
+    }
+  });
 
   const scene = new Scene();
   scene.background = new Color('#d9cfb6');
   const room = buildRoom();
   scene.add(room.root);
-
   const camera = new PerspectiveCamera(RENDER.fovLandscape, 1, 0.05, 60);
-  camera.position.set(-0.75, BODY.eyeHeight, 2.2);
-  camera.rotation.order = 'YXZ';
-  /** 0 on a wide screen, 1 on a tall one. */
-  let tall = 0;
+  const game = new Game(canvas, camera, scene, room, store, seed);
 
   const resize = () => {
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
+    const { clientWidth: width, clientHeight: height } = canvas;
     if (!width || !height) return;
     renderer.setPixelRatio(Math.min(devicePixelRatio, RENDER.maxPixelRatio));
     renderer.setSize(width, height, false);
-    camera.aspect = width / height;
-    // Tall screens need a taller view, or the room turns into a slot.
-    tall = 1 - MathUtils.smoothstep(camera.aspect, 0.5, 1.5);
-    camera.fov = MathUtils.lerp(RENDER.fovLandscape, RENDER.fovPortrait, tall);
-    camera.updateProjectionMatrix();
+    game.resize();
   };
   new ResizeObserver(resize).observe(canvas);
   resize();
 
-  canvas.addEventListener('webglcontextrestored', () => (renderer.shadowMap.needsUpdate = true));
+  // Get every shader ready now, so opening the first drawer doesn't stutter.
+  const drawings = game.rummage.drawings();
+  scene.add(drawings);
+  renderer.compile(scene, camera);
+  scene.remove(drawings);
+
+  canvas.addEventListener('webglcontextrestored', () => {
+    scene.traverse((object) => {
+      if ('shadow' in object) (object.shadow as { needsUpdate: boolean }).needsUpdate = true;
+    });
+  });
 
   const stats = makeStats(
-    () => `${canvas.width} x ${canvas.height}, ${renderer.info.render.calls} draws, ${renderer.info.render.triangles} triangles`,
+    () =>
+      `${canvas.width} x ${canvas.height}, ${renderer.info.render.calls} draws, ${renderer.info.render.triangles} triangles\nseed ${seed}`,
   );
 
+  let last = 0;
   renderer.setAnimationLoop((now: number) => {
-    const seconds = now / 1000;
-    // Someone standing still and looking about. Real looking arrives in Phase 1.
-    // A tall screen sees less at once, so it starts nearer the mattress and turns further.
-    camera.rotation.y = MathUtils.lerp(-0.2, -0.36, tall) + Math.sin(seconds * 0.16) * MathUtils.lerp(0.17, 0.26, tall);
-    camera.rotation.x = -0.17 + Math.sin(seconds * 0.11) * 0.025;
-    room.update(seconds);
+    // Coming back from another app must not feel like time passed.
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    game.step(dt);
+    room.update(now / 1000);
     renderer.render(scene, camera);
     canvas.classList.add('ready');
     stats(now);
   });
+
+  if (query.has('debug')) Object.assign(window, { game });
 }
 
 try {

@@ -1,0 +1,79 @@
+/** Left thumb walks, right thumb looks, and a quick touch of either is a tap. */
+import { TOUCH } from '../tuning';
+
+type Touch = { startX: number; startY: number; x: number; y: number; at: number; role: 'stick' | 'look'; far: boolean };
+
+export class Thumbs {
+  /** Right and forward, each from -1 to 1. */
+  readonly stick = { x: 0, y: 0 };
+  running = false;
+  #touches = new Map<number, Touch>();
+  #turn = { x: 0, y: 0 };
+  #ring = document.querySelector<HTMLElement>('#stick')!;
+  #knob = document.querySelector<HTMLElement>('#stick i')!;
+
+  constructor(readonly onTap: (x: number, y: number) => void) {}
+
+  down(id: number, x: number, y: number, width: number): void {
+    const taken = [...this.#touches.values()].some((t) => t.role === 'stick');
+    const role = x < width / 2 && !taken ? 'stick' : 'look';
+    this.#touches.set(id, { startX: x, startY: y, x, y, at: performance.now(), role, far: false });
+  }
+
+  move(id: number, x: number, y: number): void {
+    const touch = this.#touches.get(id);
+    if (!touch) return;
+    if (Math.hypot(x - touch.startX, y - touch.startY) > TOUCH.tapPixels) touch.far = true;
+    if (touch.role === 'look') {
+      this.#turn.x += x - touch.x;
+      this.#turn.y += y - touch.y;
+    } else if (touch.far) {
+      this.#push(touch, x, y);
+    }
+    touch.x = x;
+    touch.y = y;
+  }
+
+  up(id: number): void {
+    const touch = this.#touches.get(id);
+    if (!touch) return;
+    this.#touches.delete(id);
+    if (touch.role === 'stick') this.#rest();
+    if (!touch.far && performance.now() - touch.at < TOUCH.tapMilliseconds) this.onTap(touch.x, touch.y);
+  }
+
+  clear(): void {
+    this.#touches.clear();
+    this.#turn.x = this.#turn.y = 0;
+    this.#rest();
+  }
+
+  /** How far the view has been dragged since last asked, in pixels. */
+  takeTurn(): { x: number; y: number } {
+    const turn = { ...this.#turn };
+    this.#turn.x = this.#turn.y = 0;
+    return turn;
+  }
+
+  #push(touch: Touch, x: number, y: number): void {
+    const dx = (x - touch.startX) / TOUCH.stickRadius;
+    const dy = (y - touch.startY) / TOUCH.stickRadius;
+    const far = Math.hypot(dx, dy);
+    const reach = Math.min(far, 1);
+    const amount = Math.max(0, (reach - TOUCH.stickDeadZone) / (1 - TOUCH.stickDeadZone));
+    this.stick.x = far ? (dx / far) * amount : 0;
+    this.stick.y = far ? (-dy / far) * amount : 0;
+    this.running = far >= TOUCH.runAt;
+    this.#ring.hidden = false;
+    this.#ring.classList.toggle('run', this.running);
+    this.#ring.style.transform = `translate(${touch.startX}px, ${touch.startY}px)`;
+    const scale = far > 1 ? 1 / far : 1;
+    this.#knob.style.transform = `translate(${dx * scale * TOUCH.stickRadius}px, ${dy * scale * TOUCH.stickRadius}px)`;
+  }
+
+  #rest(): void {
+    this.stick.x = this.stick.y = 0;
+    this.running = false;
+    this.#ring.hidden = true;
+  }
+}

@@ -23,6 +23,7 @@ import {
   Vector3,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import type { Ground } from '../player/walk';
 import { between, makeRng } from '../rng';
 import { RENDER } from '../tuning';
 import {
@@ -37,7 +38,7 @@ import {
 } from './textures';
 
 /** Metres. x runs right, y up, and the window is in the wall at -z. */
-const ROOM = { width: 4.4, depth: 5, height: 2.5, wall: 0.28 };
+export const ROOM = { width: 4.4, depth: 5, height: 2.5, wall: 0.28 };
 const WINDOW = { x: 0.1, width: 2, sill: 0.82, height: 1.36 };
 const BACK = -ROOM.depth / 2;
 
@@ -90,7 +91,7 @@ function box(size: Box, at: Spot, material: Material): Mesh {
 const gloss = (color: string) => new MeshStandardMaterial({ color, roughness: 0.42 });
 const matt = (color: string) => new MeshStandardMaterial({ color, roughness: 0.95 });
 
-function shell(): Group {
+function shell(): { group: Group; ceiling: Mesh } {
   const group = new Group();
   const { width, depth, height, wall } = ROOM;
   const shade = cornerShade();
@@ -106,7 +107,8 @@ function shell(): Group {
     aoMapIntensity: 1,
     roughness: 0.58,
   });
-  const ceiling = new MeshStandardMaterial({ color: '#cfc9ba', aoMap: shade, aoMapIntensity: 1, roughness: 1 });
+  const plaster = new MeshStandardMaterial({ color: '#cfc9ba', aoMap: shade, aoMapIntensity: 1, roughness: 1 });
+  const ceiling = box([width + wall * 2, 0.1, depth + wall * 2], [0, height + 0.05, 0], plaster);
 
   const left = WINDOW.x - WINDOW.width / 2;
   const right = WINDOW.x + WINDOW.width / 2;
@@ -117,7 +119,7 @@ function shell(): Group {
   const lap = 0.06;
   group.add(
     box([width + wall * 2, 0.1, depth + wall * 2], [0, -0.05, 0], floor),
-    box([width + wall * 2, 0.1, depth + wall * 2], [0, height + 0.05, 0], ceiling),
+    ceiling,
     box([wall, height, depth + lap * 2], [-width / 2 - wall / 2, height / 2, 0], paper),
     box([wall, height, depth + lap * 2], [width / 2 + wall / 2, height / 2, 0], paper),
     box([edge * 2, height, wall], [0, height / 2, depth / 2 + wall / 2], paper),
@@ -144,7 +146,7 @@ function shell(): Group {
     box([0.07, 0.07, depth], [-width / 2 + 0.035, height - 0.035, 0], coving),
     box([0.07, 0.07, depth], [width / 2 - 0.035, height - 0.035, 0], coving),
   );
-  return group;
+  return { group, ceiling };
 }
 
 /** Wooden casement: three lights with small panes above, painted many times over. */
@@ -294,6 +296,8 @@ function door(): Group {
   return group;
 }
 
+const MATTRESS = { x: 1.12, z: -0.95, angle: -0.1 };
+
 function mattress(): Group {
   const group = new Group();
   const rng = makeRng(71);
@@ -361,8 +365,8 @@ function mattress(): Group {
   under.rotation.x = -Math.PI / 2;
   under.position.y = 0.004;
   group.add(under, cover, pillow, blanket);
-  group.position.set(1.12, 0, -0.95);
-  group.rotation.y = -0.1;
+  group.position.set(MATTRESS.x, 0, MATTRESS.z);
+  group.rotation.y = MATTRESS.angle;
   return group;
 }
 
@@ -412,7 +416,6 @@ function traces(): Group {
   );
   bulb.scale.y = 1.2;
   bulb.position.set(-0.35, ROOM.height - 0.54, -0.5);
-  cord.castShadow = holder.castShadow = true;
   group.add(cord, rose, holder, bulb);
   return group;
 }
@@ -472,7 +475,17 @@ function dust(sun: Vector3): { points: Points; drift: (seconds: number) => void 
   return { points, drift };
 }
 
-function lights(sun: Vector3): Group {
+/** Daylight from the window. It leaves here to light a drawer while one is being searched. */
+export const SKY = {
+  colour: '#cfd9de',
+  strength: 26,
+  spread: 1.05,
+  near: 1.35,
+  from: new Vector3(WINDOW.x, 2, BACK - 0.7),
+  to: new Vector3(WINDOW.x, 0.4, 1.5),
+};
+
+function lights(sun: Vector3): { group: Group; sky: SpotLight } {
   const group = new Group();
   group.add(new HemisphereLight('#c9ced0', '#978774', 1.3));
 
@@ -489,27 +502,48 @@ function lights(sun: Vector3): Group {
   group.add(beam, beam.target);
 
   // Sky through the window. It sits outside, so the window wall itself stays dim.
-  const sky = new SpotLight('#cfd9de', 26, 9, 1.05, 1, 1.6);
-  sky.position.set(WINDOW.x, 2, BACK - 0.7);
-  sky.target.position.set(WINDOW.x, 0.4, 1.5);
+  const sky = new SpotLight(SKY.colour, SKY.strength, 9, SKY.spread, 1, 1.6);
+  sky.position.copy(SKY.from);
+  sky.target.position.copy(SKY.to);
+  sky.castShadow = true;
+  sky.shadow.mapSize.setScalar(1024);
+  // Starts past the window wall, which would otherwise shade the whole room.
+  sky.shadow.camera.near = SKY.near;
+  sky.shadow.bias = -0.0006;
+  sky.shadow.normalBias = 0.008;
+  sky.shadow.radius = 4;
   group.add(sky, sky.target);
 
   // Sunlight coming back up off the boards.
   const bounce = new PointLight('#e8a765', 1.5, 5, 1.7);
   bounce.position.set(0.5, 0.32, 0.1);
   group.add(bounce);
-  return group;
+  // Shadows are only drawn again when something has moved.
+  for (const light of [beam, sky]) {
+    light.shadow.autoUpdate = false;
+    light.shadow.needsUpdate = true;
+  }
+  return { group, sky };
 }
 
-export type Room = { root: Group; update: (seconds: number) => void };
+export type Room = {
+  root: Group;
+  ceiling: Mesh;
+  sky: SpotLight;
+  update: (seconds: number) => void;
+  /** Where you can walk, before any furniture is brought in. */
+  ground: Ground;
+};
 
 /** The house as it is on the first day: empty, apart from a mattress on the floor. */
 export function buildRoom(): Room {
   const sun = new Vector3(0.24, -0.56, 1).normalize();
   const root = new Group();
   const motes = dust(sun);
+  const walls = shell();
+  const light = lights(sun);
   root.add(
-    shell(),
+    walls.group,
     windowFrame(),
     curtains(),
     radiator(),
@@ -518,7 +552,18 @@ export function buildRoom(): Room {
     traces(),
     outside(),
     motes.points,
-    lights(sun),
+    light.group,
   );
-  return { root, update: motes.drift };
+  const { x, z } = MATTRESS;
+  return {
+    root,
+    ceiling: walls.ceiling,
+    sky: light.sky,
+    update: motes.drift,
+    ground: {
+      inside: { x0: -ROOM.width / 2, x1: ROOM.width / 2, z0: BACK, z1: ROOM.depth / 2 },
+      blocks: [{ x0: WINDOW.x - 0.78, x1: WINDOW.x + 0.78, z0: BACK, z1: BACK + 0.12 }],
+      steps: [{ x, z, halfX: 0.5, halfZ: 0.97, angle: MATTRESS.angle, height: 0.17 }],
+    },
+  };
 }

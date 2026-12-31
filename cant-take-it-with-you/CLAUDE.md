@@ -34,4 +34,9 @@ Run everything from this folder.
 - **GitHub Pages serves `gh-pages`** at https://georgefseager-pixel.github.io/frog-park/cant-take-it-with-you/. Add `?stats` for frame rate, resolution and build id.
 - **Tuning numbers** go in `src/tuning.ts` and nowhere else.
 - **Units are metres.** Geometry UVs are in metres too, and each texture knows how many metres it covers.
-- **Art is made in code** (`src/scene/`). No paid art services without a yes in the current conversation.
+- **Art is made in code** (`src/art/`, `src/scene/`). No paid art services without a yes in the current conversation.
+- **Rules and drawing are separate.** `src/items/` (catalogue, packing, where everything is) and most of `src/rummage/` (the pile, cloth) never touch the screen, so tests can run them. `rummage.ts` and `game.ts` join them to touches and three.js.
+- **To add an item:** an entry in `src/items/catalogue.ts`, plus a model in `src/art/models.ts` or, for cloth and paper, a fabric in `src/art/fabrics.ts`. Tests check that it fits, folds and packs.
+- **To look at items on their own:** `npm run dev`, then `art.html?only=jumper,sock`. Add `&folded` for how they look packed. It isn't in the published build.
+- **To repeat a chest:** `?seed=7`. Without it, every visit gets a new one. `?debug` puts the game on `window.game` for automated play.
+- **An item is always in exactly one place.** Change that only through `ItemStore.move`, which does all of a move or none of it.
