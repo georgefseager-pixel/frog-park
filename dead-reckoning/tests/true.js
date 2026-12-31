@@ -4,9 +4,9 @@
 const NEED = [
   ['a window up there', /\b(?:upstairs|top|first[- ]floor|second[- ]floor|bedroom) windows?\b|\bbalcon|\btop floor\b/i, 'up|upstairs|home'],
   ['a window', /\bwindows?\b(?! of (?:the|a) (?:car|van|bus))/i, 'built|home|road'], ['a doorway', /\bdoorways?\b|\bdoorsteps?\b|\bporch\b/i, 'built|home'], ['houses', /\bthe houses\b|\bnext door\b|\bfront doors?\b/i, 'built|home|house|counter|desks'],
-  ['a shop', /\bshop ?fronts?\b|\bshutters?\b|\b(?:the|a|an empty) shops?\b(?! floor)|\bcaf[eé]\b/i, 'shops|home|in'], ['a garden', /\bfront gardens?\b|\bgarden walls?\b|\bhedges?\b|\bthe gardens\b/i, 'gardens|yard|home|park|field|plots|homes'],
+  ['a shop', /\bshop ?fronts?\b|\bshutters?\b|(?<!living in )\b(?:the|a|an empty) shops?\b(?! floor)|\bcaf[eé]\b/i, 'shops|home|in'], ['a garden', /\bfront gardens?\b|\bgarden walls?\b|\bhedges?\b|\bthe gardens\b/i, 'gardens|yard|home|park|field|plots|homes'],
   ['a road', /\bkerb\b|\bpavements?\b|\bparked cars?\b|\bbonnet\b|\bwhite line\b|\bcrossroads\b|\bbus stop\b|\bmanhole\b/i, 'road|home'], ['a bus', /\b(?:a|the|double-decker) bus(?:es)?\b/i, 'wide|home'], ['a van', /\b(?:a|the) (?:\w+ )?(?:van|lorry)\b/i, 'road|home'], ['an alley', /\balley(?:way)?s?\b/i, 'built|home'],
-  ['grass', /\bin the (?:long |wet )?grass\b|\bbandstand\b|\bthe railings of the park\b/i, 'grass|park|home|path'], ['the dark', /\btorch(?:es|light)?\b|\bpitch[- ]black\b|\bin the dark\b|\btonight\b/i, 'dark|in|home'], ['daylight', /\bbroad daylight\b|\bin the sun(?:shine|light)?\b|\bthe sun(?:’s| is) (?:out|up)\b/i, 'day'], ['rain', /\bin the rain\b|\bit’s raining\b|\bpouring with rain\b/i, 'rain'],
+  ['grass', /\bin the (?:long |wet )?grass\b|\bbandstand\b|\bthe railings of the park\b/i, 'grass|park|home|path'], ['the dark', /\btorch(?:es|light)?\b(?! moving about inside)|\bpitch[- ]black\b|\bin the dark\b|\btonight\b/i, 'dark|in|home'], ['daylight', /\bbroad daylight\b|\bin the sun(?:shine|light)?\b|\bthe sun(?:’s| is) (?:out|up)\b/i, 'day'], ['rain', /\bin the rain\b|\bit’s raining\b|\bpouring with rain\b/i, 'rain'],
   ['somebody else', /\bboth of them\b|\beach other\b|\bthe others\b|\ball of them (?:run|duck|get)/i, 'two|many|met']
 ];
 const own = (f, need) => need.split('|').some(t => f.includes(t));

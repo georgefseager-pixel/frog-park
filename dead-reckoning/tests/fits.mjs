@@ -13,7 +13,7 @@ function read(g, r, t, where, facts, met) {
 }
 const copy = g => JSON.parse(JSON.stringify(g));
 function live(g, id, where, met, deep) {
-  const a = g.ask, r = () => g.runs.find(q => q.id === id), at = () => [...new Set([...(a.c.f || []), ...(r() ? sim.here(g, r()) : []), ...(/crowd|chased|close|after|mugged|people|stopped/.test(a.kind) ? ['many'] : []), ...(a.kind === 'dusk' ? ['built', 'shops', 'in'] : [])])]      // where they're headed, and not where they are
+  const a = g.ask, r = () => g.runs.find(q => q.id === id), at = () => [...new Set([...(a.c.f || []), ...(r() ? sim.here(g, r()) : []), ...(/crowd|chased|close|after|mugged|people|stopped|envoy/.test(a.kind) ? ['many'] : []), ...(a.c.door ? ['home'] : []), ...(a.kind === 'dusk' ? ['built', 'shops', 'in'] : [])])]      // where they're headed, and not where they are
    , o = sim.options(g), f = at(); count.asked++; count.kinds[a.kind] = (count.kinds[a.kind] || 0) + 1; const seen = new Set(met);
   read(g, r(), [a.c.title, a.c.text].filter(Boolean).map((x, i, l) => i < l.length - 1 && !/[.?!]$/.test(x) ? x + '.' : x).join(' '), `${where} ${a.kind}`, f, seen); for (const b of a.c.beats || []) read(g, r(), b[1], `${where} ${a.kind} beat`, f, seen); for (const x of o) read(g, r(), [x.label, x.cost].filter(t => typeof t === 'string').join('. '), `${where} ${a.kind} button`, f, seen);
   for (const x of o) { const p = x.risk ?? x.odds; if (x.miss && (typeof x.miss !== 'string' || !/^\w+[’\w]* \w/.test(x.miss))) no(`“${x.label}” says 1 in ${Math.round(1 / p)} ${x.miss}`, `${where} ${a.kind}`); if (p !== undefined && !(p > 0 && p <= 1)) no(`“${x.label}” has a chance of ${p}`, `${where} ${a.kind}`); }
