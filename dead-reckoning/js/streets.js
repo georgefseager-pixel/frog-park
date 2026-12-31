@@ -61,7 +61,7 @@ export function snap(x, y) {
 }
 
 // Quiet keeps to back streets and away from crowds. Fast takes the main roads.
-const COST = { quiet: [.95, 1, 1.5, 2.3], fast: [1.15, 1.05, .95, .9] };
+const COST = { quiet: [.95, 1, 1.5, 2.3], fast: [1.15, 1.05, .95, .9], haul: [1.4, 1, 1.1, 1.3] };      // nobody pushes a piano across a park
 
 export async function route(from, to, mode, crowd, more, part) {
   const m = 700; await load(Math.min(from.x, to.x) - m, Math.min(from.y, to.y) - m, Math.max(from.x, to.x) + m, Math.max(from.y, to.y) + m);

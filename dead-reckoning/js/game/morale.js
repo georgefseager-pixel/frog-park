@@ -5,6 +5,7 @@
 import { R, asleep, home, hour, living, member, note, sentence, spend } from './sim.js';
 import { outside } from './dead.js';
 import * as L from './lives.js';
+import * as T from './town.js';
 
 const H = 60, DAY = 1440, clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v)), COUNT = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'], count = n => COUNT[n] || String(n), P = (g, id) => { const p = member(g, id); return p && !p.dead ? p : null; };
 const next = (g, key, list) => { const n = (g.told ||= {})[key] ??= Math.floor(R(g) * list.length); g.told[key] = n + 1; return list[n % list.length]; };
@@ -28,7 +29,7 @@ export function why(g) {
 }
 
 /* What can be done about it */
-export const dinner = g => { const n = living(g).length, cost = Math.max(2, n); return { cost, off: g.fed > g.t - 1.5 * DAY ? Math.floor(g.fed / DAY) === Math.floor(g.t / DAY) ? 'They’ve had one today' : 'They had one yesterday' : g.stock.food < cost + n ? 'There isn’t enough food' : !home(g).some(p => !asleep(g, p) && !p.shut) ? 'Everybody’s asleep' : '' }; };
+export const dinner = g => { const n = living(g).length, cost = Math.max(2, Math.ceil(n * (T.canteen(g) ? .5 : 1))); return { cost, off: g.fed > g.t - 1.5 * DAY ? Math.floor(g.fed / DAY) === Math.floor(g.t / DAY) ? 'They’ve had one today' : 'They had one yesterday' : g.stock.food < cost + n ? 'There isn’t enough food' : !home(g).some(p => !asleep(g, p) && !p.shut) ? 'Everybody’s asleep' : '' }; };
 export function cook(g) {
   const d = dinner(g); if (d.off) return null; spend(g, 'food', d.cost); g.fed = g.t; for (const p of home(g)) { p.hungry = 0; p.mood = clamp((p.mood ?? 50) + 6); } mark(g, 'dinner', 9, 'A proper dinner', 2);
   const at = home(g).filter(p => !p.shut); for (const a of at) for (const b of at) if (a.id < b.id) L.bond(g, a, b, 1.5); note(g, 'Everybody sat down to a proper dinner.');
@@ -52,7 +53,7 @@ export const dozed = g => { const k = level(g), w = home(g).filter(p => p.task =
 export function trouble(g, up, once) {
   const k = level(g), many = up.length, sore = [...up].sort((a, b) => a.mood - b.mood)[0], foe = sore && up.filter(q => q !== sore).sort((a, b) => L.tie(g, sore, a) - L.tie(g, sore, b))[0], sulk = up.filter(p => p.mood < 42 && !p.strike && p.hp > 40)[0], L_ = living(g).length;
   return [
-    ['fight', k < 2 && many > 1 && foe && L.tie(g, sore, foe) < 40 && once('fight', k ? 2.5 : 1.2) ? k ? 2.4 : 5 : 0, () => ({ a: sore.id, b: foe.id })],
+    ['fight', k < 2 && many > 1 && foe && L.tie(g, sore, foe) < 40 && once('fight', (k ? 2.5 : 1.2) / T.crimes(g)) ? (k ? 2.4 : 5) * T.crimes(g) * T.rows(g) : 0, () => ({ a: sore.id, b: foe.id })],
     ['refuse', k < 2 && many > 1 && sulk && living(g).filter(p => !p.strike).length > 1 && once('refuse', k ? 3 : 1.5) ? k ? 2 : 3.5 : 0, () => ({ a: sulk.id })],
     ['walkout', !k && many > 3 && L_ > 4 && !g.promise && once('walkout', 6) ? 4 : 0, () => { const lot = [...up].sort((a, b) => a.mood - b.mood), a = lot[0], w = [a, ...lot.slice(1).sort((x, y) => L.tie(g, a, y) - L.tie(g, a, x))].slice(0, Math.min(3, Math.max(2, Math.floor(L_ / 3)))); return { ids: w.map(p => p.id) }; }]
   ];
@@ -83,6 +84,7 @@ export const CHOICE = {
     const p = P(g, a), q = P(g, b); if (!p || !q) return DONE; const r = home(g).filter(o => o !== p && o !== q && !asleep(g, o) && !o.shut && o.hp > 35).sort((x, y) => (y.skill === 'fight') - (x.skill === 'fight') || y.hp - x.hp)[0];
     return [
       ...(r ? [{ label: `${r.name} gets between them`, cost: 'And might get hit', by: [r.id, p.id], risk: r.skill === 'fight' ? .18 : .32, beats: [`“That’s enough!” says ${r.name}.`, `${r.name} gets hold of ${p.name}’s arm, and pulls.`], act: hit => { L.bond(g, p, q, 5); if (hit) { r.hp = Math.max(6, r.hp - 8 - R(g) * 10); g.hurts = r.id; return `${r.name} got an elbow in the face for it, and there’s blood all down that shirt. ${p.name} stopped when the blood started. They’re at opposite ends of the house now.`; } return `${r.name} pulled ${p.name} off. They’re at opposite ends of the house now, and it’s gone quiet.`; } }] : []),
+      ...T.locks(g, p),
       { label: `Send ${p.name} outside to calm down`, cost: 'On the step, for an hour', by: [p.id], slow: true, beats: [`${p.name} slams the door on the way out.`, `From the window, they can see ${p.name} sitting on the step.`], act: () => { p.mood = clamp(p.mood - 5); if (R(g) < .6) { L.bond(g, p, q, 12); return `${p.name} came back in after an hour, and said sorry to ${q.name}. ${q.name} said it was all right.`; } L.bond(g, p, q, -5); return `${p.name} came back in after an hour and went straight upstairs. They still aren’t speaking.`; } },
       { label: 'Let them get on with it', cost: 'It might clear the air', by: [p.id, q.id], slow: true, beats: ['Everybody else goes into the other room and shuts the door.', 'Something heavy falls over.'], act: () => { p.hp = Math.max(6, p.hp - 5 - R(g) * 7); if (R(g) < .5) { L.bond(g, p, q, 16); q.hp = Math.max(6, q.hp - 4); return `It was over in a couple of minutes. They’re both bruised, and they’re sitting on the back step together, sharing a cigarette.`; } q.hp = Math.max(5, q.hp - 14 - R(g) * 12); q.wound = true; g.hurts = q.id; L.bond(g, p, q, -14); mark(g, 'fight', -5, `${p.name} put ${q.name} in bed`, 3); return `${q.name} hit the corner of the table going down, and needs stitches. ${p.name} keeps saying it was an accident.`; } }
     ];

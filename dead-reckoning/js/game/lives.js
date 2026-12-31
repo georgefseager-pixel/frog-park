@@ -4,6 +4,7 @@ import { outside, stir } from './dead.js';
 import { all, doing } from './hold.js';
 import { stranger } from './people.js';
 import * as Mo from './morale.js';
+import * as T from './town.js';
 import { comes, stories } from './drama.js';
 import { NODS, SITS, TALES } from './tales.js';
 
@@ -41,7 +42,7 @@ export const beds = g => Math.min(40, all(g).reduce((s, b, i) => s + clamp(Math.
 export function feeling(g, p) {
   const w = [], add = (n, t) => { if (n) w.push([Math.round(n), t]); }, L = living(g), f = friend(g, p), d = Math.min(days(g, 'food'), days(g, 'water')), over = L.length - beds(g), foe = L.find(q => q !== p && tie(g, p, q) < 8);
   if (p.grief) add(-26, `Misses ${p.grief.name}`); if (p.dry > .3) add(-22, 'Thirsty'); if (p.hungry > .3) add(-20, 'Hungry'); if (p.bite?.known) add(-20, 'Bitten'); if (p.wound) add(-10, 'Bleeding'); else if (p.hp < 45) add(-8, 'Hurting'); if (p.sick) add(-12, 'Ill'); if (p.tired > 78) add(-8, 'Worn out'); if (p.shut) add(-10, 'Shut away');
-  if (over > 0) add(-Math.min(18, 4 * over), 'No room to think'); if (L.length === 1) add(-16, 'Nobody to talk to'); if (foe) add(-6, `Fell out with ${foe.name}`); if (f) add(8, `Gets on with ${f.name}`); if (g.zone) add(9, 'Safer behind the barricades'); else if (g.boards >= 10) add(4, 'A door that shuts'); if (d >= 3 && !(p.hungry > .3 || p.dry > .3)) add(6, 'Enough to go round'); if (doing(g, 'kitchen')) add(4, 'Proper meals'); if (doing(g, 'beds')) add(4, 'A proper bed'); if (g.kit.dog) add(4, 'The dog'); if (d < 1 && !(p.hungry > .3 || p.dry > .3)) add(-8, days(g, 'food') < 1 ? 'The food’s nearly gone' : 'The water’s nearly gone'); if (outside(g).length) add(-6, 'They’re right outside'); for (const [n, t] of Mo.marks(g)) add(n, t);
+  if (over > 0) add(-Math.min(18, 4 * over), 'No room to think'); if (L.length === 1) add(-16, 'Nobody to talk to'); if (foe) add(-6, `Fell out with ${foe.name}`); if (f) add(8, `Gets on with ${f.name}`); if (g.zone) add(9, 'Safer behind the barricades'); else if (g.boards >= 10) add(4, 'A door that shuts'); if (d >= 3 && !(p.hungry > .3 || p.dry > .3)) add(6, 'Enough to go round'); if (doing(g, 'kitchen')) add(4, 'Proper meals'); if (doing(g, 'beds')) add(4, 'A proper bed'); if (g.kit.dog) add(4, 'The dog'); if (d < 1 && !(p.hungry > .3 || p.dry > .3)) add(-8, days(g, 'food') < 1 ? 'The food’s nearly gone' : 'The water’s nearly gone'); if (outside(g).length) add(-6, 'They’re right outside'); for (const [n, t] of T.feels(g, p)) add(n, t); for (const [n, t] of Mo.marks(g)) add(n, t);
   return w.sort((a, b) => Math.abs(b[0]) - Math.abs(a[0]));
 }
 export const spirits = p => p.mood >= 70 ? 'In good spirits' : p.mood >= 45 ? 'Bearing up' : p.mood >= 25 ? 'Low' : 'Very low', low = p => p.mood !== undefined && p.mood < 25;
@@ -97,7 +98,7 @@ const quiet = g => !g.ask && !g.deed && !g.event && !outside(g).length && !(g.de
 /* Every hour */
 export function live(g, h) {
   ready(g); const at = home(g), L = living(g), up = awake(g);
-  for (const p of L) { const want = clamp(48 + feeling(g, p).reduce((s, [n]) => s + n, 0), 3); p.mood = Math.round(clamp(p.mood + clamp((want - p.mood) * .05, -2.5, 2.5)) * 10) / 10; if (p.grief && g.t > p.grief.until) delete p.grief; if (p.shut?.until && g.t >= p.shut.until && !p.bite?.known && !p.sick) { letOut(p); if (p.from && g.t - p.from < 3 * DAY) note(g, `${p.name} has been let out of the box room, and is having a cup of tea.`); } }
+  for (const p of L) { const want = clamp(48 + feeling(g, p).reduce((s, [n]) => s + n, 0), 3); p.mood = Math.round(clamp(p.mood + clamp((want - p.mood) * .05, -2.5, 2.5)) * 10) / 10; if (p.grief && g.t > p.grief.until) delete p.grief; if (p.shut?.until && g.t >= p.shut.until && !p.bite?.known && !p.sick) { letOut(p); if (p.from && g.t - p.from < 3 * DAY) note(g, `${p.name} has been let out of the box room, and is having a cup of tea.`); else if (p.held) { delete p.held; note(g, `${p.name} has been let out.`); } } }
   if (h === 3) { for (const p of at) if (p.task === 'watch') p.did.nights++; }
   Mo.hourly(g, h); illness(g, h, at);
   if (g.light && dark(g.t) && at.length && R(g) < .05) stir(g, g.base.x, g.base.y, .1);
@@ -108,9 +109,9 @@ export function live(g, h) {
 }
 function illness(g, h, at) {
   for (const p of living(g)) if (p.sick) { if (g.t >= p.sick) { delete p.sick; if (p.shut?.why === 'sick') letOut(p); note(g, `${p.name} is up and about again.`); } else { p.tired = clamp(p.tired + 2); fade(g, p, .3, 'a fever'); } }
-  const ill = at.filter(p => p.sick && !p.dead), loose = ill.filter(p => !p.shut).length; for (const p of at) if (!p.sick && !p.shut && !p.dead && R(g) < .0025 * loose) { fall(g, p); note(g, `${p.name}’s caught it as well.`, 'hurt'); }
+  const ill = at.filter(p => p.sick && !p.dead), loose = ill.filter(p => !p.shut).length; for (const p of at) if (!p.sick && !p.shut && !p.dead && R(g) < .0025 * loose * T.ills(g)) { fall(g, p); note(g, `${p.name}’s caught it as well.`, 'hurt'); }
   if (h !== 6) return; for (const p of ill) if (g.stock.medicine >= 1) { spend(g, 'medicine', 1); p.sick = Math.min(p.sick, g.t + 9 * H); note(g, `Medicine for ${p.name}’s fever.`); }
-  const over = Math.max(0, living(g).length - beds(g)); if (day(g.t) >= 4 && !ill.length && at.length > 1 && !g.ask && R(g) < .035 + (g.rain ? .02 : 0) + Math.min(.15, over * .03)) { const p = [...at].sort((a, b) => a.hp - b.hp)[0]; fall(g, p); start(g, 'sick', { id: p.id }); }
+  const over = Math.max(0, living(g).length - beds(g)); if (day(g.t) >= 4 && !ill.length && at.length > 1 && !g.ask && R(g) < (.035 + (g.rain ? .02 : 0) + Math.min(.15, over * .03)) * T.ills(g)) { const p = [...at].sort((a, b) => a.hp - b.hp)[0]; fall(g, p); start(g, 'sick', { id: p.id }); }
 }
 const fall = (g, p) => { p.sick = Math.round(g.t + H * (34 + R(g) * 34)); if (p.task !== 'apart') p.task = 'rest'; };
 
@@ -120,8 +121,8 @@ function stirring(g, h, at, up) {
   if (h < 8 || h > 20 || d < 2 || g.t < (g.calm || 0) || up.length < 1) return; const L = living(g), many = up.length, down = 3 - Mo.level(g), sore = pairs(up).filter(([a, b]) => tie(g, a, b) < (down > 1 ? 44 : 32)).sort((x, y) => tie(g, ...x) - tie(g, ...y))[0], sad = up.filter(p => p.mood < 18 && L.length > 2)[0], pair = pairs(up).find(([a, b]) => tie(g, a, b) >= 80 && !a.pair && !b.pair), bl = g.blame && up.some(p => p.id === g.blame.a) && up.some(p => p.id === g.blame.b), room = beds(g) + 2 - L.length, once = (k, days_) => !(g.when?.[k] > g.t - days_ * DAY);
   const w = [
     ['blame', bl && g.t - g.blame.t > 6 * H ? 9 : 0], ['leaving', sad ? 5 : 0],
-    ['knock', room > 0 && h < 19 && !dark(g.t) && once('knock', g.light ? 1 : 2.5) ? (g.light ? 6 : L.length < 4 ? 4 : 2) : 0],
-    ['row', sore && many > 2 && once('row', [4, 2, 1.2, .8][down]) ? [.8, 2.2, 3.4, 4][down] : 0], ['thief', d >= 4 && many > 2 && g.stock.food >= 8 && once('thief', [14, 9, 4, 2.5][down]) ? [.5, 1.1, 2.4, 3.5][down] : 0], ...Mo.trouble(g, up, once),
+    ['knock', room > 0 && h < 19 && !dark(g.t) && once('knock', (g.light ? 1 : 2.5) / T.callers(g)) ? (g.light ? 6 : L.length < 4 ? 4 : 2) * T.callers(g) : 0],
+    ['row', sore && many > 2 && once('row', [4, 2, 1.2, .8][down]) ? [.8, 2.2, 3.4, 4][down] * T.rows(g) * T.crimes(g) : 0], ['thief', d >= 4 && many > 2 && g.stock.food >= 8 && once('thief', [14, 9, 4, 2.5][down]) ? [.5, 1.1, 2.4, 3.5][down] * T.crimes(g) : 0], ...Mo.trouble(g, up, once),
     ['birthday', d >= 3 && many > 2 && g.stock.food >= 4 && once('birthday', 7) && up.some(p => !p.bday) ? .9 : 0], ['music', d >= 3 && many > 1 && h >= 16 && once('music', 9) ? 1.4 : 0], ['couple', pair ? 4 : 0], ...stories(g, h, up, once)
   ], sum = w.reduce((s, x) => s + x[1], 0); if (!sum || R(g) > [.17, .19, .32, .42][down]) return; let n = R(g) * sum, i = 0; while ((n -= w[i][1]) > 0) i++; const kind = w[i][0];
   (g.when ||= {})[kind] = g.t; g.calm = g.t + H * (9 + Math.round(R(g) * 11)) * [1.1, 1, .66, .5][down];
@@ -221,6 +222,7 @@ export const CHOICE = {
   thief(g, r, { a, b }) {
     const [p, q] = who(g, a, b); if (!p || !q) return [{ label: 'Carry on', act: () => '' }];
     return [
+      ...T.locks(g, p),
       { label: 'Have a quiet word', act: () => { p.mood = clamp(p.mood - 3); bond(g, p, q, 8); return `${p.name} admitted it and said sorry, and has offered to do everybody’s washing.`; } },
       { label: 'Say it in front of everyone', act: () => { p.mood = clamp(p.mood - 18); for (const o of home(g)) if (o !== p) { bond(g, p, o, -7); o.mood = clamp(o.mood + 3); } return `${p.name} didn’t say anything, just looked at the floor. It won’t happen again, but it’s going to be awkward for a while.`; } },
       { label: 'Say nothing', act: () => { spend(g, 'food', 3); cheer(home(g).filter(o => o !== p), -4); return `Nobody said anything, and now another three tins have gone.`; } }

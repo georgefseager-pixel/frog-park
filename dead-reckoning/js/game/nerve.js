@@ -11,6 +11,7 @@ import { seek, mins } from './matter.js';
 import { wound } from './drama.js';
 import * as L from './lives.js';
 import * as S from './strays.js';
+import { nerves } from './town.js';
 import { level, mark } from './morale.js';
 
 export const NATURE = {
@@ -25,7 +26,7 @@ export function nature(p) {
 }
 export const is = (p, k) => nature(p) === k, says = p => `${p.name} ${NATURE[nature(p)]}`;
 // Not all the time, or nobody'd be in charge of anything
-const GAP = 800, may = (g, gap = GAP) => !(g.wilful > g.t - gap * [.4, .65, 1, 1.4][level(g)]), odds = (g, v) => Math.min(.85, v * [1.5, 1.2, 1, .75][level(g)]), did = (g, p) => { const first = !p.shown; g.wilful = g.t; p.shown = Math.floor(g.t); return first ? p.id : 0; };
+const GAP = 800, may = (g, gap = GAP) => !(g.wilful > g.t - gap * [.4, .65, 1, 1.4][level(g)]), odds = (g, v) => Math.min(.85, v * nerves(g) * [1.5, 1.2, 1, .75][level(g)]), did = (g, p) => { const first = !p.shown; g.wilful = g.t; p.shown = Math.floor(g.t); return first ? p.id : 0; };
 const next = (g, key, list) => { const n = (g.told ||= {})[key] ??= Math.floor(R(g) * list.length); g.told[key] = n + 1; return list[n % list.length]; };
 const say = (t, a, b) => t.replace(/\{a\}/g, a?.name).replace(/\{b\}/g, b?.name), Big = t => t[0].toUpperCase() + t.slice(1), minutes = m => `${m} minute${m === 1 ? '' : 's'}`;
 
@@ -95,7 +96,7 @@ export const CHOICE = {
 };
 export const BEGIN = {
   wander(g, _, { p: id, r, title, why, m }) {
-    const p = P(g, id), q = L.closest(g, p, home(g).filter(o => o !== p && !asleep(g, o) && !o.shut)) || home(g)[0];
+    const p = P(g, id), q = L.closest(g, p, home(g).filter(o => o !== p && !asleep(g, o) && !o.shut));
     return { title: `${p.name}’s gone out`, art: 'leaving', who: [id, ...(q ? [q.id] : [])], beats: q ? [[q.id, next(g, 'gone', [`“Has anybody seen ${p.name}?”`, `“${p.name}’s coat’s gone,” says ${q.name}.`, `“Who left the back door unlocked?” says ${q.name}.`])]] : [], text: `${p.name} has gone to ${title}, alone, and didn’t tell anybody. ${why}` };
   }
 };
@@ -108,7 +109,7 @@ const NEEDS = { water: 'We’re nearly out of water', food: 'We’re nearly out 
 /* And somebody who's sick of waiting for a decision */
 export function roam(g) {
   const h = hour(g.t); if (day(g.t) < 3 || h < 7 || h > 15 || dark(g.t) || g.runs.length || g.ask || g.event || g.deed || g.raid || !world.near.length || !ready(g) || !may(g, 4200) || outside(g).length) return;
-  const at_ = home(g), p = at_.find(p => is(p, 'stray') && !asleep(g, p) && !p.shut && p.hp > 55 && !p.wound && p.tired < 65); if (!p || at_.filter(q => q.hp > 40).length < 3 || R(g) > .3) return;
+  const at_ = home(g), p = at_.find(p => is(p, 'stray') && !asleep(g, p) && !p.shut && p.hp > 55 && !p.wound && p.tired < 65); if (!p || at_.filter(q => q.hp > 40).length < 3 || !at_.some(q => q !== p && !asleep(g, q) && !q.shut) || R(g) > .3) return;      // nobody's missed until somebody's up
   const k = days(g, 'water') < 2.5 ? 'water' : days(g, 'food') < 3 ? 'food' : at_.some(q => q.wound || q.sick) && g.stock.medicine < 1 ? 'medicine' : ''; if (!k) return; const b = seek(g, k, world.near.filter(b => b.away > 60 && b.away < 420)); if (!b) return;
   const lot = avoid(known(g).map(q => ({ ...q })), 14), shy = S.shy(g), path = (a, z) => way(a, z, 'quiet', busy, id => lot[0](id) * shy(id), lot[1]), a = path(g.base, b), z = a && path(b, g.base); if (!z) return;
   const learn = did(g, p), r = send(g, { who: [p.id], mode: 'quiet', want: k, stops: [site(b)], legs: [a], homes: [z] }); r.own = true; demand(g, 'wander', null, { p: p.id, r: r.id, title: b.title, why: `${NEEDS[k]}.`, m: mins(b), learn });

@@ -8,6 +8,7 @@ import * as S from './strays.js';
 
 const { HORDE } = S, NEAR = 950, BIG = 70, PACE = { idle: 1.3, drift: 1.9, noise: 3.2, hunt: 3.4, chase: 6 };      // metres a minute. People walk at 55
 export const many = n => n < 2 ? 'one' : n < 3 ? 'two' : n < 4 ? 'three' : n < 6 ? 'four or five' : n < 7 ? 'half a dozen' : n < 10 ? 'eight or nine' : n < 15 ? 'about a dozen' : n < 25 ? 'about twenty' : n < 35 ? 'about thirty' : n < 48 ? 'forty or so' : 'too many to count';
+export const tally = n => n < 7 ? n : n < 10 ? 8 : n < 15 ? 12 : n < 25 ? 20 : n < 35 ? 30 : n < 48 ? 40 : '50+';      // the same, as a figure for the map
 const gap = (g, q) => Math.hypot(q.x - g.base.x, q.y - g.base.y), lengthOf = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
 let was = '', yes = false; export const ready = g => { const k = g.base.id + ':' + net.edges.length; if (k !== was) { was = k; yes = net.edges.length > 0 && !!snap(g.base.x, g.base.y); } return yes; };      // are the streets round here loaded?
 export const group = (g, id) => g.dead?.find(q => q.id === id);
@@ -32,7 +33,7 @@ export function notice(g) {
   else if (q.saw && (g.t - q.saw[2] > OLD || seen(g, { x: q.saw[0], y: q.saw[1], n: Math.min(q.saw[3], 30) - 24 }, eyes))) delete q.saw; S.notice(g, eyes);
 }
 // Every horde's called after the street it was first seen on, so you can keep track of which is which
-const named = (g, q) => { const s = snap(q.x, q.y), at = s && net.edges[s.id].name, taken = n => g.dead.some(o => o !== q && o.name === n), all = [at, ...[...nearby(q.x, q.y)].map(id => net.edges[id]).filter(e => e.cls).map(e => e.name)].filter(Boolean); return all.find(n => !taken(n)) || all[0] || 'back street'; };
+export const named = (g, q) => { const s = snap(q.x, q.y), at = s && net.edges[s.id].name, taken = n => g.dead.some(o => o !== q && o.name === n), all = [at, ...[...nearby(q.x, q.y)].map(id => net.edges[id]).filter(e => e.cls).map(e => e.name)].filter(Boolean); return all.find(n => !taken(n)) || all[0] || 'back street'; };
 export const called = q => q.name && q.n >= HORDE ? `the ${q.name} horde` : many(q.n);
 // Whether they're getting nearer to you (1), further off (-1) or neither, and if they'll come right past, how long till they do
 export function bound(g, q) { if (!q.pts) return 0; const a = gap(g, q), [x, y] = q.pts.at(-1), b = Math.hypot(x - g.base.x, y - g.base.y); return pass(g, q) !== null || b < a - 50 ? 1 : b > a + 50 ? -1 : 0; }
@@ -40,7 +41,10 @@ export function pass(g, q) { if (!q.pts) return null; let run = 0, best = null; 
 // The ones standing right outside your door
 export const outside = g => (g.dead || []).filter(q => q.mode !== 'hunt' && q.mode !== 'chase' && gap(g, q) < Math.sqrt(g.base.area) / 2 + 34 + Math.min(q.n, 40) * .3 && !behind(g, q.x, q.y));
 // What they look to be up to, from a safe distance
-export const upto = (q, g) => q.mode === 'hunt' ? 'They know where you live.' : q.mode === 'chase' ? 'They’re after somebody.' : q.mode === 'noise' ? 'They’ve heard something.' : q.pts ? g && bound(g, q) > 0 ? 'They’re coming this way.' : g && bound(g, q) < 0 ? 'They’re moving away from us.' : 'They’re on the move.' : q.rest > 150 ? 'Settled in for hours, by the look of it.' : q.rest > 50 ? 'An hour or two, and they’ll shuffle on.' : 'Restless. They’ll move on soon.';
+/* George: "'One is shut in here with us' - that seems oddly specific. Why give that much info? Please generally be careful about giving too much info to the player." So nobody's told more than the people in it could see or hear. A few standing in the road in front of you can be counted. Ones nobody can see, or saw hours ago, can't, and nobody knows to the minute when a crowd will turn up, or when it'll go */
+export const rough = n => n < 3 ? 'one or two' : n < 8 ? 'a few' : n < 15 ? 'a lot' : 'dozens';
+export const soon = m => m < 5 ? 'any minute' : m < 14 ? 'in a few minutes' : m < 40 ? 'before long' : 'in a while';
+export const upto = (q, g) => q.mode === 'hunt' ? 'They know where you live.' : q.mode === 'chase' ? 'They’re after somebody.' : q.mode === 'noise' ? 'They’ve heard something.' : q.pts ? g && bound(g, q) > 0 ? 'They’re coming this way.' : g && bound(g, q) < 0 ? 'They’re moving away from us.' : 'They’re on the move.' : q.rest > 50 ? 'They’ve stopped, and they don’t look like going anywhere.' : 'They’re starting to move about.';
 export const arrives = q => q.pts ? (q.len - q.d) / PACE[q.mode] : 0; // minutes until they get where they're going
 
 const local = g => { const { x, y } = g.base; return (busy(x, y) * 2 + busy(x + 400, y) + busy(x - 400, y) + busy(x, y + 400) + busy(x, y - 400)) / 6; };
@@ -143,6 +147,6 @@ let own = { k: '', at: null }; const front = g => { const k = g.base.id + ':' + 
 export function sight(g) {
   const night = dark(g.t) ? .6 : 1, home = g.people.filter(p => !p.dead && !g.runs.some(r => r.who.includes(p.id))), w = home.some(p => p.task === 'watch' || !dark(g.t) && p.task === 'rest' && !p.shut && !p.sick) ? 70 : 0;
   const o = [[g.base.x, g.base.y, (home.length ? 75 + Math.min(g.base.floors, 14) * 22 + w : 0) * night]]; { const f = home.length && front(g); if (f) o.push([...f, (170 + w) * night]); } for (const l of lookouts(g)) o.push([l.x, l.y, l.reach * (.4 + .6 * night)]);
-  for (const r of g.runs) if (r.phase === 'walk' || r.phase === 'mop') { const [x, y, i] = near(r), [ax, ay] = r.path.pts[Math.max(0, i - 1)], [bx, by] = r.path.pts[i] || [x, y], d = Math.hypot(bx - ax, by - ay) || 1; o.push([x, y, 55 * night + 12, (bx - ax) / d, (by - ay) / d, 125 * night]); } for (const s of solid(g)) o.push([...s.at, 55]); return o;
+  for (const r of g.runs) if (r.phase === 'walk' || r.phase === 'mop' || r.phase === 'hunt') { const [x, y, i] = near(r), [ax, ay] = r.path.pts[Math.max(0, i - 1)], [bx, by] = r.path.pts[i] || [x, y], d = Math.hypot(bx - ax, by - ay) || 1; o.push([x, y, 55 * night + 12, (bx - ax) / d, (by - ay) / d, 125 * night]); } for (const s of solid(g)) o.push([...s.at, 55]); return o;
 }
 export const seen = (g, q, eyes = sight(g)) => { const m = q.n > 0 ? Math.min(q.n, 30) * .5 : q.n; return eyes.some(([x, y, r, ux, uy, far]) => { const dx = q.x - x, dy = q.y - y, d = Math.hypot(dx, dy); return d < r + m || far && d < far + m && Math.abs(dx * uy - dy * ux) < 14 + Math.max(0, m) * .4; }); };

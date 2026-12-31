@@ -2,7 +2,7 @@
 // rest when they're worn out and go back to it, unless they've been asked for by name. No screen in here.
 import { asleep, clock, dark, days, home, hour, living, MAXBOARDS, member, note, out, sentence, spend } from './sim.js';
 import { all, called, house, inner, long, road, spread, unchecked, held, JOB, BOARD, fixes, line, next, on, pace, price1, quick, street, thrift, unfinished } from './hold.js';
-import { outside } from './dead.js';
+import { outside, rough } from './dead.js';
 import { resting } from './morale.js';
 
 export const DAWN = 6.5, DOWN = 20, DUSK = 19, SOUND = 10;          // when the tools come out and go away, when somebody goes up to the window, and how many boards make a decent front door
@@ -103,7 +103,7 @@ export function going(g, j) {
   const w = hands(g, j.id), s = stopped(g, j), left = g.stock.materials, lack = !s && j.got < j.cost - .5 ? (n => `It needs ${n} more material${n > 1 ? 's' : ''} to finish.`)(Math.ceil(j.cost - j.got)) : '', run = f => w.reduce((n, p) => n + f(p), 0);
   if (j.w) { const o = j.w, todo = unfinished(g).length, all_ = g.walls.length, v = run(p => quick(g, p, o)), kind = o.made < 1 ? 'build' : o.hp < 1 || o.want <= o.lvl || !o.want ? 'mend' : 'raise', bit = o.made < 1 ? 1 - o.made : kind === 'mend' ? .3 : 1 - (o.up || 0);
     return { who: w, stop: s, say: w.length ? `${are(w)} ${{ build: 'building', mend: 'mending', raise: 'making it stronger' }[kind]} ${on(o)}.` : '', bar: kind === 'raise' ? o.up || 0 : o.made < 1 ? o.made : null, more: [todo ? `${all_ - todo} of ${all_} up.` : 'All up.', w.length && done(g, bit / v) && `${todo > 1 ? `This one: ${lc(done(g, bit / v))}` : done(g, bit / v)}.`, lack].filter(Boolean).join(' ') }; }
-  if (j.dead) return { who: w, stop: s, say: w.length ? `${are(w)} clearing the road.` : '', bar: null, more: `${j.n} of them ${g.zone ? 'still inside the barricades' : 'outside the front door'}.${w.length ? ` ${done(g, j.n / (w.length * 3.6))}.` : ''}` };
+  if (j.dead) return { who: w, stop: s, say: w.length ? `${are(w)} clearing the road.` : '', bar: null, more: g.zone ? 'Some of them got shut in with us. Nobody can walk about till they’re gone.' : `There are ${rough(j.n)} of them outside the front door.` };
   if (j.h && g.allout) return { who: w, stop: s, say: w.length ? `${w.length > 2 ? 'Everybody’s' : are(w)} going through the houses.` : '', bar: 1 - j.n / Math.max(1, g.allout.n), more: `${Math.max(0, g.allout.n - j.n)} done, ${j.n} to go.${w.length ? ` ${done(g, long(g, w.length) / 60)}.` : ''}` };
   if (j.h) return { who: w, stop: s, say: w.length ? `${are(w)} going through ${called(j.h)}.` : '', bar: g.sweeping?.id === j.h.id ? g.sweeping.made : 0, more: `${j.n === 1 ? 'The last one' : `${j.n} still to check`}. Whatever’s shut in with us could get out at night.` };
   if (j.b) { const m = j.seal ? j.b.seal : j.b.work.made, v = run(p => j.seal ? pace(g, p) * 1.6 : pace(g, p)); return { who: w, stop: s, say: w.length ? j.seal ? `${are(w)} boarding up ${j.b.title}.` : `${are(w)} turning ${place(g, j.b)} into ${into(j.b.work.job)}.` : '', bar: m, more: [w.length && `${done(g, (1 - m) / v)}.`, lack].filter(Boolean).join(' ') }; }
@@ -111,9 +111,9 @@ export function going(g, j) {
 }
 // One person, in a few words
 export function busyat(g, p) {
-  const r = g.runs.find(r => r.who.includes(p.id)); if (r) { const s = r.stops[Math.min(r.leg, r.stops.length - 1)]; return r.lure ? 'Out, drawing them off' : r.camp ? `Out, holed up in ${s.title}` : r.home ? 'On the way home' : r.phase === 'walk' ? `On the way to ${s.title}` : `At ${s.title}`; }
-  if (p.shut) return 'Shut in the box room'; const F = g.deed ? { c: g.deed.ask.c, k: g.deed.ask.kind, who: g.deed.who } : g.ask ? { c: g.ask.c, k: g.ask.kind, who: g.ask.c.who } : null;
-  if (F && /^(siege|caught|shutin|door|outside)$/.test(F.k) && (!Array.isArray(F.who) || F.who.includes(p.id)) && (F.k !== 'outside' || g.deed)) return F.k === 'siege' && F.c.wid || F.k === 'caught' ? `At the barricade on ${F.c.st}` : F.k === 'shutin' ? 'Out, clearing the streets' : F.k === 'outside' ? 'Outside, with them' : 'At the front door';
+  const r = g.runs.find(r => r.who.includes(p.id)); if (r) { const s = r.stops[Math.min(r.leg, r.stops.length - 1)]; return r.lure ? r.home ? 'On the way home' : 'Out, drawing them off' : r.camp ? `Out, holed up in ${s.title}` : r.home ? 'On the way home' : r.phase === 'walk' ? `On the way to ${s.title}` : `At ${s.title}`; }
+  if (p.shut) return p.shut.why === 'cells' ? 'Locked up till tomorrow' : 'Shut in the box room'; const F = g.deed ? { c: g.deed.ask.c, k: g.deed.ask.kind, who: g.deed.who } : g.ask ? { c: g.ask.c, k: g.ask.kind, who: g.ask.c.who } : null;
+  if (F && /^(siege|through|caught|shutin|door|outside)$/.test(F.k) && (!Array.isArray(F.who) || F.who.includes(p.id)) && (F.k !== 'outside' || g.deed)) return F.k === 'siege' && F.c.wid || F.k === 'caught' || F.k === 'through' ? `At the barricade on ${F.c.st}` : F.k === 'shutin' ? 'Out, clearing the streets' : F.k === 'outside' ? 'Outside, with them' : 'At the front door';
   if (p.sick) return 'Ill in bed'; if (p.roused > g.t && p.task === 'rest' && dark(g.t)) return 'Up, and listening'; const j = p.doing && p.doing !== 'watch' && p.doing !== 'boil' ? find(g, p.doing) : null;
   if (p.task === 'watch') return 'On watch'; if (asleep(g, p)) return p.lie > g.t ? 'Asleep. Up all night' : 'Asleep'; if (p.task === 'boil') return 'Boiling water'; if (p.task === 'board') return 'Boarding up the front door'; if (p.task === 'wall' && j) return `Building ${on(j.w)}`; if (p.task === 'sweep') return j && !g.allout ? `Going through ${called(j.h)}` : 'Going through the houses'; if (p.task === 'road') return 'Out, clearing the road'; if (p.task === 'fit' && j) return j.seal ? `Boarding up ${j.b.title}` : `Fitting out the ${JOB[j.b.work.job][0].toLowerCase()}`;
   return p.wound || p.hp < 35 ? 'Resting. Hurt' : p.own === 'rest' ? 'Resting. You said so' : p.worn ? `Resting. Worn out till ${soon(g, wakes(g, p)).replace(/^(in|about) /, '')}` : resting(g) ? 'Got the day off' : p.strike ? 'Won’t go out' : 'Free';
