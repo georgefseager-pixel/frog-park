@@ -54,4 +54,10 @@ export function on(x, y, else_ = '') { const e = road(x, y); if (e) return e.nam
 // `need` is words like 'road up !dark', all of which have to be true. 'shops|homes' is either
 export const fits = (here, need) => !need || need.split(' ').every(w => w[0] === '!' ? !here.includes(w.slice(1)) : w.split('|').some(t => here.includes(t)));
 // Out of a list of ways to say something, the ones that are true here. One that needs something is ['road dark', 'the words']
-export const true_ = (here, list) => list.filter(t => typeof t === 'string' || fits(here, t[0])).map(t => typeof t === 'string' ? t : t[1]);
+const tagged = t => Array.isArray(t) && t.length === 2 && typeof t[0] === 'string' && /^[a-z!| ]+$/.test(t[0]);
+export const true_ = (here, list) => list.filter(t => !tagged(t) || fits(here, t[0])).map(t => tagged(t) ? t[1] : t);
+// The next one that's true here, working through the whole list before any comes round again. `R` is the game's dice, only for where to start
+export function told(g, key, list, here, R) {
+  const kept = g.told ||= {}, n = kept[key] ??= Math.floor(R(g) * list.length), w = x => tagged(x) ? x[1] : x; for (let i = 0; i < list.length; i++) { const t = list[(n + i) % list.length]; if (!tagged(t) || fits(here, t[0])) { kept[key] = n + i + 1; return w(t); } }
+  kept[key] = n + 1; return w(list.find(t => !tagged(t)) || list[n % list.length]);
+}

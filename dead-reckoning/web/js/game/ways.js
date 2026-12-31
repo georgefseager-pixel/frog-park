@@ -3,7 +3,7 @@
 // conflict." Three things are kept, and none of them is ever shown as a number: how frightened other people are of you, how far they trust
 // you, and how used to it your own people have got. Only what somebody lived to tell counts outside. Everybody indoors knows all of it, and
 // they don't all feel the same about it. Neither way's the right one: people who are feared get left alone, until somebody's had enough.
-import { true_ } from '../place.js';
+import { told } from '../place.js';
 import { R, asleep, back, dark, day, demand, heat, home, hour, list, living, lull, member, near, note, party, pick, sentence, spend, take } from './sim.js';
 import { GOODS, LABEL } from './stock.js';
 import { has, stranger } from './people.js';
@@ -15,7 +15,7 @@ import * as L from './lives.js';
 import * as O from './others.js';
 
 const H = 60, DAY = 1440, clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v)), Big = t => t[0].toUpperCase() + t.slice(1), COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], count = n => COUNT[n] || String(n);
-const next = (g, key, all, f = []) => { all = true_(f, all); const n = (g.told ||= {})[key] ??= Math.floor(R(g) * all.length); g.told[key] = n + 1; return all[n % all.length]; };
+const next = (g, key, all, f = []) => told(g, key, all, f, R);
 const ON = [{ label: 'Go on', act: () => '' }], up = g => home(g).filter(p => !p.shut && !p.sick && !asleep(g, p) && p.hp > 25), able = g => up(g).length ? up(g) : home(g).filter(p => p.hp > 0), some = (g, but) => { const w = able(g).filter(p => p !== but); return w[Math.floor(R(g) * w.length)] || able(g)[0]; }, room = g => L.beds(g) + 2 - living(g).length;
 const goods = o => sentence(list(o)), gain = (g, r, o) => { for (const [k, n] of Object.entries(o)) if (r) o[k] = Math.floor(take(r, k, n)); else g.stock[k] += n; return goods(o); };
 

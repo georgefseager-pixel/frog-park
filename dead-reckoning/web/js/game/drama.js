@@ -1,7 +1,7 @@
 // What's chosen takes time to do, and nobody knows how it went until it's done. This is the bit in between: what's said while they're
 // doing it (DO), the few black screens before you find out (BLACK), the moment it goes wrong and somebody has to choose (SNAG), and the longer
 // stories at home (HOME). No screen in here.
-import { true_ } from '../place.js';
+import { told, true_ } from '../place.js';
 import { R, asleep, back, choose, dark, day, demand, fight, hold, home, hurt, living, lose, member, note, options, pick, press, sentence, sneak, spend } from './sim.js';
 import { TOUGH, able, street, wall } from './hold.js';
 import { go, group, gone as cleared, outside, stir } from './dead.js';
@@ -16,7 +16,7 @@ import { TALES } from './tales.js';
 const H = 60, DAY = 1440, clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v)), risk_ = (v, a = .02, b = .85) => Math.max(a, Math.min(b, v));
 const P = (g, id) => g.people.find(p => p.id === id), fill = (t, a, b, x = {}) => put(t, { a: a || 'Somebody', b: b || 'somebody', ...x });
 // The next one along, so nothing's heard twice until everything's been heard once
-const next = (g, key, list, f = []) => { list = true_(f, list); const n = (g.told ||= {})[key] ??= Math.floor(R(g) * list.length); g.told[key] = n + 1; return list[n % list.length]; };
+const next = (g, key, list, f = []) => told(g, key, list, f, R);
 
 /* ---- While they're doing it. {a} is whoever's in front, {b} is whoever's with them. Lines with a {b} are left out when there's nobody */
 const SHOTS = [['{a} loads, and checks the safety’s off.', '“Wait till they’re closer,” says {a}.', 'Then {a} starts firing.'], ['{a} kneels down and takes aim.', '{a} breathes out slowly and picks the nearest one.', 'The first shot echoes all the way down the street.']];
@@ -102,7 +102,7 @@ export const weighs = o => o.risk !== undefined || !!o.slow;             // anyt
 const doers = (g, a, o) => { const c = a.c, r = g.runs.find(r => r.id === a.run); return (o.by || (r ? r.who : /^Draw/.test(o.label) ? [c.who] : Array.isArray(c.who) && c.who.length ? c.who : able(g).map(p => p.id))).filter(id => P(g, id) && !P(g, id).dead).filter((id, _, all) => a.c.home || !P(g, id).shut || all.every(i => P(g, i).shut)); };      // nobody who's shut away is out there helping
 export function commit(g, i) {
   const a = g.ask, o = options(g)[i], who = doers(g, a, o), n = (g.deeds = (g.deeds || 0) + 1), [p, q] = [who[n % Math.max(1, Math.min(who.length, 3))] ?? who[0], 0].map((id, k) => k ? P(g, who.find(x => x !== who[n % Math.max(1, Math.min(who.length, 3))])) : P(g, id));
-  const set = o.beats ? [o.beats] : Object.entries(DO[a.kind] || {}).find(([k]) => new RegExp(k).test(o.label))?.[1] || ANY, lines = [...(a.kind === 'turning' ? (x => x.map(t => fill(t, P(g, a.c.id), q || p)))(set[0]) : next(g, 'do' + a.kind + o.label.slice(0, 5), set).filter(t => q || !/\{b\}|\{&\}/.test(t)).map(t => fill(t.replace('{&}', ''), p, q)))];
+  const set = o.beats ? [o.beats] : Object.entries(DO[a.kind] || {}).find(([k]) => new RegExp(k).test(o.label))?.[1] || ANY, lines = [...(a.kind === 'turning' ? (x => x.map(t => fill(t, P(g, a.c.id), q || p)))(set[0]) : true_(a.c.f || [], next(g, 'do' + a.kind + o.label.slice(0, 5), set, a.c.f)).filter(t => q || !/\{b\}|\{&\}/.test(t)).map(t => fill(t.replace('{&}', ''), p, q)))];
   if (lines.length < 2) lines.push(...ALONE.map(t => fill(t, p)).slice(0, 3 - lines.length));
   g.ask = null; g.deed = { ask: a, label: o.label, risk: o.risk ?? null, ...(o.miss && { miss: o.miss }), ...(o.cut && { cut: o.cut }), who, a: p?.id, b: q?.id, gid: a.c.gid || 0, wid: a.c.wid || 0, run: a.run || 0, home: !!a.c.home, t: g.t, due: g.t + (a.c.home ? 0 : lines.length * 3), lines };
   if (a.kind === 'outside' && /^Go out/.test(o.label)) { const q = group(g, a.c.gid); if (q) { go(g, q, g.base.x, g.base.y, 'hunt'); q.told = true; } }      // they've seen the door open

@@ -2,7 +2,7 @@
 // town", "new ones unlocking through events as you get more people", and "you’re searching a building and then you stumble upon arcade
 // cabinets, pinball machines and a generator to power them. Someone suggests taking them home. It’s long and difficult and risky."
 // uses.js is the list. This is how they come about, what they do, and getting the big things home. No screen in here.
-import { true_ } from '../place.js';
+import { told } from '../place.js';
 import * as Wa from './ways.js';
 import { rotten } from './siege.js';
 import { R, asleep, back, dark, day, demand, heat, home, hour, hurt, living, lull, member, note, party, pick, roadAt, sentence, spend } from './sim.js';
@@ -15,7 +15,7 @@ import * as S from './strays.js';
 import { bound, named } from './dead.js';
 
 const H = 60, DAY = 1440, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], count = n => COUNT[n] || String(n), Big = t => t[0].toUpperCase() + t.slice(1), low = t => t[0].toLowerCase() + t.slice(1);
-const next = (g, key, list, f = []) => { list = true_(f, list); const n = (g.told ||= {})[key] ??= Math.floor(R(g) * list.length); g.told[key] = n + 1; return list[n % list.length]; }, up = g => home(g).filter(p => !asleep(g, p) && !p.shut && !p.sick && p.hp > 25);
+const next = (g, key, list, f = []) => told(g, key, list, f, R), up = g => home(g).filter(p => !asleep(g, p) && !p.shut && !p.sick && p.hp > 25);
 
 /* ---- How big it's got. It never goes back down: they don't forget what they've had */
 export const STAGE = ['Getting by', 'A household', 'A street', 'A village', 'A town'], NEED = [null, [5, 3], [9, 5], [14, 9], [20, 14]];

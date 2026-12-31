@@ -2,7 +2,7 @@
 // a mechanic. It can have its own rooms etc associated with it, and can be something you do in parkland - with bigger green areas having
 // more opportunities etc." The parks are the real ones (greens.js). How big one is decides what lives there and how much of it. It runs
 // down as they hunt it, and comes back over a week or so. Meat goes off, so there's a point to a smokehouse. No screen in here.
-import { true_ } from '../place.js';
+import { told } from '../place.js';
 import { R, dark, day, demand, heat, hour, fight, hurt, lose, near, nerves, note, onward, party, pick, scout, sentence, take } from './sim.js';
 import { doing } from './hold.js';
 import { has, put } from './people.js';
@@ -11,7 +11,7 @@ import { gone, group } from './dead.js';
 import * as S from './strays.js';
 
 const DAY = 1440, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), Big = t => t[0].toUpperCase() + t.slice(1), COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
-const next = (g, key, list, f = []) => { list = true_(f, list); const n = (g.told ||= {})[key] ??= Math.floor(R(g) * list.length); g.told[key] = n + 1; return list[n % list.length]; };
+const next = (g, key, list, f = []) => told(g, key, list, f, R);
 
 /* What there is, how big a place has to be to have it, and how much there is to eat on one lot of it */
 export const GAME = {

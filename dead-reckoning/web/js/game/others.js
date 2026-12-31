@@ -2,7 +2,7 @@
 // later: "it's always very normal and diplomatic when you stumble upon survivors. We could definitely change that." So there are groups
 // near you, each with somebody in charge, ground they hold and a way of doing things. Nobody tells you which sort they are. You find out
 // by dealing with them, and what they've done to you is on their page from then on. No screen in here.
-import { true_ } from '../place.js';
+import { told } from '../place.js';
 import { R, asleep, back, busy, dark, day, demand, heat, home, hour, inside, list, living, longer, lose, lull, member, mins, near, nerves, note, party, pick, roadAt, round, sentence, spend, take } from './sim.js';
 import { GOODS, LABEL } from './stock.js';
 import { AGE, has, stranger } from './people.js';
@@ -18,7 +18,7 @@ import * as S from './strays.js';
 import * as Wa from './ways.js';
 
 const H = 60, DAY = 1440, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], count = n => COUNT[n] || String(n), Big = t => t[0].toUpperCase() + t.slice(1), low = t => t[0].toLowerCase() + t.slice(1);
-const next = (g, key, all, f = []) => { all = true_(f, all); const n = (g.told ||= {})[key] ??= Math.floor(R(g) * all.length); g.told[key] = n + 1; return all[n % all.length]; }, off = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const next = (g, key, all, f = []) => told(g, key, all, f, R), off = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const ON = [{ label: 'Go on', act: () => '' }], an = t => `${/^[aeiou]/i.test(t) ? 'an' : 'a'} ${t.toLowerCase()}`;
 
 /* ---- Who's out there */
