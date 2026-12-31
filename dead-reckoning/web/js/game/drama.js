@@ -70,6 +70,7 @@ const ANY = [['Nobody says anything on the way.{&}', '{a} holds up a hand. Every
 /* ---- The moment before you find out. What's on the screen, and the button that shows you */
 // The first list could go either way. The second is only for when it's gone badly
 const CUT = {
+  wait: [[['Nobody in that doorway’s breathing.{&}', 'Wait'], ['One of them’s stopped, and turned round.', 'Don’t move'], ['Feet. Then no feet.', 'Look out']], [['There’s something on the step.', 'Look down']]],
   road: [[['It goes quiet, all at once, like somebody’s shut a door on it.', 'Look back'], ['For a second nobody can see {a}.{&}', 'Keep looking'], ['There’s a hand on the wall. It’s not clear whose hand.', 'Get closer'], ['They stop under a bridge, and somebody starts counting.{&}', 'Count heads'], ['{a} stops running, and listens.', 'Listen']], [['{a} is on the ground. {a} isn’t moving yet.', 'Go to {a}'], ['Somebody’s shouting a name. It’s hard to tell whose.{&}', 'Listen'], ['There’s blood on the road, and it’s new.', 'Follow it']]],
   wall: [[['The barricade stops moving. All of it, all at once.', 'Look over the top'], ['It’s gone quiet on the other side. It’s gone quiet on this side as well.', 'Count heads'], ['The dust’s coming down. You can’t see who’s standing.', 'Wait for it to clear']], [['Somebody’s sitting down in the road with their back to everyone.', 'Turn them round'], ['One of them’s not getting up.', 'Go over']]],
   door: [[['Nobody moves. Nobody wants to be the first to move.', 'Look round'], ['It’s stopped. That could mean anything.', 'Put your ear to the door'], ['Somebody lets go of a breath they’ve had for a while.', 'Count heads']], [['Everybody’s sitting where they stopped. One of them’s sitting wrong.', 'Go over'], ['There’s blood on the hall floor. It goes into the kitchen.', 'Follow it']]],
@@ -83,7 +84,7 @@ const CUT = {
   turning: [[['{b} has stopped reading.', 'Go in']]], turned: [[['The door’s open. Nobody’s come out of it.', 'Look in']]], boxroom: [[['It’s gone quiet in there.', 'Listen at the door'], ['The walking’s stopped.', 'Hold up the lamp']]], row: [[['Nothing at all, now.', 'Open the kitchen door']]], bitten: [[['The spoon’s snapped.', 'Look at the arm']]], leaving: [[['The front door opens, and shuts.', 'Look in the hall']]],
   home: [[['It’s been a long time since anybody spoke.', 'Go in']]]
 };
-const where = d => CUT[d.ask.kind] ? /keeps running$/.test(d.label) ? 'left' : d.ask.kind : d.home ? 'home' : d.run ? 'road' : d.ask.kind === 'outside' && /^Draw/.test(d.label) ? 'out' : d.wid || d.ask.kind === 'caught' || d.ask.kind === 'shutin' ? 'wall' : 'door';
+const where = d => CUT[d.ask.kind] ? /keeps running$/.test(d.label) ? 'left' : d.ask.kind : d.home ? 'home' : d.run ? /^(Wait|Hole up|Rest)/.test(d.label) ? 'wait' : 'road' : d.ask.kind === 'outside' && /^Draw/.test(d.label) ? 'out' : d.wid || d.ask.kind === 'caught' || d.ask.kind === 'shutin' ? 'wall' : 'door';
 
 /* ---- Doing it */
 export const weighs = o => o.risk !== undefined || !!o.slow;             // anything with something riding on it
@@ -292,9 +293,9 @@ export function stories(g, h, up, once) {
   return [
     ['face', near && h < 19 && !g.soft && once('face', 9) ? 3.2 : 0, () => { const p = up.find(p => p.id !== g.errand?.who) || a; return { a: p.id, b: other(p).id, rel: pick(g, RELS), gid: near.id }; }],
     ['tins', d >= 4 && many > 2 && g.stock.food >= 7 && living(g).length < L.beds(g) + 1 && settled.length && once('tins', 12) ? 1.7 : 0, () => { const p = pick(g, settled); return { a: p.id, b: any(p).id }; }],
-    ['lead', d >= 4 && many > 3 && once('lead', 11) ? 1.8 : 0, () => { const p = [...up].sort((x, y) => x.mood - y.mood)[0]; return { a: p.id, b: [...up].filter(q => q !== p).sort((x, y) => L.tie(g, p, x) - L.tie(g, p, y))[0].id }; }],
+    ['lead', d >= 4 && many > 3 && settled.length > 1 && once('lead', 11) ? 1.8 : 0, () => { const p = [...settled].sort((x, y) => x.mood - y.mood)[0]; return { a: p.id, b: [...settled].filter(q => q !== p).sort((x, y) => L.tie(g, p, x) - L.tie(g, p, y))[0].id }; }],
     ['cry', d >= 2 && many > 2 && h >= 18 && living(g).length < L.beds(g) + 2 && once('cry', 6) ? 4 : 0, () => { const f = up.filter(p => p.hp > 45 && p.tired < 85), p = f[0] || a; return { a: p.id, b: (f.find(q => q !== p) || any(p)).id }; }],
-    ['latch', d >= 3 && many > 2 && !g.light && once('latch', 20) ? 1.5 : 0, () => ({ a: a.id, b: any(a).id, name: pick(g, NAMES_) })],
+    ['latch', d >= 3 && many > 2 && settled.length > 1 && !g.light && once('latch', 20) ? 1.5 : 0, () => { const p = pick(g, settled); return { a: p.id, b: pick(g, settled.filter(q => q !== p)).id, name: pick(g, NAMES_) }; }],
     ['toll', d >= 5 && many > 1 && !g.toll && h < 18 && g.stock.food >= 8 && once('toll', 10) ? 1.8 : 0, () => ({})]
   ];
 }
