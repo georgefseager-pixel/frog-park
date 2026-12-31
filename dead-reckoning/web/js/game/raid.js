@@ -3,7 +3,7 @@
 import { R, party, member, living, siteDanger, day, hurt, note, heat, tidy, onward, worse, inside as contents, emptied } from './sim.js';
 import { has, stranger } from './people.js';
 import { GOODS, KIT } from './stock.js';
-import { box, layout } from '../plan.js';
+import { box, layout, sliced } from '../plan.js';
 import { arms, canClaim, clear, enclosed } from './hold.js';
 import * as T from './town.js';
 import * as S from './strays.js';
@@ -38,11 +38,11 @@ const LOCKED = { food: 'Freezer', eats: 'Drinks cage', medicine: 'Drugs cabinet'
 
 /* Laying it out. The building's real shape, cut into rooms (plan.js), and always the same way up however they come back to it */
 export function plan(g, r, ring) {
-  const s = r.stops[r.leg], was = g.places[s.id]?.kept, plain = was ? !!was.plain : !(ring?.length > 3), from = was?.from || r.path.pts.at(-1).slice(0, 2); return { ...layout(plain || !(ring?.length > 3) ? box(s) : ring, s.area * s.floors, from, (s.id ^ g.seed) >>> 0), src: { from, plain } };
+  const s = r.stops[r.leg], was = g.places[s.id]?.kept, plain = was ? !!was.plain : !(ring?.length > 3), from = was?.from || r.path.pts.at(-1).slice(0, 2); return { ...(was && !was.tidy ? sliced : layout)(plain || !(ring?.length > 3) ? box(s) : ring, s.area * s.floors, from, (s.id ^ g.seed) >>> 0), src: { from, plain, tidy: !was || !!was.tidy } };
 }
 // How they left a place: which room's which, what's still in them, what's locked and who's still in there
 export function remember(g) {
-  const z = g.raid, pl = g.places[z.id]; pl.kept = { t: Math.floor(g.t), ...z.src, plain: z.src?.plain ? 1 : 0, rooms: z.rooms.map(q => [q.name, q.seen ? 1 : 0, q.items.map(({ spot, ...t }) => t)]), locks: z.exits.map(e => e.locked), dead: z.dead.map(q => ({ id: q.id, room: q.room, n: q.n, hear: q.hear, ...(q.kin && { kin: true }) })), next: z.next, ...(z.errand && { errand: true }) };
+  const z = g.raid, pl = g.places[z.id]; pl.kept = { t: Math.floor(g.t), ...z.src, plain: z.src?.plain ? 1 : 0, ...(z.src?.tidy && { tidy: 1 }), rooms: z.rooms.map(q => [q.name, q.seen ? 1 : 0, q.items.map(({ spot, ...t }) => t)]), locks: z.exits.map(e => e.locked), dead: z.dead.map(q => ({ id: q.id, room: q.room, n: q.n, hear: q.hear, ...(q.kin && { kin: true }) })), next: z.next, ...(z.errand && { errand: true }) };
 }
 function again(g, z, pl, d, many) {
   const k = pl.kept, days = (g.t - k.t) / 1440; z.next = k.next; z.back = 'again'; k.rooms.forEach(([name, seen, items], i) => Object.assign(z.rooms[i], { name, seen: !!seen, items: items.map(t => ({ ...t })) })); z.exits.forEach((e, i) => { e.locked = k.locks[i] || 0; }); z.dead = k.dead.map(q => ({ ...q, up: false })); if (k.errand) z.errand = true;

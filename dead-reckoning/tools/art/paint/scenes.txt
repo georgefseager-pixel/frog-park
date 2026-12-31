@@ -183,3 +183,6 @@ painted | place | the front door of a London terraced house with a large rough r
 rivals | wide | the front of a small abandoned London shop with two loaded trolleys standing outside, the door propped open, torchlight moving about inside, dull afternoon
 dinner2 | place | a long table laid for dinner in a dim school hall, candles, mismatched plates, a steaming pot, all the chairs empty, one door at the back slightly open
 runaway | wide | a person in a torn jacket seen from behind crouching in a dark London doorway in the rain at night, holding one arm
+overtop | wide | seen from behind, three people in coats standing on crates at the top of a high barricade of doors and planks across a London terraced street at dusk, jabbing downwards over the far side with long poles, torchlight and mist beyond
+blaze | wide | a tall barricade of planks and doors across a London terraced street at night with a big fire burning in the road on its far side, orange light and thick black smoke, seen from inside the street, two people in silhouette standing well back
+heap | wide | early grey morning, a barricade of planks and doors across a London terraced street, a long low heap covered with blue tarpaulins and old blankets in the road in front of it, a shovel and a wheelbarrow standing beside it

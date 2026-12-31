@@ -1,5 +1,5 @@
 // What's chosen takes time to do, and nobody knows how it went until it's done. This is the bit in between: what's said while they're
-// doing it (DO), the moment before you find out (CUT), the moment it goes wrong and somebody has to choose (SNAG), and the longer
+// doing it (DO), the few black screens before you find out (BLACK), the moment it goes wrong and somebody has to choose (SNAG), and the longer
 // stories at home (HOME). No screen in here.
 import { R, asleep, back, choose, dark, day, demand, fight, hold, home, hurt, living, lose, member, note, options, pick, press, sentence, sneak, spend } from './sim.js';
 import { TOUGH, able, street, wall } from './hold.js';
@@ -70,33 +70,19 @@ const DO = {
 const ALONE = ['{a} checks both ways.', 'It’s very quiet.', 'There’s nobody else here to help.'];
 const ANY = [['They go quietly, and nobody talks.{&}', '{a} holds up a hand, and they all stop.{&}']];
 
-/* ---- The moment before you find out. What's on the screen, and the button that shows you */
-// The first list could go either way. The second is only for when it's gone badly
-const CUT = {
-  fight: [[['It’s gone quiet in there.', 'Go and look'], ['Everybody’s standing on the stairs, listening.', 'Go in'], ['Somebody’s crying.', 'Go and look']]],
-  refuse: [[['You can hear them talking, but not what they’re saying.', 'Wait'], ['It’s been nearly half an hour.', 'Go and see']]],
-  walkout: [[['The talking’s stopped.', 'Go in'], ['The kitchen door opens.', 'Look up']]],
-  wander: [[['There are two people at the corner, talking.', 'Keep watching'], ['They’re both out of sight round the corner.', 'Wait'], ['Somebody’s shouting, further up the road.', 'Listen']]],
-  step: [[['They’re past. It’s gone quiet behind them.', 'Look back'], ['They don’t stop till they get to the corner.{&}', 'Look back'], ['A curtain moves in an upstairs window.', 'Look round']], [['Somebody indoors is banging on the window and pointing.', 'Look round']]],
-  wait: [[['They stand in the doorway and try not to breathe too loudly.{&}', 'Wait'], ['One of them has stopped and turned round.', 'Don’t move'], ['The footsteps have stopped.', 'Look out']], [['There’s something on the step.', 'Look down']]],
-  road: [[['The noise has stopped.', 'Look back'], ['For a few seconds nobody can see {a}.{&}', 'Keep looking'], ['There’s somebody leaning against the wall at the end of the road.', 'Get closer'], ['They stop under a railway bridge to get their breath back.{&}', 'Count heads'], ['{a} stops, and listens.', 'Listen']], [['{a} is on the ground, and isn’t moving.', 'Go to {a}'], ['Somebody’s shouting for help. It’s hard to tell who.{&}', 'Listen'], ['There’s fresh blood on the road.', 'Follow it']]],
-  wall: [[['The barricade’s stopped moving.', 'Look over the top'], ['It’s gone quiet on the other side.', 'Count heads'], ['There’s dust everywhere. You can’t see who’s still standing.', 'Wait for it to clear']], [['Somebody’s sitting in the road, holding their arm.', 'Go over to them'], ['One of them isn’t getting up.', 'Go over']]],
-  door: [[['It’s over. Nobody’s moved yet.', 'Look round'], ['The banging’s stopped.', 'Put your ear to the door'], ['It’s gone quiet outside.', 'Count heads']], [['They’re all sitting down where they were standing. One of them’s slumped over.', 'Go over'], ['There’s blood on the hall floor, going into the kitchen.', 'Follow it']]],
-  out: [[['The banging’s stopped.', 'Go to the back window'], ['It’s been twenty minutes.', 'Keep waiting'], ['There’s nobody left at the front of the house.', 'Look up the road']]],
-  grabbed: [[['There’s somebody running. It sounds like one person.', 'Listen'], ['Something comes round the corner, fast.', 'Look']]], left: [[['{b} gets as far as the traffic lights, stops, and turns round.', 'Look back']]],
-  corner: [[['It’s been ten minutes, and nobody’s come out of that yard.', 'Wait a bit longer'], ['It’s gone quiet in there.', 'Look']]],
-  arm: [[['They pull as hard as they can, and something gives.', 'Look'], ['There’s a tearing noise.', 'Look']]], hall: [[['It’s gone quiet upstairs.', 'Go up'], ['Something falls over upstairs.', 'Go up']]], under: [[['There’s dust everywhere. You can’t see who’s still standing.', 'Wait for it to clear'], ['The front door opens, and somebody gets pulled in.', 'See who it is']]],
-  game: [[['The birds have all gone up out of the trees.', 'Look'], ['{a} keeps very still.', 'Keep watching'], ['Something’s running through the bushes.', 'Go after it']]], litter: [[['She’s stopped growling.', 'Wait'], ['She’s getting up.', 'Keep still']]],
-  dogs: [[['The barking’s stopped.', 'Look round'], ['One of them’s still growling.', 'Look round']], [['Somebody’s on the ground, and there are three dogs on top of them.', 'Get them off']]], stuck: [[['Everybody keeps still.', 'Listen'], ['There were footsteps, and now there aren’t.', 'Look round']]], grass: [[['They’ve both gone down in the long grass.', 'Go and look'], ['It’s gone quiet over there.', 'Look']]],
-  close: [[['They’ve both gone down behind the car.', 'Go round and look'], ['It’s stopped moving.', 'Look'], ['{a} is on the ground.', 'Go to {a}']], [['There’s blood all over {a}’s sleeve.', 'Look at the arm']]],
-  clearout: [[['They stop banging, and wait.', 'Listen'], ['It’s gone quiet in the road.', 'Look out']], [['Front doors are opening on both sides of the road.', 'See what comes out'], ['Somebody shouts, and the banging stops.', 'Look out']]],
-  found: [[['It’s gone quiet in there.', 'Go in'], ['Somebody’s come to the door. There’s blood all down their front.', 'See whose it is']]],
-  return: [[['The letterbox shuts.', 'Look'], ['You can hear somebody breathing on the other side of the door.', 'Look']]], cry: [[['That was the back gate.', 'See who it is'], ['Somebody’s come into the yard.', 'Look out']]], toll: [[['He looks up at each of the windows.', 'Wait'], ['He hasn’t said anything for a while.', 'Wait']]],
-  gate: [[['It’s too dark to see the end of the yard.', 'Go closer']]], face: [[['Somebody’s drawn the curtain.', 'Open the curtain']]], tins: [[['Whoever’s in there holds out a hand.', 'Take it']]], lead: [[['There’s one vote left to count.', 'Open it']]], latch: [[['Something’s got in. It’s in the hall.', 'Light the lamp']]],
-  turning: [[['{b} has stopped reading.', 'Go in']]], turned: [[['The bedroom door’s open.', 'Look in']]], boxroom: [[['It’s gone quiet in there.', 'Listen at the door'], ['The footsteps have stopped.', 'Hold up the lamp']]], row: [[['The kitchen’s gone quiet.', 'Open the kitchen door']]], bitten: [[['It’s done. They’ve got a towel round it.', 'Look at the arm']]], leaving: [[['The front door opens and shuts.', 'Look in the hall']]],
-  home: [[['They’ve been in there a long time.', 'Go in']]]
+/* ---- A black screen, and a button that shows you. George: "A lot of these cliffhangers are just weak. Don't force them where they don't fit." So these are the only ones there are. Each belongs to one scene, where there's something nobody can see yet and somebody's there to wonder about it. Everything else just says what happened. An option can bring its own (`cut`), on the same terms */
+const BLACK = {
+  grabbed: [/goes back$/, 'There’s somebody running. It sounds like one person.', 'Listen'],
+  hall: [/goes in after it$|^Shut the door/, 'It’s gone quiet upstairs.', 'Go up'],
+  under: [/goes back/, 'The front door opens, and somebody gets pulled in.', 'See who it is'],
+  out: [/^Draw/, 'The banging’s stopped.', 'Go to the back window'],
+  return: [/./, 'You can hear somebody breathing on the other side of the door.', 'Look'],
+  latch: [/./, 'Something’s got in. It’s in the hall.', 'Light the lamp'],
+  face: [/./, 'Somebody’s drawn the curtain.', 'Open the curtain'],
+  cry: [/./, 'That was the back gate.', 'See who it is'],
+  turning: [/sits with/, '{b} has stopped reading.', 'Go in']
 };
-const where = d => CUT[d.ask.kind] ? /keeps running$/.test(d.label) ? 'left' : d.ask.kind : d.home ? 'home' : d.run ? /^(Wait|Hole up|Rest)/.test(d.label) ? 'wait' : d.ask.c.door ? 'step' : 'road' : d.ask.kind === 'outside' && /^Draw/.test(d.label) ? 'out' : d.wid || d.ask.kind === 'caught' || d.ask.kind === 'shutin' ? 'wall' : 'door';
+const outing = d => d.ask.kind === 'outside' && /^Draw/.test(d.label);
 
 /* ---- Doing it */
 export const weighs = o => o.risk !== undefined || !!o.slow;             // anything with something riding on it
@@ -105,13 +91,15 @@ export function commit(g, i) {
   const a = g.ask, o = options(g)[i], who = doers(g, a, o), n = (g.deeds = (g.deeds || 0) + 1), [p, q] = [who[n % Math.max(1, Math.min(who.length, 3))] ?? who[0], 0].map((id, k) => k ? P(g, who.find(x => x !== who[n % Math.max(1, Math.min(who.length, 3))])) : P(g, id));
   const set = o.beats ? [o.beats] : Object.entries(DO[a.kind] || {}).find(([k]) => new RegExp(k).test(o.label))?.[1] || ANY, lines = [...(a.kind === 'turning' ? (x => x.map(t => fill(t, P(g, a.c.id), q || p)))(set[0]) : next(g, 'do' + a.kind + o.label.slice(0, 5), set).filter(t => q || !/\{b\}|\{&\}/.test(t)).map(t => fill(t.replace('{&}', ''), p, q)))];
   if (lines.length < 2) lines.push(...ALONE.map(t => fill(t, p)).slice(0, 3 - lines.length));
-  g.ask = null; g.deed = { ask: a, label: o.label, risk: o.risk ?? null, ...(o.miss && { miss: o.miss }), ...(o.cut && { cut: o.cut }), who, a: p?.id, b: q?.id, gid: a.c.gid || 0, wid: a.c.wid || 0, run: a.run || 0, home: !!a.c.home, ...(where({ ask: a, label: o.label }) === 'out' && { at: 'out' }), t: g.t, due: g.t + (a.c.home ? 0 : lines.length * 3), lines };
+  g.ask = null; g.deed = { ask: a, label: o.label, risk: o.risk ?? null, ...(o.miss && { miss: o.miss }), ...(o.cut && { cut: o.cut }), who, a: p?.id, b: q?.id, gid: a.c.gid || 0, wid: a.c.wid || 0, run: a.run || 0, home: !!a.c.home, ...(outing({ ask: a, label: o.label }) && { at: 'out' }), t: g.t, due: g.t + (a.c.home ? 0 : lines.length * 3), lines };
   if (!a.run) rouse(g, 50); return g.deed;
 }
 // A noise like that gets everybody up, and it's a while before anybody's asleep again
 export function rouse(g, m) { for (const p of home(g)) if (!p.shut) p.roused = Math.max(p.roused || 0, g.t + m); }
 
-const cutFor = (g, d, bad) => { if (d.cut) return next(g, 'cut' + d.label.slice(0, 6), d.cut).map(t => fill(t, P(g, d.a), P(g, d.b) || P(g, d.a))); const k = where(d), [any, worse] = CUT[k], w = bad && worse && R(g) < .5, two_ = !!P(g, d.b), [t, b] = next(g, 'cut' + k + (w ? 'w' : ''), (w ? worse : any).filter(([t, b]) => two_ || !t.includes('{&}'))), at = x => fill(x.replace('{&}', ''), P(g, d.ask.c.a || d.ask.c.id) || P(g, d.a), P(g, d.ask.c.b) || P(g, d.b) || P(g, d.a)); return [at(t), at(b)]; };
+const blackout = (g, d) => { const b = d.cut || BLACK[outing(d) ? 'out' : d.ask.kind]; if (!b) return null; const [t, x] = d.cut ? pick(g, b) : b[0].test(d.label) ? b.slice(1) : []; return t ? [t, x].map(v => fill(v.replace('{&}', ''), P(g, d.ask.c.a || d.ask.c.id) || P(g, d.a), P(g, d.ask.c.b) || P(g, d.b) || P(g, d.a))) : null; };
+/* Somebody in trouble half way through (SNAG) and the black screens share one clock, so there's one every couple of days at most. Whether there's a black screen never goes by how it turned out: that would give it away */
+export const CLIFF = 40 * H; const calm_ = g => g.t - (g.snagged ?? -1e9) < CLIFF;
 /* It's done. What came of it goes in g.event, unless it isn't over yet, and then it goes in g.ask */
 export function settle(g) {
   const r = g.runs.find(r => r.id === g.deed.run); tell(g); if (r?.behind && !r.home && g.runs.includes(r)) back(g, r);      // nobody goes on to the shops after leaving somebody behind
@@ -119,15 +107,16 @@ export function settle(g) {
 const CALM = ['game', 'litter', 'dogs', 'grass', 'stuck'];              // nobody gets grabbed by a street-full of the dead in the middle of these
 const after = g => { if (g.event) { (g.post ||= []).unshift(g.event); g.event = null; } };      // something else was waiting to be told. It still is
 function tell(g) {
-  const d = g.deed; g.deed = null; g.ask = d.ask; const at = options(g).findIndex(o => o.label === d.label);
+  const d = g.deed; g.deed = null; const out_ = () => !d.run || g.runs.some(q => q.id === d.run && q.who.some(id => P(g, id) && !P(g, id).dead)); if (!out_()) { g.ask = null; after(g); return; }      // the only one of them died of something else first, and that's told on its own
+  g.ask = d.ask; const at = options(g).findIndex(o => o.label === d.label);
   if (at < 0) { g.ask = null; after(g); g.event = { kind: 'done', text: 'It was over before they got there.', run: d.run, label: d.label, was: d.ask.kind }; return; }
   const hit = d.risk !== null && R(g) < d.risk, from = d.ask.c.from;
   if (hit && !from && !d.ask.c.home && !CALM.includes(d.ask.kind)) { const s = snag(g, d); if (s) { g.ask = s; return; } }
   g.hurts = null; let res = choose(g, at, d.risk === null ? undefined : hit, !!from); if (d.miss && !g.hurts) res.hit = false; const sn = res;
-  if (from) { g.fate = res.text; g.ask = from.ask; const i = options(g).findIndex(o => o.label === from.label); if (i >= 0) res = { ...choose(g, i, true, true), hit: true }; else { g.ask = null; res = { ...res, text: '' }; } res.died ||= sn.died; if (!sn.hit && !sn.died) res.hit = !!g.hurts; }
+  if (from) { g.fate = res.text; g.ask = from.ask; const i = out_() ? options(g).findIndex(o => o.label === from.label) : -1; if (i >= 0) res = { ...choose(g, i, true, true), hit: true }; else { g.ask = null; res = { ...res, text: '' }; } res.died ||= sn.died; if (!sn.hit && !sn.died) res.hit = !!g.hurts; }
   if (g.fate) { res.text = `${g.fate} ${res.text || ''}`.trim(); g.fate = null; } if (from && !sn.hit && !sn.died && res.text) res.text = res.text.replace(/, though\.$/, '.'); if (from && res.text) note(g, res.text, sn.hit || sn.died ? 'hurt' : '');
-  if (g.ask?.c.said && (res.hit || res.died || from)) { const c = g.ask.c; res.text = c.said; c.text = c.text.replace(c.said + ' ', ''); c.said = ''; } else if (g.ask && !res.died) return; const bad = res.hit || res.died, cut = !from && (bad || d.risk >= .2 || d.risk === null || R(g) < .3) || from;
-  after(g); g.event = { kind: 'done', was: from?.ask.kind || d.ask.kind, label: from?.label || d.label, run: d.run, hurt: g.hurts || 0, a: d.a, ...(d.shut && !g.zone && { lost: true }), ...res, ...(cut && res.text && { cut: cutFor(g, d, bad) }) }; g.hurts = null;
+  if (g.ask?.c.said && (res.hit || res.died || from)) { const c = g.ask.c; res.text = c.said; c.text = c.text.replace(c.said + ' ', ''); c.said = ''; } else if (g.ask && !res.died) return; const bad = res.hit || res.died, card = bad || from || d.risk >= .2 || d.risk === null || R(g) < .3, cut = res.text && (from || d.ask.c.home || !calm_(g)) && blackout(g, d); if (cut) g.snagged = g.t;
+  after(g); g.event = { kind: 'done', was: from?.ask.kind || d.ask.kind, label: from?.label || d.label, run: d.run, hurt: g.hurts || 0, a: d.a, ...(d.shut && !g.zone && { lost: true }), ...res, ...(card && res.text && { card: true }), ...(cut && { cut }) }; g.hurts = null;
 }
 
 /* ---- When it goes wrong: a moment where somebody has to choose. What they choose is who gets hurt */
@@ -143,7 +132,7 @@ const SAY = {
 };
 const TITLE = { grabbed: '{a}’s down', corner: 'Dead end', arm: 'They’ve got {a}', hall: 'It’s in the house', under: '{a}’s trapped' };
 function snag(g, d) {
-  if (g.snagged > g.t - 200 || R(g) > .72) return null; const k = d.ask.kind, r = g.runs.find(r => r.id === d.run), who = d.who.map(id => P(g, id)).filter(p => p && !p.dead), two = who.length > 1;
+  if (calm_(g) || R(g) > .72) return null; const k = d.ask.kind, r = g.runs.find(r => r.id === d.run), who = d.who.map(id => P(g, id)).filter(p => p && !p.dead), two = who.length > 1;
   const kind = k === 'close' || k === 'charge' || k === 'bolted' || k === 'wander' ? '' : r ? k === 'van' || k === 'fall' || k === 'locked' || k === 'inside' ? '' : two ? 'grabbed' : 'corner' : d.at === 'out' ? 'corner' : !two ? '' : k === 'siege' && d.wid && !/^Keep/.test(d.label) ? 'arm' : k === 'siege' || k === 'door' || k === 'outside' && /^Go out/.test(d.label) ? 'hall' : k === 'caught' || k === 'shutin' && /^Hunt/.test(d.label) ? 'under' : ''; if (!kind) return null;
   const odds = who.map(p => p.traits.includes('quick') ? .5 : 1), a = who.length < 2 ? who[0] : (() => { let x = R(g) * odds.reduce((s, n) => s + n), i = 0; while ((x -= odds[i]) > 0 && i < who.length - 1) i++; return who[i]; })(), rest = who.filter(p => p !== a), b = rest.length ? R(g) < .5 ? L.closest(g, a, rest) : pick(g, rest) : null; g.snagged = g.t;
   const s = { kind, run: d.run, c: { from: { ask: d.ask, label: d.label }, a: a.id, b: b?.id, gid: d.gid, wid: d.wid, who: [a.id, ...(b ? [b.id] : [])], title: fill(TITLE[kind], a, b), art: { grabbed: 'chased', corner: 'ajar', arm: 'siege', hall: 'stairs', under: 'caught' }[kind], text: fill(next(g, 'snag' + kind, SAY[kind]), a, b), snag: true } }; return N.snap(g, s, SNAG[kind](g, r, s.c));
