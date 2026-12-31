@@ -95,3 +95,4 @@ backyard | wide | a small London back yard at night lit from an open back door, 
 boxroom | wide | a plain white bedroom door with a heavy bolt across it at the end of a dark landing, a lantern on the floorboards, the long shadows of several people on the wall
 music | wide | an old acoustic guitar with a snapped string propped on a dusty trunk in a candlelit loft, sheet music on the boards
 bedside | wide | a chair pulled up beside a mattress, somebody lying under a blanket with their back to us and one wrist tied to the radiator with a scarf, a candle burned very low
+few | wide | six of the shambling dead standing about round a London bus stop, seen from down the road, heads down, most of them with their backs to us, torn coats, grey daylight

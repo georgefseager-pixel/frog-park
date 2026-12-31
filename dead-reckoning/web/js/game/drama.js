@@ -36,7 +36,7 @@ const DO = {
   van: { 'Go through': [['{a} holds the door. Somebody has to climb in.{&}', 'Boxes. More boxes. It smells of oranges and something else.', 'The van rocks, very slightly, on its springs.']] },
   fall: { 'Rest': [['{a} sits on a wall and pretends to like the view.', 'Nobody says anything about how loud everybody’s breathing is.{&}', 'The hedge has stopped moving. It was moving before.']] },
   shout: { 'Get them out': [['“Stay by the window!” Which is a daft thing to shout, and {a} shouts it.', 'Up the stairs. The third floor’s door is open. The fourth’s isn’t.', 'Whoever it is has stopped shouting.']] },
-  people: { 'Take theirs': [['{a} walks out into the road with both hands showing.', '“Just the bags,” says {a}. It doesn’t sound like {a}.', 'The one with the limp has something behind their back.']] },
+  people: { 'Take theirs': [['{a} walks out into the road with both hands showing.', '“Just the bags,” says {a}. It doesn’t sound like {a}.', 'The taller one has something behind their back.']] },
   dusk: {
     'Keep going': [['You can’t see the kerbs. You can hear them, a bit.', '{a} has a hand on the wall and is counting doors.', 'There were two sets of footsteps. Now it sounds like three.{&}']],
     'Hole up': [['The fourth door they try has a lock that works.', 'A stranger’s sofa. A stranger’s photographs, turned round to face the wall.', 'About two in the morning, somebody tries the handle.']]

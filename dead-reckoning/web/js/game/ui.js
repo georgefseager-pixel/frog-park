@@ -223,7 +223,8 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   }
   // Anybody we've ever had, dead or gone
   const known_ = id => sim.member(g, id) || (g.left || []).find(p => p.id === id) || (g.missing || []).map(m => m.p).find(p => p.id === id), faces = ids => ids.map(known_).filter(Boolean), shot = n => n === 'talk' && !sim.dark(g.t) ? 'talkday' : n;
-  const scene = (a, r) => a.kind === 'siege' ? !a.c.wid ? 'door' : sim.dark(g.t) ? 'siege' : 'siegeday' : a.kind === 'outside' ? a.c.near ? 'crowd' : 'dusk' : a.kind !== 'inside' ? a.kind : ['food', 'tools', 'medicine', 'gear', 'tech', 'shop', 'fuel'].includes(r.stops[r.leg].kind) ? 'aisle' : r.stops[r.leg].floors > 2 ? 'stairs' : 'ajar';
+  const few = a => { const q = group(g, a.c.gid); return q && q.n < 10; };
+  const scene = (a, r) => a.kind === 'siege' ? !a.c.wid ? 'door' : sim.dark(g.t) ? 'siege' : 'siegeday' : a.kind === 'outside' ? few(a) ? a.c.near ? 'lurk' : 'few' : 'crowd' : a.kind === 'crowd' && few(a) ? 'few' : a.kind !== 'inside' ? a.kind : ['food', 'tools', 'medicine', 'gear', 'tech', 'shop', 'fuel'].includes(r.stops[r.leg].kind) ? 'aisle' : r.stops[r.leg].floors > 2 ? 'stairs' : 'ajar';
   function answer(i, label = '') {
     const o = sim.options(g)[i]; if (o && D.weighs(o)) { const shut = !!g.zone; D.commit(g, i).shut = shut; keep(); return doing(); }
     const who = g.ask.run, shut = !!g.zone, folk = g.ask.c.folk, res = sim.choose(g, i), r = g.runs.find(q => q.id === who); keep(); draw(); dock(); document.body.classList.remove('asking'); told = g.log.length;
