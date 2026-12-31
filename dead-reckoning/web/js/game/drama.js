@@ -156,10 +156,10 @@ export const SNAG = {
     ];
   },
   corner(g, r, c) {
-    const [a] = pair(g, c); if (!a) return NO; const by = [a.id], how = 'in a dead end';
+    const [a] = pair(g, c); if (!a) return NO; const by = [a.id], how = 'in a dead end', all = c.from?.label === 'Draw them off' ? 1.5 : 1;      // the whole crowd's in the alley, not just a few of them
     return [
-      { label: 'Over the wall', by, risk: risk_(.36 * (a.traits.includes('quick') ? .6 : 1) * (a.traits.includes('clumsy') || a.traits.includes('wheezy') ? 1.35 : 1)), beats: [`${a.name} takes a run at it and gets both hands on top.`, 'There’s broken glass set into the top of the wall.', `One of them has hold of ${a.name}’s foot.`], act: hit => hit ? `${a.name} got over, but it was a long drop on the other side. ${wound(g, a, some(g, 18, 40), how, .15)}` : `${a.name} got over the wall, went through two more gardens, and lost them.` },
-      { label: 'Into the skip, and don’t move', cost: 'As long as it takes', by, risk: .14, beats: [`${a.name} climbs in and pulls some old carpet on top.`, 'They’re all round it. One of them keeps bumping against the side.', 'One of them leans over the top and looks in.'], act: hit => { a.tired = clamp(a.tired + 18); if (r) r.wait += 70; return hit ? `One of them reached in and found ${a.name}. ${wound(g, a, some(g, 16, 36), how, .3)}` : `${a.name} lay under the carpet for over an hour, until they wandered off.`; } },
+      { label: 'Over the wall', by, risk: risk_(.36 * all * (a.traits.includes('quick') ? .6 : 1) * (a.traits.includes('clumsy') || a.traits.includes('wheezy') ? 1.35 : 1)), beats: [`${a.name} takes a run at it and gets both hands on top.`, 'There’s broken glass set into the top of the wall.', `One of them has hold of ${a.name}’s foot.`], act: hit => hit ? `${a.name} got over, but it was a long drop on the other side. ${wound(g, a, some(g, 18, 40), how, .15)}` : `${a.name} got over the wall, went through two more gardens, and lost them.` },
+      { label: 'Into the skip, and don’t move', cost: 'As long as it takes', by, risk: .14 * all * all, beats: [`${a.name} climbs in and pulls some old carpet on top.`, 'They’re all round it. One of them keeps bumping against the side.', 'One of them leans over the top and looks in.'], act: hit => { a.tired = clamp(a.tired + 18); if (r) r.wait += 70; return hit ? `One of them reached in and found ${a.name}. ${wound(g, a, some(g, 16, 36), how, .3)}` : `${a.name} lay under the carpet for over an hour, until they wandered off.`; } },
       { label: 'Bang on the door with the light', cost: 'Somebody might be in', by, slow: true, beats: [`${a.name} bangs on the door. “Please. Let me in.”`, 'The light goes out.', 'Somebody’s pulling back the bolts.'], act: () => { const x = R(g); if (x < .5) { a.hp = Math.min(100, a.hp + 10); a.mood = clamp(a.mood + 14); g.stock.medicine += 1; return `A woman of about ninety opened the door and pulled ${a.name} inside. She gave ${a.name} some soup and a box of plasters. ${a.name} asked her to come back with us, but she didn’t want to leave the house.`; } if (x < .8) { knock(g, a, 11); return `Nobody came to the door. ${a.name} got over the wall on the third try, with a few cuts.`; } return `Whoever lived there had already turned. ${wound(g, a, some(g, 22, 44), how, .3)}`; } }
     ];
   },
@@ -190,6 +190,11 @@ export const SNAG = {
 };
 
 /* ---- Left behind. They aren't dead. Nobody knows what they are */
+// Went out alone and hasn't come back. Nobody's fault, or everybody's
+export function vanish(g, p) {
+  g.people = g.people.filter(q => q !== p); const x = R(g); (g.missing ||= []).push({ p, by: 0, t: g.t, due: Math.round(g.t + H * (9 + R(g) * 26)), end: x < .34 ? 'back' : x < .5 ? 'bit' : x < .78 ? 'dead' : 'never' });
+  for (const q of living(g)) q.mood = clamp(q.mood - 7 - L.tie(g, p, q) * .1); note(g, `${p.name} went out to draw them off, and hasn’t come back.`, 'hurt'); mark(g, 'behind', -7, `${p.name} never came back from drawing them off`, 3);
+}
 function adrift(g, p, by, r) {
   if (r) { r.who = r.who.filter(id => id !== p.id); (r.behind ||= []).push(p.name); } g.people = g.people.filter(q => q !== p); const x = R(g);
   (g.missing ||= []).push({ p, by: by.id, t: g.t, due: Math.round(g.t + H * (10 + R(g) * 30)), end: x < .44 ? 'back' : x < .6 ? 'bit' : x < .84 ? 'dead' : 'never' });
@@ -229,7 +234,7 @@ export const CHOICE = {
       { label: 'Open the door', cost: 'It might really be them', slow: true, beats: ['They take off the chain, then the top bolt, then the bottom one.', 'The knocking’s stopped.', 'Whoever it is, they’re still there.'], act: () => {
         if (m.end === 'dead') { laid(g, p); return { title: `It wasn’t ${p.name}`, art: 'turned', text: `${p.name} had turned. It came straight in as soon as the bolts were off. ${hurt(g, null, 'when somebody turned')}` }; }
         inside(); if (m.end === 'bit') { p.bite = { t: m.t, takes: R(g) < .8, due: Math.round(g.t + H * (7 + R(g) * 12)), known: false }; return { title: `${p.name}’s home`, text: `${p.name} was soaked through and freezing, but alive. Everybody talked at once. ${p.name} kept one sleeve pulled down, and didn’t want anybody looking at that arm.` }; }
-        return { title: `${p.name}’s home`, text: `${p.name} walked straight past ${by && !by.dead ? by.name : 'everybody'}, sat down in the kitchen, and asked if there was any tea.` }; } },
+        return { title: `${p.name}’s home`, text: by && !by.dead ? `${p.name} walked straight past ${by.name}, sat down in the kitchen, and asked if there was any tea.` : `${p.name} came in, sat down in the kitchen, and asked if there was any tea.` }; } },
       { label: `Ask something only ${p.name} would know`, cost: 'It takes a minute, and it’s loud', slow: true, beats: [`“What was it you told us about ${T?.of || 'your old job'}?” somebody asks, through the door.`, 'Nothing.', 'The letterbox opens.'], act: () => {
         stir(g, g.base.x, g.base.y, .08); if (m.end === 'dead') { laid(g, p); return { title: 'It didn’t answer', art: 'wake', text: `It put its fingers through the letterbox and felt around. Then it started knocking again. They sat with their backs against the door until it stopped.` }; }
         inside(); if (m.end === 'bit') { p.bite = { t: m.t, takes: R(g) < .8, due: Math.round(g.t + H * (7 + R(g) * 12)), known: true, asked: false }; return { title: `${p.name}’s home`, text: `“I’ll tell you,” said ${p.name}, “but you need to see this first.” ${p.name} put an arm through the letterbox with the sleeve rolled up. There’s a bite on it.` }; }

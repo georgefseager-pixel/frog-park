@@ -8,6 +8,7 @@ import { TOUGH, able, allout, breach, cleared, doors, everyone, hiding, likely, 
 import { first } from './jobs.js';
 import { has } from './people.js';
 import { rescue } from './lives.js';
+import { vanish } from './drama.js';
 import { mark } from './morale.js';
 
 const NUM = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -62,6 +63,15 @@ const crewOf = (g, c) => c.who.map(id => member(g, id)).filter(p => p && !p.dead
 function thin(g, q, n) { n = Math.min(q.n, Math.max(0, Math.round(n))); q.n -= n; if (q.n < 2) { gone(g, q); return true; } return false; }
 // How long until they're out of the way, and whether there's a way round
 const shift = (g, r, q) => { const p = detour(g, r, q), b = p && g.loose ? St.blind(g, [p]).st.filter(s => !r.path.names.some(n => n[1] === s))[0] : '', m = Math.round((q.pts ? 0 : q.rest) + (wide(q) + 12) / 1.3); return { wait: Math.max(15, Math.round(m / 5) * 5), ...(p && { path: { pts: p.pts, len: p.len, main: p.main, names: p.names }, more: longer(g, r, p), ...(b && { blind: b }) }) }; };
+// Being what a crowd of them is chasing is about the most dangerous thing anybody can do. More of them is worse, and so is having them already after you
+const bait = (g, p, q, c) => Math.max(.12, Math.min(.85, (.24 + Math.min(q.n, 45) * .0068) * (q.mode === 'hunt' ? 1.3 : c.near ? 1.12 : 1) * (has(p, 'quick') ? .68 : 1) * (has(p, 'streets') ? .85 : 1) * (has(p, 'wheezy') ? 1.3 : 1) * (has(p, 'clumsy') ? 1.25 : 1) * (p.tired > 60 ? 1.2 : 1) * (p.hp < 65 ? 1.15 : 1) * (dark(g.t) ? 1.15 : 1)));
+function baited(g, p, q, bad) {
+  p.tired = Math.min(100, p.tired + 22); delete q.knows;
+  if (bad && !g.fate && R(g) < .5) { lure(g, q, 270); vanish(g, p); return `The dead have all gone after the noise. Then the banging stopped, and ${p.name} hasn’t come back.`; }
+  const t = bad ? hurt(g, null, 'drawing a crowd away', [p], 1.45) : ''; if (p.dead) { lure(g, q, 270); return `${t} The dead had all followed the banging, and they’re well away from the house now.`; }
+  if (bad && R(g) < .35) { go(g, q, g.base.x, g.base.y, 'hunt'); q.told = true; return `${t} And they followed ${p.name} home. All of them are coming this way.`; }
+  lure(g, q, 270); const r = decoy(g, p, q); return `${t ? t + ' But it' : 'It'} worked. All of them have gone after the noise. ${p.name}’s ${r ? 'coming home the long way round' : 'back in, and out of breath'}.`;
+}
 const lurer = g => home(g).filter(p => p.hp >= 40 && !p.shut && !p.sick && !p.wound && p.tired < 85).sort((a, b) => fast(b) - fast(a) || a.tired - b.tired)[0], fast = p => has(p, 'quick') * 3 + has(p, 'streets') * 2 + (p.skill === 'scavenge') - has(p, 'wheezy') * 2 - has(p, 'clumsy');
 const off = (g, q, m = 60) => { q.pts = null; q.mode = 'idle'; q.told = false; q.rest = m; };
 
@@ -91,7 +101,7 @@ export const TROUBLE = {
   // Looking out at them from indoors
   outside: (g, _, c) => { const q = group(g, c.gid); if (!q) return [{ label: 'They’ve gone', act: () => '' }]; const k = .5 + q.n / 26, p = c.who && member(g, c.who), on = q.mode === 'hunt', d = Math.hypot(q.x - g.base.x, q.y - g.base.y), n = loud(g).length, who = able(g); q.asked = g.t; return [
     ...((c.near || c.coming) && !on ? [{ label: c.coming ? 'Everybody in, and keep quiet' : 'Keep quiet and wait', cost: `${n ? 'All building stops. ' : ''}${knows(g, q) ? 'They know we’re here. ' : ''}Could be hours`, act: () => { hush(g, c.coming ? c.coming + 15 : 0); return 'Everybody’s taken their shoes off, and nobody’s talking.'; } }] : []),
-    ...(p ? [{ label: 'Draw them off', cost: `${p.name} goes out the back with a saucepan`, risk: hold(g, (on ? .3 : c.near ? .2 : .13) * k * (has(p, 'quick') ? .6 : 1)), act: o => { p.tired = Math.min(100, p.tired + 16); delete q.knows; lure(g, q, 270); const t = o ? hurt(g, null, 'drawing a crowd away', [p]) : ''; if (p.dead) return `${t} But it worked. They followed the banging.`; const r = decoy(g, p, q); return `${t ? t + ' But it' : 'It'} worked. All of them have gone after the noise. ${p.name}’s ${r ? 'coming home the long way round' : 'back in, and out of breath'}.`; } }] : []),
+    ...(p ? [{ label: 'Draw them off', cost: `${p.name} goes out alone with a saucepan. All of them will follow`, by: [p.id], risk: bait(g, p, q, c), act: o => baited(g, p, q, o) }] : []),
     ...(d < 130 && !(g.threw > g.t) ? [{ label: 'Throw something down the road', cost: 'It might work', slow: true, act: () => { g.threw = g.t + 120; const x = R(g); if (x < .5) { lure(g, q, 130); return 'They threw a jar of pickled onions out of the top window. It smashed at the far end of the road, and the dead have all gone to look.'; } if (!on && x > .88) { go(g, q, g.base.x, g.base.y, 'hunt'); q.told = true; return 'It didn’t work. The dead are all looking up at the window it came from.'; } return 'It smashed on the pavement, and none of the dead took any notice.'; } }] : []),
     ...(c.near && who.length && q.n <= 16 ? [{ label: 'Go out and see them off', cost: who.length > 1 ? 'Everyone who can' : `${who[0].name}, alone`, risk: press(g, who, q.n, .75, .3, true), act: o => { const last = thin(g, q, power(g, who) * (2 + R(g) * 2)); if (!last) away(g, q); return o ? yet(hurt(g, null, 'clearing the doorstep', who), last ? 'They killed all of them.' : 'The rest are wandering off.') : last ? 'They killed all of them. We can use the front door again.' : 'They killed most of them, and the rest are wandering off. We can use the front door again.'; } }] : []),
     ...(g.stock.ammo >= 2 && d < 130 && who.length ? [{ label: 'Shoot', cost: '2 ammunition, and loud', risk: press(g, who, q.n, .12, .6, true), act: o => { spend(g, 'ammo', 2); if (!thin(g, q, 6 + R(g) * 7)) go(g, q, g.base.x, g.base.y, 'hunt'); heat(g, q.x, q.y, .18); const left = g.dead.includes(q); return o ? yet(hurt(g, null, 'shooting from a window', who), left ? 'The ones that are left know where the shots came from.' : 'It cleared the street.') : left ? 'That got some of them. The ones that are left know where the shots came from.' : 'That got all of them. Everything for half a mile will have heard it.'; } }] : []),
