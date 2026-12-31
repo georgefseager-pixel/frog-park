@@ -15,8 +15,8 @@ export function seek(g, k, near, calm = 1) {
 }
 const say = (g, key, a) => a[((g.said?.[key] || 0) + g.seed % 7) % a.length], up = g => home(g).filter(p => !asleep(g, p) && !p.shut), by = (g, skill) => { const h = up(g); return h.find(p => p.skill === skill) || h[0]; };
 // Said, and answered one way or another. The next time it comes up they put it differently, and the more it's been waved away the longer they leave it
-const WAIT = { low: 900, light: 11520, outside: 200, errand: 1440, first: 600 }, count = (g, k) => { (g.said ||= {})[k] = (g.said[k] || 0) + 1; };
-export function later(g, m) { count(g, m.key); const n = (g.no ||= {})[m.key] = (g.no[m.key] || 0) + 1; (g.hush ||= {})[m.key] = g.t + (WAIT[m.key] || (m.now ? 600 : 1440 * [1, 3, 6][Math.min(n, 3) - 1])); if (m.b && m.key === 'claim') g.hush['claim' + m.b.id] = g.t + 1440 * 20; }
+const WAIT = { low: 900, idle: 360, light: 11520, outside: 200, errand: 1440, first: 600 }, count = (g, k) => { (g.said ||= {})[k] = (g.said[k] || 0) + 1; };
+export function later(g, m) { count(g, m.key); const n = (g.no ||= {})[m.key] = (g.no[m.key] || 0) + 1; (g.hush ||= {})[m.key] = g.t + (m.key === 'idle' ? WAIT.idle * [1, 4, 12][Math.min(n, 3) - 1] : WAIT[m.key] || (m.now ? 600 : 1440 * [1, 3, 6][Math.min(n, 3) - 1])); if (m.b && m.key === 'claim') g.hush['claim' + m.b.id] = g.t + 1440 * 20; }
 // Taken up on it. If nothing comes of it they leave it a few hours, rather than say it all again the moment you've looked
 export function agreed(g, m) { if (['build', 'make', 'light', 'bar'].includes(m.kind)) return later(g, m);      // they've had a look, and whatever they decided, that's an answer
   count(g, m.key); if (g.no) delete g.no[m.key]; if (['go', 'see', 'build', 'make', 'sit', 'sleeve', 'light'].includes(m.kind)) (g.hush ||= {})[m.key] = g.t + (m.now ? 90 : 300); }
@@ -48,5 +48,9 @@ export function matter(g, near, ground) {
   if (light && g.stock.medicine < 2 && h < 15 && free.length > 1) go('medicine', by(g, 'heal'), say(g, 'medicine', ['I’d like more in this bag than plasters. {B}, when we’ve a minute.', 'If anybody gets cut, I’ve got a tea towel and good wishes. {B}, some time.']), seek(g, 'medicine', near));
   if (light && g.stock.materials < 6 && h < 15 && free.length > 1 && day(g.t) >= 2) go('materials', by(g, 'build'), say(g, 'materials', ['I can’t build out of nothing. {B} would have timber.', 'We’re down to three planks and a door handle. {B}?', 'I’ve started eyeing up the bookshelves. {B} would have timber.']), seek(g, 'materials', near));
   if (ground && g.zone && light && !unfinished(g).length && g.stock.materials >= 10 && g.t - (g.zone.grew ?? g.zone.since) > 2880) all.push({ key: 'grow', p: by(g, 'build'), text: say(g, 'grow', ['I’ve got timber and nothing to nail it to. We could push out a street.', 'It’s gone quiet past the barricades. We could take the next road while it lasts.', 'We’re getting under each other’s feet. How about another street?']), act: 'Show me', kind: 'build' });
-  return all.find(m => m.kind === 'errand' || !hushed(m.key)) || null;
+  const m = all.find(m => m.kind === 'errand' || !hushed(m.key)); if (m) return m;
+  // Nothing pressing, and the day going to waste. Whatever they've least of, if there are two of them fit to go
+  if (h < 9 || h > 16 || g.runs.length || g.still || q || hushed('idle') || free.filter(p => p.tired < 60 && p.hp >= 45 && !p.wound).length < 2) return null;
+  const least = [['water', days(g, 'water') / 4], ['food', days(g, 'food') / 4], ['materials', g.stock.materials / 14], ['medicine', g.stock.medicine / 4]].sort((a, b) => a[1] - b[1]); for (const [k] of least) { const b = seek(g, k, near, 1.2); if (b) return { key: 'idle', k, p: by(g, 'scavenge'), text: fill(say(g, 'idle', ['There’s hours of light left. {B}?', 'We could sit here looking at each other, or we could look in {b}.', 'It’s only {m} to {b}, if we’re not doing anything.', 'It’s quiet out. That won’t last. {B}, while it does?', 'I’d rather be out than counting tins. There’s {b}, and it isn’t far.', 'Another hour of that ceiling and I’ll start naming the cracks. {B}?']), b), act: 'Go there', kind: 'go', b }; }
+  return null;
 }
