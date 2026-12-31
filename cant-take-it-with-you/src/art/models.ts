@@ -2,51 +2,15 @@
  * Solid items, lying down as they'd be seen from above: x across, z towards you,
  * underside at y = 0. Metres.
  */
-import {
-  CatmullRomCurve3,
-  ExtrudeGeometry,
-  type Group,
-  type MeshStandardMaterial,
-  Path,
-  PlaneGeometry,
-  Shape,
-  TorusGeometry,
-  TubeGeometry,
-  Vector3,
-} from 'three';
+import { type Group, type MeshStandardMaterial, PlaneGeometry, TorusGeometry } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { between, makeRng } from '../rng';
-import { dull, Parts, shiny, type XYZ } from './build';
+import { dull, Parts, pieces, plate, shiny, tube, type XYZ } from './build';
+import { FURNITURE_MODELS } from './furniture';
+import { ORNAMENT_MODELS } from './ornaments';
 import { once, paint, single, soft, speckle } from './paint';
 
 const FLAT: XYZ = [-Math.PI / 2, 0, 0];
-
-const curve = (points: readonly XYZ[], closed = false) =>
-  new CatmullRomCurve3(
-    points.map((p) => new Vector3(...p)),
-    closed,
-    'centripetal',
-  );
-
-const tube = (points: readonly XYZ[], radius: number, steps = 60, sides = 8, closed = false) =>
-  new TubeGeometry(curve(points, closed), steps, radius, sides, closed);
-
-/** A flat outline with thickness, lying down. Outline points are x, z. */
-function plate(outline: readonly (readonly [number, number])[], thickness: number, bevel = 0.0004, holes: Path[] = []) {
-  const shape = new Shape();
-  outline.forEach(([x, z], i) => (i ? shape.lineTo(x, -z) : shape.moveTo(x, -z)));
-  shape.holes.push(...holes);
-  const geometry = new ExtrudeGeometry(shape, {
-    depth: thickness,
-    bevelEnabled: bevel > 0,
-    bevelSize: bevel,
-    bevelThickness: bevel,
-    bevelSegments: 2,
-    curveSegments: 16,
-  });
-  geometry.rotateX(-Math.PI / 2);
-  return geometry;
-}
 
 // Tin ---------------------------------------------------------------------------------
 
@@ -103,10 +67,10 @@ function tin(look: string): Group {
   const parts = new Parts();
   parts.rod(r, 0.074, wrap, [0, 0.037, 0], FLAT, 48);
   for (const end of [-1, 1]) {
-    const ring = new TorusGeometry(r + 0.0004, 0.0013, 8, 48);
+    const ring = new TorusGeometry(r + 0.0004, 0.0013, pieces(8, 4), pieces(48, 8));
     parts.add(ring, metal, [0, 0.037, end * 0.0395]);
     parts.rod(r + 0.0002, 0.0035, metal, [0, 0.037, end * 0.0378], FLAT, 48);
-    for (const groove of [0.028, 0.02]) parts.add(new TorusGeometry(groove, 0.0007, 6, 40), metal, [0, 0.037, end * 0.0396]);
+    for (const groove of [0.028, 0.02]) parts.add(new TorusGeometry(groove, 0.0007, pieces(6, 4), pieces(40, 8)), metal, [0, 0.037, end * 0.0396]);
   }
   return parts.build();
 }
@@ -159,7 +123,7 @@ function batteries(): Group {
     ),
   );
   parts.add(new PlaneGeometry(0.06, 0.0164), dull('#ffffff', 0.6, label), [0, 0.0089, -0.0285], FLAT);
-  parts.add(new RoundedBoxGeometry(0.0605, 0.016, 0.055, 3, 0.006), film, [0, 0.0086, 0.0092]);
+  parts.add(new RoundedBoxGeometry(0.0605, 0.016, 0.055, pieces(3, 1), 0.006), film, [0, 0.0086, 0.0092]);
   return parts.build();
 }
 
@@ -227,15 +191,16 @@ function tinOpener(look: string): Group {
   const parts = new Parts();
   // Two handles, slightly apart, meeting at the rivet.
   for (const side of [-1, 1]) {
-    const grip = new RoundedBoxGeometry(0.0105, 0.011, 0.098, 4, 0.005);
+    const grip = new RoundedBoxGeometry(0.0105, 0.011, 0.098, pieces(4, 1), 0.005);
     parts.add(grip, enamel, [side * 0.0125, 0.009, 0.033], [0, side * 0.1, 0]);
     parts.box([0.0085, 0.0032, 0.066], steel, [side * 0.0052, 0.008 + side * 0.0017, -0.036], [0, side * 0.13, 0]);
   }
   parts.rod(0.0062, 0.0085, steel, [0, 0.011, -0.03], undefined, 24);
   parts.rod(0.0036, 0.0105, steel, [0, 0.012, -0.03], undefined, 6);
   // Toothed feed wheel and the blade beside it.
-  const teeth = Array.from({ length: 36 }, (_, i) => {
-    const angle = (i / 36) * Math.PI * 2;
+  const round = pieces(36, 12);
+  const teeth = Array.from({ length: round }, (_, i) => {
+    const angle = (i / round) * Math.PI * 2;
     const r = i % 2 ? 0.0092 : 0.0077;
     return [Math.cos(angle) * r, Math.sin(angle) * r] as const;
   });
@@ -244,8 +209,9 @@ function tinOpener(look: string): Group {
   // Butterfly key, lying across.
   parts.rod(0.0026, 0.013, steel, [-0.004, 0.0215, -0.06]);
   for (const side of [-1, 1]) {
-    const wing = Array.from({ length: 24 }, (_, i) => {
-      const angle = (i / 24) * Math.PI * 2;
+    const about = pieces(24, 8);
+    const wing = Array.from({ length: about }, (_, i) => {
+      const angle = (i / about) * Math.PI * 2;
       return [side * (0.014 + Math.cos(angle) * 0.0125), Math.sin(angle) * (0.0074 + 0.0018 * Math.cos(angle))] as const;
     });
     parts.add(plate(wing, 0.0022, 0.0005), steel, [-0.004, 0.0262, -0.06], [0, 0.34, side * 0.07]);
@@ -354,7 +320,7 @@ function cutlery(look: string): Group {
       [-0.0056, 0.004],
     ] as const;
     parts.add(plate(blade, 0.0012, 0.0004), steel, [0, 0.0032, 0]);
-    parts.add(new RoundedBoxGeometry(0.0125, 0.0066, 0.084, 4, 0.0031), steel, [0, 0.0036, 0.043]);
+    parts.add(new RoundedBoxGeometry(0.0125, 0.0066, 0.084, pieces(4, 1), 0.0031), steel, [0, 0.0036, 0.043]);
     return parts.build();
   }
   parts.add(bend(plate(handle, 0.0018, 0.0006)), steel, [0, 0.0006, 0]);
@@ -419,7 +385,7 @@ function charger(look: string): Group {
     plastic,
   );
   // Three-pin plug, face up, and the small end.
-  parts.add(new RoundedBoxGeometry(0.036, 0.016, 0.036, 4, 0.004), plastic, [-0.004, 0.012, -0.008], [0, 0.3, 0]);
+  parts.add(new RoundedBoxGeometry(0.036, 0.016, 0.036, pieces(4, 1), 0.004), plastic, [-0.004, 0.012, -0.008], [0, 0.3, 0]);
   for (const [x, z, w, l] of [
     [0, -0.0085, 0.0042, 0.0082],
     [-0.0082, 0.0075, 0.0064, 0.004],
@@ -429,7 +395,7 @@ function charger(look: string): Group {
     const sin = Math.sin(0.3);
     parts.box([w, 0.012, l], brass, [-0.004 + x * cos + z * sin, 0.025, -0.008 - x * sin + z * cos], [0, 0.3, 0]);
   }
-  parts.add(new RoundedBoxGeometry(0.0105, 0.0062, 0.02, 3, 0.0022), plastic, [0.0265, 0.0165, 0.0315], [0, 0.7, 0]);
+  parts.add(new RoundedBoxGeometry(0.0105, 0.0062, 0.02, pieces(3, 1), 0.0022), plastic, [0.0265, 0.0165, 0.0315], [0, 0.7, 0]);
   parts.box([0.0068, 0.002, 0.007], shiny('#bdbab2', 0.25, 1, 1), [0.0344, 0.0165, 0.0408], [0, 0.7, 0]);
   return parts.build();
 }
@@ -474,7 +440,7 @@ function glasses(look: string): Group {
     ),
     frame,
   );
-  parts.add(new RoundedBoxGeometry(0.0082, 0.0076, 0.0135, 3, 0.0024), tape, [-0.0102, 0.0135, 0.0585]);
+  parts.add(new RoundedBoxGeometry(0.0082, 0.0076, 0.0135, pieces(3, 1), 0.0024), tape, [-0.0102, 0.0135, 0.0585]);
   return parts.build();
 }
 
@@ -506,7 +472,7 @@ function figure(look: string): Group {
       suit,
     );
     parts.ball([0.0046, 0.0044, 0.0052], dark, [side * 0.0211, y - 0.003, 0.0125]);
-    parts.add(new TorusGeometry(0.0043, 0.0011, 8, 20), dark, [side * 0.0208, y - 0.0028, 0.0092], [0, side * 0.2, 0]);
+    parts.add(new TorusGeometry(0.0043, 0.0011, pieces(8, 4), pieces(20, 8)), dark, [side * 0.0208, y - 0.0028, 0.0092], [0, side * 0.2, 0]);
     parts.add(
       tube(
         [
@@ -520,18 +486,18 @@ function figure(look: string): Group {
       ),
       suit,
     );
-    parts.add(new RoundedBoxGeometry(0.0115, 0.0165, 0.0095, 3, 0.0032), dark, [side * 0.0081, y - 0.0005, 0.0373]);
+    parts.add(new RoundedBoxGeometry(0.0115, 0.0165, 0.0095, pieces(3, 1), 0.0032), dark, [side * 0.0081, y - 0.0005, 0.0373]);
   }
   parts.box([0.0262, 0.0165, 0.0034], dark, [0, y, 0.0092]);
   parts.box([0.0068, 0.003, 0.0052], brass, [0, y + 0.0088, 0.0092]);
   // Helmet: collar, dome, three ports with bars.
-  parts.add(new TorusGeometry(0.0112, 0.0027, 10, 32), brass, [0, y, -0.0128]);
+  parts.add(new TorusGeometry(0.0112, 0.0027, pieces(10, 4), pieces(32, 8)), brass, [0, y, -0.0128]);
   parts.ball([0.0128, 0.0125, 0.0128], brass, [0, y + 0.0004, -0.0245], undefined, 32);
-  parts.add(new TorusGeometry(0.0062, 0.0014, 8, 28), brass, [0, y + 0.0112, -0.0247], [Math.PI / 2, 0, 0]);
+  parts.add(new TorusGeometry(0.0062, 0.0014, pieces(8, 4), pieces(28, 8)), brass, [0, y + 0.0112, -0.0247], [Math.PI / 2, 0, 0]);
   parts.ball([0.006, 0.0022, 0.006], glass, [0, y + 0.0112, -0.0247]);
   for (const x of [-0.0021, 0.0021]) parts.box([0.0008, 0.001, 0.0118], brass, [x, y + 0.0134, -0.0247]);
   for (const side of [-1, 1]) {
-    parts.add(new TorusGeometry(0.0038, 0.0011, 8, 20), brass, [side * 0.0118, y + 0.0035, -0.0247], [0, Math.PI / 2, 0]);
+    parts.add(new TorusGeometry(0.0038, 0.0011, pieces(8, 4), pieces(20, 8)), brass, [side * 0.0118, y + 0.0035, -0.0247], [0, Math.PI / 2, 0]);
   }
   if (look === 'yellow') {
     parts.rod(0.0032, 0.006, dark, [0, y + 0.0042, -0.037], FLAT);
@@ -556,7 +522,10 @@ function figure(look: string): Group {
 
 // Wedding photo -----------------------------------------------------------------------
 
-function photo(): Group {
+/** With the leg at the back folded out, for standing on a shelf. */
+const photoStanding = () => photo('standing');
+
+function photo(pose = ''): Group {
   const print = once('wedding', () =>
     single(
       paint(420, 540, (ctx) => {
@@ -655,20 +624,25 @@ function photo(): Group {
   const l = 0.172;
   const bar = 0.0145;
   for (const side of [-1, 1]) {
-    parts.add(new RoundedBoxGeometry(bar, 0.0145, l, 3, 0.0036), wood, [side * (w / 2 - bar / 2), 0.0075, 0]);
-    parts.add(new RoundedBoxGeometry(w, 0.0145, bar, 3, 0.0036), wood, [0, 0.0075, side * (l / 2 - bar / 2)]);
+    parts.add(new RoundedBoxGeometry(bar, 0.0145, l, pieces(3, 1), 0.0036), wood, [side * (w / 2 - bar / 2), 0.0075, 0]);
+    parts.add(new RoundedBoxGeometry(w, 0.0145, bar, pieces(3, 1), 0.0036), wood, [0, 0.0075, side * (l / 2 - bar / 2)]);
   }
   parts.box([w - 0.01, 0.005, l - 0.01], dull('#cfc6b0', 0.9), [0, 0.003, 0]);
   parts.add(new PlaneGeometry(w - bar * 2 - 0.012, l - bar * 2 - 0.012), dull('#ffffff', 0.5, print), [0, 0.0058, 0], FLAT);
   const glass = shiny('#eef2f2', 0.04, 0, 1);
   Object.assign(glass, { transparent: true, opacity: 0.1, depthWrite: false });
   parts.add(new PlaneGeometry(w - bar * 2, l - bar * 2), glass, [0, 0.0094, 0], FLAT);
+  if (pose === 'standing') {
+    parts.box([0.032, 0.0022, 0.1134], dull('#4b3b2c', 0.9), [0, -0.0332, 0.026], [0.6256, 0, 0]);
+    parts.solid([w, 0.0145, l], [0, 0.0073, 0]).solid([0.032, 0.003, 0.1134], [0, -0.0332, 0.026], [0.6256, 0, 0]);
+  }
   return parts.build();
 }
 
 // Teddy bear --------------------------------------------------------------------------
 
-function bear(look: string): Group {
+/** The fur, shared by the bear lying down and the bear sitting up. */
+function plushFor(look: string) {
   const tone = look === 'brown' ? ['#7a5638', '#b0906a'] : ['#b88a50', '#d8bd8e'];
   const fur = (name: string, colour: string) =>
     once(`fur-${look}-${name}`, () => {
@@ -700,8 +674,50 @@ function bear(look: string): Group {
     material.bumpScale = 2.4;
     return material;
   };
-  const coat = plush('coat', tone[0]!);
-  const pale = plush('pale', tone[1]!);
+  return { coat: plush('coat', tone[0]!), pale: plush('pale', tone[1]!) };
+}
+
+/** Sitting up, legs out, arms at its sides. */
+function bearSitting(look: string): Group {
+  const { coat, pale } = plushFor(look);
+  const nose = dull('#2a1d18', 0.55);
+  const eye = shiny('#140d0a', 0.16, 0, 0.5);
+  const thread = dull('#3a2a22', 0.9);
+  const parts = new Parts();
+  parts.ball([0.041, 0.045, 0.035], coat, [0, 0.043, -0.006], [-0.08, 0, 0], 36);
+  parts.ball([0.029, 0.033, 0.012], pale, [0, 0.044, 0.0205], [-0.1, 0, 0], 28);
+  parts.ball([0.037, 0.034, 0.0325], coat, [0, 0.108, 0], [0.12, 0, 0], 36);
+  parts.ball([0.0185, 0.0148, 0.0155], pale, [0, 0.0995, 0.026], undefined, 28);
+  for (const side of [-1, 1]) {
+    parts.ball([0.0155, 0.0145, 0.0085], coat, [side * 0.032, 0.1345, -0.001], [0, 0, side * -0.4], 24);
+    parts.ball([0.0098, 0.0092, 0.0048], pale, [side * 0.0318, 0.1335, 0.0052], [0, 0, side * -0.4], 20);
+    parts.ball([0.0165, 0.034, 0.0165], coat, [side * 0.047, 0.052, 0.012], [-0.5, 0, side * 0.42], 28);
+    parts.ball([0.0112, 0.0112, 0.0082], pale, [side * 0.0572, 0.026, 0.0315], [0.5, 0, 0], 20);
+    parts.ball([0.0195, 0.0195, 0.0345], coat, [side * 0.0315, 0.0195, 0.041], [0, side * 0.36, 0], 28);
+    parts.ball([0.0168, 0.018, 0.0085], pale, [side * 0.0425, 0.0205, 0.0685], [0, side * 0.36, 0], 24);
+    parts.ball([0.0036, 0.0036, 0.0028], eye, [side * 0.0142, 0.1145, 0.029], undefined, 16);
+  }
+  parts.ball([0.0062, 0.0046, 0.0042], nose, [0, 0.1045, 0.0408], undefined, 18);
+  for (const side of [-1, 1]) {
+    parts.add(
+      tube(
+        [
+          [0, 0.1005, 0.0415],
+          [0, 0.0955, 0.0413],
+          [side * 0.0052, 0.0915, 0.039],
+        ],
+        0.0007,
+        14,
+        5,
+      ),
+      thread,
+    );
+  }
+  return parts.build();
+}
+
+function bear(look: string): Group {
+  const { coat, pale } = plushFor(look);
   const nose = dull('#2a1d18', 0.55);
   const eye = shiny('#140d0a', 0.16, 0, 0.5);
   const thread = dull('#3a2a22', 0.9);
@@ -764,6 +780,10 @@ export const MODELS: Record<string, (look: string) => Group> = {
   charger,
   glasses,
   figure,
-  photo,
+  photo: () => photo(),
+  photoStanding,
   bear,
+  bearSitting,
+  ...ORNAMENT_MODELS,
+  ...FURNITURE_MODELS,
 };

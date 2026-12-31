@@ -1,20 +1,27 @@
-/** Searching a drawer: dragging things about, into the backpack, and back again. */
+/**
+ * Searching a drawer: dragging things about, into the backpack, onto the floor, and back again.
+ * The same screen without a drawer is for looking in the backpack anywhere.
+ */
 import {
   Group,
   MathUtils,
   Mesh,
   MeshBasicMaterial,
+  type Object3D,
   type PerspectiveCamera,
   Plane,
   PlaneGeometry,
+  Quaternion,
   Raycaster,
   Vector2,
   Vector3,
 } from 'three';
-import { describe, typeOf } from '../items/catalogue';
+import { seedOf } from '../art/shapes';
+import { typeOf } from '../items/catalogue';
 import { planDrop, planTurn, sides, type Plan, type Spot } from '../items/packing';
 import type { ItemStore, Location } from '../items/store';
 import { makeRng } from '../rng';
+import type { Heap } from '../save';
 import { BACKPACK, buildBackpack } from '../scene/backpack';
 import { SHUT_Z, TRAVEL, type Chest } from '../scene/chest';
 import { DRAWER, GRIDS, TOUCH } from '../tuning';
@@ -48,6 +55,8 @@ type Grip = {
   /** Where on the item the thumb has hold of it, turning with the item. */
   readonly holdX: number;
   readonly holdZ: number;
+  px: number;
+  py: number;
   /** 0 over the drawer, 1 over the backpack, easing between. */
   over: number;
   turned: boolean;
@@ -57,7 +66,33 @@ type Grip = {
   pulled: number;
 };
 
-export const drawerName = (index: number) => `chest/${index}`;
+/** An open drawer: which chest it's in, how far down, and what its contents are filed under. */
+export type Opened = { readonly chest: Chest; readonly index: number; readonly container: string };
+
+/** Something let go of outside the drawer, as it was at that moment. */
+export type Thrown = {
+  readonly id: string;
+  readonly at: Vector3;
+  readonly turn: Quaternion;
+  readonly velocity: Vector3;
+  /** Cloth only: every point, in the room. */
+  readonly points: Float32Array | null;
+};
+
+export type Hooks = {
+  /** The thing under the thumb, or null when there's nothing. */
+  readonly touched: (id: string | null) => void;
+  /** Something is being dragged, and whether letting go now would put it outside. */
+  readonly dragging: (out: boolean | null) => void;
+  /** Whether a point on screen is in the place marked for the floor. */
+  readonly inZone: (px: number, py: number) => boolean;
+  readonly thrown: (thing: Thrown) => void;
+  /** Something came out of the backpack and is now in your hands. */
+  readonly takenOut: () => void;
+  readonly heapChanged: (container: string) => void;
+};
+
+type Region = 'bag' | 'heap' | 'out';
 
 export class Rummage {
   /** Sits where the open drawer is. Everything here is measured from the middle of its bottom. */
@@ -66,43 +101,29 @@ export class Rummage {
   readonly #bag = new Group();
   readonly #bagModel = buildBackpack();
   readonly #looks = new Map<string, Look>();
-  readonly #piles: Pile[];
+  readonly #piles = new Map<string, Pile>();
   readonly #squares: Mesh[] = [];
   readonly #squareMaterial = new MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false });
   readonly #ray = new Raycaster();
   readonly #shaking = new Map<string, number>();
-  #drawer = 0;
+  #open: Opened | null = null;
+  /** What's in your hands, lying beside the backpack. */
+  #held: string | null = null;
   #frame: Frame | null = null;
   #grip: Grip | null = null;
   #unsettled = true;
 
   constructor(
     readonly store: ItemStore,
-    readonly chest: Chest,
-    seed: number,
+    readonly seed: number,
+    /** How drawers were left last time. */
+    readonly heaps: ReadonlyMap<string, Heap>,
     readonly camera: PerspectiveCamera,
-    /** Called with the thing under the thumb, or null when there's nothing. */
-    readonly onTouch: (words: { name: string; description: string } | null) => void,
+    readonly hooks: Hooks,
   ) {
-    chest.group.add(this.stage);
     this.stage.add(this.#heap, this.#bag);
     this.#bag.add(this.#bagModel);
     this.stage.visible = false;
-
-    const rng = makeRng(seed);
-    this.#piles = chest.drawers.map((drawer, i) => {
-      const pile = new Pile(DRAWER.width, DRAWER.depth, DRAWER.height);
-      const looks = store.inContainer(drawerName(i)).map((item) => {
-        const look = new Look(item.id, item.type, item.variation, Math.floor(rng() * 1e9));
-        this.#looks.set(item.id, look);
-        return look;
-      });
-      scatter(pile, looks.map((look) => look.body), rng);
-      for (const look of looks) look.sync((x, y, z) => pile.light(x, y, z));
-      drawer.shade(pile);
-      return pile;
-    });
-
     for (let i = 0; i < GRID.cols * GRID.rows; i++) {
       const square = new Mesh(new PlaneGeometry(S * 0.94, S * 0.94), this.#squareMaterial);
       square.rotation.x = -Math.PI / 2;
@@ -112,37 +133,109 @@ export class Rummage {
     }
   }
 
-  get #pile(): Pile {
-    return this.#piles[this.#drawer]!;
+  /** Which drawer is open, counting from the top, or null if it's only the backpack. */
+  get opened(): number | null {
+    return this.#open?.index ?? null;
   }
 
-  /** Every drawing, so shaders can be got ready before they're needed. */
-  drawings(): Group {
+  /** The heap in the open drawer. */
+  get #pile(): Pile | null {
+    return this.#open && this.#pileIn(this.#open.container);
+  }
+
+  #pileIn(container: string): Pile {
+    const known = this.#piles.get(container);
+    if (known) return known;
+    const pile = new Pile(DRAWER.width, DRAWER.depth, DRAWER.height);
+    this.#piles.set(container, pile);
+    const waiting = new Set(this.store.inContainer(container).map(({ id }) => id));
+    // As it was left, then anything that has no place yet on top.
+    for (const [id, x, z, angle] of this.heaps.get(container) ?? []) {
+      if (!waiting.delete(id)) continue;
+      const { body } = this.#look(id);
+      Object.assign(body.target, { x, z, angle });
+      pile.add(body);
+    }
+    scatter(pile, [...waiting].map((id) => this.#look(id).body), makeRng(this.seed + seedOf(container)));
+    const light = (x: number, y: number, z: number) => pile.light(x, y, z);
+    for (const { id } of pile.bodies) this.#look(id).sync(light);
+    return pile;
+  }
+
+  /** How a drawer's contents lie, for saving. Null if it has never been opened. */
+  heapOf(container: string): Heap | null {
+    const round = (v: number) => Math.round(v * 10000) / 10000;
+    const pile = this.#piles.get(container);
+    return pile ? pile.bodies.map(({ id, target }) => [id, round(target.x), round(target.z), round(target.angle)] as const) : null;
+  }
+
+  /** Everything that might need a shader, so they can be got ready beforehand. */
+  drawings(ids: readonly string[]): Group {
     const group = new Group();
-    for (const look of this.#looks.values()) group.add(look.object.clone());
+    group.add(buildBackpack());
+    for (const id of ids) group.add(this.#look(id).object.clone());
     return group;
   }
 
-  open(drawer: number): void {
-    this.#drawer = drawer;
-    this.stage.position.set(0, this.chest.drawers[drawer]!.floor, SHUT_Z + TRAVEL);
-    this.stage.visible = true;
+  openDrawer(opened: Opened): void {
+    this.#open = opened;
+    this.#held = null;
+    const { chest, index, container } = opened;
+    const pile = this.#pileIn(container);
+    chest.group.add(this.stage);
+    this.stage.position.set(0, chest.drawers[index]!.floor, SHUT_Z + TRAVEL);
+    this.stage.quaternion.identity();
     this.#heap.clear();
-    for (const { id } of this.store.inContainer(drawerName(drawer))) this.#heap.add(this.#look(id).object);
+    for (const { id } of this.store.inContainer(container)) this.#heap.add(this.#look(id).object);
     // Pulling it open jogs everything a little.
-    for (const body of this.#pile.bodies) body.vz = 0.05 + 0.05 * Math.random();
-    this.#pile.wake();
+    for (const body of pile.bodies) body.vz = 0.05 + 0.05 * Math.random();
+    pile.wake();
+    chest.drawers[index]!.shade(pile);
+    this.#showBag();
+  }
+
+  /** The backpack on its own, with whatever's in your hands beside it. */
+  openBag(room: Object3D, at: Vector3, yaw: number): void {
+    this.#open = null;
+    this.#held = this.store.inHands()?.id ?? null;
+    room.add(this.stage);
+    this.stage.position.copy(at);
+    this.stage.rotation.set(0, yaw, 0);
+    this.#heap.clear();
+    this.#heap.position.set(0, 0, 0);
+    if (this.#held) {
+      this.stage.add(this.#look(this.#held).object);
+      this.#restHeld(1);
+    }
+    this.#showBag();
+  }
+
+  #showBag(): void {
+    this.stage.visible = true;
+    for (const { id } of this.store.packedIn(SPACE)) {
+      const look = this.#look(id);
+      this.#bag.add(look.object);
+      this.#settlePacked(look, id, 0);
+      look.body.arrive();
+    }
     this.#unsettled = true;
   }
 
   shut(): void {
+    this.letGo();
+    if (this.#held) this.#forget(this.#held);
+    this.#held = null;
+    this.#open = null;
     this.stage.visible = false;
+    this.stage.removeFromParent();
   }
 
   /** How far the drawer is out, and how far the backpack has come into view. */
   slide(drawerOut: number, bagIn: number): void {
-    this.chest.drawers[this.#drawer]!.group.position.z = SHUT_Z + drawerOut * TRAVEL;
-    this.#heap.position.z = (drawerOut - 1) * TRAVEL;
+    if (this.#open) {
+      this.#open.chest.drawers[this.#open.index]!.group.position.z = SHUT_Z + drawerOut * TRAVEL;
+      this.#heap.position.z = (drawerOut - 1) * TRAVEL;
+    }
     const away = (1 - bagIn) * 0.75;
     this.#bag.position.set(this.#frame?.beside ? away : 0, -away * 0.35, this.#frame?.beside ? 0 : away);
   }
@@ -154,7 +247,7 @@ export class Rummage {
     if (!old || (old.bagX === frame.bagX && old.bagZ === frame.bagZ)) return;
     this.letGo();
     for (const { id } of this.store.packedIn(SPACE)) {
-      this.#look(id).body.shift(frame.bagX - old.bagX, frame.bagZ - old.bagZ);
+      this.#looks.get(id)?.body.shift(frame.bagX - old.bagX, frame.bagZ - old.bagZ);
     }
     this.#unsettled = true;
   }
@@ -169,11 +262,11 @@ export class Rummage {
     }
     const hit = this.#touch(px, py);
     if (!hit) {
-      this.onTouch(null);
+      this.hooks.touched(null);
       return;
     }
     const item = this.store.get(hit.look.body.id);
-    this.onTouch(describe(item.type, item.variation));
+    this.hooks.touched(item.id);
     const { target } = hit.look.body;
     const offX = target.x - hit.x;
     const offZ = target.z - hit.z;
@@ -186,6 +279,8 @@ export class Rummage {
       from: item.location,
       startX: px,
       startY: py,
+      px,
+      py,
       dragging: false,
       x: hit.x,
       z: hit.z,
@@ -210,11 +305,13 @@ export class Rummage {
       if (Math.hypot(px - grip.startX, py - grip.startY) < TOUCH.tapPixels) return;
       this.#lift(grip);
     }
+    grip.px = px;
+    grip.py = py;
     const { x, z } = this.#point(px, py, DRAWER.height);
     const dx = x - grip.x;
     const dz = z - grip.z;
     if (grip.above.length) {
-      this.#pile.tug(grip.above, grip.x, grip.z, dx, dz);
+      this.#pile?.tug(grip.above, grip.x, grip.z, dx, dz);
       grip.pulled += Math.hypot(dx, dz);
       if (grip.pulled > grip.look.body.profile.radius * 1.3) grip.above = [];
     }
@@ -255,13 +352,32 @@ export class Rummage {
     }
     this.#showPlan(this.#grip?.plan ?? null);
 
+    if (this.#held && !(this.#grip?.dragging && this.#grip.id === this.#held)) {
+      if (this.#restHeld(dt)) moving = true;
+    }
+    if (this.#stepPile(dt)) moving = true;
+    if (this.#stepBag(dt)) moving = true;
+    return moving;
+  }
+
+  #stepPile(dt: number): boolean {
     const pile = this.#pile;
+    if (!pile || !this.#open) return false;
     const pileMoving = pile.step(dt);
     const light = (x: number, y: number, z: number) => pile.light(x, y, z);
     for (const body of pile.bodies) if (body.moved) this.#look(body.id).sync(light);
-    if (pileMoving) this.chest.drawers[this.#drawer]!.shade(pile);
-    if (this.#pileWasMoving && !pileMoving) for (const body of pile.bodies) this.#look(body.id).sync(light);
+    if (pileMoving) this.#open.chest.drawers[this.#open.index]!.shade(pile);
+    if (this.#pileWasMoving && !pileMoving) {
+      for (const body of pile.bodies) this.#look(body.id).sync(light);
+      this.hooks.heapChanged(this.#open.container);
+    }
     this.#pileWasMoving = pileMoving;
+    return pileMoving;
+  }
+  #pileWasMoving = false;
+
+  #stepBag(dt: number): boolean {
+    let moving = false;
 
     for (const { id } of this.store.packedIn(SPACE)) {
       if (this.#grip?.dragging && this.#grip.id === id) continue;
@@ -270,9 +386,24 @@ export class Rummage {
       if (look.body.ease(dt, 17)) moving = true;
       if (look.body.moved) look.sync(null);
     }
-    return moving || pileMoving;
+    return moving;
   }
-  #pileWasMoving = false;
+
+  /** What you're holding lies beside the backpack until it's packed. */
+  #restHeld(dt: number): boolean {
+    const look = this.#look(this.#held!);
+    const { body } = look;
+    Object.assign(body.target, { x: 0, y: 0.05, z: 0, angle: nearestAngle(body.pose.angle, false), slopeX: 0, slopeZ: 0 });
+    if (body.cloth) {
+      aimCloth(body, 1, 0, 0, 0);
+      body.follow!.fill(19);
+    }
+    let moving = true;
+    if (dt >= 1) body.arrive();
+    else moving = body.ease(dt, 17);
+    if (body.moved) look.sync(null);
+    return moving;
+  }
 
   /** Aims a packed item at its squares. */
   #settlePacked(look: Look, id: string, dt: number): void {
@@ -305,7 +436,9 @@ export class Rummage {
 
   #carry(grip: Grip, dt: number): void {
     const { body } = grip.look;
-    const overBag = this.#overBag(grip.x, grip.z);
+    const region = this.#regionOf(grip);
+    const overBag = region === 'bag';
+    this.hooks.dragging(region === 'out');
     grip.over += ((overBag ? 1 : 0) - grip.over) * (1 - Math.exp(-15 * dt));
     const fade = Math.exp(-9 * dt);
     grip.vx *= fade;
@@ -314,8 +447,9 @@ export class Rummage {
     const { target } = body;
     target.x = grip.x + MathUtils.lerp(grip.offX, 0, grip.over);
     target.z = grip.z + MathUtils.lerp(grip.offZ, -DRAWER.aboveThumb, grip.over);
-    const clear = overBag ? 0 : this.#pile.clearance(target.x, target.z, Math.min(body.profile.radius, 0.09));
-    const rim = this.#pile.rimAt(target.x, target.z, body.cloth ? 0 : body.profile.radius);
+    const pile = this.#pile;
+    const clear = overBag || !pile ? 0 : pile.clearance(target.x, target.z, Math.min(body.profile.radius, 0.09));
+    const rim = pile?.rimAt(target.x, target.z, body.cloth ? 0 : body.profile.radius) ?? 0;
     target.y = MathUtils.lerp(Math.max(clear, 0.05, rim) + 0.045, DRAWER.height + 0.012, grip.over);
 
     if (overBag) {
@@ -332,7 +466,7 @@ export class Rummage {
     target.slopeX = MathUtils.clamp(grip.vx * 0.16, -0.3, 0.3);
     target.slopeZ = MathUtils.clamp(grip.vz * 0.16, -0.3, 0.3);
     if (body.cloth) {
-      aimCloth(body, MathUtils.smoothstep(grip.over, 0.05, 0.95), 1, grip.holdX, grip.holdZ, this.#pile);
+      aimCloth(body, MathUtils.smoothstep(grip.over, 0.05, 0.95), 1, grip.holdX, grip.holdZ, pile);
     }
     body.ease(dt, 30);
     grip.look.sync(null);
@@ -342,7 +476,7 @@ export class Rummage {
 
   #touch(px: number, py: number): { look: Look; x: number; z: number } | null {
     const at = this.#point(px, py, DRAWER.height);
-    if (this.#overBag(at.x, at.z)) {
+    if (this.#region(at.x, at.z) === 'bag') {
       const low = this.#point(px, py, BAG_FLOOR + 0.03);
       const [cx, cy] = this.#toSquares(low.x, low.z);
       let best: { id: string; away: number } | null = null;
@@ -356,25 +490,41 @@ export class Rummage {
       }
       return best && { look: this.#look(best.id), ...at };
     }
+    const pile = this.#pile;
+    if (!pile) {
+      const near = this.#held && Math.hypot(at.x, at.z) < Math.max(this.#look(this.#held).body.profile.radius * 1.2, 0.09);
+      return near ? { look: this.#look(this.#held!), ...at } : null;
+    }
     // The heap has height, so walk the line of sight down onto it.
     let point = at;
-    for (let i = 0; i < 4; i++) point = this.#point(px, py, this.#pile.heightAt(point.x, point.z));
-    const body = this.#pile.pick(point.x, point.z, TOUCH.aimAssistMetres);
+    for (let i = 0; i < 4; i++) point = this.#point(px, py, pile.heightAt(point.x, point.z));
+    const body = pile.pick(point.x, point.z, TOUCH.aimAssistMetres);
     return body && { look: this.#look(body.id), ...at };
   }
 
   #lift(grip: Grip): void {
     grip.dragging = true;
     const { look } = grip;
-    if (grip.from.place === 'container') grip.above = this.#pile.remove(look.body);
+    if (grip.from.place === 'container') grip.above = this.#pile!.remove(look.body);
     look.body.vx = look.body.vz = look.body.spin = 0;
     this.stage.add(look.object);
   }
 
   #drop(grip: Grip): void {
     const { id, look } = grip;
-    if (!this.#overBag(grip.x, grip.z)) {
-      this.store.move({ [id]: { place: 'container', container: drawerName(this.#drawer) } });
+    let region = this.#regionOf(grip);
+    // A flick sends it on past where the thumb let go.
+    if (region !== 'out' && Math.hypot(grip.vx, grip.vz) > DRAWER.flick) {
+      const lands = this.#region(grip.x + grip.vx * 0.22, grip.z + grip.vz * 0.22);
+      if (lands === 'out') region = 'out';
+    }
+    if (region === 'out') {
+      if (this.#open) this.#throw(grip);
+      else this.#takeOut(grip);
+      return;
+    }
+    if (region === 'heap') {
+      this.store.move({ [id]: { place: 'container', container: this.#open!.container } });
       this.#layIn(look, grip.vx * 0.3, grip.vz * 0.3);
       return;
     }
@@ -396,12 +546,67 @@ export class Rummage {
         other.body.pose.x = other.body.target.x = MathUtils.clamp(grip.look.body.target.x, -0.2, 0.2);
         other.body.pose.z = other.body.target.z = 0.06;
         this.#layIn(other, 0, -0.15);
+      } else if (to.place === 'hands') {
+        this.stage.add(other.object);
+        this.#held = plan.other;
       }
     }
+    if (this.#held === id) this.#held = null;
     this.#bag.add(look.object);
   }
 
+  /** Lets go of something outside the drawer. From there on it's the room's. */
+  #throw(grip: Grip): void {
+    const { id, look } = grip;
+    const { body } = look;
+    const { x, y, angle } = body.pose;
+    // Never back over the top of the chest.
+    const nearest = -DRAWER.depth / 2 + body.profile.radius + 0.03;
+    const push = Math.max(nearest - body.pose.z, 0);
+    this.stage.updateWorldMatrix(true, false);
+    const at = this.stage.localToWorld(new Vector3(x, y, body.pose.z + push));
+    const facing = this.stage.getWorldQuaternion(new Quaternion());
+    const turn = facing.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), angle));
+    const velocity = new Vector3(grip.vx, 0, Math.max(grip.vz, 0)).clampLength(0, 1.9).applyQuaternion(facing);
+    let points: Float32Array | null = null;
+    if (body.points) {
+      points = new Float32Array(body.points.length);
+      const p = new Vector3();
+      for (let i = 0; i < points.length; i += 3) {
+        p.fromArray(body.points, i);
+        p.z += push;
+        this.stage.localToWorld(p).toArray(points, i);
+      }
+    }
+    this.#forget(id);
+    this.hooks.thrown({ id, at, turn, velocity, points });
+  }
+
+  /** Out of the backpack and into your hands, if they're free. */
+  #takeOut(grip: Grip): void {
+    const { id } = grip;
+    if (this.#held === id) return;
+    if (this.#held) {
+      this.#putBack(grip);
+      this.#shaking.set(id, 0.3);
+      return;
+    }
+    this.store.move({ [id]: { place: 'hands', rest: 0 } });
+    this.#held = id;
+    this.hooks.takenOut();
+  }
+
+  /** Stops drawing something that isn't here any more. */
+  #forget(id: string): void {
+    const look = this.#looks.get(id);
+    if (!look) return;
+    look.object.removeFromParent();
+    look.dispose();
+    this.#looks.delete(id);
+  }
+
   #putBack(grip: Grip): void {
+    if (grip.from.place === 'hands') return;
     if (grip.from.place === 'grid') {
       this.#bag.add(grip.look.object);
       return;
@@ -418,8 +623,9 @@ export class Rummage {
     body.vx = MathUtils.clamp(vx, -limit, limit);
     body.vz = MathUtils.clamp(vz, -limit, limit);
     body.spin = MathUtils.clamp((vx - vz) * 2, -1.5, 1.5);
-    this.#pile.add(body);
+    this.#pile!.add(body);
     this.#heap.add(look.object);
+    this.hooks.heapChanged(this.#open!.container);
   }
 
   #turn(id: string): void {
@@ -430,6 +636,7 @@ export class Rummage {
   }
 
   #release(): void {
+    if (this.#grip?.dragging) this.hooks.dragging(null);
     this.#grip = null;
     this.#unsettled = true;
   }
@@ -437,8 +644,12 @@ export class Rummage {
   // Measuring ---------------------------------------------------------------------------
 
   #look(id: string): Look {
-    const look = this.#looks.get(id);
-    if (!look) throw new Error(`Nothing drawn for ${id}`);
+    let look = this.#looks.get(id);
+    if (!look) {
+      const { type, variation } = this.store.get(id);
+      look = new Look(id, type, variation);
+      this.#looks.set(id, look);
+    }
     return look;
   }
 
@@ -452,12 +663,20 @@ export class Rummage {
     return { x, z };
   }
 
-  /** The screen is split between them, so there's nowhere a drop doesn't count. */
-  #overBag(x: number, z: number): boolean {
-    const frame = this.#frame!;
-    return frame.beside
-      ? x > (DRAWER.width / 2 + frame.bagX - BACKPACK.width / 2) / 2
-      : z > (DRAWER.depth / 2 + frame.bagZ - BACKPACK.length / 2) / 2;
+  /** What a point is over. Just off the edge of the drawer or backpack still counts as in it. */
+  #region(x: number, z: number): Region {
+    const { bagX, bagZ } = this.#frame!;
+    const outside = (wide: number, long: number, atX: number, atZ: number) =>
+      Math.hypot(Math.max(Math.abs(x - atX) - wide / 2, 0), Math.max(Math.abs(z - atZ) - long / 2, 0));
+    const bag = outside(BACKPACK.width, BACKPACK.length, bagX, bagZ);
+    // Off the back of the drawer is still the drawer: there's only the chest there.
+    const heap = this.#open ? outside(DRAWER.width, z < 0 ? Infinity : DRAWER.depth, 0, 0) : Infinity;
+    if (Math.min(bag, heap) > DRAWER.forgive) return 'out';
+    return bag < heap ? 'bag' : 'heap';
+  }
+
+  #regionOf(grip: Grip): Region {
+    return this.hooks.inZone(grip.px, grip.py) ? 'out' : this.#region(grip.x, grip.z);
   }
 
   #toSquares(x: number, z: number): [number, number] {

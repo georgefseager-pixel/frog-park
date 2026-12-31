@@ -1,5 +1,5 @@
 /** What's in the chest of drawers. The same seed always gives the same contents. */
-import { CATALOGUE, TYPE_KEYS, type TypeKey } from '../items/catalogue';
+import { CATALOGUE, DRAWER_KEYS, type TypeKey } from '../items/catalogue';
 import type { Rng } from '../rng';
 import { CHEST_FILL } from '../tuning';
 
@@ -32,8 +32,8 @@ export function fillChest(rng: Rng): Content[][] {
   const variation = (type: TypeKey) => Math.floor(rng() * CATALOGUE[type].variations.length);
   const drawers = Array.from({ length: CHEST_FILL.drawers }, () => ({ finds: [] as TypeKey[], over: [] as TypeKey[] }));
 
-  shuffle(rng, TYPE_KEYS.filter((type) => !isCloth(type))).forEach((type, i) => drawers[i % drawers.length]!.finds.push(type));
-  shuffle(rng, TYPE_KEYS.filter(isCloth)).forEach((type, i) => drawers[i % drawers.length]!.over.push(type));
+  shuffle(rng, DRAWER_KEYS.filter((type) => !isCloth(type))).forEach((type, i) => drawers[i % drawers.length]!.finds.push(type));
+  shuffle(rng, DRAWER_KEYS.filter(isCloth)).forEach((type, i) => drawers[i % drawers.length]!.over.push(type));
 
   return drawers.map(({ finds, over }) => {
     const under = Array.from({ length: whole(rng, CHEST_FILL.under) }, () => commonThing(rng));

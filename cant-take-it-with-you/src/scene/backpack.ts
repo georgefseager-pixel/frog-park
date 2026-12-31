@@ -112,7 +112,8 @@ export function buildBackpack(): Group {
   const cloth = new MeshStandardMaterial({ map: canvasCloth(), roughness: 0.96, side: DoubleSide });
   const inner = new MeshStandardMaterial({ color: '#6f6853', roughness: 1, side: DoubleSide });
 
-  const floor = new Mesh(new PlaneGeometry(width, length), new MeshStandardMaterial({ map: lining(), roughness: 1 }));
+  // A little past the sides, so nothing shows through the seam.
+  const floor = new Mesh(new PlaneGeometry(width + 0.006, length + 0.006), new MeshStandardMaterial({ map: lining(), roughness: 1 }));
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   group.add(floor);

@@ -1,0 +1,185 @@
+import './canvas';
+import RAPIER from '@dimforge/rapier3d-compat';
+import { Quaternion, Vector3 } from 'three';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { nameOf, typeOf } from '../src/items/catalogue';
+import { ItemStore } from '../src/items/store';
+import { makeRng } from '../src/rng';
+import { forget, homeFromText, homeToText, Keeper, readHome, UnreadableSave, type Shelf } from '../src/save';
+import { buildTestHome, TEST_COUNT } from '../src/world/test-home';
+import { furnish } from '../src/world/starter';
+import { World } from '../src/world/world';
+
+beforeAll(async () => {
+  await RAPIER.init();
+});
+
+class Box implements Shelf {
+  readonly things = new Map<string, string>();
+  room = Infinity;
+  get length() {
+    return this.things.size;
+  }
+  key = (i: number) => [...this.things.keys()][i] ?? null;
+  getItem = (name: string) => this.things.get(name) ?? null;
+  setItem = (name: string, value: string) => {
+    if (value.length > this.room) throw new Error('QuotaExceededError');
+    this.things.set(name, value);
+  };
+  removeItem = (name: string) => void this.things.delete(name);
+}
+
+const person = { x: 0.31, z: 1.7, yaw: 0.6123, pitch: -0.2 };
+
+function keep(world: World, shelf: Shelf) {
+  return new Keeper(shelf, {
+    main: () => ({ seed: 7, person, store: world.store.save(), falling: world.falling() }),
+    shapes: world.shapes,
+    heap: () => null,
+  });
+}
+
+function open(shelf: Shelf): World {
+  const home = readHome(shelf)!;
+  const world = new World(RAPIER, ItemStore.load(home.store), home.shapes);
+  world.letFall(home.falling);
+  return world;
+}
+
+/** Everything about what can be seen of a home. */
+function picture(world: World) {
+  const at = new Vector3();
+  const turn = new Quaternion();
+  return world.store.all().map((item) => {
+    const loose = world.loose.get(item.id);
+    if (loose) return { ...item, points: Array.from(loose.points) };
+    if (!world.solids.has(item.id)) return item;
+    world.solids.where(item.id, at, turn);
+    return { ...item, solid: [...at.toArray(), ...turn.toArray()] };
+  });
+}
+
+function decorated(): World {
+  const world = new World(RAPIER, new ItemStore());
+  furnish(world, makeRng(7));
+  const rng = makeRng(12);
+  // Throw some washing and ornaments about, so nothing is conveniently level.
+  for (const type of ['jumper', 'teaTowel', 'sock', 'newspaper', 'gnome', 'mug', 'cone', 'book'] as const) {
+    const item = world.store.add(type, 0, { place: 'hands', rest: 0 });
+    const at = new Vector3(4.6 + rng(), 1.3, -0.4 + rng());
+    world.toss(item.id, at, new Quaternion(), 0, new Vector3(rng() * 2 - 1, 0, rng() * 2 - 1), new Vector3(rng() * 6, rng() * 6, 0));
+  }
+  world.settleNow();
+  return world;
+}
+
+describe('the first day', () => {
+  it('has everything standing safely, with nothing inside anything else', () => {
+    const world = new World(RAPIER, new ItemStore());
+    furnish(world, makeRng(3));
+    expect(world.anyMoving).toBe(false);
+    const wrong: string[] = [];
+    for (const { id, type, location } of world.store.inWorld()) {
+      if (typeOf(type).cloth) continue;
+      const posed = world.solids.posedOf(id);
+      const deep = world.solids.overlap(posed, new Vector3(...location.at), new Quaternion(...location.turn), false, (tag) => tag.id === id);
+      if ((deep?.deep ?? 0) > 0.004) wrong.push(`${id} sinks into something by ${deep!.deep.toFixed(3)}`);
+      if (!world.steadyNow(id)) wrong.push(`${id} is unsteady at ${location.at.map((v) => v.toFixed(2)).join()}`);
+    }
+    expect(wrong).toEqual([]);
+  });
+});
+
+describe('saving', () => {
+  it('gives back an identical home, however often it’s reopened', () => {
+    const shelf = new Box();
+    const world = decorated();
+    keep(world, shelf).write();
+    const before = picture(world);
+    const once = open(shelf);
+    expect(picture(once)).toEqual(before);
+    // Time passing changes nothing, and nor does saving it again.
+    for (let i = 0; i < 120; i++) once.step(1 / 60);
+    keep(once, shelf).write();
+    expect(picture(open(shelf))).toEqual(before);
+  });
+
+  it('carries on with whatever was falling', () => {
+    const shelf = new Box();
+    const world = decorated();
+    const mug = world.store.add('mug', 0, { place: 'hands', rest: 0 });
+    world.toss(mug.id, new Vector3(0, 1.8, 1), new Quaternion(), 0, new Vector3());
+    const sock = world.store.add('sock', 0, { place: 'hands', rest: 0 });
+    world.toss(sock.id, new Vector3(0.6, 1.8, 1.4), new Quaternion(), 0, new Vector3());
+    for (let i = 0; i < 6; i++) world.step(1 / 60);
+    keep(world, shelf).write();
+    const again = open(shelf);
+    expect(again.falling().sort()).toEqual([mug.id, sock.id].sort());
+    again.settleNow();
+    expect(again.boxOf(mug.id).low.y).toBeLessThan(0.03);
+    expect(again.boxOf(sock.id).high.y).toBeLessThan(0.08);
+  });
+
+  it('keeps what you were carrying, and drops shapes that are no longer needed', () => {
+    const shelf = new Box();
+    const world = decorated();
+    const keeper = keep(world, shelf);
+    keeper.write();
+    const jumper = world.store.inWorld().find(({ type }) => type === 'jumper')!;
+    expect(shelf.getItem(`cant-take-it-with-you/shape/${jumper.id}`)).not.toBeNull();
+    world.remove(jumper.id, { place: 'hands', rest: 0 });
+    keeper.write();
+    expect(shelf.getItem(`cant-take-it-with-you/shape/${jumper.id}`)).toBeNull();
+    expect(open(shelf).store.inHands()?.id).toBe(jumper.id);
+  });
+
+  it('never touches another game’s storage', () => {
+    const shelf = new Box();
+    shelf.setItem('frog-park/save', 'frogs');
+    shelf.setItem('cant', 'other');
+    keep(decorated(), shelf).write();
+    expect([...shelf.things.keys()].filter((name) => !name.startsWith('cant-take-it-with-you/'))).toEqual(['frog-park/save', 'cant']);
+    forget(shelf);
+    expect([...shelf.things]).toEqual([['frog-park/save', 'frogs'], ['cant', 'other']]);
+  });
+
+  it('says so when storage is full, and leaves the last good save alone', () => {
+    const shelf = new Box();
+    const world = decorated();
+    const keeper = keep(world, shelf);
+    keeper.write();
+    const good = shelf.getItem('cant-take-it-with-you/save');
+    const told: boolean[] = [];
+    keeper.onTrouble = (trouble) => told.push(trouble);
+    shelf.room = 10;
+    world.store.add('mug', 0, { place: 'hands', rest: 0 });
+    keeper.write();
+    expect(shelf.getItem('cant-take-it-with-you/save')).toBe(good);
+    shelf.room = Infinity;
+    keeper.write();
+    expect(told).toEqual([true, false]);
+  });
+
+  it('refuses a save it can’t read instead of guessing', () => {
+    const shelf = new Box();
+    expect(readHome(shelf)).toBeNull();
+    shelf.setItem('cant-take-it-with-you/save', '{"version":99}');
+    expect(() => readHome(shelf)).toThrow(UnreadableSave);
+    shelf.setItem('cant-take-it-with-you/save', '{"vers');
+    expect(() => readHome(shelf)).toThrow(UnreadableSave);
+  });
+});
+
+describe('the 500-item test home', () => {
+  it('has 500 things out, saves, and reopens the same', () => {
+    const home = buildTestHome(RAPIER);
+    const text = homeToText(home);
+    const back = homeFromText(text);
+    expect(back.store.items.filter(({ location }) => location.place === 'world')).toHaveLength(TEST_COUNT);
+    expect(back).toEqual({ ...home, store: JSON.parse(JSON.stringify(home.store)) });
+    const world = new World(RAPIER, ItemStore.load(back.store), back.shapes);
+    expect(world.anyMoving).toBe(false);
+    const names = new Set(home.store.items.map(({ type, variation }) => Object.values(nameOf(type, variation)).join()));
+    expect(names.size).toBeGreaterThan(45);
+  });
+});

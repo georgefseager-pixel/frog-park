@@ -8,15 +8,37 @@
     />
     <meta name="theme-color" content="#1c1a17" />
     <title>You Can’t Take It With You</title>
-    <link rel="icon" href="data:," />
+    <link rel="icon" type="image/png" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="manifest" href="/app.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Can’t Take It" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <canvas id="view" aria-label="A room with a chest of drawers"></canvas>
-    <div id="words" aria-live="polite" hidden><b></b><span></span></div>
+    <canvas id="view" aria-label="A house"></canvas>
+    <div id="words" aria-live="polite" hidden></div>
     <div id="stick" hidden><i></i></div>
-    <button id="action" type="button" hidden></button>
-    <button id="close" type="button" hidden>Close</button>
+    <div id="zone" hidden></div>
+    <button id="bag" type="button" hidden></button>
+    <div id="deck">
+      <p id="label" aria-live="polite" hidden></p>
+      <div id="extras">
+        <button id="turn" type="button" hidden>Turn</button>
+        <button id="tip" type="button" hidden></button>
+        <button id="other" type="button" hidden></button>
+      </div>
+      <button id="main" type="button" hidden></button>
+    </div>
+    <button id="close" type="button" hidden></button>
+    <div id="note" role="status" hidden></div>
+    <div id="update" role="status" hidden>
+      <p></p>
+      <button class="no" type="button">Later</button>
+      <button class="yes" type="button">Update</button>
+    </div>
     <div id="safe" aria-hidden="true"></div>
     <p id="problem" role="alert" hidden></p>
     <noscript>This game needs JavaScript.</noscript>

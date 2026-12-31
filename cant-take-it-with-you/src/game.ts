@@ -1,78 +1,145 @@
-/** Phase 1: a room, a chest of drawers, and a backpack. */
-import { MathUtils, type PerspectiveCamera, Quaternion, Raycaster, type Scene, Vector2, Vector3 } from 'three';
-import type { ItemStore } from './items/store';
-import { floorAt, walkTo, type Ground } from './player/walk';
+/** Phase 2: a home of your own. Walk about, search drawers, carry things and put them anywhere. */
+import {
+  type Group,
+  MathUtils,
+  Matrix4,
+  type Object3D,
+  type PerspectiveCamera,
+  Plane,
+  Quaternion,
+  Raycaster,
+  type Scene,
+  Vector2,
+  Vector3,
+} from 'three';
+import { HEIGHT, roomAt } from './house/plan';
+import { packable, typeOf } from './items/catalogue';
+import { planDrop, sides } from './items/packing';
+import { drawerOf, type ItemStore } from './items/store';
 import { Thumbs } from './player/thumbs';
+import { floorAt, walkTo } from './player/walk';
 import { frameFor, RUMMAGE_FOV, type Frame } from './rummage/frame';
-import { Rummage } from './rummage/rummage';
-import { buildChest, CHEST, SHUT_Z } from './scene/chest';
-import { ROOM, SKY, type Room } from './scene/room';
-import { BODY, CHEST_FILL, DRAWER, RENDER, TOUCH } from './tuning';
+import { Rummage, type Thrown } from './rummage/rummage';
+import type { Heap, Person } from './save';
+import { buildChest, CHEST, chestHeight, SHUT_Z, type Chest } from './scene/chest';
+import { BOUNCE, bounceAt, SKY, skyFrom, skyTo, type House } from './scene/house';
+import { BODY, DRAWER, GRIDS, RENDER, TOUCH } from './tuning';
+import { Buttons, wordsFor, type Press } from './ui';
+import { Hands } from './world/hands';
+import { pick } from './world/pick';
+import type { Aim } from './world/spot';
+import { WorldView, matrixFor } from './world/view';
+import { lyingRest, type World } from './world/world';
 
 const find = <T extends HTMLElement>(id: string) => document.querySelector<T>(id)!;
 const ease = (t: number) => MathUtils.smootherstep(t, 0, 1);
+const DOWN = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
 
-/** The chest stands against the left-hand wall, under the marks where the pictures were. */
-const CHEST_AT = { x: -ROOM.width / 2 + 0.012, z: -0.72 };
+/** Over a drawer the light comes from higher up. The first of these with a clear view of it is used. */
+const DRAWER_LIGHT = {
+  strength: 12,
+  spread: 0.52,
+  near: 0.35,
+  from: [new Vector3(0.7, 1.55, 0.22), new Vector3(-0.7, 1.55, 0.22), new Vector3(0.25, 1.75, 0.35)],
+};
+/** How high the backpack is held to look in it. */
+const BAG_HEIGHT = 0.5;
 
-/** Over a drawer the light comes from higher up, still from the window's side. */
-const DRAWER_LIGHT = { strength: 12, spread: 0.52, near: 0.35, from: new Vector3(0.7, 1.55, 0.22) };
+type Mode = 'walk' | 'front' | 'drawer' | 'bag';
+type Pose = { readonly at: Vector3; readonly turn: Quaternion; fov: number };
+
+/** A chest that has been swapped for one with real drawers. */
+type Live = { readonly id: string; readonly chest: Chest; readonly ajar: number[]; readonly searched: Set<number> };
+
+/** Told whenever there's something new to save. */
+export type Saving = { readonly heapChanged: (container: string) => void; readonly changed: () => void };
 
 export class Game {
   readonly rummage: Rummage;
-  readonly #chest = buildChest(CHEST_FILL.drawers);
-  readonly #ground: Ground;
+  readonly view: WorldView;
+  readonly hands: Hands;
+  /** Drawn over everything else, so a wall or a table leg can't get in the way of a drawer. */
+  readonly front: Group;
+  readonly #buttons: Buttons;
   readonly #thumbs = new Thumbs((x, y) => this.#tap(x, y));
-  readonly #action = find('#action');
-  readonly #close = find('#close');
-  readonly #words = find('#words');
+  readonly #chests = new Map<string, Chest>();
   #frame!: Frame;
 
-  /** Feet, and which way the head is turned. */
-  readonly #at = { x: 0.35, z: 1.75 };
+  readonly #at: { x: number; z: number };
   readonly #speed = { x: 0, z: 0 };
-  #yaw = 0.62;
-  #pitch = -0.2;
+  #yaw: number;
+  #pitch: number;
   #height = 0;
   #stride = 0;
   #bob = 0;
 
-  /** 0 standing in the room, 1 looking down into a drawer. */
-  #lean = 0;
-  #searching = false;
-  #offered: number | null = null;
-  #ajar: number[] = this.#chest.drawers.map(() => 0);
+  #mode: Mode = 'walk';
+  /** How far the camera has got from where it was to where it's going. */
+  #blend = 1;
+  #blendSeconds = 1;
+  readonly #from: Pose = { at: new Vector3(), turn: new Quaternion(), fov: 60 };
+  #live: Live | null = null;
+  #pull = 0;
+  #bagIn = 0;
+  #pressed: number | null = null;
+  #touched: string | null = null;
+  #overOut: boolean | null = null;
+
+  /** What the buttons are about: whatever you're looking at, or furniture you tapped. */
+  #target: string | null = null;
+  #chosen: { id: string; left: number } | null = null;
+  #sinceLook = 0;
+  #shadowsDue = 0;
+  #nextShadow = 0;
+  #room = 0;
   #lastMove = 0;
 
   constructor(
     readonly canvas: HTMLCanvasElement,
     readonly camera: PerspectiveCamera,
-    scene: Scene,
-    readonly room: Room,
-    readonly store: ItemStore,
+    readonly scene: Scene,
+    front: Group,
+    readonly house: House,
+    readonly world: World,
     seed: number,
+    heaps: ReadonlyMap<string, Heap>,
+    person: Person,
+    readonly saving: Saving,
   ) {
-    const { group } = this.#chest;
-    group.position.set(CHEST_AT.x, 0, CHEST_AT.z);
-    group.rotation.y = Math.PI / 2;
-    scene.add(group);
-    this.#ground = {
-      ...room.ground,
-      blocks: [
-        ...room.ground.blocks,
-        {
-          x0: CHEST_AT.x,
-          x1: CHEST_AT.x + CHEST.depth + 0.03,
-          z0: CHEST_AT.z - CHEST.width / 2,
-          z1: CHEST_AT.z + CHEST.width / 2,
-        },
-      ],
-    };
-    group.updateMatrixWorld(true);
-    this.rummage = new Rummage(store, this.#chest, seed, camera, (words) => this.#say(words));
-    this.#frame = this.#measure();
-    this.rummage.arrange(this.#frame);
+    this.front = front;
+    this.#at = { x: person.x, z: person.z };
+    this.#yaw = person.yaw;
+    this.#pitch = person.pitch;
+    this.#room = this.#roomNow();
+    this.view = new WorldView(world);
+    world.onMoved = (id) => this.view.moved(id);
+    this.hands = new Hands(world);
+    scene.add(this.view.root, this.hands.root);
+    this.#buttons = new Buttons(
+      (press) => this.press(press),
+      (radians) => this.hands.turnBy(radians),
+    );
+    this.rummage = new Rummage(world.store, seed, heaps, camera, {
+      touched: (id) => (this.#touched = id),
+      dragging: (out) => (this.#overOut = out),
+      inZone: (px, py) => this.#buttons.inZone(px, py),
+      thrown: (thing) => this.#thrown(thing),
+      takenOut: () => this.#go('walk'),
+      heapChanged: (container) => saving.heapChanged(container),
+    });
+    world.store.onChange = () => saving.changed();
+    house.bounce.position.copy(bounceAt(this.#room));
+    this.resize();
     this.#listen();
+    this.#aimCamera();
+  }
+
+  get store(): ItemStore {
+    return this.world.store;
+  }
+
+  get person(): Person {
+    return { x: this.#at.x, z: this.#at.z, yaw: this.#yaw, pitch: this.#pitch };
   }
 
   resize(): void {
@@ -83,64 +150,288 @@ export class Game {
     this.rummage.arrange(this.#frame);
   }
 
-  /** Whether you're all the way into a drawer and can touch things. */
-  get ready(): boolean {
-    return this.#searching && this.#lean === 1;
-  }
-
   step(dt: number): void {
-    if (!this.#searching) this.#walk(dt);
-    this.#leanTowards(this.#searching ? 1 : 0, dt);
-    this.#offer(dt);
+    if (this.#mode === 'walk') this.#walk(dt);
+    this.#blend = Math.min(1, this.#blend + dt / this.#blendSeconds);
+    this.#slide(dt);
+
+    this.world.step(dt);
     this.#aimCamera();
-    if (this.#lean > 0) {
-      const moved = this.rummage.step(dt);
-      if (moved || this.#lean < 1) this.#redrawShadows();
+    if (this.rummage.stage.visible) {
+      if (this.rummage.step(dt) || this.#blend < 1) this.#skyNow().shadow.needsUpdate = true;
     }
+    this.hands.root.visible = false;
+    if (this.#mode === 'walk') {
+      this.#syncHands();
+      this.hands.step(dt, this.#aim());
+      this.#look(dt);
+    }
+    this.view.update(this.camera, this.canvas.clientHeight);
+    this.#lightRoom(dt);
+    this.#say();
   }
 
   /** Lets go of everything, as when a call comes in. Nothing is ever dropped by it. */
   interrupt(): void {
     this.#thumbs.clear();
+    this.#pressed = null;
     this.rummage.letGo();
   }
 
-  open(drawer: number): void {
-    if (this.#lean > 0) return;
-    this.#searching = true;
+  // Changing what you're doing ----------------------------------------------------------
+
+  #go(mode: Mode): void {
+    if (mode === this.#mode) return;
+    this.rummage.letGo();
     this.#thumbs.clear();
     this.#speed.x = this.#speed.z = 0;
-    this.rummage.open(drawer);
-    this.#close.hidden = false;
+    const { camera } = this;
+    this.#from.at.copy(camera.position);
+    this.#from.turn.copy(camera.quaternion);
+    this.#from.fov = camera.fov;
+    this.#blend = 0;
+    this.#blendSeconds =
+      mode === 'drawer' ? DRAWER.openSeconds : this.#mode === 'drawer' ? DRAWER.closeSeconds : DRAWER.crouchSeconds;
+    this.#mode = mode;
+    this.#touched = this.#pressed = null;
+    this.#target = null;
+    this.#chosen = null;
+    this.view.light(null);
   }
 
-  close(): void {
-    this.rummage.letGo();
-    this.#searching = false;
-    this.#close.hidden = true;
-    this.#say(null);
+  press(press: Press): void {
+    const { hands } = this;
+    if (press === 'close') {
+      this.#go(this.#mode === 'drawer' ? 'front' : 'walk');
+      return;
+    }
+    if (this.#mode !== 'walk') return;
+    if (press === 'bag') {
+      if (!hands.item) this.openBag();
+      else this.pack();
+      return;
+    }
+    if (hands.item) {
+      if (press === 'main') hands.letGo(this.#aim());
+      else if (press === 'tip') hands.tip();
+      return;
+    }
+    const id = this.#target;
+    if (!id) return;
+    if (press === 'main' && this.#searchable(id)) this.openFront(id);
+    else this.take(id);
+  }
+
+  take(id: string): void {
+    if (this.hands.item || this.world.isMoving(id)) return;
+    // Furniture lands on its feet; things on it don't.
+    this.hands.take(id);
+    this.#target = null;
+    this.#chosen = null;
+    this.view.light(null);
+  }
+
+  /** Puts what you're holding in the first place it fits, or shows the backpack if it doesn't. */
+  pack(): void {
+    const { item } = this.hands;
+    if (!item || !packable(item.type)) return;
+    const { footprint } = typeOf(item.type);
+    const packed = this.store.packedIn('backpack');
+    for (const turned of [false, true]) {
+      const { cols, rows } = sides(footprint, turned);
+      for (let row = 0; row + rows <= GRIDS.backpack.rows; row++) {
+        for (let col = 0; col + cols <= GRIDS.backpack.cols; col++) {
+          const plan = planDrop(GRIDS.backpack, packed, { id: item.id, footprint, turned }, col + cols / 2, row + rows / 2, null);
+          if (plan.kind !== 'fit') continue;
+          this.store.move({ [item.id]: { place: 'grid', space: 'backpack', ...plan.spot } });
+          this.hands.empty();
+          this.#buttons.tell(`${wordsFor(item)} packed`, 1.6);
+          return;
+        }
+      }
+    }
+    this.#buttons.tell('No room. Swap it for something, or close the backpack.', 4);
+    this.openBag();
+  }
+
+  openBag(): void {
+    if (this.#mode !== 'walk') return;
+    this.#go('bag');
+    this.#frame = this.#measure();
+    this.rummage.arrange(this.#frame);
+    this.rummage.openBag(this.front, new Vector3(this.#at.x, this.#height + BAG_HEIGHT, this.#at.z), this.#yaw);
+    this.#bagIn = 0;
+  }
+
+  /** Crouches in front of a chest, to choose which drawer. */
+  openFront(id: string): void {
+    if (this.#mode !== 'walk' || this.hands.item) return;
+    this.#stopLive();
+    const item = this.store.get(id);
+    const { drawers, variations } = typeOf(item.type);
+    const look = variations[item.variation]!.look;
+    const key = `${look}/${drawers}`;
+    let chest = this.#chests.get(key);
+    if (!chest) this.#chests.set(key, (chest = buildChest(drawers!, look)));
+    this.#live = { id, chest, ajar: chest.drawers.map(() => 0), searched: new Set() };
+    // Exactly where the one-piece version was.
+    const { location } = item;
+    if (location.place !== 'world') return;
+    const place = matrixFor(this.world.posedFor(item, location.rest), new Vector3(...location.at), new Quaternion(...location.turn), new Matrix4());
+    place.decompose(chest.group.position, chest.group.quaternion, chest.group.scale);
+    this.front.add(chest.group);
+    chest.group.updateMatrixWorld(true);
+    this.#slideDrawers();
+    this.view.hide(id, true);
+    this.#go('front');
+  }
+
+  openDrawer(index: number): void {
+    const live = this.#live;
+    if (!live || this.#mode !== 'front') return;
+    const blocker = this.#inTheWay(live.chest, index);
+    if (blocker) {
+      this.#buttons.tell(blocker === 'wall' ? 'There isn’t room to open it' : `${wordsFor(this.store.get(blocker))} is in the way`);
+      return;
+    }
+    if (this.rummage.stage.visible) this.rummage.shut();
+    this.#go('drawer');
+    this.#frame = this.#measure();
+    this.rummage.arrange(this.#frame);
+    this.rummage.openDrawer({ chest: live.chest, index, container: drawerOf(live.id, index) });
+    this.#pull = live.ajar[index]! / (DRAWER.depth + 0.012);
+    this.#bagIn = 0;
+    this.#opened = index;
+    live.searched.add(index);
+  }
+  #opened = 0;
+
+  /** Furniture or a wall that a drawer would run into. Small things just get pushed under. */
+  #inTheWay(chest: Chest, index: number): string | null {
+    const from = new Vector3(0, chest.drawers[index]!.floor + 0.06, CHEST.depth + 0.02);
+    const out = new Vector3(0, 0, 1).applyQuaternion(chest.group.quaternion);
+    for (const x of [-0.28, 0, 0.28]) {
+      const hit = this.world.solids.ray(
+        chest.group.localToWorld(from.clone().setX(x)),
+        out,
+        DRAWER.depth * 0.8,
+        ({ id }) => id !== null && (id === this.#live?.id || typeOf(this.store.get(id).type).kind !== 'furniture'),
+      );
+      if (hit) return hit.id ?? 'wall';
+    }
+    return null;
+  }
+
+  #stopLive(): void {
+    if (!this.#live) return;
+    if (this.rummage.stage.visible) this.rummage.shut();
+    this.#live.chest.group.removeFromParent();
+    this.view.hide(this.#live.id, false);
+    this.#live = null;
+  }
+
+  /** Moves drawers and the backpack along, and tidies up once they're away. */
+  #slide(dt: number): void {
+    const { rummage } = this;
+    const towards = (now: number, goal: number, seconds: number) =>
+      goal > now ? Math.min(goal, now + dt / seconds) : Math.max(goal, now - dt / seconds);
+    if (rummage.stage.visible) {
+      const inside = this.#mode === 'drawer';
+      const seconds = inside ? DRAWER.openSeconds : DRAWER.closeSeconds;
+      this.#pull = towards(this.#pull, inside ? 1 : 0, seconds * 0.85);
+      this.#bagIn = towards(this.#bagIn, inside || this.#mode === 'bag' ? 1 : 0, seconds * (inside ? 1 : 0.7));
+      const bag = MathUtils.clamp((this.#bagIn - (inside ? 0.3 : 0)) / (inside ? 0.7 : 1), 0, 1);
+      rummage.slide(Math.max(ease(this.#pull), 0.02), ease(bag));
+      if (this.#bagIn === 0 && this.#pull === 0 && !inside) {
+        rummage.shut();
+        this.#sky(0);
+        this.view.shadowsStale = true;
+      }
+    }
+    const live = this.#live;
+    if (!live) return;
+    const share = 1 - Math.exp(-14 * dt);
+    live.ajar.forEach((was, i) => {
+      const goal = this.#mode === 'walk' ? 0 : this.#pressed === i ? DRAWER.ajar + 0.02 : live.searched.has(i) ? DRAWER.ajar : 0;
+      live.ajar[i] = was + (goal - was) * share;
+    });
+    this.#slideDrawers();
+    if (this.#mode === 'walk' && this.#blend === 1 && !rummage.stage.visible) this.#stopLive();
+  }
+
+  #slideDrawers(): void {
+    this.#live?.chest.drawers.forEach(({ group }, i) => {
+      const inUse = this.rummage.stage.visible && this.rummage.opened === i;
+      if (!inUse) group.position.z = SHUT_Z + this.#live!.ajar[i]!;
+    });
+  }
+
+  /** Something was let go of outside the drawer: it goes on the floor, wherever it lands. */
+  #thrown({ id, at, turn, velocity, points }: Thrown): void {
+    const { world } = this;
+    const { type } = this.store.get(id);
+    // From in front of the drawer to where it was let go, stopping short of any wall.
+    const start = this.rummage.stage.getWorldPosition(new Vector3());
+    start.y = at.y = Math.max(at.y, start.y + DRAWER.height);
+    const way = at.clone().sub(start);
+    const far = way.length();
+    const hit = far > 0.01 ? world.solids.ray(start, way.divideScalar(far), far + 0.2, (tag) => tag.id === this.#live?.id) : null;
+    const back = hit ? Math.max(far + 0.2 - hit.away, 0) : 0;
+    const shift = way.multiplyScalar(-Math.min(back, far));
+    at.add(shift);
+    if (points) for (let i = 0; i < points.length; i++) points[i]! += shift.getComponent(i % 3);
+    // Nothing is ever let go of perfectly straight, so a drawerful doesn't land in one neat stack.
+    const stray = (most: number) => (Math.random() * 2 - 1) * most;
+    velocity.add(new Vector3(stray(0.32), 0, stray(0.32)));
+    world.toss(id, at, turn, lyingRest(type), velocity, new Vector3(stray(2.5), stray(2.5), stray(2.5)), points ?? undefined);
+  }
+
+  /** Brings what's in your hands into line with the records, after the backpack has been open. */
+  #syncHands(): void {
+    const held = this.store.inHands();
+    if (held?.id === this.hands.item?.id) return;
+    this.hands.empty();
+    if (held) this.hands.receive(held.id);
   }
 
   // Input -------------------------------------------------------------------------------
+
+  get #searching(): boolean {
+    return this.#mode === 'drawer' || this.#mode === 'bag';
+  }
+
+  /** Whether the camera has arrived and things can be touched. */
+  get ready(): boolean {
+    return this.#blend === 1;
+  }
 
   #listen(): void {
     const { canvas } = this;
     canvas.addEventListener('pointerdown', (event) => {
       canvas.setPointerCapture(event.pointerId);
-      if (!this.#searching) this.#thumbs.down(event.pointerId, event.clientX, event.clientY, canvas.clientWidth);
-      else if (this.ready) this.rummage.down(event.pointerId, event.clientX, event.clientY);
+      const { pointerId, clientX, clientY } = event;
+      if (this.#mode === 'walk') this.#thumbs.down(pointerId, clientX, clientY, canvas.clientWidth);
+      else if (this.#mode === 'front') this.#pressed = this.#drawerAt(clientX, clientY);
+      else if (this.ready) this.rummage.down(pointerId, clientX, clientY);
     });
     canvas.addEventListener('pointermove', (event) => {
-      if (!this.#searching) this.#thumbs.move(event.pointerId, event.clientX, event.clientY);
-      else {
+      const { pointerId, clientX, clientY } = event;
+      if (this.#mode === 'walk') this.#thumbs.move(pointerId, clientX, clientY);
+      else if (this.#mode === 'front') {
+        if (this.#pressed !== null) this.#pressed = this.#drawerAt(clientX, clientY);
+      } else {
         const dt = Math.min((event.timeStamp - this.#lastMove) / 1000, 0.1);
         this.#lastMove = event.timeStamp;
-        this.rummage.move(event.pointerId, event.clientX, event.clientY, dt);
+        this.rummage.move(pointerId, clientX, clientY, dt);
       }
     });
     canvas.addEventListener('pointerup', (event) => {
-      if (!this.#searching) this.#thumbs.up(event.pointerId);
-      else this.rummage.up(event.pointerId);
+      if (this.#mode === 'walk') this.#thumbs.up(event.pointerId);
+      else if (this.#mode === 'front') {
+        const drawer = this.#pressed;
+        this.#pressed = null;
+        if (drawer !== null) this.openDrawer(drawer);
+      } else this.rummage.up(event.pointerId);
     });
     canvas.addEventListener('pointercancel', () => this.interrupt());
     // Safari would otherwise treat a thumb near the edge as going back a page.
@@ -148,25 +439,52 @@ export class Game {
     canvas.addEventListener('contextmenu', (event) => event.preventDefault());
     document.addEventListener('visibilitychange', () => this.interrupt());
     window.addEventListener('blur', () => this.interrupt());
-    this.#action.addEventListener('click', () => this.#offered !== null && this.open(this.#offered));
-    this.#close.addEventListener('click', () => this.close());
   }
 
-  /** Opens the drawer that was tapped, or the one just beside the tap. */
-  #tap(x: number, y: number): void {
+  /** Which drawer a thumb is on. Anywhere level with one will do. */
+  #drawerAt(px: number, py: number): number | null {
+    const live = this.#live;
+    if (!live) return null;
+    const { group, drawers } = live.chest;
+    const out = new Vector3(0, 0, 1).applyQuaternion(group.quaternion);
+    const plane = new Plane().setFromNormalAndCoplanarPoint(out, group.localToWorld(new Vector3(0, 0, CHEST.depth)));
+    const at = this.#rayAt(px, py).intersectPlane(plane, new Vector3());
+    if (!at) return null;
+    group.worldToLocal(at);
+    if (Math.abs(at.x) > CHEST.width / 2 + 0.16 || at.y < -0.06 || at.y > chestHeight(drawers.length) + 0.14) return null;
+    let best = 0;
+    drawers.forEach(({ floor }, i) => {
+      const middle = (y: number) => Math.abs(at.y - y - CHEST.pitch * 0.42);
+      if (middle(floor) < middle(drawers[best]!.floor)) best = i;
+    });
+    return best;
+  }
+
+  #rayAt(px: number, py: number) {
     const { clientWidth, clientHeight } = this.canvas;
-    const ray = new Raycaster();
-    const fronts = this.#chest.drawers.map((drawer) => drawer.front);
-    for (const reach of [0, 14, 28]) {
-      for (let i = 0; i < (reach ? 8 : 1); i++) {
-        const px = x + Math.cos((i / 8) * Math.PI * 2) * reach;
-        const py = y + Math.sin((i / 8) * Math.PI * 2) * reach;
-        ray.setFromCamera(new Vector2((px / clientWidth) * 2 - 1, 1 - (py / clientHeight) * 2), this.camera);
-        const [hit] = ray.intersectObjects(fronts, false);
-        const drawer = hit ? fronts.indexOf(hit.object as (typeof fronts)[number]) : -1;
-        if (drawer >= 0 && this.#withinReach()) return this.open(drawer);
-      }
-    }
+    const caster = new Raycaster();
+    caster.setFromCamera(new Vector2((px / clientWidth) * 2 - 1, 1 - (py / clientHeight) * 2), this.camera);
+    return caster.ray;
+  }
+
+  #tap(px: number, py: number): void {
+    if (this.hands.item || !this.ready) return;
+    const { clientWidth, clientHeight } = this.canvas;
+    const hit = pick(this.world, this.camera, px, py, clientWidth, clientHeight);
+    if (!hit || this.world.isMoving(hit.id)) return;
+    if (this.#searchable(hit.id)) this.openFront(hit.id);
+    // Furniture might have things on it, so it's never picked up by a stray tap.
+    else if (typeOf(this.store.get(hit.id).type).kind === 'furniture') {
+      this.#chosen = { id: hit.id, left: 4 };
+      this.#aimAt(hit.id);
+    } else this.take(hit.id);
+  }
+
+  #searchable(id: string): boolean {
+    const { type, location } = this.store.get(id);
+    if (!typeOf(type).drawers || location.place !== 'world') return false;
+    // Lying on its back or its side, its drawers can't be opened.
+    return new Vector3(0, 1, 0).applyQuaternion(new Quaternion(...location.turn)).y > 0.97;
   }
 
   // Moving ------------------------------------------------------------------------------
@@ -176,8 +494,11 @@ export class Game {
     this.#yaw -= turn.x * TOUCH.lookRadiansPerPixel;
     this.#pitch = MathUtils.clamp(this.#pitch - turn.y * TOUCH.lookRadiansPerPixel, -1.35, 1.2);
 
-    const { stick, running } = this.#thumbs;
-    const pace = running ? BODY.runSpeed : BODY.walkSpeed;
+    const { stick } = this.#thumbs;
+    const { item } = this.hands;
+    const laden = !!item && !packable(item.type);
+    const running = this.#thumbs.running && !laden;
+    const pace = laden ? BODY.carrySpeed : running ? BODY.runSpeed : BODY.walkSpeed;
     const sin = Math.sin(this.#yaw);
     const cos = Math.cos(this.#yaw);
     const wantX = (stick.x * cos - stick.y * sin) * pace;
@@ -186,158 +507,287 @@ export class Game {
     this.#speed.x += (wantX - this.#speed.x) * share;
     this.#speed.z += (wantZ - this.#speed.z) * share;
 
-    const from = { ...this.#at };
-    Object.assign(
-      this.#at,
-      walkTo(this.#ground, from.x + this.#speed.x * dt, from.z + this.#speed.z * dt, BODY.radius),
-    );
-    const gone = Math.hypot(this.#at.x - from.x, this.#at.z - from.z);
+    const { ground } = this.world;
+    const { x, z } = this.#at;
+    Object.assign(this.#at, walkTo(ground, x, z, x + this.#speed.x * dt, z + this.#speed.z * dt, BODY.radius));
+    const gone = Math.hypot(this.#at.x - x, this.#at.z - z);
+    if (gone > 0.0005 || turn.x || turn.y) this.saving.changed();
     const speed = dt > 0 ? gone / dt : 0;
     this.#stride += gone * (running ? 3.6 : 4.4);
     const bounce = Math.min(speed / BODY.walkSpeed, 1.7) * BODY.bobHeight;
     this.#bob += (bounce - this.#bob) * (1 - Math.exp(-8 * dt));
-    const floor = floorAt(this.#ground, this.#at.x, this.#at.z);
+    const floor = floorAt(ground, this.#at.x, this.#at.z);
     this.#height += (floor - this.#height) * (1 - Math.exp(-9 * dt));
+    this.world.solids.stand(this.#at.x, this.#height, this.#at.z);
   }
 
-  #withinReach(): boolean {
-    const { x, z } = this.#at;
-    const front = CHEST_AT.x + CHEST.depth;
-    const aside = Math.max(Math.abs(z - CHEST_AT.z) - CHEST.width / 2, 0);
-    return x > front && Math.hypot(x - front, aside) < BODY.reach;
+  #aim(): Aim {
+    return {
+      eye: this.camera.position.clone(),
+      way: this.camera.getWorldDirection(new Vector3()),
+      yaw: this.#yaw,
+      reach: BODY.placeReach,
+    };
   }
 
-  /** Works out which drawer you're looking at, and eases it out a finger's width. */
-  #offer(dt: number): void {
-    let offered: number | null = null;
-    if (!this.#searching && this.#lean === 0 && this.#withinReach()) {
-      const looking = this.camera.getWorldDirection(new Vector3());
-      let nearest = 0.78;
-      this.#chest.drawers.forEach(({ front }, i) => {
-        const away = front.getWorldPosition(new Vector3()).sub(this.camera.position).angleTo(looking);
-        if (away < nearest) {
-          nearest = away;
-          offered = i;
-        }
+  /** Works out what you're looking at, for the buttons. */
+  #look(dt: number): void {
+    if (this.hands.item) {
+      this.#target = null;
+      this.view.light(null);
+      return;
+    }
+    if (this.#chosen) {
+      this.#chosen.left -= dt;
+      const { id, left } = this.#chosen;
+      if (left < 0 || !this.world.store.has(id) || this.#tooFar(id)) this.#chosen = null;
+      else {
+        this.#aimAt(id);
+        return;
+      }
+    }
+    this.#sinceLook += dt;
+    if (this.#sinceLook < 0.07) return;
+    this.#sinceLook = 0;
+    const { clientWidth, clientHeight } = this.canvas;
+    const hit = pick(this.world, this.camera, clientWidth / 2, clientHeight / 2, clientWidth, clientHeight);
+    this.#aimAt(hit && !this.world.isMoving(hit.id) ? hit.id : null);
+  }
+
+  #tooFar(id: string): boolean {
+    const { low, high } = this.world.boxOf(id);
+    return this.camera.position.clone().clamp(low, high).distanceTo(this.camera.position) > BODY.reach + 0.3;
+  }
+
+  #aimAt(id: string | null): void {
+    this.#target = id;
+    this.view.light(id);
+  }
+
+  // Words and buttons -------------------------------------------------------------------
+
+  #say(): void {
+    const { hands } = this;
+    const zone = this.#overOut === null ? null : this.#mode === 'drawer' ? 'Floor' : null;
+    this.#buttons.zone(zone, this.#overOut === true);
+    if (this.#searching) {
+      const words = this.#touched && this.store.has(this.#touched) ? wordsFor(this.store.get(this.#touched)) : null;
+      this.#buttons.show({ close: zone ? null : 'Close', words });
+      return;
+    }
+    if (this.#mode === 'front') {
+      this.#buttons.show({ close: 'Step back', words: 'Tap a drawer' });
+      return;
+    }
+    if (hands.item) {
+      const small = packable(hands.item.type);
+      this.#buttons.show({
+        label: wordsFor(hands.item),
+        main: hands.action,
+        big: true,
+        turn: true,
+        tip: hands.tipLabel,
+        bag: small ? 'Pack' : null,
       });
+      return;
     }
-    if (offered !== this.#offered) {
-      this.#offered = offered;
-      this.#action.hidden = offered === null;
-      this.#action.textContent = 'Open';
-    }
-    if (this.#lean > 0) return;
-    this.#chest.drawers.forEach(({ group }, i) => {
-      const was = this.#ajar[i]!;
-      const now = was + ((offered === i ? 1 : 0) - was) * (1 - Math.exp(-14 * dt));
-      this.#ajar[i] = now;
-      group.position.z = SHUT_Z + now * 0.014;
+    const target = this.#target && this.store.has(this.#target) ? this.store.get(this.#target) : null;
+    const furniture = !!target && !packable(target.type);
+    const opens = !!target && this.#searchable(target.id);
+    this.#buttons.show({
+      label: target && wordsFor(target),
+      main: target && (opens ? 'Open' : furniture ? 'Carry' : 'Take'),
+      other: opens ? 'Carry' : null,
+      bag: 'Backpack',
     });
   }
 
   // Looking -----------------------------------------------------------------------------
-
-  #leanTowards(goal: 0 | 1, dt: number): void {
-    if (this.#lean === goal) return;
-    const step = dt / (goal ? DRAWER.openSeconds : DRAWER.closeSeconds);
-    this.#lean = goal ? Math.min(1, this.#lean + step) : Math.max(0, this.#lean - step);
-    this.rummage.slide(
-      Math.max(ease(Math.min(1, this.#lean * 1.2)), goal ? 0.03 : 0),
-      ease(MathUtils.clamp((this.#lean - 0.3) / 0.7, 0, 1)),
-    );
-    if (this.#lean === 0) {
-      this.rummage.shut();
-      this.#redrawShadows();
-    }
-  }
 
   #measure(): Frame {
     const { clientWidth: width, clientHeight: height } = this.canvas;
     const safe = getComputedStyle(find('#safe'));
     const side = (name: 'Top' | 'Right' | 'Bottom' | 'Left') => parseFloat(safe[`padding${name}`]) || 0;
     const wide = width > height;
-    return frameFor(width, height, {
+    const kind = this.#mode === 'bag' ? 'bag' : 'drawer';
+    return frameFor(kind, width, height, {
       top: side('Top') + (wide ? 52 : 58),
-      bottom: side('Bottom') + (wide ? 8 : 72),
-      left: side('Left') + 6,
+      bottom: side('Bottom') + (wide ? 8 : 76),
+      left: side('Left') + (wide && kind === 'drawer' ? 78 : 6),
       right: side('Right') + 6,
     });
+  }
+
+  /** Where the camera should be for what you're doing. */
+  #goal(): Pose {
+    const { camera } = this;
+    if (this.#searching) {
+      const { stage } = this.rummage;
+      const { x, z, distance } = this.#frame;
+      stage.updateWorldMatrix(true, false);
+      return {
+        at: stage.localToWorld(new Vector3(x, DRAWER.height + distance, z)),
+        turn: stage.getWorldQuaternion(new Quaternion()).multiply(DOWN),
+        fov: RUMMAGE_FOV,
+      };
+    }
+    if (this.#mode === 'front') return this.#frontPose(this.#live!.chest);
+    // Tall screens need a taller view, or the room turns into a slot.
+    const tall = 1 - MathUtils.smoothstep(camera.aspect, 0.5, 1.5);
+    return {
+      at: new Vector3(this.#at.x, this.#height + BODY.eyeHeight + Math.sin(this.#stride * 2) * this.#bob, this.#at.z),
+      turn: new Quaternion().setFromEuler(camera.rotation.clone().set(this.#pitch, this.#yaw, Math.sin(this.#stride) * this.#bob * 0.12, 'YXZ')),
+      fov: MathUtils.lerp(RENDER.fovLandscape, RENDER.fovPortrait, tall),
+    };
+  }
+
+  /** Low down in front of a chest, close enough that each drawer is an easy thing to hit. */
+  #frontPose({ group, drawers }: Chest): Pose {
+    const tall = chestHeight(drawers.length);
+    const face = group.localToWorld(new Vector3(0, tall * 0.5, CHEST.depth));
+    const out = new Vector3(0, 0, 1).applyQuaternion(group.quaternion);
+    const hit = this.world.solids.ray(
+      face.clone().addScaledVector(out, 0.03).setY(Math.max(tall * 0.5, 0.5)),
+      out,
+      DRAWER.crouchBack + 0.2,
+      ({ id }) => id === this.#live?.id,
+    );
+    const back = MathUtils.clamp((hit?.away ?? Infinity) - 0.15, 0.55, DRAWER.crouchBack);
+    const at = face.clone().addScaledVector(out, back);
+    at.y += 0.2 + 0.1 * back;
+    const { aspect } = this.camera;
+    const wide = aspect > 1;
+    // Leaves room for the words above and the buttons below.
+    const half = Math.max(tall * (wide ? 0.66 : 0.95), (CHEST.width * 0.56) / aspect);
+    const turn = new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(at, face, new Vector3(0, 1, 0)));
+    return { at, turn, fov: MathUtils.clamp(MathUtils.radToDeg(Math.atan(half / at.distanceTo(face))) * 2, 30, 100) };
   }
 
   #aimCamera(): void {
     const { camera } = this;
     const { clientWidth: width, clientHeight: height } = this.canvas;
     camera.aspect = width / Math.max(height, 1);
-    // Tall screens need a taller view, or the room turns into a slot.
-    const tall = 1 - MathUtils.smoothstep(camera.aspect, 0.5, 1.5);
-    let fov: number = MathUtils.lerp(RENDER.fovLandscape, RENDER.fovPortrait, tall);
-    camera.position.set(
-      this.#at.x,
-      this.#height + BODY.eyeHeight + Math.sin(this.#stride * 2) * this.#bob,
-      this.#at.z,
-    );
-    camera.rotation.set(this.#pitch, this.#yaw, Math.sin(this.#stride) * this.#bob * 0.12, 'YXZ');
-
-    if (this.#lean > 0) {
-      const t = ease(this.#lean);
-      const frame = this.#frame;
-      const { stage } = this.rummage;
-      const over = stage.localToWorld(new Vector3(frame.x, DRAWER.height + frame.distance, frame.z));
-      const down = stage
-        .getWorldQuaternion(new Quaternion())
-        .multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2));
-      camera.position.lerp(over, t);
-      camera.quaternion.slerp(down, t);
-      fov = MathUtils.lerp(fov, RUMMAGE_FOV, t);
-      this.#aimSky(t);
-    }
-    camera.fov = fov;
+    const goal = this.#goal();
+    const t = ease(this.#blend);
+    camera.position.lerpVectors(this.#from.at, goal.at, t);
+    camera.quaternion.slerpQuaternions(this.#from.turn, goal.turn, t);
+    camera.fov = MathUtils.lerp(this.#from.fov, goal.fov, t);
+    // Looking down into something, whatever is higher up in the room is cut away.
+    camera.near = this.#searching ? MathUtils.lerp(0.05, Math.max(this.#frame.distance - 0.3, 0.05), Math.max(t * 2 - 1, 0)) : 0.05;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    // In portrait the view of a drawer is from higher than the ceiling.
-    this.room.ceiling.visible = camera.position.y < ROOM.height - 0.06;
+    for (const ceiling of this.house.ceilings) ceiling.visible = camera.position.y < HEIGHT - 0.06;
+    this.#sky(this.rummage.stage.visible ? Math.max(ease(this.#pull), this.#open ? 0 : ease(this.#bagIn)) : 0);
   }
 
-  #aimSky(t: number): void {
-    const { sky } = this.room;
-    const { stage } = this.rummage;
-    const { bagX, bagZ } = this.#frame;
-    const middle = stage.localToWorld(new Vector3(bagX / 2, 0.05, bagZ / 2));
-    const from = stage.localToWorld(DRAWER_LIGHT.from.clone().add(new Vector3(bagX / 2, 0, bagZ / 2)));
-    sky.position.lerpVectors(SKY.from, from, t);
-    sky.target.position.lerpVectors(SKY.to, middle, t);
+  get #open(): boolean {
+    return this.rummage.opened !== null;
+  }
+
+  /**
+   * Whether to draw the drawer and backpack again on top of the room, so that nothing
+   * standing nearby can cover them. The camera is left ready for it.
+   */
+  drawOnTop(): boolean {
+    if (!this.#searching || this.#blend < 0.6) return false;
+    this.camera.near = 0.05;
+    this.camera.updateProjectionMatrix();
+    return true;
+  }
+
+  // Light -------------------------------------------------------------------------------
+
+  #roomNow(): number {
+    return roomAt(this.#at.x, this.#at.z);
+  }
+
+  #skyNow() {
+    return this.house.skies[this.#room]!;
+  }
+
+  /** Borrows the room's daylight to light a drawer: 0 leaves it at the window, 1 is over the drawer. */
+  #sky(t: number): void {
+    const sky = this.#skyNow();
+    const [home, below] = [skyFrom(this.#room), skyTo(this.#room)];
+    if (t === 0) {
+      if (sky.position.equals(home)) return;
+      sky.position.copy(home);
+      sky.target.position.copy(below);
+    } else {
+      const { stage } = this.rummage;
+      const { bagX, bagZ } = this.#frame;
+      const middle = stage.localToWorld(new Vector3(bagX / 2, 0.05, bagZ / 2));
+      if (this.#lightFrom === null) this.#lightFrom = this.#clearLight(stage, middle);
+      const from = stage.localToWorld(DRAWER_LIGHT.from[this.#lightFrom]!.clone().add(new Vector3(bagX / 2, 0, bagZ / 2)));
+      from.y = Math.min(from.y, HEIGHT - 0.1);
+      sky.position.lerpVectors(home, from, t);
+      sky.target.position.lerpVectors(below, middle, t);
+    }
+    if (t === 0) this.#lightFrom = null;
     sky.target.updateMatrixWorld();
     sky.intensity = MathUtils.lerp(SKY.strength, DRAWER_LIGHT.strength, t);
     sky.angle = MathUtils.lerp(SKY.spread, DRAWER_LIGHT.spread, t);
     sky.shadow.camera.near = MathUtils.lerp(SKY.near, DRAWER_LIGHT.near, t);
     sky.shadow.camera.updateProjectionMatrix();
+    sky.shadow.needsUpdate = true;
+  }
+  #lightFrom: number | null = null;
+
+  #clearLight(stage: Object3D, middle: Vector3): number {
+    const clear = DRAWER_LIGHT.from.findIndex((offset) => {
+      const from = stage.localToWorld(offset.clone().add(new Vector3(this.#frame.bagX / 2, 0, this.#frame.bagZ / 2)));
+      const way = middle.clone().sub(from);
+      const far = way.length();
+      return !this.world.solids.ray(from, way.divideScalar(far), far - 0.35);
+    });
+    return clear < 0 ? DRAWER_LIGHT.from.length - 1 : clear;
   }
 
-  #redrawShadows(): void {
-    if (this.#lean === 0) this.#aimSkyHome();
-    this.room.sky.shadow.needsUpdate = true;
-  }
+  #lightRoom(dt: number): void {
+    if (this.#mode === 'walk' && !this.rummage.stage.visible) this.#room = this.#roomNow();
+    const { bounce } = this.house;
+    const home = bounceAt(this.#room);
+    const away = bounce.position.distanceTo(home) > 0.01;
+    // It fades out in one room and up in the next, rather than sliding through the wall.
+    bounce.intensity = MathUtils.damp(bounce.intensity, away ? 0 : BOUNCE, 7, dt);
+    if (away && bounce.intensity < 0.04) bounce.position.copy(home);
 
-  #aimSkyHome(): void {
-    const { sky } = this.room;
-    sky.position.copy(SKY.from);
-    sky.target.position.copy(SKY.to);
-    sky.target.updateMatrixWorld();
-    sky.intensity = SKY.strength;
-    sky.angle = SKY.spread;
-    sky.shadow.camera.near = SKY.near;
-    sky.shadow.camera.updateProjectionMatrix();
-  }
-
-  #say(words: { name: string; description: string } | null): void {
-    this.#words.hidden = !words;
-    if (!words) return;
-    this.#words.querySelector('b')!.textContent = words.name;
-    this.#words.querySelector('span')!.textContent = words.description;
+    // Each light's shadows mean drawing the whole house again, so do one light a frame, in turn.
+    const lights = [this.house.beam, ...this.house.skies];
+    if (this.view.shadowsStale) this.#shadowsDue = lights.length;
+    this.view.shadowsStale = false;
+    if (!this.#shadowsDue) return;
+    this.#shadowsDue--;
+    this.#nextShadow = (this.#nextShadow + 1) % lights.length;
+    lights[this.#nextShadow]!.shadow.needsUpdate = true;
   }
 
   /** For automated play. */
   get debug() {
-    return { lean: this.#lean, offered: this.#offered, at: this.#at };
+    return {
+      mode: this.#mode,
+      ready: this.ready,
+      target: this.#target,
+      at: this.#at,
+      opened: this.#opened,
+      yaw: this.#yaw,
+      pitch: this.#pitch,
+      frame: this.#frame,
+      stand: (x: number, z: number, yaw: number, pitch: number) => {
+        Object.assign(this.#at, { x, z });
+        this.#yaw = yaw;
+        this.#pitch = pitch;
+      },
+      /** Where a point in the room is on screen, in pixels. */
+      see: (x: number, y: number, z: number) => {
+        const p = new Vector3(x, y, z).project(this.camera);
+        return { x: ((p.x + 1) / 2) * this.canvas.clientWidth, y: ((1 - p.y) / 2) * this.canvas.clientHeight, behind: p.z > 1 };
+      },
+      drawer: (i: number) => {
+        const { chest } = this.#live!;
+        const at = chest.group.localToWorld(new Vector3(0, chest.drawers[i]!.floor + 0.08, CHEST.depth));
+        return this.debug.see(at.x, at.y, at.z);
+      },
+    };
   }
 }

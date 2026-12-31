@@ -1,10 +1,10 @@
 import { beforeAll, describe as group, expect, it } from 'vitest';
-import { CATALOGUE, TYPE_KEYS, typeOf, type TypeKey } from '../src/items/catalogue';
+import { CATALOGUE, DRAWER_KEYS, TYPE_KEYS, typeOf, type TypeKey } from '../src/items/catalogue';
 import { makeRng } from '../src/rng';
 import { Body } from '../src/rummage/body';
 import { makeCloth } from '../src/rummage/cloth';
 import { fillChest } from '../src/rummage/fill';
-import { frameFor } from '../src/rummage/frame';
+import { frameFor, TRAY } from '../src/rummage/frame';
 import { Pile, scatter } from '../src/rummage/pile';
 import { profileOf } from '../src/rummage/profile';
 import { DRAWER } from '../src/tuning';
@@ -43,7 +43,7 @@ group('a drawer', () => {
     for (let seed = 1; seed <= 200; seed++) {
       const chest = fillChest(makeRng(seed));
       expect(fillChest(makeRng(seed))).toEqual(chest);
-      expect(new Set(chest.flat().map(({ type }) => type)).size).toBe(TYPE_KEYS.length);
+      expect(new Set(chest.flat().map(({ type }) => type)).size).toBe(DRAWER_KEYS.length);
       for (const { type, variation } of chest.flat()) expect(CATALOGUE[type].variations[variation]).toBeDefined();
     }
   });
@@ -198,18 +198,18 @@ group('cloth', () => {
 });
 
 group('the view of a drawer', () => {
-  it('fits both the drawer and the backpack on any phone, either way up', () => {
+  it.each(['drawer', 'bag'] as const)('fits everything on any phone, either way up (%s)', (kind) => {
     const none = { left: 0, right: 0 };
     for (const [w, h] of [[375, 553], [390, 700], [430, 932], [667, 330], [844, 340], [932, 430]] as const) {
       const wide = w > h;
       const insets = { ...none, top: wide ? 52 : 58, bottom: wide ? 8 : 72 };
-      const frame = frameFor(w, h, insets);
+      const frame = frameFor(kind, w, h, insets);
       const toScreen = (x: number, z: number) => [
         (x - frame.x) * frame.pixelsPerMetre + w / 2,
         (z - frame.z) * frame.pixelsPerMetre + h / 2,
       ];
       for (const [cx, cz, hw, hl] of [
-        [0, 0, DRAWER.width / 2, DRAWER.depth / 2],
+        kind === 'drawer' ? [0, 0, DRAWER.width / 2, DRAWER.depth / 2] : [0, 0, TRAY.width / 2, TRAY.depth / 2],
         [frame.bagX, frame.bagZ, 0.27, 0.225],
       ] as const) {
         const [x0, y0] = toScreen(cx - hw, cz - hl) as [number, number];

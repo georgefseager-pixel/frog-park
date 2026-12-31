@@ -1,7 +1,7 @@
 /** The chest of drawers. Its own z runs out of the front, towards whoever is searching it. */
 import { BoxGeometry, BufferAttribute, Group, Mesh, MeshStandardMaterial, PlaneGeometry } from 'three';
 import { Parts } from '../art/build';
-import { paint, single, speckle } from '../art/paint';
+import { once, paint, single, speckle } from '../art/paint';
 import type { Pile } from '../rummage/pile';
 import { between, makeRng } from '../rng';
 import { DRAWER } from '../tuning';
@@ -20,26 +20,31 @@ export const CHEST = {
 };
 export const chestHeight = (drawers: number) => LEGS + CHEST.pitch * drawers + GAP + 0.03;
 
-function grain(seed: number, base: string, dark: string) {
-  const rng = makeRng(seed);
-  return single(
-    paint(1024, 512, (ctx) => {
-      ctx.fillStyle = base;
-      ctx.fillRect(0, 0, 1024, 512);
-      for (let i = 0; i < 210; i++) {
-        const y = rng() * 512;
-        const swing = between(rng, 2, 16);
-        const phase = rng() * 6.3;
-        const pace = between(rng, 0.002, 0.006);
-        ctx.strokeStyle = rng() < 0.78 ? `rgba(${dark},${between(rng, 0.05, 0.22)})` : 'rgba(255,214,160,0.07)';
-        ctx.lineWidth = between(rng, 0.6, 3.4);
-        ctx.beginPath();
-        for (let x = 0; x <= 1024; x += 24) ctx.lineTo(x, y + Math.sin(x * pace + phase) * swing);
-        ctx.stroke();
-      }
-      speckle(ctx, rng, 7000, 0.09);
-    }),
-  );
+/** One board per face, for pieces whose UVs run from 0 to 1. */
+function grain(kind: string, seed: number, base: string, dark: string) {
+  return once(`grain-${kind}`, () => {
+    const rng = makeRng(seed);
+    const coated = kind === 'painted';
+    return single(
+      paint(1024, 512, (ctx) => {
+        ctx.fillStyle = base;
+        ctx.fillRect(0, 0, 1024, 512);
+        for (let i = 0; i < 210; i++) {
+          const y = rng() * 512;
+          const swing = between(rng, 2, 16);
+          const phase = rng() * 6.3;
+          const pace = between(rng, 0.002, 0.006);
+          const strength = between(rng, 0.05, 0.22) * (coated ? 0.35 : 1);
+          ctx.strokeStyle = rng() < 0.78 ? `rgba(${dark},${strength})` : 'rgba(255,214,160,0.07)';
+          ctx.lineWidth = between(rng, 0.6, 3.4);
+          ctx.beginPath();
+          for (let x = 0; x <= 1024; x += 24) ctx.lineTo(x, y + Math.sin(x * pace + phase) * swing);
+          ctx.stroke();
+        }
+        speckle(ctx, rng, 7000, 0.09);
+      }),
+    );
+  });
 }
 
 export type Drawer = {
@@ -53,9 +58,10 @@ export type Drawer = {
 
 export type Chest = { readonly group: Group; readonly drawers: readonly Drawer[] };
 
-export function buildChest(count: number): Chest {
-  const oak = new MeshStandardMaterial({ map: grain(163, '#7a573d', '44,25,13'), roughness: 0.5 });
-  const pale = new MeshStandardMaterial({ map: grain(167, '#b39468', '92,62,34'), roughness: 0.85 });
+export function buildChest(count: number, look = 'oak'): Chest {
+  const outer = look === 'painted' ? grain('painted', 171, '#7f8f86', '58,70,62') : grain('oak', 163, '#7a573d', '44,25,13');
+  const oak = new MeshStandardMaterial({ map: outer, roughness: 0.5 });
+  const pale = new MeshStandardMaterial({ map: grain('pale', 167, '#b39468', '92,62,34'), roughness: 0.85 });
   const dark = new MeshStandardMaterial({ color: '#1d130c', roughness: 1 });
   const { width, depth, pitch } = CHEST;
   const height = chestHeight(count);
@@ -98,6 +104,8 @@ export function buildChest(count: number): Chest {
     const bottom = new Mesh(bottomGeometry, lining);
     bottom.position.y = floor;
     bottom.receiveShadow = true;
+    // Nobody sees in while it's shut, so the one-piece version leaves it out.
+    bottom.userData.inside = true;
 
     const faceHeight = pitch - GAP - 0.006;
     const front = new Mesh(new BoxGeometry(width - SIDE * 2 - 0.006, faceHeight, FRONT), oak);

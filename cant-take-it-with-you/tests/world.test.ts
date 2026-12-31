@@ -1,0 +1,334 @@
+import './canvas';
+import RAPIER from '@dimforge/rapier3d-compat';
+import { Quaternion, Vector3 } from 'three';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { TYPE_KEYS, typeOf, type TypeKey } from '../src/items/catalogue';
+import { ItemStore } from '../src/items/store';
+import { CHIMNEY, COUNTER, HEIGHT, ROOMS } from '../src/house/plan';
+import { outOf, walkTo } from '../src/player/walk';
+import { makeRng } from '../src/rng';
+import type { Aim, Spot } from '../src/world/spot';
+import { FOLDED, restCount, SPREAD, World } from '../src/world/world';
+
+beforeAll(async () => {
+  await RAPIER.init();
+});
+
+const empty = () => new World(RAPIER, new ItemStore());
+
+/** Standing at x, z and looking at a point. */
+function lookAt(x: number, z: number, at: [number, number, number]): Aim {
+  const eye = new Vector3(x, 1.6, z);
+  const way = new Vector3(...at).sub(eye).normalize();
+  return { eye, way, yaw: Math.atan2(-way.x, -way.z), reach: 2.7 };
+}
+
+function hold(world: World, type: TypeKey, rest = 0) {
+  return world.store.add(type, 0, { place: 'hands', rest });
+}
+
+/** Puts something down where you're looking, and lets it settle. */
+function put(world: World, type: TypeKey, aim: Aim, rest = 0, spin = 0): { id: string; spot: Spot } {
+  const item = hold(world, type, rest);
+  const spot = world.spotFor(item, rest, spin, aim);
+  if (!spot) throw new Error(`Nowhere to put ${type}`);
+  world.place(item.id, spot, rest);
+  world.settleNow();
+  return { id: item.id, spot };
+}
+
+const placed = (world: World, id: string) => {
+  const { location } = world.store.get(id);
+  if (location.place !== 'world') throw new Error(`${id} isn't out`);
+  return location;
+};
+
+describe('putting things down', () => {
+  it('leaves each thing exactly where it was shown', () => {
+    for (const type of TYPE_KEYS) {
+      const world = empty();
+      for (let rest = typeOf(type).cloth ? FOLDED : 0; rest < restCount(type); rest++) {
+        const { id, spot } = put(world, type, lookAt(4.6, 2.2, [4.6, 0, 0.6]), rest, 0.4);
+        const now = placed(world, id);
+        if (spot.stable) expect(now.at, `${type} ${rest}`).toEqual(spot.at.toArray());
+        expect(Math.abs(world.boxOf(id).low.y), `${type} ${rest} on the floor`).toBeLessThan(0.004);
+        world.remove(id, { place: 'hands', rest });
+        world.store.move({ [id]: { place: 'world', at: [0, -9, 0], turn: [0, 0, 0, 1], rest, wall: false } });
+      }
+    }
+  });
+
+  it('stands everything up safely on the floor in its usual way', () => {
+    const wobbly: string[] = [];
+    for (const type of TYPE_KEYS) {
+      if (typeOf(type).cloth) continue;
+      const { spot } = put(empty(), type, lookAt(4.6, 2.2, [4.6, 0, 0.6]));
+      if (!spot.stable) wobbly.push(type);
+    }
+    // These lean back, so they only stand up against something.
+    expect(wobbly).toEqual(['cushion', 'picture', 'mirror', 'roadSign']);
+    for (const type of wobbly as TypeKey[]) {
+      const { spot } = put(empty(), type, lookAt(0, 1, [0, 0, 2.3]));
+      expect(spot.stable, `${type} against a wall`).toBe(true);
+    }
+  });
+
+  it('puts small things on a table, and on top of each other', () => {
+    const world = empty();
+    const table = put(world, 'diningTable', lookAt(4.6, 2.4, [4.6, 0, 0.8]));
+    const top = world.boxOf(table.id).high.y;
+    const book = put(world, 'book', lookAt(4.6, 2, [4.6, top, 0.9]));
+    expect(world.boxOf(book.id).low.y).toBeCloseTo(top, 2);
+    const mug = put(world, 'mug', lookAt(4.6, 2, [4.6, world.boxOf(book.id).high.y, 0.9]));
+    expect(world.boxOf(mug.id).low.y).toBeCloseTo(world.boxOf(book.id).high.y, 2);
+    expect(mug.spot.stable).toBe(true);
+  });
+
+  it('uses shelves, the mantelpiece, the worktop and the window board', () => {
+    const world = empty();
+    const shelves = put(world, 'bookcase', lookAt(0, 0.6, [0, 0, 2.3]));
+    const box = world.boxOf(shelves.id);
+    // It backs onto the wall by itself.
+    expect(box.high.z).toBeGreaterThan(2.44);
+    const middle = (box.low.x + box.high.x) / 2;
+    for (const height of [0.45, 0.78, 1.1, 1.41]) {
+      const { id, spot } = put(world, 'mug', lookAt(middle, 1, [middle, height, 2.32]));
+      expect(world.boxOf(id).low.y, `shelf at ${height}`).toBeCloseTo(height, 2);
+      expect(spot.stable).toBe(true);
+    }
+    const living = ROOMS[1]!;
+    const mantel = put(world, 'gnome', lookAt(living.x0 + 1.4, CHIMNEY.z, [living.x0 + CHIMNEY.depth + 0.08, CHIMNEY.mantel, CHIMNEY.z]));
+    expect(world.boxOf(mantel.id).low.y).toBeCloseTo(CHIMNEY.mantel, 2);
+    const kettle = put(world, 'kettle', lookAt(COUNTER.x0 - 0.6, 3.6, [COUNTER.x0 + 0.25, COUNTER.height, 3.6]));
+    expect(world.boxOf(kettle.id).low.y).toBeCloseTo(COUNTER.height, 2);
+    const sill = put(world, 'mug', lookAt(0.6, -1.6, [0.6, 0.8255, -2.52]));
+    expect(world.boxOf(sill.id).low.y).toBeCloseTo(0.8255, 2);
+  });
+
+  it('lets a shelf be crammed', () => {
+    const world = empty();
+    const shelves = put(world, 'bookcase', lookAt(0, 0.6, [0, 0, 2.3]));
+    const box = world.boxOf(shelves.id);
+    const rng = makeRng(5);
+    let onShelf = 0;
+    for (let i = 0; i < 30; i++) {
+      const x = box.low.x + 0.06 + rng() * (box.high.x - box.low.x - 0.12);
+      const item = hold(world, 'book', 2);
+      const spot = world.spotFor(item, 2, 0, lookAt(0, 1, [x, 0.785, 2.32]));
+      if (spot?.stable && Math.abs(spot.at.y - 0.78) < 0.01) {
+        world.place(item.id, spot, 2);
+        onShelf++;
+      } else world.store.move({ [item.id]: { place: 'world', at: [0, -9, 0], turn: [0, 0, 0, 1], rest: 2, wall: false } });
+    }
+    expect(world.anyMoving).toBe(false);
+    // Twenty-two and a half books' width. Pushed in anyhow, most of it should get used.
+    expect(onShelf).toBeGreaterThan(15);
+  });
+
+  it('never puts anything through a wall, the ceiling or another thing', () => {
+    const rng = makeRng(17);
+    const world = empty();
+    const kinds = TYPE_KEYS.filter((type) => !typeOf(type).cloth && !typeOf(type).under);
+    for (let i = 0; i < 130; i++) {
+      const type = kinds[Math.floor(rng() * kinds.length)]!;
+      const room = ROOMS[i % 2]!;
+      const [x, z] = [room.x0 + 0.5 + rng() * (room.x1 - room.x0 - 1), room.z0 + 0.5 + rng() * (room.z1 - room.z0 - 1)];
+      const aim = lookAt(x, z, [x + rng() * 4 - 2, rng() * 2.2, z + rng() * 4 - 2]);
+      const item = hold(world, type);
+      const spot = world.spotFor(item, 0, rng() * 6, aim);
+      if (!spot) {
+        world.store.move({ [item.id]: { place: 'world', at: [0, -9, 0], turn: [0, 0, 0, 1], rest: 0, wall: false } });
+        continue;
+      }
+      const sunk = world.solids.overlap(spot.posed, spot.at, spot.turn, false, (tag) => (spot.wall && tag.kind === 'wall') || false);
+      expect(sunk?.deep ?? 0, `${type} sinks in`).toBeLessThan(0.0125);
+      world.place(item.id, spot, 0);
+      world.settleNow();
+      const { low, high } = world.boxOf(item.id);
+      expect(low.x, type).toBeGreaterThan(ROOMS[0]!.x0 - 0.03);
+      expect(high.x, type).toBeLessThan(ROOMS[1]!.x1 + 0.13);
+      expect(low.z, type).toBeGreaterThan(ROOMS[0]!.z0 - 0.13);
+      expect(high.z, type).toBeLessThan(ROOMS[1]!.z1 + 0.03);
+      expect(low.y, type).toBeGreaterThan(-0.02);
+      expect(high.y, type).toBeLessThan(HEIGHT + 0.02);
+    }
+  });
+});
+
+describe('walls', () => {
+  const wallAim = lookAt(-0.8, 1.4, [ROOMS[0]!.x0, 1.55, 1.4]);
+
+  it('hangs pictures, signs and heads flat on the wall, at any angle', () => {
+    for (const type of TYPE_KEYS.filter((key) => typeOf(key).hangs)) {
+      const world = empty();
+      const { id, spot } = put(world, type, wallAim, 0, 0.3);
+      expect(spot.wall, type).toBe(true);
+      expect(world.boxOf(id).low.x, type).toBeCloseTo(ROOMS[0]!.x0, 1);
+      expect(placed(world, id).wall).toBe(true);
+    }
+  });
+
+  it('won’t hang anything across a window', () => {
+    const world = empty();
+    const item = hold(world, 'picture');
+    const spot = world.spotFor(item, 0, 0, lookAt(1.2, -0.8, [1.16, 1.5, -2.5]));
+    expect(spot?.wall ?? false).toBe(false);
+  });
+
+  it('slides one picture beside another instead of through it', () => {
+    const world = empty();
+    put(world, 'picture', wallAim);
+    const aim = lookAt(-0.8, 1.4, [ROOMS[0]!.x0, 1.5, 1.2]);
+    const item = hold(world, 'picture');
+    const spot = world.spotFor(item, 0, 0, aim)!;
+    expect(spot.wall).toBe(true);
+    expect(world.solids.overlap(spot.posed, spot.at, spot.turn, false, (tag) => tag.kind === 'wall')?.deep ?? 0).toBeLessThan(0.009);
+  });
+});
+
+describe('falling', () => {
+  it('drops what was on a table when the table goes, and what was on that', () => {
+    const world = empty();
+    const table = put(world, 'diningTable', lookAt(4.6, 2.4, [4.6, 0, 0.8]));
+    const top = world.boxOf(table.id).high.y;
+    const book = put(world, 'book', lookAt(4.6, 2, [4.6, top, 0.9]));
+    const mug = put(world, 'mug', lookAt(4.6, 2, [4.6, world.boxOf(book.id).high.y, 0.9]));
+    const picture = put(world, 'picture', lookAt(3.6, 3.2, [2.34, 1.5, 3.2]));
+    expect(world.restingOn(table.id).sort()).toEqual([book.id, mug.id].sort());
+    const hung = placed(world, picture.id);
+    world.remove(table.id, { place: 'hands', rest: 0 });
+    expect(world.isMoving(book.id) && world.isMoving(mug.id)).toBe(true);
+    world.settleNow();
+    expect(world.boxOf(book.id).low.y).toBeLessThan(0.02);
+    expect(world.boxOf(mug.id).low.y).toBeLessThan(0.05);
+    expect(placed(world, picture.id)).toEqual(hung);
+  });
+
+  it('leaves alone anything that was only standing beside it', () => {
+    const world = empty();
+    const first = put(world, 'gnome', lookAt(4.6, 2.2, [4.6, 0, 0.8]));
+    const second = put(world, 'gnome', lookAt(4.6, 2.2, [4.72, 0, 0.8]));
+    const before = placed(world, second.id);
+    world.remove(first.id, { place: 'hands', rest: 0 });
+    world.settleNow();
+    expect(placed(world, second.id)).toBe(before);
+  });
+
+  it('tips a thing off the edge of a table', () => {
+    const world = empty();
+    const table = put(world, 'diningTable', lookAt(4.6, 2.4, [4.6, 0, 0.8]));
+    const box = world.boxOf(table.id);
+    const mug = world.store.add('mug', 0, { place: 'hands', rest: 0 });
+    const at = new Vector3(4.6, box.high.y, box.high.z + 0.025);
+    world.place(mug.id, { at, turn: new Quaternion(), posed: world.posedFor(mug, 0), wall: false, stable: false }, 0);
+    world.settleNow();
+    expect(world.boxOf(mug.id).low.y).toBeLessThan(0.05);
+  });
+
+  it('lands thrown things inside the house, whatever they hit', () => {
+    const rng = makeRng(23);
+    const world = empty();
+    const small = TYPE_KEYS.filter((type) => typeOf(type).kind !== 'furniture' && !typeOf(type).cloth);
+    for (let i = 0; i < 60; i++) {
+      const item = hold(world, small[i % small.length]!);
+      const room = ROOMS[i % 2]!;
+      const at = new Vector3(room.x0 + 1 + rng() * 2, 0.7 + rng(), room.z0 + 1 + rng() * 2.5);
+      const velocity = new Vector3(rng() * 10 - 5, rng() * 3, rng() * 10 - 5);
+      world.toss(item.id, at, new Quaternion(), 0, velocity, new Vector3(rng() * 9, rng() * 9, rng() * 9));
+      world.settleNow();
+      const { low, high } = world.boxOf(item.id);
+      expect(low.y, item.id).toBeGreaterThan(-0.03);
+      expect(high.y, item.id).toBeLessThan(HEIGHT);
+      expect(low.x, item.id).toBeGreaterThan(ROOMS[0]!.x0 - 0.05);
+      expect(high.x, item.id).toBeLessThan(ROOMS[1]!.x1 + 0.15);
+    }
+    expect(world.store.inWorld()).toHaveLength(60);
+  });
+});
+
+describe('cloth', () => {
+  it('drapes over the edge of a table without going through it', () => {
+    const world = empty();
+    const table = put(world, 'coffeeTable', lookAt(4.6, 2.2, [4.6, 0, 0.8]));
+    const box = world.boxOf(table.id);
+    const towel = hold(world, 'teaTowel', SPREAD);
+    const at = new Vector3(4.6, box.high.y + 0.05, box.high.z - 0.08);
+    world.toss(towel.id, at, new Quaternion(), SPREAD, new Vector3());
+    world.settleNow();
+    const { points, low, high } = world.loose.get(towel.id)!;
+    expect(high.y).toBeGreaterThan(box.high.y);
+    expect(high.y).toBeLessThan(box.high.y + 0.05);
+    expect(low.y).toBeLessThan(box.high.y - 0.06);
+    let inside = 0;
+    for (let i = 0; i < points.length; i += 3) {
+      const [x, y, z] = [points[i]!, points[i + 1]!, points[i + 2]!];
+      if (y < box.high.y - 0.004 && y > box.high.y - 0.022 && x > box.low.x && x < box.high.x && z < box.high.z - 0.012 && z > box.low.z) inside++;
+    }
+    expect(inside).toBe(0);
+  });
+
+  it('lands on other cloth, not in it', () => {
+    const world = empty();
+    const [first, second] = [0, 1].map(() => {
+      const towel = hold(world, 'teaTowel', SPREAD);
+      world.toss(towel.id, new Vector3(4.6, 0.3, 0.8), new Quaternion(), SPREAD, new Vector3());
+      world.settleNow();
+      return world.loose.get(towel.id)!;
+    });
+    let under = 0;
+    let checked = 0;
+    for (let i = 0; i < second!.points.length; i += 3) {
+      for (let j = 0; j < first!.points.length; j += 3) {
+        if (Math.hypot(second!.points[i]! - first!.points[j]!, second!.points[i + 2]! - first!.points[j + 2]!) > 0.006) continue;
+        checked++;
+        if (second!.points[i + 1]! < first!.points[j + 1]!) under++;
+      }
+    }
+    expect(checked).toBeGreaterThan(20);
+    expect(under / checked).toBeLessThan(0.02);
+  });
+
+  it('falls when what it was lying on is taken away', () => {
+    const world = empty();
+    const table = put(world, 'coffeeTable', lookAt(4.6, 2.2, [4.6, 0, 0.8]));
+    const jumper = hold(world, 'jumper', SPREAD);
+    const box = world.boxOf(table.id);
+    world.toss(jumper.id, new Vector3(4.6, box.high.y + 0.05, (box.low.z + box.high.z) / 2), new Quaternion(), SPREAD, new Vector3());
+    world.settleNow();
+    expect(world.boxOf(jumper.id).high.y).toBeGreaterThan(0.38);
+    world.remove(table.id, { place: 'hands', rest: 0 });
+    world.settleNow();
+    expect(world.boxOf(jumper.id).high.y).toBeLessThan(0.08);
+  });
+
+  it('is pressed flat by whatever is put on it', () => {
+    const world = empty();
+    const towel = hold(world, 'teaTowel', SPREAD);
+    world.toss(towel.id, new Vector3(4.6, 0.05, 0.8), new Quaternion(), SPREAD, new Vector3());
+    world.settleNow();
+    const book = put(world, 'book', lookAt(4.6, 2.2, [4.6, 0, 0.8]));
+    const box = world.boxOf(book.id);
+    const { points } = world.loose.get(towel.id)!;
+    for (let i = 0; i < points.length; i += 3) {
+      const over = points[i]! > box.low.x + 0.03 && points[i]! < box.high.x - 0.03 && points[i + 2]! > box.low.z + 0.03 && points[i + 2]! < box.high.z - 0.03;
+      if (over) expect(points[i + 1]).toBeLessThan(box.low.y + 0.002);
+    }
+  });
+});
+
+describe('walking round furniture', () => {
+  it('stops you walking through it, and lets you walk over rugs and the mattress', () => {
+    const world = empty();
+    const sofa = put(world, 'sofa', lookAt(4.6, 2.4, [4.6, 0, 0.6]), 0, 0.5);
+    put(world, 'rug', lookAt(0, 1.6, [0, 0, 0.4]));
+    const { ground } = world;
+    expect(ground.steps.length).toBe(1);
+    const rng = makeRng(9);
+    let at = { x: 4.6, z: 2.6 };
+    for (let i = 0; i < 3000; i++) {
+      at = walkTo(ground, at.x, at.z, at.x + rng() * 0.5 - 0.25, at.z + rng() * 0.5 - 0.27, 0.27);
+      for (const block of ground.blocks) expect(outOf(block, at.x, at.z).away).toBeGreaterThan(0.1);
+    }
+    expect(world.boxOf(sofa.id).high.y).toBeGreaterThan(0.7);
+  });
+});

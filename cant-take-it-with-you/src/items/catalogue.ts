@@ -3,11 +3,17 @@
  * in src/art; no game code should need to know about it.
  */
 
-export type Kind = 'supply' | 'tool' | 'fun' | 'common';
+export type Kind = 'supply' | 'tool' | 'fun' | 'common' | 'furniture';
 export type Footprint = { readonly cols: number; readonly rows: number };
 
-/** A variation can rename or redescribe the item; otherwise it only changes how it looks. */
-export type Variation = { readonly look: string; readonly name?: string; readonly description?: string };
+/** `detail` goes in brackets after the name, to tell one from another: Jumper (Blue). */
+export type Variation = { readonly look: string; readonly name?: string; readonly detail?: string };
+
+/** Degrees about x, then y, then z, from how the model is made. */
+export type Turn = readonly [x: number, y: number, z: number];
+
+/** One way of putting something down. `model` is for things that change shape, like a bear sitting up. */
+export type Rest = { readonly turn: Turn; readonly model?: string; readonly label?: string };
 
 /**
  * A strip of cloth or paper: a centre line, and half its width at each point.
@@ -36,14 +42,27 @@ export type Cloth = {
 
 export type ItemType = {
   readonly name: string;
-  readonly description: string;
   readonly kind: Kind;
   readonly footprint: Footprint;
-  /** Width, height and length in metres as it lies in a drawer. */
+  /** Too big for the backpack, so it's only ever carried. */
+  readonly byHand?: true;
+  /** Width, height and length in metres: lying in a drawer, or standing for furniture. */
   readonly size: readonly [width: number, height: number, length: number];
   readonly model: string;
   readonly cloth?: Cloth;
   readonly variations: readonly Variation[];
+  /** Ways it can be put down, the usual one first. As it's modelled, unless given. */
+  readonly rests?: readonly Rest[];
+  /** Goes on a wall, turned like this so its back is to the wall and its front faces +z. */
+  readonly hangs?: Turn;
+  /** How many drawers it has, each a container of its own. */
+  readonly drawers?: number;
+  /** Lies flat on the floor under everything else. */
+  readonly under?: boolean;
+  /** Low and firm enough to walk on. */
+  readonly walkOn?: boolean;
+  /** Has a back that belongs against a wall. */
+  readonly backed?: boolean;
 };
 
 const sheet = (width: number, length: number): readonly Strip[] => [
@@ -56,10 +75,10 @@ const sheet = (width: number, length: number): readonly Strip[] => [
   },
 ];
 
-export const CATALOGUE = {
+/** Small things, the kind that end up in drawers. */
+const DRAWER_THINGS = {
   sock: {
     name: 'Sock',
-    description: 'One of a pair. The other may be in here somewhere.',
     kind: 'common',
     footprint: { cols: 1, rows: 1 },
     size: [0.17, 0.006, 0.25],
@@ -84,39 +103,41 @@ export const CATALOGUE = {
       drape: 1.2,
       crumple: 0.009,
     },
-    variations: [{ look: 'grey' }, { look: 'navy' }, { look: 'stripe' }, { look: 'oatmeal' }],
+    variations: [
+      { look: 'grey', detail: 'Grey' },
+      { look: 'navy', detail: 'Navy and red' },
+      { look: 'stripe', detail: 'Green stripes' },
+      { look: 'oatmeal', detail: 'Oatmeal stripes' },
+    ],
   },
   teaTowel: {
     name: 'Tea towel',
-    description: 'Washed thin. It still dries a plate.',
     kind: 'common',
     footprint: { cols: 1, rows: 1 },
     size: [0.27, 0.003, 0.36],
     model: 'teaTowel',
     cloth: { strips: sheet(0.27, 0.36), thickness: 0.003, drape: 1.1, crumple: 0.018 },
     variations: [
-      { look: 'check' },
-      { look: 'stripe' },
-      { look: 'lighthouse', description: 'A present from the coast, never used.' },
+      { look: 'check', detail: 'Red check' },
+      { look: 'stripe', detail: 'Blue stripes' },
+      { look: 'lighthouse', detail: 'Lighthouse' },
     ],
   },
   letter: {
     name: 'Letter',
-    description: 'Addressed by hand. Opened once and put back.',
     kind: 'common',
     footprint: { cols: 1, rows: 1 },
     size: [0.15, 0.002, 0.108],
     model: 'letter',
     cloth: { strips: sheet(0.15, 0.108), thickness: 0.002, drape: 0.35, crumple: 0.0015 },
     variations: [
-      { look: 'letter' },
-      { look: 'bill', name: 'Bill', description: 'Gas and electricity. Due on the first of the month.' },
-      { look: 'postcard', name: 'Postcard', description: 'The weather was good and the food was fine.' },
+      { look: 'letter', detail: 'Handwritten' },
+      { look: 'bill', name: 'Bill', detail: 'Gas and electricity' },
+      { look: 'postcard', name: 'Postcard', detail: 'Seaside' },
     ],
   },
   jumper: {
     name: 'Jumper',
-    description: 'Hand-knitted, and a little long in the arms.',
     kind: 'common',
     footprint: { cols: 2, rows: 2 },
     size: [0.46, 0.009, 0.36],
@@ -165,138 +186,508 @@ export const CATALOGUE = {
       drape: 0.95,
       crumple: 0.017,
     },
-    variations: [{ look: 'fairisle' }, { look: 'navy' }, { look: 'mustard' }],
+    variations: [{ look: 'fairisle', detail: 'Fair Isle' }, { look: 'navy', detail: 'Blue' }, { look: 'mustard', detail: 'Mustard' }],
   },
   newspaper: {
     name: 'Newspaper',
-    description: 'The last one delivered. The crossword is half done.',
     kind: 'common',
     footprint: { cols: 1, rows: 2 },
     size: [0.25, 0.004, 0.33],
     model: 'newspaper',
     cloth: { strips: sheet(0.25, 0.33), thickness: 0.004, drape: 0.45, crumple: 0.004 },
-    variations: [{ look: 'front' }],
+    variations: [{ look: 'front', detail: 'The Morning Ledger' }],
   },
   cutlery: {
     name: 'Fork',
-    description: 'Stainless steel, from a set of six.',
     kind: 'common',
     footprint: { cols: 1, rows: 2 },
     size: [0.024, 0.012, 0.17],
     model: 'cutlery',
     variations: [
       { look: 'fork' },
-      { look: 'spoon', name: 'Spoon', description: 'A dessert spoon, worn smooth on one side.' },
-      { look: 'knife', name: 'Table knife', description: 'Good for butter and not much else.' },
+      { look: 'spoon', name: 'Spoon' },
+      { look: 'knife', name: 'Table knife' },
     ],
   },
   charger: {
     name: 'Phone charger',
-    description: 'Fits most phones. There is nothing to plug it into.',
     kind: 'common',
     footprint: { cols: 1, rows: 1 },
     size: [0.082, 0.03, 0.082],
     model: 'charger',
-    variations: [{ look: 'white' }, { look: 'black' }],
+    variations: [{ look: 'white', detail: 'White' }, { look: 'black', detail: 'Black' }],
   },
   glasses: {
     name: 'Reading glasses',
-    description: 'One arm has been mended with tape.',
     kind: 'common',
     footprint: { cols: 1, rows: 2 },
     size: [0.052, 0.022, 0.135],
     model: 'glasses',
-    variations: [{ look: 'tortoiseshell' }, { look: 'black' }],
+    variations: [{ look: 'tortoiseshell', detail: 'Tortoiseshell' }, { look: 'black', detail: 'Black' }],
   },
   tin: {
-    name: 'Tin of peaches',
-    description: 'Halves in light syrup. Enough for two.',
+    name: 'Tin',
     kind: 'supply',
     footprint: { cols: 1, rows: 1 },
     size: [0.074, 0.074, 0.082],
     model: 'tin',
+    rests: [{ turn: [90, 0, 0] }, { turn: [0, 0, 0] }],
     variations: [
-      { look: 'peaches' },
-      { look: 'tomatoes', name: 'Tin of tomatoes', description: 'Plum tomatoes. Better hot, but fine cold.' },
-      { look: 'rice', name: 'Tin of rice pudding', description: 'A small tin. Someone was saving it.' },
+      { look: 'peaches', detail: 'Peaches' },
+      { look: 'tomatoes', detail: 'Tomatoes' },
+      { look: 'rice', detail: 'Rice pudding' },
     ],
   },
   batteries: {
     name: 'Batteries',
-    description: 'Four AA, still in the wrapper.',
     kind: 'supply',
     footprint: { cols: 1, rows: 1 },
     size: [0.062, 0.017, 0.074],
     model: 'batteries',
-    variations: [{ look: 'aa' }],
+    variations: [{ look: 'aa', detail: 'Four AA' }],
   },
   bandage: {
     name: 'Bandage',
-    description: 'Clean, and long enough for a leg.',
     kind: 'supply',
     footprint: { cols: 1, rows: 1 },
     size: [0.048, 0.048, 0.076],
     model: 'bandage',
+    rests: [{ turn: [90, 0, 0] }, { turn: [0, 0, 0] }],
     variations: [{ look: 'crepe' }],
   },
   tinOpener: {
     name: 'Tin opener',
-    description: 'Stiff, but it turns.',
     kind: 'tool',
     footprint: { cols: 1, rows: 2 },
     size: [0.056, 0.036, 0.168],
     model: 'tinOpener',
-    variations: [{ look: 'green' }, { look: 'red' }],
+    variations: [{ look: 'green', detail: 'Green' }, { look: 'red', detail: 'Red' }],
   },
   crowbar: {
     name: 'Crowbar',
-    description: 'Opens most doors with less noise than a shoulder.',
     kind: 'tool',
     footprint: { cols: 1, rows: 4 },
     size: [0.07, 0.02, 0.345],
     model: 'crowbar',
-    variations: [{ look: 'blue' }],
+    variations: [{ look: 'blue', detail: 'Blue' }],
   },
   figure: {
     name: 'Toy diver',
-    description: 'A deep-sea explorer, eight centimetres tall. There is a 4 stamped on one boot.',
     kind: 'fun',
     footprint: { cols: 1, rows: 1 },
     size: [0.056, 0.026, 0.084],
     model: 'figure',
+    rests: [{ turn: [90, 0, 0] }, { turn: [0, 0, 0] }],
     variations: [
-      { look: 'orange' },
-      { look: 'yellow', description: 'A deep-sea explorer with a lamp. There is a 9 stamped on one boot.' },
+      { look: 'orange', detail: 'Orange suit' },
+      { look: 'yellow', detail: 'Yellow suit' },
     ],
   },
   photo: {
     name: 'Wedding photo',
-    description: 'A couple outside a church, squinting into the sun.',
     kind: 'fun',
     footprint: { cols: 2, rows: 2 },
     size: [0.138, 0.016, 0.172],
     model: 'photo',
+    rests: [{ turn: [78, 0, 0], model: 'photoStanding' }, { turn: [0, 0, 0] }],
+    hangs: [90, 0, 0],
     variations: [{ look: 'church' }],
   },
   bear: {
     name: 'Teddy bear',
-    description: 'One ear has been sewn back on.',
     kind: 'fun',
     footprint: { cols: 2, rows: 2 },
     size: [0.166, 0.075, 0.172],
     model: 'bear',
-    variations: [{ look: 'honey' }, { look: 'brown' }],
+    rests: [{ turn: [0, 0, 0], model: 'bearSitting', label: 'Sit up' }, { turn: [0, 0, 0] }],
+    variations: [{ look: 'honey', detail: 'Honey' }, { look: 'brown', detail: 'Brown' }],
   },
 } as const satisfies Record<string, ItemType>;
 
+const STANDING: readonly Rest[] = [{ turn: [90, 0, 0] }, { turn: [0, 0, 0] }];
+
+/** Things too big for a drawer, or that belong out where you can see them. */
+const ORNAMENTS = {
+  mug: {
+    name: 'Mug',
+    kind: 'fun',
+    // The handle needs the second square.
+    footprint: { cols: 2, rows: 1 },
+    size: [0.112, 0.092, 0.084],
+    model: 'mug',
+    variations: [
+      { look: 'blue', detail: 'Blue' },
+      { look: 'white', detail: 'White' },
+      { look: 'stripe', detail: 'Striped' },
+    ],
+  },
+  book: {
+    name: 'Book',
+    kind: 'fun',
+    footprint: { cols: 2, rows: 3 },
+    size: [0.142, 0.034, 0.212],
+    model: 'book',
+    // Flat, or standing with its spine out.
+    rests: [{ turn: [0, 0, 0] }, { turn: [90, 0, 0] }, { turn: [90, 90, 0], label: 'Spine out' }],
+    variations: [
+      { look: 'red', detail: 'Red' },
+      { look: 'green', detail: 'Green' },
+      { look: 'navy', detail: 'Navy' },
+      { look: 'cream', detail: 'Cream' },
+    ],
+  },
+  gnome: {
+    name: 'Garden gnome',
+    kind: 'fun',
+    footprint: { cols: 2, rows: 3 },
+    size: [0.135, 0.12, 0.26],
+    model: 'gnome',
+    rests: STANDING,
+    variations: [
+      { look: 'red', detail: 'Red hat' },
+      { look: 'blue', detail: 'Blue hat' },
+      { look: 'green', detail: 'Green hat' },
+    ],
+  },
+  bottle: {
+    name: 'Water',
+    kind: 'supply',
+    footprint: { cols: 1, rows: 3 },
+    size: [0.078, 0.078, 0.26],
+    model: 'bottle',
+    rests: STANDING,
+    variations: [{ look: 'still', detail: '1 litre' }],
+  },
+  vase: {
+    name: 'Vase',
+    kind: 'fun',
+    footprint: { cols: 2, rows: 3 },
+    size: [0.14, 0.14, 0.25],
+    model: 'vase',
+    rests: STANDING,
+    variations: [
+      { look: 'blue', detail: 'Blue' },
+      { look: 'white', detail: 'White' },
+    ],
+  },
+  plant: {
+    name: 'Pot plant',
+    kind: 'fun',
+    footprint: { cols: 3, rows: 5 },
+    size: [0.26, 0.26, 0.44],
+    model: 'plant',
+    rests: STANDING,
+    variations: [{ look: 'dead', detail: 'Dead' }],
+  },
+  tableLamp: {
+    name: 'Table lamp',
+    kind: 'fun',
+    footprint: { cols: 3, rows: 5 },
+    size: [0.26, 0.26, 0.43],
+    model: 'tableLamp',
+    rests: STANDING,
+    variations: [
+      { look: 'green', detail: 'Green' },
+      { look: 'brass', detail: 'Brass' },
+    ],
+  },
+  globe: {
+    name: 'Globe',
+    kind: 'fun',
+    footprint: { cols: 3, rows: 4 },
+    size: [0.27, 0.25, 0.36],
+    model: 'globe',
+    rests: STANDING,
+    variations: [{ look: 'old' }],
+  },
+  radio: {
+    name: 'Radio',
+    kind: 'fun',
+    footprint: { cols: 3, rows: 2 },
+    size: [0.25, 0.085, 0.17],
+    model: 'radio',
+    rests: STANDING,
+    variations: [
+      { look: 'red', detail: 'Red' },
+      { look: 'cream', detail: 'Cream' },
+    ],
+  },
+  record: {
+    name: 'Record',
+    kind: 'fun',
+    footprint: { cols: 4, rows: 4 },
+    size: [0.315, 0.007, 0.315],
+    model: 'record',
+    rests: [{ turn: [0, 0, 0] }, { turn: [82, 0, 0] }],
+    variations: [
+      { look: 'brass', detail: 'Brass band' },
+      { look: 'piano', detail: 'Piano' },
+      { look: 'choir', detail: 'Choir' },
+    ],
+  },
+  recordPlayer: {
+    name: 'Record player',
+    kind: 'fun',
+    footprint: { cols: 5, rows: 4 },
+    size: [0.43, 0.15, 0.35],
+    model: 'recordPlayer',
+    variations: [{ look: 'teak', detail: 'Teak' }],
+  },
+  kettle: {
+    name: 'Kettle',
+    kind: 'fun',
+    footprint: { cols: 3, rows: 2 },
+    size: [0.225, 0.215, 0.165],
+    model: 'kettle',
+    variations: [{ look: 'steel', detail: 'Steel' }],
+  },
+  cushion: {
+    name: 'Cushion',
+    kind: 'fun',
+    footprint: { cols: 4, rows: 4 },
+    size: [0.36, 0.14, 0.36],
+    model: 'cushion',
+    rests: [{ turn: [70, 0, 0] }, { turn: [0, 0, 0] }],
+    variations: [
+      { look: 'mustard', detail: 'Mustard' },
+      { look: 'check', detail: 'Red check' },
+      { look: 'green', detail: 'Green' },
+    ],
+  },
+  cone: {
+    name: 'Traffic cone',
+    kind: 'fun',
+    footprint: { cols: 4, rows: 5 },
+    size: [0.29, 0.29, 0.45],
+    model: 'cone',
+    rests: STANDING,
+    variations: [{ look: 'orange', detail: 'Orange' }],
+  },
+  picture: {
+    name: 'Picture',
+    kind: 'fun',
+    footprint: { cols: 5, rows: 4 },
+    size: [0.44, 0.022, 0.35],
+    model: 'picture',
+    rests: [{ turn: [80, 0, 0] }, { turn: [0, 0, 0] }],
+    hangs: [90, 0, 0],
+    variations: [
+      { look: 'ship', detail: 'Ship' },
+      { look: 'hills', detail: 'Hills' },
+      { look: 'flowers', detail: 'Flowers' },
+    ],
+  },
+  mirror: {
+    name: 'Mirror',
+    kind: 'fun',
+    footprint: { cols: 5, rows: 5 },
+    size: [0.44, 0.03, 0.44],
+    model: 'mirror',
+    rests: [{ turn: [80, 0, 0] }, { turn: [0, 0, 0] }],
+    hangs: [90, 0, 0],
+    variations: [{ look: 'round', detail: 'Round' }],
+  },
+  wallClock: {
+    name: 'Wall clock',
+    kind: 'fun',
+    footprint: { cols: 3, rows: 3 },
+    size: [0.26, 0.04, 0.26],
+    model: 'wallClock',
+    rests: [{ turn: [80, 0, 0] }, { turn: [0, 0, 0] }],
+    hangs: [90, 0, 0],
+    variations: [
+      { look: 'white', detail: 'White' },
+      { look: 'red', detail: 'Red' },
+    ],
+  },
+  roadSign: {
+    name: 'Road sign',
+    kind: 'fun',
+    footprint: { cols: 6, rows: 5 },
+    size: [0.5, 0.012, 0.44],
+    model: 'roadSign',
+    rests: [{ turn: [80, 0, 0] }, { turn: [0, 0, 0] }],
+    hangs: [90, 0, 0],
+    variations: [
+      { look: 'giveWay', detail: 'Give way' },
+      { look: 'deer', detail: 'Wild animals' },
+    ],
+  },
+  stagHead: {
+    name: 'Stag’s head',
+    kind: 'fun',
+    footprint: { cols: 6, rows: 5 },
+    size: [0.5, 0.36, 0.62],
+    // Antlers and all, it's wider than the backpack.
+    byHand: true,
+    model: 'stagHead',
+    rests: [{ turn: [0, 0, 0] }],
+    hangs: [90, 0, 0],
+    variations: [{ look: 'red' }],
+  },
+} as const satisfies Record<string, ItemType>;
+
+/** Carried by hand and never packed. Footprints are for vehicles, in the same squares. */
+const FURNITURE = {
+  sofa: {
+    name: 'Sofa',
+    kind: 'furniture',
+    footprint: { cols: 7, rows: 3 },
+    size: [1.72, 0.82, 0.84],
+    model: 'sofa',
+    backed: true,
+    variations: [
+      { look: 'green', detail: 'Green' },
+      { look: 'brown', detail: 'Brown' },
+    ],
+  },
+  armchair: {
+    name: 'Armchair',
+    kind: 'furniture',
+    footprint: { cols: 4, rows: 3 },
+    size: [0.84, 0.92, 0.82],
+    model: 'armchair',
+    variations: [
+      { look: 'rust', detail: 'Rust' },
+      { look: 'green', detail: 'Green' },
+    ],
+  },
+  bookcase: {
+    name: 'Bookcase',
+    kind: 'furniture',
+    footprint: { cols: 3, rows: 6 },
+    size: [0.82, 1.72, 0.29],
+    model: 'bookcase',
+    backed: true,
+    variations: [
+      { look: 'pine', detail: 'Pine' },
+      { look: 'white', detail: 'White' },
+    ],
+  },
+  chest: {
+    name: 'Chest of drawers',
+    kind: 'furniture',
+    footprint: { cols: 4, rows: 3 },
+    size: [0.71, 0.74, 0.51],
+    model: 'chest',
+    drawers: 3,
+    backed: true,
+    variations: [
+      { look: 'oak', detail: 'Oak' },
+      { look: 'painted', detail: 'Painted' },
+    ],
+  },
+  cabinet: {
+    name: 'Low chest',
+    kind: 'furniture',
+    footprint: { cols: 3, rows: 2 },
+    size: [0.71, 0.35, 0.51],
+    model: 'cabinet',
+    drawers: 1,
+    backed: true,
+    variations: [{ look: 'oak', detail: 'One drawer' }],
+  },
+  wardrobe: {
+    name: 'Wardrobe',
+    kind: 'furniture',
+    footprint: { cols: 4, rows: 6 },
+    size: [0.98, 1.88, 0.56],
+    model: 'wardrobe',
+    backed: true,
+    variations: [{ look: 'walnut', detail: 'Walnut' }],
+  },
+  diningTable: {
+    name: 'Table',
+    kind: 'furniture',
+    footprint: { cols: 5, rows: 3 },
+    size: [1.25, 0.75, 0.76],
+    model: 'diningTable',
+    variations: [{ look: 'pine', detail: 'Pine' }],
+  },
+  chair: {
+    name: 'Chair',
+    kind: 'furniture',
+    footprint: { cols: 2, rows: 2 },
+    size: [0.43, 0.9, 0.47],
+    model: 'chair',
+    variations: [
+      { look: 'pine', detail: 'Pine' },
+      { look: 'painted', detail: 'Painted' },
+    ],
+  },
+  coffeeTable: {
+    name: 'Coffee table',
+    kind: 'furniture',
+    footprint: { cols: 4, rows: 2 },
+    size: [0.98, 0.41, 0.5],
+    model: 'coffeeTable',
+    variations: [{ look: 'teak', detail: 'Teak' }],
+  },
+  floorLamp: {
+    name: 'Standard lamp',
+    kind: 'furniture',
+    footprint: { cols: 2, rows: 5 },
+    size: [0.42, 1.56, 0.42],
+    model: 'floorLamp',
+    variations: [{ look: 'cream', detail: 'Cream' }],
+  },
+  longcase: {
+    name: 'Grandfather clock',
+    kind: 'furniture',
+    footprint: { cols: 2, rows: 7 },
+    size: [0.5, 1.98, 0.29],
+    model: 'longcase',
+    backed: true,
+    variations: [{ look: 'mahogany', detail: 'Mahogany' }],
+  },
+  television: {
+    name: 'Television',
+    kind: 'furniture',
+    footprint: { cols: 3, rows: 2 },
+    size: [0.56, 0.46, 0.43],
+    model: 'television',
+    variations: [{ look: 'old', detail: 'Old' }],
+  },
+  mattress: {
+    name: 'Mattress',
+    kind: 'furniture',
+    footprint: { cols: 4, rows: 7 },
+    size: [1, 0.34, 1.92],
+    model: 'mattress',
+    walkOn: true,
+    variations: [{ look: 'striped', detail: 'Single' }],
+  },
+  rug: {
+    name: 'Rug',
+    kind: 'furniture',
+    footprint: { cols: 2, rows: 6 },
+    size: [1.35, 0.012, 2.1],
+    model: 'rug',
+    under: true,
+    walkOn: true,
+    variations: [
+      { look: 'red', detail: 'Red' },
+      { look: 'blue', detail: 'Blue' },
+    ],
+  },
+} as const satisfies Record<string, ItemType>;
+
+export const CATALOGUE = { ...DRAWER_THINGS, ...ORNAMENTS, ...FURNITURE };
 export type TypeKey = keyof typeof CATALOGUE;
 export const TYPE_KEYS = Object.keys(CATALOGUE) as TypeKey[];
+export const DRAWER_KEYS = Object.keys(DRAWER_THINGS) as (keyof typeof DRAWER_THINGS)[];
 
 export const typeOf = (key: TypeKey): ItemType => CATALOGUE[key];
 
+/** Furniture is never packed, even if the squares would fit. */
+export const packable = (key: TypeKey): boolean => typeOf(key).kind !== 'furniture' && !typeOf(key).byHand;
+
+const AS_MADE: readonly Rest[] = [{ turn: [0, 0, 0] }];
+export const restsOf = (key: TypeKey): readonly Rest[] => typeOf(key).rests ?? AS_MADE;
+
 /** What to call one particular item. */
-export function describe(key: TypeKey, variation: number): { name: string; description: string } {
+export function nameOf(key: TypeKey, variation: number): { name: string; detail: string } {
   const type = typeOf(key);
   const own = type.variations[variation];
-  return { name: own?.name ?? type.name, description: own?.description ?? type.description };
+  return { name: own?.name ?? type.name, detail: own?.detail ?? '' };
 }

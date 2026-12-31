@@ -45,6 +45,11 @@ export const RENDER = {
   fovLandscape: 56,
   fovPortrait: 76,
   exposure: 1,
+  /** Things smaller on screen than this, in pixels from middle to edge, are drawn more simply. */
+  nearPixels: 58,
+  /** Below this many frames a second the picture is drawn a little coarser, down to the lowest scale. */
+  steadyFps: 50,
+  lowestScale: 0.62,
 } as const;
 
 /** The player's body, in metres and metres a second. */
@@ -53,8 +58,12 @@ export const BODY = {
   radius: 0.27,
   walkSpeed: 1.45,
   runSpeed: 3.1,
-  /** How far from the front of something you can stand and still reach it. */
-  reach: 1.2,
+  /** With furniture in your arms. There is no running then. */
+  carrySpeed: 0.95,
+  /** How far your hand reaches, from your eyes. */
+  reach: 2.3,
+  /** How far away you can put something down. */
+  placeReach: 2.7,
   bobHeight: 0.013,
 } as const;
 
@@ -70,6 +79,8 @@ export const TOUCH = {
   tapMilliseconds: 320,
   /** A small thing this close to the thumb wins over the big thing under it. */
   aimAssistMetres: 0.022,
+  /** The same for things in a room, in pixels from the tap or the middle of the screen. */
+  aimAssistPixels: 34,
 } as const;
 
 /** Searching a drawer. Metres unless it says otherwise. */
@@ -81,13 +92,39 @@ export const DRAWER = {
   square: 0.09,
   openSeconds: 0.62,
   closeSeconds: 0.42,
+  /** Crouching down to choose a drawer, and how far back you sit to do it. */
+  crouchSeconds: 0.45,
+  crouchBack: 1.25,
+  /** Drawers you've looked in are left open this far. */
+  ajar: 0.014,
   /** Pulling something out drags what's lying on it by this share. */
   tug: 0.34,
+  /** A flick at least this fast, in metres a second, throws a thing out of the drawer. */
+  flick: 1.1,
+  /** How near the edge of the drawer or backpack still counts as in it. */
+  forgive: 0.05,
   /** Held things ride this far above the thumb over the backpack, so you can see them. */
   aboveThumb: 0.055,
 } as const;
 
-/** What the Phase 1 chest holds. Streets take over in Phase 5. */
+/** Putting things down. Metres unless it says otherwise. */
+export const PLACING = {
+  /** Longest to spend each frame looking for somewhere a held thing fits. */
+  searchMilliseconds: 1.5,
+  /** How far things may sink into each other, so a shelf can be crammed. */
+  squash: 0.008,
+  /** The same, as a share of the thing's narrowest side. */
+  squashShare: 0.09,
+  /** Things with a back turn it to a wall this close. */
+  wallPull: 0.34,
+  /** One tap of Turn, in degrees, and how far a drag on it turns. */
+  turnStep: 45,
+  turnRadiansPerPixel: 0.012,
+  /** How far it's held off the surface until you let go. */
+  hover: 0.012,
+} as const;
+
+/** What the first chest holds. Streets take over in Phase 5. */
 export const CHEST_FILL = {
   drawers: 3,
   /** Common things under the finds, then over them, for each drawer. */

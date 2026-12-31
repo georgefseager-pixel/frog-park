@@ -1,11 +1,20 @@
 import { describe as group, expect, it } from 'vitest';
-import { TYPE_KEYS, typeOf } from '../src/items/catalogue';
+import { nameOf, packable, TYPE_KEYS, typeOf } from '../src/items/catalogue';
 import { inside, isFree, overlapping, planDrop, planTurn, type Packed } from '../src/items/packing';
-import { ItemStore } from '../src/items/store';
+import { drawerOf, ItemStore, type Location } from '../src/items/store';
 import { makeRng } from '../src/rng';
 import { GRIDS } from '../src/tuning';
 
 const grid = GRIDS.backpack;
+const PACKED = TYPE_KEYS.filter(packable);
+const somewhere: Location = { place: 'world', at: [0, 0, 0], turn: [0, 0, 0, 1], rest: 0, wall: false };
+
+/** Everything else, with a chest whose top drawer things can start in. */
+function storeWithDrawer() {
+  const store = new ItemStore();
+  return { store, drawer: drawerOf(store.add('chest', 0, somewhere).id, 0) };
+}
+
 const one = { cols: 1, rows: 1 };
 const bar = { cols: 1, rows: 4 };
 const bear = { cols: 2, rows: 2 };
@@ -65,21 +74,23 @@ group('packing', () => {
   });
 
   it('lets every kind of item in, turn both ways, and out again', () => {
-    for (const type of TYPE_KEYS) {
-      const store = new ItemStore();
-      const { id } = store.add(type, 0, { place: 'container', container: 'drawer' });
+    for (const type of PACKED) {
+      const { store, drawer } = storeWithDrawer();
+      const { id } = store.add(type, 0, { place: 'container', container: drawer });
       const { footprint } = typeOf(type);
       const plan = planDrop(grid, [], { id, footprint, turned: false }, 3, 2.5, null);
       expect(plan.kind).toBe('fit');
       store.move({ [id]: { place: 'grid', space: 'backpack', ...plan.spot } });
       for (const turned of [true, false]) {
+        // The very biggest only go in one way round.
+        if (!inside(grid, footprint, { col: 0, row: 0, turned: true })) break;
         const spot = planTurn(grid, store.packedIn('backpack'), id);
         expect(spot?.turned).toBe(turned);
         store.move({ [id]: { place: 'grid', space: 'backpack', ...spot! } });
       }
-      store.move({ [id]: { place: 'container', container: 'drawer' } });
+      store.move({ [id]: { place: 'container', container: drawer } });
       expect(store.packedIn('backpack')).toHaveLength(0);
-      expect(store.inContainer('drawer').map((item) => item.id)).toEqual([id]);
+      expect(store.inContainer(drawer).map((item) => item.id)).toEqual([id]);
     }
   });
 });
@@ -88,16 +99,18 @@ group('items', () => {
   it('never duplicates, loses or overlaps anything, whatever you do', () => {
     for (let seed = 1; seed <= 60; seed++) {
       const rng = makeRng(seed);
-      const store = new ItemStore();
+      const { store, drawer } = storeWithDrawer();
       const ids = Array.from({ length: 24 }, () => {
-        const type = TYPE_KEYS[Math.floor(rng() * TYPE_KEYS.length)]!;
-        return store.add(type, 0, { place: 'container', container: 'drawer' }).id;
+        const type = PACKED[Math.floor(rng() * PACKED.length)]!;
+        return store.add(type, 0, { place: 'container', container: drawer }).id;
       });
       for (let turn = 0; turn < 150; turn++) {
         const id = ids[Math.floor(rng() * ids.length)]!;
         const { type, location } = store.get(id);
         const what = rng();
-        if (what < 0.15) store.move({ [id]: { place: 'container', container: 'drawer' } });
+        if (what < 0.12) store.move({ [id]: { place: 'container', container: drawer } });
+        else if (what < 0.2) store.move({ [id]: somewhere });
+        else if (what < 0.26 && !store.inHands()) store.move({ [id]: { place: 'hands', rest: 0 } });
         else if (what < 0.35 && location.place === 'grid') {
           const spot = planTurn(grid, store.packedIn('backpack'), id);
           if (spot) store.move({ [id]: { place: 'grid', space: 'backpack', ...spot } });
@@ -113,7 +126,8 @@ group('items', () => {
           } else store.move(moves);
         }
         const packed = store.packedIn('backpack');
-        expect(packed.length + store.inContainer('drawer').length).toBe(ids.length);
+        const out = store.inWorld().length - 1 + (store.inHands() ? 1 : 0);
+        expect(packed.length + store.inContainer(drawer).length + out).toBe(ids.length);
         for (const p of packed) {
           expect(inside(grid, p.footprint, p)).toBe(true);
           expect(overlapping(packed, p.footprint, p).map((o) => o.id)).toEqual([p.id]);
@@ -123,12 +137,12 @@ group('items', () => {
   });
 
   it('leaves everything alone if any part of a move is impossible', () => {
-    const store = new ItemStore();
+    const { store, drawer } = storeWithDrawer();
     const a = store.add('bear', 0, { place: 'grid', space: 'backpack', col: 0, row: 0, turned: false });
-    const b = store.add('tin', 0, { place: 'container', container: 'drawer' });
+    const b = store.add('tin', 0, { place: 'container', container: drawer });
     expect(() =>
       store.move({
-        [a.id]: { place: 'container', container: 'drawer' },
+        [a.id]: { place: 'container', container: drawer },
         [b.id]: { place: 'grid', space: 'backpack', col: 9, row: 0, turned: false },
       }),
     ).toThrow();
@@ -136,12 +150,39 @@ group('items', () => {
     expect(store.get(b.id)).toEqual(b);
   });
 
-  it('are all small enough for the squares they claim', () => {
+  it('are only ever in one pair of hands, and furniture is never packed', () => {
+    const { store, drawer } = storeWithDrawer();
+    const sofa = store.add('sofa', 0, somewhere);
+    const chair = store.add('chair', 0, { place: 'hands', rest: 0 });
+    expect(() => store.move({ [sofa.id]: { place: 'hands', rest: 0 } })).toThrow();
+    // It would fit. It still isn't allowed.
+    expect(isFree(grid, [], typeOf('chair').footprint, { col: 0, row: 0, turned: false })).toBe(true);
+    expect(() => store.move({ [chair.id]: { place: 'grid', space: 'backpack', col: 0, row: 0, turned: false } })).toThrow();
+    expect(() => store.move({ [chair.id]: { place: 'container', container: drawer } })).toThrow();
+    expect(() => store.add('sock', 0, { place: 'container', container: drawerOf(sofa.id, 0) })).toThrow();
+    expect(() => store.add('sock', 0, { place: 'container', container: drawer.replace('/0', '/3') })).toThrow();
+  });
+
+  it('are named in a few words, with no two alike', () => {
+    const seen = new Set<string>();
     for (const type of TYPE_KEYS) {
+      typeOf(type).variations.forEach((_, i) => {
+        const { name, detail } = nameOf(type, i);
+        const words = `${name} (${detail})`;
+        expect(words.length, words).toBeLessThan(38);
+        expect(words, 'a name, not a sentence').not.toMatch(/[.;:!?]/);
+        expect(seen.has(words), `two things called ${words}`).toBe(false);
+        seen.add(words);
+      });
+    }
+  });
+
+  it('are all small enough for the squares they claim', () => {
+    for (const type of PACKED) {
       const { footprint, size, cloth } = typeOf(type);
       if (cloth) continue;
-      expect(size[0], type).toBeLessThanOrEqual(footprint.cols * 0.09);
-      expect(size[2], type).toBeLessThanOrEqual(footprint.rows * 0.09);
+      expect(size[0], type).toBeLessThanOrEqual(footprint.cols * 0.09 + 1e-9);
+      expect(size[2], type).toBeLessThanOrEqual(footprint.rows * 0.09 + 1e-9);
       expect(isFree(grid, [], footprint, { col: 0, row: 0, turned: false })).toBe(true);
     }
   });

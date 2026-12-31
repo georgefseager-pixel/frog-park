@@ -1,0 +1,116 @@
+/** The few words and buttons on screen. */
+import { nameOf } from './items/catalogue';
+import type { Item } from './items/store';
+import { PLACING, TOUCH } from './tuning';
+
+const find = <T extends HTMLElement>(id: string) => document.querySelector<T>(id)!;
+
+/** "Jumper (Blue)". Nothing longer. */
+export function wordsFor(item: Pick<Item, 'type' | 'variation'>): string {
+  const { name, detail } = nameOf(item.type, item.variation);
+  return detail ? `${name} (${detail})` : name;
+}
+
+export type Press = 'main' | 'other' | 'tip' | 'bag' | 'close';
+
+export type Shown = {
+  /** Beside the buttons: what they would act on. */
+  readonly label?: string | null;
+  readonly main?: string | null;
+  /** The main button is bigger while your hands are full. */
+  readonly big?: boolean;
+  readonly other?: string | null;
+  readonly turn?: boolean;
+  readonly tip?: string | null;
+  readonly bag?: string | null;
+  readonly close?: string | null;
+  /** Along the top, while searching. */
+  readonly words?: string | null;
+};
+
+export class Buttons {
+  readonly #label = find('#label');
+  readonly #main = find('#main');
+  readonly #other = find('#other');
+  readonly #turn = find('#turn');
+  readonly #tip = find('#tip');
+  readonly #bag = find('#bag');
+  readonly #close = find('#close');
+  readonly #words = find('#words');
+  readonly #zone = find('#zone');
+  #now = '';
+
+  constructor(onPress: (press: Press) => void, onTurn: (radians: number) => void) {
+    const wire = (button: HTMLElement, press: Press) => button.addEventListener('click', () => onPress(press));
+    wire(this.#main, 'main');
+    wire(this.#other, 'other');
+    wire(this.#tip, 'tip');
+    wire(this.#bag, 'bag');
+    wire(this.#close, 'close');
+
+    // A tap turns it a step. Dragging sideways on the button turns it as far as you like.
+    const turn = this.#turn;
+    let from: { id: number; x: number; far: boolean } | null = null;
+    turn.addEventListener('pointerdown', (event) => {
+      turn.setPointerCapture(event.pointerId);
+      from = { id: event.pointerId, x: event.clientX, far: false };
+    });
+    turn.addEventListener('pointermove', (event) => {
+      if (!from || from.id !== event.pointerId) return;
+      const dx = event.clientX - from.x;
+      if (!from.far && Math.abs(dx) < TOUCH.tapPixels) return;
+      from.far = true;
+      from.x = event.clientX;
+      onTurn(dx * PLACING.turnRadiansPerPixel);
+    });
+    turn.addEventListener('pointerup', (event) => {
+      if (from?.id === event.pointerId && !from.far) onTurn((PLACING.turnStep * Math.PI) / 180);
+      from = null;
+    });
+    turn.addEventListener('pointercancel', () => (from = null));
+    turn.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false });
+    turn.addEventListener('contextmenu', (event) => event.preventDefault());
+  }
+
+  show(shown: Shown): void {
+    const key = JSON.stringify(shown);
+    if (key === this.#now) return;
+    this.#now = key;
+    const set = (element: HTMLElement, text: string | null | undefined) => {
+      element.hidden = !text;
+      if (text) element.textContent = text;
+    };
+    set(this.#label, shown.label);
+    set(this.#main, shown.main);
+    set(this.#other, shown.other);
+    set(this.#tip, shown.tip);
+    set(this.#bag, shown.bag);
+    set(this.#close, shown.close);
+    set(this.#words, shown.words);
+    this.#turn.hidden = !shown.turn;
+    this.#main.classList.toggle('big', !!shown.big);
+  }
+
+  /** The place to drop things out of a drawer, or out of the backpack into your hands. */
+  zone(text: string | null, over: boolean): void {
+    this.#zone.hidden = text === null;
+    if (text !== null) this.#zone.textContent = text;
+    this.#zone.classList.toggle('over', over);
+  }
+
+  inZone(px: number, py: number): boolean {
+    if (this.#zone.hidden) return false;
+    const { left, right, top, bottom } = this.#zone.getBoundingClientRect();
+    return px >= left && px <= right && py >= top && py <= bottom;
+  }
+
+  /** A short message that goes away by itself. */
+  tell(message: string, seconds = 3): void {
+    const note = find('#note');
+    note.textContent = message;
+    note.hidden = false;
+    clearTimeout(this.#timer);
+    this.#timer = window.setTimeout(() => (note.hidden = true), seconds * 1000);
+  }
+  #timer = 0;
+}

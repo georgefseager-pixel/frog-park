@@ -8,9 +8,11 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "vite build",
+    "test-home": "node scripts/test-home.mjs",
     "publish:pages": "node scripts/publish.mjs"
   },
   "dependencies": {
+    "@dimforge/rapier3d-compat": "0.19.3",
     "three": "^0.188.0"
   },
   "devDependencies": {

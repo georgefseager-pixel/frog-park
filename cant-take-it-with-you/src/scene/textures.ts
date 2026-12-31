@@ -372,3 +372,169 @@ export function privet(): Texture {
   });
   return single(canvas);
 }
+
+/** The front room's paper: a faded trellis with a small flower where the lines cross. */
+export function trellis(): Texture {
+  const rng = makeRng(29);
+  const size = 512;
+  const canvas = paint(size, size, (ctx) => {
+    ctx.fillStyle = '#b9a78a';
+    ctx.fillRect(0, 0, size, size);
+    ctx.strokeStyle = 'rgba(232,220,190,0.42)';
+    ctx.lineWidth = 7;
+    const wave = (x: number, y: number, flip: number) => {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + flip * 86, y + 20, x + flip * 128, y + 128);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x + flip * 128, y + 128);
+      ctx.quadraticCurveTo(x + flip * 86, y + 236, x, y + 256);
+      ctx.stroke();
+    };
+    for (let col = 0; col <= 2; col++) for (let row = 0; row < 2; row++) for (const flip of [-1, 1]) wave(col * 256, row * 256, flip);
+    for (const [x, y] of [0, 1, 2].flatMap((c) => [0, 1, 2].map((r) => [c * 256, r * 256] as const)).concat([0, 1].flatMap((c) => [0, 1].map((r) => [c * 256 + 128, r * 256 + 128] as const)))) {
+      ctx.fillStyle = 'rgba(126,82,62,0.62)';
+      for (let petal = 0; petal < 6; petal++) {
+        const angle = (petal / 6) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.ellipse(x + Math.cos(angle) * 11, y + Math.sin(angle) * 11, 9, 5.5, angle, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(214,190,130,0.85)';
+      ctx.beginPath();
+      ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(92,98,70,0.55)';
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(x + side * 27, y + 9, 12, 4.4, side * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    speckle(ctx, rng, 5000, 0.05);
+  });
+  return tiled(canvas, [0.56, 0.56]);
+}
+
+/** Kitchen lino: two quiet colours of square, scuffed. */
+export function lino(): Texture {
+  const rng = makeRng(31);
+  const canvas = paint(512, 512, (ctx) => {
+    for (let x = 0; x < 2; x++) {
+      for (let y = 0; y < 2; y++) {
+        ctx.fillStyle = (x + y) % 2 ? '#8f8b78' : '#6d5a4b';
+        ctx.fillRect(x * 256, y * 256, 256, 256);
+      }
+    }
+    for (let i = 0; i < 700; i++) {
+      ctx.strokeStyle = `rgba(${rng() < 0.5 ? '240,228,200' : '40,30,24'},${rng() * 0.16})`;
+      ctx.lineWidth = between(rng, 1, 3);
+      const [x, y] = [rng() * 512, rng() * 512];
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + between(rng, -26, 26), y + between(rng, -10, 10), x + between(rng, -44, 44), y + between(rng, -18, 18));
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(34,26,20,0.5)';
+    ctx.lineWidth = 2;
+    for (const at of [0, 256]) {
+      ctx.strokeRect(at, -4, 0.1, 520);
+      ctx.strokeRect(-4, at, 520, 0.1);
+    }
+    speckle(ctx, rng, 8000, 0.09);
+  });
+  return tiled(canvas, [0.6, 0.6]);
+}
+
+/** Glazed tiles, for the hearth and behind the sink. */
+export function tiles(): Texture {
+  const rng = makeRng(41);
+  const canvas = paint(256, 256, (ctx) => {
+    ctx.fillStyle = '#8d8774';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let x = 0; x < 2; x++) {
+      for (let y = 0; y < 2; y++) {
+        const tone = between(rng, -7, 7);
+        ctx.fillStyle = `rgb(${190 + tone}, ${180 + tone}, ${152 + tone})`;
+        ctx.fillRect(x * 128 + 2, y * 128 + 2, 124, 124);
+        ctx.fillStyle = 'rgba(255,250,232,0.16)';
+        ctx.fillRect(x * 128 + 8, y * 128 + 8, 112, 40);
+      }
+    }
+    speckle(ctx, rng, 1600, 0.07);
+  });
+  return tiled(canvas, [0.17, 0.17]);
+}
+
+/** Out of the kitchen window: a garden left to itself, a shed, and fog. */
+export function garden(): Texture {
+  const rng = makeRng(59);
+  return single(
+    paint(1536, 768, (ctx) => {
+      const sky = ctx.createLinearGradient(0, 0, 0, 560);
+      sky.addColorStop(0, '#d6d3c4');
+      sky.addColorStop(1, '#e4dcc4');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, 1536, 768);
+      soft(ctx, 6, (far) => {
+        for (let i = 0; i < 26; i++) {
+          far.fillStyle = `rgba(176,176,158,${between(rng, 0.2, 0.5)})`;
+          far.beginPath();
+          far.ellipse(rng() * 1536, between(rng, 380, 500), between(rng, 60, 150), between(rng, 60, 130), 0, 0, Math.PI * 2);
+          far.fill();
+        }
+      });
+      soft(ctx, 3, (mid) => {
+        mid.fillStyle = '#a5a28a';
+        mid.fillRect(0, 505, 1536, 70);
+        // A larch-lap fence and the shed in front of it.
+        for (let x = 0; x < 1536; x += 22) {
+          mid.fillStyle = `rgba(104,92,72,${between(rng, 0.4, 0.62)})`;
+          mid.fillRect(x, 470 + rng() * 8, 20, 110);
+        }
+        mid.fillStyle = '#7d6f58';
+        mid.fillRect(905, 478, 112, 100);
+        for (let x = 905; x < 1017; x += 9) {
+          mid.fillStyle = `rgba(60,50,38,${between(rng, 0.1, 0.4)})`;
+          mid.fillRect(x, 478, 2, 100);
+        }
+        mid.fillStyle = '#5f5949';
+        mid.beginPath();
+        mid.moveTo(893, 484);
+        mid.lineTo(961, 452);
+        mid.lineTo(1029, 484);
+        mid.fill();
+        mid.fillStyle = '#4b4438';
+        mid.fillRect(966, 506, 34, 72);
+        mid.fillStyle = '#b9bdaf';
+        mid.fillRect(918, 506, 32, 26);
+        mid.fillStyle = '#8f9270';
+        mid.fillRect(0, 566, 1536, 202);
+      });
+      for (let i = 0; i < 5200; i++) {
+        const y = 566 + rng() ** 0.7 * 202;
+        const tall = between(rng, 5, 16) * (0.5 + (y - 560) / 130);
+        const x = rng() * 1536;
+        ctx.strokeStyle = `rgba(${between(rng, 96, 156)},${between(rng, 100, 146)},${between(rng, 62, 92)},0.5)`;
+        ctx.lineWidth = between(rng, 1, 2.4);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + between(rng, -4, 4), y - tall * 0.6, x + between(rng, -9, 9), y - tall);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(84,78,66,0.8)';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(420, 650);
+      ctx.lineTo(420, 372);
+      ctx.stroke();
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(420, 380);
+      ctx.quadraticCurveTo(680, 430, 930, 372);
+      ctx.stroke();
+      speckle(ctx, rng, 7000, 0.05);
+    }),
+  );
+}

@@ -2,17 +2,23 @@
 import {
   BoxGeometry,
   type BufferGeometry,
+  CatmullRomCurve3,
   CylinderGeometry,
   Euler,
+  ExtrudeGeometry,
   Group,
   LatheGeometry,
   Matrix4,
   Mesh,
   MeshStandardMaterial,
+  type Path,
   PMREMGenerator,
+  Shape,
   SphereGeometry,
   type Texture,
+  TubeGeometry,
   Vector2,
+  Vector3,
   type WebGLRenderer,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -34,9 +40,67 @@ export const dull = (color: string, roughness = 0.85, map: Texture | null = null
 export const shiny = (color: string, roughness = 0.3, metalness = 0, strength = 0.7) =>
   new MeshStandardMaterial({ color, roughness, metalness, envMap: reflections, envMapIntensity: strength });
 
+let quality = 1;
+/** Builds a rougher version of a model, for seeing from across a room. */
+export function atQuality<T>(level: number, build: () => T): T {
+  const was = quality;
+  quality = level;
+  try {
+    return build();
+  } finally {
+    quality = was;
+  }
+}
+/** How many pieces to break a curve into at the current quality. */
+export const pieces = (count: number, least = 5) => (quality === 1 ? count : Math.max(least, Math.round(count * quality)));
+
+const curve = (points: readonly XYZ[], closed = false) =>
+  new CatmullRomCurve3(
+    points.map((p) => new Vector3(...p)),
+    closed,
+    'centripetal',
+  );
+
+export const tube = (points: readonly XYZ[], radius: number, steps = 60, sides = 8, closed = false) =>
+  new TubeGeometry(curve(points, closed), pieces(steps, 4), radius, pieces(sides, 4), closed);
+
+/** A flat outline with thickness, lying down. Outline points are x, z. */
+export function plate(outline: readonly (readonly [number, number])[], thickness: number, bevel = 0.0004, holes: Path[] = []) {
+  const shape = new Shape();
+  outline.forEach(([x, z], i) => (i ? shape.lineTo(x, -z) : shape.moveTo(x, -z)));
+  shape.holes.push(...holes);
+  const geometry = new ExtrudeGeometry(shape, {
+    depth: thickness,
+    bevelEnabled: bevel > 0,
+    bevelSize: bevel,
+    bevelThickness: bevel,
+    bevelSegments: pieces(2, 1),
+    curveSegments: pieces(16, 3),
+  });
+  geometry.rotateX(-Math.PI / 2);
+  return geometry;
+}
+
 /** Collects shapes, then joins those that share a material into one mesh each. */
 export class Parts {
   #byMaterial = new Map<MeshStandardMaterial, BufferGeometry[]>();
+  #solids: Float32Array[] = [];
+
+  /**
+   * A box that other things can't pass through, instead of the outline of the whole model.
+   * For anything with space in or under it, like a table.
+   */
+  solid(size: XYZ, at: XYZ, turn: XYZ = [0, 0, 0]): this {
+    const move = new Matrix4().makeRotationFromEuler(new Euler(...turn)).setPosition(...at);
+    const corners = new Float32Array(24);
+    for (let i = 0; i < 8; i++) {
+      new Vector3(((i & 1) - 0.5) * size[0], (((i >> 1) & 1) - 0.5) * size[1], (((i >> 2) & 1) - 0.5) * size[2])
+        .applyMatrix4(move)
+        .toArray(corners, i * 3);
+    }
+    this.#solids.push(corners);
+    return this;
+  }
 
   add(geometry: BufferGeometry, material: MeshStandardMaterial, at: XYZ = [0, 0, 0], turn: XYZ = [0, 0, 0]): this {
     const plain = geometry.index ? geometry.toNonIndexed() : geometry.clone();
@@ -56,7 +120,7 @@ export class Parts {
 
   /** Stretched ball. `size` is its half extents. */
   ball(size: XYZ, material: MeshStandardMaterial, at: XYZ, turn?: XYZ, detail = 24): this {
-    const geometry = new SphereGeometry(1, detail, Math.round(detail * 0.7));
+    const geometry = new SphereGeometry(1, pieces(detail, 7), pieces(Math.round(detail * 0.7)));
     geometry.scale(...size);
     // Scaling leaves the normals leaning the wrong way.
     geometry.computeVertexNormals();
@@ -64,14 +128,16 @@ export class Parts {
   }
 
   rod(radius: number, length: number, material: MeshStandardMaterial, at: XYZ, turn?: XYZ, sides = 16): this {
-    return this.add(new CylinderGeometry(radius, radius, length, sides), material, at, turn);
+    return this.add(new CylinderGeometry(radius, radius, length, pieces(sides, 6)), material, at, turn);
   }
 
   /** Spun round the y axis from radius, height pairs. */
   turned(outline: readonly (readonly [number, number])[], material: MeshStandardMaterial, at: XYZ, turn?: XYZ): this {
+    // The outline has to run upwards, or it comes out inside out.
+    const upwards = outline[0]![1] <= outline.at(-1)![1] ? outline : [...outline].reverse();
     const geometry = new LatheGeometry(
-      outline.map(([r, y]) => new Vector2(r, y)),
-      32,
+      upwards.map(([r, y]) => new Vector2(r, y)),
+      pieces(32, 9),
     );
     return this.add(geometry, material, at, turn);
   }
@@ -83,6 +149,7 @@ export class Parts {
       mesh.castShadow = mesh.receiveShadow = true;
       group.add(mesh);
     }
+    group.userData.solids = this.#solids;
     return group;
   }
 }

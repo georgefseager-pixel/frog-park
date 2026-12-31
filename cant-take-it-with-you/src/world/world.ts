@@ -1,0 +1,450 @@
+/**
+ * Everything out in the open. Joins the record of what's where to what's solid, and works
+ * out what happens to things when what they were resting on is taken away.
+ */
+import { Quaternion, Vector3 } from 'three';
+import { hangingPose, outline, pose, restingPose, type Posed } from '../art/shapes';
+import { restsOf, typeOf, type TypeKey } from '../items/catalogue';
+import { drawerOf, type Item, type ItemStore, type Location, type Placed } from '../items/store';
+import { houseBlocks, solids as houseSolids } from '../house/plan';
+import { outlineOf, outOf, type Block, type Ground } from '../player/walk';
+import type { Cloth } from '../rummage/cloth';
+import { clothOf } from '../rummage/look';
+import { Falling, pack, PATCH, patchOf, press, unpack } from './fabric';
+import { Solids, type Rapier } from './solids';
+import { findSpot, seekSpot, steady, type Aim, type Held, type Questions, type Spot } from './spot';
+
+export const SPREAD = 0;
+export const FOLDED = 1;
+const STILL = new Vector3();
+
+/** Ways an item can be set down. Cloth is spread out or folded. */
+export const restCount = (type: TypeKey) => (typeOf(type).cloth ? 2 : restsOf(type).length);
+
+/** The way it lies in a drawer, for when it's thrown out of one. */
+export function lyingRest(type: TypeKey): number {
+  if (typeOf(type).cloth) return SPREAD;
+  const flat = restsOf(type).findIndex(({ turn, model }) => !model && turn.every((angle) => angle === 0));
+  return Math.max(flat, 0);
+}
+
+/** Loose cloth has a shape of its own instead of a solid one. */
+export const isSpread = (type: TypeKey, rest: number) => !!typeOf(type).cloth && rest === SPREAD;
+
+export type Loose = {
+  readonly cloth: Cloth;
+  points: Float32Array;
+  falling: Falling | null;
+  low: Vector3;
+  high: Vector3;
+};
+
+export class World {
+  readonly solids: Solids;
+  readonly loose = new Map<string, Loose>();
+  /** Shapes of loose cloth as they're saved. */
+  readonly shapes = new Map<string, Int16Array>();
+  /** Told whenever something appears, moves or goes. */
+  onMoved: (id: string) => void = () => {};
+  /** Told when something comes to rest and its record is up to date. */
+  onSettled: (id: string) => void = () => {};
+  readonly #questions: Questions;
+  readonly #houseBlocks = houseBlocks();
+  readonly #folded = new Map<string, Posed>();
+  /** Where something was before it was let go, in case it never really moved. */
+  readonly #before = new Map<string, Placed>();
+  #ground: Ground | null = null;
+
+  constructor(
+    rapier: Rapier,
+    readonly store: ItemStore,
+    shapes: ReadonlyMap<string, Int16Array> = new Map(),
+  ) {
+    this.solids = new Solids(rapier, houseSolids());
+    this.#questions = {
+      solids: this.solids,
+      isRug: (id) => !!typeOf(store.get(id).type).under,
+      onWall: (id) => {
+        const { location } = store.get(id);
+        return location.place === 'world' && location.wall;
+      },
+    };
+    for (const item of store.inWorld()) {
+      const shape = shapes.get(item.id);
+      if (shape) this.shapes.set(item.id, shape);
+      this.#settleIn(item, item.location);
+    }
+  }
+
+  readonly #cloths = new Map<string, Cloth>();
+  clothFor(id: string): Cloth {
+    let cloth = this.#cloths.get(id);
+    if (!cloth) this.#cloths.set(id, (cloth = clothOf(id, this.store.get(id).type)));
+    return cloth;
+  }
+
+  /** How something is shaped when it's this way up. */
+  posedFor({ id, type, variation }: Pick<Item, 'id' | 'type' | 'variation'>, rest: number, wall = false): Posed {
+    if (wall) return hangingPose(type, variation)!;
+    if (!typeOf(type).cloth) return restingPose(type, variation, rest);
+    let posed = this.#folded.get(id);
+    if (!posed) {
+      posed = pose(`${id}/folded`, [outline(this.clothFor(id).folded)], [0, 0, 0], false);
+      this.#folded.set(id, posed);
+    }
+    return posed;
+  }
+
+  // Putting down ------------------------------------------------------------------------
+
+  /** Where a thing in your hands would go if you let go now. */
+  spotFor(item: Item, rest: number, spin: number, aim: Aim): Spot | null {
+    return findSpot(this.#questions, this.#held(item, rest, spin), aim);
+  }
+
+  /** The same, a bit at a time. */
+  seekSpot(item: Item, rest: number, spin: number, aim: Aim): Generator<undefined, Spot | null> {
+    return seekSpot(this.#questions, this.#held(item, rest, spin), aim);
+  }
+
+  #held(item: Item, rest: number, spin: number): Held {
+    const { turn } = typeOf(item.type).cloth ? { turn: [0, 0, 0] } : restsOf(item.type)[rest % restsOf(item.type).length]!;
+    const leans = turn.some((angle) => angle % 90 !== 0);
+    return { type: item.type, variation: item.variation, posed: this.posedFor(item, rest), leans, spin };
+  }
+
+  /** Leaves a thing exactly there. If it can't stay there, it falls. */
+  place(id: string, spot: Spot, rest: number): void {
+    this.#put(id, { place: 'world', at: spot.at.toArray(), turn: turnOf(spot.turn), rest, wall: spot.wall });
+    if (!spot.stable) this.#release(id);
+  }
+
+  /** Lets go of a thing in mid-air. Loose cloth needs to say where all of it is. */
+  toss(id: string, at: Vector3, turn: Quaternion, rest: number, velocity: Vector3, spin = STILL, points?: Float32Array): void {
+    const item = this.store.get(id);
+    const placed: Placed = { place: 'world', at: at.toArray(), turn: turnOf(turn), rest, wall: false };
+    if (isSpread(item.type, rest)) {
+      const cloth = this.clothFor(id);
+      this.store.move({ [id]: placed });
+      const from = points ?? spreadAt(cloth, at, turn);
+      this.loose.set(id, { cloth, points: Float32Array.from(from), falling: new Falling(cloth, this.solids, from, velocity, this.#clothTops(id)), ...boundsOf(from) });
+      this.onMoved(id);
+      return;
+    }
+    this.store.move({ [id]: placed });
+    this.solids.add(id, this.posedFor(item, rest), at, turn, { velocity, spin });
+    this.onMoved(id);
+  }
+
+  // Picking up --------------------------------------------------------------------------
+
+  /** Takes something away. Whatever was resting on it falls. */
+  remove(id: string, to: Location): void {
+    const box = this.boxOf(id);
+    this.store.move({ [id]: to });
+    this.solids.remove(id);
+    this.loose.delete(id);
+    this.shapes.delete(id);
+    this.#before.delete(id);
+    this.#ground = null;
+    this.#disturb(box.low, box.high);
+    this.onMoved(id);
+  }
+
+  /** For building the test scene: a thing that never found a place. */
+  discard(id: string): void {
+    this.#cloths.delete(id);
+    this.#folded.delete(id);
+    this.store.discard(id);
+  }
+
+  /** What's in the air now, so it can carry on falling after a reload. */
+  falling(): string[] {
+    return this.store.inWorld().filter(({ id }) => this.isMoving(id)).map(({ id }) => id);
+  }
+
+  letFall(ids: readonly string[]): void {
+    for (const id of ids) {
+      const loose = this.loose.get(id);
+      if (loose) loose.falling ??= new Falling(loose.cloth, this.solids, loose.points, STILL, this.#clothTops(id));
+      else if (this.solids.has(id)) this.#release(id);
+    }
+  }
+
+  boxOf(id: string): { low: Vector3; high: Vector3 } {
+    const loose = this.loose.get(id);
+    const { low, high } = loose ?? this.solids.box(id);
+    return { low: low.clone(), high: high.clone() };
+  }
+
+  /** Things whose weight is on this one, or on something that is. */
+  restingOn(id: string): string[] {
+    const without = new Set([id]);
+    const found: string[] = [];
+    for (let grew = true; grew; ) {
+      grew = false;
+      for (const other of this.solids.ids()) {
+        if (without.has(other) || this.#questions.onWall(other) || !this.#touches(other, without)) continue;
+        if (this.steadyNow(other, without)) continue;
+        without.add(other);
+        found.push(other);
+        grew = true;
+      }
+    }
+    return found;
+  }
+
+  #touches(id: string, others: ReadonlySet<string>): boolean {
+    for (const other of others) if (this.solids.close(id, other, 0.012)) return true;
+    return false;
+  }
+
+  /** Whether it would stay put, without some of the things around it. */
+  steadyNow(id: string, without?: ReadonlySet<string>): boolean {
+    const at = new Vector3();
+    const turn = new Quaternion();
+    this.solids.where(id, at, turn);
+    return steady(this.#questions, this.solids.posedOf(id), at, turn, new Set([id, ...(without ?? [])]));
+  }
+
+  /** Something in this box has gone. Lets go of anything it was holding up. */
+  #disturb(low: Vector3, high: Vector3): void {
+    const near = (b: { low: Vector3; high: Vector3 }) =>
+      b.low.x < high.x + 0.02 && b.high.x > low.x - 0.02 && b.low.y < high.y + 0.02 && b.high.y > low.y - 0.02 && b.low.z < high.z + 0.02 && b.high.z > low.z - 0.02;
+    const going = new Set<string>();
+    for (let grew = true; grew; ) {
+      grew = false;
+      for (const id of this.solids.ids()) {
+        if (going.has(id) || this.solids.isMoving(id) || this.#questions.onWall(id)) continue;
+        if (!near(this.solids.box(id)) && !(going.size && this.#touches(id, going))) continue;
+        if (this.steadyNow(id, going)) continue;
+        going.add(id);
+        grew = true;
+      }
+    }
+    const loosened = [low, high];
+    for (const id of going) {
+      const box = this.solids.box(id);
+      loosened.push(box.low, box.high);
+      this.#release(id);
+    }
+    const all = { low: loosened[0]!.clone(), high: loosened[1]!.clone() };
+    for (const point of loosened) {
+      all.low.min(point);
+      all.high.max(point);
+    }
+    for (const [id, loose] of this.loose) {
+      const over = loose.low.x < all.high.x && loose.high.x > all.low.x && loose.low.z < all.high.z && loose.high.z > all.low.z;
+      if (loose.falling || !over || loose.high.y < all.low.y - 0.02 || loose.low.y > all.high.y + 0.05) continue;
+      this.#before.set(id, this.#placed(id));
+      loose.falling = new Falling(loose.cloth, this.solids, loose.points, STILL, this.#clothTops(id));
+    }
+  }
+
+  /** How high other cloth lies, so that one jumper lands on another and not in it. */
+  #clothTops(id: string): Map<number, number> {
+    const tops = new Map<number, number>();
+    for (const [other, { points, falling }] of this.loose) {
+      if (other === id || falling) continue;
+      for (let i = 0; i < points.length; i += 3) {
+        for (const [dx, dz] of [[0, 0], [PATCH, 0], [-PATCH, 0], [0, PATCH], [0, -PATCH]] as const) {
+          const key = patchOf(points[i]! + dx, points[i + 2]! + dz);
+          tops.set(key, Math.max(tops.get(key) ?? -Infinity, points[i + 1]!));
+        }
+      }
+    }
+    return tops;
+  }
+
+  #release(id: string): void {
+    this.#before.set(id, this.#placed(id));
+    this.solids.release(id);
+    this.#ground = null;
+  }
+
+  #placed(id: string): Placed {
+    const { location } = this.store.get(id);
+    if (location.place !== 'world') throw new Error(`${id} isn't out in the open`);
+    return location;
+  }
+
+  // Each frame --------------------------------------------------------------------------
+
+  get anyMoving(): boolean {
+    if (this.solids.anyMoving) return true;
+    for (const loose of this.loose.values()) if (loose.falling) return true;
+    return false;
+  }
+
+  isMoving(id: string): boolean {
+    return this.solids.isMoving(id) || !!this.loose.get(id)?.falling;
+  }
+
+  step(dt: number): void {
+    const settled = this.solids.step(dt);
+    for (const id of this.solids.ids()) if (this.solids.isMoving(id)) this.onMoved(id);
+    for (const id of settled) this.#cameToRest(id);
+    for (const [id, loose] of this.loose) {
+      if (!loose.falling) continue;
+      const done = loose.falling.step(dt);
+      loose.points.set(loose.falling.points);
+      Object.assign(loose, boundsOf(loose.points));
+      if (done) this.#layFlat(id, loose);
+      this.onMoved(id);
+      if (done) this.onSettled(id);
+    }
+  }
+
+  /** Lets everything finish falling at once. */
+  settleNow(): void {
+    for (let i = 0; i < 900 && this.anyMoving; i++) this.step(1 / 60);
+  }
+
+  #cameToRest(id: string): void {
+    const at = new Vector3();
+    const turn = new Quaternion();
+    this.solids.where(id, at, turn);
+    const item = this.store.get(id);
+    const was = this.#before.get(id);
+    this.#before.delete(id);
+    const now = this.#placed(id);
+    let to: Placed = { ...now, at: at.toArray(), turn: turnOf(turn) };
+    if (was && was.rest === now.rest) {
+      const turned = turn.angleTo(new Quaternion(...was.turn));
+      // It only looked as if it might fall. Leave it exactly as it was put.
+      if (at.distanceTo(new Vector3(...was.at)) < 0.004 && turned < 0.012) to = was;
+    }
+    if (at.y < -0.4) {
+      // Squeezed out of the house somehow. Never lose a thing: bring it back in.
+      to = { ...now, at: [0.4, 0.4, 1.6], turn: [0, 0, 0, 1] };
+      this.store.move({ [id]: to });
+      this.solids.add(id, this.posedFor(item, to.rest), new Vector3(...to.at), new Quaternion(), { velocity: STILL.clone(), spin: STILL });
+      return;
+    }
+    this.#put(id, to);
+    this.onSettled(id);
+  }
+
+  /** Writes down where something is and makes it solid there. */
+  #put(id: string, to: Placed): void {
+    this.store.move({ [id]: to });
+    this.#settleIn(this.store.get(id), to);
+    this.#ground = null;
+    if (!isSpread(this.store.get(id).type, to.rest)) this.#pressDown(id);
+    this.onMoved(id);
+  }
+
+  #settleIn(item: Item, placed: Placed): void {
+    const at = new Vector3(...placed.at);
+    const turn = new Quaternion(...placed.turn);
+    if (!isSpread(item.type, placed.rest)) {
+      this.solids.add(item.id, this.posedFor(item, placed.rest, placed.wall), at, turn, null);
+      return;
+    }
+    const cloth = this.clothFor(item.id);
+    const shape = this.shapes.get(item.id);
+    if (shape?.length === cloth.count * 3) {
+      const points = unpack(shape, placed.at);
+      this.loose.set(item.id, { cloth, points, falling: null, ...boundsOf(points) });
+      return;
+    }
+    const points = spreadAt(cloth, at, turn);
+    this.loose.set(item.id, { cloth, points, falling: new Falling(cloth, this.solids, points, STILL, this.#clothTops(item.id)), ...boundsOf(points) });
+  }
+
+  /** Keeps the shape a cloth landed in, to the tenth of a millimetre it will be saved to. */
+  #layFlat(id: string, loose: Loose): void {
+    loose.falling = null;
+    const was = this.#before.get(id);
+    this.#before.delete(id);
+    const middle = loose.low.clone().add(loose.high).multiplyScalar(0.5);
+    let at = middle.toArray().map((v) => Math.round(v * 10000) / 10000) as [number, number, number];
+    let shape = pack(loose.points, at);
+    const old = this.shapes.get(id);
+    if (was && old) {
+      const then = unpack(old, was.at);
+      let moved = 0;
+      for (let i = 0; i < then.length; i++) moved = Math.max(moved, Math.abs(then[i]! - loose.points[i]!));
+      if (moved < 0.012) {
+        at = [...was.at];
+        shape = old;
+      }
+    }
+    this.shapes.set(id, shape);
+    loose.points = unpack(shape, at);
+    Object.assign(loose, boundsOf(loose.points));
+    this.store.move({ [id]: { ...this.#placed(id), at, turn: [0, 0, 0, 1] } });
+  }
+
+  #pressDown(id: string): void {
+    const box = this.solids.box(id);
+    let outside: Block | null = null;
+    for (const [other, loose] of this.loose) {
+      if (loose.falling || loose.low.x > box.high.x || loose.high.x < box.low.x || loose.low.z > box.high.z || loose.high.z < box.low.z) continue;
+      if (loose.low.y > box.high.y || loose.high.y < box.low.y) continue;
+      outside ??= outlineOf(this.solids.points(id).filter((p) => p.y < box.low.y + 0.05).map((p) => [p.x, p.z]));
+      const footprint = outside;
+      if (footprint.length < 3) return;
+      if (!press(loose.points, (x, z) => outOf(footprint, x, z).away < 0.004, box.low.y, box.low.y + 0.03)) continue;
+      const { at } = this.#placed(other);
+      const shape = pack(loose.points, at);
+      this.shapes.set(other, shape);
+      loose.points = unpack(shape, at);
+      this.onMoved(other);
+      this.onSettled(other);
+    }
+  }
+
+  // Walking -----------------------------------------------------------------------------
+
+  /** What's in your way and what you can step on, now. */
+  get ground(): Ground {
+    if (this.#ground) return this.#ground;
+    const blocks = [...this.#houseBlocks];
+    const steps: { outline: Block; height: number }[] = [];
+    for (const id of this.solids.ids()) {
+      const { type } = this.store.get(id);
+      const { walkOn, kind } = typeOf(type);
+      if (kind !== 'furniture' || this.solids.isMoving(id)) continue;
+      const box = this.solids.box(id);
+      const standing = this.solids.points(id).filter((p) => p.y < 1.55);
+      if (box.low.y > 1.5 || !standing.length) continue;
+      const shape = outlineOf(standing.map((p) => [p.x, p.z]));
+      if (shape.length < 3) continue;
+      if (walkOn && box.high.y < 0.45) steps.push({ outline: shape, height: Math.min(box.high.y, 0.18) });
+      else blocks.push(shape);
+    }
+    return (this.#ground = { blocks, steps });
+  }
+
+  /** Whether any of these drawers' owners would lose things by being moved. They don't: contents travel with them. */
+  drawersOf(id: string): string[] {
+    return Array.from({ length: typeOf(this.store.get(id).type).drawers ?? 0 }, (_, i) => drawerOf(id, i));
+  }
+}
+
+/** Adding 0 gets rid of minus zero, which a save can't hold. */
+const turnOf = (q: Quaternion): [number, number, number, number] => [q.x + 0, q.y + 0, q.z + 0, q.w + 0];
+
+export function boundsOf(points: ArrayLike<number>): { low: Vector3; high: Vector3 } {
+  const low = new Vector3(Infinity, Infinity, Infinity);
+  const high = low.clone().negate();
+  for (let i = 0; i < points.length; i += 3) {
+    low.set(Math.min(low.x, points[i]!), Math.min(low.y, points[i + 1]!), Math.min(low.z, points[i + 2]!));
+    high.set(Math.max(high.x, points[i]!), Math.max(high.y, points[i + 1]!), Math.max(high.z, points[i + 2]!));
+  }
+  return { low, high };
+}
+
+/** A cloth laid out flat and level with its middle at a point. */
+export function spreadAt(cloth: Cloth, at: Vector3, turn: Quaternion): Float32Array {
+  const out = new Float32Array(cloth.count * 3);
+  const p = new Vector3();
+  for (let i = 0; i < cloth.count; i++) {
+    p.set(cloth.loose[i * 2]!, cloth.crease[i]! * 1.4 + 0.004, cloth.loose[i * 2 + 1]!)
+      .applyQuaternion(turn)
+      .add(at)
+      .toArray(out, i * 3);
+  }
+  return out;
+}

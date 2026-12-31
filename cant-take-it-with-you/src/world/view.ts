@@ -1,0 +1,304 @@
+/**
+ * Draws everything out in the open. Things that look alike are drawn together, small far-off
+ * ones more simply, and what's behind you not at all.
+ */
+import {
+  type BufferAttribute,
+  Color,
+  Frustum,
+  Group,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  MeshStandardMaterial,
+  type PerspectiveCamera,
+  Quaternion,
+  Sphere,
+  Vector3,
+} from 'three';
+import { clothMaterial, solidOf, type Posed, type Solid } from '../art/shapes';
+import { restsOf, typeOf } from '../items/catalogue';
+import { clothMesh, relightCloth } from '../rummage/look';
+import { RENDER } from '../tuning';
+import { isSpread, type World } from './world';
+
+type Thing = { readonly kind: Kind; readonly matrix: Matrix4; readonly ball: Sphere };
+
+/** Everything that shares one shape and one look. */
+type Kind = {
+  readonly solid: Solid;
+  readonly things: Map<string, Thing>;
+  near: InstancedMesh[];
+  far: InstancedMesh[];
+  room: number;
+  /** What was last sent to the graphics chip, to avoid sending it again. */
+  order: string;
+  changed: boolean;
+  farSeen: number;
+  all: number;
+};
+
+const PLAIN = new Color(1, 1, 1);
+const LIT = new Color(1.42, 1.34, 1.18);
+
+export class WorldView {
+  readonly root = new Group();
+  readonly #kinds = new Map<string, Kind>();
+  readonly #things = new Map<string, Thing>();
+  readonly #cloths = new Map<string, Mesh>();
+  readonly #hidden = new Set<string>();
+  readonly #litCloth = new Map<string, MeshStandardMaterial>();
+  #lit: string | null = null;
+  /** Set when a shadow might have changed. */
+  shadowsStale = true;
+
+  constructor(readonly world: World) {
+    for (const { id } of world.store.inWorld()) this.moved(id);
+  }
+
+  /** Brings the drawing of one thing up to date. */
+  moved(id: string): void {
+    this.shadowsStale = true;
+    const item = this.world.store.get(id);
+    const { location, type, variation } = item;
+    const gone = location.place !== 'world' || this.#hidden.has(id);
+    if (gone || !isSpread(type, location.rest)) this.#dropCloth(id);
+    if (gone || isSpread(type, location.rest)) this.#dropThing(id);
+    if (gone) return;
+    if (isSpread(type, location.rest)) {
+      this.#drawCloth(id);
+      return;
+    }
+
+    if (typeOf(type).cloth) {
+      this.#drawFolded(id);
+      return;
+    }
+    const { model } = restsOf(type)[location.wall ? 0 : location.rest % restsOf(type).length]!;
+    const solid = solidOf(type, variation, location.wall ? undefined : model);
+    let thing = this.#things.get(id);
+    if (thing && thing.kind.solid !== solid) {
+      this.#dropThing(id);
+      thing = undefined;
+    }
+    if (!thing) {
+      const kind = this.#kindFor(solid);
+      thing = { kind, matrix: new Matrix4(), ball: new Sphere() };
+      kind.things.set(id, thing);
+      this.#things.set(id, thing);
+    }
+    const at = new Vector3();
+    const turn = new Quaternion();
+    this.world.solids.where(id, at, turn);
+    // The record is exact; the physics keeps fewer decimal places.
+    if (!this.world.isMoving(id)) {
+      at.fromArray(location.at);
+      turn.fromArray(location.turn);
+    }
+    const posed = this.world.posedFor(item, location.rest, location.wall);
+    matrixFor(posed, at, turn, thing.matrix);
+    const { low, high } = this.world.solids.box(id);
+    thing.ball.center.copy(low).add(high).multiplyScalar(0.5);
+    thing.ball.radius = low.distanceTo(high) / 2;
+    thing.kind.changed = true;
+  }
+
+  hide(id: string, hidden: boolean): void {
+    if (hidden === this.#hidden.has(id)) return;
+    if (hidden) this.#hidden.add(id);
+    else this.#hidden.delete(id);
+    if (this.world.store.has(id)) this.moved(id);
+  }
+
+  showAll(): void {
+    for (const id of [...this.#hidden]) this.hide(id, false);
+  }
+
+  /** Brightens one thing, to show what a button would act on. */
+  light(id: string | null): void {
+    if (id === this.#lit) return;
+    for (const each of [this.#lit, id]) {
+      if (!each) continue;
+      const thing = this.#things.get(each);
+      if (thing) thing.kind.changed = true;
+    }
+    this.#lightCloth(this.#lit, false);
+    this.#lit = id;
+    this.#lightCloth(id, true);
+  }
+
+  /** Decides what to draw, and how finely, for this frame. */
+  update(camera: PerspectiveCamera, viewHeight: number): void {
+    const frustum = new Frustum().setFromProjectionMatrix(
+      new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+    );
+    const scale = viewHeight / 2 / Math.tan((camera.fov * Math.PI) / 360);
+    for (const kind of this.#kinds.values()) {
+      const near: string[] = [];
+      const far: string[] = [];
+      const rest: string[] = [];
+      for (const [id, { ball }] of kind.things) {
+        if (!frustum.intersectsSphere(ball)) rest.push(id);
+        else {
+          const away = Math.max(ball.center.distanceTo(camera.position) - ball.radius, 0.05);
+          (((ball.radius * scale) / away > RENDER.nearPixels ? near : far) as string[]).push(id);
+        }
+      }
+      const order = `${near.join()}|${far.join()}|${rest.length}`;
+      if (!kind.changed && order === kind.order) continue;
+      kind.order = order;
+      kind.changed = false;
+      this.#fill(kind.near, near, near.length);
+      this.#fill(kind.far, [...far, ...rest], far.length);
+      kind.farSeen = far.length;
+      kind.all = far.length + rest.length + near.length;
+      // Near ones cast their shadows through the simpler shape too.
+      this.#fill(kind.far, near, kind.farSeen, far.length + rest.length);
+    }
+  }
+
+  /** What's drawn now, for the counter in the corner. */
+  get count(): number {
+    return this.#things.size + this.#cloths.size;
+  }
+
+  #fill(meshes: readonly InstancedMesh[], ids: readonly string[], seen: number, from = 0): void {
+    for (const mesh of meshes) {
+      ids.forEach((id, i) => {
+        mesh.setMatrixAt(from + i, this.#things.get(id)!.matrix);
+        mesh.setColorAt(from + i, id === this.#lit ? LIT : PLAIN);
+      });
+      mesh.count = seen;
+      if (!ids.length) continue;
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceColor!.needsUpdate = true;
+    }
+  }
+
+  #kindFor(solid: Solid): Kind {
+    let kind = this.#kinds.get(solid.key);
+    if (!kind) {
+      kind = { solid, things: new Map(), near: [], far: [], room: 0, order: '', changed: true, farSeen: 0, all: 0 };
+      this.#kinds.set(solid.key, kind);
+    }
+    if (kind.things.size + 1 > kind.room) this.#makeRoom(kind, Math.max(4, kind.room * 2));
+    return kind;
+  }
+
+  #makeRoom(kind: Kind, room: number): void {
+    for (const mesh of [...kind.near, ...kind.far]) {
+      this.root.remove(mesh);
+      mesh.dispose();
+    }
+    const rough = kind.solid.rough();
+    kind.room = room;
+    kind.changed = true;
+    kind.near = kind.solid.meshes.map(({ geometry, material }) => new InstancedMesh(geometry, material, room));
+    kind.far = kind.solid.meshes.map(({ material }, i) => {
+      const mesh = new InstancedMesh(rough[i]!, material, room);
+      mesh.castShadow = true;
+      // Every one casts a shadow, whether or not it's in view itself.
+      mesh.onBeforeShadow = () => (mesh.count = kind.all);
+      mesh.onBeforeRender = () => (mesh.count = kind.farSeen);
+      return mesh;
+    });
+    for (const mesh of [...kind.near, ...kind.far]) {
+      mesh.receiveShadow = true;
+      mesh.frustumCulled = false;
+      mesh.matrixAutoUpdate = false;
+      mesh.setColorAt(0, PLAIN);
+      mesh.count = 0;
+      this.root.add(mesh);
+    }
+  }
+
+  #dropThing(id: string): void {
+    const thing = this.#things.get(id);
+    if (!thing) return;
+    thing.kind.things.delete(id);
+    thing.kind.changed = true;
+    this.#things.delete(id);
+  }
+
+  // Cloth -------------------------------------------------------------------------------
+
+  #clothFor(id: string): Mesh {
+    let mesh = this.#cloths.get(id);
+    if (!mesh) {
+      const { type, variation } = this.world.store.get(id);
+      const { model, variations } = typeOf(type);
+      mesh = clothMesh(this.world.clothFor(id), clothMaterial(model, variations[variation]!.look));
+      mesh.frustumCulled = true;
+      mesh.matrixAutoUpdate = false;
+      this.#cloths.set(id, mesh);
+      this.root.add(mesh);
+      if (id === this.#lit) this.#lightCloth(id, true);
+    }
+    return mesh;
+  }
+
+  #drawCloth(id: string): void {
+    const loose = this.world.loose.get(id);
+    if (!loose) return;
+    this.#setPoints(id, loose.points);
+  }
+
+  #drawFolded(id: string): void {
+    const cloth = this.world.clothFor(id);
+    const item = this.world.store.get(id);
+    if (item.location.place !== 'world') return;
+    const at = new Vector3();
+    const turn = new Quaternion();
+    this.world.solids.where(id, at, turn);
+    const { offset } = this.world.posedFor(item, item.location.rest);
+    const points = new Float32Array(cloth.folded.length);
+    const p = new Vector3();
+    for (let i = 0; i < points.length; i += 3) {
+      p.fromArray(cloth.folded, i).add(offset).applyQuaternion(turn).add(at).toArray(points, i);
+    }
+    this.#setPoints(id, points);
+  }
+
+  #setPoints(id: string, points: Float32Array): void {
+    const { geometry } = this.#clothFor(id);
+    const position = geometry.getAttribute('position') as BufferAttribute;
+    (position.array as Float32Array).set(points);
+    position.needsUpdate = true;
+    relightCloth(geometry, this.world.clothFor(id));
+    geometry.computeBoundingSphere();
+  }
+
+  #dropCloth(id: string): void {
+    const mesh = this.#cloths.get(id);
+    if (!mesh) return;
+    this.root.remove(mesh);
+    mesh.geometry.dispose();
+    this.#cloths.delete(id);
+  }
+
+  #lightCloth(id: string | null, on: boolean): void {
+    const mesh = id && this.#cloths.get(id);
+    if (!mesh || !id) return;
+    const { type, variation } = this.world.store.get(id);
+    const { model, variations } = typeOf(type);
+    const plain = clothMaterial(model, variations[variation]!.look);
+    if (!on) {
+      mesh.material = plain;
+      return;
+    }
+    const key = `${model}-${variation}`;
+    let lit = this.#litCloth.get(key);
+    if (!lit) {
+      lit = plain.clone();
+      lit.color.copy(LIT);
+      this.#litCloth.set(key, lit);
+    }
+    mesh.material = lit;
+  }
+}
+
+/** Where to draw a model so that its resting shape sits at a place, turned. */
+export function matrixFor(posed: Posed, at: Vector3, turn: Quaternion, out: Matrix4): Matrix4 {
+  const inner = new Matrix4().compose(posed.offset, posed.turn, new Vector3(1, 1, 1));
+  return out.compose(at, turn, new Vector3(1, 1, 1)).multiply(inner);
+}

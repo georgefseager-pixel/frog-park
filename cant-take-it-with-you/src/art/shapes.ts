@@ -1,0 +1,190 @@
+/**
+ * Everything the game needs to know about the shape of a solid thing: how to draw it
+ * near and far, what it looks like from above, and what others bump into.
+ */
+import { type BufferGeometry, DoubleSide, Euler, type Group, Matrix4, type Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
+import { restsOf, typeOf, type Turn, type TypeKey } from '../items/catalogue';
+import { profileOf, type Profile } from '../rummage/profile';
+import { atQuality } from './build';
+import { FABRICS } from './fabrics';
+import { MODELS } from './models';
+
+export type Drawn = { readonly geometry: BufferGeometry; readonly material: MeshStandardMaterial };
+
+export type Solid = {
+  readonly key: string;
+  readonly meshes: readonly Drawn[];
+  /** The same meshes made roughly, for seeing from across a room. */
+  readonly rough: () => readonly BufferGeometry[];
+  readonly profile: () => Profile;
+  /** Corner points of each solid piece, as x, y, z. */
+  readonly hulls: readonly Float32Array[];
+  /** What was done to the model to centre it, for matching a moving copy to it. */
+  readonly fit: Matrix4;
+};
+
+/** A number that stays the same for the same item, so its creases never change. */
+export function seedOf(id: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < id.length; i++) hash = Math.imul(hash ^ id.charCodeAt(i), 16777619);
+  return (hash >>> 0) + 1;
+}
+
+const clothMaterials = new Map<string, MeshStandardMaterial>();
+export function clothMaterial(model: string, look: string): MeshStandardMaterial {
+  const key = `${model}-${look}`;
+  let material = clothMaterials.get(key);
+  if (!material) {
+    const fabric = FABRICS[model];
+    if (!fabric) throw new Error(`No fabric for ${model}`);
+    material = new MeshStandardMaterial({
+      map: fabric.paint(look),
+      roughness: fabric.rough,
+      side: DoubleSide,
+      vertexColors: true,
+    });
+    clothMaterials.set(key, material);
+  }
+  return material;
+}
+
+/** Enough directions to catch the corners of a box and the round of a tin. */
+const DIRECTIONS = Array.from({ length: 34 }, (_, i) => {
+  const y = 1 - ((i + 0.5) / 34) * 2;
+  const r = Math.sqrt(1 - y * y);
+  const angle = i * 2.399963;
+  return new Vector3(Math.cos(angle) * r, y, Math.sin(angle) * r);
+});
+
+/** The outermost points of a shape: few enough to be quick, enough to stand on. */
+export function outline(points: ArrayLike<number>): Float32Array {
+  if (points.length <= 24 * 3) return Float32Array.from(points);
+  const found = new Set<number>();
+  for (const { x, y, z } of DIRECTIONS) {
+    let best = 0;
+    let far = -Infinity;
+    for (let i = 0; i < points.length; i += 3) {
+      const reach = points[i]! * x + points[i + 1]! * y + points[i + 2]! * z;
+      if (reach > far) {
+        far = reach;
+        best = i;
+      }
+    }
+    found.add(best);
+  }
+  return Float32Array.from([...found].flatMap((i) => [points[i]!, points[i + 1]!, points[i + 2]!]));
+}
+
+const positionsOf = (group: Group): Float32Array[] =>
+  (group.children as Mesh[]).map((child) => child.geometry.getAttribute('position').array as Float32Array);
+
+const solids = new Map<string, Solid>();
+/** `model` picks a different shape for the same thing, such as a bear sitting up. */
+export function solidOf(type: TypeKey, variation: number, model = typeOf(type).model): Solid {
+  const { variations, kind, size, model: usual } = typeOf(type);
+  const { look } = variations[variation] ?? variations[0]!;
+  const key = `${model}-${look}`;
+  const known = solids.get(key);
+  if (known) return known;
+
+  const build = MODELS[model];
+  if (!build) throw new Error(`No model for ${model}`);
+  const group = build(look);
+  const low = new Vector3(Infinity, Infinity, Infinity);
+  const high = low.clone().negate();
+  const p = new Vector3();
+  for (const points of positionsOf(group)) {
+    for (let i = 0; i < points.length; i += 3) {
+      p.fromArray(points, i);
+      low.min(p);
+      high.max(p);
+    }
+  }
+  // The catalogue decides how big small things are; their models only have to be in proportion.
+  let scale = 1;
+  if (model !== usual) scale = solidOf(type, variation).fit.getMaxScaleOnAxis();
+  else if (kind !== 'furniture') scale = size[2] / (high.z - low.z);
+  const fit = new Matrix4()
+    .makeScale(scale, scale, scale)
+    .multiply(new Matrix4().makeTranslation(kind === 'furniture' ? -(low.x + high.x) / 2 : 0, -low.y, -(low.z + high.z) / 2));
+  for (const child of group.children as Mesh[]) child.geometry.applyMatrix4(fit);
+
+  const all = positionsOf(group);
+  const own = group.userData.solids as Float32Array[];
+  const hulls = own.length
+    ? own.map((corners) => {
+        for (let i = 0; i < corners.length; i += 3) p.fromArray(corners, i).applyMatrix4(fit).toArray(corners, i);
+        return corners;
+      })
+    : [outline(all.flatMap((points) => [...points]))];
+
+  let rough: BufferGeometry[] | null = null;
+  let profile: Profile | null = null;
+  const made: Solid = {
+    key,
+    fit,
+    hulls,
+    meshes: (group.children as Mesh<BufferGeometry, MeshStandardMaterial>[]).map(({ geometry, material }) => ({ geometry, material })),
+    rough: () =>
+      (rough ??= (atQuality(0.34, () => build(look)).children as Mesh[]).map((child) => child.geometry.applyMatrix4(fit))),
+    profile: () => (profile ??= profileOf(all.flatMap((points) => [...points]), null)),
+  };
+  solids.set(key, made);
+  return made;
+}
+
+/**
+ * A solid turned the way it will be put down, standing on y = 0 with its middle at
+ * the origin. On a wall its back is at z = 0 and its middle is at the origin.
+ */
+export type Posed = {
+  readonly key: string;
+  readonly turn: Quaternion;
+  /** Added after turning. */
+  readonly offset: Vector3;
+  readonly hulls: readonly Float32Array[];
+  readonly low: Vector3;
+  readonly high: Vector3;
+};
+
+const RAD = Math.PI / 180;
+const posed = new Map<string, Posed>();
+
+export function pose(key: string, hulls: readonly Float32Array[], turn: Turn, onWall: boolean): Posed {
+  const known = posed.get(key);
+  if (known) return known;
+  const spin = new Quaternion().setFromEuler(new Euler(turn[0] * RAD, turn[1] * RAD, turn[2] * RAD, 'YXZ'));
+  const low = new Vector3(Infinity, Infinity, Infinity);
+  const high = low.clone().negate();
+  const p = new Vector3();
+  const turned = hulls.map((points) => {
+    const out = new Float32Array(points.length);
+    for (let i = 0; i < points.length; i += 3) {
+      p.fromArray(points, i).applyQuaternion(spin).toArray(out, i);
+      low.min(p);
+      high.max(p);
+    }
+    return out;
+  });
+  const offset = new Vector3(-(low.x + high.x) / 2, onWall ? -(low.y + high.y) / 2 : -low.y, onWall ? -low.z : -(low.z + high.z) / 2);
+  for (const points of turned) {
+    for (let i = 0; i < points.length; i += 3) p.fromArray(points, i).add(offset).toArray(points, i);
+  }
+  const made: Posed = { key, turn: spin, offset, hulls: turned, low: low.add(offset), high: high.add(offset) };
+  posed.set(key, made);
+  return made;
+}
+
+export function restingPose(type: TypeKey, variation: number, rest: number): Posed {
+  const rests = restsOf(type);
+  const { turn, model } = rests[rest % rests.length]!;
+  const solid = solidOf(type, variation, model);
+  return pose(`${solid.key}/${rest % rests.length}`, solid.hulls, turn, false);
+}
+
+export function hangingPose(type: TypeKey, variation: number): Posed | null {
+  const { hangs } = typeOf(type);
+  if (!hangs) return null;
+  const solid = solidOf(type, variation);
+  return pose(`${solid.key}/wall`, solid.hulls, hangs, true);
+}
