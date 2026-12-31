@@ -31,7 +31,7 @@ b { font-weight: 600 } em { font-style: normal }
 
 /* A picture comes first in whatever holds it, and everything else there is placed over it. Never a negative z-index, and never a transform or a filter on something with a picture in it when it's pressed: an iPhone can lose the picture */
 .art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-select: none; user-select: none }
-.art.who { object-position: 50% 22% }
+.art.who { object-position: 50% 22% } body:not(.night) .late { display: none } .night .late { display: block; position: absolute; inset: 0; background: linear-gradient(#04080eb0, #04080e90); pointer-events: none }
 .face { display: block; flex: none; width: 52px; height: 52px; border-radius: 50%; object-fit: cover; background: var(--raised); pointer-events: none; -webkit-user-select: none; user-select: none } .face.lost { opacity: .5 }
 .thing { flex: none; display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
 .item { display: block; object-fit: cover; pointer-events: none }
@@ -209,7 +209,7 @@ body.acting .bdg, body.acting .mob { visibility: hidden } body.asking #prowl { d
 @media (max-height: 480px) and (orientation: landscape) { .shot { display: none } .scene .words { margin: 0; padding-top: 18px } .sheet header.pic, .sheet header.tall_ { height: 92px } .mate small { display: none } .here { grid-auto-rows: 60px; min-height: 60px } }
 
 @media (prefers-reduced-motion: no-preference) {
-  .mob.hunt .herd::before { animation: warn .7s ease-in-out infinite alternate } @keyframes warn { to { opacity: .15 } }
+  .mob.hunt .herd::before { animation: warn .7s ease-in-out infinite alternate } .halted .mob.hunt .herd::before { animation-play-state: paused } @keyframes warn { to { opacity: .15 } }
   .sheet { animation: up .22s cubic-bezier(.2, .8, .3, 1) } @keyframes up { from { translate: 0 26px; opacity: 0 } }
   .dock.stopped [data-speed="1"] svg { animation: beck 1.100s ease-in-out infinite alternate } @keyframes beck { from { opacity: 1 } to { opacity: .45 } }
   .ripple i { animation: ring 1.600s ease-out } .ripple i + i { animation-delay: .35s } @keyframes ring { from { scale: .1; opacity: .9 } to { scale: 1; opacity: 0 } }

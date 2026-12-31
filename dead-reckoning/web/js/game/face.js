@@ -5,7 +5,7 @@ export const bashed = p => !p.dead && (p.hp < 45 || !!p.wound), how = p => p.tur
 export const face = p => img(`face${p.dead ? ' lost' : ''}`, p.name, how(p));                      // small and square, for anywhere there's a name
 export const portrait = (p, as = how(p)) => img('art who', p.name, as, true);                      // filling the top of the screen
 export const photo = p => `pics/people/${file(p.name)}${how(p)}.webp`;
-export const age = p => p.age ?? AGE[p.name] ?? 40, older = p => age(p) >= 55;
+export const age = p => (p.age ?? AGE[p.name] ?? 40) + (p.older || 0), older = p => age(p) >= 55;
 
 // The dead: anybody who's never been one of yours. The same one each time for the same number
 let ours = new Set(); export const cast = g => { ours = new Set([...g.people, ...(g.left || []), ...(g.missing || []).map(m => m.p)].map(p => p.name)); if (g.errand?.person) ours.add(g.errand.person.name); };

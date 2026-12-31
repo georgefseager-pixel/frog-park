@@ -49,6 +49,7 @@ van | wide | a white delivery van stopped in a London street, back doors hanging
 fall | wide | an open cellar hatch in a London pavement beside iron railings, a single boot and a torch lying at the edge, wet flagstones
 shout | wide | a white bedsheet hanging from a top-floor window of a brick London block, a small crowd of the dead gathered below reaching up, overcast
 dusk | wide | an empty London residential street as the light goes, long blue shadows, one crow on a car roof, a red strip of sky
+street | wide | the same empty London residential street in the middle of a grey day, flat white cloud, one crow on a car roof
 people | wide | two strangers far off down an empty London road with a pushchair piled with tins, standing still, mist
 swap | wide | a wooden handcart loaded with tins, jerrycans and blankets standing in a London street in the morning, a gloved hand resting on it
 dog | wide | a thin brown lurcher dog standing in the doorway of a dark shop, ribs showing, looking straight at the camera, wet pavement

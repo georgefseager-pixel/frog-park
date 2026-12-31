@@ -3,12 +3,12 @@
 // The rules tests read everything they're told with it, and the phone ones read everything that's on the screen (`pictures()` in steps.js)
 const many = '(?:kilometres|metres|minutes|hours|days|nights|weeks|people|rooms|things|buildings|houses|barricades|streets|hordes|dogs|times|materials|places|bags|others|beds|pitches|football pitches|tins|rabbits|gaps|barrels|runs|torches)', num = '(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|[2-9]|[1-9]\\d+)';
 const RULES = [
-  ['a hole in it', /undefined|\bNaN\b|\bnull\b|\[object|Infinity|\{[a-z]\d?\}|\$\{|\bfalse\b/],
+  ['a hole in it', /undefined|\bNaN\b|\bnull\b|\[object|Infinity(?! [A-Z])|\{[a-z]\d?\}|\$\{|\bfalse\b/],
   ['nought of something', new RegExp(`(?<![\\d.:])\\b(?:0|no|zero) (?:kilomet|metres|km\\b|m\\b|minutes|hours|days of|football)|(?<![\\d.:])\\b0 (?:people|rooms|things|buildings|barricades|dogs|times|of (?:us|them)|more\\b)`, 'i')],
   ['one, and then more than one', new RegExp(`(?<![\\d.:½,-])\\b(?:1|one|a|an) (?:more |other |empty )?${many}\\b(?! (?:up|down|out)\\b)`, 'i')],
   ['more than one, and then one', new RegExp(`(?<![\\d.:])\\b${num} (?:more |other |empty )?(?:kilometre|metre|minute|hour|day|night|person|room|thing|building|barricade|street|horde|dog|gap)\\b(?!’|-|s)`, 'i')],
   ['there are one', /\bthere (?:are|were)(?: (?:about|only|still))? (?:one|1|0|no one|nobody|none)\b(?! or two)/i], ['there is two', new RegExp(`\\bthere(?: is|’s| was)(?: (?:about|only|still))? ${num} (?:of|people|dogs|rooms|buildings|barricades|hordes|streets)\\b`, 'i')],
-  ['one of us are', /\b(?:one|1) of (?:us|them) (?:are|were|have|eat|drink|do)\b/i], ['none of them didn’t', /\bnone of (?:them|us) (?:didn’t|don’t|hasn’t|haven’t)/i],
+  ['one of us are', /(?<!all but )\b(?:one|1) of (?:us|them) (?:are|were|have|eat|drink|do)\b/i], ['none of them didn’t', /\bnone of (?:them|us) (?:didn’t|don’t|hasn’t|haven’t)/i],
   ['less than nothing', /(?:^|[\s(])[-−]\d/], ['said twice', /\b(?!(?:had|that|bye|knock|very|no|on|her|in|ha|go|out|is|wait|please|come|quick|yes|stop|all|now|run)\b)([a-z’]+) \1\b/], ['its stops are wrong', /\s[,.;?!](?:\s|$)|,,|(?<!\.)\.\.(?!\.)|,\.|\.,|[“(]\s|\?\.|!\./], ['a, not an', /\ba (?=[aeio])(?!one\b|once\b|onc|eu)[a-z]/], ['an, not a', /\ban (?=[bcdfgjklmnpqrstvwxyz])[a-z]/]
 ];
 module.exports = t => { const s = String(t || '').replace(/\s+/g, ' ').trim(); for (const [why, re] of RULES) { const m = re.exec(s); if (m) return `${why}: “${s.slice(Math.max(0, m.index - 50), m.index + 70)}”`; } return ''; };

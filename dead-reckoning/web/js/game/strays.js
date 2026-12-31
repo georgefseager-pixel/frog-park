@@ -60,7 +60,7 @@ function step(g, q, m) {
 // Every other minute. Most of them just stand there
 export function amble(g) {
   if (!g.loose || !ready(g)) return; const ten = g.t % 10 === 0;
-  for (const q of g.loose) if (q.to) { if (g.t > q.to[2]) delete q.to; else if (off(q, q.to[0], q.to[1]) > 9) step(g, q, 6.4); } else if (ten && R(g) < .07) step(g, q, 6 + R(g) * 22);
+  for (const q of g.loose) if (q.to) { if (g.t > q.to[2]) delete q.to; else if (off(q, q.to[0], q.to[1]) > 9) step(g, q, 6.4); } else if (ten && !(q.stay > g.t) && R(g) < .07) step(g, q, 6 + R(g) * 22);
   if (g.t % 30 === 0) bunch(g);
 }
 export function hear(g, x, y, r, p = .65) { let n = 0; for (const q of g.loose || []) if (off(q, x, y) < r && R(g) < p) { q.to = [Math.round(x + R(g) * 24 - 12), Math.round(y + R(g) * 24 - 12), g.t + 70 + Math.round(R(g) * 160)]; n++; } return n; }
@@ -69,16 +69,17 @@ function bunch(g) { for (const q of g.loose) if (q.to) { const lot = g.loose.fil
 export const fell = (g, lot) => { g.loose = g.loose.filter(q => !lot.includes(q)); killed(g, lot.length); };
 // Every one of them that's killed is one fewer for a few days, till more come in from further out (dead.js)
 export const killed = (g, n) => { g.killed = (g.killed || 0) + n; g.fewer = Math.min(140, (g.fewer || 0) + n); };
-// A few of them, taken together as a group, and a group too small to be one going its separate ways
+// A few of them, taken together as a group, and a group too small to be one going its separate ways. They're marked where the lot of them were last seen
 export function muster(g, lot) { const [q] = lot; g.loose = g.loose.filter(o => !lot.includes(o)); const m = { id: g.next++, n: lot.length, x: q.x, y: q.y, pts: null, d: 0, len: 0, mode: 'idle', rest: 120, ...(q.s && { saw: [q.s[0], q.s[1], q.s[2], lot.length] }) }; (g.dead ||= []).push(m); return m; }
-export function scatter(g, q, n = q.n) { for (let i = 0; i < n; i++) { const o = { x: q.x, y: q.y, ...(q.saw && { s: [q.x, q.y, q.saw[2]] }) }; (g.loose ||= []).push(o); step(g, o, 1 + i * 3 + R(g) * 9); if (o.s) { o.s[0] = o.x; o.s[1] = o.y; } } if (n >= q.n) gone(g, q); else q.n -= n; }
+export function scatter(g, q, n = q.n) { for (let i = 0; i < n; i++) { const o = { x: q.x, y: q.y }; (g.loose ||= []).push(o); step(g, o, 1 + i * 3 + R(g) * 9); if (q.saw) o.s = [q.saw[0] + o.x - q.x, q.saw[1] + o.y - q.y, q.saw[2]]; } if (n >= q.n) gone(g, q); else q.n -= n; }
 
 /* What you know. Where you last saw each of them, and which streets anybody's had eyes on lately */
 export const FORGET = 1440, SQ = 40, key = (x, y) => Math.round(x / SQ) * 65536 + Math.round(y / SQ);
 export function notice(g, eyes) { for (const q of g.loose || []) if (seen(g, { x: q.x, y: q.y, n: 1 }, eyes)) q.s = [q.x, q.y, g.t]; else if (q.s && (g.t - q.s[2] > FORGET || seen(g, { x: q.s[0], y: q.s[1], n: -14 }, eyes))) delete q.s; }
 export const known = g => (g.loose || []).filter(q => q.s);
+// More of them about than there were this time last week
+export const worse = g => day(g.t) > 8 && ready(g) && (g.loose?.length || 0) > streets(g).n * (1 + Math.min(day(g.t) - 8, 40) * .018);
 export function stamp(g, x, y) { (g.eyes ||= {})[key(x, y)] = Math.floor(g.t); }
-export function tidy(g) { if (g.eyes) for (const k in g.eyes) if (g.t - g.eyes[k] > FORGET * 2) delete g.eyes[k]; }
 export function looked(g, x, y, eyes = sight(g)) {                   // minutes since anybody saw this bit of road
   if (behind(g, x, y) || seen(g, { x, y, n: 0 }, eyes)) return 0; let t = -Infinity; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) t = Math.max(t, g.eyes?.[(Math.round(x / SQ) + i) * 65536 + Math.round(y / SQ) + j] ?? -Infinity); return g.t - t;
 }
@@ -90,7 +91,7 @@ export function blind(g, legs, hours = 8) {
 const seg = (ax, ay, bx, by, x, y) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))); return [Math.hypot(ax + dx * t - x, ay + dy * t - y), t]; };
 export const onway = (g, legs, lot = known(g), at = q => q.s) => lot.filter(q => { const [x, y] = at(q); return legs.some(l => { for (let i = 1; i < l.pts.length; i++) if (seg(...l.pts[i - 1], ...l.pts[i], x, y)[0] < 12) return true; return false; }); });
 // Makes any street with some of them in it further, a bit for each one, for picking a way
-export function shy(g) { const m = new Map(); for (const q of known(g)) { const p = snap(q.s[0], q.s[1]); if (p) m.set(p.id, (m.get(p.id) || 1) + .3); } return id => m.get(id) || 1; }
+export function shy(g) { const m = new Map(); for (const w of g.wrecks || []) if (w.kind !== 'van' && !w.open) { const p = snap(w.x, w.y); if (p) m.set(p.id, 14); } for (const q of known(g)) { const p = snap(q.s[0], q.s[1]); if (p) m.set(p.id, (m.get(p.id) || 1) + .3); } return id => m.get(id) || 1; }
 
 /* Near something */
 export const around = (g, x, y, r) => (g.loose || []).filter(q => off(q, x, y) < r && !behind(g, q.x, q.y));

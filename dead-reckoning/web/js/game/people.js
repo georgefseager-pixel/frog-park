@@ -23,7 +23,12 @@ export const FAMILY = {
 };
 // How old each of them is. The pictures of them go with this (tools/art/paint/people.txt)
 export const AGE = { Carol: 58, Siobhan: 41, Moira: 71, Eilidh: 24, Pauline: 63, Hannah: 29, Bea: 33, Denise: 52, Joe: 27, Ken: 63, Gary: 49, Callum: 22, Patrick: 57, Terry: 66, Neil: 38, Colin: 56, Derek: 69, Ray: 44, Magda: 36, Rosa: 61, Ilona: 27, Tomasz: 31, Luca: 25, Stefan: 47, Jan: 64, Amara: 26, Ngozi: 34, Shanice: 23, Ifeoma: 45, Grace: 62, Kwame: 29, Winston: 67, Femi: 33, Marlon: 40, Kofi: 51, Chidi: 21, Priya: 28, Sunita: 59, Meena: 39, Raj: 35, Vikram: 48, Anil: 65, Leila: 30, Fatima: 60, Ayesha: 24, Zainab: 42, Noor: 35, Yusuf: 26, Omar: 45, Ali: 61, Emre: 32, Mei: 56, Thuy: 27, Linh: 33, Wei: 58, Minh: 41, Huy: 24, Jun: 36 };
-export const NAMES = Object.values(FAMILY).flat(2), whose = name => Object.entries(FAMILY).flatMap(([k, two]) => two.map((l, i) => l.includes(name) && [k, i])).find(Boolean) || ['isles', 1];
+// Somebody of theirs that the rest of us have never met. Nobody with one of these names ever turns up, so none of them has a face
+export const OUTSIDE = {
+  isles: [['Lorna', 'Kirsty', 'Jo'], ['Danny', 'Craig', 'Sam']], europe: [['Anna', 'Lucia', 'Petra'], ['Marek', 'Paolo', 'Dieter']], africa: [['Abena', 'Chioma', 'Efua'], ['Kojo', 'Emeka', 'Tunde']],
+  india: [['Anjali', 'Kavita', 'Deepa'], ['Sanjay', 'Arjun', 'Ravi']], levant: [['Hana', 'Salma', 'Dina'], ['Karim', 'Hassan', 'Tariq']], east: [['Lan', 'Ying', 'Hoa'], ['Bao', 'Ming', 'Tuan']]
+};
+export const NAMES = Object.values(FAMILY).flat(2), whose = name => [...Object.entries(FAMILY), ...Object.entries(OUTSIDE)].flatMap(([k, two]) => two.map((l, i) => l.includes(name) && [k, i])).find(Boolean) || ['isles', 1];
 
 // He or she, to go with the face. George: "'We just couldn't leave them.' Shouldn't that be 'her'?" Give these a person or a name. "They" is for
 // more than one, or for somebody nobody's met. In a list of lines, {p} is the name, and {p.he} {p.him} {p.his} {p.hers} {p.himself} {p.He} {p.His} go with it
@@ -34,7 +39,7 @@ export const put = (t, who) => t.replace(/\{(\w+)(?:\.(\w+))?\}/g, (m, k, w) => 
 
 // Somebody nobody's met, by the look of them. George: "Who are Colin and Winston? The game treats these strangers as if we know them". A name
 // comes after they've said it, and never before. seems: 'a man in his sixties'. them: 'two men', 'a man and a woman', 'three people'
-const old_ = p => AGE[p.name] || 40, tens = ['', '', 'twenties', 'thirties', 'forties', 'fifties', 'sixties', 'seventies', 'eighties'];
+const old_ = p => (p.age ?? AGE[p.name] ?? 40) + (p.older || 0), tens = ['', '', 'twenties', 'thirties', 'forties', 'fifties', 'sixties', 'seventies', 'eighties'];
 export const seems = p => `${she(p) ? 'a woman' : 'a man'} in ${his(p)} ${tens[Math.floor(old_(p) / 10)] || 'forties'}`, them = l => { const w = l.filter(she).length, m = l.length - w, n = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][l.length] || l.length; return l.length === 1 ? she(l[0]) ? 'a woman' : 'a man' : w && m ? l.length === 2 ? 'a man and a woman' : `${n} people` : `${n} ${w ? 'women' : 'men'}`; };
 // Telling two of them apart before there are any names: 'the man', 'the older woman', 'the younger one'
 export const which = (p, l) => { const q = l.filter(x => x !== p); return !q.length ? `the ${she(p) ? 'woman' : 'man'}` : q.every(x => she(x) !== she(p)) ? `the ${she(p) ? 'woman' : 'man'}` : q.every(x => old_(x) < old_(p)) ? 'the older one' : q.every(x => old_(x) > old_(p)) ? 'the younger one' : 'one of them'; };

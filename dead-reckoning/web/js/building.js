@@ -9,8 +9,11 @@ export const NEAR = [['food', 'Food shops'], ['eats', 'Pubs, cafés'], ['medicin
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const step = (v, cuts) => cuts.reduce((n, c) => n + (v >= c), 1);
-export const about = n => n <= 10 ? n : n < 100 ? Math.round(n / 5) * 5 : Math.round(n / 50) * 50;
 
+// A canopy's a roof on posts. There's nothing to go through, and nothing to bar
+export const roofonly = b => /^(Canopy|Shelter)$/.test(b.what || '');
+// How many can really live there, once it's yours: the first place, and any other. The same sum as the People page (lives.js), so the two never disagree
+export const bunks = (floor, first) => clamp(Math.round(floor / (first ? 32 : 45)), first ? 6 : 1, first ? 16 : 10);
 export function read(id, p) {
   const kind = KINDS[p.k] || 'unknown', [x, y] = idToM(id), ref = mapRef(x, y);
   // Seven counts packed into one number, seven bits each
@@ -32,11 +35,11 @@ export function read(id, p) {
   const lack = near.food && !near.medicine ? ', no medicine' : near.food >= 3 && !near.tools ? ', no tools' : '';
 
   const b = {
-    id, x, y, kind, what: p.t, name: p.n || '', also: p.m || '', street: p.d || '', borough: BOROUGHS[p.b] || '', ref,
-    near, sleeps, floors: p.f, area: p.a, mask: p.w || 0, strength: p.s, cover,
+    id, x, y, kind, what: p.t, name: (p.n || '').replace(/\.$/, ''), also: p.m || '', street: p.d || '', borough: BOROUGHS[p.b] || '', ref,
+    near, sleeps, open, floors: p.f, area: p.a, mask: p.w || 0, strength: p.s, cover,
     ratings: [
-      { id: 'room', label: 'Room', score: room, note: sleeps > 500 ? 'Sleeps hundreds' : `Sleeps about ${about(sleeps)}` + (p.f > 1 ? `, over ${p.f} floors` : ', all on one floor') },
-      { id: 'strength', label: 'Strength', score: p.s, note: ['A stiff breeze would do it', 'Ordinary doors and windows', 'Solid enough, with work', 'Thick walls, few ways in', 'Built to keep people out'][p.s - 1] },
+      { id: 'room', label: 'Room', score: room, note: `Room for ${bunks(p.a * p.f, true)} of you` + (p.f > 1 ? `, over ${p.f} floors` : ', all on one floor') },
+      { id: 'strength', label: 'Strength', score: p.s, note: ['It wouldn’t take much to get in', 'Ordinary doors and windows', 'Solid enough, with work', 'Thick walls, few ways in', 'Built to keep people out'][p.s - 1] },
       { id: 'cover', label: 'Cover', score: cover, note: `${wall}, ${road}` },
       { id: 'supplies', label: 'Supplies', score: supplies, note: best + lack }
     ]
@@ -48,24 +51,25 @@ export function read(id, p) {
 
 function verdict(b) {
   const [room, strength, cover, supplies] = b.ratings.map(r => r.score);
-  if (b.what === 'Prison') return 'Built to keep people in. The principle’s the same.';
-  if (b.kind === 'arms') return 'Everyone will have had this idea.';
-  if (b.what === 'Hospital') return 'The first place people went. Think about that.';
-  if (b.what === 'Houseboat') return 'They can’t swim. Probably.';
-  if (b.what === 'Canopy' || b.what === 'Greenhouse') return 'You’d be easier to see than to reach, but not by much.';
-  if (b.kind === 'station') return 'It was rush hour when it started.';
-  if (b.what === 'Pub') return supplies > 3 ? 'The obvious choice. That’s the trouble with it.' : 'You could do worse. Plenty did.';
-  if (b.kind === 'food') return 'Good for a month. Then it’s just a room with shelves.';
-  if (room === 1) return 'Snug. Don’t make friends.';
-  if (strength >= 4 && cover >= 3 && supplies >= 3) return 'This might actually work.';
-  if (strength >= 4 && supplies <= 2) return 'Safe as anything. You’ll starve in comfort.';
-  if (supplies >= 5 && cover <= 2) return 'Everything on the doorstep, including them.';
-  if (supplies >= 4 && strength <= 2) return 'You’d eat well, for as long as the door held.';
-  if (supplies <= 1) return 'Quiet out here. Long walk to a tin of beans.';
-  if (cover >= 4) return 'Tucked away. It’s something.';
-  if (room >= 5) return 'Room for everyone. Doors for everyone, too.';
-  return 'It’s a roof.';
+  if (roofonly(b)) return 'It’s only a roof. There aren’t any walls.';
+  if (b.what === 'Prison') return 'Thick walls, and locks on everything.';
+  if (b.kind === 'arms') return 'It’s strong, and there could be weapons in there. Other people will have thought of that too.';
+  if (b.what === 'Hospital') return 'It’s where people went when it started, so there could be a lot of them inside.';
+  if (b.what === 'Houseboat') return 'It’s small, and it’s on the water.';
+  if (b.what === 'Greenhouse') return 'It’s all glass, so anything outside can see in.';
+  if (b.kind === 'station') return 'It was rush hour when it started, so there could be a lot of them inside.';
+  if (b.what === 'Pub') return supplies > 3 ? 'There’ll be something to eat and drink in there, and plenty more nearby. Other people will have thought of it too.' : 'There’ll be something to eat and drink in there, but there isn’t much else nearby.';
+  if (b.kind === 'food') return 'There should be some food in there to start with. It won’t last for ever.';
+  if (room === 1) return 'It’s small. There isn’t room for many people.';
+  if (strength >= 4 && cover >= 3 && supplies >= 3) return 'It’s strong, it’s out of the way, and there’s plenty nearby.';
+  if (strength >= 4 && supplies <= 2) return 'It’s strong, but you’d have to walk a long way for food.';
+  if (supplies >= 5 && cover <= 2) return 'There’s a lot nearby, but it’s easy to see, and there’ll be a lot of them about.';
+  if (supplies >= 4 && strength <= 2) return 'There’s a lot nearby, but it wouldn’t be hard to get into.';
+  if (supplies <= 1) return 'There’s hardly anything nearby. You’d have to walk a long way for food.';
+  if (cover >= 4) return 'It’s well out of sight.';
+  if (room >= 5) return 'There’s room for a lot of people, and a lot of doors and windows to keep an eye on.';
+  return 'It’s an ordinary building. It would do.';
 }
 
 // The little of a building that the game needs to keep
-export const site = b => ({ id: b.id, x: b.x, y: b.y, kind: b.kind, what: b.what, title: b.title, area: b.area, floors: b.floors, mask: b.mask, strength: b.strength, cover: b.cover });
+export const site = b => ({ id: b.id, x: b.x, y: b.y, kind: b.kind, what: b.what, title: b.title, ...(b.name && { name: b.name }), ...(b.street && { street: b.street }), area: b.area, floors: b.floors, mask: b.mask, strength: b.strength, cover: b.cover, ...(b.open !== undefined && { open: b.open }) });

@@ -35,7 +35,7 @@ uniform mat4 u_m, u_s; uniform vec2 u_at; uniform highp usampler2D u_state; unif
 out vec3 v_n, v_p, v_c, v_s, v_k; out vec2 v_uv; flat out float v_what, v_luck, v_state, v_kk;
 void main(){ vec3 p=a_pos.xyz/16.; int id=int(a_pos.w); uvec4 st=texelFetch(u_state,ivec2(id&255,id>>8),0); v_state=float(st.r); v_kk=float(st.g); v_k=u_kind[min(int(st.g),23)]; v_n=a_nor.xyz/127.; v_what=floor(a_nor.w+.5); v_c=a_col.rgb; v_luck=a_col.a; v_uv=a_uv/64.; v_p=vec3(p.xy+u_at,p.z); vec4 s=u_s*vec4(v_p+v_n*.35,1.); v_s=s.xyz*.5+.5; v_s.z-=.0012; gl_Position=u_m*vec4(p,1.); }`,
   `#version 300 es
-precision highp float; in vec3 v_n, v_p, v_c, v_s, v_k; in vec2 v_uv; flat in float v_what, v_luck, v_state, v_kk; out vec4 o; uniform float u_key, u_near; ${LIT}
+precision highp float; in vec3 v_n, v_p, v_c, v_s, v_k; in vec2 v_uv; flat in float v_what, v_luck, v_state, v_kk; out vec4 o; uniform float u_key, u_near; uniform vec2 u_home; ${LIT}
 void main(){
   vec3 n=normalize(v_n), c=pow(v_c,vec3(2.0)); float win=0., lit=0., glass=0.; vec2 w=fwidth(v_uv);
   if(v_what<.5){ c*=.94+.12*n2(v_p.xy*.7+v_p.z*1.7); c*=mix(.70,1.,smoothstep(0.,5.5,v_p.z)); float bands=smoothstep(.06,.0,abs(fract(v_uv.y)-.02)); c*=1.-.10*bands*step(.9,v_uv.y)*u_near;
@@ -46,7 +46,7 @@ void main(){
   else c*=.9+.2*n2(v_p.xy*2.);
   float s=shade(v_s), l=max(dot(n,u_dir),0.); float skyl=.62+.38*n.z; vec3 L=u_sun*l*s*1.75+u_air*skyl*1.18; L+=u_sun*.12*max(-n.z*.0+dot(n,-u_dir)*.5+.3,0.)*(1.-u_night); c*=L; c+=lamps(v_p,n)*(v_c*v_c+.04);
   vec3 refl=mix(u_haze,u_air*1.5,.4); c+=glass*refl*(.10+.34*pow(1.-abs(n.x*.6+n.y*.4),2.))*(1.-.75*u_night); c+=u_wet*refl*.05*n.z;
-  bool mine=v_state>.5&&v_state<2.5; if(mine){ c+=lit*u_night*vec3(1.55,.86,.32)*(v_state<1.5?1.05:.62); if(v_what>.5&&v_what<2.5) c=mix(c,vec3(.72,.33,.06)*(L*.62+.06),v_state<1.5?.66:.42); }
+  bool mine=v_state>.5&&v_state<2.5; if(mine){ c+=lit*u_night*vec3(1.55,.86,.32)*(v_state<1.5?1.05*u_home.x:.62*u_home.y); if(v_what>.5&&v_what<2.5) c=mix(c,vec3(.72,.33,.06)*(L*.62+.06),v_state<1.5?.66:.42); }
   if(v_state>2.5&&v_state<3.5) c=mix(c,vec3(dot(c,vec3(.33)))*vec3(.62,.64,.70),.62);
   if(v_state>3.5&&v_state<4.5){ if(v_what>.5&&v_what<2.5) c=mix(c,vec3(.44,.05,.035)*(L+.1),.55); c+=lit*vec3(.20,.008,.004)*u_night; }
   if(v_state>4.5&&v_state<5.5) c=mix(c,vec3(.95,.90,.78)*(L*.55+.25),.42);
@@ -112,7 +112,7 @@ function figure() {                                                   // somebod
 }
 
 export function makeCity(map, { kinds, onready }) {
-  let gl = null, P = {}, V = {}, B = {}, on = true, cam = null, back = null, secs = 0, shadeKey = '', knownDirty = true, sees = null, frame = 0, light = sky(18.4), hour = 18.4, slow = 0, res = 2048;
+  let gl = null, P = {}, V = {}, B = {}, on = true, cam = null, back = null, secs = 0, shadeKey = '', knownDirty = true, sees = null, frame = 0, light = sky(18.4), hour = 18.4, slow = 0, res = 2048, lamplit = [0, 0];
   const tiles = new Map(), want = new Map(), state = new Map(), work = new Worker(new URL('./citywork.js', import.meta.url), { type: 'module' }); let asked = 0; const waiting = new Map();
   work.onmessage = e => { const { n, r, bad } = e.data, w = waiting.get(n); waiting.delete(n); if (bad) { console.warn('A piece of the city didn’t come:', bad); want.delete(w); setTimeout(() => map.triggerRepaint(), 4000); return; } want.set(w, r ? 'here' : 'none'); if (r) { tiles.set(w, { ...r, fresh: true, used: frame }); map.triggerRepaint(); onready?.(); } };
   let last = 0, late = 0, ease = 0; const pace = () => { const n = performance.now(), d = n - last; last = n; if (d > 250) return; late = d > 46 ? late + 1 : Math.max(0, late - 2); if (late > 45 && ease < 2) { late = 0; ease++; setTimeout(soften); } };
@@ -159,7 +159,7 @@ export function makeCity(map, { kinds, onready }) {
     const m = [x[0] / R, y[0] / R, -d[0] / D, 0, x[1] / R, y[1] / R, -d[1] / D, 0, x[2] / R, y[2] / R, -d[2] / D, 0, -dot(x) / R, -dot(y) / R, dot(d) / D, 1]; return { m, key: [Math.round(R), cx, cy, d.map(v => v.toFixed(2)), [...tiles.keys()].join('+'), veil ? knownN : 0].join(), R };
   }
   let knownN = 0;
-  const common = p => { const u = p.u, f = (k, ...v) => u[k] !== undefined && gl[`uniform${v.length}f`](u[k], ...v); f('u_sun', ...light.sun); f('u_air', ...light.air); f('u_haze', ...light.haze); f('u_dir', ...light.dir); f('u_night', light.night); f('u_wet', light.wet || 0); f('u_time', secs); f('u_veil', veil); f('u_patch', ...patch); f('u_mid', ...cam.mid); if (u.u_shade !== undefined) gl.uniform1i(u.u_shade, 1); if (u.u_known !== undefined) gl.uniform1i(u.u_known, 2); if (u.u_lamps !== undefined) { gl.uniform1i(u.u_lamps, lampN); gl.uniform4fv(u.u_lamp, lampA); gl.uniform3fv(u.u_glow, lampB); } };
+  const common = p => { const u = p.u, f = (k, ...v) => u[k] !== undefined && gl[`uniform${v.length}f`](u[k], ...v); f('u_sun', ...light.sun); f('u_air', ...light.air); f('u_haze', ...light.haze); f('u_dir', ...light.dir); f('u_night', light.night); f('u_wet', light.wet || 0); f('u_time', secs); f('u_home', ...lamplit); f('u_veil', veil); f('u_patch', ...patch); f('u_mid', ...cam.mid); if (u.u_shade !== undefined) gl.uniform1i(u.u_shade, 1); if (u.u_known !== undefined) gl.uniform1i(u.u_known, 2); if (u.u_lamps !== undefined) { gl.uniform1i(u.u_lamps, lampN); gl.uniform4fv(u.u_lamp, lampA); gl.uniform3fv(u.u_glow, lampB); } };
   const use = (p, m, at) => { gl.useProgram(P[p].p); if (m) gl.uniformMatrix4fv(P[p].u.u_m, false, m); if (at && P[p].u.u_at !== undefined) gl.uniform2f(P[p].u.u_at, ...at); if (P[p].u.u_s !== undefined && SX) gl.uniformMatrix4fv(P[p].u.u_s, false, SX); return P[p]; };
   const big = () => Math.max(1.9, Math.min(7.5, 2.1 * 2 ** ((17.6 - map.getZoom()) * .86)));        // figures keep a readable size however far out you are
 
@@ -210,6 +210,7 @@ export function makeCity(map, { kinds, onready }) {
     clear(x, y) { if (!veil || !sees) return true; const [a, b] = pos(x, y), i = Math.floor((a - patch[0]) / KM * SQ), j = Math.floor((b - patch[1]) / KM * SQ); return i >= 0 && j >= 0 && i < SQ && j < SQ && sees[(j * SQ + i) * 4] > 120; },
     // What legs, flames, smoke and mist go by. It only moves on while the game does, or scrolling about while it's paused sets everybody walking on the spot
     run(dt) { secs = (secs + dt) % 10000; },
+    windows(home, rest) { if (lamplit[0] === home && lamplit[1] === rest) return; lamplit = [home, rest]; map.triggerRepaint(); },      // whether there's a light on at home, and in the other places you've got
     // people and the dead. Each: x, y, which way (radians from east), gait, dead, luck, size, top, legs, skin, hair
     folk(list) { if (folk.length < list.length * 20) folk = new Float32Array(Math.ceil(list.length * 1.5) * 20); let i = 0; for (const f of list) { const [x, y] = pos(f.x, f.y); folk.set([x, y, f.z || 0, f.yaw || 0, f.gait || 0, f.dead ? 1 : 0, f.luck || 0, f.size || 1, ...f.top, ...f.legs, ...f.skin, ...f.hair], i); i += 20; } folks = list.length; folkNew = true; if (gl && folks && B.folk) map.triggerRepaint(); },
     // barricades, tents, anything made of boxes. Each: x, y, z, yaw, half-sizes ×3, colour ×3

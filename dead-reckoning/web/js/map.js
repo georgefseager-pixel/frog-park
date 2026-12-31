@@ -171,12 +171,13 @@ export function makeMap(el, view, on) {
   // The faces keep over their owners' heads and side by side. People out together move as one row, always in the same order, so nobody's face hops past anybody else's
   const pins = new Map(), slid = new Map(); let then = 0;
   function settle() {
-    if (!pins.size) return; const now = performance.now(), k = 1 - Math.exp(-Math.min(200, now - then) / 90); then = now; const px = 512 * 2 ** map.getZoom() / (40075017 * Math.cos(map.getCenter().lat * Math.PI / 180)), up = px * Math.sin(map.getPitch() * Math.PI / 180), rows = new Map();
+    if (!pins.size) return; const now = performance.now(), dt = Math.min(200, now - then) / 1000, e = Math.exp(-13 * dt); then = now; const px = 512 * 2 ** map.getZoom() / (40075017 * Math.cos(map.getCenter().lat * Math.PI / 180)), up = px * Math.sin(map.getPitch() * Math.PI / 180), rows = new Map();
     for (const p of pins.values()) { const at = map.project(p.q.at), key = p.q.run ? 'r' + p.q.run : p.q.id; let r = rows.get(key); if (!r) rows.set(key, r = { key, all: [], x: 0, y: 0, o: 0 }); r.all.push(p); r.x += at.x; r.y += at.y - ((p.q.z || 0) + (p.q.out ? 1.85 * city.big() : 0)) * up - 3; }
-    const q = [...rows.values()]; for (const r of q) { r.x /= r.all.length; r.y /= r.all.length; r.w = r.all.length * 28; r.was = slid.get(r.key) || 0; } for (const [id, f] of flags) if (f.home) { const at = map.project(idToLL(id)); q.push({ x: at.x, y: at.y - 26, o: 0, w: 40, was: 0, fixed: true }); }
+    const q = [...rows.values()]; for (const r of q) { r.x /= r.all.length; r.y /= r.all.length; r.w = r.all.length * 28; [r.was, r.v] = slid.get(r.key) || [0, 0]; } for (const [id, f] of flags) if (f.home) { const at = map.project(idToLL(id)); q.push({ x: at.x, y: at.y - 26, o: 0, w: 40, was: 0, fixed: true }); }
     q.sort((a, b) => a.x + a.was * .7 - b.x - b.was * .7 || String(a.key).localeCompare(String(b.key)));
     for (let n = 0; n < 8; n++) for (let i = 1; i < q.length; i++) for (let j = 0; j < i; j++) { const a = q[j], b = q[i], d = b.x + b.o - a.x - a.o, w = (a.w + b.w) / 2; if (Math.abs(a.y - b.y) < (a.fixed || b.fixed ? 34 : 24) && d < w) { const m = a.fixed ? 1 : b.fixed ? 0 : .5; b.o += (w - d) * m; a.o -= (w - d) * (1 - m); } }
-    slid.clear(); for (const r of q) if (r.key !== undefined) { const fresh = !r.all.some(p => p.w), o = fresh ? r.o : r.was + (r.o - r.was) * k; slid.set(r.key, o); r.all.forEach((p, i) => { p.w = 1; p.el.style.transform = `translate(-50%, -100%) translate(${(r.x + o + (i - (r.all.length - 1) / 2) * 28).toFixed(2)}px, ${r.y.toFixed(2)}px)`; }); }
+    slid.clear(); for (const r of q) if (r.key !== undefined) { const fresh = !r.all.some(p => p.w), x = r.was - r.o, t = (r.v + 13 * x) * dt, o = fresh ? r.o : r.o + (x + t) * e; slid.set(r.key, [o, fresh ? 0 : (r.v - 13 * t) * e]);      // they start moving aside gently as well as stopping gently
+       r.all.forEach((p, i) => { p.w = 1; p.el.style.transform = `translate(-50%, -100%) translate(${(r.x + o + (i - (r.all.length - 1) / 2) * 28).toFixed(2)}px, ${r.y.toFixed(2)}px)`; }); }
   }
   map.on('move', settle);
   const it = {
