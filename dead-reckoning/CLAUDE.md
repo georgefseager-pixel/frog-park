@@ -6,7 +6,11 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 
 - Publish to the **`gh-pages` branch, inside `dead-reckoning/` only**. Never touch `main`, or any other game's folder.
 - Use `tools/publish.sh`. It refuses if anything outside the folder would change.
-- **No paid art services** (OpenAI, Meshy, PixelLab) without George's express permission. All art so far is drawn by code in this repository.
+- **No paid art services** (OpenAI, Meshy, PixelLab) without George's express permission. The pictures are made on this machine with a free model, FLUX.2 [klein], which he said yes to. See `tools/art/paint/README.md`.
+- **One look:** a real 3D London at whatever time of day it is, photographic people, and very little on top of it. Dark panels, one amber button. He called the old one "horribly clunky and cluttered", "very ugly", and didn't like "this very low res doodle aesthetic". No drawn characters, no paper, no scribbles. Don't add a panel, a badge or a line of text to the map without taking one away.
+- **Nothing's told before it's happened.** "Some events, like driving off zombies, shouldn't give you an outcome right away before they've even set out to do it! What a way to kill suspense." Any choice with a risk, or marked `slow`, becomes a deed (`drama.js`): they set off, it's told a line at a time while you watch, it may stop on a black screen you have to tap, and only then does it turn out one way or the other.
+- **Drama is about people.** "You do something really dangerous and it's 'they took a beating.' Why not have some genuinely exciting events... real human drama." Say exactly what happened to whom. Make somebody choose between two people. Let a decision come back days later.
+- **What's on the map must be true.** People asleep are in bed, people working are where the work is, and everybody wakes when there's an attack (`p.roused`).
 - **No disclaimers.** The game never says what the map data doesn't know, what's estimated or what's coming later.
 - **It must be clear and it must have feeling.** George found the first two phases clunky, unclear and flat, and sending people out dull. Say what to do through the people in it (`matter.js`, `voices.js`), one thing at a time, with one obvious button. Show state on the thing itself. Never put a wait where nothing happens.
 
@@ -16,21 +20,26 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 ## Layout
 
 - `web/`: the game, plain JavaScript with no build step. What's here is what gets published.
-- `web/js/game/`: the rules (`sim.js`, `stock.js`, `people.js`, `trouble.js`, `hold.js`, `dead.js`) and `raid.js`, `errand.js`, `matter.js` know nothing about the screen, so games can be played without a browser. `ui.js`, `inside.js`, `rooms.js` and `house.js` draw the interface; `face.js` draws people and `mob.js` the dead.
+- `web/js/game/`: the rules (`sim.js`, `stock.js`, `people.js`, `trouble.js`, `drama.js`, `lives.js`, `hold.js`, `jobs.js`, `dead.js`, `raid.js`, `errand.js`, `matter.js`) know nothing about the screen, so games can be played without a browser. `ui.js`, `inside.js`, `rooms.js`, `house.js`, `face.js` and `stage.js` draw things.
+- `web/js/city.js`: London in 3D, drawn inside the map: buildings, trees, cars, shadows, night, lamps, fog, people, barricades. `citywork.js` turns map tiles into buildings, away from the main page. `M.city` is how everything else talks to it: `time(hour, wet)`, `folk(list)`, `bits(list)`, `lamps(list)`, `know(at, circles)`, `marks(map)`, `pick(x, y)`.
+- `web/js/game/stage.js`: who's standing where in the streets, moment to moment. It only looks at the game and never changes it. The fire in the evening, people strolling and talking, the dead shambling, barricades going up a plank at a time. `looks.js` is what everybody's wearing, written by `tools/art/paint/web.py`.
+- `web/js/game/drama.js`: everything between choosing and finding out. `DO` is what they do (`{a}`, `{b}`), `CUT` is where it stops on black, `SNAG` is what can go wrong half way, with a choice in it. `BEGIN` and `CHOICE` are the stories at home. People can be left behind (`g.missing`) and come back, or not. `node tests/drama.mjs siege` prints one out to read.
 - `web/js/game/raid.js`: what happens inside a building, turn by turn, which the player plays by hand. `web/js/plan.js` turns a real building's outline into rooms and doors; `rooms.js` furnishes them; `inside.js` is the screen for it.
-- `web/js/game/matter.js`: picks the one thing worth doing now, and who says so. `voices.js`: people's lines. `errand.js`: somebody's relative at a real address nearby. `house.js`: home. The list of jobs with people at work in each, one job opened up, places, stores. `folk.js`: people from head to foot, one drawing per pose; the movement is in `style.css`.
+- `web/js/game/matter.js`: picks the one thing worth doing now, and who says so. `voices.js`: people's lines. `errand.js`: somebody's relative at a real address nearby. `house.js`: the four pages along the bottom: people, jobs, stores, places. `face.js`: everybody's photograph, small or large, as they are now: well, hurt or turned.
 - `web/js/game/lives.js`: the people in the house. How they feel and why (`feeling()`), who they're close to (`g.ties`), sitting down with somebody to hear their story (`sit()`), goodbyes (`mourn()`, `eulogy()`, `farewell()`), bites, illness, what happens between them (`BEGIN` is what's said, `CHOICE` is what you can do). `web/js/game/tales.js`: the 26 stories. Each has three parts, something they carry, and a line for when they're gone.
 - `web/js/game/jobs.js`: everything there is to do, in order, and who's on it. The player asks for a job; `share()` hands out the people every ten minutes and after every change. `stopped()` is why nobody's on something, `fix` is the button for it (`mend()` in `ui.js` does it). Never set `p.task` by hand: use `put()` to ask for somebody by name and `first()` to move a job up.
-- `web/js/game/hold.js`: barricades, the ring, buildings you've taken. `web/js/game/dead.js`: the groups in the streets. They walk at 1 to 3 metres a minute and mostly stand still (`settle()`); George found them "zooming" when they were quicker. `known()` is what the player's seen, `avoid()` and `blocks()` keep routes clear of them, `outside()` is the ones on the doorstep. `web/js/ground.js`: works out the cheapest ring round whatever you want inside (a minimum cut on the street network).
+- `web/js/game/hold.js`: barricades, the ring, buildings you've taken. `spread()` is how thin they're stretched: too much to look after and the watch misses things, and what's outside the walls gets lost. `sweep()` is somebody checking the houses inside the ring; `breakout()` is what happens when nobody has. `web/js/game/dead.js`: the groups in the streets. They walk at 1 to 3 metres a minute and mostly stand still (`settle()`); George found them "zooming" when they were quicker. `known()` is what the player's seen, `avoid()` and `blocks()` keep routes clear of them, `outside()` is the ones on the doorstep. `web/js/ground.js`: works out the cheapest ring round whatever you want inside (a minimum cut on the street network).
 - `web/js/tiles.js`: reads buildings from the map tiles without drawing them. `web/js/sound.js`: every sound, made in code.
 - `web/js/streets.js`: finds routes along the real streets. `web/js/crowd.js`: how busy each area was, which sets the danger.
-- `web/js/scrawl.js`: the handwritten notes on real places.
+- `web/js/scrawl.js`: the notes on real places.
 - `web/map/`: the built map (75 MB): `1/` and `streets-1/`. Not kept on this branch: `tools/get-map.sh` copies it back from `gh-pages`.
-- `web/art/`: pictures, printed from `tools/art/` with `node tools/art/print.js [names]` (about 2 seconds). Edit the drawing, not the picture.
+- `web/art/`: pictures. Everybody has a photograph (`people/`, and `people/big/`), one hurt (`-h`) and one turned (`-t`). To change one, change its words in `tools/art/paint/` and make it again.
 - `tools/`: builds the map from OpenStreetMap and Overture. See `tools/README.md`. Not needed for ordinary game work.
+- `tests/drama.mjs`: plays every scene and every choice many times over and checks the words match what happened. `tests/bigger.mjs`: more to hold is harder to hold.
 - `tests/house.js`: barricades built with nobody told to, why a job's stopped and the button for it, asking for somebody, fitting out a room with and without the wood, no pictures redrawn, nobody repeating themselves.
 - `tests/jobs.mjs`: the same rules without a screen, and how dangerous a walk is by distance and by how many go.
 - `tests/sense.mjs`: plays six games and compares everything the game says with what's true at the time. `tests/take.js`: taking a building over, running from one, losing one and getting it back. `tests/back.js`: a building is just as they left it when they go back.
+- `tests/steps.js` has the steps the others share: `meet()`, `page()`, `through()` (see a deed out to its end) and `indoors()`.
 - `tests/lives.mjs`: the rules about people, without a screen. `tests/people.js`: the People tab, somebody's page, talks, knocks, bites and goodbyes on screen, and a house with 22 in it.
 - `tests/exit.js`: being hurt or killed on the way out of a building never locks the screen.
 - `tests/horde.js`: the dead shamble, stay put, block routes, gather outside, and can be dealt with.
@@ -46,6 +55,9 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 - New files in `web/` must be added to the list in `sw.js`, or they won't open without a signal.
 - Streets and junctions are numbered as they load, so those numbers must never be saved. Save positions in metres.
 - Crowds you can see only exist near the base. Past `NEAR` (850 m) in `sim.js`, trouble comes by the hundred metres (`wilds()`), and `journey()` is what the planner tells people about it. Keep the two the same.
+- Only what's been seen is clear: `KNOWN` round the base, and `SIGHT` either side of anywhere somebody's walked (`scout()` in `sim.js`). A building in the fog can't be raided till somebody's been to look.
+- Changing the map's sharpness, or its size, stops it dead. `soften()` in `city.js` waits until nobody's touching it. Anything that moves the map by itself must do the same, or the zoom dies under his fingers.
+- `node --check` doesn't notice two things with the same name in one file. Check with `node --input-type=module --check < file`.
 - A zoom step in a map layer's layout only happens at whole zoom levels. To start something at 16.4, use `minzoom`.
 - Nothing walks and no ring can be planned until the streets round the base have loaded (`DR.game.ground`).
 - Runs are played by hand when `g.hands` is set, which the screen always does. Without it, people search on their own as they used to; only the balance test uses that.

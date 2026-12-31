@@ -109,7 +109,7 @@ function figure() {                                                   // somebod
 }
 
 export function makeCity(map, { kinds, onready }) {
-  let gl = null, P = {}, V = {}, B = {}, on = true, cam = null, back = null, t0 = performance.now(), shadeKey = '', knownDirty = true, sees = null, frame = 0, light = sky(10), hour = 10, slow = 0, res = 2048;
+  let gl = null, P = {}, V = {}, B = {}, on = true, cam = null, back = null, t0 = performance.now(), shadeKey = '', knownDirty = true, sees = null, frame = 0, light = sky(18.4), hour = 18.4, slow = 0, res = 2048;
   const tiles = new Map(), want = new Map(), state = new Map(), work = new Worker(new URL('./citywork.js', import.meta.url), { type: 'module' }); let asked = 0; const waiting = new Map();
   work.onmessage = e => { const { n, r, bad } = e.data, w = waiting.get(n); waiting.delete(n); if (bad) { console.warn('A piece of the city didn’t come:', bad); want.delete(w); setTimeout(() => map.triggerRepaint(), 4000); return; } want.set(w, r ? 'here' : 'none'); if (r) { tiles.set(w, { ...r, fresh: true, used: frame }); map.triggerRepaint(); onready?.(); } };
   let last = 0, late = 0, ease = 0; const pace = () => { const n = performance.now(), d = n - last; last = n; if (d > 250) return; late = d > 46 ? late + 1 : Math.max(0, late - 2); if (late > 45 && ease < 2) { late = 0; ease++; setTimeout(soften); } };

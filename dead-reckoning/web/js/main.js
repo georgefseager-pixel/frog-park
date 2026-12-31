@@ -25,7 +25,7 @@ const M = makeMap($('#map'), state.view || START, {
   flag: () => game.on ? game.goHome() : state.base && visit(state.base.id),
   error: e => console.warn(e)
 });
-const { map } = M; map.once('idle', () => setTimeout(fetchArt, 500));
+const { map } = M; map.once('idle', () => setTimeout(() => fetchArt((game?.g?.people || []).map(p => p.name)), 500));
 
 /* Panels: one at a time */
 const panels = ['#card', '#credits', '#home', '#plan', '#ring'];

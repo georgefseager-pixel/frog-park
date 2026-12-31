@@ -67,7 +67,7 @@ export function share(g) {
   for (const j of W) if (!n(j.id)) { const p = best(j); if (p) take(p, j); }                 // everything gets somebody, if there's somebody
   for (const j of W) while (n(j.id) < j.max && able.filter(p => on.has(p) && p.doing).length < Math.ceil(able.length / 2)) { const p = best(j); if (!p) break; take(p, j); }
   for (const p of free()) set(p, 'rest');
-  const was = g.stops || {}; g.stops = {}; for (const j of J) { const s = stopped(g, j, J); g.stops[j.id] = s ? s.why : ''; if (s?.why === 'materials' && was[j.id] === '') { note(g, `No materials left for ${j.the}.`, 'hurt'); g.toast = `${j.name === 'Barricades' ? 'The barricades have' : `${j.the[0].toUpperCase() + j.the.slice(1)} has`} stopped. There’s nothing left to build with.`; } }
+  const was = g.stops || {}; g.stops = {}; for (const j of J) { const s = stopped(g, j, J); g.stops[j.id] = s ? s.why : ''; if (s?.why === 'materials' && was[j.id] === '' && !(g.t - (g.short?.[j.id] ?? -9999) < 1200)) { (g.short ||= {})[j.id] = g.t; note(g, `No materials left for ${j.the}.`, 'hurt'); g.toast = `${j.name === 'Barricades' ? 'The barricades have' : `${j.the[0].toUpperCase() + j.the.slice(1)} has`} stopped. There’s nothing left to build with.`; } }
 }
 
 /* Why nobody's on it, and what would help. `calm` ones sort themselves out */

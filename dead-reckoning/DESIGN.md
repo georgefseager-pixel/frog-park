@@ -2,7 +2,7 @@
 
 *A zombie-apocalypse management game played on the real map of London, for your phone.*
 
-**Where it's up to:** Phase 0 is done. Phases 1 and 2 are built, but didn't pass: they were clunky, unclear and didn't make you feel anything. They've been reworked, with raids you play yourself, people who talk, and barricades built one at a time. Phase 3 is built and waiting to be played. Phase 1 passes when you want to play day 11 after reaching day 10. Phase 2 passes when closing off your first block feels like a real win. Phase 3 passes when losing someone makes you wince.
+**Where it's up to:** Phases 0 to 3 are built. Since then it's been given a new look (London in 3D, photographs for people, far less on the screen), scenes that make you wait to find out, ground you have to scout, and consequences for holding too much. Phase 4, other groups, is next.
 
 ## 1. The game in short
 
@@ -204,15 +204,28 @@ You can play on for as long as you like, with three goals to aim for:
 - **Escape:** ready a boat and get everyone down the Thames.
 - **Cure:** gather what's needed from London's big hospitals.
 
+### Suspense
+
+**Nothing's told before it's happened.** Choose something dangerous and they go and do it. You watch it a line at a time. Sometimes it stops on a black screen and you have to tap to find out. Half way through it can go wrong, and then it's usually about two people and which of them gets hurt.
+
+People get left behind. They might come back. They might come back bitten. Somebody's wife might be standing under the lamp post, turned, for days, and what you do about that comes back too.
+
+### What you know
+
+About 780 metres round home is clear from the start. Past that is fog. Walking somewhere clears it, and you can send somebody just to look. Places in the fog can't be raided until somebody's seen them.
+
+### Holding too much
+
+Every barricade and every building outside the walls wants watching. With too few people for it, the night watch misses things and the places outside get lost. Inside the walls, the houses nobody's checked may have something shut in them, and at night it can get out on your side. Going round them all is a job somebody can do.
+
 ### Look and feel
 
-The screen should feel like a survivor's own paper street map, marked up as you go: red pen on lost streets, hatching over what you hold, scribbled notes, pins. It suits the subject and reads well on a small screen. Built for one thumb, held upright.
+London itself, in 3D, at whatever time of day it is: long shadows, wet streets, lamps, fires. You can pick out your own people in their own coats, building, strolling, or sitting round a fire in the evening.
 
-- **Art** is screen-print style: a few strong colours, rough edges, black silhouettes. There's a scene for each kind of trouble, a drawing for each kind of building, and a title poster.
-- **People** have faces, which get worse as they do.
-- **The interface** is made of things: torn paper, a cardboard supply box, a digital watch, street-sign nameplates.
+- **People** are photographs, made for the game. They look worse as they get worse.
+- **There's very little on the screen.** The clock, four buttons, and one person at a time saying what's on their mind.
 - **No footnotes about the data.** What you need to know, somebody in the house tells you.
-- All of it is drawn by code, with no paid art services.
+- The pictures are made with a free model on our own machine, with no paid art services.
 
 The map turns with two fingers. A compass appears when north isn't up, and tapping it puts north back.
 
@@ -243,7 +256,7 @@ Each phase ends with something published that you can play on your phone. We don
 - Build the cleaned-up map from the two sources.
 - Pan, zoom and search. Tap a building for its name, use and four ratings.
 - "Make this my base" plants a flag and is remembered.
-- First pass at the paper-map look.
+- First pass at the look.
 
 **Passes when:** it moves smoothly on your phone, and streets you know well look right to you.
 

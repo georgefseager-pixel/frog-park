@@ -152,10 +152,10 @@ export function hurt(g, r, how, who, soft = 1) {
 function ask(g, kind, r, c = {}) { const own = L.BEGIN[kind] || D.BEGIN[kind]; g.ask = { kind, run: r?.id ?? 0, c: { ...c, ...(own || START[kind])(g, r, c), ...(own && { home: true }) } }; if (r) r.met++; }
 export const demand = ask;
 export function options(g) { const a = g.ask, r = g.runs.find(q => q.id === a.run); return (TROUBLE[a.kind] || L.CHOICE[a.kind] || D.CHOICE[a.kind])(g, r, a.c).filter(o => !o.off); }
-export function choose(g, i, how) {
+export function choose(g, i, how, mum) {
   const o = options(g)[i], r = g.runs.find(q => q.id === g.ask.run), dead = g.people.filter(p => p.dead).length, { home: told, title, art, who } = g.ask.c; g.ask = null; g.toast = null;
   const hit = how ?? (o.risk !== undefined && R(g) < o.risk), got = o.act(hit), text = got?.text ?? got, died = g.people.filter(p => p.dead).length > dead;
-  if (r) tidy(g, r); if (text) log(g, text, hit ? 'hurt' : '');
+  if (r) tidy(g, r); if (text && !mum) log(g, text, hit ? 'hurt' : '');
   return { text, hit, died, over: over(g), ...(told && { told: { title: got?.title || title, art: got?.art || art, who } }) };
 }
 export function tidy(g, r) {                                                // the dead stay where they fell, and so does what nobody's left to carry

@@ -104,7 +104,7 @@ export function makeStage(M) {
   return {
     // `k` is how far through this minute it is. Paused, everybody stops where they are
     draw(game, now, k, running) {
-      if (game !== g) { g = game; packs.clear(); men.clear(); doors.clear(); built = ''; fire = null; } if (!g) { city.folk([]); city.bits([]); city.lamps([]); return; }
+      if (game !== g) { g = game; packs.clear(); men.clear(); doors.clear(); built = ''; fire = null; } if (!g) { city.time(18.4, 0); city.folk([]); city.bits([]); city.lamps([]); return; }
       if (running && now - last < 36) return; const dt = running ? Math.min(.12, (now - last) / 1000) : 0; last = now; city.time(sim.hour(g.t), g.rain ? 1 : 0); if (!net.edges.length || map_() < 14.75) return; fixed(); const out = [], eyes = sight(g); for (const p of packs.values()) p.on = false;
       for (const q of g.dead || []) if (q.told || seen(g, q, eyes) || packs.has(q.id) && seen(g, q, eyes.map(([x, y, r]) => [x, y, r + 45]))) pack(q, spot(q, k), dt, out); for (const [id, p] of packs) if (!p.on) packs.delete(id);
       for (const r of g.runs) if (r.phase === 'walk' && !r.camp) { const w = sim.party(g, r), d = r.d + (running && !r.wait ? k * sim.pace(g, w, r.mode) : 0), s = 1.25 * k_(); w.forEach((p, i) => { const e = Math.max(0, Math.min(d - i * s, r.path.len)), [x, y, j] = along(r.path, e), a = r.path.pts[j - 1], b = r.path.pts[j], yaw = Math.atan2(b[1] - a[1], b[0] - a[0]), o = (i % 2 ? 1 : -1) * .45 * k_(); out.push(put(p, x - Math.sin(yaw) * o, y + Math.cos(yaw) * o, yaw, running && !r.wait ? 1 : 0)); men.delete(p.id); }); }
