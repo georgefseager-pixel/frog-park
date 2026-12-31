@@ -2,7 +2,7 @@
 
 *A zombie-apocalypse management game played on the real map of London, for your phone.*
 
-**Where it's up to:** Phases 0 to 3 are built. Since then it's been given a new look (London in 3D, photographs for people, far less on the screen), scenes that make you wait to find out, ground you have to scout, and consequences for holding too much. Phase 4, other groups, is next.
+**Where it's up to:** Phases 0 to 3 are built. Since then it's been given a new look (London in 3D, photographs for people, far less on the screen), scenes that make you wait to find out, ground you have to scout, consequences for holding too much, many more uses for a building, and hunting in the parks. Phase 4, other groups, is next.
 
 ## 1. The game in short
 
@@ -122,7 +122,7 @@ Six things to manage, plus morale: **food, water, medicine, materials, fuel, amm
 | Outdoor and sports shops | Gear: carry more, move quieter |
 | Libraries, colleges | Train skills |
 | Homes | A bit of anything |
-| Parks, playing fields, allotments | Farmland, later on |
+| Parks, woods, cemeteries | Fresh meat, if you can catch it |
 | Thames, canals, reservoirs | Water, once you can clean it |
 
 **Supplies run out for good.** An emptied shop stays empty, so your surroundings are slowly used up. That is what pushes you to expand, farm or move.
@@ -139,6 +139,10 @@ Six things to manage, plus morale: **food, water, medicine, materials, fuel, amm
 **Walking is the dangerous part.** Within about 850 metres of home you can see the crowds and plan round them. Past that nobody knows what's there, and every hundred metres might have something in it. Trips are planned with that in view: the building says how far and how often they'd meet trouble, whoever'd be on their own says what they think of it, and nobody sets off on a walk they'd be too tired to get home from (about five kilometres each way, fresh). Alone, it goes badly more often and hurts more.
 
 Trouble on the way comes as short choices: *"The road's blocked at the junction. Go round, or push through?"* You see the risk before choosing. A long run may mean a night away from home.
+
+### Keeping going
+
+When they come out with room in the bags, and there's somewhere worth trying close by, you're asked: one or two buildings, how far, what's probably in there and how risky it is, against going home now with what they've got. It gets riskier as they go on. They get tired, they've made a noise, and it gets dark.
 
 ### Inside a building
 
@@ -177,6 +181,10 @@ You find people out on runs, and where you find them fits who they were: a nurse
 - **Claim** a building next to one you hold: clear every room, then bar the door. Everything still in it is yours, carried or not.
 - **Reinforce** it: boarded windows, barred doors, a watch post. Taller buildings see further.
 - **Fit it out:** pantry, rain butts, bunk room, sick bay, workshop, watch post, gun room. Each says what it will do for you and what it costs, before you choose. You can choose without the materials: it waits, and says so. They're used up as the work goes. It takes one person about four hours, and the new room appears bit by bit. Your base has a spare room to start with, and every building you take adds another to the house.
+- **More uses, as you grow.** Four people in a house need beds, water and a boarded door. Thirty people need somewhere to eat together, somewhere to argue and somewhere to drink. So the basics are always there, and the rest come up when you're big enough to need them: somebody asks for it, and from then on you can build it. There are five sizes of place, and Places says which you are and what the next takes.
+- **One-offs.** Now and then a search turns up something enormous: arcade machines with a generator, a piano, a film projector, a set of brewing tanks, somebody’s model railway. You can carry it home, which usually takes two to four people, is slow, and can be heard streets away. Or take over the building it's in and leave it there. Either way it needs a building to itself, and no two games end up with the same ones.
+- **Generators** use a fuel every two days. When there's none the place stops, and you can switch one off to save it.
+- **Sheds are sheds.** Anything under 60 square metres that the map calls a shed or a garage only takes what would fit in one: a workshop, a gun cupboard, water butts, hens, a smokehouse, a cell.
 - **Close streets:** when your barricades, buildings and natural barriers form a full loop, everything inside becomes a **safe zone** where the dead no longer wander in.
 
 Closing streets is the signature mechanic, and was the riskiest to get right, because real streets are messy. So the game always knows which few barricades would shut your own street, and shows them as gaps to fill. Build them one at a time, all at once, or put one on any street you like. Rivers, railways and long walls count for free, so a good spot needs far fewer.
@@ -184,6 +192,12 @@ Closing streets is the signature mechanic, and was the riskiest to get right, be
 Each barricade starts as a chalk outline across the road and fills in with timber from one end. A small sign beside it says where it is in the line, who's on it or why it's stopped. When it's up it gets a tick. Once you're shut in, you grow by picking a finished one and pushing it further down its street, usually for about three new barricades. The old ones come down and give back their timber.
 
 I tried this on 20 real bases across London. A first block takes 2 to 10 barricades, usually 4 to 7, and about 10 to 35 materials.
+
+### Hunting
+
+Every green place on the map is somewhere to hunt: parks, commons, woods and cemeteries. The bigger it is, the more lives in it. A square has pigeons, a few hectares has rabbits, a proper park has geese and muntjac, and somewhere like Richmond Park has deer. Tap one to see how big it is, what lives there and how much is left. It empties as you hunt it, and takes about a week to recover.
+
+Hunters walk about until they see something, and then it's your choice: a quiet way that might miss, a loud way that won't, or leave it and hope for something bigger. Being out in the open for hours is the risk. Fresh meat goes off in two days, so it can't be hoarded without a smokehouse. A butcher's, a trapper's shed, kennels and an archery range all come from hunting.
 
 ### Zombies
 
@@ -360,6 +374,7 @@ Each phase ends with something published that you can play on your phone. We don
 - **Played straight:** tense and a bit bleak, with dry humour in the writing.
 - **The name is *Dead Reckoning*.**
 - **The map turns**, with no fixed up.
+- **A building use takes up a whole building.** It's not realistic, but otherwise most of them would stand empty.
 - **No paid art services** without your say-so.
 
 ---

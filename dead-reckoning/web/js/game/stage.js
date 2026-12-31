@@ -7,6 +7,7 @@ import * as sim from './sim.js';
 import { outside, seen, sight, spot } from './dead.js';
 import { rand } from './stock.js';
 import { LOOKS } from './looks.js';
+import { GLOW } from './uses.js';
 
 const TOPS = [[74, 82, 92], [92, 74, 58], [66, 78, 62], [112, 96, 74], [84, 58, 54], [58, 66, 84], [104, 104, 98], [78, 70, 86]], LEGS = [[44, 48, 56], [58, 52, 46], [38, 40, 44], [66, 66, 64]], GREY = [[126, 132, 116], [112, 120, 110], [138, 138, 122], [98, 106, 98]], HAIR = [[40, 34, 30], [66, 52, 38], [92, 88, 82], [26, 24, 24]];
 const of = (a, r) => a[Math.floor(r * a.length) % a.length], turn = (a, b, k) => { let d = (b - a) % 6.2832; if (d > 3.1416) d -= 6.2832; if (d < -3.1416) d += 6.2832; return a + d * k; };
@@ -127,7 +128,7 @@ export function makeStage(M) {
   }
   function lights() {
     const o = [], night = city.light?.night || 0; if (night < .02) { if (base) city.lamps([]); base = 0; return; } base = 1; const f = () => .88 + Math.sin(last / 90) * .06 + Math.sin(last / 37) * .06; if (fire && !g.still && quiet()) o.push([fire.x, fire.y, 2.2, 26, [2.6 * f(), 1.25 * f(), .4 * f()]]);
-    for (const r of g.runs) if (r.phase === 'walk' && !r.camp) { const [x, y] = along(r.path, Math.min(r.d, r.path.len)); o.push([x, y, 2.4, 20, [1.5, 1.45, 1.2]]); } if (!g.still) { for (const b of H.all(g)) { const d = door(b); if (d) o.push([d.x - Math.cos(d.in), d.y - Math.sin(d.in), 3, b === g.base ? 17 : 12, [1.7, 1.05, .45]]); } for (const w of g.walls) if (w.made >= 1) o.push([w.at[0], w.at[1], 3, 15, [1.3, .85, .4]]); } city.lamps(o);
+    for (const r of g.runs) if (r.phase === 'walk' && !r.camp) { const [x, y] = along(r.path, Math.min(r.d, r.path.len)); o.push([x, y, 2.4, 20, [1.5, 1.45, 1.2]]); } if (!g.still) { for (const b of H.all(g)) { const d = door(b); if (d) o.push([d.x - Math.cos(d.in), d.y - Math.sin(d.in), 3, b === g.base ? 17 : 12, !b.off && !b.work && GLOW[b.job] || [1.7, 1.05, .45]]); } for (const w of g.walls) if (w.made >= 1) o.push([w.at[0], w.at[1], 3, 15, [1.3, .85, .4]]); } city.lamps(o);
   }
 
   return {
@@ -137,7 +138,7 @@ export function makeStage(M) {
       if (map_() < 14.75) alive = []; const dt = running ? Math.min(.12, (now - last) / 1000) : 0; last = now; city.time(sim.hour(g.t), g.rain ? 1 : 0); if (!net.edges.length || map_() < 14.75) return; fixed(); const out = [], eyes = sight(g); for (const p of packs.values()) p.on = false;
       for (const q of g.dead || []) if (q.told || seen(g, q, eyes) || packs.has(q.id) && seen(g, q, eyes.map(([x, y, r]) => [x, y, r + 45]))) pack(q, spot(q, k), dt, out); for (const [id, p] of packs) if (!p.on) packs.delete(id);
       for (const m of singles.values()) m.on = false; if (g.loose) { let n = 0; for (const q of g.loose) if (n < 90 && seen(g, { x: q.x, y: q.y, n: singles.has(q) ? 25 : 1 }, eyes)) { n++; single(q, dt, out); } } for (const [q, m] of singles) if (!m.on) singles.delete(q);
-      for (const r of g.runs) if (r.phase === 'mop') { const [x, y] = r.spot || sim.near(r); sim.party(g, r).forEach((p, i) => { const a = i * 2.3 + 1, s = 1.2 * k_(); out.push(put(p, x + Math.cos(a) * s, y + Math.sin(a) * s, a + 3.1416, 2)); men.delete(p.id); }); }
+      for (const r of g.runs) if (r.phase === 'mop' || r.phase === 'hunt') { const [x, y] = r.spot || sim.near(r); sim.party(g, r).forEach((p, i) => { const a = i * 2.3 + 1, s = 1.2 * k_(); out.push(put(p, x + Math.cos(a) * s, y + Math.sin(a) * s, a + 3.1416, 2)); men.delete(p.id); }); }
       for (const r of g.runs) if (r.phase === 'walk' && !r.camp) { const w = sim.party(g, r), d = r.d + (running && !r.wait ? k * sim.pace(g, w, r.mode) : 0), s = big(); w.forEach((p, i) => { const e = Math.max(0, Math.min(d - (Math.floor(i / 2) * 1.25 + (i % 2) * .4) * s, r.path.len)), [x, y] = along(r.path, e), t = 1.6 * s, a = along(r.path, Math.max(0, e - t)), b = along(r.path, Math.min(r.path.len, e + t)), yaw = Math.atan2(b[1] - a[1], b[0] - a[0]), o = (i % 2 ? 1 : -1) * (w.length > 1 ? .55 : 0) * s; out.push(put(p, x - Math.sin(yaw) * o, y + Math.cos(yaw) * o, yaw, running && !r.wait ? 1 : 0)); men.delete(p.id); }); }
       const at = sim.home(g), posts = {}; for (const p of at) { const c = H.posted(g, p) ? 'wall' : p.task; (posts[c] ||= []).push(p); } const g_ = g.ask?.kind === 'siege' ? g.ask.c.who : g.deed?.who || []; for (const p of at) { const c = posts[H.posted(g, p) ? 'wall' : p.task], i = g_.indexOf(p.id); about(p, i >= 0 ? { k: i, n: g_.length } : { k: c.indexOf(p), n: c.length }, dt, out); } for (const id of men.keys()) if (!at.some(p => p.id === id)) men.delete(id);
       alive = out.filter(f => f.id); for (const f of alive) f.stay = f.gait > 1; apart(alive, steps, .98 * big(), running ? dt : 0); city.folk(out); lights();

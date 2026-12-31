@@ -122,7 +122,7 @@ function step(z, from, to) { const d = dist(z, to); return beside(z, from).sort(
 // Something worth taking home, however long it takes. Asked once each visit, and again if they tap it
 function bigger(g, ev) { const z = g.raid, t = z.rooms[z.at].items.find(a => a.big); if (!t || here(z).length || z.offered === t.id) return false; z.offered = t.id; T.spot(g, t.big, run(g).stops[run(g).leg]); ev.push({ e: 'big', item: t.id, k: t.big }); return true; }
 // They've got hold of it. It comes out with them
-export function haul(g, id) { const z = g.raid, r = run(g), t = z.rooms[z.at].items.find(a => a.id === id); if (!t?.big || !T.able(crew(g), t.big)) return false; T.lift(g, r, t.big); z.rooms[z.at].items = z.rooms[z.at].items.filter(a => a !== t); return true; }
+export function haul(g, id) { const z = g.raid, r = run(g), t = z.rooms[z.at].items.find(a => a.id === id); if (!t?.big || !T.able(crew(g), t.big)) return false; T.spot(g, t.big, r.stops[r.leg]); T.lift(g, r, t.big); z.rooms[z.at].items = z.rooms[z.at].items.filter(a => a !== t); return true; }
 function reveal(g, ev) {
   const z = g.raid, q = z.rooms[z.at], new_ = !q.seen; q.seen = true; if (new_) ev.push({ e: 'lit', room: z.at }); const d = here(z);
   if (d.some(a => a.kin)) return ev.push({ e: 'kin' }); if (d.length) return say(ev, d.some(a => a.up) ? 'dead' : 'asleep', { n: d.reduce((s, a) => s + a.n, 0) });

@@ -1,4 +1,5 @@
 // The map itself: the ground from our own tiles, by MapLibre, with the city stood on top of it (city.js).
+import { MARK } from './game/uses.js';
 import * as gl from '../lib/maplibre-gl.mjs';
 import { COLOUR, ICON, KINDS } from './kinds.js';
 import { SCRAWL } from './scrawl.js';
@@ -132,7 +133,7 @@ async function words(map) {
 }
 
 // What a building's been given over to
-export const JOBS = { none: 'M4 12l8-7 8 7M6 11v8h12v-8', beds: 'M3 6v13M3 15h18v4M21 15v-2a3 3 0 0 0-3-3H9v5M5 11h2', kitchen: 'M5 10h14v5a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5zM3 10h18M9 3c-1 2 1 2 0 4M14 3c-1 2 1 2 0 4', infirmary: ICON.medicine, workshop: ICON.tools, water: ICON.water, lookout: 'M2 12c5-7 15-7 20 0-5 7-15 7-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', armoury: ICON.ammo };
+export const JOBS = { ...MARK, none: 'M4 12l8-7 8 7M6 11v8h12v-8', beds: 'M3 6v13M3 15h18v4M21 15v-2a3 3 0 0 0-3-3H9v5M5 11h2', kitchen: 'M5 10h14v5a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5zM3 10h18M9 3c-1 2 1 2 0 4M14 3c-1 2 1 2 0 4', infirmary: ICON.medicine, workshop: ICON.tools, water: ICON.water, lookout: 'M2 12c5-7 15-7 20 0-5 7-15 7-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', armoury: ICON.ammo };
 
 // The camera leans over as you come in: flat for finding places, low enough close up to see the fronts of things
 const LEAN = 50, lean = z => { const t = Math.max(0, Math.min(1, (z - 13.6) / 2.2)); return LEAN * t * t * (3 - 2 * t); };

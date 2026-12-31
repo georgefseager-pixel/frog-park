@@ -1,6 +1,6 @@
 // The rules of the game. No screen in here, so tests can play it on its own (tests/balance.mjs).
 // Time is in minutes since midnight before day 1. Places are in metres (geo.js).
-import { rand, stock, grim, GOODS, LABEL } from './stock.js';
+import { expect, rand, stock, grim, GOODS, LABEL } from './stock.js';
 import { crew, has } from './people.js';
 import { along, cut, net, snap, streetAt, turned, way } from '../streets.js';
 import { START, TROUBLE } from './trouble.js';
@@ -272,6 +272,19 @@ export function onward(g, r) {
   if (r.claim || r.mine) { const s = r.stops[r.leg], pl = inside(g, s); if ((g.hands && !r.auto ? r.mine === s.id : !r.skip && !pl.nest && !pl.locked) && canClaim(g, s)) { claim(g, s, pl, r); r.took = s.title; delete r.miss; } }
   delete r.clear; if (!r.haul && !full(r) && r.leg < r.stops.length - 1 && !dark(g.t)) { r.leg++; r.path = r.legs[r.leg]; } else { r.path = r.homes[r.leg]; r.home = true; }
   r.d = 0; r.phase = 'walk'; r.look = 0;
+}
+/* Out of one building with room still in the bags, and another right there. George: "there should be an option to keep going and
+   continuing to search. A kind of risk/reward thing for people to consider if you've still got space for items" */
+export const space = r => Math.floor(r.cap - GOODS.reduce((s, k) => s + (r.bag[k] || 0), 0));
+export const could = (g, r) => !!r && !!g.hands && g.runs.includes(r) && r.home && r.phase === 'walk' && !r.d && !r.auto && !r.haul && !r.claim && !r.lure && space(r) >= 3 && !g.ask && !g.deed && hour(g.t + r.wait) < 19.5 && !dark(g.t + r.wait) && party(g, r).some(p => p.hp >= 20 && p.tired + r.wait * .32 < 90);
+const worth = (g, b) => { const p = g.places[b.id], e = p ? p.left : expect(b, rich(g)); return GOODS.reduce((s, k) => s + Math.min(e[k] || 0, 14) * WORTH[k], 0); };
+export function doors(g, r, all) {                                    // the best few, and only one ordinary house among them
+  const s = r.stops[r.leg], been = new Set([g.base.id, ...g.held.map(b => b.id), ...g.runs.flatMap(q => q.stops.slice(0, q === r ? q.leg + 1 : undefined).map(o => o.id))]), off = b => Math.hypot(b.x - s.x, b.y - s.y); let house = false;
+  return all.filter(b => !been.has(b.id) && b.kind !== 'outbuilding' && off(b) < 125 && worth(g, b) >= 2.5).map(b => [worth(g, b) * (1 - .6 * risky(g, b)) / (55 + off(b)), b]).sort((a, b) => b[0] - a[0]).map(q => q[1]).filter(b => b.kind !== 'home' || !house && (house = true)).slice(0, 5);
+}
+export function another(g, r, s, to, from) {
+  r.stops = [...r.stops.slice(0, r.leg + 1), s]; r.legs = [...r.legs.slice(0, r.leg + 1), to]; r.homes = [...r.homes.slice(0, r.leg + 1), from]; r.leg++; r.path = to; r.d = 0; r.home = false; r.more = (r.more || 0) + 1; if (r.near && !enclosed(g, s.id)) delete r.near;
+  const w = party(g, r); r.due = g.t + r.wait + (to.len + from.len) / pace(g, w, r.mode) + 10 + space(r) / rate(w, r.mode); log(g, `${sentence(w.map(p => p.name))} went on to ${s.title}.`);
 }
 function arrive(g, r) {
   const more = Hu.landed(g, r);

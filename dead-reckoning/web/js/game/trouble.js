@@ -52,7 +52,7 @@ export const pictured = (g, { kind, c }, r) => {
   if (kind === 'crowd' || kind === 'charge' || kind === 'bolted') return few ? 'few' : 'crowd'; if (kind === 'close') return 'turned';
   if (kind === 'found') return c.n > 1 ? 'ajar' : 'turned'; if (kind === 'clearout') return 'closed';
   if (kind === 'inside') return SHELVES.includes(at.kind) ? 'aisle' : at.floors > 2 ? 'stairs' : 'ajar';
-  return kind;
+  return c.art || kind;
 };
 export const knows = (g, q) => g.t - (q.knows ?? -1e6) < 300;      // they've been at the door, and it'll be a while before they forget
 const big_ = t => t[0].toUpperCase() + t.slice(1), name = (g, id) => g.people.find(p => p.id === id).name, big = n => { const t = many(n); return t[0].toUpperCase() + t.slice(1); };
