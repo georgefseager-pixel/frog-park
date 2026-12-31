@@ -15,7 +15,7 @@ chemist | place | an abandoned London high street pharmacy, plain green cross si
 tools | place | an old independent hardware shop, ladders, buckets and paint tins stacked in the doorway, dim interior
 fuel | place | a deserted petrol station at dusk, a hose lying on the ground, one car with its door open
 police | place | a brick Victorian London police station with a blue lamp by the door, sandbags and a fallen barrier, overcast
-gear | place | an outdoor and camping shop interior, rucksacks and sleeping bags on racks, some torn down, torchlight
+gear | place | the inside of a camping shop, a wall hung with rucksacks and coiled ropes, a small tent set up on display, sleeping bags pulled off the shelves onto the floor, a single torch beam
 school | place | an empty Victorian London primary school playground, painted hopscotch, tall brick building, gate chained, overcast
 church | place | a stone London parish church with a spire among bare trees, heavy wooden door ajar, mist
 industry | place | railway arches used as workshops, corrugated shutters, stacked pallets and a forklift, drizzle
@@ -24,9 +24,9 @@ farm | place | London allotments behind terraced houses, bean canes, a greenhous
 shop | place | a deserted London high street of small shops, shutters down, litter blowing, a bicycle on its side
 landmark | place | a grand Portland stone London building with columns and steps, pigeons, abandoned barricades and a wrecked taxi in front
 shed | place | a row of old lock-up garages down a back lane, one door half open and dark inside, puddles
-hotel | place | the lobby of a faded London hotel, dusty chandelier, suitcases abandoned by the desk, dim light
+hotel | place | the lobby of a faded grand hotel, a dark reception desk with a rack of room keys, a sweeping carpeted staircase, abandoned suitcases, dust in one shaft of daylight
 # --- home
-atbeds | wide | a living room turned into a dormitory, mattresses and sleeping bags on the floor, blankets hung over the windows, one lantern, empty of people
+atbeds | wide | a living room turned into a dormitory at night, mattresses and sleeping bags on the floor, blankets hung over the windows, one lantern, empty of people
 atdoor | wide | a narrow hallway in a terraced house, the front door nailed over with planks and a chest of drawers pushed against it, a hammer on the stairs, lantern light
 atkitchen | wide | a small London kitchen at night, a dented pan of water steaming on a camping stove, tins lined up, candlelight, empty of people
 atwall | wide | a street barricade under construction between two brick terraces, parked cars, scaffold poles, doors and planks, a ladder and tools, overcast day, empty of people
