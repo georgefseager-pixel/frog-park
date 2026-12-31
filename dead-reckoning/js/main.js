@@ -52,7 +52,7 @@ let game = null;
 /* The building card */
 function showBuilding(id, p) {
   turn++; if (game.isBase(id)) return game.goHome();
-  const b = picked = read(id, p); M.pick(id); M.pin(null); $('#picking').hidden = true;
+  const b = picked = read(id, p); M.pick(id); M.pin(null);
   if (game.on) { patch($('#card'), game.card(b)); game.distance(b); return shown(id); }
   const sub = [b.name ? b.what : '', b.name ? b.street : ''].filter(Boolean).join(', ');
   patch($('#card'), `
@@ -115,6 +115,8 @@ function arrive(it) {
 }
 
 /* First time */
+// Down out of the sky and into the streets
+function swoop() { const o = { center: map.getCenter(), zoom: Math.max(16.7, map.getZoom()), bearing: map.getBearing() || -24 }; calm.matches ? map.jumpTo(o) : map.easeTo({ ...o, duration: 2600, easing: t => 1 - (1 - t) ** 3 }); }
 function met() { $('#intro').hidden = true; save({ met: true }); }
 async function random() {
   met(); hint('Somewhere…');
@@ -124,7 +126,7 @@ function here() {                                                   // only ever
   met(); hint('Finding you…'); if (!navigator.geolocation) return hint('This phone won’t say where it is.');
   navigator.geolocation.getCurrentPosition(p => { const { longitude: x, latitude: y } = p.coords; hint(); if (x < -.51 || x > .33 || y < 51.28 || y > 51.69) return hint('You’re not in London. Lucky you.'); fly([x, y], 17); M.pin([x, y]); }, () => hint('This phone won’t say where it is.'), { enableHighAccuracy: true, timeout: 12000 });
 }
-$('#intro').addEventListener('click', e => { const d = e.target.dataset.do; if (d === 'find') { met(); openFind(); } if (d === 'random') random(); if (d === 'here') here(); if (d === 'look') met(); });
+$('#intro').addEventListener('click', e => { const d = e.target.dataset.do; if (d === 'find') { met(); openFind(); } if (d === 'random') random(); if (d === 'here') here(); if (d === 'look') { met(); game.dock(); swoop(); } });
 
 /* The odd line of help */
 let hush;
@@ -152,7 +154,7 @@ pinch((under, m) => {
   if (game.inside.on) return game.inside.zoom(m); if (!$('#note').hidden || !$('#intro').hidden || !$('#find').hidden) return null;
   const map = $('#map .maplibregl-canvas-container'); return under.every(n => map.contains(n)) || under.every(n => n.closest('.sheet')) ? null : zoomer(M.map, m);       // the map feels its own fingers
 });
-$('#intro').hidden = state.met || !!state.base || game.on; showing();
+$('#intro').hidden = state.met || !!state.base || game.on; showing(); game.dock();
 map.once('load', () => { if (!game.on && state.base) { M.base(state.base.id); visit(state.base.id); } hint(); });
 window.DR = { M, state, game, go: visit, toLL, toM }; $('#fail').hidden = true;
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
