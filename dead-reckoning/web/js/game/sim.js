@@ -15,7 +15,7 @@ export const DAY = 1440, MAXBOARDS = 20, POT = 9;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const day = t => Math.floor(t / DAY) + 1, hour = t => t % DAY / 60, dark = t => hour(t) < 5.5 || hour(t) >= 20.5;
 export const clock = t => `${String(Math.floor(hour(t))).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-export const mins = m => m < 58 ? `${Math.max(5, Math.round(m / 5) * 5)} minutes` : m < 75 ? 'an hour' : `${(Math.round(m / 30) / 2).toString().replace('.5', '½').replace(/^0/, '')} hours`;
+export const mins = m => m < 9.5 ? Math.round(m) < 2 ? '1 minute' : `${Math.round(m)} minutes` : m < 58 ? `${Math.max(5, Math.round(m / 5) * 5)} minutes` : m < 75 ? 'an hour' : `${(Math.round(m / 30) / 2).toString().replace('.5', '½').replace(/^0/, '')} hours`;
 export const sentence = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
 export const list = bag => GOODS.filter(k => bag[k] >= 1).map(k => `${Math.floor(bag[k])} ${LABEL[k].toLowerCase()}`);
 
