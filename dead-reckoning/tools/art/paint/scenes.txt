@@ -187,5 +187,5 @@ heap | wide | early grey morning, a barricade of planks and doors across a Londo
 cart | wide | a wooden handcart tipped over on its side in an empty London street, tins and blankets spilled across the wet cobbles, one glove lying in the road
 handsup | wide | seen from behind, two people in coats kneeling on the kerb of an empty London street with their hands on the backs of their heads, bags lying open on the road, somebody standing in the distance
 looking | wide | seen from inside a dark hallway through a half open front door, a person in a long raincoat standing on the step with their back turned, a small photograph held down at their side, grey rain
-league | wide | looking down from an upstairs window at dusk, a crowd of twenty people standing still in a London street, seen from above and far away, torches and long poles, bare trees
+league | wide | looking down from an upstairs window at dusk at an empty London street, only ten people standing in the road below in one small group, holding torches and long poles, the rest of the street empty, parked cars, bare trees
 queue | wide | a long line of people in coats and blankets seen from behind, waiting along the front wall of a London terraced house with bowls and saucepans in their hands, cold morning mist
