@@ -8,6 +8,7 @@ import * as S from './strays.js';
 
 const { HORDE } = S, NEAR = 950, BIG = 70, PACE = { idle: 1.3, drift: 1.9, noise: 3.2, hunt: 3.4, chase: 6 };      // metres a minute. People walk at 55
 export const many = n => n < 2 ? 'one' : n < 3 ? 'two' : n < 4 ? 'three' : n < 6 ? 'four or five' : n < 7 ? 'half a dozen' : n < 10 ? 'eight or nine' : n < 15 ? 'about a dozen' : n < 25 ? 'about twenty' : n < 35 ? 'about thirty' : n < 48 ? 'forty or so' : 'too many to count';
+export const tally = n => n < 7 ? n : n < 10 ? 8 : n < 15 ? 12 : n < 25 ? 20 : n < 35 ? 30 : n < 48 ? 40 : '50+';      // the same, as a figure for the map
 const gap = (g, q) => Math.hypot(q.x - g.base.x, q.y - g.base.y), lengthOf = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
 let was = '', yes = false; export const ready = g => { const k = g.base.id + ':' + net.edges.length; if (k !== was) { was = k; yes = net.edges.length > 0 && !!snap(g.base.x, g.base.y); } return yes; };      // are the streets round here loaded?
 export const group = (g, id) => g.dead?.find(q => q.id === id);

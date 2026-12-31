@@ -57,6 +57,7 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 - `web/js/game/uses.js`, `town.js`, `hunt.js` and `web/js/greens.js`: what buildings can be, how big the place is (`stage()`, `standing()`), things too big for a rucksack (`g.finds`, `r.haul`, `heave()`), generators (`powered()`, `b.off`, `b.quiet`), and hunting (`r.phase === 'hunt'`). None of them draws anything.
 - `tests/town.mjs` and `tests/hunt.mjs`: those rules without a screen. `tests/uses.js`: the same on a phone-sized screen, from finding the arcade machines to switching the generator off, and a hunt there and back.
 - `tests/nerve.mjs` and `tests/morale.mjs`: people acting on their own, and what morale does and what moves it. No screen.
+- `web/js/game/siege.js`: an attack on a barricade, round by round, and what's left afterwards (`g.heaps`, `g.rot`). What can be done is settled when the deed starts (`c.can`), because an answer is found again by its words when it's over. `node tests/siege.mjs tell` plays them out to read. `tests/plan.mjs`: the shape of every room in 440 real buildings.
 - `tests/dead.mjs`: all of that, without a screen. A test that wants empty streets has to set `g.loose = []` as well as `g.dead = []`.
 - `web/js/tiles.js`: reads buildings from the map tiles without drawing them. `web/js/sound.js`: every sound, made in code.
 - `web/js/streets.js`: finds routes along the real streets. `web/js/crowd.js`: how busy each area was, which sets the danger.

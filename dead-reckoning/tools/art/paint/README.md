@@ -8,6 +8,7 @@ Everybody in the game, every place and every scene is a picture made by FLUX.2 [
 | `scenes.txt` | Places, rooms and events |
 | `things.txt` | Things you can pick up |
 | `paint.py` | Makes them, one at a time |
+| `halves.py` | Used by `paint.py` for anything made from words alone. It reads every description first, puts the reader away, then paints, so the two are never in memory together |
 | `web.py` | Shrinks them for the game, and writes `web/js/game/looks.js` (what everybody's wearing) from the words in `people.txt` |
 
 ## To make some
@@ -19,7 +20,7 @@ python paint.py <model folder> <out folder> people carol joe     # or: people, s
 python web.py <out folder> ../../../web/pics ../../../web/js/game/looks.js
 ```
 
-About 80 seconds each on four cores. Anything already made is skipped, so delete the picture to make it again. If a face comes out wrong, change the words a little, or try `SEED=1`.
+From 80 seconds to four minutes each on four cores, depending on the processor. They're painted in the order you ask for them. Anything already made is skipped, so delete the picture to make it again. If a face comes out wrong, change the words a little, or try `SEED=1`.
 
 `hurt` and `turned` start from the finished portrait, so they're the same person.
 
