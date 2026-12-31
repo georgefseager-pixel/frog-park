@@ -2,7 +2,7 @@
 import { net, snap, stretch } from '../streets.js';
 import { MATERIALS, WORK, crossed, flood, shut, trim, within } from '../ground.js';
 import { home, asleep, spend, R, note, day, danger, sentence, demand, dark, hour, pickup, press, wood } from './sim.js';
-import { has } from './people.js';
+import { has, NAMES, OUTSIDE } from './people.js';
 import { GOODS } from './stock.js';
 import { ready } from './dead.js';
 import * as S from './strays.js';
@@ -203,7 +203,9 @@ function over(g) {
 // Going round the houses inside the barricades, a door at a time, nearest first. Most of them are empty
 // Some haven't got a name, and a few haven't got a street. The ones you hold from an older game only have a title, 'House, Acre Lane'
 const small = t => /^([A-Z]{2}|Gurdwara)/.test(t) ? t : t.toLowerCase(), many_ = t => /(s|shops|houses)$/.test(t) && /^(homes|terraced|flats|halls|offices|row|supplies|storage)/i.test(t);
-export const called = b => { const what = b.what || (b.title || 'Building').split(', ')[0], st = b.street || (b.title || '').split(', ')[1]; return b.name || (b.title && !b.title.startsWith(what) ? b.title : st ? `the ${small(what)} on ${st}` : `${many_(what) ? 'the' : /^[aeiou]/i.test(what) ? 'an' : 'a'} ${small(what)} round the back`); };
+// Called after somebody, and nothing else: there's a restaurant called Priya. "Priya is right there. If we cleared it out…"
+const FOLK = new Set([...NAMES, ...Object.values(OUTSIDE).flat(2)]), like = b => FOLK.has((b.name || b.title || '').replace(/[’']s$/, ''));
+export const called = b => { const what = b.what || (b.title || 'Building').split(', ')[0], st = b.street || (b.title || '').split(', ')[1]; if (like(b)) return st && st !== b.title ? `the ${small(what)} on ${st}` : `the ${small(what)} called ${b.name || b.title}`; return b.name || (b.title && !b.title.startsWith(what) ? b.title : st ? `the ${small(what)} on ${st}` : `${many_(what) ? 'the' : /^[aeiou]/i.test(what) ? 'an' : 'a'} ${small(what)} round the back`); };
 // Where somebody's been, in a sentence. A card can say 'Shop, Coldharbour Lane', but nobody would
 export const isare = at => /^the (homes|terraced houses|flats|offices|halls|storage units|trade supplies|medical supplies)\b/i.test(at) ? 'are' : 'is';
 export const spoken = s => s.camp ? s.title : s.what && (s.name || s.street || /, /.test(s.title || '')) ? called(s) : s.what && s.title === s.what ? `the ${small(s.what)}` : s.title || '';

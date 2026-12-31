@@ -36,7 +36,7 @@ const meet = m => { m.known = 2; m.met = m.here = true; };
 // Never by its name: these people are made up, and the businesses are real
 export const at = b => `the ${low(b.what || 'building')}${b.street ? ` on ${b.street}` : ''}`;
 // Going to their building's going to see them, whichever way it was picked on the map
-export const lives = (g, s) => camps(g).find(m => m.id === s?.camp || s && !s.look && m.base.id === s.id);
+export const lives = (g, s) => camps(g).find(m => s && (s.camp === m.id || !s.look) && m.base.id === s.id);
 const START_AT = { fair: 8, pay: -4, rob: -30, scared: -12, false: 14 };
 // People who've robbed you, or been robbed by you, aren't about to let you walk past. Anything that's been paid for holds until they come for the next one
 export const foe = m => m.turned || m.mood <= -28 || m.kind === 'rob' && m.mood <= 25, friend = m => m.mood >= 45 && !foe(m), agreed = (g, m) => m.pact > g.t || !!m.toll || !!m.pays, promised = (g, m) => m.off > g.t;
@@ -66,6 +66,11 @@ const SORTS = ['industry', 'office', 'hotel', 'station', 'shop', 'eats', 'food',
 function ground(g, min, max) {
   const ok = world.near.filter(b => { const d = off(b, g.base); return d > min && d < max && SORTS.includes(b.kind) && b.area >= 200 && b.area < 9000 && !g.held.some(h => h.id === b.id) && !g.runs.some(r => r.stops.some(s => s.id === b.id)) && camps(g).every(m => off(m.base, b) > 300); });
   const from = ok.filter(b => b.street); for (let i = 0; i < 12 && from.length; i++) { const b = from[Math.floor(R(g) * from.length)], s = snap(b.x, b.y); if (s && Math.hypot(s.x - b.x, s.y - b.y) < 70) return b; } return null;
+}
+// Burnt out. Whoever's left has to find somewhere else, and nobody here's told where. False if there was nowhere to go
+export function burntout(g, m, n) {
+  const id = m.base.id; g.places[id] = { ...g.places[id], left: Object.fromEntries(GOODS.map(k => [k, 0])), all: 0, find: null, stripped: true, day: day(g.t) }; if (thinned(g, m, n)) return false;
+  const b = ground(g, 330, 900); if (!b) { thinned(g, m, m.n); return false; } m.base = { ...site(b), street: b.street }; m.known = 0; m.heard = true; return true;
 }
 const folk_ = g => [...g.people, ...(g.left || []), ...(g.missing || []).map(m => m.p), ...bosses(g)], somebody = (g, id = 0) => stranger(() => R(g), folk_(g), id);
 function settleIn(g, kind, min, max, days) {
@@ -180,6 +185,7 @@ export const START = {
   mugged(g, r, c) {
     const m = camp(g, c.id), p = pick(g, party(g, r)), it = know(m), n = c.n, x = c.x, own = m?.met && !x, who = { p, x, st: c.st, n: count(n), N: Big(count(n)), n1: count(n - 1), N1: Big(count(n - 1)), Out: n > 2 ? `${Big(count(n - 1))} more have come` : 'Somebody else has come', bats: n > 2 ? 'bats' : 'a bat', Foll: n > 2 ? `${Big(count(n - 1))} people have` : 'Somebody’s', its: it ? `It’s ${lot(m)}. ` : '', says: own ? `says ${m.boss.name}` : 'one of them says' };
     const text = x ? next(g, 'trapped', ['“Sorry,” {x.he} says, and gets up. There’s nothing wrong with {x.his} leg. {Out} out onto {st} behind {them}, with {bats}. {its}“Bags,” {says}.', '{x.He} gets hold of {p}’s sleeve, and doesn’t let go. There’s nothing wrong with {x.him}. Now there are {n} of them. {its}“Bags,” {says}. “Put them down and walk off.”'], c.f, told_(g, r, m, who))
+      : c.seen ? next(g, 'muggedseen', ['The {n} of them have come right up to {us}, and one of them has got a length of pipe. {its}“Bags,” {says}. “Put them down and walk off.”', 'One of them gets hold of {p}’s bag, and the {other} come over as well. {its}“Let go of it,” {says}. “Let go of it, or I’ll break your arm.”'], c.f, told_(g, r, m, { ...who, other: n > 2 ? 'others have' : 'other one’s' }))
       : next(g, 'mugged', ['{Foll} been following {us} for the last few minutes. Now there’s somebody in front as well, with a length of pipe. {its}“Bags,” {says}. “Put them down and walk off.”', ['road built', 'Somebody steps out of a doorway on {st} and gets hold of {p}’s bag. There are {n} of them. {its}“Let go of it,” {says}. “Let go of it, or I’ll break your arm.”'], ['grass', 'There are {n} people on the grass by {st}, and they’ve all got up. {its}“That’ll do,” {says}. “Put the bags down.”'], ['dark', 'Somebody shines a torch in {p}’s face. There are {n} of them, and nothing else can be seen past the light. {its}“Bags,” {says}.']], c.f, told_(g, r, m, who));
     return { ...c, how: 'rob', p: p.id, front: /following|behind/.test(text) ? 1 : n, title: 'They want the bags', art: 'robbers', text };
   },
@@ -304,7 +310,7 @@ export function outing(g, who, m, k, { bag = {}, short = 0, armed = false, x, ti
 }
 // They're there. The first thing on the list is what they came to do
 export function there(g, r) {
-  const v = r.visit, m = camp(g, v.id); if (v.k === 'theft') return Wa.theft(g, r); if (v.id && !m) { const x = r.with; delete r.with; note(g, `There was nobody left at ${r.stops[0].title}.${x ? ` ${x.name} went off on ${his(x)} own.` : ''}`); g.toast = g.log.at(-1).text; return; } if (m) r.talked = m.id; const { k, id, quiet, ...c } = v; demand(g, k, r, { ...c, id }); if (k !== 'supper') D.commit(g, 0);
+  const v = r.visit, m = camps(g).find(m => m.id === v.id && m.base.id === r.stops[0].id); if (v.k === 'theft') return Wa.theft(g, r); if (v.id && !m) { const x = r.with; delete r.with; note(g, `There was nobody left at ${r.stops[0].title}.${x ? ` ${x.name} went off on ${his(x)} own.` : ''}`); g.toast = g.log.at(-1).text; return; } if (m) r.talked = m.id; const { k, id, quiet, ...c } = v; demand(g, k, r, { ...c, id }); if (k !== 'supper') D.commit(g, 0);
 }
 const say = (g, r, text, o = {}) => { note(g, text, o.hurt ? 'hurt' : ''); L.post(g, { kind: 'done', was: '', label: '', run: r?.id || 0, text, card: true, a: r?.who[0] || 0, ...o }); };
 const doer = g => [...up(g)].filter(p => fit(p) && !p.wound).sort((a, b) => has(b, 'quick') + has(b, 'streets') - has(a, 'quick') - has(a, 'streets') || a.tired - b.tired)[0];

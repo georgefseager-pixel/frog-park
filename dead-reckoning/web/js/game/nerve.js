@@ -46,7 +46,7 @@ export function snap(g, ask, list) {
   const c = ask.c, a = P(g, c.a), b = P(g, c.b), hit = (SNAP[ask.kind] || []).find(([k, w]) => { const p = w === 'a' ? a : b; return p && (is(p, k) || k === 'loyal' && a && b && L.tie(g, a, b) >= 78 && !is(p, 'bolt')); });
   if (!hit || !may(g, 500)) { const p = b || a; if (p && is(p, 'cool') && !p.shown && (p.waited = (p.waited || 0) + 1) > 1) p.shown = Math.floor(g.t); return ask; }
   const [k, w, re, lines] = hit, p = w === 'a' ? a : b, i = list.findIndex(o => re.test(o.label)); if (i < 0 || R(g) > odds(g, p.shown ? .5 : .62)) return ask;
-  const known_ = is(p, k) ? did(g, p) : (g.wilful = g.t, 0); c.only = [i]; c.by_ = p.id; c.learn = known_; c.text = `${c.text} ${put(next(g, 'nerve' + ask.kind + k, lines, c.f), { a, b })}`; return ask;
+  const known_ = is(p, k) && k !== 'soft' ? did(g, p) : (g.wilful = g.t, 0); c.only = [i]; c.by_ = p.id; c.learn = known_; c.text = `${c.text} ${put(next(g, 'nerve' + ask.kind + k, lines, c.f), { a, b })}`; return ask;
 }
 
 /* ---- On the road, with a horde in front of them */

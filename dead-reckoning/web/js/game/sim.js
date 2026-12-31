@@ -305,7 +305,7 @@ function move(g, r) {
   if (r.home) return arrive(g, r);
   if (r.visit) { const s = r.stops[r.leg]; r.d = r.path.len; scout(g, s.x, s.y); r.phase = 'search'; r.skip = true; return O.there(g, r); }
   { const s = r.stops[r.leg], m = !s.fetch && !s.clear && O.lives(g, s); if (m && !s.camp) { s.camp = m.id; s.title = O.at(m.base); delete r.claim; } }      // somebody lives there, whichever way it was picked
-  if (r.stops[r.leg].camp) { const s = r.stops[r.leg]; r.d = r.path.len; scout(g, s.x, s.y); r.phase = 'search'; r.skip = true; if (O.camp(g, s.camp)) { r.talked = s.camp; return ask(g, 'theirgate', r, { id: s.camp }); } log(g, `There was nobody left at ${s.title}.`); return; }
+  if (r.stops[r.leg].camp) { const s = r.stops[r.leg]; r.d = r.path.len; scout(g, s.x, s.y); r.phase = 'search'; r.skip = true; if (O.lives(g, s)) { r.talked = s.camp; return ask(g, 'theirgate', r, { id: s.camp }); } log(g, `There was nobody left at ${s.title}.`); return; }
   if (r.stops[r.leg].hunt) { const s = r.stops[r.leg]; r.d = r.path.len; scout(g, s.x, s.y, SCOUT); return Hu.begin(g, r, s); }
   if (r.stops[r.leg].snares) { r.d = r.path.len; r.phase = 'search'; Hu.check(g, r); r.wait = 8; return onward(g, r); }
   if (r.stops[r.leg].fetch) { const k = r.stops[r.leg].fetch; r.d = r.path.len; r.phase = 'search'; if (T.pickup(g, r, k)) { r.wait = 10; log(g, `They’ve got hold of ${T.the(k)}.`); } return onward(g, r); }
