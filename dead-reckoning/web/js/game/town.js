@@ -133,7 +133,7 @@ export const START = {
 export const CHOICE = {
   idea(g, _, { k }) {
     const n = empties(g, k).length, rest = g.held.filter(b => !b.job && !b.work), q = k === 'snares' && traps(g); return [
-      { label: 'Pick somewhere for it', cost: `${n ? `${n === 1 ? 'There’s one empty building that’d do' : `There are ${n} empty buildings that’d do`}. It’d take up a whole one` : rest.length ? k === 'garden' ? 'None of our empty places have got any ground with them' : 'None of our empty places are right for it' : 'There’s nowhere empty at the moment'}${q ? `. The snares would be in ${called(q)}` : ''}`, act: () => { unlock(g, k); g.placing = k; return ''; } },
+      { label: 'Pick somewhere for it', cost: `${n ? `${n === 1 ? 'There’s one empty building that’d do, and it’d take up all of it' : `There are ${count(n)} empty buildings that’d do. It’d take up a whole one`}` : rest.length ? k === 'garden' ? 'None of our empty places have got any ground with them' : 'None of our empty places are right for it' : 'There’s nowhere empty at the moment'}${q ? `. The snares would be in ${called(q)}` : ''}`, act: () => { unlock(g, k); g.placing = k; return ''; } },
       { label: 'Not now', cost: 'You can always do it later', act: () => { unlock(g, k); return 'It’s on the list. You can choose it for any empty building that’s right for it, whenever there’s one to spare.'; } }];
   },
   stuck(g, r, c) {

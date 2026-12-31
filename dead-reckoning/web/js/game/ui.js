@@ -60,7 +60,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   const stage = makeStage(M), inside = makeInside({ $, esc, errand, keep: () => keep(), done: res => left(res) });
 
   /* The clock */
-  const running = () => g && speed && !g.ask && !g.event && !busy('#home') && !sim.over(g);          // the clock keeps going on every page. If it stops while Play's lit, it looks frozen
+  const running = () => g && speed && !g.ask && (!g.event || g.deed) && !busy('#home') && !sim.over(g);          // the clock keeps going on every page. If it stops while Play's lit, it looks frozen
   // If one step goes wrong the clock carries on to the next. Nothing's allowed to leave it stopped with the play button lit
   let lap = 0, turn = 0; const slips = new Set(), slip_ = (e, where) => { const k = where + e.message; if (!slips.has(k)) { slips.add(k); console.error(`Went wrong in ${where}:`, e); } };
   function loop(now, id) { if (id !== turn) return; lap = performance.now(); try { step(now); } catch (e) { slip_(e, 'the clock'); if (g.ask) g.ask = null; g.event = null; looping = false; } if (looping) requestAnimationFrame(t => loop(t, id)); }
@@ -493,7 +493,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   });
   map.on('rotateend', () => rm && tags());
   // What's come of asking: who's on it, or why nobody is
-  const told_ = id => { const j = g && J.find(g, id), q = j && J.going(g, j); return !q ? '' : q.stop ? `${j.name}: ${q.stop.text[0].toLowerCase()}${q.stop.text.slice(1)}` : q.say; };
+  const told_ = id => { const j = g && J.find(g, id), q = j && J.going(g, j); return !q ? '' : q.stop ? `${j.name}: ${low_(q.stop.text)}` : q.say; }, low_ = t => g.people.some(p => t.startsWith(p.name)) ? t : t[0].toLowerCase() + t.slice(1);
   function tap([x, y]) {                                             // a barricade wherever you like
     if (!rm) { const id = g && !plan && map.getZoom() > 15.8 && stage.at(x, y); if (!id) return false; tab = 'people'; from = 'people'; looking = id; showHome(); go(); return true; } if (Math.hypot(x - g.base.x, y - g.base.y) > 540) { hint('That’s too far to carry timber.'); return true; }
     if (g.walls.some(w => Math.hypot(w.at[0] - x, w.at[1] - y) < 16)) return true; const near_ = rm.r?.add.find(w => Math.hypot(w.at[0] - x, w.at[1] - y) < 22), s = snap(x, y), w = near_ || s && across(s.id, s.along); if (!w || Math.hypot(w.at[0] - x, w.at[1] - y) > 40) return true; H.put(g, w); if (!g.order?.includes('wall')) J.first(g, 'wall'); sound.play('hammer', { near: .4 }); rm.push = 0; keep(); replot(); return true;
@@ -508,7 +508,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     return true;
   }
   // What it's for, on the card for somewhere that's yours
-  const uses = b => { const j = b.work && J.find(g, 'fit' + b.id), q = j && J.going(g, j), c = H.price1(g, b); return `<p class="verdict${q?.stop && !q.stop.calm ? ' bad' : ''}">${j ? esc(q.say || `${H.JOB[b.work.job][0]}: ${q.stop.text[0].toLowerCase()}${q.stop.text.slice(1)}`) : b.job ? `${H.JOB[b.job][0]}. ${H.together(g, b.job) || H.does(b, b.job)}.` : 'Empty. It could be useful.'}</p>${j ? `<i class="fillbar wide"><i style="width:${b.work.made * 100}%"></i></i>${q.more ? `<p class="also">${esc(q.more)}</p>` : ''}${q.stop?.fix ? fix_(q.stop, j.id) : ''}` : ''}<button class="go plain" data-make="${b.id}">${j || b.job ? 'Make it something else' : 'Make something of it'}${j ? '' : `<small>${c} material${c > 1 ? 's' : ''}. We’ve got ${Math.floor(g.stock.materials)}</small>`}</button>`; };
+  const uses = b => { const j = b.work && J.find(g, 'fit' + b.id), q = j && J.going(g, j), c = H.price1(g, b); return `<p class="verdict${q?.stop && !q.stop.calm ? ' bad' : ''}">${j ? esc(q.say || `${H.JOB[b.work.job][0]}: ${low_(q.stop.text)}`) : b.job ? `${H.JOB[b.job][0]}. ${H.together(g, b.job) || H.does(b, b.job)}.` : 'Empty. It could be useful.'}</p>${j ? `<i class="fillbar wide"><i style="width:${b.work.made * 100}%"></i></i>${q.more ? `<p class="also">${esc(q.more)}</p>` : ''}${q.stop?.fix ? fix_(q.stop, j.id) : ''}` : ''}<button class="go plain" data-make="${b.id}">${j || b.job ? 'Make it something else' : 'Make something of it'}${j ? '' : `<small>${c} material${c > 1 ? 's' : ''}. We’ve got ${Math.floor(g.stock.materials)}</small>`}</button>`; };
   const fix_ = (s, id) => `<button class="go fix" data-fix="${s.fix}" data-id="${id}">${s.act}${s.small ? `<small>${s.small}</small>` : ''}</button>`;
   function makeOf(id) { making = id; tab = 'make'; showHome(); }
   function putIn(k) { putting = k; tab = 'place'; showHome(); go(); }

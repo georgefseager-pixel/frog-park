@@ -406,7 +406,7 @@ export const days = (g, k) => { const n = need(g)[k]; return n ? g.stock[k] / n 
 // Whoever's up. And whether the house would know something was out there: it's light, or somebody's up who isn't meant to be watching, or it's
 // whoever's on watch, the dog or a light sleeper. In the small hours that's been settled for the night (`night`), and before then it's them, not last night's
 export const awake = g => home(g).filter(p => !p.shut && !asleep(g, p)), heeds = g => !dark(g.t) || awake(g).some(p => p.task !== 'watch') || (g.watched ?? !!(awake(g).length || g.kit.dog || T.barks(g) || home(g).some(p => !p.shut && has(p, 'sleeper'))));
-export const asleep = (g, p) => !(p.roused > g.t) && p.task !== 'watch' && !(g.late > g.t && ['wall', 'board', 'fit', 'sweep'].includes(p.task)) && (hour(g.t) >= 22 || hour(g.t) < 6 || p.lie > g.t && p.task === 'rest');      // through the night, or the morning after sitting up through one
+export const asleep = (g, p) => g.ask?.c?.up ? !g.ask.c.up.includes(p.id) : !(p.roused > g.t) && p.task !== 'watch' && !(g.late > g.t && ['wall', 'board', 'fit', 'sweep'].includes(p.task)) && (hour(g.t) >= 22 || hour(g.t) < 6 || p.lie > g.t && p.task === 'rest');      // through the night, or the morning after sitting up through one
 // Slowly, and not in the middle of anything else, so it has to be told on its own
 export function fade(g, p, n, how) { if (g.deed && (g.deed.a === p.id || g.deed.who?.includes?.(p.id)) && p.hp <= n) { p.hp = 1; return; } const r = g.runs.find(q => q.who.includes(p.id)), told = p.bite?.known, shut = !!p.shut, by = !r && !shut && p.hp <= n && L.closest(g, p, awake(g)), at = r && (r.camp ? 'while they were holed up for the night' : r.home ? 'on the way home' : r.phase === 'walk' ? 'on the way out' : r.stops[r.leg].look && r.phase !== 'hunt' ? 'out on the road' : `in ${spoken(r.stops[r.leg])}`);
   lose(g, p.id, n, how); if (p.dead) (g.gone ||= []).push({ id: p.id, how, out: !!r, ...(told && { told: true }), ...(r ? { at, alone: r.who.length < 2 } : { shut, by: by?.id || 0 }) }); }
@@ -497,7 +497,7 @@ export function tick(g) {
   g.t++; if (g.t % 60 === 0) hourly(g);
   if (g.night && g.t % DAY === g.night && !busy_()) night(g);
   if (g.table && g.t >= g.table.due && !busy_()) Mo.served(g);
-  if (g.t % 10 === 0) { chores(g); work(g); sweep(g); clearing(g); share(g); if (g.sweep && !g.deed) { g.sweep = false; shutIn(g); } if (!busy_()) disturbed(g); L.soon(g); }
+  if (g.t % 10 === 0) { chores(g); work(g); sweep(g); clearing(g); share(g); if (g.sweep && !g.deed) { g.sweep = false; shutIn(g); } if (!busy_()) disturbed(g); L.soon(g); O.soon(g); }
   const met = walk(g); if (g.dead) { look(g); if (g.t % 5 === 0 || g.runs.some(r => r.phase === 'walk')) notice(g); if (!busy_()) street(g); } if (met && !busy_()) besiege(g, met); if (!busy_()) { const b = bump(g); if (b) crossed(g, b); }
   for (const r of [...g.runs]) { if (busy_()) break; tidy(g, r); if (g.runs.includes(r)) move(g, r); }
   return true;
