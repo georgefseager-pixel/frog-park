@@ -19,7 +19,7 @@ const THING = {
   ammo: 'M5 20v-8c0-2.600.9-4.200 2.300-5 1.400.8 2.300 2.400 2.300 5v8zM14.400 20v-8c0-2.600.9-4.200 2.300-5 1.400.8 2.300 2.400 2.300 5v8zM5 16h4.600M14.400 16H19'
 };
 export const thing = k => `<svg class="thing" viewBox="0 0 24 24" aria-hidden="true"><path d="${THING[k]}"/></svg>`;
-export const item = k => `<img class="item" src="art/things/${k}.webp" alt="" decoding="sync" draggable="false">`;
+export const item = k => `<img class="item" src="pics/things/${k}.webp" alt="" decoding="sync" draggable="false">`;
 
 // What the key shows. `kinds` are the building sorts that light up when you tap the row.
 export const KEY = [

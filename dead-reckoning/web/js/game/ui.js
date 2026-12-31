@@ -75,7 +75,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   let heard_ = '';
   function hear(el) {
     const d = g.deed, n = Math.min(d.lines.length, 1 + Math.floor((g.t + acc - d.t) / 3)), key = d.t + d.label + n; if (key === heard_) return; const fresh_ = !heard_.startsWith(d.t + d.label); heard_ = key; now_ = null; M.target(null);
-    const w = [d.a, d.b].map(id => id && sim.member(g, id)).filter(Boolean); el.hidden = false; el.innerHTML = `<div class="deed"><span class="faces">${w.map(p => face(p)).join('')}</span><div>${d.lines.slice(Math.max(0, n - 2), n).map((t, i, a) => `<p class="${i === a.length - 1 ? 'now' : ''}">${esc(t)}</p>`).join('')}</div></div>`;
+    const w = [d.a, d.b].map(id => id && sim.member(g, id)).filter(Boolean); el.hidden = false; patch(el, `<div class="deed" data-key="deed"><span class="faces" data-key="faces${w.map(p => p.id)}">${w.map(p => face(p)).join('')}</span><div data-key="lines">${d.lines.slice(Math.max(0, n - 2), n).map((t, i, a) => `<p data-key="l${n - a.length + i}" class="${i === a.length - 1 ? 'now' : ''}">${esc(t)}</p>`).join('')}</div></div>`);
     if (!fresh_ || n === 1) sound.play(d.wid ? n % 2 ? 'thud' : 'groan' : d.gid ? 'groan' : 'step', { near: d.wid ? .7 : .35 });
   }
   function doing() {

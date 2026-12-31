@@ -33,7 +33,7 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 - `web/js/streets.js`: finds routes along the real streets. `web/js/crowd.js`: how busy each area was, which sets the danger.
 - `web/js/scrawl.js`: the notes on real places.
 - `web/map/`: the built map (75 MB): `1/` and `streets-1/`. Not kept on this branch: `tools/get-map.sh` copies it back from `gh-pages`.
-- `web/art/`: pictures. Everybody has a photograph (`people/`, and `people/big/`), one hurt (`-h`) and one turned (`-t`). To change one, change its words in `tools/art/paint/` and make it again.
+- `web/pics/`: pictures. Everybody has a photograph (`people/`, and `people/big/`), one hurt (`-h`) and one turned (`-t`). To change one, change its words in `tools/art/paint/` and make it again.
 - `tools/`: builds the map from OpenStreetMap and Overture. See `tools/README.md`. Not needed for ordinary game work.
 - `tests/drama.mjs`: plays every scene and every choice many times over and checks the words match what happened. `tests/bigger.mjs`: more to hold is harder to hold.
 - `tests/house.js`: barricades built with nobody told to, why a job's stopped and the button for it, asking for somebody, fitting out a room with and without the wood, no pictures redrawn, nobody repeating themselves.

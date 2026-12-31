@@ -1,10 +1,10 @@
 // Faces. There's a picture of everybody there could be, kept by name (tools/art/paint makes them): as they are, badly hurt, and as one of the dead.
 import { AGE, NAMES } from './people.js';
-const file = n => n.toLowerCase(), img = (cls, n, how, big) => `<img class="${cls}" src="art/people/${big ? 'big/' : ''}${file(n)}${how}.webp" alt="" decoding="sync" draggable="false">`;
+const file = n => n.toLowerCase(), img = (cls, n, how, big) => `<img class="${cls}" src="pics/people/${big ? 'big/' : ''}${file(n)}${how}.webp" alt="" decoding="sync" draggable="false">`;
 export const bashed = p => !p.dead && (p.hp < 45 || !!p.wound), how = p => p.turned ? '-t' : bashed(p) ? '-h' : '';
 export const face = p => img(`face${p.dead ? ' lost' : ''}`, p.name, how(p));                      // small and square, for anywhere there's a name
 export const portrait = (p, as = how(p)) => img('art who', p.name, as, true);                      // filling the top of the screen
-export const photo = p => `art/people/${file(p.name)}${how(p)}.webp`;
+export const photo = p => `pics/people/${file(p.name)}${how(p)}.webp`;
 export const age = p => p.age ?? AGE[p.name] ?? 40, older = p => age(p) >= 55;
 
 // The dead: anybody who's never been one of yours. The same one each time for the same number

@@ -16,7 +16,7 @@ Everybody in the game, every place and every scene is a picture made by FLUX.2 [
 pip install openvino-genai pillow numpy
 # the model: OpenVINO/FLUX.2-klein-4B-int8-ov from Hugging Face, about 8 GB. Set HF_HUB_DISABLE_XET=1 if the download is refused
 python paint.py <model folder> <out folder> people carol joe     # or: people, scenes, things, hurt, turned
-python web.py <out folder> ../../../web/art ../../../web/js/game/looks.js
+python web.py <out folder> ../../../web/pics ../../../web/js/game/looks.js
 ```
 
 About 80 seconds each on four cores. Anything already made is skipped, so delete the picture to make it again. If a face comes out wrong, change the words a little, or try `SEED=1`.

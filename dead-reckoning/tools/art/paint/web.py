@@ -1,4 +1,4 @@
-"""Turns the pictures paint.py made into the ones the game uses. python web.py <out folder> <web/art folder> <web/js/game/looks.js>"""
+"""Turns the pictures paint.py made into the ones the game uses. python web.py <out folder> <web/pics folder> <web/js/game/looks.js>"""
 import glob, os, re, sys
 from PIL import Image
 OUT, ART = sys.argv[1:3]; os.makedirs(f'{ART}/people/big', exist_ok=True); os.makedirs(f'{ART}/things', exist_ok=True); n = 0
