@@ -1,5 +1,5 @@
-"""Turns the pictures paint.py made into the ones the game uses. python web.py <out folder> <web/art folder>"""
-import glob, os, sys
+"""Turns the pictures paint.py made into the ones the game uses. python web.py <out folder> <web/art folder> <web/js/game/looks.js>"""
+import glob, os, re, sys
 from PIL import Image
 OUT, ART = sys.argv[1:3]; os.makedirs(f'{ART}/people/big', exist_ok=True); os.makedirs(f'{ART}/things', exist_ok=True); n = 0
 def put(im, to, src, q):
@@ -14,4 +14,18 @@ for f in glob.glob(f'{OUT}/scenes/*.png'):
     im = Image.open(f).convert('RGB'); put(im, f'{ART}/{os.path.basename(f)[:-4]}.webp', f, 74)
 for f in glob.glob(f'{OUT}/things/*.png'):
     im = Image.open(f).convert('RGB').resize((192, 192), Image.LANCZOS); put(im, f'{ART}/things/{os.path.basename(f)[:-4]}.webp', f, 80)
+# What everybody has on, out of the words their picture was made from, so the little figure out in the street is the same person
+CLOTH = {'tweed': (108, 102, 88), 'dark trilby': (48, 44, 44), 'burgundy': (112, 34, 44), 'maroon': (108, 34, 42), 'deep-red': (134, 32, 36), 'dark-red': (124, 32, 36), 'red and black': (132, 40, 38), 'faded red': (148, 62, 56), 'red checked': (158, 48, 44), 'rust-orange': (178, 84, 42), 'rust-red': (150, 62, 42), 'rust': (150, 70, 42), 'burnt-orange': (184, 92, 40), 'high-visibility orange': (226, 116, 36), 'orange': (212, 106, 40), 'coral': (212, 112, 92), 'red': (166, 44, 42), 'mustard-yellow': (198, 156, 54), 'mustard': (186, 146, 58), 'yellow': (214, 180, 60), 'emerald': (36, 122, 84), 'bottle-green': (40, 88, 62), 'forest-green': (48, 92, 60), 'dark green': (48, 82, 56), 'faded green': (92, 108, 78), 'moss-green': (96, 108, 66), 'olive': (98, 100, 62), 'green': (62, 104, 72), 'teal': (44, 118, 118), 'sky-blue': (104, 158, 190), 'bright blue': (44, 104, 186), 'dark-blue': (44, 62, 102), 'dark blue': (44, 62, 102), 'denim': (74, 100, 136), 'blue': (58, 90, 140), 'navy': (44, 56, 88), 'lilac': (150, 128, 176), 'purple': (104, 66, 136), 'plum': (100, 52, 88), 'khaki': (134, 122, 82), 'camel': (178, 142, 96), 'tan': (168, 138, 100), 'brown': (104, 76, 54), 'charcoal': (66, 68, 74), 'grey': (116, 118, 122), 'black': (42, 42, 48)}
+HAIR = {'dyed-auburn': (124, 58, 36), 'dark-red': (112, 46, 32), 'ginger-grey': (150, 104, 74), 'ginger': (176, 98, 46), 'ash-blonde': (182, 158, 118), 'dark-blonde': (150, 122, 78), 'blonde': (206, 174, 112), 'blond': (196, 164, 106), 'fair': (176, 146, 98), 'white': (212, 208, 200), 'silver': (178, 178, 180), 'salt-and-pepper': (104, 100, 98), 'grey-brown': (118, 104, 90), 'grey': (142, 140, 138), 'brown': (84, 58, 40), 'black': (30, 28, 30), 'dark': (46, 36, 32)}
+SKIN = [('dark-skinned', (92, 60, 44)), ('Black British', (112, 74, 54)), ('Indian', (164, 116, 84)), ('Sikh', (164, 116, 84)), ('Pakistani', (172, 124, 92)), ('olive', (194, 148, 114)), ('Iranian', (194, 150, 118)), ('Moroccan', (188, 142, 108)), ('Iraqi', (188, 144, 112)), ('Lebanese', (196, 152, 120)), ('Turkish', (200, 156, 122)), ('Egyptian', (178, 130, 96)), ('Kurdish', (196, 150, 118)), ('Chinese', (212, 172, 138)), ('Vietnamese', (206, 164, 128)), ('white', (220, 176, 150))]
+GARMENT = 'jacket|coat|overcoat|parka|anorak|raincoat|cagoule|windcheater|mac|shawl|cardigan|gilet|jumper|hoodie|fleece|overshirt|waistcoat|shirt|vest'
+def first(words, table):
+    at = [(words.find(k), -len(k), v) for k, v in table.items() if k in words]; return min(at)[2] if at else None
+looks = {}
+for line in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'people.txt'), encoding='utf-8'):
+    if '|' not in line or line.startswith('#'): continue
+    name, _, about = [x.strip() for x in line.split('|')]; skin = next(v for k, v in SKIN if k in about.split(',')[0]); bits = [b.strip() for b in re.split(r',| over | under | and ', about.split(',', 1)[1])]
+    top = next((c for b in bits if re.search(rf'\b({GARMENT})\b', b) for c in [first(b, CLOTH)] if c), (92, 96, 104)); wear = next((b for b in bits if re.search('headscarf|turban|beanie|cap|hat|headband', b)), None)
+    hair = (wear and first(wear, CLOTH)) or next((c for b in bits if re.search('hair|plait|bob|fringe|curls|afro|braids|cornrows|locs|twists|puff|tufts', b) for c in [first(b, HAIR)] if c), None) or (skin if re.search('shaved head|bald', about) else (34, 30, 30)); looks[name] = {'top': list(top), 'skin': list(skin), 'hair': list(hair)}
+if len(sys.argv) > 3: open(sys.argv[3], 'w').write('// What everybody has on, from the words their picture was made from (tools/art/paint/web.py). Colours are red, green and blue, 0 to 255\nexport const LOOKS = ' + '{\n' + ',\n'.join(f"  {k}: {str(v).replace(chr(39), '').replace(' ', '')}" for k, v in looks.items()) + '\n};\n')
 print(n, 'pictures ready')

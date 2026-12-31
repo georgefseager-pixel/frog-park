@@ -14,4 +14,10 @@ exports.indoors = async pg => {
   if (did !== 'over') { await pg.waitForTimeout(40); await pg.waitForFunction(() => !DR.game.inside.on || !DR.game.inside.busy || document.querySelector('#inside [data-ask]')); } return did.what || did;
 };
 // The four of them talking, at the start
-exports.meet = async pg => { const said = []; await pg.waitForSelector('#note .tell'); for (let i = 0; i < 9 && await pg.isVisible('#note'); i++) { said.push(await pg.innerText('#note .bub')); await pg.click('#note .go'); await pg.waitForTimeout(60); } return said; };
+exports.meet = async pg => { const said = []; await pg.waitForSelector('#note .tell'); for (let i = 0; i < 9 && await pg.isVisible('#note'); i++) { said.push(await (await pg.innerText('#note .by')) + ': ' + (await pg.innerText('#note .line'))); await pg.click('#note .go'); await pg.waitForTimeout(60); } return said; };
+// A page of the house, from the bar along the bottom
+exports.page = async (pg, tab = 'jobs') => { if (await pg.evaluate(t => document.querySelector('#home').hidden || document.querySelector('#home').dataset.tab !== t, tab)) await pg.click(`#bar [data-tab=${tab}]`); await pg.waitForSelector('#home:not([hidden])'); };
+// See what they're doing through to the end, tapping to hurry them on. Nothing's told until it's happened
+exports.through = async pg => { let quiet = 0; for (let i = 0; i < 160; i++) {
+  const now = await pg.evaluate(() => { const n = document.querySelector('#note:not([hidden]) .cut .go,#note:not([hidden]) .tell .go'), d = document.querySelector('#voice:not([hidden]) .deed'), g = DR.game.g; return { tap: n ? '#note .go' : d ? '#voice .deed' : '', on: !!n || !!g?.deed || g?.event?.kind === 'done' }; });
+  if (!now.on) { if (++quiet > 1) return true; } else quiet = 0; if (now.tap) await pg.evaluate(q => document.querySelector(q)?.click(), now.tap); await pg.waitForTimeout(280); } return false; };

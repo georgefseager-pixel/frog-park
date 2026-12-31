@@ -88,12 +88,13 @@ export function makeStage(M) {
   }
   function camp(o) {                                                  // signs of life behind the barricades
     const b = door(g.base); fire = null; if (!b || !g.zone) return; const s = street(b.sx, b.sy); if (!s) return; const f = { x: b.sx + s.ux * 7, y: b.sy + s.uy * 7 }; if (!H.behind(g, f.x, f.y)) { f.x = b.sx - s.ux * 7; f.y = b.sy - s.uy * 7; } if (!H.behind(g, f.x, f.y)) return; fire = f; const yaw = Math.atan2(s.uy, s.ux), k = k_();
-    o.push([f.x, f.y, 0, .4, .34, .34, .46, 62, 48, 40], [f.x, f.y, .9, .4, .27, .27, .04, 255, 150, 50]); for (const a of [0, 1.57, 3.14, 4.71]) o.push([f.x + Math.cos(yaw + a) * 2.6 * k, f.y + Math.sin(yaw + a) * 2.6 * k, .2, yaw + a, .2, .85, .07, 128, 98, 66]);
+    o.push([f.x, f.y, 0, .4, .34, .34, .46, 62, 48, 40], [f.x, f.y, .86, .4, .3, .3, .05, 150, 62, 30]); if (lit()) o.push([f.x, f.y, .86, .4, .3, .3, .95, 255, 130, 40], [f.x + .12, f.y - .1, .86, 1.3, .2, .2, .62, 255, 170, 50], [f.x - .13, f.y + .08, .86, 2.2, .2, .2, .7, 255, 110, 30]); for (const a of [0, 1.57, 3.14, 4.71]) o.push([f.x + Math.cos(yaw + a) * 2.6 * k, f.y + Math.sin(yaw + a) * 2.6 * k, .2, yaw + a, .2, .85, .07, 128, 98, 66]);
     const n = Math.min(9, Math.floor((g.stock.food + g.stock.water + g.stock.materials) / 14)), r = rand(g.seed); for (let i = 0; i < n; i++) o.push([b.x + b.ux * (2.4 + i % 3 * 1.1) - Math.cos(b.in) * .2, b.y + b.uy * (2.4 + i % 3 * 1.1) - Math.sin(b.in) * .2, Math.floor(i / 3) * .7, b.in + (r() - .5) * .3, .42, .42, .34, ...of([[150, 118, 82], [92, 110, 88], [120, 104, 84]], r())]);
     for (const h of H.all(g)) if (h.job === 'water') { const d = door(h); if (d) for (let i = 0; i < 4; i++) o.push([d.x + d.ux * (i * .95 - 1.4), d.y + d.uy * (i * .95 - 1.4), 0, 0, .36, .36, .6, 44, 84, 128]); }
   }
+  const lit = () => (city.light?.night || 0) >= .02 && !g.still;
   function fixed() {                                                  // only when something's been built or knocked down
-    const key = [g.base.id, net.edges.length, Math.round(k_() * 4), g.walls.map(w => [w.id, w.lvl, Math.round(w.made * 24), Math.round(w.hp / 8)]), H.next(g)?.id, g.zone?.len, H.all(g).map(b => b.job), Math.min(9, Math.floor((g.stock.food + g.stock.water + g.stock.materials) / 14))].join(); if (key === built) return; built = key; const o = []; for (const w of g.walls) wall(w, o); camp(o); city.bits(o);
+    const key = [g.base.id, lit(), net.edges.length, Math.round(k_() * 4), g.walls.map(w => [w.id, w.lvl, Math.round(w.made * 24), Math.round(w.hp / 8)]), H.next(g)?.id, g.zone?.len, H.all(g).map(b => b.job), Math.min(9, Math.floor((g.stock.food + g.stock.water + g.stock.materials) / 14))].join(); if (key === built) return; built = key; const o = []; for (const w of g.walls) wall(w, o); camp(o); city.bits(o);
   }
   function lights() {
     const o = [], night = city.light?.night || 0; if (night < .02) { if (base) city.lamps([]); base = 0; return; } base = 1; const f = () => .88 + Math.sin(last / 90) * .06 + Math.sin(last / 37) * .06; if (fire && !g.still && quiet()) o.push([fire.x, fire.y, 2.2, 26, [2.6 * f(), 1.25 * f(), .4 * f()]]);
@@ -112,6 +113,8 @@ export function makeStage(M) {
     },
     // Whoever's under a finger, out in the street
     at(x, y) { let best = null, d = 2.2 * k_() + 1.5; for (const [id, m] of men) { const e = Math.hypot(m.x - x, m.y - y); if (e < d) { d = e; best = id; } } return best; },
+    // Which way to look to see the front of it from along its street, whichever end leaves north nearest the top
+    facing(b) { const s = street(b.x, b.y); if (!s) return null; const deg = (x, y) => Math.atan2(x, y) * 180 / Math.PI, near = a => ((a % 360) + 540) % 360 - 180, inn = deg(b.x - s.x, b.y - s.y), [a] = [deg(s.ux, s.uy), deg(-s.ux, -s.uy)].map(a => near(a + Math.sign(near(inn - a)) * 24)).sort((p, q) => Math.abs(p) - Math.abs(q)); return a; },
     where: id => men.get(id), get chat() { const t = talk; talk = null; return t; }, get fire() { return fire; }, get out() { return men.size; }
   };
 }

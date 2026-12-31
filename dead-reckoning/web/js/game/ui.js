@@ -13,7 +13,7 @@ import { crowd, picture, ready } from '../crowd.js';
 import { thing } from '../kinds.js';
 import { age, cast, corpse, crowdOf, face, picture as art, portrait } from './face.js';
 import { site } from '../building.js';
-import { toLL } from '../geo.js';
+import { toLL, toM } from '../geo.js';
 import { exportSave, importSave } from '../save.js';
 import { makeInside } from './inside.js';
 import { makeStage } from './stage.js';
@@ -123,12 +123,14 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     if (now > knock && athome() && sim.home(g).some(p => (p.task === 'board' || p.task === 'fit') && !sim.asleep(g, p))) { knock = now + 2600 + Math.random() * 3200; sound.play('hammer', { near: .3 }); }
     if (now > knock && sim.home(g).some(p => H.posted(g, p))) { knock = now + 4500 + Math.random() * 5000; const w = H.next(g); if (w) sound.play('hammer', { near: .42, pan: side(...w.at, ears[0]) }); }
   }
+  // The first look at home is down its own street, with the front of it in view, so you can see who's outside. After that it's wherever you've turned it
+  function front() { const a = stage.facing(g.base); if (a === null || Math.abs(map.getBearing()) > 1 || map.isMoving() && map.isZooming()) return; const o = { bearing: a, ...(map.getZoom() < 17.4 && Math.hypot(...['x', 'y'].map((k, i) => toM(map.getCenter().lng, map.getCenter().lat)[i] - g.base[k])) < 300 ? { zoom: 17.6, center: ll([g.base.x, g.base.y]) } : {}) }; matchMedia('(prefers-reduced-motion: reduce)').matches ? map.jumpTo(o) : map.easeTo({ ...o, duration: 1900 }); }
   // The streets and buildings round the base. Nothing walks and nothing's closed off until these have come
   async function land() {
     const at = g.base; ground = false; H.world.near = [];
     for (let i = 0; i < 8; i++) try {
       const [, , b] = await Promise.all([armedCrowd, streets(at.x - 1100, at.y - 1100, at.x + 1100, at.y + 1100), around(at.x, at.y, 760)]); if (g?.base.id !== at.id) return;
-      H.world.near = b; ground = true; fill(g); draw(true); return dock();
+      H.world.near = b; ground = true; fill(g); draw(true); front(); return dock();
     } catch { await new Promise(r => setTimeout(r, 4000 * (i + 1))); if (g?.base.id !== at.id) return; }
   }
 
@@ -495,7 +497,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   function goHome(wake) { if (!g) return; speed = wake ? 0 : speed; if (tab === 'make' || tab === 'job') tab = 'jobs'; showHome(); go(); fly(ll([g.base.x, g.base.y]), Math.max(map.getZoom(), 16), innerWidth >= 760 || innerWidth > innerHeight ? { left: 360, top: 0, right: 0, bottom: 0 } : { left: 0, right: 0, top: 60, bottom: $('#home').offsetHeight }); }
   const GOODAT = { scavenge: 'Finds what other people miss', fight: 'Good in a fight', build: 'Builds fast, and opens locks quietly', heal: 'Patches people up' };
   let making = 0, job = '', from = 'jobs', fresh = 0, goback = false;
-  function showHome() { const was = $('#home').dataset.tab, top = $('#home .body')?.scrollTop || 0; if (tab !== 'job' && tab !== 'make') from = tab; drawHome(); open('#home'); $('#home .body').scrollTop = was === tab ? top : 0; $('#home').dataset.tab = tab; dock(); }
+  function showHome() { const was = $('#home').dataset.tab, top = $('#home .body')?.scrollTop || 0; if (!['job', 'make', 'game'].includes(tab)) from = tab; drawHome(); open('#home'); $('#home .body').scrollTop = was === tab ? top : 0; $('#home').dataset.tab = tab; dock(); }
   // Whoever's on the pavement outside
   const street = () => { const q = sim.home(g).length ? outside(g).sort((a, b) => b.n - a.n)[0] : null; return q ? `<button class="street" data-key="street" data-eye="${q.id}">${crowdOf(q.n, q.id)}<span><b>${big(many(q.n))} outside</b><small>${g.still ? 'Everyone’s keeping quiet' : 'What can we do?'}</small></span></button>` : ''; };
   const jobname = () => { const j = J.find(g, job); return j ? j.name : { boil: 'Boiling water', watch: 'Night watch', board: 'Front door' }[job]; };
@@ -516,19 +518,20 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   const busyat = p => J.busyat(g, p);
   const tile = (p, small, cls = '') => `<li class="${cls}" data-key="p${p.id}"><button data-see="${p.id}">${face(p)}${!p.dead && !p.left && p.hp < 92 ? `<i class="hp" role="img" aria-label="Health ${Math.round(p.hp)} of 100"><i style="width:${Math.round(p.hp)}%"${p.hp < 40 ? ' class="bad"' : ''}></i></i>` : ''}<b>${esc(p.name)}</b><small>${small}</small></button></li>`;
   function everyone() {
-    const rank = p => (sim.out(g, p) ? 2 : 0) + (p.wound || p.sick || p.hp < 40 || p.bite?.known ? -2 : 0), w = [...sim.living(g)].sort((a, b) => rank(a) - rank(b) || a.id - b.id), dead = g.people.filter(p => p.dead).reverse(), left_ = [...(g.left || [])].reverse(), over = w.length > L.beds(g);
+    const rank = p => (sim.out(g, p) ? 2 : 0) + (p.wound || p.sick || p.hp < 40 || p.bite?.known ? -2 : 0), w = [...sim.living(g)].sort((a, b) => rank(a) - rank(b) || a.id - b.id), dead = g.people.filter(p => p.dead).reverse(), left_ = [...(g.left || [])].reverse(), over = w.length > L.beds(g), lost_ = g.missing || [];
     return `${over ? '<p class="room4 bad">Not everybody’s got a bed. Take another building over.</p>' : ''}<ul class="people">${w.map(p => { const c = condition(p); return tile(p, `${c !== 'Fine' ? `<em>${c}</em>` : p.mood < 25 ? `<em>${L.spirits(p)}</em>` : ''}${esc(busyat(p).split('. ')[0])}`); }).join('')}</ul>
       <button class="switch" data-light aria-pressed="${!!g.light}"><b>A light in the window</b><small>${g.light ? 'It’s lit. ' : ''}People will find us. So will the dead.</small></button>
+      ${lost_.length ? `<h3>Missing</h3><ul class="people">${lost_.map(m => tile(m.p, `Not seen since ${sim.day(m.t) === sim.day(g.t) ? sim.clock(m.t) : sim.day(m.t) === sim.day(g.t) - 1 ? 'yesterday' : `day ${sim.day(m.t)}`}`, 'gone')).join('')}</ul>` : ''}
       ${dead.length ? `<h3>Gone</h3><ul class="people">${dead.map(p => tile(p, `Day ${sim.day(p.dead.t)}. ${esc(big(sim.died(p.dead.how)))}`, 'gone')).join('')}</ul>` : ''}${left_.length ? `<h3>Left</h3><ul class="people">${left_.map(p => tile(p, `Day ${sim.day(p.left.t)}. ${p.left.why === 'bitten' ? 'Bitten, and asked to go' : 'Couldn’t stay'}`)).join('')}</ul>` : ''}`;
   }
   function life(p) {
-    const on = !p.dead && !p.left, in_ = on && !sim.out(g, p), n = L.stayed(g, p, (p.dead || p.left)?.t), d = p.did || {}, w = on ? L.feeling(g, p).slice(0, 4) : [], T = TALES[p.tale], got = L.heard(p), ties = sim.living(g).filter(q => q !== p).map(q => [L.between(L.tie(g, p, q)), q]).filter(x => x[0]).sort((a, b) => L.tie(g, p, b[1]) - L.tie(g, p, a[1])), can = in_ && L.free(g, p), u = p.dead && L.eulogy(g, p);
+    const gone_ = (g.missing || []).find(m => m.p.id === p.id), on = !p.dead && !p.left && !gone_, in_ = on && !sim.out(g, p), n = L.stayed(g, p, (p.dead || p.left || gone_)?.t), d = p.did || {}, w = on ? L.feeling(g, p).slice(0, 4) : [], T = TALES[p.tale], got = L.heard(p), ties = sim.living(g).filter(q => q !== p).map(q => [L.between(L.tie(g, p, q)), q]).filter(x => x[0]).sort((a, b) => L.tie(g, p, b[1]) - L.tie(g, p, a[1])), can = in_ && L.free(g, p), u = p.dead && L.eulogy(g, p);
     const did = [d.runs > 0 && `${d.runs} run${d.runs > 1 ? 's' : ''}`, d.got >= 1 && `${Math.round(d.got)} things carried home`, d.nights > 0 && `${d.nights} night${d.nights > 1 ? 's' : ''} on watch`].filter(Boolean).join(', '), why = !on ? '' : sim.out(g, p) ? `${p.name}’s out` : p.shut ? `${p.name}’s shut away` : sim.asleep(g, p) ? `${p.name}’s asleep` : sim.living(g).length < 2 ? 'There’s nobody else' : g.talked === sim.day(g.t) ? 'Somebody’s been sat with today already' : !can ? 'There’s nobody else up' : '';
-    return `<div class="life"><div class="bio" data-key="bio">${on ? `${mood(p)}<span class="${p.hp < 40 || p.wound || p.bite?.known ? 'bad' : ''}">${[busyat(p), condition(p) !== 'Fine' && condition(p)].filter(Boolean).join('. ')}</span>` : `<span>${p.dead ? `Day ${sim.day(p.dead.t)}. ${esc(big(sim.died(p.dead.how)))}` : `Left on day ${sim.day(p.left.t)}`}</span>`}<small>${GOODAT[p.skill]}. ${traits(p)}.</small></div>
+    return `<div class="life"><div class="bio" data-key="bio">${on ? `${mood(p)}<span class="${p.hp < 40 || p.wound || p.bite?.known ? 'bad' : ''}">${[busyat(p), condition(p) !== 'Fine' && condition(p)].filter(Boolean).join('. ')}</span>` : `<span>${p.dead ? `Day ${sim.day(p.dead.t)}. ${esc(big(sim.died(p.dead.how)))}` : gone_ ? `Missing since day ${sim.day(gone_.t)}. Nobody knows.` : `Left on day ${sim.day(p.left.t)}`}</span>`}<small>${GOODAT[p.skill]}. ${traits(p)}.</small></div>
       ${w.length ? `<ul class="why" data-key="why">${w.map(([k, t]) => `<li class="${k > 0 ? 'up' : 'down'}">${esc(t)}</li>`).join('')}</ul>` : ''}
       ${on ? `<div class="sit" data-key="sit"><button class="go" data-sit="${p.id}"${can ? '' : ' disabled'}>Sit down with ${esc(p.name)}${why ? `<small>${esc(why)}</small>` : ''}</button>${in_ && p.shut ? `<button class="go plain" data-out="${p.id}">Let ${esc(p.name)} out</button>` : in_ && (p.sick || p.bite?.known) ? `<button class="go plain" data-away="${p.id}">Shut ${esc(p.name)} in the box room</button>` : ''}</div>` : ''}
       ${in_ && !p.shut ? `<h3>What should they do?</h3>${asks(g, p)}` : ''}
-      <h3>${p.dead || p.left ? 'What they told us' : 'What they’ve told us'}</h3>${got.length ? `<div class="told" data-key="told">${got.map(t => `<p>${esc(t)}</p>`).join('')}${got.length < 3 ? `<small>${on ? 'There’s more to it than that.' : 'That’s as far as it got.'}</small>` : u ? `<small>${esc(u.line)}</small>` : ''}</div>` : `<p class="none">${on ? 'Nothing yet. Nobody’s asked.' : 'Nothing. Nobody asked.'}</p>`}
+      <h3>${!on ? 'What they told us' : 'What they’ve told us'}</h3>${got.length ? `<div class="told" data-key="told">${got.map(t => `<p>${esc(t)}</p>`).join('')}${got.length < 3 ? `<small>${on ? 'There’s more to it than that.' : 'That’s as far as it got.'}</small>` : u ? `<small>${esc(u.line)}</small>` : ''}</div>` : `<p class="none">${on ? 'Nothing yet. Nobody’s asked.' : 'Nothing. Nobody asked.'}</p>`}
       ${on && ties.length ? `<h3>Who they’re close to</h3><ul class="ties" data-key="ties">${ties.slice(0, 8).map(([t, q]) => `<li class="${t === 'Not speaking' ? 'down' : ''}">${face(q)}<b>${esc(q.name)}</b><small>${t}</small></li>`).join('')}</ul>` : ''}
       ${p.keeps?.length ? `<h3>What they carry</h3><ul class="keeps">${p.keeps.map(k => `<li>${esc(big(k.what))}<small>${esc(k.of)}’s</small></li>`).join('')}</ul>` : ''}
       <p class="did">${n === 1 ? 'One day' : `${n} days`} with us${p.from ? '' : ', from the first morning'}.${did ? ` ${esc(did)}.` : ''}</p></div>`;
