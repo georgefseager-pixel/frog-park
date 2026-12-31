@@ -190,8 +190,6 @@ handsup | wide | seen from behind, two people in coats kneeling on the kerb of a
 looking | wide | seen from inside a dark hallway through a half open front door, a person in a long raincoat standing on the step with their back turned, a small photograph held down at their side, grey rain
 league | wide | looking down from an upstairs window at dusk at an empty London street, only ten people standing in the road below in one small group, holding torches and long poles, the rest of the street empty, parked cars, bare trees
 queue | wide | a long line of people in coats and blankets seen from behind, waiting along the front wall of a London terraced house with bowls and saucepans in their hands, cold morning mist
-jam | wide | six abandoned cars jammed nose to tail and side by side right across a narrow London street, seen from the road in front of them, one car door hanging open, broken glass on the tarmac, nobody about, flat grey daylight
-busacross | wide | a red double-decker bus parked sideways right across a London street from wall to wall, standing upright on its wheels, closing the road off, dirty dark windows, nobody about, flat grey daylight
 vannight | wide | a white delivery van stopped in a dark London street at night, back doors hanging open, a torch beam shining on cardboard boxes inside, wet road
 peoplenight | wide | three small dark figures walking towards us far off down a London road at night, one of them holding a torch, seen from behind a parked car, wet tarmac
 shoutnight | wide | a brick London block at night with one top-floor window lit by a candle and a white bedsheet hanging out of it, dark shapes of people standing close together in the road below looking up

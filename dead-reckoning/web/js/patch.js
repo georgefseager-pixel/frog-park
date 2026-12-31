@@ -16,7 +16,7 @@ export function patch(el, html) { const t = document.createElement('template'); 
 
 // A picture filling whatever it's put in. Drawn along with everything round it, never a moment later
 // Not painted yet. Until they are, whatever wants one does without: no empty box and nothing broken. Take a name out once its picture's in web/pics, and put it in sw.js
-const SOON = 'jam busacross vannight peoplenight shoutnight caughtnight shutinnight'.split(' ').filter(Boolean); export const painted = name => !SOON.includes(name);
+const SOON = 'vannight peoplenight shoutnight caughtnight shutinnight'.split(' ').filter(Boolean); export const painted = name => !SOON.includes(name);
 // The ones painted out of doors in daylight. After dark there's a shadow drawn over the top of them (`body.night`, style.css), and nothing's done to the picture itself
 const DAYLIT = new Set('street crowd few block van people shout caught shutin closed looking lurk lamppost park woods graves dogs hunthome queue standoff garden grown2 grown3 cart handsup swap fall stuck snares lost coat heap haul'.split(' '));
 export const pic = name => painted(name) ? `<img class="art" src="pics/${name}.webp" alt="" decoding="sync" draggable="false">${DAYLIT.has(name) ? '<i class="late"></i>' : ''}` : '';
