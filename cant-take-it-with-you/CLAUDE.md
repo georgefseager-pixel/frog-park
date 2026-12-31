@@ -24,6 +24,7 @@ The project owner has asked for these. They win over `design.md`.
 
 - **No item descriptions.** An item is its name, plus a few words in brackets where that helps tell it apart: "Jumper (Blue)". A little more detail is fine where it fits. No sentences: "they always read quite AI". This replaces the "one line of dry, sincere description".
 - **Things can be tossed out of a drawer onto the floor**, and have to be picked up again from there.
+- **Packing is always done by hand.** Pack opens the backpack with the thing beside it, to be dragged in. Nothing is ever packed for the player.
 - **It can be played from the Home Screen**, and offers an update when a newer version is out.
 
 ## Working here

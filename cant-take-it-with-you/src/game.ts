@@ -12,9 +12,8 @@ import {
   Vector2,
   Vector3,
 } from 'three';
-import { HEIGHT, roomAt } from './house/plan';
+import { HEIGHT, roomAt, ROOMS } from './house/plan';
 import { packable, typeOf } from './items/catalogue';
-import { planDrop, sides } from './items/packing';
 import { drawerOf, type ItemStore } from './items/store';
 import { Thumbs } from './player/thumbs';
 import { floorAt, walkTo } from './player/walk';
@@ -23,7 +22,7 @@ import { Rummage, type Thrown } from './rummage/rummage';
 import type { Heap, Person } from './save';
 import { buildChest, CHEST, chestHeight, SHUT_Z, type Chest } from './scene/chest';
 import { BOUNCE, bounceAt, SKY, skyFrom, skyTo, type House } from './scene/house';
-import { BODY, DRAWER, GRIDS, RENDER, TOUCH } from './tuning';
+import { BODY, DRAWER, RENDER, TOUCH } from './tuning';
 import { Buttons, wordsFor, type Press } from './ui';
 import { Hands } from './world/hands';
 import type { Hit } from './world/solids';
@@ -125,6 +124,7 @@ export class Game {
       dragging: (out) => (this.#overOut = out),
       inZone: (px, py) => this.#buttons.inZone(px, py),
       thrown: (thing) => this.#thrown(thing),
+      room: (from, way, reach) => world.solids.ray(from, way, reach, ({ id, kind }) => kind === 'guard' || (id !== null && id === this.#live?.id))?.away ?? reach,
       takenOut: () => this.#go('walk'),
       heapChanged: (container) => saving.heapChanged(container),
     });
@@ -149,6 +149,13 @@ export class Game {
     this.#thumbs.clear();
     this.#frame = this.#measure();
     this.rummage.arrange(this.#frame);
+    this.world.unguard();
+    if (this.#mode === 'bag') this.rummage.stage.position.copy(this.#bagSpot());
+  }
+
+  /** Whether you're looking straight down into something, past the tops of the walls. */
+  get lookingDown(): boolean {
+    return this.#searching && this.#blend >= 0.6;
   }
 
   step(dt: number): void {
@@ -176,7 +183,7 @@ export class Game {
   interrupt(): void {
     this.#thumbs.clear();
     this.#pressed = null;
-    this.rummage.letGo();
+    this.rummage.finish();
   }
 
   // Changing what you're doing ----------------------------------------------------------
@@ -208,8 +215,8 @@ export class Game {
     }
     if (this.#mode !== 'walk') return;
     if (press === 'bag') {
-      if (!hands.item) this.openBag();
-      else this.pack();
+      // What you're holding is laid beside it, to put in yourself.
+      if (!hands.item || packable(hands.item.type)) this.openBag();
       return;
     }
     if (hands.item) {
@@ -232,36 +239,33 @@ export class Game {
     this.view.light(null);
   }
 
-  /** Puts what you're holding in the first place it fits, or shows the backpack if it doesn't. */
-  pack(): void {
-    const { item } = this.hands;
-    if (!item || !packable(item.type)) return;
-    const { footprint } = typeOf(item.type);
-    const packed = this.store.packedIn('backpack');
-    for (const turned of [false, true]) {
-      const { cols, rows } = sides(footprint, turned);
-      for (let row = 0; row + rows <= GRIDS.backpack.rows; row++) {
-        for (let col = 0; col + cols <= GRIDS.backpack.cols; col++) {
-          const plan = planDrop(GRIDS.backpack, packed, { id: item.id, footprint, turned }, col + cols / 2, row + rows / 2, null);
-          if (plan.kind !== 'fit') continue;
-          this.store.move({ [item.id]: { place: 'grid', space: 'backpack', ...plan.spot } });
-          this.hands.empty();
-          this.#buttons.tell(`${wordsFor(item)} packed`, 1.6);
-          return;
-        }
-      }
-    }
-    this.#buttons.tell('No room. Swap it for something, or close the backpack.', 4);
-    this.openBag();
-  }
-
   openBag(): void {
     if (this.#mode !== 'walk') return;
     this.#go('bag');
     this.#frame = this.#measure();
     this.rummage.arrange(this.#frame);
-    this.rummage.openBag(this.front, new Vector3(this.#at.x, this.#height + BAG_HEIGHT, this.#at.z), this.#yaw);
+    this.rummage.openBag(this.front, this.#bagSpot(), this.#yaw);
     this.#bagIn = 0;
+  }
+
+  /** In front of you, or as near as keeps the whole view of it inside the room. */
+  #bagSpot(): Vector3 {
+    const { x, z, distance } = this.#frame;
+    const { x0, x1, z0, z1 } = ROOMS[this.#roomNow()]!;
+    const { clientWidth: width, clientHeight: height } = this.canvas;
+    // What the camera sees of the floor from up there, turned the way you're facing.
+    const long = Math.tan(MathUtils.degToRad(RUMMAGE_FOV / 2)) * (distance + DRAWER.height + BAG_HEIGHT);
+    const wide = long * (width / Math.max(height, 1));
+    const [sin, cos] = [Math.sin(this.#yaw), Math.cos(this.#yaw)];
+    const reachX = Math.abs(cos) * wide + Math.abs(sin) * long;
+    const reachZ = Math.abs(sin) * wide + Math.abs(cos) * long;
+    const within = (v: number, low: number, high: number) => (low > high ? (low + high) / 2 : MathUtils.clamp(v, low, high));
+    const [offX, offZ] = [x * cos + z * sin, z * cos - x * sin];
+    return new Vector3(
+      within(this.#at.x + offX, x0 + reachX, x1 - reachX) - offX,
+      this.#height + BAG_HEIGHT,
+      within(this.#at.z + offZ, z0 + reachZ, z1 - reachZ) - offZ,
+    );
   }
 
   /** Crouches in front of a chest, to choose which drawer. */
@@ -302,6 +306,7 @@ export class Game {
       return;
     }
     if (this.rummage.stage.visible) this.rummage.shut();
+    this.world.unguard();
     this.#go('drawer');
     this.#frame = this.#measure();
     this.rummage.arrange(this.#frame);
@@ -356,6 +361,7 @@ export class Game {
   #stopLive(): void {
     if (!this.#live) return;
     if (this.rummage.stage.visible) this.rummage.shut();
+    this.world.unguard();
     this.#live.chest.group.removeFromParent();
     this.view.hide(this.#live.id, false);
     this.#live = null;
@@ -363,7 +369,7 @@ export class Game {
 
   /** Moves drawers and the backpack along, and tidies up once they're away. */
   #slide(dt: number): void {
-    const { rummage } = this;
+    const { rummage, world } = this;
     const towards = (now: number, goal: number, seconds: number) =>
       goal > now ? Math.min(goal, now + dt / seconds) : Math.max(goal, now - dt / seconds);
     if (rummage.stage.visible) {
@@ -375,6 +381,7 @@ export class Game {
       rummage.slide(Math.max(ease(this.#pull), 0.02), ease(bag));
       if (this.#bagIn === 0 && this.#pull === 0 && !inside) {
         rummage.shut();
+        world.unguard();
         this.#sky(0);
         this.view.shadowsStale = true;
       }
@@ -397,23 +404,16 @@ export class Game {
     });
   }
 
-  /** Something was let go of outside the drawer: it goes on the floor, wherever it lands. */
+  /** Something has been tossed over the edge of the drawer: it goes on the floor, wherever it lands. */
   #thrown({ id, at, turn, velocity, points }: Thrown): void {
-    const { world } = this;
+    const { world, rummage } = this;
     const { type } = this.store.get(id);
-    // From in front of the drawer to where it was let go, stopping short of any wall.
-    const start = this.rummage.stage.getWorldPosition(new Vector3());
-    start.y = at.y = Math.max(at.y, start.y + DRAWER.height);
-    const way = at.clone().sub(start);
-    const far = way.length();
-    const hit = far > 0.01 ? world.solids.ray(start, way.divideScalar(far), far + 0.2, (tag) => tag.id === this.#live?.id) : null;
-    const back = hit ? Math.max(far + 0.2 - hit.away, 0) : 0;
-    const shift = way.multiplyScalar(-Math.min(back, far));
-    at.add(shift);
-    if (points) for (let i = 0; i < points.length; i++) points[i]! += shift.getComponent(i % 3);
+    if (!world.solids.guarded) {
+      world.guard(rummage.blocks, rummage.stage.getWorldPosition(new Vector3()), rummage.stage.getWorldQuaternion(new Quaternion()));
+    }
     // Nothing is ever let go of perfectly straight, so a drawerful doesn't land in one neat stack.
     const stray = (most: number) => (Math.random() * 2 - 1) * most;
-    velocity.add(new Vector3(stray(0.32), 0, stray(0.32)));
+    velocity.add(new Vector3(stray(0.25), 0, stray(0.25)));
     world.toss(id, at, turn, lyingRest(type), velocity, new Vector3(stray(2.5), stray(2.5), stray(2.5)), points ?? undefined);
   }
 
@@ -602,7 +602,8 @@ export class Game {
     const zone = this.#overOut === null ? null : this.#mode === 'drawer' ? 'Floor' : null;
     this.#buttons.zone(zone, this.#overOut === true);
     if (this.#searching) {
-      const words = this.#touched && this.store.has(this.#touched) ? wordsFor(this.store.get(this.#touched)) : null;
+      const named = (this.#touched && this.store.has(this.#touched) && this.store.get(this.#touched)) || this.store.inHands();
+      const words = named ? wordsFor(named) : null;
       this.#buttons.show({ close: zone ? null : 'Close', words });
       return;
     }
@@ -715,7 +716,7 @@ export class Game {
    * standing nearby can cover them. The camera is left ready for it.
    */
   drawOnTop(): boolean {
-    if (!this.#searching || this.#blend < 0.6) return false;
+    if (!this.lookingDown) return false;
     this.camera.near = 0.05;
     this.camera.updateProjectionMatrix();
     return true;

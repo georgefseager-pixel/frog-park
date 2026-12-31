@@ -15,13 +15,14 @@ export type Hit = {
   readonly normal: Vector3;
   /** The thing, or null for the house itself. */
   readonly id: string | null;
-  readonly kind: Solid['kind'] | 'thing';
+  readonly kind: Solid['kind'] | 'thing' | 'guard';
 };
 
 /** One convex piece of the room as flat faces: a direction out and how far along it, four numbers each. */
 export type Part = { readonly low: Vector3; readonly high: Vector3; readonly faces: Float32Array };
 
-type Tag = { readonly id: string | null; readonly kind: Solid['kind'] | 'thing' };
+type Tag = { readonly id: string | null; readonly kind: Solid['kind'] | 'thing' | 'guard' };
+export type Box = { readonly low: Vector3; readonly high: Vector3 };
 type Entry = {
   readonly body: RAPIER.RigidBody;
   readonly posed: Posed;
@@ -45,6 +46,8 @@ export class Solids {
   readonly #shapes = new Map<string, readonly RAPIER.Shape[]>();
   readonly #person: RAPIER.Collider;
   readonly #house: readonly Part[];
+  /** An open drawer and the backpack, while they're there. */
+  #guards: { readonly collider: RAPIER.Collider; readonly part: Part }[] = [];
   #stale = true;
 
   constructor(
@@ -72,6 +75,59 @@ export class Solids {
     this.#person = world.createCollider(
       rapier.ColliderDesc.cylinder(0.8, 0.26).setTranslation(0, -50, 0).setCollisionGroups(PLAYER),
     );
+  }
+
+  /** Makes some boxes solid for the time being, all moved and turned together. */
+  guard(boxes: readonly Box[], at: Vector3, turn: Quaternion): void {
+    this.unguard();
+    const n = new Vector3();
+    this.#guards = boxes.map(({ low, high }) => {
+      const half = high.clone().sub(low).multiplyScalar(0.5);
+      const middle = low.clone().add(half).applyQuaternion(turn).add(at);
+      const collider = this.#world.createCollider(
+        this.rapier.ColliderDesc.cuboid(half.x, half.y, half.z)
+          .setTranslation(middle.x, middle.y, middle.z)
+          .setRotation(turn)
+          .setFriction(0.2)
+          .setCollisionGroups(THINGS),
+      );
+      this.#tags.set(collider.handle, { id: null, kind: 'guard' });
+      const faces = boxFaces(low, high);
+      const part = { low: new Vector3(Infinity, Infinity, Infinity), high: new Vector3(-Infinity, -Infinity, -Infinity), faces };
+      for (let i = 0; i < 8; i++) {
+        n.set(i & 1 ? high.x : low.x, i & 2 ? high.y : low.y, i & 4 ? high.z : low.z).applyQuaternion(turn).add(at);
+        part.low.min(n);
+        part.high.max(n);
+      }
+      for (let k = 0; k < faces.length; k += 4) {
+        n.fromArray(faces, k).applyQuaternion(turn).toArray(faces, k);
+        faces[k + 3]! += n.dot(at);
+      }
+      return { collider, part };
+    });
+    this.#stale = true;
+  }
+
+  /** Takes them away again. Returns where they were. */
+  unguard(): Box | null {
+    const box = this.guarded;
+    for (const { collider } of this.#guards) {
+      this.#tags.delete(collider.handle);
+      this.#world.removeCollider(collider, false);
+    }
+    this.#guards = [];
+    if (box) this.#stale = true;
+    return box;
+  }
+
+  get guarded(): Box | null {
+    if (!this.#guards.length) return null;
+    const [low, high] = [this.#guards[0]!.part.low.clone(), this.#guards[0]!.part.high.clone()];
+    for (const { part } of this.#guards) {
+      low.min(part.low);
+      high.max(part.high);
+    }
+    return { low, high };
   }
 
   has(id: string): boolean {
@@ -291,7 +347,7 @@ export class Solids {
   near(low: Vector3, high: Vector3): Part[] {
     const meets = (a: { low: Vector3; high: Vector3 }) =>
       a.low.x < high.x && a.high.x > low.x && a.low.y < high.y && a.high.y > low.y && a.low.z < high.z && a.high.z > low.z;
-    const found = this.#house.filter(meets);
+    const found = [...this.#house, ...this.#guards.map(({ part }) => part)].filter(meets);
     const at = new Vector3();
     const turn = new Quaternion();
     const n = new Vector3();

@@ -82,6 +82,8 @@ async function start() {
   const scene = new Scene();
   const background = new Color('#d9cfb6');
   scene.background = background;
+  /** What's past the walls, when you're looking down over the tops of them. */
+  const dark = new Color('#14110e');
   const house = buildHouse();
   const front = new Group();
   scene.add(house.root, house.lights, front);
@@ -163,6 +165,7 @@ async function start() {
     game.step(dt);
     keeper?.step(dt);
     house.update(now / 1000);
+    if (game.lookingDown) scene.background = dark;
     renderer.render(scene, camera);
     if (game.drawOnTop()) {
       // The room again without the room: just the drawer and the backpack, over everything.

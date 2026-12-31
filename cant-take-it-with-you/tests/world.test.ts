@@ -158,6 +158,38 @@ describe('putting things down', () => {
 describe('walls', () => {
   const wallAim = lookAt(-0.8, 1.4, [ROOMS[0]!.x0, 1.55, 1.4]);
 
+  it('falls past an open drawer and never through it, then the rest of the way once it shuts', () => {
+    const low = new Vector3(-0.3, 0.3, -0.22);
+    const high = new Vector3(0.3, 0.45, 0.22);
+    const at = new Vector3(0, 0, 0.5);
+    const turn = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), 0.4);
+    const back = turn.clone().invert();
+    const within = (world: World, id: string) => {
+      const loose = world.loose.get(id)?.points;
+      const points = loose ? Array.from({ length: loose.length / 3 }, (_, i) => new Vector3().fromArray(loose, i * 3)) : world.solids.points(id);
+      return Math.max(...points.map((p) => p.sub(at).applyQuaternion(back)).map((p) => Math.min(p.x - low.x, high.x - p.x, p.y - low.y, high.y - p.y, p.z - low.z, high.z - p.z)));
+    };
+    for (const type of ['jumper', 'tin', 'crowbar', 'bear'] as const) {
+      for (const guarded of [true, false]) {
+        const world = empty();
+        if (guarded) world.guard([{ low, high }], at, turn);
+        const { id } = hold(world, type);
+        // Dropped half over the edge.
+        world.toss(id, new Vector3(0.3, 0.52, 0).applyQuaternion(turn).add(at), turn, 0, new Vector3());
+        let deepest = -1;
+        for (let i = 0; i < 400 && world.anyMoving; i++) {
+          world.step(1 / 60);
+          deepest = Math.max(deepest, within(world, id));
+        }
+        if (guarded) expect(deepest, type).toBeLessThan(0.025);
+        else expect(deepest, `${type}, with nothing there`).toBeGreaterThan(0.03);
+        world.unguard();
+        world.settleNow();
+        expect(world.boxOf(id).low.y, type).toBeLessThan(0.03);
+      }
+    }
+  });
+
   it('hangs pictures, signs and heads flat on the wall, at any angle', () => {
     for (const type of TYPE_KEYS.filter((key) => typeOf(key).hangs)) {
       const world = empty();

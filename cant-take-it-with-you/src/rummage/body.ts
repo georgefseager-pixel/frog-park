@@ -63,15 +63,17 @@ export class Body {
   }
 
   /** Shifts everything at once, for when the ground it's measured from moves. */
-  shift(dx: number, dz: number): void {
+  shift(dx: number, dz: number, dy = 0): void {
     for (const pose of [this.pose, this.target]) {
       pose.x += dx;
+      pose.y += dy;
       pose.z += dz;
     }
     for (const points of [this.points, this.wanted]) {
       if (!points) continue;
       for (let k = 0; k < points.length; k += 3) {
         points[k]! += dx;
+        points[k + 1]! += dy;
         points[k + 2]! += dz;
       }
     }

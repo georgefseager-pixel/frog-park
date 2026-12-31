@@ -105,6 +105,8 @@ export const DRAWER = {
   flick: 0.75,
   /** How far it goes, in seconds at the speed it was let go. */
   flickCarry: 0.36,
+  /** How fast something tossed out goes over the edge, at least, in metres a second. */
+  leaveSpeed: 1.5,
   /** How near the edge of the drawer or backpack still counts as in it. */
   forgive: 0.05,
   /** Held things ride this far above the thumb over the backpack, so you can see them. */

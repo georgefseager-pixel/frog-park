@@ -18,7 +18,7 @@ import {
 } from 'three';
 import { seedOf } from '../art/shapes';
 import { typeOf } from '../items/catalogue';
-import { planDrop, planTurn, sides, type Plan, type Spot } from '../items/packing';
+import { planDrop, planTurn, sides, type Packed, type Plan, type Spot } from '../items/packing';
 import type { ItemStore, Location } from '../items/store';
 import { makeRng } from '../rng';
 import type { Heap } from '../save';
@@ -26,7 +26,7 @@ import { BACKPACK, buildBackpack } from '../scene/backpack';
 import { SHUT_Z, TRAVEL, type Chest } from '../scene/chest';
 import { DRAWER, GRIDS, TOUCH } from '../tuning';
 import type { Body } from './body';
-import type { Frame } from './frame';
+import { BAG_EDGE, DRAWER_EDGE, DRAWER_FRONT, type Frame } from './frame';
 import { Look } from './look';
 import { Pile, scatter } from './pile';
 
@@ -87,12 +87,26 @@ export type Hooks = {
   /** Whether a point on screen is in the place marked for the floor. */
   readonly inZone: (px: number, py: number) => boolean;
   readonly thrown: (thing: Thrown) => void;
+  /** How far it is to a wall or some furniture. */
+  readonly room: (from: Vector3, way: Vector3, reach: number) => number;
   /** Something came out of the backpack and is now in your hands. */
   readonly takenOut: () => void;
   readonly heapChanged: (container: string) => void;
 };
 
 type Region = 'bag' | 'heap' | 'out';
+
+/** On its way out over the edge of the drawer or backpack, until it's clear of both. */
+type Leaving = {
+  readonly id: string;
+  readonly look: Look;
+  readonly exit: Exit;
+  /** Along the way out, and across it, in metres a second. */
+  readonly speed: number;
+  readonly across: number;
+  time: number;
+};
+type Exit = { readonly along: 'x' | 'z'; readonly sign: 1 | -1; readonly edge: number };
 
 export class Rummage {
   /** Sits where the open drawer is. Everything here is measured from the middle of its bottom. */
@@ -111,6 +125,7 @@ export class Rummage {
   #held: string | null = null;
   #frame: Frame | null = null;
   #grip: Grip | null = null;
+  #leaving: Leaving[] = [];
   #unsettled = true;
 
   constructor(
@@ -222,7 +237,7 @@ export class Rummage {
   }
 
   shut(): void {
-    this.letGo();
+    this.finish();
     if (this.#held) this.#forget(this.#held);
     this.#held = null;
     this.#open = null;
@@ -245,7 +260,7 @@ export class Rummage {
     this.#frame = frame;
     this.#bagModel.position.set(frame.bagX, BAG_FLOOR, frame.bagZ);
     if (!old || (old.bagX === frame.bagX && old.bagZ === frame.bagZ)) return;
-    this.letGo();
+    this.finish();
     for (const { id } of this.store.packedIn(SPACE)) {
       this.#looks.get(id)?.body.shift(frame.bagX - old.bagX, frame.bagZ - old.bagZ);
     }
@@ -336,6 +351,17 @@ export class Rummage {
     this.#release();
   }
 
+  /** The same, and sees anything on its way to the floor out of the drawer at once. */
+  finish(): void {
+    this.letGo();
+    for (const leaving of this.#leaving.splice(0)) this.#throw(leaving);
+  }
+
+  /** What's in the backpack, not counting anything just thrown out of it. */
+  #packed(): Packed[] {
+    return this.store.packedIn(SPACE).filter(({ id }) => !this.#leaving.some((leaving) => leaving.id === id));
+  }
+
   get busy(): boolean {
     return this.#grip !== null;
   }
@@ -355,6 +381,7 @@ export class Rummage {
     if (this.#held && !(this.#grip?.dragging && this.#grip.id === this.#held)) {
       if (this.#restHeld(dt)) moving = true;
     }
+    if (this.#stepLeaving(dt)) moving = true;
     if (this.#stepPile(dt)) moving = true;
     if (this.#stepBag(dt)) moving = true;
     return moving;
@@ -379,7 +406,7 @@ export class Rummage {
   #stepBag(dt: number): boolean {
     let moving = false;
 
-    for (const { id } of this.store.packedIn(SPACE)) {
+    for (const { id } of this.#packed()) {
       if (this.#grip?.dragging && this.#grip.id === id) continue;
       const look = this.#look(id);
       this.#settlePacked(look, id, dt);
@@ -456,7 +483,7 @@ export class Rummage {
       const { footprint } = typeOf(this.store.get(grip.id).type);
       const held = { id: grip.id, footprint, turned: grip.turned };
       const [cx, cy] = this.#toSquares(target.x, target.z);
-      grip.plan = planDrop(GRID, this.store.packedIn(SPACE), held, cx, cy, spotOf(grip.from));
+      grip.plan = planDrop(GRID, this.#packed(), held, cx, cy, spotOf(grip.from));
       const turned = grip.plan.kind === 'refuse' ? grip.turned : grip.plan.spot.turned;
       target.angle = nearestAngle(target.angle, turned);
     } else {
@@ -480,7 +507,7 @@ export class Rummage {
       const low = this.#point(px, py, BAG_FLOOR + 0.03);
       const [cx, cy] = this.#toSquares(low.x, low.z);
       let best: { id: string; away: number } | null = null;
-      for (const p of this.store.packedIn(SPACE)) {
+      for (const p of this.#packed()) {
         const { cols, rows } = sides(p.footprint, p.turned);
         const away = Math.hypot(
           Math.max(p.col - cx, 0, cx - p.col - cols),
@@ -519,7 +546,7 @@ export class Rummage {
       if (lands === 'out') region = 'out';
     }
     if (region === 'out') {
-      if (this.#open) this.#throw(grip);
+      if (this.#open) this.#sendOff(grip);
       else this.#takeOut(grip);
       return;
     }
@@ -528,6 +555,8 @@ export class Rummage {
       this.#layIn(look, grip.vx * 0.3, grip.vz * 0.3);
       return;
     }
+    // Its squares might be the ones something is only just leaving.
+    for (const leaving of this.#leaving.splice(0)) this.#throw(leaving);
     const { plan } = grip;
     if (!plan || plan.kind === 'refuse') {
       this.#putBack(grip);
@@ -555,31 +584,107 @@ export class Rummage {
     this.#bag.add(look.object);
   }
 
-  /** Lets go of something outside the drawer. From there on it's the room's. */
-  #throw(grip: Grip): void {
+  /** Lets go of something outside the drawer. It carries on over the edge before it falls. */
+  #sendOff(grip: Grip): void {
     const { id, look } = grip;
-    const { body } = look;
-    const { x, y, angle } = body.pose;
-    // Never back over the top of the chest.
-    const nearest = -DRAWER.depth / 2 + body.profile.radius + 0.03;
-    const push = Math.max(nearest - body.pose.z, 0);
+    const exit = this.#exitFor(look.body, grip.vx, grip.vz);
+    const [out, across] = exit.along === 'x' ? [grip.vx * exit.sign, grip.vz] : [grip.vz, grip.vx];
+    this.#leaving.push({
+      id,
+      look,
+      exit,
+      speed: MathUtils.clamp(out, DRAWER.leaveSpeed, DRAWER.leaveSpeed * 2),
+      across: MathUtils.clamp(across, -0.6, 0.6),
+      time: 0,
+    });
+  }
+
+  /** The quickest way past the edge that has room for it on the far side. */
+  #exitFor(body: Body, vx: number, vz: number): Exit {
+    const { left, right, near } = this.#frame!.edges;
+    const { x0, x1, z0, z1 } = spread(body);
     this.stage.updateWorldMatrix(true, false);
-    const at = this.stage.localToWorld(new Vector3(x, y, body.pose.z + push));
+    const facing = this.stage.getWorldQuaternion(new Quaternion());
+    const exits: Exit[] = [
+      { along: 'x', sign: -1, edge: left },
+      { along: 'x', sign: 1, edge: right },
+      { along: 'z', sign: 1, edge: near },
+    ];
+    const costs = exits.map(({ along, sign, edge }) => {
+      const sideways = along === 'x';
+      const travel = sideways ? (sign < 0 ? x1 - edge : edge - x0) : edge - z0;
+      const need = (sideways ? x1 - x0 : z1 - z0) + 0.04;
+      const [from, to] = sideways ? [Math.max(z0, -DRAWER.depth / 2 + 0.02), z1] : [x0, x1];
+      const way = (sideways ? new Vector3(sign, 0, 0) : new Vector3(0, 0, 1)).applyQuaternion(facing);
+      let room = need;
+      for (const share of [0.1, 0.5, 0.9]) {
+        const beside = MathUtils.lerp(from, to, share);
+        const start = sideways ? new Vector3(edge, DRAWER.height, beside) : new Vector3(beside, DRAWER.height, edge);
+        room = Math.min(room, this.hooks.room(this.stage.localToWorld(start), way, need));
+      }
+      return travel - 0.3 * (sideways ? vx * sign : vz) + (room < need ? 10 + need - room : 0);
+    });
+    return exits[costs.indexOf(Math.min(...costs))]!;
+  }
+
+  #stepLeaving(dt: number): boolean {
+    if (!this.#leaving.length) return false;
+    this.#leaving = this.#leaving.filter((leaving) => {
+      const { look, exit, speed, across } = leaving;
+      const { body } = look;
+      leaving.time += dt;
+      const { low, z0 } = spread(body);
+      const lift = Math.min(Math.max(DRAWER.height + 0.015 - low, 0), dt * 1.6);
+      const out = exit.sign * speed * dt;
+      const aside = across * dt;
+      // Never back over the top of the chest.
+      const forward = Math.min(Math.max(-DRAWER.depth / 2 + 0.015 - z0, 0), dt * 1.6);
+      if (exit.along === 'x') body.shift(out, forward || Math.max(aside, -DRAWER.depth / 2 + 0.015 - z0), lift);
+      else body.shift(aside, out, lift);
+      look.sync(null);
+      const now = spread(body);
+      const past = exit.along === 'x' ? (exit.sign > 0 ? now.x0 - exit.edge : exit.edge - now.x1) : now.z0 - exit.edge;
+      if (past < 0.012 && leaving.time < 0.7) return true;
+      this.#throw(leaving);
+      return false;
+    });
+    return true;
+  }
+
+  /** It's clear of everything, so from here on it's the room's. */
+  #throw({ id, look, exit, speed, across }: Leaving): void {
+    const { body } = look;
+    const { x, y, z, angle } = body.pose;
+    this.stage.updateWorldMatrix(true, false);
+    const at = this.stage.localToWorld(new Vector3(x, y, z));
     const facing = this.stage.getWorldQuaternion(new Quaternion());
     const turn = facing.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), angle));
-    const velocity = new Vector3(grip.vx, 0, Math.max(grip.vz, 0)).clampLength(0, 1.9).applyQuaternion(facing);
+    const out = exit.sign * speed * 0.42;
+    const velocity = (exit.along === 'x' ? new Vector3(out, 0, across * 0.5) : new Vector3(across * 0.5, 0, out)).applyQuaternion(facing);
     let points: Float32Array | null = null;
     if (body.points) {
       points = new Float32Array(body.points.length);
       const p = new Vector3();
-      for (let i = 0; i < points.length; i += 3) {
-        p.fromArray(body.points, i);
-        p.z += push;
-        this.stage.localToWorld(p).toArray(points, i);
-      }
+      for (let i = 0; i < points.length; i += 3) this.stage.localToWorld(p.fromArray(body.points, i)).toArray(points, i);
     }
     this.#forget(id);
     this.hooks.thrown({ id, at, turn, velocity, points });
+  }
+
+  /** The space the open drawer and the backpack take up, for things to fall past and not through. */
+  get blocks(): { readonly low: Vector3; readonly high: Vector3 }[] {
+    const { bagX, bagZ } = this.#frame!;
+    const [wide, long] = [BACKPACK.width / 2 + BAG_EDGE, BACKPACK.length / 2 + BAG_EDGE];
+    return [
+      {
+        low: new Vector3(-DRAWER.width / 2 - DRAWER_EDGE, -0.012, -DRAWER.depth / 2),
+        high: new Vector3(DRAWER.width / 2 + DRAWER_EDGE, DRAWER.height, DRAWER.depth / 2 + DRAWER_FRONT),
+      },
+      {
+        low: new Vector3(bagX - wide, BAG_FLOOR - 0.01, bagZ - long),
+        high: new Vector3(bagX + wide, BAG_FLOOR + BACKPACK.depth, bagZ + long),
+      },
+    ];
   }
 
   /** Out of the backpack and into your hands, if they're free. */
@@ -629,7 +734,7 @@ export class Rummage {
   }
 
   #turn(id: string): void {
-    const spot = planTurn(GRID, this.store.packedIn(SPACE), id);
+    const spot = planTurn(GRID, this.#packed(), id);
     if (spot) this.store.move({ [id]: { place: 'grid', space: SPACE, ...spot } });
     else this.#shaking.set(id, 0.3);
     this.#unsettled = true;
@@ -780,4 +885,22 @@ function aimCloth(body: Body, fold: number, hang: number, holdX: number, holdZ: 
     wanted[i * 3 + 2] = wz;
     follow[i] = MathUtils.lerp(34 / (1 + away * 13), 24, fold);
   }
+}
+
+/** The space something takes up right now, measured from the drawer. */
+function spread({ points, pose, profile }: Body): { x0: number; x1: number; z0: number; z1: number; low: number } {
+  if (!points) {
+    const { x, y, z } = pose;
+    const r = profile.radius;
+    return { x0: x - r, x1: x + r, z0: z - r, z1: z + r, low: y };
+  }
+  let [x0, x1, z0, z1, low] = [Infinity, -Infinity, Infinity, -Infinity, Infinity];
+  for (let i = 0; i < points.length; i += 3) {
+    x0 = Math.min(x0, points[i]!);
+    x1 = Math.max(x1, points[i]!);
+    low = Math.min(low, points[i + 1]!);
+    z0 = Math.min(z0, points[i + 2]!);
+    z1 = Math.max(z1, points[i + 2]!);
+  }
+  return { x0, x1, z0, z1, low };
 }

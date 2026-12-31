@@ -11,7 +11,7 @@ import { outlineOf, outOf, type Block, type Ground } from '../player/walk';
 import type { Cloth } from '../rummage/cloth';
 import { clothOf } from '../rummage/look';
 import { Falling, pack, PATCH, patchOf, press, unpack } from './fabric';
-import { Solids, type Rapier } from './solids';
+import { Solids, type Box, type Rapier } from './solids';
 import { findSpot, seekSpot, steady, type Aim, type Held, type Questions, type Spot } from './spot';
 
 export const SPREAD = 0;
@@ -160,7 +160,21 @@ export class World {
 
   /** What's in the air now, so it can carry on falling after a reload. */
   falling(): string[] {
-    return this.store.inWorld().filter(({ id }) => this.isMoving(id)).map(({ id }) => id);
+    const { guarded } = this.solids;
+    // Anything propped against an open drawer will need to find its feet again too.
+    const propped = (id: string) => !!guarded && touches(this.boxOf(id), guarded);
+    return this.store.inWorld().filter(({ id, location }) => this.isMoving(id) || (!location.wall && propped(id))).map(({ id }) => id);
+  }
+
+  /** Makes room taken up by an open drawer and the backpack solid, so things fall past them. */
+  guard(boxes: readonly Box[], at: Vector3, turn: Quaternion): void {
+    this.solids.guard(boxes, at, turn);
+  }
+
+  /** They're away. Whatever was leaning on them falls the rest of the way. */
+  unguard(): void {
+    const was = this.solids.unguard();
+    if (was) this.#disturb(was.low, was.high);
   }
 
   letFall(ids: readonly string[]): void {
@@ -209,8 +223,7 @@ export class World {
 
   /** Something in this box has gone. Lets go of anything it was holding up. */
   #disturb(low: Vector3, high: Vector3): void {
-    const near = (b: { low: Vector3; high: Vector3 }) =>
-      b.low.x < high.x + 0.02 && b.high.x > low.x - 0.02 && b.low.y < high.y + 0.02 && b.high.y > low.y - 0.02 && b.low.z < high.z + 0.02 && b.high.z > low.z - 0.02;
+    const near = (b: Box) => touches(b, { low, high });
     const going = new Set<string>();
     for (let grew = true; grew; ) {
       grew = false;
@@ -422,6 +435,10 @@ export class World {
     return Array.from({ length: typeOf(this.store.get(id).type).drawers ?? 0 }, (_, i) => drawerOf(id, i));
   }
 }
+
+/** Whether two boxes meet, or all but. */
+const touches = (a: Box, b: Box) =>
+  a.low.x < b.high.x + 0.02 && a.high.x > b.low.x - 0.02 && a.low.y < b.high.y + 0.02 && a.high.y > b.low.y - 0.02 && a.low.z < b.high.z + 0.02 && a.high.z > b.low.z - 0.02;
 
 /** Adding 0 gets rid of minus zero, which a save can't hold. */
 const turnOf = (q: Quaternion): [number, number, number, number] => [q.x + 0, q.y + 0, q.z + 0, q.w + 0];

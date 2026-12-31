@@ -18,12 +18,14 @@ export type Frame = {
   readonly z: number;
   readonly distance: number;
   readonly pixelsPerMetre: number;
+  /** Outer edges of the drawer and backpack together. */
+  readonly edges: { readonly left: number; readonly right: number; readonly near: number };
 };
 
 export const RUMMAGE_FOV = 38;
-const DRAWER_EDGE = 0.014;
-const DRAWER_FRONT = 0.036;
-const BAG_EDGE = 0.036;
+export const DRAWER_EDGE = 0.014;
+export const DRAWER_FRONT = 0.036;
+export const BAG_EDGE = 0.036;
 const GAP = 0.008;
 /** Side by side they need more, to keep the backpack clear of the chest's top. */
 const GAP_BESIDE = 0.046;
@@ -56,5 +58,6 @@ export function frameFor(kind: Frame['kind'], width: number, height: number, ins
     z: (far + near) / 2 - middleY / pixelsPerMetre,
     distance: height / 2 / pixelsPerMetre / Math.tan((RUMMAGE_FOV * Math.PI) / 360),
     pixelsPerMetre,
+    edges: { left, right, near },
   };
 }
