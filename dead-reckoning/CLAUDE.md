@@ -35,7 +35,7 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 - `web/map/`: the built map (75 MB): `1/` and `streets-1/`. Not kept on this branch: `tools/get-map.sh` copies it back from `gh-pages`.
 - `web/pics/`: pictures. Everybody has a photograph (`people/`, and `people/big/`), one hurt (`-h`) and one turned (`-t`). To change one, change its words in `tools/art/paint/` and make it again. A new scene goes in `scenes.txt`, in the list in `patch.js` and in the one in `sw.js`.
 - `tools/`: builds the map from OpenStreetMap and Overture. See `tools/README.md`. Not needed for ordinary game work.
-- `tests/drama.mjs`: plays every scene and every choice many times over and checks the words match what happened. `tests/bigger.mjs`: more to hold is harder to hold.
+- `tests/drama.mjs`: plays every scene and every choice many times over and checks the words match what happened. It also checks there's a picture for each: `pictured()` in `trouble.js` chooses the ones for trouble on the road and outside. `tests/bigger.mjs`: more to hold is harder to hold.
 - `tests/house.js`: barricades built with nobody told to, why a job's stopped and the button for it, asking for somebody, fitting out a room with and without the wood, no pictures redrawn, nobody repeating themselves.
 - `tests/jobs.mjs`: the same rules without a screen, and how dangerous a walk is by distance and by how many go.
 - `tests/sense.mjs`: plays six games and compares everything the game says with what's true at the time. `tests/take.js`: taking a building over, running from one, losing one and getting it back. `tests/back.js`: a building is just as they left it when they go back.
@@ -70,6 +70,8 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 - Class names are shared across the whole page. `.full` once turned the bags into a blank screen, so check `style.css` before naming a new one.
 - The clock runs while the house is open, and it redraws about three times a second through `patch()`. Give every part of it a `data-key`, or parts get shuffled and the pictures flicker black on a phone. `data-still` marks a part `patch()` must leave alone.
 - Anything that takes time must show how far along it is and be done a bit at a time (`chores()` and `fit()`), never all at once on the hour.
+- Barricades have to be able to fall, or an attack's just a chore. `LEAN` in `trouble.js` sets how often (about one attack in seven on the flimsiest, from the second week), and `matter.js` has somebody ask for a stronger one afterwards. `tests/bigger.mjs` checks.
+- `hint()` is wiped by anything that opens or closes a panel, so call it last. Pressing something should leave you looking at the thing you pressed, saying who's on it.
 - Don't rebuild a button unless it's changed. If it's replaced between a finger going down and coming up, an iPhone drops the tap.
 - A card with one button closes wherever you tap. Taps in its first third of a second are ignored.
 - Leaving a building is two steps: `slip()` decides what happens on the way out, the screen acts it out, and only then does `finish()` end the raid. Ending it first froze the game whenever somebody was hurt leaving. If a test times out, find out what's on the screen before blaming a slow machine.
