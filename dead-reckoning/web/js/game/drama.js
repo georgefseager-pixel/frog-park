@@ -5,7 +5,9 @@ import { R, asleep, back, choose, dark, day, demand, fight, hold, home, hurt, li
 import { TOUGH, able, street, wall } from './hold.js';
 import { go, group, gone as cleared, outside, stir } from './dead.js';
 import { stranger } from './people.js';
+import { bosses } from './others.js';
 import * as L from './lives.js';
+import * as T from './town.js';
 import * as N from './nerve.js';
 import { mark } from './morale.js';
 import { TALES } from './tales.js';
@@ -39,7 +41,7 @@ const DO = {
   van: { 'Go through': [['{a} keeps watch while somebody climbs into the back.{&}', 'Most of the boxes are taped up. They have to cut them open one at a time.', 'Something moves at the front of the van, behind the boxes.']] },
   fall: { 'Rest': [['{a} sits down on a wall. “Just give me a minute.”', 'They share out the water and watch both ends of the road.{&}', 'There’s something moving behind the hedge.']] },
   shout: { 'Get them out': [['“Stay by the window!” {a} shouts. “We’re coming up!”', 'They run up the stairs. On the third floor, something’s coming out of one of the flats.', 'The shouting upstairs has stopped.']] },
-  people: { 'Take theirs': [['{a} steps out in front of them and tells them to stop.', '“Leave the bags and go,” says {a}. “Nobody has to get hurt.”', 'The taller one has a hand behind their back.']] },
+  people: { 'Take what': [['{a} steps out in front of them and tells them to stop.', '“Leave the bags and go,” says {a}. “Nobody has to get hurt.”', 'The taller one has a hand behind their back.']] },
   dusk: {
     'Keep going': [['It’s too dark to see the pavement. They feel their way along the wall.', '{a} counts the turnings.', 'There’s somebody walking behind them. When they stop, it stops.{&}']],
     'Hole up': [['They try four front doors before they find one with a lock that works.', 'They push the sofa against the door and lie down in their coats.', 'At about two in the morning, somebody tries the handle.']]
@@ -96,7 +98,7 @@ const BLACK = {
 
 /* ---- Doing it */
 export const weighs = o => o.risk !== undefined || !!o.slow;             // anything with something riding on it
-const doers = (g, a, o) => { const c = a.c, r = g.runs.find(r => r.id === a.run); return (o.by || (r ? r.who : /^Draw/.test(o.label) ? [c.who] : Array.isArray(c.who) ? c.who : able(g).map(p => p.id))).filter(id => P(g, id) && !P(g, id).dead); };
+const doers = (g, a, o) => { const c = a.c, r = g.runs.find(r => r.id === a.run); return (o.by || (r ? r.who : /^Draw/.test(o.label) ? [c.who] : Array.isArray(c.who) && c.who.length ? c.who : able(g).map(p => p.id))).filter(id => P(g, id) && !P(g, id).dead).filter((id, _, all) => a.c.home || !P(g, id).shut || all.every(i => P(g, i).shut)); };      // nobody who's shut away is out there helping
 export function commit(g, i) {
   const a = g.ask, o = options(g)[i], who = doers(g, a, o), n = (g.deeds = (g.deeds || 0) + 1), [p, q] = [who[n % Math.max(1, Math.min(who.length, 3))] ?? who[0], 0].map((id, k) => k ? P(g, who.find(x => x !== who[n % Math.max(1, Math.min(who.length, 3))])) : P(g, id));
   const set = o.beats ? [o.beats] : Object.entries(DO[a.kind] || {}).find(([k]) => new RegExp(k).test(o.label))?.[1] || ANY, lines = [...(a.kind === 'turning' ? (x => x.map(t => fill(t, P(g, a.c.id), q || p)))(set[0]) : next(g, 'do' + a.kind + o.label.slice(0, 5), set).filter(t => q || !/\{b\}|\{&\}/.test(t)).map(t => fill(t.replace('{&}', ''), p, q)))];
@@ -115,7 +117,7 @@ export const CLIFF = 40 * H; const calm_ = g => g.t - (g.snagged ?? -1e9) < CLIF
 export function settle(g) {
   const r = g.runs.find(r => r.id === g.deed.run); tell(g); if (r?.behind && !r.home && g.runs.includes(r)) back(g, r);      // nobody goes on to the shops after leaving somebody behind
 }
-const CALM = ['game', 'litter', 'dogs', 'grass', 'stuck'];              // nobody gets grabbed by a street-full of the dead in the middle of these
+const CALM = ['game', 'litter', 'dogs', 'grass', 'stuck', 'people', 'sign', 'stopped', 'mugged', 'lying', 'rivals', 'theirgate', 'after', 'strike'];              // nobody gets grabbed by a street-full of the dead in the middle of these
 const after = g => { if (g.event) { (g.post ||= []).unshift(g.event); g.event = null; } };      // something else was waiting to be told. It still is
 function tell(g) {
   const d = g.deed; g.deed = null; const out_ = () => !d.run || g.runs.some(q => q.id === d.run && q.who.some(id => P(g, id) && !P(g, id).dead)); if (!out_()) { g.ask = null; after(g); return; }      // the only one of them died of something else first, and that's told on its own
@@ -131,7 +133,7 @@ function tell(g) {
 }
 
 /* ---- When it goes wrong: a moment where somebody has to choose. What they choose is who gets hurt */
-export const wound = (g, p, n, how, bite = 0) => { n = Math.round(n); lose(g, p.id, n, how); g.hurts = p.id; if (p.dead) return `${p.name} didn’t make it.`; p.wound = true; if (bite && day(g.t) > 2 && !p.bite && R(g) < bite) return L.bitten(g, p) ? `${p.name} has been bitten.` : `${p.name} is bleeding. ${p.name} says it was broken glass.`; return p.hp < 40 ? `${p.name} is badly hurt.` : R(g) < .3 ? `${p.name} is bleeding. ${p.name} says it was broken glass.` : `${p.name} is bleeding.`; };
+export const wound = (g, p, n, how, bite = 0) => { n = Math.round(n * T.padded(g) * (g.runs.find(r => r.who.includes(p.id))?.kit.vest ? .65 : 1)); lose(g, p.id, n, how); g.hurts = p.id; if (p.dead) return `${p.name} didn’t make it.`; p.wound = true; if (bite && day(g.t) > 2 && !p.bite && R(g) < bite) return L.bitten(g, p) ? `${p.name} has been bitten.` : `${p.name} is bleeding. ${p.name} says it was broken glass.`; return p.hp < 40 ? `${p.name} is badly hurt.` : R(g) < .3 ? `${p.name} is bleeding. ${p.name} says it was broken glass.` : `${p.name} is bleeding.`; };
 const some = (g, a, b) => a + R(g) * (b - a), knock = (g, p, n) => { p.hp = Math.max(1, p.hp - Math.round(n)); };
 const close = (g, a, b) => { const t = L.tie(g, a, b); return t >= 75 ? 'They’re very close' : t >= 40 ? 'They’re close' : t < 8 ? 'They’re not speaking' : ''; };
 const SAY = {
@@ -144,7 +146,7 @@ const SAY = {
 const TITLE = { grabbed: '{a}’s down', corner: 'Dead end', arm: 'They’ve got {a}', hall: 'It’s in the house', under: '{a}’s trapped' };
 function snag(g, d) {
   if (calm_(g) || R(g) > .72) return null; const k = d.ask.kind, r = g.runs.find(r => r.id === d.run), who = d.who.map(id => P(g, id)).filter(p => p && !p.dead), two = who.length > 1;
-  const kind = k === 'close' || k === 'charge' || k === 'bolted' || k === 'wander' ? '' : r ? k === 'van' || k === 'fall' || k === 'locked' || k === 'inside' ? '' : two ? 'grabbed' : 'corner' : !two ? '' : k === 'siege' && d.wid ? /^(Keep|Burn|Go round)/.test(d.label) ? '' : 'arm' : k === 'siege' || k === 'door' || k === 'outside' && /^Go out/.test(d.label) ? 'hall' : k === 'caught' || k === 'through' && !/^Set/.test(d.label) || k === 'shutin' && /^Hunt/.test(d.label) ? 'under' : ''; if (!kind) return null;
+  const kind = k === 'close' || k === 'charge' || k === 'bolted' || k === 'wander' ? '' : r ? k === 'van' || k === 'fall' || k === 'locked' || k === 'inside' ? '' : two ? 'grabbed' : 'corner' : /^Send for/.test(d.label) ? 'corner' : !two ? '' : k === 'siege' && d.wid ? /^(Keep|Burn|Go round)/.test(d.label) ? '' : 'arm' : k === 'siege' || k === 'door' || k === 'outside' && /^Go out/.test(d.label) ? 'hall' : k === 'caught' || k === 'through' && !/^Set/.test(d.label) || k === 'shutin' && /^Hunt/.test(d.label) ? 'under' : ''; if (!kind) return null;
   const odds = who.map(p => p.traits.includes('quick') ? .5 : 1), a = who.length < 2 ? who[0] : (() => { let x = R(g) * odds.reduce((s, n) => s + n), i = 0; while ((x -= odds[i]) > 0 && i < who.length - 1) i++; return who[i]; })(), rest = who.filter(p => p !== a), b = rest.length ? R(g) < .5 ? L.closest(g, a, rest) : pick(g, rest) : null; g.snagged = g.t;
   const s = { kind, run: d.run, c: { from: { ask: d.ask, label: d.label }, a: a.id, b: b?.id, gid: d.gid, wid: d.wid, who: [a.id, ...(b ? [b.id] : [])], title: fill(TITLE[kind], a, b), art: { grabbed: 'chased', corner: 'ajar', arm: 'siege', hall: 'stairs', under: 'caught' }[kind], text: fill(next(g, 'snag' + kind, SAY[kind]), a, b), snag: true } }; return N.snap(g, s, SNAG[kind](g, r, s.c));
 }
@@ -214,7 +216,7 @@ export function returns(g) {                                             // look
 
 /* ---- Longer stories. Same shape as in lives.js. `beats` are told one at a time before you have to choose */
 const two = (g, ...ids) => ids.map(id => member(g, id)).filter(p => p && !p.dead), ONLY = NO.map(o => ({ ...o, label: 'Carry on' })), lift = (g, n, but) => { for (const p of home(g)) if (p !== but) p.mood = clamp((p.mood ?? 50) + n); };
-const newcomer = (g, hp = 50) => { const p = stranger(() => R(g), [...g.people, ...(g.left || []), ...(g.missing || []).map(m => m.p)], L.freshId(g)); p.from = Math.floor(g.t); p.hp = hp; return p; }, joins = (g, p, pal) => { g.people.push(p); L.ready(g); if (pal) L.bond(g, p, pal, 45); note(g, `${p.name} came to stay.`, 'joined'); };
+const newcomer = (g, hp = 50) => { const p = stranger(() => R(g), [...bosses(g), ...g.people, ...(g.left || []), ...(g.missing || []).map(m => m.p)], L.freshId(g)); p.from = Math.floor(g.t); p.hp = hp; return p; }, joins = (g, p, pal) => { g.people.push(p); L.ready(g); if (pal) L.bond(g, p, pal, 45); note(g, `${p.name} came to stay.`, 'joined'); };
 const lostOne = (g, id) => (g.missing || []).find(m => m.p.id === id);
 export const BEGIN = {
   return(g, _, { id }) {
@@ -317,7 +319,7 @@ export function stories(g, h, up, once) {
     ['lead', d >= 4 && many > 3 && settled.length > 1 && once('lead', 11) ? 1.8 : 0, () => { const p = [...settled].sort((x, y) => x.mood - y.mood)[0]; return { a: p.id, b: [...settled].filter(q => q !== p).sort((x, y) => L.tie(g, p, x) - L.tie(g, p, y))[0].id }; }],
     ['cry', d >= 2 && many > 2 && h >= 18 && living(g).length < L.beds(g) + 2 && once('cry', 6) ? 4 : 0, () => { const f = up.filter(p => p.hp > 45 && p.tired < 85), p = f[0] || a; return { a: p.id, b: (f.find(q => q !== p) || any(p)).id }; }],
     ['latch', d >= 3 && many > 2 && settled.length > 1 && !g.light && once('latch', 20) ? 1.5 : 0, () => { const p = pick(g, settled); return { a: p.id, b: pick(g, settled.filter(q => q !== p)).id, name: pick(g, NAMES_) }; }],
-    ['toll', d >= 5 && many > 1 && !g.toll && h < 18 && g.stock.food >= 8 && once('toll', 10) ? 1.8 : 0, () => ({})]
+    ['toll', !g.camps?.length && d >= 5 && many > 1 && !g.toll && h < 18 && g.stock.food >= 8 && once('toll', 10) ? 1.8 : 0, () => ({})]
   ];
 }
 /* Things that were left to sort themselves out, and have. True if something's come of one */
@@ -332,10 +334,10 @@ export function comes(g, h) {
 }
 /* What it did to somebody, in words. Never a number, and never the same twice running */
 const HARM = {
-  open: ['{a} got an arm up in time. It’s cut open to the elbow.', 'One of them had {a} by the hair. {a} has lost a lot of blood.', '{a} went down under two of them. It took too long to get them off.', '{a} is holding one hand in the other, and won’t let anybody look at it.', 'One of them got {a} across the back, through the coat.'],
+  open: ['{a} got an arm up in time. It’s cut open to the elbow.', '{a} got pulled over by the hair, and has lost a lot of blood.', '{a} went down, and took too long to get up again. There’s blood all over that arm.', '{a} is holding one hand in the other, and won’t let anybody look at it.', '{a} has been cut right across the back, through the coat.'],
   cut: ['{a} says it’s a scratch, not a bite. {a} keeps saying it.', '{a} is bleeding down the back of one leg.', 'There’s blood all down {a}’s neck.', '{a} is bleeding, but still standing.'],
-  blunt: ['{a} hit the kerb face first, and has lost a tooth.', 'One of them landed on {a}. {a} can’t lift that arm.', '{a} got thrown against a wall, and is having trouble breathing.'],
-  shaken: ['{a}’s coat is ripped open, and there’s a deep cut under it.', '{a} got dragged about ten feet before kicking free.', 'It had {a} by the throat. You can see the marks.'],
+  blunt: ['{a} hit the kerb face first, and has lost a tooth.', '{a} went over sideways, and can’t lift that arm.', '{a} got thrown against a wall, and is having trouble breathing.'],
+  shaken: ['{a}’s coat is ripped open, and there’s a deep cut under it.', '{a} got dragged about ten feet before kicking free.', '{a} got grabbed by the throat. You can see the marks.'],
   again: ['It’s the same side {a} was already hurt on, and it’s worse now.', '{a} was already hurt, and can hardly stand up now.'],
   reopened: ['{a}’s bandage has come off, and the wound’s opened up again.', 'It’s {a}’s old wound. It’s opened up again.'],
   glass: ['{a} put a hand through a window getting clear. There’s glass in it.', '{a} came off a wall onto some railings.'],

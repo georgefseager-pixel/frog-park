@@ -2,8 +2,9 @@
 // town", "new ones unlocking through events as you get more people", and "you’re searching a building and then you stumble upon arcade
 // cabinets, pinball machines and a generator to power them. Someone suggests taking them home. It’s long and difficult and risky."
 // uses.js is the list. This is how they come about, what they do, and getting the big things home. No screen in here.
+import * as Wa from './ways.js';
 import { rotten } from './siege.js';
-import { R, asleep, back, dark, day, demand, home, hour, hurt, living, member, note, party, pick, sentence, spend } from './sim.js';
+import { R, asleep, back, dark, day, demand, heat, home, hour, hurt, living, lull, member, note, party, pick, sentence, spend } from './sim.js';
 import { ASKED, FOUND } from './uses.js';
 import { BASIC, JOB, all, doing, fine, fits, having, held, tiny, world } from './hold.js';
 import { TRAIT, has } from './people.js';
@@ -52,12 +53,16 @@ export const ills = g => less(g, 'wash', .5) * rotten(g), rows = g => less(g, 'm
 export const canteen = g => doing(g, 'canteen') >= 1;
 // Somewhere to put whoever started it, till they've had a night to think about it
 export const locks = (g, p) => doing(g, 'cells') ? [{ label: `Lock ${p.name} up till tomorrow`, cost: 'Everybody else will feel safer', act: () => { p.shut = { why: 'cells', until: (Math.floor(g.t / DAY) + 1) * DAY + 8 * H }; p.task = 'apart'; p.held = true; p.mood = clamp((p.mood ?? 50) - 6, 0, 100); for (const o of home(g)) if (o !== p) o.mood = clamp((o.mood ?? 50) + 4, 0, 100); return `${p.name} went without any fuss. There’s a mattress in there, and a bucket. Somebody will let ${p.name} out in the morning.`; } }] : [];
-export const callers = g => 1 + 1.6 * doing(g, 'broadcast'), dealers = g => .14 + .24 * doing(g, 'market'), bargain = g => .8 + .22 * Math.min(1.3, doing(g, 'market')) + .12 * Math.min(1, doing(g, 'brewery')) + .1 * Math.min(1, doing(g, 'smokehouse'));
+export const callers = g => (1 + 1.6 * doing(g, 'broadcast')) * Wa.callers(g), dealers = g => .14 + .24 * doing(g, 'market'), bargain = g => .8 + .22 * Math.min(1.3, doing(g, 'market')) + .12 * Math.min(1, doing(g, 'brewery')) + .1 * Math.min(1, doing(g, 'smokehouse'));
 export const barks = g => having(g, 'kennels').length > 0;
+// Everything that's worth having in the evening can be heard from the street, and a generator can be heard from the next one
+const LOUD = { broadcast: .05, arcade: .08, cinema: .08, growroom: .05, musicroom: .06, local: .05, brewery: .03 };
+export const din = g => all(g).filter(b => LOUD[b.job] && !b.off && !b.work).map(b => [b, LOUD[b.job]]), noisy = k => (LOUD[k] || 0) >= .05;
 
 /* ---- Every hour, from lives.js */
 export function hourly(g, h) {
   power(g); if (doing(g, 'remember')) for (const p of living(g)) if (p.grief) p.grief.until -= H * Math.min(1, doing(g, 'remember'));
+  if (h === 20) for (const [b, v] of din(g)) heat(g, b.x, b.y, v);
   if (h === 21) house(g); if (h === 6) morning(g); if (h >= 8 && h <= 20) { if (!grow(g)) idea(g, h); } trail(g);
 }
 // The generators. One fuel lasts two days
@@ -91,7 +96,7 @@ const WHEN = {
 }, FIRST = ['remember', 'cells', 'smokehouse', 'butcher', 'snares', 'radioroom', 'market', 'local', 'garden', 'wash', 'homes', 'canteen', 'meeting', 'classroom'];
 export const ripe = g => FIRST.filter(k => !g.can?.[k] && stage(g) >= ASKED[k].at && WHEN[k](g)), locked = g => Object.keys(ASKED).filter(k => !g.can?.[k]).length;
 function idea(g, h) {
-  g.ideaAt ??= 3 * DAY + 10 * H; if (g.t < g.ideaAt || g.ask || g.deed || g.event || g.post?.length || g.still || h < 9 || h > 19 || !g.held.length) return false; const w = up(g), k = ripe(g)[0]; if (w.length < 2 || !k) return false;
+  g.ideaAt ??= 3 * DAY + 10 * H; if (g.t < g.ideaAt || !lull(g) || g.ask || g.deed || g.event || g.post?.length || g.still || h < 9 || h > 19 || !g.held.length) return false; const w = up(g), k = ripe(g)[0]; if (w.length < 2 || !k) return false;
   g.ideaAt = g.t + (stage(g) >= 2 ? 1.1 : 1.6) * DAY + R(g) * 8 * H; demand(g, 'idea', null, { k, p: asker(g, k, w).id }); return true;
 }
 const asker = (g, k, w) => { const s = { garden: 'scavenge', wash: 'heal', cells: 'fight', butcher: 'fight', smokehouse: 'build', snares: 'scavenge', market: 'scavenge', radioroom: 'build', canteen: 'heal', classroom: 'heal' }[k], a = k === 'remember' ? w.find(p => p.grief) : null; return a || w.find(p => p.skill === s) || w[Math.floor(R(g) * w.length)]; };

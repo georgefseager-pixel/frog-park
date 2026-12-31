@@ -172,17 +172,20 @@ robbers | wide | two hooded figures seen from behind blocking the middle of a na
 lying | wide | somebody in a green parka lying face down in the middle of an empty London road beside a spilled shopping bag, tins rolled into the gutter, dark windows on both sides, grey daylight
 envoy | wide | seen through a gap in a timber barricade, three figures in dark coats waiting in a London street with a handcart, their faces hidden by hoods, cold morning light
 raidnight | wide | looking down from an upstairs window at night into a dark London back garden, four figures with torches climbing over the wall, beams of light, wet grass
-campgate | wide | the gates of a fortified London school seen from across the road, coils of wire along the wall, an old bus parked across the entrance, a plain bedsheet hung from an upper window, smoke from a chimney
+campgate | wide | the gates of a fortified London warehouse yard seen from across the road, coils of wire along the wall, an old bus parked across the entrance, a plain bedsheet hung from an upper window, smoke from a chimney
 campday | wide | a busy courtyard behind barricades in London, washing lines, water barrels, people in coats working with their backs turned, smoke from a cooking fire, overcast
 campnight | wide | a fortified London building at night seen from behind a parked car, two lit windows, the silhouette of a guard on the flat roof, coils of wire
 smoke | wide | a tall column of black smoke rising over the rooftops of a London terrace, chimneys and aerials in the foreground, orange evening light
 handover | wide | two groups of people standing apart in an empty London street, seen from far away as silhouettes, a pile of boxes and tins on the ground halfway between them, grey morning
 captive | place | an empty London basement room with a wooden chair in the middle of the floor, a coil of rope on the seat, a bare bulb, a tin plate and a cup on the concrete
-storm | wide | four figures in dark clothes seen from behind climbing over a school wall at night with a ladder, a lit window beyond, wet tarmac
 painted | place | the front door of a London terraced house with a large rough red circle painted across it, paint still running, a tin of paint and a brush on the step, grey daylight
 rivals | wide | the front of a small abandoned London shop with two loaded trolleys standing outside, the door propped open, torchlight moving about inside, dull afternoon
-dinner2 | place | a long table laid for dinner in a dim school hall, candles, mismatched plates, a steaming pot, all the chairs empty, one door at the back slightly open
 runaway | wide | a person in a torn jacket seen from behind crouching in a dark London doorway in the rain at night, holding one arm
 overtop | wide | seen from behind, three people in coats standing on crates at the top of a high barricade of doors and planks across a London terraced street at dusk, jabbing downwards over the far side with long poles, torchlight and mist beyond
 blaze | wide | a tall barricade of planks and doors across a London terraced street at night with a big fire burning in the road on its far side, orange light and thick black smoke, seen from inside the street, two people in silhouette standing well back
 heap | wide | early grey morning, a barricade of planks and doors across a London terraced street, a long low heap covered with blue tarpaulins and old blankets in the road in front of it, a shovel and a wheelbarrow standing beside it
+cart | wide | a wooden handcart tipped over on its side in an empty London street, tins and blankets spilled across the wet cobbles, one glove lying in the road
+handsup | wide | seen from behind, two people in coats kneeling on the kerb of an empty London street with their hands on the backs of their heads, bags lying open on the road, somebody standing in the distance
+looking | wide | seen from inside a dark hallway through a half open front door, a person in a long raincoat standing on the step with their back turned, a small photograph held down at their side, grey rain
+league | wide | looking down from an upstairs window at dusk, a crowd of twenty people standing still in a London street, seen from above and far away, torches and long poles, bare trees
+queue | wide | a long line of people in coats and blankets seen from behind, waiting along the front wall of a London terraced house with bowls and saucepans in their hands, cold morning mist

@@ -1,8 +1,11 @@
 // The people in the house: how they're feeling and why, who they're close to, what they've told you, what goes wrong between them, and saying goodbye. No screen in here.
-import { asleep, day, days, dark, demand, fade, home, hour, hurt, living, lose, member, note, out, pick, R, sentence, spend } from './sim.js';
+import { asleep, day, days, dark, demand, fade, home, hour, hurt, living, lose, lull, member, note, out, pick, R, sentence, spend } from './sim.js';
 import { outside, stir } from './dead.js';
 import { all, doing } from './hold.js';
 import { stranger } from './people.js';
+import { bosses } from './others.js';
+import * as Wa from './ways.js';
+import * as N from './nerve.js';
 import * as Mo from './morale.js';
 import * as T from './town.js';
 import { comes, stories } from './drama.js';
@@ -41,7 +44,7 @@ export const beds = g => Math.min(40, all(g).reduce((s, b, i) => s + clamp(Math.
 /* How they feel, and the reasons for it, biggest first */
 export function feeling(g, p) {
   const w = [], add = (n, t) => { if (n) w.push([Math.round(n), t]); }, L = living(g), f = friend(g, p), d = Math.min(days(g, 'food'), days(g, 'water')), over = L.length - beds(g), foe = L.find(q => q !== p && tie(g, p, q) < 8);
-  if (p.grief) add(-26, `Misses ${p.grief.name}`); if (p.dry > .3) add(-22, 'Thirsty'); if (p.hungry > .3) add(-20, 'Hungry'); if (p.bite?.known) add(-20, 'Bitten'); if (p.wound) add(-10, 'Bleeding'); else if (p.hp < 45) add(-8, 'Hurting'); if (p.sick) add(-12, 'Ill'); if (p.tired > 78) add(-8, 'Worn out'); if (p.shut) add(-10, 'Shut away');
+  if (p.grief) add(-26, `Misses ${p.grief.name}`); if (p.blood && !N.is(p, 'rash')) add(-11, Wa.haunts(p)); if (p.dry > .3) add(-22, 'Thirsty'); if (p.hungry > .3) add(-20, 'Hungry'); if (p.bite?.known) add(-20, 'Bitten'); if (p.wound) add(-10, 'Bleeding'); else if (p.hp < 45) add(-8, 'Hurting'); if (p.sick) add(-12, 'Ill'); if (p.tired > 78) add(-8, 'Worn out'); if (p.shut) add(-10, 'Shut away');
   if (over > 0) add(-Math.min(18, 4 * over), 'No room to think'); if (L.length === 1) add(-16, 'Nobody to talk to'); if (foe) add(-6, `Fell out with ${foe.name}`); if (f) add(8, `Gets on with ${f.name}`); if (g.zone) add(9, 'Safer behind the barricades'); else if (g.boards >= 10) add(4, 'A door that shuts'); if (d >= 3 && !(p.hungry > .3 || p.dry > .3)) add(6, 'Enough to go round'); if (doing(g, 'kitchen')) add(4, 'Proper meals'); if (doing(g, 'beds')) add(4, 'A proper bed'); if (g.kit.dog) add(4, 'The dog'); if (d < 1 && !(p.hungry > .3 || p.dry > .3)) add(-8, days(g, 'food') < 1 ? 'The food’s nearly gone' : 'The water’s nearly gone'); if (outside(g).length) add(-6, 'They’re right outside'); for (const [n, t] of T.feels(g, p)) add(n, t); for (const [n, t] of Mo.marks(g)) add(n, t);
   return w.sort((a, b) => Math.abs(b[0]) - Math.abs(a[0]));
 }
@@ -90,7 +93,7 @@ export function soon(g) {
     if (p.bite.known && !p.bite.asked && !asleep(g, p)) return start(g, 'bitten', { id: p.id });
   }
   for (const p of living(g)) if (p.bite && g.t >= p.bite.due && out(g, p)) { if (!p.bite.takes) { delete p.bite; continue; } fade(g, p, 999, 'a bite'); return; }
-  if (quiet(g) && !g.post?.length && at.length) comes(g, hour(g.t));
+  if (quiet(g) && lull(g, 30) && !g.post?.length && at.length) comes(g, hour(g.t));
 }
 const start = (g, kind, c) => demand(g, kind, null, c), locked = (g, p) => home(g).filter(q => q !== p && q.shut);      // whoever else is behind that door
 const quiet = g => !g.ask && !g.deed && !g.event && !outside(g).length && !(g.dead || []).some(q => q.mode === 'hunt');
@@ -102,14 +105,17 @@ export function live(g, h) {
   if (h === 3) { for (const p of at) if (p.task === 'watch') p.did.nights++; }
   Mo.hourly(g, h); illness(g, h, at);
   if (g.light && dark(g.t) && at.length && R(g) < .05) stir(g, g.base.x, g.base.y, .1);
-  if (!quiet(g) || !up.length) return; if (Mo.kept(g, h)) return;
+  if (!quiet(g) || !up.length || !lull(g)) return; if (Mo.kept(g, h)) return;
   if (h >= 19 && h <= 21 && g.wakes?.length) { const id = g.wakes.shift(), p = member(g, id); if (p) post(g, { kind: 'wake', id, to: closest(g, p, up).id }); return; }
   if (h >= 20 && h <= 21 && up.length > 1 && g.talked !== day(g.t) && !L.some(p => p.dead) && R(g) < .4) { const p = [...up].sort((a, b) => a.heard - b.heard || b.did.runs - a.did.runs)[0], e = sit(g, p); if (e) post(g, e); return; }
   stirring(g, h, at, up);
 }
+// How well anybody ill is looked after: a medic up and about, and a sick bay to be ill in. They're better sooner, and fewer catch it
+export const nursed = g => 1 + .6 * Math.min(1, doing(g, 'infirmary')) + (home(g).some(p => p.skill === 'heal' && !p.sick && !p.shut && p.hp > 25) ? .35 : 0);
 function illness(g, h, at) {
-  for (const p of living(g)) if (p.sick) { if (g.t >= p.sick) { delete p.sick; if (p.shut?.why === 'sick') letOut(p); note(g, `${p.name} is up and about again.`); } else { p.tired = clamp(p.tired + 2); fade(g, p, .3, 'a fever'); } }
-  const ill = at.filter(p => p.sick && !p.dead), loose = ill.filter(p => !p.shut).length; for (const p of at) if (!p.sick && !p.shut && !p.dead && R(g) < .0025 * loose * T.ills(g)) { fall(g, p); note(g, `${p.name}’s caught it as well.`, 'hurt'); }
+  const care = nursed(g);
+  for (const p of living(g)) if (p.sick) { if (at.includes(p)) p.sick -= H * (care - 1) * .7; if (g.t >= p.sick) { delete p.sick; if (p.shut?.why === 'sick') letOut(p); note(g, `${p.name} is up and about again.`); } else { p.tired = clamp(p.tired + 2); fade(g, p, .3 / care, 'a fever'); } }
+  const ill = at.filter(p => p.sick && !p.dead), loose = ill.filter(p => !p.shut).length; for (const p of at) if (!p.sick && !p.shut && !p.dead && R(g) < .0025 * loose * T.ills(g) / care) { fall(g, p); note(g, `${p.name}’s caught it as well.`, 'hurt'); }
   if (h !== 6) return; for (const p of ill) if (g.stock.medicine >= 1) { spend(g, 'medicine', 1); p.sick = Math.min(p.sick, g.t + 9 * H); note(g, `Medicine for ${p.name}’s fever.`); }
   const over = Math.max(0, living(g).length - beds(g)); if (day(g.t) >= 4 && !ill.length && at.length > 1 && !g.ask && R(g) < (.035 + (g.rain ? .02 : 0) + Math.min(.15, over * .03)) * T.ills(g)) { const p = [...at].sort((a, b) => a.hp - b.hp)[0]; fall(g, p); start(g, 'sick', { id: p.id }); }
 }
@@ -129,11 +135,11 @@ function stirring(g, h, at, up) {
   const own = w[i][2]; if (own) return start(g, kind, own()); const c = { blame: () => { const b = g.blame; g.blame = null; return b; }, leaving: () => ({ a: sad.id }), knock: () => callers(g, room), row: () => ({ a: sore[0].id, b: sore[1].id }), thief: () => { const p = [...up].sort((a, b) => a.mood - b.mood)[0]; return { a: p.id, b: closest(g, p, up).id }; }, birthday: () => ({ a: S(g, up.filter(p => !p.bday)).id }), music: () => ({ a: S(g, up).id }), couple: () => ({ a: pair[0].id, b: pair[1].id }) }[kind](); start(g, kind, c);
 }
 function callers(g, room) {
-  const n = Math.min(room, R(g) < .58 ? 1 : R(g) < .7 ? 2 : 3), folk = []; for (let i = 0; i < n; i++) { const p = stranger(() => R(g), [...g.people, ...(g.left || []), ...away_(g), ...folk], freshId(g)); p.from = Math.floor(g.t); folk.push(p); } const b = R(g) < .16 && day(g.t) > 3 ? S(g, folk) : null; if (b) { b.bite = { t: g.t - 300, takes: R(g) < .8, due: Math.round(g.t + H * (6 + R(g) * 14)), known: false }; }
+  const n = Math.min(room, R(g) < .58 ? 1 : R(g) < .7 ? 2 : 3), folk = []; for (let i = 0; i < n; i++) { const p = stranger(() => R(g), [...bosses(g), ...g.people, ...(g.left || []), ...away_(g), ...folk], freshId(g)); p.from = Math.floor(g.t); folk.push(p); } const b = R(g) < .16 && day(g.t) > 3 ? S(g, folk) : null; if (b) { b.bite = { t: g.t - 300, takes: R(g) < .8, due: Math.round(g.t + H * (6 + R(g) * 14)), known: false }; }
   return { folk, odd: b ? R(g) < .75 ? b.name : '' : R(g) < .12 ? S(g, folk).name : '' };
 }
 // Somebody got out of a building by people who happened to be passing
-export function rescue(g, r) { if (living(g).length >= beds(g) + 2) return null; const p = stranger(() => R(g), [...g.people, ...(g.left || []), ...away_(g)], freshId(g)); p.from = Math.floor(g.t); p.hp = Math.max(40, p.hp); g.people.push(p); ready(g); r.who.push(p.id); r.new = p.id; for (const id of r.who) bond(g, p, member(g, id), 18); note(g, `${p.name} came along with them.`, 'joined'); return p; }
+export function rescue(g, r) { if (living(g).length >= beds(g) + 2) return null; const p = stranger(() => R(g), [...bosses(g), ...g.people, ...(g.left || []), ...away_(g)], freshId(g)); p.from = Math.floor(g.t); p.hp = Math.max(40, p.hp); g.people.push(p); ready(g); r.who.push(p.id); r.new = p.id; for (const id of r.who) bond(g, p, member(g, id), 18); note(g, `${p.name} came along with them.`, 'joined'); return p; }
 function join(g, folk, shut) { for (const p of folk) { g.people.push(p); ready(g); if (shut) apart(g, p, 'new', g.t + DAY); } for (const [a, b] of pairs(folk)) bond(g, a, b, 45); cheer(home(g).filter(p => !folk.includes(p)), 3); }
 
 /* What's said, and what you can do. Same shape as trouble.js. `home` means it's told on a card of its own when it's over */
@@ -209,10 +215,11 @@ export const CHOICE = {
   knock(g, r, { folk, bag }) {
     const n = folk.length, t = names(folk), are = n > 1 ? 'are' : 'is', need = n * 2;
     return [
-      { label: n > 1 ? 'Let them in' : `Let ${folk[0].name} in`, cost: `${Big(count(n))} more to feed`, act: () => { join(g, folk); return { title: `That makes ${count(living(g).length)}`, text: `${t} ${are} in the hall. ${S(g, ['Somebody’s making them something to eat.', 'Everybody’s asking them questions at once.', 'Somebody’s gone to find some blankets.'])}` }; } },
+      { label: n > 1 ? 'Let them in' : `Let ${folk[0].name} in`, cost: `${Big(count(n))} more to feed`, act: () => { join(g, folk); Wa.did(g, 'help', `Taking in ${t}`); return { title: `That makes ${count(living(g).length)}`, text: `${t} ${are} in the hall. ${S(g, ['Somebody’s making them something to eat.', 'Everybody’s asking them questions at once.', 'Somebody’s gone to find some blankets.'])}` }; } },
       { label: 'Let them in, but shut them away till tomorrow', cost: 'If there’s a bite, it’ll show', act: () => { join(g, folk, true); return { title: `That makes ${count(living(g).length)}`, text: `${t} ${are} in the box room, with a jug of water and the door shut. ${n > 1 ? 'They said they’d' : `${folk[0].name} said anybody would`} have done the same.` }; } },
-      { label: 'Give them something, and send them on', cost: `${need} food`, off: g.stock.food < need, act: () => { spend(g, 'food', need); cheer(home(g), 3); if (!folk.some(p => p.bite)) (g.owed ||= []).push({ t: g.t + DAY * (2 + R(g) * 4), n, who: folk.map(p => p.name) }); return `“Thank you,” says ${folk[0].name}. “${folk.length > 1 ? 'We' : 'I'} won’t forget it.”`; } },
-      { label: 'Nobody’s home', act: () => { cheer(home(g), -4); g.refused = { name: folk[0].name, bag: bag || 'one carrier bag', t: Math.round(g.t + DAY * (1 + R(g) * 2.5)) }; return `${home(g).length < 2 ? home(g)[0].name : 'Everyone'} kept quiet. They knocked twice more, and then they went.`; } }
+      { label: 'Give them something, and send them on', cost: `${need} food`, off: g.stock.food < need, act: () => { spend(g, 'food', need); cheer(home(g), 3); Wa.did(g, 'help', 'Giving people something to eat'); if (!folk.some(p => p.bite)) (g.owed ||= []).push({ t: g.t + DAY * (2 + R(g) * 4), n, who: folk.map(p => p.name) }); return `“Thank you,” says ${folk[0].name}. “${folk.length > 1 ? 'We' : 'I'} won’t forget it.”`; } },
+      { label: 'Nobody’s home', act: () => { cheer(home(g), -4); Wa.did(g, 'turn', ''); g.refused = { name: folk[0].name, bag: bag || 'one carrier bag', t: Math.round(g.t + DAY * (1 + R(g) * 2.5)) }; return `${home(g).length < 2 ? home(g)[0].name : 'Everyone'} kept quiet. They knocked twice more, and then they went.`; } },
+      ...(g.ways?.rule === 'take' || g.ways?.hard >= 14 ? [{ label: 'Take their bags, and shut the door', cost: 'People will hear about it', act: () => { const f = n * 3; g.stock.food += f; Wa.did(g, 'rob', `Robbing ${folk[0].name} on the doorstep`); return `${n > 1 ? 'They were' : `${folk[0].name} was`} too tired to do anything about it. There was ${f} food in the bags, and some photographs.`; } }] : [])
     ];
   },
   row(g, r, { a, b }) {

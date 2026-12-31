@@ -4,7 +4,7 @@
 import { get, json } from './net.js';
 import { toLL, toM } from './geo.js';
 
-const C = 20, HA = C * C / 1e4, N = 2 ** 14, KIND = { g: 1, w: 2, c: 3, f: 4 }, WHAT = ['', 'park', 'wood', 'graves', 'field'], words = new TextDecoder();
+const C = 20, HA = C * C / 1e4, N = 2 ** 14, KIND = { g: 1, p: 1, w: 2, c: 3, f: 4, a: 5 }, WHAT = ['', 'park', 'wood', 'graves', 'field', 'plots'], words = new TextDecoder();
 let map = null;                                                       // the last one worked out: { x0, y0, w, own: which green each square's in, list }
 
 // Just the shapes on the land layer, as places in metres
@@ -26,7 +26,7 @@ function shapes(buf, tx, ty) {
 }
 
 // Every green within reach of somewhere, biggest first. `x, y` is where you'd go in: well inside it, on the side you're coming from
-export async function greens(x, y, reach = 1300) {
+export async function greens(x, y, reach = 2600) {
   const [a, b] = toLL(x - reach, y + reach), [c, d] = toLL(x + reach, y - reach), tx = l => Math.floor((l + 180) / 360 * N), ty = l => Math.floor((1 - Math.asinh(Math.tan(l * Math.PI / 180)) / Math.PI) / 2 * N), jobs = [];
   for (let i = tx(a); i <= tx(c); i++) for (let j = ty(b); j <= ty(d); j++) jobs.push(get(`t/14/${i}/${j}.pbf.gz`).then(buf => buf ? shapes(new Uint8Array(buf), i, j) : []));
   const [names, ...lots] = await Promise.all([json('labels').then(w => w.parks).catch(() => []), ...jobs]), w = Math.ceil(reach / C) * 2, x0 = Math.round(x / C) - w / 2, y0 = Math.round(y / C) - w / 2, cell = new Uint8Array(w * w);
@@ -40,7 +40,7 @@ export async function greens(x, y, reach = 1300) {
   // Squares that touch are one place. Only the ones with green all round them count as being in it, so verges and front lawns don't
   const own = new Int16Array(w * w), deep = k => { const i = k % w, j = k / w | 0; if (!cell[k] || i < 1 || j < 1 || i > w - 2 || j > w - 2) return false; for (const m of [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1]) if (!cell[k + m]) return false; return true; }, list = [], P = k => [(k % w + x0 + .5) * C, ((k / w | 0) + y0 + .5) * C];
   for (let s = 0; s < w * w; s++) {
-    if (!cell[s] || own[s]) continue; const id = list.length + 1, all = [s], n = [0, 0, 0, 0, 0]; own[s] = id;
+    if (!cell[s] || own[s]) continue; const id = list.length + 1, all = [s], n = [0, 0, 0, 0, 0, 0]; own[s] = id;
     for (let q = 0; q < all.length; q++) { const k = all[q], i = k % w; n[cell[k]]++; for (const m of [i ? k - 1 : -1, i < w - 1 ? k + 1 : -1, k - w, k + w]) if (m >= 0 && m < w * w && cell[m] && !own[m]) { own[m] = id; all.push(m); } }
     const in_ = all.filter(deep), away = k => { const [p, q] = P(k); return Math.hypot(p - x, q - y); }, o = { n: id, ha: all.length * HA, what: WHAT[n.indexOf(Math.max(...n))], in: in_.length, name: '', size: 0 }; list.push(o); if (in_.length < 4) continue;
     const at = in_.reduce((m, k) => away(k) < away(m) ? k : m), [X, Y] = P(at), near = in_.filter(k => { const [p, q] = P(k); return Math.hypot(p - X, q - Y) < 230; }), spots = [[X, Y]];
@@ -50,5 +50,5 @@ export async function greens(x, y, reach = 1300) {
   for (const [name, px, py, r] of names) { const i = Math.round(px / C - .5) - x0, j = Math.round(py / C - .5) - y0; let o = null; for (const [m, n] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (i + m >= 0 && j + n >= 0 && i + m < w && j + n < w) o ||= list[own[(j + n) * w + i + m] - 1]; if (o && r > o.size) { o.name = name; o.size = r; o.ha = Math.max(o.ha, r); } }
   const good = list.filter(o => o.in >= 4 && o.ha >= .8); map = { x0, y0, w, own, by: new Map(good.map(o => [o.n, o])) }; return good.map(({ n, in: _, size, ...o }) => ({ ...o, ha: Math.round(o.ha * 10) / 10 })).sort((p, q) => q.ha - p.ha);
 }
-// Which one this spot's in, if it's in one
-export function green(x, y) { if (!map) return 0; const i = Math.floor(x / C) - map.x0, j = Math.floor(y / C) - map.y0; return i >= 0 && j >= 0 && i < map.w && j < map.w ? map.by.get(map.own[j * map.w + i])?.id || 0 : 0; }
+// Which one this spot's in: 0 if it isn't grass, or -1 if it is and there's too little of it for anything to live on
+export function green(x, y) { if (!map) return 0; const i = Math.floor(x / C) - map.x0, j = Math.floor(y / C) - map.y0; return i >= 0 && j >= 0 && i < map.w && j < map.w && map.own[j * map.w + i] ? map.by.get(map.own[j * map.w + i])?.id || -1 : 0; }

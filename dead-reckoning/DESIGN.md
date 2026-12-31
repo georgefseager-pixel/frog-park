@@ -2,7 +2,7 @@
 
 *A zombie-apocalypse management game played on the real map of London, for your phone.*
 
-**Where it's up to:** Phases 0 to 3 are built. Since then it's been given a new look (London in 3D, photographs for people, far less on the screen), scenes that make you wait to find out, ground you have to scout, consequences for holding too much, many more uses for a building, and hunting in the parks. Phase 4, other groups, is next.
+**Where it's up to:** Phases 0 to 4 are built. Since then it's been given a new look (London in 3D, photographs for people, far less on the screen), scenes that make you wait to find out, ground you have to scout, consequences for holding too much, many more uses for a building, hunting in the parks, other groups, and a say in what kind of group yours is. Phase 5, all of London, is next.
 
 ## 1. The game in short
 
@@ -195,15 +195,15 @@ I tried this on 20 real bases across London. A first block takes 2 to 10 barrica
 
 ### Hunting
 
-Every green place on the map is somewhere to hunt: parks, commons, woods and cemeteries. The bigger it is, the more lives in it. A square has pigeons, a few hectares has rabbits, a proper park has geese and muntjac, and somewhere like Richmond Park has deer. Tap one to see how big it is, what lives there and how much is left. It empties as you hunt it, and takes about a week to recover.
+Every green place within about two and a half kilometres is somewhere to hunt: parks, commons, playing fields, allotments, woods and cemeteries. The bigger it is, the more lives in it. A square has pigeons, a few hectares has rabbits, a proper park has geese and muntjac, and somewhere like Richmond Park has deer. Tap one to see how big it is, what lives there and how much is left. It empties as you hunt it, and takes about a week to recover.
 
 Hunters walk about until they see something, and then it's your choice: a quiet way that might miss, a loud way that won't, or leave it and hope for something bigger. Being out in the open for hours is the risk. Fresh meat goes off in two days, so it can't be hoarded without a smokehouse. A butcher's, a trapper's shed, kennels and an archery range all come from hunting.
 
 ### Zombies
 
 - **Where they are** follows the real city: stations, shopping streets and tower blocks are thick with them, suburbs thinner.
-- **Noise draws them.** Gunfire, engines and building work all carry.
-- **They're everywhere, and each one counts.** A few hundred of them stand about in the streets round your base, thick in some and thin in others. Every one is really there. They turn towards noise, and enough of them in one place becomes a horde. Clear a street and it's quieter until more wander in.
+- **Noise draws them.** Gunfire, engines and building work all carry. So do a generator, a music room and a busy pub. Rain covers a lot of it.
+- **They're everywhere, and each one counts.** A few hundred of them stand about in the streets round your base, thick in some and thin in others. Every one is really there. They turn towards noise, and enough of them in one place becomes a horde. Clear a street and it's safer, by day and at night, for anybody walking through it and for the buildings on it, until more wander in after a few days. Leave them to gather and it gets worse.
 - **You only know what you've seen.** A street nobody's been down could have anything in it, and the planner says so. What you saw this morning may have moved by tonight.
 - **Hordes** are named after the street where you first met them, and they don't disappear. They shamble. They stand about in a street for hours, then shuffle on to the next one, so you plan round them: your usual way might be shut, and the long way costs daylight. Walk round a corner into one and it's go round, push through, draw them off or turn back. They may follow you. You see them coming if you have lookouts, and you remember where you last saw the rest, and which way they were going. Sometimes they gather right outside your door. They don't know you're in, and until they move on you're stuck: keep quiet and wait, draw them off, slip out the back, or fight.
 - **Noise indoors** brings whoever's really outside. You see how many that is before you start, and make up your mind.
@@ -212,7 +212,29 @@ Hunters walk about until they see something, and then it's your choice: a quiet 
 
 ### Other survivors
 
-Hostile groups set up in sensible places and take ground as you do, emptying buildings and closing streets. Each has a temperament: some trade, some demand a cut, some raid. You can bargain, ally, fight or take in their defectors. Your borders will meet.
+Two to four other groups live near you, each with somebody in charge, ground they hold and a way of doing things. Some want a fair deal, some want paying, some rob you, some are only frightened, and some are lying. Nobody tells you which. You find out by dealing with them, and what they've done to you is on their page from then on.
+
+They come to your door, stop you on the road, leave signs, turn up at a building you're searching, take your people and attack at night. You can go to their gate and talk, pay, swap, make friends, ask them to come and live with you, tell them they're paying you, or go round the back and take what they've got. You can't take buildings on their ground.
+
+### How it all fits together
+
+Nothing works on its own. These are the main threads:
+
+- **The dead.** How many are really about sets how dangerous a street is, how likely a night attack is, and what gets into your buildings outside the walls. Killing a lot of them means fewer hordes for a few days.
+- **Spirits.** Hunger, wounds, deaths, a barricade going, people breaking in, what you did to somebody, and whether somebody's sister was alive all get into how people feel. How they feel sets how fast they work, how well they fight anybody or anything, whether they stay awake on watch, whether they fight each other, and whether they'll go outside at all.
+- **People breaking in.** They have to get over the barricades, and somebody watching often puts them off. A dog or a light sleeper hears them too. A light in the window, a radio station or a hole in the barricade brings them sooner. Being feared puts them off, and makes everybody else keep away as well.
+- **Being looked after.** A medic and a sick bay get people over a fever sooner, and fewer catch it. Thicker clothes help in every fight. Prisoners and dogs have to be fed, and somebody you're holding will get out if there's nowhere to lock them up.
+- **Time to breathe.** Things that aren't urgent wait until it's been quiet for a while.
+
+### What kind of group you are
+
+There's a trader who comes round. You can swap with them, feed them, or rob them. If you rob them you have to decide what to do next: let them go and have everybody hear about it, give it back, or kill them so that nobody does. The same goes for anybody else you get the better of.
+
+What you do adds up. People who are frightened of you leave you alone, hand things over and hesitate to rob you. Then the ones who've had enough get together. The person you killed turns out to have had a sister. Hard people come and ask to join, your softer people stop sleeping, and some leave. People who trust you give you better swaps, warn you about hordes, send people to you, and sometimes a whole group moves in, all of whom need feeding.
+
+You can also sit everybody down and agree how you do things: help people, leave them alone, or take what you need. It changes what your own people do without asking, and who can bear to stay.
+
+None of this is ever a number on the screen. It's what people say, and what they do.
 
 The groups are fictional, and won't be based on real organisations, communities or places of worship.
 
@@ -323,10 +345,11 @@ Each phase ends with something published that you can play on your phone. We don
 
 ### Phase 4: Other groups
 
-*You're not the only ones.*
+*You're not the only ones.* **Built.**
 
 - Hostile groups that expand, scavenge and hold territory.
 - Trade, threats, raids, alliances and defectors.
+- A reputation, and choosing how your own group behaves.
 
 **Passes when:** you've had to change your plans because of a neighbour.
 

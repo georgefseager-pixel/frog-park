@@ -11,13 +11,14 @@ import { mark } from './morale.js';
 import { first, jobs, share, well } from './jobs.js';
 import { ASKED, FOUND, MORE } from './uses.js';
 import * as T from './town.js';
+import { theirs } from './others.js';
 
 export const world = { near: [] };                                   // buildings round the base, filled in from the map
 export const TOUGH = [0, 45, 95, 160], LEVEL = ['', 'Bins and doors', 'Timber and scaffold', 'Cars, two deep'];
 // What the spare room, or a place next door, can be: its name, what it does somewhere made for it, what it does anywhere else, and its picture
 export const JOB = {
   kitchen: ['Pantry', 'Food goes 40% further', 'Food goes 20% further', 'pantry'], water: ['Rain butts', '6 water every morning', '4 water every morning', 'butts'], beds: ['Bunk room', 'Sleep does half as much good again', 'Sleep does a quarter more good', 'bunks'],
-  infirmary: ['Sick bay', 'The hurt mend twice as fast', 'The hurt mend half as fast again', 'sickbay'], workshop: ['Workshop', 'Building costs a third less', 'Building costs a sixth less', 'workshop'],
+  infirmary: ['Sick bay', 'The hurt mend twice as fast, and fevers pass sooner', 'The hurt mend half as fast again, and fevers pass a bit sooner', 'sickbay'], workshop: ['Workshop', 'Building costs a third less', 'Building costs a sixth less', 'workshop'],
   lookout: ['Watch post', 'Somebody’s always keeping an eye out, and can see for streets', 'You see them coming a bit sooner', 'post'], armoury: ['Gun room', 'Everybody fights 40% better', 'Everybody fights 20% better', 'armoury'],
   ...MORE
 };
@@ -74,7 +75,7 @@ function fit(g) {
   const crew = home(g).filter(p => p.task === 'fit' && !p.dead && !asleep(g, p));
   for (const b of all(g)) {
     if (b.work) { const w = crew.filter(p => p.doing === 'fit' + b.id), cost = b.work.cost || 0, n = Math.min(1 - b.work.made, w.reduce((s, p) => s + pace(g, p), 0) / 6, cost ? g.stock.materials / cost : 1); if (w.length && n > 0) { spend(g, 'materials', n * cost); b.work.made += n; } if (b.work.made >= 1 - 1e-6) {
-      const { job } = b.work; b.job = job; b.fitted = true; b.since = Math.floor(g.t); delete b.off; delete b.fed; delete b.work; g.order = (g.order || []).filter(o => o !== 'fit' + b.id); note(g, `${JOB[job][0]} finished, in ${b === g.base ? 'the spare room' : b.title}.`, 'joined'); const e = { kind: 'fitted', id: b.id, job, who: w.map(p => p.id) }; if (g.event) (g.post ||= []).push(e); else g.event = e; } }
+      const { job } = b.work; b.job = job; b.fitted = true; b.since = Math.floor(g.t); delete b.off; delete b.fed; delete b.work; g.order = (g.order || []).filter(o => o !== 'fit' + b.id); note(g, `${JOB[job][0]} finished, in ${b === g.base ? 'the spare room' : b.title}.`, 'joined'); mark(g, 'fitted', 3, `Getting the ${JOB[job][0].toLowerCase()} finished`, 2); const e = { kind: 'fitted', id: b.id, job, who: w.map(p => p.id) }; if (g.event) (g.post ||= []).push(e); else g.event = e; } }
     if (b.seal !== undefined) { const w = crew.filter(p => p.doing === 'shut' + b.id), cost = BOARD * thrift(g), n = Math.min(1 - b.seal, w.reduce((s, p) => s + pace(g, p) * 1.6, 0) / 6, g.stock.materials / cost); if (w.length && n > 0) { spend(g, 'materials', n * cost); b.seal += n; } if (b.seal >= 1 - 1e-6) { delete b.seal; b.shut = true; g.order = (g.order || []).filter(o => o !== 'shut' + b.id); note(g, `${b.title} is boarded up.`, 'wall'); g.toast = g.log.at(-1).text; } }
   }
 }
@@ -93,7 +94,7 @@ export function work(g) {                                            // every te
 function up(g, w) {
   w.made = 1; delete w.first; w.hp = TOUGH[w.lvl]; settle(g); const n = unfinished(g).length; if (!g.event) { note(g, `The barricade ${on(w)} is up. ${n ? `${['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][n] || n} to go.` : ''}`.trim(), 'wall'); g.toast = g.log.at(-1).text; }
 }
-export function breach(g, w) { w.made = .4; w.hp = 0; w.lvl = 1; w.up = 0; w.want = 1; const had = g.zone; settle(g); if (had && !g.zone) note(g, `They’ve broken through ${on(w)}. There’s nothing to stop them coming in.`, 'hurt'); }
+export function breach(g, w) { w.made = .4; w.hp = 0; w.lvl = 1; w.up = 0; w.want = 1; const had = g.zone; settle(g); if (had && !g.zone) { note(g, `They’ve broken through ${on(w)}. There’s nothing to stop them coming in.`, 'hurt'); mark(g, 'broke', -7, 'The barricade going', 3); g.breached = Math.floor(g.t); } }
 export function remove(g, w) { const back = Math.floor(MATERIALS[w.cls] * w.made * .6); g.walls = g.walls.filter(o => o !== w); g.stock.materials += back; settle(g); return back; }
 
 /* The ground inside. Kept as lines along the streets, so it's there even if the street map isn't */
@@ -131,7 +132,7 @@ export function settle(g, quiet) {
 
 /* Taking buildings */
 const beside = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < (Math.sqrt(a.area) + Math.sqrt(b.area)) * .62 + 14;
-export const canClaim = (g, b) => !held(g, b.id) && (enclosed(g, b.id) || all(g).some(h => beside(h, b)));
+export const canClaim = (g, b) => !held(g, b.id) && !theirs(g, b) && (enclosed(g, b.id) || all(g).some(h => beside(h, b)));
 export function claim(g, s, p, r) {
   const was = g.lost?.find(b => b.id === s.id); if (was) g.lost = g.lost.filter(b => b !== was); const big = g.finds?.find(f => f.id === s.id && f.state === 'there'); if (big) big.state = 'home'; g.held.push({ ...s, job: was?.job || big?.k || null, shut: false, ...((was?.fitted || big) && { fitted: true, since: Math.floor(g.t) }) });      // whatever they'd found in there stays where it is
   const got = GOODS.filter(k => p.left[k] >= 1).map(k => [k, p.left[k]]); for (const [k, n] of got) { g.stock[k] += n; p.left[k] = 0; } p.all = 0; const find = p.find || null; if (find) { g.kit[find] = (g.kit[find] || 0) + 1; p.find = null; } share(g);
