@@ -33,13 +33,13 @@ A zombie-apocalypse management game on the real map of London. Read `DESIGN.md` 
 - `web/js/streets.js`: finds routes along the real streets. `web/js/crowd.js`: how busy each area was, which sets the danger.
 - `web/js/scrawl.js`: the notes on real places.
 - `web/map/`: the built map (75 MB): `1/` and `streets-1/`. Not kept on this branch: `tools/get-map.sh` copies it back from `gh-pages`.
-- `web/pics/`: pictures. Everybody has a photograph (`people/`, and `people/big/`), one hurt (`-h`) and one turned (`-t`). To change one, change its words in `tools/art/paint/` and make it again.
+- `web/pics/`: pictures. Everybody has a photograph (`people/`, and `people/big/`), one hurt (`-h`) and one turned (`-t`). To change one, change its words in `tools/art/paint/` and make it again. A new scene goes in `scenes.txt`, in the list in `patch.js` and in the one in `sw.js`.
 - `tools/`: builds the map from OpenStreetMap and Overture. See `tools/README.md`. Not needed for ordinary game work.
 - `tests/drama.mjs`: plays every scene and every choice many times over and checks the words match what happened. `tests/bigger.mjs`: more to hold is harder to hold.
 - `tests/house.js`: barricades built with nobody told to, why a job's stopped and the button for it, asking for somebody, fitting out a room with and without the wood, no pictures redrawn, nobody repeating themselves.
 - `tests/jobs.mjs`: the same rules without a screen, and how dangerous a walk is by distance and by how many go.
 - `tests/sense.mjs`: plays six games and compares everything the game says with what's true at the time. `tests/take.js`: taking a building over, running from one, losing one and getting it back. `tests/back.js`: a building is just as they left it when they go back.
-- `tests/steps.js` has the steps the others share: `meet()`, `page()`, `through()` (see a deed out to its end) and `indoors()`.
+- `tests/steps.js` has the steps the others share: `meet()`, `page()`, `through()` (see a deed out to its end), `indoors()`, and `pictures()`, which catches any picture that's asked for and isn't there.
 - `tests/lives.mjs`: the rules about people, without a screen. `tests/people.js`: the People tab, somebody's page, talks, knocks, bites and goodbyes on screen, and a house with 22 in it.
 - `tests/exit.js`: being hurt or killed on the way out of a building never locks the screen.
 - `tests/horde.js`: the dead shamble, stay put, block routes, gather outside, and can be dealt with.
