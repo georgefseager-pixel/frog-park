@@ -7,6 +7,7 @@ import { box, layout } from '../plan.js';
 import { canClaim, clear, enclosed } from './hold.js';
 import * as S from './strays.js';
 import { gone } from './dead.js';
+import { flee, pounce } from './nerve.js';
 import { beds, bond, freshId, ready, together } from './lives.js';
 
 export const LOUD = 6, TURN = 3;                                     // how much noise brings the street in, and minutes a turn
@@ -130,7 +131,8 @@ export function enter(g, k) {
 export function go(g, to) {
   const z = g.raid, b = beside(z, z.at).find(q => q.to === to), ev = []; if (!b) return null; b.l.hold = 0; z.braced = false;
   if (R(g) < odds(g, 'go')) { harm(g, ev, `getting clear in ${z.title}`); if (z.over) return ev; }
-  z.at = to; ev.push({ e: 'go', to, link: b.k }); reveal(g, ev); return pass(g, ev, .35, { calm: true });
+  z.at = to; ev.push({ e: 'go', to, link: b.k }); reveal(g, ev); { const q = here(z), p = q.length && !q.some(a => a.up || a.kin) && pounce(g, run(g)); if (p) { ev.push(p); return ev.concat(strike(g) || []); } }       // they were asleep, and somebody couldn't leave it
+  return pass(g, ev, .35, { calm: true });
 }
 export function take(g, id) {
   const z = g.raid, q = z.rooms[z.at], t = q.items.find(a => a.id === id), r = run(g), pl = g.places[z.id], ev = []; if (!t) return null;
@@ -145,7 +147,7 @@ export function strike(g, gun) {
   const z = g.raid, r = run(g), w = crew(g), q = here(z).sort((a, b) => b.up - a.up), ev = []; if (!q.length) return null; const risk = odds(g, gun ? 'shoot' : 'strike'), was = q.some(a => a.up); if (gun) r.ammo -= 2;
   let k = gun ? 2 + Math.floor(R(g) * 2) + (w.some(p => p.skill === 'fight') ? 1 : 0) : Math.max(1, Math.round(power(g, w) * (.55 + R(g) * .85))), n = 0; ev.push({ e: gun ? 'shoot' : 'hit' });
   for (const a of q) { const m = Math.min(k, a.n); a.n -= m; k -= m; n += m; ev.push({ e: 'fell', id: a.id, n: m, left: a.n }); } z.dead = z.dead.filter(a => a.n > 0); for (const a of here(z)) a.up = true; z.killed += n;
-  if (R(g) < risk) harm(g, ev, `a fight in ${z.title}`); if (z.over) return ev; if (!here(z).length) say(ev, 'clear');
+  if (R(g) < risk) harm(g, ev, `a fight in ${z.title}`); if (z.over) return ev; if (!here(z).length) say(ev, 'clear'); else { const f = flee(g, r, here(z).reduce((s, a) => s + a.n, 0)); if (f) ev.push(f); }
   return pass(g, ev, gun ? 4 : was ? 1.2 : .6, { calm: true });
 }
 export function wedge(g, k) { const z = g.raid, l = z.links[k], ev = [{ e: 'wedge', link: k }]; l.hold = crew(g).some(p => p.skill === 'build') ? 4 : 3; return pass(g, ev, .4); }

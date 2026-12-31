@@ -7,6 +7,7 @@ import { GOODS } from './stock.js';
 import { ready } from './dead.js';
 import * as S from './strays.js';
 import { zeal } from './lives.js';
+import { mark } from './morale.js';
 import { first, jobs, share, well } from './jobs.js';
 
 export const world = { near: [] };                                   // buildings round the base, filled in from the map
@@ -105,7 +106,7 @@ export function settle(g, quiet) {
   g.zone = { ways: f.parts.map(([id, a, b]) => stretch(id, a, b).map(p => p.map(r))), ids: ids.length || !was ? ids : was.ids, name: names(f)[0] || g.base.title, len: Math.round(f.len), since: was?.since ?? Math.floor(g.t), grew: Math.floor(g.t) };
   if (spare.length) { const back = spare.reduce((s, x) => s + Math.floor(MATERIALS[x.cls] * .6), 0); g.walls = g.walls.filter(x => !spare.includes(x)); g.stock.materials += back; note(g, `The old barricades come down: ${back} materials back.`, 'wall'); }
   if (!was || g.zone.len > was.len + 5) g.sweep = true;
-  if (!quiet && (!was || g.zone.len > was.len + 5)) { g.rings = (g.rings || 0) + 1; g.event = { kind: 'closed', first: g.rings === 1, dead: g.loose ? g.loose.filter(q => behind(g, q.x, q.y)).length : 0, again: g.rings > 1 && !was, n: g.zone.ids.length, before: was?.ids.length || 0, walls: use.length, names: names(f).slice(0, 3) }; note(g, `${sentence(names(f).slice(0, 2)) || 'The street'} ${names(f).length > 1 ? 'are' : 'is'} shut off, and ${names(f).length > 1 ? 'they’re' : 'it’s'} yours.`, 'won'); }
+  if (!quiet && (!was || g.zone.len > was.len + 5)) { g.rings = (g.rings || 0) + 1; mark(g, 'ring', 5, was ? 'More room behind the barricades' : 'The road’s shut off', 3); g.event = { kind: 'closed', first: g.rings === 1, dead: g.loose ? g.loose.filter(q => behind(g, q.x, q.y)).length : 0, again: g.rings > 1 && !was, n: g.zone.ids.length, before: was?.ids.length || 0, walls: use.length, names: names(f).slice(0, 3) }; note(g, `${sentence(names(f).slice(0, 2)) || 'The street'} ${names(f).length > 1 ? 'are' : 'is'} shut off, and ${names(f).length > 1 ? 'they’re' : 'it’s'} yours.`, 'won'); }
 }
 
 /* Taking buildings */
@@ -113,7 +114,7 @@ const beside = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < (Math.sqrt(a.area) +
 export const canClaim = (g, b) => !held(g, b.id) && (enclosed(g, b.id) || all(g).some(h => beside(h, b)));
 export function claim(g, s, p, r) {
   const was = g.lost?.find(b => b.id === s.id); if (was) g.lost = g.lost.filter(b => b !== was); g.held.push({ ...s, job: was?.job && !doing(g, was.job) ? was.job : null, shut: false, ...(was?.fitted && { fitted: true }) }); const got = GOODS.filter(k => p.left[k] >= 1).map(k => [k, p.left[k]]); for (const [k, n] of got) { g.stock[k] += n; p.left[k] = 0; } p.all = 0; const find = p.find || null; if (find) { g.kit[find] = (g.kit[find] || 0) + 1; p.find = null; } share(g);
-  g.event = { kind: 'claimed', id: s.id, title: s.title, got, ...(find && { find }), who: [...(r?.who || [])], rooms: p.kept?.rooms.length || 0, ...(r?.easy && { easy: true }), killed: p.killed || 0, again: !!was }; note(g, `${s.title} is yours${was ? ' again' : ''}.`, 'won');
+  g.event = { kind: 'claimed', id: s.id, title: s.title, got, ...(find && { find }), who: [...(r?.who || [])], rooms: p.kept?.rooms.length || 0, ...(r?.easy && { easy: true }), killed: p.killed || 0, again: !!was }; if (!r?.easy) mark(g, 'took', 3, was ? 'Got a place back' : 'Somewhere new', 1.5); note(g, `${s.title} is yours${was ? ' again' : ''}.`, 'won');
 }
 // Ask for a room to be made into something. Somebody gets on with it when there's the wood and the daylight
 export function fitOut(g, b, job) {
@@ -123,7 +124,7 @@ export function fitOut(g, b, job) {
 export const boardable = g => Math.ceil(BOARD * thrift(g));
 export function boardUp(g, b) { if (b.shut) return; b.seal ??= 0; first(g, 'shut' + b.id); }
 export function creep(g) {                                           // in the night, into anything of yours the ring doesn't cover. It's found out in the morning, and it can be won back
-  if (g.event) return; const thin = Math.max(.8, Math.min(2.4, spread(g).thin)); for (const b of [...g.held]) if (!enclosed(g, b.id) && R(g) < danger(g, b.x, b.y, g.t - 240) * .15 * (b.shut ? .2 : 1) * thin) { g.held = g.held.filter(o => o !== b); (g.places[b.id] ||= { left: Object.fromEntries(GOODS.map(k => [k, 0])), all: 0, day: day(g.t) }).nest = true; (g.lost ||= []).push({ id: b.id, title: b.title, job: b.job, fitted: b.fitted, t: g.t }); note(g, `Something got into ${b.title} in the night.`, 'hurt'); g.event = { kind: 'gotin', id: b.id, title: b.title, job: b.job, x: b.x, y: b.y }; return; }
+  if (g.event) return; const thin = Math.max(.8, Math.min(2.4, spread(g).thin)); for (const b of [...g.held]) if (!enclosed(g, b.id) && R(g) < danger(g, b.x, b.y, g.t - 240) * .15 * (b.shut ? .2 : 1) * thin) { g.held = g.held.filter(o => o !== b); (g.places[b.id] ||= { left: Object.fromEntries(GOODS.map(k => [k, 0])), all: 0, day: day(g.t) }).nest = true; (g.lost ||= []).push({ id: b.id, title: b.title, job: b.job, fitted: b.fitted, t: g.t }); note(g, `Something got into ${b.title} in the night.`, 'hurt'); mark(g, 'lost', -5, `Lost ${called(b)}`, 2); g.event = { kind: 'gotin', id: b.id, title: b.title, job: b.job, x: b.x, y: b.y }; return; }
 }
 
 /* Holding a line */

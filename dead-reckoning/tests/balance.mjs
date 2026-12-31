@@ -2,6 +2,7 @@
 // "auto" leaves people to search on their own. "open" never builds a barricade, to see what they're worth
 import { around, sim, site, stock, streets, crowds, ground, holding as H, dead } from './world.mjs';
 import { raid } from './raider.mjs';
+const Morale = await import(new URL('../web/js/game/morale.js', import.meta.url));
 const PLACES = { soho: [-.1335, 51.5135], brixton: [-.1145, 51.4625], tower: [-.0759, 51.5081], walthamstow: [-.021, 51.584], bigginhill: [.034, 51.313], barnes: [-.243, 51.472] };
 const [, , where = 'brixton', games = 8, style = 'person', ...more] = process.argv, open = more.includes('open'), hands = !more.includes('auto'), near = await around(...PLACES[where]), { GOODS } = stock, LAST = 45;
 const base = near.find(b => b.what === 'Pub') || near.find(b => b.ratings[0].score >= 3), memo = new Map(), bad = [], curve = {}, rows = [], raids = [];
@@ -47,16 +48,18 @@ for (let n = 1; n <= +games && performance.now() - T0 < 50000; n++) {
         }
       }
     }
+    if (g.t % 180 === 0 && sim.living(g).length > 1) (out.mood ||= [0, 0, 0, 0])[Morale.level(g)]++;
     sim.tick(g); if (h === 12 && [2, 4, 6, 8, 10, 15, 20, 25, 30, 40].includes(sim.day(g.t))) (curve[sim.day(g.t)] ||= []).push([sim.days(g, 'food'), sim.days(g, 'water'), sim.living(g).reduce((s, p) => s + p.hp, 0) / 4, g.stock.medicine, g.stock.materials, (g.dead || []).length]); if (h === 12 && g.zone) out.shut++; out.most = Math.max(out.most || 0, sim.living(g).length);
     for (const k of GOODS) if (!(g.stock[k] >= 0)) bad.push(k + ' ' + g.stock[k]); for (const p of g.people) if (!(p.hp >= 0 && p.hp <= 100)) bad.push('hp ' + p.hp); for (const q of g.dead || []) if (!(q.n >= 1 && Number.isFinite(q.x + q.y))) bad.push('group ' + JSON.stringify(q).slice(0, 90)); if (g.zone && (g.dead || []).some(q => !q.pts && q.rest < 3 && H.behind(g, q.x, q.y)) && !g.ask && !g.sweep) out.leak = (out.leak || 0) + 1;
     if (bad.length > 5) break;
   }
-  const d = sim.day(g.t); rows.push({ d, most: out.most,  asked: asked / d, sent: sent / d, hits, walk: walked / (sent || 1), first: Math.min(...g.people.filter(p => p.dead).map(p => sim.day(p.dead.t)), 99), how: g.people.filter(p => p.dead).map(p => p.dead.how), seen, size: JSON.stringify(g).length, ...out, held: g.held.length, sides: g.walls.length });
+  const d = sim.day(g.t); rows.push({ d, most: out.most,  asked: asked / d, sent: sent / d, hits, walk: walked / (sent || 1), first: Math.min(...g.people.filter(p => p.dead).map(p => sim.day(p.dead.t)), 99), how: g.people.filter(p => p.dead).map(p => p.dead.how), seen, size: JSON.stringify(g).length, ...out, held: g.held.length, left: (g.left || []).length, sides: g.walls.length });
 }
 const med = k => { const v = rows.map(r => r[k] || 0).sort((a, b) => a - b); return v[v.length >> 1]; }, how = {}, kinds = {}; for (const r of rows) { for (const h of r.how) how[h] = (how[h] || 0) + 1; for (const [k, v] of Object.entries(r.seen)) kinds[k] = (kinds[k] || 0) + v; }
 const avg = f => (raids.reduce((t, l) => t + f(l), 0) / (raids.length || 1)).toFixed(2); const top = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + (v / rows.length).toFixed(1)).join(', ');
 const many = rows.map(r => r.most).sort((a, b) => a - b); console.log(`${where} ${style}${open ? ' no barricades' : ''}, ${base.title}: days ${rows.map(r => r.d).sort((a, b) => a - b).join(' ')} | middle ${med('d')}, first death day ${med('first')}, most people ${many.join(' ')}, choices a day ${med('asked').toFixed(1)}, runs a day ${med('sent').toFixed(1)}, hurt ${med('hits')}, walk ${Math.round(med('walk'))} m, save ${Math.round(med('size') / 1000)} KB, ${Math.round((performance.now() - T0) / rows.length)} ms a game
    ring: closed on day ${rows.map(r => r.closed || '–').join(' ')} | shut ${med('shut')} days, sieges ${med('sieges')}, broken ${med('breaches')}, taken ${med('claimed')}, kept ${med('held')}, barricades at the end ${med('sides')}, leaks ${med('leak')} | rings on offer ${RINGS.map(r => `${r.add.length} for ${r.n}`).join(', ')}
+   morale: ${(t => ['very low', 'low', 'steady', 'high'].map((w, i) => `${w} ${Math.round(100 * rows.reduce((s, r) => s + (r.mood?.[i] || 0), 0) / t)}%`).join(', '))(rows.reduce((s, r) => s + (r.mood || []).reduce((a, b) => a + b, 0), 0) || 1)} | left ${med('left')}
    right outside: ${med('stuck')} times, ${(med('mins') / 60).toFixed(0)} hours of ${med('d') * 24}, longest ${(med('long') / 60).toFixed(1)} | went round without asking ${med('round')}
    raids: ${(raids.length / rows.length).toFixed(0)} a game, turns ${avg(l => l.turns)}, got ${avg(l => l.got)}, hurt ${avg(l => l.hits)}, somebody died in ${raids.filter(l => l.died).length}, street came in ${raids.filter(l => l.street).length}, met ${raids.filter(l => l.met).length} of ${raids.length}
    deaths: ${top(how)}\n   trouble a game: ${top(kinds)}

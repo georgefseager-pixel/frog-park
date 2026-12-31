@@ -168,6 +168,10 @@ You find people out on runs, and where you find them fits who they were: a nurse
 
 **Nothing stops without saying why.** No materials, dark outside, everybody worn out, the dead at the door: every stopped job gives its reason in words, with a button that does something about it. The same reason is on the map beside the barricade, and along the bottom of the screen.
 
+**They don't always wait to be told.** Everybody has a nature, and you find out what it is the first time it matters. One goes back for people whatever anybody says. One runs when it gets bad, and leaves the others there. One walks straight at a horde with a bit of pipe. One can't turn anybody away from the door, and one goes out alone in the morning without saying. You don't get a say in that part. You do get a say in what happens next, and once you know what somebody's like, you can choose who goes with whom.
+
+**Morale is the whole house's.** It has four levels, with the reasons listed: who died, who left, what's running out, what went well. When it's high, people help each other and jobs get done faster. When it's low, they row, fight, steal food, refuse to go out, fall asleep on watch and act on their own more often, and in the end a few of them pack their bags together. You can cook a proper dinner or give everybody the day off, but both cost you something, and neither fixes what's causing it.
+
 ### Expanding and reinforcing
 
 - **Claim** a building next to one you hold: clear every room, then bar the door. Everything still in it is yours, carried or not.

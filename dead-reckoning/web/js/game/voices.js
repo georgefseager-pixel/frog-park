@@ -38,6 +38,8 @@ const LINES = {
   spotted: ['That’s {at}. They’re on {st} now.', 'There they are. {At}. They’ve got as far as {st}.', '{At} has moved. They’re on {st}.'],
   mopped: ['That’s {st} done. It won’t stay like that for ever, but it’s clear for now.', 'We did it one at a time, and we didn’t make much noise.', 'We can use {st} again.', 'I don’t want to do that every day. But it’s done.'],
   mopnone: ['There was nobody there when we got to {st}. They’d moved on.', 'We walked up and down {st}, and there was nothing on it.'],
+  charge: ['I’ve got them. Come on.', 'I’m not tiptoeing round them. Get in there.', 'Now, while they’re facing the wall.'],
+  ranhome: ['I’m sorry. I couldn’t do it. I just ran.', 'I know what I did. You don’t have to say it.', 'I thought I could do it, and then I saw how many there were.'],
   nobody: ['That was loud. I can’t see anybody coming, though.', 'I’ve looked out of the window. The street’s empty.', 'Nothing’s coming. I think we got away with that.'],
   hordein: ['The horde heard that. They’re coming in. We’ve got to go.', 'They’re all turning round. All of them. Get out of here.'],
   round: ['There’s a crowd on {st}. We’re going round.', 'Not that way. {st}’s full of them.', 'I can see {n} of them on {st}. Go round the back.', 'They’re all over {st}. Turn left here instead.'],

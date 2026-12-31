@@ -75,6 +75,8 @@ lost | wide | a fresh grave in a small London back garden, a spade, a coat folde
 wake | wide | a table with candles stuck in bottles, six mismatched mugs and one empty chair, photographs leaning on a jar, dark room
 row | wide | two people in a dark kitchen facing each other across a table seen only as silhouettes against a window, tense, one leaning forward
 party | wide | a single birthday candle burning in an opened tin of peaches on a table, many spoons, paper streamers cut from newspaper, dark room
+dinner | wide | looking straight down from the ceiling at a long wooden table laid for a proper meal, a big steaming pot of stew in the middle, ten mismatched bowls and spoons, candles in jars, only hands and sleeves reaching in from the edges of the picture, no heads, warm
+fight | wide | a kitchen floor after a fight, a chair on its side, smashed plates and a broken mug, spilled water, a few drops of blood on the lino, two people's legs and boots standing apart in the background, faces out of frame, tense
 talk | wide | two people seen from behind sitting on a windowsill at night sharing a blanket, one candle, a dark city beyond
 talkday | wide | two mugs of tea on a wooden step in a small London back garden, two pairs of boots, morning light
 leaving | wide | an open front door at dawn seen from inside, a packed rucksack on the step, an empty misty London street beyond
@@ -96,3 +98,53 @@ boxroom | wide | a plain white bedroom door with a heavy bolt across it at the e
 music | wide | an old acoustic guitar with a snapped string propped on a dusty trunk in a candlelit loft, sheet music on the boards
 bedside | wide | a small bare bedroom at night seen from the doorway, an empty wooden kitchen chair pulled up close to a narrow bed, somebody lying in the bed completely covered by blankets with only their dark hair showing, one candle and a mug on the floor by the chair
 few | wide | six of the shambling dead standing about round a London bus stop, seen from down the road, heads down, most of them with their backs to us, torn coats, grey daylight
+# --- what a building can be, once there are enough of you to want it
+garden | place | a small London back garden dug over into rows of vegetables, bean canes, an old bath full of soil and lettuces, a spade standing in the earth, brick terraces behind, soft morning light
+wash | place | a tiled room in an old London house turned into a wash house, three tin baths, steam rising from a big copper boiler, towels on a line, one bar of soap on a stool, warm lantern light
+homes | place | a narrow London terraced house lived in again, a warm light in the front window with a curtain drawn, boots by the step, a jam jar of flowers on the sill, dusk
+canteen | place | a long room with rows of mismatched tables and chairs, stacked bowls, a serving hatch with two big steaming pots, candles in bottles, nobody in it yet, warm
+remember | place | a quiet bare room with photographs, folded letters and small belongings pinned along one wall, dozens of candles burning on the floor under them, one empty bench
+cells | place | a plain brick storeroom with a heavy bolted door standing open, one camp bed with a folded blanket, a bucket, a high barred window with grey light
+classroom | place | a front room turned into a classroom, a blackboard with a chalk drawing of a knot, a table with a dismantled lock and bandages laid out in a row, a dozen odd chairs, grey daylight
+local | place | the inside of a small makeshift pub in a London terraced house, a bar made of doors and beer crates, jam jar glasses, fairy lights, a dartboard, warm and low
+meeting | place | a big bare room with twenty mismatched chairs set in a circle, a hand-drawn street map pinned on the wall, one candle on the floor in the middle
+market | place | a shopfront turned into a trading post, trestle tables with neat piles of tins, tools, boots and batteries, a set of kitchen scales, a tarpaulin awning, overcast morning
+radioroom | place | an attic room with a radio set, headphones and a big paper street map with coloured pins, notebooks, a wire running out of the skylight, one lamp, night
+# --- the one-offs, set up at home
+arcade | place | a terraced house living room turned into an arcade, four glowing arcade cabinets with blank coloured screens and a pinball machine, neon pink and blue light on the wallpaper, a cable running out of the window, night
+cinema | place | a dark room with rows of odd armchairs and sofas facing a bedsheet screen glowing white, a film projector with its beam cutting through dust
+library | place | a front room lined floor to ceiling with books on shelves made of planks and bricks, an armchair, a paraffin lamp, rain on the window
+brewery | place | a garage turned into a small brewery, four steel tanks, copper pipes, sacks of malt, rows of brown bottles, warm lamp
+growroom | place | a windowless room full of lettuces, tomatoes and beans growing in rows of trays under bright violet-white grow lamps, foil walls, fans
+hens | place | a wooden hen house and a wire run in a small London back garden, brown hens scratching in straw, a basket of eggs on an upturned crate, early morning
+forge | place | a brick garage turned into a forge, a glowing orange furnace, an anvil with a hammer on it, sparks, iron bars and spear heads hanging on the wall
+musicroom | place | a front room with an upright piano, a violin on a chair, candles on the piano lid, a circle of cushions and stools on the floor, warm
+boxinggym | place | a small boxing ring with worn ropes squeezed into a big bare brick room, a heavy bag hanging, gloves on the corner post, one bright bulb overhead
+sewing | place | a workroom with six old sewing machines on tables, thick padded canvas coats hanging on a rail, rolls of leather, scissors, window light
+bikes | place | a workshop with three sturdy cargo bikes with big wooden boxes on the front, wheels hanging from the ceiling, tools on a bench, oily light
+lab | place | a kitchen turned into a laboratory, glass flasks and tubes, a small burner with a blue flame, rows of brown bottles, petri dishes, a notebook, cold light
+railway | place | a room filled wall to wall by a detailed model railway, tiny lit houses, a viaduct, a small steam train going round, one lamp over it, dark
+broadcast | place | a makeshift radio studio on a rooftop, a mixing desk, a microphone, crates of vinyl records, an aerial against a dusk sky over London
+# --- the same things, the way they were found
+f-arcade | place | the dusty back room of an abandoned London pub, three arcade cabinets and a pinball machine with dead screens, a petrol generator on the floor, a torch beam picking them out, broken glass
+f-cinema | place | a cluttered projection room, an old film projector under a dust sheet half pulled off, shelves of film reels in tins, a torch beam
+f-library | place | an abandoned hallway stacked with eleven cardboard boxes full of books, one split open, dust, a torch beam
+f-brewery | place | an abandoned microbrewery under a railway arch, steel tanks, sacks of malt stacked high, a puddle on the floor, dim daylight from the door
+f-growroom | place | a hidden room lined with silver foil, rows of dead brown withered plants in pots under unlit lamps, hanging fans and cables, a torch beam
+f-hens | place | an overgrown back garden with a chicken run, nine hungry brown hens crowding at the wire, an abandoned house behind, grey morning
+f-forge | place | an abandoned blacksmith's workshop under a railway arch, a cold furnace, a big anvil, a rack of hammers and tongs, dust, dim daylight
+f-musicroom | place | an empty hall with an old upright piano in the corner with the lid open, fallen chairs, sheet music across the floor, cold window light
+f-boxinggym | place | an abandoned boxing gym, a sagging boxing ring in the middle, heavy bags hanging still, a box of gloves tipped over, grey light from high windows
+f-sewing | place | an abandoned clothing workshop, six sewing machines on long tables, rolls of canvas and leather on a rack, a dressmaker's dummy, dust, a torch beam
+f-bikes | place | the back of an abandoned bike shop, four cargo bikes with big front boxes, a workbench with tools, smashed front window beyond
+f-lab | place | a school science store cupboard, shelves crowded with glassware, burners and brown bottles, a skeleton model in the corner, a torch beam
+f-railway | place | a loft with sloping beams completely filled by a detailed model railway covered in dust, a viaduct, two tiny stations, a church, a torch beam
+f-broadcast | place | a cramped cupboard room at the top of a tower block hiding a pirate radio station, a transmitter with wires, a mixing desk, crates of vinyl records, egg boxes on the walls
+# --- getting it home
+haul | wide | three people seen from behind pushing a heavy flat trolley loaded with something big under a blue tarpaulin and ropes down the middle of an empty London street between abandoned cars, overcast, tense
+stuck | wide | a flat trolley tipped over on one side against a kerb in the middle of an empty London street, one wheel rolled away, a big load under a blue tarpaulin slipping off, long shadows
+# --- how many of you there are now
+grown1 | wide | the hallway of a London terraced house, a row of eight different coats and bags on hooks, muddy boots of all sizes lined up below, a warm light from the kitchen at the end
+grown2 | wide | a London terraced street seen from an upstairs window, closed off at the end by a barricade of cars and doors, washing lines strung across between the houses, two people far below carrying water, morning
+grown3 | wide | looking down on two London streets lived in again behind barricades, smoke from chimneys, vegetable beds in the road, a handcart, a dozen tiny people going about their work, golden evening
+grown4 | wide | a whole neighbourhood of London terraces at night behind high barricades, warm lights in dozens of windows, strings of bulbs across the streets, small crowd round a fire, the dark empty city all around it
