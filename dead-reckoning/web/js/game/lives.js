@@ -43,7 +43,7 @@ export function feeling(g, p) {
   if (over > 0) add(-Math.min(18, 4 * over), 'No room to think'); if (L.length === 1) add(-16, 'Nobody to talk to'); if (foe) add(-6, `Not speaking to ${foe.name}`); if (f) add(8, `Has ${f.name}`); if (g.zone) add(9, 'Safer behind the barricades'); else if (g.boards >= 10) add(4, 'A door that shuts'); if (d >= 3 && !(p.hungry > .3 || p.dry > .3)) add(6, 'Enough to go round'); if (doing(g, 'kitchen')) add(4, 'Proper meals'); if (doing(g, 'beds')) add(4, 'A proper bed'); if (g.kit.dog) add(4, 'The dog');
   return w.sort((a, b) => Math.abs(b[0]) - Math.abs(a[0]));
 }
-export const spirits = p => p.mood >= 70 ? 'In good spirits' : p.mood >= 45 ? 'All right' : p.mood >= 25 ? 'Low' : 'Very low', low = p => p.mood !== undefined && p.mood < 25;
+export const spirits = p => p.mood >= 70 ? 'In good spirits' : p.mood >= 45 ? 'Bearing up' : p.mood >= 25 ? 'Low' : 'Very low', low = p => p.mood !== undefined && p.mood < 25;
 const cheer = (w, n) => { for (const p of w) p.mood = clamp((p.mood ?? 50) + n); };
 
 /* Losing somebody. Called the moment they die */

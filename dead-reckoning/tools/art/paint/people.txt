@@ -44,7 +44,7 @@ Anil | 65 | a British Indian man, white hair combed back, clean shaven, thick bl
 Leila | 30 | a British Iranian woman, long dark wavy hair, strong brows, dark-red jacket, intense
 Fatima | 60 | a British Moroccan woman, dove-grey headscarf, lined olive face, long dark-blue coat, calm and grave
 Ayesha | 24 | a British Pakistani woman, mustard-yellow headscarf, denim jacket, young and determined
-Zainab | 42 | a British Iraqi woman, dark green headscarf, brown eyes with dark circles, grey padded jacket, clean clear skin, unshakeable
+Zainab | 42 | a British Iraqi woman, dark green headscarf, steady brown eyes, grey padded jacket, unshakeable
 Noor | 35 | a British Lebanese woman, short curly black hair, silver ear cuffs, black roll-neck and olive jacket, sceptical
 Yusuf | 26 | a British Turkish man, short black hair, close beard, red and black checked overshirt, scared but game
 Omar | 45 | a British Egyptian man, short black beard going grey, thick eyebrows, brown canvas coat over a blue hoodie, exhausted, half a smile

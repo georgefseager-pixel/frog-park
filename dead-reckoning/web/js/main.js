@@ -11,6 +11,8 @@ import { makeGame } from './game/ui.js';
 import { warm, search, lucky } from './search.js';
 
 const $ = s => document.querySelector(s);
+// No picture of them hurt? Then the one of them well will do
+document.addEventListener('error', e => { const i = e.target; if (i.tagName === 'IMG' && /people\/.*-[ht]\.webp/.test(i.src)) i.src = i.src.replace(/-[ht]\.webp/, '.webp'); }, true);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const state = load();
