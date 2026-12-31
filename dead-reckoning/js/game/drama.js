@@ -110,21 +110,24 @@ export function commit(g, i) {
 export function rouse(g, m) { for (const p of home(g)) if (!p.shut) p.roused = Math.max(p.roused || 0, g.t + m); }
 
 const cutFor = (g, d, bad) => { const k = where(d), [any, worse] = CUT[k], w = bad && worse && R(g) < .5, two_ = !!P(g, d.b), [t, b] = next(g, 'cut' + k + (w ? 'w' : ''), (w ? worse : any).filter(([t, b]) => two_ || !t.includes('{&}'))), at = x => fill(x.replace('{&}', ''), P(g, d.ask.c.a || d.ask.c.id) || P(g, d.a), P(g, d.ask.c.b) || P(g, d.b) || P(g, d.a)); return [at(t), at(b)]; };
+/* Somebody in trouble half way through (SNAG), and the black screen before you find out (CUT), share one clock. George: "The 'cliffhanger' scenes happen too often." So there's one every couple of days at most, only when it could have gone very badly, and it never goes by how it turned out: then it would give it away */
+export const CLIFF = 40 * H; const calm_ = g => g.t - (g.snagged ?? -1e9) < CLIFF, grave = d => !d.miss && (d.risk >= .3 || d.risk === null && !!d.cut);
 /* It's done. What came of it goes in g.event, unless it isn't over yet, and then it goes in g.ask */
 export function settle(g) {
   const r = g.runs.find(r => r.id === g.deed.run); tell(g); if (r?.behind && !r.home && g.runs.includes(r)) back(g, r);      // nobody goes on to the shops after leaving somebody behind
 }
 const after = g => { if (g.event) { (g.post ||= []).unshift(g.event); g.event = null; } };      // something else was waiting to be told. It still is
 function tell(g) {
-  const d = g.deed; g.deed = null; g.ask = d.ask; const at = options(g).findIndex(o => o.label === d.label);
+  const d = g.deed; g.deed = null; const out_ = () => !d.run || g.runs.some(q => q.id === d.run && q.who.some(id => P(g, id) && !P(g, id).dead)); if (!out_()) { g.ask = null; after(g); return; }      // the only one of them died of something else first, and that's told on its own
+  g.ask = d.ask; const at = options(g).findIndex(o => o.label === d.label);
   if (at < 0) { g.ask = null; after(g); g.event = { kind: 'done', text: 'It was over before they got there.', run: d.run, label: d.label, was: d.ask.kind }; return; }
   const hit = d.risk !== null && R(g) < d.risk, from = d.ask.c.from;
   if (hit && !from && !d.ask.c.home) { const s = snag(g, d); if (s) { g.ask = s; return; } }
   g.hurts = null; let res = choose(g, at, d.risk === null ? undefined : hit, !!from); const sn = res;
-  if (from) { g.fate = res.text; g.ask = from.ask; const i = options(g).findIndex(o => o.label === from.label); if (i >= 0) res = { ...choose(g, i, true, true), hit: true }; else { g.ask = null; res = { ...res, text: '' }; } res.died ||= sn.died; if (!sn.hit && !sn.died) res.hit = !!g.hurts; }
+  if (from) { g.fate = res.text; g.ask = from.ask; const i = out_() ? options(g).findIndex(o => o.label === from.label) : -1; if (i >= 0) res = { ...choose(g, i, true, true), hit: true }; else { g.ask = null; res = { ...res, text: '' }; } res.died ||= sn.died; if (!sn.hit && !sn.died) res.hit = !!g.hurts; }
   if (g.fate) { res.text = `${g.fate} ${res.text || ''}`.trim(); g.fate = null; } if (from && !sn.hit && !sn.died && res.text) res.text = res.text.replace(/, though\.$/, '.'); if (from && res.text) note(g, res.text, sn.hit || sn.died ? 'hurt' : '');
-  if (g.ask?.c.said && (res.hit || res.died || from)) { const c = g.ask.c; res.text = c.said; c.text = c.text.replace(c.said + ' ', ''); c.said = ''; } else if (g.ask && !res.died) return; const bad = res.hit || res.died, cut = !from && (bad || d.risk >= .2 || d.risk === null || R(g) < .3) || from;
-  after(g); g.event = { kind: 'done', was: from?.ask.kind || d.ask.kind, label: from?.label || d.label, run: d.run, hurt: g.hurts || 0, a: d.a, ...(d.shut && !g.zone && { lost: true }), ...res, ...(cut && res.text && { cut: cutFor(g, d, bad) }) }; g.hurts = null;
+  if (g.ask?.c.said && (res.hit || res.died || from)) { const c = g.ask.c; res.text = c.said; c.text = c.text.replace(c.said + ' ', ''); c.said = ''; } else if (g.ask && !res.died) return; const bad = res.hit || res.died, card = bad || from || d.risk >= .2 || d.risk === null || R(g) < .3, cut = res.died || (from ? R(g) < .5 : grave(d) && !calm_(g) && R(g) < .6); if (cut) g.snagged = g.t;
+  after(g); g.event = { kind: 'done', was: from?.ask.kind || d.ask.kind, label: from?.label || d.label, run: d.run, hurt: g.hurts || 0, a: d.a, ...(d.shut && !g.zone && { lost: true }), ...res, ...(card && res.text && { card: true }), ...(cut && res.text && { cut: cutFor(g, d, bad) }) }; g.hurts = null;
 }
 
 /* ---- When it goes wrong: a moment where somebody has to choose. What they choose is who gets hurt */
@@ -140,7 +143,7 @@ const SAY = {
 };
 const TITLE = { grabbed: '{a}’s down', corner: 'Dead end', arm: 'They’ve got {a}', hall: 'It’s in the house', under: '{a}’s trapped' };
 function snag(g, d) {
-  if (g.snagged > g.t - 200 || R(g) > .72) return null; const k = d.ask.kind, r = g.runs.find(r => r.id === d.run), who = d.who.map(id => P(g, id)).filter(p => p && !p.dead), two = who.length > 1;
+  if (calm_(g) || R(g) > .72) return null; const k = d.ask.kind, r = g.runs.find(r => r.id === d.run), who = d.who.map(id => P(g, id)).filter(p => p && !p.dead), two = who.length > 1;
   const kind = k === 'close' || k === 'charge' || k === 'bolted' || k === 'wander' ? '' : r ? k === 'van' || k === 'fall' || k === 'locked' || k === 'inside' ? '' : two ? 'grabbed' : 'corner' : d.at === 'out' ? 'corner' : !two ? '' : k === 'siege' && d.wid && !/^Keep/.test(d.label) ? 'arm' : k === 'siege' || k === 'door' || k === 'outside' && /^Go out/.test(d.label) ? 'hall' : k === 'caught' || k === 'shutin' && /^Hunt/.test(d.label) ? 'under' : ''; if (!kind) return null;
   const odds = who.map(p => p.traits.includes('quick') ? .5 : 1), a = who.length < 2 ? who[0] : (() => { let x = R(g) * odds.reduce((s, n) => s + n), i = 0; while ((x -= odds[i]) > 0 && i < who.length - 1) i++; return who[i]; })(), rest = who.filter(p => p !== a), b = rest.length ? R(g) < .5 ? L.closest(g, a, rest) : pick(g, rest) : null; g.snagged = g.t;
   const s = { kind, run: d.run, c: { from: { ask: d.ask, label: d.label }, a: a.id, b: b?.id, gid: d.gid, wid: d.wid, who: [a.id, ...(b ? [b.id] : [])], title: fill(TITLE[kind], a, b), art: { grabbed: 'chased', corner: 'ajar', arm: 'siege', hall: 'stairs', under: 'caught' }[kind], text: fill(next(g, 'snag' + kind, SAY[kind]), a, b), snag: true } }; return N.snap(g, s, SNAG[kind](g, r, s.c));

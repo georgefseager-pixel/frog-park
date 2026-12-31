@@ -213,7 +213,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   let flown = '';
   function people_(only) {                                          // `only` moves the ones who are out, and leaves the flags for later
     const at = new Map(stage.people.map(f => [f.id, f])), list = [], ins = {}, pin = (p, xy, f, run) => list.push({ id: p.id, at: ll(xy), z: f?.z || 0, out: !!f, run, name: `${p.name}${run ? ', out' : ''}`, cls: `${run ? 'walker' : 'idle'}${p.hp < 35 || p.wound ? ' bad' : ''}`, html: face(p) });
-    for (const r of g.runs) { const w = sim.party(g, r), walks = r.phase === 'walk' && !r.camp, xy = along(r.path, Math.min(r.d + (running() && walks && !r.wait ? acc * sim.pace(g, w, r.mode) : 0), r.path.len)); for (const p of w) { const f = at.get(p.id); pin(p, f ? [f.x, f.y] : xy, f, r.id); } }
+    for (const r of g.runs) { const w = sim.party(g, r), xy = along(r.path, Math.min(r.d + (running() ? Math.min(1, acc) * sim.strides(g, r) : 0), r.path.len)); for (const p of w) { const f = at.get(p.id); pin(p, f ? [f.x, f.y] : xy, f, r.id); } }
     for (const p of sim.home(g)) { const f = at.get(p.id); if (f) pin(p, [f.x, f.y], f, 0); else (ins[p.task === 'fit' && !sim.asleep(g, p) && H.all(g).find(b => b.work)?.id || g.base.id] ||= []).push(p); }
     M.people(rm ? [] : list, q => { if (q.run) return runCard(q.run); tab = from = 'people'; looking = q.id; showHome(); go(); });
     if (party || only) return; const all = owned(), key = all.map(b => [b.id, b.job, b.made, b.name, (ins[b.id] || []).map(p => p.id + how(p))]).join('|'); if (key === flown) return; flown = key;
@@ -297,7 +297,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     if (e.lost) return note('They’re through', text, [['Carry on', go]], '', 'breach');
     if (e.hit || e.hurt) return note(p ? esc(p.name) : '', text, [['Carry on', go]], sim.clock(g.t), p || 'hurt', r ? sim.party(g, r).filter(q => q !== p) : []);
     const l = g.runs.find(q => q.lure && !q.framed); if (l) { l.framed = 1; follow = false; frame([...l.path.pts, ...(g.dead || []).filter(q => l.past[q.id]).map(q => [q.x, q.y])], '#voice'); }
-    if (e.cut && e.text) { const a = sim.member(g, e.a); return note('', text, [['Carry on', go]], sim.clock(g.t), a && !a.dead ? a : 'dusk'); } if (e.text) hint(e.text); go();
+    if (e.card && e.text) { const a = sim.member(g, e.a); return note('', text, [['Carry on', go]], sim.clock(g.t), a && !a.dead ? a : 'dusk'); } if (e.text) hint(e.text); go();
   }
   function morning() {
     M.base(g.base.id); sound.play('dawn', { near: .5 }); const d = sim.day(g.t);

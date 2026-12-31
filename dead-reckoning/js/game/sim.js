@@ -62,6 +62,12 @@ export const rich = g => g.hands ? 2.4 : 1;                          // gone thr
 
 /* Setting off */
 export const pace = (g, who, mode, t = g.t) => ({ quiet: 55, fast: 85 })[mode] * (dark(t) ? .8 : 1) * Math.min(...who.map(p => (p.hp < 40 ? .75 : 1) * (p.wound ? .85 : 1) * (has(p, 'wheezy') ? .88 : 1) * (p.tired > 80 ? .85 : 1)));
+/* How far they'll get in the next minute, so they can be drawn in between. It's nowhere if they've stopped for anything, and only as far as whatever's going to stop them: guessing any further pulled them back and forth */
+const next_ = new WeakMap();
+export function strides(g, r) {
+  if (r.phase !== 'walk' || r.camp || r.sit || r.wait > 0 || g.deed || g.ask) return 0; const o = next_.get(r); if (o && o.t === g.t && o.d === r.d && o.path === r.path) return o.n;
+  let n = Math.min(pace(g, party(g, r), r.mode), Math.max(0, r.path.len - r.d)); if (!r.lure) { const h = S.ahead(g, r, n); n = horde(g, r) ? 0 : h ? Math.min(n, Math.max(0, h.d - 4 - r.d)) : n; } next_.set(r, { t: g.t, d: r.d, path: r.path, n }); return n;
+}
 export function packing(g, who, armed) {
   const n = who.length, used = k => g.runs.reduce((s, r) => s + (r.kit[k] || 0), 0), o = {};
   for (const [k, m] of [['pack', n], ['vest', n], ['crowbar', 1]]) { const v = Math.min(m, (g.kit[k] || 0) - used(k)); if (v > 0) o[k] = v; }
@@ -201,10 +207,10 @@ function meet(g, r) {
 function move(g, r) {
   if (r.phase === 'inside') { if (!g.raid && !g.event) g.event = { kind: 'inside', run: r.id }; return; }
   if (r.wait > 0) { r.wait--; return; }
-  if (r.camp) { if (dark(g.t)) return; r.camp = false; }
+  if (r.camp) { if (!dark(g.t)) r.camp = false; return; }
   if (r.sit) {                                                       // watching from a doorway till the road's clear, or it's been so long you'd want to think again
     const q = g.dead?.find(o => o.id === r.sit.id), on = q && blocks(r.path, q, r.d - 15, r.d + 130); if (on && g.t < r.sit.till) return;
-    delete r.sit; if (q) r.past[q.id] = on ? 0 : g.t + 30; if (!on) g.toast = `They’ve gone. ${sentence(party(g, r).map(p => p.name))} ${r.who.length > 1 ? 'are' : 'is'} on the move again.`;
+    delete r.sit; if (q) r.past[q.id] = on ? 0 : g.t + 30; if (!on) g.toast = `They’ve gone. ${sentence(party(g, r).map(p => p.name))} ${r.who.length > 1 ? 'are' : 'is'} on the move again.`; return;
   }
   if (r.phase === 'search') return search(g, r);
   if (r.phase === 'mop') return mop(g, r);
