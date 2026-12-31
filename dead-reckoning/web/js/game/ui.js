@@ -1,6 +1,7 @@
 // The game on screen: the clock, the dock, planning runs, trouble, and home.
 import { patch, pic } from '../patch.js';
 import * as sim from './sim.js';
+import { pictured } from './trouble.js';
 import { SKILL, TRAIT } from './people.js';
 import { DANGER, GOODS, KIT, LABEL, amount, expect, rate } from './stock.js';
 import * as H from './hold.js';
@@ -219,12 +220,10 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     if (!again) sound.play({ ...NOISE, siege: w ? 'thud' : 'door', door: 'door', fall: 'crash', inside: 'glass', crowd: 'groan', chased: 'groan', caught: 'groan', shutin: 'groan', outside: 'groan', turned: 'groan', turning: 'door', knock: 'thud', birthday: 'good', music: 'good', couple: 'good', leaving: 'door', sick: 'door', thief: 'grab', dose: 'grab', bitten: 'thud' }[a.kind] || 'thud', { near: a.kind === 'siege' || a.kind === 'door' ? .9 : .5 });
     const post = a.kind === 'siege' ? `<div class="chips two posts">${H.able(g).map(p => chip(c.who.includes(p.id), `data-def="${p.id}"`, face(p) + esc(p.name), `${SKILL[p.skill]}. ${condition(p)}`)).join('')}</div>` : '', title = c.title ? esc(c.title) : r ? esc(names(r.who)) : a.kind === 'swap' ? 'At the door' : a.kind === 'siege' ? w ? esc(big(H.street(w))) : 'The door' : a.kind === 'caught' ? 'On the barricade' : a.kind === 'shutin' ? 'Behind the barricades' : a.kind === 'outside' ? c.near ? 'Right outside' : 'Down the road' : 'Something’s outside';
     if (!again && !in_) fly(ll(at), Math.max(map.getZoom(), 16), { top: 60, bottom: Math.min(innerHeight * .55, 380), left: 0, right: 0 }); document.body.classList.add('asking');
-    note(title, `<p>${esc(c.text)}</p>${post}`, o.map((x, i) => [esc(x.label), () => answer(i, x.label), x.cost || '', true, x.risk]), sim.clock(g.t), c.snag ? known_(c.a) : in_ ? shot(c.art) : scene(a, r), c.snag ? faces([c.b]) : in_ ? c.folk || faces(c.who) : r ? sim.party(g, r) : a.kind === 'caught' || a.kind === 'shutin' ? c.who.slice(0, 3).map(id => sim.member(g, id)) : a.kind === 'outside' && c.who ? [sim.member(g, c.who)] : []);
+    note(title, `<p>${esc(c.text)}</p>${post}`, o.map((x, i) => [esc(x.label), () => answer(i, x.label), x.cost || '', true, x.risk]), sim.clock(g.t), c.snag ? known_(c.a) : in_ ? shot(c.art) : pictured(g, a, r), c.snag ? faces([c.b]) : in_ ? c.folk || faces(c.who) : r ? sim.party(g, r) : a.kind === 'caught' || a.kind === 'shutin' ? c.who.slice(0, 3).map(id => sim.member(g, id)) : a.kind === 'outside' && c.who ? [sim.member(g, c.who)] : []);
   }
   // Anybody we've ever had, dead or gone
   const known_ = id => sim.member(g, id) || (g.left || []).find(p => p.id === id) || (g.missing || []).map(m => m.p).find(p => p.id === id), faces = ids => ids.map(known_).filter(Boolean), shot = n => n === 'talk' && !sim.dark(g.t) ? 'talkday' : n;
-  const few = a => { const q = group(g, a.c.gid); return q && q.n < 10; };
-  const scene = (a, r) => a.kind === 'siege' ? !a.c.wid ? 'door' : sim.dark(g.t) ? 'siege' : 'siegeday' : a.kind === 'outside' ? few(a) ? a.c.near ? 'lurk' : 'few' : 'crowd' : a.kind === 'crowd' && few(a) ? 'few' : a.kind !== 'inside' ? a.kind : ['food', 'tools', 'medicine', 'gear', 'tech', 'shop', 'fuel'].includes(r.stops[r.leg].kind) ? 'aisle' : r.stops[r.leg].floors > 2 ? 'stairs' : 'ajar';
   function answer(i, label = '') {
     const o = sim.options(g)[i]; if (o && D.weighs(o)) { const shut = !!g.zone; D.commit(g, i).shut = shut; keep(); return doing(); }
     const who = g.ask.run, shut = !!g.zone, folk = g.ask.c.folk, res = sim.choose(g, i), r = g.runs.find(q => q.id === who); keep(); draw(); dock(); document.body.classList.remove('asking'); told = g.log.length;

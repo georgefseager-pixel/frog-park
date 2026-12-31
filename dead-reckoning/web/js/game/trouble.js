@@ -1,7 +1,7 @@
 // Everything that can go wrong, and what you can do about it. Each returns { title, text, options }.
 // An option is { label, cost, risk, act }: `risk` is the chance of someone getting hurt, shown before you choose.
 import { GOODS, LABEL } from './stock.js';
-import { armed, back, camp, decoy, demand, detour, fight, heat, hold, home, hurt, hush, list, longer, lose, loud, near, pick, place, press, R, round, sneak, stayIn, take, skip, spend, mins, member } from './sim.js';
+import { armed, back, camp, dark, decoy, demand, detour, fight, heat, hold, home, hurt, hush, list, longer, lose, loud, near, pick, place, press, R, round, sneak, stayIn, take, skip, spend, mins, member } from './sim.js';
 import { go, gone, group, leave as away, lure, many, outside, wide } from './dead.js';
 import { TOUGH, able, breach, power, street, wall, clear } from './hold.js';
 import { has } from './people.js';
@@ -31,6 +31,17 @@ export const START = {
   dog: (g, r, c) => ({ text: `There’s a dog in the doorway of ${c.at}. All ribs. It looks at them, then at the bags.` }),
   door: g => ({ text: g.watched ? S(g, [`Whoever’s on watch hears it first. A lot of feet, coming up the street.`, `Movement at the front. The watch counts nine, then stops counting.`]) : S(g, ['Everyone wakes at once. Something’s leaning on the door.', 'Glass goes downstairs. Nobody was watching.', 'A noise at the back. Then the same noise at the front.']) }),
   swap: (g, r, c) => ({ ...c, text: S(g, ['A woman with a handcart has stopped at the end of the street. She holds up a hand, then a tin.', 'A man on a milk float. Electric. Silent. He’s doing very well out of this.', 'A knock. An actual, polite knock.']) })
+};
+// The picture for it. A handful of them isn't a crowd, one in a bedroom isn't a horde, and a shop's got shelves
+const SHELVES = ['food', 'tools', 'medicine', 'gear', 'tech', 'shop', 'fuel'];
+export const pictured = (g, { kind, c }, r) => {
+  const q = group(g, c.gid), few = q && q.n < 10, at = r && r.stops[r.leg];
+  if (kind === 'siege') return !c.wid ? 'door' : dark(g.t) ? 'siege' : 'siegeday';
+  if (kind === 'outside') return !few ? 'crowd' : c.near ? 'lurk' : 'few';
+  if (kind === 'crowd') return few ? 'few' : 'crowd';
+  if (kind === 'found') return c.n > 1 ? 'ajar' : 'turned';
+  if (kind === 'inside') return SHELVES.includes(at.kind) ? 'aisle' : at.floors > 2 ? 'stairs' : 'ajar';
+  return kind;
 };
 export const knows = (g, q) => g.t - (q.knows ?? -1e6) < 300;      // they've been at the door, and it'll be a while before they forget
 const name = (g, id) => g.people.find(p => p.id === id).name, big = n => { const t = many(n); return t[0].toUpperCase() + t.slice(1); };
