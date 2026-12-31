@@ -1,4 +1,7 @@
-# name | shape (wide, place, tall) | what's in it. Nobody's face, because who's really there is shown on top
+# name | shape (wide, place, tall, square) | what's in it. Nobody's face, because who's really there is shown on top
+# --- the front of it
+title | tall | four small figures with rucksacks seen from behind on a rooftop looking out over a dark ruined London skyline at dusk, the Thames and Tower Bridge far off, a few fires, a band of orange sky under heavy cloud
+icon | square | one narrow London terraced house at night seen straight on, black against a deep orange dusk sky, a single upstairs window glowing warm amber, planks nailed across the front door, bold simple silhouette, centred, nothing else in the picture
 # --- buildings
 home | place | a row of Victorian brick terraced houses in London, one with boarded windows and an overturned wheelie bin outside, overcast afternoon
 flats | place | a 1960s London council tower block with walkways and washing still hanging, broken windows on the lower floors, overcast
@@ -80,4 +83,3 @@ photo | wide | a torn family photograph and a wedding ring lying on dusty floorb
 bonfire | wide | a small group of people seen from behind sitting round a fire in an oil drum in the middle of a barricaded London street at night, warm sparks, windows lit
 paper | wide | a crumpled handwritten letter on a wooden table by candlelight, a tin mug, the writing too blurred to read
 end | tall | an empty terraced London house at dawn, front door hanging open, planks torn away, a red scarf caught on the gate, mist, nobody
-title | tall | four small figures with rucksacks seen from behind on a rooftop looking out over a dark ruined London skyline at dusk, the Thames and Tower Bridge far off, a few fires, a band of orange sky under heavy cloud

@@ -43,7 +43,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   const stage = makeStage(M), inside = makeInside({ $, esc, errand, keep: () => keep(), done: res => left(res) });
 
   /* The clock */
-  const running = () => g && speed && !g.ask && !g.event && !busy('#home') && !(looking && tab === 'people' && athome()) && !sim.over(g);          // the clock keeps going while you're looking round the house, but not while you're reading about somebody
+  const running = () => g && speed && !g.ask && !g.event && !busy('#home') && !sim.over(g);          // the clock keeps going on every page. If it stops while Play's lit, it looks frozen
   // If one step goes wrong the clock carries on to the next. Nothing's allowed to leave it stopped with the play button lit
   let lap = 0, turn = 0; const slips = new Set(), slip_ = (e, where) => { const k = where + e.message; if (!slips.has(k)) { slips.add(k); console.error(`Went wrong in ${where}:`, e); } };
   function loop(now, id) { if (id !== turn) return; lap = performance.now(); try { step(now); } catch (e) { slip_(e, 'the clock'); if (g.ask) g.ask = null; g.event = null; looping = false; } if (looping) requestAnimationFrame(t => loop(t, id)); }

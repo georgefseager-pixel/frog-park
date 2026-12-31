@@ -10,7 +10,7 @@ HURT = 'The same person in the same clothes, pose and light, but badly hurt: a g
 TURNED = 'The same person, {who}, in the same clothes and pose, but now one of the walking dead: their own skin colour gone ashen, dull and mottled, sunken dark eye sockets, clouded pale eyes, slack open mouth with dark dried blood round it, dirty tangled hair, torn filthy collar. Cold grey-blue light, muted colours. Same face, same features, same skin tone underneath, same background.'
 SCENE = 'Cinematic wide film still from a gritty, realistic British zombie apocalypse drama set in London. {what}. Natural light, muted colours, deep shadows, atmospheric, 35mm lens, fine film grain. Nobody’s face is visible. No text, no lettering, no logos.'
 THING = 'Studio photograph of {what}, worn and used, seen from slightly above, centred with space all round it, on a plain dark slate-grey background, one warm lantern light from the left and a cool rim light on the right, muted colours, fine film grain. No text, no lettering, no logos.'
-SIZE = dict(wide=(896, 640), place=(832, 512), tall=(640, 1152))
+SIZE = dict(wide=(896, 640), place=(832, 512), tall=(640, 1152), square=(640, 640))
 def rows(f): return [[x.strip() for x in l.split('|')] for l in open(f'{HERE}/{f}.txt', encoding='utf-8') if '|' in l and not l.startswith('#')]
 def jobs():
     if WHAT in ('people', 'hurt', 'turned'):

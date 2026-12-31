@@ -11,7 +11,11 @@ for what, end in (('people', ''), ('hurt', '-h'), ('turned', '-t')):
         im = Image.open(f).convert('RGB').resize((480, 576), Image.LANCZOS); name = os.path.basename(f)[:-4]
         put(im, f'{ART}/people/big/{name}{end}.webp', f, 76); put(im.crop((90, 14, 400, 324)).resize((176, 176), Image.LANCZOS), f'{ART}/people/{name}{end}.webp', f, 80)
 for f in glob.glob(f'{OUT}/scenes/*.png'):
-    im = Image.open(f).convert('RGB'); put(im, f'{ART}/{os.path.basename(f)[:-4]}.webp', f, 74)
+    im = Image.open(f).convert('RGB')
+    if f.endswith('/icon.png'):                                          # the one on the home screen
+        for px in (180, 192, 512): im.resize((px, px), Image.LANCZOS).quantize(256).save(f'{ART}/../icons/icon-{px}.png', optimize=True)
+        continue
+    put(im, f'{ART}/{os.path.basename(f)[:-4]}.webp', f, 74)
 for f in glob.glob(f'{OUT}/things/*.png'):
     im = Image.open(f).convert('RGB').resize((192, 192), Image.LANCZOS); put(im, f'{ART}/things/{os.path.basename(f)[:-4]}.webp', f, 80)
 # What everybody has on, out of the words their picture was made from, so the little figure out in the street is the same person
