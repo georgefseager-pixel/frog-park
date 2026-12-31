@@ -13,6 +13,7 @@ for what, end in (('people', ''), ('hurt', '-h'), ('turned', '-t')):
 for f in glob.glob(f'{OUT}/scenes/*.png'):
     im = Image.open(f).convert('RGB')
     if f.endswith('/icon.png'):                                          # the one on the home screen
+        im = im.crop((144, 36, 504, 396)).point([min(255, round(255 * (v / 255) ** .68)) for v in range(256)] * 3)      # in on the lit window, and bright enough to see at that size
         for px in (180, 192, 512): im.resize((px, px), Image.LANCZOS).quantize(256).save(f'{ART}/../icons/icon-{px}.png', optimize=True)
         continue
     put(im, f'{ART}/{os.path.basename(f)[:-4]}.webp', f, 74)

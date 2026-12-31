@@ -21,3 +21,6 @@ exports.page = async (pg, tab = 'jobs') => { if (await pg.evaluate(t => document
 exports.through = async pg => { let quiet = 0; for (let i = 0; i < 160; i++) {
   const now = await pg.evaluate(() => { const n = document.querySelector('#note:not([hidden]) .cut .go,#note:not([hidden]) .tell .go'), d = document.querySelector('#voice:not([hidden]) .deed'), g = DR.game.g; return { tap: n ? '#note .go' : d ? '#voice .deed' : '', on: !!n || !!g?.deed || g?.event?.kind === 'done' }; });
   if (!now.on) { if (++quiet > 1) return true; } else quiet = 0; if (now.tap) await pg.evaluate(q => document.querySelector(q)?.click(), now.tap); await pg.waitForTimeout(280); } return false; };
+
+// Every picture the page asks for and doesn't get. Call it before anything loads, and check it's empty at the end
+exports.pictures = (pg, lost = new Set()) => { pg.on('response', r => { const u = new URL(r.url()).pathname; if (r.status() >= 400 && /\.(webp|png)$/.test(u)) lost.add(u.split('/').slice(-3).join('/')); }); return lost; };

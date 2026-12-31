@@ -1,12 +1,12 @@
 // Inside a building when it goes wrong, and when it goes right: node tests/raid.js [url|local] [folder for pictures]
-const { chromium } = require('playwright'), { indoors, meet } = require('./steps.js'), serve = require('./serve.js');
+const { chromium } = require('playwright'), { indoors, meet, pictures } = require('./steps.js'), serve = require('./serve.js');
 let bad = 0; const check = (name, ok, more = '') => { console.log((ok ? 'ok    ' : 'FAIL  ') + name + (more ? '  ' + more : '')); if (!ok) bad++; };
 (async () => {
-  const port = +process.env.PORT || 8139, live = /^http/.test(process.argv[2] || ''), url = live ? process.argv[2] : `http://localhost:${port}/`, dir = process.argv[3], s = live ? null : await serve(port), errs = [];
+  const port = +process.env.PORT || 8139, live = /^http/.test(process.argv[2] || ''), url = live ? process.argv[2] : `http://localhost:${port}/`, dir = process.argv[3], s = live ? null : await serve(port), errs = [], lost = new Set();
   const b = await chromium.launch({ ...(live && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {}), args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
   const visit = async (name, set, then) => {
     if (process.env.ONLY && !name.includes(process.env.ONLY)) return;
-    const cx = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }), pg = await cx.newPage(); pg.setDefaultTimeout(12000); pg.on('pageerror', e => errs.push(e.message + (e.stack || '').split('\n').slice(1, 5).join(' ')));
+    const cx = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }), pg = await cx.newPage(); pg.setDefaultTimeout(12000); pictures(pg, lost); pg.on('pageerror', e => errs.push(e.message + (e.stack || '').split('\n').slice(1, 5).join(' ')));
     await cx.addInitScript(() => { if (!localStorage.getItem('dead-reckoning')) localStorage.setItem('dead-reckoning', JSON.stringify({ v: 1, base: null, view: { at: [-0.1137, 51.4617], zoom: 16.5 }, met: true })); });
     await pg.goto(url); await pg.waitForFunction('window.DR&&DR.M.map.loaded()', null, { timeout: 30000 }); await pg.waitForTimeout(300); const id = await pg.evaluate(() => DR.M.map.queryRenderedFeatures({ layers: ['buildings'] }).find(f => f.properties.t === 'Pub').id);
     await pg.evaluate(i => DR.go(i), id); await pg.click('[data-do=claim]'); await meet(pg); await pg.waitForFunction('DR.game.ground'); await pg.click('#voice [data-v=yes]'); await pg.waitForSelector('[data-do=send]:not([disabled])'); await pg.click('[data-do=send]');
@@ -43,5 +43,5 @@ let bad = 0; const check = (name, ok, more = '') => { console.log((ok ? 'ok    '
     const seen = await pg.evaluate(() => { const on = q => { const n = document.querySelector(q), r = n.getBoundingClientRect(), at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!at && (n === at || n.contains(at)); }; return { crammed: !!document.querySelector('#bag.crammed'), room: !!document.elementFromPoint(195, 300)?.closest('#floor'), button: on('#do button'), tall: document.querySelector('#bag').offsetHeight }; }); await shot('full');
     check('with full bags you can still see and touch everything', seen.crammed && seen.room && seen.button && seen.tall < 120, JSON.stringify(seen));
   });
-  check('no errors along the way', !errs.length, [...new Set(errs)].slice(0, 4).join(' / ').slice(0, 600)); await b.close(); s?.close(); console.log(bad ? `${bad} failed` : 'all good'); process.exit(bad ? 1 : 0);
+  check('every picture’s there', !lost.size, [...lost].slice(0, 8).join(' ')); check('no errors along the way', !errs.length, [...new Set(errs)].slice(0, 4).join(' / ').slice(0, 600)); await b.close(); s?.close(); console.log(bad ? `${bad} failed` : 'all good'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(String(e.message).slice(0, 700)); process.exit(1); });

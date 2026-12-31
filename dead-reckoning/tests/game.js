@@ -1,11 +1,11 @@
 // A game from first day to last, on a phone-sized screen: node tests/game.js [url] [folder for pictures]
-const { chromium } = require('playwright'), { indoors, meet, through } = require('./steps.js'), serve = require('./serve.js'), fs = require('fs');
+const { chromium } = require('playwright'), { indoors, meet, through, pictures } = require('./steps.js'), serve = require('./serve.js'), fs = require('fs');
 let bad = 0; const check = (name, ok, more = '') => { console.log((ok ? 'ok    ' : 'FAIL  ') + name + (more ? '  ' + more : '')); if (!ok) bad++; };
 (async () => {
   const port = +process.env.PORT || 8135, live = /^http/.test(process.argv[2] || ''), url = live ? process.argv[2] : `http://localhost:${port}/`, dir = process.argv[3], s = live ? null : await serve(port), errs = [];
   const b = await chromium.launch({ ...(live && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {}), args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
   const cx = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true, acceptDownloads: true }), pg = await cx.newPage(); pg.setDefaultTimeout(15000);
-  pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GL Driver|status of 404/.test(m.text())) errs.push(m.text()); });
+  const lost = pictures(pg); pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GL Driver|status of 404/.test(m.text())) errs.push(m.text()); });
   const up = () => pg.waitForFunction("window.DR&&DR.M.map.loaded()||document.querySelector('#fail')?.hidden===false", null, { timeout: 30000 }).then(async () => { if (!(await pg.evaluate('!!window.DR'))) throw new Error('The page didn’t start: ' + errs.join(' / ')); }), shot = async n => { if (dir) { await pg.waitForTimeout(450); await pg.screenshot({ path: `${dir}/g-${n}.png` }); } }, G = e => pg.evaluate(`(g=>(${e}))(DR.game.g)`);
   // Answer whatever comes up, carefully, until `until` is true. `quick` moves the clock on without waiting for it.
   const play = async (until, quick = 1) => { for (let i = 0; i < 400; i++) {
@@ -47,5 +47,5 @@ let bad = 0; const check = (name, ok, more = '') => { console.log((ok ? 'ok    '
   // The end
   await pg.evaluate(() => { const g = DR.game.g; g.stock.food = g.stock.water = 0; g.people.forEach(p => { p.hp = 3; p.wound = false; }); g.kit = {}; }); await play("document.querySelector('#note h1')?.textContent==='Nobody left'", 60); check('you can lose', /Nobody left/.test(await pg.innerText('#note')), (await pg.innerText('#note .note')).replace(/\s+/g, ' ').slice(0, 140)); await shot('end');
   await pg.click('#note [data-i]'); check('and start again', !(await pg.isVisible('#dock')) && !(await pg.$('.flag'))); await pg.reload(); await up(); check('with a clean map', !(await pg.isVisible('#dock')));
-  check('no errors along the way', !errs.length, [...new Set(errs)].slice(0, 4).join(' / ').slice(0, 500)); await b.close(); s?.close(); console.log(bad ? `${bad} failed` : 'all good'); process.exit(bad ? 1 : 0);
+  check('every picture’s there', !lost.size, [...lost].slice(0, 8).join(' ')); check('no errors along the way', !errs.length, [...new Set(errs)].slice(0, 4).join(' / ').slice(0, 500)); await b.close(); s?.close(); console.log(bad ? `${bad} failed` : 'all good'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(String(e.message).slice(0, 700)); process.exit(1); });
