@@ -147,7 +147,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   $('#dock').addEventListener('click', e => { const b = e.target.closest('[data-speed]'), t = e.target.closest('[data-tab]')?.dataset.tab; if (b) { speed = +b.dataset.speed; if (speed && !athome()) close(); go(); dock(); if (athome()) drawHome(); } else if (t) page(t); });
   const stuck = () => J.jobs(g).filter(j => { const s = J.stopped(g, j); return s && !s.calm && s.why !== 'hold'; }).length;
   function dock() {
-    const on = !!g && !sim.over(g), away = !$('#picking').hidden; $('#dock').hidden = !g; $('#bar').hidden = !on || away || !!rm; document.body.classList.toggle('playing', !!g); if (!g) return;
+    const on = !!g && !sim.over(g), away = !!plan && !busy('#picking'); $('#picking').hidden = !away; $('#dock').hidden = !g || away; $('#dock').classList.toggle('planning', !!plan); $('#bar').hidden = !on || away || !!rm; document.body.classList.toggle('playing', !!g); if (!g) return;
     const t = sim.clock(g.t), low = short(g)[0], halted = stuck(), key = [t, speed, sim.day(g.t), g.rain, low?.[0], low && span(low[2]), halted, athome() ? tab : '', on, away].join(); if (key === shown) return; shown = key; cast(g);
     patch($('#when'), `<b>${t}</b><small>Day ${sim.day(g.t)}${g.rain ? ', rain' : ''}</small>`); $('#dock').classList.toggle('stopped', !speed); for (const b of $('#dock').querySelectorAll('[data-speed]')) b.setAttribute('aria-pressed', +b.dataset.speed === speed);
     $('#low').hidden = !low || athome(); if (low) $('#low').textContent = low[2] < .02 ? `No ${low[1].toLowerCase()}` : `${low[1]}: ${span(low[2])}`;
@@ -432,7 +432,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   }
   async function addStop(b, claim, look) {
     if (!plan) { const w = sim.home(g).filter(p => sim.fit(p) && !p.wound && p.hp >= 45).sort((a, c) => a.tired - c.tired); plan = { stops: [], who: w.slice(0, Math.min(2, Math.max(1, w.length - 1))).map(p => p.id), mode: 'quiet', want: 'need', armed: g.stock.ammo >= 2, claim: !!claim }; }
-    if (plan.stops.length < 4) plan.stops.push(look ? { ...site(b), look: true } : site(b)); $('#picking').hidden = true; await replan();
+    if (plan.stops.length < 4) plan.stops.push(look ? { ...site(b), look: true } : site(b)); await replan();
   }
   async function replan() {
     const p = plan; p.legs = null; showPlan(); try {
@@ -475,11 +475,11 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     if (d.who) { const id = +d.who; if (!plan.who.includes(id) && plan.who.length >= 5) return hint('Five’s plenty. Any more and it’s a parade.'); plan.who = plan.who.includes(id) ? plan.who.filter(x => x !== id) : [...plan.who, id]; showPlan(); }
     else if (d.mode) { if (plan.mode !== d.mode) { plan.mode = d.mode; replan(); } } else if (d.want) { plan.want = d.want; showPlan(); } else if (d.armed !== undefined) { plan.armed = !!d.armed; showPlan(); }
     else if (d.drop) { plan.stops.splice(+d.drop, 1); replan(); } else if (d.do === 'cancel') cancel();
-    else if (d.do === 'more') { open(null); $('#picking').hidden = false; }
+    else if (d.do === 'more') { open(null); const s = plan.stops.at(-1); if (s) fly(ll([s.x, s.y]), Math.max(16.6, Math.min(17.4, map.getZoom())), { top: 70, bottom: 150, left: 0, right: 0 }); }
     else if (d.do === 'send') { const p = plan; plan = null; follow = true; chat = null; { const f = sim.forecast(g, { ...p, legs: [...p.legs, p.homes.at(-1)] }); sim.send(g, { ...p, due: f.back }); } told = g.log.length; keep(); close(); draw(true); fly(ll([g.base.x, g.base.y]), Math.max(15.2, Math.min(map.getZoom(), 16.5))); if (!speed) speed = 1; go(); }
   });
-  function cancel() { plan = null; $('#picking').hidden = true; close(); draw(true); go(); }
-  $('#picking').addEventListener('click', e => { const d = e.target.dataset.do; if (d === 'cancel') cancel(); if (d === 'plan') { $('#picking').hidden = true; showPlan(true); } });
+  function cancel() { plan = null; close(); draw(true); go(); }
+  $('#picking').addEventListener('click', e => { const d = e.target.dataset.do; if (d === 'cancel') cancel(); if (d === 'plan') showPlan(true); });
 
   /* People out */
   const kitList = k => Object.entries(k).filter(([, n]) => n > 0).map(([i, n]) => n > 1 ? `${n} ${KIT[i].toLowerCase()}s` : KIT[i].toLowerCase()).join(', ');
@@ -554,5 +554,5 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   document.addEventListener('visibilitychange', () => { if (document.hidden && g) { speed = 0; looping = false; turn++; keep(); dock(); } });
   addEventListener('pagehide', () => g && keep());
   if (g) { g.hands = true; told = g.log.length; dock(); map.once('load', () => { M.base(g.base.id); draw(true); if (sim.over(g)) ended(); else if (g.event?.kind === 'done') happened(); else if (g.ask) trouble(); else if (g.deed) doing(); else if (g.raid) { const r = g.runs.find(q => q.id === g.raid.run); r ? inside.open(g, r) : g.raid = null; } else if (g.event) happened(); }); land(); }
-  return { inside, stage, dark: dark_, get on() { return !!g; }, get g() { return g; }, isBase: id => g?.base.id === id, begin, card, distance, addStop, take: b => { plan = null; addStop(b, true); }, tap, bar: id => !!g && bar(id), openRing, get ring() { return rm; }, get ground() { return ground; }, H, goHome, wash, load, resume: go, draw, get plan() { return plan; }, dock, showPlan: () => { $('#picking').hidden = true; showPlan(true); }, setSpeed: s => { speed = s; go(); } };
+  return { inside, stage, dark: dark_, get on() { return !!g; }, get g() { return g; }, isBase: id => g?.base.id === id, begin, card, distance, addStop, take: b => { plan = null; addStop(b, true); }, tap, bar: id => !!g && bar(id), openRing, get ring() { return rm; }, get ground() { return ground; }, H, goHome, wash, load, resume: go, draw, get plan() { return plan; }, dock, showPlan: () => showPlan(true), setSpeed: s => { speed = s; go(); } };
 }

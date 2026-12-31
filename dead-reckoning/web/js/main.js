@@ -52,7 +52,7 @@ let game = null;
 /* The building card */
 function showBuilding(id, p) {
   turn++; if (game.isBase(id)) return game.goHome();
-  const b = picked = read(id, p); M.pick(id); M.pin(null); $('#picking').hidden = true;
+  const b = picked = read(id, p); M.pick(id); M.pin(null);
   if (game.on) { patch($('#card'), game.card(b)); game.distance(b); return shown(id); }
   const sub = [b.name ? b.what : '', b.name ? b.street : ''].filter(Boolean).join(', ');
   patch($('#card'), `

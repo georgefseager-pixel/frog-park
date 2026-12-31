@@ -6,7 +6,7 @@ materials | a short stack of rough timber planks with a coil of rope and a handf
 fuel | a red plastic petrol can with a black screw cap, a moulded handle and a pouring spout, scuffed
 ammo | a small open cardboard box of brass shotgun shells and bullets
 pack | a large worn green canvas hiking rucksack
-crowbar | an old black iron wrecking bar shaped like a walking stick, the top bent right round into a hook that ends in a split claw like a hammer
+crowbar | a burglar's pry bar, one long straight bar of black iron with no handle, the far end bent over into a short hook with a forked tip, the near end flattened like a chisel, lying diagonally
 vest | a black stab-proof vest with worn straps
 radio | an old wind-up emergency radio with a metal aerial
 box | a locked grey steel cash box with a padlock
