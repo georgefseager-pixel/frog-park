@@ -22,7 +22,7 @@ const START = { at: [-0.0885, 51.5045], zoom: 14.6 };
 const M = makeMap($('#map'), state.view || START, {
   tap: at => game.tap(toM(at.lng, at.lat)), bar: id => game.bar(id),
   building: (id, p) => showBuilding(id, p),
-  ground: () => close(), dark: at => game.dark(toM(at.lng, at.lat)),
+  ground: at => game.road(toM(at.lng, at.lat)) || close(), dark: at => game.dark(toM(at.lng, at.lat)),
   far: at => fly([at.lng, at.lat], 15.6),
   flag: () => game.on ? game.goHome() : state.base && visit(state.base.id),
   error: e => console.warn(e)

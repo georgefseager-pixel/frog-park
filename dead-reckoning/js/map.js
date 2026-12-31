@@ -58,7 +58,7 @@ function style() {
     sources: {
       low: { type: 'vector', tiles: ['dr://t/{z}/{x}/{y}.pbf.gz'], minzoom: 10, maxzoom: 13, bounds: [-.515, 51.28, .338, 51.695] },
       detail: { type: 'vector', tiles: ['dr://t/{z}/{x}/{y}.pbf.gz'], minzoom: 14, maxzoom: 14, bounds: [-.515, 51.28, .338, 51.695] },
-      words: { type: 'geojson', data: empty() }, edges: { type: 'geojson', data: empty() }, pin: { type: 'geojson', data: empty() }, runs: { type: 'geojson', data: empty() }, nests: { type: 'geojson', data: empty() }, bars: { type: 'geojson', data: empty() }, zone: { type: 'geojson', data: empty() }, jobs: { type: 'geojson', data: empty() },
+      words: { type: 'geojson', data: empty() }, edges: { type: 'geojson', data: empty() }, pin: { type: 'geojson', data: empty() }, runs: { type: 'geojson', data: empty() }, dots: { type: 'geojson', data: empty() }, nests: { type: 'geojson', data: empty() }, bars: { type: 'geojson', data: empty() }, zone: { type: 'geojson', data: empty() }, jobs: { type: 'geojson', data: empty() },
       scrawl: { type: 'geojson', data: { type: 'FeatureCollection', features: SCRAWL.map(([x, y, n]) => feat('Point', [x, y], { n })) } }
     },
     layers: [
@@ -71,7 +71,7 @@ function style() {
       { id: 'mine', type: 'fill', source: 'detail', 'source-layer': 'bld', ...high, filter: none, paint: { 'fill-color': AMBER } },
       { id: 'zone', type: 'line', source: 'zone', minzoom: 12, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#94784a', 'line-width': metres(5, 1.6) } },
       { id: 'runs-under', type: 'line', source: 'runs', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': INK, 'line-width': 6, 'line-opacity': .45 } },
-      { id: 'runs', type: 'line', source: 'runs', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff3d6', 'line-width': 2.6, 'line-dasharray': [.1, 2.1] } },
+      { id: 'runs', type: 'line', source: 'runs', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['case', ['==', ['get', 'alt'], 1], '#9fd6a4', '#fff3d6'], 'line-width': 2.6, 'line-dasharray': [.1, 2.1] } },
       { id: 'bars-plan-under', type: 'line', source: 'bars', filter: ['!=', ['get', 'up'], 1], minzoom: 13, layout: { 'line-cap': 'round' }, paint: { 'line-color': INK, 'line-opacity': .4, 'line-width': zoomed(13, 3.6, 15, 6, 17, 9, 19, 14) } },
       { id: 'bars-plan', type: 'line', source: 'bars', filter: ['!=', ['get', 'up'], 1], minzoom: 13, paint: { 'line-color': AMBER, 'line-width': zoomed(13, 1.6, 15, 3, 17, 5, 19, 8), 'line-dasharray': [1.4, 1] } },
       { id: 'bars-under', type: 'line', source: 'bars', filter: ['==', ['get', 'up'], 1], minzoom: 13, maxzoom: SOLID, paint: { 'line-color': INK, 'line-width': zoomed(13, 5, 15, 9) } },
@@ -90,6 +90,8 @@ function style() {
       { id: 'areas-2', type: 'symbol', source: 'words', filter: ['==', ['get', 't'], 'area2'], minzoom: 12, maxzoom: 15.4, layout: { ...text(['upcase', ['get', 'n']], 11.5, '700'), 'text-letter-spacing': .1 }, paint: halo('#e8e3d6') },
       { id: 'areas-1', type: 'symbol', source: 'words', filter: ['==', ['get', 't'], 'area1'], minzoom: 9, maxzoom: 15.4, layout: { ...text(['upcase', ['get', 'n']], ['interpolate', ['linear'], ['zoom'], 10, 10.5, 14, 15], '700'), 'text-letter-spacing': .1 }, paint: halo() },
       { id: 'scrawl', type: 'symbol', source: 'scrawl', minzoom: 12.2, maxzoom: 15.4, layout: { 'text-field': ['get', 'n'], 'text-font': ['Story 500'], 'text-size': ['interpolate', ['linear'], ['zoom'], 12, 12, 15, 15], 'text-line-height': 1.1, 'text-max-width': 9 }, paint: halo('#f3cf9a') },
+      // Every one of the dead you know about. Close to, the ones in sight are standing there to be seen
+      { id: 'dots', type: 'circle', source: 'dots', minzoom: 13, paint: { 'circle-color': RED, 'circle-radius': zoomed(13, 2.2, 15, 4.2, 17, 6.5, 19, 10), 'circle-stroke-color': INK, 'circle-stroke-width': 1, 'circle-pitch-alignment': 'map', 'circle-stroke-opacity': ['interpolate', ['linear'], ['zoom'], 16.6, ['*', .6, ['get', 'o']], 17.6, ['case', ['==', ['get', 's'], 1], 0, ['*', .6, ['get', 'o']]]], 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 16.6, ['get', 'o'], 17.6, ['case', ['==', ['get', 's'], 1], 0, ['get', 'o']]] } },
       { id: 'nests', type: 'symbol', source: 'nests', minzoom: 14.5, layout: { 'icon-image': 'skull', 'icon-size': ['interpolate', ['linear'], ['zoom'], 14.5, .5, 18, .9], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-anchor': 'bottom' } },
       { id: 'jobs', type: 'symbol', source: 'jobs', minzoom: 14.6, layout: { 'icon-image': 'room', 'icon-allow-overlap': true, 'icon-anchor': 'bottom', 'icon-offset': [0, 6], ...text(['step', ['zoom'], '', 16.4, ['get', 'n']], 13, '700'), 'text-anchor': 'top', 'text-offset': [0, -.35], 'text-max-width': 9, 'text-allow-overlap': true }, paint: halo('#ffd896', 1.5) },
       { id: 'pin', type: 'symbol', source: 'pin', layout: { 'icon-image': 'ring', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'map' } }
@@ -153,8 +155,8 @@ export function makeMap(el, view, on) {
     if (map.getZoom() >= DETAIL) { let bar = null, least = 15; for (const b of bars) { const d = away(e.point, map.project(b.a), map.project(b.b)); if (d < least) { least = d; bar = b; } } if (bar && on.bar?.(bar.p.id)) return; }
     if (map.getZoom() < DETAIL) return on.far?.(e.lngLat);
     const r = 9, p = e.point, flat = q => map.queryRenderedFeatures(q, { layers: ['buildings'] })[0]; let id = null;      // a fingertip's leeway
-    if (city.on && map.getZoom() >= SOLID) { for (const [x, y] of [[0, 0], [0, -r], [0, r], [-r, 0], [r, 0]]) if ((id = city.pick(p.x + x, p.y + y))) break; const [x, y] = id ? idToM(id) : toM(e.lngLat.lng, e.lngLat.lat); if (!city.clear(x, y)) return on.dark?.(e.lngLat); if (id) return it.find(id).then(f => f && on.building(id, f)); return on.ground?.(); }
-    const f = flat(p) || flat([[p.x - r, p.y - r], [p.x + r, p.y + r]]); f ? on.building(f.id, f.properties) : on.ground?.();
+    if (city.on && map.getZoom() >= SOLID) { for (const [x, y] of [[0, 0], [0, -r], [0, r], [-r, 0], [r, 0]]) if ((id = city.pick(p.x + x, p.y + y))) break; const [x, y] = id ? idToM(id) : toM(e.lngLat.lng, e.lngLat.lat); if (!city.clear(x, y)) return on.dark?.(e.lngLat); if (id) return it.find(id).then(f => f && on.building(id, f)); return on.ground?.(e.lngLat); }
+    const f = flat(p) || flat([[p.x - r, p.y - r], [p.x + r, p.y + r]]); f ? on.building(f.id, f.properties) : on.ground?.(e.lngLat);
   });
 
   const far = () => el.classList.toggle('far', map.getZoom() < 14.6); map.on('zoom', far); far();
@@ -178,6 +180,7 @@ export function makeMap(el, view, on) {
     },
     pin(at) { data('pin', at ? [feat('Point', at, {})] : []); },
     runs(lines) { data('runs', lines); },
+    dots(list) { data('dots', list.map(([at, s, o]) => feat('Point', at, { s, o }))); },
     marks(done, nest) { own.done = done; own.nest = nest; mark(); data('nests', nest.map(id => feat('Point', idToLL(id), {}))); },
     zone(ways) { data('zone', ways.map(p => feat('LineString', p, {}))); },      // the ground inside
     bars(list) { bars.splice(0, bars.length, ...list); data('bars', list.map(b => feat('LineString', [b.a, b.b], b.p))); },

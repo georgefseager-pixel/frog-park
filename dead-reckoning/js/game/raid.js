@@ -5,10 +5,16 @@ import { has, stranger } from './people.js';
 import { GOODS, KIT } from './stock.js';
 import { box, layout } from '../plan.js';
 import { canClaim, clear, enclosed } from './hold.js';
+import * as S from './strays.js';
+import { gone } from './dead.js';
 import { beds, bond, freshId, ready, together } from './lives.js';
 
 export const LOUD = 6, TURN = 3;                                     // how much noise brings the street in, and minutes a turn
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sum = b => GOODS.reduce((s, k) => s + (b[k] || 0), 0);
+
+// Who's out in the street, near enough to hear. They're the real ones, off the map: bring them in, and they aren't out there any more
+const NEARBY = 75, EARSHOT = 120;
+export function outside(g) { const z = g.raid, s = run(g)?.stops[run(g).leg]; if (!s || z.within || !g.loose || Math.hypot(s.x - g.base.x, s.y - g.base.y) > 900) return null; const lot = S.around(g, s.x, s.y, NEARBY), q = S.horde(g, s.x, s.y, EARSHOT); return { lot, horde: q, n: lot.length + (q ? q.n : 0) }; }
 
 /* What the rooms are. The first is always the one behind the front door */
 const ROOMS = {
@@ -102,7 +108,11 @@ function pass(g, ev, noise, { calm = false } = {}) {                 // the turn
   }
   for (const c of [...z.coming]) if (--c.eta <= 0) { z.coming = z.coming.filter(o => o !== c); const q = wake_(z, z.exits[0].room, c.n, true, true); ev.push({ e: 'in', id: q.id, n: c.n, room: q.room }); }
   if (z.noise >= LOUD && z.within) { z.noise = 1.5; const q = z.dead.find(q => !q.up && !q.kin); if (q) { q.up = q.new = true; ev.push({ e: 'wake', id: q.id, room: q.room }); } }      // behind the barricades there's nobody out in the street to hear
-  else if (z.noise >= LOUD) { z.noise = 1.5; const s = run(g).stops[run(g).leg], n = 2 + Math.floor(siteDanger(g, s) * 5 * R(g) + day(g.t) * .06 + z.turn * .05); z.coming.push({ n, eta: 2 }); heat(g, s.x, s.y, .1); ev.push({ e: 'street', n }); }
+  else if (z.noise >= LOUD && outside(g)) {                           // only as many as are really there. A quiet street's worth knowing about, and so is a busy one
+    z.noise = 1.5; const s = run(g).stops[run(g).leg], { lot, horde: q } = outside(g), far = o => Math.hypot(o.x - s.x, o.y - s.y), some = lot.sort((a, b) => far(a) - far(b)).slice(0, z.first ? 2 : 3 + Math.floor(R(g) * 4)); heat(g, s.x, s.y, .1);
+    if (some.length) { g.loose = g.loose.filter(o => !some.includes(o)); z.coming.push({ n: some.length, eta: 2 }); } if (q) { const n = Math.min(q.n, 6 + Math.floor(R(g) * 7)); q.n -= n; if (q.n < 2) gone(g, q); else { q.rest = 0; } z.coming.push({ n, eta: 3, horde: true }); }
+    ev.push(some.length || q ? { e: 'street', n: z.coming.reduce((t, c) => t + c.n, 0), ...(q && { horde: true }) } : { e: 'nobody' });
+  } else if (z.noise >= LOUD) { z.noise = 1.5; const s = run(g).stops[run(g).leg], n = 2 + Math.floor(siteDanger(g, s) * 5 * R(g) + day(g.t) * .06 + z.turn * .05); z.coming.push({ n, eta: 2 }); heat(g, s.x, s.y, .1); ev.push({ e: 'street', n }); }
   return ev;
 }
 function dist(z, from) { const d = { [from]: 0 }, todo = [from]; while (todo.length) { const i = todo.shift(); for (const { to } of beside(z, i)) if (d[to] === undefined) { d[to] = d[i] + 1; todo.push(to); } } return d; }

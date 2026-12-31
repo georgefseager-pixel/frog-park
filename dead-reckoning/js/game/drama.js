@@ -18,6 +18,7 @@ const SHOTS = [['{a} loads, and checks the safety’s off.', '“Wait till they�
 const DO = {
   crowd: {
     'Go round': [['They back away to the corner without taking their eyes off the crowd.', 'There’s an alley behind the shops. It’s full of bins, but it’s clear.', '{a} checks the far end before going any further.']],
+    'Push through': [['“Don’t stop,” says {a}. “Whatever happens, don’t stop.”{&}', 'They run at the thinnest part. There are hands on every side.', '{b} goes over, and gets up again.'], ['{a} picks a gap between two cars and goes for it.', 'It’s closing.', 'Something gets hold of the bag.']],
     'Slip past|back door': [['They take their shoes off so they won’t be heard.', 'They go along the wall one at a time, keeping close to it.{&}', 'The nearest one is about six feet away, with its back to them.'], ['{a} goes first, keeping low.{&}', '{b}’s sleeve brushes against one of them.', 'It starts to turn round.']],
     'Throw': [['{a} picks up an empty milk bottle.', '{a} throws it as far down the road as it’ll go.', 'It takes a second or two to land.']],
     'Wait': [['They get down behind a skip and wait.', 'Their legs go numb. They don’t dare move.', 'Something’s dragging itself along the other side of the skip.']],
@@ -79,6 +80,7 @@ const CUT = {
   grabbed: [[['There’s somebody running. It sounds like one person.', 'Listen'], ['Something comes round the corner, fast.', 'Look']]], left: [[['{b} gets as far as the traffic lights, stops, and turns round.', 'Look back']]],
   corner: [[['It’s been ten minutes, and nobody’s come out of that yard.', 'Wait a bit longer'], ['It’s gone quiet in there.', 'Look']]],
   arm: [[['They pull as hard as they can, and something gives.', 'Look'], ['There’s a tearing noise.', 'Look']]], hall: [[['It’s gone quiet upstairs.', 'Go up'], ['Something falls over upstairs.', 'Go up']]], under: [[['There’s dust everywhere. You can’t see who’s still standing.', 'Wait for it to clear'], ['The front door opens, and somebody gets pulled in.', 'See who it is']]],
+  close: [[['They’ve both gone down behind the car.', 'Go round and look'], ['It’s stopped moving.', 'Look'], ['{a} is on the ground.', 'Go to {a}']], [['There’s blood all over {a}’s sleeve.', 'Look at the arm']]],
   clearout: [[['They stop banging, and wait.', 'Listen'], ['It’s gone quiet in the road.', 'Look out']], [['Front doors are opening on both sides of the road.', 'See what comes out'], ['Somebody shouts, and the banging stops.', 'Look out']]],
   found: [[['It’s gone quiet in there.', 'Go in'], ['Somebody’s come to the door. There’s blood all down their front.', 'See whose it is']]],
   return: [[['The letterbox shuts.', 'Look'], ['You can hear somebody breathing on the other side of the door.', 'Look']]], cry: [[['That was the back gate.', 'See who it is'], ['Somebody’s come into the yard.', 'Look out']]], toll: [[['He looks up at each of the windows.', 'Wait'], ['He hasn’t said anything for a while.', 'Wait']]],
@@ -132,7 +134,7 @@ const SAY = {
 const TITLE = { grabbed: '{a}’s down', corner: 'Dead end', arm: 'They’ve got {a}', hall: 'It’s in the house', under: '{a}’s trapped' };
 function snag(g, d) {
   if (g.snagged > g.t - 200 || R(g) > .72) return null; const k = d.ask.kind, r = g.runs.find(r => r.id === d.run), who = d.who.map(id => P(g, id)).filter(p => p && !p.dead), two = who.length > 1;
-  const kind = r ? k === 'van' || k === 'fall' || k === 'locked' || k === 'inside' ? '' : two ? 'grabbed' : 'corner' : d.at === 'out' ? 'corner' : !two ? '' : k === 'siege' && d.wid && !/^Keep/.test(d.label) ? 'arm' : k === 'siege' || k === 'door' || k === 'outside' && /^Go out/.test(d.label) ? 'hall' : k === 'caught' || k === 'shutin' && /^Hunt/.test(d.label) ? 'under' : ''; if (!kind) return null;
+  const kind = k === 'close' ? '' : r ? k === 'van' || k === 'fall' || k === 'locked' || k === 'inside' ? '' : two ? 'grabbed' : 'corner' : d.at === 'out' ? 'corner' : !two ? '' : k === 'siege' && d.wid && !/^Keep/.test(d.label) ? 'arm' : k === 'siege' || k === 'door' || k === 'outside' && /^Go out/.test(d.label) ? 'hall' : k === 'caught' || k === 'shutin' && /^Hunt/.test(d.label) ? 'under' : ''; if (!kind) return null;
   const odds = who.map(p => p.traits.includes('quick') ? .5 : 1), a = who.length < 2 ? who[0] : (() => { let x = R(g) * odds.reduce((s, n) => s + n), i = 0; while ((x -= odds[i]) > 0 && i < who.length - 1) i++; return who[i]; })(), rest = who.filter(p => p !== a), b = rest.length ? R(g) < .5 ? L.closest(g, a, rest) : pick(g, rest) : null; g.snagged = g.t;
   return { kind, run: d.run, c: { from: { ask: d.ask, label: d.label }, a: a.id, b: b?.id, gid: d.gid, wid: d.wid, who: [a.id, ...(b ? [b.id] : [])], title: fill(TITLE[kind], a, b), art: { grabbed: 'chased', corner: 'ajar', arm: 'siege', hall: 'stairs', under: 'caught' }[kind], text: fill(next(g, 'snag' + kind, SAY[kind]), a, b), snag: true } };
 }

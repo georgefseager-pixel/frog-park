@@ -1,10 +1,11 @@
 // What you hold: barricades, the ground shut in behind them, and the buildings you've taken.
 import { net, snap, stretch } from '../streets.js';
 import { MATERIALS, WORK, crossed, flood, shut, trim, within } from '../ground.js';
-import { home, asleep, spend, R, note, day, danger, sentence, demand, dark, hour, pickup } from './sim.js';
+import { home, asleep, spend, R, note, day, danger, sentence, demand, dark, hour, pickup, press } from './sim.js';
 import { has } from './people.js';
 import { GOODS } from './stock.js';
 import { ready } from './dead.js';
+import * as S from './strays.js';
 import { zeal } from './lives.js';
 import { first, jobs, share, well } from './jobs.js';
 
@@ -83,10 +84,15 @@ function grid(z) {
 }
 export const inside = (g, x, y) => !!g.zone && grid(g.zone).has(key(x, y));
 // Exactly which side of a barricade something in the street is on. The lines above are only good to a few metres
-let area = { k: '', m: null };
+let area = { k: '', m: null, x0: 0, y0: 0, x1: 0, y1: 0 };
 export function behind(g, x, y) {
   if (!g.zone) return false; if (!ready(g)) return inside(g, x, y); const k = g.seed + ':' + net.edges.length + ':' + solid(g).map(w => w.id).join();
-  if (area.k !== k) { const f = flood(g.base, barred(g)), m = new Map(); if (f && !f.open) for (const [id, a, b] of f.parts) m.get(id)?.push([a, b]) || m.set(id, [[a, b]]); area = { k, m }; }
+  if (area.k !== k) {
+    const f = flood(g.base, barred(g)), m = new Map(); let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    if (f && !f.open) for (const [id, a, b] of f.parts) { m.get(id)?.push([a, b]) || m.set(id, [[a, b]]); const p = net.edges[id].p; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); } }
+    area = { k, m, x0: x0 - 60, y0: y0 - 60, x1: x1 + 60, y1: y1 + 60 };
+  }
+  if (x < area.x0 || x > area.x1 || y < area.y0 || y > area.y1) return false;
   const s = snap(x, y); return !!area.m.get(s.id)?.some(([a, b]) => s.along >= a && s.along <= b);
 }
 const sets = new WeakMap(); export const enclosed = (g, id) => { if (!g.zone) return false; let s = sets.get(g.zone); if (!s) sets.set(g.zone, s = new Set(g.zone.ids)); return s.has(id); };
@@ -99,7 +105,7 @@ export function settle(g, quiet) {
   g.zone = { ways: f.parts.map(([id, a, b]) => stretch(id, a, b).map(p => p.map(r))), ids: ids.length || !was ? ids : was.ids, name: names(f)[0] || g.base.title, len: Math.round(f.len), since: was?.since ?? Math.floor(g.t), grew: Math.floor(g.t) };
   if (spare.length) { const back = spare.reduce((s, x) => s + Math.floor(MATERIALS[x.cls] * .6), 0); g.walls = g.walls.filter(x => !spare.includes(x)); g.stock.materials += back; note(g, `The old barricades come down: ${back} materials back.`, 'wall'); }
   if (!was || g.zone.len > was.len + 5) g.sweep = true;
-  if (!quiet && (!was || g.zone.len > was.len + 5)) { g.rings = (g.rings || 0) + 1; g.event = { kind: 'closed', first: g.rings === 1, again: g.rings > 1 && !was, n: g.zone.ids.length, before: was?.ids.length || 0, walls: use.length, names: names(f).slice(0, 3) }; note(g, `${sentence(names(f).slice(0, 2)) || 'The street'} ${names(f).length > 1 ? 'are' : 'is'} shut off, and ${names(f).length > 1 ? 'they’re' : 'it’s'} yours.`, 'won'); }
+  if (!quiet && (!was || g.zone.len > was.len + 5)) { g.rings = (g.rings || 0) + 1; g.event = { kind: 'closed', first: g.rings === 1, dead: g.loose ? g.loose.filter(q => behind(g, q.x, q.y)).length : 0, again: g.rings > 1 && !was, n: g.zone.ids.length, before: was?.ids.length || 0, walls: use.length, names: names(f).slice(0, 3) }; note(g, `${sentence(names(f).slice(0, 2)) || 'The street'} ${names(f).length > 1 ? 'are' : 'is'} shut off, and ${names(f).length > 1 ? 'they’re' : 'it’s'} yours.`, 'won'); }
 }
 
 /* Taking buildings */
@@ -127,6 +133,21 @@ export const power = (g, who) => Math.max(.4, who.reduce((s, p) => s + (p.skill 
 /* What's shut in with you. A barricade keeps things out, and anything already inside it in */
 export const checked = (g, id) => !!held(g, id) || !!g.clear?.includes(id), unchecked = g => g.zone ? g.zone.ids.filter(id => !checked(g, id)) : [];
 export function clear(g, id) { g.clear ||= []; if (!g.clear.includes(id)) g.clear.push(id); }
+// The ones standing about in the road on your side of them. Closing the ring shuts them in with you, and till they're dealt with it isn't safe to be out there
+const sides = new WeakMap(), held_ = (g, q) => { let o = sides.get(q); if (!o || o.x !== q.x || o.y !== q.y || o.a !== area) { const v = behind(g, q.x, q.y); sides.set(q, o = { x: q.x, y: q.y, a: area, v }); } return o.v; };
+let within_ = { k: '', list: [] }; export function inner(g) { if (!g.zone || !g.loose) return []; const k = [g.seed, g.t, g.loose.length, g.zone.len, net.edges.length].join(); if (within_.k !== k) within_ = { k, list: g.loose.filter(q => held_(g, q)) }; return within_.list; }
+export const road = g => { const d = q => Math.hypot(q.x - g.base.x, q.y - g.base.y); return (g.zone ? [...inner(g)] : S.around(g, g.base.x, g.base.y, 42 + Math.sqrt(g.base.area) / 2)).sort((a, b) => d(a) - d(b)); };      // with no barricades, it's the ones outside the door
+export function clearing(g) {                                        // every ten minutes. About one every quarter of an hour each, and quieter than you'd think
+  const crew = home(g).filter(p => p.task === 'road' && !asleep(g, p)); if (!crew.length || g.ask || g.deed || g.event) return; const lot = road(g); if (!lot.length) return over(g);
+  g.mopped = (g.mopped || 0) + crew.length * .6; while (g.mopped >= 1) {
+    const [q] = road(g); g.mopped--; if (!q) break; const by = pick_(g, crew), m = road(g).filter(o => Math.hypot(o.x - q.x, o.y - q.y) < 11).slice(0, crew.length + 1), st = net.edges[snap(q.x, q.y)?.id]?.name || 'the road';
+    if (R(g) < S_press(g, crew, m.length)) { const o = S.muster(g, m); o.spared = g.t + 270; return demand(g, 'close', null, { gid: o.id, n: o.n, st, who: [by.id], by: 'clearing the road' }); }
+    S.fell(g, m); g.done_ = (g.done_ || 0) + m.length;
+  }
+  if (!road(g).length) over(g);
+}
+const pick_ = (g, a) => a[Math.floor(R(g) * a.length)], S_press = (g, who, n) => press(g, who, n, .55, .4, true);
+function over(g) { const n = g.done_ || 0; delete g.done_; delete g.mopped; delete g.tidying; if (g.now === 'road') delete g.now; note(g, g.zone ? `The road inside the barricades is clear. They killed ${n}.` : `The road outside is clear. They killed ${n}.`, 'won'); g.toast = g.zone ? 'The road’s clear. It’s safe to walk about in here now.' : 'The road outside is clear, for now.'; share(g); }
 // Going round the houses inside the barricades, a door at a time, nearest first. Most of them are empty
 export const called = b => b.name || `the ${b.what.toLowerCase()} on ${b.street}`;
 let nextup = { k: '', list: [] }; export function doors(g) {            // everything still to look in, nearest first, leaving out what's been marked
@@ -138,7 +159,7 @@ const slow = b => 3.2 * Math.max(.6, Math.min(3, Math.sqrt(b.area * b.floors) / 
 /* All of them in a day. Quicker, because everybody goes and nobody looks twice, and worse if there's something in there, because they've split up */
 const RUSH = 3.5, STOP = 19.5; export const everyone = g => home(g).filter(p => well(p) && p.own !== 'rest' && !p.worn && !(p.lie > g.t)), work_ = (g, n, k = 1) => doors(g).reduce((s, b) => s + slow(b), 0) * 10 / n / k;
 export const long = (g, n) => work_(g, n, RUSH), slowly = g => Math.max(1, Math.round(work_(g, 1.5) / 60 / 13));      // minutes, and days
-export const canRush = g => !!g.zone && !g.still && !g.allout && hour(g.t) >= 6.5 && hour(g.t) < 17 && doors(g).length > 3 && everyone(g).length > 0 && jobs(g).some(j => j.id === 'sweep');
+export const canRush = g => !!g.zone && !g.still && !g.allout && !inner(g).length && hour(g.t) >= 6.5 && hour(g.t) < 17 && doors(g).length > 3 && everyone(g).length > 0 && jobs(g).some(j => j.id === 'sweep');
 export const hiding = g => { let n = 0; for (const b of doors(g)) if (R(g) < odds(g, b)) n += b.area * b.floors > 400 ? 2 + Math.floor(R(g) * 3) : 1 + Math.floor(R(g) * 2); return n; }, likely = g => doors(g).reduce((s, b) => s + odds(g, b) * 1.7, 0);
 export function allout(g) { g.allout = { t: g.t, n: doors(g).length, made: 0, hits: 0 }; g.swept = { n: 0, got: {} }; for (const p of everyone(g)) if (p.own && p.own !== 'sweep') delete p.own; first(g, 'sweep'); }
 export function cleared(g, ids) { for (const id of ids) clear(g, id); g.sweeping = null; delete g.swept; delete g.allout; }
