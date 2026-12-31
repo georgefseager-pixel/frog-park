@@ -12,9 +12,13 @@ TURNED = 'The same person, {who}, in the same clothes and pose, but now one of t
 HATS = ('headscarf', 'turban', 'cap', 'beanie', 'hat')
 def hat(who): return next((h for h in HATS if h in who.replace(',', '').split()), None)
 def hurt(who):
-    h = hat(who); return HURT if not h else HURT.replace('a grubby bandage round the head with a little dried blood, a bruised', 'one eye blackened and swollen nearly shut, a long cut across one cheekbone with a little dried blood, a bruised').replace('Same face, same hair,', f'The {h} stays on exactly as it is, covering the same amount of hair, with no bandage, plaster or dressing anywhere. Same face, same {h},')
-def turned(who):
-    h = hat(who); return (TURNED if not h else TURNED.replace('dirty tangled hair, torn', f'the same {h} still on and covering the same amount of hair, dirty and frayed, torn')).format(who=who)
+    h = hat(who); return HURT if not h else HURT.replace('a grubby bandage round the head with a little dried blood, a bruised', 'a small cut over one eyebrow with a little dried blood, both eyes open and unhurt, a grazed, bruised').replace('Same face, same hair,', f'The {h} stays on exactly as it is, covering the same amount of hair, with no bandage, plaster or dressing anywhere. Same face, same {h},')
+def turned(who):                                                       # and they still look like themselves: 'ashen' alone turned everybody the same grey-white
+    h, t = hat(who), TURNED
+    if 'Black' in who: t = t.replace('their own skin colour gone ashen, dull and mottled', 'still clearly the same dark brown skin, dull, dry and bruised, with patches of grey').replace('Cold grey-blue light, muted colours. Same face, same features, same skin tone underneath', 'Low cold light, muted colours. Same face, same features, exactly the same dark brown skin tone')
+    if h: t = t.replace('dirty tangled hair, torn', f'the same {h} still on and covering the same amount of hair, dirty and frayed, torn')
+    elif 'shaved head' in who: t = t.replace('dirty tangled hair', 'the same shaved head, dirty')
+    return t.format(who=who)
 SCENE = 'Cinematic wide film still from a gritty, realistic British zombie apocalypse drama set in London. {what}. Natural light, muted colours, deep shadows, atmospheric, 35mm lens, fine film grain. Nobody’s face is visible. The electricity is off, every lamp and bulb is dead. No signs, no text, no lettering, no logos.'
 THING = 'Studio photograph of {what}, worn and used, seen from slightly above, centred with space all round it, on a plain dark slate-grey background, one warm lantern light from the left and a cool rim light on the right, muted colours, fine film grain. No text, no lettering, no logos.'
 SIZE = dict(wide=(896, 640), place=(832, 512), tall=(640, 1152), square=(640, 640))

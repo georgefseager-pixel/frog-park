@@ -1,0 +1,175 @@
+# Middle of the face, across and down, and how big it is, out of 480 by 576. Made by faces.py
+people ali 238 182 229
+hurt ali 238 182 229  # from the other picture
+turned ali 242 190 249
+people amara 206 220 233
+hurt amara 206 220 233  # from the other picture
+turned amara 213 224 234
+people anil 222 228 260
+hurt anil 241 227 225
+turned anil 230 238 269
+people ayesha 272 232 226
+hurt ayesha 262 244 245
+turned ayesha 263 247 253
+people bea 241 220 250
+hurt bea 242 226 276
+turned bea 236 227 252
+people callum 236 240 236
+hurt callum 238 237 249
+turned callum 238 238 239
+people carol 246 218 231
+hurt carol 252 219 250
+turned carol 248 224 259
+people chidi 218 208 229
+hurt chidi 224 210 231
+turned chidi 224 208 241
+people colin 234 238 261
+hurt colin 233 238 259
+turned colin 230 246 273
+people denise 244 222 253
+hurt denise 250 228 266
+turned denise 248 230 266
+people derek 258 210 277
+hurt derek 258 210 277  # from the other picture
+turned derek 252 221 283
+people eilidh 218 236 227
+hurt eilidh 222 236 249
+turned eilidh 224 234 232
+people emre 222 236 267
+hurt emre 228 225 280
+turned emre 225 237 278
+people fatima 240 208 217
+hurt fatima 238 212 218
+turned fatima 240 220 235
+people femi 227 208 259
+hurt femi 238 213 267
+turned femi 233 214 264
+people gary 221 212 244
+hurt gary 222 215 250
+turned gary 220 224 265
+people grace 216 222 245
+hurt grace 216 222 245  # from the other picture
+turned grace 216 222 245  # from the other picture
+people hannah 184 226 231  # from the other picture
+hurt hannah 198 232 264
+turned hannah 184 226 231  # from the other picture
+people huy 256 210 233
+hurt huy 260 202 253
+turned huy 260 208 227
+people ifeoma 246 220 234
+hurt ifeoma 248 218 252
+turned ifeoma 244 216 234
+people ilona 256 234 258
+hurt ilona 257 234 283
+turned ilona 251 236 267
+people jan 255 216 254
+hurt jan 255 216 254  # from the other picture
+turned jan 252 226 260
+people joe 228 242 261
+hurt joe 228 242 274
+turned joe 234 244 274
+people jun 244 208 258
+hurt jun 243 210 284
+turned jun 244 207 254
+people ken 204 222 249
+hurt ken 210 216 271
+turned ken 208 220 267
+people kofi 239 215 254  # from the other picture
+hurt kofi 239 215 254  # from the other picture
+turned kofi 242 216 255
+people kwame 242 212 246
+hurt kwame 244 220 259
+turned kwame 244 214 249
+people leila 206 194 219
+hurt leila 202 200 209
+turned leila 202 202 230
+people linh 227 279 246
+hurt linh 236 276 278
+turned linh 230 278 259
+people luca 267 241 248
+hurt luca 268 251 271
+turned luca 270 254 274
+people magda 246 196 221
+hurt magda 246 201 231
+turned magda 245 202 235
+people marlon 192 219 234
+hurt marlon 200 234 247
+turned marlon 206 221 237
+people meena 258 219 231
+hurt meena 258 219 231  # from the other picture
+turned meena 258 216 243
+people mei 226 226 247
+hurt mei 226 236 272
+turned mei 225 238 276
+people minh 255 220 248
+hurt minh 262 212 268
+turned minh 250 234 246
+people moira 245 239 240
+hurt moira 246 237 233
+turned moira 246 241 246
+people neil 284 256 270
+hurt neil 280 258 288
+turned neil 284 256 270  # from the other picture
+people ngozi 231 218 229
+hurt ngozi 230 219 258
+turned ngozi 232 214 236
+people noor 214 230 226
+hurt noor 214 230 226  # from the other picture
+turned noor 216 237 240
+people omar 252 236 257
+hurt omar 257 247 256
+turned omar 258 246 259
+people patrick 206 236 250
+hurt patrick 204 239 262
+turned patrick 203 238 261
+people pauline 209 225 245
+hurt pauline 209 225 245  # from the other picture
+turned pauline 209 225 245  # from the other picture
+people priya 242 212 227
+hurt priya 241 214 247
+turned priya 242 221 238
+people raj 248 232 237
+hurt raj 247 236 242
+turned raj 249 242 254
+people ray 234 222 256
+hurt ray 233 225 250
+turned ray 236 226 263
+people rosa 254 258 255
+hurt rosa 242 258 288
+turned rosa 248 266 272
+people shanice 222 268 237
+hurt shanice 222 268 237  # from the other picture
+turned shanice 237 258 259
+people siobhan 208 198 220
+hurt siobhan 212 210 231
+turned siobhan 204 208 240
+people stefan 230 222 244
+hurt stefan 232 222 247
+turned stefan 232 232 255
+people sunita 208 231 236
+hurt sunita 216 236 272
+turned sunita 212 232 233
+people terry 237 225 250  # from the other picture
+hurt terry 237 225 250  # from the other picture
+turned terry 237 225 250  # from the other picture
+people thuy 222 218 215
+hurt thuy 218 225 223
+turned thuy 219 227 217
+people tomasz 235 237 268
+hurt tomasz 233 242 256
+turned tomasz 234 244 264
+people vikram 212 254 265
+hurt vikram 217 262 280
+turned vikram 213 261 286
+people wei 223 234 257
+hurt wei 223 235 270
+turned wei 226 234 258
+people winston 236 243 243
+hurt winston 236 240 236
+turned winston 230 236 228
+people yusuf 232 216 245
+hurt yusuf 234 222 252
+turned yusuf 234 232 271
+people zainab 240 224 233
+hurt zainab 236 222 241
+turned zainab 232 228 251
