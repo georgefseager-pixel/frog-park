@@ -18,6 +18,14 @@
 
 **Never spend the project owner’s money without permission.** The repository has art APIs set up that charge for every use. Don’t call them, run scripts or workflows that call them, or use their keys, unless the project owner has expressly said yes in the current conversation. Permission covers only the job it was given for. The same goes for any other paid service. If paid art would really help, say what it’s for and roughly how many images or models it needs, then wait. Until then, make art in code or use free assets whose licence allows it.
 
+## Changed since the design doc
+
+The project owner has asked for these. They win over `design.md`.
+
+- **No item descriptions.** An item is its name, plus a few words in brackets where that helps tell it apart: "Jumper (Blue)". A little more detail is fine where it fits. No sentences: "they always read quite AI". This replaces the "one line of dry, sincere description".
+- **Things can be tossed out of a drawer onto the floor**, and have to be picked up again from there.
+- **It can be played from the Home Screen**, and offers an update when a newer version is out.
+
 ## Working here
 
 Run everything from this folder.
@@ -27,6 +35,7 @@ Run everything from this folder.
 | `npm install` | Once per checkout |
 | `npm run dev` | Local server |
 | `npm test`, `npm run typecheck` | Checks |
+| `npm run test-home` | Rebuilds the 500-item test home, after a change to item sizes or shapes |
 | `npm run publish:pages -- --dry-run` | Checks, builds, and lists what would change on `gh-pages`. Pushes nothing |
 | `npm run publish:pages -- "What changed"` | The same, then pushes, waits until the build is live, and checks the other games still answer |
 
@@ -36,7 +45,11 @@ Run everything from this folder.
 - **Units are metres.** Geometry UVs are in metres too, and each texture knows how many metres it covers.
 - **Art is made in code** (`src/art/`, `src/scene/`). No paid art services without a yes in the current conversation.
 - **Rules and drawing are separate.** `src/items/` (catalogue, packing, where everything is) and most of `src/rummage/` (the pile, cloth) never touch the screen, so tests can run them. `rummage.ts` and `game.ts` join them to touches and three.js.
-- **To add an item:** an entry in `src/items/catalogue.ts`, plus a model in `src/art/models.ts` or, for cloth and paper, a fabric in `src/art/fabrics.ts`. Tests check that it fits, folds and packs.
+- **To add an item:** an entry in `src/items/catalogue.ts`, plus a model in `src/art/models.ts`, `ornaments.ts` or `furniture.ts` or, for cloth and paper, a fabric in `src/art/fabrics.ts`. Tests check that it fits, folds and packs.
 - **To look at items on their own:** `npm run dev`, then `art.html?only=jumper,sock`. Add `&folded` for how they look packed. It isn't in the published build.
-- **To repeat a chest:** `?seed=7`. Without it, every visit gets a new one. `?debug` puts the game on `window.game` for automated play.
+- **Trying things out:** `?seed=7` opens the same new home every time, and `?test=500` one with 500 things in it. Neither is saved, and neither touches the saved home. `?new` throws the saved home away, after asking. `?debug` puts the game on `window.game` for automated play.
+- **Saves** are in `src/save.ts`, under `cant-take-it-with-you/`: `save` (where everything is), `shape/<id>` (how a cloth lies) and `drawer/<chest>/<n>` (how a heap lies). If older ones can't be read any more, raise `SAVE_VERSION` in `src/version.ts` and tell the project owner first. The update prompt then warns players too.
+- **Updates:** each build puts its id and save version in `index.html`, and `src/update.ts` looks for a newer one at the start, on coming back to the game, and every ten minutes. There's no service worker.
+- **The home:** `src/house/plan.ts` is its walls and openings, `src/scene/house.ts` draws it. `src/world/` is everything out in the open: `world.ts` (what falls and what stays), `spot.ts` (where a held thing would go), `fabric.ts` (loose cloth), `solids.ts` (physics), `view.ts` (drawing). Settled things don't move at all; only falling ones are simulated.
+- **Speed:** each light's shadows mean drawing the whole house again, so they're redrawn one light a frame and only when something moves. Models need a rough version for far away: use `pieces()` for every curve.
 - **An item is always in exactly one place.** Change that only through `ItemStore.move`, which does all of a move or none of it.

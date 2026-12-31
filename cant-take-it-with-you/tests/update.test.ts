@@ -12,5 +12,5 @@ it('says nothing while the newest version is being played, or if it can’t tell
 
 it('offers a newer version, and warns if it would lose your home', () => {
   expect(news(readPage(page('def-2')), 'abc-1')).toBe('New version ready');
-  expect(news(readPage(page('def-2', SAVE_VERSION + 1)), 'abc-1')).toMatch(/start again/);
+  expect(news(readPage(page('def-2', SAVE_VERSION + 1)), 'abc-1')).toMatch(/start your home again/);
 });

@@ -156,7 +156,7 @@ async function start() {
   let last = 0;
   renderer.setAnimationLoop((now: number) => {
     // Coming back from another app must not feel like time passed.
-    const dt = Math.min((now - last) / 1000, 0.05);
+    const dt = Math.min(Math.max(now - last, 0) / 1000, 0.05);
     pace(now - last);
     last = now;
     renderer.info.reset();

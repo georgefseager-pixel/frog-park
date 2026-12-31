@@ -513,9 +513,9 @@ export class Rummage {
   #drop(grip: Grip): void {
     const { id, look } = grip;
     let region = this.#regionOf(grip);
-    // A flick sends it on past where the thumb let go.
-    if (region !== 'out' && Math.hypot(grip.vx, grip.vz) > DRAWER.flick) {
-      const lands = this.#region(grip.x + grip.vx * 0.22, grip.z + grip.vz * 0.22);
+    // A flick sends it on past where the thumb let go. Not from over the backpack: that's always packing.
+    if (region === 'heap' && Math.hypot(grip.vx, grip.vz) > DRAWER.flick) {
+      const lands = this.#region(grip.x + grip.vx * DRAWER.flickCarry, grip.z + grip.vz * DRAWER.flickCarry);
       if (lands === 'out') region = 'out';
     }
     if (region === 'out') {

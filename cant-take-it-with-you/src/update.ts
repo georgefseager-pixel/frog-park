@@ -20,7 +20,7 @@ export function readPage(html: string): Published | null {
 /** What to say about a published build, or null if it's the one being played. */
 export function news(published: Published | null, playing: string): string | null {
   if (!published || published.build === playing) return null;
-  return published.save === SAVE_VERSION ? 'New version ready' : 'New version ready. It can’t open this home, so you would start again';
+  return published.save === SAVE_VERSION ? 'New version ready' : 'New version ready, but you’d have to start your home again';
 }
 
 /** `save` is called just before the page is replaced. */

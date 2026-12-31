@@ -95,12 +95,16 @@ export const DRAWER = {
   /** Crouching down to choose a drawer, and how far back you sit to do it. */
   crouchSeconds: 0.45,
   crouchBack: 1.25,
+  /** With less room than this in front of it, a chest can't be opened. */
+  crouchRoom: 0.6,
   /** Drawers you've looked in are left open this far. */
   ajar: 0.014,
   /** Pulling something out drags what's lying on it by this share. */
   tug: 0.34,
   /** A flick at least this fast, in metres a second, throws a thing out of the drawer. */
-  flick: 1.1,
+  flick: 0.75,
+  /** How far it goes, in seconds at the speed it was let go. */
+  flickCarry: 0.36,
   /** How near the edge of the drawer or backpack still counts as in it. */
   forgive: 0.05,
   /** Held things ride this far above the thumb over the backpack, so you can see them. */

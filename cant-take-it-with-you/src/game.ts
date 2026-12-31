@@ -26,6 +26,7 @@ import { BOUNCE, bounceAt, SKY, skyFrom, skyTo, type House } from './scene/house
 import { BODY, DRAWER, GRIDS, RENDER, TOUCH } from './tuning';
 import { Buttons, wordsFor, type Press } from './ui';
 import { Hands } from './world/hands';
+import type { Hit } from './world/solids';
 import { pick } from './world/pick';
 import type { Aim } from './world/spot';
 import { WorldView, matrixFor } from './world/view';
@@ -281,6 +282,12 @@ export class Game {
     place.decompose(chest.group.position, chest.group.quaternion, chest.group.scale);
     this.front.add(chest.group);
     chest.group.updateMatrixWorld(true);
+    const blocker = this.#cramped(chest);
+    if (blocker) {
+      this.#blockedBy(blocker);
+      this.#stopLive();
+      return;
+    }
     this.#slideDrawers();
     this.view.hide(id, true);
     this.#go('front');
@@ -291,7 +298,7 @@ export class Game {
     if (!live || this.#mode !== 'front') return;
     const blocker = this.#inTheWay(live.chest, index);
     if (blocker) {
-      this.#buttons.tell(blocker === 'wall' ? 'There isn’t room to open it' : `${wordsFor(this.store.get(blocker))} is in the way`);
+      this.#blockedBy(blocker);
       return;
     }
     if (this.rummage.stage.visible) this.rummage.shut();
@@ -305,6 +312,30 @@ export class Game {
     live.searched.add(index);
   }
   #opened = 0;
+
+  #blockedBy(blocker: string): void {
+    this.#buttons.tell(blocker === 'wall' ? 'There isn’t room to open it' : `${wordsFor(this.store.get(blocker))} is in the way`);
+  }
+
+  /** Whatever leaves no room to crouch in front of a chest, or stops every one of its drawers. */
+  #cramped(chest: Chest): string | null {
+    const hit = this.#before(chest);
+    if (hit && hit.away < DRAWER.crouchRoom) return hit.id ?? 'wall';
+    const blockers = chest.drawers.map((_, i) => this.#inTheWay(chest, i));
+    return blockers.every((blocker) => blocker !== null) ? blockers[0]! : null;
+  }
+
+  /** The first thing straight out from the middle of a chest, at the height you'd look from. */
+  #before({ group, drawers }: Chest): Hit | null {
+    const tall = chestHeight(drawers.length);
+    const from = group.localToWorld(new Vector3(0, tall * 0.5, CHEST.depth + 0.03));
+    return this.world.solids.ray(
+      from.setY(Math.max(from.y, 0.5)),
+      new Vector3(0, 0, 1).applyQuaternion(group.quaternion),
+      DRAWER.crouchBack + 0.2,
+      ({ id }) => id === this.#live?.id,
+    );
+  }
 
   /** Furniture or a wall that a drawer would run into. Small things just get pushed under. */
   #inTheWay(chest: Chest, index: number): string | null {
@@ -642,17 +673,12 @@ export class Game {
   }
 
   /** Low down in front of a chest, close enough that each drawer is an easy thing to hit. */
-  #frontPose({ group, drawers }: Chest): Pose {
+  #frontPose(chest: Chest): Pose {
+    const { group, drawers } = chest;
     const tall = chestHeight(drawers.length);
     const face = group.localToWorld(new Vector3(0, tall * 0.5, CHEST.depth));
     const out = new Vector3(0, 0, 1).applyQuaternion(group.quaternion);
-    const hit = this.world.solids.ray(
-      face.clone().addScaledVector(out, 0.03).setY(Math.max(tall * 0.5, 0.5)),
-      out,
-      DRAWER.crouchBack + 0.2,
-      ({ id }) => id === this.#live?.id,
-    );
-    const back = MathUtils.clamp((hit?.away ?? Infinity) - 0.15, 0.55, DRAWER.crouchBack);
+    const back = MathUtils.clamp((this.#before(chest)?.away ?? Infinity) - 0.15, DRAWER.crouchRoom - 0.15, DRAWER.crouchBack);
     const at = face.clone().addScaledVector(out, back);
     at.y += 0.2 + 0.1 * back;
     const { aspect } = this.camera;
