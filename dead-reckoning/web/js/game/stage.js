@@ -25,7 +25,7 @@ export function apart(list, kept, need, dt) {
   kept.clear(); for (const { f, x, y } of q) { let dx = x - f.x, dy = y - f.y; const l = Math.hypot(dx, dy), k = l > need * 1.6 ? need * 1.6 / l : 1; dx *= k; dy *= k; kept.set(f.id, [dx, dy]); f.x += dx; f.y += dy; } return list;
 }
 export function makeStage(M) {
-  const city = M.city, packs = new Map(), men = new Map(), doors = new Map(); let g = null, last = 0, built = '', fire = null, base = 0, talk = null, next = 0;
+  const city = M.city, packs = new Map(), men = new Map(), doors = new Map(); let g = null, last = 0, built = '', fire = null, base = 0, talk = null, next = 0, spent = 0;
   let alive = []; const steps = new Map();                          // everybody who's out of doors, where they're drawn
   const big = () => city.big(), near = (a, b, d) => Math.hypot(a.x - b.x, a.y - b.y) < d;
 
@@ -90,13 +90,13 @@ export function makeStage(M) {
     if (!can && !m.home) { m.home = true; m.with = null; path(m, H.all(g).map(door).filter(Boolean).sort((a, c) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(c.x - m.x, c.y - m.y))[0] || b); } if (can) m.home = false;
     if (can && fire && dusk) { const a = m.off * 6.2832, x = fire.x + Math.cos(a) * 2.6 * k_(), y = fire.y + Math.sin(a) * 2.6 * k_(); if (!m.sat) { m.sat = true; path(m, { x, y }); } if (!m.path?.length) return stand(p, m, x, y, a + 3.1416, 3, dt, out); } else m.sat = false;
     if (m.path?.length) {
-      const [x, y] = m.path[0], dx = x - m.x, dy = y - m.y, d = Math.hypot(dx, dy), v = Math.min(d, 1.35 * Math.sqrt(big()) * (m.home && !safe ? 2.4 : 1) * dt); if (d < .4) m.path.shift(); else { m.x += dx / d * v; m.y += dy / d * v; m.yaw = turn(m.yaw, Math.atan2(dy, dx), Math.min(1, dt * 5)); }
-      if (!m.path.length) { if (m.home) { men.delete(p.id); return; } m.till = last + 6000 + (p.id * 7919 + last) % 14000; const q = m.with && men.get(m.with.id); if (q && !q.path?.length) { q.till = m.till = last + 9000; q.eye = m; m.eye = q; if (last > next) { next = last + 11000; talk = { a: p, b: m.with, x: m.x, y: m.y, t: last }; } } m.with = null; } return out.push(put(p, m.x, m.y, m.yaw, 1));
+      let v = 1.35 * Math.sqrt(big()) * (m.home && !safe ? 2.4 : 1) * dt; while (v > 0 && m.path.length) { const [x, y] = m.path[0], dx = x - m.x, dy = y - m.y, d = Math.hypot(dx, dy); if (d < .4) { m.path.shift(); continue; } const s = Math.min(d, v); m.x += dx / d * s; m.y += dy / d * s; v -= s; m.yaw = turn(m.yaw, Math.atan2(dy, dx), Math.min(1, dt * 5)); }      // round as many corners as they get to
+      if (!m.path.length) { if (m.home) { men.delete(p.id); return; } m.till = spent + 6000 + (p.id * 7919 + last) % 14000; const q = m.with && men.get(m.with.id); if (q && !q.path?.length) { q.till = m.till = spent + 9000; q.eye = m; m.eye = q; if (last > next) { next = last + 11000; talk = { a: p, b: m.with, x: m.x, y: m.y, t: last }; } } m.with = null; } return out.push(put(p, m.x, m.y, m.yaw, 1));
     }
     if (m.home) { men.delete(p.id); return; }
-    if (last > m.till) {                                              // off somewhere else, to see somebody as often as not
+    if (spent > m.till) {                                              // off somewhere else, to see somebody as often as not
       m.eye = null; const others = [...men].filter(([id, q]) => id !== p.id && !q.path?.length && !q.eye && !q.home), all = haunts(); const o = others.length && Math.random() < .55 ? others[Math.floor(Math.random() * others.length)] : null; if (o) { const s = 1.1 * k_(), a = Math.atan2(m.y - o[1].y, m.x - o[1].x); m.with = sim.member(g, o[0]); path(m, { x: o[1].x + Math.cos(a) * s, y: o[1].y + Math.sin(a) * s }); }
-      else if (all.length) { let r = Math.random() * all.reduce((s, c) => s + c.w, 0), c = 0; while ((r -= all[c].w) > 0 && c < all.length - 1) c++; const j = () => (Math.random() * 2 - 1) * 2.2; path(m, { x: all[c].x + j(), y: all[c].y + j() }); m.does = all[c].does ?? [0, POSE.look, POSE.sit][Math.floor(Math.random() * 3)]; } else m.till = last + 9000;
+      else if (all.length) { let r = Math.random() * all.reduce((s, c) => s + c.w, 0), c = 0; while ((r -= all[c].w) > 0 && c < all.length - 1) c++; const j = () => (Math.random() * 2 - 1) * 2.2; path(m, { x: all[c].x + j(), y: all[c].y + j() }); m.does = all[c].does ?? [0, POSE.look, POSE.sit][Math.floor(Math.random() * 3)]; } else m.till = spent + 9000;
     }
     if (m.eye) m.yaw = turn(m.yaw, Math.atan2(m.eye.y - m.y, m.eye.x - m.x), Math.min(1, dt * 4)); out.push(put(p, m.x, m.y, m.yaw, m.eye ? 0 : m.does || 0));
   }
@@ -140,10 +140,11 @@ export function makeStage(M) {
 
   const acts = makeActs({ put, street, big, k_, door, city }); scene_ = acts.scene;
   return {
-    // `k` is how far through this minute it is. Paused, everybody stops where they are
-    draw(game, now, k, running) {
+    // `k` is how far through this minute it is, and `rate` how many times quicker than Play the clock's going, which everybody has to keep up with.
+    // Paused, they stop where they are. George: "someone walking back from building a barricade and changing to fast forward didn't change how fast he moved"
+    draw(game, now, k, running, rate = 1) {
       if (game !== g) { g = game; packs.clear(); singles.clear(); men.clear(); doors.clear(); steps.clear(); alive = []; built = ''; fire = null; } if (!g) { city.time(18.4, 0); city.folk([]); city.bits([]); city.lamps([]); return; }
-      if (map_() < 14.75) alive = []; if (running) city.run(Math.min(.25, (now - last) / 1000)); const dt = running ? Math.min(.12, (now - last) / 1000) : 0; last = now; city.time(sim.hour(g.t), g.rain ? 1 : 0); if (!net.edges.length || map_() < 14.75) return; acts.begin(g, now, dt); fixed(); const out = [], eyes = sight(g); for (const p of packs.values()) p.on = false;
+      if (map_() < 14.75) alive = []; if (running) city.run(Math.min(.25, (now - last) / 1000)); const real = running ? Math.min(.12, (now - last) / 1000) : 0, dt = real * rate; spent += dt * 1000; last = now; city.time(sim.hour(g.t), g.rain ? 1 : 0); if (!net.edges.length || map_() < 14.75) return; acts.begin(g, now, dt); fixed(); const out = [], eyes = sight(g); for (const p of packs.values()) p.on = false;
       for (const q of g.dead || []) if (q.told || seen(g, q, eyes) || packs.has(q.id) && seen(g, q, eyes.map(([x, y, r]) => [x, y, r + 45]))) pack(q, spot(q, k), dt, out); for (const [id, p] of packs) if (!p.on) packs.delete(id);
       for (const m of singles.values()) m.on = false; if (g.loose) { let n = 0; for (const q of g.loose) if (n < 90 && seen(g, { x: q.x, y: q.y, n: singles.has(q) ? 25 : 1 }, eyes)) { n++; single(q, dt, out); } } for (const [q, m] of singles) if (!m.on) singles.delete(q);
       for (const r of g.runs) if (!r.camp && acts.draw(r, k, out)) for (const p of sim.party(g, r)) men.delete(p.id);
@@ -157,7 +158,7 @@ export function makeStage(M) {
         const chased = (g.dead || []).some(q => q.mode === 'chase' && q.run === r.id), sat = r.sit && (g.dead || []).find(q => q.id === r.sit.id), go = far > 0 ? chased ? POSE.run : r.haul ? POSE.carry : POSE.walk : sat ? POSE.crouch : r.wait > 0 ? POSE.look : 0; for (const { p, x, y, yaw } of on) { out.push(put(p, x, y, sat ? Math.atan2(sat.y - y, sat.x - x) : yaw, go)); acts.keep(p, x, y, yaw); }
       }
       const at = sim.home(g), posts = {}; for (const p of at) { const c = H.posted(g, p) ? 'wall' : p.task; (posts[c] ||= []).push(p); } const g_ = ['siege', 'through'].includes(g.ask?.kind) ? g.ask.c.who : g.deed?.wid && Array.isArray(g.deed.ask.c.who) ? g.deed.ask.c.who : g.deed?.who || []; for (const p of at) { const c = posts[H.posted(g, p) ? 'wall' : p.task], i = g_.indexOf(p.id); about(p, i >= 0 ? { k: i, n: g_.length } : { k: c.indexOf(p), n: c.length }, dt, out); } for (const id of men.keys()) if (!at.some(p => p.id === id)) men.delete(id);
-      alive = out.filter(f => f.id); for (const f of alive) f.stay = STAYS.has(f.gait); apart(alive, steps, .98 * big(), running ? dt : 0); city.folk(out); lights();
+      alive = out.filter(f => f.id); for (const f of alive) f.stay = STAYS.has(f.gait); apart(alive, steps, .98 * big(), real); city.folk(out); lights();
     },
     // Whoever's under a finger, out in the street
     at(x, y) { let best = null, d = 2.2 * k_() + 1.5; for (const f of alive) { const e = Math.hypot(f.x - x, f.y - y); if (e < d) { d = e; best = f.id; } } return best; },

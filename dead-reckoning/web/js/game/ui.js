@@ -265,7 +265,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   function seen_of() { const c = [[g.base.x, g.base.y, sim.KNOWN], ...(g.known || [])], k = g.base.id + ':' + c.length + c.at(-1); if (k === seen_) return; seen_ = k; M.city.know([g.base.x, g.base.y], c); }
   function draw(force) {
     if (!g) { for (const m of mobs.values()) m.remove(); mobs.clear(); M.people([]); flown = ''; stage.draw(null, performance.now()); M.city.know(null); M.runs([]); M.marks([], []); M.zone([], []); M.bars([]); M.held([]); M.others([]); campd = ''; M.badges([]); M.target(null); M.dots([]); dotted = ''; drawn = held = ''; return; }
-    const now = performance.now(), walks = running() && !athome() && afoot(); if (!force && running() && now - last_ < (athome() ? 220 : walks ? 0 : 30)) return; if (walks) pan((now - last_) / 1000); last_ = now; stage.draw(g, now, running() ? Math.min(1, acc) : 1, running());
+    const now = performance.now(), walks = running() && !athome() && afoot(); if (!force && running() && now - last_ < (athome() ? 220 : walks ? 0 : 30)) return; if (walks) pan((now - last_) / 1000); last_ = now; stage.draw(g, now, running() ? Math.min(1, acc) : 1, running(), Math.max(1, Math.min(6, tempo / (afoot() ? STROLL : 1))));
     if (!force && walks && now - slow_ < 90) return people_(true); slow_ = now; chatter(); seen_of(); crowds(); ground_(force);
     people_();
     const key = g.runs.map(r => [r.id, r.leg, r.home, Math.round(r.path.len)]).join() + '|' + Object.values(g.places).map(p => (p.all ? 1 : 0) + (p.nest ? 2 : 0)).join('') + !!plan + g.held.length;
