@@ -23,9 +23,10 @@ import { asks, board, choices, places, sheet, short, span, stores, safe } from '
 import * as J from './jobs.js';
 import { line as say } from './voices.js';
 import * as L from './lives.js';
+import * as D from './drama.js';
 import { TALES } from './tales.js';
 
-const NORMAL = 3, STROLL = .5, FAST = 4, ASLEEP = 14, HURRY = 16;                              // game minutes a second, and how much quicker the fast button is
+const NORMAL = 3, STROLL = .5, FAST = 4, ASLEEP = 14, HURRY = 16, DOING = .5;                              // game minutes a second, and how much quicker the fast button is
 sim.setup(crowd); const armedCrowd = ready().catch(() => {});
 
 export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit }) {
@@ -50,16 +51,18 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   function step(now) {
     if (!running()) { looping = false; return go(); }
     const dt = Math.min(.1, (now - last) / 1000); last = now;
-    const idle = () => g.hands && g.runs.some(r => r.wait > 1 && !r.camp), rush = idle(); acc += dt * NORMAL * (rush ? HURRY : speed === 1 ? g.runs.some(r => r.phase === 'walk' && !r.camp) ? STROLL : 1 : sim.dark(g.t) && !g.runs.length ? ASLEEP : FAST);
+    const idle = () => !g.deed && g.hands && g.runs.some(r => r.wait > 1 && !r.camp), rush = idle(); acc += dt * NORMAL * (g.deed ? DOING : rush ? HURRY : speed === 1 ? g.runs.some(r => r.phase === 'walk' && !r.camp) ? STROLL : 1 : sim.dark(g.t) && !g.runs.length ? ASLEEP : FAST);
     while (acc >= 1) { if (rush && !idle()) { acc = 0; break; } acc--; const d = sim.day(g.t), h = Math.floor(sim.hour(g.t)); let on = true; try { on = sim.tick(g); } catch (e) { slip_(e, 'a minute'); } if (!on) { acc = 0; break; } if (h === 5 && Math.floor(sim.hour(g.t)) === 6) { acc = 0; speed = 0; looping = false; keep(); dock(); draw(); return morning(d); } if (g.ask || g.event || sim.over(g)) { acc = 0; break; } }
     for (const r of g.runs) if (r.home && r.phase === 'walk') r.due = g.t + (r.path.len - r.d) / sim.pace(g, sim.party(g, r), r.mode) + r.wait; listen(now); notices(); draw(); dock(); road(now); if (athome() && now > fresh) { fresh = now + 300; drawHome(); } if (g.t - saved >= 30) keep();
-    if (g.ask) { keep(); looping = false; return trouble(); } if (g.event) { looping = false; return happened(); } if (sim.over(g)) { keep(); looping = false; return ended(); }
+    const n = now_what(); if (n) { keep(); looping = false; return n(); }
   }
-  function go() { if (rm && $('#ring').hidden) { rm = null; draw(true); } setTimeout(voice, 0); if (g && goback && !busy() && !g.ask && !g.event) { goback = false; showHome(); } if (g && !looping && !busy('#home')) { if (g.ask) return trouble(); if (g.event) return happened(); if (sim.over(g)) return ended(); } if (looping && performance.now() - lap > 600) looping = false; if (!looping && running()) { looping = true; last = lap = performance.now(); const id = ++turn; requestAnimationFrame(t => loop(t, id)); } else dock(); }
+  // What's waiting to be shown. How something went comes before whatever's next
+  const now_what = () => g.event?.kind === 'done' ? happened : g.ask ? trouble : g.deed?.home ? doing : g.event && !g.deed ? happened : sim.over(g) ? ended : null;
+  function go() { if (rm && $('#ring').hidden) { rm = null; draw(true); } setTimeout(voice, 0); if (g && goback && !busy() && !g.ask && !g.event && !g.deed) { goback = false; showHome(); } if (g && !looping && !busy('#home')) { const n = now_what(); if (n) return n(); } if (looping && performance.now() - lap > 600) looping = false; if (!looping && running()) { looping = true; last = lap = performance.now(); const id = ++turn; requestAnimationFrame(t => loop(t, id)); } else dock(); }
   /* The strip above the clock: whoever's got something to say, and one thing to do about it */
   let times = {};
   function voice() {
-    const el = $('#voice'), quiet = !g || busy() || g.ask || sim.over(g); if (quiet) { el.hidden = true; M.target(null); now_ = null; return; }
+    const el = $('#voice'), quiet = !g || busy() || g.ask || sim.over(g); document.body.classList.toggle('acting', !!g?.deed); if (quiet) { el.hidden = true; M.target(null); now_ = null; heard_ = ''; return; } if (g.deed) return hear(el);
     const r = g.runs.find(q => q.phase !== 'inside'), m = r ? null : matter(g, H.world.near, ground); if (r && !chat) { el.hidden = true; M.target(null); now_ = null; return; }
     const at = m && (m.b ? [m.b.x, m.b.y] : m.at), key = r ? 'r' + chat.text : m ? m.key + m.text + m.p.id : ''; if (now_ && now_.id === key) { if (m && !m.now && g.t - now_.t > 150) { later(g, m); now_ = null; voice(); } return; }
     if (m && !m.now && (times[m.key] = (times[m.key] || 0) + 1) > 2) { times[m.key] = 0; later(g, m); now_ = null; return voice(); }              // said twice and not taken up: they let it go
@@ -68,6 +71,18 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     M.target(at ? ll(at) : null, m && at ? m.b ? thing({ first: 'water', water: 'water', food: 'food', medicine: 'medicine' }[m.key] || 'materials') : face(p) : '', () => m && did(m));
     const see = at || m?.see; if (see) { const c = map.project(ll(see)), room = innerHeight - 300; if (c.x < 30 || c.x > innerWidth - 30 || c.y < 130 || c.y > room) frame([see, [g.base.x, g.base.y]], '#voice'); }
   }
+  // While they're doing it: what you can see and hear, a line at a time. Tap for the next one sooner
+  let heard_ = '';
+  function hear(el) {
+    const d = g.deed, n = Math.min(d.lines.length, 1 + Math.floor((g.t + acc - d.t) / 3)), key = d.t + d.label + n; if (key === heard_) return; const fresh_ = !heard_.startsWith(d.t + d.label); heard_ = key; now_ = null; M.target(null);
+    const w = [d.a, d.b].map(id => id && sim.member(g, id)).filter(Boolean); el.hidden = false; el.innerHTML = `<div class="deed"><span class="faces">${w.map(p => face(p)).join('')}</span><div>${d.lines.slice(Math.max(0, n - 2), n).map((t, i, a) => `<p class="${i === a.length - 1 ? 'now' : ''}">${esc(t)}</p>`).join('')}</div></div>`;
+    if (!fresh_ || n === 1) sound.play(d.wid ? n % 2 ? 'thud' : 'groan' : d.gid ? 'groan' : 'step', { near: d.wid ? .7 : .35 });
+  }
+  function doing() {
+    const d = g.deed; if (!d) return go(); document.body.classList.remove('asking'); if (d.home) { goback ||= athome(); return scene_(d.lines.map(t => [null, shot(d.ask.c.art), t]), () => { D.settle(g); keep(); go(); }); }
+    const r = g.runs.find(q => q.id === d.run), w = d.wid && H.wall(g, d.wid), q = d.gid && group(g, d.gid), at = r ? sim.near(r) : w ? w.at : [g.base.x, g.base.y]; goback ||= athome(); open(null); hint(); follow = false; speed ||= 1; acc = 0; draw(true); dock();
+    fly(ll(r && q ? [(at[0] * 2 + q.x) / 3, (at[1] * 2 + q.y) / 3] : at), Math.max(d.wid ? 18.7 : 18.2, Math.min(18.9, map.getZoom())), { top: 70, bottom: 260, left: 0, right: 0 }); go();
+  }
   function did(m) { agreed(g, m); times[m.key] = 0;
     if (m.kind === 'go') return addStop(m.b); if (m.kind === 'see') return visit(m.b.id); if (m.kind === 'build') return openRing(); if (m.kind === 'make') { goHome(); return makeOf(g.base.id); }
     if (m.kind === 'outside') return eye(group(g, m.id));
@@ -75,7 +90,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     if (m.kind === 'light') { lightUp(true); now_ = null; return voice(); }
     if (m.kind === 'errand') { g.errand.state = 'go'; keep(); const b = H.world.near.find(b => b.id === g.errand.id); return b && addStop(b); }
   }
-  $('#voice').addEventListener('click', e => { const v = e.target.closest('[data-v]')?.dataset.v, m = now_?.m; if (!v || !m) return; if (v === 'yes') return did(m); later(g, m); times[m.key] = 0; now_ = null; keep(); voice(); });
+  $('#voice').addEventListener('click', e => { if (g?.deed) { acc += 3.001 - (g.t + acc - g.deed.t) % 3; return go(); } const v = e.target.closest('[data-v]')?.dataset.v, m = now_?.m; if (!v || !m) return; if (v === 'yes') return did(m); later(g, m); times[m.key] = 0; now_ = null; keep(); voice(); });
   // A crowd you could do something about, or just want to know about
   function eye(q) {
     if (!q || g.ask || g.event || plan || rm) return; const st = net.edges[snap(q.x, q.y)?.id]?.name;
@@ -191,21 +206,24 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   /* Something that's happened, or needs an answer. `img` is a picture, or somebody whose face fills the top of it */
   function note(title, body, buttons, sub = '', img = '', who = []) {
     const lead = typeof img === 'object' ? img : null, rest = lead ? who.filter(p => p !== lead) : who;
-    patch($('#note'), `<div class="note${img ? ' scene' : ''}">${img ? `<div class="shot" data-key="${lead ? 'p' + lead.id + lead.name : img}">${lead ? portrait(lead) : pic(img)}</div>` : ''}<div class="words">${rest.length ? `<span class="faces">${rest.slice(0, 5).map(p => face(p)).join('')}</span>` : ''}${sub ? `<p class="sub">${sub}</p>` : ''}<h1>${title}</h1>${body}<div class="acts">${buttons.map(([l, , more, plain, risk], i) => `<button class="${more || plain ? 'opt' : 'go'}" data-i="${i}"><b>${l}</b>${more ? `<small>${more}</small>` : ''}${risk !== undefined ? risky(risk) : ''}</button>`).join('')}</div></div></div>`);
+    patch($('#note'), `<div class="note${img ? ' scene' : ''}">${img ? `<div class="shot" data-key="${lead ? 'p' + lead.id + lead.name : img}">${lead ? portrait(lead) : pic(img)}</div>` : ''}<div class="words">${rest.length ? `<span class="faces">${rest.slice(0, 5).map(p => face(p)).join('')}</span>` : ''}${sub ? `<p class="sub">${sub}</p>` : ''}${title ? `<h1>${title}</h1>` : ''}${body}<div class="acts">${buttons.map(([l, , more, plain, risk], i) => `<button class="${more || plain ? 'opt' : 'go'}" data-i="${i}"><b>${l}</b>${more ? `<small>${more}</small>` : ''}${risk !== undefined ? risky(risk) : ''}</button>`).join('')}</div></div></div>`);
     const since = performance.now(); $('#note').hidden = false; $('#note').scrollTop = 0; $('#note').onclick = e => { const f = e.target.closest('[data-def]'); if (f) { sim.defend(g, +f.dataset.def); return trouble(true); } let b = e.target.closest('[data-i]'); if (performance.now() - since < 250) return; if (!b && buttons.length === 1 && buttons[0][0] !== 'Start again' && performance.now() - since > 350) b = $('#note [data-i]'); if (!b) return; $('#note').hidden = true; $('#note').onclick = null; buttons[b.dataset.i][1](); };
     dock();
   }
+  const NOISE = { return: 'thud', face: 'groan', gate: 'door', tins: 'step', lead: 'grab', cry: 'groan', latch: 'door', toll: 'thud', grabbed: 'crash', corner: 'groan', arm: 'crash', hall: 'glass', under: 'crash' };
   function trouble(again) { const in_ = g.ask.c.home; if (!again && !in_) goback ||= athome();
+    if (g.ask.c.beats && !g.ask.c.heard) { const c = g.ask.c; c.heard = true; goback ||= athome(); sound.play(NOISE[g.ask.kind] || 'thud', { near: .6 }); return scene_(c.beats.map(([who, t]) => [typeof who === 'number' ? known_(who) : null, shot(who), t]), () => { keep(); trouble(true); }); }
     const a = g.ask, c = a.c, r = g.runs.find(q => q.id === a.run), o = sim.options(g), q = c.gid && group(g, c.gid), w = c.wid && H.wall(g, c.wid), at = r ? sim.near(r) : w ? w.at : q ? [q.x, q.y] : [g.base.x, g.base.y]; if (!in_ || !athome()) open(null); M.pick(null); draw();
-    if (!again) sound.play({ siege: w ? 'thud' : 'door', door: 'door', fall: 'crash', inside: 'glass', crowd: 'groan', chased: 'groan', caught: 'groan', shutin: 'groan', outside: 'groan', turned: 'groan', turning: 'door', knock: 'thud', birthday: 'good', music: 'good', couple: 'good', leaving: 'door', sick: 'door', thief: 'grab', dose: 'grab', bitten: 'thud' }[a.kind] || 'thud', { near: a.kind === 'siege' || a.kind === 'door' ? .9 : .5 });
+    if (!again) sound.play({ ...NOISE, siege: w ? 'thud' : 'door', door: 'door', fall: 'crash', inside: 'glass', crowd: 'groan', chased: 'groan', caught: 'groan', shutin: 'groan', outside: 'groan', turned: 'groan', turning: 'door', knock: 'thud', birthday: 'good', music: 'good', couple: 'good', leaving: 'door', sick: 'door', thief: 'grab', dose: 'grab', bitten: 'thud' }[a.kind] || 'thud', { near: a.kind === 'siege' || a.kind === 'door' ? .9 : .5 });
     const post = a.kind === 'siege' ? `<div class="chips two posts">${H.able(g).map(p => chip(c.who.includes(p.id), `data-def="${p.id}"`, face(p) + esc(p.name), `${SKILL[p.skill]}. ${condition(p)}`)).join('')}</div>` : '', title = c.title ? esc(c.title) : r ? esc(names(r.who)) : a.kind === 'swap' ? 'At the door' : a.kind === 'siege' ? w ? esc(big(H.street(w))) : 'The door' : a.kind === 'caught' ? 'On the barricade' : a.kind === 'shutin' ? 'Behind the barricades' : a.kind === 'outside' ? c.near ? 'Right outside' : 'Down the road' : 'Something’s outside';
     if (!again && !in_) fly(ll(at), Math.max(map.getZoom(), 16), { top: 60, bottom: Math.min(innerHeight * .55, 380), left: 0, right: 0 }); document.body.classList.add('asking');
-    note(title, `<p>${esc(c.text)}</p>${post}`, o.map((x, i) => [esc(x.label), () => answer(i, x.label), x.cost || '', true, x.risk]), sim.clock(g.t), in_ ? shot(c.art) : scene(a, r), in_ ? c.folk || faces(c.who) : r ? sim.party(g, r) : a.kind === 'caught' || a.kind === 'shutin' ? c.who.slice(0, 3).map(id => sim.member(g, id)) : a.kind === 'outside' && c.who ? [sim.member(g, c.who)] : []);
+    note(title, `<p>${esc(c.text)}</p>${post}`, o.map((x, i) => [esc(x.label), () => answer(i, x.label), x.cost || '', true, x.risk]), sim.clock(g.t), c.snag ? known_(c.a) : in_ ? shot(c.art) : scene(a, r), c.snag ? faces([c.b]) : in_ ? c.folk || faces(c.who) : r ? sim.party(g, r) : a.kind === 'caught' || a.kind === 'shutin' ? c.who.slice(0, 3).map(id => sim.member(g, id)) : a.kind === 'outside' && c.who ? [sim.member(g, c.who)] : []);
   }
   // Anybody we've ever had, dead or gone
-  const known_ = id => sim.member(g, id) || (g.left || []).find(p => p.id === id), faces = ids => ids.map(known_).filter(Boolean), shot = n => n === 'talk' && !sim.dark(g.t) ? 'talkday' : n;
+  const known_ = id => sim.member(g, id) || (g.left || []).find(p => p.id === id) || (g.missing || []).map(m => m.p).find(p => p.id === id), faces = ids => ids.map(known_).filter(Boolean), shot = n => n === 'talk' && !sim.dark(g.t) ? 'talkday' : n;
   const scene = (a, r) => a.kind === 'siege' ? !a.c.wid ? 'door' : sim.dark(g.t) ? 'siege' : 'siegeday' : a.kind === 'outside' ? a.c.near ? 'crowd' : 'dusk' : a.kind !== 'inside' ? a.kind : ['food', 'tools', 'medicine', 'gear', 'tech', 'shop', 'fuel'].includes(r.stops[r.leg].kind) ? 'aisle' : r.stops[r.leg].floors > 2 ? 'stairs' : 'ajar';
   function answer(i, label = '') {
+    const o = sim.options(g)[i]; if (o && D.weighs(o)) { const shut = !!g.zone; D.commit(g, i).shut = shut; keep(); return doing(); }
     const who = g.ask.run, shut = !!g.zone, folk = g.ask.c.folk, res = sim.choose(g, i), r = g.runs.find(q => q.id === who); keep(); draw(); dock(); document.body.classList.remove('asking'); told = g.log.length;
     const through = shut && !g.zone; if (/^Shoot/.test(label)) sound.play('shot', { near: .85 }); if (through) sound.play('crash', { near: .9, late: .35 });
     if (res.over) return note('That’s everyone', `<p>${esc(res.text)}</p>`, [['Go on', ended]], '', 'lost');
@@ -215,6 +233,20 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     if (res.hit) return note(res.died ? 'One fewer' : r ? esc(names(r.who)) : sim.dark(g.t) ? 'Morning’s a way off' : 'It cost something', `<p>${esc(res.text)}</p>`, [['Carry on', go]], '', res.died ? 'lost' : 'hurt', res.died ? g.people.filter(p => p.dead && p.dead.t === Math.floor(g.t)) : r ? sim.party(g, r) : []);
     const l = g.runs.find(q => q.lure && !q.framed); if (l) { l.framed = 1; follow = false; frame([...l.path.pts, ...(g.dead || []).filter(q => l.past[q.id]).map(q => [q.x, q.y])], '#voice'); }
     if (res.text) hint(res.text); go();
+  }
+  // They've done it. First the moment before you know, then what happened
+  function done(e) {
+    if (/^Shoot/.test(e.label)) sound.play('shot', { near: .85 }); if (!e.cut) return came(e); const [t, b] = e.cut; sound.play('thud', { near: .4 }); note('', `<p class="line">${esc(t)}</p>`, [[esc(b), () => came(e)]]); $('#note .note').classList.add('cut');
+  }
+  function came(e) {
+    const r = g.runs.find(q => q.id === e.run), dead = e.died ? g.people.filter(p => p.dead && g.t - p.dead.t < 20) : [], p = e.hurt && sim.member(g, e.hurt), text = `<p class="line">${esc(e.text)}</p>`; draw(true); dock(); told = g.log.length; keep();
+    if (sim.over(g)) return note('That’s everyone', text, [['Go on', ended]], '', 'lost'); if (athome()) drawHome(); if (e.lost) sound.play('crash', { near: .9 });
+    if (dead.length) { sound.play('bells', { near: .3 }); return note(esc(sim.sentence(dead.map(p => p.name))), text, [['Carry on', go]], sim.clock(g.t), dead[0], dead.slice(1)); }
+    if (e.told) return note(esc(e.told.title), text, [['Carry on', go]], '', p || shot(e.told.art), faces(e.told.who).filter(q => q !== p));
+    if (e.lost) return note('They’re through', text, [['Carry on', go]], '', 'breach');
+    if (e.hit || e.hurt) return note(p ? esc(p.name) : '', text, [['Carry on', go]], sim.clock(g.t), p || 'hurt', r ? sim.party(g, r).filter(q => q !== p) : []);
+    const l = g.runs.find(q => q.lure && !q.framed); if (l) { l.framed = 1; follow = false; frame([...l.path.pts, ...(g.dead || []).filter(q => l.past[q.id]).map(q => [q.x, q.y])], '#voice'); }
+    if (e.cut && e.text) { const a = sim.member(g, e.a); return note('', text, [['Carry on', go]], sim.clock(g.t), a && !a.dead ? a : 'dusk'); } if (e.text) hint(e.text); go();
   }
   function morning() {
     M.base(g.base.id); sound.play('dawn', { near: .5 }); const d = sim.day(g.t);
@@ -229,7 +261,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     draw(true); dock(); keep(); const gone = res?.lost ? g.people.filter(p => p.dead && p.dead.t === Math.floor(g.t)) : []; if (!gone.length || sim.over(g)) return go(); told = g.log.length; sound.play('door', { near: .3 });
     note('Nobody’s coming back', `<p>${esc(sim.sentence(gone.map(p => p.name)))} went into ${esc(res.title)}, and nobody came out. By dark, somebody will have to say it out loud.</p>${gone.map(p => L.parting(g, p)).filter(Boolean).map(t => `<p>${esc(t)}</p>`).join('')}`, [['Carry on', go]], sim.clock(g.t), 'lost', gone);
   }
-  function happened() { const e = g.event; g.event = null; keep(); if (e.kind === 'inside') { const r = g.runs.find(q => q.id === e.run); open(null); hint(); return r ? inside.open(g, r) : go(); } return e.kind === 'back' ? back(e) : e.kind === 'closed' ? closed(e) : e.kind === 'fitted' ? fitted(e) : e.kind === 'gotin' ? gotin(e) : e.kind === 'died' ? faded(e) : e.kind === 'talk' ? talked(e) : e.kind === 'wake' ? wake(e) : e.kind === 'news' ? news(e) : taken(e); }
+  function happened() { const e = g.event; g.event = null; keep(); if (e.kind === 'inside') { const r = g.runs.find(q => q.id === e.run); open(null); hint(); return r ? inside.open(g, r) : go(); } return e.kind === 'done' ? done(e) : e.kind === 'back' ? back(e) : e.kind === 'closed' ? closed(e) : e.kind === 'fitted' ? fitted(e) : e.kind === 'gotin' ? gotin(e) : e.kind === 'died' ? faded(e) : e.kind === 'talk' ? talked(e) : e.kind === 'wake' ? wake(e) : e.kind === 'news' ? news(e) : taken(e); }
   /* People at home */
   function lightUp(on) { g.light = on; sound.play('grab', { near: .4 }); keep(); hint(on ? 'There’s a light in the window. You can see it from the end of the road.' : 'The light’s out.'); }
   function sitWith(id, by) { const e = L.sit(g, sim.member(g, id), by); keep(); return e ? talked(e) : go(); }
@@ -241,12 +273,12 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     const p = sim.member(g, e.id); if (!p) return go(); if (athome()) drawHome(); const u = L.eulogy(g, p), to = L.closest(g, p, sim.home(g)), done = how => () => { const t = L.farewell(g, p.id, how); keep(); if (athome()) drawHome(); sound.play('door', { near: .2 }); note(esc(p.name), `<p>${esc(t)}</p>`, [['Carry on', go]], '', 'wake', how === 'give' && to ? [to] : []); };
     sound.play('bells', { near: .3 }); note(`Saying goodbye to ${esc(p.name)}`, `<p>${esc(u.days)} ${esc(u.did)}</p>${u.line ? `<p>${esc(u.line)}</p>` : ''}`, u.keep && to ? [[`Give ${esc(to.name)} ${esc(u.keep.replace(/^an? /, 'the '))}`, done('give'), 'They were closest', true], ['Put it on the shelf in the hall', done('shelf'), 'Where everybody can see it', true]] : [['Blow the candle out', done('none')]], sim.clock(g.t), 'wake', [p]);
   }
-  function news(e) { sound.play(e.sound || 'door', { near: .5 }); if (athome()) drawHome(); note(esc(e.title), `<p>${esc(e.text)}</p>${e.bag ? `<ul class="goods land">${Object.entries(e.bag).map(([k, v]) => good(k, '+' + v)).join('')}</ul>` : ''}`, [['Good', go]], sim.clock(g.t), e.art, faces(e.who)); }
+  function news(e) { sound.play(e.sound || 'door', { near: .5 }); if (athome()) drawHome(); note(esc(e.title), `<p>${esc(e.text)}</p>${e.bag ? `<ul class="goods land">${Object.entries(e.bag).map(([k, v]) => good(k, '+' + v)).join('')}</ul>` : ''}`, [[esc(e.ok || 'Good'), go]], sim.clock(g.t), e.art, faces(e.who)); }
   function fitted(e) { const b = H.held(g, e.id); if (!b) return go(); sound.play('good', { near: .6 }); draw(true); if (athome()) drawHome(); note(H.JOB[e.job][0], `<p>${H.does(b, e.job)}.</p>`, [['Good', go]], b === g.base ? 'The spare room' : esc(b.title), H.JOB[e.job][3], e.who.map(id => sim.member(g, id)).filter(Boolean)); }
   function back(e) {                                                 // they're in, and here's what they've got
     const who = e.who.map(id => sim.member(g, id)).filter(Boolean), n = Object.values(e.bag).reduce((a, b) => a + b, 0), ours = who.filter(q => q.id !== e.new), p = e.hurt && !e.lost ? [...ours].sort((a, b) => a.hp - b.hp)[0] || who[0] : ours[Math.floor(Math.random() * ours.length)] || who[0], x = g.errand?.after; if (x) g.errand.after = null; if (!who.length) return go(); draw(true); shown = ''; dock();
     const up = [['food', 'Food'], ['water', 'Water']].filter(([k]) => e.bag[k]).map(([k, l]) => `<div><dt>${l}</dt><dd>${Math.max(0, sim.days({ ...g, stock: { ...g.stock, [k]: g.stock[k] - e.bag[k] } }, k)).toFixed(1)} → ${sim.days(g, k).toFixed(1)} <small>days</small></dd></div>`).join(''); sound.play(e.lost ? 'thud' : n ? 'good' : 'door', { near: .6 });
-    if (e.looked && !n && !e.lost && !e.hurt && !e.new && !e.find) { const q = e.looked; fly(ll([q.x, q.y]), 15.4, { top: 60, left: 0, right: 0, bottom: innerHeight * .4 }); return note(q.st ? `We’ve seen ${esc(q.st)}` : 'We’ve seen it', `<p class="line">${esc(say('looked'))}</p>`, [['Good', go]], `${esc(p.name)}, ${sim.clock(g.t)}`, p, who); } const miss = !e.lost && e.miss; note(e.lost ? 'They’re back. Not all of them' : miss ? miss.ran ? `They lost ${esc(miss.title)}` : 'Not ours yet' : e.new ? `And ${esc(sim.member(g, e.new).name)} makes ${sim.living(g).length < 13 ? COUNT[sim.living(g).length].toLowerCase() : 'a crowd'}` : n || e.find ? 'They’re back' : 'Back, with nothing', `<p class="line">${esc(say(e.lost ? 'lost' : miss ? miss.ran ? 'ran' : 'notyet' : e.hurt ? 'bloody' : n < 4 ? 'thin' : e.bag.food >= 5 && Math.random() < .5 ? 'dinner' : 'back'))}</p>${miss ? `<p>${miss.ran ? `Every sound carries. ${big(many(miss.ran))} came up the road, and they’re in there now.` : miss.left ? `${miss.left === 1 ? 'One room' : `${COUNT[miss.left] || miss.left} rooms`} still to clear in ${esc(miss.title)}. The clear ones stay clear.` : `${esc(miss.title)} is clear. Nobody’s barred the door.`}</p>` : ''}${n || e.find ? `<ul class="goods land">${Object.entries(e.bag).map(([k, v]) => good(k, '+' + v)).join('')}${e.find ? `<li><span class="got">${KIT[e.find]}</span></li>` : ''}</ul>` : ''}${up ? `<dl class="sum">${up}</dl>` : ''}${e.new ? `<p>${esc(sim.member(g, e.new).name)} is standing in the hall, not touching anything.</p>` : ''}${x ? `<p>${esc(x)}</p>` : ''}`, [['Shut the door', () => { go(); }]], `${esc(p.name)}, ${sim.clock(g.t)}`, p, who);
+    if (e.looked && !n && !e.lost && !e.hurt && !e.new && !e.find) { const q = e.looked; fly(ll([q.x, q.y]), 15.4, { top: 60, left: 0, right: 0, bottom: innerHeight * .4 }); return note(q.st ? `We’ve seen ${esc(q.st)}` : 'We’ve seen it', `<p class="line">${esc(say('looked'))}</p>`, [['Good', go]], `${esc(p.name)}, ${sim.clock(g.t)}`, p, who); } const miss = !e.lost && e.miss; note(e.lost ? 'They’re back. Not all of them' : e.left ? `They’re back. ${esc(sim.sentence(e.left))} isn’t` : miss ? miss.ran ? `They lost ${esc(miss.title)}` : 'Not ours yet' : e.new ? `And ${esc(sim.member(g, e.new).name)} makes ${sim.living(g).length < 13 ? COUNT[sim.living(g).length].toLowerCase() : 'a crowd'}` : n || e.find ? 'They’re back' : 'Back, with nothing', `<p class="line">${esc(say(e.lost ? 'lost' : e.left ? 'left' : miss ? miss.ran ? 'ran' : 'notyet' : e.hurt ? 'bloody' : n < 4 ? 'thin' : e.bag.food >= 5 && Math.random() < .5 ? 'dinner' : 'back'))}</p>${miss ? `<p>${miss.ran ? `Every sound carries. ${big(many(miss.ran))} came up the road, and they’re in there now.` : miss.left ? `${miss.left === 1 ? 'One room' : `${COUNT[miss.left] || miss.left} rooms`} still to clear in ${esc(miss.title)}. The clear ones stay clear.` : `${esc(miss.title)} is clear. Nobody’s barred the door.`}</p>` : ''}${n || e.find ? `<ul class="goods land">${Object.entries(e.bag).map(([k, v]) => good(k, '+' + v)).join('')}${e.find ? `<li><span class="got">${KIT[e.find]}</span></li>` : ''}</ul>` : ''}${up ? `<dl class="sum">${up}</dl>` : ''}${e.new ? `<p>${esc(sim.member(g, e.new).name)} is standing in the hall, not touching anything.</p>` : ''}${x ? `<p>${esc(x)}</p>` : ''}`, [['Shut the door', () => { go(); }]], `${esc(p.name)}, ${sim.clock(g.t)}`, p, who);
   }
   function closed(e) {
     if (!g.zone) return go(); open(null); M.pick(null); hint(); party = true; held = ''; const ways = g.zone.ways.map(w => [Math.hypot(w[0][0] - g.base.x, w[0][1] - g.base.y), w.map(ll)]).sort((a, b) => a[0] - b[0]).map(w => w[1]), still = matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = performance.now(), last = -1;
@@ -513,6 +545,6 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
 
   document.addEventListener('visibilitychange', () => { if (document.hidden && g) { speed = 0; looping = false; turn++; keep(); dock(); } });
   addEventListener('pagehide', () => g && keep());
-  if (g) { g.hands = true; told = g.log.length; dock(); map.once('load', () => { M.base(g.base.id); draw(true); if (sim.over(g)) ended(); else if (g.ask) trouble(); else if (g.raid) { const r = g.runs.find(q => q.id === g.raid.run); r ? inside.open(g, r) : g.raid = null; } else if (g.event) happened(); }); land(); }
+  if (g) { g.hands = true; told = g.log.length; dock(); map.once('load', () => { M.base(g.base.id); draw(true); if (sim.over(g)) ended(); else if (g.event?.kind === 'done') happened(); else if (g.ask) trouble(); else if (g.deed) doing(); else if (g.raid) { const r = g.runs.find(q => q.id === g.raid.run); r ? inside.open(g, r) : g.raid = null; } else if (g.event) happened(); }); land(); }
   return { inside, stage, dark: dark_, get on() { return !!g; }, get g() { return g; }, isBase: id => g?.base.id === id, begin, card, distance, addStop, take: b => { plan = null; addStop(b, true); }, tap, bar: id => !!g && bar(id), openRing, get ring() { return rm; }, get ground() { return ground; }, H, goHome, wash, load, resume: go, draw, get plan() { return plan; }, dock, showPlan: () => { $('#picking').hidden = true; showPlan(true); }, setSpeed: s => { speed = s; go(); } };
 }

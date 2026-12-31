@@ -8,7 +8,7 @@ export const photo = p => `art/people/${file(p.name)}${how(p)}.webp`;
 export const age = p => p.age ?? AGE[p.name] ?? 40, older = p => age(p) >= 55;
 
 // The dead: anybody who's never been one of yours. The same one each time for the same number
-let ours = new Set(); export const cast = g => { ours = new Set([...g.people, ...(g.left || [])].map(p => p.name)); if (g.errand?.person) ours.add(g.errand.person.name); };
+let ours = new Set(); export const cast = g => { ours = new Set([...g.people, ...(g.left || []), ...(g.missing || []).map(m => m.p)].map(p => p.name)); if (g.errand?.person) ours.add(g.errand.person.name); };
 export const corpse = i => { const free = NAMES.filter(n => !ours.has(n)); return { name: (free.length ? free : NAMES)[Math.abs(i * 7919 + 13) % (free.length || NAMES.length)], turned: true, hp: 0 }; };
 export const crowdOf = (n, seed = 0, most = 3) => `<span class="ghouls">${Array.from({ length: Math.min(n, most) }, (_, i) => face(corpse(seed + i))).join('')}</span>`;
 
