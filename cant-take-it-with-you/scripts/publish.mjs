@@ -48,12 +48,14 @@ function filesIn(dir) {
 }
 
 /**
- * Top-level entries of a commit, by name.
+ * Top-level entries of a commit, by name. Every ls-tree here needs --full-tree:
+ * without it git lists only the folder it is run from, and the other games
+ * would be missing from the new commit.
  * @param {string} cwd
  * @param {string} commit
  */
 function topLevel(cwd, commit) {
-  const entries = git(cwd, ['ls-tree', '-z', commit]).split('\0').filter(Boolean);
+  const entries = git(cwd, ['ls-tree', '--full-tree', '-z', commit]).split('\0').filter(Boolean);
   return new Map(entries.map((line) => [line.slice(line.indexOf('\t') + 1), line]));
 }
 
@@ -74,7 +76,7 @@ function previousBuild(cwd, parent) {
   } catch {
     return blobs;
   }
-  for (const line of git(cwd, ['ls-tree', '-r', '-z', `${parent}:${FOLDER}`]).split('\0').filter(Boolean)) {
+  for (const line of git(cwd, ['ls-tree', '--full-tree', '-r', '-z', `${parent}:${FOLDER}`]).split('\0').filter(Boolean)) {
     const [meta, path] = line.split('\t');
     if (path.startsWith('assets/') && files.includes(path)) blobs.set(path, meta.split(' ')[2]);
   }
@@ -105,7 +107,7 @@ const mktemp = () => mkdtempSync(join(tmpdir(), 'ctiwy-publish-'));
  * @param {string} cwd @param {string} parent @param {string} commit
  */
 export function assertOnlyOurFolder(cwd, parent, commit) {
-  const changed = git(cwd, ['diff-tree', '-r', '-z', '--no-renames', '--name-only', parent, commit])
+  const changed = git(cwd, ['diff-tree', '-r', '-z', '--no-renames', '--no-relative', '--name-only', parent, commit])
     .split('\0')
     .filter(Boolean);
   const strays = changed.filter((path) => !path.startsWith(`${FOLDER}/`));
@@ -181,7 +183,7 @@ async function waitUntilLive(id) {
  * @param {string} cwd @param {string} commit
  */
 async function checkOtherGames(cwd, commit) {
-  const pages = git(cwd, ['ls-tree', '-r', '-z', '--name-only', commit])
+  const pages = git(cwd, ['ls-tree', '--full-tree', '-r', '-z', '--name-only', commit])
     .split('\0')
     .filter((path) => /^([^/]+\/)?index\.html$/.test(path) && !path.startsWith(`${FOLDER}/`))
     .map((path) => path.replace(/index\.html$/, ''));

@@ -55,7 +55,7 @@ beforeEach(() => {
   git(dir, 'init', '-q', '-b', 'main', seed);
   git(seed, 'config', 'user.name', 'Test');
   git(seed, 'config', 'user.email', 'test@example.com');
-  write(seed, { 'README.md': 'source' });
+  write(seed, { 'README.md': 'source', [`${FOLDER}/package.json`]: '{}' });
   commitAll(seed, 'source');
   git(seed, 'push', '-q', remote, 'main', 'main:cant-take-it-with-you');
   git(seed, 'checkout', '-q', '--orphan', 'gh-pages');
@@ -70,7 +70,8 @@ beforeEach(() => {
   });
   commitAll(seed, 'other games');
   git(seed, 'push', '-q', remote, 'gh-pages');
-  work = clone('work', 'cant-take-it-with-you');
+  // The real script runs from inside the game's folder, where git lists paths differently.
+  work = join(clone('work', 'cant-take-it-with-you'), FOLDER);
   build('one', 'a.js');
 });
 
@@ -139,9 +140,9 @@ describe('publishing', () => {
 
   it('refuses to publish from another branch or with uncommitted work', () => {
     expect(() => assertSourceIsReady(work)).not.toThrow();
-    write(work, { 'README.md': 'edited' });
+    write(work, { '../README.md': 'edited' });
     expect(() => assertSourceIsReady(work)).toThrow(/Commit/);
-    git(work, 'checkout', '-q', '--', '.');
+    git(work, 'checkout', '-q', '--', ':/');
     git(work, 'checkout', '-q', '-b', 'main');
     expect(() => assertSourceIsReady(work)).toThrow(/On main/);
   });
