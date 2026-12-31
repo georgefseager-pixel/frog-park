@@ -58,15 +58,15 @@ stairs | wide | a concrete stairwell in a block of flats going up into darkness,
 ajar | wide | a dark hallway inside a house at night with a door at the end standing slightly open, a line of cold light, wet footprints on the floorboards
 # --- trouble at home
 siege | wide | night, a crowd of the dead pressing against a street barricade of cars and planks, arms reaching through the gaps, firelight from this side
-siegeday | wide | grey daylight, a crowd of the dead leaning on a street barricade of cars and planks, hands through the gaps, the timber bending
+siegeday | wide | grey daylight, seen from behind a chest-high street barricade of planks and metal fencing that fills the bottom half of the picture, a crowd of the shambling dead pressed against the other side of it, arms reaching over towards us, heads bowed, mist behind
 door | wide | inside a dark hallway at night, pale dead hands forcing through the gaps in a boarded front door, splinters, a lantern on the floor
 breach | wide | a street barricade collapsing at night, planks and scaffolding falling, dark figures climbing through the gap, dust in torchlight
 caught | wide | a half-built street barricade by day with a ladder and dropped tools, a group of the dead shambling up the road towards it
-shutin | wide | five of the dead standing in the middle of a quiet terraced street that is closed off by barricades at both ends, late light
+shutin | wide | a quiet terraced street seen from an upstairs window, five of the dead in torn coats wandering apart from each other in the road with their backs to us, a high wooden barricade closing the far end, late light and long shadows
 knock | wide | the inside of a front door at night with a frosted glass panel, the dark silhouette of someone standing outside, hand raised
 lurk | wide | the view through a gap in wooden boards over a window, the dead standing about in a London front garden, close, grey dawn
 decoy | wide | a lone figure seen from behind, hood up, banging a saucepan with a spoon while walking away down a London back alley, a crowd of dark shapes turning to follow, dusk
-shut | wide | the back door of a terraced house being held shut by many hands from inside, faces out of frame, desperate, lantern swinging
+shut | wide | inside a narrow dark hallway, three people seen from behind throwing their shoulders against a closed wooden door to keep it shut, boots braced on the tiles, a lantern on the floor throwing their shadows up the wall
 # --- people
 hurt | wide | close up of two pairs of hands bandaging a bleeding forearm on a kitchen table, bowl of red water, lantern light
 bitten | wide | close up of a forearm held out under a lantern with a ragged bite mark, dark veins spreading from it, sleeve rolled up
