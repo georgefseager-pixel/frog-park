@@ -91,7 +91,7 @@ function style() {
       { id: 'areas-1', type: 'symbol', source: 'words', filter: ['==', ['get', 't'], 'area1'], minzoom: 9, maxzoom: 15.4, layout: { ...text(['upcase', ['get', 'n']], ['interpolate', ['linear'], ['zoom'], 10, 10.5, 14, 15], '700'), 'text-letter-spacing': .1 }, paint: halo() },
       { id: 'scrawl', type: 'symbol', source: 'scrawl', minzoom: 12.2, maxzoom: 15.4, layout: { 'text-field': ['get', 'n'], 'text-font': ['Story 500'], 'text-size': ['interpolate', ['linear'], ['zoom'], 12, 12, 15, 15], 'text-line-height': 1.1, 'text-max-width': 9 }, paint: halo('#f3cf9a') },
       { id: 'nests', type: 'symbol', source: 'nests', minzoom: 14.5, layout: { 'icon-image': 'skull', 'icon-size': ['interpolate', ['linear'], ['zoom'], 14.5, .5, 18, .9], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-anchor': 'bottom' } },
-      { id: 'jobs', type: 'symbol', source: 'jobs', minzoom: 16.8, layout: { ...text(['get', 'n'], 12, '700'), 'text-anchor': 'bottom', 'text-offset': [0, -.6], 'text-max-width': 9 }, paint: halo('#ffd896', 1.5) },
+      { id: 'jobs', type: 'symbol', source: 'jobs', minzoom: 14.6, layout: { 'icon-image': 'room', 'icon-allow-overlap': true, 'icon-anchor': 'bottom', 'icon-offset': [0, 6], ...text(['step', ['zoom'], '', 16.4, ['get', 'n']], 13, '700'), 'text-anchor': 'top', 'text-offset': [0, -.35], 'text-max-width': 9, 'text-allow-overlap': true }, paint: halo('#ffd896', 1.5) },
       { id: 'pin', type: 'symbol', source: 'pin', layout: { 'icon-image': 'ring', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'map' } }
     ]
   };
@@ -107,6 +107,7 @@ function draw(w, h, fn) {
 }
 
 function images(map) {
+  map.addImage('room', { width: 48, height: 74, data: new Uint8Array(48 * 74 * 4) });      // nothing to see: it keeps the little signs out from behind the flags
   KINDS.forEach((k, i) => map.addImage('k' + i, ...draw(26, 30, g => {
     g.beginPath(); g.moveTo(9.5, 23); g.lineTo(13, 28.5); g.lineTo(16.5, 23); g.closePath(); g.fillStyle = 'rgba(14,18,22,.86)'; g.fill(); g.beginPath(); g.arc(13, 13, 11.5, 0, 7); g.fill();
     g.translate(5.2, 5.2); g.scale(.65, .65); g.lineWidth = 2.3; g.strokeStyle = COLOUR[k]; g.stroke(new Path2D(ICON[k] || ICON.home));
@@ -158,23 +159,40 @@ export function makeMap(el, view, on) {
 
   const far = () => el.classList.toggle('far', map.getZoom() < 14.6); map.on('zoom', far); far();
   // Who's whose, all in one go. The later ones win
-  const own = { done: [], nest: [], held: [], base: null, pick: null }; let marker = null;
+  const own = { done: [], nest: [], held: [], base: null, pick: null }; const flags = new Map();
   const mark = () => { const m = new Map(); for (const id of own.done) m.set(id, 3); for (const id of own.nest) m.set(id, 4); for (const id of own.held) m.set(id, 2); if (own.base != null) m.set(own.base, 1); if (own.pick != null && own.pick !== own.base) m.set(own.pick, 5); city.marks(m); if (map.getLayer('mine')) map.setFilter('mine', ['in', ['id'], ['literal', [...own.held, own.base].filter(v => v != null)]]); };
   const data = (id, f) => map.getSource(id)?.setData({ type: 'FeatureCollection', features: f });
+  // The faces keep over their owners' heads and side by side, in the order they're standing
+  const pins = new Map(); let then = 0;
+  function settle() {
+    if (!pins.size) return; const now = performance.now(), k = 1 - Math.exp(-Math.min(200, now - then) / 90); then = now; const px = 512 * 2 ** map.getZoom() / (40075017 * Math.cos(map.getCenter().lat * Math.PI / 180)), up = px * Math.sin(map.getPitch() * Math.PI / 180), q = [...pins.values()].map(p => { const at = map.project(p.q.at); return { p, x: at.x, o: 0, y: at.y - ((p.q.z || 0) + (p.q.out ? 1.85 * city.big() : 0)) * up - 3 }; }).concat([...flags].filter(([, f]) => f.home).map(([id]) => { const at = map.project(idToLL(id)); return { x: at.x, y: at.y - 26, o: 0, fixed: true }; })).sort((a, b) => a.x - b.x || (a.p?.q.id || 0) - (b.p?.q.id || 0));
+    for (let n = 0; n < 8; n++) for (let i = 1; i < q.length; i++) for (let j = 0; j < i; j++) { const a = q[j], b = q[i], d = b.x + b.o - a.x - a.o, w = a.fixed || b.fixed ? 34 : 28; if (Math.abs(a.y - b.y) < (w > 28 ? 34 : 24) && d < w) { const k = a.fixed ? 1 : b.fixed ? 0 : .5; b.o += (w - d) * k; a.o -= (w - d) * (1 - k); } }
+    for (const { p, x, y, o } of q) if (p) { p.o = p.w ? p.o + (o - p.o) * k : o; p.w = 1; p.el.style.transform = `translate(-50%, -100%) translate(${(x + p.o).toFixed(1)}px, ${y.toFixed(1)}px)`; }
+  }
+  map.on('move', settle);
   const it = {
     map, DETAIL, city,
     pick(id) { own.pick = id ?? null; mark(); },
     base(id) {
-      own.base = id ?? null; mark(); marker?.remove(); marker = null; if (id == null) return;
-      const el = document.createElement('button'); el.className = 'flag'; el.setAttribute('aria-label', 'Your base'); el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.500 12 5l8 6.500V20H4z"/></svg>';
-      el.addEventListener('click', e => { e.stopPropagation(); on.flag(); }); marker = new gl.Marker({ element: el, anchor: 'bottom', offset: [0, -14] }).setLngLat(idToLL(id)).addTo(map);
+      own.base = id ?? null; mark(); if (id == null) { for (const f of flags.values()) f.m.remove(); flags.clear(); return; } if (!flags.has(id)) it.held([{ id, home: true, job: 'home', name: '', who: [] }]);
     },
     pin(at) { data('pin', at ? [feat('Point', at, {})] : []); },
     runs(lines) { data('runs', lines); },
     marks(done, nest) { own.done = done; own.nest = nest; mark(); data('nests', nest.map(id => feat('Point', idToLL(id), {}))); },
     zone(ways) { data('zone', ways.map(p => feat('LineString', p, {}))); },      // the ground inside
     bars(list) { bars.splice(0, bars.length, ...list); data('bars', list.map(b => feat('LineString', [b.a, b.b], b.p))); },
-    held(list) { own.held = list.filter(b => !b.home).map(b => b.id); mark(); data('jobs', list.filter(b => !b.home && b.job !== 'none').map(b => feat('Point', idToLL(b.id), { n: b.name }))); },
+    held(list) {                                       // a flag on everywhere that's yours: what it's for, how far along that is, and who's in
+      own.held = list.filter(b => !b.home).map(b => b.id); mark(); data('jobs', list.map(b => feat('Point', idToLL(b.id), { n: b.home || b.job === 'none' ? '' : b.name }))); const here = new Set(list.map(b => b.id)); for (const [id, f] of flags) if (!here.has(id)) { f.m.remove(); flags.delete(id); }
+      for (const b of list) {
+        let f = flags.get(b.id); if (!f) { const el = document.createElement('button'); el.addEventListener('click', e => { e.stopPropagation(); if (f.home) on.flag(); else it.find(b.id).then(q => q && on.building(b.id, q)); }); f = { el, k: '', m: new gl.Marker({ element: el, anchor: 'bottom', offset: [0, -14] }).setLngLat(idToLL(b.id)).addTo(map) }; flags.set(b.id, f); }
+        f.home = b.home; const k = [b.home, b.job, b.made, b.faces].join('|'); if (k === f.k) continue; f.k = k; f.el.className = `flag${b.home ? ' home' : b.job === 'none' ? ' empty' : ''}`; f.el.style.setProperty('--done', `${Math.round((b.made ?? 1) * 100)}%`); f.el.setAttribute('aria-label', b.home ? 'Your base' : `Yours. ${b.name}`);
+        f.el.innerHTML = `<span class="what"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${b.home ? 'M4 11.500 12 5l8 6.500V20H4z' : ICON[b.job] || ICON.home}"/></svg></span>${b.faces ? `<span class="ins">${b.faces}</span>` : ''}`;
+      }
+    },
+    people(list, tap) {                               // a face over everybody who's out
+      const here = new Set(); for (const q of list) { here.add(q.id); let p = pins.get(q.id); if (!p) { const el = document.createElement('button'); el.addEventListener('click', e => { e.stopPropagation(); p.tap(p.q); }); pins.set(q.id, p = { el, k: '', o: 0, w: 0 }); map.getCanvasContainer().append(el); } p.q = q; p.tap = tap; const k = q.cls + q.html; if (k !== p.k) { p.k = k; p.el.className = 'pin ' + q.cls; p.el.innerHTML = q.html; p.el.setAttribute('aria-label', q.name); } }
+      for (const [id, p] of pins) if (!here.has(id)) { p.el.remove(); pins.delete(id); } settle();
+    },
     mob(tap) {                                        // some of them. The figures are in the city; this is what you tap, and the word on ones out of sight
       const el = document.createElement('button'), m = new gl.Marker({ element: el, anchor: 'center' }); el.className = 'mob'; el.addEventListener('click', e => { e.stopPropagation(); tap(); }); let was = '', as = '', on = false;
       return { move(at, n, how, name, tag = '') { m.setLngLat(at); if (!on) { on = true; m.addTo(map); } if (tag !== was) { was = tag; el.innerHTML = tag ? `<span>${tag}</span>` : ''; } if (how !== as) { for (const c of as.split(' ')) if (c) el.classList.remove(c); for (const c of how.split(' ')) if (c) el.classList.add(c); as = how; } const w = Math.round(34 + Math.min(n, 40) * .9); if (el._w !== w) { el._w = w; el.style.setProperty('--w', w + 'px'); } if (el._n !== name) { el._n = name; el.setAttribute('aria-label', name); } }, remove() { m.remove(); } };
@@ -193,10 +211,6 @@ export function makeMap(el, view, on) {
     danger(p) {                                       // the red wash
       if (map.getLayer('danger')) { map.removeLayer('danger'); map.removeSource('danger'); }
       if (p) { map.addSource('danger', { type: 'image', ...p }); map.addLayer({ id: 'danger', type: 'raster', source: 'danger', paint: { 'raster-fade-duration': 0, 'raster-opacity': .7 } }, map.getLayer('city') ? 'city' : 'beyond'); }
-    },
-    walker(tap) {                                     // people out on the streets
-      const el = document.createElement('button'), m = new gl.Marker({ element: el, anchor: 'bottom', offset: [0, -20] }); el.className = 'walker'; el.addEventListener('click', e => { e.stopPropagation(); tap(); }); let on = false, was = '';
-      return { move(at, who, name) { m.setLngLat(at); if (!on) { on = true; m.addTo(map); } const k = who.map(p => p.name + (p.hp < 35 || p.wound ? '!' : '')).join(); if (k !== was) { was = k; el.innerHTML = `<span class="${who.some(p => p.hp < 35 || p.wound) ? 'bad' : ''}">${who.length > 2 ? `${who[0].name} +${who.length - 1}` : who.map(p => p.name).join(' & ')}</span>`; el.setAttribute('aria-label', name); } }, remove() { m.remove(); } };
     },
     light(kinds) {                                    // the key: show one sort, fade the rest
       const i = kinds ? kinds.map(k => KINDS.indexOf(k)) : null; city.kinds(i);

@@ -19,6 +19,7 @@ const THING = {
   ammo: 'M5 20v-8c0-2.600.9-4.200 2.300-5 1.400.8 2.300 2.400 2.300 5v8zM14.400 20v-8c0-2.600.9-4.200 2.300-5 1.400.8 2.300 2.400 2.300 5v8zM5 16h4.600M14.400 16H19'
 };
 export const thing = k => `<svg class="thing" viewBox="0 0 24 24" aria-hidden="true"><path d="${THING[k]}"/></svg>`;
+export const cut = k => `<img class="item cut" src="pics/things/cut/${k}.webp" alt="" decoding="sync" draggable="false">`;      // the same, cut out: its own shape
 export const item = k => `<img class="item" src="pics/things/${k}.webp" alt="" decoding="sync" draggable="false">`;
 
 // What the key shows. `kinds` are the building sorts that light up when you tap the row.
@@ -61,6 +62,9 @@ export const ICON = {
   home: 'M4 12l8-7 8 7M6 11v8h12v-8',
   industry: 'M4 20V10l5 3v-3l5 3v-3l6 4v6z'
 };
+// What your places are for
+ICON.beds = 'M3 19V7M3 16h18v3M21 16v-2.500a3 3 0 0 0-3-3h-7V16M7 10.500a1.700 1.700 0 1 0 0 3.400 1.700 1.700 0 0 0 0-3.400'; ICON.lookout = 'M2.500 12c3-4.700 6-6.500 9.500-6.500s6.500 1.800 9.500 6.500c-3 4.700-6 6.500-9.500 6.500S5.500 16.700 2.500 12zM12 9.300a2.700 2.700 0 1 0 0 5.400 2.700 2.700 0 0 0 0-5.400';
+ICON.kitchen = ICON.food; ICON.infirmary = ICON.medicine; ICON.workshop = ICON.tools; ICON.armoury = ICON.arms;
 ICON.tech = ICON.gear; ICON.office = ICON.industry; ICON.civic = ICON.hotel = ICON.landmark;
 ICON.unknown = ICON.farm = ICON.outbuilding = ICON.home;
 export const svg = (k, colour) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"${colour ? ` style="--c:${colour}"` : ''}><path d="${ICON[k] || ICON.home}"/></svg>`;

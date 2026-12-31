@@ -10,7 +10,7 @@ let bad = 0; const check = (name, ok, more = '') => { console.log((ok ? 'ok    '
   // Answer whatever comes up, carefully, until `until` is true. `quick` moves the clock on without waiting for it.
   const play = async (until, quick = 1) => { for (let i = 0; i < 400; i++) {
     if (await pg.evaluate(`(g=>!!(${until}))(DR.game.g)`)) return true;
-    if (await pg.evaluate('DR.game.inside.on')) { await indoors(pg); continue; }
+    if (await pg.evaluate('DR.game.inside.on')) { if (await pg.evaluate(`(g=>!!(${until}))(DR.game.g)`)) return true; await indoors(pg); continue; }
     if (await pg.isVisible('#note')) { const o = await pg.$$('#note [data-i]'); if (dir && !(await pg.$('.done1')) && o.length > 1) { await shot('trouble'); await pg.evaluate("document.body.insertAdjacentHTML('beforeend','<i class=done1></i>')"); } await o[0].click(); continue; }
     if (await pg.isVisible('#home')) { if (await pg.evaluate(`(g=>!!(${until}))(DR.game.g)`)) return true; await pg.click('#home [data-close]'); }
     if (await G('!!g.deed||g.event?.kind==="done"')) { await through(pg); continue; } await pg.evaluate(async n => { const m = await import(new URL('js/game/sim.js', location.href)), g = DR.game.g; for (let k = 0; k < n && !g.ask && !g.deed && !m.over(g); k++) m.tick(g); DR.game.setSpeed(2); }, quick); await pg.waitForTimeout(60);

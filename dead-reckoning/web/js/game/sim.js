@@ -8,7 +8,7 @@ import { SCRAPS } from './scraps.js';
 import * as L from './lives.js';
 import * as D from './drama.js';
 import { avoid, blocks, bump, drift, fill, go, gone, known, notice, outside, raid, ready, seen, stir, walk, wide } from './dead.js';
-import { behind, canClaim, claim, creep, doing, enclosed, held, inside as held_in, next, posted, power, price, thrift, unfinished, work, spread, sweep, breakout } from './hold.js';
+import { behind, canClaim, checked, claim, creep, doing, enclosed, held, inside as held_in, next, posted, power, price, thrift, unfinished, work, spread, sweep, breakout } from './hold.js';
 import { full as solid_, share } from './jobs.js';
 
 export const DAY = 1440, MAXBOARDS = 20, POT = 9;
@@ -17,7 +17,7 @@ export const day = t => Math.floor(t / DAY) + 1, hour = t => t % DAY / 60, dark 
 export const clock = t => `${String(Math.floor(hour(t))).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 export const mins = m => m < 9.5 ? Math.round(m) < 2 ? '1 minute' : `${Math.round(m)} minutes` : m < 58 ? `${Math.max(5, Math.round(m / 5) * 5)} minutes` : m < 75 ? 'an hour' : `${(Math.round(m / 30) / 2).toString().replace('.5', '½').replace(/^0/, '')} hours`;
 export const sentence = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
-export const list = bag => GOODS.filter(k => bag[k] >= 1).map(k => `${Math.floor(bag[k])} ${LABEL[k].toLowerCase()}`);
+export const list = bag => GOODS.filter(k => bag[k] >= 1).map(k => `${Math.floor(bag[k])} ${LABEL[k].toLowerCase()}`.replace(/^1 materials$/, '1 material'));
 
 let crowd = () => .3; export const setup = f => { crowd = f; }, busy = (x, y) => crowd(x, y);
 export const R = g => { const f = rand(g.r); g.r = (g.r + 0x6D2B79F5) >>> 0; return f(); };
@@ -34,7 +34,8 @@ export function danger(g, x, y, t = g.t) {
   let h = 0; for (const [hx, hy, v] of g.heat) h += v * Math.max(0, 1 - Math.hypot(hx - x, hy - y) / 450);
   return clamp(.06 + crowd(x, y) * .66 + Math.min(day(t) - 1, 30) * .011 + Math.min(h, .4) + (dark(t) ? .13 : 0) - (g.rain ? .04 : 0));
 }
-export const siteDanger = (g, s, t) => s.look ? danger(g, s.x, s.y, t) : held(g, s.id) ? .02 : enclosed(g, s.id) ? clamp(.12 + grim(s) * .8) : clamp(danger(g, s.x, s.y, t) + grim(s));
+export const emptied = (g, id) => enclosed(g, id) && checked(g, id) && !g.places[id]?.nest;      // inside the barricades, and somebody's been through it
+export const siteDanger = (g, s, t) => s.look ? danger(g, s.x, s.y, t) : held(g, s.id) || emptied(g, s.id) ? .02 : enclosed(g, s.id) ? clamp(.12 + grim(s) * .8) : clamp(danger(g, s.x, s.y, t) + grim(s));
 export function heat(g, x, y, v) { stir(g, x, y, v); const o = g.heat.find(h => Math.hypot(h[0] - x, h[1] - y) < 150); if (o) o[2] = Math.min(.5, o[2] + v); else g.heat.push([Math.round(x), Math.round(y), v]); }
 export function roadDanger(g, legs, t) { let sum = 0, n = 0, top = 0; for (const l of legs) for (let d = 0; d <= l.len; d += 120) { const [x, y] = along(l, d), v = danger(g, x, y, t); sum += v; n++; top = Math.max(top, v); } return n ? .6 * sum / n + .4 * top : 0; }
 
@@ -45,11 +46,13 @@ export function begin(site, seed, hands) {
   for (const k of GOODS) g.stock[k] = start[k] + own.left[k];
   if (own.find) g.kit[own.find] = 1;
   g.places[site.id] = { left: Object.fromEntries(GOODS.map(k => [k, 0])), all: 0, day: 1 };
-  log(g, `${sentence(g.people.map(p => p.name))} made it to ${site.title}, and shut the door.`);
+  log(g, `${sentence(g.people.map(p => p.name))} got into ${site.title} and shut the door.`);
   L.ready(g); fill(g); share(g); return g;
 }
 // What a building holds: known once you've been, worked out the first time someone goes in
 export const inside = (g, s) => g.places[s.id] ||= { ...stock(s, g.seed, day(g.t), rich(g)), day: day(g.t) };
+// One thing out of a house, whatever there's least of at home. That's all anybody picks up when they're only seeing if it's empty
+export function pickup(g, s) { const pl = inside(g, s); if (pl.kept) return ''; const k = wanted(g, { bag: {} }, pl.left); if (!k || pl.left[k] < 1) return ''; pl.left[k]--; g.stock[k]++; pl.all = GOODS.reduce((n, q) => n + pl.left[q], 0); return k; }
 export const rich = g => g.hands ? 2.4 : 1;                          // gone through by hand, there's more to find
 
 /* Setting off */
@@ -68,11 +71,11 @@ export function forecast(g, { who, mode, stops, legs, armed }) {
   return { back, cap, kit, ammo, risk, trip, first: legs[0].len / v, len: legs.reduce((s, l) => s + l.len, 0) };
 }
 // `legs` go base, stop, stop…; `homes[i]` is the way back from stop i
-export function send(g, { who, mode, want = 'need', stops, legs, homes, armed, claim, due }) {
+export function send(g, { who, mode, want = 'need', stops, legs, homes, armed, claim, easy, due }) {
   const w = who.map(id => member(g, id)), { kit, ammo } = packing(g, w, armed);
-  const r = { id: g.next++, who: [...who], mode, want, stops, legs, homes, kit, ammo, cap: carry(w, kit, mode), leg: 0, path: legs[0], d: 0, home: false, phase: 'walk', wait: 0, bag: {}, met: 0, left: g.t, due, ...(claim && { claim }) };
+  const r = { id: g.next++, who: [...who], mode, want, stops, legs, homes, kit, ammo, cap: carry(w, kit, mode), leg: 0, path: legs[0], d: 0, home: false, phase: 'walk', wait: 0, bag: {}, met: 0, left: g.t, due, ...(claim && { claim }), ...(easy && { easy, auto: true }), ...(stops.every(s => !s.look && enclosed(g, s.id)) && { near: true }) };
   g.stock.ammo -= ammo; for (const p of w) { p.task = 'rest'; delete p.doing; delete p.lie; p.tired = Math.min(100, p.tired + 8); }
-  g.runs.push(r); log(g, stops[0].look ? `${sentence(w.map(p => p.name))} went to see what’s out there.` : claim ? `${sentence(w.map(p => p.name))} went to see about ${stops[0].title}.` : `${sentence(w.map(p => p.name))} set off for ${sentence(stops.map(s => s.title))}.`); return r;
+  g.runs.push(r); log(g, stops[0].look ? `${sentence(w.map(p => p.name))} went to look round.` : claim ? `${sentence(w.map(p => p.name))} went to ${easy ? 'take over' : 'clear out'} ${stops[0].title}.` : `${sentence(w.map(p => p.name))} set off for ${sentence(stops.map(s => s.title))}.`); return r;
 }
 
 /* What's been seen of London. Everything near home, and wherever somebody's walked. The rest is dark until one of you goes and looks */
@@ -144,7 +147,7 @@ export function hurt(g, r, how, who, soft = 1) {
   const odds = w.map(p => has(p, 'quick') ? .5 : 1); let x = R(g) * odds.reduce((a, b) => a + b), i = 0; while ((x -= odds[i]) > 0 && i < w.length - 1) i++;
   const p = w[i], d = clamp(r ? .2 + danger(g, ...near(r)) : .5), n = Math.round((14 + R(g) * 46 * (.5 + d)) * (r && r.kit.vest ? .6 : 1) * (r && r.who?.length ? lone(g, r) ** .6 : 1) * soft);
   const had = p.wound; lose(g, p.id, n, how); g.hurts = p.id; if (p.dead) return D.last(g, p, how, r);
-  if (day(g.t) > 2 && !p.bite && L.teeth(how) && R(g) < .07) return L.bitten(g, p) ? `It got through the sleeve. ${p.name}’s been bitten.` : `${p.name} is bleeding, and says it’s from the glass.`;
+  if (day(g.t) > 2 && !p.bite && L.teeth(how) && R(g) < .07) return L.bitten(g, p) ? `One of them bit ${p.name} through the sleeve.` : `${p.name} is bleeding, and says it’s from the glass.`;
   if (!had && R(g) < .55) p.wound = true; return D.harm(g, p, n, had, L.teeth(how));
 }
 
@@ -177,7 +180,7 @@ export function journey(g, who, legs, mode = 'quiet', look = 40) {
 }
 const ROAD = [['block', 3], ['crowd', 3], ['van', 2], ['fall', 1.4], ['shout', .8], ['people', .9]];
 function meet(g, r) {
-  const [x, y] = near(r), d = danger(g, x, y), w = party(g, r), calm = (g.hands ? .45 : 1) * (w.some(p => has(p, 'streets')) ? .75 : 1) * (g.kit.radio ? .8 : 1) / (1 + r.met * .5);
+  const [x, y] = near(r); if (r.near && behind(g, x, y)) return; const d = danger(g, x, y), w = party(g, r), calm = (g.hands ? .45 : 1) * (w.some(p => has(p, 'streets')) ? .75 : 1) * (g.kit.radio ? .8 : 1) / (1 + r.met * .5);
   const far = away(g, x, y), real = g.dead && !far;                    // close to home, the crowds are ones you can see. Further out you walk into them
   if (far ? r.d < (r.clear || 0) || R(g) >= wilds(g, x, y, w) * pace(g, w, r.mode) / 100 * (r.mode === 'fast' ? 1.35 : 1) : R(g) >= d * (r.mode === 'fast' ? .05 : .03) * calm * (real ? .62 : 1)) return; r.clear = r.d + 220;
   const kinds = ROAD.concat(r.mode === 'fast' ? [['chased', 4]] : [['chased', far ? 2 : .6]]).concat(far ? [['crowd', 3]] : []).filter(k => !real || k[0] !== 'crowd' && k[0] !== 'chased').filter(k => k[0] !== r.last && !((k[0] === 'van' || k[0] === 'people') && full(r))); let n = R(g) * kinds.reduce((s, k) => s + k[1], 0), k = 0; while ((n -= kinds[k][1]) > 0) k++;
@@ -197,22 +200,22 @@ function move(g, r) {
   if (r.stops[r.leg].look) { const s = r.stops[r.leg]; scout(g, s.x, s.y, SCOUT); r.wait = 12; r.looked = { x: s.x, y: s.y, st: streetAt(r.path, r.d) || '' }; log(g, `${sentence(party(g, r).map(p => p.name))} had a good look round ${streetAt(r.path, r.d) || 'there'}.`); r.phase = 'search'; return onward(g, r); }
   const s = r.stops[r.leg], first = !g.places[s.id], pl = inside(g, s), d = siteDanger(g, s); scout(g, s.x, s.y, SIGHT + 40); r.phase = 'search'; r.look = 0; r.settle = 6; r.grab = r.skip = false; r.d = r.path.len;
   if (g.hands && !r.auto && (pl.all || pl.find || r.claim)) { r.phase = 'inside'; return; }
-  if (pl.stripped && first) { log(g, `Somebody got to ${s.title} first.`); return; }
-  if (!first && !pl.all) return;
+  if (pl.stripped && first) { log(g, `Somebody had already emptied ${s.title}.`); return; }
+  if (!first && !pl.all || r.easy) return;
   const c = { at: s.title };
   if (first) { if (enclosed(g, s.id)) { if (R(g) < .1 + d * .5) pl.nest = true; } else if (!g.kit.dog && !r.met && R(g) < .02) return ask(g, 'dog', r, c); else if (R(g) < .1 + d * .6) pl[s.kind !== 'home' && R(g) < .35 ? 'locked' : 'nest'] = true; }      // and it stays that way until somebody sorts it out
   if (pl.locked) ask(g, 'locked', r, c); else if (pl.nest) ask(g, 'inside', r, c);
 }
 function search(g, r) {
   const s = r.stops[r.leg], pl = inside(g, s), sum = () => GOODS.reduce((n, k) => n + pl.left[k], 0);
-  if (r.skip) return onward(g, r);
+  if (r.skip) return onward(g, r); if (r.easy && !(r.settle > 0)) return onward(g, r);      // it's empty, and it's been checked. All they've got to do is move in
   if (r.settle > 0) { r.settle--; return; }
   if (pl.find) { g.kit[pl.find] = (g.kit[pl.find] || 0) + 1; r.kit[pl.find] = (r.kit[pl.find] || 0) + 1; log(g, FOUND[pl.find](s.title), 'find'); r.got = pl.find; pl.find = null; r.cap = carry(party(g, r), r.kit, r.mode); }
   r.look += rate(party(g, r), r.mode);
   while (r.look >= 1 && !full(r) && sum() && !(r.grab && (r.near = (r.near || 0) + 1) > 6)) { r.look--; const k = wanted(g, r, pl.left); pl.left[k]--; r.bag[k] = (r.bag[k] || 0) + 1; }
   pl.all = sum(); if (full(r) || !pl.all || r.near > 6) { r.near = 0; if (R(g) < .16) { g.scraps ||= []; const left = SCRAPS.map((_, i) => i).filter(i => !g.scraps.includes(i)); if (left.length) { const i = pick(g, left); g.scraps.push(i); log(g, SCRAPS[i], 'scrap', s.title); r.scrap = SCRAPS[i]; } } onward(g, r); }
 }
-const FOUND = { pack: t => `A decent rucksack in ${t}.`, crowbar: t => `A crowbar in ${t}. Suddenly every door’s a suggestion.`, vest: t => `A stab vest in ${t}. Worn, but not worn out.`, radio: t => `A wind-up radio in ${t}. Mostly hiss. Not always.` };
+const FOUND = { pack: t => `A decent rucksack in ${t}.`, crowbar: t => `A crowbar in ${t}. That’ll open most doors.`, vest: t => `A stab vest in ${t}.`, radio: t => `A wind-up radio in ${t}. It still works.` };
 const TARGET = { food: 36, water: 36, medicine: 4, materials: 7, fuel: 4, ammo: 8 }, WORTH = { food: 1, water: 1, medicine: .8, materials: .35, fuel: .4, ammo: .6 };
 function wanted(g, r, left) {
   const opts = GOODS.filter(k => left[k] > 0); if (left[r.want] > 0) return r.want;
@@ -226,9 +229,9 @@ export function onward(g, r) {
 }
 function arrive(g, r) {
   for (const k of GOODS) g.stock[k] += r.bag[k] || 0; g.stock.ammo += r.ammo; g.runs = g.runs.filter(q => q !== r); g.runsDone++; { const w = party(g, r), n = GOODS.reduce((s, k) => s + (r.bag[k] || 0), 0); L.ready(g); for (const p of w) { p.did.runs++; p.did.got += n / w.length; for (const q of w) if (q.id > p.id) L.bond(g, p, q, r.hurt || r.lost ? 9 : 5); } }
-  const got = list(r.bag), who = party(g, r).map(p => p.name), t = `${sentence(who)} ${who.length > 1 ? 'are' : 'is'} back${got.length ? ` with ${sentence(got)}` : r.looked ? '' : ', empty-handed'}.`;
-  if (r.lure) { log(g, `${who[0]}’s back. They’re still going the other way.`, 'back'); g.toast = g.log.at(-1).text; return; }
-  log(g, t, 'back'); if (g.hands) (r.took && !got.length && !r.hurt && !r.lost && !r.behind && !r.new && !r.found) || (g.backs ||= []).push({ ...(r.looked && { looked: r.looked }), ...(r.took && { took: r.took }), ...(r.miss && { miss: r.miss }), who: [...r.who], bag: Object.fromEntries(GOODS.filter(k => r.bag[k] >= 1).map(k => [k, Math.floor(r.bag[k])])), lost: r.lost || 0, ...(r.behind && { left: r.behind }), hurt: r.hurt || 0, find: r.found || null, new: r.new || null }); else g.toast = t;
+  const got = list(r.bag), who = party(g, r).map(p => p.name), t = `${sentence(who)} ${who.length > 1 ? 'are' : 'is'} back${got.length ? ` with ${sentence(got)}` : r.looked ? '' : r.took ? ` from ${r.took}` : ', empty-handed'}.`;
+  if (r.lure) { log(g, `${who[0]} is back. The dead are still going the other way.`, 'back'); g.toast = g.log.at(-1).text; return; }
+  log(g, t, 'back'); if (g.hands && r.near && r.took && !r.hurt && !r.lost && !r.behind && !r.new && !r.found) g.toast = t; else if (g.hands) (r.took && !got.length && !r.hurt && !r.lost && !r.behind && !r.new && !r.found) || (g.backs ||= []).push({ ...(r.near && { near: true }), ...(r.looked && { looked: r.looked }), ...(r.took && { took: r.took }), ...(r.miss && { miss: r.miss }), who: [...r.who], bag: Object.fromEntries(GOODS.filter(k => r.bag[k] >= 1).map(k => [k, Math.floor(r.bag[k])])), lost: r.lost || 0, ...(r.behind && { left: r.behind }), hurt: r.hurt || 0, find: r.found || null, new: r.new || null }); else g.toast = t;
 }
 
 /* Life at home */
@@ -275,7 +278,7 @@ function morning(g) {
   const at = home(g), medic = at.some(p => p.skill === 'heal'), treated = [];
   if (!L.short(g)) for (const p of at.sort((a, b) => a.hp - b.hp)) if (p.hp < 65 && g.stock.medicine >= 1) { g.stock.medicine--; p.hp = Math.min(100, p.hp + (medic ? 13 : 8)); treated.push(p.name); }
   if (treated.length) log(g, `${sentence(treated)} had some of the medicine.`);
-  if (g.rain) { const n = 4 + Math.min(8, Math.floor(g.base.area / 120)); g.stock.water += n; log(g, `Rain in the buckets: ${n} water.`); }
+  if (g.rain) { const n = 4 + Math.min(8, Math.floor(g.base.area / 120)); g.stock.water += n; log(g, `We caught some rain in the buckets: ${n} water.`); }
   const butts = doing(g, 'water'); if (butts) { const n = Math.round((g.rain ? 9 : 5) * butts + 1); g.stock.water += n; log(g, `${n} water from the butts.`); }
   g.rain = R(g) < .34; log(g, `Day ${day(g.t)}.`, 'day'); if (day(g.t) > 2) creep(g);
 }
