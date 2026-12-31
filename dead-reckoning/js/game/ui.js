@@ -30,11 +30,11 @@ import * as L from './lives.js';
 import * as D from './drama.js';
 import { TALES } from './tales.js';
 
-const NORMAL = 3, STROLL = .5, FAST = 4, ASLEEP = 14, HURRY = 16, DOING = .5;                              // game minutes a second, and how much quicker the fast button is
+const NORMAL = 3, STROLL = .5, BRISK = 2, FAST = 4, ASLEEP = 14, HURRY = 16, DOING = .5;                              // game minutes a second, and how much quicker the fast button is
 sim.setup(crowd); const armedCrowd = ready().catch(() => {});
 
 export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit }) {
-  const { map } = M; let g = state.game || null, speed = 0, acc = 0, last = 0, looping = false, shown = '', saved = 0, plan = null, mobs = new Map(), told = 0, ground = false, rm = null, party = false, moan = 0, knock = 0, now_ = null, chat = null, tab = 'jobs', looking = 0;
+  const { map } = M; let g = state.game || null, speed = 0, tempo = 0, acc = 0, last = 0, looping = false, shown = '', saved = 0, plan = null, mobs = new Map(), told = 0, ground = false, rm = null, party = false, moan = 0, knock = 0, now_ = null, chat = null, tab = 'jobs', looking = 0;
   const boxes = (n, of = 5, label = '') => `<span class="boxes" role="img" aria-label="${label || `${n} out of ${of}`}">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(of - n)}</span>`;
   if (g && L.alone(g).length) save({ game: g });
   const good = (k, n) => `<li>${thing(k)}<b>${n}</b><span>${LABEL[k]}</span></li>`, ll = p => toLL(p[0], p[1]);
@@ -52,10 +52,11 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   let lap = 0, turn = 0; const slips = new Set(), slip_ = (e, where) => { const k = where + e.message; if (!slips.has(k)) { slips.add(k); console.error(`Went wrong in ${where}:`, e); } };
   function loop(now, id) { if (id !== turn) return; lap = performance.now(); try { step(now); } catch (e) { slip_(e, 'the clock'); if (g.ask) g.ask = null; g.event = null; looping = false; } if (looping) requestAnimationFrame(t => loop(t, id)); }
   setInterval(() => { if (g && looping && !document.hidden && performance.now() - lap > 1500) { looping = false; go(); } }, 1000);
+  const afoot = () => g.runs.some(r => r.phase === 'walk' && !r.camp && !r.wait);
   function step(now) {
     if (!running()) { looping = false; return go(); }
     const dt = Math.min(.1, (now - last) / 1000); last = now;
-    const idle = () => !g.deed && g.hands && g.runs.some(r => r.wait > 1 && !r.camp), rush = idle(); acc += dt * NORMAL * (g.deed ? DOING : rush ? HURRY : speed === 1 ? g.runs.some(r => r.phase === 'walk' && !r.camp) ? STROLL : 1 : sim.dark(g.t) && !g.runs.length ? ASLEEP : FAST);
+    const idle = () => !g.deed && g.hands && g.runs.some(r => r.wait > 1 && !r.camp), rush = idle(), walks = afoot(), want = g.deed ? DOING : rush ? HURRY : speed === 1 ? walks ? STROLL : 1 : walks ? BRISK : sim.dark(g.t) && !g.runs.length ? ASLEEP : FAST; tempo = walks && want < HURRY ? tempo + (Math.min(want, 9) - Math.min(tempo, 9)) * (1 - Math.exp(-dt * 7)) : want; acc += dt * NORMAL * tempo;
     while (acc >= 1) { if (rush && !idle()) { acc = 0; break; } acc--; const d = sim.day(g.t), h = Math.floor(sim.hour(g.t)); let on = true; try { on = sim.tick(g); } catch (e) { slip_(e, 'a minute'); } if (!on) { acc = 0; break; } if (h === 5 && Math.floor(sim.hour(g.t)) === 6) { acc = 0; speed = 0; looping = false; keep(); dock(); draw(); return morning(d); } if (g.ask || g.event || sim.over(g)) { acc = 0; break; } }
     for (const r of g.runs) if (r.home && r.phase === 'walk') r.due = g.t + (r.path.len - r.d) / sim.pace(g, sim.party(g, r), r.mode) + r.wait; listen(now); notices(); draw(); dock(); road(now); if (athome() && now > fresh) { fresh = now + 300; drawHome(); } if (g.t - saved >= 30) keep();
     const n = now_what(); if (n) { keep(); looping = false; return n(); }
@@ -123,12 +124,17 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     M.pick(null); M.pin(ll([s.x, s.y])); open('#card'); fly(ll([s.x, s.y]), Math.max(map.getZoom(), 16.2), { top: 60, left: 0, right: 0, bottom: $('#card').offsetHeight }); if (!ours) distance(murk); return true;
   }
   // Out on the road: go with them, and hear what they're muttering
-  let trail = 0, spoke = 0;
+  let spoke = 0;
   function road(now) {
     const r = g.runs.find(q => q.phase === 'walk' && !q.camp); if (!r) { if (chat) { chat = null; now_ = null; } return voice(); }
     if (r.id !== spoke) { spoke = r.id; chat = null; } const any = () => { const w = sim.party(g, r); return w[Math.floor(Math.random() * w.length)].id; };
     if (r.fell && r.fell.t !== r.told_) { r.told_ = r.fell.t; chat = { who: any(), text: say(r.fell.n > 1 ? 'felltwo' : 'fell', { st: r.fell.st }) }; now_ = null; sound.play('thud', { near: .45 }); return voice(); } if (r.round && r.heard !== r.round.t) { r.heard = r.round.t; const w = sim.party(g, r); chat = { who: w[Math.floor(Math.random() * w.length)].id, text: say('round', { st: r.round.st, n: r.round.n }) }; now_ = null; sound.play('groan', { near: .3 }); return voice(); } const half = r.d > r.path.len * (r.lure ? r.told ? .55 : 0 : .25), leg = r.lure ? r.told ? 2 : 1 : r.home ? 2 : 1; if (half && r.told !== leg && !(r.lure && r.told === 2)) { r.told = leg; const w = sim.party(g, r), p = w[Math.floor(Math.random() * w.length)], got = GOODS.reduce((n, k) => n + (r.bag[k] || 0), 0); chat = { who: p.id, text: say(r.lure ? leg === 1 ? 'decoy' : 'decoyed' : r.home ? got > r.cap * .6 ? 'heavy' : r.took ? 'took' : got < 3 && !r.claim ? 'light' : 'walk' : 'walk', { st: streetAt(r.path, r.d) || 'this road' }) }; now_ = null; }
-    if (now > trail && !map.isMoving() && follow) { trail = now + 1100; const at = map.project(ll(sim.near(r))); if (at.x < 70 || at.x > innerWidth - 70 || at.y < 120 || at.y > innerHeight - 330) map.easeTo({ center: ll(sim.near(r)), duration: 900, padding: { top: 60, bottom: 200, left: 0, right: 0 } }); } voice();
+    voice();
+  }
+  // Keep them in view: the map slides along under them as they near the edge, on the same frame they move on. Never while a finger's down
+  function pan(dt) {
+    const r = follow && !busy('#card') && !map.isMoving() && !M.city.touched && g.runs.find(q => q.phase === 'walk' && !q.camp && !q.wait); if (!r) return; const w = stage.people.filter(f => r.who.includes(f.id)), xy = w.length ? [w.reduce((s, f) => s + f.x, 0) / w.length, w.reduce((s, f) => s + f.y, 0) / w.length] : sim.near(r), at = map.project(ll(xy)), over = (v, lo, hi) => v < lo ? v - lo : v > hi ? v - hi : 0;
+    const dx = over(at.x, 120, innerWidth - 120), dy = over(at.y, 190, innerHeight - 330), k = 1 - Math.exp(-Math.min(.1, dt) * 7); if (Math.abs(dx) + Math.abs(dy) < .5) return; const c = map.project(map.getCenter()); map.jumpTo({ center: map.unproject([c.x + dx * k, c.y + dy * k]) });
   }
   let follow = true; map.on('dragstart', () => { follow = false; }); map.on('zoomstart', e => { if (e.originalEvent) follow = false; });
 
@@ -175,7 +181,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     const t = sim.clock(g.t), low = short(g)[0], halted = stuck(), key = [t, speed, sim.day(g.t), g.rain, low?.[0], low && span(low[2]), halted, athome() ? tab : '', on, away, prowl(t)].join(); if (key === shown) return; shown = key; cast(g);
     patch($('#when'), `<b>${t}</b><small>Day ${sim.day(g.t)}${g.rain ? ', rain' : ''}</small>`); $('#dock').classList.toggle('stopped', !speed); for (const b of $('#dock').querySelectorAll('[data-speed]')) b.setAttribute('aria-pressed', +b.dataset.speed === speed);
     $('#low').hidden = !low || athome(); if (low) $('#low').textContent = low[2] < .02 ? `No ${low[1].toLowerCase()}` : `${low[1]}: ${span(low[2])}`;
-    const P = prowls; $('#prowl').hidden = !P || athome() || away; if (P) { $('#prowl').className = `lack prowl${P.v > 0 || P.d < 150 ? ' bad' : ''}`; $('#prowl').innerHTML = `<b>${esc(P.q.name)} horde</b> ${P.at ? `seen ${ago(P.at)}` : `${P.d} m${P.v > 0 ? ', coming closer' : P.v < 0 ? ', moving away' : ''}`}`; $('#prowl').dataset.horde = P.q.id; }
+    const P = prowls; const near_ = P && (P.v > 0 || P.d < 160); $('#prowl').hidden = !near_ || athome() || away; if (near_) { patch($('#prowl'), `${face(corpse(P.q.id * 3))}<span data-key="d"><b>${P.d} m</b> ${P.v > 0 ? 'and coming closer' : P.at ? 'away when we last looked' : 'away'}</span>`); $('#prowl').setAttribute('aria-label', `The ${P.q.name} horde, ${P.d} metres away`); $('#prowl').dataset.horde = P.q.id; }
     patch($('#bar'), TABS.map(([id, l, d]) => `<button data-tab="${id}" data-key="${id}" aria-pressed="${athome() && (tab === id || (tab === 'job' || tab === 'make') && id === from)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span>${l}</span>${id === 'jobs' && halted ? `<em aria-label="${halted} stopped">${halted}</em>` : ''}</button>`).join(''));
   }
 
@@ -186,14 +192,15 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     const eyes = sight(g), wide = eyes.map(([x, y, r]) => [x, y, r + 45]), here = new Set();
     for (const q of g.dead || []) {                                  // the ones in sight, and faintly, where the others were when you last saw them
       const now = q.told || seen(g, q, mobs.has(q.id) ? wide : eyes); if (!now && !q.saw) continue; here.add(q.id); let m = mobs.get(q.id); if (!m) mobs.set(q.id, m = M.mob(() => g && eye(group(g, q.id))));
-      const big_ = q.n >= S.HORDE && q.name, tag = (t, s) => big_ ? `${esc(q.name)} horde${s ? `<small>${s}</small>` : ''}` : s || t, way_ = v => v > 0 ? 'coming this way' : v < 0 ? 'moving away' : '';
-      if (now) m.move(ll(spot(q, running() ? Math.min(1, acc) : 1)), q.n, `${q.mode === 'hunt' || q.mode === 'chase' ? 'hunt' : ''}${big_ ? ' named' : ''}${g.ask?.c?.gid === q.id && ['crowd', 'outside'].includes(g.ask.kind) ? ' asked' : ''}`, big_ ? `The ${q.name} horde, ${many(q.n)}` : many(q.n), tag('', q.mode === 'hunt' && q.told ? 'Coming for us' : q.mode === 'chase' ? 'After somebody' : big_ ? big(way_(bound(g, q)) || many(q.n)) : '')); else m.move(ll(q.saw), q.saw[3], `old${big_ ? ' named' : ''}`, `${big_ ? `The ${q.name} horde` : many(q.saw[3])}, last seen at ${sim.clock(q.saw[2])}`, tag('', `${big_ ? 'Seen' : big(many(q.saw[3])) + ','} ${ago(q.saw[2])}${big_ && way_(q.saw[4]) ? `, ${way_(q.saw[4])}` : ''}`));
+      const big_ = q.n >= S.HORDE && q.name, n = now ? q.n : q.saw[3], hunts = now && (q.mode === 'hunt' || q.mode === 'chase'), old = g.t - (q.saw?.[2] ?? g.t), shown_ = n >= 8 ? Math.round(n / 5) * 5 : n;
+      const herd = `${Array.from({ length: n >= S.HORDE ? 3 : n > 3 ? 2 : 1 }, (_, i) => face(corpse(q.id * 3 + i))).join('')}${n > 1 ? `<b>${shown_}</b>` : ''}`;      // their faces, as many as there are, and which way they're heading. Fainter the longer ago it was
+      if (now) m.move(ll(spot(q, running() ? Math.min(1, acc) : 1)), q.n, `${hunts ? 'hunt' : ''}${big_ ? ' named' : ''}${g.ask?.c?.gid === q.id && ['crowd', 'outside'].includes(g.ask.kind) ? ' asked' : ''}`, big_ ? `The ${q.name} horde, ${many(q.n)}` : `${many(q.n)}${q.mode === 'hunt' && q.told ? ', coming for us' : ''}`, herd, 1, heading(q)); else m.move(ll(q.saw), q.saw[3], `old${big_ ? ' named' : ''}`, `${big_ ? `The ${q.name} horde` : many(q.saw[3])}, last seen at ${sim.clock(q.saw[2])}`, herd, Math.max(.42, .85 - old / 900 * .4), null);
     }
     for (const [id, m] of mobs) if (!here.has(id)) { m.remove(); mobs.delete(id); }
     const at = performance.now(), k = Math.floor(g.t / 2) + ':' + (g.loose?.length || 0) + ':' + net.edges.length; if (k === dotted || at - spun < 350) return; dotted = k; spun = at;
     M.dots(S.known(g).map(q => { const m = g.t - q.s[2]; return [ll(q.s), m < 6 ? 1 : 0, m < 6 ? .95 : Math.max(.22, .7 - m / 1440 * .5)]; }));
   }
-  let dotted = '', spun = 0; const ago = t => { const m = g.t - t; return m < 20 ? 'just now' : m < 50 ? 'half an hour ago' : m < 90 ? 'an hour ago' : m < 1200 ? `${Math.round(m / 60)} hours ago` : m < 2400 ? 'yesterday' : 'days ago'; };
+  let dotted = '', spun = 0; const heading = q => { if (!q.pts || q.rest > 0) return null; const rt = { pts: q.pts, len: q.len }, [x, y] = along(rt, q.d), [a, b] = along(rt, Math.min(q.len, q.d + 40)); return Math.hypot(a - x, b - y) < 4 ? null : Math.atan2(a - x, b - y) * 180 / Math.PI; }, ago = t => { const m = g.t - t; return m < 20 ? 'just now' : m < 50 ? 'half an hour ago' : m < 90 ? 'an hour ago' : m < 1200 ? `${Math.round(m / 60)} hours ago` : m < 2400 ? 'yesterday' : 'days ago'; };
   const plank = (w, up) => { const dx = w.b[0] - w.a[0], dy = w.b[1] - w.a[1], l = Math.hypot(dx, dy) || 1, k = 2.5 / l; return { a: ll([w.a[0] - dx * k, w.a[1] - dy * k]), b: ll([w.b[0] + dx * k, w.b[1] + dy * k]), p: { id: w.id || 0, up, lvl: w.lvl || 1, hp: up ? w.hp / H.TOUGH[w.lvl] : 1 } }; };
   // Part built, it's solid as far as they've got and an outline after that
   const planks = w => { if (w.made >= 1) return [plank(w, 1)]; const all = plank(w, 0); if (!(w.made > 0)) return [all]; const k = Math.max(.12, w.made), mid = [all.a[0] + (all.b[0] - all.a[0]) * k, all.a[1] + (all.b[1] - all.a[1]) * k]; return [all, { a: all.a, b: mid, p: { ...all.p, up: 1, hp: 1 } }]; };
@@ -204,21 +211,22 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   }
   // Where everybody is: a face over the ones who are out, and beside the flag of whichever building the rest are in
   let flown = '';
-  function people_() {
+  function people_(only) {                                          // `only` moves the ones who are out, and leaves the flags for later
     const at = new Map(stage.people.map(f => [f.id, f])), list = [], ins = {}, pin = (p, xy, f, run) => list.push({ id: p.id, at: ll(xy), z: f?.z || 0, out: !!f, run, name: `${p.name}${run ? ', out' : ''}`, cls: `${run ? 'walker' : 'idle'}${p.hp < 35 || p.wound ? ' bad' : ''}`, html: face(p) });
     for (const r of g.runs) { const w = sim.party(g, r), walks = r.phase === 'walk' && !r.camp, xy = along(r.path, Math.min(r.d + (running() && walks && !r.wait ? acc * sim.pace(g, w, r.mode) : 0), r.path.len)); for (const p of w) { const f = at.get(p.id); pin(p, f ? [f.x, f.y] : xy, f, r.id); } }
     for (const p of sim.home(g)) { const f = at.get(p.id); if (f) pin(p, [f.x, f.y], f, 0); else (ins[p.task === 'fit' && !sim.asleep(g, p) && H.all(g).find(b => b.work)?.id || g.base.id] ||= []).push(p); }
     M.people(rm ? [] : list, q => { if (q.run) return runCard(q.run); tab = from = 'people'; looking = q.id; showHome(); go(); });
-    if (party) return; const all = owned(), key = all.map(b => [b.id, b.job, b.made, b.name, (ins[b.id] || []).map(p => p.id + how(p))]).join('|'); if (key === flown) return; flown = key;
+    if (party || only) return; const all = owned(), key = all.map(b => [b.id, b.job, b.made, b.name, (ins[b.id] || []).map(p => p.id + how(p))]).join('|'); if (key === flown) return; flown = key;
     M.held(all.map(b => { const w = ins[b.id] || [], most = w.length > 4 ? 3 : 4; return { ...b, faces: w.slice(0, most).map(p => face(p)).join('') + (w.length > most ? `<b>+${w.length - most}</b>` : '') }; }));
   }
   // What they're saying to each other out there
-  let last_ = 0, seen_ = '';
+  let last_ = 0, slow_ = 0, seen_ = '';
   function chatter() { const c = stage.chat; if (!c || athome() || map.getZoom() < 16.4 || g.runs.some(r => r.phase === 'walk')) return; const p = Math.random() < .5 ? c.a : c.b; M.say(ll([c.x, c.y]), say(p.hungry > 1 ? 'athungry' : p.hp < 45 ? 'athurt' : p.tired > 78 ? 'attired' : 'atout')); }
   function seen_of() { const c = [[g.base.x, g.base.y, sim.KNOWN], ...(g.known || [])], k = g.base.id + ':' + c.length + c.at(-1); if (k === seen_) return; seen_ = k; M.city.know([g.base.x, g.base.y], c); }
   function draw(force) {
     if (!g) { for (const m of mobs.values()) m.remove(); mobs.clear(); M.people([]); flown = ''; stage.draw(null, performance.now()); M.city.know(null); M.runs([]); M.marks([], []); M.zone([], []); M.bars([]); M.held([]); M.badges([]); M.target(null); M.dots([]); dotted = ''; drawn = held = ''; return; }
-    const now = performance.now(); if (!force && running() && now - last_ < (athome() ? 220 : 33)) return; last_ = now; stage.draw(g, now, running() ? Math.min(1, acc) : 1, running()); chatter(); seen_of(); crowds(); ground_(force);
+    const now = performance.now(), walks = running() && !athome() && afoot(); if (!force && running() && now - last_ < (athome() ? 220 : walks ? 0 : 30)) return; if (walks) pan((now - last_) / 1000); last_ = now; stage.draw(g, now, running() ? Math.min(1, acc) : 1, running());
+    if (!force && walks && now - slow_ < 90) return people_(true); slow_ = now; chatter(); seen_of(); crowds(); ground_(force);
     people_();
     const key = g.runs.map(r => [r.id, r.leg, r.home, Math.round(r.path.len)]).join() + '|' + Object.values(g.places).map(p => (p.all ? 1 : 0) + (p.nest ? 2 : 0)).join('') + !!plan + g.held.length;
     if (key === drawn && !force) return; drawn = key;
@@ -323,7 +331,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     sound.play(e.left ? 'door' : 'good', { near: .5 }); draw(true); if (athome()) drawHome(); const all_ = e.n > 1 ? 'every one of them' : 'the last one';
     note(e.left ? e.dusk ? 'It’s getting dark' : 'Nearly all of them' : 'Every house is checked', `<p>${e.left ? `They’ve checked ${e.n}. There ${e.left === 1 ? 'is one' : `are ${e.left}`} left${e.dusk ? ', and they’ve stopped for the night' : ', with a cross on the door because there’s something inside'}.` : `They’ve been through ${all_}, and there’s nothing left behind the barricades that could get out at night.`}</p>${e.got.length ? `<p class="also">They picked up a few things on the way round</p><ul class="goods land">${e.got.map(([k, v]) => good(k, '+' + v)).join('')}</ul>` : ''}<p class="also">You can take over any house they’ve checked without having to search it.</p>`, [['Good', go]], sim.clock(g.t), 'closed', faces(e.who));
   }
-  function fitted(e) { const b = H.held(g, e.id); if (!b) return go(); sound.play('good', { near: .6 }); draw(true); if (athome()) drawHome(); note(H.JOB[e.job][0], `<p>${H.does(b, e.job)}.</p>`, [['Good', go]], b === g.base ? 'The spare room' : esc(b.title), H.JOB[e.job][3], e.who.map(id => sim.member(g, id)).filter(Boolean)); }
+  function fitted(e) { const b = H.held(g, e.id); if (!b) return go(); sound.play('good', { near: .6 }); draw(true); if (athome()) drawHome(); note(H.JOB[e.job][0], `<p>${H.together(g, e.job) || H.does(b, e.job)}.</p>`, [['Good', go]], b === g.base ? 'The spare room' : esc(b.title), H.JOB[e.job][3], e.who.map(id => sim.member(g, id)).filter(Boolean)); }
   function back(e) {                                                 // they're in, and here's what they've got
     const who = e.who.map(id => sim.member(g, id)).filter(Boolean), n = Object.values(e.bag).reduce((a, b) => a + b, 0), ours = who.filter(q => q.id !== e.new), p = e.hurt && !e.lost ? [...ours].sort((a, b) => a.hp - b.hp)[0] || who[0] : ours[Math.floor(Math.random() * ours.length)] || who[0], x = g.errand?.after; if (x) g.errand.after = null; if (!who.length) return go(); draw(true); shown = ''; dock();
     const up = [['food', 'Food'], ['water', 'Water']].filter(([k]) => e.bag[k]).map(([k, l]) => `<div><dt>${l}</dt><dd>${Math.max(0, sim.days({ ...g, stock: { ...g.stock, [k]: g.stock[k] - e.bag[k] } }, k)).toFixed(1)} → ${sim.days(g, k).toFixed(1)} <small>days</small></dd></div>`).join(''); sound.play(e.lost ? 'thud' : n ? 'good' : 'door', { near: .6 });
@@ -345,8 +353,8 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     setTimeout(() => { if (!g) return; party = false; draw(true); sound.play('thud', { near: .8 }); sound.play('bells', { near: .5, late: .15 }); M.ripple(ll([b.x, b.y]), 230); setTimeout(() => g && settled(e, b), still ? 300 : 1100); }, still ? 0 : 750);
   }
   function settled(e, b) {
-    const cost = H.price1(g, b), have = Math.floor(g.stock.materials), s = H.suits(b), can = !b.job ? [...s, ...['kitchen', 'infirmary', 'beds', 'workshop'].filter(j => !s.includes(j))].filter(j => !H.doing(g, j)).slice(0, 3) : [], who = e.who.map(id => sim.member(g, id)).filter(Boolean), n = H.all(g).length;
-    note(`${esc(b.title)} is ${e.again ? 'ours again' : 'ours'}`, `<p>${e.easy ? 'They’d already checked it, so there was nothing to clear out. That' : e.rooms > 1 ? `All ${COUNT[e.rooms]?.toLowerCase() || e.rooms} rooms are clear, and that` : 'It’s clear, and that'} makes ${COUNT[n]?.toLowerCase() || n} building${n > 1 ? 's' : ''}. ${H.enclosed(g, b.id) ? 'It’s behind the barricades, so nothing should get in at night.' : `${g.zone ? 'It’s outside the barricades, though' : 'There’s only a barred door on it, though'}. Something could get in at night until it’s boarded up.`}</p>${e.got.length || e.find ? `<p class="also">What was left in it</p><ul class="goods land">${e.got.map(([k, v]) => good(k, '+' + v)).join('')}${e.find ? `<li><span class="got">${KIT[e.find]}</span></li>` : ''}</ul>` : ''}${b.job ? `<p>The ${H.JOB[b.job][0].toLowerCase()}’s as we left it.</p>` : can.length ? `<h3>What’s it for?</h3><p class="price${have < cost ? ' bad' : ''}">${thing('materials')}<span>${cost} materials and a few hours. ${have < cost ? `We’ve got ${have}, so they’ll ${have ? 'finish' : 'start'} when there’s more.` : `We’ve got ${have}.`}</span></p>` : ''}`, [...can.map(j => [H.JOB[j][0], () => { H.fitOut(g, b, j); keep(); hint(told_('fit' + b.id)); draw(true); go(); }, H.does(b, j)]), [can.length ? 'Decide later' : 'Good', go]], sim.clock(g.t), 'ours', who);
+    const cost = H.price1(g, b), have = Math.floor(g.stock.materials), s = H.suits(b), can = !b.job ? [...s.filter(j => !H.doing(g, j)), ...['kitchen', 'infirmary', 'beds', 'workshop'].filter(j => !s.includes(j) && !H.doing(g, j)), ...s.filter(j => H.doing(g, j))].slice(0, 3) : [], who = e.who.map(id => sim.member(g, id)).filter(Boolean), n = H.all(g).length;
+    note(`${esc(b.title)} is ${e.again ? 'ours again' : 'ours'}`, `<p>${e.easy ? 'They’d already checked it, so there was nothing to clear out. That' : e.rooms > 1 ? `All ${COUNT[e.rooms]?.toLowerCase() || e.rooms} rooms are clear, and that` : 'It’s clear, and that'} makes ${COUNT[n]?.toLowerCase() || n} building${n > 1 ? 's' : ''}. ${H.enclosed(g, b.id) ? 'It’s behind the barricades, so nothing should get in at night.' : `${g.zone ? 'It’s outside the barricades, though' : 'There’s only a barred door on it, though'}. Something could get in at night until it’s boarded up.`}</p>${e.got.length || e.find ? `<p class="also">What was left in it</p><ul class="goods land">${e.got.map(([k, v]) => good(k, '+' + v)).join('')}${e.find ? `<li><span class="got">${KIT[e.find]}</span></li>` : ''}</ul>` : ''}${b.job ? `<p>The ${H.JOB[b.job][0].toLowerCase()}’s as we left it.</p>` : can.length ? `<h3>What’s it for?</h3><p class="price${have < cost ? ' bad' : ''}">${thing('materials')}<span>${cost} materials and a few hours. ${have < cost ? `We’ve got ${have}, so they’ll ${have ? 'finish' : 'start'} when there’s more.` : `We’ve got ${have}.`}</span></p>` : ''}`, [...can.map(j => [H.JOB[j][0], () => { H.fitOut(g, b, j); keep(); hint(told_('fit' + b.id)); draw(true); go(); }, H.adds(g, b, j)]), [can.length ? 'Decide later' : 'Good', go]], sim.clock(g.t), 'ours', who);
   }
   // Nobody just stops being there
   function faded(e) {
@@ -412,7 +420,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     return true;
   }
   // What it's for, on the card for somewhere that's yours
-  const uses = b => { const j = b.work && J.find(g, 'fit' + b.id), q = j && J.going(g, j), c = H.price1(g, b); return `<p class="verdict${q?.stop && !q.stop.calm ? ' bad' : ''}">${j ? esc(q.say || `${H.JOB[b.work.job][0]}: ${q.stop.text[0].toLowerCase()}${q.stop.text.slice(1)}`) : b.job ? `${H.JOB[b.job][0]}. ${H.does(b, b.job)}.` : 'Empty. It could be useful.'}</p>${j ? `<i class="fillbar wide"><i style="width:${b.work.made * 100}%"></i></i>${q.more ? `<p class="also">${esc(q.more)}</p>` : ''}${q.stop?.fix ? fix_(q.stop, j.id) : ''}` : ''}<button class="go plain" data-make="${b.id}">${j || b.job ? 'Make it something else' : 'Make something of it'}${j ? '' : `<small>${c} material${c > 1 ? 's' : ''}. We’ve got ${Math.floor(g.stock.materials)}</small>`}</button>`; };
+  const uses = b => { const j = b.work && J.find(g, 'fit' + b.id), q = j && J.going(g, j), c = H.price1(g, b); return `<p class="verdict${q?.stop && !q.stop.calm ? ' bad' : ''}">${j ? esc(q.say || `${H.JOB[b.work.job][0]}: ${q.stop.text[0].toLowerCase()}${q.stop.text.slice(1)}`) : b.job ? `${H.JOB[b.job][0]}. ${H.together(g, b.job) || H.does(b, b.job)}.` : 'Empty. It could be useful.'}</p>${j ? `<i class="fillbar wide"><i style="width:${b.work.made * 100}%"></i></i>${q.more ? `<p class="also">${esc(q.more)}</p>` : ''}${q.stop?.fix ? fix_(q.stop, j.id) : ''}` : ''}<button class="go plain" data-make="${b.id}">${j || b.job ? 'Make it something else' : 'Make something of it'}${j ? '' : `<small>${c} material${c > 1 ? 's' : ''}. We’ve got ${Math.floor(g.stock.materials)}</small>`}</button>`; };
   const fix_ = (s, id) => `<button class="go fix" data-fix="${s.fix}" data-id="${id}">${s.act}${s.small ? `<small>${s.small}</small>` : ''}</button>`;
   function makeOf(id) { making = id; tab = 'make'; showHome(); }
   function openJob(id) { job = id; tab = 'job'; showHome(); go(); }

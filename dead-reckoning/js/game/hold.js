@@ -22,8 +22,16 @@ export const FITOUT = 4, BOARD = 5, HOURS = 4;                      // materials
 const SUITS = { home: ['beds'], hotel: ['beds', 'kitchen'], eats: ['kitchen'], food: ['kitchen'], medicine: ['infirmary'], tools: ['workshop'], industry: ['workshop'], fuel: ['workshop'], outbuilding: ['workshop'], arms: ['armoury'], gear: ['armoury'], worship: ['lookout'], landmark: ['lookout'], station: ['lookout'], learning: ['beds'], office: ['lookout'], civic: ['beds'], shop: ['workshop'], tech: ['workshop'], farm: ['kitchen'] };
 export const suits = b => [...(SUITS[b.kind] || []), ...(b.area >= 450 ? ['water'] : []), ...(b.floors >= 5 && !(SUITS[b.kind] || []).includes('lookout') ? ['lookout'] : [])];
 export const all = g => [g.base, ...g.held], held = (g, id) => all(g).find(b => b.id === id);
-export const doing = (g, job) => { const b = all(g).find(b => b.job === job); return b ? suits(b).includes(job) ? 1 : .55 : 0; };
-export function lookout(g) { const b = all(g).find(b => b.job === 'lookout'); return b && { x: b.x, y: b.y, reach: (170 + Math.min(b.floors, 20) * 32) * (.5 + .5 * doing(g, 'lookout')) }; }
+// You can have as many of each as you like. George: "right now can you only have one of each house type? That seems weird". Each one helps, and
+// the next one helps less, except for water, which only adds up
+const worth = (b, j) => suits(b).includes(j) ? 1 : .55, tally = (j, a) => j === 'water' ? a.reduce((s, v) => s + v, 0) : Math.min(2, a.sort((x, y) => y - x).reduce((s, v, i) => s + v * [1, .5, .3, .2][Math.min(i, 3)], 0));
+export const having = (g, job) => all(g).filter(b => b.job === job), doing = (g, job) => tally(job, having(g, job).map(b => worth(b, job)));
+// What they do between them, and what one more here would make it
+const between = (j, d, n) => ({ kitchen: () => `food goes ${Math.round((1 / (1 - .28 * d) - 1) * 20) * 5}% further`, water: () => `there’s ${butts(d, n)} water every morning`, beds: () => `sleep does ${Math.round(d * 10) * 5}% more good`, infirmary: () => `the hurt mend ${(1 + 1.1 * d).toFixed(1).replace('.0', '')} times as fast`, workshop: () => `building costs ${Math.round(d * 6) * 5}% less`, lookout: () => 'you can see the streets round each of them', armoury: () => `everybody fights ${Math.round(d * 8) * 5}% better` })[j]();
+export const butts = (d, n, rain) => Math.round((rain ? 9 : 5) * d + n);
+export function together(g, j) { const n = having(g, j).length; return n > 1 ? `Between the ${['', '', 'two', 'three', 'four', 'five', 'six'][n] || n} of them, ${between(j, doing(g, j), n)}` : ''; }
+export function adds(g, b, j) { const had = having(g, j).filter(o => o !== b); return !had.length ? does(b, j) : `We’ve got ${had.length > 1 ? had.length : 'one'} already. With this as well, ${between(j, tally(j, [...had, b].map(o => worth(o, j))), had.length + 1)}`; }
+export const lookouts = g => having(g, 'lookout').map(b => ({ x: b.x, y: b.y, reach: (170 + Math.min(b.floors, 20) * 32) * (.5 + .5 * worth(b, 'lookout')) }));
 export const thrift = g => 1 - .3 * doing(g, 'workshop');
 export const does = (b, j) => JOB[j][suits(b).includes(j) ? 1 : 2], price1 = (g, b) => b.fitted ? 1 : Math.ceil(FITOUT * thrift(g));
 export const pace = (g, p) => zeal(p) * (p.skill === 'build' ? 1 : .6) * (1 + .5 * doing(g, 'workshop')) / HOURS;      // how much of a room somebody gets done in an hour
@@ -54,7 +62,7 @@ function fit(g) {
   const crew = home(g).filter(p => p.task === 'fit' && !p.dead && !asleep(g, p));
   for (const b of all(g)) {
     if (b.work) { const w = crew.filter(p => p.doing === 'fit' + b.id), cost = b.work.cost || 0, n = Math.min(1 - b.work.made, w.reduce((s, p) => s + pace(g, p), 0) / 6, cost ? g.stock.materials / cost : 1); if (w.length && n > 0) { spend(g, 'materials', n * cost); b.work.made += n; } if (b.work.made >= 1 - 1e-6) {
-      const { job } = b.work; for (const o of all(g)) if (o.job === job) o.job = null; b.job = job; b.fitted = true; delete b.work; g.order = (g.order || []).filter(o => o !== 'fit' + b.id); note(g, `${JOB[job][0]} finished, in ${b === g.base ? 'the spare room' : b.title}.`, 'joined'); const e = { kind: 'fitted', id: b.id, job, who: w.map(p => p.id) }; if (g.event) (g.post ||= []).push(e); else g.event = e; } }
+      const { job } = b.work; b.job = job; b.fitted = true; delete b.work; g.order = (g.order || []).filter(o => o !== 'fit' + b.id); note(g, `${JOB[job][0]} finished, in ${b === g.base ? 'the spare room' : b.title}.`, 'joined'); const e = { kind: 'fitted', id: b.id, job, who: w.map(p => p.id) }; if (g.event) (g.post ||= []).push(e); else g.event = e; } }
     if (b.seal !== undefined) { const w = crew.filter(p => p.doing === 'shut' + b.id), cost = BOARD * thrift(g), n = Math.min(1 - b.seal, w.reduce((s, p) => s + pace(g, p) * 1.6, 0) / 6, g.stock.materials / cost); if (w.length && n > 0) { spend(g, 'materials', n * cost); b.seal += n; } if (b.seal >= 1 - 1e-6) { delete b.seal; b.shut = true; g.order = (g.order || []).filter(o => o !== 'shut' + b.id); note(g, `${b.title} is boarded up.`, 'wall'); g.toast = g.log.at(-1).text; } }
   }
 }
@@ -113,7 +121,7 @@ export function settle(g, quiet) {
 const beside = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < (Math.sqrt(a.area) + Math.sqrt(b.area)) * .62 + 14;
 export const canClaim = (g, b) => !held(g, b.id) && (enclosed(g, b.id) || all(g).some(h => beside(h, b)));
 export function claim(g, s, p, r) {
-  const was = g.lost?.find(b => b.id === s.id); if (was) g.lost = g.lost.filter(b => b !== was); g.held.push({ ...s, job: was?.job && !doing(g, was.job) ? was.job : null, shut: false, ...(was?.fitted && { fitted: true }) }); const got = GOODS.filter(k => p.left[k] >= 1).map(k => [k, p.left[k]]); for (const [k, n] of got) { g.stock[k] += n; p.left[k] = 0; } p.all = 0; const find = p.find || null; if (find) { g.kit[find] = (g.kit[find] || 0) + 1; p.find = null; } share(g);
+  const was = g.lost?.find(b => b.id === s.id); if (was) g.lost = g.lost.filter(b => b !== was); g.held.push({ ...s, job: was?.job || null, shut: false, ...(was?.fitted && { fitted: true }) }); const got = GOODS.filter(k => p.left[k] >= 1).map(k => [k, p.left[k]]); for (const [k, n] of got) { g.stock[k] += n; p.left[k] = 0; } p.all = 0; const find = p.find || null; if (find) { g.kit[find] = (g.kit[find] || 0) + 1; p.find = null; } share(g);
   g.event = { kind: 'claimed', id: s.id, title: s.title, got, ...(find && { find }), who: [...(r?.who || [])], rooms: p.kept?.rooms.length || 0, ...(r?.easy && { easy: true }), killed: p.killed || 0, again: !!was }; if (!r?.easy) mark(g, 'took', 3, was ? 'Got a place back' : 'Somewhere new', 1.5); note(g, `${s.title} is yours${was ? ' again' : ''}.`, 'won');
 }
 // Ask for a room to be made into something. Somebody gets on with it when there's the wood and the daylight

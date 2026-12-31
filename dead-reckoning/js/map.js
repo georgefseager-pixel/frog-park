@@ -159,17 +159,21 @@ export function makeMap(el, view, on) {
     const f = flat(p) || flat([[p.x - r, p.y - r], [p.x + r, p.y + r]]); f ? on.building(f.id, f.properties) : on.ground?.(e.lngLat);
   });
 
-  const far = () => el.classList.toggle('far', map.getZoom() < 14.6); map.on('zoom', far); far();
+  // Shrink what's inside a mark, never the mark itself: its place on the screen is part of its transform, and shrinks with it
+  const far = () => { const z = map.getZoom(); el.classList.toggle('far', z < 14.6); el.classList.toggle('mid', z < 15.9); }; map.on('zoom', far); far();
   // Who's whose, all in one go. The later ones win
   const own = { done: [], nest: [], held: [], base: null, pick: null }; const flags = new Map();
   const mark = () => { const m = new Map(); for (const id of own.done) m.set(id, 3); for (const id of own.nest) m.set(id, 4); for (const id of own.held) m.set(id, 2); if (own.base != null) m.set(own.base, 1); if (own.pick != null && own.pick !== own.base) m.set(own.pick, 5); city.marks(m); if (map.getLayer('mine')) map.setFilter('mine', ['in', ['id'], ['literal', [...own.held, own.base].filter(v => v != null)]]); };
   const data = (id, f) => map.getSource(id)?.setData({ type: 'FeatureCollection', features: f });
-  // The faces keep over their owners' heads and side by side, in the order they're standing
-  const pins = new Map(); let then = 0;
+  // The faces keep over their owners' heads and side by side. People out together move as one row, always in the same order, so nobody's face hops past anybody else's
+  const pins = new Map(), slid = new Map(); let then = 0;
   function settle() {
-    if (!pins.size) return; const now = performance.now(), k = 1 - Math.exp(-Math.min(200, now - then) / 90); then = now; const px = 512 * 2 ** map.getZoom() / (40075017 * Math.cos(map.getCenter().lat * Math.PI / 180)), up = px * Math.sin(map.getPitch() * Math.PI / 180), q = [...pins.values()].map(p => { const at = map.project(p.q.at); return { p, x: at.x, o: 0, y: at.y - ((p.q.z || 0) + (p.q.out ? 1.85 * city.big() : 0)) * up - 3 }; }).concat([...flags].filter(([, f]) => f.home).map(([id]) => { const at = map.project(idToLL(id)); return { x: at.x, y: at.y - 26, o: 0, fixed: true }; })).sort((a, b) => a.x - b.x || (a.p?.q.id || 0) - (b.p?.q.id || 0));
-    for (let n = 0; n < 8; n++) for (let i = 1; i < q.length; i++) for (let j = 0; j < i; j++) { const a = q[j], b = q[i], d = b.x + b.o - a.x - a.o, w = a.fixed || b.fixed ? 34 : 28; if (Math.abs(a.y - b.y) < (w > 28 ? 34 : 24) && d < w) { const k = a.fixed ? 1 : b.fixed ? 0 : .5; b.o += (w - d) * k; a.o -= (w - d) * (1 - k); } }
-    for (const { p, x, y, o } of q) if (p) { p.o = p.w ? p.o + (o - p.o) * k : o; p.w = 1; p.el.style.transform = `translate(-50%, -100%) translate(${(x + p.o).toFixed(1)}px, ${y.toFixed(1)}px)`; }
+    if (!pins.size) return; const now = performance.now(), k = 1 - Math.exp(-Math.min(200, now - then) / 90); then = now; const px = 512 * 2 ** map.getZoom() / (40075017 * Math.cos(map.getCenter().lat * Math.PI / 180)), up = px * Math.sin(map.getPitch() * Math.PI / 180), rows = new Map();
+    for (const p of pins.values()) { const at = map.project(p.q.at), key = p.q.run ? 'r' + p.q.run : p.q.id; let r = rows.get(key); if (!r) rows.set(key, r = { key, all: [], x: 0, y: 0, o: 0 }); r.all.push(p); r.x += at.x; r.y += at.y - ((p.q.z || 0) + (p.q.out ? 1.85 * city.big() : 0)) * up - 3; }
+    const q = [...rows.values()]; for (const r of q) { r.x /= r.all.length; r.y /= r.all.length; r.w = r.all.length * 28; r.was = slid.get(r.key) || 0; } for (const [id, f] of flags) if (f.home) { const at = map.project(idToLL(id)); q.push({ x: at.x, y: at.y - 26, o: 0, w: 40, was: 0, fixed: true }); }
+    q.sort((a, b) => a.x + a.was * .7 - b.x - b.was * .7 || String(a.key).localeCompare(String(b.key)));
+    for (let n = 0; n < 8; n++) for (let i = 1; i < q.length; i++) for (let j = 0; j < i; j++) { const a = q[j], b = q[i], d = b.x + b.o - a.x - a.o, w = (a.w + b.w) / 2; if (Math.abs(a.y - b.y) < (a.fixed || b.fixed ? 34 : 24) && d < w) { const m = a.fixed ? 1 : b.fixed ? 0 : .5; b.o += (w - d) * m; a.o -= (w - d) * (1 - m); } }
+    slid.clear(); for (const r of q) if (r.key !== undefined) { const fresh = !r.all.some(p => p.w), o = fresh ? r.o : r.was + (r.o - r.was) * k; slid.set(r.key, o); r.all.forEach((p, i) => { p.w = 1; p.el.style.transform = `translate(-50%, -100%) translate(${(r.x + o + (i - (r.all.length - 1) / 2) * 28).toFixed(2)}px, ${r.y.toFixed(2)}px)`; }); }
   }
   map.on('move', settle);
   const it = {
@@ -197,8 +201,8 @@ export function makeMap(el, view, on) {
       for (const [id, p] of pins) if (!here.has(id)) { p.el.remove(); pins.delete(id); } settle();
     },
     mob(tap) {                                        // some of them. The figures are in the city; this is what you tap, and the word on ones out of sight
-      const el = document.createElement('button'), m = new gl.Marker({ element: el, anchor: 'center' }); el.className = 'mob'; el.addEventListener('click', e => { e.stopPropagation(); tap(); }); let was = '', as = '', on = false;
-      return { move(at, n, how, name, tag = '') { m.setLngLat(at); if (!on) { on = true; m.addTo(map); } if (tag !== was) { was = tag; el.innerHTML = tag ? `<span>${tag}</span>` : ''; } if (how !== as) { for (const c of as.split(' ')) if (c) el.classList.remove(c); for (const c of how.split(' ')) if (c) el.classList.add(c); as = how; } const w = Math.round(34 + Math.min(n, 40) * .9); if (el._w !== w) { el._w = w; el.style.setProperty('--w', w + 'px'); } if (el._n !== name) { el._n = name; el.setAttribute('aria-label', name); } }, remove() { m.remove(); } };
+      const el = document.createElement('button'), m = new gl.Marker({ element: el, anchor: 'center', subpixelPositioning: true }); el.className = 'mob'; el.addEventListener('click', e => { e.stopPropagation(); tap(); }); let was = '', as = '', on = false, way = null, faint = 1; el.innerHTML = '<i class="to" hidden></i><span class="herd"></span>'; const [to, herd] = el.children, face_ = () => { to.hidden = way === null; if (way !== null) to.style.rotate = `${Math.round(way - map.getBearing())}deg`; }; map.on('rotate', face_);
+      return { move(at, n, how, name, html, seen = 1, dir = null) { m.setLngLat(at); if (!on) { on = true; m.addTo(map); } if (html !== was) { was = html; herd.innerHTML = html; } if (Math.abs(seen - faint) > .02) { faint = seen; herd.style.opacity = seen.toFixed(2); } if (dir !== way) { way = dir; face_(); } if (how !== as) { for (const c of as.split(' ')) if (c) el.classList.remove(c); for (const c of how.split(' ')) if (c) el.classList.add(c); as = how; } const w = Math.round(34 + Math.min(n, 40) * .9); if (el._w !== w) { el._w = w; el.style.setProperty('--w', w + 'px'); } if (el._n !== name) { el._n = name; el.setAttribute('aria-label', name); } }, remove() { map.off('rotate', face_); m.remove(); } };
     },
     target(at, html, tap) {                           // somewhere worth going
       it._t?.remove(); it._t = null; if (!at) return; const el = document.createElement('button'); el.className = 'target'; el.innerHTML = `<i></i><span>${html}</span>`; el.addEventListener('click', e => { e.stopPropagation(); tap(); }); it._t = new gl.Marker({ element: el, anchor: 'bottom' }).setLngLat(at).addTo(map); el.setAttribute('aria-label', 'Go there');

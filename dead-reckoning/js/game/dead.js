@@ -3,7 +3,7 @@
 import { net, snap, stretch, way, along } from '../streets.js';
 import { nearby } from '../ground.js';
 import { R, busy, dark, day, near } from './sim.js';
-import { barred, behind, lookout, solid } from './hold.js';
+import { barred, behind, lookouts, solid } from './hold.js';
 import * as S from './strays.js';
 
 const { HORDE } = S, NEAR = 950, BIG = 70, PACE = { idle: 1.3, drift: 1.9, noise: 3.2, hunt: 3.4, chase: 6 };      // metres a minute. People walk at 55
@@ -142,7 +142,7 @@ export function raid(g) {                                            // some of 
 let own = { k: '', at: null }; const front = g => { const k = g.base.id + ':' + net.edges.length; if (own.k !== k) { const s = ready(g) && snap(g.base.x, g.base.y); let at = null; if (s) { const p = net.edges[s.id].p, l = Math.hypot(p[s.k + 2] - p[s.k], p[s.k + 3] - p[s.k + 1]) || 1; at = [s.x, s.y, 30, (p[s.k + 2] - p[s.k]) / l, (p[s.k + 3] - p[s.k + 1]) / l]; } own = { k, at }; } return own.at; };
 export function sight(g) {
   const night = dark(g.t) ? .6 : 1, home = g.people.filter(p => !p.dead && !g.runs.some(r => r.who.includes(p.id))), w = home.some(p => p.task === 'watch' || !dark(g.t) && p.task === 'rest' && !p.shut && !p.sick) ? 70 : 0;
-  const o = [[g.base.x, g.base.y, (home.length ? 75 + Math.min(g.base.floors, 14) * 22 + w : 0) * night]]; { const f = home.length && front(g); if (f) o.push([...f, (170 + w) * night]); } const l = lookout(g); if (l) o.push([l.x, l.y, l.reach * (.4 + .6 * night)]);
+  const o = [[g.base.x, g.base.y, (home.length ? 75 + Math.min(g.base.floors, 14) * 22 + w : 0) * night]]; { const f = home.length && front(g); if (f) o.push([...f, (170 + w) * night]); } for (const l of lookouts(g)) o.push([l.x, l.y, l.reach * (.4 + .6 * night)]);
   for (const r of g.runs) if (r.phase === 'walk' || r.phase === 'mop') { const [x, y, i] = near(r), [ax, ay] = r.path.pts[Math.max(0, i - 1)], [bx, by] = r.path.pts[i] || [x, y], d = Math.hypot(bx - ax, by - ay) || 1; o.push([x, y, 55 * night + 12, (bx - ax) / d, (by - ay) / d, 125 * night]); } for (const s of solid(g)) o.push([...s.at, 55]); return o;
 }
 export const seen = (g, q, eyes = sight(g)) => { const m = q.n > 0 ? Math.min(q.n, 30) * .5 : q.n; return eyes.some(([x, y, r, ux, uy, far]) => { const dx = q.x - x, dy = q.y - y, d = Math.hypot(dx, dy); return d < r + m || far && d < far + m && Math.abs(dx * uy - dy * ux) < 14 + Math.max(0, m) * .4; }); };

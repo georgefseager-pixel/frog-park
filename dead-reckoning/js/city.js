@@ -196,7 +196,7 @@ export function makeCity(map, { kinds, onready }) {
   let folkNew = false, bitsN = 0;
   const redo = () => { for (const t of tiles.values()) t.dirty = true; map.triggerRepaint(); };
   return {
-    layer, veiled, get on() { return on; }, get tiles() { return tiles; }, get light() { return light; }, big,
+    layer, veiled, get on() { return on; }, get tiles() { return tiles; }, get light() { return light; }, big, get touched() { return !!down; },
     time(h, wet = 0) { if (Math.abs(h - hour) < .02 && wet === (light.wet || 0)) return; hour = h; light = sky(h, wet); map.triggerRepaint(); },
     // which are whose: base 1, held 2, done with 3, full of the dead 4, chosen 5
     marks(all) { state.clear(); for (const [id, s] of all) state.set(id, s); redo(); },

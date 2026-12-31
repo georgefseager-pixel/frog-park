@@ -11,7 +11,7 @@ import * as N from './nerve.js';
 import * as Mo from './morale.js';
 import { avoid, blocks, bump, drift, fill, go, gone, known, notice, outside, pass, peel, raid, ready, seen, sortie, stir, walk, wide } from './dead.js';
 import * as S from './strays.js';
-import { behind, canClaim, checked, claim, creep, doing, enclosed, held, inside as held_in, next, posted, power, price, thrift, unfinished, work, spread, sweep, breakout, inner, clearing } from './hold.js';
+import { behind, butts, canClaim, checked, claim, creep, doing, enclosed, having, held, inside as held_in, next, posted, power, price, thrift, unfinished, work, spread, sweep, breakout, inner, clearing } from './hold.js';
 import { full as solid_, share } from './jobs.js';
 
 export const DAY = 1440, MAXBOARDS = 20, POT = 9;
@@ -316,7 +316,7 @@ function morning(g) {
   if (!L.short(g)) for (const p of at.sort((a, b) => a.hp - b.hp)) if (p.hp < 65 && g.stock.medicine >= 1) { g.stock.medicine--; p.hp = Math.min(100, p.hp + (medic ? 13 : 8)); treated.push(p.name); }
   if (treated.length) log(g, `${sentence(treated)} had some of the medicine.`);
   if (g.rain) { const n = 4 + Math.min(8, Math.floor(g.base.area / 120)); g.stock.water += n; log(g, `We caught some rain in the buckets: ${n} water.`); }
-  const butts = doing(g, 'water'); if (butts) { const n = Math.round((g.rain ? 9 : 5) * butts + 1); g.stock.water += n; log(g, `${n} water from the butts.`); }
+  const tubs = having(g, 'water').length; if (tubs) { const n = butts(doing(g, 'water'), tubs, g.rain); g.stock.water += n; log(g, `${n} water from the butts.`); }
   g.rain = R(g) < .34; log(g, `Day ${day(g.t)}.`, 'day'); if (day(g.t) > 2) creep(g);
 }
 function trader(g) {
