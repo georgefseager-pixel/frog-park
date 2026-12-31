@@ -5,12 +5,13 @@
 import { Quaternion, Vector3 } from 'three';
 import { hangingPose, outline, pose, restingPose, type Posed } from '../art/shapes';
 import { restsOf, typeOf, type TypeKey } from '../items/catalogue';
-import { drawerOf, type Item, type ItemStore, type Location, type Placed } from '../items/store';
-import { houseBlocks, solids as houseSolids } from '../house/plan';
+import { drawerOf, type Item, type ItemStore, type Location, type Placed, type Site } from '../items/store';
+import { floorsOf, HOME, houseBlocks, solids as houseSolids, type Plan } from '../house/plan';
 import { outlineOf, outOf, type Block, type Ground } from '../player/walk';
 import type { Cloth } from '../rummage/cloth';
 import { clothOf } from '../rummage/look';
 import { Falling, pack, PATCH, patchOf, press, unpack } from './fabric';
+import { Doors } from './doors';
 import { Solids, type Box, type Rapier } from './solids';
 import { findSpot, seekSpot, steady, type Aim, type Held, type Questions, type Spot } from './spot';
 
@@ -41,15 +42,16 @@ export type Loose = {
 
 export class World {
   readonly solids: Solids;
+  readonly doors: Doors;
   readonly loose = new Map<string, Loose>();
-  /** Shapes of loose cloth as they're saved. */
-  readonly shapes = new Map<string, Int16Array>();
   /** Told whenever something appears, moves or goes. */
   onMoved: (id: string) => void = () => {};
   /** Told when something comes to rest and its record is up to date. */
   onSettled: (id: string) => void = () => {};
   readonly #questions: Questions;
-  readonly #houseBlocks = houseBlocks();
+  readonly #houseBlocks: readonly Block[];
+  readonly #floors: Ground['floors'];
+  readonly #site: Pick<Placed, 'site'>;
   readonly #folded = new Map<string, Posed>();
   /** Where something was before it was let go, in case it never really moved. */
   readonly #before = new Map<string, Placed>();
@@ -58,9 +60,17 @@ export class World {
   constructor(
     rapier: Rapier,
     readonly store: ItemStore,
-    shapes: ReadonlyMap<string, Int16Array> = new Map(),
+    /** Shapes of loose cloth as they're saved, in every place. */
+    readonly shapes: Map<string, Int16Array> = new Map(),
+    readonly plan: Plan = HOME,
+    doors: readonly number[] = [],
   ) {
-    this.solids = new Solids(rapier, houseSolids());
+    this.solids = new Solids(rapier, houseSolids(plan));
+    this.#houseBlocks = houseBlocks(plan);
+    this.#floors = floorsOf(plan);
+    this.#site = plan.name === 'home' ? {} : { site: plan.name };
+    this.doors = new Doors(this.solids, plan.doors, doors);
+    this.doors.onMoved = () => (this.#ground = null);
     this.#questions = {
       solids: this.solids,
       isRug: (id) => !!typeOf(store.get(id).type).under,
@@ -69,16 +79,21 @@ export class World {
         return location.place === 'world' && location.wall;
       },
     };
-    for (const item of store.inWorld()) {
-      const shape = shapes.get(item.id);
-      if (shape) this.shapes.set(item.id, shape);
-      this.#settleIn(item, item.location);
-    }
+    for (const item of this.items()) this.#settleIn(item, item.location);
     // Homes saved when skirting could still hold things up have them hanging in the air.
     for (const id of [...this.solids.ids()]) {
       const { y } = this.solids.box(id).low;
       if (y > 0.1 && y < 0.17 && !this.#questions.onWall(id) && !this.steadyNow(id)) this.#release(id);
     }
+  }
+
+  /** Everything out in the open here. */
+  items(): (Item & { readonly location: Placed })[] {
+    return this.store.inWorld(this.site);
+  }
+
+  get site(): Site {
+    return this.plan.name;
   }
 
   readonly #cloths = new Map<string, Cloth>();
@@ -120,14 +135,34 @@ export class World {
 
   /** Leaves a thing exactly there. If it can't stay there, it falls. */
   place(id: string, spot: Spot, rest: number): void {
-    this.#put(id, { place: 'world', at: spot.at.toArray(), turn: turnOf(spot.turn), rest, wall: spot.wall });
+    this.#put(id, { place: 'world', at: spot.at.toArray(), turn: turnOf(spot.turn), rest, wall: spot.wall, ...this.#site });
     if (!spot.stable) this.#release(id);
+  }
+
+  /** Something has been added straight into this place, such as a kitchen unit. */
+  appear(item: Item): void {
+    if (item.location.place !== 'world') return;
+    this.#settleIn(item, item.location);
+    this.#ground = null;
+    this.onMoved(item.id);
+  }
+
+  /** Lets go of anything that isn't really held up by something, as when the house has changed underneath it. */
+  unsettle(): void {
+    for (const id of [...this.solids.ids()]) {
+      if (!typeOf(this.store.get(id).type).fixed && !this.#questions.onWall(id) && !this.steadyNow(id)) this.#release(id);
+    }
+  }
+
+  /** Lets go of the physics, when leaving for somewhere else. */
+  free(): void {
+    this.solids.free();
   }
 
   /** Lets go of a thing in mid-air. Loose cloth needs to say where all of it is. */
   toss(id: string, at: Vector3, turn: Quaternion, rest: number, velocity: Vector3, spin = STILL, points?: Float32Array): void {
     const item = this.store.get(id);
-    const placed: Placed = { place: 'world', at: at.toArray(), turn: turnOf(turn), rest, wall: false };
+    const placed: Placed = { place: 'world', at: at.toArray(), turn: turnOf(turn), rest, wall: false, ...this.#site };
     if (isSpread(item.type, rest)) {
       const cloth = this.clothFor(id);
       this.store.move({ [id]: placed });
@@ -168,7 +203,7 @@ export class World {
     const { guarded } = this.solids;
     // Anything propped against an open drawer will need to find its feet again too.
     const propped = (id: string) => !!guarded && touches(this.boxOf(id), guarded);
-    return this.store.inWorld().filter(({ id, location }) => this.isMoving(id) || (!location.wall && propped(id))).map(({ id }) => id);
+    return this.items().filter(({ id, location }) => this.isMoving(id) || (!location.wall && propped(id))).map(({ id }) => id);
   }
 
   /** Makes room taken up by an open drawer and the backpack solid, so things fall past them. */
@@ -332,9 +367,9 @@ export class World {
       // It only looked as if it might fall. Leave it exactly as it was put.
       if (at.distanceTo(new Vector3(...was.at)) < 0.004 && turned < 0.012) to = was;
     }
-    if (at.y < -0.4) {
-      // Squeezed out of the house somehow. Never lose a thing: bring it back in.
-      to = { ...now, at: [0.4, 0.4, 1.6], turn: [0, 0, 0, 1] };
+    if (at.y < -1) {
+      // Squeezed out of the world somehow. Never lose a thing: bring it back in.
+      to = { ...now, at: this.plan.safe, turn: [0, 0, 0, 1] };
       this.store.move({ [id]: to });
       this.solids.add(id, this.posedFor(item, to.rest), new Vector3(...to.at), new Quaternion(), { velocity: STILL.clone(), spin: STILL });
       return;
@@ -418,7 +453,7 @@ export class World {
   /** What's in your way and what you can step on, now. */
   get ground(): Ground {
     if (this.#ground) return this.#ground;
-    const blocks = [...this.#houseBlocks];
+    const blocks = [...this.#houseBlocks, ...this.doors.blocks];
     const steps: { outline: Block; height: number }[] = [];
     for (const id of this.solids.ids()) {
       const { type } = this.store.get(id);
@@ -432,7 +467,7 @@ export class World {
       if (walkOn && box.high.y < 0.45) steps.push({ outline: shape, height: Math.min(box.high.y, 0.18) });
       else blocks.push(shape);
     }
-    return (this.#ground = { blocks, steps });
+    return (this.#ground = { blocks, steps, floors: this.#floors });
   }
 
   /** Whether any of these drawers' owners would lose things by being moved. They don't: contents travel with them. */

@@ -11,7 +11,7 @@ export function wordsFor(item: Pick<Item, 'type' | 'variation'>): string {
   return detail ? `${name} (${detail})` : name;
 }
 
-export type Press = 'main' | 'other' | 'tip' | 'bag' | 'close';
+export type Press = 'main' | 'other' | 'tip' | 'bag' | 'close' | 'tipOut';
 
 export type Shown = {
   /** Beside the buttons: what they would act on. */
@@ -24,6 +24,8 @@ export type Shown = {
   readonly tip?: string | null;
   readonly bag?: string | null;
   readonly close?: string | null;
+  /** Empties a drawer. Out of the way, on the other side from Close. */
+  readonly tipOut?: string | null;
   /** Along the top, while searching. */
   readonly words?: string | null;
 };
@@ -36,17 +38,19 @@ export class Buttons {
   readonly #tip = find('#tip');
   readonly #bag = find('#bag');
   readonly #close = find('#close');
+  readonly #tipOut = find('#tipout');
   readonly #words = find('#words');
   readonly #zone = find('#zone');
   #now = '';
 
-  constructor(onPress: (press: Press) => void, onTurn: (radians: number) => void) {
-    const wire = (button: HTMLElement, press: Press) => button.addEventListener('click', () => onPress(press));
+  constructor(onPress: (press: Press) => void, onTurn: (radians: number) => void, signal: AbortSignal) {
+    const wire = (button: HTMLElement, press: Press) => button.addEventListener('click', () => onPress(press), { signal });
     wire(this.#main, 'main');
     wire(this.#other, 'other');
     wire(this.#tip, 'tip');
     wire(this.#bag, 'bag');
     wire(this.#close, 'close');
+    wire(this.#tipOut, 'tipOut');
 
     // A tap turns it a step. Dragging sideways on the button turns it as far as you like.
     const turn = this.#turn;
@@ -54,7 +58,7 @@ export class Buttons {
     turn.addEventListener('pointerdown', (event) => {
       turn.setPointerCapture(event.pointerId);
       from = { id: event.pointerId, x: event.clientX, far: false };
-    });
+    }, { signal });
     turn.addEventListener('pointermove', (event) => {
       if (!from || from.id !== event.pointerId) return;
       const dx = event.clientX - from.x;
@@ -62,14 +66,14 @@ export class Buttons {
       from.far = true;
       from.x = event.clientX;
       onTurn(dx * PLACING.turnRadiansPerPixel);
-    });
+    }, { signal });
     turn.addEventListener('pointerup', (event) => {
       if (from?.id === event.pointerId && !from.far) onTurn((PLACING.turnStep * Math.PI) / 180);
       from = null;
-    });
-    turn.addEventListener('pointercancel', () => (from = null));
-    turn.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false });
-    turn.addEventListener('contextmenu', (event) => event.preventDefault());
+    }, { signal });
+    turn.addEventListener('pointercancel', () => (from = null), { signal });
+    turn.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false, signal });
+    turn.addEventListener('contextmenu', (event) => event.preventDefault(), { signal });
   }
 
   show(shown: Shown): void {
@@ -86,6 +90,7 @@ export class Buttons {
     set(this.#tip, shown.tip);
     set(this.#bag, shown.bag);
     set(this.#close, shown.close);
+    set(this.#tipOut, shown.tipOut);
     set(this.#words, shown.words);
     this.#turn.hidden = !shown.turn;
     this.#main.classList.toggle('big', !!shown.big);

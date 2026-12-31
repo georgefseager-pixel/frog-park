@@ -2,20 +2,32 @@
  * Keeps the home between visits, written as things change. Only ever touches storage names
  * that start with this game's own, because other games share the same storage.
  */
-import { ItemStore, type SavedStore } from './items/store';
+import { ItemStore, type SavedStore, type Site } from './items/store';
 import { SAVE_VERSION } from './version';
 
 const PREFIX = 'cant-take-it-with-you/';
 const MAIN = `${PREFIX}save`;
 const SHAPE = `${PREFIX}shape/`;
 const HEAP = `${PREFIX}drawer/`;
+const PERSON = `${PREFIX}person`;
 
 /** Where things lie in a drawer: id, across, along and turn, bottom of the heap first. */
 export type Heap = readonly (readonly [id: string, x: number, z: number, angle: number])[];
 export type Person = { readonly x: number; readonly z: number; readonly yaw: number; readonly pitch: number };
 
+/** How far each door is open, in the order of the plan. */
+export type Doors = Readonly<Partial<Record<Site, readonly number[]>>>;
+
+/** The whole game: home, the van, and the street if you're out. */
 export type Home = {
   readonly seed: number;
+  /** Where you are. Homes saved before there was anywhere else to be don't say. */
+  readonly site?: Site;
+  /** How many times you've been out. */
+  readonly trips?: number;
+  readonly doors?: Doors;
+  /** Where things were out at the front of this place when you came. */
+  readonly found?: Readonly<Record<string, readonly number[]>>;
   readonly person: Person;
   readonly store: SavedStore;
   /** Things that were still in the air. */
@@ -25,7 +37,8 @@ export type Home = {
   readonly heaps: ReadonlyMap<string, Heap>;
 };
 
-type Main = { readonly version: number } & Pick<Home, 'seed' | 'person' | 'store' | 'falling'>;
+type Core = Pick<Home, 'seed' | 'site' | 'trips' | 'doors' | 'found' | 'person' | 'store' | 'falling'>;
+type Main = { readonly version: number } & Core;
 
 /** The parts of the browser's storage that are used. */
 export type Shelf = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
@@ -56,9 +69,22 @@ export function readHome(shelf: Shelf): Home | null {
       if (name.startsWith(SHAPE)) shapes.set(name.slice(SHAPE.length), fromText(value));
       if (name.startsWith(HEAP)) heaps.set(name.slice(HEAP.length), JSON.parse(value) as Heap);
     }
-    return { seed: main.seed, person: main.person, store: main.store, falling: main.falling, shapes, heaps };
+    const { seed, site, trips, doors, found, store, falling } = main;
+    return { seed, site, trips, doors, found, person: personIn(shelf, main), store, falling, shapes, heaps };
   } catch (error) {
     throw new UnreadableSave(String(error));
+  }
+}
+
+/** Where you're standing is written more often than the rest, on its own. Only good if it's from the same place. */
+function personIn(shelf: Shelf, { person, site = 'home' }: Main): Person {
+  try {
+    const saved = JSON.parse(shelf.getItem(PERSON) ?? 'null') as (Person & { site: Site }) | null;
+    if (saved?.site !== site) return person;
+    const { x, z, yaw, pitch } = saved;
+    return [x, z, yaw, pitch].every(Number.isFinite) ? { x, z, yaw, pitch } : person;
+  } catch {
+    return person;
   }
 }
 
@@ -69,15 +95,16 @@ export function forget(shelf: Shelf): void {
 
 /** What the keeper needs to know, asked for only when it's about to write. */
 export type Source = {
-  readonly main: () => Pick<Home, 'seed' | 'person' | 'store' | 'falling'>;
+  readonly main: () => Core;
   readonly shapes: ReadonlyMap<string, Int16Array>;
-  readonly heap: (container: string) => Heap | null;
+  readonly heaps: ReadonlyMap<string, Heap>;
 };
 
 export class Keeper {
   readonly #shapes = new Map<string, Int16Array>();
-  readonly #heaps = new Set<string>();
+  readonly #heaps = new Map<string, Heap>();
   #changed = false;
+  #moved = false;
   #wait = 0;
   /** Told when saving stops working, and when it starts again. */
   onTrouble: (trouble: boolean) => void = () => {};
@@ -86,33 +113,50 @@ export class Keeper {
   constructor(
     readonly shelf: Shelf,
     readonly source: Source,
-    saved: ReadonlyMap<string, Int16Array> = new Map(),
+    /** What's already written down. */
+    saved?: Pick<Home, 'shapes' | 'heaps'> | null,
   ) {
-    for (const [id, shape] of saved) this.#shapes.set(id, shape);
+    for (const [id, shape] of saved?.shapes ?? []) this.#shapes.set(id, shape);
+    for (const [container, heap] of saved?.heaps ?? []) this.#heaps.set(container, heap);
   }
 
   /** Something has changed, so write soon. */
   touch(): void {
-    if (!this.#changed) this.#wait = 0.35;
+    if (!this.#changed && !this.#moved) this.#wait = 0.35;
     this.#changed = true;
   }
 
-  touchHeap(container: string): void {
-    this.#heaps.add(container);
-    this.touch();
+  /** You've only walked about. */
+  touchPerson(): void {
+    if (!this.#changed && !this.#moved) this.#wait = 0.35;
+    this.#moved = true;
   }
 
   step(dt: number): void {
-    if (this.#changed && (this.#wait -= dt) <= 0) this.write();
+    if (!this.#changed && !this.#moved) return;
+    if ((this.#wait -= dt) > 0) return;
+    if (this.#changed) this.write();
+    else this.#writePerson();
+  }
+
+  #writePerson(): void {
+    const { person, site = 'home' } = this.source.main();
+    this.#moved = false;
+    try {
+      this.shelf.setItem(PERSON, JSON.stringify({ ...person, site }));
+    } catch {
+      // It's written with everything else too, so it isn't worth a warning.
+    }
   }
 
   /** Writes everything that has changed since last time. */
   write(): void {
     const { shelf, source } = this;
     try {
-      for (const container of this.#heaps) {
-        const heap = source.heap(container);
-        if (heap) shelf.setItem(HEAP + container, JSON.stringify(heap));
+      for (const [container, heap] of source.heaps) {
+        if (this.#heaps.get(container) === heap) continue;
+        shelf.setItem(HEAP + container, JSON.stringify(heap));
+        this.#heaps.set(container, heap);
       }
       for (const [id, shape] of source.shapes) {
         if (this.#shapes.get(id) === shape) continue;
@@ -127,8 +171,13 @@ export class Keeper {
         shelf.removeItem(SHAPE + id);
         this.#shapes.delete(id);
       }
-      this.#heaps.clear();
+      for (const container of [...this.#heaps.keys()]) {
+        if (source.heaps.has(container)) continue;
+        shelf.removeItem(HEAP + container);
+        this.#heaps.delete(container);
+      }
       this.#changed = false;
+      this.#writePerson();
       this.#tell(false);
     } catch (error) {
       console.error(error);

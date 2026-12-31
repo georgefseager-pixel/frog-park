@@ -108,7 +108,9 @@ function shutUnit(name: string, look: string): Group {
   };
   collect(group);
   // Chests get the outline of the whole model instead, knobs and all.
-  if (name !== 'chest' && name !== 'cabinet') parts.solid([width, height, depth], [0, height / 2, depth / 2]);
+  if (name === 'sinkUnit') {
+    parts.solid([width, 0.64, depth], [0, 0.32, depth / 2]).solid([width, height, 0.02], [0, height / 2, depth - 0.01]);
+  } else if (name !== 'chest' && name !== 'cabinet') parts.solid([width, height, depth], [0, height / 2, depth / 2]);
   return parts.build();
 }
 

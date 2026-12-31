@@ -1,141 +1,79 @@
-/** The house you start with: its rooms, windows, light and the view outside. Furniture is separate. */
+/** Houses: rooms, windows, doors, what's fitted, and everything outside them. Furniture is separate. */
 import {
   AdditiveBlending,
-  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   CatmullRomCurve3,
   CylinderGeometry,
-  DirectionalLight,
   DoubleSide,
   Group,
-  HemisphereLight,
+  LatheGeometry,
   type Material,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
-  PointLight,
   Points,
   PointsMaterial,
   SphereGeometry,
-  SpotLight,
   TubeGeometry,
+  Vector2,
   Vector3,
 } from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { shiny } from '../art/build';
 import { wood } from '../art/surfaces';
-import { CHIMNEY, COUNTER, FRONT_DOOR, HEIGHT, panels, RADIATORS, ROOMS, skirtings, type Opening, type RoomPlan } from '../house/plan';
+import { BATH, COUNTER, HEIGHT, LAVATORY, linesOf, panels, SIDES, skirtings, upright, YARD, type CounterPlan, type DoorPlan, type Opening, type Plan, type RoomPlan, type Side } from '../house/plan';
 import { between, makeRng } from '../rng';
-import { RENDER } from '../tuning';
-import { cornerShade, floorboards, garden, lino, privet, street, tiles, trellis, wallpaper } from './textures';
+import { SUN } from './daylight';
+import { box, brass, gloss, joined, mapInMetres, matt, paintwork, type Spot } from './kit';
+import { carpet, stripes, woodchip } from './outdoors';
+import { cornerShade, floorboards, lino, tiles, trellis, wallpaper } from './textures';
+import { buildVan, type Van } from './van';
+import { buildSkin, buildYard } from './yard';
 
-type Box = readonly [width: number, height: number, depth: number];
-type Spot = readonly [x: number, y: number, z: number];
-
-/**
- * Lays textures out in metres, so one pattern runs unbroken across every piece
- * of a wall. The second set of UVs covers the whole wall once, for corner shade.
- */
-function mapInMetres(geometry: BufferGeometry, at: Spot, room: RoomPlan) {
-  const position = geometry.getAttribute('position');
-  const normal = geometry.getAttribute('normal');
-  const metres = new Float32Array(position.count * 2);
-  const whole = new Float32Array(position.count * 2);
-  for (let i = 0; i < position.count; i++) {
-    const x = position.getX(i) + at[0];
-    const y = position.getY(i) + at[1];
-    const z = position.getZ(i) + at[2];
-    const nx = Math.abs(normal.getX(i));
-    const ny = Math.abs(normal.getY(i));
-    const nz = Math.abs(normal.getZ(i));
-    const across = (x - room.x0) / (room.x1 - room.x0);
-    const along = (z - room.z0) / (room.z1 - room.z0);
-    const up = y / HEIGHT;
-    if (ny > nx && ny > nz) {
-      metres.set([x, z], i * 2);
-      whole.set([across, along], i * 2);
-    } else if (nx > nz) {
-      metres.set([z, y], i * 2);
-      whole.set([along, up], i * 2);
-    } else {
-      metres.set([x, y], i * 2);
-      whole.set([across, up], i * 2);
-    }
-  }
-  geometry.setAttribute('uv', new BufferAttribute(metres, 2));
-  geometry.setAttribute('uv1', new BufferAttribute(whole, 2));
-}
-
-function box(size: Box, at: Spot, material: Material, room = ROOMS[0]!): Mesh {
-  const geometry = new BoxGeometry(...size);
-  mapInMetres(geometry, at, room);
-  const mesh = new Mesh(geometry, material);
-  mesh.position.set(...at);
-  mesh.castShadow = mesh.receiveShadow = true;
-  return mesh;
-}
-
-/** One of each paint, so that everything in the same paint can be drawn together. */
-const paints = new Map<string, MeshStandardMaterial>();
-function painted(color: string, roughness: number): MeshStandardMaterial {
-  const key = `${color}/${roughness}`;
-  const known = paints.get(key) ?? new MeshStandardMaterial({ color, roughness });
-  paints.set(key, known);
-  return known;
-}
-const gloss = (color: string) => painted(color, 0.42);
-const matt = (color: string) => painted(color, 0.95);
-
-const paintwork = gloss('#dcd7c8');
 const skirtingPaint = gloss('#d6d0be');
-const brass = new MeshStandardMaterial({ color: '#8f7a48', roughness: 0.38, metalness: 0.75 });
-
 const shade = cornerShade();
 const boards = floorboards();
 
+const papers = { sprig: wallpaper, trellis, stripe: stripes, plain: woodchip, tiled: tiles } as Record<string, () => MeshStandardMaterial['map']>;
 function papered(room: RoomPlan): MeshStandardMaterial {
-  const paper = new MeshStandardMaterial({
-    map: room.name === 'bedroom' ? wallpaper() : trellis(),
-    aoMap: shade,
-    aoMapIntensity: 1,
-    roughness: 0.93,
-  });
+  const tiled = room.paper === 'tiled';
+  const paper = new MeshStandardMaterial({ map: papers[room.paper]!(), aoMap: shade, aoMapIntensity: 1, roughness: tiled ? 0.35 : 0.93 });
   // Shadows come from the outer faces too, so no sun creeps in along the corners.
   paper.shadowSide = DoubleSide;
   return paper;
 }
 
-function shell(room: RoomPlan, paper: Material): { group: Group; ceiling: Mesh } {
+function flooring({ floor }: RoomPlan): MeshStandardMaterial {
+  const shaded = { aoMap: shade, aoMapIntensity: 1 };
+  if (floor === 'carpet') return new MeshStandardMaterial({ map: carpet(), roughness: 1, ...shaded });
+  if (floor === 'lino') return new MeshStandardMaterial({ map: lino(), roughness: 0.5, ...shaded });
+  return new MeshStandardMaterial({ map: boards.map, bumpMap: boards.bump, bumpScale: 0.7, roughness: 0.58, ...shaded });
+}
+
+function shell(plan: Plan, index: number, paper: Material): { group: Group; ceiling: Mesh } {
+  const room = plan.rooms[index]!;
   const group = new Group();
   const { x0, x1, z0, z1, thick } = room;
   const [cx, cz] = [(x0 + x1) / 2, (z0 + z1) / 2];
-  const floor = new MeshStandardMaterial({
-    map: boards.map,
-    bumpMap: boards.bump,
-    bumpScale: 0.7,
-    aoMap: shade,
-    aoMapIntensity: 1,
-    roughness: 0.58,
-  });
   const plaster = new MeshStandardMaterial({ color: '#cfc9ba', aoMap: shade, aoMapIntensity: 1, roughness: 1 });
   const wide = x1 - x0 + thick.left + thick.right;
   const long = z1 - z0 + thick.front + thick.back;
   const middle = cx + (thick.right - thick.left) / 2;
   const ceiling = box([wide, 0.1, long], [middle, HEIGHT + 0.05, cz], plaster, room);
-  group.add(box([wide, 0.1, long], [middle, -0.05, cz], floor, room), ceiling);
+  ceiling.castShadow = false;
+  group.add(box([wide, 0.1, long], [middle, -0.05, cz], flooring(room), room));
   for (const { size, at } of panels(room)) group.add(box(size, at, paper, room));
 
-  for (const { side, from, to } of skirtings(room)) {
-    const [line, inwards, upright] = (
+  for (const { side, from, to } of skirtings(plan, index)) {
+    const [line, inwards, along] = (
       { front: [z0, 1, false], back: [z1, -1, false], left: [x0, 1, true], right: [x1, -1, true] } as const
     )[side];
     const run = (tall: number, deep: number, y: number) => {
       const off = line + (inwards * deep) / 2;
       const middle = (from + to) / 2;
       group.add(
-        box(upright ? [deep, tall, to - from] : [to - from, tall, deep], upright ? [off, y, middle] : [middle, y, off], skirtingPaint, room),
+        box(along ? [deep, tall, to - from] : [to - from, tall, deep], along ? [off, y, middle] : [middle, y, off], skirtingPaint, room),
       );
     };
     run(0.13, 0.022, 0.065);
@@ -154,13 +92,12 @@ function shell(room: RoomPlan, paper: Material): { group: Group; ceiling: Mesh }
   return { group, ceiling };
 }
 
-/** Puts something built against a wall at z = 0 onto a real one. */
-function against(group: Group, room: RoomPlan, side: 'front' | 'right', at: number): Group {
-  if (side === 'front') group.position.set(at, 0, room.z0);
-  else {
-    group.position.set(room.x1, 0, at);
-    group.rotation.y = -Math.PI / 2;
-  }
+/** Puts something built against a wall at z = 0, facing +z, onto a real one. */
+function against(group: Group, room: RoomPlan, side: Side, at: number): Group {
+  const line = { front: room.z0, back: room.z1, left: room.x0, right: room.x1 }[side];
+  if (upright(side)) group.position.set(line, 0, at);
+  else group.position.set(at, 0, line);
+  group.rotation.y = { front: 0, back: Math.PI, left: Math.PI / 2, right: -Math.PI / 2 }[side];
   return group;
 }
 
@@ -170,9 +107,10 @@ function windowFrame({ width, bottom, height }: Opening): Group {
   const z = -0.14;
   const top = bottom + height;
   const big = height > 1.2;
+  const single = width < 0.9;
   const transom = big ? top - 0.36 : top;
   const bar = 0.055;
-  const lights = width > 1.5 ? 3 : 2;
+  const lights = width > 1.5 ? 3 : single ? 1 : 2;
   group.add(
     box([width, bar, 0.09], [0, bottom + bar / 2, z], paintwork),
     box([width, bar, 0.09], [0, top - bar / 2, z], paintwork),
@@ -184,7 +122,7 @@ function windowFrame({ width, bottom, height }: Opening): Group {
   }
   // Opening sashes stand slightly proud, with a stay and a catch.
   for (const side of lights === 3 ? [-1, 1] : [1]) {
-    const cx = lights === 3 ? (side * width) / 3 : width / 4;
+    const cx = lights === 3 ? (side * width) / 3 : single ? 0 : width / 4;
     const w = width / lights - bar;
     const h = transom - bottom - bar * 1.5;
     const cy = bottom + bar + h / 2;
@@ -273,52 +211,66 @@ function radiator(width: number): Group {
   return group;
 }
 
-/** Four-panel front door, shut. */
-function frontDoor(): Group {
+/** A panelled door, both sides the same, with its hinge at x = 0 and its foot on the floor. */
+function leaf({ width, height, front }: DoorPlan): Group {
   const group = new Group();
-  const paint = gloss('#5f7068');
-  const { width, height } = FRONT_DOOR;
+  const paint = front ? gloss('#5f7068') : paintwork;
   // Panels sit back in shade, so they're painted a touch darker.
-  group.add(box([width, height, 0.03], [0, height / 2, 0.005], gloss('#4f5f58')));
-  const rail = (tall: number, y: number) => box([width, tall, 0.02], [0, y, 0.028], paint);
-  group.add(rail(0.2, 0.1), rail(0.17, 0.84), rail(0.11, height - 0.055));
-  for (const at of [-width / 2 + 0.05, 0, width / 2 - 0.05]) group.add(box([0.1, height, 0.02], [at, height / 2, 0.028], paint));
-  for (const side of [-1, 1]) {
-    group.add(box([0.07, height + 0.07, 0.03], [side * (width / 2 + 0.04), (height + 0.07) / 2, 0.015], paintwork));
+  const middle = (width - 0.012) / 2 + 0.006;
+  const wide = width - 0.012;
+  const tall = height - 0.012;
+  const back = front ? gloss('#4f5f58') : gloss('#cbc5b4');
+  group.add(box([wide, tall, 0.022], [middle, tall / 2 + 0.004, 0], back));
+  const rail = (deep: number, y: number) => group.add(box([wide, deep, 0.04], [middle, y, 0], paint));
+  rail(0.2, 0.104);
+  rail(0.17, 0.84);
+  rail(0.11, tall - 0.05);
+  for (const x of [0.056, middle, width - 0.056]) group.add(box([0.1, tall, 0.04], [x, tall / 2 + 0.004, 0], paint));
+  if (front) {
+    const glass = shiny('#8f9a94', 0.16, 0, 0.8);
+    for (const side of [-1, 1]) group.add(box([wide / 2 - 0.16, 0.42, 0.026], [middle + side * (wide / 4 - 0.005), tall - 0.33, 0], glass));
+    rail(0.08, tall - 0.58);
+    group.add(box([0.24, 0.05, 0.056], [middle, 0.84, 0], brass), box([0.05, 0.075, 0.056], [width - 0.056, 1.3, 0], brass));
   }
-  group.add(box([width + 0.15, 0.07, 0.03], [0, height + 0.04, 0.015], paintwork));
-  const knob = new Mesh(new SphereGeometry(0.027, 20, 16), brass);
-  knob.position.set(width / 2 - 0.055, 0.98, 0.085);
-  const stem = new Mesh(new CylinderGeometry(0.01, 0.022, 0.05, 14), brass);
-  stem.rotation.x = Math.PI / 2;
-  stem.position.set(width / 2 - 0.055, 0.98, 0.05);
-  knob.castShadow = true;
-  group.add(knob, stem, box([0.24, 0.05, 0.008], [0, 0.84, 0.042], brass), box([0.05, 0.075, 0.02], [width / 2 - 0.05, 1.3, 0.044], brass));
-  return group;
+  for (const side of [-1, 1]) {
+    const knob = new Mesh(new SphereGeometry(0.027, 18, 12), brass);
+    knob.position.set(width - 0.056, 0.98, side * 0.066);
+    const stem = new Mesh(new CylinderGeometry(0.01, 0.022, 0.05, 12), brass);
+    stem.rotation.x = (side * Math.PI) / 2;
+    stem.position.set(width - 0.056, 0.98, side * 0.036);
+    knob.castShadow = true;
+    group.add(knob, stem, box([0.045, 0.2, 0.004], [width - 0.056, 0.95, side * 0.022], brass));
+  }
+  return joined(group);
 }
 
-/** The way through between the rooms: lined, framed both sides, its door long gone. */
-function doorway({ at, width, height }: Opening, x0: number, x1: number): Group {
+/** A way through a wall, lined and framed both sides, with or without a door in it. */
+function casing(along: 'x' | 'z', line: number, at: number, width: number, height: number, deep: number, front: boolean, hinges: boolean): Group {
   const group = new Group();
-  const middle = (x0 + x1) / 2;
-  const deep = x1 - x0 + 0.004;
+  const through = deep + 0.004;
   for (const side of [-1, 1]) {
-    group.add(box([deep, height, 0.02], [middle, height / 2, at + side * (width / 2 - 0.009)], paintwork));
-    for (const x of [x0 - 0.012, x1 + 0.012]) {
-      group.add(box([0.024, height + 0.07, 0.07], [x, (height + 0.07) / 2, at + side * (width / 2 + 0.03)], paintwork));
+    group.add(box([0.02, height, through], [side * (width / 2 + 0.009), height / 2, 0], paintwork));
+    for (const face of front ? [1] : [-1, 1]) {
+      group.add(box([0.07, height + 0.07, 0.024], [side * (width / 2 + 0.036), (height + 0.07) / 2, face * (deep / 2 + 0.012)], paintwork));
     }
-    // Where the hinges were.
-    if (side > 0) for (const y of [0.24, 1.78]) group.add(box([0.05, 0.09, 0.003], [middle, y, at + width / 2 - 0.02], gloss('#a9a291')));
   }
-  group.add(box([deep, 0.02, width], [middle, height - 0.009, at], paintwork));
-  for (const x of [x0 - 0.012, x1 + 0.012]) group.add(box([0.024, 0.07, width + 0.13], [x, height + 0.035, at], paintwork));
-  group.add(box([deep + 0.02, 0.004, width - 0.03], [middle, 0.002, at], wood('oak')));
+  group.add(box([width, 0.02, through], [0, height + 0.009, 0], paintwork));
+  for (const face of front ? [1] : [-1, 1]) group.add(box([width + 0.142, 0.07, 0.024], [0, height + 0.035, face * (deep / 2 + 0.012)], paintwork));
+  group.add(box([width - 0.01, 0.004, through + 0.02], [0, 0.002, 0], wood('oak')));
+  // Where the hinges were.
+  if (hinges) for (const y of [0.24, 1.78]) group.add(box([0.003, 0.09, 0.05], [width / 2 - 0.004, y, 0], gloss('#a9a291')));
+  if (along === 'x') group.position.set(at, 0, line);
+  else {
+    group.position.set(line, 0, at);
+    group.rotation.y = -Math.PI / 2;
+  }
   return group;
 }
 
-function fireplace(paper: Material, room: RoomPlan): Group {
+function fireplace(paper: Material, plan: Plan): Group {
   const group = new Group();
-  const { z, width, depth, mantel, fire } = CHIMNEY;
+  const { z, width, depth, mantel, fire } = plan.chimney;
+  const room = plan.rooms[plan.chimney.room]!;
   const x = room.x0;
   const front = x + depth;
   const side = (width - fire.width) / 2;
@@ -362,47 +314,48 @@ function fireplace(paper: Material, room: RoomPlan): Group {
   return group;
 }
 
-function kitchen(room: RoomPlan): Group {
+/** Worktop with a sink let into it, taps, and tiles behind. The cupboards under it are furniture in their own right. */
+function counter({ side, from, to, sink: where, kind }: CounterPlan): Group {
   const group = new Group();
-  const { x0, x1, z0, z1, height, sink } = COUNTER;
-  const unit = gloss('#a9ab96');
-  const door = gloss('#b6b8a3');
-  const dark = matt('#2b2723');
-  const top = shiny('#7b6a55', 0.42, 0, 0.3);
+  const { depth, height } = COUNTER;
+  const basin = kind === 'basin';
+  const top = basin ? shiny('#cfcabb', 0.2, 0, 0.5) : shiny('#7b6a55', 0.42, 0, 0.3);
+  const bowl = basin ? top : shiny('#a3a29b', 0.3, 0.85, 0.9);
   const steel = shiny('#a3a29b', 0.3, 0.85, 0.9);
-  const deep = x1 - x0;
-  const long = z1 - z0;
-  group.add(
-    box([deep - 0.03, height - 0.13, long - 0.01], [x0 + 0.03 + (deep - 0.03) / 2, 0.09 + (height - 0.13) / 2, z0 + 0.01 + (long - 0.01) / 2], unit, room),
-    box([deep - 0.09, 0.09, long - 0.02], [x0 + 0.09 + (deep - 0.09) / 2, 0.045, z0 + 0.02 + (long - 0.02) / 2], dark, room),
-  );
-  const slab = (a: number, b: number, from = x0 - 0.015, to = x1) =>
-    group.add(box([to - from, 0.036, b - a], [(from + to) / 2, height - 0.018, (a + b) / 2], top, room));
-  slab(z0, sink - 0.27);
-  slab(sink + 0.27, z1);
-  slab(sink - 0.27, sink + 0.27, x0 - 0.015, x0 + 0.1);
-  slab(sink - 0.27, sink + 0.27, x1 - 0.12, x1);
+  const middle = (from + to) / 2;
+  const way = side === 'front' || side === 'right' ? 1 : -1;
+  const sink = (where - middle) * way;
+  const half = (to - from) / 2;
+  const slab = (a: number, b: number, z0 = 0, z1 = depth + 0.015) => group.add(box([b - a, 0.036, z1 - z0], [(a + b) / 2, height - 0.018, (z0 + z1) / 2], top));
+  slab(-half, sink - 0.27);
+  slab(sink + 0.27, half);
+  slab(sink - 0.27, sink + 0.27, depth - 0.1);
+  slab(sink - 0.27, sink + 0.27, 0, 0.12);
   // The bowl.
-  const [bx, bw] = [x0 + 0.1 + (deep - 0.22) / 2, deep - 0.22];
+  const [bz, bw] = [0.12 + (depth - 0.22) / 2, depth - 0.22];
   group.add(
-    box([bw, 0.006, 0.54], [bx, height - 0.186, sink], steel, room),
-    box([bw, 0.18, 0.006], [bx, height - 0.095, sink - 0.268], steel, room),
-    box([bw, 0.18, 0.006], [bx, height - 0.095, sink + 0.268], steel, room),
-    box([0.006, 0.18, 0.54], [x0 + 0.102, height - 0.095, sink], steel, room),
-    box([0.006, 0.18, 0.54], [x1 - 0.122, height - 0.095, sink], steel, room),
-    box([bw + 0.05, 0.004, 0.02], [bx, height + 0.002, sink - 0.275], steel, room),
-    box([bw + 0.05, 0.004, 0.02], [bx, height + 0.002, sink + 0.275], steel, room),
-    box([0.02, 0.004, 0.55], [x0 + 0.095, height + 0.002, sink], steel, room),
-    box([0.02, 0.004, 0.55], [x1 - 0.115, height + 0.002, sink], steel, room),
+    box([0.54, 0.006, bw], [sink, height - 0.186, bz], bowl),
+    box([0.006, 0.18, bw], [sink - 0.268, height - 0.095, bz], bowl),
+    box([0.006, 0.18, bw], [sink + 0.268, height - 0.095, bz], bowl),
+    box([0.54, 0.18, 0.006], [sink, height - 0.095, depth - 0.102], bowl),
+    box([0.54, 0.18, 0.006], [sink, height - 0.095, 0.122], bowl),
+    box([0.02, 0.004, bw + 0.05], [sink - 0.275, height + 0.002, bz], bowl),
+    box([0.02, 0.004, bw + 0.05], [sink + 0.275, height + 0.002, bz], bowl),
+    box([0.55, 0.004, 0.02], [sink, height + 0.002, depth - 0.095], bowl),
+    box([0.55, 0.004, 0.02], [sink, height + 0.002, 0.115], bowl),
   );
+  const plug = new Mesh(new CylinderGeometry(0.022, 0.022, 0.003, 18), matt('#3b3833'));
+  plug.position.set(sink, height - 0.1815, bz);
+  group.add(plug);
+  const rise = basin ? 0.6 : 1;
   const spout = new Mesh(
     new TubeGeometry(
       new CatmullRomCurve3([
-        new Vector3(x1 - 0.06, height, sink),
-        new Vector3(x1 - 0.06, height + 0.17, sink),
-        new Vector3(x1 - 0.11, height + 0.22, sink),
-        new Vector3(x1 - 0.2, height + 0.2, sink),
-        new Vector3(x1 - 0.215, height + 0.15, sink),
+        new Vector3(sink, height, 0.06),
+        new Vector3(sink, height + 0.17 * rise, 0.06),
+        new Vector3(sink, height + 0.22 * rise, 0.11),
+        new Vector3(sink, height + 0.2 * rise, 0.2),
+        new Vector3(sink, height + 0.15 * rise, 0.215),
       ]),
       30,
       0.01,
@@ -412,49 +365,112 @@ function kitchen(room: RoomPlan): Group {
   );
   spout.castShadow = true;
   group.add(spout);
-  for (const side of [-1, 1]) {
+  for (const end of [-1, 1]) {
     const tap = new Mesh(new CylinderGeometry(0.014, 0.018, 0.05, 16), steel);
-    tap.position.set(x1 - 0.06, height + 0.025, sink + side * 0.09);
-    group.add(tap, box([0.05, 0.01, 0.01], [x1 - 0.06, height + 0.052, sink + side * 0.09], steel), box([0.01, 0.01, 0.05], [x1 - 0.06, height + 0.052, sink + side * 0.09], steel));
+    tap.position.set(sink + end * 0.09, height + 0.025, 0.06);
+    group.add(tap, box([0.01, 0.01, 0.05], [sink + end * 0.09, height + 0.052, 0.06], steel), box([0.05, 0.01, 0.01], [sink + end * 0.09, height + 0.052, 0.06], steel));
   }
-  // Doors and one bank of dummy drawers, with cup handles.
-  const doors = Math.round(long / 0.5);
-  const wide = long / doors;
-  for (let i = 0; i < doors; i++) {
-    const zc = z0 + (i + 0.5) * wide;
-    const parts: [number, number][] = i === 0 ? [[0.115, 0.27], [0.4, 0.27], [0.685, 0.165]] : [[0.115, 0.74]];
-    for (const [y, tall] of parts) {
-      group.add(box([0.02, tall, wide - 0.014], [x0 + 0.02, y + tall / 2, zc], door, room));
-      const handle = i === 0 ? ([y + tall / 2, zc] as const) : ([y + tall - 0.09, zc + (i % 2 ? 1 : -1) * (wide / 2 - 0.06)] as const);
-      group.add(box([0.022, 0.014, 0.09], [x0 - 0.001, handle[0], handle[1]], steel, room));
-    }
+  if (!basin) {
+    // Tiles up to the window board.
+    const glaze = shiny('#ffffff', 0.3, 0, 0.35);
+    glaze.map = tiles();
+    group.add(box([half * 2, 0.15, 0.008], [0, height + 0.075, 0.004], glaze));
   }
-  // Tiles up to the window board.
-  const glaze = shiny('#ffffff', 0.3, 0, 0.35);
-  glaze.map = tiles();
-  group.add(box([0.008, 0.15, long], [x1 - 0.004, height + 0.075, (z0 + z1) / 2], glaze, room));
+  return group;
+}
 
-  const floor = new Mesh(new PlaneGeometry(room.x1 - room.x0, z1 - z0 + 0.25), new MeshStandardMaterial({ map: lino(), roughness: 0.5, aoMap: shade }));
+/** Lino under a kitchen that shares its room with bare boards. */
+function linoPatch(room: RoomPlan, from: number): Group {
+  const group = new Group();
+  const [wide, long] = [room.x1 - room.x0, room.z1 - from];
+  const floor = new Mesh(new PlaneGeometry(wide, long), new MeshStandardMaterial({ map: lino(), roughness: 0.5, aoMap: shade }));
   floor.geometry.rotateX(-Math.PI / 2);
-  const at: Spot = [(room.x0 + room.x1) / 2, 0.0016, (z0 - 0.25 + z1) / 2];
+  const at: Spot = [(room.x0 + room.x1) / 2, 0.0016, (from + room.z1) / 2];
   mapInMetres(floor.geometry, at, room);
   floor.position.set(...at);
   floor.receiveShadow = true;
-  group.add(floor, box([room.x1 - room.x0, 0.004, 0.035], [(room.x0 + room.x1) / 2, 0.002, z0 - 0.25], brass, room));
+  group.add(floor, box([wide, 0.004, 0.035], [at[0], 0.002, from], brass, room));
+  return group;
+}
+
+/** Bath across the back, and a lavatory. The basin is a counter. */
+function bathroom({ x0, x1, z1 }: RoomPlan): Group {
+  const group = new Group();
+  const china = shiny('#c4bfae', 0.18, 0, 0.55);
+  const steel = shiny('#a3a29b', 0.3, 0.85, 0.9);
+  const { wide, high } = BATH;
+  const [long, front] = [x1 - x0, z1 - wide];
+  const cx = (x0 + x1) / 2;
+  group.add(
+    box([long, high - 0.03, 0.016], [cx, (high - 0.03) / 2, front + 0.02], gloss('#cfc9b8')),
+    box([long, 0.035, 0.075], [cx, high - 0.0175, front + 0.0375], china),
+    box([long, 0.035, 0.075], [cx, high - 0.0175, z1 - 0.0375], china),
+    box([0.1, 0.035, wide], [x0 + 0.05, high - 0.0175, z1 - wide / 2], china),
+    box([0.1, 0.035, wide], [x1 - 0.05, high - 0.0175, z1 - wide / 2], china),
+  );
+  // Inside of the tub: walls that lean in to a flat floor.
+  const tub = new BufferGeometry();
+  const rim = [[x0 + 0.1, front + 0.075], [x1 - 0.1, front + 0.075], [x1 - 0.1, z1 - 0.075], [x0 + 0.1, z1 - 0.075]] as const;
+  const low = [[x0 + 0.3, front + 0.14], [x1 - 0.17, front + 0.14], [x1 - 0.17, z1 - 0.14], [x0 + 0.3, z1 - 0.14]] as const;
+  const corners: number[] = [];
+  const at = ([x, z]: readonly [number, number], y: number) => corners.push(x, y, z);
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4;
+    at(rim[i]!, high - 0.03);
+    at(low[i]!, 0.2);
+    at(low[j]!, 0.2);
+    at(rim[i]!, high - 0.03);
+    at(low[j]!, 0.2);
+    at(rim[j]!, high - 0.03);
+  }
+  for (const i of [0, 2, 1, 0, 3, 2]) at(low[i]!, 0.2);
+  tub.setAttribute('position', new BufferAttribute(new Float32Array(corners), 3));
+  tub.setAttribute('uv', new BufferAttribute(new Float32Array((corners.length / 3) * 2), 2));
+  tub.computeVertexNormals();
+  const inside = new Mesh(tub, china.clone());
+  (inside.material as MeshStandardMaterial).side = DoubleSide;
+  inside.receiveShadow = true;
+  group.add(inside);
+  for (const side of [-1, 1]) {
+    const tap = new Mesh(new CylinderGeometry(0.014, 0.018, 0.08, 14), steel);
+    tap.position.set(x1 - 0.05, high + 0.04, z1 - wide / 2 + side * 0.09);
+    group.add(tap, box([0.09, 0.016, 0.016], [x1 - 0.08, high + 0.06, z1 - wide / 2 + side * 0.09], steel), box([0.012, 0.012, 0.05], [x1 - 0.05, high + 0.085, z1 - wide / 2 + side * 0.09], steel));
+  }
+
+  const z = LAVATORY.z(z1);
+  const spun = (outline: [number, number][], x: number, y: number, stretch: number, material: Material) => {
+    const geometry = new LatheGeometry(outline.map(([r, h]) => new Vector2(r, h)), 28);
+    geometry.scale(stretch, 1, 1);
+    geometry.computeVertexNormals();
+    const mesh = new Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = mesh.receiveShadow = true;
+    group.add(mesh);
+  };
+  const lid = shiny('#3d2a1e', 0.35, 0, 0.4);
+  spun([[0.12, 0], [0.11, 0.1], [0.1, 0.18], [0.16, 0.33], [0.175, 0.385], [0, 0.385]], x1 - 0.42, 0, 1.22, china);
+  spun([[0.183, 0], [0.186, 0.012], [0.18, 0.03], [0, 0.034]], x1 - 0.42, 0.388, 1.22, lid);
+  group.add(
+    box([0.2, 0.36, 0.13], [x1 - 0.18, 0.18, z], china),
+    box([0.18, 0.36, 0.4], [x1 - 0.095, 0.6, z], china),
+    box([0.2, 0.03, 0.43], [x1 - 0.1, 0.795, z], china),
+    box([0.03, 0.012, 0.07], [x1 - 0.195, 0.72, z - 0.13], steel),
+  );
   return group;
 }
 
 /** What the last people left: the marks where pictures were, a socket. */
-function traces(): Group {
+function traces(plan: Plan): Group {
   const group = new Group();
-  const [bedroom, living] = ROOMS as [RoomPlan, RoomPlan];
+  const [bedroom, living] = plan.rooms as [RoomPlan, RoomPlan];
+  const { chimney } = plan;
   const mark = new MeshBasicMaterial({ color: '#5a5a44', transparent: true, opacity: 0.27, depthWrite: false });
   const nail = new MeshStandardMaterial({ color: '#4b4640', roughness: 0.5, metalness: 0.6 });
   for (const [x, z, y, w, h] of [
     [bedroom.x0, -1.35, 1.6, 0.62, 0.46],
     [bedroom.x0, -0.62, 1.68, 0.3, 0.4],
     [bedroom.x0, -0.2, 1.5, 0.26, 0.34],
-    [living.x0 + CHIMNEY.depth, CHIMNEY.z, 1.72, 0.76, 0.56],
+    [living.x0 + chimney.depth, chimney.z, 1.72, 0.76, 0.56],
     [living.x0, 2.7, 1.6, 0.4, 0.5],
   ] as const) {
     const patch = new Mesh(new PlaneGeometry(w, h), mark);
@@ -488,6 +504,22 @@ function traces(): Group {
   return group;
 }
 
+/** A lampshade in the middle of the ceiling. */
+function pendant({ x0, x1, z0, z1 }: RoomPlan, colour: string): Group {
+  const group = new Group();
+  const shadeCloth = new MeshStandardMaterial({ color: colour, roughness: 1, side: DoubleSide });
+  const cord = new Mesh(new CylinderGeometry(0.004, 0.004, 0.36, 6), matt('#cbc5b6'));
+  cord.position.y = HEIGHT - 0.18;
+  const rose = new Mesh(new CylinderGeometry(0.045, 0.03, 0.03, 20), matt('#a5a092'));
+  rose.position.y = HEIGHT - 0.015;
+  const cone = new Mesh(new CylinderGeometry(0.09, 0.19, 0.2, 28, 1, true), shadeCloth);
+  cone.position.y = HEIGHT - 0.44;
+  cone.castShadow = true;
+  group.add(cord, rose, cone);
+  group.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
+  return group;
+}
+
 function bareBulb(x: number, z: number, plastic: Material): Group {
   const group = new Group();
   const flex = new CatmullRomCurve3([
@@ -511,53 +543,23 @@ function bareBulb(x: number, z: number, plastic: Material): Group {
   return group;
 }
 
-function outside(): Group {
-  const group = new Group();
-  const view = new Mesh(new PlaneGeometry(44, 18), new MeshBasicMaterial({ map: street(), toneMapped: false }));
-  // The painted ground line sits at 72% down, which puts it just below our floor.
-  view.position.set(2.5, 3.8, -26);
-  group.add(view);
-
-  // Our own front hedge, close enough to shift against the houses as the view turns.
-  const hedge = new Mesh(
-    new PlaneGeometry(24, 1.5),
-    new MeshBasicMaterial({ map: privet(), transparent: true, toneMapped: false }),
-  );
-  hedge.position.set(2.5, 0.42, -8);
-  const back = new Mesh(new PlaneGeometry(40, 20), new MeshBasicMaterial({ map: garden(), toneMapped: false }));
-  back.rotation.y = -Math.PI / 2;
-  back.position.set(26, 4.2, 5.5);
-  group.add(hedge, back);
-  return group;
-}
-
 /** Dust hanging in the sun, drifting. Only the motes inside the beams are worth drawing. */
-function dust(sun: Vector3): { points: Points; drift: (seconds: number) => void } {
+function dust(plan: Plan): { points: Points; drift: (seconds: number) => void } {
   const rng = makeRng(97);
-  const home = ROOMS.flatMap((room) => {
-    const [window] = room.openings.front!;
+  const home = plan.rooms.flatMap((room) => {
+    const window = room.openings.front?.find(({ kind }) => kind === 'window');
+    if (!window) return [];
     return Array.from({ length: 80 }, () => {
       const along = between(rng, 0.4, 3.6);
-      const start = new Vector3(
-        window!.at + between(rng, -0.48, 0.48) * window!.width,
-        window!.bottom + rng() * window!.height,
-        room.z0,
-      );
-      return { at: start.addScaledVector(sun, along), phase: rng() * 6.3, pace: between(rng, 0.05, 0.16) };
+      const start = new Vector3(window.at + between(rng, -0.48, 0.48) * window.width, window.bottom + rng() * window.height, room.z0);
+      return { at: start.addScaledVector(SUN, along), phase: rng() * 6.3, pace: between(rng, 0.05, 0.16) };
     });
   }).filter(({ at }) => at.y > 0.05);
   const position = new BufferAttribute(new Float32Array(home.length * 3), 3);
   const geometry = new BufferGeometry().setAttribute('position', position);
   const points = new Points(
     geometry,
-    new PointsMaterial({
-      color: '#ffe9c4',
-      size: 0.004,
-      transparent: true,
-      opacity: 0.5,
-      blending: AdditiveBlending,
-      depthWrite: false,
-    }),
+    new PointsMaterial({ color: '#ffe9c4', size: 0.004, transparent: true, opacity: 0.5, blending: AdditiveBlending, depthWrite: false }),
   );
   points.frustumCulled = false;
   const drift = (seconds: number) => {
@@ -571,125 +573,84 @@ function dust(sun: Vector3): { points: Points; drift: (seconds: number) => void 
   return { points, drift };
 }
 
-/** Daylight from a room's window. It leaves there to light a drawer while one is being searched. */
-export const SKY = { colour: '#cfd9de', strength: 26, spread: 1.05, near: 1.35 };
-export const skyFrom = (room: number) => new Vector3(ROOMS[room]!.light, 2, ROOMS[room]!.z0 - 0.7);
-export const skyTo = (room: number) => new Vector3(ROOMS[room]!.light, 0.4, 1.5);
-
-/** Sunlight coming back up off the boards, in each room. */
-export const bounceAt = (room: number) => new Vector3(ROOMS[room]!.light + 0.4, 0.32, 0.1);
-export const BOUNCE = 1.5;
-
-function lights(sun: Vector3): { group: Group; skies: SpotLight[]; beam: DirectionalLight; bounce: PointLight } {
-  const group = new Group();
-  group.add(new HemisphereLight('#c9ced0', '#978774', 1.3));
-
-  const beam = new DirectionalLight('#ffd9a0', 6.5);
-  const target = new Vector3(2.6, 1.2, 0.9);
-  beam.target.position.copy(target);
-  beam.position.copy(target).addScaledVector(sun, -11);
-  beam.castShadow = true;
-  // The whole house has to be in it, or whatever's left out would be in full sun.
-  beam.shadow.mapSize.set(RENDER.shadowMapSize * 1.25, RENDER.shadowMapSize * 0.75);
-  Object.assign(beam.shadow.camera, { left: -6, right: 6, top: 3.2, bottom: -3.2, near: 3, far: 19 });
-  beam.shadow.bias = -0.0004;
-  beam.shadow.normalBias = 0.014;
-  beam.shadow.radius = 2.4;
-  group.add(beam, beam.target);
-
-  // Sky through each window. It sits outside, so the window wall itself stays dim.
-  const skies = ROOMS.map((_, i) => {
-    const sky = new SpotLight(SKY.colour, SKY.strength, 9, SKY.spread, 1, 1.6);
-    sky.position.copy(skyFrom(i));
-    sky.target.position.copy(skyTo(i));
-    sky.castShadow = true;
-    sky.shadow.mapSize.setScalar(1024);
-    // Starts past the window wall, which would otherwise shade the whole room.
-    sky.shadow.camera.near = SKY.near;
-    sky.shadow.bias = -0.0006;
-    sky.shadow.normalBias = 0.008;
-    sky.shadow.radius = 4;
-    group.add(sky, sky.target);
-    return sky;
-  });
-
-  const bounce = new PointLight('#e8a765', BOUNCE, 5, 1.7);
-  bounce.position.copy(bounceAt(0));
-  group.add(bounce);
-  // Shadows are only drawn again when something has moved.
-  for (const light of [beam, ...skies]) {
-    light.shadow.autoUpdate = false;
-    light.shadow.needsUpdate = true;
-  }
-  return { group, skies, beam, bounce };
-}
-
 export type House = {
+  readonly plan: Plan;
   readonly root: Group;
-  /** Kept apart, so the room can be hidden and its light left on. */
-  readonly lights: Group;
+  /** Each room on its own, so that ones you can't see needn't be drawn. */
+  readonly rooms: readonly Group[];
   readonly ceilings: readonly Mesh[];
-  readonly skies: readonly SpotLight[];
-  readonly beam: DirectionalLight;
-  readonly bounce: PointLight;
+  /** Hung by `Doors`. Each turns about its own origin. */
+  readonly doors: readonly Group[];
+  readonly outside: Group;
+  /** What shows through the back windows. */
+  readonly backdrops: Group;
+  readonly dome: Mesh;
+  readonly van: Van;
   update(seconds: number): void;
 };
 
-/** The house as it is on the first day: empty. */
-export function buildHouse(): House {
-  const sun = new Vector3(0.24, -0.56, 1).normalize();
+const built = new Map<Plan, House>();
+/** A house with nothing in it, and its street. Building one takes a moment, so they're kept. */
+export function buildHouse(plan: Plan): House {
+  const known = built.get(plan);
+  if (known) return known;
   const root = new Group();
-  const motes = dust(sun);
-  const light = lights(sun);
+  const motes = dust(plan);
   const ceilings: Mesh[] = [];
-  ROOMS.forEach((room, i) => {
+  const rooms = plan.rooms.map((room, i) => {
+    const drawn = new Group();
     const paper = papered(room);
-    const { group, ceiling } = shell(room, paper);
-    ceilings.push(ceiling);
-    root.add(group);
-    const [window] = room.openings.front!;
-    root.add(
-      against(windowFrame(window!), room, 'front', window!.at),
-      against(curtains(window!, i ? '#7a5a48' : '#8b7a5e', 3 + i * 6), room, 'front', window!.at),
-      against(radiator(RADIATORS[i]!.width), room, 'front', RADIATORS[i]!.x),
-    );
-    for (const opening of room.openings.right ?? []) {
-      if (opening.kind === 'window') root.add(against(windowFrame(opening), room, 'right', opening.at));
-      else root.add(doorway(opening, room.x1, ROOMS[i + 1]!.x0));
+    const { group, ceiling } = shell(plan, i, paper);
+    drawn.add(group);
+    for (const side of SIDES) {
+      for (const opening of room.openings[side] ?? []) {
+        if (opening.kind !== 'window') continue;
+        drawn.add(against(windowFrame(opening), room, side, opening.at));
+        if (room.curtains && opening.width > 1.4) drawn.add(against(curtains(opening, room.curtains, 3 + i * 6), room, side, opening.at));
+      }
     }
-    if (room.name === 'living') root.add(against(frontDoor(), room, 'front', FRONT_DOOR.x), fireplace(paper, room), kitchen(room));
+    for (const { room: where, side, at, width } of plan.radiators) if (where === i) drawn.add(against(radiator(width), room, side, at));
+    for (const each of plan.counters) if (each.room === i) drawn.add(against(counter(each), room, each.side, (each.from + each.to) / 2));
+    if (plan.chimney.room === i) drawn.add(fireplace(paper, plan));
+    if (plan.bathroom === i) drawn.add(bathroom(room));
+    if (plan.name === 'street') drawn.add(pendant(room, ['#b9a274', '#a98f6a', '#b7b29c', '#a8867a', '#8d9a8c', '#b7b29c'][i]!));
+    const still = joined(drawn);
+    ceiling.matrixAutoUpdate = false;
+    ceiling.updateMatrix();
+    ceilings.push(ceiling);
+    still.add(ceiling);
+    return still;
   });
-  root.add(traces());
-  const solid = joined(root, ceilings);
-  root.clear();
-  root.add(solid, ...ceilings, outside(), motes.points);
-  const { group: lamps, skies, beam, bounce } = light;
-  return { root, lights: lamps, ceilings, skies, beam, bounce, update: motes.drift };
-}
 
-/** Everything that never moves, as one mesh for each material and room, so it's quick to draw. */
-function joined(root: Group, apart: readonly Mesh[]): Group {
-  root.updateMatrixWorld(true);
-  const batches = new Map<string, { material: Material; casts: boolean; parts: BufferGeometry[] }>();
-  root.traverse((object) => {
-    if (!(object instanceof Mesh) || apart.includes(object)) return;
-    const material = object.material as Material;
-    const geometry = (object.geometry as BufferGeometry).clone().applyMatrix4(object.matrixWorld);
-    if (!geometry.getAttribute('uv1')) geometry.setAttribute('uv1', geometry.getAttribute('uv').clone());
-    geometry.computeBoundingBox();
-    const side = geometry.boundingBox!.min.x < ROOMS[0]!.x1 + 0.05 ? 0 : 1;
-    const key = `${material.uuid}/${side}/${object.castShadow}`;
-    const batch = batches.get(key) ?? { material, casts: object.castShadow, parts: [] };
-    batch.parts.push(geometry);
-    batches.set(key, batch);
-  });
-  const group = new Group();
-  for (const { material, casts, parts } of batches.values()) {
-    const mesh = new Mesh(mergeGeometries(parts), material);
-    mesh.castShadow = casts;
-    mesh.receiveShadow = !(material instanceof MeshBasicMaterial);
-    group.add(mesh);
-    for (const part of parts) part.dispose();
+  // Ways through belong to both rooms, so they're always there.
+  const shared = new Group();
+  for (const { along, x, z, width, height, deep, front } of plan.doors) shared.add(casing(along, along === 'x' ? z : x, along === 'x' ? x : z, width, height, deep, front, false));
+  for (const room of plan.rooms) {
+    for (const { kind, at, width, height } of room.openings.right ?? []) {
+      const hung = plan.doors.some(({ along, z }) => along === 'z' && Math.abs(z - at) < 0.1);
+      if (kind === 'doorway' && !hung) shared.add(casing('z', room.x1 + room.thick.right, at, width, height, room.thick.right * 2, false, true));
+    }
   }
-  return group;
+  if (plan.name === 'home') {
+    shared.add(traces(plan));
+    const [counterPlan] = plan.counters;
+    shared.add(linoPatch(plan.rooms[counterPlan!.room]!, counterPlan!.from - 0.25));
+  }
+  // Something for the sun to be stopped by over every room, even while a ceiling isn't being drawn.
+  const { outer } = plan;
+  const unseen = new MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+  const lid = box([outer.x1 - outer.x0, 0.1, outer.z1 - outer.z0], [(outer.x0 + outer.x1) / 2, HEIGHT + 0.05, (outer.z0 + outer.z1) / 2], unseen);
+  lid.receiveShadow = false;
+
+  const doors = plan.doors.map(leaf);
+  const { root: yard, backdrops, dome } = buildYard(plan);
+  const van = buildVan();
+  const lines = linesOf(plan);
+  van.root.position.set(lines.van.x, YARD.road, lines.back);
+  const outside = new Group();
+  outside.add(yard, buildSkin(plan), van.root, dome);
+  root.add(...rooms, joined(shared), lid, ...doors, outside, backdrops, motes.points);
+  const house: House = { plan, root, rooms, ceilings, doors, outside, backdrops, dome, van, update: motes.drift };
+  built.set(plan, house);
+  return house;
 }

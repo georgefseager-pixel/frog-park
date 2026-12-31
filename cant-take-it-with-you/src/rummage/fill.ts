@@ -1,7 +1,7 @@
 /** What's in the chest of drawers. The same seed always gives the same contents. */
 import { CATALOGUE, DRAWER_KEYS, type TypeKey } from '../items/catalogue';
 import type { Rng } from '../rng';
-import { CHEST_FILL } from '../tuning';
+import { CHEST_FILL, CONTENTS, ODD_CONTAINER_SHARE } from '../tuning';
 
 export type Content = { readonly type: TypeKey; readonly variation: number };
 
@@ -15,14 +15,29 @@ function shuffle<T>(rng: Rng, list: T[]): T[] {
   return list;
 }
 
-function commonThing(rng: Rng): TypeKey {
-  const entries = Object.entries(CHEST_FILL.commonWeights) as [TypeKey, number][];
+function oneOf(rng: Rng, weights: Readonly<Partial<Record<TypeKey, number>>>): TypeKey {
+  const entries = Object.entries(weights) as [TypeKey, number][];
   let at = rng() * entries.reduce((sum, [, weight]) => sum + weight, 0);
   for (const [type, weight] of entries) if ((at -= weight) < 0) return type;
   return entries[0]![0];
 }
 
 const isCloth = (type: TypeKey) => 'cloth' in CATALOGUE[type];
+
+export type ContentKind = keyof typeof CONTENTS;
+
+/** What's in one drawer, shelf or box, from the bottom of the heap up. */
+export function fillContainer(rng: Rng, kind: ContentKind): Content[] {
+  const { count, of } = CONTENTS[kind];
+  const types = Array.from({ length: whole(rng, count) }, () => oneOf(rng, of));
+  if (rng() < ODD_CONTAINER_SHARE) {
+    // Somebody had their reasons.
+    const others = (Object.keys(CONTENTS) as ContentKind[]).filter((other) => other !== kind).flatMap((other) => Object.keys(CONTENTS[other].of) as TypeKey[]);
+    const odd = others.filter((type) => !(type in of));
+    types.splice(Math.floor(rng() * (types.length + 1)), 0, odd[Math.floor(rng() * odd.length)]!);
+  }
+  return types.map((type) => ({ type, variation: Math.floor(rng() * CATALOGUE[type].variations.length) }));
+}
 
 /**
  * Each drawer from the bottom of the pile up. One of everything is in there
@@ -36,9 +51,9 @@ export function fillChest(rng: Rng): Content[][] {
   shuffle(rng, DRAWER_KEYS.filter(isCloth)).forEach((type, i) => drawers[i % drawers.length]!.over.push(type));
 
   return drawers.map(({ finds, over }) => {
-    const under = Array.from({ length: whole(rng, CHEST_FILL.under) }, () => commonThing(rng));
+    const under = Array.from({ length: whole(rng, CHEST_FILL.under) }, () => oneOf(rng, CHEST_FILL.commonWeights));
     const wanted = whole(rng, CHEST_FILL.over);
-    while (over.length < wanted) over.push(commonThing(rng));
+    while (over.length < wanted) over.push(oneOf(rng, CHEST_FILL.commonWeights));
     return [...under, ...finds, ...shuffle(rng, over)].map((type) => ({ type, variation: variation(type) }));
   });
 }

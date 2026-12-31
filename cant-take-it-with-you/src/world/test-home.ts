@@ -3,14 +3,14 @@
  * would: furniture first, then everything set down wherever there's room.
  */
 import { Vector3 } from 'three';
-import { ROOMS } from '../house/plan';
+import { HOME } from '../house/plan';
 import { TYPE_KEYS, typeOf, type TypeKey } from '../items/catalogue';
 import { ItemStore } from '../items/store';
 import { makeRng } from '../rng';
 import type { Home } from '../save';
 import { BODY } from '../tuning';
 import type { Rapier } from './solids';
-import { lower } from './starter';
+import { fit, lower } from './furnish';
 import { FOLDED, restCount, SPREAD, World } from './world';
 
 export const TEST_COUNT = 500;
@@ -19,6 +19,7 @@ export function buildTestHome(rapier: Rapier): Home {
   const rng = makeRng(500);
   const world = new World(rapier, new ItemStore());
   const { store } = world;
+  fit(world);
   const pickOne = <T,>(list: readonly T[]): T => list[Math.floor(rng() * list.length)]!;
   const shelves: { x: number; z: number; face: number }[] = [];
 
@@ -76,7 +77,7 @@ export function buildTestHome(rapier: Rapier): Home {
   };
 
   for (let i = 0; i < 170 && store.inWorld().filter(({ location }) => location.wall).length < 34; i++) {
-    const room = ROOMS[i % 2]!;
+    const room = HOME.rooms[i % 2]!;
     const [z, height] = [room.z0 + 0.4 + rng() * (room.z1 - room.z0 - 0.8), 1.2 + rng() * 0.9];
     const left = rng() < 0.5;
     const x = left ? room.x0 : room.x1;

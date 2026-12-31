@@ -4,7 +4,7 @@ import { Box3, Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { TYPE_KEYS, typeOf, type TypeKey } from '../src/items/catalogue';
 import { ItemStore } from '../src/items/store';
-import { CHIMNEY, COUNTER, HEIGHT, ROOMS } from '../src/house/plan';
+import { COUNTER, HEIGHT, HOME } from '../src/house/plan';
 import { outOf, walkTo } from '../src/player/walk';
 import { DRAWER } from '../src/tuning';
 import { makeRng } from '../src/rng';
@@ -17,6 +17,9 @@ beforeAll(async () => {
   await RAPIER.init();
 });
 
+const { rooms: ROOMS, chimney: CHIMNEY } = HOME;
+/** Everything you can pick up, which is all but the kitchen units. */
+const LIFTED = TYPE_KEYS.filter((type) => !typeOf(type).fixed);
 const empty = () => new World(RAPIER, new ItemStore());
 
 /** Standing at x, z and looking at a point. */
@@ -48,7 +51,7 @@ const placed = (world: World, id: string) => {
 
 describe('putting things down', () => {
   it('leaves each thing exactly where it was shown', () => {
-    for (const type of TYPE_KEYS) {
+    for (const type of LIFTED) {
       const world = empty();
       for (let rest = typeOf(type).cloth ? FOLDED : 0; rest < restCount(type); rest++) {
         const { id, spot } = put(world, type, lookAt(4.6, 2.2, [4.6, 0, 0.6]), rest, 0.4);
@@ -63,7 +66,7 @@ describe('putting things down', () => {
 
   it('stands everything up safely on the floor in its usual way', () => {
     const wobbly: string[] = [];
-    for (const type of TYPE_KEYS) {
+    for (const type of LIFTED) {
       if (typeOf(type).cloth) continue;
       const { spot } = put(empty(), type, lookAt(4.6, 2.2, [4.6, 0, 0.6]));
       if (!spot.stable) wobbly.push(type);
@@ -102,7 +105,8 @@ describe('putting things down', () => {
     const living = ROOMS[1]!;
     const mantel = put(world, 'gnome', lookAt(living.x0 + 1.4, CHIMNEY.z, [living.x0 + CHIMNEY.depth + 0.08, CHIMNEY.mantel, CHIMNEY.z]));
     expect(world.boxOf(mantel.id).low.y).toBeCloseTo(CHIMNEY.mantel, 2);
-    const kettle = put(world, 'kettle', lookAt(COUNTER.x0 - 0.6, 3.6, [COUNTER.x0 + 0.25, COUNTER.height, 3.6]));
+    const counter = living.x1 - COUNTER.depth;
+    const kettle = put(world, 'kettle', lookAt(counter - 0.6, 3.6, [counter + 0.25, COUNTER.height, 3.6]));
     expect(world.boxOf(kettle.id).low.y).toBeCloseTo(COUNTER.height, 2);
     const sill = put(world, 'mug', lookAt(0.6, -1.6, [0.6, 0.8255, -2.52]));
     expect(world.boxOf(sill.id).low.y).toBeCloseTo(0.8255, 2);
@@ -131,7 +135,7 @@ describe('putting things down', () => {
   it('never puts anything through a wall, the ceiling or another thing', () => {
     const rng = makeRng(17);
     const world = empty();
-    const kinds = TYPE_KEYS.filter((type) => !typeOf(type).cloth && !typeOf(type).under);
+    const kinds = LIFTED.filter((type) => !typeOf(type).cloth && !typeOf(type).under);
     for (let i = 0; i < 130; i++) {
       const type = kinds[Math.floor(rng() * kinds.length)]!;
       const room = ROOMS[i % 2]!;
@@ -218,9 +222,9 @@ describe('walls', () => {
     for (const [i, type] of OPENING.entries()) {
       const face = i * 1.1;
       const world = empty();
-      const { id } = hold(world, type);
-      world.toss(id, new Vector3(0.3, 0, 0.4), new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), face), 0, new Vector3());
-      world.settleNow();
+      const turn = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), face);
+      const { id } = world.store.add(type, 0, { place: 'world', at: [0.3, 0.0004, 0.4], turn: [turn.x, turn.y, turn.z, turn.w], rest: 0, wall: false });
+      world.appear(world.store.get(id));
       const copy = UNITS[typeOf(type).model]!(typeOf(type).variations[0]!.look).group;
       standIn(copy, world, id);
       const { min: low, max: high } = new Box3().setFromObject(copy, true);
@@ -233,7 +237,7 @@ describe('walls', () => {
   it('never rests anything on a skirting board', () => {
     const [bedroom] = ROOMS;
     const corner: [number, number, number] = [bedroom!.x0 + 0.02, 0.1, bedroom!.z1 - 0.02];
-    for (const type of TYPE_KEYS.filter((key) => !typeOf(key).under && !typeOf(key).cloth)) {
+    for (const type of LIFTED.filter((key) => !typeOf(key).under && !typeOf(key).cloth)) {
       for (const at of [corner, [bedroom!.x0, 0.08, 1.2], [bedroom!.x0, 0.6, 1.2]] as [number, number, number][]) {
         for (const spin of [0, 0.7]) {
           const world = empty();

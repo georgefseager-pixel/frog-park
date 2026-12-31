@@ -280,14 +280,14 @@ const KITCHENS: Record<string, { unit: string; front: string }> = {
 };
 
 /** The inside of a cupboard: a dark back and pale sides, with the front left open. */
-function carcase(group: Group, size: XYZ, from: number, skin: MeshStandardMaterial, z = 0): Parts {
+function carcase(group: Group, size: XYZ, from: number, skin: MeshStandardMaterial, z = 0, topped = true): Parts {
   const [w, h, d] = size;
   const parts = new Parts();
   const inside = dull('#5b5244', 1);
   for (const side of [-1, 1]) {
     parts.box([SIDE * 0.8, h, d], skin, [side * (w / 2 - SIDE * 0.4), from + h / 2, z + d / 2]);
   }
-  parts.box([w, SIDE * 0.8, d], skin, [0, from + h - SIDE * 0.4, z + d / 2]);
+  if (topped) parts.box([w, SIDE * 0.8, d], skin, [0, from + h - SIDE * 0.4, z + d / 2]);
   parts.box([w, SIDE * 0.8, d], skin, [0, from + SIDE * 0.4, z + d / 2]);
   parts.box([w - 0.01, h - 0.01, 0.008], inside, [0, from + h / 2, z + 0.006]);
   group.add(parts.build());
@@ -304,7 +304,8 @@ export function kitchenUnit(kind: 'drawers' | 'cupboard' | 'sink', look = 'sage'
   const white = new MeshStandardMaterial({ map: pine(), color: '#efe9dc', roughness: 0.8 });
   const group = new Group();
   const body = depth - 0.022;
-  carcase(group, [width, height - plinth, body], plinth, skin);
+  // A sink hangs down through the top of its cupboard.
+  carcase(group, [width, height - plinth, body], plinth, skin, 0, kind !== 'sink');
   const kick = new Parts();
   kick.box([width, plinth, 0.02], dull('#2b2723'), [0, plinth / 2, depth - 0.07]);
   group.add(kick.build());

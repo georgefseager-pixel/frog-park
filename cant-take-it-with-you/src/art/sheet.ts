@@ -1,6 +1,6 @@
 /**
  * Lays out every item and variation. Run `npm run dev` and open art.html.
- * `only=jumper,sock`, `kind=furniture`, `cols=6`, `folded`, and `stand` for how they look in a room.
+ * `only=jumper,sock`, `kind=furniture`, `cols=6`, `folded`, `stand` for how they look in a room, and `open` for furniture.
  */
 import {
   ACESFilmicToneMapping,
@@ -18,6 +18,7 @@ import { TYPE_KEYS, typeOf } from '../items/catalogue';
 import { Look } from '../rummage/look';
 import { Pile } from '../rummage/pile';
 import { prepareReflections } from './build';
+import { swing, UNITS } from '../scene/units';
 import { hangingPose, restingPose, solidOf } from './shapes';
 import { restsOf } from '../items/catalogue';
 
@@ -88,6 +89,14 @@ if (stand) {
       mesh.castShadow = mesh.receiveShadow = true;
       inner.add(mesh);
     });
+    if (query.has('open') && UNITS[typeOf(type).model]) {
+      const unit = UNITS[typeOf(type).model]!(typeOf(type).variations[variation]!.look);
+      swing(unit, 1, []);
+      unit.bays[Math.floor(unit.bays.length / 2)]!.group.position.z += unit.bays[0]!.travel * 0.6;
+      inner.clear();
+      inner.add(unit.group);
+      unit.group.applyMatrix4(solidOf(type, variation).fit);
+    }
     inner.quaternion.copy(posed.turn);
     inner.position.copy(posed.offset);
     holder.add(inner);

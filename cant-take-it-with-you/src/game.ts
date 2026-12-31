@@ -1,5 +1,7 @@
-/** Phase 2: a home of your own. Walk about, search drawers, carry things and put them anywhere. */
+/** One place, and you in it: walking about, searching, carrying, and packing the van. */
 import {
+  Box3,
+  Frustum,
   type Group,
   MathUtils,
   Matrix4,
@@ -12,18 +14,21 @@ import {
   Vector2,
   Vector3,
 } from 'three';
-import { HEIGHT, roomAt, ROOMS } from './house/plan';
+import { arriveAt, HEIGHT, linesOf, roomAt, waysOf, YARD, type Way } from './house/plan';
 import { packable, typeOf } from './items/catalogue';
 import { drawerOf, type ItemStore } from './items/store';
 import { Thumbs } from './player/thumbs';
 import { floorAt, walkTo } from './player/walk';
 import { frameFor, RUMMAGE_FOV, type Frame } from './rummage/frame';
 import { Rummage, type Thrown } from './rummage/rummage';
-import type { Heap, Person } from './save';
+import type { Journey } from './journey';
+import type { Person } from './save';
+import { Daylight } from './scene/daylight';
 import { swing, UNITS, type Unit } from './scene/units';
-import { BOUNCE, bounceAt, SKY, skyFrom, skyTo, type House } from './scene/house';
-import { BODY, DRAWER, RENDER, TOUCH } from './tuning';
+import type { House } from './scene/house';
+import { BODY, DRAWER, RENDER, STOW, TOUCH } from './tuning';
 import { Buttons, wordsFor, type Press } from './ui';
+import { Stow, STOW_FOV, type StowFrame } from './van/stow';
 import { Hands } from './world/hands';
 import type { Hit } from './world/solids';
 import { pick } from './world/pick';
@@ -45,7 +50,10 @@ const DRAWER_LIGHT = {
 /** How high the backpack is held to look in it. */
 const BAG_HEIGHT = 0.5;
 
-type Mode = 'walk' | 'front' | 'drawer' | 'bag';
+/** Over the van it comes down past the roof, or what's left of it. */
+const VAN_LIGHT = { strength: 38, spread: 0.62, near: 0.4, from: new Vector3(0.9, 3.6, 0.7), to: new Vector3(0.15, 0, 0) };
+
+type Mode = 'walk' | 'front' | 'drawer' | 'bag' | 'van' | 'leave';
 type Pose = { readonly at: Vector3; readonly turn: Quaternion; fov: number };
 
 /** Furniture that has been swapped for a copy with moving parts. */
@@ -59,11 +67,20 @@ type Live = {
   readonly limits: readonly number[];
 };
 
-/** Told whenever there's something new to save. */
-export type Saving = { readonly heapChanged: (container: string) => void; readonly changed: () => void };
+/** What the rest of the game needs telling. */
+export type Outside = {
+  /** There's something new to save. */
+  readonly changed: () => void;
+  /** You've only walked about. */
+  readonly walked: () => void;
+  /** Off to the other place. */
+  readonly drive: () => void;
+};
 
 export class Game {
   readonly rummage: Rummage;
+  readonly stow: Stow;
+  readonly light: Daylight;
   readonly view: WorldView;
   readonly hands: Hands;
   /** Drawn over everything else, so a wall or a table leg can't get in the way of a drawer. */
@@ -72,6 +89,10 @@ export class Game {
   readonly #thumbs = new Thumbs((x, y) => this.#tap(x, y));
   readonly #units = new Map<string, Unit>();
   #frame!: Frame;
+  #vanFrame!: StowFrame;
+  readonly #ways: readonly Way[];
+  /** Takes away every listener at once, when leaving. */
+  readonly #gone = new AbortController();
 
   readonly #at: { x: number; z: number };
   readonly #speed = { x: 0, z: 0 };
@@ -97,6 +118,11 @@ export class Game {
   #target: string | null = null;
   #chosen: { id: string; left: number } | null = null;
   #sinceLook = 0;
+  /** Whether it's the van you're looking at. */
+  #atVan = false;
+  /** How far into the van's own view you are. */
+  #vanIn = 0;
+  #grumbled = 0;
   #shadowsDue = 0;
   #nextShadow = 0;
   #room = 0;
@@ -109,35 +135,45 @@ export class Game {
     front: Group,
     readonly house: House,
     readonly world: World,
-    seed: number,
-    heaps: ReadonlyMap<string, Heap>,
-    person: Person,
-    readonly saving: Saving,
+    readonly journey: Journey,
+    readonly outside: Outside,
   ) {
     this.front = front;
-    this.#at = { x: person.x, z: person.z };
-    this.#yaw = person.yaw;
-    this.#pitch = person.pitch;
+    const { x, z, yaw, pitch } = journey.person ?? arriveAt(world.plan);
+    this.#at = { x, z };
+    this.#yaw = yaw;
+    this.#pitch = pitch;
+    this.#height = floorAt(world.ground, x, z);
     this.#room = this.#roomNow();
+    this.#ways = waysOf(world.plan);
+    this.light = new Daylight(world.plan, this.#room);
     this.view = new WorldView(world);
     world.onMoved = (id) => this.view.moved(id);
     this.hands = new Hands(world);
-    scene.add(this.view.root, this.hands.root);
+    scene.add(house.root, this.light.group, this.view.root, this.hands.root);
     this.#buttons = new Buttons(
       (press) => this.press(press),
       (radians) => this.hands.turnBy(radians),
+      this.#gone.signal,
     );
-    this.rummage = new Rummage(world.store, seed, heaps, camera, {
+    this.rummage = new Rummage(world.store, journey.seed, journey.heaps, camera, {
       touched: (id) => (this.#touched = id),
       dragging: (out) => (this.#overOut = out),
       inZone: (px, py) => this.#buttons.inZone(px, py),
       thrown: (thing) => this.#thrown(thing),
       room: (from, way, reach) => world.solids.ray(from, way, reach, ({ id, kind }) => kind === 'guard' || (id !== null && id === this.#live?.id))?.away ?? reach,
       takenOut: () => this.#go('walk'),
-      heapChanged: (container) => saving.heapChanged(container),
+      heapChanged: () => outside.changed(),
     });
-    world.store.onChange = () => saving.changed();
-    house.bounce.position.copy(bounceAt(this.#room));
+    this.stow = new Stow(world.store, camera, house.van, {
+      touched: (id) => (this.#touched = id),
+      dragging: (out) => (this.#overOut = out),
+      inZone: (px, py) => this.#buttons.inZone(px, py),
+      takenOut: () => this.#go('walk'),
+      moved: () => (this.view.shadowsStale = true),
+    });
+    world.store.onChange = () => outside.changed();
+    this.#hangDoors();
     this.resize();
     this.#listen();
     this.#aimCamera();
@@ -145,6 +181,20 @@ export class Game {
 
   get store(): ItemStore {
     return this.world.store;
+  }
+
+  /** Takes this place down, before another is put up. Nothing here can be used again. */
+  free(): void {
+    this.#gone.abort();
+    this.store.onChange = () => {};
+    this.#stopLive();
+    this.rummage.free();
+    this.stow.free();
+    this.hands.empty();
+    this.view.free();
+    this.world.free();
+    this.light.free();
+    this.scene.remove(this.house.root, this.light.group, this.view.root, this.hands.root);
   }
 
   get person(): Person {
@@ -156,6 +206,7 @@ export class Game {
     if (!width || !height) return;
     this.#thumbs.clear();
     this.#frame = this.#measure();
+    this.#vanFrame = this.stow.frame(width, height, this.#insets('van'));
     this.rummage.arrange(this.#frame);
     this.world.unguard();
     if (this.#mode === 'bag') this.rummage.stage.position.copy(this.#bagSpot());
@@ -168,22 +219,28 @@ export class Game {
 
   step(dt: number): void {
     if (this.#mode === 'walk') this.#walk(dt);
+    this.#stepDoors(dt);
     this.#blend = Math.min(1, this.#blend + dt / this.#blendSeconds);
     this.#slide(dt);
 
     this.world.step(dt);
     this.#aimCamera();
     if (this.rummage.stage.visible) {
-      if (this.rummage.step(dt) || this.#blend < 1) this.#skyNow().shadow.needsUpdate = true;
+      if (this.rummage.step(dt) || this.#blend < 1) this.light.stir();
     }
+    if (this.stow.step(dt, ease(this.#vanIn))) this.light.stir();
     this.hands.root.visible = false;
     if (this.#mode === 'walk') {
       this.#syncHands();
       this.hands.step(dt, this.#aim());
       this.#look(dt);
+      // It's going in the van, not down behind it.
+      if (this.#atVan) this.hands.root.visible = false;
+      this.stow.carry(this.#atVan && this.hands.item ? this.camera.position : null);
     }
     this.view.update(this.camera, this.canvas.clientHeight);
     this.#lightRoom(dt);
+    this.#showRooms();
     this.#say();
   }
 
@@ -192,6 +249,7 @@ export class Game {
     this.#thumbs.clear();
     this.#pressed = null;
     this.rummage.finish();
+    this.stow.letGo();
   }
 
   // Changing what you're doing ----------------------------------------------------------
@@ -199,6 +257,7 @@ export class Game {
   #go(mode: Mode): void {
     if (mode === this.#mode) return;
     this.rummage.letGo();
+    if (this.#mode === 'van') this.stow.close();
     this.#thumbs.clear();
     this.#speed.x = this.#speed.z = 0;
     const { camera } = this;
@@ -206,8 +265,9 @@ export class Game {
     this.#from.turn.copy(camera.quaternion);
     this.#from.fov = camera.fov;
     this.#blend = 0;
-    this.#blendSeconds =
-      mode === 'drawer' ? DRAWER.openSeconds : this.#mode === 'drawer' ? DRAWER.closeSeconds : DRAWER.crouchSeconds;
+    const seconds = { drawer: DRAWER.openSeconds, van: STOW.openSeconds, leave: STOW.openSeconds } as Partial<Record<Mode, number>>;
+    const back = { drawer: DRAWER.closeSeconds, van: STOW.closeSeconds, leave: STOW.closeSeconds } as Partial<Record<Mode, number>>;
+    this.#blendSeconds = seconds[mode] ?? back[this.#mode] ?? DRAWER.crouchSeconds;
     this.#mode = mode;
     this.#touched = this.#pressed = null;
     this.#target = null;
@@ -221,7 +281,21 @@ export class Game {
       this.#go(this.#mode === 'drawer' && this.#live!.unit.bays.length > 1 ? 'front' : 'walk');
       return;
     }
+    if (press === 'tipOut') {
+      if (this.#mode === 'drawer' && this.ready) this.rummage.tipOut();
+      return;
+    }
+    if (this.#mode === 'leave') {
+      if (press === 'main') this.outside.drive();
+      else this.#go('walk');
+      return;
+    }
     if (this.#mode !== 'walk') return;
+    if (this.#atVan && (press === 'main' || press === 'other')) {
+      if (press === 'main') this.openVan();
+      else if (!this.hands.item) this.drive();
+      return;
+    }
     if (press === 'bag') {
       // What you're holding is laid beside it, to put in yourself.
       if (!hands.item || packable(hands.item.type)) this.openBag();
@@ -256,10 +330,36 @@ export class Game {
     this.#bagIn = 0;
   }
 
+  openVan(): void {
+    if (this.#mode !== 'walk') return;
+    this.#syncHands();
+    this.#go('van');
+    this.stow.open();
+    const { clientWidth, clientHeight } = this.canvas;
+    this.#vanFrame = this.stow.frame(clientWidth, clientHeight, this.#insets('van'));
+  }
+
+  /** Leaving the street means losing what's still on it, so that's shown first. Home will still be here. */
+  drive(): void {
+    if (this.#mode !== 'walk') return;
+    if (this.world.site === 'home') this.outside.drive();
+    else this.#go('leave');
+  }
+
+  /** What's out at the front that wasn't when you came, and would be left behind. */
+  get leftOutside(): string[] {
+    const { z0 } = this.world.plan.outer;
+    return this.world
+      .items()
+      .filter((item) => item.location.at[2] < z0 && !this.journey.asFound(item))
+      .map((item) => wordsFor(item));
+  }
+
   /** In front of you, or as near as keeps the whole view of it inside the room. */
   #bagSpot(): Vector3 {
     const { x, z, distance } = this.#frame;
-    const { x0, x1, z0, z1 } = ROOMS[this.#roomNow()]!;
+    const room = this.world.plan.rooms[this.#roomNow()];
+    const { x0, x1, z0, z1 } = room ?? { x0: -99, x1: 99, z0: -99, z1: 99 };
     const { clientWidth: width, clientHeight: height } = this.canvas;
     // What the camera sees of the floor from up there, turned the way you're facing.
     const long = Math.tan(MathUtils.degToRad(RUMMAGE_FOV / 2)) * (distance + DRAWER.height + BAG_HEIGHT);
@@ -421,10 +521,11 @@ export class Game {
       if (this.#bagIn === 0 && this.#pull === 0 && !inside) {
         rummage.shut();
         world.unguard();
-        this.#sky(0);
+        this.light.borrow(null);
         this.view.shadowsStale = true;
       }
     }
+    this.#vanIn = towards(this.#vanIn, this.#mode === 'van' ? 1 : 0, this.#mode === 'van' ? STOW.openSeconds : STOW.closeSeconds);
     const live = this.#live;
     if (!live) return;
     const share = 1 - Math.exp(-14 * dt);
@@ -484,16 +585,21 @@ export class Game {
 
   #listen(): void {
     const { canvas } = this;
-    canvas.addEventListener('pointerdown', (event) => {
+    const { signal } = this.#gone;
+    const on = <K extends keyof HTMLElementEventMap>(name: K, heard: (event: HTMLElementEventMap[K]) => void) => canvas.addEventListener(name, heard, { signal, passive: false });
+    on('pointerdown', (event) => {
       canvas.setPointerCapture(event.pointerId);
       const { pointerId, clientX, clientY } = event;
       if (this.#mode === 'walk') this.#thumbs.down(pointerId, clientX, clientY, canvas.clientWidth);
       else if (this.#mode === 'front') this.#pressed = this.#drawerAt(clientX, clientY);
-      else if (this.ready) this.rummage.down(pointerId, clientX, clientY);
+      else if (!this.ready) return;
+      else if (this.#mode === 'van') this.stow.down(pointerId, clientX, clientY);
+      else if (this.#searching) this.rummage.down(pointerId, clientX, clientY);
     });
-    canvas.addEventListener('pointermove', (event) => {
+    on('pointermove', (event) => {
       const { pointerId, clientX, clientY } = event;
       if (this.#mode === 'walk') this.#thumbs.move(pointerId, clientX, clientY);
+      else if (this.#mode === 'van') this.stow.move(pointerId, clientX, clientY);
       else if (this.#mode === 'front') {
         if (this.#pressed !== null) this.#pressed = this.#drawerAt(clientX, clientY);
       } else {
@@ -502,20 +608,21 @@ export class Game {
         this.rummage.move(pointerId, clientX, clientY, dt);
       }
     });
-    canvas.addEventListener('pointerup', (event) => {
+    on('pointerup', (event) => {
       if (this.#mode === 'walk') this.#thumbs.up(event.pointerId);
+      else if (this.#mode === 'van') this.stow.up(event.pointerId);
       else if (this.#mode === 'front') {
         const drawer = this.#pressed;
         this.#pressed = null;
         if (drawer !== null) this.openDrawer(drawer);
       } else this.rummage.up(event.pointerId);
     });
-    canvas.addEventListener('pointercancel', () => this.interrupt());
+    on('pointercancel', () => this.interrupt());
     // Safari would otherwise treat a thumb near the edge as going back a page.
-    canvas.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false });
-    canvas.addEventListener('contextmenu', (event) => event.preventDefault());
-    document.addEventListener('visibilitychange', () => this.interrupt());
-    window.addEventListener('blur', () => this.interrupt());
+    on('touchstart', (event) => event.preventDefault());
+    on('contextmenu', (event) => event.preventDefault());
+    document.addEventListener('visibilitychange', () => this.interrupt(), { signal });
+    window.addEventListener('blur', () => this.interrupt(), { signal });
   }
 
   /** Which drawer a thumb is on. Anywhere level with one will do. */
@@ -542,9 +649,13 @@ export class Game {
   }
 
   #tap(px: number, py: number): void {
-    if (this.hands.item || !this.ready) return;
+    if (!this.ready) return;
     const { clientWidth, clientHeight } = this.canvas;
-    const hit = pick(this.world, this.camera, px, py, clientWidth, clientHeight);
+    const hit = this.hands.item ? null : pick(this.world, this.camera, px, py, clientWidth, clientHeight);
+    if (!hit && this.#vanOn(this.#rayAt(px, py).direction)) {
+      this.openVan();
+      return;
+    }
     if (!hit || this.world.isMoving(hit.id)) return;
     if (this.#searchable(hit.id)) this.openFront(hit.id);
     // Furniture might have things on it, so it's never picked up by a stray tap.
@@ -585,7 +696,7 @@ export class Game {
     const { x, z } = this.#at;
     Object.assign(this.#at, walkTo(ground, x, z, x + this.#speed.x * dt, z + this.#speed.z * dt, BODY.radius));
     const gone = Math.hypot(this.#at.x - x, this.#at.z - z);
-    if (gone > 0.0005 || turn.x || turn.y) this.saving.changed();
+    if (gone > 0.0005 || turn.x || turn.y) this.outside.walked();
     const speed = dt > 0 ? gone / dt : 0;
     this.#stride += gone * (running ? 3.6 : 4.4);
     const bounce = Math.min(speed / BODY.walkSpeed, 1.7) * BODY.bobHeight;
@@ -604,8 +715,14 @@ export class Game {
     };
   }
 
+  /** Whether the van is the first thing that way, near enough to use. */
+  #vanOn(way: Vector3): boolean {
+    return this.world.solids.ray(this.camera.position, way, STOW.reach)?.kind === 'van';
+  }
+
   /** Works out what you're looking at, for the buttons. */
   #look(dt: number): void {
+    this.#atVan = !this.#chosen && this.#vanOn(this.camera.getWorldDirection(new Vector3()));
     if (this.hands.item) {
       this.#target = null;
       this.view.light(null);
@@ -642,20 +759,36 @@ export class Game {
 
   #say(): void {
     const { hands } = this;
-    const zone = this.#overOut === null ? null : this.#mode === 'drawer' ? 'Floor' : null;
+    const free = this.#mode === 'van' && !this.store.inHands();
+    const zone = this.#overOut === null ? null : this.#mode === 'drawer' ? 'Floor' : free ? 'Carry' : null;
     this.#buttons.zone(zone, this.#overOut === true);
     if (this.#searching) {
       const named = (this.#touched && this.store.has(this.#touched) && this.store.get(this.#touched)) || this.store.inHands();
       const words = named ? wordsFor(named) : null;
-      this.#buttons.show({ close: zone ? null : 'Close', words });
+      const full = this.#mode === 'drawer' && this.ready && this.store.inContainer(drawerOf(this.#live!.id, this.#opened)).length > 0;
+      this.#buttons.show({ close: zone ? null : 'Close', words, tipOut: full && !zone ? 'Tip out' : null });
       return;
     }
+    if (this.#mode === 'van') {
+      const named = this.#touched && this.store.has(this.#touched) ? this.store.get(this.#touched) : this.store.inHands();
+      this.#buttons.show({ close: zone ? null : 'Close', words: named ? wordsFor(named) : 'Van' });
+      return;
+    }
+    if (this.#mode === 'leave') {
+      this.#buttons.show({ words: this.#farewell, main: 'Drive home', big: true, other: 'Stay' });
+      return;
+    }
+    const driving = this.world.site === 'home' ? 'Drive off' : 'Drive home';
     if (this.#mode === 'front') {
       this.#buttons.show({ close: 'Step back', words: this.#live!.unit.words });
       return;
     }
     if (hands.item) {
       const small = packable(hands.item.type);
+      if (this.#atVan) {
+        this.#buttons.show({ label: wordsFor(hands.item), main: 'Load', big: true, bag: small ? 'Pack' : null });
+        return;
+      }
       this.#buttons.show({
         label: wordsFor(hands.item),
         main: hands.action,
@@ -664,6 +797,10 @@ export class Game {
         tip: hands.tipLabel,
         bag: small ? 'Pack' : null,
       });
+      return;
+    }
+    if (this.#atVan && !this.#target) {
+      this.#buttons.show({ label: 'Van', main: 'Open', other: driving, bag: 'Backpack' });
       return;
     }
     const target = this.#target && this.store.has(this.#target) ? this.store.get(this.#target) : null;
@@ -680,18 +817,24 @@ export class Game {
 
   // Looking -----------------------------------------------------------------------------
 
-  #measure(): Frame {
+  /** What's left of the screen once the words, buttons, notch and home bar have had their share. */
+  #insets(kind: 'bag' | 'drawer' | 'van') {
     const { clientWidth: width, clientHeight: height } = this.canvas;
     const safe = getComputedStyle(find('#safe'));
     const side = (name: 'Top' | 'Right' | 'Bottom' | 'Left') => parseFloat(safe[`padding${name}`]) || 0;
     const wide = width > height;
-    const kind = this.#mode === 'bag' ? 'bag' : 'drawer';
-    return frameFor(kind, width, height, {
+    return {
       top: side('Top') + (wide ? 52 : 58),
       bottom: side('Bottom') + (wide ? 8 : 76),
-      left: side('Left') + (wide && kind === 'drawer' ? 78 : 6),
+      left: side('Left') + (wide && kind !== 'bag' ? 78 : 6),
       right: side('Right') + 6,
-    });
+    };
+  }
+
+  #measure(): Frame {
+    const { clientWidth: width, clientHeight: height } = this.canvas;
+    const kind = this.#mode === 'bag' ? 'bag' : 'drawer';
+    return frameFor(kind, width, height, this.#insets(kind));
   }
 
   /** Where the camera should be for what you're doing. */
@@ -708,6 +851,8 @@ export class Game {
       };
     }
     if (this.#mode === 'front') return this.#frontPose(this.#live!.unit);
+    if (this.#mode === 'van') return { ...this.stow.pose(this.#vanFrame), fov: STOW_FOV };
+    if (this.#mode === 'leave') return this.#leavingPose();
     // Tall screens need a taller view, or the room turns into a slot.
     const tall = 1 - MathUtils.smoothstep(camera.aspect, 0.5, 1.5);
     return {
@@ -715,6 +860,25 @@ export class Game {
       turn: new Quaternion().setFromEuler(camera.rotation.clone().set(this.#pitch, this.#yaw, Math.sin(this.#stride) * this.#bob * 0.12, 'YXZ')),
       fov: MathUtils.lerp(RENDER.fovLandscape, RENDER.fovPortrait, tall),
     };
+  }
+
+  /** From the garden, over the gate: the back of the van, and the pavement either side of it. */
+  #leavingPose(): Pose {
+    const { gate } = this.world.plan;
+    const { back, front } = linesOf(this.world.plan);
+    const tall = this.camera.aspect < 1;
+    // Over the garden path, high enough to see the whole width of the pavement.
+    const at = tall ? new Vector3(gate + 0.2, YARD.ground + 4.5, front - 0.7) : new Vector3(gate + 0.9, YARD.ground + 3, front - 1.6);
+    const to = new Vector3(gate, YARD.ground + (tall ? 0.1 : 0.55), back + (tall ? 0.4 : 0.1));
+    return { at, turn: new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(at, to, new Vector3(0, 1, 0))), fov: tall ? 74 : 48 };
+  }
+
+  /** What's about to be lost, in a few words. */
+  get #farewell(): string {
+    const left = this.leftOutside;
+    if (!left.length) return 'Nothing left on the pavement';
+    const shown = left.slice(0, left.length > 5 ? 4 : 5).join(', ');
+    return `Leaving behind: ${shown}${left.length > 5 ? `, and ${left.length - 4} more` : ''}`;
   }
 
   /** Low down in front of something, close enough that each drawer is an easy thing to hit. */
@@ -744,11 +908,13 @@ export class Game {
     camera.quaternion.slerpQuaternions(this.#from.turn, goal.turn, t);
     camera.fov = MathUtils.lerp(this.#from.fov, goal.fov, t);
     // Looking down into something, whatever is higher up in the room is cut away.
-    camera.near = this.#searching ? MathUtils.lerp(0.05, Math.max(this.#frame.distance - 0.3, 0.05), Math.max(t * 2 - 1, 0)) : 0.05;
+    const cut = this.#searching ? this.#frame.distance - 0.3 : this.#mode === 'van' ? this.#vanFrame.distance - STOW.cut : 0.05;
+    camera.near = MathUtils.lerp(0.05, Math.max(cut, 0.05), Math.max(t * 2 - 1, 0));
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     for (const ceiling of this.house.ceilings) ceiling.visible = camera.position.y < HEIGHT - 0.06;
-    this.#sky(this.rummage.stage.visible ? Math.max(ease(this.#pull), this.#open ? 0 : ease(this.#bagIn)) : 0);
+    this.house.dome.position.set(camera.position.x, 0, camera.position.z);
+    this.#lamp();
   }
 
   get #open(): boolean {
@@ -773,38 +939,31 @@ export class Game {
   // Light -------------------------------------------------------------------------------
 
   #roomNow(): number {
-    return roomAt(this.#at.x, this.#at.z);
+    return roomAt(this.world.plan, this.#at.x, this.#at.z);
   }
 
-  #skyNow() {
-    return this.house.skies[this.#room]!;
-  }
-
-  /** Borrows the room's daylight to light a drawer: 0 leaves it at the window, 1 is over the drawer. */
-  #sky(t: number): void {
-    const sky = this.#skyNow();
-    const [home, below] = [skyFrom(this.#room), skyTo(this.#room)];
-    if (t === 0) {
-      if (sky.position.equals(home)) return;
-      sky.position.copy(home);
-      sky.target.position.copy(below);
-    } else {
-      const { stage } = this.rummage;
-      const { bagX, bagZ } = this.#frame;
-      const middle = stage.localToWorld(new Vector3(bagX / 2, 0.05, bagZ / 2));
-      if (this.#lightFrom === null) this.#lightFrom = this.#clearLight(stage, middle);
-      const from = stage.localToWorld(DRAWER_LIGHT.from[this.#lightFrom]!.clone().add(new Vector3(bagX / 2, 0, bagZ / 2)));
-      from.y = Math.min(from.y, HEIGHT - 0.1);
-      sky.position.lerpVectors(home, from, t);
-      sky.target.position.lerpVectors(below, middle, t);
+  /** Borrows the room's daylight to light a drawer, or the van. */
+  #lamp(): void {
+    if (this.#vanIn > 0) {
+      const { bay } = this.house.van;
+      const { from, to, ...rest } = VAN_LIGHT;
+      this.light.borrow({ from: bay.localToWorld(from.clone()), to: bay.localToWorld(to.clone()), ...rest }, ease(this.#vanIn));
+      return;
     }
-    if (t === 0) this.#lightFrom = null;
-    sky.target.updateMatrixWorld();
-    sky.intensity = MathUtils.lerp(SKY.strength, DRAWER_LIGHT.strength, t);
-    sky.angle = MathUtils.lerp(SKY.spread, DRAWER_LIGHT.spread, t);
-    sky.shadow.camera.near = MathUtils.lerp(SKY.near, DRAWER_LIGHT.near, t);
-    sky.shadow.camera.updateProjectionMatrix();
-    sky.shadow.needsUpdate = true;
+    const { stage } = this.rummage;
+    const t = stage.visible ? Math.max(ease(this.#pull), this.#open ? 0 : ease(this.#bagIn)) : 0;
+    if (t === 0) {
+      this.light.borrow(null);
+      this.#lightFrom = null;
+      return;
+    }
+    const { bagX, bagZ } = this.#frame;
+    const to = stage.localToWorld(new Vector3(bagX / 2, 0.05, bagZ / 2));
+    if (this.#lightFrom === null) this.#lightFrom = this.#clearLight(stage, to);
+    const from = stage.localToWorld(DRAWER_LIGHT.from[this.#lightFrom]!.clone().add(new Vector3(bagX / 2, 0, bagZ / 2)));
+    if (this.#roomNow() >= 0) from.y = Math.min(from.y, HEIGHT - 0.1);
+    const { strength, spread, near } = DRAWER_LIGHT;
+    this.light.borrow({ from, to, strength, spread, near }, t);
   }
   #lightFrom: number | null = null;
 
@@ -820,21 +979,73 @@ export class Game {
 
   #lightRoom(dt: number): void {
     if (this.#mode === 'walk' && !this.rummage.stage.visible) this.#room = this.#roomNow();
-    const { bounce } = this.house;
-    const home = bounceAt(this.#room);
-    const away = bounce.position.distanceTo(home) > 0.01;
-    // It fades out in one room and up in the next, rather than sliding through the wall.
-    bounce.intensity = MathUtils.damp(bounce.intensity, away ? 0 : BOUNCE, 7, dt);
-    if (away && bounce.intensity < 0.04) bounce.position.copy(home);
+    const { doors } = this.world;
+    this.light.step(dt, this.#room, this.world.plan.doors.map((_, i) => doors.isOpen(i)), this.#at);
 
     // Each light's shadows mean drawing the whole house again, so do one light a frame, in turn.
-    const lights = [this.house.beam, ...this.house.skies];
+    const { lights } = this.light;
     if (this.view.shadowsStale) this.#shadowsDue = lights.length;
     this.view.shadowsStale = false;
     if (!this.#shadowsDue) return;
     this.#shadowsDue--;
     this.#nextShadow = (this.#nextShadow + 1) % lights.length;
     lights[this.#nextShadow]!.shadow.needsUpdate = true;
+  }
+
+  /** Draws only the rooms you could see into from here, through whatever's open. */
+  #showRooms(): void {
+    const { camera, house } = this;
+    const { plan, doors } = this.world;
+    const { x, y, z } = camera.position;
+    const frustum = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const inView = (ax: number, bx: number, ay: number, by: number, az: number, bz: number) => frustum.intersectsBox(new Box3(new Vector3(ax, ay, az), new Vector3(bx, by, bz)));
+    const seen = new Set<number>([roomAt(plan, x, z)]);
+    for (const from of seen) {
+      for (const way of this.#ways) {
+        if (way.a !== from && way.b !== from) continue;
+        const next = way.a === from ? way.b : way.a;
+        if (seen.has(next) || (way.door !== null && !doors.isOpen(way.door))) continue;
+        const [w, d] = way.along === 'x' ? [way.width / 2, 0.2] : [0.2, way.width / 2];
+        if (inView(way.x - w, way.x + w, 0, way.height, way.z - d, way.z + d)) seen.add(next);
+      }
+    }
+    let street = seen.has(-1);
+    let back = false;
+    for (const i of seen) {
+      const room = plan.rooms[i];
+      if (!room) continue;
+      for (const { kind, at, width, bottom, height } of room.openings.front ?? []) if (kind === 'window' && inView(at - width / 2, at + width / 2, bottom, bottom + height, room.z0 - 0.3, room.z0)) street = true;
+      for (const { kind } of [...(room.openings.back ?? []), ...(room.openings.right ?? [])]) if (kind === 'window') back = true;
+    }
+    // Looking down from above the walls, or with shadows to draw, everything has to be there.
+    const all = y > HEIGHT - 0.06 || this.light.lights.some(({ shadow }) => shadow.needsUpdate);
+    house.rooms.forEach((room, i) => (room.visible = all || seen.has(i)));
+    house.outside.visible = all || street;
+    house.backdrops.visible = back && !seen.has(-1);
+    house.van.roof.visible = this.#vanIn < 0.35;
+  }
+
+  #hangDoors(): void {
+    this.house.doors.forEach((door, i) => {
+      const { at, turn } = this.world.doors.hung(i);
+      door.position.copy(at);
+      door.rotation.y = turn;
+    });
+  }
+
+  #stepDoors(dt: number): void {
+    const { doors } = this.world;
+    const going = this.#mode === 'walk' ? this.#speed : { x: 0, z: 0 };
+    const { moved, blocker } = doors.step(dt, this.#at, going);
+    this.#grumbled -= dt;
+    if (blocker && this.#grumbled <= 0) {
+      this.#grumbled = 3.5;
+      this.#blockedBy(blocker);
+    }
+    if (!moved) return;
+    this.#hangDoors();
+    this.view.shadowsStale = true;
+    this.outside.changed();
   }
 
   /** For automated play. */

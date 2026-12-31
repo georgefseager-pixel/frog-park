@@ -1,0 +1,407 @@
+/** Textures for the street: brick, slabs, tarmac, grass, roof tiles, hedges and the sky. */
+import { type Texture } from 'three';
+import { once, paint, single, soft, speckle, tiled, type Ctx } from '../art/paint';
+import { between, makeRng } from '../rng';
+import { HAZE } from '../tuning';
+
+const BRICKS = { red: [120, 82, 70], brown: [112, 96, 84], buff: [142, 128, 108], grey: [122, 118, 110] } as const;
+export type Brick = keyof typeof BRICKS;
+
+export const brick = (kind: string): Texture =>
+  once(`brick-${kind}`, () => {
+    const [r, g, b] = BRICKS[(kind in BRICKS ? kind : 'red') as Brick];
+    const rng = makeRng(71 + kind.length);
+    return tiled(
+      paint(720, 600, (ctx) => {
+        ctx.fillStyle = '#a39a87';
+        ctx.fillRect(0, 0, 720, 600);
+        for (let row = 0; row < 8; row++) {
+          for (let col = 0; col < 4; col++) {
+            const tone = between(rng, -15, 13);
+            const x = col * 180 + (row % 2) * 90;
+            for (const at of [x, x - 720]) {
+              ctx.fillStyle = `rgb(${r + tone}, ${g + tone * 0.9}, ${b + tone * 0.8})`;
+              ctx.fillRect(at + 4, row * 75 + 4, 171, 66);
+              ctx.fillStyle = 'rgba(255,240,214,0.08)';
+              ctx.fillRect(at + 4, row * 75 + 4, 171, 5);
+              ctx.fillStyle = 'rgba(24,14,8,0.16)';
+              ctx.fillRect(at + 4, row * 75 + 63, 171, 7);
+            }
+          }
+        }
+        speckle(ctx, rng, 12000, 0.14);
+      }),
+      [0.9, 0.6],
+    );
+  });
+
+export const slabs = (): Texture =>
+  once('slabs', () => {
+    const rng = makeRng(83);
+    return tiled(
+      paint(1024, 1024, (ctx) => {
+        ctx.fillStyle = '#5d584c';
+        ctx.fillRect(0, 0, 1024, 1024);
+        for (let row = 0; row < 3; row++) {
+          for (let col = 0; col < 2; col++) {
+            const tone = between(rng, -9, 9);
+            const x = col * 512 + (row % 2) * 256;
+            for (const at of [x, x - 1024]) {
+              ctx.fillStyle = `rgb(${141 + tone}, ${136 + tone}, ${122 + tone})`;
+              ctx.fillRect(at + 5, row * 341 + 5, 502, 331);
+            }
+          }
+        }
+        for (let i = 0; i < 90; i++) {
+          ctx.fillStyle = `rgba(${rng() < 0.5 ? '60,56,46' : '196,190,172'},${between(rng, 0.04, 0.12)})`;
+          ctx.beginPath();
+          ctx.ellipse(rng() * 1024, rng() * 1024, between(rng, 8, 60), between(rng, 6, 40), rng() * 3, 0, 7);
+          ctx.fill();
+        }
+        // Weeds along the joins: nobody's been by with a hoe.
+        for (let i = 0; i < 500; i++) {
+          const y = Math.floor(rng() * 3) * 341 + between(rng, -5, 8);
+          ctx.fillStyle = `rgba(${between(rng, 78, 116)},${between(rng, 94, 122)},56,0.7)`;
+          ctx.beginPath();
+          ctx.arc(rng() ** 2 * 1024, y, between(rng, 1, 5), 0, 7);
+          ctx.fill();
+        }
+        speckle(ctx, rng, 16000, 0.12);
+      }),
+      [1.8, 1.8],
+    );
+  });
+
+export const tarmac = (): Texture =>
+  once('tarmac', () => {
+    const rng = makeRng(91);
+    return tiled(
+      paint(1024, 1024, (ctx) => {
+        ctx.fillStyle = '#6c695f';
+        ctx.fillRect(0, 0, 1024, 1024);
+        for (let i = 0; i < 40; i++) {
+          ctx.fillStyle = `rgba(${rng() < 0.5 ? '44,42,38' : '140,134,120'},0.05)`;
+          ctx.beginPath();
+          ctx.ellipse(rng() * 1024, rng() * 1024, between(rng, 40, 200), between(rng, 30, 120), rng() * 3, 0, 7);
+          ctx.fill();
+        }
+        ctx.strokeStyle = 'rgba(38,36,32,0.5)';
+        for (let i = 0; i < 9; i++) {
+          let [x, y] = [rng() * 1024, rng() * 1024];
+          ctx.lineWidth = between(rng, 1, 3);
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          for (let k = 0; k < 9; k++) ctx.lineTo((x += between(rng, -40, 52)), (y += between(rng, -30, 42)));
+          ctx.stroke();
+        }
+        speckle(ctx, rng, 60000, 0.2);
+      }),
+      [3, 3],
+    );
+  });
+
+export const grass = (): Texture =>
+  once('grass', () => {
+    const rng = makeRng(101);
+    return tiled(
+      paint(1024, 1024, (ctx) => {
+        ctx.fillStyle = '#737349';
+        ctx.fillRect(0, 0, 1024, 1024);
+        for (let i = 0; i < 26000; i++) {
+          const [x, y, long, lean] = [rng() * 1024, rng() * 1024, between(rng, 9, 30), between(rng, -9, 9)];
+          const light = rng();
+          ctx.strokeStyle = `rgba(${84 + light * 84}, ${90 + light * 72}, ${46 + light * 42}, 0.6)`;
+          ctx.lineWidth = between(rng, 1, 2.6);
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + lean, y - long);
+          ctx.stroke();
+        }
+      }),
+      [1.6, 1.6],
+    );
+  });
+
+export const leaves = (): Texture =>
+  once('leaves', () => {
+    const rng = makeRng(103);
+    return tiled(
+      paint(1024, 1024, (ctx) => {
+        ctx.fillStyle = '#3b4128';
+        ctx.fillRect(0, 0, 1024, 1024);
+        for (let i = 0; i < 9000; i++) {
+          const deep = i / 9000;
+          const [x, y] = [rng() * 1024, rng() * 1024];
+          const light = deep * 0.75 + rng() * 0.3;
+          ctx.fillStyle = `rgb(${52 + light * 74}, ${62 + light * 74}, ${36 + light * 46})`;
+          const [a, b, turn] = [between(rng, 9, 17), between(rng, 5, 8), rng() * Math.PI];
+          for (const [ox, oy] of [[0, 0], [x < 20 ? 1024 : x > 1004 ? -1024 : 0, y < 20 ? 1024 : y > 1004 ? -1024 : 0]] as const) {
+            ctx.beginPath();
+            ctx.ellipse(x + ox, y + oy, a, b, turn, 0, 7);
+            ctx.fill();
+          }
+        }
+      }),
+      [0.9, 0.9],
+    );
+  });
+
+export const roofTiles = (): Texture =>
+  once('roof', () => {
+    const rng = makeRng(107);
+    return tiled(
+      paint(800, 800, (ctx) => {
+        for (let row = 0; row < 8; row++) {
+          for (let col = 0; col < 8; col++) {
+            const tone = between(rng, -11, 11);
+            const x = col * 100 + (row % 2) * 50;
+            for (const at of [x, x - 800]) {
+              ctx.fillStyle = `rgb(${112 + tone}, ${84 + tone}, ${68 + tone})`;
+              ctx.fillRect(at, row * 100, 100, 100);
+              ctx.fillStyle = 'rgba(20,12,8,0.45)';
+              ctx.fillRect(at, row * 100, 4, 100);
+              ctx.fillRect(at, row * 100 + 88, 100, 12);
+            }
+          }
+        }
+        for (let i = 0; i < 150; i++) {
+          ctx.fillStyle = `rgba(136,140,92,${between(rng, 0.08, 0.3)})`;
+          ctx.beginPath();
+          ctx.arc(rng() * 800, rng() * 800, between(rng, 4, 26), 0, 7);
+          ctx.fill();
+        }
+        speckle(ctx, rng, 14000, 0.14);
+      }),
+      [2, 2],
+    );
+  });
+
+/** The front of a bungalow along the street, all in one picture: brick, windows, a door. */
+export const facade = (kind: string, seed: number): Texture =>
+  once(`facade-${kind}-${seed}`, () => {
+    const rng = makeRng(seed);
+    const [r, g, b] = BRICKS[(kind in BRICKS ? kind : 'red') as Brick];
+    return single(
+      paint(1536, 384, (ctx) => {
+        ctx.fillStyle = '#a39a87';
+        ctx.fillRect(0, 0, 1536, 384);
+        for (let row = 0; row < 38; row++) {
+          for (let col = -1; col < 48; col++) {
+            const tone = between(rng, -14, 12);
+            ctx.fillStyle = `rgb(${r + tone}, ${g + tone}, ${b + tone})`;
+            ctx.fillRect(col * 33 + (row % 2) * 16, row * 10.4, 31.5, 9.2);
+          }
+        }
+        const window = (x: number, wide: number) => {
+          ctx.fillStyle = '#c9c2af';
+          ctx.fillRect(x - 8, 66, wide + 16, 196);
+          ctx.fillRect(x - 14, 258, wide + 28, 12);
+          for (let i = 0; i < 3; i++) {
+            const px = x + (i * wide) / 3 + 4;
+            ctx.fillStyle = '#4a4d48';
+            ctx.fillRect(px, 74, wide / 3 - 8, 42);
+            ctx.fillRect(px, 122, wide / 3 - 8, 132);
+            // Curtains half drawn, and the sky in the glass.
+            ctx.fillStyle = `rgba(${between(rng, 120, 170)},${between(rng, 104, 140)},${between(rng, 84, 120)},0.6)`;
+            if (i !== 1) ctx.fillRect(px + (i ? wide / 9 : 0), 74, wide / 4.5, 180);
+            ctx.fillStyle = 'rgba(214,214,204,0.16)';
+            ctx.beginPath();
+            ctx.moveTo(px, 254);
+            ctx.lineTo(px + wide / 4, 74);
+            ctx.lineTo(px + wide / 3 - 8, 74);
+            ctx.lineTo(px + 20, 254);
+            ctx.fill();
+          }
+        };
+        window(170, 300);
+        window(1010, 300);
+        ctx.fillStyle = '#c9c2af';
+        ctx.fillRect(672, 66, 152, 318);
+        ctx.fillStyle = ['#4f5f58', '#6a3f34', '#46525c', '#6b5a3c'][seed % 4]!;
+        ctx.fillRect(684, 78, 128, 306);
+        ctx.fillStyle = 'rgba(20,18,16,0.35)';
+        for (const y of [100, 236]) for (const x of [700, 756]) ctx.fillRect(x, y, 42, 112);
+        ctx.fillStyle = '#b09a5e';
+        ctx.fillRect(724, 218, 48, 10);
+        const damp = ctx.createLinearGradient(0, 250, 0, 384);
+        damp.addColorStop(0, 'rgba(30,26,20,0)');
+        damp.addColorStop(1, 'rgba(30,26,20,0.4)');
+        ctx.fillStyle = damp;
+        ctx.fillRect(0, 250, 1536, 134);
+        speckle(ctx, rng, 9000, 0.1);
+      }),
+    );
+  });
+
+/** All the way round: low sun in haze, with roofs and trees showing through it. The sun is at the middle. */
+export function sky(): Texture {
+  const rng = makeRng(113);
+  return single(
+    paint(2048, 1024, (ctx: Ctx) => {
+      const { width, height } = ctx.canvas;
+      const horizon = height / 2;
+      const up = ctx.createLinearGradient(0, 0, 0, horizon);
+      up.addColorStop(0, '#a9b3b6');
+      up.addColorStop(0.55, '#c4c5bc');
+      up.addColorStop(0.85, '#d9d0b9');
+      up.addColorStop(1, HAZE.colour);
+      ctx.fillStyle = up;
+      ctx.fillRect(0, 0, width, horizon);
+      ctx.fillStyle = HAZE.colour;
+      ctx.fillRect(0, horizon - 1, width, horizon + 1);
+      const [sx, sy] = [width / 2, horizon - 150];
+      const glow = ctx.createRadialGradient(sx, sy, 6, sx, sy, 470);
+      glow.addColorStop(0, 'rgba(255,248,226,1)');
+      glow.addColorStop(0.05, 'rgba(255,242,210,0.85)');
+      glow.addColorStop(0.25, 'rgba(255,232,190,0.4)');
+      glow.addColorStop(1, 'rgba(255,226,180,0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, width, horizon);
+      soft(ctx, 5, (far) => {
+        for (let i = 0; i < 34; i++) {
+          far.fillStyle = `rgba(196,192,170,${between(rng, 0.5, 0.8)})`;
+          far.fillRect(rng() * width, horizon - 2, 60, 4);
+          far.beginPath();
+          far.ellipse(rng() * width, horizon - 6, between(rng, 26, 80), between(rng, 16, 44), 0, Math.PI, 0);
+          far.fill();
+        }
+        far.fillStyle = 'rgba(186,178,156,0.75)';
+        for (let i = 0; i < 26; i++) {
+          const [x, w] = [rng() * width, between(rng, 40, 74)];
+          far.beginPath();
+          far.moveTo(x, horizon);
+          far.lineTo(x, horizon - 14);
+          far.lineTo(x + w * 0.28, horizon - 30);
+          far.lineTo(x + w * 0.72, horizon - 30);
+          far.lineTo(x + w, horizon - 14);
+          far.lineTo(x + w, horizon);
+          far.fill();
+        }
+      });
+      const mist = ctx.createLinearGradient(0, horizon - 40, 0, horizon);
+      mist.addColorStop(0, 'rgba(217,207,182,0)');
+      mist.addColorStop(1, HAZE.colour);
+      ctx.fillStyle = mist;
+      ctx.fillRect(0, horizon - 40, width, 41);
+    }),
+  );
+}
+
+export const carpet = (): Texture =>
+  once('carpet', () => {
+    const rng = makeRng(127);
+    return tiled(
+      paint(512, 512, (ctx) => {
+        ctx.fillStyle = '#7d5f4a';
+        ctx.fillRect(0, 0, 512, 512);
+        // Big faded leaves, the sort that hides everything.
+        for (let col = 0; col < 2; col++) {
+          for (let row = 0; row < 2; row++) {
+            const [cx, cy] = [col * 256 + 128, row * 256 + 128 * ((col % 2) + 0.5)];
+            for (let i = 0; i < 7; i++) {
+              const turn = (i / 7) * Math.PI * 2 + col;
+              ctx.fillStyle = i % 2 ? 'rgba(150,120,78,0.5)' : 'rgba(84,72,50,0.5)';
+              ctx.beginPath();
+              ctx.ellipse(cx + Math.cos(turn) * 52, cy + Math.sin(turn) * 52, 46, 17, turn, 0, 7);
+              ctx.fill();
+            }
+            ctx.fillStyle = 'rgba(166,134,88,0.55)';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 17, 0, 7);
+            ctx.fill();
+          }
+        }
+        for (let i = 0; i < 26000; i++) {
+          ctx.fillStyle = rng() < 0.5 ? `rgba(30,20,12,${rng() * 0.3})` : `rgba(236,212,174,${rng() * 0.2})`;
+          ctx.fillRect(rng() * 512, rng() * 512, 2, 2);
+        }
+      }),
+      [0.8, 0.8],
+    );
+  });
+
+/** Hall paper: narrow stripes, darker by the light switch. */
+export const stripes = (): Texture =>
+  once('stripes', () => {
+    const rng = makeRng(131);
+    return tiled(
+      paint(256, 256, (ctx) => {
+        ctx.fillStyle = '#b3a583';
+        ctx.fillRect(0, 0, 256, 256);
+        for (let x = 0; x < 256; x += 64) {
+          ctx.fillStyle = 'rgba(126,110,78,0.5)';
+          ctx.fillRect(x, 0, 24, 256);
+          ctx.fillStyle = 'rgba(226,214,180,0.4)';
+          ctx.fillRect(x + 38, 0, 4, 256);
+          ctx.fillRect(x + 48, 0, 4, 256);
+        }
+        speckle(ctx, rng, 2600, 0.06);
+      }),
+      [0.3, 0.3],
+    );
+  });
+
+/** Woodchip, painted over again and again. */
+export const woodchip = (): Texture =>
+  once('woodchip', () => {
+    const rng = makeRng(137);
+    return tiled(
+      paint(512, 512, (ctx) => {
+        ctx.fillStyle = '#bdb69c';
+        ctx.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 2600; i++) {
+          const [x, y, turn] = [rng() * 512, rng() * 512, rng() * 3];
+          for (const [dx, tone] of [[1.4, 'rgba(70,62,44,0.2)'], [0, 'rgba(238,232,212,0.3)']] as const) {
+            ctx.fillStyle = tone;
+            ctx.beginPath();
+            ctx.ellipse(x + dx, y + dx, 5, 2, turn, 0, 7);
+            ctx.fill();
+          }
+        }
+        speckle(ctx, rng, 3000, 0.05);
+      }),
+      [0.7, 0.7],
+    );
+  });
+
+/** A window from outside in the morning: the sky in the glass, a curtain each side, and not much else. */
+export const pane = (curtains: string): Texture =>
+  once(`pane-${curtains}`, () => {
+    const rng = makeRng(97 + curtains.charCodeAt(2));
+    return single(
+      paint(512, 348, (ctx) => {
+        const dim = ctx.createLinearGradient(0, 0, 0, 348);
+        dim.addColorStop(0, '#5d5c53');
+        dim.addColorStop(0.45, '#35362f');
+        dim.addColorStop(1, '#20211d');
+        ctx.fillStyle = dim;
+        ctx.fillRect(0, 0, 512, 348);
+        for (const [from, to] of [[0, 74], [438, 512]] as const) {
+          ctx.fillStyle = curtains;
+          ctx.fillRect(from, 0, to - from, 348);
+          for (let x = from; x < to; x += between(rng, 9, 17)) {
+            ctx.fillStyle = `rgba(12,10,8,${between(rng, 0.2, 0.5)})`;
+            ctx.fillRect(x, 0, between(rng, 3, 7), 348);
+          }
+        }
+        // Through the glass everything is a shade darker, with the roofs opposite across the middle of it.
+        ctx.fillStyle = 'rgba(26,27,24,0.42)';
+        ctx.fillRect(0, 0, 512, 348);
+        const glare = ctx.createLinearGradient(0, 0, 0, 190);
+        glare.addColorStop(0, 'rgba(222,212,186,0.62)');
+        glare.addColorStop(1, 'rgba(222,212,186,0.3)');
+        ctx.fillStyle = glare;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(512, 0);
+        ctx.lineTo(512, 150);
+        ctx.lineTo(430, 96);
+        ctx.lineTo(330, 96);
+        ctx.lineTo(240, 158);
+        ctx.lineTo(170, 158);
+        ctx.lineTo(92, 104);
+        ctx.lineTo(0, 118);
+        ctx.fill();
+      }),
+    );
+  });

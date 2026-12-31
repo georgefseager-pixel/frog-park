@@ -6,7 +6,13 @@ export type Block = readonly (readonly [x: number, z: number])[];
 /** Something low enough to stand on. */
 export type Step = { readonly outline: Block; readonly height: number };
 
-export type Ground = { readonly blocks: readonly Block[]; readonly steps: readonly Step[] };
+export type Ground = {
+  readonly blocks: readonly Block[];
+  /** Things lying on the floor that you walk over. */
+  readonly steps: readonly Step[];
+  /** The floor itself, where it isn't all at 0. */
+  readonly floors?: readonly Step[];
+};
 
 const middleOf = (block: Block): [number, number] => {
   let x = 0;
@@ -91,7 +97,8 @@ export function walkTo(ground: Ground, fromX: number, fromZ: number, toX: number
 }
 
 export function floorAt(ground: Ground, x: number, z: number): number {
-  let high = 0;
+  const floors = (ground.floors ?? []).filter(({ outline }) => outOf(outline, x, z).away <= 0);
+  let high = floors.length ? Math.max(...floors.map(({ height }) => height)) : 0;
   for (const { outline, height } of ground.steps) if (height > high && outOf(outline, x, z).away <= 0) high = height;
   return high;
 }

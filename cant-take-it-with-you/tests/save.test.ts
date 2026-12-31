@@ -7,7 +7,7 @@ import { ItemStore } from '../src/items/store';
 import { makeRng } from '../src/rng';
 import { forget, homeFromText, homeToText, Keeper, readHome, UnreadableSave, type Shelf } from '../src/save';
 import { buildTestHome, TEST_COUNT } from '../src/world/test-home';
-import { furnish } from '../src/world/starter';
+import { crowd } from './crowded';
 import { World } from '../src/world/world';
 
 beforeAll(async () => {
@@ -35,13 +35,13 @@ function keep(world: World, shelf: Shelf) {
   return new Keeper(shelf, {
     main: () => ({ seed: 7, person, store: world.store.save(), falling: world.falling() }),
     shapes: world.shapes,
-    heap: () => null,
+    heaps: new Map(),
   });
 }
 
 function open(shelf: Shelf): World {
   const home = readHome(shelf)!;
-  const world = new World(RAPIER, ItemStore.load(home.store), home.shapes);
+  const world = new World(RAPIER, ItemStore.load(home.store), new Map(home.shapes));
   world.letFall(home.falling);
   return world;
 }
@@ -61,7 +61,7 @@ function picture(world: World) {
 
 function decorated(): World {
   const world = new World(RAPIER, new ItemStore());
-  furnish(world, makeRng(7));
+  crowd(world, makeRng(7));
   const rng = makeRng(12);
   // Throw some washing and ornaments about, so nothing is conveniently level.
   for (const type of ['jumper', 'teaTowel', 'sock', 'newspaper', 'gnome', 'mug', 'cone', 'book'] as const) {
@@ -76,7 +76,7 @@ function decorated(): World {
 describe('the first day', () => {
   it('has everything standing safely, with nothing inside anything else', () => {
     const world = new World(RAPIER, new ItemStore());
-    furnish(world, makeRng(3));
+    crowd(world, makeRng(3));
     expect(world.anyMoving).toBe(false);
     const wrong: string[] = [];
     for (const { id, type, location } of world.store.inWorld()) {
@@ -177,7 +177,7 @@ describe('the 500-item test home', () => {
     const back = homeFromText(text);
     expect(back.store.items.filter(({ location }) => location.place === 'world')).toHaveLength(TEST_COUNT);
     expect(back).toEqual({ ...home, store: JSON.parse(JSON.stringify(home.store)) });
-    const world = new World(RAPIER, ItemStore.load(back.store), back.shapes);
+    const world = new World(RAPIER, ItemStore.load(back.store), new Map(back.shapes));
     expect(world.anyMoving).toBe(false);
     const names = new Set(home.store.items.map(({ type, variation }) => Object.values(nameOf(type, variation)).join()));
     expect(names.size).toBeGreaterThan(45);

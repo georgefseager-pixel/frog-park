@@ -91,7 +91,7 @@ export type Hooks = {
   readonly room: (from: Vector3, way: Vector3, reach: number) => number;
   /** Something came out of the backpack and is now in your hands. */
   readonly takenOut: () => void;
-  readonly heapChanged: (container: string) => void;
+  readonly heapChanged: () => void;
 };
 
 type Region = 'bag' | 'heap' | 'out';
@@ -131,8 +131,8 @@ export class Rummage {
   constructor(
     readonly store: ItemStore,
     readonly seed: number,
-    /** How drawers were left last time. */
-    readonly heaps: ReadonlyMap<string, Heap>,
+    /** How drawers were left. Kept up to date, and outlives this. */
+    readonly heaps: Map<string, Heap>,
     readonly camera: PerspectiveCamera,
     readonly hooks: Hooks,
   ) {
@@ -177,8 +177,13 @@ export class Rummage {
     return pile;
   }
 
-  /** How a drawer's contents lie, for saving. Null if it has never been opened. */
-  heapOf(container: string): Heap | null {
+  #noteHeap(container: string): void {
+    const heap = this.#heapOf(container);
+    if (heap) this.heaps.set(container, heap);
+    this.hooks.heapChanged();
+  }
+
+  #heapOf(container: string): Heap | null {
     const round = (v: number) => Math.round(v * 10000) / 10000;
     const pile = this.#piles.get(container);
     return pile ? pile.bodies.map(({ id, target }) => [id, round(target.x), round(target.z), round(target.angle)] as const) : null;
@@ -356,6 +361,7 @@ export class Rummage {
   /** The same, and sees anything on its way to the floor out of the drawer at once. */
   finish(): void {
     this.letGo();
+    this.#tipping = [];
     for (const leaving of this.#leaving.splice(0)) this.#throw(leaving);
   }
 
@@ -383,6 +389,7 @@ export class Rummage {
     if (this.#held && !(this.#grip?.dragging && this.#grip.id === this.#held)) {
       if (this.#restHeld(dt)) moving = true;
     }
+    this.#stepTipping(dt);
     if (this.#stepLeaving(dt)) moving = true;
     if (this.#stepPile(dt)) moving = true;
     if (this.#stepBag(dt)) moving = true;
@@ -398,7 +405,7 @@ export class Rummage {
     if (pileMoving) this.#open.unit.bays[this.#open.index]!.shade(pile);
     if (this.#pileWasMoving && !pileMoving) {
       for (const body of pile.bodies) this.#look(body.id).sync(light);
-      this.hooks.heapChanged(this.#open.container);
+      this.#noteHeap(this.#open.container);
     }
     this.#pileWasMoving = pileMoving;
     return pileMoving;
@@ -740,7 +747,7 @@ export class Rummage {
     body.spin = MathUtils.clamp((vx - vz) * 2, -1.5, 1.5);
     this.#pile!.add(body);
     this.#heap.add(look.object);
-    this.hooks.heapChanged(this.#open!.container);
+    this.#noteHeap(this.#open!.container);
   }
 
   #turn(id: string): void {
@@ -754,6 +761,40 @@ export class Rummage {
     if (this.#grip?.dragging) this.hooks.dragging(null);
     this.#grip = null;
     this.#unsettled = true;
+  }
+
+  /** Turns the open drawer out: everything goes over the edge, top things first. */
+  tipOut(): void {
+    this.letGo();
+    const pile = this.#pile;
+    if (!pile) return;
+    this.#tipping = pile.bodies.map(({ id }) => id);
+  }
+  #tipping: string[] = [];
+  #sinceTip = 0;
+
+  get tipping(): boolean {
+    return this.#tipping.length > 0 || this.#leaving.length > 0;
+  }
+
+  #stepTipping(dt: number): void {
+    if (!this.#tipping.length || (this.#sinceTip += dt) < DRAWER.tipSeconds) return;
+    this.#sinceTip = 0;
+    const id = this.#tipping.pop()!;
+    const look = this.#look(id);
+    if (!this.#pile?.bodies.includes(look.body)) return;
+    this.#pile.remove(look.body);
+    this.stage.add(look.object);
+    const aside = (Math.random() - 0.5) * 1.2;
+    const leaving = { id, look, exit: this.#exitFor(look.body, aside, DRAWER.leaveSpeed * 2), speed: DRAWER.leaveSpeed * (0.9 + Math.random() * 0.5), across: aside, time: 0 };
+    this.#leaving.push(leaving);
+    this.#noteHeap(this.#open!.container);
+  }
+
+  /** Lets go of everything drawn here, when leaving for somewhere else. */
+  free(): void {
+    this.shut();
+    for (const id of [...this.#looks.keys()]) this.#forget(id);
   }
 
   // Measuring ---------------------------------------------------------------------------

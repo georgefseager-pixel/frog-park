@@ -4,6 +4,8 @@ import { packable, typeOf, type TypeKey } from './catalogue';
 import { isFree, type Packed, type Spot } from './packing';
 
 export type Space = keyof typeof GRIDS;
+/** Spaces you wear. The rest are vehicles, which take furniture too. */
+const WORN: readonly Space[] = ['backpack', 'hikingRucksack'];
 
 export type Location =
   | ({ readonly place: 'grid'; readonly space: Space } & Spot)
@@ -20,7 +22,11 @@ export type Placed = {
   readonly turn: readonly [x: number, y: number, z: number, w: number];
   readonly rest: number;
   readonly wall: boolean;
+  /** Which place it's out in. Left out when that's home. */
+  readonly site?: 'street';
 };
+export type Site = 'home' | 'street';
+export const siteOf = ({ site }: Placed): Site => site ?? 'home';
 
 /** Each drawer of a piece of furniture is a container of its own. */
 export const drawerOf = (furniture: string, index: number) => `${furniture}/${index}`;
@@ -52,7 +58,7 @@ export class ItemStore {
     return this.get(id);
   }
 
-  /** For the test scene only: nothing in the game is ever destroyed yet. */
+  /** For building the test scene: a thing that never found a place. */
   discard(id: string): void {
     this.#items.delete(id);
     this.onChange();
@@ -90,8 +96,31 @@ export class ItemStore {
     return null;
   }
 
-  inWorld(): (Item & { readonly location: Placed })[] {
-    return this.all().filter((item): item is Item & { readonly location: Placed } => item.location.place === 'world');
+  /** Everything out in the open, everywhere or in one place. */
+  inWorld(site?: Site): (Item & { readonly location: Placed })[] {
+    return this.all().filter(
+      (item): item is Item & { readonly location: Placed } => item.location.place === 'world' && (!site || siteOf(item.location) === site),
+    );
+  }
+
+  /** What something is in, all the way out to the room, the van, the backpack or your hands. */
+  outermost(id: string): Item {
+    const item = this.get(id);
+    return item.location.place === 'container' ? this.outermost(item.location.container.split('/')[0]!) : item;
+  }
+
+  /**
+   * Drives away from the street. Everything still there is gone for good, along with whatever's
+   * inside it. Returns the names of what went.
+   */
+  abandon(): string[] {
+    const left = this.all().filter(({ id }) => {
+      const { location } = this.outermost(id);
+      return location.place === 'world' && siteOf(location) === 'street';
+    });
+    for (const { id } of left) this.#items.delete(id);
+    if (left.length) this.onChange();
+    return left.map(({ id }) => id);
   }
 
   inContainer(container: string): Item[] {
@@ -110,12 +139,14 @@ export class ItemStore {
     for (const id of ids) {
       const { type, location } = this.get(id);
       if (location.place === 'hands') {
+        if (typeOf(type).fixed) throw new Error(`${id} is part of the house`);
         const held = this.all().filter((item) => item.location.place === 'hands');
         if (held.length > 1) throw new Error(`Hands are full: ${held.map((item) => item.id).join(', ')}`);
         continue;
       }
       if (location.place === 'world') continue;
-      if (!packable(type)) throw new Error(`${id} is too big, and only ever goes in a room or your hands`);
+      const vehicle = location.place === 'grid' && !WORN.includes(location.space);
+      if (typeOf(type).fixed || !(vehicle || packable(type))) throw new Error(`${id} is too big to go in there`);
       if (location.place === 'container') {
         const [furniture, index] = location.container.split('/');
         const drawers = this.#items.has(furniture!) ? (typeOf(this.get(furniture!).type).drawers ?? 0) : 0;

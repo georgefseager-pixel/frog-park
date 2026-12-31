@@ -49,6 +49,8 @@ export class Solids {
   readonly #skirting: readonly (Box & { readonly out: Vector3 })[];
   /** An open drawer and the backpack, while they're there. */
   #guards: { readonly collider: RAPIER.Collider; readonly part: Part }[] = [];
+  /** Parts of the house that move, such as doors. */
+  readonly #props = new Map<string, { readonly collider: RAPIER.Collider; readonly part: Part }>();
   #stale = true;
 
   constructor(
@@ -84,32 +86,51 @@ export class Solids {
   /** Makes some boxes solid for the time being, all moved and turned together. */
   guard(boxes: readonly Box[], at: Vector3, turn: Quaternion): void {
     this.unguard();
-    const n = new Vector3();
-    this.#guards = boxes.map(({ low, high }) => {
-      const half = high.clone().sub(low).multiplyScalar(0.5);
-      const middle = low.clone().add(half).applyQuaternion(turn).add(at);
-      const collider = this.#world.createCollider(
-        this.rapier.ColliderDesc.cuboid(half.x, half.y, half.z)
-          .setTranslation(middle.x, middle.y, middle.z)
-          .setRotation(turn)
-          .setFriction(0.2)
-          .setCollisionGroups(THINGS),
-      );
-      this.#tags.set(collider.handle, { id: null, kind: 'guard' });
-      const faces = boxFaces(low, high);
-      const part = { low: new Vector3(Infinity, Infinity, Infinity), high: new Vector3(-Infinity, -Infinity, -Infinity), faces };
-      for (let i = 0; i < 8; i++) {
-        n.set(i & 1 ? high.x : low.x, i & 2 ? high.y : low.y, i & 4 ? high.z : low.z).applyQuaternion(turn).add(at);
-        part.low.min(n);
-        part.high.max(n);
-      }
-      for (let k = 0; k < faces.length; k += 4) {
-        n.fromArray(faces, k).applyQuaternion(turn).toArray(faces, k);
-        faces[k + 3]! += n.dot(at);
-      }
-      return { collider, part };
-    });
+    this.#guards = boxes.map((box) => this.#turnedBox(box, at, turn, 'guard'));
     this.#stale = true;
+  }
+
+  #turnedBox({ low, high }: Box, at: Vector3, turn: Quaternion, kind: Tag['kind']): { readonly collider: RAPIER.Collider; readonly part: Part } {
+    const n = new Vector3();
+    const half = high.clone().sub(low).multiplyScalar(0.5);
+    const middle = low.clone().add(half).applyQuaternion(turn).add(at);
+    const collider = this.#world.createCollider(
+      this.rapier.ColliderDesc.cuboid(half.x, half.y, half.z)
+        .setTranslation(middle.x, middle.y, middle.z)
+        .setRotation(turn)
+        .setFriction(0.2)
+        .setCollisionGroups(THINGS),
+    );
+    this.#tags.set(collider.handle, { id: null, kind });
+    const faces = boxFaces(low, high);
+    const part = { low: new Vector3(Infinity, Infinity, Infinity), high: new Vector3(-Infinity, -Infinity, -Infinity), faces };
+    for (let i = 0; i < 8; i++) {
+      n.set(i & 1 ? high.x : low.x, i & 2 ? high.y : low.y, i & 4 ? high.z : low.z).applyQuaternion(turn).add(at);
+      part.low.min(n);
+      part.high.max(n);
+    }
+    for (let k = 0; k < faces.length; k += 4) {
+      n.fromArray(faces, k).applyQuaternion(turn).toArray(faces, k);
+      faces[k + 3]! += n.dot(at);
+    }
+    return { collider, part };
+  }
+
+  /** Puts a moving part of the house somewhere, or takes it away while it's on the move. */
+  prop(name: string, box: Box | null, at = new Vector3(), turn = new Quaternion()): void {
+    const was = this.#props.get(name);
+    if (was) {
+      this.#tags.delete(was.collider.handle);
+      this.#world.removeCollider(was.collider, false);
+      this.#props.delete(name);
+    }
+    if (box) this.#props.set(name, this.#turnedBox(box, at, turn, 'fixture'));
+    this.#stale = true;
+  }
+
+  /** Lets go of all the physics, when leaving a place. */
+  free(): void {
+    this.#world.free();
   }
 
   /** Takes them away again. Returns where they were. */
@@ -226,7 +247,7 @@ export class Solids {
       const reach = Math.max(entry.posed.high.y - entry.posed.low.y, entry.posed.high.x);
       const speed = Math.hypot(v.x, v.y, v.z) + Math.hypot(w.x, w.y, w.z) * reach * 0.5;
       entry.still = speed < 0.03 ? entry.still + dt : 0;
-      const lost = entry.body.translation().y < -0.5;
+      const lost = entry.body.translation().y < -1.6;
       if (entry.still < 0.3 && entry.time < 9 && !entry.body.isSleeping() && !lost) continue;
       entry.moving = false;
       entry.body.setBodyType(this.rapier.RigidBodyType.Fixed, false);
@@ -363,7 +384,7 @@ export class Solids {
   near(low: Vector3, high: Vector3): Part[] {
     const meets = (a: { low: Vector3; high: Vector3 }) =>
       a.low.x < high.x && a.high.x > low.x && a.low.y < high.y && a.high.y > low.y && a.low.z < high.z && a.high.z > low.z;
-    const found = [...this.#house, ...this.#guards.map(({ part }) => part)].filter(meets);
+    const found = [...this.#house, ...this.#guards.map(({ part }) => part), ...[...this.#props.values()].map(({ part }) => part)].filter(meets);
     const at = new Vector3();
     const turn = new Quaternion();
     const n = new Vector3();

@@ -54,7 +54,7 @@ export class WorldView {
   shadowsStale = true;
 
   constructor(readonly world: World) {
-    for (const { id } of world.store.inWorld()) this.moved(id);
+    for (const { id } of world.items()) this.moved(id);
   }
 
   /** Brings the drawing of one thing up to date. */
@@ -102,6 +102,13 @@ export class WorldView {
     thing.ball.center.copy(low).add(high).multiplyScalar(0.5);
     thing.ball.radius = low.distanceTo(high) / 2;
     thing.kind.changed = true;
+  }
+
+  /** Lets go of everything drawn, when leaving for somewhere else. Shapes and paints are shared, and stay. */
+  free(): void {
+    for (const { near, far } of this.#kinds.values()) for (const mesh of [...near, ...far]) mesh.dispose();
+    for (const mesh of this.#cloths.values()) mesh.geometry.dispose();
+    this.root.clear();
   }
 
   hide(id: string, hidden: boolean): void {

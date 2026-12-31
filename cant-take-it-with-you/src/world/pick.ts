@@ -21,7 +21,7 @@ export function pick(world: World, camera: PerspectiveCamera, px: number, py: nu
   const scale = height / 2 / Math.tan((camera.fov * Math.PI) / 360);
   let best: Picked | null = null;
   let nearest: number = TOUCH.aimAssistPixels;
-  for (const { id } of world.store.inWorld()) {
+  for (const { id } of world.items()) {
     if (isBig(world, id) || world.isMoving(id)) continue;
     const { low, high } = world.boxOf(id);
     const middle = low.clone().add(high).multiplyScalar(0.5);

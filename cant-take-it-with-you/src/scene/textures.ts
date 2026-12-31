@@ -451,12 +451,12 @@ export function lino(): Texture {
 export function tiles(): Texture {
   const rng = makeRng(41);
   const canvas = paint(256, 256, (ctx) => {
-    ctx.fillStyle = '#8d8774';
+    ctx.fillStyle = '#a49e8c';
     ctx.fillRect(0, 0, 256, 256);
     for (let x = 0; x < 2; x++) {
       for (let y = 0; y < 2; y++) {
         const tone = between(rng, -7, 7);
-        ctx.fillStyle = `rgb(${190 + tone}, ${180 + tone}, ${152 + tone})`;
+        ctx.fillStyle = `rgb(${214 + tone}, ${210 + tone}, ${192 + tone})`;
         ctx.fillRect(x * 128 + 2, y * 128 + 2, 124, 124);
         ctx.fillStyle = 'rgba(255,250,232,0.16)';
         ctx.fillRect(x * 128 + 8, y * 128 + 8, 112, 40);

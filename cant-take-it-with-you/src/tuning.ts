@@ -50,7 +50,12 @@ export const RENDER = {
   /** Below this many frames a second the picture is drawn a little coarser, down to the lowest scale. */
   steadyFps: 50,
   lowestScale: 0.62,
+  /** How far you can see, in metres. The sky is 58 away. */
+  sight: 80,
 } as const;
+
+/** Mist on the street: its colour, and where it starts and ends in metres. */
+export const HAZE = { colour: '#d9cfb6', near: 14, far: 58 } as const;
 
 /** The player's body, in metres and metres a second. */
 export const BODY = {
@@ -109,6 +114,8 @@ export const DRAWER = {
   flickCarry: 0.36,
   /** How fast something tossed out goes over the edge, at least, in metres a second. */
   leaveSpeed: 1.5,
+  /** Between one thing and the next, when a drawer is tipped out. */
+  tipSeconds: 0.09,
   /** How near the edge of the drawer or backpack still counts as in it. */
   forgive: 0.05,
   /** Held things ride this far above the thumb over the backpack, so you can see them. */
@@ -132,7 +139,7 @@ export const PLACING = {
   hover: 0.012,
 } as const;
 
-/** What the first chest holds. Streets take over in Phase 5. */
+/** What a full chest holds in the tests. */
 export const CHEST_FILL = {
   drawers: 3,
   /** Common things under the finds, then over them, for each drawer. */
@@ -141,3 +148,66 @@ export const CHEST_FILL = {
   /** Chance of each common thing being the next one in. */
   commonWeights: { sock: 9, teaTowel: 4, letter: 5, jumper: 3, newspaper: 2, cutlery: 3, charger: 1.5, glasses: 1 },
 } as const;
+
+/** Doors swing open as you walk up to them. Angles in radians. */
+export const DOORS = {
+  speed: 3.6,
+  widest: 1.68,
+  /** With less room than this it won't open that way. */
+  least: 0.95,
+} as const;
+
+/** Daylight. */
+export const LIGHT = {
+  /** Lights that stand in for the sky through a window. Each costs a shadow and slows every frame. */
+  skies: 3,
+  fadeSeconds: 0.35,
+  ambient: 1.3,
+  ambientOutside: 2.3,
+} as const;
+
+/**
+ * What's kept where. `of` is how likely each thing is to be the next one in, and `sure` is always
+ * there. One container in ten also has something in it that belongs in another.
+ */
+export const CONTENTS = {
+  papers: { count: [4, 7], of: { letter: 9, photo: 1.5, newspaper: 2, glasses: 1, charger: 1 } },
+  odds: { count: [5, 9], of: { charger: 3, batteries: 4, letter: 3, tinOpener: 1, bandage: 1, tin: 1, glasses: 1, figure: 1, crowbar: 0.5 } },
+  packed: { count: [6, 9], of: { shirt: 5, jumper: 3, sock: 6, towel: 1, photo: 1.4, book: 1, charger: 1, toiletRoll: 0.6 } },
+  clothes: { count: [4, 7], of: { shirt: 6, jumper: 6, sock: 1 } },
+  smalls: { count: [9, 13], of: { sock: 10, shirt: 1, letter: 0.5, photo: 0.4 } },
+  linen: { count: [4, 7], of: { towel: 6, teaTowel: 4 } },
+  shoes: { count: [2, 4], of: { shoes: 6, umbrella: 1, sock: 1 } },
+  cutlery: { count: [9, 13], of: { cutlery: 10, tinOpener: 1, teaTowel: 0.7 } },
+  crockery: { count: [3, 6], of: { plate: 5, mug: 4 } },
+  pans: { count: [2, 3], of: { saucepan: 6, plate: 1 } },
+  table: { count: [4, 7], of: { teaTowel: 5, cutlery: 3, plate: 1 } },
+  sink: { count: [3, 5], of: { teaTowel: 3, bottle: 2, toiletRoll: 2 } },
+  tins: { count: [5, 9], of: { tin: 10 } },
+  dry: { count: [3, 5], of: { packet: 8, tin: 2 } },
+  bottles: { count: [2, 4], of: { bottle: 8, tin: 1 } },
+  fridge: { count: [0, 3], of: { tin: 2, bottle: 2 } },
+  toys: { count: [4, 7], of: { figure: 5, bear: 3, book: 2, batteries: 1 } },
+  bathroom: { count: [4, 7], of: { toiletRoll: 6, bandage: 4, towel: 2 } },
+} as const satisfies Record<string, { readonly count: readonly [number, number]; readonly of: Readonly<Record<string, number>> }>;
+
+/** Packing the van. Metres, unless it says otherwise. */
+export const STOW = {
+  /** Backpack squares are drawn this big beside the van, so both are easy to touch. */
+  packSquare: 0.21,
+  /** From the van's step to the backpack. */
+  gap: 0.36,
+  /** Everything higher than this above the load floor is cut away. */
+  cut: 0.85,
+  /** How high a thing is lifted while you drag it. */
+  lift: 0.16,
+  /** Small things ride this many squares above the thumb, so you can see them. */
+  aboveThumb: 0.7,
+  openSeconds: 0.75,
+  closeSeconds: 0.5,
+  /** How close you have to be to the van to use it. */
+  reach: 2.6,
+} as const;
+
+/** Cutting from one place to the other, in seconds each way. */
+export const CUT_SECONDS = 0.7;

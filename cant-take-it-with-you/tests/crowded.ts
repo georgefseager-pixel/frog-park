@@ -1,34 +1,15 @@
-/** The first day: an empty house, a mattress, one full chest, and a heap of other people's furniture. */
-import { Quaternion, Vector3 } from 'three';
-import type { TypeKey } from '../items/catalogue';
-import { drawerOf, type Item } from '../items/store';
-import { fillChest } from '../rummage/fill';
-import type { Rng } from '../rng';
-import { FOLDED, isSpread, type World } from './world';
+/** The crowded home from Phase 2, with plenty in it to test on. */
+import { drawerOf, type Item } from '../src/items/store';
+import type { TypeKey } from '../src/items/catalogue';
+import { fillChest } from '../src/rummage/fill';
+import type { Rng } from '../src/rng';
+import { lower } from '../src/world/furnish';
+import { FOLDED, type World } from '../src/world/world';
 
-const UP = new Vector3(0, 1, 0);
-const DOWN = new Vector3(0, -1, 0);
+type Where = Parameters<typeof lower>[3];
 
-type Where = { readonly x: number; readonly z: number; readonly face?: number; readonly from?: number; readonly rest?: number };
-
-/** Lowers something onto whatever's below, facing `face` degrees round from the street side. */
-export function lower(world: World, type: TypeKey, variation: number, { x, z, face = 0, from = 0.6, rest = 0 }: Where): Item {
-  const turn = new Quaternion().setFromAxisAngle(UP, (face * Math.PI) / 180);
-  const at = new Vector3(x, from, z);
-  // Added in the hands, so that it's never anywhere it shouldn't be.
-  const item = world.store.add(type, variation, { place: 'hands', rest });
-  if (isSpread(type, rest)) {
-    world.toss(item.id, at, turn, rest, new Vector3());
-    return item;
-  }
-  const posed = world.posedFor(item, rest);
-  at.y -= world.solids.sweep(posed, at, turn, DOWN, 4) - 0.0004;
-  world.place(item.id, { at, turn, posed, wall: false, stable: true }, rest);
-  return item;
-}
-
-export function furnish(world: World, rng: Rng): void {
-  const put = (type: TypeKey, variation: number, x: number, z: number, face = 0, more: Partial<Where> = {}) =>
+export function crowd(world: World, rng: Rng): void {
+  const put = (type: TypeKey, variation: number, x: number, z: number, face = 0, more: Partial<Where> = {}): Item =>
     lower(world, type, variation, { x, z, face, ...more });
 
   put('mattress', 0, 1.32, -1.1, 4);

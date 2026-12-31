@@ -1,22 +1,17 @@
-import { ACESFilmicToneMapping, Color, Group, PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, Color, Fog, Group, PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { prepareReflections } from './art/build';
 import { Game } from './game';
-import { DRAWER_KEYS } from './items/catalogue';
-import { ItemStore } from './items/store';
-import { makeRng } from './rng';
-import { forget, homeFromText, Keeper, readHome, type Heap, type Home, type Person, type Shelf } from './save';
+import { PLANS } from './house/plan';
+import { Journey } from './journey';
+import { forget, homeFromText, Keeper, readHome, type Home, type Shelf } from './save';
 import { buildHouse } from './scene/house';
 import { makeStats } from './stats';
-import { RENDER } from './tuning';
+import { CUT_SECONDS, HAZE, RENDER } from './tuning';
 import testHome from './world/test-home.json?url';
 import { watchForUpdates } from './update';
-import { furnish } from './world/starter';
-import { World } from './world/world';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
 const query = new URLSearchParams(location.search);
-/** Just inside the bedroom, looking at the chest. */
-const FIRST: Person = { x: 0.35, z: 1.75, yaw: 0.62, pitch: -0.2 };
 
 function tell(message: string, seconds = 0) {
   const note = document.querySelector<HTMLElement>(seconds ? '#note' : '#problem')!;
@@ -37,13 +32,13 @@ function storage(): Shelf | null {
 
 type Start = { readonly home: Home | null; readonly shelf: Shelf | null; readonly note: string | null };
 
-/** Finds the home to open. `?test=500` and `?seed=7` are for trying things out, and never touch a saved home. */
+/** Finds the home to open. `?test=500`, `?seed=7` and `?street` are for trying things out, and never touch a saved home. */
 async function findHome(): Promise<Start> {
   if (query.has('test')) {
     const home = homeFromText(await (await fetch(testHome)).text());
     return { home, shelf: null, note: 'Test home. Nothing here is saved.' };
   }
-  if (query.has('seed')) return { home: null, shelf: null, note: 'Test home. Nothing here is saved.' };
+  if (query.has('seed') || query.has('street')) return { home: null, shelf: null, note: 'Test home. Nothing here is saved.' };
   const shelf = storage();
   if (!shelf) return { home: null, shelf, note: 'This browser won’t let the game save.' };
   if (query.has('new')) {
@@ -51,7 +46,13 @@ async function findHome(): Promise<Start> {
     if (confirm('Throw away your home and start again? This can’t be undone.')) forget(shelf);
   }
   try {
-    return { home: readHome(shelf), shelf, note: null };
+    const home = readHome(shelf);
+    // From before there was anywhere to go: a home that came with everything in it.
+    if (home && !home.site && confirm('Homes now start empty, for you to fill. Throw this one away and start with an empty one? Cancel keeps it.')) {
+      forget(shelf);
+      return { home: null, shelf, note: null };
+    }
+    return { home, shelf, note: null };
   } catch (error) {
     console.error(error);
     if (confirm('Your saved home can’t be opened by this version. Throw it away and start again?')) {
@@ -74,37 +75,65 @@ async function start() {
   renderer.info.autoReset = false;
   prepareReflections(renderer);
 
-  const seed = home?.seed ?? (Number(query.get('seed')) || Math.floor(Math.random() * 1e9) + 1);
-  const world = new World(rapier, home ? ItemStore.load(home.store) : new ItemStore(), home?.shapes);
-  if (home) world.letFall(home.falling);
-  else furnish(world, makeRng(seed));
-
   const scene = new Scene();
-  const background = new Color('#d9cfb6');
+  const background = new Color(HAZE.colour);
   scene.background = background;
+  scene.fog = new Fog(HAZE.colour, HAZE.near, HAZE.far);
   /** What's past the walls, when you're looking down over the tops of them. */
   const dark = new Color('#14110e');
-  const house = buildHouse();
   const front = new Group();
-  scene.add(house.root, house.lights, front);
-  const camera = new PerspectiveCamera(RENDER.fovLandscape, 1, 0.05, 60);
+  scene.add(front);
+  const camera = new PerspectiveCamera(RENDER.fovLandscape, 1, 0.05, RENDER.sight);
 
-  const heaps: ReadonlyMap<string, Heap> = home?.heaps ?? new Map();
+  const seed = Number(query.get('seed')) || Math.floor(Math.random() * 1e9) + 1;
+  const journey = home ? Journey.from(home) : Journey.begin(seed);
+  if (query.has('street') && !home) journey.leave(journey.arrive(rapier));
+
+  /** Puts up the place you're in, with you in it. */
+  const arrive = (): Game => {
+    const world = journey.arrive(rapier);
+    const house = buildHouse(PLANS[journey.site]);
+    const here = new Game(canvas, camera, scene, front, house, world, journey, {
+      changed: () => keeper?.touch(),
+      walked: () => keeper?.touchPerson(),
+      drive,
+    });
+    // Get every shader ready now, so opening the first drawer doesn't stutter.
+    here.view.update(camera, canvas.clientHeight || 1);
+    const drawings = here.rummage.drawings(journey.oneOfEach());
+    scene.add(drawings);
+    renderer.compile(scene, camera);
+    scene.remove(drawings);
+    return here;
+  };
+
+  const cut = document.querySelector<HTMLElement>('#cut')!;
+  let cutting = false;
+  const drive = () => {
+    if (cutting) return;
+    cutting = true;
+    cut.classList.add('shut');
+    setTimeout(() => {
+      // All in one go, so there's never a moment when half of it could be saved.
+      game.interrupt();
+      const { world } = game;
+      journey.leave(world);
+      game.free();
+      game = arrive();
+      resize();
+      keeper?.write();
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          cut.classList.remove('shut');
+          cutting = false;
+        }),
+      );
+    }, CUT_SECONDS * 1000);
+  };
+
   const keeper: Keeper | null =
-    shelf &&
-    new Keeper(
-      shelf,
-      {
-        main: () => ({ seed, person: game.person, store: world.store.save(), falling: world.falling() }),
-        shapes: world.shapes,
-        heap: (container) => game.rummage.heapOf(container),
-      },
-      home?.shapes,
-    );
-  const game: Game = new Game(canvas, camera, scene, front, house, world, seed, heaps, home?.person ?? FIRST, {
-    heapChanged: (container) => keeper?.touchHeap(container),
-    changed: () => keeper?.touch(),
-  });
+    shelf && new Keeper(shelf, { main: () => journey.save(game.world, game.person), shapes: journey.shapes, heaps: journey.heaps }, home);
+  let game = arrive();
   if (keeper) {
     keeper.onTrouble = (trouble) => {
       if (trouble) tell('This phone has no room left to save your home.', 6);
@@ -130,15 +159,6 @@ async function start() {
   new ResizeObserver(resize).observe(canvas);
   resize();
 
-  // Get every shader ready now, so opening the first drawer doesn't stutter.
-  game.view.update(camera, canvas.clientHeight);
-  const drawings = game.rummage.drawings(
-    world.store.all().filter(({ type, location }, i, all) => location.place === 'container' && DRAWER_KEYS.includes(type as never) && all.findIndex((other) => other.type === type) === i).map(({ id }) => id),
-  );
-  scene.add(drawings);
-  renderer.compile(scene, camera);
-  scene.remove(drawings);
-
   canvas.addEventListener('webglcontextrestored', () => {
     scene.traverse((object) => {
       if ('shadow' in object) (object.shadow as { needsUpdate: boolean }).needsUpdate = true;
@@ -147,7 +167,7 @@ async function start() {
 
   const stats = makeStats(
     () =>
-      `${canvas.width} x ${canvas.height}, ${renderer.info.render.calls} draws, ${renderer.info.render.triangles} triangles\n${game.view.count} things, seed ${seed}`,
+      `${canvas.width} x ${canvas.height}, ${renderer.info.render.calls} draws, ${renderer.info.render.triangles} triangles\n${game.view.count} things, seed ${journey.seed}, trips ${journey.trips}`,
   );
 
   const pace = makePace((next) => {
@@ -164,18 +184,19 @@ async function start() {
     renderer.info.reset();
     game.step(dt);
     keeper?.step(dt);
+    const { house, view } = game;
     house.update(now / 1000);
     if (game.lookingDown) scene.background = dark;
     renderer.render(scene, camera);
     game.drawOnTop(() => {
       // The room again without the room: just the drawer and the backpack, over everything.
       scene.background = null;
-      house.root.visible = game.view.root.visible = false;
+      house.root.visible = view.root.visible = false;
       renderer.autoClear = false;
       renderer.clearDepth();
       renderer.render(scene, camera);
       renderer.autoClear = true;
-      house.root.visible = game.view.root.visible = true;
+      house.root.visible = view.root.visible = true;
       scene.background = background;
     });
     canvas.classList.add('ready');
@@ -189,7 +210,7 @@ async function start() {
       keeper?.write();
     });
   }
-  if (query.has('debug')) Object.assign(window, { game, renderer, keeper });
+  if (query.has('debug')) Object.defineProperties(window, { game: { get: () => game }, renderer: { value: renderer }, keeper: { value: keeper }, journey: { value: journey }, scene: { value: scene } });
 }
 
 /** Watches the frame rate, and asks for a coarser picture if the phone can't keep up. */

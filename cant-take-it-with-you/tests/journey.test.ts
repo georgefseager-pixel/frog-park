@@ -1,0 +1,350 @@
+import './canvas';
+import RAPIER from '@dimforge/rapier3d-compat';
+import { Quaternion, Vector3 } from 'three';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { arriveAt, HOME, linesOf, PLANS, waysOf } from '../src/house/plan';
+import { packable, TYPE_KEYS, typeOf } from '../src/items/catalogue';
+import { planDrop } from '../src/items/packing';
+import { drawerOf, siteOf, type Item, type Location, type Space } from '../src/items/store';
+import { Journey } from '../src/journey';
+import { walkTo } from '../src/player/walk';
+import { makeRng } from '../src/rng';
+import { forget, Keeper, readHome, type Person, type Shelf } from '../src/save';
+import { UNITS } from '../src/scene/units';
+import { BODY, GRIDS } from '../src/tuning';
+import { World } from '../src/world/world';
+
+beforeAll(async () => {
+  await RAPIER.init();
+});
+
+/** Out of the house and into the street. */
+function setOut(seed = 7): { journey: Journey; world: World } {
+  const journey = Journey.begin(seed);
+  journey.leave(journey.arrive(RAPIER));
+  return { journey, world: journey.arrive(RAPIER) };
+}
+
+const find = (journey: Journey, type: Item['type'], where = 'world') => {
+  const item = journey.store.all().find((i) => i.type === type && i.location.place === where && (i.location.place !== 'world' || siteOf(i.location) === 'street'));
+  if (!item) throw new Error(`No ${type}`);
+  return item;
+};
+
+/** The first way something fits in a grid, or null. */
+function room(journey: Journey, id: string, space: Space): Location | null {
+  const { footprint } = typeOf(journey.store.get(id).type);
+  const grid = GRIDS[space];
+  for (const turned of [false, true]) {
+    for (let col = 0; col < grid.cols; col++) {
+      for (let row = 0; row < grid.rows; row++) {
+        const plan = planDrop(grid, journey.store.packedIn(space), { id, footprint, turned }, col + 0.5, row + 0.5, null);
+        if (plan.kind === 'fit') return { place: 'grid', space, ...plan.spot };
+      }
+    }
+  }
+  return null;
+}
+
+const ids = (journey: Journey) => journey.store.all().map(({ id }) => id).sort();
+/** What everything is and where, apart from what's in the open. */
+const kept = (journey: Journey) => new Map(journey.store.all().map(({ id, type, variation, location }) => [id, JSON.stringify([type, variation, location])]));
+
+class Box implements Shelf {
+  readonly things = new Map<string, string>();
+  get length() {
+    return this.things.size;
+  }
+  key = (i: number) => [...this.things.keys()][i] ?? null;
+  getItem = (name: string) => this.things.get(name) ?? null;
+  setItem = (name: string, value: string) => void this.things.set(name, value);
+  removeItem = (name: string) => void this.things.delete(name);
+}
+const person: Person = { x: 0.7, z: 1.2, yaw: 0.4, pitch: -0.1 };
+const write = (journey: Journey, world: World, shelf: Shelf, at = person) =>
+  new Keeper(shelf, { main: () => journey.save(world, at), shapes: journey.shapes, heaps: journey.heaps }).write();
+
+describe('home on the first day', () => {
+  it('is empty but for a mattress and the kitchen', () => {
+    const journey = Journey.begin(1);
+    const world = journey.arrive(RAPIER);
+    expect(world.items().filter(({ type }) => !typeOf(type).fixed).map(({ type }) => type)).toEqual(['mattress']);
+    expect(world.items()).toHaveLength(HOME.fitted.length + 1);
+    expect(world.anyMoving).toBe(false);
+  });
+});
+
+describe('the other house', () => {
+  it('has everything standing safely and nothing inside anything else, whatever is in the drawers', () => {
+    const wrong: string[] = [];
+    for (const seed of [7, 8]) {
+      const { world, journey } = setOut(seed);
+      expect(world.anyMoving).toBe(false);
+      for (const { id, type, location } of world.items()) {
+        if (typeOf(type).cloth) continue;
+        const posed = world.solids.posedOf(id);
+        const deep = world.solids.overlap(posed, new Vector3(...location.at), new Quaternion(...location.turn), false, (tag) => tag.id === id);
+        if ((deep?.deep ?? 0) > 0.004) wrong.push(`${id} sinks into something by ${deep!.deep.toFixed(3)}`);
+        if (!typeOf(type).fixed && !location.wall && !world.steadyNow(id)) wrong.push(`${id} is unsteady at ${location.at.map((v) => v.toFixed(2)).join()}`);
+      }
+      expect(journey.store.all().length).toBeGreaterThan(200);
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it('has nothing lying about that belongs in a drawer', () => {
+    const { world } = setOut();
+    const floor = world.items().filter(({ type, location }) => packable(type) && location.at[1] < 0.02 && location.at[2] > 0);
+    // Shoes and an umbrella by the door, a letter on the mat, a cone in the box room.
+    expect(floor.map(({ type }) => type).sort()).toEqual(['cone', 'letter', 'shoes', 'shoes', 'shoes', 'umbrella']);
+  });
+
+  it('has something in nearly every container, and different things on every trip', () => {
+    const inside = (seed: number) => {
+      const { journey } = setOut(seed);
+      const units = journey.store.all().filter(({ type, location }) => typeOf(type).drawers && location.place === 'world' && siteOf(location) === 'street');
+      expect(units.length).toBeGreaterThan(17);
+      let bare = 0;
+      for (const { id, type } of units) {
+        expect(UNITS[typeOf(type).model]).toBeDefined();
+        const drawers = Array.from({ length: typeOf(type).drawers! }, (_, i) => journey.store.inContainer(drawerOf(id, i)).length);
+        if (!drawers.some(Boolean)) bare++;
+      }
+      expect(bare).toBeLessThan(2);
+      return journey.store.all().filter(({ location }) => location.place === 'container').map(({ type, variation }) => `${type}${variation}`).join();
+    };
+    expect(inside(7)).not.toBe(inside(8));
+    expect(inside(7)).toBe(inside(7));
+  });
+
+  it('lets you walk through every door, both ways, and out to the van', () => {
+    const stuck: string[] = [];
+    for (const name of ['home', 'street'] as const) {
+      const plan = PLANS[name];
+      const journey = Journey.begin(3);
+      const first = journey.arrive(RAPIER);
+      if (name === 'street') {
+        journey.leave(first);
+        journey.arrive(RAPIER);
+      }
+      for (const way of waysOf(plan)) {
+        for (const from of [-1, 1]) {
+          // The same house again, with every door shut.
+          const world = new World(RAPIER, journey.store, journey.shapes, plan);
+          const [dx, dz] = way.along === 'x' ? [0, 1] : [1, 0];
+          let at = { x: way.x + dx * from * 1.05, z: way.z + dz * from * 1.05 };
+          const going = { x: -dx * from * BODY.walkSpeed, z: -dz * from * BODY.walkSpeed };
+          let blocker: string | null = null;
+          for (let i = 0; i < 180; i++) {
+            blocker = world.doors.step(1 / 60, at, going).blocker ?? blocker;
+            at = walkTo(world.ground, at.x, at.z, at.x + going.x / 60, at.z + going.z / 60, BODY.radius);
+          }
+          const past = -from * (dx * (at.x - way.x) + dz * (at.z - way.z));
+          if (past < 0.5) stuck.push(`${name} door ${way.door} from ${from}: ${past.toFixed(2)}, ${blocker}`);
+        }
+      }
+      const { x, z } = arriveAt(plan);
+      expect(z).toBeGreaterThan(linesOf(plan).back + BODY.radius);
+      expect(x).toBeCloseTo(plan.gate, 0);
+    }
+    expect(stuck).toEqual([]);
+  }, 60000);
+});
+
+describe('a trip', () => {
+  it('brings home what was packed, and loses only what was left', () => {
+    const { journey, world } = setOut();
+    const [chest, sofa, armchair, bed] = [find(journey, 'chest'), find(journey, 'sofa'), find(journey, 'armchair'), find(journey, 'bed')];
+    const inside = journey.store.all().filter(({ location }) => location.place === 'container' && location.container.startsWith(`${chest.id}/`));
+    expect(inside.length).toBeGreaterThan(5);
+    world.remove(chest.id, room(journey, chest.id, 'van')!);
+    world.remove(sofa.id, room(journey, sofa.id, 'van')!);
+    world.remove(bed.id, { place: 'hands', rest: 0 });
+    // Out on the pavement is still left behind.
+    world.toss(armchair.id, new Vector3(0.7, 0.1, -6), new Quaternion(), 0, new Vector3());
+    const jumper = find(journey, 'shirt', 'container');
+    journey.store.move({ [jumper.id]: { place: 'grid', space: 'backpack', col: 0, row: 0, turned: false } });
+
+    const before = kept(journey);
+    const wereHome = journey.store.inWorld('home').map(({ id }) => id);
+    const gone = journey.leave(world);
+    const after = kept(journey);
+    expect([...gone, ...after.keys()].sort()).toEqual([...before.keys()].sort());
+    expect(new Set([...gone, ...after.keys()]).size).toBe(before.size);
+    for (const [id, was] of after) expect(was, id).toBe(before.get(id));
+    expect([...after.keys()].sort()).toEqual([...wereHome, chest.id, sofa.id, bed.id, jumper.id, ...inside.map(({ id }) => id)].filter((id, i, all) => all.indexOf(id) === i).sort());
+    expect(gone).toContain(armchair.id);
+    expect(journey.site).toBe('home');
+    expect(journey.person).toBeNull();
+    const back = journey.arrive(RAPIER);
+    expect(back.anyMoving).toBe(false);
+    expect(back.items().map(({ id }) => id).sort()).toEqual(wereHome.sort());
+  });
+
+  it('never duplicates or loses anything, over a lot of careless trips', () => {
+    const rng = makeRng(99);
+    const pick = <T,>(list: readonly T[]): T => list[Math.floor(rng() * list.length)]!;
+    const journey = Journey.begin(21);
+    let world = journey.arrive(RAPIER);
+    let made = 0;
+    for (let leg = 0; leg < 6; leg++) {
+      const { store } = journey;
+      for (let i = 0; i < 160; i++) {
+        const item = pick(store.all());
+        const { location } = item;
+        if (typeOf(item.type).fixed || (location.place === 'world' && siteOf(location) !== world.site)) continue;
+        const total = store.all().length;
+        const units = world.items().filter(({ type }) => typeOf(type).drawers);
+        const unit = pick(units);
+        const to = pick<Location | null>([
+          room(journey, item.id, 'van'),
+          room(journey, item.id, 'backpack'),
+          { place: 'hands', rest: 0 },
+          { place: 'container', container: drawerOf(unit.id, Math.floor(rng() * typeOf(unit.type).drawers!)) },
+        ]);
+        if (!to) continue;
+        try {
+          if (location.place === 'world') world.remove(item.id, to);
+          else if (rng() < 0.2) world.toss(item.id, new Vector3(...world.plan.safe).setY(0.8 + rng()), new Quaternion(), 0, new Vector3());
+          else store.move({ [item.id]: to });
+        } catch {
+          // Refused, which must leave everything as it was.
+        }
+        expect(store.all().length).toBe(total);
+        for (const { type } of store.packedIn('backpack').map(({ id }) => store.get(id))) expect(packable(type)).toBe(true);
+      }
+      const before = ids(journey);
+      const doomed = new Set(store.all().filter(({ id }) => {
+        const { location } = store.outermost(id);
+        return location.place === 'world' && siteOf(location) === 'street';
+      }).map(({ id }) => id));
+      const from = journey.site;
+      const gone = journey.leave(world);
+      world.free();
+      expect(new Set(gone)).toEqual(from === 'street' ? doomed : new Set());
+      const left = ids(journey);
+      expect([...left, ...gone].sort()).toEqual(before);
+      world = journey.arrive(RAPIER);
+      const fresh = ids(journey).filter((id) => !left.includes(id));
+      if (journey.site === 'home') expect(fresh).toEqual([]);
+      // Names are never used twice, not even those of things long gone.
+      const numbers = fresh.map((id) => Number(id.split('-')[1]));
+      if (numbers.length) expect(Math.min(...numbers)).toBeGreaterThan(made);
+      made = Math.max(made, ...ids(journey).map((id) => Number(id.split('-')[1])));
+      // Nothing is inside something that isn't there.
+      for (const { id } of journey.store.all()) expect(() => journey.store.outermost(id)).not.toThrow();
+    }
+    expect(journey.trips).toBe(3);
+  }, 60000);
+
+  it('takes furniture in the van and never in the backpack', () => {
+    const { journey, world } = setOut();
+    for (const type of TYPE_KEYS.filter((key) => !typeOf(key).fixed)) {
+      const { id } = journey.store.add(type, 0, { place: 'hands', rest: 0 });
+      const inVan = room(journey, id, 'van');
+      expect(inVan, `${type} in an empty van`).not.toBeNull();
+      journey.store.move({ [id]: inVan! });
+      const move = () => journey.store.move({ [id]: { place: 'grid', space: 'backpack', col: 0, row: 0, turned: false } });
+      if (packable(type)) expect(move).not.toThrow();
+      else expect(move, type).toThrow();
+      journey.store.discard(id);
+    }
+    const cupboard = world.items().find(({ type }) => typeOf(type).fixed)!;
+    expect(() => journey.store.move({ [cupboard.id]: { place: 'hands', rest: 0 } })).toThrow();
+    expect(() => journey.store.move({ [cupboard.id]: { place: 'grid', space: 'van', col: 0, row: 0, turned: false } })).toThrow();
+  });
+
+  it('has room for a sofa, a wardrobe and a grandfather clock, with gaps to fill', () => {
+    const { journey, world } = setOut();
+    for (const type of ['sofa', 'wardrobe', 'longcase'] as const) {
+      const { id } = find(journey, type);
+      world.remove(id, room(journey, id, 'van')!);
+    }
+    const used = journey.store.packedIn('van').reduce((sum, { footprint: { cols, rows } }) => sum + cols * rows, 0);
+    expect(GRIDS.van.cols * GRIDS.van.rows - used).toBeGreaterThan(20);
+  });
+});
+
+describe('saving a trip', () => {
+  it('comes back to the street exactly as it was left', () => {
+    const { journey, world } = setOut();
+    const chair = find(journey, 'chair');
+    world.remove(chair.id, { place: 'grid', space: 'van', col: 0, row: 0, turned: true });
+    const cushion = find(journey, 'cushion');
+    world.toss(cushion.id, new Vector3(0.7, 1, 1.5), new Quaternion(), 0, new Vector3());
+    world.settleNow();
+    for (let i = 0; i < 90; i++) world.doors.step(1 / 60, { x: 0.75, z: -1 }, { x: 0, z: 1.4 });
+    expect(world.doors.isOpen(0)).toBe(true);
+    journey.heaps.set('cabinet-1/0', [['letter-9', 0.1, 0.02, 1]]);
+    const shelf = new Box();
+    write(journey, world, shelf);
+
+    const again = Journey.from(readHome(shelf)!);
+    const back = again.arrive(RAPIER);
+    expect(again.site).toBe('street');
+    expect(again.trips).toBe(1);
+    expect(again.person).toEqual(person);
+    expect(back.anyMoving).toBe(false);
+    expect(kept(again)).toEqual(kept(journey));
+    expect(back.doors.angles).toEqual(world.doors.angles);
+    expect(again.heaps).toEqual(journey.heaps);
+    // A third of a megabyte is plenty. Phones allow five for everything at this address.
+    expect([...shelf.things.values()].reduce((sum, { length }) => sum + length, 0)).toBeLessThan(330000);
+
+    // And then home, which leaves nothing of the street in storage.
+    again.leave(back);
+    const home = again.arrive(RAPIER);
+    const keeper = new Keeper(shelf, { main: () => again.save(home, person), shapes: again.shapes, heaps: again.heaps }, readHome(shelf));
+    keeper.write();
+    const names = [...shelf.things.keys()];
+    expect(names.filter((name) => name.includes('/shape/')).every((name) => again.store.has(name.split('/').pop()!))).toBe(true);
+    expect(names).not.toContain('cant-take-it-with-you/drawer/cabinet-1/0');
+    expect(kept(Journey.from(readHome(shelf)!))).toEqual(kept(again));
+    forget(shelf);
+    expect(shelf.length).toBe(0);
+  });
+
+  it('only remembers where you were standing if you’re still in the same place', () => {
+    const journey = Journey.begin(5);
+    const world = journey.arrive(RAPIER);
+    const shelf = new Box();
+    const at = { x: 1, z: 1, yaw: 0, pitch: 0 };
+    const keeper = new Keeper(shelf, { main: () => journey.save(world, at), shapes: journey.shapes, heaps: journey.heaps });
+    keeper.write();
+    const main = shelf.getItem('cant-take-it-with-you/save');
+    at.x = 1.8;
+    keeper.touchPerson();
+    keeper.step(1);
+    // Walking about doesn't write everything out again.
+    expect(shelf.getItem('cant-take-it-with-you/save')).toBe(main);
+    expect(readHome(shelf)!.person.x).toBe(1.8);
+    shelf.setItem('cant-take-it-with-you/person', JSON.stringify({ x: 9, z: 9, yaw: 0, pitch: 0, site: 'street' }));
+    expect(readHome(shelf)!.person.x).toBe(1);
+  });
+
+  it('opens a home saved before there was a street, and fits its kitchen', () => {
+    const old = Journey.begin(5);
+    const world = old.arrive(RAPIER);
+    for (const { id, type } of world.items()) if (typeOf(type).fixed) world.discard(id);
+    const mug = old.store.add('mug', 0, { place: 'hands', rest: 0 });
+    // Where the worktop used to be one flat piece, there's a sink now.
+    old.store.move({ [mug.id]: { place: 'world', at: [7.04, 0.9, 2.38], turn: [0, 0, 0, 1], rest: 0, wall: false } });
+    const shelf = new Box();
+    write(old, world, shelf);
+    const saved = JSON.parse(shelf.getItem('cant-take-it-with-you/save')!) as Record<string, unknown>;
+    for (const name of ['site', 'trips', 'doors', 'found']) delete saved[name];
+    shelf.setItem('cant-take-it-with-you/save', JSON.stringify(saved));
+
+    const journey = Journey.from(readHome(shelf)!);
+    const home = journey.arrive(RAPIER);
+    home.settleNow();
+    expect(journey.site).toBe('home');
+    expect(home.items().filter(({ type }) => typeOf(type).fixed)).toHaveLength(HOME.fitted.length);
+    const rests = home.boxOf(mug.id).low.y;
+    expect(rests).toBeGreaterThan(0.6);
+    expect(rests).toBeLessThan(0.85);
+    // Only once.
+    write(journey, home, shelf);
+    expect(Journey.from(readHome(shelf)!).arrive(RAPIER).items()).toHaveLength(home.items().length);
+  });
+});
