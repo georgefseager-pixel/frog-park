@@ -12,7 +12,7 @@ import { rand } from './stock.js';
 // How each figure stands or goes (the shader in city.js knows them by number)
 export const POSE = { stand: 0, walk: 1, fight: 2, sit: 3, lie: 4, creep: 5, crouch: 6, aim: 7, look: 8, carry: 9, rummage: 10, run: 11, hands: 12 }, STAYS = new Set([2, 3, 4, 6, 7, 8, 10, 12]);
 const P = POSE, turn = (a, b, k) => { let d = (b - a) % 6.2832; if (d > 3.1416) d -= 6.2832; if (d < -3.1416) d += 6.2832; return a + d * k; }, of = (a, r) => a[Math.floor(r * a.length) % a.length];
-const TOPS = [[96, 88, 72], [70, 78, 92], [104, 70, 60], [78, 92, 70], [120, 104, 80], [62, 60, 72]], LEGS = [[44, 48, 56], [58, 52, 46], [38, 40, 44]], SKIN = [[208, 168, 140], [150, 108, 84], [98, 70, 56], [226, 186, 160]], HAIR = [[40, 34, 30], [66, 52, 38], [110, 100, 92], [26, 24, 24]];
+const TOPS = [[96, 88, 72], [70, 78, 92], [104, 70, 60], [78, 92, 70], [120, 104, 80], [62, 60, 72]], LEGS = [[44, 48, 56], [58, 52, 46], [38, 40, 44]], GREY = [[126, 132, 116], [112, 120, 110], [138, 138, 122], [98, 106, 98]], SKIN = [[208, 168, 140], [150, 108, 84], [98, 70, 56], [226, 186, 160]], HAIR = [[40, 34, 30], [66, 52, 38], [110, 100, 92], [26, 24, 24]];
 
 export function makeActs({ put, street, big, k_, door, city }) {
   const crew = new Map(); let quarry = null, last = 0, dt = 0, g = null;
@@ -21,7 +21,8 @@ export function makeActs({ put, street, big, k_, door, city }) {
   function goes(p, x, y, o, out) {
     let m = crew.get(p.id); if (!m || last - m.at > 1500 || Math.hypot(m.x - x, m.y - y) > 190) crew.set(p.id, m = { x: o.x ?? x, y: o.y ?? y, yaw: o.face ?? 0 }); m.at = last;
     const dx = x - m.x, dy = y - m.y, d = Math.hypot(dx, dy); if (d > (m.on ? .3 : 1.4)) { m.on = true; const v = Math.min(d, (o.v || 4) * Math.max(1, d / 16) * dt); m.x += dx / d * v; m.y += dy / d * v; m.yaw = turn(m.yaw, Math.atan2(dy, dx), Math.min(1, dt * 6)); out.push(put(p, m.x, m.y, m.yaw, d / (o.v || 4) > 7 ? P.walk : o.go ?? P.walk)); return m; }
-    m.on = false; if (o.face !== undefined) m.yaw = turn(m.yaw, o.face, Math.min(1, dt * 5)); out.push(put(p, m.x, m.y, m.yaw, o.pose || 0)); return m;
+    m.on = false; if (o.face !== undefined) m.yaw = turn(m.yaw, o.face, o.now && !dt ? 1 : Math.min(1, dt * 5));      // `now`: an event's stopped the clock, and they've already looked round
+     out.push(put(p, m.x, m.y, m.yaw, o.pose || 0)); return m;
   }
   const facing = (m, x, y) => Math.atan2(y - m.y, x - m.x), clear = (x, y) => !city.over(...pos(x, y)), beat = d => d ? Math.max(0, Math.min(1, (g.t - d.t) / Math.max(1, d.due - d.t))) : 0;
 
@@ -45,7 +46,7 @@ export function makeActs({ put, street, big, k_, door, city }) {
     const { x, y } = quarry, b = beat(d), l = d?.label || '', near = Math.max(2.4, 1.3 * k_());
     w.forEach((p, i) => {
       const m = crew.get(p.id) || { x: r.spot[0], y: r.spot[1] }, f = facing(m, x, y), mine = d && p === by; if (d && /^Drive/.test(l) && p.id !== (d.b || d.who?.[1])) { const an = f + (i - w.length / 2) * .5; return goes(p, x - Math.cos(an) * (16 - 8 * b), y - Math.sin(an) * (16 - 8 * b), { v: 5, go: P.walk, pose: P.hands, face: f }, out); }
-      if (!mine) return goes(p, m.x, m.y, { pose: P.crouch, face: f }, out); if (/^Shoot|bow|catapult/.test(l)) return goes(p, m.x, m.y, { pose: P.aim, face: f }, out);
+      if (!mine) return goes(p, m.x, m.y, { pose: P.crouch, face: f, now: true }, out); if (/^Shoot|bow|catapult/.test(l)) return goes(p, m.x, m.y, { pose: P.aim, face: f, now: true }, out);
       const far = Math.hypot(x - m.x, y - m.y), go = Math.min(1, b * 1.25), to = Math.max(near, far * (1 - go)); goes(p, x - Math.cos(f) * to, y - Math.sin(f) * to, { v: /^Run/.test(l) ? 9 : 4, go: /^Run/.test(l) ? P.run : P.creep, pose: /snare/.test(l) ? P.rummage : P.crouch, face: f }, out);
     });
   }
@@ -87,7 +88,8 @@ export function makeActs({ put, street, big, k_, door, city }) {
     if (r.phase !== 'walk') return set; const [x, y, yaw] = on(9), c = a.c;
     if (a.kind === 'van') thing(o, x, y, yaw + .18, k, VAN); if (a.kind === 'block') { const [bx, by, bw] = on(15); thing(o, bx, by, bw + 1.35, k, BUS); for (let i = 0; i < 4; i++) { const t = (i % 2 ? 1 : -1) * (2 + s() * 2) * k, f = (i < 2 ? -5.5 : 5.5) * k; thing(o, bx + Math.cos(bw) * f - Math.sin(bw) * t, by + Math.sin(bw) * f + Math.cos(bw) * t, bw + (s() - .5) * 1.6, k, CAR(of([[126, 36, 32], [48, 66, 90], [168, 168, 162], [58, 60, 62]], s()))); } }
     if (a.kind === 'dogs') for (let i = 0; i < Math.min(8, c.n || 5); i++) { const [bx, by, bw] = on(-8 - s() * 6), t = (s() - .5) * 7 * k; thing(o, bx - Math.sin(bw) * t, by + Math.cos(bw) * t, bw, k * 1.1, BEAST.dog); }
-    if (a.kind === 'shout') { const b = c.at ? { x: c.at[0], y: c.at[1], up: c.at[2] } : (q => q && { x: q[1], y: q[2], up: q[4] })(window_(x0, y0)); if (b) { const l = Math.hypot(b.x - x0, b.y - y0) || 1; let t = 0; while (t < l && clear(x0 + (b.x - x0) * t / l, y0 + (b.y - y0) * t / l)) t += .4; const f = Math.atan2(b.y - y0, b.x - x0), z = Math.max(2.6, (b.up - 1) * 2.9); o.push([x0 + Math.cos(f) * (t - .25), y0 + Math.sin(f) * (t - .25), z - 1.6, f + 1.5708, .8, .05, 1, 226, 222, 210]); } }
+    if (a.kind === 'shout') { const b = c.at ? { x: c.at[0], y: c.at[1], up: c.at[2] } : (q => q && { x: q[1], y: q[2], up: q[4] })(window_(x0, y0)); if (b) { const l = Math.hypot(b.x - x0, b.y - y0) || 1; let t = 0; while (t < l && clear(x0 + (b.x - x0) * t / l, y0 + (b.y - y0) * t / l)) t += .4; const f = Math.atan2(b.y - y0, b.x - x0), z = Math.max(2.6, (b.up - 1) * 2.9); o.push([x0 + Math.cos(f) * (t - .25), y0 + Math.sin(f) * (t - .25), z - 1.6, f + 1.5708, .8, .05, 1, 226, 222, 210]);
+      for (let i = 0; i < 6; i++) { const q = (i - 2.5) * .8 * k_() + (s() - .5), e = t - .9 - s() * 1.6 * k_(), p = folk(r.id * 53 + i, x0 + Math.cos(f) * e - Math.sin(f) * q, y0 + Math.sin(f) * e + Math.cos(f) * q, f + (s() - .5) * .7, 0); set.who.push({ ...p, dead: 1, skin: of(GREY, s()) }); } } }      // the ones underneath, looking up
     const them = (n, m, wide, gait, back) => { for (let i = 0; i < n; i++) { const [ex, ey, ew] = on(m + (i % 2) * 1.6), t = (i - (n - 1) / 2) * wide * k_(); set.who.push(folk(r.id * 37 + r.met * 11 + i, ex - Math.sin(ew) * t, ey + Math.cos(ew) * t, ew + (back ? 0 : 3.1416), gait)); } };
     if (a.kind === 'people') them(c.n || (/two people|two of them/i.test(c.text) ? 2 : 3), 11, 1.1, 0); if (a.kind === 'mugged') { const n = Math.min(6, c.n || 3); them(Math.ceil(n / 2), 6, 1.2, 0); them(Math.floor(n / 2), -7, 1.2, 0, true); } if (a.kind === 'stopped') them(Math.min(5, c.n || 2), 9, 1.2, P.aim); if (a.kind === 'lying') them(1, 9, 0, P.lie);
     return set;

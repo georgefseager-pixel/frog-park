@@ -1,13 +1,13 @@
 // Reads everything the game puts on the screen when the numbers are at their most awkward: one person or eight, nobody rested, one of everything or none,
-// one barricade, somewhere next door and somewhere miles off. George got "That's 0 kilometres, and I'm exhausted". node tests/words.js [print]
-const { chromium } = require('playwright'), serve = require('./serve.js'), { meet, pictures } = require('./steps.js'), reads = require('./odd.js'), print = process.argv[2] === 'print';
+// one barricade, somewhere next door and somewhere miles off. George got "That's 0 kilometres, and I'm exhausted". node tests/words.js [1|2|3] [print]: a third of it, or all of it. Run the three side by side, it's a lot of pages
+const { chromium } = require('playwright'), serve = require('./serve.js'), { meet, pictures } = require('./steps.js'), reads = require('./odd.js'), print = process.argv.includes('print'), only = +process.argv[2] || 0;
 let bad = 0; const check = (what, ok, got = '') => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${what}${got !== '' ? '  ' + String(got).slice(0, 1500) : ''}`); };
 (async () => {
-  const port = +process.env.PORT || 8179, s = await serve(port), b = await chromium.launch(), errs = [], lost = new Set(), lines = new Set(); let states = 0, walks = 0;
+  const port = +process.env.PORT || 8179, s = await serve(port), b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] }), errs = [], lost = new Set(), lines = new Set(); let states = 0, walks = 0;
   const one = async (lat, lon, what, part) => {
     const c = await b.newContext({ viewport: { width: 390, height: 663 }, hasTouch: true, isMobile: true }), p = await c.newPage(), js = (f, a) => p.evaluate(f, a); p.setDefaultTimeout(20000); p.on('pageerror', e => errs.push(e.message)); pictures(p, lost);
     await c.addInitScript(at => { if (!localStorage.getItem('dead-reckoning')) localStorage.setItem('dead-reckoning', JSON.stringify({ v: 1, base: null, view: { at, zoom: 16.5 }, met: true })); }, [lon, lat]);
-    await p.goto(`http://localhost:${port}/`); await p.waitForFunction('window.DR&&DR.M.map.loaded()'); await p.waitForTimeout(300); await js(what => { const f = DR.M.map.queryRenderedFeatures({ layers: ['buildings'] }); DR.go((f.find(f => f.properties.t === what) || f.find(f => f.properties.t)).id); }, what); await p.click('[data-do=claim]'); await meet(p); await p.waitForFunction('DR.game.ground'); await js(() => { const g = DR.game.g; window.crew = g.people.slice(); g.people[0].skill = 'heal'; });
+    await p.goto(`http://localhost:${port}/`); await p.waitForFunction('window.DR&&DR.M.map.loaded()'); await p.waitForTimeout(300); await js(what => { const f = DR.M.map.queryRenderedFeatures({ layers: ['buildings'] }); DR.go((f.find(f => f.properties.t === what) || f.find(f => f.properties.t)).id); }, what); await p.click('[data-do=claim]'); await meet(p); await p.waitForFunction('DR.game.ground'); await js(() => { for (const l of ['city', 'veil']) DR.M.map.setLayoutProperty(l, 'visibility', 'none'); }).catch(() => {});      /* it's the words that matter here, and the city's slow to draw */ await js(() => { const g = DR.game.g; window.crew = g.people.slice(); g.people[0].skill = 'heal'; });
     const see = async tag => { for (const t of (await js(() => document.body.innerText)).split('\n')) if (t.trim().length > 3) lines.add(t.trim() + '\u0000' + tag); };
     for (const people of [1, 2, 4]) for (const tired of [2, 50, 97]) for (const have of [0, 1, 2.4, 40]) {
       if ((people + tired + have * 10 | 0) % 2 !== part) continue; states++; const tag = `${what}: ${people} people, tired ${tired}, ${have} of everything`;
@@ -21,8 +21,8 @@ let bad = 0; const check = (what, ok, got = '') => { if (!ok) bad++; console.log
     }
     await c.close();
   };
-  await Promise.all([one(51.4617, -.1137, 'Pub', 0), one(51.4617, -.1137, 'Pub', 1), one(51.5836, -.0198, 'Pub', 0)]);
+  await Promise.all([[51.4617, -.1137, 'Pub', 0], [51.4617, -.1137, 'Pub', 1], [51.5836, -.0198, 'Pub', 0]].filter((_, i) => !only || only === i + 1).map(l => one(...l)));
   const wrong = [...lines].map(l => l.split('\u0000')).filter(([t]) => reads(t)), once = new Map(wrong.map(([t, tag]) => [reads(t), `${t}   (${tag})`])); if (print) console.log([...new Set([...lines].map(l => l.split('\u0000')[0]))].sort().join('\n'));
-  check('it’s all been read', states > 25 && walks > 40 && lines.size > 600, `${lines.size} lines, ${states} states, ${walks} walks planned`); check('every line reads right', !once.size, once.size ? '\n      ' + [...once.values()].slice(0, 14).join('\n      ') : ''); check('and the ones that came and went', ![...lost].some(t => !/\.webp|\.png/.test(t)), [...lost].filter(t => !/\.webp|\.png/.test(t)).slice(0, 6).join('\n      ')); check('no errors', !errs.length, errs[0] || '');
+  check('it’s all been read', states > (only ? 12 : 25) && walks > (only ? 12 : 40) && lines.size > (only ? 200 : 600), `${lines.size} lines, ${states} states, ${walks} walks planned`); check('every line reads right', !once.size, once.size ? '\n      ' + [...once.values()].slice(0, 14).join('\n      ') : ''); check('and the ones that came and went', ![...lost].some(t => !/\.webp|\.png/.test(t)), [...lost].filter(t => !/\.webp|\.png/.test(t)).slice(0, 6).join('\n      ')); check('no errors', !errs.length, errs[0] || '');
   console.log(bad ? `${bad} failed` : 'all good'); await b.close(); s.close?.(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('FAIL  it broke  ' + e.message.slice(0, 400)); process.exit(1); });
