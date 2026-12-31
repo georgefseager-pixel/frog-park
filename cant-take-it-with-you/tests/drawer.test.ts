@@ -63,33 +63,49 @@ group('a drawer', () => {
     }
   });
 
-  it('never lets cloth underneath show through cloth on top', () => {
-    let covered = 0;
-    let through = 0;
+  it('never lets anything show through what is lying on it', () => {
+    const cell = 0.005;
+    const cols = Math.round(DRAWER.width / cell);
+    const rows = Math.round(DRAWER.depth / cell);
+    /** The height of a body's top over each bit of the drawer. */
+    const topOf = ({ target, wanted, cloth, profile: p }: Body) => {
+      const out = new Float32Array(cols * rows).fill(-Infinity);
+      const made = cloth && profileOf(wanted!, cloth.index, cell);
+      const cos = Math.cos(target.angle);
+      const sin = Math.sin(target.angle);
+      for (let i = 0; i < out.length; i++) {
+        const x = ((i % cols) + 0.5) * cell - DRAWER.width / 2;
+        const z = (Math.floor(i / cols) + 0.5) * cell - DRAWER.depth / 2;
+        const from = made ?? p;
+        const dx = made ? x : x - target.x;
+        const dz = made ? z : z - target.z;
+        const col = Math.floor((made ? dx : dx * cos - dz * sin) / from.cell + from.nx / 2);
+        const row = Math.floor((made ? dz : dx * sin + dz * cos) / from.cell + from.nz / 2);
+        if (col < 0 || row < 0 || col >= from.nx || row >= from.nz) continue;
+        const top = from.top[row * from.nx + col]!;
+        out[i] = made ? top : target.y + top + dx * target.slopeX + dz * target.slopeZ;
+      }
+      return out;
+    };
+    const count = { clothCovered: 0, clothThrough: 0, solidCovered: 0, solidThrough: 0 };
     for (const pile of piles) {
-      const surfaces = pile.bodies.filter((b) => b.cloth).map((b) => profileOf(b.wanted!, b.cloth!.index, 0.005));
-      const at = (p: (typeof surfaces)[number], x: number, z: number) => {
-        const col = Math.floor(x / p.cell + p.nx / 2);
-        const row = Math.floor(z / p.cell + p.nz / 2);
-        return col < 0 || row < 0 || col >= p.nx || row >= p.nz ? -Infinity : p.top[row * p.nx + col]!;
-      };
-      for (let x = -0.28; x <= 0.28; x += 0.005) {
-        for (let z = -0.2; z <= 0.2; z += 0.005) {
-          let below = -Infinity;
-          for (const surface of surfaces) {
-            const y = at(surface, x, z);
-            if (y === -Infinity) continue;
-            if (below > -Infinity) {
-              covered++;
-              if (y < below - 0.0005) through++;
-            }
-            below = Math.max(below, y);
+      const below = new Float32Array(cols * rows).fill(-Infinity);
+      for (const body of pile.bodies) {
+        topOf(body).forEach((y, i) => {
+          if (y === -Infinity) return;
+          if (below[i]! > -Infinity) {
+            const over = body.cloth ? 'cloth' : 'solid';
+            count[`${over}Covered`]++;
+            if (y < below[i]! - 0.0015) count[`${over}Through`]++;
           }
-        }
+          below[i] = Math.max(below[i]!, y);
+        });
       }
     }
-    expect(covered).toBeGreaterThan(10000);
-    expect(through / covered).toBeLessThan(0.004);
+    expect(count.clothCovered).toBeGreaterThan(10000);
+    expect(count.solidCovered).toBeGreaterThan(1000);
+    expect(count.clothThrough / count.clothCovered).toBeLessThan(0.001);
+    expect(count.solidThrough / count.solidCovered).toBeLessThan(0.002);
   });
 
   it('makes held things clear the heap and the edge on the way out', () => {

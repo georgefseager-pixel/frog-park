@@ -295,13 +295,21 @@ export class Pile {
       const { at, dx, dz } = place(i);
       lift = Math.max(lift, this.field[at]! - slopeX * dx - slopeZ * dz - this.#bottoms[i]!);
     }
+    // Pressing the heap down flattens a tilt by as much as it squashes that height.
+    const flatten = squash(lift + 0.005, this.height) / 0.005 - squash(lift, this.height) / 0.005;
+    let y = Infinity;
     for (let i = 0; i < count; i++) {
       const { at, dx, dz } = place(i);
-      this.field[at] = Math.max(this.field[at]!, lift + slopeX * dx + slopeZ * dz + this.#tops[i]!);
+      const tilt = slopeX * dx + slopeZ * dz;
+      const top = lift + tilt + this.#tops[i]!;
+      this.field[at] = Math.max(this.field[at]!, top);
+      // It can't be squashed itself, so go by its top and let it nestle into what's under it.
+      // Going by its base would push it up through whatever is lying on it.
+      y = Math.min(y, squash(top, this.height) - tilt * flatten - this.#tops[i]!);
     }
-    target.y = squash(lift, this.height);
-    target.slopeX = slopeX;
-    target.slopeZ = slopeZ;
+    target.y = Math.max(0, count ? y : squash(lift, this.height));
+    target.slopeX = slopeX * flatten;
+    target.slopeZ = slopeZ * flatten;
   }
 
   #drape(body: Body, count: number): void {
