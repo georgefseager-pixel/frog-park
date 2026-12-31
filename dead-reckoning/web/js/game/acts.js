@@ -8,15 +8,14 @@ import { pos } from '../city.js';
 import * as H from './hold.js';
 import * as sim from './sim.js';
 import { rand } from './stock.js';
+import { POSE } from './pose.js';
 
-// How each figure stands or goes (the shader in city.js knows them by number)
-export const POSE = { stand: 0, walk: 1, fight: 2, sit: 3, lie: 4, creep: 5, crouch: 6, aim: 7, look: 8, carry: 9, rummage: 10, run: 11, hands: 12 }, STAYS = new Set([2, 3, 4, 6, 7, 8, 10, 12]);
 const P = POSE, turn = (a, b, k) => { let d = (b - a) % 6.2832; if (d > 3.1416) d -= 6.2832; if (d < -3.1416) d += 6.2832; return a + d * k; }, of = (a, r) => a[Math.floor(r * a.length) % a.length];
 const TOPS = [[96, 88, 72], [70, 78, 92], [104, 70, 60], [78, 92, 70], [120, 104, 80], [62, 60, 72]], LEGS = [[44, 48, 56], [58, 52, 46], [38, 40, 44]], GREY = [[126, 132, 116], [112, 120, 110], [138, 138, 122], [98, 106, 98]], SKIN = [[208, 168, 140], [150, 108, 84], [98, 70, 56], [226, 186, 160]], HAIR = [[40, 34, 30], [66, 52, 38], [110, 100, 92], [26, 24, 24]];
 
 export function makeActs({ put, street, big, k_, door, city }) {
   const crew = new Map(); let quarry = null, last = 0, dt = 0, g = null;
-  const folk = (seed, x, y, yaw, gait = 0) => { const r = rand(seed * 7919 + 17); r(); return { x, y, z: 0, yaw, gait, dead: 0, luck: r(), size: .96 + r() * .08, top: of(TOPS, r()), legs: of(LEGS, r()), skin: of(SKIN, r()), hair: of(HAIR, r()) }; };
+  const folk = (seed, x, y, yaw, gait = 0) => { const r = rand(seed * 7919 + 17); r(); return { key: 's' + seed, x, y, z: 0, yaw, gait, dead: 0, luck: r(), size: .96 + r() * .08, top: of(TOPS, r()), legs: of(LEGS, r()), skin: of(SKIN, r()), hair: of(HAIR, r()) }; };
   // Somebody going to a spot, and what they do once they're there
   function goes(p, x, y, o, out) {
     let m = crew.get(p.id); if (!m || last - m.at > 1500 || Math.hypot(m.x - x, m.y - y) > 190) crew.set(p.id, m = { x: o.x ?? x, y: o.y ?? y, yaw: o.face ?? 0 }); m.at = last;
