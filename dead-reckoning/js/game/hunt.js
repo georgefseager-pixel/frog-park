@@ -2,7 +2,7 @@
 // a mechanic. It can have its own rooms etc associated with it, and can be something you do in parkland - with bigger green areas having
 // more opportunities etc." The parks are the real ones (greens.js). How big one is decides what lives there and how much of it. It runs
 // down as they hunt it, and comes back over a week or so. Meat goes off, so there's a point to a smokehouse. No screen in here.
-import { R, dark, day, demand, heat, hour, fight, hurt, lose, near, note, onward, party, pick, scout, sentence, take } from './sim.js';
+import { R, dark, day, demand, heat, hour, fight, hurt, lose, near, nerves, note, onward, party, pick, scout, sentence, take } from './sim.js';
 import { doing } from './hold.js';
 import { has } from './people.js';
 import { mark } from './morale.js';
@@ -18,16 +18,16 @@ export const GAME = {
   goose: { ha: 4, food: 6, w: 3, some: 'geese', one: 'a goose', art: 'g-goose' }, muntjac: { ha: 10, food: 11, w: 2.2, some: 'muntjac deer', one: 'a muntjac', art: 'g-muntjac' }, deer: { ha: 32, food: 21, w: 3, some: 'deer', one: 'a deer', art: 'g-deer' }
 };
 const wild_ = q => q.what === 'wood' || q.what === 'field' ? 2 : 1;       // there's more in a wood than there is on a football pitch
-export const lives = q => Object.keys(GAME).filter(k => q.ha * wild_(q) >= GAME[k].ha && !(k === 'goose' && (q.what === 'wood' || q.what === 'graves')));
+export const lives = q => Object.keys(GAME).filter(k => q.ha * wild_(q) >= GAME[k].ha && !(k === 'goose' && (q.what === 'wood' || q.what === 'graves' || q.what === 'plots')));
 export const most = q => clamp(1 + 1.5 * Math.sqrt(q.ha * wild_(q)), 1.6, 26);
 export const left = (g, q) => { const m = most(q), w = g.wild?.[q.id]; return w ? Math.min(m, w.n + (g.t - w.t) / DAY * m / 8) : m; };
 const use = (g, q, n) => { (g.wild ||= {})[q.id] = { n: Math.max(0, Math.round((left(g, q) - n) * 100) / 100), t: Math.floor(g.t) }; };
 export const plenty = (g, q) => { const v = left(g, q) / most(q); return v < .2 ? [0, 'Hardly anything left'] : v < .5 ? [1, 'Not much left'] : v < .8 ? [2, 'Some'] : [3, 'Plenty']; };
-export const called = (q, st) => q.name || `the ${{ park: 'green', wood: 'woods', graves: 'cemetery', field: 'fields' }[q.what] || 'green'}${st ? ` by ${st}` : ' round the corner'}`;
+export const called = (q, st) => q.name || `the ${{ park: 'green', wood: 'woods', graves: 'cemetery', field: 'fields', plots: 'allotments' }[q.what] || 'green'}${st ? ` by ${st}` : ' round the corner'}`;
 export const pitches = q => { const n = q.ha / .714; return n < 1.6 ? 'About one football pitch' : `About ${n < 12 ? Math.round(n) : n < 60 ? Math.round(n / 5) * 5 : Math.round(n / 10) * 10} football pitches`; };
 export const beasts = q => { const a = lives(q).reverse().slice(0, 3).map(k => GAME[k].some); return Big(sentence(a)); };
 // The best one for today: near, big, and with something left in it
-export const best = (g, list) => (list || []).map(q => [left(g, q) * (1 + Math.min(q.ha, 60) / 30) / (240 + q.away) * (left(g, q) / most(q) < .3 ? .2 : 1), q]).filter(q => left(g, q[1]) >= 1.2 && q[1].away < 1300).sort((a, b) => b[0] - a[0])[0]?.[1] || null;
+export const best = (g, list, far = 1300) => (list || []).map(q => [left(g, q) * (1 + Math.min(q.ha, 60) / 30) / (240 + q.away) * (left(g, q) / most(q) < .3 ? .2 : 1), q]).filter(q => left(g, q[1]) >= 1.2 && q[1].away < far).sort((a, b) => b[0] - a[0])[0]?.[1] || null;
 
 /* Out there. They walk about, slowly, till they see something */
 const bow = g => doing(g, 'archery'), dogs = g => doing(g, 'kennels'), wait_ = (g, r) => { const q = r.hunt; r.next = g.t + Math.round((18 + R(g) * 28) * Math.pow(most(q) / Math.max(.5, left(g, q)), .6) * (hour(g.t) < 9 || hour(g.t) > 17 ? .75 : 1) / (1 + .7 * Math.min(1.3, dogs(g))) / (party(g, r).some(p => p.skill === 'scavenge') ? 1.2 : 1)); };
@@ -59,7 +59,7 @@ export const BEGIN = {}, START = {
   litter(g, r, c) { const p = pick(g, party(g, r)); return { ...c, p: p.id, art: 'f-kennels', text: `There’s a lurcher lying under the bandstand with a collar on, and four half-grown pups behind her. She’s very thin. She growls at ${p.name}, but she doesn’t get up. “She’s somebody’s dog,” says ${p.name}. “They’d make good hunters, once they’ve been fed.”` }; },
   dogs(g, r, c) { const p = pick(g, party(g, r)), n = 4 + Math.floor(R(g) * 5); return { ...c, p: p.id, n, art: 'dogs', text: next(g, 'dogs', [`${p.name} looks round. There are ${COUNT[n]?.toLowerCase() || n} dogs behind them${c.st === 'the road' ? '' : ` on ${c.st}`}. They can smell the meat.`, `Something’s been following them for a while. It’s dogs, ${COUNT[n]?.toLowerCase() || n} of them, and they’re not keeping their distance any more.`]) }; }
 };
-const shot = r => r.ammo >= 1, care = w => w.reduce((m, p) => m * (has(p, 'clumsy') ? 1.18 : 1) * (has(p, 'quick') ? .86 : 1) * (has(p, 'steady') ? .9 : 1), 1);
+const shot = r => r.ammo >= 1; export const care = w => nerves(w) * (w.some(p => has(p, 'quick')) ? .86 : 1);
 // What they get out of it, as much as they can carry
 function bag(g, r, k) { use(g, r.hunt, 1); const F = GAME[k], n = take(r, 'food', F.food); r.got[k] = (r.got[k] || 0) + 1; r.fresh = (r.fresh || 0) + n; g.bagged = (g.bagged || 0) + F.food; for (const p of party(g, r)) p.mood = Math.min(100, (p.mood ?? 50) + 3); wait_(g, r); return n < F.food - .5 ? ` They can only carry some of it: ${Math.round(n)} food.` : ` That’s ${F.food} food.`; }
 const gash = (g, p, n, how) => { lose(g, p.id, Math.round(n), how); g.hurts = p.id; if (p.dead) return `${p.name} didn’t make it.`; p.wound = true; return p.hp < 40 ? `${p.name} is badly hurt.` : `${p.name} is bleeding.`; };
@@ -85,7 +85,7 @@ export const CHOICE = {
     out.push({ label: 'Go home', cost: Object.keys(r.got).length ? `With ${gotten(r.got)}` : 'With nothing', act: () => { r.hunt.done = true; return ''; } }); return out;
   },
   grass(g, r, c) {
-    const w = party(g, r), p = w.find(q => q.id === c.p) || w[0], b = w.find(q => q !== p), q = c.gid && group(g, c.gid), n = c.n, it = n > 1 ? 'them' : 'it', all = n > 2 ? 'all of them' : n > 1 ? 'both of them' : 'it', k = 1 + (n - 1) * .35, done = () => { if (q) { g.killed = (g.killed || 0) + q.n; gone(g, q); } if (r.hunt) use(g, r.hunt, .4); }, odds = v => clamp(fight(g, r, v * k), .04, .75), then = t => / didn’t make it/.test(t) ? t : `${t} They killed ${all}.`; if (c.gid && !q || !p) return [{ label: 'It’s over', act: () => '' }];
+    const w = party(g, r), p = w.find(q => q.id === c.p) || w[0], b = w.find(q => q !== p), q = c.gid && group(g, c.gid), n = c.n, it = n > 1 ? 'them' : 'it', all = n > 2 ? 'all of them' : n > 1 ? 'both of them' : 'it', k = 1 + (n - 1) * .35, done = () => { if (q) { S.killed(g, q.n); gone(g, q); } if (r.hunt) use(g, r.hunt, .4); }, odds = v => clamp(fight(g, r, v * k), .04, .75), then = t => / didn’t make it/.test(t) ? t : `${t} They killed ${all}.`; if (c.gid && !q || !p) return [{ label: 'It’s over', act: () => '' }];
     return [
       { label: b ? 'All go for ' + it : 'Fight ' + it, cost: b ? 'Whoever’s nearest could get hurt' : `${p.name}, alone`, by: b ? [p.id, b.id] : [p.id], risk: odds(b ? .24 : .36), beats: b ? [`${b.name} runs across the grass.`, `${b.name} gets hold of ${it} by the collar and pulls.`] : [`${p.name} gets an arm free.`, `${p.name} hits ${it}, and hits ${it} again.`], act: hit => { done(); return hit ? then(hurt(g, r, 'fighting in the park', b ? [p, b] : [p])) : `They killed ${all}. Nobody’s hurt.`.replace(/^They/, b ? 'They' : p.name).replace(' Nobody’s hurt.', b ? ' Nobody’s hurt.' : ''); } },
       ...(shot(r) ? [{ label: 'Shoot ' + it, cost: `${Math.min(n, Math.floor(r.ammo))} ammunition, and there’ll be nothing left to hunt`, by: [(b || p).id], risk: odds(.1), beats: [`“Keep still!” shouts ${(b || p).name}.`, 'The noise goes all the way across the park.'], act: hit => { r.ammo -= Math.min(n, Math.floor(r.ammo)); const [x, y] = near(r); heat(g, x, y, .1); S.hear(g, x, y, 300, .7); done(); if (r.hunt) r.hunt.done = true; return hit ? then(hurt(g, r, 'fighting in the park', [p])) : `That was the end of ${it}. Everything else in the park has gone, so they’re heading home.`; } }] : []),

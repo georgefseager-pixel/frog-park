@@ -59,7 +59,7 @@ function style() {
     sources: {
       low: { type: 'vector', tiles: ['dr://t/{z}/{x}/{y}.pbf.gz'], minzoom: 10, maxzoom: 13, bounds: [-.515, 51.28, .338, 51.695] },
       detail: { type: 'vector', tiles: ['dr://t/{z}/{x}/{y}.pbf.gz'], minzoom: 14, maxzoom: 14, bounds: [-.515, 51.28, .338, 51.695] },
-      words: { type: 'geojson', data: empty() }, edges: { type: 'geojson', data: empty() }, pin: { type: 'geojson', data: empty() }, runs: { type: 'geojson', data: empty() }, dots: { type: 'geojson', data: empty() }, nests: { type: 'geojson', data: empty() }, bars: { type: 'geojson', data: empty() }, zone: { type: 'geojson', data: empty() }, jobs: { type: 'geojson', data: empty() },
+      words: { type: 'geojson', data: empty() }, edges: { type: 'geojson', data: empty() }, pin: { type: 'geojson', data: empty() }, runs: { type: 'geojson', data: empty() }, dots: { type: 'geojson', data: empty() }, nests: { type: 'geojson', data: empty() }, bars: { type: 'geojson', data: empty() }, zone: { type: 'geojson', data: empty() }, jobs: { type: 'geojson', data: empty() }, turf: { type: 'geojson', data: empty() },
       scrawl: { type: 'geojson', data: { type: 'FeatureCollection', features: SCRAWL.map(([x, y, n]) => feat('Point', [x, y], { n })) } }
     },
     layers: [
@@ -70,6 +70,8 @@ function style() {
       ...roads('detail', high),
       { id: 'buildings', type: 'fill', source: 'detail', 'source-layer': 'bld', ...high, paint: { 'fill-color': '#a69b88', 'fill-outline-color': '#6f6757' } },
       { id: 'mine', type: 'fill', source: 'detail', 'source-layer': 'bld', ...high, filter: none, paint: { 'fill-color': AMBER } },
+      { id: 'turf', type: 'fill', source: 'turf', minzoom: 11.5, paint: { 'fill-color': ['get', 'c'], 'fill-opacity': .2, 'fill-antialias': false } },
+      { id: 'turf-edge', type: 'line', source: 'turf', minzoom: 11.5, layout: { 'line-join': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 1.6, 17, 4], 'line-dasharray': [2.4, 1.6], 'line-opacity': .9 } },
       { id: 'zone', type: 'line', source: 'zone', minzoom: 12, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#94784a', 'line-width': metres(5, 1.6) } },
       { id: 'runs-under', type: 'line', source: 'runs', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': INK, 'line-width': 6, 'line-opacity': .45 } },
       { id: 'runs', type: 'line', source: 'runs', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['case', ['==', ['get', 'alt'], 1], '#9fd6a4', '#fff3d6'], 'line-width': 2.6, 'line-dasharray': [.1, 2.1] } },
@@ -196,6 +198,11 @@ export function makeMap(el, view, on) {
         f.home = b.home; const k = [b.home, b.job, b.made, b.faces].join('|'); if (k === f.k) continue; f.k = k; f.el.className = `flag${b.home ? ' home' : b.job === 'none' ? ' empty' : ''}`; f.el.style.setProperty('--done', `${Math.round((b.made ?? 1) * 100)}%`); f.el.setAttribute('aria-label', b.home ? 'Your base' : `Yours. ${b.name}`);
         f.el.innerHTML = `<span class="what"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${b.home ? 'M4 11.500 12 5l8 6.500V20H4z' : ICON[b.job] || ICON.home}"/></svg></span>${b.faces ? `<span class="ins">${b.faces}</span>` : ''}`;
       }
+    },
+    others(list, tap) {                               // other people: the ground they hold, and whoever's in charge of it
+      const all = it._o ||= new Map(), here = new Set(list.map(q => q.id)); data('turf', list.map(q => feat('Polygon', [q.edge], { c: q.colour })));
+      for (const [id, m] of all) if (!here.has(id)) { m.m.remove(); all.delete(id); }
+      for (const q of list) { let m = all.get(q.id); if (!m) { const el = document.createElement('button'); el.addEventListener('click', e => { e.stopPropagation(); m.tap(q.id); }); all.set(q.id, m = { el, k: '', m: new gl.Marker({ element: el, anchor: 'bottom', offset: [0, -14] }).setLngLat(q.at).addTo(map) }); } m.tap = tap; const k = q.cls + q.html + q.name; if (k !== m.k) { m.k = k; m.el.className = `camp ${q.cls}`; m.el.style.setProperty('--c', q.colour); m.el.innerHTML = q.html; m.el.setAttribute('aria-label', q.name); } }
     },
     people(list, tap) {                               // a face over everybody who's out
       const here = new Set(); for (const q of list) { here.add(q.id); let p = pins.get(q.id); if (!p) { const el = document.createElement('button'); el.addEventListener('click', e => { e.stopPropagation(); p.tap(p.q); }); pins.set(q.id, p = { el, k: '', o: 0, w: 0 }); map.getCanvasContainer().append(el); } p.q = q; p.tap = tap; const k = q.cls + q.html; if (k !== p.k) { p.k = k; p.el.className = 'pin ' + q.cls; p.el.innerHTML = q.html; p.el.setAttribute('aria-label', q.name); } }

@@ -7,7 +7,7 @@ import { barred, behind, lookouts, solid } from './hold.js';
 import * as S from './strays.js';
 
 const { HORDE } = S, NEAR = 950, BIG = 70, PACE = { idle: 1.3, drift: 1.9, noise: 3.2, hunt: 3.4, chase: 6 };      // metres a minute. People walk at 55
-export const many = n => n < 2 ? 'one' : n < 3 ? 'two' : n < 4 ? 'three' : n < 6 ? 'four or five' : n < 7 ? 'half a dozen' : n < 10 ? 'eight or nine' : n < 15 ? 'about a dozen' : n < 25 ? 'about twenty' : n < 35 ? 'about thirty' : n < 48 ? 'forty or so' : 'too many to count';
+export const many = n => n < 2 ? 'one' : n < 3 ? 'two' : n < 4 ? 'three' : n < 6 ? 'four or five' : n < 7 ? 'half a dozen' : n < 10 ? 'eight or nine' : n < 15 ? 'about a dozen' : n < 25 ? 'about twenty' : n < 35 ? 'about thirty' : n < 48 ? 'forty or so' : 'fifty or more';
 export const tally = n => n < 7 ? n : n < 10 ? 8 : n < 15 ? 12 : n < 25 ? 20 : n < 35 ? 30 : n < 48 ? 40 : '50+';      // the same, as a figure for the map
 const gap = (g, q) => Math.hypot(q.x - g.base.x, q.y - g.base.y), lengthOf = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
 let was = '', yes = false; export const ready = g => { const k = g.base.id + ':' + net.edges.length; if (k !== was) { was = k; yes = net.edges.length > 0 && !!snap(g.base.x, g.base.y); } return yes; };      // are the streets round here loaded?
@@ -48,7 +48,7 @@ export const upto = (q, g) => q.mode === 'hunt' ? 'They know where you live.' : 
 export const arrives = q => q.pts ? (q.len - q.d) / PACE[q.mode] : 0; // minutes until they get where they're going
 
 const local = g => { const { x, y } = g.base; return (busy(x, y) * 2 + busy(x + 400, y) + busy(x - 400, y) + busy(x, y + 400) + busy(x, y - 400)) / 6; };
-const room = g => { const c = local(g), d = Math.min(day(g.t), 40); return { groups: Math.round(2.6 + c * 4.6 + d * .07), heads: 50 + c * 170 + d * 6 }; };
+const room = g => { const c = local(g), d = Math.min(day(g.t), 40); const f = g.fewer || 0; return { groups: Math.max(1, Math.round(2.6 + c * 4.6 + d * .07 - f / 32)), heads: Math.max(20, 50 + c * 170 + d * 6 - f) }; };
 export function spawn(g, min, max, n) {
   let best = null; for (let i = 0; i < 7; i++) { const a = R(g) * 6.283, d = min + R(g) * (max - min), s = snap(g.base.x + Math.cos(a) * d, g.base.y + Math.sin(a) * d); if (!s || Math.hypot(s.x - g.base.x, s.y - g.base.y) < min || behind(g, s.x, s.y)) continue; const v = busy(s.x, s.y) + R(g) * .35; if (!best || v > best.v) best = { v, s }; }
   if (!best) return null; const { x, y } = best.s, a = R(g);
@@ -56,7 +56,7 @@ export function spawn(g, min, max, n) {
 }
 // The first time the streets are there, and every few hours after
 export function fill(g) {
-  if (!ready(g)) return; S.fill(g); const w = room(g), first = !g.dead; g.dead ||= []; if (!g.ask && !g.deed) for (const q of [...g.dead]) if (q.n < HORDE - 1 && q.mode === 'idle' && !q.pts && gap(g, q) > 60) S.scatter(g, q);
+  if (!ready(g)) return; if (g.fewer) g.fewer = g.fewer < 2 ? 0 : g.fewer * .955; S.fill(g); const w = room(g), first = !g.dead; g.dead ||= []; if (!g.ask && !g.deed) for (const q of [...g.dead]) if (q.n < HORDE - 1 && q.mode === 'idle' && !q.pts && gap(g, q) > 60) S.scatter(g, q);
   if (first) { while (g.dead.length < w.groups && spawn(g, day(g.t) === 1 ? 230 : 170, 900)); return; }
   g.dead = g.dead.filter(q => q.mode !== 'idle' || gap(g, q) < NEAR + 350); const heads = g.dead.reduce((s, q) => s + q.n, 0); if (g.dead.length < w.groups && heads < w.heads) spawn(g, 620, 920);
 }
@@ -128,7 +128,7 @@ export function bump(g) {                                            // a run wa
   return null;
 }
 export function stir(g, x, y, v) {
-  (g.noise ||= []).push({ x: Math.round(x), y: Math.round(y), v }); if (g.noise.length > 5) g.noise.shift();
+  if (g.rain) v *= .7; (g.noise ||= []).push({ x: Math.round(x), y: Math.round(y), v }); if (g.noise.length > 5) g.noise.shift();
   S.hear(g, x, y, 50 + v * 1000); if (g.dead && ready(g)) for (const q of g.dead) if ((q.mode === 'idle' || q.mode === 'drift') && Math.hypot(q.x - x, q.y - y) < 90 + v * 1100 && R(g) < .7) go(g, q, x + R(g) * 40 - 20, y + R(g) * 40 - 20, 'noise');
 }
 // Some of a horde heads off on its own, and the rest of it stays put

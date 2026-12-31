@@ -10,7 +10,7 @@ export const MORE = {
   wash: ['Wash house', 'Half as many people get ill, and everybody feels better', 'Fewer people get ill, and everybody feels a bit better', 'wash'],
   remember: ['Place to remember', 'People get over losing somebody twice as fast', 'People get over losing somebody sooner', 'remember'],
   cells: ['Lock-up', 'Half as many fights and thefts, and somewhere to put whoever starts them', 'Fewer fights and thefts, and somewhere to put whoever starts them', 'cells'],
-  local: ['Pub', 'Somewhere to go in the evening. Lifts everybody', 'Somewhere to go in the evening. Lifts everybody a bit', 'local'],
+  local: ['Pub', 'Somewhere to go in the evening. Lifts everybody. It gets noisy', 'Somewhere to go in the evening. Lifts everybody a bit. It gets noisy', 'local'],
   canteen: ['Canteen', 'People eat together and get to know each other. A proper dinner costs half', 'People eat together and get to know each other', 'canteen'],
   classroom: ['Classroom', 'Every three days or so, somebody learns something useful', 'Every five days or so, somebody learns something useful', 'classroom'],
   market: ['Swap shop', 'Traders come every couple of days, and give you a better price', 'Traders come more often', 'market'],
@@ -21,22 +21,22 @@ export const MORE = {
   smokehouse: ['Smokehouse', 'Fresh meat never goes off, and traders give you more for things', 'Fresh meat keeps for a week', 'smokehouse'],
   snares: ['Trapper’s shed', 'Somebody checks the snares in the nearest park every morning. The bigger the park, the more there is to eat', 'Somebody checks a few snares in the nearest park every morning. The bigger the park, the more there is to eat', 'snares'],
   // The one-offs. Somebody has to come across what they need first
-  arcade: ['Arcade', 'Games in the evening. Lifts everybody, while there’s fuel for it', 'Games in the evening. Lifts everybody a bit, while there’s fuel for it', 'arcade'],
-  cinema: ['Cinema', 'A film every night. Lifts everybody, while there’s fuel for it', 'A film every night. Lifts everybody a bit, while there’s fuel for it', 'cinema'],
+  arcade: ['Arcade', 'Games in the evening. Lifts everybody, while there’s fuel for it. The generator’s loud', 'Games in the evening. Lifts everybody a bit, while there’s fuel for it. The generator’s loud', 'arcade'],
+  cinema: ['Cinema', 'A film every night. Lifts everybody, while there’s fuel for it. The generator’s loud', 'A film every night. Lifts everybody a bit, while there’s fuel for it. The generator’s loud', 'cinema'],
   library: ['Library', 'Something to read. People learn faster in the classroom too', 'Something to read', 'library'],
   brewery: ['Brewery', 'Beer. Lifts everybody, and traders give you more for things', 'Beer. Lifts everybody a bit', 'brewery'],
-  growroom: ['Grow room', '6 food every morning, whatever the weather, while there’s fuel for it', '4 food every morning, while there’s fuel for it', 'growroom'],
+  growroom: ['Grow room', '6 food every morning, whatever the weather, while there’s fuel for it. The generator’s loud', '4 food every morning, while there’s fuel for it. The generator’s loud', 'growroom'],
   hens: ['Hen house', '4 food every morning', '3 food every morning', 'hens'],
   forge: ['Forge', 'Everybody fights better, and barricades go up faster', 'Everybody fights a bit better, and barricades go up a bit faster', 'forge'],
-  musicroom: ['Music room', 'Somebody plays most nights. Lifts everybody, and people get to know each other', 'Somebody plays now and then. Lifts everybody a bit', 'musicroom'],
+  musicroom: ['Music room', 'Somebody plays most nights. Lifts everybody, and people get to know each other. You can hear it from the street', 'Somebody plays now and then. Lifts everybody a bit. You can hear it from the street', 'musicroom'],
   boxinggym: ['Boxing gym', 'Everybody fights better, and people who’ve fallen out settle it in the ring', 'Everybody fights a bit better, and people who’ve fallen out settle it in the ring', 'boxinggym'],
   sewing: ['Sewing room', 'Padded coats. Everybody who gets hurt gets hurt less', 'Padded sleeves. Everybody who gets hurt gets hurt a bit less', 'sewing'],
   bikes: ['Bike workshop', 'Everybody who goes out carries more, and gets there and back quicker', 'Everybody who goes out carries a bit more', 'bikes'],
   lab: ['Laboratory', '1 medicine every other morning', '1 medicine every three or four mornings', 'lab'],
   railway: ['Model railway', 'People go and watch the trains. Lifts everybody', 'People go and watch the trains. Lifts everybody a bit', 'railway'],
-  broadcast: ['Radio station', 'Music in the evening. People for miles can hear it, and some of them will come', 'Music in the evening. People nearby can hear it, and some of them will come', 'broadcast'],
+  broadcast: ['Radio station', 'Music in the evening. People for miles can hear it, and they won’t all be friendly', 'Music in the evening. People nearby can hear it, and they won’t all be friendly', 'broadcast'],
   archery: ['Archery range', 'People hunt with bows. No noise, no ammunition, and they don’t often miss', 'People hunt with bows. No noise, and no ammunition', 'archery'],
-  kennels: ['Kennels', 'Dogs. They find animals twice as fast, and bark when anything comes near the house', 'Dogs. They find animals faster, and bark when anything comes near the house', 'kennels']
+  kennels: ['Kennels', 'Dogs. They find animals twice as fast, and bark when anything comes near the house. They eat 1 food a day', 'Dogs. They find animals faster, and bark when anything comes near the house. They eat 1 food a day', 'kennels']
 };
 
 // The ones people ask for, once there are enough of them to need it. `at` is how big the place has to be (town.js). {p} is whoever's

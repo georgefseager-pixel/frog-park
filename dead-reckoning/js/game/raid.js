@@ -1,7 +1,8 @@
 // Inside a building, room by room. Everything you do is a turn: you make a noise, and whatever's in there gets to move.
 // No screen in here. Each action returns what happened, in order, for the screen to act out.
-import { R, party, member, living, siteDanger, day, hurt, note, heat, tidy, onward, worse, inside as contents, emptied } from './sim.js';
+import { R, party, member, living, siteDanger, day, hurt, nerves, note, heat, tidy, onward, worse, inside as contents, emptied } from './sim.js';
 import { has, stranger } from './people.js';
+import { bosses } from './others.js';
 import { GOODS, KIT } from './stock.js';
 import { box, layout, sliced } from '../plan.js';
 import { arms, canClaim, clear, enclosed } from './hold.js';
@@ -73,7 +74,7 @@ export function start(g, r, plan) {
   // People. Somebody you're looking for, or somebody who's just in there
   const er = g.errand; if (er?.id === s.id && er.state === 'go' && !z.errand) { const i = deep[0]; z.errand = true; z.dead = z.dead.filter(q => q.room !== i); if (er.fate === 'alive') put(i, { who: er.person }); else if (er.fate === 'gone') put(i, { letter: true }); else z.dead.push({ id: z.next++, room: i, n: 1, up: false, hear: true, kin: true }); }
   else if (known) return z;
-  else if (!pl.been && !z.first && many >= 3 && living(g).length < beds(g) + 2 && !s.held && R(g) < (living(g).length <= 2 ? .3 : g.raids > 5 && !g.met ? .4 : .08)) { g.met = (g.met || 0) + 1; const i = deep[0]; z.dead = z.dead.filter(q => q.room !== i); put(i, { who: stranger(() => R(g), [...g.people, ...(g.left || [])], freshId(g)) }); }
+  else if (!pl.been && !z.first && many >= 3 && living(g).length < beds(g) + 2 && !s.held && R(g) < (living(g).length <= 2 ? .3 : g.raids > 5 && !g.met ? .4 : .08)) { g.met = (g.met || 0) + 1; const i = deep[0]; z.dead = z.dead.filter(q => q.room !== i); put(i, { who: stranger(() => R(g), [...bosses(g), ...g.people, ...(g.left || [])], freshId(g)) }); }
   else if (!g.kit.dog && !z.first && R(g) < .025) put(deep[0], { dog: true });
   T.stash(g, z, s, pl, deep.find(i => i !== plan.exits[0].room && !z.rooms[i].items.some(t => t.who || t.letter || t.dog) && !z.dead.some(q => q.kin && q.room === i))); return z;
 }
@@ -84,7 +85,7 @@ export const run = g => g.runs.find(r => r.id === g.raid?.run), crew = g => run(
 export const beside = (z, i) => z.links.map((l, k) => ({ l, k, to: l.a === i ? l.b : l.b === i ? l.a : -1 })).filter(q => q.to >= 0);
 export const here = z => z.dead.filter(q => q.room === z.at), seenItems = (g, i) => { const keen = crew(g).some(p => p.skill === 'scavenge'); return g.raid.rooms[i].items.filter(t => !t.tucked || keen); };
 export const room = g => { const r = run(g); return r.cap - sum(r.bag); }, heard = (z, i) => !z.rooms[i].seen && z.dead.some(q => q.room === i && (q.up || q.hear));
-const nerves = w => w.reduce((m, p) => m * (has(p, 'steady') ? .87 : 1) * (has(p, 'clumsy') ? 1.17 : 1) * (p.tired > 70 ? 1.12 : 1) * (p.hp < 40 ? 1.12 : 1) * (p.mood < 25 ? 1.08 : p.mood > 72 ? .95 : 1), 1), hush = w => w.some(p => has(p, 'clumsy')) ? 1.5 : w.some(p => has(p, 'quick') || has(p, 'steady')) ? .8 : 1;
+const hush = w => w.some(p => has(p, 'clumsy')) ? 1.5 : w.some(p => has(p, 'quick') || has(p, 'steady')) ? .8 : 1;
 const power = (g, w) => w.reduce((s, p) => s + (p.skill === 'fight' ? 1.8 : 1) * (p.hp < 45 ? .75 : 1), 0) * arms(g) + (run(g).kit.crowbar ? .6 : 0) + (g.kit.dog && run(g).dog ? .4 : 0);
 const hard = g => .82 + .18 * worse(g);
 export function odds(g, how) {                                       // the chance somebody's hurt

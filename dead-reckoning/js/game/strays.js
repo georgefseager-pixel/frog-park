@@ -10,11 +10,11 @@ const REACH = 900, MOST = 420; export const HORDE = 8;               // fewer th
 const off = (a, x, y) => Math.hypot(a.x - x, a.y - y), half = v => Math.round(v * 2) / 2;
 // How many you'd expect in a hundred metres of street
 export const thick = (x, y, cls = 1) => (.1 + busy(x, y) * 1.15) * (cls ? 1 : .3);
-let sum = { k: '', list: [], n: 0 };
+let sum = { k: '', list: [], n: 0, mass: new Map() }; const PART = 40, cell = (x, y) => Math.round(x / PART) * 65536 + Math.round(y / PART), put = (m, x, y, v) => { const k = cell(x, y); m.set(k, (m.get(k) || 0) + v); };
 function streets(g) {
-  const k = g.base.id + ':' + net.edges.length; if (sum.k === k) return sum; const list = []; let n = 0;
-  net.edges.forEach((e, id) => { const m = e.p.length >> 2 << 1, x = e.p[m], y = e.p[m + 1]; if (e.len < 8 || Math.hypot(x - g.base.x, y - g.base.y) > REACH) return; n += e.len / 100 * thick(x, y, e.cls); list.push([n, id]); });
-  return sum = { k, list, n };
+  const k = g.base.id + ':' + net.edges.length; if (sum.k === k) return sum; const list = [], mass = new Map(); let n = 0;
+  net.edges.forEach((e, id) => { const m = e.p.length >> 2 << 1, x = e.p[m], y = e.p[m + 1]; if (e.len < 8 || Math.hypot(x - g.base.x, y - g.base.y) > REACH) return; const v = e.len / 100 * thick(x, y, e.cls); n += v; list.push([n, id]); const k = Math.max(1, Math.round(e.len / 20)); for (let i = 0; i < k; i++) put(mass, ...point(id, e.len * (i + .5) / k), v / k); });
+  return sum = { k, list, n, mass };
 }
 function drop(g, min, eyes) {                                        // one of them, somewhere likely
   const { list, n } = streets(g), t = R(g) * n; let a = 0, b = list.length - 1; while (a < b) { const m = (a + b) >> 1; if (list[m][0] < t) a = m + 1; else b = m; }
@@ -22,10 +22,23 @@ function drop(g, min, eyes) {                                        // one of t
   return Math.hypot(x - g.base.x, y - g.base.y) < min || behind(g, x, y) || eyes && seen(g, { ...q, n: 1 }, eyes) ? null : q;
 }
 // The first time the streets are there, and every few hours after. Clear a street and it stays quiet for days, until others wander in from further out
+const wanted = (g, n) => Math.min(MOST, Math.round(n * (1 + Math.min(day(g.t) - 1, 40) * .018)));
 export function fill(g) {
-  if (!ready(g)) return; const { n } = streets(g), want = Math.min(MOST, Math.round(n * (1 + Math.min(day(g.t) - 1, 40) * .018)));
+  if (!ready(g)) return; const want = wanted(g, streets(g).n);
   if (!g.loose) { g.loose = []; for (let i = 0; i < want * 2 && g.loose.length < want; i++) { const q = drop(g, day(g.t) < 2 ? 45 : 25); if (q) g.loose.push(q); } return; }
   g.loose = g.loose.filter(q => off(q, g.base.x, g.base.y) < REACH + 200); const eyes = sight(g); for (let i = Math.ceil((want - g.loose.length) * .06); i > 0; i--) { const q = drop(g, 260, eyes); if (q) g.loose.push(q); }
+}
+
+/* How many there are round here, against how many there usually would be: 1 is usual, under a half is a street that's been cleared, over one is
+   a bad place to be. Danger's worked out from it (sim.js), so killing them makes somewhere safer and leaving them to gather makes it worse.
+   `told` counts only the ones somebody's seen, and takes the streets nobody's looked down lately to be as bad as usual */
+const NEAR = 3, SOME = 4; let packs = { k: '' };
+export function pack(g, x, y, told) {
+  if (!g.loose || !ready(g)) return 1; const { n, mass } = streets(g), k = [g.seed, g.base.id, net.edges.length, Math.floor(g.t / 10), g.loose.length, g.killed || 0].join();
+  if (packs.k !== k) { packs = { k, all: new Map(), saw: new Map(), real: new Map(), told: new Map(), seen: new Map(), eyes: null, s: n ? wanted(g, n) / n : 1 }; for (const q of g.loose) { put(packs.all, q.x, q.y, 1); if (q.s) put(packs.saw, q.s[0], q.s[1], 1); } }
+  const at = cell(x, y), memo = told ? packs.told : packs.real; if (memo.has(at)) return memo.get(at); const X = Math.round(x / PART), Y = Math.round(y / PART); let want = 0, is = 0;
+  for (let i = -NEAR; i <= NEAR; i++) for (let j = -NEAR; j <= NEAR; j++) { if (i * i + j * j > 11) continue; const c = (X + i) * 65536 + Y + j, w = (mass.get(c) || 0) * packs.s; want += w; if (!told) is += packs.all.get(c) || 0; else { if (!packs.seen.has(c)) packs.seen.set(c, looked(g, (X + i) * PART, (Y + j) * PART, packs.eyes ||= sight(g)) < 720); is += packs.seen.get(c) ? packs.saw.get(c) || 0 : Math.max(w, packs.saw.get(c) || 0); } }
+  const v = Math.max(.3, Math.min(1.6, (is + SOME) / (want + SOME))); memo.set(at, v); return v;
 }
 
 /* Getting about. They keep to the streets, and a barricade stops them */
@@ -53,7 +66,9 @@ export function amble(g) {
 export function hear(g, x, y, r, p = .65) { let n = 0; for (const q of g.loose || []) if (off(q, x, y) < r && R(g) < p) { q.to = [Math.round(x + R(g) * 24 - 12), Math.round(y + R(g) * 24 - 12), g.t + 70 + Math.round(R(g) * 160)]; n++; } return n; }
 // Enough of them drawn to one spot, and it's a horde
 function bunch(g) { for (const q of g.loose) if (q.to) { const lot = g.loose.filter(o => off(o, q.x, q.y) < 24 && behind(g, o.x, o.y) === behind(g, q.x, q.y)); if (lot.length >= HORDE) { const m = muster(g, lot); m.rest = 90 + Math.floor(R(g) * 160); return; } } }
-export const fell = (g, lot) => { g.loose = g.loose.filter(q => !lot.includes(q)); g.killed = (g.killed || 0) + lot.length; };
+export const fell = (g, lot) => { g.loose = g.loose.filter(q => !lot.includes(q)); killed(g, lot.length); };
+// Every one of them that's killed is one fewer for a few days, till more come in from further out (dead.js)
+export const killed = (g, n) => { g.killed = (g.killed || 0) + n; g.fewer = Math.min(140, (g.fewer || 0) + n); };
 // A few of them, taken together as a group, and a group too small to be one going its separate ways
 export function muster(g, lot) { const [q] = lot; g.loose = g.loose.filter(o => !lot.includes(o)); const m = { id: g.next++, n: lot.length, x: q.x, y: q.y, pts: null, d: 0, len: 0, mode: 'idle', rest: 120, ...(q.s && { saw: [q.s[0], q.s[1], q.s[2], lot.length] }) }; (g.dead ||= []).push(m); return m; }
 export function scatter(g, q, n = q.n) { for (let i = 0; i < n; i++) { const o = { x: q.x, y: q.y, ...(q.saw && { s: [q.x, q.y, q.saw[2]] }) }; (g.loose ||= []).push(o); step(g, o, 1 + i * 3 + R(g) * 9); if (o.s) { o.s[0] = o.x; o.s[1] = o.y; } } if (n >= q.n) gone(g, q); else q.n -= n; }
