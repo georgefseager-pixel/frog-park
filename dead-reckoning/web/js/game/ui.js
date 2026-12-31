@@ -59,7 +59,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   }
   // What's waiting to be shown. How something went comes before whatever's next
   const now_what = () => g.event?.kind === 'done' ? happened : g.ask ? trouble : g.deed?.home ? doing : g.event && !g.deed ? happened : sim.over(g) ? ended : null;
-  function go() { if (rm && $('#ring').hidden) { rm = null; draw(true); } setTimeout(voice, 0); if (g && goback && !busy() && !g.ask && !g.event && !g.deed) { goback = false; showHome(); } if (g && !looping && !busy('#home')) { const n = now_what(); if (n) return n(); } if (looping && performance.now() - lap > 600) looping = false; if (!looping && running()) { looping = true; last = lap = performance.now(); const id = ++turn; requestAnimationFrame(t => loop(t, id)); } else dock(); }
+  function go() { if (rm && $('#ring').hidden) { rm = null; draw(true); } setTimeout(voice, 0); if (turned !== null && !busy()) unturn(); if (g && goback && !busy() && !g.ask && !g.event && !g.deed) { goback = false; showHome(); } if (g && !looping && !busy('#home')) { const n = now_what(); if (n) return n(); } if (looping && performance.now() - lap > 600) looping = false; if (!looping && running()) { looping = true; last = lap = performance.now(); const id = ++turn; requestAnimationFrame(t => loop(t, id)); } else dock(); }
   /* The strip above the clock: whoever's got something to say, and one thing to do about it */
   let times = {};
   function voice() {
@@ -82,8 +82,12 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
   function doing() {
     const d = g.deed; if (!d) return go(); document.body.classList.remove('asking'); if (d.home) { goback ||= athome(); return scene_(d.lines.map(t => [null, shot(d.ask.c.art), t]), () => { D.settle(g); keep(); go(); }); }
     const r = g.runs.find(q => q.id === d.run), w = d.wid && H.wall(g, d.wid), q = d.gid && group(g, d.gid), at = r ? sim.near(r) : w ? w.at : [g.base.x, g.base.y]; goback ||= athome(); open(null); hint(); follow = false; speed ||= 1; acc = 0; draw(true); dock();
-    fly(ll(r && q ? [(at[0] * 2 + q.x) / 3, (at[1] * 2 + q.y) / 3] : at), Math.max(d.wid ? 18.7 : 18.2, Math.min(18.9, map.getZoom())), { top: 70, bottom: 260, left: 0, right: 0 }); go();
+    fly(ll(r && q ? [(at[0] * 2 + q.x) / 3, (at[1] * 2 + q.y) / 3] : at), Math.max(d.wid ? 18.7 : 18.2, Math.min(18.9, map.getZoom())), { top: 70, bottom: 260, left: 0, right: 0 }, w ? down(w) : undefined); go();
   }
+  // Look along the street at a barricade, whichever way's the shorter turn, or the houses hide it. It turns back when it's over
+  let turned = null;
+  function down(w) { const now = map.getBearing(), [x0, y0] = ll(w.a), [x1, y1] = ll(w.b), across = Math.atan2((x1 - x0) * Math.cos(y0 * Math.PI / 180), y1 - y0) * 180 / Math.PI, off = ((across + 90 - now) % 180 + 270) % 180 - 90; turned ??= now; return now + off; }
+  function unturn() { if (turned === null || g?.deed || g?.ask || g?.event) return; map.easeTo({ bearing: turned, duration: 700 }); turned = null; }
   function did(m) { agreed(g, m); times[m.key] = 0;
     if (m.kind === 'go') return addStop(m.b); if (m.kind === 'see') return visit(m.b.id); if (m.kind === 'build') return openRing(); if (m.kind === 'make') { goHome(); return makeOf(g.base.id); }
     if (m.kind === 'outside') return eye(group(g, m.id)); if (m.kind === 'bar') return bar(m.id);

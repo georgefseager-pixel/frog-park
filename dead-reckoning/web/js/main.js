@@ -37,9 +37,9 @@ function close() { picked = null; M.pick(null); M.pin(null); open(null); game?.r
 /* Moving about */
 const wide = () => innerWidth >= 760 || innerWidth > innerHeight;
 const pad = on => on && !$('#card').hidden ? (wide() ? { left: 360, top: 60, bottom: 0, right: 0 } : { left: 0, right: 0, top: 60, bottom: Math.min($('#card').offsetHeight, innerHeight * .62) }) : { left: 0, right: 0, top: 0, bottom: 0 };
-function fly(center, zoom, padding = pad(false)) {
+function fly(center, zoom, padding = pad(false), bearing = map.getBearing()) {
   const far = Math.hypot(...toM(...center).map((v, i) => v - toM(map.getCenter().lng, map.getCenter().lat)[i]));
-  const o = { center, zoom, padding };
+  const o = { center, zoom, padding, bearing };
   calm.matches || far > 9000 ? map.jumpTo(o) : map.easeTo({ ...o, duration: Math.min(1400, 500 + far / 6) });
 }
 async function visit(id) {

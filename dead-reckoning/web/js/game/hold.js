@@ -39,7 +39,7 @@ export function beyond(g, w, steps) {
   return P(on);
 }
 export const wall = (g, id) => g.walls.find(w => w.id === id);
-export const street = w => w.st || 'the alley';
+export const street = w => w.st || 'the alley'; export const on = w => w.st ? `on ${w.st}` : 'in the alley';
 // What gets worked on next: whichever you've asked for, then anything half done, then the nearest gap, then damage, then making them stronger
 const from = (g, w) => Math.hypot(w.at[0] - g.base.x, w.at[1] - g.base.y), sorted = (g, a) => a.sort((x, y) => !!y.first - !!x.first || (y.made > 0) - (x.made > 0) || from(g, x) - from(g, y));
 export const line = g => sorted(g, unfinished(g)), worn = w => w.made >= 1 && w.hp < TOUGH[w.lvl] * .97;
@@ -64,14 +64,14 @@ export function work(g) {                                            // every te
     const kind = w.made < 1 ? 'build' : w.hp < TOUGH[w.lvl] * .97 ? 'mend' : 'raise'; let step = { build: q, mend: q * 1.6, raise: q * .9 }[kind]; const cost = full * step * { build: 1, mend: .6, raise: 1.2 }[kind];
     const enough = Math.min(1, g.stock.materials / cost); step *= enough; spend(g, 'materials', cost * enough);
     if (kind === 'build') { w.made += step; if (w.made >= 1 - 1e-6) up(g, w); }
-    else if (kind === 'mend') { w.hp = Math.min(TOUGH[w.lvl], w.hp + TOUGH[w.lvl] * step); if (w.hp >= TOUGH[w.lvl] * .97) { w.hp = TOUGH[w.lvl]; note(g, `The barricade on ${street(w)} is sound again.`, 'wall'); } }
+    else if (kind === 'mend') { w.hp = Math.min(TOUGH[w.lvl], w.hp + TOUGH[w.lvl] * step); if (w.hp >= TOUGH[w.lvl] * .97) { w.hp = TOUGH[w.lvl]; note(g, `The barricade ${on(w)} is sound again.`, 'wall'); } }
     else { w.up = (w.up || 0) + step; if (w.up >= 1) { w.up = 0; w.lvl++; w.hp = TOUGH[w.lvl]; note(g, `${street(w)[0].toUpperCase() + street(w).slice(1)}: ${LEVEL[w.lvl].toLowerCase()}, now.`, 'wall'); g.toast = g.log.at(-1).text; } }
   }
 }
 function up(g, w) {
-  w.made = 1; delete w.first; w.hp = TOUGH[w.lvl]; settle(g); const n = unfinished(g).length; if (!g.event) { note(g, `The barricade on ${street(w)} is up. ${n ? `${['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][n] || n} to go.` : ''}`.trim(), 'wall'); g.toast = g.log.at(-1).text; }
+  w.made = 1; delete w.first; w.hp = TOUGH[w.lvl]; settle(g); const n = unfinished(g).length; if (!g.event) { note(g, `The barricade ${on(w)} is up. ${n ? `${['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][n] || n} to go.` : ''}`.trim(), 'wall'); g.toast = g.log.at(-1).text; }
 }
-export function breach(g, w) { w.made = .4; w.hp = 0; w.lvl = 1; w.up = 0; w.want = 1; const had = g.zone; settle(g); if (had && !g.zone) note(g, `They’re through on ${street(w)}. The way in’s open.`, 'hurt'); }
+export function breach(g, w) { w.made = .4; w.hp = 0; w.lvl = 1; w.up = 0; w.want = 1; const had = g.zone; settle(g); if (had && !g.zone) note(g, `They’re through ${on(w)}. The way in’s open.`, 'hurt'); }
 export function remove(g, w) { const back = Math.floor(MATERIALS[w.cls] * w.made * .6); g.walls = g.walls.filter(o => o !== w); g.stock.materials += back; settle(g); return back; }
 
 /* The ground inside. Kept as lines along the streets, so it's there even if the street map isn't */
