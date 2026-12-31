@@ -8,7 +8,7 @@ import { SCRAPS } from './scraps.js';
 import * as L from './lives.js';
 import * as D from './drama.js';
 import { avoid, blocks, bump, drift, fill, go, gone, known, notice, outside, raid, ready, seen, stir, walk, wide } from './dead.js';
-import { behind, canClaim, claim, creep, doing, enclosed, held, inside as held_in, next, posted, power, price, thrift, unfinished, work } from './hold.js';
+import { behind, canClaim, claim, creep, doing, enclosed, held, inside as held_in, next, posted, power, price, thrift, unfinished, work, spread, sweep, breakout } from './hold.js';
 import { full as solid_, share } from './jobs.js';
 
 export const DAY = 1440, MAXBOARDS = 20, POT = 9;
@@ -234,7 +234,7 @@ function arrive(g, r) {
 /* Life at home */
 export const need = g => { const w = living(g); return { food: (1 - .28 * doing(g, 'kitchen')) * w.reduce((s, p) => s + 2 * (has(p, 'small') ? .5 : has(p, 'big') ? 1.5 : 1), 0) + (g.kit.dog ? 1 : 0), water: w.length * 2 }; };
 export const days = (g, k) => { const n = need(g)[k]; return n ? g.stock[k] / n : 0; };
-export const asleep = (g, p) => !(p.roused > g.t) && p.task !== 'watch' && !(g.late > g.t && ['wall', 'board', 'fit'].includes(p.task)) && (hour(g.t) >= 22 || hour(g.t) < 6 || p.lie > g.t && p.task === 'rest');      // through the night, or the morning after sitting up through one
+export const asleep = (g, p) => !(p.roused > g.t) && p.task !== 'watch' && !(g.late > g.t && ['wall', 'board', 'fit', 'sweep'].includes(p.task)) && (hour(g.t) >= 22 || hour(g.t) < 6 || p.lie > g.t && p.task === 'rest');      // through the night, or the morning after sitting up through one
 // Slowly, and not in the middle of anything else, so it has to be told on its own
 export function fade(g, p, n, how) { lose(g, p.id, n, how); if (p.dead) (g.gone ||= []).push({ id: p.id, how, out: out(g, p) }); }
 function meal(g) {
@@ -261,7 +261,7 @@ function hourly(g) {
   if (day(g.t) > 1 && h > 8 && h < 18 && g.dead && at.length && !outside(g).length && R(g) < .012 + crowd(g.base.x, g.base.y) * .03) drift(g, 380);
   if (h === 6) morning(g);
   if (h === 10 && at.length && !g.runs.some(r => r.phase === 'x') && day(g.t) > 2 && !g.deed && !g.ask && !outside(g).length && !g.dead?.some(q => q.mode === 'hunt') && R(g) < .14) trader(g);
-  L.live(g, h);
+  L.live(g, h); breakout(g);
 }
 // Every ten minutes, so nothing's lost if they're called away
 function chores(g) {
@@ -287,7 +287,7 @@ function trader(g) {
 function night(g) {
   g.boards = Math.max(0, g.boards - .7);
   g.night = null; const at = home(g); if (!at.length) return;
-  const w = at.filter(p => p.task === 'watch').length + at.filter(p => p.task !== 'watch' && has(p, 'sleeper')).length * .5 + (g.kit.dog ? .5 : 0) + .6 * doing(g, 'lookout'); g.watched = w >= 1 || R(g) < w;
+  const w = at.filter(p => p.task === 'watch').length + at.filter(p => p.task !== 'watch' && has(p, 'sleeper')).length * .5 + (g.kit.dog ? .5 : 0) + .6 * doing(g, 'lookout'); { const s = spread(g), need = Math.max(1, s.thin); g.watched = w >= need || R(g) < w / need; }
   const zone = g.zone; g.zone = null; const d = danger(g, g.base.x, g.base.y) + grim(g.base) * .5; g.zone = zone; const p = clamp((d - .06) * .7 - (g.base.cover - 3) * .04 - g.boards * .006, .02, .75) * (day(g.t) === 2 ? .35 : 1);
   if (R(g) >= p) { if (day(g.t) > 2 && (!g.drawn || R(g) < .1 + crowd(g.base.x, g.base.y) * .3)) g.drawn = !!drift(g, g.drawn ? 520 : 320) || g.drawn; return; } if (!ready(g) || !g.dead) { D.rouse(g, 60); return ask(g, 'door', null); }
   raid(g); if (day(g.t) > 12 && R(g) < .2 + day(g.t) * .008) raid(g);
@@ -308,7 +308,7 @@ export function tick(g) {
   if (doing_) { if (g.night) g.night = Math.max(g.night, g.t % DAY + 2); } else if (g.gone?.length && !g.event) g.event = { kind: 'died', ...g.gone.shift() }; if (!doing_ && g.backs?.length && !g.event) g.event = { kind: 'back', ...g.backs.shift() }; if (!doing_ && Array.isArray(g.post) && g.post.length && !g.event) g.event = g.post.shift();
   g.t++; if (g.t % 60 === 0) hourly(g);
   if (g.night && g.t % DAY === g.night && !busy_()) night(g);
-  if (g.t % 10 === 0) { chores(g); work(g); share(g); if (g.sweep && !g.deed) { g.sweep = false; shutIn(g); } if (!busy_()) disturbed(g); L.soon(g); }
+  if (g.t % 10 === 0) { chores(g); work(g); sweep(g); share(g); if (g.sweep && !g.deed) { g.sweep = false; shutIn(g); } if (!busy_()) disturbed(g); L.soon(g); }
   const met = walk(g); if (g.dead) { look(g); if (g.t % 5 === 0 || g.runs.some(r => r.phase === 'walk')) notice(g); if (!busy_()) street(g); } if (met && !busy_()) besiege(g, met); if (!busy_()) { const b = bump(g); if (b) crossed(g, b); }
   for (const r of [...g.runs]) { if (busy_()) break; tidy(g, r); if (g.runs.includes(r)) move(g, r); }
   return true;

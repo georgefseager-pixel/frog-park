@@ -285,7 +285,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     M.zone([], []); M.bars(g.walls.flatMap(planks)); frame(g.zone.ways.flat(), null); sound.play('hammer', { near: .5 }); sound.play('bells', { near: .75, late: .7 }); let n = -1;
     const sweep = now => { if (!g?.zone) { party = false; return; } const k = still ? 1 : Math.max(0, Math.min(1, (now - t0 - 650) / 1500)), m = Math.ceil(ways.length * k); if (m !== n) { n = m; M.zone(ways.slice(0, m), k === 1 ? g.zone.ids : null); } if (k < 1) return requestAnimationFrame(sweep); setTimeout(done, still ? 300 : 1100); };
     const done = () => { party = false; if (!g) return; draw(true); const st = e.names.map(esc);
-      note(e.first ? `${st[0] || 'The street'} is yours` : e.again ? 'Shut again' : 'A bit more of London', `<p>${e.first ? `Nobody’s coming down ${st[0] || 'here'} without knocking.` : e.again ? 'Nobody mention who left it open.' : `${e.n - e.before} more buildings than you had yesterday.`}</p><dl class="sum"><div><dt>Buildings inside</dt><dd>${e.n}</dd></div><div><dt>Barricades</dt><dd>${e.walls}</dd></div></dl>`, [['Carry on', go]], sim.clock(g.t), 'closed', sim.living(g).slice(0, 4)); };
+      note(e.first ? `${st[0] || 'The street'} is yours` : e.again ? 'Shut again' : 'A bit more of London', `<p>${e.first ? `Nobody’s coming down ${st[0] || 'here'} without knocking.` : e.again ? 'Nobody mention who left it open.' : `${e.n - e.before} more buildings than you had yesterday.`}</p><dl class="sum"><div><dt>Buildings inside</dt><dd>${e.n}</dd></div>${H.unchecked(g).length ? `<div><dt>Not looked in yet</dt><dd>${H.unchecked(g).length}</dd></div>` : ''}<div><dt>Barricades</dt><dd>${e.walls}</dd></div></dl>`, [['Carry on', go]], sim.clock(g.t), 'closed', sim.living(g).slice(0, 4)); };
     requestAnimationFrame(sweep);
   }
   // Another building. You see it change colour, with a thump, before anybody talks about it
@@ -375,6 +375,7 @@ export function makeGame({ M, $, esc, open, close, fly, hint, state, save, visit
     if (f === 'first' || f === 'rouse' || f === 'go' || f === 'late') return moved(id, () => f === 'late' ? J.late(g, id) : f === 'go' ? J.pause(g, id, false) : f === 'rouse' ? J.rouse(g, id) : J.first(g, id));
  if (f === 'hold') { J.pause(g, id, true); if (id === 'boil') g.boil = false; keep(); return drawHome(); }
     if (f === 'materials' || f === 'fuel') return find_(f); if (f === 'who') return openJob(id); if (f === 'thick') return moved('board', () => { g.thick = true; J.first(g, 'board'); });
+    if (f === 'loose') { if (H.house(g)) return moved('sweep', () => J.first(g, 'sweep')); if (H.unfinished(g).length) return hint('Not till the barricades are up. It’d only let more in.'); return hint('What’s left is marked with a cross. They’ll go back to it in a day or two.'); }
     if (f === 'boil') { g.boil = true; J.pause(g, 'boil', false); keep(); return drawHome(); } if (f === 'ring') { close(); return openRing(); } if (f === 'outside') { const q = outside(g)[0]; close(); return q ? eye(q) : go(); }
     if (f === 'out') { const k = ['water', 'food'].sort((a, b) => sim.days(g, a) - sim.days(g, b))[0]; return find_(sim.days(g, k) < 5 ? k : 'materials'); }
   }

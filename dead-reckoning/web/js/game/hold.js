@@ -1,7 +1,7 @@
 // What you hold: barricades, the ground shut in behind them, and the buildings you've taken.
 import { net, snap, stretch } from '../streets.js';
 import { MATERIALS, WORK, crossed, flood, shut, trim, within } from '../ground.js';
-import { home, asleep, spend, R, note, day, danger, sentence } from './sim.js';
+import { home, asleep, spend, R, note, day, danger, sentence, demand, dark } from './sim.js';
 import { has } from './people.js';
 import { GOODS } from './stock.js';
 import { ready } from './dead.js';
@@ -117,7 +117,7 @@ export function fitOut(g, b, job) {
 export const boardable = g => Math.ceil(BOARD * thrift(g));
 export function boardUp(g, b) { if (b.shut) return; b.seal ??= 0; first(g, 'shut' + b.id); }
 export function creep(g) {                                           // in the night, into anything of yours the ring doesn't cover. It's found out in the morning, and it can be won back
-  if (g.event) return; for (const b of [...g.held]) if (!enclosed(g, b.id) && R(g) < danger(g, b.x, b.y, g.t - 240) * .15 * (b.shut ? .2 : 1)) { g.held = g.held.filter(o => o !== b); (g.places[b.id] ||= { left: Object.fromEntries(GOODS.map(k => [k, 0])), all: 0, day: day(g.t) }).nest = true; (g.lost ||= []).push({ id: b.id, title: b.title, job: b.job, fitted: b.fitted, t: g.t }); note(g, `Something got into ${b.title} in the night.`, 'hurt'); g.event = { kind: 'gotin', id: b.id, title: b.title, job: b.job, x: b.x, y: b.y }; return; }
+  if (g.event) return; const thin = Math.max(.8, Math.min(2.4, spread(g).thin)); for (const b of [...g.held]) if (!enclosed(g, b.id) && R(g) < danger(g, b.x, b.y, g.t - 240) * .15 * (b.shut ? .2 : 1) * thin) { g.held = g.held.filter(o => o !== b); (g.places[b.id] ||= { left: Object.fromEntries(GOODS.map(k => [k, 0])), all: 0, day: day(g.t) }).nest = true; (g.lost ||= []).push({ id: b.id, title: b.title, job: b.job, fitted: b.fitted, t: g.t }); note(g, `Something got into ${b.title} in the night.`, 'hurt'); g.event = { kind: 'gotin', id: b.id, title: b.title, job: b.job, x: b.x, y: b.y }; return; }
 }
 
 /* Holding a line */
@@ -127,6 +127,22 @@ export const power = (g, who) => Math.max(.4, who.reduce((s, p) => s + (p.skill 
 /* What's shut in with you. A barricade keeps things out, and anything already inside it in */
 export const checked = (g, id) => !!held(g, id) || !!g.clear?.includes(id), unchecked = g => g.zone ? g.zone.ids.filter(id => !checked(g, id)) : [];
 export function clear(g, id) { g.clear ||= []; if (!g.clear.includes(id)) g.clear.push(id); }
+// Going round the houses inside the barricades, a door at a time, nearest first. Most of them are empty
+export const called = b => b.name || `the ${b.what.toLowerCase()} on ${b.street}`;
+export function house(g) { const s = g.sweeping, open = new Set(unchecked(g).filter(id => !(g.marked?.[id] > g.t))); if (s && open.has(s.id)) return world.near.find(b => b.id === s.id); let best = null, d = 1e9; for (const b of world.near) if (open.has(b.id)) { const k = Math.hypot(b.x - g.base.x, b.y - g.base.y); if (k < d) { d = k; best = b; } } return best; }
+export function sweep(g) {
+  const crew = home(g).filter(p => p.task === 'sweep' && !asleep(g, p)); if (!crew.length || g.ask || g.deed) return; const b = house(g); if (!b) return; if (g.sweeping?.id !== b.id) g.sweeping = { id: b.id, made: 0 };
+  const s = g.sweeping; s.made += crew.length / (3.2 * Math.max(.6, Math.min(3, Math.sqrt(b.area * b.floors) / 14))); if (s.made < 1) return;
+  if (b.what !== 'Shed' && b.what !== 'Garage' && !(g.found > g.t - 300) && R(g) < .035 + danger(g, b.x, b.y) * .12) { s.made = .7; g.found = g.t; return demand(g, 'found', null, { id: b.id, at: called(b), n: b.area * b.floors > 400 ? 2 + Math.floor(R(g) * 4) : 1 + Math.floor(R(g) * 2), who: crew.map(p => p.id) }); }
+  clear(g, b.id); g.sweeping = null; if (!unchecked(g).length) { note(g, 'Every door inside the barricades has been opened, and shut again.', 'won'); g.toast = g.log.at(-1).text; }
+}
+// What's been shut in there all this time doesn't always stay shut in. Looked at every hour
+export function breakout(g) {
+  const loose = unchecked(g); if (!loose.length || g.ask || g.event || g.deed || g.t - g.zone.since < 1200 || g.inner > g.t || !home(g).length) return; if (R(g) > Math.min(.013, loose.length * .0009) * (dark(g.t) ? 2 : 1)) return;
+  const b = world.near.filter(b => loose.includes(b.id) && b.what !== 'Shed' && b.what !== 'Garage').sort((a, c) => ((a.id * 7919) % 997) - ((c.id * 7919) % 997))[0], s = b && snap(b.x, b.y); if (!s || !g.dead) return; const n = 2 + Math.floor(R(g) * Math.min(5, 1 + b.area * b.floors / 160)), id = Math.max(0, ...g.dead.map(q => q.id)) + 1;
+  g.inner = g.t + 2600; clear(g, b.id); g.dead.push({ id, n, x: s.x, y: s.y, pts: null, mode: 'idle', rest: 60, told: true }); for (const p of home(g)) if (!p.shut) p.roused = Math.max(p.roused || 0, g.t + 60); note(g, `Something got out of ${called(b)}, on our side of the barricades.`, 'hurt');
+  demand(g, 'shutin', null, { gid: id, n, outof: called(b), who: home(g).filter(p => p.hp >= 40 && !p.shut).map(p => p.id) });
+}
 // How much there is to look after, against how many there are to look after it. Over 1 and things get missed
 export function spread(g) {
   const w = able(g).length || .5, up = solid(g).length, far = g.held.filter(b => !enclosed(g, b.id)), need = 1 + up * .3 + far.reduce((s, b) => s + (b.shut ? .5 : 1), 0) + (all(g).length - 1 - far.length) * .15, thin = need / w;
