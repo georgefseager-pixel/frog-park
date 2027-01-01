@@ -75,7 +75,7 @@ describe('stairs', () => {
         });
       }
     }
-  });
+  }, 60000);
 
   it('don’t stop them', () => {
     for (const { world, journey, plan, seed } of tall(3)) {

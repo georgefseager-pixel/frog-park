@@ -480,12 +480,14 @@ export class Horde {
     this.#seat = seated ? { ...seatIn(this.world.van), y: 0 } : null;
     const you: Seen = (this.#you = seated ? { ...given, ...this.#doorOf(dt) } : given);
     this.#mayFind = true;
-    this.#grace -= dt;
+    // Nearly all of it's for once you've got out.
+    this.#grace -= seated ? dt * ZOMBIES.graceDriving : dt;
     if (this.site === 'home') return;
     this.#map();
     const around: Omit<Around, 'walk'> = {
       you,
-      sight: you.dark || this.#grace > 0 ? ZOMBIES.sightInDark : ZOMBIES.sight,
+      // It's the engine that brings them. They don't know there's somebody in there until they're up against the glass.
+      sight: seated ? ZOMBIES.sightIntoVan : you.dark || this.#grace > 0 ? ZOMBIES.sightInDark : ZOMBIES.sight,
       busy: you.busy,
       held: you.held,
       clearTo: (from) => this.#clearTo(from),

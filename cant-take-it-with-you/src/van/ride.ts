@@ -136,6 +136,7 @@ export class Ride {
   putAway(): void {
     this.driver.put(parkedAt(this.world.plan));
     this.driver.stop();
+    this.world.clearVan();
     this.#coming = this.#gateOpen = false;
     this.#gate = 0;
     this.world.shutGate(true);

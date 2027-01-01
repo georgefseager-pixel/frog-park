@@ -125,6 +125,7 @@ export const ZOMBIES = {
   /** How far they can see you by day and in the dark, and how wide, in radians either side. */
   sight: 9.5,
   sightInDark: 4,
+  sightIntoVan: 2.4,
   sightSide: 1.05,
   /** How long they have to look at you before they're sure, at the edge of their sight and right in front of them. */
   noticeFar: 1.4,
@@ -192,6 +193,8 @@ export const ZOMBIES = {
   startsAway: [12, 11],
   /** When you've just got there they're slow to see you for this long, and keep away from where you parked. The first time, and after that. */
   grace: [40, 20],
+  /** How fast that runs out while you're still at the wheel. */
+  graceDriving: 0.25,
   /** How many are about when you get there: in the houses, in the back gardens, and out on the street. More with every trip, up to the most. */
   inside: [2, 4],
   behind: [1, 3],

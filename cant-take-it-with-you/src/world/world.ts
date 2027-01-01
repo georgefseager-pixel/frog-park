@@ -707,6 +707,27 @@ export class World {
         this.toss(id, new Vector3(at[0], at[1] + 0.02, at[2]), turn, location.rest, STILL);
       } else if (!typeOf(type).cloth && this.solids.has(id) && !this.#questions.onWall(id) && !this.steadyNow(id)) this.#release(id);
     }
+    this.clearVan();
+  }
+
+  /** Whatever's standing where the van is, or on top of it, gets stood beside it, on whichever side it's nearer to. */
+  clearVan(): void {
+    const van = this.#van;
+    const outline = vanBlock(van);
+    const [cos, sin] = [Math.cos(van.yaw), Math.sin(van.yaw)];
+    for (const { id, location } of this.items()) {
+      const [x, y, z] = location.at;
+      if (Math.hypot(x - van.x, z - van.z) > 7) continue;
+      const { low, high } = this.boxOf(id);
+      const [wide, deep] = [(high.x - low.x) / 2, (high.z - low.z) / 2];
+      const [mx, mz] = [low.x + wide, low.z + deep];
+      if (outOf(outline, mx, mz).away > Math.min(wide, deep)) continue;
+      const across = (mx - van.x) * cos - (mz - van.z) * sin;
+      const out = (across < 0 ? -1 : 1) * (VAN_OUT.half + Math.hypot(wide, deep) + 0.12) - across;
+      const turn = new Quaternion(...location.turn);
+      this.remove(id, location);
+      this.toss(id, new Vector3(x + cos * out, YARD.ground + y - low.y + 0.02, z - sin * out), turn, location.rest, STILL);
+    }
   }
 
   // Walking -----------------------------------------------------------------------------

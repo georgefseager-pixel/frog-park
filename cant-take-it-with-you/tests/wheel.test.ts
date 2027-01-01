@@ -3,7 +3,7 @@ import './canvas';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Group } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { linesOf, onVan, parkedAt, vanBlock } from '../src/house/plan';
+import { linesOf, onVan, parkedAt, vanBlock, YARD } from '../src/house/plan';
 import { Journey } from '../src/journey';
 import { outOf } from '../src/player/walk';
 import type { Thumbs } from '../src/player/thumbs';
@@ -153,6 +153,19 @@ describe('the van and them', () => {
     world.free();
   });
 
+  it('hides you from any that aren’t right up against it', () => {
+    for (const [off, found] of [[7, false], [3, true]] as const) {
+      const { world } = street(RAPIER);
+      const { horde } = among(world);
+      const seat = onVan(world.van, 0.42, -2.95);
+      const { x, z } = onVan(world.van, off, -3.1);
+      const zombie = put(horde, x, z, Math.atan2(seat.x - x, seat.z - z));
+      for (let t = 0; t < 5; t += STEP) horde.step(STEP, { ...seat, dark: false, busy: false, held: false, driving: 0 });
+      expect(zombie.hunting, `${off}`).toBe(found);
+      world.free();
+    }
+  });
+
   it('has windows that go in the end, and then they can reach you', () => {
     const { world } = street(RAPIER);
     const van = ride(world);
@@ -227,6 +240,21 @@ describe('home', () => {
       horde.step(STEP * 4, { x: 0, z: 0, dark: true, busy: false, held: false });
     }
     expect(horde.zombies).toHaveLength(0);
+    world.free();
+  });
+
+  it('stands whatever’s in the van’s place beside it, and nothing ends up on the roof', () => {
+    const journey = Journey.begin(7);
+    journey.arrive(RAPIER).free();
+    const spots = [[6.6, -11], [6, -12.6], [7.4, -10], [6.6, -9.6]] as const;
+    const left = (['armchair', 'suitcase', 'rabbit', 'chair'] as const).map((type, i) => journey.store.add(type, 0, { place: 'world', at: [spots[i]![0], YARD.ground + 0.001, spots[i]![1]], turn: [0, 0, 0, 1], rest: 0, wall: false }).id);
+    const world = journey.arrive(RAPIER);
+    world.settleNow();
+    for (const id of left) {
+      const { low, high } = world.boxOf(id);
+      expect(low.y, id).toBeLessThan(0.5);
+      expect(outOf(vanBlock(world.van), (low.x + high.x) / 2, (low.z + high.z) / 2).away, id).toBeGreaterThan(0.1);
+    }
     world.free();
   });
 
