@@ -37,13 +37,13 @@ export function lower(world: World, type: TypeKey, variation: number, { x, z, fa
 export function fit(world: World): Item[] {
   const { fitted, name } = world.plan;
   const site = name === 'home' ? {} : { site: name };
-  return fitted.map(({ type, variation, x, z, face }) => {
+  return fitted.map(({ type, variation, x, z, face, y = 0 }) => {
     const key = type as TypeKey;
     const turn = new Quaternion().setFromAxisAngle(UP, (face * Math.PI) / 180);
     const { low } = world.posedFor({ id: '', type: key, variation }, 0);
     // The plan says where its back is.
-    const at = new Vector3(0, 0, -low.z).applyQuaternion(turn).add(new Vector3(x, 0.0004, z));
-    const there = world.items().find((item) => item.type === key && Math.hypot(item.location.at[0] - at.x, item.location.at[2] - at.z) < 0.05);
+    const at = new Vector3(0, 0, -low.z).applyQuaternion(turn).add(new Vector3(x, y + 0.0004, z));
+    const there = world.items().find((item) => item.type === key && Math.hypot(item.location.at[0] - at.x, item.location.at[1] - at.y, item.location.at[2] - at.z) < 0.05);
     if (there) return there;
     const round = (v: number) => Math.round(v * 1e5) / 1e5;
     const unit = world.store.add(key, variation, { place: 'world', at: [round(at.x), round(at.y), round(at.z)], turn: [turn.x, turn.y, turn.z, turn.w], rest: 0, wall: false, ...site });
@@ -102,14 +102,15 @@ export function furnishStreet(world: World, things: readonly Thing[]): void {
 
   for (const thing of things) {
     const { type, variation, at: spot } = thing;
+    const floor = world.plan.rooms[thing.room]?.y ?? 0;
     let item: Item | null = null;
     if (spot.how === 'fitted') item = units[spot.index] ?? null;
     else if (spot.how === 'stand') {
       const cloth = !!typeOf(type).cloth;
-      item = set(thing, spot.x, spot.z, spot.face, cloth ? 0.12 : 0.05, spot.rest ?? 0);
+      item = set(thing, spot.x, spot.z, spot.face, floor + (cloth ? 0.12 : 0.05), spot.rest ?? 0);
       if (!typeOf(type).under) item = kept(item!);
     } else if (spot.how === 'set') {
-      item = kept(set(thing, spot.x, spot.z, spot.face, spot.from, spot.rest)!);
+      item = kept(set(thing, spot.x, spot.z, spot.face, floor + spot.from, spot.rest)!);
     } else if (spot.how === 'on') {
       const under = made.get(spot.under);
       const place = under && facingOf(under);
@@ -134,7 +135,7 @@ export function furnishStreet(world: World, things: readonly Thing[]): void {
       const wide = high.x - low.x;
       if (across + wide > 0.38) continue;
       const on = new Vector3(across + wide / 2, 0, 0.02).applyQuaternion(place.turn).add(place.at);
-      item = kept(set(thing, on.x, on.z, place.face, SHELVES[spot.level]! + 0.012, spot.rest)!);
+      item = kept(set(thing, on.x, on.z, place.face, floor + SHELVES[spot.level]! + 0.012, spot.rest)!);
       along.set(key, across + wide + spot.gap);
     } else {
       const unit = made.get(spot.unit);

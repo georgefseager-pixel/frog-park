@@ -23,13 +23,14 @@ import {
 import { shiny } from '../art/build';
 import { once } from '../art/paint';
 import { wood } from '../art/surfaces';
-import { BATH, COUNTER, HEIGHT, houseOf, hungIn, LAVATORY, linesOf, panels, skirtings, windowsOf, YARD, type ChimneyPlan, type CounterPlan, type DoorPlan, type Plan, type RoomPlan } from '../house/plan';
+import { around, BATH, COUNTER, HEIGHT, houseOf, hungIn, LAVATORY, linesOf, panels, skirtings, stairsIn, STOREY, topOf, wellOf, windowsOf, YARD, type ChimneyPlan, type CounterPlan, type DoorPlan, type Extent, type Plan, type RoomPlan } from '../house/plan';
 import { between, makeRng } from '../rng';
 import { SUN } from './daylight';
 import { box, brass, gloss, joined, mapInMetres, matt, paintwork, type Spot } from './kit';
 import { Battered, type Pane } from './battered';
 import { carpet, stripes, woodchip } from './outdoors';
 import { cornerShade, floorboards, lino, tiles, trellis, wallpaper } from './textures';
+import { flight, gallery } from './stairs';
 import { buildVan, type Van } from './van';
 import { against, glassFor, pole, windowFrame, type Glass } from './window';
 import { buildSkin, buildYard } from './yard';
@@ -60,8 +61,8 @@ function flooring({ floor, floorTint }: RoomPlan): MeshStandardMaterial {
   return new MeshStandardMaterial({ map: boards.map, bumpMap: boards.bump, bumpScale: 0.7, roughness: 0.58, ...shaded });
 }
 
-function shell(plan: Plan, index: number, paper: Material): { group: Group; ceiling: Mesh } {
-  const room = plan.rooms[index]!;
+/** Four walls, a floor and a ceiling, with a hole in one or the other where the stairs go through. Built on the ground, wherever it's going. */
+function shell(plan: Plan, index: number, room: RoomPlan, paper: Material): { group: Group; ceiling: Group } {
   const group = new Group();
   const { x0, x1, z0, z1, thick } = room;
   const [cx, cz] = [(x0 + x1) / 2, (z0 + z1) / 2];
@@ -69,9 +70,14 @@ function shell(plan: Plan, index: number, paper: Material): { group: Group; ceil
   const wide = x1 - x0 + thick.left + thick.right;
   const long = z1 - z0 + thick.front + thick.back;
   const middle = cx + (thick.right - thick.left) / 2;
-  const ceiling = box([wide, 0.1, long], [middle, HEIGHT + 0.05, cz], plaster, room);
-  ceiling.castShadow = false;
-  group.add(box([wide, 0.1, long], [middle, -0.05, cz], flooring(room), room));
+  const whole = { x0: middle - wide / 2, x1: middle + wide / 2, z0: cz - long / 2, z1: cz + long / 2 };
+  const [below, above] = (['hall', 'landing'] as const).map((end) => (plan.stairs ?? []).filter((stair) => stair[end] === index).map(wellOf)) as [Extent[], Extent[]];
+  const slabs = (holes: Extent[], y: number, material: Material) => around(whole, holes).map((piece) => box([piece.x1 - piece.x0, 0.1, piece.z1 - piece.z0], [(piece.x0 + piece.x1) / 2, y, (piece.z0 + piece.z1) / 2], material, room));
+  const over = new Group();
+  over.add(...slabs(below, HEIGHT + 0.05, plaster));
+  over.children.forEach((slab) => (slab.castShadow = false));
+  const ceiling = joined(over);
+  group.add(...slabs(above, -0.05, flooring(room)));
   for (const { size, at } of panels(room)) group.add(box(size, at, paper, room));
 
   for (const { side, from, to } of skirtings(plan, index)) {
@@ -92,12 +98,14 @@ function shell(plan: Plan, index: number, paper: Material): { group: Group; ceil
   // Coving, a little proud of the wall.
   const coving = matt('#cdc7b7');
   const y = HEIGHT - 0.035;
-  group.add(
-    box([x1 - x0, 0.07, 0.07], [cx, y, z0 + 0.035], coving, room),
-    box([x1 - x0, 0.07, 0.07], [cx, y, z1 - 0.035], coving, room),
-    box([0.07, 0.07, z1 - z0], [x0 + 0.035, y, cz], coving, room),
-    box([0.07, 0.07, z1 - z0], [x1 - 0.035, y, cz], coving, room),
-  );
+  for (const strip of [
+    { x0, x1, z0, z1: z0 + 0.07 },
+    { x0, x1, z0: z1 - 0.07, z1 },
+    { x0, x1: x0 + 0.07, z0, z1 },
+    { x0: x1 - 0.07, x1, z0, z1 },
+  ]) {
+    for (const piece of around(strip, below)) group.add(box([piece.x1 - piece.x0, 0.07, piece.z1 - piece.z0], [(piece.x0 + piece.x1) / 2, y, (piece.z0 + piece.z1) / 2], coving, room));
+  }
   return { group, ceiling };
 }
 
@@ -503,14 +511,15 @@ function bareBulb(x: number, z: number, plastic: Material): Group {
 function dust(plan: Plan): { points: Points; drift: (seconds: number, share: number) => void } {
   const rng = makeRng(97);
   const home = plan.rooms.flatMap((room) => {
+    const { y: floor = 0 } = room;
     const window = room.openings.front?.find(({ kind }) => kind === 'window');
     if (!window) return [];
     return Array.from({ length: 80 }, () => {
       const along = between(rng, 0.4, 3.6);
-      const start = new Vector3(window.at + between(rng, -0.48, 0.48) * window.width, window.bottom + rng() * window.height, room.z0);
+      const start = new Vector3(window.at + between(rng, -0.48, 0.48) * window.width, floor + window.bottom + rng() * window.height, room.z0);
       return { at: start.addScaledVector(SUN, along), phase: rng() * 6.3, pace: between(rng, 0.05, 0.16) };
-    });
-  }).filter(({ at }) => at.y > 0.05);
+    }).filter(({ at }) => at.y > floor + 0.05);
+  });
   const position = new BufferAttribute(new Float32Array(home.length * 3), 3);
   const geometry = new BufferGeometry().setAttribute('position', position);
   const specks = new PointsMaterial({ color: '#ffe9c4', size: 0.004, transparent: true, opacity: 0.5, blending: AdditiveBlending, depthWrite: false });
@@ -534,7 +543,7 @@ export type House = {
   readonly root: Group;
   /** Each room on its own, so that ones you can't see needn't be drawn. */
   readonly rooms: readonly Group[];
-  readonly ceilings: readonly Mesh[];
+  readonly ceilings: readonly Group[];
   /** What belongs to no one room of a house: brickwork, roof, frames and doorways. */
   readonly shells: readonly Group[];
   /** Hung by `Doors`. Each turns about its own origin. */
@@ -568,13 +577,16 @@ export function buildHouse(plan: Plan): House {
 function build(plan: Plan): House {
   const root = new Group();
   const motes = dust(plan);
-  const ceilings: Mesh[] = [];
+  const ceilings: Group[] = [];
   const windows = windowsOf(plan);
-  const rooms = plan.rooms.map((room, i) => {
+  const rooms = plan.rooms.map((real, i) => {
     const drawn = new Group();
+    const { y: base = 0 } = real;
+    // Everything's made on the ground, and then goes up to the floor it belongs on.
+    const room = base ? { ...real, y: 0 } : real;
     const { chimney, bathroom: bath } = plan.houses[houseOf(plan, i)]!;
     const paper = papered(room);
-    const { group, ceiling } = shell(plan, i, paper);
+    const { group, ceiling } = shell(plan, i, room, paper);
     drawn.add(group);
     for (const { room: where, side, opening, cover } of windows) if (where === i && cover === 'curtains') drawn.add(against(pole(opening.width), room, side, opening.at));
     for (const { room: where, side, at, width } of plan.radiators) if (where === i) drawn.add(against(radiator(width), room, side, at));
@@ -583,11 +595,14 @@ function build(plan: Plan): House {
     if (bath === i) drawn.add(bathroom(room));
     if (plan.name === 'street') drawn.add(pendant(room, SHADES[Math.abs(i * 5 + Math.round(room.x0 * 3)) % SHADES.length]!));
     else for (const { room: where, from } of plan.counters) if (where === i) drawn.add(linoPatch(room, from - 0.25));
+    for (const stair of plan.stairs ?? []) {
+      if (stair.hall === i) drawn.add(flight(stair, room, paper));
+      if (stair.landing === i) drawn.add(gallery(stair, room, paper));
+    }
     const still = joined(drawn);
-    ceiling.matrixAutoUpdate = false;
-    ceiling.updateMatrix();
     ceilings.push(ceiling);
     still.add(ceiling);
+    still.position.y = base;
     return still;
   });
 
@@ -600,21 +615,39 @@ function build(plan: Plan): House {
     windows.forEach((window) => {
       if (window.room >= from && window.room < to) shared.add(against(windowFrame(window), plan.rooms[window.room]!, window.side, window.opening.at));
     });
-    for (const { along, x, z, width, height, deep, kind, into } of plan.doors) {
+    const add = (made: Group, y = 0) => {
+      made.position.y += y;
+      shared.add(made);
+    };
+    for (const { along, x, z, width, height, deep, kind, into, y } of plan.doors) {
       if (kind === 'gate' || x < house.outer.x0 || x > house.outer.x1) continue;
       const faces = kind === 'inside' ? [-1, 1] : [along === 'x' ? into : -into];
-      shared.add(casing(along, along === 'x' ? z : x, along === 'x' ? x : z, width, height, deep, faces, false));
+      add(casing(along, along === 'x' ? z : x, along === 'x' ? x : z, width, height, deep, faces, false), y);
     }
     for (const room of plan.rooms.slice(from, to)) {
       for (const { kind, at, width, height } of room.openings.right ?? []) {
-        if (kind === 'doorway' && !hungIn(plan.doors, room, at)) shared.add(casing('z', room.x1 + room.thick.right, at, width, height, room.thick.right * 2, [-1, 1], true));
+        if (kind === 'doorway' && !hungIn(plan.doors, room, at)) add(casing('z', room.x1 + room.thick.right, at, width, height, room.thick.right * 2, [-1, 1], true), room.y);
       }
     }
     // Something for the sun to be stopped by over every room, even while a ceiling isn't being drawn.
     const { x0, x1, z0, z1 } = house.outer;
-    const lid = box([x1 - x0, 0.1, z1 - z0], [(x0 + x1) / 2, HEIGHT + 0.05, (z0 + z1) / 2], unseen);
-    lid.receiveShadow = false;
-    shared.add(lid);
+    const lid = (y: number, holes: Extent[] = []) => {
+      for (const { x0: a, x1: b, z0: c, z1: d } of around({ x0, x1, z0, z1 }, holes)) {
+        const made = box([b - a, 0.1, d - c], [(a + b) / 2, y + 0.05, (c + d) / 2], unseen);
+        made.receiveShadow = false;
+        shared.add(made);
+      }
+    };
+    lid(topOf(house));
+    if (topOf(house) > HEIGHT) {
+      lid(HEIGHT, stairsIn(plan, house).map(wellOf));
+      // And in the walls, level with the floorboards.
+      for (const [a, b, c, d] of [[x0, x1, z0, z0 + 0.2], [x0, x1, z1 - 0.2, z1], [x0, x0 + 0.2, z0, z1], [x1 - 0.2, x1, z0, z1]] as const) {
+        const made = box([b - a, STOREY - HEIGHT, d - c], [(a + b) / 2, (HEIGHT + STOREY) / 2, (c + d) / 2], unseen);
+        made.receiveShadow = false;
+        shared.add(made);
+      }
+    }
     const still = joined(shared);
     still.userData.house = h;
     return still;

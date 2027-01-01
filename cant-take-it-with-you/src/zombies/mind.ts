@@ -45,6 +45,7 @@ export type Around = {
   readonly next: (from: Zombie, goal: Spot) => { readonly at: Spot; readonly gate: number | null } | null;
   /** Somewhere within a few steps to go to. */
   readonly nearby: (from: Spot, far?: number) => Spot | null;
+  /** Takes a step, and says where that came to, height and all. */
   readonly walk: (from: Spot, to: Spot) => Spot;
   /** Hits a shut door or a window. Returns whether there's a way through now. */
   readonly thump: (gate: number, zombie: Zombie) => boolean;
@@ -61,7 +62,8 @@ export type Around = {
 };
 
 export type SavedZombie = {
-  readonly at: readonly [x: number, z: number, yaw: number];
+  /** With how high up it is, if that isn't downstairs. */
+  readonly at: readonly [x: number, z: number, yaw: number, y?: number];
   readonly look: number;
   /** From before they could be hurt by degrees: how many blows it had had. */
   readonly blows?: number;
@@ -70,7 +72,7 @@ export type SavedZombie = {
   readonly down?: true;
   readonly floored?: true;
   /** Where it was going, and whether it had seen you. */
-  readonly goal?: readonly [number, number];
+  readonly goal?: readonly [number, number, y?: number];
   readonly after?: true;
   /** What sort it is, from 0 to 1. */
   readonly nature?: number;
@@ -81,7 +83,8 @@ const turnTo = (from: number, to: number, most: number) => {
   return from + Math.min(Math.max(off, -most), most);
 };
 
-export const awayFrom = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.z - b.z);
+/** How far apart two places are. Someone right overhead isn't close. */
+export const awayFrom = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.z - b.z, (a.y ?? 0) - (b.y ?? 0));
 
 /** How a blow landed, for the one it landed on to show. */
 export type Blow = {
@@ -96,6 +99,8 @@ export type Blow = {
 export class Zombie {
   x: number;
   z: number;
+  /** How high the floor is under it. */
+  y: number;
   /** Which way it faces: 0 is along z. */
   yaw: number;
   mood: Mood = 'idle';
@@ -144,16 +149,17 @@ export class Zombie {
   ) {
     this.x = at.x;
     this.z = at.z;
+    this.y = at.y ?? 0;
     this.yaw = at.yaw;
     this.time = 1 + rng() * 5;
     this.#murmur = 3 + rng() * 9;
     this.nature = nature ?? Math.round(rng() * 100) / 100;
   }
 
-  static from({ at: [x, z, yaw], look, blows = 0, hurt = blows * 0.22, down, floored, goal, after, nature }: SavedZombie, rng: Rng): Zombie {
-    const zombie = new Zombie({ x, z, yaw }, look, rng, nature ?? null);
+  static from({ at: [x, z, yaw, y = 0], look, blows = 0, hurt = blows * 0.22, down, floored, goal, after, nature }: SavedZombie, rng: Rng): Zombie {
+    const zombie = new Zombie({ x, z, y, yaw }, look, rng, nature ?? null);
     zombie.hurt = hurt;
-    if (goal) zombie.goal = { x: goal[0], z: goal[1] };
+    if (goal) zombie.goal = { x: goal[0], z: goal[1], y: goal[2] ?? 0 };
     // It picks up where it was, but never halfway through hurting you.
     zombie.mood = down ? 'dead' : floored ? 'floored' : after && goal ? 'chase' : goal ? 'seek' : 'idle';
     zombie.sure = !!after;
@@ -165,13 +171,13 @@ export class Zombie {
   save(): SavedZombie {
     const round = (v: number) => Math.round(v * 1000) / 1000 + 0;
     return {
-      at: [round(this.x), round(this.z), round(this.yaw)],
+      at: this.y > 0.01 ? [round(this.x), round(this.z), round(this.yaw), round(this.y)] : [round(this.x), round(this.z), round(this.yaw)],
       look: this.look,
       nature: this.nature,
       ...(this.hurt ? { hurt: round(this.hurt) } : {}),
       ...(this.mood === 'dead' ? { down: true as const } : {}),
       ...(this.prone ? { floored: true as const } : {}),
-      ...(this.goal && this.alive ? { goal: [round(this.goal.x), round(this.goal.z)] as const } : {}),
+      ...(this.goal && this.alive ? { goal: [round(this.goal.x), round(this.goal.z), ...((this.goal.y ?? 0) > 0.01 ? [round(this.goal.y!)] : [])] as unknown as readonly [number, number, number?] } : {}),
       ...(this.hunting || this.prone ? { after: true as const } : {}),
     };
   }
@@ -231,7 +237,7 @@ export class Zombie {
     this.#push = { x: way.x * speed, z: way.z * speed };
     this.blow = { way, hard: speed / ZOMBIES.pushed, side: 0, high: false, ...blow };
     this.struck++;
-    this.goal = { x: from.x, z: from.z };
+    this.goal = { x: from.x, z: from.z, y: from.y ?? 0 };
     this.alarm = 1;
     this.sure = true;
     this.quiet = 0;
@@ -271,7 +277,7 @@ export class Zombie {
 
   #backOut(): void {
     const over = this.#over;
-    if (over) Object.assign(this, { x: over.from.x, z: over.from.z });
+    if (over) Object.assign(this, { x: over.from.x, z: over.from.z, y: over.from.y ?? 0 });
     this.#over = null;
     this.lift = 0;
   }
@@ -333,7 +339,7 @@ export class Zombie {
         if (away > 1 && !around.busy) this.#put(around.walk(this, { x: this.x + Math.sin(this.yaw) * ZOMBIES.coilSpeed * dt, z: this.z + Math.cos(this.yaw) * ZOMBIES.coilSpeed * dt }));
         if ((this.time -= dt) > 0) return;
         // It goes for where you are now. Be somewhere else by the time it gets there.
-        this.#lunge = { x: you.x, z: you.z };
+        this.#lunge = { x: you.x, z: you.z, y: you.y ?? 0 };
         this.#become('lunge', ZOMBIES.lungeSeconds);
         return;
       case 'lunge': {
@@ -366,7 +372,7 @@ export class Zombie {
     if (sees && (this.hunting || this.alarm >= 1)) {
       this.sure = true;
       this.#searches = ZOMBIES.searches;
-      this.goal = { x: you.x, z: you.z };
+      this.goal = { x: you.x, z: you.z, y: you.y ?? 0 };
       const reaches = away < ZOMBIES.lungeFrom ? around.reaches(this) : null;
       if (reaches === 'walk' || (reaches === 'over' && away < ZOMBIES.over)) {
         this.#become('coil', around.busy ? ZOMBIES.coilSearching : ZOMBIES.coil * (around.held ? 2.2 : 0.8 + this.rng() * 0.5));
@@ -495,7 +501,7 @@ export class Zombie {
       this.gate = step.gate;
       return 'door';
     }
-    const was = { x: this.x, z: this.z };
+    const was = { x: this.x, z: this.z, y: this.y };
     this.#go(step.at, dt, speed, around);
     // Wedged against something that isn't on the map, such as another one of them.
     this.#stuck = awayFrom(this, was) < speed * dt * 0.15 ? this.#stuck + dt : 0;
@@ -555,6 +561,7 @@ export class Zombie {
     this.yaw = turnTo(this.yaw, Math.atan2(over.to.x - over.from.x, over.to.z - over.from.z), 4 * dt);
     this.x = over.from.x + (over.to.x - over.from.x) * across;
     this.z = over.from.z + (over.to.z - over.from.z) * across;
+    this.y = (over.from.y ?? 0) + ((over.to.y ?? 0) - (over.from.y ?? 0)) * across;
     // High enough to lie across the sill on its belly.
     this.lift = Math.max(over.sill - 0.76, 0.06) * ease(0.1, 0.38) * (1 - ease(0.7, 0.95));
     if (this.time > 0) return;
@@ -577,9 +584,10 @@ export class Zombie {
     this.#put(around.walk(this, { x: this.x + Math.sin(way) * go, z: this.z + Math.cos(way) * go }));
   }
 
-  #put({ x, z }: Spot): void {
+  #put({ x, z, y = this.y }: Spot): void {
     this.x = x;
     this.z = z;
+    this.y = y;
   }
 
   #slide(dt: number, around: Around): void {

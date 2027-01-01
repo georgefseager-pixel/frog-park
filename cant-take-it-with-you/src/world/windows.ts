@@ -56,7 +56,8 @@ export class Windows {
 
   /** What's left of the glass is solid. */
   #glaze({ plan, name, opening, broken }: State): void {
-    const { at, width, bottom, height } = plan.opening;
+    const { at, width, height } = plan.opening;
+    const bottom = plan.y + plan.opening.bottom;
     const [from, to] = opening ? [at - width / 2, plan.sash[0]] : [at - width / 2, at + width / 2];
     if (broken || to - from < 0.02) {
       this.solids.prop(name, null);
@@ -102,14 +103,16 @@ export class Windows {
   }
 
   /** Whether a straight line from one place to another is stopped by a window that can't be seen through. */
-  hides(ax: number, az: number, bx: number, bz: number): boolean {
+  hides(a: { readonly x: number; readonly z: number; readonly y?: number }, b: { readonly x: number; readonly z: number; readonly y?: number }): boolean {
     for (const { plan, drawn } of this.#states) {
       if (plan.cover !== 'frosted' && drawn < HIDES) continue;
       const { at, width } = plan.opening;
-      const [a, b, line, p, q] = plan.along === 'x' ? [az, bz, plan.z, ax, bx] : [ax, bx, plan.x, az, bz];
-      if (a < line === b < line) continue;
-      const across = p + ((q - p) * (line - a)) / (b - a);
-      if (Math.abs(across - at) < width / 2 + 0.1) return true;
+      const [from, to, line, p, q] = plan.along === 'x' ? [a.z, b.z, plan.z, a.x, b.x] : [a.x, b.x, plan.x, a.z, b.z];
+      if (from < line === to < line) continue;
+      const share = (line - from) / (to - from);
+      // Only on the floor the line goes through it at.
+      if (Math.abs((a.y ?? 0) + ((b.y ?? 0) - (a.y ?? 0)) * share - plan.y) > 1.4) continue;
+      if (Math.abs(p + (q - p) * share - at) < width / 2 + 0.1) return true;
     }
     return false;
   }
@@ -175,7 +178,8 @@ export class Windows {
   at(from: Vector3, way: Vector3, reach: number): { readonly index: number; readonly away: number } | null {
     let best: { index: number; away: number } | null = null;
     this.#states.forEach(({ plan }, index) => {
-      const { at, width, bottom, height } = plan.opening;
+      const { at, width, height } = plan.opening;
+      const bottom = plan.y + plan.opening.bottom;
       const [start, step, line] = plan.along === 'x' ? [from.z, way.z, plan.z] : [from.x, way.x, plan.x];
       const away = (line - start) / step;
       if (!(away > 0) || away > (best?.away ?? reach)) return;

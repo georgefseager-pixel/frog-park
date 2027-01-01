@@ -2,7 +2,7 @@
  * What's in a street: every stick of furniture, everything on it and in it, and how the houses were
  * left. Only lists come out of here. `world/furnish.ts` makes them real.
  */
-import { COUNTER, houseOf, upright, windowsOf, type Plan, type Side } from '../house/plan';
+import { COUNTER, houseOf, upright, wellOf, windowsOf, type Plan, type Side } from '../house/plan';
 import { restsOf, typeOf, type TypeKey } from '../items/catalogue';
 import { makeRng, type Rng } from '../rng';
 import { fillContainer, freshOn, oneLike, oneOf, whole, type ContentKind } from '../rummage/fill';
@@ -65,6 +65,10 @@ const ABOUT: Readonly<Record<RoomKind, Odds>> = {
   bedroom: { photo: 3, book: 2.4, alarmClock: 2, glasses: 2, vase: 1.2, tableLamp: 2.4, mug: 2, bear: 0.7, rabbit: 0.4, towel: 0.8, radio: 0.5, bandage: 0.15 },
   spare: { book: 1.8, photo: 1.5, radio: 0.7, bear: 1, rabbit: 0.8, toyCar: 0.9, toyRobot: 0.4, figure: 1.5, globe: 0.6, gnome: 0.5, vase: 1, tableLamp: 1.2, alarmClock: 0.6, cricketBat: 0.35, mantelClock: 0.3, cards: 0.5 },
   bathroom: { toiletRoll: 5, towel: 2, vase: 0.8, bandage: 0.3, plant: 0.4 },
+  dining: { vase: 2.4, plate: 2, mug: 2, letter: 1.5, newspaper: 1.5, photo: 2, tableLamp: 1, mantelClock: 0.4, plant: 1.4, cards: 0.7, glasses: 1 },
+  store: { jar: 1.2, teaTowel: 1, wateringCan: 0.5, seeds: 0.3, mug: 1, jerrycan: 0.1 },
+  landing: { photo: 2.5, vase: 2, tableLamp: 1.4, plant: 1.4, towel: 1, book: 1, glasses: 0.6 },
+  box: { book: 1.8, photo: 1.5, radio: 0.5, bear: 0.7, toyCar: 0.6, figure: 1.2, globe: 0.5, vase: 1, tableLamp: 1, alarmClock: 0.6, cards: 0.5 },
 };
 /** Small and shallow enough for a windowsill. */
 const SILLS: Odds = { photo: 2, figure: 1, jar: 0.6, toyCar: 1, alarmClock: 0.8, mug: 2, toiletRoll: 0.4, toyRobot: 0.3, seeds: 0.4 };
@@ -76,6 +80,10 @@ const WALLS: Readonly<Record<RoomKind, Odds>> = {
   bedroom: { picture: 4, mirror: 2.5 },
   spare: { picture: 3, wallClock: 0.7, roadSign: 0.2, guitar: 0.12 },
   bathroom: { mirror: 3 },
+  dining: { picture: 5, mirror: 2, wallClock: 1.4, stagHead: 0.1 },
+  store: { wallClock: 1 },
+  landing: { picture: 5, mirror: 1, wallClock: 0.5 },
+  box: { picture: 2, wallClock: 0.4, roadSign: 0.15 },
 };
 const HUNG_AT: Partial<Record<TypeKey, number>> = { wallClock: 1.8, mirror: 1.5, picture: 1.58, stagHead: 1.8, roadSign: 1.52, guitar: 1.35 };
 
@@ -110,7 +118,13 @@ class House {
     readonly rng: Rng,
     /** How much of the fresh food that might have kept still has, from 0 to 1. */
     readonly fresh: number,
-  ) {}
+  ) {
+    // Nobody hangs a picture where there's only air under it.
+    for (const stair of plan.stairs ?? []) {
+      const { z0, z1 } = wellOf(stair);
+      for (const room of [stair.hall, stair.landing]) this.#wall(room).push({ side: stair.open > 0 ? 'left' : 'right', from: z0 - 0.3, to: z1 + 0.3, low: 0 });
+    }
+  }
 
   get rooms(): number[] {
     const [from, to] = this.plan.houses[this.index]!.rooms;
@@ -268,9 +282,9 @@ class House {
   /** The worktop, the mantelpiece and the windowsills, which are all part of the house. */
   builtIn(): void {
     const { plan } = this;
-    plan.fitted.forEach(({ type, variation, x, z }, index) => {
-      if (houseOf(plan, this.#roomNear(x, z)) !== this.index) return;
-      const room = this.#roomNear(x, z);
+    plan.fitted.forEach(({ type, variation, x, z, y = 0 }, index) => {
+      const room = this.#roomNear(x, z, y);
+      if (houseOf(plan, room) !== this.index) return;
       const unit = this.add(type as TypeKey, room, { how: 'fitted', index }, variation);
       for (let drawer = 0; drawer < (typeOf(unit.type).drawers ?? 0); drawer++) this.boxes.push({ unit, drawer, room });
     });
@@ -294,8 +308,8 @@ class House {
     }
   }
 
-  #roomNear(x: number, z: number): number {
-    return this.plan.rooms.findIndex(({ x0, x1, z0, z1 }) => x > x0 - 0.05 && x < x1 + 0.05 && z > z0 - 0.05 && z < z1 + 0.05);
+  #roomNear(x: number, z: number, height: number): number {
+    return this.plan.rooms.findIndex(({ x0, x1, z0, z1, y = 0 }) => Math.abs(y - height) < 1 && x > x0 - 0.05 && x < x1 + 0.05 && z > z0 - 0.05 && z < z1 + 0.05);
   }
 
   // Tops --------------------------------------------------------------------------------
@@ -524,10 +538,20 @@ function rug(house: House, room: number, near: { x: number; z: number }): void {
   if (best) house.add('rug', room, { how: 'stand', x: best.x, z: best.z, face: best.face });
 }
 
-function dining(house: House, room: number): void {
+/** A room only for eating in, and for the best plates. */
+function diningRoom(house: House, room: number): void {
+  dining(house, room, 0.5);
+  const side = house.against('sideboard', room);
+  house.fill(side, ['table', 'linen', 'crockery', house.pick(['crockery', 'papers'] as const)]);
+  if (house.chance(0.35)) house.fill(house.against('cabinet', room), [house.pick(['crockery', 'papers', 'bottles'] as const)]);
+  if (house.chance(0.1)) house.against('longcase', room);
+  for (let i = whole(house.rng, [1, 3]); i > 0; i--) house.about(room, oneOf(house.rng, ABOUT.dining));
+}
+
+function dining(house: House, room: number, along?: number): void {
   const { x0, x1, z0, z1 } = house.plan.rooms[room]!;
   const kitchen = house.kinds[room] === 'kitchen';
-  const middle = { x: (x0 + x1) / 2, z: z0 + (z1 - z0) * (kitchen ? 0.36 : 0.72) };
+  const middle = { x: (x0 + x1) / 2, z: z0 + (z1 - z0) * (along ?? (kitchen ? 0.36 : 0.72)) };
   // Out in the room if there's space to go round it, or else pushed up against a wall.
   const table = house.amid('diningTable', room, (x, z) => 1 - Math.hypot(x - middle.x, z - middle.z), [0, 90]) ?? house.against('diningTable', room);
   if (!table) return;
@@ -557,7 +581,9 @@ function kitchen(house: House, room: number): void {
   const near = (_: Side, __: number, x: number, z: number) => -Math.max(line.from - x, 0, x - line.to) * 0.5 - (z1 - z) * 0.45;
   const fridge = house.chance(0.94) ? house.against('fridge', room, near) : null;
   if (house.chance(0.93)) house.against('cooker', room, near);
-  const larder = house.chance(0.45) ? house.against('larder', room, (side) => (side === 'back' ? 0.3 : 0), { variation: plan.fitted.find(({ type, z }) => type === 'kitchenCupboard' && Math.abs(z - z1) < 0.1)?.variation ?? 0 }) : null;
+  // It goes in the store, if there is one.
+  const store = house.of('store');
+  const larder = house.chance(store >= 0 ? 0.6 : 0.42) ? house.against('larder', store >= 0 ? store : room, (side) => (side === 'back' ? 0.3 : 0), { variation: plan.fitted.find(({ type, z }) => type === 'kitchenCupboard' && Math.abs(z - z1) < 0.1)?.variation ?? 0 }) : null;
   house.fill(fridge, ['bottles', 'fridge', 'fridge', house.chance(0.4) ? 'veg' : null]);
   house.fill(larder, ['tins', 'dry', 'tins', house.pick(['dry', 'crockery', 'veg'] as const), 'bottles']);
   // Without a larder, the food's in with the plates.
@@ -607,9 +633,9 @@ function bedroom(house: House, room: number): void {
 }
 
 /** The room there wasn't a name for: a second bedroom, a study, or where everything else went. */
-function spare(house: House, room: number): void {
+function spare(house: House, room: number, as?: 'box'): void {
   const { rng } = house;
-  const use = oneOfKind(rng, { guest: 3, box: 4, study: 2, child: 2.4, nothing: 0.7 });
+  const use = as ?? oneOfKind(rng, { guest: 3, box: 4, study: 2, child: 2.4, nothing: 0.7 });
   const boxes = (count: number) => {
     for (let i = 0; i < count; i++) {
       const box = house.against('cardboardBox', room, () => 0, { turn: Math.round(house.between(-9, 9)), out: 0.1 });
@@ -672,6 +698,21 @@ function hall(house: House, room: number): void {
   }
   if (house.chance(0.42)) house.fill(house.against('suitcase', room, () => 0, { turn: Math.round(house.between(-6, 6)), out: 0.05 }), ['packed']);
   for (let i = whole(rng, [0, 2]); i > 0; i--) house.loose('shoes', room);
+}
+
+/** What's kept behind the stairs. The larder's in there as well, if they had one. */
+function store(house: House, room: number): void {
+  const { rng } = house;
+  house.shelve(house.chance(0.7) ? house.against('bookcase', room, () => 0, { variation: 1 }) : null, { jar: 3, wateringCan: 1, seeds: 1, batteries: 0.4, teaTowel: 1, kettle: 0.5, screwdriver: 0.25, spanner: 0.25 }, 0.9);
+  for (let i = whole(rng, [0, 2]); i > 0; i--) house.fill(house.against('cardboardBox', room, () => 0, { turn: Math.round(house.between(-8, 8)), out: 0.08 }), [house.pick(['odds', 'papers', 'linen', 'shoes'] as const)]);
+  if (house.chance(0.3)) house.loose(house.pick(['shoes', 'wateringCan', 'cone'] as const), room);
+}
+
+/** At the top of the stairs: only ever room for one thing. */
+function landing(house: House, room: number): void {
+  const type = house.pick(['cabinet', 'chest', 'blanketBox', null] as const);
+  if (type) house.fill(house.against(type, room), ['linen', house.pick(['linen', 'clothes'] as const), 'odds']);
+  for (let i = whole(house.rng, [0, 2]); i > 0; i--) house.about(room, oneOf(house.rng, ABOUT.landing));
 }
 
 function bathroom(house: House, room: number): void {
@@ -775,11 +816,15 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
       else if (kind === 'hall') hall(house, room);
       // A room given over to something has nothing else in it.
       else if (kind === 'spare' && !given) spare(house, room);
+      else if (kind === 'dining') diningRoom(house, room);
+      else if (kind === 'store') store(house, room);
+      else if (kind === 'landing') landing(house, room);
+      else if (kind === 'box') spare(house, room, 'box');
     }
     interests(house, owner);
     for (const room of house.rooms) {
       const kind = kinds[room]!;
-      for (let i = { hall: whole(rng, [1, 2]), passage: whole(rng, [0, 2]), living: whole(rng, [1, 3]), kitchen: whole(rng, [0, 1]), bedroom: whole(rng, [0, 2]), spare: whole(rng, [0, 1]), bathroom: whole(rng, [0, 1]) }[kind]; i > 0; i--) house.hang(oneOf(rng, WALLS[kind]), room);
+      for (let i = { hall: whole(rng, [1, 2]), passage: whole(rng, [0, 2]), living: whole(rng, [1, 3]), kitchen: whole(rng, [0, 1]), bedroom: whole(rng, [0, 2]), spare: whole(rng, [0, 1]), bathroom: whole(rng, [0, 1]), dining: whole(rng, [1, 2]), store: 0, landing: whole(rng, [1, 2]), box: whole(rng, [0, 1]) }[kind]; i > 0; i--) house.hang(oneOf(rng, WALLS[kind]), room);
       for (let i = kind === 'living' ? whole(rng, [3, 6]) : 0; i > 0; i--) house.about(room, oneOf(rng, ABOUT[kind]));
     }
     sills(house);
@@ -803,14 +848,14 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, tr
     for (const back of backs) if (house.chance(LEFT.back)) locked.push(back);
     if (house.chance(LEFT.inside)) locked.push(house.pick(inner));
     for (const door of inner) if (!locked.includes(door) && house.chance(LEFT.ajar)) angles[door] = 1.5;
-    windows.forEach(({ room, cover, climbs, opening }, i) => {
+    windows.forEach(({ room, cover, climbs, opening, y }, i) => {
       if (!house.rooms.includes(room)) return;
       const kind = kinds[room]!;
-      const sleeps = kind === 'bedroom' || kind === 'spare';
+      const sleeps = kind === 'bedroom' || kind === 'spare' || kind === 'box';
       if (cover === 'curtains' && house.chance(owner.since === 'hideout' ? 0.95 : sleeps ? LEFT.drawnToSleep : LEFT.drawnToSit)) glass[i] = 1;
       const shutOut = locked.includes(front!) && backs.every((back) => locked.includes(back));
       if (climbs && owner.since !== 'hideout' && house.chance(LEFT.window * (shutOut ? 2.5 : 1))) glass[i]! += 2;
-      else if (owner.since === 'looted' && opening.bottom < 1.2 && house.chance(0.12)) glass[i]! += 4;
+      else if (owner.since === 'looted' && !y && opening.bottom < 1.2 && house.chance(0.12)) glass[i]! += 4;
     });
     things.push(...house.things);
   });

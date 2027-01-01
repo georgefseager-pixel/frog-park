@@ -1,5 +1,5 @@
 /** One room's floor, while it's being furnished: what's taken, what has to stay clear, and whether you can still get about. */
-import { BATH, COUNTER, houseOf, LAVATORY, upright, windowsOf, type Plan, type RoomPlan, type Side } from '../house/plan';
+import { BATH, COUNTER, houseOf, LAVATORY, RAIL, upright, wellOf, windowsOf, type Plan, type RoomPlan, type Side } from '../house/plan';
 import { BODY } from '../tuning';
 
 export type Rect = { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number };
@@ -68,7 +68,7 @@ export class Floor {
         if (kind !== 'doorway') continue;
         const line = { front: z0, back: z1, left: x0, right: x1 }[side];
         const inwards = side === 'front' || side === 'left' ? 1 : -1;
-        const door = plan.doors.find(({ x, z, along, kind: sort }) => sort !== 'gate' && Math.abs((along === 'x' ? x : z) - at) < 0.1 && Math.abs((along === 'x' ? z : x) - line) < 0.32 && (along === 'x') === !upright(side));
+        const door = plan.doors.find(({ x, z, along, kind: sort, y = 0 }) => sort !== 'gate' && Math.abs(y - (room.y ?? 0)) < 1 && Math.abs((along === 'x' ? x : z) - at) < 0.1 && Math.abs((along === 'x' ? z : x) - line) < 0.32 && (along === 'x') === !upright(side));
         // A door swings through a square as deep as it's wide. Without one, or on its other side, you only need to get by.
         const swings = door && door.into === inwards;
         const deep = swings ? width + 0.06 : 0.72;
@@ -89,6 +89,18 @@ export class Floor {
       const rect = upright(side) ? { x0: line, x1: line + deep, z0: at - width / 2 - 0.05, z1: at + width / 2 + 0.05 } : { x0: at - width / 2 - 0.05, x1: at + width / 2 + 0.05, z0: line, z1: line + deep };
       // One you could climb out of has room left under it to do that.
       this.#glass.push({ rect, sill: climbs ? 0 : bottom - 0.02 });
+    }
+    for (const stair of plan.stairs ?? []) {
+      if (index !== stair.hall && index !== stair.landing) continue;
+      const well = wellOf(stair);
+      const { from, to, open } = stair;
+      const way = Math.sign(to - from);
+      const [a, b] = [open > 0 ? well.x0 : well.x0 - RAIL.thick, open > 0 ? well.x1 + RAIL.thick : well.x1];
+      const back = from - way * RAIL.thick;
+      // Room to get on at the bottom, and off at the top.
+      const [end, out] = index === stair.hall ? [from, -way] : [to, way];
+      this.#block(index === stair.hall ? { ...well, x0: a, x1: b } : { x0: a, x1: b, z0: Math.min(well.z0, back), z1: Math.max(well.z1, back) });
+      this.keep({ x0: a, x1: b, z0: Math.min(end, end + out * 0.84), z1: Math.max(end, end + out * 0.84) });
     }
     const house = plan.houses[houseOf(plan, index)]!;
     if (house.chimney?.room === index) {

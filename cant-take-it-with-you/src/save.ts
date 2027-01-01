@@ -16,7 +16,8 @@ const PERSON = `${PREFIX}person`;
 
 /** Where things lie in a drawer: id, across, along and turn, bottom of the heap first. */
 export type Heap = readonly (readonly [id: string, x: number, z: number, angle: number])[];
-export type Person = { readonly x: number; readonly z: number; readonly yaw: number; readonly pitch: number };
+/** Where you're standing. `y` is how high up, if you aren't downstairs. */
+export type Person = { readonly x: number; readonly z: number; readonly y?: number; readonly yaw: number; readonly pitch: number };
 
 /** How far each door is open, in the order of the plan. */
 export type Doors = Readonly<Partial<Record<Site, readonly number[]>>>;
@@ -99,9 +100,9 @@ function latelyIn(shelf: Shelf, { site = 'home', trips = 0 }: Main): Partial<Lat
   try {
     const saved = JSON.parse(shelf.getItem(PERSON) ?? 'null') as (Person & Omit<Lately, 'person'>) | null;
     if (!saved || saved.site !== site || (saved.trips ?? trips) !== trips) return {};
-    const { x, z, yaw, pitch, body, zombies } = saved;
-    if (![x, z, yaw, pitch].every(Number.isFinite)) return {};
-    return { person: { x, z, yaw, pitch }, ...(body ? { body } : {}), ...(zombies ? { zombies } : {}) };
+    const { x, z, y = 0, yaw, pitch, body, zombies } = saved;
+    if (![x, y, z, yaw, pitch].every(Number.isFinite)) return {};
+    return { person: { x, z, ...(y ? { y } : {}), yaw, pitch }, ...(body ? { body } : {}), ...(zombies ? { zombies } : {}) };
   } catch {
     return {};
   }

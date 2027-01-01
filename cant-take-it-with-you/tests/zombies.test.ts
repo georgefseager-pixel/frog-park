@@ -498,7 +498,7 @@ describe('the street', () => {
       run(h, nobody, 3);
       for (const zombie of h.upright) {
         if (zombie.x < left + 1 || zombie.x > right - 1 || zombie.mood === 'clamber') continue;
-        const { x, z } = walkTo(world.ground, zombie.x, zombie.z, zombie.x, zombie.z, 0.1);
+        const { x, z } = walkTo(world.groundAt(zombie.y), zombie.x, zombie.z, zombie.x, zombie.z, 0.1);
         expect(Math.hypot(x - zombie.x, z - zombie.z)).toBeLessThan(0.06);
       }
     }

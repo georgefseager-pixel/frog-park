@@ -116,8 +116,8 @@ export class WorldView {
     const { low, high } = this.world.solids.box(id);
     thing.ball.center.copy(low).add(high).multiplyScalar(0.5);
     thing.ball.radius = low.distanceTo(high) / 2;
-    const { x, z } = thing.ball.center;
-    thing.room = roomAt(this.world.plan, x, z);
+    const { x, y, z } = thing.ball.center;
+    thing.room = roomAt(this.world.plan, x, z, y);
     thing.house = plotAt(this.world.plan, x);
     thing.kind.changed = true;
   }
@@ -190,7 +190,7 @@ export class WorldView {
     for (const mesh of this.#cloths.values()) {
       const { center } = mesh.geometry.boundingSphere ?? { center: null };
       if (!center) continue;
-      const shown = seen ? seen.has(roomAt(this.world.plan, center.x, center.z)) : true;
+      const shown = seen ? seen.has(roomAt(this.world.plan, center.x, center.z, center.y)) : true;
       mesh.visible = shown || plotAt(this.world.plan, center.x) === region;
     }
   }

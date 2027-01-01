@@ -1,5 +1,5 @@
 /** A street nobody has seen before, from one number. Where everything stands and who lived there; nothing here draws. */
-import { YARD, type DoorPlan, type Fence, type HousePlan, type Lump, type Plan, type RoomPlan } from '../house/plan';
+import { YARD, type DoorPlan, type Fence, type HousePlan, type Lump, type Plan, type RoomPlan, type StairPlan } from '../house/plan';
 import { makeRng, type Rng } from '../rng';
 import { STREETS } from '../tuning';
 import { about, build, type Built, type RoomKind } from './layouts';
@@ -19,6 +19,7 @@ export function streetFrom(seed: number): StreetPlan {
   const rooms: RoomPlan[] = [];
   const kinds: RoomKind[] = [];
   const doors: DoorPlan[] = [];
+  const stairs: StairPlan[] = [];
   const counters: Plan['counters'][number][] = [];
   const radiators: Plan['radiators'][number][] = [];
   const fitted: Plan['fitted'][number][] = [];
@@ -46,10 +47,11 @@ export function streetFrom(seed: number): StreetPlan {
     rooms.push(...house.rooms);
     kinds.push(...house.kinds);
     doors.push(...house.doors);
+    stairs.push(...house.stairs.map((stair) => ({ ...stair, hall: stair.hall + first, landing: stair.landing + first })));
     counters.push(...house.counters.map(shifted));
     radiators.push(...house.radiators.map(shifted));
     fitted.push(...house.fitted);
-    houses.push({ rooms: [first, rooms.length], outer, gate: house.gate, brick: house.brick, chimney: house.chimney && shifted(house.chimney), bathroom: house.bathroom + first, plot });
+    houses.push({ rooms: [first, rooms.length], outer, gate: house.gate, brick: house.brick, chimney: house.chimney && shifted(house.chimney), bathroom: house.bathroom + first, plot, storeys: house.storeys });
 
     // Fence panels either side of the house, level with its front, and sometimes a gate in them.
     for (const side of ['left', 'right'] as const) {
@@ -116,7 +118,7 @@ export function streetFrom(seed: number): StreetPlan {
     cars++;
   }
   const { gate, outer } = houses[parked]!;
-  return { plan: { name: 'street', houses, rooms, doors, counters, radiators, fitted, fences, lumps, wall: WALL, van, left, right, safe: [gate, 0.4, outer.z0 + 2] }, kinds };
+  return { plan: { name: 'street', houses, rooms, doors, stairs, counters, radiators, fitted, fences, lumps, wall: WALL, van, left, right, safe: [gate, 0.4, outer.z0 + 2] }, kinds };
 }
 
 /** A street from its plan alone, as when it's read back from a save. */

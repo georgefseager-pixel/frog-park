@@ -15,7 +15,7 @@ import {
   Vector3,
 } from 'three';
 import { Danger, type You } from './danger';
-import { arriveAt, HEIGHT, linesOf, roomAt, waysOf, YARD, type Way } from './house/plan';
+import { arriveAt, HEIGHT, isUpstairs, linesOf, roomAt, roomUnder, STOREY, storeyOf, waysOf, YARD, type Way } from './house/plan';
 import { packable, typeOf, useOf, type ToolKey, type TypeKey } from './items/catalogue';
 import { drawerOf, type Item, type ItemStore } from './items/store';
 import type { Life } from './life/body';
@@ -150,7 +150,8 @@ export class Game {
   /** Takes away every listener at once, when leaving. */
   readonly #gone = new AbortController();
 
-  readonly #at: { x: number; z: number };
+  /** Where your feet are, and how high the floor is there. */
+  readonly #at: { x: number; y: number; z: number };
   readonly #speed = { x: 0, z: 0 };
   #yaw: number;
   #pitch: number;
@@ -223,11 +224,11 @@ export class Game {
     readonly sound: Sound,
   ) {
     this.front = front;
-    const { x, z, yaw, pitch } = journey.person ?? arriveAt(world.plan);
-    this.#at = { x, z };
+    const { x, z, y = 0, yaw, pitch }: Person = journey.person ?? arriveAt(world.plan);
+    this.#at = { x, z, y: floorAt(world.groundAt(y), x, z) };
     this.#yaw = yaw;
     this.#pitch = pitch;
-    this.#height = floorAt(world.ground, x, z);
+    this.#height = this.#at.y;
     this.#room = this.#roomNow();
     this.#ways = waysOf(world.plan);
     this.light = new Daylight(world.plan, this.#room, this.#at, journey.life.hour);
@@ -340,7 +341,8 @@ export class Game {
   }
 
   get person(): Person {
-    return { x: this.#at.x, z: this.#at.z, yaw: this.#yaw, pitch: this.#pitch };
+    const { x, y, z } = this.#at;
+    return { x, z, ...(storeyOf(y) ? { y } : {}), yaw: this.#yaw, pitch: this.#pitch };
   }
 
   resize(): void {
@@ -441,7 +443,7 @@ export class Game {
       const { time, from: back, to } = this.#climb;
       const { x, z, floor } = time < 0.5 ? back : to;
       this.#climb = null;
-      Object.assign(this.#at, { x, z });
+      Object.assign(this.#at, { x, z, y: floor });
       this.#height = floor;
     }
     this.#lookUp(from);
@@ -574,10 +576,11 @@ export class Game {
     if (!this.world.solids.has(id) || !this.world.isMoving(id)) return;
     const { low, high } = this.world.solids.box(id);
     const speed = this.#impacts.moved(id, (low.y + high.y) / 2, this.#dt);
-    if (speed !== null) this.#thud(id, { x: (low.x + high.x) / 2, z: (low.z + high.z) / 2 }, speed);
+    if (speed !== null) this.#thud(id, { x: (low.x + high.x) / 2, z: (low.z + high.z) / 2, y: low.y }, speed);
   }
 
-  #thud(id: string, at: { x: number; z: number }, speed: number): void {
+  #thud(id: string, { x, y, z }: { x: number; y: number; z: number }, speed: number): void {
+    const at = { x, z, y: storeyOf(y) * STOREY };
     const weight = this.store.weightOf(id);
     this.sound.thud(at, weight * MathUtils.clamp(speed / 2.4, 0.15, 1));
     this.danger.noise(at, dropNoise(weight, speed));
@@ -608,7 +611,7 @@ export class Game {
   lookFrom(index: number): void {
     this.#view = this.#views[index] ?? null;
     this.#viewed = 0;
-    if (this.#view) Object.assign(this.#at, { x: this.#view.x, z: this.#view.z });
+    if (this.#view) Object.assign(this.#at, { x: this.#view.x, y: 0, z: this.#view.z });
     this.#height = 0;
     this.#stepLast(0);
   }
@@ -740,7 +743,7 @@ export class Game {
     const { item, spot } = hands;
     if (!item) return;
     hands.letGo(this.#aim());
-    if (spot && !this.world.isMoving(item.id)) this.#thud(item.id, { x: spot.at.x, z: spot.at.z }, 0.3);
+    if (spot && !this.world.isMoving(item.id)) this.#thud(item.id, spot.at, 0.3);
   }
 
   // Tools -------------------------------------------------------------------------------
@@ -833,7 +836,7 @@ export class Game {
     this.#climb = {
       window,
       from: { ...this.#at, floor: this.#height, yaw: this.#yaw, pitch: this.#pitch },
-      to: { ...to, floor: floorAt(world.ground, to.x, to.z), yaw: this.#yaw + turn },
+      to: { ...to, floor: floorAt(world.groundAt(), to.x, to.z), yaw: this.#yaw + turn },
       time: 0,
       cut: world.windows.isBroken(window),
     };
@@ -847,7 +850,7 @@ export class Game {
     const [half, second] = [MathUtils.smoothstep(time, 0, 0.5), MathUtils.smoothstep(time, 0.5, 1)];
     const over = along === 'x' ? { x: MathUtils.lerp(from.x, to.x, 0.8), z } : { x, z: MathUtils.lerp(from.z, to.z, 0.8) };
     for (const axis of ['x', 'z'] as const) this.#at[axis] = MathUtils.lerp(MathUtils.lerp(from[axis], over[axis], half), to[axis], second);
-    this.#height = MathUtils.lerp(from.floor, to.floor, time);
+    this.#height = this.#at.y = MathUtils.lerp(from.floor, to.floor, time);
     this.#yaw = MathUtils.lerp(from.yaw, to.yaw, MathUtils.smoothstep(time, 0, 0.7));
     this.#pitch = MathUtils.lerp(from.pitch, -0.12, half) - Math.sin(time * Math.PI) * 0.2;
     if (climb.cut && time > 0.5) {
@@ -1457,11 +1460,11 @@ export class Game {
     // Opening a door towards you means stepping back from it.
     Object.assign(this.#speed, this.world.doors.stepBack(this.#at));
 
-    const { ground } = this.world;
-    const { x, z } = this.#at;
-    const wanted = this.danger.horde.pushOut({ x: x + this.#speed.x * dt, z: z + this.#speed.z * dt }, BODY.radius);
+    const { x, y, z } = this.#at;
+    const ground = this.world.groundAt(y);
+    const wanted = this.danger.horde.pushOut({ x: x + this.#speed.x * dt, z: z + this.#speed.z * dt, y }, BODY.radius);
     Object.assign(this.#at, walkTo(ground, x, z, wanted.x, wanted.z, BODY.radius));
-    if (item && typeOf(item.type).wide && this.#roomNow() !== this.#heldRoom && roomAt(this.world.plan, x, z) === this.#heldRoom) {
+    if (item && typeOf(item.type).wide && this.#roomNow() !== this.#heldRoom && roomUnder(this.world.plan, { x, y, z }) === this.#heldRoom) {
       Object.assign(this.#at, { x, z });
       if (this.#grumbled <= 0) {
         this.#grumbled = 3.5;
@@ -1488,8 +1491,8 @@ export class Game {
     }
     const bounce = Math.min(speed / BODY.walkSpeed, 1.7) * BODY.bobHeight;
     this.#bob += (bounce - this.#bob) * (1 - Math.exp(-8 * dt));
-    const floor = floorAt(ground, this.#at.x, this.#at.z);
-    this.#height += (floor - this.#height) * (1 - Math.exp(-9 * dt));
+    this.#at.y = floorAt(ground, this.#at.x, this.#at.z);
+    this.#height += (this.#at.y - this.#height) * (1 - Math.exp(-(storeyOf(y) || this.#at.y > 0.2 ? 16 : 9) * dt));
     this.world.solids.stand(this.#at.x, this.#height, this.#at.z);
   }
 
@@ -1784,13 +1787,18 @@ export class Game {
     camera.near = MathUtils.lerp(0.05, Math.max(cut, 0.05), Math.max(t * 2 - 1, 0));
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    for (const ceiling of this.house.ceilings) ceiling.visible = camera.position.y < HEIGHT - 0.06;
+    this.house.ceilings.forEach((ceiling, i) => (ceiling.visible = camera.position.y < (this.world.plan.rooms[i]!.y ?? 0) + HEIGHT - 0.06));
     this.house.dome.position.set(camera.position.x, 0, camera.position.z);
     this.#lamp();
   }
 
   get #open(): boolean {
     return this.rummage.opened !== null;
+  }
+
+  /** How high the floor you're on is. */
+  get #level(): number {
+    return storeyOf(this.#at.y) * STOREY;
   }
 
   /**
@@ -1813,11 +1821,11 @@ export class Game {
 
   #roomOf(id: string): number {
     const { low, high } = this.world.boxOf(id);
-    return roomAt(this.world.plan, (low.x + high.x) / 2, (low.z + high.z) / 2);
+    return roomAt(this.world.plan, (low.x + high.x) / 2, (low.z + high.z) / 2, (low.y + high.y) / 2);
   }
 
   #roomNow(): number {
-    return roomAt(this.world.plan, this.#at.x, this.#at.z);
+    return roomUnder(this.world.plan, this.#at);
   }
 
   /** Borrows the room's daylight to light a drawer, or the van. */
@@ -1839,7 +1847,7 @@ export class Game {
     const to = stage.localToWorld(new Vector3(bagX / 2, 0.05, bagZ / 2));
     if (this.#lightFrom === null) this.#lightFrom = this.#clearLight(stage, to);
     const from = stage.localToWorld(this.#drawerLight.from[this.#lightFrom]!.clone().add(new Vector3(bagX / 2, 0, bagZ / 2)));
-    if (this.#roomNow() >= 0) from.y = Math.min(from.y, HEIGHT - 0.1);
+    if (this.#roomNow() >= 0) from.y = Math.min(from.y, this.#level + HEIGHT - 0.1);
     const { strength, spread, near } = this.#drawerLight;
     this.light.borrow({ from, to, strength, spread, near }, t);
   }
@@ -1889,34 +1897,39 @@ export class Game {
     const { x, y, z } = camera.position;
     const frustum = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const inView = (ax: number, bx: number, ay: number, by: number, az: number, bz: number) => frustum.intersectsBox(new Box3(new Vector3(ax, ay, az), new Vector3(bx, by, bz)));
-    const here = roomAt(plan, x, z);
+    const level = this.#level;
+    const here = roomUnder(plan, { x, z, y: level });
     const { region } = this.light;
     const [first, last] = plan.houses[region]!.rooms;
     const seen = new Set<number>([here]);
     for (const from of seen) {
-      windows.plans.forEach(({ room, x: wx, z: wz, along, out, opening: { width, bottom, height }, cover }, i) => {
+      windows.plans.forEach(({ room, x: wx, z: wz, y: base, along, out, opening: { width, bottom, height }, cover }, i) => {
         if ((from !== room && from !== -1) || cover === 'frosted' || windows.drawn(i) > 0.98) return;
         const next = from === room ? -1 : room;
         if (seen.has(next)) return;
         // From out of doors you can only make out a room through its window if you go up and look.
-        if (next === room && (here !== -1 || room < first || room >= last || Math.hypot(x - wx, z - wz) > RENDER.peer || (along === 'x' ? z - wz : x - wx) * out < 0)) return;
+        if (next === room && (here !== -1 || base > 0 || room < first || room >= last || Math.hypot(x - wx, z - wz) > RENDER.peer || (along === 'x' ? z - wz : x - wx) * out < 0)) return;
         const [w, d] = along === 'x' ? [width / 2, 0.2] : [0.2, width / 2];
-        if (inView(wx - w, wx + w, bottom, bottom + height, wz - d, wz + d)) seen.add(next);
+        if (inView(wx - w, wx + w, base + bottom, base + bottom + height, wz - d, wz + d)) seen.add(next);
       });
       for (const way of this.#ways) {
         if (way.a !== from && way.b !== from) continue;
         const next = way.a === from ? way.b : way.a;
         if (seen.has(next) || (way.door !== null && !doors.isOpen(way.door))) continue;
+        const { well } = way;
         const [w, d] = way.along === 'x' ? [way.width / 2, 0.2] : [0.2, way.width / 2];
-        if (inView(way.x - w, way.x + w, 0, way.height, way.z - d, way.z + d)) seen.add(next);
+        const [x0, x1, z0, z1] = well ? [well.x0, well.x1, well.z0, well.z1] : [way.x - w, way.x + w, way.z - d, way.z + d];
+        if (inView(x0, x1, way.y, way.y + way.height, z0, z1)) seen.add(next);
       }
     }
     this.#seen = seen;
     // Looking down from above the walls, or with shadows to draw, the whole of this house has to be there.
-    const over = y > HEIGHT - 0.06;
+    const over = y > level + HEIGHT - 0.06;
+    // Nothing upstairs, though, or its floor would be in the way.
+    const beneath = (room: number) => over && here >= 0 && !level && isUpstairs(plan, room);
     const all = over || this.light.lights.some(({ shadow }) => shadow.needsUpdate);
     const out = all || seen.has(-1);
-    const shown = (room: number) => seen.has(room) || (all && room >= first && room < last);
+    const shown = (room: number) => !beneath(room) && (seen.has(room) || (all && room >= first && room < last));
     house.rooms.forEach((room, i) => (room.visible = shown(i)));
     house.shells.forEach((shell, i) => {
       const [from, to] = plan.houses[i]!.rooms;
@@ -1935,7 +1948,8 @@ export class Game {
       glass.show({ drawn: windows.drawn(i), open: windows.openness(i), broken: windows.isBroken(i), hurt: windows.hurtOf(i), shake: windows.shakeOf(i), seen: indoors, near: indoors || out });
     });
     // Things are drawn where you can see them, and cast shadows in the house you're at.
-    this.#drawn = { seen: over ? null : seen, region };
+    const rooms = over && here >= 0 ? new Set([-1, ...plan.rooms.keys()].filter((room) => room < 0 || (room >= first && room < last && !beneath(room)))) : null;
+    this.#drawn = { seen: rooms ?? (over ? null : seen), region };
   }
   #drawn: Drawn = { seen: null, region: 0 };
 
@@ -1961,7 +1975,7 @@ export class Game {
       let who: { x: number; away: number } | null = null;
       if (doors.isShut(i)) {
         for (const zombie of this.danger.horde.zombies) {
-          if (!zombie.up) continue;
+          if (!zombie.up || storeyOf(zombie.y) !== storeyOf(plan.doors[i]!.y ?? 0)) continue;
           const { x, z } = along(zombie);
           if (z * side < 0 && x > -0.4 && x < plan.doors[i]!.width + 0.4 && (!who || -z * side < who.away)) who = { x, away: -z * side };
         }
@@ -2003,8 +2017,9 @@ export class Game {
       breath: this.danger.breath.level,
       dying: this.#dying,
       frame: this.#frame,
-      stand: (x: number, z: number, yaw: number, pitch: number) => {
-        Object.assign(this.#at, { x, z });
+      stand: (x: number, z: number, yaw: number, pitch: number, y = 0) => {
+        Object.assign(this.#at, { x, z, y: floorAt(this.world.groundAt(y), x, z) });
+        this.#height = this.#at.y;
         this.#yaw = yaw;
         this.#pitch = pitch;
       },

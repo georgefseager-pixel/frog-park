@@ -6,13 +6,13 @@ import { Quaternion, Vector3 } from 'three';
 import { hangingPose, outline, pose, restingPose, type Posed } from '../art/shapes';
 import { CATALOGUE, restsOf, typeOf, type TypeKey } from '../items/catalogue';
 import { drawerOf, type Item, type ItemStore, type Location, type Placed, type Site } from '../items/store';
-import { floorsOf, HOME, houseBlocks, roomAt, solids as houseSolids, windowsOf, type Plan } from '../house/plan';
+import { floorsOf, HOME, houseBlocks, roomAt, solids as houseSolids, STOREY, storeyOf, wellOf, windowsOf, type Plan } from '../house/plan';
 import { outlineOf, outOf, roomFor, type Block, type Ground } from '../player/walk';
 import type { Cloth } from '../rummage/cloth';
 import { clothOf } from '../rummage/look';
 import { BODY, SIEGE, WORK } from '../tuning';
 import { Falling, pack, PATCH, patchOf, press, unpack } from './fabric';
-import { Doors, type SavedDoors } from './doors';
+import { Doors, type ByStorey, type SavedDoors } from './doors';
 import { Solids, type Box, type Rapier } from './solids';
 import { findSpot, seekSpot, steady, type Aim, type Held, type Questions, type Spot } from './spot';
 import { Windows } from './windows';
@@ -35,6 +35,9 @@ export function lyingRest(type: TypeKey): number {
 /** Loose cloth has a shape of its own instead of a solid one. */
 export const isSpread = (type: TypeKey, rest: number) => !!typeOf(type).cloth && rest === SPREAD;
 
+/** Something's outline on the floor, how high its top is, and which floors it's in the way on. */
+type Outline = { readonly of: Location; readonly shape: Block | null; readonly high: number; readonly on: readonly (0 | 1)[] };
+
 export type Loose = {
   readonly cloth: Cloth;
   points: Float32Array;
@@ -53,14 +56,15 @@ export class World {
   /** Told when something comes to rest and its record is up to date. */
   onSettled: (id: string) => void = () => {};
   readonly #questions: Questions;
-  readonly #houseBlocks: readonly Block[];
-  readonly #floors: Ground['floors'];
+  /** Of the house itself, on each floor. */
+  readonly #houseBlocks: ByStorey<readonly Block[]>;
+  readonly #floors: ByStorey<NonNullable<Ground['floors']>>;
   readonly #site: Pick<Placed, 'site'>;
   readonly #folded = new Map<string, Posed>();
   /** Where something was before it was let go, in case it never really moved. */
   readonly #before = new Map<string, Placed>();
-  #ground: Ground | null = null;
-  #footprints: Block[] = [];
+  #grounds: ByStorey<Ground> | null = null;
+  #footprints: ByStorey<Block[]> = [[], []];
 
   constructor(
     rapier: Rapier,
@@ -72,14 +76,14 @@ export class World {
     windows: readonly number[] = [],
   ) {
     this.solids = new Solids(rapier, houseSolids(plan));
-    this.#houseBlocks = houseBlocks(plan);
-    this.#floors = floorsOf(plan);
+    this.#houseBlocks = [houseBlocks(plan), plan.stairs?.length ? houseBlocks(plan, true, 1) : []];
+    this.#floors = [floorsOf(plan), plan.stairs?.length ? floorsOf(plan, 1) : []];
     this.#site = plan.name === 'home' ? {} : { site: plan.name };
     this.doors = new Doors(this.solids, plan.doors, doors);
-    this.doors.onMoved = () => (this.#ground = null);
+    this.doors.onMoved = () => (this.#grounds = null);
     this.doors.heavy = (id) => store.weightOf(id) >= SIEGE.holds;
     this.windows = new Windows(this.solids, windowsOf(plan), windows);
-    this.windows.onMoved = () => (this.#ground = null);
+    this.windows.onMoved = () => (this.#grounds = null);
     this.#questions = {
       solids: this.solids,
       isRug: (id) => !!typeOf(store.get(id).type).under,
@@ -152,7 +156,7 @@ export class World {
   appear(item: Item): void {
     if (item.location.place !== 'world') return;
     this.#settleIn(item, item.location);
-    this.#ground = null;
+    this.#grounds = null;
     this.onMoved(item.id);
   }
 
@@ -195,7 +199,7 @@ export class World {
     this.loose.delete(id);
     this.shapes.delete(id);
     this.#before.delete(id);
-    this.#ground = null;
+    this.#grounds = null;
     this.#disturb(box.low, box.high);
     this.onMoved(id);
   }
@@ -217,9 +221,9 @@ export class World {
     // As many next to each other as its own width allows, and the rest on top.
     const beside = Math.min(Math.max(Math.floor((Math.min(wide, deep) + 0.06) / short), 1), count);
     const middle = low.clone().add(high).multiplyScalar(0.5);
-    const room = roomAt(this.plan, middle.x, middle.z);
+    const room = roomAt(this.plan, middle.x, middle.z, middle.y);
     const lay = (x: number, z: number, angle: number) => {
-      if (roomAt(this.plan, x, z) !== room) return null;
+      if (roomAt(this.plan, x, z, middle.y) !== room) return null;
       const turn = new Quaternion().setFromAxisAngle(UP, angle);
       const spots = Array.from({ length: count }, (_, i) =>
         new Vector3(((i % beside) - (beside - 1) / 2) * short, low.y + 0.006 + Math.floor(i / beside) * tall, 0).applyQuaternion(turn).add(new Vector3(x, 0, z)),
@@ -295,7 +299,7 @@ export class World {
     this.loose.delete(id);
     this.shapes.delete(id);
     this.#before.delete(id);
-    this.#ground = null;
+    this.#grounds = null;
     this.onMoved(id);
   }
 
@@ -457,7 +461,7 @@ export class World {
   #release(id: string): void {
     this.#before.set(id, this.#placed(id));
     this.solids.release(id);
-    this.#ground = null;
+    this.#grounds = null;
   }
 
   #placed(id: string): Placed {
@@ -527,7 +531,7 @@ export class World {
   #put(id: string, to: Placed): void {
     this.store.move({ [id]: to });
     this.#settleIn(this.store.get(id), to);
-    this.#ground = null;
+    this.#grounds = null;
     if (!isSpread(this.store.get(id).type, to.rest)) this.#pressDown(id);
     this.onMoved(id);
   }
@@ -595,16 +599,22 @@ export class World {
 
   // Walking -----------------------------------------------------------------------------
 
-  /** What furniture stops you walking, on its own. As up to date as `ground`. */
-  get footprints(): readonly Block[] {
-    void this.ground;
+  /** What furniture stops you walking, on its own, on each floor. As up to date as `grounds`. */
+  get footprints(): ByStorey<readonly Block[]> {
+    void this.grounds;
     return this.#footprints;
   }
 
-  get ground(): Ground {
-    if (this.#ground) return this.#ground;
-    const blocks: Block[] = [];
-    const steps: { outline: Block; height: number }[] = [];
+  /** What's underfoot for somebody whose feet are this high. */
+  groundAt(y = 0): Ground {
+    return this.grounds[storeyOf(y)];
+  }
+
+  /** Downstairs, and up. The same pair for as long as nothing has moved. */
+  get grounds(): ByStorey<Ground> {
+    if (this.#grounds) return this.#grounds;
+    const blocks: ByStorey<Block[]> = [[], []];
+    const steps: ByStorey<{ outline: Block; height: number }[]> = [[], []];
     for (const id of this.solids.ids()) {
       const { type } = this.store.get(id);
       const { walkOn, kind } = typeOf(type);
@@ -612,29 +622,45 @@ export class World {
       const { location } = this.store.get(id);
       const known = this.#outlines.get(id);
       // Nearly everything is where it was last time.
-      const { shape, high } = known?.of === location ? known : this.#outlineOf(id, location);
+      const { shape, high, on } = known?.of === location ? known : this.#outlineOf(id, location);
       if (!shape) continue;
-      if (walkOn && high < 0.45) steps.push({ outline: shape, height: Math.min(high, 0.18) });
-      else blocks.push(shape);
+      for (const storey of on) {
+        const over = high - storey * STOREY;
+        if (walkOn && over < 0.45) steps[storey].push({ outline: shape, height: storey * STOREY + Math.min(over, 0.18) });
+        else blocks[storey].push(shape);
+      }
     }
-    // The same list for as long as nothing in it has moved, so that maps drawn from it can be kept.
-    if (blocks.length !== this.#footprints.length || blocks.some((block, i) => block !== this.#footprints[i])) this.#footprints = blocks;
-    return (this.#ground = { blocks: [...this.#houseBlocks, ...this.doors.blocks, ...blocks], steps, floors: this.#floors });
+    // The same lists for as long as nothing in them has moved, so that maps drawn from them can be kept.
+    if ([0, 1].some((s) => blocks[s]!.length !== this.#footprints[s]!.length || blocks[s]!.some((block, i) => block !== this.#footprints[s]![i]))) this.#footprints = blocks;
+    const all = (storey: 0 | 1): Ground => ({
+      blocks: [...this.#houseBlocks[storey], ...this.doors.blocks[storey], ...blocks[storey]],
+      steps: steps[storey],
+      floors: this.#floors[storey],
+    });
+    return (this.#grounds = [all(0), all(1)]);
   }
-  readonly #outlines = new Map<string, { readonly of: Location; readonly shape: Block | null; readonly high: number }>();
+  readonly #outlines = new Map<string, Outline>();
 
-  #outlineOf(id: string, of: Location): { readonly shape: Block | null; readonly high: number } {
+  #outlineOf(id: string, of: Location): Outline {
     const box = this.solids.box(id);
-    const standing = this.solids.points(id).filter((p) => p.y < 1.55);
-    const shape = box.low.y > 1.5 || !standing.length ? [] : outlineOf(standing.map((p) => [p.x, p.z]));
-    const found = { of, shape: shape.length < 3 ? null : shape, high: box.high.y };
+    const middle = box.low.clone().add(box.high).multiplyScalar(0.5);
+    // Left on the stairs, it's in the way from above and below.
+    const stairs = (this.plan.stairs ?? []).some((stair) => {
+      const { x0, x1, z0, z1 } = wellOf(stair);
+      return middle.x > x0 && middle.x < x1 && middle.z > z0 && middle.z < z1 && box.low.y < STOREY;
+    });
+    const on: readonly (0 | 1)[] = stairs ? [0, 1] : [box.low.y > STOREY - 0.05 ? 1 : 0];
+    const top = on.at(-1)! * STOREY + 1.55;
+    const standing = this.solids.points(id).filter((p) => stairs || p.y < top);
+    const shape = box.low.y > top - 0.05 || !standing.length ? [] : outlineOf(standing.map((p) => [p.x, p.z]));
+    const found = { of, shape: shape.length < 3 ? null : shape, high: box.high.y, on };
     this.#outlines.set(id, found);
     return found;
   }
 
   /** Whether there's room for somebody to stand. */
-  standsClear(x: number, z: number, radius: number): boolean {
-    return roomFor(this.ground.blocks, x, z, radius);
+  standsClear(x: number, z: number, radius: number, y = 0): boolean {
+    return roomFor(this.groundAt(y).blocks, x, z, radius);
   }
 
   /** Where you'd come down on one side of a window, or null if there isn't room. Nearest to `like` along the wall, if it's given. */

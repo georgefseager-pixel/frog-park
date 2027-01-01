@@ -2,7 +2,7 @@ import './canvas';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { arriveAt, HOME, linesOf, roomAt, waysOf } from '../src/house/plan';
+import { arriveAt, HOME, linesOf, roomAt, STOREY, storeyOf, waysOf } from '../src/house/plan';
 import { footprintOf, packable, TYPE_KEYS, typeOf } from '../src/items/catalogue';
 import { planDrop } from '../src/items/packing';
 import { drawerOf, siteOf, type Item, type Location, type Space } from '../src/items/store';
@@ -127,41 +127,48 @@ describe('a street', () => {
     // Somebody has to get through the locked ones first.
     for (const i of world.doors.locked) world.doors.force(i, { x: plan.doors[i]!.x, z: plan.doors[i]!.z - 1 });
     // Open every door by walking at it, from outside or the hall, as you'd have to.
-    for (const { x, z, along, into } of plan.doors) {
+    for (const { x, z, y, along, into } of plan.doors) {
       const [dx, dz] = along === 'x' ? [0, into] : [into, 0];
-      for (let i = 0; i < 60; i++) world.doors.step(1 / 60, { x: x - dx * 0.8, z: z - dz * 0.8 }, { x: dx, z: dz });
+      for (let i = 0; i < 60; i++) world.doors.step(1 / 60, { x: x - dx * 0.8, z: z - dz * 0.8, y }, { x: dx, z: dz });
     }
     expect(plan.doors.every((_, i) => world.doors.isOpen(i))).toBe(true);
     const step = 0.1;
     const { left, right, road } = linesOf(plan);
     const back = Math.max(...plan.houses.map(({ plot }) => plot.z1));
     const { x, z } = arriveAt(plan);
-    const been = new Set(['0,0']);
-    const queue: [number, number][] = [[0, 0]];
-    const spots: { x: number; z: number }[] = [];
-    for (const [i, k] of queue) {
-      const [ax, az] = [x + i * step, z + k * step];
-      spots.push({ x: ax, z: az });
-      for (const [di, dk] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-        const name = `${i + di},${k + dk}`;
-        const [bx, bz] = [ax + di * step, az + dk * step];
-        if (been.has(name) || bx < left || bx > right || bz < road || bz > back) continue;
-        // A little wider than you are, so that nowhere's a squeeze.
-        const to = walkTo(world.ground, ax, az, bx, bz, BODY.radius + 0.03);
-        if (Math.hypot(to.x - bx, to.z - bz) > 0.02) continue;
-        been.add(name);
-        queue.push([i + di, k + dk]);
+    const walks = (x: number, z: number, storey: 0 | 1) => {
+      const been = new Set(['0,0']);
+      const queue: [number, number][] = [[0, 0]];
+      const spots: { x: number; z: number }[] = [];
+      for (const [i, k] of queue) {
+        const [ax, az] = [x + i * step, z + k * step];
+        spots.push({ x: ax, z: az });
+        for (const [di, dk] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const name = `${i + di},${k + dk}`;
+          const [bx, bz] = [ax + di * step, az + dk * step];
+          if (been.has(name) || bx < left || bx > right || bz < road || bz > back) continue;
+          // A little wider than you are, so that nowhere's a squeeze.
+          const to = walkTo(world.grounds[storey], ax, az, bx, bz, BODY.radius + 0.03);
+          if (Math.hypot(to.x - bx, to.z - bz) > 0.02) continue;
+          been.add(name);
+          queue.push([i + di, k + dk]);
+        }
       }
-    }
-    for (const { name, x0, x1, z0, z1 } of plan.rooms) {
-      expect(spots.filter((s) => s.x > x0 && s.x < x1 && s.z > z0 && s.z < z1).length, `${name} at ${x0}`).toBeGreaterThan(name === 'bathroom' ? 12 : 40);
+      return spots;
+    };
+    const below = walks(x, z, 0);
+    const stairs = plan.stairs ?? [];
+    for (const { x0, x1, from, to } of stairs) expect(Math.min(...below.map((s) => Math.hypot(s.x - (x0 + x1) / 2, s.z - from + Math.sign(to - from) * 0.4)))).toBeLessThan(0.15);
+    const above = stairs.flatMap(({ x0, x1, from, to }) => walks((x0 + x1) / 2, to + Math.sign(to - from) * 0.45, 1));
+    for (const { name, x0, x1, z0, z1, y } of plan.rooms) {
+      expect((y ? above : below).filter((s) => s.x > x0 && s.x < x1 && s.z > z0 && s.z < z1).length, `${name} at ${x0}`).toBeGreaterThan(name === 'bathroom' || name === 'box' ? 12 : 40);
     }
     for (const { id, type, location } of world.items()) {
       if (!typeOf(type).drawers) continue;
       const { low, high } = world.boxOf(id);
       const out = new Vector3(0, 0, 0.7).applyQuaternion(new Quaternion(...location.turn));
       const front = { x: (low.x + high.x) / 2 + out.x, z: (low.z + high.z) / 2 + out.z };
-      expect(Math.min(...spots.map((s) => Math.hypot(s.x - front.x, s.z - front.z))), id).toBeLessThan(0.6);
+      expect(Math.min(...(storeyOf(low.y + 0.1) ? above : below).map((s) => Math.hypot(s.x - front.x, s.z - front.z))), id).toBeLessThan(0.6);
     }
     expect(journey.site).toBe('street');
   });
@@ -173,17 +180,19 @@ describe('a street', () => {
       const first = journey.arrive(RAPIER);
       if (seed) journey.leave(first);
       const { plan } = seed ? journey.arrive(RAPIER) : first;
-      for (const way of waysOf(plan)) {
+      // Stairs aren't a doorway: `tests/stairs.test.ts` goes up those.
+      for (const way of waysOf(plan).filter(({ well }) => !well)) {
         for (const from of [-1, 1]) {
           // The same house again, with every door shut.
           const world = new World(RAPIER, journey.store, journey.shapes, plan);
           const [dx, dz] = way.along === 'x' ? [0, 1] : [1, 0];
-          let at = { x: way.x + dx * from * 1.05, z: way.z + dz * from * 1.05 };
+          const { y } = way;
+          let at = { x: way.x + dx * from * 1.05, z: way.z + dz * from * 1.05, y };
           const going = { x: -dx * from * BODY.walkSpeed, z: -dz * from * BODY.walkSpeed };
           let blocker: string | null = null;
           for (let i = 0; i < 180; i++) {
             blocker = world.doors.step(1 / 60, at, going).blocker ?? blocker;
-            at = walkTo(world.ground, at.x, at.z, at.x + going.x / 60, at.z + going.z / 60, BODY.radius);
+            at = { ...walkTo(world.groundAt(y), at.x, at.z, at.x + going.x / 60, at.z + going.z / 60, BODY.radius), y };
           }
           const past = -from * (dx * (at.x - way.x) + dz * (at.z - way.z));
           if (past < 0.5) stuck.push(`${seed} door ${way.door} from ${from}: ${past.toFixed(2)}, ${blocker}`);
@@ -338,8 +347,9 @@ describe('tools', () => {
       expect(store.all().length).toBe(total - 1 + boxes.length);
       for (const id of boxes) {
         const box = world.boxOf(id);
-        expect(box.low.y, `${type} ${id}`).toBeGreaterThan(-0.01);
-        expect(box.low.y, `${type} ${id}`).toBeLessThan(0.8);
+        const up = box.low.y - storeyOf(low.y + 0.1) * STOREY;
+        expect(up, `${type} ${id}`).toBeGreaterThan(-0.01);
+        expect(up, `${type} ${id}`).toBeLessThan(0.8);
         // Near where it was, and not in the next room.
         const middle = box.low.clone().add(box.high).multiplyScalar(0.5);
         expect(middle.distanceTo(low.clone().add(high).multiplyScalar(0.5).setY(middle.y)), `${type} ${id}`).toBeLessThan(1.4);

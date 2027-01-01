@@ -469,7 +469,7 @@ describe('walking round furniture', () => {
     const world = empty();
     const sofa = put(world, 'sofa', lookAt(4.6, 2.4, [4.6, 0, 0.6]), 0, 0.5);
     put(world, 'rug', lookAt(0, 1.6, [0, 0, 0.4]));
-    const { ground } = world;
+    const [ground] = world.grounds;
     expect(ground.steps.length).toBe(1);
     const rng = makeRng(9);
     let at = { x: 4.6, z: 2.6 };

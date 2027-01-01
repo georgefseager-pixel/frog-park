@@ -6,7 +6,7 @@ import { houseBlocks, linesOf } from '../src/house/plan';
 import { typeOf, type TypeKey } from '../src/items/catalogue';
 import { Journey } from '../src/journey';
 import { Life, type Body } from '../src/life/body';
-import { walkTo } from '../src/player/walk';
+import { floorAt, walkTo } from '../src/player/walk';
 import { makeRng, type Rng } from '../src/rng';
 import type { Sound } from '../src/sound';
 import { BODY, FIGHT, LIFE, NOISE_METRES, WINDOWS } from '../src/tuning';
@@ -63,7 +63,8 @@ export class Someone {
   readonly life: Life;
   readonly danger: Danger;
   readonly rng: Rng;
-  readonly at: Spot;
+  /** Where its feet are. */
+  readonly at: { x: number; y: number; z: number };
   yaw = 0;
   weapon: TypeKey | null = null;
   laden = false;
@@ -83,7 +84,7 @@ export class Someone {
     /** Nobody about but whoever's put there. */
     alone = true,
   ) {
-    this.at = { ...at };
+    this.at = { y: 0, ...at };
     this.rng = makeRng(seed * 97 + 13);
     this.life = new Life({ hours: 10, ...body });
     this.#everywhere = new Set([-1, ...world.plan.rooms.keys()]);
@@ -106,12 +107,12 @@ export class Someone {
 
   #you(busy: boolean, pace: number) {
     const { at, yaw, weapon, laden } = this;
-    return { x: at.x, z: at.z, yaw, busy, weapon, laden, stride: 0, pace, seen: this.#everywhere };
+    return { ...at, yaw, busy, weapon, laden, stride: 0, pace, seen: this.#everywhere };
   }
 
   /** Puts one of them somewhere, either minding its own business or already after you. */
-  meet(x: number, z: number, after = false, yaw = 0, nature = 0.5): Zombie {
-    const zombie = new Zombie({ x, z, yaw }, 0, makeRng(Math.round(x * 100) + this.horde.zombies.length * 7 + 3), nature);
+  meet(x: number, z: number, after = false, yaw = 0, nature = 0.5, y = 0): Zombie {
+    const zombie = new Zombie({ x, z, y, yaw }, 0, makeRng(Math.round(x * 100) + this.horde.zombies.length * 7 + 3), nature);
     if (after) Object.assign(zombie, { alarm: 1, sure: true, mood: 'chase', goal: { ...this.at } });
     this.horde.zombies.push(zombie);
     return zombie;
@@ -134,8 +135,10 @@ export class Someone {
     world.doors.step(STEP, at, v);
     const pace = Math.hypot(v.x, v.z);
     if (pace > 0) {
-      const want = danger.horde.pushOut({ x: at.x + v.x * STEP, z: at.z + v.z * STEP }, BODY.radius);
-      Object.assign(at, walkTo(world.ground, at.x, at.z, want.x, want.z, BODY.radius));
+      const want = danger.horde.pushOut({ x: at.x + v.x * STEP, z: at.z + v.z * STEP, y: at.y }, BODY.radius);
+      const ground = world.groundAt(at.y);
+      Object.assign(at, walkTo(ground, at.x, at.z, want.x, want.z, BODY.radius));
+      at.y = floorAt(ground, at.x, at.z);
     }
     life.pass(STEP / LIFE.secondsPerHour);
     danger.step(STEP, this.#you(busy, pace), life.dark);
@@ -157,12 +160,15 @@ export class Someone {
     const { world } = this;
     const { left, right, far } = linesOf(world.plan);
     const back = Math.max(...world.plan.houses.map(({ plot }) => plot.z1));
-    const gates = world.doors.shutOnes.map(({ index, plan: { x, z, along, width }, locked, blocked }) => ({ index, x, z, along, width, cost: locked || blocked || this.horde.zombies.some((each) => each.up && awayFrom(each, { x, z }) < 1.6) ? 300 : 0.5 }));
+    const gates = world.doors.shutOnes.map(({ index, plan: { x, z, along, width, y = 0 }, locked, blocked }) => ({ index, x, z, y, along, width, cost: locked || blocked || this.horde.zombies.some((each) => each.up && awayFrom(each, { x, z, y }) < 1.6) ? 300 : 0.5 }));
     const links = world.windows.plans.flatMap(({ climbs }, index) => {
       const [a, b] = climbs ? [world.landing(index, true), world.landing(index, false)] : [null, null];
       return a && b && world.windows.passable(index) ? [{ index, a, b, cost: 4 }] : [];
     });
-    return new Nav({ x0: left - 1, x1: right + 1, z0: far - 1, z1: back + 0.5 }, [...houseBlocks(world.plan, false), ...world.footprints, ...world.doors.openBlocks], gates, BODY.radius - 0.03, links).field(to);
+    const blocks = ([0, 1] as const).map((storey) => [...houseBlocks(world.plan, false, storey), ...world.footprints[storey], ...world.doors.openBlocks[storey]]);
+    const tall = world.plan.houses.filter(({ storeys = 1 }) => storeys > 1);
+    const upper = tall.length ? { blocks: blocks[1]!, floors: tall.map(({ outer }) => outer), flights: world.plan.stairs ?? [] } : null;
+    return new Nav({ x0: left - 1, x1: right + 1, z0: far - 1, z1: back + 0.5 }, blocks[0]!, gates, BODY.radius - 0.03, links, null, upper).field(to);
   }
 
   /** Walks somewhere, round things and through doors and open windows. Pushes off anything that gets hold on the way. Returns whether it got there. */

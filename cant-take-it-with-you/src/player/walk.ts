@@ -3,8 +3,8 @@
 /** An outline seen from above: corners as x, z, bulging outwards all the way round. */
 export type Block = readonly (readonly [x: number, z: number])[];
 
-/** Something low enough to stand on. */
-export type Step = { readonly outline: Block; readonly height: number };
+/** Something low enough to stand on. A slope goes up along z, from nothing to its full height. */
+export type Step = { readonly outline: Block; readonly height: number; readonly slope?: { readonly from: number; readonly to: number } };
 
 export type Ground = {
   readonly blocks: readonly Block[];
@@ -119,7 +119,8 @@ export function walkTo(ground: Ground, fromX: number, fromZ: number, toX: number
 
 export function floorAt(ground: Ground, x: number, z: number): number {
   const floors = (ground.floors ?? []).filter(({ outline }) => nearTo(outline, x, z, 0.001) && outOf(outline, x, z).away <= 0);
-  let high = floors.length ? Math.max(...floors.map(({ height }) => height)) : 0;
+  const heightOf = ({ height, slope }: Step) => (slope ? height * Math.min(Math.max((z - slope.from) / (slope.to - slope.from), 0), 1) : height);
+  let high = floors.length ? Math.max(...floors.map(heightOf)) : 0;
   for (const { outline, height } of ground.steps) if (height > high && nearTo(outline, x, z, 0.001) && outOf(outline, x, z).away <= 0) high = height;
   return high;
 }

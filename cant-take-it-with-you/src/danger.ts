@@ -140,7 +140,7 @@ export class Danger {
   #hear(at: Spot, strength: number, hunting: boolean, seen: boolean): void {
     const reach = 15;
     const level = strength * (1 - awayFrom(at, this.#you) / reach);
-    if (level > 0.08) this.#heard.push({ at: { x: at.x, z: at.z }, strength: level, hunting, seen, left: HEARD_SECONDS });
+    if (level > 0.08) this.#heard.push({ at: { x: at.x, z: at.z, y: at.y ?? 0 }, strength: level, hunting, seen, left: HEARD_SECONDS });
   }
 
   // You ---------------------------------------------------------------------------------
@@ -211,7 +211,7 @@ export class Danger {
     grip.struggle += FIGHT.push * (0.62 + 0.38 * breath.strength);
     breath.spend(FIGHT.struggle);
     grip.zombie.struck++;
-    const { x, z } = this.#you;
+    const { x, z, y = 0 } = this.#you;
     const far = Math.max(awayFrom(grip.zombie, this.#you), 0.01);
     grip.zombie.blow = { way: { x: (grip.zombie.x - x) / far, z: (grip.zombie.z - z) / far }, hard: 0.42, side: Math.random() - 0.5, high: false };
     sound.struggle();
@@ -219,7 +219,7 @@ export class Danger {
     if (grip.struggle < 1) return;
     this.#grip = null;
     this.#clear = 0.9;
-    this.horde.push(grip.zombie, { x, z }, 0.55 + 0.45 * breath.strength);
+    this.horde.push(grip.zombie, { x, z, y }, 0.55 + 0.45 * breath.strength);
     sound.shove(true);
     this.arms.go('shove', 0.5);
     this.#rest = 0.25;
@@ -269,22 +269,23 @@ export class Danger {
 
   #land({ with: weapon, side }: Blow): void {
     const { horde, sound, breath } = this;
-    const { x, z, yaw } = this.#you;
+    const { x, z, y = 0, yaw } = this.#you;
+    const at = { x, z, y };
     const { strength, spent } = breath;
     if (!weapon) {
-      const caught = horde.shove({ x, z }, yaw, strength);
+      const caught = horde.shove(at, yaw, strength);
       sound.shove(caught.length > 0);
-      this.noise({ x, z }, NOISE_METRES.shove);
+      this.noise(at, NOISE_METRES.shove);
       if (caught.length) this.#hooks.jarred(0.35, 0);
       return;
     }
     const slow = spent ? FIGHT.slow : 1;
     const made = typeOf(weapon).weapon!;
-    const hit: Landed = horde.swing({ x, z }, yaw, made, strength, side || (Math.random() < 0.5 ? 1 : -1));
+    const hit: Landed = horde.swing(at, yaw, made, strength, side || (Math.random() < 0.5 ? 1 : -1));
     breath.spend(FIGHT.swing);
     // Miss, and it takes you with it.
     this.#rest = (hit ? FIGHT.swingRests : FIGHT.missRests) * slow;
-    this.noise({ x, z }, hit ? NOISE_METRES.blow : NOISE_METRES.swing);
+    this.noise(at, hit ? NOISE_METRES.blow : NOISE_METRES.swing);
     if (!hit) return;
     const hard = made.pushes * strength * (hit.did === 'hit' ? 0.8 : 1.1);
     sound.blow(hard, hit.high);
@@ -314,7 +315,7 @@ export class Danger {
     this.#pant(dt);
     this.#stepFight(dt);
     this.#stopped = Math.max(0, this.#stopped - dt);
-    if (!this.calm) this.horde.step(this.#slow(dt), { x: you.x, z: you.z, dark, busy: you.busy, held: !!this.#grip });
+    if (!this.calm) this.horde.step(this.#slow(dt), { x: you.x, z: you.z, y: you.y ?? 0, dark, busy: you.busy, held: !!this.#grip });
     for (const heard of this.#heard) heard.left -= dt;
     this.#heard = this.#heard.filter(({ left }) => left > 0);
   }

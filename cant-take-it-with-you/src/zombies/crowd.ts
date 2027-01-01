@@ -26,17 +26,17 @@ export class Crowd {
         this.root.add(figure.root);
       }
       const visible = shown(zombie);
-      figure.step(dt, this.#clock, viewOf(zombie), this.#ground(horde));
+      figure.step(dt, this.#clock, viewOf(zombie), this.#ground(horde, zombie.y));
       figure.root.visible = visible;
       if (figure.stepped) stepped(zombie);
       if (figure.landed) landed(zombie);
     }
   }
 
-  #ground(horde: Horde): Ground {
+  #ground(horde: Horde, y: number): Ground {
     return {
-      floor: (at) => horde.floor(at),
-      near: (at, reach) => horde.world.ground.blocks.filter((block) => outOf(block, at.x, at.z).away < reach),
+      floor: ({ x, z }) => horde.floor({ x, z, y }),
+      near: (at, reach) => horde.world.groundAt(y).blocks.filter((block) => outOf(block, at.x, at.z).away < reach),
     };
   }
 }

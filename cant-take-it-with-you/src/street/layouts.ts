@@ -1,15 +1,17 @@
 /**
- * The floor plans bungalows come in, drawn by hand, and how one becomes a house: which walls are
+ * The floor plans houses come in, drawn by hand, and how one becomes a house: which walls are
  * outside ones, where the openings go, which way the doors swing. Metres, with the front at the lowest z.
  */
-import { COUNTER, HEARTH, INNER, OUTER, type ChimneyPlan, type CounterPlan, type DoorPlan, type Extent, type Opening, type Placement, type Plan, type RoomPlan, type Side } from '../house/plan';
+import { COUNTER, HEARTH, INNER, OUTER, STOREY, type ChimneyPlan, type CounterPlan, type DoorPlan, type Extent, type Opening, type Placement, type Plan, type RoomPlan, type Side, type StairPlan } from '../house/plan';
 import { between, type Rng } from '../rng';
 
-export type RoomKind = 'hall' | 'passage' | 'living' | 'kitchen' | 'bedroom' | 'spare' | 'bathroom';
+export type RoomKind = 'hall' | 'passage' | 'living' | 'kitchen' | 'bedroom' | 'spare' | 'bathroom' | 'dining' | 'store' | 'landing' | 'box';
 
 type WindowSize = 'big' | 'wide' | 'kitchen' | 'small' | 'slit';
 type Sketch = {
-  readonly rooms: readonly { readonly kind: RoomKind; readonly at: readonly [x0: number, x1: number, z0: number, z1: number] }[];
+  readonly rooms: readonly { readonly kind: RoomKind; readonly at: readonly [x0: number, x1: number, z0: number, z1: number]; readonly up?: true }[];
+  /** Against an outside wall, with room to get past them. They go up from the hall to the landing. */
+  readonly stairs?: Omit<StairPlan, 'hall' | 'landing'>;
   /** From one room to another, and where along the wall between them. It opens into the second. */
   readonly doors: readonly (readonly [from: RoomKind, into: RoomKind, at: number])[];
   /** Ways through with no door in them. */
@@ -168,17 +170,107 @@ export const LAYOUTS: readonly Sketch[] = [
     chimney: { room: 'living', side: 'left', z: 2.4 },
     worktop: { from: 7.15, sink: 1 },
   },
+  // Two up, two down, with the stairs straight ahead as you come in, and a store behind them.
+  {
+    rooms: [
+      { kind: 'hall', at: [0, 2.1, 0, 5.4] },
+      { kind: 'living', at: [2.24, 6.5, 0, 4.3] },
+      { kind: 'kitchen', at: [2.24, 6.5, 4.44, 8.1] },
+      { kind: 'store', at: [0, 2.1, 5.54, 8.1] },
+      { kind: 'landing', at: [0, 2.1, 0, 5.4], up: true },
+      { kind: 'bedroom', at: [2.24, 6.5, 0, 4.3], up: true },
+      { kind: 'spare', at: [2.24, 6.5, 4.44, 8.1], up: true },
+      { kind: 'bathroom', at: [0, 2.1, 5.54, 8.1], up: true },
+    ],
+    stairs: { x0: 0, x1: 0.9, from: 1.25, to: 4.25, open: 1 },
+    doors: [
+      ['hall', 'living', 3.3],
+      ['hall', 'kitchen', 4.95],
+      ['hall', 'store', 1.3],
+      ['landing', 'bedroom', 3.3],
+      ['landing', 'spare', 4.95],
+      ['landing', 'bathroom', 1.3],
+    ],
+    gaps: [],
+    backs: [['kitchen', 2.8]],
+    front: 1.45,
+    windows: [
+      ['living', 'front', 4.45, 'big'],
+      ['kitchen', 'back', 4.781, 'kitchen'],
+      ['store', 'back', 1.05, 'small'],
+      ['landing', 'front', 1.1, 'slit'],
+      ['bedroom', 'front', 4.45, 'wide'],
+      ['spare', 'back', 4.45, 'wide'],
+      ['bathroom', 'back', 1.05, 'small'],
+    ],
+    extras: [
+      ['bedroom', 'right', 1.6, 'slit'],
+      ['kitchen', 'right', 5.6, 'slit'],
+    ],
+    chimney: { room: 'living', side: 'right', z: 2.15 },
+    worktop: { from: 3.75, sink: 1 },
+  },
+  // A hall up the middle with the garden door at the end of it, a long room one side, and the stairs coming back towards the street.
+  {
+    rooms: [
+      { kind: 'living', at: [-4.1, -0.14, 0, 8] },
+      { kind: 'hall', at: [0, 2.05, 0, 8] },
+      { kind: 'dining', at: [2.19, 5.7, 0, 3.8] },
+      { kind: 'kitchen', at: [2.19, 5.7, 3.94, 8] },
+      { kind: 'landing', at: [0, 2.05, 0, 5.35], up: true },
+      { kind: 'bathroom', at: [0, 2.05, 5.49, 8], up: true },
+      { kind: 'bedroom', at: [-4.1, -0.14, 0, 4.1], up: true },
+      { kind: 'spare', at: [-4.1, -0.14, 4.24, 8], up: true },
+      { kind: 'box', at: [2.19, 5.7, 0, 8], up: true },
+    ],
+    stairs: { x0: 1.15, x1: 2.05, from: 4.2, to: 1.2, open: -1 },
+    doors: [
+      ['hall', 'living', 1.75],
+      ['hall', 'dining', 0.58],
+      ['hall', 'kitchen', 4.9],
+      ['kitchen', 'dining', 5.1],
+      ['landing', 'bedroom', 1.2],
+      ['landing', 'spare', 4.77],
+      ['landing', 'box', 4.8],
+      ['landing', 'bathroom', 0.75],
+    ],
+    gaps: [],
+    backs: [
+      ['hall', 1.02],
+      ['living', -0.75],
+    ],
+    front: 0.62,
+    windows: [
+      ['living', 'front', -2.1, 'big'],
+      ['living', 'back', -2.6, 'wide'],
+      ['dining', 'front', 3.95, 'wide'],
+      ['kitchen', 'back', 4.0, 'kitchen'],
+      ['landing', 'front', 1.03, 'slit'],
+      ['bedroom', 'front', -2.1, 'wide'],
+      ['spare', 'back', -2.1, 'wide'],
+      ['box', 'front', 3.95, 'wide'],
+      ['box', 'back', 3.95, 'wide'],
+      ['bathroom', 'back', 1.02, 'small'],
+    ],
+    extras: [['spare', 'left', 6, 'slit']],
+    chimney: { room: 'living', side: 'left', z: 2.4 },
+    worktop: { from: 2.625, sink: 2 },
+  },
 ];
+
+/** How often each comes up: bungalows once each, and the ones with an upstairs so that nearly half of houses have one. */
+const DECK: readonly Sketch[] = [...LAYOUTS, LAYOUTS[4]!];
 
 /** The same plan the other way round. */
 function mirrored(sketch: Sketch): Sketch {
   const other = (side: Side): Side => (side === 'left' ? 'right' : side === 'right' ? 'left' : side);
-  const { rooms, doors, gaps, backs, windows, extras, chimney, worktop, front } = sketch;
+  const { rooms, stairs, doors, gaps, backs, windows, extras, chimney, worktop, front } = sketch;
   // A door between rooms side by side is measured front to back, and that doesn't change.
   const across = ([a, b, at]: readonly [RoomKind, RoomKind, number]) => [a, b, sideBySide(sketch, a, b) ? at : -at] as const;
   const window = ([room, side, at, size]: Sketch['windows'][number]) => [room, other(side), side === 'front' || side === 'back' ? -at : at, size] as const;
   return {
-    rooms: rooms.map(({ kind, at: [x0, x1, z0, z1] }) => ({ kind, at: [-x1, -x0, z0, z1] })),
+    rooms: rooms.map(({ at: [x0, x1, z0, z1], ...room }) => ({ ...room, at: [-x1, -x0, z0, z1] })),
+    ...(stairs ? { stairs: { ...stairs, x0: -stairs.x1, x1: -stairs.x0, open: stairs.open > 0 ? -1 : 1 } } : {}),
     doors: doors.map(across),
     gaps: gaps.map(across),
     backs: backs.map(([room, at]) => [room, -at]),
@@ -205,6 +297,10 @@ const PAPERS: Readonly<Record<RoomKind, readonly string[]>> = {
   bedroom: ['sprig', 'trellis', 'plain', 'stripe'],
   spare: ['plain', 'sprig', 'stripe'],
   bathroom: ['tiled'],
+  dining: ['stripe', 'sprig', 'trellis', 'plain'],
+  store: ['plain'],
+  landing: ['stripe', 'plain', 'trellis'],
+  box: ['plain', 'sprig', 'stripe'],
 };
 const TINTS = ['#ffffff', '#ffffff', '#e9e2cf', '#d8e0da', '#ecd9cf', '#d9dde6', '#e6e0c2', '#dfe6d2'];
 const CARPETS = ['#ffffff', '#c9d2dc', '#d9c7a8', '#b9c7ae', '#dcb9ae', '#cfcac0'];
@@ -216,6 +312,8 @@ export type Built = {
   readonly kinds: readonly RoomKind[];
   readonly rooms: readonly RoomPlan[];
   readonly doors: readonly DoorPlan[];
+  readonly stairs: readonly StairPlan[];
+  readonly storeys: number;
   readonly counters: readonly CounterPlan[];
   readonly radiators: Plan['radiators'];
   readonly fitted: readonly Placement[];
@@ -229,7 +327,7 @@ export type Built = {
 /** Draws up a house with its left-hand outside wall at `x` and its front one at `z`. */
 export function build(rng: Rng, x: number, z: number): Built {
   const pick = <T>(list: readonly T[]): T => list[Math.floor(rng() * list.length)]!;
-  const drawn = pick(LAYOUTS);
+  const drawn = pick(DECK);
   const sketch = rng() < 0.5 ? mirrored(drawn) : drawn;
   const all = sketch.rooms.map(({ at }) => at);
   const ends = { x0: Math.min(...all.map((a) => a[0])), x1: Math.max(...all.map((a) => a[1])), z1: Math.max(...all.map((a) => a[3])) };
@@ -246,7 +344,9 @@ export function build(rng: Rng, x: number, z: number): Built {
     const [low, high] = along === 'x' ? [x0, x1] : [z0, z1];
     return high - at < at - low ? 1 : -1;
   };
+  const up = new Set(sketch.rooms.flatMap((room) => (room.up ? [room.kind] : [])));
   const through = (a: RoomKind, b: RoomKind, at: number, hung: boolean) => {
+    const above = up.has(a) ? { y: STOREY } : {};
     const [p, q] = [find(sketch, a), find(sketch, b)];
     const size = [0.82, 2.02] as const;
     const first = openings[indexOf(a)]!;
@@ -255,16 +355,19 @@ export function build(rng: Rng, x: number, z: number): Built {
       const right = p[1] < q[0];
       first[right ? 'right' : 'left'].push(doorway(at + dz, ...size));
       second[right ? 'left' : 'right'].push(doorway(at + dz, ...size));
-      if (hung) doors.push({ x: (right ? p[1] : p[0]) + (right ? INNER : -INNER) + dx, z: at + dz, along: 'z', width: size[0], height: size[1], hinge: hingeFor(b, 'z', at), into: right ? 1 : -1, kind: 'inside', deep: INNER * 2 });
+      if (hung) doors.push({ x: (right ? p[1] : p[0]) + (right ? INNER : -INNER) + dx, z: at + dz, along: 'z', width: size[0], height: size[1], hinge: hingeFor(b, 'z', at), into: right ? 1 : -1, kind: 'inside', deep: INNER * 2, ...above });
       return;
     }
     const behind = p[3] < q[2];
     first[behind ? 'back' : 'front'].push(doorway(at + dx, ...size));
     second[behind ? 'front' : 'back'].push(doorway(at + dx, ...size));
-    if (hung) doors.push({ x: at + dx, z: (behind ? p[3] + INNER : p[2] - INNER) + dz, along: 'x', width: size[0], height: size[1], hinge: hingeFor(b, 'x', at), into: behind ? 1 : -1, kind: 'inside', deep: INNER * 2 });
+    if (hung) doors.push({ x: at + dx, z: (behind ? p[3] + INNER : p[2] - INNER) + dz, along: 'x', width: size[0], height: size[1], hinge: hingeFor(b, 'x', at), into: behind ? 1 : -1, kind: 'inside', deep: INNER * 2, ...above });
   };
 
-  doors.push({ x: sketch.front + dx, z: z + OUTER / 2, along: 'x', width: 0.9, height: 2.06, hinge: rng() < 0.5 ? 1 : -1, into: 1, kind: 'front', deep: OUTER });
+  // Flat against the wall across from the stairs, or it would shut off what's behind them.
+  const chance = rng() < 0.5 ? 1 : -1;
+  const hinge = sketch.stairs ? (sketch.front < (sketch.stairs.x0 + sketch.stairs.x1) / 2 ? -1 : 1) : chance;
+  doors.push({ x: sketch.front + dx, z: z + OUTER / 2, along: 'x', width: 0.9, height: 2.06, hinge, into: 1, kind: 'front', deep: OUTER });
   openings[indexOf('hall')]!.front.push(doorway(sketch.front + dx, 0.9, 2.06));
   const back = ends.z1 + dz + OUTER / 2;
   for (const [room, at] of sketch.backs) {
@@ -284,7 +387,7 @@ export function build(rng: Rng, x: number, z: number): Built {
   const rooms = sketch.rooms.map(({ kind, at: [x0, x1, z0, z1] }, i): RoomPlan => {
     const own = windows.filter(([room]) => room === kind);
     const main = own[0];
-    const wet = kind === 'bathroom' || kind === 'kitchen';
+    const wet = kind === 'bathroom' || kind === 'kitchen' || kind === 'store';
     const floor = wet ? 'lino' : kind === 'spare' && rng() < 0.5 ? 'boards' : kind !== 'spare' && rng() < 0.16 ? 'boards' : 'carpet';
     return {
       name: kind,
@@ -302,10 +405,11 @@ export function build(rng: Rng, x: number, z: number): Built {
       light: main ? { side: main[1], at: main[2] + (main[1] === 'front' || main[1] === 'back' ? dx : dz) } : { side: 'front', at: sketch.front + dx },
       paper: lone(kind),
       floor,
-      curtains: kind === 'bathroom' || kind === 'passage' || kind === 'hall' ? null : pick(CURTAINS),
+      curtains: kind === 'bathroom' || kind === 'passage' || kind === 'hall' || kind === 'store' ? null : pick(CURTAINS),
       tint: kind === 'bathroom' ? '#ffffff' : pick(TINTS),
       // One carpet all through, more often than not.
       floorTint: floor === 'carpet' ? (rng() < 0.7 ? carpet : pick(CARPETS)) : '#ffffff',
+      ...(up.has(kind) ? { y: STOREY } : {}),
     };
   });
 
@@ -327,6 +431,8 @@ export function build(rng: Rng, x: number, z: number): Built {
     kinds,
     rooms,
     doors,
+    stairs: sketch.stairs ? [{ ...sketch.stairs, hall: indexOf('hall'), landing: indexOf('landing'), x0: sketch.stairs.x0 + dx, x1: sketch.stairs.x1 + dx, from: sketch.stairs.from + dz, to: sketch.stairs.to + dz }] : [],
+    storeys: up.size ? 2 : 1,
     counters: [
       { room: kitchen, side: 'back', from, to: from + COUNTER.unit * 4, sink: unit(sketch.worktop.sink), kind: 'kitchen' },
       { room: bathroom, side: 'left', from: basin - COUNTER.unit / 2, to: basin + COUNTER.unit / 2, sink: basin, kind: 'basin' },
@@ -334,7 +440,7 @@ export function build(rng: Rng, x: number, z: number): Built {
     radiators,
     fitted: [
       ...units.map((type, i) => ({ type, variation: look, x: unit(i), z: line, face: 180 })),
-      { type: 'sinkUnit', variation: 1, x: wash.x0, z: basin, face: 90 },
+      { type: 'sinkUnit', variation: 1, x: wash.x0, z: basin, face: 90, ...(wash.y ? { y: wash.y } : {}) },
     ],
     chimney: rng() < 0.72 ? { room: indexOf(hearth), side, z: fire + dz, ...HEARTH } : null,
     bathroom,

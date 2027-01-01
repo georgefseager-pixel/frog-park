@@ -34,6 +34,22 @@ export type RoomPlan = {
   /** What the paper and the floor are coloured with, over their own pattern. */
   readonly tint?: string;
   readonly floorTint?: string;
+  /** How high its floor is, for rooms upstairs. Everything else about a room is measured from there. */
+  readonly y?: number;
+};
+
+/** A straight flight against a wall, closed in underneath. It goes up along z, one way or the other. */
+export type StairPlan = {
+  /** The rooms at the bottom and the top of it. */
+  readonly hall: number;
+  readonly landing: number;
+  readonly x0: number;
+  readonly x1: number;
+  /** Where the first step starts and the last one ends. */
+  readonly from: number;
+  readonly to: number;
+  /** Which side the banister's on. The other side's a wall. */
+  readonly open: 1 | -1;
 };
 
 /** Front and back doors, doors between rooms, and gates in the garden. */
@@ -53,6 +69,8 @@ export type DoorPlan = {
   readonly kind: DoorKind;
   /** Wall it's set in, face to face. */
   readonly deep: number;
+  /** How high the floor is there. */
+  readonly y?: number;
 };
 
 /** Worktop along a wall, with a basin or sink in it. */
@@ -66,7 +84,7 @@ export type CounterPlan = {
   readonly kind: 'kitchen' | 'basin';
 };
 
-export type Placement = { readonly type: string; readonly variation: number; readonly x: number; readonly z: number; readonly face: number };
+export type Placement = { readonly type: string; readonly variation: number; readonly x: number; readonly z: number; readonly face: number; readonly y?: number };
 
 /** One house of however many there are, and the ground it stands in. */
 export type HousePlan = {
@@ -82,6 +100,8 @@ export type HousePlan = {
   readonly bathroom: number | null;
   /** Its ground: from side to side, and how far back it goes. */
   readonly plot: { readonly x0: number; readonly x1: number; readonly z1: number };
+  /** How many floors it has, if it's more than one. */
+  readonly storeys?: number;
 };
 
 /** Something that runs along the ground and can't be got past. `at` is the line it follows. */
@@ -101,6 +121,7 @@ export type Plan = {
   readonly houses: readonly HousePlan[];
   readonly rooms: readonly RoomPlan[];
   readonly doors: readonly DoorPlan[];
+  readonly stairs?: readonly StairPlan[];
   readonly counters: readonly CounterPlan[];
   readonly radiators: readonly { readonly room: number; readonly side: Side; readonly at: number; readonly width: number }[];
   /** Kitchen units and the like, fixed to the house. */
@@ -134,8 +155,9 @@ export type Solid = {
   /**
    * Walls are what pictures hang on. Skirting is in the way, but nothing can stand on it.
    * A limit is only as far as you can go: there's nothing there to see, and nobody else minds it.
+   * Stairs are got up by way of their slope. A rail is in the way, but you can see past it.
    */
-  readonly kind: 'floor' | 'wall' | 'fixture' | 'skirting' | 'van' | 'limit' | 'glass';
+  readonly kind: 'floor' | 'wall' | 'fixture' | 'skirting' | 'van' | 'limit' | 'glass' | 'stair' | 'rail';
   /** Skirting only: which way is out into the room, as x and z. Its top falls away to that side. */
   readonly out?: readonly [number, number];
 };
@@ -157,6 +179,26 @@ export const YARD = {
 } as const;
 
 export const HEIGHT = 2.5;
+/** From one floor to the next: a room, and the boards and joists over it. */
+export const STOREY = 2.75;
+/** Anyone whose feet are higher than this is upstairs, which happens half way up. */
+export const HALFWAY = STOREY / 2;
+/** Anything higher than this is, whatever it's standing on. Nothing downstairs reaches it. */
+const OVERHEAD = HEIGHT + 0.12;
+export const storeyOf = (y: number): 0 | 1 => (y > HALFWAY ? 1 : 0);
+const storeyOfRoom = ({ y = 0 }: RoomPlan): 0 | 1 => (y > OVERHEAD ? 1 : 0);
+/** Steps to a flight, counting the last one up on to the landing. */
+export const STEPS = 13;
+export const RAIL = { high: 0.9, thick: 0.05 } as const;
+/** How far before the first step you start to go up. */
+const TOE = 0.15;
+/** How high you are on a flight of stairs. */
+export function climbAt({ from, to }: Pick<StairPlan, 'from' | 'to'>, z: number): number {
+  const start = from - Math.sign(to - from) * TOE;
+  return Math.min(Math.max((z - start) / (to - start), 0), 1) * STOREY;
+}
+/** The floor a flight takes up, or the hole in the one above. */
+export const wellOf = ({ x0, x1, from, to }: StairPlan): Extent => ({ x0, x1, z0: Math.min(from, to), z1: Math.max(from, to) });
 export const COUNTER = { depth: 0.6, height: 0.9, unit: 0.6875 };
 export const OUTER = 0.28;
 export const INNER = 0.07;
@@ -410,36 +452,49 @@ export type Way = {
   readonly b: number;
   readonly x: number;
   readonly z: number;
+  /** The bottom of it. */
+  readonly y: number;
   readonly along: 'x' | 'z';
   readonly width: number;
   readonly height: number;
   readonly door: number | null;
+  /** The hole it goes up through, if it's stairs. */
+  readonly well?: Extent;
 };
 
-export function waysOf({ rooms, doors: all }: Plan): Way[] {
+export function waysOf({ rooms, doors: all, stairs = [] }: Plan): Way[] {
   // A gate has the open air on both sides of it.
   const doors = all.map((door, index) => ({ ...door, index })).filter(({ kind }) => kind !== 'gate');
-  const roomOf = (x: number, z: number) => rooms.findIndex(({ x0, x1, z0, z1 }) => x > x0 - 0.02 && x < x1 + 0.02 && z > z0 - 0.02 && z < z1 + 0.02);
-  const ways: Way[] = doors.map(({ along, x, z, width, height, index: door }) => {
+  const roomOf = (x: number, z: number, y = 0) => rooms.findIndex((room) => level(room, y) && x > room.x0 - 0.02 && x < room.x1 + 0.02 && z > room.z0 - 0.02 && z < room.z1 + 0.02);
+  const ways: Way[] = doors.map(({ along, x, z, width, height, index: door, y = 0 }) => {
     const [dx, dz] = along === 'x' ? [0, 0.4] : [0.4, 0];
-    return { a: roomOf(x + dx, z + dz), b: roomOf(x - dx, z - dz), x, z, along, width, height, door };
+    return { a: roomOf(x + dx, z + dz, y), b: roomOf(x - dx, z - dz, y), x, z, y, along, width, height, door };
   });
   rooms.forEach((room, a) => {
+    const { y = 0 } = room;
     for (const { kind, at, width, height } of room.openings.right ?? []) {
       if (kind !== 'doorway' || hungIn(all, room, at)) continue;
-      ways.push({ a, b: roomOf(room.x1 + 0.4, at), x: room.x1 + room.thick.right, z: at, along: 'z', width, height, door: null });
+      ways.push({ a, b: roomOf(room.x1 + 0.4, at, y), x: room.x1 + room.thick.right, z: at, y, along: 'z', width, height, door: null });
     }
     for (const { kind, at, width, height } of room.openings.back ?? []) {
-      if (kind !== 'doorway' || all.some(({ along, x, z }) => along === 'x' && Math.abs(x - at) < 0.1 && Math.abs(z - room.z1 - room.thick.back) < 0.3)) continue;
-      ways.push({ a, b: roomOf(at, room.z1 + 0.4), x: at, z: room.z1 + room.thick.back, along: 'x', width, height, door: null });
+      if (kind !== 'doorway' || all.some((door) => level(door, y) && door.along === 'x' && Math.abs(door.x - at) < 0.1 && Math.abs(door.z - room.z1 - room.thick.back) < 0.3)) continue;
+      ways.push({ a, b: roomOf(at, room.z1 + 0.4, y), x: at, z: room.z1 + room.thick.back, y, along: 'x', width, height, door: null });
     }
   });
+  // Up the stairs, through the hole in the ceiling.
+  for (const stair of stairs) {
+    const { x0, x1, z0, z1 } = wellOf(stair);
+    ways.push({ a: stair.hall, b: stair.landing, x: (x0 + x1) / 2, z: (z0 + z1) / 2, y: HEIGHT, along: 'z', width: z1 - z0, height: STOREY - HEIGHT, door: null, well: { x0, x1, z0, z1 } });
+  }
   return ways;
 }
 
+/** Whether two things are on the same floor. */
+const level = (a: { readonly y?: number }, y: number): boolean => Math.abs((a.y ?? 0) - y) < 1;
+
 /** Whether there's a door in a way through somebody's right-hand wall. */
 export const hungIn = (doors: readonly DoorPlan[], room: RoomPlan, at: number): boolean =>
-  doors.some(({ along, x, z }) => along === 'z' && Math.abs(z - at) < 0.1 && Math.abs(x - room.x1 - room.thick.right) < 0.3);
+  doors.some((door) => level(door, room.y ?? 0) && door.along === 'z' && Math.abs(door.z - at) < 0.1 && Math.abs(door.x - room.x1 - room.thick.right) < 0.3);
 
 // Windows --------------------------------------------------------------------------------
 
@@ -450,6 +505,8 @@ export type WindowPlan = {
   /** Its middle, in the thickness of the wall. */
   readonly x: number;
   readonly z: number;
+  /** The floor it's measured up from. */
+  readonly y: number;
   readonly along: 'x' | 'z';
   /** Which way is out of doors, along the axis it looks down. */
   readonly out: 1 | -1;
@@ -480,11 +537,13 @@ export function windowsOf({ rooms }: Plan): WindowPlan[] {
             opening,
             x: upright(side) ? line : at,
             z: upright(side) ? at : line,
+            y: room.y ?? 0,
             along: upright(side) ? 'z' : 'x',
             out,
             cover: frosted ? 'frosted' : room.curtains && !opening.bare ? 'curtains' : 'none',
             sash: lights === 1 ? [at - width / 2, at + width / 2] : [at + width / 2 - pane, at + width / 2],
-            climbs: pane > 0.55 && height > 0.9 && bottom < 1.15,
+            // Nobody climbs out of one upstairs.
+            climbs: !room.y && pane > 0.55 && height > 0.9 && bottom < 1.15,
           };
         }),
     ),
@@ -507,6 +566,7 @@ const LAP = 0.06;
 
 export function panels(room: RoomPlan): Panel[] {
   const out: Panel[] = [];
+  const { y: base = 0 } = room;
   for (const side of SIDES) {
     const thick = room.thick[side];
     const along = upright(side);
@@ -517,7 +577,7 @@ export function panels(room: RoomPlan): Panel[] {
     const add = (a: number, b: number, low: number, high: number, nudge = 0) => {
       if (b - a < 0.001 || high - low < 0.001) return;
       const middle = (a + b) / 2;
-      const y = (low + high) / 2;
+      const y = base + (low + high) / 2;
       const off = line + (side === 'front' || side === 'left' ? nudge : -nudge);
       out.push({
         room,
@@ -551,6 +611,13 @@ export function skirtings(plan: Plan, index: number): Run[] {
     let from = along ? room.z0 : room.x0;
     const end = along ? room.z1 : room.x1;
     const gaps = (room.openings[side] ?? []).filter((o) => o.kind === 'doorway').map((o) => [o.at - o.width / 2 - 0.075, o.at + o.width / 2 + 0.075] as const);
+    // Up the stairs, and across the hole at the top of them.
+    for (const { hall, landing, x0, x1, from: a, to: b, open } of plan.stairs ?? []) {
+      if (index !== hall && index !== landing) continue;
+      if (side === (open > 0 ? 'left' : 'right')) gaps.push([Math.min(a, b), Math.max(a, b)]);
+      // A banister that runs right up to a wall, or nearly.
+      if (index === landing && !along && Math.abs((side === 'front' ? room.z0 : room.z1) - a) < 0.14) gaps.push([x0, x1]);
+    }
     if (chimney?.room === index && side === chimney.side) gaps.push([chimney.z - chimney.width / 2, chimney.z + chimney.width / 2]);
     for (const counter of plan.counters) {
       if (counter.room !== index) continue;
@@ -573,7 +640,7 @@ export function skirtings(plan: Plan, index: number): Run[] {
 
 /** Turns a box measured from a wall into house coordinates: along the wall, up it, and out from it. */
 export function offWall(room: RoomPlan, side: Side, a0: number, a1: number, y0: number, y1: number, out0: number, out1: number) {
-  const [size, y] = [y1 - y0, (y0 + y1) / 2];
+  const [size, y] = [y1 - y0, (room.y ?? 0) + (y0 + y1) / 2];
   const middle = (a0 + a1) / 2;
   const deep = Math.abs(out1 - out0);
   const off = (out0 + out1) / 2;
@@ -583,14 +650,56 @@ export function offWall(room: RoomPlan, side: Side, a0: number, a1: number, y0: 
     : ({ size: [a1 - a0, size, deep], at: [middle, y, line] } as const);
 }
 
+/** What's left of a rectangle once some holes are cut in it. */
+export function around(whole: Extent, holes: readonly Extent[]): Extent[] {
+  return holes.reduce<Extent[]>(
+    (pieces, hole) =>
+      pieces.flatMap((piece) => {
+        const { x0, x1, z0, z1 } = piece;
+        const [a, b, c, d] = [Math.max(x0, hole.x0), Math.min(x1, hole.x1), Math.max(z0, hole.z0), Math.min(z1, hole.z1)];
+        if (a >= b || c >= d) return [piece];
+        return [{ x0, x1, z0, z1: c }, { x0, x1, z0: d, z1 }, { x0, x1: a, z0: c, z1: d }, { x0: b, x1, z0: c, z1: d }].filter((left) => left.x1 - left.x0 > 0.001 && left.z1 - left.z0 > 0.001);
+      }),
+    [whole],
+  );
+}
+
+/** The flights of stairs in one house. */
+export const stairsIn = ({ stairs = [] }: Plan, { rooms: [from, to] }: Pick<HousePlan, 'rooms'>): StairPlan[] => stairs.filter(({ hall }) => hall >= from && hall < to);
+
+/** Each tread of a flight, from the bottom up: where it is and how high its top is. */
+export function treadsOf({ from, to }: StairPlan): { readonly a: number; readonly b: number; readonly height: number }[] {
+  const deep = (to - from) / (STEPS - 1);
+  return Array.from({ length: STEPS - 1 }, (_, i) => {
+    const [start, end] = [from + deep * i, from + deep * (i + 1)];
+    return { a: Math.min(start, end), b: Math.max(start, end), height: ((i + 1) * STOREY) / STEPS };
+  });
+}
+
 /** Everything in an empty house that things can rest on, lean on or bump into. */
 export function solids(plan: Plan): Solid[] {
   const out: Solid[] = [];
   const box = (kind: Solid['kind'], x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>
     out.push({ kind, size: [x1 - x0, y1 - y0, z1 - z0], at: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] });
-  for (const { outer } of plan.houses) {
+  for (const house of plan.houses) {
+    const { outer, storeys = 1 } = house;
     box('floor', outer.x0, outer.x1, -1, 0, outer.z0, outer.z1);
-    box('fixture', outer.x0, outer.x1, HEIGHT, HEIGHT + 0.5, outer.z0, outer.z1);
+    box('fixture', outer.x0, outer.x1, topOf(house), topOf(house) + 0.5, outer.z0, outer.z1);
+    if (storeys > 1) for (const { x0, x1, z0, z1 } of around(outer, stairsIn(plan, house).map(wellOf))) box('floor', x0, x1, HEIGHT, STOREY, z0, z1);
+  }
+  for (const stair of plan.stairs ?? []) {
+    const { x0, x1, from, to, open } = stair;
+    const [edge, side] = [open > 0 ? x1 : x0, (open > 0 ? x1 : x0) + open * RAIL.thick];
+    const [near, far] = [Math.min(edge, side), Math.max(edge, side)];
+    treadsOf(stair).forEach(({ a, b, height }) => {
+      box('stair', x0, x1, 0, height, a, b);
+      box('stair', near, far, 0, height, a, b);
+      box('rail', near, far, height, Math.min(height + RAIL.high, HEIGHT), a, b);
+    });
+    // Round the hole at the top, but for where you come up.
+    const back = from - Math.sign(to - from) * RAIL.thick;
+    box('rail', near, far, STOREY, STOREY + RAIL.high, Math.min(back, to), Math.max(back, to));
+    box('rail', x0, x1, STOREY, STOREY + RAIL.high, Math.min(from, back), Math.max(from, back));
   }
   plan.rooms.forEach((room, index) => {
     const wall = (kind: Solid['kind'], side: Side, ...where: [number, number, number, number, number, number]) => out.push({ kind, ...offWall(room, side, ...where) });
@@ -635,15 +744,16 @@ export function solids(plan: Plan): Solid[] {
     if (bathroom === null) continue;
     const { x0, x1, z1 } = plan.rooms[bathroom]!;
     // The bath, open on top, and the lavatory with its cistern.
-    const [front, rim] = [z1 - BATH.wide, BATH.high];
-    box('fixture', x0, x1, 0, 0.2, front, z1);
-    box('fixture', x0, x1, 0.2, rim, front, front + 0.07);
-    box('fixture', x0, x1, 0.2, rim, z1 - 0.07, z1);
-    box('fixture', x0, x0 + 0.1, 0.2, rim, front, z1);
-    box('fixture', x1 - 0.1, x1, 0.2, rim, front, z1);
+    const { y = 0 } = plan.rooms[bathroom]!;
+    const [front, rim, low] = [z1 - BATH.wide, y + BATH.high, y + 0.2];
+    box('fixture', x0, x1, y, low, front, z1);
+    box('fixture', x0, x1, low, rim, front, front + 0.07);
+    box('fixture', x0, x1, low, rim, z1 - 0.07, z1);
+    box('fixture', x0, x0 + 0.1, low, rim, front, z1);
+    box('fixture', x1 - 0.1, x1, low, rim, front, z1);
     const z = LAVATORY.z(z1);
-    box('fixture', x1 - 0.2, x1, 0.4, 0.8, z - 0.2, z + 0.2);
-    box('fixture', x1 - LAVATORY.out - 0.22, x1 - 0.18, 0, 0.42, z - 0.18, z + 0.18);
+    box('fixture', x1 - 0.2, x1, y + 0.4, y + 0.8, z - 0.2, z + 0.2);
+    box('fixture', x1 - LAVATORY.out - 0.22, x1 - 0.18, y, y + 0.42, z - 0.18, z + 0.18);
   }
   out.push(...yardSolids(plan));
   return out;
@@ -727,17 +837,36 @@ export const LUMPS: Readonly<Record<Lump['kind'], readonly [number, number, numb
   car: [4.1, 1.42, 1.72],
 };
 
-/** Every floor, and how high it is. */
-export const floorsOf = (plan: Plan): Step[] =>
-  solids(plan)
-    .filter(({ kind }) => kind === 'floor')
-    .map(({ size, at }) => ({ outline: rectangle(at[0] - size[0] / 2, at[0] + size[0] / 2, at[2] - size[2] / 2, at[2] + size[2] / 2), height: at[1] + size[1] / 2 }));
+const seenFromAbove = ({ size, at }: Pick<Solid, 'size' | 'at'>): Block => rectangle(at[0] - size[0] / 2, at[0] + size[0] / 2, at[2] - size[2] / 2, at[2] + size[2] / 2);
 
-/** What stops you walking, with nothing in the house. */
-export function houseBlocks(plan: Plan, limits = true): Block[] {
-  return solids(plan)
-    .filter(({ kind, size, at }) => kind !== 'floor' && (limits || kind !== 'limit') && at[1] - size[1] / 2 < 1.5 && at[1] + size[1] / 2 > 0.2)
-    .map(({ size, at }) => rectangle(at[0] - size[0] / 2, at[0] + size[0] / 2, at[2] - size[2] / 2, at[2] + size[2] / 2));
+/** Every floor there is downstairs, or upstairs, and how high it is. Stairs are part of both. */
+export const floorsOf = (plan: Plan, storey: 0 | 1 = 0): Step[] => [
+  ...solids(plan)
+    .filter(({ kind, size, at }) => kind === 'floor' && storeyOf(at[1] + size[1] / 2) === storey)
+    .map((solid) => ({ outline: seenFromAbove(solid), height: solid.at[1] + solid.size[1] / 2 })),
+  ...(plan.stairs ?? []).map(({ x0, x1, from, to }) => {
+    const start = from - Math.sign(to - from) * TOE;
+    return { outline: rectangle(x0, x1, Math.min(start, to), Math.max(start, to)), height: STOREY, slope: { from: start, to } };
+  }),
+];
+
+/** What stops you walking downstairs, or upstairs, with nothing in the house. */
+export function houseBlocks(plan: Plan, limits = true, storey: 0 | 1 = 0): Block[] {
+  const base = storey * STOREY;
+  // The treads themselves are for walking on.
+  const treads = (at: readonly number[]) => (plan.stairs ?? []).some((stair) => at[0]! > stair.x0 && at[0]! < stair.x1);
+  const blocks = solids(plan)
+    .filter(({ kind, size, at }) => kind !== 'floor' && !(kind === 'stair' && treads(at)) && (limits || kind !== 'limit') && at[1] - size[1] / 2 < base + 1.5 && at[1] + size[1] / 2 > base + 0.2)
+    .map(seenFromAbove);
+  // You only get on to a flight at the end you're at.
+  if (!storey) for (const stair of plan.stairs ?? []) blocks.push(backOf(stair));
+  return blocks;
+}
+
+/** The back of a flight, which nobody can walk in under. */
+function backOf({ x0, x1, from, to }: StairPlan): Block {
+  const back = to + Math.sign(to - from) * 0.02;
+  return rectangle(x0, x1, Math.min(to, back), Math.max(to, back));
 }
 
 export const rectangle = (x0: number, x1: number, z0: number, z1: number): Block => [
@@ -747,13 +876,27 @@ export const rectangle = (x0: number, x1: number, z0: number, z1: number): Block
   [x0, z1],
 ];
 
-/** The room a point is in or nearest to, or -1 out of doors. */
-export function roomAt(plan: Plan, x: number, z: number): number {
+/** The room a point is in or nearest to, or -1 out of doors. `y` is how high up it is. */
+export function roomAt(plan: Plan, x: number, z: number, y = 0): number {
   const house = houseAt(plan, x, z);
   if (house < 0) return -1;
-  const [from, to] = plan.houses[house]!.rooms;
+  const { rooms, storeys = 1 } = plan.houses[house]!;
+  const up = storeys > 1 && y > OVERHEAD ? 1 : 0;
   const away = ({ x0, x1, z0, z1 }: RoomPlan) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
-  let best = from;
-  for (let i = from + 1; i < to; i++) if (away(plan.rooms[i]!) < away(plan.rooms[best]!)) best = i;
+  let best = rooms[0];
+  let least = Infinity;
+  for (let i = rooms[0]; i < rooms[1]; i++) {
+    const room = plan.rooms[i]!;
+    if (storeyOfRoom(room) !== up || away(room) >= least) continue;
+    [best, least] = [i, away(room)];
+  }
   return best;
 }
+
+/** The room somebody's in, going by where their feet are. */
+export const roomUnder = (plan: Plan, { x, z, y = 0 }: { readonly x: number; readonly z: number; readonly y?: number }): number => roomAt(plan, x, z, storeyOf(y) * STOREY);
+
+/** Whether a room's upstairs. */
+export const isUpstairs = (plan: Plan, room: number): boolean => room >= 0 && storeyOfRoom(plan.rooms[room]!) === 1;
+/** The underside of the roof. */
+export const topOf = ({ storeys = 1 }: Pick<HousePlan, 'storeys'>): number => (storeys - 1) * STOREY + HEIGHT;

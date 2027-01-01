@@ -15,8 +15,9 @@ const LINE = -0.14;
 /** Puts something built against a wall at z = 0, facing +z, onto a real one. */
 export function against(group: Group, room: RoomPlan, side: Side, at: number): Group {
   const line = { front: room.z0, back: room.z1, left: room.x0, right: room.x1 }[side];
-  if (upright(side)) group.position.set(line, 0, at);
-  else group.position.set(at, 0, line);
+  const { y = 0 } = room;
+  if (upright(side)) group.position.set(line, y, at);
+  else group.position.set(at, y, line);
   group.rotation.y = { front: 0, back: Math.PI, left: Math.PI / 2, right: -Math.PI / 2 }[side];
   return group;
 }

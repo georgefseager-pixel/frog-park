@@ -4,10 +4,15 @@
  */
 import { Quaternion, Vector3 } from 'three';
 import { pose, type Posed } from '../art/shapes';
-import type { DoorPlan } from '../house/plan';
+import { storeyOf, type DoorPlan } from '../house/plan';
 import type { Block } from '../player/walk';
 import { DOORS, SIEGE } from '../tuning';
 import type { Solids } from './solids';
+
+/** Somewhere to stand, and how high the floor is there. */
+type Place = { readonly x: number; readonly z: number; readonly y?: number };
+/** A list for each floor: down, then up. */
+export type ByStorey<T> = readonly [T, T];
 
 type State = {
   readonly plan: DoorPlan;
@@ -52,7 +57,7 @@ export class Doors {
   onSwing: (index: number, yours: boolean) => void = () => {};
   /** Whether something is enough to hold a door against being broken in. Nobody was ever saved by a pair of shoes. */
   heavy: (id: string) => boolean = () => true;
-  #outlines: Block[] | null = null;
+  #outlines: ByStorey<Block[]> | null = null;
 
   constructor(
     readonly solids: Solids,
@@ -203,7 +208,7 @@ export class Doors {
   }
 
   /** Swings doors along, and opens any you're walking up to. Returns what stopped one opening, if anything did. */
-  step(dt: number, at: { x: number; z: number }, going: { x: number; z: number }): { readonly moved: boolean; readonly blocker: string | null } {
+  step(dt: number, at: Place, going: { x: number; z: number }): { readonly moved: boolean; readonly blocker: string | null } {
     let moved = false;
     let blocker: string | null = null;
     for (const state of this.#states) {
@@ -251,7 +256,8 @@ export class Doors {
   }
 
   /** Whether you're close to a door and walking at it. */
-  #wanted({ x, z, along, width, into }: DoorPlan, at: { x: number; z: number }, going: { x: number; z: number }): boolean {
+  #wanted({ x, z, y, along, width, into }: DoorPlan, at: Place, going: { x: number; z: number }): boolean {
+    if (storeyOf(y ?? 0) !== storeyOf(at.y ?? 0)) return false;
     const [aside, off] = along === 'x' ? [at.x - x, at.z - z] : [at.z - z, at.x - x];
     const speed = -(along === 'x' ? going.z : going.x) * Math.sign(off);
     if (speed < 0.2 || Math.abs(aside) > width / 2 + 0.2) return false;
@@ -286,13 +292,14 @@ export class Doors {
     const { at } = hang(plan, -DOORS.widest);
     const way = plan.along === 'x' ? new Vector3(0, 0, -plan.into) : new Vector3(-plan.into, 0, 0);
     const end = at.addScaledVector(way, plan.width);
-    return [0.35, 1.1].every((y) => [-1.2, -0.6, 0, 0.6, 1.2].every((aside) => !this.solids.ray(end.clone().setY(y), way.clone().applyAxisAngle(UP, aside), DOORS.passes)));
+    // Close enough together that the end of a wall or a banister can't be missed.
+    return [0.35, 1.1].every((y) => Array.from({ length: 19 }, (_, i) => (i - 9) * 0.15).every((aside) => !this.solids.ray(end.clone().setY(y + (plan.y ?? 0)), way.clone().applyAxisAngle(UP, aside), DOORS.passes)));
   }
 
   /** Which way to step back, in metres a second, for anyone a door is being pulled towards. Null if they're clear of it. */
-  stepBack(at: { x: number; z: number }): { x: number; z: number } | null {
+  stepBack(at: Place): { x: number; z: number } | null {
     for (const { plan, angle, goal } of this.#states) {
-      if (goal <= 0 || angle >= goal) continue;
+      if (goal <= 0 || angle >= goal || storeyOf(plan.y ?? 0) !== storeyOf(at.y ?? 0)) continue;
       const { x, z, along, width, into } = plan;
       const [aside, off] = along === 'x' ? [at.x - x, (at.z - z) * into] : [at.z - z, (at.x - x) * into];
       if (off <= 0 || off > width + 0.12 || Math.abs(aside) > width / 2 + 0.2) continue;
@@ -349,40 +356,43 @@ export class Doors {
   }
 
   /** What doors stop you walking through. One that's moving stops nobody. */
-  get blocks(): Block[] {
+  get blocks(): ByStorey<Block[]> {
     return (this.#outlines ??= this.#blocksOf(({ angle, goal, fell }) => angle === goal && !fell));
   }
 
   /** The same, for doors that are standing open. */
-  get openBlocks(): Block[] {
+  get openBlocks(): ByStorey<Block[]> {
     return this.#blocksOf(({ angle, goal }) => angle === goal && angle !== 0);
   }
 
-  #blocksOf(which: (state: State) => boolean): Block[] {
-    return this.#states
-      .filter(which)
-      .map(({ plan, angle }) => {
-        const { at, turn } = hang(plan, angle);
-        return [
-          [0.01, -THICK / 2],
-          [plan.width - 0.01, -THICK / 2],
-          [plan.width - 0.01, THICK / 2],
-          [0.01, THICK / 2],
-        ].map(([along, across]) => {
-          const p = new Vector3(along, 0, across).applyAxisAngle(UP, turn).add(at);
-          return [p.x, p.z] as const;
-        });
+  #blocksOf(which: (state: State) => boolean): ByStorey<Block[]> {
+    const found: ByStorey<Block[]> = [[], []];
+    for (const state of this.#states) {
+      if (!which(state)) continue;
+      const { plan, angle } = state;
+      const { at, turn } = hang(plan, angle);
+      const corners = [
+        [0.01, -THICK / 2],
+        [plan.width - 0.01, -THICK / 2],
+        [plan.width - 0.01, THICK / 2],
+        [0.01, THICK / 2],
+      ].map(([along, across]) => {
+        const p = new Vector3(along, 0, across).applyAxisAngle(UP, turn).add(at);
+        return [p.x, p.z] as const;
       });
+      found[storeyOf(plan.y ?? 0)].push(corners);
+    }
+    return found;
   }
 }
 
 /** The hinge's place, and the turn that points a door built along x from its hinge the right way. */
 export function hang(plan: DoorPlan, angle: number): Omit<Hung, 'tilt'> {
-  const { x, z, along, width, hinge, into, deep } = plan;
+  const { x, z, y = 0, along, width, hinge, into, deep } = plan;
   // Out from the wall, on the side it opens to. It crosses over when it has to go the other way.
   const side = angle < 0 ? Math.max(-1, 1 + angle * 5) : 1;
   const off = into * side * (deep / 2 - THICK / 2);
-  const at = along === 'x' ? new Vector3(x + (hinge * width) / 2, 0, z + off) : new Vector3(x + off, 0, z + (hinge * width) / 2);
+  const at = along === 'x' ? new Vector3(x + (hinge * width) / 2, y, z + off) : new Vector3(x + off, y, z + (hinge * width) / 2);
   const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
   const [vx, vz] = along === 'x' ? [-hinge * cos, into * sin] : [into * sin, -hinge * cos];
   return { at, turn: Math.atan2(-vz, vx) };

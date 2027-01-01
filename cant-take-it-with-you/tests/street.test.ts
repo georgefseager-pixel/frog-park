@@ -2,7 +2,7 @@
 import './canvas';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { arriveAt, houseBlocks, houseOf, linesOf, waysOf, windowsOf, type Plan } from '../src/house/plan';
+import { arriveAt, houseBlocks, houseOf, isUpstairs, linesOf, waysOf, windowsOf, type Plan } from '../src/house/plan';
 import { typeOf, useOf } from '../src/items/catalogue';
 import { ItemStore } from '../src/items/store';
 import { outOf, type Block } from '../src/player/walk';
@@ -103,12 +103,20 @@ describe('a thousand streets', () => {
   it('has every room walkable from the van, and every front door, back door and way out', () => {
     // Coarsely to begin with, and again more carefully wherever that finds something.
     const check = ({ seed, plan, left }: (typeof streets)[number], cell: number, say: (seed: number, what: string) => void) => {
-      const blocks = [...houseBlocks(plan), ...left.things.filter(inTheWay).map(corners)];
+      const standing = left.things.filter(inTheWay);
+      const chart = (storey: 0 | 1) => new Chart(plan, [...houseBlocks(plan, true, storey), ...standing.filter(({ room }) => isUpstairs(plan, room) === (storey === 1)).map(corners)], BODY.radius, cell);
       const { x, z } = arriveAt(plan);
-      const reached = new Chart(plan, blocks, BODY.radius, cell).from(x, z);
+      const reached = chart(0).from(x, z);
+      const above = plan.stairs?.length ? chart(1) : null;
+      // Up the stairs, and everywhere there is to go from the top of them.
+      const up = new Map((plan.stairs ?? []).map(({ landing, x0, x1, from, to }) => {
+        const way = Math.sign(to - from);
+        if (!reached((x0 + x1) / 2, from - way * 0.4)) say(seed, `no way to the stairs up to room ${landing}`);
+        return [houseOf(plan, landing), above!.from((x0 + x1) / 2, to + way * 0.4)] as const;
+      }));
       plan.rooms.forEach((room, i) => {
         // Somewhere near the middle, wherever that happens to be clear.
-        if (!reached((room.x0 + room.x1) / 2, (room.z0 + room.z1) / 2, 0.9)) say(seed, `no way to the ${room.name} (${i})`);
+        if (!(isUpstairs(plan, i) ? up.get(houseOf(plan, i))! : reached)((room.x0 + room.x1) / 2, (room.z0 + room.z1) / 2, 0.9)) say(seed, `no way to the ${room.name} (${i})`);
       });
       plan.houses.forEach(({ rooms }, house) => {
         // Standing on both sides of each way out.
@@ -231,19 +239,25 @@ describe('a street that has really been built', () => {
       const world = new World(RAPIER, new ItemStore(), new Map(), plan, { ...left, locked: [], angles: [], hurt: [] }, left.windows);
       furnishStreet(world, left.things);
       world.settleNow();
-      const walls = houseBlocks(plan, false);
+      const walls = [houseBlocks(plan, false), houseBlocks(plan, false, 1)] as const;
+      const level = (room: number) => (isUpstairs(plan, room) ? 1 : 0);
       const { x, z } = arriveAt(plan);
       const middleOf = ({ x0, x1, z0, z1 }: Plan['rooms'][number]) => [(x0 + x1) / 2, (z0 + z1) / 2] as const;
-      const free = new Chart(plan, walls, BODY.radius, 0.08).from(x, z);
-      const could = (room: Plan['rooms'][number]) => free(...middleOf(room), 0.7);
-      expect(plan.rooms.every(could)).toBe(true);
+      const free = new Chart(plan, walls[0], BODY.radius, 0.08).from(x, z);
+      expect(plan.rooms.every((room, r) => level(r) || free(...middleOf(room), 0.7))).toBe(true);
       plan.doors.forEach((door, i) => {
-        if (door.kind !== 'inside') return;
+        if (door.kind === 'gate') return;
+        const { y = 0 } = door;
+        const storey = y ? 1 : 0;
+        // From the van, or from the top of its own stairs.
+        const stair = storey ? plan.stairs!.find(({ hall }) => houseOf(plan, hall) === plan.houses.findIndex(({ outer }) => door.x > outer.x0 && door.x < outer.x1))! : null;
+        const landing = stair?.landing ?? 0;
+        const start: [number, number] = stair ? [(stair.x0 + stair.x1) / 2, stair.to + Math.sign(stair.to - stair.from) * 0.4] : [x, z];
         for (const side of [1, -1]) {
           for (const off of [0.42, 0.75]) {
             const at = door.along === 'x' ? { x: door.x, z: door.z + side * off } : { x: door.x + side * off, z: door.z };
             const going = door.along === 'x' ? { x: 0, z: -side * 1.45 } : { x: -side * 1.45, z: 0 };
-            for (let t = 0; t < 30; t++) world.doors.step(1 / 30, at, t < 3 ? going : { x: 0, z: 0 });
+            for (let t = 0; t < 30; t++) world.doors.step(1 / 30, { ...at, y }, t < 3 ? going : { x: 0, z: 0 });
             if (!world.doors.isOpen(i)) {
               wrong.push(`${seed}: door ${i} won't open from ${side * off}`);
               continue;
@@ -252,8 +266,8 @@ describe('a street that has really been built', () => {
             if (world.doors.angles[i]! < 0) back++;
             // Only the walls and this door matter: everything else has a test of its own.
             const cutOff = (cell: number) => {
-              const reached = new Chart(plan, [...walls, ...world.doors.openBlocks], BODY.radius, cell).from(x, z);
-              return plan.rooms.flatMap((room, r) => (reached(...middleOf(room), 0.7) ? [] : [{ room, r }]));
+              const reached = new Chart(plan, [...walls[storey], ...world.doors.openBlocks[storey]], BODY.radius, cell).from(...start);
+              return plan.rooms.flatMap((room, r) => (level(r) !== storey || (storey && houseOf(plan, r) !== houseOf(plan, landing)) || reached(...middleOf(room), 0.7) ? [] : [{ room, r }]));
             };
             cutOff(0.08).length && cutOff(0.03).forEach(({ room, r }) => {
               wrong.push(`${seed}: door ${i} opened from ${side * off} cuts off the ${room.name} (${r})`);

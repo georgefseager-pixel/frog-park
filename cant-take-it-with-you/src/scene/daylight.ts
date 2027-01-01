@@ -3,7 +3,7 @@
  * the windows comes from a few lights that move from room to room as you do.
  */
 import { Color, DirectionalLight, Group, HemisphereLight, MathUtils, PointLight, SpotLight, Vector3 } from 'three';
-import { HEIGHT, houseOf, linesOf, plotAt, upright, VAN, waysOf, windowsOf, YARD, type Plan, type RoomPlan, type Way } from '../house/plan';
+import { HEIGHT, houseOf, linesOf, plotAt, topOf, upright, VAN, waysOf, windowsOf, YARD, type Plan, type RoomPlan, type Way } from '../house/plan';
 import { setShine } from '../art/build';
 import { LIGHT, RENDER, WINDOWS } from '../tuning';
 import { Sky } from './sky';
@@ -26,7 +26,8 @@ const FRONT = -1;
 const behind = (house: number) => -2 - house;
 
 /** A point out from the inside face of the wall the light comes through. */
-function inFrom({ light: { side, at }, x0, x1, z0, z1 }: RoomPlan, out: number, y: number): Vector3 {
+function inFrom({ light: { side, at }, x0, x1, z0, z1, y: floor = 0 }: RoomPlan, out: number, high: number): Vector3 {
+  const y = floor + high;
   const line = { front: z0 + out, back: z1 - out, left: x0 + out, right: x1 - out }[side];
   return upright(side) ? new Vector3(line, y, at) : new Vector3(at, y, line);
 }
@@ -140,7 +141,8 @@ export class Daylight {
    */
   #sun(): void {
     const { beam, plan } = this;
-    const { outer, plot } = plan.houses[this.#region]!;
+    const house = plan.houses[this.#region]!;
+    const { outer, plot } = house;
     const { back, wall } = linesOf(plan);
     const { x0, x1 } = plot;
     const behindIt = plan.name === 'street' ? outer.z1 + 4.5 : outer.z1;
@@ -155,7 +157,7 @@ export class Daylight {
     camera.updateMatrixWorld();
     const box = { left: Infinity, right: -Infinity, bottom: Infinity, top: -Infinity, near: Infinity, far: -Infinity };
     for (const [a, b, y0, y1, c, d] of [
-      [outer.x0 - 0.1, outer.x1 + 0.1, -0.2, HEIGHT + 0.2, outer.z0 - 0.5, outer.z1 + 0.1],
+      [outer.x0 - 0.1, outer.x1 + 0.1, -0.2, topOf(house) + 0.2, outer.z0 - 0.5, outer.z1 + 0.1],
       [x0 - 0.8, x1 + 0.8, -0.25, 1.6, wall - 1.5, behindIt],
       ...(plan.van > x0 - 1.5 && plan.van < x1 + 1.5 ? [[plan.van - 1.4, plan.van + 1.4, -0.25, 2.3, back - VAN.long - VAN.cab - 0.2, wall] as const] : []),
     ] as const) {

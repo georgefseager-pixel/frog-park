@@ -1,8 +1,8 @@
 /** Everyone in one place who isn't you: what they can hear, where they come from, and how they get about. */
 import { Vector3 } from 'three';
-import { houseAt, houseBlocks, linesOf, plotAt, roomAt, type Plan } from '../house/plan';
+import { houseAt, houseBlocks, linesOf, plotAt, roomUnder, STOREY, storeyOf, type Plan } from '../house/plan';
 import type { Site } from '../items/store';
-import { floorAt, walkTo, type Ground } from '../player/walk';
+import { floorAt, walkTo, type Block, type Ground } from '../player/walk';
 import type { Rng } from '../rng';
 import { typeOf } from '../items/catalogue';
 import { NOISE_METRES, ZOMBIES } from '../tuning';
@@ -40,7 +40,8 @@ export class Horde {
   readonly plan: Plan;
   readonly site: Site;
   #nav: Nav | null = null;
-  #ground: Ground | null = null;
+  /** What's in their way, downstairs and up. */
+  #grounds: readonly [Ground, Ground] | null = null;
   /** What the map was drawn from, to know when it's out of date. */
   #from: unknown = null;
   #fields: { readonly key: string; field: Field }[] = [];
@@ -95,11 +96,11 @@ export class Horde {
     const apart = (spot: Spot) => this.zombies.every((other) => awayFrom(other, spot) > 1.6);
     // And nobody's in the first house you come to, so what goes wrong there is your own doing.
     const near = trip <= 1 ? plan.houses[plotAt(plan, you.x)]!.rooms : [0, 0];
-    const rooms = plan.rooms.map((_, i) => i).filter((i) => !['hall', 'passage'].includes(plan.rooms[i]!.name) && (i < near[0]! || i >= near[1]!));
+    const rooms = plan.rooms.map((_, i) => i).filter((i) => !['hall', 'passage', 'landing'].includes(plan.rooms[i]!.name) && (i < near[0]! || i >= near[1]!));
     for (let i = count(ZOMBIES.inside); i > 0 && rooms.length; i--) {
       const [room] = rooms.splice(Math.floor(rng() * rooms.length), 1);
-      const { x0, x1, z0, z1 } = plan.rooms[room!]!;
-      const at = this.#clearSpot(nav, () => ({ x: x0 + 0.5 + rng() * (x1 - x0 - 1), z: z0 + 0.5 + rng() * (z1 - z0 - 1) }), () => true);
+      const { x0, x1, z0, z1, y = 0 } = plan.rooms[room!]!;
+      const at = this.#clearSpot(nav, () => ({ x: x0 + 0.5 + rng() * (x1 - x0 - 1), z: z0 + 0.5 + rng() * (z1 - z0 - 1), y }), () => true);
       if (at) this.#add(at);
     }
     for (let i = count(ZOMBIES.behind); i > 0; i--) {
@@ -169,7 +170,7 @@ export class Horde {
       // The further off, the vaguer it is about where.
       const vague = Math.min(away * 0.12, 1.2);
       const where = by?.goal ?? at;
-      zombie.hear({ x: where.x + (this.rng() - 0.5) * vague, z: where.z + (this.rng() - 0.5) * vague }, !!by);
+      zombie.hear({ x: where.x + (this.rng() - 0.5) * vague, z: where.z + (this.rng() - 0.5) * vague, y: where.y ?? 0 }, !!by);
     }
     if (metres < ZOMBIES.loud) return;
     // Walls keep some of it in.
@@ -186,32 +187,35 @@ export class Horde {
     const a = new Vector3(from.x, this.floor(from) + ZOMBIES.eyes, from.z);
     const way = new Vector3(to.x, this.floor(to) + ZOMBIES.eyes, to.z).sub(a);
     const far = way.length();
-    return far > 0.3 && !!this.world.solids.ray(a, way.divideScalar(far), far - 0.1, ({ id, kind }) => id !== null || kind === 'guard' || kind === 'limit' || kind === 'van' || kind === 'glass');
+    return far > 0.3 && !!this.world.solids.ray(a, way.divideScalar(far), far - 0.1, ({ id, kind }) => id !== null || kind === 'guard' || kind === 'limit' || kind === 'van' || kind === 'glass' || kind === 'rail');
   }
 
   // Getting about -----------------------------------------------------------------------
 
   #map(): Nav {
     const { world } = this;
-    const { ground } = world;
-    if (this.#nav && this.#from === ground) return this.#nav;
-    this.#from = ground;
-    const fixed = (this.#house ??= houseBlocks(this.plan, false));
+    const { grounds } = world;
+    if (this.#nav && this.#from === grounds) return this.#nav;
+    this.#from = grounds;
+    const { plan } = this;
+    const fixed = (this.#house ??= [houseBlocks(plan, false), houseBlocks(plan, false, 1)]);
+    const tall = plan.houses.filter(({ storeys = 1 }) => storeys > 1);
     const shut = world.doors.shutOnes;
-    const gates: Gate[] = shut.map(({ index, plan: { x, z, along, width, kind }, locked, blocked }) => ({ index, x, z, along, width, cost: blocked ? 55 : GATE_COSTS[kind] * (locked ? 1.3 : 1) * (1 - world.doors.hurtOf(index) * 0.6) }));
+    const gates: Gate[] = shut.map(({ index, plan: { x, z, y = 0, along, width, kind }, locked, blocked }) => ({ index, x, z, y, along, width, cost: blocked ? 55 : GATE_COSTS[kind] * (locked ? 1.3 : 1) * (1 - world.doors.hurtOf(index) * 0.6) }));
     const standing = world.doors.openBlocks;
     const { left, right, far } = linesOf(this.plan);
     const area = { x0: left - 1, x1: right + 1, z0: far - 1.7, z1: Math.max(...this.plan.houses.map(({ plot }) => plot.z1)) + 0.5 };
     const room = ZOMBIES.radius - 0.05;
-    this.#base ??= new Nav(area, fixed, [], room);
-    this.#nav = new Nav(area, [...world.footprints, ...standing], gates, room, this.#links(), this.#base);
-    const blocks = [...fixed, ...world.footprints];
+    const upper = tall.length ? { floors: tall.map(({ outer }) => outer), flights: plan.stairs ?? [] } : null;
+    this.#base ??= new Nav(area, fixed[0], [], room, [], null, upper && { ...upper, blocks: fixed[1] });
+    const [down, up] = world.footprints;
+    this.#nav = new Nav(area, [...down, ...standing[0]], gates, room, this.#links(), this.#base, upper && { ...upper, blocks: [...up, ...standing[1]] });
     // Shut doors are got through by way of their gates, and until then they're as solid as a wall.
-    this.#ground = { ...ground, blocks: [...blocks, ...world.doors.blocks] };
+    this.#grounds = [0, 1].map((storey) => ({ ...grounds[storey]!, blocks: [...fixed[storey]!, ...world.footprints[storey]!, ...world.doors.blocks[storey]!] })) as unknown as readonly [Ground, Ground];
     this.#fields = [];
     return this.#nav;
   }
-  #house: ReturnType<typeof houseBlocks> | null = null;
+  #house: readonly [readonly Block[], readonly Block[]] | null = null;
 
   /** Every window one of them could get through, and how much trouble it would be. */
   #links(): Link[] {
@@ -241,7 +245,7 @@ export class Horde {
     if (!windows.passable(index) || !way.inside || !way.outside) return null;
     const { opening } = windows.plans[index]!;
     const out = houseAt(this.plan, from.x, from.z) < 0;
-    return { from: { x: from.x, z: from.z }, to: out ? way.inside : way.outside, sill: opening.bottom - 0.12 };
+    return { from: { x: from.x, z: from.z, y: from.y ?? 0 }, to: out ? way.inside : way.outside, sill: opening.bottom - 0.12 };
   }
 
   #thump(gate: number, zombie: Zombie): boolean {
@@ -274,7 +278,7 @@ export class Horde {
   /** How to get somewhere. Working it out takes a moment, so it's only done once a frame, and remembered. */
   #fieldTo(goal: Spot, smashes: boolean): Field | null {
     const nav = this.#map();
-    const key = `${Math.round(goal.x / 0.5)},${Math.round(goal.z / 0.5)},${smashes}`;
+    const key = `${Math.round(goal.x / 0.5)},${Math.round(goal.z / 0.5)},${storeyOf(goal.y ?? 0)},${smashes}`;
     const at = this.#fields.findIndex((each) => each.key === key);
     if (at >= 0) {
       const [found] = this.#fields.splice(at, 1);
@@ -335,7 +339,9 @@ export class Horde {
     if (from.x < left - 0.3 || from.x > right + 0.3) return at;
     // The barriers don't stop them.
     if (Math.abs(from.x - left) < 0.7 || Math.abs(from.x - right) < 0.7) return at;
-    return walkTo(this.#ground!, from.x, from.z, at.x, at.z, ZOMBIES.radius - 0.03);
+    const ground = this.#grounds![storeyOf(from.y ?? 0)];
+    const stood = walkTo(ground, from.x, from.z, at.x, at.z, ZOMBIES.radius - 0.03);
+    return { ...stood, y: floorAt(ground, stood.x, stood.z) };
   }
 
   /** Keeps you from walking through them. */
@@ -344,6 +350,7 @@ export class Horde {
     for (const zombie of this.zombies) {
       if (!zombie.up || zombie.mood === 'hold') continue;
       const away = Math.hypot(x - zombie.x, z - zombie.z);
+      if (Math.abs((at.y ?? 0) - zombie.y) > 1) continue;
       const room = ZOMBIES.radius + radius;
       if (away >= room) continue;
       x += ((x - zombie.x) / Math.max(away, 0.01)) * (room - away);
@@ -353,15 +360,15 @@ export class Horde {
   }
 
   /** How high the ground is under one. */
-  floor({ x, z }: Spot): number {
+  floor({ x, z, y = 0 }: Spot): number {
     const { left, right } = linesOf(this.plan);
-    return floorAt(this.world.ground, Math.min(Math.max(x, left - 3), right + 3), z);
+    return floorAt(this.world.groundAt(y), Math.min(Math.max(x, left - 3), right + 3), z);
   }
 
   #clearTo(from: Spot): boolean {
     const { world } = this;
     const you = this.#you;
-    if (world.windows.hides(from.x, from.z, you.x, you.z)) return false;
+    if (world.windows.hides(from, you)) return false;
     return this.#line(from, ZOMBIES.eyes, 1.5, true);
   }
 
@@ -373,7 +380,7 @@ export class Horde {
     const way = b.sub(a);
     const far = way.length();
     if (far < 0.3) return true;
-    return !world.solids.ray(a, way.divideScalar(far), far - 0.1, ({ id, kind }) => kind === 'guard' || kind === 'limit' || (throughGlass && kind === 'glass') || (id !== null && typeOf(world.store.get(id).type).kind !== 'furniture'));
+    return !world.solids.ray(a, way.divideScalar(far), far - 0.1, ({ id, kind }) => kind === 'guard' || kind === 'limit' || kind === 'rail' || (throughGlass && kind === 'glass') || (id !== null && typeOf(world.store.get(id).type).kind !== 'furniture'));
   }
 
   /** Whether one could get its hands on you from where it is. */
@@ -395,7 +402,7 @@ export class Horde {
       nav,
       () => {
         const [way, off] = [rng() * Math.PI * 2, 0.8 + rng() * (most - 0.8)];
-        return { x: from.x + Math.sin(way) * off, z: from.z + Math.cos(way) * off };
+        return { x: from.x + Math.sin(way) * off, z: from.z + Math.cos(way) * off, y: storeyOf(from.y ?? 0) * STOREY };
       },
       // Less than it would cost to go through a door.
       (spot) => (this.#grace <= 0 || awayFrom(spot, this.#you) > ZOMBIES.startsAway[1]) && (field ? field.from(spot) < GATE_COSTS.inside + 1 && awayFrom(spot, from) > 1 : nav.clear(from, spot)),
@@ -516,6 +523,6 @@ export class Horde {
 
   /** Which room one is in, or -1 outside. */
   roomOf(zombie: Zombie): number {
-    return roomAt(this.plan, zombie.x, zombie.z);
+    return roomUnder(this.plan, zombie);
   }
 }

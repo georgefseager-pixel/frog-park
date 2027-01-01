@@ -23,7 +23,7 @@ import {
 } from 'three';
 import { shiny } from '../art/build';
 import { wood } from '../art/surfaces';
-import { HEIGHT, linesOf, LUMPS, OUTER, SIDES, upright, YARD, type Fence, type HousePlan, type Lump, type Plan, type Side } from '../house/plan';
+import { linesOf, LUMPS, OUTER, SIDES, STOREY, topOf, upright, YARD, type Fence, type HousePlan, type Lump, type Plan, type Side } from '../house/plan';
 import { between, makeRng, type Rng } from '../rng';
 import { SUN } from './daylight';
 import { box, brass, gloss, joined, lit, matt, paintwork, panel, type Spot } from './kit';
@@ -480,7 +480,8 @@ function tree(x: number, z: number, tall: number, seed: number, green: Material)
 }
 
 /** A garden at the front: lawn, path, low wall with a gate standing open, a bed under the windows gone to seed. */
-function frontGarden(root: Group, plan: Plan, { outer, gate, plot, brick: kind }: HousePlan, rng: Rng, use: Stuffs): void {
+function frontGarden(root: Group, plan: Plan, { outer, gate, plot, brick: kind, storeys }: HousePlan, rng: Rng, use: Stuffs): void {
+  const eaves = topOf({ storeys });
   const { wall, pavement } = linesOf(plan);
   const { ground } = YARD;
   const { paving, lawn, stone, ply, green, soil } = use;
@@ -512,7 +513,7 @@ function frontGarden(root: Group, plan: Plan, { outer, gate, plot, brick: kind }
     root.add(box([b - a, 0.05, 0.42], [(a + b) / 2, ground + 0.01, front - 0.25], soil));
     for (let x = a + 0.25; x < b - 0.2; x += between(rng, 0.42, 0.8)) root.add(shrub(x, front - 0.27, between(rng, 0.13, 0.22), between(rng, 0.2, 0.5), rng() * 9, green));
   }
-  root.add(box([0.07, HEIGHT + 0.1, 0.07], [outer.x1 - 0.12, HEIGHT / 2 - 0.05, front - 0.045], gloss('#4a4742')));
+  root.add(box([0.07, eaves + 0.1, 0.07], [outer.x1 - 0.12, eaves / 2 - 0.05, front - 0.045], gloss('#4a4742')));
   root.add(
     tufts(rng, [
       [plot.x0, gate - path - 0.05, wall, front - 0.5, Math.round(900 * Math.min(1.2, (gate - plot.x0) / 8))],
@@ -725,12 +726,13 @@ function paintBackdrops(backdrops: Group, plan: Plan, outer: HousePlan['outer'])
 }
 
 /** The outside of one house: brick on all four sides, with holes where the windows and doors are, sills, and a roof. */
-export function buildSkin(plan: Plan, { outer, rooms: [from, to], brick: kind, chimney: stack }: HousePlan): Group {
+export function buildSkin(plan: Plan, { outer, rooms: [from, to], brick: kind, chimney: stack, storeys }: HousePlan): Group {
   const root = new Group();
   const bricks = textured(brick(kind));
   const lintel = matt('#a79f8b');
   const off = 0.004;
-  const [low, high] = [YARD.ground - 0.03, HEIGHT + 0.02];
+  const eaves = topOf({ storeys });
+  const [low, high] = [YARD.ground - 0.03, eaves + 0.02];
   for (const side of SIDES) {
     const tall = upright(side);
     const line = { front: outer.z0 - off, back: outer.z1 + off, left: outer.x0 - off, right: outer.x1 + off }[side];
@@ -742,18 +744,27 @@ export function buildSkin(plan: Plan, { outer, rooms: [from, to], brick: kind, c
     const openings = plan.rooms
       .slice(from, to)
       .filter((room) => room.thick[side] > 0.2)
-      .flatMap(({ openings: found }) => found[side] ?? [])
+      .flatMap(({ openings: found, y = 0 }) => (found[side] ?? []).map((opening) => ({ ...opening, bottom: opening.bottom + y, upstairs: y > 0 })))
       .sort((a, b) => a.at - b.at);
     const piece = (a: number, b: number, y0: number, y1: number) => {
       if (b - a > 0.001 && y1 - y0 > 0.001) root.add(panel(b - a, y1 - y0, at((a + b) / 2, (y0 + y1) / 2, 0), side, bricks));
     };
-    let done: number = ends[0];
+    // One band of bricks to a floor, each with its own holes.
+    const bands = storeys === 2 ? ([[low, STOREY], [STOREY, high]] as const) : ([[low, high]] as const);
+    bands.forEach(([bottom, top], up) => {
+      let done: number = ends[0];
+      for (const { at: middle, width, bottom: sill, height, upstairs } of openings) {
+        if (upstairs !== (up === 1)) continue;
+        const [a, b] = [middle - width / 2, middle + width / 2];
+        piece(done, a, bottom, top);
+        piece(a, b, bottom, sill);
+        piece(a, b, sill + height, top);
+        done = b;
+      }
+      piece(done, ends[1], bottom, top);
+    });
     for (const { kind: what, at: middle, width, bottom, height } of openings) {
       const [a, b, top] = [middle - width / 2, middle + width / 2, bottom + height];
-      piece(done, a, low, high);
-      piece(a, b, low, bottom);
-      piece(a, b, top, high);
-      done = b;
       // The way in through the wall, on the outside of the frame.
       const deep = 0.12;
       const [up, down] = tall ? (['back', 'front'] as const) : (['right', 'left'] as const);
@@ -765,12 +776,11 @@ export function buildSkin(plan: Plan, { outer, rooms: [from, to], brick: kind, c
       );
       if (what === 'window') root.add(box(sized(width + 0.16, 0.06, 0.17), at(middle, bottom - 0.03, 0.03), lintel));
     }
-    piece(done, ends[1], low, high);
   }
-  root.add(roof(outer.x0, outer.x1, outer.z0, outer.z1, HEIGHT + 0.06, textured(roofTiles(), 0.9)));
+  root.add(roof(outer.x0, outer.x1, outer.z0, outer.z1, eaves + 0.06, textured(roofTiles(), 0.9)));
   if (stack) {
     const room = plan.rooms[stack.room]!;
-    root.add(chimney(stack.side === 'left' ? room.x0 + 0.16 : room.x1 - 0.16, HEIGHT + 2.1, stack.z, HEIGHT + 0.1, bricks));
+    root.add(chimney(stack.side === 'left' ? room.x0 + 0.16 : room.x1 - 0.16, eaves + 2.1, stack.z, eaves + 0.1, bricks));
   }
   // House number.
   const door = plan.doors.find(({ kind: what, x }) => what === 'front' && x > outer.x0 && x < outer.x1)!;
