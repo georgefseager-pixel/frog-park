@@ -15,17 +15,21 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Can’t Take It" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <script type="module" crossorigin src="/frog-park/cant-take-it-with-you/assets/index-C-nI6FgG.js"></script>
-    <link rel="stylesheet" crossorigin href="/frog-park/cant-take-it-with-you/assets/index-tsf8Q0w0.css">
-    <meta name="build" content="49e9eea1-20270101T0130">
+    <script type="module" crossorigin src="/frog-park/cant-take-it-with-you/assets/index-Beuniw2d.js"></script>
+    <link rel="stylesheet" crossorigin href="/frog-park/cant-take-it-with-you/assets/index-dHLdy0S-.css">
+    <meta name="build" content="0a22d7ed-20270101T0217">
     <meta name="save" content="1">
   </head>
   <body>
     <canvas id="view" aria-label="A house"></canvas>
+    <div id="hurt" aria-hidden="true"></div>
+    <div id="sense" aria-hidden="true"></div>
     <div id="words" aria-live="polite" hidden></div>
+    <div id="you" hidden><div id="gauges"></div><p id="time"></p></div>
     <div id="stick" hidden><i></i></div>
     <div id="zone" hidden></div>
     <button id="bag" type="button" hidden></button>
+    <button id="use" type="button" hidden></button>
     <div id="deck">
       <p id="label" aria-live="polite" hidden></p>
       <div id="progress" aria-hidden="true" hidden><i></i></div>
@@ -44,7 +48,9 @@
       <button class="yes" type="button">Update</button>
     </div>
     <div id="safe" aria-hidden="true"></div>
-    <div id="cut" aria-hidden="true"></div>
+    <div id="pause" hidden><button type="button">Carry on</button></div>
+    <div id="cut" aria-hidden="true"><p></p></div>
+    <div id="title" hidden><h1>You Can’t Take It With You</h1></div>
     <p id="problem" role="alert" hidden></p>
     <noscript>This game needs JavaScript.</noscript>
   </body>
