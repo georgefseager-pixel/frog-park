@@ -341,7 +341,7 @@ export const RAMMING = {
 /** Sitting in it. The driver is on the right. */
 export const CAB = {
   seat: 0.42,
-  eye: 1.7,
+  eye: 1.76,
   /** How far in front of the back of the cab your eyes are. */
   forward: 0.1,
   /** How far the steering wheel goes round for how far the front wheels do. */

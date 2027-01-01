@@ -2,8 +2,10 @@
 import {
   BoxGeometry,
   type BufferGeometry,
+  CanvasTexture,
   CatmullRomCurve3,
   CylinderGeometry,
+  EquirectangularReflectionMapping,
   Euler,
   ExtrudeGeometry,
   Group,
@@ -15,6 +17,7 @@ import {
   PMREMGenerator,
   Shape,
   SphereGeometry,
+  SRGBColorSpace,
   type Texture,
   TubeGeometry,
   Vector2,
@@ -23,6 +26,7 @@ import {
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { paint } from './paint';
 
 export type XYZ = readonly [x: number, y: number, z: number];
 
@@ -31,7 +35,45 @@ let reflections: Texture | null = null;
 export function prepareReflections(renderer: WebGLRenderer): void {
   const generator = new PMREMGenerator(renderer);
   reflections = generator.fromScene(new RoomEnvironment(), 0.04).texture;
+  const sky = new CanvasTexture(openSky());
+  sky.mapping = EquirectangularReflectionMapping;
+  sky.colorSpace = SRGBColorSpace;
+  outdoors = generator.fromEquirectangular(sky).texture;
+  sky.dispose();
   generator.dispose();
+}
+
+/** And what there is out of doors: a bright sky, rooftops and trees all round, and the road. */
+let outdoors: Texture | null = null;
+const openSky = () =>
+  paint(512, 256, (ctx) => {
+    const sky = ctx.createLinearGradient(0, 0, 0, 128);
+    sky.addColorStop(0, '#8f9a9c');
+    sky.addColorStop(0.55, '#c9c3ae');
+    sky.addColorStop(1, '#f6e9c8');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 512, 130);
+    const ground = ctx.createLinearGradient(0, 128, 0, 256);
+    ground.addColorStop(0, '#8a7c62');
+    ground.addColorStop(0.3, '#7b705c');
+    ground.addColorStop(1, '#4e483c');
+    ctx.fillStyle = ground;
+    ctx.fillRect(0, 128, 512, 128);
+    // Nothing anyone could recognise, only dark shapes against the light.
+    for (let i = 0; i < 46; i++) {
+      const high = 6 + 13 * Math.abs(Math.sin(i * 2.7) * Math.cos(i * 1.3));
+      ctx.fillStyle = i % 3 ? '#5b5442' : '#6b4f3c';
+      ctx.fillRect(i * 11.2 - 3, 129 - high, 13, high + 2);
+    }
+  });
+
+/** For glass, chrome and paintwork that lives out in the street. It dims with the daylight, like `shiny`. */
+export function weathered(material: MeshStandardMaterial, strength: number): MeshStandardMaterial {
+  material.envMap = outdoors;
+  material.envMapIntensity = strength * shine;
+  material.userData.shine = strength;
+  shining.add(new WeakRef(material));
+  return material;
 }
 
 export const dull = (color: string, roughness = 0.85, map: Texture | null = null) =>

@@ -1,8 +1,12 @@
 /** The inside of the cab, from the driver's seat on the right. In the same place and the same way round as the van it's part of. */
-import { BoxGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, HalfFloatType, type Material, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, type Scene, Shape, TorusGeometry, Vector3, type WebGLRenderer, WebGLRenderTarget } from 'three';
-import { shiny } from '../art/build';
+import { BoxGeometry, type BufferGeometry, CylinderGeometry, DoubleSide, BackSide, ExtrudeGeometry, Group, HalfFloatType, type Material, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, type Scene, Shape, TorusGeometry, Vector3, type WebGLRenderer, WebGLRenderTarget } from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { weathered } from '../art/build';
+import { DIAL, dials, PANEL, roadMap, stack, vinyl } from '../art/dashboard';
+import { dust } from '../art/livery';
 import { VAN } from '../house/plan';
 import { CAB } from '../tuning';
+import { along, beside, type Body, type Flat, laid, over, rounded, ROUND, SCREEN, SCREEN_FROM, SCREEN_TO, SIDE_WINDOW, swept } from './bodywork';
 import { box, gloss, joined, matt, type Spot } from './kit';
 
 export type Cab = {
@@ -25,135 +29,204 @@ export type Cab = {
 const WIDE = 384;
 const TALL = 168;
 
-export function buildCab(): Cab {
+/** `body` is the van itself, which it's the inside of, and `paint` is what that's painted with. */
+export function buildCab(body: Body, paint: MeshStandardMaterial): Cab {
   const root = new Group();
   const still = new Group();
   const { long, wide, floor, high, skin } = VAN;
   const nose = -long;
   const top = floor + high;
   const half = wide / 2 + skin;
-  const grey = matt('#6f6b60');
-  const dark = matt('#35322c');
-  const black = matt('#211f1b');
-  const roofing = matt('#a39d8d');
-  const white = gloss('#cfcabd');
-  const eye = new Vector3(CAB.seat, CAB.eye, nose - CAB.forward);
+  const grained = (color: string, roughness: number) => weathered(new MeshStandardMaterial({ color, map: vinyl(), roughness }), 0.3);
+  const dark = grained('#3a362f', 0.72);
+  const black = grained('#24221e', 0.66);
+  const card = grained('#7d7464', 0.85);
+  const rubber = matt('#191814');
+  const metal = weathered(new MeshStandardMaterial({ color: '#b3b0a4', roughness: 0.28, metalness: 0.7 }), 0.9);
+  const iron = weathered(new MeshStandardMaterial({ color: '#4c4a44', roughness: 0.42 }), 0.6);
   const cloth = matt('#5a5f63');
-  /** A bar from one place to another, square in section. */
-  const bar = (from: Spot, to: Spot, thick: number, deep: number, material: Material) => {
-    const [a, b] = [new Vector3(...from), new Vector3(...to)];
-    const made = new Mesh(new BoxGeometry(thick, a.distanceTo(b), deep), material);
-    made.position.copy(a).add(b).multiplyScalar(0.5);
-    made.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), b.sub(a).normalize());
-    still.add(made);
+  const eye = new Vector3(CAB.seat, CAB.eye, nose - CAB.forward);
+  const add = (geometry: BufferGeometry, material: Material, at: Spot = [0, 0, 0], lean = 0) => {
+    const mesh = new Mesh(geometry, material);
+    mesh.position.set(...at);
+    mesh.rotation.x = lean;
+    still.add(mesh);
+    return mesh;
   };
-  const solid = (points: readonly (readonly [number, number])[], across: number, x: number, material: Material) => {
-    const outline = new Shape();
-    points.forEach(([z, y], i) => (i ? outline.lineTo(z, y) : outline.moveTo(z, y)));
-    const geometry = new ExtrudeGeometry(outline, { depth: across, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2 });
-    geometry.translate(0, 0, -across / 2);
-    geometry.rotateY(Math.PI / 2);
-    const made = new Mesh(geometry, material);
-    made.position.set(x, 0, nose);
-    still.add(made);
-  };
+  const soft = (size: Spot, round: number, at: Spot, material: Material, lean = 0) => add(new RoundedBoxGeometry(...size, 3, round), material, at, lean);
+  /** One shape from the side, running across the cab. Given as forward from the bulkhead, and up. */
+  const across = (shape: readonly Flat[], from: number, to: number, material: Material) => add(swept([[from, nose], [to, nose]], shape.map(([f, y]): Flat => [-f, y])), material);
+  /** Something flat, leaning back to face whoever is driving. */
+  const face = (w: number, h: number, at: Spot, lean: number, material: Material) => add(new PlaneGeometry(w, h), material, at, lean);
 
-  // The dashboard, all the way across, and what's under it.
-  solid([[0.92, 1.31], [0.6, 1.3], [0.53, 1.22], [0.56, 1.02], [0.66, 0.9], [0.95, 0.9]], wide - 0.02, 0, dark);
-  solid([[0.68, 1.37], [0.52, 1.405], [0.475, 1.39], [0.49, 1.16], [0.68, 1.16]], 0.42, CAB.seat, black);
-  still.add(
-    // A shelf with somebody's map on it, a radio, and the heater.
-    box([0.52, 0.012, 0.2], [-0.56, 1.318, nose - 0.77], matt('#8d8674')),
-    box([0.34, 0.006, 0.24], [-0.5, 1.33, nose - 0.76], gloss('#b9b39f')),
-    box([0.17, 0.006, 0.24], [-0.31, 1.334, nose - 0.755], gloss('#a9ad93')),
-    box([0.22, 0.07, 0.02], [0, 1.17, nose - 0.54], black),
-    box([0.18, 0.025, 0.024], [0, 1.185, nose - 0.537], gloss('#7c7a5e')),
-    box([0.22, 0.05, 0.02], [0, 1.08, nose - 0.545], black),
-  );
-  for (const x of [-0.09, 0.09]) {
-    const knob = new Mesh(new CylinderGeometry(0.014, 0.014, 0.03, 12), grey);
-    knob.rotation.x = Math.PI / 2;
-    knob.position.set(x, 1.15, nose - 0.525);
-    still.add(knob);
+  // The inside of the bodywork, in its own shade.
+  const inner = paint.clone();
+  inner.color.set('#77726a');
+  inner.side = BackSide;
+  inner.envMapIntensity = 0.2;
+  for (const part of [body.over, body.sides]) still.add(new Mesh(part, inner));
+
+  // The dashboard, all the way across, with a shelf on top of it and a ledge along the front.
+  const [h0, h1] = [CAB.seat - 0.205, CAB.seat + 0.205];
+  const shelf = rounded([[1.02, 1.318], [0.62, 1.305], [0.55, 1.255], [0.575, 1.13], [0.62, 0.92], [1.02, 0.92]], [0, 0.07, 0.035, 0.03, 0.05, 0], 6);
+  across(shelf, -0.985, h0, dark);
+  across(shelf, h1, 0.985, dark);
+  across(rounded([[1.02, 1.3175], [0.74, 1.309], [0.73, 1.19], [0.562, 1.19], [0.5765, 1.13], [0.622, 0.92], [1.02, 0.921]], [0, 0.01, 0.01, 0.012, 0.03, 0.05, 0], 5), h0 - 0.001, h1 + 0.001, dark);
+  across(rounded([[0.6, 1.118], [0.532, 1.112], [0.532, 1.085], [0.6, 1.075]], 0.011, 4), -0.97, 0.97, black);
+  // The hood over the dials, and the dials.
+  across(rounded([[0.86, 1.3], [0.66, 1.405], [0.563, 1.407], [0.555, 1.389], [0.65, 1.383], [0.7, 1.3], [0.66, 1.2], [0.7, 1.15], [0.86, 1.15]], [0.01, 0.05, 0.012, 0.008, 0.02, 0.01, 0.01, 0.01, 0.01], 4), h0, h1, black);
+  for (const x of [h0, h1]) across(rounded([[0.72, 1.405], [0.566, 1.4], [0.6, 1.24], [0.56, 1.19], [0.72, 1.17]], [0.02, 0.03, 0.04, 0.02, 0.01], 4), x - 0.011, x + 0.011, black);
+  across(rounded([[0.7, 1.215], [0.566, 1.212], [0.56, 1.19], [0.7, 1.175]], 0.008, 3), h0, h1, black);
+  const lean = -0.52;
+  const panel: Spot = [CAB.seat, 1.266, nose - 0.622];
+  face(PANEL.wide, PANEL.tall, panel, lean, new MeshStandardMaterial({ map: dials(), roughness: 0.34 }));
+
+  // In the middle: a radio, and the heater. Vents either side of it, and at the ends.
+  soft([0.25, 0.25, 0.05], 0.014, [-0.02, 1.15, nose - 0.57], black, -0.17);
+  face(0.23, 0.23, [-0.02, 1.1535, nose - 0.5435], -0.17, new MeshStandardMaterial({ map: stack(), roughness: 0.45 }));
+  for (const x of [-0.9, -0.235, 0.9]) {
+    soft([0.13, 0.072, 0.02], 0.009, [x, 1.208, nose - 0.5565], black, -0.17);
+    for (let i = 0; i < 4; i++) add(new BoxGeometry(0.112, 0.004, 0.014), rubber, [x, 1.228 - i * 0.0135, nose - 0.5445 - i * 0.0023], 0.5);
+    add(new BoxGeometry(0.012, 0.03, 0.012), metal, [x, 1.208, nose - 0.5445], -0.17);
   }
-  for (const x of [-0.9, 0.9]) for (let i = 0; i < 4; i++) still.add(box([0.1, 0.007, 0.02], [x, 1.25 - i * 0.018, nose - 0.548], black));
-  // The gear stick, and the two seats.
-  bar([0.06, 0.78, nose - 0.32], [0.05, 1.0, nose - 0.36], 0.016, 0.016, black);
-  const top0 = new Mesh(new CylinderGeometry(0.026, 0.02, 0.05, 14), black);
-  top0.position.set(0.05, 1.02, nose - 0.363);
-  still.add(top0);
+  // A glove box that has never shut properly, and something for the passenger to hold.
+  soft([0.47, 0.13, 0.02], 0.01, [-0.58, 1.01, nose - 0.583], dark, -0.24);
+  soft([0.05, 0.018, 0.012], 0.005, [-0.58, 1.05, nose - 0.568], metal, -0.24);
+  add(new CylinderGeometry(0.0095, 0.0095, 0.26, 10), rubber, [-0.58, 1.19, nose - 0.528]).rotation.z = Math.PI / 2;
+  for (const x of [-0.7, -0.46]) add(new CylinderGeometry(0.008, 0.008, 0.05, 8), rubber, [x, 1.19, nose - 0.55], Math.PI / 2);
+
+  // Left on the shelf: somebody's map, a tin, a pencil, and a parking ticket.
+  const map = add(new PlaneGeometry(0.42, 0.3, 8, 1), new MeshStandardMaterial({ map: roadMap(), roughness: 0.9, side: DoubleSide }), [-0.5, 1.319, nose - 0.795]);
+  const folds = map.geometry.getAttribute('position');
+  for (let i = 0; i < folds.count; i++) folds.setZ(i, [0.004, 0.012, 0.005, 0.016, 0.004, 0.013, 0.004, 0.02, 0.008][i % 9]!);
+  map.geometry.computeVertexNormals();
+  map.rotation.set(-Math.PI / 2 + 0.03, 0, 0.16);
+  add(new CylinderGeometry(0.045, 0.045, 0.024, 28), weathered(new MeshStandardMaterial({ color: '#9a7a34', roughness: 0.4, metalness: 0.4 }), 0.6), [-0.13, 1.326, nose - 0.77]);
+  add(new CylinderGeometry(0.043, 0.043, 0.0255, 28), gloss('#7c3326'), [-0.13, 1.327, nose - 0.77]);
+  add(new CylinderGeometry(0.0038, 0.0038, 0.17, 6), gloss('#b0862f'), [-0.36, 1.341, nose - 0.7]).rotation.set(Math.PI / 2, 0, 1.1);
+  add(new BoxGeometry(0.11, 0.003, 0.07), gloss('#cfae4a'), [0.05, 1.323, nose - 0.93], 0.06).rotation.y = 0.3;
+
+  // The gear stick, the two seats, and the floor.
+  const stick = add(new CylinderGeometry(0.007, 0.009, 0.26, 10), metal, [0.07, 0.9, nose - 0.36], 0.16);
+  stick.rotation.z = 0.04;
+  add(new CylinderGeometry(0.03, 0.055, 0.07, 16), rubber, [0.075, 0.79, nose - 0.34]);
+  soft([0.05, 0.055, 0.05], 0.022, [0.066, 1.04, nose - 0.382], black);
   for (const [x, w] of [[CAB.seat, 0.5], [-0.42, 0.86]] as const) {
-    still.add(box([w, 0.14, 0.5], [x, 0.94, nose - 0.24], cloth), box([w, 0.62, 0.1], [x, 1.3, nose + 0.03], cloth));
+    soft([w, 0.16, 0.5], 0.05, [x, 0.94, nose - 0.24], cloth);
+    soft([w, 0.62, 0.11], 0.05, [x, 1.3, nose + 0.035], cloth);
   }
-  still.add(box([wide, 0.04, 1.2], [0, 0.6, nose - 0.5], black), box([wide, high, 0.03], [0, floor + high / 2, nose + 0.12], grey));
+  still.add(box([wide, 0.04, 1.2], [0, 0.6, nose - 0.5], rubber), box([wide, high, 0.03], [0, floor + high / 2, nose + 0.12], matt('#6f6b60')));
 
-  // Roof, screen and pillars.
-  still.add(box([wide + 0.04, 0.03, 0.5], [0, top - 0.02, nose - 0.06], roofing), box([wide, 0.07, 0.06], [0, top - 0.035, nose - 0.314], roofing));
-  for (const x of [CAB.seat, -CAB.seat]) still.add(box([0.52, 0.016, 0.15], [x, top - 0.062, nose - 0.24], roofing));
+  // Rubber round the glass, visors, and where the lining of the roof stops.
+  const rim = new MeshStandardMaterial({ color: '#1d1c19', roughness: 0.75, side: DoubleSide });
+  const inwards = (geometry: BufferGeometry, material: Material) => {
+    // Made for the outside, so brought in a little to be seen from here.
+    const p = geometry.getAttribute('position');
+    for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * 0.988, p.getY(i) - 0.006, p.getZ(i) + 0.012);
+    return add(geometry, material);
+  };
+  inwards(along(over, SCREEN, 0.05, 0.008, { closed: true, sides: 2 }), rim);
+  for (const side of [-1, 1] as const) inwards(along(beside(side), SIDE_WINDOW, 0.04, 0.006, { closed: true, sides: 2 }), rim);
+  for (const x of [CAB.seat, -CAB.seat]) soft([0.5, 0.02, 0.15], 0.009, [x, top - 0.062, nose - 0.25], card, 0.1);
+
   for (const side of [-1, 1]) {
-    bar([side * (half - 0.06), top - 0.02, nose - 0.32], [side * (half - 0.05), 1.32, nose - 0.94], 0.075, 0.06, grey);
-    still.add(
-      // The door: a trim with a handle and a pocket, a sill to lean on, and the frame round the window.
-      box([0.05, 0.86, 1.05], [side * (half - 0.045), 0.93, nose - 0.45], grey),
-      box([0.075, 0.035, 0.94], [side * (half - 0.05), 1.372, nose - 0.5], dark),
-      box([0.05, 0.05, 0.36], [side * (half - 0.09), 1.16, nose - 0.4], dark),
-      box([0.02, 0.03, 0.1], [side * (half - 0.085), 1.28, nose - 0.62], gloss('#8a8c84')),
-      box([0.05, 0.62, 0.07], [side * (half - 0.045), 1.69, nose - 0.02], grey),
-      box([0.05, 0.05, 0.4], [side * (half - 0.045), top - 0.04, nose - 0.14], grey),
-      // And the mirror on its arm, past the glass.
-      box([0.05, 0.25, 0.17], [side * (half + 0.15), floor + 0.95, nose - 0.64], black),
-      box([0.12, 0.03, 0.03], [side * (half + 0.07), floor + 0.9, nose - 0.64], black),
-      box([0.14, 0.2, 0.006], [side * (half + 0.15), floor + 0.95, nose - 0.552], shiny('#8f9ca0', 0.08, 0.6, 1)),
-    );
+    // The door: a card with a sill to lean on, a handle to pull, a winder, and a pocket full of receipts.
+    const x = side * (half - 0.085);
+    soft([0.03, 0.66, 0.92], 0.012, [x, 1.0, nose - 0.5], card);
+    soft([0.07, 0.045, 0.94], 0.02, [side * (half - 0.078), 1.362, nose - 0.5], dark);
+    soft([0.07, 0.05, 0.34], 0.022, [x - side * 0.03, 1.135, nose - 0.42], black);
+    soft([0.014, 0.034, 0.13], 0.006, [x - side * 0.021, 1.262, nose - 0.24], metal);
+    soft([0.02, 0.022, 0.085], 0.009, [x - side * 0.036, 1.262, nose - 0.25], metal);
+    const spindle = add(new CylinderGeometry(0.019, 0.022, 0.03, 16), metal, [x - side * 0.03, 1.21, nose - 0.68]);
+    spindle.rotation.z = Math.PI / 2;
+    soft([0.012, 0.11, 0.018], 0.005, [x - side * 0.044, 1.165, nose - 0.655], metal, 0.5);
+    add(new CylinderGeometry(0.011, 0.013, 0.036, 12), rubber, [x - side * 0.066, 1.12, nose - 0.63]).rotation.z = Math.PI / 2;
+    soft([0.045, 0.15, 0.5], 0.015, [x - side * 0.02, 0.8, nose - 0.48], dark);
+    // The mirror past the glass, on its two struts.
+    const shell = soft([0.17, 0.27, 0.09], 0.032, [side * 1.235, 1.52, nose - 0.66], black);
+    shell.rotation.y = side * 0.16;
+    for (const y of [1.43, 1.6]) add(new CylinderGeometry(0.009, 0.009, 0.18, 8), rubber, [side * 1.125, y, nose - 0.68]).rotation.z = Math.PI / 2 + side * (y > 1.5 ? 0.1 : -0.06);
   }
-  // The bonnet falls away in front, with the wipers lying at the bottom of the screen.
-  solid([[0.96, 1.3], [1.42, 1.172], [1.53, 1.0], [0.96, 1]], half * 2 - 0.04, 0, white);
-  for (const x of [-0.45, 0.35]) bar([x, 1.336, nose - 0.93], [x + 0.5, 1.345, nose - 0.915], 0.012, 0.012, black);
   const all = joined(still);
   all.traverse((each) => {
     // It's all in the shade of itself, and there's no sense in working that out.
     each.castShadow = false;
   });
-  root.add(all);
+  // The bonnet falls away in front, with the wipers lying at the bottom of the screen.
+  const bonnet = new Mesh(body.bonnet, paint);
+  bonnet.receiveShadow = true;
+  const wipers = new Group();
+  for (const a of [-0.445, 0.22]) {
+    for (const path of [[[ROUND.foot + 0.006, a], [ROUND.foot - 0.07, a + 0.34]], [[ROUND.foot - 0.055, a + 0.06], [ROUND.foot - 0.078, a + 0.6]]] as const) wipers.add(new Mesh(along(over, path, 0.014, 0.015), rim));
+  }
+  const grime = new Mesh(laid(over, SCREEN, { rise: -0.004, rings: 7, paint: (s, a) => [(a + 0.94) / 1.88, 1 - (s - SCREEN_FROM) / (SCREEN_TO - SCREEN_FROM)] }), new MeshBasicMaterial({ map: dust(), transparent: true, opacity: 0.42, depthWrite: false, side: BackSide, fog: false }));
+  root.add(all, bonnet, joined(wipers), grime);
 
   // The wheel, tipped towards you.
   const wheel = new Group();
-  const rim = new Mesh(new TorusGeometry(0.19, 0.0135, 10, 44), black);
-  const hub = new Mesh(new CylinderGeometry(0.036, 0.046, 0.03, 20), dark);
-  hub.rotation.x = Math.PI / 2;
-  wheel.add(rim, hub, box([0.36, 0.03, 0.014], [0, 0.0, -0.006], dark), box([0.03, 0.18, 0.014], [0, -0.1, -0.006], dark));
+  const turned = new Group();
+  const grip = new Mesh(new TorusGeometry(0.19, 0.0135, 12, 56), black);
+  const pad = new Mesh(new RoundedBoxGeometry(0.15, 0.085, 0.034, 4, 0.016), black);
+  pad.position.set(0, -0.006, 0.002);
+  turned.add(grip, pad);
+  for (const [way, w] of [[0.16, 0.03], [Math.PI - 0.16, 0.03], [-Math.PI / 2 - 0.34, 0.024], [-Math.PI / 2 + 0.34, 0.024]] as const) {
+    const spoke = new Mesh(new RoundedBoxGeometry(0.145, w, 0.011, 2, 0.005), iron);
+    spoke.position.set(Math.cos(way) * 0.118, Math.sin(way) * 0.118, -0.007);
+    spoke.rotation.z = way;
+    turned.add(spoke);
+  }
+  const horn = new Mesh(new CylinderGeometry(0.018, 0.018, 0.006, 24), metal);
+  horn.rotation.x = Math.PI / 2;
+  horn.position.set(0, -0.006, 0.02);
+  turned.add(horn);
+  wheel.add(joined(turned));
   const column = new Group();
-  column.position.set(CAB.seat, 1.33, nose - 0.385);
-  column.rotation.x = -0.72;
+  column.position.set(CAB.seat, 1.36, nose - 0.385);
+  column.rotation.x = -0.8;
   column.add(wheel);
+  const fixed = new Group();
+  const shroud = new Mesh(new CylinderGeometry(0.036, 0.055, 0.2, 20), black);
+  shroud.rotation.x = -Math.PI / 2;
+  shroud.position.z = -0.13;
+  fixed.add(shroud);
+  for (const side of [-1, 1]) {
+    const stalk = new Mesh(new CylinderGeometry(0.0055, 0.0045, 0.13, 8), black);
+    stalk.rotation.z = Math.PI / 2 + side * 0.16;
+    stalk.position.set(side * 0.095, 0.006, -0.055);
+    const tip = new Mesh(new RoundedBoxGeometry(0.03, 0.016, 0.012, 2, 0.005), black);
+    tip.position.set(side * 0.163, 0.006 + 0.011, -0.055);
+    fixed.add(stalk, tip);
+  }
+  column.add(joined(fixed));
   root.add(column);
-  const stalk = new Mesh(new CylinderGeometry(0.022, 0.022, 0.2, 12), black);
-  stalk.rotation.x = Math.PI / 2;
-  stalk.position.z = -0.1;
-  column.add(stalk);
 
-  // One dial that matters, with a needle.
-  const face = new Mesh(new CylinderGeometry(0.052, 0.052, 0.006, 28), gloss('#d4cfc2'));
-  face.rotation.x = Math.PI / 2 - 0.1;
-  face.position.set(CAB.seat, 1.348, nose - 0.465);
-  const needle = new Group();
-  needle.add(box([0.004, 0.042, 0.002], [0, 0.018, 0], gloss('#8f2a1e')));
-  needle.position.set(CAB.seat, 1.348, nose - 0.46);
+  // Two needles, and the light that says it's running.
+  const needles = new Group();
+  needles.position.set(...panel);
+  needles.rotation.x = lean;
+  const needle = (at: readonly [number, number], tall: number) => {
+    const one = new Group();
+    const pin = new Mesh(new CylinderGeometry(0.0055, 0.0065, 0.004, 14), rubber);
+    pin.rotation.x = Math.PI / 2;
+    pin.position.z = 0.003;
+    one.add(box([0.0028, tall, 0.0012], [0, tall / 2 - 0.008, 0.002], new MeshBasicMaterial({ color: '#d0482a' })), pin);
+    one.position.set(at[0], at[1], 0.001);
+    needles.add(one);
+    return one;
+  };
+  const [speedo, heat] = [needle(PANEL.speed, 0.056), needle(PANEL.heat, 0.03)];
   const glow = new MeshStandardMaterial({ color: '#2f1a12', roughness: 0.5, emissive: '#ff7a3a', emissiveIntensity: 0 });
-  const lamp = new Mesh(new CylinderGeometry(0.008, 0.008, 0.006, 12), glow);
+  const lamp = new Mesh(new CylinderGeometry(0.0058, 0.0058, 0.002, 18), glow);
   lamp.rotation.x = Math.PI / 2;
-  lamp.position.set(CAB.seat + 0.1, 1.362, nose - 0.462);
-  root.add(face, needle, lamp);
+  lamp.position.set(PANEL.lamp[0], PANEL.lamp[1], 0.001);
+  needles.add(lamp);
+  root.add(needles);
+  let warm = 0;
 
   // The side windows, which are all there is between you and anybody outside.
   const glass = new MeshStandardMaterial({ color: '#cfdcd8', roughness: 0.08, metalness: 0, transparent: true, opacity: 0.07, side: DoubleSide, depthWrite: false });
   const panes = ([-1, 1] as const).map((side) => {
-    const outline = new Shape();
-    ([[0.05, 1.39], [0.05, top - 0.07], [0.33, top - 0.07], [0.9, 1.39]] as const).forEach(([z, y], i) => (i ? outline.lineTo(z, y) : outline.moveTo(z, y)));
-    const geometry = new ExtrudeGeometry(outline, { depth: 0.005, bevelEnabled: false });
-    geometry.rotateY(Math.PI / 2);
-    const pane = new Mesh(geometry, glass);
-    pane.position.set(side * (half - 0.045), 0, nose);
+    const pane = new Mesh(laid(beside(side), SIDE_WINDOW, { rise: -0.006, rings: 2 }), glass);
     // Cracks run out from wherever it was hit.
     const cracks = new Group();
     const line = new MeshBasicMaterial({ color: '#e9ebe2', transparent: true, opacity: 0.75, toneMapped: false });
@@ -165,7 +238,7 @@ export function buildCab(): Cab {
       crack.rotation.x = way;
       cracks.add(crack);
     }
-    cracks.position.copy(pane.position);
+    cracks.position.set(side * (half - 0.045), 0, nose);
     cracks.visible = false;
     root.add(pane, cracks);
     return { pane, cracks };
@@ -182,6 +255,16 @@ export function buildCab(): Cab {
   reflection.position.z = 0.012;
   mirror.add(reflection, box([0.325, (0.3 * TALL) / WIDE + 0.025, 0.02], [0, 0, 0], black));
   root.add(mirror);
+  // The ones on the doors show a piece of the same, each from its own side.
+  for (const side of [-1, 1]) {
+    const pane = new PlaneGeometry(0.14, 0.235);
+    const spots = pane.getAttribute('uv');
+    for (let i = 0; i < spots.count; i++) spots.setXY(i, 0.5 - side * 0.06 - side * 0.2 + (0.5 - spots.getX(i)) * 0.26, 0.04 + spots.getY(i) * 0.92);
+    const glimpse = new Mesh(pane, new MeshBasicMaterial({ map: target.texture, color: '#d9dcd6', fog: false }));
+    glimpse.position.set(side * 1.243, 1.52, nose - 0.66 + 0.0465);
+    glimpse.rotation.y = side * 0.16;
+    root.add(glimpse);
+  }
 
   // Something to smell of pine, which it hasn't for a long time.
   const hanger = new Group();
@@ -199,7 +282,10 @@ export function buildCab(): Cab {
     eye,
     show: (wheels, speed, running) => {
       wheel.rotation.z = -wheels * CAB.turns;
-      needle.rotation.z = 2.2 - Math.min(Math.abs(speed) / 9, 1) * 4;
+      speedo.rotation.z = DIAL.sweep - Math.min((Math.abs(speed) * 2.237) / DIAL.top, 1) * 2 * DIAL.sweep;
+      // It has only ever had two temperatures.
+      warm += ((running ? 1 : 0) - warm) * 0.01;
+      heat.rotation.z = 0.95 - warm * 1.05;
       glow.emissiveIntensity = running ? 1.4 : 0;
     },
     sway: (dt, across, along) => {
