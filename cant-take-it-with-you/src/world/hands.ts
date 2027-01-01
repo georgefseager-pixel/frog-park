@@ -150,8 +150,8 @@ export class Hands {
     const key = [...aim.eye.toArray(), ...aim.way.toArray(), this.#spin, this.#rest].map((v) => v.toFixed(4)).join();
     if (!this.#search && (key !== this.#lastAim || this.world.anyMoving)) {
       this.#lastAim = key;
-      const { eye, way, yaw, reach } = aim;
-      this.#search = this.world.seekSpot(item, this.#rest, this.#spin, { eye: eye.clone(), way: way.clone(), yaw, reach });
+      const { eye, way } = aim;
+      this.#search = this.world.seekSpot(item, this.#rest, this.#spin, { ...aim, eye: eye.clone(), way: way.clone() });
     }
     // It stays where it was until the search is over, so what you see is always where it will go.
     for (const began = performance.now(); this.#search; ) {

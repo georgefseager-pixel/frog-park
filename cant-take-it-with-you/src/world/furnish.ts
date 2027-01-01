@@ -102,6 +102,12 @@ export function furnishStreet(world: World, rng: Rng): void {
       if (!kind) return;
       for (const { type, variation } of fillContainer(rng, kind)) world.store.add(type, variation, { place: 'container', container: drawerOf(item.id, i) });
     });
+  /** Somebody always has one of these somewhere, unless there's one in there already. */
+  const keep = (item: Item, index: number, type: TypeKey) => {
+    const container = drawerOf(item.id, index);
+    if (world.store.inContainer(container).some((other) => other.type === type)) return;
+    world.store.add(type, Math.floor(rng() * typeOf(type).variations.length), { place: 'container', container });
+  };
   /** Lets something fall the last few centimetres, so that it leans however it lands. */
   const drop = (under: Item, type: TypeKey, variation: number, across: number, out: number, face: number, rest: number) => {
     const item = on(under, type, variation, across, out, face, rest);
@@ -161,7 +167,9 @@ export function furnishStreet(world: World, rng: Rng): void {
 
   // Kitchen: washing-up done, cupboards full.
   const units = (type: TypeKey, near: number) => world.items().find((item) => item.type === type && item.location.site === 'street' && Math.abs(item.location.at[0] - near) < 0.1)!;
-  fill(units('kitchenDrawers', -3.476), ['cutlery', 'linen', 'odds']);
+  const drawers = units('kitchenDrawers', -3.476);
+  fill(drawers, ['cutlery', 'linen', 'odds']);
+  keep(drawers, 2, 'screwdriver');
   fill(units('sinkUnit', -2.789), ['sink']);
   fill(units('kitchenCupboard', -2.101), ['pans', 'crockery']);
   fill(units('kitchenCupboard', -1.414), ['crockery', 'pans']);
@@ -221,6 +229,7 @@ export function furnishStreet(world: World, rng: Rng): void {
   fill(box1, ['toys']);
   const box2 = on(box1, 'cardboardBox', 0, 0.02, 0, 6);
   fill(box2, ['odds']);
+  keep(box2, 0, 'spanner');
   const box3 = stand('cardboardBox', 0, spare, 'left', 6.55, { turn: -7, out: 0.08 });
   fill(box3, ['linen']);
   put('mattress', 0, 3.75, 6.35, 91);

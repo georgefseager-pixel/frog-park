@@ -1,7 +1,7 @@
 /** Finds places where two surfaces face the same way in the same spot. They flicker, because neither is in front. */
-import { type BufferGeometry, type Material, type Mesh, type Object3D, Vector3 } from 'three';
+import { Box3, type BufferGeometry, type Material, type Mesh, type Object3D, Vector3 } from 'three';
 
-type Face = { readonly a: Vector3; readonly b: Vector3; readonly c: Vector3; readonly n: Vector3; readonly d: number; readonly owner: string };
+type Face = { readonly a: Vector3; readonly b: Vector3; readonly c: Vector3; readonly n: Vector3; readonly d: number; readonly box: Box3; readonly owner: string };
 
 /** Nearer than this, in metres, and a phone can't tell which is in front. */
 const SAME = 0.00005;
@@ -27,7 +27,7 @@ function faces(root: Object3D, pictures: boolean): Face[] {
       if (size < 1e-7) continue;
       n.divideScalar(size);
       const shade = colour ? [0, 1, 2].map((k) => colour.getComponent(at[0]!, k).toFixed(2)).join() : '';
-      out.push({ a, b, c, n, d: n.dot(a), owner: `${pictures ? mesh.uuid : material.uuid}/${shade}` });
+      out.push({ a, b, c, n, d: n.dot(a), box: new Box3().setFromPoints([a, b, c]).expandByScalar(SAME), owner: `${pictures ? mesh.uuid : material.uuid}/${shade}` });
     }
   });
   return out;
@@ -94,6 +94,7 @@ export function clashes(root: Object3D, { least = 0.0002, open = 0.04, pictures 
       for (const other of bins.get(key(face.n, face.d + off)) ?? []) {
         if (other === face || other.owner === face.owner || (off === 0 && other.owner < face.owner)) continue;
         if (face.n.dot(other.n) < 0.9999 || Math.abs(face.d - other.d) > SAME) continue;
+        if (!face.box.intersectsBox(other.box)) continue;
         const shape = shared(face, other);
         if (shape.length < 3) continue;
         const size = area(shape, face.n);
@@ -104,7 +105,9 @@ export function clashes(root: Object3D, { least = 0.0002, open = 0.04, pictures 
         const up = face.n.clone().cross(across);
         const ways = [face.n.clone()];
         for (let i = 0; i < 8; i++) for (const lean of [0.6, 1.8]) ways.push(face.n.clone().addScaledVector(across, Math.cos(i * 0.785) * lean).addScaledVector(up, Math.sin(i * 0.785) * lean).normalize());
-        if (!ways.some((way) => !all.some((f) => hits(from, way, f, open)))) continue;
+        const close = new Box3(from, from).expandByScalar(open);
+        const near = all.filter((f) => f.box.intersectsBox(close));
+        if (!ways.some((way) => !near.some((f) => hits(from, way, f, open)))) continue;
         found.push({ at: middle.toArray().map((v) => +v.toFixed(3)), facing: face.n.toArray().map((v) => +v.toFixed(2)), area: +(size * 1e4).toFixed(1) });
       }
     }

@@ -1,6 +1,6 @@
 /** Every object in the game: one record each, and each in exactly one place. */
 import { GRIDS, type GridSize } from '../tuning';
-import { packable, typeOf, type TypeKey } from './catalogue';
+import { footprintOf, packable, typeOf, type Part, type TypeKey } from './catalogue';
 import { isFree, type Packed, type Spot } from './packing';
 
 export type Space = keyof typeof GRIDS;
@@ -36,7 +36,14 @@ export type Item = {
   readonly type: TypeKey;
   readonly variation: number;
   readonly location: Location;
+  /** Flat boxes only. */
+  readonly part?: Part;
+  /** Was wired to a house, and has been undone. */
+  readonly freed?: true;
 };
+
+/** Something that's about to exist. */
+export type NewItem = Omit<Item, 'id'>;
 
 export class ItemStore {
   readonly #items = new Map<string, Item>();
@@ -56,6 +63,50 @@ export class ItemStore {
     }
     this.onChange();
     return this.get(id);
+  }
+
+  /**
+   * Turns some things into others, as when a bed comes apart into boxes. Either all of it happens or
+   * none of it, and nothing with anything still inside can go.
+   */
+  become(ids: readonly string[], made: readonly NewItem[]): Item[] {
+    for (const id of ids) this.get(id);
+    const before = [...this.#items];
+    const next = this.#next;
+    for (const id of ids) this.#items.delete(id);
+    const added: string[] = [];
+    try {
+      const full = this.all().find(({ location }) => location.place === 'container' && ids.includes(location.container.split('/')[0]!));
+      if (full) throw new Error(`${full.id} is still inside`);
+      for (const item of made) {
+        const id = `${item.type}-${this.#next++}`;
+        this.#items.set(id, { id, ...item });
+        added.push(id);
+      }
+      this.#check(added);
+    } catch (error) {
+      this.#items.clear();
+      for (const [id, item] of before) this.#items.set(id, item);
+      this.#next = next;
+      throw error;
+    }
+    this.onChange();
+    return added.map((id) => this.get(id));
+  }
+
+  /** Undoes whatever was holding something to the house. */
+  free(id: string): void {
+    this.#items.set(id, { ...this.get(id), freed: true });
+    this.onChange();
+  }
+
+  /** In kilograms, with everything that's in it. */
+  weightOf(id: string): number {
+    const { type, part } = this.get(id);
+    const { weight = 0.4, drawers = 0 } = typeOf(type);
+    const own = part ? (typeOf(part.of).weight ?? 0) / part.count + weight : weight;
+    if (!drawers) return own;
+    return this.all().reduce((sum, { id: other, location }) => (location.place === 'container' && location.container.startsWith(`${id}/`) ? sum + this.weightOf(other) : sum), own);
   }
 
   /** For building the test scene: a thing that never found a place. */
@@ -130,7 +181,7 @@ export class ItemStore {
   packedIn(space: Space): Packed[] {
     return this.all().flatMap(({ id, type, location }) =>
       location.place === 'grid' && location.space === space
-        ? [{ id, footprint: typeOf(type).footprint, col: location.col, row: location.row, turned: location.turned }]
+        ? [{ id, footprint: footprintOf(type, WORN.includes(space)), col: location.col, row: location.row, turned: location.turned }]
         : [],
     );
   }
@@ -155,7 +206,7 @@ export class ItemStore {
       }
       const grid: GridSize = GRIDS[location.space];
       const others = this.packedIn(location.space).filter((p) => p.id !== id);
-      if (!isFree(grid, others, typeOf(type).footprint, location)) throw new Error(`${id} doesn't fit there`);
+      if (!isFree(grid, others, footprintOf(type, !vehicle), location)) throw new Error(`${id} doesn't fit there`);
     }
   }
 

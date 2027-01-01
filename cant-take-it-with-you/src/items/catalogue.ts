@@ -3,7 +3,11 @@
  * in src/art; no game code should need to know about it.
  */
 
+import { DRAWER, VAN_SQUARE } from '../tuning';
+
 export type Kind = 'supply' | 'tool' | 'fun' | 'common' | 'furniture';
+/** What it takes to undo things. */
+export type ToolKey = 'screwdriver' | 'spanner';
 export type Footprint = { readonly cols: number; readonly rows: number };
 
 /** `detail` goes in brackets after the name, to tell one from another: Jumper (Blue). */
@@ -67,6 +71,14 @@ export type ItemType = {
   readonly walkOn?: boolean;
   /** Has a back that belongs against a wall. */
   readonly backed?: boolean;
+  /** In kilograms, empty. Small things don't say, because they don't slow you down. */
+  readonly weight?: number;
+  /** Comes apart into this many flat boxes with the right tool, and goes back together with it. */
+  readonly apart?: { readonly tool: ToolKey; readonly boxes: number };
+  /** Too big for a doorway in one piece. It can be shifted about its room, and has to come apart to go further. */
+  readonly wide?: true;
+  /** Connected to the house, until it's undone with this tool. */
+  readonly wired?: ToolKey;
 };
 
 const sheet = (width: number, length: number): readonly Strip[] => [
@@ -274,6 +286,22 @@ const DRAWER_THINGS = {
     size: [0.07, 0.02, 0.345],
     model: 'crowbar',
     variations: [{ look: 'blue', detail: 'Blue' }],
+  },
+  screwdriver: {
+    name: 'Screwdriver',
+    kind: 'tool',
+    footprint: { cols: 1, rows: 3 },
+    size: [0.032, 0.032, 0.215],
+    model: 'screwdriver',
+    variations: [{ look: 'red', detail: 'Red' }, { look: 'yellow', detail: 'Yellow' }],
+  },
+  spanner: {
+    name: 'Spanner',
+    kind: 'tool',
+    footprint: { cols: 1, rows: 3 },
+    size: [0.056, 0.014, 0.225],
+    model: 'spanner',
+    variations: [{ look: 'steel' }],
   },
   figure: {
     name: 'Toy diver',
@@ -621,6 +649,7 @@ const ORNAMENTS = {
     size: [0.5, 0.36, 0.62],
     // Antlers and all, it's wider than the backpack.
     byHand: true,
+    weight: 9,
     model: 'stagHead',
     rests: [{ turn: [0, 0, 0] }],
     hangs: [90, 0, 0],
@@ -635,6 +664,7 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 7, rows: 3 },
     size: [1.72, 0.82, 0.84],
+    weight: 45,
     model: 'sofa',
     backed: true,
     variations: [
@@ -647,6 +677,7 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 4, rows: 3 },
     size: [0.84, 0.92, 0.82],
+    weight: 26,
     model: 'armchair',
     variations: [
       { look: 'rust', detail: 'Rust' },
@@ -658,6 +689,8 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 3, rows: 6 },
     size: [0.82, 1.72, 0.29],
+    weight: 28,
+    apart: { tool: 'screwdriver', boxes: 1 },
     model: 'bookcase',
     onBack: true,
     backed: true,
@@ -671,6 +704,7 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 4, rows: 3 },
     size: [0.71, 0.74, 0.51],
+    weight: 32,
     model: 'chest',
     drawers: 3,
     onBack: true,
@@ -685,6 +719,7 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 3, rows: 2 },
     size: [0.71, 0.35, 0.51],
+    weight: 16,
     model: 'cabinet',
     drawers: 1,
     onBack: true,
@@ -696,6 +731,8 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 4, rows: 6 },
     size: [0.98, 1.88, 0.56],
+    weight: 62,
+    apart: { tool: 'screwdriver', boxes: 2 },
     model: 'wardrobe',
     drawers: 5,
     onBack: true,
@@ -707,6 +744,8 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 5, rows: 3 },
     size: [1.25, 0.75, 0.76],
+    weight: 30,
+    apart: { tool: 'spanner', boxes: 1 },
     model: 'diningTable',
     variations: [{ look: 'pine', detail: 'Pine' }],
   },
@@ -715,6 +754,7 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 2, rows: 2 },
     size: [0.43, 0.9, 0.47],
+    weight: 5,
     model: 'chair',
     variations: [
       { look: 'pine', detail: 'Pine' },
@@ -726,6 +766,7 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 4, rows: 2 },
     size: [0.98, 0.41, 0.5],
+    weight: 13,
     model: 'coffeeTable',
     variations: [{ look: 'teak', detail: 'Teak' }],
   },
@@ -734,6 +775,7 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 2, rows: 5 },
     size: [0.42, 1.56, 0.42],
+    weight: 5,
     model: 'floorLamp',
     onBack: true,
     variations: [{ look: 'cream', detail: 'Cream' }],
@@ -743,6 +785,7 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 2, rows: 7 },
     size: [0.5, 1.98, 0.29],
+    weight: 48,
     model: 'longcase',
     onBack: true,
     backed: true,
@@ -753,6 +796,7 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 3, rows: 2 },
     size: [0.56, 0.46, 0.43],
+    weight: 20,
     model: 'television',
     onBack: true,
     variations: [{ look: 'old', detail: 'Old' }],
@@ -762,6 +806,7 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 4, rows: 7 },
     size: [1, 0.34, 1.92],
+    weight: 18,
     model: 'mattress',
     walkOn: true,
     variations: [{ look: 'striped', detail: 'Single' }],
@@ -771,6 +816,7 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 2, rows: 6 },
     size: [1.35, 0.012, 2.1],
+    weight: 13,
     model: 'rug',
     under: true,
     walkOn: true,
@@ -784,6 +830,9 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 6, rows: 8 },
     size: [1.46, 0.97, 2.04],
+    weight: 66,
+    apart: { tool: 'spanner', boxes: 3 },
+    wide: true,
     model: 'bed',
     backed: true,
     variations: [
@@ -796,6 +845,7 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 2, rows: 2 },
     size: [0.42, 0.52, 0.36],
+    weight: 9,
     model: 'bedside',
     variations: [{ look: 'pine', detail: 'Pine' }],
   },
@@ -804,6 +854,7 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 6, rows: 3 },
     size: [1.41, 0.8, 0.52],
+    weight: 46,
     model: 'sideboard',
     drawers: 4,
     onBack: true,
@@ -815,6 +866,7 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 3, rows: 6 },
     size: [0.7, 1.5, 0.65],
+    weight: 52,
     model: 'fridge',
     drawers: 4,
     onBack: true,
@@ -826,6 +878,8 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 3, rows: 3 },
     size: [0.6, 1.07, 0.66],
+    weight: 44,
+    wired: 'screwdriver',
     model: 'cooker',
     backed: true,
     variations: [{ look: 'white', detail: 'Electric' }],
@@ -835,6 +889,7 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 3, rows: 2 },
     size: [0.7, 0.23, 0.57],
+    weight: 4,
     model: 'suitcase',
     drawers: 1,
     variations: [
@@ -847,15 +902,27 @@ const FURNITURE = {
     kind: 'furniture',
     footprint: { cols: 3, rows: 2 },
     size: [0.66, 0.37, 0.49],
+    weight: 1,
     model: 'cardboardBox',
     drawers: 1,
     variations: [{ look: 'plain' }],
+  },
+  /** A piece of something that's been taken apart. What it's a piece of is written on the item. */
+  flatBox: {
+    name: 'Flat box',
+    kind: 'furniture',
+    footprint: { cols: 2, rows: 4 },
+    size: [0.48, 0.2, 0.96],
+    weight: 2,
+    model: 'flatBox',
+    variations: [{ look: 'bed' }, { look: 'wardrobe' }, { look: 'bookcase' }, { look: 'diningTable' }],
   },
   blanketBox: {
     name: 'Blanket box',
     kind: 'furniture',
     footprint: { cols: 3, rows: 2 },
     size: [0.73, 0.46, 0.54],
+    weight: 18,
     model: 'blanketBox',
     drawers: 1,
     backed: true,
@@ -928,8 +995,37 @@ export const packable = (key: TypeKey): boolean => typeOf(key).kind !== 'furnitu
 const AS_MADE: readonly Rest[] = [{ turn: [0, 0, 0] }];
 export const restsOf = (key: TypeKey): readonly Rest[] => typeOf(key).rests ?? AS_MADE;
 
+/** Things can squash up by this share of a square. */
+const SQUEEZE = 0.12;
+const inVehicle = new Map<TypeKey, Footprint>();
+
+/**
+ * The squares something takes up. Backpack squares are 9 cm and a vehicle's are 25, so small things
+ * take as many of those as their real size needs. Furniture's squares are always a vehicle's.
+ */
+export function footprintOf(key: TypeKey, worn: boolean): Footprint {
+  const { footprint, kind, size } = typeOf(key);
+  if (worn || kind === 'furniture') return footprint;
+  let small = inVehicle.get(key);
+  if (!small) {
+    const need = (metres: number, most: number) => Math.min(Math.max(Math.ceil(metres / VAN_SQUARE - SQUEEZE), 1), most);
+    // Cloth goes folded.
+    const [wide, , long] = typeOf(key).cloth ? [footprint.cols * DRAWER.square, 0, footprint.rows * DRAWER.square] : size;
+    small = { cols: need(wide, footprint.cols), rows: need(long, footprint.rows) };
+    inVehicle.set(key, small);
+  }
+  return small;
+}
+
+/** Which piece of what a flat box is: `of` is the furniture, and boxes of the same kind are all alike. */
+export type Part = { readonly of: TypeKey; readonly variation: number; readonly n: number; readonly count: number };
+
 /** What to call one particular item. */
-export function nameOf(key: TypeKey, variation: number): { name: string; detail: string } {
+export function nameOf(key: TypeKey, variation: number, part?: Part): { name: string; detail: string } {
+  if (part) {
+    const { name, detail } = nameOf(part.of, part.variation);
+    return { name: `Boxed ${name.toLowerCase()}`, detail: [detail, part.count > 1 && `${part.n} of ${part.count}`].filter(Boolean).join(', ') };
+  }
   const type = typeOf(key);
   const own = type.variations[variation];
   return { name: own?.name ?? type.name, detail: own?.detail ?? '' };

@@ -6,8 +6,8 @@ import { PLACING, TOUCH } from './tuning';
 const find = <T extends HTMLElement>(id: string) => document.querySelector<T>(id)!;
 
 /** "Jumper (Blue)". Nothing longer. */
-export function wordsFor(item: Pick<Item, 'type' | 'variation'>): string {
-  const { name, detail } = nameOf(item.type, item.variation);
+export function wordsFor(item: Pick<Item, 'type' | 'variation' | 'part'>): string {
+  const { name, detail } = nameOf(item.type, item.variation, item.part);
   return detail ? `${name} (${detail})` : name;
 }
 
@@ -91,6 +91,13 @@ export class Buttons {
     this.#main.classList.toggle('big', !!shown.big);
   }
 
+  /** How far along a job is, from 0 to 1, or null when there isn't one. */
+  progress(share: number | null): void {
+    const bar = find('#progress');
+    bar.hidden = share === null;
+    if (share !== null) find('#progress i').style.transform = `scaleX(${share.toFixed(3)})`;
+  }
+
   /** The place to drop things out of a drawer, or out of the backpack into your hands. */
   zone(text: string | null, over: boolean): void {
     this.#zone.hidden = text === null;
@@ -111,6 +118,12 @@ export class Buttons {
     note.hidden = false;
     clearTimeout(this.#timer);
     this.#timer = window.setTimeout(() => (note.hidden = true), seconds * 1000);
+  }
+
+  /** Takes the last message away early, once it's been dealt with. */
+  hush(): void {
+    clearTimeout(this.#timer);
+    find('#note').hidden = true;
   }
   #timer = 0;
 }

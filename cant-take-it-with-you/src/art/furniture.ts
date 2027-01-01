@@ -463,6 +463,51 @@ function rug(look: string): Group {
   return parts.solid([w, t, l + 0.04], [0, t / 2, 0]).build();
 }
 
+/** A long flat carton, with what's in it written on the top and one end. */
+function flatBox(look: string): Group {
+  const [w, h, l] = [0.48, 0.2, 0.96];
+  const word = BOXED[look] ?? '';
+  const write = (key: string, wide: number, tall: number, size: number) =>
+    once(`flatBox-${key}-${look}`, () =>
+      single(
+        paint(wide, tall, (ctx) => {
+          const rng = makeRng(311);
+          ctx.fillStyle = '#a5845a';
+          ctx.fillRect(0, 0, wide, tall);
+          ctx.fillStyle = '#c4a671';
+          ctx.fillRect(0, tall / 2 - 26, wide, 52);
+          for (let i = 0; i < wide; i += 5) {
+            ctx.fillStyle = `rgba(70,46,22,${between(rng, 0.01, 0.06)})`;
+            ctx.fillRect(i, 0, 2, tall);
+          }
+          speckle(ctx, rng, 2600, 0.08);
+          // Marker pen, a bit uphill.
+          ctx.translate(wide * 0.5, tall * (key === 'end' ? 0.72 : 0.25));
+          ctx.rotate(-0.04);
+          ctx.font = `700 ${size}px "Comic Sans MS", "Marker Felt", "Bradley Hand", cursive, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = 'rgba(24,20,18,0.88)';
+          ctx.fillText(word, 0, 0);
+        }),
+      ),
+    );
+  const top = new MeshStandardMaterial({ map: write('top', 768, 384, 88), roughness: 0.95 });
+  const end = new MeshStandardMaterial({ map: write('end', 384, 160, 50), roughness: 0.95 });
+  const card = dull('#9c7c52', 0.95);
+  const under = dull('#8a6c46', 1);
+  const tape = dull('#c4a671', 0.5);
+  const parts = new Parts();
+  parts.box([w - 0.004, h - 0.004, l - 0.004], card, [0, h / 2, 0]);
+  parts.box([w - 0.02, 0.003, l - 0.02], under, [0, 0.0015, 0]);
+  const lid = new PlaneGeometry(l, w);
+  parts.add(lid, top, [0, h, 0], [-Math.PI / 2, 0, Math.PI / 2]);
+  for (const way of [-1, 1]) parts.add(new PlaneGeometry(w, h - 0.004), end, [0, h / 2, way * (l / 2)], [0, way > 0 ? 0 : Math.PI, 0]);
+  for (const way of [-1, 1]) parts.box([0.06, h * 0.3, 0.001], tape, [0, h * 0.84, way * (l / 2 + 0.0008)]);
+  return parts.solid([w, h, l], [0, h / 2, 0]).build();
+}
+const BOXED: Record<string, string> = { bed: 'BED', wardrobe: 'WARDROBE', bookcase: 'BOOKCASE', diningTable: 'TABLE' };
+
 export const FURNITURE_MODELS: Record<string, (look: string) => Group> = {
   sofa,
   armchair,
@@ -476,4 +521,5 @@ export const FURNITURE_MODELS: Record<string, (look: string) => Group> = {
   television,
   mattress,
   rug,
+  flatBox,
 };

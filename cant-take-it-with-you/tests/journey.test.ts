@@ -3,7 +3,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { arriveAt, HOME, linesOf, PLANS, waysOf } from '../src/house/plan';
-import { packable, TYPE_KEYS, typeOf } from '../src/items/catalogue';
+import { footprintOf, packable, TYPE_KEYS, typeOf } from '../src/items/catalogue';
 import { planDrop } from '../src/items/packing';
 import { drawerOf, siteOf, type Item, type Location, type Space } from '../src/items/store';
 import { Journey } from '../src/journey';
@@ -33,7 +33,7 @@ const find = (journey: Journey, type: Item['type'], where = 'world') => {
 
 /** The first way something fits in a grid, or null. */
 function room(journey: Journey, id: string, space: Space): Location | null {
-  const { footprint } = typeOf(journey.store.get(id).type);
+  const footprint = footprintOf(journey.store.get(id).type, space === 'backpack');
   const grid = GRIDS[space];
   for (const turned of [false, true]) {
     for (let col = 0; col < grid.cols; col++) {
@@ -303,6 +303,55 @@ describe('a trip', () => {
     }
     const used = journey.store.packedIn('van').reduce((sum, { footprint: { cols, rows } }) => sum + cols * rows, 0);
     expect(GRIDS.van.cols * GRIDS.van.rows - used).toBeGreaterThan(20);
+  });
+});
+
+describe('tools', () => {
+  it('are somewhere in the house on every trip', () => {
+    for (const seed of [1, 7, 12, 30]) {
+      const { journey } = setOut(seed);
+      for (const tool of ['screwdriver', 'spanner'] as const) expect(journey.store.all().filter(({ type }) => type === tool).length, `${tool}, ${seed}`).toBeGreaterThan(0);
+    }
+  });
+
+  it('take furniture apart into boxes where it stood, and put it back together', () => {
+    const { journey, world } = setOut();
+    const { store } = journey;
+    for (const type of TYPE_KEYS.filter((key) => typeOf(key).apart)) {
+      const was = find(journey, type);
+      for (let i = 0; i < (typeOf(type).drawers ?? 0); i++) for (const { id } of store.inContainer(drawerOf(was.id, i))) store.discard(id);
+      const { low, high } = world.boxOf(was.id);
+      const total = store.all().length;
+      const boxes = world.takeApart(was.id);
+      world.settleNow();
+      expect(boxes.length, type).toBe(typeOf(type).apart!.boxes);
+      expect(store.all().length).toBe(total - 1 + boxes.length);
+      for (const id of boxes) {
+        const box = world.boxOf(id);
+        expect(box.low.y, `${type} ${id}`).toBeGreaterThan(-0.01);
+        expect(box.low.y, `${type} ${id}`).toBeLessThan(0.8);
+        // Near where it was, and not in the next room.
+        const middle = box.low.clone().add(box.high).multiplyScalar(0.5);
+        expect(middle.distanceTo(low.clone().add(high).multiplyScalar(0.5).setY(middle.y)), `${type} ${id}`).toBeLessThan(1.4);
+        expect(room(journey, id, 'van'), 'a box goes in the van').not.toBeNull();
+      }
+      const set = world.setOf(boxes[0]!);
+      expect(set.missing).toEqual([]);
+      expect([...set.ids].sort()).toEqual([...boxes].sort());
+      const made = world.putTogether(set.ids);
+      expect(store.get(made)).toMatchObject({ type, variation: was.variation, location: { place: 'hands' } });
+      expect(store.all().length).toBe(total);
+      store.discard(made);
+    }
+  });
+
+  it('can’t put something together while part of it is somewhere else', () => {
+    const { journey, world } = setOut();
+    const [, second] = world.takeApart(find(journey, 'bed').id);
+    world.settleNow();
+    world.remove(second!, room(journey, second!, 'van')!);
+    const other = world.items().find(({ type }) => type === 'flatBox')!;
+    expect(world.setOf(other.id).missing).toEqual([2]);
   });
 });
 

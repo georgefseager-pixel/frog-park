@@ -60,6 +60,11 @@ export class WorldView {
   /** Brings the drawing of one thing up to date. */
   moved(id: string): void {
     this.shadowsStale = true;
+    if (!this.world.store.has(id)) {
+      this.#dropCloth(id);
+      this.#dropThing(id);
+      return;
+    }
     const item = this.world.store.get(id);
     const { location, type, variation } = item;
     const gone = location.place !== 'world' || this.#hidden.has(id);

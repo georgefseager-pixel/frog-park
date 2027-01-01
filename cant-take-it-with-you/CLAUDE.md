@@ -25,10 +25,22 @@ The project owner has asked for these. They win over `design.md`.
 - **No item descriptions.** An item is its name, plus a few words in brackets where that helps tell it apart: "Jumper (Blue)". A little more detail is fine where it fits. No sentences: "they always read quite AI". This replaces the "one line of dry, sincere description".
 - **Things can be tossed out of a drawer onto the floor**, and have to be picked up again from there.
 - **Packing is always done by hand.** Pack opens the backpack with the thing beside it, to be dragged in. Nothing is ever packed for the player.
+- **Emptying is done by hand too.** There’s no tipping out a drawer: “Doing it manually is fun.”
 - **It can be played from the Home Screen**, and offers an update when a newer version is out.
 - **Everything with a door, lid or drawer can be searched**, kitchen units included, in the same way as the chest of drawers.
 - **Homes look lived in, not ransacked.** Things sit where someone would have put them, not all over the floor.
+- **Opening a lid knocks off what’s on it.** Furniture on a lid is still in the way.
+- **Weight slows you down.** Every piece of furniture has a `weight`, and what’s inside it counts.
+- **Big furniture comes apart.** A bed can be shifted about its room but not taken through a door. With the right tool in the backpack it becomes a set of flat boxes, and goes back together when they’re all nearby. Bookcases, wardrobes and tables can be too.
+- **Wired-in things need a tool first,** such as a cooker in somebody’s kitchen (`wired` in the catalogue).
+- **Things in the van take the room they really need,** not the squares they take in the backpack (`footprintOf`).
 - **Skirting boards hold nothing up.** What’s put against a wall goes down to the floor in front of them (`clearSkirting` in `solids.ts`).
+
+## For later phases
+
+The project owner’s ideas, not to be built until their phase:
+
+- **Phase 5, getting in:** some houses are locked. Look for an open window, or use a tool to break in. With no way in, the player skips that house or breaks the window glass, which is loud.
 
 ## Working here
 
@@ -58,6 +70,8 @@ Run everything from this folder.
 - **Trips:** `src/journey.ts` is the whole game between places: one `ItemStore` for everything, and `arrive` and `leave` to build a place and take it down. Leaving the street deletes whatever isn’t in the van, the backpack or your hands. `main.ts` does the cut.
 - **The van:** `src/van/cargo.ts` is how each thing lies on the grid, `stow.ts` is looking down into it and moving things about, `src/scene/van.ts` draws it.
 - **Furnishing:** `src/world/furnish.ts` puts the mattress and kitchen in the home and everything in the street house, by hand. `tests/journey.test.ts` checks that all of it stands safely, nothing is inside anything else, and every room and container can be walked up to, so run it after moving anything. What might be in each kind of container is `CONTENTS` in `tuning.ts`.
+- **Jobs that take a while** (taking apart, disconnecting) are `Work` in `game.ts`: a tap starts one, walking off or Stop cancels it with nothing done. Times are `WORK` in `tuning.ts`. Turning some things into others goes through `ItemStore.become`, which does all of it or none.
+- **Flickering surfaces:** `tests/flicker.test.ts` finds places where two faces share a plane. `tests/units.test.ts` checks that no drawer comes out through a door.
 - **Kitchen units are fixed** (`fixed` in the catalogue): they open, but can’t be carried.
 - **Doors** (`src/world/doors.ts`) open into the room as you walk at them, or the other way if something’s behind them. Keep the space behind a door clear: one that opens backwards can block the hall.
 - **Light and the outside:** `src/scene/daylight.ts` has the sun and window light, `yard.ts` the garden, road and sky, `outdoors.ts` their textures, `kit.ts` the shared building blocks, `units.ts` the kitchen. Rooms you can’t see from where you are aren’t drawn.

@@ -15,8 +15,8 @@ import {
   Vector3,
 } from 'three';
 import { arriveAt, HEIGHT, linesOf, roomAt, waysOf, YARD, type Way } from './house/plan';
-import { packable, typeOf } from './items/catalogue';
-import { drawerOf, type ItemStore } from './items/store';
+import { packable, typeOf, type ToolKey } from './items/catalogue';
+import { drawerOf, type Item, type ItemStore } from './items/store';
 import { Thumbs } from './player/thumbs';
 import { floorAt, walkTo } from './player/walk';
 import { frameFor, RUMMAGE_FOV, type Frame } from './rummage/frame';
@@ -24,9 +24,9 @@ import { Rummage, type Thrown } from './rummage/rummage';
 import type { Journey } from './journey';
 import type { Person } from './save';
 import { Daylight } from './scene/daylight';
-import { swing, UNITS, type Unit } from './scene/units';
+import { hasLid, swing, UNITS, type Unit } from './scene/units';
 import type { House } from './scene/house';
-import { BODY, DRAWER, RENDER, STOW, TOUCH } from './tuning';
+import { BODY, DRAWER, RENDER, STOW, TOUCH, WORK } from './tuning';
 import { Buttons, wordsFor, type Press } from './ui';
 import { Stow, STOW_FOV, type StowFrame } from './van/stow';
 import { Hands } from './world/hands';
@@ -47,6 +47,8 @@ const DRAWER_LIGHT = {
   near: 0.35,
   from: [new Vector3(0.7, 1.55, 0.22), new Vector3(-0.7, 1.55, 0.22), new Vector3(0.25, 1.75, 0.35)],
 };
+/** Into a cupboard it comes in through the front, under the worktop. */
+const CUPBOARD_LIGHT = { ...DRAWER_LIGHT, strength: 9, spread: 0.6, from: [new Vector3(0.28, 1.3, 0.92), new Vector3(-0.28, 1.3, 0.92)] };
 /** How high the backpack is held to look in it. */
 const BAG_HEIGHT = 0.5;
 
@@ -68,6 +70,16 @@ type Live = {
   wait: number;
   check: number;
   readonly limits: readonly number[];
+};
+
+/** Something that takes a while. Walking off stops it, with nothing done. */
+type Work = {
+  readonly words: string;
+  readonly seconds: number;
+  /** Everything it needs to still be there. */
+  readonly ids: readonly string[];
+  readonly finish: () => void;
+  done: number;
 };
 
 /** What the rest of the game needs telling. */
@@ -126,6 +138,9 @@ export class Game {
   /** How far into the van's own view you are. */
   #vanIn = 0;
   #grumbled = 0;
+  #work: Work | null = null;
+  /** The room something too big to leave it was picked up in. */
+  #heldRoom = -1;
   #shadowsDue = 0;
   #nextShadow = 0;
   #room = 0;
@@ -222,6 +237,7 @@ export class Game {
 
   step(dt: number): void {
     if (this.#mode === 'walk') this.#walk(dt);
+    this.#stepWork(dt);
     this.#stepDoors(dt);
     this.#blend = Math.min(1, this.#blend + dt / this.#blendSeconds);
     this.#slide(dt);
@@ -260,6 +276,7 @@ export class Game {
 
   #go(mode: Mode): void {
     if (mode === this.#mode) return;
+    this.#work = null;
     this.rummage.letGo();
     if (this.#mode === 'van') this.stow.close();
     this.#thumbs.clear();
@@ -291,6 +308,10 @@ export class Game {
       return;
     }
     if (this.#mode !== 'walk') return;
+    if (this.#work) {
+      if (press === 'main') this.#work = null;
+      return;
+    }
     if (this.#atVan && (press === 'main' || press === 'other')) {
       if (press === 'main') this.openVan();
       else if (!this.hands.item) this.drive();
@@ -308,12 +329,106 @@ export class Game {
     }
     const id = this.#target;
     if (!id) return;
-    if (press === 'main' && this.#searchable(id)) this.openFront(id);
+    if (press === 'tip') this.#undo(id);
+    else if (press === 'main' && this.#wiredIn(id)) this.#disconnect(id);
+    else if (press === 'main' && this.#searchable(id)) this.openFront(id);
     else this.take(id);
   }
 
+  // Tools -------------------------------------------------------------------------------
+
+  /** Whether you have a tool with you. Says so if you haven't. */
+  #hasTool(tool: ToolKey): boolean {
+    const all = this.store.all().filter(({ type }) => type === tool);
+    const where = (space: string) => all.some(({ location }) => location.place === 'grid' && location.space === space);
+    if (where('backpack')) return true;
+    const name = typeOf(tool).name.toLowerCase();
+    this.#buttons.tell(`Needs a ${name}${where('van') ? '. There’s one in the van' : ' in your backpack'}`);
+    return false;
+  }
+
+  /** Still connected to somebody else's house. */
+  #wiredIn(id: string): boolean {
+    const { type, freed, location } = this.store.get(id);
+    return !!typeOf(type).wired && !freed && location.place === 'world' && location.site === 'street';
+  }
+
+  #disconnect(id: string): void {
+    if (!this.#hasTool(typeOf(this.store.get(id).type).wired!)) return;
+    this.#begin('Disconnecting', WORK.disconnect, [id], () => this.store.free(id));
+  }
+
+  /** What could be done to something with a tool, and is worth a button. */
+  #undoing(id: string): string | null {
+    const { type, part } = this.store.get(id);
+    if (part) return 'Put together';
+    const { apart, wide } = typeOf(type);
+    const handy = apart && this.store.all().some((item) => item.type === apart.tool && item.location.place === 'grid' && item.location.space === 'backpack');
+    return apart && (wide || handy) ? 'Take apart' : null;
+  }
+
+  #undo(id: string): void {
+    const item = this.store.get(id);
+    const { world } = this;
+    const { part } = item;
+    const { apart } = typeOf(part ? part.of : item.type);
+    if (!apart || world.isMoving(id)) return;
+    if (part) {
+      const { ids, missing } = world.setOf(id);
+      if (missing.length) {
+        this.#buttons.tell(`Not here: box ${missing.join(' and ')} of ${part.count}`);
+        return;
+      }
+      if (!this.#hasTool(apart.tool)) return;
+      this.#begin('Putting it together', WORK.together * part.count + 1, ids, () => {
+        this.#heldRoom = this.#roomOf(id);
+        const made = world.putTogether(ids);
+        this.hands.receive(made);
+      });
+      return;
+    }
+    if (world.drawersOf(id).some((drawer) => this.store.inContainer(drawer).length)) {
+      this.#buttons.tell('Empty it first');
+      return;
+    }
+    if (!this.#hasTool(apart.tool)) return;
+    this.#begin('Taking it apart', WORK.apart * apart.boxes + 1, [id], () => {
+      if (!world.takeApart(id).length) this.#buttons.tell('No room here for the boxes');
+    });
+  }
+
+  #begin(words: string, seconds: number, ids: readonly string[], finish: () => void): void {
+    this.#work = { words, seconds, ids, finish, done: 0 };
+    this.#buttons.hush();
+    this.view.light(null);
+  }
+
+  #stepWork(dt: number): void {
+    const work = this.#work;
+    if (!work) return;
+    const { stick } = this.#thumbs;
+    const still = work.ids.every((id) => this.store.has(id) && !this.world.isMoving(id));
+    if (!still || Math.hypot(stick.x, stick.y) > 0.25) {
+      this.#work = null;
+      return;
+    }
+    work.done += dt;
+    if (work.done < work.seconds) return;
+    this.#work = null;
+    this.#target = null;
+    this.#chosen = null;
+    work.finish();
+  }
+
+  /** How fast you go with furniture in your arms. */
+  #carryPace({ id, type }: Item): number {
+    if (typeOf(type).wide) return BODY.shiftSpeed;
+    return BODY.walkSpeed / (1 + this.store.weightOf(id) / BODY.halvingKilograms);
+  }
+
   take(id: string): void {
-    if (this.hands.item || this.world.isMoving(id) || typeOf(this.store.get(id).type).fixed) return;
+    if (this.hands.item || this.world.isMoving(id) || typeOf(this.store.get(id).type).fixed || this.#wiredIn(id)) return;
+    this.#heldRoom = this.#roomOf(id);
     // Furniture lands on its feet; things on it don't.
     this.hands.take(id);
     this.#target = null;
@@ -409,7 +524,8 @@ export class Game {
       const way = axis === 'y' ? new Vector3(Math.sign(open), 0, 0) : new Vector3(0, 0, Math.sign(open));
       from.y = axis === 'y' ? height / 2 : height + 0.12;
       const beside = this.world.solids.ray(group.localToWorld(from), way.applyQuaternion(group.quaternion), 0.4, (tag) => tag.id === id);
-      return beside ? 1.53 : Infinity;
+      // Flat against whatever it is, so a shelf can still come out past it.
+      return beside ? Math.PI / 2 : Infinity;
     });
   }
 
@@ -431,7 +547,7 @@ export class Game {
     this.#bagIn = 0;
     this.#opened = index;
     live.searched.add(index);
-    if (live.unit.bays[index]!.travel === 0) this.#clearLid(live);
+    if (hasLid(live.unit)) this.#clearLid(live);
   }
   #opened = 0;
 
@@ -441,8 +557,7 @@ export class Game {
 
   /** Whatever leaves no room to crouch in front of something, or stops all of it opening. */
   #cramped(unit: Unit): string | null {
-    const lidded = unit.bays.every(({ travel }) => travel === 0);
-    if (!lidded) {
+    if (!hasLid(unit)) {
       const hit = this.#before(unit);
       if (hit && hit.away < DRAWER.crouchRoom) return hit.id ?? 'wall';
     }
@@ -465,12 +580,12 @@ export class Game {
   #inTheWay(unit: Unit, index: number): string | null {
     const { group, width, height, depth, leaves } = unit;
     const { x: middle, floor, travel } = unit.bays[index]!;
-    if (travel === 0) return this.world.onLid(this.#live!.id).find((id) => typeOf(this.store.get(id).type).kind === 'furniture') ?? null;
+    if (hasLid(unit)) return this.world.onLid(this.#live!.id).find((id) => typeOf(this.store.get(id).type).kind === 'furniture') ?? null;
     const out = new Vector3(0, 0, 1).applyQuaternion(group.quaternion);
     const skip = ({ id }: { id: string | null }) =>
       id !== null && (id === this.#live?.id || typeOf(this.store.get(id).type).kind !== 'furniture');
     const look = (x: number, y: number, reach: number) => this.world.solids.ray(group.localToWorld(new Vector3(x, y, depth + 0.02)), out, reach, skip);
-    for (const x of [-0.28, 0, 0.28]) {
+    for (const x of travel ? [-0.28, 0, 0.28] : []) {
       const hit = look(middle + x, floor + 0.06, DRAWER.depth * 0.8);
       if (hit) return hit.id ?? 'wall';
     }
@@ -559,7 +674,7 @@ export class Game {
     const was = live.swung;
     live.wait = Math.max(0, live.wait - dt);
     // Cloth can catch on the edge, so see that it really has gone.
-    if (this.#mode === 'drawer' && live.unit.bays[this.#opened]!.travel === 0 && (live.check -= dt) < 0) {
+    if (this.#mode === 'drawer' && hasLid(live.unit) && (live.check -= dt) < 0) {
       live.check = 0.3;
       this.#clearLid(live);
     }
@@ -601,6 +716,7 @@ export class Game {
     const held = this.store.inHands();
     if (held?.id === this.hands.item?.id) return;
     this.hands.empty();
+    this.#heldRoom = this.#roomNow();
     if (held) this.hands.receive(held.id);
   }
 
@@ -715,18 +831,26 @@ export class Game {
     const { item } = this.hands;
     const laden = !!item && !packable(item.type);
     const running = this.#thumbs.running && !laden;
-    const pace = laden ? BODY.carrySpeed : running ? BODY.runSpeed : BODY.walkSpeed;
+    const pace = item && laden ? this.#carryPace(item) : running ? BODY.runSpeed : BODY.walkSpeed;
     const sin = Math.sin(this.#yaw);
     const cos = Math.cos(this.#yaw);
     const wantX = (stick.x * cos - stick.y * sin) * pace;
     const wantZ = (-stick.x * sin - stick.y * cos) * pace;
-    const share = 1 - Math.exp(-11 * dt);
+    // Heavy things take some getting going, and some stopping.
+    const share = 1 - Math.exp((-11 * dt) / (laden ? 1 + this.store.weightOf(item.id) / 50 : 1));
     this.#speed.x += (wantX - this.#speed.x) * share;
     this.#speed.z += (wantZ - this.#speed.z) * share;
 
     const { ground } = this.world;
     const { x, z } = this.#at;
     Object.assign(this.#at, walkTo(ground, x, z, x + this.#speed.x * dt, z + this.#speed.z * dt, BODY.radius));
+    if (item && typeOf(item.type).wide && this.#roomNow() !== this.#heldRoom && roomAt(this.world.plan, x, z) === this.#heldRoom) {
+      Object.assign(this.#at, { x, z });
+      if (this.#grumbled <= 0) {
+        this.#grumbled = 3.5;
+        this.#buttons.tell('It won’t go through there in one piece');
+      }
+    }
     const gone = Math.hypot(this.#at.x - x, this.#at.z - z);
     if (gone > 0.0005 || turn.x || turn.y) this.outside.walked();
     const speed = dt > 0 ? gone / dt : 0;
@@ -744,6 +868,7 @@ export class Game {
       way: this.camera.getWorldDirection(new Vector3()),
       yaw: this.#yaw,
       reach: BODY.placeReach,
+      within: this.hands.item && typeOf(this.hands.item.type).wide ? (this.world.plan.rooms[this.#heldRoom] ?? null) : null,
     };
   }
 
@@ -754,6 +879,7 @@ export class Game {
 
   /** Works out what you're looking at, for the buttons. */
   #look(dt: number): void {
+    if (this.#work) return;
     this.#atVan = !this.#chosen && this.#vanOn(this.camera.getWorldDirection(new Vector3()));
     if (this.hands.item) {
       this.#target = null;
@@ -791,6 +917,8 @@ export class Game {
 
   #say(): void {
     const { hands } = this;
+    const work = this.#work;
+    this.#buttons.progress(work ? work.done / work.seconds : null);
     const free = this.#mode === 'van' && !this.store.inHands();
     const zone = this.#overOut === null ? null : this.#mode === 'drawer' ? 'Floor' : free ? 'Carry' : null;
     this.#buttons.zone(zone, this.#overOut === true);
@@ -807,6 +935,10 @@ export class Game {
     }
     if (this.#mode === 'leave') {
       this.#buttons.show({ words: this.#farewell, main: 'Drive home', big: true, other: 'Stay' });
+      return;
+    }
+    if (work) {
+      this.#buttons.show({ label: work.words, main: 'Stop' });
       return;
     }
     const driving = this.world.site === 'home' ? 'Drive off' : 'Drive home';
@@ -838,10 +970,13 @@ export class Game {
     const furniture = !!target && !packable(target.type);
     const opens = !!target && this.#searchable(target.id);
     const fixed = !!target && !!typeOf(target.type).fixed;
+    const lift = target && typeOf(target.type).wide ? 'Shift' : 'Carry';
+    const wired = !!target && this.#wiredIn(target.id);
     this.#buttons.show({
       label: target && wordsFor(target),
-      main: target && (opens ? 'Open' : fixed ? null : furniture ? 'Carry' : 'Take'),
-      other: opens && !fixed ? 'Carry' : null,
+      main: target && (opens ? 'Open' : fixed ? null : wired ? 'Disconnect' : furniture ? lift : 'Take'),
+      other: opens && !fixed ? lift : null,
+      tip: target && this.#undoing(target.id),
       bag: 'Backpack',
     });
   }
@@ -958,7 +1093,8 @@ export class Game {
    */
   drawOnTop(draw: () => void): void {
     if (!this.lookingDown) return;
-    this.camera.near = 0.05;
+    // A cupboard's own sides go up past the camera too.
+    this.camera.near = this.#inCupboard ? Math.max(this.#frame.distance - 0.14, 0.05) : 0.05;
     this.camera.updateProjectionMatrix();
     // Open doors and lids stand up past the camera, so they're cut away with the walls.
     const leaves = this.#live?.unit.leaves ?? [];
@@ -968,6 +1104,11 @@ export class Game {
   }
 
   // Light -------------------------------------------------------------------------------
+
+  #roomOf(id: string): number {
+    const { low, high } = this.world.boxOf(id);
+    return roomAt(this.world.plan, (low.x + high.x) / 2, (low.z + high.z) / 2);
+  }
 
   #roomNow(): number {
     return roomAt(this.world.plan, this.#at.x, this.#at.z);
@@ -991,21 +1132,33 @@ export class Game {
     const { bagX, bagZ } = this.#frame;
     const to = stage.localToWorld(new Vector3(bagX / 2, 0.05, bagZ / 2));
     if (this.#lightFrom === null) this.#lightFrom = this.#clearLight(stage, to);
-    const from = stage.localToWorld(DRAWER_LIGHT.from[this.#lightFrom]!.clone().add(new Vector3(bagX / 2, 0, bagZ / 2)));
+    const from = stage.localToWorld(this.#drawerLight.from[this.#lightFrom]!.clone().add(new Vector3(bagX / 2, 0, bagZ / 2)));
     if (this.#roomNow() >= 0) from.y = Math.min(from.y, HEIGHT - 0.1);
-    const { strength, spread, near } = DRAWER_LIGHT;
+    const { strength, spread, near } = this.#drawerLight;
     this.light.borrow({ from, to, strength, spread, near }, t);
   }
   #lightFrom: number | null = null;
 
+  /** Whether you're looking at the floor of a cupboard, with the worktop cut away above it. */
+  get #inCupboard(): boolean {
+    const { opened } = this.rummage;
+    const unit = this.#live?.unit;
+    return opened !== null && !!unit && !hasLid(unit) && unit.bays[opened]!.travel === 0;
+  }
+
+  get #drawerLight(): typeof DRAWER_LIGHT {
+    return this.#inCupboard ? CUPBOARD_LIGHT : DRAWER_LIGHT;
+  }
+
   #clearLight(stage: Object3D, middle: Vector3): number {
-    const clear = DRAWER_LIGHT.from.findIndex((offset) => {
+    const { from: places } = this.#drawerLight;
+    const clear = places.findIndex((offset) => {
       const from = stage.localToWorld(offset.clone().add(new Vector3(this.#frame.bagX / 2, 0, this.#frame.bagZ / 2)));
       const way = middle.clone().sub(from);
       const far = way.length();
       return !this.world.solids.ray(from, way.divideScalar(far), far - 0.35);
     });
-    return clear < 0 ? DRAWER_LIGHT.from.length - 1 : clear;
+    return clear < 0 ? places.length - 1 : clear;
   }
 
   #lightRoom(dt: number): void {

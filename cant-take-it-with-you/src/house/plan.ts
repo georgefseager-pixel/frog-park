@@ -3,6 +3,7 @@
  * Metres; x runs right, y up, and the street is at -z.
  */
 import type { Block, Step } from '../player/walk';
+import { VAN_SQUARE } from '../tuning';
 
 export type Side = 'front' | 'back' | 'left' | 'right';
 export type Opening = {
@@ -295,7 +296,7 @@ export const YARD = {
 } as const;
 
 /** Load space of the van: 11 squares front to back, 8 across. Its back doors face the house. */
-export const VAN = { square: 0.25, long: 2.75, wide: 2, floor: 0.55, high: 1.55, skin: 0.06, cab: 1.55, gap: 1.8 } as const;
+export const VAN = { square: VAN_SQUARE, long: 2.75, wide: 2, floor: 0.55, high: 1.55, skin: 0.06, cab: 1.55, gap: 1.8 } as const;
 
 /** Lines across the street, as z, going away from the house. */
 export function linesOf({ outer, gate }: Plan) {

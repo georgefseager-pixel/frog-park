@@ -14,6 +14,9 @@ export const GRIDS = {
   horsebox: { cols: 10, rows: 6 },
 } as const satisfies Record<string, GridSize>;
 
+/** How big one square of a vehicle's floor is, in metres. Backpack squares are `DRAWER.square`. */
+export const VAN_SQUARE = 0.25;
+
 /** How far away, in metres, each action is heard. */
 export const NOISE_METRES = {
   walk: 4,
@@ -63,8 +66,10 @@ export const BODY = {
   radius: 0.27,
   walkSpeed: 1.45,
   runSpeed: 3.1,
-  /** With furniture in your arms. There is no running then. */
-  carrySpeed: 0.95,
+  /** Carrying this many kilograms halves your speed, and twice as much cuts it to a third. Nobody runs with furniture. */
+  halvingKilograms: 42,
+  /** Shifting something about a room that's too big to carry out of it. */
+  shiftSpeed: 0.5,
   /** How far your hand reaches, from your eyes. */
   reach: 2.3,
   /** How far away you can put something down. */
@@ -139,6 +144,17 @@ export const PLACING = {
   hover: 0.012,
 } as const;
 
+/** Things that take a while: seconds from start to finish. Walking off stops them. */
+export const WORK = {
+  /** Undoing something wired to the wall. */
+  disconnect: 4,
+  /** Taking furniture apart, and putting it back together, for each box it makes. */
+  apart: 1.6,
+  together: 2,
+  /** How near each other its boxes have to be, in metres. */
+  nearby: 2.5,
+} as const;
+
 /** What a full chest holds in the tests. */
 export const CHEST_FILL = {
   drawers: 3,
@@ -172,7 +188,7 @@ export const LIGHT = {
  */
 export const CONTENTS = {
   papers: { count: [4, 7], of: { letter: 9, photo: 1.5, newspaper: 2, glasses: 1, charger: 1 } },
-  odds: { count: [5, 9], of: { charger: 3, batteries: 4, letter: 3, tinOpener: 1, bandage: 1, tin: 1, glasses: 1, figure: 1, crowbar: 0.5 } },
+  odds: { count: [5, 9], of: { charger: 3, batteries: 4, letter: 3, tinOpener: 1, bandage: 1, tin: 1, glasses: 1, figure: 1, crowbar: 0.5, screwdriver: 0.4, spanner: 0.4 } },
   packed: { count: [6, 9], of: { shirt: 5, jumper: 3, sock: 6, towel: 1, photo: 1.4, book: 1, charger: 1, toiletRoll: 0.6 } },
   clothes: { count: [4, 7], of: { shirt: 6, jumper: 6, sock: 1 } },
   smalls: { count: [9, 13], of: { sock: 10, shirt: 1, letter: 0.5, photo: 0.4 } },
@@ -201,6 +217,8 @@ export const STOW = {
   cut: 0.85,
   /** How high a thing is lifted while you drag it. */
   lift: 0.16,
+  /** Small things are drawn up to this much bigger than they are while you pack, where their squares have room. */
+  grow: 1.5,
   /** Small things ride this many squares above the thumb, so you can see them. */
   aboveThumb: 0.7,
   openSeconds: 0.75,

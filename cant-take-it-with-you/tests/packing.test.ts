@@ -1,7 +1,7 @@
 import { describe as group, expect, it } from 'vitest';
-import { nameOf, packable, TYPE_KEYS, typeOf } from '../src/items/catalogue';
+import { footprintOf, nameOf, packable, TYPE_KEYS, typeOf, type TypeKey } from '../src/items/catalogue';
 import { inside, isFree, overlapping, planDrop, planTurn, type Packed } from '../src/items/packing';
-import { drawerOf, ItemStore, type Location } from '../src/items/store';
+import { drawerOf, ItemStore, type Location, type NewItem } from '../src/items/store';
 import { makeRng } from '../src/rng';
 import { GRIDS } from '../src/tuning';
 
@@ -167,7 +167,9 @@ group('items', () => {
     const seen = new Set<string>();
     for (const type of TYPE_KEYS) {
       typeOf(type).variations.forEach((_, i) => {
-        const { name, detail } = nameOf(type, i);
+        // A flat box is named after what's in it.
+        const of = typeOf(type).variations[i]!.look as TypeKey;
+        const { name, detail } = nameOf(type, i, type === 'flatBox' ? { of, variation: 0, n: 1, count: typeOf(of).apart!.boxes } : undefined);
         const words = `${name} (${detail})`;
         expect(words.length, words).toBeLessThan(38);
         expect(words, 'a name, not a sentence').not.toMatch(/[.;:!?]/);
@@ -175,6 +177,59 @@ group('items', () => {
         seen.add(words);
       });
     }
+  });
+
+  it('take the room in a van that they really need, and never more than they used to', () => {
+    for (const type of TYPE_KEYS) {
+      const { kind, footprint, size, cloth } = typeOf(type);
+      const van = footprintOf(type, false);
+      expect(footprintOf(type, true), type).toEqual(footprint);
+      if (kind === 'furniture') {
+        expect(van, type).toEqual(footprint);
+        continue;
+      }
+      // So that anything already in a van still fits where it is.
+      expect(van.cols, type).toBeLessThanOrEqual(footprint.cols);
+      expect(van.rows, type).toBeLessThanOrEqual(footprint.rows);
+      if (cloth) continue;
+      expect(size[0], type).toBeLessThanOrEqual(van.cols * 0.25 + 0.031);
+      expect(size[2], type).toBeLessThanOrEqual(van.rows * 0.25 + 0.031);
+      expect((van.cols - 1) * 0.25, `${type} is no smaller`).toBeLessThan(size[0]);
+      expect((van.rows - 1) * 0.25, `${type} is no smaller`).toBeLessThan(size[2]);
+    }
+    expect(footprintOf('recordPlayer', false)).toEqual({ cols: 2, rows: 2 });
+    expect(footprintOf('stagHead', false)).toEqual({ cols: 2, rows: 3 });
+  });
+
+  it('weigh what they weigh, with whatever is in them', () => {
+    const { store, drawer } = storeWithDrawer();
+    const chest = drawer.split('/')[0]!;
+    const empty = store.weightOf(chest);
+    for (let i = 0; i < 10; i++) store.add('tin', 0, { place: 'container', container: drawer });
+    expect(store.weightOf(chest)).toBeCloseTo(empty + 4);
+    for (const type of TYPE_KEYS) if (!packable(type) && !typeOf(type).fixed) expect(typeOf(type).weight, type).toBeGreaterThan(0);
+  });
+
+  it('become other things all at once or not at all', () => {
+    const { store, drawer } = storeWithDrawer();
+    const chest = drawer.split('/')[0]!;
+    const bed = store.add('bed', 0, somewhere);
+    const box = (n: number): NewItem => ({ type: 'flatBox', variation: 0, part: { of: 'bed', variation: 0, n, count: 3 }, location: somewhere });
+    const before = JSON.stringify(store.save());
+    store.add('tin', 0, { place: 'container', container: drawer });
+    const held = store.add('chair', 0, { place: 'hands', rest: 0 });
+    const full = JSON.stringify(store.save());
+    expect(() => store.become([chest], [box(1)]), 'something is still in it').toThrow();
+    expect(() => store.become([bed.id], [box(1), { ...box(2), location: { place: 'hands', rest: 0 } }]), 'hands are full').toThrow();
+    expect(JSON.stringify(store.save())).toBe(full);
+    store.discard(held.id);
+    const boxes = store.become([bed.id], [box(1), box(2), box(3)]);
+    expect(store.has(bed.id)).toBe(false);
+    expect(boxes.map(({ part }) => part!.n)).toEqual([1, 2, 3]);
+    expect(ItemStore.load(JSON.parse(JSON.stringify(store.save()))).get(boxes[1]!.id).part).toEqual(boxes[1]!.part);
+    const [again] = store.become(boxes.map(({ id }) => id), [{ type: 'bed', variation: 0, location: { place: 'hands', rest: 0 } }]);
+    expect(store.all().filter(({ type }) => type === 'flatBox' || type === 'bed')).toEqual([again]);
+    expect(before).toContain('"bed"');
   });
 
   it('are all small enough for the squares they claim', () => {

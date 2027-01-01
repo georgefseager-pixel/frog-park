@@ -33,6 +33,9 @@ export type Bay = {
 /** A door or a lid. `reach` is how far its far edge is from its hinge. */
 export type Leaf = { readonly pivot: Group; readonly axis: 'x' | 'y'; readonly open: number; readonly reach: number };
 
+/** Whether it opens upwards, and so whether anything on top of it is in the way. */
+export const hasLid = ({ leaves }: Unit): boolean => leaves.some(({ axis }) => axis === 'x');
+
 export type Unit = {
   readonly group: Group;
   readonly bays: readonly Bay[];
@@ -103,6 +106,8 @@ type Inside = {
   readonly rim?: Bay['rim'];
   /** Behind a door or under a lid, so there's no need to draw it until that's open. */
   readonly hidden?: boolean;
+  /** Just a place to stand things, with no sides of its own. */
+  readonly bare?: boolean;
   /** Anything else that moves with it, such as its front. Built around its own middle, at floor level. */
   readonly more?: (parts: Parts, group: Group) => void;
 };
@@ -110,13 +115,15 @@ type Inside = {
 const FLUSH = { side: 0, front: 0, up: H };
 
 /** The box itself: four sides, a bottom, and whatever's on the front. */
-function bay({ x = 0, floor, shut, travel = TRAVEL, lining, sides = lining, face = {}, rim = FLUSH, hidden = false, more }: Inside): Bay {
+function bay({ x = 0, floor, shut, travel = TRAVEL, lining, sides = lining, face = {}, rim = FLUSH, hidden = false, bare = false, more }: Inside): Bay {
   const group = new Group();
   const parts = new Parts();
   const wall = H - 0.012;
-  for (const side of [-1, 1]) parts.box([PANEL, wall, D + PANEL], sides, [side * (W / 2 + PANEL / 2), floor + wall / 2, 0]);
-  parts.box([W + PANEL * 2, H - 0.03, PANEL], sides, [0, floor + (H - 0.03) / 2, -D / 2 - PANEL / 2]);
-  parts.box([W + PANEL * 2, PANEL * 0.8, D], sides, [0, floor - PANEL * 0.65, 0]);
+  if (!bare) {
+    for (const side of [-1, 1]) parts.box([PANEL, wall, D + PANEL], sides, [side * (W / 2 + PANEL / 2), floor + wall / 2, 0]);
+    parts.box([W + PANEL * 2, H - 0.03, PANEL], sides, [0, floor + (H - 0.03) / 2, -D / 2 - PANEL / 2]);
+    parts.box([W + PANEL * 2, PANEL * 0.8, D], sides, [0, floor - PANEL * 0.65, 0]);
+  }
   more?.(parts, group);
 
   // The bottom is its own mesh, so the pile can darken it.
@@ -294,6 +301,39 @@ function carcase(group: Group, size: XYZ, from: number, skin: MeshStandardMateri
   return parts;
 }
 
+/** What people put under things that drip. */
+const liningPaper = () =>
+  dull(
+    '#ffffff',
+    0.95,
+    once('lining-paper', () => {
+      const rng = makeRng(233);
+      return single(
+        paint(768, 563, (ctx) => {
+          ctx.fillStyle = '#cdbf9c';
+          ctx.fillRect(0, 0, 768, 563);
+          for (let x = 0; x < 768; x += 48) {
+            for (let y = 0; y < 563; y += 48) {
+              ctx.fillStyle = (x + y) % 96 ? 'rgba(122,142,110,0.55)' : 'rgba(168,92,66,0.5)';
+              ctx.beginPath();
+              ctx.arc(x + 24, y + 24, 6.5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          // Rings where bottles have stood.
+          for (let i = 0; i < 7; i++) {
+            ctx.strokeStyle = `rgba(96,74,42,${between(rng, 0.12, 0.3)})`;
+            ctx.lineWidth = between(rng, 2, 5);
+            ctx.beginPath();
+            ctx.arc(between(rng, 60, 700), between(rng, 60, 500), between(rng, 38, 58), rng() * 6, rng() * 6 + 4);
+            ctx.stroke();
+          }
+          speckle(ctx, rng, 6000, 0.1);
+        }),
+      );
+    }),
+  );
+
 /** Fitted units, a drawer bank or a cupboard, with the worktop left to the house. */
 export function kitchenUnit(kind: 'drawers' | 'cupboard' | 'sink', look = 'sage'): Unit {
   const { width, depth, height, plinth } = KITCHEN;
@@ -329,8 +369,26 @@ export function kitchenUnit(kind: 'drawers' | 'cupboard' | 'sink', look = 'sage'
     for (const { group: drawer } of bays) group.add(drawer);
     return { group, bays, leaves: [], width, height, depth, words: 'Tap a drawer' };
   }
-  const floors = kind === 'sink' ? [plinth + 0.05] : [plinth + 0.42, plinth + 0.05];
-  const bays = floors.map((floor) => shelfBay({ floor, shut }, white));
+  const floors = [plinth + 0.42, plinth + 0.05];
+  // Under a sink there's only the floor of the cupboard, lined with paper, in front of the waste pipe.
+  const bays =
+    kind === 'sink'
+      ? [bay({ floor: plinth + 0.0225, shut: body - D / 2 - 0.02, travel: 0, lining: liningPaper(), hidden: true, bare: true, rim: { side: 0.03, front: 0.02, up: 0.02 } })]
+      : floors.map((floor) => shelfBay({ floor, shut }, white));
+  if (kind === 'sink') {
+    const pipe = new Parts();
+    const plastic = dull('#cfc8b6', 0.6);
+    const back = new Parts();
+    back.box([width - SIDE * 1.6, 0.004, body - 0.012], dull('#8d8672', 1), [0, plinth + 0.0197, body / 2 + 0.005]);
+    pipe.rod(0.019, 0.42, plastic, [0.1, plinth + 0.37, 0.055], undefined, 14);
+    pipe.rod(0.027, 0.05, plastic, [0.1, plinth + 0.2, 0.055], undefined, 14);
+    pipe.rod(0.017, 0.2, plastic, [0, plinth + 0.17, 0.055], [0, 0, Math.PI / 2], 12);
+    pipe.rod(0.017, 0.15, plastic, [-0.1, plinth + 0.095, 0.055], undefined, 12);
+    const tails = new Group();
+    tails.add(pipe.build(), back.build());
+    tails.userData.inside = true;
+    group.add(tails);
+  }
   for (const { group: shelf } of bays) group.add(shelf);
   const leaves = ([-1, 1] as const).map((side) =>
     door(group, side, side * (width / 2 - 0.003), body, (parts) => {

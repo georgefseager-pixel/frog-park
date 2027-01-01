@@ -22,6 +22,8 @@ export type Aim = {
   readonly way: Vector3;
   readonly yaw: number;
   readonly reach: number;
+  /** Somewhere it has to stay inside, such as a room it's too big to leave. */
+  readonly within?: { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number } | null;
 };
 
 export type Spot = {
@@ -103,6 +105,8 @@ export function* seekSpot(q: Questions, held: Held, aim: Aim): Generator<undefin
   for (const [back, across] of NEARBY) {
     const from = target.clone().addScaledVector(flatWay, -back * step).addScaledVector(sideways, across * step);
     const at = rest(q, held.posed, from, turn, flatWay);
+    const { within } = aim;
+    if (at && within && (at.x < within.x0 || at.x > within.x1 || at.z < within.z0 || at.z > within.z1)) continue;
     if (at) return { at, turn, posed: held.posed, wall: false, stable: steady(q, held.posed, at, turn) };
     yield;
   }

@@ -4,12 +4,13 @@
  */
 import { Quaternion, Vector3 } from 'three';
 import { hangingPose, outline, pose, restingPose, type Posed } from '../art/shapes';
-import { restsOf, typeOf, type TypeKey } from '../items/catalogue';
+import { CATALOGUE, restsOf, typeOf, type TypeKey } from '../items/catalogue';
 import { drawerOf, type Item, type ItemStore, type Location, type Placed, type Site } from '../items/store';
-import { floorsOf, HOME, houseBlocks, solids as houseSolids, type Plan } from '../house/plan';
+import { floorsOf, HOME, houseBlocks, roomAt, solids as houseSolids, type Plan } from '../house/plan';
 import { outlineOf, outOf, type Block, type Ground } from '../player/walk';
 import type { Cloth } from '../rummage/cloth';
 import { clothOf } from '../rummage/look';
+import { WORK } from '../tuning';
 import { Falling, pack, PATCH, patchOf, press, unpack } from './fabric';
 import { Doors } from './doors';
 import { Solids, type Box, type Rapier } from './solids';
@@ -18,6 +19,7 @@ import { findSpot, seekSpot, steady, type Aim, type Held, type Questions, type S
 export const SPREAD = 0;
 export const FOLDED = 1;
 const STILL = new Vector3();
+const UP = new Vector3(0, 1, 0);
 
 /** Ways an item can be set down. Cloth is spread out or folded. */
 export const restCount = (type: TypeKey) => (typeOf(type).cloth ? 2 : restsOf(type).length);
@@ -188,6 +190,105 @@ export class World {
     this.#before.delete(id);
     this.#ground = null;
     this.#disturb(box.low, box.high);
+    this.onMoved(id);
+  }
+
+  /** Takes furniture apart into boxes, which are left where it stood, or as near as there's room. None if there isn't any. */
+  takeApart(id: string): string[] {
+    const { type, variation, location } = this.store.get(id);
+    const { apart } = typeOf(type);
+    if (!apart || location.place !== 'world') return [];
+    const { boxes: count } = apart;
+    const looks = CATALOGUE.flatBox.variations;
+    const flat = this.posedFor({ id: '', type: 'flatBox', variation: 0 }, 0);
+    const { low, high } = this.boxOf(id);
+    const facing = new Quaternion(...location.turn);
+    const yaw = 2 * Math.atan2(facing.y, facing.w);
+    const whole = this.solids.posedOf(id);
+    const [wide, deep] = [whole.high.x - whole.low.x, whole.high.z - whole.low.z];
+    const [short, tall] = [flat.high.x - flat.low.x + 0.005, flat.high.y - flat.low.y + 0.012];
+    // As many next to each other as its own width allows, and the rest on top.
+    const beside = Math.min(Math.max(Math.floor((Math.min(wide, deep) + 0.06) / short), 1), count);
+    const middle = low.clone().add(high).multiplyScalar(0.5);
+    const room = roomAt(this.plan, middle.x, middle.z);
+    const lay = (x: number, z: number, angle: number) => {
+      if (roomAt(this.plan, x, z) !== room) return null;
+      const turn = new Quaternion().setFromAxisAngle(UP, angle);
+      const spots = Array.from({ length: count }, (_, i) =>
+        new Vector3(((i % beside) - (beside - 1) / 2) * short, low.y + 0.006 + Math.floor(i / beside) * tall, 0).applyQuaternion(turn).add(new Vector3(x, 0, z)),
+      );
+      const clear = spots.every((at) => !this.solids.overlap(flat, at, turn, true, (tag) => tag.id === id));
+      return clear ? { turn, spots } : null;
+    };
+    // Long side along its long side, if they'll go that way.
+    const ways = wide > deep ? [yaw + Math.PI / 2, yaw] : [yaw, yaw + Math.PI / 2];
+    let found: ReturnType<typeof lay> = null;
+    for (let out = 0; out < 1.3 && !found; out += 0.08) {
+      for (let i = 0; i < (out ? 16 : 1) && !found; i++) {
+        const way = yaw + (i * Math.PI) / 8;
+        for (const angle of ways) found ??= lay(middle.x + Math.sin(way) * out, middle.z + Math.cos(way) * out, angle);
+      }
+    }
+    if (!found) return [];
+    const { turn, spots } = found;
+    const look = Math.max(looks.findIndex((each) => each.look === type), 0);
+    const made = this.store.become(
+      [id],
+      spots.map((at, i) => ({
+        type: 'flatBox' as const,
+        variation: look,
+        part: { of: type, variation, n: i + 1, count },
+        location: { place: 'world' as const, at: at.toArray(), turn: turnOf(turn), rest: 0, wall: false, ...this.#site },
+      })),
+    );
+    this.#forget(id);
+    made.forEach((box, i) => {
+      this.solids.add(box.id, this.posedFor(box, 0), spots[i]!, turn, { velocity: new Vector3(), spin: new Vector3() });
+      this.onMoved(box.id);
+    });
+    this.#disturb(low, high);
+    return made.map((box) => box.id);
+  }
+
+  /** The rest of the boxes that go with this one, if they're near it, and the numbers of any that aren't. */
+  setOf(id: string): { readonly ids: string[]; readonly missing: number[] } {
+    const { part } = this.store.get(id);
+    if (!part) return { ids: [], missing: [] };
+    const here = this.boxOf(id);
+    const middle = here.low.add(here.high).multiplyScalar(0.5);
+    const away = (other: string) => {
+      const { low, high } = this.boxOf(other);
+      return low.add(high).multiplyScalar(0.5).distanceTo(middle);
+    };
+    const same = this.items().filter((item) => item.part?.of === part.of && item.part.variation === part.variation && away(item.id) < WORK.nearby);
+    const ids: string[] = [];
+    const missing: number[] = [];
+    for (let n = 1; n <= part.count; n++) {
+      const [best] = same.filter((item) => item.part!.n === n).sort((a, b) => away(a.id) - away(b.id));
+      if (n === part.n) ids.push(id);
+      else if (best) ids.push(best.id);
+      else missing.push(n);
+    }
+    return { ids, missing };
+  }
+
+  /** Puts a set of boxes back together. What they make is in your hands. */
+  putTogether(ids: readonly string[]): string {
+    const { of, variation } = this.store.get(ids[0]!).part!;
+    const boxes = ids.map((id) => this.boxOf(id));
+    const [made] = this.store.become(ids, [{ type: of, variation, location: { place: 'hands', rest: 0 } }]);
+    for (const id of ids) this.#forget(id);
+    for (const { low, high } of boxes) this.#disturb(low, high);
+    return made!.id;
+  }
+
+  /** It doesn't exist any more. */
+  #forget(id: string): void {
+    this.solids.remove(id);
+    this.loose.delete(id);
+    this.shapes.delete(id);
+    this.#before.delete(id);
+    this.#ground = null;
     this.onMoved(id);
   }
 

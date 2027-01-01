@@ -112,6 +112,25 @@ button:active {
   text-align: right;
 }
 
+/* How far along a job is. */
+#progress {
+  box-sizing: border-box;
+  width: 172px;
+  height: 10px;
+  padding: 2px;
+  border-radius: 5px;
+  background: rgb(18 15 12 / 0.62);
+}
+
+#progress i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: #d9a55c;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
 #main.big {
   min-width: 172px;
   height: 68px;

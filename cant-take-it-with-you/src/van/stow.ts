@@ -5,7 +5,7 @@
  */
 import { CanvasTexture, Group, MathUtils, Mesh, MeshBasicMaterial, type PerspectiveCamera, Plane, PlaneGeometry, Quaternion, Raycaster, SRGBColorSpace, Vector2, Vector3 } from 'three';
 import { paint } from '../art/paint';
-import { packable, typeOf } from '../items/catalogue';
+import { footprintOf, packable, typeOf, type Footprint } from '../items/catalogue';
 import { planDrop, planTurn, sides, type Packed, type Plan, type Spot } from '../items/packing';
 import type { ItemStore, Location } from '../items/store';
 import { VAN } from '../house/plan';
@@ -112,14 +112,14 @@ export class Stow {
     const half = thing.small ? 0.12 : (this.#lying(id).cols * S) / 2;
     thing.at.set(Math.max(x - 0.4 - half, VAN.long / 2 + 0.03 + half), Math.max(y - 0.45 - thing.high, 0.03), z);
     thing.angle = this.#angleFor('van', this.#heldTurned, 0);
-    thing.size = thing.small ? DRAWER.square : S;
+    thing.size = this.#sizeIn('van', thing, 0);
     this.#ease(thing, thing.at.clone(), thing.angle, thing.size, 1, 1);
   }
   #armful: string | null = null;
 
   /** Long things are carried, and lie waiting, with their long side across the back of the van. */
   #lieAcross(id: string): void {
-    const { cols, rows } = typeOf(this.store.get(id).type).footprint;
+    const { cols, rows } = this.#squaresOf(id, 'van');
     this.#heldTurned = cols > rows;
   }
 
@@ -337,10 +337,10 @@ export class Stow {
       if (this.#beside) at.z += up;
       else at.x -= up;
     }
-    const { footprint, footprint: { cols, rows } } = typeOf(this.store.get(thing.id).type);
     let over = this.hooks.inZone(px, py) ? null : this.#region(at.x, at.z);
+    const footprint = this.#squaresOf(thing.id, over ?? 'van');
     // Under the thumb counts too, for something with a long way to its middle.
-    if (!over && !this.hooks.inZone(px, py) && Math.max(cols, rows) > 3) over = this.#region(this.#point(px, py).x, this.#point(px, py).z);
+    if (!over && !this.hooks.inZone(px, py) && Math.max(footprint.cols, footprint.rows) > 3) over = this.#region(this.#point(px, py).x, this.#point(px, py).z);
     grip.over = over;
     grip.plan = null;
     const reach = sides(footprint, grip.turned);
@@ -417,7 +417,7 @@ export class Stow {
 
   /** The squares a held thing takes up as it lies beside the van. */
   #lying(id: string): { cols: number; rows: number } {
-    return sides(typeOf(this.store.get(id).type).footprint, this.#heldTurned);
+    return sides(this.#squaresOf(id, 'van'), this.#heldTurned);
   }
 
   #besidePlace(id: string): Vector3 {
@@ -442,7 +442,7 @@ export class Stow {
       if (grip?.dragging && grip.thing === thing) {
         const at = this.#aim(grip);
         this.hooks.dragging(!grip.over);
-        const square = grip.over === 'backpack' && thing.small ? K : S;
+        const square = this.#sizeIn(grip.over === 'backpack' && thing.small ? 'backpack' : 'van', thing);
         const turned = grip.plan && grip.plan.kind !== 'refuse' ? grip.plan.spot.turned : grip.turned;
         this.#ease(thing, at.setY(STOW.lift), this.#angleFor(grip.over ?? 'van', turned, thing.angle), square, dt, 32);
         moving = true;
@@ -450,6 +450,16 @@ export class Stow {
     }
     this.#showPlan();
     return moving;
+  }
+
+  #squaresOf(id: string, side: Side): Footprint {
+    return footprintOf(this.store.get(id).type, side === 'backpack');
+  }
+
+  /** How big something's drawn, in metres to one of its squares. A mug in the back of a van is the size of a mug, or near it. */
+  #sizeIn(side: Side, { small, grow }: Cargo, near = this.#near): number {
+    if (side === 'backpack') return K;
+    return small ? DRAWER.square * MathUtils.lerp(1, grow, near) : S;
   }
 
   #angleFor(side: Side, turned: boolean, now: number): number {
@@ -460,16 +470,16 @@ export class Stow {
 
   /** Moves something towards where the records say it is. */
   #settle(thing: Thing, dt: number): boolean {
-    const { location, type } = this.store.get(thing.id);
+    const { location } = this.store.get(thing.id);
     if (location.place === 'hands') {
       // On its way out it's back in your arms, and follows you instead.
       if (!this.#open) return false;
       const away = (1 - this.#near) * 0.8;
-      return this.#ease(thing, this.#besidePlace(thing.id).add(new Vector3(away, 0, 0)), this.#angleFor('van', this.#heldTurned, thing.angle), S, dt, 17);
+      return this.#ease(thing, this.#besidePlace(thing.id).add(new Vector3(away, 0, 0)), this.#angleFor('van', this.#heldTurned, thing.angle), this.#sizeIn('van', thing), dt, 17);
     }
     if (location.place !== 'grid' || (location.space !== 'van' && location.space !== 'backpack')) return false;
     const side = location.space;
-    const goal = this.#middleOf(side, typeOf(type).footprint, location);
+    const goal = this.#middleOf(side, this.#squaresOf(thing.id, side), location);
     const plan = this.#grip?.plan;
     if (plan?.kind === 'swap' && plan.other === thing.id) goal.y += 0.09;
     if (side === 'backpack') goal.x += (1 - this.#packIn) * 0.8;
@@ -477,9 +487,7 @@ export class Stow {
       thing.shake -= dt;
       goal.x += Math.sin(thing.shake * 62) * Math.max(thing.shake, 0) * 0.16;
     }
-    // From outside, a mug in the back of a van is the size of a mug.
-    const size = side === 'backpack' ? K : thing.small ? MathUtils.lerp(DRAWER.square, S, this.#near) : S;
-    return this.#ease(thing, goal, this.#angleFor(side, location.turned, thing.angle), size, dt, 17) || thing.shake > 0;
+    return this.#ease(thing, goal, this.#angleFor(side, location.turned, thing.angle), this.#sizeIn(side, thing), dt, 17) || thing.shake > 0;
   }
 
   #ease(thing: Thing, goal: Vector3, angle: number, size: number, dt: number, speed: number): boolean {
@@ -513,9 +521,9 @@ export class Stow {
       material.opacity = opacity;
       mesh.visible = true;
     };
-    const { footprint } = typeOf(this.store.get(grip.thing.id).type);
+    const footprint = this.#squaresOf(grip.thing.id, grip.over);
     lay(mark, footprint, plan.spot, plan.kind === 'refuse' ? '#c4472f' : '#f0dcae', plan.kind === 'refuse' ? 0.5 : 0.55);
-    if (plan.kind === 'swap' && plan.otherSpot) lay(second, typeOf(this.store.get(plan.other).type).footprint, plan.otherSpot, '#d79a4a', 0.5);
+    if (plan.kind === 'swap' && plan.otherSpot) lay(second, this.#squaresOf(plan.other, grip.over), plan.otherSpot, '#d79a4a', 0.5);
   }
 
   /** For automated play: the middle of something, in the room. */

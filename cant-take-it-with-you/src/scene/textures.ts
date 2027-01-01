@@ -556,8 +556,9 @@ export function garden(): Texture {
       ctx.stroke();
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(420, 380);
-      ctx.quadraticCurveTo(680, 430, 930, 372);
+      ctx.moveTo(-40, 372);
+      ctx.quadraticCurveTo(190, 408, 420, 380);
+      ctx.quadraticCurveTo(1000, 440, 1580, 366);
       ctx.stroke();
       speckle(ctx, rng, 7000, 0.05);
     }),

@@ -282,6 +282,91 @@ function crowbar(): Group {
   return parts.build();
 }
 
+function screwdriver(look: string): Group {
+  const grip = shiny({ red: '#a33a2a', yellow: '#c99a2e' }[look] ?? '#a33a2a', 0.35, 0, 0.4);
+  const dark = dull('#26221e', 0.7);
+  const steel = shiny('#a19d95', 0.3, 0.95, 0.65);
+  const parts = new Parts();
+  const y = 0.0155;
+  // A fluted handle, turned about its own length.
+  parts.turned(
+    [
+      [0, -0.108],
+      [0.009, -0.1075],
+      [0.0135, -0.1],
+      [0.0145, -0.07],
+      [0.0125, -0.04],
+      [0.0095, -0.022],
+      [0.0115, -0.014],
+      [0.0075, -0.008],
+      [0, -0.008],
+    ],
+    grip,
+    [0, y, 0],
+    [Math.PI / 2, 0, 0],
+  );
+  for (let i = 0; i < 6; i++) {
+    const turn = (i * Math.PI) / 3;
+    parts.box([0.0035, 0.0022, 0.05], dark, [Math.sin(turn) * 0.0138, y + Math.cos(turn) * 0.0138, -0.073], [0, 0, -turn]);
+  }
+  parts.rod(0.0033, 0.1, steel, [0, y, 0.042], [Math.PI / 2, 0, 0], 12);
+  parts.add(
+    plate(
+      [
+        [-0.0033, 0],
+        [0.0033, 0],
+        [0.0046, 0.008],
+        [0.0034, 0.017],
+        [-0.0034, 0.017],
+        [-0.0046, 0.008],
+      ],
+      0.0016,
+      0.0004,
+    ),
+    steel,
+    [0, y - 0.0008, 0.09],
+  );
+  return parts.solid([0.029, 0.029, 0.1], [0, y, -0.058]).solid([0.012, 0.012, 0.115], [0, y, 0.05]).build();
+}
+
+/** Open at one end and a ring at the other. */
+function spanner(): Group {
+  const steel = shiny('#8f8b84', 0.34, 0.95, 0.6);
+  const parts = new Parts();
+  const y = 0.0015;
+  parts.add(
+    plate(
+      [
+        [-0.0075, -0.082],
+        [0.0075, -0.082],
+        [0.006, -0.03],
+        [0.006, 0.03],
+        [0.0085, 0.07],
+        [0.02, 0.078],
+        [0.0262, 0.092],
+        [0.0215, 0.109],
+        [0.0125, 0.113],
+        [0.0098, 0.092],
+        [0.001, 0.0885],
+        [-0.0075, 0.0945],
+        [-0.0068, 0.1125],
+        [-0.0165, 0.1105],
+        [-0.0232, 0.096],
+        [-0.0195, 0.0805],
+        [-0.0085, 0.07],
+        [-0.006, 0.03],
+        [-0.006, -0.03],
+      ],
+      0.008,
+      0.0016,
+    ),
+    steel,
+    [0, y, 0],
+  );
+  parts.add(new TorusGeometry(0.0135, 0.0052, pieces(10, 6), pieces(28, 12)), steel, [0, y + 0.0045, -0.0945], [Math.PI / 2, 0, 0]);
+  return parts.solid([0.018, 0.011, 0.17], [0, 0.0062, 0]).solid([0.048, 0.011, 0.036], [0, 0.0062, 0.094]).solid([0.037, 0.011, 0.037], [0, 0.0062, -0.0945]).build();
+}
+
 // Cutlery -----------------------------------------------------------------------------
 
 function cutlery(look: string): Group {
@@ -777,6 +862,8 @@ export const MODELS: Record<string, (look: string) => Group> = {
   bandage,
   tinOpener,
   crowbar,
+  screwdriver,
+  spanner,
   cutlery,
   charger,
   glasses,
