@@ -256,6 +256,12 @@ export const SCREENS: Readonly<Record<string, { readonly at: XYZ; readonly size:
   television: { at: [-0.058, 0.25, 0.2275], size: [0.316, 0.237], lean: 0 },
 };
 
+/** And where the middle of a clock's face is, and how big it is, for hands that go round. */
+export const DIALS: Readonly<Record<string, (look: string) => { readonly at: XYZ; readonly r: number; readonly lying?: true }>> = {
+  mantelClock: (look) => ({ at: [0, look === 'slate' ? 0.085 : 0.104, 0.0488], r: 0.0468, lying: true }),
+  longcase: () => ({ at: [0, 1.61, 0.1168], r: 0.121 }),
+};
+
 function arcade(look: string, [on = 0]: State = []): Group {
   const { name, body, trim, glow, art } = CABINETS[look] ?? CABINETS.lamplighter!;
   const shell = shiny(body, 0.5, 0, 0.35);

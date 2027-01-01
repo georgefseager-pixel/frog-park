@@ -6,7 +6,7 @@ import { once, paint, single, speckle, tiled } from './paint';
 /** How fast the needle can go, in miles an hour, and how far round that is each way from straight up. */
 export const DIAL = { top: 40, sweep: 2.1 } as const;
 /** Where the two dials are on the panel, and how big it is, in metres. */
-export const PANEL = { wide: 0.36, tall: 0.132, speed: [-0.05, -0.004], heat: [0.088, 0.012], lamp: [0.088, -0.044] } as const;
+export const PANEL = { wide: 0.36, tall: 0.132, speed: [-0.05, -0.004], fuel: [0.088, 0.012], lamp: [0.088, -0.044] } as const;
 
 /** The panel behind the wheel. */
 export function dials(): Texture {
@@ -58,14 +58,17 @@ export function dials(): Texture {
         ctx.fillStyle = '#d9d2bd';
         ctx.font = '500 28px "Helvetica Neue", Arial, sans-serif';
         ctx.fillText('1 4 8 0 3 6', sx, sy + 104);
-        const [hx, hy] = at(PANEL.heat);
+        const [hx, hy] = at(PANEL.fuel);
         face(hx, hy, 84);
-        for (let i = 0; i <= 4; i++) tick(hx, hy, -0.95 + i * 0.475, 52, 74, i % 4 ? 4 : 6, i === 4 ? '#b8442c' : '#e6dfc8');
+        for (let i = 0; i <= 4; i++) tick(hx, hy, -0.95 + i * 0.475, 52, 74, i % 4 ? 4 : 6, i === 0 ? '#b8442c' : '#e6dfc8');
         ctx.font = '600 26px "Helvetica Neue", Arial, sans-serif';
-        ctx.fillStyle = '#6f93a0';
-        ctx.fillText('C', hx - 40, hy + 18);
         ctx.fillStyle = '#b8442c';
-        ctx.fillText('H', hx + 40, hy + 18);
+        ctx.fillText('E', hx - 40, hy + 18);
+        ctx.fillStyle = '#e6dfc8';
+        ctx.fillText('F', hx + 40, hy + 18);
+        ctx.font = '500 18px "Helvetica Neue", Arial, sans-serif';
+        ctx.fillStyle = '#9c9786';
+        ctx.fillText('FUEL', hx, hy + 44);
         // Lights that only mean something when one of them comes on.
         for (const [x, y, colour] of [[44, 120, '#2f4a33'], [44, 250, '#2b3c52'], [980, 120, '#2f4a33'], [980, 250, '#54291f'], [880, 314, '#4a3d1e']] as const) {
           ctx.fillStyle = colour;

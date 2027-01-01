@@ -1,5 +1,5 @@
 /** You: hungry, thirsty, hurt and tired. Only rules here, so tests can live through weeks of it. */
-import { LIFE, SKY_HOURS } from '../tuning';
+import { COOKING, LIFE, SKY_HOURS } from '../tuning';
 
 /** What's written down. */
 export type Body = {
@@ -9,6 +9,8 @@ export type Body = {
   readonly wounds: number;
   /** Hours since midnight before the first day. */
   readonly hours: number;
+  /** Until when you've a coffee inside you. */
+  readonly awake?: number;
 };
 
 export type Harm = 'bite' | 'claw' | 'glass' | 'fall';
@@ -32,6 +34,7 @@ export class Life {
   health: number;
   wounds: number;
   hours: number;
+  #awake: number;
   /** Nothing can finish you off until this hour: a moment to see how bad it is. */
   #spared = 0;
 
@@ -44,11 +47,12 @@ export class Life {
     this.health = within(good(from.health, 1), 0.02);
     this.wounds = Math.round(within(good(from.wounds, 0), 0, LIFE.mostWounds));
     this.hours = Math.max(good(from.hours, LIFE.firstHour), 0);
+    this.#awake = good(from.awake ?? 0, 0);
   }
 
   save(): Body {
     const round = (v: number) => Math.round(v * 1e4) / 1e4;
-    return { food: round(this.food), water: round(this.water), health: round(this.health), wounds: this.wounds, hours: round(this.hours) };
+    return { food: round(this.food), water: round(this.water), health: round(this.health), wounds: this.wounds, hours: round(this.hours), ...(this.#awake > this.hours && { awake: round(this.#awake) }) };
   }
 
   get dead(): boolean {
@@ -119,6 +123,17 @@ export class Life {
     if (verb !== 'Bandage' || !this.wounds) return;
     this.wounds--;
     this.health = within(this.health + LIFE.bandageHeals);
+  }
+
+  /** A coffee. It isn't much of a drink, but it keeps you going. */
+  coffee(): void {
+    this.water = within(this.water + COOKING.coffee.water);
+    this.#awake = this.hours + COOKING.coffee.hours;
+  }
+
+  /** How much quicker you get your breath back than you would without one. */
+  get lively(): number {
+    return this.#awake > this.hours ? COOKING.coffee.breath : 1;
   }
 
   /** You've been bitten, clawed or cut, or had a fall. `luck` is from 0 to 1. */

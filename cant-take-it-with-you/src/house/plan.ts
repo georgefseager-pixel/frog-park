@@ -273,6 +273,16 @@ export const outhouseAt = (plan: Pick<Plan, 'doors' | 'lumps'>, x: number, z: nu
     })?.kind) ||
   null;
 
+/** Which parked car, if any, a place out of doors is up against, as its number among the lumps. */
+export function carAt({ lumps }: Pick<Plan, 'lumps'>, x: number, z: number, near = 0.15): number | null {
+  const [long, , wide] = LUMPS.car;
+  const found = lumps.findIndex((lump) => {
+    const [dx, dz] = [Math.abs(x - lump.x), Math.abs(z - lump.z)];
+    return lump.kind === 'car' && dx < (lump.turn ? wide : long) / 2 + near && dz < (lump.turn ? long : wide) / 2 + near;
+  });
+  return found < 0 ? null : found;
+}
+
 export const COUNTER = { depth: 0.6, height: 0.9, unit: 0.6875 };
 export const OUTER = 0.28;
 export const INNER = 0.07;

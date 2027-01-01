@@ -69,7 +69,7 @@ export class Cables implements Where {
     return length > POWER.longest ? null : { points, length };
   }
 
-  /** Out of the back of something and down to the floor: behind it if there's a way, or else over whichever edge is nearest. */
+  /** Out of the back of something, along whatever it's on, and down over the edge of that to the floor: behind it if there's a way, or else over whichever edge is nearest. */
   #tail(id: string): Vector3[] | null {
     const { world } = this;
     const { location } = world.store.get(id);
@@ -85,15 +85,37 @@ export class Cables implements Where {
       way.normalize();
       const half = Math.abs(way.x) * (high.x - low.x) * 0.5 + Math.abs(way.z) * (high.z - low.z) * 0.5;
       const edge = middle.clone().addScaledVector(way, half);
+      const away = (out: number) => edge.clone().addScaledVector(way, out);
+      const floor = this.#floor(edge.x, edge.z, storey);
+      /** Whether there's anything to lie on at this distance, higher than the floor. */
+      const held = (out: number) => {
+        const over = away(out);
+        const hit = world.solids.ray(over, DOWN, over.y - floor + 0.3, (tag) => tag.id === id);
+        return !!hit && over.y - hit.away > floor + 0.1;
+      };
       for (let out = 0.03; out < 1.3; out += 0.05) {
-        const over = edge.clone().addScaledVector(way, out);
+        const over = away(out);
         // It stops at a wall, and goes down between that and whatever it's on.
         if (roomAt(world.plan, over.x, over.z, over.y) !== roomAt(world.plan, middle.x, middle.z, middle.y)) break;
-        const floor = this.#floor(over.x, over.z, storey);
-        const hit = world.solids.ray(over, DOWN, over.y - floor + 0.3, (tag) => tag.id === id);
-        if (hit && over.y - hit.away > floor + 0.1) continue;
+        if (held(out)) continue;
         const far = out + cost;
-        if (!best || far < best.far) best = { far, points: [edge.clone(), over, over.clone().setY(floor + LIES)] };
+        if (best && far >= best.far) break;
+        const points = [edge.clone()];
+        let drop = out;
+        if (low.y > floor + 0.1) {
+          // Right up against the edge, where it goes over.
+          for (let [on, off] = [Math.max(out - 0.05, 0), out]; off - on > 0.004; ) {
+            const half = (on + off) / 2;
+            if (held(half)) on = half;
+            else drop = off = half;
+          }
+          const lies = low.y + LIES;
+          if (drop > 0.08) points.push(away(0.04).setY(lies));
+          points.push(away(Math.max(drop - 0.01, 0)).setY(lies + 0.003), away(drop + 0.012).setY(lies - 0.02));
+          drop += 0.012;
+        }
+        points.push(away(drop + 0.03).setY(floor + LIES));
+        best = { far, points };
         break;
       }
     }

@@ -50,6 +50,15 @@ export class Workings {
     return fitting.find(({ instead }) => !instead) ?? fitting.at(-1) ?? null;
   }
 
+  /** How it looks just now, for its model: whether it's going, and which of each part that can be seen. Nothing, if it's as it was made. */
+  state(id: string): readonly number[] {
+    const { slots = [], works } = typeOf(this.store.get(id).type);
+    if (!works) return [];
+    const parts = this.store.partsOf(id);
+    const all = [this.working(id) ? 1 : 0, ...slots.flatMap(({ at }, i) => (at ? [parts[i] ? parts[i]!.variation + 1 : 0] : []))];
+    return all.some(Boolean) ? all : [];
+  }
+
   /** Puts a part in. Whatever was there before goes where the new one came from. */
   fit(id: string, part: string): boolean {
     const { store } = this;
@@ -57,7 +66,6 @@ export class Workings {
     if (!at) return false;
     const { drawers = 0 } = typeOf(store.get(id).type);
     const from = store.get(part).location;
-    // Flat batteries come out for good ones, but nobody swaps a lead for a lead.
     if (at.instead && from.place === 'world') return false;
     store.move({ [part]: { place: 'container', container: drawerOf(id, drawers + at.index) }, ...(at.instead && { [at.instead.id]: from }) });
     return true;
@@ -82,6 +90,13 @@ export class Workings {
   /** Everything plugged into it. */
   plugged(generator: string): string[] {
     return [...this.store.going].filter((id) => this.store.get(id).plug === generator);
+  }
+
+  /** Pulls out whatever's too far off now, as when a lead has been taken away or something's been moved. Returns what that was. */
+  pullTight(generator: string): string[] {
+    const lost = this.plugged(generator).filter((id) => (this.where.cable(generator, id) ?? Infinity) > this.reach(generator));
+    for (const id of lost) this.turnOff(id);
+    return lost;
   }
 
   /** How far its cable goes. */
@@ -221,6 +236,11 @@ export class Workings {
     this.store.mark(from, { level: { [stuff]: round(this.store.levelOf(from, stuff) - amount) } }, true);
     this.store.mark(to, { level: { [stuff]: this.store.levelOf(to, stuff) + amount } }, quiet);
     return amount;
+  }
+
+  /** Puts some in from nowhere, up to as much as it takes. */
+  give(id: string, stuff: Stuff, amount: number): void {
+    this.store.mark(id, { level: { [stuff]: this.store.levelOf(id, stuff) + Math.min(amount, this.space(id, stuff)) } });
   }
 
   /** What emptying something into it would do, or null if it doesn't go there or there isn't room. */

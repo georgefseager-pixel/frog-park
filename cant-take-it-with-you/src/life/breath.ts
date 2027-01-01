@@ -23,9 +23,10 @@ export class Breath {
     if (this.level <= FIGHT.spent) this.#spent = true;
   }
 
-  step(dt: number, walking: boolean): void {
+  /** `lively` is how much quicker than usual it comes back. */
+  step(dt: number, walking: boolean, lively = 1): void {
     this.#since += dt;
-    if (this.#since > FIGHT.pause) this.level = Math.min(1, this.level + (walking ? FIGHT.backWalking : FIGHT.back) * dt);
+    if (this.#since > FIGHT.pause) this.level = Math.min(1, this.level + (walking ? FIGHT.backWalking : FIGHT.back) * lively * dt);
     if (this.level >= FIGHT.recovered) this.#spent = false;
   }
 }

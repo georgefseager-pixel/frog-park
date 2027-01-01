@@ -256,6 +256,14 @@ export class ItemStore {
     );
   }
 
+  /** Everything something's inside, from the nearest outwards. */
+  within(id: string): string[] {
+    const { location } = this.get(id);
+    if (location.place !== 'container') return [];
+    const holder = location.container.split('/')[0]!;
+    return [holder, ...this.within(holder)];
+  }
+
   /** What something is in, all the way out to the room, the van, the backpack or your hands. */
   outermost(id: string): Item {
     const item = this.get(id);

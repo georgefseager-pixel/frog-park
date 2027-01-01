@@ -14,7 +14,7 @@ export type Cab = {
   /** Where your eyes are. */
   readonly eye: Vector3;
   /** Turns the steering wheel, lights the dashboard, and moves the needle. `wheels` is how far over the front ones are. */
-  show(wheels: number, speed: number, running: boolean): void;
+  show(wheels: number, speed: number, running: boolean, /** How full the tank is. */ fuel: number): void;
   /** What swings about: `across` and `along` are how hard it's being thrown each way. */
   sway(dt: number, across: number, along: number): void;
   /** The windows at your side, with what has been done to them. 0 is whole, and 1 is gone. */
@@ -214,14 +214,14 @@ export function buildCab(body: Body, paint: MeshStandardMaterial): Cab {
     needles.add(one);
     return one;
   };
-  const [speedo, heat] = [needle(PANEL.speed, 0.056), needle(PANEL.heat, 0.03)];
+  const [speedo, gauge] = [needle(PANEL.speed, 0.056), needle(PANEL.fuel, 0.03)];
   const glow = new MeshStandardMaterial({ color: '#2f1a12', roughness: 0.5, emissive: '#ff7a3a', emissiveIntensity: 0 });
   const lamp = new Mesh(new CylinderGeometry(0.0058, 0.0058, 0.002, 18), glow);
   lamp.rotation.x = Math.PI / 2;
   lamp.position.set(PANEL.lamp[0], PANEL.lamp[1], 0.001);
   needles.add(lamp);
   root.add(needles);
-  let warm = 0;
+  let level: number | null = null;
 
   // The side windows, which are all there is between you and anybody outside.
   const glass = new MeshStandardMaterial({ color: '#cfdcd8', roughness: 0.08, metalness: 0, transparent: true, opacity: 0.07, side: DoubleSide, depthWrite: false });
@@ -290,12 +290,12 @@ export function buildCab(body: Body, paint: MeshStandardMaterial): Cab {
   return {
     root,
     eye,
-    show: (wheels, speed, running) => {
+    show: (wheels, speed, running, fuel) => {
       wheel.rotation.z = -wheels * CAB.turns;
       speedo.rotation.z = DIAL.sweep - Math.min((Math.abs(speed) * 2.237) / DIAL.top, 1) * 2 * DIAL.sweep;
-      // It has only ever had two temperatures.
-      warm += ((running ? 1 : 0) - warm) * 0.01;
-      heat.rotation.z = 0.95 - warm * 1.05;
+      // It takes its time, as they do.
+      level = level === null ? fuel : level + (fuel - level) * 0.04;
+      gauge.rotation.z = 0.95 - level * 1.9;
       glow.emissiveIntensity = running ? 1.4 : 0;
     },
     sway: (dt, across, along) => {

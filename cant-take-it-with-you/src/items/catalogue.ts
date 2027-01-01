@@ -58,6 +58,8 @@ export type Variation = {
   readonly detail?: string;
   /** Gone off. It can be taken, but nobody would eat it. */
   readonly off?: true;
+  /** Better for being cooked. */
+  readonly cooks?: true;
   /** Good for now: each night it has one chance in this many of turning into another variation. */
   readonly goes?: { readonly nights: number; readonly to: number };
 };
@@ -148,7 +150,7 @@ export type ItemType = {
 /** Fittings that more than one thing has. */
 const BATTERIES: Slot = { takes: 'batteries', fit: 'Put in batteries', out: 'Take out batteries', needs: 'Needs batteries' };
 const KEY: Slot = { takes: 'clockKey', fit: 'Put in its key', out: 'Take out the key', needs: 'Needs its key' };
-const LEAD: Slot = { takes: 'extensionLead', fit: 'Add the lead', out: 'Take off a lead' };
+const LEAD: Slot = { takes: 'extensionLead', fit: 'Add the lead', out: 'Take off a lead', at: 'socket' };
 const SWITCH = ['Switch on', 'Switch off'] as const;
 
 const sheet = (width: number, length: number): readonly Strip[] => [
@@ -330,8 +332,8 @@ const DRAWER_THINGS = {
     rests: [{ turn: [90, 0, 0] }, { turn: [0, 0, 0] }],
     variations: [
       { look: 'peaches', detail: 'Peaches' },
-      { look: 'tomatoes', detail: 'Tomatoes' },
-      { look: 'rice', detail: 'Rice pudding' },
+      { look: 'tomatoes', detail: 'Tomatoes', cooks: true },
+      { look: 'rice', detail: 'Rice pudding', cooks: true },
     ],
   },
   batteries: {
@@ -496,8 +498,8 @@ const HOUSEHOLD = {
     rests: STANDING,
     variations: [
       { look: 'flakes', detail: 'Unopened' },
-      { look: 'oats', name: 'Porridge oats' },
-      { look: 'pasta', name: 'Pasta', detail: 'Penne' },
+      { look: 'oats', name: 'Porridge oats', cooks: true },
+      { look: 'pasta', name: 'Pasta', detail: 'Penne', cooks: true },
     ],
   },
   toiletRoll: {
@@ -1202,7 +1204,7 @@ const FRESH = {
     model: 'potatoes',
     rests: STANDING,
     variations: [
-      { look: 'good', detail: 'Bag', goes: { nights: 14, to: 1 } },
+      { look: 'good', detail: 'Bag', cooks: true, goes: { nights: 14, to: 1 } },
       { look: 'rotten', detail: 'Rotten', off: true },
     ],
   },
@@ -1216,7 +1218,7 @@ const FRESH = {
     model: 'onions',
     rests: STANDING,
     variations: [
-      { look: 'good', detail: 'Net', goes: { nights: 12, to: 1 } },
+      { look: 'good', detail: 'Net', cooks: true, goes: { nights: 12, to: 1 } },
       { look: 'rotten', detail: 'Rotten', off: true },
     ],
   },
@@ -1264,7 +1266,7 @@ const FRESH = {
     use: { verb: 'Eat', food: 0.34, served: ['a box of eggs', '# boxes of eggs'] },
     model: 'eggs',
     variations: [
-      { look: 'good', detail: 'In date', goes: { nights: 8, to: 1 } },
+      { look: 'good', detail: 'In date', cooks: true, goes: { nights: 8, to: 1 } },
       { look: 'old', detail: 'Out of date', off: true },
     ],
   },

@@ -297,6 +297,11 @@ function longcase(_look: string, [going = 0]: State = []): Group {
   return parts.solid([0.48, 1.9, 0.27], [0, 0.95, 0]).build();
 }
 
+/** The glass of a television: half as wide and tall as it is, and how far it sticks out. */
+const TUBE = [0.188, 0.152, 0.022] as const;
+/** How far back from the very front of the glass it is at a place on it. Nothing in the middle. */
+export const bulge = (x: number, y: number): number => TUBE[2] * (Math.sqrt(Math.max(0, 1 - (x / TUBE[0]) ** 4 - (y / TUBE[1]) ** 4)) - 1);
+
 function television(): Group {
   const board = wood('teak');
   const dark = shiny('#26221f', 0.5, 0, 0.4);
@@ -305,9 +310,16 @@ function television(): Group {
   pad(parts, [0.56, 0.42, 0.34], 0.018, board, [0, 0.25, 0.03]);
   parts.box([0.4, 0.3, 0.09], dark, [0, 0.25, -0.17]);
   parts.box([0.53, 0.385, 0.01], dark, [0, 0.25, 0.2]);
-  const glass = new SphereGeometry(1, pieces(28, 8), pieces(18, 6), 0, Math.PI * 2, 0, Math.PI / 2);
-  glass.rotateX(Math.PI / 2);
-  glass.scale(0.188, 0.152, 0.022);
+  // Almost a rectangle, and bulging towards you.
+  const glass = new PlaneGeometry(2, 2, pieces(24, 8), pieces(20, 6));
+  const spot = glass.getAttribute('position');
+  const [wide, tall, deep] = TUBE;
+  for (let i = 0; i < spot.count; i++) {
+    const [u, v] = [spot.getX(i), spot.getY(i)];
+    const far = Math.max(Math.abs(u), Math.abs(v));
+    const in_ = far && far / (u ** 4 + v ** 4) ** 0.25;
+    spot.setXYZ(i, u * in_ * wide, v * in_ * tall, bulge(u * in_ * wide, v * in_ * tall) + deep);
+  }
   glass.computeVertexNormals();
   parts.add(glass, shiny('#39413c', 0.1, 0.1, 1.1), [-0.058, 0.25, 0.204]);
   for (const y of [0.35, 0.285]) {

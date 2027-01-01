@@ -331,8 +331,8 @@ export class Ride {
     this.house.van.cab.sway(dt, aside * 0.4 + sits.dRoll * 2, -pull * 0.35);
   }
 
-  /** Puts the van where it is, doors, wheel and all. */
-  draw(dt: number, aspect = 1): void {
+  /** Puts the van where it is, doors, wheel and all. `fuel` is how full the tank is. */
+  draw(dt: number, aspect = 1, fuel = 0): void {
     const { root, cab } = this.house.van;
     const { y, pitch, roll } = this.#sits;
     const { x, z, yaw } = this.pose;
@@ -344,7 +344,7 @@ export class Ride {
     const goal = this.opened ? 1 : 0;
     this.#doors = goal > this.#doors ? Math.min(goal, this.#doors + dt / 0.9) : Math.max(goal, this.#doors - dt / 0.5);
     this.house.van.swing(MathUtils.smootherstep(this.#doors, 0, 1));
-    cab.show(this.driver.drive.wheels, this.speed, this.driver.running || this.driver.starting);
+    cab.show(this.driver.drive.wheels, this.speed, this.driver.running || this.driver.starting, fuel);
     const backwards = this.seated && (this.speed < -0.05 || this.#asked.go < -0.05);
     this.#big = MathUtils.damp(this.#big, backwards ? 1 : 0, backwards ? 7 : 2.5, dt);
     cab.mirrorAt(this.#big, aspect);

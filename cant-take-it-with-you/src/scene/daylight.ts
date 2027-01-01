@@ -11,7 +11,9 @@ import { Sky } from './sky';
 export const SUN = new Vector3(0.24, -0.56, 1).normalize();
 
 /** Somewhere a sky light can be: a room's window, over the van, or over a back garden. */
-type Place = { readonly from: Vector3; readonly to: Vector3; readonly strength: number; readonly spread: number; readonly near: number; readonly reach: number };
+type Place = { readonly from: Vector3; readonly to: Vector3; readonly strength: number; readonly spread: number; readonly near: number; readonly reach: number; /** Of its own, if it isn't the sky's. */ readonly colour?: Color };
+/** A lamp or a screen that's on. Without a `to` you're carrying it, and it lights whatever's round you. */
+export type Glow = { readonly id: string; readonly room: number; readonly from: Vector3; readonly to: Vector3 | null; readonly strength: number; readonly spread: number; readonly near: number; readonly reach: number; readonly colour: Color };
 /** A light brought in close, to see into a drawer or the van. */
 export type Lamp = { readonly from: Vector3; readonly to: Vector3; readonly strength: number; readonly spread: number; readonly near: number };
 
@@ -24,6 +26,8 @@ const FLOOR = new Color().setRGB(0.807, 0.557, 0.369);
 /** Out of doors, counting down: at the front, and then each back garden. */
 const FRONT = -1;
 const behind = (house: number) => -2 - house;
+/** Lamps are numbered from here up. */
+const LAMPS = 1000;
 
 /**
  * Somewhere to draw a light's shadows. Left to itself three.js makes one with a picture in full colour that nothing ever looks
@@ -63,6 +67,10 @@ export class Daylight {
   /** The room or garden you're in, and the house whose shadows are being drawn. */
   #here: number;
   #region: number;
+  /** What's lit, by its place. */
+  readonly #glows = new Map<number, Glow>();
+  #carried: Glow | null = null;
+  #nextLamp = LAMPS;
   /** How much of its daylight each room is getting, with its curtains as they are. */
   #shares: readonly number[];
   readonly #ways: readonly (Way & { readonly out: number })[];
@@ -224,16 +232,59 @@ export class Daylight {
     const { sky, beam } = this;
     beam.color.copy(sky.sun);
     beam.intensity = SUN_STRENGTH * sky.sunShare;
-    this.#bounce.color.copy(sky.sun).multiply(FLOOR);
+    this.#tint(null);
     this.#ambient.color.copy(sky.above);
     this.#ambient.groundColor.copy(sky.below);
     setShine(0.16 + 0.84 * sky.skyShare);
     for (const window of this.skies) if (window !== this.#borrowed) this.#set(window);
   }
 
+  /**
+   * Everything that's lit. There are only so many lights, and making more would stop the game for a second,
+   * so after dark the ones that were the windows' go to the lamps instead.
+   */
+  glow(glows: readonly Glow[]): void {
+    this.#carried = glows.find(({ to }) => !to) ?? null;
+    const still = glows.filter(({ to }) => to);
+    for (const [place, old] of this.#glows) {
+      if (still.includes(old)) continue;
+      this.#glows.delete(place);
+      this.#places.delete(place);
+      for (const sky of this.skies) {
+        if (sky.place !== place) continue;
+        // Switched off, or moved, which is the same thing as far as the light it gave is concerned.
+        const again = still.find(({ id }) => id === old.id);
+        sky.place = FRONT;
+        sky.level = 0;
+        if (sky !== this.#borrowed) this.#set(sky);
+        if (!again) continue;
+        sky.place = this.#light(again);
+        sky.level = 1;
+        if (sky !== this.#borrowed) this.#set(sky);
+      }
+    }
+    for (const each of still) this.#light(each);
+  }
+
+  /** The place for a lamp, which is made the first time. */
+  #light(glow: Glow): number {
+    for (const [place, each] of this.#glows) if (each === glow) return place;
+    const { from, to, strength, spread, near, reach, colour } = glow;
+    const place = this.#nextLamp++;
+    this.#glows.set(place, glow);
+    this.#places.set(place, { from, to: to!, strength, spread, near, reach, colour });
+    return place;
+  }
+
+  /** How strong a light in a place is now. Lamps don't care what time it is. */
+  #strength(place: number): number {
+    const { strength, colour } = this.#places.get(place)!;
+    return colour ? strength : strength * this.sky.skyShare * (this.#shares[place] ?? 1);
+  }
+
   #set(sky: Window): void {
     const { light, place, level } = sky;
-    const { from, to, strength, spread, near, reach } = this.#places.get(place)!;
+    const { from, to, spread, near, reach, colour } = this.#places.get(place)!;
     if (!light.position.equals(from) || light.angle !== spread) {
       light.position.copy(from);
       light.target.position.copy(to);
@@ -246,8 +297,8 @@ export class Daylight {
       light.shadow.camera.updateProjectionMatrix();
       light.shadow.needsUpdate = true;
     }
-    light.color.copy(this.sky.sky);
-    light.intensity = strength * this.sky.skyShare * MathUtils.smoothstep(level, 0, 1) * (this.#shares[place] ?? 1);
+    light.color.copy(colour ?? this.sky.sky);
+    light.intensity = this.#strength(place) * MathUtils.smoothstep(level, 0, 1);
   }
 
   /** Which places are worth lighting, best first: here, then through open doors, then behind the nearest shut ones. */
@@ -268,11 +319,17 @@ export class Daylight {
     };
     // From one garden you can see into the next.
     if (here < 0) {
-      for (const [place, { to }] of this.#places) if (place < 0 && place !== here) score.set(place, 4 + Math.hypot(at.x - to.x, at.z - to.z));
+      for (const [place, { to }] of this.#places) if ((place < 0 || place >= LAMPS) && place !== here) score.set(place, 4 + Math.hypot(at.x - to.x, at.z - to.z));
     }
     spread(here, 0);
+    // By day nobody would notice a lamp. After dark, it's the windows nobody would notice.
+    for (const [place, { room }] of this.#glows) {
+      const so = room < 0 ? score.get(place) : score.get(room);
+      if (so === undefined || this.sky.skyShare * (this.#shares[room] ?? 1) > LIGHT.lamplight) score.delete(place);
+      else score.set(place, Math.min(so, score.get(place) ?? Infinity) - 8);
+    }
     const best = [...score].sort((a, b) => a[1] - b[1]).map(([place]) => place);
-    for (const place of this.#places.keys()) if (!best.includes(place)) best.push(place);
+    for (const place of this.#places.keys()) if (!best.includes(place) && place < LAMPS) best.push(place);
     return best.slice(0, LIGHT.skies);
   }
 
@@ -299,12 +356,31 @@ export class Daylight {
     }
     // The eye gets used to being outside.
     const share = this.#here < 0 ? (outhouseAt(this.plan, at.x, at.z, room < 0 ? 0 : 9) === 'shed' ? LIGHT.ambientShed : LIGHT.ambientOutside) : LIGHT.ambient * MathUtils.lerp(0.42, 1, this.#shares[this.#here]!);
-    this.#ambient.intensity = MathUtils.damp(this.#ambient.intensity, share * MathUtils.lerp(this.sky.glow, Math.max(this.sky.glow, 0.72), this.#close), 3, dt);
-    const home = this.#bounceAt(this.#here);
-    const away = this.#bounce.position.distanceTo(home) > 0.01;
+    const lamp = this.#glowing(at);
+    this.#ambient.intensity = MathUtils.damp(this.#ambient.intensity, share * MathUtils.lerp(this.sky.glow, Math.max(this.sky.glow, 0.72), this.#close) + (lamp ? lamp.strength * LIGHT.lampAmbient : 0), 3, dt);
+    const home = lamp?.from ?? this.#bounceAt(this.#here);
+    const carried = lamp && lamp === this.#carried;
+    const away = !carried && this.#bounce.position.distanceTo(home) > 0.01;
     // It fades out in one room and up in the next, rather than sliding through the wall.
-    this.#bounce.intensity = MathUtils.damp(this.#bounce.intensity, away ? 0 : this.#bounceNow, 7, dt);
-    if (away && this.#bounce.intensity < 0.04) this.#bounce.position.copy(home);
+    this.#bounce.intensity = MathUtils.damp(this.#bounce.intensity, away ? 0 : lamp ? lamp.strength * (carried ? LIGHT.lampCarried : LIGHT.lampGlow) : this.#bounceNow, 7, dt);
+    if (!carried && !(away && this.#bounce.intensity < 0.04)) return;
+    this.#bounce.position.copy(home);
+    this.#tint(lamp);
+  }
+
+  /** The lamp that's lighting the whole of where you are, if it's dark enough to matter. What you're carrying comes first. */
+  #glowing(at: { x: number; z: number }): Glow | null {
+    if (this.sky.skyShare * (this.#shares[this.#here] ?? 1) > LIGHT.lamplight) return null;
+    if (this.#carried) return this.#carried;
+    let best: Glow | null = null;
+    const far = ({ from, strength }: Glow) => Math.hypot(from.x - at.x, from.z - at.z) - strength * 0.1;
+    for (const each of this.#glows.values()) if (each.room === this.#here && (!best || far(each) < far(best))) best = each;
+    return best;
+  }
+
+  #tint(lamp: Glow | null): void {
+    if (lamp) this.#bounce.color.copy(lamp.colour);
+    else this.#bounce.color.copy(this.sky.sun).multiply(FLOOR);
   }
 
   /** Moves the sun's shadows along to the next house, once you're well past the one before. */
@@ -365,8 +441,8 @@ export class Daylight {
     light.target.position.lerpVectors(home.to, lamp.to, t);
     light.target.updateMatrixWorld();
     // Your eyes get used to the dark, looking closely at something.
-    light.color.copy(this.sky.sky).lerp(CLOSE, t * (1 - this.sky.skyShare) * 0.8);
-    light.intensity = MathUtils.lerp(home.strength * this.sky.skyShare * (this.#shares[sky.place] ?? 1), lamp.strength * Math.max(this.sky.skyShare, LIGHT.closeInDark), t);
+    light.color.copy(home.colour ?? this.sky.sky).lerp(CLOSE, t * (1 - this.sky.skyShare) * 0.8);
+    light.intensity = MathUtils.lerp(this.#strength(sky.place), lamp.strength * Math.max(this.sky.skyShare, LIGHT.closeInDark), t);
     light.angle = MathUtils.lerp(home.spread, lamp.spread, t);
     light.shadow.camera.near = MathUtils.lerp(home.near, lamp.near, t);
     if (this.#lent === was) return;

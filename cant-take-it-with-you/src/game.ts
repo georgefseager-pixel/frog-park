@@ -14,25 +14,29 @@ import {
   Vector3,
 } from 'three';
 import { Danger, type You } from './danger';
-import { HEIGHT, isUpstairs, linesOf, onVan, OUTHOUSES, outhouseAt, roomAt, roomUnder, STOREY, storeyOf, waysOf, YARD, type VanPose, type Way } from './house/plan';
+import { litres, type Offer, type Tank } from './handling';
+import { carAt, HEIGHT, isUpstairs, linesOf, onVan, OUTHOUSES, outhouseAt, roomAt, roomUnder, STOREY, storeyOf, waysOf, YARD, type VanPose, type Way } from './house/plan';
 import { packable, typeOf, useOf, type ToolKey, type TypeKey } from './items/catalogue';
-import { drawerOf, type Item, type ItemStore } from './items/store';
+import { drawerOf, siteOf, type Item, type ItemStore } from './items/store';
 import type { Harm, Life } from './life/body';
-import { spendNight, type Night } from './life/night';
+import { spendNight, type Night, type Overnight } from './life/night';
 import { Gauges } from './life/gauges';
 import { Thumbs } from './player/thumbs';
 import { floorAt, pacesWith, walkTo } from './player/walk';
 import { frameFor, RUMMAGE_FOV, type Frame } from './rummage/frame';
 import { Rummage, type Thrown } from './rummage/rummage';
 import type { Journey } from './journey';
+import { Powered } from './powered';
 import type { Person } from './save';
 import { Daylight } from './scene/daylight';
 import { ajarOf, behind, hasLid, swing, UNITS, type Unit } from './scene/units';
 import type { House } from './scene/house';
 import type { Sound } from './sound';
-import { BODY, CAB, DRAWER, DRIVING, FIGHT, LAST, LEAVING, LIFE, NOISE_METRES, LOAD, RENDER, SIEGE, STOW, TOUCH, WINDOWS, WORK, VAULT } from './tuning';
-import { Buttons, wordsFor, type Press } from './ui';
+import { Tinker, type Work } from './tinker';
+import { BODY, CAB, DRAWER, DRIVING, FIGHT, FUEL, LAST, LEAVING, LIFE, NOISE_METRES, LOAD, RENDER, SCREENS_ON, SIEGE, STOW, TOUCH, WINDOWS, WORK, VAULT } from './tuning';
+import { Buttons, PlayPads, wordsFor, type Press } from './ui';
 import { partOf } from './van/driver';
+import { SCREENS } from './art/machines';
 import { Ride } from './van/ride';
 import { Stow, STOW_FOV, type StowFrame } from './van/stow';
 import { LOCKED } from './world/doors';
@@ -57,6 +61,12 @@ const uneased = (share: number) => {
 };
 const DOWN = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
 
+const IDLE_PADS = { left: false, right: false, fire: false };
+/** How big the screen of a handheld is. */
+const HELD_SCREEN = { wide: SCREENS.handheld!.size[0], tall: SCREENS.handheld!.size[1] };
+/** It's drawn this many times bigger and further away, so that it's never too near the camera to be seen. */
+const HELD_BIGGER = 2.2;
+
 /** Over a drawer the light comes from higher up. The first of these with a clear view of it is used. */
 const DRAWER_LIGHT = {
   strength: 12,
@@ -73,7 +83,7 @@ const BAG_HEIGHT = 0.5;
 const VAN_LIGHT = { strength: 38, spread: 0.62, near: 0.4, from: new Vector3(0.9, 3.6, 0.7), to: new Vector3(0.15, 0, 0) };
 
 /** `last` is the look round home when it's all over, which nothing interrupts. */
-type Mode = 'walk' | 'front' | 'drawer' | 'bag' | 'van' | 'drive' | 'leave' | 'last';
+type Mode = 'walk' | 'front' | 'drawer' | 'bag' | 'van' | 'play' | 'drive' | 'leave' | 'last';
 type Pose = { readonly at: Vector3; readonly turn: Quaternion; fov: number };
 
 /** Furniture that has been swapped for a copy with moving parts. */
@@ -92,19 +102,6 @@ type Live = {
   readonly limits: readonly number[];
 };
 
-/** Something that takes a while. Walking off stops it, with nothing done. */
-type Work = {
-  readonly words: string;
-  readonly seconds: number;
-  /** Everything it needs to still be there. */
-  readonly ids: readonly string[];
-  readonly finish: () => void;
-  /** What can be heard while it goes on, and how often. */
-  readonly beat: () => void;
-  readonly every: number;
-  done: number;
-  beats: number;
-};
 
 /** Getting yourself through a window, or over a garden wall if it isn't one. */
 type Climb = {
@@ -155,6 +152,10 @@ export class Game {
   readonly #buttons: Buttons;
   readonly danger: Danger;
   readonly ride: Ride;
+  /** Whatever's switched on, and what can be done with it. */
+  readonly powered: Powered;
+  readonly #tinker: Tinker;
+  readonly #pads: PlayPads;
   readonly #gauges = new Gauges();
   readonly #impacts = new Impacts();
   readonly #thumbs = new Thumbs((x, y) => this.#tap(x, y));
@@ -218,12 +219,14 @@ export class Game {
   #sinceLook = 0;
   /** Which part of the van you're looking at, if it's near enough to use. */
   #atVan: 'back' | 'cab' | null = null;
+  /** The van's tank, or a parked car's, if you're beside it. */
+  #tank: Tank | null = null;
   /** Seconds spent looking back at what you're leaving. */
   #parting = 0;
   /** How far into the van's own view you are. */
   #vanIn = 0;
   #grumbled = 0;
-  #work: Work | null = null;
+  #work: (Work & { done: number; beats: number }) | null = null;
   /** The room something too big to leave it was picked up in. */
   #heldRoom = -1;
   #shadowsDue = 0;
@@ -287,7 +290,17 @@ export class Game {
       beaten: (by) => this.#beaten(by),
     }, outside.calm);
     if (!outside.calm) this.ride.driver.horde = this.danger.horde;
-    scene.add(house.root, this.light.group, this.view.root, this.hands.root, this.danger.crowd.root, this.danger.arms.root, this.danger.leg.root);
+    this.powered = new Powered(journey, world, this.view, this.hands, this.danger, sound, (words) => this.#buttons.tell(words, 4));
+    this.#tinker = new Tinker(this.powered, sound, this.danger, {
+      begin: (work) => this.#start(work),
+      tell: (words) => this.#buttons.tell(words, 4),
+      sync: () => this.#syncHands(),
+      useUp: (id) => this.#useUp(id),
+      play: (id) => this.#sitDown(id),
+      saveNow: () => outside.saveNow(),
+    });
+    this.#pads = new PlayPads(this.#gone.signal);
+    scene.add(this.powered.live.root, house.root, this.light.group, this.view.root, this.hands.root, this.danger.crowd.root, this.danger.arms.root, this.danger.leg.root);
     const { food, water, dark } = this.life;
     this.#told = { food: this.#lack(food), water: this.#lack(water), dark };
     this.#buttons = new Buttons(
@@ -372,7 +385,8 @@ export class Game {
     this.view.free();
     this.world.free();
     this.light.free();
-    this.scene.remove(this.house.root, this.light.group, this.view.root, this.hands.root);
+    this.powered.free();
+    this.scene.remove(this.powered.live.root, this.house.root, this.light.group, this.view.root, this.hands.root);
   }
 
   get person(): Person {
@@ -465,13 +479,14 @@ export class Game {
     this.hands.root.visible = false;
     if (this.#mode === 'walk') {
       this.#syncHands();
-      this.hands.step(dt, this.#aim());
+      this.hands.step(dt, this.#aim(), !!this.#offered?.main);
       this.#look(dt);
       // It's going in the van, not down behind it. And a weapon is in your fist, where your arms are drawn.
       const armed = !!this.#weapon;
       if (this.#atVan === 'back' || this.#dying !== null || armed) this.hands.root.visible = false;
       this.stow.carry(this.#atVan === 'back' && this.hands.item && !armed ? this.camera.position : null);
     }
+    this.#run(dt);
     this.#lightRoom(dt);
     this.#showRooms();
     this.view.update(this.camera, this.canvas.clientHeight, this.#drawn);
@@ -479,6 +494,134 @@ export class Game {
     this.#say();
     this.sound.listen(dt, this.#at, this.ride.seated ? this.ride.pose.yaw : this.#yaw, this.#roomNow() >= 0 || outhouseAt(this.world.plan, this.#at.x, this.#at.z, this.#at.y) === 'shed', this.life.health, this.#birds);
     this.#gauges.show(dt, this.life, this.#mode === 'walk' || this.#mode === 'drive' || this.#mode === 'leave' ? 'walking' : 'searching', this.danger.sensed, this.danger.breath);
+  }
+
+  // Machines ----------------------------------------------------------------------------
+
+  /** Whatever's on goes on being on, and you go on with your game. */
+  #run(dt: number): void {
+    const { powered, camera } = this;
+    const { session } = powered.live;
+    const playing = this.#mode === 'play' && this.ready;
+    const { glows } = powered.step(this.#dying === null ? dt : 0, this.#at, camera.position, this.#yaw, this.life.hour, playing ? this.#pads : IDLE_PADS);
+    this.light.glow(glows);
+    if (!session) return;
+    // Something's run out, or been unplugged.
+    const { works } = this.journey;
+    if (this.#mode === 'play' && !(works.working(session.id) && works.working(session.on))) this.#go('walk');
+    if (this.#mode !== 'play' && this.ready) this.#standUp();
+  }
+
+  #sitDown(id: string): void {
+    if (this.danger.known) {
+      this.#buttons.tell('Not with one of them about');
+      return;
+    }
+    const { live } = this.powered;
+    const session = live.sit(id);
+    if (!session) return;
+    if (session.on === id && !typeOf(this.store.get(id).type).works!.verbs) {
+      // It only runs while you've got it in front of you.
+      this.store.mark(id, { on: true });
+      live.hold(id);
+      if (this.store.get(id).location.place === 'world') this.view.hide(id, true);
+    }
+    this.#pads.set(session.machine.game);
+    this.#go('play');
+    // Just far enough away to see all of it, however the phone's held.
+    this.view.light(null);
+  }
+
+  #standUp(): void {
+    const { live } = this.powered;
+    const { session } = live;
+    if (!session) return;
+    live.session = null;
+    live.hold(null);
+    const { id } = session;
+    if (!this.store.has(id) || typeOf(this.store.get(id).type).works!.verbs) return;
+    this.store.mark(id, { on: null });
+    this.view.hide(id, false);
+    this.powered.look(id);
+  }
+
+  /** Straight in front of a screen, with room for your thumbs. */
+  #playingPose(): Pose {
+    const { live } = this.powered;
+    const { on, id } = live.session!;
+    const { clientWidth: width, clientHeight: height } = this.canvas;
+    const aspect = width / Math.max(height, 1);
+    const wide = aspect > 1;
+    const { fov } = SCREENS_ON;
+    const spread = 2 * Math.tan(MathUtils.degToRad(fov / 2));
+    const held = on === id && !typeOf(this.store.get(id).type).works!.verbs;
+    const size = held ? HELD_SCREEN : live.faceOf(on);
+    // A handheld needs its edges seen, or it's only a small grey picture.
+    const across = held ? SCREENS_ON.held : SCREENS_ON.across;
+    const tall = Math.max(size.tall / SCREENS_ON.down[wide ? 1 : 0], size.wide / across / aspect);
+    const away = tall / spread;
+    const down = tall * (wide ? SCREENS_ON.sinks[1] : SCREENS_ON.sinks[0]);
+    if (!held) {
+      const { at, out, up } = live.faceOf(on);
+      const turn = new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(at.clone().add(out), at, up));
+      return { at: at.clone().addScaledVector(out, away).addScaledVector(up, -down), turn, fov };
+    }
+    const turn = new Quaternion().setFromEuler(new Euler(-0.42, this.#yaw, 0, 'YXZ'));
+    const at = new Vector3(this.#at.x, this.#height + BODY.eyeHeight, this.#at.z);
+    // Bigger, and further off, so that it's nowhere near your nose.
+    live.held.scale.setScalar(HELD_BIGGER);
+    live.held.quaternion.copy(turn);
+    live.held.position.copy(new Vector3(0, down, -away).sub(live.heldAt).multiplyScalar(HELD_BIGGER).applyQuaternion(turn).add(at));
+    return { at, turn, fov };
+  }
+
+  /** What could be done with what's in your hands to whatever's in front of you. */
+  #offered: { readonly main: Offer | null; readonly tip: Offer | null } | null = null;
+
+  /** What could be done with whatever's in front of you, with nothing in your hands, and which button each goes on. */
+  #offersFor(id: string): { readonly main?: Offer | undefined; readonly other?: Offer | undefined; readonly tip?: Offer | undefined } {
+    const { handling } = this.powered;
+    if (this.#weapon || this.#wiredIn(id) || this.#bed(id)) return {};
+    const uses = handling.uses(id);
+    if (!uses.length) return {};
+    // Taking things apart is never what the big button's for.
+    if (this.world.site === 'home') return this.#searchable(id) || uses[0]!.deed.does === 'out' ? { tip: uses[0] } : { main: uses[0], tip: uses[1] };
+    // Out here it's there to be taken, and only what would work straight away is worth a button.
+    const out = uses.find(({ deed }) => deed.does === 'out');
+    const other = handling.worthIt(id) ? uses.find(({ deed }) => deed.does !== 'out') : undefined;
+    return this.#searchable(id) ? { tip: other ?? out } : { other, tip: out };
+  }
+
+  /** Whatever you're holding could be switched on, or played, as it is. Anything with a plug has to be put down first. */
+  #heldUse({ id, type }: Item): Offer | null {
+    const { works } = typeOf(type);
+    if (!works || works.draws || works.gives) return null;
+    return this.powered.handling.uses(id).find(({ deed }) => deed.does === 'on' || deed.does === 'off' || deed.does === 'play') ?? null;
+  }
+
+  #do(offer: Offer): void {
+    this.#tinker.do(offer.deed, this.#at);
+  }
+
+  /** What it's called, and how it's getting on. */
+  #labelFor(id: string): string {
+    const words = wordsFor(this.store.get(id));
+    const about = this.powered.handling.about(id);
+    return about ? `${words.replace(/ \(.*\)$/, '')} (${about})` : words;
+  }
+
+  #tankWords(tank: Tank): string {
+    return tank === 'van' ? `Van (${litres(this.journey.fuel).toLowerCase()})` : 'Car';
+  }
+
+  /** The side of the van, or a car, close enough to get at the tank. */
+  #tankAhead(): Tank | null {
+    const from = this.camera.position;
+    const way = this.camera.getWorldDirection(new Vector3());
+    const hit = this.world.solids.ray(from, way, BODY.reach);
+    if (!hit || hit.id) return null;
+    if (hit.kind === 'van') return this.#atVan === 'back' ? null : 'van';
+    return this.world.site === 'street' ? carAt(this.world.plan, from.x + way.x * hit.away, from.z + way.z * hit.away) : null;
   }
 
   /** They sing at home, by day, and nowhere else. */
@@ -504,7 +647,7 @@ export class Game {
     }
     // Parked.
     if (coming && !ride.going) this.outside.saveNow();
-    ride.draw(dt, this.camera.aspect);
+    ride.draw(dt, this.camera.aspect, this.journey.fuel / FUEL.tank);
     ride.hum(dt);
     if (ride.swinging || ride.gateMoving) this.view.shadowsStale = true;
     if (bump > 0.5) {
@@ -527,6 +670,12 @@ export class Game {
     }
     ride.driver.park();
     ride.stay();
+    // Nobody's ever stuck: with no fuel to be had here at all, it gets home on fumes.
+    const { short } = this.journey;
+    if (short > 0) {
+      this.#buttons.tell(`Not enough fuel to get home. Needs ${litres(Math.ceil(short)).toLowerCase()} more`, 6);
+      return;
+    }
     ride.opened = true;
     this.#parting = 0;
     light.vanAt(ride.pose);
@@ -554,7 +703,10 @@ export class Game {
     this.sound.cabDoor();
     this.danger.noise(this.#at, NOISE_METRES.cabDoor);
     this.#go('drive');
-    if (this.ride.home && !this.journey.rested) this.#buttons.tell('Too late to go out again today');
+    if (this.ride.home) {
+      if (!this.journey.rested) this.#buttons.tell('Too late to go out again today');
+      else if (this.journey.fuel < FUEL.drive * 2) this.#buttons.tell(this.journey.fuel < FUEL.drive ? 'Hardly any fuel. Find some while you’re out' : 'Enough fuel to get there, but not back', 6);
+    }
     this.#atVan = null;
     this.#gap = null;
     // It may not be here long, so nothing's shaded by it from now on.
@@ -657,7 +809,7 @@ export class Game {
   /** One of them has hold of you. Whatever you were doing, you aren't any more. */
   #grabbed(from: Zombie): void {
     if (this.#dying !== null) return;
-    this.#work = null;
+    this.#stopWork();
     this.#gap = null;
     this.#jolt = 0.6;
     if (this.#climb) {
@@ -685,7 +837,7 @@ export class Game {
     const { wounds } = life;
     if (this.#dying !== null || life.dead) return;
     life.hurt(how, Math.random());
-    this.#work = null;
+    this.#stopWork();
     this.#gauges.hit();
     this.sound.hurt();
     this.#jolt = 1;
@@ -715,7 +867,7 @@ export class Game {
   #die(): void {
     if (this.#dying !== null) return;
     this.#dying = 0;
-    this.#work = null;
+    this.#stopWork();
     this.#climb = null;
     this.interrupt();
     this.#go(this.ride.seated ? 'drive' : 'walk');
@@ -778,8 +930,9 @@ export class Game {
     this.interrupt();
     this.#stopLive();
     const bed = this.#sleepingOn && this.store.has(this.#sleepingOn) ? typeOf(this.store.get(this.#sleepingOn).type).name.toLowerCase() : 'floor';
-    const night = spendNight(this.store, this.life, bed);
+    const night = spendNight(this.store, this.life, bed, this.#atNight());
     for (const id of night.used) this.#useUp(id);
+    if (night.stove) this.journey.works.use(night.stove, 'gas', 1);
     for (const { id, nights } of night.aged) this.store.keep(id, nights);
     for (const { id, variation } of night.turned) {
       this.store.turn(id, variation);
@@ -790,6 +943,13 @@ export class Game {
     this.light.at(this.life.hour);
     this.view.shadowsStale = true;
     return night;
+  }
+
+  /** What's set up at home that makes a difference to the night. */
+  #atNight(): Overnight {
+    const { store, journey } = this;
+    const stove = store.all().find(({ id, type, location }) => typeOf(type).works?.does === 'cook' && location.place === 'world' && siteOf(location) === 'home' && !journey.works.lacks(id));
+    return { ...journey.overnight(), ...(stove && { stove: { id: stove.id, left: store.levelOf(journey.works.holder(stove.id, 'gas')!, 'gas') } }) };
   }
 
   // Noise -------------------------------------------------------------------------------
@@ -868,6 +1028,7 @@ export class Game {
   /** Lets go of everything, as when a call comes in. Nothing is ever dropped by it. */
   interrupt(): void {
     this.#thumbs.clear();
+    this.#pads.clear();
     this.#pressed = null;
     this.rummage.finish();
     this.stow.letGo();
@@ -877,8 +1038,9 @@ export class Game {
 
   #go(mode: Mode): void {
     if (mode === this.#mode) return;
-    this.#work = null;
+    this.#stopWork();
     this.rummage.letGo();
+    this.#pads.clear();
     if (this.#mode === 'van') this.stow.close();
     this.#thumbs.clear();
     this.#speed.x = this.#speed.z = 0;
@@ -887,12 +1049,13 @@ export class Game {
     this.#from.turn.copy(camera.quaternion);
     this.#from.fov = camera.fov;
     this.#blend = 0;
-    const seconds = { drawer: DRAWER.openSeconds, van: STOW.openSeconds, drive: CAB.inSeconds, leave: LEAVING.seconds } as Partial<Record<Mode, number>>;
+    const seconds = { play: SCREENS_ON.sits, drawer: DRAWER.openSeconds, van: STOW.openSeconds, drive: CAB.inSeconds, leave: LEAVING.seconds } as Partial<Record<Mode, number>>;
     const back = { drawer: DRAWER.closeSeconds, van: STOW.closeSeconds, drive: CAB.outSeconds } as Partial<Record<Mode, number>>;
     this.#blendSeconds = seconds[mode] ?? back[this.#mode] ?? DRAWER.crouchSeconds;
     this.#mode = mode;
     this.#touched = this.#pressed = null;
     this.#target = null;
+    this.#offered = null;
     this.#chosen = null;
     this.view.light(null);
   }
@@ -923,13 +1086,18 @@ export class Game {
     const weapon = this.#weapon;
     if (press === 'first' || press === 'second') {
       if (!this.#facing) return;
-      this.#work = null;
+      this.#stopWork();
       this.danger.fight(press === 'second');
       return;
     }
     if (this.danger.grip) return;
     if (this.#work) {
-      if (press === 'main') this.#work = null;
+      if (press === 'main') this.#stopWork();
+      return;
+    }
+    const offered = press === 'main' || press === 'tip' ? this.#offered?.[press] : null;
+    if (offered && hands.item && !weapon) {
+      this.#do(offered);
       return;
     }
     if (this.#atVan && press === 'main' && (this.#atVan === 'back' || !hands.item || weapon)) {
@@ -945,12 +1113,21 @@ export class Game {
     if (hands.item && !weapon) {
       if (press === 'main') this.#letGo();
       else if (press === 'tip') hands.tip();
-      else if (press === 'other') this.#use(hands.item.id);
+      else if (press === 'other' && this.#useOf(hands.item)) this.#use(hands.item.id);
+      else if (press === 'other' && this.#offered?.main) this.#letGo();
+      else if (press === 'other') {
+        const use = this.#heldUse(hands.item);
+        if (use) this.#do(use);
+      }
       return;
     }
     const id = this.#target;
     if (!id) {
       if (this.#gap) this.#workGap(this.#gap, press);
+      else if (this.#tank !== null && !weapon) {
+        const { main } = this.powered.handling.tank(this.#tank, null);
+        if (main && press === 'main') this.#do(main);
+      }
       else if (weapon && press === 'main') this.#letGo();
       return;
     }
@@ -959,7 +1136,10 @@ export class Game {
       this.#letGo();
       return;
     }
-    if (press === 'tip') this.#undo(id);
+    const offers = this.#offersFor(id);
+    const offer = press === 'main' ? offers.main : press === 'tip' ? offers.tip : press === 'other' && !this.#useOf(this.store.get(id)) ? offers.other : undefined;
+    if (offer) this.#do(offer);
+    else if (press === 'tip') this.#undo(id);
     else if (press === 'main' && this.#bed(id)) this.#sleepOn(id);
     else if (press === 'other' && this.#useOf(this.store.get(id))) this.#use(id);
     else if (press === 'main' && this.#wiredIn(id)) this.#disconnect(id);
@@ -1064,7 +1244,7 @@ export class Game {
     const yaw = along === 'x' ? Math.atan2(0, -going) : Math.atan2(-going, 0);
     // The short way round.
     const turn = Math.atan2(Math.sin(yaw - this.#yaw), Math.cos(yaw - this.#yaw));
-    this.#work = null;
+    this.#stopWork();
     this.#gap = null;
     this.#buttons.hush();
     this.view.light(null);
@@ -1089,7 +1269,7 @@ export class Game {
   #vault(way: { x: number; z: number }, reach: number, seconds: number): boolean {
     const to = this.world.overWall(this.#at, way, reach);
     if (!to) return false;
-    this.#work = null;
+    this.#stopWork();
     this.#gap = null;
     this.#climb = { window: null, seconds, from: { ...this.#at, floor: this.#height, yaw: this.#yaw, pitch: this.#pitch }, to: { ...to, floor: floorAt(this.world.groundAt(), to.x, to.z), yaw: this.#yaw }, time: 0, cut: false };
     this.danger.breath.spend(VAULT.breath);
@@ -1266,9 +1446,21 @@ export class Game {
   }
 
   #begin(words: string, seconds: number, ids: readonly string[], finish: () => void, beat: () => void, every: number = WORK.turn): void {
-    this.#work = { words, seconds, ids, finish, beat, every, done: 0, beats: 0 };
+    this.#start({ words, seconds, ids, finish, beat, every });
+  }
+
+  #start(work: Work): void {
+    this.#stopWork();
+    this.#work = { ...work, done: 0, beats: 0 };
     this.#buttons.hush();
     this.view.light(null);
+  }
+
+  /** Leaves it there, however far you'd got. */
+  #stopWork(): void {
+    const work = this.#work;
+    this.#work = null;
+    work?.after?.();
   }
 
   #stepWork(dt: number): void {
@@ -1277,19 +1469,22 @@ export class Game {
     const { stick } = this.#thumbs;
     const still = work.ids.every((id) => this.store.has(id) && !this.world.isMoving(id));
     if (!still || Math.hypot(stick.x, stick.y) > 0.25) {
-      this.#work = null;
+      this.#stopWork();
       return;
     }
     work.done += dt;
     if (work.done > work.beats * work.every + 0.15 && work.done < work.seconds - 0.1) {
       work.beats++;
-      work.beat();
+      work.beat(work.done / work.seconds);
     }
-    if (work.done < work.seconds) return;
+    const more = work.during?.(dt) ?? true;
+    if (work.done < work.seconds && more) return;
     this.#work = null;
     this.#target = null;
+    this.#offered = null;
     this.#chosen = null;
     work.finish();
+    work.after?.();
   }
 
   /** How fast you go with furniture in your arms. */
@@ -1886,14 +2081,26 @@ export class Game {
   #look(dt: number): void {
     if (this.#work || this.#climb || this.#dying !== null) return;
     this.#atVan = this.#chosen ? null : this.#vanOn(this.camera.getWorldDirection(new Vector3()));
+    this.#offered = null;
     if (this.#atVan === 'back' && !this.ride.opened) {
       this.ride.opened = true;
       this.sound.cabDoor(true);
       this.danger.noise(this.#at, NOISE_METRES.vanDoors);
     }
-    if (this.hands.item && !this.#weapon) {
-      this.#target = this.#gap = null;
-      this.view.light(null);
+    const held = this.hands.item;
+    if (held && !this.#weapon) {
+      this.#gap = this.#chosen = null;
+      const { handling } = this.powered;
+      this.#sinceLook += dt;
+      if (this.#sinceLook >= 0.07) {
+        this.#sinceLook = 0;
+        const { clientWidth, clientHeight } = this.canvas;
+        const hit = this.#atVan === 'back' ? null : pick(this.world, this.camera, clientWidth / 2, clientHeight / 2, clientWidth, clientHeight);
+        this.#aimAt(hit && !this.world.isMoving(hit.id) && handling.with(hit.id, held) ? hit.id : null);
+        this.#tank = this.#target || !typeOf(held.type).holds?.fuel ? null : this.#tankAhead();
+      }
+      if (this.#target && this.store.has(this.#target)) this.#offered = handling.with(this.#target, held);
+      else if (this.#tank !== null) this.#offered = handling.tank(this.#tank, held);
       return;
     }
     if (this.#chosen) {
@@ -1914,6 +2121,7 @@ export class Game {
     // With one on its way, shutting the door on it matters more than what you can see past it.
     if (this.#target && this.danger.chased && this.#doorwayAhead()) this.#aimAt(null);
     this.#gap = this.#target ? null : this.#gapAhead();
+    this.#tank = this.#target || this.#gap || this.#weapon ? null : this.#tankAhead();
   }
 
   /** A door that's locked, or could be, or is standing open to be shut. Or a window. */
@@ -1989,6 +2197,11 @@ export class Game {
       this.#buttons.show({ close: zone ? null : 'Close', words: named ? wordsFor(named) : 'Van' });
       return;
     }
+    this.#pads.show(this.#mode === 'play' && this.ready);
+    if (this.#mode === 'play') {
+      this.#buttons.show({ close: 'Stop' });
+      return;
+    }
     if (this.#mode === 'leave') {
       this.#buttons.show({ words: this.#farewell, main: 'Drive home', big: true, other: 'Stay' });
       return;
@@ -2009,7 +2222,7 @@ export class Game {
     // Whatever's near, everything you could do before you can still do.
     const fight = this.#mode === 'walk' && this.#facing ? { first: this.danger.move, second: this.danger.other } : {};
     if (work) {
-      this.#buttons.show({ label: work.words, main: 'Stop', ...fight });
+      this.#buttons.show({ label: typeof work.words === 'string' ? work.words : work.words(), main: 'Stop', ...fight });
       return;
     }
     if (this.#mode === 'drive') {
@@ -2027,14 +2240,29 @@ export class Game {
         this.#buttons.show({ label: wordsFor(hands.item), main: 'Load', big: true, urgent, bag: small ? 'Pack' : null });
         return;
       }
+      const offered = this.#offered;
+      if (offered?.main || offered?.tip) {
+        // What you're holding, and what it would go into.
+        const onto = this.#target ? this.#labelFor(this.#target) : this.#tankWords(this.#tank!);
+        this.#buttons.show({
+          label: typeOf(hands.item.type).holds?.fuel ? `${wordsFor(hands.item)}, ${onto}` : onto,
+          main: offered.main?.says ?? hands.action,
+          big: true,
+          urgent,
+          tip: offered.tip?.says ?? null,
+          other: this.#useOf(hands.item) ?? (offered.main ? hands.action : null),
+          bag: small ? 'Pack' : null,
+        });
+        return;
+      }
       this.#buttons.show({
-        label: wordsFor(hands.item),
+        label: this.#tank === null ? wordsFor(hands.item) : `${wordsFor(hands.item)}, ${this.#tankWords(this.#tank)}`,
         main: hands.action,
         big: true,
         urgent,
         turn: true,
         tip: hands.tipLabel,
-        other: this.#useOf(hands.item),
+        other: this.#useOf(hands.item) ?? this.#heldUse(hands.item)?.says ?? null,
         bag: small ? 'Pack' : null,
       });
       return;
@@ -2059,11 +2287,17 @@ export class Game {
       this.#buttons.show({ label: wordsFor(hands.item!), main: 'Put down', other: this.#useOf(target), bag, ...fight });
       return;
     }
+    if (!target && this.#tank !== null) {
+      this.#buttons.show({ label: this.#tankWords(this.#tank), main: this.powered.handling.tank(this.#tank, null).main?.says ?? null, bag, ...fight });
+      return;
+    }
+    const offers = target ? this.#offersFor(target.id) : {};
+    const take = target && (bed ? 'Sleep' : opens ? 'Open' : fixed ? null : wired ? 'Disconnect' : furniture ? lift : 'Take');
     this.#buttons.show({
-      label: target && wordsFor(target),
-      main: target && (bed ? 'Sleep' : opens ? 'Open' : fixed ? null : wired ? 'Disconnect' : furniture ? lift : 'Take'),
-      other: !weapon && (bed || (opens && !fixed)) ? lift : this.#useOf(target),
-      tip: target && this.#undoing(target.id),
+      label: target && this.#labelFor(target.id),
+      main: offers.main?.says ?? take,
+      other: offers.main ? take : !weapon && (bed || (opens && !fixed)) ? lift : (this.#useOf(target) ?? offers.other?.says ?? null),
+      tip: offers.tip?.says ?? (target && this.#undoing(target.id)),
       bag,
       ...fight,
     });
@@ -2108,6 +2342,7 @@ export class Game {
     if (this.#mode === 'van') return { ...this.stow.pose(this.#vanFrame), fov: STOW_FOV };
     if (this.#mode === 'leave') return this.#leavingPose();
     if (this.#mode === 'drive') return this.#drivingPose();
+    if (this.#mode === 'play') return this.#playingPose();
     // Tall screens need a taller view, or the room turns into a slot.
     const tall = 1 - MathUtils.smoothstep(camera.aspect, 0.5, 1.5);
     // Down on the floor, and over on your side.

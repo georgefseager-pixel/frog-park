@@ -43,6 +43,13 @@ export const NOISE_METRES = {
   /** Taking furniture apart and putting it back together. */
   dismantle: 10,
   runGenerator: 20,
+  /** A radio or a record, for as long as it's on. */
+  radio: 11,
+  pour: 4,
+  /** Fitting something into something, or flicking a switch. */
+  fit: 2,
+  cook: 4,
+  brew: 7,
   forceDoorByHand: 25,
   startVan: 30,
   /** The engine, ticking over, creeping along and flat out. It's let out every so often, and a second of it is worth this much of anything else for bringing more of them. */
@@ -631,6 +638,13 @@ export const LIGHT = {
   ambientShed: 1.7,
   /** The least light there is to search a drawer by, as a share of daylight. */
   closeInDark: 0.55,
+  /** With less daylight in a room than this, its lamps are what lights it. */
+  lamplight: 0.35,
+  /** How much of what a lamp gives goes all round the room, and how much your eyes make of it. */
+  lampGlow: 0.16,
+  /** The same, for one you've got in your hand, which has nothing else to light the room with. */
+  lampCarried: 0.5,
+  lampAmbient: 0.012,
 } as const;
 
 /**
@@ -725,6 +739,25 @@ export const FUEL = {
   can: [4, 8],
   car: [0, 3.5],
   generator: [0, 2],
+} as const;
+
+/** What's going on a screen. */
+export const SCREENS_ON = {
+  /** How near you have to be for it to be worth drawing, in metres, and how many pictures a second nobody's watching. */
+  near: 7,
+  rate: 10,
+  most: 2,
+  /**
+   * How much of your screen a game fills, across, and down when the phone's upright and when it's on its side. `sinks` is
+   * how far above the middle the picture goes, to leave room for your thumbs. A handheld leaves more of itself to be seen.
+   */
+  across: 0.94,
+  held: 0.6,
+  down: [0.6, 0.84],
+  sinks: [0.13, 0],
+  fov: 42,
+  /** How long it takes to sit down to one, in seconds. */
+  sits: 0.55,
 } as const;
 
 /** Making things to eat and drink. */

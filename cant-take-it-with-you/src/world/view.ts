@@ -95,7 +95,7 @@ export class WorldView {
       return;
     }
     const { model } = restsOf(type)[location.wall ? 0 : location.rest % restsOf(type).length]!;
-    const solid = solidOf(type, variation, location.wall ? undefined : model, item.ajar);
+    const solid = solidOf(type, variation, location.wall ? undefined : model, this.world.looks(id));
     let thing = this.#things.get(id);
     if (thing && thing.kind.solid !== solid) {
       this.#dropThing(id);
@@ -358,13 +358,17 @@ export class WorldView {
 
 /** Puts a moving copy of something out in the open, such as a chest with real drawers, exactly where the thing itself is. */
 export function standIn(copy: Object3D, world: World, id: string): void {
+  modelAt(world, id).decompose(copy.position, copy.quaternion, copy.scale);
+  copy.updateMatrixWorld(true);
+}
+
+/** From how the model of something is made to where it is, for whatever has to go exactly on it. */
+export function modelAt(world: World, id: string): Matrix4 {
   const item = world.store.get(id);
   const { location, type, variation } = item;
   if (location.place !== 'world') throw new Error(`${id} isn't out in the open`);
-  const matrix = matrixFor(world.posedFor(item, location.rest), new Vector3(...location.at), new Quaternion(...location.turn), new Matrix4());
   // The one everybody sees was centred when it was made, and the copy wasn't.
-  matrix.multiply(solidOf(type, variation).fit).decompose(copy.position, copy.quaternion, copy.scale);
-  copy.updateMatrixWorld(true);
+  return matrixFor(world.posedFor(item, location.rest, location.wall), new Vector3(...location.at), new Quaternion(...location.turn), new Matrix4()).multiply(solidOf(type, variation).fit);
 }
 
 /** Where to draw a model so that its resting shape sits at a place, turned. */

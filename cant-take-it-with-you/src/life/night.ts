@@ -4,7 +4,8 @@
  */
 import { nameOf, typeOf, useOf } from '../items/catalogue';
 import type { Item, ItemStore } from '../items/store';
-import { LIFE } from '../tuning';
+import type { Stop } from '../items/workings';
+import { COOKING, LIFE } from '../tuning';
 import type { Life, Use } from './body';
 
 export type Levels = { readonly food: number; readonly water: number; readonly health: number };
@@ -18,10 +19,15 @@ export type Night = {
   readonly wounds: number;
   /** Eaten and drunk. */
   readonly used: readonly string[];
+  /** What supper was heated on, which takes a meal's worth of gas. */
+  readonly stove?: string;
   /** What's a day older, and how old, and what has turned. */
   readonly aged: readonly { readonly id: string; readonly nights: number }[];
   readonly turned: readonly { readonly id: string; readonly variation: number }[];
 };
+
+/** What's been going on at home: which fridges stayed cold, what ran out, and whether there's anything to cook on and how many meals it has left. */
+export type Overnight = { readonly cold: ReadonlySet<string>; readonly stops: readonly Stop[]; readonly stove?: { readonly id: string; readonly left: number } };
 
 const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const count = (n: number) => NUMBERS[n] ?? String(n);
@@ -32,6 +38,31 @@ export function serving({ type, variation }: Pick<Item, 'type' | 'variation'>, n
   const { name, detail } = nameOf(type, variation);
   const [one, more] = typeOf(type).use!.served!;
   return (n === 1 ? one : more).replace('#', count(n)).replace('{name}', name.toLowerCase()).replace('{detail}', detail.toLowerCase()).replace(/ +/g, ' ');
+}
+
+/** What they're called, one or more of each: "milk", "eggs", "milk bottles". */
+function namesOf(items: readonly Item[]): string[] {
+  const found = new Map<string, number>();
+  for (const { type, variation } of items) {
+    const { name } = nameOf(type, variation);
+    found.set(name, (found.get(name) ?? 0) + 1);
+  }
+  return [...found].map(([name, n]) => name.toLowerCase() + (n > 1 && !name.endsWith('s') ? 's' : ''));
+}
+
+/** Whether it's any better for being cooked. */
+const hots = ({ type, variation }: Item) => !!typeOf(type).variations[variation]!.cooks;
+
+/** "two tins of tomatoes and an onion". */
+function helpings(items: readonly Item[]): string {
+  const kinds = new Map<string, { item: Item; n: number }>();
+  for (const item of items) {
+    const key = `${item.type}-${item.variation}`;
+    const kind = kinds.get(key) ?? { item, n: 0 };
+    kind.n++;
+    kinds.set(key, kind);
+  }
+  return list([...kinds.values()].map(({ item, n }) => serving(item, n)));
 }
 
 /** Everything at home that could be eaten or drunk: what's about the house first, then the van, then what you carry. */
@@ -67,14 +98,16 @@ function choose(from: ReturnType<typeof larder>, level: number, drop: number, wh
 }
 
 /** Spends the night, in `life`. What happened to things in the house is for whoever asked to carry out. */
-export function spendNight(store: ItemStore, life: Life, bed: string): Night {
+export function spendNight(store: ItemStore, life: Life, bed: string, { cold, stops, stove }: Overnight = { cold: new Set(), stops: [] }): Night {
   const { food, water, health } = life;
   const before = { food, water, health };
   const hours = life.untilMorning;
-  const from = larder(store);
+  // Anything that's better hot is had hot, if there's something to heat it on.
+  const from = larder(store).map((each) => (stove && hots(each.item) ? { ...each, use: { ...each.use, food: (each.use.food ?? 0) * COOKING.hot } } : each));
   const drops = { food: (hours * LIFE.asleep) / LIFE.foodHours, water: (hours * LIFE.asleep) / LIFE.waterHours };
   const plates = { food: choose(from, food, drops.food, 'food'), water: choose(from, water, drops.water, 'water') };
   const used = [...plates.food, ...plates.water];
+  const heated = stove ? plates.food.filter(({ item }) => hots(item)).map(({ item }) => item) : [];
 
   // Enough to go to bed on, whether from supper or from before.
   const enough = (what: 'food' | 'water') =>
@@ -88,19 +121,13 @@ export function spendNight(store: ItemStore, life: Life, bed: string): Night {
     const [did, still, nothing] = what === 'food' ? ['Ate', 'Still hungry.', 'Nothing to eat.'] : ['Drank', 'Still thirsty.', 'Nothing to drink.'];
     // An empty cupboard is always worth saying, even if you could do without tonight.
     if (!plate.length) return full[what] && from.some(({ use }) => (use.verb === 'Eat') === (what === 'food')) ? [] : [{ text: nothing!, bad: true }];
-    const kinds = new Map<string, { item: Item; n: number }>();
-    for (const { item } of plate) {
-      const key = `${item.type}-${item.variation}`;
-      const kind = kinds.get(key) ?? { item, n: 0 };
-      kind.n++;
-      kinds.set(key, kind);
-    }
-    const text = `${did} ${list([...kinds.values()].map(({ item, n }) => serving(item, n)))}.`;
+    const text = `${did} ${helpings(plate.map(({ item }) => item))}.`;
     return full[what] ? [{ text }] : [{ text }, { text: still!, bad: true }];
   };
   const moved = (what: 'food' | 'water') => Math.abs(life[what] - before[what]);
   const lines: Line[] = (moved('food') >= moved('water') ? (['food', 'water'] as const) : (['water', 'food'] as const)).flatMap(say);
   if (!lines.length) lines.push({ text: 'Wasn’t hungry.' });
+  if (heated.length) lines.push({ text: `Heated ${helpings(heated)} on the stove.${stove!.left <= 1 ? ' That was the last of the gas.' : ''}`, ...(stove!.left <= 1 && { bad: true as const }) });
 
   // The last of something is worth knowing before you need it.
   const gone = (['food', 'water'] as const).filter((what) => plates[what].length && !from.some((each) => !used.includes(each) && (each.use.verb === 'Eat') === (what === 'food')));
@@ -108,21 +135,30 @@ export function spendNight(store: ItemStore, life: Life, bed: string): Night {
 
   const aged: { id: string; nights: number }[] = [];
   const turned: { id: string; variation: number }[] = [];
-  const bad = new Map<string, number>();
+  const bad: Item[] = [];
+  const kept: Item[] = [];
   for (const item of store.all()) {
     const { goes } = typeOf(item.type).variations[item.variation]!;
     if (!goes || used.some((each) => each.item.id === item.id)) continue;
+    if (store.within(item.id).some((each) => cold.has(each))) {
+      kept.push(item);
+      continue;
+    }
     const nights = (item.nights ?? 0) + 1;
     if (nights < goes.nights) {
       aged.push({ id: item.id, nights });
       continue;
     }
     turned.push({ id: item.id, variation: goes.to });
-    const { name } = nameOf(item.type, item.variation);
-    bad.set(name, (bad.get(name) ?? 0) + 1);
+    bad.push(item);
   }
-  if (bad.size) {
-    const names = [...bad].map(([name, n]) => name.toLowerCase() + (n > 1 && !name.endsWith('s') ? 's' : ''));
+  if (kept.length) lines.push({ text: `The fridge kept the ${list(namesOf(kept))} fresh.` });
+  for (const { id, stuff } of stops) {
+    const name = nameOf(store.get(id).type, store.get(id).variation).name.toLowerCase();
+    lines.push({ text: stuff === 'fuel' ? 'The generator ran out of fuel.' : stuff === 'charge' ? `The ${name}’s batteries ran flat.` : `The ${name} stopped.`, bad: true });
+  }
+  if (bad.length) {
+    const names = namesOf(bad);
     lines.push({ text: `The ${list(names)} ${names.length > 1 || names[0]!.endsWith('s') ? 'have' : 'has'} gone off.`, bad: true });
   }
 
@@ -132,5 +168,5 @@ export function spendNight(store: ItemStore, life: Life, bed: string): Night {
   else if (!well) lines.push({ text: `Slept badly on the ${bed}.`, bad: true });
   else lines.push({ text: `Slept well enough on the ${bed}.` });
 
-  return { day: life.day, lines, before, after: { food: life.food, water: life.water, health: life.health }, wounds: life.wounds, used: used.map(({ item }) => item.id), aged, turned };
+  return { day: life.day, lines, before, after: { food: life.food, water: life.water, health: life.health }, wounds: life.wounds, used: used.map(({ item }) => item.id), aged, turned, ...(heated.length && { stove: stove!.id }) };
 }

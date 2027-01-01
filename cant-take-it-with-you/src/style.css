@@ -633,6 +633,59 @@ button:active {
   bottom: calc(env(safe-area-inset-bottom) + 14px);
 }
 
+/* For playing a game. The whole of the bottom of the screen listens, and each button's a bit bigger than it looks. */
+#pads {
+  position: fixed;
+  inset: auto 0 0;
+  height: 38%;
+  touch-action: none;
+}
+
+#pads button {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + 92px);
+  width: 82px;
+  min-width: 0;
+  height: 82px;
+  padding: 0;
+  border-radius: 24px;
+  font-size: 17px;
+  pointer-events: none;
+}
+
+#pads .left {
+  left: calc(env(safe-area-inset-left) + 20px);
+}
+
+#pads .right {
+  left: calc(env(safe-area-inset-left) + 112px);
+}
+
+#pads .fire {
+  right: calc(env(safe-area-inset-right) + 20px);
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: rgb(150 104 50 / 0.92);
+  border-color: rgb(245 226 188 / 0.6);
+}
+
+#pads :is(.left, .right)::before {
+  content: '';
+  position: absolute;
+  inset: 28px;
+  background: currentcolor;
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+}
+
+#pads .right::before {
+  transform: scaleX(-1);
+}
+
+#pads .down {
+  filter: brightness(1.5);
+}
+
 /* Black between one place and the next. */
 /* The drive there and back. Everything in it moves by itself, whatever else the phone is busy with. See `travel.ts`. */
 #travel {
@@ -1032,6 +1085,14 @@ button:active {
     height: 44px;
     min-width: 88px;
     padding: 0 20px;
+  }
+
+  #pads {
+    height: 70%;
+  }
+
+  #pads button {
+    bottom: calc(env(safe-area-inset-bottom) + 34px);
   }
 
   #zone {

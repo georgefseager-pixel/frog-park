@@ -3,6 +3,8 @@
  * if a phone won't play sound, or it's muted, the game carries on without.
  */
 import { BIRD_RATE, birdsong, nextSinger, SINGER_KEYS, type Singer } from './birdsong';
+import type { Bleep } from './games/kit';
+import { Hums, type Going } from './hums';
 import type { Cry } from './zombies/mind';
 
 type Spot = { readonly x: number; readonly z: number };
@@ -48,6 +50,7 @@ export class Sound {
   #beat = 0;
   #gust = 0;
   #engine: ReturnType<Sound['makeEngine']> | null = null;
+  #hums: Hums | null = null;
   #revs = 0;
   #song = 6;
 
@@ -97,6 +100,7 @@ export class Sound {
     wind.start();
     this.#wind = { gain, filter };
     this.#engine = this.makeEngine(context);
+    this.#hums = new Hums(context, this.#noise, this.#out);
   }
 
   /** Four tired cylinders. The notes give it a pitch, the noise makes it rough, and both come in lumps. */
@@ -173,6 +177,11 @@ export class Sound {
     gain.gain.setTargetAtTime(level, currentTime, 0.1);
     dull.frequency.setTargetAtTime(top, currentTime, 0.1);
     pan.pan.setTargetAtTime(side, currentTime, 0.1);
+  }
+
+  /** Everything that's on, every frame. */
+  running(dt: number, going: readonly Going[]): void {
+    if (this.#ready) this.#hums?.step(dt, going, this.#ear);
   }
 
   /** Stops everything, as when the game's put away or for the last look round. */
@@ -268,6 +277,93 @@ export class Sound {
       source.connect(gain).connect(to);
       source.start(start);
       source.stop(start + long * last + 0.02);
+    }
+  }
+
+  // Machines ----------------------------------------------------------------------------
+
+  /** A switch, or a plug going in. */
+  click(at: Spot): void {
+    const to = this.#place(at, 12);
+    if (!to) return;
+    this.#burst(to, { long: 0.02, loud: 0.5, from: 2600, q: 1.2, attack: 0.001 });
+    this.#burst(to, { at: 0.045, long: 0.025, loud: 0.3, from: 1500, q: 1.5, attack: 0.001 });
+  }
+
+  /** Something small being fitted into something else, or coming out of it. */
+  fitted(at: Spot, out = false): void {
+    const to = this.#place(at, 12);
+    if (!to) return;
+    this.#burst(to, { long: 0.07, loud: 0.26, from: out ? 1900 : 1100, to: out ? 1100 : 1900, q: 1.3, attack: 0.02 });
+    this.#burst(to, { at: 0.09, long: 0.03, loud: 0.5, from: 2100, q: 1.4, attack: 0.001 });
+    this.#tone(to, { at: 0.09, long: 0.04, loud: 0.16, from: 520, to: 360 }, 'triangle');
+  }
+
+  /** Two goes with the cord, and it catches. */
+  pullCord(at: Spot): void {
+    const to = this.#place(at, 24);
+    if (!to) return;
+    for (const [when, loud] of [[0, 0.6], [0.42, 0.9]] as const) {
+      this.#burst(to, { at: when, long: 0.2, loud: 0.5 * loud, from: 700, to: 2100, q: 1.4, attack: 0.05 });
+      for (let i = 0; i < 4; i++) this.#tone(to, { at: when + 0.04 + i * 0.045, long: 0.05, loud: 0.3 * loud, from: 88, to: 60 }, 'triangle');
+    }
+  }
+
+  /** Fuel or water going from one thing into another, a glug at a time. */
+  pour(at: Spot, full: number): void {
+    const to = this.#place(at, 12);
+    if (!to) return;
+    const pitch = 240 + full * 330;
+    for (let i = 0; i < 3; i++) {
+      const when = i * 0.11 + Math.random() * 0.03;
+      this.#tone(to, { at: when, long: 0.085, loud: 0.17, from: pitch * (0.85 + Math.random() * 0.3), to: pitch * 1.5, attack: 0.015 });
+      this.#burst(to, { at: when, long: 0.1, loud: 0.1, from: 1500, to: 2400, q: 0.9, attack: 0.03 });
+    }
+  }
+
+  /** Something in a pan. */
+  sizzle(at: Spot): void {
+    const to = this.#place(at, 9);
+    if (!to) return;
+    this.#burst(to, { long: 0.6, loud: 0.16, from: 5200, to: 4200, q: 0.5, attack: 0.16 });
+    for (let i = 0; i < 5; i++) this.#burst(to, { at: Math.random() * 0.5, long: 0.02, loud: 0.1 + Math.random() * 0.2, from: 3000 + Math.random() * 3000, q: 2, attack: 0.001 });
+  }
+
+  /** Coffee: grinding first, then steam and a drip. `share` is how far along it is. */
+  brew(at: Spot, share: number): void {
+    const to = this.#place(at, 12);
+    if (!to) return;
+    if (share < 0.35) {
+      this.#burst(to, { long: 0.42, loud: 0.42, from: 900, to: 1150, q: 0.8, attack: 0.05 });
+      this.#tone(to, { long: 0.4, loud: 0.07, from: 148, to: 152, attack: 0.04 }, 'sawtooth');
+      return;
+    }
+    this.#tone(to, { long: 0.42, loud: 0.05, from: 98, to: 101, attack: 0.05 }, 'sawtooth');
+    this.#burst(to, { long: 0.5, loud: 0.15, from: 3600, to: 5200, q: 0.5, attack: 0.1 });
+    if (share > 0.5) for (let i = 0; i < 3; i++) this.#tone(to, { at: i * 0.13, long: 0.05, loud: 0.07, from: 900 + Math.random() * 300, to: 1500 });
+  }
+
+  /** A spring being wound. */
+  wind(at: Spot): void {
+    const to = this.#place(at, 9);
+    if (!to) return;
+    for (let i = 0; i < 6; i++) this.#burst(to, { at: i * 0.045, long: 0.016, loud: 0.34, from: 2700 + i * 60, q: 4, attack: 0.001 });
+  }
+
+  /** One of the noises a game makes. */
+  bleep(at: Spot, bleep: Bleep, pitch = 1, loud = 1): void {
+    const to = this.#place(at, 11);
+    if (!to) return;
+    const beep = (when: number, from: number, to_: number, long: number, level: number, type: OscillatorType = 'square') => this.#tone(to, { at: when, long, loud: level * loud * 0.1, from: from * pitch, to: to_ * pitch, attack: 0.002 }, type);
+    switch (bleep) {
+      case 'jump': return beep(0, 260, 620, 0.13, 1);
+      case 'good': return beep(0, 660, 660, 0.05, 0.9), beep(0.05, 990, 990, 0.1, 0.9);
+      case 'better': return [660, 880, 1320].forEach((hertz, i) => beep(i * 0.055, hertz, hertz, i === 2 ? 0.16 : 0.06, 0.9));
+      case 'bad': return beep(0, 220, 70, 0.3, 1.2, 'sawtooth');
+      case 'over': return [392, 330, 262, 196].forEach((hertz, i) => beep(0.15 + i * 0.15, hertz, hertz, i === 3 ? 0.4 : 0.13, 1));
+      case 'tick': return beep(0, 880, 880, 0.03, 0.6);
+      case 'thrust': return this.#burst(to, { long: 0.1, loud: 0.12 * loud, from: 480 * pitch, to: 300 * pitch, q: 0.7, attack: 0.01 });
+      case 'land': return beep(0, 180, 120, 0.07, 1, 'triangle');
     }
   }
 

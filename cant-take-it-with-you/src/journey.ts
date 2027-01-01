@@ -127,6 +127,7 @@ export class Journey {
     const world = new World(rapier, store, shapes, street ? this.#street! : HOME, { ...(doors && { angles: doors }), ...(locked && { locked }), ...(hurt && { hurt }) }, windows);
     // At home it's always in its own place, unless you were on your way in or out.
     this.works.where = new Cables(world);
+    world.looks = (id) => store.get(id).ajar ?? this.works.state(id);
     const van = street || this.#person?.seated ? this.#person?.van : null;
     if (van) world.parkVan(van);
     if (this.#bare) {
@@ -172,6 +173,11 @@ export class Journey {
   /** Litres in the van. */
   get fuel(): number {
     return this.#fuel;
+  }
+
+  /** How much more the van would take. */
+  get room(): number {
+    return FUEL.tank - this.#fuel;
   }
 
   /** What's in the tank of a parked car. */

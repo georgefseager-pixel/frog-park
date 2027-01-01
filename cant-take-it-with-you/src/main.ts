@@ -43,8 +43,9 @@ function storage(): Shelf | null {
 
 type Start = { readonly home: Home | null; readonly shelf: Shelf | null; readonly note: string | null };
 
-/** Finds the home to open. `?test=500`, `?seed=7` and `?street` are for trying things out, and never touch a saved home. */
+/** Finds the home to open. `?test=500`, `?test=power`, `?seed=7` and `?street` are for trying things out, and never touch a saved home. */
 async function findHome(): Promise<Start> {
+  if (query.get('test') === 'power') return { home: null, shelf: null, note: 'Test home. Nothing here is saved.' };
   if (query.has('test')) {
     const home = homeFromText(await (await fetch(testHome)).text());
     return { home, shelf: null, note: 'Test home. Nothing here is saved.' };
@@ -120,9 +121,14 @@ async function start() {
   /** Long enough for a picture to have been drawn. */
   const drawn = () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
 
+  let set = false;
   /** Puts up the place you're in, with you in it. It's a lot of work, so there's a breath taken between one part and the next. */
   const arrive = async (breathe: () => Promise<void> = () => wait(0)): Promise<Game> => {
     const world = journey.arrive(rapier);
+    if (query.get('test') === 'power' && journey.trips === 0 && !set) {
+      set = true;
+      (await import('./world/test-power')).setOutMachines(journey, world);
+    }
     await breathe();
     const house = buildHouse(world.plan);
     sendOff(house.root);
@@ -167,7 +173,7 @@ async function start() {
     renderer.compile(scene, camera);
     scene.remove(drawings);
     await breathe();
-    warmUp([house.root, here.view.root], house.van.cab);
+    warmUp([house.root, here.view.root, here.powered.live.root], house.van.cab);
     sound.prepare();
     return here;
   };

@@ -398,7 +398,7 @@ export class Danger {
   step(dt: number, you: You, dark: boolean): void {
     this.#you = you;
     if (you.laden || you.busy) this.#asked = this.#trodden = null;
-    this.breath.step(dt, you.pace > 0.4);
+    this.breath.step(dt, you.pace > 0.4, this.journey.life.lively);
     this.#pant(dt);
     this.#stepFight(dt);
     this.#stopped = Math.max(0, this.#stopped - dt);

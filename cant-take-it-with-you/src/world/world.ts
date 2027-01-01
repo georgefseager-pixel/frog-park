@@ -53,6 +53,8 @@ export class World {
   readonly doors: Doors;
   readonly windows: Windows;
   readonly loose = new Map<string, Loose>();
+  /** How something looks just now, for its model: with its drawers left open, or switched on. Nothing, if it's as it was made. */
+  looks: (id: string) => readonly number[] = (id) => this.store.get(id).ajar ?? [];
   /** Told whenever something appears, moves or goes. */
   onMoved: (id: string) => void = () => {};
   /** Told when something comes to rest and its record is up to date. */

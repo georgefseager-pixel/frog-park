@@ -1,14 +1,31 @@
 /** The few words and buttons on screen. */
-import { nameOf } from './items/catalogue';
+import { litres } from './handling';
+import type { Cartridge } from './games/kit';
+import { nameOf, packable, typeOf } from './items/catalogue';
 import type { Item } from './items/store';
 import { PLACING, TOUCH } from './tuning';
 
 const find = <T extends HTMLElement>(id: string) => document.querySelector<T>(id)!;
 
 /** "Jumper (Blue)". Nothing longer. */
-export function wordsFor(item: Pick<Item, 'type' | 'variation' | 'part'>): string {
+export function wordsFor(item: Pick<Item, 'type' | 'variation' | 'part' | 'level'>): string {
   const { name, detail } = nameOf(item.type, item.variation, item.part);
-  return detail ? `${name} (${detail})` : name;
+  const words = [detail, item.part ? null : howFull(item)].filter(Boolean).join(', ');
+  return words ? `${name} (${words})` : name;
+}
+
+/** How much is left in something, where that isn't just all of it. */
+function howFull({ type, level }: Pick<Item, 'type' | 'level'>): string | null {
+  const { fuel, charge, gas } = typeOf(type).holds ?? {};
+  // A generator says more about itself than this.
+  if (fuel) return packable(type) ? litres(level?.fuel ?? fuel.new) : null;
+  if (charge) {
+    const share = (level?.charge ?? charge.new) / charge.most;
+    return share <= 0 ? 'Flat' : share < 0.25 ? 'Nearly flat' : share < 0.7 ? 'Half flat' : null;
+  }
+  if (!gas) return null;
+  const meals = Math.ceil(level?.gas ?? gas.new);
+  return meals ? `${meals} meal${meals > 1 ? 's' : ''}` : 'Empty';
 }
 
 export type Press = 'main' | 'other' | 'tip' | 'bag' | 'close' | 'use' | 'first' | 'second';
@@ -33,6 +50,94 @@ export type Shown = {
   /** Along the top, while searching. */
   readonly words?: string | null;
 };
+
+/** What you play a game with: thumbs on a phone, or the arrows and the space bar. Held down for as long as you hold them. */
+export class PlayPads {
+  readonly #root = find('#pads');
+  readonly #keys = { left: find('#pads .left'), right: find('#pads .right'), fire: find('#pads .fire') };
+  /** Every finger that's down, and what it's on. */
+  readonly #down = new Map<number | string, 'left' | 'right' | 'fire'>();
+  #steers = false;
+
+  constructor(signal: AbortSignal) {
+    const root = this.#root;
+    const on = (event: PointerEvent) => {
+      const { clientX: x, clientY: y } = event;
+      for (const key of ['left', 'right', 'fire'] as const) {
+        const { left, right, top, bottom } = this.#keys[key].getBoundingClientRect();
+        // Thumbs wander, so the buttons are bigger than they look.
+        const near = 22;
+        if (right > left && x > left - near && x < right + near && y > top - near && y < bottom + near) {
+          // Between the two of them, it's whichever's closer.
+          if (key === 'left' && this.#steers && x > (right + this.#keys.right.getBoundingClientRect().left) / 2) continue;
+          return key;
+        }
+      }
+      return null;
+    };
+    const press = (event: PointerEvent) => {
+      const key = on(event);
+      if (key) this.#down.set(event.pointerId, key);
+      else this.#down.delete(event.pointerId);
+      this.#light();
+    };
+    root.addEventListener('pointerdown', (event) => {
+      root.setPointerCapture(event.pointerId);
+      press(event);
+    }, { signal });
+    // Sliding from one to the other works, as it would on a real one.
+    root.addEventListener('pointermove', (event) => this.#down.has(event.pointerId) && press(event), { signal });
+    for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
+      root.addEventListener(end, ({ pointerId }) => {
+        this.#down.delete(pointerId);
+        this.#light();
+      }, { signal });
+    }
+    root.addEventListener('contextmenu', (event) => event.preventDefault(), { signal });
+    const keys: Readonly<Record<string, 'left' | 'right' | 'fire'>> = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ' ': 'fire', ArrowUp: 'fire', w: 'fire' };
+    window.addEventListener('keydown', ({ key }) => {
+      if (keys[key] && !root.hidden) this.#down.set(key, keys[key]);
+    }, { signal });
+    window.addEventListener('keyup', ({ key }) => this.#down.delete(key), { signal });
+  }
+
+  #light(): void {
+    for (const key of ['left', 'right', 'fire'] as const) this.#keys[key].classList.toggle('down', this[key]);
+  }
+
+  #is(which: 'left' | 'right' | 'fire'): boolean {
+    for (const each of this.#down.values()) if (each === which) return true;
+    return false;
+  }
+  get left(): boolean {
+    return this.#is('left');
+  }
+  get right(): boolean {
+    return this.#is('right');
+  }
+  get fire(): boolean {
+    return this.#is('fire');
+  }
+
+  /** Only what this game needs. */
+  set({ steer, fire }: Pick<Cartridge, 'steer' | 'fire'>): void {
+    this.#steers = steer;
+    this.#keys.left.hidden = this.#keys.right.hidden = !steer;
+    this.#keys.fire.hidden = !fire;
+    this.#keys.fire.textContent = fire;
+  }
+
+  show(shown: boolean): void {
+    if (this.#root.hidden === !shown) return;
+    this.#root.hidden = !shown;
+    this.clear();
+  }
+
+  clear(): void {
+    this.#down.clear();
+    this.#light();
+  }
+}
 
 export class Buttons {
   readonly #label = find('#label');

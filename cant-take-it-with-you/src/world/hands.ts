@@ -41,7 +41,9 @@ export class Hands {
     if (held?.location.place === 'hands') this.#hold(held, held.location.rest);
   }
 
+  /** As it is now, which changes as it's used or filled. */
   get item(): Item | null {
+    if (this.#item && this.world.store.has(this.#item.id)) this.#item = this.world.store.get(this.#item.id);
     return this.#item;
   }
 
@@ -86,6 +88,11 @@ export class Hands {
   receive(id: string): void {
     const item = this.world.store.get(id);
     if (item.location.place === 'hands') this.#hold(item, item.location.rest);
+  }
+
+  /** It's been switched on, or something's been fitted to it. */
+  redraw(): void {
+    if (this.#item) this.#draw();
   }
 
   /** It has gone somewhere else. */
@@ -144,8 +151,8 @@ export class Hands {
     return item.id;
   }
 
-  /** Follows where you're looking. */
-  step(dt: number, aim: Aim): void {
+  /** Follows where you're looking. `ready` is when there's something in front of you that it could go into, and you're holding it up to that. */
+  step(dt: number, aim: Aim, ready = false): void {
     const item = this.#item;
     if (!item) return;
     const key = [...aim.eye.toArray(), ...aim.way.toArray(), this.#spin, this.#rest].map((v) => v.toFixed(4)).join();
@@ -177,6 +184,13 @@ export class Hands {
       turn.setFromAxisAngle(new Vector3(0, 1, 0), aim.yaw + this.#spin);
     }
     const posed = spot?.posed ?? this.world.posedFor(item, this.#rest);
+    if (ready) {
+      const size = posed.high.clone().sub(posed.low);
+      const side = new Vector3(-aim.way.z, 0, aim.way.x).normalize();
+      at.copy(aim.eye).addScaledVector(aim.way, 0.42 + size.length() * 0.7).addScaledVector(side, 0.11 + size.x * 0.34);
+      at.y -= 0.13 + size.y * 0.8;
+      turn.setFromAxisAngle(new Vector3(0, 1, 0), aim.yaw + this.#spin);
+    }
     if (posed !== this.#posed) {
       this.#posed = posed;
       this.#inner.position.copy(posed.offset);
@@ -194,7 +208,7 @@ export class Hands {
       this.#drawing.quaternion.copy(this.#turn);
     }
     const [wide, deep] = [posed.high.x - posed.low.x, posed.high.z - posed.low.z];
-    this.#shade.visible = !!spot && !spot.wall && !this.#cloth;
+    this.#shade.visible = !ready && !!spot && !spot.wall && !this.#cloth;
     this.#shade.position.set(this.#at.x, (spot?.at.y ?? 0) + 0.004, this.#at.z);
     this.#shade.quaternion.copy(this.#turn).multiply(FLAT);
     this.#shade.scale.set(wide * 1.5 + 0.03, deep * 1.5 + 0.03, 1);
@@ -229,7 +243,7 @@ export class Hands {
     }
     this.#inner.clear();
     const other = restsOf(item.type)[this.#rest % restsOf(item.type).length]!.model;
-    for (const { geometry, material } of solidOf(item.type, item.variation, other).meshes) {
+    for (const { geometry, material } of solidOf(item.type, item.variation, other, this.world.looks(item.id)).meshes) {
       const mesh = new Mesh(geometry, material);
       mesh.receiveShadow = true;
       this.#inner.add(mesh);
