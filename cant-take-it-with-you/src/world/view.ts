@@ -19,11 +19,15 @@ import {
 } from 'three';
 import { clothMaterial, solidOf, type Posed, type Solid } from '../art/shapes';
 import { restsOf, typeOf } from '../items/catalogue';
+import { plotAt, roomAt } from '../house/plan';
 import { clothMesh, relightCloth } from '../rummage/look';
 import { RENDER } from '../tuning';
 import { isSpread, type World } from './world';
 
-type Thing = { readonly kind: Kind; readonly matrix: Matrix4; readonly ball: Sphere };
+type Thing = { readonly kind: Kind; readonly matrix: Matrix4; readonly ball: Sphere; room: number; house: number };
+
+/** Which rooms can be seen into, with -1 for outside, or null for all of them, and which house's shadows are being drawn. */
+export type Drawn = { readonly seen: ReadonlySet<number> | null; readonly region: number };
 
 /** Everything that shares one shape and one look. */
 type Kind = {
@@ -89,7 +93,7 @@ export class WorldView {
     }
     if (!thing) {
       const kind = this.#kindFor(solid);
-      thing = { kind, matrix: new Matrix4(), ball: new Sphere() };
+      thing = { kind, matrix: new Matrix4(), ball: new Sphere(), room: -1, house: 0 };
       kind.things.set(id, thing);
       this.#things.set(id, thing);
     }
@@ -106,6 +110,9 @@ export class WorldView {
     const { low, high } = this.world.solids.box(id);
     thing.ball.center.copy(low).add(high).multiplyScalar(0.5);
     thing.ball.radius = low.distanceTo(high) / 2;
+    const { x, z } = thing.ball.center;
+    thing.room = roomAt(this.world.plan, x, z);
+    thing.house = plotAt(this.world.plan, x);
     thing.kind.changed = true;
   }
 
@@ -141,23 +148,27 @@ export class WorldView {
   }
 
   /** Decides what to draw, and how finely, for this frame. */
-  update(camera: PerspectiveCamera, viewHeight: number): void {
+  update(camera: PerspectiveCamera, viewHeight: number, { seen, region }: Drawn): void {
     const frustum = new Frustum().setFromProjectionMatrix(
       new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     );
     const scale = viewHeight / 2 / Math.tan((camera.fov * Math.PI) / 360);
+    this.#showCloths({ seen, region });
     for (const kind of this.#kinds.values()) {
       const near: string[] = [];
       const far: string[] = [];
       const rest: string[] = [];
-      for (const [id, { ball }] of kind.things) {
-        if (!frustum.intersectsSphere(ball)) rest.push(id);
-        else {
+      for (const [id, { ball, room, house }] of kind.things) {
+        const shown = seen ? seen.has(room) : house === region;
+        if (!shown || !frustum.intersectsSphere(ball)) {
+          // Out of sight, it's only there for its shadow.
+          if (house === region) rest.push(id);
+        } else {
           const away = Math.max(ball.center.distanceTo(camera.position) - ball.radius, 0.05);
           (((ball.radius * scale) / away > RENDER.nearPixels ? near : far) as string[]).push(id);
         }
       }
-      const order = `${near.join()}|${far.join()}|${rest.length}`;
+      const order = `${near.join()}|${far.join()}|${rest.length}|${region}`;
       if (!kind.changed && order === kind.order) continue;
       kind.order = order;
       kind.changed = false;
@@ -167,6 +178,15 @@ export class WorldView {
       kind.all = far.length + rest.length + near.length;
       // Near ones cast their shadows through the simpler shape too.
       this.#fill(kind.far, near, kind.farSeen, far.length + rest.length);
+    }
+  }
+
+  #showCloths({ seen, region }: Drawn): void {
+    for (const mesh of this.#cloths.values()) {
+      const { center } = mesh.geometry.boundingSphere ?? { center: null };
+      if (!center) continue;
+      const shown = seen ? seen.has(roomAt(this.world.plan, center.x, center.z)) : true;
+      mesh.visible = shown || plotAt(this.world.plan, center.x) === region;
     }
   }
 

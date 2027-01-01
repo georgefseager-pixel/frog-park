@@ -1,4 +1,4 @@
-/** Your own arms, for shoving, swinging and holding something ready. Out of sight the rest of the time. */
+/** Your own arms: holding something ready, swinging, shoving, and pushing one of them off you. Out of sight the rest of the time. */
 import { Group, MathUtils, Mesh, type PerspectiveCamera } from 'three';
 import { solidOf } from '../art/shapes';
 import type { TypeKey } from '../items/catalogue';
@@ -10,19 +10,39 @@ const NAMES = ['armL', 'foreL', 'handL', 'armR', 'foreR', 'handR'] as const;
 
 /** Down by your sides, and well out of view. */
 const DOWN: Pose = { armL: [0.2, 0, 0.1], armR: [0.2, 0, -0.1] };
-/** Something in your right hand, up where you can see it. */
-const READY: Pose = { armL: DOWN.armL!, armR: [-1.08, 0, 0.05], foreR: [-1.02, 0, 0], handR: [0.25, 0, 0.3] };
+/** Something in your right hand: carried low, and up ready to use. And hanging, when you're worn out. */
+const CARRIED: Pose = { armL: DOWN.armL!, armR: [-0.66, 0, 0.02], foreR: [-1.02, 0, 0], handR: [0.1, 0, 0.3] };
+const READY: Pose = { armL: [-0.9, 0, 0.1], foreL: [-1.1, -0.6, 0], armR: [-1.14, 0, 0.03], foreR: [-1.16, 0, 0], handR: [0.12, 0, 0.24] };
+const TIRED: Pose = { armL: DOWN.armL!, armR: [-0.62, 0, 0.1], foreR: [-0.72, 0, 0], handR: [0.5, 0, 0.35] };
 const BRACED: Pose = { armL: [-0.75, 0, 0.06], foreL: [-1.25, -1.4, 0], handL: [0, 0, 0.9], armR: [-0.75, 0, -0.06], foreR: [-1.25, 1.4, 0], handR: [0, 0, -0.9] };
 const PUSHED: Pose = { armL: [-1.72, 0, -0.06], foreL: [-0.14, -1.4, 0], handL: [0, 0, 1.2], armR: [-1.72, 0, 0.06], foreR: [-0.14, 1.4, 0], handR: [0, 0, -1.2] };
-const WOUND: Pose = { armL: [-0.5, 0, 0.05], foreL: [-0.9, 0, 0], armR: [-2.15, 0, -0.42], foreR: [-1.25, 0, 0], handR: [-0.55, 0, 0] };
-const STRUCK: Pose = { armL: [-0.2, 0, 0.1], armR: [-1.12, 0, 0.62], foreR: [-0.12, 0, 0], handR: [0.75, 0, 0] };
+/** Hands flat against somebody's chest, holding them off, and giving a heave. */
+const HOLDING: Pose = { armL: [-1.18, 0, 0.1], foreL: [-0.95, -1.4, 0], handL: [0, 0, 1.1], armR: [-1.18, 0, -0.1], foreR: [-0.95, 1.4, 0], handR: [0, 0, -1.1] };
+const HEAVED: Pose = { armL: [-1.5, 0, 0.02], foreL: [-0.42, -1.4, 0], handL: [0, 0, 1.25], armR: [-1.5, 0, -0.02], foreR: [-0.42, 1.4, 0], handR: [0, 0, -1.25] };
+/** From the right, across: drawn back, as it lands, and following through. */
+const WOUND: Pose = { armL: [-0.5, 0, 0.05], foreL: [-0.9, 0, 0], armR: [-1.22, 0, -0.06], foreR: [-1.34, 0, 0], handR: [0, 0, -0.1] };
+const STRUCK: Pose = { armL: [-0.2, 0, 0.1], armR: [-1.48, 0, 0.25], foreR: [-0.42, 0, 0], handR: [0.55, 0, 0.5] };
+const CARRIED_ON: Pose = { armL: [-0.1, 0, 0.1], armR: [-1.12, 0, 0.78], foreR: [-0.4, 0, 0], handR: [0.6, 0, 1] };
+/** And back again from the left. */
+const BACK_WOUND: Pose = { armL: [-0.4, 0, 0.05], foreL: [-0.7, 0, 0], armR: [-1.25, 0, 0.6], foreR: [-0.95, 0, 0], handR: [0.1, 0, 1.2] };
+const BACK_STRUCK: Pose = { armL: [-0.2, 0, 0.1], armR: [-1.46, 0, 0.15], foreR: [-0.44, 0, 0], handR: [0.5, 0, 0] };
+const BACK_ON: Pose = { armL: [-0.1, 0, 0.1], armR: [-1.1, 0, -0.42], foreR: [-0.42, 0, 0], handR: [0.5, 0, -0.5] };
+/** Straight down, at something on the floor. */
+const RAISED: Pose = { armL: [-0.9, 0, 0.05], foreL: [-1.1, 0, 0], armR: [-2.75, 0, 0.06], foreR: [-0.95, 0, 0], handR: [-0.7, 0, 0] };
+const BROUGHT_DOWN: Pose = { armL: [-0.2, 0, 0.1], armR: [-0.92, 0, 0.16], foreR: [-0.06, 0, 0], handR: [0.95, 0, 0] };
 
-/** What each move goes through, and when it gets there, in seconds. */
+/** What each move goes through, and when it gets there, as shares of the whole of it. The blow lands at 0.34. */
 const MOVES = {
-  shove: [[0, DOWN], [0.09, BRACED], [0.2, PUSHED], [0.31, PUSHED], [0.56, DOWN]],
-  swing: [[0, READY], [0.13, WOUND], [0.25, STRUCK], [0.38, STRUCK], [0.68, READY]],
+  shove: [[0.16, BRACED], [0.34, PUSHED], [0.55, PUSHED], [1, DOWN]],
+  heave: [[0.4, HEAVED], [1, HOLDING]],
+  forehand: [[0.19, WOUND], [0.34, STRUCK], [0.5, CARRIED_ON], [1, READY]],
+  backhand: [[0.19, BACK_WOUND], [0.34, BACK_STRUCK], [0.5, BACK_ON], [1, READY]],
+  overhead: [[0.21, RAISED], [0.34, BROUGHT_DOWN], [0.52, BROUGHT_DOWN], [1, READY]],
 } as const satisfies Record<string, readonly (readonly [number, Pose])[]>;
 export type Move = keyof typeof MOVES;
+
+/** How you're holding yourself when you aren't in the middle of anything. */
+export type Bearing = 'away' | 'carrying' | 'ready' | 'tired' | 'held';
 
 export class Arms {
   readonly root = new Group();
@@ -33,7 +53,12 @@ export class Arms {
   #holding: TypeKey | null = null;
   #move: Move | null = null;
   #time = 0;
+  #long = 1;
+  /** Which part of the move you're in, and how your arms were when it started. */
+  #stop = -1;
+  readonly #was = new Map<BoneName, Turn>();
   #up = 0;
+  #sway = 0;
 
   constructor() {
     for (const { mesh } of [this.#open, this.#closed]) {
@@ -49,10 +74,12 @@ export class Arms {
     this.root.visible = false;
   }
 
-  /** Starts a shove or a swing. */
-  go(move: Move): void {
+  /** Starts a move, to take this many seconds. */
+  go(move: Move, seconds: number): void {
     this.#move = move;
     this.#time = 0;
+    this.#stop = -1;
+    this.#long = seconds;
   }
 
   #take(weapon: TypeKey | null): void {
@@ -70,25 +97,38 @@ export class Arms {
     this.#grip.add(thing);
   }
 
-  /** `weapon` is what you'd swing, and `wary` whether there's any need to have it out. */
-  step(dt: number, camera: PerspectiveCamera, weapon: TypeKey | null, wary: boolean): void {
-    this.#time += dt;
-    let pose: Pose = weapon && wary ? READY : DOWN;
-    let quick = 9;
+  /** `weapon` is what's in your hand, and `stride` how far through a step you are. */
+  step(dt: number, camera: PerspectiveCamera, weapon: TypeKey | null, bearing: Bearing, stride = 0, strain = 0): void {
+    this.#time += dt / this.#long;
+    this.#sway += dt;
+    let pose: Pose = { away: DOWN, carrying: CARRIED, ready: READY, tired: TIRED, held: HOLDING }[bearing];
+    const quick = bearing === 'held' ? 16 : 8;
+    /** How far between how your arms were and the next pose, in a move. They drift there the rest of the time. */
+    let along: number | null = null;
     if (this.#move) {
       const stops: readonly (readonly [number, Pose])[] = MOVES[this.#move];
       const next = stops.findIndex(([at]) => at > this.#time);
       if (next < 0) this.#move = null;
       else {
         pose = stops[next]![1];
-        quick = 34;
+        if (next !== this.#stop) {
+          this.#stop = next;
+          for (const name of NAMES) {
+            const { x, y, z } = this.#closed.bones.get(name)!.rotation;
+            this.#was.set(name, [x, y, z]);
+          }
+        }
+        const from = stops[next - 1]?.[0] ?? 0;
+        const t = MathUtils.clamp((this.#time - from) / (stops[next]![0] - from), 0, 1);
+        // Gathers speed as it comes through, and eases into everything else.
+        along = next === 1 ? t ** 1.7 : next === 2 ? 1 - (1 - t) ** 2 : MathUtils.smoothstep(t, 0, 1);
       }
     }
-    const wanted = this.#move !== null || (weapon !== null && wary);
+    const wanted = this.#move !== null || bearing !== 'away';
     this.#up = MathUtils.clamp(this.#up + (wanted ? dt * 9 : -dt * 3), 0, 1);
     this.root.visible = this.#up > 0;
     if (!this.root.visible) return;
-    this.#take(this.#move === 'shove' ? null : weapon);
+    this.#take(this.#move === 'shove' || this.#move === 'heave' || bearing === 'held' ? null : weapon);
     const share = 1 - Math.exp(-quick * dt);
     this.#open.mesh.visible = !this.#holding;
     this.#closed.mesh.visible = !!this.#holding;
@@ -96,12 +136,19 @@ export class Arms {
       for (const name of NAMES) {
         const [x, y, z] = pose[name] ?? [0, 0, 0];
         const { rotation } = bones.get(name)!;
-        rotation.set(rotation.x + (x - rotation.x) * share, rotation.y + (y - rotation.y) * share, rotation.z + (z - rotation.z) * share);
+        const [a, b, c] = along === null ? [rotation.x, rotation.y, rotation.z] : this.#was.get(name)!;
+        const by = along ?? share;
+        rotation.set(a + (x - a) * by, b + (y - b) * by, c + (z - c) * by);
       }
     }
     // A narrow screen cuts off whatever's out to the side.
     const narrow = 1 - MathUtils.smoothstep(camera.aspect, 0.5, 1.5);
-    this.root.position.set(this.#holding ? -0.09 * narrow : 0, 0, 0).applyQuaternion(camera.quaternion).add(camera.position);
+    const breath = Math.sin(this.#sway * (bearing === 'tired' ? 5.2 : 1.7)) * (bearing === 'tired' ? 0.011 : 0.003);
+    const shake = strain * Math.sin(this.#sway * 31) * 0.008;
+    this.root.position
+      .set((this.#holding ? -0.09 * narrow : 0) + Math.sin(stride) * 0.009 + shake, -Math.abs(Math.cos(stride)) * 0.011 + breath, 0)
+      .applyQuaternion(camera.quaternion)
+      .add(camera.position);
     this.root.quaternion.copy(camera.quaternion);
   }
 }

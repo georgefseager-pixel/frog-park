@@ -2,12 +2,13 @@
  * One game: everything you own, where you are, and the going there and back. Nothing here draws.
  * Things live in one store wherever they are, so nothing is ever copied between places.
  */
-import { PLANS } from './house/plan';
+import { HOME, roomAt, STREET, type Plan } from './house/plan';
 import { ItemStore, type Item, type Placed, type Site } from './items/store';
 import { Life } from './life/body';
-import { makeRng } from './rng';
 import type { Heap, Home, Person } from './save';
-import { LIFE, LOCKS } from './tuning';
+import { furnish, type Thing } from './street/furnish';
+import { streetFrom } from './street/street';
+import { LIFE } from './tuning';
 import { fit, furnishHome, furnishStreet } from './world/furnish';
 import type { Rapier } from './world/solids';
 import { World } from './world/world';
@@ -27,13 +28,17 @@ export class Journey {
   #trips: number;
   #doors: Partial<Record<Site, readonly number[]>>;
   #locked: Partial<Record<Site, readonly number[]>>;
+  #hurt: Partial<Record<Site, readonly number[]>>;
+  #windows: Partial<Record<Site, readonly number[]>>;
+  /** The street you're in, or were last in. */
+  #street: Plan | null;
   /** Null when you've only just arrived. */
   #person: Person | null;
   #zombies: readonly SavedZombie[] | null;
   #falling: readonly string[];
   /** Nothing has been put in this place yet. */
   #bare: boolean;
-  /** Where things were out at the front when you came. They aren't yours to leave behind. */
+  /** Where things were out of doors when you came. They aren't yours to leave behind. */
   #found: Readonly<Record<string, readonly number[]>>;
 
   private constructor(home: Home | null, seed: number) {
@@ -45,6 +50,10 @@ export class Journey {
     this.#trips = home?.trips ?? 0;
     this.#doors = { ...home?.doors };
     this.#locked = { ...home?.locked };
+    this.#hurt = { ...home?.hurt };
+    this.#windows = { ...home?.windows };
+    // There used to be just the one, and it never changed.
+    this.#street = home?.street ?? (home?.site === 'street' ? STREET : null);
     this.life = new Life(home?.body);
     // A street from before there was anyone else in it stays that way until the next one.
     this.#zombies = home ? (home.zombies ?? []) : null;
@@ -83,14 +92,16 @@ export class Journey {
   /** Makes the place you're in real, with everything where it was. */
   arrive(rapier: Rapier): World {
     const { store, shapes } = this;
-    const world = new World(rapier, store, shapes, PLANS[this.#site], this.#doors[this.#site], this.#locked[this.#site]);
+    const street = this.#site === 'street';
+    const fresh = this.#bare && street ? this.#explore() : null;
+    const [doors, locked, hurt, windows] = [this.#doors, this.#locked, this.#hurt, this.#windows].map((each) => each[this.#site]);
+    const world = new World(rapier, store, shapes, street ? this.#street! : HOME, { ...(doors && { angles: doors }), ...(locked && { locked }), ...(hurt && { hurt }) }, windows);
     if (this.#bare) {
-      if (this.#site === 'home') furnishHome(world);
-      else furnishStreet(world, makeRng(this.seed * 31 + this.#trips * 7919));
+      if (fresh) furnishStreet(world, fresh);
+      else furnishHome(world);
       world.settleNow();
-      if (this.#site === 'street') this.#lockUp(world);
       this.#bare = false;
-      const out = world.items().filter(({ location }) => location.at[2] < world.plan.outer.z0);
+      const out = world.items().filter(({ location: { at } }) => roomAt(world.plan, at[0], at[2]) < 0);
       this.#found = Object.fromEntries(out.map(({ id, location }) => [id, location.at]));
     } else {
       const items = store.all().length;
@@ -103,15 +114,20 @@ export class Journey {
     return world;
   }
 
-  /** Somebody locked up when they left, or locked themselves in. Never the front door on your first time out. */
-  #lockUp({ doors, plan }: World): void {
-    const rng = makeRng(this.seed * 53 + this.#trips * 977);
-    const inside = plan.doors.flatMap(({ front }, i) => (front ? [] : [i]));
-    if (rng() < LOCKS.front && this.#trips > 1) doors.lock(plan.doors.findIndex(({ front }) => front));
-    if (rng() < LOCKS.inside) doors.lock(inside[Math.floor(rng() * inside.length)]!);
+  /** A street you've never seen. Sets how its doors and windows were left, and returns what's in it. */
+  #explore(): readonly Thing[] {
+    const seed = this.seed * 31 + this.#trips * 7919;
+    const { plan, kinds } = streetFrom(seed);
+    const { things, angles, locked, hurt, windows } = furnish(plan, kinds, seed, this.#trips === 1);
+    this.#street = plan;
+    this.#doors.street = angles;
+    this.#locked.street = locked;
+    this.#hurt.street = hurt;
+    this.#windows.street = windows;
+    return things;
   }
 
-  /** Whether something out at the front hasn't been touched. */
+  /** Whether something out of doors hasn't been touched. */
   asFound({ id, location }: Item & { readonly location: Placed }): boolean {
     const was = this.#found[id];
     return !!was && was.every((v, i) => Math.abs(v - location.at[i]!) < 0.01);
@@ -132,12 +148,14 @@ export class Journey {
     for (const id of gone) this.shapes.delete(id);
     for (const container of [...this.heaps.keys()]) if (!this.store.has(container.split('/')[0]!)) this.heaps.delete(container);
     if (from === 'street') {
-      delete this.#doors.street;
-      delete this.#locked.street;
+      for (const each of [this.#doors, this.#locked, this.#hurt, this.#windows]) delete each.street;
+      this.#street = null;
       this.#site = 'home';
     } else {
       this.#doors.home = world.doors.angles;
       this.#locked.home = world.doors.locked;
+      this.#hurt.home = world.doors.hurts;
+      this.#windows.home = world.windows.save();
       this.#site = 'street';
       this.#trips++;
       this.#bare = true;
@@ -163,6 +181,9 @@ export class Journey {
       seed: this.seed,
       doors: { ...this.#doors, [this.#site]: world.doors.angles },
       locked: { ...this.#locked, [this.#site]: world.doors.locked },
+      hurt: { ...this.#hurt, [this.#site]: world.doors.hurts },
+      windows: { ...this.#windows, [this.#site]: world.windows.save() },
+      ...(this.#street && { street: this.#street }),
       store: this.store.save(),
       falling: world.falling(),
       found: this.#found,

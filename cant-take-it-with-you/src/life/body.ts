@@ -12,7 +12,13 @@ export type Body = {
 };
 
 /** What something does for you when it's used up. */
-export type Use = { readonly verb: 'Eat' | 'Drink' | 'Bandage'; readonly food?: number; readonly water?: number };
+export type Use = {
+  readonly verb: 'Eat' | 'Drink' | 'Bandage';
+  readonly food?: number;
+  readonly water?: number;
+  /** How to say one of them, and several, once it's gone: "a tin of {detail}", "# tins of {detail}". */
+  readonly served?: readonly [one: string, more: string];
+};
 
 export const NEW_BODY: Body = { food: 0.85, water: 0.85, health: 1, wounds: 0, hours: LIFE.firstHour };
 
@@ -24,8 +30,8 @@ export class Life {
   health: number;
   wounds: number;
   hours: number;
-  /** Seconds since you were last hit. */
-  #since = Infinity;
+  /** Nothing can finish you off until this hour: a moment to see how bad it is. */
+  #spared = 0;
 
   constructor(body: Partial<Body> = {}) {
     const from = { ...NEW_BODY, ...body };
@@ -63,17 +69,17 @@ export class Life {
 
   /** Lets real seconds go by. */
   step(dt: number): void {
-    this.#since += dt;
     this.pass(dt / LIFE.secondsPerHour);
   }
 
-  /** Lets hours go by. */
-  pass(hours: number, asleep = false): void {
+  /** Lets hours go by. Asleep, it goes slower, unless you went to bed without. */
+  pass(hours: number, asleep: { readonly food: boolean; readonly water: boolean } | null = null): void {
     if (this.dead) return;
     const pace = asleep ? LIFE.asleep : 1;
+    const of = (fed: boolean | undefined) => (fed === undefined ? 1 : fed ? LIFE.asleep : LIFE.without);
     this.hours += hours;
-    this.food = within(this.food - (hours * pace) / LIFE.foodHours);
-    this.water = within(this.water - (hours * pace) / LIFE.waterHours);
+    this.food = within(this.food - (hours * of(asleep?.food)) / LIFE.foodHours);
+    this.water = within(this.water - (hours * of(asleep?.water)) / LIFE.waterHours);
     const empty = Number(this.food === 0) + Number(this.water === 0);
     if (empty) this.health = within(this.health - (empty * hours * pace) / LIFE.starveHours);
     if (this.wounds && this.health > LIFE.bleedsDownTo) {
@@ -82,15 +88,21 @@ export class Life {
     if (!empty && !this.wounds && Math.min(this.food, this.water) > LIFE.healsAbove) this.health = within(this.health + hours * LIFE.healPerHour);
   }
 
-  /** Sleeps until morning. Returns how long that was. */
-  sleep(): number {
-    const hours = (LIFE.wakeHour - this.hour + 24) % 24 || 24;
-    // A long sleep does more good than a nap, and hunger or a wound spoils it.
-    const rested = this.wounds || Math.min(this.food, this.water) === 0 ? 0 : Math.min(hours / 8, 1);
+  /** How many hours there are until you'd get up. */
+  get untilMorning(): number {
+    return (LIFE.wakeHour - this.hour + 24) % 24 || 24;
+  }
+
+  /** Sleeps until morning. `full` is whether you'd had enough to eat and drink. Returns how long that was. */
+  sleep(full: { readonly food: boolean; readonly water: boolean } = { food: true, water: true }): number {
+    const hours = this.untilMorning;
+    // A long sleep does more good than a nap. Going without or a wound spoils it.
+    const without = Number(!full.food) + Number(!full.water);
+    const rested = this.wounds ? 0 : Math.min(hours / 8, 1) * [1, 0.35, 0][without]!;
     // Nobody dies in their sleep: you wake up with whatever you had left to do something about it.
     const least = Math.min(this.health, LIFE.leftWith);
-    this.pass(hours, true);
-    this.health = Math.max(within(this.health + LIFE.sleepHeals * rested), least);
+    this.pass(hours, full);
+    this.health = Math.max(within(this.health + LIFE.sleepHeals * rested - (without === 2 ? LIFE.badNight : 0)), least);
     return hours;
   }
 
@@ -107,19 +119,14 @@ export class Life {
     this.health = within(this.health + LIFE.bandageHeals);
   }
 
-  /** Whether a hit would land. They can't come one on top of another. */
-  get open(): boolean {
-    return this.#since >= LIFE.hitGap && !this.dead;
-  }
-
-  /** Something has hit you. Returns whether it landed. `luck` is from 0 to 1. */
-  hit(luck: number): boolean {
-    if (!this.open) return false;
-    this.#since = 0;
-    const left = this.health - LIFE.hit;
-    // No one hit takes you from standing to dead: first you're on your last legs, and can see that you are.
-    this.health = this.health > LIFE.lastLegs ? Math.max(left, LIFE.leftWith) : Math.max(left, 0);
-    if (luck < LIFE.wound && this.wounds < LIFE.mostWounds) this.wounds++;
-    return true;
+  /** You've been bitten, clawed or cut. `luck` is from 0 to 1. */
+  hurt(how: 'bite' | 'claw' | 'glass', luck: number): void {
+    if (this.dead) return;
+    const left = this.health - LIFE[how];
+    // Nothing takes you from standing to dead: first you're on your last legs, and can see that you are. Glass never kills.
+    const spared = this.health > LIFE.lastLegs || this.hours < this.#spared || how === 'glass';
+    if (this.health > LIFE.lastLegs && left <= LIFE.lastLegs) this.#spared = this.hours + LIFE.mercy / LIFE.secondsPerHour;
+    this.health = spared ? Math.max(left, Math.min(this.health, LIFE.leftWith)) : Math.max(left, 0);
+    if (luck < (how === 'bite' ? LIFE.wound : LIFE.clawWound) && this.wounds < LIFE.mostWounds) this.wounds++;
   }
 }

@@ -20,7 +20,7 @@ import { once, paint, single, soft, speckle, type Ctx } from './paint';
 import { pad, plank, upholstery, wood } from './surfaces';
 
 /** Tips a standing model onto its back, face up and head away from you. */
-function lying(group: Group): Group {
+export function lying(group: Group): Group {
   for (const child of group.children as Mesh[]) child.geometry.rotateX(-Math.PI / 2);
   for (const corners of group.userData.solids as Float32Array[]) {
     for (let i = 0; i < corners.length; i += 3) {
@@ -32,7 +32,14 @@ function lying(group: Group): Group {
   return group;
 }
 
-const picture = (key: string, width: number, height: number, draw: (ctx: Ctx) => void): Texture =>
+/** Squashes a lying model to this much of how tall it was. Soft things settle when they're put down. */
+export function settled(group: Group, by: number): Group {
+  for (const child of group.children as Mesh[]) child.geometry.scale(1, by, 1);
+  for (const corners of group.userData.solids as Float32Array[]) for (let i = 1; i < corners.length; i += 3) corners[i]! *= by;
+  return group;
+}
+
+export const picture = (key: string, width: number, height: number, draw: (ctx: Ctx) => void): Texture =>
   once(key, () => single(paint(width, height, draw)));
 
 function mug(look: string): Group {

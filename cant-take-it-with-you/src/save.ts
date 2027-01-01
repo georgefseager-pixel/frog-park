@@ -2,6 +2,7 @@
  * Keeps the home between visits, written as things change. Only ever touches storage names
  * that start with this game's own, because other games share the same storage.
  */
+import type { Plan } from './house/plan';
 import { ItemStore, type SavedStore, type Site } from './items/store';
 import type { Body } from './life/body';
 import { SAVE_VERSION } from './version';
@@ -28,7 +29,7 @@ export type Home = {
   /** How many times you've been out. */
   readonly trips?: number;
   readonly doors?: Doors;
-  /** Where things were out at the front of this place when you came. */
+  /** Where things were out of doors here when you came. */
   readonly found?: Readonly<Record<string, readonly number[]>>;
   readonly person: Person;
   /** How you are, and what time it is. Homes from before you could go hungry don't say. */
@@ -37,6 +38,11 @@ export type Home = {
   readonly zombies?: readonly SavedZombie[];
   /** Which doors are locked, by their place in the plan. */
   readonly locked?: Doors;
+  /** How badly knocked about each door is, and how each window was left. Older homes have neither. */
+  readonly hurt?: Doors;
+  readonly windows?: Doors;
+  /** The walls of the street you're in, whole. Without it, it's the one street there used to be. */
+  readonly street?: Plan;
   readonly store: SavedStore;
   /** Things that were still in the air. */
   readonly falling: readonly string[];

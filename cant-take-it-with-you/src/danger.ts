@@ -1,24 +1,29 @@
 /** Everyone else, and what goes on between you and them. Joins their rules to what you see and hear. */
 import { type PerspectiveCamera, Quaternion, Vector3 } from 'three';
-import { linesOf } from './house/plan';
 import { typeOf, type TypeKey } from './items/catalogue';
 import type { Journey } from './journey';
+import { Breath } from './life/breath';
 import type { Sensed } from './life/gauges';
 import { Arms } from './player/arms';
 import { makeRng } from './rng';
 import type { Sound } from './sound';
-import { NOISE_METRES, ZOMBIES } from './tuning';
+import { FIGHT, NOISE_METRES, ZOMBIES } from './tuning';
 import type { World } from './world/world';
 import { Crowd } from './zombies/crowd';
-import { Horde } from './zombies/horde';
+import { Horde, type Landed } from './zombies/horde';
 import { awayFrom, type SavedZombie, type Zombie } from './zombies/mind';
-import type { Spot } from './zombies/nav';
+import { WINDOW, type Spot } from './zombies/nav';
 
 export type You = Spot & {
   readonly yaw: number;
   /** Looking into something, so not watching your back. */
   readonly busy: boolean;
-  readonly emptyHanded: boolean;
+  /** What's in your hands, if it's something to hit people with, and whether they're full of something else. */
+  readonly weapon: TypeKey | null;
+  readonly laden: boolean;
+  /** How far through a step you are, and how fast you're going. */
+  readonly stride: number;
+  readonly pace: number;
   /** Which rooms you can see into, with -1 for outside, or null while none of them are being drawn. */
   readonly seen: ReadonlySet<number> | null;
 };
@@ -28,25 +33,43 @@ type Heard = { readonly at: Spot; readonly strength: number; readonly hunting: b
 const HEARD_SECONDS = 1.3;
 
 export type Hooks = {
-  /** One of them has hit you, if it lands. */
-  readonly struck: (from: Zombie) => void;
-  /** One is about to hit you, and you've got your head in a drawer. */
+  /** One of them has hold of you. */
+  readonly grabbed: (from: Zombie) => void;
+  /** And has bitten you, or another has clawed at you while it holds you. */
+  readonly hurt: (from: Zombie, how: 'bite' | 'claw') => void;
+  /** One is about to go for you, and you've got your head in a drawer. */
   readonly caught: (from: Zombie) => void;
+  /** You've hit something, and felt it. Which side it came from is -1 or 1, or 0 for straight down. */
+  readonly jarred: (hard: number, side: number) => void;
+  /** A door or a window has just been broken in. */
+  readonly broken: (gate: number) => void;
 };
+
+/** One of them with its hands on you, and how close you are to getting it off. */
+export type Grip = { readonly zombie: Zombie; struggle: number; since: number };
+type Blow = { readonly with: TypeKey | null; readonly side: number; left: number };
 
 export class Danger {
   readonly horde: Horde;
+  readonly #hooks: Hooks;
   readonly crowd = new Crowd();
   readonly arms = new Arms();
   #you: You;
   #heard: Heard[] = [];
-  #weapon: TypeKey | null = null;
-  #sinceLook = 1;
+  readonly breath = new Breath();
+  #grip: Grip | null = null;
+  /** Seconds before another one can get hold of you. */
+  #clear = 0;
   /** Seconds until you can shove or swing again, and whether you've asked to. */
   #rest = 0;
-  #asked = false;
+  #asked: 'swing' | 'shove' | null = null;
+  #askedFor = 0;
   /** One that's on its way, and hasn't got there yet. */
-  #blow: { readonly with: TypeKey | null; left: number } | null = null;
+  #blow: Blow | null = null;
+  #side = 1;
+  /** For a moment after a blow lands, nothing moves. */
+  #stopped = 0;
+  #puff = 0;
   #sensed: Sensed[] = [];
 
   constructor(
@@ -58,21 +81,34 @@ export class Danger {
     /** For trying things out with nobody about. */
     readonly calm = false,
   ) {
+    this.#hooks = hooks;
     this.#you = you;
     const near = (zombie: Zombie) => this.#seen(zombie);
     this.horde = new Horde(
       world,
       makeRng(journey.seed * 71 + journey.trips * 131 + 5),
       {
-        strike: hooks.struck,
+        grab: (zombie) => this.#grabbed(zombie),
+        bite: (zombie) => {
+          if (this.#grip?.zombie === zombie) hooks.hurt(zombie, 'bite');
+        },
         cry: (zombie, cry) => {
           sound.cry(cry, zombie.look, zombie, near(zombie));
-          if (cry !== 'hurt' && cry !== 'fall') this.#hear(zombie, cry === 'murmur' ? 0.5 : 0.9, zombie.hunting, near(zombie));
+          if (cry !== 'hurt' && cry !== 'fall' && cry !== 'bite') this.#hear(zombie, cry === 'murmur' ? 0.5 : 0.9, zombie.hunting, near(zombie));
           if (cry === 'attack' && this.#you.busy) hooks.caught(zombie);
         },
-        thump: (door, zombie) => {
-          sound.thump(world.plan.doors[door]!, near(zombie));
-          this.#hear(world.plan.doors[door]!, 0.9, zombie.hunting, near(zombie));
+        thump: (gate, zombie, came) => {
+          const glass = gate >= WINDOW;
+          const at = glass ? world.windows.plans[gate - WINDOW]! : world.plan.doors[gate]!;
+          const here = near(zombie) || this.#close(at);
+          if (glass) came === 'through' ? sound.glass(at, here) : sound.rattle(at, here);
+          else {
+            sound.thump(at, here);
+            if (came === 'through') sound.doorFalls(at, here);
+            else if (came === 'hurt') sound.splinter(at, here, world.doors.hurtOf(gate));
+          }
+          if (came === 'through') hooks.broken(gate);
+          this.#hear(at, 0.9, zombie.hunting, near(zombie));
         },
       },
       calm ? [] : (journey.zombies ?? []),
@@ -80,8 +116,6 @@ export class Danger {
     if (!calm) this.horde.warm();
     if (calm || journey.zombies) return;
     if (journey.site === 'street') this.horde.settle(journey.trips, you);
-    // Anything near enough will have heard you pull up.
-    else if (journey.trips) this.horde.noise({ x: world.plan.gate, z: linesOf(world.plan).back }, NOISE_METRES.startVan);
   }
 
   save(): SavedZombie[] {
@@ -98,6 +132,11 @@ export class Danger {
     return this.#you.seen?.has(this.horde.roomOf(zombie)) ?? false;
   }
 
+  /** In the room with you, or as good as. */
+  #close(at: Spot): boolean {
+    return awayFrom(at, this.#you) < 3.2;
+  }
+
   #hear(at: Spot, strength: number, hunting: boolean, seen: boolean): void {
     const reach = 15;
     const level = strength * (1 - awayFrom(at, this.#you) / reach);
@@ -106,25 +145,37 @@ export class Danger {
 
   // You ---------------------------------------------------------------------------------
 
-  /** What you'd fight with: the best thing in the backpack, or nothing but your hands. */
-  #findWeapon(): TypeKey | null {
-    let best: TypeKey | null = null;
-    for (const { type, location } of this.world.store.all()) {
-      const { blows } = typeOf(type);
-      if (blows && location.place === 'grid' && location.space === 'backpack' && (!best || blows < typeOf(best).blows!)) best = type;
+  /** One of them has reached you. The first gets hold of you, and the rest do what they can. */
+  #grabbed(zombie: Zombie): boolean {
+    if (this.#grip) {
+      this.#hooks.hurt(zombie, 'claw');
+      return false;
     }
-    return best;
+    if (this.#clear > 0) return false;
+    this.#grip = { zombie, struggle: 0, since: 0 };
+    this.#blow = this.#asked = null;
+    this.#rest = 0;
+    this.sound.grab();
+    this.noise(this.#you, NOISE_METRES.struggle);
+    this.#hooks.grabbed(zombie);
+    return true;
+  }
+
+  /** Who has hold of you, if anyone has. */
+  get grip(): Readonly<Grip> | null {
+    return this.#grip;
   }
 
   /** What the big button says when one of them is close enough to matter, or null. */
-  get move(): 'Shove' | 'Swing' | null {
-    return this.#pressing ? (this.#weapon ? 'Swing' : 'Shove') : null;
+  get move(): 'Push off' | 'Shove' | 'Swing' | null {
+    if (this.#grip) return 'Push off';
+    return this.#pressing ? (this.#you.weapon ? 'Swing' : 'Shove') : null;
   }
 
   get #pressing(): boolean {
     const you = this.#you;
     const near = this.horde.threat(you);
-    return (!!near && near.away < ZOMBIES.menace && this.#seen(near.zombie)) || this.horde.before(you, you.yaw, ZOMBIES.fightable).length > 0;
+    return (!!near && near.away < ZOMBIES.menace && this.#seen(near.zombie)) || this.horde.before(you, you.yaw, ZOMBIES.fightable, !!you.weapon).length > 0;
   }
 
   /** Whether one is after you, and close enough that you'd want to let go of things. */
@@ -138,47 +189,130 @@ export class Danger {
     return this.horde.zombies.some(({ roused }) => roused);
   }
 
-  /** Shoves or swings, as soon as you can. */
-  fight(): void {
-    this.#asked = true;
+  /** Does whatever the big button says, as soon as you can. `shove` is for when you've something to swing and would rather not. */
+  fight(shove = false): void {
+    if (this.#grip) this.#pushOff(this.#grip);
+    else {
+      this.#asked = shove || !this.#you.weapon ? 'shove' : 'swing';
+      this.#askedFor = FIGHT.eager;
+    }
+  }
+
+  #pushOff(grip: Grip): void {
+    const { breath, sound } = this;
+    grip.struggle += FIGHT.push * (0.62 + 0.38 * breath.strength);
+    breath.spend(FIGHT.struggle);
+    grip.zombie.struck++;
+    const { x, z } = this.#you;
+    const far = Math.max(awayFrom(grip.zombie, this.#you), 0.01);
+    grip.zombie.blow = { way: { x: (grip.zombie.x - x) / far, z: (grip.zombie.z - z) / far }, hard: 0.42, side: Math.random() - 0.5, high: false };
+    sound.struggle();
+    this.arms.go('heave', 0.24);
+    if (grip.struggle < 1) return;
+    this.#grip = null;
+    this.#clear = 0.9;
+    this.horde.push(grip.zombie, { x, z }, 0.55 + 0.45 * breath.strength);
+    sound.shove(true);
+    this.arms.go('shove', 0.5);
+    this.#rest = 0.25;
   }
 
   #stepFight(dt: number): void {
     this.#rest -= dt;
+    this.#clear -= dt;
+    const { breath, arms } = this;
+    const grip = this.#grip;
+    if (grip) {
+      grip.since += dt;
+      grip.struggle = Math.max(0, grip.struggle - FIGHT.slips * dt);
+      if (grip.zombie.mood !== 'hold' && grip.since > 0.1) this.#grip = null;
+      return;
+    }
     const blow = this.#blow;
     if (blow && (blow.left -= dt) <= 0) {
       this.#blow = null;
-      this.#land(blow.with);
+      this.#land(blow);
     }
+    // Ask a moment too soon and it still counts, but not a whole swing ahead.
+    if ((this.#askedFor -= dt) < 0) this.#asked = null;
     if (!this.#asked || this.#rest > 0) return;
-    this.#asked = false;
-    const weapon = this.#weapon;
-    this.#rest = weapon ? ZOMBIES.swingEvery : ZOMBIES.shoveEvery;
-    this.#blow = { with: weapon, left: weapon ? 0.19 : 0.13 };
-    this.arms.go(weapon ? 'swing' : 'shove');
+    const { weapon } = this.#you;
+    const tired = breath.spent;
+    const slow = tired ? FIGHT.slow : 1;
+    const swings = this.#asked === 'swing' && !!weapon;
+    this.#asked = null;
+    if (!swings) {
+      breath.spend(FIGHT.shove);
+      this.#rest = (FIGHT.shoveLands + FIGHT.shoveRests) * slow;
+      this.#blow = { with: null, side: 0, left: FIGHT.shoveLands * slow };
+      arms.go('shove', 0.38 * slow);
+      return;
+    }
+    const you = this.#you;
+    const [target] = this.horde.before(you, you.yaw, ZOMBIES.swingReach + typeOf(weapon).weapon!.reach, true);
+    this.#side = -this.#side;
+    const side = target?.prone ? 0 : this.#side;
+    this.#rest = Infinity;
+    this.#blow = { with: weapon, side, left: FIGHT.drawBack * slow };
+    arms.go(side === 0 ? 'overhead' : side < 0 ? 'forehand' : 'backhand', (FIGHT.drawBack / 0.34) * slow);
+    this.sound.swing(tired);
   }
 
-  #land(weapon: TypeKey | null): void {
-    const { horde, sound } = this;
+  #land({ with: weapon, side }: Blow): void {
+    const { horde, sound, breath } = this;
     const { x, z, yaw } = this.#you;
-    if (weapon) sound.swing(horde.swing({ x, z }, yaw, typeOf(weapon).blows!) !== 'missed');
-    else sound.shove(horde.shove({ x, z }, yaw) > 0);
-    this.noise({ x, z }, weapon ? NOISE_METRES.swing : NOISE_METRES.shove);
+    const { strength, spent } = breath;
+    if (!weapon) {
+      const caught = horde.shove({ x, z }, yaw, strength);
+      sound.shove(caught.length > 0);
+      this.noise({ x, z }, NOISE_METRES.shove);
+      if (caught.length) this.#hooks.jarred(0.35, 0);
+      return;
+    }
+    const slow = spent ? FIGHT.slow : 1;
+    const made = typeOf(weapon).weapon!;
+    const hit: Landed = horde.swing({ x, z }, yaw, made, strength, side || (Math.random() < 0.5 ? 1 : -1));
+    breath.spend(FIGHT.swing);
+    // Miss, and it takes you with it.
+    this.#rest = (hit ? FIGHT.swingRests : FIGHT.missRests) * slow;
+    this.noise({ x, z }, hit ? NOISE_METRES.blow : NOISE_METRES.swing);
+    if (!hit) return;
+    const hard = made.pushes * strength * (hit.did === 'hit' ? 0.8 : 1.1);
+    sound.blow(hard, hit.high);
+    this.#stopped = 0.05 + hard * 0.05;
+    this.#hooks.jarred(hard, side);
+  }
+
+  /** You can hear yourself when you're out of breath. */
+  #pant(dt: number): void {
+    const { level } = this.breath;
+    if (level > 0.5) {
+      this.#puff = 0;
+      return;
+    }
+    const was = Math.floor(this.#puff * 2);
+    this.#puff += dt * (1.7 - level * 1.3);
+    const now = Math.floor(this.#puff * 2);
+    if (now !== was) this.sound.breathe(now % 2 === 0, 1 - level * 1.6);
   }
 
   // Each frame --------------------------------------------------------------------------
 
   step(dt: number, you: You, dark: boolean): void {
     this.#you = you;
-    if ((this.#sinceLook += dt) > 0.2) {
-      this.#sinceLook = 0;
-      this.#weapon = this.#findWeapon();
-    }
-    if (!you.emptyHanded || you.busy) this.#asked = false;
+    if (you.laden || you.busy) this.#asked = null;
+    this.breath.step(dt, you.pace > 0.4);
+    this.#pant(dt);
     this.#stepFight(dt);
-    if (!this.calm) this.horde.step(dt, { x: you.x, z: you.z, dark, busy: you.busy });
+    this.#stopped = Math.max(0, this.#stopped - dt);
+    if (!this.calm) this.horde.step(this.#slow(dt), { x: you.x, z: you.z, dark, busy: you.busy, held: !!this.#grip });
     for (const heard of this.#heard) heard.left -= dt;
     this.#heard = this.#heard.filter(({ left }) => left > 0);
+  }
+
+  /** The moment something lands, everything hangs there. */
+  #slow(dt: number): number {
+    return this.#stopped > 0 ? dt * 0.06 : dt;
   }
 
   /** After the camera has moved. */
@@ -187,14 +321,17 @@ export class Danger {
     const you = this.#you;
     const { seen } = you;
     this.crowd.step(
-      dt,
+      this.#slow(dt),
       horde,
       (zombie) => seen?.has(horde.roomOf(zombie)) ?? false,
       (zombie) => sound.shuffle(zombie, this.#seen(zombie)),
+      (zombie) => sound.fall(zombie, this.#seen(zombie)),
     );
-    const free = you.emptyHanded && !you.busy;
+    const free = !you.laden && !you.busy;
     const wary = free && (this.#pressing || this.chased);
-    this.arms.step(dt, camera, free ? this.#weapon : null, wary);
+    const weapon = free ? you.weapon : null;
+    const bearing = !free ? 'away' : this.#grip ? 'held' : !weapon ? 'away' : this.breath.spent ? 'tired' : wary ? 'ready' : 'carrying';
+    this.arms.step(this.#slow(dt), camera, weapon, bearing, you.stride, this.#grip ? 1 : 0);
     this.#sensed = this.#sense(camera);
   }
 

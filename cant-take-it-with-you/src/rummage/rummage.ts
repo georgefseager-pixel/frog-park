@@ -784,6 +784,11 @@ export class Rummage {
     this.#unsettled = true;
   }
 
+  /** It doesn't look like it did, so it's drawn afresh next time. Only while nothing's open. */
+  redraw(id: string): void {
+    this.#forget(id);
+  }
+
   /** Stops drawing something that isn't here any more. */
   #forget(id: string): void {
     const look = this.#looks.get(id);

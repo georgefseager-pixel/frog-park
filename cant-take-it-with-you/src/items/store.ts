@@ -40,6 +40,8 @@ export type Item = {
   readonly part?: Part;
   /** Was wired to a house, and has been undone. */
   readonly freed?: true;
+  /** How many nights it's been kept, for food that won't last. */
+  readonly nights?: number;
 };
 
 /** Something that's about to exist. */
@@ -97,6 +99,19 @@ export class ItemStore {
   /** Undoes whatever was holding something to the house. */
   free(id: string): void {
     this.#items.set(id, { ...this.get(id), freed: true });
+    this.onChange();
+  }
+
+  /** Food gets older. */
+  keep(id: string, nights: number): void {
+    this.#items.set(id, { ...this.get(id), nights });
+    this.onChange();
+  }
+
+  /** And goes off: the same thing, in the same place, but not as it was. */
+  turn(id: string, variation: number): void {
+    const { nights: _, ...item } = this.get(id);
+    this.#items.set(id, { ...item, variation });
     this.onChange();
   }
 

@@ -13,7 +13,10 @@ export type Opening = {
   readonly width: number;
   readonly bottom: number;
   readonly height: number;
+  /** A window with nothing to draw across it. */
+  readonly bare?: true;
 };
+export type Extent = { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number };
 export type RoomPlan = {
   readonly name: string;
   readonly x0: number;
@@ -28,7 +31,13 @@ export type RoomPlan = {
   readonly floor: 'boards' | 'carpet' | 'lino';
   /** Curtain colour, or null for none. */
   readonly curtains: string | null;
+  /** What the paper and the floor are coloured with, over their own pattern. */
+  readonly tint?: string;
+  readonly floorTint?: string;
 };
+
+/** Front and back doors, doors between rooms, and gates in the garden. */
+export type DoorKind = 'front' | 'back' | 'inside' | 'gate';
 
 /** A door that swings. It's hung in the middle of its wall, and shut to begin with. */
 export type DoorPlan = {
@@ -41,7 +50,7 @@ export type DoorPlan = {
   /** Which end the hinges are, and which side it opens to, as directions along the axes. */
   readonly hinge: 1 | -1;
   readonly into: 1 | -1;
-  readonly front: boolean;
+  readonly kind: DoorKind;
   /** Wall it's set in, face to face. */
   readonly deep: number;
 };
@@ -59,28 +68,59 @@ export type CounterPlan = {
 
 export type Placement = { readonly type: string; readonly variation: number; readonly x: number; readonly z: number; readonly face: number };
 
+/** One house of however many there are, and the ground it stands in. */
+export type HousePlan = {
+  /** Its rooms, as the first of them and the one after the last. */
+  readonly rooms: readonly [from: number, to: number];
+  /** Outside faces. */
+  readonly outer: Extent;
+  /** Middle of the gate, the path and the front door. */
+  readonly gate: number;
+  readonly brick: string;
+  readonly chimney: ChimneyPlan | null;
+  /** Bath and lavatory, if there's a bathroom. */
+  readonly bathroom: number | null;
+  /** Its ground: from side to side, and how far back it goes. */
+  readonly plot: { readonly x0: number; readonly x1: number; readonly z1: number };
+};
+
+/** Something that runs along the ground and can't be got past. `at` is the line it follows. */
+export type Fence = {
+  readonly kind: 'panels' | 'hedge';
+  readonly along: 'x' | 'z';
+  readonly at: number;
+  readonly from: number;
+  readonly to: number;
+};
+
+/** Something standing about outside. */
+export type Lump = { readonly kind: 'shed' | 'bins' | 'car' | 'greenhouse'; readonly x: number; readonly z: number; readonly turn: 0 | 1; readonly seed: number };
+
 export type Plan = {
   readonly name: 'home' | 'street';
+  readonly houses: readonly HousePlan[];
   readonly rooms: readonly RoomPlan[];
   readonly doors: readonly DoorPlan[];
   readonly counters: readonly CounterPlan[];
   readonly radiators: readonly { readonly room: number; readonly side: Side; readonly at: number; readonly width: number }[];
-  readonly chimney: ChimneyPlan;
-  /** Bath and lavatory, if there's a bathroom. */
-  readonly bathroom: number | null;
   /** Kitchen units and the like, fixed to the house. */
   readonly fitted: readonly Placement[];
-  /** Outside faces of the house. */
-  readonly outer: { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number };
-  /** Middle of the gate and the path, and so of the van. */
-  readonly gate: number;
-  readonly brick: string;
+  readonly fences: readonly Fence[];
+  readonly lumps: readonly Lump[];
+  /** The inside face of the front garden walls. Everything across the street is measured from here. */
+  readonly wall: number;
+  /** Middle of the van, along the road, and how far you can go either way. */
+  readonly van: number;
+  readonly left: number;
+  readonly right: number;
   /** Somewhere safe on the floor, for anything that would otherwise be lost. */
   readonly safe: readonly [number, number, number];
 };
 
 export type ChimneyPlan = {
   readonly room: number;
+  /** Which wall it's built against. */
+  readonly side: 'left' | 'right';
   readonly z: number;
   readonly width: number;
   readonly depth: number;
@@ -91,21 +131,63 @@ export type ChimneyPlan = {
 export type Solid = {
   readonly size: readonly [number, number, number];
   readonly at: readonly [number, number, number];
-  /** Walls are what pictures hang on. Skirting is in the way, but nothing can stand on it. */
-  /** A limit is only as far as you can go. There's nothing there to see, and nobody else minds it. */
-  readonly kind: 'floor' | 'wall' | 'fixture' | 'skirting' | 'van' | 'limit';
+  /**
+   * Walls are what pictures hang on. Skirting is in the way, but nothing can stand on it.
+   * A limit is only as far as you can go: there's nothing there to see, and nobody else minds it.
+   */
+  readonly kind: 'floor' | 'wall' | 'fixture' | 'skirting' | 'van' | 'limit' | 'glass';
   /** Skirting only: which way is out into the room, as x and z. Its top falls away to that side. */
   readonly out?: readonly [number, number];
 };
 
+/** Heights and depths out at the front, the same everywhere. */
+export const YARD = {
+  ground: -0.12,
+  road: -0.22,
+  garden: 4.4,
+  wall: { thick: 0.22, height: 0.62 },
+  gateWide: 1.5,
+  pavement: 2.6,
+  kerb: 0.14,
+  roadWide: 6.2,
+  /** How far you can go along the street at home, either way from the gate. */
+  along: 9,
+  fence: { high: 1.74, thick: 0.05 },
+  hedge: { high: 1.5, thick: 0.7 },
+} as const;
+
 export const HEIGHT = 2.5;
 export const COUNTER = { depth: 0.6, height: 0.9, unit: 0.6875 };
-const OUTER = 0.28;
-const INNER = 0.07;
+export const OUTER = 0.28;
+export const INNER = 0.07;
 const FRONT_WINDOW = { kind: 'window', width: 2, bottom: 0.82, height: 1.36 } as const;
 const HOME_DOORWAY = { kind: 'doorway', at: 1.3, width: 0.86, bottom: 0, height: 2.02 } as const;
 const doorway = (at: number, width = 0.82, height = 2.02) => ({ kind: 'doorway', at, width, bottom: 0, height }) as const;
 const walls = (front: number, back: number, left: number, right: number) => ({ front, back, left, right });
+
+/** What every fireplace measures. */
+export const HEARTH = { width: 1.36, depth: 0.34, mantel: 1.14, fire: { width: 0.56, height: 0.66 } } as const;
+
+/** One house between two hedges, with no way round to the back. */
+function alone(house: Omit<HousePlan, 'plot'>): Pick<Plan, 'houses' | 'fences' | 'lumps' | 'wall' | 'van' | 'left' | 'right'> {
+  const { outer, gate } = house;
+  const plot = { x0: outer.x0 - 0.9, x1: outer.x1 + 0.9, z1: outer.z1 };
+  const wall = outer.z0 - YARD.garden;
+  return {
+    houses: [{ ...house, plot }],
+    fences: [
+      { kind: 'hedge', along: 'z', at: plot.x0 - 0.35, from: wall - 0.05, to: outer.z0 + 0.6 },
+      { kind: 'hedge', along: 'z', at: plot.x1 + 0.35, from: wall - 0.05, to: outer.z0 + 0.6 },
+      { kind: 'panels', along: 'x', at: outer.z0 + 0.04, from: plot.x0, to: outer.x0 },
+      { kind: 'panels', along: 'x', at: outer.z0 + 0.04, from: outer.x1, to: plot.x1 },
+    ],
+    lumps: [],
+    wall,
+    van: gate,
+    left: gate - YARD.along,
+    right: gate + YARD.along,
+  };
+}
 
 /** Your own place: two rooms, and the first thing in it is a mattress. */
 export const HOME: Plan = {
@@ -134,7 +216,7 @@ export const HOME: Plan = {
       openings: {
         front: [{ ...FRONT_WINDOW, at: 4.7 }, doorway(6.6, 0.88, 2.04)],
         left: [HOME_DOORWAY],
-        right: [{ kind: 'window', at: 2.4, width: 1.2, bottom: 1.08, height: 1.05 }],
+        right: [{ kind: 'window', at: 2.4, width: 1.2, bottom: 1.08, height: 1.05, bare: true }],
       },
       light: { side: 'front', at: 4.7 },
       paper: 'trellis',
@@ -142,27 +224,30 @@ export const HOME: Plan = {
       curtains: '#7a5a48',
     },
   ],
-  doors: [{ x: 6.6, z: -2.64, along: 'x', width: 0.88, height: 2.04, hinge: 1, into: 1, front: true, deep: OUTER }],
+  doors: [{ x: 6.6, z: -2.64, along: 'x', width: 0.88, height: 2.04, hinge: 1, into: 1, kind: 'front', deep: OUTER }],
   counters: [{ room: 1, side: 'right', from: 1.35, to: 4.1, sink: 2.381, kind: 'kitchen' }],
   radiators: [
     { room: 0, side: 'front', at: 0.1, width: 1.4 },
     { room: 1, side: 'front', at: 4.7, width: 1.4 },
   ],
-  chimney: { room: 1, z: -0.75, width: 1.36, depth: 0.34, mantel: 1.14, fire: { width: 0.56, height: 0.66 } },
-  bathroom: null,
   fitted: [
     { type: 'kitchenDrawers', variation: 0, x: 7.34, z: 1.694, face: 270 },
     { type: 'sinkUnit', variation: 0, x: 7.34, z: 2.381, face: 270 },
     { type: 'kitchenCupboard', variation: 0, x: 7.34, z: 3.069, face: 270 },
     { type: 'kitchenCupboard', variation: 0, x: 7.34, z: 3.756, face: 270 },
   ],
-  outer: { x0: -2.48, x1: 7.62, z0: -2.78, z1: 4.38 },
-  gate: 6.6,
-  brick: 'red',
+  ...alone({
+    rooms: [0, 2],
+    outer: { x0: -2.48, x1: 7.62, z0: -2.78, z1: 4.38 },
+    gate: 6.6,
+    brick: 'red',
+    chimney: { room: 1, side: 'left', z: -0.75, ...HEARTH },
+    bathroom: null,
+  }),
   safe: [0.4, 0.4, 1.6],
 };
 
-/** Somebody else's bungalow, just as they left it. */
+/** The one house there was to go to before there were streets. Trips that were under way then carry on in it. */
 export const STREET: Plan = {
   name: 'street',
   rooms: [
@@ -246,12 +331,12 @@ export const STREET: Plan = {
     },
   ],
   doors: [
-    { x: 0.75, z: -0.14, along: 'x', width: 0.9, height: 2.06, hinge: 1, into: 1, front: true, deep: OUTER },
-    { x: -0.07, z: 3.4, along: 'z', width: 0.82, height: 2.02, hinge: 1, into: -1, front: false, deep: INNER * 2 },
-    { x: -0.07, z: 4.93, along: 'z', width: 0.82, height: 2.02, hinge: -1, into: -1, front: false, deep: INNER * 2 },
-    { x: 1.57, z: 3.2, along: 'z', width: 0.82, height: 2.02, hinge: 1, into: 1, front: false, deep: INNER * 2 },
-    { x: 1.57, z: 4.75, along: 'z', width: 0.82, height: 2.02, hinge: -1, into: 1, front: false, deep: INNER * 2 },
-    { x: 0.75, z: 5.47, along: 'x', width: 0.82, height: 2.02, hinge: 1, into: 1, front: false, deep: INNER * 2 },
+    { x: 0.75, z: -0.14, along: 'x', width: 0.9, height: 2.06, hinge: 1, into: 1, kind: 'front', deep: OUTER },
+    { x: -0.07, z: 3.4, along: 'z', width: 0.82, height: 2.02, hinge: 1, into: -1, kind: 'inside', deep: INNER * 2 },
+    { x: -0.07, z: 4.93, along: 'z', width: 0.82, height: 2.02, hinge: -1, into: -1, kind: 'inside', deep: INNER * 2 },
+    { x: 1.57, z: 3.2, along: 'z', width: 0.82, height: 2.02, hinge: 1, into: 1, kind: 'inside', deep: INNER * 2 },
+    { x: 1.57, z: 4.75, along: 'z', width: 0.82, height: 2.02, hinge: -1, into: 1, kind: 'inside', deep: INNER * 2 },
+    { x: 0.75, z: 5.47, along: 'x', width: 0.82, height: 2.02, hinge: 1, into: 1, kind: 'inside', deep: INNER * 2 },
   ],
   counters: [
     { room: 2, side: 'back', from: -3.82, to: -1.07, sink: -2.789, kind: 'kitchen' },
@@ -262,8 +347,6 @@ export const STREET: Plan = {
     { room: 3, side: 'front', at: 3.62, width: 1.2 },
     { room: 4, side: 'back', at: 3.62, width: 1.2 },
   ],
-  chimney: { room: 1, z: 2.15, width: 1.36, depth: 0.34, mantel: 1.14, fire: { width: 0.56, height: 0.66 } },
-  bathroom: 5,
   fitted: [
     { type: 'kitchenDrawers', variation: 1, x: -3.476, z: 8, face: 180 },
     { type: 'sinkUnit', variation: 1, x: -2.789, z: 8, face: 180 },
@@ -272,54 +355,54 @@ export const STREET: Plan = {
     { type: 'larder', variation: 1, x: -4.572, z: 5.3, face: 90 },
     { type: 'sinkUnit', variation: 1, x: 0, z: 6.524, face: 90 },
   ],
-  outer: { x0: -4.88, x1: 5.88, z0: -0.28, z1: 8.28 },
-  gate: 0.75,
-  brick: 'brown',
+  ...alone({
+    rooms: [0, 6],
+    outer: { x0: -4.88, x1: 5.88, z0: -0.28, z1: 8.28 },
+    gate: 0.75,
+    brick: 'brown',
+    chimney: { room: 1, side: 'left', z: 2.15, ...HEARTH },
+    bathroom: 5,
+  }),
   safe: [0.75, 0.4, 2],
 };
 
-export const PLANS = { home: HOME, street: STREET } as const;
-
 // Outside --------------------------------------------------------------------------------
-
-/** Heights and depths out at the front, the same for both houses. Distances run from the front wall. */
-export const YARD = {
-  ground: -0.12,
-  road: -0.22,
-  garden: 4.4,
-  wall: { thick: 0.22, height: 0.62 },
-  gateWide: 1.5,
-  pavement: 2.6,
-  kerb: 0.14,
-  roadWide: 6.2,
-  /** How far you can go along the street either way from the gate. */
-  along: 9,
-} as const;
 
 /** Load space of the van: 11 squares front to back, 8 across. Its back doors face the house. */
 export const VAN = { square: VAN_SQUARE, long: 2.75, wide: 2, floor: 0.55, high: 1.55, skin: 0.06, cab: 1.55, gap: 1.8 } as const;
 
-/** Lines across the street, as z, going away from the house. */
-export function linesOf({ outer, gate }: Plan) {
-  const front = outer.z0;
-  const wall = front - YARD.garden;
+/** Lines across the street, as z, going away from the houses, and how far you can go along it. */
+export function linesOf({ wall, van, left, right }: Plan) {
   const pavement = wall - YARD.wall.thick;
   const kerb = pavement - YARD.pavement;
   const road = kerb - YARD.kerb;
   const far = road - YARD.roadWide;
   /** The van's back edge, and where its load space is centred. */
   const back = pavement - VAN.gap;
-  return { front, wall, pavement, kerb, road, far, back, van: { x: gate, z: back - VAN.long / 2 }, left: gate - YARD.along, right: gate + YARD.along };
+  return { wall, pavement, kerb, road, far, back, van: { x: van, z: back - VAN.long / 2 }, left, right };
 }
 
 /** Where you find yourself after a drive: on the pavement, beside the open back of the van. */
 export function arriveAt(plan: Plan): { x: number; z: number; yaw: number; pitch: number } {
   const { pavement } = linesOf(plan);
-  return { x: plan.gate + 0.1, z: pavement - 0.62, yaw: Math.PI, pitch: -0.02 };
+  return { x: plan.van + 0.1, z: pavement - 0.62, yaw: Math.PI, pitch: -0.02 };
 }
 
-/** Whether a point is out at the front, rather than in the house. */
-export const outsideAt = ({ outer }: Plan, z: number): boolean => z < outer.z0 + 0.14;
+/** How far into an outside wall still counts as out of doors. */
+const DOORSTEP = 0.14;
+/** Which house a point is in, or -1 out of doors. */
+export function houseAt({ houses }: Plan, x: number, z: number): number {
+  return houses.findIndex(({ outer }) => x > outer.x0 + DOORSTEP && x < outer.x1 - DOORSTEP && z > outer.z0 + DOORSTEP && z < outer.z1 - DOORSTEP);
+}
+
+/** The house a room belongs to. */
+export const houseOf = ({ houses }: Plan, room: number): number => houses.findIndex(({ rooms: [from, to] }) => room >= from && room < to);
+
+/** The house whose ground a point is on, or closest to. */
+export function plotAt({ houses }: Plan, x: number): number {
+  const away = ({ plot }: HousePlan) => Math.max(plot.x0 - x, 0, x - plot.x1);
+  return houses.reduce((best, house, i) => (away(house) < away(houses[best]!) ? i : best), 0);
+}
 
 /** A way from one room to another, or out to the street (-1). `door` is its place in the plan's doors, if it has one. */
 export type Way = {
@@ -333,20 +416,83 @@ export type Way = {
   readonly door: number | null;
 };
 
-export function waysOf({ rooms, doors }: Plan): Way[] {
+export function waysOf({ rooms, doors: all }: Plan): Way[] {
+  // A gate has the open air on both sides of it.
+  const doors = all.map((door, index) => ({ ...door, index })).filter(({ kind }) => kind !== 'gate');
   const roomOf = (x: number, z: number) => rooms.findIndex(({ x0, x1, z0, z1 }) => x > x0 - 0.02 && x < x1 + 0.02 && z > z0 - 0.02 && z < z1 + 0.02);
-  const ways: Way[] = doors.map(({ along, x, z, width, height }, door) => {
+  const ways: Way[] = doors.map(({ along, x, z, width, height, index: door }) => {
     const [dx, dz] = along === 'x' ? [0, 0.4] : [0.4, 0];
     return { a: roomOf(x + dx, z + dz), b: roomOf(x - dx, z - dz), x, z, along, width, height, door };
   });
   rooms.forEach((room, a) => {
     for (const { kind, at, width, height } of room.openings.right ?? []) {
-      if (kind !== 'doorway' || doors.some(({ along, z }) => along === 'z' && Math.abs(z - at) < 0.1)) continue;
+      if (kind !== 'doorway' || hungIn(all, room, at)) continue;
       ways.push({ a, b: roomOf(room.x1 + 0.4, at), x: room.x1 + room.thick.right, z: at, along: 'z', width, height, door: null });
+    }
+    for (const { kind, at, width, height } of room.openings.back ?? []) {
+      if (kind !== 'doorway' || all.some(({ along, x, z }) => along === 'x' && Math.abs(x - at) < 0.1 && Math.abs(z - room.z1 - room.thick.back) < 0.3)) continue;
+      ways.push({ a, b: roomOf(at, room.z1 + 0.4), x: at, z: room.z1 + room.thick.back, along: 'x', width, height, door: null });
     }
   });
   return ways;
 }
+
+/** Whether there's a door in a way through somebody's right-hand wall. */
+export const hungIn = (doors: readonly DoorPlan[], room: RoomPlan, at: number): boolean =>
+  doors.some(({ along, x, z }) => along === 'z' && Math.abs(z - at) < 0.1 && Math.abs(x - room.x1 - room.thick.right) < 0.3);
+
+// Windows --------------------------------------------------------------------------------
+
+export type WindowPlan = {
+  readonly room: number;
+  readonly side: Side;
+  readonly opening: Opening;
+  /** Its middle, in the thickness of the wall. */
+  readonly x: number;
+  readonly z: number;
+  readonly along: 'x' | 'z';
+  /** Which way is out of doors, along the axis it looks down. */
+  readonly out: 1 | -1;
+  /** What keeps anyone from seeing in. */
+  readonly cover: 'curtains' | 'frosted' | 'none';
+  /** The part that opens, from one end to the other, along the wall. */
+  readonly sash: readonly [number, number];
+  /** Whether a person could get through it. */
+  readonly climbs: boolean;
+};
+
+/** Every window there is. The order never changes, so they can be known by number. */
+export function windowsOf({ rooms }: Plan): WindowPlan[] {
+  return rooms.flatMap((room, index) =>
+    SIDES.flatMap((side) =>
+      (room.openings[side] ?? [])
+        .filter(({ kind }) => kind === 'window')
+        .map((opening): WindowPlan => {
+          const { at, width, bottom, height } = opening;
+          const out = side === 'front' || side === 'left' ? -1 : 1;
+          const line = { front: room.z0, back: room.z1, left: room.x0, right: room.x1 }[side] + out * 0.14;
+          const lights = lightsOf(width);
+          const pane = width / lights;
+          const frosted = room.paper === 'tiled';
+          return {
+            room: index,
+            side,
+            opening,
+            x: upright(side) ? line : at,
+            z: upright(side) ? at : line,
+            along: upright(side) ? 'z' : 'x',
+            out,
+            cover: frosted ? 'frosted' : room.curtains && !opening.bare ? 'curtains' : 'none',
+            sash: lights === 1 ? [at - width / 2, at + width / 2] : [at + width / 2 - pane, at + width / 2],
+            climbs: pane > 0.55 && height > 0.9 && bottom < 1.15,
+          };
+        }),
+    ),
+  );
+}
+
+/** How many panes wide a window is. */
+export const lightsOf = (width: number): number => (width > 1.5 ? 3 : width < 0.9 ? 1 : 2);
 
 // Walls ----------------------------------------------------------------------------------
 
@@ -397,21 +543,24 @@ export function panels(room: RoomPlan): Panel[] {
 export type Run = { readonly side: Side; readonly from: number; readonly to: number; readonly room: RoomPlan };
 export function skirtings(plan: Plan, index: number): Run[] {
   const room = plan.rooms[index]!;
-  if (index === plan.bathroom) return [];
+  const { chimney, bathroom } = plan.houses[houseOf(plan, index)]!;
+  if (index === bathroom) return [];
   const runs: Run[] = [];
   for (const side of SIDES) {
     const along = upright(side);
     let from = along ? room.z0 : room.x0;
     const end = along ? room.z1 : room.x1;
     const gaps = (room.openings[side] ?? []).filter((o) => o.kind === 'doorway').map((o) => [o.at - o.width / 2 - 0.075, o.at + o.width / 2 + 0.075] as const);
-    const { chimney } = plan;
-    if (chimney.room === index && side === 'left') gaps.push([chimney.z - chimney.width / 2, chimney.z + chimney.width / 2]);
+    if (chimney?.room === index && side === chimney.side) gaps.push([chimney.z - chimney.width / 2, chimney.z + chimney.width / 2]);
     for (const counter of plan.counters) {
       if (counter.room !== index) continue;
       if (counter.side === side) gaps.push([counter.from, counter.to]);
       // Round the corner, where the end of the worktop meets the next wall.
       const reach = COUNTER.depth;
       if (counter.side === 'right' && side === 'back' && counter.to >= room.z1) gaps.push([room.x1 - reach, room.x1]);
+      if (counter.side !== 'back') continue;
+      if (side === 'left' && counter.from <= room.x0 + 0.01) gaps.push([room.z1 - reach, room.z1]);
+      if (side === 'right' && counter.to >= room.x1 - 0.01) gaps.push([room.z1 - reach, room.z1]);
     }
     for (const [a, b] of gaps.sort((p, q) => p[0] - q[0])) {
       if (a - from > 0.01) runs.push({ side, from, to: a, room });
@@ -439,9 +588,10 @@ export function solids(plan: Plan): Solid[] {
   const out: Solid[] = [];
   const box = (kind: Solid['kind'], x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>
     out.push({ kind, size: [x1 - x0, y1 - y0, z1 - z0], at: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] });
-  const { outer } = plan;
-  box('floor', outer.x0, outer.x1, -1, 0, outer.z0, outer.z1);
-  box('fixture', outer.x0, outer.x1, HEIGHT, HEIGHT + 0.5, outer.z0, outer.z1);
+  for (const { outer } of plan.houses) {
+    box('floor', outer.x0, outer.x1, -1, 0, outer.z0, outer.z1);
+    box('fixture', outer.x0, outer.x1, HEIGHT, HEIGHT + 0.5, outer.z0, outer.z1);
+  }
   plan.rooms.forEach((room, index) => {
     const wall = (kind: Solid['kind'], side: Side, ...where: [number, number, number, number, number, number]) => out.push({ kind, ...offWall(room, side, ...where) });
     out.push(...panels(room));
@@ -450,28 +600,26 @@ export function solids(plan: Plan): Solid[] {
       out.push({ kind: 'skirting', ...offWall(room, side, from, to, 0, 0.155, 0, 0.026), out: upright(side) ? [inwards, 0] : [0, inwards] });
     }
     for (const side of SIDES) {
-      for (const { kind, at, width, bottom, height } of room.openings[side] ?? []) {
+      for (const { kind, at, width, bottom } of room.openings[side] ?? []) {
         if (kind !== 'window') continue;
-        // Window boards, and glass so nothing is thrown out into the street.
+        // Window boards. The glass can be opened or broken, so it's in `Windows`.
         wall('fixture', side, at - width / 2 - 0.06, at + width / 2 + 0.06, bottom - 0.03, bottom + 0.0055, -0.23, 0.07);
-        wall('fixture', side, at - width / 2, at + width / 2, bottom, bottom + height, -0.26, -0.1);
       }
     }
   });
   for (const { room, side, at, width } of plan.radiators) {
     out.push({ kind: 'fixture', ...offWall(plan.rooms[room]!, side, at - width / 2, at + width / 2, 0.2, 0.71, 0, 0.12) });
   }
-  {
-    const { room, z, width, depth, mantel, fire } = plan.chimney;
-    const x = plan.rooms[room]!.x0;
+  for (const { chimney } of plan.houses) {
+    if (!chimney) continue;
+    const { room, side, z, width, depth, mantel, fire } = chimney;
+    const from = (kind: Solid['kind'], ...where: [number, number, number, number, number, number]) => out.push({ kind, ...offWall(plan.rooms[room]!, side, ...where) });
     // The breast is wall you can hang things on; the hearth is open.
-    const breast = (y0: number, y1: number, z0: number, z1: number) =>
-      out.push({ kind: 'wall', size: [depth, y1 - y0, z1 - z0], at: [x + depth / 2, (y0 + y1) / 2, (z0 + z1) / 2] });
-    breast(fire.height, HEIGHT, z - width / 2, z + width / 2);
-    breast(0, fire.height, z - width / 2, z - fire.width / 2);
-    breast(0, fire.height, z + fire.width / 2, z + width / 2);
-    box('fixture', x + depth, x + depth + 0.19, mantel - 0.045, mantel, z - width / 2 - 0.05, z + width / 2 + 0.05);
-    box('fixture', x + depth, x + depth + 0.36, 0, 0.03, z - 0.52, z + 0.52);
+    from('wall', z - width / 2, z + width / 2, fire.height, HEIGHT, 0, depth);
+    from('wall', z - width / 2, z - fire.width / 2, 0, fire.height, 0, depth);
+    from('wall', z + fire.width / 2, z + width / 2, 0, fire.height, 0, depth);
+    from('fixture', z - width / 2 - 0.05, z + width / 2 + 0.05, mantel - 0.045, mantel, depth, depth + 0.19);
+    from('fixture', z - 0.52, z + 0.52, 0, 0.03, depth, depth + 0.36);
   }
   for (const { room, side, from, to, sink } of plan.counters) {
     // The worktop, with a hole for the sink. What's under it is furniture in its own right.
@@ -483,8 +631,9 @@ export function solids(plan: Plan): Solid[] {
     slab(sink - 0.27, sink + 0.27, height - 0.036, height, 0, 0.12);
     slab(sink - 0.27, sink + 0.27, height - 0.25, height - 0.18, 0.1, depth - 0.08);
   }
-  if (plan.bathroom !== null) {
-    const { x0, x1, z1 } = plan.rooms[plan.bathroom]!;
+  for (const { bathroom } of plan.houses) {
+    if (bathroom === null) continue;
+    const { x0, x1, z1 } = plan.rooms[bathroom]!;
     // The bath, open on top, and the lavatory with its cistern.
     const [front, rim] = [z1 - BATH.wide, BATH.high];
     box('fixture', x0, x1, 0, 0.2, front, z1);
@@ -504,36 +653,59 @@ export const BATH = { wide: 0.72, high: 0.55 };
 /** `out` is how far the middle of the bowl is from the wall. */
 export const LAVATORY = { z: (back: number) => back - 0.96, out: 0.34 };
 
-/** The boxes that make up the front garden, the street and the van. */
+/** How far past the last garden the ground and the street are really there. */
+const MARGIN = 4;
+/** The boxes that make up the gardens, the street and the van. */
 export function yardSolids(plan: Plan): Solid[] {
   const out: Solid[] = [];
   const box = (kind: Solid['kind'], x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>
     out.push({ kind, size: [Math.abs(x1 - x0), y1 - y0, Math.abs(z1 - z0)], at: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] });
-  const { outer, gate } = plan;
-  const { front, wall, pavement, kerb, road, far, left, right, back, van } = linesOf(plan);
+  const { houses } = plan;
+  const { wall, pavement, kerb, road, far, left, right, back, van } = linesOf(plan);
   const [ground, low] = [YARD.ground, YARD.road];
-  const [x0, x1] = [Math.min(outer.x0, left) - 4, Math.max(outer.x1, right) + 4];
-  box('floor', x0, x1, -1.2, ground, kerb, front);
-  box('floor', x0, x1, -1.2, ground, road, kerb);
+  const [x0, x1] = [Math.min(houses[0]!.plot.x0, left) - MARGIN, Math.max(houses.at(-1)!.plot.x1, right) + MARGIN];
+  const end = Math.max(...houses.map(({ plot }) => plot.z1));
+  // In strips, going round the houses and not under them: two floors in one place would be a muddle.
+  box('floor', x0, x1, -1.2, ground, road, Math.min(...houses.map(({ outer }) => outer.z0)));
   box('floor', x0, x1, -1.2, low, far, road);
   box('floor', x0, x1, -1.2, ground, far - 3, far);
-  // The doorstep.
-  box('floor', gate - 0.62, gate + 0.62, -1, -0.03, front - 0.42, front);
-  // Low front wall, with a gap to come and go by.
+  const first = Math.min(...houses.map(({ outer }) => outer.z0));
+  let from = x0;
+  for (const { outer } of houses) {
+    box('floor', from, outer.x0, -1.2, ground, first, end);
+    if (outer.z0 > first) box('floor', outer.x0, outer.x1, -1.2, ground, first, outer.z0);
+    if (end > outer.z1) box('floor', outer.x0, outer.x1, -1.2, ground, outer.z1, end);
+    from = outer.x1;
+  }
+  box('floor', from, x1, -1.2, ground, first, end);
+  // Doorsteps.
+  for (const { kind, along, x, z, into } of plan.doors) {
+    if (kind !== 'front' && kind !== 'back') continue;
+    const [a, b] = [OUTER / 2, OUTER / 2 + 0.42].map((off) => (along === 'x' ? z : x) - into * off) as [number, number];
+    if (along === 'x') box('floor', x - 0.62, x + 0.62, -1, -0.03, Math.min(a, b), Math.max(a, b));
+    else box('floor', Math.min(a, b), Math.max(a, b), -1, -0.03, z - 0.62, z + 0.62);
+  }
+  // Low front walls, with a gap to come and go by.
   const post = YARD.gateWide / 2;
   const top = ground + YARD.wall.height;
-  box('fixture', gardenOf(plan).x0, gate - post, ground, top, pavement, wall);
-  box('fixture', gate + post, gardenOf(plan).x1, ground, top, pavement, wall);
-  for (const side of [-1, 1]) box('fixture', gate + side * (post + 0.13) - 0.16, gate + side * (post + 0.13) + 0.16, ground, top + 0.16, pavement - 0.03, wall + 0.03);
-  // Hedges down both sides, and no way round to the back.
-  const garden = gardenOf(plan);
-  box('fixture', garden.x0 - 0.7, garden.x0, ground, 1.4, wall - 0.4, front + 1);
-  box('fixture', garden.x1, garden.x1 + 0.7, ground, 1.4, wall - 0.4, front + 1);
-  if (outer.x0 - garden.x0 > 0.05) box('fixture', garden.x0, outer.x0, ground, 1.75, front, front + 0.08);
-  if (garden.x1 - outer.x1 > 0.05) box('fixture', outer.x1, garden.x1, ground, 1.75, front, front + 0.08);
+  for (const { plot, gate } of houses) {
+    box('fixture', plot.x0, gate - post, ground, top, pavement, wall);
+    box('fixture', gate + post, plot.x1, ground, top, pavement, wall);
+    for (const side of [-1, 1]) box('fixture', gate + side * (post + 0.13) - 0.16, gate + side * (post + 0.13) + 0.16, ground, top + 0.16, pavement - 0.03, wall + 0.03);
+  }
+  for (const { kind, along, at, from, to } of plan.fences) {
+    const [high, thick] = kind === 'hedge' ? [YARD.hedge.high - 0.1, YARD.hedge.thick] : [YARD.fence.high, YARD.fence.thick + 0.03];
+    if (along === 'x') box('fixture', from, to, ground, ground + high, at - thick / 2, at + thick / 2);
+    else box('fixture', at - thick / 2, at + thick / 2, ground, ground + high, from, to);
+  }
+  for (const lump of plan.lumps) {
+    const [wide, high, deep] = LUMPS[lump.kind];
+    const [w, d] = lump.turn ? [deep, wide] : [wide, deep];
+    box('fixture', lump.x - w / 2, lump.x + w / 2, lump.kind === 'car' ? low : ground, (lump.kind === 'car' ? low : ground) + high, lump.z - d / 2, lump.z + d / 2);
+  }
   // Neighbours' walls along the pavement, barriers across the road at each end, and the far side.
-  box('fixture', x0, garden.x0, ground, 0.9, pavement, wall);
-  box('fixture', garden.x1, x1, ground, 0.9, pavement, wall);
+  if (houses[0]!.plot.x0 > x0) box('fixture', x0, houses[0]!.plot.x0, ground, 0.9, pavement, wall);
+  if (houses.at(-1)!.plot.x1 < x1) box('fixture', houses.at(-1)!.plot.x1, x1, ground, 0.9, pavement, wall);
   for (const x of [left, right]) {
     box('fixture', x - 0.25, x + 0.25, low, 0.95, far, kerb);
     // The pavement goes on into the fog.
@@ -547,16 +719,19 @@ export function yardSolids(plan: Plan): Solid[] {
   return out;
 }
 
+/** How big each thing standing about outside is: width, height and depth. */
+export const LUMPS: Readonly<Record<Lump['kind'], readonly [number, number, number]>> = {
+  shed: [1.8, 2, 1.4],
+  greenhouse: [1.9, 1.95, 1.5],
+  bins: [1.3, 1.05, 0.65],
+  car: [4.1, 1.42, 1.72],
+};
+
 /** Every floor, and how high it is. */
 export const floorsOf = (plan: Plan): Step[] =>
   solids(plan)
     .filter(({ kind }) => kind === 'floor')
     .map(({ size, at }) => ({ outline: rectangle(at[0] - size[0] / 2, at[0] + size[0] / 2, at[2] - size[2] / 2, at[2] + size[2] / 2), height: at[1] + size[1] / 2 }));
-
-/** The front garden, between the hedges. */
-export function gardenOf({ outer }: Plan): { x0: number; x1: number } {
-  return { x0: outer.x0 - 0.9, x1: outer.x1 + 0.9 };
-}
 
 /** What stops you walking, with nothing in the house. */
 export function houseBlocks(plan: Plan, limits = true): Block[] {
@@ -572,9 +747,13 @@ export const rectangle = (x0: number, x1: number, z0: number, z1: number): Block
   [x0, z1],
 ];
 
-/** The room a point is in or nearest to, or -1 out at the front. */
+/** The room a point is in or nearest to, or -1 out of doors. */
 export function roomAt(plan: Plan, x: number, z: number): number {
-  if (outsideAt(plan, z)) return -1;
+  const house = houseAt(plan, x, z);
+  if (house < 0) return -1;
+  const [from, to] = plan.houses[house]!.rooms;
   const away = ({ x0, x1, z0, z1 }: RoomPlan) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
-  return plan.rooms.reduce((best, room, i) => (away(room) < away(plan.rooms[best]!) ? i : best), 0);
+  let best = from;
+  for (let i = from + 1; i < to; i++) if (away(plan.rooms[i]!) < away(plan.rooms[best]!)) best = i;
+  return best;
 }

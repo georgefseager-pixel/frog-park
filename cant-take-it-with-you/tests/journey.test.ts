@@ -2,7 +2,7 @@ import './canvas';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { arriveAt, HOME, linesOf, PLANS, waysOf } from '../src/house/plan';
+import { arriveAt, HOME, linesOf, roomAt, waysOf } from '../src/house/plan';
 import { footprintOf, packable, TYPE_KEYS, typeOf } from '../src/items/catalogue';
 import { planDrop } from '../src/items/packing';
 import { drawerOf, siteOf, type Item, type Location, type Space } from '../src/items/store';
@@ -13,6 +13,7 @@ import { forget, Keeper, readHome, type Person, type Shelf } from '../src/save';
 import { UNITS } from '../src/scene/units';
 import { BODY, GRIDS } from '../src/tuning';
 import { World } from '../src/world/world';
+import { unsound } from './someone';
 
 beforeAll(async () => {
   await RAPIER.init();
@@ -74,43 +75,44 @@ describe('home on the first day', () => {
   });
 });
 
-describe('the other house', () => {
+describe('a street', () => {
   it('has everything standing safely and nothing inside anything else, whatever is in the drawers', () => {
-    const wrong: string[] = [];
     for (const seed of [7, 8]) {
       const { world, journey } = setOut(seed);
       expect(world.anyMoving).toBe(false);
-      for (const { id, type, location } of world.items()) {
-        if (typeOf(type).cloth) continue;
-        const posed = world.solids.posedOf(id);
-        const deep = world.solids.overlap(posed, new Vector3(...location.at), new Quaternion(...location.turn), false, (tag) => tag.id === id);
-        if ((deep?.deep ?? 0) > 0.004) wrong.push(`${id} sinks into something by ${deep!.deep.toFixed(3)}`);
-        if (!typeOf(type).fixed && !location.wall && !world.steadyNow(id)) wrong.push(`${id} is unsteady at ${location.at.map((v) => v.toFixed(2)).join()}`);
-      }
-      expect(journey.store.all().length).toBeGreaterThan(200);
+      world.settleNow();
+      expect(unsound(world), `seed ${seed}`).toEqual([]);
+      expect(journey.store.all().length).toBeGreaterThan(300);
+      world.free();
     }
-    expect(wrong).toEqual([]);
   });
 
   it('has nothing lying about that belongs in a drawer', () => {
-    const { world } = setOut();
-    const floor = world.items().filter(({ type, location }) => packable(type) && location.at[1] < 0.02 && location.at[2] > 0);
-    // Shoes and an umbrella by the door, a letter on the mat, a cone in the box room.
-    expect(floor.map(({ type }) => type).sort()).toEqual(['cone', 'letter', 'shoes', 'shoes', 'shoes', 'umbrella']);
+    // Shoes by the door, a letter on the mat, and what somebody took off and left by the bed.
+    const left = ['shoes', 'letter', 'newspaper', 'umbrella', 'sock', 'shirt', 'jumper', 'towel', 'teaTowel'];
+    // Things people keep on the floor.
+    const kept = ['wateringCan', 'cricketBat', 'crowbar', 'cone', 'divingHelmet', 'gnome', 'birdcage', 'jerrycan'];
+    for (const seed of [7, 8]) {
+      const { world } = setOut(seed);
+      const floor = world.items().filter(({ type, location }) => packable(type) && location.at[1] < 0.02 && roomAt(world.plan, location.at[0], location.at[2]) >= 0);
+      expect(floor.map(({ type }) => type).filter((type) => !left.includes(type) && !kept.includes(type))).toEqual([]);
+      expect(floor.length).toBeLessThan(30);
+      world.free();
+    }
   });
 
   it('has something in nearly every container, and different things on every trip', () => {
     const inside = (seed: number) => {
       const { journey } = setOut(seed);
       const units = journey.store.all().filter(({ type, location }) => typeOf(type).drawers && location.place === 'world' && siteOf(location) === 'street');
-      expect(units.length).toBeGreaterThan(17);
+      expect(units.length).toBeGreaterThan(28);
       let bare = 0;
       for (const { id, type } of units) {
         expect(UNITS[typeOf(type).model]).toBeDefined();
         const drawers = Array.from({ length: typeOf(type).drawers! }, (_, i) => journey.store.inContainer(drawerOf(id, i)).length);
         if (!drawers.some(Boolean)) bare++;
       }
-      expect(bare).toBeLessThan(2);
+      expect(bare / units.length).toBeLessThan(0.05);
       return journey.store.all().filter(({ location }) => location.place === 'container').map(({ type, variation }) => `${type}${variation}`).join();
     };
     expect(inside(7)).not.toBe(inside(8));
@@ -129,6 +131,8 @@ describe('the other house', () => {
     }
     expect(plan.doors.every((_, i) => world.doors.isOpen(i))).toBe(true);
     const step = 0.1;
+    const { left, right, road } = linesOf(plan);
+    const back = Math.max(...plan.houses.map(({ plot }) => plot.z1));
     const { x, z } = arriveAt(plan);
     const been = new Set(['0,0']);
     const queue: [number, number][] = [[0, 0]];
@@ -139,7 +143,7 @@ describe('the other house', () => {
       for (const [di, dk] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
         const name = `${i + di},${k + dk}`;
         const [bx, bz] = [ax + di * step, az + dk * step];
-        if (been.has(name) || bx < plan.outer.x0 || bx > plan.outer.x1 || bz > plan.outer.z1) continue;
+        if (been.has(name) || bx < left || bx > right || bz < road || bz > back) continue;
         // A little wider than you are, so that nowhere's a squeeze.
         const to = walkTo(world.ground, ax, az, bx, bz, BODY.radius + 0.03);
         if (Math.hypot(to.x - bx, to.z - bz) > 0.02) continue;
@@ -148,7 +152,7 @@ describe('the other house', () => {
       }
     }
     for (const { name, x0, x1, z0, z1 } of plan.rooms) {
-      expect(spots.filter((s) => s.x > x0 && s.x < x1 && s.z > z0 && s.z < z1).length, name).toBeGreaterThan(name === 'bathroom' ? 12 : 60);
+      expect(spots.filter((s) => s.x > x0 && s.x < x1 && s.z > z0 && s.z < z1).length, `${name} at ${x0}`).toBeGreaterThan(name === 'bathroom' ? 12 : 40);
     }
     for (const { id, type, location } of world.items()) {
       if (!typeOf(type).drawers) continue;
@@ -162,14 +166,11 @@ describe('the other house', () => {
 
   it('lets you walk through every door, both ways, and out to the van', () => {
     const stuck: string[] = [];
-    for (const name of ['home', 'street'] as const) {
-      const plan = PLANS[name];
-      const journey = Journey.begin(3);
+    for (const seed of [0, 7, 11]) {
+      const journey = Journey.begin(seed);
       const first = journey.arrive(RAPIER);
-      if (name === 'street') {
-        journey.leave(first);
-        journey.arrive(RAPIER);
-      }
+      if (seed) journey.leave(first);
+      const { plan } = seed ? journey.arrive(RAPIER) : first;
       for (const way of waysOf(plan)) {
         for (const from of [-1, 1]) {
           // The same house again, with every door shut.
@@ -183,12 +184,12 @@ describe('the other house', () => {
             at = walkTo(world.ground, at.x, at.z, at.x + going.x / 60, at.z + going.z / 60, BODY.radius);
           }
           const past = -from * (dx * (at.x - way.x) + dz * (at.z - way.z));
-          if (past < 0.5) stuck.push(`${name} door ${way.door} from ${from}: ${past.toFixed(2)}, ${blocker}`);
+          if (past < 0.5) stuck.push(`${seed} door ${way.door} from ${from}: ${past.toFixed(2)}, ${blocker}`);
         }
       }
       const { x, z } = arriveAt(plan);
       expect(z).toBeGreaterThan(linesOf(plan).back + BODY.radius);
-      expect(x).toBeCloseTo(plan.gate, 0);
+      expect(Math.abs(x - plan.van)).toBeLessThan(1.5);
     }
     expect(stuck).toEqual([]);
   }, 60000);
@@ -299,9 +300,10 @@ describe('a trip', () => {
 
   it('has room for a sofa, a wardrobe and a grandfather clock, with gaps to fill', () => {
     const { journey, world } = setOut();
-    for (const type of ['sofa', 'wardrobe', 'longcase'] as const) {
-      const { id } = find(journey, type);
-      world.remove(id, room(journey, id, 'van')!);
+    world.remove(find(journey, 'sofa').id, room(journey, find(journey, 'sofa').id, 'van')!);
+    for (const type of ['wardrobe', 'longcase'] as const) {
+      const { id } = journey.store.add(type, 0, { place: 'hands', rest: 0 });
+      journey.store.move({ [id]: room(journey, id, 'van')! });
     }
     const used = journey.store.packedIn('van').reduce((sum, { footprint: { cols, rows } }) => sum + cols * rows, 0);
     expect(GRIDS.van.cols * GRIDS.van.rows - used).toBeGreaterThan(20);
@@ -365,8 +367,11 @@ describe('saving a trip', () => {
     const cushion = find(journey, 'cushion');
     world.toss(cushion.id, new Vector3(0.7, 1, 1.5), new Quaternion(), 0, new Vector3());
     world.settleNow();
-    for (let i = 0; i < 90; i++) world.doors.step(1 / 60, { x: 0.75, z: -1 }, { x: 0, z: 1.4 });
-    expect(world.doors.isOpen(0)).toBe(true);
+    const front = world.plan.doors.findIndex(({ kind }, i) => kind === 'front' && !world.doors.isLocked(i) && !world.doors.isBroken(i));
+    const { x, z } = world.plan.doors[front]!;
+    for (let i = 0; i < 90; i++) world.doors.step(1 / 60, { x, z: z - 1 }, { x: 0, z: 1.4 });
+    expect(world.doors.isOpen(front)).toBe(true);
+    world.windows.draw(0, !world.windows.isDrawn(0));
     journey.heaps.set('cabinet-1/0', [['letter-9', 0.1, 0.02, 1]]);
     const shelf = new Box();
     write(journey, world, shelf);
@@ -379,6 +384,7 @@ describe('saving a trip', () => {
     expect(back.anyMoving).toBe(false);
     expect(kept(again)).toEqual(kept(journey));
     expect(back.doors.angles).toEqual(world.doors.angles);
+    expect(back.windows.save()).toEqual(world.windows.save());
     expect(again.heaps).toEqual(journey.heaps);
     // A third of a megabyte is plenty. Phones allow five for everything at this address.
     expect([...shelf.things.values()].reduce((sum, { length }) => sum + length, 0)).toBeLessThan(330000);

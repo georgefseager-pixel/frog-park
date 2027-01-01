@@ -6,6 +6,8 @@ import { type Group, type MeshStandardMaterial, PlaneGeometry, TorusGeometry } f
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { between, makeRng } from '../rng';
 import { dull, Parts, pieces, plate, shiny, tube, type XYZ } from './build';
+import { FIND_MODELS } from './finds';
+import { FOOD_MODELS } from './food';
 import { FURNITURE_MODELS } from './furniture';
 import { HOUSEHOLD_MODELS } from './household';
 import { ORNAMENT_MODELS } from './ornaments';
@@ -875,4 +877,6 @@ export const MODELS: Record<string, (look: string) => Group> = {
   ...ORNAMENT_MODELS,
   ...FURNITURE_MODELS,
   ...HOUSEHOLD_MODELS,
+  ...FOOD_MODELS,
+  ...FIND_MODELS,
 };

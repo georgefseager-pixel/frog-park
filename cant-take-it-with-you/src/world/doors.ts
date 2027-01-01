@@ -1,9 +1,12 @@
-/** Doors. They open as you walk up to them, away from the wall, and stop at whatever's behind them. */
+/**
+ * Doors. They open as you walk up to them, away from the wall, and stop at whatever's behind them.
+ * Shut ones can be beaten down by anyone who wants to badly enough.
+ */
 import { Quaternion, Vector3 } from 'three';
 import { pose, type Posed } from '../art/shapes';
 import type { DoorPlan } from '../house/plan';
 import type { Block } from '../player/walk';
-import { DOORS } from '../tuning';
+import { DOORS, SIEGE } from '../tuning';
 import type { Solids } from './solids';
 
 type State = {
@@ -13,13 +16,28 @@ type State = {
   angle: number;
   goal: number;
   locked: boolean;
+  /** How much of a beating it's had: 1 and it's down. */
+  hurt: number;
+  /** Which way it fell, as the side it lies on, or 0 while it's hanging. And how far over it has gone. */
+  fell: 1 | -1 | 0;
+  over: number;
+  /** Still shaking from the last blow. */
+  shake: number;
+};
+
+/** How every door was left, for saving. */
+export type SavedDoors = {
+  readonly angles?: readonly number[];
+  readonly locked?: readonly number[];
+  /** How badly hurt each one is. Past 1 it's down, and below zero it fell the other way. */
+  readonly hurt?: readonly number[];
 };
 
 /** A door that isn't open, for anything trying to get through it. */
 export type Shut = { readonly index: number; readonly plan: DoorPlan; readonly locked: boolean; readonly blocked: boolean };
 
-/** Where a door's hinge is and how far round it's turned, for drawing it. */
-export type Hung = { readonly at: Vector3; readonly turn: number };
+/** Where a door's hinge is, how far round it's turned, and how far it has fallen over, for drawing it. */
+export type Hung = { readonly at: Vector3; readonly turn: number; readonly tilt: number };
 
 const UP = new Vector3(0, 1, 0);
 /** What's stopping a door, when it's the lock. */
@@ -32,16 +50,21 @@ export class Doors {
   onMoved: () => void = () => {};
   /** Told when one starts to swing, and whether that was your doing. */
   onSwing: (index: number, yours: boolean) => void = () => {};
+  /** Whether something is enough to hold a door against being broken in. Nobody was ever saved by a pair of shoes. */
+  heavy: (id: string) => boolean = () => true;
   #outlines: Block[] | null = null;
 
   constructor(
     readonly solids: Solids,
     plans: readonly DoorPlan[],
-    /** How they were left. */
-    angles: readonly number[] = [],
-    locked: readonly number[] = [],
+    { angles = [], locked = [], hurt = [] }: SavedDoors = {},
   ) {
-    this.#states = plans.map((plan, i) => ({ plan, name: `door-${i}`, angle: angles[i] ?? 0, goal: angles[i] ?? 0, locked: locked.includes(i) && !angles[i] }));
+    this.#states = plans.map((plan, i) => {
+      const pain = hurt[i] ?? 0;
+      const fell = Math.abs(pain) >= 1 ? (pain < 0 ? -1 : 1) : 0;
+      const angle = fell ? 0 : (angles[i] ?? 0);
+      return { plan, name: `door-${i}`, angle, goal: angle, locked: !fell && locked.includes(i) && !angle, hurt: Math.min(Math.abs(pain), 1), fell, over: fell ? 1 : 0, shake: 0 };
+    });
     for (const state of this.#states) this.#stand(state);
   }
 
@@ -55,6 +78,52 @@ export class Doors {
     return this.#states.flatMap(({ locked }, i) => (locked ? [i] : []));
   }
 
+  get hurts(): number[] {
+    return this.#states.map(({ hurt, fell }) => (fell ? fell : Math.round(hurt * 100) / 100));
+  }
+
+  /** How badly hurt one is, from 0 to 1. */
+  hurtOf(index: number): number {
+    return this.#states[index]!.hurt;
+  }
+
+  isBroken(index: number): boolean {
+    return this.#states[index]!.fell !== 0;
+  }
+
+  /** Whether it's shut, and so worth hitting. */
+  isShut(index: number): boolean {
+    const { angle, goal, fell } = this.#states[index]!;
+    return angle === 0 && goal === 0 && !fell;
+  }
+
+  /**
+   * One blow from someone standing at `at`. It holds as long as there's something heavy
+   * against the other side, however long they keep it up.
+   */
+  strike(index: number, at: { x: number; z: number }): 'holds' | 'hurts' | 'falls' {
+    const state = this.#states[index]!;
+    const { plan, name } = state;
+    if (!this.isShut(index)) return 'holds';
+    state.shake = 1;
+    const off = (plan.along === 'x' ? at.z - plan.z : at.x - plan.x) * plan.into;
+    const way = off > 0 ? -1 : 1;
+    const most = SIEGE.doors[plan.kind] * (state.locked ? SIEGE.locked : 1);
+    state.hurt = Math.min(1, state.hurt + 1 / most);
+    if (state.hurt < 1) return 'hurts';
+    this.solids.prop(name, null);
+    if (this.#limit(plan, way, true).angle < 0.4) {
+      state.hurt = 0.97;
+      this.#put(state);
+      return 'holds';
+    }
+    state.fell = way;
+    state.locked = false;
+    this.#outlines = null;
+    this.onMoved();
+    return 'falls';
+  }
+
   isLocked(index: number): boolean {
     return this.#states[index]!.locked;
   }
@@ -64,10 +133,16 @@ export class Doors {
     if (state.angle === 0 && state.goal === 0) state.locked = true;
   }
 
+  unlock(index: number): void {
+    this.#states[index]!.locked = false;
+  }
+
   /** Whatever was holding it shut has given way. It swings open by itself, away from `at`. */
   force(index: number, at: { x: number; z: number }): boolean {
     const state = this.#states[index]!;
     state.locked = false;
+    // It won't stand up to much after that.
+    state.hurt = Math.max(state.hurt, SIEGE.forced);
     const [to] = this.#opening(state, at);
     if (to !== 0) this.#swing(state, to, true);
     return to !== 0;
@@ -76,8 +151,8 @@ export class Doors {
   /** Leans on a shut door from one side. It only goes away from whoever's pushing. Returns whether it did. */
   push(index: number, at: { x: number; z: number }): boolean {
     const state = this.#states[index]!;
-    const { plan, locked, angle, goal } = state;
-    if (locked || angle !== 0 || goal !== 0) return false;
+    const { plan, locked, angle, goal, fell } = state;
+    if (locked || fell || angle !== 0 || goal !== 0) return false;
     const way = (plan.along === 'x' ? at.z - plan.z : at.x - plan.x) * plan.into > 0 ? -1 : 1;
     this.solids.prop(state.name, null);
     const { angle: far } = this.#limit(plan, way);
@@ -89,8 +164,8 @@ export class Doors {
 
   /** Whether an open one could be shut: nothing standing in the way of it. */
   canShut(index: number): boolean {
-    const { plan, angle, goal } = this.#states[index]!;
-    if (angle === 0 || angle !== goal) return false;
+    const { plan, angle, goal, fell } = this.#states[index]!;
+    if (fell || angle === 0 || angle !== goal) return false;
     const leaf = leafFor(plan);
     const name = this.#states[index]!.name;
     this.solids.prop(name, null);
@@ -112,14 +187,14 @@ export class Doors {
     return true;
   }
 
-  /** Every door that's shut, and whether there's something against it on either side. */
+  /** Every door that's shut, and whether there's something heavy against it on either side. */
   get shutOnes(): Shut[] {
     return this.#states.flatMap((state, index) => {
-      const { plan, angle, goal, locked } = state;
-      if (angle !== 0 || goal !== 0) return [];
+      const { plan, angle, goal, locked, fell } = state;
+      if (angle !== 0 || goal !== 0 || fell) return [];
       const ways = [1, -1].map((way) => {
         this.solids.prop(state.name, null);
-        return this.#limit(plan, way).angle >= DOORS.least;
+        return this.#limit(plan, way, true).angle >= DOORS.least;
       });
       this.#put(state);
       return [{ index, plan, locked, blocked: ways.includes(false) }];
@@ -131,12 +206,14 @@ export class Doors {
     return this.#states.findIndex((state) => state.name === name);
   }
 
+  /** Whether you can see and walk through it: standing open, or gone. */
   isOpen(index: number): boolean {
-    return Math.abs(this.#states[index]!.angle) > 0.02;
+    const { angle, fell } = this.#states[index]!;
+    return Math.abs(angle) > 0.02 || fell !== 0;
   }
 
   get moving(): boolean {
-    return this.#states.some(({ angle, goal }) => angle !== goal);
+    return this.#states.some(({ angle, goal, fell, over }) => angle !== goal || (fell !== 0 && over < 1));
   }
 
   /** Swings doors along, and opens any you're walking up to. Returns what stopped one opening, if anything did. */
@@ -145,6 +222,17 @@ export class Doors {
     let blocker: string | null = null;
     for (const state of this.#states) {
       const { angle, goal } = state;
+      if (state.shake) {
+        state.shake = state.shake < 0.03 ? 0 : state.shake * Math.exp(-11 * dt);
+        moved = true;
+      }
+      if (state.fell) {
+        if (state.over === 1) continue;
+        // Slowly at first, and then all at once.
+        state.over = Math.min(1, state.over + dt * (0.5 + state.over * 7));
+        moved = true;
+        continue;
+      }
       if (angle !== goal) {
         const step = DOORS.speed * dt;
         state.angle = Math.abs(goal - angle) <= step ? goal : angle + Math.sign(goal - angle) * step;
@@ -207,7 +295,7 @@ export class Doors {
     return [found, what];
   }
 
-  #limit(plan: DoorPlan, way: number): { angle: number; blocker: string | null } {
+  #limit(plan: DoorPlan, way: number, hard = false): { angle: number; blocker: string | null } {
     const leaf = leafFor(plan);
     const step = 0.12;
     let angle = 0;
@@ -215,7 +303,7 @@ export class Doors {
       const { at, turn } = hang(plan, way * next);
       const facing = new Quaternion().setFromAxisAngle(UP, turn);
       const middle = new Vector3(plan.width / 2 + 0.03, 0.014, 0).applyQuaternion(facing).add(at);
-      const hit = this.solids.overlap(leaf, middle, facing, false);
+      const hit = this.solids.overlap(leaf, middle, facing, false, (tag) => hard && tag.id !== null && !this.heavy(tag.id));
       if (hit && hit.deep > 0.012) return { angle, blocker: [...this.solids.touching(leaf, middle, facing)][0] ?? null };
       angle = next;
     }
@@ -229,7 +317,8 @@ export class Doors {
     this.onMoved();
   }
 
-  #put({ plan, angle, name }: State): void {
+  #put({ plan, angle, name, fell }: State): void {
+    if (fell) return;
     const { at, turn } = hang(plan, angle);
     this.solids.prop(
       name,
@@ -240,13 +329,22 @@ export class Doors {
   }
 
   hung(index: number): Hung {
-    const { plan, angle } = this.#states[index]!;
-    return hang(plan, angle);
+    const { plan, angle, fell, over, shake } = this.#states[index]!;
+    const hung = hang(plan, angle);
+    const jump = shake * Math.sin(shake * 34) * 0.02;
+    if (!fell) return { ...hung, turn: hung.turn + jump, tilt: 0 };
+    // Flat on its face on the side it fell to, and not quite straight.
+    const away = fell * plan.into;
+    const [dx, dz] = plan.along === 'x' ? [0, away] : [away, 0];
+    hung.at.add(new Vector3(dx * 0.16 * over, 0.024 * over, dz * 0.16 * over));
+    // Which way its own front faces decides which way is over.
+    const faces = Math.sign(Math.sin(hung.turn) * dx + Math.cos(hung.turn) * dz);
+    return { at: hung.at, turn: hung.turn + 0.06 * over * fell, tilt: faces * over * (Math.PI / 2) };
   }
 
   /** What doors stop you walking through. One that's moving stops nobody. */
   get blocks(): Block[] {
-    return (this.#outlines ??= this.#blocksOf(({ angle, goal }) => angle === goal));
+    return (this.#outlines ??= this.#blocksOf(({ angle, goal, fell }) => angle === goal && !fell));
   }
 
   /** The same, for doors that are standing open. */
@@ -273,7 +371,7 @@ export class Doors {
 }
 
 /** The hinge's place, and the turn that points a door built along x from its hinge the right way. */
-export function hang(plan: DoorPlan, angle: number): Hung {
+export function hang(plan: DoorPlan, angle: number): Omit<Hung, 'tilt'> {
   const { x, z, along, width, hinge, into, deep } = plan;
   // Out from the wall, on the side it opens to. It crosses over when it has to go the other way.
   const side = angle < 0 ? Math.max(-1, 1 + angle * 5) : 1;

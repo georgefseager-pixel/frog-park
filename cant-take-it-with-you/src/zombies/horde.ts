@@ -1,28 +1,39 @@
 /** Everyone in one place who isn't you: what they can hear, where they come from, and how they get about. */
 import { Vector3 } from 'three';
-import { houseBlocks, linesOf, outsideAt, roomAt, type Plan } from '../house/plan';
+import { houseAt, houseBlocks, linesOf, roomAt, type Plan } from '../house/plan';
 import type { Site } from '../items/store';
 import { floorAt, walkTo, type Ground } from '../player/walk';
 import type { Rng } from '../rng';
 import { typeOf } from '../items/catalogue';
-import { ZOMBIES } from '../tuning';
+import { NOISE_METRES, ZOMBIES } from '../tuning';
 import type { World } from '../world/world';
-import { awayFrom, Zombie, type Around, type Cry, type SavedZombie } from './mind';
-import { Nav, type Field, type Gate, type Spot } from './nav';
+import { awayFrom, Zombie, type Around, type Blow, type Cry, type Over, type SavedZombie } from './mind';
+import { Nav, WINDOW, type Field, type Gate, type Link, type Spot } from './nav';
 
 /** What it has to tell the rest of the game. */
 export type Told = {
-  readonly strike: (zombie: Zombie) => void;
+  /** One of them has got to you. Whether it has hold of you now, rather than another of them. */
+  readonly grab: (zombie: Zombie) => boolean;
+  readonly bite: (zombie: Zombie) => void;
   readonly cry: (zombie: Zombie, cry: Cry) => void;
-  readonly thump: (door: number, zombie: Zombie) => void;
+  /** A blow on a door or a window, and what came of it. */
+  readonly thump: (gate: number, zombie: Zombie, came: 'held' | 'hurt' | 'through') => void;
 };
 
 /** How you are, as far as they're concerned. */
-export type Seen = Spot & { readonly dark: boolean; readonly busy: boolean };
+export type Seen = Spot & { readonly dark: boolean; readonly busy: boolean; readonly held: boolean };
+
+/** A weapon, as far as they're concerned. */
+export type Weapon = { readonly hurts: number; readonly pushes: number; readonly reach: number };
+/** What came of a blow. */
+export type Landed = { readonly zombie: Zombie; readonly did: 'hit' | 'floored' | 'killed'; readonly high: boolean } | null;
+
+/** How many metres' detour each kind of door is worth to one of them, rather than beating it down. */
+const GATE_COSTS = { front: 20, back: 17, inside: 7, gate: 8 } as const;
 
 /** Different people, so that two together don't look the same. */
 export const LOOKS = 6;
-const KEPT_FIELDS = 6;
+const KEPT_FIELDS = 8;
 
 export class Horde {
   readonly zombies: Zombie[] = [];
@@ -34,9 +45,14 @@ export class Horde {
   #from: unknown = null;
   #fields: { readonly key: string; field: Field }[] = [];
   #mayFind = true;
+  #base: Nav | null = null;
+  /** Which windows could be got through last time anyone looked, and from where to where. */
+  #ways = new Map<number, { readonly of: unknown; readonly inside: Spot | null; readonly outside: Spot | null }>();
   /** How close another one is to turning up: one comes at 1. */
   #drawn = 0;
-  #you: Seen = { x: 0, z: 0, dark: false, busy: false };
+  /** Seconds left of being let off lightly. */
+  #grace = 0;
+  #you: Seen = { x: 0, z: 0, dark: false, busy: false, held: false };
   #nextLook: number;
 
   constructor(
@@ -47,7 +63,8 @@ export class Horde {
   ) {
     this.plan = world.plan;
     this.site = world.site;
-    for (const each of saved) this.zombies.push(Zombie.from(each, rng));
+    // Home is where there aren't any.
+    if (this.site === 'street') for (const each of saved) this.zombies.push(Zombie.from(each, rng));
     this.#nextLook = Math.floor(rng() * LOOKS);
   }
 
@@ -67,23 +84,31 @@ export class Horde {
     return zombie;
   }
 
-  /** The street as you find it: some in the house, some outside, none of them near you. */
+  /** The street as you find it: some in the houses, some round the back, some in the road, and none of them near you. */
   settle(trip: number, you: Spot): void {
     const { rng, plan } = this;
+    this.#grace = trip <= 1 ? ZOMBIES.grace : 0;
     // The first trip has as few as there can be.
-    const count = ([least, most]: readonly [number, number]) => (trip <= 1 ? least : Math.min(least + Math.floor((trip - 1) / 2) + Math.floor(rng() * 1.5), most));
+    const count = ([least, most]: readonly [number, number]) => (trip <= 1 ? least : Math.min(least + Math.floor((trip - 1) / 2) + Math.floor(rng() * 1.8), most));
     const away = ZOMBIES.startsAway[trip <= 1 ? 0 : 1]!;
     const nav = this.#map();
-    const rooms = plan.rooms.map((_, i) => i).filter((i) => plan.rooms[i]!.name !== 'hall');
+    const apart = (spot: Spot) => this.zombies.every((other) => awayFrom(other, spot) > 1.6);
+    const rooms = plan.rooms.map((_, i) => i).filter((i) => !['hall', 'passage'].includes(plan.rooms[i]!.name));
     for (let i = count(ZOMBIES.inside); i > 0 && rooms.length; i--) {
       const [room] = rooms.splice(Math.floor(rng() * rooms.length), 1);
       const { x0, x1, z0, z1 } = plan.rooms[room!]!;
       const at = this.#clearSpot(nav, () => ({ x: x0 + 0.5 + rng() * (x1 - x0 - 1), z: z0 + 0.5 + rng() * (z1 - z0 - 1) }), () => true);
       if (at) this.#add(at);
     }
+    for (let i = count(ZOMBIES.behind); i > 0; i--) {
+      const { plot, outer } = plan.houses[Math.floor(rng() * plan.houses.length)]!;
+      if (plot.z1 - outer.z1 < 2) continue;
+      const at = this.#clearSpot(nav, () => ({ x: plot.x0 + 0.5 + rng() * (plot.x1 - plot.x0 - 1), z: outer.z1 + 1 + rng() * (plot.z1 - outer.z1 - 1.5) }), apart);
+      if (at) this.#add(at);
+    }
     const { left, right, far, pavement } = linesOf(plan);
     for (let i = count(ZOMBIES.outside); i > 0; i--) {
-      const at = this.#clearSpot(nav, () => ({ x: left + 0.8 + rng() * (right - left - 1.6), z: far - 1 + rng() * (pavement - far + 0.5) }), (spot) => awayFrom(spot, you) > away && this.zombies.every((other) => awayFrom(other, spot) > 2));
+      const at = this.#clearSpot(nav, () => ({ x: left + 0.8 + rng() * (right - left - 1.6), z: far - 1 + rng() * (pavement - far + 0.5) }), (spot) => awayFrom(spot, you) > away && apart(spot));
       // Its back to you, more or less: you see it before it sees you.
       if (at) this.#add(at, Math.atan2(at.x - you.x, at.z - you.z) + (rng() - 0.5) * 1.8);
     }
@@ -98,20 +123,27 @@ export class Horde {
     return null;
   }
 
-  /** One comes in along the pavement, out of the fog. */
-  stray(towards: Spot | null = null): Zombie | null {
-    const most = ZOMBIES.most[this.site][this.#you.dark ? 1 : 0];
-    if (this.upright.length >= most) return null;
-    const { kerb, pavement } = linesOf(this.plan);
-    const side = this.rng() < 0.5 ? -1 : 1;
-    const at = { x: this.plan.gate + side * ZOMBIES.fog, z: kerb + 0.4 + this.rng() * (pavement - kerb - 0.8) };
-    const zombie = this.#add(at, side < 0 ? Math.PI / 2 : -Math.PI / 2);
-    if (towards) zombie.hear(towards);
-    else {
-      zombie.goal = { x: this.plan.gate + (this.rng() - 0.5) * 9, z: kerb + 0.3 + this.rng() * (pavement - kerb - 0.6) };
-      zombie.mood = 'seek';
+  /** Some come in along the road, out of the fog. */
+  stray(towards: Spot | null = null, many = 1): number {
+    if (this.site === 'home') return 0;
+    const { kerb, pavement, road, left, right } = linesOf(this.plan);
+    const you = this.#you;
+    // From whichever end is further off, or either if they both are.
+    const ends = [Math.min(left - 3, you.x - ZOMBIES.fog), Math.max(right + 3, you.x + ZOMBIES.fog)] as const;
+    const end = ends[this.rng() < 0.5 ? 0 : 1];
+    let came = 0;
+    for (; came < many && this.zombies.filter(({ alive }) => alive).length < ZOMBIES.most[you.dark ? 1 : 0]; came++) {
+      const back = end < you.x ? -1 : 1;
+      const at = { x: end + back * came * (0.9 + this.rng()), z: road - 1 + this.rng() * (pavement - road + 0.4) };
+      const zombie = this.#add(at, back < 0 ? Math.PI / 2 : -Math.PI / 2);
+      if (towards) zombie.hear(towards);
+      else {
+        const house = this.plan.houses[Math.floor(this.rng() * this.plan.houses.length)]!;
+        zombie.goal = { x: house.gate + (this.rng() - 0.5) * 6, z: kerb - 1 + this.rng() * (pavement - kerb + 0.6) };
+        zombie.mood = 'seek';
+      }
     }
-    return zombie;
+    return came;
   }
 
   /** The night has been through, and taken everyone with it. */
@@ -122,24 +154,29 @@ export class Horde {
 
   // Noise -------------------------------------------------------------------------------
 
-  /** Something made a noise that carries this far. `share` is how much it counts towards bringing another one, for noises that go on. */
-  noise(at: Spot, metres: number, share = 1): void {
+  /**
+   * Something made a noise that carries this far. `share` is how much it counts towards bringing more of
+   * them, for noises that go on. One of their own noises brings the others to where it's going.
+   */
+  noise(at: Spot, metres: number, share = 1, by: Zombie | null = null): void {
+    if (this.site === 'home') return;
     for (const zombie of this.zombies) {
+      if (zombie === by || (by && zombie.hunting)) continue;
       const away = awayFrom(zombie, at);
       if (away > metres || (away > metres * ZOMBIES.muffled && this.#walled(at, zombie))) continue;
       // The further off, the vaguer it is about where.
       const vague = Math.min(away * 0.12, 1.2);
-      zombie.hear({ x: at.x + (this.rng() - 0.5) * vague, z: at.z + (this.rng() - 0.5) * vague });
+      const where = by?.goal ?? at;
+      zombie.hear({ x: where.x + (this.rng() - 0.5) * vague, z: where.z + (this.rng() - 0.5) * vague }, !!by);
     }
     if (metres < ZOMBIES.loud) return;
-    // Only what gets as far as the street is heard out there.
-    const reach = metres - Math.max(0, at.z - this.plan.outer.z0);
-    if (reach <= 0) return;
-    this.#drawn += (reach / 30) * (this.site === 'home' ? 0.3 : 0.45) * share;
-    if (this.#drawn >= 1) {
-      this.#drawn = 0;
-      this.stray(at);
-    }
+    // Walls keep some of it in.
+    const reach = houseAt(this.plan, at.x, at.z) < 0 ? metres : metres * 0.7;
+    this.#drawn += (reach / 30) * 0.5 * share;
+    if (this.#drawn < 1) return;
+    this.#drawn = 0;
+    const [least, most] = ZOMBIES.together;
+    this.stray(at, least + Math.floor(this.rng() * (most - least + 1)));
   }
 
   /** Whether there's a wall or a shut door between two places. Furniture doesn't count. */
@@ -147,7 +184,7 @@ export class Horde {
     const a = new Vector3(from.x, this.floor(from) + ZOMBIES.eyes, from.z);
     const way = new Vector3(to.x, this.floor(to) + ZOMBIES.eyes, to.z).sub(a);
     const far = way.length();
-    return far > 0.3 && !!this.world.solids.ray(a, way.divideScalar(far), far - 0.1, ({ id, kind }) => id !== null || kind === 'guard' || kind === 'limit' || kind === 'van');
+    return far > 0.3 && !!this.world.solids.ray(a, way.divideScalar(far), far - 0.1, ({ id, kind }) => id !== null || kind === 'guard' || kind === 'limit' || kind === 'van' || kind === 'glass');
   }
 
   // Getting about -----------------------------------------------------------------------
@@ -157,13 +194,16 @@ export class Horde {
     const { ground } = world;
     if (this.#nav && this.#from === ground) return this.#nav;
     this.#from = ground;
-    const blocks = [...(this.#house ??= houseBlocks(this.plan, false)), ...world.footprints];
+    const fixed = (this.#house ??= houseBlocks(this.plan, false));
     const shut = world.doors.shutOnes;
-    const gates: Gate[] = shut.map(({ index, plan: { x, z, along, width }, locked, blocked }) => ({ index, x, z, along, width, cost: locked ? Infinity : blocked ? 20 : 3 }));
+    const gates: Gate[] = shut.map(({ index, plan: { x, z, along, width, kind }, locked, blocked }) => ({ index, x, z, along, width, cost: blocked ? 55 : GATE_COSTS[kind] * (locked ? 1.3 : 1) * (1 - world.doors.hurtOf(index) * 0.6) }));
     const standing = world.doors.openBlocks;
     const { left, right, far } = linesOf(this.plan);
-    const { outer } = this.plan;
-    this.#nav = new Nav({ x0: left - 1, x1: right + 1, z0: far - 1.7, z1: outer.z1 + 0.5 }, [...blocks, ...standing], gates, ZOMBIES.radius - 0.05);
+    const area = { x0: left - 1, x1: right + 1, z0: far - 1.7, z1: Math.max(...this.plan.houses.map(({ plot }) => plot.z1)) + 0.5 };
+    const room = ZOMBIES.radius - 0.05;
+    this.#base ??= new Nav(area, fixed, [], room);
+    this.#nav = new Nav(area, [...world.footprints, ...standing], gates, room, this.#links(), this.#base);
+    const blocks = [...fixed, ...world.footprints];
     // Shut doors are got through by way of their gates, and until then they're as solid as a wall.
     this.#ground = { ...ground, blocks: [...blocks, ...world.doors.blocks] };
     this.#fields = [];
@@ -171,18 +211,68 @@ export class Horde {
   }
   #house: ReturnType<typeof houseBlocks> | null = null;
 
+  /** Every window one of them could get through, and how much trouble it would be. */
+  #links(): Link[] {
+    const { windows } = this.world;
+    return windows.plans.flatMap(({ climbs }, index) => {
+      const way = climbs ? this.#wayThrough(index) : null;
+      if (!way?.inside || !way.outside) return [];
+      return [{ index, a: way.outside, b: way.inside, glazed: !windows.passable(index), cost: windows.passable(index) ? 9 : (windows.isDrawn(index) ? 30 : 22) * (1 - windows.hurtOf(index) * 0.6) }];
+    });
+  }
+
+  #wayThrough(index: number) {
+    const { world } = this;
+    const of = world.footprints;
+    const known = this.#ways.get(index);
+    if (known?.of === of) return known;
+    const way = { of, inside: world.landing(index, false), outside: world.landing(index, true) };
+    this.#ways.set(index, way);
+    return way;
+  }
+
+  /** How to get over the sill of a window, or null while there's still glass in the way. */
+  #over(gate: number, from: Spot): Over | null {
+    const index = gate - WINDOW;
+    const { windows } = this.world;
+    const way = this.#wayThrough(index);
+    if (!windows.passable(index) || !way.inside || !way.outside) return null;
+    const { opening } = windows.plans[index]!;
+    const out = houseAt(this.plan, from.x, from.z) < 0;
+    return { from: { x: from.x, z: from.z }, to: out ? way.inside : way.outside, sill: opening.bottom - 0.12 };
+  }
+
+  #thump(gate: number, zombie: Zombie): boolean {
+    const { world } = this;
+    let came: 'held' | 'hurt' | 'through';
+    let at: Spot;
+    if (gate >= WINDOW) {
+      const index = gate - WINDOW;
+      came = world.windows.strike(index) || world.windows.passable(index) ? 'through' : 'hurt';
+      at = world.windows.plans[index]!;
+    } else {
+      const did = world.doors.strike(gate, zombie);
+      came = did === 'falls' ? 'through' : did === 'holds' ? 'held' : 'hurt';
+      at = world.plan.doors[gate]!;
+    }
+    this.told.thump(gate, zombie, came);
+    this.noise(at, came === 'through' ? (gate >= WINDOW ? NOISE_METRES.smash : NOISE_METRES.doorFalls) : NOISE_METRES.thump, came === 'through' ? 1 : 0.1, zombie);
+    return came === 'through';
+  }
+
   /** Draws the map a few times over. The first goes are the slow ones, and this is done while it's dark. */
   warm(): void {
+    if (this.site === 'home') return;
     for (let i = 0; i < 4; i++) {
       this.#nav = null;
-      this.walkingDistance({ x: this.plan.gate, z: linesOf(this.plan).pavement - 0.6 }, { x: this.plan.safe[0], z: this.plan.safe[2] });
+      this.walkingDistance({ x: this.plan.van, z: linesOf(this.plan).pavement - 0.6 }, { x: this.plan.safe[0], z: this.plan.safe[2] });
     }
   }
 
   /** How to get somewhere. Working it out takes a moment, so it's only done once a frame, and remembered. */
-  #fieldTo(goal: Spot): Field | null {
+  #fieldTo(goal: Spot, smashes: boolean): Field | null {
     const nav = this.#map();
-    const key = `${Math.round(goal.x / 0.5)},${Math.round(goal.z / 0.5)}`;
+    const key = `${Math.round(goal.x / 0.5)},${Math.round(goal.z / 0.5)},${smashes}`;
     const at = this.#fields.findIndex((each) => each.key === key);
     if (at >= 0) {
       const [found] = this.#fields.splice(at, 1);
@@ -191,11 +281,11 @@ export class Horde {
     }
     if (!this.#mayFind) {
       // Near enough will do until next time.
-      const close = this.#fields.reduce<{ field: Field } | null>((best, each) => (!best || awayFrom(each.field.to, goal) < awayFrom(best.field.to, goal) ? each : best), null);
+      const close = this.#fields.reduce<{ field: Field } | null>((best, each) => (each.field.smashes === smashes && (!best || awayFrom(each.field.to, goal) < awayFrom(best.field.to, goal)) ? each : best), null);
       return close && awayFrom(close.field.to, goal) < 1.5 ? close.field : null;
     }
     this.#mayFind = false;
-    const field = nav.field(goal);
+    const field = nav.field(goal, smashes);
     this.#fields.push({ key, field });
     if (this.#fields.length > KEPT_FIELDS) this.#fields.shift();
     return field;
@@ -206,19 +296,17 @@ export class Horde {
     return this.#map().field(to).from(from);
   }
 
-  #next(from: Spot, goal: Spot): { readonly at: Spot; readonly gate: number | null } | null {
+  #next(from: Zombie, goal: Spot): { readonly at: Spot; readonly gate: number | null } | null {
     const nav = this.#map();
-    const { left, right, kerb, pavement } = linesOf(this.plan);
-    // Out in the fog there's only the pavement to follow.
+    const { left, right, road, pavement } = linesOf(this.plan);
+    // Out in the fog there's only the road to follow.
     const side = from.x < left ? -1 : from.x > right ? 1 : 0;
-    if (side) {
-      const middle = (kerb + pavement) / 2;
-      const inside = { x: (side < 0 ? left : right) - side * 0.5, z: Math.min(Math.max(from.z, kerb + 0.5), pavement - 0.5) };
-      return { at: (side < 0 ? goal.x < left : goal.x > right) ? { x: goal.x, z: middle } : inside, gate: null };
-    }
-    if (goal.x < left || goal.x > right) return this.#next(from, { x: goal.x < left ? left + 0.3 : right - 0.3, z: (kerb + pavement) / 2 });
+    const clamp = (z: number) => Math.min(Math.max(z, road - 3.5), pavement - 0.5);
+    if (side) return { at: { x: (side < 0 ? left : right) - side * 0.6, z: clamp(from.z) }, gate: null };
+    if (goal.x < left || goal.x > right) return this.#next(from, { x: goal.x < left ? left + 0.3 : right - 0.3, z: clamp(goal.z) });
     if (awayFrom(from, goal) < 6 && nav.cell(goal) >= 0 && !nav.shut[nav.cell(goal)] && nav.clear(from, goal)) return { at: goal, gate: null };
-    const field = this.#fieldTo(goal);
+    // Only one that knows you're in there goes through the glass. The rest go round to a door.
+    const field = this.#fieldTo(goal, from.sure);
     // Nobody knows the way yet: stay put for a frame.
     if (!field) return { at: from, gate: null };
     return field.next(from);
@@ -226,7 +314,7 @@ export class Horde {
 
   #walk(mover: Zombie, from: Spot, to: Spot): Spot {
     const { left, right } = linesOf(this.plan);
-    const at = { ...to };
+    const at = { x: to.x, z: to.z };
     for (const other of this.zombies) {
       if (other === mover || !other.up) continue;
       const away = awayFrom(other, at);
@@ -237,12 +325,14 @@ export class Horde {
       at.z += ((at.z - other.z) / Math.max(away, 0.01)) * share;
     }
     const you = awayFrom(this.#you, at);
-    const least = ZOMBIES.radius + 0.24;
+    const least = mover.mood === 'hold' || mover.mood === 'lunge' ? 0.42 : ZOMBIES.radius + 0.24;
     if (you < least) {
       at.x += ((at.x - this.#you.x) / Math.max(you, 0.01)) * (least - you);
       at.z += ((at.z - this.#you.z) / Math.max(you, 0.01)) * (least - you);
     }
-    if (from.x < left - 0.5 || from.x > right + 0.5) return at;
+    if (from.x < left - 0.3 || from.x > right + 0.3) return at;
+    // The barriers don't stop them.
+    if (Math.abs(from.x - left) < 0.7 || Math.abs(from.x - right) < 0.7) return at;
     return walkTo(this.#ground!, from.x, from.z, at.x, at.z, ZOMBIES.radius - 0.03);
   }
 
@@ -250,7 +340,7 @@ export class Horde {
   pushOut(at: Spot, radius: number): Spot {
     let { x, z } = at;
     for (const zombie of this.zombies) {
-      if (!zombie.up) continue;
+      if (!zombie.up || zombie.mood === 'hold') continue;
       const away = Math.hypot(x - zombie.x, z - zombie.z);
       const room = ZOMBIES.radius + radius;
       if (away >= room) continue;
@@ -268,113 +358,147 @@ export class Horde {
 
   #clearTo(from: Spot): boolean {
     const { world } = this;
-    const a = new Vector3(from.x, this.floor(from) + ZOMBIES.eyes, from.z);
-    const b = new Vector3(this.#you.x, this.floor(this.#you) + 1.5, this.#you.z);
+    const you = this.#you;
+    if (world.windows.hides(from.x, from.z, you.x, you.z)) return false;
+    return this.#line(from, ZOMBIES.eyes, 1.5, true);
+  }
+
+  /** Whether nothing's in the way between one of them and you, at some height. Ornaments don't hide anyone, but a wardrobe does. */
+  #line(from: Spot, high: number, to: number, throughGlass: boolean): boolean {
+    const { world } = this;
+    const a = new Vector3(from.x, this.floor(from) + high, from.z);
+    const b = new Vector3(this.#you.x, this.floor(this.#you) + to, this.#you.z);
     const way = b.sub(a);
     const far = way.length();
     if (far < 0.3) return true;
-    // Ornaments don't hide anyone, but a wardrobe does.
-    return !world.solids.ray(a, way.divideScalar(far), far - 0.1, ({ id, kind }) => kind === 'guard' || kind === 'limit' || (id !== null && typeOf(world.store.get(id).type).kind !== 'furniture'));
+    return !world.solids.ray(a, way.divideScalar(far), far - 0.1, ({ id, kind }) => kind === 'guard' || kind === 'limit' || (throughGlass && kind === 'glass') || (id !== null && typeOf(world.store.get(id).type).kind !== 'furniture'));
   }
 
-  #nearby(from: Spot): Spot | null {
+  /** Whether one could get its hands on you from where it is. */
+  #reaches(from: Spot): 'walk' | 'over' | null {
+    const nav = this.#map();
+    const you = this.#you;
+    if (nav.clear(from, you)) return 'walk';
+    return awayFrom(from, you) < ZOMBIES.over && this.#line(from, 1.3, 1.3, false) ? 'over' : null;
+  }
+
+  #nearby(from: Spot, far = 0): Spot | null {
     const nav = this.#map();
     const { rng } = this;
-    const outside = outsideAt(this.plan, from.z);
+    const outside = houseAt(this.plan, from.x, from.z) < 0;
+    // Going through a place, it goes round corners. Wandering about, it doesn't.
+    const field = far ? nav.field(from) : null;
+    const most = far || (outside ? 5.3 : 3);
     return this.#clearSpot(
       nav,
       () => {
-        const [way, far] = [rng() * Math.PI * 2, 0.8 + rng() * (outside ? 4.5 : 2.2)];
-        return { x: from.x + Math.sin(way) * far, z: from.z + Math.cos(way) * far };
+        const [way, off] = [rng() * Math.PI * 2, 0.8 + rng() * (most - 0.8)];
+        return { x: from.x + Math.sin(way) * off, z: from.z + Math.cos(way) * off };
       },
-      (spot) => nav.clear(from, spot),
+      // Less than it would cost to go through a door.
+      (spot) => (this.#grace <= 0 || awayFrom(spot, this.#you) > ZOMBIES.startsAway[1]) && (field ? field.from(spot) < GATE_COSTS.inside + 1 && awayFrom(spot, from) > 1 : nav.clear(from, spot)),
     );
   }
 
   step(dt: number, you: Seen): void {
     this.#you = you;
     this.#mayFind = true;
-    if (!this.zombies.length && this.site === 'home') {
-      this.#wait(dt, you.dark);
-      return;
-    }
+    this.#grace -= dt;
+    if (this.site === 'home') return;
     this.#map();
     const around: Omit<Around, 'walk'> = {
       you,
-      sight: you.dark ? ZOMBIES.sightInDark : ZOMBIES.sight,
+      sight: you.dark || this.#grace > 0 ? ZOMBIES.sightInDark : ZOMBIES.sight,
       busy: you.busy,
+      held: you.held,
       clearTo: (from) => this.#clearTo(from),
+      reaches: (from) => this.#reaches(from),
       next: (from, goal) => this.#next(from, goal),
-      nearby: (from) => this.#nearby(from),
-      push: (gate, from) => this.world.doors.push(gate, from),
-      thump: (gate, zombie) => this.told.thump(gate, zombie),
-      strike: this.told.strike,
-      cry: this.told.cry,
+      nearby: (from, far) => this.#nearby(from, far),
+      thump: (gate, zombie) => this.#thump(gate, zombie),
+      over: (gate, from) => this.#over(gate, from),
+      grab: this.told.grab,
+      bite: this.told.bite,
+      cry: (zombie, cry) => {
+        this.told.cry(zombie, cry);
+        // The others hear it, and know what it means.
+        if (cry === 'notice') this.noise(zombie, ZOMBIES.calls, 0, zombie);
+      },
     };
     for (const zombie of this.zombies) zombie.step(dt, { ...around, walk: (from, to) => this.#walk(zombie, from, to) });
     this.#wait(dt, you.dark);
-    this.#part(dt);
   }
 
-  /** Now and then another one wanders by. */
+  /** Now and then a few more wander by. */
   #wait(dt: number, dark: boolean): void {
-    const every = ZOMBIES.strayEvery[this.site][dark ? 1 : 0];
-    if (this.rng() < dt / every) this.stray();
-  }
-
-  /** At home they lose interest, and wander off again. */
-  #part(dt: number): void {
-    if (this.site !== 'home') return;
-    const { left, right } = linesOf(this.plan);
-    for (let i = this.zombies.length - 1; i >= 0; i--) {
-      const zombie = this.zombies[i]!;
-      if (!zombie.up) continue;
-      const gone = zombie.x < left - 8 || zombie.x > right + 8;
-      if (gone && zombie.quiet > 30) this.zombies.splice(i, 1);
-      else if (!zombie.roused && zombie.quiet > 50 && this.rng() < dt / 12) {
-        zombie.goal = { x: zombie.x < this.plan.gate ? left - 14 : right + 14, z: zombie.z };
-        zombie.mood = 'seek';
-      }
-    }
+    if (this.#grace > 0 || this.rng() >= dt / ZOMBIES.strayEvery[dark ? 1 : 0]) return;
+    const [least, most] = ZOMBIES.together;
+    this.stray(null, least + Math.floor(this.rng() * (most - least + 1)));
   }
 
   // Fighting back -----------------------------------------------------------------------
 
-  /** Whoever's within reach in front of you, nearest first. */
-  before(at: Spot, yaw: number, reach: number): Zombie[] {
+  /** Whoever's within reach in front of you, nearest first. Ones on the floor only count if you ask. */
+  before(at: Spot, yaw: number, reach: number, prone = false): Zombie[] {
     const [x, z] = [-Math.sin(yaw), -Math.cos(yaw)];
-    return this.upright
+    return this.zombies
       .filter((zombie) => {
+        if (!(zombie.up || (prone && zombie.prone))) return false;
         const away = awayFrom(zombie, at);
-        return away < reach && ((zombie.x - at.x) * x + (zombie.z - at.z) * z) / Math.max(away, 0.01) > Math.cos(ZOMBIES.side);
+        return away < reach && (away < 0.5 || ((zombie.x - at.x) * x + (zombie.z - at.z) * z) / Math.max(away, 0.01) > Math.cos(ZOMBIES.side));
       })
-      .filter((zombie) => this.#clearTo(zombie))
-      .sort((a, b) => awayFrom(a, at) - awayFrom(b, at));
+      .filter((zombie) => this.#clearTo(zombie) && this.#line(zombie, 1.2, 1.2, false))
+      .sort((a, b) => Number(b.up) - Number(a.up) || awayFrom(a, at) - awayFrom(b, at));
   }
 
-  /** Pushes back whoever's in front of you. Returns how many. */
-  shove(at: Spot, yaw: number): number {
+  /** Pushes back whoever's in front of you. `strength` is less when you're worn out. Returns who. */
+  shove(at: Spot, yaw: number, strength = 1): Zombie[] {
     const caught = this.before(at, yaw, ZOMBIES.shoveReach).slice(0, ZOMBIES.shoves);
-    for (const zombie of caught) {
-      zombie.knock(at, ZOMBIES.shoved, ZOMBIES.pushed);
+    for (const zombie of caught) this.push(zombie, at, strength);
+    return caught;
+  }
+
+  /** Pushes one back, and sometimes over. */
+  push(zombie: Zombie, at: Spot, strength = 1): void {
+    const coming = zombie.mood === 'lunge' || zombie.mood === 'coil' || zombie.dizzy > 0.15;
+    const speed = ZOMBIES.pushed * (0.5 + 0.5 * strength);
+    if (this.rng() < (coming ? ZOMBIES.topplesLunging : ZOMBIES.topples) * strength) {
+      zombie.floor(at, speed, { side: this.rng() - 0.5 });
+      this.told.cry(zombie, 'fall');
+    } else {
+      zombie.knock(at, ZOMBIES.shoved * (0.5 + 0.5 * strength), speed, { side: this.rng() - 0.5 });
       this.told.cry(zombie, 'hurt');
     }
-    return caught.length;
   }
 
-  /** Hits the nearest one. `blows` is how many it takes to put one down with this. */
-  swing(at: Spot, yaw: number, blows: number): 'missed' | 'hit' | 'down' {
-    const [zombie] = this.before(at, yaw, ZOMBIES.swingReach);
-    if (!zombie) return 'missed';
-    zombie.blows++;
-    if (zombie.blows >= blows) {
-      zombie.fall(at);
+  /** Hits the nearest one. Which side it comes from is -1 or 1. */
+  swing(at: Spot, yaw: number, weapon: Weapon, strength = 1, side = 1): Landed {
+    const [zombie] = this.before(at, yaw, ZOMBIES.swingReach + weapon.reach, true);
+    if (!zombie) return null;
+    const { prone } = zombie;
+    const hard = strength * (0.85 + this.rng() * 0.3);
+    zombie.hurt += weapon.hurts * hard * (prone ? ZOMBIES.onFloor : 1);
+    zombie.dizzy += weapon.hurts * hard;
+    const high = prone || this.rng() < 0.6;
+    const blow: Partial<Blow> = { side: -side, high, hard: weapon.pushes * strength };
+    const speed = ZOMBIES.pushed * weapon.pushes * (0.4 + 0.6 * strength);
+    if (zombie.hurt >= zombie.tough) {
+      zombie.die(at, speed, blow);
       this.told.cry(zombie, 'fall');
-      return 'down';
+      return { zombie, did: 'killed', high };
     }
-    zombie.knock(at, ZOMBIES.struck, ZOMBIES.pushed * 0.55);
+    if (prone) {
+      zombie.jolt(at, blow);
+      return { zombie, did: 'hit', high };
+    }
+    if (zombie.dizzy >= ZOMBIES.floors) {
+      zombie.floor(at, speed, blow);
+      this.told.cry(zombie, 'fall');
+      return { zombie, did: 'floored', high };
+    }
+    zombie.knock(at, ZOMBIES.struck * (0.5 + 0.5 * strength), speed * 0.55, blow);
     this.told.cry(zombie, 'hurt');
-    return 'hit';
+    return { zombie, did: 'hit', high };
   }
 
   /** The nearest one that's on to you, and how far off it is. */

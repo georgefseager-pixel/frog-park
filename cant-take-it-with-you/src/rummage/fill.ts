@@ -1,11 +1,11 @@
 /** What's in the chest of drawers. The same seed always gives the same contents. */
-import { CATALOGUE, DRAWER_KEYS, type TypeKey } from '../items/catalogue';
+import { CATALOGUE, DRAWER_KEYS, typeOf, type TypeKey } from '../items/catalogue';
 import type { Rng } from '../rng';
-import { CHEST_FILL, CONTENTS, ODD_CONTAINER_SHARE } from '../tuning';
+import { CHEST_FILL, CONTENTS, DRAWER, ODD_CONTAINER_SHARE, STILL_GOOD } from '../tuning';
 
 export type Content = { readonly type: TypeKey; readonly variation: number };
 
-const whole = (rng: Rng, [low, high]: readonly [number, number]) => low + Math.floor(rng() * (high - low + 1));
+export const whole = (rng: Rng, [low, high]: readonly [number, number]) => low + Math.floor(rng() * (high - low + 1));
 
 function shuffle<T>(rng: Rng, list: T[]): T[] {
   for (let i = list.length - 1; i > 0; i--) {
@@ -15,16 +15,32 @@ function shuffle<T>(rng: Rng, list: T[]): T[] {
   return list;
 }
 
-function oneOf(rng: Rng, weights: Readonly<Partial<Record<TypeKey, number>>>): TypeKey {
+export function oneOf(rng: Rng, weights: Readonly<Partial<Record<TypeKey, number>>>): TypeKey {
   const entries = Object.entries(weights) as [TypeKey, number][];
   let at = rng() * entries.reduce((sum, [, weight]) => sum + weight, 0);
   for (const [type, weight] of entries) if ((at -= weight) < 0) return type;
   return entries[0]![0];
 }
 
+/** Which one of its kind it is. Fresh food is nearly always past it. */
+export function oneLike(rng: Rng, type: TypeKey): number {
+  const { variations } = typeOf(type);
+  const any = variations.map((_, i) => i);
+  const good = STILL_GOOD[type as keyof typeof STILL_GOOD] as number | undefined;
+  const fine = good !== undefined && rng() < good;
+  const from = good === undefined ? any : any.filter((i) => !variations[i]!.off === fine);
+  return from[Math.floor(rng() * from.length)]!;
+}
+
 const isCloth = (type: TypeKey) => 'cloth' in CATALOGUE[type];
 
 export type ContentKind = keyof typeof CONTENTS;
+
+/** How much of a drawer's floor something has to itself. Only what's too tall for anything to lie on needs any. */
+function standsOn(type: TypeKey): number {
+  const { size, cloth } = typeOf(type);
+  return cloth || size[1] < DRAWER.height / 2 ? 0 : (size[0] * size[2]) / (DRAWER.width * DRAWER.depth);
+}
 
 /** What's in one drawer, shelf or box, from the bottom of the heap up. */
 export function fillContainer(rng: Rng, kind: ContentKind): Content[] {
@@ -36,7 +52,14 @@ export function fillContainer(rng: Rng, kind: ContentKind): Content[] {
     const odd = others.filter((type) => !(type in of));
     types.splice(Math.floor(rng() * (types.length + 1)), 0, odd[Math.floor(rng() * odd.length)]!);
   }
-  return types.map((type) => ({ type, variation: Math.floor(rng() * CATALOGUE[type].variations.length) }));
+  let floor = DRAWER.sideBySide;
+  const fits = types.filter((type) => {
+    const takes = standsOn(type);
+    if (takes > floor) return false;
+    floor -= takes;
+    return true;
+  });
+  return fits.map((type) => ({ type, variation: oneLike(rng, type) }));
 }
 
 /**

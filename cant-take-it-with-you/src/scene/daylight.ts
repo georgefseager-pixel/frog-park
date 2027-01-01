@@ -3,14 +3,14 @@
  * the windows comes from a few lights that move from room to room as you do.
  */
 import { Color, DirectionalLight, Group, HemisphereLight, MathUtils, PointLight, SpotLight, Vector3 } from 'three';
-import { gardenOf, HEIGHT, linesOf, upright, VAN, waysOf, type Plan, type RoomPlan, type Way } from '../house/plan';
+import { HEIGHT, houseOf, linesOf, plotAt, upright, VAN, waysOf, windowsOf, YARD, type Plan, type RoomPlan, type Way } from '../house/plan';
 import { setShine } from '../art/build';
-import { LIGHT, RENDER } from '../tuning';
+import { LIGHT, RENDER, WINDOWS } from '../tuning';
 import { Sky } from './sky';
 
 export const SUN = new Vector3(0.24, -0.56, 1).normalize();
 
-/** Somewhere a sky light can be: a room's window, or over the front garden. */
+/** Somewhere a sky light can be: a room's window, over the van, or over a back garden. */
 type Place = { readonly from: Vector3; readonly to: Vector3; readonly strength: number; readonly spread: number; readonly near: number; readonly reach: number };
 /** A light brought in close, to see into a drawer or the van. */
 export type Lamp = { readonly from: Vector3; readonly to: Vector3; readonly strength: number; readonly spread: number; readonly near: number };
@@ -21,7 +21,9 @@ const SUN_STRENGTH = 6.5;
 const CLOSE = new Color('#d6d2c6');
 /** What floorboards and carpet send back of the light that falls on them. */
 const FLOOR = new Color().setRGB(0.807, 0.557, 0.369);
-export const STREET_ZONE = -1;
+/** Out of doors, counting down: at the front, and then each back garden. */
+const FRONT = -1;
+const behind = (house: number) => -2 - house;
 
 /** A point out from the inside face of the wall the light comes through. */
 function inFrom({ light: { side, at }, x0, x1, z0, z1 }: RoomPlan, out: number, y: number): Vector3 {
@@ -42,14 +44,27 @@ export class Daylight {
   /** The one that's been borrowed to light a drawer. */
   #borrowed: Window | null = null;
   #close = 0;
-  #room: number;
-  readonly #ways: readonly Way[];
+  /** The room or garden you're in, and the house whose shadows are being drawn. */
+  #here: number;
+  #region: number;
+  /** How much of its daylight each room is getting, with its curtains as they are. */
+  #shares: readonly number[];
+  readonly #ways: readonly (Way & { readonly out: number })[];
+  /** Which window each room is lit by. */
+  readonly #sources: readonly (number | null)[];
 
-  constructor(readonly plan: Plan, here: number, hour = 12) {
+  constructor(readonly plan: Plan, room: number, at: { x: number; z: number }, hour = 12) {
     this.#hour = hour;
     this.sky = new Sky(hour);
-    this.#ways = waysOf(plan);
-    this.#room = here;
+    const windows = windowsOf(plan);
+    this.#sources = plan.rooms.map(({ light }, i) => {
+      const found = windows.findIndex((window) => window.room === i && window.side === light.side && Math.abs(window.opening.at - light.at) < 0.1);
+      return found < 0 ? null : found;
+    });
+    this.#shares = plan.rooms.map(() => 1);
+    this.#ways = waysOf(plan).map((way) => ({ ...way, out: this.#outside({ x: way.x + (way.along === 'z' ? 0.01 : 0), z: way.z }) }));
+    const here = (this.#here = room < 0 ? this.#outside(at) : room);
+    this.#region = plotAt(plan, at.x);
     this.#ambient = new HemisphereLight('#c9ced0', '#978774', (here < 0 ? LIGHT.ambientOutside : LIGHT.ambient) * this.sky.glow);
     this.group.add(this.#ambient);
     plan.rooms.forEach((room, i) => {
@@ -63,20 +78,28 @@ export class Daylight {
           : { from: inFrom(room, -0.7, 2), to: inFrom(room, Math.min(4, deep), 0.4), strength: 26, spread: 1.05, near: 1.35, reach: 9 },
       );
     });
-    const { front, back } = linesOf(plan);
+    const { wall, back } = linesOf(plan);
     // Open sky over the garden, for the back of the van and anything in the shade of it.
-    this.#places.set(STREET_ZONE, {
-      from: new Vector3(plan.gate - 1.6, 4.6, front - 0.7),
-      to: new Vector3(plan.gate, 0, back - VAN.long * 0.35),
+    this.#places.set(FRONT, {
+      from: new Vector3(plan.van - 1.6, 4.6, wall + YARD.garden - 0.7),
+      to: new Vector3(plan.van, 0, back - VAN.long * 0.35),
       strength: 95,
       spread: 0.8,
       near: 0.6,
       reach: 16,
     });
+    // And over the gardens at the back, which the houses keep the sun off.
+    if (plan.name === 'street') {
+      plan.houses.forEach(({ outer, plot }, i) => {
+        const x = (plot.x0 + plot.x1) / 2;
+        this.#places.set(behind(i), { from: new Vector3(x + 1, 7, plot.z1 + 1), to: new Vector3(x, 0, outer.z1 + 1.4), strength: 70, spread: 0.92, near: 0.6, reach: 18 });
+      });
+    }
 
-    this.beam = this.#sun();
+    this.beam = new DirectionalLight('#ffd9a0', SUN_STRENGTH);
+    this.#sun();
     this.group.add(this.beam, this.beam.target);
-    const first = this.#nearest(here, [], { x: 0, z: 0 });
+    const first = this.#nearest(here, [], at);
     this.skies = Array.from({ length: LIGHT.skies }, (_, i) => {
       const light = new SpotLight('#cfd9de', 0, 9, 1, 1, 1.6);
       light.castShadow = true;
@@ -84,7 +107,7 @@ export class Daylight {
       light.shadow.bias = -0.0006;
       light.shadow.normalBias = 0.008;
       light.shadow.radius = 4;
-      const sky = { light, place: first[i] ?? STREET_ZONE, level: 1 };
+      const sky = { light, place: first[i] ?? FRONT, level: 1 };
       this.#set(sky);
       this.group.add(light, light.target);
       return sky;
@@ -104,12 +127,23 @@ export class Daylight {
     return [this.beam, ...this.skies.map(({ light }) => light)];
   }
 
-  /** Low sun from over the road. Everything it could reach has to be in its shadow map, or it would be lit right through. */
-  #sun(): DirectionalLight {
-    const beam = new DirectionalLight('#ffd9a0', SUN_STRENGTH);
-    const { outer } = this.plan;
-    const { back, wall } = linesOf(this.plan);
-    const { x0, x1 } = gardenOf(this.plan);
+  /** Which bit of the outdoors somewhere is. */
+  #outside({ x, z }: { x: number; z: number }): number {
+    const house = plotAt(this.plan, x);
+    return this.plan.name === 'street' && z > this.plan.houses[house]!.outer.z1 - 1 ? behind(house) : FRONT;
+  }
+
+  /**
+   * Low sun from over the road. Everything you could see that it could reach has to be in its
+   * shadow map, or it would be lit right through, so the map covers one house and its garden
+   * at a time, and moves along the street with you.
+   */
+  #sun(): void {
+    const { beam, plan } = this;
+    const { outer, plot } = plan.houses[this.#region]!;
+    const { back, wall } = linesOf(plan);
+    const { x0, x1 } = plot;
+    const behindIt = plan.name === 'street' ? outer.z1 + 4.5 : outer.z1;
     const target = new Vector3((x0 + x1) / 2, 0, (back - VAN.long - VAN.cab + outer.z1) / 2);
     beam.target.position.copy(target);
     beam.position.copy(target).addScaledVector(SUN, -20);
@@ -122,8 +156,8 @@ export class Daylight {
     const box = { left: Infinity, right: -Infinity, bottom: Infinity, top: -Infinity, near: Infinity, far: -Infinity };
     for (const [a, b, y0, y1, c, d] of [
       [outer.x0 - 0.1, outer.x1 + 0.1, -0.2, HEIGHT + 0.2, outer.z0 - 0.5, outer.z1 + 0.1],
-      [x0 - 0.8, x1 + 0.8, -0.25, 1.6, wall - 1.5, outer.z0],
-      [this.plan.gate - 1.4, this.plan.gate + 1.4, -0.25, 2.3, back - VAN.long - VAN.cab - 0.2, wall],
+      [x0 - 0.8, x1 + 0.8, -0.25, 1.6, wall - 1.5, behindIt],
+      ...(plan.van > x0 - 1.5 && plan.van < x1 + 1.5 ? [[plan.van - 1.4, plan.van + 1.4, -0.25, 2.3, back - VAN.long - VAN.cab - 0.2, wall] as const] : []),
     ] as const) {
       for (const x of [a, b]) for (const y of [y0, y1]) for (const z of [c, d]) {
         const p = new Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse);
@@ -139,11 +173,12 @@ export class Daylight {
     camera.updateProjectionMatrix();
     const [wide, tall] = [box.right - box.left, box.top - box.bottom];
     const size = RENDER.shadowMapSize * 1.5;
-    beam.shadow.mapSize.set(size, Math.round((size * tall) / wide / 64) * 64);
+    // The same size wherever it is, or it would have to be made again every time it moved.
+    if (!beam.shadow.map) beam.shadow.mapSize.set(size, Math.min(Math.round((size * tall) / wide / 64) * 64, 4096));
     beam.shadow.bias = -0.0004;
     beam.shadow.normalBias = 0.014;
     beam.shadow.radius = 2.4;
-    return beam;
+    beam.shadow.needsUpdate = true;
   }
 
   /** Moves the day along. */
@@ -181,14 +216,16 @@ export class Daylight {
       light.shadow.needsUpdate = true;
     }
     light.color.copy(this.sky.sky);
-    light.intensity = strength * this.sky.skyShare * MathUtils.smoothstep(level, 0, 1);
+    light.intensity = strength * this.sky.skyShare * MathUtils.smoothstep(level, 0, 1) * (this.#shares[place] ?? 1);
   }
 
   /** Which places are worth lighting, best first: here, then through open doors, then behind the nearest shut ones. */
   #nearest(here: number, open: readonly boolean[], at: { x: number; z: number }): number[] {
     const score = new Map<number, number>([[here, -10]]);
     const spread = (from: number, so: number) => {
-      for (const { a, b, x, z, door } of this.#ways) {
+      for (const way of this.#ways) {
+        const { x, z, door } = way;
+        const [a, b] = [way.a < 0 ? way.out : way.a, way.b < 0 ? way.out : way.b];
         if (a !== from && b !== from) continue;
         const through = door === null || !!open[door];
         const next = a === from ? b : a;
@@ -198,14 +235,24 @@ export class Daylight {
         if (through) spread(next, cost);
       }
     };
+    // From one garden you can see into the next.
+    if (here < 0) {
+      for (const [place, { to }] of this.#places) if (place < 0 && place !== here) score.set(place, 4 + Math.hypot(at.x - to.x, at.z - to.z));
+    }
     spread(here, 0);
     const best = [...score].sort((a, b) => a[1] - b[1]).map(([place]) => place);
     for (const place of this.#places.keys()) if (!best.includes(place)) best.push(place);
     return best.slice(0, LIGHT.skies);
   }
 
-  /** Whether each door is open. */
-  step(dt: number, here: number, open: readonly boolean[], at: { x: number; z: number }): void {
+  /** `open` is whether each door is, and `drawn` is how far across the curtains are at each window. */
+  step(dt: number, room: number, open: readonly boolean[], drawn: readonly number[], at: { x: number; z: number }): void {
+    const here = room < 0 ? this.#outside(at) : room;
+    const shares = this.#sources.map((window) => (window === null ? 1 : 1 - (1 - WINDOWS.seeps) * (drawn[window] ?? 0)));
+    const redo = !this.#borrowed && shares.some((share, i) => share !== this.#shares[i]);
+    this.#shares = shares;
+    if (redo) for (const sky of this.skies) this.#set(sky);
+    this.#follow(room, at);
     if (!this.#borrowed) {
       const wanted = this.#nearest(here, open, at);
       for (const sky of this.skies) {
@@ -217,33 +264,53 @@ export class Daylight {
         if (sky.level === 0 && !stays) sky.place = wanted.find((place) => !this.skies.some((other) => other.place === place))!;
         this.#set(sky);
       }
-      this.#room = here;
+      this.#here = here;
     }
     // The eye gets used to being outside.
-    this.#ambient.intensity = MathUtils.damp(this.#ambient.intensity, (this.#room < 0 ? LIGHT.ambientOutside : LIGHT.ambient) * MathUtils.lerp(this.sky.glow, Math.max(this.sky.glow, 0.72), this.#close), 3, dt);
-    const home = this.#bounceAt(this.#room);
+    const share = this.#here < 0 ? LIGHT.ambientOutside : LIGHT.ambient * MathUtils.lerp(0.42, 1, this.#shares[this.#here]!);
+    this.#ambient.intensity = MathUtils.damp(this.#ambient.intensity, share * MathUtils.lerp(this.sky.glow, Math.max(this.sky.glow, 0.72), this.#close), 3, dt);
+    const home = this.#bounceAt(this.#here);
     const away = this.#bounce.position.distanceTo(home) > 0.01;
     // It fades out in one room and up in the next, rather than sliding through the wall.
     this.#bounce.intensity = MathUtils.damp(this.#bounce.intensity, away ? 0 : this.#bounceNow, 7, dt);
     if (away && this.#bounce.intensity < 0.04) this.#bounce.position.copy(home);
   }
 
-  /** The lights for the front rooms hang just outside their windows, so from the garden they'd shine on the bricks. */
+  /** Moves the sun's shadows along to the next house, once you're well past the one before. */
+  #follow(room: number, { x }: { x: number }): void {
+    const { plot } = this.plan.houses[this.#region]!;
+    const next = room >= 0 ? houseOf(this.plan, room) : x > plot.x0 - 1 && x < plot.x1 + 1 ? this.#region : plotAt(this.plan, x);
+    if (next === this.#region) return;
+    this.#region = next;
+    this.#sun();
+  }
+
+  /** How much daylight gets in where you are, from 0 to 1. */
+  get share(): number {
+    return this.#shares[this.#here] ?? 1;
+  }
+
+  /** The house whose shadows are being drawn. */
+  get region(): number {
+    return this.#region;
+  }
+
+  /** The lights for most rooms hang just outside their windows, so from the garden they'd shine on the bricks. */
   #levelFrom(here: number, place: number): number {
     const room = this.plan.rooms[place];
-    return here < 0 && room?.light.side === 'front' && this.#places.get(place)!.near > 1 ? 0.25 : 1;
+    return here < 0 && room && this.#places.get(place)!.near > 1 && (room.light.side === 'front') === (here === FRONT) ? 0.25 : 1;
   }
 
   /** Sunlight coming back up off the floor. Rooms at the back get what comes through the doors. */
   #bounceAt(room: number): Vector3 {
-    if (room < 0) return new Vector3(this.plan.gate, 0.3, this.plan.outer.z0 - 1.5);
+    if (room < 0) return new Vector3(this.plan.van, 0.3, linesOf(this.plan).wall + YARD.garden - 1.5);
     const from = inFrom(this.plan.rooms[room]!, 0, 0.32);
     return from.addScaledVector(inFrom(this.plan.rooms[room]!, 1, 0.32).sub(from), Math.min(2.6, (this.plan.rooms[room]!.z1 - this.plan.rooms[room]!.z0) * 0.5)).add(new Vector3(0.4, 0, 0));
   }
 
   get #bounceNow(): number {
-    if (this.#room < 0) return 0;
-    return (this.plan.rooms[this.#room]!.light.side === 'front' ? 1.5 : 0.8) * this.sky.sunShare;
+    if (this.#here < 0) return 0;
+    return (this.plan.rooms[this.#here]!.light.side === 'front' ? 1.5 : 0.8) * this.sky.sunShare * this.#shares[this.#here]!;
   }
 
   /** Brings the light from where you are in close: 0 leaves it where it was, 1 is all the way. */
@@ -257,7 +324,7 @@ export class Daylight {
       this.#borrowed = null;
       return;
     }
-    const sky: Window = (this.#borrowed ??= this.skies.find(({ place }) => place === this.#room) ?? this.skies[0]!);
+    const sky: Window = (this.#borrowed ??= this.skies.find(({ place }) => place === this.#here) ?? this.skies[0]!);
     const { light } = sky;
     const home = this.#places.get(sky.place)!;
     sky.level = 1;
@@ -266,7 +333,7 @@ export class Daylight {
     light.target.updateMatrixWorld();
     // Your eyes get used to the dark, looking closely at something.
     light.color.copy(this.sky.sky).lerp(CLOSE, t * (1 - this.sky.skyShare) * 0.8);
-    light.intensity = MathUtils.lerp(home.strength * this.sky.skyShare, lamp.strength * Math.max(this.sky.skyShare, LIGHT.closeInDark), t);
+    light.intensity = MathUtils.lerp(home.strength * this.sky.skyShare * (this.#shares[sky.place] ?? 1), lamp.strength * Math.max(this.sky.skyShare, LIGHT.closeInDark), t);
     light.angle = MathUtils.lerp(home.spread, lamp.spread, t);
     light.shadow.camera.near = MathUtils.lerp(home.near, lamp.near, t);
     light.shadow.camera.updateProjectionMatrix();

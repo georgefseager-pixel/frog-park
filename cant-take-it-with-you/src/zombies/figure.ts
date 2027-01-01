@@ -6,24 +6,30 @@ import {
   Bone,
   BufferAttribute,
   BufferGeometry,
+  Euler,
   Group,
   MathUtils,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
+  Quaternion,
   Skeleton,
   SkinnedMesh,
+  Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { outOf, type Block } from '../player/walk';
 import { between, makeRng, type Rng } from '../rng';
 import { contactShadow } from '../scene/textures';
-import { ZOMBIES } from '../tuning';
 import { clothesFor, FACE, PARTS, PEOPLE, SHEET, TORSO, YOU, type PartName, type Person } from './clothes';
-import type { Mood } from './mind';
+import type { Blow } from './mind';
+import type { Spot } from './nav';
+import { BONES, CRAWLING, KNEELING, SITTING, stanceFor, type BoneName, type Doing, type Stance } from './pose';
+import { JOINTS, Ragdoll, type Joint } from './ragdoll';
 
-export const BONES = ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR'] as const;
-export type BoneName = (typeof BONES)[number];
+export type { BoneName } from './pose';
+
 type At = readonly [x: number, y: number, z: number];
 
 /** Where each bone starts, standing straight with its arms by its sides. */
@@ -46,6 +52,7 @@ const REST: Record<BoneName, { readonly at: At; readonly on: BoneName | null }> 
   legR: { at: [-0.092, 0.9, 0], on: 'hips' },
   shinR: { at: [-0.1, 0.5, 0.008], on: 'legR' },
   footR: { at: [-0.104, 0.085, -0.022], on: 'shinR' },
+  jaw: { at: [0, 1.6, -0.012], on: 'head' },
 };
 
 /** A slice across something: where its middle is, how far it reaches, and which bones it moves with. */
@@ -150,7 +157,7 @@ class Skin {
   }
 
   /** A ball pulled about into some other shape. `shape` is given a direction, and says how far out to go. */
-  ball(at: At, bone: BoneName, sides: number, down: number, shape: (x: number, y: number, z: number) => At, place: (out: At, x: number, y: number, z: number, across: number) => Place, shade: (x: number, y: number, z: number) => number = () => 1): this {
+  ball(at: At, bone: BoneName, sides: number, down: number, shape: (x: number, y: number, z: number) => At, place: (out: At, x: number, y: number, z: number, across: number) => Place, shade: (x: number, y: number, z: number) => number = () => 1, jaw: (y: number, z: number) => number = () => 0): this {
     const points: number[] = [];
     const bones: number[] = [];
     const weights: number[] = [];
@@ -165,8 +172,9 @@ class Skin {
         const way = [Math.sin(p) * Math.sin(a), Math.cos(p), Math.sin(p) * Math.cos(a)] as const;
         const out = shape(...way);
         points.push(at[0] + out[0], at[1] + out[1], at[2] + out[2]);
-        bones.push(BONES.indexOf(bone), 0, 0, 0);
-        weights.push(1, 0, 0, 0);
+        const drops = jaw(way[1], way[2]);
+        bones.push(BONES.indexOf(bone), BONES.indexOf('jaw'), 0, 0);
+        weights.push(1 - drops, drops, 0, 0);
         this.#uv(place(out, ...way, i / sides), uvs);
         shades.push(shade(...way));
       }
@@ -356,10 +364,12 @@ function bodyOf(look: Person, rng: Rng): BufferGeometry {
     HEAD,
     'head',
     36,
-    30,
+    48,
     faceShape,
     ([x, y], _x, _y, z, across) => (z > -0.12 ? ['face', 0.5 + x / FACE.across / HEAD_SIZE / 2, 0.5 - y / FACE.up / HEAD_SIZE / 2] : ['skin', across, 0.5 - y * 3]),
     (_, y, z) => (y < -0.72 ? 0.7 : z < -0.1 ? 0.85 : 1),
+    // Everything below the line of the mouth goes with the jaw.
+    (y, z) => (1 - MathUtils.smoothstep(y, -0.52, -0.46)) * MathUtils.smoothstep(z, -0.25, 0.3),
   );
   const onHead = (x: number, y: number, z: number): At => [HEAD[0] + x * HEAD_SIZE, HEAD[1] + y * HEAD_SIZE, HEAD[2] + z * HEAD_SIZE];
   const scaled = (x: number, y: number, z: number): At => [x * HEAD_SIZE, y * HEAD_SIZE, z * HEAD_SIZE];
@@ -448,115 +458,67 @@ export function yourArms(fist: boolean): { readonly mesh: SkinnedMesh; readonly 
 let blob: MeshBasicMaterial | null = null;
 const spotOnFloor = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 
-type Turn = [x: number, y: number, z: number];
-type Stance = Partial<Record<BoneName, Turn>> & { lift?: number; lean?: number; back?: number };
+type Held = { readonly turns: Map<BoneName, Quaternion>; readonly at: Vector3 };
+const HIPS = new Vector3(...REST.hips.at);
+const turnOf = (stance: Stance, name: BoneName) => new Quaternion().setFromEuler(new Euler(...(stance[name] ?? [0, 0, 0])));
+const held = (stance: Stance): Held => ({ turns: new Map(BONES.map((name) => [name, turnOf(stance, name)])), at: new Vector3(...(stance.at ?? [0, 0, 0])).add(HIPS) });
+const LYING = [held(SITTING), held(CRAWLING)] as const;
+const ON_ONE_KNEE = held(KNEELING);
 
-/** How one is standing, from what it's doing. Angles in radians. Turning about x tips forwards. */
-function stanceFor(mood: Mood, time: number, phase: number, pace: number, seconds: number, hunting: boolean, droop: number): Stance {
-  const go = Math.min(pace / 0.9, 1);
-  const s = Math.sin(phase);
-  const c = Math.cos(phase);
-  // One leg does most of the work, and the other gets dragged along.
-  const legL = -s * 0.44 * go;
-  const legR = s * 0.3 * go;
-  const breath = Math.sin(seconds * 1.3 + droop * 9);
-  const sway = Math.sin(seconds * 0.55 + droop * 4);
-  const stance: Stance = {
-    hips: [0.02, s * 0.09 * go, c * 0.055 * go + sway * 0.015],
-    spine: [0.15 + go * 0.05 + breath * 0.008, -s * 0.06 * go, -c * 0.05 * go + droop * 0.05],
-    chest: [0.2 + breath * 0.012, -s * 0.07 * go, -c * 0.03 * go - sway * 0.02],
-    neck: [0.24, 0, droop * 0.14],
-    head: [-0.02 + sway * 0.03, sway * 0.12, droop * 0.24 + c * 0.03 * go],
-    armL: [-0.16 + s * 0.2 * go, 0, 0.03],
-    foreL: [-0.34 - Math.max(0, s) * 0.12 * go, 0, 0.02],
-    handL: [-0.12, 0, 0.05],
-    armR: [-0.12 - s * 0.14 * go, 0, -0.04],
-    foreR: [-0.18, 0, -0.02],
-    handR: [-0.2, 0, -0.05],
-    legL: [legL, 0, 0.015],
-    shinL: [Math.max(0, c) * 0.62 * go + 0.04, 0, 0],
-    footL: [-legL * 0.5 - Math.max(0, c) * 0.1 * go, 0, 0],
-    legR: [legR, -0.16, -0.02],
-    shinR: [Math.max(0, -c) * 0.3 * go + 0.03, 0, 0],
-    footR: [-legR * 0.35, 0, 0],
-    lift: Math.abs(c) * 0.018 * go,
-  };
-  const arms = (upL: number, upR: number, bend: number) => {
-    stance.armL = [upL, 0, -0.06];
-    stance.armR = [upR, 0, 0.06];
-    stance.foreL = [bend, 0, 0];
-    stance.foreR = [bend * 0.8, 0, 0];
-    stance.handL = [0.35, 0, 0];
-    stance.handR = [0.3, 0, 0];
-  };
-  const reachUp = Math.sin(seconds * 2.1 + droop * 5) * 0.07;
-  if (mood === 'chase' || mood === 'recover' || (mood === 'thump' && hunting)) {
-    arms(-1.02 + reachUp, -0.78 - reachUp, -0.5);
-    stance.neck = [0.3, 0, droop * 0.1];
-    stance.head = [-0.42, sway * 0.08, droop * 0.2];
-    stance.chest = [0.26, -s * 0.07 * go, -c * 0.03 * go];
+/** What there is to see of one. */
+export type Shown = Spot & Doing & { readonly yaw: number; readonly struck: number; readonly blow: Blow | null };
+/** What it might land on or against. */
+export type Ground = { readonly floor: (at: Spot) => number; /** Solid things near a place. */ readonly near: (at: Spot, reach: number) => readonly Block[] };
+
+/** Something that gets knocked and swings back. */
+class Spring {
+  readonly at = new Vector3();
+  readonly #speed = new Vector3();
+  constructor(readonly stiff: number, readonly damp: number) {}
+  kick(x: number, y: number, z: number): void {
+    this.#speed.add(new Vector3(x, y, z));
   }
-  if (mood === 'startled' || mood === 'looking') {
-    stance.head = [-0.22, Math.sin(seconds * 1.7) * 0.42, droop * 0.2];
-    stance.neck = [0, Math.sin(seconds * 1.7 - 0.3) * 0.2, 0];
+  step(dt: number): void {
+    for (let left = Math.min(dt, 0.1); left > 0; left -= 0.008) {
+      const h = Math.min(left, 0.008);
+      this.#speed.addScaledVector(this.at, -this.stiff * h).multiplyScalar(Math.exp(-this.damp * h));
+      this.at.addScaledVector(this.#speed, h);
+    }
   }
-  if (mood === 'thump') {
-    // `time` counts down to the next blow.
-    const near = MathUtils.clamp(time / ZOMBIES.thumpEvery, 0, 1);
-    const swing = near < 0.3 ? near / 0.3 : near > 0.85 ? (near - 0.85) / 0.15 : 1;
-    arms(-1.25 - swing * 0.75, hunting ? -1.5 : -0.3, -0.55 - swing * 0.5);
-    stance.spine = [0.16 - swing * 0.1, swing * 0.12, 0];
-  }
-  if (mood === 'windup') {
-    // Arms go up and back, and stay there long enough to be seen.
-    const t = MathUtils.smoothstep(1 - MathUtils.clamp(time / ZOMBIES.windUp, 0, 1), 0, 0.55);
-    arms(-1 - t * 1.35, -0.8 - t * 1.3, -0.5 - t * 0.55);
-    stance.spine = [0.1 - t * 0.28, 0, 0];
-    stance.chest = [0.13 - t * 0.26, 0, 0];
-    stance.neck = [0.2, 0, 0];
-    stance.head = [-0.3 - t * 0.1, 0, droop * 0.15];
-  }
-  if (mood === 'recover') {
-    const since = ZOMBIES.recover - time;
-    const t = since < 0.16 ? since / 0.16 : Math.max(0, 1 - (since - 0.3) / 0.7);
-    arms(-0.85 + t * 0.35, -0.7 + t * 0.3, -0.35);
-    stance.spine = [0.14 + t * 0.38, 0, 0];
-    stance.chest = [0.2 + t * 0.26, 0, 0];
-  }
-  if (mood === 'stagger') {
-    const t = MathUtils.clamp(time / 1.1, 0, 1);
-    arms(-0.35 - t * 0.5, -0.2 - t * 0.6, -0.3);
-    stance.armL![2] = 0.35 * t;
-    stance.armR![2] = -0.4 * t;
-    stance.spine = [0.1 - t * 0.42, t * 0.16, 0.06 * t];
-    stance.chest = [0.1 - t * 0.28, 0, 0];
-    stance.head = [0.1 - t * 0.35, t * 0.3, 0];
-    stance.legR = [0.28 * t, 0, -0.05];
-  }
-  if (mood === 'down') {
-    return {
-      hips: [0, 0, 0.02], spine: [0.02, 0.05, 0], chest: [0.02, 0.06, 0], neck: [0.03, 0.2, 0], head: [0.02, 0.55 * Math.sign(droop || 1), 0.05],
-      armL: [-0.12, 0, 0.75], foreL: [-0.35, 0, 0.15], handL: [-0.25, 0, 0], armR: [0.02, 0, -0.5], foreR: [-0.2, 0, -0.35], handR: [-0.3, 0, 0],
-      legL: [-0.1, 0.25, 0.14], shinL: [0.24, 0, 0], footL: [0.35, 0, 0], legR: [0.02, -0.3, -0.12], shinR: [0.05, 0, 0], footR: [0.45, 0, 0],
-      back: 1,
-    };
-  }
-  return stance;
 }
+
+/** Which bone each joint of a falling body is at the start of. */
+const JOINT_BONES: Readonly<Record<Joint, BoneName>> = {
+  hips: 'hips', chest: 'chest', head: 'head', shoulderL: 'armL', shoulderR: 'armR', elbowL: 'foreL', elbowR: 'foreR', handL: 'handL', handR: 'handR',
+  hipL: 'legL', hipR: 'legR', kneeL: 'shinL', kneeR: 'shinR', footL: 'footL', footR: 'footR',
+};
+/** How far past the start of its bone a joint is, standing up. */
+const PAST: Partial<Record<Joint, At>> = { chest: [0, 0.06, -0.005], head: [0, 0.1, 0.013], handL: [0, -0.055, 0.008], handR: [0, -0.055, 0.008], footL: [0, -0.015, 0.042], footR: [0, -0.015, 0.042] };
+/** Limbs, from the joint they start at to the one they end at. */
+const LIMBS = [
+  ['armL', 'chest', 'shoulderL', 'elbowL'], ['foreL', 'armL', 'elbowL', 'handL'],
+  ['armR', 'chest', 'shoulderR', 'elbowR'], ['foreR', 'armR', 'elbowR', 'handR'],
+  ['legL', 'hips', 'hipL', 'kneeL'], ['shinL', 'legL', 'kneeL', 'footL'],
+  ['legR', 'hips', 'hipR', 'kneeR'], ['shinR', 'legR', 'kneeR', 'footR'],
+] as const satisfies readonly (readonly [BoneName, BoneName, Joint, Joint])[];
 
 export class Figure {
   readonly root = new Group();
-  readonly #tilt = new Group();
   readonly #bones: Map<BoneName, Bone>;
   readonly #shade: Mesh;
   /** Its own way of holding itself, from -1 to 1. */
   readonly #droop: number;
+  readonly #trunk = new Spring(95, 7);
+  readonly #skull = new Spring(150, 8);
+  #ragdoll: Ragdoll | null = null;
+  /** How it lay, while it gets up. */
+  #from: Held | null = null;
   #phase = 0;
-  #back = 0;
-  #speed = 0;
   #new = true;
-  /** Whether it has just put a foot down. */
+  #struck = 0;
+  /** Whether it has just put a foot down, and whether it has just landed. */
   stepped = false;
+  landed = false;
 
   constructor(readonly look: number) {
     const which = look % YOU;
@@ -566,39 +528,221 @@ export class Figure {
     blob ??= new MeshBasicMaterial({ map: contactShadow(), transparent: true, opacity: 0.6, depthWrite: false });
     const { mesh, bones } = boned(shape, which);
     this.#bones = bones;
-    this.#tilt.add(mesh);
     this.#shade = new Mesh(spotOnFloor, blob);
     this.#shade.renderOrder = 1;
-    this.root.add(this.#tilt, this.#shade);
+    this.root.add(mesh, this.#shade);
     this.root.scale.set(person.tall * (0.6 + person.wide * 0.4), person.tall, person.tall * (0.6 + person.wide * 0.4));
     this.#droop = ((which * 7919) % 13) / 6.5 - 1;
     this.#phase = which * 1.7;
   }
 
   /** Moves it along. `seconds` is any clock that keeps going. */
-  step(dt: number, seconds: number, mood: Mood, time: number, pace: number, hunting: boolean): void {
-    const was = Math.floor(this.#phase / Math.PI);
-    this.#phase += pace * dt * 5.4;
-    this.stepped = Math.floor(this.#phase / Math.PI) !== was;
-    const stance = stanceFor(mood, time, this.#phase, pace, seconds, hunting, this.#droop);
-    const quick = mood === 'recover' || mood === 'stagger' || mood === 'thump' ? 20 : mood === 'windup' ? 13 : mood === 'down' ? 5 : 9;
-    const share = this.#new ? 1 : 1 - Math.exp(-quick * dt);
-    for (const [name, bone] of this.#bones) {
-      const [x, y, z] = stance[name] ?? [0, 0, 0];
-      const { rotation } = bone;
-      rotation.set(rotation.x + (x - rotation.x) * share, rotation.y + (y - rotation.y) * share, rotation.z + (z - rotation.z) * share);
-    }
-    // Going over: slowly at first, like anything that tall, and then all at once.
-    if (stance.back) {
-      if (this.#new && time > 2) this.#back = 1;
-      this.#speed += (0.8 + this.#back * 9) * dt;
-      this.#back = Math.min(1, this.#back + this.#speed * dt);
-    } else this.#back = this.#speed = 0;
+  step(dt: number, seconds: number, shown: Shown, ground: Ground): void {
+    const { mood, pace } = shown;
+    const fresh = this.#new;
     this.#new = false;
-    this.#tilt.rotation.x = (-Math.PI / 2) * this.#back;
-    this.#tilt.position.set(0, (stance.lift ?? 0) + this.#back * 0.115, this.#back * 0.35);
-    const long = MathUtils.lerp(0.78, 1.9, this.#back);
-    this.#shade.scale.set(0.78 + this.#back * 0.25, 1, long);
-    this.#shade.position.set(0, 0.006, -this.#back * 0.55);
+    this.landed = false;
+    const fallen = mood === 'floored' || mood === 'dead';
+    const was = Math.floor(this.#phase / Math.PI);
+    this.#phase += pace * dt * MathUtils.lerp(5.4, 4.3, MathUtils.clamp((pace - 0.9) / 0.9, 0, 1));
+    this.stepped = !fallen && Math.floor(this.#phase / Math.PI) !== was;
+    if (shown.struck !== this.#struck) {
+      if (!fresh) this.#flinch(shown, fallen);
+      this.#struck = shown.struck;
+    }
+    if (!fallen) {
+      // Somebody on the floor stays where they fell, until they get up.
+      const high = ground.floor(shown);
+      const settle = fresh || mood === 'clamber' ? 1 : 1 - Math.exp(-8 * dt);
+      const y = this.root.position.y + (high - this.root.position.y) * settle;
+      if (mood === 'rising' && this.#ragdoll) this.#gather(shown, high);
+      else this.root.position.set(shown.x, y, shown.z);
+      this.root.rotation.y = shown.yaw;
+      if (mood !== 'rising') this.#from = null;
+    } else if (!this.#ragdoll) {
+      if (fresh) {
+        this.root.position.set(shown.x, ground.floor(shown), shown.z);
+        this.root.rotation.y = shown.yaw;
+        this.#apply(held(stanceFor({ ...shown, mood: 'idle', pace: 0 }, this.#phase, seconds, this.#droop)), 1);
+      }
+      this.#drop(shown, ground);
+      // It was like this when you got here.
+      if (fresh) for (let i = 0; i < 400 && !this.#ragdoll!.still; i++) this.#ragdoll!.step(1 / 60);
+    }
+
+    if (this.#ragdoll) {
+      const moving = !this.#ragdoll.still;
+      const low = this.#ragdoll.point('chest').y;
+      this.#ragdoll.step(dt);
+      if (!fresh && low > 0.3 && this.#ragdoll.point('chest').y <= 0.3) this.landed = true;
+      if (moving || fresh) this.#follow(this.#ragdoll);
+      return;
+    }
+    const stance = held(stanceFor(shown, this.#phase, seconds, this.#droop));
+    if (mood === 'rising') this.#rise(MathUtils.clamp(1 - shown.time / Math.max(shown.span, 0.01), 0, 1), stance);
+    else {
+      const quick = mood === 'lunge' ? 24 : mood === 'coil' || mood === 'hold' ? 15 : mood === 'recover' || mood === 'stagger' || mood === 'thump' ? 20 : 10;
+      this.#apply(stance, fresh ? 1 : 1 - Math.exp(-quick * dt));
+    }
+    this.#shake(dt);
+    this.#shade.position.set(0, 0.006, 0);
+    this.#shade.scale.set(0.78, 1, 0.78);
+    this.#shade.visible = shown.lift < 0.05;
+  }
+
+  #apply({ turns, at }: Held, share: number): void {
+    for (const [name, bone] of this.#bones) bone.quaternion.slerp(turns.get(name)!, share);
+    this.#bones.get('hips')!.position.lerp(at, share);
+  }
+
+  // Being hit ---------------------------------------------------------------------------
+
+  #local(way: Spot): Spot {
+    const [cos, sin] = [Math.cos(this.root.rotation.y), Math.sin(this.root.rotation.y)];
+    return { x: way.x * cos - way.z * sin, z: way.x * sin + way.z * cos };
+  }
+
+  #flinch({ blow }: Shown, fallen: boolean): void {
+    if (!blow) return;
+    const { x, z } = this.#local(blow.way);
+    const { hard, side, high } = blow;
+    if (this.#ragdoll) {
+      if (fallen) this.#ragdoll.jolt((joint) => new Vector3(side * hard, 0.5 * hard, z * 0.4).multiplyScalar(joint === 'head' || joint === 'chest' ? 1.5 : 0.5));
+      return;
+    }
+    this.#trunk.kick(z * 5.5 * hard, side * 6 * hard, -x * 5 * hard + side * 2.5 * hard);
+    this.#skull.kick(z * (high ? 9 : 4) * hard, side * (high ? 13 : 4) * hard, side * (high ? 8 : 3) * hard);
+  }
+
+  /** Adds what's left of the last knock to however it's standing. */
+  #shake(dt: number): void {
+    this.#trunk.step(dt);
+    this.#skull.step(dt);
+    const add = (name: BoneName, { x, y, z }: Vector3, share: number) => this.#bones.get(name)!.quaternion.multiply(new Quaternion().setFromEuler(new Euler(x * share, y * share, z * share)));
+    if (this.#trunk.at.lengthSq() > 1e-6) {
+      add('spine', this.#trunk.at, 0.5);
+      add('chest', this.#trunk.at, 0.5);
+    }
+    if (this.#skull.at.lengthSq() > 1e-6) {
+      add('neck', this.#skull.at, 0.5);
+      add('head', this.#skull.at, 0.5);
+    }
+  }
+
+  // Falling -----------------------------------------------------------------------------
+
+  #drop({ blow, pace, mood }: Shown, ground: Ground): void {
+    const { root } = this;
+    root.updateMatrixWorld(true);
+    const points: Partial<Record<Joint, Vector3>> = {};
+    for (const joint of JOINTS) {
+      const [x, y, z] = PAST[joint] ?? [0, 0, 0];
+      points[joint] = root.worldToLocal(this.#bones.get(JOINT_BONES[joint])!.localToWorld(new Vector3(x, y, z)));
+    }
+    const here = { x: root.position.x, z: root.position.z };
+    const blocks = ground.near(here, 2.4);
+    const world = new Vector3();
+    const level = root.position.y;
+    const ragdoll = new Ragdoll({
+      floor: (x, z) => {
+        root.localToWorld(world.set(x, 0, z));
+        return (ground.floor(world) - level) / root.scale.y;
+      },
+      clear: (at, radius) => {
+        root.localToWorld(world.copy(at));
+        for (const block of blocks) {
+          const { away, nx, nz } = outOf(block, world.x, world.z);
+          if (away >= radius) continue;
+          world.x += nx * (radius - away);
+          world.z += nz * (radius - away);
+        }
+        root.worldToLocal(world);
+        at.x = world.x;
+        at.z = world.z;
+      },
+    });
+    const { hard = 0.6, side = 0.3, high = false, way = { x: 0, z: 0 } } = blow ?? {};
+    const push = this.#local(way);
+    const speed = hard * 2.5;
+    // Hit high, the top of it goes and its feet stay. Shoved, it all goes back together.
+    const share = (joint: Joint) => (joint === 'head' ? (high ? 1.75 : 1.15) : /chest|shoulder/.test(joint) ? (high ? 1.25 : 1.2) : /elbow|hand/.test(joint) ? 0.9 : /hip/.test(joint) ? 0.62 : /knee/.test(joint) ? 0.3 : 0.06);
+    ragdoll.begin(points, (joint) => {
+      const s = share(joint) * speed;
+      const turn = /L$/.test(joint) ? 1 : /R$/.test(joint) ? -1 : 0;
+      const sideways = side * hard * (high ? 1.9 : 0.8) * (joint === 'head' ? 1.5 : /chest|shoulder|elbow|hand/.test(joint) ? 1 : 0.15);
+      return new Vector3(push.x * s + sideways, /knee/.test(joint) ? -0.2 : 0.1, push.z * s + (mood === 'dead' ? pace * 0.3 : 0) + turn * side * hard * 1.1);
+    });
+    this.#ragdoll = ragdoll;
+    this.#from = null;
+  }
+
+  /** Turns bones to go through where the joints have got to. */
+  #follow(ragdoll: Ragdoll): void {
+    const pelvis = ragdoll.turned('hip');
+    const chest = ragdoll.turned('shoulder');
+    const all = new Map<BoneName, Quaternion>([['hips', pelvis], ['spine', pelvis.clone().slerp(chest, 0.5)], ['chest', chest]]);
+    const look = new Vector3().subVectors(ragdoll.point('head'), ragdoll.point('chest')).normalize();
+    const nod = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), look.applyQuaternion(chest.clone().invert()));
+    const limp = new Quaternion().setFromEuler(new Euler(0, this.#droop * 0.5, this.#droop * 0.2));
+    all.set('neck', chest.clone().multiply(new Quaternion().slerp(nod, 0.6)));
+    all.set('head', chest.clone().multiply(nod).multiply(limp));
+    for (const [bone, on, from, to] of LIMBS) {
+      const over = all.get(on)!;
+      const [a, b] = [REST[bone].at, PAST[to] ? add(REST[JOINT_BONES[to]].at, PAST[to]!) : REST[JOINT_BONES[to]].at];
+      const rest = new Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
+      const way = new Vector3().subVectors(ragdoll.point(to), ragdoll.point(from)).normalize().applyQuaternion(over.clone().invert());
+      all.set(bone, over.clone().multiply(new Quaternion().setFromUnitVectors(rest, way)));
+    }
+    for (const [name, turn] of all) {
+      const on = REST[name].on!;
+      const over = on === 'root' ? null : all.get(on)!;
+      this.#bones.get(name)!.quaternion.copy(over ? over.clone().invert().multiply(turn) : turn);
+    }
+    for (const name of ['handL', 'handR', 'footL', 'footR', 'jaw'] as const) this.#bones.get(name)!.quaternion.slerp(LIMP.get(name)!, 0.2);
+    const hips = ragdoll.point('hips');
+    this.#bones.get('hips')!.position.copy(hips);
+    const middle = new Vector3().addVectors(hips, ragdoll.point('chest')).multiplyScalar(0.5);
+    this.#shade.visible = middle.y < 0.7;
+    this.#shade.position.set(middle.x, 0.006, middle.z);
+    this.#shade.scale.set(1.15, 1, 1.15);
+  }
+
+  // Getting up --------------------------------------------------------------------------
+
+  /** Takes note of how it's lying, as seen from where it's going to stand. */
+  #gather({ x, z, yaw }: Shown, high: number): void {
+    const { root } = this;
+    const hips = this.#bones.get('hips')!;
+    root.updateMatrixWorld(true);
+    const at = hips.getWorldPosition(new Vector3());
+    const turn = hips.getWorldQuaternion(new Quaternion());
+    root.position.set(x, high, z);
+    root.rotation.y = yaw;
+    root.updateMatrixWorld(true);
+    hips.position.copy(root.worldToLocal(at));
+    hips.quaternion.copy(root.getWorldQuaternion(new Quaternion()).invert().multiply(turn));
+    this.#from = { at: hips.position.clone(), turns: new Map([...this.#bones].map(([name, bone]) => [name, bone.quaternion.clone()])) };
+    this.#ragdoll = null;
+  }
+
+  #rise(done: number, standing: Held): void {
+    const from = this.#from ?? ON_ONE_KNEE;
+    const faceUp = new Vector3(0, 0, 1).applyQuaternion(from.turns.get('hips')!).y > 0;
+    const keys: readonly (readonly [number, Held])[] = [[0, from], [0.4, LYING[faceUp ? 0 : 1]], [0.7, ON_ONE_KNEE], [1, standing]];
+    const next = Math.max(keys.findIndex(([at]) => at > done), 1);
+    const [[a, before], [b, after]] = [keys[done >= 1 ? 3 : next - 1]!, keys[done >= 1 ? 3 : next]!];
+    const t = MathUtils.smoothstep(done, a, Math.max(b, a + 0.001));
+    for (const [name, bone] of this.#bones) bone.quaternion.copy(before.turns.get(name)!).slerp(after.turns.get(name)!, t);
+    // Its weight comes up last.
+    this.#bones.get('hips')!.position.lerpVectors(before.at, after.at, t ** 1.7);
   }
 }
+
+const add = (a: At, b: At): At => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const LIMP = new Map<BoneName, Quaternion>([
+  ['handL', new Quaternion().setFromEuler(new Euler(-0.35, 0, 0.1))],
+  ['handR', new Quaternion().setFromEuler(new Euler(-0.2, 0, -0.1))],
+  ['footL', new Quaternion().setFromEuler(new Euler(0.45, 0, 0.1))],
+  ['footR', new Quaternion().setFromEuler(new Euler(0.35, 0, -0.1))],
+  ['jaw', new Quaternion().setFromEuler(new Euler(0.22, 0, 0))],
+]);

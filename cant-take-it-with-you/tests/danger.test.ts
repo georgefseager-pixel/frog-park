@@ -7,10 +7,12 @@ import { Journey } from '../src/journey';
 import { NEW_BODY } from '../src/life/body';
 import { forget, Keeper, readHome, type Shelf } from '../src/save';
 import { Sky } from '../src/scene/sky';
-import { NOISE_METRES, SKY_HOURS } from '../src/tuning';
+import { LIFE, NOISE_METRES, SKY_HOURS } from '../src/tuning';
 import { carryNoise, dropNoise, Impacts, stepNoise } from '../src/world/noise';
-import { Horde } from '../src/zombies/horde';
+import { Horde, type Told } from '../src/zombies/horde';
 import type { SavedZombie } from '../src/zombies/mind';
+import { furnish } from '../src/street/furnish';
+import { streetFrom } from '../src/street/street';
 import { makeRng } from '../src/rng';
 
 beforeAll(() => RAPIER.init());
@@ -26,7 +28,7 @@ class Box implements Shelf {
   removeItem = (name: string) => void this.things.delete(name);
 }
 
-const person = { x: 0.7, z: 1.2, yaw: 0.4, pitch: -0.1 };
+const person = { x: 18, z: -5.7, yaw: 0.4, pitch: -0.1 };
 function out(seed = 7, trips = 1) {
   const journey = Journey.begin(seed);
   let world = journey.arrive(RAPIER);
@@ -94,33 +96,39 @@ describe('the light', () => {
 });
 
 describe('locked doors', () => {
-  it('are never the front one on a first trip, and turn up after that', () => {
-    let fronts = 0;
-    let inside = 0;
-    for (let seed = 1; seed <= 6; seed++) {
-      const first = out(seed);
-      const front = first.world.plan.doors.findIndex(({ front }) => front);
-      expect(first.world.doors.locked).not.toContain(front);
-      inside += first.world.doors.locked.length;
-      first.world.free();
-      const later = out(seed, 2);
-      fronts += Number(later.world.doors.locked.includes(front));
-      // Never more than the front and one inside.
-      expect(later.world.doors.locked.length).toBeLessThanOrEqual(2);
-      later.world.free();
+  it('never leave you without a way in on a first trip, and turn up all over after that', () => {
+    for (const first of [true, false]) {
+      let [fronts, shutOut, houses] = [0, 0, 0];
+      for (let seed = 1; seed <= 60; seed++) {
+        const { plan, kinds } = streetFrom(seed);
+        const { locked } = furnish(plan, kinds, seed, first);
+        const each = plan.doors.flatMap(({ kind, x }, i) => (kind === 'front' ? [{ i, far: Math.abs(x - plan.van) }] : []));
+        const nearest = each.reduce((best, one) => (one.far < best.far ? one : best));
+        if (first) expect(locked, `seed ${seed}`).not.toContain(nearest.i);
+        houses += each.length;
+        fronts += each.filter(({ i }) => locked.includes(i)).length;
+        shutOut += plan.houses.filter(({ outer }) => plan.doors.every(({ kind, x }, i) => kind === 'inside' || kind === 'gate' || x < outer.x0 || x > outer.x1 || locked.includes(i))).length;
+      }
+      // Enough that you look for another way in, and not so many that you can't get going.
+      expect(fronts / houses).toBeGreaterThan(0.2);
+      expect(shutOut / houses).toBeGreaterThan(0.1);
+      expect(shutOut / houses).toBeLessThan(0.5);
     }
-    expect(inside).toBeGreaterThan(1);
-    expect(fronts).toBeGreaterThan(0);
   });
 });
 
 describe('closing the game', () => {
-  const zombies: SavedZombie[] = [{ at: [0.9, 1.9, 2.1], look: 2, goal: [0.7, 1.2], after: true }, { at: [3, 1, 0], look: 4, down: true, blows: 3 }];
+  const zombies: SavedZombie[] = [{ at: [19.4, -5.7, -1.57], look: 2, nature: 0.5, goal: [18, -5.7], after: true }, { at: [10, -6, 0], look: 4, nature: 0.2, down: true, hurt: 1.1 }];
 
-  it('keeps how you are, who is about, and which doors are locked', () => {
+  it('keeps how you are, who is about, and how the doors and windows are', () => {
     const { journey, world } = out(3);
     Object.assign(journey.life, { food: 0.31, water: 0.2, health: 0.44, wounds: 2, hours: 43.7 });
+    world.doors.shut(2);
+    for (let i = 0; i < 90; i++) world.doors.step(1 / 60, { x: 99, z: 99 }, { x: 0, z: 0 });
     world.doors.lock(2);
+    for (let i = 0; i < 40; i++) world.doors.strike(8, { x: 0, z: -9 });
+    world.windows.draw(1, !world.windows.isDrawn(1));
+    world.windows.smash(3);
     const shelf = new Box();
     new Keeper(shelf, { main: () => journey.save(world, person, zombies), lately: () => journey.lately(person, zombies), shapes: journey.shapes, heaps: journey.heaps }).write();
     const again = Journey.from(readHome(shelf)!);
@@ -129,27 +137,31 @@ describe('closing the game', () => {
     const back = again.arrive(RAPIER);
     expect(back.doors.locked).toEqual(world.doors.locked);
     expect(back.doors.locked).toContain(2);
+    expect(back.doors.hurts).toEqual(world.doors.hurts);
+    expect(back.doors.isBroken(8)).toBe(true);
+    expect(back.windows.save()).toEqual(world.windows.save());
+    expect(back.windows.isBroken(3)).toBe(true);
     world.free();
     back.free();
   });
 
-  it('never costs you anything, even with one about to hit you', () => {
+  it('never costs you anything, even with one that has hold of you', () => {
     const { journey, world } = out(3);
-    let hits = 0;
-    const horde = new Horde(world, makeRng(1), { strike: () => hits++, cry: () => {}, thump: () => {} }, zombies.slice(0, 1));
-    const you = { ...person, dark: false, busy: false };
-    // Until its arms are up.
-    for (let i = 0; i < 600 && horde.zombies[0]!.mood !== 'windup'; i++) horde.step(1 / 60, you);
+    let [grabs, bites] = [0, 0];
+    const told: Told = { grab: () => ++grabs > 0, bite: () => bites++, cry: () => {}, thump: () => {} };
+    const horde = new Horde(world, makeRng(1), told, zombies.slice(0, 1));
+    const you = { ...person, dark: false, busy: false, held: false };
+    for (let i = 0; i < 600 && horde.zombies[0]!.mood !== 'hold'; i++) horde.step(1 / 60, you);
     for (let i = 0; i < 40; i++) horde.step(1 / 60, you);
-    expect(horde.zombies[0]!.mood).toBe('windup');
+    expect(grabs).toBe(1);
     const shelf = new Box();
     new Keeper(shelf, { main: () => journey.save(world, person, horde.save()), lately: () => journey.lately(person, horde.save()), shapes: journey.shapes, heaps: journey.heaps }).write();
     const again = Journey.from(readHome(shelf)!);
-    const later = new Horde(world, makeRng(1), { strike: () => hits++, cry: () => {}, thump: () => {} }, again.zombies!);
+    const later = new Horde(world, makeRng(1), told, again.zombies!);
     expect(again.life.health).toBe(1);
-    // It has to start again, and that's always long enough to do something about it.
-    for (let i = 0; i < 45; i++) later.step(1 / 60, you);
-    expect(hits).toBe(0);
+    // It has to get hold of you again, and nothing bites straight away.
+    for (let i = 0; i < 60; i++) later.step(1 / 60, you);
+    expect(bites).toBe(0);
     world.free();
   });
 
@@ -158,10 +170,10 @@ describe('closing the game', () => {
     const shelf = new Box();
     const keeper = new Keeper(shelf, { main: () => journey.save(world, person), lately: () => journey.lately(person, []), shapes: journey.shapes, heaps: journey.heaps });
     keeper.write();
-    journey.life.hit(0);
+    journey.life.hurt('bite', 0);
     keeper.now();
     const { body } = readHome(shelf)!;
-    expect(body!.health).toBeCloseTo(0.81, 2);
+    expect(body!.health).toBeCloseTo(1 - LIFE.bite, 2);
     expect(body!.wounds).toBe(1);
     world.free();
   });

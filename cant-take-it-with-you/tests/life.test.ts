@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { Life, NEW_BODY } from '../src/life/body';
+import { TYPE_KEYS, typeOf, useOf, type TypeKey } from '../src/items/catalogue';
+import { ItemStore } from '../src/items/store';
+import { Life, NEW_BODY, type Body } from '../src/life/body';
+import { serving, spendNight, type Night } from '../src/life/night';
 import { makeRng } from '../src/rng';
 import { LIFE } from '../src/tuning';
 
@@ -52,7 +55,7 @@ describe('food, water and sleep', () => {
 
   it('never kills you in your sleep, and rest heals only if nothing is wrong', () => {
     const starving = new Life({ health: 0.1, food: 0, water: 0, hours: 21 });
-    starving.sleep();
+    starving.sleep({ food: false, water: false });
     expect(starving.dead).toBe(false);
     expect(starving.health).toBeLessThanOrEqual(0.1);
     const fine = new Life({ health: 0.4, hours: 21 });
@@ -82,27 +85,104 @@ describe('food, water and sleep', () => {
   });
 });
 
-describe('being hit', () => {
-  it('never kills in one blow, whatever shape you are in when it is not plain you are nearly dead', () => {
-    for (let health = LIFE.lastLegs + 0.001; health <= 1; health += 0.01) {
-      const life = new Life({ health });
-      expect(life.hit(0)).toBe(true);
-      expect(life.dead).toBe(false);
+describe('being hurt', () => {
+  it('never kills in one go, whatever shape you are in when it is not plain you are nearly dead', () => {
+    for (const how of ['bite', 'claw', 'glass'] as const) {
+      for (let health = LIFE.lastLegs + 0.001; health <= 1; health += 0.01) {
+        const life = new Life({ health });
+        life.hurt(how, 0);
+        // And another on top of it, before you could do anything about it.
+        life.hurt(how, 0);
+        expect(life.dead).toBe(false);
+      }
     }
   });
 
-  it('takes several hits from full health, and they cannot land all at once', () => {
+  it('takes a few bites from full health, and glass never finishes anyone', () => {
     const rng = makeRng(5);
     const life = new Life();
-    let hits = 0;
+    let bites = 0;
     while (!life.dead) {
-      // A crowd, all striking at once.
-      for (let i = 0; i < 6; i++) if (life.hit(rng())) hits++;
-      life.step(LIFE.hitGap + 0.01);
+      life.hurt('bite', rng());
+      bites++;
+      life.pass(3 / LIFE.secondsPerHour);
     }
-    expect(hits).toBeGreaterThanOrEqual(5);
-    const other = new Life();
-    other.hit(1);
-    expect(other.hit(1)).toBe(false);
+    expect(bites).toBeGreaterThanOrEqual(4);
+    const cut = new Life({ health: 0.1 });
+    for (let i = 0; i < 9; i++) cut.hurt('glass', rng());
+    expect(cut.dead).toBe(false);
+  });
+});
+
+describe('the end of a day', () => {
+  /** A house with these in it, and you in it at nine in the evening. */
+  function evening(things: readonly [TypeKey, number?][], body: Partial<Body> = {}) {
+    const store = new ItemStore();
+    things.forEach(([type, variation = 0], i) => store.add(type, variation, { place: 'world', at: [i, 0, 0], turn: [0, 0, 0, 1], rest: 0, wall: false }));
+    return { store, life: new Life({ food: 0.45, water: 0.45, hours: 21, ...body }) };
+  }
+  const words = (night: Night) => night.lines.map(({ text }) => text);
+
+  it('has you eat and drink what there is, and says so', () => {
+    const { store, life } = evening([['tin'], ['tin'], ['tin'], ['tin'], ['tin'], ['bottle'], ['bottle'], ['bottle']]);
+    const night = spendNight(store, life, 'mattress');
+    expect(night.used.length).toBeGreaterThan(1);
+    expect(words(night).some((text) => /^Ate (a|two|three) tins? of /.test(text))).toBe(true);
+    expect(words(night).some((text) => text.startsWith('Drank '))).toBe(true);
+    expect(words(night)).toContain('Slept well enough on the mattress.');
+    expect(night.lines.every(({ bad }) => !bad)).toBe(true);
+    expect(life.food).toBeGreaterThan(0.45);
+    expect(night.after.food).toBe(life.food);
+    expect(night.day).toBe(2);
+  });
+
+  it('tells you when there was nothing, and it costs you', () => {
+    const fed = evening([['tin'], ['tin'], ['bottle'], ['bottle']], { health: 0.6 });
+    const bare = evening([['vase']], { health: 0.6 });
+    spendNight(fed.store, fed.life, 'bed');
+    const night = spendNight(bare.store, bare.life, 'bed');
+    expect(words(night)).toEqual(expect.arrayContaining(['Nothing to eat.', 'Nothing to drink.', 'Too hungry and thirsty to sleep.']));
+    expect(night.used).toEqual([]);
+    expect(bare.life.health).toBeLessThan(fed.life.health - 0.25);
+    expect(bare.life.food).toBeLessThan(0.25);
+    expect(bare.life.water).toBeLessThan(0.25);
+  });
+
+  it('never eats what has gone off, and eats what is about to first', () => {
+    const rotten = evening([['fruit', 3], ['bread']]);
+    expect(spendNight(rotten.store, rotten.life, 'bed').used).toEqual([]);
+    const { store, life } = evening([['tin'], ['fruit', 0]], { food: 0.7 });
+    const apple = store.all().find(({ type }) => type === 'fruit')!;
+    store.keep(apple.id, 8);
+    expect(spendNight(store, life, 'bed').used).toContain(apple.id);
+  });
+
+  it('has fresh food go off after so many nights, and says what did', () => {
+    const { store } = evening([['fruit', 0]]);
+    const [apple] = store.all();
+    let nights = 0;
+    let said: readonly string[] = [];
+    while (useOf(store.get(apple!.id)) && nights < 30) {
+      nights++;
+      // Not hungry, so that it's left alone.
+      const night = spendNight(store, new Life({ food: 1, water: 1, hours: 21 }), 'bed');
+      expect(night.used).toEqual([]);
+      for (const { id, nights: n } of night.aged) store.keep(id, n);
+      for (const { id, variation } of night.turned) store.turn(id, variation);
+      said = words(night);
+    }
+    expect(nights).toBe(typeOf('fruit').variations[0]!.goes!.nights);
+    expect(said.some((text) => /gone off/.test(text))).toBe(true);
+  });
+
+  it('says it in words, whatever it is', () => {
+    for (const type of TYPE_KEYS) {
+      const { use, variations } = typeOf(type);
+      if (!use || use.verb === 'Bandage') continue;
+      variations.forEach(({ off }, variation) => {
+        if (off) return;
+        for (const n of [1, 2]) expect(serving({ type, variation }, n), `${type} ${variation}`).toMatch(/^[a-z][a-z’ -]+$/);
+      });
+    }
   });
 });

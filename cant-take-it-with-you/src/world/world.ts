@@ -6,15 +6,16 @@ import { Quaternion, Vector3 } from 'three';
 import { hangingPose, outline, pose, restingPose, type Posed } from '../art/shapes';
 import { CATALOGUE, restsOf, typeOf, type TypeKey } from '../items/catalogue';
 import { drawerOf, type Item, type ItemStore, type Location, type Placed, type Site } from '../items/store';
-import { floorsOf, HOME, houseBlocks, roomAt, solids as houseSolids, type Plan } from '../house/plan';
-import { outlineOf, outOf, type Block, type Ground } from '../player/walk';
+import { floorsOf, HOME, houseBlocks, roomAt, solids as houseSolids, windowsOf, type Plan } from '../house/plan';
+import { outlineOf, outOf, roomFor, type Block, type Ground } from '../player/walk';
 import type { Cloth } from '../rummage/cloth';
 import { clothOf } from '../rummage/look';
-import { WORK } from '../tuning';
+import { BODY, SIEGE, WORK } from '../tuning';
 import { Falling, pack, PATCH, patchOf, press, unpack } from './fabric';
-import { Doors } from './doors';
+import { Doors, type SavedDoors } from './doors';
 import { Solids, type Box, type Rapier } from './solids';
 import { findSpot, seekSpot, steady, type Aim, type Held, type Questions, type Spot } from './spot';
+import { Windows } from './windows';
 
 export const SPREAD = 0;
 export const FOLDED = 1;
@@ -45,6 +46,7 @@ export type Loose = {
 export class World {
   readonly solids: Solids;
   readonly doors: Doors;
+  readonly windows: Windows;
   readonly loose = new Map<string, Loose>();
   /** Told whenever something appears, moves or goes. */
   onMoved: (id: string) => void = () => {};
@@ -66,15 +68,18 @@ export class World {
     /** Shapes of loose cloth as they're saved, in every place. */
     readonly shapes: Map<string, Int16Array> = new Map(),
     readonly plan: Plan = HOME,
-    doors: readonly number[] = [],
-    locked: readonly number[] = [],
+    doors: SavedDoors = {},
+    windows: readonly number[] = [],
   ) {
     this.solids = new Solids(rapier, houseSolids(plan));
     this.#houseBlocks = houseBlocks(plan);
     this.#floors = floorsOf(plan);
     this.#site = plan.name === 'home' ? {} : { site: plan.name };
-    this.doors = new Doors(this.solids, plan.doors, doors, locked);
+    this.doors = new Doors(this.solids, plan.doors, doors);
     this.doors.onMoved = () => (this.#ground = null);
+    this.doors.heavy = (id) => store.weightOf(id) >= SIEGE.holds;
+    this.windows = new Windows(this.solids, windowsOf(plan), windows);
+    this.windows.onMoved = () => (this.#ground = null);
     this.#questions = {
       solids: this.solids,
       isRug: (id) => !!typeOf(store.get(id).type).under,
@@ -300,6 +305,12 @@ export class World {
     this.#forget(id);
     this.discard(id);
     this.#disturb(low, high);
+  }
+
+  /** It was never there: there wasn't room for it. */
+  vanish(id: string): void {
+    this.#forget(id);
+    this.discard(id);
   }
 
   /** For building the test scene: a thing that never found a place. */
@@ -584,7 +595,6 @@ export class World {
 
   // Walking -----------------------------------------------------------------------------
 
-  /** What's in your way and what you can step on, now. */
   /** What furniture stops you walking, on its own. As up to date as `ground`. */
   get footprints(): readonly Block[] {
     void this.ground;
@@ -599,16 +609,49 @@ export class World {
       const { type } = this.store.get(id);
       const { walkOn, kind } = typeOf(type);
       if (kind !== 'furniture' || this.solids.isMoving(id)) continue;
-      const box = this.solids.box(id);
-      const standing = this.solids.points(id).filter((p) => p.y < 1.55);
-      if (box.low.y > 1.5 || !standing.length) continue;
-      const shape = outlineOf(standing.map((p) => [p.x, p.z]));
-      if (shape.length < 3) continue;
-      if (walkOn && box.high.y < 0.45) steps.push({ outline: shape, height: Math.min(box.high.y, 0.18) });
+      const { location } = this.store.get(id);
+      const known = this.#outlines.get(id);
+      // Nearly everything is where it was last time.
+      const { shape, high } = known?.of === location ? known : this.#outlineOf(id, location);
+      if (!shape) continue;
+      if (walkOn && high < 0.45) steps.push({ outline: shape, height: Math.min(high, 0.18) });
       else blocks.push(shape);
     }
-    this.#footprints = blocks;
+    // The same list for as long as nothing in it has moved, so that maps drawn from it can be kept.
+    if (blocks.length !== this.#footprints.length || blocks.some((block, i) => block !== this.#footprints[i])) this.#footprints = blocks;
     return (this.#ground = { blocks: [...this.#houseBlocks, ...this.doors.blocks, ...blocks], steps, floors: this.#floors });
+  }
+  readonly #outlines = new Map<string, { readonly of: Location; readonly shape: Block | null; readonly high: number }>();
+
+  #outlineOf(id: string, of: Location): { readonly shape: Block | null; readonly high: number } {
+    const box = this.solids.box(id);
+    const standing = this.solids.points(id).filter((p) => p.y < 1.55);
+    const shape = box.low.y > 1.5 || !standing.length ? [] : outlineOf(standing.map((p) => [p.x, p.z]));
+    const found = { of, shape: shape.length < 3 ? null : shape, high: box.high.y };
+    this.#outlines.set(id, found);
+    return found;
+  }
+
+  /** Whether there's room for somebody to stand. */
+  standsClear(x: number, z: number, radius: number): boolean {
+    return roomFor(this.ground.blocks, x, z, radius);
+  }
+
+  /** Where you'd come down on one side of a window, or null if there isn't room. Nearest to `like` along the wall, if it's given. */
+  landing(window: number, outside: boolean, like: { x: number; z: number } | null = null): { x: number; z: number } | null {
+    const { along, x, z, out, opening, sash, room } = this.windows.plans[window]!;
+    const broken = this.windows.isBroken(window);
+    const [from, to] = broken ? [opening.at - opening.width / 2, opening.at + opening.width / 2] : sash;
+    const middle = like ? Math.min(Math.max(along === 'x' ? like.x : like.z, from + 0.25), to - 0.25) : (from + to) / 2;
+    const way = outside ? out : -out;
+    for (let off = 0.44; off < 1.5; off += 0.1) {
+      for (const aside of [0, 0.15, -0.15, 0.3, -0.3, 0.5, -0.5, 0.75, -0.75]) {
+        const at = along === 'x' ? { x: middle + aside, z: z + way * off } : { x: x + way * off, z: middle + aside };
+        if (roomAt(this.plan, at.x, at.z) !== (outside ? -1 : room) || !this.standsClear(at.x, at.z, BODY.radius + 0.01)) continue;
+        return at;
+      }
+    }
+    return null;
   }
 
   /** Whether any of these drawers' owners would lose things by being moved. They don't: contents travel with them. */

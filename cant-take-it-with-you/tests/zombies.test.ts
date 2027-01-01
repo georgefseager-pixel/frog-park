@@ -1,67 +1,59 @@
 import './canvas';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { Vector3 } from 'three';
+import { Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { Journey } from '../src/journey';
-import { Life } from '../src/life/body';
+import { linesOf } from '../src/house/plan';
+import { typeOf } from '../src/items/catalogue';
 import { walkTo } from '../src/player/walk';
 import { makeRng } from '../src/rng';
-import { typeOf } from '../src/items/catalogue';
-import { BODY, LIFE, NOISE_METRES, ZOMBIES } from '../src/tuning';
+import { BODY, FIGHT, LIFE, NOISE_METRES, SIEGE, ZOMBIES } from '../src/tuning';
 import type { World } from '../src/world/world';
-import { Horde, type Seen } from '../src/zombies/horde';
-import { awayFrom, Zombie, type Cry } from '../src/zombies/mind';
+import { Horde, type Seen, type Told } from '../src/zombies/horde';
+import { awayFrom, Zombie, type Cry, type Mood } from '../src/zombies/mind';
+import { houseIn, NOWHERE, pavement, Someone, STEP, street } from './someone';
 
 beforeAll(async () => {
   await RAPIER.init();
 });
 
-/** The street house, as you'd find it. */
-function street(seed = 7): { world: World; journey: Journey } {
-  const journey = Journey.begin(seed);
-  journey.leave(journey.arrive(RAPIER));
-  return { journey, world: journey.arrive(RAPIER) };
+type Log = { grabs: number; bites: number; cries: Cry[]; thumps: number };
+/** Nobody there but them, and whatever they do is written down. */
+function horde(world: World, seed = 3, told: Partial<Told> = {}): { horde: Horde; log: Log } {
+  const log: Log = { grabs: 0, bites: 0, cries: [], thumps: 0 };
+  const all: Told = { grab: () => ++log.grabs > 0, bite: () => log.bites++, cry: (_, cry) => log.cries.push(cry), thump: () => log.thumps++, ...told };
+  return { log, horde: new Horde(world, makeRng(seed), all) };
 }
 
-const STEP = 1 / 30;
-type Log = { strikes: number; cries: Cry[]; thumps: number };
-
-function horde(world: World, seed = 3): { horde: Horde; log: Log } {
-  const log: Log = { strikes: 0, cries: [], thumps: 0 };
-  return { log, horde: new Horde(world, makeRng(seed), { strike: () => log.strikes++, cry: (_, cry) => log.cries.push(cry), thump: () => log.thumps++ }) };
-}
-
-function put(h: Horde, x: number, z: number, yaw = 0): Zombie {
-  const zombie = new Zombie({ x, z, yaw }, 0, makeRng(11));
+function put(h: Horde, x: number, z: number, yaw = 0, nature = 0.5): Zombie {
+  const zombie = new Zombie({ x, z, yaw }, 0, makeRng(11), nature);
   h.zombies.push(zombie);
   return zombie;
 }
 
-/** One that has already seen you. */
-function after(h: Horde, x: number, z: number, at: { x: number; z: number }, yaw = 0): Zombie {
-  return Object.assign(put(h, x, z, yaw), { alarm: 1, mood: 'chase' as const, goal: at });
-}
-
-const you = (x: number, z: number, more: Partial<Seen> = {}): Seen => ({ x, z, dark: false, busy: false, ...more });
+const is = ({ mood }: Zombie, ...moods: Mood[]) => moods.includes(mood);
+const you = (x: number, z: number, more: Partial<Seen> = {}): Seen => ({ x, z, dark: false, busy: false, held: false, ...more });
+const nobody = you(NOWHERE.x, NOWHERE.z);
 const run = (h: Horde, at: Seen, seconds: number, each?: (t: number) => void) => {
   for (let t = 0; t < seconds; t += STEP) {
     h.step(STEP, at);
-    h.world.doors.step(STEP, { x: 99, z: 99 }, { x: 0, z: 0 });
+    h.world.doors.step(STEP, NOWHERE, { x: 0, z: 0 });
     each?.(t);
   }
 };
-/** On the pavement, with nothing in the way. */
-const OUT = { z: -5.6 };
+/** A clear stretch of pavement in the street that's used here, and the open door of a house. */
+const X = 18;
 
 describe('hearing', () => {
   it('reaches exactly as far as the noise carries', () => {
-    const { world } = street();
-    const { gate } = world.plan;
+    const { world } = street(RAPIER);
+    const z = pavement(world);
     for (const metres of Object.values(NOISE_METRES).flatMap((v): number[] => (typeof v === 'number' ? [v] : [v.least, v.most]))) {
       const { horde: h } = horde(world);
-      const near = put(h, gate + metres - 0.1, OUT.z);
-      const far = put(h, gate + metres + 0.1, OUT.z);
-      h.noise({ x: gate, z: OUT.z }, metres);
+      const near = put(h, X + metres - 0.1, z);
+      const far = put(h, X + metres + 0.1, z);
+      // Not past the end of the street, where the barriers are.
+      if (X + metres > linesOf(world.plan).right - 1) continue;
+      h.noise({ x: X, z }, metres);
       expect(near.mood).toBe('startled');
       expect(far.mood).toBe('idle');
     }
@@ -69,34 +61,34 @@ describe('hearing', () => {
   });
 
   it('does not carry so well through walls and shut doors', () => {
-    const { world } = street();
-    const door = world.plan.doors.findIndex((each) => each.front);
-    const { x, z } = world.plan.doors[door]!;
+    const { world } = street(RAPIER);
+    const { front, doorstep } = houseIn(world);
     const heard = (metres: number, loud: number) => {
       const { horde: h } = horde(world);
-      const zombie = put(h, x, z - 1);
-      h.noise({ x, z: z - 1 + metres }, loud);
+      const zombie = put(h, doorstep.x, doorstep.z);
+      h.noise({ x: doorstep.x, z: doorstep.z + metres }, loud);
       return zombie.mood === 'startled';
     };
     // Through the shut front door, from the hall.
-    expect(world.doors.isOpen(door)).toBe(false);
+    expect(world.doors.isOpen(front)).toBe(false);
     expect(heard(3, 4)).toBe(false);
     expect(heard(3, 6)).toBe(true);
-    for (let i = 0; i < 90; i++) world.doors.step(1 / 60, { x, z: z - 0.5 }, { x: 0, z: 1.4 });
-    expect(world.doors.isOpen(door)).toBe(true);
+    for (let i = 0; i < 90; i++) world.doors.step(1 / 60, { x: doorstep.x, z: doorstep.z + 0.5 }, { x: 0, z: 1.4 });
+    expect(world.doors.isOpen(front)).toBe(true);
     expect(heard(3, 4)).toBe(true);
     world.free();
   });
 
   it('brings one to the noise, which then loses interest', () => {
-    const { world } = street();
+    const { world } = street(RAPIER);
+    const z = pavement(world);
     const { horde: h } = horde(world);
-    const zombie = put(h, world.plan.gate - 6, OUT.z, Math.PI);
-    h.noise({ x: world.plan.gate + 1, z: OUT.z }, 12);
+    const zombie = put(h, X - 6, z, Math.PI);
+    h.noise({ x: X + 1, z }, 12);
     let closest = Infinity;
-    run(h, you(99, 99), 14, () => (closest = Math.min(closest, awayFrom(zombie, { x: world.plan.gate + 1, z: OUT.z }))));
+    run(h, nobody, 14, () => (closest = Math.min(closest, awayFrom(zombie, { x: X + 1, z }))));
     expect(closest).toBeLessThan(1.5);
-    run(h, you(99, 99), 14);
+    run(h, nobody, 14);
     expect(zombie.roused).toBe(false);
     world.free();
   });
@@ -104,8 +96,8 @@ describe('hearing', () => {
 
 describe('seeing', () => {
   it('takes a moment, needs you in front of it, and nothing in between', () => {
-    const { world } = street();
-    const { gate } = world.plan;
+    const { world } = street(RAPIER);
+    const z = pavement(world);
     const seen = (from: [number, number, number], at: Seen, seconds = 3) => {
       const { horde: h } = horde(world);
       const zombie = put(h, ...from);
@@ -114,113 +106,156 @@ describe('seeing', () => {
       return zombie.hunting;
     };
     // Facing along x, towards you.
-    expect(seen([gate - 4, OUT.z, Math.PI / 2], you(gate, OUT.z))).toBe(true);
-    expect(seen([gate - 4, OUT.z, Math.PI / 2], you(gate, OUT.z), 0.3)).toBe(false);
-    expect(seen([gate - 4, OUT.z, -Math.PI / 2], you(gate, OUT.z))).toBe(false);
-    expect(seen([gate - 5, OUT.z, Math.PI / 2], you(gate, OUT.z, { dark: true }))).toBe(false);
-    // The front room, from the hall, through a wall.
-    expect(seen([-2.4, 2.9, Math.PI / 2], you(0.9, 2.9))).toBe(false);
+    expect(seen([X - 4, z, Math.PI / 2], you(X, z))).toBe(true);
+    expect(seen([X - 4, z, Math.PI / 2], you(X, z), 0.2)).toBe(false);
+    expect(seen([X - 4, z, -Math.PI / 2], you(X, z))).toBe(false);
+    expect(seen([X - 5, z, Math.PI / 2], you(X, z, { dark: true }))).toBe(false);
+    // In the hall, with the front door shut.
+    const { doorstep, hall } = houseIn(world);
+    expect(seen([doorstep.x, doorstep.z - 1, 0], you(hall.x, hall.z))).toBe(false);
+    world.free();
+  });
+
+  it('works through a window, and not through curtains', () => {
+    const { world } = street(RAPIER);
+    const { windows } = houseIn(world);
+    const index = windows.find((i) => world.windows.plans[i]!.cover === 'curtains' && world.windows.plans[i]!.out < 0 && world.windows.plans[i]!.along === 'x')!;
+    const { x, z } = world.windows.plans[index]!;
+    const seen = () => {
+      const { horde: h } = horde(world);
+      const zombie = put(h, x, z - 1.6);
+      zombie.time = 99;
+      run(h, you(x, z + 1.5), 3);
+      return zombie.hunting;
+    };
+    for (const drawn of [false, true]) {
+      world.windows.draw(index, drawn);
+      for (let i = 0; i < 60; i++) world.windows.step(STEP);
+      expect(seen()).toBe(!drawn);
+    }
     world.free();
   });
 });
 
 describe('chasing', () => {
   /** You, going one way along the pavement at some speed, with one close behind. */
-  function chase(pace: number, seconds: number) {
-    const { world } = street();
-    const { horde: h, log } = horde(world);
-    const zombie = after(h, world.plan.gate - 7, OUT.z, { x: world.plan.gate - 5, z: OUT.z }, Math.PI / 2);
-    let x = world.plan.gate - 5.2;
-    for (let t = 0; t < seconds; t += STEP) {
-      x += pace * STEP;
-      h.step(STEP, you(x, OUT.z));
+  function chase(pace: number, seconds: number, nature = 0.5) {
+    const { world, journey } = street(RAPIER);
+    const z = pavement(world);
+    const me = new Someone(world, journey, { x: 6, z });
+    const zombie = me.meet(3.8, z, true, Math.PI / 2, nature);
+    let gap = Infinity;
+    for (let t = 0; t < seconds && !me.count.grabs; t += STEP) {
+      me.step({ x: pace, z: 0 });
+      gap = awayFrom(me.at, zombie);
     }
     world.free();
-    return { gap: x - zombie.x, strikes: log.strikes };
+    return { gap, grabs: me.count.grabs };
   }
 
-  it('can be outwalked and outrun with your hands free', () => {
-    expect(chase(BODY.walkSpeed, 7).gap).toBeGreaterThan(3);
-    expect(chase(BODY.walkSpeed, 7).strikes).toBe(0);
-    expect(chase(BODY.runSpeed, 3).gap).toBeGreaterThan(5);
+  it('can be outrun, and not for ever at a walk', () => {
+    expect(chase(BODY.runSpeed, 4).gap).toBeGreaterThan(6);
+    // A middling one gains on you slowly, and the slowest don't.
+    expect(chase(BODY.walkSpeed, 3)).toMatchObject({ grabs: 0 });
+    expect(chase(BODY.walkSpeed, 18).grabs).toBe(1);
+    expect(chase(BODY.walkSpeed, 18, 0)).toMatchObject({ grabs: 0 });
+  });
+
+  it('runs you out of breath before it runs out itself', () => {
+    expect(1 / FIGHT.run).toBeLessThan(12);
+    expect(1 / FIGHT.run).toBeGreaterThan(6);
   });
 
   it('cannot be outrun carrying a sofa', () => {
     const pace = BODY.walkSpeed / (1 + typeOf('sofa').weight / BODY.halvingKilograms);
     expect(pace).toBeLessThan(ZOMBIES.chase);
-    expect(chase(pace, 9).strikes).toBeGreaterThan(0);
+    expect(chase(pace, 9).grabs).toBeGreaterThan(0);
   });
 });
 
 describe('attacking', () => {
-  it('always shows first, and misses if you step back', () => {
-    const { world } = street();
+  it('always shows first, and misses if you get out of the way', () => {
+    const { world } = street(RAPIER);
+    const z = pavement(world);
     const { horde: h, log } = horde(world);
-    const { gate } = world.plan;
-    const zombie = after(h, gate - 2, OUT.z, { x: gate, z: OUT.z }, Math.PI / 2);
+    const zombie = Object.assign(put(h, X - 2, z, Math.PI / 2), { alarm: 1, mood: 'chase' as const, goal: { x: X, z } });
     let shown = 0;
-    let least = Infinity;
-    for (let t = 0; t < 25; t += STEP) {
-      const before = log.strikes;
-      h.step(STEP, you(gate, OUT.z));
-      if (zombie.mood === 'windup') shown += STEP;
-      if (log.strikes > before) least = Math.min(least, shown);
-      if (zombie.mood !== 'windup') shown = 0;
+    while (!log.grabs) {
+      h.step(STEP, you(X, z));
+      if (is(zombie, 'coil')) shown += STEP;
     }
-    expect(log.strikes).toBeGreaterThan(3);
-    expect(least).toBeGreaterThan(ZOMBIES.windUp - 0.1);
+    expect(shown).toBeGreaterThan(ZOMBIES.coil * 0.7);
 
-    // The same again, backing off at a walk whenever its arms go up.
+    // The same again, getting out of the way at a run whenever one draws itself back.
     const other = horde(world, 4);
-    const second = after(other.horde, gate - 6, OUT.z, { x: gate - 4, z: OUT.z }, Math.PI / 2);
-    let x = gate - 4;
+    const second = Object.assign(put(other.horde, X - 4, z, Math.PI / 2), { alarm: 1, mood: 'chase' as const, goal: { x: X - 2, z } });
+    let x = X - 2;
+    let lunges = 0;
+    let was = second.mood as string;
     for (let t = 0; t < 12; t += STEP) {
-      if (second.mood === 'windup') x += BODY.walkSpeed * STEP;
-      other.horde.step(STEP, you(x, OUT.z));
+      if (is(second, 'coil', 'lunge')) x += BODY.runSpeed * STEP;
+      if (second.mood !== was && is(second, 'lunge')) lunges++;
+      was = second.mood;
+      other.horde.step(STEP, you(x, z));
     }
-    expect(other.log.strikes).toBe(0);
+    expect(lunges).toBeGreaterThan(1);
+    expect(other.log.grabs).toBe(0);
     world.free();
   });
 
   it('gives a longer warning to anyone with their head in a drawer', () => {
-    const { world } = street();
-    const { horde: h, log } = horde(world);
-    const zombie = put(h, world.plan.gate - 1.5, OUT.z, Math.PI / 2);
-    zombie.alarm = 1;
+    const { world, journey } = street(RAPIER);
+    const z = pavement(world);
+    const me = new Someone(world, journey, { x: X, z });
+    const zombie = me.meet(X - 1.5, z, true, Math.PI / 2);
     let shown = 0;
-    while (!log.strikes) {
-      h.step(STEP, you(world.plan.gate, OUT.z, { busy: true }));
-      if (zombie.mood === 'windup') shown += STEP;
+    while (!me.count.grabs) {
+      me.step(undefined, true);
+      if (zombie.mood === 'coil') shown += STEP;
     }
-    expect(shown).toBeGreaterThan(ZOMBIES.windUpSearching - 0.1);
+    expect(me.count.caught).toBe(1);
+    expect(shown).toBeGreaterThan(ZOMBIES.coilSearching - 0.1);
     world.free();
   });
 
-  it('a whole fight never goes from fine to dead in one hit', () => {
-    const { world } = street();
-    for (let seed = 1; seed <= 12; seed++) {
-      const rng = makeRng(seed);
-      const life = new Life({ health: 0.4 + rng() * 0.6 });
-      let worst = 0;
-      const h = new Horde(world, rng, {
-        strike: () => {
-          const was = life.health;
-          life.hit(rng());
-          if (life.dead) expect(was).toBeLessThanOrEqual(LIFE.lastLegs);
-          worst = Math.max(worst, was - life.health);
-        },
-        cry: () => {},
-        thump: () => {},
-      });
-      for (let i = 0; i < 6; i++) after(h, world.plan.gate - 3 + i, OUT.z + (i % 2) * 0.8, { x: world.plan.gate, z: OUT.z });
-      let seconds = 0;
-      for (; seconds < 120 && !life.dead; seconds += STEP) {
-        h.step(STEP, you(world.plan.gate, OUT.z));
-        life.step(STEP);
+  it('gets hold of you, and bites if you let it', () => {
+    const { world, journey } = street(RAPIER);
+    const z = pavement(world);
+    for (const fights of [true, false]) {
+      const me = new Someone(world, journey, { x: X, z });
+      const zombie = me.meet(X - 1.5, z, true, Math.PI / 2);
+      while (!me.danger.grip) me.step();
+      const held = { ...me.at };
+      const from = me.seconds;
+      while (me.danger.grip && !me.count.bites && me.seconds < from + 4) {
+        me.step({ x: BODY.runSpeed, z: 0 });
+        if (fights) me.struggle();
       }
-      expect(worst).toBeLessThanOrEqual(LIFE.hit + 1e-6);
+      // There's no walking out of it.
+      expect(awayFrom(me.at, held)).toBeLessThan(0.05);
+      expect(me.count.bites).toBe(fights ? 0 : 1);
+      if (!fights) continue;
+      expect(me.seconds - from).toBeGreaterThan(0.8);
+      expect(['stagger', 'floored']).toContain(zombie.mood);
+    }
+    world.free();
+  });
+
+  it('a whole fight never goes from fine to dead in one go', () => {
+    const { world, journey } = street(RAPIER);
+    const z = pavement(world);
+    for (let seed = 1; seed <= 12; seed++) {
+      const me = new Someone(world, journey, { x: X, z }, seed, { health: 0.4 + makeRng(seed)() * 0.6 });
+      for (let i = 0; i < 6; i++) me.meet(X + (i % 2 ? 1 : -1) * (2 + i * 0.3), z + (i % 3) * 0.5, true);
+      let was = me.life.health;
+      while (!me.life.dead && me.seconds < 60) {
+        me.step();
+        if (me.life.dead) expect(was).toBeLessThanOrEqual(LIFE.lastLegs);
+        expect(was - me.life.health).toBeLessThanOrEqual(LIFE.bite + 1e-3);
+        was = me.life.health;
+      }
       // Standing still among six of them, and there's still time to think better of it.
-      expect(seconds).toBeGreaterThan(3);
+      expect(me.seconds).toBeGreaterThan(2);
     }
     world.free();
   });
@@ -228,173 +263,228 @@ describe('attacking', () => {
 
 describe('fighting back', () => {
   it('a shove buys a second or two', () => {
-    const { world } = street();
-    const { horde: h, log } = horde(world);
-    const { gate } = world.plan;
-    const zombie = put(h, gate - 1.1, OUT.z, Math.PI / 2);
-    zombie.alarm = 1;
-    h.step(STEP, you(gate, OUT.z));
+    const { world } = street(RAPIER);
+    const z = pavement(world);
+    const { horde: h, log } = horde(world, 5);
+    const zombie = Object.assign(put(h, X - 1.1, z, Math.PI / 2), { alarm: 1 });
+    h.step(STEP, you(X, z));
     // Facing it: looking along -x.
-    expect(h.shove({ x: gate, z: OUT.z }, Math.PI / 2)).toBe(1);
+    expect(h.shove({ x: X, z }, Math.PI / 2)).toEqual([zombie]);
     let free = 0;
-    while (!log.strikes && free < 9) {
-      h.step(STEP, you(gate, OUT.z));
+    while (!log.grabs && free < 20) {
+      h.step(STEP, you(X, z));
       free += STEP;
     }
-    expect(free).toBeGreaterThan(2);
-    expect(free).toBeLessThan(6);
+    expect(free).toBeGreaterThan(1.8);
     // Not if it's behind you.
-    expect(h.shove({ x: gate, z: OUT.z }, -Math.PI / 2)).toBe(0);
+    Object.assign(zombie, { x: X - 1, mood: 'chase' });
+    expect(h.shove({ x: X, z }, -Math.PI / 2)).toEqual([]);
     world.free();
   });
 
-  /** Swings at whatever is nearest, as fast as anyone can, standing still. */
-  function fight(world: World, count: number, seed: number): Life {
-    const rng = makeRng(seed);
-    const life = new Life({ health: 1 });
-    const h = new Horde(world, rng, { strike: () => void life.hit(rng()), cry: () => {}, thump: () => {} });
-    const at = { x: world.plan.gate, z: OUT.z };
-    for (let i = 0; i < count; i++) after(h, at.x + Math.cos(i * 2.4) * (2 + i * 0.25), at.z - Math.abs(Math.sin(i * 2.4)) * 2 - 0.4, at);
-    let wait = 0;
-    for (let t = 0; t < 60 && !life.dead && h.upright.length; t += STEP) {
-      h.step(STEP, you(at.x, at.z));
-      life.step(STEP);
-      if ((wait -= STEP) > 0) continue;
-      const nearest = h.upright.sort((a, b) => awayFrom(a, at) - awayFrom(b, at))[0];
-      if (!nearest || awayFrom(nearest, at) > ZOMBIES.swingReach - 0.1) continue;
-      h.swing(at, Math.atan2(at.x - nearest.x, at.z - nearest.z), typeOf('cricketBat').blows!);
-      wait = ZOMBIES.swingEvery;
-    }
-    return life;
+  /** How a fight against so many goes, over and over. */
+  function fights(how: 'stand' | 'duel', weapon: 'crowbar' | 'cricketBat' | null, many: number, times = 10) {
+    const { world, journey } = street(RAPIER);
+    const z = pavement(world);
+    const ends = Array.from({ length: times }, (_, seed) => {
+      const me = new Someone(world, journey, { x: X, z }, seed + 1);
+      me.weapon = weapon;
+      for (let i = 0; i < many; i++) me.meet(X + (i % 2 ? 1 : -1) * (2.6 + i * 0.5), z + ((i * 0.37) % 1) - 0.4, true, 0, me.rng());
+      me[how](60);
+      return { dead: me.life.dead, health: me.life.health, seconds: me.seconds };
+    });
+    world.free();
+    return { lived: ends.filter(({ dead }) => !dead).length, unscathed: ends.filter(({ health }) => health === 1).length, unhurt: ends.filter(({ health }) => health > 0.8).length, last: Math.max(...ends.map(({ seconds }) => seconds)) };
   }
 
-  it('a bat sees off one or two, and fails against a crowd', () => {
-    const { world } = street();
-    for (let seed = 1; seed <= 4; seed++) {
-      expect(fight(world, 1, seed).health).toBeGreaterThan(0.7);
-      expect(fight(world, 2, seed).health).toBeGreaterThan(0.4);
-      expect(fight(world, 7, seed).dead).toBe(true);
+  it('deals with one, if you know what you’re doing', () => {
+    for (const weapon of ['crowbar', 'cricketBat'] as const) expect(fights('duel', weapon, 1).unhurt, weapon).toBeGreaterThanOrEqual(9);
+    // Hitting out as fast as you can will do it too, mostly, and it costs you.
+    const { lived } = fights('stand', 'crowbar', 1);
+    expect(lived).toBeGreaterThanOrEqual(6);
+  }, 30000);
+
+  it('two at a push, and never by standing there swinging', () => {
+    const [bar, bat] = [fights('duel', 'crowbar', 2), fights('duel', 'cricketBat', 2)];
+    expect(bar.lived + bat.lived).toBeGreaterThanOrEqual(6);
+    expect(bar.lived + bat.lived).toBeLessThanOrEqual(17);
+    // And you come out of it knowing you've been in a fight.
+    expect(bar.unscathed + bat.unscathed).toBeLessThanOrEqual(4);
+    expect(fights('stand', 'crowbar', 2).lived).toBeLessThanOrEqual(3);
+  }, 30000);
+
+  it('not a crowd, whatever you’ve got and however good you are', () => {
+    for (const weapon of ['crowbar', 'cricketBat', null] as const) {
+      for (const how of ['stand', 'duel'] as const) expect(fights(how, weapon, 5, 6), `${how} ${weapon}`).toMatchObject({ lived: 0 });
+      expect(fights('stand', weapon, 5, 6).last, `${weapon}`).toBeLessThan(25);
     }
+  }, 60000);
+
+  it('bare hands only put it off', () => {
+    expect(fights('stand', null, 1, 6).lived).toBeLessThanOrEqual(2);
+    expect(fights('duel', null, 1, 6).lived).toBeGreaterThanOrEqual(4);
+  }, 30000);
+
+  it('takes it out of you, and hits nothing it should not', () => {
+    const { world, journey } = street(RAPIER);
+    const me = new Someone(world, journey, { x: X, z: pavement(world) });
+    me.weapon = 'crowbar';
+    for (let t = 0; t < 12; t += STEP) {
+      me.danger.fight();
+      me.step();
+    }
+    expect(me.danger.breath.spent).toBe(true);
+    me.wait(8);
+    expect(me.danger.breath.level).toBe(1);
     world.free();
-  }, 20000);
+  });
 });
 
 describe('doors', () => {
-  it('an ordinary shut door holds one up for a few seconds, and a locked one for good', () => {
+  it('a shut one holds for about half a minute, a locked one longer, and then it comes down', () => {
     for (const locked of [false, true]) {
-      const { world } = street();
-      const front = world.plan.doors.findIndex((door) => door.front);
-      const { x, z } = world.plan.doors[front]!;
+      const { world } = street(RAPIER);
+      const { front, doorstep, hall } = houseIn(world);
       if (locked) world.doors.lock(front);
       const { horde: h, log } = horde(world);
-      const zombie = put(h, x, z - 2, 0);
-      zombie.hear({ x, z: z + 2.2 });
-      let opened = Infinity;
-      run(h, you(99, 99), 24, (t) => {
+      const zombie = put(h, doorstep.x, doorstep.z - 1, 0);
+      const inside = { x: hall.x, z: hall.z + 0.6 };
+      zombie.hear(inside);
+      let down = Infinity;
+      run(h, nobody, 60, (t) => {
+        if (down < Infinity) return;
+        // Somebody in there won't keep quiet.
         zombie.quiet = 0;
-        if (opened === Infinity && world.doors.isOpen(front)) opened = t;
+        zombie.goal = inside;
+        if (world.doors.isBroken(front)) down = t;
       });
-      if (locked) {
-        expect(opened).toBe(Infinity);
-        // Nowhere to go, so it doesn't stand there knocking on it all day.
-        expect(zombie.z).toBeLessThan(z);
-      } else {
-        expect(log.thumps).toBeGreaterThanOrEqual(ZOMBIES.thumps);
-        expect(opened).toBeGreaterThan(4);
-        expect(opened).toBeLessThan(13);
-      }
+      expect(log.thumps).toBeGreaterThanOrEqual(SIEGE.doors.front);
+      expect(down).toBeGreaterThan(locked ? 40 : 25);
+      expect(down).toBeLessThan(locked ? 56 : 42);
       world.free();
     }
-  });
+  }, 30000);
 
   it('keeping quiet behind one often sends them away, and never if you go on making a noise', () => {
     const through = [true, false].map((quiet) => {
-      let opened = 0;
-      for (let seed = 1; seed <= 12; seed++) {
-        const { world } = street();
-        const front = world.plan.doors.findIndex((door) => door.front);
-        const { x, z } = world.plan.doors[front]!;
+      let down = 0;
+      for (let seed = 1; seed <= 8; seed++) {
+        const { world } = street(RAPIER);
+        const { front, doorstep, hall } = houseIn(world);
         const { horde: h } = horde(world, seed);
-        const zombie = Object.assign(new Zombie({ x, z: z - 1.2, yaw: 0 }, 0, makeRng(seed * 31)), { alarm: 1, mood: 'chase' as const, goal: { x, z: z + 1.5 } });
+        const zombie = new Zombie({ ...doorstep, yaw: 0 }, 0, makeRng(seed * 31));
         h.zombies.push(zombie);
-        run(h, you(99, 99), 14, () => {
-          if (!quiet) zombie.quiet = 0;
+        zombie.hear(hall);
+        run(h, nobody, 45, () => {
+          if (quiet || world.doors.isBroken(front)) return;
+          zombie.quiet = 0;
+          zombie.goal = hall;
         });
-        opened += Number(world.doors.isOpen(front));
+        down += Number(world.doors.isBroken(front));
         world.free();
       }
-      return opened;
+      return down;
     });
-    expect(through[0]).toBeLessThan(7);
-    expect(through[1]).toBe(12);
-  }, 30000);
+    expect(through[0]).toBeLessThanOrEqual(3);
+    expect(through[1]).toBe(8);
+  }, 60000);
 
-  it('a wardrobe against the door keeps them out', () => {
-    const { world } = street();
-    const front = world.plan.doors.findIndex((door) => door.front);
+  it('something heavy against the door keeps them out', () => {
+    const { world } = street(RAPIER);
+    const { front, doorstep, hall } = houseIn(world);
     const { x, z } = world.plan.doors[front]!;
     const robe = world.items().find(({ type }) => type === 'wardrobe')!;
     const aim = { eye: new Vector3(x, 1.6, z + 2.4), way: new Vector3(0, -0.45, -1).normalize(), yaw: 0, reach: 3, within: null };
+    // Whatever's in the hall already is out of the way.
+    for (const { id, type, location } of world.items()) {
+      if (typeOf(type).kind === 'furniture' && Math.hypot(location.at[0] - x, location.at[2] - z) < 2.2) world.remove(id, { place: 'hands', rest: 0 }), world.store.discard(id);
+    }
     world.remove(robe.id, { place: 'hands', rest: 0 });
     const spot = [0, Math.PI / 2, Math.PI, -Math.PI / 2].map((spin) => world.spotFor(robe, 0, spin, aim)).find((found) => found && found.at.z < z + 0.75)!;
     world.place(robe.id, spot, 0);
     world.settleNow();
     expect(world.doors.shutOnes.find(({ index }) => index === front)!.blocked).toBe(true);
-    const { horde: h } = horde(world);
-    const zombie = put(h, x, z - 2, 0);
-    zombie.hear({ x, z: z + 3.2 });
-    run(h, you(99, 99), 30, () => (zombie.quiet = 0));
-    expect(world.doors.isOpen(front)).toBe(false);
-    expect(zombie.z).toBeLessThan(z);
+    const { horde: h, log } = horde(world);
+    const zombie = put(h, doorstep.x, doorstep.z, 0);
+    const inside = { x: hall.x, z: hall.z + 1 };
+    // Going nowhere else, whatever that costs it.
+    for (let t = 0; t < 70; t += STEP) {
+      if (Math.round(t / STEP) % 32 === 0) log.thumps += Number(world.doors.strike(front, doorstep) === 'falls') * 1000;
+      zombie.goal = inside;
+    }
+    expect(log.thumps).toBe(0);
+    expect(world.doors.isBroken(front)).toBe(false);
     world.free();
   });
 
-  it('they find the way to every room from the street', () => {
-    const { world } = street();
-    for (const i of world.doors.locked) world.doors.force(i, { x: 0, ...OUT });
-    for (let i = 0; i < 60; i++) world.doors.step(1 / 60, { x: 0, ...OUT }, { x: 0, z: 0 });
-    const { horde: h } = horde(world);
-    for (const { x0, x1, z0, z1, name } of world.plan.rooms) {
-      expect(h.walkingDistance({ x: world.plan.gate, z: OUT.z }, { x: (x0 + x1) / 2, z: (z0 + z1) / 2 }), name).toBeLessThan(25);
+  it('a pair of shoes against the door doesn’t', () => {
+    const { world } = street(RAPIER);
+    const { front, doorstep } = houseIn(world);
+    const { x, z } = world.plan.doors[front]!;
+    for (const { id, location } of world.items()) {
+      if (Math.hypot(location.at[0] - x, location.at[2] - z) < 2.2) world.remove(id, { place: 'hands', rest: 0 }), world.store.discard(id);
     }
+    const shoes = world.store.add('shoes', 0, { place: 'hands', rest: 0 });
+    world.toss(shoes.id, new Vector3(x, 0.05, z + 0.3), new Quaternion(), 0, new Vector3());
+    world.settleNow();
+    expect(world.doors.shutOnes.find(({ index }) => index === front)!.blocked).toBe(false);
+    let blows = 0;
+    while (world.doors.strike(front, doorstep) !== 'falls' && blows < 99) blows++;
+    expect(blows).toBeLessThan(SIEGE.doors.front + 1);
+    world.free();
+  });
+
+  it('they find the way to every room from the street, for no more than a couple of locked doors and something in the way', () => {
+    const { world } = street(RAPIER);
+    const { horde: h } = horde(world);
+    world.plan.rooms.forEach(({ x0, x1, z0, z1, name }, i) => {
+      const house = world.plan.houses.find(({ rooms }) => i >= rooms[0] && i < rooms[1])!;
+      expect(h.walkingDistance({ x: house.gate, z: pavement(world) }, { x: (x0 + x1) / 2, z: (z0 + z1) / 2 }), `${name} ${i}`).toBeLessThan(115);
+    });
     world.free();
   });
 });
 
 describe('the street', () => {
-  it('starts with a few about, none of them near you or seeing you, and more with each trip', () => {
+  it('starts with more about on each trip, none of them near you or seeing you, and leaves a new player alone for half a minute', () => {
+    let noticed = 0;
     const counts = [1, 9].map((trip) => {
       let total = 0;
-      for (let seed = 1; seed <= 12; seed++) {
-        const { world, journey } = street(seed);
-        const { horde: h, log } = horde(world, seed);
-        const at = { x: world.plan.gate, z: -3.4 };
-        void journey;
-        h.settle(trip, at);
-        // At least one in the house, and one you can see outside.
-        expect(h.zombies.length).toBeGreaterThan(1);
-        expect(h.zombies.some(({ z }) => z < world.plan.outer.z0)).toBe(true);
-        for (const zombie of h.zombies) expect(awayFrom(zombie, at)).toBeGreaterThan(3);
-        run(h, you(at.x, at.z), 1);
-        expect(log.strikes).toBe(0);
-        total += h.zombies.length;
+      for (let seed = 1; seed <= 8; seed++) {
+        const { world, journey } = street(RAPIER, seed);
+        const at = { x: world.plan.van, z: pavement(world) };
+        const me = new Someone(world, journey, at, seed);
+        me.horde.settle(trip, at);
+        const { zombies } = me.horde;
+        // Some in the houses, and some you can see outside.
+        expect(zombies.length).toBeGreaterThanOrEqual(trip === 1 ? 5 : 8);
+        expect(zombies.some(({ x, z }) => world.plan.houses.every(({ outer }) => x < outer.x0 || x > outer.x1 || z < outer.z0))).toBe(true);
+        for (const zombie of zombies) expect(awayFrom(zombie, at)).toBeGreaterThan(ZOMBIES.startsAway[trip === 1 ? 0 : 1]! - 4);
+        total += zombies.length;
+        if (trip === 1) {
+          me.wait(30);
+          noticed += Number(zombies.some(({ hunting }) => hunting));
+          expect(me.count.grabs).toBe(0);
+        }
         world.free();
       }
       return total;
     });
-    expect(counts[1]).toBeGreaterThan(counts[0]!);
-  }, 30000);
+    expect(counts[1]).toBeGreaterThan(counts[0]! * 1.5);
+    expect(noticed).toBe(0);
+  }, 60000);
 
   it('nobody walks through walls or furniture, or gets stuck in them', () => {
-    const { world } = street();
+    const { world } = street(RAPIER);
     const { horde: h } = horde(world, 8);
-    h.settle(8, { x: world.plan.gate, z: -3.4 });
+    const { left, right } = linesOf(world.plan);
+    h.settle(8, { x: world.plan.van, z: pavement(world) });
     const rng = makeRng(2);
     for (let i = 0; i < 20; i++) {
-      h.noise({ x: -4 + rng() * 10, z: -4 + rng() * 11 }, 25);
-      run(h, you(99, 99), 3);
+      h.noise({ x: left + 2 + rng() * (right - left - 4), z: -6 + rng() * 18 }, 25);
+      run(h, nobody, 3);
       for (const zombie of h.upright) {
-        if (Math.abs(zombie.x - world.plan.gate) > 15) continue;
+        if (zombie.x < left + 1 || zombie.x > right - 1 || zombie.mood === 'clamber') continue;
         const { x, z } = walkTo(world.ground, zombie.x, zombie.z, zombie.x, zombie.z, 0.1);
         expect(Math.hypot(x - zombie.x, z - zombie.z)).toBeLessThan(0.06);
       }
@@ -403,16 +493,19 @@ describe('the street', () => {
   }, 30000);
 
   it('is the same after saving and opening it again', () => {
-    const { world } = street();
+    const { world } = street(RAPIER);
+    const z = pavement(world);
     const { horde: h } = horde(world);
-    h.settle(4, { x: world.plan.gate, z: -3.4 });
-    h.noise({ x: world.plan.gate, z: -5 }, 25);
-    run(h, you(99, 99), 2);
-    h.zombies[0]!.fall({ x: 0, z: 0 });
+    h.settle(4, { x: world.plan.van, z });
+    h.noise({ x: world.plan.van, z }, 25);
+    run(h, nobody, 2);
+    h.zombies[0]!.die({ x: 0, z: 0 }, 1);
+    h.zombies[1]!.floor({ x: 0, z: 0 }, 1);
     const saved = JSON.parse(JSON.stringify(h.save()));
-    const again = new Horde(world, makeRng(1), { strike: () => {}, cry: () => {}, thump: () => {} }, saved);
+    const again = new Horde(world, makeRng(1), { grab: () => false, bite: () => {}, cry: () => {}, thump: () => {} }, saved);
     expect(again.save()).toEqual(saved);
     expect(again.upright.length).toBe(h.upright.length);
     world.free();
   });
 });
+

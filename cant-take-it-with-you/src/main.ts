@@ -1,8 +1,8 @@
 import { ACESFilmicToneMapping, Color, Fog, Group, PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { prepareReflections } from './art/build';
 import { Game } from './game';
-import { PLANS } from './house/plan';
 import { Journey } from './journey';
+import { showNight } from './life/rundown';
 import { forget, homeFromText, Keeper, readHome, type Home, type Shelf } from './save';
 import { buildHouse } from './scene/house';
 import { paintedLight } from './scene/yard';
@@ -98,7 +98,7 @@ async function start() {
   /** Puts up the place you're in, with you in it. */
   const arrive = (): Game => {
     const world = journey.arrive(rapier);
-    const house = buildHouse(PLANS[journey.site]);
+    const house = buildHouse(world.plan);
     painted = paintedLight(house.root);
     const here = new Game(
       canvas,
@@ -115,9 +115,10 @@ async function start() {
         drive,
         sleep: () =>
           cutTo(() => {
-            game.wake();
+            const night = game.night();
+            // Written down before it's read out, so closing the game now can't undo it.
             keeper?.write();
-            return `Day ${journey.life.day}`;
+            return showNight(night);
           }),
         died: () => {
           // At once, so that closing the game now changes nothing.
@@ -130,7 +131,7 @@ async function start() {
       sound,
     );
     // Get every shader ready now, so opening the first drawer doesn't stutter.
-    here.view.update(camera, canvas.clientHeight || 1);
+    here.view.update(camera, canvas.clientHeight || 1, { seen: null, region: 0 });
     const drawings = here.rummage.drawings(journey.oneOfEach());
     scene.add(drawings);
     renderer.compile(scene, camera);
@@ -145,19 +146,16 @@ async function start() {
   let cutting = false;
   /** Nothing happens while it goes dark: you're in the van by then, or in bed. */
   let still = false;
-  /** Goes dark, changes everything, and comes back. It can say something while it's dark. */
-  const cutTo = (change: () => string | void) => {
+  /** Goes dark, changes everything, and comes back, once anything there was to read has been read. */
+  const cutTo = (change: () => Promise<void> | void) => {
     if (cutting) return;
     cutting = still = true;
     cut.classList.add('shut');
     void (async () => {
       await wait(CUT_SECONDS);
-      const words = change();
+      await change();
       still = false;
-      const said = cut.querySelector('p')!;
-      said.textContent = words ?? '';
       await drawn();
-      if (words) await wait(1.5);
       cut.classList.remove('shut');
       cutting = false;
     })();
@@ -239,14 +237,22 @@ async function start() {
   let paused = false;
   const over = () => document.body.classList.contains('over');
   const alone = () => journey.site === 'home' && !game.zombies.length;
-  const pause = () => {
+  let since = 0;
+  /** `asked` is when the button was pressed. Otherwise you've only looked away, which at home is nothing to come back to. */
+  const pause = (asked = false) => {
     if (paused || over()) return;
+    if (asked && cutting) return;
     sound.hush(true);
-    if (alone()) return;
+    if (alone() && !asked) return;
     paused = true;
+    since = performance.now();
+    game.interrupt();
+    keeper?.write();
     cover.hidden = false;
   };
   const carryOn = () => {
+    // The same tap that stopped it mustn't start it again.
+    if (performance.now() - since < 350) return;
     paused = false;
     cover.hidden = true;
     sound.hush(false);
@@ -259,7 +265,9 @@ async function start() {
     if (document.hidden) pause();
     else listen();
   });
-  window.addEventListener('blur', pause);
+  window.addEventListener('blur', () => pause());
+  document.querySelector('#stop')!.addEventListener('pointerdown', () => pause(true));
+  window.addEventListener('keydown', ({ key }) => key === 'Escape' && pause(true));
   for (const heard of ['focus', 'pointerdown', 'pointerup', 'click'] as const) window.addEventListener(heard, listen, { capture: true });
   if (home && !alone()) pause();
 
@@ -302,8 +310,8 @@ async function start() {
       keeper?.step(dt);
     }
     const { house, view } = game;
-    const { sky } = game.light;
-    house.update(now / 1000, sky.dust);
+    const { sky, share } = game.light;
+    house.update(now / 1000, sky.dust * share);
     painted(sky.tint);
     background.copy(haze).multiply(sky.tint);
     fog.color.copy(background);

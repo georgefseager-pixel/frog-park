@@ -18,12 +18,18 @@ export type Gate = {
   readonly cost: number;
 };
 
+/** A window, as a step from one side of a wall to the other. `glazed` is one with the glass still in the way. */
+export type Link = { readonly index: number; readonly a: Spot; readonly b: Spot; readonly cost: number; readonly glazed?: boolean };
+
+/** Ways through are known by one number, whichever kind they are: doors as they're numbered, and windows from here up. */
+export const WINDOW = 1000;
+
 /** The size of a square. Small enough to find the way between a suitcase and a cabinet in a narrow hall. */
 export const CELL = 0.15;
 /** A step to the side, and a step across a corner. */
 const [STRAIGHT, ACROSS] = [5, 7];
 const FAR = 0x3fffffff;
-const BUCKETS = 1024;
+const BUCKETS = 2048;
 
 const STEPS = [
   [1, 0, STRAIGHT],
@@ -36,12 +42,16 @@ const STEPS = [
   [-1, -1, ACROSS],
 ] as const;
 
+const tollOf = (metres: number): number => Math.min(Math.round((metres * STRAIGHT) / CELL), BUCKETS - ACROSS - 1);
+
 /** How far everywhere is from one place. */
 export class Field {
   constructor(
     readonly nav: Nav,
     readonly to: Spot,
     readonly far: Int32Array,
+    /** Whether it goes through windows that would have to be broken. */
+    readonly smashes = true,
   ) {}
 
   /** Metres to walk, or Infinity if there's no way. */
@@ -53,12 +63,18 @@ export class Field {
 
   /** Where to head for next, and the shut door in the way if there is one. */
   next(at: Spot): { readonly at: Spot; readonly gate: number | null } | null {
-    const { nav, far } = this;
+    const { nav, far, smashes } = this;
     let cell = nav.nearest(at);
     if (cell < 0 || far[cell]! >= FAR) return null;
     let best: Spot = this.to;
     // Cuts corners: as far along the way as can be walked to in a straight line.
     for (let i = 0; i < 20; i++) {
+      const link = nav.linkAt(far, cell, smashes);
+      if (link) {
+        const spot = nav.spot(cell);
+        if (i > 0 && !nav.clear(at, spot)) return { at: best, gate: null };
+        return { at: spot, gate: WINDOW + link.index };
+      }
       const down = nav.downhill(far, cell);
       if (down === cell) break;
       const gate = nav.gateAt(down);
@@ -80,6 +96,8 @@ export class Nav {
   /** Which gate fills each square, or -1. */
   readonly #gates: Int8Array;
   readonly #costs: readonly number[];
+  /** Windows, from the square on either side. */
+  readonly #links = new Map<number, { readonly link: Link; readonly to: number; readonly toll: number }[]>();
 
   constructor(
     readonly area: Area,
@@ -87,10 +105,13 @@ export class Nav {
     readonly gates: readonly Gate[],
     /** How much room a body needs, from its middle. */
     room: number,
+    links: readonly Link[] = [],
+    /** One of the same area with what never moves already on it. */
+    base: Nav | null = null,
   ) {
     this.cols = Math.ceil((area.x1 - area.x0) / CELL);
     this.rows = Math.ceil((area.z1 - area.z0) / CELL);
-    this.shut = new Uint8Array(this.cols * this.rows);
+    this.shut = base ? base.shut.slice() : new Uint8Array(this.cols * this.rows);
     this.#gates = new Int8Array(this.cols * this.rows).fill(-1);
     for (const block of blocks) {
       const [xs, zs] = [block.map(([x]) => x), block.map(([, z]) => z)];
@@ -105,6 +126,17 @@ export class Nav {
       this.#each(x - w, x + w, z - d, z + d, (cell) => (this.#gates[cell] = i));
     });
     this.#costs = gates.map(({ cost }) => cost);
+    for (const link of links) {
+      const [a, b] = [this.nearest(link.a), this.nearest(link.b)];
+      if (a < 0 || b < 0 || a === b) continue;
+      const toll = tollOf(link.cost);
+      for (const [from, to] of [[a, b], [b, a]] as const) this.#links.set(from, [...(this.#links.get(from) ?? []), { link, to, toll }]);
+    }
+  }
+
+  /** The window to go through from a square, if that's the best way on from it. */
+  linkAt(far: Int32Array, cell: number, smashes: boolean): Link | null {
+    return this.#links.get(cell)?.find(({ link, to, toll }) => (smashes || !link.glazed) && far[to]! + toll === far[cell]!)?.link ?? null;
   }
 
   #each(x0: number, x1: number, z0: number, z1: number, visit: (cell: number, x: number, z: number) => void): void {
@@ -184,11 +216,11 @@ export class Nav {
   }
 
   /** How far it is to walk to somewhere from everywhere. */
-  field(to: Spot): Field {
+  field(to: Spot, smashes = true): Field {
     const { cols, rows, shut } = this;
     const far = new Int32Array(cols * rows).fill(FAR);
     const start = this.nearest(to);
-    if (start < 0) return new Field(this, to, far);
+    if (start < 0) return new Field(this, to, far, smashes);
     far[start] = 0;
     // Costs are small whole numbers, so squares can wait in buckets instead of being sorted.
     const buckets: number[][] = Array.from({ length: BUCKETS }, () => []);
@@ -212,7 +244,7 @@ export class Nav {
           if (gate >= 0 && this.#gates[cell] !== gate) {
             toll = this.#costs[gate]!;
             if (toll === Infinity) continue;
-            toll = Math.min(Math.round((toll * STRAIGHT) / CELL), BUCKETS - ACROSS - 1);
+            toll = tollOf(toll);
           }
           const so = now + cost + toll;
           if (so >= far[next]!) continue;
@@ -220,9 +252,17 @@ export class Nav {
           buckets[so % BUCKETS]!.push(next);
           waiting++;
         }
+        const windows = this.#links.get(cell);
+        if (!windows) continue;
+        for (const { link, to: next, toll } of windows) {
+          if ((link.glazed && !smashes) || now + toll >= far[next]!) continue;
+          far[next] = now + toll;
+          buckets[(now + toll) % BUCKETS]!.push(next);
+          waiting++;
+        }
       }
       bucket.length = 0;
     }
-    return new Field(this, to, far);
+    return new Field(this, to, far, smashes);
   }
 }

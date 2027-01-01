@@ -1,7 +1,7 @@
 /** What one zombie knows and does. Nothing here draws, and everything it can sense is handed to it. */
-import { ZOMBIES } from '../tuning';
+import { SIEGE, ZOMBIES } from '../tuning';
 import type { Rng } from '../rng';
-import type { Spot } from './nav';
+import { WINDOW, type Spot } from './nav';
 
 export type Mood =
   /** Standing about, or ambling nowhere in particular. */
@@ -13,44 +13,67 @@ export type Mood =
   | 'looking'
   /** It has seen you. */
   | 'chase'
-  | 'windup'
+  /** Drawing itself back, throwing itself at you, and having hold of you. */
+  | 'coil'
+  | 'lunge'
+  | 'hold'
   | 'recover'
+  /** Beating on a door or a window, and hauling itself over a sill. */
   | 'thump'
+  | 'clamber'
   | 'stagger'
-  | 'down';
+  /** On the floor, and getting up off it. */
+  | 'floored'
+  | 'rising'
+  | 'dead';
 
-export type Cry = 'murmur' | 'notice' | 'attack' | 'hurt' | 'fall';
+export type Cry = 'murmur' | 'notice' | 'attack' | 'hurt' | 'fall' | 'bite';
+
+/** A way over a window sill. */
+export type Over = { readonly from: Spot; readonly to: Spot; readonly sill: number };
 
 /** What's round about, as far as a zombie is concerned. */
 export type Around = {
   readonly you: Spot;
   /** Whether nothing solid is between its eyes and you. */
   readonly clearTo: (from: Spot) => boolean;
+  /** Whether it could get at you from where it is: straight across the floor, or only by reaching. */
+  readonly reaches: (from: Spot) => 'walk' | 'over' | null;
   /** How far anything can see at the moment. */
   readonly sight: number;
   /** Where to head next to get somewhere. */
-  readonly next: (from: Spot, goal: Spot) => { readonly at: Spot; readonly gate: number | null } | null;
-  /** Somewhere close by to amble to. */
-  readonly nearby: (from: Spot) => Spot | null;
+  readonly next: (from: Zombie, goal: Spot) => { readonly at: Spot; readonly gate: number | null } | null;
+  /** Somewhere within a few steps to go to. */
+  readonly nearby: (from: Spot, far?: number) => Spot | null;
   readonly walk: (from: Spot, to: Spot) => Spot;
-  /** Leans on a shut door. Returns whether it opened. */
-  readonly push: (gate: number, from: Spot) => boolean;
-  readonly thump: (gate: number, zombie: Zombie) => void;
-  /** Reaches you. */
-  readonly strike: (zombie: Zombie) => void;
+  /** Hits a shut door or a window. Returns whether there's a way through now. */
+  readonly thump: (gate: number, zombie: Zombie) => boolean;
+  /** How to get over a window sill, if that window can be got through. */
+  readonly over: (gate: number, from: Spot) => Over | null;
+  /** Gets its hands on you. Whether it has hold of you, rather than another of them. */
+  readonly grab: (zombie: Zombie) => boolean;
+  readonly bite: (zombie: Zombie) => void;
   readonly cry: (zombie: Zombie, cry: Cry) => void;
   /** You're looking into something, and haven't seen it coming. */
   readonly busy: boolean;
+  /** One of them has hold of you already. */
+  readonly held: boolean;
 };
 
 export type SavedZombie = {
   readonly at: readonly [x: number, z: number, yaw: number];
   readonly look: number;
+  /** From before they could be hurt by degrees: how many blows it had had. */
   readonly blows?: number;
+  readonly hurt?: number;
+  /** Dead, or only on the floor. */
   readonly down?: true;
+  readonly floored?: true;
   /** Where it was going, and whether it had seen you. */
   readonly goal?: readonly [number, number];
   readonly after?: true;
+  /** What sort it is, from 0 to 1. */
+  readonly nature?: number;
 };
 
 const turnTo = (from: number, to: number, most: number) => {
@@ -60,50 +83,82 @@ const turnTo = (from: number, to: number, most: number) => {
 
 export const awayFrom = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.z - b.z);
 
+/** How a blow landed, for the one it landed on to show. */
+export type Blow = {
+  /** Which way it was driven, in the world. */
+  readonly way: Spot;
+  readonly hard: number;
+  /** Where on it: which side of its body, and whether it was the head. */
+  readonly side: number;
+  readonly high: boolean;
+};
+
 export class Zombie {
   x: number;
   z: number;
   /** Which way it faces: 0 is along z. */
   yaw: number;
   mood: Mood = 'idle';
-  /** Seconds left in this mood, or since it began for moods with no end. */
+  /** Seconds left in this mood, or since it began for moods with no end, and how long it was to last. */
   time: number;
+  span = 1;
   /** How sure it is that it can see you, up to 1. */
   alarm = 0;
+  /** Whether it has seen you, and not only heard something. */
+  sure = false;
   goal: Spot | null = null;
-  blows = 0;
+  /** How badly hurt it is: at 1, more or less, it stays down. And how unsteady, from the last few blows. */
+  hurt = 0;
+  dizzy = 0;
+  /** The last thing that hit it, and how many have. */
+  blow: Blow | null = null;
+  struck = 0;
   /** How fast it's moving, for its legs. */
   pace = 0;
-  /** Which door it's at, and how many times it has hit it. */
+  /** Which door or window it's at, and how many times it has hit it. */
   gate: number | null = null;
   thumps = 0;
+  /** How high it has climbed, in the middle of a window. */
+  lift = 0;
   /** Seconds since it last heard or saw anything. */
   quiet = 0;
+  readonly nature: number;
   /** Going backwards, after a shove. */
   #push = { x: 0, z: 0 };
   #murmur: number;
   #stuck = 0;
+  #over: Over | null = null;
+  #lunge: Spot = { x: 0, z: 0 };
+  #sees = false;
+  #glance = 0;
+  #searches = 0;
+  /** Seconds before it'll take any notice of the others again, having given up. */
+  #bored = 0;
 
   constructor(
     at: Spot & { readonly yaw: number },
     /** Which of the people it used to be. */
     readonly look: number,
     readonly rng: Rng,
+    nature: number | null = null,
   ) {
     this.x = at.x;
     this.z = at.z;
     this.yaw = at.yaw;
     this.time = 1 + rng() * 5;
     this.#murmur = 3 + rng() * 9;
+    this.nature = nature ?? Math.round(rng() * 100) / 100;
   }
 
-  static from({ at: [x, z, yaw], look, blows = 0, down, goal, after }: SavedZombie, rng: Rng): Zombie {
-    const zombie = new Zombie({ x, z, yaw }, look, rng);
-    zombie.blows = blows;
+  static from({ at: [x, z, yaw], look, blows = 0, hurt = blows * 0.22, down, floored, goal, after, nature }: SavedZombie, rng: Rng): Zombie {
+    const zombie = new Zombie({ x, z, yaw }, look, rng, nature ?? null);
+    zombie.hurt = hurt;
     if (goal) zombie.goal = { x: goal[0], z: goal[1] };
-    // It picks up where it was, but never halfway through hitting you.
-    zombie.mood = down ? 'down' : after && goal ? 'chase' : goal ? 'seek' : 'idle';
+    // It picks up where it was, but never halfway through hurting you.
+    zombie.mood = down ? 'dead' : floored ? 'floored' : after && goal ? 'chase' : goal ? 'seek' : 'idle';
+    zombie.sure = !!after;
     if (down) zombie.time = 99;
+    if (floored) zombie.time = zombie.span = 3;
     return zombie;
   }
 
@@ -112,63 +167,120 @@ export class Zombie {
     return {
       at: [round(this.x), round(this.z), round(this.yaw)],
       look: this.look,
-      ...(this.blows ? { blows: this.blows } : {}),
-      ...(this.mood === 'down' ? { down: true as const } : {}),
-      ...(this.goal && this.mood !== 'down' ? { goal: [round(this.goal.x), round(this.goal.z)] as const } : {}),
-      ...(this.hunting ? { after: true as const } : {}),
+      nature: this.nature,
+      ...(this.hurt ? { hurt: round(this.hurt) } : {}),
+      ...(this.mood === 'dead' ? { down: true as const } : {}),
+      ...(this.prone ? { floored: true as const } : {}),
+      ...(this.goal && this.alive ? { goal: [round(this.goal.x), round(this.goal.z)] as const } : {}),
+      ...(this.hunting || this.prone ? { after: true as const } : {}),
     };
   }
 
+  get alive(): boolean {
+    return this.mood !== 'dead';
+  }
+
+  /** On the floor, but not for good. */
+  get prone(): boolean {
+    return this.mood === 'floored' || this.mood === 'rising';
+  }
+
+  /** On its feet. */
   get up(): boolean {
-    return this.mood !== 'down';
+    return this.alive && !this.prone;
   }
 
   /** Whether it has seen you and is coming. */
   get hunting(): boolean {
-    return this.mood === 'chase' || this.mood === 'windup' || this.mood === 'recover' || (this.mood === 'thump' && this.alarm >= 1);
+    const { mood } = this;
+    return mood === 'chase' || mood === 'coil' || mood === 'lunge' || mood === 'hold' || mood === 'recover' || ((mood === 'thump' || mood === 'clamber') && this.sure);
   }
 
   /** Whether it's on to you at all. */
   get roused(): boolean {
-    return this.up && this.mood !== 'idle' && this.mood !== 'amble';
+    return this.alive && this.mood !== 'idle' && this.mood !== 'amble';
   }
 
-  /** Something made a noise, near enough to hear. */
-  hear(at: Spot): void {
-    if (!this.up) return;
+  /** How much it can take. */
+  get tough(): number {
+    return 0.88 + this.nature * 0.3;
+  }
+
+  get #quick(): number {
+    return 1 - ZOMBIES.varies + this.nature * ZOMBIES.varies * 2;
+  }
+
+  /** Something made a noise, near enough to hear. `echo` is for noises the others make, which draw it in but don't keep it going. */
+  hear(at: Spot, echo = false): void {
+    if (!this.alive) return;
+    if (echo && (this.#bored > 0 || (this.roused && this.mood !== 'looking'))) return;
     this.quiet = 0;
-    if (this.mood === 'stagger' || this.mood === 'windup' || this.mood === 'recover') {
-      this.goal = at;
-      return;
-    }
-    if (this.hunting || this.mood === 'seek' || this.mood === 'startled' || this.mood === 'thump') {
-      this.goal = at;
-      return;
-    }
+    this.#bored = 0;
+    if (this.mood === 'clamber') return;
     this.goal = at;
+    if (this.mood !== 'idle' && this.mood !== 'amble' && this.mood !== 'looking') return;
     const [least, most] = ZOMBIES.startle;
     this.#become('startled', least + this.rng() * (most - least));
   }
 
   /** Knocked back. `from` is where you are. */
-  knock(from: Spot, seconds: number, speed: number): void {
-    if (!this.up) return;
+  knock(from: Spot, seconds: number, speed: number, blow: Partial<Blow> = {}): void {
+    if (!this.alive) return;
     const far = Math.max(awayFrom(this, from), 0.01);
-    this.#push = { x: ((this.x - from.x) / far) * speed, z: ((this.z - from.z) / far) * speed };
+    const way = { x: (this.x - from.x) / far, z: (this.z - from.z) / far };
+    this.#push = { x: way.x * speed, z: way.z * speed };
+    this.blow = { way, hard: speed / ZOMBIES.pushed, side: 0, high: false, ...blow };
+    this.struck++;
     this.goal = { x: from.x, z: from.z };
     this.alarm = 1;
+    this.sure = true;
     this.quiet = 0;
+    // Half over the sill and hit: it goes back where it came from.
+    if (this.mood === 'clamber') this.#backOut();
     this.#become('stagger', seconds);
   }
 
-  fall(from: Spot): void {
-    this.knock(from, 1, ZOMBIES.pushed * 0.8);
-    this.#become('down', 0);
+  /** Goes over, and will get up again. */
+  floor(from: Spot, speed: number, blow: Partial<Blow> = {}): void {
+    if (!this.alive) return;
+    const [least, most] = ZOMBIES.floored;
+    this.knock(from, 1, speed, blow);
+    this.dizzy = 0;
+    this.#become('floored', least + this.rng() * (most - least));
+  }
+
+  die(from: Spot, speed: number, blow: Partial<Blow> = {}): void {
+    const was = this.prone;
+    this.knock(from, 1, was ? speed * 0.2 : speed, blow);
+    this.#become('dead', 0);
+  }
+
+  /** Hit while it's on the floor already: it only takes longer to get up. */
+  jolt(from: Spot, blow: Partial<Blow> = {}): void {
+    if (!this.prone) return;
+    const far = Math.max(awayFrom(this, from), 0.01);
+    this.blow = { way: { x: (this.x - from.x) / far, z: (this.z - from.z) / far }, hard: 0.4, side: 0, high: false, ...blow };
+    this.struck++;
+    this.#become('floored', Math.max(this.mood === 'floored' ? this.time : 0, 1.6));
+  }
+
+  /** Lets go of you. */
+  release(): void {
+    if (this.mood === 'hold') this.#become('chase');
+  }
+
+  #backOut(): void {
+    const over = this.#over;
+    if (over) Object.assign(this, { x: over.from.x, z: over.from.z });
+    this.#over = null;
+    this.lift = 0;
   }
 
   step(dt: number, around: Around): void {
     const was = { x: this.x, z: this.z };
     this.quiet += dt;
+    this.#bored -= dt;
+    this.dizzy = Math.max(0, this.dizzy - ZOMBIES.steadies * dt);
     this.#live(dt, around);
     const moved = Math.hypot(this.x - was.x, this.z - was.z) / Math.max(dt, 1e-4);
     this.pace += (moved - this.pace) * Math.min(1, dt * 8);
@@ -176,54 +288,90 @@ export class Zombie {
 
   #become(mood: Mood, time = 0): void {
     this.mood = mood;
-    this.time = time;
-    if (mood !== 'thump') {
-      this.gate = null;
-      this.thumps = 0;
-    }
+    this.time = this.span = time;
+    if (mood !== 'thump') this.thumps = 0;
+    if (mood !== 'thump' && mood !== 'clamber') this.gate = null;
   }
 
   #live(dt: number, around: Around): void {
-    if (this.mood === 'down') {
-      this.time += dt;
-      this.#slide(dt, around);
-      return;
-    }
-    if (this.mood === 'stagger') {
-      this.#slide(dt, around);
-      if ((this.time -= dt) <= 0) this.#become('chase');
-      return;
+    switch (this.mood) {
+      case 'dead':
+        this.time += dt;
+        this.#slide(dt, around);
+        return;
+      case 'floored':
+        this.#slide(dt, around);
+        if ((this.time -= dt) <= 0) this.#become('rising', ZOMBIES.rises);
+        return;
+      case 'rising':
+        if ((this.time -= dt) <= 0) this.#become('chase');
+        return;
+      case 'stagger':
+        this.#slide(dt, around);
+        if ((this.time -= dt) <= 0) this.#become('chase');
+        return;
+      case 'clamber':
+        this.#clamber(dt);
+        return;
+      default:
     }
     const { you } = around;
     const away = awayFrom(this, you);
     const sees = this.#watch(dt, around, away);
     if ((this.#murmur -= dt) < 0) {
-      this.#murmur = (this.roused ? 4 : 8) + this.rng() * (this.roused ? 5 : 12);
-      around.cry(this, 'murmur');
+      this.#murmur = (this.hunting ? 2.2 : this.roused ? 4 : 8) + this.rng() * (this.roused ? 4 : 12);
+      if (this.mood !== 'hold') around.cry(this, 'murmur');
     }
 
-    if (this.mood === 'windup') {
-      this.#face(you, dt, 1.2);
-      // Still coming, so that only stepping back smartly gets you out of it.
-      if (away > 0.7) this.#go(you, dt, ZOMBIES.lean, around);
-      if ((this.time -= dt) > 0) return;
-      if (away < ZOMBIES.lands && around.clearTo(this)) around.strike(this);
-      this.#become('recover', ZOMBIES.recover);
-      return;
-    }
-    if (this.mood === 'recover') {
-      this.#face(you, dt, 0.8);
-      if ((this.time -= dt) <= 0) this.#become('chase');
-      return;
-    }
-    if (this.hunting || this.alarm >= 1) {
-      if (sees) {
-        this.goal = { x: you.x, z: you.z };
-        if (away < ZOMBIES.reach) {
-          this.#become('windup', around.busy ? ZOMBIES.windUpSearching : ZOMBIES.windUp);
-          around.cry(this, 'attack');
+    switch (this.mood) {
+      case 'hold':
+        this.#hold(dt, around);
+        return;
+      case 'coil':
+        this.#face(you, dt, 1.4);
+        // Still coming, so that backing off at a stroll isn't enough.
+        if (away > 1 && !around.busy) this.#put(around.walk(this, { x: this.x + Math.sin(this.yaw) * ZOMBIES.coilSpeed * dt, z: this.z + Math.cos(this.yaw) * ZOMBIES.coilSpeed * dt }));
+        if ((this.time -= dt) > 0) return;
+        // It goes for where you are now. Be somewhere else by the time it gets there.
+        this.#lunge = { x: you.x, z: you.z };
+        this.#become('lunge', ZOMBIES.lungeSeconds);
+        return;
+      case 'lunge': {
+        const way = Math.atan2(this.#lunge.x - this.x, this.#lunge.z - this.z);
+        this.#face(you, dt, 0.5);
+        if (awayFrom(this, this.#lunge) > 0.1) {
+          const go = ZOMBIES.lungeSpeed * dt;
+          this.#put(around.walk(this, { x: this.x + Math.sin(way) * go, z: this.z + Math.cos(way) * go }));
+        }
+        const near = awayFrom(this, you);
+        if ((near < ZOMBIES.catches || (near < ZOMBIES.over && around.reaches(this) === 'over')) && around.reaches(this)) {
+          if (around.grab(this)) {
+            const [least, most] = ZOMBIES.bites;
+            this.#become('hold', least + this.rng() * (most - least));
+            return;
+          }
+          this.#recover();
           return;
         }
+        if ((this.time -= dt) <= 0) this.#recover();
+        return;
+      }
+      case 'recover':
+        this.#face(you, dt, 0.6);
+        if ((this.time -= dt) <= 0) this.#become('chase');
+        return;
+      default:
+    }
+
+    if (sees && (this.hunting || this.alarm >= 1)) {
+      this.sure = true;
+      this.#searches = ZOMBIES.searches;
+      this.goal = { x: you.x, z: you.z };
+      const reaches = away < ZOMBIES.lungeFrom ? around.reaches(this) : null;
+      if (reaches === 'walk' || (reaches === 'over' && away < ZOMBIES.over)) {
+        this.#become('coil', around.busy ? ZOMBIES.coilSearching : ZOMBIES.coil * (around.held ? 2.2 : 0.8 + this.rng() * 0.5));
+        around.cry(this, 'attack');
+        return;
       }
       if (this.mood !== 'chase' && this.mood !== 'thump') {
         this.#become('chase');
@@ -251,24 +399,65 @@ export class Zombie {
         return;
       case 'seek':
       case 'chase': {
-        const going = this.#towards(dt, this.mood === 'chase' ? ZOMBIES.chase : ZOMBIES.seek, around);
+        const going = this.#towards(dt, (this.mood === 'chase' ? ZOMBIES.chase : ZOMBIES.seek) * this.#quick, around);
         if (going === 'going' || going === 'door') return;
         if (sees) return;
         this.goal = null;
         // It only takes a glimpse to set it off again.
         this.alarm = Math.min(this.alarm, 0.6);
-        this.#become('looking', ZOMBIES.lookAbout);
+        this.#become('looking', ZOMBIES.lookAbout * (0.6 + this.rng() * 0.6));
         return;
       }
       case 'looking':
-        this.yaw += Math.sin(this.time * 1.7) * dt * 1.1;
+        this.yaw += Math.sin(this.time * 1.7) * dt * 1.3;
         if ((this.time -= dt) > 0) return;
-        this.alarm = 0;
-        this.#become('idle', 2 + this.rng() * 5);
+        // If it knows you were here, it goes through the place.
+        if (this.sure && this.#searches-- > 0) {
+          this.goal = around.nearby(this, 5);
+          if (this.goal) {
+            this.#become('seek');
+            return;
+          }
+        }
+        this.#lose();
         return;
       case 'thump':
         this.#thump(dt, around);
+        return;
+      default:
     }
+  }
+
+  #lose(): void {
+    this.alarm = 0;
+    this.sure = false;
+    this.goal = null;
+    this.#bored = ZOMBIES.bored;
+    this.#become('idle', 2 + this.rng() * 5);
+  }
+
+  #recover(): void {
+    const [least, most] = ZOMBIES.recover;
+    this.#become('recover', least + this.rng() * (most - least));
+  }
+
+  #hold(dt: number, around: Around): void {
+    const { you } = around;
+    this.#face(you, dt, 3);
+    const away = awayFrom(this, you);
+    // It drags itself in close, and hangs on.
+    if (away > 0.01) {
+      const go = Math.min(Math.max(away - ZOMBIES.holdsAt, -0.4 * dt), 2.4 * dt);
+      this.#put(around.walk(this, { x: this.x + ((you.x - this.x) / away) * go, z: this.z + ((you.z - this.z) / away) * go }));
+    }
+    if (away > 1.5) {
+      this.#become('chase');
+      return;
+    }
+    if ((this.time -= dt) > 0) return;
+    around.cry(this, 'bite');
+    around.bite(this);
+    if (this.mood === 'hold') this.#become('hold', ZOMBIES.bitesAgain);
   }
 
   /** Looks for you. Returns whether it can see you now. */
@@ -279,7 +468,13 @@ export class Zombie {
     const off = Math.abs(Math.atan2(Math.sin(way - this.yaw), Math.cos(way - this.yaw)));
     // Once it's on to you it doesn't lose you just by turning its head.
     const side = this.hunting ? 2.4 : ZOMBIES.sightSide;
-    const sees = away < (this.hunting ? sight * 1.3 : sight) && (near || off < side) && around.clearTo(this);
+    if (away >= (this.hunting ? sight * 1.3 : sight) || (!near && off >= side)) this.#sees = false;
+    else if ((this.#glance -= dt) <= 0 || away < 2.5) {
+      // Looking takes a moment to work out, so the far ones take it in turns.
+      this.#glance = 0.08 + this.rng() * 0.05;
+      this.#sees = around.clearTo(this);
+    }
+    const sees = this.#sees;
     if (sees) {
       this.quiet = 0;
       const share = Math.min(away / sight, 1);
@@ -294,9 +489,9 @@ export class Zombie {
     if (awayFrom(this, this.goal) < 0.45) return 'there';
     const step = around.next(this, this.goal);
     if (!step) return 'lost';
-    if (step.gate !== null && awayFrom(this, step.at) < 0.62) {
+    if (step.gate !== null && awayFrom(this, step.at) < (step.gate >= WINDOW ? 0.4 : 0.62)) {
       if (this.mood === 'amble') return 'lost';
-      this.#become('thump', ZOMBIES.thumpEvery * 0.6);
+      this.#become('thump', ZOMBIES.thumpEvery * 0.5);
       this.gate = step.gate;
       return 'door';
     }
@@ -316,20 +511,55 @@ export class Zombie {
     const step = this.goal && around.next(this, this.goal);
     if (!step || step.gate !== gate) {
       // Somebody opened it, or there's another way now.
-      this.#become(this.alarm >= 1 ? 'chase' : 'seek');
+      this.#become(this.sure ? 'chase' : 'seek');
       return;
     }
-    this.#face(step.at, dt, 1);
-    if ((this.time -= dt) > 0) return;
-    this.time = ZOMBIES.thumpEvery * (0.85 + this.rng() * 0.3);
-    this.thumps++;
-    around.thump(gate, this);
-    if (this.thumps >= ZOMBIES.thumps && around.push(gate, this)) this.#become(this.alarm >= 1 ? 'chase' : 'seek');
-    else if (this.quiet > ZOMBIES.givesUp || (this.quiet > ZOMBIES.hush && this.rng() < ZOMBIES.wanders)) {
-      this.goal = null;
-      this.alarm = 0;
-      this.#become('idle', 3);
+    const over = gate >= WINDOW ? around.over(gate, this) : null;
+    if (over) {
+      this.#over = over;
+      this.#become('clamber', SIEGE.clamber);
+      this.gate = gate;
+      return;
     }
+    this.#face(this.#facing(step.at), dt, 1);
+    if ((this.time -= dt) > 0) return;
+    this.time = this.span = ZOMBIES.thumpEvery * (0.85 + this.rng() * 0.3);
+    this.thumps++;
+    if (around.thump(gate, this)) {
+      if (gate < WINDOW) this.#become(this.sure ? 'chase' : 'seek');
+      return;
+    }
+    const patience = this.sure ? ZOMBIES.givesUpSure : ZOMBIES.givesUp;
+    if (this.quiet > patience || (!this.sure && this.quiet > ZOMBIES.hush && this.rng() < ZOMBIES.wanders)) this.#lose();
+  }
+
+  /** What to look at while beating on something: past it, to where it's trying to get. */
+  #facing(at: Spot): Spot {
+    return awayFrom(this, at) > 0.25 ? at : (this.goal ?? at);
+  }
+
+  /** Over the sill: up, across, and down in a heap on the other side. */
+  #clamber(dt: number): void {
+    const over = this.#over;
+    if (!over) {
+      this.#become('chase');
+      return;
+    }
+    this.time -= dt;
+    const done = Math.min(1 - this.time / this.span, 1);
+    const ease = (from: number, to: number) => {
+      const t = Math.min(Math.max((done - from) / (to - from), 0), 1);
+      return t * t * (3 - 2 * t);
+    };
+    const across = ease(0.3, 0.86);
+    this.yaw = turnTo(this.yaw, Math.atan2(over.to.x - over.from.x, over.to.z - over.from.z), 4 * dt);
+    this.x = over.from.x + (over.to.x - over.from.x) * across;
+    this.z = over.from.z + (over.to.z - over.from.z) * across;
+    this.lift = over.sill * ease(0.08, 0.42) * (1 - ease(0.66, 0.95));
+    if (this.time > 0) return;
+    this.#over = null;
+    this.lift = 0;
+    this.#become(this.sure ? 'chase' : 'seek');
   }
 
   #face(at: Spot, dt: number, share: number): void {
@@ -342,15 +572,19 @@ export class Zombie {
     const way = Math.atan2(at.x - this.x, at.z - this.z);
     // It has to turn before it gets going, which is when to slip round it.
     const facing = Math.max(0, Math.cos(way - this.yaw));
-    const far = awayFrom(this, at);
-    const go = Math.min(speed * facing * facing * dt, far);
-    Object.assign(this, around.walk(this, { x: this.x + Math.sin(way) * go, z: this.z + Math.cos(way) * go }));
+    const go = Math.min(speed * facing * facing * dt, awayFrom(this, at));
+    this.#put(around.walk(this, { x: this.x + Math.sin(way) * go, z: this.z + Math.cos(way) * go }));
+  }
+
+  #put({ x, z }: Spot): void {
+    this.x = x;
+    this.z = z;
   }
 
   #slide(dt: number, around: Around): void {
     const push = this.#push;
     if (Math.hypot(push.x, push.z) < 0.02) return;
-    Object.assign(this, around.walk(this, { x: this.x + push.x * dt, z: this.z + push.z * dt }));
+    this.#put(around.walk(this, { x: this.x + push.x * dt, z: this.z + push.z * dt }));
     const left = Math.exp(-4.2 * dt);
     push.x *= left;
     push.z *= left;

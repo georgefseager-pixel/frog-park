@@ -14,6 +14,21 @@ export type Ground = {
   readonly floors?: readonly Step[];
 };
 
+/** Roughly where a block is, to pass over the ones that are nowhere near. */
+const bounds = new WeakMap<Block, readonly [number, number, number, number]>();
+function boundsOf(block: Block): readonly [number, number, number, number] {
+  let known = bounds.get(block);
+  if (!known) {
+    const [xs, zs] = [block.map(([x]) => x), block.map(([, z]) => z)];
+    bounds.set(block, (known = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]));
+  }
+  return known;
+}
+const nearTo = (block: Block, x: number, z: number, reach: number): boolean => {
+  const [x0, x1, z0, z1] = boundsOf(block);
+  return x > x0 - reach && x < x1 + reach && z > z0 - reach && z < z1 + reach;
+};
+
 const middleOf = (block: Block): [number, number] => {
   let x = 0;
   let z = 0;
@@ -68,19 +83,25 @@ export function outOf(block: Block, x: number, z: number): { away: number; nx: n
   return within ? { away: -least, nx: leastX, nz: leastZ } : { away: near, nx, nz };
 }
 
+/** Whether a circle touches nothing. */
+export const roomFor = (blocks: readonly Block[], x: number, z: number, radius: number): boolean =>
+  blocks.every((block) => !nearTo(block, x, z, radius) || outOf(block, x, z).away >= radius);
+
 /** Moves a circle, sliding along whatever it meets. */
 export function walkTo(ground: Ground, fromX: number, fromZ: number, toX: number, toZ: number, radius: number): { x: number; z: number } {
   // In short hops, so a long frame can't carry you through a wall.
   const hops = Math.max(1, Math.ceil(Math.hypot(toX - fromX, toZ - fromZ) / (radius * 0.6)));
   let x = fromX;
   let z = fromZ;
+  const reach = Math.hypot(toX - fromX, toZ - fromZ) + radius * 3;
+  const blocks = ground.blocks.filter((block) => nearTo(block, fromX, fromZ, reach));
   for (let hop = 0; hop < hops; hop++) {
     x += (toX - fromX) / hops;
     z += (toZ - fromZ) / hops;
     // Several times, so being pushed out of one thing can't leave you inside another.
     for (let pass = 0; pass < 4; pass++) {
       let clear = true;
-      for (const block of ground.blocks) {
+      for (const block of blocks) {
         const { away, nx, nz } = outOf(block, x, z);
         if (away >= radius - 1e-6) continue;
         clear = false;
@@ -91,15 +112,15 @@ export function walkTo(ground: Ground, fromX: number, fromZ: number, toX: number
     }
   }
   // Wedged where there isn't room to stand: better not to move at all.
-  const room = (px: number, pz: number) => Math.min(...ground.blocks.map((block) => outOf(block, px, pz).away), radius);
+  const room = (px: number, pz: number) => Math.min(...blocks.map((block) => outOf(block, px, pz).away), radius);
   const left = room(x, z);
   return left < radius * 0.4 && room(fromX, fromZ) > left ? { x: fromX, z: fromZ } : { x, z };
 }
 
 export function floorAt(ground: Ground, x: number, z: number): number {
-  const floors = (ground.floors ?? []).filter(({ outline }) => outOf(outline, x, z).away <= 0);
+  const floors = (ground.floors ?? []).filter(({ outline }) => nearTo(outline, x, z, 0.001) && outOf(outline, x, z).away <= 0);
   let high = floors.length ? Math.max(...floors.map(({ height }) => height)) : 0;
-  for (const { outline, height } of ground.steps) if (height > high && outOf(outline, x, z).away <= 0) high = height;
+  for (const { outline, height } of ground.steps) if (height > high && nearTo(outline, x, z, 0.001) && outOf(outline, x, z).away <= 0) high = height;
   return high;
 }
 

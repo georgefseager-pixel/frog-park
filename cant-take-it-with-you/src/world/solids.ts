@@ -119,14 +119,14 @@ export class Solids {
   }
 
   /** Puts a moving part of the house somewhere, or takes it away while it's on the move. */
-  prop(name: string, box: Box | null, at = new Vector3(), turn = new Quaternion()): void {
+  prop(name: string, box: Box | null, at = new Vector3(), turn = new Quaternion(), kind: Tag['kind'] = 'fixture'): void {
     const was = this.#props.get(name);
     if (was) {
       this.#tags.delete(was.collider.handle);
       this.#world.removeCollider(was.collider, false);
       this.#props.delete(name);
     }
-    if (box) this.#props.set(name, this.#turnedBox(box, at, turn, 'fixture', name));
+    if (box) this.#props.set(name, this.#turnedBox(box, at, turn, kind, name));
     this.#stale = true;
   }
 

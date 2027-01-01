@@ -22,7 +22,17 @@ export const NOISE_METRES = {
   walk: 4,
   openDrawer: 3,
   shove: 4,
-  swing: 6,
+  swing: 5,
+  /** A weapon finding something, and the two of you struggling. */
+  blow: 8,
+  struggle: 7,
+  curtains: 2,
+  window: 5,
+  climb: 6,
+  /** A window going, whoever did it, and one of them beating on a door or the glass. */
+  smash: 22,
+  thump: 12,
+  doorFalls: 17,
   forceDoorWithCrowbar: 8,
   disconnect: 9,
   run: 10,
@@ -44,10 +54,20 @@ export const LIFE = {
   wakeHour: 7,
   /** How long the drive takes, each way. */
   driveHours: 1,
-  /** Hours from full to empty, and how much slower that is asleep. */
-  foodHours: 60,
-  waterHours: 40,
-  asleep: 0.6,
+  /** Hours from full to empty, how much slower that is asleep, and how much quicker on an empty stomach. */
+  foodHours: 40,
+  waterHours: 28,
+  asleep: 0.55,
+  without: 1.15,
+  /** Supper: how full you'd like to be in the morning, how much of something has to be wanted to be worth opening it, and how many things you'd have. */
+  morning: 0.86,
+  worthOpening: 0.35,
+  servings: 3,
+  /** What counts as having eaten, or else how much would be left by morning to do without. */
+  supper: 0.2,
+  noSupper: 0.5,
+  /** What a night with neither food nor water takes. */
+  badNight: 0.12,
   /** With either at nothing, health goes from full to none in this many hours: long enough for one more trip. */
   starveHours: 24,
   /** Health comes back, an hour at a time, if you're fed, watered and not bleeding. */
@@ -58,95 +78,207 @@ export const LIFE = {
   bleedPerHour: 0.06,
   bleedsDownTo: 0.12,
   bandageHeals: 0.1,
-  /** What a hit takes. Above `lastLegs` no hit can kill, and hits never land closer together than `hitGap` seconds. */
-  hit: 0.19,
+  /** What a bite takes, and being clawed by another while one has hold of you. Above `lastLegs` nothing can kill you outright. */
+  bite: 0.26,
+  claw: 0.13,
   lastLegs: 0.25,
   leftWith: 0.06,
-  hitGap: 1.1,
-  /** How likely a hit is to leave an open wound. */
-  wound: 0.6,
+  /** And for this many seconds after you get there, nothing can finish you off. */
+  mercy: 1,
+  /** Broken glass, if you climb through it. */
+  glass: 0.07,
+  /** How likely each is to leave an open wound. */
+  wound: 0.75,
+  clawWound: 0.35,
   mostWounds: 3,
   /** Shown as running low, and as nearly gone. */
   low: 0.35,
   empty: 0.12,
 } as const;
 
-/** Zombies. Distances in metres, speeds in metres a second, and times in seconds. */
+/** Zombies. Slow until they know where you are. Distances are metres, speeds metres a second. */
 export const ZOMBIES = {
   radius: 0.22,
   eyes: 1.52,
-  /** Ambling about, going to see what that noise was, and coming for you. You walk at 1.45. */
+  /** Ambling about, going to see what that noise was, and coming for you. You walk at 1.45 and run at 3.1. */
   amble: 0.42,
-  seek: 0.78,
-  chase: 1.04,
-  /** How fast it keeps coming with its arms up. Backing off gets clear of it, unless you're carrying something heavy. */
-  lean: 0.62,
-  turnSpeed: 2.6,
+  seek: 1,
+  chase: 1.58,
+  /** Some are quicker than others, by up to this much either way. */
+  varies: 0.17,
+  turnSpeed: 3.4,
   /** How far they can see you by day and in the dark, and how wide, in radians either side. */
-  sight: 8,
-  sightInDark: 3.6,
+  sight: 9.5,
+  sightInDark: 4,
   sightSide: 1.05,
   /** How long they have to look at you before they're sure, at the edge of their sight and right in front of them. */
-  noticeFar: 1.5,
-  noticeNear: 0.25,
+  noticeFar: 1.4,
+  noticeNear: 0.2,
   /** How long it takes one to react to a noise. */
-  startle: [0.5, 1.2],
-  /** How long one keeps looking about where you were. */
-  lookAbout: 6,
-  /** An attack begins this close, and lands if you're still this close when it's done. */
-  reach: 0.95,
-  lands: 1.2,
-  /** Arms up, where you can see it. Longer if it has caught you with your head in a drawer. */
-  windUp: 0.95,
-  windUpSearching: 1.7,
-  recover: 1.3,
-  /** Shoving and swinging: how far you reach, how wide in radians either side, and how long between. */
-  shoveReach: 1.5,
+  startle: [0.4, 1],
+  /** How long one keeps looking about where you were, and how many more places it tries if it saw you. */
+  lookAbout: 3.4,
+  searches: 4,
+  /** What the others hear when one of them sees you. */
+  calls: 7,
+  /** It draws back this close, throws itself at you, and has you if it gets this near. It can reach over things this far. */
+  lungeFrom: 1.6,
+  coil: 0.34,
+  coilSearching: 1.25,
+  coilSpeed: 1,
+  lungeSpeed: 3.8,
+  lungeSeconds: 0.46,
+  catches: 0.74,
+  over: 0.98,
+  /** Getting over having missed. */
+  recover: [0.8, 1.3],
+  /** How close it holds you, how long before it bites, and how long until the next one. */
+  holdsAt: 0.55,
+  bites: [1.5, 2.8],
+  bitesAgain: 1.9,
+  /** How far you reach, pushing and swinging, and how wide in radians either side. */
+  shoveReach: 1.45,
+  swingReach: 1.75,
+  side: 0.8,
   /** The button to do it shows with one that's on to you this close, or any at all this close in front. */
-  menace: 2.6,
-  fightable: 1.9,
+  menace: 3.4,
+  fightable: 2.1,
   /** With one coming this close, the button for your hands says Drop. */
   closing: 6,
-  swingReach: 1.65,
-  side: 0.85,
-  shoveEvery: 0.75,
-  swingEvery: 0.95,
   /** How long it's off balance, and how fast it goes backwards to start with. */
-  shoved: 1.9,
-  struck: 1.3,
-  pushed: 2.3,
-  /** A shove catches up to this many at once. */
+  shoved: 1.5,
+  struck: 1,
+  pushed: 2.7,
+  /** A shove catches up to this many at once, and this often one goes over. More often if it was coming at you. */
   shoves: 2,
-  /** Thumps to get through a door that isn't locked or blocked, and seconds between them. */
-  thumps: 8,
-  thumpEvery: 0.95,
-  /** Keep quiet for this long behind a door, and each thump after that might be its last: this often. */
-  hush: 3.2,
-  wanders: 0.3,
-  /** One that can't get through always gives up after this long with nothing to hear. */
-  givesUp: 26,
+  topples: 0.14,
+  topplesLunging: 0.6,
+  /** Hit this hard in a short time, one goes down. How long for, and how long it takes to get up. */
+  floors: 0.36,
+  floored: [4, 7],
+  rises: 2.3,
+  /** How quickly it shakes off being hit. */
+  steadies: 0.07,
+  /** A blow counts for this much more with it on the floor. */
+  onFloor: 1.55,
+  /** Seconds between one thump on a door and the next. */
+  thumpEvery: 1.05,
+  /** Keep quiet for this long behind a door, and each thump after that might be its last, this often. Not if it saw you go in. */
+  hush: 5,
+  wanders: 0.2,
+  /** One that can't get through gives up after this long with nothing to hear, and after this long if it saw you. */
+  givesUp: 22,
+  givesUpSure: 50,
+  /** And then takes no notice of what the others are making a fuss about for this long. */
+  bored: 30,
   /** How much of a noise gets through a wall or a shut door. */
   muffled: 0.55,
   /** How far off the ones outside are when you get there, the first time and after that. */
-  startsAway: [9.5, 7.5],
-  /** How many are about when you get there: inside, and out on the street. More with every trip, up to the most. */
-  inside: [1, 2],
-  outside: [1, 3],
-  /** The most there can be at once, by day and after dark, away and at home. */
-  most: { street: [5, 8], home: [1, 2] },
-  /** How often another wanders in from the fog, by day and after dark, in seconds on average. */
-  strayEvery: { street: [260, 75], home: [1500, 420] },
-  /** A noise that carries further than this might bring another one. */
-  loud: 12,
-  /** Where the fog hides them, from the gate. */
-  fog: 24,
+  startsAway: [12, 9],
+  /** On your very first trip they're slow to see you for this long, and keep away from where you parked. */
+  grace: 40,
+  /** How many are about when you get there: in the houses, in the back gardens, and out on the street. More with every trip, up to the most. */
+  inside: [2, 4],
+  behind: [1, 3],
+  outside: [3, 7],
+  /** The most there can be at once, by day and after dark. */
+  most: [14, 18],
+  /** How often more wander in from the fog, by day and after dark, in seconds on average, and how many at once. */
+  strayEvery: [80, 34],
+  together: [1, 3],
+  /** A noise that carries further than this might bring more. */
+  loud: 9,
+  /** How far along the street the fog hides them, from wherever you are. */
+  fog: 21,
 } as const;
 
-/** How likely each trip's front door is to be locked, and one of the doors inside. */
-export const LOCKS = { front: 0.35, inside: 0.6 } as const;
+/** What you can do about them. Breath goes from 1 to nothing. */
+export const FIGHT = {
+  /** Drawing back, and how long before you can do anything else, if it lands and if it doesn't. */
+  drawBack: 0.3,
+  swingRests: 0.62,
+  missRests: 0.85,
+  shoveLands: 0.13,
+  shoveRests: 0.7,
+  /** How early you can press for the next one. */
+  eager: 0.28,
+  /** What each costs you. Running is by the second. */
+  swing: 0.155,
+  shove: 0.13,
+  struggle: 0.028,
+  run: 0.105,
+  /** What comes back every second, standing still and walking, and how long you have to stop first. */
+  back: 0.17,
+  backWalking: 0.1,
+  pause: 0.8,
+  /** Out of breath below this, until it's back to this. */
+  spent: 0.04,
+  recovered: 0.32,
+  /** What you're worth out of breath: how hard you hit, how long you take over it, and how fast you go. */
+  weak: 0.4,
+  slow: 1.6,
+  stagger: 0.8,
+  /** How much each push does towards getting one off you, and how much you lose every second. */
+  push: 0.2,
+  slips: 0.26,
+} as const;
+
+/** Keeping them out. How many blows it takes one of them to get through each kind of thing. They land one about every second. */
+export const SIEGE = {
+  doors: { front: 30, back: 24, inside: 13, gate: 12 },
+  /** How many times longer a locked one lasts, and how hurt one is once you've forced it yourself. */
+  locked: 1.4,
+  /** What something against a door has to weigh to hold it, in kilograms, with whatever's in it. */
+  holds: 15,
+  forced: 0.45,
+  /** Window glass, and how long it takes one to haul itself over the sill. */
+  glass: 7,
+  clamber: 3.4,
+} as const;
+
+/** Windows, in seconds. */
+export const WINDOWS = {
+  drawSeconds: 0.7,
+  openSeconds: 0.55,
+  /** Getting yourself over the sill. */
+  climbSeconds: 1.5,
+  /** With a crowbar, from outside. */
+  lever: 3.2,
+  /** How much daylight still gets through curtains. */
+  seeps: 0.16,
+} as const;
+
+/** How each house was left. Shares, from 0 to 1. */
+export const LEFT = {
+  /** Locked at the front, at the back, and one of the doors inside. */
+  front: 0.45,
+  back: 0.72,
+  inside: 0.35,
+  /** Doors inside left standing open, windows left open, and curtains drawn in rooms people slept in and sat in. */
+  ajar: 0.35,
+  window: 0.1,
+  drawnToSleep: 0.4,
+  drawnToSit: 0.16,
+  /** Places that were looted, with the front door gone altogether. */
+  broken: 0.4,
+  /** The most useful things, which looters took first: what's left of them. */
+  lootersLeft: 0.25,
+  /** How many things worth stopping for there must be in every house. */
+  worthwhile: 3,
+} as const;
 
 /** When the light changes, in hours. */
 export const SKY_HOURS = { dawn: 5.2, day: 7.2, evening: 17, dusk: 19.6, night: 21 } as const;
+
+/** What a street is made of. */
+export const STREETS = {
+  houses: 3,
+  /** How far you can go past the last garden at each end, in metres. */
+  past: 3.5,
+  /** How often there's a panel missing from the fence between two back gardens. */
+  fenceDown: 0.6,
+  cars: 2,
+} as const;
 
 /** Share of generated homes of each kind. Must add up to 1. */
 export const HOME_SHARES = {
@@ -167,6 +299,8 @@ export const RENDER = {
   fovLandscape: 56,
   fovPortrait: 76,
   exposure: 1,
+  /** How close to a window you have to be, in metres, to see into the room behind it. */
+  peer: 7,
   /** Things smaller on screen than this, in pixels from middle to edge, are drawn more simply. */
   nearPixels: 58,
   /** Below this many frames a second the picture is drawn a little coarser, down to the lowest scale. */
@@ -219,6 +353,8 @@ export const DRAWER = {
   height: 0.15,
   /** One backpack square. */
   square: 0.09,
+  /** How much of its floor can have things standing on it that nothing would lie on. */
+  sideBySide: 0.76,
   openSeconds: 0.62,
   closeSeconds: 0.42,
   /** Doors and lids. */
@@ -310,31 +446,48 @@ export const LIGHT = {
 } as const;
 
 /**
- * What's kept where. `of` is how likely each thing is to be the next one in, and `sure` is always
+ * What's kept where, out of what would go in a drawer at all. `of` is how likely each thing is to be the next one in, and `sure` is always
  * there. One container in ten also has something in it that belongs in another.
  */
 export const CONTENTS = {
-  papers: { count: [4, 7], of: { letter: 9, photo: 1.5, newspaper: 2, glasses: 1, charger: 1 } },
-  odds: { count: [5, 9], of: { charger: 3, batteries: 4, letter: 3, tinOpener: 1, bandage: 1, tin: 1, glasses: 1, figure: 1, crowbar: 0.5, screwdriver: 0.4, spanner: 0.4 } },
-  packed: { count: [6, 9], of: { shirt: 5, jumper: 3, sock: 6, towel: 1, photo: 1.4, book: 1, charger: 1, toiletRoll: 0.6 } },
+  papers: { count: [4, 7], of: { letter: 9, photo: 1.5, newspaper: 2, glasses: 1, charger: 1, cards: 0.3 } },
+  odds: { count: [4, 8], of: { charger: 3, batteries: 1.2, letter: 3, tinOpener: 0.6, bandage: 0.3, tin: 0.2, glasses: 1, figure: 1, seeds: 0.5, cards: 0.5, toyCar: 0.4, mug: 1, newspaper: 1, photo: 1, crowbar: 0.3, screwdriver: 0.6, spanner: 0.5 } },
+  packed: { count: [6, 9], of: { shirt: 5, jumper: 3, sock: 6, towel: 1, photo: 1.4, book: 1, charger: 1, toiletRoll: 0.6, alarmClock: 0.3, rabbit: 0.3 } },
   clothes: { count: [4, 7], of: { shirt: 6, jumper: 6, sock: 1 } },
   smalls: { count: [9, 13], of: { sock: 10, shirt: 1, letter: 0.5, photo: 0.4 } },
   linen: { count: [4, 7], of: { towel: 6, teaTowel: 4 } },
   shoes: { count: [2, 3], of: { shoes: 6, umbrella: 1, sock: 1 } },
-  cutlery: { count: [9, 13], of: { cutlery: 10, tinOpener: 1, teaTowel: 0.7 } },
+  cutlery: { count: [9, 13], of: { cutlery: 10, tinOpener: 0.5, teaTowel: 0.7 } },
   crockery: { count: [3, 6], of: { plate: 5, mug: 4 } },
   pans: { count: [2, 3], of: { saucepan: 6, plate: 1 } },
   table: { count: [4, 7], of: { teaTowel: 5, cutlery: 3, plate: 1 } },
-  sink: { count: [3, 5], of: { teaTowel: 3, bottle: 2, toiletRoll: 2 } },
-  tins: { count: [5, 9], of: { tin: 10 } },
-  dry: { count: [3, 5], of: { packet: 8, tin: 2 } },
-  bottles: { count: [2, 4], of: { bottle: 8, tin: 1 } },
-  fridge: { count: [0, 3], of: { tin: 2, bottle: 2 } },
-  toys: { count: [4, 7], of: { figure: 5, bear: 3, book: 2, batteries: 1 } },
-  bathroom: { count: [4, 7], of: { toiletRoll: 6, bandage: 4, towel: 2 } },
+  sink: { count: [2, 4], of: { teaTowel: 4, bottle: 0.5, toiletRoll: 2, jar: 0.15 } },
+  /** What's left of somebody's shopping. */
+  tins: { count: [0, 2], of: { tin: 2.4, jar: 1.4, packet: 0.8, mug: 2, plate: 1 } },
+  dry: { count: [0, 2], of: { bread: 3, packet: 1.2, jar: 0.8, tin: 0.3, teaTowel: 1 } },
+  veg: { count: [2, 4], of: { potatoes: 1.5, onions: 2, fruit: 5 } },
+  bottles: { count: [0, 2], of: { bottle: 1.9, milk: 2, longLife: 1.1 } },
+  fridge: { count: [2, 4], of: { meat: 3, leftovers: 3, milk: 1.6, cheese: 1.3, eggs: 1.2, fruit: 1.4, jar: 0.5, bottle: 0.3 } },
+  toys: { count: [4, 7], of: { figure: 5, bear: 2, rabbit: 1.5, toyCar: 2, book: 2, batteries: 0.6, cards: 0.6 } },
+  bathroom: { count: [3, 6], of: { toiletRoll: 6, bandage: 0.6, towel: 2 } },
+  /** Boxes of what somebody was interested in. */
+  clockwork: { count: [3, 5], of: { alarmClock: 5, mantelClock: 1.6, screwdriver: 1.2, letter: 1.4 } },
+  specimens: { count: [2, 3], of: { book: 3, newspaper: 2, photo: 2, glasses: 1 } },
+  stash: { count: [4, 6], of: { tin: 5, bottle: 3, batteries: 2, bandage: 1.5, tinOpener: 0.6, jar: 1 } },
+  playroom: { count: [4, 7], of: { toyRobot: 2, toyCar: 4, figure: 4, rabbit: 1.5, bear: 1.5 } },
+  potting: { count: [4, 7], of: { seeds: 7, gnome: 1, teaTowel: 1 } },
+  songs: { count: [4, 7], of: { record: 7, letter: 1, photo: 1 } },
+  depths: { count: [2, 4], of: { flippers: 1.4, towel: 3, photo: 2, book: 1 } },
+  hide: { count: [3, 5], of: { binoculars: 2, photo: 2, book: 2, seeds: 1.5, letter: 1 } },
+  night: { count: [3, 5], of: { book: 3, binoculars: 1, photo: 3, letter: 2, batteries: 1 } },
+  tricks: { count: [3, 6], of: { cards: 5, topHat: 1, rabbit: 1.5, teaTowel: 2, glasses: 1 } },
+  sidings: { count: [4, 7], of: { track: 6, locomotive: 2.5, toyCar: 1, screwdriver: 0.5 } },
+  verge: { count: [2, 3], of: { letter: 2, spanner: 2, photo: 2, screwdriver: 1 } },
 } as const satisfies Record<string, { readonly count: readonly [number, number]; readonly of: Readonly<Record<string, number>> }>;
 
-/** Packing the van. Metres, unless it says otherwise. */
+/** How often each kind of fresh food is still good. Everything that isn't here has one version, and it's whatever it looks like. */
+export const STILL_GOOD = { fruit: 0.24, potatoes: 0.28, onions: 0.3, cheese: 0.34, eggs: 0.16 } as const;
+
 export const STOW = {
   /** Backpack squares are drawn this big beside the van, so both are easy to touch. */
   packSquare: 0.21,

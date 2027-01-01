@@ -1,6 +1,7 @@
 /** How you are, in the corner of the screen, and which way trouble is. */
 import { LIFE } from '../tuning';
 import type { Life } from './body';
+import type { Breath } from './breath';
 
 const find = <T extends HTMLElement>(id: string) => document.querySelector<T>(id)!;
 
@@ -9,9 +10,24 @@ const SHAPES = {
   Water: 'M12 2.2S5 10.4 5 15a7 7 0 0 0 14 0c0-4.6-7-12.8-7-12.8z',
   Health: 'M12 21.2C5.4 16 2.4 12.6 2.4 8.6A5 5 0 0 1 12 6.3a5 5 0 0 1 9.6 2.3c0 4-3 7.4-9.6 12.6z',
 } as const;
-type Name = keyof typeof SHAPES;
+export type Name = keyof typeof SHAPES;
 /** Where each shape starts and ends, so a level of nothing really looks like nothing. */
 const SPAN: Record<Name, readonly [number, number]> = { Food: [6, 21.5], Water: [3, 22], Health: [4.5, 21.2] };
+
+/** One of them, and the part of it that goes up and down. */
+export function gauge(name: Name, where = 'level'): { readonly box: HTMLElement; readonly level: SVGElement } {
+  const box = document.createElement('div');
+  box.className = 'gauge';
+  box.setAttribute('role', 'img');
+  const clip = `${where}-${name}`;
+  box.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="${clip}"><rect x="0" y="0" width="24" height="24"/></clipPath></defs><path class="outline" d="${SHAPES[name]}"/><path class="level" clip-path="url(#${clip})" d="${SHAPES[name]}"/></svg>`;
+  return { box, level: box.querySelector('rect')! };
+}
+
+export function setLevel(name: Name, rect: SVGElement, level: number): void {
+  const [top, bottom] = SPAN[name];
+  rect.setAttribute('y', (bottom - level * (bottom - top)).toFixed(2));
+}
 
 /** "Day 2, 4:10 pm", to the nearest ten minutes. */
 export function clockWords(day: number, hour: number): string {
@@ -30,6 +46,8 @@ export class Gauges {
   readonly #sense = find('#sense');
   readonly #each: Record<Name, { readonly box: HTMLElement; readonly level: SVGElement }>;
   readonly #wounds: HTMLElement;
+  readonly #breath = find('#breath');
+  #puff = '';
   #now = '';
   #flash = 0;
   #shown = '';
@@ -38,12 +56,9 @@ export class Gauges {
     const gauges = find('#gauges');
     gauges.replaceChildren();
     const make = (name: Name) => {
-      const box = document.createElement('div');
-      box.className = 'gauge';
-      box.setAttribute('role', 'img');
-      box.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="level-${name}"><rect x="0" y="0" width="24" height="24"/></clipPath></defs><path class="outline" d="${SHAPES[name]}"/><path class="level" clip-path="url(#level-${name})" d="${SHAPES[name]}"/></svg>`;
-      gauges.append(box);
-      return { box, level: box.querySelector('rect')! };
+      const made = gauge(name);
+      gauges.append(made.box);
+      return made;
     };
     this.#each = { Food: make('Food'), Water: make('Water'), Health: make('Health') };
     this.#wounds = document.createElement('span');
@@ -58,7 +73,8 @@ export class Gauges {
   }
 
   /** `near` is whether the clock is worth showing, and null hides all of it. */
-  show(dt: number, life: Life, where: 'walking' | 'searching' | 'nowhere', sensed: readonly Sensed[]): void {
+  show(dt: number, life: Life, where: 'walking' | 'searching' | 'nowhere', sensed: readonly Sensed[], breath: Breath | null = null): void {
+    this.#pant(where === 'nowhere' ? null : breath);
     const { food, water, health, wounds, day, hour } = life;
     this.#flash = Math.max(0, this.#flash - dt * 1.5);
     const weak = health < 0.45 ? (1 - health / 0.45) * 0.62 : 0;
@@ -73,13 +89,23 @@ export class Gauges {
     this.#time.textContent = clockWords(day, hour);
     for (const [name, level] of [['Food', food], ['Water', water], ['Health', health]] as const) {
       const { box, level: rect } = this.#each[name];
-      const [top, bottom] = SPAN[name];
-      rect.setAttribute('y', (bottom - level * (bottom - top)).toFixed(2));
+      setLevel(name, rect, level);
       box.classList.toggle('low', level < LIFE.low);
       box.classList.toggle('empty', level < LIFE.empty);
       box.setAttribute('aria-label', `${name} ${Math.round(level * 100)}%`);
     }
     if (this.#wounds.childElementCount !== wounds) this.#wounds.replaceChildren(...Array.from({ length: wounds }, () => document.createElement('i')));
+  }
+
+  /** How much breath you've got left, once you've used any. */
+  #pant(breath: Breath | null): void {
+    const key = !breath || breath.level > 0.97 ? '' : `${breath.level.toFixed(2)}${breath.spent}`;
+    if (key === this.#puff) return;
+    this.#puff = key;
+    this.#breath.classList.toggle('used', key !== '');
+    if (!breath || !key) return;
+    this.#breath.classList.toggle('spent', breath.spent);
+    (this.#breath.firstElementChild as HTMLElement).style.transform = `scaleX(${breath.level.toFixed(2)})`;
   }
 
   /** Smudges round the edge of the screen. */

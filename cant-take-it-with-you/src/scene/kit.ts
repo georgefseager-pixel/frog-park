@@ -79,6 +79,12 @@ export const matt = (color: string) => painted(color, 0.95);
 export const paintwork = gloss('#dcd7c8');
 export const brass = new MeshStandardMaterial({ color: '#8f7a48', roughness: 0.38, metalness: 0.75 });
 
+/** Painted with its own light, so it has to be told when the day gets darker. `paintedLight` finds these. */
+export function lit(material: MeshBasicMaterial): MeshBasicMaterial {
+  material.userData.day = material.color.clone();
+  return material;
+}
+
 /** Everything in a group that never moves, as one mesh for each material, so it's quick to draw. */
 export function joined(root: Group): Group {
   root.updateMatrixWorld(true);

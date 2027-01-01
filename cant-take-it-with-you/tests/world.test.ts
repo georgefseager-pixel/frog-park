@@ -18,7 +18,8 @@ beforeAll(async () => {
   await RAPIER.init();
 });
 
-const { rooms: ROOMS, chimney: CHIMNEY } = HOME;
+const { rooms: ROOMS } = HOME;
+const CHIMNEY = HOME.houses[0]!.chimney!;
 /** Everything you can pick up, which is all but the kitchen units. */
 const LIFTED = TYPE_KEYS.filter((type) => !typeOf(type).fixed);
 const empty = () => new World(RAPIER, new ItemStore());
@@ -73,7 +74,7 @@ describe('putting things down', () => {
       if (!spot.stable) wobbly.push(type);
     }
     // These lean back, so they only stand up against something.
-    expect(wobbly).toEqual(['cushion', 'picture', 'mirror', 'roadSign']);
+    expect(wobbly).toEqual(['cushion', 'picture', 'mirror', 'roadSign', 'guitar']);
     for (const type of wobbly as TypeKey[]) {
       const { spot } = put(empty(), type, lookAt(0, 1, [0, 0, 2.3]));
       expect(spot.stable, `${type} against a wall`).toBe(true);

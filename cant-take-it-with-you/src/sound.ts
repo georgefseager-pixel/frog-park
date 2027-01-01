@@ -269,13 +269,126 @@ export class Sound {
     this.#burst(to, { at: 0.09, from: 500, to: 260, long: 0.12, loud: 0.3, q: 0.8 });
   }
 
-  swing(caught: boolean): void {
+  /** Something heavy going through the air, and the breath that goes with it. */
+  swing(tired: boolean): void {
     const to = this.#place(null, 1);
     if (!to) return;
-    this.#burst(to, { from: 380, to: 1500, long: 0.2, loud: 0.28, q: 1.6, attack: 0.1 });
-    if (!caught) return;
-    this.#tone(to, { at: 0.13, from: 260, to: 120, long: 0.1, loud: 0.55 }, 'triangle');
-    this.#burst(to, { at: 0.13, from: 900, to: 420, long: 0.09, loud: 0.5, q: 1.2 });
+    this.#burst(to, { at: 0.1, from: 260, to: tired ? 800 : 1500, long: tired ? 0.34 : 0.24, loud: 0.34, q: 1.5, attack: 0.12 });
+    this.#burst(to, { at: 0.06, from: 720, to: 480, long: 0.2, loud: 0.1, q: 2, attack: 0.03 });
+  }
+
+  /** And finding somebody. */
+  blow(hard: number, high: boolean): void {
+    const to = this.#place(null, 1);
+    if (!to) return;
+    const loud = 0.55 + hard * 0.55;
+    // The thump of it, the crack on top, and the cloth.
+    this.#tone(to, { from: high ? 210 : 150, to: high ? 74 : 48, long: 0.19, loud: loud * 1.15 });
+    this.#burst(to, { from: high ? 1900 : 760, to: high ? 600 : 260, long: high ? 0.07 : 0.14, loud: loud * 1.05, q: 0.8 });
+    if (high) this.#tone(to, { from: 620, to: 310, long: 0.05, loud: loud * 0.5 }, 'triangle');
+    this.#burst(to, { at: 0.05, from: 420, to: 180, long: 0.16, loud: loud * 0.4, q: 0.7 });
+  }
+
+  /** Somebody going down, all of them. */
+  fall(at: Spot, near: boolean): void {
+    const to = this.#place(at, 16, !near);
+    if (!to) return;
+    this.#tone(to, { from: 104, to: 38, long: 0.28, loud: 1 });
+    this.#burst(to, { from: 460, to: 170, long: 0.2, loud: 0.65, q: 0.7 });
+    this.#tone(to, { at: 0.13, from: 130, to: 54, long: 0.16, loud: 0.5 });
+    this.#burst(to, { at: 0.14, from: 900, to: 320, long: 0.1, loud: 0.3, q: 0.9 });
+    this.#burst(to, { at: 0.3, from: 620, to: 400, long: 0.24, loud: 0.12, q: 0.7, attack: 0.05 });
+  }
+
+  /** Hands on you, and cloth pulled tight. */
+  grab(): void {
+    const to = this.#place(null, 1);
+    if (!to) return;
+    this.#tone(to, { from: 170, to: 58, long: 0.2, loud: 0.95 });
+    for (let i = 0; i < 4; i++) this.#burst(to, { at: i * 0.05, from: 900 + Math.random() * 1500, to: 600, long: 0.11, loud: 0.34, q: 0.8, attack: 0.02 });
+  }
+
+  /** You, straining against somebody. */
+  struggle(): void {
+    const to = this.#place(null, 1);
+    if (!to) return;
+    this.#burst(to, { from: 700 + Math.random() * 900, to: 500, long: 0.14, loud: 0.26, q: 0.8, attack: 0.02 });
+    this.#tone(to, { from: 120, to: 66, long: 0.09, loud: 0.3 });
+    if (Math.random() < 0.5) this.#voice(to, 132, 112, 0.2, 0.2, 2, 0.03, 0.06);
+  }
+
+  /** One breath, in or out, when you're short of it. */
+  breathe(out: boolean, hard: number): void {
+    const to = this.#place(null, 1);
+    if (!to) return;
+    this.#burst(to, { from: out ? 900 : 1500, to: out ? 520 : 2100, long: out ? 0.42 : 0.32, loud: 0.05 + hard * 0.13, q: 1.1, attack: 0.12 });
+  }
+
+  /** Curtain rings along a rail. */
+  curtains(at: Spot, near = true): void {
+    const to = this.#place(at, 9, !near);
+    if (!to) return;
+    this.#burst(to, { from: 2600, to: 3900, long: 0.55, loud: 0.2, q: 0.7, attack: 0.08 });
+    for (let i = 0; i < 9; i++) this.#burst(to, { at: 0.03 + i * 0.055 + Math.random() * 0.02, from: 4200 + Math.random() * 1500, long: 0.025, loud: 0.12, q: 9 });
+  }
+
+  /** A key or a bolt. */
+  latch(at: Spot): void {
+    const to = this.#place(at, 6);
+    if (!to) return;
+    this.#burst(to, { from: 2200, to: 1500, long: 0.03, loud: 0.3, q: 3 });
+    this.#tone(to, { at: 0.07, from: 320, to: 210, long: 0.05, loud: 0.3 }, 'triangle');
+    this.#burst(to, { at: 0.07, from: 1500, to: 900, long: 0.05, loud: 0.34, q: 2 });
+  }
+
+  /** A window that hasn't been opened for a while. */
+  sash(at: Spot): void {
+    const to = this.#place(at, 9);
+    if (!to) return;
+    this.#tone(to, { from: 210, to: 120, long: 0.07, loud: 0.36 }, 'triangle');
+    this.#creak(to, 0.55);
+    this.#burst(to, { at: 0.1, from: 520, to: 900, long: 0.36, loud: 0.15, q: 2, attack: 0.08 });
+  }
+
+  /** A window going in. */
+  glass(at: Spot, near: boolean): void {
+    const to = this.#place(at, 34, !near);
+    if (!to) return;
+    this.#burst(to, { from: 3200, to: 1500, long: 0.16, loud: 1.1, q: 0.5 });
+    this.#tone(to, { from: 190, to: 80, long: 0.12, loud: 0.5 });
+    // The big bits first, and then the small ones going on a good while after.
+    for (let i = 0; i < 26; i++) {
+      const at = 0.02 + Math.random() ** 1.8 * 0.95;
+      const from = 2400 + Math.random() * 5200;
+      this.#tone(to, { at, from, to: from * 0.985, long: 0.05 + Math.random() * 0.16, loud: 0.17 * (1.15 - at) }, 'sine');
+      if (i % 3 === 0) this.#burst(to, { at, from: 5200, to: 3600, long: 0.05, loud: 0.3 * (1.1 - at), q: 1.4 });
+    }
+  }
+
+  /** Glass that holds, for now. */
+  rattle(at: Spot, near: boolean): void {
+    const to = this.#place(at, 20, !near);
+    if (!to) return;
+    this.#tone(to, { from: 230, to: 120, long: 0.12, loud: 0.8 });
+    this.#burst(to, { from: 820, to: 420, long: 0.1, loud: 0.5, q: 0.9 });
+    for (let i = 0; i < 6; i++) this.#burst(to, { at: 0.015 + i * 0.021, from: 3000 + Math.random() * 900, long: 0.018, loud: 0.26 * (1 - i / 7), q: 7 });
+  }
+
+  /** A door starting to go: `hurt` is how near it is to giving up. */
+  splinter(at: Spot, near: boolean, hurt: number): void {
+    const to = this.#place(at, 22, !near);
+    if (!to) return;
+    for (let i = 0; i < 2 + Math.round(hurt * 4); i++) this.#burst(to, { at: 0.03 + Math.random() * 0.14, from: 800 + Math.random() * 2400, long: 0.05, loud: 0.2 + hurt * 0.36, q: 1.8 });
+  }
+
+  /** And gone. It comes down flat. */
+  doorFalls(at: Spot, near: boolean): void {
+    const to = this.#place(at, 30, !near);
+    if (!to) return;
+    for (let i = 0; i < 9; i++) this.#burst(to, { at: i * 0.02 + Math.random() * 0.03, from: 700 + Math.random() * 2600, long: 0.07, loud: 0.6, q: 1.3 });
+    this.#creak(to, 1);
+    this.#tone(to, { at: 0.5, from: 96, to: 36, long: 0.42, loud: 1.4 });
+    this.#burst(to, { at: 0.5, from: 620, to: 190, long: 0.34, loud: 1, q: 0.6 });
   }
 
   /** You've been hit. */
@@ -343,11 +456,10 @@ export class Sound {
     else if (cry === 'notice') this.#voice(to, low * 0.95, low * 1.35, 1.1, 0.8, 1, 0.16, 0.2);
     else if (cry === 'attack') this.#voice(to, low * 1.25, low * 1.6, 0.95, 1.2, 0, 0.12, 0.34);
     else if (cry === 'hurt') this.#voice(to, low * 1.5, low * 0.9, 0.34, 0.6, 0, 0.02, 0.2);
-    else {
-      this.#voice(to, low * 1.1, low * 0.55, 1.4, 0.5, 2, 0.03, 0.4);
-      this.#tone(to, { at: 0.75, from: 110, to: 40, long: 0.3, loud: 0.8 });
-      this.#burst(to, { at: 0.75, from: 420, to: 170, long: 0.24, loud: 0.5, q: 0.7 });
-    }
+    else if (cry === 'bite') {
+      this.#voice(to, low * 1.7, low * 1.1, 0.5, 1.3, 0, 0.03, 0.5);
+      for (let i = 0; i < 3; i++) this.#burst(to, { at: 0.04 + i * 0.08, from: 1400 + Math.random() * 600, to: 700, long: 0.07, loud: 0.5, q: 1.2 });
+    } else this.#voice(to, low * 1.1, low * 0.55, 1.2, 0.55, 2, 0.03, 0.4);
   }
 
   /** A throat: a rough buzz and some breath, shaped by a mouth. */

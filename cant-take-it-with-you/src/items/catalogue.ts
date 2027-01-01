@@ -12,7 +12,15 @@ export type ToolKey = 'screwdriver' | 'spanner';
 export type Footprint = { readonly cols: number; readonly rows: number };
 
 /** `detail` goes in brackets after the name, to tell one from another: Jumper (Blue). */
-export type Variation = { readonly look: string; readonly name?: string; readonly detail?: string };
+export type Variation = {
+  readonly look: string;
+  readonly name?: string;
+  readonly detail?: string;
+  /** Gone off. It can be taken, but nobody would eat it. */
+  readonly off?: true;
+  /** Good for now: each night it has one chance in this many of turning into another variation. */
+  readonly goes?: { readonly nights: number; readonly to: number };
+};
 
 /** Degrees about x, then y, then z, from how the model is made. */
 export type Turn = readonly [x: number, y: number, z: number];
@@ -80,8 +88,8 @@ export type ItemType = {
   readonly wide?: true;
   /** What using it up does for you. */
   readonly use?: Use;
-  /** How many blows with it put a zombie down. Anything with this can be swung. */
-  readonly blows?: number;
+  /** How much it hurts, out of 1, and how far it knocks anyone back. Anything with this is held ready to swing. */
+  readonly weapon?: { readonly hurts: number; readonly pushes: number; readonly reach: number };
   /** You can spend the night on it. */
   readonly sleep?: true;
   /** Connected to the house, until it's undone with this tool. */
@@ -262,7 +270,7 @@ const DRAWER_THINGS = {
     footprint: { cols: 1, rows: 1 },
     size: [0.074, 0.074, 0.082],
     weight: 0.5,
-    use: { verb: 'Eat', food: 0.28, water: 0.05 },
+    use: { verb: 'Eat', food: 0.28, water: 0.05, served: ['a tin of {detail}', '# tins of {detail}'] },
     model: 'tin',
     rests: [{ turn: [90, 0, 0] }, { turn: [0, 0, 0] }],
     variations: [
@@ -306,7 +314,7 @@ const DRAWER_THINGS = {
     footprint: { cols: 1, rows: 4 },
     size: [0.07, 0.02, 0.345],
     weight: 1.2,
-    blows: 4,
+    weapon: { hurts: 0.21, pushes: 1, reach: 0 },
     model: 'crowbar',
     variations: [{ look: 'blue', detail: 'Blue' }],
   },
@@ -427,7 +435,7 @@ const HOUSEHOLD = {
     footprint: { cols: 2, rows: 3 },
     size: [0.17, 0.057, 0.252],
     weight: 0.6,
-    use: { verb: 'Eat', food: 0.42 },
+    use: { verb: 'Eat', food: 0.42, served: ['a packet of {name}', '# packets of {name}'] },
     model: 'packet',
     rests: STANDING,
     variations: [
@@ -516,7 +524,7 @@ const ORNAMENTS = {
     footprint: { cols: 1, rows: 5 },
     size: [0.077, 0.042, 0.433],
     weight: 0.9,
-    blows: 3,
+    weapon: { hurts: 0.19, pushes: 1.25, reach: 0.16 },
     model: 'cricketBat',
     rests: [{ turn: [0, 0, 0] }, { turn: [-90, 0, 0] }],
     variations: [{ look: 'willow', detail: 'Child’s' }],
@@ -541,7 +549,7 @@ const ORNAMENTS = {
     footprint: { cols: 1, rows: 3 },
     size: [0.078, 0.078, 0.26],
     weight: 1.05,
-    use: { verb: 'Drink', water: 0.45 },
+    use: { verb: 'Drink', water: 0.45, served: ['a litre of water', '# litres of water'] },
     model: 'bottle',
     rests: STANDING,
     variations: [{ look: 'still', detail: '1 litre' }],
@@ -1064,12 +1072,411 @@ const FURNITURE = {
   },
 } as const satisfies Record<string, ItemType>;
 
-export const CATALOGUE = { ...DRAWER_THINGS, ...HOUSEHOLD, ...ORNAMENTS, ...FURNITURE };
+/**
+ * Fresh food, as it is a few weeks later. `off` is past eating and looks it. What's still good won't be
+ * for ever: after that many more nights, it goes the way of the rest.
+ */
+const FRESH = {
+  bread: {
+    name: 'Bread',
+    kind: 'common',
+    footprint: { cols: 2, rows: 3 },
+    size: [0.115, 0.109, 0.252],
+    weight: 0.7,
+    model: 'bread',
+    variations: [{ look: 'mouldy', detail: 'Mouldy', off: true }],
+  },
+  milk: {
+    name: 'Milk',
+    kind: 'common',
+    footprint: { cols: 1, rows: 3 },
+    size: [0.073, 0.073, 0.216],
+    weight: 0.9,
+    model: 'milk',
+    rests: STANDING,
+    variations: [{ look: 'off', detail: 'Off', off: true }],
+  },
+  longLife: {
+    name: 'Long-life milk',
+    kind: 'supply',
+    footprint: { cols: 1, rows: 3 },
+    size: [0.07, 0.07, 0.188],
+    weight: 1.05,
+    use: { verb: 'Drink', water: 0.36, food: 0.08, served: ['a carton of milk', '# cartons of milk'] },
+    model: 'longLife',
+    rests: STANDING,
+    variations: [{ look: 'carton', detail: 'Unopened' }],
+  },
+  fruit: {
+    name: 'Apple',
+    kind: 'supply',
+    footprint: { cols: 1, rows: 1 },
+    size: [0.077, 0.073, 0.075],
+    weight: 0.17,
+    use: { verb: 'Eat', food: 0.09, water: 0.05, served: ['an {name}', '# {name}s'] },
+    model: 'fruit',
+    variations: [
+      { look: 'red', detail: 'Red', goes: { nights: 9, to: 3 } },
+      { look: 'green', detail: 'Green', goes: { nights: 11, to: 3 } },
+      { look: 'orange', name: 'Orange', goes: { nights: 6, to: 4 } },
+      { look: 'rotten', detail: 'Rotten', off: true },
+      { look: 'mouldy', name: 'Orange', detail: 'Mouldy', off: true },
+    ],
+  },
+  potatoes: {
+    name: 'Potatoes',
+    kind: 'supply',
+    footprint: { cols: 2, rows: 2 },
+    size: [0.176, 0.177, 0.18],
+    weight: 2,
+    use: { verb: 'Eat', food: 0.42, served: ['a bag of potatoes', '# bags of potatoes'] },
+    model: 'potatoes',
+    rests: STANDING,
+    variations: [
+      { look: 'good', detail: 'Bag', goes: { nights: 14, to: 1 } },
+      { look: 'rotten', detail: 'Rotten', off: true },
+    ],
+  },
+  onions: {
+    name: 'Onions',
+    kind: 'supply',
+    footprint: { cols: 2, rows: 3 },
+    size: [0.147, 0.144, 0.202],
+    weight: 1,
+    use: { verb: 'Eat', food: 0.2, water: 0.05, served: ['a net of onions', '# nets of onions'] },
+    model: 'onions',
+    rests: STANDING,
+    variations: [
+      { look: 'good', detail: 'Net', goes: { nights: 12, to: 1 } },
+      { look: 'rotten', detail: 'Rotten', off: true },
+    ],
+  },
+  cheese: {
+    name: 'Cheese',
+    kind: 'supply',
+    footprint: { cols: 2, rows: 2 },
+    size: [0.106, 0.053, 0.106],
+    weight: 0.45,
+    use: { verb: 'Eat', food: 0.3, served: ['a round of cheese', '# rounds of cheese'] },
+    model: 'cheese',
+    variations: [
+      { look: 'waxed', detail: 'Waxed' },
+      { look: 'mouldy', detail: 'Mouldy', off: true },
+    ],
+  },
+  meat: {
+    name: 'Mince',
+    kind: 'common',
+    footprint: { cols: 2, rows: 3 },
+    size: [0.174, 0.044, 0.23],
+    weight: 0.5,
+    model: 'meat',
+    variations: [
+      { look: 'mince', detail: 'Rotten', off: true },
+      { look: 'sausages', name: 'Sausages', detail: 'Rotten', off: true },
+      { look: 'chops', name: 'Pork chops', detail: 'Rotten', off: true },
+    ],
+  },
+  leftovers: {
+    name: 'Leftovers',
+    kind: 'common',
+    footprint: { cols: 2, rows: 2 },
+    size: [0.165, 0.065, 0.165],
+    weight: 0.5,
+    model: 'leftovers',
+    variations: [{ look: 'furry', detail: 'Mouldy', off: true }],
+  },
+  eggs: {
+    name: 'Eggs',
+    kind: 'supply',
+    footprint: { cols: 2, rows: 2 },
+    size: [0.1, 0.059, 0.152],
+    weight: 0.4,
+    use: { verb: 'Eat', food: 0.34, served: ['a box of eggs', '# boxes of eggs'] },
+    model: 'eggs',
+    variations: [
+      { look: 'good', detail: 'In date', goes: { nights: 8, to: 1 } },
+      { look: 'old', detail: 'Out of date', off: true },
+    ],
+  },
+  jar: {
+    name: 'Jam',
+    kind: 'supply',
+    footprint: { cols: 1, rows: 1 },
+    size: [0.063, 0.063, 0.09],
+    weight: 0.6,
+    use: { verb: 'Eat', food: 0.14, served: ['a jar of {detail} {name}', '# jars of {detail} {name}'] },
+    model: 'jar',
+    rests: STANDING,
+    variations: [
+      { look: 'strawberry', detail: 'Strawberry' },
+      { look: 'marmalade', name: 'Marmalade' },
+      { look: 'pickled', name: 'Pickled onions' },
+      { look: 'honey', name: 'Honey' },
+    ],
+  },
+} as const satisfies Record<string, ItemType>;
+
+/** What somebody kept because they loved it, or meant to do something with. */
+const FINDS = {
+  mantelClock: {
+    name: 'Mantel clock',
+    kind: 'fun',
+    footprint: { cols: 3, rows: 3 },
+    size: [0.26, 0.118, 0.188],
+    weight: 2.6,
+    model: 'mantelClock',
+    rests: STANDING,
+    variations: [
+      { look: 'mahogany', detail: 'Mahogany' },
+      { look: 'slate', detail: 'Slate' },
+    ],
+  },
+  alarmClock: {
+    name: 'Alarm clock',
+    kind: 'fun',
+    footprint: { cols: 2, rows: 2 },
+    size: [0.099, 0.045, 0.145],
+    weight: 0.4,
+    model: 'alarmClock',
+    rests: STANDING,
+    variations: [
+      { look: 'red', detail: 'Red' },
+      { look: 'green', detail: 'Green' },
+      { look: 'chrome', detail: 'Chrome' },
+    ],
+  },
+  stuffedFox: {
+    name: 'Stuffed fox',
+    kind: 'fun',
+    footprint: { cols: 3, rows: 5 },
+    size: [0.237, 0.3, 0.381],
+    weight: 3,
+    model: 'stuffedFox',
+    rests: STANDING,
+    variations: [{ look: 'mabel', detail: 'Mabel' }],
+  },
+  stuffedOwl: {
+    name: 'Stuffed owl',
+    kind: 'fun',
+    footprint: { cols: 2, rows: 4 },
+    size: [0.166, 0.166, 0.332],
+    weight: 1.4,
+    model: 'stuffedOwl',
+    rests: STANDING,
+    variations: [{ look: 'tawny', detail: 'Tawny' }],
+  },
+  rabbit: {
+    name: 'Toy rabbit',
+    kind: 'fun',
+    footprint: { cols: 3, rows: 4 },
+    size: [0.192, 0.151, 0.343],
+    weight: 0.3,
+    model: 'rabbit',
+    rests: STANDING,
+    variations: [
+      { look: 'white', detail: 'White' },
+      { look: 'grey', detail: 'Grey' },
+      { look: 'brown', detail: 'Brown' },
+    ],
+  },
+  birdcage: {
+    name: 'Birdcage',
+    kind: 'fun',
+    footprint: { cols: 4, rows: 5 },
+    size: [0.28, 0.324, 0.438],
+    weight: 2.2,
+    model: 'birdcage',
+    rests: STANDING,
+    variations: [{ look: 'brass', detail: 'Brass' }],
+  },
+  jerrycan: {
+    name: 'Jerrycan',
+    kind: 'supply',
+    footprint: { cols: 4, rows: 5 },
+    size: [0.3, 0.158, 0.377],
+    weight: 17,
+    model: 'jerrycan',
+    rests: STANDING,
+    variations: [{ look: 'green', detail: 'Diesel, full' }],
+  },
+  wateringCan: {
+    name: 'Watering can',
+    kind: 'fun',
+    footprint: { cols: 5, rows: 3 },
+    size: [0.402, 0.18, 0.246],
+    weight: 1.1,
+    model: 'wateringCan',
+    rests: STANDING,
+    variations: [
+      { look: 'green', detail: 'Green' },
+      { look: 'steel', detail: 'Galvanised' },
+    ],
+  },
+  seeds: {
+    name: 'Seeds',
+    kind: 'fun',
+    footprint: { cols: 1, rows: 2 },
+    size: [0.086, 0.006, 0.122],
+    weight: 0.03,
+    model: 'seeds',
+    variations: [
+      { look: 'marrow', detail: 'Marrow' },
+      { look: 'peas', detail: 'Sweet peas' },
+      { look: 'beans', detail: 'Runner beans' },
+      { look: 'poppies', detail: 'Poppies' },
+    ],
+  },
+  guitar: {
+    name: 'Guitar',
+    kind: 'fun',
+    footprint: { cols: 5, rows: 11 },
+    size: [0.364, 0.107, 0.96],
+    byHand: true,
+    weight: 2,
+    model: 'guitar',
+    rests: [{ turn: [0, 0, 0] }, { turn: [78, 0, 0] }],
+    hangs: [90, 0, 0],
+    variations: [
+      { look: 'pale', detail: 'Spruce' },
+      { look: 'dark', detail: 'Mahogany' },
+    ],
+  },
+  divingHelmet: {
+    name: 'Diving helmet',
+    kind: 'fun',
+    footprint: { cols: 4, rows: 4 },
+    size: [0.352, 0.364, 0.352],
+    weight: 16,
+    model: 'divingHelmet',
+    rests: STANDING,
+    variations: [{ look: 'copper', detail: 'Copper' }],
+  },
+  flippers: {
+    name: 'Flippers',
+    kind: 'fun',
+    footprint: { cols: 3, rows: 5 },
+    size: [0.236, 0.078, 0.44],
+    weight: 1.4,
+    model: 'flippers',
+    variations: [
+      { look: 'black', detail: 'Black' },
+      { look: 'blue', detail: 'Blue' },
+    ],
+  },
+  binoculars: {
+    name: 'Binoculars',
+    kind: 'fun',
+    footprint: { cols: 2, rows: 2 },
+    size: [0.174, 0.056, 0.177],
+    weight: 0.8,
+    model: 'binoculars',
+    variations: [{ look: 'black', detail: '8 × 40' }],
+  },
+  topHat: {
+    name: 'Top hat',
+    kind: 'fun',
+    footprint: { cols: 4, rows: 4 },
+    size: [0.284, 0.155, 0.284],
+    weight: 0.3,
+    model: 'topHat',
+    rests: [{ turn: [0, 0, 0] }, { turn: [180, 0, 0] }],
+    variations: [{ look: 'silk', detail: 'Silk' }],
+  },
+  cards: {
+    name: 'Playing cards',
+    kind: 'fun',
+    footprint: { cols: 1, rows: 1 },
+    size: [0.064, 0.017, 0.089],
+    weight: 0.1,
+    model: 'cards',
+    variations: [
+      { look: 'red', detail: 'Red backs' },
+      { look: 'blue', detail: 'Blue backs' },
+    ],
+  },
+  toyRobot: {
+    name: 'Tin robot',
+    kind: 'fun',
+    footprint: { cols: 2, rows: 3 },
+    size: [0.151, 0.071, 0.215],
+    weight: 0.35,
+    model: 'toyRobot',
+    rests: STANDING,
+    variations: [
+      { look: 'silver', detail: 'Silver' },
+      { look: 'red', detail: 'Red' },
+    ],
+  },
+  toyCar: {
+    name: 'Model car',
+    kind: 'fun',
+    footprint: { cols: 1, rows: 2 },
+    size: [0.067, 0.054, 0.158],
+    weight: 0.25,
+    model: 'toyCar',
+    variations: [
+      { look: 'red', detail: 'Red saloon' },
+      { look: 'green', detail: 'Green saloon' },
+      { look: 'blue', detail: 'Blue saloon' },
+      { look: 'yellow', detail: 'Yellow saloon' },
+    ],
+  },
+  locomotive: {
+    name: 'Model locomotive',
+    kind: 'fun',
+    footprint: { cols: 1, rows: 3 },
+    size: [0.054, 0.085, 0.226],
+    weight: 0.35,
+    model: 'locomotive',
+    variations: [
+      { look: 'green', detail: 'Green' },
+      { look: 'maroon', detail: 'Maroon' },
+    ],
+  },
+  track: {
+    name: 'Model track',
+    kind: 'fun',
+    footprint: { cols: 2, rows: 3 },
+    size: [0.116, 0.013, 0.246],
+    weight: 0.1,
+    model: 'track',
+    variations: [
+      { look: 'straight', detail: 'Straight' },
+      { look: 'curved', detail: 'Curved' },
+    ],
+  },
+  telescope: {
+    name: 'Telescope',
+    kind: 'furniture',
+    footprint: { cols: 3, rows: 6 },
+    size: [0.564, 1.348, 0.758],
+    weight: 7,
+    model: 'telescope',
+    onBack: true,
+    variations: [{ look: 'brass', detail: 'Brass' }],
+  },
+  railway: {
+    name: 'Model railway',
+    kind: 'furniture',
+    footprint: { cols: 5, rows: 3 },
+    size: [1.18, 0.187, 0.74],
+    weight: 11,
+    model: 'railway',
+    variations: [{ look: 'oval', detail: 'Oval' }],
+  },
+} as const satisfies Record<string, ItemType>;
+
+export const CATALOGUE = { ...DRAWER_THINGS, ...HOUSEHOLD, ...ORNAMENTS, ...FURNITURE, ...FRESH, ...FINDS };
 export type TypeKey = keyof typeof CATALOGUE;
 export const TYPE_KEYS = Object.keys(CATALOGUE) as TypeKey[];
 export const DRAWER_KEYS = Object.keys(DRAWER_THINGS) as (keyof typeof DRAWER_THINGS)[];
 
 export const typeOf = (key: TypeKey): ItemType => CATALOGUE[key];
+
+/** What using this one up would do for you. Nothing, if it's gone off. */
+export const useOf = ({ type, variation }: { readonly type: TypeKey; readonly variation: number }): Use | null =>
+  typeOf(type).variations[variation]?.off ? null : (typeOf(type).use ?? null);
 
 /** Furniture is never packed, even if the squares would fit. */
 export const packable = (key: TypeKey): boolean => typeOf(key).kind !== 'furniture' && !typeOf(key).byHand;
