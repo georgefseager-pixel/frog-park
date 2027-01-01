@@ -54,7 +54,8 @@ The game is first person throughout, because decorating a home is only satisfyin
 | Get a weapon out | Take it out of the backpack and into your hands, like anything else |
 | Push off one that’s got hold of you | Tap, and keep tapping |
 | Draw a curtain, shut a door, open or climb through a window | Look at it, and use the button |
-| Drive | Settle the controls in Phase 6, on a phone, in both orientations |
+| Drive | The same left thumb: push forward to go, a little for a crawl and all the way for flat out, sideways to steer, back to brake and then reverse. Let go to stop. The right thumb looks about |
+| Get in and out | Look at either side of the cab, and use the button. Start, Switch off and Get out are buttons once you’re in it |
 | Drop what you’re carrying | One large button, always visible while your hands are full |
 
 - Buttons name the action: Search, Take, Carry, Open. Show two or three at most.
@@ -140,7 +141,11 @@ You drive the van yourself, from the driver’s seat, into every area and out ag
 - **The engine is one of the loudest things you own.** Creeping along is quieter than driving fast, and turning it off matters.
 - **The van is wherever you left it.** You load it there, and you have to get back to it. Which way it’s pointing and how much room there is behind it both matter when you’re in a hurry.
 - **Streets are built to be driven:** parked cars, things in the road, and at least one way in and out.
-- **Leaving means driving out.** At home, the van always goes back to its place at the end of the drive.
+- **It can’t get stuck for good.** From anywhere it will go, there’s a way to drive it out again. It bumps to a stop against anything solid, and pushes small things aside.
+- **Reversing is done by the mirror,** which gets bigger while you’re going backwards.
+- **Sitting in it isn’t safe.** They come to the noise, and beat on it once they see you in there. The side windows crack, then go, and then they can reach you. Driving off is the answer.
+- **Hitting one knocks it down,** and doesn’t kill it. Slowly, it’s like hitting a post: the van stops dead. There’s no gore.
+- **Leaving means driving out,** the way you came in. At home, the van always goes back to its place at the end of the drive: once you’re through the gate, it’s parked for you.
 
 ### People first, then houses
 
@@ -484,7 +489,7 @@ Survival exists to push the player out of the door. Playing carefully should wor
 Zombies react to sound first and sight second. One is a problem. Two are a reason to leave. Five will kill anyone who stands and fights.
 
 - **There are plenty of them.** Several are about on any street when you get there, and some are shut in the houses. Every loud noise brings more, and they don’t all go away again.
-- **You get a moment when you arrive.** Nobody’s waiting right where you park, and it’s a little while before they notice you: longest on your first trip, when the nearest house has nobody in it either. Get indoors before it runs out.
+- **You get a moment when you arrive.** Nobody’s waiting right where you come in, and it’s a little while before they notice you: longest on your first trip, when the nearest house has nobody in it either. Most of it is kept for when you’ve got out of the van. Get indoors before it runs out.
 - **More with every trip.** The first street has half a dozen. Ten trips in, there are twice as many, and quiet is harder to come by.
 - **Leaving works, if you do it at once.** Someone who goes when they’re noticed nearly always gets away. Someone who finishes the drawer first gets hurt, and someone who stays dies.
 - **You’re quicker than they are.** Keep walking and none of them will catch you. Run and you leave them behind. What they have is numbers, and that they don’t give up.
@@ -509,7 +514,9 @@ Zombies react to sound first and sight second. One is a problem. Two are a reaso
 | A zombie banging on a door | 12 m, so one brings others |
 | A door coming down | 17 m |
 | Starting the van | 30 m |
-| Driving | 15 m at a crawl, 35 m or more at speed |
+| Driving | 13 m with the engine ticking over, 15 m at a crawl, 35 m or more at speed |
+| Running into something | 8 m for a scrape, 24 m for a zombie, 30 m for a crash |
+| Getting in or out of the van | 7 m |
 | Running a generator | 20 m, for as long as it’s on. Only out on a trip: at home, noise does nothing |
 
 **Any noise is dangerous.** Nearly everything you do can be heard by something, and some things carry much further than others. Heavier is always louder. Whenever a new action is added, decide how far away it can be heard.
@@ -591,7 +598,7 @@ Play it straight. The game treats a stuffed bear and a bottle of water with the 
 
 ## Build phases for Claude Code
 
-Phases 0 to 5 are built. Build one phase at a time, and play it on a real phone before starting the next. Phases 1 and 2 matter most: if rummaging and arranging aren’t satisfying on their own, zombies won’t fix that.
+Phases 0 to 6 are built. Build one phase at a time, and play it on a real phone before starting the next. Phases 1 and 2 matter most: if rummaging and arranging aren’t satisfying on their own, zombies won’t fix that.
 
 ### Rules for every phase
 
