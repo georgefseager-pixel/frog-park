@@ -238,10 +238,20 @@ async function start() {
 
   // Nothing moves while you're away, and with anyone about you say when it starts again.
   const cover = document.querySelector<HTMLElement>('#pause')!;
+  const [menu, sure] = [cover.querySelector<HTMLElement>('.menu')!, cover.querySelector<HTMLElement>('.sure')!];
+  // With nothing being saved there's nothing to reset, and a saved home left alone stays that way.
+  cover.querySelector<HTMLElement>('.reset')!.hidden = !shelf;
   let paused = false;
   const over = () => document.body.classList.contains('over');
   const alone = () => journey.site === 'home' && !game.zombies.length;
+  /** When what's on the cover last changed. */
   let since = 0;
+  /** Shows the way back into the game, or asks whether you're sure about never going back. */
+  const ask = (asking: boolean) => {
+    since = performance.now();
+    menu.hidden = asking;
+    sure.hidden = !asking;
+  };
   /** `asked` is when the button was pressed. Otherwise you've only looked away, which at home is nothing to come back to. */
   const pause = (asked = false) => {
     if (paused || over()) return;
@@ -249,14 +259,12 @@ async function start() {
     sound.hush(true);
     if (alone() && !asked) return;
     paused = true;
-    since = performance.now();
+    ask(false);
     game.interrupt();
     keeper?.write();
     cover.hidden = false;
   };
   const carryOn = () => {
-    // The same tap that stopped it mustn't start it again.
-    if (performance.now() - since < 350) return;
     paused = false;
     cover.hidden = true;
     sound.hush(false);
@@ -264,7 +272,23 @@ async function start() {
   const listen = () => {
     if (!paused && !over()) sound.hush(false);
   };
-  cover.addEventListener('click', carryOn);
+  const reset = () => {
+    if (!shelf) return;
+    // Nothing may be written on the way out, or it would all come back.
+    keeper?.stop();
+    forget(shelf);
+    location.reload();
+  };
+  cover.addEventListener('click', ({ target }) => {
+    // The same tap that stopped it mustn't start it again, and nobody throws a home away by tapping twice.
+    if (performance.now() - since < 350) return;
+    const button = (target as Element).closest('button')?.className;
+    if (!sure.hidden) {
+      if (button === 'keep') ask(false);
+      else if (button === 'lose') reset();
+    } else if (button === 'reset') ask(true);
+    else carryOn();
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause();
     else listen();

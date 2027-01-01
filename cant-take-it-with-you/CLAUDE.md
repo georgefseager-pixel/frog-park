@@ -40,7 +40,7 @@ The project owner has asked for these. They win over `design.md`.
 - **Any noise is dangerous,** and heavier is louder. Moving heavy things and taking furniture apart can be heard.
 - **Weapons have to be got out** of the backpack and into your hands, which takes time and leaves you unable to carry anything else. “He can’t just spam crowbar and be fine.”
 - **Most food is rotten.** You sift through it for what’s still good. Practical supplies are scarce on purpose, so don’t make them easier to stock up on.
-- **There’s always a pause button.**
+- **There’s always a pause button,** and the save can be reset from the pause screen, after asking. That stops the `Keeper` first, as dying does. It isn’t offered when nothing’s being saved.
 - **Skirting boards hold nothing up.** What’s put against a wall goes down to the floor in front of them (`clearSkirting` in `solids.ts`).
 
 ## For later phases

@@ -60,7 +60,7 @@ The game is first person throughout, because decorating a home is only satisfyin
 - Buttons name the action: Search, Take, Carry, Open. Show two or three at most.
 - Small items need generous aim assist. If a mug and the shelf behind it are both under the thumb, pick the mug.
 - Support portrait and landscape. Portrait suits searching and packing, because the drawer sits above the backpack.
-- There’s a pause button, always in the same place, and it works whatever is going on.
+- There’s a pause button, always in the same place, and it works whatever is going on. The pause screen also lets you reset your save, after asking whether you’re sure.
 - Pause automatically when the app loses focus. A phone call must never kill the player.
 
 ## Rummaging, packing and hauling

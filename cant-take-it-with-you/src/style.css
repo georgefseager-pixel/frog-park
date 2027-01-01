@@ -364,13 +364,45 @@ body {
   touch-action: none;
 }
 
-#pause button {
+#pause > div {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 24px;
+}
+
+#pause :is(.on, .keep) {
   height: 64px;
   padding: 0 34px;
   border-radius: 32px;
   background: rgb(150 104 50);
   border-color: rgb(245 226 188 / 0.6);
   font-size: 20px;
+}
+
+/* Well away from the thumb that only wants to carry on. */
+#pause .reset {
+  margin-top: 36px;
+  background: rgb(13 11 9 / 0.5);
+}
+
+#pause .sure {
+  max-width: 400px;
+}
+
+#pause p {
+  margin: 0 0 12px;
+  color: #ece5d4;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+
+#pause .lose {
+  margin-top: 12px;
+  background: rgb(138 40 28);
 }
 
 /* The end. Only what's in front of you, and then the title. */
