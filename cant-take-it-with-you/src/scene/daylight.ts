@@ -19,6 +19,8 @@ type Window = { readonly light: SpotLight; place: number; level: number };
 const SUN_STRENGTH = 6.5;
 /** What a drawer or the van is lit by, whatever the time. */
 const CLOSE = new Color('#d6d2c6');
+/** What floorboards and carpet send back of the light that falls on them. */
+const FLOOR = new Color().setRGB(0.807, 0.557, 0.369);
 export const STREET_ZONE = -1;
 
 /** A point out from the inside face of the wall the light comes through. */
@@ -87,7 +89,7 @@ export class Daylight {
       this.group.add(light, light.target);
       return sky;
     });
-    this.#bounce = new PointLight('#e8a765', 0, 5, 1.7);
+    this.#bounce = new PointLight('#ffffff', 0, 5, 1.7);
     this.group.add(this.#bounce);
     this.#bounce.position.copy(this.#bounceAt(here));
     this.#shine();
@@ -156,6 +158,7 @@ export class Daylight {
     const { sky, beam } = this;
     beam.color.copy(sky.sun);
     beam.intensity = SUN_STRENGTH * sky.sunShare;
+    this.#bounce.color.copy(sky.sun).multiply(FLOOR);
     this.#ambient.color.copy(sky.above);
     this.#ambient.groundColor.copy(sky.below);
     setShine(0.16 + 0.84 * sky.skyShare);

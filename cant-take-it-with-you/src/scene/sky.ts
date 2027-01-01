@@ -20,7 +20,7 @@ type Look = {
 
 const DAY: Look = { sun: '#ffd9a0', sunShare: 1, sky: '#cfd9de', skyShare: 1, above: '#c9ced0', below: '#978774', glow: 1, tint: '#ffffff', dust: 1 };
 /** The sun's place is the moon's at night, so shadows fall the same way. Dark, but never too dark to see a shape. */
-const NIGHT: Look = { sun: '#93aee0', sunShare: 0.12, sky: '#8ea8d8', skyShare: 0.2, above: '#7488b4', below: '#414859', glow: 0.68, tint: '#303d5c', dust: 0 };
+const NIGHT: Look = { sun: '#93aee0', sunShare: 0.12, sky: '#8ea8d8', skyShare: 0.2, above: '#7d8fb8', below: '#566078', glow: 0.88, tint: '#303d5c', dust: 0 };
 
 const STOPS: readonly (readonly [hour: number, look: Look])[] = [
   [0, NIGHT],
