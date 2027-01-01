@@ -10,6 +10,14 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
+/* None of the words are for picking out, wherever a thumb rests on them. */
+* {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
 #view {
   position: fixed;
   inset: 0;
@@ -17,9 +25,6 @@ body {
   height: 100%;
   display: block;
   touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
   opacity: 0;
   transition: opacity 1.2s ease-out;
 }
@@ -223,6 +228,11 @@ body {
   background: #e6dfce;
 }
 
+/* It goes when the other buttons do. */
+:is(.bare, .paused) #stop {
+  visibility: hidden;
+}
+
 /* The end of a day, and how it went. */
 #night {
   position: fixed;
@@ -234,8 +244,6 @@ body {
   background: #0d0b09;
   color: #d9d0bc;
   touch-action: manipulation;
-  user-select: none;
-  -webkit-user-select: none;
 }
 
 #night .page {
@@ -453,10 +461,6 @@ button {
   font: 600 17px/1 system-ui, sans-serif;
   white-space: nowrap;
   touch-action: manipulation;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  -webkit-tap-highlight-color: transparent;
 }
 
 button:active {

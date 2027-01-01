@@ -96,6 +96,8 @@ export class Buttons {
     this.#turn.hidden = !shown.turn;
     this.#main.classList.toggle('big', !!shown.big);
     this.#main.classList.toggle('urgent', !!shown.urgent);
+    // The pause button goes when the rest of them do.
+    document.body.classList.toggle('bare', !Object.values(shown).some(Boolean));
   }
 
   /** How far along a job is, from 0 to 1, or null when there isn't one. */

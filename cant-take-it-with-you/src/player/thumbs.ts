@@ -56,14 +56,20 @@ export class Thumbs {
   }
 
   #push(touch: Touch, x: number, y: number): void {
+    const stretch = Math.hypot(x - touch.startX, y - touch.startY) / TOUCH.stickRadius;
+    if (stretch > TOUCH.trailsAt) {
+      const slack = 1 - TOUCH.trailsAt / stretch;
+      touch.startX += (x - touch.startX) * slack;
+      touch.startY += (y - touch.startY) * slack;
+    }
     const dx = (x - touch.startX) / TOUCH.stickRadius;
     const dy = (y - touch.startY) / TOUCH.stickRadius;
     const far = Math.hypot(dx, dy);
-    const reach = Math.min(far, 1);
-    const amount = Math.max(0, (reach - TOUCH.stickDeadZone) / (1 - TOUCH.stickDeadZone));
+    const amount = Math.min(Math.max(0, (far - TOUCH.stickDeadZone) / (TOUCH.walkAt - TOUCH.stickDeadZone)), 1);
     this.stick.x = far ? (dx / far) * amount : 0;
     this.stick.y = far ? (-dy / far) * amount : 0;
-    this.running = far >= TOUCH.runAt;
+    // A thumb in a hurry isn't steady. Once you're running, easing off a little doesn't stop you.
+    this.running = far >= (this.running ? TOUCH.runUntil : TOUCH.runAt);
     this.#ring.hidden = false;
     this.#ring.classList.toggle('run', this.running);
     this.#ring.style.transform = `translate(${touch.startX}px, ${touch.startY}px)`;

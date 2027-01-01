@@ -11,7 +11,9 @@ import { walkTo } from '../src/player/walk';
 import { makeRng } from '../src/rng';
 import { forget, Keeper, readHome, type Person, type Shelf } from '../src/save';
 import { UNITS } from '../src/scene/units';
-import { BODY, GRIDS } from '../src/tuning';
+import { furnish } from '../src/street/furnish';
+import { streetFrom } from '../src/street/street';
+import { BODY, GRIDS, LIFE } from '../src/tuning';
 import { World } from '../src/world/world';
 import { unsound } from './someone';
 
@@ -311,10 +313,14 @@ describe('a trip', () => {
 });
 
 describe('tools', () => {
-  it('are somewhere in the house on every trip', () => {
-    for (const seed of [1, 7, 12, 30]) {
-      const { journey } = setOut(seed);
-      for (const tool of ['screwdriver', 'spanner'] as const) expect(journey.store.all().filter(({ type }) => type === tool).length, `${tool}, ${seed}`).toBeGreaterThan(0);
+  it('are somewhere in most streets', () => {
+    for (const tool of ['screwdriver', 'spanner', 'crowbar'] as const) {
+      let found = 0;
+      for (let seed = 1; seed <= 60; seed++) {
+        const { plan, kinds } = streetFrom(seed);
+        if (furnish(plan, kinds, seed, 1).things.some(({ type }) => type === tool)) found++;
+      }
+      expect(found, tool).toBeGreaterThan(24);
     }
   });
 
@@ -356,6 +362,61 @@ describe('tools', () => {
     world.remove(second!, room(journey, second!, 'van')!);
     const other = world.items().find(({ type }) => type === 'flatBox')!;
     expect(world.setOf(other.id).missing).toEqual([2]);
+  });
+});
+
+describe('a day', () => {
+  it('has one trip in it: you’re back in the late afternoon, and can’t go again until morning', () => {
+    for (const [out, back] of [[8, LIFE.homeBy], [13, LIFE.homeBy], [18.5, 18.5 + LIFE.driveHours * 2]] as const) {
+      const journey = Journey.begin(7);
+      const { life } = journey;
+      life.hours = out;
+      expect(journey.rested).toBe(true);
+      let world = journey.arrive(RAPIER);
+      journey.leave(world);
+      world.free();
+      world = journey.arrive(RAPIER);
+      life.wounds = 1;
+      const was = life.health;
+      journey.leave(world);
+      world.free();
+      expect(life.hour).toBeCloseTo(back);
+      // The rest of the day makes you hungry, and that's all it does.
+      expect(was - life.health).toBeLessThan(LIFE.bleedPerHour * LIFE.driveHours + 1e-6);
+      expect(journey.rested).toBe(false);
+      life.sleep();
+      expect(life.hour).toBeCloseTo(LIFE.wakeHour);
+      expect(journey.rested).toBe(true);
+    }
+  });
+
+  it('is still over if the game’s been closed since', () => {
+    const journey = Journey.begin(7);
+    for (let i = 0; i < 2; i++) {
+      const world = journey.arrive(RAPIER);
+      journey.leave(world);
+      world.free();
+    }
+    const world = journey.arrive(RAPIER);
+    const shelf = new Box();
+    write(journey, world, shelf);
+    world.free();
+    expect(Journey.from(readHome(shelf)!).rested).toBe(false);
+  });
+});
+
+describe('fresh food', () => {
+  it('is rarer the longer you’ve been at it, and never quite gone', () => {
+    const good = [1, 4, 8, 14].map((trip) => {
+      let found = 0;
+      for (let seed = 1; seed <= 150; seed++) {
+        const { plan, kinds } = streetFrom(seed);
+        found += furnish(plan, kinds, seed, trip).things.filter(({ type, variation }) => typeOf(type).variations[variation]!.goes).length;
+      }
+      return found;
+    });
+    for (let i = 1; i < good.length; i++) expect(good[i]!, good.join()).toBeLessThan(good[i - 1]! * 0.8);
+    expect(good.at(-1)).toBeGreaterThan(0);
   });
 });
 

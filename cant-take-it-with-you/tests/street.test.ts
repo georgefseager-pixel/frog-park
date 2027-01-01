@@ -96,7 +96,7 @@ describe('a thousand streets', () => {
   const say = (seed: number, what: string) => void (wrong.length < 12 && wrong.push(`seed ${seed}: ${what}`));
   const streets = Array.from({ length: SEEDS }, (_, i) => {
     const { plan, kinds } = streetFrom(i + 1);
-    return { seed: i + 1, plan, kinds, left: furnish(plan, kinds, i + 1, i % 2 === 0) };
+    return { seed: i + 1, plan, kinds, left: furnish(plan, kinds, i + 1, 1 + (i % 2)) };
   });
   const clean = () => expect(wrong.splice(0)).toEqual([]);
 
@@ -180,7 +180,7 @@ describe('a thousand streets', () => {
     clean();
     const looks = new Set(streets.map(({ plan }) => JSON.stringify(plan.rooms.map(({ x0, z1 }) => [x0, z1]))));
     expect(looks.size).toBe(SEEDS);
-    const again = furnish(streets[6]!.plan, streets[6]!.kinds, 7, true);
+    const again = furnish(streets[6]!.plan, streets[6]!.kinds, 7, 1);
     expect(JSON.stringify(again.things.map(({ type, variation, room }) => [type, variation, room]))).toBe(JSON.stringify(streets[6]!.left.things.map(({ type, variation, room }) => [type, variation, room])));
   });
 

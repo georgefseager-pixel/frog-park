@@ -26,6 +26,8 @@ export class Journey {
   readonly life: Life;
   #site: Site;
   #trips: number;
+  /** The hour you can go out again, which is the morning after you last did. */
+  #next: number;
   #doors: Partial<Record<Site, readonly number[]>>;
   #locked: Partial<Record<Site, readonly number[]>>;
   #hurt: Partial<Record<Site, readonly number[]>>;
@@ -48,6 +50,7 @@ export class Journey {
     this.heaps = new Map(home?.heaps);
     this.#site = home?.site ?? 'home';
     this.#trips = home?.trips ?? 0;
+    this.#next = home?.next ?? 0;
     this.#doors = { ...home?.doors };
     this.#locked = { ...home?.locked };
     this.#hurt = { ...home?.hurt };
@@ -77,6 +80,11 @@ export class Journey {
 
   get trips(): number {
     return this.#trips;
+  }
+
+  /** Whether there's enough of the day left to go out. Once you've been, there isn't. */
+  get rested(): boolean {
+    return this.life.hours >= this.#next;
   }
 
   /** Where you were standing, or null if you've just got out of the van. */
@@ -118,7 +126,7 @@ export class Journey {
   #explore(): readonly Thing[] {
     const seed = this.seed * 31 + this.#trips * 7919;
     const { plan, kinds } = streetFrom(seed);
-    const { things, angles, locked, hurt, windows } = furnish(plan, kinds, seed, this.#trips === 1);
+    const { things, angles, locked, hurt, windows } = furnish(plan, kinds, seed, this.#trips);
     this.#street = plan;
     this.#doors.street = angles;
     this.#locked.street = locked;
@@ -166,7 +174,17 @@ export class Journey {
     const { health } = this.life;
     this.life.pass(LIFE.driveHours);
     this.life.health = Math.max(this.life.health, Math.min(health, LIFE.leftWith));
+    if (from === 'street') this.#getHome();
     return gone;
+  }
+
+  /** It's late afternoon by the time you're back, and that's it for the day. You're hungrier for it, and no worse. */
+  #getHome(): void {
+    const { life } = this;
+    const { health, hour } = life;
+    if (hour >= LIFE.wakeHour && hour < LIFE.homeBy) life.pass(LIFE.homeBy - hour);
+    life.health = health;
+    this.#next = life.hours + life.untilMorning;
   }
 
   /** The part that changes all the time. */
@@ -179,6 +197,7 @@ export class Journey {
     return {
       ...this.lately(person, zombies),
       seed: this.seed,
+      next: this.#next,
       doors: { ...this.#doors, [this.#site]: world.doors.angles },
       locked: { ...this.#locked, [this.#site]: world.doors.locked },
       hurt: { ...this.#hurt, [this.#site]: world.doors.hurts },

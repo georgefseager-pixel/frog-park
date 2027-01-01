@@ -1037,6 +1037,10 @@ export class Game {
   /** Leaving the street means losing what's still on it, so that's shown first. Home will still be here. */
   drive(): void {
     if (this.#mode !== 'walk') return;
+    if (this.world.site === 'home' && !this.journey.rested) {
+      this.#buttons.tell('Too late to go out again today');
+      return;
+    }
     if (this.world.site === 'home') this.outside.drive();
     else this.#go('leave');
     this.#buttons.hush();

@@ -1,7 +1,7 @@
 /** What's in the chest of drawers. The same seed always gives the same contents. */
 import { CATALOGUE, DRAWER_KEYS, typeOf, type TypeKey } from '../items/catalogue';
 import type { Rng } from '../rng';
-import { CHEST_FILL, CONTENTS, DRAWER, ODD_CONTAINER_SHARE, STILL_GOOD } from '../tuning';
+import { CHEST_FILL, CONTENTS, DRAWER, ODD_CONTAINER_SHARE, SPOILING, STILL_GOOD } from '../tuning';
 
 export type Content = { readonly type: TypeKey; readonly variation: number };
 
@@ -22,12 +22,15 @@ export function oneOf(rng: Rng, weights: Readonly<Partial<Record<TypeKey, number
   return entries[0]![0];
 }
 
-/** Which one of its kind it is. Fresh food is nearly always past it. */
-export function oneLike(rng: Rng, type: TypeKey): number {
+/** How much of what was still good on the first trip would be by this one. */
+export const freshOn = (trip: number): number => Math.max(SPOILING.least, SPOILING.each ** Math.max(trip - 1, 0));
+
+/** Which one of its kind it is. Fresh food is nearly always past it, and more so the later it gets. */
+export function oneLike(rng: Rng, type: TypeKey, fresh = 1): number {
   const { variations } = typeOf(type);
   const any = variations.map((_, i) => i);
   const good = STILL_GOOD[type as keyof typeof STILL_GOOD] as number | undefined;
-  const fine = good !== undefined && rng() < good;
+  const fine = good !== undefined && rng() < good * fresh;
   const from = good === undefined ? any : any.filter((i) => !variations[i]!.off === fine);
   return from[Math.floor(rng() * from.length)]!;
 }
@@ -43,7 +46,7 @@ function standsOn(type: TypeKey): number {
 }
 
 /** What's in one drawer, shelf or box, from the bottom of the heap up. */
-export function fillContainer(rng: Rng, kind: ContentKind): Content[] {
+export function fillContainer(rng: Rng, kind: ContentKind, fresh = 1): Content[] {
   const { count, of } = CONTENTS[kind];
   const types = Array.from({ length: whole(rng, count) }, () => oneOf(rng, of));
   if (rng() < ODD_CONTAINER_SHARE) {
@@ -59,7 +62,7 @@ export function fillContainer(rng: Rng, kind: ContentKind): Content[] {
     floor -= takes;
     return true;
   });
-  return fits.map((type) => ({ type, variation: oneLike(rng, type) }));
+  return fits.map((type) => ({ type, variation: oneLike(rng, type, fresh) }));
 }
 
 /**

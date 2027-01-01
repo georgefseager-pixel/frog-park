@@ -101,7 +101,7 @@ describe('locked doors', () => {
       let [fronts, shutOut, houses] = [0, 0, 0];
       for (let seed = 1; seed <= 60; seed++) {
         const { plan, kinds } = streetFrom(seed);
-        const { locked } = furnish(plan, kinds, seed, first);
+        const { locked } = furnish(plan, kinds, seed, first ? 1 : 2);
         const each = plan.doors.flatMap(({ kind, x }, i) => (kind === 'front' ? [{ i, far: Math.abs(x - plan.van) }] : []));
         const nearest = each.reduce((best, one) => (one.far < best.far ? one : best));
         if (first) expect(locked, `seed ${seed}`).not.toContain(nearest.i);

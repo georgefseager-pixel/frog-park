@@ -153,17 +153,26 @@ describe('chasing', () => {
     return { gap, grabs: me.count.grabs };
   }
 
-  it('can be outrun, and not for ever at a walk', () => {
-    expect(chase(BODY.runSpeed, 4).gap).toBeGreaterThan(6);
-    // A middling one gains on you slowly, and the slowest don't.
-    expect(chase(BODY.walkSpeed, 3)).toMatchObject({ grabs: 0 });
-    expect(chase(BODY.walkSpeed, 18).grabs).toBe(1);
-    expect(chase(BODY.walkSpeed, 18, 0)).toMatchObject({ grabs: 0 });
+  it('can be left well behind at a run, and never catches anyone who keeps walking', () => {
+    for (const nature of [0, 0.5, 1]) {
+      expect(chase(BODY.runSpeed, 4, nature).gap, `${nature}`).toBeGreaterThan(7);
+      const walked = chase(BODY.walkSpeed, 18, nature);
+      expect(walked, `${nature}`).toMatchObject({ grabs: 0 });
+      expect(walked.gap, `${nature}`).toBeGreaterThan(2.4);
+    }
+    // Even worn out, if you don't stop.
+    expect(chase(BODY.walkSpeed * FIGHT.stagger, 12, 1)).toMatchObject({ grabs: 0 });
   });
 
-  it('runs you out of breath before it runs out itself', () => {
-    expect(1 / FIGHT.run).toBeLessThan(12);
-    expect(1 / FIGHT.run).toBeGreaterThan(6);
+  it('catches anyone who dawdles, and anyone with their arms full', () => {
+    expect(chase(BODY.walkSpeed * 0.6, 12).grabs).toBe(1);
+    const chair = BODY.walkSpeed / (1 + typeOf('armchair').weight / BODY.halvingKilograms);
+    expect(chase(chair, 12).grabs).toBe(1);
+  });
+
+  it('can’t be run from for ever', () => {
+    expect(1 / FIGHT.run).toBeLessThan(16);
+    expect(1 / FIGHT.run).toBeGreaterThan(9);
   });
 
   it('cannot be outrun carrying a sofa', () => {
@@ -321,7 +330,7 @@ describe('fighting back', () => {
   }, 60000);
 
   it('bare hands only put it off', () => {
-    expect(fights('stand', null, 1, 6).lived).toBeLessThanOrEqual(2);
+    expect(fights('stand', null, 1, 6).lived).toBeLessThanOrEqual(3);
     expect(fights('duel', null, 1, 6).lived).toBeGreaterThanOrEqual(4);
   }, 30000);
 
@@ -393,11 +402,11 @@ describe('doors', () => {
     const { world } = street(RAPIER);
     const { front, doorstep, hall } = houseIn(world);
     const { x, z } = world.plan.doors[front]!;
-    const robe = world.items().find(({ type }) => type === 'wardrobe')!;
+    const robe = world.items().find(({ type, location }) => type === 'wardrobe' && Math.hypot(location.at[0] - x, location.at[2] - z) > 2.4)!;
     const aim = { eye: new Vector3(x, 1.6, z + 2.4), way: new Vector3(0, -0.45, -1).normalize(), yaw: 0, reach: 3, within: null };
     // Whatever's in the hall already is out of the way.
     for (const { id, type, location } of world.items()) {
-      if (typeOf(type).kind === 'furniture' && Math.hypot(location.at[0] - x, location.at[2] - z) < 2.2) world.remove(id, { place: 'hands', rest: 0 }), world.store.discard(id);
+      if (id !== robe.id && typeOf(type).kind === 'furniture' && Math.hypot(location.at[0] - x, location.at[2] - z) < 2.2) world.remove(id, { place: 'hands', rest: 0 }), world.store.discard(id);
     }
     world.remove(robe.id, { place: 'hands', rest: 0 });
     const spot = [0, Math.PI / 2, Math.PI, -Math.PI / 2].map((spin) => world.spotFor(robe, 0, spin, aim)).find((found) => found && found.at.z < z + 0.75)!;

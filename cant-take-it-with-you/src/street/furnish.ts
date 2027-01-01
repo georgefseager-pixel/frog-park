@@ -5,7 +5,7 @@
 import { COUNTER, houseOf, upright, windowsOf, type Plan, type Side } from '../house/plan';
 import { restsOf, typeOf, type TypeKey } from '../items/catalogue';
 import { makeRng, type Rng } from '../rng';
-import { fillContainer, oneLike, oneOf, whole, type ContentKind } from '../rummage/fill';
+import { fillContainer, freshOn, oneLike, oneOf, whole, type ContentKind } from '../rummage/fill';
 import { LEFT } from '../tuning';
 import { Floor, GAP, FACES, outlineOf, type Rect, type Stood } from './floor';
 import type { RoomKind } from './layouts';
@@ -60,10 +60,10 @@ export const worthOf = ({ type, variation }: Pick<Thing, 'type' | 'variation'>):
 const ABOUT: Readonly<Record<RoomKind, Odds>> = {
   hall: { letter: 5, photo: 1.5, tableLamp: 2, vase: 1.5, glasses: 1.5, umbrella: 0.6, newspaper: 1 },
   passage: { vase: 1, photo: 1 },
-  living: { photo: 4, vase: 3, book: 4, mug: 3, tableLamp: 2.4, glasses: 1.5, newspaper: 2, radio: 1, mantelClock: 0.6, plant: 2, cards: 0.7, globe: 0.35, recordPlayer: 0.5, record: 1, bear: 0.3, alarmClock: 0.2 },
+  living: { photo: 4, vase: 3, book: 2, mug: 3, tableLamp: 2.4, glasses: 1.5, newspaper: 2, radio: 1, mantelClock: 0.6, plant: 2, cards: 0.7, globe: 0.35, recordPlayer: 0.5, record: 1, bear: 0.3, alarmClock: 0.2 },
   kitchen: { mug: 5, plate: 2, packet: 0.15, letter: 2, newspaper: 1.5, fruit: 2.4, bread: 1.4, milk: 0.9, jar: 0.6, radio: 0.8, teaTowel: 1.6, kettle: 0.6, glasses: 0.6, plant: 1, tin: 0.2 },
-  bedroom: { photo: 3, book: 4, alarmClock: 2, glasses: 2, vase: 1.2, tableLamp: 2.4, mug: 2, bear: 0.7, rabbit: 0.4, towel: 0.8, radio: 0.5, bandage: 0.15 },
-  spare: { book: 3, photo: 1.5, radio: 0.7, bear: 1, rabbit: 0.8, toyCar: 0.9, toyRobot: 0.4, figure: 1.5, globe: 0.6, gnome: 0.5, vase: 1, tableLamp: 1.2, alarmClock: 0.6, cricketBat: 0.35, mantelClock: 0.3, cards: 0.5 },
+  bedroom: { photo: 3, book: 2.4, alarmClock: 2, glasses: 2, vase: 1.2, tableLamp: 2.4, mug: 2, bear: 0.7, rabbit: 0.4, towel: 0.8, radio: 0.5, bandage: 0.15 },
+  spare: { book: 1.8, photo: 1.5, radio: 0.7, bear: 1, rabbit: 0.8, toyCar: 0.9, toyRobot: 0.4, figure: 1.5, globe: 0.6, gnome: 0.5, vase: 1, tableLamp: 1.2, alarmClock: 0.6, cricketBat: 0.35, mantelClock: 0.3, cards: 0.5 },
   bathroom: { toiletRoll: 5, towel: 2, vase: 0.8, bandage: 0.3, plant: 0.4 },
 };
 /** Small and shallow enough for a windowsill. */
@@ -108,6 +108,8 @@ class House {
     readonly kinds: readonly RoomKind[],
     readonly index: number,
     readonly rng: Rng,
+    /** How much of the fresh food that might have kept still has, from 0 to 1. */
+    readonly fresh: number,
   ) {}
 
   get rooms(): number[] {
@@ -137,7 +139,7 @@ class House {
     return list[Math.floor(this.rng() * list.length)]!;
   }
 
-  add(type: TypeKey, room: number, at: Spot, variation = oneLike(this.rng, type)): Thing {
+  add(type: TypeKey, room: number, at: Spot, variation = oneLike(this.rng, type, this.fresh)): Thing {
     const thing = { type, variation, at, room };
     this.things.push(thing);
     return thing;
@@ -393,14 +395,14 @@ class House {
   }
 
   put(unit: Thing, drawer: number, kind: ContentKind): void {
-    for (const { type, variation } of fillContainer(this.rng, kind)) this.add(type, unit.room, { how: 'in', unit, drawer }, variation);
+    for (const { type, variation } of fillContainer(this.rng, kind, this.fresh)) this.add(type, unit.room, { how: 'in', unit, drawer }, variation);
   }
 
   /** Books, mostly, with whatever else there was. `extras` go on the shelves too. */
   shelve(unit: Thing | null, extras: Odds, share: number): void {
     if (!unit) return;
     for (let level = 0; level < SHELVES; level++) {
-      if (this.chance(0.1)) continue;
+      if (this.chance(0.3)) continue;
       let across = 0;
       while (across < 0.68) {
         if (this.chance(share)) {
@@ -415,13 +417,13 @@ class House {
           across += wide + gap;
           continue;
         }
-        const many = whole(this.rng, [2, 6]);
+        const many = whole(this.rng, [1, 4]);
         for (let n = 0; n < many && across < 0.7; n++) {
           this.add('book', unit.room, { how: 'shelf', unit, level, rest: SPINE, gap: n === many - 1 ? 0.06 : 0.0015 });
           across += 0.036;
         }
         across += 0.06;
-        if (this.chance(0.35)) break;
+        if (this.chance(0.55)) break;
       }
     }
   }
@@ -483,7 +485,7 @@ function living(house: House, room: number): void {
       const [fx, fz] = facing(face);
       const off = 0.42 + 0.3 + 0.25;
       const table = house.stand('coffeeTable', room, x + fx * off, z + fz * off, face) ?? house.stand('coffeeTable', room, x + fx * (off + 0.16), z + fz * (off + 0.16), face);
-      if (table) for (let i = whole(rng, [1, 3]); i > 0; i--) house.about(room, oneOf(rng, { mug: 4, newspaper: 3, glasses: 2, book: 3, cards: 1, plate: 1, photo: 0.3 }));
+      if (table) for (let i = whole(rng, [1, 3]); i > 0; i--) house.about(room, oneOf(rng, { mug: 4, newspaper: 3, glasses: 2, book: 1.8, cards: 1, plate: 1, photo: 0.3 }));
     }
   }
   for (let i = house.pick([0, 1, 1, 2]); i > 0; i--) {
@@ -590,7 +592,7 @@ function bedroom(house: House, room: number): void {
       const top = table && house.tops.get(room)?.find(({ under }) => under === table);
       if (!top) continue;
       if (house.chance(0.6)) house.onto(top, 'tableLamp');
-      for (let i = whole(rng, [0, 2]); i > 0; i--) house.onto(top, oneOf(rng, { book: 4, alarmClock: 2, glasses: 2, mug: 2, photo: 1, cards: 0.3 }));
+      for (let i = whole(rng, [0, 2]); i > 0; i--) house.onto(top, oneOf(rng, { book: 2.6, alarmClock: 2, glasses: 2, mug: 2, photo: 1, cards: 0.3 }));
     }
     if (house.chance(0.12)) house.add(house.pick(['bear', 'rabbit']), room, { how: 'on', under: bed, across: house.between(-0.3, 0.3), out: -0.35, turn: 0, rest: 0 });
   }
@@ -632,7 +634,7 @@ function spare(house: House, room: number): void {
     if (house.chance(0.6)) rug(house, room, { x: house.plan.rooms[room]!.x0, z: house.plan.rooms[room]!.z0 });
   } else if (use === 'study') {
     const desk = house.against('diningTable', room);
-    if (desk) for (let i = whole(rng, [2, 4]); i > 0; i--) house.about(room, oneOf(rng, { book: 4, letter: 3, glasses: 1.4, mug: 2, tableLamp: 2, radio: 1, globe: 1, photo: 1 }));
+    if (desk) for (let i = whole(rng, [2, 4]); i > 0; i--) house.about(room, oneOf(rng, { book: 2.6, letter: 3, glasses: 1.4, mug: 2, tableLamp: 2, radio: 1, globe: 1, photo: 1 }));
     house.amid('chair', room, (x, z) => (desk ? -Math.hypot(x - placeOf(desk).x, z - placeOf(desk).z) : 0), [0, 90, 180, 270]);
     for (let i = house.pick([1, 2, 2]); i > 0; i--) house.shelve(house.against('bookcase', room, () => 0, { variation: 1 }), ABOUT.spare, 0.16);
     house.fill(house.chance(0.6) ? house.against('cabinet', room) : null, ['papers']);
@@ -746,8 +748,8 @@ function big(house: House, room: number, type: TypeKey): void {
 
 // The whole street ------------------------------------------------------------------------
 
-/** Everything in a street, from one number. `first` is a first trip, when the nearest house is always open. */
-export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, first = false): Furnishing {
+/** Everything in a street, from one number. On the first trip the nearest house is always open, and the later it is, the less has kept. */
+export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, trip = 2): Furnishing {
   const rng = makeRng(seed ^ 0x5bd1e995);
   const windows = windowsOf(plan);
   const glass = windows.map(() => 0);
@@ -759,7 +761,7 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, fi
   const nearest = plan.houses.reduce((best, { gate }, i) => (Math.abs(gate - plan.van) < Math.abs(plan.houses[best]!.gate - plan.van) ? i : best), 0);
 
   plan.houses.forEach((_, index) => {
-    const house = new House(plan, kinds, index, rng);
+    const house = new House(plan, kinds, index, rng, freshOn(trip));
     const owner = someone(rng);
     owners.push(owner);
     house.builtIn();
@@ -795,7 +797,7 @@ export function furnish(plan: Plan, kinds: readonly RoomKind[], seed: number, fi
     const [front] = doorsOf('front');
     const backs = doorsOf('back');
     const inner = doorsOf('inside');
-    const open = first && index === nearest;
+    const open = trip === 1 && index === nearest;
     if (owner.since === 'looted' && house.chance(LEFT.broken)) hurt[front!] = 1;
     else if (!open && house.chance(owner.since === 'hideout' ? 0.9 : LEFT.front)) locked.push(front!);
     for (const back of backs) if (house.chance(LEFT.back)) locked.push(back);

@@ -90,7 +90,7 @@ export class Danger {
       {
         grab: (zombie) => this.#grabbed(zombie),
         bite: (zombie) => {
-          if (this.#grip?.zombie === zombie) hooks.hurt(zombie, 'bite');
+          if (this.#grip?.zombie === zombie) this.#hurt(zombie, 'bite');
         },
         cry: (zombie, cry) => {
           sound.cry(cry, zombie.look, zombie, near(zombie));
@@ -148,7 +148,7 @@ export class Danger {
   /** One of them has reached you. The first gets hold of you, and the rest do what they can. */
   #grabbed(zombie: Zombie): boolean {
     if (this.#grip) {
-      this.#hooks.hurt(zombie, 'claw');
+      this.#hurt(zombie, 'claw');
       return false;
     }
     if (this.#clear > 0) return false;
@@ -160,6 +160,14 @@ export class Danger {
     this.#hooks.grabbed(zombie);
     return true;
   }
+
+  /** Never two at once: you get to see what each one did to you. */
+  #hurt(zombie: Zombie, how: 'bite' | 'claw'): void {
+    if (this.#sore > 0) return;
+    this.#sore = FIGHT.sore;
+    this.#hooks.hurt(zombie, how);
+  }
+  #sore = 0;
 
   /** Who has hold of you, if anyone has. */
   get grip(): Readonly<Grip> | null {
@@ -220,6 +228,7 @@ export class Danger {
   #stepFight(dt: number): void {
     this.#rest -= dt;
     this.#clear -= dt;
+    this.#sore -= dt;
     const { breath, arms } = this;
     const grip = this.#grip;
     if (grip) {

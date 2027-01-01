@@ -236,6 +236,9 @@ async function start() {
     window.addEventListener('pagehide', leaving);
   }
 
+  // A long press is never for picking out words.
+  for (const grab of ['selectstart', 'dragstart'] as const) document.addEventListener(grab, (event) => event.preventDefault());
+
   // Nothing moves while you're away, and with anyone about you say when it starts again.
   const cover = document.querySelector<HTMLElement>('#pause')!;
   const [menu, sure] = [cover.querySelector<HTMLElement>('.menu')!, cover.querySelector<HTMLElement>('.sure')!];
@@ -263,10 +266,12 @@ async function start() {
     game.interrupt();
     keeper?.write();
     cover.hidden = false;
+    document.body.classList.add('paused');
   };
   const carryOn = () => {
     paused = false;
     cover.hidden = true;
+    document.body.classList.remove('paused');
     sound.hush(false);
   };
   const listen = () => {

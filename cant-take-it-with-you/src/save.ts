@@ -28,6 +28,8 @@ export type Home = {
   readonly site?: Site;
   /** How many times you've been out. */
   readonly trips?: number;
+  /** The hour you can go out again, counted as `body.hours` is. */
+  readonly next?: number;
   readonly doors?: Doors;
   /** Where things were out of doors here when you came. */
   readonly found?: Readonly<Record<string, readonly number[]>>;

@@ -23,7 +23,7 @@ A first-person zombie survival game for phones where the reward is stuff. You dr
 
 ## Core loop
 
-A trip should take 10 to 15 minutes, with natural stopping points at home.
+A trip should take 10 to 15 minutes, with natural stopping points at home. **There’s one trip in a day.** Whenever you get back it’s late afternoon, and you can’t go out again until you’ve slept.
 
 Every trip ends in a choice about what to leave behind:
 
@@ -244,6 +244,7 @@ It’s a few weeks since anyone did the shopping. Kitchens are full of food, and
 
 - **Fresh food is everywhere:** bread, milk, fruit, vegetables, meat, cheese, leftovers. Nearly all of it is mouldy, sour or black, and you can see which.
 - **A little of it isn’t.** Some things keep: potatoes, onions, apples, a wax-covered cheese. You have to sift through the rest to find them.
+- **It gets rarer with every trip,** because it’s all getting older. Early on, a fruit bowl is worth a look. Two weeks in, a good apple is a real find, and it’s tins or nothing.
 - **Good supplies are scarce.** Tins, bottled water and bandages are worth being pleased about. A house might have two or three good meals in it, not a fortnight’s.
 - **Rotten food can still be taken,** like anything else. Your character won’t eat it.
 - **Good fresh food doesn’t last.** It goes off at home too, until there’s a fridge that works.
@@ -284,7 +285,22 @@ This is the model for the kind of extra the game should be full of: two things y
 - **Different seeds grow different plants,** and the packet says which.
 - **Nothing explains it up front.** Look at a dead plant with seeds in the house, and the button says what you can do.
 
-**Keep adding things like this.** They’re small, they use what’s already in the houses, and each one gives you something new to look for.
+**Keep adding things like this.** Learning to play something is another. They’re small, they use what’s already in the houses, and each one gives you something new to look for.
+
+### Learning to play something
+
+Another example of the same kind: a guitar, or any other instrument.
+
+1. **Bring home a guitar,** and your character will pick it up of an evening. It relieves a tiny bit of boredom, and not for long.
+2. **The rundown says why:** “Tried to play the guitar. You don’t know how.” After a few nights of that it does nothing at all.
+3. **A book on playing the guitar changes that.** It has to be a beginner’s one. Working through it takes several evenings, and each one eases boredom more than strumming did.
+4. **Then you need the next book.** Once your character has learnt what’s in it, they’re stuck again until you find an intermediate one, and after that an advanced one.
+5. **Someone who can really play never gets tired of it.** It’s one of the best things to have in the house.
+
+- **An advanced book is no use to a beginner.** “Couldn’t follow *Advanced Guitar*.” It’s still worth keeping for later.
+- **Each instrument is its own skill,** with its own books: guitar, keyboard, violin and so on.
+- **The books turn up like any others,** titled and on somebody’s shelf, more often in a musician’s house.
+- **It belongs to your character,** and it goes when they do.
 
 ### Animals
 
@@ -362,6 +378,7 @@ Once you’re back from a trip and have put everything where you want it, you ca
 | A mattress on the floor | A poor night’s sleep. A proper bed is better, and better still with pillows and blankets |
 | No toilet roll | Uncomfortable |
 | No toothbrush and toothpaste | A little uncomfortable, every day |
+| An instrument | Very little until your character can play it. See Learning to play something |
 | A book you haven’t read | Eases boredom, most of all in a favourite genre. Rereading one does less each time |
 | Nothing to do | Boredom climbs |
 | A console, records or an arcade machine that works | Eases boredom, less so if it’s the same thing every night |
@@ -405,6 +422,7 @@ Only food and water are compulsory. Comfort and boredom make the rest worth havi
 | A games console | Power, a television, a controller | Evenings that aren’t dull, and a hunt for a second controller |
 | A handheld console | Batteries | Something to do without the generator |
 | A bookcase | Books you haven’t read | Checking every shelf you pass |
+| A guitar | A beginner’s book, then harder ones | Something to get better at, and a reason to read every spine |
 | A record player | Power, records | A search through every shelf of records you pass |
 | A camping stove | Gas canisters | Hot meals from tins and dried food |
 | A dead houseplant | Seeds, and a little water each day | A plant of your own, and then a windowsill of them |
@@ -424,7 +442,7 @@ Some of the best items come home not quite working: a clock without its key, a p
 
 ### Keeping the balance
 
-- A good haul should buy two or three quiet days. Home must have time to be enjoyable.
+- A good haul should buy two or three quiet days, with no need to go out at all. Home must have time to be enjoyable.
 - Time passes while you play, cook and rearrange, so relaxing slowly creates the next trip.
 - The game never gives quests. It says what your character is missing, and the player decides whether to do anything about it.
 
@@ -437,6 +455,7 @@ Survival exists to push the player out of the door. Playing carefully should wor
 - Food and water fall steadily. At zero, health drains slowly enough to allow one more trip.
 - Fuel limits how far you can go, so distant regions cost more. It also runs your generator.
 - Comfort and boredom depend on your home. See Days at home.
+- You get home in the late afternoon however quick you were, with the evening to put things away, eat and potter about.
 - Ending the day at home passes the night, and shows you what you ate and drank. Staying out after dark is allowed and dangerous.
 
 ### Zombies and noise
@@ -446,9 +465,10 @@ Zombies react to sound first and sight second. One is a problem. Two are a reaso
 - **There are plenty of them.** Several are about on any street when you get there, and some are shut in the houses. Every loud noise brings more, and they don’t all go away again.
 - **You get a moment when you arrive.** Nobody’s waiting right where you park, and it’s a little while before they notice you: longest on your first trip, when the nearest house has nobody in it either. Get indoors before it runs out.
 - **More with every trip.** The first street has half a dozen. Ten trips in, there are twice as many, and quiet is harder to come by.
-- **Running usually works, if you do it at once.** Someone who leaves when they’re noticed nearly always gets away. Someone who finishes the drawer first gets hurt, and someone who stays dies.
-- **They’re patient, then quick.** They shuffle until they’re sure of you, and then they’re faster than you walk, with a lunge at the end. You can outrun one, but not for long, and not while carrying a sofa.
-- **They grab.** Arms up, then a lunge, so there’s always a moment to step back or shove. Once one has hold of you, you have a couple of seconds to push it off before it bites. Its friends don’t wait their turn.
+- **Leaving works, if you do it at once.** Someone who goes when they’re noticed nearly always gets away. Someone who finishes the drawer first gets hurt, and someone who stays dies.
+- **You’re quicker than they are.** Keep walking and none of them will catch you. Run and you leave them behind. What they have is numbers, and that they don’t give up.
+- **So it’s stopping that gets you caught.** A shut door, a dead end, another one coming the other way, one more drawer, or your arms full of sofa.
+- **They grab.** Arms up, then a short lunge, so there’s always a moment to step back or shove. Keep moving and it misses. Once one has hold of you, you have a couple of seconds to push it off before it bites. Its friends don’t wait their turn.
 - **They’re heavy.** They’re thrown about by a blow, they fall differently every time, and they get back up. Stopping one for good takes several.
 
 | Action | Heard from about |
@@ -628,7 +648,7 @@ Phases 0 to 5 are built. Build one phase at a time, and play it on a real phone 
 
 ### Phase 8: Days at home
 
-- **Build:** comfort and boredom, the full rundown, being told what’s missing, things that run out, rereading, recognising collections, and the everyday items this needs, such as toothbrushes, toothpaste, soap, bedding, films and games. Growing houseplants, from a dead one and some seeds. Choosing your character’s tastes when a new game starts, and favourite and least favourite genres changing how much things help.
+- **Build:** comfort and boredom, the full rundown, being told what’s missing, things that run out, rereading, recognising collections, and the everyday items this needs, such as toothbrushes, toothpaste, soap, bedding, films and games. Growing houseplants, from a dead one and some seeds. Instruments, and learning to play them from books. Choosing your character’s tastes when a new game starts, and favourite and least favourite genres changing how much things help.
 - **Leave out:** anything that makes comfort or boredom a way to die.
 - **Done when:** the rundown matches what’s really in the home, at least 30 kinds of item affect it, and a well-filled home is clearly happier than a bare one.
 - **Play test:** does the rundown make you want to go and find something?

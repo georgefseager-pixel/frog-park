@@ -54,9 +54,11 @@ export const LIFE = {
   wakeHour: 7,
   /** How long the drive takes, each way. */
   driveHours: 1,
+  /** You're never home before this. One trip is a day's work, however quick you were. */
+  homeBy: 16.7,
   /** Hours from full to empty, how much slower that is asleep, and how much quicker on an empty stomach. */
   foodHours: 40,
-  waterHours: 28,
+  waterHours: 34,
   asleep: 0.55,
   without: 1.15,
   /** Supper: how full you'd like to be in the morning, how much of something has to be wanted to be worth opening it, and how many things you'd have. */
@@ -100,13 +102,13 @@ export const LIFE = {
 export const ZOMBIES = {
   radius: 0.22,
   eyes: 1.52,
-  /** Ambling about, going to see what that noise was, and coming for you. You walk at 1.45 and run at 3.1. */
+  /** Ambling about, going to see what that noise was, and coming for you. You walk at 1.45 and run at 3.1, so even the quickest is slower than a brisk walk. */
   amble: 0.42,
-  seek: 1,
-  chase: 1.58,
+  seek: 0.82,
+  chase: 1.16,
   /** Some are quicker than others, by up to this much either way. */
-  varies: 0.17,
-  turnSpeed: 3.4,
+  varies: 0.13,
+  turnSpeed: 2.9,
   /** How far they can see you by day and in the dark, and how wide, in radians either side. */
   sight: 9.5,
   sightInDark: 4,
@@ -122,16 +124,16 @@ export const ZOMBIES = {
   /** What the others hear when one of them sees you. */
   calls: 7,
   /** It draws back this close, throws itself at you, and has you if it gets this near. It can reach over things this far. */
-  lungeFrom: 1.6,
-  coil: 0.34,
-  coilSearching: 1.25,
-  coilSpeed: 1,
-  lungeSpeed: 3.8,
-  lungeSeconds: 0.46,
-  catches: 0.74,
+  lungeFrom: 1.5,
+  coil: 0.38,
+  coilSearching: 1.35,
+  coilSpeed: 0.8,
+  lungeSpeed: 3.3,
+  lungeSeconds: 0.42,
+  catches: 0.64,
   over: 0.98,
   /** Getting over having missed. */
-  recover: [0.8, 1.3],
+  recover: [0.95, 1.5],
   /** How close it holds you, how long before it bites, and how long until the next one. */
   holdsAt: 0.55,
   bites: [1.5, 2.8],
@@ -155,8 +157,8 @@ export const ZOMBIES = {
   topplesLunging: 0.6,
   /** Hit this hard in a short time, one goes down. How long for, and how long it takes to get up. */
   floors: 0.36,
-  floored: [4, 7],
-  rises: 2.3,
+  floored: [3, 5.2],
+  rises: 2,
   /** How quickly it shakes off being hit. */
   steadies: 0.07,
   /** A blow counts for this much more with it on the floor. */
@@ -203,13 +205,13 @@ export const FIGHT = {
   /** How early you can press for the next one. */
   eager: 0.28,
   /** What each costs you. Running is by the second. */
-  swing: 0.155,
+  swing: 0.175,
   shove: 0.13,
   struggle: 0.028,
-  run: 0.105,
+  run: 0.075,
   /** What comes back every second, standing still and walking, and how long you have to stop first. */
   back: 0.17,
-  backWalking: 0.1,
+  backWalking: 0.075,
   pause: 0.8,
   /** Out of breath below this, until it's back to this. */
   spent: 0.04,
@@ -217,10 +219,12 @@ export const FIGHT = {
   /** What you're worth out of breath: how hard you hit, how long you take over it, and how fast you go. */
   weak: 0.4,
   slow: 1.6,
-  stagger: 0.8,
+  stagger: 0.93,
   /** How much each push does towards getting one off you, and how much you lose every second. */
   push: 0.2,
   slips: 0.26,
+  /** After one of them has hurt you, nothing else can for this long. */
+  sore: 0.12,
 } as const;
 
 /** Keeping them out. How many blows it takes one of them to get through each kind of thing. They land one about every second. */
@@ -334,8 +338,12 @@ export const BODY = {
 export const TOUCH = {
   stickRadius: 54,
   stickDeadZone: 0.14,
-  /** Push the stick this far along its radius to run. */
-  runAt: 0.97,
+  /** How far along its radius the stick is at a full walk, where you start to run, and how far back it has to come before you stop. */
+  walkAt: 0.68,
+  runAt: 0.9,
+  runUntil: 0.72,
+  /** The stick comes along behind a thumb that goes further than this, so turning round is always quick. */
+  trailsAt: 1.25,
   lookRadiansPerPixel: 0.0046,
   /** Less movement than this, for less time than this, is a tap. */
   tapPixels: 10,
@@ -471,7 +479,7 @@ export const CONTENTS = {
   veg: { count: [2, 4], of: { potatoes: 1.5, onions: 2, fruit: 5 } },
   bottles: { count: [0, 2], of: { bottle: 1.9, milk: 2, longLife: 1.1 } },
   fridge: { count: [2, 4], of: { meat: 3, leftovers: 3, milk: 1.6, cheese: 1.3, eggs: 1.2, fruit: 1.4, jar: 0.5, bottle: 0.3 } },
-  toys: { count: [4, 7], of: { figure: 5, bear: 2, rabbit: 1.5, toyCar: 2, book: 2, batteries: 0.6, cards: 0.6 } },
+  toys: { count: [4, 7], of: { figure: 5, bear: 2, rabbit: 1.5, toyCar: 2, book: 1.2, batteries: 0.6, cards: 0.6 } },
   bathroom: { count: [3, 6], of: { toiletRoll: 6, bandage: 0.6, towel: 2 } },
   /** Boxes of what somebody was interested in. */
   clockwork: { count: [3, 5], of: { alarmClock: 5, mantelClock: 1.6, screwdriver: 1.2, letter: 1.4 } },
@@ -490,6 +498,8 @@ export const CONTENTS = {
 
 /** How often each kind of fresh food is still good. Everything that isn't here has one version, and it's whatever it looks like. */
 export const STILL_GOOD = { fruit: 0.24, potatoes: 0.28, onions: 0.3, cheese: 0.34, eggs: 0.16 } as const;
+/** What's left of those shares with each trip, and the least there ever is. Somewhere, something has always kept. */
+export const SPOILING = { each: 0.84, least: 0.08 } as const;
 
 export const STOW = {
   /** Backpack squares are drawn this big beside the van, so both are easy to touch. */

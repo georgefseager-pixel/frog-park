@@ -40,6 +40,10 @@ The project owner has asked for these. They win over `design.md`.
 - **Any noise is dangerous,** and heavier is louder. Moving heavy things and taking furniture apart can be heard.
 - **Weapons have to be got out** of the backpack and into your hands, which takes time and leaves you unable to carry anything else. “He can’t just spam crowbar and be fine.”
 - **Most food is rotten.** You sift through it for what’s still good. Practical supplies are scarce on purpose, so don’t make them easier to stock up on.
+- **Anyone who keeps walking gets away.** Zombies chase more slowly than you walk. Stopping, a dead end or full hands is what gets you caught. Don’t speed them up to add danger: add more of them, or fewer ways out.
+- **One trip a day.** You’re home no earlier than late afternoon (`LIFE.homeBy`), and can’t go again until the next morning (`Journey.rested`).
+- **Fresh food gets rarer with each trip** (`SPOILING`), and books are for finding, not filling shelves.
+- **No text can be selected,** anywhere. The pause button hides whenever the other buttons do.
 - **There’s always a pause button,** and the save can be reset from the pause screen, after asking. That stops the `Keeper` first, as dying does. It isn’t offered when nothing’s being saved.
 - **Skirting boards hold nothing up.** What’s put against a wall goes down to the floor in front of them (`clearSkirting` in `solids.ts`).
 
@@ -49,6 +53,7 @@ The project owner’s ideas, not to be built until their phase:
 
 - **Phase 6, driving:** the player drives the van, in and out of every area, and chooses where to park. Close is quick to load but brings zombies with the noise, far is a long carry. Streets built now should leave room for it.
 - **Phase 6, the compound:** home gets a chain-link fence and a gate, and should feel safe. There are no zombies there at all, not at the fence, not in the distance, not heard, and noise at home does nothing. Need, or wanting more, is what sends you out. The van keeps its spot at the end of the drive.
+- **Phase 8, instruments:** a guitar does next to nothing for boredom until your character can play it, which takes a beginner’s book, then harder ones.
 - **Phase 8, houseplants:** a dead plant and a packet of seeds make a pot you can grow something in, and ending the day asks whether to spend some water on it. The project owner gave this as the model for the kind of extra mechanic the game should have more of.
 
 ## Working here

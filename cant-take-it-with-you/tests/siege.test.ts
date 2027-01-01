@@ -66,7 +66,7 @@ describe('something at the front door', () => {
       ran++;
       world.free();
     }
-    expect(caught, 'caught by the ones at the door').toBeLessThanOrEqual(1);
+    expect(caught, 'caught by the ones at the door').toBeLessThanOrEqual(2);
     // All that banging brings others along the road, so it isn't certain.
     expect(got, 'got to the van').toBeGreaterThanOrEqual(ran - 2);
   }, 60000);

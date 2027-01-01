@@ -203,7 +203,7 @@ export class Zombie {
 
   /** How much it can take. */
   get tough(): number {
-    return 0.88 + this.nature * 0.3;
+    return 0.96 + this.nature * 0.34;
   }
 
   get #quick(): number {

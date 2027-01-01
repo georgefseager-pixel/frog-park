@@ -282,7 +282,7 @@ export function houseIn(world: World, index = 0) {
   const mine = ({ x, z }: Spot) => x > house.outer.x0 - 0.2 && x < house.outer.x1 + 0.2 && z > house.outer.z0 - 0.2 && z < house.outer.z1 + 0.2;
   const of = (kind: string) => plan.doors.findIndex((door) => door.kind === kind && mine(door));
   const [front, back] = [of('front'), of('back')];
-  for (const door of [front, back]) doors.unlock(door);
+  plan.doors.forEach((door, i) => mine(door) && doors.unlock(i));
   const glass = windows.plans.flatMap((each, i) => (each.room >= house.rooms[0] && each.room < house.rooms[1] ? [i] : []));
   const hall = { x: plan.doors[front]!.x, z: plan.doors[front]!.z + 1.3 };
   return { house, front, back, hall, windows: glass, doorstep: { x: plan.doors[front]!.x, z: plan.doors[front]!.z - 1 } };
