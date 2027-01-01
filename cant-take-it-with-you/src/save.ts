@@ -130,6 +130,8 @@ export class Keeper {
   #changed = false;
   #moved = false;
   #wait = 0;
+  /** Seconds since everything was last written. */
+  #since = Infinity;
   /** Told when saving stops working, and when it starts again. */
   onTrouble: (trouble: boolean) => void = () => {};
   #trouble = false;
@@ -144,9 +146,9 @@ export class Keeper {
     for (const [container, heap] of saved?.heaps ?? []) this.#heaps.set(container, heap);
   }
 
-  /** Something has changed, so write soon. */
+  /** Something has changed, so write soon. But not over and over, for as long as somebody's beating a door down. */
   touch(): void {
-    if (!this.#changed) this.#wait = Math.min(this.#moved ? this.#wait : Infinity, 0.35);
+    if (!this.#changed) this.#wait = Math.max(0.35, 2.5 - this.#since);
     this.#changed = true;
   }
 
@@ -157,6 +159,7 @@ export class Keeper {
   }
 
   step(dt: number): void {
+    this.#since += dt;
     if (!this.#changed && !this.#moved) return;
     if ((this.#wait -= dt) > 0) return;
     if (this.#changed) this.write();
@@ -215,6 +218,7 @@ export class Keeper {
         this.#heaps.delete(container);
       }
       this.#changed = false;
+      this.#since = 0;
       this.#writePerson();
       this.#tell(false);
     } catch (error) {

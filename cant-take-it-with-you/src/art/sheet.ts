@@ -1,6 +1,6 @@
 /**
  * Lays out every item and variation. Run `npm run dev` and open art.html.
- * `people=idle,chase` shows the zombies instead. `only=jumper,sock`, `kind=furniture`, `cols=6`, `folded`, `stand` for how they look in a room, and `open` for furniture.
+ * `people=idle,chase` shows the zombies instead, and `travel=right` a picture for the drive. `only=jumper,sock`, `kind=furniture`, `cols=6`, `folded`, `stand` for how they look in a room, and `open` for furniture.
  */
 import {
   ACESFilmicToneMapping,
@@ -20,11 +20,13 @@ import { Pile } from '../rummage/pile';
 import { prepareReflections } from './build';
 import { swing, UNITS } from '../scene/units';
 import { showPeople } from './people';
+import { showTravel } from './travel';
 import { hangingPose, restingPose, solidOf } from './shapes';
 import { restsOf } from '../items/catalogue';
 
 const query = new URLSearchParams(location.search);
-if (query.has('people')) showPeople(query);
+if (query.has('travel')) showTravel(query.get('travel')!);
+else if (query.has('people')) showPeople(query);
 else showItems();
 
 function showItems(): void {

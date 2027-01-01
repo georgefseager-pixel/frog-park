@@ -75,6 +75,9 @@ const clamp = MathUtils.clamp;
 class Skin {
   readonly #parts: BufferGeometry[] = [];
 
+  /** `rough` is for far away, with about a quarter as much to draw. */
+  constructor(readonly rough = false) {}
+
   /** `seam` is how many points go round, when the last one sits on the first. */
   #make(points: number[], bones: number[], weights: number[], uvs: number[], shades: number[], index: number[], seam: number): void {
     const geometry = new BufferGeometry();
@@ -105,6 +108,7 @@ class Skin {
 
   /** A skin stretched over slices. `place` says where a point is on the sheet, and `shade` how dark it is. */
   loft(rings: readonly Ring[], sides: number, place: (at: At, across: number, along: number) => Place, shade: (at: At, across: number) => number = () => 1, caps = true): this {
+    if (this.rough) sides = Math.max(5, Math.round(sides * 0.55));
     const points: number[] = [];
     const bones: number[] = [];
     const weights: number[] = [];
@@ -158,6 +162,7 @@ class Skin {
 
   /** A ball pulled about into some other shape. `shape` is given a direction, and says how far out to go. */
   ball(at: At, bone: BoneName, sides: number, down: number, shape: (x: number, y: number, z: number) => At, place: (out: At, x: number, y: number, z: number, across: number) => Place, shade: (x: number, y: number, z: number) => number = () => 1, jaw: (y: number, z: number) => number = () => 0): this {
+    if (this.rough) [sides, down] = [Math.max(6, Math.round(sides * 0.45)), Math.max(5, Math.round(down * 0.4))];
     const points: number[] = [];
     const bones: number[] = [];
     const weights: number[] = [];
@@ -269,8 +274,8 @@ function addArms(skin: Skin, wide: number, fist = false): void {
   }
 }
 
-function bodyOf(look: Person, rng: Rng): BufferGeometry {
-  const skin = new Skin();
+function bodyOf(look: Person, rng: Rng, rough: boolean): BufferGeometry {
+  const skin = new Skin(rough);
   const { wide } = look;
 
   for (const side of [1, -1]) {
@@ -414,7 +419,10 @@ function bodyOf(look: Person, rng: Rng): BufferGeometry {
   return skin.build();
 }
 
-const shapes = new Map<number, BufferGeometry>();
+/** Each of them close up, and from far away. */
+const shapes = new Map<number, { readonly near: BufferGeometry; readonly far: BufferGeometry }>();
+/** Further off than this, in metres, the rough one will do. And this much closer before it's changed back. */
+const [ROUGH_FROM, ROUGH_BACK] = [10, 1.5];
 const clothes = new Map<number, MeshStandardMaterial>();
 function clothFor(which: number): MeshStandardMaterial {
   let cloth = clothes.get(which);
@@ -504,6 +512,8 @@ const LIMBS = [
 
 export class Figure {
   readonly root = new Group();
+  readonly #shape: { readonly near: BufferGeometry; readonly far: BufferGeometry };
+  readonly #mesh: SkinnedMesh;
   readonly #bones: Map<BoneName, Bone>;
   readonly #shade: Mesh;
   /** Its own way of holding itself, from -1 to 1. */
@@ -524,16 +534,27 @@ export class Figure {
     const which = look % YOU;
     const person = PEOPLE[which]!;
     let shape = shapes.get(which);
-    if (!shape) shapes.set(which, (shape = bodyOf(person, makeRng(900 + which * 17))));
+    if (!shape) {
+      const made = (rough: boolean) => bodyOf(person, makeRng(900 + which * 17), rough);
+      shapes.set(which, (shape = { near: made(false), far: made(true) }));
+    }
+    this.#shape = shape;
     blob ??= new MeshBasicMaterial({ map: contactShadow(), transparent: true, opacity: 0.6, depthWrite: false });
-    const { mesh, bones } = boned(shape, which);
+    const { mesh, bones } = boned(shape.near, which);
     this.#bones = bones;
+    this.#mesh = mesh;
     this.#shade = new Mesh(spotOnFloor, blob);
     this.#shade.renderOrder = 1;
     this.root.add(mesh, this.#shade);
     this.root.scale.set(person.tall * (0.6 + person.wide * 0.4), person.tall, person.tall * (0.6 + person.wide * 0.4));
     this.#droop = ((which * 7919) % 13) / 6.5 - 1;
     this.#phase = which * 1.7;
+  }
+
+  /** How far off it's being looked at from, in metres. */
+  from(away: number): void {
+    const { near, far } = this.#shape;
+    this.#mesh.geometry = away > ROUGH_FROM - (this.#mesh.geometry === far ? ROUGH_BACK : 0) ? far : near;
   }
 
   /** Moves it along. `seconds` is any clock that keeps going. */

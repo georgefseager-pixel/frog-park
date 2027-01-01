@@ -173,7 +173,7 @@ export function buildCompound(plan: Plan, fence: NonNullable<Plan['fence']>): Ya
       const thick = 0.55;
       const height = tall + Math.sin(n * 2.3) * 0.18;
       root.add(Math.abs(bx - ax) > Math.abs(bz - az) ? hedge(Math.min(cx, dx), Math.max(cx, dx), cz - thick, cz + thick, height, n, green, 0.5) : hedge(cx - thick, cx + thick, Math.min(cz, dz), Math.max(cz, dz), height, n, green, 0.5));
-      if (rng() < 0.42) root.add(tree(cx + between(rng, 0, 4), cz + between(rng, -0.5, 0.5), between(rng, 4, 7.5), 500 + n, green));
+      if (rng() < 0.42) root.add(tree(cx + between(rng, 0, 4), cz + between(rng, -0.5, 0.5), between(rng, 4, 7.5), 500 + n));
     }
   };
   row(x0 - 46, z0 - 26, gate - 3.4, z0 - 26, 1.5);
@@ -182,7 +182,7 @@ export function buildCompound(plan: Plan, fence: NonNullable<Plan['fence']>): Ya
   row(x1 + 24, z0 - 26, x1 + 24, z1 + 30, 1.6);
   row(x0 - 46, z1 + 27, x1 + 46, z1 + 27, 1.7);
   for (const side0 of [-1, 1]) row(gate + side0 * 3.4, z0 - 27, gate + side0 * 3.4, z0 - 56, 1.4);
-  for (const [x, z, tall] of [[x0 - 15, z0 - 12, 6.8], [x1 + 13, z0 - 15, 7.4], [x0 - 12, z1 + 12, 6.2], [x1 + 9, z1 + 15, 8], [x0 - 19, 2, 7.2]] as const) root.add(tree(x, z, tall, Math.round(x * 7), green));
+  for (const [x, z, tall] of [[x0 - 15, z0 - 12, 6.8], [x1 + 13, z0 - 15, 7.4], [x0 - 12, z1 + 12, 6.2], [x1 + 9, z1 + 15, 8], [x0 - 19, 2, 7.2]] as const) root.add(tree(x, z, tall, Math.round(x * 7)));
   const timber = matt('#6b5a48');
   const wire = lit(new MeshBasicMaterial({ color: '#8b867a' }));
   const stands = [-44, -18, 8, 34, 60];

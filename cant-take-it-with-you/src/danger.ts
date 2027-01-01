@@ -341,6 +341,7 @@ export class Danger {
     const { seen } = you;
     this.crowd.step(
       this.#slow(dt),
+      camera,
       horde,
       (zombie) => seen?.has(horde.roomOf(zombie)) ?? false,
       (zombie) => sound.shuffle(zombie, this.#seen(zombie)),

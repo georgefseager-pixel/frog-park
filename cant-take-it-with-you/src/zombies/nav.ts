@@ -34,7 +34,8 @@ export const WINDOW = 1000;
 export const CELL = 0.15;
 /** A step to the side, and a step across a corner. */
 const [STRAIGHT, ACROSS] = [5, 7];
-const FAR = 0x3fffffff;
+const FAR = 65535;
+/** A power of two, and more than any one step can cost. */
 const BUCKETS = 2048;
 
 const STEPS = [
@@ -50,19 +51,39 @@ const STEPS = [
 
 const tollOf = (metres: number): number => Math.min(Math.round((metres * STRAIGHT) / CELL), BUCKETS - ACROSS - 1);
 
-/** Working outwards from somewhere, as far as it's got. */
-type Wave = { readonly buckets: number[][]; now: number; waiting: number };
+/** How much more working out there's time for, in squares. */
+export type Work = { left: number };
+const ALL_DAY: Work = { left: Infinity };
+
+/**
+ * Working outwards from somewhere, as far as it's got. Costs are small whole numbers, so squares wait in
+ * buckets instead of being sorted. Each bucket is a chain, threaded through two flat lists.
+ */
+type Wave = { readonly first: Int32Array; cells: Int32Array; after: Int32Array; used: number; spare: number; now: number; waiting: number };
+/** Lists from fields nobody wants any more, since making them is half the work. */
+const spares: { readonly far: Uint16Array; readonly wave: Wave }[] = [];
 
 /** How far everywhere is from one place. Only worked out as far as anybody asks, since most of a street is too far off to matter. */
 export class Field {
   constructor(
     readonly nav: Nav,
     readonly to: Spot,
-    readonly far: Int32Array,
+    readonly far: Uint16Array,
     readonly wave: Wave,
     /** Whether it goes through windows that would have to be broken. */
     readonly smashes = true,
   ) {}
+
+  /** Whether it's certain how far off somewhere is, after doing what there's time for towards finding out. */
+  knows(at: Spot, work: Work = { left: 0 }): boolean {
+    const cell = this.nav.nearest(at);
+    return cell < 0 || this.nav.spread(this, cell, work);
+  }
+
+  /** Nobody's going to ask it anything else, so what it's written on can be used again. */
+  done(): void {
+    if (spares.length < 8) spares.push({ far: this.far, wave: this.wave });
+  }
 
   /** Metres to walk, or Infinity if there's no way. */
   from(at: Spot): number {
@@ -70,6 +91,12 @@ export class Field {
     if (cell >= 0) this.nav.spread(this, cell);
     const far = cell < 0 ? FAR : this.far[cell]!;
     return far >= FAR ? Infinity : (far * CELL) / STRAIGHT;
+  }
+
+  /** Whether it's less than so many metres to walk. Doesn't look any further than that. */
+  within(at: Spot, metres: number): boolean {
+    const cell = this.nav.nearest(at);
+    return cell >= 0 && this.nav.spread(this, cell, ALL_DAY, (metres * STRAIGHT) / CELL) && (this.far[cell]! * CELL) / STRAIGHT < metres;
   }
 
   /** Where to head for next, and the shut door in the way if there is one. */
@@ -115,6 +142,11 @@ export class Nav {
   /** Which gate fills each square, or -1. */
   readonly #gates: Int8Array;
   readonly #costs: readonly number[];
+  /** The squares each thing takes up, for as long as it's where it is. */
+  readonly #stamps: WeakMap<Block, Int32Array>;
+  /** What to add to get from a square to each of those next to it, sides first, and to the two either side of each corner. */
+  readonly #steps: Int32Array;
+  readonly #corners: Int32Array;
   /** Windows, from the square on either side. */
   readonly #links = new Map<number, { readonly link: Link; readonly to: number; readonly toll: number }[]>();
 
@@ -134,6 +166,9 @@ export class Nav {
     this.sheet = this.cols * this.rows;
     const size = this.sheet * (upper ? 2 : 1);
     this.shut = base ? base.shut.slice() : new Uint8Array(size);
+    this.#stamps = base ? base.#stamps : new WeakMap();
+    this.#steps = Int32Array.from(STEPS, ([dc, dr]) => dr * this.cols + dc);
+    this.#corners = Int32Array.from(STEPS.slice(4).flatMap(([dc, dr]) => [dc, dr * this.cols]));
     this.#gates = new Int8Array(size).fill(-1);
     this.#stairs = upper?.flights ?? [];
     if (base || !upper) this.#flights = base ? base.#flights : null;
@@ -151,14 +186,28 @@ export class Nav {
     }
     const fill = (list: readonly Block[], sheet: number) => {
       for (const block of list) {
-        const [xs, zs] = [block.map(([x]) => x), block.map(([, z]) => z)];
-        this.#each(Math.min(...xs) - room, Math.max(...xs) + room, Math.min(...zs) - room, Math.max(...zs) + room, (cell, x, z) => {
-          if (!this.shut[cell + sheet] && outOf(block, x, z).away < room) this.shut[cell + sheet] = 1;
-        });
+        let stamp = this.#stamps.get(block);
+        if (!stamp) {
+          const found: number[] = [];
+          const [xs, zs] = [block.map(([x]) => x), block.map(([, z]) => z)];
+          this.#each(Math.min(...xs) - room, Math.max(...xs) + room, Math.min(...zs) - room, Math.max(...zs) + room, (cell, x, z) => {
+            if (outOf(block, x, z).away < room) found.push(cell);
+          });
+          this.#stamps.set(block, (stamp = Int32Array.from(found)));
+        }
+        for (let i = 0; i < stamp.length; i++) this.shut[stamp[i]! + sheet] = 1;
       }
     };
     fill(blocks, 0);
     if (upper) fill(upper.blocks, this.sheet);
+    // Nobody stands right at the edge, so nothing that's next to a square is ever off the map.
+    if (!base) {
+      const { cols, rows, sheet, shut } = this;
+      for (let from = 0; from < size; from += sheet) {
+        shut.fill(1, from, from + cols).fill(1, from + sheet - cols, from + sheet);
+        for (let r = 0; r < rows; r++) shut[from + r * cols] = shut[from + r * cols + cols - 1] = 1;
+      }
+    }
     gates.forEach(({ x, z, y = 0, along, width }, i) => {
       // Only the squares in the doorway that could be stood in if it were open.
       const [half, deep] = [width / 2 - room, CELL * 0.75];
@@ -176,7 +225,7 @@ export class Nav {
   }
 
   /** The window to go through from a square, if that's the best way on from it. */
-  linkAt(far: Int32Array, cell: number, smashes: boolean): Link | null {
+  linkAt(far: Uint16Array, cell: number, smashes: boolean): Link | null {
     return this.#links.get(cell)?.find(({ link, to, toll }) => (smashes || !link.glazed) && far[to]! + toll === far[cell]!)?.link ?? null;
   }
 
@@ -252,9 +301,20 @@ export class Nav {
   }
 
   /** The neighbouring square that's closest to the end. */
-  downhill(far: Int32Array, cell: number): number {
-    const { shut } = this;
+  downhill(far: Uint16Array, cell: number): number {
+    const { shut, sheet } = this;
+    const flights = this.#flights;
     let best = cell;
+    if (flights === null || flights[cell >= sheet ? cell - sheet : cell]! < 0) {
+      const [steps, corners] = [this.#steps, this.#corners];
+      for (let k = 0; k < 8; k++) {
+        const next = cell + steps[k]!;
+        if (shut[next] || far[next]! >= far[best]!) continue;
+        if (k > 3 && (shut[cell + corners[k * 2 - 8]!] || shut[cell + corners[k * 2 - 7]!])) continue;
+        best = next;
+      }
+      return best;
+    }
     for (const [dc, dr] of STEPS) {
       const next = this.#beside(cell, dc, dr);
       if (next < 0 || shut[next] || far[next]! >= far[best]!) continue;
@@ -287,64 +347,112 @@ export class Nav {
 
   /** How far it is to walk to somewhere from everywhere. */
   field(to: Spot, smashes = true): Field {
-    const far = new Int32Array(this.shut.length).fill(FAR);
+    const size = this.shut.length;
+    const at = spares.findIndex(({ far }) => far.length === size);
+    const [old] = at < 0 ? [] : spares.splice(at, 1);
+    const far = (old?.far ?? new Uint16Array(size)).fill(FAR);
+    const wave: Wave = old?.wave ?? { first: new Int32Array(BUCKETS), cells: new Int32Array(4096), after: new Int32Array(4096), used: 0, spare: -1, now: 0, waiting: 0 };
+    wave.first.fill(-1);
+    Object.assign(wave, { used: 0, spare: -1, now: 0, waiting: 0 });
     const start = this.nearest(to);
-    // Costs are small whole numbers, so squares can wait in buckets instead of being sorted.
-    const buckets: number[][] = Array.from({ length: BUCKETS }, () => []);
     if (start >= 0) {
       far[start] = 0;
-      buckets[0]!.push(start);
+      this.#wait(wave, start, 0);
     }
-    return new Field(this, to, far, { buckets, now: 0, waiting: start < 0 ? 0 : 1 }, smashes);
+    return new Field(this, to, far, wave, smashes);
   }
 
-  /** Carries on outwards until it's certain how far off a square is. Everything nearer than that is certain too. */
-  spread({ far, wave, smashes }: Field, until: number): void {
-    const { cols, rows, shut, sheet } = this;
-    const flights = this.#flights;
-    const { buckets } = wave;
-    for (; wave.waiting > 0 && far[until]! > wave.now; wave.now++) {
+  /** Puts a square in the queue, to be seen to when everything nearer has been. */
+  #wait(wave: Wave, cell: number, far: number): void {
+    let at = wave.spare;
+    if (at >= 0) wave.spare = wave.after[at]!;
+    else {
+      at = wave.used++;
+      if (at === wave.cells.length) {
+        const [cells, after] = [new Int32Array(at * 2), new Int32Array(at * 2)];
+        cells.set(wave.cells);
+        after.set(wave.after);
+        Object.assign(wave, { cells, after });
+      }
+    }
+    const bucket = far & (BUCKETS - 1);
+    wave.cells[at] = cell;
+    wave.after[at] = wave.first[bucket]!;
+    wave.first[bucket] = at;
+    wave.waiting++;
+  }
+
+  /**
+   * Carries on outwards until it's certain how far off a square is, or there's no more time. Everything nearer
+   * than that is certain too, and nothing's looked at past `most`. Returns whether it's certain. This is the slowest thing the game does, so it's
+   * written for speed: no lists made on the way, and nothing unpacked.
+   */
+  spread({ far, wave, smashes }: Field, until: number, work: Work = ALL_DAY, most = Infinity): boolean {
+    const { shut, sheet } = this;
+    const [flights, gates, costs, steps, corners, links] = [this.#flights, this.#gates, this.#costs, this.#steps, this.#corners, this.#links];
+    const some = links.size > 0;
+    while (wave.waiting > 0 && far[until]! > wave.now) {
+      if (work.left <= 0 || wave.now > most) return false;
       const { now } = wave;
-      const bucket = buckets[now % BUCKETS]!;
-      for (let i = 0; i < bucket.length; i++) {
-        const cell = bucket[i]!;
+      const bucket = now & (BUCKETS - 1);
+      let at = wave.first[bucket]!;
+      wave.first[bucket] = -1;
+      while (at >= 0) {
+        const cell = wave.cells[at]!;
+        const following = wave.after[at]!;
+        wave.after[at] = wave.spare;
+        wave.spare = at;
+        at = following;
         wave.waiting--;
         if (far[cell] !== now) continue;
-        const flat = cell >= sheet ? cell - sheet : cell;
-        const up = cell - flat;
-        const climbing = flights !== null && flights[flat]! >= 0;
-        const [c, r] = [flat % cols, (flat / cols) | 0];
-        for (const [dc, dr, cost] of STEPS) {
-          const [nc, nr] = [c + dc, r + dr];
-          if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
-          const beside = nr * cols + nc;
-          const next = climbing && flights[beside]! >= 0 ? beside + flights[beside]! * sheet : beside + up;
-          if (shut[next]) continue;
-          // No squeezing between two corners.
-          if (dc && dr && (climbing ? shut[this.#beside(cell, dc, 0)] || shut[this.#beside(cell, 0, dr)] : shut[r * cols + nc + up] || shut[nr * cols + c + up])) continue;
-          const gate = this.#gates[next]!;
-          let toll = 0;
-          if (gate >= 0 && this.#gates[cell] !== gate) {
-            toll = this.#costs[gate]!;
-            if (toll === Infinity) continue;
-            toll = tollOf(toll);
+        work.left--;
+        const gate = gates[cell]!;
+        if (flights !== null && flights[cell >= sheet ? cell - sheet : cell]! >= 0) this.#climb(far, wave, cell, now);
+        else {
+          for (let k = 0; k < 8; k++) {
+            const next = cell + steps[k]!;
+            if (shut[next]) continue;
+            // No squeezing between two corners.
+            if (k > 3 && (shut[cell + corners[k * 2 - 8]!] || shut[cell + corners[k * 2 - 7]!])) continue;
+            let so = now + (k > 3 ? ACROSS : STRAIGHT);
+            const through = gates[next]!;
+            if (through >= 0 && through !== gate) {
+              const toll = costs[through]!;
+              if (toll === Infinity) continue;
+              so += tollOf(toll);
+            }
+            if (so >= far[next]!) continue;
+            far[next] = so;
+            this.#wait(wave, next, so);
           }
-          const so = now + cost + toll;
-          if (so >= far[next]!) continue;
-          far[next] = so;
-          buckets[so % BUCKETS]!.push(next);
-          wave.waiting++;
         }
-        const windows = this.#links.get(cell);
+        if (!some) continue;
+        const windows = links.get(cell);
         if (!windows) continue;
         for (const { link, to: next, toll } of windows) {
           if ((link.glazed && !smashes) || now + toll >= far[next]!) continue;
           far[next] = now + toll;
-          buckets[(now + toll) % BUCKETS]!.push(next);
-          wave.waiting++;
+          this.#wait(wave, next, now + toll);
         }
       }
-      bucket.length = 0;
+      wave.now++;
+    }
+    return true;
+  }
+
+  /** One square of a flight of stairs, where what's next to it might be on the other sheet. */
+  #climb(far: Uint16Array, wave: Wave, cell: number, now: number): void {
+    for (const [dc, dr, cost] of STEPS) {
+      const next = this.#beside(cell, dc, dr);
+      if (next < 0 || this.shut[next]) continue;
+      if (dc && dr && (this.shut[this.#beside(cell, dc, 0)] || this.shut[this.#beside(cell, 0, dr)])) continue;
+      const gate = this.#gates[next]!;
+      const toll = gate >= 0 && this.#gates[cell] !== gate ? this.#costs[gate]! : 0;
+      if (toll === Infinity) continue;
+      const so = now + cost + tollOf(toll);
+      if (so >= far[next]!) continue;
+      far[next] = so;
+      this.#wait(wave, next, so);
     }
   }
 }

@@ -145,6 +145,8 @@ You drive the van yourself, from the driver’s seat, into every area and out ag
 - **Reversing is done by the mirror,** which gets bigger while you’re going backwards.
 - **Sitting in it isn’t safe.** They come to the noise, and beat on it once it’s stopped and they see you in there. The side windows crack, then go, and then they can reach you. Driving off is the answer.
 - **Hitting one knocks it down,** and doesn’t kill it. Slowly, it’s like hitting a post: the van stops dead. There’s no gore.
+- **If it looks like a house, you can go in it.** Nothing at the edge of a street is there only for show. What’s beyond is hedges, trees, walls and sky.
+- **The drive there and back is part of the trip.** You see the van on the road and the time going by, never a blank screen that looks as if the game has stopped.
 - **Leaving means driving out,** the way you came in. At home, the van always goes back to its place at the end of the drive: once you’re through the gate, it’s parked for you.
 
 ### People first, then houses
@@ -195,7 +197,7 @@ Practical items keep you alive and let you do things. Fun items are there becaus
 | Kind | Examples | What it does |
 | --- | --- | --- |
 | Supplies | Tins, fresh food that’s probably gone off, water, bandages, fuel, batteries, coffee beans | Used up, by you or by your things |
-| Comforts | Toilet rolls, toothbrush, toothpaste, soap, pillows, blankets | Make life at home comfortable; some get used up |
+| Comforts | Toilet rolls, toothbrush, toothpaste, soap, pillows, blankets, cigarettes | Make life at home comfortable; some get used up |
 | Tools | Crowbar, cricket bat, tin opener, toolbox, hiking rucksack | Quieter entry, defence, repairs, more space |
 | Equipment | Generator, camping stove, water butt, wood burner, planters, seeds | Opens up something new to do at home |
 | Appliances | Fridge, toaster, espresso machine, lamps | Work when powered: keep food fresh, cook, brew, light a room |
@@ -391,6 +393,7 @@ Once you’re back from a trip and have put everything where you want it, you ca
 | Somewhere to sit, light in the evening, hot food | More comfortable |
 | A cup to drink from, or a plate and cutlery to eat with | A tiny bit more comfortable. See Little touches |
 | Houseplants you’re keeping alive | A little of both: more comfortable, and less bored |
+| Cigarettes and a light | More comfortable if your character smokes, and uncomfortable without. Nothing at all if they don’t. See Smoking |
 
 - **Lots of small things that add up.** Most effects are minor, and no single item makes or breaks a home. The more kinds of thing that count, the better.
 - **More of the same helps less.** A second sofa does much less than a first.
@@ -424,6 +427,18 @@ When you start a new game, you choose what your character likes: a favourite and
 - **Your character picks favourites first.** At the end of the day they reach for something they love, then something new, then something they’ve had before, and only then something they dislike.
 - **The rundown shows it,** such as “Read *The Cold Nursery*. Hated it.”
 - **It changes what you bring home.** A shelf of crime novels should be a find for one player and easy to leave for another.
+
+### Smoking
+
+When you start a new game, you can also choose for your character to be a smoker. It’s off unless you turn it on.
+
+- **A smoker has a few a day,** if there are any and there’s something to light them with. It makes them more comfortable, and the rundown says so: “Smoked three on the back step”.
+- **Without any, they’re uncomfortable,** more than going without a toothbrush and less than going without toilet roll. It’s one of the things the game says they’re missing.
+- **Cigarettes are a find.** They turn up where a smoker would have left them: a coat pocket, a kitchen drawer, beside an armchair with an ashtray. The houses of people who didn’t smoke have none.
+- **They’re a supply.** A packet has so many in it and runs out, and each needs a light. Matches and lighters are worth having for the camping stove too.
+- **If your character doesn’t smoke, they never touch them,** and never ask for them.
+- **Little touches count here too:** an ashtray, a proper lighter, somewhere to sit outside.
+- **The brands are made up,** like every other brand in the game.
 
 ### Saying what’s missing
 
@@ -676,7 +691,7 @@ Phases 0 to 6 are built. Build one phase at a time, and play it on a real phone 
 
 ### Phase 8: Days at home
 
-- **Build:** comfort and boredom, the full rundown, being told what’s missing, things that run out, rereading, recognising collections, and the everyday items this needs, such as toothbrushes, toothpaste, soap, bedding, films and games. Little touches, such as eating off a plate. Growing houseplants, from a dead one and some seeds. Instruments, and learning to play them from books. Choosing your character’s tastes when a new game starts, and favourite and least favourite genres changing how much things help.
+- **Build:** comfort and boredom, the full rundown, being told what’s missing, things that run out, rereading, recognising collections, and the everyday items this needs, such as toothbrushes, toothpaste, soap, bedding, films and games. Little touches, such as eating off a plate. Growing houseplants, from a dead one and some seeds. Instruments, and learning to play them from books. Choosing your character’s tastes when a new game starts, and favourite and least favourite genres changing how much things help. Choosing whether they smoke, and cigarettes.
 - **Leave out:** anything that makes comfort or boredom a way to die.
 - **Done when:** the rundown matches what’s really in the home, at least 30 kinds of item affect it, and a well-filled home is clearly happier than a bare one.
 - **Play test:** does the rundown make you want to go and find something?

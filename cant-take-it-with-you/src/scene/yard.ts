@@ -11,7 +11,6 @@ import {
   MeshBasicMaterial,
   type MeshStandardMaterial,
   type Object3D,
-  PlaneGeometry,
   TubeGeometry,
   Vector3,
 } from 'three';
@@ -20,8 +19,8 @@ import { between, makeRng, type Rng } from '../rng';
 import { buildCompound, type Yard } from './compound';
 import { box, brass, gloss, joined, lit, matt, paintwork, panel, type Spot } from './kit';
 import { barrier, drawLump, lampPost, wheelieBin } from './lumps';
-import { brick, facade, roofTiles } from './outdoors';
-import { hedge, shrub, tree, tufts } from './plants';
+import { brick, roofTiles } from './outdoors';
+import { hedge, shrub, treeline, tree, tufts } from './plants';
 import { skyDome, stuffs, textured, type Stuffs } from './stuffs';
 
 /** Hipped roof on a house of this size, with its gutters. `y` is the top of the walls. */
@@ -73,25 +72,24 @@ function chimney(x: number, y: number, z: number, from: number, material: Materi
   return group;
 }
 
-/** Somebody else's bungalow, for looking at. `towards` is which way its front faces. */
-function neighbour(x: number, front: number, towards: 1 | -1, kind: string, seed: number, tiles: Material): Group {
-  const group = new Group();
-  const [wide, deep, tall] = [10.6, 8, 2.72];
-  const y = YARD.ground;
-  const z = front - (towards * deep) / 2;
-  const wall = textured(brick(kind));
-  const face = new Mesh(new PlaneGeometry(wide, tall), textured(facade(kind, seed % 3)));
-  if (towards < 0) face.rotation.y = Math.PI;
-  face.position.set(x, y + tall / 2, front);
-  face.receiveShadow = true;
-  group.add(
-    face,
-    panel(deep, tall, [x - wide / 2, y + tall / 2, z], 'left', wall),
-    panel(deep, tall, [x + wide / 2, y + tall / 2, z], 'right', wall),
-    roof(x - wide / 2, x + wide / 2, Math.min(front, front - towards * deep), Math.max(front, front - towards * deep), y + tall, tiles),
-    chimney(x + (seed % 2 ? 2.6 : -2.6), y + tall + 2.5, z, y + tall + 0.1, wall),
-  );
-  return group;
+/**
+ * The high wall of some old park, all along the other side of the road, with ivy on it and trees looking over.
+ * Nothing at the edge of a street looks like somewhere you could go, or you'd spend the day trying to.
+ */
+function parkWall(root: Group, x0: number, x1: number, z: number, kind: string, rng: Rng, { bricks, stone, green }: Stuffs): void {
+  const { ground } = YARD;
+  const [tall, thick, bay] = [2.15, 0.24, 4.6];
+  const wall = bricks(kind);
+  root.add(box([x1 - x0, tall, thick], [(x0 + x1) / 2, ground + tall / 2, z], wall), box([x1 - x0, 0.09, thick + 0.1], [(x0 + x1) / 2, ground + tall + 0.045, z], stone));
+  for (let x = x0 + bay / 2; x < x1; x += bay) {
+    root.add(box([0.46, tall + 0.2, 0.46], [x, ground + tall / 2 + 0.1, z], wall), box([0.56, 0.1, 0.56], [x, ground + tall + 0.25, z], stone));
+    // It starts at the bottom and has got further in some places than others.
+    if (rng() < 0.45) {
+      const [wide, high] = [between(rng, 1, 2.9), between(rng, 1, 2.35)];
+      const from = x + between(rng, 0.3, bay - wide - 0.3);
+      root.add(hedge(from, from + wide, z + thick / 2 - 0.05, z + thick / 2 + 0.11, high, rng() * 50, green, 0.2));
+    }
+  }
 }
 
 /** Everything in a place that's painted with daylight on it. */
@@ -108,8 +106,6 @@ export function paintedLight(root: Object3D): (tint: Color) => void {
     for (const material of through) material.emissive.copy(material.userData.through as Color).multiply(tint);
   };
 }
-
-const KINDS = ['buff', 'red', 'grey', 'brown'];
 
 /** Fence panels: upright boards on rails, with a post every couple of metres, and none of it quite straight. */
 function paling({ along, at, from, to }: Fence, rng: Rng, { ply, stone }: Stuffs): Group {
@@ -247,7 +243,7 @@ export function buildYard(plan: Plan): Yard {
   const rng = makeRng(307 + Math.abs(Math.round(first.gate * 1000 + last.gate * 100)));
   const root = new Group();
   const use = stuffs();
-  const { paving, lawn, green, tiles, stone } = use;
+  const { paving, lawn, green, stone } = use;
   const { wall, pavement, kerb, road, far, left, right } = linesOf(plan);
   const { ground } = YARD;
   const low = YARD.road;
@@ -300,30 +296,19 @@ export function buildYard(plan: Plan): Yard {
   }
   root.add(tufts(rng, [[x0, x1, kerb - 0.02, kerb + 0.05, 260]]));
 
-  // Next door, over the road, and on down. The way in is a lane, with a hedge along it.
-  const wallZ = wall - YARD.wall.thick / 2;
+  // No more houses after the last one, either way: a hedge along the road, and trees behind it.
   for (const side of [-1, 1]) {
     const [a, b] = side < 0 ? [w0, x0] : [x1, w1];
     flat(a, b, wall, front + 0.1, ground, lawn);
-    if (side === exit) {
-      const [c, d] = side < 0 ? [w0, x0 - 0.75] : [x1 + 0.75, w1];
-      const pieces = Math.round((d - c) / 9);
-      for (let i = 0; i < pieces; i++) root.add(hedge(c + ((d - c) * i) / pieces, c + ((d - c) * (i + 1)) / pieces + 0.04, pavement + 0.02, pavement + 0.95, 2.05 + between(rng, -0.1, 0.22), i * 5 + 2, green, 0.21));
-      for (let x = c + 3; x < d - 1; x += between(rng, 5, 9)) root.add(tree(x, pavement + between(rng, 2.4, 6), between(rng, 3.6, 5.8), Math.round(x * 10) + 400, green));
-      root.add(tufts(rng, [[side < 0 ? left - 6 : x1, side < 0 ? x0 : right + 6, pavement - 0.16, pavement + 0.02, 700]]));
-      continue;
-    }
-    for (let i = 0; i < 3; i++) {
-      const edge = side < 0 ? first.outer.x0 : last.outer.x1;
-      root.add(neighbour(edge + side * (8.2 + i * 13), front + 0.1, -1, KINDS[(i + (side > 0 ? 1 : 0)) % 4]!, 2 + i * 2 + (side > 0 ? 1 : 0), tiles));
-    }
-    lowWall(root, side < 0 ? w0 : x1 + 0.4, side < 0 ? x0 - 0.4 : w1, wallZ, use.bricks(side < 0 ? 'buff' : 'red'), stone);
+    const [c, d] = side < 0 ? [w0, x0 - 0.75] : [x1 + 0.75, w1];
+    const pieces = Math.round((d - c) / 9);
+    for (let i = 0; i < pieces; i++) root.add(hedge(c + ((d - c) * i) / pieces, c + ((d - c) * (i + 1)) / pieces + 0.04, pavement + 0.02, pavement + 0.95, 2.05 + between(rng, -0.1, 0.22), i * 5 + 2, green, 0.21));
+    root.add(treeline(c + 2, d - 1.5, pavement + 2.4, pavement + 6, [3.6, 6], rng));
+    root.add(treeline(c, d - 3, front + 6, front + 11, [5, 7.5], rng));
+    root.add(tufts(rng, [[side < 0 ? left - 6 : x1, side < 0 ? x0 : right + 6, pavement - 0.16, pavement + 0.02, 700]]));
   }
-  for (let x = w0 + 6, i = 0; x < w1; x += 13, i++) {
-    root.add(neighbour(x + 3, far - 8, 1, KINDS[(i + 1) % 4]!, 20 + i, tiles));
-    root.add(hedge(x - 3.4, x - 2.9 + (i % 2 ? 2 : 4), far - 2.9, far - 2.3, 1.3 + (i % 2) * 0.2, i, green, 0.21));
-  }
-  lowWall(root, w0, w1, far - 2.1, use.bricks('grey'), stone, 0.7);
+  parkWall(root, w0, w1, far - 2.16, (['red', 'brown', 'grey', 'buff'] as const)[Math.floor(rng() * 4)]!, rng, use);
+  root.add(treeline(w0, w1, far - 7.5, far - 4.2, [5, 8], rng));
 
   // Streets from before it could be driven have their lamp posts where they always were.
   if (!plan.start) {
@@ -342,14 +327,14 @@ export function buildYard(plan: Plan): Yard {
       root.add(new Mesh(new TubeGeometry(sag, 24, 0.012, 4), wire));
     }
   }
-  // Over the back fences: grass, trees, and the next street's roofs.
+  // Over the back fences: grass, and trees enough that there's nothing past them.
   const end = Math.max(...houses.map(({ plot }) => plot.z1));
   for (const { plot } of houses) if (end - plot.z1 > 0.02) flat(plot.x0, plot.x1, plot.z1, end, ground, lawn);
   flat(w0, w1, end, end + 26, ground, lawn);
   flat(w0, x0, front + 0.1, end, ground, lawn);
   flat(x1, w1, front + 0.1, end, ground, lawn);
-  for (let x = w0 + 6, i = 0; x < w1; x += 13, i++) root.add(neighbour(x + between(rng, -1, 1), end + 9.5, -1, KINDS[(i * 3 + 1) % 4]!, 40 + i, tiles));
-  for (let x = x0 - 8; x < x1 + 8; x += between(rng, 4, 8)) root.add(tree(x, end + between(rng, 2.2, 6.5), between(rng, 3.4, 5.6), Math.round(x * 10) + 900, green));
+  root.add(treeline(w0, w1, end + 9, end + 13, [5.5, 8], rng));
+  for (let x = x0 - 8; x < x1 + 8; x += between(rng, 4, 8)) root.add(tree(x, end + between(rng, 2.2, 6.5), between(rng, 3.4, 5.6), Math.round(x * 10) + 900));
 
   const still = joined(root);
   root.clear();

@@ -27,8 +27,6 @@ export type Shown = {
   readonly close?: string | null;
   /** Eating or drinking something while you're searching. */
   readonly use?: string | null;
-  /** You're on the move, and there's nothing to press but the pause button. */
-  readonly moving?: boolean;
   /** Along the top, while searching. */
   readonly words?: string | null;
 };
@@ -98,8 +96,9 @@ export class Buttons {
     this.#turn.hidden = !shown.turn;
     this.#main.classList.toggle('big', !!shown.big);
     this.#main.classList.toggle('urgent', !!shown.urgent);
-    // The pause button goes when the rest of them do.
-    document.body.classList.toggle('bare', !Object.values(shown).some(Boolean));
+    // The pause button comes and goes with the rest of them, and is never there by itself.
+    const { main, other, turn, tip, bag, close, use } = shown;
+    document.body.classList.toggle('bare', !(main || other || turn || tip || bag || close || use));
   }
 
   /** How far along a job is, from 0 to 1, or null when there isn't one. */

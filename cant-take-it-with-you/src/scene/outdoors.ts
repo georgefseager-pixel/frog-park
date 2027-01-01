@@ -146,6 +146,38 @@ export const leaves = (): Texture =>
     );
   });
 
+/** A handful of twigs with the leaves still on, and nothing behind them. */
+export const spray = (): Texture =>
+  once('spray', () => {
+    const rng = makeRng(109);
+    return single(
+      paint(512, 512, (ctx) => {
+        ctx.clearRect(0, 0, 512, 512);
+        const sprigs = Array.from({ length: 13 }, (_, i) => ({ way: (i / 13) * Math.PI * 2 + rng() * 0.4, long: between(rng, 150, 238) }));
+        ctx.strokeStyle = '#4a4030';
+        ctx.lineWidth = 3;
+        for (const { way, long } of sprigs) {
+          ctx.beginPath();
+          ctx.moveTo(256, 256);
+          ctx.lineTo(256 + Math.cos(way) * long, 256 + Math.sin(way) * long);
+          ctx.stroke();
+        }
+        for (let i = 0; i < 2100; i++) {
+          // Most along the twigs, thinning out to the ends of them, and the rest in the middle.
+          const { way, long } = sprigs[Math.floor(rng() * sprigs.length)]!;
+          const out = rng() ** 0.75 * long;
+          const spread = (1 - out / 260) * 46 + 9;
+          const [x, y] = [256 + Math.cos(way) * out + (rng() - 0.5) * 2 * spread, 256 + Math.sin(way) * out + (rng() - 0.5) * 2 * spread];
+          const light = (i / 2100) * 0.7 + rng() * 0.35;
+          ctx.fillStyle = `rgb(${44 + light * 78}, ${56 + light * 78}, ${30 + light * 44})`;
+          ctx.beginPath();
+          ctx.ellipse(x, y, between(rng, 7, 12), between(rng, 3.5, 5.5), rng() * Math.PI, 0, 7);
+          ctx.fill();
+        }
+      }),
+    );
+  });
+
 export const roofTiles = (): Texture =>
   once('roof', () => {
     const rng = makeRng(107);
@@ -176,64 +208,7 @@ export const roofTiles = (): Texture =>
     );
   });
 
-/** The front of a bungalow along the street, all in one picture: brick, windows, a door. */
-export const facade = (kind: string, seed: number): Texture =>
-  once(`facade-${kind}-${seed}`, () => {
-    const rng = makeRng(seed);
-    const [r, g, b] = BRICKS[(kind in BRICKS ? kind : 'red') as Brick];
-    return single(
-      paint(1536, 384, (ctx) => {
-        ctx.fillStyle = '#a39a87';
-        ctx.fillRect(0, 0, 1536, 384);
-        for (let row = 0; row < 38; row++) {
-          for (let col = -1; col < 48; col++) {
-            const tone = between(rng, -14, 12);
-            ctx.fillStyle = `rgb(${r + tone}, ${g + tone}, ${b + tone})`;
-            ctx.fillRect(col * 33 + (row % 2) * 16, row * 10.4, 31.5, 9.2);
-          }
-        }
-        const window = (x: number, wide: number) => {
-          ctx.fillStyle = '#c9c2af';
-          ctx.fillRect(x - 8, 66, wide + 16, 196);
-          ctx.fillRect(x - 14, 258, wide + 28, 12);
-          for (let i = 0; i < 3; i++) {
-            const px = x + (i * wide) / 3 + 4;
-            ctx.fillStyle = '#4a4d48';
-            ctx.fillRect(px, 74, wide / 3 - 8, 42);
-            ctx.fillRect(px, 122, wide / 3 - 8, 132);
-            // Curtains half drawn, and the sky in the glass.
-            ctx.fillStyle = `rgba(${between(rng, 120, 170)},${between(rng, 104, 140)},${between(rng, 84, 120)},0.6)`;
-            if (i !== 1) ctx.fillRect(px + (i ? wide / 9 : 0), 74, wide / 4.5, 180);
-            ctx.fillStyle = 'rgba(214,214,204,0.16)';
-            ctx.beginPath();
-            ctx.moveTo(px, 254);
-            ctx.lineTo(px + wide / 4, 74);
-            ctx.lineTo(px + wide / 3 - 8, 74);
-            ctx.lineTo(px + 20, 254);
-            ctx.fill();
-          }
-        };
-        window(170, 300);
-        window(1010, 300);
-        ctx.fillStyle = '#c9c2af';
-        ctx.fillRect(672, 66, 152, 318);
-        ctx.fillStyle = ['#4f5f58', '#6a3f34', '#46525c', '#6b5a3c'][seed % 4]!;
-        ctx.fillRect(684, 78, 128, 306);
-        ctx.fillStyle = 'rgba(20,18,16,0.35)';
-        for (const y of [100, 236]) for (const x of [700, 756]) ctx.fillRect(x, y, 42, 112);
-        ctx.fillStyle = '#b09a5e';
-        ctx.fillRect(724, 218, 48, 10);
-        const damp = ctx.createLinearGradient(0, 250, 0, 384);
-        damp.addColorStop(0, 'rgba(30,26,20,0)');
-        damp.addColorStop(1, 'rgba(30,26,20,0.4)');
-        ctx.fillStyle = damp;
-        ctx.fillRect(0, 250, 1536, 134);
-        speckle(ctx, rng, 9000, 0.1);
-      }),
-    );
-  });
-
-/** All the way round: low sun in haze, with roofs and trees showing through it. The sun is at the middle. */
+/** All the way round: low sun in haze, with trees showing through it. The sun is at the middle. */
 export function sky(): Texture {
   const rng = makeRng(113);
   return single(
@@ -258,23 +233,11 @@ export function sky(): Texture {
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, width, horizon);
       soft(ctx, 5, (far) => {
-        for (let i = 0; i < 34; i++) {
+        for (let i = 0; i < 52; i++) {
           far.fillStyle = `rgba(196,192,170,${between(rng, 0.5, 0.8)})`;
           far.fillRect(rng() * width, horizon - 2, 60, 4);
           far.beginPath();
           far.ellipse(rng() * width, horizon - 6, between(rng, 26, 80), between(rng, 16, 44), 0, Math.PI, 0);
-          far.fill();
-        }
-        far.fillStyle = 'rgba(186,178,156,0.75)';
-        for (let i = 0; i < 26; i++) {
-          const [x, w] = [rng() * width, between(rng, 40, 74)];
-          far.beginPath();
-          far.moveTo(x, horizon);
-          far.lineTo(x, horizon - 14);
-          far.lineTo(x + w * 0.28, horizon - 30);
-          far.lineTo(x + w * 0.72, horizon - 30);
-          far.lineTo(x + w, horizon - 14);
-          far.lineTo(x + w, horizon);
           far.fill();
         }
       });

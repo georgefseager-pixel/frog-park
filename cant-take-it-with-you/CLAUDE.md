@@ -48,6 +48,10 @@ The project owner has asked for these. They win over `design.md`.
 - **Home is safe, and should feel it.** A chain-link fence and a gate, with no zombies at all: not at the fence, not in the distance, not heard. Noise there does nothing. Need, or wanting more, is what sends you out.
 - **The van’s looks matter.** It’s what the player sees most of on a trip, inside and out, so don’t simplify it.
 - **There’s always a pause button,** and the save can be reset from the pause screen, after asking. That stops the `Keeper` first, as dying does. It isn’t offered when nothing’s being saved.
+- **The pause button is never there by itself.** It shows only when another button does, and never while anything loads: not on opening the game, on the road, asleep or parking. `body.waiting` hides everything until there's a game to play.
+- **Getting there is a journey.** The van drives off, the road goes by, and it rolls to a stop at the other end. Never a frozen or blank screen, which “feels like the game has crashed”.
+- **If it looks like a house, you can go in it.** No scenery houses at the edge of a street: hedges, trees, walls and sky.
+- **Running from a crowd has to stay smooth.** A dropped frame then is “bad enough to be unplayable”.
 - **Skirting boards hold nothing up.** What’s put against a wall goes down to the floor in front of them (`clearSkirting` in `solids.ts`).
 
 ## For later phases
@@ -56,6 +60,7 @@ The project owner’s ideas, not to be built until their phase:
 
 - **Phase 8, instruments:** a guitar does next to nothing for boredom until your character can play it, which takes a beginner’s book, then harder ones.
 - **Phase 8, little touches:** cups to drink from, plates and cutlery to eat with, and the like each give a very minor boost to comfort, and add up. Only ever a boost: going without costs nothing. See “Little touches” in `design.md`, and look for more of them.
+- **Phase 8, smoking:** you can choose for your character to be a smoker, and then cigarettes matter. See “Smoking” in `design.md`.
 - **Phase 8, houseplants:** a dead plant and a packet of seeds make a pot you can grow something in, and ending the day asks whether to spend some water on it. The project owner gave this as the model for the kind of extra mechanic the game should have more of.
 
 ## Working here
@@ -68,6 +73,7 @@ Run everything from this folder.
 | `npm run dev` | Local server |
 | `npm test`, `npm run typecheck` | Checks |
 | `npm run test-home` | Rebuilds the 500-item test home, after a change to item sizes or shapes |
+| `npm run travel-pictures` | Takes the pictures for the drive between places again. Needs Playwright |
 | `npm run publish:pages -- --dry-run` | Checks, builds, and lists what would change on `gh-pages`. Pushes nothing |
 | `npm run publish:pages -- "What changed"` | The same, then pushes, waits until the build is live, and checks the other games still answer |
 
@@ -86,7 +92,9 @@ Run everything from this folder.
 - **The whole screen:** from the Home Screen, iPhones say the page is shorter than it is, by the height of the clock. `src/screen.ts` asks for the rest. If a phone still won’t give it, the pause screen shows the numbers, so ask for a screenshot of that.
 - **Updates:** each build puts its id and save version in `index.html`, and `src/update.ts` looks for a newer one at the start, on coming back to the game, and every ten minutes. There's no service worker.
 - **The home:** `src/house/plan.ts` is its walls and openings, and the shape every place has: a list of houses, each with its rooms, doors and plot of ground, `src/scene/house.ts` draws it. `src/world/` is everything out in the open: `world.ts` (what falls and what stays), `spot.ts` (where a held thing would go), `doors.ts`, `furnish.ts`, `fabric.ts` (loose cloth), `solids.ts` (physics), `view.ts` (drawing). Settled things don't move at all; only falling ones are simulated.
-- **Trips:** `src/journey.ts` is the whole game between places: one `ItemStore` for everything, and `arrive` and `leave` to build a place and take it down. Leaving the street deletes whatever isn’t in the van, the backpack or your hands. `main.ts` does the cut.
+- **Trips:** `src/journey.ts` is the whole game between places: one `ItemStore` for everything, and `arrive` and `leave` to build a place and take it down. Leaving the street deletes whatever isn’t in the van, the backpack or your hands.
+- **The road between:** `drive` in `main.ts` goes from one place to the other, and `src/scene/travel.ts` is what you see meanwhile. Building a place stops everything for a second or two, so it’s all pictures moved by CSS, which a phone goes on doing by itself. Keep it that way. Nothing’s saved between setting off and getting there, so closing the game puts you back where you set off. `warmUp` draws the whole place once behind it, so that the first look into a house doesn’t stutter.
+- **Its pictures** are of the game’s own van and trees, taken by `npm run travel-pictures` (`src/art/travel.ts`). Run it again after changing how the van looks.
 - **Loading the van:** `src/van/cargo.ts` is how each thing lies on the grid, and `stow.ts` is looking down into it and moving things about, at whatever angle it’s parked.
 - **Driving:** `src/van/drive.ts` is how it moves and what stops it, `driver.ts` the key, the engine, the noise and whoever it runs into, and neither draws. `ride.ts` joins them to your thumbs, the camera, the springs, the gate and the back doors. A van’s place is the middle of its back edge (`VanPose`), looking along −z at yaw 0. Numbers are `DRIVING`, `RAMMING` and `CAB`. `tests/lot.ts` tries every way of driving out of a place, and `tests/drive.test.ts` uses it to check that no street can trap the van, so run that after changing a street.
 - **How the van looks:** `src/scene/bodywork.ts` is the shape of its skin, and everything fixed to it is laid on that shape (`laid`, `along`). `src/art/livery.ts` paints it, windows included, on one sheet, with the made-up firm on its side. `van.ts` adds the rest, `cab.ts` is the inside with the mirror, and `dashboard.ts` the dials. Anything shiny outdoors uses `weathered` in `build.ts`.
@@ -108,5 +116,6 @@ Run everything from this folder.
 - **Windows** (`src/world/windows.ts`) have curtains, glass and a sill, and are numbered from `WINDOW` up wherever doors and windows share a list.
 - **Eaten or thrown away:** go through `world.vanish`, never `store.discard` on its own, for anything out in the open. Things are told about it only once it has really gone.
 - **Light and the outside:** `src/scene/daylight.ts` has the sun and window light, `yard.ts` the garden, road and sky, `outdoors.ts` their textures, `kit.ts` the shared building blocks, `units.ts` the kitchen. Rooms you can’t see from where you are aren’t drawn.
+- **Speed in a chase:** finding the way is the dear part, so `Horde` has an allowance of squares a frame (`WAYS`), and zombies make do with an older map or a neighbour’s meanwhile. The map is only drawn again when something has really moved. Zombies far off have a rough figure and ones out of sight aren’t drawn (`&far` shows it on the people page). Time it on an iPhone’s kind of JavaScript, not just Chrome’s, which is several times quicker at this.
 - **Speed:** each light's shadows mean drawing the whole house again, so they're redrawn one light a frame and only when something moves. Loose things cast theirs from one plain merged shape each (`shade` in `shapes.ts`). Models need a rough version for far away: use `pieces()` for every curve.
 - **An item is always in exactly one place.** Change that only through `ItemStore.move`, which does all of a move or none of it.

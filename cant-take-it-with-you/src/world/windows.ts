@@ -195,10 +195,7 @@ export class Windows {
   step(dt: number): boolean {
     let moved = false;
     for (const state of this.#states) {
-      if (state.shake) {
-        state.shake = state.shake < 0.03 ? 0 : state.shake * Math.exp(-12 * dt);
-        moved = true;
-      }
+      if (state.shake) state.shake = state.shake < 0.03 ? 0 : state.shake * Math.exp(-12 * dt);
       if (state.drawn === state.wanted && state.open === state.opening) continue;
       const go = (now: number, to: number, seconds: number) => (now < to ? Math.min(to, now + dt / seconds) : Math.max(to, now - dt / seconds));
       state.drawn = go(state.drawn, state.wanted, WINDOWS.drawSeconds);

@@ -16,7 +16,7 @@ import {
   Vector3,
 } from 'three';
 import { Danger, type You } from './danger';
-import { HEIGHT, isUpstairs, linesOf, onVan, roomAt, roomUnder, STOREY, storeyOf, waysOf, YARD, type Way } from './house/plan';
+import { HEIGHT, isUpstairs, linesOf, onVan, roomAt, roomUnder, STOREY, storeyOf, waysOf, YARD, type VanPose, type Way } from './house/plan';
 import { packable, typeOf, useOf, type ToolKey, type TypeKey } from './items/catalogue';
 import { drawerOf, type Item, type ItemStore } from './items/store';
 import type { Harm, Life } from './life/body';
@@ -471,11 +471,11 @@ export class Game {
       this.#buttons.tell('Left thumb drives. Right thumb looks round', 5);
     }
     if (!out) return;
-    ride.driver.park();
     if (ride.home) {
-      this.outside.drive();
+      this.#setOff();
       return;
     }
+    ride.driver.park();
     ride.stay();
     ride.opened = true;
     this.#parting = 0;
@@ -484,6 +484,17 @@ export class Game {
     this.#buttons.hush();
   }
   #toldHow = false;
+
+  /** That's it for here. The van goes on up the road, and everything else is somebody else's business. */
+  #setOff(): void {
+    this.#leftFrom = this.ride.pose;
+    this.interrupt();
+    this.ride.setOff();
+    this.outside.drive();
+  }
+  /** Where you set off from, and seconds since. */
+  #leftFrom: VanPose | null = null;
+  #leftFor = 0;
   #wide: boolean | null = null;
 
   #getIn(): void {
@@ -538,7 +549,7 @@ export class Game {
 
   /** One of them is beating on the van, with you in it. */
   #beaten(by: Zombie): void {
-    if (!this.ride.seated || this.#dying !== null) return;
+    if (!this.ride.seated || this.ride.off || this.#dying !== null) return;
     const { sound, ride } = this;
     sound.cabThump();
     this.#kick = Math.max(this.#kick, 0.3);
@@ -577,6 +588,7 @@ export class Game {
       if (was < LAST.fall && this.#dying >= LAST.fall) this.outside.gone();
       return;
     }
+    if (this.ride.off) return;
     life.step(dt);
     this.light.at(life.hour);
     this.outside.walked();
@@ -840,7 +852,7 @@ export class Game {
       return;
     }
     if (this.#mode === 'leave') {
-      if (press === 'main') this.outside.drive();
+      if (press === 'main') this.#setOff();
       else this.#stay();
       return;
     }
@@ -1791,7 +1803,7 @@ export class Game {
 
   #say(): void {
     const { hands } = this;
-    if (this.#dying !== null) {
+    if (this.#dying !== null || this.ride.off) {
       this.#buttons.progress(null);
       this.#buttons.zone(null, false);
       this.#buttons.show({});
@@ -1838,7 +1850,7 @@ export class Game {
       return;
     }
     if (this.#mode === 'drive') {
-      this.#buttons.show({ ...this.#wheelWords(), big: true, moving: true });
+      this.#buttons.show({ ...this.#wheelWords(), big: true });
       return;
     }
     if (this.#mode === 'front') {
@@ -1967,7 +1979,9 @@ export class Game {
   /** The back of the van with everything in it, and then whatever's still lying about, from above. Back and forth, until you've decided. */
   #leavingPose(): Pose {
     this.#parting += this.#dt;
-    const { pose } = this.ride;
+    if (this.#leftFrom) this.#leftFor += this.#dt;
+    // You're left standing there as it goes.
+    const pose = this.#leftFrom ?? this.ride.pose;
     const tall = this.camera.aspect < 1;
     const look = (at: Vector3, to: Vector3, fov: number): Pose => ({ at, turn: new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(at, to, new Vector3(0, 1, 0))), fov });
     const point = (across: number, along: number, y: number) => {
@@ -1983,7 +1997,7 @@ export class Game {
     const left = look(new Vector3(heap.x, heap.y + 5.6, heap.z + side * 3.4), heap, tall ? 62 : 48);
     const { stays, glides } = LEAVING;
     const round = this.#parting % ((stays + glides) * 2);
-    const t = MathUtils.smootherstep(round, stays, stays + glides) - MathUtils.smootherstep(round, stays * 2 + glides, (stays + glides) * 2);
+    const t = (MathUtils.smootherstep(round, stays, stays + glides) - MathUtils.smootherstep(round, stays * 2 + glides, (stays + glides) * 2)) * (1 - MathUtils.smootherstep(this.#leftFor, 0, 0.6));
     return { at: packed.at.lerp(left.at, t), turn: packed.turn.slerp(left.turn, t), fov: MathUtils.lerp(packed.fov, left.fov, t) };
   }
 
@@ -2241,16 +2255,16 @@ export class Game {
   #stepDoors(dt: number): void {
     const { doors, windows } = this.world;
     const going = this.#mode === 'walk' && !this.#climb ? this.#speed : { x: 0, z: 0 };
-    const { moved, blocker } = doors.step(dt, this.#at, going);
+    const { moved, shaken, blocker } = doors.step(dt, this.#at, going);
     if (windows.step(dt)) this.view.shadowsStale = true;
     this.#grumbled -= dt;
     if (blocker && this.#grumbled <= 0) {
       this.#grumbled = 3.5;
       this.#blockedBy(blocker);
     }
-    if (!moved) return;
+    if (!moved && !shaken) return;
     this.#hangDoors();
-    this.view.shadowsStale = true;
+    if (moved) this.view.shadowsStale = true;
     this.outside.changed();
   }
 

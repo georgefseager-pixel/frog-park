@@ -34,6 +34,8 @@ export function showPeople(query: URLSearchParams): void {
   const flat: Ground = { floor: () => 0, near: () => [] };
   const draw = (figure: Figure, row: number, col: number, low: boolean) => {
     scene.add(figure.root);
+    // `&far` is how they look from down the street.
+    figure.from(query.has('far') ? 99 : 0);
     figure.root.updateMatrixWorld(true);
     const head = figure.root.getObjectByName('head')!.localToWorld(new Vector3(0, 0.09, 0.03));
     const at = query.has('head') ? head : new Vector3(0, low ? 0.6 : 0.86, 0);

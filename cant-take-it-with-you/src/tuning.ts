@@ -361,6 +361,8 @@ export const CAB = {
   fovPortrait: 92,
   /** How far short of the gate you turn up, coming home. */
   lane: 15,
+  /** How fast it's still going as you get there, in metres a second. It rolls to a stop by itself. */
+  rollsIn: 3,
   inSeconds: 0.75,
   outSeconds: 0.5,
 } as const;
@@ -377,6 +379,20 @@ export const HOME_SHARES = {
 
 /** Share of containers holding something from the wrong room. */
 export const ODD_CONTAINER_SHARE = 0.1;
+
+/** How zombies find their way, which is the slowest thing the game does. Distances in metres. */
+export const WAYS = {
+  /** How much of the map can be worked out between one picture and the next, in squares. About a millisecond's worth. */
+  squares: 9000,
+  /** The way to somewhere this close to where one's going will do instead, as a share of how far it has to go, and the least and most that can be. */
+  near: 0.16,
+  nearest: 0.36,
+  furthest: 2.5,
+  /** And this close, for the few frames it takes to work out a better one. */
+  meanwhile: 5,
+  /** How many are kept, in case they're wanted again. */
+  kept: 20,
+} as const;
 
 /** Drawing. */
 export const RENDER = {
@@ -616,3 +632,12 @@ export const LAST = {
 
 /** Cutting from one place to the other, in seconds each way. */
 export const CUT_SECONDS = 0.7;
+/** The drive there and back. */
+export const TRAVEL = {
+  /** How long you watch the van pull away from a street before it goes dark. */
+  parting: 0.9,
+  /** The least time on the road, however quickly the next place is ready. */
+  least: 3.4,
+  /** How fast the engine sounds, in metres a second. */
+  speed: 8,
+} as const;

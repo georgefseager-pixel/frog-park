@@ -79,7 +79,10 @@ export class Gauges {
     this.#flash = Math.max(0, this.#flash - dt * 1.5);
     const weak = health < 0.45 ? (1 - health / 0.45) * 0.62 : 0;
     const hurt = where === 'nowhere' ? '0' : Math.min(1, weak + this.#flash).toFixed(2);
-    if (this.#shown !== hurt) this.#hurt.style.opacity = this.#shown = hurt;
+    if (this.#shown !== hurt) {
+      this.#hurt.style.opacity = this.#shown = hurt;
+      this.#hurt.style.visibility = Number(hurt) ? 'visible' : 'hidden';
+    }
     this.#point(where === 'nowhere' ? [] : sensed);
     const key = [where, food.toFixed(2), water.toFixed(2), health.toFixed(2), wounds, day, Math.floor(hour * 6)].join();
     if (key === this.#now) return;
@@ -108,9 +111,13 @@ export class Gauges {
     (this.#breath.firstElementChild as HTMLElement).style.transform = `scaleX(${breath.level.toFixed(2)})`;
   }
 
+  #pointing = true;
+
   /** Smudges round the edge of the screen. */
   #point(sensed: readonly Sensed[]): void {
-    const { clientWidth: wide, clientHeight: tall } = document.documentElement;
+    if (!sensed.length && !this.#pointing) return;
+    this.#pointing = sensed.length > 0;
+    const { innerWidth: wide, innerHeight: tall } = window;
     [...this.#sense.children].forEach((mark, i) => {
       const { style, classList } = mark as HTMLElement;
       const at = sensed[i];

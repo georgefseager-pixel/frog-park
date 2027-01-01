@@ -1,5 +1,5 @@
 /** Draws whoever's about, and makes the noises they make. */
-import { Group } from 'three';
+import { Frustum, Group, Matrix4, type PerspectiveCamera, Sphere, Vector3 } from 'three';
 import { outOf } from '../player/walk';
 import { Figure, type Ground, type Shown } from './figure';
 import type { Horde } from './horde';
@@ -10,10 +10,14 @@ export class Crowd {
   readonly root = new Group();
   readonly #figures = new Map<Zombie, Figure>();
   #clock = 0;
+  readonly #view = new Frustum();
+  /** Anyone fits inside this, standing up or lying down. */
+  readonly #about = new Sphere(new Vector3(), 2);
 
   /** `shown` is whether one could be seen from where you are, and `stepped` is told when one puts a foot down, and `landed` when one hits the floor. */
-  step(dt: number, horde: Horde, shown: (zombie: Zombie) => boolean, stepped: (zombie: Zombie) => void, landed: (zombie: Zombie) => void): void {
+  step(dt: number, camera: PerspectiveCamera, horde: Horde, shown: (zombie: Zombie) => boolean, stepped: (zombie: Zombie) => void, landed: (zombie: Zombie) => void): void {
     this.#clock += dt;
+    this.#view.setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (const [zombie, figure] of this.#figures) {
       if (horde.zombies.includes(zombie)) continue;
       figure.root.removeFromParent();
@@ -25,9 +29,11 @@ export class Crowd {
         this.#figures.set(zombie, (figure = new Figure(zombie.look)));
         this.root.add(figure.root);
       }
-      const visible = shown(zombie);
       figure.step(dt, this.#clock, viewOf(zombie), this.#ground(horde, zombie.y));
-      figure.root.visible = visible;
+      const { center } = this.#about;
+      center.copy(figure.root.position).setY(figure.root.position.y + 0.9);
+      figure.root.visible = shown(zombie) && this.#view.intersectsSphere(this.#about);
+      figure.from(center.distanceTo(camera.position));
       if (figure.stepped) stepped(zombie);
       if (figure.landed) landed(zombie);
     }

@@ -30,6 +30,8 @@ export class Ride {
   /** How it's sitting, with whatever bounce there is in it. */
   readonly #sits = { y: 0, pitch: 0, roll: 0, dPitch: 0, dRoll: 0 };
   #was = 0;
+  /** Which way it last went. */
+  #way = 1;
   /** Where you're looking, from straight ahead: right, and up. */
   readonly #look = { x: 0, y: 0, left: 0 };
   #lead = 0;
@@ -38,6 +40,8 @@ export class Ride {
   #armed = true;
   #big = 0;
   #sinceMirror = 1;
+  /** Which way it's going of its own accord, on its way off: 1 is forwards. */
+  #off = 0;
   /** Blows each side window has taken, left and then right, and seconds until the next hand comes in. */
   readonly #hits: [number, number] = [0, 0];
   #grab = 0;
@@ -89,6 +93,20 @@ export class Ride {
     if (fence) this.#from({ x: fence.gate, z: fence.z0 - CAB.lane, yaw: Math.PI });
     this.driver.run();
     this.sit();
+    // Still rolling as you come round the corner.
+    this.driver.drive.speed = CAB.rollsIn;
+  }
+
+  /** Whether you're on your way, and there's nothing more to be done here. */
+  get off(): boolean {
+    return this.#off !== 0;
+  }
+
+  /** On your way. It goes on by itself from here, the way it was pointing, with the back doors shut. */
+  setOff(): void {
+    this.opened = false;
+    this.driver.run();
+    this.#off = this.#way;
   }
 
   /** Back at the wheel, as you were. */
@@ -154,15 +172,16 @@ export class Ride {
   /** One frame. `thumbs` is only for while you're driving. Returns what was felt, and whether you're on your way out of here. */
   step(dt: number, thumbs: Thumbs | null, mayLeave: boolean): Felt & { readonly out: boolean } {
     const { driver } = this;
-    const asked: Pedals = thumbs ? { go: eased(thumbs.push.y, 0.1, 1), turn: eased(thumbs.push.x, 0.1, 1.35) } : IDLE;
+    const asked: Pedals = this.#off ? { go: this.#off, turn: 0 } : thumbs ? { go: eased(thumbs.push.y, 0.1, 1), turn: eased(thumbs.push.x, 0.1, 1.35) } : IDLE;
     this.#asked = asked;
     if (thumbs) this.#glance(dt, thumbs);
     const felt = driver.step(dt, asked);
     if (!asked.go) this.#armed = true;
+    if (!this.still) this.#way = Math.sign(this.speed);
     this.#stepGate(dt, mayLeave);
     this.#bounce(dt, felt);
     this.#grab -= dt;
-    const out = !!thumbs && this.#armed && !this.still && this.#pastTheEnd && (!this.home || mayLeave);
+    const out = !!thumbs && !this.#off && this.#armed && !this.still && this.#pastTheEnd && (!this.home || mayLeave);
     return { ...felt, out };
   }
 

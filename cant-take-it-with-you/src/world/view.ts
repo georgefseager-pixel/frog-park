@@ -54,6 +54,8 @@ const LIT = new Color(1.42, 1.34, 1.18);
 
 export class WorldView {
   readonly root = new Group();
+  /** What's only there for its shadow. Kept out of sight but for the moment when shadows are drawn. */
+  readonly shades = new Group();
   readonly #kinds = new Map<string, Kind>();
   readonly #things = new Map<string, Thing>();
   readonly #cloths = new Map<string, Mesh>();
@@ -64,6 +66,8 @@ export class WorldView {
   shadowsStale = true;
 
   constructor(readonly world: World) {
+    this.root.add(this.shades);
+    this.shades.visible = false;
     for (const { id } of world.items()) this.moved(id);
   }
 
@@ -207,6 +211,8 @@ export class WorldView {
         if (mesh.instanceColor) mesh.setColorAt(i, id === this.#lit ? LIT : PLAIN);
       });
       mesh.count = seen;
+      // Getting ready to draw none of something takes as long as drawing one.
+      if (!mesh.castShadow) mesh.visible = seen > 0;
       if (!ids.length) continue;
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -225,7 +231,7 @@ export class WorldView {
 
   #makeRoom(kind: Kind, room: number): void {
     for (const mesh of [...kind.near, ...kind.far, ...kind.shade]) {
-      this.root.remove(mesh);
+      mesh.removeFromParent();
       mesh.dispose();
     }
     const rough = kind.solid.rough();
@@ -245,9 +251,10 @@ export class WorldView {
       mesh.frustumCulled = false;
       mesh.matrixAutoUpdate = false;
       mesh.count = 0;
-      this.root.add(mesh);
+      (mesh.castShadow ? this.shades : this.root).add(mesh);
     }
     for (const mesh of [...kind.near, ...kind.far]) {
+      mesh.visible = false;
       mesh.receiveShadow = true;
       mesh.setColorAt(0, PLAIN);
     }

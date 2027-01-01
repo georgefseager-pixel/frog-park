@@ -5,11 +5,11 @@ import type { Site } from '../items/store';
 import { floorAt, outOf, walkTo, type Block, type Ground } from '../player/walk';
 import type { Rng } from '../rng';
 import { typeOf } from '../items/catalogue';
-import { NOISE_METRES, RAMMING, ZOMBIES } from '../tuning';
+import { NOISE_METRES, RAMMING, WAYS, ZOMBIES } from '../tuning';
 import { besideVan, seatIn } from '../van/driver';
 import type { World } from '../world/world';
 import { awayFrom, Zombie, type Around, type Beating, type Blow, type Cry, type Over, type SavedZombie } from './mind';
-import { Nav, WINDOW, type Field, type Gate, type Link, type Spot } from './nav';
+import { Nav, WINDOW, type Field, type Gate, type Link, type Spot, type Work } from './nav';
 
 /** What it has to tell the rest of the game. */
 export type Told = {
@@ -36,7 +36,6 @@ const GATE_COSTS = { front: 20, back: 17, inside: 7, gate: 8 } as const;
 
 /** Different people, so that two together don't look the same. */
 export const LOOKS = 6;
-const KEPT_FIELDS = 8;
 
 export class Horde {
   readonly zombies: Zombie[] = [];
@@ -47,8 +46,13 @@ export class Horde {
   #grounds: readonly [Ground, Ground] | null = null;
   /** What the map was drawn from, to know when it's out of date. */
   #from: unknown = null;
-  #fields: { readonly key: string; field: Field }[] = [];
-  #mayFind = true;
+  #drawnFrom: { readonly things: unknown; readonly ways: string } | null = null;
+  /** Ways to wherever anybody's going, the latest used last. */
+  #fields: Field[] = [];
+  /** The same from before something moved, which will do while the new ones are being worked out. */
+  #stale: Field[] = [];
+  /** How much more working out there's time for before the next picture. */
+  readonly #work: Work = { left: Infinity };
   #base: Nav | null = null;
   /** Which windows could be got through last time anyone looked, and from where to where. */
   #ways = new Map<number, { readonly of: unknown; readonly inside: Spot | null; readonly outside: Spot | null }>();
@@ -207,20 +211,29 @@ export class Horde {
     this.#from = grounds;
     const { plan } = this;
     const fixed = (this.#house ??= [houseBlocks(plan, false), houseBlocks(plan, false, 1)]);
+    // Shut doors are got through by way of their gates, and until then they're as solid as a wall.
+    this.#grounds = [0, 1].map((storey) => ({ ...grounds[storey]!, blocks: [...fixed[storey]!, ...world.footprints[storey]!, ...world.doors.blocks[storey]!] })) as unknown as readonly [Ground, Ground];
     const tall = plan.houses.filter(({ storeys = 1 }) => storeys > 1);
-    const shut = world.doors.shutOnes;
+    const shut = world.doors.shutAmong(world.footprints);
     const gates: Gate[] = shut.map(({ index, plan: { x, z, y = 0, along, width, kind }, locked, blocked }) => ({ index, x, z, y, along, width, cost: blocked ? 55 : GATE_COSTS[kind] * (locked ? 1.3 : 1) * (1 - world.doors.hurtOf(index) * 0.6) }));
     const standing = world.doors.openBlocks;
+    const links = this.#links();
+    // A tin being picked up, or a door halfway through opening, is nothing to do with the way anywhere.
+    const ways = [...gates.map(({ index, cost }) => `${index}:${cost}`), ...standing.flat().map(([a]) => a!.join()), ...links.map(({ index, cost }) => `w${index}:${cost}`)].join(' ');
+    if (this.#nav && this.#drawnFrom?.things === world.footprints && this.#drawnFrom.ways === ways) return this.#nav;
+    this.#drawnFrom = { things: world.footprints, ways };
     const { left, right, far } = linesOf(this.plan);
     const area = { x0: left - 1, x1: right + 1, z0: far - 1.7, z1: Math.max(...this.plan.houses.map(({ plot }) => plot.z1)) + 0.5 };
     const room = ZOMBIES.radius - 0.05;
     const upper = tall.length ? { floors: tall.map(({ outer }) => outer), flights: plan.stairs ?? [] } : null;
     this.#base ??= new Nav(area, fixed[0], [], room, [], null, upper && { ...upper, blocks: fixed[1] });
     const [down, up] = world.footprints;
-    this.#nav = new Nav(area, [...down, ...standing[0]], gates, room, this.#links(), this.#base, upper && { ...upper, blocks: [...up, ...standing[1]] });
-    // Shut doors are got through by way of their gates, and until then they're as solid as a wall.
-    this.#grounds = [0, 1].map((storey) => ({ ...grounds[storey]!, blocks: [...fixed[storey]!, ...world.footprints[storey]!, ...world.doors.blocks[storey]!] })) as unknown as readonly [Ground, Ground];
-    this.#fields = [];
+    this.#nav = new Nav(area, [...down, ...standing[0]], gates, room, links, this.#base, upper && { ...upper, blocks: [...up, ...standing[1]] });
+    if (this.#fields.length) {
+      for (const field of this.#stale) field.done();
+      this.#stale = this.#fields;
+      this.#fields = [];
+    }
     return this.#nav;
   }
   #house: readonly [readonly Block[], readonly Block[]] | null = null;
@@ -279,36 +292,54 @@ export class Horde {
   warm(): void {
     if (this.site === 'home') return;
     for (let i = 0; i < 4; i++) {
-      this.#nav = null;
+      this.#nav = this.#from = null;
       this.walkingDistance({ x: this.plan.van, z: linesOf(this.plan).pavement - 0.6 }, { x: this.plan.safe[0], z: this.plan.safe[2] });
     }
   }
 
-  /** How to get somewhere. Working it out takes a moment, so it's only done once a frame, and remembered. */
-  #fieldTo(goal: Spot, smashes: boolean): Field | null {
+  /** The one of these that goes nearest to somewhere, if any come within `least` metres of it. */
+  #closest(fields: readonly Field[], goal: Spot, smashes: boolean, least: number, fits: (field: Field) => boolean): Field | null {
+    let best: Field | null = null;
+    for (const field of fields) {
+      const off = awayFrom(field.to, goal);
+      if (field.smashes !== smashes || off >= least || !fits(field)) continue;
+      [best, least] = [field, off];
+    }
+    return best;
+  }
+
+  /**
+   * The way somewhere, or null while it's being worked out. That's slow, so it's spread over as many frames
+   * as it takes. One to somewhere close by will do, and the further off somebody is, the less it matters.
+   */
+  #wayTo(from: Spot, goal: Spot, smashes: boolean): Field | null {
     const nav = this.#map();
-    const key = `${Math.round(goal.x / 0.5)},${Math.round(goal.z / 0.5)},${storeyOf(goal.y ?? 0)},${smashes}`;
-    const at = this.#fields.findIndex((each) => each.key === key);
-    if (at >= 0) {
-      const [found] = this.#fields.splice(at, 1);
-      this.#fields.push(found!);
-      return found!.field;
+    const near = Math.min(Math.max(awayFrom(from, goal) * WAYS.near, WAYS.nearest), WAYS.furthest);
+    // But not if it's on the other side of a wall.
+    const beside = (field: Field) => awayFrom(field.to, goal) < 0.05 || nav.clear(field.to, goal);
+    const known = this.#closest(this.#fields, goal, smashes, near, (field) => field.knows(from) && beside(field));
+    if (known) {
+      if (this.#fields.at(-1) !== known) {
+        this.#fields.splice(this.#fields.indexOf(known), 1);
+        this.#fields.push(known);
+      }
+      return known;
     }
-    if (!this.#mayFind) {
-      // Near enough will do until next time.
-      const close = this.#fields.reduce<{ field: Field } | null>((best, each) => (each.field.smashes === smashes && (!best || awayFrom(each.field.to, goal) < awayFrom(best.field.to, goal)) ? each : best), null);
-      return close && awayFrom(close.field.to, goal) < 1.5 ? close.field : null;
+    if (this.#work.left <= 0) return null;
+    let field = this.#closest(this.#fields, goal, smashes, near, beside);
+    if (!field) {
+      this.#fields.push((field = nav.field(goal, smashes)));
+      if (this.#fields.length > WAYS.kept) this.#fields.shift()!.done();
     }
-    this.#mayFind = false;
-    const field = nav.field(goal, smashes);
-    this.#fields.push({ key, field });
-    if (this.#fields.length > KEPT_FIELDS) this.#fields.shift();
-    return field;
+    return field.knows(from, this.#work) ? field : null;
   }
 
   /** Metres to walk from one place to another, or Infinity. */
   walkingDistance(from: Spot, to: Spot): number {
-    return this.#map().field(to).from(from);
+    const field = this.#map().field(to);
+    const metres = field.from(from);
+    field.done();
+    return metres;
   }
 
   #next(from: Zombie, goal: Spot): { readonly at: Spot; readonly gate: number | null } | null {
@@ -321,10 +352,12 @@ export class Horde {
     if (goal.x < left || goal.x > right) return this.#next(from, { x: goal.x < left ? left + 0.3 : right - 0.3, z: clamp(goal.z) });
     if (awayFrom(from, goal) < 6 && nav.cell(goal) >= 0 && !nav.shut[nav.cell(goal)] && nav.clear(from, goal)) return { at: goal, gate: null };
     // Only one that knows you're in there goes through the glass. The rest go round to a door.
-    const field = this.#fieldTo(goal, from.sure);
-    // Nobody knows the way yet: stay put for a frame.
-    if (!field) return { at: from, gate: null };
-    return field.next(from);
+    const field = this.#wayTo(from, goal, from.sure);
+    if (field) return field.next(from);
+    // Nobody knows the way yet. However it went a moment ago will do until they do.
+    const old = (fields: readonly Field[]) => this.#closest(fields, goal, from.sure, WAYS.meanwhile, (each) => each.knows(from));
+    const step = (old(this.#fields) ?? old(this.#stale))?.next(from);
+    return { at: step?.at ?? from, gate: null };
   }
 
   #walk(mover: Zombie, from: Spot, to: Spot): Spot {
@@ -418,15 +451,17 @@ export class Horde {
     // Going through a place, it goes round corners. Wandering about, it doesn't.
     const field = far ? nav.field(from) : null;
     const most = far || (outside ? 5.3 : 3);
-    return this.#clearSpot(
+    const spot = this.#clearSpot(
       nav,
       () => {
         const [way, off] = [rng() * Math.PI * 2, 0.8 + rng() * (most - 0.8)];
         return { x: from.x + Math.sin(way) * off, z: from.z + Math.cos(way) * off, y: storeyOf(from.y ?? 0) * STOREY };
       },
       // Less than it would cost to go through a door.
-      (spot) => (this.#grace <= 0 || awayFrom(spot, this.#you) > ZOMBIES.startsAway[1]) && (field ? field.from(spot) < GATE_COSTS.inside + 1 && awayFrom(spot, from) > 1 : nav.clear(from, spot)),
+      (spot) => (this.#grace <= 0 || awayFrom(spot, this.#you) > ZOMBIES.startsAway[1]) && (field ? field.within(spot, GATE_COSTS.inside + 1) && awayFrom(spot, from) > 1 : nav.clear(from, spot)),
     );
+    field?.done();
+    return spot;
   }
 
   /** Where they'd go to get at you, sitting in the van. */
@@ -479,7 +514,7 @@ export class Horde {
     const seated = typeof given.driving === 'number' && this.site !== 'home';
     this.#seat = seated ? { ...seatIn(this.world.van), y: 0 } : null;
     const you: Seen = (this.#you = seated ? { ...given, ...this.#doorOf(dt) } : given);
-    this.#mayFind = true;
+    this.#work.left = WAYS.squares;
     // Nearly all of it's for once you've got out.
     this.#grace -= seated ? dt * ZOMBIES.graceDriving : dt;
     if (this.site === 'home') return;

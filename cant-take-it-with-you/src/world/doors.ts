@@ -124,6 +124,7 @@ export class Doors {
     }
     state.fell = way;
     state.locked = false;
+    this.#retry(plan);
     this.#outlines = null;
     this.onMoved();
     return 'falls';
@@ -180,16 +181,29 @@ export class Doors {
 
   /** Every door that's shut, and whether there's something heavy against it on either side. */
   get shutOnes(): Shut[] {
+    return this.shutAmong(null);
+  }
+
+  /** The same, without trying again any door that was tried `among` the same things, and has had nothing moved near it. */
+  shutAmong(things: unknown): Shut[] {
     return this.#states.flatMap((state, index) => {
       const { plan, angle, goal, locked, fell } = state;
       if (angle !== 0 || goal !== 0 || fell) return [];
-      const ways = [1, -1].map((way) => {
+      let known = this.#tried.get(state);
+      if (!known || things === null || known.among !== things) {
         this.solids.prop(state.name, null);
-        return this.#limit(plan, way, true).angle >= DOORS.least;
-      });
-      this.#put(state);
-      return [{ index, plan, locked, blocked: ways.includes(false) }];
+        const blocked = [1, -1].some((way) => this.#limit(plan, way, true, DOORS.least).angle < DOORS.least);
+        this.#put(state);
+        this.#tried.set(state, (known = { among: things, blocked }));
+      }
+      return [{ index, plan, locked, blocked: known.blocked }];
     });
+  }
+  readonly #tried = new Map<State, { readonly among: unknown; readonly blocked: boolean }>();
+
+  /** One door might now be in the way of another. */
+  #retry({ x, z }: DoorPlan): void {
+    for (const state of this.#tried.keys()) if (Math.hypot(state.plan.x - x, state.plan.z - z) < 2.5) this.#tried.delete(state);
   }
 
   /** Which door a solid belongs to, by its name. */
@@ -207,15 +221,19 @@ export class Doors {
     return this.#states.some(({ angle, goal, fell, over }) => angle !== goal || (fell !== 0 && over < 1));
   }
 
-  /** Swings doors along, and opens any you're walking up to. Returns what stopped one opening, if anything did. */
-  step(dt: number, at: Place, going: { x: number; z: number }): { readonly moved: boolean; readonly blocker: string | null } {
+  /**
+   * Swings doors along, and opens any you're walking up to. Returns what stopped one opening, if anything did.
+   * One that's only `shaken` from a blow is still where it was, and so is its shadow.
+   */
+  step(dt: number, at: Place, going: { x: number; z: number }): { readonly moved: boolean; readonly shaken: boolean; readonly blocker: string | null } {
     let moved = false;
+    let shaken = false;
     let blocker: string | null = null;
     for (const state of this.#states) {
       const { angle, goal } = state;
       if (state.shake) {
         state.shake = state.shake < 0.03 ? 0 : state.shake * Math.exp(-11 * dt);
-        moved = true;
+        shaken = true;
       }
       if (state.fell) {
         if (state.over === 1) continue;
@@ -244,13 +262,14 @@ export class Doors {
       this.#swing(state, to, true);
       moved = true;
     }
-    return { moved, blocker };
+    return { moved, shaken, blocker };
   }
 
   #swing(state: State, to: number, yours: boolean): void {
     state.goal = to;
     this.onSwing(this.#states.indexOf(state), yours);
     this.solids.prop(state.name, null);
+    this.#retry(state.plan);
     this.#outlines = null;
     this.onMoved();
   }
@@ -308,11 +327,12 @@ export class Doors {
     return null;
   }
 
-  #limit(plan: DoorPlan, way: number, hard = false): { angle: number; blocker: string | null } {
+  /** How far one could open. Nothing's tried further than `most`. */
+  #limit(plan: DoorPlan, way: number, hard = false, most: number = DOORS.widest): { angle: number; blocker: string | null } {
     const leaf = leafFor(plan);
     const step = 0.12;
     let angle = 0;
-    for (let next = step; next <= DOORS.widest + 0.001; next += step) {
+    for (let next = step; angle < most && next <= DOORS.widest + 0.001; next += step) {
       const { at, turn } = hang(plan, way * next);
       const facing = new Quaternion().setFromAxisAngle(UP, turn);
       const middle = new Vector3(plan.width / 2 + 0.03, 0.014, 0).applyQuaternion(facing).add(at);
@@ -326,6 +346,7 @@ export class Doors {
   /** Makes a door solid where it is. */
   #stand(state: State): void {
     this.#put(state);
+    this.#retry(state.plan);
     this.#outlines = null;
     this.onMoved();
   }
