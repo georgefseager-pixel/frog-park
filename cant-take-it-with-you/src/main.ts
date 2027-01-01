@@ -6,6 +6,7 @@ import { showNight } from './life/rundown';
 import { forget, homeFromText, Keeper, readHome, type Home, type Shelf } from './save';
 import { buildHouse } from './scene/house';
 import { paintedLight } from './scene/yard';
+import { fillScreen, screenTrouble } from './screen';
 import { Sound } from './sound';
 import { makeStats } from './stats';
 import { CUT_SECONDS, HAZE, LAST, RENDER } from './tuning';
@@ -13,6 +14,7 @@ import testHome from './world/test-home.json?url';
 import { watchForUpdates } from './update';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
+fillScreen();
 const query = new URLSearchParams(location.search);
 
 function tell(message: string, seconds = 0) {
@@ -266,6 +268,7 @@ async function start() {
     game.interrupt();
     keeper?.write();
     cover.hidden = false;
+    cover.querySelector('.trouble')!.textContent = screenTrouble();
     document.body.classList.add('paused');
   };
   const carryOn = () => {
