@@ -26,6 +26,9 @@ The project owner has asked for these. They win over `design.md`.
 - **Things can be tossed out of a drawer onto the floor**, and have to be picked up again from there.
 - **Packing is always done by hand.** Pack opens the backpack with the thing beside it, to be dragged in. Nothing is ever packed for the player.
 - **It can be played from the Home Screen**, and offers an update when a newer version is out.
+- **Everything with a door, lid or drawer can be searched**, kitchen units included, in the same way as the chest of drawers.
+- **Homes look lived in, not ransacked.** Things sit where someone would have put them, not all over the floor.
+- **Skirting boards hold nothing up.** What’s put against a wall goes down to the floor in front of them (`clearSkirting` in `solids.ts`).
 
 ## Working here
 
@@ -48,9 +51,15 @@ Run everything from this folder.
 - **Rules and drawing are separate.** `src/items/` (catalogue, packing, where everything is) and most of `src/rummage/` (the pile, cloth) never touch the screen, so tests can run them. `rummage.ts` and `game.ts` join them to touches and three.js.
 - **To add an item:** an entry in `src/items/catalogue.ts`, plus a model in `src/art/models.ts`, `ornaments.ts` or `furniture.ts` or, for cloth and paper, a fabric in `src/art/fabrics.ts`. Tests check that it fits, folds and packs.
 - **To look at items on their own:** `npm run dev`, then `art.html?only=jumper,sock`. Add `&folded` for how they look packed. It isn't in the published build.
-- **Trying things out:** `?seed=7` opens the same new home every time, and `?test=500` one with 500 things in it. Neither is saved, and neither touches the saved home. `?new` throws the saved home away, after asking. `?debug` puts the game on `window.game` for automated play.
-- **Saves** are in `src/save.ts`, under `cant-take-it-with-you/`: `save` (where everything is), `shape/<id>` (how a cloth lies) and `drawer/<chest>/<n>` (how a heap lies). If older ones can't be read any more, raise `SAVE_VERSION` in `src/version.ts` and tell the project owner first. The update prompt then warns players too.
+- **Trying things out:** `?seed=7` starts the same new home every time, `?street` starts at the other house (add `&seed=7` for the same one), and `?test=500` opens a home with 500 things in it. None are saved, and none touch the saved home. `?new` throws the saved home away, after asking. `?debug` puts the game on `window.game`, and the trips on `window.journey`, for automated play.
+- **Saves** are in `src/save.ts`, under `cant-take-it-with-you/`: `save` (both places, the van, the backpack and where everything is, in one write, so a trip can’t be half saved), `person` (where you’re standing), `shape/<id>` (how a cloth lies) and `drawer/<chest>/<n>` (how a heap lies). The street is saved whole while you’re on it, not as a seed and a list of changes: it’s small, and it can’t drift if the furnishing code changes. If older saves can't be read any more, raise `SAVE_VERSION` in `src/version.ts` and tell the project owner first. The update prompt then warns players too.
 - **Updates:** each build puts its id and save version in `index.html`, and `src/update.ts` looks for a newer one at the start, on coming back to the game, and every ten minutes. There's no service worker.
-- **The home:** `src/house/plan.ts` is its walls and openings, `src/scene/house.ts` draws it. `src/world/` is everything out in the open: `world.ts` (what falls and what stays), `spot.ts` (where a held thing would go), `fabric.ts` (loose cloth), `solids.ts` (physics), `view.ts` (drawing). Settled things don't move at all; only falling ones are simulated.
+- **The home:** `src/house/plan.ts` is its walls and openings, `src/scene/house.ts` draws it. `src/world/` is everything out in the open: `world.ts` (what falls and what stays), `spot.ts` (where a held thing would go), `doors.ts`, `furnish.ts`, `fabric.ts` (loose cloth), `solids.ts` (physics), `view.ts` (drawing). Settled things don't move at all; only falling ones are simulated.
+- **Trips:** `src/journey.ts` is the whole game between places: one `ItemStore` for everything, and `arrive` and `leave` to build a place and take it down. Leaving the street deletes whatever isn’t in the van, the backpack or your hands. `main.ts` does the cut.
+- **The van:** `src/van/cargo.ts` is how each thing lies on the grid, `stow.ts` is looking down into it and moving things about, `src/scene/van.ts` draws it.
+- **Furnishing:** `src/world/furnish.ts` puts the mattress and kitchen in the home and everything in the street house, by hand. `tests/journey.test.ts` checks that all of it stands safely, nothing is inside anything else, and every room and container can be walked up to, so run it after moving anything. What might be in each kind of container is `CONTENTS` in `tuning.ts`.
+- **Kitchen units are fixed** (`fixed` in the catalogue): they open, but can’t be carried.
+- **Doors** (`src/world/doors.ts`) open into the room as you walk at them, or the other way if something’s behind them. Keep the space behind a door clear: one that opens backwards can block the hall.
+- **Light and the outside:** `src/scene/daylight.ts` has the sun and window light, `yard.ts` the garden, road and sky, `outdoors.ts` their textures, `kit.ts` the shared building blocks, `units.ts` the kitchen. Rooms you can’t see from where you are aren’t drawn.
 - **Speed:** each light's shadows mean drawing the whole house again, so they're redrawn one light a frame and only when something moves. Models need a rough version for far away: use `pieces()` for every curve.
 - **An item is always in exactly one place.** Change that only through `ItemStore.move`, which does all of a move or none of it.

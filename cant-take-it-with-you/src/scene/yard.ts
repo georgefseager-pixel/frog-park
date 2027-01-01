@@ -19,6 +19,7 @@ import {
 import { wood } from '../art/surfaces';
 import { gardenOf, HEIGHT, linesOf, YARD, type Plan } from '../house/plan';
 import { between, makeRng, type Rng } from '../rng';
+import { SUN } from './daylight';
 import { box, brass, gloss, joined, matt, paintwork, panel, type Spot } from './kit';
 import { brick, facade, grass, leaves, pane, roofTiles, sky, slabs, tarmac } from './outdoors';
 import { garden } from './textures';
@@ -385,8 +386,8 @@ export function buildYard(plan: Plan): { root: Group; backdrops: Group; dome: Me
   const dome = new Mesh(new SphereGeometry(58, 40, 20), new MeshBasicMaterial({ map: sky(), toneMapped: false, fog: false, depthWrite: false }));
   dome.geometry.scale(-1, 1, 1);
   dome.renderOrder = -1;
-  // The middle of the picture is where the sun is.
-  dome.rotation.y = -Math.PI / 2 - Math.atan2(0.24, 1) + Math.PI;
+  // The middle of the picture is where the sun is: over the road, where its light comes from.
+  dome.rotation.y = Math.atan2(SUN.x, SUN.z) - Math.PI / 2;
   return { root, backdrops, dome };
 }
 
