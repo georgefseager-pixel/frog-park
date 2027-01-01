@@ -15,9 +15,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Can’t Take It" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <script type="module" crossorigin src="/frog-park/cant-take-it-with-you/assets/index-1GDD2DIe.js"></script>
-    <link rel="stylesheet" crossorigin href="/frog-park/cant-take-it-with-you/assets/index-FC4_w9Ef.css">
-    <meta name="build" content="a4c438a9-20270101T1212">
+    <script type="module" crossorigin src="/frog-park/cant-take-it-with-you/assets/index-BlTuiSlZ.js"></script>
+    <link rel="stylesheet" crossorigin href="/frog-park/cant-take-it-with-you/assets/index-DAqCpBaI.css">
+    <meta name="build" content="6ea6c2be-20270101T1224">
     <meta name="save" content="1">
   </head>
   <body>
@@ -49,7 +49,14 @@
       <button class="yes" type="button">Update</button>
     </div>
     <div id="safe" aria-hidden="true"></div>
-    <div id="pause" hidden><button type="button">Carry on</button></div>
+    <div id="pause" hidden>
+      <div class="menu"><button class="on" type="button">Carry on</button><button class="reset" type="button">Reset save</button></div>
+      <div class="sure" role="alertdialog" aria-labelledby="sure" hidden>
+        <p id="sure">Throw away your home and everything in it, and start again? This can’t be undone.</p>
+        <button class="keep" type="button">Keep it</button>
+        <button class="lose" type="button">Reset save</button>
+      </div>
+    </div>
     <div id="cut" aria-hidden="true"></div>
     <div id="night" hidden><div class="page"><h2></h2><ul></ul><div class="levels"></div><button type="button" disabled>Get up</button></div></div>
     <div id="title" hidden><h1>You Can’t Take It With You</h1></div>
