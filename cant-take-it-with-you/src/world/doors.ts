@@ -1,5 +1,6 @@
 /**
- * Doors. They open as you walk up to them, away from the wall, and stop at whatever's behind them.
+ * Doors. They open away from the wall, and stop at whatever's behind them. At home they open as you walk up to
+ * them. Anywhere else they wait to be opened, because there's no knowing who's on the other side.
  * Shut ones can be beaten down by anyone who wants to badly enough.
  */
 import { Quaternion, Vector3 } from 'three';
@@ -63,6 +64,8 @@ export class Doors {
     readonly solids: Solids,
     plans: readonly DoorPlan[],
     { angles = [], locked = [], hurt = [] }: SavedDoors = {},
+    /** Whether they open for anyone who walks at them. */
+    readonly obliging = false,
   ) {
     this.#states = plans.map((plan, i) => {
       const pain = hurt[i] ?? 0;
@@ -243,7 +246,7 @@ export class Doors {
   }
 
   /**
-   * Swings doors along, and opens any you're walking up to. Returns what stopped one opening, if anything did.
+   * Swings doors along, and opens any you're walking up to, where they do that. Returns what stopped one opening, if anything did.
    * One that's only `shaken` from a blow is still where it was, and so is its shadow.
    */
   step(dt: number, at: Place, going: { x: number; z: number }): { readonly moved: boolean; readonly shaken: boolean; readonly blocker: string | null } {
@@ -270,20 +273,30 @@ export class Doors {
         if (state.angle === goal) this.#stand(state);
         continue;
       }
-      if (angle !== 0 || !this.#wanted(state.plan, at, going)) continue;
-      if (state.locked) {
-        blocker = LOCKED;
-        continue;
-      }
-      const [to, what] = this.#opening(state, at);
-      if (to === 0) {
-        blocker = what;
-        continue;
-      }
-      this.#swing(state, to, true);
-      moved = true;
+      if (!this.obliging || angle !== 0 || !this.#wanted(state.plan, at, going)) continue;
+      const what = this.#open(state, at);
+      if (what === null) moved = true;
+      else blocker = what;
     }
     return { moved, shaken, blocker };
+  }
+
+  /** Opens a shut one, for someone standing at `at`. Returns what stopped it, or null if nothing did. */
+  open(index: number, at: { x: number; z: number }): string | null {
+    return this.isShut(index) ? this.#open(this.#states[index]!, at) : null;
+  }
+
+  #open(state: State, at: { x: number; z: number }): string | null {
+    if (state.locked) return LOCKED;
+    const [to, what] = this.#opening(state, at);
+    if (to === 0) return what ?? 'wall';
+    this.#swing(state, to, true);
+    return null;
+  }
+
+  /** The shut door somebody's walking at, or -1. */
+  walkedAt(at: Place, going: { x: number; z: number }): number {
+    return this.#states.findIndex(({ plan }, index) => this.isShut(index) && this.#wanted(plan, at, going));
   }
 
   #swing(state: State, to: number, yours: boolean): void {

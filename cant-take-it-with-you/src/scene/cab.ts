@@ -21,6 +21,8 @@ export type Cab = {
   hurt(side: -1 | 1, amount: number): void;
   /** Hangs the mirror where you can see it, on a screen this shape. `big` is how far it has come up for reversing. */
   mirrorAt(big: number, aspect: number): void;
+  /** What's looking back, for the mirror. */
+  readonly back: PerspectiveCamera;
   /** Draws what's behind, in the mirror. */
   reflect(renderer: WebGLRenderer, scene: Scene): void;
   free(): void;
@@ -290,6 +292,7 @@ export function buildCab(body: Body, paint: MeshStandardMaterial): Cab {
   return {
     root,
     eye,
+    back,
     show: (wheels, speed, running, fuel) => {
       wheel.rotation.z = -wheels * CAB.turns;
       speedo.rotation.z = DIAL.sweep - Math.min((Math.abs(speed) * 2.237) / DIAL.top, 1) * 2 * DIAL.sweep;

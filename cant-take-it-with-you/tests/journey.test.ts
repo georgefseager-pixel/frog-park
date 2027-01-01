@@ -132,10 +132,12 @@ describe('a street', () => {
     const { plan } = world;
     // Somebody has to get through the locked ones first.
     for (const i of world.doors.locked) world.doors.force(i, { x: plan.doors[i]!.x, z: plan.doors[i]!.z - 1 });
-    // Open every door by walking at it, from outside or the hall, as you'd have to.
-    for (const { x, z, y, along, into } of plan.doors) {
+    // Open every door from outside or the hall, as you'd have to.
+    for (const [i, { x, z, y, along, into }] of plan.doors.entries()) {
       const [dx, dz] = along === 'x' ? [0, into] : [into, 0];
-      for (let i = 0; i < 60; i++) world.doors.step(1 / 60, { x: x - dx * 0.8, z: z - dz * 0.8, y }, { x: dx, z: dz });
+      const at = { x: x - dx * 0.8, z: z - dz * 0.8, y };
+      world.doors.open(i, at);
+      for (let t = 0; t < 60; t++) world.doors.step(1 / 60, at, { x: dx, z: dz });
     }
     expect(plan.doors.every((_, i) => world.doors.isOpen(i))).toBe(true);
     const step = 0.1;
@@ -179,6 +181,39 @@ describe('a street', () => {
     expect(journey.site).toBe('street');
   });
 
+  it('has doors that open for you at home, and wait to be opened anywhere else', () => {
+    const journey = Journey.begin(7);
+    const tried = (world: World) =>
+      world.plan.doors.map(({ x, z, y = 0, along }, i) => {
+        const at = along === 'x' ? { x, z: z - 0.8, y } : { x: x - 0.8, z, y };
+        const going = along === 'x' ? { x: 0, z: 1.4 } : { x: 1.4, z: 0 };
+        world.doors.unlock(i);
+        const was = world.doors.isShut(i);
+        for (let t = 0; t < 60; t++) world.doors.step(1 / 60, at, going);
+        const itself = world.doors.isOpen(i);
+        if (!itself) expect(world.doors.open(i, at)).toBeNull();
+        for (let t = 0; t < 60; t++) world.doors.step(1 / 60, at, { x: 0, z: 0 });
+        expect(world.doors.isOpen(i)).toBe(true);
+        return was ? [itself] : [];
+      }).flat();
+    const home = journey.arrive(RAPIER);
+    expect(new Set(tried(home))).toEqual(new Set([true]));
+    journey.leave(home);
+    expect(new Set(tried(journey.arrive(RAPIER)))).toEqual(new Set([false]));
+  });
+
+  it('says what’s stopping a door, and a lock’s one of them', () => {
+    const journey = Journey.begin(7);
+    journey.leave(journey.arrive(RAPIER));
+    const { doors, plan } = journey.arrive(RAPIER);
+    const index = plan.doors.findIndex(({ kind }, i) => kind === 'front' && doors.isShut(i));
+    const at = { x: plan.doors[index]!.x, z: plan.doors[index]!.z - 1 };
+    doors.lock(index);
+    expect(doors.open(index, at)).toBe('locked');
+    doors.step(1 / 60, at, { x: 0, z: 0 });
+    expect(doors.isShut(index)).toBe(true);
+  });
+
   it('lets you walk through every door, both ways, and out to the van', () => {
     const stuck: string[] = [];
     for (const seed of [0, 7, 11]) {
@@ -197,6 +232,9 @@ describe('a street', () => {
           const going = { x: -dx * from * BODY.walkSpeed, z: -dz * from * BODY.walkSpeed };
           let blocker: string | null = null;
           for (let i = 0; i < 180; i++) {
+            // At home they see to themselves.
+            const shut = seed ? world.doors.walkedAt(at, going) : -1;
+            if (shut >= 0) blocker = world.doors.open(shut, at) ?? blocker;
             blocker = world.doors.step(1 / 60, at, going).blocker ?? blocker;
             at = { ...walkTo(world.groundAt(y), at.x, at.z, at.x + going.x / 60, at.z + going.z / 60, BODY.radius), y };
           }
@@ -447,6 +485,7 @@ describe('saving a trip', () => {
     world.settleNow();
     const front = world.plan.doors.findIndex(({ kind }, i) => kind === 'front' && !world.doors.isLocked(i) && !world.doors.isBroken(i));
     const { x, z } = world.plan.doors[front]!;
+    world.doors.open(front, { x, z: z - 1 });
     for (let i = 0; i < 90; i++) world.doors.step(1 / 60, { x, z: z - 1 }, { x: 0, z: 1.4 });
     expect(world.doors.isOpen(front)).toBe(true);
     world.windows.draw(0, !world.windows.isDrawn(0));

@@ -11,7 +11,7 @@ import { drawerOf, type Item } from '../src/items/store';
 import { Journey } from '../src/journey';
 import { spendNight } from '../src/life/night';
 import { barOf, barsIn, beatsABar, SONG_KEYS } from '../src/music';
-import type { Powered } from '../src/powered';
+import { Powered } from '../src/powered';
 import { readHome, type Shelf, Keeper } from '../src/save';
 import type { Sound } from '../src/sound';
 import { Tinker, type Work } from '../src/tinker';
@@ -213,6 +213,27 @@ describe('fuel', () => {
     const arcade = typeOf('arcade').works!.burns! + POWER.idle;
     expect(arcade * 5).toBeGreaterThan(FUEL.drive * 0.8);
     expect(arcade * 5).toBeLessThan(FUEL.drive * 2);
+  });
+});
+
+describe('how things look', () => {
+  it('draws a console again when its game comes out, even one that was found with it in', () => {
+    const { journey, world } = atHome();
+    const { store } = journey;
+    const console = store.inWorld('home').find(({ type }) => type === 'console')!.id;
+    for (const part of store.partsOf(console)) if (part?.type === 'controller') store.discard(part.id);
+    const game = store.partsOf(console).find((part) => part?.type === 'cartridge')!.id;
+    let drawn = 0;
+    const powered = new Powered(journey, world, { ...silent(), moved: () => drawn++ } as never, silent() as never, silent() as Danger, silent() as Sound, () => {});
+    store.move({ [game]: { place: 'hands', rest: 0 } });
+    powered.look(console);
+    expect(drawn).toBe(1);
+    powered.look(console);
+    expect(drawn).toBe(1);
+    expect(journey.works.fit(console, game)).toBe(true);
+    powered.look(console);
+    expect(drawn).toBe(2);
+    world.free();
   });
 });
 

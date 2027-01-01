@@ -53,7 +53,7 @@ The game is first person throughout, because decorating a home is only satisfyin
 | Shove or swing | One button, bottom right. Each one costs breath |
 | Get a weapon out | Take it out of the backpack and into your hands, like anything else |
 | Push off one that’s got hold of you | Tap, and keep tapping |
-| Draw a curtain, shut a door, open or climb through a window | Look at it, and use the button. Looking at an open doorway is enough to shut its door |
+| Draw a curtain, open or shut a door, open or climb through a window | Look at it, and use the button. Looking at an open doorway is enough to shut its door. Only at home do doors open by themselves as you walk up to them |
 | Get over a low garden wall | Face it and use the button, or just run at it |
 | Shove, swing or stomp | Its own red button, above the others. It never takes the place of any other button, so you can still shut a door on one |
 | Drive | The same left thumb: push forward to go, a little for a crawl and all the way for flat out, sideways to steer, back to brake and then reverse. Let go to stop. The right thumb looks about |

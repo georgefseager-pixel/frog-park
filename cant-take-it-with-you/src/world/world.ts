@@ -89,7 +89,7 @@ export class World {
     this.#houseBlocks = [houseBlocks(plan), plan.stairs?.length ? houseBlocks(plan, true, 1) : []];
     this.#floors = [floorsOf(plan), plan.stairs?.length ? floorsOf(plan, 1) : []];
     this.#site = plan.name === 'home' ? {} : { site: plan.name };
-    this.doors = new Doors(this.solids, plan.doors, doors);
+    this.doors = new Doors(this.solids, plan.doors, doors, plan.name === 'home');
     this.doors.onMoved = () => (this.#grounds = null);
     this.doors.heavy = (id) => store.weightOf(id) >= SIEGE.holds;
     this.windows = new Windows(this.solids, windowsOf(plan), windows);

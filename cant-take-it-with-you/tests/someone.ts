@@ -141,6 +141,8 @@ export class Someone {
       going = { x: (on.x - at.x) * go, z: (on.z - at.z) * go };
     }
     const v = (!held && world.doors.stepBack(at)) || (held ? { x: 0, z: 0 } : { x: going.x * slow, z: going.z * slow });
+    const shut = world.doors.walkedAt(at, v);
+    if (shut >= 0) world.doors.open(shut, at);
     world.doors.step(STEP, at, v);
     const pace = Math.hypot(v.x, v.z);
     if (pace > 0) {

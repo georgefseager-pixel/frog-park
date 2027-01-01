@@ -1,6 +1,6 @@
 import './canvas';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { Quaternion, Vector3 } from 'three';
+import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { linesOf, plotAt } from '../src/house/plan';
 import { typeOf } from '../src/items/catalogue';
@@ -8,6 +8,7 @@ import { pacesWith, walkTo } from '../src/player/walk';
 import { makeRng } from '../src/rng';
 import { BODY, FIGHT, LIFE, NOISE_METRES, SIEGE, ZOMBIES } from '../src/tuning';
 import type { World } from '../src/world/world';
+import { Crowd } from '../src/zombies/crowd';
 import { Horde, type Seen, type Told } from '../src/zombies/horde';
 import { awayFrom, Zombie, type Cry, type Mood } from '../src/zombies/mind';
 import { houseIn, NOWHERE, pavement, Someone, STEP, street } from './someone';
@@ -73,6 +74,7 @@ describe('hearing', () => {
     expect(world.doors.isOpen(front)).toBe(false);
     expect(heard(3, 4)).toBe(false);
     expect(heard(3, 7)).toBe(true);
+    world.doors.open(front, doorstep);
     for (let i = 0; i < 90; i++) world.doors.step(1 / 60, { x: doorstep.x, z: doorstep.z + 0.5 }, { x: 0, z: 1.4 });
     expect(world.doors.isOpen(front)).toBe(true);
     expect(heard(3, 4)).toBe(true);
@@ -463,8 +465,9 @@ describe('doors', () => {
       const { world } = street(RAPIER);
       const index = world.plan.doors.findIndex(({ kind, along }, i) => kind === 'inside' && along === 'x' && world.doors.isShut(i));
       const { x, z } = world.plan.doors[index]!;
-      // Opened by somebody walking at it, and then left alone.
-      for (let t = 0; t < 1; t += STEP) world.doors.step(STEP, { x, z: z - 0.6, y: 0 }, { x: 0, z: 1.5 });
+      // Opened by somebody, and then left alone.
+      world.doors.open(index, { x, z: z - 0.6 });
+      for (let t = 0; t < 1; t += STEP) world.doors.step(STEP, { x, z: z - 0.6, y: 0 }, { x: 0, z: 0 });
       expect(world.doors.isOpen(index)).toBe(true);
       const leaf = world.doors.leafSide(index);
       const { horde: h } = horde(world, seed);
@@ -479,7 +482,8 @@ describe('doors', () => {
       expect(world.doors.isShut(index)).toBe(true);
       expect((zombie.z - z) * leaf).toBeLessThan(-0.25);
       // Three of them are more than anyone can lean on.
-      for (let t = 0; t < 1; t += STEP) world.doors.step(STEP, { x, z: z - 0.6, y: 0 }, { x: 0, z: 1.5 });
+      world.doors.open(index, { x, z: z - 0.6 });
+      for (let t = 0; t < 1; t += STEP) world.doors.step(STEP, { x, z: z - 0.6, y: 0 }, { x: 0, z: 0 });
       h.zombies.length = 0;
       for (const aside of [-0.2, 0, 0.2]) put(h, x + aside, z, 0);
       expect(h.slam(index, { x, z: z + world.doors.leafSide(index) * 1.1 }, 1)).toBeNull();
@@ -568,6 +572,40 @@ describe('doors', () => {
 });
 
 describe('the street', () => {
+  it('shows whoever’s behind the van in its mirror, and only there', () => {
+    const { world } = street(RAPIER);
+    const on = { x: 0, z: pavement(world) };
+    const { horde: h } = horde(world);
+    h.zombies.length = 0;
+    const looking = (yaw: number) => {
+      const camera = new PerspectiveCamera(50, 1, 0.1, 60);
+      camera.position.set(on.x, 1.6, on.z);
+      camera.rotation.y = yaw;
+      camera.updateMatrixWorld();
+      return camera;
+    };
+    const [ahead, behind] = [put(h, on.x, on.z - 6), put(h, on.x, on.z + 6)];
+    const crowd = new Crowd();
+    const drawn = () => crowd.root.children.map(({ visible }) => visible);
+    const step = (mirror: PerspectiveCamera | null, shown = true) => crowd.step(1 / 60, looking(0), mirror, h, () => shown, () => {}, () => {});
+    const reflected = () => {
+      let there: boolean[] = [];
+      crowd.reflected(() => (there = drawn()));
+      return there;
+    };
+    expect(h.zombies).toEqual([ahead, behind]);
+    step(looking(Math.PI));
+    expect(drawn()).toEqual([true, false]);
+    expect(reflected()).toEqual([true, true]);
+    expect(drawn()).toEqual([true, false]);
+    // Nobody you couldn't see anyway, such as one in a house, and nobody once you've got out.
+    step(looking(Math.PI), false);
+    expect(reflected()).toEqual([false, false]);
+    step(null);
+    expect(reflected()).toEqual([true, false]);
+    world.free();
+  });
+
   it('starts with more about on each trip, none of them near you or seeing you, and leaves a new player alone for half a minute', () => {
     let noticed = 0;
     const counts = [1, 9].map((trip) => {

@@ -28,7 +28,7 @@ function howFull({ type, level }: Pick<Item, 'type' | 'level'>): string | null {
   return meals ? `${meals} meal${meals > 1 ? 's' : ''}` : 'Empty';
 }
 
-export type Press = 'main' | 'other' | 'tip' | 'bag' | 'close' | 'use' | 'first' | 'second';
+export type Press = 'main' | 'door' | 'other' | 'tip' | 'bag' | 'close' | 'use' | 'first' | 'second';
 
 export type Shown = {
   /** Beside the buttons: what they would act on. */
@@ -40,6 +40,8 @@ export type Shown = {
   /** The main button is bigger while your hands are full, and red when something's after you. */
   readonly big?: boolean;
   readonly urgent?: boolean;
+  /** The door in front of you, while your hands are full. It's beside the main button, so that neither stands in for the other. */
+  readonly door?: string | null;
   readonly other?: string | null;
   readonly turn?: boolean;
   readonly tip?: string | null;
@@ -142,6 +144,7 @@ export class PlayPads {
 export class Buttons {
   readonly #label = find('#label');
   readonly #main = find('#main');
+  readonly #door = find('#door');
   readonly #other = find('#other');
   readonly #turn = find('#turn');
   readonly #tip = find('#tip');
@@ -157,6 +160,7 @@ export class Buttons {
   constructor(onPress: (press: Press) => void, onTurn: (radians: number) => void, signal: AbortSignal) {
     const wire = (button: HTMLElement, press: Press) => button.addEventListener('click', () => onPress(press), { signal });
     wire(this.#main, 'main');
+    wire(this.#door, 'door');
     wire(this.#other, 'other');
     wire(this.#tip, 'tip');
     wire(this.#bag, 'bag');
@@ -203,6 +207,7 @@ export class Buttons {
     };
     set(this.#label, shown.label);
     set(this.#main, shown.main);
+    set(this.#door, shown.door);
     set(this.#other, shown.other);
     set(this.#tip, shown.tip);
     set(this.#bag, shown.bag);
@@ -216,8 +221,8 @@ export class Buttons {
     this.#main.classList.toggle('big', !!shown.big);
     this.#main.classList.toggle('urgent', !!shown.urgent);
     // The pause button comes and goes with the rest of them, and is never there by itself.
-    const { main, other, turn, tip, bag, close, use, first } = shown;
-    document.body.classList.toggle('bare', !(main || other || turn || tip || bag || close || use || first));
+    const { main, door, other, turn, tip, bag, close, use, first } = shown;
+    document.body.classList.toggle('bare', !(main || door || other || turn || tip || bag || close || use || first));
   }
 
   /** How far along a job is, from 0 to 1, or null when there isn't one. */

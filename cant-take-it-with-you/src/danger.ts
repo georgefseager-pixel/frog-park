@@ -414,14 +414,15 @@ export class Danger {
     return this.#stopped > 0 ? dt * 0.06 : dt;
   }
 
-  /** After the camera has moved. */
-  draw(dt: number, camera: PerspectiveCamera): void {
+  /** After the camera has moved. `mirror` is what's looking back, if you're in the van. */
+  draw(dt: number, camera: PerspectiveCamera, mirror: PerspectiveCamera | null = null): void {
     const { horde, sound } = this;
     const you = this.#you;
     const { seen } = you;
     this.crowd.step(
       this.#slow(dt),
       camera,
+      mirror,
       horde,
       (zombie) => seen?.has(horde.roomOf(zombie)) ?? false,
       (zombie) => sound.shuffle(zombie, this.#seen(zombie)),

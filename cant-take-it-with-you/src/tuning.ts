@@ -617,7 +617,7 @@ export const CHEST_FILL = {
   commonWeights: { sock: 9, teaTowel: 4, letter: 5, jumper: 3, newspaper: 2, cutlery: 3, charger: 1.5, glasses: 1 },
 } as const;
 
-/** Doors swing open as you walk up to them. Angles in radians. */
+/** Angles in radians. */
 export const DOORS = {
   speed: 3.6,
   widest: 1.68,
@@ -626,6 +626,8 @@ export const DOORS = {
   /** How much room there has to be past the end of one for somebody to get by, and how fast you step back from one you're opening. */
   passes: 0.66,
   stepBack: 2.3,
+  /** How high up you reach for one, in metres. Less than the top of a garden gate. */
+  handle: 0.8,
 } as const;
 
 /** Daylight. */

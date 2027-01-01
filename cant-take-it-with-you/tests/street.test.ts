@@ -330,8 +330,8 @@ describe('a street that has really been built', () => {
         for (const side of [1, -1]) {
           for (const off of [0.42, 0.75]) {
             const at = door.along === 'x' ? { x: door.x, z: door.z + side * off } : { x: door.x + side * off, z: door.z };
-            const going = door.along === 'x' ? { x: 0, z: -side * 1.45 } : { x: -side * 1.45, z: 0 };
-            for (let t = 0; t < 30; t++) world.doors.step(1 / 30, { ...at, y }, t < 3 ? going : { x: 0, z: 0 });
+            world.doors.open(i, at);
+            for (let t = 0; t < 30; t++) world.doors.step(1 / 30, { ...at, y }, { x: 0, z: 0 });
             if (!world.doors.isOpen(i)) {
               wrong.push(`${seed}: door ${i} won't open from ${side * off}`);
               continue;

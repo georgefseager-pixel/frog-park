@@ -71,7 +71,7 @@ const PICTURES: Readonly<Record<string, Picture>> = {
     make: () => {
       const use = stuffs();
       const [wide, long] = [24, 24 + more * 2];
-      const group = round(wide, tufts(rng, [[0, wide, -2.4, -2.02, 3200], [0, wide, 2.72, 3.3, 3000], [0, wide, -6, -2.4, 3000]]), ...[2, 6, 10, 14, 18, 22].map((x) => panel(1.9, 0.14, [x, 0.02 - ground, -0.05], 'up', matt('#aca692'))));
+      const group = round(wide, tufts(rng, [[0, wide, -2.4, -2.02, 3200], [0, wide, 2.72, 3.3, 3000], [0, wide, -6, -2.4, 3000]]), ...[2, 6, 10, 14, 18, 22].map((x) => panel(1.9, 0.14, [x, 0.02 + ground, 0.75], 'up', matt('#aca692'))));
       group.position.y = -ground;
       group.add(panel(long, 9, [wide / 2, ground, -1.7], 'up', use.lawn), panel(long, 4.9, [wide / 2, ground + 0.01, 0.35], 'up', use.tarmac));
       return group;

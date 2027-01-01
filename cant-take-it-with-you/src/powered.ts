@@ -66,16 +66,19 @@ export class Powered {
   #you = { x: 0, y: 0, z: 0 };
 
   #look(id: string): string {
-    return this.#store.has(id) ? this.#works.state(id).join() : '';
+    return this.#works.state(id).join();
   }
 
   /** Draws something again if it looks any different now. */
   look(id: string): void {
+    if (!this.#store.has(id)) {
+      this.#shown.delete(id);
+      return;
+    }
     const now = this.#look(id);
-    if (now === (this.#shown.get(id) ?? '')) return;
-    if (now) this.#shown.set(id, now);
-    else this.#shown.delete(id);
-    if (!this.#store.has(id)) return;
+    // One that's never been looked at before could have been drawn with anything in it.
+    if (now === this.#shown.get(id)) return;
+    this.#shown.set(id, now);
     const { place } = this.#store.get(id).location;
     if (place === 'world') this.view.moved(id);
     else if (place === 'hands') this.hands.redraw();

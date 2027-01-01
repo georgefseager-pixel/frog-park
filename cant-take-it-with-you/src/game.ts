@@ -33,7 +33,7 @@ import { ajarOf, behind, hasLid, swing, UNITS, type Unit } from './scene/units';
 import type { House } from './scene/house';
 import type { Sound } from './sound';
 import { Tinker, type Work } from './tinker';
-import { BODY, CAB, DRAWER, DRIVING, FIGHT, FUEL, LAST, LEAVING, LIFE, NOISE_METRES, LOAD, RENDER, SCREENS_ON, SIEGE, STOW, TOUCH, WINDOWS, WORK, VAULT } from './tuning';
+import { BODY, CAB, DRAWER, DOORS, DRIVING, FIGHT, FUEL, LAST, LEAVING, LIFE, NOISE_METRES, LOAD, RENDER, SCREENS_ON, SIEGE, STOW, TOUCH, WINDOWS, WORK, VAULT } from './tuning';
 import { Buttons, PlayPads, wordsFor, type Press } from './ui';
 import { partOf } from './van/driver';
 import { SCREENS } from './art/machines';
@@ -471,7 +471,7 @@ export class Game {
     this.world.step(dt);
     this.danger.step(dt, this.#you, this.life.dark);
     this.#aimCamera();
-    this.danger.draw(dt, this.camera);
+    this.danger.draw(dt, this.camera, this.#inside ? this.house.van.cab.back : null);
     this.#shadeDoors();
     if (this.rummage.stage.visible) {
       if (this.rummage.step(dt) || this.#blend < 1) this.light.stir();
@@ -768,7 +768,7 @@ export class Game {
 
   /** What's behind you, for the mirror. Drawn before everything else. */
   reflect(draw: (cab: House['van']['cab']) => void): void {
-    if (this.#inside && this.ride.mirrorDue) draw(this.house.van.cab);
+    if (this.#inside && this.ride.mirrorDue) this.danger.crowd.reflected(() => draw(this.house.van.cab));
   }
 
   /** Whether it's the inside of the van you can see, rather than the outside. */
@@ -1111,6 +1111,11 @@ export class Game {
       if (!hands.item || packable(hands.item.type)) this.openBag();
       return;
     }
+    if (press === 'door') {
+      const word = this.#doorWord;
+      if (word) this.#workDoor(this.#gap!.index, word);
+      return;
+    }
     if (hands.item && !weapon) {
       if (press === 'main') this.#letGo();
       else if (press === 'tip') hands.tip();
@@ -1169,7 +1174,10 @@ export class Game {
       const label = { front: 'Front door', back: 'Back door', inside: 'Door', gate: 'Gate', shed: 'Shed', greenhouse: 'Greenhouse' }[what];
       if (doors.isOpen(index)) return { label, main: 'Shut' };
       const outer = what === 'front' || what === 'back';
-      if (!doors.isLocked(index)) return { label, main: 'Lock' };
+      if (!doors.isLocked(index)) {
+        const lock = this.#locks(index) ? 'Lock' : null;
+        return doors.obliging ? { label, main: lock } : { label, main: 'Open', other: lock };
+      }
       return { label: `${label} (Locked)`, main: outer && inside ? 'Unlock' : this.#carries('crowbar') ? 'Lever open' : 'Force open' };
     }
     const { cover, climbs } = windows.plans[index]!;
@@ -1185,6 +1193,20 @@ export class Game {
     if (windows.passable(index)) return { label, main: up ? 'Drop out' : 'Climb out', other: curtains, tip: broken ? null : 'Shut' };
     const open = climbs ? 'Open window' : null;
     return curtains ? { label, main: curtains, other: open } : { label, main: open };
+  }
+
+  /** One that's been forced won't lock again, and there's no key for the outside. */
+  #locks(index: number): boolean {
+    const { kind } = this.world.plan.doors[index]!;
+    return (kind === 'front' || kind === 'back') && this.#roomNow() >= 0 && this.world.doors.hurtOf(index) < SIEGE.forced;
+  }
+
+  /** What can be done about the door in front of you with your hands full, which doesn't run to breaking in. */
+  get #doorWord(): string | null {
+    if (this.#gap?.kind !== 'door') return null;
+    const { index } = this.#gap;
+    const { main } = this.#gapWords(this.#gap);
+    return main === 'Lock' ? null : this.world.doors.isLocked(index) && main !== 'Unlock' ? 'Open' : main;
   }
 
   #workGap(gap: Gap, press: Press): void {
@@ -1342,6 +1364,11 @@ export class Game {
       if (!doors.canShut(index)) this.#buttons.tell('Something’s in the way');
       else if (!this.danger.slam(index)) this.#buttons.tell('One of them’s in the way');
       else doors.shut(index);
+      return;
+    }
+    if (what === 'Open') {
+      const blocker = doors.open(index, this.#at);
+      if (blocker !== null) this.#blockedBy(blocker);
       return;
     }
     if (what === 'Lock' || what === 'Unlock') {
@@ -2090,7 +2117,7 @@ export class Game {
     }
     const held = this.hands.item;
     if (held && !this.#weapon) {
-      this.#gap = this.#chosen = null;
+      this.#chosen = null;
       const { handling } = this.powered;
       this.#sinceLook += dt;
       if (this.#sinceLook >= 0.07) {
@@ -2099,6 +2126,7 @@ export class Game {
         const hit = this.#atVan === 'back' ? null : pick(this.world, this.camera, clientWidth / 2, clientHeight / 2, clientWidth, clientHeight);
         this.#aimAt(hit && !this.world.isMoving(hit.id) && handling.with(hit.id, held) ? hit.id : null);
         this.#tank = this.#target || !typeOf(held.type).holds?.fuel ? null : this.#tankAhead();
+        this.#gap = this.#atVan || this.world.doors.obliging ? null : this.#doorAhead();
       }
       if (this.#target && this.store.has(this.#target)) this.#offered = handling.with(this.#target, held);
       else if (this.#tank !== null) this.#offered = handling.tank(this.#tank, held);
@@ -2119,27 +2147,19 @@ export class Game {
     const { clientWidth, clientHeight } = this.canvas;
     const hit = pick(this.world, this.camera, clientWidth / 2, clientHeight / 2, clientWidth, clientHeight);
     this.#aimAt(hit && !this.world.isMoving(hit.id) ? hit.id : null);
-    // With one on its way, shutting the door on it matters more than what you can see past it.
-    if (this.#target && this.danger.chased && this.#doorwayAhead()) this.#aimAt(null);
+    // With one on its way, the door matters more than what's in front of it, or what you can see past it.
+    if (this.#target && this.danger.chased && this.#doorAhead()) this.#aimAt(null);
     this.#gap = this.#target ? null : this.#gapAhead();
     this.#tank = this.#target || this.#gap || this.#weapon ? null : this.#tankAhead();
   }
 
-  /** A door that's locked, or could be, or is standing open to be shut. Or a window. */
+  /** A door, a garden wall or a window, if there's anything to be done about it. */
   #gapAhead(): Gap | null {
-    const { doors, windows, solids, plan } = this.world;
+    const { windows, solids } = this.world;
     const way = this.camera.getWorldDirection(new Vector3());
     const hit = solids.ray(this.camera.position, way, BODY.reach);
-    const index = hit?.prop ? doors.indexOf(hit.prop) : -1;
-    if (index >= 0) {
-      if (doors.isBroken(index)) return null;
-      const { kind } = plan.doors[index]!;
-      // One that's been forced won't lock again, and there's no key for the outside.
-      const locks = (kind === 'front' || kind === 'back') && this.#roomNow() >= 0 && doors.hurtOf(index) < SIEGE.forced;
-      return doors.isLocked(index) || doors.isOpen(index) || locks ? { kind: 'door', index } : null;
-    }
-    const doorway = this.#doorwayAhead();
-    if (doorway) return doorway;
+    const door = this.#doorAhead();
+    if (door) return this.#gapWords(door).main ? door : null;
     if (this.world.overWall(this.#at, this.#ahead, VAULT.reach)) return { kind: 'wall', index: 0 };
     const window = windows.at(this.camera.position, way, BODY.reach);
     // Whatever's in front of it is what you're looking at.
@@ -2152,14 +2172,26 @@ export class Game {
     return this.#gapWords(gap).main ? gap : null;
   }
 
-  /** An open doorway with nothing between you and it: you can shut the door without finding where it's swung to. */
-  #doorwayAhead(): Gap | null {
+  /**
+   * The door you're facing, open or shut, with nothing between you and it. You can look anywhere up or down it, as
+   * nobody running for a door looks at the handle. An open one can be shut without finding where it's swung to.
+   */
+  #doorAhead(): Gap | null {
     const { doors, solids } = this.world;
-    const way = this.camera.getWorldDirection(new Vector3());
-    const ahead = doors.framed(this.camera.position, way, BODY.reach);
-    if (!ahead) return null;
-    const hit = solids.ray(this.camera.position, way, ahead.away);
-    return hit && hit.away < ahead.away - 0.1 ? null : { kind: 'door', index: ahead.index };
+    const eye = this.camera.position;
+    const { x, z } = this.#ahead;
+    const ways: readonly (readonly [Vector3, Vector3])[] = [
+      [eye, this.camera.getWorldDirection(new Vector3())],
+      [new Vector3(this.#at.x, this.#height + DOORS.handle, this.#at.z), new Vector3(x, 0, z)],
+    ];
+    for (const [from, way] of ways) {
+      const hit = solids.ray(from, way, BODY.reach);
+      const index = hit?.prop ? doors.indexOf(hit.prop) : -1;
+      if (index >= 0) return doors.isBroken(index) ? null : { kind: 'door', index };
+      const ahead = doors.framed(from, way, BODY.reach);
+      if (ahead && !(hit && hit.away < ahead.away - 0.1)) return { kind: 'door', index: ahead.index };
+    }
+    return null;
   }
 
   #tooFar(id: string): boolean {
@@ -2252,6 +2284,7 @@ export class Game {
           big: true,
           urgent,
           tip: offered.tip?.says ?? null,
+          door: this.#doorWord,
           other: this.#useOf(hands.item) ?? (offered.main ? hands.action : null),
           bag: small ? 'Pack' : null,
         });
@@ -2262,6 +2295,7 @@ export class Game {
         main: hands.action,
         big: true,
         urgent,
+        door: this.#doorWord,
         turn: true,
         tip: hands.tipLabel,
         other: this.#useOf(hands.item) ?? this.#heldUse(hands.item)?.says ?? null,
