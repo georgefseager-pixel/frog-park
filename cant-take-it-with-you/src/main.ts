@@ -489,12 +489,17 @@ async function start() {
     if (down) scene.background = dark;
     if (down && !game.roomChanged && backdrop.fits(renderer)) backdrop.show(renderer);
     else {
-      renderer.render(scene, camera);
       if (down) {
+        // What's in the drawer and the backpack goes on top, where it can move. If it were in the picture too, or its shadow, that would stay behind.
+        game.light.stir();
+        game.rummage.bare(() => renderer.render(scene, camera));
         backdrop.take(renderer);
         // The shadows next are only what's in the drawer, whether or not the room was drawn.
         game.light.stir();
-      } else backdrop.drop();
+      } else {
+        renderer.render(scene, camera);
+        backdrop.drop();
+      }
     }
     game.drawOnTop(() => {
       // The room again without the room: just the drawer and the backpack, over everything.

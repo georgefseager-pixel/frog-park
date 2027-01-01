@@ -204,6 +204,17 @@ export class Rummage {
     return group;
   }
 
+  /** Draws something with everything that can be picked up left out, so that it isn't in two places once it has been moved. */
+  bare(draw: () => void): void {
+    const shown = [...this.#looks.values()].filter(({ object }) => object.visible);
+    for (const { object } of shown) object.visible = false;
+    try {
+      draw();
+    } finally {
+      for (const { object } of shown) object.visible = true;
+    }
+  }
+
   /** Puts everything where it is in a piece of furniture before it opens, so it's all there to be seen. */
   fill(unit: Unit, containerOf: (index: number) => string): void {
     this.clear();
