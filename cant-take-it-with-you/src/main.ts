@@ -153,11 +153,15 @@ async function start() {
     cut.classList.add('shut');
     void (async () => {
       await wait(CUT_SECONDS);
-      await change();
-      still = false;
-      await drawn();
-      cut.classList.remove('shut');
-      cutting = false;
+      try {
+        await change();
+      } finally {
+        // Whatever happens, never left in the dark.
+        still = false;
+        await drawn();
+        cut.classList.remove('shut');
+        cutting = false;
+      }
     })();
   };
   const drive = () => {

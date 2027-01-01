@@ -27,6 +27,7 @@ import { BATH, COUNTER, HEIGHT, houseOf, hungIn, LAVATORY, linesOf, panels, skir
 import { between, makeRng } from '../rng';
 import { SUN } from './daylight';
 import { box, brass, gloss, joined, mapInMetres, matt, paintwork, type Spot } from './kit';
+import { Battered, type Pane } from './battered';
 import { carpet, stripes, woodchip } from './outdoors';
 import { cornerShade, floorboards, lino, tiles, trellis, wallpaper } from './textures';
 import { buildVan, type Van } from './van';
@@ -155,6 +156,14 @@ function gate({ width, height }: DoorPlan): Group {
   return joined(group);
 }
 
+/** The glass in a door, measured from its hinge. */
+function panesOf({ width, height, kind }: DoorPlan): Pane[] {
+  if (kind !== 'front' && kind !== 'back') return [];
+  const [wide, tall] = [width - 0.012, height - 0.012];
+  const [y, up] = kind === 'front' ? [tall - 0.33, 0.42] : [(tall + 0.84) / 2 + 0.02, tall - 1.12];
+  return [-1, 1].map((side) => ({ x: wide / 2 + 0.006 + side * (wide / 4 - 0.005), y, width: wide / 2 - 0.16, height: up }));
+}
+
 /** A door, with its hinge at x = 0 and its foot on the floor. Front doors have small panes at the top, and back doors half of one big one. */
 function leaf(plan: DoorPlan, style: number): Group {
   const { width, height, kind } = plan;
@@ -173,17 +182,14 @@ function leaf(plan: DoorPlan, style: number): Group {
   rail(0.17, 0.84);
   rail(0.11, tall - 0.05);
   for (const x of [0.056, middle, width - 0.056]) group.add(box([0.1, tall, 0.04], [x, tall / 2 + 0.004, 0], paint));
+  const panes = panesOf(plan);
+  const glass = shiny('#8f9a94', 0.16, 0, 0.8);
+  for (const { x, y, width: across, height: up } of panes) group.add(box([across, up, 0.026], [x, y, 0], glass));
   if (front) {
-    const glass = shiny('#8f9a94', 0.16, 0, 0.8);
-    for (const side of [-1, 1]) group.add(box([wide / 2 - 0.16, 0.42, 0.026], [middle + side * (wide / 4 - 0.005), tall - 0.33, 0], glass));
     rail(0.08, tall - 0.58);
     group.add(box([0.24, 0.05, 0.056], [middle, 0.84, 0], brass), box([0.05, 0.075, 0.056], [width - 0.056, 1.3, 0], brass));
   }
-  if (kind === 'back') {
-    const glass = shiny('#8f9a94', 0.16, 0, 0.8);
-    for (const side of [-1, 1]) group.add(box([wide / 2 - 0.16, tall - 1.12, 0.026], [middle + side * (wide / 4 - 0.005), (tall + 0.84) / 2 + 0.02, 0], glass));
-    rail(0.03, (tall + 0.84) / 2 + 0.02);
-  }
+  if (kind === 'back') rail(0.03, panes[0]!.y);
   for (const side of [-1, 1]) {
     const knob = new Mesh(new SphereGeometry(0.027, 18, 12), brass);
     knob.position.set(width - 0.056, 0.98, side * 0.066);
@@ -533,6 +539,8 @@ export type House = {
   readonly shells: readonly Group[];
   /** Hung by `Doors`. Each turns about its own origin. */
   readonly doors: readonly Group[];
+  /** What shows on each of them. */
+  readonly battered: readonly Battered[];
   /** In the same order as `windowsOf`. */
   readonly windows: readonly Glass[];
   readonly outside: Group;
@@ -618,6 +626,11 @@ function build(plan: Plan): House {
     hung.rotation.order = 'YXZ';
     return hung;
   });
+  const battered = plan.doors.map((door, i) => {
+    const marks = new Battered(door.width, door.height, panesOf(door));
+    doors[i]!.add(marks.root);
+    return marks;
+  });
   const glass = windows.map((window, i) => glassFor(window, plan.rooms[window.room]!, 3 + i * 6));
   const { root: yard, backdrops, dome } = buildYard(plan);
   const van = buildVan();
@@ -626,5 +639,5 @@ function build(plan: Plan): House {
   const outside = new Group();
   outside.add(yard, van.root, dome);
   root.add(...rooms, ...shells, ...doors, ...glass.map((each) => each.root), outside, backdrops, motes.points);
-  return { plan, root, rooms, ceilings, shells, doors, windows: glass, outside, backdrops, dome, van, update: motes.drift };
+  return { plan, root, rooms, ceilings, shells, doors, battered, windows: glass, outside, backdrops, dome, van, update: motes.drift };
 }

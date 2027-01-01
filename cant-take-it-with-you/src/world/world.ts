@@ -289,7 +289,7 @@ export class World {
     return made!.id;
   }
 
-  /** It doesn't exist any more. */
+  /** It doesn't exist any more. The store has to have heard already. */
   #forget(id: string): void {
     this.solids.remove(id);
     this.loose.delete(id);
@@ -302,15 +302,15 @@ export class World {
   /** It's been eaten, or used up. */
   useUp(id: string): void {
     const { low, high } = this.boxOf(id);
-    this.#forget(id);
-    this.discard(id);
+    this.vanish(id);
     this.#disturb(low, high);
   }
 
   /** It was never there: there wasn't room for it. */
   vanish(id: string): void {
-    this.#forget(id);
+    // Out of the list first, so that anyone told about it finds it gone.
     this.discard(id);
+    this.#forget(id);
   }
 
   /** For building the test scene: a thing that never found a place. */

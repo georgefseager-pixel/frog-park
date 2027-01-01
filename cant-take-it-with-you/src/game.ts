@@ -377,6 +377,7 @@ export class Game {
     this.danger.step(dt, this.#you, this.life.dark);
     this.#aimCamera();
     this.danger.draw(dt, this.camera);
+    this.#shadeDoors();
     if (this.rummage.stage.visible) {
       if (this.rummage.step(dt) || this.#blend < 1) this.light.stir();
     }
@@ -1936,6 +1937,29 @@ export class Game {
       const { at, turn, tilt } = this.world.doors.hung(i);
       door.position.copy(at);
       door.rotation.set(tilt, turn, 0);
+      this.house.battered[i]!.hurt(this.world.doors.hurtOf(i));
+    });
+  }
+
+  /** Whoever's on the other side of a shut door shows on its glass. */
+  #shadeDoors(): void {
+    const { doors, plan } = this.world;
+    plan.doors.forEach(({ kind }, i) => {
+      if (kind !== 'front' && kind !== 'back') return;
+      const door = this.house.doors[i]!;
+      if (!door.visible) return;
+      const [cos, sin] = [Math.cos(door.rotation.y), Math.sin(door.rotation.y)];
+      const along = ({ x, z }: { x: number; z: number }) => ({ x: (x - door.position.x) * cos - (z - door.position.z) * sin, z: (x - door.position.x) * sin + (z - door.position.z) * cos });
+      const side = Math.sign(along(this.camera.position).z) || 1;
+      let who: { x: number; away: number } | null = null;
+      if (doors.isShut(i)) {
+        for (const zombie of this.danger.horde.zombies) {
+          if (!zombie.up) continue;
+          const { x, z } = along(zombie);
+          if (z * side < 0 && x > -0.4 && x < plan.doors[i]!.width + 0.4 && (!who || -z * side < who.away)) who = { x, away: -z * side };
+        }
+      }
+      this.house.battered[i]!.behind(who, side);
     });
   }
 

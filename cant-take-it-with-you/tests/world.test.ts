@@ -335,6 +335,21 @@ describe('falling', () => {
     expect(placed(world, second.id)).toBe(before);
   });
 
+  it('lets go of something that has been eaten, and of what was on it', () => {
+    const world = empty();
+    const tin = put(world, 'tin', lookAt(4.6, 2.2, [4.6, 0, 0.8]));
+    const towel = hold(world, 'sock').id;
+    world.toss(towel, new Vector3(4.6, 0.3, 0.8), new Quaternion(), SPREAD, new Vector3());
+    world.settleNow();
+    // Whatever's drawing it has to find that it's gone, and not go looking for where it is.
+    const told: [string, boolean][] = [];
+    world.onMoved = (id) => told.push([id, world.store.has(id)]);
+    world.useUp(tin.id);
+    expect(told[0]).toEqual([tin.id, false]);
+    world.settleNow();
+    expect(world.boxOf(towel).high.y).toBeLessThan(0.1);
+  });
+
   it('tips a thing off the edge of a table', () => {
     const world = empty();
     const table = put(world, 'diningTable', lookAt(4.6, 2.4, [4.6, 0, 0.8]));
