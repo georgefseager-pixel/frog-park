@@ -181,7 +181,43 @@ Practical items keep you alive and let you do things. Fun items are there becaus
 | Animals | Cat, hen, goat, horse | Company that needs feeding; hens lay eggs |
 | Common things | Socks, letters, tea towels, cutlery, phone chargers | Fill the drawers; take them if you want them |
 
-Items say what they are, with a detail in brackets where it helps, such as “Jumper (Blue)”. No longer descriptions. Aim for about 60 item types in the first full version, plus the common things that fill drawers, with variations in colour and condition.
+Items say what they are, with a detail in brackets where it helps, such as “Jumper (Blue)”. No longer descriptions. Aim for well over 60 item types in the first full version, plus the common things that fill drawers, with variations in colour and condition. The list under Must-have finds comes first.
+
+### Must-have finds
+
+The project owner would be disappointed not to see these. There should be lots more besides, but none of these should be missing.
+
+| Find | What to make |
+| --- | --- |
+| Soft toys | Bears, rabbits, frogs, dogs, cats, dolls, aliens and more, in several sizes. A very big one is very rare, and works like furniture: carried by hand, and packed straight into the van |
+| Action figures | All sorts: aliens, robots, superheroes, dinosaurs |
+| Toy models | Flying saucers, giant piloted robots, city-stamping monsters, model cars |
+| A creature series | A big set of collectable little monsters, in the spirit of Pokémon. A natural second official set |
+| Doll’s houses | With rooms you can put small things in |
+| Other toys | Toy weapons, and whatever else a child would have kept |
+| Rubber ducks | Plenty of kinds |
+| Comics | With covers worth looking at, and titles and genres like books |
+| Books | Lots of interesting titles and covers |
+| Video games | Home consoles, handhelds, and games in their cases |
+| DVDs | Films and box sets |
+| Pictures | Posters, paintings and photos, to hang |
+| Taxidermy | Stuffed animals, skulls and the like |
+| Statues and busts | From a mantelpiece to a garden |
+| Ships in bottles | Different ships, different bottles |
+| Decorative firearms | On the wall. For show: they don’t fire |
+| Arcade and pinball machines | More than one of each |
+| Knick-knacks | Lots of small odd things for shelves |
+| Garden gnomes | Many variations |
+| Fun mugs | With pictures and words on |
+| Tea towels | Interesting ones |
+| Clothes | With good designs and graphics |
+| Lampshades | Varied, and separate from the lamp: take one and put it up at home |
+| Pet things | Collars, mouse cages, fish tanks, beds and bowls. See Animals |
+| Sporting equipment | All kinds |
+
+- **Make them look as if different companies made them.** Soft toys especially: some plain and old-fashioned, some cutesy, some dressed and standing like people, some just like the animal. The same goes for toys, mugs and clothes. A few made-up brands, each with its own style, will do more than lots of recolours.
+- **Everything is our own design.** Nothing copies a real brand, character or logo.
+- **Sizes vary too,** and bigger usually means rarer.
 
 ### Titles and genres
 
@@ -210,6 +246,8 @@ If you’d expect to be able to use something, you can, and it needs whatever th
 - You have to get close without startling them, then pick them up.
 - They’re awkward cargo. A cat may wriggle and make noise in the backpack, and a horse needs a horsebox.
 - At home they wander freely, sit on furniture and get in the way.
+- **The pets people left behind didn’t survive,** so there are none in the houses you visit, though their things are still there. An animal is a rare find from somewhere else.
+- **Pet things are for using.** Put a collar on an animal, keep small creatures in a mouse cage, or turn a fish tank into a home for something.
 
 ### Official sets
 
@@ -489,9 +527,9 @@ Build one phase at a time, and play it on a real phone before starting the next.
 
 ### Phase 8: More to want
 
-- **Build:** the other regions and their buildings, animals, planters, the toy catalogue, more vehicles, and about 60 item types. Split this into one published update per region.
+- **Build:** the other regions and their buildings, animals and the things they use, planters, the toy catalogue, more vehicles, and well over 60 item types, with everything under Must-have finds. Split this into one published update per region.
 - **Leave out:** new systems that aren’t in this doc.
-- **Done when:** each region has its own buildings and at least five items you rarely find elsewhere.
+- **Done when:** each region has its own buildings and at least five items you rarely find elsewhere, and nothing under Must-have finds is missing.
 - **Play test:** do two players end up with completely different homes?
 
 ### Phase 9: Polish
