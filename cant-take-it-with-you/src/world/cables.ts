@@ -84,7 +84,10 @@ export class Cables implements Where {
       if (way.lengthSq() < 0.1) continue;
       way.normalize();
       const half = Math.abs(way.x) * (high.x - low.x) * 0.5 + Math.abs(way.z) * (high.z - low.z) * 0.5;
-      const edge = middle.clone().addScaledVector(way, half);
+      // Where the thing itself is at that height, and not the shade on top of it.
+      const beyond = middle.clone().addScaledVector(way, half + 0.05);
+      const side = world.solids.ray(beyond, way.clone().negate(), half + 0.05, (tag) => tag.id !== id);
+      const edge = side ? beyond.addScaledVector(way, -side.away) : middle.clone();
       const away = (out: number) => edge.clone().addScaledVector(way, out);
       const floor = this.#floor(edge.x, edge.z, storey);
       /** Whether there's anything to lie on at this distance, higher than the floor. */

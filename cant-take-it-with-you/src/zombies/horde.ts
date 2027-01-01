@@ -24,7 +24,7 @@ export type Told = {
 };
 
 /** How you are, as far as they're concerned. */
-export type Seen = Spot & { readonly dark: boolean; readonly busy: boolean; readonly held: boolean; /** In the van, and how fast it's going. */ readonly driving?: number | null };
+export type Seen = Spot & { readonly dark: boolean; /** Carrying a light, which everyone can see. */ readonly lit?: boolean; readonly busy: boolean; readonly held: boolean; /** In the van, and how fast it's going. */ readonly driving?: number | null };
 
 /** A weapon, as far as they're concerned. */
 export type Weapon = { readonly hurts: number; readonly pushes: number; readonly reach: number };
@@ -595,7 +595,7 @@ export class Horde {
     const around: Omit<Around, 'walk'> = {
       you,
       // It's the engine that brings them. They don't know there's somebody in there until it's stopped and they're up against the glass.
-      sight: seated ? (Math.abs(given.driving!) > RAMMING.beats ? 0 : ZOMBIES.sightIntoVan) : you.dark || this.#grace > 0 ? ZOMBIES.sightInDark : ZOMBIES.sight,
+      sight: seated ? (Math.abs(given.driving!) > RAMMING.beats ? 0 : ZOMBIES.sightIntoVan) : (you.dark && !you.lit) || this.#grace > 0 ? ZOMBIES.sightInDark : ZOMBIES.sight,
       busy: you.busy,
       held: you.held,
       clearTo: (from) => this.#clearTo(from),

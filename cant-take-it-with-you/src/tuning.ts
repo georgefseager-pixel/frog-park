@@ -731,6 +731,8 @@ export const FUEL = {
   /** What's in the van on the first day, and in vans from before they used any. */
   start: 15,
   before: 12,
+  /** And in the can in the back of it. */
+  spare: 5,
   /** Each way, to the suburbs. */
   drive: 2.5,
   /** Pouring and siphoning, a second. */

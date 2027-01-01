@@ -121,6 +121,55 @@ export const barsIn = (key: SongKey): number => {
   return [...order].reduce((sum, part) => sum + parts[part]!.length, 0);
 };
 
+/** A bar of a tune, before it's written out as notes: how long each is in half beats, and which step of the scale. */
+type Phrase = readonly { readonly halves: number; readonly step: number }[];
+const phrases = new Map<string, readonly Phrase[]>();
+
+/** One part's tune. Each bar goes on from the last, and the third goes the way the first did, as a good tune will. */
+function tuneOf(key: SongKey, part: string): readonly Phrase[] {
+  const known = phrases.get(key + part);
+  if (known) return known;
+  const { parts, beats }: Song = SONGS[key];
+  const chords = parts[part]!;
+  const rng = makeRng([...(key + part)].reduce((sum, letter) => sum * 31 + letter.charCodeAt(0), 7) % 1e9);
+  const shapes = SHAPES[beats]!;
+  /** Whichever of a chord's notes is nearest, and better if it isn't the one just played. */
+  const near = (chord: Chord, step: number, was: number) => {
+    const far = (each: number) => Math.abs(each - step) + (each === was ? 2.2 : 0) + (each > 9 || each < -1 ? 4 : 0);
+    return chord.flatMap((each) => [each - 7, each, each + 7]).reduce((best, each) => (far(each) < far(best) ? each : best));
+  };
+  const tune: Phrase[] = [];
+  let step = 2 + Math.floor(rng() * 4);
+  chords.forEach((chord, n) => {
+    const last = n === chords.length - 1;
+    const like = n % 4 === 2 ? tune[n - 2] : undefined;
+    const shape = last ? [beats * 2 - 1] : (like?.map(({ halves }) => halves) ?? shapes[Math.floor(rng() * shapes.length)]!);
+    // It wanders, but turns back before it gets too high or too low to sing.
+    let way = step > 5 ? -1 : step < 2 ? 1 : rng() < 0.5 ? -1 : 1;
+    let at = 0;
+    const bar: { halves: number; step: number }[] = [];
+    shape.forEach((halves, i) => {
+      const was = step;
+      if (like && i) step += like[i]!.step - like[i - 1]!.step;
+      else if (i) {
+        if (rng() < 0.28) way = -way;
+        step += way * (rng() < 0.2 ? 2 : 1);
+      }
+      if (step > 9 || step < -1) {
+        way = -way;
+        step = step > 9 ? 8 : 0;
+      }
+      // On the beat it's one of the chord's own notes. The last of all is where it was always going.
+      if (at % 2 === 0) step = last ? near([chord[0]], step, 99) : near(chord, step, was);
+      bar.push({ halves, step });
+      at += halves;
+    });
+    tune.push(bar);
+  });
+  phrases.set(key + part, tune);
+  return tune;
+}
+
 /** Everything played in one bar. */
 export function barOf(key: SongKey, bar: number): Note[] {
   const song: Song = SONGS[key];
@@ -131,28 +180,12 @@ export function barOf(key: SongKey, bar: number): Note[] {
     n -= song.parts[part]!.length;
   }
   const chords = song.parts[part]!;
-  const last = n === chords.length - 1;
-  const chord = chords[n]!.map((step) => noteOf(song, step));
-  // The same part has the same tune wherever it comes, which is what makes it one.
-  const rng = makeRng(part.charCodeAt(0) * 131 + n * 17 + key.length * 1009 + key.charCodeAt(0));
-  const shapes = SHAPES[song.beats]!;
-  // Bars answer each other: the third goes like the first.
-  const shape = last ? [song.beats * 2 - 1] : shapes[Math.floor(makeRng(part.charCodeAt(0) * 7 + (n % 2) * 31 + key.length)() * shapes.length)]!;
-  const tune: Note[] = [];
-  let step = chords[n]![0] + [0, 2, 4][Math.floor(rng() * 3)]! + (n % 4 === 2 ? 2 : 0);
   let at = 0;
-  for (const halves of shape) {
+  const tune = tuneOf(key, part)[n]!.map(({ halves, step }): Note => {
     const strong = at % 2 === 0;
-    if (strong) {
-      // On the beat it's one of the chord's own notes, whichever's nearest.
-      const own = chords[n]!.flatMap((each) => [each - 7, each, each + 7]);
-      step = own.reduce((best, each) => (Math.abs(each - step) < Math.abs(best - step) ? each : best));
-    }
-    const beat = Math.floor(at / 2) + (at % 2 ? song.swing : 0);
-    tune.push({ at: beat, long: halves / 2, pitch: noteOf(song, step), loud: strong ? 0.62 : 0.48, voice: 'piano' });
+    const note: Note = { at: Math.floor(at / 2) + (strong ? 0 : song.swing), long: halves / 2, pitch: noteOf(song, step), loud: strong ? 0.62 : 0.48, voice: 'piano' };
     at += halves;
-    step += [-1, 1, 1, -1, 2, -2][Math.floor(rng() * 6)]!;
-    step = Math.min(Math.max(step, 0), 9);
-  }
-  return song.play({ chord, tune, n, song, last });
+    return note;
+  });
+  return song.play({ chord: chords[n]!.map((step) => noteOf(song, step)), tune, n, song, last: n === chords.length - 1 });
 }

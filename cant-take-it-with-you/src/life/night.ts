@@ -121,13 +121,14 @@ export function spendNight(store: ItemStore, life: Life, bed: string, { cold, st
     const [did, still, nothing] = what === 'food' ? ['Ate', 'Still hungry.', 'Nothing to eat.'] : ['Drank', 'Still thirsty.', 'Nothing to drink.'];
     // An empty cupboard is always worth saying, even if you could do without tonight.
     if (!plate.length) return full[what] && from.some(({ use }) => (use.verb === 'Eat') === (what === 'food')) ? [] : [{ text: nothing!, bad: true }];
-    const text = `${did} ${helpings(plate.map(({ item }) => item))}.`;
+    const text = `${did} ${helpings(plate.map(({ item }) => item))}${what === 'food' && heated.length === plate.length ? ', hot off the stove' : ''}.`;
     return full[what] ? [{ text }] : [{ text }, { text: still!, bad: true }];
   };
   const moved = (what: 'food' | 'water') => Math.abs(life[what] - before[what]);
   const lines: Line[] = (moved('food') >= moved('water') ? (['food', 'water'] as const) : (['water', 'food'] as const)).flatMap(say);
   if (!lines.length) lines.push({ text: 'Wasn’t hungry.' });
-  if (heated.length) lines.push({ text: `Heated ${helpings(heated)} on the stove.${stove!.left <= 1 ? ' That was the last of the gas.' : ''}`, ...(stove!.left <= 1 && { bad: true as const }) });
+  if (heated.length && heated.length < plates.food.length) lines.push({ text: `Had ${helpings(heated)} hot, off the stove.` });
+  if (heated.length && stove!.left <= 1) lines.push({ text: 'That was the last of the gas.', bad: true });
 
   // The last of something is worth knowing before you need it.
   const gone = (['food', 'water'] as const).filter((what) => plates[what].length && !from.some((each) => !used.includes(each) && (each.use.verb === 'Eat') === (what === 'food')));

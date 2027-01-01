@@ -3,14 +3,15 @@
  * Things live in one store wherever they are, so nothing is ever copied between places.
  */
 import { HOME, roomAt, STREET, type Plan } from './house/plan';
-import { typeOf, type TypeKey } from './items/catalogue';
+import { footprintOf, typeOf, type TypeKey } from './items/catalogue';
+import { inside, overlapping } from './items/packing';
 import { ItemStore, siteOf, type Item, type Placed, type Site } from './items/store';
 import { nowhere, Workings, type Near, type Stop } from './items/workings';
 import { Life } from './life/body';
 import type { Heap, Home, Person } from './save';
 import { furnish, type Thing } from './street/furnish';
 import { opened, streetFrom } from './street/street';
-import { FUEL, LIFE, POWER } from './tuning';
+import { FUEL, GRIDS, LIFE, POWER } from './tuning';
 import { Cables } from './world/cables';
 import { fit, furnishHome, furnishStreet } from './world/furnish';
 import type { Rapier } from './world/solids';
@@ -85,6 +86,23 @@ export class Journey {
     this.#falling = home?.falling ?? [];
     this.#bare = !home;
     this.#found = home?.found ?? {};
+    // There's always been a can rolling about in the back.
+    if (home?.fuel === undefined) this.#stowCan();
+  }
+
+  #stowCan(): void {
+    const { store } = this;
+    const footprint = footprintOf('jerrycan', false);
+    const packed = store.packedIn('van');
+    // In the corner, out of the way.
+    for (let row = GRIDS.van.rows - 1; row >= 0; row--) {
+      for (let col = GRIDS.van.cols - 1; col >= 0; col--) {
+        const spot = { col, row, turned: false };
+        if (!inside(GRIDS.van, footprint, spot) || overlapping(packed, footprint, spot).length) continue;
+        store.mark(store.add('jerrycan', 0, { place: 'grid', space: 'van', ...spot }).id, { level: { fuel: FUEL.spare } });
+        return;
+      }
+    }
   }
 
   static begin(seed: number): Journey {

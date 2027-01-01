@@ -22,6 +22,8 @@ export type You = Spot & {
   /** What's in your hands, if it's something to hit people with, and whether they're full of something else. */
   readonly weapon: TypeKey | null;
   readonly laden: boolean;
+  /** Carrying a light that's on. */
+  readonly lit?: boolean;
   /** How far through a step you are, and how fast you're going. */
   readonly stride: number;
   readonly pace: number;
@@ -402,7 +404,7 @@ export class Danger {
     this.#pant(dt);
     this.#stepFight(dt);
     this.#stopped = Math.max(0, this.#stopped - dt);
-    if (!this.calm) this.horde.step(this.#slow(dt), { x: you.x, z: you.z, y: you.y ?? 0, dark, busy: you.busy, held: !!this.#grip, driving: you.driving });
+    if (!this.calm) this.horde.step(this.#slow(dt), { x: you.x, z: you.z, y: you.y ?? 0, dark, lit: !!you.lit, busy: you.busy, held: !!this.#grip, driving: you.driving });
     for (const heard of this.#heard) heard.left -= dt;
     this.#heard = this.#heard.filter(({ left }) => left > 0);
   }

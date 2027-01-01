@@ -355,6 +355,7 @@ export class Game {
       weapon,
       // Both hands on the wheel.
       laden: this.ride.seated || (!!this.hands.item && !weapon),
+      lit: !!this.hands.item && !!typeOf(this.hands.item.type).works?.shines && this.journey.works.working(this.hands.item.id),
       stride: this.#stride,
       pace: this.#pace,
       seen: this.ready && this.#aboveIt ? null : this.#seen,
@@ -2226,7 +2227,8 @@ export class Game {
       return;
     }
     if (this.#mode === 'drive') {
-      this.#buttons.show({ ...this.#wheelWords(), big: true });
+      const words = this.#wheelWords();
+      this.#buttons.show({ ...words, big: true, label: words.main && this.#tankWords('van') });
       return;
     }
     if (this.#mode === 'front') {

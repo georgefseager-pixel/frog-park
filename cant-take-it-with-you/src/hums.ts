@@ -244,7 +244,7 @@ export class Hums {
         break;
       }
       case 'reed': {
-        const until = shape(0.03, true, 0.05, loud * 0.2);
+        const until = shape(0.03, true, 0.05, loud * 0.36);
         const box = this.#to('bandpass', Math.max(hertz * 2.5, 500), gain, 0.5);
         tone('sawtooth', 1, 0.8, until, box, -5);
         tone('square', 1, 0.5, until, box, 5);

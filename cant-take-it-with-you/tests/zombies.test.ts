@@ -110,6 +110,8 @@ describe('seeing', () => {
     expect(seen([X - 4, z, Math.PI / 2], you(X, z), 0.2)).toBe(false);
     expect(seen([X - 4, z, -Math.PI / 2], you(X, z))).toBe(false);
     expect(seen([X - 5, z, Math.PI / 2], you(X, z, { dark: true }))).toBe(false);
+    // Not with a lantern in your hand.
+    expect(seen([X - 5, z, Math.PI / 2], you(X, z, { dark: true, lit: true }))).toBe(true);
     // In the hall, with the front door shut.
     const { doorstep, hall } = houseIn(world);
     expect(seen([doorstep.x, doorstep.z - 1, 0], you(hall.x, hall.z))).toBe(false);
