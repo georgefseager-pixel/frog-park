@@ -15,7 +15,7 @@ A first-person zombie survival game for phones where the reward is stuff. You dr
 3. **Risk is chosen.** You can see what you want, and roughly what it might cost, before you commit.
 4. **The world never jokes.** The setting is quiet, sad and believable. The comedy comes from what the player decides to drag home.
 
-**It is not** a combat game, a base-defence game or a crafting game. Zombies are there to put a price on time and noise.
+**It is not** a combat game, a base-defence game or a crafting game. Zombies are there to put a price on time and noise, and that only works if they frighten you. Fighting is what you do when everything else has gone wrong.
 
 **This is a personal project,** made for fun and not for commercial release. Don’t add accounts, analytics, ads, payments or app store preparation. When there’s a choice, pick whatever makes the game better to play, even if it takes more work. Don’t cut corners on how things feel, look or sound, and if something in this doc seems too hard, say so rather than quietly building a lesser version.
 
@@ -27,8 +27,8 @@ A trip should take 10 to 15 minutes, with natural stopping points at home.
 
 Every trip ends in a choice about what to leave behind:
 
-1. **Pick a region.** Every street is new.
-2. **Get in and rummage.** Noise draws zombies.
+1. **Pick a region, and drive there.** Every street is new, and where you park is up to you.
+2. **Get in and rummage.** Noise draws zombies, so know how you’ll get out.
 3. **Pack and haul.** Big things go by hand.
 4. **Choose what to leave.** The street is gone for good.
 5. **Unpack and arrange.** Anything goes anywhere.
@@ -50,7 +50,11 @@ The game is first person throughout, because decorating a home is only satisfyin
 | Run | Push the stick to its edge; running is loud |
 | Look | Drag anywhere on the right |
 | Interact | Tap the object, or use the button that appears when you look at it |
-| Shove or swing | One button, bottom right |
+| Shove or swing | One button, bottom right. Each one costs breath |
+| Get a weapon out | Take it out of the backpack and into your hands, like anything else |
+| Push off one that’s got hold of you | Tap, and keep tapping |
+| Draw a curtain, shut a door, open or climb through a window | Look at it, and use the button |
+| Drive | Settle the controls in Phase 6, on a phone, in both orientations |
 | Drop what you’re carrying | One large button, always visible while your hands are full |
 
 - Buttons name the action: Search, Take, Carry, Open. Show two or three at most.
@@ -67,7 +71,7 @@ These three actions are most of the play time, so they need to feel good before 
 - Opening a drawer, wardrobe or box fills the screen with its contents, seen from above and piled up.
 - You drag socks, papers and tea towels aside to see what’s underneath. Finds are partly hidden and never listed. Everything in there is a real item you can take, socks included. Common things simply turn up far more often, so there’s always something to sift through.
 - Drag a find straight into the backpack grid below.
-- Time keeps running and the sound of the house carries on. If a zombie reaches you, the drawer closes and you’re back in the room.
+- Time keeps running and the sound of the house carries on. You can hear someone at the door while you’re up to your elbows in socks. If a zombie reaches you, the drawer closes and you’re back in the room.
 
 ### Packing
 
@@ -126,6 +130,17 @@ You pick a region, and the game generates a new street there. The region tells y
 - **Likely, never certain.** Any building can appear in any region at low odds, so a village might have a tiny museum.
 - **No permanent landmarks.** If you leave a museum half-searched, it’s gone. Another will turn up eventually, with different things in it.
 
+### Driving in, and where to park
+
+You drive the van yourself, from the driver’s seat, into every area and out again. Arriving is the first decision of a trip.
+
+- **Stop far away,** and nobody hears you, but it’s a long way back with a wardrobe.
+- **Drive right up to the house,** and loading is quick, but the engine brings them with you.
+- **The engine is one of the loudest things you own.** Creeping along is quieter than driving fast, and turning it off matters.
+- **The van is wherever you left it.** You load it there, and you have to get back to it. Which way it’s pointing and how much room there is behind it both matter when you’re in a hurry.
+- **Streets are built to be driven:** parked cars, things in the road, and at least one way in and out.
+- **Leaving means driving out.** At home, the van always goes back to its place at the end of the drive.
+
 ### People first, then houses
 
 Purely random loot quickly feels like noise, so each home starts with the person who lived there. No home is a dud: every one has something that might catch your eye, even if it’s only a good lamp, a full toolbox or a mug you like. Strange homes are rarer, which keeps them exciting.
@@ -143,7 +158,9 @@ The generator builds each home in this order:
 3. **Furnish each room** from its normal list, with some rooms missing things or used for something else.
 4. **Decide where the traits show.** An interest might fill a spare room or be a single box in the wardrobe.
 5. **Fill surfaces and containers** mostly with everyday items, plus a share of pure chance.
-6. **Decide the danger:** locked doors, zombies inside, and how many exits there are.
+6. **Decide the danger:** locked doors, zombies inside, which curtains are drawn, and which windows were left open.
+
+**Every house has more than one way out.** There’s a front door, usually a back door, and windows big enough to climb through. Gardens join up round the sides and through gaps in fences, so the way you came in needn’t be the way you leave.
 
 ### Keeping it surprising
 
@@ -163,7 +180,7 @@ Shops, offices and other buildings use the same steps, with a trade in place of 
 
 ### Leaving
 
-Before driving off, show the packed vehicle and what’s still lying on the pavement. Confirm once. After that, the street is deleted.
+Before driving off, show the packed vehicle and what’s still lying on the ground outside. Confirm once. After that, the street is deleted.
 
 ## Items, animals and collections
 
@@ -171,7 +188,7 @@ Practical items keep you alive and let you do things. Fun items are there becaus
 
 | Kind | Examples | What it does |
 | --- | --- | --- |
-| Supplies | Tins, water, bandages, fuel, batteries, coffee beans | Used up, by you or by your things |
+| Supplies | Tins, fresh food that’s probably gone off, water, bandages, fuel, batteries, coffee beans | Used up, by you or by your things |
 | Comforts | Toilet rolls, toothbrush, toothpaste, soap, pillows, blankets | Make life at home comfortable; some get used up |
 | Tools | Crowbar, cricket bat, tin opener, toolbox, hiking rucksack | Quieter entry, defence, repairs, more space |
 | Equipment | Generator, camping stove, water butt, wood burner, planters | Opens up something new to do at home |
@@ -218,6 +235,16 @@ The project owner would be disappointed not to see these. There should be lots m
 - **Make them look as if different companies made them.** Soft toys especially: some plain and old-fashioned, some cutesy, some dressed and standing like people, some just like the animal. The same goes for toys, mugs and clothes. A few made-up brands, each with its own style, will do more than lots of recolours.
 - **Everything is our own design.** Nothing copies a real brand, character or logo.
 - **Sizes vary too,** and bigger usually means rarer.
+
+### Food that’s gone off
+
+It’s a few weeks since anyone did the shopping. Kitchens are full of food, and most of it is rotten.
+
+- **Fresh food is everywhere:** bread, milk, fruit, vegetables, meat, cheese, leftovers. Nearly all of it is mouldy, sour or black, and you can see which.
+- **A little of it isn’t.** Some things keep: potatoes, onions, apples, a wax-covered cheese. You have to sift through the rest to find them.
+- **Good supplies are scarce.** Tins, bottled water and bandages are worth being pleased about. A house might have two or three good meals in it, not a fortnight’s.
+- **Rotten food can still be taken,** like anything else. Your character won’t eat it.
+- **Good fresh food doesn’t last.** It goes off at home too, until there’s a fridge that works.
 
 ### Titles and genres
 
@@ -274,7 +301,16 @@ Home starts as an empty house with a mattress on the floor. There are no display
 
 **Furniture earns its space** by adding surfaces, so stealing a bookcase to hold your gnomes makes sense. Supplies need shelves too.
 
-**Defence is a side effect.** Zombies can’t get past a wardrobe pushed against the door, but no turrets, traps or wall upgrades exist.
+**No defences to build.** No turrets, traps or wall upgrades exist.
+
+### The compound
+
+Home is somewhere zombies can’t get to, and it should look like it. The house stands in its own ground, with a chain-link fence all the way round and a gate across the drive.
+
+- **It’s been made safe, by someone in a hurry:** fence panels, scaffold poles, pallets and sheets of corrugated iron, a padlock and chain. More makeshift yard than castle.
+- **The van has its own spot** at the end of the drive, inside the gate. You drive out through the gate and back in.
+- **You can see out.** The street goes on beyond the fence, and now and then something wanders past it.
+- **Noise still matters.** It can’t bring them in, but it brings them to the fence, and they’re in the way when you next drive out.
 
 ## Days at home
 
@@ -290,6 +326,8 @@ Once you’re back from a trip and have put everything where you want it, you ca
 > Slept badly on the mattress.
 > No toothbrush or toothpaste.
 
+- **Your character eats and drinks for themselves,** from whatever you’ve brought home: fresh food first, before it goes off, then the rest. You can still eat something yourself whenever you like.
+- **Going without shows.** “Nothing to eat.” A night with food and water leaves you better off than when you went to bed, and a night without leaves you clearly worse.
 - **Everything in it really happened.** It names actual items you own, and anything eaten or used up is gone from where you put it.
 - **Your character can only use what works.** A console with no power or controller doesn’t count.
 - **Say when something runs out,** such as the last toilet roll, so it’s never a surprise later.
@@ -354,7 +392,7 @@ Only food and water are compulsory. Comfort and boredom make the rest worth havi
 
 - **The generator and the van use the same fuel.** An evening of arcade games might cost you the trip to the countryside.
 - **Each generator runs a limited number of things.** You choose what’s plugged in tonight.
-- **Generators are loud.** Running one can bring zombies to your door, so where you put it matters.
+- **Generators are loud.** Running one brings zombies to the fence, so you’ll meet them when you next go out.
 
 ### Broken and incomplete finds
 
@@ -375,11 +413,16 @@ Survival exists to push the player out of the door. Playing carefully should wor
 - Food and water fall steadily. At zero, health drains slowly enough to allow one more trip.
 - Fuel limits how far you can go, so distant regions cost more. It also runs your generator.
 - Comfort and boredom depend on your home. See Days at home.
-- Ending the day at home passes the night. Staying out after dark is allowed and dangerous.
+- Ending the day at home passes the night, and shows you what you ate and drank. Staying out after dark is allowed and dangerous.
 
 ### Zombies and noise
 
-Zombies are slow walkers who react to sound first and sight second. The player can outrun one, but not while carrying a sofa.
+Zombies react to sound first and sight second. One is a problem. Two are a reason to leave. Five will kill anyone who stands and fights.
+
+- **There are plenty of them.** Several are about on any street when you get there, and some are shut in the houses. Every loud noise brings more, and they don’t all go away again.
+- **They’re patient, then quick.** They shuffle until they’re sure of you, and then they’re faster than you walk, with a lunge at the end. You can outrun one, but not for long, and not while carrying a sofa.
+- **They grab.** Arms up, then a lunge, so there’s always a moment to step back or shove. Once one has hold of you, you have a couple of seconds to push it off before it bites. Its friends don’t wait their turn.
+- **They’re heavy.** They’re thrown about by a blow, they fall differently every time, and they get back up. Stopping one for good takes several.
 
 | Action | Heard from about |
 | --- | --- |
@@ -392,12 +435,35 @@ Zombies are slow walkers who react to sound first and sight second. The player c
 | Dropping something | 4 m for a chair, 15 m or more for something heavy |
 | Forcing a door by hand | 25 m |
 | Forcing a door with a crowbar | 8 m |
+| Breaking a window | 22 m |
+| A zombie banging on a door | 12 m, so one brings others |
 | Starting the van | 30 m |
+| Driving | 15 m at a crawl, 35 m or more at speed |
 | Running a generator | 20 m, for as long as it’s on |
 
 **Any noise is dangerous.** Nearly everything you do can be heard by something, and some things carry much further than others. Heavier is always louder. Whenever a new action is added, decide how far away it can be heard.
 
-A shove buys a second or two. Weapons help against one or two zombies and fail against a crowd.
+### Shut in
+
+The heart of a trip is being in someone’s house with something outside that wants to come in. For example:
+
+> You shut the front door behind you and draw the curtains. Ten minutes later you drop a saucepan. There’s a bang on the front door, then another. You have perhaps half a minute, a full backpack and your eye on a grandfather clock. The back door is in the kitchen.
+
+- **Hiding works.** With the doors shut and the curtains drawn, they can’t see you. If you keep quiet, the ones outside walk past.
+- **Open curtains don’t.** Anything that can see you through a window knows you’re there. Drawn curtains make a room darker, so it’s harder to search.
+- **Doors buy time, and then they go.** A zombie that knows you’re in there bangs until the door splinters and comes down. A front door lasts longer than a bedroom door, and a locked one longer still. More of them are quicker. A broken door stays broken.
+- **Windows too.** They bang on the glass, break it and climb in. That takes them a while, and it’s loud.
+- **Heavy furniture holds a door.** Nothing gets past a wardrobe pushed against it, but it’s loud to move, and it’s one way out fewer for you.
+- **There’s another way out.** The back door, a bedroom window, over the sill and round the side. Looking for it is the first thing a careful player does.
+- **Getting in works the same way.** Some houses are locked up. Find a window that was left open, force the door, or break the glass.
+
+### Fighting
+
+- **Your hands hold one thing.** To use a crowbar you have to have got it out, and while it’s in your hands you can’t carry a clock. Put it down somewhere handy, or keep it in the backpack and lose the seconds it takes to get it out.
+- **Every swing costs breath.** So do shoving and running. Out of breath, your swings are slow and do almost nothing. Nobody wins by tapping quickly.
+- **Blows have weight:** a wind-up, a jolt when they land, and a moment to recover. Miss, and you’re open.
+- **One or two, if you’re ready.** A rested player with a crowbar can deal with one, and two at a push. A crowd always wins.
+- **A shove buys a second or two,** which is usually better spent leaving.
 
 ### Death
 
@@ -445,7 +511,8 @@ Play it straight. The game treats a stuffed bear and a bottle of water with the 
 
 - Packing: fit, rotate, reject and swap.
 - Items: moving one never duplicates or loses it.
-- Generator: across 1,000 seeds, every house can be entered, every room reached, and every home holds at least two or three things worth stopping for.
+- Generator: across 1,000 seeds, every house can be entered, every room reached, every house has two ways out, and every home holds at least two or three things worth stopping for.
+- Danger: a player who stands still and swings at a crowd dies, one who leaves by the back gets away, and one who hides quietly isn’t found.
 - Saves: saving and loading gives back an identical home.
 - Days: the rundown only mentions things that are in the home and work, whatever it says was used up is gone, and no single item changes a stat by much.
 
@@ -500,41 +567,50 @@ Build one phase at a time, and play it on a real phone before starting the next.
 ### Phase 4: Zombies, noise and one life
 
 - **Build:** food, water and sleep, noise distances (including moving heavy things and taking furniture apart), zombies that hear and see, shoving and weapons, locked doors, injuries, death, and the last look at home ending on the title.
-- **Leave out:** infection, fuel until Phase 6, and comfort, boredom and the rundown until Phase 7. Sleeping should be how a day ends, so the rundown has a place to go.
+- **Leave out:** infection, fuel until Phase 7, the rundown until Phase 5, and comfort and boredom until Phase 8. Sleeping should be how a day ends, so the rundown has a place to go.
 - **Done when:** a death wipes the save, no single hit can kill, and closing the app never costs a life.
 - **Play test:** have you ever dropped something you loved so you could run?
 
-### Phase 5: Generated streets
+### Phase 5: Streets, and getting out of them
 
-- **Build:** the suburbs only, with former owners, traits, several floor plans, surprises, and two-storey houses.
-- **Leave out:** the other regions.
-- **Done when:** the generator tests pass across 1,000 seeds.
-- **Play test:** does every house make you stop for something?
+- **Build, the street:** the suburbs only, with several houses to a street, former owners, traits, several floor plans, surprises, back gardens, and ways round the side. Everything is on one floor.
+- **Build, the danger:** everything under Zombies and noise, Shut in, and Fighting. Curtains, back doors, windows to open, climb through and break, doors that are broken down, many more zombies, being grabbed, getting a weapon out, and breath. Better animation for all of it, above all being grabbed, blows landing, and falling.
+- **Build, the day:** food that’s gone off, good supplies much scarcer, and the first version of the rundown when you sleep: what you ate and drank, or that there was nothing, and how you are for it.
+- **Leave out:** the other regions, driving, upstairs, and comfort and boredom.
+- **Done when:** the generator tests pass across 1,000 seeds, every house has at least two ways out, nobody can stand in one spot swinging and survive a crowd, and hiding quietly with the curtains drawn works.
+- **Play test:** does every house make you stop for something? Has a noise ever sent you out of the back door?
 
-### Phase 6: Power and things that need things
+### Phase 6: Driving and the compound
+
+- **Build:** driving the van by hand, in and out of every area, streets laid out for it, parking anywhere and loading there, engine noise, and the compound at home with its fence and gate. Two-storey houses, with stairs that zombies use too.
+- **Leave out:** fuel until Phase 7, and other vehicles until Phase 9.
+- **Done when:** the van can be parked anywhere it fits and loaded there, it can’t get stuck for good, no zombie can get into the compound, and a trip starts and ends at home’s gate.
+- **Play test:** did you think about where to park?
+
+### Phase 7: Power and things that need things
 
 - **Build:** generators, shared fuel, power limits, a playable arcade machine, an espresso machine, a fridge, a camping stove, finds that need a part, and things that depend on each other: a handheld console and its batteries, and a home console with its controller and television.
 - **Leave out:** animals and planters.
-- **Done when:** fuel can be spent on either the van or the generator, and running a generator attracts zombies.
+- **Done when:** fuel can be spent on either the van or the generator, and running a generator draws zombies to the fence.
 - **Play test:** do you go out again because you want to, before you have to?
 
-### Phase 7: Days at home
+### Phase 8: Days at home
 
-- **Build:** comfort and boredom, ending the day, the rundown, being told what’s missing, things that run out, rereading, recognising collections, and the everyday items this needs, such as toothbrushes, toothpaste, soap, bedding, films and games. Choosing your character’s tastes when a new game starts, and favourite and least favourite genres changing how much things help.
+- **Build:** comfort and boredom, the full rundown, being told what’s missing, things that run out, rereading, recognising collections, and the everyday items this needs, such as toothbrushes, toothpaste, soap, bedding, films and games. Choosing your character’s tastes when a new game starts, and favourite and least favourite genres changing how much things help.
 - **Leave out:** anything that makes comfort or boredom a way to die.
 - **Done when:** the rundown matches what’s really in the home, at least 30 kinds of item affect it, and a well-filled home is clearly happier than a bare one.
 - **Play test:** does the rundown make you want to go and find something?
 
-### Phase 8: More to want
+### Phase 9: More to want
 
 - **Build:** the other regions and their buildings, animals and the things they use, planters, the toy catalogue, more vehicles, and well over 60 item types, with everything under Must-have finds. Split this into one published update per region.
 - **Leave out:** new systems that aren’t in this doc.
 - **Done when:** each region has its own buildings and at least five items you rarely find elsewhere, and nothing under Must-have finds is missing.
 - **Play test:** do two players end up with completely different homes?
 
-### Phase 9: Polish
+### Phase 10: Polish
 
-- **Build:** sound, lighting, first-time hints, performance and battery use.
+- **Build:** music, sound, lighting, first-time hints, performance and battery use.
 - **Done when:** a new player can get through their first trip without being told how, at a steady 60 frames a second on a mid-range phone.
 
 ### Prompts to paste
@@ -568,9 +644,10 @@ None of these block Phases 0 to 3.
 
 | Question | Options | Suggested default |
 | --- | --- | --- |
-| Do you drive the vehicle yourself? | Drive in first person, or cut between places | Cut between places until Phase 8 |
+| What happens if you drive into a zombie? | Nothing, it’s knocked down, or it damages the van | Knocked down and not killed. It’s loud, it stops you dead at low speed, and there’s no gore |
+| Does noise at home do anything, now there’s a fence? | Nothing, or they gather outside it | They gather, and you have to get past them to leave |
 | Can you move house? | One home for life, or move and leave behind what won’t fit | One home for life |
-| How many floors do houses have? | Bungalows only, or two storeys | Bungalows first; add upstairs in Phase 5 |
+| How many floors do houses have? | Bungalows only, or two storeys | Bungalows first; add upstairs in Phase 6 |
 | Do bites infect you? | Yes, as in Project Zomboid, or injuries only | Injuries only, so death stays fair |
 | What does being bored or uncomfortable do to you? | Nothing but the telling, small costs such as sleeping badly and healing slowly, or real danger | Small costs, never death |
 | What survives death? | Nothing at all, or a single photo of the lost home | Nothing at all |
@@ -586,4 +663,4 @@ The game starts in autumn, and winter arrives if you live long enough. It would 
 - **Food:** planters stop producing, so stored tins count.
 - **Travel:** snow slows hauling, and days are shorter.
 
-Consider it after Phase 8, if trips start to feel unnecessary once a home is well stocked.
+Consider it after Phase 9, if trips start to feel unnecessary once a home is well stocked.

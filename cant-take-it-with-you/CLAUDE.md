@@ -44,7 +44,8 @@ The project owner has asked for these. They win over `design.md`.
 
 The project owner’s ideas, not to be built until their phase:
 
-- **Phase 5, getting in:** some houses are locked. Look for an open window, or use a tool to break in. With no way in, the player skips that house or breaks the window glass, which is loud.
+- **Phase 6, driving:** the player drives the van, in and out of every area, and chooses where to park. Close is quick to load but brings zombies with the noise, far is a long carry. Streets built now should leave room for it.
+- **Phase 6, the compound:** home gets a chain-link fence and a gate, which is why there are no zombies there. The van keeps its spot at the end of the drive.
 
 ## Working here
 
@@ -77,7 +78,7 @@ Run everything from this folder.
 - **The van:** `src/van/cargo.ts` is how each thing lies on the grid, `stow.ts` is looking down into it and moving things about, `src/scene/van.ts` draws it.
 - **Furnishing:** `src/world/furnish.ts` puts the mattress and kitchen in the home and everything in the street house, by hand. `tests/journey.test.ts` checks that all of it stands safely, nothing is inside anything else, and every room and container can be walked up to, so run it after moving anything. What might be in each kind of container is `CONTENTS` in `tuning.ts`.
 - **Jobs that take a while** (taking apart, disconnecting) are `Work` in `game.ts`: a tap starts one, walking off or Stop cancels it with nothing done. Times are `WORK` in `tuning.ts`. Turning some things into others goes through `ItemStore.become`, which does all of it or none.
-- **You:** `src/life/body.ts` is food, water, health, wounds, the clock and sleep (`LIFE` in `tuning.ts`), and `gauges.ts` draws them. No hit kills from above `lastLegs`: first you’re left nearly dead, and can see that you are. Sleeping is how a day ends, which is where the rundown goes in Phase 7.
+- **You:** `src/life/body.ts` is food, water, health, wounds, the clock and sleep (`LIFE` in `tuning.ts`), and `gauges.ts` draws them. No hit kills from above `lastLegs`: first you’re left nearly dead, and can see that you are. Sleeping is how a day ends, and shows the rundown.
 - **Zombies:** `src/zombies/mind.ts` is what one knows and does, `horde.ts` is all of them in one place, `nav.ts` finds the way, and none of those draw. `figure.ts`, `clothes.ts` and `crowd.ts` do. `src/danger.ts` joins them to you, the noise and the big red button. Numbers are `ZOMBIES` in `tuning.ts`. Look at them with `art.html?people=…`.
 - **How dangerous it should feel:** they put a price on time and noise, and aren’t there to be fought. On a first trip nothing should notice you for half a minute, and standing your ground without a weapon should get worse with every trip. Shutting a door and keeping quiet has to work.
 - **Noise:** `src/world/noise.ts` turns weight and speed into metres. `Horde.noise` decides who hears it, and walls and shut doors muffle it. Any new action needs a distance in `NOISE_METRES`.
