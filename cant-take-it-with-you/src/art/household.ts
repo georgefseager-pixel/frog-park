@@ -3,7 +3,7 @@ import { BufferAttribute, CylinderGeometry, DoubleSide, type Group, MeshStandard
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { between, makeRng } from '../rng';
 import { ticking } from '../scene/textures';
-import { dull, Parts, pieces, shiny, tube, type XYZ } from './build';
+import { dull, Parts, pieces, plate as slab, shiny, tube, type XYZ } from './build';
 import { once, paint, single, speckle } from './paint';
 import { inMetres, plank, wood } from './surfaces';
 
@@ -281,6 +281,55 @@ function umbrella(look: string): Group {
   return parts.build();
 }
 
+/** A child's one. Willow, gone yellow, with a red ball's marks on it. */
+function cricketBat(): Group {
+  const blade = new MeshStandardMaterial({
+    map: once('bat-blade', () =>
+      single(
+        paint(128, 512, (ctx) => {
+          const rng = makeRng(521);
+          ctx.fillStyle = '#c9a877';
+          ctx.fillRect(0, 0, 128, 512);
+          for (let i = 0; i < 26; i++) {
+            ctx.fillStyle = `rgba(120,82,44,${0.06 + rng() * 0.12})`;
+            ctx.fillRect(rng() * 128, 0, 1 + rng() * 2.5, 512);
+          }
+          for (let i = 0; i < 9; i++) {
+            ctx.fillStyle = `rgba(132,40,30,${0.1 + rng() * 0.16})`;
+            ctx.beginPath();
+            ctx.ellipse(64 + (rng() - 0.5) * 70, 300 + rng() * 170, 9 + rng() * 9, 8 + rng() * 8, 0, 0, 7);
+            ctx.fill();
+          }
+          ctx.fillStyle = '#31463a';
+          ctx.fillRect(22, 92, 84, 62);
+          ctx.fillStyle = '#e1d3a8';
+          ctx.font = 'bold 21px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('PELL', 64, 130);
+          speckle(ctx, rng, 2600, 0.16);
+        }),
+      ),
+    ),
+    roughness: 0.62,
+  });
+  const grip = dull('#2c2b2e', 0.8);
+  const parts = new Parts();
+  // Flat on its face, with the spine down the back.
+  const half = 0.17;
+  const outline: [number, number][] = [[-0.03, -half], [0.03, -half], [0.042, -half + 0.03], [0.042, half - 0.02], [0.03, half], [-0.03, half], [-0.042, half - 0.02], [-0.042, -half + 0.03]];
+  const body = slab(outline, 0.018, 0.002);
+  const at = body.getAttribute('position');
+  const uv = body.getAttribute('uv');
+  for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / 0.084 + 0.5, 0.5 - at.getZ(i) / (half * 2));
+  parts.add(body, blade, [0, 0.016, 0.095]);
+  const spine = new CylinderGeometry(0.02, 0.026, half * 1.8, 3, 1);
+  parts.add(spine, dull('#b8935f', 0.7), [0, 0.0135, 0.1], [Math.PI / 2, Math.PI / 6, 0]);
+  parts.rod(0.0125, 0.17, grip, [0, 0.024, -0.155], [Math.PI / 2, 0, 0], 12);
+  for (let i = 0; i < 7; i++) parts.rod(0.0134, 0.004, grip, [0, 0.024, -0.225 + i * 0.022], [Math.PI / 2, 0, 0], 12);
+  parts.ball([0.0145, 0.0145, 0.006], grip, [0, 0.024, -0.241], undefined, 12);
+  return parts.build();
+}
+
 export const HOUSEHOLD_MODELS: Record<string, (look: string) => Group> = {
   plate,
   saucepan,
@@ -288,6 +337,7 @@ export const HOUSEHOLD_MODELS: Record<string, (look: string) => Group> = {
   toiletRoll,
   shoes,
   umbrella,
+  cricketBat,
   bed,
   bedside,
   cooker,

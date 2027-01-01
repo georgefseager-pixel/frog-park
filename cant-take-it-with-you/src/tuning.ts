@@ -79,6 +79,8 @@ export const ZOMBIES = {
   amble: 0.42,
   seek: 0.78,
   chase: 1.04,
+  /** How fast it keeps coming with its arms up. Backing off gets clear of it, unless you're carrying something heavy. */
+  lean: 0.62,
   turnSpeed: 2.6,
   /** How far they can see you by day and in the dark, and how wide, in radians either side. */
   sight: 8,

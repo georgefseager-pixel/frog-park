@@ -152,7 +152,7 @@ export class Horde {
     const standing = world.doors.openBlocks;
     const { left, right, far } = linesOf(this.plan);
     const { outer } = this.plan;
-    this.#nav = new Nav({ x0: left - 1, x1: right + 1, z0: far - 1.7, z1: outer.z1 + 0.5 }, [...blocks, ...standing], gates, ZOMBIES.radius - 0.02);
+    this.#nav = new Nav({ x0: left - 1, x1: right + 1, z0: far - 1.7, z1: outer.z1 + 0.5 }, [...blocks, ...standing], gates, ZOMBIES.radius - 0.05);
     // Shut doors are got through by way of their gates, and until then they're as solid as a wall.
     this.#ground = { ...ground, blocks: [...blocks, ...world.doors.blocks] };
     this.#fields = [];

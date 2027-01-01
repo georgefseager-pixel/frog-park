@@ -18,12 +18,12 @@ export type Gate = {
   readonly cost: number;
 };
 
-/** The size of a square. Two fit side by side through a doorway. */
-export const CELL = 0.25;
+/** The size of a square. Small enough to find the way between a suitcase and a cabinet in a narrow hall. */
+export const CELL = 0.15;
 /** A step to the side, and a step across a corner. */
 const [STRAIGHT, ACROSS] = [5, 7];
 const FAR = 0x3fffffff;
-const BUCKETS = 512;
+const BUCKETS = 1024;
 
 const STEPS = [
   [1, 0, STRAIGHT],
@@ -58,7 +58,7 @@ export class Field {
     if (cell < 0 || far[cell]! >= FAR) return null;
     let best: Spot = this.to;
     // Cuts corners: as far along the way as can be walked to in a straight line.
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 20; i++) {
       const down = nav.downhill(far, cell);
       if (down === cell) break;
       const gate = nav.gateAt(down);

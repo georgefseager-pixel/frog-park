@@ -1,6 +1,6 @@
 /**
  * Lays out every item and variation. Run `npm run dev` and open art.html.
- * `only=jumper,sock`, `kind=furniture`, `cols=6`, `folded`, `stand` for how they look in a room, and `open` for furniture.
+ * `people=idle,chase` shows the zombies instead. `only=jumper,sock`, `kind=furniture`, `cols=6`, `folded`, `stand` for how they look in a room, and `open` for furniture.
  */
 import {
   ACESFilmicToneMapping,
@@ -19,118 +19,124 @@ import { Look } from '../rummage/look';
 import { Pile } from '../rummage/pile';
 import { prepareReflections } from './build';
 import { swing, UNITS } from '../scene/units';
+import { showPeople } from './people';
 import { hangingPose, restingPose, solidOf } from './shapes';
 import { restsOf } from '../items/catalogue';
 
 const query = new URLSearchParams(location.search);
-const wanted = query.get('only')?.split(',');
-const kind = query.get('kind');
-const folded = query.has('folded');
-const stand = query.has('stand');
-const all = TYPE_KEYS.filter((type) => (wanted ? wanted.includes(type) : !kind || typeOf(type).kind === kind)).flatMap((type) =>
-  typeOf(type).variations.map((_, variation) => ({ type, variation })),
-);
-const gap = Number(query.get('gap') ?? 0.2);
-const cols = Math.min(Number(query.get('cols') ?? 8), all.length);
-const rows = Math.ceil(all.length / cols);
+if (query.has('people')) showPeople(query);
+else showItems();
 
-const renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-renderer.toneMapping = ACESFilmicToneMapping;
-renderer.shadowMap.enabled = true;
-renderer.setPixelRatio(devicePixelRatio);
-renderer.setSize(innerWidth, (innerWidth * rows) / cols);
-document.body.append(renderer.domElement);
-prepareReflections(renderer);
+function showItems(): void {
+  const wanted = query.get('only')?.split(',');
+  const kind = query.get('kind');
+  const folded = query.has('folded');
+  const stand = query.has('stand');
+  const all = TYPE_KEYS.filter((type) => (wanted ? wanted.includes(type) : !kind || typeOf(type).kind === kind)).flatMap((type) =>
+    typeOf(type).variations.map((_, variation) => ({ type, variation })),
+  );
+  const gap = Number(query.get('gap') ?? 0.2);
+  const cols = Math.min(Number(query.get('cols') ?? 8), all.length);
+  const rows = Math.ceil(all.length / cols);
 
-const scene = new Scene();
-scene.add(new HemisphereLight('#c9ced0', '#978774', 1.6));
-const key = new DirectionalLight('#f3ead8', 3.2);
-key.position.set(1.4, 2, stand ? 1.6 : -0.7);
-key.castShadow = true;
-key.shadow.mapSize.setScalar(4096);
-Object.assign(key.shadow.camera, { left: -1.2, right: 1.2, top: 1.2, bottom: -1.2 });
-scene.add(key);
-const table = new Mesh(new PlaneGeometry(9, 9), new MeshStandardMaterial({ color: '#a08763', roughness: 0.9 }));
-table.rotation.x = -Math.PI / 2;
-table.receiveShadow = true;
+  const renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.setPixelRatio(devicePixelRatio);
+  renderer.setSize(innerWidth, (innerWidth * rows) / cols);
+  document.body.append(renderer.domElement);
+  prepareReflections(renderer);
 
-const drawn = all.map(({ type, variation }, i) => {
-  const look = new Look(`${i}`, type, variation);
-  const { body } = look;
-  if (body.cloth) {
-    const pile = new Pile(0.6, 0.6, 0.3);
-    pile.add(body);
-    pile.settleNow();
-    if (folded) body.points!.set(body.cloth.folded);
-  }
-  look.sync(null);
-  return look.object;
-});
+  const scene = new Scene();
+  scene.add(new HemisphereLight('#c9ced0', '#978774', 1.6));
+  const key = new DirectionalLight('#f3ead8', 3.2);
+  key.position.set(1.4, 2, stand ? 1.6 : -0.7);
+  key.castShadow = true;
+  key.shadow.mapSize.setScalar(4096);
+  Object.assign(key.shadow.camera, { left: -1.2, right: 1.2, top: 1.2, bottom: -1.2 });
+  scene.add(key);
+  const table = new Mesh(new PlaneGeometry(9, 9), new MeshStandardMaterial({ color: '#a08763', roughness: 0.9 }));
+  table.rotation.x = -Math.PI / 2;
+  table.receiveShadow = true;
 
-if (stand) {
-  // Each on its own, filling its square, three-quarters on.
-  renderer.autoClear = false;
-  const rest = Number(query.get('rest') ?? 0);
-  const turned = Number(query.get('turn') ?? 0.5);
-  scene.background = null;
-  renderer.setClearColor('#8f897b');
-  renderer.clear();
-  const size = innerWidth / cols;
-  scene.add(table);
-  all.forEach(({ type, variation }, i) => {
-    const hung = query.has('wall') ? hangingPose(type, variation) : null;
-    const posed = hung ?? restingPose(type, variation, rest);
-    const { meshes, rough } = solidOf(type, variation, restsOf(type)[rest % restsOf(type).length]!.model);
-    const holder = new Group();
-    const inner = new Group();
-    const shapes = query.has('rough') ? rough() : meshes.map(({ geometry }) => geometry);
-    meshes.forEach(({ material }, k) => {
-      const mesh = new Mesh(shapes[k], material);
-      mesh.castShadow = mesh.receiveShadow = true;
-      inner.add(mesh);
-    });
-    if (query.has('open') && UNITS[typeOf(type).model]) {
-      const unit = UNITS[typeOf(type).model]!(typeOf(type).variations[variation]!.look);
-      swing(unit, 1, []);
-      unit.bays[Math.floor(unit.bays.length / 2)]!.group.position.z += unit.bays[0]!.travel * 0.6;
-      inner.clear();
-      inner.add(unit.group);
-      unit.group.applyMatrix4(solidOf(type, variation).fit);
+  const drawn = all.map(({ type, variation }, i) => {
+    const look = new Look(`${i}`, type, variation);
+    const { body } = look;
+    if (body.cloth) {
+      const pile = new Pile(0.6, 0.6, 0.3);
+      pile.add(body);
+      pile.settleNow();
+      if (folded) body.points!.set(body.cloth.folded);
     }
-    inner.quaternion.copy(posed.turn);
-    inner.position.copy(posed.offset);
-    holder.add(inner);
-    holder.rotation.y = turned;
-    const big = Math.max(posed.high.x - posed.low.x, posed.high.y - posed.low.y, posed.high.z - posed.low.z);
-    holder.scale.setScalar(1 / big);
-    if (hung) holder.position.y = 0.5;
-    scene.add(holder);
-    const middle = (posed.high.y - posed.low.y) / big / 2;
-    const camera = new OrthographicCamera(-0.68, 0.68, 0.68, -0.68, 0.1, 9);
-    camera.position.set(0, middle + 1.3, 3.4);
-    camera.lookAt(0, hung ? 0.5 : middle, 0);
-    renderer.setViewport((i % cols) * size, (rows - 1 - Math.floor(i / cols)) * size, size, size);
-    renderer.setScissor((i % cols) * size, (rows - 1 - Math.floor(i / cols)) * size, size, size);
-    renderer.setScissorTest(true);
+    look.sync(null);
+    return look.object;
+  });
+
+  if (stand) {
+    // Each on its own, filling its square, three-quarters on.
+    renderer.autoClear = false;
+    const rest = Number(query.get('rest') ?? 0);
+    const turned = Number(query.get('turn') ?? 0.5);
+    scene.background = null;
+    renderer.setClearColor('#8f897b');
+    renderer.clear();
+    const size = innerWidth / cols;
+    scene.add(table);
+    all.forEach(({ type, variation }, i) => {
+      const hung = query.has('wall') ? hangingPose(type, variation) : null;
+      const posed = hung ?? restingPose(type, variation, rest);
+      const { meshes, rough } = solidOf(type, variation, restsOf(type)[rest % restsOf(type).length]!.model);
+      const holder = new Group();
+      const inner = new Group();
+      const shapes = query.has('rough') ? rough() : meshes.map(({ geometry }) => geometry);
+      meshes.forEach(({ material }, k) => {
+        const mesh = new Mesh(shapes[k], material);
+        mesh.castShadow = mesh.receiveShadow = true;
+        inner.add(mesh);
+      });
+      if (query.has('open') && UNITS[typeOf(type).model]) {
+        const unit = UNITS[typeOf(type).model]!(typeOf(type).variations[variation]!.look);
+        swing(unit, 1, []);
+        unit.bays[Math.floor(unit.bays.length / 2)]!.group.position.z += unit.bays[0]!.travel * 0.6;
+        inner.clear();
+        inner.add(unit.group);
+        unit.group.applyMatrix4(solidOf(type, variation).fit);
+      }
+      inner.quaternion.copy(posed.turn);
+      inner.position.copy(posed.offset);
+      holder.add(inner);
+      holder.rotation.y = turned;
+      const big = Math.max(posed.high.x - posed.low.x, posed.high.y - posed.low.y, posed.high.z - posed.low.z);
+      holder.scale.setScalar(1 / big);
+      if (hung) holder.position.y = 0.5;
+      scene.add(holder);
+      const middle = (posed.high.y - posed.low.y) / big / 2;
+      const camera = new OrthographicCamera(-0.68, 0.68, 0.68, -0.68, 0.1, 9);
+      camera.position.set(0, middle + 1.3, 3.4);
+      camera.lookAt(0, hung ? 0.5 : middle, 0);
+      renderer.setViewport((i % cols) * size, (rows - 1 - Math.floor(i / cols)) * size, size, size);
+      renderer.setScissor((i % cols) * size, (rows - 1 - Math.floor(i / cols)) * size, size, size);
+      renderer.setScissorTest(true);
+      renderer.render(scene, camera);
+      scene.remove(holder);
+    });
+  } else {
+    drawn.forEach((object, i) => {
+      object.position.set(((i % cols) - (cols - 1) / 2) * gap, 0, (Math.floor(i / cols) - (rows - 1) / 2) * gap);
+      scene.add(object);
+    });
+    scene.add(table);
+    const camera = new OrthographicCamera((-cols * gap) / 2, (cols * gap) / 2, (rows * gap) / 2, (-rows * gap) / 2, 0.1, 5);
+    camera.position.set(0, 2, 0);
+    camera.rotation.x = -Math.PI / 2;
     renderer.render(scene, camera);
-    scene.remove(holder);
+  }
+  const triangles = all.map(({ type, variation }) => {
+    const count = (list: readonly { getAttribute(name: string): { count: number } }[]) => list.reduce((sum, g) => sum + g.getAttribute('position').count / 3, 0);
+    if (typeOf(type).cloth) return `${type}: cloth`;
+    const solid = solidOf(type, variation);
+    return `${solid.key}: ${solid.meshes.length} parts, ${count(solid.meshes.map((m) => m.geometry))} near, ${count(solid.rough())} far`;
   });
-} else {
-  drawn.forEach((object, i) => {
-    object.position.set(((i % cols) - (cols - 1) / 2) * gap, 0, (Math.floor(i / cols) - (rows - 1) / 2) * gap);
-    scene.add(object);
-  });
-  scene.add(table);
-  const camera = new OrthographicCamera((-cols * gap) / 2, (cols * gap) / 2, (rows * gap) / 2, (-rows * gap) / 2, 0.1, 5);
-  camera.position.set(0, 2, 0);
-  camera.rotation.x = -Math.PI / 2;
-  renderer.render(scene, camera);
+  Object.assign(window, { triangles });
+  document.title = 'ready';
 }
-const triangles = all.map(({ type, variation }) => {
-  const count = (list: readonly { getAttribute(name: string): { count: number } }[]) => list.reduce((sum, g) => sum + g.getAttribute('position').count / 3, 0);
-  if (typeOf(type).cloth) return `${type}: cloth`;
-  const solid = solidOf(type, variation);
-  return `${solid.key}: ${solid.meshes.length} parts, ${count(solid.meshes.map((m) => m.geometry))} near, ${count(solid.rough())} far`;
-});
-Object.assign(window, { triangles });
-document.title = 'ready';

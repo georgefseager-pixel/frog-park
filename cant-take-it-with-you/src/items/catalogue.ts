@@ -3,6 +3,7 @@
  * in src/art; no game code should need to know about it.
  */
 
+import type { Use } from '../life/body';
 import { DRAWER, VAN_SQUARE } from '../tuning';
 
 export type Kind = 'supply' | 'tool' | 'fun' | 'common' | 'furniture';
@@ -77,6 +78,10 @@ export type ItemType = {
   readonly apart?: { readonly tool: ToolKey; readonly boxes: number };
   /** Too big for a doorway in one piece. It can be shifted about its room, and has to come apart to go further. */
   readonly wide?: true;
+  /** What using it up does for you. */
+  readonly use?: Use;
+  /** How many blows with it put a zombie down. Anything with this can be swung. */
+  readonly blows?: number;
   /** Connected to the house, until it's undone with this tool. */
   readonly wired?: ToolKey;
 };
@@ -255,6 +260,7 @@ const DRAWER_THINGS = {
     footprint: { cols: 1, rows: 1 },
     size: [0.074, 0.074, 0.082],
     weight: 0.5,
+    use: { verb: 'Eat', food: 0.28, water: 0.05 },
     model: 'tin',
     rests: [{ turn: [90, 0, 0] }, { turn: [0, 0, 0] }],
     variations: [
@@ -278,6 +284,7 @@ const DRAWER_THINGS = {
     footprint: { cols: 1, rows: 1 },
     size: [0.048, 0.048, 0.076],
     weight: 0.05,
+    use: { verb: 'Bandage' },
     model: 'bandage',
     rests: [{ turn: [90, 0, 0] }, { turn: [0, 0, 0] }],
     variations: [{ look: 'crepe' }],
@@ -297,6 +304,7 @@ const DRAWER_THINGS = {
     footprint: { cols: 1, rows: 4 },
     size: [0.07, 0.02, 0.345],
     weight: 1.2,
+    blows: 4,
     model: 'crowbar',
     variations: [{ look: 'blue', detail: 'Blue' }],
   },
@@ -417,6 +425,7 @@ const HOUSEHOLD = {
     footprint: { cols: 2, rows: 3 },
     size: [0.17, 0.057, 0.252],
     weight: 0.6,
+    use: { verb: 'Eat', food: 0.42 },
     model: 'packet',
     rests: STANDING,
     variations: [
@@ -499,6 +508,17 @@ const ORNAMENTS = {
       { look: 'olive', name: 'The Siege of Harfleur', detail: 'History' },
     ],
   },
+  cricketBat: {
+    name: 'Cricket bat',
+    kind: 'tool',
+    footprint: { cols: 1, rows: 6 },
+    size: [0.084, 0.042, 0.53],
+    weight: 0.9,
+    blows: 3,
+    model: 'cricketBat',
+    rests: [{ turn: [0, 0, 0] }, { turn: [-90, 0, 0] }],
+    variations: [{ look: 'willow', detail: 'Child’s' }],
+  },
   gnome: {
     name: 'Garden gnome',
     kind: 'fun',
@@ -519,6 +539,7 @@ const ORNAMENTS = {
     footprint: { cols: 1, rows: 3 },
     size: [0.078, 0.078, 0.26],
     weight: 1.05,
+    use: { verb: 'Drink', water: 0.45 },
     model: 'bottle',
     rests: STANDING,
     variations: [{ look: 'still', detail: '1 litre' }],

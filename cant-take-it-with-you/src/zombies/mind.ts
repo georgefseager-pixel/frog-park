@@ -204,8 +204,8 @@ export class Zombie {
 
     if (this.mood === 'windup') {
       this.#face(you, dt, 1.2);
-      // Leaning in, so that only stepping back gets you out of it.
-      if (away > 0.7) this.#go(you, dt, 0.35, around);
+      // Still coming, so that only stepping back smartly gets you out of it.
+      if (away > 0.7) this.#go(you, dt, ZOMBIES.lean, around);
       if ((this.time -= dt) > 0) return;
       if (away < ZOMBIES.lands && around.clearTo(this)) around.strike(this);
       this.#become('recover', ZOMBIES.recover);

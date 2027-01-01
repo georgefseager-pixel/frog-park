@@ -64,17 +64,24 @@ export class Doors {
 
   /** Whatever was holding it shut has given way. It swings open by itself, away from `at`. */
   force(index: number, at: { x: number; z: number }): boolean {
-    this.#states[index]!.locked = false;
-    return this.push(index, at);
+    const state = this.#states[index]!;
+    state.locked = false;
+    const [to] = this.#opening(state, at);
+    if (to !== 0) this.#swing(state, to);
+    return to !== 0;
   }
 
-  /** Opens a shut door from one side or the other. Returns whether it would. */
+  /** Leans on a shut door from one side. It only goes away from whoever's pushing. Returns whether it did. */
   push(index: number, at: { x: number; z: number }): boolean {
     const state = this.#states[index]!;
-    if (state.locked || state.angle !== 0 || state.goal !== 0) return false;
-    const [to] = this.#opening(state, at);
-    if (to === 0) return false;
-    this.#swing(state, to);
+    const { plan, locked, angle, goal } = state;
+    if (locked || angle !== 0 || goal !== 0) return false;
+    const way = (plan.along === 'x' ? at.z - plan.z : at.x - plan.x) * plan.into > 0 ? -1 : 1;
+    this.solids.prop(state.name, null);
+    const { angle: far } = this.#limit(plan, way);
+    this.#put(state);
+    if (far < DOORS.least) return false;
+    this.#swing(state, way * far);
     return true;
   }
 
@@ -103,7 +110,7 @@ export class Doors {
     return true;
   }
 
-  /** Every door that's shut, and whether anything is stopping it from opening. */
+  /** Every door that's shut, and whether there's something against it on either side. */
   get shutOnes(): Shut[] {
     return this.#states.flatMap((state, index) => {
       const { plan, angle, goal, locked } = state;
@@ -113,7 +120,7 @@ export class Doors {
         return this.#limit(plan, way).angle >= DOORS.least;
       });
       this.#put(state);
-      return [{ index, plan, locked, blocked: !ways.includes(true) }];
+      return [{ index, plan, locked, blocked: ways.includes(false) }];
     });
   }
 
