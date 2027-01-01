@@ -1,6 +1,6 @@
 /** Everyone in one place who isn't you: what they can hear, where they come from, and how they get about. */
 import { Vector3 } from 'three';
-import { houseAt, houseBlocks, linesOf, onVan, plotAt, roomUnder, STOREY, storeyOf, vanBlock, type Plan, type VanPose } from '../house/plan';
+import { houseAt, houseBlocks, linesOf, onVan, plotAt, roomUnder, STOREY, storeyOf, vanBlock, VAN_OUT, type Plan, type VanPose } from '../house/plan';
 import type { Site } from '../items/store';
 import { floorAt, outOf, walkTo, type Block, type Ground } from '../player/walk';
 import type { Rng } from '../rng';
@@ -8,7 +8,7 @@ import { typeOf } from '../items/catalogue';
 import { NOISE_METRES, RAMMING, ZOMBIES } from '../tuning';
 import { besideVan, seatIn } from '../van/driver';
 import type { World } from '../world/world';
-import { awayFrom, Zombie, type Around, type Blow, type Cry, type Over, type SavedZombie } from './mind';
+import { awayFrom, Zombie, type Around, type Beating, type Blow, type Cry, type Over, type SavedZombie } from './mind';
 import { Nav, WINDOW, type Field, type Gate, type Link, type Spot } from './nav';
 
 /** What it has to tell the rest of the game. */
@@ -341,7 +341,8 @@ export class Horde {
     }
     const you = awayFrom(this.#you, at);
     const least = mover.mood === 'hold' || mover.mood === 'lunge' ? 0.42 : ZOMBIES.radius + 0.24;
-    if (you < least) {
+    // In the van, it's the van that's in the way, and not you.
+    if (!this.#seat && you < least) {
       at.x += ((at.x - this.#you.x) / Math.max(you, 0.01)) * (least - you);
       at.z += ((at.z - this.#you.z) / Math.max(you, 0.01)) * (least - you);
     }
@@ -434,10 +435,16 @@ export class Horde {
     return this.#door.at;
   }
 
-  /** Whether one is right up against the van, with you in it and not going anywhere. */
-  #beats(from: Spot): Spot | null {
+  /** Where one that's got to the van beats on it from, with you in it and not going anywhere. An arm's length from the window, if it's round that side. */
+  #beats(from: Spot): Beating | null {
     if (!this.#seat || Math.abs(this.#you.driving ?? 0) > RAMMING.beats) return null;
-    return outOf(vanBlock(this.world.van), from.x, from.z).away < ZOMBIES.radius + 0.28 ? this.#seat : null;
+    const { van } = this.world;
+    const { away } = outOf(vanBlock(van), from.x, from.z);
+    if (away > RAMMING.arm + 0.45) return null;
+    const [dx, dz] = [from.x - van.x, from.z - van.z];
+    const across = dx * Math.cos(van.yaw) - dz * Math.sin(van.yaw);
+    const aside = Math.abs(across) > VAN_OUT.half;
+    return { seat: this.#seat, at: aside ? { ...onVan(van, Math.sign(across) * (VAN_OUT.half + RAMMING.arm), -3.15), y: 0 } : from, close: away < RAMMING.arm + 0.14 };
   }
 
   /** The van has got to where some of them are. Says who it hit, and how hard. */

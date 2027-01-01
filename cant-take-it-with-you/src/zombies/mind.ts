@@ -34,6 +34,9 @@ export type Cry = 'murmur' | 'notice' | 'attack' | 'hurt' | 'fall' | 'bite';
 /** A way over a window sill. */
 export type Over = { readonly from: Spot; readonly to: Spot; readonly sill: number };
 
+/** Having a go at the van: where you are in it, where to stand, and whether it's close enough to hit. */
+export type Beating = { readonly seat: Spot; readonly at: Spot; readonly close: boolean };
+
 /** What's round about, as far as a zombie is concerned. */
 export type Around = {
   readonly you: Spot;
@@ -51,8 +54,8 @@ export type Around = {
   readonly walk: (from: Spot, to: Spot) => Spot;
   /** Hits a shut door or a window. Returns whether there's a way through now. */
   readonly thump: (gate: number, zombie: Zombie) => boolean;
-  /** Whether it's up against the van with you sitting in it, and where you are if so. */
-  readonly beats: (from: Spot) => Spot | null;
+  /** If it has come up to the van with you sitting in it: where you are, and whether it's close enough to hit it. */
+  readonly beats: (from: Spot) => Beating | null;
   readonly beat: (zombie: Zombie) => void;
   /** How to get over a window sill, if that window can be got through. */
   readonly over: (gate: number, from: Spot) => Over | null;
@@ -437,13 +440,19 @@ export class Zombie {
         this.#thump(dt, around);
         return;
       case 'beat': {
-        const seat = around.beats(this);
-        if (!seat) {
+        const beating = around.beats(this);
+        if (!beating) {
           this.#become('chase');
           return;
         }
+        const { seat, at, close } = beating;
         this.#face(seat, dt, 1.4);
-        if ((this.time -= dt) > 0) return;
+        const far = awayFrom(this, at);
+        if (far > 0.05) {
+          const go = Math.min(ZOMBIES.seek * dt, far) / far;
+          this.#put(around.walk(this, { x: this.x + (at.x - this.x) * go, z: this.z + (at.z - this.z) * go }));
+        }
+        if ((this.time -= dt) > 0 || !close) return;
         this.time = this.span = ZOMBIES.thumpEvery * (0.85 + this.rng() * 0.3);
         this.thumps++;
         around.beat(this);

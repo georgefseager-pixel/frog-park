@@ -334,6 +334,8 @@ export const RAMMING = {
   keeps: 0.62,
   /** They'll beat on it if it's going no faster than this. How many blows a window takes, and how long until the next time one gets a hand in. */
   beats: 0.7,
+  /** From the side of the van to the middle of one of them, with its hands on the glass. */
+  arm: 0.56,
   window: 9,
   grabs: 2.1,
 } as const;

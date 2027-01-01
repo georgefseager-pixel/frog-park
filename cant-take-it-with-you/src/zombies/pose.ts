@@ -103,7 +103,9 @@ export function stanceFor(doing: Doing, phase: number, seconds: number, droop: n
       const near = clamp(time / ZOMBIES.thumpEvery, 0, 1);
       const back = near < 0.16 ? near / 0.16 : near > 0.72 ? 1 - smoothstep(near, 0.72, 1) : 1;
       const left = doing.thumps % 2 === 0;
-      const [up, other] = [-1.55 - back * 0.85, -1.3 + grope];
+      // The windows of the van are higher than the middle of a door.
+      const high = mood === 'beat' ? 0.38 : 0;
+      const [up, other] = [-1.55 - high - back * (0.85 - high * 0.6), -1.3 - high + grope];
       arms(left ? up : other, left ? other : up, -0.5 - back * 0.75, 0.02);
       if (doing.glass) stance.handL = stance.handR = [-0.9, 0, 0];
       stance.spine = [0.2 - back * 0.26, (left ? 1 : -1) * back * 0.3, 0];
